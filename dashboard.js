@@ -37,6 +37,7 @@ import { leadGeburtsdatum, leadHausbesuch, leadMetadataZusammenfuehren } from '.
 import { ermittleSitzungKuerzel, kuerzelAusKatalog } from './module/heilmittel-kuerzel.js?v=20261103q';
 import { initAnfrageBearbeiten, oeffneAnfrageBearbeiten, ladeAnfragenDaten, zeitwunschAus } from './module/anfrage-bearbeiten.js?v=20261127tpk1';
 import { initTerminModalPicker } from './module/termin-modal-picker.js?v=20261127tpk1';
+import { rendereArbeitszeitenKalender } from './module/arbeitszeiten-kalender.js?v=20261127tpk1';
 import { oeffneAnfrageNachricht } from './module/anfrage-nachricht.js?v=20261126p2';
 import { istBerichtOffen, frageBerichtFreigabe } from './module/abrechnung-freigabe.js?v=20260826';
 // §302-Bildschirm: ein Einstieg, eine Auswahlliste fuer alle vier Fachbereiche (archive/rapor/ABRECHNUNG_BILDSCHIRM_PLAN.md Phase 1). fmtEur kommt ab jetzt aus module/geld.js — die lokale Kopie hier ist mit dem alten Assistenten entfallen.
@@ -8579,63 +8580,13 @@ async function renderHoursMiniCal() {
   const userId = hoursEmpId || currentSession.user.id;
   const ownerId = getOwnerId();
   const [{ data: wh }, { data: cd }] = await Promise.all([
-    supabase.from('working_hours').select('day_of_week,is_active').eq('user_id', userId),
+    supabase.from('working_hours').select('day_of_week,is_active,start_time,end_time').eq('user_id', userId),
     supabase.from('custom_days').select('*').eq('owner_id', ownerId)
   ]);
   hoursCustomDays = cd || [];
-  const openDays = new Set((wh || []).filter(w => w.is_active).map(w => w.day_of_week));
-
-  const year = hoursCalDate.getFullYear();
-  const month = hoursCalDate.getMonth();
-  const firstDay = new Date(year, month, 1);
-  const lastDay = new Date(year, month + 1, 0);
-  const startOffset = firstDay.getDay();
-  const daysInMonth = lastDay.getDate();
-  const today = new Date();
-
-  document.getElementById('hoursCalTitle').textContent =
-    hoursCalDate.toLocaleString('de-DE', { month: 'long', year: 'numeric' });
-
-  const grid = document.getElementById('hoursMiniCal');
-  grid.innerHTML = '';
-  const wdays = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
-  wdays.forEach(d => {
-    const el = document.createElement('div');
-    el.className = 'cal-weekday';
-    el.textContent = d;
-    grid.appendChild(el);
-  });
-
-  for (let i = 0; i < startOffset; i++) {
-    const empty = document.createElement('div');
-    grid.appendChild(empty);
-  }
-
-  for (let d = 1; d <= daysInMonth; d++) {
-    const date = new Date(year, month, d);
-    const dow = date.getDay();
-    const isPast = date < new Date(today.getFullYear(), today.getMonth(), today.getDate());
-    const isToday = d === today.getDate() && month === today.getMonth() && year === today.getFullYear();
-    const dateStr = `${year}-${String(month + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
-    const custom = hoursCustomDays.find(c => c.date === dateStr);
-
-    const cell = document.createElement('div');
-    cell.className = 'cal-day' + (isPast ? ' past' : '') + (isToday ? ' today' : '');
-    cell.textContent = d;
-
-    const dot = document.createElement('span');
-    dot.className = 'dot ' + (custom ? custom.type : (openDays.has(dow) ? 'open' : 'closed'));
-    cell.appendChild(dot);
-
-    if (!isPast) {
-      cell.addEventListener('click', () => {
-        document.querySelectorAll('#hoursMiniCal .cal-day').forEach(el => el.classList.remove('selected'));
-        cell.classList.add('selected');
-        document.getElementById('sdDate').value = dateStr;
-      });
-    }
-    grid.appendChild(cell);
-  }
+  const empSel = document.getElementById('hoursEmpSelect');
+  const empName = empSel?.selectedOptions?.[0]?.textContent?.trim() || currentProfile?.business_name || 'Mitarbeiter';
+  rendereArbeitszeitenKalender({ whRows: wh || [], customDays: hoursCustomDays, calDate: hoursCalDate, empName, standortName: currentBusiness?.name || '' });
   renderSpecialDaysList();
 }
 

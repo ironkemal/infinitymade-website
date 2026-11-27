@@ -561,3 +561,84 @@ body.dark-mode .tpk-card {
   margin-bottom: 2px;
 }
 
+/* ── 3-Spalten-Verfügbarkeitskarte in #panel-hours ── */
+.hours-calendar-section--3col {
+  display: grid;
+  grid-template-columns: minmax(210px, 240px) minmax(290px, 1fr) minmax(250px, 320px);
+  gap: 0;
+  background: var(--bg-card-solid, var(--bg-card, #FFFFFF));
+  border: 1px solid var(--border, #E6E9EE);
+  border-radius: 18px;
+  overflow: hidden;
+  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.04), 0 10px 28px rgba(16, 24, 40, 0.05);
+}
+
+.hours-calendar-section--3col .hours-cal-info {
+  padding: 24px 20px;
+  border-right: 1px solid var(--border, #E6E9EE);
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.hours-calendar-section--3col .hours-cal-left {
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  border-right: 1px solid var(--border, #E6E9EE);
+  padding: 24px 22px;
+  min-width: 0;
+}
+
+.hours-calendar-section--3col .hours-cal-right {
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  padding: 24px 20px;
+  min-width: 0;
+}
+
+.hours-calendar-section--3col .hours-cal-legend--stack {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border, #E6E9EE);
+}
+
+.hours-calendar-section--3col .hours-day-summary {
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--bg-hover, #F2F4F7);
+  border: 1px solid var(--border, #E6E9EE);
+}
+
+.hours-calendar-section--3col .hours-cal-grid .cal-day {
+  border-radius: 10px;
+  font-variant-numeric: tabular-nums;
+}
+
+.hours-calendar-section--3col .hours-cal-grid .cal-day.selected {
+  background: var(--text-main, #0B0F17);
+  color: var(--bg-card-solid, #FFFFFF);
+  font-weight: 700;
+}
+
+@media (max-width: 960px) {
+  .hours-calendar-section--3col {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .hours-calendar-section--3col .hours-cal-info,
+  .hours-calendar-section--3col .hours-cal-left {
+    border-right: 0;
+    border-bottom: 1px solid var(--border, #E6E9EE);
+  }
+  .hours-calendar-section--3col .hours-cal-legend--stack {
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 10px 14px;
+  }
+}
+
+

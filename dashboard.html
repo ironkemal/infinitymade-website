@@ -805,23 +805,36 @@
 
           <div class="hours-grid" id="hoursGrid"></div>
 
-          <div class="hours-calendar-section">
-            <div class="hours-cal-left">
-              <div class="hours-cal-header">
-                <button class="btn-icon" id="hoursCalPrev" type="button">‹</button>
-                <span class="hours-cal-title" id="hoursCalTitle"></span>
-                <button class="btn-icon" id="hoursCalNext" type="button">›</button>
-              </div>
-              <div class="hours-cal-grid" id="hoursMiniCal"></div>
-              <div class="hours-cal-legend">
+          <div class="hours-calendar-section hours-calendar-section--3col">
+            <aside class="hours-cal-info">
+              <div class="tpk-monogram" id="hoursCalInfoMonogram" aria-hidden="true">P</div>
+              <div class="tpk-kicker" id="hoursCalInfoName" style="margin-top:10px;">Mitarbeiter</div>
+              <div class="tpk-subtitle" id="hoursCalInfoStandort">Zeitzone: Europe/Berlin</div>
+              <h3 class="tpk-title" style="margin-top:12px;">Verfügbarkeit</h3>
+              <p class="tpk-desc" id="hoursCalInfoSummary">Reguläre Arbeitszeiten &amp; Sondertage</p>
+              <div class="hours-cal-legend hours-cal-legend--stack">
                 <span><span class="dot open"></span> Geöffnet</span>
                 <span><span class="dot closed"></span> Geschlossen</span>
                 <span><span class="dot holiday"></span> Feiertag</span>
                 <span><span class="dot special"></span> Sondertermin</span>
               </div>
+            </aside>
+            <div class="hours-cal-left">
+              <div class="hours-cal-header">
+                <span class="hours-cal-title" id="hoursCalTitle"></span>
+                <div class="tpk-cal-nav">
+                  <button class="btn-icon" id="hoursCalPrev" type="button" aria-label="Vorheriger Monat">‹</button>
+                  <button class="btn-icon" id="hoursCalNext" type="button" aria-label="Nächster Monat">›</button>
+                </div>
+              </div>
+              <div class="hours-cal-grid" id="hoursMiniCal"></div>
             </div>
             <div class="hours-cal-right">
-              <h3>Sondertage</h3>
+              <div class="hours-day-summary">
+                <div class="tpk-slots-day" id="hoursSelectedDayHead">Sondertage</div>
+                <div id="hoursSelectedDayDetail" style="font-size:13px;color:var(--text-main);margin-top:4px;">Wählen Sie einen Tag im Kalender, um Status oder Sondertag festzulegen.</div>
+              </div>
+              <h3 style="margin-top:14px;">Sondertage</h3>
               <div id="specialDaysList" class="special-days-list"></div>
               <div class="special-day-form">
                 <div class="form-row">
