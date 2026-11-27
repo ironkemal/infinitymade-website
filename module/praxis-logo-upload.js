@@ -107,6 +107,7 @@ async function listeTeamfotoDateien(bucket, uid) {
   /** @type {Set<string>} */
   const gesehen = new Set();
   try {
+    let vollstaendig = false;
     for (let seite = 0; seite < LIST_MAX_SEITEN; seite++) {
       const { data: eintraege, error } = await bucket.list(uid, { limit: LIST_SEITE, offset: seite * LIST_SEITE });
       if (error) return { verfuegbar: true, fehler: true, pfade };
@@ -118,9 +119,12 @@ async function listeTeamfotoDateien(bucket, uid) {
           if (TEAMFOTO_NAME_RE.test(e.name)) pfade.add(`${uid}/${e.name}`);
         }
       }
-      if (liste.length < LIST_SEITE || neu === 0) break;
+      if (liste.length < LIST_SEITE || neu === 0) {
+        vollstaendig = true;
+        break;
+      }
     }
-    return { verfuegbar: true, fehler: false, pfade };
+    return { verfuegbar: true, fehler: !vollstaendig, pfade };
   } catch {
     return { verfuegbar: true, fehler: true, pfade };
   }
@@ -158,6 +162,9 @@ async function verwaisteTeamfotoPfade(bucket, uid, url, behalten) {
  * @param {unknown} url
  */
 export async function entferneProfilfoto(supabase, uid, url) {
+  if (!uid || !/^[0-9a-f-]{36}$/i.test(uid)) {
+    throw new Error('Ungültiger Benutzerordner.');
+  }
   const bucket = supabase.storage.from('avatars');
   const fest = `${uid}/profilfoto.jpg`;
   const alt = avatarPfadAusUrl(url);

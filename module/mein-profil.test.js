@@ -198,3 +198,32 @@ test('Profilfoto-Randbefund 4: Wiederholungsversuch gelingt wenn Datei bereits f
     /im Speicher nicht entfernt/
   );
 });
+
+test('Profilfoto-Härtung: ungültige uid wird vor Storage-Zugriff abgewiesen', async () => {
+  const { entferneProfilfoto } = await import('./praxis-logo-upload.js');
+  let aufgerufen = false;
+  const sb = { storage: { from: () => { aufgerufen = true; return {}; } } };
+  await assert.rejects(entferneProfilfoto(sb, '../fremd', null), /Ungültiger Benutzerordner/);
+  assert.equal(aufgerufen, false);
+});
+
+test('Profilfoto-Härtung: unvollständige Ordnerliste (>50 volle Seiten) bricht Entfernen ab', async () => {
+  const { entferneProfilfoto } = await import('./praxis-logo-upload.js');
+  const uid = '11111111-1111-4111-8111-111111111111';
+  const basis = 'https://storage.example/storage/v1/object/public/avatars/';
+  let seiten = 0;
+  const bucket = {
+    getPublicUrl: (pfad) => ({ data: { publicUrl: basis + pfad } }),
+    list: async (_dir, opts) => {
+      seiten++;
+      const off = opts?.offset ?? 0;
+      return { data: Array.from({ length: 100 }, (_, i) => ({ name: `fremd-${off + i}.png` })), error: null };
+    },
+    remove: async () => { throw new Error('darf nicht löschen wenn Liste unvollständig'); },
+  };
+  await assert.rejects(
+    entferneProfilfoto({ storage: { from: () => bucket } }, uid, basis + uid + '/profilfoto.jpg'),
+    /nicht vollständig geprüft/
+  );
+  assert.equal(seiten, 50);
+});
