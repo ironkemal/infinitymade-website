@@ -513,3 +513,51 @@ body.dark-mode .tpk-card {
     transition: none !important;
   }
 }
+
+/* Breite Modal-Hülle für 3-Spalten-Terminkarte im Dashboard (Anfragen, Warteliste, Termin-Modal) */
+.modal.modal--termin-picker {
+  max-width: 920px;
+  width: min(920px, calc(100vw - 32px));
+}
+
+.tpk-inline-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.tpk-inline-controls .form-label {
+  font-size: 11px;
+  margin-bottom: 2px;
+}
+
+.tpk-inline-controls .form-input,
+.tpk-inline-controls .form-select {
+  font-size: 13px;
+  padding: 7px 10px;
+  min-height: 36px;
+}
+
+.tpk-inline-pair {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 8px;
+}
+
+.tpk-wunsch-box {
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--tpk-subtle);
+  border: 1px solid var(--tpk-border);
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--tpk-text);
+}
+
+.tpk-wunsch-box strong {
+  display: block;
+  font-size: 11px;
+  color: var(--tpk-muted);
+  margin-bottom: 2px;
+}
+

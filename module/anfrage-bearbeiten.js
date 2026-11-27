@@ -38,6 +38,7 @@
  */
 'use strict';
 import { sitzungBeendet, MELDUNG_SITZUNG_BEENDET } from './api-sitzung.js?v=20261118s1';
+import { erstelleTerminPickerKarte, heuteBerlinIso, parseDatumIso, datumIso, formatDauer } from './termin-picker-karte.js?v=20261127tpk1';
 
 /** @type {object|null} Von `initAnfrageBearbeiten` gesetzter Zugang zur Dashboard-Umgebung. */
 let ctx = null;
@@ -125,51 +126,61 @@ function formularHtml(req, team, leistungen) {
   return `
     <div id="anfBearbeitenFehler" hidden
          style="background:var(--danger-bg,#fee2e2);color:var(--danger,#b91c1c);
-                border-radius:8px;padding:10px 12px;margin-bottom:14px;font-size:13px;line-height:1.45"></div>
+                border-radius:8px;padding:10px 12px;margin-bottom:12px;font-size:13px;line-height:1.45"></div>
 
-    <p style="color:var(--text-sub);font-size:13px;margin:0 0 14px;line-height:1.45">
-      Die Angaben stammen aus dem Anfrage-Formular des Patienten. Korrigieren Sie,
-      was nicht passt — bestätigt wird der Stand aus dieser Maske.
-    </p>
+    <div id="anfTerminPickerHost"></div>
 
-    <label class="form-label" for="anfEmp">Therapeut</label>
-    <select id="anfEmp" class="form-input" style="width:100%">
-      <option value="">— Therapeuten wählen —</option>
-      ${therapeuten}
-    </select>
+    <div id="anfKontrollVorlage" hidden>
+      <div class="tpk-inline-controls">
+        ${zeitwunschAus(req.notizen) ? `
+        <div id="anfZeitwunsch" class="tpk-wunsch-box">
+          <strong>Wunsch des Patienten</strong>
+          ${escapeHtml(zeitwunschAus(req.notizen)).replace(/\n/g, '<br>')}
+        </div>` : ''}
 
-    ${zeitwunschAus(req.notizen) ? `
-    <div id="anfZeitwunsch" style="margin-top:12px;padding:10px 12px;border-radius:8px;background:var(--bg-hover,rgba(0,0,0,.05));font-size:13px;line-height:1.5">
-      <strong>Wunsch des Patienten</strong><br>${escapeHtml(zeitwunschAus(req.notizen)).replace(/\n/g, '<br>')}
-    </div>` : ''}
+        <div>
+          <label class="form-label" for="anfEmp">Therapeut</label>
+          <select id="anfEmp" class="form-input" style="width:100%">
+            <option value="">— Therapeuten wählen —</option>
+            ${therapeuten}
+          </select>
+        </div>
 
-    <div style="display:flex;gap:12px;margin-top:12px;flex-wrap:wrap">
-      <div style="flex:1;min-width:140px">
-        <label class="form-label" for="anfDatum">Datum</label>
-        <input id="anfDatum" class="form-input" type="date" style="width:100%"
-               value="${escapeHtml(datumFuerFeld(req.preferred_date))}">
-      </div>
-      <div style="flex:1;min-width:110px">
-        <label class="form-label" for="anfZeit">Uhrzeit</label>
-        <input id="anfZeit" class="form-input" type="time" style="width:100%"
-               value="${escapeHtml(zeitFuerFeld(req.preferred_time))}">
+        <div>
+          <label class="form-label" for="anfLeistung">Leistung</label>
+          <select id="anfLeistung" class="form-input" style="width:100%">
+            <option value="">— keine Leistung —</option>
+            ${dienste}
+          </select>
+        </div>
+
+        <div class="tpk-inline-pair">
+          <div>
+            <label class="form-label" for="anfDatum">Datum</label>
+            <input id="anfDatum" class="form-input" type="date" style="width:100%"
+                   value="${escapeHtml(datumFuerFeld(req.preferred_date))}">
+          </div>
+          <div>
+            <label class="form-label" for="anfZeit">Uhrzeit</label>
+            <input id="anfZeit" class="form-input" type="time" style="width:100%"
+                   value="${escapeHtml(zeitFuerFeld(req.preferred_time))}">
+          </div>
+        </div>
+
+        <div>
+          <label class="form-label" for="anfSitzungen">Sitzungen</label>
+          <input id="anfSitzungen" class="form-input" type="number" min="1" max="99" step="1"
+                 style="width:100%" value="${sitzungen}">
+        </div>
       </div>
     </div>
 
-    <label class="form-label" for="anfLeistung" style="margin-top:12px">Leistung</label>
-    <select id="anfLeistung" class="form-input" style="width:100%">
-      <option value="">— keine Leistung —</option>
-      ${dienste}
-    </select>
+    <div style="margin-top:14px;">
+      <label class="form-label" for="anfNotiz">Interne Notiz / Zeitwunsch</label>
+      <textarea id="anfNotiz" class="form-input" rows="2" maxlength="500" style="width:100%;resize:vertical">${escapeHtml(req.notizen || '')}</textarea>
+    </div>
 
-    <label class="form-label" for="anfSitzungen" style="margin-top:12px">Sitzungen</label>
-    <input id="anfSitzungen" class="form-input" type="number" min="1" max="99" step="1"
-           style="width:100%" value="${sitzungen}">
-
-    <label class="form-label" for="anfNotiz" style="margin-top:12px">Interne Notiz / Zeitwunsch</label>
-    <textarea id="anfNotiz" class="form-input" rows="3" maxlength="500" style="width:100%;resize:vertical">${escapeHtml(req.notizen || '')}</textarea>
-
-    <div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+    <div style="margin-top:12px;padding-top:12px;border-top:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
       <span style="font-size:12px;color:var(--text-sub)">Nur Daten korrigieren, ohne den Termin jetzt schon fest zu buchen?</span>
       <button type="button" id="anfNurSpeichernBtn" class="btn-secondary btn-sm">Änderungen speichern</button>
     </div>
@@ -254,11 +265,150 @@ export async function oeffneAnfrageBearbeiten(req) {
     return;
   }
 
+  const modalBox = document.querySelector('#htmlModal .modal');
+  modalBox?.classList.add('modal--termin-picker');
+  const entferneModalBreite = () => modalBox?.classList.remove('modal--termin-picker');
+
   showHtmlModal({
     title: 'Anfrage bearbeiten und bestätigen',
     confirmText: 'Termin bestätigen',
     html: formularHtml(req, stamm.team, stamm.leistungen),
     afterRender: () => {
+      document.getElementById('htmlModalCancel')?.addEventListener('click', entferneModalBreite, { once: true });
+      document.querySelector('#htmlModal .modal-close')?.addEventListener('click', entferneModalBreite, { once: true });
+
+      const host = document.getElementById('anfTerminPickerHost');
+      const vorlage = document.getElementById('anfKontrollVorlage');
+      if (host && vorlage) {
+        const patientTitel = [req.vorname || req.first_name, req.nachname || req.last_name].filter(Boolean).join(' ')
+          || req.customer_name || 'Patientenanfrage';
+        const initialDate = datumFuerFeld(req.preferred_date) || heuteBerlinIso();
+        const initialTime = zeitFuerFeld(req.preferred_time) || null;
+        const initDt = parseDatumIso(initialDate);
+
+        const gewaehlteDauer = () => {
+          const sid = /** @type {HTMLSelectElement | null} */ (document.getElementById('anfLeistung'))?.value;
+          const srv = stamm.leistungen.find(s => String(s.id) === String(sid));
+          return Number(srv?.duration_minutes || req.services?.duration_minutes) || 30;
+        };
+
+        const karte = erstelleTerminPickerKarte(host, {
+          compact: true,
+          initialYear: initDt?.getFullYear(),
+          initialMonth: initDt?.getMonth(),
+          selectedDate: initialDate,
+          selectedSlot: initialTime,
+          slotsHint: 'Klick auf eine Uhrzeit übernimmt den Terminvorschlag.',
+          emptySlotsText: 'Keine freien Zeiten an diesem Tag.',
+          context: {
+            showMonogram: true,
+            kicker: patientTitel,
+            subtitle: 'Terminanfrage',
+            meta: [{ icon: 'clock', text: formatDauer(gewaehlteDauer()) || '30 Min.' }],
+          },
+          onMonthChange: async (y, m) => { await ladeMonatsTage(y, m); },
+          onDateSelect: async (iso) => {
+            const datumEl = /** @type {HTMLInputElement | null} */ (document.getElementById('anfDatum'));
+            if (datumEl) datumEl.value = iso;
+            await ladeFreieSlots(iso);
+          },
+          onSlotSelect: (slot, iso) => {
+            const datumEl = /** @type {HTMLInputElement | null} */ (document.getElementById('anfDatum'));
+            const zeitEl = /** @type {HTMLInputElement | null} */ (document.getElementById('anfZeit'));
+            if (datumEl && iso) datumEl.value = iso;
+            if (zeitEl) zeitEl.value = slot.value;
+          },
+        });
+
+        while (vorlage.firstChild) karte.infoExtraEl.appendChild(vorlage.firstChild);
+        vorlage.remove();
+
+        const aktualisiereKontext = () => {
+          karte.setContext({
+            showMonogram: true,
+            kicker: patientTitel,
+            subtitle: 'Terminanfrage',
+            meta: [{ icon: 'clock', text: formatDauer(gewaehlteDauer()) || '30 Min.' }],
+          });
+        };
+
+        const ladeMonatsTage = async (year, month0) => {
+          const empId = /** @type {HTMLSelectElement | null} */ (document.getElementById('anfEmp'))?.value || ownerId;
+          const tageImMonat = new Date(year, month0 + 1, 0).getDate();
+          const von = `${year}-${String(month0 + 1).padStart(2, '0')}-01`;
+          const bis = `${year}-${String(month0 + 1).padStart(2, '0')}-${String(tageImMonat).padStart(2, '0')}`;
+          try {
+            const [{ data: wh }, { data: cd }] = await Promise.all([
+              ctx.supabase.from('working_hours').select('day_of_week,is_active').eq('user_id', empId),
+              ctx.supabase.from('custom_days').select('date,type,start_time,end_time').eq('owner_id', ownerId).gte('date', von).lte('date', bis),
+            ]);
+            const openDow = new Set((wh || []).filter(w => w.is_active).map(w => w.day_of_week));
+            const fallbackOpen = openDow.size > 0 ? openDow : new Set([1, 2, 3, 4, 5]);
+            const closedSet = new Set((cd || []).filter(c => !c.start_time && !c.end_time && (c.type === 'closed' || c.type === 'holiday')).map(c => c.date));
+            const frei = [];
+            for (let d = 1; d <= tageImMonat; d++) {
+              const dt = new Date(year, month0, d);
+              const iso = datumIso(dt);
+              if (fallbackOpen.has(dt.getDay()) && !closedSet.has(iso)) frei.push(iso);
+            }
+            karte.setAvailableDates(frei);
+          } catch {
+            karte.setAvailableDates(null);
+          }
+        };
+
+        const ladeFreieSlots = async (iso) => {
+          const empId = /** @type {HTMLSelectElement | null} */ (document.getElementById('anfEmp'))?.value;
+          if (!empId) {
+            karte.setSlots([], { emptyText: 'Bitte zuerst einen Therapeuten wählen.' });
+            return;
+          }
+          karte.setLoading(true);
+          try {
+            const res = await fetch(`${API}/booking/get-slots`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ userId: empId, date: iso, duration: gewaehlteDauer() }),
+            });
+            if (!res.ok) {
+              karte.setSlots([], { emptyText: 'Freie Zeiten konnten nicht geladen werden.' });
+              return;
+            }
+            const json = await res.json().catch(() => ({}));
+            const slots = (json.slots || []).map((t) => ({ value: String(t), label: String(t) }));
+            karte.setSlots(slots, { emptyText: 'Keine freien Zeiten an diesem Tag.' });
+          } catch {
+            karte.setSlots([], { emptyText: 'Freie Zeiten konnten nicht geladen werden.' });
+          }
+        };
+
+        document.getElementById('anfEmp')?.addEventListener('change', async () => {
+          const { year, month } = karte.getMonth();
+          await ladeMonatsTage(year, month);
+          const sel = karte.getSelectedDate();
+          if (sel) await ladeFreieSlots(sel);
+        });
+        document.getElementById('anfLeistung')?.addEventListener('change', async () => {
+          aktualisiereKontext();
+          const sel = karte.getSelectedDate();
+          if (sel) await ladeFreieSlots(sel);
+        });
+        document.getElementById('anfDatum')?.addEventListener('change', async (ev) => {
+          const v = /** @type {HTMLInputElement} */ (ev.target).value;
+          if (parseDatumIso(v)) {
+            karte.selectDate(v, false);
+            await ladeFreieSlots(v);
+          }
+        });
+        document.getElementById('anfZeit')?.addEventListener('change', (ev) => {
+          karte.setSelectedSlot(/** @type {HTMLInputElement} */ (ev.target).value || null);
+        });
+
+        const { year, month } = karte.getMonth();
+        ladeMonatsTage(year, month);
+        if (initialDate) ladeFreieSlots(initialDate);
+      }
+
       const saveBtn = document.getElementById('anfNurSpeichernBtn');
       if (!saveBtn) return;
       saveBtn.addEventListener('click', async () => {
@@ -290,6 +440,7 @@ export async function oeffneAnfrageBearbeiten(req) {
             return;
           }
           showToast('Anfrage aktualisiert ✓', 'success');
+          entferneModalBreite();
           globalThis.closeHtmlModal?.();
           onFertig?.();
         } catch (e) {
@@ -336,6 +487,7 @@ export async function oeffneAnfrageBearbeiten(req) {
           fehlerZeigen(json.error || 'Bestätigung fehlgeschlagen.');
           return false;
         }
+        entferneModalBreite();
         ergebnisMelden(json); globalThis.mailEntwurfOeffnen?.(json.mailEntwurf); // Box ohne SMTP: mailto (module/mail-entwurf.js, K2b.15)
         onFertig?.();
       } catch (e) {

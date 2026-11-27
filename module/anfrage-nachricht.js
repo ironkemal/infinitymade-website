@@ -9,7 +9,7 @@
  */
 'use strict';
 
-import { zeitwunschAus } from './anfrage-bearbeiten.js?v=20261126p2';
+import { zeitwunschAus } from './anfrage-bearbeiten.js?v=20261127tpk1';
 
 const KI_VORLAGEN = [
   { id: 'terminvorschlag', label: 'Terminvorschlag', prompt: 'Schlage dem Patienten freundlich einen konkreten Termin passend zu seinem Zeitwunsch vor und bitte um kurze Bestätigung.' },
