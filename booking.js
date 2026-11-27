@@ -122,7 +122,7 @@ async function init() {
   updateSidebar();
 
   const { data: employees } = await supabase.from('profiles_public')
-    .select('id,business_name,owner_first_name,owner_last_name,role,avatar_url')
+    .select('id,business_name,owner_first_name,owner_last_name,role')
     .or(`id.eq.${state.ownerId},owner_id.eq.${state.ownerId}`);
 
   let visibleEmps = employees || [];
@@ -156,12 +156,14 @@ async function init() {
 
   document.getElementById('empList').innerHTML = visibleEmps.map(e => {
     const name = e.business_name || [e.owner_first_name, e.owner_last_name].filter(Boolean).join(' ') || 'Mitarbeiter';
-    const initial = (name[0] || '?').toUpperCase();
-    const avatar = e.avatar_url ? `<img src="${e.avatar_url}" alt="">` : initial;
-    return `<button class="list-btn emp-btn" data-id="${e.id}" data-name="${name}">
-      <div class="emp-avatar" style="width:52px;height:52px;border-radius:50%;background:var(--green-dim);color:var(--green);display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:700;flex-shrink:0;overflow:hidden;margin:0 auto 8px;">${avatar}</div>
-      <div class="list-btn-title">${name}</div>
-      <div class="list-btn-sub">${e.role === 'owner' ? 'Geschäftsführung' : 'Mitarbeiter'}</div>
+    const teile = name.trim().split(/\s+/).filter(Boolean);
+    const monogram = teile.length > 1 ? (teile[0][0] + teile[teile.length - 1][0]).toUpperCase() : name.slice(0, 2).toUpperCase();
+    return `<button class="list-btn emp-btn" data-id="${e.id}" data-name="${name}" style="display:flex;align-items:center;gap:14px;">
+      <div class="emp-avatar" aria-hidden="true" style="width:40px;height:40px;border-radius:10px;background:var(--panel);border:1px solid var(--border);color:var(--text);display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:700;flex-shrink:0;">${monogram}</div>
+      <div>
+        <div class="list-btn-title">${name}</div>
+        <div class="list-btn-sub">${e.role === 'owner' ? 'Geschäftsführung' : 'Mitarbeiter'}</div>
+      </div>
     </button>`;
   }).join('');
 
@@ -234,10 +236,8 @@ async function loadBookingSlots(date) {
   bkScheduleDate = date;
   const labelEl = document.getElementById('bkDateLabel');
   const listEl = document.getElementById('bkSlotsList');
-  const today = new Date();
-  const isToday = date.toDateString() === today.toDateString();
-  const fmtDate = new Intl.DateTimeFormat('de-DE', { weekday: 'long', day: 'numeric', month: 'long' }).format(date);
-  labelEl.textContent = isToday ? `Heute, ${fmtDate}` : fmtDate;
+  const wtKurz = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'][date.getDay()];
+  labelEl.innerHTML = `${wtKurz} <span>${date.getDate()}</span>`;
   listEl.innerHTML = '<div class="slots-empty">Laden…</div>';
 
   const tz = 'Europe/Berlin';
@@ -289,8 +289,8 @@ async function loadBookingSlots(date) {
       return;
     }
     listEl.innerHTML = slots.map((slot) => {
-      return `<button class="gap-card" data-time="${slot}">
-        <div class="gap-card-time">${slot} Uhr</div>
+      return `<button class="gap-card" type="button" data-time="${slot}">
+        <span class="gap-card-time">${slot}</span>
       </button>`;
     }).join('');
     listEl.querySelectorAll('.gap-card').forEach(btn => {

@@ -554,7 +554,7 @@ fonksiyon id'yi tutuyor ve gövdesinde bir yerde HTML basıyor. İnceleme kuyru�
 - `#abDetailContent` — 2 yol: [`leere()`](module/abrechnung-detail.js#L178-L184) · [`zeigeAbrechnungDetail()`](module/abrechnung-detail.js#L186-L235)
 - `#bkGroupParticipantsList` — 2 yol: [`loadGroupParticipants()`](dashboard.js#L3677-L3754) · [`renderLocalGroupParticipants()`](dashboard.js#L3756-L3790)
 - `#bkService` — 2 yol: [`populateSrvSelect()`](dashboard.js#L4277-L4287) · [`wechsleLeistungsoptionen()`](module/termin-leistungen.js#L526-L536)
-- `#bkSlotsList` — 2 yol: [`loadBookingSlots()`](booking.js#L233-L308) · [`ersterFreierTagImMonat()`](booking.js#L414-L422)
+- `#bkSlotsList` — 2 yol: [`loadBookingSlots()`](booking.js#L235-L308) · [`ersterFreierTagImMonat()`](booking.js#L414-L422)
 - `#zaaResult` — 2 yol: [`runZaaUpload()`](dashboard.js#L14506-L14553) · [`showZaaErrors()`](dashboard.js#L14563-L14582)
 
 ## En çok yazılan tablolar

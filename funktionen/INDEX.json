@@ -70481,8 +70481,8 @@
    "lang": "js",
    "file": "booking.js",
    "start": 68,
-   "end": 178,
-   "lines": 111,
+   "end": 180,
+   "lines": 113,
    "spiegelHinweis": null,
    "tables": [
     "profiles_public",
@@ -70536,8 +70536,8 @@
    "kind": "function",
    "lang": "js",
    "file": "booking.js",
-   "start": 180,
-   "end": 229,
+   "start": 182,
+   "end": 231,
    "lines": 50,
    "spiegelHinweis": null,
    "tables": [
@@ -70621,9 +70621,9 @@
    "kind": "function",
    "lang": "js",
    "file": "booking.js",
-   "start": 233,
+   "start": 235,
    "end": 308,
-   "lines": 76,
+   "lines": 74,
    "spiegelHinweis": null,
    "tables": [],
    "rpcs": [
@@ -70639,6 +70639,7 @@
     "bkSlotsList"
    ],
    "domRenderIds": [
+    "bkDateLabel",
     "bkSlotsList"
    ],
    "domRender": true,
@@ -368618,7 +368619,7 @@
      {
       "name": "loadBookingSlots",
       "file": "booking.js",
-      "start": 233,
+      "start": 235,
       "end": 308,
       "uiPfad": [
        "ortak yardımcı — 38 modülden çağrılıyor"
@@ -370084,7 +370085,7 @@
    "name": "loadServices",
    "orte": [
     "booking-request.js:544",
-    "booking.js:180",
+    "booking.js:182",
     "dashboard.js:7748"
    ],
    "aynalar": []
