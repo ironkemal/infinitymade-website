@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex">
   <title>Terminanfrage</title>
-  <link rel="stylesheet" href="booking-widget.css?v=20261012">
+  <link rel="stylesheet" href="booking-widget.css?v=20261127tpk1">
 </head>
 <body class="bw-page">
   <main class="bw" id="bw" aria-labelledby="bw-title">
@@ -60,32 +60,38 @@
             </div>
           </section>
 
-          <!-- Schritt 2: Zeiten -->
+          <!-- Schritt 2: Zeiten (3-Spalten-Struktur auf Desktop: Links Anfrage-Kontext, Mitte Tage, Rechts Tageszeit) -->
           <section class="bw__panel" data-bw-panel="2" aria-labelledby="bw-h2" hidden>
             <h1 class="bw__h1" id="bw-h2" tabindex="-1">Wann haben Sie Zeit?</h1>
             <p class="bw__lead">Wählen Sie alle Tage und Zeiten, die grundsätzlich passen. Die Praxis schlägt Ihnen daraus einen Termin vor.</p>
 
-            <label class="bw__opt-row" for="bw-flexibel" id="bw-flexibel-row">
-              <input type="checkbox" id="bw-flexibel">
-              <span class="bw__opt-text"><b>Ich bin zeitlich flexibel</b><small>Jeder Werktag und jede Tageszeit passt</small></span>
-              <i class="bw__mark" aria-hidden="true"></i>
-            </label>
+            <div class="bw__zeit-grid">
+              <div class="bw__zeit-col bw__zeit-col--tage">
+                <label class="bw__opt-row" for="bw-flexibel" id="bw-flexibel-row">
+                  <input type="checkbox" id="bw-flexibel">
+                  <span class="bw__opt-text"><b>Ich bin zeitlich flexibel</b><small>Jeder Werktag und jede Tageszeit passt</small></span>
+                  <i class="bw__mark" aria-hidden="true"></i>
+                </label>
 
-            <fieldset class="bw__set bw__gap" aria-describedby="bw-zeit-error">
-              <legend class="bw__h2">An welchen Tagen?</legend>
-              <div class="bw__days" id="bw-tage"></div>
-            </fieldset>
+                <fieldset class="bw__set bw__gap" aria-describedby="bw-zeit-error">
+                  <legend class="bw__h2">An welchen Tagen?</legend>
+                  <div class="bw__days" id="bw-tage"></div>
+                </fieldset>
+              </div>
 
-            <fieldset class="bw__set bw__gap" aria-describedby="bw-zeit-error">
-              <legend class="bw__h2">Zu welcher Tageszeit?</legend>
-              <div class="bw__opts bw__opts--3" id="bw-zeiten"></div>
-            </fieldset>
-            <p class="bw__error" id="bw-zeit-error" hidden></p>
+              <div class="bw__zeit-col bw__zeit-col--zeiten">
+                <fieldset class="bw__set" aria-describedby="bw-zeit-error">
+                  <legend class="bw__h2">Zu welcher Tageszeit?</legend>
+                  <div class="bw__opts bw__opts--3" id="bw-zeiten"></div>
+                </fieldset>
+                <p class="bw__error" id="bw-zeit-error" hidden></p>
 
-            <fieldset class="bw__set bw__gap">
-              <legend class="bw__h2">Wie bald soll es sein? <span class="bw__opt">freiwillig</span></legend>
-              <div class="bw__opts bw__opts--3" id="bw-dringlichkeit"></div>
-            </fieldset>
+                <fieldset class="bw__set bw__gap">
+                  <legend class="bw__h2">Wie bald soll es sein? <span class="bw__opt">freiwillig</span></legend>
+                  <div class="bw__opts bw__opts--3" id="bw-dringlichkeit"></div>
+                </fieldset>
+              </div>
+            </div>
 
             <div class="bw__field bw__gap">
               <label class="bw__label" for="bw-anmerkung">Anmerkung zur Erreichbarkeit <span class="bw__opt">freiwillig</span></label>
