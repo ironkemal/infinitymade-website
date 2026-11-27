@@ -113,6 +113,7 @@ const DEFAULT_DELIM = { component: ':', element: '+', release: '?', terminator: 
  * @property {string | string[]} [valid_from]
  * @property {string | string[] | null} [valid_to]
  * @property {string[]} [namensteile]
+ * @property {string | null} [dfu_email]
  */
 
 /** @param {string} input @returns {EdifactDelim} */

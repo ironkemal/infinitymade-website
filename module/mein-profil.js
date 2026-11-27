@@ -8,7 +8,7 @@
  * Rollen: Inhaber → Vor-/Nachname (owner_first_name/last_name; business_name ist beim Inhaber der Praxisname!),
  * Mitarbeiter → Anzeigename (business_name, so zeigt ihn die Team-Liste). Foto für alle (avatar_url).
  */
-import { ladeProfilfotoHoch, bildAlsQuadratJpeg, entferneProfilfoto } from './praxis-logo-upload.js?v=20261125pf1';
+import { ladeProfilfotoHoch, bildAlsQuadratJpeg, entferneProfilfoto } from './praxis-logo-upload.js?v=20261127pf2';
 
 export const SECTION_ID = 'settingsMeinProfilSection';
 const MAX = 80;

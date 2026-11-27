@@ -88,6 +88,44 @@ export function avatarPfadAusUrl(url) {
   } catch { return null; }
 }
 
+const LIST_SEITE = 100;
+const LIST_MAX_SEITEN = 50;
+const TEAMFOTO_NAME_RE = /^(?:profilfoto|[0-9]+)\.jpg$/i;
+
+/**
+ * Listet alle Profil- und Zeitstempelfotos im Nutzerordner seitenweise (100er-Schritte).
+ * @param {any} bucket
+ * @param {string} uid
+ * @returns {Promise<{ verfuegbar: boolean, fehler: boolean, pfade: Set<string> }>}
+ */
+async function listeTeamfotoDateien(bucket, uid) {
+  if (typeof bucket.list !== 'function') {
+    return { verfuegbar: false, fehler: false, pfade: new Set() };
+  }
+  /** @type {Set<string>} */
+  const pfade = new Set();
+  /** @type {Set<string>} */
+  const gesehen = new Set();
+  try {
+    for (let seite = 0; seite < LIST_MAX_SEITEN; seite++) {
+      const { data: eintraege, error } = await bucket.list(uid, { limit: LIST_SEITE, offset: seite * LIST_SEITE });
+      if (error) return { verfuegbar: true, fehler: true, pfade };
+      const liste = Array.isArray(eintraege) ? eintraege : [];
+      let neu = 0;
+      for (const e of liste) {
+        if (typeof e?.name === 'string') {
+          if (!gesehen.has(e.name)) { gesehen.add(e.name); neu++; }
+          if (TEAMFOTO_NAME_RE.test(e.name)) pfade.add(`${uid}/${e.name}`);
+        }
+      }
+      if (liste.length < LIST_SEITE || neu === 0) break;
+    }
+    return { verfuegbar: true, fehler: false, pfade };
+  } catch {
+    return { verfuegbar: true, fehler: true, pfade };
+  }
+}
+
 /** Sammelt verwaiste Zeitstempel-Teamfotos (`<uid>/<digits>.jpg`) aus URL und Ordnerliste.
  * @param {any} bucket
  * @param {string} uid
@@ -96,28 +134,25 @@ export function avatarPfadAusUrl(url) {
  * @returns {Promise<string[]>}
  */
 async function verwaisteTeamfotoPfade(bucket, uid, url, behalten) {
+  /** @type {Set<string>} */
   const pfade = new Set();
   const alt = avatarPfadAusUrl(url);
   if (typeof url === 'string' && alt && alt !== behalten && alt.startsWith(`${uid}/`)) {
     const erwartet = bucket.getPublicUrl(alt)?.data?.publicUrl;
     if (erwartet && url.split(/[?#]/, 1)[0] === erwartet) pfade.add(alt);
   }
-  if (typeof bucket.list === 'function') {
-    try {
-      const { data: eintraege } = await bucket.list(uid, { limit: 100 });
-      for (const e of eintraege || []) {
-        if (typeof e?.name === 'string' && /^(?:profilfoto|[0-9]+).jpg$/i.test(e.name)) {
-          const voll = `${uid}/${e.name}`;
-          if (voll !== behalten) pfade.add(voll);
-        }
-      }
-    } catch { /* list() optional im Test-Stub */ }
+  const ordner = await listeTeamfotoDateien(bucket, uid);
+  if (!ordner.fehler) {
+    for (const voll of ordner.pfade) {
+      if (voll !== behalten) pfade.add(voll);
+    }
   }
   return [...pfade];
 }
 
 /** Entfernt das feste Profilfoto sowie alle verwaisten Zeitstempel-Teamfotos im Ordner des Nutzers.
- * Schlägt fehl, wenn der Speicher trotz verknüpfter Datei eine leere Löschliste liefert (HTTP 200 ohne Löschung).
+ * Schlägt fehl, wenn die Ordnerabfrage scheitert oder der Speicher eine vorhandene Datei trotz HTTP 200 nicht entfernt.
+ * Sind alle Profildateien bereits weg (z. B. nach fehlgeschlagenem Profil-Update), gelingt der Wiederholungsversuch.
  * @param {{storage: {from: (bucket: string) => any}}} supabase
  * @param {string} uid
  * @param {unknown} url
@@ -131,9 +166,30 @@ export async function entferneProfilfoto(supabase, uid, url) {
     const erwartet = bucket.getPublicUrl(alt)?.data?.publicUrl;
     if (erwartet && url.split(/[?#]/, 1)[0] === erwartet) verknuepfterPfad = alt;
   }
+
+  const ordner = await listeTeamfotoDateien(bucket, uid);
+  if (ordner.fehler) {
+    throw new Error('Profildateien konnten nicht vollständig geprüft werden.');
+  }
+
+  if (ordner.verfuegbar) {
+    if (ordner.pfade.size === 0) return;
+    const pfade = [...ordner.pfade];
+    const { data, error } = await bucket.remove(pfade);
+    if (error) throw new Error('Profildatei konnte nicht entfernt werden.');
+    if (Array.isArray(data)) {
+      const entfernt = new Set(
+        data.map(/** @param {any} x */ x => (typeof x?.name === 'string' && x.name.startsWith(`${uid}/`) ? x.name : `${uid}/${x?.name ?? ''}`))
+      );
+      if (pfade.some(p => !entfernt.has(p))) {
+        throw new Error('Profildatei konnte im Speicher nicht entfernt werden.');
+      }
+    }
+    return;
+  }
+
   const pfadeSet = new Set([fest]);
   if (verknuepfterPfad) pfadeSet.add(verknuepfterPfad);
-  for (const v of await verwaisteTeamfotoPfade(bucket, uid, url, '')) pfadeSet.add(v);
   const pfade = [...pfadeSet];
 
   const { data, error } = await bucket.remove(pfade);

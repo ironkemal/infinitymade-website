@@ -145,6 +145,7 @@ export async function renderOwnerCertExpiryBanner({
 
 // F6: Vollständige, deterministisch aus den Q4/2026-Kostenträgerdateien (DFU Protokoll 070)
 // erzeugte DAS-E-Mail-Zuordnung (identisch zu db/entwuerfe/0135_kostentraeger_dfu_email.sql).
+/** @type {Record<string, string>} */
 const DAS_DFU_EMAIL_FALLBACK = {
   '100295017': 'da@dta.aok.de',
   '100395611': 'da@dta.aok.de',
@@ -366,6 +367,7 @@ export function renderEmpfaengerCertMetadata(containerEl, empfCert, { isLoading 
  *   apiBase?: string,
  *   state?: Record<string, any>,
  *   kkMap?: any,
+ *   profile?: any,
  *   escapeHtml?: (s: any) => string,
  *   dgStatusToStep?: (ab: any) => number,
  *   dgRender?: (step: number) => void,

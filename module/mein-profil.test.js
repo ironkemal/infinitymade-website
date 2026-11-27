@@ -121,3 +121,80 @@ test('Datenschutz-Befund 2: Teamfoto-Ersetzen nutzt festen Pfad und raeumt alte 
   assert.ok(entfernt.includes(`${uid}/1732000000001.jpg`));
   assert.ok(entfernt.includes(`${uid}/1732000000002.jpg`));
 });
+
+test('Profilfoto-Randbefund 1: Dateinamensprüfung maskiert Punkt vor jpg (kein 123xjpg)', async () => {
+  const { entferneProfilfoto } = await import('./praxis-logo-upload.js');
+  const uid = '11111111-1111-4111-8111-111111111111';
+  const basis = 'https://storage.example/storage/v1/object/public/avatars/';
+  const entfernt = [];
+  const bucket = {
+    getPublicUrl: (pfad) => ({ data: { publicUrl: basis + pfad } }),
+    list: async () => ({ data: [{ name: 'profilfoto.jpg' }, { name: '123xjpg' }, { name: 'profilfotoXjpg' }, { name: '1732000000001.jpg' }], error: null }),
+    remove: async (pfade) => { entfernt.push(...pfade); return { data: pfade.map(name => ({ name })), error: null }; },
+  };
+  await entferneProfilfoto({ storage: { from: () => bucket } }, uid, basis + uid + '/profilfoto.jpg');
+  assert.deepEqual(entfernt.sort(), [`${uid}/1732000000001.jpg`, `${uid}/profilfoto.jpg`]);
+});
+
+test('Profilfoto-Randbefund 2: Ordnerliste paginiert über 100 Einträge hinaus (Position 101)', async () => {
+  const { entferneProfilfoto } = await import('./praxis-logo-upload.js');
+  const uid = '11111111-1111-4111-8111-111111111111';
+  const basis = 'https://storage.example/storage/v1/object/public/avatars/';
+  const alle = Array.from({ length: 100 }, (_, i) => ({ name: `fremd-${i}.png` }));
+  alle.push({ name: '1732000000101.jpg' });
+  const entfernt = [];
+  const offsets = [];
+  const bucket = {
+    getPublicUrl: (pfad) => ({ data: { publicUrl: basis + pfad } }),
+    list: async (_dir, opts) => {
+      offsets.push(opts?.offset ?? 0);
+      const start = opts?.offset ?? 0;
+      return { data: alle.slice(start, start + (opts?.limit ?? 100)), error: null };
+    },
+    remove: async (pfade) => { entfernt.push(...pfade); return { data: pfade.map(name => ({ name })), error: null }; },
+  };
+  await entferneProfilfoto({ storage: { from: () => bucket } }, uid, basis + uid + '/profilfoto.jpg');
+  assert.deepEqual(offsets, [0, 100]);
+  assert.deepEqual(entfernt, [`${uid}/1732000000101.jpg`]);
+});
+
+test('Profilfoto-Randbefund 3: Fehler bei Ordnerabfrage bricht Entfernen ab statt Altfotos liegen zu lassen', async () => {
+  const { entferneProfilfoto } = await import('./praxis-logo-upload.js');
+  const uid = '11111111-1111-4111-8111-111111111111';
+  const basis = 'https://storage.example/storage/v1/object/public/avatars/';
+  let removeAufgerufen = false;
+  const bucket = {
+    getPublicUrl: (pfad) => ({ data: { publicUrl: basis + pfad } }),
+    list: async () => ({ data: null, error: { message: 'storage unavailable' } }),
+    remove: async () => { removeAufgerufen = true; return { data: [], error: null }; },
+  };
+  await assert.rejects(
+    entferneProfilfoto({ storage: { from: () => bucket } }, uid, basis + uid + '/profilfoto.jpg'),
+    /nicht vollständig geprüft/
+  );
+  assert.equal(removeAufgerufen, false);
+});
+
+test('Profilfoto-Randbefund 4: Wiederholungsversuch gelingt wenn Datei bereits fehlt, scheitert weiter wenn sie noch existiert', async () => {
+  const { entferneProfilfoto } = await import('./praxis-logo-upload.js');
+  const uid = '11111111-1111-4111-8111-111111111111';
+  const basis = 'https://storage.example/storage/v1/object/public/avatars/';
+  let removeAufgerufen = false;
+  const bucketLeer = {
+    getPublicUrl: (pfad) => ({ data: { publicUrl: basis + pfad } }),
+    list: async () => ({ data: [{ name: 'praxis-logo.png' }], error: null }),
+    remove: async () => { removeAufgerufen = true; return { data: [], error: null }; },
+  };
+  await entferneProfilfoto({ storage: { from: () => bucketLeer } }, uid, basis + uid + '/profilfoto.jpg?t=1');
+  assert.equal(removeAufgerufen, false);
+
+  const bucketVorhanden = {
+    getPublicUrl: (pfad) => ({ data: { publicUrl: basis + pfad } }),
+    list: async () => ({ data: [{ name: 'profilfoto.jpg' }], error: null }),
+    remove: async () => ({ data: [], error: null }),
+  };
+  await assert.rejects(
+    entferneProfilfoto({ storage: { from: () => bucketVorhanden } }, uid, basis + uid + '/profilfoto.jpg?t=1'),
+    /im Speicher nicht entfernt/
+  );
+});
