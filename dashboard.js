@@ -134,7 +134,8 @@ import { offerAusfallrechnung as offerAusfallrechnungModal } from './module/ausf
 import { erstelleNotizenController } from './module/patient-notizen.js?v=20261014a';
 import { erstelleZahlungsjournalLader } from './module/zahlungsjournal-laden.js?v=20261118s1';
 import { wartelisteZeitfensterGueltig } from './module/warteliste-zeitfenster.js?v=20261014a';
-import { rendereWarteliste, wartelisteStatus, setzeWartelisteStatus } from './module/warteliste-ansicht.js?v=20260926';
+import { rendereWarteliste, wartelisteStatus, setzeWartelisteStatus } from './module/warteliste-ansicht.js?v=20261127tpk1';
+import { oeffneWartelisteEinbuchen } from './module/warteliste-einbuchen.js?v=20261127tpk1';
 import {
   BK_PANEL_OFFSET, setzeAktionsKopf, verdrahteAktionsPatientensuche, setzeTerminAuswahlLabel,
   setzePatientenKarte, waehleVerordnungFuerPanel, rendereVerordnungsNavigation, uebernimmVerordnung,
@@ -15924,35 +15925,18 @@ async function loadWarteliste() {
   if (!document.getElementById('wlTableBody')) return;
   const status = wartelisteStatus();
 
-  const { data: entries, error } = await supabase
-    .from('warteliste')
-    .select(`
-      id, preferred_days, preferred_time_from, preferred_time_to,
-      priority, status, created_at, notified_at, notes,
-      leads:lead_id(id, title, first_name, last_name),
-      services:service_id(id, title)
-    `)
-    .eq('owner_id', getOwnerId())
-    .eq('status', status)
-    .order('priority', { ascending: false })
-    .order('created_at', { ascending: true });
-
+  const { data: entries, error } = await supabase.from('warteliste')
+    .select('id, lead_id, service_id, preferred_days, preferred_time_from, preferred_time_to, priority, status, created_at, notified_at, notes, leads:lead_id(id, title, first_name, last_name, phone, email), services:service_id(id, title)')
+    .eq('owner_id', getOwnerId()).eq('status', status).order('priority', { ascending: false }).order('created_at', { ascending: true });
   if (error) { showToast('Fehler beim Laden der Warteliste: ' + error.message, 'error'); return; }
-
   rendereWarteliste({
     rows: entries || [],
     status,
+    aufEinbuchen: (eintrag) => oeffneWartelisteEinbuchen({ eintrag, supabase, API, escapeHtml, showToast, showHtmlModal, getSession: async () => (await supabase.auth.getSession()).data.session, getOwnerId, getProfile: () => currentProfile, getTeam: () => teamMembers, getServices: () => ownerServices, getBusinessId: () => currentBusiness?.id || null, onFertig: loadWarteliste }),
     aufZurueck: async (id) => {
       const token = (await supabase.auth.getSession()).data.session?.access_token;
-      try {
-        await machtWiederWartend({ apiBase: API, token, eintragId: id });
-      } catch (e) {
-        showToast('Zurücklegen fehlgeschlagen: ' + e.message, 'error');
-        return;
-      }
-      // Der zugehörige Termin bleibt bewusst stehen — absagen ist eine eigene
-      // Handlung mit eigener Frage nach dem Grund. Deshalb sagt die Meldung
-      // ausdrücklich, was NICHT passiert ist.
+      try { await machtWiederWartend({ apiBase: API, token, eintragId: id }); }
+      catch (e) { showToast('Zurücklegen fehlgeschlagen: ' + e.message, 'error'); return; }
       showToast('Wieder auf der Warteliste. Der Termin steht weiterhin — ggf. getrennt absagen.', 'success');
       await loadWarteliste();
     },

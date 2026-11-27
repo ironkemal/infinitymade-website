@@ -1,0 +1,297 @@
+/**
+ * warteliste-einbuchen.js — Warteliste-Patienten über die 3-Spalten-Terminkarte einbuchen.
+ *
+ * Aufbau (ohne Fotos, 24h):
+ *   Links  : Wartelisten-Kontext (Patient, Priorität, Leistung, Wunsch-Tage & Zeitfenster, Therapeut)
+ *   Mitte  : Monatskalender (verfügbare Tage des gewählten Therapeuten)
+ *   Rechts : Freie 24h-Zeitslots (passende Slots im Wunsch-Zeitfenster markiert)
+ */
+'use strict';
+import {
+  erstelleTerminPickerKarte,
+  heuteBerlinIso,
+  datumIso,
+  formatDauer,
+} from './termin-picker-karte.js?v=20261127tpk1';
+
+/** @type {Record<number, string>} */
+const PRIO_TEXT = { 1: 'Normal', 2: 'Hoch', 3: 'Dringend' };
+const WOCHENTAG_KUERZEL = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
+
+/**
+ * Prüft, ob eine Uhrzeit ('HH:MM') im gewünschten Zeitfenster des Wartelisten-Eintrags liegt.
+ * @param {string} slotHHMM
+ * @param {string | null | undefined} von
+ * @param {string | null | undefined} bis
+ * @returns {boolean}
+ */
+export function passtInWunschZeitfenster(slotHHMM, von, bis) {
+  const s = String(slotHHMM || '').slice(0, 5);
+  if (!/^\d{2}:\d{2}$/.test(s)) return false;
+  const v = von ? String(von).slice(0, 5) : '';
+  const b = bis ? String(bis).slice(0, 5) : '';
+  if (!v || !b) return true;
+  return s >= v && s <= b;
+}
+
+/**
+ * Prüft, ob ein Wochentag (0=So..6=Sa) zu den bevorzugten Tagen passt.
+ * @param {number} weekday
+ * @param {string[] | null | undefined} preferredDays
+ * @returns {boolean}
+ */
+export function passtZuWunschTag(weekday, preferredDays) {
+  if (!Array.isArray(preferredDays) || preferredDays.length === 0) return true;
+  const k = WOCHENTAG_KUERZEL[weekday];
+  return Boolean(k && preferredDays.includes(k));
+}
+
+/**
+ * Öffnet den 3-Spalten-Einbuchungsdialog für einen Wartelisten-Eintrag.
+ * @param {{
+ *   eintrag: any,
+ *   supabase: any,
+ *   API: string,
+ *   escapeHtml: (s: any) => string,
+ *   showToast: (msg: string, type?: string) => void,
+ *   showHtmlModal: (opts: any) => void,
+ *   getSession: () => Promise<any>,
+ *   getOwnerId: () => string | null,
+ *   getProfile: () => any,
+ *   getTeam: () => any[],
+ *   getServices: () => any[],
+ *   getBusinessId?: () => string | null,
+ *   onFertig?: () => void | Promise<void>,
+ * }} opts
+ */
+export async function oeffneWartelisteEinbuchen(opts) {
+  const {
+    eintrag, supabase, API, escapeHtml, showToast, showHtmlModal,
+    getSession, getOwnerId, getProfile, getTeam, getServices, getBusinessId, onFertig,
+  } = opts;
+  const ownerId = getOwnerId?.();
+  if (!ownerId || !eintrag) return;
+
+  const profil = getProfile?.();
+  const teamRaw = Array.isArray(getTeam?.()) ? getTeam() : [];
+  const team = teamRaw.length
+    ? teamRaw.map(m => ({
+      id: m.id,
+      name: [m.owner_first_name, m.owner_last_name].filter(Boolean).join(' ')
+        || m.business_name || m.full_name || m.email || 'Mitarbeiter',
+    }))
+    : (profil ? [{ id: profil.id, name: [profil.owner_first_name, profil.owner_last_name].filter(Boolean).join(' ') || profil.business_name || 'Praxis' }] : []);
+
+  const services = Array.isArray(getServices?.()) ? getServices() : [];
+  const service = services.find(s => String(s.id) === String(eintrag.service_id));
+  const dauerMin = Number(service?.duration_minutes) || 30;
+
+  const l = eintrag.leads || {};
+  const patientName = `${l.first_name || ''} ${l.last_name || ''}`.trim() || l.title || 'Patient';
+  const serviceName = eintrag.services?.title || service?.title || 'Behandlung';
+  const tageText = Array.isArray(eintrag.preferred_days) && eintrag.preferred_days.length
+    ? eintrag.preferred_days.join(', ')
+    : 'Alle Tage';
+  const zeitText = (eintrag.preferred_time_from && eintrag.preferred_time_to)
+    ? `${String(eintrag.preferred_time_from).slice(0, 5)} – ${String(eintrag.preferred_time_to).slice(0, 5)} Uhr`
+    : 'Flexibel';
+  const prioText = PRIO_TEXT[Number(eintrag.priority) || 1] || 'Normal';
+
+  let gewaehltesDatum = heuteBerlinIso();
+  /** @type {string | null} */
+  let gewaehlteZeit = null;
+
+  const modalBox = document.querySelector('#htmlModal .modal');
+  modalBox?.classList.add('modal--termin-picker');
+  const entferneBreite = () => modalBox?.classList.remove('modal--termin-picker');
+
+  const empOptions = team.map((m, idx) =>
+    `<option value="${escapeHtml(String(m.id))}"${idx === 0 ? ' selected' : ''}>${escapeHtml(m.name)}</option>`
+  ).join('');
+
+  showHtmlModal({
+    title: 'Nachrücker einbuchen',
+    confirmText: 'Termin einbuchen',
+    html: `
+      <div id="wlEinbuchenFehler" hidden
+           style="background:var(--danger-bg,#fee2e2);color:var(--danger,#b91c1c);
+                  border-radius:8px;padding:10px 12px;margin-bottom:12px;font-size:13px;"></div>
+      <div id="wlEinbuchenPickerHost"></div>
+      <div id="wlEinbuchenKontrollVorlage" hidden>
+        <div class="tpk-inline-controls">
+          <div class="tpk-wunsch-box">
+            <strong>Wunschfenster (Priorität: ${escapeHtml(prioText)})</strong>
+            ${escapeHtml(tageText)} · ${escapeHtml(zeitText)}
+            ${eintrag.notes ? `<br>${escapeHtml(eintrag.notes)}` : ''}
+          </div>
+          <div>
+            <label class="form-label" for="wlEinbuchenEmp">Therapeut</label>
+            <select id="wlEinbuchenEmp" class="form-input" style="width:100%">${empOptions}</select>
+          </div>
+        </div>
+      </div>
+    `,
+    afterRender: () => {
+      document.getElementById('htmlModalCancel')?.addEventListener('click', entferneBreite, { once: true });
+      document.querySelector('#htmlModal .modal-close')?.addEventListener('click', entferneBreite, { once: true });
+
+      const host = document.getElementById('wlEinbuchenPickerHost');
+      const vorlage = document.getElementById('wlEinbuchenKontrollVorlage');
+      if (!host || !vorlage) return;
+
+      const karte = erstelleTerminPickerKarte(host, {
+        compact: true,
+        selectedDate: gewaehltesDatum,
+        slotsHint: 'Passende Zeiten im Wunschfenster sind markiert.',
+        emptySlotsText: 'Keine freien Lücken an diesem Tag.',
+        context: {
+          showMonogram: true,
+          kicker: patientName,
+          subtitle: `Warteliste · ${prioText}`,
+          title: serviceName,
+          meta: [{ icon: 'clock', text: formatDauer(dauerMin) || '30 Min.' }],
+        },
+        onMonthChange: async (y, m) => { await ladeMonat(y, m); },
+        onDateSelect: async (iso) => {
+          gewaehltesDatum = iso;
+          gewaehlteZeit = null;
+          karte.setSelectedSlot(null);
+          await ladeSlots(iso);
+        },
+        onSlotSelect: (slot, iso) => {
+          if (iso) gewaehltesDatum = iso;
+          gewaehlteZeit = slot.value;
+        },
+      });
+
+      while (vorlage.firstChild) karte.infoExtraEl.appendChild(vorlage.firstChild);
+      vorlage.remove();
+
+      const ladeMonat = async (year, month0) => {
+        const empId = (/** @type {HTMLSelectElement | null} */ (document.getElementById('wlEinbuchenEmp')))?.value || ownerId;
+        const tageImMonat = new Date(year, month0 + 1, 0).getDate();
+        const von = `${year}-${String(month0 + 1).padStart(2, '0')}-01`;
+        const bis = `${year}-${String(month0 + 1).padStart(2, '0')}-${String(tageImMonat).padStart(2, '0')}`;
+        try {
+          const [{ data: wh }, { data: cd }] = await Promise.all([
+            supabase.from('working_hours').select('day_of_week,is_active').eq('user_id', empId),
+            supabase.from('custom_days').select('date,type,start_time,end_time').eq('owner_id', ownerId).gte('date', von).lte('date', bis),
+          ]);
+          const openDow = new Set((wh || []).filter(w => w.is_active).map(w => w.day_of_week));
+          const effektiv = openDow.size > 0 ? openDow : new Set([1, 2, 3, 4, 5]);
+          const closedSet = new Set((cd || []).filter(c => !c.start_time && !c.end_time && (c.type === 'closed' || c.type === 'holiday')).map(c => c.date));
+          const frei = [];
+          /** @type {Record<string, 'open'>} */
+          const marker = {};
+          for (let d = 1; d <= tageImMonat; d++) {
+            const dt = new Date(year, month0, d);
+            const iso = datumIso(dt);
+            if (effektiv.has(dt.getDay()) && !closedSet.has(iso)) {
+              frei.push(iso);
+              if (Array.isArray(eintrag.preferred_days) && eintrag.preferred_days.length && passtZuWunschTag(dt.getDay(), eintrag.preferred_days)) {
+                marker[iso] = 'open';
+              }
+            }
+          }
+          karte.setAvailableDates(frei);
+          karte.setDayMarkers(marker);
+        } catch {
+          karte.setAvailableDates(null);
+        }
+      };
+
+      const ladeSlots = async (iso) => {
+        const empId = (/** @type {HTMLSelectElement | null} */ (document.getElementById('wlEinbuchenEmp')))?.value || ownerId;
+        karte.setLoading(true);
+        try {
+          const res = await fetch(`${API}/booking/get-slots`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              userId: empId,
+              businessId: getBusinessId?.() || null,
+              date: iso,
+              duration: dauerMin,
+            }),
+          });
+          if (!res.ok) {
+            karte.setSlots([], { emptyText: 'Freie Lücken konnten nicht geladen werden.' });
+            return;
+          }
+          const json = await res.json().catch(() => ({}));
+          const raw = Array.isArray(json.slots) ? json.slots : [];
+          const hatFenster = Boolean(eintrag.preferred_time_from && eintrag.preferred_time_to);
+          const slots = raw.map((t) => {
+            const val = String(t);
+            const passend = hatFenster && passtInWunschZeitfenster(val, eintrag.preferred_time_from, eintrag.preferred_time_to);
+            return { value: val, label: val, meta: passend ? 'Wunschzeit' : '' };
+          });
+          karte.setSlots(slots, { emptyText: 'Keine freien Lücken an diesem Tag.' });
+        } catch {
+          karte.setSlots([], { emptyText: 'Freie Lücken konnten nicht geladen werden.' });
+        }
+      };
+
+      document.getElementById('wlEinbuchenEmp')?.addEventListener('change', async () => {
+        const { year, month } = karte.getMonth();
+        await ladeMonat(year, month);
+        const sel = karte.getSelectedDate();
+        if (sel) await ladeSlots(sel);
+      });
+
+      const { year, month } = karte.getMonth();
+      ladeMonat(year, month);
+      ladeSlots(gewaehltesDatum);
+    },
+    onConfirm: async () => {
+      const fehlerBox = document.getElementById('wlEinbuchenFehler');
+      const melde = (txt) => {
+        if (!fehlerBox) return;
+        fehlerBox.textContent = txt;
+        fehlerBox.hidden = false;
+      };
+      const empId = (/** @type {HTMLSelectElement | null} */ (document.getElementById('wlEinbuchenEmp')))?.value;
+      if (!empId) { melde('Bitte einen Therapeuten wählen.'); return false; }
+      if (!gewaehltesDatum || !gewaehlteZeit) { melde('Bitte Tag und Uhrzeit auswählen.'); return false; }
+
+      const startDate = new Date(`${gewaehltesDatum}T${gewaehlteZeit}:00`);
+      const endDate = new Date(startDate.getTime() + dauerMin * 60000);
+      if (Number.isNaN(startDate.getTime())) { melde('Ungültige Uhrzeit.'); return false; }
+
+      try {
+        const payload = {
+          user_id: empId,
+          lead_id: eintrag.lead_id || l.id || null,
+          service_id: eintrag.service_id || null,
+          business_id: getBusinessId?.() || null,
+          customer_name: patientName,
+          customer_phone: l.phone || null,
+          customer_email: l.email || null,
+          start_time: startDate.toISOString(),
+          end_time: endDate.toISOString(),
+          status: 'confirmed',
+          notes: eintrag.notes ? `Warteliste: ${eintrag.notes}` : 'Über Warteliste eingebucht',
+        };
+        const { error: insErr } = await supabase.from('bookings').insert(payload).select('id').single();
+        if (insErr) { melde('Termin konnte nicht angelegt werden: ' + insErr.message); return false; }
+
+        const session = await getSession?.();
+        const token = session?.access_token;
+        if (token) {
+          await fetch(`${API}/warteliste/${encodeURIComponent(eintrag.id)}`, {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+            body: JSON.stringify({ status: 'matched' }),
+          }).catch(() => {});
+        }
+
+        entferneBreite();
+        showToast(`${patientName} für ${gewaehlteZeit} Uhr eingebucht ✓`, 'success');
+        await onFertig?.();
+      } catch (e) {
+        melde(e?.message || 'Einbuchen fehlgeschlagen.');
+        return false;
+      }
+    },
+  });
+}

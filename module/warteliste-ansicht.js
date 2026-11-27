@@ -82,8 +82,9 @@ function zeitfenster(e) {
  * @param {any[]} [o.rows]
  * @param {string} [o.status]
  * @param {((id?: string) => Promise<any> | any) | null} [o.aufZurueck]
+ * @param {((eintrag: any) => Promise<any> | any) | null} [o.aufEinbuchen]
  */
-export function rendereWarteliste({ rows = [], status = 'waiting', aufZurueck = null } = {}) {
+export function rendereWarteliste({ rows = [], status = 'waiting', aufZurueck = null, aufEinbuchen = null } = {}) {
   const tbody = document.getElementById('wlTableBody');
   const leerEl = document.getElementById('wlEmpty');
   const summaryEl = document.getElementById('wlSummary');
@@ -125,7 +126,10 @@ export function rendereWarteliste({ rows = [], status = 'waiting', aufZurueck = 
 
     const aktion = vermittelt
       ? `<button class="btn-ghost" data-wl-zurueck="${e.id}" style="font-size:12px;padding:3px 8px;">${ICON_ZURUECK} Zurück auf die Warteliste</button>`
-      : `<button class="btn-ghost" style="font-size:12px;padding:3px 8px;" onclick="openWlEntry('${e.id}')">${ICON_STIFT} Bearbeiten</button>`;
+      : `<div style="display:flex;gap:6px;flex-wrap:wrap;">
+           ${aufEinbuchen ? `<button class="btn-primary" data-wl-einbuchen="${e.id}" style="font-size:12px;padding:4px 10px;">Einbuchen</button>` : ''}
+           <button class="btn-ghost" style="font-size:12px;padding:3px 8px;" onclick="openWlEntry('${e.id}')">${ICON_STIFT} Bearbeiten</button>
+         </div>`;
 
     return `<tr>
       <td><strong>${escapeHtml(patientName(e))}</strong></td>
@@ -142,6 +146,12 @@ export function rendereWarteliste({ rows = [], status = 'waiting', aufZurueck = 
   // weggeworfen, `addEventListener` würde sich bei jedem Aufbau erneut stapeln.
   tbody.onclick = async (ev) => {
     const target = /** @type {Element | null} */ (ev.target);
+    const einbBtn = /** @type {HTMLButtonElement | null} */ (target?.closest?.('[data-wl-einbuchen]') || null);
+    if (einbBtn && aufEinbuchen) {
+      const eintrag = rows.find(r => String(r.id) === String(einbBtn.dataset.wlEinbuchen));
+      if (eintrag) await aufEinbuchen(eintrag);
+      return;
+    }
     const btn = /** @type {HTMLButtonElement | null} */ (target?.closest?.('[data-wl-zurueck]') || null);
     if (!btn || !aufZurueck) return;
     btn.disabled = true;
