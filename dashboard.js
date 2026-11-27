@@ -36,6 +36,7 @@ import { renderPatientenkarte } from './module/patientenkarte.js?v=20261121pag1'
 import { leadGeburtsdatum, leadHausbesuch, leadMetadataZusammenfuehren } from './module/lead-felder.js?v=20260929a';
 import { ermittleSitzungKuerzel, kuerzelAusKatalog } from './module/heilmittel-kuerzel.js?v=20261103q';
 import { initAnfrageBearbeiten, oeffneAnfrageBearbeiten, ladeAnfragenDaten, zeitwunschAus } from './module/anfrage-bearbeiten.js?v=20261127tpk1';
+import { initTerminModalPicker } from './module/termin-modal-picker.js?v=20261127tpk1';
 import { oeffneAnfrageNachricht } from './module/anfrage-nachricht.js?v=20261126p2';
 import { istBerichtOffen, frageBerichtFreigabe } from './module/abrechnung-freigabe.js?v=20260826';
 // §302-Bildschirm: ein Einstieg, eine Auswahlliste fuer alle vier Fachbereiche (archive/rapor/ABRECHNUNG_BILDSCHIRM_PLAN.md Phase 1). fmtEur kommt ab jetzt aus module/geld.js — die lokale Kopie hier ist mit dem alten Assistenten entfallen.
@@ -12848,12 +12849,8 @@ initArztRegister({
   patientName: (lead) => displayName(lead), druckKopf: () => ({ ...terminzettelPraxis(), logoUrl: brandingAus(ownerProfile || currentProfile).logoUrl || '' }),
 });
 
-initAnfrageBearbeiten({
-  supabase, API, escapeHtml, showToast, showHtmlModal,
-  getSession:  async () => (await supabase.auth.getSession()).data.session,
-  getProfile:  () => currentProfile,
-  onFertig:    () => loadAnfragen('pending'),
-});
+initAnfrageBearbeiten({ supabase, API, escapeHtml, showToast, showHtmlModal, getSession: async () => (await supabase.auth.getSession()).data.session, getProfile: () => currentProfile, onFertig: () => loadAnfragen('pending') });
+initTerminModalPicker({ supabase, API, getOwnerId, getBusinessId: () => currentBusiness?.id || null, getDauerMin: () => leseDauer() || ownerServices.find(s => s.id === document.getElementById('bkService')?.value)?.duration_minutes });
 
 const { loadDoctors } = initLeadSuche({
   istKutu: IST_KUTU, supabase, showToast, t, getOwnerId, loadB2B, renderB2B,

@@ -3452,7 +3452,10 @@
         </div>
         <div class="form-row">
           <div class="form-group">
-            <label class="form-label" data-i18n="lbl_manual_start">Von</label>
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;">
+              <label class="form-label" data-i18n="lbl_manual_start" style="margin:0;">Von</label>
+              <button type="button" id="bkTerminPickerToggle" class="btn-ghost" aria-expanded="false" style="font-size:12px;padding:3px 10px;min-height:28px;border:1px solid var(--border);border-radius:8px;">Freie Zeiten wählen</button>
+            </div>
             <input class="form-input" id="bkStart" type="datetime-local" />
           </div>
           <div class="form-group" style="max-width:110px;">
@@ -3460,6 +3463,7 @@
             <input class="form-input" id="bkAnzahl" type="number" min="1" max="52" value="1" />
           </div>
         </div>
+        <div id="bkTerminPickerPanel" hidden style="margin:4px 0 14px;"></div>
         <div id="bkKonflikte" aria-live="polite" class="form-hint"></div>
         <div id="bkAnzahlHinweis" class="bk-anzahl-hinweis" hidden></div>
         <div id="bkSpecialBanner" class="bk-special-banner" hidden></div>
@@ -6076,7 +6080,7 @@
     </div>
   </div>
 
-  <script type="module" src="dashboard.js?v=20261127sk1"></script>
+  <script type="module" src="dashboard.js?v=20261129tpk1"></script>
 </body>
 
 </html>
