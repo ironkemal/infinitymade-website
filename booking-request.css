@@ -1595,6 +1595,17 @@ body.br-page .br-team-member.selected .br-avatar {
   color: #FFFFFF;
 }
 
+body.br-page .br-scheduler-prefs {
+  grid-template-columns: 200px 1fr 220px;
+  gap: 20px;
+}
+
+@media (max-width: 768px) {
+  body.br-page .br-scheduler-prefs {
+    grid-template-columns: 1fr;
+  }
+}
+
 body.br-page .br-spinner,
 body.br-page .spinner.dark {
   border-color: rgba(11, 15, 23, 0.16);
