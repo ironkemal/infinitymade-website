@@ -8,24 +8,25 @@
   <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
   <link rel="alternate icon" type="image/png" href="/favicon.png" />
   <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-  <meta name="theme-color" content="#FFFEFB" />
+  <meta name="theme-color" content="#F4F6F9" />
   <link rel="stylesheet" href="fonts/system-fonts.css" />
-  <link rel="stylesheet" href="booking-request.css?v=20261001v" />
-  <link rel="stylesheet" href="design/oeffentlich.css?v=20261126p6">
+  <link rel="stylesheet" href="design/oeffentlich.css?v=20261126p6" />
+  <link rel="stylesheet" href="booking-request.css?v=20261128v4" />
 </head>
-<body>
+<body class="br-page">
 
 <div id="app">
 
   <!-- Header + progress -->
   <header class="br-header">
     <div class="br-header-inner">
-      <a href="/" class="br-brand">Prax<em>ura</em></a>
+      <a href="/" class="br-brand">Praxura</a>
       <div class="br-progress" id="progressBar" hidden>
-        <div class="br-progress-track">
+        <div class="br-progress-track" id="progressTrack" role="progressbar" aria-valuemin="1" aria-valuemax="7" aria-valuenow="1" aria-label="Fortschritt">
           <div class="br-progress-fill" id="progressFill"></div>
         </div>
-        <div class="br-progress-labels" id="progressLabels"></div>
+        <span class="br-step-num" id="progressStepNum">Schritt 1 von 7</span>
+        <div class="br-progress-labels" id="progressLabels" hidden></div>
       </div>
     </div>
   </header>
@@ -37,7 +38,9 @@
            Error: missing ?business= param
       ══════════════════════════════════════════════════ -->
       <div id="errorScreen">
-        <span class="br-result-icon">⚠️</span>
+        <span class="br-result-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v5"/><path d="M12 16h.01"/></svg>
+        </span>
         <h2 class="br-result-title">Ungültiger Link</h2>
         <p class="br-result-body">Bitte wenden Sie sich an die Praxis, um einen gültigen Buchungslink zu erhalten.</p>
       </div>
@@ -46,7 +49,9 @@
            Cancel confirmation screen
       ══════════════════════════════════════════════════ -->
       <div id="cancelScreen">
-        <span class="br-result-icon">📋</span>
+        <span class="br-result-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="m9 9 6 6"/><path d="m15 9-6 6"/></svg>
+        </span>
         <h2 class="br-result-title">Terminanfrage stornieren</h2>
         <p class="br-result-body">Möchten Sie Ihre Terminanfrage wirklich stornieren?</p>
         <button class="btn-primary" id="confirmCancelBtn">Ja, stornieren</button>
@@ -57,7 +62,9 @@
            Alternativtermin aus der E-Mail annehmen
       ══════════════════════════════════════════════════ -->
       <div id="acceptScreen">
-        <span class="br-result-icon">📅</span>
+        <span class="br-result-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2.5"/><path d="M16 3v4"/><path d="M8 3v4"/><path d="M3 10h18"/><path d="m9 15 2 2 4-4"/></svg>
+        </span>
         <h2 class="br-result-title">Termin annehmen</h2>
         <p class="br-result-body" id="acceptBody">Einen Moment, wir prüfen den Termin…</p>
         <button class="btn-primary" id="confirmAcceptBtn" hidden>Termin verbindlich annehmen</button>
@@ -68,11 +75,15 @@
            Success screen
       ══════════════════════════════════════════════════ -->
       <div id="successScreen">
-        <span class="br-result-icon">✅</span>
+        <span class="br-result-icon br-result-icon--success" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m8.5 12.5 2.5 2.5 4.5-5"/></svg>
+        </span>
         <h2 class="br-result-title" id="successTitle">Ihre Anfrage wurde erfolgreich gesendet!</h2>
         <p class="br-result-body" id="successBody">Die Praxis wird sich baldmöglichst mit Ihnen in Verbindung setzen.</p>
         <div id="successEmailNote" class="br-result-email-note" hidden>
-          <span>📧</span>
+          <span class="br-inline-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>
+          </span>
           <span>Sie erhalten eine Bestätigung an <strong id="successEmailAddr"></strong></span>
         </div>
         <br />
@@ -117,7 +128,9 @@
 
           <!-- Found patient -->
           <div id="foundPatientCard" class="br-found-card" hidden>
-            <span class="found-icon">👋</span>
+            <span class="found-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m8.5 12.5 2.5 2.5 4.5-5"/></svg>
+            </span>
             <div>
               <div class="found-name" id="foundPatientName"></div>
               <div class="found-sub">Willkommen zurück!</div>
@@ -143,8 +156,8 @@
       <section class="br-step" id="step-1">
         <div class="br-step-header">
           <span class="br-step-tag">Schritt 2 von 7</span>
-          <h2 id="step1Titel">Wie bezahlen Sie?</h2>
-          <p id="step1Desc">Wählen Sie Ihre Zahlungsart aus.</p>
+          <h2 id="step1Titel">Wie sind Sie versichert?</h2>
+          <p id="step1Desc">Wählen Sie einfach aus, was für Sie passt.</p>
         </div>
 
         <!-- Nur Podologie (booking-request.js initAnliegen): Grund des Besuchs zuerst -->
@@ -170,26 +183,22 @@
         </div>
 
         <div id="zahlungBlock">
-        <div class="br-card-grid">
-          <button class="br-select-card" data-value="gkv" id="pay-gkv">
-            <span class="card-icon">🏥</span>
-            <span class="card-title">GKV — Kassenpatient</span>
-            <span class="card-desc">Ich habe eine gesetzliche Krankenversicherung und eine ärztliche Verordnung</span>
+        <div class="br-card-grid" role="radiogroup" aria-label="Versicherung oder Zahlungsart">
+          <button type="button" class="br-select-card" data-value="gkv" id="pay-gkv">
+            <span class="card-title">Gesetzlich versichert</span>
+            <span class="card-desc">z. B. AOK, TK, Barmer — mit Rezept vom Arzt.</span>
           </button>
-          <button class="br-select-card" data-value="pkv" id="pay-pkv">
-            <span class="card-icon">💼</span>
-            <span class="card-title">PKV — Privatpatient</span>
-            <span class="card-desc">Ich bin privat versichert</span>
+          <button type="button" class="br-select-card" data-value="pkv" id="pay-pkv">
+            <span class="card-title">Privat versichert</span>
+            <span class="card-desc">Privatkasse oder Beihilfe.</span>
           </button>
-          <button class="br-select-card" data-value="selbstzahler" id="pay-selbst">
-            <span class="card-icon">💳</span>
-            <span class="card-title">Selbstzahler</span>
-            <span class="card-desc">Ich zahle die Behandlung selbst</span>
+          <button type="button" class="br-select-card" data-value="selbstzahler" id="pay-selbst">
+            <span class="card-title">Ich zahle selbst</span>
+            <span class="card-desc">Ohne Rezept vom Arzt.</span>
           </button>
-          <button class="br-select-card" data-value="bg" id="pay-bg">
-            <span class="card-icon">🔧</span>
-            <span class="card-title">BG — Berufsgenossenschaft</span>
-            <span class="card-desc">Meine Behandlung ist ein Arbeits- oder Wegeunfall</span>
+          <button type="button" class="br-select-card" data-value="bg" id="pay-bg">
+            <span class="card-title">Arbeits- oder Wegeunfall</span>
+            <span class="card-desc">Über die Berufsgenossenschaft (BG).</span>
           </button>
         </div>
         <span class="br-field-error" id="paymentTypeError" style="display:none; margin-bottom:0.5rem;"></span>
@@ -332,7 +341,9 @@
             </div>
 
             <div class="br-info-box" id="gkvUnterschriftBlock" hidden>
-              <span class="info-icon">⚠️</span>
+              <span class="info-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v5"/><path d="M12 16h.01"/></svg>
+              </span>
               <span>Ohne Unterschrift des Arztes können wir Ihre Anfrage leider nicht annehmen. Bitte gehen Sie zunächst zu Ihrem Arzt und lassen sich eine unterschriebene Verordnung ausstellen — danach können Sie hier einen Termin anfragen.</span>
             </div>
 
@@ -466,7 +477,9 @@
         <!-- Selbstzahler — nothing here (shown as message) -->
         <div id="fields-selbstzahler" hidden>
           <div class="br-info-box">
-            <span class="info-icon">ℹ️</span>
+            <span class="info-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><path d="M12 8h.01"/></svg>
+            </span>
             <span>Als Selbstzahler sind keine weiteren Angaben erforderlich. Bitte fahren Sie fort.</span>
           </div>
         </div>
@@ -620,7 +633,9 @@
             <input type="email" id="patEmail" placeholder="max@beispiel.de" autocomplete="email" />
             <span class="br-field-error" id="patEmailError"></span>
             <div class="br-info-box" style="margin-top:0.5rem;">
-              <span class="info-icon">📧</span>
+              <span class="info-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>
+              </span>
               <span>Mit Ihrer E-Mail erhalten Sie eine Terminbestätigung.</span>
             </div>
           </div>
@@ -690,7 +705,7 @@
 
 </div><!-- /#app -->
 
-<script type="module" src="booking-request.js?v=20261119s2"></script>
+<script type="module" src="booking-request.js?v=20261128v4"></script>
 <script type="module">
   import { getPublicClient } from './module/public-supabase.js?v=20261009k15';
   import { attachDiagnoseSearch, searchHeilmittel, heilmittelOptionsHtml } from './katalog-suche.js?v=20261001a';

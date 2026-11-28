@@ -236,9 +236,20 @@ function buildProgressBar() {
 
 function updateProgressBar(stepIndex) {
   const totalSteps = STEPS.length;
-  const pct = ((stepIndex) / (totalSteps - 1)) * 100;
+  const currentNum = Math.min(totalSteps, Math.max(1, stepIndex + 1));
+  const pct = (currentNum / totalSteps) * 100;
   const fill = document.getElementById('progressFill');
-  if (fill) fill.style.width = `${Math.max(4, pct)}%`;
+  if (fill) fill.style.width = `${Math.max(8, pct)}%`;
+
+  const track = document.getElementById('progressTrack');
+  if (track) {
+    track.setAttribute('aria-valuenow', String(currentNum));
+    track.setAttribute('aria-valuemax', String(totalSteps));
+    track.setAttribute('aria-label', `Schritt ${currentNum} von ${totalSteps}`);
+  }
+
+  const numEl = document.getElementById('progressStepNum');
+  if (numEl) numEl.textContent = `Schritt ${currentNum} von ${totalSteps}`;
 
   document.querySelectorAll('.br-step-label').forEach(el => {
     const i = parseInt(el.dataset.step, 10);
@@ -405,7 +416,11 @@ function zahlungKarten() {
 function waehleZahlung(art) {
   state.payment_type = art;
   if (state.anliegenAktiv) aktualisiereHausbesuch();
-  zahlungKarten().forEach(c => c.classList.toggle('selected', c.dataset.value === art));
+  zahlungKarten().forEach(c => {
+    const active = c.dataset.value === art;
+    c.classList.toggle('selected', active);
+    c.setAttribute('aria-pressed', active ? 'true' : 'false');
+  });
   clearFieldError('paymentTypeError');
 }
 
@@ -736,7 +751,7 @@ function buildTeamButton(id, name, generic) {
 
   const avatar = document.createElement('span');
   avatar.className = 'br-avatar' + (generic ? ' generic' : '');
-  avatar.textContent = generic ? '★' : getInitials(name);
+  avatar.textContent = generic ? 'Alle' : getInitials(name);
 
   const label = document.createElement('span');
   label.textContent = name;

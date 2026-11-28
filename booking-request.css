@@ -1204,3 +1204,425 @@ html, body {
 .br-hb-antworten { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 .br-hb-antwort { background: var(--card); border: 2px solid var(--border); border-radius: var(--radius); padding: 0.55rem 1rem; min-height: 44px; font: inherit; font-size: 0.9rem; cursor: pointer; color: var(--text); }
 .br-hb-antwort.selected { border-color: var(--accent); background: var(--accent-light); }
+
+/* ============================================================================
+   v4 Redesign — Maximal einfach, barrierearm, ohne Emojis, strikt ohne Blau
+   (abgestimmt auf die ruhige Farbwelt von booking.html / termin-picker-karte.css)
+   ========================================================================== */
+
+body.br-page {
+  --bg: #F4F6F9;
+  --bg-warm: #F7F7F5;
+  --card: #FFFFFF;
+  --border: #DCE1E8;
+  --border-hover: #98A2B3;
+  --accent: #0B0F17;
+  --accent-dark: #1F2633;
+  --accent-light: #F7F7F5;
+  --text: #0B0F17;
+  --text-muted: #475467;
+  --error: #B42318;
+  --success: #067647;
+  --disabled: #AEB6C2;
+  --radius: 12px;
+  --radius-lg: 16px;
+  --br-ease: cubic-bezier(0.23, 1, 0.32, 1);
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--sans, 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif);
+}
+
+body.br-page ::selection {
+  background: #0B0F17;
+  color: #FFFFFF;
+}
+
+/* Kein Blau aus design/oeffentlich.css auf Fokus, Hover oder Links */
+[data-design="neu"] body.br-page :is(input, select, textarea, button, a):focus-visible {
+  outline: 2px solid #0B0F17;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 4px rgba(11, 15, 23, 0.14);
+}
+
+[data-design="neu"] body.br-page .br-brand em,
+[data-design="neu"] body.br-page a:not([class]) {
+  color: #0B0F17;
+}
+
+[data-design="neu"] body.br-page a:not([class]) {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+[data-design="neu"] body.br-page .br-day-chip:hover,
+[data-design="neu"] body.br-page .br-slot:hover {
+  border-color: #0B0F17;
+  color: #0B0F17;
+}
+
+/* Header: Logo | klarer Fortschrittsbalken | Schritt X von 7 */
+body.br-page .br-header {
+  background: #FFFFFF;
+  border-bottom: 1px solid var(--border);
+  box-shadow: none;
+  padding: 0 24px;
+}
+
+body.br-page .br-header-inner {
+  max-width: 760px;
+  height: 64px;
+  gap: 24px;
+}
+
+body.br-page .br-brand {
+  font-size: 19px;
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  color: var(--text);
+}
+
+body.br-page .br-progress {
+  flex-direction: row;
+  align-items: center;
+  gap: 20px;
+}
+
+body.br-page .br-progress-track {
+  flex: 1;
+  height: 6px;
+  border-radius: 999px;
+  background: #E2E6EC;
+}
+
+body.br-page .br-progress-fill {
+  background: var(--accent);
+  border-radius: 999px;
+  transition: width 240ms var(--br-ease);
+}
+
+body.br-page .br-step-num {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+/* Hauptbereich: vertraute zentrierte Struktur, luftig & gut lesbar */
+body.br-page .br-main {
+  padding: 48px 24px 64px;
+}
+
+body.br-page .br-container {
+  max-width: 720px;
+}
+
+body.br-page .br-step-header {
+  margin-bottom: 28px;
+}
+
+/* Schrittzahl steht jetzt ruhig und immer sichtbar im Header */
+body.br-page .br-step-tag {
+  display: none;
+}
+
+body.br-page .br-step-header h2 {
+  font-size: 30px;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  line-height: 1.2;
+  color: var(--text);
+  margin-bottom: 8px;
+}
+
+body.br-page .br-step-header p {
+  font-size: 16.5px;
+  color: var(--text-muted);
+  max-width: 600px;
+}
+
+/* 2x2-Auswahlkarten: ohne Emojis, großer Radio-Kreis mit Haken oben rechts */
+body.br-page .br-card-grid {
+  gap: 16px;
+  margin-bottom: 1.5rem;
+}
+
+body.br-page .br-select-card {
+  background: var(--card);
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 24px 60px 24px 24px;
+  min-height: 124px;
+  gap: 6px;
+  box-shadow: none;
+  transition: border-color 150ms var(--br-ease), background-color 150ms var(--br-ease), box-shadow 150ms var(--br-ease), transform 90ms var(--br-ease);
+}
+
+body.br-page .br-card-grid.cols-1 .br-select-card {
+  min-height: auto;
+  padding: 20px 60px 20px 22px;
+}
+
+body.br-page .br-select-card::after {
+  content: "";
+  position: absolute;
+  top: 24px;
+  right: 22px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 2px solid #C2C9D4;
+  background-color: #FFFFFF;
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: 14px 14px;
+  transition: background-color 150ms var(--br-ease), border-color 150ms var(--br-ease);
+}
+
+body.br-page .br-card-grid.cols-1 .br-select-card::after {
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+body.br-page .br-select-card:hover {
+  border-color: var(--border-hover);
+  box-shadow: 0 4px 14px rgba(16, 24, 40, 0.05);
+}
+
+body.br-page .br-select-card:active {
+  transform: scale(0.99);
+}
+
+body.br-page .br-select-card.selected {
+  background: var(--accent-light);
+  border-color: var(--accent);
+  box-shadow: 0 0 0 0.5px var(--accent), 0 6px 18px rgba(11, 15, 23, 0.06);
+}
+
+body.br-page .br-select-card.selected::after {
+  background-color: var(--accent);
+  border-color: var(--accent);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23FFFFFF' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E");
+}
+
+body.br-page .br-select-card .card-title {
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  color: var(--text);
+  line-height: 1.25;
+}
+
+body.br-page .br-select-card .card-desc {
+  font-size: 15px;
+  color: var(--text-muted);
+  line-height: 1.45;
+}
+
+/* Navigation unten: zwei große, klar erkennbare Knöpfe */
+body.br-page .br-nav {
+  margin-top: 32px;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+body.br-page #step-0 .br-nav {
+  justify-content: flex-end;
+}
+
+body.br-page .btn-ghost {
+  background: var(--card);
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius);
+  padding: 0 20px;
+  min-height: 52px;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--text);
+  transition: background-color 150ms var(--br-ease), border-color 150ms var(--br-ease), transform 90ms var(--br-ease);
+}
+
+body.br-page .btn-ghost:hover {
+  border-color: var(--border-hover);
+  background: #FAF9F7;
+  color: var(--text);
+}
+
+body.br-page .btn-ghost:active {
+  transform: scale(0.985);
+}
+
+body.br-page .btn-primary {
+  background: var(--accent);
+  color: #FFFFFF;
+  border-radius: var(--radius);
+  padding: 0 30px;
+  min-height: 52px;
+  font-size: 16px;
+  font-weight: 650;
+  transition: background-color 150ms var(--br-ease), transform 90ms var(--br-ease);
+}
+
+body.br-page .btn-primary:hover {
+  background: var(--accent-dark);
+}
+
+body.br-page .btn-primary:active {
+  transform: scale(0.985);
+}
+
+body.br-page .btn-secondary {
+  background: var(--card);
+  color: var(--text);
+  border: 1.5px solid var(--border-hover);
+  border-radius: var(--radius);
+  padding: 0 22px;
+  min-height: 48px;
+}
+
+body.br-page .btn-secondary:hover {
+  background: var(--accent-light);
+  border-color: var(--accent);
+}
+
+/* Formulare, Fokus & Info-Boxen komplett ohne Blau/Gold */
+body.br-page .br-field input:focus,
+body.br-page .br-field select:focus,
+body.br-page .br-field textarea:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(11, 15, 23, 0.10);
+}
+
+body.br-page .br-info-box {
+  background: #F7F7F5;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 13px 16px;
+  color: var(--text-muted);
+  gap: 10px;
+}
+
+body.br-page .br-info-box .info-icon {
+  color: var(--text);
+  display: inline-flex;
+  align-items: center;
+  margin-top: 2px;
+}
+
+body.br-page .br-info-box .info-icon svg,
+body.br-page .br-inline-icon svg {
+  width: 18px;
+  height: 18px;
+  display: block;
+}
+
+body.br-page .br-inline-icon {
+  display: inline-flex;
+  align-items: center;
+  color: var(--text);
+}
+
+/* Status- & Erfolgs-Icons (monochrome SVG statt Emojis) */
+body.br-page .br-result-icon {
+  width: 60px;
+  height: 60px;
+  margin: 0 auto 20px;
+  border-radius: 16px;
+  background: #FFFFFF;
+  border: 1px solid var(--border);
+  color: var(--text);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+body.br-page .br-result-icon svg {
+  width: 28px;
+  height: 28px;
+}
+
+body.br-page .br-result-icon--success {
+  color: var(--success);
+  background: #F3F8F5;
+  border-color: #D2E7DA;
+}
+
+body.br-page .br-result-email-note {
+  background: #FFFFFF;
+  border: 1px solid var(--border);
+  color: var(--text);
+  border-radius: 12px;
+  padding: 10px 16px;
+  gap: 8px;
+}
+
+body.br-page .br-found-card {
+  border-width: 1.5px;
+  border-color: #B7DEC6;
+  background: #F6FBF8;
+}
+
+body.br-page .br-found-card .found-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: #FFFFFF;
+  border: 1px solid #D2E7DA;
+  color: var(--success);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+body.br-page .br-found-card .found-icon svg {
+  width: 20px;
+  height: 20px;
+}
+
+/* Team-Monogramme passend zur 3-Spalten-Terminkarte */
+body.br-page .br-avatar {
+  border-radius: 10px;
+  background: #F2F4F7;
+  border: 1px solid var(--border);
+  color: var(--text);
+  font-size: 12px;
+}
+
+body.br-page .br-team-member.selected .br-avatar {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #FFFFFF;
+}
+
+body.br-page .br-spinner,
+body.br-page .spinner.dark {
+  border-color: rgba(11, 15, 23, 0.16);
+  border-top-color: var(--accent);
+}
+
+body.br-page .icd10-dropdown-item .icd-code {
+  color: var(--text);
+}
+
+body.br-page .br-footer {
+  background: #FFFFFF;
+  border-top: 1px solid var(--border);
+}
+
+body.br-page .br-footer a {
+  color: var(--text);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+@media (max-width: 720px) {
+  body.br-page .br-header { padding: 0 16px; }
+  body.br-page .br-header-inner { height: 58px; gap: 14px; }
+  body.br-page .br-progress { gap: 12px; }
+  body.br-page .br-step-num { font-size: 13px; }
+  body.br-page .br-main { padding: 28px 16px 48px; }
+  body.br-page .br-step-header h2 { font-size: 25px; }
+  body.br-page .br-select-card { min-height: auto; padding: 20px 56px 20px 20px; }
+  body.br-page .br-select-card::after { top: 20px; right: 18px; }
+}
