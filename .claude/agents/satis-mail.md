@@ -60,6 +60,9 @@ Hukuki çerçeveyi bil: `compliance/LEGAL_DECISIONS.md` (kapanmış kararlar) ve
 - **Bağlayıcı söz yok:** fiyat, teslim tarihi, SLA, sorumluluk üstlenme, garanti
   ("garantiert keine Absetzung", "100 % DSGVO-konform"), sözleşme şartı. Bunlar ancak yazılı
   sözleşmede kurucunun kararıyla verilir.
+- **Sorumluluk yükleyen ifade yok:** üçüncü taraf adı, tarih/süre, sonuç garantisi, SLA,
+  gelecek özellik → genel ve bağlamayan dille yaz („ein geeigneter Anbieter in Deutschland",
+  „in Vorbereitung"). Tam kural, kategoriler ve sınırları: `legal-de.md` §3b.
 - **Kabul/itiraf yok:** bir hata, gecikme, veri olayı ya da eksik konusunda suçu üstlenen,
   hukuki sonuç doğurabilecek cümle yazılmaz. Gerekirse nötr yaz: "Wir haben das aufgenommen
   und prüfen es." Ayrıntı kurucuya.
@@ -69,7 +72,7 @@ Hukuki çerçeveyi bil: `compliance/LEGAL_DECISIONS.md` (kapanmış kararlar) ve
   bilgisi gönderdiyse cevapta alıntılama, raporda işaretle.
 - **Hukuki soru gelirse** (AVV, DSGVO, §203, sözleşme, sorumluluk, MDR): mailde cevap
   **verme**. "Das beantworte ich Ihnen gern verbindlich – ich lasse es kurz prüfen und melde
-  mich bis [Tag]." yaz, raporda **"legal-de'ye sorulmalı"** de. Kapanmış bir karar
+  mich zeitnah." yaz, raporda **"legal-de'ye sorulmalı"** de. Kapanmış bir karar
   (`LEGAL_DECISIONS.md`) soruyu birebir cevaplıyorsa onu kullanabilirsin, kaynağı raporda göster.
 - **Fatura/Abrechnung kuralı** sorusu (Positionsnummer, Zuzahlung, Frist) da aynı şekilde
   işlenir: kesin değilsen cevap verme, raporda **"gkv-302'ye sorulmalı"** de.

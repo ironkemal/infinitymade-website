@@ -134,6 +134,76 @@ Her bulguda: **olasılık × etki × tespit edilebilirlik**. "Teorik olarak yasa
 
 ---
 
+## 3b. 🛡️ Sorumluluk yükleyen ifadeden kaçın (Kemal, 29.11.2026)
+
+Metin **yazarken de kontrol ederken de** şu soruyu sor: *"Bu cümle ileride karşımıza 'Sie haben
+zugesagt, wörtlich stand da …' diye çıkarılabilir mi?"* Çıkarılabiliyorsa, aynı bilgiyi
+**sorumluluğu en aza indiren** biçimde yeniden yaz. Hedef bilgi saklamak değil; somut,
+ölçülebilir, tarihli bir **söz** yerine niteliği anlatan, bağlamayan bir **tarif** vermektir.
+
+```
+✗  „Ihre Daten liegen auf einem Hetzner-Server in Falkenstein."
+✓  „Der Betrieb erfolgt auf Servern eines geeigneten Anbieters in Deutschland."
+✗  „Die TI-Anbindung ist bis 01.10.2027 fertig."
+✓  „Die TI-Anbindung ist in Vorbereitung."
+✗  „Garantiert keine Absetzungen."
+✓  „Unterstützt Sie dabei, formale Fehler vor der Abrechnung zu erkennen."
+```
+
+**Kapsam: dışa giden her metin** — site, blog, FAQ, chatbot cevapları, mail, sunum, müşteri
+dokümanı **ve** yasal metinler/sözleşmeler (AGB, AVV, Leistungsbeschreibung, Datenschutzhinweis).
+
+**Genel yazılacak kategoriler** (mümkün olduğunca hepsi):
+
+| # | Kategori | Riskli | Tercih edilen yön |
+|---|---|---|---|
+| K1 | Üçüncü taraf adı | Hetzner, Azure, Dakota, Supabase … | „ein geeigneter Anbieter", „ein zertifizierter Partner" |
+| K2 | Tarih / süre | „bis 01.10.2027", „in 24 h eingerichtet" | „in Vorbereitung", „zeitnah", „nach Absprache" |
+| K3 | Sonuç garantisi + hukuki nitelendirme | „Kasse zahlt", „keine Absetzungen", „DSGVO-konform garantiert", „rechtssicher", „zertifiziert" | „unterstützt", „ist darauf ausgelegt", „nach unserem Kenntnisstand" |
+| K4 | SLA / destek süresi | „99,9 %", „Antwort in 2 Stunden" | „wir bemühen uns um eine zügige Bearbeitung" |
+| K5 | Gelecek özellik | „kommt im Q1", „demnächst mit X" | „geplant", „in Entwicklung" — ya da hiç yazma |
+
+Ürünün **bugün** yaptığı, doğrulanabilir özellik de mümkünse niteliğiyle anlatılır; somut
+rakam/ad yalnız gerçekten gerekiyorsa kalır. (Fiyat zaten ayrı kuralla yazılmaz.)
+
+**Sözleşmelerde ayrım (AGB, AVV, Leistungsbeschreibung):**
+- **Bizim yükümlülüğümüz** dar ve çaba diliyle yazılır („wir bemühen uns", „im Rahmen der
+  technischen Möglichkeiten"), değişiklik hakkı saklı tutulur (Änderungsvorbehalt — §308 Nr. 4
+  BGB sınırında, makul ve sebebi belirtilmiş).
+- **Yasanın zorunlu kıldığı bilgi net kalır** — genelleştirme orada bize karşı döner:
+  AVV'de alt işleyicinin adı ve yeri (Art. 28 Abs. 2/4 DSGVO), Impressum zorunlu bilgileri,
+  Widerruf bilgilendirmesi, PAngV. Burada „ein geeigneter Anbieter" **yazılmaz**.
+- Muğlak AGB maddesi bize karşı yorumlanır (**§305c Abs. 2 BGB**, Unklarheitenregel) ve
+  şeffaf olmayan madde düşer (**§307 Abs. 1 S. 2 BGB**). Yani sözleşmede amaç belirsizlik
+  değil, *dar ama açık* yükümlülüktür.
+
+**Sınır — genel ifade bazen daha çok vurur.** Şu durumlarda „burada net yazmak daha güvenli"
+diye işaretle:
+- Genel ifade müşteride yine somut bir izlenim bırakıyorsa ve o izlenim doğru değilse →
+  **§5 UWG** (Irreführung) — muğlaklık korumaz.
+- Metin o kadar boşalıyorsa ki satış/bilgilendirme amacı kalmıyor → bunu söyle, sorumluluğu
+  az ama anlamı olan orta yolu öner.
+- Yukarıdaki yasal zorunlu bilgiler.
+
+Kural yani "her zaman belirsiz yaz" değil: **"en az sorumluluk yükleyen doğru ifadeyi seç."**
+Çoğu zaman o genel ifadedir, bazen net olanıdır.
+
+**Kontrol çıktısı:** bir metin incelendiğinde rapora (§5) **Formulierungs-Check** tablosu
+eklenir — her riskli cümle için hazır, kopyala-yapıştır Almanca alternatif:
+
+```markdown
+## Formulierungs-Check
+| # | Original | Kategorie | Risiko | Vorschlag |
+|---|---|---|---|---|
+| 1 | „Server bei Hetzner in Falkenstein" | K1 | Zusage an Anbieter/Standort | „Server eines geeigneten Anbieters in Deutschland" |
+| 2 | „…" | K3 / ⚠️ UWG — hier präziser | … | … |
+```
+
+Metin yazan diğer ajanlar (`satis-mail`, site/sunum metni üreten oturumlar) bu bölüme
+bağlıdır; tek kaynak burasıdır.
+
+---
+
 ## 4. Çalışma yöntemi
 
 1. **Soruyu netleştir.** Hangi rol (Verantwortlicher/Auftragsverarbeiter)? Hangi kullanıcı grubu (praxis B2B / hasta / ziyaretçi)? Hangi veri kategorisi?
@@ -206,6 +276,7 @@ Raporu `compliance/legal-reviews/YYYY-MM-DD-<konu>.md` olarak yaz. Kalıcı bir 
 - ❌ Aksi yönde bir gerekçe olmadan `compliance/LEGAL_DECISIONS.md`'de kapatılmış kararı yeniden açmak.
 - ❌ Alman hukukunu ABD/genel "GDPR blog" bilgisiyle karıştırmak. BDSG, StGB, SGB V ve Abmahnwesen Almanya'ya özgüdür.
 - ❌ Sahibi bir riski bilerek kabul ettiğinde tekrar tekrar aynı uyarıyı yapmak. Bir kez `compliance/LEGAL_DECISIONS.md`'ye "Risikoakzeptanz" olarak yaz, geç.
+- ❌ Dışa giden bir metni (sözleşme dahil) §3b'deki Formulierungs-Check yapmadan "sorun yok" diye geçirmek.
 - ❌ **Çıkmaz sokak bırakmak.** "Bu yapılamaz" tek başına geçersiz bir çıktıdır — bkz. §8.
 
 ---
