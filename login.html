@@ -10,266 +10,567 @@
   <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
   <link rel="alternate icon" type="image/png" href="/favicon.png" />
   <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-  <meta name="theme-color" content="#F8F3E8" />
+  <meta name="theme-color" content="#0B0F17" />
 
   <!-- Sentry error tracking -->
   <script src="/sentry-init.js?v=20261114tc"></script>
 
   <link rel="stylesheet" href="fonts/system-fonts.css" />
   <link rel="stylesheet" href="assets/system.css?v=20261001" />
+  <link rel="stylesheet" href="design/oeffentlich.css?v=20261126p6" />
 
   <style>
-    body { min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 2rem 1rem; }
-    .login-wrap { width: 100%; max-width: 460px; }
-    .brand {
-      display: inline-block;
-      font-family: var(--serif);
-      font-size: 1.4rem;
-      font-weight: 500;
-      letter-spacing: -0.02em;
-      color: var(--ink);
+    /* Praxura Login v2 (29.11.2026): ruhiger Split-Screen in Anthrazit/Weiß, 0 % Blau. */
+    html[data-design="neu"] body.login-page,
+    body.login-page {
+      --lp-ink: #0B0F17;
+      --lp-ink-2: #1D2939;
+      --lp-muted: #475467;
+      --lp-quiet: #667085;
+      --lp-border: #D0D5DD;
+      --lp-border-soft: #E4E7EC;
+      --lp-surface: #FFFFFF;
+      --lp-canvas: #F6F7F8;
+      --lp-pill: #F2F4F7;
+      --lp-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+
+      margin: 0;
+      padding: 0;
+      min-height: 100vh;
+      display: block;
+      font-family: var(--lp-sans);
+      background: var(--lp-canvas);
+      color: var(--lp-ink);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body.login-page *, body.login-page *::before, body.login-page *::after {
+      box-sizing: border-box;
+    }
+
+    .login-split {
+      min-height: 100vh;
+      display: grid;
+      grid-template-columns: 44% 56%;
+      grid-template-rows: 1fr auto;
+    }
+
+    /* ── Linke Marken-Spalte (Anthrazit, kein Blau) ── */
+    .brand-pane {
+      grid-column: 1;
+      grid-row: 1;
+      background: var(--lp-ink);
+      color: #F9FAFB;
+      padding: 48px 56px 28px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      position: relative;
+      overflow: hidden;
+    }
+    .brand-pane::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background:
+        radial-gradient(640px 480px at 15% 12%, rgba(255, 255, 255, 0.055), transparent 65%),
+        radial-gradient(520px 420px at 85% 90%, rgba(255, 255, 255, 0.035), transparent 65%);
+      pointer-events: none;
+    }
+    .brand-pane > * { position: relative; z-index: 1; }
+
+    .brand-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    html[data-design="neu"] body.login-page .brand,
+    body.login-page .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      margin: 0;
+      font-family: var(--lp-sans);
+      font-size: 21px;
+      font-weight: 600;
+      letter-spacing: -0.03em;
+      color: #FFFFFF;
       text-decoration: none;
-      margin-bottom: 2.5rem;
     }
-    .brand em { font-style: italic; color: var(--bronze); }
-    .login-card {
-      background: var(--bg);
-      border: 1px solid var(--line);
-      border-radius: 22px;
-      padding: 3rem 2.6rem;
-      box-shadow:
-        0 1px 0 rgba(255,255,255,0.7) inset,
-        0 24px 48px -20px rgba(26, 22, 17, 0.18),
-        0 6px 14px -4px rgba(26, 22, 17, 0.05);
+    html[data-design="neu"] body.login-page .brand em,
+    body.login-page .brand em {
+      font-style: normal;
+      color: inherit;
     }
-    .login-card h1 {
-      font-family: var(--serif);
-      font-weight: 400;
-      font-size: 2rem;
-      line-height: 1.1;
-      letter-spacing: -0.025em;
-      color: var(--ink);
-      margin-bottom: 0.6rem;
-    }
-    .sub {
-      font-size: 0.95rem;
-      color: var(--ink-mute);
-      line-height: 1.5;
-      margin-bottom: 2rem;
-    }
-    form label {
-      display: block;
-      font-family: var(--mono);
-      font-size: 0.7rem;
-      letter-spacing: 0.14em;
-      text-transform: uppercase;
-      color: var(--ink-mute);
-      margin: 1.1rem 0 0.5rem;
-    }
-    form label:first-of-type { margin-top: 0; }
-    form input {
-      width: 100%;
-      padding: 0.9rem 1.1rem;
-      border: 1px solid rgba(26, 22, 17, 0.18);
-      border-radius: 12px;
-      font-family: var(--sans);
-      font-size: 0.98rem;
-      color: var(--ink);
-      background: var(--bg-warm);
-      transition: border-color 200ms ease, background 200ms ease, box-shadow 200ms ease;
-    }
-    form input:hover { border-color: rgba(26, 22, 17, 0.3); }
-    form input:focus {
-      outline: none;
-      border-color: var(--bronze);
-      background: #fff;
-      box-shadow: 0 0 0 3px rgba(107, 85, 56, 0.12);
-    }
-    .btn-primary {
-      width: 100%;
-      padding: 0.95rem 1.4rem;
-      margin-top: 1.6rem;
-      background: var(--ink);
-      color: var(--bg);
-      font-family: var(--sans);
-      font-weight: 500;
-      font-size: 0.95rem;
-      border: none;
+    .brand-dot {
+      width: 8px;
+      height: 8px;
       border-radius: 999px;
-      cursor: pointer;
-      transition: transform 240ms var(--ease-spring), background 200ms ease, box-shadow 280ms ease;
-      box-shadow:
-        0 1px 0 rgba(255,255,255,0.06) inset,
-        0 6px 14px -6px rgba(26, 22, 17, 0.25);
+      background: currentColor;
+      opacity: 0.9;
+      flex: 0 0 8px;
     }
-    @media (hover: hover) and (pointer: fine) {
-      .btn-primary:hover {
-        background: var(--emerald-deep);
-        transform: translateY(-2px);
-        box-shadow:
-          0 18px 30px -10px rgba(30, 61, 47, 0.4),
-          0 6px 12px -3px rgba(26, 22, 17, 0.1);
-      }
+    .brand-tag {
+      font-size: 12px;
+      color: #98A2B3;
+      letter-spacing: 0.02em;
     }
-    .btn-primary:active { transform: translateY(0) scale(0.98); }
-    .btn-primary:disabled { opacity: 0.6; cursor: not-allowed; transform: none; }
 
-    .msg {
-      display: none;
+    .brand-body {
+      max-width: 420px;
+      margin: auto 0;
+      padding: 36px 0 24px;
     }
-    .msg.show {
-      display: block;
-      margin-top: 1rem;
-      padding: 0.7rem 1rem;
-      border-radius: 10px;
-      font-size: 0.88rem;
+    .brand-eyebrow {
+      font-size: 12px;
+      font-weight: 500;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #98A2B3;
+      margin-bottom: 18px;
     }
-    .msg.error { background: rgba(156, 58, 58, 0.08); color: var(--rose); border: 1px solid rgba(156, 58, 58, 0.2); }
-    .msg.success { background: rgba(78, 92, 69, 0.08); color: var(--sage); border: 1px solid rgba(78, 92, 69, 0.2); }
-    .msg.info { background: var(--bg-warm); color: var(--ink-soft); border: 1px solid var(--line); }
+    .brand-headline {
+      font-family: var(--lp-sans);
+      font-size: 36px;
+      line-height: 1.14;
+      letter-spacing: -0.03em;
+      font-weight: 500;
+      color: #FFFFFF;
+      margin: 0 0 18px;
+    }
+    .brand-sub {
+      font-size: 15px;
+      line-height: 1.6;
+      color: #D0D5DD;
+      margin: 0 0 32px;
+    }
+    .brand-facts {
+      list-style: none;
+      margin: 0;
+      padding: 26px 0 0;
+      border-top: 1px solid rgba(255, 255, 255, 0.10);
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .brand-facts li {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      font-size: 14px;
+      line-height: 1.5;
+      color: #E4E7EC;
+    }
+    .brand-fact-icon {
+      width: 20px;
+      height: 20px;
+      flex: 0 0 20px;
+      margin-top: 1px;
+      color: #98A2B3;
+    }
 
-    .links {
-      margin-top: 1.2rem;
-      text-align: center;
+    /* ── Linke Fußzeile auf Desktop / Seitenfuß auf Mobil ── */
+    .login-meta {
+      grid-column: 1;
+      grid-row: 2;
+      background: var(--lp-ink);
+      padding: 0 56px 36px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
     }
-    .links a {
-      font-size: 0.86rem;
-      color: var(--bronze);
+    .login-meta-inner {
+      border-top: 1px solid rgba(255, 255, 255, 0.10);
+      padding-top: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    html[data-design="neu"] body.login-page .back-home,
+    body.login-page .back-home {
+      margin: 0;
+      text-align: left;
+      font-size: 13px;
+    }
+    html[data-design="neu"] body.login-page .back-home a,
+    body.login-page .back-home a {
+      color: #D0D5DD;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      min-height: 32px;
+    }
+    html[data-design="neu"] body.login-page .back-home a:hover,
+    body.login-page .back-home a:hover {
+      color: #FFFFFF;
       text-decoration: underline;
-      text-decoration-thickness: 1px;
+      text-underline-offset: 3px;
+    }
+    html[data-design="neu"] body.login-page #saasFooter,
+    body.login-page #saasFooter {
+      text-align: left;
+      padding: 0;
+      margin: 0;
+      font-size: 12px;
+      color: #98A2B3;
+      background: transparent;
+      border: 0;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px 14px;
+    }
+    html[data-design="neu"] body.login-page #saasFooter a,
+    body.login-page #saasFooter a {
+      color: #98A2B3;
+      text-decoration: none;
+      margin: 0;
+    }
+    html[data-design="neu"] body.login-page #saasFooter a:hover,
+    body.login-page #saasFooter a:hover {
+      color: #FFFFFF;
+      text-decoration: underline;
       text-underline-offset: 3px;
     }
 
-    .register-block {
-      margin-top: 2.4rem;
-      padding-top: 1.8rem;
-      border-top: 1px solid var(--line);
-      text-align: center;
-    }
-    .register-text {
-      font-size: 0.88rem;
-      color: var(--ink-mute);
-      margin-bottom: 0.9rem;
-    }
-    .btn-register {
-      display: inline-flex;
+    /* ── Rechte Formular-Spalte ── */
+    .form-pane {
+      grid-column: 2;
+      grid-row: 1 / 3;
+      background: var(--lp-canvas);
+      display: flex;
+      flex-direction: column;
       align-items: center;
-      gap: 0.5rem;
-      padding: 0.7rem 1.4rem;
-      background: var(--bg);
-      color: var(--ink);
-      border: 1px solid var(--line);
-      border-radius: 999px;
-      font-size: 0.9rem;
+      justify-content: center;
+      padding: 48px 40px;
+    }
+    .mobile-brand { display: none; }
+
+    .login-wrap {
+      width: 100%;
+      max-width: 430px;
+    }
+    html[data-design="neu"] body.login-page .login-card,
+    body.login-page .login-card {
+      width: 100%;
+      background: var(--lp-surface);
+      border: 1px solid var(--lp-border-soft);
+      border-radius: 20px;
+      padding: 40px 38px 34px;
+      box-shadow: 0 1px 2px rgba(11, 15, 23, 0.04), 0 16px 40px -24px rgba(11, 15, 23, 0.14);
+    }
+
+    html[data-design="neu"] body.login-page .login-card h1,
+    body.login-page .login-card h1 {
+      font-family: var(--lp-sans);
+      font-size: 28px;
+      line-height: 1.2;
+      letter-spacing: -0.025em;
+      font-weight: 600;
+      color: var(--lp-ink);
+      margin: 0 0 8px;
+    }
+    html[data-design="neu"] body.login-page #newPwPanel h2,
+    html[data-design="neu"] body.login-page #erstPanel h2,
+    body.login-page #newPwPanel h2,
+    body.login-page #erstPanel h2 {
+      font-family: var(--lp-sans);
+      font-weight: 600;
+      font-size: 24px;
+      line-height: 1.2;
+      letter-spacing: -0.02em;
+      color: var(--lp-ink);
+      margin: 0 0 8px;
+    }
+    html[data-design="neu"] body.login-page .sub,
+    body.login-page .sub {
+      font-size: 14px;
+      line-height: 1.5;
+      color: var(--lp-muted);
+      margin: 0 0 26px;
+      text-wrap: balance;
+    }
+
+    .field-group { margin-bottom: 18px; }
+    .label-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 7px;
+    }
+    html[data-design="neu"] body.login-page form label,
+    html[data-design="neu"] body.login-page #resetPanel label,
+    html[data-design="neu"] body.login-page #newPwPanel label,
+    html[data-design="neu"] body.login-page #erstPanel label,
+    body.login-page form label,
+    body.login-page #resetPanel label,
+    body.login-page #newPwPanel label,
+    body.login-page #erstPanel label {
+      display: block;
+      font-family: var(--lp-sans);
+      font-size: 13px;
       font-weight: 500;
-      text-decoration: none;
-      transition: transform 240ms var(--ease-spring), border-color 200ms ease;
+      letter-spacing: 0;
+      text-transform: none;
+      color: var(--lp-ink-2);
+      margin: 0 0 7px;
+    }
+    .label-row label { margin: 0 !important; }
+    #resetPanel label:not(:first-of-type),
+    #newPwPanel label:not(:first-of-type),
+    #erstPanel label:not(:first-of-type) {
+      margin-top: 16px;
+    }
+
+    html[data-design="neu"] body.login-page form input,
+    html[data-design="neu"] body.login-page #resetPanel input,
+    html[data-design="neu"] body.login-page #newPwPanel input,
+    html[data-design="neu"] body.login-page #erstPanel input,
+    body.login-page form input,
+    body.login-page #resetPanel input,
+    body.login-page #newPwPanel input,
+    body.login-page #erstPanel input {
+      width: 100%;
+      height: 46px;
+      padding: 0 14px;
+      border: 1px solid var(--lp-border);
+      border-radius: 12px;
+      font-family: var(--lp-sans);
+      font-size: 15px;
+      color: var(--lp-ink);
+      background: #FFFFFF;
+      transition: border-color 160ms ease, box-shadow 160ms ease;
+    }
+    html[data-design="neu"] body.login-page form input:hover,
+    html[data-design="neu"] body.login-page #resetPanel input:hover,
+    html[data-design="neu"] body.login-page #newPwPanel input:hover,
+    html[data-design="neu"] body.login-page #erstPanel input:hover,
+    body.login-page form input:hover {
+      border-color: #98A2B3;
+    }
+    html[data-design="neu"] body.login-page form input:focus,
+    html[data-design="neu"] body.login-page form input:focus-visible,
+    html[data-design="neu"] body.login-page #resetPanel input:focus,
+    html[data-design="neu"] body.login-page #newPwPanel input:focus,
+    html[data-design="neu"] body.login-page #erstPanel input:focus,
+    body.login-page form input:focus,
+    body.login-page #resetPanel input:focus,
+    body.login-page #newPwPanel input:focus,
+    body.login-page #erstPanel input:focus {
+      outline: none;
+      border-color: var(--lp-ink);
+      background: #FFFFFF;
+      box-shadow: 0 0 0 3px rgba(11, 15, 23, 0.12);
+    }
+
+    html[data-design="neu"] body.login-page a:focus-visible,
+    html[data-design="neu"] body.login-page button:focus-visible,
+    body.login-page a:focus-visible,
+    body.login-page button:focus-visible {
+      outline: 2px solid var(--lp-ink);
+      outline-offset: 2px;
+      box-shadow: none;
+    }
+    .brand-pane a:focus-visible,
+    .login-meta a:focus-visible {
+      outline-color: #FFFFFF;
+    }
+
+    html[data-design="neu"] body.login-page .btn-primary,
+    body.login-page .btn-primary {
+      width: 100%;
+      height: 48px;
+      margin-top: 8px;
+      padding: 0 18px;
+      background: var(--lp-ink);
+      color: #FFFFFF;
+      font-family: var(--lp-sans);
+      font-weight: 500;
+      font-size: 15px;
+      letter-spacing: -0.01em;
+      border: none;
+      border-radius: 12px;
+      cursor: pointer;
+      box-shadow: none;
+      transition: background 160ms ease, transform 160ms ease;
     }
     @media (hover: hover) and (pointer: fine) {
-      .btn-register:hover { transform: translateY(-2px); border-color: var(--bronze); }
+      html[data-design="neu"] body.login-page .btn-primary:hover,
+      body.login-page .btn-primary:hover {
+        background: #1D2939;
+        transform: translateY(-1px);
+        box-shadow: 0 8px 18px -10px rgba(11, 15, 23, 0.45);
+      }
+    }
+    body.login-page .btn-primary:active { transform: translateY(0) scale(0.99); }
+    body.login-page .btn-primary:disabled { opacity: 0.6; cursor: not-allowed; transform: none; }
+
+    .login-divider {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin: 22px 0;
+      font-size: 12px;
+      color: var(--lp-quiet);
+    }
+    .login-divider::before,
+    .login-divider::after {
+      content: "";
+      flex: 1;
+      height: 1px;
+      background: var(--lp-border-soft);
     }
 
-    .back-home {
-      margin-top: 1.6rem;
-      text-align: center;
-      font-size: 0.84rem;
+    html[data-design="neu"] body.login-page .forgot-link,
+    body.login-page .forgot-link {
+      font-size: 13px;
+      color: var(--lp-muted);
+      text-decoration: underline;
+      text-decoration-color: #98A2B3;
+      text-underline-offset: 3px;
     }
-    .back-home a {
-      color: var(--ink-mute);
+    html[data-design="neu"] body.login-page .forgot-link:hover,
+    body.login-page .forgot-link:hover {
+      color: var(--lp-ink);
+      text-decoration-color: var(--lp-ink);
+    }
+
+    html[data-design="neu"] body.login-page .btn-erst,
+    body.login-page .btn-erst {
+      width: 100%;
+      min-height: 46px;
+      padding: 10px 14px;
+      background: #FFFFFF;
+      color: var(--lp-ink);
+      border: 1px solid var(--lp-border);
+      border-radius: 12px;
+      font-family: var(--lp-sans);
+      font-size: 14px;
+      font-weight: 500;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 9px;
       text-decoration: none;
+      transition: border-color 160ms ease, background 160ms ease;
     }
-    .back-home a:hover { color: var(--ink); }
-
-    /* 640px -> 768px (Ops #61, breakpoint konsolidasyonu, 17.09.2026): hedef
-       ölçeğe hizalandı ve aynı öğe için ayrı 768px bloğuyla birleştirildi —
-       iki farklı eşik aynı .login-card'a çakışan davranış dayatıyordu. */
-    @media (max-width: 768px) {
-      body { padding: 1.5rem 1rem; }
-      .login-card { padding: 2.2rem 1.6rem; }
-      form input, .btn-primary, .btn-register {
-        min-height: 44px;
-      }
-      .btn-register {
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        width: 100%;
-      }
-      input[type="text"],
-      input[type="email"],
-      input[type="password"],
-      input[type="tel"],
-      input[type="number"],
-      select,
-      textarea {
-        font-size: 16px !important;
-      }
+    html[data-design="neu"] body.login-page .btn-erst:hover,
+    body.login-page .btn-erst:hover {
+      border-color: var(--lp-ink);
+      background: #F9FAFB;
+      color: var(--lp-ink);
     }
 
-    /* Email-not-confirmed banner */
-    .confirm-banner {
-      margin-top: 1rem;
-      padding: 0.9rem 1.1rem;
-      background: rgba(107, 85, 56, 0.07);
-      border: 1px solid rgba(107, 85, 56, 0.2);
+    html[data-design="neu"] body.login-page .links,
+    body.login-page .links {
+      margin-top: 16px;
+      text-align: center;
+    }
+    html[data-design="neu"] body.login-page .links a,
+    body.login-page .links a {
+      font-size: 13.5px;
+      color: var(--lp-muted);
+      text-decoration: underline;
+      text-decoration-color: #98A2B3;
+      text-underline-offset: 3px;
+    }
+    html[data-design="neu"] body.login-page .links a:hover,
+    body.login-page .links a:hover {
+      color: var(--lp-ink);
+      text-decoration-color: var(--lp-ink);
+    }
+
+    .msg { display: none; }
+    .msg.show {
+      display: block;
+      margin-top: 14px;
+      padding: 11px 14px;
       border-radius: 10px;
-      font-size: 0.88rem;
-      color: var(--ink-soft);
+      font-size: 13.5px;
+      line-height: 1.45;
+    }
+    .msg.error { background: #FEF3F2; color: #B42318; border: 1px solid #FECDCA; }
+    .msg.success { background: #ECFDF3; color: #067647; border: 1px solid #ABEFC6; }
+    .msg.info { background: #F2F4F7; color: var(--lp-ink-2); border: 1px solid var(--lp-border-soft); }
+
+    .confirm-banner {
+      margin-top: 14px;
+      padding: 14px 16px;
+      background: #F9FAFB;
+      border: 1px solid var(--lp-border);
+      border-radius: 12px;
+      font-size: 13.5px;
+      color: var(--lp-ink-2);
       line-height: 1.5;
     }
-    .confirm-banner p { margin: 0 0 0.6rem; }
-    .btn-resend {
+    .confirm-banner p { margin: 0 0 10px; }
+    html[data-design="neu"] body.login-page .btn-resend,
+    body.login-page .btn-resend {
       width: 100%;
-      padding: 0.65rem 1.1rem;
-      background: transparent;
-      border: 1px solid var(--bronze);
-      color: var(--bronze);
-      border-radius: 999px;
-      font-family: var(--sans);
+      min-height: 44px;
+      padding: 8px 14px;
+      background: #FFFFFF;
+      border: 1px solid var(--lp-ink);
+      color: var(--lp-ink);
+      border-radius: 10px;
+      font-family: var(--lp-sans);
       font-weight: 500;
-      font-size: 0.85rem;
+      font-size: 13.5px;
       cursor: pointer;
-      transition: background 200ms, color 200ms;
+      transition: background 160ms, color 160ms;
     }
-    .btn-resend:hover { background: var(--bronze); color: var(--bg); }
+    html[data-design="neu"] body.login-page .btn-resend:hover,
+    body.login-page .btn-resend:hover {
+      background: var(--lp-ink);
+      color: #FFFFFF;
+    }
     .btn-resend:disabled { opacity: 0.5; cursor: not-allowed; }
 
-    /* Reset + new-pw + Erstanmeldung panels share form label/input styles from parent */
-    #resetPanel label, #newPwPanel label, #erstPanel label {
-      display: block;
-      font-family: var(--mono);
-      font-size: 0.7rem;
-      letter-spacing: 0.14em;
-      text-transform: uppercase;
-      color: var(--ink-mute);
-      margin: 1.1rem 0 0.5rem;
+    html[data-design="neu"] body.login-page .register-block,
+    body.login-page .register-block {
+      margin-top: 26px;
+      padding-top: 20px;
+      border-top: 1px solid var(--lp-border-soft);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      text-align: left;
     }
-    #resetPanel label:first-of-type, #newPwPanel label:first-of-type, #erstPanel label:first-of-type { margin-top: 0; }
-    #resetPanel input, #newPwPanel input, #erstPanel input {
-      width: 100%;
-      padding: 0.9rem 1.1rem;
-      border: 1px solid rgba(26,22,17,0.18);
-      border-radius: 12px;
-      font-family: var(--sans);
-      font-size: 0.98rem;
-      color: var(--ink);
-      background: var(--bg-warm);
-      transition: border-color 200ms, background 200ms, box-shadow 200ms;
+    html[data-design="neu"] body.login-page .register-text,
+    body.login-page .register-text {
+      font-size: 13.5px;
+      color: var(--lp-muted);
+      margin: 0;
     }
-    #resetPanel input:focus, #newPwPanel input:focus, #erstPanel input:focus {
-      outline: none;
-      border-color: var(--bronze);
-      background: #fff;
-      box-shadow: 0 0 0 3px rgba(107,85,56,0.12);
+    html[data-design="neu"] body.login-page .btn-register,
+    body.login-page .btn-register {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-height: 38px;
+      padding: 8px 14px;
+      background: var(--lp-pill);
+      color: var(--lp-ink);
+      border: 1px solid transparent;
+      border-radius: 999px;
+      font-family: var(--lp-sans);
+      font-size: 13.5px;
+      font-weight: 600;
+      text-decoration: none;
+      white-space: nowrap;
+      transition: background 160ms ease, border-color 160ms ease;
     }
-    #newPwPanel h2, #erstPanel h2 {
-      font-family: var(--serif);
-      font-weight: 400;
-      font-size: 1.7rem;
-      letter-spacing: -0.02em;
-      color: var(--ink);
-      margin-bottom: 0.5rem;
+    html[data-design="neu"] body.login-page .btn-register:hover,
+    body.login-page .btn-register:hover {
+      background: #E4E7EC;
+      border-color: #D0D5DD;
+      color: var(--lp-ink);
+      transform: none;
     }
+
     /* ── Password toggle ── */
     .pw-wrap {
       position: relative;
@@ -278,146 +579,288 @@
     }
     .pw-wrap input[type="password"],
     .pw-wrap input[type="text"] {
-      padding-right: 50px !important;
+      padding-right: 46px !important;
       width: 100%;
     }
     .pw-toggle {
       position: absolute;
-      right: 14px;
+      right: 4px;
       top: 50%;
       transform: translateY(-50%);
+      width: 44px;
+      height: 44px;
       background: none;
       border: none;
       padding: 4px;
       cursor: pointer;
-      color: var(--ink-soft, #6b7280);
+      color: var(--lp-quiet);
       display: flex;
       align-items: center;
       justify-content: center;
-      border-radius: 6px;
+      border-radius: 8px;
       transition: color 0.15s;
     }
-    .pw-toggle:hover { color: var(--ink, #1a1612); }
+    .pw-toggle:hover { color: var(--lp-ink); }
     .pw-toggle svg { width: 18px; height: 18px; display: block; }
     .pw-toggle .eye-icon { display: none; }
     .pw-toggle .eye-off-icon { display: block; }
     .pw-toggle.is-visible .eye-icon { display: block; }
     .pw-toggle.is-visible .eye-off-icon { display: none; }
+
+    @media (max-width: 900px) {
+      .login-split {
+        grid-template-columns: 1fr;
+        grid-template-rows: 1fr auto;
+        background: var(--lp-canvas);
+      }
+      .brand-pane { display: none; }
+      .form-pane {
+        grid-column: 1;
+        grid-row: 1;
+        padding: 24px 16px 20px;
+        justify-content: flex-start;
+      }
+      .mobile-brand {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        width: 100%;
+        max-width: 430px;
+        margin-bottom: 18px;
+      }
+      html[data-design="neu"] body.login-page .mobile-brand .brand,
+      body.login-page .mobile-brand .brand {
+        color: var(--lp-ink);
+        font-size: 20px;
+      }
+      .mobile-brand-back {
+        font-size: 13px;
+        color: var(--lp-muted);
+        text-decoration: none;
+        min-height: 44px;
+        display: inline-flex;
+        align-items: center;
+      }
+      html[data-design="neu"] body.login-page .login-card,
+      body.login-page .login-card {
+        padding: 28px 20px 24px;
+        border-radius: 18px;
+      }
+      .login-meta {
+        grid-column: 1;
+        grid-row: 2;
+        background: transparent;
+        padding: 0 16px 28px;
+        align-items: center;
+      }
+      .login-meta-inner {
+        border-top: 0;
+        padding-top: 0;
+        align-items: center;
+      }
+      html[data-design="neu"] body.login-page .back-home,
+      body.login-page .back-home {
+        display: none;
+      }
+      html[data-design="neu"] body.login-page #saasFooter,
+      body.login-page #saasFooter {
+        justify-content: center;
+        text-align: center;
+        color: var(--lp-quiet);
+      }
+      html[data-design="neu"] body.login-page #saasFooter a,
+      body.login-page #saasFooter a {
+        color: var(--lp-quiet);
+        min-height: 44px;
+        display: inline-flex;
+        align-items: center;
+      }
+      body.login-page form input,
+      body.login-page #resetPanel input,
+      body.login-page #newPwPanel input,
+      body.login-page #erstPanel input,
+      body.login-page .btn-primary,
+      body.login-page .btn-erst,
+      body.login-page .btn-register {
+        min-height: 44px;
+      }
+      body.login-page input[type="text"],
+      body.login-page input[type="email"],
+      body.login-page input[type="password"] {
+        font-size: 16px !important;
+      }
+    }
   </style>
-  <link rel="stylesheet" href="design/oeffentlich.css?v=20261126p6">
 </head>
-<body>
-  <main class="login-wrap">
-    <a href="/" class="brand">Prax<em>ura</em></a>
-
-    <div class="login-card">
-      <h1 id="title">Anmelden</h1>
-      <p class="sub" id="sub">Willkommen zurück. Geben Sie Ihre Zugangsdaten ein.</p>
-
-      <form id="loginForm">
-        <label id="lbl_email">E-Mail</label>
-        <input type="email" id="email" required autocomplete="email" />
-
-        <label id="lbl_pass">Passwort</label>
-        <div class="pw-wrap">
-          <input type="password" id="password" required autocomplete="current-password" />
-          <button type="button" class="pw-toggle" aria-label="Passwort anzeigen" aria-pressed="false" data-target="password">
-            <svg class="eye-off-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.53 13.53 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><path d="M2 2l20 20"/>
-            </svg>
-            <svg class="eye-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/>
-            </svg>
-          </button>
-        </div>
-
-        <button type="submit" class="btn-primary" id="submitBtn">Anmelden</button>
-
-        <div id="message" class="msg"></div>
-
-        <!-- email-not-confirmed banner -->
-        <div id="confirmBanner" class="confirm-banner" style="display:none">
-          <p id="confirmBannerText">Ihre E-Mail-Adresse wurde noch nicht bestätigt. Bitte klicken Sie den Link in der Bestätigungs-E-Mail.</p>
-          <button type="button" class="btn-resend" id="resendBtn">Bestätigungsmail erneut senden</button>
-        </div>
-
-        <div class="links">
-          <a href="#" id="forgotLink">Passwort vergessen?</a>
-          <a href="#" id="erstLink" style="display:block;margin-top:0.6rem">Erstanmeldung mit Einrichtungscode</a>
-        </div>
-      </form>
-
-      <!-- Erstanmeldung mit Einrichtungscode -->
-      <div id="erstPanel" style="display:none">
-        <h2>Erstanmeldung</h2>
-        <p class="sub">Geben Sie Ihre E-Mail-Adresse und den Einrichtungscode Ihrer Praxisleitung ein und vergeben Sie ein eigenes Passwort (mindestens 8 Zeichen).</p>
-        <label for="erstEmail">E-Mail</label>
-        <input type="email" id="erstEmail" autocomplete="email" />
-        <label for="erstCode">Einrichtungscode</label>
-        <input type="text" id="erstCode" autocomplete="off" autocapitalize="characters" placeholder="XXXXX-XXXXX" />
-        <label for="erstPw">Neues Passwort</label>
-        <input type="password" id="erstPw" autocomplete="new-password" minlength="8" />
-        <label for="erstPw2">Passwort wiederholen</label>
-        <input type="password" id="erstPw2" autocomplete="new-password" minlength="8" />
-        <button type="button" class="btn-primary" id="erstSubmitBtn" style="margin-top:1.2rem">Passwort festlegen</button>
-        <div id="erstMsg" class="msg" style="margin-top:0.8rem"></div>
-        <div class="links" style="margin-top:1rem">
-          <a href="#" id="erstBackLink">← Zurück zur Anmeldung</a>
-        </div>
+<body class="login-page">
+  <div class="login-split">
+    <aside class="brand-pane" aria-label="Über Praxura">
+      <div class="brand-top">
+        <a href="/" class="brand"><span class="brand-dot" aria-hidden="true"></span>Prax<em>ura</em></a>
+        <span class="brand-tag">Praxisverwaltung</span>
       </div>
 
-      <!-- Forgot-password panel -->
-      <div id="resetPanel" style="display:none">
-        <p class="sub" id="resetSub">Geben Sie Ihre E-Mail-Adresse ein — wir schicken Ihnen einen Reset-Link.</p>
-        <label id="lbl_reset_email">E-Mail</label>
-        <input type="email" id="resetEmail" autocomplete="email" />
-        <button type="button" class="btn-primary" id="resetSubmitBtn" style="margin-top:1.2rem">Link senden</button>
-        <div id="resetMsg" class="msg" style="margin-top:0.8rem"></div>
-        <div class="links" style="margin-top:1rem">
-          <a href="#" id="resetBackLink">← Zurück zur Anmeldung</a>
-        </div>
+      <div class="brand-body">
+        <div class="brand-eyebrow">Physio · Ergo · Logo · Podologie</div>
+        <p class="brand-headline">Ihr Praxisalltag.<br>Klar geordnet.</p>
+        <p class="brand-sub">
+          Termine, Patientenakte, Verordnungsprüfung und § 302-Abrechnungsvorbereitung an einem ruhigen Ort.
+        </p>
+        <ul class="brand-facts">
+          <li>
+            <svg class="brand-fact-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+            <span>Eigene Praxis-Cloud — Ihre Patientendaten bleiben auf Ihrem eigenen Server.</span>
+          </li>
+          <li>
+            <svg class="brand-fact-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+            <span>Verordnungen vor Behandlungsbeginn prüfen und Absetzungen vorbeugen.</span>
+          </li>
+          <li>
+            <svg class="brand-fact-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+            <span>Direkt einsatzbereit im Browser auf PC, Tablet und Smartphone.</span>
+          </li>
+        </ul>
+      </div>
+    </aside>
+
+    <main class="form-pane">
+      <div class="mobile-brand">
+        <a href="/" class="brand"><span class="brand-dot" aria-hidden="true"></span>Prax<em>ura</em></a>
+        <a href="https://praxura.de" class="mobile-brand-back">← Startseite</a>
       </div>
 
-      <!-- New-password panel (shown after clicking recovery email link) -->
-      <div id="newPwPanel" style="display:none">
-        <h2 id="newPwTitle">Neues Passwort</h2>
-        <p class="sub" id="newPwSub">Wählen Sie ein neues Passwort für Ihr Konto.</p>
-        <label id="lbl_new_pw">Neues Passwort</label>
-        <div class="pw-wrap">
-          <input type="password" id="newPw" autocomplete="new-password" minlength="8" />
-          <button type="button" class="pw-toggle" aria-label="Passwort anzeigen" aria-pressed="false" data-target="newPw">
-            <svg class="eye-off-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.53 13.53 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><path d="M2 2l20 20"/>
-            </svg>
-            <svg class="eye-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/>
-            </svg>
-          </button>
-        </div>
-        <label id="lbl_new_pw2">Passwort bestätigen</label>
-        <div class="pw-wrap">
-          <input type="password" id="newPw2" autocomplete="new-password" />
-          <button type="button" class="pw-toggle" aria-label="Passwort anzeigen" aria-pressed="false" data-target="newPw2">
-            <svg class="eye-off-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.53 13.53 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><path d="M2 2l20 20"/>
-            </svg>
-            <svg class="eye-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/>
-            </svg>
-          </button>
-        </div>
-        <button type="button" class="btn-primary" id="newPwSubmitBtn" style="margin-top:1.2rem">Passwort ändern</button>
-        <div id="newPwMsg" class="msg" style="margin-top:0.8rem"></div>
-      </div>
+      <div class="login-wrap">
+        <div class="login-card">
+          <h1 id="title">Anmelden</h1>
+          <p class="sub" id="sub">Willkommen zurück. Melden Sie sich mit Ihren Zugangsdaten an.</p>
 
-      <div class="register-block">
-        <p class="register-text" id="regText">Noch kein Konto?</p>
-        <a href="/vorregistrierung.html" class="btn-register" id="regBtn">Vorregistrieren</a>
+          <form id="loginForm">
+            <div class="field-group">
+              <div class="label-row">
+                <label id="lbl_email" for="email">E-Mail</label>
+              </div>
+              <input type="email" id="email" required autocomplete="email" placeholder="praxis@beispiel.de" />
+            </div>
+
+            <div class="field-group">
+              <div class="label-row">
+                <label id="lbl_pass" for="password">Passwort</label>
+                <a href="#" id="forgotLink" class="forgot-link">Passwort vergessen?</a>
+              </div>
+              <div class="pw-wrap">
+                <input type="password" id="password" required autocomplete="current-password" placeholder="••••••••••••" />
+                <button type="button" class="pw-toggle" aria-label="Passwort anzeigen" aria-pressed="false" data-target="password">
+                  <svg class="eye-off-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.53 13.53 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><path d="M2 2l20 20"/>
+                  </svg>
+                  <svg class="eye-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/>
+                  </svg>
+                </button>
+              </div>
+            </div>
+
+            <button type="submit" class="btn-primary" id="submitBtn">Anmelden</button>
+
+            <div id="message" class="msg"></div>
+
+            <!-- email-not-confirmed banner -->
+            <div id="confirmBanner" class="confirm-banner" style="display:none">
+              <p id="confirmBannerText">Ihre E-Mail-Adresse wurde noch nicht bestätigt. Bitte klicken Sie den Link in der Bestätigungs-E-Mail.</p>
+              <button type="button" class="btn-resend" id="resendBtn">Bestätigungsmail erneut senden</button>
+            </div>
+
+            <div class="login-divider">oder</div>
+
+            <a href="#" id="erstLink" class="btn-erst">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg>
+              Erstanmeldung mit Einrichtungscode
+            </a>
+          </form>
+
+          <!-- Erstanmeldung mit Einrichtungscode -->
+          <div id="erstPanel" style="display:none">
+            <h2>Erstanmeldung</h2>
+            <p class="sub">Geben Sie Ihre E-Mail-Adresse und den Einrichtungscode Ihrer Praxisleitung ein und vergeben Sie ein eigenes Passwort (mindestens 8 Zeichen).</p>
+            <label for="erstEmail">E-Mail</label>
+            <input type="email" id="erstEmail" autocomplete="email" />
+            <label for="erstCode">Einrichtungscode</label>
+            <input type="text" id="erstCode" autocomplete="off" autocapitalize="characters" placeholder="XXXXX-XXXXX" />
+            <label for="erstPw">Neues Passwort</label>
+            <input type="password" id="erstPw" autocomplete="new-password" minlength="8" />
+            <label for="erstPw2">Passwort wiederholen</label>
+            <input type="password" id="erstPw2" autocomplete="new-password" minlength="8" />
+            <button type="button" class="btn-primary" id="erstSubmitBtn" style="margin-top:18px">Passwort festlegen</button>
+            <div id="erstMsg" class="msg" style="margin-top:12px"></div>
+            <div class="links">
+              <a href="#" id="erstBackLink">← Zurück zur Anmeldung</a>
+            </div>
+          </div>
+
+          <!-- Forgot-password panel -->
+          <div id="resetPanel" style="display:none">
+            <p class="sub" id="resetSub">Geben Sie Ihre E-Mail-Adresse ein — wir schicken Ihnen einen Reset-Link.</p>
+            <label id="lbl_reset_email" for="resetEmail">E-Mail</label>
+            <input type="email" id="resetEmail" autocomplete="email" />
+            <button type="button" class="btn-primary" id="resetSubmitBtn" style="margin-top:18px">Link senden</button>
+            <div id="resetMsg" class="msg" style="margin-top:12px"></div>
+            <div class="links">
+              <a href="#" id="resetBackLink">← Zurück zur Anmeldung</a>
+            </div>
+          </div>
+
+          <!-- New-password panel (shown after clicking recovery email link) -->
+          <div id="newPwPanel" style="display:none">
+            <h2 id="newPwTitle">Neues Passwort</h2>
+            <p class="sub" id="newPwSub">Wählen Sie ein neues Passwort für Ihr Konto.</p>
+            <label id="lbl_new_pw" for="newPw">Neues Passwort</label>
+            <div class="pw-wrap">
+              <input type="password" id="newPw" autocomplete="new-password" minlength="8" />
+              <button type="button" class="pw-toggle" aria-label="Passwort anzeigen" aria-pressed="false" data-target="newPw">
+                <svg class="eye-off-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.53 13.53 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><path d="M2 2l20 20"/>
+                </svg>
+                <svg class="eye-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/>
+                </svg>
+              </button>
+            </div>
+            <label id="lbl_new_pw2" for="newPw2">Passwort bestätigen</label>
+            <div class="pw-wrap">
+              <input type="password" id="newPw2" autocomplete="new-password" />
+              <button type="button" class="pw-toggle" aria-label="Passwort anzeigen" aria-pressed="false" data-target="newPw2">
+                <svg class="eye-off-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.53 13.53 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><path d="M2 2l20 20"/>
+                </svg>
+                <svg class="eye-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/>
+                </svg>
+              </button>
+            </div>
+            <button type="button" class="btn-primary" id="newPwSubmitBtn" style="margin-top:18px">Passwort ändern</button>
+            <div id="newPwMsg" class="msg" style="margin-top:12px"></div>
+          </div>
+
+          <div class="register-block">
+            <p class="register-text" id="regText">Noch kein Konto?</p>
+            <a href="/vorregistrierung.html" class="btn-register" id="regBtn">Jetzt starten →</a>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <div class="login-meta">
+      <div class="login-meta-inner">
+        <p class="back-home" id="backHome"><a href="https://praxura.de" id="backLink">← Zurück zur Startseite</a></p>
+        <footer id="saasFooter" data-rechtslinks>
+          <a href="/impressum.html">Impressum</a>
+          <a href="/datenschutz.html">Datenschutz</a>
+          <a href="/datenschutz.html#cookie-einstellungen">Cookie-Einstellungen</a>
+          <a href="/agb.html">AGB</a>
+        </footer>
       </div>
     </div>
-
-    <p class="back-home" id="backHome"><a href="https://praxura.de" id="backLink">← Zurück zur Startseite</a></p>
-  </main>
+  </div>
 
   <script type="module" src="login.js?v=20261119s1"></script>
   <script>
@@ -432,12 +875,6 @@
       });
     });
   </script>
-<footer id="saasFooter" data-rechtslinks style="text-align:center;padding:1.5rem 1rem;font-size:0.82rem;color:#888;">
-  <a href="/impressum.html" style="color:#888;text-decoration:underline;margin:0 0.5rem;">Impressum</a> ·
-  <a href="/datenschutz.html" style="color:#888;text-decoration:underline;margin:0 0.5rem;">Datenschutz</a> ·
-  <a href="/datenschutz.html#cookie-einstellungen" style="color:#888;text-decoration:underline;margin:0 0.5rem;">Cookie-Einstellungen</a> ·
-  <a href="/agb.html" style="color:#888;text-decoration:underline;margin:0 0.5rem;">AGB</a>
-</footer>
-<script type="module" src="module/design-oeffentlich.js?v=20261111p8"></script>
+  <script type="module" src="module/design-oeffentlich.js?v=20261111p8"></script>
 </body>
 </html>
