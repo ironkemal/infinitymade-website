@@ -917,3 +917,8 @@ ok mit Auflage (legal-de): Name, Anschrift und Inhaber aus einem Datensatz (erf�
 
 ## 2026-11-24 — KI-Stufe 2: eigener Azure-Zugang nur als Box-Admin-Konfiguration (Konsey)
 Box → Anbieter direkt, Praxura ohne Rolle (wie „BYO-Key Box → Anbieter direkt“). Nur `.env` (`AI_BYOK_ALLOWED=1`, `AI_MODE=direkt`), nur Azure EU, Region durch die Praxis bestätigt, nur Datenklasse A, kein Schlüssel an Praxura/Diagnosepaket (K10), kein Relay (K6). Pflichten der Praxis: Vertrag + DPA mit Microsoft, C5 (§ 393 SGB V), Verpflichtung § 203 Abs. 3 StGB, VVT/DSFA; Kennzeichnung nach Art. 50 AI Act bleibt. SaaS-BYOK bleibt Veto. „Lokales Modell zuerst“ zurückgenommen (Hardware-Fakten Konsey 12.09.2026). Tutanak: konsey/tutanak/2026-11-24-ki-stufe2-byok.md
+
+## 2026-11-29 — Kurzfristigen Ausfall melden (Konsey)
+Zulässig mit Auflagen (legal-de): Einzelrecht, kein Grund, Typ nie `urlaub`/`krank`, Prüfung nur durch den Inhaber. **Freischaltung erst nach der RLS-Schließung von `time_offs` (vorher Veto, Art. 32 DSGVO)**; ausgeschaltet ausliefern ist erlaubt.
+Rechtsgrundlage der Praxis: Art. 6 Abs. 1 lit. b, hilfsweise lit. f DSGVO; § 26 Abs. 1 BDSG bleibt laut legal-de nach BAG 8 AZR 209/21 unangewendet (VVT anpassen). „Abwesend“ allein ist kein Gesundheitsdatum (Bewertung), mit Kontext oder Muster kann es eines sein.
+Protokoll: datensparsam mit Zieltag, 12 Monate, keine Auswertung; `gemeldet_von` bei der Prüfung, spätestens nach 12 Monaten leeren. Vorher Informationen nach Art. 13/14, VVT/TOM, Auskunft und Löschlauf ergänzen. Mit Betriebsrat vorher § 87 Abs. 1 Nr. 6 BetrVG. Tutanak: `konsey/tutanak/2026-11-29-ausfall-melden.md`.

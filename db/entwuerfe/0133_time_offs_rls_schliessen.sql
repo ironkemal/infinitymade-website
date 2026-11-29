@@ -14,6 +14,11 @@
 --     - Mitarbeiter: SELECT ausschließlich auf eigene Zeilen (`employee_id = auth.uid()`)
 --     - Kollegen-Kalender: ausschließlich über `public.team_abwesenheiten()` (ohne `type/reason/note`)
 
+-- KORREKTUR 29.11.2026 (Konsey: guvenlik ⛔, db-ustasi bestätigt): WITH CHECK prüft wieder `owner_id`
+-- (wie die heutige Policy time_offs_mandant) und zusätzlich `business_id` auf den eigenen Mandanten.
+-- ⚠️ Die Nummer 0133 ist veraltet: 0134–0136 sind bereits in der Kette. Beim Übernehmen die nächste freie
+-- Nummer nehmen. Voraussetzungen: konsey/tutanak/2026-11-29-ausfall-melden.md.
+
 BEGIN;
 
 DROP POLICY IF EXISTS time_offs_mandant ON public.time_offs;
@@ -35,6 +40,16 @@ CREATE POLICY time_offs_owner_all ON public.time_offs
         FROM public.profiles e
        WHERE e.id = time_offs.employee_id
          AND COALESCE(e.owner_id, e.id) = auth.uid()
+    )
+    AND (time_offs.owner_id IS NULL OR time_offs.owner_id = auth.uid())
+    AND (
+      time_offs.business_id IS NULL
+      OR EXISTS (
+        SELECT 1
+          FROM public.businesses b
+         WHERE b.id = time_offs.business_id
+           AND b.owner_id = auth.uid()
+      )
     )
   );
 
