@@ -97,8 +97,8 @@ import { zeigeSitzungsSeiten, verdrahteSitzungsUmschalter } from './module/sitzu
 import { findePosition as findeRxPosition, ermittleGeldstand, verdrahteGeldzeile } from './module/rezeptinfo-geld.js?v=20261115v703';
 import { ladePodoPositionen } from './module/podologie-positionen.js?v=20261101u';
 import { setzeAktionsSichtbarkeit, zeichneTerminkarte, zeichnePatientAbzeichen, zeichneAnamnese, rendereNotizen, zeichneVerlauf, standardVerordnung, zeichneSitzungenLeer, zeigeSitzungenArbeit } from './module/termin-panel.js?v=20261121pag1';
-import { initKioskMode as mountKiosk } from './module/kiosk.js?v=20261124by1';
-import { initAnamnese, loadAnamnese, bindAnamneseEvents, ladePatientenAnamnese, oeffneAnamneseFuer } from './module/anamnese.js?v=20261117c5'; import { fachbereichAusSektor } from './module/anamnese-formulare.js?v=20261001r';
+import { initKioskMode as mountKiosk } from './module/kiosk.js?v=20261129an1';
+import { initAnamnese, loadAnamnese, bindAnamneseEvents, ladePatientenAnamnese, oeffneAnamneseFuer } from './module/anamnese.js?v=20261129an1'; import { fachbereichAusSektor } from './module/anamnese-formulare.js?v=20261001r';
 import { rendereVeroKarten, ladeTerminVerordnungen, ladePatientenEntwuerfe, waehleVerordnung, zeigeDienstleistungsfeld, setzeRezeptartInMaske, rezeptartAusMaske, zeigeVerordnungenFuerTermin, resetVerordnungFelder, verdrahteAbwahl, aktualisiereBindungBeimSpeichern } from './module/termin-verordnung.js?v=20261123p3';
 import { passendeLeistungId } from './module/verordnung-leistung-match.js?v=20260918';
 import { oeffneAnlegenWahl, schliesseAnlegenWahl, verdrahteAnlegenWahl, bindeAnTerminNachAnlage } from './module/verordnung-anlegen.js?v=20261123p3';
@@ -226,7 +226,7 @@ const T = {
     apify_error: 'Apify-Fehler: ', apify_done: 'Importiert: ', me: '(Sie)',
     nav_doctors: 'Ärzte', nav_notizen: 'Notizen', nav_fahrtenbuch: 'Fahrtenbuch', nav_beispielmodus: 'Anatomiekarten', nav_anamnese: 'Anamnese',
     doctors_sub: 'Verordnende Ärzte und ihre Zuweisungen', notizen_sub: 'Patientennotizen & Berichte', b2c_sub: 'Patientenmailings & KI-Assistent',
-    beispielmodus_sub: 'Anatomiekarten für Patientengespräche', anamnese_sub: 'Digitales Anamnese-Formular',
+    beispielmodus_sub: 'Anatomiekarten für Patientengespräche', anamnese_sub: 'Patient wählen, letzten Stand ansehen, neue Anamnese anlegen',
     lbl_doctor_notes: 'Arztnotizen', lbl_therapist_notes: 'Therapeutennotizen',
     lbl_ai_summary: 'AI-Bericht', lbl_send_patient: 'An Patient senden',
     lbl_select_patient: 'Patient wählen', lbl_notes_empty: 'Keine Notizen vorhanden.',
@@ -13839,7 +13839,7 @@ async function init() {
     dbg('[init] invoices ok');
     initAnamnese({
       supabase, getOwnerId, getUserId: () => currentSession?.user?.id || null, getSector, getProfile: () => currentProfile,
-      showToast, displayNameWithBirth, loadAerzte, getAerzte: () => aerzteCache, wireArztFeld, isPraxisSector, printArea, closeModal, switchPanel, bizScope,
+      showToast, displayNameWithBirth, loadAerzte, getAerzte: () => aerzteCache, wireArztFeld, isPraxisSector, printArea, closeModal, switchPanel, bizScope, frage: showConfirmModal, patientMatchesQuery,
       // Hausbesuch: Termin gestartet (fahrt_return_pending) → Fahrt-beenden-Bildschirm zeigen
       nachSpeichern: () => { if (bkActionBookingCache?.hausbesuch && bkActionBookingCache?.fahrt_status === 'fahrt_return_pending') setTimeout(() => openBookingActionModal(bkActionBookingCache), 300); },
     });

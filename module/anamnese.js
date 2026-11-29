@@ -16,6 +16,12 @@
  *  · Leser filtern `ist_aktuell = true` und den Fachbereich der Praxis.
  *  · Kiosk: `quelle='kiosk'`, `nurPraxis`-Felder (Infektion) fehlen, ungeprüft bis „geprüft".
  *
+ * Was sich am 29.11.2026 geändert hat (Melih: nicht sofort alle Häkchen)
+ * ──────────────────────────────────────────────────────────────────────
+ *  · Ansichten `leer` → `uebersicht` → `formular`. Regeln, Vergleich, HTML: anamnese-verlauf.js.
+ *  · Der Bogen wird erst beim Öffnen gefüllt; ungespeicherte Eingaben gehen nur nach Rückfrage verloren.
+ *  · Kiosk: nur der Bogen. Verlauf, Übersicht und interne Notizen stehen dort auch nicht im DOM.
+ *
  * ⚠ Die Datenbankspalten kommen aus der Migration von Sitzung B — ohne sie schlägt jedes
  *   Laden/Speichern hier fehl. Siehe anamnese-daten.js.
  */
@@ -29,6 +35,11 @@ import {
   ladeAktuelle, ladeAlleAktuellen, ladeVersionen, speichereNeu, bestaetige, markiereGeprueft, ladeAltrisiken,
 } from './anamnese-daten.js?v=20261001r';
 import { rozetHtml } from './anamnese-rozet.js?v=20261001r';
+import {
+  datumsGrenzen, pruefeDatum, tagVon, vorlageFuerNeu, mitPraxisWerten, hatPraxisWerte, herkunftText, leisteHtml, standHtml, alleHtml, vergleichHtml,
+  ladeVerlauf, ladeFassung,
+} from './anamnese-verlauf.js?v=20261129an1';
+import { attachPatientSearch } from '../patient-suche.js?v=20260906';
 import { verordnungStatusInfo } from './abrechnungsstatus.js?v=20261117f2';
 import { ladeWagnerRozet } from './podo-wagner.js?v=20261001z';
 
@@ -39,6 +50,23 @@ let aktuelleRow = null;             // gültige Anamnese des Fachbereichs (oder 
 let vorschlaege = {};               // Übergang: Vorschläge aus altem Fußbefund
 let ladeNr = 0;                     // verwirft veraltete Antworten beim schnellen Patientenwechsel
 let geladeneNr = null;              // Speichern erst nach vollständig geladenem Formularkontext
+let ansicht = 'leer';               // 'leer' | 'uebersicht' | 'formular' | 'danke' (Kiosk nach dem Speichern)
+let kioskGespeichert = false;
+let bogen = null;                   // { modus: 'neu'|'korrektur'|'kiosk', basis } — nur bei offenem Bogen
+let schmutzig = false;              // ungespeicherte Eingaben im Bogen
+let patienten = [];                 // standortgefilterte Auswahlliste
+let listeFrisch = false;            // Liste wurde gerade geladen, Suche muss nicht erneut abfragen
+let suche = null;                   // API von patient-suche.js
+let verlauf = []; let verlaufOk = false;   // Kopfdaten aller Fassungen des Patienten
+let standRow = null;                // in der Übersicht gezeigte Fassung
+let standNr = 0;                    // verwirft veraltete Antworten beim schnellen Datumswechsel
+let vergleichNr = 0;
+let startwerte = {};                // Podologie ohne Anamnese: Vorschläge + verordnender Arzt
+let kioskNotizen = null;            // interne Physio-Notizen, während der Patient das Tablet hält
+let praxisWerte = {};               // nurPraxis-Antworten (Infektion), solange der Kiosk-Bogen sie nicht enthält
+let speicherLauf = null;            // laufender Schreibvorgang: Panel gesperrt, Patientenwechsel wartet
+let panelNr = 0;                    // verwirft überholte Panel-Aufrufe und Patientenwechsel
+let listeNr = 0; let listeStand = 0;   // ältere Patientenlisten überschreiben nie eine jüngere
 let akteLead = null;                // Patient im geöffneten Akten-Modal
 
 const $ = (id) => document.getElementById(id);
@@ -47,7 +75,7 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
 /**
  * @param {object} injected  supabase, getOwnerId, getUserId, getSector, getProfile, showToast,
  *   displayNameWithBirth, loadAerzte, getAerzte, wireArztFeld, isPraxisSector, printArea, closeModal,
- *   switchPanel, nachSpeichern
+ *   switchPanel, nachSpeichern, frage (Bestätigungsdialog), patientMatchesQuery
  */
 export function initAnamnese(injected = {}) {
   d = { showToast: (m) => console.log(m), ...injected };
@@ -57,12 +85,51 @@ export function initAnamnese(injected = {}) {
     if (b) pruefeKlick(b);
   });
   // Kiosk betreten/verlassen: Formular neu zeichnen (nurPraxis-Felder, Hinweise, „weiß nicht").
-  document.addEventListener('praxura:kiosk', () => { zeichneFormular(true); aktualisiereKopf(); });
+  document.addEventListener('praxura:kiosk', (e) => kioskGewechselt(e?.detail?.modus));
+}
+
+function kioskGewechselt(modus) {
+  if (istKiosk()) {
+    // Nur-Einwilligung lässt das Panel hinter dem Overlay stehen (inert): kein Bogen nötig,
+    // Verlauf und Übersicht verschwinden trotzdem aus dem DOM.
+    if (modus !== 'einwilligung') {
+      if (ansicht === 'formular') {
+        // Ab jetzt schreibt der Patient: was die Praxis vorher bestätigt hat, gilt nicht mehr.
+        bogen.modus = 'kiosk';
+        $('anamAufnahme').value = alsISODatum(new Date());
+        $('anamAbgleich').checked = false;
+        beschrifteBogen();
+        zeichneFormular(true);
+      } else if (geladeneNr === ladeNr && aktuellerPatient) oeffneBogen('kiosk');
+    }
+    aktualisiereAnsicht();
+    return;
+  }
+  if (ansicht === 'danke') {
+    const id = aktuellerPatient; const gespeichert = kioskGespeichert;
+    kioskGespeichert = false;
+    waehlePatient(id).then((ok) => { if (ok && gespeichert) d.nachSpeichern?.(); });
+    return;
+  }
+  if (ansicht === 'formular') {
+    // Entwurf bleibt stehen. Läuft gerade das Speichern, lädt speichere() danach selbst neu.
+    if (schmutzig || speicherLauf) { zeichneFormular(true); aktualisiereAnsicht(); return; }
+    if (aktuellerPatient) { aktualisiereAnsicht(); waehlePatient(aktuellerPatient); return; }
+  }
+  aktualisiereAnsicht();
+  if (ansicht === 'uebersicht') zeigeUebersicht();
 }
 
 /** Andere Bildschirme (Termin, Akte, Tagesbehandlung, Fußbefund) öffnen das Panel mit diesem Patienten. */
 export function setzeAnamneseVorwahl(id) { vorwahl = id || null; }
-export function oeffneAnamneseFuer(id) { vorwahl = id || null; d.switchPanel?.('anamnese'); }
+export function oeffneAnamneseFuer(id) {
+  vorwahl = id || null;
+  ++panelNr;   // ein noch laufender Panel-Aufruf darf diese Vorwahl nicht verbrauchen
+  // switchPanel wartet vor loadAnamnese auf die Seitenleiste (Rechteabfrage): so lange stünde der alte
+  // Patient bedienbar da. Einen Entwurf oder laufenden Schreibvorgang behandelt loadAnamnese.
+  if (vorwahl && vorwahl !== aktuellerPatient && !schmutzig && !speicherLauf && !istKiosk()) leereAuswahl();
+  d.switchPanel?.('anamnese');
+}
 
 const istKiosk = () => { const o = $('kioskOverlay'); return !!o && !o.hidden; };
 const fachbereich = () => fachbereichAusSektor(d.getSector?.());
@@ -293,7 +360,7 @@ function verdrahteForm(root, def, kiosk) {
     const b = e.target?.closest?.('[data-anf-uebernehmen]');
     if (!b) return;
     const id = b.dataset.anfUebernehmen; const v = vorschlaege[id];
-    if (v?.wert !== undefined) { schreibeForm(root, def, { ...liesForm(root, def), [id]: v.wert }); aktualisiereSichtbarkeit(root, def, kiosk); }
+    if (v?.wert !== undefined) { schreibeForm(root, def, { ...liesForm(root, def), [id]: v.wert }); schmutzig = true; aktualisiereSichtbarkeit(root, def, kiosk); meldeBereitschaft(); }
     b.closest('.anf-vorschlag').hidden = true;
   });
   // Hausarzt: gemeinsamer Arzt-Picker; ohne „+": die Anamnese hält fest, was der Patient erzählt.
@@ -319,6 +386,12 @@ function zeichneFormular(erhalteWerte = false) {
   if (!phys || !dyn) return;
   if (fb === 'physio') { phys.hidden = false; dyn.hidden = true; dyn.innerHTML = ''; return; }
   const alt = erhalteWerte && dyn.dataset.fb === fb && dyn.firstChild ? liesForm(dyn, def) : null;
+  if (alt) {
+    for (const f of def.felder.filter((x) => x.nurPraxis)) {
+      if (dyn.querySelector(`[data-anf-feld="${f.id}"]`)) praxisWerte[f.id] = alt[f.id];
+      else alt[f.id] = praxisWerte[f.id] ?? null;
+    }
+  }
   phys.hidden = true; dyn.hidden = false;
   const neu = dyn.cloneNode(false);            // frisches Element: alte Listener verfallen mit ihm
   neu.hidden = false; neu.dataset.fb = fb; neu.innerHTML = formHtml(def, { kiosk });
@@ -339,7 +412,7 @@ function pruefStatusHtml(row) {
 
 function aktualisiereKopf() {
   const box = $('anamKopfBox'); if (!box) return;
-  if (istKiosk() || !aktuellerPatient) { box.hidden = true; box.innerHTML = ''; return; }
+  if (istKiosk() || !aktuellerPatient || (standRow && standRow.id !== aktuelleRow?.id)) { box.hidden = true; box.innerHTML = ''; return; }
   const fb = fachbereich(); const label = FACHBEREICH_LABEL[fb];
   const row = aktuelleRow;
   const nr = ladeNr; const patientId = aktuellerPatient;
@@ -348,15 +421,15 @@ function aktualisiereKopf() {
     html = `<div class="anam-kopf">Noch keine Anamnese ${esc(label)} für diesen Patienten.</div>`;
   } else {
     html = `<div class="anam-kopf">
-      <span>Anamnese ${esc(label)} · Version ${esc(row.version ?? 1)} vom ${esc(datumDe(row.created_at, '—'))} · ${row.quelle === 'kiosk' ? 'vom Patienten (Kiosk)' : 'Praxis'} · ${pruefStatusHtml(row)}</span>
+      <span>Anamnese ${esc(label)} · ${pruefStatusHtml(row)}</span>
       <span class="anam-kopf-aktionen">
-        ${row.geprueft_am ? '' : '<button type="button" class="btn-ghost btn-sm" data-anam-aktion="pruefen">Als geprüft markieren</button>'}
-        <button type="button" class="btn-ghost btn-sm" data-anam-aktion="bestaetigen" title="Legt eine neue Version mit unverändertem Inhalt an — für Folgeverordnungen">Anamnese unverändert bestätigen</button>
+        ${row.geprueft_am ? '' : '<button type="button" class="btn-ghost" data-anam-aktion="pruefen">Als geprüft markieren</button>'}
+        <button type="button" class="btn-ghost" data-anam-aktion="bestaetigen" title="Legt eine neue Version mit unverändertem Inhalt an — für Folgeverordnungen">Anamnese unverändert bestätigen</button>
       </span></div>`;
   }
   box.innerHTML = html; box.hidden = false;
   box.querySelector('[data-anam-aktion="pruefen"]')?.addEventListener('click', () => pruefeKlick({ dataset: { anamnesePruefen: row.id } }));
-  box.querySelector('[data-anam-aktion="bestaetigen"]')?.addEventListener('click', () => { if (nr === ladeNr) return bestaetigeUnveraendert(row, () => fuelleFormular(patientId), () => nr === ladeNr); });
+  box.querySelector('[data-anam-aktion="bestaetigen"]')?.addEventListener('click', () => { if (nr === ladeNr && !speicherLauf) return mitSperre(() => bestaetigeUnveraendert(row, () => waehlePatient(patientId), () => nr === ladeNr)); });
 }
 
 async function pruefeKlick(b) {
@@ -365,14 +438,26 @@ async function pruefeKlick(b) {
   if (r.error) { d.showToast('Fehler: ' + r.error, 'error'); return; }
   d.showToast('Anamnese als geprüft markiert.');
   b.remove?.();
-  if (aktuelleRow?.id === id) { aktuelleRow = { ...aktuelleRow, geprueft_am: new Date().toISOString() }; aktualisiereKopf(); }
+  if (aktuelleRow?.id === id) { aktuelleRow = { ...aktuelleRow, geprueft_am: new Date().toISOString() };
+    verlauf = verlauf.map((v) => (v.id === id ? { ...v, geprueft_am: aktuelleRow.geprueft_am } : v));
+    if (ansicht === 'uebersicht') zeigeUebersicht(); else aktualisiereKopf();
+  }
   if (akteLead && $('patientDetailModal') && !$('patientDetailModal').hidden) ladePatientenAnamnese(akteLead);
 }
 
 async function bestaetigeUnveraendert(row, danach, istAktuell = () => true) {
+  const melde = (text) => d.showToast(istAktuell() ? text : 'Die Anamnese des vorherigen Patienten wurde NICHT bestätigt.', 'error');
+  // „Unverändert" darf nur den Stand bestätigen, der noch gilt — sonst löst eine Kopie den neueren ab.
+  const jetzt = await ladeAktuelle(d.supabase, row.patient_id, row.fachbereich || 'physio', row.owner_id);
+  if (jetzt.fehler) { melde('Der aktuelle Stand konnte nicht geprüft werden. Nichts wurde bestätigt.'); return; }
+  if (jetzt.row?.id !== row.id) {
+    melde('Es gibt inzwischen eine neuere Fassung. Bitte prüfen und erst dann bestätigen.');
+    if (istAktuell()) await danach?.();
+    return;
+  }
   const r = await bestaetige(d.supabase, row, { userId: d.getUserId?.(), heute: alsISODatum(new Date()) });
+  if (r.error) { melde('Fehler: ' + r.error); return; }
   if (!istAktuell()) return;
-  if (r.error) { d.showToast('Fehler: ' + r.error, 'error'); return; }
   d.showToast('Anamnese unverändert bestätigt — neue Version angelegt.');
   await danach?.();
 }
@@ -381,30 +466,111 @@ async function bestaetigeUnveraendert(row, danach, istAktuell = () => true) {
 // Panel: Patientenliste, Formular füllen, speichern, drucken
 // ─────────────────────────────────────────────────────────────────────────────
 
-export async function loadAnamnese() {
+/** Auswahlliste laden; die Auswahl im Wert-Träger bleibt erhalten. @returns {Promise<boolean>} */
+async function ladePatienten() {
+  const nr = ++listeNr;
   // V7.01p (Melih 15.11.2026): Patientenliste nach Standort wie die Patientenliste (bizScope 'patients');
   // ohne Standort oder bei geteilten Patienten unverändert.
   let q = d.supabase.from('leads')
-    .select('id,first_name,last_name,title,phone,email,metadata,geschlecht')
+    .select('id,first_name,last_name,title,phone,phone_normalized,handy,handy_normalized,email,metadata,geschlecht,geburtsdatum')
     .eq('owner_id', d.getOwnerId())
     .order('first_name', { ascending: true });
   if (typeof d.bizScope === 'function') q = d.bizScope(q, 'patients');
-  const { data } = await q;
+  const { data, error } = await q;
+  if (error) { d.showToast('Patientenliste konnte nicht geladen werden.', 'error'); return false; }
+  if (nr < listeStand) return true;   // eine jüngere Antwort steht schon da
+  listeStand = nr;
+  // Der geöffnete Patient behält Namen und Auswahl, auch wenn die neue Liste ihn nicht mehr enthält.
+  const offen = patienten.find((l) => l.id === aktuellerPatient);
+  patienten = data || [];
+  if (offen && !patienten.some((l) => l.id === offen.id)) patienten = [...patienten, offen];
   const sel = $('anamPatientSelect');
-  if (!sel) return;
-  sel.innerHTML = '<option value="">-- Patient auswählen --</option>' +
-    (data || []).map((l) => `<option value="${esc(l.id)}">${esc(d.displayNameWithBirth(l))}</option>`).join('');
-  zeichneFormular();
-  // Vorwahl nur, wenn der Patient in dieser (standortgefilterten) Liste steht.
-  const vorwahlOk = vorwahl && (data || []).some((l) => l.id === vorwahl);
-  if (vorwahl && !vorwahlOk) { vorwahl = null; d.showToast?.('Dieser Patient gehört nicht zum gewählten Standort.', 'error'); }
-  if (vorwahlOk) {
-    sel.value = vorwahl;
-    const id = vorwahl; vorwahl = null;
-    await fuelleFormular(id);
-  } else {
-    resetForm();
+  if (sel) {
+    const vorher = sel.value;
+    sel.innerHTML = '<option value="">-- Patient auswählen --</option>' +
+      patienten.map((l) => `<option value="${esc(l.id)}">${esc(d.displayNameWithBirth(l))}</option>`).join('');
+    sel.value = patienten.some((l) => l.id === vorher) ? vorher : '';
   }
+  return true;
+}
+
+const patientName = (id) => { const l = patienten.find((x) => x.id === id); return l ? d.displayNameWithBirth(l) : ''; };
+
+/** Suchfeld zeigt immer den Patienten, dessen Daten darunter stehen — nie einen halb getippten Namen. */
+function zeigePatientName() {
+  const feld = $('anamPatientSuche');
+  if (feld) feld.value = patientName($('anamPatientSelect')?.value);
+}
+
+async function darfVerwerfen() {
+  if (!schmutzig || !d.frage) return true;
+  return await d.frage({
+    title: 'Eingaben verwerfen?', message: 'Die Anamnese ist noch nicht gespeichert. Ihre Eingaben gehen verloren.',
+    confirmText: 'Verwerfen', cancelText: 'Weiter bearbeiten', variant: 'danger',
+  }) === true;
+}
+
+function leereAuswahl() {
+  const sel = $('anamPatientSelect'); if (sel) sel.value = '';
+  resetForm();
+  zeigePatientName();
+}
+
+export async function loadAnamnese() {
+  const sel = $('anamPatientSelect');
+  if (!sel || istKiosk()) return;
+  const nr = ++panelNr;
+  if (speicherLauf) {
+    await speicherLauf.catch(() => { });
+    if (nr !== panelNr) return;
+  }
+  // `vorwahl` bleibt stehen, bis sie verarbeitet ist: überholt ein zweiter Aufruf diesen, übernimmt er sie.
+  if (schmutzig && vorwahl && vorwahl !== aktuellerPatient) {
+    const ok = await darfVerwerfen();
+    if (nr !== panelNr) return;
+    if (ok) leereAuswahl(); else vorwahl = null;
+  }
+  // Entwurf überlebt den Wechsel in ein anderes Panel. Sonst verschwindet der alte Patient SOFORT,
+  // nicht erst nach dem Laden — er stünde sonst bedienbar da, während ein anderer gemeint ist.
+  const entwurf = schmutzig;
+  if (!entwurf) leereAuswahl();
+  const ok = await ladePatienten();
+  if (nr !== panelNr) return;
+  if (!ok) { vorwahl = null; return; }
+  listeFrisch = true;
+  await suche?.refresh?.();
+  if (nr !== panelNr) return;
+  const ziel = vorwahl; vorwahl = null;
+  if (entwurf || !ziel) { zeigePatientName(); return; }
+  // Vorwahl nur, wenn der Patient in dieser (standortgefilterten) Liste steht.
+  if (!patienten.some((l) => l.id === ziel)) {
+    d.showToast?.('Dieser Patient gehört nicht zum gewählten Standort.', 'error');
+    return;
+  }
+  sel.value = ziel;
+  zeigePatientName();
+  await waehlePatient(ziel, { direkt: true });
+}
+
+/** Auswahl durch den Nutzer: erst nach Rückfrage, wenn ein Entwurf offen ist. */
+async function patientGewaehlt(id) {
+  if (istKiosk()) return;
+  const zurueck = () => { $('anamPatientSelect').value = aktuellerPatient || ''; zeigePatientName(); };
+  if (speicherLauf) {
+    zurueck();
+    d.showToast('Es wird gerade gespeichert. Bitte kurz warten.', 'error');
+    return;
+  }
+  const nr = ++panelNr; vorwahl = null;
+  // Ohne Entwurf kein await: alte Werte und „Speichern" müssen sofort weg sein, nicht einen Takt später.
+  if (schmutzig) {
+    const ok = await darfVerwerfen();
+    if (nr !== panelNr) return;
+    if (!ok) { zurueck(); return; }
+  }
+  $('anamPatientSelect').value = id || '';
+  zeigePatientName();
+  await waehlePatient(id);
 }
 
 // ── Physio: bisheriges Markup ───────────────────────────────────────────────
@@ -445,9 +611,22 @@ function syncAnamTextarea(containerId, otherInputId, textareaId) {
   const ta = $(textareaId); if (ta) ta.value = vals.join(', ');
 }
 
+/**
+ * Der Regler steht technisch immer auf einer Zahl. Ohne eigenen Merker wurde aus „nicht gefragt"
+ * beim Speichern „0 von 10" (bis 29.11.2026) — deshalb zählt der Wert erst nach einer Bedienung.
+ */
+function setzeSkala(wert) {
+  const s = $('anamSchmerzSkala'); const gesetzt = wert != null && wert !== '';
+  s.value = gesetzt ? String(wert) : '0';
+  s.dataset.gesetzt = gesetzt ? '1' : '';
+  $('anamSkalaVal').textContent = gesetzt ? String(wert) : '–';
+  s.ariaValueText = gesetzt ? `${wert} von 10` : 'nicht erfasst';
+  if ($('anamSkalaLeer')) $('anamSkalaLeer').hidden = !gesetzt;
+}
+
 function leerePhysio() {
   $('anamBeschwerdeSeit').value = '';
-  $('anamSchmerzSkala').value = '0'; $('anamSkalaVal').textContent = '0';
+  setzeSkala(null);
   $('anamRaucher').checked = false;
   $('anamArztName').value = ''; $('anamArztNummer').value = '';
   $('anamRezeptSitzungen').value = '';
@@ -462,20 +641,286 @@ function leerePhysio() {
 }
 
 function resetForm() {
-  ++ladeNr; geladeneNr = null;
-  $('anamSaveBtn').disabled = true;
-  aktuelleRow = null; aktuellerPatient = null; vorschlaege = {};
+  ++ladeNr; ++standNr; ++vergleichNr; geladeneNr = null;
+  aktuelleRow = null; aktuellerPatient = null; vorschlaege = {}; startwerte = {};
+  verlauf = []; verlaufOk = false; standRow = null; kioskNotizen = null;
   $('anamAufnahme').value = alsISODatum(new Date());
-  if (fachbereich() === 'physio') leerePhysio(); else zeichneFormular();
-  $('anamSaveBtn').textContent = 'Speichern';
-  $('anamPrintBtn').hidden = true;
+  schliesseBogen();
+  if ($('anamRxContext')) $('anamRxContext').style.display = 'none';
+  leereDruck();
+  ansicht = 'leer';
+  aktualisiereAnsicht();
   aktualisiereKopf();
+}
+
+/** Der Druckbereich enthält Name und alle Angaben: nie für den nächsten Patienten oder den Kiosk stehen lassen. */
+function leereDruck() {
+  for (const id of ['anamPrintPatient', 'anamPrintFields', 'anamPrintDate', 'anamPrintNotes']) { const el = $(id); if (el) el.textContent = ''; }
+}
+
+/** Was der Schreibvorgang gerade speichert, darf niemand gleichzeitig ändern, verwerfen oder wechseln. */
+async function mitSperre(fn) {
+  speicherLauf = fn();
+  setzeSperre();
+  try { return await speicherLauf; } finally { speicherLauf = null; setzeSperre(); }
+}
+
+function setzeSperre() {
+  const an = !!speicherLauf;
+  for (const id of ['anamBogen', 'anamDatumKarte', 'anamUebersicht']) { const el = $(id); if (el) el.inert = an; }
+  for (const id of ['anamPatientSuche', 'anamPatientSelect']) { const el = $(id); if (el) el.disabled = an || istKiosk(); }
+  meldeBereitschaft();
+}
+
+/** kiosk.js liest das: übergeben wird nur ein vollständig geladener, gerade nicht speichernder Stand. */
+function meldeBereitschaft() {
+  const panel = $('panel-anamnese'); if (!panel) return;
+  panel.dataset.anamBereit = geladeneNr === ladeNr && aktuellerPatient ? '1' : '';
+  panel.dataset.anamSpeichert = speicherLauf ? '1' : '';
+  panel.dataset.anamIntern = internOffen() ? '1' : '';
+}
+
+/**
+ * Interne Angaben im Entwurf, die vom gespeicherten Stand abweichen. Am Kiosk gelten nur gespeicherte
+ * Praxiswerte; ein Entwurf ginge beim Speichern durch den Patienten still verloren.
+ */
+function internOffen() {
+  if (ansicht !== 'formular' || istKiosk()) return false;
+  const gleich = (a, b) => String(a ?? '').trim() === String(b ?? '').trim();
+  const def = formular(fachbereich());
+  if (def.fachbereich === 'physio') return !gleich($('anamNotizen').value, aktuelleRow?.notizen);
+  const wurzel = $('anamDynForm'); if (!wurzel?.firstChild) return false;
+  const roh = liesForm(wurzel, def);
+  return def.felder.some((f) => f.nurPraxis && !gleich(roh[f.id], aktuelleRow?.felder?.[f.id]));
+}
+
+/** Bogen schließen und seine Werte aus dem DOM nehmen. */
+function schliesseBogen() {
+  bogen = null; schmutzig = false; kioskNotizen = null; praxisWerte = {};
+  $('anamSaveBtn').disabled = true;
+  if ($('anamAbgleich')) $('anamAbgleich').checked = false;
+  leerePhysio();
+  const dyn = $('anamDynForm'); if (dyn) { dyn.innerHTML = ''; dyn.hidden = true; }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Ansichten: leer → Übersicht → Bogen
+// ─────────────────────────────────────────────────────────────────────────────
+
+function zeige(id, an) { const el = $(id); if (el) el.hidden = !an; }
+
+function aktualisiereAnsicht() {
+  const kiosk = istKiosk();
+  const uebersicht = ansicht === 'uebersicht' && !kiosk; const formularAn = ansicht === 'formular';
+  const panel = $('panel-anamnese'); if (panel) panel.dataset.anamAnsicht = kiosk ? 'formular' : ansicht;
+  zeige('anamLeer', ansicht === 'leer' && !kiosk);
+  // Dieselbe Gruppe blendet auch kiosk.js aus; das Ereignis kommt nach dessen Freigabe.
+  const rezept = $('anamRezeptBtn')?.closest?.('.form-group'); if (rezept) rezept.hidden = kiosk || ansicht === 'leer';
+  const datumLabel = $('anamAufnahmeLabel');
+  if (datumLabel) datumLabel.textContent = uebersicht ? 'Datum der neuen Anamnese' : 'Aufnahmedatum';
+  zeige('anamDatumKarte', (uebersicht || formularAn) && !kiosk);
+  zeige('anamVerlaufHost', uebersicht);
+  zeige('anamNeuBtn', uebersicht);
+  zeige('anamNeuLeerBtn', uebersicht && !!aktuelleRow);
+  zeige('anamUebersicht', uebersicht);
+  zeige('anamDanke', ansicht === 'danke' && kiosk);
+  const rx = $('anamRxContext'); if (rx) rx.hidden = kiosk;   // Verordnung („überfällig") ist nichts für den Patienten
+  zeige('anamBogen', formularAn);
+  zeige('anamBogenKopf', formularAn && !kiosk);
+  zeige('anamAbgleichZeile', formularAn && abgleichNoetig());
+  const gueltigGezeigt = uebersicht && !!aktuelleRow && standRow?.id === aktuelleRow.id;
+  zeige('anamKorrekturBtn', gueltigGezeigt);
+  zeige('anamPrintBtn', gueltigGezeigt);
+  if (kiosk) leereDruck();
+  if (!uebersicht) {
+    // Auch aus dem DOM: der Kiosk darf Verlauf und Übersicht nicht enthalten (legal-de 29.11.2026).
+    ++standNr; ++vergleichNr;
+    for (const id of ['anamVerlaufHost', 'anamStandHost', 'anamKopfBox']) { const el = $(id); if (el) el.innerHTML = ''; }
+  }
+  // Interne Notizen sieht der Patient nicht; beim Speichern bleiben sie erhalten.
+  const notiz = $('anamNotizen');
+  if (kiosk && kioskNotizen === null) { kioskNotizen = notiz.value; notiz.value = ''; }
+  else if (!kiosk && kioskNotizen !== null) { notiz.value = kioskNotizen; kioskNotizen = null; }
+  const notizGruppe = notiz.closest?.('.form-group'); if (notizGruppe) notizGruppe.hidden = kiosk;
+  meldeBereitschaft();   // zuletzt: liest die eben zurückgesetzten Notizen
+}
+
+function abgleichNoetig() {
+  if (!bogen || istKiosk()) return false;
+  if (bogen.modus === 'kiosk') return true;   // vom Patienten begonnen, jetzt speichert die Praxis
+  if (bogen.leer) return true;                // leer über einem vorhandenen Stand: löst ihn vollständig ab
+  return !!bogen.basis && (bogen.modus === 'neu' || !bogen.basis.geprueft_am);
+}
+
+const grenzen = (modus) => datumsGrenzen({ modus, gueltig: aktuelleRow, verlauf, verlaufOk, heute: alsISODatum(new Date()) });
+
+/** Grenzen am Feld setzen und Hinweis zeigen. @returns {string} Fehlermeldung oder '' */
+function pruefeAufnahme(modus) {
+  const feld = $('anamAufnahme'); const g = grenzen(modus);
+  feld.min = g.min; feld.max = g.max;
+  const fehler = pruefeDatum(feld.value, g);
+  const hinweis = $('anamDatumHinweis');
+  if (hinweis) {
+    const belegt = modus === 'neu' && verlauf.some((v) => tagVon(v) === feld.value);
+    hinweis.textContent = fehler || (belegt
+      ? 'Für dieses Datum gibt es schon eine Anamnese. Es entsteht eine weitere Fassung, die alte bleibt erhalten.' : '');
+    hinweis.classList?.toggle('is-fehler', !!fehler);
+  }
+  return fehler;
+}
+
+function zeigeUebersicht(fassung = standRow || aktuelleRow) {
+  ansicht = 'uebersicht';
+  standRow = fassung && fassung.id === aktuelleRow?.id ? aktuelleRow : fassung;
+  aktualisiereAnsicht();
+  if (istKiosk()) return;
+  pruefeAufnahme('neu');
+  const leiste = $('anamVerlaufHost');
+  if (leiste) {
+    leiste.innerHTML = !verlaufOk
+      ? '<p class="anam-hinweis is-fehler">Frühere Daten konnten nicht geladen werden.</p>'
+      : verlauf.length ? leisteHtml(verlauf, standRow?.id, esc) : '';
+  }
+  zeichneStand();
+  aktualisiereKopf();
+}
+
+async function nameVon(row) {
+  if (!row?.created_by) return '';
+  // profiles hat keine first_name/last_name (Namen: owner_first_name/owner_last_name) — bis 30.09.2026 400 bei jedem Öffnen (canli-test).
+  const { data: c } = await d.supabase.from('profiles').select('owner_first_name,owner_last_name,business_name').eq('id', row.created_by).maybeSingle();
+  return c ? [c.owner_first_name, c.owner_last_name].filter(Boolean).join(' ') || c.business_name || '' : '';
+}
+
+async function zeichneStand() {
+  const host = $('anamStandHost'); if (!host) return;
+  const row = standRow; const nr = ++standNr; const def = formular(fachbereich());
+  if (!row) { host.hidden = true; host.innerHTML = ''; return; }
+  const zeichne = (ersteller) => {
+    host.innerHTML = standHtml({ def, row, verlauf, ersteller, esc });
+    host.hidden = false;
+    const alle = $('anamAlle');
+    alle?.addEventListener('toggle', () => { alle.querySelector('div').innerHTML = alle.open ? alleHtml(def, row, esc) : ''; });
+    $('anamVergleichWahl')?.addEventListener('change', (e) => vergleiche(row, e.target.value));
+  };
+  zeichne('');
+  const ersteller = await nameVon(row).catch(() => '');
+  // Nur die Herkunftszeile nachtragen: ein zweites Zeichnen würde Aufgeklapptes wieder schließen.
+  if (ersteller && nr === standNr) {
+    const zeile = host.querySelector('.anam-herkunft');
+    if (zeile) zeile.textContent = herkunftText(row, ersteller, verlauf);
+  }
+}
+
+/** Datum oder Version in der Leiste gewählt (schreibgeschützte Ansicht). */
+async function zeigeFassung(id) {
+  if (!id || ansicht !== 'uebersicht' || istKiosk() || !aktuellerPatient) return;
+  if (id === aktuelleRow?.id) { zeigeUebersicht(aktuelleRow); return; }
+  const nr = ++standNr; const lade = ladeNr;
+  const { row, fehler } = await ladeFassung(d.supabase, id, aktuellerPatient, fachbereich(), d.getOwnerId());
+  if (nr !== standNr || lade !== ladeNr || ansicht !== 'uebersicht' || istKiosk()) return;
+  if (fehler) { d.showToast('Diese Fassung konnte nicht geladen werden.', 'error'); return; }
+  zeigeUebersicht(row);
+  $('anamVerlaufHost')?.querySelector('[aria-pressed="true"]')?.focus?.();
+}
+
+async function vergleiche(row, id) {
+  const nr = ++vergleichNr; const lade = ladeNr; const stand = standNr;
+  const ziel = $('anamVergleichErgebnis'); if (!ziel) return;
+  ziel.innerHTML = '';
+  if (!id) return;
+  const { row: andere, fehler } = id === aktuelleRow?.id ? { row: aktuelleRow, fehler: false }
+    : await ladeFassung(d.supabase, id, aktuellerPatient, fachbereich(), d.getOwnerId());
+  if (nr !== vergleichNr || lade !== ladeNr || stand !== standNr || istKiosk()) return;
+  ziel.innerHTML = fehler ? '<p class="anam-hinweis is-fehler">Diese Fassung konnte nicht geladen werden.</p>'
+    : vergleichHtml(formular(fachbereich()), row, andere, esc);
+}
+
+/**
+ * Bogen öffnen — erst hier kommen Werte in das Formular.
+ *  · neu:       Vorlage aus dem gültigen Stand (Beschwerden leer) oder mit `leer` ohne Vorlage
+ *  · korrektur: gültiger Stand vollständig, Datum darf zurück
+ *  · kiosk:     wie bisher der gültige Stand, Datum = heute
+ */
+function oeffneBogen(modus, { leer = false } = {}) {
+  if (geladeneNr !== ladeNr || !aktuellerPatient) return;
+  const fb = fachbereich(); const def = formular(fb);
+  if (modus === 'korrektur' && !aktuelleRow) return;
+  if (modus === 'kiosk') $('anamAufnahme').value = alsISODatum(new Date());
+  if (modus === 'korrektur') $('anamAufnahme').value = tagVon(aktuelleRow);
+  if (modus !== 'kiosk' && pruefeAufnahme(modus) && modus === 'neu') { $('anamAufnahme').focus?.(); return; }
+
+  schliesseBogen();
+  const basis = leer ? null : modus === 'neu' ? vorlageFuerNeu(def, aktuelleRow) : aktuelleRow;
+  bogen = { modus, basis, leer: leer && !!aktuelleRow };
+  ansicht = 'formular';
+  vorschlaege = {};
+  zeichneFormular();
+  if (fb === 'physio') {
+    if (basis) fuellePhysio(basis);
+  } else {
+    const wurzel = $('anamDynForm');
+    if (basis) {
+      const roh = rohAusRow(def, basis);
+      for (const f of def.felder) if (f.nurPraxis) praxisWerte[f.id] = roh[f.id];
+      schreibeForm(wurzel, def, roh);
+    }
+    else if (!aktuelleRow) {
+      // Übergang: noch keine Podo-Anamnese → alte Fußbefund-Risiken nur VORSCHLAGEN (nie still übernehmen).
+      vorschlaege = startwerte.vorschlaege || {};
+      if (startwerte.arzt) schreibeForm(wurzel, def, { ...liesForm(wurzel, def), hausarzt: startwerte.arzt });
+    }
+    aktualisiereSichtbarkeit(wurzel, def, istKiosk());
+    zeigeVorschlaege(wurzel);
+  }
+  beschrifteBogen();
+  $('anamSaveBtn').disabled = false;
+  aktualisiereAnsicht();
+  if (!istKiosk()) $('anamBogenTitel')?.focus?.();
+}
+
+function beschrifteBogen() {
+  const { modus, basis, leer } = bogen;
+  const von = aktuelleRow ? datumDe(tagVon(aktuelleRow), '—') : '';
+  const titel = $('anamBogenTitel');
+  if (titel) {
+    titel.textContent = modus === 'kiosk' ? 'Vom Patienten am Tablet begonnen, noch nicht gespeichert. Bitte gemeinsam prüfen.'
+      : modus === 'korrektur' ? `Korrektur der Anamnese vom ${von}. Die bisherige Fassung bleibt erhalten.`
+        : basis ? `Neue Anamnese, vorausgefüllt aus der Fassung vom ${von}. Bitte Punkt für Punkt prüfen, vor allem Medikamente und Allergien. Angaben zu den aktuellen Beschwerden sind leer.`
+          : leer ? `Neue Anamnese ohne Übernahme. Sie ersetzt den gültigen Stand vom ${von}.` : 'Neue Anamnese';
+  }
+  const abgleich = $('anamAbgleichText');
+  if (abgleich) {
+    abgleich.textContent = leer
+      ? 'Angaben mit dem Patienten abgeglichen. Leere Felder gelten danach als nicht erfasst.'
+      : 'Angaben mit dem Patienten abgeglichen';
+  }
+  $('anamSaveBtn').textContent = modus === 'korrektur' ? 'Korrektur speichern' : 'Anamnese speichern';
+}
+
+/** Leer beginnen löst alle bisherigen Angaben ab — auch Allergien, Wünsche und Notizen. */
+async function leerBeginnen() {
+  const nr = ladeNr;
+  if (aktuelleRow && d.frage && await d.frage({
+    title: 'Ohne bisherige Angaben beginnen?',
+    message: 'Nach dem Speichern gilt nur noch, was Sie neu eintragen. Bisherige Medikamente, Allergien, Wünsche und Notizen stehen dann nur noch in der früheren Fassung.',
+    confirmText: 'Leer beginnen', cancelText: 'Abbrechen', variant: 'danger',
+  }) !== true) return;
+  if (nr === ladeNr && ansicht === 'uebersicht' && !istKiosk()) oeffneBogen('neu', { leer: true });
+}
+
+async function zurueckZurUebersicht() {
+  const nr = ladeNr;
+  if (speicherLauf || !(await darfVerwerfen()) || nr !== ladeNr || speicherLauf) return;
+  schliesseBogen();
+  $('anamAufnahme').value = alsISODatum(new Date());
+  zeigeUebersicht(aktuelleRow);
+  $('anamNeuBtn')?.focus?.();
 }
 
 function fuellePhysio(data) {
   $('anamBeschwerdeSeit').value = data.beschwerde_seit || '';
-  const s = data.schmerz_skala != null ? String(data.schmerz_skala) : '0';
-  $('anamSchmerzSkala').value = s; $('anamSkalaVal').textContent = s;
+  setzeSkala(data.schmerz_skala);
   $('anamRaucher').checked = data.raucher === true;
   $('anamArztName').value = data.arzt_name || ''; $('anamArztNummer').value = data.arzt_nummer || '';
   $('anamRezeptSitzungen').value = data.rezept_sitzungen != null ? String(data.rezept_sitzungen) : '';
@@ -499,11 +944,12 @@ function physioSpalten() {
   const n = (id) => ($(id).value !== '' ? parseInt($(id).value, 10) : null);
   return {
     hauptbeschwerde: t('anamHauptbeschwerde'), beschwerde_seit: t('anamBeschwerdeSeit'), beschwerde_verlauf: getRadio('anamVerlauf'),
-    schmerz_skala: n('anamSchmerzSkala'), schmerz_art: schmerzArt, vorerkrankungen: t('anamVorerkrankungen'),
+    schmerz_skala: $('anamSchmerzSkala').dataset.gesetzt ? n('anamSchmerzSkala') : null, schmerz_art: schmerzArt, vorerkrankungen: t('anamVorerkrankungen'),
     operationen: t('anamOperationen'), medikamente: t('anamMedikamente'), allergien: t('anamAllergien'), beruf: t('anamBeruf'),
     sport: t('anamSport'), raucher: $('anamRaucher').checked, diagnose: t('anamDiagnose'), arzt_name: t('anamArztName'),
     arzt_nummer: t('anamArztNummer'), rezept_sitzungen: n('anamRezeptSitzungen'), hausbesuch: $('anamHausbesuch').checked,
-    besondere_wuensche: t('anamWuensche'), notizen: t('anamNotizen'),
+    besondere_wuensche: t('anamWuensche'),
+    notizen: kioskNotizen !== null ? (kioskNotizen.trim() || null) : t('anamNotizen'),
   };
 }
 
@@ -552,59 +998,83 @@ async function verordnenderArzt(patientId) {
   } catch { return null; }
 }
 
-async function fuelleFormular(patientId) {
+/**
+ * Patient laden und Übersicht zeigen. `direkt`: Sprung aus Termin oder Akte — ohne vorhandene
+ * Anamnese gleich der Bogen. @returns {Promise<boolean>} false, wenn überholt oder fehlgeschlagen
+ */
+async function waehlePatient(patientId, { direkt = false } = {}) {
   resetForm();
   const nr = ladeNr;
-  if ($('anamRxContext')) $('anamRxContext').style.display = 'none';
   ladeRxKontext(patientId, nr).catch(() => { });
-  if (!patientId) return;
-  const fb = fachbereich();
+  if (!patientId) return false;
+  const fb = fachbereich(); const ownerId = d.getOwnerId();
   try {
     if (!(d.getAerzte?.() || []).length) await d.loadAerzte?.();
-    if (nr !== ladeNr) return;
-    const { row, fehler } = await ladeAktuelle(d.supabase, patientId, fb, d.getOwnerId());
-    if (nr !== ladeNr) return;
-    if (fehler) { d.showToast('Anamnese konnte nicht geladen werden.', 'error'); return; }
-    aktuelleRow = row;
-    $('anamAufnahme').value = row?.aufnahmedatum || alsISODatum(new Date());
-    $('anamSaveBtn').textContent = row ? 'Als neue Version speichern' : 'Speichern';
-    $('anamPrintBtn').hidden = !row;
-
-    if (fb === 'physio') {
-      if (row) fuellePhysio(row); else leerePhysio();
-      aktuellerPatient = patientId; geladeneNr = nr; $('anamSaveBtn').disabled = false;
-      aktualisiereKopf();
-      return;
-    }
-    zeichneFormular();
-    const wurzel = $('anamDynForm'); const def = formular(fb);
-    if (row) {
-      schreibeForm(wurzel, def, rohAusRow(def, row));
-    } else if (fb === 'podo') {
-      // Übergang: noch keine Podo-Anamnese → alte Fußbefund-Risiken nur VORSCHLAGEN (nie still übernehmen).
+    if (nr !== ladeNr) return false;
+    const [{ row, fehler }, v] = await Promise.all([
+      ladeAktuelle(d.supabase, patientId, fb, ownerId), ladeVerlauf(d.supabase, patientId, fb, ownerId),
+    ]);
+    if (nr !== ladeNr) return false;
+    if (fehler) { d.showToast('Anamnese konnte nicht geladen werden.', 'error'); return false; }
+    if (!row && fb === 'podo') {
       const [alt, arzt] = await Promise.all([ladeAltrisiken(d.supabase, patientId), verordnenderArzt(patientId)]);
-      if (nr !== ladeNr) return;
-      if (alt) vorschlaege = vorschlaegeAusRisiken(alt.risiken);
-      if (arzt) schreibeForm(wurzel, def, { ...liesForm(wurzel, def), hausarzt: arzt });
+      if (nr !== ladeNr) return false;
+      startwerte = { vorschlaege: alt ? vorschlaegeAusRisiken(alt.risiken) : {}, arzt };
     }
-    aktualisiereSichtbarkeit(wurzel, def, istKiosk());
-    zeigeVorschlaege(wurzel);
-    aktuellerPatient = patientId; geladeneNr = nr; $('anamSaveBtn').disabled = false;
-    aktualisiereKopf();
+    aktuelleRow = row; verlauf = v.rows; verlaufOk = !v.fehler;
+    aktuellerPatient = patientId; geladeneNr = nr;
+    if (istKiosk()) oeffneBogen('kiosk');
+    else if (direkt && !row) { oeffneBogen('neu'); } else zeigeUebersicht(row);
+    return true;
   } catch {
     if (nr === ladeNr) {
       resetForm();
       d.showToast('Anamnese konnte nicht geladen werden.', 'error');
     }
+    return false;
   }
 }
 
+/**
+ * Hat jemand anderes gespeichert, seit der Bogen offen ist? In der Praxis entscheidet der Mensch —
+ * außer sein Datum liegt vor der neuen Fassung. Am Kiosk entscheidet nie der Patient.
+ */
+async function pruefeNeuereFassung(payload, basisId, kiosk) {
+  const { row, fehler } = await ladeAktuelle(d.supabase, payload.patient_id, payload.fachbereich, payload.owner_id);
+  if (fehler) return 'Nicht gespeichert: Der aktuelle Stand konnte nicht geprüft werden. Bitte erneut speichern.';
+  if ((row?.id || null) === basisId) return '';
+  if (kiosk) return 'Noch nicht gespeichert. Bitte geben Sie das Tablet an das Praxisteam.';
+  if (!row) return 'Nicht gespeichert: Der bisherige Stand ist nicht mehr vorhanden. Bitte den Patienten neu auswählen.';
+  const tag = tagVon(row);
+  if (payload.aufnahmedatum < tag) {
+    return `Nicht gespeichert: Inzwischen gibt es eine Anamnese vom ${datumDe(tag)}. Bitte ein Datum ab diesem Tag wählen. Ihre Eingaben sind noch da.`;
+  }
+  const trotzdem = await d.frage?.({
+    title: 'Neuere Anamnese vorhanden',
+    message: `Seit dem Öffnen wurde eine andere Fassung gespeichert (Aufnahme am ${datumDe(tag)}). Wenn Sie speichern, gilt Ihre Fassung vom ${datumDe(payload.aufnahmedatum)}. Angaben, die nur in der anderen stehen, gelten dann nicht mehr. Sie bleibt im Verlauf.`,
+    confirmText: 'Trotzdem speichern', cancelText: 'Abbrechen', variant: 'danger',
+  });
+  return trotzdem === true ? '' : 'Nicht gespeichert. Ihre Eingaben sind noch da.';
+}
+
 async function speichere() {
+  if (speicherLauf) return;
   const patientId = $('anamPatientSelect').value;
   if (!patientId) { d.showToast('Bitte wählen Sie einen Patienten aus.', 'error'); return; }
   const nr = ladeNr;
-  if (geladeneNr !== nr || aktuellerPatient !== patientId || $('anamSaveBtn').disabled) return;
+  if (geladeneNr !== nr || aktuellerPatient !== patientId || $('anamSaveBtn').disabled || !bogen) return;
   const fb = fachbereich(); const def = formular(fb); const kiosk = istKiosk();
+  // Der Patient am Kiosk wählt kein Datum: seine Angaben gelten von heute.
+  const aufnahmedatum = kiosk ? alsISODatum(new Date()) : $('anamAufnahme').value;
+  if (!kiosk) {
+    const datumFehler = pruefeAufnahme(bogen.modus === 'korrektur' ? 'korrektur' : 'neu');
+    if (datumFehler) { d.showToast(datumFehler, 'error'); $('anamAufnahme').focus?.(); return; }
+    if (abgleichNoetig() && !$('anamAbgleich')?.checked) {
+      d.showToast('Bitte bestätigen, dass die Angaben mit dem Patienten abgeglichen sind.', 'error');
+      $('anamAbgleich')?.focus?.();
+      return;
+    }
+  }
   let felder = {}; let spalten;
   if (fb === 'physio') {
     spalten = physioSpalten();
@@ -625,23 +1095,44 @@ async function speichere() {
     ({ felder, spalten } = antwortAusForm(def, roh, { kiosk }));
   }
   const payload = baueInsert({
-    def, ownerId: d.getOwnerId(), patientId, aufnahmedatum: $('anamAufnahme').value || null,
+    def, ownerId: d.getOwnerId(), patientId, aufnahmedatum,
     felder, spalten, quelle: kiosk ? 'kiosk' : 'praxis', userId: d.getUserId?.(),
   });
+  if (kiosk) {
+    payload.felder = mitPraxisWerten(def, payload.felder, aktuelleRow);
+    if (fb === 'physio') payload.notizen = aktuelleRow?.notizen || null;
+    // Herkunft der nie gezeigten Angaben: quelle='kiosk' + uebernommen_von (siehe db/REGISTER.md).
+    if (hatPraxisWerte(def, payload)) payload.uebernommen_von = aktuelleRow.id;
+  }
+  const basisId = aktuelleRow?.id || null;
   const btn = $('anamSaveBtn'); btn.disabled = true;
-  const r = await speichereNeu(d.supabase, payload);
-  if (nr !== ladeNr) return;
-  if (r.error) { btn.disabled = false; d.showToast('Fehler: ' + r.error, 'error'); return; }
+  let fehler;
+  try {
+    fehler = await mitSperre(async () => {
+      const konflikt = await pruefeNeuereFassung(payload, basisId, kiosk);
+      if (konflikt) return konflikt;
+      const r = await speichereNeu(d.supabase, payload);
+      return r.error ? 'Fehler: ' + r.error : '';
+    });
+  } catch { fehler = 'Nicht gespeichert. Bitte erneut versuchen.'; }
+  if (fehler) {
+    d.showToast(fehler, 'error');
+    if (nr === ladeNr) { btn.disabled = false; btn.focus?.(); }
+    return;
+  }
   d.showToast(kiosk ? 'Vielen Dank — die Angaben wurden gespeichert.' : 'Anamnese gespeichert.');
-  const { row, fehler } = await ladeAktuelle(d.supabase, patientId, fb, payload.owner_id);
   if (nr !== ladeNr) return;
-  if (fehler) { resetForm(); d.showToast('Anamnese konnte nicht geladen werden.', 'error'); return; }
-  btn.disabled = false;
-  aktuelleRow = row; vorschlaege = {};
-  $('anamSaveBtn').textContent = 'Als neue Version speichern'; $('anamPrintBtn').hidden = !row;
-  if (fb !== 'physio') zeigeVorschlaege($('anamDynForm'));
-  aktualisiereKopf();
-  d.nachSpeichern?.();   // Hausbesuch-Ablauf: Fahrt beenden (dashboard.js)
+  schmutzig = false;
+  if (kiosk && istKiosk()) { kioskFertig(); return; }
+  if (await waehlePatient(patientId)) d.nachSpeichern?.();   // Hausbesuch-Ablauf: Fahrt beenden (dashboard.js)
+}
+
+/** Nach dem Speichern bleibt nichts vom Patienten auf dem Tablet stehen — auch nicht im Speicher. */
+function kioskFertig() {
+  const id = aktuellerPatient;
+  resetForm();
+  aktuellerPatient = id; kioskGespeichert = true; ansicht = 'danke';
+  aktualisiereAnsicht();
 }
 
 async function druckeInline() {
@@ -651,7 +1142,7 @@ async function druckeInline() {
   if (geladeneNr !== nr || $('anamPatientSelect').value !== patientId) return;
   const fb = fachbereich();
   const { row: a } = await ladeAktuelle(d.supabase, patientId, fb, d.getOwnerId());
-  if (nr !== ladeNr) return;
+  if (nr !== ladeNr || istKiosk()) return;
   if (!a) { d.showToast('Keine Anamnese für diesen Patienten gefunden.', 'error'); return; }
   const def = formular(fb);
   const name = document.querySelector('#anamPatientSelect option:checked')?.textContent || 'Unbekannt';
@@ -669,7 +1160,30 @@ async function druckeInline() {
 }
 
 export function bindAnamneseEvents() {
-  const sel = $('anamPatientSelect'); if (sel) sel.onchange = (e) => fuelleFormular(e.target.value);
+  const sel = $('anamPatientSelect'); if (sel) sel.onchange = (e) => patientGewaehlt(e.target.value);
+  const feld = $('anamPatientSuche');
+  if (feld) {
+    suche = attachPatientSearch(feld, {
+      loadLeads: async () => { if (!listeFrisch) await ladePatienten(); listeFrisch = false; return patienten; },
+      matches: d.patientMatchesQuery, labelOf: d.displayNameWithBirth, emptyLimit: 20,
+      onSelect: (lead) => patientGewaehlt(lead.id),
+    });
+    feld.addEventListener('blur', zeigePatientName);
+  }
+  const klick = (id, fn) => { const el = $(id); if (el) el.onclick = fn; };
+  klick('anamNeuBtn', () => oeffneBogen('neu'));
+  klick('anamNeuLeerBtn', leerBeginnen);
+  klick('anamKorrekturBtn', () => oeffneBogen('korrektur'));
+  klick('anamZurueckBtn', zurueckZurUebersicht);
+  $('anamVerlaufHost')?.addEventListener('click', (e) => zeigeFassung(e.target?.closest?.('[data-anam-fassung]')?.dataset.anamFassung));
+  for (const art of ['input', 'change']) $('anamBogen')?.addEventListener(art, () => { schmutzig = true; meldeBereitschaft(); });
+  const datum = $('anamAufnahme');
+  if (datum) {
+    datum.onchange = () => {
+      if (ansicht === 'formular') schmutzig = true;
+      pruefeAufnahme(bogen?.modus === 'korrektur' ? 'korrektur' : 'neu');
+    };
+  }
   const save = $('anamSaveBtn'); if (save) save.onclick = speichere;
   const print = $('anamPrintBtn'); if (print) print.onclick = druckeInline;
 
@@ -678,7 +1192,13 @@ export function bindAnamneseEvents() {
   d.wireArztFeld?.({ name: 'anamArztName', tel: 'anamArztNummer', plus: false });
 
   const slider = $('anamSchmerzSkala'); const skala = $('anamSkalaVal');
-  if (slider && skala) slider.oninput = () => { skala.textContent = slider.value; };
+  if (slider && skala) {
+    const bedient = () => { schmutzig = true; setzeSkala(slider.value); };
+    slider.oninput = bedient;
+    slider.onpointerup = bedient;   // Tipp auf die 0 löst kein input aus
+    slider.onkeyup = (e) => { if (/^(Arrow|Home|End|Page)/.test(e.key)) bedient(); };
+    klick('anamSkalaLeer', () => { schmutzig = true; setzeSkala(null); slider.focus?.(); });
+  }
   PHYSIO_CHECKS.forEach(([cId, oId, tId]) => {
     $(cId)?.querySelectorAll('input[type="checkbox"]').forEach((cb) => { cb.onchange = () => syncAnamTextarea(cId, oId, tId); });
     const other = $(oId); if (other) other.oninput = () => syncAnamTextarea(cId, oId, tId);
@@ -720,12 +1240,7 @@ export async function ladePatientenAnamnese(leadId) {
   }
   if (fb === 'podo' && host) host.insertAdjacentHTML('beforeend', rozetHtml(row, esc));
 
-  let ersteller = '';
-  if (row.created_by) {
-    // profiles hat keine first_name/last_name (Namen: owner_first_name/owner_last_name) — bis 30.09.2026 400 bei jedem Öffnen (canli-test).
-    const { data: c } = await d.supabase.from('profiles').select('owner_first_name,owner_last_name,business_name').eq('id', row.created_by).maybeSingle();
-    if (c) ersteller = [c.owner_first_name, c.owner_last_name].filter(Boolean).join(' ') || c.business_name || '';
-  }
+  const ersteller = await nameVon(row);
   const versionen = await ladeVersionen(d.supabase, leadId, fb);
   if (akteLead !== leadId) return;
 
@@ -748,5 +1263,6 @@ export async function ladePatientenAnamnese(leadId) {
   content.innerHTML = html;
 
   $('pdAnamViewBtn')?.addEventListener('click', () => { d.closeModal('patientDetailModal'); oeffneAnamneseFuer(leadId); });
-  $('pdAnamBestaetigenBtn')?.addEventListener('click', () => bestaetigeUnveraendert(row, () => ladePatientenAnamnese(leadId)));
+  $('pdAnamBestaetigenBtn')?.addEventListener('click', () =>
+    bestaetigeUnveraendert(row, () => ladePatientenAnamnese(leadId), () => akteLead === leadId));
 }

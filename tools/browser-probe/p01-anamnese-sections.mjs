@@ -25,6 +25,11 @@ try {
     await page.clock.setFixedTime(new Date('2026-10-23T10:15:00+02:00'));
     await page.goto(`${server.basis}/dashboard.html?design=alt`);
     await page.waitForSelector('#sidebarNav .sidebar-item', { state: 'attached' }); await page.waitForFunction(() => { const a = document.getElementById('app'); return a && a.style.display !== 'none'; }); await wechsle(page, 'anamnese');
+    // Fixture-Patient wählen (#anamPatientSelect ist unsichtbar: force), Übersicht abwarten, Formular öffnen.
+    await page.locator('#anamPatientSelect').selectOption({ index: 1 }, { force: true });
+    await page.locator('#anamUebersicht').waitFor({ state: 'visible' });
+    await page.locator('#anamNeuBtn').click();
+    await page.locator('#anamBogen').waitFor({ state: 'visible' });
     await page.waitForTimeout(1800); // existing setup ring settles before pixel baseline
     await page.locator('#anamHauptbeschwerde').fill('Synthetischer Entwurf bleibt erhalten.');
     await page.locator('#anamHauptbeschwerde').focus();

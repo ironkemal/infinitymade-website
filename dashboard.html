@@ -23,7 +23,7 @@
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
   <meta http-equiv="Pragma" content="no-cache" />
   <meta http-equiv="Expires" content="0" />
-  <link rel="stylesheet" href="dashboard.css?v=20261124pf1" />
+  <link rel="stylesheet" href="dashboard.css?v=20261129an1" />
   <link rel="stylesheet" href="dashboard-feinschliff.css?v=20261121weiss1" />
   <link rel="stylesheet" href="praxura-design.css?v=20261114v805" />
   <link rel="stylesheet" href="design/shell.css?v=20261114v209c">
@@ -2212,7 +2212,7 @@
           <div class="panel-header">
             <div>
               <h2 data-i18n="nav_anamnese">Anamnese</h2>
-              <p class="panel-sub" data-i18n="anamnese_sub">Digitales Anamnese-Formular</p>
+              <p class="panel-sub" data-i18n="anamnese_sub">Patient wählen, letzten Stand ansehen, neue Anamnese anlegen</p>
             </div>
             <div class="panel-actions">
               <button class="btn-ghost" id="kioskEinwilligungBtn" type="button" title="Tablet an Patient übergeben — nur Einwilligungen unterschreiben">
@@ -2224,19 +2224,44 @@
             </div>
           </div>
 
+          <!-- Ablauf (Melih 29.11.2026): Patient → Datum → Übersicht → erst dann der Bogen.
+               Ansicht schaltet module/anamnese.js (data-anam-ansicht: leer | uebersicht | formular). -->
           <div class="card" style="margin-bottom:16px;">
             <div class="form-group">
-              <label class="form-label">Patient wählen</label>
-              <select class="form-select" id="anamPatientSelect">
+              <label class="form-label" for="anamPatientSuche">Patient wählen</label>
+              <input type="text" class="form-input" id="anamPatientSuche" placeholder="Name, Geburtsdatum oder Telefon" autocomplete="off" />
+              <!-- Wert-Träger für Kiosk, Einwilligung und „Verordnung erfassen" -->
+              <select id="anamPatientSelect" hidden aria-hidden="true" tabindex="-1">
                 <option value="">-- Patient auswählen --</option>
               </select>
             </div>
-            <div class="form-group" style="margin-top:12px;display:flex;gap:8px;">
+            <div class="form-group" style="margin-top:12px;display:flex;gap:8px;" hidden>
               <button class="btn-ghost" type="button" id="anamRezeptBtn" style="flex:1;">Verordnung erfassen</button>
             </div>
-            <div class="form-group" style="margin-top:12px;">
-              <label class="form-label">Aufnahmedatum</label>
-              <input type="date" class="form-input" id="anamAufnahme" />
+            <p class="anam-hinweis" id="anamLeer">Wählen Sie zuerst einen Patienten. Danach sehen Sie den letzten Stand und alle früheren Daten.</p>
+          </div>
+
+          <div class="card" id="anamDatumKarte" hidden style="margin-bottom:16px;">
+            <h3 class="anam-stand-titel">Datum wählen</h3>
+            <div id="anamVerlaufHost"></div>
+            <div class="anam-neu-zeile">
+              <div class="form-group">
+                <label class="form-label" for="anamAufnahme" id="anamAufnahmeLabel">Datum der neuen Anamnese</label>
+                <input type="date" class="form-input" id="anamAufnahme" aria-describedby="anamDatumHinweis" />
+              </div>
+              <button class="btn-primary" type="button" id="anamNeuBtn">Neue Anamnese</button>
+              <button class="btn-ghost" type="button" id="anamNeuLeerBtn">Leer beginnen</button>
+            </div>
+            <p class="anam-hinweis" id="anamDatumHinweis" role="status"></p>
+          </div>
+
+          <!-- Kopf: Fachbereich · Version · geprüft — gefüllt von module/anamnese.js -->
+          <div id="anamUebersicht" hidden>
+            <div id="anamKopfBox" hidden style="margin-bottom:16px;"></div>
+            <div class="card" id="anamStandHost" hidden style="margin-bottom:16px;"></div>
+            <div class="anam-aktionen">
+              <button class="btn-ghost" type="button" id="anamKorrekturBtn" hidden>Gültigen Stand korrigieren</button>
+              <button class="btn-ghost" type="button" id="anamPrintBtn" hidden><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;display:inline-block;flex-shrink:0;"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg> Drucken</button>
             </div>
           </div>
 
@@ -2255,8 +2280,16 @@
             </div>
           </div>
 
-          <!-- Kopf: Fachbereich · Version · geprüft — gefüllt von module/anamnese.js -->
-          <div id="anamKopfBox" hidden style="margin-bottom:16px;"></div>
+          <div class="card" id="anamDanke" role="status" hidden>
+            <p class="anam-stand-titel">Vielen Dank.</p>
+            <p>Bitte geben Sie das Tablet an das Praxisteam zurück.</p>
+          </div>
+
+          <div id="anamBogen" hidden>
+          <div class="anam-kopf" id="anamBogenKopf" style="margin-bottom:16px;">
+            <span id="anamBogenTitel" tabindex="-1"></span>
+            <button class="btn-ghost" type="button" id="anamZurueckBtn">Zurück zur Übersicht</button>
+          </div>
 
           <!-- Physio: das bisherige Formular bleibt unverändert im Markup. Podologie / Ergo / Logo
                zeichnet module/anamnese.js aus module/anamnese-formulare.js in #anamDynForm. -->
@@ -2295,8 +2328,9 @@
               <div class="form-group">
                 <label class="form-label">Schmerz-Skala (0–10)</label>
                 <div class="anam-slider-wrap">
-                  <input type="range" id="anamSchmerzSkala" min="0" max="10" value="0" />
-                  <span class="anam-slider-val" id="anamSkalaVal">0</span>
+                  <input type="range" id="anamSchmerzSkala" aria-label="Schmerz-Skala 0 bis 10" min="0" max="10" value="0" />
+                  <span class="anam-slider-val" id="anamSkalaVal">–</span>
+                  <button type="button" class="btn-ghost" id="anamSkalaLeer" hidden>Zurücksetzen</button>
                 </div>
               </div>
             </div>
@@ -2490,10 +2524,13 @@
           </div><!-- /anamPhysioForm -->
           <div id="anamDynForm" hidden></div>
 
+          <label class="anam-abgleich" id="anamAbgleichZeile" hidden>
+            <input type="checkbox" id="anamAbgleich" /> <span id="anamAbgleichText">Angaben mit dem Patienten abgeglichen</span>
+          </label>
           <div style="display:flex;gap:8px;margin-bottom:24px;">
             <button class="btn-primary" id="anamSaveBtn">Speichern</button>
-            <button class="btn-ghost" id="anamPrintBtn"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;display:inline-block;flex-shrink:0;"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg> Drucken</button>
           </div>
+          </div><!-- /anamBogen -->
 
           <div id="anamnesePrintArea" class="anamnese-print-card" style="display:none;">
             <div class="invoice-print-header">
@@ -6078,7 +6115,7 @@
     </div>
   </div>
 
-  <script type="module" src="dashboard.js?v=20261129ubl2"></script>
+  <script type="module" src="dashboard.js?v=20261129an2"></script>
 </body>
 
 </html>

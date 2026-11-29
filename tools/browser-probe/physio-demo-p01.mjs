@@ -92,14 +92,18 @@ try{
     await page.screenshot({path:`${out}/interaction-${width}-${view}.png`,animations:'disabled'});
    }
    await wechsle(page,'anamnese');
-   await page.locator('#anamHauptbeschwerde').fill('Synthetische Eingabe bleibt bei Validierungsfehler erhalten.');
-   checks.saveWithoutPatientDisabled=await page.locator('#anamSaveBtn').isDisabled();
-   if(!checks.saveWithoutPatientDisabled)await page.locator('#anamSaveBtn').click();
-   checks.retainedAfterValidation=await page.locator('#anamHauptbeschwerde').inputValue();
    checks.patientOptions=await page.locator('#anamPatientSelect option').count();
    assert.ok(checks.patientOptions>1,'required patient options');
+   // Ohne Patient gibt es kein Formular und keinen Speichern-Knopf (Übersicht bleibt sichtbar).
+   checks.saveWithoutPatientDisabled=!(await page.locator('#anamBogen').isVisible())&&!(await page.locator('#anamSaveBtn').isVisible());
+   // #anamPatientSelect ist unsichtbarer Wert-Träger: force, change löst die Übersicht aus.
+   await page.locator('#anamPatientSelect').selectOption({index:1},{force:true});
+   await page.locator('#anamUebersicht').waitFor({state:'visible'});
+   await page.locator('#anamNeuBtn').click();
+   await page.locator('#anamBogen').waitFor({state:'visible'});
+   await page.locator('#anamHauptbeschwerde').fill('Synthetische Eingabe bleibt bei Validierungsfehler erhalten.');
+   checks.retainedAfterValidation=await page.locator('#anamHauptbeschwerde').inputValue();
    {
-    await page.locator('#anamPatientSelect').selectOption({index:1});
     await page.locator('#anamHauptbeschwerde').fill('Synthetischer Schreibfehler erhält diese Eingabe.');
     checks.saveWithPatientDisabled=await page.locator('#anamSaveBtn').isDisabled();
     assert.equal(checks.saveWithPatientDisabled,false,'required enabled Save');

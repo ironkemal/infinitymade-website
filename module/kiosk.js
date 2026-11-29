@@ -177,11 +177,27 @@ async function pinStatus() {
   return res.json();          // { pinSet, lockedUntil }
 }
 
-async function handleKioskStart(modus = 'anamnese') {
-  if (modus === 'einwilligung' && !$('anamPatientSelect')?.value) {
-    showToast('Bitte zuerst einen Patienten auswählen.', 'error');
-    return;
+/**
+ * Ohne Patient gibt es seit 29.11.2026 keinen Bogen — das Tablet wäre leer. Während des Ladens oder
+ * Speicherns wird ebenfalls nicht übergeben (Zustand meldet module/anamnese.js am Panel).
+ */
+function kioskBereit(modus) {
+  const panel = $('panel-anamnese');
+  let grund = '';
+  if (!$('anamPatientSelect')?.value) grund = 'Bitte zuerst einen Patienten auswählen.';
+  else if (panel?.dataset.anamSpeichert === '1') grund = 'Es wird gerade gespeichert. Bitte kurz warten.';
+  else if (modus !== 'einwilligung' && panel?.dataset.anamBereit !== '1') {
+    grund = 'Die Anamnese ist noch nicht geladen. Bitte kurz warten oder den Patienten neu auswählen.';
   }
+  else if (modus !== 'einwilligung' && panel?.dataset.anamIntern === '1') {
+    grund = 'Interne Angaben (Notizen oder Hygiene) sind noch nicht gespeichert. Bitte zuerst speichern oder zur Übersicht zurückgehen.';
+  }
+  if (grund) showToast(grund, 'error');
+  return !grund;
+}
+
+async function handleKioskStart(modus = 'anamnese') {
+  if (!kioskBereit(modus)) return;
   _startModus = modus;
   let status;
   try {
@@ -303,7 +319,7 @@ function zeigeDanke() {
 // hielt, konnte jeden Patienten der Praxis wählen, dessen Anamnese sehen und eine
 // Kiosk-Fassung darüber schreiben (Art. 9 DSGVO, § 203 StGB). Deshalb für die Dauer
 // des Kiosks: Wähler und „Rezept hinzufügen" gesperrt UND unsichtbar.
-const KIOSK_GESPERRT = ['anamPatientSelect', 'anamRezeptBtn'];
+const KIOSK_GESPERRT = ['anamPatientSuche', 'anamPatientSelect', 'anamRezeptBtn'];
 
 // guvenlik S-37/A-20 (30.09.2026): Der Kiosk ist eine Fehlbedien-Sperre, keine
 // Sicherheitsgrenze — aber zwei einfache Wege heraus dürfen nicht offen bleiben:
@@ -340,7 +356,7 @@ function kioskSperre(an) {
 
 function enterKioskMode(modus = 'anamnese') {
   const overlay = $('kioskOverlay');
-  if (!overlay) return;
+  if (!overlay || !kioskBereit(modus)) return;   // erneut: zwischen Klick und PIN-Abfrage kann der Patient wechseln
 
   const formContent = $('kioskFormContent');
   const nurEinwilligung = modus === 'einwilligung';

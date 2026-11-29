@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { initAnamnese, bindAnamneseEvents } from './anamnese.js';
+import { initAnamnese, bindAnamneseEvents, loadAnamnese, setzeAnamneseVorwahl, oeffneAnamneseFuer, ladePatientenAnamnese } from './anamnese.js';
 import { mountEinwilligung, renderEinwilligungListe, openEinwilligungFlow } from './patienten-einwilligung.js';
 
 function deferred() {
@@ -14,52 +14,77 @@ function element() {
     style: {}, dataset: {}, querySelectorAll: () => [], addEventListener() {} };
 }
 
-function anamneseFixture({ read, insert, aerzte = [{}], loadAerzte } = {}) {
+function anamneseFixture({ read, insert, aerzte = [{}], loadAerzte, frage, leads, alle, switchPanel } = {}) {
+  const dokument = {}; const bogenEreignis = {}; const akte = {};
   const nodes = new Map();
   for (const id of ['anamPatientSelect', 'anamAufnahme', 'anamSaveBtn', 'anamPrintBtn',
     'anamBeschwerdeSeit', 'anamSchmerzSkala', 'anamSkalaVal', 'anamRaucher', 'anamArztName',
     'anamArztNummer', 'anamRezeptSitzungen', 'anamHausbesuch', 'anamWuensche', 'anamNotizen',
     'anamSchmerzArtOther', 'anamHauptbeschwerde', 'anamVorerkrankungen', 'anamOperationen',
-    'anamMedikamente', 'anamAllergien', 'anamBeruf', 'anamSport', 'anamDiagnose']) nodes.set(id, element());
+    'anamMedikamente', 'anamAllergien', 'anamBeruf', 'anamSport', 'anamDiagnose',
+    'anamNeuBtn', 'anamKorrekturBtn', 'anamAbgleich',
+    'anamNeuLeerBtn', 'anamZurueckBtn', 'anamBogen', 'anamPrintFields', 'panel-anamnese', 'kioskOverlay',
+    'pdAnamContent', 'pdAnamBestaetigenBtn']) nodes.set(id, element());
   globalThis.document = { getElementById: id => nodes.get(id) || null, querySelector: () => null,
-    querySelectorAll: () => [], addEventListener() {} };
+    querySelectorAll: () => [], addEventListener(art, fn) { dokument[art] = fn; } };
+  nodes.get('kioskOverlay').hidden = true;
+  nodes.get('pdAnamBestaetigenBtn').addEventListener = (art, fn) => { akte.bestaetigen = fn; };
+  nodes.get('anamBogen').addEventListener = (art, fn) => { bogenEreignis[art] = fn; };
   const headCallbacks = {};
   const head = element(); head.querySelector = selector => ({ addEventListener(event, fn) { headCallbacks[selector] = fn; } });
   nodes.set('anamKopfBox', head);
   const inserted = [];
   const toasts = [];
   let completed = 0;
-  const sb = { from() {
+  const sb = { from(tabelle) {
+    if (tabelle === 'leads') {
+      const l = { select: () => l, eq: () => l, order: () => l, then: (ok, nein) => Promise.resolve(leads()).then(ok, nein) };
+      return l;
+    }
     let id;
     const q = { select: () => q, eq(k, v) { if (k === 'patient_id') id = v; return q; },
       order: () => q, limit: () => q,
       insert(payload) { inserted.push(payload); return q; },
       single: () => insert ? insert() : Promise.resolve({ data: { id: 'saved' }, error: null }),
       maybeSingle: () => read(id) };
+    if (alle) q.then = (ok, nein) => Promise.resolve(alle(id)).then(ok, nein);   // Listenabfragen (Akte, Verlauf)
     return q;
   } };
   initAnamnese({ supabase: sb, getOwnerId: () => 'QA-owner', getUserId: () => 'QA-user',
     getSector: () => 'physiotherapie', getAerzte: () => aerzte, loadAerzte,
-    showToast: m => toasts.push(m), nachSpeichern: () => { completed++; } });
+    showToast: m => toasts.push(m), frage, switchPanel, displayNameWithBirth: l => l.first_name, nachSpeichern: () => { completed++; } });
   bindAnamneseEvents();
-  return { nodes, inserted, toasts, headCallbacks, completed: () => completed,
+  return { nodes, inserted, toasts, akte, headCallbacks, completed: () => completed,
     select(id) { const sel = nodes.get('anamPatientSelect'); sel.value = id; return sel.onchange({ target: sel }); },
+    // Seit 29.11.2026 zeigt die Auswahl nur die Übersicht; Werte stehen erst im geöffneten Bogen.
+    korrigiere: () => nodes.get('anamKorrekturBtn').onclick(), neu: () => nodes.get('anamNeuBtn').onclick(),
+    leer: () => nodes.get('anamNeuLeerBtn').onclick(), zurueck: () => nodes.get('anamZurueckBtn').onclick(),
+    tippe(id, wert) { nodes.get(id).value = wert; bogenEreignis.input(); },
+    kiosk(an) { nodes.get('kioskOverlay').hidden = !an; dokument['praxura:kiosk']({ detail: { aktiv: an, modus: 'anamnese' } }); },
     save: () => nodes.get('anamSaveBtn').onclick() };
 }
 
-const anamRow = id => ({ data: { id: 'anam-' + id, patient_id: id, notizen: id + ' ONLY' }, error: null });
+const anamRow = (id, extra = {}) => ({ data: { id: 'anam-' + id, patient_id: id, notizen: id + ' ONLY', version: 1, ist_aktuell: true,
+  aufnahmedatum: '2026-01-10', created_at: '2026-01-10T09:00:00Z', geprueft_am: '2026-01-10T09:00:00Z', ...extra }, error: null });
+const naechsterTakt = () => new Promise(r => setImmediate(r));
 
 test('Anamnese: Wechsel sperrt Save sofort und leert alte Antworten bis Laden abgeschlossen', async () => {
   const pending = deferred();
   const f = anamneseFixture({ read: id => id === 'QA-B' ? pending.promise : Promise.resolve(anamRow(id)) });
   await f.select('QA-A');
+  assert.equal(f.nodes.get('anamNotizen').value, '', 'Übersicht: noch keine Werte im Bogen');
+  assert.equal(f.nodes.get('anamSaveBtn').disabled, true, 'Übersicht: nichts zu speichern');
+  f.korrigiere();
   assert.equal(f.nodes.get('anamNotizen').value, 'QA-A ONLY');
   const loading = f.select('QA-B');
   assert.equal(f.nodes.get('anamSaveBtn').disabled, true);
   assert.equal(f.nodes.get('anamNotizen').value, '');
+  f.korrigiere(); f.neu();
+  assert.equal(f.nodes.get('anamSaveBtn').disabled, true, 'während des Ladens öffnet kein Bogen');
   await f.save();
   assert.equal(f.inserted.length, 0);
   pending.resolve(anamRow('QA-B')); await loading;
+  f.korrigiere();
   assert.equal(f.nodes.get('anamSaveBtn').disabled, false);
   await f.save();
   assert.equal(f.inserted[0].patient_id, 'QA-B');
@@ -85,28 +110,303 @@ test('Anamnese: spätes Save-Ergebnis verändert neuen Patientenkontext nicht', 
   const f = anamneseFixture({ read: id => { reads.push(id); return Promise.resolve(anamRow(id)); },
     insert: () => pending.promise });
   await f.select('QA-A');
+  f.korrigiere();
   f.nodes.get('anamNotizen').value = 'QA-A snapshot';
   const saving = f.save();
   await f.select('QA-B');
+  assert.equal(f.nodes.get('anamPatientSelect').value, 'QA-A', 'Wechsel während des Speicherns wird abgelehnt');
+  assert.match(f.toasts.at(-1), /gerade gespeichert/);
+  assert.equal(f.nodes.get('anamBogen').inert, true);
+  await f.zurueck(); await f.save();
+  assert.equal(f.inserted.length, 1, 'kein zweiter Insert, kein Verwerfen');
   pending.resolve({ data: { id: 'saved-A' }, error: null }); await saving;
+  assert.equal(f.nodes.get('anamBogen').inert, false);
+  await f.select('QA-B');
+  f.korrigiere();
   assert.equal(f.inserted[0].patient_id, 'QA-A');
   assert.equal(f.inserted[0].notizen, 'QA-A snapshot');
   assert.equal(f.nodes.get('anamNotizen').value, 'QA-B ONLY');
-  assert.deepEqual(reads, ['QA-A', 'QA-B']);
-  assert.equal(f.completed(), 0);
+  assert.deepEqual(reads, ['QA-A', 'QA-A', 'QA-A', 'QA-B']);   // Laden, Prüfung, Nachladen A, dann erst B
+  assert.equal(f.completed(), 1);
 });
 
 test('Anamnese: spätes Nachladen nach Save setzt neuen Kontext nicht zurück', async () => {
   const reload = deferred(); let aReads = 0;
-  const f = anamneseFixture({ read: id => id === 'QA-A' && ++aReads > 1 ? reload.promise : Promise.resolve(anamRow(id)) });
+  const f = anamneseFixture({ read: id => id === 'QA-A' && ++aReads > 2 ? reload.promise : Promise.resolve(anamRow(id)) });
   await f.select('QA-A');
+  f.korrigiere();
   const saving = f.save();
-  await Promise.resolve(); await Promise.resolve(); await Promise.resolve();
+  await naechsterTakt();
+  assert.equal(aReads, 3, 'Nachladen nach dem Speichern läuft');
   await f.select('QA-B');
+  f.korrigiere();
   reload.resolve(anamRow('QA-A')); await saving;
   assert.equal(f.nodes.get('anamNotizen').value, 'QA-B ONLY');
   assert.equal(f.nodes.get('anamSaveBtn').disabled, false);
   assert.equal(f.completed(), 0);
+});
+
+test('Anamnese: inzwischen gespeicherte Fassung eines Kollegen wird nicht still abgelöst', async () => {
+  for (const antwort of [false, true]) {
+    let reads = 0; const fragen = [];
+    const f = anamneseFixture({ frage: async o => { fragen.push(o); return antwort; },
+      read: id => Promise.resolve(anamRow(id, ++reads > 1 ? { id: 'kollege', version: 2 } : {})) });
+    await f.select('QA-A');
+    f.korrigiere();
+    f.nodes.get('anamNotizen').value = 'mein Entwurf';
+    await f.save();
+    assert.equal(fragen.length, 1);
+    assert.equal(f.inserted.length, antwort ? 1 : 0);
+    if (!antwort) {
+      assert.equal(f.nodes.get('anamNotizen').value, 'mein Entwurf');
+      assert.equal(f.nodes.get('anamSaveBtn').disabled, false);
+    }
+  }
+});
+
+test('Anamnese: schlägt die Prüfung vor dem Speichern fehl, wird nichts geschrieben', async () => {
+  let reads = 0;
+  const f = anamneseFixture({ read: id => Promise.resolve(++reads > 1 ? { data: null, error: { message: 'QA offline' } } : anamRow(id)) });
+  await f.select('QA-A'); f.korrigiere(); await f.save();
+  assert.equal(f.inserted.length, 0);
+  assert.equal(f.nodes.get('anamSaveBtn').disabled, false);
+});
+
+test('Anamnese neu: Befund leer, Stammangaben übernommen, Abgleich Pflicht, Schmerz nicht als 0 erfunden', async () => {
+  const f = anamneseFixture({ read: id => Promise.resolve(anamRow(id, { schmerz_skala: 6, beschwerde_seit: 'alt', besondere_wuensche: 'nicht am Hals' })) });
+  await f.select('QA-A');
+  f.neu();
+  assert.equal(f.nodes.get('anamBeschwerdeSeit').value, '');
+  assert.equal(f.nodes.get('anamSkalaVal').textContent, '–');
+  assert.equal(f.nodes.get('anamWuensche').value, 'nicht am Hals');
+  await f.save();
+  assert.equal(f.inserted.length, 0);
+  assert.match(f.toasts.at(-1), /abgeglichen/);
+  f.nodes.get('anamAbgleich').checked = true;
+  f.nodes.get('anamAufnahme').value = '2026-02-03';
+  await f.save();
+  assert.equal(f.inserted.length, 1);
+  assert.equal(f.inserted[0].schmerz_skala, null);
+  assert.equal(f.inserted[0].aufnahmedatum, '2026-02-03');
+  assert.equal(f.inserted[0].besondere_wuensche, 'nicht am Hals');
+});
+
+test('Anamnese: bewusst eingestellte 0 bleibt 0; Datum vor dem gültigen Stand öffnet und speichert nicht', async () => {
+  const f = anamneseFixture({ read: id => Promise.resolve(anamRow(id)) });
+  await f.select('QA-A');
+  f.nodes.get('anamAufnahme').value = '2025-12-31';
+  f.neu();
+  assert.equal(f.nodes.get('anamSaveBtn').disabled, true);
+  f.korrigiere();
+  f.nodes.get('anamSchmerzSkala').value = '0';
+  f.nodes.get('anamSchmerzSkala').onpointerup();
+  f.nodes.get('anamAufnahme').value = '2999-01-01';
+  await f.save();
+  assert.equal(f.inserted.length, 0);
+  f.nodes.get('anamAufnahme').value = '2026-01-10';
+  await f.save();
+  assert.equal(f.inserted[0].schmerz_skala, 0);
+});
+
+const zweiLeads = () => ({ data: [{ id: 'QA-A', first_name: 'A' }, { id: 'QA-B', first_name: 'B' }], error: null });
+
+test('P1-1: Sprung zu B entfernt A sofort, auch wenn die Patientenliste nicht lädt', async () => {
+  const f = anamneseFixture({ read: id => Promise.resolve(anamRow(id)), leads: () => ({ data: null, error: { message: 'QA' } }) });
+  await f.select('QA-A'); f.korrigiere();
+  setzeAnamneseVorwahl('QA-B');
+  const lauf = loadAnamnese();
+  assert.equal(f.nodes.get('anamSaveBtn').disabled, true);
+  assert.equal(f.nodes.get('anamNotizen').value, '');
+  await lauf;
+  assert.equal(f.nodes.get('anamPatientSelect').value, '');
+  f.korrigiere(); await f.save();
+  assert.equal(f.inserted.length, 0);
+});
+
+test('P1-1: Antworten in falscher Reihenfolge — der zuletzt gewünschte Patient gewinnt', async () => {
+  const erste = deferred(); const zweite = deferred(); const antworten = [erste.promise, zweite.promise];
+  const f = anamneseFixture({ read: id => Promise.resolve(anamRow(id)), leads: () => antworten.shift() });
+  setzeAnamneseVorwahl('QA-A'); const a = loadAnamnese();
+  setzeAnamneseVorwahl('QA-B'); const b = loadAnamnese();
+  zweite.resolve(zweiLeads()); await b;
+  erste.resolve(zweiLeads()); await a;
+  f.korrigiere();
+  assert.equal(f.nodes.get('anamPatientSelect').value, 'QA-B');
+  assert.equal(f.nodes.get('anamNotizen').value, 'QA-B ONLY');
+});
+
+test('P1-1: offener Entwurf — Sprung fragt nach; „Weiter bearbeiten" behält Patient und Eingabe', async () => {
+  for (const verwerfen of [false, true]) {
+    const f = anamneseFixture({ frage: async () => verwerfen, read: id => Promise.resolve(anamRow(id)), leads: zweiLeads });
+    await f.select('QA-A'); f.korrigiere();
+    f.tippe('anamNotizen', 'Entwurf A');
+    setzeAnamneseVorwahl('QA-B');
+    await loadAnamnese();
+    assert.equal(f.nodes.get('anamPatientSelect').value, verwerfen ? 'QA-B' : 'QA-A');
+    assert.equal(f.nodes.get('anamNotizen').value, verwerfen ? '' : 'Entwurf A');
+  }
+});
+
+test('P1-3: Kiosk aus einer Korrektur — nach Abbruch Abgleich Pflicht, Häkchen leer, Datum heute', async () => {
+  const f = anamneseFixture({ read: id => Promise.resolve(anamRow(id)) });
+  await f.select('QA-A'); f.korrigiere();
+  f.nodes.get('anamAbgleich').checked = true;
+  assert.equal(f.nodes.get('panel-anamnese').dataset.anamBereit, '1');
+  f.kiosk(true);
+  assert.equal(f.nodes.get('anamNotizen').value, '', 'interne Notiz nicht im Kiosk-DOM');
+  f.tippe('anamWuensche', 'vom Patienten');
+  f.kiosk(false);
+  assert.equal(f.nodes.get('anamNotizen').value, 'QA-A ONLY');
+  assert.equal(f.nodes.get('panel-anamnese').dataset.anamIntern, '');
+  assert.equal(f.nodes.get('anamAbgleich').checked, false);
+  assert.notEqual(f.nodes.get('anamAufnahme').value, '2026-01-10');
+  await f.save();
+  assert.equal(f.inserted.length, 0);
+  assert.match(f.toasts.at(-1), /abgeglichen/);
+});
+
+test('P1-4: Kiosk-Speichern behält gespeicherte interne Notiz samt Herkunft und leert danach das Tablet', async () => {
+  const f = anamneseFixture({ read: id => Promise.resolve(anamRow(id)) });
+  await f.select('QA-A');
+  f.nodes.get('anamPrintFields').textContent = 'Druck A';
+  f.kiosk(true);
+  assert.equal(f.nodes.get('anamPrintFields').textContent, '');
+  f.tippe('anamWuensche', 'vom Patienten');
+  await f.save();
+  assert.equal(f.inserted[0].quelle, 'kiosk');
+  assert.equal(f.inserted[0].notizen, 'QA-A ONLY');
+  assert.equal(f.inserted[0].uebernommen_von, 'anam-QA-A');
+  assert.equal(f.nodes.get('anamWuensche').value, '');
+  await f.save();
+  assert.equal(f.inserted.length, 1, 'kein zweites Speichern durch den Patienten');
+  assert.equal(f.completed(), 0);
+  f.kiosk(false); await naechsterTakt();
+  assert.equal(f.completed(), 1);
+});
+
+test('P1-4: abweichende interne Notiz im Entwurf meldet dem Kiosk „noch nicht übergeben"', async () => {
+  const f = anamneseFixture({ read: id => Promise.resolve(anamRow(id)) });
+  await f.select('QA-A'); f.korrigiere();
+  assert.equal(f.nodes.get('panel-anamnese').dataset.anamIntern, '');
+  f.tippe('anamNotizen', 'neu und ungespeichert');
+  assert.equal(f.nodes.get('panel-anamnese').dataset.anamIntern, '1');
+});
+
+test('P1-5: späteres Datum eines Kollegen sperrt ohne „Trotzdem"; am Kiosk entscheidet nie der Patient', async () => {
+  for (const kiosk of [false, true]) {
+    let reads = 0; const fragen = [];
+    const f = anamneseFixture({ frage: async o => { fragen.push(o.title); return true; },
+      read: id => Promise.resolve(anamRow(id, ++reads > 1 ? { id: 'kollege', version: 2, aufnahmedatum: '2026-01-20' } : {})) });
+    await f.select('QA-A');
+    if (kiosk) f.kiosk(true); else f.korrigiere();
+    f.tippe('anamWuensche', 'Eingabe');
+    await f.save();
+    assert.equal(f.inserted.length, 0);
+    // Der offene Entwurf aus dem ersten Durchlauf darf nach dem Verwerfen fragen, der Konflikt nie.
+    assert.equal(fragen.includes('Neuere Anamnese vorhanden'), false);
+    assert.equal(f.nodes.get('anamWuensche').value, 'Eingabe');
+    assert.match(f.toasts.at(-1), kiosk ? /Praxisteam/ : /Datum ab diesem Tag/);
+  }
+});
+
+test('P1-5: „Unverändert bestätigen" kopiert keinen inzwischen abgelösten Stand', async () => {
+  let reads = 0;
+  const f = anamneseFixture({ read: id => Promise.resolve(anamRow(id, ++reads > 1 ? { id: 'kollege', version: 2 } : {})) });
+  await f.select('QA-A');
+  await f.headCallbacks['[data-anam-aktion="bestaetigen"]']();
+  assert.equal(f.inserted.length, 0);
+  assert.match(f.toasts.join('|'), /neuere Fassung/);
+});
+
+test('P1-6: „Leer beginnen" fragt nach und verlangt vor dem Speichern das Häkchen', async () => {
+  let antwort = false;
+  const f = anamneseFixture({ frage: async () => antwort, read: id => Promise.resolve(anamRow(id, { allergien: 'Latex' })) });
+  await f.select('QA-A');
+  await f.leer();
+  assert.equal(f.nodes.get('anamSaveBtn').disabled, true, 'abgelehnt: kein Bogen');
+  antwort = true;
+  await f.leer();
+  await f.save();
+  assert.equal(f.inserted.length, 0);
+  f.nodes.get('anamAbgleich').checked = true;
+  await f.save();
+  assert.equal(f.inserted.length, 1);
+});
+
+test('P1-1: Sprung bei langsamer Seitenleiste — A ist sofort weg, nicht erst mit loadAnamnese', async () => {
+  const f = anamneseFixture({ read: id => Promise.resolve(anamRow(id)), leads: zweiLeads, switchPanel: () => {} });
+  await f.select('QA-A'); f.korrigiere();
+  oeffneAnamneseFuer('QA-B');                      // Seitenleiste lädt noch, loadAnamnese kommt später
+  assert.equal(f.nodes.get('anamSaveBtn').disabled, true);
+  assert.equal(f.nodes.get('anamNotizen').value, '');
+  await f.save();
+  assert.equal(f.inserted.length, 0);
+  await loadAnamnese();
+  assert.equal(f.nodes.get('anamPatientSelect').value, 'QA-B');
+});
+
+test('P1-1: ein noch laufender Panel-Aufruf verbraucht die neue Vorwahl nicht; Entwurf fragt nach', async () => {
+  for (const entwurf of [false, true]) {
+    const liste = deferred(); let erste = true; const fragen = [];
+    const f = anamneseFixture({ frage: async o => { fragen.push(o.title); return true; }, read: id => Promise.resolve(anamRow(id)),
+      leads: () => { if (!erste) return zweiLeads(); erste = false; return liste.promise; }, switchPanel: () => {} });
+    await f.select('QA-A');
+    if (entwurf) { f.korrigiere(); f.tippe('anamNotizen', 'Entwurf A'); }
+    fragen.length = 0;
+    const alt = loadAnamnese();
+    oeffneAnamneseFuer('QA-B');
+    liste.resolve(zweiLeads()); await alt;
+    assert.notEqual(f.nodes.get('anamPatientSelect').value, 'QA-B', 'der alte Aufruf öffnet B nicht');
+    await loadAnamnese();
+    assert.equal(f.nodes.get('anamPatientSelect').value, 'QA-B');
+    assert.deepEqual(fragen, entwurf ? ['Eingaben verwerfen?'] : []);
+  }
+});
+
+test('Akte: späte Bestätigung von A zeichnet A nicht in die inzwischen geöffnete Akte C', async () => {
+  for (const fehler of [null, { message: 'QA' }]) {
+    const pending = deferred();
+    const f = anamneseFixture({ read: id => Promise.resolve(anamRow(id)), insert: () => pending.promise,
+      alle: id => ({ data: [{ ...anamRow(id).data, fachbereich: 'physio' }], error: null }) });
+    await ladePatientenAnamnese('QA-A');
+    const lauf = f.akte.bestaetigen();
+    await naechsterTakt();
+    await ladePatientenAnamnese('QA-C');
+    pending.resolve({ data: fehler ? null : { id: 'neu' }, error: fehler }); await lauf;
+    assert.match(f.nodes.get('pdAnamContent').innerHTML, /QA-C ONLY/);
+    assert.doesNotMatch(f.nodes.get('pdAnamContent').innerHTML, /QA-A ONLY/);
+    if (fehler) assert.match(f.toasts.at(-1), /vorherigen Patienten wurde NICHT bestätigt/);
+  }
+});
+
+test('Kiosk: PIN-Ausstieg während des Inserts ohne eigene Eingabe — danach neuer Stand und Ablauf läuft weiter', async () => {
+  const pending = deferred(); let reads = 0;
+  const f = anamneseFixture({ read: id => { reads++; return Promise.resolve(anamRow(id)); }, insert: () => pending.promise });
+  await f.select('QA-A');
+  f.kiosk(true);
+  const saving = f.save();
+  await naechsterTakt();
+  assert.equal(f.inserted.length, 1);
+  f.kiosk(false);
+  await naechsterTakt();
+  assert.equal(reads, 2, 'kein Neuladen, bevor der Insert fertig ist');
+  pending.resolve({ data: { id: 'neu' }, error: null }); await saving;
+  assert.equal(reads, 3, 'nach dem Insert wird neu geladen');
+  assert.equal(f.completed(), 1);
+  assert.equal(f.nodes.get('anamBogen').inert, false);
+});
+
+test('Schreibvorgang wirft: Sperre löst sich, Eingabe bleibt und Speichern ist wieder möglich', async () => {
+  let wirft = true;
+  const f = anamneseFixture({ frage: async () => { if (wirft) throw new Error('QA'); return true; },
+    read: (() => { let n = 0; return id => Promise.resolve(anamRow(id, ++n > 1 ? { id: 'kollege', version: 2 } : {})); })() });
+  wirft = false; await f.select('QA-A'); wirft = true;
+  f.korrigiere(); f.tippe('anamWuensche', 'bleibt');
+  await f.save();
+  assert.equal(f.inserted.length, 0);
+  assert.equal(f.nodes.get('anamBogen').inert, false);
+  assert.equal(f.nodes.get('anamSaveBtn').disabled, false);
+  assert.equal(f.nodes.get('anamWuensche').value, 'bleibt');
 });
 
 function consentFixture({ detail, update, patient } = {}) {
@@ -191,9 +491,12 @@ test('Anamnese: verspätete Bestätigung darf laufenden Patientenwechsel nicht i
     insert: () => confirmation.promise });
   await f.select('QA-A');
   const confirming = f.headCallbacks['[data-anam-aktion="bestaetigen"]']();
-  const loading = f.select('QA-B');
+  await f.select('QA-B');
+  assert.equal(f.nodes.get('anamPatientSelect').value, 'QA-A', 'Wechsel während der Bestätigung wird abgelehnt');
   confirmation.resolve({ data: { id: 'confirmed-A' }, error: null }); await confirming;
+  const loading = f.select('QA-B');
   bLoad.resolve(anamRow('QA-B')); await loading;
+  f.korrigiere();
   assert.equal(f.nodes.get('anamNotizen').value, 'QA-B ONLY');
   assert.equal(f.nodes.get('anamSaveBtn').disabled, false);
 });

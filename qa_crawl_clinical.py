@@ -290,7 +290,10 @@ def run_clinical_qa():
                 page.wait_for_selector("#anamPatientSelect", timeout=10000)
                 
                 # Select patient
-                page.select_option("#anamPatientSelect", value=patient_id)
+                page.select_option("#anamPatientSelect", value=patient_id, force=True)
+                page.wait_for_selector("#anamUebersicht", state="visible", timeout=10000)
+                page.click("#anamNeuBtn")
+                page.wait_for_selector("#anamBogen", state="visible", timeout=10000)
                 time.sleep(1)
                 
                 # Fill anamnese
@@ -299,6 +302,8 @@ def run_clinical_qa():
                 page.fill("#anamNotizen", "QA-A Anamnese Note")
                 
                 # Save
+                if page.locator("#anamAbgleich").is_visible():
+                    page.check("#anamAbgleich", force=True)
                 page.click("#anamSaveBtn")
                 time.sleep(1.5)
                 log_result(current_scenario, current_step, "pass", "Added Anamnese entry successfully.")
@@ -331,7 +336,10 @@ def run_clinical_qa():
                 # Check Anamnese persistence
                 page.evaluate("switchPanel('anamnese')")
                 page.wait_for_selector("#anamPatientSelect", timeout=10000)
-                page.select_option("#anamPatientSelect", value=patient_id)
+                page.select_option("#anamPatientSelect", value=patient_id, force=True)
+                page.wait_for_selector("#anamUebersicht", state="visible", timeout=10000)
+                page.click("#anamKorrekturBtn")
+                page.wait_for_selector("#anamBogen", state="visible", timeout=10000)
                 time.sleep(1)
                 
                 anam_beschwerde = page.input_value("#anamHauptbeschwerde")
@@ -563,7 +571,8 @@ def run_clinical_qa():
                 page.wait_for_selector("#anamPatientSelect", timeout=10000)
                 
                 # Select patient
-                page.select_option("#anamPatientSelect", value=patient_id)
+                page.select_option("#anamPatientSelect", value=patient_id, force=True)
+                page.wait_for_selector("#anamUebersicht", state="visible", timeout=10000)
                 time.sleep(1.5)
                 
                 # Click the "Rezept hinzufügen" button inside the Anamnese panel to open the modal
