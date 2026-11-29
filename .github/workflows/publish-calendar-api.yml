@@ -63,6 +63,10 @@ jobs:
         working-directory: ./api-backend
         run: npm ci --no-audit --no-fund
 
+      - name: Install merkez dependencies (for cockpit-merkez bridge tests)
+        working-directory: ./merkez
+        run: npm ci --no-audit --no-fund
+
       - name: Run tests
         working-directory: ./api-backend
         run: npm test
