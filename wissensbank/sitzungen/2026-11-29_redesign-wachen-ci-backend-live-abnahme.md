@@ -30,3 +30,6 @@ tags: [css, redesign-wachen, ci, github-actions, watchtower, live-test, backend]
   - `POST /api/billing/abrechnung/:id/annahme-bestaetigen` (ohne Token) → **HTTP `401`** (`{"error":"Missing bearer token"}`, neues Image live aktiv).
   - `GET /api/attendance/report` (ohne Token) → **HTTP `401`** (`{"error":"Missing bearer token"}`, kein `503`/`500`).
   - `GET /api/krankenkassen` → **HTTP `200`** (`8.761` Bytes).
+
+## 4. Repo-Aufräumen (`3416d478`)
+- Veralteten Entwurf `db/entwuerfe/0135_kostentraeger_dfu_email.sql` entfernt (Migration `0135` läuft bereits live unter `api-backend/db/migrations/0135_kostentraeger_dfu_email.sql`) und Kommentarverweis in `module/abrechnung-empfaenger.js` aktualisiert (`abrechnung-empfaenger.test.js` `21/21` PASS, Gates grün). `capture_flows.py` bewusst unverändert belassen (geschützte Demo-Namen, bestehende Screenshots intakt).
