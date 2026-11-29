@@ -279,6 +279,8 @@ export function createClient() {
     from: (t) => new Abfrage(t),
     rpc: async (name) => {
       log.rpc.push(name);
+      // 0131: Kollegen-Abwesenheiten ohne type/reason/note (wie die echte Funktion).
+      if (name === 'team_abwesenheiten') return { data: [{ id: uid('9', 901), employee_id: OWNER, start_date: `${TAG}T00:00:00Z`, end_date: `${TAG}T00:00:00Z` }], error: null };
       const start = ['get_default_business', 'get_my_permissions'].includes(name);
       if (LANGSAM_MS && !start) await new Promise((r) => setTimeout(r, LANGSAM_MS));
       // Auch im Szenario 'fehler' muss die App starten können (Rechte, Standort); sonst gibt es nichts zu prüfen.

@@ -1,7 +1,7 @@
 import { emojisAus } from './module/ohne-emoji.js?v=20261123hw1'; import { verbindeMailSignaturen } from './module/mail-signatur-anbindung.js?v=20261127pf2'; import { ladePraxisLogoHoch, ladeProfilfotoHoch, entferneProfilfoto } from './module/praxis-logo-upload.js?v=20261127pf2'; import { standorteFuerNutzer } from './module/standort-zuordnung.js?v=20261123sz1'; import { einstellungenKategorienAufbauen, einstellungenZeigeAbschnitt } from './module/einstellungen-nav.js?v=20261123mp1'; import { renderMeinProfil } from './module/mein-profil.js?v=20261127pf2';
 import { oeffneLeistungsRaum, leistungsRaumPayload } from './module/leistungs-raum.js?v=20261103raum';
 import { renderBlankoHinweis } from './module/blanko-hinweis.js?v=20261021a';
-import { planungVerdrahten, raumFelder, sondertagGesperrt, raumAktionsTermin, mountWidgetEinbettung, anstellungFuerUrlaub, urlaubsKennzahlen, arbeitstageImZeitraum, zeigeAnrufliste } from './module/planung-bruecke.js?v=20261121f11';
+import { planungVerdrahten, raumFelder, sondertagGesperrt, raumAktionsTermin, mountWidgetEinbettung, anstellungFuerUrlaub, urlaubsKennzahlen, arbeitstageImZeitraum, zeigeAnrufliste } from './module/planung-bruecke.js?v=20261129ab1';
 import { pruefeStartprofil, zeigeStartfehler } from './module/app-start.js';
 import { createPendingGuard, setzeSpeichernText } from './module/rechnung-speichern.js?v=20261010zc';
 import { mountKiEinstellungen } from './module/ki-einstellungen.js?v=20261127kn1'; import { mountSystemstatus } from './module/systemstatus.js?v=20261124st1'; import { kanalStatusBehandler } from './module/realtime-status.js?v=20261123rt1';
@@ -47,7 +47,7 @@ import { initAbrechnungAuswahl, ladeAbrechnungAuswahl } from './module/abrechnun
 import { initAbrechnungVerlauf, ladeAbrechnungVerlauf } from './module/abrechnung-verlauf.js?v=20261126f9';
 import { initAbrechnungDetail, downloadAbrechnungFile, dasGuideVersandKlick } from './module/abrechnung-detail.js?v=20261127f8';
 import { empfaengerVorabPruefen, pruefeAntwort, renderOwnerCertExpiryBanner, openDasGuideModalController, onDasGuideModalClosed } from './module/abrechnung-empfaenger.js?v=20261126f6'; import { entschluesseleP12UndSigniere, base64ToUint8 } from './module/dta-signatur.js?v=20261126f1';
-import { renderPatientenliste, patientPasstZurSuche } from './module/patientenliste.js?v=20261118v914'; import { pruefePatientPflicht, patientKontaktFehler } from './module/patient-pflichtfelder.js?v=20261117f1'; import { dbg } from './module/debug-log.js?v=20261117f10'; import { ladeUeberblickAnsicht, fokussiereUeberblickBereich } from './module/ueberblick-ansicht.js?v=20261124st2'; import { aktivitaetZeileHtml } from './module/aktivitaet-zeile.js?v=20261119start1'; import { rezKpiAuswerten } from './module/ueberblick-listen.js?v=20261124oa'; import { ladeOffeneVerordnungenPaginiert, RX_FRISTEN_SELECT_KPI } from './module/verordnung-fristen-laden.js?v=20261124oa1'; import { erstelleLaufWaechter, tagVerschiebenDatum } from './module/tageszentrale-logik.js?v=20261121f06'; import { berechneRasterScrollTop, scrollRasterSichtbar, verdrahteRasterSlot } from './module/tageszentrale-raster.js?v=20261121f04'; import { erstellePanelVerlauf } from './module/panel-verlauf.js?v=20261123en2';
+import { renderPatientenliste, patientPasstZurSuche } from './module/patientenliste.js?v=20261118v914'; import { pruefePatientPflicht, patientKontaktFehler } from './module/patient-pflichtfelder.js?v=20261117f1'; import { dbg } from './module/debug-log.js?v=20261117f10'; import { ladeUeberblickAnsicht, fokussiereUeberblickBereich } from './module/ueberblick-ansicht.js?v=20261129ab1'; import { aktivitaetZeileHtml } from './module/aktivitaet-zeile.js?v=20261119start1'; import { rezKpiAuswerten } from './module/ueberblick-listen.js?v=20261124oa'; import { ladeOffeneVerordnungenPaginiert, RX_FRISTEN_SELECT_KPI } from './module/verordnung-fristen-laden.js?v=20261124oa1'; import { erstelleLaufWaechter, tagVerschiebenDatum } from './module/tageszentrale-logik.js?v=20261121f06'; import { berechneRasterScrollTop, scrollRasterSichtbar, verdrahteRasterSlot } from './module/tageszentrale-raster.js?v=20261121f04'; import { erstellePanelVerlauf } from './module/panel-verlauf.js?v=20261123en2';
 import { verdrahteIcdDg, icdMehrAlsEinKodeJeFeld } from './module/icd-dg-verdrahtung.js?v=20261003m18';
 import { ladeStatusJePatient, oeffneStatusDialogFuer, verordnungStatusInfo } from './module/abrechnungsstatus.js?v=20261117f2';
 import { mountFussbefund, renderLegendeSettings, verdrahteFussbefundKnopf, oeffneFussbefundFuerTermin, oeffneFussbefundEintrag } from './module/fussbefund.js?v=20261123fb1';
@@ -118,13 +118,15 @@ import { normalisiereGeschlecht, fuelleGeschlechtSelects } from './module/geschl
 import { DV_SLOT_MIN, DV_SLOT_PX, WV_SLOT_PX, moveVersatzMinuten, zeitPlusMinuten, rasterStunden } from './module/kalender-raster.js?v=20261021p';
 import { blockInhalt } from './module/kalender-block.js?v=20261021p';
 import { teamReihenfolge, renderEmpChips } from './module/kalender-team.js?v=20260830';
-import { renderWoche } from './module/kalender-woche.js?v=20261123wvn1';
-import { renderMonat } from './module/kalender-monat.js?v=20261103planung';
+import { renderWoche } from './module/kalender-woche.js?v=20261129ab1';
+import { renderMonat } from './module/kalender-monat.js?v=20261129ab1';
 import { verdrahteHeuteButton } from './module/kalender-heute.js?v=20260905b';
 import { alsISODatum as toISODate, alsDatetimeLocal, zeitpunktAusFeld, datumDe } from './module/datum.js?v=20261001a';
 import { terminFarben, mitDeckkraft, LEISTUNG_FARBEN } from './module/kalender-farben.js?v=20260914';
 import { farbwahlFuer } from './module/leistung-farbwahl.js?v=20260830';
-import { ladeAbwesenheiten, istAbwesend, abwesenheitsGrund, abwesenheitFreigeben } from './module/abwesenheit.js?v=241124r1';
+import { ladeAbwesenheiten, istAbwesend, abwesenheitsGrund, abwesenheitFreigeben, darfAbwesenheitSehen, darfAbwesenheitVerwalten } from './module/abwesenheit.js?v=20261129ab1';
+import { abwesenheitKnopfHtml, abwesenheitBereichHtml, bereiteUrlaubReiterVor, loescheAbwesenheit } from './module/abwesenheit-team.js?v=20261129ab1';
+import { zeigeMitarbeiterTag } from './module/mitarbeiter-tagesplan.js?v=20261129ab1';
 import { renderLeistungenListe, renderGkvKatalog, normalisiereTyp, kostentraegerTyp } from './module/leistungen-liste.js?v=20260903';
 import { ermittleKostentraegerSpalte, kostentraegerSpalteDa } from './module/kostentraeger-spalte.js?v=20260903';
 import { verdrahteKontextmenue } from './module/kalender-kontextmenue.js?v=20261121f11';
@@ -1799,6 +1801,7 @@ function renderCalEmpChips() {
 
 document.getElementById('calAddBookingBtn').addEventListener('click', () => openBookingModal(null));
 document.getElementById('calAddLeaveBtn').addEventListener('click', () => {
+  if (!darfAbwesenheitVerwalten()) return;
   populateEmpSelects();
   openModal('leaveModal');
 });
@@ -8804,6 +8807,7 @@ async function loadTeam() {
   if (inviteCard) inviteCard.hidden = !isOwner;
   const addBtn = document.getElementById('teamAddBtn');
   if (addBtn) addBtn.hidden = !isOwner;
+  document.getElementById('calAddLeaveBtn').hidden = !darfAbwesenheitVerwalten();
 
   // Render employee list — visible to both owner and employee
   const list = document.getElementById('employeeList');
@@ -8824,23 +8828,9 @@ async function loadTeam() {
       </div>
       <div class="emp-aktionen">
         ${einrichtungscodeKnopfHtml(m, isOwner)}
-        <button type="button" class="btn-ghost btn-sm emp-urlaub-toggle" data-emp-id="${m.id}" aria-expanded="false"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg><span>Abwesenheit</span><span class="emp-urlaub-chevron" aria-hidden="true">›</span></button>
+        ${abwesenheitKnopfHtml(m.id)}
       </div>
-      <div class="emp-urlaub-body" data-emp-id="${m.id}" hidden style="padding:0 14px 14px;border-top:1px solid var(--border);">
-        <div class="emp-urlaub-kpi" style="display:flex;gap:8px;margin:10px 0;flex-wrap:wrap;"></div>
-        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;">
-          <input type="date" class="form-input emp-urlaub-from" style="flex:1;font-size:12px;" />
-          <input type="date" class="form-input emp-urlaub-to" style="flex:1;font-size:12px;" />
-          <select class="form-select emp-urlaub-type" style="flex:1;font-size:12px;">
-            <option value="urlaub">Urlaub</option>
-            <option value="krank">Krank</option>
-            <option value="frei">Frei</option>
-            <option value="elternzeit">Elternzeit</option>
-          </select>
-        </div>
-        <button class="btn-primary emp-urlaub-save" data-emp-id="${m.id}" style="width:100%;font-size:12px;padding:6px;">Eintragen</button>
-        <div class="emp-urlaub-list" data-emp-id="${m.id}" style="margin-top:10px;"></div>
-      </div>
+      ${abwesenheitBereichHtml(m.id)}
     </div>`;
   }).join('');
   list.querySelectorAll('.emp-card').forEach(card => {
@@ -8925,7 +8915,7 @@ function countWorkDays(fromStr, toStr) {
 async function loadEmpUrlaubSection(empId, container) {
   const kpi = container.querySelector('.emp-urlaub-kpi');
   const listEl = container.querySelector('.emp-urlaub-list');
-  if (!kpi || !listEl) return;
+  if (!kpi || !listEl || !darfAbwesenheitSehen(empId)) return;
 
   // Anspruch aus mitarbeiter_anstellung, Arbeitstage aus working_hours: Teilzeit zählt nur ihre Tage (M5).
   const urlaubBasis = await anstellungFuerUrlaub(empId, container, () => loadEmpUrlaubSection(empId, container));
@@ -8973,16 +8963,16 @@ async function loadEmpUrlaubSection(empId, container) {
         <div style="font-size:12px;color:var(--text-main);">${fmt(o.start_date)} – ${fmt(o.end_date)}</div>
         <div style="font-size:11px;color:var(--text-muted);">${typeLabels[o.type] || o.type}${saldoVerfuegbar ? ` · ${days} AT` : ''}</div>
       </div>
-      <button onclick="deleteEmpTimeOff('${o.id}','${empId}')" style="background:none;border:none;color:#f87171;cursor:pointer;font-size:16px;flex-shrink:0;">×</button>
+      ${darfAbwesenheitVerwalten() ? `<button onclick="deleteEmpTimeOff('${o.id}','${empId}')" aria-label="Abwesenheit löschen" style="background:none;border:none;color:#f87171;cursor:pointer;font-size:16px;flex-shrink:0;">×</button>` : ''}
     </div>`;
   }).join('');
 }
 
 async function deleteEmpTimeOff(timeOffId, empId) {
+  if (!darfAbwesenheitVerwalten()) return;
   const ok = await showConfirmModal({ title: 'Abwesenheit löschen', message: 'Diesen Abwesenheitszeitraum wirklich löschen?', confirmText: 'Löschen', cancelText: 'Abbrechen', variant: 'danger' });
   if (!ok) return;
-  const { error } = await supabase.from('time_offs').delete().eq('id', timeOffId);
-  if (error) { showToast('Fehler: ' + error.message, 'error'); return; }
+  if (!await loescheAbwesenheit({ supabase, id: timeOffId, showToast })) return;
   // Reload the detail tab if open
   const tabUrlaub = document.getElementById('tab-urlaub');
   if (tabUrlaub && tabUrlaub.classList.contains('active')) {
@@ -9448,6 +9438,7 @@ function openEmpDetail(empId) {
       if (btn.dataset.tab === 'urlaub') loadEmpUrlaubSection(empId, document.getElementById('tab-urlaub'));
     });
   });
+  bereiteUrlaubReiterVor(detail, empId);
   detail.querySelector('.tab-btn[data-tab="info"]')?.classList.add('active');
   document.getElementById('tab-info')?.classList.add('active');
 
@@ -9532,64 +9523,9 @@ function initEmpCalTab(empId) {
   };
 }
 
-async function loadEmpDaySchedule(empId, dateStr) {
-  const list = document.getElementById('empDaySchedule');
-  list.innerHTML = '<div class="emp-day-empty">Lädt…</div>';
-
-  const dayStart = dateStr + 'T00:00:00';
-  const dayEnd = dateStr + 'T23:59:59';
-
-  const [{ data: bks }, { data: leaves }] = await Promise.all([
-    supabase.from('bookings').select('*,services(title,color,code)')
-      .eq('user_id', empId)
-      .gte('start_time', new Date(dayStart).toISOString())
-      .lte('start_time', new Date(dayEnd).toISOString())
-      .neq('status', 'cancelled').order('start_time'),
-    supabase.from('time_offs').select('*')
-      .eq('employee_id', empId)
-      .lte('start_date', new Date(dayEnd).toISOString())
-      .gte('end_date', new Date(dayStart).toISOString())
-  ]);
-
-  const items = [];
-  (bks || []).forEach(b => items.push({ type: 'booking', sort: b.start_time, data: b }));
-  (leaves || []).forEach(l => items.push({ type: 'leave', sort: l.start_date, data: l }));
-  items.sort((a, b) => a.sort.localeCompare(b.sort));
-
-  if (!items.length) { list.innerHTML = '<div class="emp-day-empty">Keine Termine</div>'; return; }
-
-  const canEdit = currentProfile.role === 'owner' || empId === currentSession.user.id;
-
-  list.innerHTML = items.map(item => {
-    if (item.type === 'leave') {
-      const l = item.data;
-      return `<div class="emp-slot emp-slot-leave">
-        <span class="emp-slot-time">❌ Ganztags</span>
-        <div class="emp-slot-info">
-          <div class="emp-slot-customer">${l.reason || 'Abwesenheit'}</div>
-        </div>
-      </div>`;
-    }
-    const b = item.data;
-    const color = b.services?.color || 'var(--primary)';
-    return `<div class="emp-slot" data-bk-id="${b.id}" style="border-left:3px solid ${color};">
-      <span class="emp-slot-time">${fmtTime(b.start_time)}${b.end_time ? ' – ' + fmtTime(b.end_time) : ''}</span>
-      <div class="emp-slot-info">
-        <div class="emp-slot-customer">${b.customer_name || '—'}</div>
-        <div class="emp-slot-service">${b.services?.title || '—'} ${b.services?.code ? '<span style="font-size:10px;color:var(--text-muted);margin-left:4px;background:var(--bg-elevated);padding:1px 4px;border-radius:3px;">' + escapeHtml(b.services.code) + '</span>' : ''}</div>
-      </div>
-      ${canEdit ? `<span class="btn-icon" style="opacity:.5;font-size:12px;">✏️</span>` : ''}
-    </div>`;
-  }).join('');
-
-  if (canEdit) {
-    list.querySelectorAll('[data-bk-id]').forEach(el => {
-      el.addEventListener('click', () => {
-        const bk = (bks || []).find(b => b.id === el.dataset.bkId);
-        if (bk) openBookingModal(bk);
-      });
-    });
-  }
+function loadEmpDaySchedule(empId, datum) {
+  const darfBearbeiten = currentProfile.role === 'owner' || empId === currentSession.user.id;
+  return zeigeMitarbeiterTag({ supabase, liste: document.getElementById('empDaySchedule'), empId, datum, darfBearbeiten, fmtTime, oeffneTermin: openBookingModal });
 }
 
 async function loadEmpHours(empId) {

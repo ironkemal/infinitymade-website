@@ -1345,21 +1345,21 @@ async function ladeAbwesenheitenUndTeam(supabase, ownerId, heuteIso, istOwner = 
   if (!empIds.length) return { teamGroesse: 0, zeilen: [] };
   const empMap = Object.fromEntries(empList.map(e => [e.id, e]));
 
-  if (!istOwner && typeof supabase?.rpc === 'function') {
+  if (!istOwner) {
     const { data: rpcRows, error: rpcErr } = await supabase.rpc('team_abwesenheiten', {
       p_von: `${heuteIso}T00:00:00Z`,
       p_bis: `${addiereTageIso(heuteIso, 365)}T23:59:59Z`,
     });
-    if (!rpcErr && Array.isArray(rpcRows)) {
-      const zielSet = new Set(empIds);
-      return {
-        teamGroesse: empList.length,
-        zeilen: rpcRows
-          .filter(v => zielSet.has(v.employee_id))
-          .slice(0, 40)
-          .map(v => ({ ...v, profiles: empMap[v.employee_id] || null })),
-      };
-    }
+    // Kein Tabellen-Rückfall: er lüde Krankheitsangaben von Kollegen oder (nach RLS) nur eigene Zeilen.
+    if (rpcErr || !Array.isArray(rpcRows)) throw rpcErr || new Error('ABWESENHEITEN_UNAVAILABLE');
+    const zielSet = new Set(empIds);
+    return {
+      teamGroesse: empList.length,
+      zeilen: rpcRows
+        .filter(v => zielSet.has(v.employee_id))
+        .slice(0, 40)
+        .map(v => ({ ...v, profiles: empMap[v.employee_id] || null })),
+    };
   }
 
   const { data, error } = await supabase

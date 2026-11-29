@@ -1,7 +1,18 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { ladeAbwesenheiten, istAbwesend, abwesendeMitarbeiterIds, abwesenheitsGrund, setzeGrundSichtbar } from './abwesenheit.js';
+import {
+  ladeAbwesenheiten, ladeAbwesenheitenMitStatus, istAbwesend, abwesendeMitarbeiterIds, abwesenheitsGrund,
+  setzeGrundSichtbar, setzeAbwesenheitVerwaltung, setzeAbwesenheitAusfall, darfAbwesenheitSehen,
+  darfAbwesenheitVerwalten, ABWESENHEIT_NUR_LEITUNG,
+} from './abwesenheit.js';
+
+test('Ohne gesetzte Rolle ist alles gesperrt (fail closed)', () => {
+  assert.equal(darfAbwesenheitSehen('a'), false);
+  assert.equal(darfAbwesenheitVerwalten(), false);
+  assert.equal(abwesenheitsGrund([{ employee_id: 'a', start_date: '2026-09-10', end_date: '2026-09-10', reason: 'Grippe' }], 'a', '2026-09-10'), 'Abwesend');
+  setzeGrundSichtbar(() => true); // Ausgangslage der folgenden Tests: Inhabersicht
+});
 
 const EIN_TAG = [{ employee_id: 'a', start_date: '2026-09-10T00:00:00+00:00', end_date: '2026-09-10T23:59:59+00:00' }];
 
@@ -101,6 +112,7 @@ test('Kollegen sehen nur „Abwesend", nie den Grund', () => {
 
 test('Chrome1911 Enddatum, Überlappung und Abbruch', async () => {
   const { abwesenheitFreigeben } = await import('./abwesenheit.js');
+  setzeAbwesenheitVerwaltung(() => true);
   let count = 1, abfragen = 0, fragen = 0;
   const q = { select(){ return this; }, eq(){return this;}, in(){return this;}, is(){return this;},
     lt(/** @type {string} */ key, /** @type {string} */ val){ assert.equal(val,'2026-12-25T23:00:00.000Z'); return this; },
@@ -158,20 +170,53 @@ test('ladeAbwesenheiten nutzt team_abwesenheiten()-RPC fuer Kollegen (Art. 9 DSG
   }
 });
 
-test('ladeAbwesenheiten faellt sauber auf time_offs zurueck wenn team_abwesenheiten()-RPC noch fehlt', async () => {
+test('RPC-Ausfall: Rueckfall laedt fuer Kollegen nie reason/note/type und meldet die Luecke', async () => {
+  /** @type {Array<{ felder: string, ids: string[] }>} */
+  const abfragen = [];
+  let felder = '', meldungen = 0;
   const fake = {
     rpc() { return Promise.resolve({ data: null, error: { message: 'function not found' } }); },
     from() { return this; },
-    select() { return this; },
-    in() { return this; },
+    /** @param {string} f */
+    select(f) { felder = f; return this; },
+    /** @param {string} _spalte @param {string[]} ids */
+    in(_spalte, ids) { abfragen.push({ felder, ids }); return this; },
     lte() { return this; },
     gte() { return Promise.resolve({ data: EIN_TAG }); },
   };
-  setzeGrundSichtbar(() => false);
+  setzeGrundSichtbar(id => id === 'ich');
+  setzeAbwesenheitAusfall(() => { meldungen++; });
   try {
-    const res = await ladeAbwesenheiten(fake, { empIds: ['a'], vonISO: '2026-09-08T00:00:00Z', bisISO: '2026-09-14T23:59:59Z' });
-    assert.deepEqual(res, EIN_TAG);
+    const zeitraum = { vonISO: '2026-09-08T00:00:00Z', bisISO: '2026-09-14T23:59:59Z' };
+    const status = await ladeAbwesenheitenMitStatus(fake, { empIds: ['ich', 'a'], ...zeitraum });
+    assert.equal(status.unvollstaendig, true);
+    assert.equal(meldungen, 0, 'Status-Variante meldet nicht selbst');
+    assert.deepEqual(abfragen.map(x => x.ids), [['ich'], ['a']]);
+    assert.match(abfragen[0].felder, /reason/);
+    assert.doesNotMatch(abfragen[1].felder, /reason|note|type|\*/);
+    assert.deepEqual(await ladeAbwesenheiten(fake, { empIds: ['a'], ...zeitraum }), EIN_TAG);
+    assert.equal(meldungen, 1);
   } finally {
     setzeGrundSichtbar(() => true);
+    setzeAbwesenheitAusfall(() => {});
   }
+});
+
+test('Fehler beim direkten Lesen gilt ebenfalls als Luecke, nicht als „niemand abwesend"', async () => {
+  const fake = { from() { return this; }, select() { return this; }, in() { return this; }, lte() { return this; },
+    gte() { return Promise.resolve({ data: null, error: { message: 'offline' } }); } };
+  assert.deepEqual(await ladeAbwesenheitenMitStatus(fake, { empIds: ['a'], vonISO: 'x', bisISO: 'y' }), { zeilen: [], unvollstaendig: true });
+});
+
+test('Nicht-Inhaber: Freigabe endet vor jeder Abfrage mit Hinweis', async () => {
+  const { abwesenheitFreigeben } = await import('./abwesenheit.js');
+  /** @type {string[]} */
+  const toasts = [];
+  setzeAbwesenheitVerwaltung(() => false);
+  const ok = await abwesenheitFreigeben({
+    supabase: { from() { throw new Error('darf nicht abfragen'); } }, ownerId: 'o', empId: 'ich',
+    von: '2026-12-24', bis: '2026-12-24', showToast: m => { toasts.push(m); }, showConfirmModal: () => true,
+  });
+  assert.equal(ok, false);
+  assert.deepEqual(toasts, [ABWESENHEIT_NUR_LEITUNG]);
 });

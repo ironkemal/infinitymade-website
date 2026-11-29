@@ -14,8 +14,10 @@ const anschluss = dashboard.slice(dashboard.indexOf('async function loadEmpUrlau
  * @param {Array<any>} [opts.offs]
  * @param {any} [opts.error]
  * @param {object} [opts.basis]
+ * @param {boolean} [opts.sehen]
+ * @param {boolean} [opts.verwalten]
  */
-async function laden({ offs = [], error = null, basis = {} } = {}) {
+async function laden({ offs = [], error = null, basis = {}, sehen = true, verwalten = true } = {}) {
   const kpi = { innerHTML: '', textContent: '' }, liste = { innerHTML: '', textContent: '' };
   /** @type {any[]} */
   const filter = [];
@@ -36,6 +38,7 @@ async function laden({ offs = [], error = null, basis = {} } = {}) {
     Intl, supabase: { from: () => query },
     anstellungFuerUrlaub: async () => ({ anspruch: 28, arbeitstage: new Set([1, 2, 3, 4, 5]), vorhanden: true, fehler: false, ...basis }),
     urlaubsKennzahlen, arbeitstageImZeitraum,
+    darfAbwesenheitSehen: () => sehen, darfAbwesenheitVerwalten: () => verwalten,
   });
   const fn = vm.runInContext(`${anschluss}\nloadEmpUrlaubSection`, context);
   await fn('synthetischer-mitarbeiter', { querySelector: (/** @type {string} */ selector) => selector === '.emp-urlaub-kpi' ? kpi : liste });
@@ -78,4 +81,16 @@ for (const basis of [{ fehler: true }, { vorhanden: false }]) test('Abwesenheite
   assert.match(liste.innerHTML, /Urlaub/);
   assert.match(liste.innerHTML, /deleteEmpTimeOff/);
   assert.doesNotMatch(liste.innerHTML, / AT/);
+});
+
+test('Mitarbeiter: eigene Einträge lesbar, aber ohne Löschknopf', async () => {
+  const { liste } = await laden({ verwalten: false, offs: [{ id: 'u', start_date: '2026-02-02', end_date: '2026-02-03', type: 'urlaub' }] });
+  assert.match(liste.innerHTML, /Urlaub/);
+  assert.doesNotMatch(liste.innerHTML, /deleteEmpTimeOff/);
+});
+
+test('Mitarbeiter: bei Kollegen keine Abfrage, kein Saldo, keine Liste', async () => {
+  const { kpi, liste, filter } = await laden({ sehen: false, verwalten: false, offs: [{ id: 'k', start_date: '2026-02-02', end_date: '2026-02-03', type: 'krank' }] });
+  assert.deepEqual(filter, []);
+  assert.equal(kpi.innerHTML + kpi.textContent + liste.innerHTML + liste.textContent, '');
 });

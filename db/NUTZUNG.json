@@ -1,8 +1,8 @@
 {
- "erzeugt": "2026-11-28",
+ "erzeugt": "2026-11-29",
  "quellen": {
   "schema": "db/SCHEMA.sql (Stand 2026-11-28)",
-  "funktionskarte": "funktionen/INDEX.json (erzeugt 2026-11-28)",
+  "funktionskarte": "funktionen/INDEX.json (erzeugt 2026-11-29)",
   "register": "db/REGISTER.md"
  },
  "anzahl": 110,
@@ -844,7 +844,7 @@
     {
      "name": "init",
      "file": "dashboard.js",
-     "start": 13843,
+     "start": 13779,
      "module": [],
      "uiPfad": []
     },
@@ -954,7 +954,7 @@
     {
      "name": "neuerBkKanal",
      "file": "dashboard.js",
-     "start": 13892,
+     "start": 13828,
      "module": [],
      "uiPfad": []
     }
@@ -1110,7 +1110,7 @@
     {
      "name": "loadAerzte",
      "file": "dashboard.js",
-     "start": 12819,
+     "start": 12755,
      "module": [
       "abrechnung",
       "anamnese",
@@ -1208,7 +1208,7 @@
     {
      "name": "deleteAerzte",
      "file": "dashboard.js",
-     "start": 12878,
+     "start": 12814,
      "module": [],
      "uiPfad": [],
      "ops": [
@@ -1218,7 +1218,7 @@
     {
      "name": "editAerzte",
      "file": "dashboard.js",
-     "start": 12887,
+     "start": 12823,
      "module": [],
      "uiPfad": [],
      "ops": [
@@ -1642,7 +1642,7 @@
     {
      "name": "openBookingActionModal",
      "file": "dashboard.js",
-     "start": 2360,
+     "start": 2363,
      "module": [
       "abrechnung",
       "anamnese",
@@ -2155,7 +2155,7 @@
     {
      "name": "loadB2B",
      "file": "dashboard.js",
-     "start": 9847,
+     "start": 9783,
      "module": [
       "abrechnung",
       "anamnese",
@@ -2205,7 +2205,7 @@
     {
      "name": "renderB2B",
      "file": "dashboard.js",
-     "start": 9854,
+     "start": 9790,
      "module": [
       "abrechnung",
       "anamnese",
@@ -2401,7 +2401,7 @@
     {
      "name": "loadPatientDetailRezepte",
      "file": "dashboard.js",
-     "start": 6734,
+     "start": 6737,
      "module": [
       "abrechnung",
       "anamnese",
@@ -2456,7 +2456,7 @@
     {
      "name": "storniereZuzahlung",
      "file": "dashboard.js",
-     "start": 5899,
+     "start": 5902,
      "module": [],
      "uiPfad": []
     }
@@ -3200,6 +3200,7 @@
     "module/verordnung-anlegen.test.js",
     "module/warteliste-nachruecker.test.js",
     "onboarding.js",
+    "tools/browser-probe/abwesenheit-rechte-probe.mjs",
     "tools/browser-probe/kalender-tag-antwort.mjs",
     "tools/browser-probe/p02-rechte.mjs",
     "tools/browser-probe/raum-probe.html",
@@ -3264,7 +3265,7 @@
     {
      "name": "abwesenheitFreigeben",
      "file": "module/abwesenheit.js",
-     "start": 152,
+     "start": 190,
      "module": [
       "abrechnung",
       "anamnese",
@@ -3374,7 +3375,7 @@
     {
      "name": "calculateSessionInfo",
      "file": "dashboard.js",
-     "start": 2327,
+     "start": 2330,
      "module": [],
      "uiPfad": []
     },
@@ -4328,55 +4329,7 @@
     {
      "name": "loadActivityFeed",
      "file": "dashboard.js",
-     "start": 1470,
-     "module": [
-      "abrechnung",
-      "anamnese",
-      "anfragen",
-      "b2b",
-      "b2c",
-      "bkActionArrivedBtn",
-      "bkActionFahrtEndBtn",
-      "bkActionFahrtStartBtn",
-      "bkActionHbCopyBtn",
-      "doctors",
-      "fahrtenbuch",
-      "fbFahrtenExportCsv",
-      "fbFahrtenExportProt",
-      "fbFahrtenExportVerz",
-      "fbFahrtenRefresh",
-      "fbReportRefresh",
-      "fbVehicleAddBtn",
-      "feSaveBtn",
-      "fsAddVehicleBtn",
-      "fsSaveBtn",
-      "fussstatus",
-      "hours",
-      "kunden",
-      "mahnwesen",
-      "notizen",
-      "patientDetailModal",
-      "podologie-billing",
-      "rechnungen",
-      "rezeptModal",
-      "services",
-      "settings",
-      "statistik",
-      "team",
-      "ueberblick",
-      "vehEditSaveBtn",
-      "verordnungen",
-      "vorlagen",
-      "warteliste"
-     ],
-     "uiPfad": [
-      "ortak yardımcı — 38 modülden çağrılıyor"
-     ]
-    },
-    {
-     "name": "loadEmpDaySchedule",
-     "file": "dashboard.js",
-     "start": 9535,
+     "start": 1472,
      "module": [
       "abrechnung",
       "anamnese",
@@ -4424,7 +4377,7 @@
     {
      "name": "loadLeads",
      "file": "dashboard.js",
-     "start": 6563,
+     "start": 6566,
      "module": [
       "abrechnung",
       "anamnese",
@@ -4472,7 +4425,7 @@
     {
      "name": "loadScheduleBookings",
      "file": "dashboard.js",
-     "start": 1226,
+     "start": 1228,
      "module": [
       "abrechnung",
       "anamnese",
@@ -5118,7 +5071,7 @@
     {
      "name": "renderDayView",
      "file": "dashboard.js",
-     "start": 1835,
+     "start": 1838,
      "module": [
       "abrechnung",
       "anamnese",
@@ -5166,7 +5119,7 @@
     {
      "name": "renderGapsForDate",
      "file": "dashboard.js",
-     "start": 1149,
+     "start": 1151,
      "module": [
       "abrechnung",
       "anamnese",
@@ -5262,7 +5215,7 @@
     {
      "name": "renderOverviewMonthly",
      "file": "dashboard.js",
-     "start": 12098,
+     "start": 12034,
      "module": [
       "abrechnung",
       "anamnese",
@@ -5310,7 +5263,7 @@
     {
      "name": "renderOverviewWeekly",
      "file": "dashboard.js",
-     "start": 12003,
+     "start": 11939,
      "module": [
       "abrechnung",
       "anamnese",
@@ -5857,6 +5810,54 @@
      ]
     },
     {
+     "name": "zeigeMitarbeiterTag",
+     "file": "module/mitarbeiter-tagesplan.js",
+     "start": 25,
+     "module": [
+      "abrechnung",
+      "anamnese",
+      "anfragen",
+      "b2b",
+      "b2c",
+      "bkActionArrivedBtn",
+      "bkActionFahrtEndBtn",
+      "bkActionFahrtStartBtn",
+      "bkActionHbCopyBtn",
+      "doctors",
+      "fahrtenbuch",
+      "fbFahrtenExportCsv",
+      "fbFahrtenExportProt",
+      "fbFahrtenExportVerz",
+      "fbFahrtenRefresh",
+      "fbReportRefresh",
+      "fbVehicleAddBtn",
+      "feSaveBtn",
+      "fsAddVehicleBtn",
+      "fsSaveBtn",
+      "fussstatus",
+      "hours",
+      "kunden",
+      "mahnwesen",
+      "notizen",
+      "patientDetailModal",
+      "podologie-billing",
+      "rechnungen",
+      "rezeptModal",
+      "services",
+      "settings",
+      "statistik",
+      "team",
+      "ueberblick",
+      "vehEditSaveBtn",
+      "verordnungen",
+      "vorlagen",
+      "warteliste"
+     ],
+     "uiPfad": [
+      "ortak yardımcı — 38 modülden çağrılıyor"
+     ]
+    },
+    {
      "name": "zeigeTerminOffenDialog",
      "file": "module/verordnung-einheiten.js",
      "start": 327,
@@ -6079,7 +6080,7 @@
     {
      "name": "handleSessionDrop",
      "file": "dashboard.js",
-     "start": 2853,
+     "start": 2856,
      "module": [
       "abrechnung",
       "anamnese",
@@ -6130,7 +6131,7 @@
     {
      "name": "handleTerminStarten",
      "file": "dashboard.js",
-     "start": 3306,
+     "start": 3309,
      "module": [],
      "uiPfad": [],
      "ops": [
@@ -6140,7 +6141,7 @@
     {
      "name": "initBkGroupPatientAutocomplete",
      "file": "dashboard.js",
-     "start": 3795,
+     "start": 3798,
      "module": [
       "abrechnung",
       "anamnese",
@@ -6221,7 +6222,7 @@
     {
      "name": "loadGroupParticipants",
      "file": "dashboard.js",
-     "start": 3680,
+     "start": 3683,
      "module": [
       "abrechnung",
       "anamnese",
@@ -6323,7 +6324,7 @@
     {
      "name": "markArrivedHandler",
      "file": "dashboard.js",
-     "start": 3172,
+     "start": 3175,
      "module": [],
      "uiPfad": [],
      "ops": [
@@ -6455,7 +6456,7 @@
     {
      "name": "openBookingActionModal",
      "file": "dashboard.js",
-     "start": 2360,
+     "start": 2363,
      "module": [
       "abrechnung",
       "anamnese",
@@ -6557,7 +6558,7 @@
     {
      "name": "saveFahrtEndHandler",
      "file": "dashboard.js",
-     "start": 3216,
+     "start": 3219,
      "module": [],
      "uiPfad": [],
      "ops": [
@@ -6567,7 +6568,7 @@
     {
      "name": "saveFahrtStartHandler",
      "file": "dashboard.js",
-     "start": 3094,
+     "start": 3097,
      "module": [],
      "uiPfad": [],
      "ops": [
@@ -6651,6 +6652,7 @@
     "module/fussbefund.js",
     "module/kalender-monat.js",
     "module/kalender-woche.js",
+    "module/mitarbeiter-tagesplan.js",
     "module/naechste-termine.js",
     "module/patient-termine.js",
     "module/patientenkarte.js",
@@ -6816,7 +6818,7 @@
     {
      "name": "loadEmpHours",
      "file": "dashboard.js",
-     "start": 9595,
+     "start": 9531,
      "module": [
       "abrechnung",
       "anamnese",
@@ -6868,7 +6870,7 @@
     {
      "name": "renderHoursGrid",
      "file": "dashboard.js",
-     "start": 8486,
+     "start": 8489,
      "module": [
       "abrechnung",
       "anamnese",
@@ -6998,7 +7000,7 @@
     {
      "name": "bootBusinessSwitcher",
      "file": "dashboard.js",
-     "start": 13368,
+     "start": 13304,
      "module": [],
      "uiPfad": []
     },
@@ -7184,7 +7186,7 @@
     {
      "name": "deleteBusiness",
      "file": "dashboard.js",
-     "start": 13701,
+     "start": 13637,
      "module": [
       "abrechnung",
       "anamnese",
@@ -7316,7 +7318,7 @@
     {
      "name": "toggleStandortDay",
      "file": "dashboard.js",
-     "start": 8462,
+     "start": 8465,
      "module": [
       "abrechnung",
       "anamnese",
@@ -7367,7 +7369,7 @@
     {
      "name": "wireBusinessModal",
      "file": "dashboard.js",
-     "start": 13618,
+     "start": 13554,
      "module": [
       "abrechnung",
       "anamnese",
@@ -7512,7 +7514,7 @@
     {
      "name": "openEmpDetail",
      "file": "dashboard.js",
-     "start": 9310,
+     "start": 9300,
      "module": [
       "abrechnung",
       "anamnese",
@@ -7562,7 +7564,7 @@
     {
      "name": "loadSettings",
      "file": "dashboard.js",
-     "start": 10309,
+     "start": 10245,
      "module": [
       "abrechnung",
       "anamnese",
@@ -8200,7 +8202,7 @@
     {
      "name": "renderHoursMiniCal",
      "file": "dashboard.js",
-     "start": 8579,
+     "start": 8582,
      "module": [
       "abrechnung",
       "anamnese",
@@ -8349,7 +8351,7 @@
     {
      "name": "saveSpecialDays",
      "file": "dashboard.js",
-     "start": 8632,
+     "start": 8635,
      "module": [],
      "uiPfad": [],
      "ops": [
@@ -8495,7 +8497,7 @@
     {
      "name": "loadDataSharing",
      "file": "dashboard.js",
-     "start": 13822,
+     "start": 13758,
      "module": [],
      "uiPfad": []
     }
@@ -8504,7 +8506,7 @@
     {
      "name": "saveDataSharing",
      "file": "dashboard.js",
-     "start": 13464,
+     "start": 13400,
      "module": [],
      "uiPfad": [],
      "ops": [
@@ -8816,7 +8818,7 @@
     {
      "name": "loadVorlagenPanel",
      "file": "dashboard.js",
-     "start": 10574,
+     "start": 10510,
      "module": [
       "abrechnung",
       "anamnese",
@@ -8864,7 +8866,7 @@
     {
      "name": "openVorlagenEdit",
      "file": "dashboard.js",
-     "start": 11017,
+     "start": 10953,
      "module": [
       "abrechnung",
       "anamnese",
@@ -8914,7 +8916,7 @@
     {
      "name": "_enterAnsichtEditMode",
      "file": "dashboard.js",
-     "start": 10935,
+     "start": 10871,
      "module": [
       "abrechnung",
       "anamnese",
@@ -8965,7 +8967,7 @@
     {
      "name": "commit",
      "file": "dashboard.js",
-     "start": 11167,
+     "start": 11103,
      "module": [
       "abrechnung",
       "anamnese",
@@ -9016,7 +9018,7 @@
     {
      "name": "deleteVorlage",
      "file": "dashboard.js",
-     "start": 11135,
+     "start": 11071,
      "module": [
       "abrechnung",
       "anamnese",
@@ -9067,7 +9069,7 @@
     {
      "name": "duplicateVorlage",
      "file": "dashboard.js",
-     "start": 11144,
+     "start": 11080,
      "module": [
       "abrechnung",
       "anamnese",
@@ -9118,7 +9120,7 @@
     {
      "name": "openVorlagenAnsicht",
      "file": "dashboard.js",
-     "start": 10845,
+     "start": 10781,
      "module": [
       "abrechnung",
       "anamnese",
@@ -9169,7 +9171,7 @@
     {
      "name": "saveVorlage",
      "file": "dashboard.js",
-     "start": 11105,
+     "start": 11041,
      "module": [],
      "uiPfad": [],
      "ops": [
@@ -9180,7 +9182,7 @@
     {
      "name": "seedDefaultVorlagen",
      "file": "dashboard.js",
-     "start": 11191,
+     "start": 11127,
      "module": [],
      "uiPfad": [],
      "ops": [
@@ -9241,7 +9243,7 @@
     {
      "name": "startVorlagenInlineRename",
      "file": "dashboard.js",
-     "start": 11160,
+     "start": 11096,
      "module": [
       "abrechnung",
       "anamnese",
@@ -9414,7 +9416,7 @@
     {
      "name": "loadPatientDetailMails",
      "file": "dashboard.js",
-     "start": 7301,
+     "start": 7304,
      "module": [
       "abrechnung",
       "anamnese",
@@ -9592,7 +9594,7 @@
     {
      "name": "loadEmpPermissions",
      "file": "dashboard.js",
-     "start": 9114,
+     "start": 9104,
      "module": [
       "abrechnung",
       "anamnese",
@@ -9640,7 +9642,7 @@
     {
      "name": "loadTeam",
      "file": "dashboard.js",
-     "start": 8735,
+     "start": 8738,
      "module": [
       "abrechnung",
       "anamnese",
@@ -9783,7 +9785,7 @@
     {
      "name": "renderEmpStandortList",
      "file": "dashboard.js",
-     "start": 9156,
+     "start": 9146,
      "module": [
       "abrechnung",
       "anamnese",
@@ -9835,7 +9837,7 @@
     {
      "name": "renderOtherStandortEmps",
      "file": "dashboard.js",
-     "start": 9009,
+     "start": 8999,
      "module": [
       "abrechnung",
       "anamnese",
@@ -9886,7 +9888,7 @@
     {
      "name": "saveEmpPermissions",
      "file": "dashboard.js",
-     "start": 9257,
+     "start": 9247,
      "module": [
       "abrechnung",
       "anamnese",
@@ -10012,7 +10014,7 @@
     {
      "name": "loadEmpPermissions",
      "file": "dashboard.js",
-     "start": 9114,
+     "start": 9104,
      "module": [
       "abrechnung",
       "anamnese",
@@ -10060,7 +10062,7 @@
     {
      "name": "renderEmpStandortList",
      "file": "dashboard.js",
-     "start": 9156,
+     "start": 9146,
      "module": [
       "abrechnung",
       "anamnese",
@@ -10108,7 +10110,7 @@
     {
      "name": "renderOtherStandortEmps",
      "file": "dashboard.js",
-     "start": 9009,
+     "start": 8999,
      "module": [
       "abrechnung",
       "anamnese",
@@ -10236,7 +10238,7 @@
     {
      "name": "renderEmpPermGrid",
      "file": "dashboard.js",
-     "start": 9223,
+     "start": 9213,
      "module": [
       "abrechnung",
       "anamnese",
@@ -10296,7 +10298,7 @@
     {
      "name": "saveEmpPermissions",
      "file": "dashboard.js",
-     "start": 9257,
+     "start": 9247,
      "module": [
       "abrechnung",
       "anamnese",
@@ -10512,7 +10514,7 @@
     {
      "name": "openBookingFromRxPreset",
      "file": "dashboard.js",
-     "start": 14132,
+     "start": 14068,
      "module": [],
      "uiPfad": []
     }
@@ -10531,7 +10533,7 @@
     {
      "name": "loadEmpServices",
      "file": "dashboard.js",
-     "start": 9687,
+     "start": 9623,
      "module": [
       "abrechnung",
       "anamnese",
@@ -11021,7 +11023,7 @@
     {
      "name": "loadActivityFeed",
      "file": "dashboard.js",
-     "start": 1470,
+     "start": 1472,
      "module": [
       "abrechnung",
       "anamnese",
@@ -11069,7 +11071,7 @@
     {
      "name": "loadFbFahrten",
      "file": "dashboard.js",
-     "start": 14769,
+     "start": 14705,
      "module": [
       "abrechnung",
       "anamnese",
@@ -11119,7 +11121,7 @@
     {
      "name": "saveFahrtEndHandler",
      "file": "dashboard.js",
-     "start": 3216,
+     "start": 3219,
      "module": [],
      "uiPfad": [],
      "ops": [
@@ -11129,7 +11131,7 @@
     {
      "name": "saveFahrtStartHandler",
      "file": "dashboard.js",
-     "start": 3094,
+     "start": 3097,
      "module": [],
      "uiPfad": [],
      "ops": [
@@ -11255,7 +11257,7 @@
     {
      "name": "loadFeedbacks",
      "file": "dashboard.js",
-     "start": 12255,
+     "start": 12191,
      "module": [
       "abrechnung",
       "anamnese",
@@ -11372,7 +11374,7 @@
     {
      "name": "renderEmpPermGrid",
      "file": "dashboard.js",
-     "start": 9223,
+     "start": 9213,
      "module": [
       "abrechnung",
       "anamnese",
@@ -11420,7 +11422,7 @@
     {
      "name": "saveEmpPermissions",
      "file": "dashboard.js",
-     "start": 9257,
+     "start": 9247,
      "module": [
       "abrechnung",
       "anamnese",
@@ -11890,7 +11892,7 @@
     {
      "name": "loadActivityFeed",
      "file": "dashboard.js",
-     "start": 1470,
+     "start": 1472,
      "module": [
       "abrechnung",
       "anamnese",
@@ -11938,7 +11940,7 @@
     {
      "name": "loadPatientDetailRechnungen",
      "file": "dashboard.js",
-     "start": 7363,
+     "start": 7366,
      "module": [
       "abrechnung",
       "anamnese",
@@ -11986,7 +11988,7 @@
     {
      "name": "loadRechnungen",
      "file": "dashboard.js",
-     "start": 12327,
+     "start": 12263,
      "module": [
       "abrechnung",
       "anamnese",
@@ -12289,7 +12291,7 @@
     {
      "name": "saveInvoice",
      "file": "dashboard.js",
-     "start": 12494,
+     "start": 12430,
      "module": [],
      "uiPfad": [],
      "ops": [
@@ -12500,7 +12502,7 @@
     {
      "name": "ladeKostentraegerNamen",
      "file": "dashboard.js",
-     "start": 14383,
+     "start": 14319,
      "module": [
       "abrechnung",
       "anamnese",
@@ -12850,7 +12852,7 @@
     {
      "name": "loadKkList",
      "file": "dashboard.js",
-     "start": 14268,
+     "start": 14204,
      "module": [
       "abrechnung",
       "anamnese",
@@ -13135,7 +13137,7 @@
     {
      "name": "handleSessionDrop",
      "file": "dashboard.js",
-     "start": 2853,
+     "start": 2856,
      "module": [
       "abrechnung",
       "anamnese",
@@ -13190,7 +13192,7 @@
     {
      "name": "initBkCustomerAutocomplete",
      "file": "dashboard.js",
-     "start": 4009,
+     "start": 4012,
      "module": [
       "abrechnung",
       "anamnese",
@@ -13238,7 +13240,7 @@
     {
      "name": "initBkGroupPatientAutocomplete",
      "file": "dashboard.js",
-     "start": 3795,
+     "start": 3798,
      "module": [
       "abrechnung",
       "anamnese",
@@ -13286,7 +13288,7 @@
     {
      "name": "initCalRightPanel",
      "file": "dashboard.js",
-     "start": 2760,
+     "start": 2763,
      "module": [
       "abrechnung",
       "anamnese",
@@ -13334,7 +13336,7 @@
     {
      "name": "initWlPatientAutocomplete",
      "file": "dashboard.js",
-     "start": 15982,
+     "start": 15918,
      "module": [],
      "uiPfad": []
     },
@@ -13938,7 +13940,7 @@
     {
      "name": "loadActivityFeed",
      "file": "dashboard.js",
-     "start": 1470,
+     "start": 1472,
      "module": [
       "abrechnung",
       "anamnese",
@@ -14034,7 +14036,7 @@
     {
      "name": "loadB2C",
      "file": "dashboard.js",
-     "start": 9937,
+     "start": 9873,
      "module": [
       "abrechnung",
       "anamnese",
@@ -14082,7 +14084,7 @@
     {
      "name": "loadBkLeads",
      "file": "dashboard.js",
-     "start": 4019,
+     "start": 4022,
      "module": [
       "abrechnung",
       "anamnese",
@@ -14130,7 +14132,7 @@
     {
      "name": "loadInvPatients",
      "file": "dashboard.js",
-     "start": 12356,
+     "start": 12292,
      "module": [
       "abrechnung",
       "anamnese",
@@ -14178,7 +14180,7 @@
     {
      "name": "loadLeads",
      "file": "dashboard.js",
-     "start": 6563,
+     "start": 6566,
      "module": [
       "abrechnung",
       "anamnese",
@@ -14226,7 +14228,7 @@
     {
      "name": "loadNotizen",
      "file": "dashboard.js",
-     "start": 11626,
+     "start": 11562,
      "module": [
       "abrechnung",
       "anamnese",
@@ -14274,7 +14276,7 @@
     {
      "name": "loadPatientDetailMails",
      "file": "dashboard.js",
-     "start": 7301,
+     "start": 7304,
      "module": [
       "abrechnung",
       "anamnese",
@@ -14487,7 +14489,7 @@
     {
      "name": "openBookingActionModal",
      "file": "dashboard.js",
-     "start": 2360,
+     "start": 2363,
      "module": [
       "abrechnung",
       "anamnese",
@@ -14535,7 +14537,7 @@
     {
      "name": "openBookingModal",
      "file": "dashboard.js",
-     "start": 3919,
+     "start": 3922,
      "module": [
       "abrechnung",
       "anamnese",
@@ -14686,7 +14688,7 @@
     {
      "name": "renderBkActionFahrtState",
      "file": "dashboard.js",
-     "start": 2951,
+     "start": 2954,
      "module": [
       "abrechnung",
       "anamnese",
@@ -14734,7 +14736,7 @@
     {
      "name": "saveFahrtEndHandler",
      "file": "dashboard.js",
-     "start": 3216,
+     "start": 3219,
      "module": [],
      "uiPfad": []
     },
@@ -14921,7 +14923,7 @@
     {
      "name": "handleDirectAusfallrechnung",
      "file": "dashboard.js",
-     "start": 3429,
+     "start": 3432,
      "module": [],
      "uiPfad": [],
      "ops": [
@@ -14982,7 +14984,7 @@
     {
      "name": "initSchnellerfassung",
      "file": "dashboard.js",
-     "start": 15710,
+     "start": 15646,
      "module": [],
      "uiPfad": [],
      "ops": [
@@ -15013,7 +15015,7 @@
     {
      "name": "maybeOfferAppointmentConfirmEmail",
      "file": "dashboard.js",
-     "start": 6078,
+     "start": 6081,
      "module": [],
      "uiPfad": [],
      "ops": [
@@ -15496,7 +15498,7 @@
     {
      "name": "refreshMessreihen",
      "file": "dashboard.js",
-     "start": 7093,
+     "start": 7096,
      "module": [
       "abrechnung",
       "anamnese",
@@ -15598,7 +15600,7 @@
     {
      "name": "saveMessung",
      "file": "dashboard.js",
-     "start": 7217,
+     "start": 7220,
      "module": [
       "abrechnung",
       "anamnese",
@@ -16012,7 +16014,7 @@
     {
      "name": "loadVisibilityMatrix",
      "file": "dashboard.js",
-     "start": 593,
+     "start": 595,
      "module": [
       "abrechnung",
       "anamnese",
@@ -17178,7 +17180,7 @@
     {
      "name": "loadActivityFeed",
      "file": "dashboard.js",
-     "start": 1470,
+     "start": 1472,
      "module": [
       "abrechnung",
       "anamnese",
@@ -17226,7 +17228,7 @@
     {
      "name": "loadPatientDetailNotes",
      "file": "dashboard.js",
-     "start": 7276,
+     "start": 7279,
      "module": [
       "abrechnung",
       "anamnese",
@@ -17274,7 +17276,7 @@
     {
      "name": "openBookingActionModal",
      "file": "dashboard.js",
-     "start": 2360,
+     "start": 2363,
      "module": [
       "abrechnung",
       "anamnese",
@@ -19472,7 +19474,7 @@
     {
      "name": "decorateBookingTitleWithSession",
      "file": "dashboard.js",
-     "start": 5969,
+     "start": 5972,
      "module": [
       "abrechnung",
       "anamnese",
@@ -19623,7 +19625,7 @@
     {
      "name": "loadRxSessionsPanel",
      "file": "dashboard.js",
-     "start": 4972,
+     "start": 4975,
      "module": [
       "abrechnung",
       "anamnese",
@@ -20022,7 +20024,7 @@
     {
      "name": "handleSessionDrop",
      "file": "dashboard.js",
-     "start": 2853,
+     "start": 2856,
      "module": [
       "abrechnung",
       "anamnese",
@@ -20083,7 +20085,7 @@
     {
      "name": "linkBookingsToPrescriptionSessions",
      "file": "dashboard.js",
-     "start": 5982,
+     "start": 5985,
      "module": [],
      "uiPfad": [],
      "ops": [
@@ -21311,14 +21313,14 @@
     {
      "name": "linkBookingsToPrescriptionSessions",
      "file": "dashboard.js",
-     "start": 5982,
+     "start": 5985,
      "module": [],
      "uiPfad": []
     },
     {
      "name": "loadPatientDetailRezepte",
      "file": "dashboard.js",
-     "start": 6734,
+     "start": 6737,
      "module": [
       "abrechnung",
       "anamnese",
@@ -21366,7 +21368,7 @@
     {
      "name": "loadPatRxTable",
      "file": "dashboard.js",
-     "start": 16577,
+     "start": 16513,
      "module": [
       "abrechnung",
       "anamnese",
@@ -21414,7 +21416,7 @@
     {
      "name": "loadRxSessionsPanel",
      "file": "dashboard.js",
-     "start": 4972,
+     "start": 4975,
      "module": [
       "abrechnung",
       "anamnese",
@@ -21606,7 +21608,7 @@
     {
      "name": "oeffneZaaVerordnung",
      "file": "dashboard.js",
-     "start": 14504,
+     "start": 14440,
      "module": [],
      "uiPfad": []
     },
@@ -21661,7 +21663,7 @@
     {
      "name": "openBookingActionModal",
      "file": "dashboard.js",
-     "start": 2360,
+     "start": 2363,
      "module": [
       "abrechnung",
       "anamnese",
@@ -21929,7 +21931,7 @@
     {
      "name": "therapeutName",
      "file": "dashboard.js",
-     "start": 6354,
+     "start": 6357,
      "module": [],
      "uiPfad": []
     },
@@ -22263,7 +22265,7 @@
     {
      "name": "flipAbrechnungStatus",
      "file": "dashboard.js",
-     "start": 6955,
+     "start": 6958,
      "module": [
       "abrechnung",
       "anamnese",
@@ -22314,7 +22316,7 @@
     {
      "name": "kassiereZuzahlung",
      "file": "dashboard.js",
-     "start": 5824,
+     "start": 5827,
      "module": [
       "abrechnung",
       "anamnese",
@@ -22548,7 +22550,7 @@
     {
      "name": "storniereZuzahlung",
      "file": "dashboard.js",
-     "start": 5899,
+     "start": 5902,
      "module": [],
      "uiPfad": [],
      "ops": [
@@ -22558,7 +22560,7 @@
     {
      "name": "triggerStorno",
      "file": "dashboard.js",
-     "start": 15161,
+     "start": 15097,
      "module": [],
      "uiPfad": [],
      "ops": [
@@ -22901,7 +22903,7 @@
     {
      "name": "handleDirectAusfallrechnung",
      "file": "dashboard.js",
-     "start": 3429,
+     "start": 3432,
      "module": [],
      "uiPfad": []
     },
@@ -23201,14 +23203,14 @@
     {
      "name": "loadAusfallConfig",
      "file": "dashboard.js",
-     "start": 515,
+     "start": 517,
      "module": [],
      "uiPfad": []
     },
     {
      "name": "loadFahrtenbuchPanel",
      "file": "dashboard.js",
-     "start": 14717,
+     "start": 14653,
      "module": [
       "abrechnung",
       "anamnese",
@@ -23256,7 +23258,7 @@
     {
      "name": "loadFbFahrten",
      "file": "dashboard.js",
-     "start": 14769,
+     "start": 14705,
      "module": [
       "abrechnung",
       "anamnese",
@@ -23304,7 +23306,7 @@
     {
      "name": "loadFbReports",
      "file": "dashboard.js",
-     "start": 15071,
+     "start": 15007,
      "module": [
       "abrechnung",
       "anamnese",
@@ -23352,7 +23354,7 @@
     {
      "name": "loadHoursPanel",
      "file": "dashboard.js",
-     "start": 8377,
+     "start": 8380,
      "module": [
       "abrechnung",
       "anamnese",
@@ -23407,7 +23409,7 @@
     {
      "name": "loadTeam",
      "file": "dashboard.js",
-     "start": 8735,
+     "start": 8738,
      "module": [
       "abrechnung",
       "anamnese",
@@ -23634,7 +23636,7 @@
     {
      "name": "proceedToOwnerCheck",
      "file": "dashboard.js",
-     "start": 3462,
+     "start": 3465,
      "module": [],
      "uiPfad": []
     },
@@ -23655,7 +23657,7 @@
     {
      "name": "renderOtherStandortEmps",
      "file": "dashboard.js",
-     "start": 9009,
+     "start": 8999,
      "module": [
       "abrechnung",
       "anamnese",
@@ -23710,7 +23712,7 @@
     {
      "name": "renderSidebar",
      "file": "dashboard.js",
-     "start": 636,
+     "start": 638,
      "module": [
       "abrechnung",
       "anamnese",
@@ -23835,7 +23837,7 @@
     {
      "name": "saveEmployee",
      "file": "dashboard.js",
-     "start": 11802,
+     "start": 11738,
      "module": [],
      "uiPfad": []
     },
@@ -24090,7 +24092,7 @@
     {
      "name": "ensureBookingSlug",
      "file": "dashboard.js",
-     "start": 11416,
+     "start": 11352,
      "module": [],
      "uiPfad": [],
      "ops": [
@@ -24100,7 +24102,7 @@
     {
      "name": "ensureClinicLocation",
      "file": "dashboard.js",
-     "start": 4508,
+     "start": 4511,
      "module": [],
      "uiPfad": [],
      "ops": [
@@ -24110,7 +24112,7 @@
     {
      "name": "ensureCompanyCode",
      "file": "dashboard.js",
-     "start": 11399,
+     "start": 11335,
      "module": [],
      "uiPfad": [],
      "ops": [
@@ -24130,7 +24132,7 @@
     {
      "name": "initAnfragenPanel",
      "file": "dashboard.js",
-     "start": 17264,
+     "start": 17200,
      "module": [
       "abrechnung",
       "anamnese",
@@ -24272,7 +24274,7 @@
     {
      "name": "openEmpDetail",
      "file": "dashboard.js",
-     "start": 9310,
+     "start": 9300,
      "module": [
       "abrechnung",
       "anamnese",
@@ -24323,7 +24325,7 @@
     {
      "name": "openStripePortal",
      "file": "dashboard.js",
-     "start": 1672,
+     "start": 1674,
      "module": [],
      "uiPfad": [],
      "ops": [
@@ -25330,7 +25332,7 @@
     {
      "name": "findMatchingServiceId",
      "file": "dashboard.js",
-     "start": 2841,
+     "start": 2844,
      "module": [
       "abrechnung",
       "anamnese",
@@ -25385,7 +25387,7 @@
     {
      "name": "loadEmpServices",
      "file": "dashboard.js",
-     "start": 9687,
+     "start": 9623,
      "module": [
       "abrechnung",
       "anamnese",
@@ -25440,7 +25442,7 @@
     {
      "name": "loadServices",
      "file": "dashboard.js",
-     "start": 7751,
+     "start": 7754,
      "module": [
       "abrechnung",
       "anamnese",
@@ -25687,7 +25689,7 @@
     {
      "name": "updateBkDuration",
      "file": "dashboard.js",
-     "start": 4305,
+     "start": 4308,
      "module": [
       "abrechnung",
       "anamnese",
@@ -25751,7 +25753,7 @@
     {
      "name": "autoSeedGkvServices",
      "file": "dashboard.js",
-     "start": 7772,
+     "start": 7775,
      "module": [
       "abrechnung",
       "anamnese",
@@ -25802,7 +25804,7 @@
     {
      "name": "ensureBlankoBonusServices",
      "file": "dashboard.js",
-     "start": 6175,
+     "start": 6178,
      "module": [],
      "uiPfad": [],
      "ops": [
@@ -25813,7 +25815,7 @@
     {
      "name": "migratePodologieLegacyServices",
      "file": "dashboard.js",
-     "start": 7959,
+     "start": 7962,
      "module": [
       "abrechnung",
       "anamnese",
@@ -25927,7 +25929,7 @@
     {
      "name": "renderServices",
      "file": "dashboard.js",
-     "start": 8148,
+     "start": 8151,
      "module": [
       "abrechnung",
       "anamnese",
@@ -25990,7 +25992,7 @@
     {
      "name": "wireBusinessModal",
      "file": "dashboard.js",
-     "start": 13618,
+     "start": 13554,
      "module": [
       "abrechnung",
       "anamnese",
@@ -26253,7 +26255,7 @@
     {
      "name": "renderOverview",
      "file": "dashboard.js",
-     "start": 1007,
+     "start": 1009,
      "module": [
       "abrechnung",
       "anamnese",
@@ -26771,7 +26773,7 @@
     {
      "name": "loadEmpServices",
      "file": "dashboard.js",
-     "start": 9687,
+     "start": 9623,
      "module": [
       "abrechnung",
       "anamnese",
@@ -26876,7 +26878,7 @@
     {
      "name": "loadEmpCertificates",
      "file": "dashboard.js",
-     "start": 9773,
+     "start": 9709,
      "module": [
       "abrechnung",
       "anamnese",
@@ -26989,10 +26991,12 @@
     "api-backend/booking/slot-parameter.test.js",
     "api-backend/dsgvo/klassifikation.js",
     "api-backend/dsgvo/loeschen.js",
+    "module/abwesenheit-rechte.test.js",
     "module/abwesenheit.test.js",
     "module/kalender-monat.test.js",
     "module/kalender-woche.test.js",
     "module/mein-urlaub.test.js",
+    "tools/browser-probe/abwesenheit-rechte-probe.mjs",
     "tools/browser-probe/render-probe.html"
    ],
    "register": true,
@@ -27050,6 +27054,54 @@
      ]
     },
     {
+     "name": "ausTabelle",
+     "file": "module/abwesenheit.js",
+     "start": 52,
+     "module": [
+      "abrechnung",
+      "anamnese",
+      "anfragen",
+      "b2b",
+      "b2c",
+      "bkActionArrivedBtn",
+      "bkActionFahrtEndBtn",
+      "bkActionFahrtStartBtn",
+      "bkActionHbCopyBtn",
+      "doctors",
+      "fahrtenbuch",
+      "fbFahrtenExportCsv",
+      "fbFahrtenExportProt",
+      "fbFahrtenExportVerz",
+      "fbFahrtenRefresh",
+      "fbReportRefresh",
+      "fbVehicleAddBtn",
+      "feSaveBtn",
+      "fsAddVehicleBtn",
+      "fsSaveBtn",
+      "fussstatus",
+      "hours",
+      "kunden",
+      "mahnwesen",
+      "notizen",
+      "patientDetailModal",
+      "podologie-billing",
+      "rechnungen",
+      "rezeptModal",
+      "services",
+      "settings",
+      "statistik",
+      "team",
+      "ueberblick",
+      "vehEditSaveBtn",
+      "verordnungen",
+      "vorlagen",
+      "warteliste"
+     ],
+     "uiPfad": [
+      "ortak yardımcı — 38 modülden çağrılıyor"
+     ]
+    },
+    {
      "name": "horizonDays",
      "file": "api-backend/server.js",
      "start": 1791,
@@ -27057,9 +27109,9 @@
      "uiPfad": []
     },
     {
-     "name": "ladeAbwesenheiten",
+     "name": "ladeAbwesenheitenMitStatus",
      "file": "module/abwesenheit.js",
-     "start": 43,
+     "start": 49,
      "module": [
       "abrechnung",
       "anamnese",
@@ -27201,57 +27253,9 @@
      ]
     },
     {
-     "name": "loadEmpDaySchedule",
-     "file": "dashboard.js",
-     "start": 9535,
-     "module": [
-      "abrechnung",
-      "anamnese",
-      "anfragen",
-      "b2b",
-      "b2c",
-      "bkActionArrivedBtn",
-      "bkActionFahrtEndBtn",
-      "bkActionFahrtStartBtn",
-      "bkActionHbCopyBtn",
-      "doctors",
-      "fahrtenbuch",
-      "fbFahrtenExportCsv",
-      "fbFahrtenExportProt",
-      "fbFahrtenExportVerz",
-      "fbFahrtenRefresh",
-      "fbReportRefresh",
-      "fbVehicleAddBtn",
-      "feSaveBtn",
-      "fsAddVehicleBtn",
-      "fsSaveBtn",
-      "fussstatus",
-      "hours",
-      "kunden",
-      "mahnwesen",
-      "notizen",
-      "patientDetailModal",
-      "podologie-billing",
-      "rechnungen",
-      "rezeptModal",
-      "services",
-      "settings",
-      "statistik",
-      "team",
-      "ueberblick",
-      "vehEditSaveBtn",
-      "verordnungen",
-      "vorlagen",
-      "warteliste"
-     ],
-     "uiPfad": [
-      "ortak yardımcı — 38 modülden çağrılıyor"
-     ]
-    },
-    {
      "name": "loadEmpUrlaubSection",
      "file": "dashboard.js",
-     "start": 8925,
+     "start": 8915,
      "module": [
       "abrechnung",
       "anamnese",
@@ -27361,60 +27365,9 @@
    ],
    "schreiber": [
     {
-     "name": "deleteEmpTimeOff",
-     "file": "dashboard.js",
-     "start": 8981,
-     "module": [
-      "abrechnung",
-      "anamnese",
-      "anfragen",
-      "b2b",
-      "b2c",
-      "bkActionArrivedBtn",
-      "bkActionFahrtEndBtn",
-      "bkActionFahrtStartBtn",
-      "bkActionHbCopyBtn",
-      "doctors",
-      "fahrtenbuch",
-      "fbFahrtenExportCsv",
-      "fbFahrtenExportProt",
-      "fbFahrtenExportVerz",
-      "fbFahrtenRefresh",
-      "fbReportRefresh",
-      "fbVehicleAddBtn",
-      "feSaveBtn",
-      "fsAddVehicleBtn",
-      "fsSaveBtn",
-      "fussstatus",
-      "hours",
-      "kunden",
-      "mahnwesen",
-      "notizen",
-      "patientDetailModal",
-      "podologie-billing",
-      "rechnungen",
-      "rezeptModal",
-      "services",
-      "settings",
-      "statistik",
-      "team",
-      "ueberblick",
-      "vehEditSaveBtn",
-      "verordnungen",
-      "vorlagen",
-      "warteliste"
-     ],
-     "uiPfad": [
-      "ortak yardımcı — 38 modülden çağrılıyor"
-     ],
-     "ops": [
-      "delete"
-     ]
-    },
-    {
      "name": "loadTeam",
      "file": "dashboard.js",
-     "start": 8735,
+     "start": 8738,
      "module": [
       "abrechnung",
       "anamnese",
@@ -27463,6 +27416,57 @@
      ]
     },
     {
+     "name": "loescheAbwesenheit",
+     "file": "module/abwesenheit-team.js",
+     "start": 67,
+     "module": [
+      "abrechnung",
+      "anamnese",
+      "anfragen",
+      "b2b",
+      "b2c",
+      "bkActionArrivedBtn",
+      "bkActionFahrtEndBtn",
+      "bkActionFahrtStartBtn",
+      "bkActionHbCopyBtn",
+      "doctors",
+      "fahrtenbuch",
+      "fbFahrtenExportCsv",
+      "fbFahrtenExportProt",
+      "fbFahrtenExportVerz",
+      "fbFahrtenRefresh",
+      "fbReportRefresh",
+      "fbVehicleAddBtn",
+      "feSaveBtn",
+      "fsAddVehicleBtn",
+      "fsSaveBtn",
+      "fussstatus",
+      "hours",
+      "kunden",
+      "mahnwesen",
+      "notizen",
+      "patientDetailModal",
+      "podologie-billing",
+      "rechnungen",
+      "rezeptModal",
+      "services",
+      "settings",
+      "statistik",
+      "team",
+      "ueberblick",
+      "vehEditSaveBtn",
+      "verordnungen",
+      "vorlagen",
+      "warteliste"
+     ],
+     "uiPfad": [
+      "ortak yardımcı — 38 modülden çağrılıyor"
+     ],
+     "ops": [
+      "delete"
+     ]
+    },
+    {
      "name": "mountEhemalige",
      "file": "module/ehemalige-mitarbeiter.js",
      "start": 87,
@@ -27475,7 +27479,7 @@
     {
      "name": "openEmpDetail",
      "file": "dashboard.js",
-     "start": 9310,
+     "start": 9300,
      "module": [
       "abrechnung",
       "anamnese",
@@ -27528,6 +27532,7 @@
     "api-backend/booking/termin-planung.js",
     "api-backend/server.js",
     "dashboard.js",
+    "module/abwesenheit-team.js",
     "module/abwesenheit.js",
     "module/ehemalige-mitarbeiter.js",
     "module/mein-urlaub.js",
@@ -27650,7 +27655,7 @@
     {
      "name": "loadPatientDetailUeberweisung",
      "file": "dashboard.js",
-     "start": 7339,
+     "start": 7342,
      "module": [
       "abrechnung",
       "anamnese",
@@ -27905,14 +27910,14 @@
     {
      "name": "bootBusinessSwitcher",
      "file": "dashboard.js",
-     "start": 13368,
+     "start": 13304,
      "module": [],
      "uiPfad": []
     },
     {
      "name": "bootScheduleViewToggle",
      "file": "dashboard.js",
-     "start": 11872,
+     "start": 11808,
      "module": [],
      "uiPfad": []
     }
@@ -27921,7 +27926,7 @@
     {
      "name": "saveUserPref",
      "file": "dashboard.js",
-     "start": 11951,
+     "start": 11887,
      "module": [
       "abrechnung",
       "anamnese",
@@ -27972,7 +27977,7 @@
     {
      "name": "switchBusiness",
      "file": "dashboard.js",
-     "start": 13780,
+     "start": 13716,
      "module": [],
      "uiPfad": [],
      "ops": [
@@ -28052,21 +28057,21 @@
     {
      "name": "loadVehiclesForPicker",
      "file": "dashboard.js",
-     "start": 3054,
+     "start": 3057,
      "module": [],
      "uiPfad": []
     },
     {
      "name": "saveFahrtEndHandler",
      "file": "dashboard.js",
-     "start": 3216,
+     "start": 3219,
      "module": [],
      "uiPfad": []
     },
     {
      "name": "saveFahrtStartHandler",
      "file": "dashboard.js",
-     "start": 3094,
+     "start": 3097,
      "module": [],
      "uiPfad": []
     }
@@ -28075,7 +28080,7 @@
     {
      "name": "loadFbVehicles",
      "file": "dashboard.js",
-     "start": 14913,
+     "start": 14849,
      "module": [
       "abrechnung",
       "anamnese",
@@ -28126,7 +28131,7 @@
     {
      "name": "saveVehicleEditCore",
      "file": "dashboard.js",
-     "start": 15025,
+     "start": 14961,
      "module": [],
      "uiPfad": [],
      "ops": [
@@ -28267,7 +28272,7 @@
     {
      "name": "loadWarteliste",
      "file": "dashboard.js",
-     "start": 15875,
+     "start": 15811,
      "module": [
       "abrechnung",
       "anamnese",
@@ -28372,7 +28377,7 @@
     {
      "name": "initWlModal",
      "file": "dashboard.js",
-     "start": 16016,
+     "start": 15952,
      "module": [],
      "uiPfad": [],
      "ops": [
@@ -29104,7 +29109,7 @@
     {
      "name": "renderGapsForDate",
      "file": "dashboard.js",
-     "start": 1149,
+     "start": 1151,
      "module": [
       "abrechnung",
       "anamnese",
@@ -29152,7 +29157,7 @@
     {
      "name": "renderHoursGrid",
      "file": "dashboard.js",
-     "start": 8486,
+     "start": 8489,
      "module": [
       "abrechnung",
       "anamnese",
@@ -29200,7 +29205,7 @@
     {
      "name": "renderHoursMiniCal",
      "file": "dashboard.js",
-     "start": 8579,
+     "start": 8582,
      "module": [
       "abrechnung",
       "anamnese",
@@ -29309,7 +29314,7 @@
     {
      "name": "loadEmpHours",
      "file": "dashboard.js",
-     "start": 9595,
+     "start": 9531,
      "module": [
       "abrechnung",
       "anamnese",
@@ -29587,7 +29592,7 @@
     {
      "name": "loadPatientDetailRezepte",
      "file": "dashboard.js",
-     "start": 6734,
+     "start": 6737,
      "module": [
       "abrechnung",
       "anamnese",
@@ -29635,7 +29640,7 @@
     {
      "name": "openBookingActionModal",
      "file": "dashboard.js",
-     "start": 2360,
+     "start": 2363,
      "module": [
       "abrechnung",
       "anamnese",
@@ -29737,7 +29742,7 @@
     {
      "name": "wireBefreiungCard",
      "file": "dashboard.js",
-     "start": 7025,
+     "start": 7028,
      "module": [
       "abrechnung",
       "anamnese",

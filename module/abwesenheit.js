@@ -34,47 +34,65 @@ import { berlinTagesgrenzen } from './berlin-datum.js';
  * @typedef {{ employee_id: string, start_date: string, end_date: string, reason?: string | null, note?: string | null, type?: string | null }} AbwesenheitEintrag
  */
 
+const FELDER_MIT_GRUND = 'employee_id,start_date,end_date,reason,note,type';
+// Kollegen: nie reason/note/type in den Browser laden (Art. 9 DSGVO), auch nicht im Rückfall.
+const FELDER_OHNE_GRUND = 'id,employee_id,start_date,end_date';
+
+/**
+ * Wie `ladeAbwesenheiten`, meldet aber zusätzlich, ob die Liste lückenhaft sein kann.
+ * Schlägt die Team-RPC (0131) fehl, liefert der Tabellen-Rückfall nach dem Schließen der
+ * RLS nur noch eigene Zeilen: Kollegen sähen dann fälschlich anwesend aus.
+ * @param {any} supabase
+ * @param {{ empIds: string[], vonISO: string, bisISO: string }} params
+ * @returns {Promise<{ zeilen: AbwesenheitEintrag[], unvollstaendig: boolean }>}
+ */
+export async function ladeAbwesenheitenMitStatus(supabase, { empIds, vonISO, bisISO }) {
+  if (!empIds?.length) return { zeilen: [], unvollstaendig: false };
+  /** @param {string[]} ids @param {string} felder */
+  const ausTabelle = (ids, felder) => supabase.from('time_offs')
+    .select(felder)
+    .in('employee_id', ids)
+    .lte('start_date', bisISO)
+    .gte('end_date', vonISO);
+
+  const offen = empIds.filter(id => grundSichtbar(id));
+  const kollegen = empIds.filter(id => !grundSichtbar(id));
+  /** @type {AbwesenheitEintrag[]} */
+  let zeilen = [];
+  let unvollstaendig = false;
+
+  if (offen.length) {
+    const { data, error } = await ausTabelle(offen, FELDER_MIT_GRUND);
+    if (error) unvollstaendig = true;
+    zeilen = data || [];
+  }
+  if (kollegen.length) {
+    const { data: teamRows, error: rpcErr } = typeof supabase?.rpc === 'function'
+      ? await supabase.rpc('team_abwesenheiten', { p_von: vonISO, p_bis: bisISO })
+      : { data: null, error: true };
+    if (!rpcErr && Array.isArray(teamRows)) {
+      const ziel = new Set(kollegen);
+      zeilen = [...zeilen, ...teamRows.filter(/** @param {AbwesenheitEintrag} r */ r => ziel.has(r.employee_id))];
+    } else {
+      unvollstaendig = true;
+      const { data } = await ausTabelle(kollegen, FELDER_OHNE_GRUND);
+      zeilen = [...zeilen, ...(data || [])];
+    }
+  }
+  return { zeilen, unvollstaendig };
+}
+
 /**
  * Lädt alle Abwesenheiten der Mitarbeiter, die den Zeitraum [von, bis] schneiden.
+ * Eine lückenhafte Liste wird über `setzeAbwesenheitAusfall` sichtbar gemeldet.
  * @param {any} supabase
  * @param {{ empIds: string[], vonISO: string, bisISO: string }} params
  * @returns {Promise<AbwesenheitEintrag[]>}
  */
-export async function ladeAbwesenheiten(supabase, { empIds, vonISO, bisISO }) {
-  if (!empIds?.length) return [];
-  const brauchtTeamRpc = empIds.some(id => !grundSichtbar(id));
-  if (brauchtTeamRpc && typeof supabase?.rpc === 'function') {
-    const { data: teamRows, error: rpcErr } = await supabase.rpc('team_abwesenheiten', {
-      p_von: vonISO,
-      p_bis: bisISO,
-    });
-    if (!rpcErr && Array.isArray(teamRows)) {
-      const zielSet = new Set(empIds);
-      const eigeneIds = empIds.filter(id => grundSichtbar(id));
-      /** @type {AbwesenheitEintrag[]} */
-      let eigeneZeilen = [];
-      if (eigeneIds.length) {
-        const { data: ownData } = await supabase.from('time_offs')
-          .select('id,employee_id,start_date,end_date,reason,note,type')
-          .in('employee_id', eigeneIds)
-          .lte('start_date', bisISO)
-          .gte('end_date', vonISO);
-        eigeneZeilen = ownData || [];
-      }
-      const eigeneSet = new Set(eigeneIds);
-      const kollegenZeilen = teamRows.filter(
-        /** @param {AbwesenheitEintrag} r */
-        r => zielSet.has(r.employee_id) && !eigeneSet.has(r.employee_id)
-      );
-      return [...eigeneZeilen, ...kollegenZeilen];
-    }
-  }
-  const { data } = await supabase.from('time_offs')
-    .select('employee_id,start_date,end_date,reason,note,type')
-    .in('employee_id', empIds)
-    .lte('start_date', bisISO)
-    .gte('end_date', vonISO);
-  return data || [];
+export async function ladeAbwesenheiten(supabase, params) {
+  const { zeilen, unvollstaendig } = await ladeAbwesenheitenMitStatus(supabase, params);
+  if (unvollstaendig) meldeAusfall();
+  return zeilen;
 }
 
 /**
@@ -122,12 +140,32 @@ export function abwesendeMitarbeiterIds(abwesenheiten, tagISO) {
 }
 
 // Kollegen sehen nur „Abwesend": Krankheit ist ein Gesundheitsdatum (legal-de, 31.10.2026).
-// Nur Anzeige. Die Lesegrenze in der Datenbank ist ein eigener Schritt (Physio/PLANUNG-UMSETZUNG.md).
-let grundSichtbar = (/** @type {string} */ _empId) => true;
+// Nur Oberfläche. Die Grenze in der Datenbank ist ein eigener Schritt (Entwurf time_offs_rls_schliessen,
+// Konsey 24.11.2026). Bis die Rolle bekannt ist, gilt: nichts zeigen, nichts ändern.
+let grundSichtbar = (/** @type {string} */ _empId) => false;
+let verwaltenErlaubt = () => false;
+let meldeAusfall = () => {};
 /** @param {(empId: string) => boolean} pruefe */
 export function setzeGrundSichtbar(pruefe) {
   grundSichtbar = pruefe;
 }
+/** Darf die angemeldete Person Einzelheiten (Art, Grund, Saldo) dieser Person sehen? @param {string} empId */
+export function darfAbwesenheitSehen(empId) {
+  return !!grundSichtbar(empId);
+}
+/** Eintragen und Löschen: nur Praxisinhaber (Konsey 24.11.2026). @param {() => boolean} pruefe */
+export function setzeAbwesenheitVerwaltung(pruefe) {
+  verwaltenErlaubt = pruefe;
+}
+export function darfAbwesenheitVerwalten() {
+  return !!verwaltenErlaubt();
+}
+/** @param {() => void} melde */
+export function setzeAbwesenheitAusfall(melde) {
+  meldeAusfall = melde;
+}
+export const ABWESENHEIT_NUR_LEITUNG = 'Abwesenheiten trägt die Praxisleitung ein. Bitte direkt dort melden, bei Krankheit sofort telefonisch.';
+export const ABWESENHEIT_AUSFALL = 'Abwesenheiten konnten nicht vollständig geladen werden. Bitte vor dem Planen nachfragen.';
 
 /** Anzeigetext für einen Eintrag: reason vor note vor Typ-Label. */
 /** @type {Record<string, string>} */
@@ -150,6 +188,7 @@ export function abwesenheitsGrund(abwesenheiten, empId, tagISO) {
 /** @param {{supabase:any,ownerId:string,empId:string,von:string,bis:string,
  * showToast:(meldung:string,art:string)=>void,showConfirmModal:(optionen:object)=>Promise<boolean>|boolean}} deps */
 export async function abwesenheitFreigeben({ supabase, ownerId, empId, von, bis, showToast, showConfirmModal }) {
+  if (!darfAbwesenheitVerwalten()) { showToast(ABWESENHEIT_NUR_LEITUNG, 'error'); return false; }
   const start = berlinTagesgrenzen(von), ende = berlinTagesgrenzen(bis);
   if (!start || !ende || !empId || bis < von) {
     showToast('Bitte Mitarbeiter:in und gültigen Zeitraum wählen. Das Ende darf nicht vor dem Beginn liegen.', 'error');
@@ -173,7 +212,7 @@ export async function abwesenheitFreigeben({ supabase, ownerId, empId, von, bis,
       // Kurz nach dem Rückgabewert öffnen, damit der Aufrufer den time_offs-Eintrag
       // zuerst speichert und sein Eingabe-Modal sauber schließt (kein dashboard.js-Wachstum).
       setTimeout(() => {
-        import('./abwesenheit-termine.js?v=20261124c2')
+        import('./abwesenheit-termine.js?v=20261129ab1')
           .then(({ oeffneAbwesenheitAssistent }) => oeffneAbwesenheitAssistent({
             supabase, ownerId, empId, von, bis, showToast, showConfirmModal,
           }))
