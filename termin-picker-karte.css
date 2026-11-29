@@ -62,7 +62,7 @@ body.dark-mode .tpk-card {
 
 /* Kompakt-Variante für Modals mit etwas engerer Breite */
 .tpk-card--kompakt {
-  grid-template-columns: minmax(200px, 235px) minmax(260px, 1fr) minmax(165px, 195px);
+  grid-template-columns: minmax(245px, 275px) minmax(260px, 1fr) minmax(175px, 210px);
   border-radius: 14px;
   box-shadow: none;
 }
@@ -515,6 +515,11 @@ body.dark-mode .tpk-card {
 }
 
 /* Breite Modal-Hülle für 3-Spalten-Terminkarte im Dashboard (Anfragen, Warteliste, Termin-Modal) */
+#htmlModal .modal {
+  max-width: 520px;
+}
+
+#htmlModal .modal.modal--termin-picker,
 .modal.modal--termin-picker {
   max-width: 920px;
   width: min(920px, calc(100vw - 32px));
@@ -540,8 +545,12 @@ body.dark-mode .tpk-card {
 
 .tpk-inline-pair {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
   gap: 8px;
+}
+
+.tpk-inline-pair .form-input {
+  padding: 7px 6px;
 }
 
 .tpk-wunsch-box {

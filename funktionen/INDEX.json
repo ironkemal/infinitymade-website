@@ -47065,8 +47065,8 @@
    "lang": "js",
    "file": "api-backend/lib/raum-automatik.js",
    "start": 17,
-   "end": 29,
-   "lines": 13,
+   "end": 35,
+   "lines": 19,
    "spiegelHinweis": null,
    "tables": [],
    "rpcs": [],
@@ -47090,8 +47090,8 @@
    "kind": "function",
    "lang": "js",
    "file": "api-backend/lib/raum-automatik.js",
-   "start": 38,
-   "end": 46,
+   "start": 44,
+   "end": 52,
    "lines": 9,
    "spiegelHinweis": null,
    "tables": [
@@ -60189,8 +60189,8 @@
    "kind": "function",
    "lang": "js",
    "file": "api-backend/server.js",
-   "start": 4641,
-   "end": 4644,
+   "start": 4646,
+   "end": 4649,
    "lines": 4,
    "spiegelHinweis": null,
    "tables": [],
@@ -137752,8 +137752,8 @@
    "lang": "js",
    "file": "module/anfrage-bearbeiten.js",
    "start": 101,
-   "end": 527,
-   "lines": 427,
+   "end": 530,
+   "lines": 430,
    "spiegelHinweis": null,
    "tables": [
     "working_hours",
@@ -138308,8 +138308,8 @@
    "lang": "js",
    "file": "module/anfrage-bearbeiten.js",
    "start": 255,
-   "end": 499,
-   "lines": 245,
+   "end": 502,
+   "lines": 248,
    "spiegelHinweis": null,
    "tables": [
     "working_hours",
@@ -138421,8 +138421,8 @@
    "lang": "js",
    "file": "module/anfrage-bearbeiten.js",
    "start": 270,
-   "end": 503,
-   "lines": 234,
+   "end": 506,
+   "lines": 237,
    "spiegelHinweis": null,
    "tables": [
     "working_hours",
@@ -138531,8 +138531,8 @@
    "kind": "arrow",
    "lang": "js",
    "file": "module/anfrage-bearbeiten.js",
-   "start": 289,
-   "end": 293,
+   "start": 291,
+   "end": 295,
    "lines": 5,
    "spiegelHinweis": null,
    "tables": [],
@@ -138605,8 +138605,8 @@
    "kind": "arrow",
    "lang": "js",
    "file": "module/anfrage-bearbeiten.js",
-   "start": 326,
-   "end": 333,
+   "start": 328,
+   "end": 335,
    "lines": 8,
    "spiegelHinweis": null,
    "tables": [],
@@ -138679,8 +138679,8 @@
    "kind": "arrow",
    "lang": "js",
    "file": "module/anfrage-bearbeiten.js",
-   "start": 335,
-   "end": 358,
+   "start": 337,
+   "end": 360,
    "lines": 24,
    "spiegelHinweis": null,
    "tables": [
@@ -138759,9 +138759,9 @@
    "kind": "arrow",
    "lang": "js",
    "file": "module/anfrage-bearbeiten.js",
-   "start": 360,
-   "end": 383,
-   "lines": 24,
+   "start": 362,
+   "end": 386,
+   "lines": 25,
    "spiegelHinweis": null,
    "tables": [],
    "rpcs": [],
@@ -138771,7 +138771,8 @@
    ],
    "storage": [],
    "domIds": [
-    "anfEmp"
+    "anfEmp",
+    "anfLeistung"
    ],
    "domRenderIds": [],
    "domRender": false,
@@ -138837,8 +138838,8 @@
    "kind": "function",
    "lang": "js",
    "file": "module/anfrage-bearbeiten.js",
-   "start": 503,
-   "end": 526,
+   "start": 506,
+   "end": 529,
    "lines": 24,
    "spiegelHinweis": null,
    "tables": [],
@@ -384206,7 +384207,7 @@
   {
    "name": "aktualisiereKontext",
    "orte": [
-    "module/anfrage-bearbeiten.js:326",
+    "module/anfrage-bearbeiten.js:328",
     "module/termin-modal-picker.js:75"
    ],
    "aynalar": []
@@ -385049,7 +385050,7 @@
   {
    "name": "ladeFreieSlots",
    "orte": [
-    "module/anfrage-bearbeiten.js:360",
+    "module/anfrage-bearbeiten.js:362",
     "module/termin-modal-picker.js:120"
    ],
    "aynalar": []
@@ -385057,7 +385058,7 @@
   {
    "name": "ladeMonatsTage",
    "orte": [
-    "module/anfrage-bearbeiten.js:335",
+    "module/anfrage-bearbeiten.js:337",
     "module/termin-modal-picker.js:92"
    ],
    "aynalar": []

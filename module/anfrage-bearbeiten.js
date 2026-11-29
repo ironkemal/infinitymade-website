@@ -83,7 +83,7 @@ async function stammdatenLaden(ownerId) {
   const [{ data: team }, { data: leistungen }] = await Promise.all([
     supabase.from('profiles')
       .select('id, owner_first_name, owner_last_name, business_name, email')
-      .eq('owner_id', ownerId).eq('role', 'employee'),
+      .eq('owner_id', ownerId).eq('role', 'employee').neq('is_active', false),
     // `services.owner_id` ist nicht immer gefuellt — aeltere Leistungen haengen nur
     // an `user_id`. Alle fuenf anderen Leser im Dashboard fragen deshalb beide
     // Spalten ab; nur `owner_id` zu pruefen liesse Leistungen aus der Liste fallen.
@@ -280,8 +280,10 @@ export async function oeffneAnfrageBearbeiten(req) {
       const host = document.getElementById('anfTerminPickerHost');
       const vorlage = document.getElementById('anfKontrollVorlage');
       if (host && vorlage) {
-        const patientTitel = [req.vorname || req.first_name, req.nachname || req.last_name].filter(Boolean).join(' ')
-          || req.customer_name || 'Patientenanfrage';
+        const patientTitel = [
+          req.patients?.vorname || req.vorname || req.first_name,
+          req.patients?.nachname || req.nachname || req.last_name,
+        ].filter(Boolean).join(' ') || req.customer_name || 'Patientenanfrage';
         const initialDate = datumFuerFeld(req.preferred_date) || heuteBerlinIso();
         const initialTime = zeitFuerFeld(req.preferred_time) || null;
         const initDt = parseDatumIso(initialDate);
@@ -365,10 +367,11 @@ export async function oeffneAnfrageBearbeiten(req) {
           }
           karte.setLoading(true);
           try {
+            const serviceId = /** @type {HTMLSelectElement | null} */ (document.getElementById('anfLeistung'))?.value || undefined;
             const res = await fetch(`${API}/booking/get-slots`, {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ userId: empId, date: iso, duration: gewaehlteDauer() }),
+              body: JSON.stringify({ userId: empId, date: iso, duration: gewaehlteDauer(), serviceId }),
             });
             if (!res.ok) {
               karte.setSlots([], { emptyText: 'Freie Zeiten konnten nicht geladen werden.' });

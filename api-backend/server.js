@@ -4012,7 +4012,7 @@ async function gehoertZurPraxis(empId, ownerId) {
   if (!empId || !ownerId) return false;
   if (empId === ownerId) return true;
   const { data } = await supabase.from('profiles')
-    .select('id').eq('id', empId).eq('owner_id', ownerId).maybeSingle();
+    .select('id').eq('id', empId).eq('owner_id', ownerId).neq('is_active', false).maybeSingle();
   return Boolean(data);
 }
 
@@ -4473,6 +4473,8 @@ app.post('/api/booking-request/approve', requireAuthAI, bookingRequestApprovalLi
         });
         if (error) {
           if (error.code === '23P01' || error.code === '40001') return { conflict: true };
+          const raumFehler = raumBuchungsFehler(error);
+          if (raumFehler) return { conflict: true, reason: raumFehler };
           if (error.code === 'PGRST202' || error.code === '42883') {
             const unavailable = new Error('Atomare Terminbestätigung nicht verfügbar');
             unavailable.status = 503;
@@ -4489,7 +4491,7 @@ app.post('/api/booking-request/approve', requireAuthAI, bookingRequestApprovalLi
     });
     if (result.conflict) {
       return res.status(409).json({
-        error: 'Der Wunschtermin ist inzwischen belegt. Bitte einen anderen Termin mit dem Patienten vereinbaren.',
+        error: result.reason || 'Der Wunschtermin ist inzwischen belegt. Bitte einen anderen Termin mit dem Patienten vereinbaren.',
       });
     }
 
@@ -4548,6 +4550,9 @@ app.post('/api/booking-request/approve', requireAuthAI, bookingRequestApprovalLi
     return res.json(result);
   } catch (e) {
     console.error('[booking-request/approve]', e.message);
+    if (e.message === 'Person nicht verfügbar') {
+      return res.status(400).json({ error: 'Dieser Therapeut ist derzeit nicht aktiv. Bitte wählen Sie einen aktiven Therapeuten.' });
+    }
     return res.status(e.status === 503 ? 503 : 500).json({ error: e.status === 503
       ? 'Terminbestätigung derzeit nicht verfügbar. Bitte Datenbankstand prüfen.' : 'Bestätigung fehlgeschlagen' });
   }

@@ -3,13 +3,14 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
 import { createBookingsFromRequestFactory } from './from-request.js';
+import { raumBuchungsFehler } from '../lib/raum-automatik.js';
 
 const source = fs.readFileSync(new URL('../server.js', import.meta.url), 'utf8');
 const start = source.indexOf("app.post('/api/booking-request/approve'");
 const code = source.slice(start, source.indexOf('// POST /api/booking-request/decline', start));
 
-/** @param {any} rpcResult */
-function fixture(rpcResult) {
+/** @param {any} rpcResult @param {{ getAvailableSlots?: (...args: any[]) => Promise<any> }} [opts] */
+function fixture(rpcResult, opts = {}) {
   /** @type {string[]} */
   const writes = [];
   /** @type {any[]} */
@@ -31,12 +32,12 @@ function fixture(rpcResult) {
   };
   const createBookingsFromRequest = createBookingsFromRequestFactory({
     supabase, berlinLocalToUTC: (/** @type {string} */ date, /** @type {string} */ time) => new Date(`${date}T${time}:00Z`),
-    generateRecurringDates: () => [], getAvailableSlots: async () => ({ slots: ['10:00'] }),
+    generateRecurringDates: () => [], getAvailableSlots: opts.getAvailableSlots || (async () => ({ slots: ['10:00'] })),
   });
   vm.runInNewContext(code, {
     app: { post: (/** @type {any} */ _path, /** @type {any} */ _auth, /** @type {any} */ _limiter, /** @type {any} */ fn) => { handler = fn; } }, requireAuthAI: () => {}, bookingRequestApprovalLimiter: () => {},
     supabase, gehoertZurPraxis: async () => true, anfrageKorrekturenPruefen: async () => ({ aenderungen: {} }),
-    createBookingsFromRequest, leadAusAnfrage: async () => 'lead-qa', console: { error: () => {} },
+    createBookingsFromRequest, leadAusAnfrage: async () => 'lead-qa', raumBuchungsFehler, console: { error: () => {} },
   });
   const res = { statusCode: 200, body: /** @type {any} */ (undefined), status(/** @type {number} */ n) { this.statusCode = n; return this; }, json(/** @type {any} */ body) { this.body = body; return this; } };
   return { writes, rpcCalls, res, run: () => handler({ auth: { userId: 'owner' }, body: { request_id: 'request', owner_id: 'owner' } }, res) };
@@ -70,4 +71,24 @@ test('Erfolg übernimmt ausschließlich IDs der atomaren RPC', async () => {
   assert.equal(f.rpcCalls[0].args.p_actor_id, 'owner');
   assert.equal(f.rpcCalls[0].args.p_expected_updated_at, '2026-10-15T00:00:00Z');
   assert.equal(f.rpcCalls[0].args.p_bookings.length, 1);
+});
+
+for (const [label, err, expected] of [
+  ['Raumkonflikt P0001', { code: 'P0001', message: 'Kein freier Raum mit der benötigten Ausstattung am Terminstandort verfügbar. Bitte Zeit oder Raumwahl prüfen.' }, 'Kein freier Raum mit der benötigten Ausstattung'],
+  ['Sondertag P0001', { code: 'P0001', message: 'Praxis geschlossen (Sondertag) am 09.12.2026' }, 'Praxis an diesem Tag geschlossen'],
+  ['Geschlossener Wochentag P0001', { code: 'P0001', message: 'Geschäft ist an diesem Tag geschlossen (closed_days check)' }, 'Wochentag geschlossen'],
+  ['Standort-Leistung-Mismatch 23514', { code: '23514', message: 'Leistung gehört nicht zu diesem Mandanten oder Standort.' }, 'gehört nicht zum Standort'],
+]) {
+  test(`${label}: 409 mit klarer Meldung statt 500`, async () => {
+    const f = fixture({ error: err }); await f.run();
+    assert.equal(f.res.statusCode, 409);
+    assert.match(f.res.body.error, new RegExp(expected));
+  });
+}
+
+test('deaktivierter Therapeut (Person nicht verfügbar): 400 statt 500', async () => {
+  const f = fixture({}, { getAvailableSlots: async () => { throw new Error('Person nicht verfügbar'); } });
+  await f.run();
+  assert.equal(f.res.statusCode, 400);
+  assert.match(f.res.body.error, /nicht aktiv/);
 });

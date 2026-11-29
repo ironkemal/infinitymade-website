@@ -25,6 +25,12 @@ export function raumBuchungsFehler(error) {
   if (err?.code === 'P0001' && String(err.message).startsWith('Praxis geschlossen (Sondertag)')) {
     return 'Praxis an diesem Tag geschlossen (Sondertag)';
   }
+  if (err?.code === 'P0001' && String(err.message).startsWith('Geschäft ist an diesem Tag geschlossen')) {
+    return 'Dieser Standort ist an diesem Wochentag geschlossen.';
+  }
+  if (err?.code === '23514' && String(err.message) === 'Leistung gehört nicht zu diesem Mandanten oder Standort.') {
+    return 'Die gewählte Leistung gehört nicht zum Standort dieses Therapeuten. Bitte passende Leistung oder Standort-Freigabe prüfen.';
+  }
   return null;
 }
 
