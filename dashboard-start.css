@@ -1023,7 +1023,7 @@
     --tz-slate-border: #323640;
   }
 
-  /* Zweispaltiges Raster: festes Status-Band + Segment-Umschalter (Heute | Praxis-Steuerung) */
+  /* Durchgehendes 2-Zonen-Raster: oben Heute (Hero + Tagesplan | Aufgaben + 7 Tage + Abrechnung), direkt darunter Praxis-Steuerung */
   :root:not([data-design="neu"]) #panel-overview[data-tz="1"].active {
     display: grid;
     grid-template-columns: minmax(0, 1.56fr) minmax(330px, 1fr);
@@ -1031,36 +1031,20 @@
       "tz-head    tz-head"
       "urlaub     urlaub"
       "ubl-kpi    ubl-kpi"
-      "ubl-seg    ubl-seg"
       "tz-left    tasks"
       "tz-left    ubl-week"
       "tz-left    tz-geld"
       "tz-left    ."
-      "tz-raster  tz-raster";
-    grid-template-rows: auto auto auto auto auto auto auto 1fr auto;
+      "tz-raster  tz-raster"
+      "ubl-ctrl   ubl-ctrl";
+    grid-template-rows: auto auto auto auto auto auto 1fr auto auto;
     column-gap: 22px;
     row-gap: 0;
     align-items: start;
   }
 
-  :root:not([data-design="neu"]) #panel-overview[data-tz="1"][data-ubl-seg="steuerung"].active {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-areas:
-      "tz-head"
-      "urlaub"
-      "ubl-kpi"
-      "ubl-seg"
-      "ubl-ctrl";
-    grid-template-rows: auto auto auto auto auto;
-  }
-
   :root:not([data-design="neu"]) #panel-overview[data-tz="1"] > #ublKpiBar {
     grid-area: ubl-kpi;
-    margin: 0 0 14px;
-  }
-
-  :root:not([data-design="neu"]) #panel-overview[data-tz="1"] > #ublSegBar {
-    grid-area: ubl-seg;
     margin: 0 0 18px;
   }
 
@@ -1071,11 +1055,9 @@
 
   :root:not([data-design="neu"]) #panel-overview[data-tz="1"] > #ublSteuerungWrap {
     grid-area: ubl-ctrl;
-    margin: 0 0 18px;
-  }
-
-  :root:not([data-design="neu"]) #panel-overview[data-tz="1"][data-ubl-seg="steuerung"] > :is(#tzColLeft, #startAufgaben, #ublWeekSection, #tzGeld, .today-section) {
-    display: none !important;
+    margin: 14px 0 24px;
+    padding-top: 22px;
+    border-top: 1px solid var(--tz-border);
   }
 
   :root:not([data-design="neu"]) #panel-overview[data-tz="1"] > #tzColLeft {
@@ -2096,12 +2078,12 @@
         "tz-head"
         "urlaub"
         "ubl-kpi"
-        "ubl-seg"
         "tz-left"
         "tz-raster"
         "tasks"
         "ubl-week"
-        "tz-geld";
+        "tz-geld"
+        "ubl-ctrl";
       grid-template-rows: none;
     }
   }

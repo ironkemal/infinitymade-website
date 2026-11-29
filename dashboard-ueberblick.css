@@ -523,12 +523,29 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 12px;
+    flex-wrap: wrap;
+    gap: 12px 16px;
+  }
+
+  #panel-overview .ubl-ctrl-title {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  #panel-overview .ubl-ctrl-title h3 {
+    margin: 0;
+    font-size: 18px;
+    line-height: 24px;
+    font-weight: 600;
+    letter-spacing: -0.015em;
+    color: var(--text-main);
   }
 
   #panel-overview .ubl-ctrl-bar .ubl-search {
     width: 100%;
-    max-width: 440px;
+    max-width: 380px;
   }
 
   #panel-overview .ubl-ctrl-bar .ubl-search-input {

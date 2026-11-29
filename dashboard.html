@@ -32,8 +32,8 @@
   <link rel="stylesheet" href="design/startseite.css?v=20261119warmweiss1">
   <link rel="stylesheet" href="design/seiten.css?v=20261118v914">
   <link rel="stylesheet" href="design/verwaltung.css?v=20261111p3">
-  <link rel="stylesheet" href="dashboard-ueberblick.css?v=20261129ubl1">
-  <link rel="stylesheet" href="dashboard-start.css?v=20261129ubl1">
+  <link rel="stylesheet" href="dashboard-ueberblick.css?v=20261129ubl2">
+  <link rel="stylesheet" href="dashboard-start.css?v=20261129ubl2">
   <link rel="stylesheet" href="praxura-handwerk.css?v=20261123hw1">
   <link rel="stylesheet" href="termin-picker-karte.css?v=20261129tpk2">
   <link rel="stylesheet" href="fonts/system-fonts.css" />
@@ -167,27 +167,8 @@
             </button>
           </div>
 
-          <!-- Ruhiges 5-Spalten-Statusband (Klick springt direkt ins Zielsegment) -->
+          <!-- Ruhiges 5-Spalten-Statusband (Klick scrollt direkt zur Zielkarte) -->
           <div id="ublKpiBar" class="ubl-metric-bar" aria-label="Kennzahlen im Überblick"></div>
-
-          <!-- Segment-Umschalter: Heute | Praxis-Steuerung + Stand/Refresh -->
-          <div id="ublSegBar" class="ubl-seg-bar">
-            <div class="ubl-seg-group" role="tablist" aria-label="Ansicht wählen">
-              <button type="button" class="ubl-seg-btn is-active" id="ublSegHeute" data-ubl-seg="heute" role="tab" aria-selected="true" aria-controls="tzColLeft">
-                <span>Heute</span>
-              </button>
-              <button type="button" class="ubl-seg-btn" id="ublSegSteuerung" data-ubl-seg="steuerung" role="tab" aria-selected="false" aria-controls="ublSteuerungWrap">
-                <span>Praxis-Steuerung</span>
-                <span id="ublSteuerungBadge" class="ubl-seg-badge" hidden>0</span>
-              </button>
-            </div>
-            <div class="ubl-seg-meta">
-              <span class="ubl-header-sub" id="ublHeaderSub" aria-live="polite"></span>
-              <button type="button" class="ubl-refresh-btn" id="ueberblickRefreshBtn" title="Aktualisieren" aria-label="Daten aktualisieren">
-                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg>
-              </button>
-            </div>
-          </div>
 
           <div id="startAufgaben" style="margin-bottom:16px;"></div>
 
@@ -282,9 +263,16 @@
             </div>
           </div>
 
-          <!-- ===== SEGMENT 2: PRAXIS-STEUERUNG (Fristen, Eingänge & Team-Radar) ===== -->
-          <div id="ublSteuerungWrap" class="ubl-steuerung" hidden>
+          <!-- ===== ZONE 2: PRAXIS-STEUERUNG (Fristen, Eingänge & Team-Radar direkt sichtbar) ===== -->
+          <div id="ublSteuerungWrap" class="ubl-steuerung">
             <div class="ubl-ctrl-bar">
+              <div class="ubl-ctrl-title">
+                <h3>Praxis-Steuerung</h3>
+                <span class="ubl-header-sub" id="ublHeaderSub" aria-live="polite"></span>
+                <button type="button" class="ubl-refresh-btn" id="ueberblickRefreshBtn" title="Aktualisieren" aria-label="Daten aktualisieren">
+                  <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg>
+                </button>
+              </div>
               <div class="ubl-search">
                 <span class="ubl-search-icon" aria-hidden="true">
                   <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
@@ -6090,7 +6078,7 @@
     </div>
   </div>
 
-  <script type="module" src="dashboard.js?v=20261129ubl1"></script>
+  <script type="module" src="dashboard.js?v=20261129ubl2"></script>
 </body>
 
 </html>

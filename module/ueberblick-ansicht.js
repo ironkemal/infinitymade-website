@@ -151,20 +151,8 @@ export function wechsleUeberblickSegment(seg) {
   const ziel = seg === 'steuerung' ? 'steuerung' : 'heute';
   state.segment = ziel;
   if (typeof document === 'undefined') return;
-  const panel = document.getElementById('panel-overview');
-  if (panel) panel.dataset.ublSeg = ziel;
-  const wrap = document.getElementById('ublSteuerungWrap');
-  if (wrap) wrap.hidden = ziel !== 'steuerung';
-  const btnHeute = document.getElementById('ublSegHeute');
-  const btnSteuer = document.getElementById('ublSegSteuerung');
-  if (btnHeute) {
-    btnHeute.classList.toggle('is-active', ziel === 'heute');
-    btnHeute.setAttribute('aria-selected', ziel === 'heute' ? 'true' : 'false');
-  }
-  if (btnSteuer) {
-    btnSteuer.classList.toggle('is-active', ziel === 'steuerung');
-    btnSteuer.setAttribute('aria-selected', ziel === 'steuerung' ? 'true' : 'false');
-  }
+  const targetId = ziel === 'steuerung' ? 'ublSteuerungWrap' : 'tzPlan';
+  document.getElementById(targetId)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
 /**
@@ -1139,7 +1127,6 @@ function renderRadarTabs() {
 }
 
 function renderAlles() {
-  wechsleUeberblickSegment(state.segment);
   renderScopeToggle();
   renderKopfSub();
   renderMetricBar();
