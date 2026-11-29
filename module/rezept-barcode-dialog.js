@@ -1,4 +1,4 @@
-import { scanneRezeptLokal, pruefeScanDatei, zaehleBarcode } from './rezept-barcode-scan.js?v=20261123kb1';
+import { scanneRezeptLokal, zaehleBarcode } from './rezept-barcode-scan.js?v=20261130rx2';
 import { uebernehmeRezeptInMaske } from './rezept-in-maske.js?v=20261117p33';
 import { entferneBarcodeBestaetigung } from './rezept-barcode-bestaetigung.js?v=20261007m3';
 
@@ -14,13 +14,13 @@ export function initBarcodeDialog(deps) {
   function chooser() {g('rxScanCamera').style.display='none';g('rxScanProcessing').style.display='none';g('rxScanChooser').style.display='flex';}
   function stopCamera() {clearTimeout(liveTimer);liveTimer=null;stream?.getTracks().forEach(t=>t.stop());stream=null;g('rxScanVideo').srcObject=null;rahmenFarbe('#e11d48');}
   function cancel() {epoch++;controller?.abort();controller=null;reading=false;handoff=null;stopCamera();chooser();}
-  async function scan(dataUri, token) {
+  async function scan(quelle, token) {
     const scanController=controller;
     if(token!==epoch || !scanController) return;
     g('rxScanChooser').style.display='none';g('rxScanCamera').style.display='none';g('rxScanProcessing').style.display='';g('rxScanError').style.display='none';
     let leseFehler=true;
     try {
-      const result=await scanneRezeptLokal(dataUri,{signal:scanController.signal});
+      const result=await scanneRezeptLokal(quelle,{signal:scanController.signal});
       leseFehler=false;
       if(token!==epoch || scanController.signal.aborted) return;
       await uebernehmen(result,token,scanController);
@@ -65,15 +65,10 @@ export function initBarcodeDialog(deps) {
   function begin() {if(reading) return null;reading=true;controller=new AbortController();return ++epoch;}
   g('rezeptScanBtn').addEventListener('click',()=>{cancel();failed=false;g('rxScanError').style.display='none';deps.wahl(null);});
   g('rxScanFileBtn').addEventListener('click',()=>g('rxScanFileInput').click());
-  g('rxScanFileInput').addEventListener('change',async event=>{
+  g('rxScanFileInput').addEventListener('change',event=>{
     const file=event.target.files?.[0];event.target.value='';if(!file || reading) return;
-    try {pruefeScanDatei(file);} catch(e) {failed=true;error(e.message);return;}
     const token=begin();if(token==null) return;
-    const reader=new FileReader();
-    const abort=()=>reader.abort();controller.signal.addEventListener('abort',abort,{once:true});
-    reader.onload=()=>{controller?.signal.removeEventListener('abort',abort);if(token===epoch) void scan(reader.result,token);};
-    reader.onerror=()=>{if(token===epoch){reading=false;failed=true;error('Datei konnte nicht gelesen werden. Bitte von Hand erfassen.');}};
-    reader.readAsDataURL(file);
+    void scan(file,token);
   });
   g('rxScanWebcamBtn').addEventListener('click',async()=>{
     if(reading) return;

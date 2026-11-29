@@ -5,9 +5,13 @@ import { parseMuster13Barcode } from './rezept-barcode.js?v=20261007m3';
 
 const MAX_BYTES = 20 * 1024 * 1024;
 const MAX_PIXELS = 12_000_000;
+const PDF_MIME = 'application/pdf';
+const BILD_MIME = /^image\/(?:png|jpeg|webp|bmp|gif)$/;
 // Testbox 23.11.2026: Musterbilder aus dem Internet und handschriftliche Verordnungen haben KEINEN Barcode —
 // nur vom Arztprogramm gedruckte Muster 13 tragen den 2D-Barcode (PDF417). Das muss die Meldung sagen.
 const KEIN_BARCODE = 'Auf dem Bild wurde kein Muster-13-Barcode gefunden. Nur vom Arztprogramm gedruckte Verordnungen tragen diesen Barcode — handschriftliche Verordnungen und Musterbilder nicht. Ist er vorhanden, bitte schärfer und näher fotografieren; sonst von Hand erfassen.';
+const PDF_KEIN_BARCODE = 'Im PDF wurde kein lesbarer Muster-13-Barcode (PDF417) gefunden. Falls ein Barcode sichtbar ist, bitte schärfer einscannen. Sonst von Hand erfassen.';
+const PDF_UNGUELTIG = 'Die Datei ist kein gültiges PDF oder ist beschädigt. Bitte das PDF erneut exportieren oder von Hand erfassen.';
 let libs;
 let pdfLib;
 
@@ -19,9 +23,14 @@ export function decodeLatin15(bytes) {
 }
 
 export function pruefeScanDatei(datei) {
-  if (!datei || datei.size > MAX_BYTES || !/^(image\/(?:png|jpeg|webp|bmp|gif)|application\/pdf)$/.test(datei.type)) {
+  if (!datei || !datei.size || datei.size > MAX_BYTES) {
     throw new Error('Bitte ein Bild oder PDF bis 20 MB auswählen.');
   }
+  // Manche Dateianbieter liefern für gültige PDFs keinen oder einen generischen MIME-Typ.
+  // Der Dateiname bestimmt nur den Leseweg. Vor dem Rendern wird der PDF-Kopf geprüft.
+  if (datei.type === PDF_MIME || /\.pdf$/i.test(datei.name || '')) return PDF_MIME;
+  if (BILD_MIME.test(datei.type)) return datei.type;
+  throw new Error('Bitte ein Bild oder PDF bis 20 MB auswählen.');
 }
 
 function scanBytes(dataUri) {
@@ -33,7 +42,7 @@ function scanBytes(dataUri) {
   let raw;
   try { raw = atob(match[2]); } catch { throw new Error('Ungültige Bild- oder PDF-Datei.'); }
   if (!raw.length || raw.length > MAX_BYTES) throw new Error('Bitte ein Bild oder PDF bis 20 MB auswählen.');
-  return { mime:match[1], bytes:Uint8Array.from(raw, c=>c.charCodeAt(0)) };
+  return { mime:match[1], bytes:match[1]===PDF_MIME ? Uint8Array.from(raw, c=>c.charCodeAt(0)) : null };
 }
 
 async function zxing() {
@@ -110,9 +119,11 @@ async function leseLeinwand(canvas, signal) {
   return gefunden;
 }
 
-export async function scanneRezeptLokal(dataUri, { signal } = {}) {
-  const { mime,bytes }=scanBytes(dataUri);
+/** @param {string|File} quelle */
+export async function scanneRezeptLokal(quelle, { signal } = {}) {
   abbrechen(signal);
+  const datei=quelle instanceof Blob ? quelle : null;
+  const { mime,bytes }=datei ? {mime:pruefeScanDatei(datei),bytes:null} : scanBytes(quelle);
   const gefunden=new Map();
   async function lesen(canvas) {
     for(const text of await leseLeinwand(canvas,signal)) {
@@ -120,21 +131,34 @@ export async function scanneRezeptLokal(dataUri, { signal } = {}) {
     }
     if(gefunden.size>1) throw new Error('Mehrere unterschiedliche Barcodes erkannt. Bitte nur ein Rezept auswählen.');
   }
-  if(mime==='application/pdf') {
+  if(mime===PDF_MIME) {
+    const daten=datei ? new Uint8Array(await datei.arrayBuffer().catch(()=>{
+      abbrechen(signal);
+      throw new Error('Die Datei konnte nicht geöffnet werden. Bitte erneut auswählen oder von Hand erfassen.');
+    })) : bytes;
+    abbrechen(signal);
+    if(!/%PDF-\d\.\d/.test(new TextDecoder().decode(daten.subarray(0,1024)))) throw new Error(PDF_UNGUELTIG);
     if(!pdfLib) pdfLib=import('../vendor/pdfjs/pdf.mjs').catch(()=>{pdfLib=null;throw new Error('Lokaler PDF-Leser nicht verfügbar.');});
     const pdf=await pdfLib;
     abbrechen(signal);
     pdf.GlobalWorkerOptions.workerSrc=new URL('../vendor/pdfjs/pdf.worker.mjs',import.meta.url).href;
-    const task=pdf.getDocument({data:bytes,isEvalSupported:false,useSystemFonts:false,disableFontFace:true,disableAutoFetch:true,
+    const task=pdf.getDocument({data:daten,isEvalSupported:false,useSystemFonts:false,disableFontFace:true,disableAutoFetch:true,
       standardFontDataUrl:new URL('../vendor/pdfjs/standard_fonts/',import.meta.url).href});
-    const stop=()=>{void task.destroy();};
+    const pdfFehler=error=>{
+      abbrechen(signal);
+      if(error.name==='PasswordException') throw new Error('Das PDF ist passwortgeschützt. Bitte eine ungeschützte Kopie auswählen oder von Hand erfassen.');
+      if(error.name==='InvalidPDFException') throw new Error(PDF_UNGUELTIG);
+      throw new Error('Das PDF konnte nicht gelesen werden. Bitte das PDF erneut exportieren oder von Hand erfassen.');
+    };
+    let teardown;
+    const stop=()=>teardown ??= task.destroy().catch(()=>{ /* PDF-Aufräumen ist nach einem Abbruch best effort. */ });
     signal?.addEventListener('abort',stop,{once:true});
     try {
-      const doc=await task.promise;
+      const doc=await task.promise.catch(pdfFehler);
       if(doc.numPages>5) throw new Error('Bitte ein PDF mit höchstens fünf Seiten auswählen.');
       for(let i=1;i<=doc.numPages;i++) {
         abbrechen(signal);
-        const page=await doc.getPage(i);
+        const page=await doc.getPage(i).catch(pdfFehler);
         const base=page.getViewport({scale:1});
         try {
           for(const scale of pdfStufen(base.width,base.height)) {
@@ -142,17 +166,18 @@ export async function scanneRezeptLokal(dataUri, { signal } = {}) {
             const viewport=page.getViewport({scale});
             const canvas=neueLeinwand(viewport.width,viewport.height);
             const vorher=gefunden.size;
-            try { await page.render({canvasContext:canvas.getContext('2d'),viewport}).promise; await lesen(canvas); }
+            try { await page.render({canvasContext:canvas.getContext('2d'),viewport}).promise.catch(pdfFehler); await lesen(canvas); }
             finally { canvas.width=canvas.height=0; }
             if(gefunden.size>vorher) break; // auf dieser Seite gefunden → keine teurere Stufe
           }
         } finally { page.cleanup(); }
       }
-    } finally { signal?.removeEventListener('abort',stop); await task.destroy(); }
+    } finally { signal?.removeEventListener('abort',stop); await stop(); }
   } else {
     const image=new Image();
+    const objectUrl=datei ? URL.createObjectURL(datei) : null;
     try {
-      image.src=dataUri;
+      image.src=objectUrl || quelle;
       await image.decode();
       abbrechen(signal);
       const mass=bildMass(image.naturalWidth,image.naturalHeight);
@@ -165,10 +190,13 @@ export async function scanneRezeptLokal(dataUri, { signal } = {}) {
       // nur unlesbare Bilddaten werden zu „kein Barcode“.
       if(error instanceof Error && /Mehrere unterschiedliche|nicht verfügbar|zu groß/.test(error.message)) throw error;
       throw new Error(KEIN_BARCODE);
-    } finally {image.removeAttribute('src');}
+    } finally {
+      image.removeAttribute('src');
+      if(objectUrl) URL.revokeObjectURL(objectUrl);
+    }
   }
   abbrechen(signal);
-  if(gefunden.size!==1) throw new Error(KEIN_BARCODE);
+  if(gefunden.size!==1) throw new Error(mime===PDF_MIME ? PDF_KEIN_BARCODE : KEIN_BARCODE);
   const [text,preview]=gefunden.entries().next().value;
   return {...parseMuster13Barcode(text),dataUri:preview,storage_path:null,ocr_confidence:null};
 }

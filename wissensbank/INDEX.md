@@ -849,6 +849,13 @@ PDF'leri (Barthel-Index, MMSE, FIM, FRB, Adipositas) — kodumuz bunlara dokunmu
 - **Anahtar bölümler:** §2.1 s.10 (barcode kısmi veri); §2.4 s.11 (TAB, boş alan korunur, son alandan sonra TAB yok); §2.10 s.12 (ISO 8859-15); §2.11.1 s.13 (standart header); §3.11.1 s.59–60 (**33 alan; Muster13 barcode sürümü 10**, genel sürüm 05 değil); §5.6.2 s.126 (karakter tablosu).
 - **Yayın:** `.vercelignore` bütün wissensbank'ı dışlar; TXT yeniden dağıtım izni belirsiz; legal-de açıklığa kavuşturmadan ham PDF/TXT kopyalama, staging veya push yok (REGISTER W-07). Burada yalnız kaynak kimliği ve bölüm haritası yayımlanır.
 
+### Öffentliche PDF-Muster für den Rezeptscanner (W-31)
+
+- **KBV Muster 13.1/E und 13.2/E (10.2020).** Zwei getrennte, leere PDF-Seiten im Ordner `Muster13_E (10.2020)` des Musterpakets. Vorderseite der Heilmittelverordnung und Rückseite mit Empfangsbestätigung. [KBV-Musterpaket](https://update.kbv.de/ita-update/Blankoformulare/Muster.zip)
+- **AOK Muster 13.** Zweiseitiger Leervordruck mit Vorder- und Rückseite. Stand laut Downloadseite 01.01.2021. [AOK-Vordruck](https://www.aok.de/gp/fileadmin/user_upload/Heilmittel/Vordrucke/Heilmittelverordnung_Muster_13.pdf)
+- **KV Nordrhein Muster 16.** Dreiseitige Ausfüllhilfe, Stand Oktober 2026. Seite 1 zeigt ein fiktives Arzneimittelrezept für die Prüfung eines Fremdformulars. [KVNO-Ausfüllhilfe](https://www.kvno.de/fileadmin/shared/pdf/online/verordnungen/rezept_ausfuellhilfe.pdf)
+- **Prüfzweck.** Leervordrucke und Fremdformular dienen als Negativfälle für den lokalen PDF417-Import. Synthetische Beispiele mit gültiger Nutzlast liegen unter `tools/browser-probe/fixtures/m3/`.
+
 ---
 
 ## DATEV-Format (EXTF) — Steuerberater-Export, §302 DIŞI

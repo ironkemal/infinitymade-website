@@ -2157,3 +2157,17 @@ Bilinmeyen alana **"belirtilmemiş"** yazılır, tahmin edilmez.
 - **Yeniden dağıtım:** serbest — amtliches Werk (§ 5 Abs. 1 UrhG).
 - **Yedek:** Auszug ja; PDF nein. SHA-256 PDF `9b5a99536e7b00756e9fa5f20082bd9ad3951b37c381fc0f5d52aa5a556839eb`.
 - **Format:** Auszug-TXT.
+
+### W-31 · Öffentliche PDF-Muster zur Prüfung des Rezeptscanners
+
+| Herausgeber | Datei und Stand | Herkunft |
+|---|---|---|
+| Kassenärztliche Bundesvereinigung | `Muster.zip`, Ordner `Muster13_E (10.2020)`, mit `Muster_13_1_E (10_2020).pdf` und `Muster_13_2_E (10_2020).pdf`, Vordruckstand 10.2020, je eine leere Seite | [KBV-Musterpaket](https://update.kbv.de/ita-update/Blankoformulare/Muster.zip) |
+| AOK Gesundheitspartner | `Heilmittelverordnung_Muster_13.pdf`, Stand 01.01.2021 laut Downloadseite, zwei leere Seiten | [AOK-Vordruck](https://www.aok.de/gp/fileadmin/user_upload/Heilmittel/Vordrucke/Heilmittelverordnung_Muster_13.pdf) |
+| Kassenärztliche Vereinigung Nordrhein | `rezept_ausfuellhilfe.pdf`, Stand Oktober 2026, drei Seiten, fiktives Muster 16 auf Seite 1 | [KVNO-Ausfüllhilfe](https://www.kvno.de/fileadmin/shared/pdf/online/verordnungen/rezept_ausfuellhilfe.pdf) |
+
+- **İndirme:** 30.11.2026 durch Codex. Temporäre lokale Testdateien, keine dauerhafte Kopie.
+- **Durum:** REFERANS für Scanner-QA. Anwendungs- und Ablaufdatum für diesen Prüfzweck ohne Bedeutung.
+- **Neyi besler / Format:** PDF-Eingaben für `module/rezept-barcode-scan.js` und den lokalen Browser-Prüflauf. Leere Heilmittelvordrucke prüfen den Fall ohne verwertbare Nutzlast, das fiktive Arzneimittelrezept den Fremdformularfall. Keine Datenbank- oder Abrechnungsregeln. Für Layout und Barcode bleibt das PDF das Prüfmedium.
+- **Tazelik kontrolü:** Bei erneuter Beschaffung Dateiname, Stand und Seitenzahl mit den Herausgeberquellen abgleichen (wissensbank).
+- **Yeniden dağıtım / Yedek:** Weiterverbreitungsrecht ungeklärt. Git enthält Quellenangaben und Prüfzweck. Bezug über die Herausgeberlinks.

@@ -21,7 +21,7 @@
   const check=(name,pass)=>{results.push({name,pass:!!pass});update();};
   let scanned;
   try {
-    const { scanneRezeptLokal } = await import('/module/rezept-barcode-scan.js?v=20261007m3');
+    const { scanneRezeptLokal } = await import('/module/rezept-barcode-scan.js?v=20261130rx2');
     for (const [file, succeeds] of [
       ['muster13.png',true], ['muster13-rotated.png',true],
       ['muster13.pdf',true], ['muster13-page2.pdf',true],
@@ -147,7 +147,7 @@
     // Acquisition races use real dialog markup, but never open a physical camera.
     const scanModal=document.importNode(doc.getElementById('rezeptScanModal'),true);
     document.getElementById('mask-host').append(scanModal,document.importNode(doc.getElementById('rezeptScanBtn'),true));
-    const {initBarcodeDialog}=await import('/module/rezept-barcode-dialog.js?v=20261010zc');
+    const {initBarcodeDialog}=await import('/module/rezept-barcode-dialog.js?v=20261130rx2');
     initBarcodeDialog({sichtbar:()=>true,wahl:()=>{scanModal.hidden=false;},schliessen:()=>{scanModal.hidden=true;},
       verdrahten:()=>{},maske:async()=>{maske.maskeHeimschicken();g('rezeptModal').hidden=false;g('rzTherapieBereich').value='podo';},patienten:()=>[]});
     const oldCapture=navigator.mediaDevices.getUserMedia;
@@ -225,6 +225,31 @@
       && g('rzPatName').value==='Müller' && !g('rezeptModal').hidden && scanModal.hidden);
     g('rezeptModal').hidden=true;await tick();
     check('Maskenschließen räumt Bestätigungszustand und Timer weg',!g('rzBarcodeBestaetigungWrap') && !confirm.istBarcodeAktiv());
+    const pdfBytes=await pdfBlob.arrayBuffer();
+    for(const [name,type,bytes,expected] of [
+      ['Dateiauswahl übernimmt PDF ohne MIME-Typ', '', pdfBytes, null],
+      ['Dateiauswahl übernimmt PDF mit generischem MIME-Typ', 'application/octet-stream', pdfBytes, null],
+      ['Umbenannte Fremddatei zeigt auf Deutsch ungültiges PDF', '', 'kein PDF', /kein gültiges PDF/],
+      ['Beschädigte PDF-Struktur zeigt auf Deutsch ungültiges PDF', 'application/pdf', '%PDF-1.7\nbroken\n', /kein gültiges PDF/],
+    ]) {
+      g('rezeptScanBtn').click();
+      const transfer=new DataTransfer();
+      transfer.items.add(new File([bytes],'synthetisch.PDF',{type}));
+      g('rxScanFileInput').files=transfer.files;
+      g('rxScanFileInput').dispatchEvent(new Event('change',{bubbles:true}));
+      const until=Date.now()+15000;
+      while(!g('rzBarcodeBestaetigungWrap') && g('rxScanError').style.display==='none' && Date.now()<until) {
+        await new Promise(resolve=>setTimeout(resolve,50));
+      }
+      if(expected) {
+        check(name,!scanModal.hidden && g('rxScanError').style.display!=='none'
+          && expected.test(g('rxScanError').textContent) && g('rezeptModal').hidden);
+      } else {
+        check(name,!!g('rzBarcodeBestaetigungWrap') && g('rzPatName').value==='Müller'
+          && g('rzDg').value==='DF' && !g('rezeptModal').hidden && scanModal.hidden);
+      }
+      g('rezeptModal').hidden=true;scanModal.hidden=true;await tick();
+    }
     const saved={id:'synthetic-saved',therapie_bereich:'podo',heilmittel:'Hornhautabtragung',heilmittel_position:'78010',
       diagnosegruppe:'DF',icd10:'E11.74',anzahl_einheiten:6,ausstellungsdatum:'2026-10-07',
       computed:{erfassung:{quelle:'barcode+korrigiert',format:'PDF417',parser_version:'KBV-BFB-4.80-M13-10',bestaetigt:true}}};
