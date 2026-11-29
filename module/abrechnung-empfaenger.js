@@ -144,7 +144,7 @@ export async function renderOwnerCertExpiryBanner({
 // ---------------------------------------------------------------------------
 
 // F6: Vollständige, deterministisch aus den Q4/2026-Kostenträgerdateien (DFU Protokoll 070)
-// erzeugte DAS-E-Mail-Zuordnung (identisch zu db/entwuerfe/0135_kostentraeger_dfu_email.sql).
+// erzeugte DAS-E-Mail-Zuordnung (identisch zu api-backend/db/migrations/0135_kostentraeger_dfu_email.sql).
 /** @type {Record<string, string>} */
 const DAS_DFU_EMAIL_FALLBACK = {
   '100295017': 'da@dta.aok.de',
