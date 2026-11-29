@@ -1,7 +1,7 @@
 {
  "erzeugt": "2026-11-29",
- "dateien": 775,
- "funktionen": 6079,
+ "dateien": 776,
+ "funktionen": 6081,
  "module": [
   "abrechnung",
   "anamnese",
@@ -41254,6 +41254,7 @@
    "calledBy": [
     "(datei) api-backend/tools/lizenzen-erzeugen.mjs",
     "(datei) tools/browser-probe/abwesenheit-rechte-probe.mjs",
+    "(datei) tools/browser-probe/buchung-daten-probe.mjs",
     "(datei) tools/fremde-hosts.mjs",
     "(datei) tools/redesign-geometrie.mjs",
     "(datei) tools/vendor-lizenzen.mjs",
@@ -60899,6 +60900,7 @@
     "(datei) tools/browser-probe/anwesenheit-probe.mjs",
     "(datei) tools/browser-probe/billing-loader-503-probe.mjs",
     "(datei) tools/browser-probe/branding-probe.mjs",
+    "(datei) tools/browser-probe/buchung-daten-probe.mjs",
     "(datei) tools/browser-probe/einstellungen-nav-probe.mjs",
     "(datei) tools/browser-probe/icd-dg-probe.mjs",
     "(datei) tools/browser-probe/kalender-name-390-probe.mjs",
@@ -61787,6 +61789,7 @@
    "calledBy": [
     "(datei) api-backend/tools/lizenzen-erzeugen.mjs",
     "(datei) tools/browser-probe/abwesenheit-rechte-probe.mjs",
+    "(datei) tools/browser-probe/buchung-daten-probe.mjs",
     "(datei) tools/fremde-hosts.mjs",
     "(datei) tools/redesign-geometrie.mjs",
     "(datei) tools/vendor-lizenzen.mjs",
@@ -70891,8 +70894,8 @@
    "lang": "js",
    "file": "booking.js",
    "start": 68,
-   "end": 180,
-   "lines": 113,
+   "end": 187,
+   "lines": 120,
    "spiegelHinweis": null,
    "tables": [
     "profiles_public",
@@ -70946,9 +70949,9 @@
    "kind": "function",
    "lang": "js",
    "file": "booking.js",
-   "start": 182,
-   "end": 231,
-   "lines": 50,
+   "start": 189,
+   "end": 242,
+   "lines": 54,
    "spiegelHinweis": null,
    "tables": [
     "employee_services"
@@ -71031,8 +71034,8 @@
    "kind": "function",
    "lang": "js",
    "file": "booking.js",
-   "start": 235,
-   "end": 308,
+   "start": 246,
+   "end": 319,
    "lines": 74,
    "spiegelHinweis": null,
    "tables": [],
@@ -71114,8 +71117,8 @@
    "kind": "function",
    "lang": "js",
    "file": "booking.js",
-   "start": 313,
-   "end": 396,
+   "start": 324,
+   "end": 407,
    "lines": 84,
    "spiegelHinweis": null,
    "tables": [
@@ -71199,8 +71202,8 @@
    "kind": "function",
    "lang": "js",
    "file": "booking.js",
-   "start": 414,
-   "end": 422,
+   "start": 425,
+   "end": 433,
    "lines": 9,
    "spiegelHinweis": null,
    "tables": [],
@@ -71232,8 +71235,8 @@
    "kind": "function",
    "lang": "js",
    "file": "booking.js",
-   "start": 424,
-   "end": 430,
+   "start": 435,
+   "end": 441,
    "lines": 7,
    "spiegelHinweis": null,
    "tables": [],
@@ -92736,6 +92739,7 @@
     "(datei) tools/browser-probe/anwesenheit-probe.mjs",
     "(datei) tools/browser-probe/billing-loader-503-probe.mjs",
     "(datei) tools/browser-probe/branding-probe.mjs",
+    "(datei) tools/browser-probe/buchung-daten-probe.mjs",
     "(datei) tools/browser-probe/icd-dg-probe.mjs",
     "(datei) tools/browser-probe/kalender-name-390-probe.mjs",
     "(datei) tools/browser-probe/kalender-tag-antwort.mjs",
@@ -224989,6 +224993,7 @@
     "rpc"
    ],
    "calledBy": [
+    "(datei) tools/browser-probe/buchung-daten-probe.mjs",
     "init",
     "ladeOwnerId"
    ],
@@ -240432,6 +240437,7 @@
     "(datei) ops/vendor/supabase-js.js",
     "(datei) tools/browser-probe/abwesenheit-rechte-probe.mjs",
     "(datei) tools/browser-probe/billing-loader-503-probe.mjs",
+    "(datei) tools/browser-probe/buchung-daten-probe.mjs",
     "(datei) tools/browser-probe/kalender-tag-antwort.mjs",
     "(datei) tools/browser-probe/ki-probe.mjs",
     "(datei) tools/browser-probe/mail-entwurf-bearbeiten-isoliert.mjs",
@@ -280526,6 +280532,7 @@
     "rechtslinksFuerKutu"
    ],
    "calledBy": [
+    "(datei) tools/browser-probe/buchung-daten-probe.mjs",
     "init"
    ],
    "modules": [],
@@ -331885,6 +331892,7 @@
     "(datei) tools/browser-probe/anwesenheit-probe.mjs",
     "(datei) tools/browser-probe/billing-loader-503-probe.mjs",
     "(datei) tools/browser-probe/branding-probe.mjs",
+    "(datei) tools/browser-probe/buchung-daten-probe.mjs",
     "(datei) tools/browser-probe/icd-dg-probe.mjs",
     "(datei) tools/browser-probe/kalender-name-390-probe.mjs",
     "(datei) tools/browser-probe/kalender-tag-antwort.mjs",
@@ -335607,6 +335615,7 @@
     "(datei) tools/browser-probe/anwesenheit-probe.mjs",
     "(datei) tools/browser-probe/billing-loader-503-probe.mjs",
     "(datei) tools/browser-probe/branding-probe.mjs",
+    "(datei) tools/browser-probe/buchung-daten-probe.mjs",
     "(datei) tools/browser-probe/einstellungen-nav-probe.mjs",
     "(datei) tools/browser-probe/icd-dg-probe.mjs",
     "(datei) tools/browser-probe/kalender-name-390-probe.mjs",
@@ -340193,6 +340202,7 @@
    "calledBy": [
     "(datei) api-backend/tools/lizenzen-erzeugen.mjs",
     "(datei) tools/browser-probe/abwesenheit-rechte-probe.mjs",
+    "(datei) tools/browser-probe/buchung-daten-probe.mjs",
     "(datei) tools/fremde-hosts.mjs",
     "(datei) tools/redesign-geometrie.mjs",
     "(datei) tools/vendor-lizenzen.mjs",
@@ -340577,6 +340587,7 @@
    "calledBy": [
     "(datei) api-backend/tools/lizenzen-erzeugen.mjs",
     "(datei) tools/browser-probe/abwesenheit-rechte-probe.mjs",
+    "(datei) tools/browser-probe/buchung-daten-probe.mjs",
     "(datei) tools/fremde-hosts.mjs",
     "(datei) tools/redesign-geometrie.mjs",
     "(datei) tools/vendor-lizenzen.mjs",
@@ -341627,6 +341638,7 @@
    "calledBy": [
     "(datei) api-backend/tools/lizenzen-erzeugen.mjs",
     "(datei) tools/browser-probe/abwesenheit-rechte-probe.mjs",
+    "(datei) tools/browser-probe/buchung-daten-probe.mjs",
     "(datei) tools/fremde-hosts.mjs",
     "(datei) tools/redesign-geometrie.mjs",
     "(datei) tools/vendor-lizenzen.mjs",
@@ -344585,6 +344597,137 @@
    ]
   },
   {
+   "name": "getPublicClient",
+   "kind": "function",
+   "lang": "js",
+   "file": "tools/browser-probe/buchung-daten-probe.mjs",
+   "start": 22,
+   "end": 28,
+   "lines": 7,
+   "spiegelHinweis": null,
+   "tables": [],
+   "rpcs": [],
+   "writes": [],
+   "endpoints": [],
+   "storage": [],
+   "domIds": [],
+   "domRenderIds": [],
+   "domRender": false,
+   "calls": [
+    "ok"
+   ],
+   "calledBy": [
+    "(datei) booking.js",
+    "init"
+   ],
+   "modules": [],
+   "gemeinsam": false,
+   "uiPfad": []
+  },
+  {
+   "name": "pruefe",
+   "kind": "arrow",
+   "lang": "js",
+   "file": "tools/browser-probe/buchung-daten-probe.mjs",
+   "start": 34,
+   "end": 37,
+   "lines": 4,
+   "spiegelHinweis": null,
+   "tables": [],
+   "rpcs": [],
+   "writes": [],
+   "endpoints": [],
+   "storage": [],
+   "domIds": [],
+   "domRenderIds": [],
+   "domRender": false,
+   "calls": [
+    "log"
+   ],
+   "calledBy": [
+    "(datei) api-backend/tools/lizenzen-erzeugen.mjs",
+    "(datei) tools/browser-probe/abwesenheit-rechte-probe.mjs",
+    "(datei) tools/browser-probe/buchung-daten-probe.mjs",
+    "(datei) tools/fremde-hosts.mjs",
+    "(datei) tools/redesign-geometrie.mjs",
+    "(datei) tools/vendor-lizenzen.mjs",
+    "await0",
+    "beginRezeptSpeicherlauf",
+    "dauer",
+    "fixtureBauen",
+    "frisch",
+    "hinweis",
+    "kioskAus",
+    "kioskEin",
+    "konsoleBeobachten",
+    "kontoLoeschenIntern",
+    "lauf",
+    "leck",
+    "physioRpc",
+    "pinEnde",
+    "post",
+    "saveRezept",
+    "seiten",
+    "spring",
+    "suchfeldBenutzbar",
+    "szenarioA",
+    "szenarioB",
+    "szenarioB2",
+    "szenarioC",
+    "szenarioE",
+    "szenarioE7",
+    "szenarioR",
+    "ueberlaufUndZiele",
+    "video",
+    "zeile",
+    "zeilen"
+   ],
+   "modules": [
+    "abrechnung",
+    "anamnese",
+    "anfragen",
+    "b2b",
+    "b2c",
+    "bkActionArrivedBtn",
+    "bkActionFahrtEndBtn",
+    "bkActionFahrtStartBtn",
+    "bkActionHbCopyBtn",
+    "doctors",
+    "fahrtenbuch",
+    "fbFahrtenExportCsv",
+    "fbFahrtenExportProt",
+    "fbFahrtenExportVerz",
+    "fbFahrtenRefresh",
+    "fbReportRefresh",
+    "fbVehicleAddBtn",
+    "feSaveBtn",
+    "fsAddVehicleBtn",
+    "fsSaveBtn",
+    "fussstatus",
+    "hours",
+    "kunden",
+    "mahnwesen",
+    "notizen",
+    "overview",
+    "patientDetailModal",
+    "podologie-billing",
+    "rechnungen",
+    "rezeptModal",
+    "services",
+    "settings",
+    "statistik",
+    "team",
+    "vehEditSaveBtn",
+    "verordnungen",
+    "vorlagen",
+    "warteliste"
+   ],
+   "gemeinsam": true,
+   "uiPfad": [
+    "ortak yardımcı — 38 modülden çağrılıyor"
+   ]
+  },
+  {
    "name": "clone",
    "kind": "arrow",
    "lang": "js",
@@ -346721,6 +346864,7 @@
    ],
    "calledBy": [
     "(datei) tools/browser-probe/abwesenheit-rechte-probe.mjs",
+    "(datei) tools/browser-probe/buchung-daten-probe.mjs",
     "(datei) tools/browser-probe/kalender-name-390-probe.mjs",
     "(datei) tools/browser-probe/teamnamen-probe.mjs",
     "sichtbar"
@@ -346794,6 +346938,7 @@
    "calledBy": [
     "(datei) api-backend/tools/lizenzen-erzeugen.mjs",
     "(datei) tools/browser-probe/abwesenheit-rechte-probe.mjs",
+    "(datei) tools/browser-probe/buchung-daten-probe.mjs",
     "(datei) tools/fremde-hosts.mjs",
     "(datei) tools/redesign-geometrie.mjs",
     "(datei) tools/vendor-lizenzen.mjs",
@@ -346895,6 +347040,7 @@
    ],
    "calledBy": [
     "(datei) tools/browser-probe/abwesenheit-rechte-probe.mjs",
+    "(datei) tools/browser-probe/buchung-daten-probe.mjs",
     "(datei) tools/browser-probe/kalender-name-390-probe.mjs",
     "(datei) tools/browser-probe/teamnamen-probe.mjs",
     "sichtbar"
@@ -347607,6 +347753,7 @@
    "calledBy": [
     "(datei) api-backend/tools/lizenzen-erzeugen.mjs",
     "(datei) tools/browser-probe/abwesenheit-rechte-probe.mjs",
+    "(datei) tools/browser-probe/buchung-daten-probe.mjs",
     "(datei) tools/fremde-hosts.mjs",
     "(datei) tools/redesign-geometrie.mjs",
     "(datei) tools/vendor-lizenzen.mjs",
@@ -354790,6 +354937,7 @@
     "client",
     "ersetze",
     "frageServer",
+    "getPublicClient",
     "herausnehmen",
     "json",
     "kassierDialog",
@@ -357091,6 +357239,7 @@
    "calledBy": [
     "(datei) api-backend/tools/lizenzen-erzeugen.mjs",
     "(datei) tools/browser-probe/abwesenheit-rechte-probe.mjs",
+    "(datei) tools/browser-probe/buchung-daten-probe.mjs",
     "(datei) tools/fremde-hosts.mjs",
     "(datei) tools/redesign-geometrie.mjs",
     "(datei) tools/vendor-lizenzen.mjs",
@@ -365715,6 +365864,7 @@
    "calledBy": [
     "(datei) api-backend/tools/lizenzen-erzeugen.mjs",
     "(datei) tools/browser-probe/abwesenheit-rechte-probe.mjs",
+    "(datei) tools/browser-probe/buchung-daten-probe.mjs",
     "(datei) tools/fremde-hosts.mjs",
     "(datei) tools/redesign-geometrie.mjs",
     "(datei) tools/vendor-lizenzen.mjs",
@@ -382226,8 +382376,8 @@
      {
       "name": "loadBookingSlots",
       "file": "booking.js",
-      "start": 235,
-      "end": 308,
+      "start": 246,
+      "end": 319,
       "uiPfad": [
        "ortak yardımcı — 38 modülden çağrılıyor"
       ]
@@ -382237,8 +382387,8 @@
      {
       "name": "ersterFreierTagImMonat",
       "file": "booking.js",
-      "start": 414,
-      "end": 422,
+      "start": 425,
+      "end": 433,
       "uiPfad": []
      }
     ]
@@ -382665,6 +382815,22 @@
    "aynalar": []
   },
   {
+   "name": "pruefe",
+   "orte": [
+    "api-backend/dsgvo/loeschen.js:508",
+    "api-backend/tools/lizenzen-erzeugen.mjs:190",
+    "tools/box-abnahme-mail/smtp-sink.mjs:13",
+    "tools/browser-probe/abwesenheit-rechte-probe.mjs:18",
+    "tools/browser-probe/anamnese-ablauf-probe.mjs:98",
+    "tools/browser-probe/buchung-daten-probe.mjs:34",
+    "tools/browser-probe/konsole.mjs:19",
+    "tools/browser-probe/leistungen-probe.mjs:149",
+    "tools/fremde-hosts.mjs:136",
+    "tools/redesign-geometrie.mjs:83"
+   ],
+   "aynalar": []
+  },
+  {
    "name": "sichtbar",
    "orte": [
     "module/einstellungen-nav.js:24",
@@ -382753,21 +382919,6 @@
     "module/verordnung-einheiten.js:596",
     "module/zuzahlung-befreiung.js:257",
     "module/zuzahlung-korrektur.js:214"
-   ],
-   "aynalar": []
-  },
-  {
-   "name": "pruefe",
-   "orte": [
-    "api-backend/dsgvo/loeschen.js:508",
-    "api-backend/tools/lizenzen-erzeugen.mjs:190",
-    "tools/box-abnahme-mail/smtp-sink.mjs:13",
-    "tools/browser-probe/abwesenheit-rechte-probe.mjs:18",
-    "tools/browser-probe/anamnese-ablauf-probe.mjs:98",
-    "tools/browser-probe/konsole.mjs:19",
-    "tools/browser-probe/leistungen-probe.mjs:149",
-    "tools/fremde-hosts.mjs:136",
-    "tools/redesign-geometrie.mjs:83"
    ],
    "aynalar": []
   },
@@ -383747,7 +383898,7 @@
    "name": "loadServices",
    "orte": [
     "booking-request.js:559",
-    "booking.js:182",
+    "booking.js:189",
     "dashboard.js:7751"
    ],
    "aynalar": []
@@ -384626,6 +384777,14 @@
    "orte": [
     "dashboard.js:536",
     "tools/browser-probe/kalender-tag-antwort.mjs:22"
+   ],
+   "aynalar": []
+  },
+  {
+   "name": "getPublicClient",
+   "orte": [
+    "module/public-supabase.js:12",
+    "tools/browser-probe/buchung-daten-probe.mjs:22"
    ],
    "aynalar": []
   },

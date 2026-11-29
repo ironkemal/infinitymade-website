@@ -154,18 +154,25 @@ async function init() {
     return;
   }
 
-  document.getElementById('empList').innerHTML = visibleEmps.map(e => {
+  // Festes Gerüst ohne Daten; Namen kommen danach nur über textContent/dataset hinein, nie als HTML.
+  document.getElementById('empList').innerHTML = visibleEmps.map(() =>
+    `<button class="list-btn emp-btn" style="display:flex;align-items:center;gap:14px;">
+      <div class="emp-avatar" aria-hidden="true" style="width:40px;height:40px;border-radius:10px;background:var(--panel);border:1px solid var(--border);color:var(--text);display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:700;flex-shrink:0;"></div>
+      <div>
+        <div class="list-btn-title"></div>
+        <div class="list-btn-sub"></div>
+      </div>
+    </button>`).join('');
+  document.querySelectorAll('.emp-btn').forEach((btn, i) => {
+    const e = visibleEmps[i];
     const name = e.business_name || [e.owner_first_name, e.owner_last_name].filter(Boolean).join(' ') || 'Mitarbeiter';
     const teile = name.trim().split(/\s+/).filter(Boolean);
-    const monogram = teile.length > 1 ? (teile[0][0] + teile[teile.length - 1][0]).toUpperCase() : name.slice(0, 2).toUpperCase();
-    return `<button class="list-btn emp-btn" data-id="${e.id}" data-name="${name}" style="display:flex;align-items:center;gap:14px;">
-      <div class="emp-avatar" aria-hidden="true" style="width:40px;height:40px;border-radius:10px;background:var(--panel);border:1px solid var(--border);color:var(--text);display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:700;flex-shrink:0;">${monogram}</div>
-      <div>
-        <div class="list-btn-title">${name}</div>
-        <div class="list-btn-sub">${e.role === 'owner' ? 'Geschäftsführung' : 'Mitarbeiter'}</div>
-      </div>
-    </button>`;
-  }).join('');
+    btn.dataset.id = e.id;
+    btn.dataset.name = name;
+    btn.querySelector('.emp-avatar').textContent = teile.length > 1 ? (teile[0][0] + teile[teile.length - 1][0]).toUpperCase() : name.slice(0, 2).toUpperCase();
+    btn.querySelector('.list-btn-title').textContent = name;
+    btn.querySelector('.list-btn-sub').textContent = e.role === 'owner' ? 'Geschäftsführung' : 'Mitarbeiter';
+  });
 
   document.querySelectorAll('.emp-btn').forEach(btn => {
     btn.addEventListener('click', () => {
@@ -204,13 +211,17 @@ async function loadServices(empId) {
   // Beta-Rueckmeldung 31.08.2026: Preis und Behandlungsdauer gehoeren nicht in die
   // Patientenansicht. Die Dauer kommt weiter aus der Leistung (data-dur) und steuert
   // im Hintergrund die Slot-Berechnung — der Patient waehlt sie nicht mehr aus.
-  document.getElementById('srvList').innerHTML = filtered.map(d => {
-    const s = d.services;
-    const dur = s.duration_minutes || 30;
-    return `<button class="list-btn srv-btn" data-id="${s.id}" data-title="${s.title}" data-dur="${dur}">
-      <div class="list-btn-title">${s.title}</div>
-    </button>`;
-  }).join('');
+  document.getElementById('srvList').innerHTML = filtered.map(() =>
+    `<button class="list-btn srv-btn">
+      <div class="list-btn-title"></div>
+    </button>`).join('');
+  document.querySelectorAll('.srv-btn').forEach((btn, i) => {
+    const s = filtered[i].services;
+    btn.dataset.id = s.id;
+    btn.dataset.title = s.title || '';
+    btn.dataset.dur = s.duration_minutes || 30;
+    btn.querySelector('.list-btn-title').textContent = s.title || '';
+  });
 
   document.querySelectorAll('.srv-btn').forEach(btn => {
     btn.addEventListener('click', () => {

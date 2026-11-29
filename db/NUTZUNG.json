@@ -7139,7 +7139,7 @@
     {
      "name": "renderBookingCalendar",
      "file": "booking.js",
-     "start": 313,
+     "start": 324,
      "module": [
       "abrechnung",
       "anamnese",
@@ -10476,7 +10476,8 @@
    "dsgvoLoeschung": true,
    "dsgvoAnonymisiert": false,
    "erwaehnt": [
-    "api-backend/dsgvo/klassifikation.js"
+    "api-backend/dsgvo/klassifikation.js",
+    "tools/browser-probe/buchung-daten-probe.mjs"
    ],
    "register": true,
    "status": "aktiv",
@@ -10487,7 +10488,7 @@
     {
      "name": "loadServices",
      "file": "booking.js",
-     "start": 182,
+     "start": 189,
      "module": [
       "abrechnung",
       "anamnese",
@@ -29115,7 +29116,7 @@
     {
      "name": "renderBookingCalendar",
      "file": "booking.js",
-     "start": 313,
+     "start": 324,
      "module": [
       "abrechnung",
       "anamnese",
