@@ -9236,3 +9236,65 @@ button.anam-rozet-ungeprueft:hover { color: var(--text-main); border-color: var(
 
 #bkKonflikte button { max-width: 100%; text-align: start; white-space: normal; }
 #bkKonflikte button small { display: block; font-weight: normal; }
+
+/* Globale & lokale Zurück-Navigation (module/zurueck-navigation.js) */
+.px-back-btn,
+.px-local-back {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 34px;
+  padding: 5px 11px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--text-main);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.2;
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: background-color 0.15s ease, border-color 0.15s ease, opacity 0.15s ease;
+}
+.px-back-btn:hover:not(:disabled),
+.px-local-back:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--text-main) 7%, transparent);
+  border-color: color-mix(in srgb, var(--text-main) 24%, var(--border));
+}
+.px-back-btn:active:not(:disabled),
+.px-local-back:active:not(:disabled) {
+  background: color-mix(in srgb, var(--text-main) 12%, transparent);
+}
+.px-back-btn:focus-visible,
+.px-local-back:focus-visible {
+  outline: 2px solid var(--text-main);
+  outline-offset: 2px;
+}
+.px-back-btn:disabled {
+  opacity: 0.36;
+  cursor: default;
+  pointer-events: none;
+}
+.px-back-btn svg {
+  flex-shrink: 0;
+}
+@media (max-width: 768px) {
+  .px-back-btn,
+  .px-local-back {
+    min-height: 44px;
+    min-width: 44px;
+    padding: 6px 10px;
+  }
+}
+@media (max-width: 520px) {
+  .px-back-btn {
+    padding: 0;
+    width: 44px;
+  }
+  .px-back-btn-label {
+    display: none;
+  }
+}

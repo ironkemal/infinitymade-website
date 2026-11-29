@@ -23,7 +23,7 @@
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
   <meta http-equiv="Pragma" content="no-cache" />
   <meta http-equiv="Expires" content="0" />
-  <link rel="stylesheet" href="dashboard.css?v=20261129an1" />
+  <link rel="stylesheet" href="dashboard.css?v=20261130zn1" />
   <link rel="stylesheet" href="dashboard-feinschliff.css?v=20261121weiss1" />
   <link rel="stylesheet" href="praxura-design.css?v=20261114v805" />
   <link rel="stylesheet" href="design/shell.css?v=20261114v209c">
@@ -57,6 +57,10 @@
       <div class="topbar-left">
         <button class="hamburger" id="hamburger" aria-label="Menü">
           <span></span><span></span><span></span>
+        </button>
+        <button type="button" class="px-back-btn" id="pxGlobalBackBtn" disabled aria-disabled="true" title="Keine vorherige Ansicht" aria-label="Keine vorherige Ansicht">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg>
+          <span class="px-back-btn-label">Zurück</span>
         </button>
         <a href="/" class="brand">Praxura</a>
         <span class="biz-name" id="bizName"></span>
@@ -517,9 +521,9 @@
             </div>
             <!-- Inline detail panel -->
             <div id="patRxDetailPanel" hidden style="margin-top:12px;background:var(--bg-card-solid);border:1px solid var(--border);border-radius:12px;padding:18px;">
-              <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;">
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px;">
                 <h3 id="patRxDetailName" style="margin:0;font-size:16px;font-weight:700;color:var(--text-main);">—</h3>
-                <button id="patRxDetailClose" class="btn-ghost btn-sm">✕ Schließen</button>
+                <button type="button" id="patRxDetailClose" class="px-local-back">← Zurück</button>
               </div>
               <div id="patRxDetailContent" style="font-size:13px;color:var(--text-muted);transition:opacity .15s ease;">Laden…</div>
             </div>
@@ -1391,6 +1395,9 @@
           </div>
 
           <div id="invEditor" hidden>
+            <div style="margin-bottom:12px;">
+              <button type="button" class="px-local-back" id="invEditorBackBtn">← Zurück zur Liste</button>
+            </div>
             <p class="preflight-check-item warning" role="status" id="invEditorPraxisHinweis" hidden></p>
             <div class="card" style="margin-bottom:16px;">
               <div class="form-group">
@@ -4321,7 +4328,7 @@
             style="padding:14px;font-size:16px;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;display:inline-block;flex-shrink:0;"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg> Bild oder PDF auswählen</button>
           <button class="btn-ghost" id="rxScanManuellBtn" type="button"
             style="padding:14px;font-size:16px;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;display:inline-block;flex-shrink:0;"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4z"/></svg> Von Hand eintippen</button>
-          <input type="file" id="rxScanFileInput" accept="image/*,application/pdf" hidden />
+          <input type="file" id="rxScanFileInput" accept="image/*,application/pdf,.pdf" hidden />
           <p style="color:var(--text-muted);font-size:13px;margin-top:8px;">
             Barcode wird lokal gelesen. Bild oder PDF bleibt im Browser.
             Ohne lesbaren Barcode bitte von Hand erfassen.
@@ -4400,6 +4407,7 @@
     <div class="modal modal-xl">
       <div class="modal-header">
         <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;min-width:0;">
+          <button type="button" class="px-local-back" data-px-back-modal="patientDetailModal" aria-label="Zurück zur Patientenliste">← Zurück</button>
           <span class="modal-title" id="pdModalTitle">Patientendetails</span>
           <!-- Nur Podologie: Warn-Rozets der gültigen Anamnese (module/anamnese.js). NICHT in Kalender/Mail/PDF/Abrechnung (legal-de 30.09.2026). -->
           <span id="pdRozetHost"></span>
@@ -5112,8 +5120,11 @@
        #calMainWrap in dashboard.js mitziehen (Panelbreite + 16 px Luft). -->
   <div id="bkActionModal" style="position:fixed;top:56px;right:0;bottom:0;width:440px;background:var(--bg-card-solid,#1f2937);border-left:1px solid var(--border,#374151);z-index:400;overflow-y:auto;display:none;flex-direction:column;">
     <div class="modal-header" style="position:sticky;top:0;z-index:1;background:var(--bg-card-solid,#1f2937);flex-direction:column;align-items:stretch;gap:8px;">
-      <div style="display:flex;align-items:center;justify-content:space-between;">
-        <span class="bk-kopf"><span class="modal-title" id="bkKopfTitel">Termin-Aktionen</span><span class="bk-kopf-meta" id="bkKopfMeta"></span></span>
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+        <div style="display:flex;align-items:center;gap:8px;min-width:0;">
+          <button type="button" class="px-local-back" data-px-back-modal="bkActionModal" aria-label="Zurück zum Kalender">← Zurück</button>
+          <span class="bk-kopf"><span class="modal-title" id="bkKopfTitel">Termin-Aktionen</span><span class="bk-kopf-meta" id="bkKopfMeta"></span></span>
+        </div>
         <button class="modal-close" data-modal="bkActionModal">✕</button>
       </div>
       <!-- Patient wählen — ganz oben, weil hier auch der Name steht.
@@ -5708,7 +5719,10 @@
   <div class="modal-overlay" id="arztDetailModal" hidden>
     <div class="modal" style="max-width:760px;">
       <div class="modal-header">
-        <span class="modal-title" id="arztDetailTitel">Arzt</span>
+        <div style="display:flex;align-items:center;gap:10px;min-width:0;">
+          <button type="button" class="px-local-back" data-px-back-modal="arztDetailModal" aria-label="Zurück zur Ärzteliste">← Zurück</button>
+          <span class="modal-title" id="arztDetailTitel">Arzt</span>
+        </div>
         <button class="modal-close" data-modal="arztDetailModal">✕</button>
       </div>
       <div class="modal-body">
@@ -6115,7 +6129,7 @@
     </div>
   </div>
 
-  <script type="module" src="dashboard.js?v=20261130ab1"></script>
+  <script type="module" src="dashboard.js?v=20261130zn1"></script>
 </body>
 
 </html>

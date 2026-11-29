@@ -98,3 +98,99 @@ test('merkePanel überschreibt #settings/<bereich> nicht mit #settings', async (
   v.merkePanel?.('settings');
   assert.deepEqual(pushes, []);
 });
+
+test('panel-verlauf: kannZurueck, vorherigesPanel und geheZurueck synchron mit history.back()', async () => {
+  const listeners = new Map();
+  const stack = [{ url: '/dashboard.html', state: null }];
+  let idx = 0;
+  let backCalls = 0;
+  const win = {
+    location: {
+      pathname: '/dashboard.html',
+      search: '',
+      get hash() {
+        const u = stack[idx].url;
+        const p = u.indexOf('#');
+        return p >= 0 ? u.slice(p) : '';
+      },
+    },
+    history: {
+      get state() { return stack[idx].state; },
+      pushState(st, _title, url) {
+        stack.splice(idx + 1);
+        stack.push({ url, state: st });
+        idx = stack.length - 1;
+      },
+      back() {
+        backCalls += 1;
+        if (idx > 0) {
+          idx -= 1;
+          listeners.get('popstate')?.();
+        }
+      },
+    },
+    addEventListener(ev, fn) { listeners.set(ev, fn); },
+  };
+
+  let aktiv = 'overview';
+  let aenderungen = 0;
+  const exist = (id) => ['overview', 'kunden', 'calendar', 'settings'].includes(id);
+  const v = erstellePanelVerlauf({
+    win,
+    existiert: exist,
+    getAktiv: () => aktiv,
+    wechslePanel: async (id) => {
+      aktiv = id;
+      v.merkePanel(id);
+    },
+  });
+  v.verdrahte();
+  const unsub = v.onAenderung(() => { aenderungen += 1; });
+
+  assert.equal(v.kannZurueck(), false);
+  assert.equal(v.vorherigesPanel(), null);
+
+  aktiv = 'kunden';
+  v.merkePanel('kunden');
+  assert.equal(v.kannZurueck(), true);
+  assert.equal(v.vorherigesPanel(), 'overview');
+
+  aktiv = 'calendar';
+  v.merkePanel('calendar');
+  assert.equal(v.vorherigesPanel(), 'kunden');
+
+  assert.equal(await v.geheZurueck(), true);
+  await Promise.resolve();
+  assert.equal(backCalls, 1);
+  assert.equal(aktiv, 'kunden');
+  assert.equal(v.vorherigesPanel(), 'overview');
+
+  assert.equal(await v.geheZurueck(), true);
+  await Promise.resolve();
+  assert.equal(aktiv, 'overview');
+  assert.equal(v.kannZurueck(), false);
+  assert.ok(aenderungen >= 4);
+  unsub();
+});
+
+test('panel-verlauf: Deep-Link ohne Verlauf fällt bei geheZurueck auf overview zurück', async () => {
+  const win = {
+    location: { pathname: '/dashboard.html', search: '', hash: '#settings' },
+    history: { pushState() {}, back() { throw new Error('darf ohne vorherigen Eintrag nicht aufgerufen werden'); } },
+    addEventListener() {},
+  };
+  let aktiv = 'overview';
+  const v = erstellePanelVerlauf({
+    win,
+    existiert: (id) => ['overview', 'settings'].includes(id),
+    getAktiv: () => aktiv,
+    wechslePanel: async (id) => { aktiv = id; },
+  });
+  await v.startPanelAusUrl();
+  assert.equal(aktiv, 'settings');
+  assert.equal(v.kannZurueck(), true);
+  assert.equal(v.vorherigesPanel(), 'overview');
+  assert.equal(await v.geheZurueck(), true);
+  assert.equal(aktiv, 'overview');
+  assert.equal(v.kannZurueck(), false);
+});

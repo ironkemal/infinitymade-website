@@ -62,27 +62,65 @@ export function erstellePanelVerlauf({
 }) {
   let ausVerlauf = false;
   let verdrahtet = false;
+  const verlaufStack = [getAktiv() || 'overview'];
+  let verlaufIndex = 0;
+  const zuhoerer = new Set();
+
+  const melde = () => {
+    for (const fn of zuhoerer) {
+      try { fn(); } catch { /* Listener-Fehler isolieren */ }
+    }
+  };
 
   const merkePanel = (id) => {
-    if (ausVerlauf || !win?.history || !win?.location) return;
-    const zielUrl = urlFuerPanel(id, win.location);
+    const sauber = id || 'overview';
+    if (ausVerlauf) { melde(); return; }
+    if (!win?.history || !win?.location) return;
+    const zielUrl = urlFuerPanel(sauber, win.location);
     const aktuellUrl = `${win.location.pathname || '/'}${win.location.search || ''}${win.location.hash || ''}`;
-    if (String(win.location.hash || '').toLowerCase().startsWith(`#${id}/`)) return; // Unterpfad des Panels behalten
-    if (zielUrl !== aktuellUrl) {
-      win.history.pushState({ panel: id || 'overview' }, '', zielUrl);
+    if (String(win.location.hash || '').toLowerCase().startsWith(`#${sauber}/`)) {
+      if (verlaufStack[verlaufIndex] !== sauber) {
+        verlaufStack.splice(verlaufIndex + 1);
+        verlaufStack.push(sauber);
+        verlaufIndex = verlaufStack.length - 1;
+      }
+      melde();
+      return; // Unterpfad des Panels behalten
     }
+    if (zielUrl !== aktuellUrl) {
+      verlaufStack.splice(verlaufIndex + 1);
+      verlaufStack.push(sauber);
+      verlaufIndex = verlaufStack.length - 1;
+      win.history.pushState({ panel: sauber, pxIdx: verlaufIndex }, '', zielUrl);
+    } else if (verlaufStack[verlaufIndex] !== sauber) {
+      verlaufStack[verlaufIndex] = sauber;
+    }
+    melde();
   };
 
   const synchronisiereAusUrl = async () => {
     if (!win?.location) return 'overview';
     const ziel = panelAusHash(win.location.hash, { existiert });
-    if (ziel === getAktiv()) return ziel;
+    const stateIdx = win.history?.state?.pxIdx;
+    if (typeof stateIdx === 'number' && stateIdx >= 0 && stateIdx < verlaufStack.length && verlaufStack[stateIdx] === ziel) {
+      verlaufIndex = stateIdx;
+    } else if (verlaufIndex > 0 && verlaufStack[verlaufIndex - 1] === ziel) {
+      verlaufIndex -= 1;
+    } else if (verlaufIndex + 1 < verlaufStack.length && verlaufStack[verlaufIndex + 1] === ziel) {
+      verlaufIndex += 1;
+    } else if (verlaufStack[verlaufIndex] !== ziel) {
+      verlaufStack.splice(verlaufIndex + 1);
+      verlaufStack.push(ziel);
+      verlaufIndex = verlaufStack.length - 1;
+    }
+    if (ziel === getAktiv()) { melde(); return ziel; }
     ausVerlauf = true;
     try {
       await wechslePanel(ziel);
     } finally {
       ausVerlauf = false;
     }
+    melde();
     return ziel;
   };
 
@@ -97,6 +135,9 @@ export function erstellePanelVerlauf({
   const startPanelAusUrl = async () => {
     if (!win?.location) return 'overview';
     const ziel = panelAusHash(win.location.hash, { existiert });
+    if (verlaufStack.length === 1 && verlaufIndex === 0) {
+      verlaufStack[0] = ziel;
+    }
     if (ziel !== 'overview' && ziel !== getAktiv()) {
       ausVerlauf = true;
       try {
@@ -105,8 +146,55 @@ export function erstellePanelVerlauf({
         ausVerlauf = false;
       }
     }
+    melde();
     return ziel;
   };
 
-  return { merkePanel, verdrahte, startPanelAusUrl, synchronisiereAusUrl };
+  const vorherigesPanel = () => {
+    if (verlaufIndex > 0) return verlaufStack[verlaufIndex - 1];
+    const aktiv = getAktiv() || 'overview';
+    return aktiv !== 'overview' ? 'overview' : null;
+  };
+
+  const kannZurueck = () => vorherigesPanel() !== null;
+
+  const geheZurueck = async () => {
+    const ziel = vorherigesPanel();
+    if (!ziel) return false;
+    if (verlaufIndex > 0 && typeof win?.history?.back === 'function') {
+      win.history.back();
+      return true;
+    }
+    if (verlaufIndex > 0) {
+      verlaufIndex -= 1;
+    } else {
+      verlaufStack.splice(0, verlaufStack.length, ziel);
+      verlaufIndex = 0;
+    }
+    ausVerlauf = true;
+    try {
+      await wechslePanel(ziel);
+    } finally {
+      ausVerlauf = false;
+    }
+    melde();
+    return true;
+  };
+
+  const onAenderung = (cb) => {
+    if (typeof cb !== 'function') return () => {};
+    zuhoerer.add(cb);
+    return () => { zuhoerer.delete(cb); };
+  };
+
+  return {
+    merkePanel,
+    verdrahte,
+    startPanelAusUrl,
+    synchronisiereAusUrl,
+    kannZurueck,
+    vorherigesPanel,
+    geheZurueck,
+    onAenderung,
+  };
 }
