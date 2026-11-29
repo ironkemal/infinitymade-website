@@ -1027,17 +1027,13 @@ router.post('/abrechnung/create', async (req, res) => {
       cert = fallback.data;
     }
 
-    // Fallback: profiles.ik_number (legacy DMRZ field). If present, materialize
-    // a terapeut_zertifikat row so subsequent calls find it.
+    // Fallback: profiles.ik_number (legacy DMRZ field).
+    let ikAusProfil;
     if (!cert?.ik_nummer) {
       const { data: tenantProfile } = await supabase
         .from('profiles').select('ik_number').eq('id', tenantId).maybeSingle();
-      if (tenantProfile?.ik_number) {
-        cert = { ik_nummer: tenantProfile.ik_number };
-        await supabase.from('terapeut_zertifikat').upsert({
-          owner_id: tenantId, ik_nummer: tenantProfile.ik_number,
-        }, { onConflict: 'owner_id' });
-      }
+      ikAusProfil = tenantProfile?.ik_number;
+      if (ikAusProfil) cert = { ik_nummer: ikAusProfil };
     }
 
     if (!cert?.ik_nummer) {
@@ -1121,6 +1117,12 @@ router.post('/abrechnung/create', async (req, res) => {
     }
     if (rxRows.some(r => r.status === 'parsed')) {
       return res.status(409).json({ code: 'VERORDNUNG_ENTWURF', error: 'Entwürfe können nicht abgerechnet werden. Bitte Verordnung ergänzen, erneut prüfen und speichern.' });
+    }
+    // Die Physio-Reservierung braucht die Zertifikatzeile. Entwürfe bleiben schreibfrei.
+    if (ikAusProfil) {
+      await supabase.from('terapeut_zertifikat').upsert({
+        owner_id: tenantId, ik_nummer: ikAusProfil,
+      }, { onConflict: 'owner_id' });
     }
     // gkv-302, 30.09.2026 B1: Kostenträger-IK bei DTA-Erzeugung frisch aus Karten-IK ableiten
     const altKtMap = new Map(rxRows.map(r => [r.id, r.kostentraeger_ik]));

@@ -22,7 +22,7 @@ function handler(file, method, route, deps) {
   return fn;
 }
 
-function fixture() {
+function fixture({ mitZertifikat = true, therapieBereich = 'podo' } = {}) {
   /** @type {any[]} */ const writes=[];
   /** @type {string[]} */ const reads=[];
   /** @type {any[]} */ const errors=[];
@@ -31,12 +31,14 @@ function fixture() {
     const chain={select(){return this;},eq(){return this;},in(){return this;},single(){return this;},maybeSingle(){return this;},
       update(){writes.push(table);throw new Error('Unexpected write');},
       insert(){writes.push(table);throw new Error('Unexpected write');},
+      upsert(){writes.push(table);return Promise.resolve({error:null});},
       then(/** @type {any} */ resolve,/** @type {any} */ reject){
         reads.push(table);
         /** @type {Record<string, any>} */
-        const rows={profiles:{id:'synthetic-owner',role:'owner'},terapeut_zertifikat:{ik_nummer:'123456789'},
+        const rows={profiles:{id:'synthetic-owner',role:'owner',ik_number:'123456789'},
+          terapeut_zertifikat:mitZertifikat?{ik_nummer:'123456789'}:null,
           kostentraeger:{ik:'987654321',name:'Synthetic'},therapist_certificates:[],
-          prescriptions:[{id:'synthetic-rx',owner_id:'synthetic-owner',status:'parsed',therapie_bereich:'podo'}]};
+          prescriptions:[{id:'synthetic-rx',owner_id:'synthetic-owner',status:'parsed',therapie_bereich:therapieBereich}]};
         if(!(table in rows)) return Promise.reject(new Error(`Unexpected read ${table}`)).then(resolve,reject);
         return Promise.resolve({data:rows[table],error:null}).then(resolve,reject);
       }};
@@ -48,17 +50,24 @@ function fixture() {
 }
 
 for(const route of ['/abrechnung/create','/abrechnung/create-podologie']) {
-  test(`${route}: draft rejected before validation overrides, DTA, or writes`,async()=>{
-    const f=fixture();
-    const fn=handler('./abrechnung.routes.js','post',route,{supabase:f.db,console:f.console,
-      ladeAnnahmestelle:async()=>({ok:true,ik:'987654321'}),abrechnungscodeFuer:()=> '21',
-      ladePraxisBundeslandVkg:async()=>null});
-    await fn({headers:{authorization:'Bearer synthetic'},body:{kostentraegerIk:'987654321',
-      prescriptionIds:['synthetic-rx'],verordnungIds:['synthetic-rx'],sperrenIgnoriert:['synthetic-rx'],sperrenGrund:'Override'}},f.res);
-    assert.deepEqual(f.errors,[]);assert.equal(f.res.statusCode,409);
-    assert.equal(f.res.body.code,'VERORDNUNG_ENTWURF');assert.deepEqual(f.writes,[]);
-    assert.equal(f.reads.at(-1),'prescriptions');
-  });
+  const podologie=route==='/abrechnung/create-podologie';
+  for(const mitZertifikat of [true,false]) {
+    const variante=mitZertifikat?'':' with legacy profile IK';
+    test(`${route}: draft rejected before validation overrides, DTA, or writes${variante}`,async()=>{
+      const f=fixture({mitZertifikat,therapieBereich:podologie?'podo':'physio'});
+      const fn=handler('./abrechnung.routes.js','post',route,{supabase:f.db,console:f.console,
+        ladeAnnahmestelle:async()=>({ok:true,ik:'987654321'}),abrechnungscodeFuer:()=> '21',
+        ladePraxisBundeslandVkg:async()=>null});
+      const rezeptIds=['synthetic-rx'];
+      const routeBody=podologie
+        ? {verordnungIds:rezeptIds,sperrenIgnoriert:rezeptIds,sperrenGrund:'Override'}
+        : {prescriptionIds:rezeptIds,berichtIgnoriert:rezeptIds,berichtGrund:'Override'};
+      await fn({headers:{authorization:'Bearer synthetic'},body:{kostentraegerIk:'987654321',...routeBody}},f.res);
+      assert.deepEqual(f.errors,[]);assert.equal(f.res.statusCode,409);
+      assert.equal(f.res.body.code,'VERORDNUNG_ENTWURF');assert.deepEqual(f.writes,[]);
+      assert.equal(f.reads.at(-1),'prescriptions');
+    });
+  }
 }
 
 test('manual billing release cannot lift a prescription draft',async()=>{
