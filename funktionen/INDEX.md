@@ -1,9 +1,9 @@
 # Funktionskarte
 
-> Üretim: 2026-11-29 · `node tools/funktionskarte.mjs`
+> Üretim: 2026-11-30 · `node tools/funktionskarte.mjs`
 > **Elle düzenleme.** Script üretir; fonksiyon eklendiğinde "harita güncelle" ile tazelenir.
 
-**6105 fonksiyon** (5980 JS · 98 bash · 27 ps1) · 778 dosya · 43 sidebar modülü
+**6112 fonksiyon** (5987 JS · 98 bash · 27 ps1) · 779 dosya · 43 sidebar modülü
 
 ## Kopya adayları — aynı tabloya yazan, birbirini çağırmayan fonksiyonlar
 
@@ -648,7 +648,7 @@ Bu bir kopya listesi değil, bir isim çakışması listesi — aynı isim farkl
 - `norm` — katalog-suche.js:414 · module/einstellungen-nav.js:171 · module/patienten-import.js:118 · module/termin-aktionen.js:609 · ops/tools/regroup.mjs:77 · tools/pruefstand-zitate.mjs:26 · tools/redesign-smoke.mjs:51
 - `schluessel` — api-backend/billing/kostentraeger/lade-plan.js:303 · api-backend/routes/sondertag-mitteilung.js:162 · module/startseite-handlungsbedarf-karte.js:10 · sosyal/yayinci/yayinci.mjs:76 · tools/hero-clip/tts.mjs:41 · tools/redesign-geometrie.mjs:82 · tools/redesign-smoke.mjs:128
 - `zahl` — api-backend/lib/datev.js:358 · api-backend/lib/gps-checkin.js:12 · module/frequenz-pruefung.js:150 · module/rechnung-summen.js:14 · module/rezept-in-maske.js:223 · module/startseite-darstellung.js:168 · module/startseite-geld.js:18
-- `zeige` — module/anamnese.js:710 · module/app-installieren.js:34 · module/icd-dg-verdrahtung.js:177 · module/kopf-menue.js:51 · module/termin-konflikte.js:35 · tools/browser-probe/abwesenheit-rechte-probe.mjs:79 · tools/kostentraeger-check.mjs:157
+- `zeige` — module/anamnese.js:710 · module/app-installieren.js:60 · module/icd-dg-verdrahtung.js:177 · module/kopf-menue.js:51 · module/termin-konflikte.js:35 · tools/browser-probe/abwesenheit-rechte-probe.mjs:79 · tools/kostentraeger-check.mjs:157
 - `add` — api-backend/ai/pii-mask.js:295 · api-backend/billing/dta/output-validator.js:181 · api-backend/lib/verbindungen.js:38 · module/feiertage.js:57 · module/podo-vorgeschichte.js:37 · tools/tabellenkarte.mjs:73
 - `anwenden` — module/einstellungen-nav.js:270 · module/kalender-auswahl.js:69 · module/rechnung-steuer.js:295 · module/schublade-neu.js:42 · module/tageszentrale-raster.js:85 · module/termin-konflikte.js:28
 

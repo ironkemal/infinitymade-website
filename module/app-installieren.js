@@ -7,6 +7,32 @@
 //
 // Der Praxisname kommt aus /manifest.json: in der Box liefert api ihn dort
 // (routes/manifest.js), im SaaS steht „Praxura" — eine Quelle, keine Abfrage hier.
+//
+// 29.11.2026 (Konsey mobil-app, Schritt 0): Auf praxura.de selbst gibt es keine Box —
+// dort fragt die Seite den Praxis-Code ab ("hafer turm 9") und leitet zur app.html der
+// Box weiter. Übersetzung rein lokal (praxis-code.js), keine Abfrage beim Merkez.
+import { boxOriginAusCode } from './praxis-code.js?v=20261129';
+
+/** Läuft die Seite auf der Marketing-Domain (keine Box dahinter)? `?finden=1` zum Testen. */
+export function istFindenSeite(hostname, suche = '') {
+  return hostname === 'praxura.de' || hostname === 'www.praxura.de' || /(?:^|[?&])finden=1(?:&|$)/.test(suche);
+}
+
+function findenStarten() {
+  zeige('wegFinden');
+  zeige('wlanHinweis', false);
+  zeige('ohneApp', false);
+  const form = document.getElementById('findenForm');
+  const feld = /** @type {HTMLInputElement|null} */ (document.getElementById('praxisCode'));
+  if (!form || !feld) return;
+  feld.addEventListener('input', () => zeige('codeFehler', false));
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const origin = boxOriginAusCode(feld.value);
+    if (!origin) { zeige('codeFehler'); feld.focus(); return; }
+    location.href = origin + '/app.html';
+  });
+}
 
 /** Welche Anleitung? 'installiert' | 'ios' | 'android' | 'andere'. */
 export function plattform({ ua = '', standalone = false, touchPunkte = 0 } = {}) {
@@ -51,6 +77,7 @@ function nameSetzen(name) {
 }
 
 export async function start() {
+  if (istFindenSeite(location.hostname, location.search)) { findenStarten(); return; }
   const isStandalone = Boolean(
     window.matchMedia?.('(display-mode: standalone)').matches ||
     ('standalone' in navigator && /** @type {any} */ (navigator).standalone === true)

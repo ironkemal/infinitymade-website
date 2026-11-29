@@ -59,6 +59,19 @@
       <h1 id="praxisName">Praxura</h1>
       <p class="sub">Legen Sie die Praxis-App einmal auf Ihren Startbildschirm — danach öffnen Sie sie wie jede andere App, ohne Link.</p>
 
+      <!-- praxura.de: Praxis-Code eingeben (Konsey 2026-11-29, mobil-app) -->
+      <section id="wegFinden" hidden>
+        <form id="findenForm" novalidate>
+          <label for="praxisCode" class="label" style="display:block;margin-bottom:0.5rem;">Praxis-Code</label>
+          <input id="praxisCode" name="praxisCode" type="text" inputmode="text" autocomplete="off" autocapitalize="none"
+            spellcheck="false" placeholder="z. B. hafer turm 9" required
+            style="width:100%;box-sizing:border-box;padding:0.9rem 1rem;font-size:1.05rem;border:1px solid var(--line);border-radius:14px;background:var(--bg);color:var(--ink);margin-bottom:0.8rem;" />
+          <p class="hinweis" id="codeFehler" role="alert" hidden style="margin:0 0 0.8rem;color:var(--ink);">Diesen Code kennen wir nicht. Er besteht aus zwei Wörtern und einer Zahl — so, wie er in der Adresse Ihrer Praxis steht.</p>
+          <button type="submit" class="btn">Zur Praxis</button>
+        </form>
+        <p class="hinweis">Den Code nennt Ihnen Ihre Praxis. Er steht auch vorn in der Adresse, mit der Sie Praxura sonst im Browser öffnen.</p>
+      </section>
+
       <!-- Android -->
       <section id="wegAndroid" hidden>
         <button type="button" class="btn" id="installKnopf" hidden>App installieren</button>
@@ -88,14 +101,14 @@
         <a class="btn" href="/login.html">Zur Anmeldung</a>
       </section>
 
-      <p class="hinweis">Die App öffnet nur dort, wo Ihre Praxis-Box erreichbar ist — meist im Praxis-WLAN.</p>
+      <p class="hinweis" id="wlanHinweis">Die App öffnet nur dort, wo Ihre Praxis-Box erreichbar ist — meist im Praxis-WLAN.</p>
     </div>
 
-    <p class="fuss"><a href="/login.html">Ohne App im Browser weiter</a></p>
+    <p class="fuss" id="ohneApp"><a href="/login.html">Ohne App im Browser weiter</a></p>
   </main>
 
   <script type="module">
-    import { start } from './module/app-installieren.js?v=20261022';
+    import { start } from './module/app-installieren.js?v=20261129';
     start();
   </script>
 </body>
