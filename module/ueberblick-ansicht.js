@@ -93,6 +93,10 @@ const state = {
   userId: null,
   hatTeam: false,
   scopeModus: 'praxis',
+  scopeManuell: false,
+  segment: /** @type {'heute'|'steuerung'} */ ('heute'),
+  radarTab: /** @type {'noshows'|'vacations'|'birthdays'} */ ('noshows'),
+  radarManuell: false,
   suche: '',
   fristTab: 'alle',
   vorgangTab: null,
@@ -136,17 +140,55 @@ let ausstehenderFokus = null;
  * @param {'deadlines' | 'vorgaenge' | 'rechnungen' | 'noshows' | 'vacations'} ziel
  * @param {{ fristTab?: 'alle' | 'ueberfaellig' | 'bald' | 'geplant' | 'abrechnung' | 'berichte' | 'pruefbedarf' }} [opts]
  */
+/**
+ * Schaltet zwischen den beiden Segmenten der vereinten Überblick-Seite um:
+ *  - `'heute'`     → Tageszentrale (Hero, Tagesplan, Aufgaben, 7 Tage, Abrechnung)
+ *  - `'steuerung'` → Praxis-Steuerung (Rezept-Fristen, Eingänge, Team & Patienten)
+ *
+ * @param {'heute' | 'steuerung'} seg
+ */
+export function wechsleUeberblickSegment(seg) {
+  const ziel = seg === 'steuerung' ? 'steuerung' : 'heute';
+  state.segment = ziel;
+  if (typeof document === 'undefined') return;
+  const panel = document.getElementById('panel-overview');
+  if (panel) panel.dataset.ublSeg = ziel;
+  const wrap = document.getElementById('ublSteuerungWrap');
+  if (wrap) wrap.hidden = ziel !== 'steuerung';
+  const btnHeute = document.getElementById('ublSegHeute');
+  const btnSteuer = document.getElementById('ublSegSteuerung');
+  if (btnHeute) {
+    btnHeute.classList.toggle('is-active', ziel === 'heute');
+    btnHeute.setAttribute('aria-selected', ziel === 'heute' ? 'true' : 'false');
+  }
+  if (btnSteuer) {
+    btnSteuer.classList.toggle('is-active', ziel === 'steuerung');
+    btnSteuer.setAttribute('aria-selected', ziel === 'steuerung' ? 'true' : 'false');
+  }
+}
+
+/**
+ * Merkt einen Zielbereich vor, der beim Öffnen oder direkten Fokussieren der
+ * Praxis-Steuerung hervorgehoben wird (z. B. Klick auf KPI-Kachel oder Deep-Link).
+ *
+ * @param {'deadlines' | 'vorgaenge' | 'rechnungen' | 'noshows' | 'vacations'} ziel
+ * @param {{ fristTab?: 'alle' | 'ueberfaellig' | 'bald' | 'geplant' | 'abrechnung' | 'berichte' | 'pruefbedarf' }} [opts]
+ */
 export function fokussiereUeberblickBereich(ziel, { fristTab } = {}) {
   ausstehenderFokus = { ziel, fristTab };
   if (fristTab) state.fristTab = fristTab;
   if (state.suche) {
     state.suche = '';
     if (typeof document !== 'undefined') {
-      const sEl = /** @type {HTMLInputElement | null} */ (document.getElementById('ublSearch'));
+      const sEl = /** @type {HTMLInputElement | null} */ (document.getElementById('ublSearchInput'));
       const cEl = document.getElementById('ublSearchClear');
       if (sEl) sEl.value = '';
       if (cEl) cEl.hidden = true;
     }
+  }
+  wechsleUeberblickSegment('steuerung');
+  if (!state.laedt && state.geladenUm) {
+    wendeAusstehendenFokusAn();
   }
 }
 
@@ -154,20 +196,30 @@ function wendeAusstehendenFokusAn() {
   if (!ausstehenderFokus) return;
   const { ziel, fristTab } = ausstehenderFokus;
   ausstehenderFokus = null;
-  if (fristTab && state.fristTab !== fristTab) {
+  wechsleUeberblickSegment('steuerung');
+  if (fristTab) {
     state.fristTab = fristTab;
     renderDeadlines();
+  }
+  if (ziel === 'rechnungen') {
+    state.vorgangTab = 'rechnungen';
+    state.vorgangManuell = true;
+    renderVorgaenge();
+  } else if (ziel === 'noshows' || ziel === 'vacations') {
+    state.radarTab = ziel;
+    state.radarManuell = true;
+    renderRadarTabs();
   }
   const zielId = {
     deadlines: 'ublDeadlinesSection',
     vorgaenge: 'ublVorgaengeSection',
     rechnungen: 'ublVorgaengeSection',
-    noshows: 'ublNoShowSection',
-    vacations: 'ublVacationSection',
+    noshows: 'ublRadarSection',
+    vacations: 'ublRadarSection',
   }[ziel];
   const el = typeof document !== 'undefined' && zielId ? document.getElementById(zielId) : null;
   if (el && typeof el.scrollIntoView === 'function') {
-    el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   }
 }
 
@@ -225,7 +277,6 @@ function verfuegbareVorgangTabs() {
   const tabs = [];
   if (state.istOwner && inLeiste('anfragen')) tabs.push('anfragen');
   if (inLeiste('warteliste')) tabs.push('warteliste');
-  tabs.push('aufgaben');
   if (state.istOwner && inLeiste('rechnungen')) tabs.push('rechnungen');
   return tabs;
 }
@@ -261,12 +312,11 @@ function renderScopeToggle() {
 function renderKopfSub() {
   const sub = document.getElementById('ublHeaderSub');
   if (!sub) return;
-  const datum = datumKopfBerlin();
   if (state.laedt && !state.geladenUm) {
-    sub.textContent = `${datum} · Daten werden geladen …`;
+    sub.textContent = 'Lädt …';
     return;
   }
-  const teile = [datum];
+  const teile = [];
   if (nurMeine()) teile.push('Nur meine Einträge');
   if (state.geladenUm) teile.push(`Stand ${state.geladenUm} Uhr`);
   sub.textContent = teile.join(' · ');
@@ -350,24 +400,30 @@ function renderMetricBar() {
   const m5Val = val(abwKachel.anzahl, state.abwesenheitenFehler);
   const m5Sub = abwKachel.untertitel;
 
+  const fristDot = ueberfaellig > 0 || absetzungen > 0 ? '<span class="ubl-m-dot is-danger" aria-hidden="true"></span>' : '';
+  const eingangDot = eingangGesamt > 0 ? '<span class="ubl-m-dot is-accent" aria-hidden="true"></span>' : '';
+  const m4Dot = (!zeigtFinanz && noShows.length > 0) || (zeigtFinanz && state.rechnungen.ueberfaelligAnzahl > 0)
+    ? '<span class="ubl-m-dot is-warn" aria-hidden="true"></span>'
+    : '';
+
   el.innerHTML = `
-    <button type="button" class="ubl-metric" data-ubl-cal-date="${escStandard(state.heuteIso)}">
+    <button type="button" class="ubl-metric${state.segment === 'heute' ? ' is-current' : ''}" data-ubl-seg="heute">
       <span class="ubl-metric-lbl">Termine heute</span>
       <span class="ubl-metric-val">${val(w?.heuteGesamt ?? 0, state.wocheFehler)}</span>
       <span class="ubl-metric-sub">${escStandard(heuteSub)}</span>
     </button>
     <button type="button" class="ubl-metric${fristTon}" data-ubl-focus="deadlines">
-      <span class="ubl-metric-lbl">Rezept-Fristen</span>
+      <span class="ubl-metric-lbl">${fristDot}Rezept-Fristen</span>
       <span class="ubl-metric-val">${val(state.fristen.length, state.fristenFehler)}</span>
       <span class="ubl-metric-sub">${escStandard(fristSub)}</span>
     </button>
     <button type="button" class="ubl-metric" data-ubl-focus="vorgaenge">
-      <span class="ubl-metric-lbl">${escStandard(eingangLabel)}</span>
+      <span class="ubl-metric-lbl">${eingangDot}${escStandard(eingangLabel)}</span>
       <span class="ubl-metric-val">${val(eingangWert, false)}</span>
       <span class="ubl-metric-sub">${escStandard(eingangSub)}</span>
     </button>
     <button type="button" class="ubl-metric" data-ubl-focus="${m4Focus}">
-      <span class="ubl-metric-lbl">${escStandard(m4Label)}</span>
+      <span class="ubl-metric-lbl">${m4Dot}${escStandard(m4Label)}</span>
       <span class="ubl-metric-val">${escStandard(m4Val)}</span>
       <span class="ubl-metric-sub">${escStandard(m4Sub)}</span>
     </button>
@@ -377,6 +433,15 @@ function renderMetricBar() {
       <span class="ubl-metric-sub">${escStandard(m5Sub)}</span>
     </button>
   `;
+
+  // Live-Zähler im Segment-Umschalter „Praxis-Steuerung“ (dringende Punkte)
+  const badgeEl = document.getElementById('ublSteuerungBadge');
+  if (badgeEl) {
+    const dringend = ueberfaellig + absetzungen + eingangGesamt;
+    badgeEl.textContent = String(dringend);
+    badgeEl.hidden = initLoad || dringend <= 0;
+    badgeEl.classList.toggle('is-danger', ueberfaellig > 0 || absetzungen > 0);
+  }
 }
 
 function renderWeekStrip() {
@@ -388,18 +453,6 @@ function renderWeekStrip() {
   const darfKalender = inLeiste('calendar');
   if (calLink) {
     calLink.hidden = !darfKalender;
-    let druckBtn = document.getElementById('ublTagesplanDruckBtn');
-    if (!druckBtn && calLink.parentElement) {
-      druckBtn = document.createElement('button');
-      druckBtn.id = 'ublTagesplanDruckBtn';
-      druckBtn.type = 'button';
-      druckBtn.className = calLink.className || 'ubl-card-link';
-      druckBtn.setAttribute('data-ubl-tagesplan-druck', '1');
-      druckBtn.style.marginRight = '10px';
-      druckBtn.textContent = 'Tagesplan drucken';
-      calLink.parentElement.insertBefore(druckBtn, calLink);
-    }
-    if (druckBtn) druckBtn.hidden = !darfKalender;
   }
 
   if (state.laedt && !state.geladenUm) {
@@ -724,12 +777,15 @@ function renderDeadlines() {
 }
 
 function renderVorgaenge() {
+  const secEl = document.getElementById('ublVorgaengeSection');
   const tabsEl = document.getElementById('ublVorgaengeTabs');
   const listEl = document.getElementById('ublVorgaengeList');
   const linkEl = document.getElementById('ublVorgaengeLink');
   if (!tabsEl || !listEl) return;
 
   const verfuegbar = verfuegbareVorgangTabs();
+  if (secEl) secEl.hidden = verfuegbar.length === 0;
+  if (!verfuegbar.length) return;
   const aktiv = waehleVorgangTab();
 
   const anfSuche = state.anfragen.filter(a => suchePasst(state.suche, [a.name, a.wunsch, a.art, a.leistung]));
@@ -941,7 +997,7 @@ function renderVacations() {
 
   if (linkEl) linkEl.hidden = !inLeiste('team');
 
-  document.querySelectorAll('#panel-ueberblick [data-ubl-abw-tage]').forEach(btn => {
+  document.querySelectorAll('#panel-overview [data-ubl-abw-tage]').forEach(btn => {
     const aktiv = Number(btn.getAttribute('data-ubl-abw-tage')) === state.abwesenheitTage;
     btn.classList.toggle('is-active', aktiv);
     btn.setAttribute('aria-pressed', aktiv ? 'true' : 'false');
@@ -986,7 +1042,7 @@ function renderBirthdays() {
   const countEl = document.getElementById('ublBirthdaysCount');
   if (!listEl) return;
 
-  document.querySelectorAll('#panel-ueberblick [data-ubl-geb-tage]').forEach(btn => {
+  document.querySelectorAll('#panel-overview [data-ubl-geb-tage]').forEach(btn => {
     const aktiv = Number(btn.getAttribute('data-ubl-geb-tage')) === state.geburtstagTage;
     btn.classList.toggle('is-active', aktiv);
     btn.setAttribute('aria-pressed', aktiv ? 'true' : 'false');
@@ -1031,7 +1087,59 @@ function renderBirthdays() {
   }).join('');
 }
 
+function renderRadarTabs() {
+  const tabsWrap = document.getElementById('ublRadarTabs');
+  if (!tabsWrap) return;
+
+  if (!state.radarManuell) {
+    const noShowN = gefilterteNoShows().length;
+    const abwN = gefilterteAbwesenheiten().length;
+    const gebN = geburtstageAufbereiten(state.geburtstageRoh, state.heuteIso, state.geburtstagTage).length;
+    if (noShowN > 0) state.radarTab = 'noshows';
+    else if (abwN > 0) state.radarTab = 'vacations';
+    else if (gebN > 0) state.radarTab = 'birthdays';
+    else state.radarTab = 'vacations';
+  }
+
+  const aktiv = state.radarTab;
+  tabsWrap.querySelectorAll('[data-ubl-radar]').forEach(btn => {
+    const onTab = btn.getAttribute('data-ubl-radar') === aktiv;
+    btn.classList.toggle('is-active', onTab);
+    btn.setAttribute('aria-selected', onTab ? 'true' : 'false');
+  });
+
+  const nsSec = document.getElementById('ublNoShowSection');
+  const abwSec = document.getElementById('ublVacationSection');
+  const gebSec = document.getElementById('ublBirthdaysSection');
+  if (nsSec) nsSec.hidden = aktiv !== 'noshows';
+  if (abwSec) abwSec.hidden = aktiv !== 'vacations';
+  if (gebSec) gebSec.hidden = aktiv !== 'birthdays';
+
+  const abwHoriz = document.getElementById('ublAbwHoriz');
+  const gebHoriz = document.getElementById('ublGebHoriz');
+  if (abwHoriz) abwHoriz.hidden = aktiv !== 'vacations';
+  if (gebHoriz) gebHoriz.hidden = aktiv !== 'birthdays';
+
+  const linkEl = document.getElementById('ublRadarLink');
+  if (linkEl) {
+    if (aktiv === 'noshows' && inLeiste('calendar')) {
+      linkEl.hidden = false;
+      linkEl.setAttribute('data-ubl-panel', 'calendar');
+      const sp = linkEl.querySelector('span');
+      if (sp) sp.textContent = 'Kalender';
+    } else if (aktiv === 'vacations' && inLeiste('team')) {
+      linkEl.hidden = false;
+      linkEl.setAttribute('data-ubl-panel', 'team');
+      const sp = linkEl.querySelector('span');
+      if (sp) sp.textContent = 'Team';
+    } else {
+      linkEl.hidden = true;
+    }
+  }
+}
+
 function renderAlles() {
+  wechsleUeberblickSegment(state.segment);
   renderScopeToggle();
   renderKopfSub();
   renderMetricBar();
@@ -1041,6 +1149,7 @@ function renderAlles() {
   renderNoShows();
   renderVacations();
   renderBirthdays();
+  renderRadarTabs();
 }
 
 async function erledigeAufgabe(id, btn) {
@@ -1075,18 +1184,18 @@ async function erledigeAufgabe(id, btn) {
 }
 
 function planeLiveAktualisierung() {
-  const panel = document.getElementById('panel-ueberblick');
+  const panel = document.getElementById('panel-overview');
   if (!panel?.classList.contains('active') || !aktiverKontext) return;
   clearTimeout(signalTimer);
   signalTimer = setTimeout(() => {
-    if (document.getElementById('panel-ueberblick')?.classList.contains('active') && aktiverKontext) {
+    if (document.getElementById('panel-overview')?.classList.contains('active') && aktiverKontext) {
       ladeUeberblickAnsicht(aktiverKontext);
     }
   }, 250);
 }
 
 function verdrahteEinmal() {
-  const panel = document.getElementById('panel-ueberblick');
+  const panel = document.getElementById('panel-overview');
   if (!panel || panel.dataset.ublVerdrahtet === '1') return;
   panel.dataset.ublVerdrahtet = '1';
 
@@ -1096,6 +1205,8 @@ function verdrahteEinmal() {
     on('verordnungen:changed', planeLiveAktualisierung);
     on('leads:changed', planeLiveAktualisierung);
     on('team:changed', planeLiveAktualisierung);
+    document.addEventListener('praxura:uebersicht', planeLiveAktualisierung);
+    document.addEventListener('praxura:aufgaben-geaendert', planeLiveAktualisierung);
   }
 
   document.getElementById('ueberblickRefreshBtn')?.addEventListener('click', () => {
@@ -1129,12 +1240,35 @@ function verdrahteEinmal() {
     const target = /** @type {HTMLElement|null} */ (ev.target instanceof Element ? ev.target : null);
     if (!target) return;
 
+    const segBtn = target.closest('button[data-ubl-seg]');
+    if (segBtn) {
+      const s = segBtn.getAttribute('data-ubl-seg');
+      if (s === 'heute' || s === 'steuerung') {
+        wechsleUeberblickSegment(s);
+        renderMetricBar();
+      }
+      return;
+    }
+
+    const radarBtn = target.closest('[data-ubl-radar]');
+    if (radarBtn) {
+      const r = radarBtn.getAttribute('data-ubl-radar');
+      if (r === 'noshows' || r === 'vacations' || r === 'birthdays') {
+        state.radarTab = r;
+        state.radarManuell = true;
+        renderRadarTabs();
+      }
+      return;
+    }
+
     const scopeBtn = target.closest('[data-ubl-scope]');
     if (scopeBtn) {
       const m = scopeBtn.getAttribute('data-ubl-scope');
       if (m === 'praxis' || m === 'meine') {
         state.scopeModus = m;
+        state.scopeManuell = true;
         renderAlles();
+        document.dispatchEvent(new CustomEvent('praxura:ueberblick-scope', { detail: { scope: m } }));
       }
       return;
     }
@@ -1213,6 +1347,8 @@ function verdrahteEinmal() {
     const focusBtn = target.closest('[data-ubl-focus]');
     if (focusBtn) {
       const ziel = focusBtn.getAttribute('data-ubl-focus');
+      wechsleUeberblickSegment('steuerung');
+      renderMetricBar();
       if (ziel === 'deadlines') {
         const hatUeberf = state.fristen.some(f => f.kategorie === 'ueberfaellig');
         const hatAbsetzung = state.pruefbedarf.some(p => p.art === 'absetzung');
@@ -1229,9 +1365,15 @@ function verdrahteEinmal() {
         renderVorgaenge();
         document.getElementById('ublVorgaengeSection')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
       } else if (ziel === 'noshows') {
-        document.getElementById('ublNoShowSection')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        state.radarTab = 'noshows';
+        state.radarManuell = true;
+        renderRadarTabs();
+        document.getElementById('ublRadarSection')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
       } else if (ziel === 'vacations') {
-        document.getElementById('ublVacationSection')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        state.radarTab = 'vacations';
+        state.radarManuell = true;
+        renderRadarTabs();
+        document.getElementById('ublRadarSection')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
       }
       return;
     }
@@ -1404,6 +1546,7 @@ async function ladeAbwesenheitenUndTeam(supabase, ownerId, heuteIso, istOwner = 
  * @param {(panelId: string) => void} [ctx.wechslePanel]
  */
 export async function ladeUeberblickAnsicht(ctx) {
+  if (typeof document !== 'undefined' && document.documentElement.getAttribute('data-design') === 'neu') return;
   aktiverKontext = ctx;
   verdrahteEinmal();
 
@@ -1422,6 +1565,9 @@ export async function ladeUeberblickAnsicht(ctx) {
   state.geladenDatum = jetzt;
   state.istOwner = typeof ctx.istOwner === 'function' ? !!ctx.istOwner() : true;
   state.userId = typeof ctx.getUserId === 'function' ? (ctx.getUserId() || null) : null;
+  if (!state.scopeManuell) {
+    state.scopeModus = state.istOwner ? 'praxis' : 'meine';
+  }
   state.laedt = true;
 
   const refreshBtn = document.getElementById('ueberblickRefreshBtn');

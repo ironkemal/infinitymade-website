@@ -22,16 +22,8 @@ import {
   buchungenFuerTagAufbereiten,
   lueckenFiltern,
   zeitleisteZusammenfuehren,
-  handlungsbedarfZusammenfassen,
 } from './tageszentrale-logik.js?v=20261121f06';
-import {
-  addiereTageIso,
-  fristenAuswerten,
-  therapieberichteAufbereiten,
-  anfragenAufbereiten,
-  wartelisteAufbereiten,
-} from './ueberblick-listen.js?v=20261124oa';
-import { ladeOffeneVerordnungenPaginiert, RX_FRISTEN_SELECT_VOLL } from './verordnung-fristen-laden.js?v=20261124oa1';
+import { addiereTageIso } from './ueberblick-listen.js?v=20261124oa';
 import { ladeGeld, monatText } from './startseite-geld.js?v=20261121f02';
 import { wendeRasterScrollAn } from './tageszentrale-raster.js?v=20261121f04';
 import { fmtEur } from './geld.js?v=20260909';
@@ -48,6 +40,8 @@ const ICO_SCAN = SVG('<path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 
 const ICO_USER = SVG('<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6M16 11h6"/>');
 const ICO_DOC = SVG('<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/>');
 const ICO_GRID = SVG('<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16M15 4v16"/>', 13);
+const ICO_PRINT = SVG('<polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/>', 13);
+const ICO_CHEV = SVG('<path d="M6 9l6 6 6-6"/>', 13);
 const ICO_CLOCK = SVG('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', 14);
 
 const hatPanel = (panelName) => {
@@ -102,13 +96,51 @@ export function montiereTageszentrale(k) {
   const colLeftEl = makeEl('div', 'tzColLeft', 'tz-col-left');
   const heroEl = makeEl('section', 'tzHero', 'tz-hero');
   const planEl = makeEl('section', 'tzPlan', 'tz-card tz-plan');
-  const bedarfEl = makeEl('section', 'tzBedarf', 'tz-card tz-bedarf');
   const geldEl = makeEl('section', 'tzGeld', 'tz-card tz-geld');
-  bedarfEl.hidden = true;
   geldEl.hidden = true;
   colLeftEl.append(heroEl, planEl);
 
-  // F-05: Kopfzeile und Nav-Buttons (‹ / Heute / › / Raster) bleiben stabil im DOM,
+  // Persistenter Kopf: Begrüßung + Scope-Toggle + Primäraktion + kompaktes „+ Neu“-Menü
+  headEl.innerHTML = `
+    <div class="tz-head-copy">
+      <h2 class="tz-title" data-tz-gruss>Überblick</h2>
+      <p class="tz-sub" data-tz-sub></p>
+    </div>
+    <div class="tz-actions">
+      <div id="ublScopeToggle" class="ubl-scope" role="group" aria-label="Umfang wählen" hidden>
+        <button type="button" class="ubl-scope-btn is-active" data-ubl-scope="praxis" aria-pressed="true">Praxis</button>
+        <button type="button" class="ubl-scope-btn" data-ubl-scope="meine" aria-pressed="false">Meine</button>
+      </div>
+      <button type="button" class="tz-btn tz-btn--primary" data-tz-act="neu-termin">${ICO_PLUS}<span>Neuer Termin</span></button>
+      <button type="button" class="tz-btn" data-tz-act="scan" data-tz-scan-btn hidden>${ICO_SCAN}<span>Rezept scannen</span></button>
+      <div class="tz-menu-wrap" data-tz-menu-wrap hidden>
+        <button type="button" class="tz-btn tz-btn--menu" data-tz-menu-toggle aria-haspopup="menu" aria-expanded="false">
+          <span>Neu</span>${ICO_CHEV}
+        </button>
+        <div class="tz-menu" data-tz-menu role="menu" hidden>
+          <button type="button" class="tz-menu-item" role="menuitem" data-tz-act="neu-patient" data-tz-pat-item hidden>${ICO_USER}<span>Neuer Patient</span></button>
+          <button type="button" class="tz-menu-item" role="menuitem" data-tz-act="neu-vo" data-tz-vo-item hidden>${ICO_DOC}<span>Neue Verordnung</span></button>
+        </div>
+      </div>
+    </div>
+  `;
+  const headGrussEl = headEl.querySelector('[data-tz-gruss]');
+  const headSubEl = headEl.querySelector('[data-tz-sub]');
+  const headScanBtn = /** @type {HTMLButtonElement | null} */ (headEl.querySelector('[data-tz-scan-btn]'));
+  const headMenuWrap = /** @type {HTMLElement | null} */ (headEl.querySelector('[data-tz-menu-wrap]'));
+  const headMenuToggle = /** @type {HTMLButtonElement | null} */ (headEl.querySelector('[data-tz-menu-toggle]'));
+  const headMenuEl = /** @type {HTMLElement | null} */ (headEl.querySelector('[data-tz-menu]'));
+  const headPatItem = /** @type {HTMLButtonElement | null} */ (headEl.querySelector('[data-tz-pat-item]'));
+  const headVoItem = /** @type {HTMLButtonElement | null} */ (headEl.querySelector('[data-tz-vo-item]'));
+
+  const schliesseNeuMenue = ({ fokusZurueck = false } = {}) => {
+    if (!headMenuEl || headMenuEl.hidden) return;
+    headMenuEl.hidden = true;
+    headMenuToggle?.setAttribute('aria-expanded', 'false');
+    if (fokusZurueck) headMenuToggle?.focus();
+  };
+
+  // F-05: Kopfzeile und Nav-Buttons (‹ / Heute / › / Raster / Druck) bleiben stabil im DOM,
   // damit schnelle Klicks nicht durch innerHTML-Neubau zwischen mousedown/mouseup verloren gehen.
   planEl.innerHTML = `
     <div class="tz-card-head">
@@ -121,6 +153,7 @@ export function montiereTageszentrale(k) {
         <button type="button" class="tz-mini-btn" data-tz-step="today">Heute</button>
         <button type="button" class="tz-mini-btn tz-mini-btn--ico" data-tz-step="next" aria-label="Nächster Tag">›</button>
         <button type="button" class="tz-mini-btn" data-tz-act="raster">${ICO_GRID}<span>Raster</span></button>
+        <button type="button" class="tz-mini-btn tz-mini-btn--ico" data-ubl-tagesplan-druck title="Tagesplan drucken" aria-label="Tagesplan drucken">${ICO_PRINT}</button>
       </div>
     </div>
     <div data-tz-plan-inhalt></div>
@@ -132,7 +165,7 @@ export function montiereTageszentrale(k) {
 
   // Reihenfolge als direkte Kinder von #panel-overview (bestehende Knoten wie #startAufgaben,
   // #physioRezKpi und .today-section behalten ihre Elternbeziehung parentElement.id === 'panel-overview'!).
-  panel.prepend(headEl, colLeftEl, bedarfEl, geldEl);
+  panel.prepend(headEl, colLeftEl, geldEl);
 
   const state = {
     laden: true,
@@ -141,6 +174,7 @@ export function montiereTageszentrale(k) {
     zielIso: berlinIsoTag(),
     bookings: /** @type {Array<any>} */ ([]),
     behandlerFilter: 'all',
+    nurMeine: false,
     nurLuecken: false,
     rasterOffen: false,
     lueckenFehler: false,
@@ -148,15 +182,12 @@ export function montiereTageszentrale(k) {
     lueckenMin: 0,
     morgenGeprueftIso: '',
     morgenDaten: /** @type {{ iso: string, anzahl: number, erster: any } | null} */ (null),
-    bedarf: /** @type {ReturnType<typeof handlungsbedarfZusammenfassen> | null} */ (null),
     geld: /** @type {any} */ (null),
     bookingById: new Map(),
   };
 
   let geldCtrl = null;
-  let bedarfGeladen = false;
   let geldGeladen = false;
-  let bedarfStartMs = 0;
   let letzterTerminLauf = 0;
 
   const teamMap = () => {
@@ -230,58 +261,6 @@ export function montiereTageszentrale(k) {
     }
   };
 
-  const ladeOwnerHandlungsbedarf = async () => {
-    if (!k.istOwner?.() || !k.supabase) {
-      bedarfEl.hidden = true;
-      return;
-    }
-    const ownerId = k.getOwnerId?.();
-    if (!ownerId) return;
-    bedarfGeladen = true;
-    bedarfStartMs = Date.now();
-    const heuteIso = berlinIsoTag();
-
-    try {
-      const [rxRes, anfRes, wlRes] = await Promise.all([
-        hatPanel('verordnungen')
-          ? ladeOffeneVerordnungenPaginiert(k.supabase, {
-              ownerId,
-              select: RX_FRISTEN_SELECT_VOLL,
-              bizScope: k.bizScope,
-            })
-          : Promise.resolve({ data: [] }),
-        hatPanel('anfragen')
-          ? k.supabase
-              .from('booking_requests')
-              .select('id,preferred_date,preferred_time,payment_type,behandlungsart,created_at,patients!patient_id(vorname,nachname)')
-              .eq('owner_id', ownerId)
-              .eq('status', 'pending')
-              .order('created_at', { ascending: false })
-              .limit(15)
-          : Promise.resolve({ data: [] }),
-        hatPanel('warteliste')
-          ? k.supabase
-              .from('warteliste')
-              .select('id,lead_id,priority,created_at,leads!lead_id(id,first_name,last_name),services(title)')
-              .eq('owner_id', ownerId)
-              .eq('status', 'waiting')
-              .order('priority', { ascending: false })
-              .limit(15)
-          : Promise.resolve({ data: [] }),
-      ]);
-
-      const rx = rxRes?.data || [];
-      const fristen = fristenAuswerten(rx, heuteIso);
-      const berichte = therapieberichteAufbereiten(rx);
-      const anfragen = anfragenAufbereiten(anfRes?.data || [], heuteIso);
-      const warteliste = wartelisteAufbereiten(wlRes?.data || [], heuteIso);
-      state.bedarf = handlungsbedarfZusammenfassen({ fristen, berichte, anfragen, warteliste });
-      renderBedarf();
-    } catch {
-      bedarfEl.hidden = true;
-    }
-  };
-
   const ladeOwnerGeld = async () => {
     if (!k.istOwner?.() || !hatPanel('rechnungen')) {
       geldEl.hidden = true;
@@ -298,6 +277,8 @@ export function montiereTageszentrale(k) {
     renderGeld();
   };
 
+  const effektiverOwner = () => !!k.istOwner?.() && !state.nurMeine;
+
   const renderHead = () => {
     const heuteIso = berlinIsoTag();
     const istHeute = state.zielIso === heuteIso;
@@ -306,13 +287,13 @@ export function montiereTageszentrale(k) {
       zielIso: state.zielIso,
       teamMap: teamMap(),
       eigeneId: k.getUserId?.(),
-      istOwner: k.istOwner?.(),
+      istOwner: effektiverOwner(),
     });
     const name = (k.getName?.() || document.getElementById('welcomeText')?.textContent || '').trim();
     const gruss = `${tageszeitGruss()}${name ? `, ${name}` : ''}`;
     const scanBtn = document.getElementById('rezeptScanBtn');
     const scanSichtbar = !!scanBtn && scanBtn.style.display !== 'none' && !scanBtn.hidden;
-    const patSichtbar = hatPanel('patients');
+    const patSichtbar = hatPanel('kunden');
     const voSichtbar = hatPanel('verordnungen');
 
     let sub = `${esc(datumLangDeutsch(state.date))}`;
@@ -326,18 +307,12 @@ export function montiereTageszentrale(k) {
       }
     }
 
-    headEl.innerHTML = `
-      <div class="tz-head-copy">
-        <h2 class="tz-title">${esc(gruss)}</h2>
-        <p class="tz-sub">${sub}</p>
-      </div>
-      <div class="tz-actions">
-        <button type="button" class="tz-btn tz-btn--primary" data-tz-act="neu-termin">${ICO_PLUS}<span>Neuer Termin</span></button>
-        ${scanSichtbar ? `<button type="button" class="tz-btn" data-tz-act="scan">${ICO_SCAN}<span>Rezept scannen</span></button>` : ''}
-        ${patSichtbar ? `<button type="button" class="tz-btn" data-tz-act="neu-patient">${ICO_USER}<span>Patient</span></button>` : ''}
-        ${voSichtbar ? `<button type="button" class="tz-btn" data-tz-act="neu-vo">${ICO_DOC}<span>Verordnung</span></button>` : ''}
-      </div>
-    `;
+    if (headGrussEl) headGrussEl.textContent = gruss;
+    if (headSubEl) headSubEl.innerHTML = sub;
+    if (headScanBtn) headScanBtn.hidden = !scanSichtbar;
+    if (headPatItem) headPatItem.hidden = !patSichtbar;
+    if (headVoItem) headVoItem.hidden = !voSichtbar;
+    if (headMenuWrap) headMenuWrap.hidden = !patSichtbar && !voSichtbar;
   };
 
   const renderHero = () => {
@@ -348,7 +323,7 @@ export function montiereTageszentrale(k) {
       zielIso: state.zielIso,
       teamMap: teamMap(),
       eigeneId: k.getUserId?.(),
-      istOwner: k.istOwner?.(),
+      istOwner: effektiverOwner(),
     });
 
     if (state.laden) {
@@ -453,7 +428,7 @@ export function montiereTageszentrale(k) {
       zielIso: state.zielIso,
       teamMap: teamMap(),
       eigeneId: k.getUserId?.(),
-      istOwner: k.istOwner?.(),
+      istOwner: effektiverOwner(),
     });
     state.bookingById = new Map(auf.alle.map((e) => [String(e.id), e.raw]));
 
@@ -550,56 +525,6 @@ export function montiereTageszentrale(k) {
     }
   };
 
-  const renderBedarf = () => {
-    if (!k.istOwner?.() || !state.bedarf) {
-      bedarfEl.hidden = true;
-      return;
-    }
-    const { counts, eintraege } = state.bedarf;
-    bedarfEl.hidden = false;
-    const zeilenHtml = eintraege.length
-      ? eintraege.map((e) => {
-          const dotColor = e.schwere === 'danger' ? 'var(--tz-danger)' : e.schwere === 'accent' ? 'var(--tz-accent)' : 'var(--tz-border-strong)';
-          return `<div class="tz-act-row">
-            <div class="tz-act-left">
-              <div class="tz-act-top"><span class="tz-dot" style="background:${dotColor}"></span>${esc(e.titel)}</div>
-              <div class="tz-act-sub">${esc(e.sub)}</div>
-            </div>
-            <button type="button" class="tz-row-act" data-tz-need="${esc(e.aktion)}" data-tz-id="${esc(e.id)}" data-tz-quelle="${esc(e.quelle || '')}" data-tz-lead="${esc(e.leadId || '')}">${esc(e.cta)}</button>
-          </div>`;
-        }).join('')
-      : '<div class="tz-empty tz-empty--sm">Aktuell kein dringender Handlungsbedarf.</div>';
-
-    bedarfEl.innerHTML = `
-      <div class="tz-card-head">
-        <div class="tz-card-title-wrap">
-          <h3 class="tz-card-title">Handlungsbedarf</h3>
-          <span class="tz-card-count">${counts.gesamt} offen</span>
-        </div>
-        <button type="button" class="tz-mini-link" data-tz-act="ueberblick">Überblick ›</button>
-      </div>
-      <div class="tz-kpi-strip">
-        <button type="button" class="tz-kpi-cell" data-tz-act="ueberblick-fristen">
-          <span class="tz-kpi-n ${counts.fristenUeberfaellig > 0 ? 'is-danger' : ''}">${counts.fristen}</span>
-          <span class="tz-kpi-l">Fristen</span>
-        </button>
-        <button type="button" class="tz-kpi-cell" data-tz-panel="anfragen">
-          <span class="tz-kpi-n ${counts.anfragen > 0 ? 'is-accent' : ''}">${counts.anfragen}</span>
-          <span class="tz-kpi-l">Anfragen</span>
-        </button>
-        <button type="button" class="tz-kpi-cell" data-tz-panel="warteliste">
-          <span class="tz-kpi-n">${counts.warteliste}</span>
-          <span class="tz-kpi-l">Warteliste</span>
-        </button>
-        <button type="button" class="tz-kpi-cell" data-tz-panel="ueberblick">
-          <span class="tz-kpi-n">${counts.berichte}</span>
-          <span class="tz-kpi-l">Berichte</span>
-        </button>
-      </div>
-      <div>${zeilenHtml}</div>
-    `;
-  };
-
   const renderGeld = () => {
     if (!k.istOwner?.() || !state.geld || state.geld.status !== 'ok' || !state.geld.daten) {
       geldEl.hidden = true;
@@ -639,6 +564,18 @@ export function montiereTageszentrale(k) {
   const onClick = (ev) => {
     const target = /** @type {HTMLElement | null} */ (ev.target instanceof HTMLElement ? ev.target : null);
     if (!target) return;
+
+    const menuToggle = target.closest('[data-tz-menu-toggle]');
+    if (menuToggle && headMenuEl) {
+      const oeffnen = headMenuEl.hidden;
+      if (oeffnen && headMenuToggle) {
+        headMenuEl.classList.toggle('is-left', headMenuToggle.getBoundingClientRect().right < 220);
+      }
+      headMenuEl.hidden = !oeffnen;
+      headMenuToggle?.setAttribute('aria-expanded', oeffnen ? 'true' : 'false');
+      return;
+    }
+    if (!target.closest('[data-tz-menu-wrap]')) schliesseNeuMenue();
 
     const gapBtn = target.closest('[data-tz-book-gap]');
     if (gapBtn) {
@@ -719,9 +656,9 @@ export function montiereTageszentrale(k) {
       if (vorschlag.hinweis) k.showToast?.(vorschlag.hinweis, 'info');
       k.oeffneTerminNeu?.(vorschlag.startIso);
     }
-    else if (act === 'scan') document.getElementById('rezeptScanBtn')?.click();
-    else if (act === 'neu-patient') k.oeffnePatientNeu?.();
-    else if (act === 'neu-vo') k.oeffneRezeptNeu?.();
+    else if (act === 'scan') { schliesseNeuMenue(); document.getElementById('rezeptScanBtn')?.click(); }
+    else if (act === 'neu-patient') { schliesseNeuMenue(); k.oeffnePatientNeu?.(); }
+    else if (act === 'neu-vo') { schliesseNeuMenue(); k.oeffneRezeptNeu?.(); }
     else if (act === 'ueberblick') k.wechslePanel?.('ueberblick');
     else if (act === 'ueberblick-fristen') {
       if (typeof /** @type {any} */ (k).oeffneUeberblickFristen === 'function') /** @type {any} */ (k).oeffneUeberblickFristen();
@@ -739,6 +676,10 @@ export function montiereTageszentrale(k) {
   };
 
   panel.addEventListener('click', onClick);
+  const onKeyDown = (ev) => { if (ev.key === 'Escape') schliesseNeuMenue({ fokusZurueck: true }); };
+  const onDocClick = (ev) => { if (ev.target instanceof Node && !headMenuWrap?.contains(ev.target)) schliesseNeuMenue(); };
+  document.addEventListener('keydown', onKeyDown);
+  document.addEventListener('click', onDocClick);
 
   const gapsObs = new MutationObserver(() => {
     leseLueckenAusDom();
@@ -761,27 +702,32 @@ export function montiereTageszentrale(k) {
 
   const offVo = on('verordnungen:changed', () => {
     state.morgenGeprueftIso = '';
-    void ladeOwnerHandlungsbedarf();
     void ladeOwnerGeld();
   });
   const offBk = on('bookings:changed', () => {
     state.morgenGeprueftIso = '';
-    if (k.istOwner?.()) void ladeOwnerHandlungsbedarf();
   });
   const onUebersicht = () => {
     state.morgenGeprueftIso = '';
-    if (Date.now() - bedarfStartMs > 800) {
-      bedarfGeladen = false;
-      geldGeladen = false;
-      void ladeOwnerHandlungsbedarf();
-      void ladeOwnerGeld();
-    }
+    geldGeladen = false;
+    void ladeOwnerGeld();
     leseLueckenAusDom();
     renderHead();
     renderHero();
     renderPlan();
   };
+  const onScope = (ev) => {
+    const scope = /** @type {CustomEvent} */ (ev)?.detail?.scope;
+    const neu = scope === 'meine';
+    if (state.nurMeine === neu) return;
+    state.nurMeine = neu;
+    state.behandlerFilter = 'all';
+    renderHead();
+    renderHero();
+    renderPlan();
+  };
   document.addEventListener('praxura:uebersicht', onUebersicht);
+  document.addEventListener('praxura:ueberblick-scope', onScope);
 
   const tickTimer = setInterval(() => {
     if (!panel.classList.contains('active') || state.laden) return;
@@ -793,7 +739,10 @@ export function montiereTageszentrale(k) {
 
   const abbauen = () => {
     panel.removeEventListener('click', onClick);
+    document.removeEventListener('keydown', onKeyDown);
+    document.removeEventListener('click', onDocClick);
     document.removeEventListener('praxura:uebersicht', onUebersicht);
+    document.removeEventListener('praxura:ueberblick-scope', onScope);
     offVo();
     offBk();
     clearInterval(tickTimer);
@@ -805,7 +754,6 @@ export function montiereTageszentrale(k) {
     delete panel.dataset.tzRaster;
     headEl.remove();
     colLeftEl.remove();
-    bedarfEl.remove();
     geldEl.remove();
   };
 
@@ -848,17 +796,14 @@ export function montiereTageszentrale(k) {
           zielIso: heuteIso,
           teamMap: teamMap(),
           eigeneId: k.getUserId?.(),
-          istOwner: k.istOwner?.(),
+          istOwner: effektiverOwner(),
         });
         if (auf.offen === 0) void pruefeMorgenFallsAbend(heuteIso);
       }
-      if (!bedarfGeladen) void ladeOwnerHandlungsbedarf();
       if (!geldGeladen) void ladeOwnerGeld();
     },
     neuLaden() {
-      bedarfGeladen = false;
       geldGeladen = false;
-      void ladeOwnerHandlungsbedarf();
       void ladeOwnerGeld();
     },
     abbauen,

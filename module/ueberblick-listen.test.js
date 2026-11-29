@@ -283,10 +283,11 @@ test('telefonLink & rezeptPruefbedarfAufbereiten (Absetzungen vor Scans)', () =>
 test('Überblick-Ansicht und Panel-Markup enthalten keine Emojis', () => {
   const emojiRe = /[\u{1F300}-\u{1FAFF}\u2600-\u27BF]/u;
   const html = fs.readFileSync(new URL('../dashboard.html', import.meta.url), 'utf8');
-  const start = html.indexOf('id="panel-ueberblick"');
+  const start = html.indexOf('id="panel-overview"');
   const end = html.indexOf('</section>', start);
-  assert.ok(start > 0 && end > start, 'panel-ueberblick im HTML vorhanden');
-  assert.equal(emojiRe.test(html.slice(start, end)), false, 'panel-ueberblick ohne Emojis');
+  assert.ok(start > 0 && end > start, 'panel-overview im HTML vorhanden');
+  assert.ok(html.slice(start, end).includes('id="ublSteuerungWrap"'), 'Praxis-Steuerung im panel-overview integriert');
+  assert.equal(emojiRe.test(html.slice(start, end)), false, 'panel-overview ohne Emojis');
 
   const ansicht = fs.readFileSync(new URL('./ueberblick-ansicht.js', import.meta.url), 'utf8');
   assert.equal(emojiRe.test(ansicht), false, 'ueberblick-ansicht.js ohne Emojis');

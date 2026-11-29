@@ -113,10 +113,15 @@ test('Podologie-Menue: Fahrtenbuch da, Demo-Modus verfuegbar fuer owner/employee
   assert.deepEqual(eintrag('physiotherapy', 'beispielmodus').roles, ['owner', 'employee']);
   assert.deepEqual(eintrag('praxis', 'beispielmodus').roles, ['owner', 'employee']);
   // Jedes Modul, das es vor der Umstellung gab, gibt es noch (ids sind der module_visibility-Schluessel).
-  const VOR_UMSTELLUNG = ['overview', 'ueberblick', 'calendar', 'anfragen', 'warteliste', 'kunden', 'anamnese', 'notizen',
+  // Ausnahme: `ueberblick` wurde am 29.11.2026 in `overview` (Label „Überblick“) integriert.
+  const VOR_UMSTELLUNG = ['overview', 'calendar', 'anfragen', 'warteliste', 'kunden', 'anamnese', 'notizen',
     'services', 'hours', 'team', 'verordnungen', 'podologie-billing', 'abrechnung', 'rechnungen', 'fussstatus', 'belegliste',
     'mahnwesen', 'statistik', 'b2b', 'b2c', 'beispielmodus', 'feedback', 'vorlagen', 'settings'];
   for (const id of VOR_UMSTELLUNG) assert.ok(eintrag('podologie', id), `podologie/${id} fehlt`);
+  for (const profil of PROFILE) {
+    assert.equal(eintrag(profil, 'overview')?.label, 'Überblick', `${profil}: overview Label muss Überblick sein`);
+    assert.equal(eintrag(profil, 'ueberblick'), undefined, `${profil}: kein doppelter ueberblick-Eintrag`);
+  }
 });
 
 test('Podologie-Menue: Verteilung nach Arbeitsablauf', () => {

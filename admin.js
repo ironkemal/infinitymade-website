@@ -1,6 +1,6 @@
 import { createClient } from './vendor/supabase-js.js?v=20260813';
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from './supabase-config.js';
-import { NAV_REGISTRY } from './nav-registry.js?v=20261003m16';
+import { NAV_REGISTRY } from './nav-registry.js?v=20261129ubl1';
 
 // Isolated storage key — admin session lives ONLY on admin.infinitymade.de,
 // never shared with tenant app. Must match admin-login.js.
@@ -316,9 +316,14 @@ function renderVisTabs() {
 
 // Verordnungen-vakası dedektörü: DB'de toggle satırı var ama modül koddan
 // (nav-registry.js) silinmiş → kırmızı banner.
+// Bewusst zusammengeführte/eingestellte Module, deren historische DB-Zeilen
+// in module_visibility keinen Fehlalarm auslösen dürfen.
+const RETIRED_MODULE_IDS = new Set(['ueberblick']);
+
 function renderVisOrphans() {
   const el = document.getElementById('visOrphans');
   const orphans = visMatrixRows.filter(r =>
+    !RETIRED_MODULE_IDS.has(r.module_id) &&
     NAV_REGISTRY[r.sector] && !NAV_REGISTRY[r.sector].some(i => i.id === r.module_id)
   );
   if (!orphans.length) { el.innerHTML = ''; return; }

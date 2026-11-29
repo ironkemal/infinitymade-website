@@ -32,8 +32,8 @@
   <link rel="stylesheet" href="design/startseite.css?v=20261119warmweiss1">
   <link rel="stylesheet" href="design/seiten.css?v=20261118v914">
   <link rel="stylesheet" href="design/verwaltung.css?v=20261111p3">
-  <link rel="stylesheet" href="dashboard-ueberblick.css?v=20261121blk3">
-  <link rel="stylesheet" href="dashboard-start.css?v=20261121f13">
+  <link rel="stylesheet" href="dashboard-ueberblick.css?v=20261129ubl1">
+  <link rel="stylesheet" href="dashboard-start.css?v=20261129ubl1">
   <link rel="stylesheet" href="praxura-handwerk.css?v=20261123hw1">
   <link rel="stylesheet" href="termin-picker-karte.css?v=20261129tpk2">
   <link rel="stylesheet" href="fonts/system-fonts.css" />
@@ -134,11 +134,11 @@
         <div id="cert-expiry-banner" hidden></div>
         <div id="ik-missing-banner" hidden></div>
 
-        <!-- ===== PANEL 1: ÜBERSICHT ===== -->
-        <section class="panel active" id="panel-overview">
+        <!-- ===== PANEL 1: ÜBERBLICK (Vereinte Startseite: Heute + Praxis-Steuerung) ===== -->
+        <section class="panel active" id="panel-overview" data-ubl-seg="heute">
           <div class="panel-header">
             <div>
-              <h2 data-i18n="nav_overview">Übersicht</h2>
+              <h2 data-i18n="nav_overview">Überblick</h2>
               <p class="panel-sub" data-i18n="overview_sub">Ihr heutiger Überblick</p>
             </div>
           </div>
@@ -167,7 +167,45 @@
             </button>
           </div>
 
+          <!-- Ruhiges 5-Spalten-Statusband (Klick springt direkt ins Zielsegment) -->
+          <div id="ublKpiBar" class="ubl-metric-bar" aria-label="Kennzahlen im Überblick"></div>
+
+          <!-- Segment-Umschalter: Heute | Praxis-Steuerung + Stand/Refresh -->
+          <div id="ublSegBar" class="ubl-seg-bar">
+            <div class="ubl-seg-group" role="tablist" aria-label="Ansicht wählen">
+              <button type="button" class="ubl-seg-btn is-active" id="ublSegHeute" data-ubl-seg="heute" role="tab" aria-selected="true" aria-controls="tzColLeft">
+                <span>Heute</span>
+              </button>
+              <button type="button" class="ubl-seg-btn" id="ublSegSteuerung" data-ubl-seg="steuerung" role="tab" aria-selected="false" aria-controls="ublSteuerungWrap">
+                <span>Praxis-Steuerung</span>
+                <span id="ublSteuerungBadge" class="ubl-seg-badge" hidden>0</span>
+              </button>
+            </div>
+            <div class="ubl-seg-meta">
+              <span class="ubl-header-sub" id="ublHeaderSub" aria-live="polite"></span>
+              <button type="button" class="ubl-refresh-btn" id="ueberblickRefreshBtn" title="Aktualisieren" aria-label="Daten aktualisieren">
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg>
+              </button>
+            </div>
+          </div>
+
           <div id="startAufgaben" style="margin-bottom:16px;"></div>
+
+          <article id="ublWeekSection" class="card ubl-card ubl-week-card">
+            <div class="ubl-head">
+              <div class="ubl-head-left">
+                <h3>Nächste 7 Tage</h3>
+                <span id="ublWeekSum" class="ubl-head-count"></span>
+              </div>
+              <div class="ubl-head-right">
+                <button type="button" id="ublWeekCalLink" class="ubl-nav-link" data-ubl-panel="calendar">
+                  <span>Kalender</span>
+                  <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
+                </button>
+              </div>
+            </div>
+            <div id="ublWeekBody"></div>
+          </article>
 
           <div class="today-section">
             <div class="schedule-header">
@@ -244,57 +282,22 @@
             </div>
           </div>
 
-        </section>
-
-        <!-- ===== PANEL: ÜBERBLICK (Praxis-Cockpit) ===== -->
-        <section class="panel" id="panel-ueberblick">
-          <div class="ubl-header">
-            <div class="ubl-header-title">
-              <h2>Überblick</h2>
-              <p class="ubl-header-sub" id="ublHeaderSub" aria-live="polite">Praxis-Überblick</p>
-            </div>
-            <div class="ubl-toolbar">
-              <div id="ublScopeToggle" class="ubl-scope" role="group" aria-label="Umfang wählen" hidden>
-                <button type="button" class="ubl-scope-btn is-active" data-ubl-scope="praxis" aria-pressed="true">Praxis</button>
-                <button type="button" class="ubl-scope-btn" data-ubl-scope="meine" aria-pressed="false">Meine</button>
-              </div>
+          <!-- ===== SEGMENT 2: PRAXIS-STEUERUNG (Fristen, Eingänge & Team-Radar) ===== -->
+          <div id="ublSteuerungWrap" class="ubl-steuerung" hidden>
+            <div class="ubl-ctrl-bar">
               <div class="ubl-search">
                 <span class="ubl-search-icon" aria-hidden="true">
                   <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
                 </span>
-                <input type="search" id="ublSearchInput" class="ubl-search-input" placeholder="Suchen …" aria-label="Überblick durchsuchen" autocomplete="off" />
+                <input type="search" id="ublSearchInput" class="ubl-search-input" placeholder="Fristen, Eingänge, Team & Geburtstage durchsuchen …" aria-label="Praxis-Steuerung durchsuchen" autocomplete="off" />
                 <button type="button" id="ublSearchClear" class="ubl-search-clear" aria-label="Suche leeren" hidden>
                   <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
                 </button>
               </div>
-              <button type="button" class="btn-ghost" id="ueberblickRefreshBtn" title="Aktualisieren">
-                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg>
-                <span>Aktualisieren</span>
-              </button>
             </div>
-          </div>
-
-          <div id="ueberblickContent">
-            <div id="ublKpiBar" class="ubl-metric-bar" aria-label="Kennzahlen im Überblick"></div>
 
             <div class="ubl-grid">
               <div class="ubl-col">
-                <article id="ublWeekSection" class="card ubl-card">
-                  <div class="ubl-head">
-                    <div class="ubl-head-left">
-                      <h3>Nächste 7 Tage</h3>
-                      <span id="ublWeekSum" class="ubl-head-count"></span>
-                    </div>
-                    <div class="ubl-head-right">
-                      <button type="button" id="ublWeekCalLink" class="ubl-nav-link" data-ubl-panel="calendar">
-                        <span>Terminkalender</span>
-                        <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
-                      </button>
-                    </div>
-                  </div>
-                  <div id="ublWeekBody"></div>
-                </article>
-
                 <article id="ublDeadlinesSection" class="card ubl-card">
                   <div class="ubl-head ubl-head--flush">
                     <div class="ubl-head-left">
@@ -318,7 +321,7 @@
                 <article id="ublVorgaengeSection" class="card ubl-card">
                   <div class="ubl-head ubl-head--flush">
                     <div class="ubl-head-left">
-                      <h3>Vorgänge & Eingänge</h3>
+                      <h3>Eingänge & Vorgänge</h3>
                     </div>
                     <div class="ubl-head-right">
                       <button type="button" id="ublVorgaengeLink" class="ubl-nav-link" data-ubl-panel="anfragen">
@@ -331,61 +334,55 @@
                   <div id="ublVorgaengeList" class="ubl-list"><div class="ubl-empty">Lade…</div></div>
                 </article>
 
-                <article id="ublNoShowSection" class="card ubl-card">
-                  <div class="ubl-head">
+                <article id="ublRadarSection" class="card ubl-card">
+                  <div class="ubl-head ubl-head--flush">
                     <div class="ubl-head-left">
-                      <h3>Nicht erschienen</h3>
-                      <span id="ublNoShowCount" class="ubl-head-count">0</span>
+                      <h3>Team & Patienten</h3>
                     </div>
-                    <div class="ubl-head-right">
-                      <button type="button" id="ublNoShowCalLink" class="ubl-nav-link" data-ubl-panel="calendar">
-                        <span>Kalender</span>
-                        <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
-                      </button>
-                    </div>
-                  </div>
-                  <div id="ublNoShowList" class="ubl-list"><div class="ubl-empty">Lade…</div></div>
-                </article>
-
-                <article id="ublVacationSection" class="card ubl-card">
-                  <div class="ubl-head">
-                    <div class="ubl-head-left">
-                      <h3>Abwesenheiten</h3>
-                      <span id="ublVacationCount" class="ubl-head-count">0</span>
-                    </div>
-                    <div class="ubl-head-right">
-                      <div class="ubl-horiz" role="group" aria-label="Zeitraum Abwesenheiten">
+                    <div class="ubl-head-right" id="ublRadarTools">
+                      <div class="ubl-horiz" id="ublAbwHoriz" role="group" aria-label="Zeitraum Abwesenheiten" hidden>
                         <button type="button" class="ubl-horiz-btn is-active" data-ubl-abw-tage="14" aria-pressed="true">14 T.</button>
                         <button type="button" class="ubl-horiz-btn" data-ubl-abw-tage="30" aria-pressed="false">30 T.</button>
                       </div>
-                      <button type="button" id="ublVacationTeamLink" class="ubl-nav-link" data-ubl-panel="team">
+                      <div class="ubl-horiz" id="ublGebHoriz" role="group" aria-label="Zeitraum Geburtstage" hidden>
+                        <button type="button" class="ubl-horiz-btn is-active" data-ubl-geb-tage="7" aria-pressed="true">7 T.</button>
+                        <button type="button" class="ubl-horiz-btn" data-ubl-geb-tage="14" aria-pressed="false">14 T.</button>
+                        <button type="button" class="ubl-horiz-btn" data-ubl-geb-tage="30" aria-pressed="false">30 T.</button>
+                      </div>
+                      <button type="button" id="ublRadarLink" class="ubl-nav-link" data-ubl-panel="team" hidden>
                         <span>Team</span>
                         <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
                       </button>
                     </div>
                   </div>
-                  <div id="ublVacationList" class="ubl-list"><div class="ubl-empty">Lade…</div></div>
-                </article>
-
-                <article id="ublBirthdaysSection" class="card ubl-card">
-                  <div class="ubl-head">
-                    <div class="ubl-head-left">
-                      <h3>Geburtstage</h3>
-                      <span id="ublBirthdaysCount" class="ubl-head-count">0</span>
-                    </div>
-                    <div class="ubl-head-right">
-                      <div class="ubl-horiz" role="group" aria-label="Zeitraum Geburtstage">
-                        <button type="button" class="ubl-horiz-btn is-active" data-ubl-geb-tage="7" aria-pressed="true">7 T.</button>
-                        <button type="button" class="ubl-horiz-btn" data-ubl-geb-tage="14" aria-pressed="false">14 T.</button>
-                        <button type="button" class="ubl-horiz-btn" data-ubl-geb-tage="30" aria-pressed="false">30 T.</button>
-                      </div>
-                    </div>
+                  <div id="ublRadarTabs" class="ubl-tabs" role="tablist" aria-label="Team & Patienten wechseln">
+                    <button type="button" class="ubl-tab is-active" data-ubl-radar="noshows" role="tab" aria-selected="true" aria-controls="ublNoShowSection">
+                      <span>Nicht erschienen</span>
+                      <span id="ublNoShowCount" class="ubl-tab-n">0</span>
+                    </button>
+                    <button type="button" class="ubl-tab" data-ubl-radar="vacations" role="tab" aria-selected="false" aria-controls="ublVacationSection">
+                      <span>Abwesenheiten</span>
+                      <span id="ublVacationCount" class="ubl-tab-n">0</span>
+                    </button>
+                    <button type="button" class="ubl-tab" data-ubl-radar="birthdays" role="tab" aria-selected="false" aria-controls="ublBirthdaysSection">
+                      <span>Geburtstage</span>
+                      <span id="ublBirthdaysCount" class="ubl-tab-n">0</span>
+                    </button>
                   </div>
-                  <div id="ublBirthdaysList" class="ubl-list"><div class="ubl-empty">Lade…</div></div>
+                  <div id="ublNoShowSection" class="ubl-radar-pane">
+                    <div id="ublNoShowList" class="ubl-list"><div class="ubl-empty">Lade…</div></div>
+                  </div>
+                  <div id="ublVacationSection" class="ubl-radar-pane" hidden>
+                    <div id="ublVacationList" class="ubl-list"><div class="ubl-empty">Lade…</div></div>
+                  </div>
+                  <div id="ublBirthdaysSection" class="ubl-radar-pane" hidden>
+                    <div id="ublBirthdaysList" class="ubl-list"><div class="ubl-empty">Lade…</div></div>
+                  </div>
                 </article>
               </div>
             </div>
           </div>
+
         </section>
 
         <!-- ===== PANEL 2: KALENDER ===== -->
@@ -6093,7 +6090,7 @@
     </div>
   </div>
 
-  <script type="module" src="dashboard.js?v=20261129ab1"></script>
+  <script type="module" src="dashboard.js?v=20261129ubl1"></script>
 </body>
 
 </html>

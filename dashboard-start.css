@@ -1023,24 +1023,59 @@
     --tz-slate-border: #323640;
   }
 
-  /* Zweispaltiges Raster: links Fokus + Tagesplan bündig in #tzColLeft (ohne Lücke!),
-     rechts KPI + Handlungsbedarf + Aufgaben + Abrechnung als direkte Kinder von #panel-overview */
+  /* Zweispaltiges Raster: festes Status-Band + Segment-Umschalter (Heute | Praxis-Steuerung) */
   :root:not([data-design="neu"]) #panel-overview[data-tz="1"].active {
     display: grid;
-    grid-template-columns: minmax(0, 1.54fr) minmax(330px, 1fr);
+    grid-template-columns: minmax(0, 1.56fr) minmax(330px, 1fr);
     grid-template-areas:
-      "tz-head   tz-head"
-      "urlaub    urlaub"
-      "tz-left   rez"
-      "tz-left   tz-bedarf"
-      "tz-left   tasks"
-      "tz-left   tz-geld"
-      "tz-left   ."
-      "tz-raster tz-raster";
-    grid-template-rows: auto auto auto auto auto auto 1fr auto;
+      "tz-head    tz-head"
+      "urlaub     urlaub"
+      "ubl-kpi    ubl-kpi"
+      "ubl-seg    ubl-seg"
+      "tz-left    tasks"
+      "tz-left    ubl-week"
+      "tz-left    tz-geld"
+      "tz-left    ."
+      "tz-raster  tz-raster";
+    grid-template-rows: auto auto auto auto auto auto auto 1fr auto;
     column-gap: 22px;
     row-gap: 0;
     align-items: start;
+  }
+
+  :root:not([data-design="neu"]) #panel-overview[data-tz="1"][data-ubl-seg="steuerung"].active {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      "tz-head"
+      "urlaub"
+      "ubl-kpi"
+      "ubl-seg"
+      "ubl-ctrl";
+    grid-template-rows: auto auto auto auto auto;
+  }
+
+  :root:not([data-design="neu"]) #panel-overview[data-tz="1"] > #ublKpiBar {
+    grid-area: ubl-kpi;
+    margin: 0 0 14px;
+  }
+
+  :root:not([data-design="neu"]) #panel-overview[data-tz="1"] > #ublSegBar {
+    grid-area: ubl-seg;
+    margin: 0 0 18px;
+  }
+
+  :root:not([data-design="neu"]) #panel-overview[data-tz="1"] > #ublWeekSection {
+    grid-area: ubl-week;
+    margin: 0 0 18px;
+  }
+
+  :root:not([data-design="neu"]) #panel-overview[data-tz="1"] > #ublSteuerungWrap {
+    grid-area: ubl-ctrl;
+    margin: 0 0 18px;
+  }
+
+  :root:not([data-design="neu"]) #panel-overview[data-tz="1"][data-ubl-seg="steuerung"] > :is(#tzColLeft, #startAufgaben, #ublWeekSection, #tzGeld, .today-section) {
+    display: none !important;
   }
 
   :root:not([data-design="neu"]) #panel-overview[data-tz="1"] > #tzColLeft {
@@ -1053,7 +1088,7 @@
   }
 
   /* Alte Dopplungen unter data-tz ausblenden (DOM & IDs bleiben für Skripte/Tests erhalten) */
-  :root:not([data-design="neu"]) #panel-overview[data-tz="1"] > :is(.panel-header, #welcomeOverview, #todayKpiBlock, .gaps-section, .activity-section) {
+  :root:not([data-design="neu"]) #panel-overview[data-tz="1"] > :is(.panel-header, #welcomeOverview, #todayKpiBlock, #physioRezKpi, .gaps-section, .activity-section) {
     display: none !important;
   }
 
@@ -1977,6 +2012,82 @@
     font-variant-numeric: tabular-nums;
   }
 
+  /* ── Kompaktes „Neu ▾“-Dropdown im Header ── */
+  :root:not([data-design="neu"]) #panel-overview[data-tz="1"] .tz-menu-wrap {
+    position: relative;
+    display: inline-flex;
+  }
+
+  :root:not([data-design="neu"]) #panel-overview[data-tz="1"] .tz-menu-wrap[hidden] {
+    display: none;
+  }
+
+  :root:not([data-design="neu"]) #panel-overview[data-tz="1"] .tz-menu {
+    position: absolute;
+    top: calc(100% + 6px);
+    right: 0;
+    z-index: 40;
+    min-width: 196px;
+    padding: 5px;
+    border: 1px solid var(--tz-border);
+    border-radius: 12px;
+    background: var(--tz-card);
+    box-shadow: 0 10px 28px -8px rgba(15, 23, 42, 0.16), 0 2px 6px rgba(15, 23, 42, 0.06);
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  :root:not([data-design="neu"])[data-theme="dark"] #panel-overview[data-tz="1"] .tz-menu {
+    box-shadow: 0 14px 32px -6px rgba(0, 0, 0, 0.55), 0 2px 8px rgba(0, 0, 0, 0.35);
+  }
+
+  :root:not([data-design="neu"]) #panel-overview[data-tz="1"] .tz-menu.is-left {
+    left: 0;
+    right: auto;
+  }
+
+  :root:not([data-design="neu"]) #panel-overview[data-tz="1"] .tz-menu[hidden] {
+    display: none;
+  }
+
+  :root:not([data-design="neu"]) #panel-overview[data-tz="1"] .tz-menu-item {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    width: 100%;
+    min-height: 38px;
+    padding: 0 11px;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--tz-ink);
+    font: inherit;
+    font-size: 13.5px;
+    font-weight: 500;
+    text-align: left;
+    cursor: pointer;
+    transition: background-color 120ms ease;
+  }
+
+  :root:not([data-design="neu"]) #panel-overview[data-tz="1"] .tz-menu-item:hover {
+    background: var(--tz-surface);
+  }
+
+  :root:not([data-design="neu"]) #panel-overview[data-tz="1"] .tz-menu-item:focus-visible {
+    outline: 2px solid var(--focus-ring, var(--accent));
+    outline-offset: -2px;
+  }
+
+  :root:not([data-design="neu"]) #panel-overview[data-tz="1"] .tz-menu-item[hidden] {
+    display: none;
+  }
+
+  :root:not([data-design="neu"]) #panel-overview[data-tz="1"] .tz-btn:active {
+    transform: scale(0.98);
+    transition: transform 120ms cubic-bezier(0.23, 1, 0.32, 1), background-color 120ms ease;
+  }
+
   /* ── Responsive für Tageszentrale ── */
   @media (max-width: 1120px) {
     :root:not([data-design="neu"]) #panel-overview[data-tz="1"].active {
@@ -1984,19 +2095,27 @@
       grid-template-areas:
         "tz-head"
         "urlaub"
+        "ubl-kpi"
+        "ubl-seg"
         "tz-left"
         "tz-raster"
-        "rez"
-        "tz-bedarf"
         "tasks"
+        "ubl-week"
         "tz-geld";
       grid-template-rows: none;
     }
   }
 
   @media (max-width: 1024px) {
-    :root:not([data-design="neu"]) #panel-overview[data-tz="1"] :is(.tz-btn, .tz-hero-btn, .tz-mini-btn, .tz-gap-btn, .tz-row-act) {
-      min-height: 40px;
+    :root:not([data-design="neu"]) #panel-overview[data-tz="1"] :is(.tz-btn, .tz-hero-btn, .tz-mini-btn, .tz-gap-btn, .tz-row-act, .tz-menu-item, .ubl-seg-btn) {
+      min-height: 44px;
+    }
+
+    :root:not([data-design="neu"]) #panel-overview[data-tz="1"] #ueberblickRefreshBtn {
+      width: 44px;
+      height: 44px;
+      min-width: 44px;
+      min-height: 44px;
     }
   }
 

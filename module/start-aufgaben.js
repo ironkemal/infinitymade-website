@@ -450,6 +450,7 @@ export function mountStartAufgaben(ctx, doc = document) {
       ctx.showToast(anderer ? `Aufgabe für „${anderer}" erstellt` : 'Aufgabe erstellt', 'success');
     }
     await laden();
+    if (typeof doc.dispatchEvent === 'function' && typeof Event === 'function') doc.dispatchEvent(new Event('praxura:aufgaben-geaendert'));
   }
 
   async function markiereErledigt(id) {
@@ -472,6 +473,7 @@ export function mountStartAufgaben(ctx, doc = document) {
     }
 
     await laden();
+    if (typeof doc.dispatchEvent === 'function' && typeof Event === 'function') doc.dispatchEvent(new Event('praxura:aufgaben-geaendert'));
   }
 
   async function macheRueckgaengig(id) {
@@ -493,6 +495,7 @@ export function mountStartAufgaben(ctx, doc = document) {
     }
 
     await laden();
+    if (typeof doc.dispatchEvent === 'function' && typeof Event === 'function') doc.dispatchEvent(new Event('praxura:aufgaben-geaendert'));
   }
 
   async function loescheAufgabe(id) {
@@ -529,6 +532,7 @@ export function mountStartAufgaben(ctx, doc = document) {
 
     if (ctx.showToast) ctx.showToast('Aufgabe gelöscht', 'success');
     await laden();
+    if (typeof doc.dispatchEvent === 'function' && typeof Event === 'function') doc.dispatchEvent(new Event('praxura:aufgaben-geaendert'));
   }
 
   if (form) {
