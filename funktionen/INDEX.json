@@ -1,7 +1,7 @@
 {
  "erzeugt": "2026-11-29",
- "dateien": 774,
- "funktionen": 6077,
+ "dateien": 775,
+ "funktionen": 6079,
  "module": [
   "abrechnung",
   "anamnese",
@@ -42372,6 +42372,7 @@
     "(datei) tools/browser-probe/rezept-barcode-probe.mjs",
     "(datei) tools/browser-probe/setup-probe.mjs",
     "(datei) tools/browser-probe/standort-plan-probe.mjs",
+    "(datei) tools/browser-probe/teamnamen-probe.mjs",
     "(datei) tools/browser-probe/termin-anfrage-bis-liste-probe.mjs",
     "(datei) tools/browser-probe/terminerinnerung-probe.mjs",
     "(datei) tools/browser-probe/v301-bausteine.mjs",
@@ -60927,6 +60928,7 @@
     "(datei) tools/browser-probe/rezept-barcode-probe.mjs",
     "(datei) tools/browser-probe/setup-probe.mjs",
     "(datei) tools/browser-probe/standort-plan-probe.mjs",
+    "(datei) tools/browser-probe/teamnamen-probe.mjs",
     "(datei) tools/browser-probe/termin-anfrage-bis-liste-probe.mjs",
     "(datei) tools/browser-probe/terminerinnerung-probe.mjs",
     "(datei) tools/browser-probe/v205-leiste.mjs",
@@ -92761,6 +92763,7 @@
     "(datei) tools/browser-probe/rezept-barcode-probe.mjs",
     "(datei) tools/browser-probe/setup-probe.mjs",
     "(datei) tools/browser-probe/standort-plan-probe.mjs",
+    "(datei) tools/browser-probe/teamnamen-probe.mjs",
     "(datei) tools/browser-probe/termin-anfrage-bis-liste-probe.mjs",
     "(datei) tools/browser-probe/terminerinnerung-probe.mjs",
     "(datei) tools/browser-probe/v205-leiste.mjs",
@@ -204463,6 +204466,7 @@
     "(datei) tools/browser-probe/p08-schritte.mjs",
     "(datei) tools/browser-probe/physio-demo-p01.mjs",
     "(datei) tools/browser-probe/rechnung-dmrz-download-probe.mjs",
+    "(datei) tools/browser-probe/teamnamen-probe.mjs",
     "(datei) tools/browser-probe/termin-anfrage-bis-liste-probe.mjs",
     "(datei) tools/browser-probe/v205-leiste.mjs",
     "(datei) tools/browser-probe/v209b-dokumente.mjs",
@@ -241309,6 +241313,7 @@
     "(datei) tools/browser-probe/p08-schritte.mjs",
     "(datei) tools/browser-probe/physio-demo-p01.mjs",
     "(datei) tools/browser-probe/rechnung-dmrz-download-probe.mjs",
+    "(datei) tools/browser-probe/teamnamen-probe.mjs",
     "(datei) tools/browser-probe/termin-anfrage-bis-liste-probe.mjs",
     "(datei) tools/browser-probe/v205-leiste.mjs",
     "(datei) tools/browser-probe/v209b-dokumente.mjs",
@@ -331907,6 +331912,7 @@
     "(datei) tools/browser-probe/rezept-barcode-probe.mjs",
     "(datei) tools/browser-probe/setup-probe.mjs",
     "(datei) tools/browser-probe/standort-plan-probe.mjs",
+    "(datei) tools/browser-probe/teamnamen-probe.mjs",
     "(datei) tools/browser-probe/termin-anfrage-bis-liste-probe.mjs",
     "(datei) tools/browser-probe/terminerinnerung-probe.mjs",
     "(datei) tools/browser-probe/v205-leiste.mjs",
@@ -335630,6 +335636,7 @@
     "(datei) tools/browser-probe/rezept-barcode-probe.mjs",
     "(datei) tools/browser-probe/setup-probe.mjs",
     "(datei) tools/browser-probe/standort-plan-probe.mjs",
+    "(datei) tools/browser-probe/teamnamen-probe.mjs",
     "(datei) tools/browser-probe/termin-anfrage-bis-liste-probe.mjs",
     "(datei) tools/browser-probe/terminerinnerung-probe.mjs",
     "(datei) tools/browser-probe/v205-leiste.mjs",
@@ -346715,6 +346722,7 @@
    "calledBy": [
     "(datei) tools/browser-probe/abwesenheit-rechte-probe.mjs",
     "(datei) tools/browser-probe/kalender-name-390-probe.mjs",
+    "(datei) tools/browser-probe/teamnamen-probe.mjs",
     "sichtbar"
    ],
    "modules": [
@@ -346888,6 +346896,7 @@
    "calledBy": [
     "(datei) tools/browser-probe/abwesenheit-rechte-probe.mjs",
     "(datei) tools/browser-probe/kalender-name-390-probe.mjs",
+    "(datei) tools/browser-probe/teamnamen-probe.mjs",
     "sichtbar"
    ],
    "modules": [
@@ -350276,6 +350285,54 @@
    "uiPfad": [
     "ortak yardımcı — 38 modülden çağrılıyor"
    ]
+  },
+  {
+   "name": "praepariere",
+   "kind": "function",
+   "lang": "js",
+   "file": "tools/browser-probe/teamnamen-probe.mjs",
+   "start": 15,
+   "end": 21,
+   "lines": 7,
+   "spiegelHinweis": null,
+   "tables": [],
+   "rpcs": [],
+   "writes": [],
+   "endpoints": [],
+   "storage": [],
+   "domIds": [],
+   "domRenderIds": [],
+   "domRender": false,
+   "calls": [],
+   "calledBy": [],
+   "modules": [],
+   "gemeinsam": false,
+   "uiPfad": []
+  },
+  {
+   "name": "suche",
+   "kind": "arrow",
+   "lang": "js",
+   "file": "tools/browser-probe/teamnamen-probe.mjs",
+   "start": 35,
+   "end": 39,
+   "lines": 5,
+   "spiegelHinweis": null,
+   "tables": [],
+   "rpcs": [],
+   "writes": [],
+   "endpoints": [],
+   "storage": [],
+   "domIds": [],
+   "domRenderIds": [],
+   "domRender": false,
+   "calls": [],
+   "calledBy": [
+    "(datei) tools/browser-probe/teamnamen-probe.mjs"
+   ],
+   "modules": [],
+   "gemeinsam": false,
+   "uiPfad": []
   },
   {
    "name": "ignorierteMiddleware",
@@ -365838,6 +365895,7 @@
     "(datei) tools/browser-probe/p08-schritte.mjs",
     "(datei) tools/browser-probe/physio-demo-p01.mjs",
     "(datei) tools/browser-probe/rechnung-dmrz-download-probe.mjs",
+    "(datei) tools/browser-probe/teamnamen-probe.mjs",
     "(datei) tools/browser-probe/termin-anfrage-bis-liste-probe.mjs",
     "(datei) tools/browser-probe/v205-leiste.mjs",
     "(datei) tools/browser-probe/v209b-dokumente.mjs",
@@ -365937,6 +365995,7 @@
     "(datei) tools/browser-probe/p08-schritte.mjs",
     "(datei) tools/browser-probe/physio-demo-p01.mjs",
     "(datei) tools/browser-probe/rechnung-dmrz-download-probe.mjs",
+    "(datei) tools/browser-probe/teamnamen-probe.mjs",
     "(datei) tools/browser-probe/termin-anfrage-bis-liste-probe.mjs",
     "(datei) tools/browser-probe/v205-leiste.mjs",
     "(datei) tools/browser-probe/v209b-dokumente.mjs",
@@ -366036,6 +366095,7 @@
    ],
    "calledBy": [
     "(datei) tools/browser-probe/kalender-name-390-probe.mjs",
+    "(datei) tools/browser-probe/teamnamen-probe.mjs",
     "(datei) tools/browser-probe/v805-fingerziele.mjs",
     "(datei) tools/redesign-geometrie.mjs",
     "(datei) tools/redesign-smoke.mjs",
@@ -366120,6 +366180,7 @@
    "calls": [],
    "calledBy": [
     "(datei) tools/browser-probe/kalender-name-390-probe.mjs",
+    "(datei) tools/browser-probe/teamnamen-probe.mjs",
     "(datei) tools/browser-probe/v205-leiste.mjs",
     "(datei) tools/browser-probe/v209b-dokumente.mjs",
     "(datei) tools/browser-probe/v212b-suche.mjs",
@@ -366240,6 +366301,7 @@
     "(datei) tools/browser-probe/p01-anamnese-sections.mjs",
     "(datei) tools/browser-probe/p01-calendar-targets.mjs",
     "(datei) tools/browser-probe/physio-demo-p01.mjs",
+    "(datei) tools/browser-probe/teamnamen-probe.mjs",
     "(datei) tools/browser-probe/v205-leiste.mjs",
     "(datei) tools/browser-probe/v402-abschnitte.mjs",
     "(datei) tools/browser-probe/v805-fingerziele.mjs",

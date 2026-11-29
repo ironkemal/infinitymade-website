@@ -25372,6 +25372,7 @@
     "onboarding.html",
     "tools/browser-probe/raum-automatik-probe.mjs",
     "tools/browser-probe/redesign-fixture.js",
+    "tools/browser-probe/teamnamen-probe.mjs",
     "tools/browser-probe/v205-leiste.mjs",
     "tools/browser-probe/v402-abschnitte.mjs",
     "tools/redesign-harness.mjs"
