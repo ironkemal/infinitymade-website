@@ -381,6 +381,7 @@
     { "source": "/install.sh", "destination": "/installieren/install.sh" },
     { "source": "/install.ps1", "destination": "/installieren/install.ps1" },
     { "source": "/installieren", "destination": "/installieren.html" },
+    { "source": "/datenschutz-app", "destination": "/datenschutz-app.html" },
     { "source": "/installieren/", "destination": "/installieren.html" },
     {
       "source": "/praxis",
