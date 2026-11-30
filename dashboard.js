@@ -13,7 +13,7 @@ import { DEFAULT_VORLAGE_SEEDS, fehlendeSeedZeilen, seedeVorlagen } from './modu
 import { aktiveSitzungszeilen } from './module/sitzung-aktiv.js?v=20260914';
 import { storniereTermin } from './module/termin-storno.js?v=20260908';
 import { zeigePatientTermine } from './module/patient-termine.js?v=20261017seven1';
-import { erstelleRezeptPatientenkopf } from './module/rezept-patientenkopf.js?v=20261017seven1';
+import { erstelleRezeptPatientenkopf } from './module/rezept-patientenkopf.js?v=20261130tx1';
 import { erstelleUeberweisungUpload } from './module/patient-ueberweisung-upload.js?v=20261017seven1';
 import { createClient } from './vendor/supabase-js.js?v=20260813';
 import { SUPABASE_URL, SUPABASE_ANON_KEY, API_BASE, IST_KUTU, DESIGN_VORSCHAU } from './supabase-config.js';
@@ -68,9 +68,9 @@ import { markiereNichtErschienen, ausgefalleneEinheiten, rueckfahrkarteRxId } fr
 import { montiereVerordnungPruefen, pruefeMaske } from './module/verordnung-pruefen-knopf.js?v=20261021f';
 // Die Muster-13-Maske gibt es genau EINMAL. Sie wohnt im Rezept-Modal und zieht in die untere Hälfte der Seite „Verordnungen" um, wenn dort eine gespeicherte Verordnung aufgeschlagen wird (module/verordnung-maske.js).
 import { setzeMaskeBruecke, maskeHeimschicken, pruefeAenderungErlaubt, schreibeVerordnung, pruefeSertHeilmittelFehler, istPatientNeu, scanHerkunft, nurIcdKode, vorauswahlArtAusPatient, bgHinweiseAusMaske, maskeIstKasse }
-  from './module/verordnung-maske.js?v=20261117p33'; import { istKasse } from './module/rezeptart.js?v=20261006a'; import { feiertageKnopf } from './module/feiertage-knopf.js?v=20261110fn';
+  from './module/verordnung-maske.js?v=20261130tx1'; import { istKasse } from './module/rezeptart.js?v=20261006a'; import { feiertageKnopf } from './module/feiertage-knopf.js?v=20261110fn';
 import { behandlungsbeginnFrist } from './module/heilmittel-fristen.js?v=20261121f01';
-import { pruefeBarcodeBestaetigung } from './module/rezept-barcode-bestaetigung.js?v=20261007m3';
+import { istLokalerRezepttextAktiv, pruefeBarcodeBestaetigung } from './module/rezept-barcode-bestaetigung.js?v=20261130tx1';
 import { beginRezeptSpeicherlauf } from './module/rezept-speicher-riegel.js?v=20261007m3';
 import { zeigeBestaetigungsDialog } from './module/bestaetigungs-dialog.js?v=20261115v703';
 import { installiereModalEscape } from './module/modal-escape.js?v=20261007m3';
@@ -102,8 +102,8 @@ import { initAnamnese, loadAnamnese, bindAnamneseEvents, ladePatientenAnamnese, 
 import { rendereVeroKarten, ladeTerminVerordnungen, ladePatientenEntwuerfe, waehleVerordnung, zeigeDienstleistungsfeld, setzeRezeptartInMaske, rezeptartAusMaske, zeigeVerordnungenFuerTermin, resetVerordnungFelder, verdrahteAbwahl, aktualisiereBindungBeimSpeichern } from './module/termin-verordnung.js?v=20261123p3';
 import { passendeLeistungId } from './module/verordnung-leistung-match.js?v=20260918';
 import { oeffneAnlegenWahl, schliesseAnlegenWahl, verdrahteAnlegenWahl, bindeAnTerminNachAnlage } from './module/verordnung-anlegen.js?v=20261123p3';
-import { terminVorgabeAusMaske } from './module/rezept-in-maske.js?v=20261117p33';
-import { initBarcodeDialog } from './module/rezept-barcode-dialog.js?v=20261130rx2';
+import { terminVorgabeAusMaske } from './module/rezept-in-maske.js?v=20261130tx1';
+import { initBarcodeDialog } from './module/rezept-barcode-dialog.js?v=20261130tx1';
 import { verdrahteLhbNachweis, ladeLhbNachweisHoch } from './module/verordnung-nachweis.js?v=20260906';
 import { mountTerminLeistungen, wechsleLeistungsoptionen, setzeLeistungen, speichereLeistungen, speichereLeistungenFuerErstellte, leseLeistungen, schlageBefundungVor } from './module/termin-leistungen.js?v=20261119physio';
 import { zeichnePodoEinheiten, bindePodoAnTermin, meldePodoSerienBindung } from './module/podo-einheiten.js?v=20261123p3';
@@ -13036,7 +13036,7 @@ function setM13Hausbesuch(isJa) {
 // Sektör → Muster-13 Therapiebereich eşlemesi (manuel + OCR ortak)
 const M13_SECTOR_THERAPY = { physiotherapy:'physio', podologie:'podo', logopaedie:'stimme', ergotherapie:'ergo' };
 
-const rezeptPatientenkopf = erstelleRezeptPatientenkopf({ document, supabase, getOwnerId, leadGeburtsdatum, leadHausbesuch, setHausbesuch: setM13Hausbesuch, vorauswahlArtAusPatient, tazeleIkHinweis, aktualisiereArztSperreBanner });
+const rezeptPatientenkopf = erstelleRezeptPatientenkopf({ document, supabase, getOwnerId, leadGeburtsdatum, leadHausbesuch, setHausbesuch: setM13Hausbesuch, vorauswahlArtAusPatient, tazeleIkHinweis, aktualisiereArztSperreBanner, istLokalerRezepttextAktiv });
 async function fillRzPatientFromLead(leadId) { return rezeptPatientenkopf.load(leadId); }
 
 function rzPatientLabel(l) {

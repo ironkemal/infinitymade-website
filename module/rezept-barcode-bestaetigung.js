@@ -4,6 +4,7 @@
  * @typedef {{
  *   korrigiert: boolean;
  *   bestaetigt: boolean;
+ *   quelle: 'barcode' | 'lokaltext';
  *   check?: (() => void) | null;
  * }} BarcodeState
  */
@@ -20,6 +21,7 @@ export function entferneBarcodeBestaetigung() {
   if (typeof document !== 'undefined') g('rzBarcodeBestaetigungWrap')?.remove();
 }
 export function istBarcodeAktiv() { return !!state; }
+export function istLokalerRezepttextAktiv() { return state?.quelle === 'lokaltext'; }
 export function markiereBarcodeMaskeVeraendert() {
   if (!state) return;
   state.korrigiert = true; state.bestaetigt = false;
@@ -27,7 +29,7 @@ export function markiereBarcodeMaskeVeraendert() {
   if (cb) cb.checked = false;
 }
 export function barcodeErfassung() {
-  return state ? {
+  return state && !istLokalerRezepttextAktiv() ? {
     quelle: state.korrigiert ? 'barcode+korrigiert' : 'barcode',
     format: 'PDF417',
     parser_version: 'KBV-BFB-4.80-M13-10',
@@ -37,7 +39,9 @@ export function barcodeErfassung() {
 export function pruefeBarcodeBestaetigung() {
   if (!state) return null;
   state.check?.();
-  if (!state.bestaetigt) throw new Error('Bitte Angaben mit dem Papierrezept vergleichen und bestätigen.');
+  if (!state.bestaetigt) throw new Error(istLokalerRezepttextAktiv()
+    ? 'Bitte Angaben mit der Vorlage vergleichen und bestätigen.'
+    : 'Bitte Angaben mit dem Papierrezept vergleichen und bestätigen.');
   return barcodeErfassung();
 }
 
@@ -47,16 +51,20 @@ export function pruefeBarcodeBestaetigung() {
  *   parsed?: Record<string, any>;
  *   hinweise?: string[];
  *   korrigiert?: boolean;
+ *   quelle?: 'barcode' | 'lokaltext';
  * }} [options]
  */
-export function mountBarcodeBestaetigung({ container, parsed = {}, hinweise = [], korrigiert = false } = {}) {
+export function mountBarcodeBestaetigung({ container, parsed = {}, hinweise = [], korrigiert = false, quelle = 'barcode' } = {}) {
   entferneBarcodeBestaetigung();
   const root = container || g('rzMaskeWrap');
   if (!root) throw new Error('Rezeptmaske nicht verfügbar.');
-  state = { korrigiert: !!korrigiert, bestaetigt: false };
+  state = { korrigiert: !!korrigiert, bestaetigt: false, quelle };
+  const lokaltext = quelle === 'lokaltext';
   const wrap = document.createElement('section'); wrap.id = 'rzBarcodeBestaetigungWrap';
   wrap.style.cssText = 'padding:14px;margin-bottom:14px;border:1px solid var(--border);border-radius:10px;background:var(--bg-card-solid);color:var(--text-main);';
-  const title = document.createElement('strong'); title.textContent = 'Barcode gelesen — mit Papierrezept vergleichen'; wrap.append(title);
+  const title = document.createElement('strong');
+  title.textContent = lokaltext ? 'Verordnungsangaben erkannt' : 'Barcode gelesen — mit Papierrezept vergleichen';
+  wrap.append(title);
   const fields = document.createElement('div');
   fields.style.cssText = 'display:grid;grid-template-columns:repeat(auto-fit,minmax(min(180px,100%),1fr));gap:12px;padding:14px 0;';
   /** @type {HTMLElement[]} */
@@ -68,8 +76,11 @@ export function mountBarcodeBestaetigung({ container, parsed = {}, hinweise = []
     cell.append(name, value); fields.append(cell); values.push(value);
   }
   wrap.append(fields);
-  for (const text of [...hinweise, 'Barcode enthält keine Anschrift oder Unterschrift. Fehlende Angaben bitte am Papier prüfen.',
-    'Handschriftliche Korrekturen benötigen Arztunterschrift und Datum auf dem Original.']) {
+  const pruefhinweise = lokaltext
+    ? ['Patient auswählen. Fehlende Felder, Unterschrift und alle Kästchen anhand der Vorlage prüfen und ergänzen.']
+    : ['Barcode enthält keine Anschrift oder Unterschrift. Fehlende Angaben bitte am Papier prüfen.',
+      'Handschriftliche Korrekturen benötigen Arztunterschrift und Datum auf dem Original.'];
+  for (const text of [...hinweise, ...pruefhinweise]) {
     const p = document.createElement('p'); p.textContent = text; p.style.cssText = 'font-size:13px;color:var(--text-muted);'; wrap.append(p);
   }
   function checkbox(/** @type {string} */ id, /** @type {string} */ text) {
@@ -77,8 +88,8 @@ export function mountBarcodeBestaetigung({ container, parsed = {}, hinweise = []
     const input = document.createElement('input'); input.type = 'checkbox'; input.id = id;
     const caption = document.createElement('span'); caption.textContent = text; label.append(input, caption); wrap.append(label); return input;
   }
-  const hand = checkbox('rzBarcodePapierGeaendert', 'Papier handschriftlich geändert?');
-  const confirm = checkbox('rzBarcodeBestaetigt', 'Angaben mit Papier verglichen');
+  const hand = lokaltext ? null : checkbox('rzBarcodePapierGeaendert', 'Papier handschriftlich geändert?');
+  const confirm = checkbox('rzBarcodeBestaetigt', lokaltext ? 'Angaben mit Vorlage verglichen' : 'Angaben mit Papier verglichen');
   const p = parsed.rezept || {}, a = parsed.arzt || {};
   /** @type {Record<string, any>} */
   const initial = {
@@ -111,13 +122,13 @@ export function mountBarcodeBestaetigung({ container, parsed = {}, hinweise = []
     values[1].textContent = [val('rzIcd'), val('rzIcd2')].filter(Boolean).join(', ') || 'Bitte ergänzen';
     values[2].textContent = `${val('rzHm') || 'Bitte wählen'} · ${val('rzAnzahl') || '—'} Einheiten`;
     values[3].textContent = val('rzAusstDate') || 'Bitte ergänzen';
-    values[4].textContent = val('rzHausbesuch') ? 'Ja' : 'Nein';
+    values[4].textContent = val('rzHausbesuch') ? 'Ja' : (lokaltext ? 'Bitte prüfen' : 'Nein');
   }
   function changed(/** @type {Event} */ event) {
     if (event.target && wrap.contains(/** @type {Node} */ (event.target))) return;
     markiereBarcodeMaskeVeraendert(); accepted = null; previous = snapshot(); refresh();
   }
-  hand.addEventListener('change', () => { markiereBarcodeMaskeVeraendert(); accepted = null; });
+  hand?.addEventListener('change', () => { markiereBarcodeMaskeVeraendert(); accepted = null; });
   confirm.addEventListener('change', () => {
     const selected = confirm.checked;
     check();

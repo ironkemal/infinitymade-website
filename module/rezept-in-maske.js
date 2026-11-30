@@ -31,11 +31,11 @@
  * spaeter und mit Rueckfrage (module/verordnung-patient-abgleich.js).
  */
 
-import { fuelleMuster13, setzeScanHerkunft, setzePatientNeu } from './verordnung-maske.js?v=20261117p33';
+import { fuelleMuster13, setzeScanHerkunft, setzePatientNeu } from './verordnung-maske.js?v=20261130tx1';
 import {
   ocrAlsVerordnung, ocrAlsPatientkopf, ocrAlsPatientensuche, patientAbgleichAusOcr,
 } from './verordnung-aus-ocr.js?v=20260930c';
-import { mountBarcodeBestaetigung } from './rezept-barcode-bestaetigung.js?v=20261007m3';
+import { mountBarcodeBestaetigung } from './rezept-barcode-bestaetigung.js?v=20261130tx1';
 
 const g = (id) => document.getElementById(id);
 
@@ -85,6 +85,7 @@ export function zeigePatientBefund(status, lead) {
  */
 export async function uebernehmeRezeptInMaske(payload, deps = {}) {
   const parsed = payload?.parsed || {};
+  const lokalerScan = payload?.quelle === 'lokaltext';
 
   // 1. Maske aufmachen — setzt alle Felder zurueck und laedt die Listen.
   await deps.oeffneMaske?.();
@@ -94,7 +95,15 @@ export async function uebernehmeRezeptInMaske(payload, deps = {}) {
   // 2. Der Verordnungsteil. `alsVorlage: false`, damit auch das LEERE
   //    ankommt: was die KI nicht gelesen hat, soll leer stehen und nicht der
   //    Rest einer vorherigen Eingabe sein.
-  fuelleMuster13(ocrAlsVerordnung(parsed), { alsVorlage: false });
+  fuelleMuster13(ocrAlsVerordnung(parsed), { alsVorlage: false, lokalerScan });
+
+  if (lokalerScan) {
+    setzeScanHerkunft(null);
+    setzePatientNeu(false);
+    zeigeScanBeleg(payload.dataUri || null, null);
+    mountBarcodeBestaetigung({ parsed, quelle: 'lokaltext' });
+    return { status: 'auswahl', kandidaten: [] };
+  }
 
   // Beleg und Vertrauen an die Maske haengen — sie schreibt sie mit.
   // Erst hier, denn `oeffneMaske()` oben wirft die Herkunft weg.

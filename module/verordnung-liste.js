@@ -47,7 +47,7 @@ import { datumDe } from './datum.js?v=20261001a';
 import { ladeAktiveVerordnungen } from './verordnung-uebersicht.js?v=20261121pag1';
 import { statusBadgeGross, bereichBadge, BITTE_PRUEFEN_FARBE, oeffneStatusDialogFuer } from './abrechnungsstatus.js?v=20261117f2';
 import { zeigeVerordnungDetail } from './verordnung-detail.js?v=20261121pag1';
-import { maskeHeimschicken, istVeraendert } from './verordnung-maske.js?v=20261117p33';
+import { maskeHeimschicken, istVeraendert } from './verordnung-maske.js?v=20261130tx1';
 import { on } from './signal.js?v=20260813';
 
 const SPALTEN = 7;

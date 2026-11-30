@@ -43,7 +43,7 @@
 import { loescheMarkierungen } from './verordnung-feldmarker.js?v=20261121null1';
 import { podoVerordnungsfelder, podoMaskeNachziehen, podoFelderBereitstellen } from './verordnung-podo.js?v=20261117p33';
 import { verordnungFuerBackend, verordnungFuerAendern } from './verordnung-an-backend.js?v=20261109a';
-import { entferneBarcodeBestaetigung, pruefeBarcodeBestaetigung, mountBarcodeBestaetigung } from './rezept-barcode-bestaetigung.js?v=20261007m3';
+import { entferneBarcodeBestaetigung, pruefeBarcodeBestaetigung, mountBarcodeBestaetigung } from './rezept-barcode-bestaetigung.js?v=20261130tx1';
 import { pruefeNeueMenge } from './verordnung-einheiten.js?v=20261103q';
 import { kartenIkNormalisieren, tazeleIkHinweis } from './krankenkasse-suche.js?v=20261003e';
 import { hinweisFuerGespeichertenKode } from '../katalog-suche.js?v=20261001a';
@@ -451,7 +451,7 @@ function erstePositionAusItems(items) {
  *   `alsVorlage: false`  Dieselbe Verordnung wird bearbeitet — alles kommt mit.
  *
  * @param {object} rx  Zeile aus `prescriptions` (rohe Spaltennamen)
- * @param {{alsVorlage?:boolean}} [opt]
+ * @param {{alsVorlage?:boolean, lokalerScan?:boolean}} [opt]
  */
 export function fuelleMuster13(rx, opt = {}) {
   if (!rx) return;
@@ -545,13 +545,15 @@ export function fuelleMuster13(rx, opt = {}) {
   // programmatischem Befüllen stumm. Vor dem `alsVorlage`-Return, damit auch
   // die Folgeverordnung-Vorlage (termin-aktionen.js) ihn bekommt.
   const _icdEl = g('rzIcd');
-  if (_icdEl && _icdEl.value.trim()) {
+  // Die automatische Katalogabfrage darf den lokal gelesenen Kode beim
+  // Öffnen eines Entwurfs nicht übertragen. Die Prüfung beim Speichern bleibt aktiv.
+  if (!opt.lokalerScan && _icdEl && _icdEl.value.trim()) {
     _icdEl.dispatchEvent(new Event('input',  { bubbles: true }));
     _icdEl.dispatchEvent(new Event('change', { bubbles: true }));
   }
   // Gespeicherter nicht endständiger Kode: gleicher Hinweis wie bei der Auswahl
   // (katalog-suche.js, S3.6) — kommt nach dem `input`-Ereignis, das ihn löscht.
-  for (const feldId of ['rzIcd', 'rzIcd2']) {
+  for (const feldId of opt.lokalerScan ? [] : ['rzIcd', 'rzIcd2']) {
     const el = g(feldId);
     if (el && el.value.trim()) {
       if (_bruecke?.supabase) {

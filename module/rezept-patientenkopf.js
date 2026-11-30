@@ -3,7 +3,8 @@
  * @param {Record<string, any>} params
  */
 export function erstelleRezeptPatientenkopf({ document, supabase, getOwnerId, leadGeburtsdatum,
-  leadHausbesuch, setHausbesuch, vorauswahlArtAusPatient, tazeleIkHinweis, aktualisiereArztSperreBanner }) {
+  leadHausbesuch, setHausbesuch, vorauswahlArtAusPatient, tazeleIkHinweis, aktualisiereArztSperreBanner,
+  istLokalerRezepttextAktiv = () => false }) {
   const g = (/** @type {string} */ id) => /** @type {HTMLInputElement | HTMLElement | null} */ (document.getElementById(id));
   const patientFelder = ['rzPatName','rzPatVorname','rzPatGeb','rzPatStrasse','rzPatOrt',
     'rzPatVersNr','rzPatStatus','rzPatKasse','rzPatKasseIk'];
@@ -67,12 +68,14 @@ export function erstelleRezeptPatientenkopf({ document, supabase, getOwnerId, le
       set('rzPatVersNr',lead.versichertennummer || md.krankenkassennummer || '');
       set('rzPatStatus',lead.versichertenstatus || '');
       const kasse = lead.krankenkasse || md.krankenkasse || '';
-      set('rzPatKasse',kasse); vorauswahlArtAusPatient(lead);
+      const ausVorlage = istLokalerRezepttextAktiv();
+      set('rzPatKasse',kasse);
+      if (!ausVorlage) vorauswahlArtAusPatient(lead);
       set('rzPatKasseIk',lead.krankenkasse_ik || ''); tazeleIkHinweis(g('rzPatKasseIk'));
-      if (leadHausbesuch(lead) && !(/** @type {HTMLInputElement | null} */ (g('rzHausbesuch')))?.checked) {
+      if (!ausVorlage && leadHausbesuch(lead) && !(/** @type {HTMLInputElement | null} */ (g('rzHausbesuch')))?.checked) {
         setHausbesuch(true); automatischerHausbesuch = true;
       }
-      if (lead.arzt_id && arztFelder.every(id => !(/** @type {HTMLInputElement | null} */ (g(id)))?.value)) {
+      if (!ausVorlage && lead.arzt_id && arztFelder.every(id => !(/** @type {HTMLInputElement | null} */ (g(id)))?.value)) {
         try {
           const { data: arzt } = await supabase.from('aerzte').select('arzt_name,lanr,bsnr').eq('id',lead.arzt_id).maybeSingle();
           if (!current()) return false;

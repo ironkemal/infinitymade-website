@@ -67,6 +67,40 @@ origin'leri engeller. Fixture üretimi: `tools/browser-probe/m3-fixtures.py`
 (`pdf417gen==0.8.1`, `reportlab==4.4.10`, Pillow; gerçek hasta verisi yok).
 Fiziksel telefon kamerası ve gerçek kutu sertifikası bu testin kapsamı dışında.
 
+### Lokale Texterkennung für Muster 13 (30.11.2026)
+
+`rezept-ocr/` enthält den von Praxura gebündelten Worker aus
+`tesseract-wasm@0.11.0`, dessen unveränderte Fallback-WASM-Datei und
+`deu.traineddata` aus [tessdata_fast 4.1.0](https://github.com/tesseract-ocr/tessdata_fast/tree/4.1.0).
+Asset-Downloads erfolgen nur beim ersten Rasterbild, über dieselbe Origin.
+Der Worker erhält Pixel und Bibliotheksdaten per Buffer. Seine eigene CSP
+erlaubt WASM und sperrt Netzwerkzugriffe.
+
+Reproduktion nach `npm ci`: `npm pack tesseract-wasm@0.11.0` in einem
+temporären Verzeichnis ausführen und das Paket dort entpacken. Aus dem
+Repository das Bundle bauen und die Fallback-Datei unverändert kopieren:
+
+```bash
+node_modules/.bin/esbuild tools/vendor/rezept-text-worker.mjs --bundle --format=esm --minify \
+  --alias:tesseract-wasm=/absoluter/pfad/zum/entpackten/package/dist/lib.js \
+  --outfile=vendor/rezept-ocr/worker.js
+```
+
+SHA-256 der ausgelieferten Dateien:
+
+```text
+5b763d1bae06ca39f7071ea16e526c5eb6ad3516b7f204f60cf6577b7365bfc6  worker.js
+94d9ce820d31a75814d0b4e5d099405b8738b11633bcef8c0d078a53b2b1ded2  tesseract-core-fallback.wasm
+19d219bbb6672c869d20a9636c6816a81eb9a71796cb93ebe0cb1530e2cdb22d  deu.traineddata
+```
+
+Buildgrundlage für die WASM-Datei:
+[tesseract-wasm v0.11.0](https://github.com/robertknight/tesseract-wasm/tree/v0.11.0)
+und dessen `third_party_versions.mk` für Tesseract, Leptonica und Emscripten.
+Die Lizenztexte liegen unter `rezept-ocr/` und gesammelt in `LICENSES.txt`.
+
+### Cropper.js
+
 Cropper.js de global (UMD) script'tir. cdnjs'ten indirilen iki dosyanın
 sha256'sı **bağımsız ikinci bir kaynakla** (unpkg, yani npm artefaktının kendisi)
 karşılaştırıldı ve birebir aynı çıktı — indirilen şeyin gerçekten yayınlanmış

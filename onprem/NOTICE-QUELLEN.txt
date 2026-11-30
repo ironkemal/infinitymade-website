@@ -166,3 +166,12 @@ Referenzdaten-Artefakt wie in Abschnitt 6 ergänzt), kommt im selben Commit
 ein neuer Abschnitt hier hinzu — vor dem ersten zahlenden Kunden, nicht danach
 (onprem/REGISTER.md O-78, Begründung: Verstoß entsteht mit der Auslieferung,
 nicht mit dem Fehlen der Angabe an sich).
+
+
+-------------------------------------------------------------------
+Lokale Texterkennung · deutsche Sprachdaten
+-------------------------------------------------------------------
+Quelle: https://github.com/tesseract-ocr/tessdata_fast/tree/4.1.0
+Datei: vendor/rezept-ocr/deu.traineddata (unverändert)
+Lizenz: Apache-2.0, vendor/rezept-ocr/LICENSE-Apache-2.0.txt
+SHA-256: 19d219bbb6672c869d20a9636c6816a81eb9a71796cb93ebe0cb1530e2cdb22d

@@ -98,9 +98,15 @@
 		# Erneuerung auf einer echten Box beobachtet ist (O-172, S-47 Bed. 5);
 		# 0 bei internal (selbstsigniert lassen, O-52).
 		Strict-Transport-Security "max-age={$HSTS_MAX_AGE}; includeSubDomains"
-		Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; connect-src 'self' {$SUPABASE_PUBLIC_URL} {$SUPABASE_PUBLIC_WSS}; frame-src 'none'; object-src 'none'; base-uri 'self'; frame-ancestors 'self'; form-action 'self';"
 		-Server
 	}
+
+	@standard_csp not path /widget/booking-widget.html /vendor/rezept-ocr/worker.js
+	header @standard_csp {
+		Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; connect-src 'self' {$SUPABASE_PUBLIC_URL} {$SUPABASE_PUBLIC_WSS}; frame-src 'none'; object-src 'none'; base-uri 'self'; frame-ancestors 'self'; form-action 'self';"
+	}
+	@rezept_text_worker path /vendor/rezept-ocr/worker.js
+	header @rezept_text_worker Content-Security-Policy "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'none'; worker-src 'none'; object-src 'none'; base-uri 'none';"
 
 	# A-19: Geolocation nur fürs Dashboard erlauben. Disjunkte Matcher sorgen
 	# für genau einen Permissions-Policy-Wert pro Antwort.

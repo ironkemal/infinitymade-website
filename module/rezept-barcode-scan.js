@@ -1,5 +1,5 @@
-/** M3: decode locally. Only committed same-origin libraries are loaded.
- * Images/PDFs never leave this browser; unreadable input falls back to typing.
+/** Read PDF417 and, on explicit capture, printed Muster-13 text locally.
+ * Only committed same-origin libraries are loaded. Files stay in the browser.
  */
 import { parseMuster13Barcode } from './rezept-barcode.js?v=20261007m3';
 
@@ -120,11 +120,12 @@ async function leseLeinwand(canvas, signal) {
 }
 
 /** @param {string|File} quelle */
-export async function scanneRezeptLokal(quelle, { signal } = {}) {
+export async function scanneRezeptLokal(quelle, { signal, textFallback = false } = {}) {
   abbrechen(signal);
   const datei=quelle instanceof Blob ? quelle : null;
   const { mime,bytes }=datei ? {mime:pruefeScanDatei(datei),bytes:null} : scanBytes(quelle);
   const gefunden=new Map();
+  let textErgebnis;
   async function lesen(canvas) {
     for(const text of await leseLeinwand(canvas,signal)) {
       if(!gefunden.has(text)) gefunden.set(text,canvas.toDataURL('image/png'));
@@ -172,30 +173,58 @@ export async function scanneRezeptLokal(quelle, { signal } = {}) {
           }
         } finally { page.cleanup(); }
       }
+      if(textFallback && !gefunden.size) {
+        const textScan=await import('./rezept-text-scan.js?v=20261130tx1');
+        for(let i=1;i<=doc.numPages;i++) {
+          abbrechen(signal);
+          const page=await doc.getPage(i).catch(pdfFehler);
+          const items=(await page.getTextContent().catch(pdfFehler)).items;
+          let parsed=textScan.parseMuster13Text(textScan.muster13PdfText(items));
+          const base=page.getViewport({scale:1});
+          const scale=3.7*textScan.rezeptOcrFaktor(base.width*3.7,base.height*3.7);
+          const viewport=page.getViewport({scale});
+          const canvas=neueLeinwand(viewport.width,viewport.height);
+          try {
+            await page.render({canvasContext:canvas.getContext('2d'),viewport}).promise.catch(pdfFehler);
+            parsed ??= await textScan.liesRezeptBildtext(canvas,signal);
+            if(!parsed) continue;
+            if(textErgebnis) throw new Error('Mehrere Verordnungen erkannt. Bitte je Datei eine Verordnung auswählen.');
+            textErgebnis={parsed,dataUri:canvas.toDataURL('image/png'),quelle:'lokaltext'};
+          } finally { canvas.width=canvas.height=0;page.cleanup(); }
+        }
+        if(!textErgebnis) throw new Error(textScan.KEIN_REZEPTTEXT);
+      }
     } finally { signal?.removeEventListener('abort',stop); await stop(); }
   } else {
     const image=new Image();
     const objectUrl=datei ? URL.createObjectURL(datei) : null;
     try {
       image.src=objectUrl || quelle;
-      await image.decode();
+      await image.decode().catch(() => {
+        abbrechen(signal);
+        throw new Error('Das Bild konnte nicht geöffnet werden. Bitte erneut auswählen oder von Hand erfassen.');
+      });
       abbrechen(signal);
       const mass=bildMass(image.naturalWidth,image.naturalHeight);
       const canvas=neueLeinwand(mass.breite,mass.hoehe);
-      try { canvas.getContext('2d').drawImage(image,0,0,mass.breite,mass.hoehe); await lesen(canvas); }
+      try {
+        canvas.getContext('2d').drawImage(image,0,0,mass.breite,mass.hoehe);
+        await lesen(canvas);
+        if(textFallback && !gefunden.size) {
+          const textScan=await import('./rezept-text-scan.js?v=20261130tx1');
+          const parsed=await textScan.liesRezeptBildtext(canvas,signal);
+          if(!parsed) throw new Error(textScan.KEIN_REZEPTTEXT);
+          textErgebnis={parsed,dataUri:canvas.toDataURL('image/png'),quelle:'lokaltext'};
+        }
+      }
       finally {canvas.width=canvas.height=0;}
-    } catch(error) {
-      if(error.name==='AbortError') throw error;
-      // Eigene, verständliche Meldungen (mehrere Barcodes, Leser nicht verfügbar) durchreichen;
-      // nur unlesbare Bilddaten werden zu „kein Barcode“.
-      if(error instanceof Error && /Mehrere unterschiedliche|nicht verfügbar|zu groß/.test(error.message)) throw error;
-      throw new Error(KEIN_BARCODE);
     } finally {
       image.removeAttribute('src');
       if(objectUrl) URL.revokeObjectURL(objectUrl);
     }
   }
   abbrechen(signal);
+  if(textErgebnis) return textErgebnis;
   if(gefunden.size!==1) throw new Error(mime===PDF_MIME ? PDF_KEIN_BARCODE : KEIN_BARCODE);
   const [text,preview]=gefunden.entries().next().value;
   return {...parseMuster13Barcode(text),dataUri:preview,storage_path:null,ocr_confidence:null};

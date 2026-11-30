@@ -62,6 +62,10 @@ const kopf = [
   'node-forge wird unter der BSD-3-Clause-Lizenz genutzt (Wahl aus „BSD-3-Clause OR GPL-2.0").',
 ];
 const ziel = path.join(ROOT, 'vendor', 'LICENSES.txt');
-fs.writeFileSync(ziel, (erzeugeBericht(ergebnisse, kopf) + '\nPDF.js-Standardschriften: originale Lizenztexte\n' + ['LICENSE_FOXIT', 'LICENSE_LIBERATION'].map(name => '\n' + name + '\n' + fs.readFileSync(path.join(ROOT, 'vendor/pdfjs/standard_fonts', name), 'utf8')).join('\n')).replace(/[ \t]+$/gm, '').trimEnd() + '\n');
+const ocrLizenzen = [
+  'LICENSE-tesseract-wasm.md', 'LICENSE-Apache-2.0.txt', 'LICENSE-Leptonica.txt',
+  'LICENSE-Emscripten.txt', 'LICENSE-zlib.txt',
+].map(name => '\n' + name + '\n' + fs.readFileSync(path.join(ROOT, 'vendor/rezept-ocr', name), 'utf8')).join('\n');
+fs.writeFileSync(ziel, (erzeugeBericht(ergebnisse, kopf) + '\nPDF.js-Standardschriften: originale Lizenztexte\n' + ['LICENSE_FOXIT', 'LICENSE_LIBERATION'].map(name => '\n' + name + '\n' + fs.readFileSync(path.join(ROOT, 'vendor/pdfjs/standard_fonts', name), 'utf8')).join('\n') + '\nLokale Texterkennung: originale Lizenztexte\n' + ocrLizenzen).replace(/[ \t]+$/gm, '').trimEnd() + '\n');
 fs.rmSync(tmp, { recursive: true, force: true });
 console.log(`✓ ${ergebnisse.length} Pakete → ${path.relative(ROOT, ziel)}`);

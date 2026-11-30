@@ -1,6 +1,6 @@
-import { scanneRezeptLokal, zaehleBarcode } from './rezept-barcode-scan.js?v=20261130rx2';
-import { uebernehmeRezeptInMaske } from './rezept-in-maske.js?v=20261117p33';
-import { entferneBarcodeBestaetigung } from './rezept-barcode-bestaetigung.js?v=20261007m3';
+import { scanneRezeptLokal, zaehleBarcode } from './rezept-barcode-scan.js?v=20261130tx1';
+import { uebernehmeRezeptInMaske } from './rezept-in-maske.js?v=20261130tx1';
+import { entferneBarcodeBestaetigung } from './rezept-barcode-bestaetigung.js?v=20261130tx1';
 
 export function initBarcodeDialog(deps) {
   const g=id=>document.getElementById(id);
@@ -20,7 +20,7 @@ export function initBarcodeDialog(deps) {
     g('rxScanChooser').style.display='none';g('rxScanCamera').style.display='none';g('rxScanProcessing').style.display='';g('rxScanError').style.display='none';
     let leseFehler=true;
     try {
-      const result=await scanneRezeptLokal(quelle,{signal:scanController.signal});
+      const result=await scanneRezeptLokal(quelle,{signal:scanController.signal,textFallback:true});
       leseFehler=false;
       if(token!==epoch || scanController.signal.aborted) return;
       await uebernehmen(result,token,scanController);
@@ -28,11 +28,12 @@ export function initBarcodeDialog(deps) {
       if(token!==epoch || e.name==='AbortError') return;
       // Testbox 23.11.2026: die verständliche Meldung des Lesers („kein Barcode“, „zu groß“, „mehrere“)
       // wurde hier durch einen Sammeltext ersetzt — Nutzer hielt ein Bild ohne Barcode für einen Lesefehler.
-      failed=true;chooser();error(leseFehler && e?.message ? e.message : 'Barcode konnte nicht übernommen werden. Bitte das Bild erneut versuchen oder von Hand erfassen.');
+      failed=true;chooser();error(leseFehler && e?.message ? e.message : 'Verordnung konnte nicht übernommen werden. Bitte erneut versuchen oder von Hand erfassen.');
     } finally {if(handoff===token) handoff=null;if(token===epoch) reading=false;}
   }
   async function uebernehmen(result, token, scanController) {
-    zaehleBarcode('barcode_ok');handoff=token;deps.schliessen();
+    if(result.quelle==='barcode') zaehleBarcode('barcode_ok');
+    handoff=token;deps.schliessen();
     await uebernehmeRezeptInMaske(result,{oeffneMaske:()=>deps.maske(null),patienten:deps.patienten,
       istAktuell:()=>token===epoch && !scanController.signal.aborted && !g('rezeptModal')?.hidden});
   }
@@ -103,6 +104,7 @@ export function initBarcodeDialog(deps) {
     finally {canvas.width=canvas.height=0;}
   });
   g('rxScanCancelCamBtn').addEventListener('click',cancel);
+  g('rxScanCancelReadBtn')?.addEventListener('click',cancel);
   g('rxScanManuellBtn').addEventListener('click',()=>{if(failed) zaehleBarcode('fallback_manuell');failed=false;cancel();});
   deps.verdrahten(leadId=>deps.maske(leadId));
   document.querySelectorAll('[data-modal="rezeptScanModal"]').forEach(el=>el.addEventListener('click',()=>{cancel();deps.schliessen();}));

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { erstelleRezeptPatientenkopf } from './rezept-patientenkopf.js';
 const deferred=()=>{let resolve=/** @type {any} */ (null);const promise=new Promise(r=>resolve=r);return {promise,resolve};};
-function fixture(/** @type {any} */ read) {
+function fixture(/** @type {any} */ read, lokalerScan = false) {
   const nodes=new Map();
   for(const id of ['rzPatientId','rzPatName','rzPatVorname','rzPatGeb','rzPatStrasse','rzPatOrt','rzPatVersNr',
     'rzPatStatus','rzPatKasse','rzPatKasseIk','rzArztName','rzLanr','rzBsnr','rzHausbesuch','rzSaveBtn','rzPatientHint'])
@@ -11,7 +11,8 @@ function fixture(/** @type {any} */ read) {
   let owner='owner';
   const controller=erstelleRezeptPatientenkopf({document:{getElementById:(/** @type {string} */ id)=>nodes.get(id)},getOwnerId:()=>owner,
     supabase:{from(/** @type {string} */ table){let id=/** @type {any} */ (null);const q={select:()=>q,eq(/** @type {string} */ k,/** @type {any} */ v){id=v;return q;},maybeSingle:()=>read(table,id)};return q;}},
-    leadGeburtsdatum:(/** @type {any} */ l)=>l.geburtsdatum,leadHausbesuch:(/** @type {any} */ l)=>!!l.hausbesuch,setHausbesuch:(/** @type {any} */ value)=>{nodes.get('rzHausbesuch').checked=value;},vorauswahlArtAusPatient(){},tazeleIkHinweis(){},aktualisiereArztSperreBanner(){}});
+    leadGeburtsdatum:(/** @type {any} */ l)=>l.geburtsdatum,leadHausbesuch:(/** @type {any} */ l)=>!!l.hausbesuch,setHausbesuch:(/** @type {any} */ value)=>{nodes.get('rzHausbesuch').checked=value;},vorauswahlArtAusPatient(){},tazeleIkHinweis(){},aktualisiereArztSperreBanner(){},
+    istLokalerRezepttextAktiv: () => lokalerScan});
   return {controller,nodes,wrap,setOwner:(/** @type {any} */ id)=>{owner=id;}};
 }
 const row=(/** @type {any} */ id)=>({data:{id,last_name:id+' ONLY',geburtsdatum:'2000-01-02',krankenkasse:'SYNTH-'+id},error:null});
@@ -83,4 +84,17 @@ test('Rezeptkopf: vorhandene manuelle Teilangabe verhindert automatische fremde 
   const f=fixture((/** @type {any} */ _,/** @type {any} */ id)=>Promise.resolve({data:{...row(id).data,arzt_id:'doctor-'+id}}));
   f.nodes.get('rzLanr').value='manual LANR';await f.controller.load('B');
   assert.equal(f.nodes.get('rzArztName').value,'');assert.equal(f.nodes.get('rzLanr').value,'manual LANR');
+});
+
+test('Rezeptkopf: bei lokaler Texterkennung lädt die Patientenauswahl keine Verordnungsvorgaben aus der Akte', async () => {
+  const tabellen = [];
+  const f = fixture((/** @type {string} */ tabelle, /** @type {string} */ id) => {
+    tabellen.push(tabelle);
+    return Promise.resolve({data:{...row(id).data,arzt_id:'doctor-A',hausbesuch:true}});
+  }, true);
+  assert.equal(await f.controller.load('A'), true);
+  assert.deepEqual(tabellen, ['leads']);
+  assert.equal(f.nodes.get('rzPatientId').value, 'A');
+  assert.equal(f.nodes.get('rzArztName').value, '');
+  assert.equal(f.nodes.get('rzHausbesuch').checked, undefined);
 });
