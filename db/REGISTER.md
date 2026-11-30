@@ -334,7 +334,8 @@ Trigger-DDL und Funktionskörper vollständig, Zahlen im Dateikopf). `sqlTreffer
 - **Warum:** Termin-**Anfrage** statt Sofortbuchung: der Patient bittet um einen Termin, der Inhaber bestätigt oder lehnt ab. Ein bestätigter Antrag wird zu einem `bookings`-Eintrag.
 - **Seit:** 28.06.2026 · `booking_request_system`
 - **Status:** aktiv
-- **Wer:** ausschließlich `api-backend/server.js` (`/booking-request/create|approve|decline|cancel|list`) und `booking-request.html`.
+- **Wer:** ausschließlich `api-backend/server.js` (`/booking-request/create|approve|decline|cancel|list|:id/dokument`) und `booking-request.html`.
+- **Migration 0137 (30.11.2026, live auf SaaS angewandt):** `dokument_pfad` und `dokument_name` (beide `text`, nullable) für freiwillige Arztmeldung/Verordnung bei öffentlichen Anfragen; Datei liegt im privaten Bucket `patient-documents` unter `${owner_id}/anfragen/${id}.${ext}`, Abruf im Dashboard per signierter 120-s-URL (`GET /api/booking-request/:id/dokument`), Mandanten-Löschung über `api-backend/dsgvo/loeschen.js` (`listRekursiv(ownerId)`).
 - **Lokal vorbereitet, NICHT live angewandt (16.10.2026):** `0080_request_approve_atomic.sql` ergänzt `approve_booking_request_atomic()` für die manuelle Bestätigung. Grund: getrennte Kalenderanlage und Anfrageänderung konnten Termine hinterlassen, obwohl die Anfrage weiterhin offen war. Das Backend übergibt die geprüfte Planung; die Funktion sperrt die Anfrage, prüft Inhaber/Mandant und erwartetes `updated_at` und schreibt alle Termine samt Anfrageabschluss in einer Transaktion. Konflikt oder Schreibfehler lässt beides unverändert. `SECURITY INVOKER`, ausschließlich `service_role`; kein nichtatomarer Fallback. Keine neue Tabelle oder Spalte. Der Live-Snapshot in `db/SCHEMA*.sql` beschreibt weiterhin den angewandten Stand ohne diese lokale Vorbereitung.
 
 ### `patients`
