@@ -23,7 +23,7 @@
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
   <meta http-equiv="Pragma" content="no-cache" />
   <meta http-equiv="Expires" content="0" />
-  <link rel="stylesheet" href="dashboard.css?v=20261130zn1" />
+  <link rel="stylesheet" href="dashboard.css?v=20261130la1" />
   <link rel="stylesheet" href="dashboard-feinschliff.css?v=20261121weiss1" />
   <link rel="stylesheet" href="praxura-design.css?v=20261114v805" />
   <link rel="stylesheet" href="design/shell.css?v=20261114v209c">
@@ -2233,17 +2233,19 @@
 
           <!-- Ablauf (Melih 29.11.2026): Patient → Datum → Übersicht → erst dann der Bogen.
                Ansicht schaltet module/anamnese.js (data-anam-ansicht: leer | uebersicht | formular). -->
-          <div class="card" style="margin-bottom:16px;">
-            <div class="form-group">
-              <label class="form-label" for="anamPatientSuche">Patient wählen</label>
-              <input type="text" class="form-input" id="anamPatientSuche" placeholder="Name, Geburtsdatum oder Telefon" autocomplete="off" />
-              <!-- Wert-Träger für Kiosk, Einwilligung und „Verordnung erfassen" -->
-              <select id="anamPatientSelect" hidden aria-hidden="true" tabindex="-1">
-                <option value="">-- Patient auswählen --</option>
-              </select>
-            </div>
-            <div class="form-group" style="margin-top:12px;display:flex;gap:8px;" hidden>
-              <button class="btn-ghost" type="button" id="anamRezeptBtn" style="flex:1;">Verordnung erfassen</button>
+          <div class="card" id="anamPatientKarte">
+            <div class="anam-patientzeile">
+              <div class="form-group">
+                <label class="form-label" for="anamPatientSuche">Patient wählen</label>
+                <input type="text" class="form-input" id="anamPatientSuche" placeholder="Name, Geburtsdatum oder Telefon" autocomplete="off" />
+                <!-- Wert-Träger für Kiosk, Einwilligung und „Verordnung erfassen" -->
+                <select id="anamPatientSelect" hidden aria-hidden="true" tabindex="-1">
+                  <option value="">-- Patient auswählen --</option>
+                </select>
+              </div>
+              <div class="form-group" hidden>
+                <button class="btn-ghost" type="button" id="anamRezeptBtn">Verordnung erfassen</button>
+              </div>
             </div>
             <p class="anam-hinweis" id="anamLeer">Wählen Sie zuerst einen Patienten. Danach sehen Sie den letzten Stand und alle früheren Daten.</p>
           </div>

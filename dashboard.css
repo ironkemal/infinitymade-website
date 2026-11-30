@@ -8545,6 +8545,15 @@ textarea:focus-visible,
 .anam-aktionen { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 24px; }
 .anam-abgleich { display: flex; align-items: center; gap: 10px; min-height: 44px; margin-bottom: 12px; font-size: 14px; color: var(--text-main); cursor: pointer; }
 .anam-abgleich input { width: 20px; height: 20px; flex-shrink: 0; }
+/* Auf großen Monitoren begrenzt statt auseinandergezogen (Melih 30.11.2026).
+   z-index auf der KARTE: .card hat backdrop-filter und damit einen eigenen Stapelkontext — ohne ihn
+   liegt die folgende Karte über der offenen Patientenliste, egal wie hoch deren z-index ist. */
+#panel-anamnese :is(.panel-header, #anamPatientKarte, #anamDatumKarte, #anamUebersicht, #anamRxContext, #anamDanke, #anamBogen) { max-width: 1240px; }
+#anamPatientKarte { position: relative; z-index: 20; margin-bottom: 16px; }
+#anamPatientKarte .patient-search-list { max-height: min(360px, 50vh); }
+.anam-patientzeile { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; }
+.anam-patientzeile .form-group { margin: 0; }
+.anam-patientzeile .form-group:first-child { flex: 1 1 320px; max-width: 560px; }
 /* Ohne Bogen gibt es keine Abschnitte: die Navigationsspalte des neuen Designs entfällt. */
 [data-design="neu"] #panel-anamnese.active.px-formular-nav:not([data-anam-ansicht="formular"]) { display: block; }
 /* Die Panel-Kopfzeile richtet sich an die Praxis; der Kiosk hat seine eigene. */

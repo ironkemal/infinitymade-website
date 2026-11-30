@@ -15,9 +15,11 @@
  * Start: node tools/browser-probe/anamnese-ablauf-probe.mjs   (optional REDESIGN_PORT=…)
  */
 import { mkdir } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { starteServer, starteBrowser, oeffneDashboard, wechsle, fixtureLog, ruhe } from '../redesign-harness.mjs';
 
-const BILDER = process.env.ANAM_SHOTS || '/private/tmp/claude-501/-Users-melihdonmez-infinitymade-website/4ee87a7b-6b43-40cf-811e-90462eecb026/scratchpad/anam-shots';
+const BILDER = process.env.ANAM_SHOTS || join(tmpdir(), 'praxura-anam-shots');
 await mkdir(BILDER, { recursive: true });
 
 const OWNER = '10000000-0000-4000-8000-000000000001';
@@ -115,6 +117,27 @@ async function waehlePatientSuche(page, text, id) {
   await eintrag.waitFor({ state: 'visible', timeout: 8000 });
   await eintrag.click();
 }
+/** Live-Fehler 30.11.2026: die folgende Karte lag über der offenen Patientenliste. Prüft sie auf ganzer Höhe. */
+async function listeUnverdeckt(page) {
+  await page.evaluate(() => document.activeElement?.blur());
+  await page.locator('#anamPatientSuche').click();
+  await page.locator('#panel-anamnese .patient-search-list').first().waitFor({ state: 'visible' });
+  await page.waitForTimeout(150);
+  const r = await page.evaluate(() => {
+    const l = document.querySelector('#panel-anamnese .patient-search-list');
+    const k = l.getBoundingClientRect(); const verdeckt = []; let n = 0;
+    for (let y = k.top + 4; y < Math.min(k.bottom - 2, innerHeight - 1); y += 12) {
+      n++; const oben = document.elementFromPoint(k.left + 40, y);
+      if (!l.contains(oben)) verdeckt.push(`${Math.round(y)}: ${oben?.id || oben?.className || '-'}`);
+    }
+    return { n, verdeckt };
+  });
+  pruefe('2 · offene Patientenliste auf ganzer Höhe sichtbar', r.n >= 5 && !r.verdeckt.length, `${r.n} Punkte, ${r.verdeckt.slice(0, 3).join(' | ')}`);
+  pruefe('2 · Inhalt höchstens 1240 px breit', await page.evaluate(() =>
+    ['anamPatientSuche', 'anamDatumKarte', 'anamUebersicht'].every((id) => (document.getElementById(id)?.getBoundingClientRect().width || 0) <= 1241)));
+  await page.keyboard.press('Escape');
+  await page.evaluate(() => document.activeElement?.blur());
+}
 async function verwerfenFalls(page) {
   if (await sichtbar(page, '#confirmModal')) { await page.locator('#confirmModalOk').click(); await page.waitForTimeout(250); }
 }
@@ -183,6 +206,7 @@ async function lauf(browser, basis, { breite, theme, design }) {
     await warteAnsicht(page, 'uebersicht');
     await page.locator('#anamStandHost .anam-kurz').waitFor({ state: 'visible' });
     pruefe('2 · Datumskarte sichtbar', await sichtbar(page, '#anamDatumKarte'));
+    await listeUnverdeckt(page);
     pruefe('2 · Datumsknöpfe: drei Tage (zwei Fassungen am 05.10. zusammen)', (await page.locator('.anam-tag').count()) === 3, String(await page.locator('.anam-tag').count()));
     pruefe('2 · Tag mit zwei Fassungen ausgewiesen', (await page.locator('.anam-tag', { hasText: '05.10.2026' }).innerText()).includes('2 Fassungen'));
     pruefe('2 · gültiger Tag gekennzeichnet', (await page.locator('.anam-tag', { hasText: '15.10.2026' }).innerText()).includes('gültig'));
@@ -894,7 +918,8 @@ const await0 = () => 'B nicht geladen';
 const server = await starteServer();
 const browser = await starteBrowser();
 try {
-  for (const breite of [390, 1440]) for (const theme of ['hell', 'dunkel']) for (const design of ['alt', 'neu']) {
+  for (const breite of [390, 1440, 2560]) for (const theme of ['hell', 'dunkel']) for (const design of ['alt', 'neu']) {
+    if (breite === 2560 && theme === 'dunkel') continue;   // breiter Monitor: ein Farbschema genügt
     if (process.env.ANAM_NUR) continue;   // Einzelläufe nur für die Zusatzszenarien
     await lauf(browser, server.basis, { breite, theme, design });
   }
