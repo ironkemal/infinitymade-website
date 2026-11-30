@@ -9,6 +9,8 @@ tags: [sitzung, uebersicht]
 
 **Bei „Was ist noch offen?“:** [[2026-11-11_offene-punkte-wiederaufnahme]] zuerst lesen, dann neuere Belege und führende Restmatrix abgleichen. Enthält Restpunkte, Zuständigkeiten, externe Mitwirkung und Rückstellungen.
 
+Aktuelle Ergänzung (01.12., Rezeptscanner): [[2026-12-01_rezeptscanner-muster-13-ohne-barcode]] — Muster 13 aus PDF-Text oder OCR übernehmen. 54/54 lokale Browserprüfungen und 3/3 synthetische PDF-Fälle mit ausgelieferten Modulen bestanden. Kamera und Speichern im Praxiskonto bleiben offen.
+
 Aktuelle Ergänzung (30.11., Anamnese): [[2026-11-30_anamnese-patient-datum-uebersicht]] — Patient → Datum → Übersicht → Bogen, Kiosk-Schutz; lokal geprüft, noch nicht live.
 
 Aktuelle Ergänzung (29.11., Redesign-Wachen, Backend-CI & Live-Abnahme): [[2026-11-29_redesign-wachen-ci-backend-live-abnahme]] — `termin-picker-karte.css` aus `design/` gelöst (`a256f02c`, `tools/redesign-wachen.test.js` `9/9` & `test:tools` `715/715` grün), CI-Blocker in `publish-calendar-api.yml` (`merkez` `npm ci`, `f8d3d4b0`) und `merkez/package-lock.json` (`nodemailer@10.6.1`, `e325887f`) behoben → Run `46289520078` grün, neues Backend-Image live via Watchtower bestätigt (`POST /api/billing/abrechnung/:id/annahme-bestaetigen` HTTP `401`, Frontend `app.praxura.de`/`praxura.de` Playwright `0` Fehler).
