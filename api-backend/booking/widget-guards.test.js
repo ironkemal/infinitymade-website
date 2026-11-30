@@ -77,7 +77,7 @@ test('Notiz passt im Hoechstfall in 500 Zeichen und enthaelt kein Markup', () =>
   assert.ok(n.split('\n').every((z) => !/\r/.test(z)));
   assert.equal(bereinigeFreitext('a\r\nb\t<c>d', 50), 'a b d');
   assert.ok(MAX_MITTEILUNG + MAX_ANMERKUNG < 500);
-  assert.ok(Object.keys(ANLIEGEN).length === 4);
+  assert.ok(Object.keys(ANLIEGEN).length === 5);
 });
 
 test('oeffentliche Patientenangaben: Markup, Steuerzeichen und Mehrfach-Adressen abgelehnt (S-56)', () => {

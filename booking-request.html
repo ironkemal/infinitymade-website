@@ -11,7 +11,7 @@
   <meta name="theme-color" content="#F4F6F9" />
   <link rel="stylesheet" href="fonts/system-fonts.css" />
   <link rel="stylesheet" href="design/oeffentlich.css?v=20261126p6" />
-  <link rel="stylesheet" href="booking-request.css?v=20261128v4" />
+  <link rel="stylesheet" href="booking-request.css?v=20261130an1" />
 </head>
 <body class="br-page">
 
@@ -519,36 +519,6 @@
                 <label for="bgBehandlungsart">Behandlungsart <span class="req">*</span></label>
                 <select id="bgBehandlungsart">
                   <option value="">Bitte wählen…</option>
-                  <optgroup label="Physiotherapie">
-                    <option value="KG">KG</option>
-                    <option value="KGG">KGG</option>
-                    <option value="KMT">KMT</option>
-                    <option value="MT">MT</option>
-                    <option value="Manuelle Lymphdrainage">Manuelle Lymphdrainage</option>
-                    <option value="Schlingentisch">Schlingentisch</option>
-                    <option value="Thermotherapie">Thermotherapie</option>
-                  </optgroup>
-                  <optgroup label="Ergotherapie">
-                    <option value="Motorisch-funktionell">Motorisch-funktionell</option>
-                    <option value="Sensomotorisch-perzeptiv">Sensomotorisch-perzeptiv</option>
-                    <option value="Neuropsychologisch">Neuropsychologisch</option>
-                    <option value="Psychosozial">Psychosozial</option>
-                  </optgroup>
-                  <optgroup label="Logopädie">
-                    <option value="Schlucktherapie">Schlucktherapie</option>
-                    <option value="Stimmtherapie">Stimmtherapie</option>
-                    <option value="Sprachtherapie">Sprachtherapie</option>
-                    <option value="Redeflussstörung">Redeflussstörung</option>
-                  </optgroup>
-                  <optgroup label="Podologie">
-                    <option value="Hornhautabtragung">Hornhautabtragung</option>
-                    <option value="Nagelpflege">Nagelpflege</option>
-                    <option value="Nagelkorrekturspange">Nagelkorrekturspange</option>
-                    <option value="Druckentlastung">Druckentlastung</option>
-                  </optgroup>
-                  <optgroup label="Sonstiges">
-                    <option value="Sonstiges">Sonstiges</option>
-                  </optgroup>
                 </select>
                 <span class="br-field-error" id="bgBehandlungsartError"></span>
               </div>
@@ -590,6 +560,33 @@
                 <option value="Sonstiges">Sonstiges</option>
               </select>
               <span class="br-field-error" id="bgFrequenzError"></span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Freiwilliger Dokument-Upload + Notizen (für GKV, PKV & BG) -->
+        <div id="step4Extras" class="br-extras" hidden>
+          <div class="br-form">
+            <div class="br-field">
+              <label for="brDokInput">Meldung / Verordnung vom Arzt hochladen <span style="font-weight:400;color:var(--text-muted)">(freiwillig)</span></label>
+              <div class="br-upload-box" id="brDokBox">
+                <input type="file" id="brDokInput" accept=".pdf,image/jpeg,image/png,image/webp" hidden />
+                <button type="button" class="br-upload-btn" id="brDokBtn">
+                  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                  <span>Foto oder PDF auswählen</span>
+                </button>
+                <div class="br-upload-file" id="brDokFile" hidden>
+                  <span class="br-upload-name" id="brDokName"></span>
+                  <button type="button" class="br-upload-remove" id="brDokClear" aria-label="Datei entfernen">Entfernen</button>
+                </div>
+              </div>
+              <span class="br-field-hint">Freiwillig · PDF, JPG, PNG oder WebP (max. 5 MB) — hilft der Praxis bei der Terminvorbereitung.</span>
+              <span class="br-field-error" id="brDokError"></span>
+            </div>
+            <div class="br-field">
+              <label for="step4Notizen">Notizen für die Praxis <span style="font-weight:400;color:var(--text-muted)">(freiwillig)</span></label>
+              <textarea id="step4Notizen" maxlength="500" placeholder="z. B. Beschwerden, Wunschzeiten oder Hinweise zur Verordnung …"></textarea>
+              <div class="br-char-count"><span id="step4NotizenCount">0</span>/500</div>
             </div>
           </div>
         </div>
@@ -705,12 +702,13 @@
 
 </div><!-- /#app -->
 
-<script type="module" src="booking-request.js?v=20261128v4"></script>
+<script type="module" src="booking-request.js?v=20261130an1"></script>
 <script type="module">
   import { getPublicClient } from './module/public-supabase.js?v=20261009k15';
   import { attachDiagnoseSearch, searchHeilmittel, heilmittelOptionsHtml } from './katalog-suche.js?v=20261001a';
   import { ladeOwnerId } from './module/public-owner.js?v=20261102w7';
-  import { anliegenFuerBereich } from './module/anfrage-anliegen.js?v=20261009k15c';
+  import { anliegenFuerBereich } from './module/anfrage-anliegen.js?v=20261130an1';
+  import { behandlungsartOptionsHtml, normalisiereFachbereich } from './module/anfrage-behandlungsart.js?v=20261130an1';
   // Ein gemeinsamer Client mit booking-request.js (sonst „Multiple GoTrueClient instances").
   const _sb = await getPublicClient();
   // Top-Level-await in supabase-config.js: DOMContentLoaded kann schon vorbei sein.
@@ -732,21 +730,31 @@
     const dgInput = document.getElementById('gkvDiagnosegruppe');
     attachDiagnoseSearch(dgInput, _sb, { bereich, kind: 'dg', codeOnly: true, onSelect: () => fillHeilmittel() });
 
-    // Heilmittel-Auswahl aus dem Katalog statt der früheren fest verdrahteten
-    // <optgroup>-Liste. Zeigt nur, was zum Fachbereich der Praxis passt und
-    // heute gültig ist. Ohne erkannten Fachbereich: alles.
-    // Ist eine Diagnosegruppe gewählt, wird zusätzlich danach gefiltert — genau
-    // wie in der Verordnung-Maske.
+    // BG-Behandlungsart: fachbereichsrein & mit einfachen Patienten-Bezeichnungen
+    const bgSel = document.getElementById('bgBehandlungsart');
+    if (bgSel) {
+      bgSel.innerHTML = behandlungsartOptionsHtml(bereich, bgSel.value, 'Bitte wählen…');
+    }
+
+    // GKV-Behandlungsart: bei erkanntem Fachbereich (z. B. Physio) einfache,
+    // patientenverständliche Bezeichnungen statt Katalog-Fachjargon; Podologie
+    // nutzt weiterhin die eigenen Ein-Tap-Optionen (`anliegenAktiv`).
     const hmSel = document.getElementById('gkvHeilmittel');
-    // Podologie (Anliegen aktiv): der Patient waehlt nie eine Positionsnummer — Katalogliste
-    // wird gar nicht geladen, auch nicht als Fallback (Entscheidung 30.09.2026).
     const anliegenAktiv = anliegenFuerBereich(bereich).length > 0;
+    const einfacherBereich = normalisiereFachbereich(bereich);
     async function fillHeilmittel() {
       if (!hmSel || anliegenAktiv) return;
-      const dg = (dgInput?.value || '').trim() || null;
       const bisher = hmSel.value;
+      if (einfacherBereich) {
+        hmSel.innerHTML = behandlungsartOptionsHtml(bereich, bisher, 'Bitte wählen…');
+        return;
+      }
+      const dg = (dgInput?.value || '').trim() || null;
       const rows = await searchHeilmittel(_sb, '', { bereich, diagnosegruppe: dg, limit: 200 });
-      if (!rows.length) return;
+      if (!rows.length) {
+        hmSel.innerHTML = behandlungsartOptionsHtml(null, bisher, 'Bitte wählen…');
+        return;
+      }
       hmSel.innerHTML = heilmittelOptionsHtml(rows, bisher, 'Bitte wählen…')
         + '<option value="Sonstiges">Sonstiges (Freitext)</option>';
     }

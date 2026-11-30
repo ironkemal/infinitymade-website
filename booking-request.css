@@ -1627,6 +1627,100 @@ body.br-page .br-footer a {
   text-underline-offset: 3px;
 }
 
+/* ── Schritt 4: Freiwilliger Arzt-Dokument-Upload & Notizen ── */
+body.br-page .br-extras {
+  margin-top: 20px;
+  padding-top: 20px;
+  border-top: 1px solid var(--border);
+}
+
+body.br-page .br-extras[hidden] {
+  display: none;
+}
+
+body.br-page .br-upload-box {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1px dashed var(--border-strong, #CBD5E1);
+  border-radius: 12px;
+  background: var(--bg-soft, #F8FAFC);
+}
+
+body.br-page .br-upload-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: #FFFFFF;
+  color: var(--text);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 140ms ease, border-color 140ms ease, transform 120ms ease;
+}
+
+body.br-page .br-upload-btn:hover {
+  background: #F1F5F9;
+  border-color: var(--text);
+}
+
+body.br-page .br-upload-btn:active {
+  transform: scale(0.98);
+}
+
+body.br-page .br-upload-btn:focus-visible {
+  outline: 2px solid var(--accent, #2563EB);
+  outline-offset: 2px;
+}
+
+body.br-page .br-upload-file {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding: 6px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: #FFFFFF;
+  font-size: 13px;
+}
+
+body.br-page .br-upload-file[hidden] {
+  display: none;
+}
+
+body.br-page .br-upload-name {
+  color: var(--text);
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 240px;
+}
+
+body.br-page .br-upload-remove {
+  border: 0;
+  background: transparent;
+  color: #B42318;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  padding: 4px 6px;
+  border-radius: 6px;
+}
+
+body.br-page .br-upload-remove:hover {
+  background: rgba(180, 35, 24, 0.08);
+}
+
 @media (max-width: 720px) {
   body.br-page .br-header { padding: 0 16px; }
   body.br-page .br-header-inner { height: 58px; gap: 14px; }

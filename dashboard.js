@@ -47,7 +47,7 @@ import { initAbrechnungAuswahl, ladeAbrechnungAuswahl } from './module/abrechnun
 import { initAbrechnungVerlauf, ladeAbrechnungVerlauf } from './module/abrechnung-verlauf.js?v=20261126f9';
 import { initAbrechnungDetail, downloadAbrechnungFile, dasGuideVersandKlick } from './module/abrechnung-detail.js?v=20261127f8';
 import { empfaengerVorabPruefen, pruefeAntwort, renderOwnerCertExpiryBanner, openDasGuideModalController, onDasGuideModalClosed } from './module/abrechnung-empfaenger.js?v=20261126f6'; import { entschluesseleP12UndSigniere, base64ToUint8 } from './module/dta-signatur.js?v=20261126f1';
-import { renderPatientenliste, patientPasstZurSuche } from './module/patientenliste.js?v=20261118v914'; import { pruefePatientPflicht, patientKontaktFehler } from './module/patient-pflichtfelder.js?v=20261117f1'; import { dbg } from './module/debug-log.js?v=20261117f10'; import { ladeUeberblickAnsicht, fokussiereUeberblickBereich, wechsleUeberblickSegment } from './module/ueberblick-ansicht.js?v=20261129ubl2'; import { aktivitaetZeileHtml } from './module/aktivitaet-zeile.js?v=20261119start1'; import { rezKpiAuswerten } from './module/ueberblick-listen.js?v=20261124oa'; import { ladeOffeneVerordnungenPaginiert, RX_FRISTEN_SELECT_KPI } from './module/verordnung-fristen-laden.js?v=20261124oa1'; import { erstelleLaufWaechter, tagVerschiebenDatum } from './module/tageszentrale-logik.js?v=20261121f06'; import { berechneRasterScrollTop, scrollRasterSichtbar, verdrahteRasterSlot } from './module/tageszentrale-raster.js?v=20261121f04'; import { erstellePanelVerlauf } from './module/panel-verlauf.js?v=20261130zn1'; import { mountZurueckNavigation } from './module/zurueck-navigation.js?v=20261130zn1';
+import { renderPatientenliste, patientPasstZurSuche } from './module/patientenliste.js?v=20261118v914'; import { pruefePatientPflicht, patientKontaktFehler } from './module/patient-pflichtfelder.js?v=20261117f1'; import { dbg } from './module/debug-log.js?v=20261117f10'; import { ladeUeberblickAnsicht, fokussiereUeberblickBereich, wechsleUeberblickSegment } from './module/ueberblick-ansicht.js?v=20261129ubl2'; import { aktivitaetZeileHtml } from './module/aktivitaet-zeile.js?v=20261119start1'; import { rezKpiAuswerten } from './module/ueberblick-listen.js?v=20261124oa'; import { ladeOffeneVerordnungenPaginiert, RX_FRISTEN_SELECT_KPI } from './module/verordnung-fristen-laden.js?v=20261124oa1'; import { erstelleLaufWaechter, tagVerschiebenDatum } from './module/tageszentrale-logik.js?v=20261121f06'; import { berechneRasterScrollTop, scrollRasterSichtbar, verdrahteRasterSlot } from './module/tageszentrale-raster.js?v=20261121f04'; import { erstellePanelVerlauf } from './module/panel-verlauf.js?v=20261130zn1'; import { mountZurueckNavigation } from './module/zurueck-navigation.js?v=20261130zn1'; import { anfrageDokumentZeileHtml, oeffneAnfrageDokument } from './module/anfrage-dokument-ui.js?v=20261130an1';
 import { verdrahteIcdDg, icdMehrAlsEinKodeJeFeld } from './module/icd-dg-verdrahtung.js?v=20261003m18';
 import { ladeStatusJePatient, oeffneStatusDialogFuer, verordnungStatusInfo } from './module/abrechnungsstatus.js?v=20261117f2';
 import { mountFussbefund, renderLegendeSettings, verdrahteFussbefundKnopf, oeffneFussbefundFuerTermin, oeffneFussbefundEintrag } from './module/fussbefund.js?v=20261129ubl1';
@@ -766,7 +766,7 @@ async function gehZuEinstellung(sectionId, focusId) {
   ziel()?.scrollIntoView({ block: 'start' }); setTimeout(() => ziel()?.scrollIntoView({ block: 'start' }), 350); // (Live 10.11.2026: smooth blieb auf halbem Weg stehen)
   if (focusId) setTimeout(() => document.getElementById(focusId)?.focus(), 400);
 }
-window.gehZuEinstellung = gehZuEinstellung;
+window.oeffneAnfrageDokument = (id) => oeffneAnfrageDokument({ requestId: id, supabase, apiBase: API, showToast }); window.gehZuEinstellung = gehZuEinstellung;
 const panelVerlauf = erstellePanelVerlauf({ wechslePanel: (id) => switchPanel(id), getAktiv: () => activePanel, existiert: (id) => id === 'ueberblick' || !!document.getElementById('panel-' + id) });
 async function switchPanel(id) {
   if (id === 'ueberblick') { id = 'overview'; wechsleUeberblickSegment('steuerung'); }
@@ -17048,7 +17048,7 @@ function showAnfrageDetail(requestId) {
       <div class="detail-row"><span class="detail-label">${tl.anfragen_service}</span><span>${escapeHtml(req.services?.title || '—')} · ${Number(req.session_count) || 1} Sitzung(en)</span></div>
       <div class="detail-row"><span class="detail-label">${tl.anfragen_date}</span><span>${prefDate}${prefTime ? ' um ' + prefTime : ''}</span></div>
       ${extraHTML}
-      ${req.notizen ? `<div class="detail-row"><span class="detail-label">${tl.anfragen_notizen}</span><span>${escapeHtml(req.notizen)}</span></div>` : ''}
+      ${req.notizen ? `<div class="detail-row"><span class="detail-label">${tl.anfragen_notizen}</span><span>${escapeHtml(req.notizen)}</span></div>` : ''}${anfrageDokumentZeileHtml(req, escapeHtml)}
       ${pat?.email ? `<div class="detail-row"><span class="detail-label">E-Mail</span><span>${escapeHtml(pat.email)}</span></div>` : ''}
       ${pat?.telefon ? `<div class="detail-row"><span class="detail-label">Telefon</span><span>${escapeHtml(pat.telefon)}</span></div>` : ''}
     </div>

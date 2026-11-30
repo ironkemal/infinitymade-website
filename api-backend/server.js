@@ -24,6 +24,7 @@ import { validateAuthenticatedService, validateExistingBookingTherapist } from '
 import { serienDaten, isValidCalendarDate, isStrictInteger, kiHinweisFuerSerie } from './booking/series.js';
 import { slotParameter } from './booking/slot-parameter.js';
 import { patientenNameMuster } from './booking/patienten-namensabgleich.js';
+import { pruefeAnfrageDokument, anfrageDokumentPfad, DOKUMENT_BUCKET } from './booking/anfrage-dokument.js';
 import billingAusfallRouter from './billing/api/ausfall.routes.js';
 import { createDatevRouter } from './billing/api/datev.routes.js';
 import billingStatistikRouter from './billing/api/statistik.routes.js';
@@ -173,11 +174,14 @@ const handleAiParsing = (req, res, next) => {
 // 2. Default JSON Parser for everything else (billing, booking, etc.) + 6mb for formular-signieren
 const defaultParser = express.json({ limit: '256kb' });
 const signierenParser = express.json({ limit: '6mb' });
+const anfrageDokumentParser = express.json({ limit: '8mb' });
 const supportBoxParser = express.raw({ type: () => true, limit: '64kb' });
 
 app.use((req, res, next) => {
   if (req.path === '/api/dokument/formular-signieren') {
     signierenParser(req, res, next);
+  } else if (req.path === '/api/booking-request/create') {
+    anfrageDokumentParser(req, res, next);
   } else if (req.path.toLowerCase().startsWith('/api/support/box')) {
     supportBoxParser(req, res, next);
   } else if (req.path.startsWith('/api/ai/') || req.path.startsWith('/api/rezept/')) {
@@ -4102,10 +4106,15 @@ app.post('/api/booking-request/create', bookingRequestLimiter, async (req, res) 
       behandlungsart, verordnung_sitzungen, frequenz, verordnung_typ, doppelbehandlung,
       pkv_versicherung, arzt_ueberweisung, arzt_ueberweisung_name,
       bg_aktenzeichen, bg_name, unfalldatum, durchgangsarzt,
-      notizen, source
+      notizen, source, dokument
     } = req.body || {};
     // Einbettbares Widget (widget/): anonyme Fremdseite, siehe guvenlik S-52..S-55.
     const ausWidget = source === 'widget';
+    // Freiwillige Arztmeldung / Verordnung (nicht im Widget): strenge Magic-Bytes- & Größenprüfung vor DB-Write.
+    const dokCheck = (!ausWidget && dokument != null)
+      ? pruefeAnfrageDokument(dokument)
+      : { ok: true, leer: true };
+    if (!dokCheck.ok) return res.status(400).json({ error: dokCheck.error });
 
     // Keine Einwilligungspflicht mehr (legal-de 09.10.2026, K2b.15): Rechtsgrundlage ist
     // Art. 6(1)(b) / 9(2)(h) + § 22 BDSG; ein mitgeschicktes dsgvo_consent wird ignoriert.
@@ -4206,6 +4215,24 @@ app.post('/api/booking-request/create', bookingRequestLimiter, async (req, res) 
       .select('id').single();
     if (reqErr) throw reqErr;
 
+    if (!dokCheck.leer && supabase.storage?.from) {
+      const pfad = anfrageDokumentPfad(owner_id, request.id, dokCheck.ext);
+      const { error: upErr } = await supabase.storage
+        .from(DOKUMENT_BUCKET)
+        .upload(pfad, dokCheck.buffer, { contentType: dokCheck.contentType, upsert: false });
+      if (upErr) {
+        console.error('[booking-request/create] dokument upload:', upErr.message);
+      } else {
+        const { error: updDokErr } = await supabase
+          .from('booking_requests')
+          .update({ dokument_pfad: pfad, dokument_name: dokCheck.dateiname })
+          .eq('id', request.id);
+        if (updDokErr) {
+          console.warn('[booking-request/create] dokument metadata:', updDokErr.message);
+        }
+      }
+    }
+
     const { data: autoConfig } = await supabase.from('profiles')
       .select('booking_auto_approve, booking_auto_approve_types').eq('id', owner_id).maybeSingle();
     const autoTypes = autoConfig?.booking_auto_approve_types || [];
@@ -4305,6 +4332,39 @@ app.get('/api/booking-request/list', requireAuthAI, bookingRequestApprovalLimite
   } catch (e) {
     console.error('[booking-request/list]', e.message);
     return res.status(500).json({ error: 'Failed to load requests' });
+  }
+});
+
+// GET /api/booking-request/:id/dokument — auth required (signierte Kurzzeit-URL für Arztmeldung/Verordnung)
+app.get('/api/booking-request/:id/dokument', requireAuthAI, bookingRequestApprovalLimiter, async (req, res) => {
+  const userId = req.auth.userId;
+  const reqId = String(req.params.id || '').trim();
+  if (!/^[0-9a-f-]{36}$/i.test(reqId)) return res.status(400).json({ error: 'Ungültige Anfrage-ID' });
+  try {
+    const { data: profile } = await supabase.from('profiles').select('id, owner_id').eq('id', userId).maybeSingle();
+    const { data: row, error } = await supabase
+      .from('booking_requests')
+      .select('id, owner_id, dokument_pfad, dokument_name')
+      .eq('id', reqId)
+      .maybeSingle();
+    if (error) throw error;
+    if (!row) return res.status(404).json({ error: 'Anfrage nicht gefunden' });
+    if (profile?.id !== row.owner_id && profile?.owner_id !== row.owner_id) {
+      return res.status(403).json({ error: 'Zugriff verweigert' });
+    }
+    if (!row.dokument_pfad || !row.dokument_pfad.startsWith(`${row.owner_id}/anfragen/`)) {
+      return res.status(404).json({ error: 'Kein Dokument hinterlegt' });
+    }
+    const { data: signed, error: signErr } = await supabase.storage
+      .from(DOKUMENT_BUCKET)
+      .createSignedUrl(row.dokument_pfad, 120);
+    if (signErr || !signed?.signedUrl) {
+      return res.status(500).json({ error: 'Dokument konnte nicht geöffnet werden' });
+    }
+    return res.json({ url: signed.signedUrl, name: row.dokument_name || 'Arztmeldung' });
+  } catch (e) {
+    console.error('[booking-request/dokument]', e.message);
+    return res.status(500).json({ error: 'Dokument konnte nicht geladen werden' });
   }
 });
 

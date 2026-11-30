@@ -15,7 +15,8 @@ import { getPublicClient } from './module/public-supabase.js?v=20261009k15';
 import { ladeKennung } from './module/public-owner.js?v=20261102w7';
 import { apiFehlertext, fehlertextAus } from './module/api-sitzung.js?v=20261118s1';
 import { praxisRechtstexteAnbringen, NICHT_EINGERICHTET } from './module/termin-rechtstexte.js?v=20261123sp1';
-import { anliegenFuerBereich, zahlungsartenFuer, hausbesuchFrageNoetig, anliegenNotiz, findAnliegen, WUNDE_HINWEIS, heilmittelFrage, behandlungsartFuer, patientenLeistungen } from './module/anfrage-anliegen.js?v=20261009k15c';
+import { anliegenFuerBereich, zahlungsartenFuer, hausbesuchFrageNoetig, anliegenNotiz, findAnliegen, WUNDE_HINWEIS, heilmittelFrage, behandlungsartFuer, patientenLeistungen } from './module/anfrage-anliegen.js?v=20261130an1';
+import { behandlungsartOptionsHtml, normalisiereFachbereich } from './module/anfrage-behandlungsart.js?v=20261130an1';
 
 // ─── Constants ──────────────────────────────────────────────────────────────
 
@@ -81,6 +82,7 @@ const state = {
   bg_frequenz: null,
   // common
   notizen: '',
+  dokument: null, // { dataBase64, filename, size } | null (freiwilliger Arzt-Upload)
   dsgvo_consent: false,
 };
 
@@ -955,6 +957,14 @@ function initStep4() {
   document.getElementById('step4Back').addEventListener('click', prevStep);
   document.getElementById('step4Next').addEventListener('click', nextStep);
 
+  // Fachbereichsreine, patientenfreundliche Behandlungsarten direkt beim Start setzen
+  const bgSel = document.getElementById('bgBehandlungsart');
+  if (bgSel) bgSel.innerHTML = behandlungsartOptionsHtml(state.bereich, bgSel.value, 'Bitte wählen…');
+  const gkvSel = document.getElementById('gkvHeilmittel');
+  if (gkvSel && !state.anliegenAktiv && normalisiereFachbereich(state.bereich)) {
+    gkvSel.innerHTML = behandlungsartOptionsHtml(state.bereich, gkvSel.value, 'Bitte wählen…');
+  }
+
   // GKV Unterschrift toggle — ohne Unterschrift keine Anfrage
   document.querySelectorAll('input[name="gkvUnterschrift"]').forEach(radio => {
     radio.addEventListener('change', () => {
@@ -981,6 +991,84 @@ function initStep4() {
       }
     });
   });
+
+  // Freiwilliger Dokument-Upload (PDF, JPG, PNG, WebP, max. 5 MB)
+  const dokInput = document.getElementById('brDokInput');
+  const dokBtn = document.getElementById('brDokBtn');
+  const dokFile = document.getElementById('brDokFile');
+  const dokName = document.getElementById('brDokName');
+  const dokClear = document.getElementById('brDokClear');
+  const dokErr = document.getElementById('brDokError');
+  const ERLAUBTE_MIME = ['application/pdf', 'image/jpeg', 'image/png', 'image/webp'];
+  const MAX_BYTES = 5 * 1024 * 1024;
+
+  const setzeDokFehler = (msg) => {
+    if (!dokErr) return;
+    dokErr.textContent = msg || '';
+    dokErr.style.display = msg ? 'block' : 'none';
+  };
+  const leereDok = () => {
+    state.dokument = null;
+    if (dokInput) dokInput.value = '';
+    if (dokName) dokName.textContent = '';
+    if (dokFile) dokFile.hidden = true;
+    setzeDokFehler('');
+  };
+
+  dokBtn?.addEventListener('click', () => dokInput?.click());
+  dokClear?.addEventListener('click', leereDok);
+  dokInput?.addEventListener('change', () => {
+    setzeDokFehler('');
+    const f = dokInput.files?.[0];
+    if (!f) return;
+    if (f.size > MAX_BYTES) {
+      leereDok();
+      setzeDokFehler('Die Datei ist größer als 5 MB. Bitte wählen Sie eine kleinere Datei.');
+      return;
+    }
+    const extOk = /\.(pdf|jpe?g|png|webp)$/i.test(f.name || '');
+    if (f.type && !ERLAUBTE_MIME.includes(f.type) && !extOk) {
+      leereDok();
+      setzeDokFehler('Bitte wählen Sie ein Foto (JPG, PNG, WebP) oder eine PDF-Datei.');
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      const dataUrl = typeof reader.result === 'string' ? reader.result : '';
+      if (!dataUrl) {
+        leereDok();
+        setzeDokFehler('Die Datei konnte nicht gelesen werden.');
+        return;
+      }
+      state.dokument = { dataBase64: dataUrl, filename: f.name || 'arztmeldung', size: f.size };
+      if (dokName) dokName.textContent = `${state.dokument.filename} (${Math.max(1, Math.round(f.size / 1024))} KB)`;
+      if (dokFile) dokFile.hidden = false;
+    };
+    reader.onerror = () => {
+      leereDok();
+      setzeDokFehler('Die Datei konnte nicht gelesen werden.');
+    };
+    reader.readAsDataURL(f);
+  });
+
+  // Direktes Notizfeld in Schritt 4 (synchronisiert mit Schritt 6)
+  const s4Notizen = document.getElementById('step4Notizen');
+  const s4Counter = document.getElementById('step4NotizenCount');
+  s4Notizen?.addEventListener('input', () => {
+    const val = s4Notizen.value;
+    state.notizen = val;
+    if (s4Counter) {
+      s4Counter.textContent = String(val.length);
+      s4Counter.closest('.br-char-count')?.classList.toggle('warn', val.length > 450);
+    }
+    const s6 = document.getElementById('notizen');
+    const s6c = document.getElementById('notizenCount');
+    if (s6 && s6.value !== val) s6.value = val;
+    if (s6c) {
+      s6c.textContent = String(val.length);
+      s6c.closest('.br-char-count')?.classList.toggle('warn', val.length > 450);
+    }
+  });
 }
 
 function showStep4Fields() {
@@ -988,6 +1076,15 @@ function showStep4Fields() {
   hide('fields-pkv');
   hide('fields-selbstzahler');
   hide('fields-bg');
+
+  const extras = document.getElementById('step4Extras');
+  if (extras) extras.hidden = state.payment_type === 'selbstzahler';
+  const s4Notizen = document.getElementById('step4Notizen');
+  const s4Counter = document.getElementById('step4NotizenCount');
+  if (s4Notizen && s4Notizen.value !== (state.notizen || '')) {
+    s4Notizen.value = state.notizen || '';
+    if (s4Counter) s4Counter.textContent = String(s4Notizen.value.length);
+  }
 
   const desc = document.getElementById('step4Desc');
   switch (state.payment_type) {
@@ -1228,6 +1325,13 @@ function initStep6() {
     counter.textContent = len;
     counter.closest('.br-char-count').classList.toggle('warn', len > 450);
     state.notizen = notizen.value;
+    const s4 = document.getElementById('step4Notizen');
+    const s4c = document.getElementById('step4NotizenCount');
+    if (s4 && s4.value !== notizen.value) s4.value = notizen.value;
+    if (s4c) {
+      s4c.textContent = String(len);
+      s4c.closest('.br-char-count')?.classList.toggle('warn', len > 450);
+    }
   });
 }
 
@@ -1261,6 +1365,10 @@ function buildSummary() {
   if (state.payment_type === 'bg' && state.bg_name) {
     data.push({ label: 'Berufsgenossenschaft', value: state.bg_name });
     if (state.bg_aktenzeichen) data.push({ label: 'Aktenzeichen', value: state.bg_aktenzeichen });
+    if (state.bg_behandlungsart) data.push({ label: 'Behandlungsart', value: state.bg_behandlungsart });
+  }
+  if (state.dokument?.filename) {
+    data.push({ label: 'Arztmeldung / Verordnung', value: state.dokument.filename });
   }
 
   data.forEach(row => {
@@ -1321,6 +1429,7 @@ async function handleSubmit() {
     // Anliegen (Podologie) steht als erste Zeile in notizen — booking_requests hat
     // keine eigene Spalte; die Praxis sieht die Zeile im Anfragen-Detail.
     notizen: baueZeitwunschNotiz(state.anliegenAktiv ? anliegenNotiz(state.anliegen, { hausbesuch: state.hausbesuch, adresse: state.hausbesuch_adresse, hbAufRezept: state.hb_auf_rezept }, state.notizen) : (state.notizen || '')),
+    dokument: state.dokument ? { dataBase64: state.dokument.dataBase64, filename: state.dokument.filename } : undefined,
     // Nur noch für ältere Backends (Pflichtfeld bis K2b.15); das neue Backend ignoriert es
     // und speichert keine Einwilligung mehr (legal-de 09.10.2026). Entfällt mit :stable.
     dsgvo_consent: true,

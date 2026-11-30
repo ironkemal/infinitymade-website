@@ -4,7 +4,7 @@
 // Die Anliegen-Liste kommt aus module/anfrage-anliegen.js (eine Quelle fuer Widget und
 // booking-request.html). Die Schluessel der Tage/Tageszeiten/Dringlichkeit stehen ZUSAETZLICH in
 // api-backend/booking/widget-guards.js; widget-listen-parity.test.js haelt beide gleich.
-import { ANLIEGEN, zahlungsartenFuer } from '../module/anfrage-anliegen.js?v=20261012';
+import { ANLIEGEN, zahlungsartenFuer } from '../module/anfrage-anliegen.js?v=20261130an1';
 
 export { ANLIEGEN };
 

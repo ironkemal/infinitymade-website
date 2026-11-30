@@ -3,14 +3,14 @@
 -- PURPOSE: Catalog definitions for RLS flags, policies, functions, procedures, triggers, indexes, and ACLs.
 --
 -- ENVIRONMENT:        saas
--- LAST MIGRATION:     0136_ai_audit_reasoning_and_audio
--- EXPORTED AT:        2026-11-28T00:11:56.772Z
--- ERZEUGT AM:         2026-11-28
+-- LAST MIGRATION:     0137_booking_request_dokument
+-- EXPORTED AT:        2026-11-30T15:34:25.000Z
+-- ERZEUGT AM:         2026-11-30
 -- POSTGRESQL VERSION: 17.6
 --
 -- COUNTS SUMMARY (SCOPE: schema-zaehler.js):
 --   public_tables:       110
---   table_columns:       1599
+--   table_columns:       1601
 --   view_columns:        37
 --   matview_columns:     0
 --   rls_policies:        197

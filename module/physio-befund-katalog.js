@@ -241,6 +241,7 @@ export const ZIEL_VORSCHLAEGE = {
 ZIEL_VORSCHLAEGE.Huefte = ZIEL_VORSCHLAEGE.Hüfte;
 
 export const MASSNAHMEN = [
+  { id: 'erstgespraech', label: 'Erstgespräch / Befundaufnahme' },
   { id: 'mt', label: 'Manuelle Therapie (MT)' },
   { id: 'mobilisation', label: 'Mobilisation' },
   { id: 'kraeftigung', label: 'Kräftigung' },

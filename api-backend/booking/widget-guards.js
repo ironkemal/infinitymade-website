@@ -17,6 +17,7 @@ export const ZAHLUNGSARTEN = ['gkv', 'pkv', 'selbstzahler', 'bg'];
 // key -> { titel, zahlung }. Spiegel von ANLIEGEN in module/anfrage-anliegen.js.
 /** @type {Record<string, { titel: string, zahlung: string[] }>} */
 export const ANLIEGEN = {
+  erstgespraech: { titel: 'Erstgespräch', zahlung: ['gkv', 'pkv', 'selbstzahler', 'bg'] },
   rezept: { titel: 'Behandlung mit Rezept', zahlung: ['gkv', 'pkv', 'bg'] },
   nagelspange: { titel: 'Nagelspange', zahlung: ['gkv', 'pkv', 'selbstzahler'] },
   ohne_rezept: { titel: 'Ohne Rezept – Fußpflege / Beratung', zahlung: ['selbstzahler', 'pkv'] },

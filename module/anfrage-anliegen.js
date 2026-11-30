@@ -14,6 +14,7 @@
 import { kostentraegerTyp } from './leistungen-liste.js?v=20260903';
 
 export const ANLIEGEN = [
+  { key: 'erstgespraech', titel: 'Erstgespräch', hinweis: 'Erstes Kennenlernen, Beratung oder Befundaufnahme', zahlung: ['gkv', 'pkv', 'selbstzahler', 'bg'] },
   { key: 'rezept', titel: 'Behandlung mit Rezept', hinweis: 'Rezept liegt vor oder wird vom Arzt noch ausgestellt — bitte zum Termin mitbringen', zahlung: ['gkv', 'pkv', 'bg'] },
   { key: 'nagelspange', titel: 'Nagelspange', hinweis: 'Eingewachsener Nagel — mit oder ohne Rezept', zahlung: ['gkv', 'pkv', 'selbstzahler'] },
   { key: 'ohne_rezept', titel: 'Ohne Rezept – Fußpflege / Beratung', hinweis: 'Ich zahle selbst oder bin privat versichert', zahlung: ['selbstzahler', 'pkv'] },
@@ -31,6 +32,7 @@ export const WUNDE_HINWEIS = 'Offene Wunde, Rötung, Schwellung oder Fieber am F
  * beim Anlegen der Verordnung. Klartext wandert in `behandlungsart`. Freiwillig.
  */
 export const HEILMITTEL_WORTLAUT = [
+  'Erstgespräch',
   'Hornhautabtragung',
   'Nagelbearbeitung',
   'Podologische Komplexbehandlung (Hornhaut + Nägel)',

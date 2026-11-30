@@ -4,11 +4,11 @@ import { anliegenFuerBereich, zahlungsartenFuer, hausbesuchFrageNoetig, anliegen
 import { slugAusKennung, kennungAusSuche, ladeOwnerId, ladeKennung } from './public-owner.js';
 
 test('Anliegen nur fuer Podologie, drei Karten', () => {
-  assert.equal(anliegenFuerBereich('podologie').length, 4);
-  assert.equal(anliegenFuerBereich('Podologie').length, 4);
+  assert.equal(anliegenFuerBereich('podologie').length, 5);
+  assert.equal(anliegenFuerBereich('Podologie').length, 5);
   assert.deepEqual(anliegenFuerBereich('physiotherapie'), []);
   assert.deepEqual(anliegenFuerBereich(null), []);
-  assert.deepEqual(ANLIEGEN.map(a => a.key), ['rezept', 'nagelspange', 'ohne_rezept', 'unsicher']);
+  assert.deepEqual(ANLIEGEN.map(a => a.key), ['erstgespraech', 'rezept', 'nagelspange', 'ohne_rezept', 'unsicher']);
 });
 
 test('Zahlungsarten je Anliegen', () => {
@@ -97,7 +97,7 @@ test('ladeOwnerId: business direkt, Slug ueber Profil/Business, Mitarbeiter -> O
 });
 
 test('Heilmittel-Frage: Wortlaut statt Positionsnummer, nur Podologie-Anliegen', () => {
-  assert.equal(HEILMITTEL_WORTLAUT.length, 4);
+  assert.equal(HEILMITTEL_WORTLAUT.length, 5);
   assert.ok(!HEILMITTEL_WORTLAUT.some(t => /\d{4,5}/.test(t)));
   assert.equal(heilmittelFrage('rezept', 'gkv').typ, 'wahl');
   assert.equal(heilmittelFrage('rezept', 'pkv'), null);

@@ -3,14 +3,14 @@
 -- PURPOSE: Catalog definitions for enums, domains, composites, sequences, tables, constraints, and views.
 --
 -- ENVIRONMENT:        saas
--- LAST MIGRATION:     0136_ai_audit_reasoning_and_audio
--- EXPORTED AT:        2026-11-28T00:11:56.772Z
--- ERZEUGT AM:         2026-11-28
+-- LAST MIGRATION:     0137_booking_request_dokument
+-- EXPORTED AT:        2026-11-30T15:34:25.000Z
+-- ERZEUGT AM:         2026-11-30
 -- POSTGRESQL VERSION: 17.6
 --
 -- COUNTS SUMMARY (SCOPE: schema-zaehler.js):
 --   public_tables:       110
---   table_columns:       1599
+--   table_columns:       1601
 --   view_columns:        37
 --   matview_columns:     0
 --   rls_policies:        197
@@ -1034,7 +1034,9 @@ CREATE TABLE public.booking_requests (
   diagnosegruppe text,
   alternativ_termine jsonb,
   alternativ_angeboten_at timestamp with time zone,
-  booking_ids jsonb
+  booking_ids jsonb,
+  dokument_pfad text,
+  dokument_name text
 );
 --   FK employee_id -> profiles(id)
 --   FK owner_id -> profiles(id)
@@ -1045,6 +1047,8 @@ COMMENT ON COLUMN public.booking_requests.diagnosegruppe IS 'Diagnosegruppe aus 
 COMMENT ON COLUMN public.booking_requests.alternativ_termine IS 'Der Praxis angebotene Ersatztermine: [{date,time,employee_id}]. Der Patient nimmt einen davon per Link aus der E-Mail an.';
 COMMENT ON COLUMN public.booking_requests.alternativ_angeboten_at IS 'Wann das Gegenangebot verschickt wurde. NULL = kein Gegenangebot offen. Geht auch in das HMAC der Annehmen-Links ein, damit ein zweites Angebot die Links des ersten entwertet.';
 COMMENT ON COLUMN public.booking_requests.booking_ids IS 'Alle aus dieser Anfrage entstandenen Termine (auch die Folgetermine einer Serie). Wird beim Stornieren gebraucht.';
+COMMENT ON COLUMN public.booking_requests.dokument_pfad IS 'Privater Storage-Pfad im Bucket patient-documents (${owner_id}/anfragen/${id}.${ext}) für freiwillig hochgeladene Arztmeldung/Verordnung. Optional.';
+COMMENT ON COLUMN public.booking_requests.dokument_name IS 'Bereinigter Anzeigename der freiwillig hochgeladenen Arztmeldung/Verordnung (max. 120 Zeichen). Optional.';
 
 ALTER TABLE ONLY public.booking_requests
   ADD CONSTRAINT booking_requests_employee_id_fkey FOREIGN KEY (employee_id) REFERENCES profiles(id);
