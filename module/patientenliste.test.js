@@ -11,6 +11,9 @@ test('patientPasstZurSuche: findet Patient mit ISO-Geburtsdatum', () => {
 
   assert.equal(patientPasstZurSuche(lead, '12.03.1985', helfer), true);
   assert.equal(patientPasstZurSuche(lead, '12.3.1985', helfer), true);
+  assert.equal(patientPasstZurSuche(lead, '1985-03-12', helfer), true);
+  assert.equal(patientPasstZurSuche(lead, '1985-03-13', helfer), false);
+  assert.equal(patientPasstZurSuche(lead, '-', helfer), false);
   assert.equal(patientPasstZurSuche(lead, 'max', helfer), true);
   assert.equal(patientPasstZurSuche(lead, 'muster', helfer), true);
   assert.equal(patientPasstZurSuche(lead, '01.01.2000', helfer), false);
@@ -25,6 +28,7 @@ test('patientPasstZurSuche: findet Patient mit bereits deutschem Geburtsdatum', 
 
   assert.equal(patientPasstZurSuche(lead, '05.04.1977', helfer), true);
   assert.equal(patientPasstZurSuche(lead, '5.4.1977', helfer), true);
+  assert.equal(patientPasstZurSuche(lead, '1977-04-05', helfer), true);
   assert.equal(patientPasstZurSuche(lead, 'erika', helfer), true);
   assert.equal(patientPasstZurSuche(lead, '12.03.1985', helfer), false);
 });

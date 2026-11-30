@@ -14,7 +14,7 @@
  *
  * Start: node tools/browser-probe/anamnese-ablauf-probe.mjs   (optional REDESIGN_PORT=…)
  */
-import { mkdir } from 'node:fs/promises';
+import { mkdir, readFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { starteServer, starteBrowser, oeffneDashboard, wechsle, fixtureLog, ruhe } from '../redesign-harness.mjs';
@@ -65,7 +65,7 @@ let TABELLE_MODUS = 'fehlt';
 const modusName = () => (TABELLE_MODUS === 'da' ? '+tabelle' : '');
 
 /** Zur Laufzeit ergänzte Fixture. schreiben: Insert in `anamnese` gelingt und wird übernommen (Trigger nachgebildet). */
-function fixtureBauen({ sektor = 'physiotherapy', schreiben = false, tabelle = TABELLE_MODUS, beZeilen = [], anamnese = null } = {}) {
+function fixtureBauen({ sektor = 'physiotherapy', schreiben = false, tabelle = TABELLE_MODUS, beZeilen = [], anamnese = null, einwilligungPdf } = {}) {
   return (text) => {
     let neu = text.replace("sector: 'podologie'", `sector: '${sektor}'`);
     const rows = anamnese || (sektor === 'podologie' ? PODO_ANAMNESEN : ANAMNESEN);
@@ -129,6 +129,15 @@ const voll = {
     neu = neu.replace('log.rpc.push(name);', "log.rpc.push(name);\n      if (name === 'get_my_permissions' && window.__rpcVerz) await new Promise((r) => setTimeout(r, window.__rpcVerz));");
     neu = neu.replace('const warten = bremsen ?',
       "const anamV = this.tabelle === 'anamnese' ? (this.schreib ? window.__anamInsVerz : window.__anamVerz) : (this.tabelle === 'anamnese_beschwerden' && this.schreib ? window.__beInsVerz : 0);\n    const warten = anamV ? new Promise((r) => setTimeout(r, anamV)) : bremsen ?");
+    if (einwilligungPdf) {
+      neu = neu.replace('const voll = {', `const voll = {
+  praxis_formulare: [{ id: 'QA-EW', owner_id: '${OWNER}', titel: 'QA-Einwilligung', aktiv: true, ist_einwilligung: true,
+    storage_path: 'synthetisch.pdf', signatur_felder: [{ seite: 1, x: 10, y: 10, w: 70, h: 20 }] }],`);
+      neu = neu.replace('download: async () => { log.storage.push(b); return { data: null, error: { message: \'Fixture\' } }; },',
+        `download: async (pfad) => { log.storage.push(b); return pfad === 'synthetisch.pdf'
+          ? { data: new Blob([Uint8Array.from(atob('${einwilligungPdf}'), z => z.charCodeAt(0))]), error: null }
+          : { data: null, error: { message: 'Fixture' } }; },`);
+    }
     for (const m of [`sector: '${sektor}'`, 'anamnese: [', 'daten: clone(this.schreib[1])', 'ANAM_SCHREIBEN && this.tabelle', 'window.__anamVerz', 'window.__anamInsVerz', 'window.__anamFremd', 'window.__rpcVerz', 'window.__beInsVerz', 'window.__beInsFehler', 'window.__beInsCode', 'window.__beUpdFehler', 'window.__anamInsFehler', 'BE_MODUS', 'beEinfuegen(clone', 'anamnese_beschwerden: [']) {
       if (!neu.includes(m)) throw new Error(`Fixture-Anpassung nicht angewendet: ${m}`);
     }
@@ -142,7 +151,6 @@ const alleProtokolle = [];
 const buch = { bestanden: 0, fehlgeschlagen: 0, fehler: [] };
 let konfig = '';
 const hinweise = new Set();
-const altfehler = new Set();
 function pruefe(name, ok, detail = '') {
   if (ok) { buch.bestanden++; return; }
   buch.fehlgeschlagen++;
@@ -570,31 +578,98 @@ async function szenarioA(browser, basis, cfg) {
   await ende(o);
 
   // A4 · „Nur Einwilligung" mit Patient
-  o = await frisch(browser, basis, cfg, 'A4');
+  const einwilligungPdf = (await readFile(new URL('./fixtures/m3/text-pdf-ohne-barcode.pdf', import.meta.url))).toString('base64');
+  o = await frisch(browser, basis, cfg, 'A4', { einwilligungPdf });
   const p4 = o.page;
   await waehlePatientSuche(p4, 'Erika', PAT_A); await warteAnsicht(p4, 'uebersicht');
   await p4.locator('#anamStandHost', { hasText: 'Letzter Stand (gültig)' }).waitFor({ state: 'visible' });
-  await kioskStart(p4, 'einwilligung'); await p4.waitForTimeout(1200);
+  await kioskStart(p4, 'einwilligung');
+  await p4.locator('#einwilligungOverlay').waitFor({ state: 'visible' });
   const k4 = await leckSeite(p4, [NOTIZ, ALT, ...UI_MARKER]);
   pruefe('A4 · Nur Einwilligung: keine Anamnese-Übersicht im DOM', !k4.gefunden.length && !k4.hosts.length, `${k4.gefunden.join(', ')} ${k4.hosts.join(',')}`);
   pruefe('A4 · Nur Einwilligung: Datumsleiste leer', (await p4.locator('.anam-tag').count()) === 0);
   await bild(p4, 'A4', 'nur-einwilligung');
-  await pinEnde(p4);
-  // BEKANNTER ALTFEHLER (auch auf f43a53c6): #einwilligungOverlay bleibt nach dem PIN-Ausstieg über dem Dashboard stehen
-  // (module/patienten-einwilligung.js hängt es ans Ende von body, module/kiosk.js exitKioskMode schließt es nicht).
-  // Wird hier protokolliert, nicht als Fehler gezählt; danach über den eigenen Abbrechen-Knopf geschlossen.
-  if (await sichtbar(p4, '#einwilligungOverlay')) {
-    altfehler.add(`[${konfig}] BEKANNTER ALTFEHLER: #einwilligungOverlay bleibt nach PIN-Ausstieg offen und verdeckt das Panel`);
-    await p4.locator('#ewAbbrechen').click();
-    await p4.locator('#confirmModal').waitFor({ state: 'visible' });
-    await p4.locator('#confirmModalOk').click();
-    await p4.locator('#einwilligungOverlay').waitFor({ state: 'hidden' });
-    pruefe('A4 · Einwilligungsfenster lässt sich über „Abbrechen" schließen', !(await sichtbar(p4, '#einwilligungOverlay')));
-    await p4.waitForTimeout(500);
-  }
+  await p4.locator('#ewAbbrechen').click();
+  await p4.locator('#confirmModalCancel').click();
+  pruefe('A4 · zurück aus der Abbruchfrage: Einwilligung bleibt offen', await sichtbar(p4, '#einwilligungOverlay'));
+  await p4.locator('#ewCanvas').click({ position: { x: 10, y: 10 } });
+  pruefe('A4 · synthetischer Strich ist vor PIN im Entwurf', !(await sichtbar(p4, '#ewHinweis')));
+  await p4.locator('#kioskExitBtn').click({ timeout: 3000 });
+  pruefe('A4 · PIN-Dialog sperrt die Einwilligung für Tastatureingaben',
+    await p4.locator('#kioskOverlay').evaluate(el => el.inert));
+  await p4.locator('#kioskPinCancelBtn').click();
+  pruefe('A4 · PIN-Abbruch: Einwilligung und Fokus am Kiosk-Ausstieg bleiben', await sichtbar(p4, '#einwilligungOverlay')
+    && await p4.locator('#kioskExitBtn').evaluate(el => el === document.activeElement));
+  await p4.locator('#kioskExitBtn').click({ timeout: 3000 });
+  await pinEnde(p4, { falsch: true });
+  pruefe('A4 · nach PIN: Einwilligung geschlossen und Entwurf entfernt', !(await sichtbar(p4, '#einwilligungOverlay'))
+    && (await p4.locator('#ewCanvas').count()) === 0);
+  pruefe('A4 · nach PIN: Fokus kehrt zur gestarteten Aktion zurück', await p4.locator('#kioskEinwilligungBtn').evaluate(el => el === document.activeElement));
+  pruefe('A4 · PIN-Ausstieg schreibt keine Einwilligung und öffnet kein Folgeformular',
+    !(await fixtureLog(p4)).writes.some(w => w.tabelle === 'patient_consents')
+    && (await p4.locator('.formular-auswahl-overlay').count()) === 0);
   await p4.locator('#anamStandHost', { hasText: 'Letzter Stand (gültig)' }).waitFor({ state: 'visible' });
   pruefe('A4 · nach PIN: Übersicht wieder da', (await p4.locator('.anam-tag').count()) === 3 && (await sichtbar(p4, '#anamUebersicht')));
   await suchfeldBenutzbar(p4, 'Musterfrau', 'A4');
+
+  await kioskStart(p4, 'einwilligung');
+  await p4.locator('#ewHinweis').waitFor({ state: 'visible' });
+  await p4.locator('#ewAbbrechen').click();
+  await p4.locator('#confirmModalOk').click();
+  await p4.locator('.formular-kachel', { hasText: 'QA-Einwilligung' }).click();
+  await p4.locator('.fu-signatur-kasten').click();
+  await p4.locator('#padCanvas').click({ position: { x: 10, y: 10 } });
+  pruefe('A4 · PIN-Ausstieg ist auch am kundeneigenen Signaturpad anklickbar',
+    await p4.locator('#kioskExitBtn').click({ trial: true, timeout: 3000 }).then(() => true, () => false));
+  await p4.locator('#padUebernehmenBtn').click();
+
+  const signierPfad = '**/api/dokument/formular-signieren';
+  let signaturAntwort;
+  const signaturWartet = new Promise(resolve => { signaturAntwort = resolve; });
+  await p4.route(signierPfad, async route => {
+    await signaturWartet;
+    await route.fulfill({ json: { ok: true } });
+  });
+  const anfrage = p4.waitForRequest(signierPfad);
+  const antwort = p4.waitForResponse(signierPfad);
+  await p4.locator('#fuAbschliessenBtn').click();
+  await anfrage;
+  try {
+    await p4.locator('#kioskExitBtn').click({ timeout: 3000 });
+    await pinEnde(p4);
+    pruefe('A4 · PIN schließt Folgeauswahl und Signaturdialog bei laufender Signatur-Anfrage',
+      (await p4.locator('.formular-auswahl-overlay, .formular-unterschrift-overlay, .formular-pad-overlay').count()) === 0);
+  } finally {
+    signaturAntwort();
+  }
+  await (await antwort).finished();
+  await p4.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+  await p4.waitForFunction(() => document.getElementById('kioskFormContent').childElementCount === 0);
+  pruefe('A4 · verspätete Signaturantwort öffnet kein Folgeformular und meldet nichts im Praxisbereich',
+    (await p4.locator('.formular-auswahl-overlay, .formular-unterschrift-overlay').count()) === 0
+    && (await p4.getByText('Unterschriebenes Formular in der Akte abgelegt.', { exact: true }).count()) === 0);
+
+  const kiPfad = /\/api\/ai\/_(?:config|healthstate)$/;
+  let kiAntwort;
+  const kiWartet = new Promise(resolve => { kiAntwort = resolve; });
+  await p4.route(kiPfad, async route => {
+    await kiWartet;
+    await route.fulfill({ json: { success: true, ok: true, mode: 'aus', active: false } });
+  });
+  const kiAnfrage = p4.waitForRequest(kiPfad);
+  const kiAuskunft = p4.waitForResponse(kiPfad);
+  await kioskStart(p4, 'einwilligung');
+  await kiAnfrage;
+  try {
+    await p4.locator('#kioskExitBtn').click({ timeout: 3000 });
+    await pinEnde(p4);
+  } finally {
+    kiAntwort();
+  }
+  await (await kiAuskunft).finished();
+  await p4.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+  pruefe('A4 · verspätete Initialisierung öffnet keine Einwilligung nach PIN-Ausstieg',
+    !(await sichtbar(p4, '#einwilligungOverlay')) && (await p4.locator('#ewCanvas').count()) === 0);
   pruefe('A4 · keine Seitenfehler', !o.protokoll.seitenfehler.length, o.protokoll.seitenfehler.join('|'));
   await ende(o);
 
@@ -1501,7 +1576,12 @@ async function szenarioKKInnen(browser, basis, cfg) {
   o = await frisch(browser, basis, cfg, 'KK4', { schreiben: true }); page = o.page;
   await beUebersicht(page);
   await kioskStart(page); await page.locator('#anamBogen').waitFor({ state: 'visible' });
-  await page.locator('#anamHauptbeschwerde').fill('Kiosk Rezept zu hoch'); await page.locator('#anamRezeptSitzungen').fill('1000');
+  await page.locator('#anamHauptbeschwerde').fill('Kiosk Rezept zu hoch');
+  await page.locator('#anamRezeptSitzungen').fill('1.00000000000000001');
+  await page.locator('#anamSaveBtn').click();
+  pruefe('KK4 · Präziser Dezimalwert: Feldfehler und keine Schreibanforderung', await sichtbar(page, '#anamRezeptSitzungenFehler')
+    && (await schreibenBe(page)).length === 0 && (await schreibenAnamnese(page)).length === 0);
+  await page.locator('#anamRezeptSitzungen').fill('1000');
   await page.locator('#anamSaveBtn').click();
   pruefe('KK4 · Rezept-Sitzungen 1000: Hinweis „0 bis 999", nichts gespeichert, kein Danke', (await warteToast(page, /von 0 bis 999/)) && (await schreibenBe(page)).length === 0 && (await schreibenAnamnese(page)).length === 0 && !(await sichtbar(page, '#anamDanke')));
   await ende(o);
@@ -1539,6 +1619,136 @@ async function szenarioKKInnen(browser, basis, cfg) {
   await ende(o);
 }
 
+async function szenarioPhysioQA(browser, basis, cfg) {
+  const o = await frisch(browser, basis, cfg, 'Physio-QA', { schreiben: true });
+  const page = o.page;
+  try {
+    await waehlePatientSuche(page, '1948-11-02', PAT_B);
+    await page.locator('#anamNeuBtn').click(); await warteAnsicht(page, 'formular');
+    const gruppen = [
+      ['Operationen', 'Fraktur / Osteosynthese', 'keine OP'],
+      ['Medikamente', 'Ibuprofen', 'keine Medikamente'],
+      ['Allergien', 'Penicillin', 'keine Allergien'],
+      ['Sport', 'Joggen', 'kein Sport'],
+    ];
+    for (const [feld, positiv, negativ] of gruppen) {
+      const gruppe = page.locator('#anamChk' + feld);
+      const ja = gruppe.getByRole('checkbox', { name: positiv, exact: true });
+      const nein = gruppe.getByRole('checkbox', { name: negativ, exact: true });
+      await ja.check(); await nein.check();
+      pruefe(feld + ' · Negativoption ersetzt Positivoption', await nein.isChecked() && !(await ja.isChecked()));
+      await ja.press('Space');
+      pruefe(feld + ' · Positivoption ersetzt Negativoption per Tastatur', await ja.isChecked() && !(await nein.isChecked()));
+    }
+
+    const allergien = page.locator('#anamAllergien');
+    const marker = 'QA-ALLERGIE, Zusatz\nzweite Zeile';
+    await allergien.fill(marker);
+    await page.getByRole('checkbox', { name: 'Latex', exact: true }).check();
+    await page.getByRole('checkbox', { name: 'Penicillin', exact: true }).check();
+    pruefe('Allergien · Freitext und beide positiven Angaben bleiben', (await allergien.inputValue()) === 'Penicillin, Latex, ' + marker);
+    await page.getByRole('checkbox', { name: 'Penicillin', exact: true }).uncheck();
+    pruefe('Allergien · Abwahl entfernt nur den einen Haken', (await allergien.inputValue()) === 'Latex, ' + marker);
+    const andereAllergien = page.locator('#anamAllergienOther');
+    await andereAllergien.fill('Latex, QA-Zusatz');
+    pruefe('Allergien · aus Auswahl und kurzer Ergänzung erscheint Latex einmal', (await allergien.inputValue()) === 'Latex, QA-Zusatz, ' + marker);
+    await andereAllergien.fill('');
+
+    const medikamente = page.locator('#anamMedikamente');
+    await medikamente.fill('QA-MEDIKATION-MANUELL');
+    const andere = page.locator('#anamMedikamenteOther');
+    await andere.fill('QA-ALT, Zusatz'); await andere.fill('QA-NEU, Zusatz');
+    pruefe('Medikamente · Änderung in Andere erhält manuellen Text ohne Dopplung', (await medikamente.inputValue()) === 'QA-NEU, Zusatz, QA-MEDIKATION-MANUELL');
+    await page.getByRole('checkbox', { name: 'keine Medikamente', exact: true }).check();
+    await page.locator('#anamSaveBtn').click();
+    pruefe('Widerspruch mit Freitext · Feldfehler und kein Insert', await sichtbar(page, '#anamMedikamenteFehler')
+      && (await schreibenAnamnese(page)).length === 0 && (await medikamente.inputValue()).includes('QA-MEDIKATION-MANUELL'));
+    await page.getByRole('checkbox', { name: 'keine Medikamente', exact: true }).uncheck();
+
+    const anzahl = page.locator('#anamRezeptSitzungen');
+    for (const wert of ['-1', '1.5', '32768', '1.00000000000000001']) {
+      await anzahl.fill(wert); await page.locator('#anamSaveBtn').click();
+      pruefe('Rezept-Sitzungen ' + wert + ' · Feldfehler, Fokus, kein Insert', await sichtbar(page, '#anamRezeptSitzungenFehler')
+        && (await anzahl.getAttribute('aria-invalid')) === 'true'
+        && (await anzahl.evaluate((el) => el === document.activeElement)) && (await schreibenAnamnese(page)).length === 0);
+    }
+    await bild(page, 'QA', 'sitzungsfehler');
+    await anzahl.fill(''); await anzahl.press('Minus');
+    await page.locator('#anamSaveBtn').click();
+    pruefe('Ungültige Zahleneingabe · kein optionaler Leerwert', await sichtbar(page, '#anamRezeptSitzungenFehler')
+      && (await schreibenAnamnese(page)).length === 0);
+    await anzahl.fill('32767'); await page.locator('#anamSaveBtn').click(); await warteAnsicht(page, 'uebersicht');
+    const [w] = await schreibenAnamnese(page);
+    pruefe('Obergrenze und erhaltene Freitexte gespeichert', w?.daten.rezept_sitzungen === 32767
+      && w.daten.allergien === 'Latex, ' + marker && w.daten.medikamente === 'QA-NEU, Zusatz, QA-MEDIKATION-MANUELL');
+  } finally { await ende(o); }
+
+  const alt = await frisch(browser, basis, cfg, 'Physio-QA-Alt', { schreiben: true });
+  const p = alt.page; const altText = 'Latex, keine Allergien, Labor 1,\nZeile 2';
+  try {
+    await p.evaluate(({ allergien, patientId, ownerId }) => window.__anamFremd({
+      patient_id: patientId, owner_id: ownerId, fachbereich: 'physio',
+      quelle: 'praxis', aufnahmedatum: '2026-10-20', allergien, medikamente: 'Ibuprofen 400',
+    }), { allergien: altText, patientId: PAT_A, ownerId: OWNER });
+    await uebersichtA(p);
+    await p.locator('[data-anam-aktion="bestaetigen"]').click();
+    pruefe('Altbestand · unveränderte Bestätigung blockiert Widerspruch', await warteToast(p, /widersprüchliche Angaben/)
+      && (await schreibenAnamnese(p)).length === 0);
+    await p.locator('#anamKorrekturBtn').click(); await warteAnsicht(p, 'formular');
+    const feld = p.locator('#anamAllergien');
+    pruefe('Altbestand · ursprünglicher Text unverändert in Korrektur', (await feld.inputValue()) === altText && await sichtbar(p, '#anamAllergienFehler'));
+    pruefe('Altbestand · einzeilige Ergänzung weiterhin unter Andere bearbeitbar', (await p.locator('#anamMedikamenteOther').inputValue()) === 'Ibuprofen 400');
+    await p.locator('#anamSaveBtn').click();
+    pruefe('Altbestand · ungültige Korrektur schreibt nichts', (await schreibenAnamnese(p)).length === 0);
+    await p.getByRole('checkbox', { name: 'keine Allergien', exact: true }).uncheck();
+    pruefe('Altbestand · Auflösen erhält restlichen Text', (await feld.inputValue()) === 'Latex, Labor 1,\nZeile 2');
+    await p.locator('#anamRezeptSitzungen').fill('0'); await p.locator('#anamSaveBtn').click(); await warteAnsicht(p, 'uebersicht');
+    pruefe('Korrektur · gültige Null unverändert', (await schreibenAnamnese(p))[0]?.daten.rezept_sitzungen === 0);
+
+    await kioskStart(p);
+    await p.locator('#anamRezeptSitzungen').fill('1.5'); await p.locator('#anamSaveBtn').click();
+    pruefe('Kiosk · fehlerhafte Sitzungszahl blockiert Insert', await sichtbar(p, '#anamRezeptSitzungenFehler')
+      && (await schreibenAnamnese(p)).length === 1);
+    await p.locator('#anamRezeptSitzungen').fill(''); await p.locator('#anamSaveBtn').click();
+    await p.locator('#anamDanke').waitFor({ state: 'visible' });
+    const w = await schreibenAnamnese(p);
+    pruefe('Kiosk · leere optionale Sitzungszahl bleibt leer', w.length === 2 && w[1]?.daten.rezept_sitzungen === null);
+    await pinEnde(p);
+  } finally { await ende(alt); }
+
+  const neu = await frisch(browser, basis, cfg, 'Physio-QA-Einzeln', { tabelle: 'da', schreiben: true });
+  const q = neu.page;
+  try {
+    await waehlePatientSuche(q, '1948-11-02', PAT_B);
+    await q.locator('#anamNeuBtn').click(); await warteAnsicht(q, 'formular');
+    const allergien = q.locator('#anamAllergien');
+    await allergien.fill('QA-ERGÄNZUNG');
+    await q.getByRole('checkbox', { name: 'keine Allergien', exact: true }).check();
+    await q.locator('#anamSaveBtn').click();
+    pruefe('Einzelbeschwerden aktiv · allgemeiner Widerspruch blockiert beide Schreibpfade', await sichtbar(q, '#anamAllergienFehler')
+      && (await schreibenAnamnese(q)).length === 0 && (await schreibenBe(q)).length === 0);
+    await q.getByRole('checkbox', { name: 'Latex', exact: true }).check();
+    await q.locator('#anamSaveBtn').click(); await warteAnsicht(q, 'uebersicht');
+    const [stand] = await schreibenAnamnese(q);
+    pruefe('Einzelbeschwerden aktiv · allgemeine Angaben behalten Freitext und Versionsform', stand?.daten.allergien === 'Latex, QA-ERGÄNZUNG'
+      && stand.daten.form_version === 2 && (await schreibenBe(q)).length === 0);
+    await beNeu(q, { region: 'Knie', seite: 'links', text: 'QA-Beschwerde' });
+    const rezeptAbschnitt = q.getByText('Diagnose, Arzt und Rezept', { exact: true });
+    await rezeptAbschnitt.click();
+    const anzahl = q.locator('#anamBe_rezept_sitzungen');
+    for (const wert of ['-1', '1.00000000000000001', '1000']) {
+      await anzahl.fill(wert);
+      if (wert === '-1') await rezeptAbschnitt.click(); // Fehler muss auch nach dem Zuklappen sichtbar werden.
+      await beSpeichern(q);
+      pruefe('Einzelbeschwerde · Rezept-Sitzungen ' + wert + ' blockiert', await sichtbar(q, '#anamBe_rezept_sitzungenFehler')
+        && (await anzahl.evaluate((el) => el === document.activeElement)) && (await schreibenBe(q)).length === 0);
+    }
+    await anzahl.fill('999'); await beSpeichern(q); await beFertig(q);
+    pruefe('Einzelbeschwerde · gültige Obergrenze geschrieben', (await beZeilen(q)).some((zeile) => zeile.daten.rezept_sitzungen === 999)
+      && (await schreibenAnamnese(q)).length === 1);
+  } finally { await ende(neu); }
+}
+
 const server = await starteServer();
 const browser = await starteBrowser();
 try {
@@ -1548,7 +1758,7 @@ try {
     await lauf(browser, server.basis, { breite, theme, design });
   }
   for (const cfg of [{ breite: 1440, theme: 'hell', design: 'alt' }, { breite: 390, theme: 'dunkel', design: 'neu' }]) {
-    for (const [name, fn] of [['A', szenarioA], ['B', szenarioB], ['B2', szenarioB2], ['C', szenarioC], ['E', szenarioE], ['E7', szenarioE7], ['R', szenarioR]]) {
+    for (const [name, fn] of [['A', szenarioA], ['B', szenarioB], ['B2', szenarioB2], ['C', szenarioC], ['E', szenarioE], ['E7', szenarioE7], ['R', szenarioR], ['QA', szenarioPhysioQA]]) {
       if (process.env.ANAM_NUR && !process.env.ANAM_NUR.split(',').includes(name)) continue;
       try { await fn(browser, server.basis, cfg); } catch (e) {
         pruefe(`Szenario ${name} ohne Ausnahme`, false, String(e.message || e).split('\n')[0]);
@@ -1581,7 +1791,6 @@ for (const [k, pr] of alleProtokolle) {
 }
 for (const [t] of konsoleZaehler) console.log(`Ausnahme D: ${t}`);
 console.log(`D · Kontexte ausgewertet: ${alleProtokolle.length}, Konsolenfehler gesamt: ${alleProtokolle.reduce((n, [, pr]) => n + pr.konsole.length, 0)}`);
-for (const h of [...altfehler]) console.log(h);
 for (const h of [...hinweise].slice(0, 8)) console.log(`Hinweis ${h}`);
 console.log(JSON.stringify({ bestanden: buch.bestanden, fehlgeschlagen: buch.fehlgeschlagen, bilder: BILDER }));
 if (buch.fehlgeschlagen) { console.log(buch.fehler.join('\n')); process.exit(1); }

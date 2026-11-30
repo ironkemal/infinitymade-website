@@ -41,6 +41,7 @@ export const REGION_AUSWAHL = [...REGIONEN, { id: SONSTIGE, label: 'Sonstige', s
 export { SEITEN };
 export const ALT_ID = 'bisher';
 export const EINZELN_FORM_VERSION = 2;
+export const MAX_BESCHWERDE_REZEPT_SITZUNGEN = 999;
 
 const leer = (w) => w == null || String(w).trim() === '';
 export const hatAngaben = (q) => FELDER.some((f) => !leer(q?.[f]));
@@ -172,7 +173,7 @@ export function pruefeEintrag({ datum, ...angaben }, heute) {
   if (!hatAngaben(angaben)) return 'Bitte mindestens eine Angabe zur Beschwerde eintragen.';
   const ganz = (w, max) => leer(w) || (Number.isInteger(w) && w >= 0 && w <= max);
   if (!ganz(angaben.schmerz_skala, 10)) return 'Der Schmerzwert muss zwischen 0 und 10 liegen.';
-  if (!ganz(angaben.rezept_sitzungen, 999)) return 'Rezept-Sitzungen bitte als ganze Zahl von 0 bis 999 angeben.';
+  if (!ganz(angaben.rezept_sitzungen, MAX_BESCHWERDE_REZEPT_SITZUNGEN)) return `Rezept-Sitzungen bitte als ganze Zahl von 0 bis ${MAX_BESCHWERDE_REZEPT_SITZUNGEN} angeben.`;
   if (!leer(angaben.beschwerde_verlauf) && !VERLAEUFE.includes(angaben.beschwerde_verlauf)) return 'Bitte einen gültigen Verlauf wählen.';
   if (new TextEncoder().encode(JSON.stringify(angaben)).length > MAX_BYTES) return 'Die Angaben zur Beschwerde sind zu lang. Bitte kürzen.';
   return '';

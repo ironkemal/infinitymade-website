@@ -49,7 +49,7 @@
  *   vertagt). Diese Datei soll das NICHT heimlich zu reparieren versuchen.
  */
 
-import { oeffneFormularAuswahl } from './formular-unterschreiben.js?v=20261124by1';
+import { oeffneFormularAuswahl } from './formular-unterschreiben.js?v=20261130aqua2';
 
 // Vom Aufrufer (dashboard.js) injizierte Abhängigkeiten.
 let supabase = null;
@@ -64,6 +64,8 @@ let _titelAlt = null;             // Kopfzeilentexte des Overlays, im Einwilligu
 
 let _kioskActive = false;
 let _fsHandler = null;
+let _einwilligungController = null;
+let _startElement = null;
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Hilfen
@@ -137,7 +139,10 @@ export function initKioskMode(deps = {}) {
   $('kioskEinwilligungBtn')?.addEventListener('click', () => handleKioskStart('einwilligung'));
   $('kioskExitBtn')?.addEventListener('click', () => showKioskPinModal('exit'));
 
-  $('kioskPinCancelBtn')?.addEventListener('click', hideKioskPinModal);
+  $('kioskPinCancelBtn')?.addEventListener('click', () => {
+    hideKioskPinModal();
+    $('kioskExitBtn')?.focus();
+  });
   $('kioskPinConfirmBtn')?.addEventListener('click', handleKioskPinConfirm);
   $('kioskPinForgotBtn')?.addEventListener('click', handleKioskPinForgot);
 
@@ -279,14 +284,17 @@ function onFullscreenChange() {
 function setzeKopf(titel, sub) {
   const t1 = document.querySelector('#kioskOverlay [data-i18n="kiosk_overlay_title"]');
   const t2 = document.querySelector('#kioskOverlay [data-i18n="kiosk_overlay_sub"]');
+  const kopf = $('kioskExitBtn')?.parentElement;
   if (titel != null) {
     _titelAlt = { t1: t1?.textContent, t2: t2?.textContent };
     if (t1) t1.textContent = titel;
     if (t2) t2.textContent = sub || '';
+    if (kopf) Object.assign(kopf.style, { position: 'sticky', top: '0', zIndex: '1' });
   } else if (_titelAlt) {
     if (t1) t1.textContent = _titelAlt.t1;
     if (t2) t2.textContent = _titelAlt.t2;
     _titelAlt = null;
+    if (kopf) Object.assign(kopf.style, { position: '', top: '', zIndex: '' });
   }
 }
 
@@ -356,12 +364,13 @@ function kioskSperre(an) {
 
 function enterKioskMode(modus = 'anamnese') {
   const overlay = $('kioskOverlay');
-  if (!overlay || !kioskBereit(modus)) return;   // erneut: zwischen Klick und PIN-Abfrage kann der Patient wechseln
+  if (!overlay || _kioskActive || !kioskBereit(modus)) return;   // erneut: zwischen Klick und PIN-Abfrage kann der Patient wechseln
 
   const formContent = $('kioskFormContent');
   const nurEinwilligung = modus === 'einwilligung';
   const anamPanel = nurEinwilligung ? null : $('panel-anamnese');
   const patientId = $('anamPatientSelect')?.value || null;   // vor dem Verschieben lesen
+  _startElement = $(nurEinwilligung ? 'kioskEinwilligungBtn' : 'kioskStartBtn');
 
   // try/finally: wenn das Verschieben mittendrin scheitert, muss der Kiosk
   // trotzdem in einem definierten Zustand landen — sonst hängt das Panel
@@ -385,6 +394,7 @@ function enterKioskMode(modus = 'anamnese') {
   } finally {
     _kioskActive = true;
     overlay.hidden = false;
+    overlay.scrollTop = 0;
     document.body.style.overflow = 'hidden';
     merker(true);
     hintergrundInert(true);
@@ -399,18 +409,23 @@ function enterKioskMode(modus = 'anamnese') {
     document.documentElement.requestFullscreen?.().catch(() => {});
     auditKiosk('enter');   // der Server kennt nur enter/exit/forgot_signout — der Modus wird (noch) nicht unterschieden
     document.dispatchEvent(new CustomEvent('praxura:kiosk', { detail: { aktiv: true, modus } }));
-    if (nurEinwilligung && openEinwilligung && patientId) {
-      // Overlay der Einwilligung liegt über dem Kiosk (z-index 99999, später im DOM), unter dessen PIN-Modal.
+    if (nurEinwilligung && openEinwilligung && patientId && formContent) {
+      _einwilligungController = new AbortController();
+      const { signal } = _einwilligungController;
       openEinwilligung({
         patientId,
+        host: formContent,
+        signal,
         onClose: () => oeffneFormularAuswahl({
           supabase,
           leadId: patientId,
           showToast,
           nurEinwilligungen: true,
+          host: formContent,
+          signal,
           onFertig: zeigeDanke,
         }),
-      }).catch(() => zeigeDanke());
+      }).catch(() => { if (!signal.aborted) zeigeDanke(); });
     } else if (nurEinwilligung) {
       zeigeDanke();
     }
@@ -421,6 +436,8 @@ function exitKioskMode() {
   const overlay = $('kioskOverlay');
 
   try {
+    _einwilligungController?.abort();
+    _einwilligungController = null;
     // Idempotent: das Panel geht nach mainArea zurück, egal wo es gerade hängt.
     const anamPanel = $('panel-anamnese');
     const mainArea = $('mainArea');
@@ -456,6 +473,8 @@ function exitKioskMode() {
 
     auditKiosk('exit');
     document.dispatchEvent(new CustomEvent('praxura:kiosk', { detail: { aktiv: false } }));
+    _startElement?.focus({ preventScroll: true });
+    _startElement = null;
   }
 }
 
@@ -471,13 +490,18 @@ function showKioskPinModal() {
   if (title) title.textContent = t('kiosk_pin_title');
   if (sub) sub.textContent = t('kiosk_pin_subtitle');
   const m = $('kioskPinModal');
-  if (m) m.hidden = false;
+  if (m) {
+    m.hidden = false;
+    $('kioskOverlay').inert = true;
+  }
   $('kioskPin1')?.focus();
 }
 
 function hideKioskPinModal() {
   const m = $('kioskPinModal');
   if (m) m.hidden = true;
+  const overlay = $('kioskOverlay');
+  if (overlay) overlay.inert = false;
 }
 
 /**

@@ -6,7 +6,7 @@
  */
 
 import { API_BASE } from '../supabase-config.js';
-import { signaturePad } from './patienten-einwilligung.js?v=20261124by1';
+import { signaturePad } from './patienten-einwilligung.js?v=20261130aqua2';
 import { rendereSeiten } from './formular-pdf-ansicht.js?v=20261031b';
 
 'use strict';
@@ -119,8 +119,11 @@ function escapeHtml(str) {
  * @param {Function} opts.showToast
  * @param {Function} [opts.onFertig]
  * @param {boolean} [opts.nurEinwilligungen=false]
+ * @param {AbortSignal} [opts.signal] - Gültigkeit einer laufenden Kiosk-Übergabe
+ * @param {HTMLElement} [opts.host] - Kiosk-Inhalt unter der PIN-Aktion
  */
-export async function oeffneFormularAuswahl({ supabase, ownerId, leadId, showToast, onFertig, nurEinwilligungen = false }) {
+export async function oeffneFormularAuswahl({ supabase, ownerId, leadId, showToast, onFertig, nurEinwilligungen = false, signal, host }) {
+  if (signal?.aborted) return;
   if (!leadId) {
     showToast?.('Patienten-ID fehlt.', 'error');
     if (typeof onFertig === 'function') onFertig();
@@ -144,6 +147,7 @@ export async function oeffneFormularAuswahl({ supabase, ownerId, leadId, showToa
   query = query.order('titel', { ascending: true });
 
   const { data: formulare, error } = await query;
+  if (signal?.aborted) return;
 
   if (error) {
     console.error('[formular-unterschreiben] Fehler beim Laden der Formulare', error);
@@ -173,6 +177,7 @@ export async function oeffneFormularAuswahl({ supabase, ownerId, leadId, showToa
   const overlay = doc.createElement('div');
   overlay.className = 'formular-auswahl-overlay';
   overlay.style.cssText = 'position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,0.6);display:flex;align-items:center;justify-content:center;padding:16px;box-sizing:border-box;';
+  if (host) Object.assign(overlay.style, { position: 'static', background: 'none', padding: '0' });
 
   const modal = doc.createElement('div');
   modal.style.cssText = 'background:var(--bg-card-solid);color:var(--text-main);border:1px solid var(--border);border-radius:12px;padding:24px;width:100%;max-width:580px;max-height:85vh;display:flex;flex-direction:column;box-sizing:border-box;box-shadow:0 10px 35px rgba(0,0,0,0.3);';
@@ -194,13 +199,15 @@ export async function oeffneFormularAuswahl({ supabase, ownerId, leadId, showToa
   `;
 
   overlay.appendChild(modal);
-  doc.body.appendChild(overlay);
+  (host || doc.body).appendChild(overlay);
 
   const kachelnListe = modal.querySelector('#faKachelnListe');
 
   const cleanup = () => {
+    signal?.removeEventListener('abort', cleanup);
     overlay.remove();
   };
+  signal?.addEventListener('abort', cleanup, { once: true });
 
   const fertigAktion = () => {
     cleanup();
@@ -258,6 +265,8 @@ export async function oeffneFormularAuswahl({ supabase, ownerId, leadId, showToa
           leadId,
           formular: f,
           showToast,
+          signal,
+          host,
           onFertig: async () => {
             overlay.style.display = 'flex';
           },
@@ -294,9 +303,12 @@ export async function oeffneFormularAuswahl({ supabase, ownerId, leadId, showToa
  * @param {Function} opts.showToast
  * @param {Function} [opts.onFertig]
  * @param {Function} [opts.onAbbrechen]
+ * @param {AbortSignal} [opts.signal] - Gültigkeit einer laufenden Kiosk-Übergabe
+ * @param {HTMLElement} [opts.host] - Kiosk-Inhalt unter der PIN-Aktion
  * @param {boolean} [opts.vollbild=true]
  */
-export async function oeffneFormularUnterschrift({ supabase, ownerId, leadId, formular, showToast, onFertig, onAbbrechen }) {
+export async function oeffneFormularUnterschrift({ supabase, ownerId, leadId, formular, showToast, onFertig, onAbbrechen, signal, host }) {
+  if (signal?.aborted) return;
   if (!formular || !formular.storage_path) {
     showToast?.('Formular-Informationen unvollständig.', 'error');
     return;
@@ -314,6 +326,7 @@ export async function oeffneFormularUnterschrift({ supabase, ownerId, leadId, fo
   const overlay = doc.createElement('div');
   overlay.className = 'formular-unterschrift-overlay';
   overlay.style.cssText = 'position:fixed;inset:0;z-index:99999;background:var(--bg-main);display:flex;flex-direction:column;overflow:hidden;box-sizing:border-box;';
+  if (host) overlay.style.position = 'static';
 
   overlay.innerHTML = `
     <div style="min-height:56px;padding:8px 16px;border-bottom:1px solid var(--border);background:var(--bg-card-solid);display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;box-sizing:border-box;z-index:10;">
@@ -355,7 +368,7 @@ export async function oeffneFormularUnterschrift({ supabase, ownerId, leadId, fo
     </div>
   `;
 
-  doc.body.appendChild(overlay);
+  (host || doc.body).appendChild(overlay);
 
   let abgebrochen = false;
   let pdfViewer = null;
@@ -370,6 +383,7 @@ export async function oeffneFormularUnterschrift({ supabase, ownerId, leadId, fo
 
   const cleanup = () => {
     abgebrochen = true;
+    signal?.removeEventListener('abort', cleanup);
     abortController.abort();
     if (aktivesPadCleanup) {
       try { aktivesPadCleanup(); } catch (_) {}
@@ -400,6 +414,7 @@ export async function oeffneFormularUnterschrift({ supabase, ownerId, leadId, fo
     }
   };
   doc.addEventListener('keydown', onKeyDown);
+  signal?.addEventListener('abort', cleanup, { once: true });
 
   overlay.querySelector('#fuAbbrechenBtnTop').addEventListener('click', abbrechenAktion);
   overlay.querySelector('#fuAbbrechenBtn').addEventListener('click', abbrechenAktion);
@@ -564,7 +579,12 @@ export async function oeffneFormularUnterschrift({ supabase, ownerId, leadId, fo
       </div>
     `;
 
-    doc.body.appendChild(padOverlay);
+    if (host) {
+      overlay.hidden = true;
+      Object.assign(padOverlay.style, { position: 'static', height: 'min(540px, 100dvh)' });
+      padOverlay.lastElementChild.style.flexWrap = 'wrap';
+    }
+    (host || doc.body).appendChild(padOverlay);
 
     const canvas = padOverlay.querySelector('#padCanvas');
     const hinweis = padOverlay.querySelector('#padHinweis');
@@ -574,6 +594,7 @@ export async function oeffneFormularUnterschrift({ supabase, ownerId, leadId, fo
     const padCleanup = () => {
       pad.destroy();
       padOverlay.remove();
+      if (host && !abgebrochen) overlay.hidden = false;
       aktivesPadCleanup = null;
     };
     aktivesPadCleanup = padCleanup;
@@ -621,12 +642,14 @@ export async function oeffneFormularUnterschrift({ supabase, ownerId, leadId, fo
         body,
       });
 
+      if (abgebrochen) return;
       showToast?.('Unterschriebenes Formular in der Akte abgelegt.');
       cleanup();
       if (typeof onFertig === 'function') {
         onFertig(antwort);
       }
     } catch (err) {
+      if (abgebrochen) return;
       console.error('[formular-unterschreiben] Backend-Fehler', err);
       showToast?.('Signieren fehlgeschlagen: ' + (err.message || err), 'error');
       abschliessenBtn.disabled = false;

@@ -5,8 +5,8 @@
  */
 
 import {
-  FELDER, FELD_LABEL, VERLAEUFE, REGION_AUSWAHL, SEITEN, SONSTIGE, sortiere, zustand, titel, findeGleiche,
-} from './anamnese-beschwerden.js?v=20261130bt1';
+  FELDER, FELD_LABEL, VERLAEUFE, REGION_AUSWAHL, SEITEN, SONSTIGE, sortiere, zustand, titel, findeGleiche, MAX_BESCHWERDE_REZEPT_SITZUNGEN,
+} from './anamnese-beschwerden.js?v=20261130aqua2';
 import { alsISODatum, datumDe } from './datum.js?v=20261001a';
 
 export const ALLGEMEIN = 'allgemein';
@@ -116,7 +116,9 @@ export function bogenHtml({ modus, b = null, eintrag = null, heute, esc }) {
       ${feld('anamBe_diagnose', 'Diagnose (laut Arzt)', inp('anamBe_diagnose', vor.diagnose))}
       ${feld('anamBe_arzt_name', 'Arzt', inp('anamBe_arzt_name', vor.arzt_name, 'autocomplete="off"'))}
       ${feld('anamBe_arzt_nummer', 'Arzt-Telefon / Fax', inp('anamBe_arzt_nummer', vor.arzt_nummer))}
-      ${feld('anamBe_rezept_sitzungen', 'Rezept-Sitzungen', `<input type="number" class="form-input" id="anamBe_rezept_sitzungen" min="0" max="999" step="1" value="${esc(vor.rezept_sitzungen ?? '')}" />`)}
+      ${feld('anamBe_rezept_sitzungen', 'Rezept-Sitzungen', `<input type="number" class="form-input" id="anamBe_rezept_sitzungen" min="0" max="${MAX_BESCHWERDE_REZEPT_SITZUNGEN}" step="1"
+        aria-describedby="anamBe_rezept_sitzungenFehler" value="${esc(vor.rezept_sitzungen ?? '')}" />
+        <p class="anam-hinweis is-fehler" id="anamBe_rezept_sitzungenFehler" role="status" hidden></p>`)}
     </div></details>` : '';
   return `<h3 class="anam-stand-titel" id="anamBeTitel" tabindex="-1">${esc(text)}</h3>
     ${modus === 'eintrag' && z.status !== 'aktiv' ? '<p class="anam-hinweis">Diese Beschwerde ist abgeschlossen. Beim Speichern wird sie wieder aufgenommen.</p>' : ''}

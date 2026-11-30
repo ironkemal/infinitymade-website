@@ -97,7 +97,10 @@ function anamneseFixture({ read, insert, aerzte = [{}], loadAerzte, frage, leads
     waehle: id => akte.liste({ target: { closest: () => ({ dataset: { anamAuswahl: id } }) } }),
     /** Klick in der Beschwerde-Karte; `felder` sind die Werte im offenen Bogen. */
     async be(anamBe, felder = {}) {
-      nodes.get('anamBeschwerdeKarte').querySelector = s => (s.startsWith('#') && s.slice(1) in felder ? { value: felder[s.slice(1)] } : null);
+      nodes.get('anamBeschwerdeKarte').querySelector = s => {
+        const id = s.slice(1);
+        return s.startsWith('#') && (id in felder || id === 'anamBe_rezept_sitzungen') ? { value: felder[id] ?? '' } : null;
+      };
       akte.liste({ target: { closest: () => ({ dataset: { anamBe } }) } });
       for (let i = 0; i < 20; i++) await new Promise(r => setImmediate(r));
     },

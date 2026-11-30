@@ -2407,7 +2407,8 @@
             </div>
             <input type="text" class="anam-other" id="anamOperationenOther" placeholder="Andere Operationen…" />
             <textarea class="form-textarea" id="anamOperationen" rows="2" placeholder="Operationen (Zusammenfassung)"
-              style="margin-top:10px;"></textarea>
+              aria-describedby="anamOperationenFehler" style="margin-top:10px;"></textarea>
+            <p class="anam-hinweis is-fehler" id="anamOperationenFehler" role="status" hidden></p>
 
             <label class="form-label" style="margin-top:16px;">Aktuelle Medikamente</label>
             <div class="anam-grid" id="anamChkMedikamente">
@@ -2424,7 +2425,8 @@
             </div>
             <input type="text" class="anam-other" id="anamMedikamenteOther" placeholder="Andere Medikamente…" />
             <textarea class="form-textarea" id="anamMedikamente" rows="2" placeholder="Medikamente (Zusammenfassung)"
-              style="margin-top:10px;"></textarea>
+              aria-describedby="anamMedikamenteFehler" style="margin-top:10px;"></textarea>
+            <p class="anam-hinweis is-fehler" id="anamMedikamenteFehler" role="status" hidden></p>
 
             <label class="form-label" style="margin-top:16px;">Allergien</label>
             <div class="anam-grid" id="anamChkAllergien">
@@ -2438,7 +2440,8 @@
             </div>
             <input type="text" class="anam-other" id="anamAllergienOther" placeholder="Andere Allergien…" />
             <textarea class="form-textarea" id="anamAllergien" rows="2" placeholder="Allergien (Zusammenfassung)"
-              style="margin-top:10px;"></textarea>
+              aria-describedby="anamAllergienFehler" style="margin-top:10px;"></textarea>
+            <p class="anam-hinweis is-fehler" id="anamAllergienFehler" role="status" hidden></p>
           </div>
 
           <div class="card" style="margin-bottom:16px;">
@@ -2472,7 +2475,8 @@
             </div>
             <input type="text" class="anam-other" id="anamSportOther" placeholder="Andere Sportarten…" />
             <textarea class="form-textarea" id="anamSport" rows="2" placeholder="Sport (Zusammenfassung)"
-              style="margin-top:10px;"></textarea>
+              aria-describedby="anamSportFehler" style="margin-top:10px;"></textarea>
+            <p class="anam-hinweis is-fehler" id="anamSportFehler" role="status" hidden></p>
 
             <div style="margin-top:14px;">
               <label class="form-label" style="display:flex;align-items:center;gap:8px;cursor:pointer;">
@@ -2512,8 +2516,10 @@
                 <input type="text" class="form-input" id="anamArztNummer" placeholder="Telefonnummer" />
               </div>
               <div class="form-group">
-                <label class="form-label">Rezept-Sitzungen</label>
-                <input type="number" class="form-input" id="anamRezeptSitzungen" min="0" placeholder="Anzahl" />
+                <label class="form-label" for="anamRezeptSitzungen">Rezept-Sitzungen</label>
+                <input type="number" class="form-input" id="anamRezeptSitzungen" min="0" max="32767" step="1" placeholder="Anzahl"
+                  aria-describedby="anamRezeptSitzungenFehler" />
+                <p class="anam-hinweis is-fehler" id="anamRezeptSitzungenFehler" role="status" hidden></p>
               </div>
             </div>
           </div>
@@ -6137,7 +6143,7 @@
     </div>
   </div>
 
-  <script type="module" src="dashboard.js?v=20261130sync1"></script>
+  <script type="module" src="dashboard.js?v=20261130aqua2"></script>
 </body>
 
 </html>

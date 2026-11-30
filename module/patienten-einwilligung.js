@@ -88,10 +88,8 @@ function ensureRoot() {
   _root = document.createElement('div');
   _root.id = 'einwilligungOverlay';
   _root.hidden = true;
-  // z-index 99999 = gleich dem Kiosk-Overlay; es liegt darüber, weil `openEinwilligungFlow` den
-  // Knoten bei jedem Start ans Ende von <body> hängt (späterer Geschwisterknoten gewinnt).
-  // Das PIN-Modal des Kiosk (100000) liegt darüber. Vorher 99998: im Kiosk-Modus „Nur
-  // Einwilligung" verschwand der Ablauf hinter dem Kiosk-Overlay (30.09.2026).
+  // Außerhalb des Kiosks ist die Einwilligung ein eigenständiges Vollbild.
+  // Im Kiosk sitzt sie unter dem vorhandenen Kopf mit PIN-Ausstieg.
   _root.style.cssText =
     'position:fixed;inset:0;z-index:99999;background:var(--bg-main);'
     + 'display:flex;flex-direction:column;overflow:auto;';
@@ -105,11 +103,13 @@ function ensureRoot() {
 
 /**
  * Startet den Einwilligungs-Ablauf für einen Patienten.
- * @param {object} opts { patientId, patient?, types?, onClose? }  `onClose` läuft nach Fertig UND Abbrechen (Kiosk: Danke-Bildschirm)
+ * @param {object} opts { patientId, patient?, types?, onClose?, host?, signal? }
+ * `onClose` läuft nach Fertig und Abbrechen im Dialog. Ein Kiosk-Ausstieg beendet nur die Übergabe.
  */
 export async function openEinwilligungFlow(opts = {}) {
-  const { patientId } = opts;
-  if (opts.istAktuell && !opts.istAktuell()) return;
+  const { patientId, host, signal } = opts;
+  const istAktuell = () => !signal?.aborted && (opts.istAktuell?.() ?? true);
+  if (!istAktuell()) return;
   if (!patientId) { deps.showToast('Kein Patient ausgewählt.', 'error'); return; }
 
   let patient = opts.patient;
@@ -119,7 +119,7 @@ export async function openEinwilligungFlow(opts = {}) {
       .select('id, title, first_name, last_name, geburtsdatum')
       .eq('id', patientId)
       .maybeSingle();               // .single() liefert 406, wenn nichts da ist
-    if (opts.istAktuell && !opts.istAktuell()) return;
+    if (!istAktuell()) return;
     if (error || !data) { deps.showToast('Patient konnte nicht geladen werden.', 'error'); return; }
     patient = data;
   }
@@ -151,8 +151,8 @@ export async function openEinwilligungFlow(opts = {}) {
     }
   }
 
-  if (opts.istAktuell && !opts.istAktuell()) return;
-  _state = {
+  if (!istAktuell()) return;
+  const state = {
     patient,
     profile,
     step: 0,
@@ -160,20 +160,34 @@ export async function openEinwilligungFlow(opts = {}) {
     optionen: [],
     gespeichert: [],
     kiAktiv: Boolean(kiAktiv),
-    istAktuell: opts.istAktuell,
+    istAktuell,
+    host,
+    signal,
+    pad: null,
+    beiAusstieg: () => { if (_state === state) closeFlow(false); },
     onClose: typeof opts.onClose === 'function' ? opts.onClose : null,
   };
 
+  _state = state;
+  signal?.addEventListener('abort', state.beiAusstieg, { once: true });
   const root = ensureRoot();
-  document.body.appendChild(root);   // ans Ende: über einem gleich hohen Kiosk-Overlay
+  root.style.position = host ? 'static' : 'fixed';
+  (host || document.body).appendChild(root);
   root.hidden = false;
   document.body.style.overflow = 'hidden';
   renderStep();
 }
 
-function closeFlow() {
-  const danach = _state?.onClose;
-  if (_root) { _root.hidden = true; _root.innerHTML = ''; }
+function closeFlow(folge = true) {
+  const state = _state;
+  const danach = folge ? state?.onClose : null;
+  state?.signal?.removeEventListener('abort', state.beiAusstieg);
+  state?.pad?.destroy();
+  if (_root) {
+    _root.hidden = true;
+    _root.innerHTML = '';
+    if (state?.host) document.body.appendChild(_root);
+  }
   // Im Kiosk hält das Overlay den Scroll gesperrt — nur außerhalb freigeben.
   const kiosk = document.getElementById('kioskOverlay');
   document.body.style.overflow = kiosk && !kiosk.hidden ? 'hidden' : '';
@@ -205,6 +219,7 @@ function ctxFor(state = _state) {
 
 function renderStep() {
   const state = _state;
+  state.pad?.destroy();
   const type = _state.types[_state.step];
   const def = EINWILLIGUNG_TEXTE[type];
   if (!def) { closeFlow(); return; }
@@ -230,7 +245,7 @@ function renderStep() {
     : '';
 
   _root.innerHTML = `
-    <div style="max-width:760px;margin:0 auto;width:100%;box-sizing:border-box;padding:24px 20px 40px;">
+    <div style="max-width:760px;margin:0 auto;width:100%;box-sizing:border-box;padding:${state.host ? '4px 0' : '24px 20px'} 40px;">
       <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px;">
         <div style="font-size:15px;font-weight:600;color:var(--text-muted);">Schritt ${nr} von ${total}</div>
         <button id="ewAbbrechen" style="padding:10px 16px;min-height:44px;background:none;border:1px solid var(--border);border-radius:8px;color:var(--text-muted);font-size:15px;cursor:pointer;">Abbrechen</button>
@@ -285,7 +300,7 @@ function renderStep() {
     });
   });
 
-  const pad = signaturePad(d('ewCanvas'), d('ewHinweis'));
+  const pad = state.pad = signaturePad(d('ewCanvas'), d('ewHinweis'));
   d('ewLoeschen').addEventListener('click', () => pad.clear());
   d('ewAbbrechen').addEventListener('click', async () => {
     if (_state !== state || (state.istAktuell && !state.istAktuell())) return;
@@ -359,6 +374,7 @@ async function speichereEinwilligung(type, pad, state) {
   // Unterschrift als Raster-PNG. Bewusst kein Vektor mit Zeitachse — siehe
   // Dateikopf (Art. 9 / Signaturdynamik).
   const blob = await pad.toPngBlob();
+  if (state.signal?.aborted) return;
   const stamp = new Date().toISOString().replace(/[:.]/g, '-');
   const path = `${ownerId}/${state.patient.id}/einwilligung_${type}_${stamp}.png`;
 

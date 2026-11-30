@@ -188,18 +188,22 @@ export function patientPasstZurSuche(lead, q, helfer) {
   if ((lead.title || '').toLowerCase().includes(query)) return true;
 
   const bd = helfer.geburtsdatum(lead);
-  let de = '', deKurz = '';
+  let iso = '', de = '', deKurz = '';
   const m = bd ? String(bd).match(/^(\d{4})-(\d{2})-(\d{2})/) : null;
   if (m) {
+    iso = m[0];
     de = `${m[3]}.${m[2]}.${m[1]}`;          // 12.03.1985
     deKurz = `${+m[3]}.${+m[2]}.${m[1]}`;    // 12.3.1985
   } else {
     const mDe = bd ? String(bd).match(/^(\d{1,2})\.(\d{1,2})\.(\d{4})/) : null;
     if (mDe) {
-      de = `${String(mDe[1]).padStart(2, '0')}.${String(mDe[2]).padStart(2, '0')}.${mDe[3]}`;
+      const tag = mDe[1].padStart(2, '0'), monat = mDe[2].padStart(2, '0');
+      iso = `${mDe[3]}-${monat}-${tag}`;
+      de = `${tag}.${monat}.${mDe[3]}`;
       deKurz = `${+mDe[1]}.${+mDe[2]}.${mDe[3]}`;
     }
   }
+  if (/^\d{4}-\d{2}-\d{2}$/.test(query)) return iso === query;
   if (de && (de.includes(query) || deKurz.includes(query))) return true;
 
   const ziffern = query.replace(/\D/g, '');

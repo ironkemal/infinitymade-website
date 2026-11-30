@@ -10,7 +10,7 @@
  * Was sich am 30.09.2026 geändert hat (Kemal: Anamnese je Fachbereich)
  * ─────────────────────────────────────────────────────────────────────
  *  · Podologie / Ergo / Logo zeichnen ihr Formular aus `anamnese-formulare.js`;
- *    Physio bleibt das feste Markup in dashboard.html (Verhalten unverändert).
+ *    Physio nutzt das feste Markup in dashboard.html.
  *  · Gespeichert wird IMMER per INSERT (append-only, § 630f BGB); den UPDATE-Zweig
  *    gibt es nicht mehr. „Anamnese unverändert bestätigen" = Kopie als neue Version.
  *  · Leser filtern `ist_aktuell = true` und den Fachbereich der Praxis.
@@ -42,16 +42,17 @@ import { rozetHtml } from './anamnese-rozet.js?v=20261001r';
 import {
   datumsGrenzen, pruefeDatum, tagVon, vorlageFuerNeu, mitPraxisWerten, hatPraxisWerte, herkunftText, leisteHtml, standHtml, alleHtml, vergleichHtml,
   ladeVerlauf, ladeFassung,
-} from './anamnese-verlauf.js?v=20261130bt1';
+} from './anamnese-verlauf.js?v=20261130aqua2';
 import {
   FELDER as BESCHWERDE_FELDER, zustand, titel as beschwerdeTitel, sortiere, findeGleiche, pruefeZuordnung, pruefeEintrag, hatAngaben,
   nurFelder, neueId, EINZELN_FORM_VERSION, alleZeilen, ladeBeschwerden, speichereEintraege, markiereEintragGeprueft,
-} from './anamnese-beschwerden.js?v=20261130bt1';
+  MAX_BESCHWERDE_REZEPT_SITZUNGEN,
+} from './anamnese-beschwerden.js?v=20261130aqua2';
 import {
   ALLGEMEIN, auswahlHtml, detailHtml, bogenHtml, findeEintrag, herkunft, aktualisiereZuordnung, liesZuordnung, liesAngaben,
-} from './anamnese-beschwerden-ansicht.js?v=20261130bt1';
+} from './anamnese-beschwerden-ansicht.js?v=20261130aqua2';
 
-export { ladeFuerTerminkarte } from './anamnese-beschwerden.js?v=20261130bt1';
+export { ladeFuerTerminkarte } from './anamnese-beschwerden.js?v=20261130aqua2';
 import { attachPatientSearch } from '../patient-suche.js?v=20260906';
 import { verordnungStatusInfo } from './abrechnungsstatus.js?v=20261117f2';
 import { ladeWagnerRozet } from './podo-wagner.js?v=20261001z';
@@ -357,8 +358,7 @@ function verdrahteForm(root, def, kiosk) {
     const cb = e.target;
     if (cb?.matches?.('input[type="checkbox"][data-exklusiv]')) {
       const gruppe = root.querySelectorAll(`input[name="${cb.name}"]`);
-      if (cb.checked && cb.value === cb.dataset.exklusiv) gruppe.forEach((o) => { if (o !== cb) o.checked = false; });
-      else if (cb.checked) gruppe.forEach((o) => { if (o.value === cb.dataset.exklusiv) o.checked = false; });
+      waehleExklusiveAnamOption(gruppe, cb, cb.dataset.exklusiv);
     }
     aktualisiereSichtbarkeit(root, def, kiosk);
     const fe = cb?.closest?.('.anf-feld'); const fx = fe?.querySelector('.anf-fehler'); if (fx) fx.hidden = true;
@@ -475,6 +475,11 @@ async function bestaetigeUnveraendert(row, danach, istAktuell = () => true) {
   if (jetzt.row?.id !== row.id) {
     melde('Es gibt inzwischen eine neuere Fassung. Bitte prüfen und erst dann bestätigen.');
     if (istAktuell()) await danach?.();
+    return;
+  }
+  if ((row.fachbereich || 'physio') === 'physio' && (ungueltigeRezeptSitzungen(row.rezept_sitzungen)
+      || PHYSIO_CHECKS.some(([, , , spalte, negativ]) => anamKonflikt(row[spalte], negativ)))) {
+    melde('Diese Fassung enthält ungültige oder widersprüchliche Angaben. Bitte korrigieren und dann speichern.');
     return;
   }
   const r = await bestaetige(d.supabase, row, { userId: d.getUserId?.(), heute: alsISODatum(new Date()) });
@@ -600,37 +605,89 @@ async function patientGewaehlt(id) {
 const PHYSIO_CHECKS = [
   ['anamChkBeschwerden', 'anamBeschwerdenOther', 'anamHauptbeschwerde', 'hauptbeschwerde'],
   ['anamChkVorerkrankungen', 'anamVorerkrankungenOther', 'anamVorerkrankungen', 'vorerkrankungen'],
-  ['anamChkOperationen', 'anamOperationenOther', 'anamOperationen', 'operationen'],
-  ['anamChkMedikamente', 'anamMedikamenteOther', 'anamMedikamente', 'medikamente'],
-  ['anamChkAllergien', 'anamAllergienOther', 'anamAllergien', 'allergien'],
+  ['anamChkOperationen', 'anamOperationenOther', 'anamOperationen', 'operationen', 'keine OP'],
+  ['anamChkMedikamente', 'anamMedikamenteOther', 'anamMedikamente', 'medikamente', 'keine Medikamente'],
+  ['anamChkAllergien', 'anamAllergienOther', 'anamAllergien', 'allergien', 'keine Allergien'],
   ['anamChkBeruf', 'anamBerufOther', 'anamBeruf', 'beruf'],
-  ['anamChkSport', 'anamSportOther', 'anamSport', 'sport'],
+  ['anamChkSport', 'anamSportOther', 'anamSport', 'sport', 'kein Sport'],
   ['anamChkDiagnose', 'anamDiagnoseOther', 'anamDiagnose', 'diagnose'],
 ];
+const erzeugteAnamAngaben = new WeakMap();
+
+function waehleExklusiveAnamOption(gruppe, auswahl, negativ) {
+  if (!negativ || !auswahl.checked) return;
+  gruppe.forEach((option) => {
+    if (option !== auswahl && (auswahl.value === negativ || option.value === negativ)) option.checked = false;
+  });
+}
 
 function getAnamChecks(containerId) {
   const wrap = $(containerId);
   return wrap ? Array.from(wrap.querySelectorAll('input[type="checkbox"]:checked')).map((cb) => cb.value) : [];
 }
 
-function setAnamChecks(containerId, dbString, otherInputId) {
-  const wrap = $(containerId); if (!wrap) return;
-  wrap.querySelectorAll('input[type="checkbox"]').forEach((cb) => { cb.checked = false; });
-  if (!dbString) { if (otherInputId && $(otherInputId)) $(otherInputId).value = ''; return; }
-  const items = dbString.split(',').map((s) => s.trim()).filter(Boolean);
-  const unmatched = [];
-  items.forEach((item) => {
-    const cb = Array.from(wrap.querySelectorAll('input[type="checkbox"]')).find((c) => c.value === item);
-    if (cb) cb.checked = true; else unmatched.push(item);
-  });
-  if (otherInputId && $(otherInputId)) $(otherInputId).value = unmatched.join(', ');
+function setAnamChecks(containerId, text) {
+  const items = text.split(',').map((s) => s.trim());
+  $(containerId)?.querySelectorAll('input[type="checkbox"]').forEach((cb) => { cb.checked = items.includes(cb.value); });
+}
+
+/** Entfernt pro erzeugtem Eintrag genau einen vollständigen Treffer. Der restliche Freitext bleibt erhalten. */
+function ohneErzeugteAnamAngaben(text, angaben) {
+  const teile = text.split(',');
+  for (const angabe of angaben) {
+    const suchteile = angabe.split(',').map((teil) => teil.trim());
+    const index = teile.findIndex((_, i) => suchteile.every((teil, j) => teile[i + j]?.trim() === teil));
+    if (index >= 0) teile.splice(index, suchteile.length);
+  }
+  return teile.join(',').trim();
 }
 
 function syncAnamTextarea(containerId, otherInputId, textareaId) {
-  const vals = getAnamChecks(containerId);
-  const other = $(otherInputId)?.value.trim();
+  const ta = $(textareaId);
+  const freitext = ohneErzeugteAnamAngaben(ta.value, erzeugteAnamAngaben.get(ta) || []);
+  const other = $(otherInputId)?.value.trim() || '';
+  const vals = getAnamChecks(containerId).filter((wert) => ohneErzeugteAnamAngaben(other, [wert]) === other);
   if (other) vals.push(other);
-  const ta = $(textareaId); if (ta) ta.value = vals.join(', ');
+  const erzeugt = [...new Set(vals)].filter((wert) => ohneErzeugteAnamAngaben(freitext, [wert]) === freitext);
+  erzeugteAnamAngaben.set(ta, erzeugt);
+  ta.value = [...erzeugt, freitext].filter(Boolean).join(', ');
+}
+
+function anamKonflikt(text, negativ) {
+  if (!negativ || !text) return false;
+  const angaben = text.toLowerCase().split(/[,;\n]/).map((teil) => teil.trim()).filter(Boolean);
+  const nein = negativ.toLowerCase();
+  return angaben.includes(nein) && angaben.some((teil) => teil !== nein);
+}
+
+function setzePhysioFehler(feld, meldung = '') {
+  const hinweis = $(`${feld.id}Fehler`);
+  if (!hinweis) return;
+  if (hinweis.textContent !== meldung) hinweis.textContent = meldung;
+  hinweis.hidden = !meldung;
+  if (meldung) feld.setAttribute('aria-invalid', 'true');
+  else feld.removeAttribute('aria-invalid');
+}
+
+function pruefePhysioGruppe(textarea, negativ) {
+  const meldung = anamKonflikt(textarea.value, negativ)
+    ? `„${negativ}“ und weitere Angaben widersprechen sich. Bitte Auswahl oder Freitext korrigieren.` : '';
+  setzePhysioFehler(textarea, meldung);
+  return meldung;
+}
+
+const MAX_ALTE_REZEPT_SITZUNGEN = 32767;
+
+function ungueltigeRezeptSitzungen(anzahl, max = MAX_ALTE_REZEPT_SITZUNGEN) {
+  return anzahl != null && (!Number.isInteger(anzahl) || anzahl < 0 || anzahl > max);
+}
+
+function pruefeRezeptSitzungsfeld(feld, max) {
+  const roh = feld.value;
+  const ungueltig = feld.validity?.badInput || (roh !== '' && (!/^\d+$/.test(roh) || ungueltigeRezeptSitzungen(Number(roh), max)));
+  const meldung = ungueltig ? `Bitte eine ganze Zahl von 0 bis ${max} eingeben oder das Feld leer lassen.` : '';
+  setzePhysioFehler(feld, meldung);
+  return meldung;
 }
 
 /**
@@ -651,12 +708,20 @@ function leerePhysio() {
   setzeSkala(null);
   $('anamRaucher').checked = false;
   $('anamArztName').value = ''; $('anamArztNummer').value = '';
-  $('anamRezeptSitzungen').value = '';
+  const sitzungen = $('anamRezeptSitzungen');
+  sitzungen.value = '';
+  setzePhysioFehler(sitzungen);
   $('anamHausbesuch').checked = false;
   $('anamWuensche').value = ''; $('anamNotizen').value = '';
   PHYSIO_CHECKS.forEach(([cId, oId, tId]) => {
     $(cId)?.querySelectorAll('input[type="checkbox"]').forEach((cb) => { cb.checked = false; });
-    if ($(oId)) $(oId).value = ''; if ($(tId)) $(tId).value = '';
+    if ($(oId)) $(oId).value = '';
+    const feld = $(tId);
+    if (feld) {
+      feld.value = '';
+      erzeugteAnamAngaben.delete(feld);
+      setzePhysioFehler(feld);
+    }
   });
   document.querySelectorAll('input[name="anamVerlauf"], input[name="anamSchmerzArt"]').forEach((r) => { r.checked = false; });
   $('anamSchmerzArtOther').value = '';
@@ -737,6 +802,8 @@ function aktualisiereAnsicht() {
   const kiosk = istKiosk();
   const gesamt = ansicht === 'uebersicht' && !kiosk; const formularAn = ansicht === 'formular';
   const liste = einzeln();
+  const sitzungen = $('anamRezeptSitzungen');
+  if (sitzungen) sitzungen.max = String(liste ? MAX_BESCHWERDE_REZEPT_SITZUNGEN : MAX_ALTE_REZEPT_SITZUNGEN);
   const beDetail = gesamt && liste && auswahl !== ALLGEMEIN; const beForm = ansicht === 'beschwerde';
   const uebersicht = gesamt && !beDetail;   // Übersicht der allgemeinen Angaben
   zeige('anamListe', gesamt && liste);
@@ -891,6 +958,8 @@ function oeffneBeschwerdeBogen(modus) {
   const karte = $('anamBeschwerdeKarte');
   karte.innerHTML = bogenHtml({ modus, b, eintrag, heute: alsISODatum(new Date()), esc });
   aktualisiereZuordnung(karte);
+  const sitzungen = karte.querySelector('#anamBe_rezept_sitzungen');
+  if (sitzungen) sitzungen.oninput = () => setzePhysioFehler(sitzungen);
   if (modus !== 'zuordnung') d.wireArztFeld?.({ name: 'anamBe_arzt_name', tel: 'anamBe_arzt_nummer', plus: false });
   $('anamBeTitel')?.focus?.();
 }
@@ -911,6 +980,13 @@ async function speichereBeschwerde() {
     teile.push({ art: 'zuordnung', datum: heute, daten: zuordnung });
   }
   if (modus !== 'zuordnung') {
+    const sitzungen = karte.querySelector('#anamBe_rezept_sitzungen');
+    if (pruefeRezeptSitzungsfeld(sitzungen, MAX_BESCHWERDE_REZEPT_SITZUNGEN)) {
+      const details = sitzungen.closest('details');
+      if (details) details.open = true;
+      sitzungen.focus();
+      return;
+    }
     const { datum, ...daten } = liesAngaben(karte);
     const fehler = pruefeEintrag({ datum, ...daten }, heute);
     if (fehler) { melde(fehler); return; }
@@ -1099,7 +1175,21 @@ function fuellePhysio(data) {
   $('anamRezeptSitzungen').value = data.rezept_sitzungen != null ? String(data.rezept_sitzungen) : '';
   $('anamHausbesuch').checked = data.hausbesuch === true;
   $('anamWuensche').value = data.besondere_wuensche || ''; $('anamNotizen').value = data.notizen || '';
-  PHYSIO_CHECKS.forEach(([cId, oId, tId, col]) => { setAnamChecks(cId, data[col], oId); syncAnamTextarea(cId, oId, tId); });
+  PHYSIO_CHECKS.forEach(([cId, oId, tId, col, negativ]) => {
+    const feld = $(tId);
+    feld.value = data[col] || '';
+    setAnamChecks(cId, feld.value);
+    const auswahl = getAnamChecks(cId);
+    const andere = $(oId);
+    const zusatz = ohneErzeugteAnamAngaben(feld.value, auswahl);
+    // Einzeilige Altwerte bleiben über „Andere …“ bearbeitbar. Mehrzeiliger Text bleibt im Textfeld.
+    if (andere && zusatz && !/[\r\n]/.test(zusatz)) {
+      andere.value = zusatz;
+      auswahl.push(zusatz);
+    }
+    erzeugteAnamAngaben.set(feld, auswahl);
+    pruefePhysioGruppe(feld, negativ);
+  });
   document.querySelectorAll('input[name="anamVerlauf"]').forEach((r) => { r.checked = r.value === (data.beschwerde_verlauf || ''); });
   document.querySelectorAll('input[name="anamSchmerzArt"]').forEach((r) => { r.checked = r.value === (data.schmerz_art || ''); });
   const andere = document.querySelector('input[name="anamSchmerzArt"][value="andere"]');
@@ -1114,7 +1204,7 @@ function physioSpalten() {
   let schmerzArt = getRadio('anamSchmerzArt');
   if (schmerzArt === 'andere') schmerzArt = $('anamSchmerzArtOther').value.trim() || null;
   const t = (id) => $(id).value.trim() || null;
-  const n = (id) => ($(id).value !== '' ? parseInt($(id).value, 10) : null);
+  const n = (id) => ($(id).value !== '' ? Number($(id).value) : null);
   return {
     hauptbeschwerde: t('anamHauptbeschwerde'), beschwerde_seit: t('anamBeschwerdeSeit'), beschwerde_verlauf: getRadio('anamVerlauf'),
     schmerz_skala: $('anamSchmerzSkala').dataset.gesetzt ? n('anamSchmerzSkala') : null, schmerz_art: schmerzArt, vorerkrankungen: t('anamVorerkrankungen'),
@@ -1258,6 +1348,16 @@ async function speichere() {
   let felder = {}; let spalten;
   if (fb === 'physio') {
     spalten = physioSpalten();
+    const sitzungen = $('anamRezeptSitzungen');
+    const einzel = einzeln();
+    const sitzungsfehler = (!einzel || kiosk || bogen.modus === 'kiosk')
+      && pruefeRezeptSitzungsfeld(sitzungen, einzel ? MAX_BESCHWERDE_REZEPT_SITZUNGEN : MAX_ALTE_REZEPT_SITZUNGEN);
+    const konflikt = PHYSIO_CHECKS.find(([, , tId, , negativ]) => pruefePhysioGruppe($(tId), negativ));
+    if (konflikt || sitzungsfehler) {
+      d.showToast(konflikt ? 'Bitte die markierten Angaben korrigieren.' : sitzungsfehler, 'error');
+      (konflikt ? $(konflikt[2]) : sitzungen).focus?.();
+      return;
+    }
   } else {
     const wurzel = $('anamDynForm');
     const roh = liesForm(wurzel, def);
@@ -1413,10 +1513,31 @@ export function bindAnamneseEvents() {
     slider.onkeyup = (e) => { if (/^(Arrow|Home|End|Page)/.test(e.key)) bedient(); };
     klick('anamSkalaLeer', () => { schmutzig = true; setzeSkala(null); slider.focus?.(); });
   }
-  PHYSIO_CHECKS.forEach(([cId, oId, tId]) => {
-    $(cId)?.querySelectorAll('input[type="checkbox"]').forEach((cb) => { cb.onchange = () => syncAnamTextarea(cId, oId, tId); });
-    const other = $(oId); if (other) other.oninput = () => syncAnamTextarea(cId, oId, tId);
+  PHYSIO_CHECKS.forEach(([cId, oId, tId, , negativ]) => {
+    const gruppe = $(cId)?.querySelectorAll('input[type="checkbox"]') || [];
+    const textarea = $(tId);
+    const other = $(oId);
+    const aktualisiere = () => {
+      syncAnamTextarea(cId, oId, tId);
+      pruefePhysioGruppe(textarea, negativ);
+    };
+    gruppe.forEach((cb) => { cb.onchange = () => {
+      waehleExklusiveAnamOption(gruppe, cb, negativ);
+      aktualisiere();
+    }; });
+    if (other) other.oninput = aktualisiere;
+    if (textarea) textarea.oninput = () => {
+      const text = textarea.value.trim();
+      const vorhanden = (wert) => ohneErzeugteAnamAngaben(text, [wert]) !== text;
+      const erzeugt = erzeugteAnamAngaben.get(textarea) || [];
+      gruppe.forEach((cb) => { if (cb.checked && erzeugt.includes(cb.value) && !vorhanden(cb.value)) cb.checked = false; });
+      if (other?.value.trim() && erzeugt.includes(other.value.trim()) && !vorhanden(other.value.trim())) other.value = '';
+      erzeugteAnamAngaben.set(textarea, erzeugt.filter(vorhanden));
+      pruefePhysioGruppe(textarea, negativ);
+    };
   });
+  const sitzungen = $('anamRezeptSitzungen');
+  if (sitzungen) sitzungen.oninput = () => setzePhysioFehler(sitzungen);
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
