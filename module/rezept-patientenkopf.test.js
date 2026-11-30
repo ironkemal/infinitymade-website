@@ -87,7 +87,7 @@ test('Rezeptkopf: vorhandene manuelle Teilangabe verhindert automatische fremde 
 });
 
 test('Rezeptkopf: bei lokaler Texterkennung lädt die Patientenauswahl keine Verordnungsvorgaben aus der Akte', async () => {
-  const tabellen = [];
+  const tabellen = /** @type {string[]} */ ([]);
   const f = fixture((/** @type {string} */ tabelle, /** @type {string} */ id) => {
     tabellen.push(tabelle);
     return Promise.resolve({data:{...row(id).data,arzt_id:'doctor-A',hausbesuch:true}});
