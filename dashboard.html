@@ -23,7 +23,7 @@
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
   <meta http-equiv="Pragma" content="no-cache" />
   <meta http-equiv="Expires" content="0" />
-  <link rel="stylesheet" href="dashboard.css?v=20261130la1" />
+  <link rel="stylesheet" href="dashboard.css?v=20261130bt1" />
   <link rel="stylesheet" href="dashboard-feinschliff.css?v=20261121weiss1" />
   <link rel="stylesheet" href="praxura-design.css?v=20261114v805" />
   <link rel="stylesheet" href="design/shell.css?v=20261114v209c">
@@ -2232,7 +2232,7 @@
           </div>
 
           <!-- Ablauf (Melih 29.11.2026): Patient → Datum → Übersicht → erst dann der Bogen.
-               Ansicht schaltet module/anamnese.js (data-anam-ansicht: leer | uebersicht | formular). -->
+               Ansicht schaltet module/anamnese.js (data-anam-ansicht: leer | uebersicht | beschwerde | formular | danke). -->
           <div class="card" id="anamPatientKarte">
             <div class="anam-patientzeile">
               <div class="form-group">
@@ -2250,8 +2250,13 @@
             <p class="anam-hinweis" id="anamLeer">Wählen Sie zuerst einen Patienten. Danach sehen Sie den letzten Stand und alle früheren Daten.</p>
           </div>
 
+          <!-- Physio (30.11.2026): links Beschwerden + allgemeine Angaben, rechts die Details der Auswahl. -->
+          <div id="anamRaster">
+          <div class="card" id="anamListe" hidden></div>
+          <div id="anamDetail">
+          <div class="card" id="anamBeschwerdeKarte" hidden></div>
           <div class="card" id="anamDatumKarte" hidden style="margin-bottom:16px;">
-            <h3 class="anam-stand-titel">Datum wählen</h3>
+            <h3 class="anam-stand-titel" id="anamDatumTitel">Datum wählen</h3>
             <div id="anamVerlaufHost"></div>
             <div class="anam-neu-zeile">
               <div class="form-group">
@@ -2303,7 +2308,7 @@
           <!-- Physio: das bisherige Formular bleibt unverändert im Markup. Podologie / Ergo / Logo
                zeichnet module/anamnese.js aus module/anamnese-formulare.js in #anamDynForm. -->
           <div id="anamPhysioForm">
-          <div class="card" style="margin-bottom:16px;">
+          <div class="card" data-anam-teil="beschwerde" style="margin-bottom:16px;">
             <h3 style="font-size:15px;font-weight:600;margin-bottom:12px;">Beschwerden — Haken setzen</h3>
             <div class="anam-grid" id="anamChkBeschwerden">
               <label><input type="checkbox" value="Rückenschmerzen" /> Rückenschmerzen</label>
@@ -2327,7 +2332,7 @@
               placeholder="Hauptbeschwerde (freier Text)" style="margin-top:10px;"></textarea>
           </div>
 
-          <div class="card" style="margin-bottom:16px;">
+          <div class="card" data-anam-teil="beschwerde" style="margin-bottom:16px;">
             <h3 style="font-size:15px;font-weight:600;margin-bottom:12px;">Schmerz & Verlauf</h3>
             <div class="form-row" style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
               <div class="form-group">
@@ -2476,7 +2481,7 @@
             </div>
           </div>
 
-          <div class="card" style="margin-bottom:16px;">
+          <div class="card" data-anam-teil="beschwerde" style="margin-bottom:16px;">
             <h3 style="font-size:15px;font-weight:600;margin-bottom:12px;">Arzt & Rezept</h3>
             <label class="form-label">Diagnose (laut Arzt) — Haken setzen</label>
             <div class="anam-grid" id="anamChkDiagnose">
@@ -2510,16 +2515,16 @@
                 <label class="form-label">Rezept-Sitzungen</label>
                 <input type="number" class="form-input" id="anamRezeptSitzungen" min="0" placeholder="Anzahl" />
               </div>
-              <div class="form-group" style="align-self:end;">
-                <label class="form-label" style="display:flex;align-items:center;gap:8px;cursor:pointer;">
-                  <input type="checkbox" id="anamHausbesuch" /> Hausbesuch gewünscht
-                </label>
-              </div>
             </div>
           </div>
 
           <div class="card" style="margin-bottom:16px;">
             <h3 style="font-size:15px;font-weight:600;margin-bottom:12px;">Besonderes & Notizen</h3>
+            <div class="form-group" style="margin-bottom:12px;">
+              <label class="form-label" style="display:flex;align-items:center;gap:8px;cursor:pointer;">
+                <input type="checkbox" id="anamHausbesuch" /> Hausbesuch gewünscht
+              </label>
+            </div>
             <div class="form-group">
               <label class="form-label">Besondere Wünsche</label>
               <textarea class="form-textarea" id="anamWuensche" rows="2"
@@ -2540,6 +2545,8 @@
             <button class="btn-primary" id="anamSaveBtn">Speichern</button>
           </div>
           </div><!-- /anamBogen -->
+          </div><!-- /anamDetail -->
+          </div><!-- /anamRaster -->
 
           <div id="anamnesePrintArea" class="anamnese-print-card" style="display:none;">
             <div class="invoice-print-header">
@@ -6131,7 +6138,7 @@
     </div>
   </div>
 
-  <script type="module" src="dashboard.js?v=20261130an2"></script>
+  <script type="module" src="dashboard.js?v=20261130bt1"></script>
 </body>
 
 </html>

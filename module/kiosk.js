@@ -190,7 +190,7 @@ function kioskBereit(modus) {
     grund = 'Die Anamnese ist noch nicht geladen. Bitte kurz warten oder den Patienten neu auswählen.';
   }
   else if (modus !== 'einwilligung' && panel?.dataset.anamIntern === '1') {
-    grund = 'Interne Angaben (Notizen oder Hygiene) sind noch nicht gespeichert. Bitte zuerst speichern oder zur Übersicht zurückgehen.';
+    grund = 'Interne Angaben oder eine Beschwerde sind noch nicht gespeichert. Bitte zuerst speichern oder abbrechen.';
   }
   if (grund) showToast(grund, 'error');
   return !grund;

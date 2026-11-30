@@ -21,6 +21,7 @@
 
 import { alsISODatum, datumDe } from './datum.js?v=20261001a';
 import { anzeigeWert, anzeigeZeilen, istSichtbar } from './anamnese-formulare.js?v=20261001r';
+import { FELDER as BESCHWERDE_FELDER } from './anamnese-beschwerden.js?v=20261130bt1';
 
 export const NICHT_ERFASST = 'nicht erfasst';
 export const VERLAUF_MAX = 200;
@@ -89,10 +90,11 @@ const NEU_LEER = {
  * Kopie des gültigen Stands mit geleerten Befundfeldern. Wünsche und Notizen bleiben bewusst
  * erhalten: sonst verschwände z. B. „keine Behandlung am Hals" aus dem gültigen Stand.
  */
-export function vorlageFuerNeu(def, row) {
+/** `einzeln` (Physio mit eigener Beschwerde-Tabelle): alle Beschwerdefelder gehören nicht mehr zur Vorlage. */
+export function vorlageFuerNeu(def, row, einzeln = false) {
   if (!row) return null;
   const kopie = { ...row, felder: { ...(row.felder || {}) } };
-  for (const id of NEU_LEER[def.fachbereich] || []) {
+  for (const id of einzeln ? BESCHWERDE_FELDER : NEU_LEER[def.fachbereich] || []) {
     if (def.fachbereich === 'physio') kopie[id] = null;
     else { delete kopie.felder[id]; delete kopie.felder[`${id}_text`]; }
   }
@@ -147,7 +149,7 @@ function fussRisikoText(def, felder) {
 }
 
 /** Höchstens sieben dokumentierte Angaben, wörtlich und ohne Bewertung. */
-export function kurzZeilen(def, row) {
+export function kurzZeilen(def, row, einzeln = false) {
   const felder = row.felder || {};
   const wert = (id) => {
     const f = def.felder.find((x) => x.id === id);
@@ -160,8 +162,8 @@ export function kurzZeilen(def, row) {
     const skala = row.schmerz_skala == null ? '' : `${row.schmerz_skala}/10`;
     const seit = wert('beschwerde_seit');
     const zeilen = [
-      zeile('Hauptbeschwerde', mit(wert('hauptbeschwerde'), seit && `seit: ${seit}`)),
-      zeile('Schmerz', mit(skala, mit(wert('schmerz_art'), wert('beschwerde_verlauf')))),
+      ...(einzeln ? [] : [zeile('Hauptbeschwerde', mit(wert('hauptbeschwerde'), seit && `seit: ${seit}`)),
+      zeile('Schmerz', mit(skala, mit(wert('schmerz_art'), wert('beschwerde_verlauf'))))]),
       zeile('Medikamente', wert('medikamente')),
       zeile('Allergien', wert('allergien')),
       zeile('Vorerkrankungen', wert('vorerkrankungen')),
@@ -206,12 +208,12 @@ export function ordneFassungen(a, b) {
 }
 
 /** Nur unterschiedliche Angaben: `{ id, label, alt, neu }`. Infektion bleibt neutral. */
-export function vergleicheFassungen(def, alt, neu) {
+export function vergleicheFassungen(def, alt, neu, einzeln = false) {
   const zuerst = VERGLEICH_ZUERST[def.fachbereich] || [];
   const rang = (f) => { const i = zuerst.indexOf(f.id); return i < 0 ? zuerst.length : i; };
   const text = (f, row) => (f.nurSpalte || istSichtbar(f, row.felder || {}) ? anzeigeWert(f, row) : '');
   const out = [];
-  for (const f of [...def.felder].sort((x, y) => rang(x) - rang(y))) {
+  for (const f of def.felder.filter((x) => !(einzeln && BESCHWERDE_FELDER.includes(x.id))).sort((x, y) => rang(x) - rang(y))) {
     if (f.id === 'infektion') {
       const a = alt.felder?.infektion ?? null; const b = neu.felder?.infektion ?? null;
       if (a === b) continue;
@@ -269,7 +271,7 @@ export function leisteHtml(verlauf, gewaehltId, esc) {
 }
 
 /** Übersicht einer Fassung. Alle Angaben füllt der Aufrufer erst beim Aufklappen (`alleHtml`). */
-export function standHtml({ def, row, verlauf, ersteller, esc }) {
+export function standHtml({ def, row, verlauf, ersteller, einzeln = false, esc }) {
   const gueltig = row.ist_aktuell !== false;
   const andere = verlauf.filter((v) => v.id !== row.id).sort((a, b) => b.version - a.version);
   const vergleich = andere.length ? `<div class="anam-vergleich">
@@ -281,7 +283,7 @@ export function standHtml({ def, row, verlauf, ersteller, esc }) {
   return `<h3 class="anam-stand-titel">${gueltig ? 'Letzter Stand (gültig)' : `Frühere Fassung vom ${esc(datumDe(tagVon(row), '—'))}`}</h3>
     ${gueltig ? '' : '<p class="anam-hinweis">Nur zur Ansicht. Gültig ist eine andere Fassung.</p>'}
     <p class="anam-herkunft">${esc(herkunftText(row, ersteller, verlauf))}</p>
-    <dl class="anam-kurz">${kurzZeilen(def, row).map((z) =>
+    <dl class="anam-kurz">${kurzZeilen(def, row, einzeln).map((z) =>
     `<div><dt>${esc(z.label)}</dt><dd${z.text === NICHT_ERFASST ? ' class="anam-offen"' : ''}>${esc(z.text)}</dd></div>`).join('')}</dl>
     <details class="anam-alle" id="anamAlle"><summary>Alle Angaben anzeigen</summary><div></div></details>
     ${vergleich}`;
@@ -293,9 +295,9 @@ export function alleHtml(def, row, esc) {
   return `<dl class="anam-kurz">${zeilen.map((z) => `<div><dt>${esc(z.label)}</dt><dd>${esc(z.text)}</dd></div>`).join('')}</dl>`;
 }
 
-export function vergleichHtml(def, a, b, esc) {
+export function vergleichHtml(def, a, b, esc, einzeln = false) {
   const [alt, neu] = ordneFassungen(a, b);
-  const zeilen = vergleicheFassungen(def, alt, neu);
+  const zeilen = vergleicheFassungen(def, alt, neu, einzeln);
   if (!zeilen.length) return '<p class="anam-hinweis">Keine Unterschiede in den erfassten Angaben.</p>';
   const kopf = (r) => `${esc(datumDe(tagVon(r), '—'))} · V${esc(r.version)}`;
   return `<table class="anam-diff"><thead><tr><th scope="col">Angabe</th><th scope="col">${kopf(alt)}</th><th scope="col">${kopf(neu)}</th></tr></thead>

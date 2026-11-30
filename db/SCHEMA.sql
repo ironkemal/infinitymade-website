@@ -3,20 +3,20 @@
 -- PURPOSE: Catalog definitions for enums, domains, composites, sequences, tables, constraints, and views.
 --
 -- ENVIRONMENT:        saas
--- LAST MIGRATION:     0137_booking_request_dokument
--- EXPORTED AT:        2026-11-30T15:34:25.000Z
+-- LAST MIGRATION:     0138_anamnese_beschwerden
+-- EXPORTED AT:        2026-11-30T21:33:07.000Z
 -- ERZEUGT AM:         2026-11-30
 -- POSTGRESQL VERSION: 17.6
 --
 -- COUNTS SUMMARY (SCOPE: schema-zaehler.js):
---   public_tables:       110
---   table_columns:       1601
+--   public_tables:       111
+--   table_columns:       1617
 --   view_columns:        37
 --   matview_columns:     0
---   rls_policies:        197
---   functions:           161
---   triggers:            188
---   indexes:             380
+--   rls_policies:        200
+--   functions:           164
+--   triggers:            193
+--   indexes:             385
 --   auth_triggers:       1
 --   publication_tables:  8
 --   extensions:          9
@@ -60,6 +60,8 @@
 -- ----------------------------------------------------------------------------
 -- SEQUENCES
 -- ----------------------------------------------------------------------------
+-- Sequence public.anamnese_beschwerden_lfd_seq (identity-owned for public.anamnese_beschwerden.lfd, AS bigint, START WITH 1, INCREMENT BY 1, MINVALUE 1, MAXVALUE 9223372036854775807, CACHE 1, NO CYCLE)
+
 -- Sequence public.chatbot_usage_id_seq (identity-owned for public.chatbot_usage.id, AS bigint, START WITH 1, INCREMENT BY 1, MINVALUE 1, MAXVALUE 9223372036854775807, CACHE 1, NO CYCLE)
 
 CREATE SEQUENCE public.data_access_log_id_seq
@@ -689,6 +691,58 @@ ALTER TABLE ONLY public.anamnese
 
 ALTER TABLE ONLY public.anamnese
   ADD CONSTRAINT anamnese_updated_by_fkey FOREIGN KEY (updated_by) REFERENCES auth.users(id);
+
+CREATE TABLE public.anamnese_beschwerden (
+  id uuid NOT NULL,
+  lfd bigint GENERATED ALWAYS AS IDENTITY (START WITH 1 INCREMENT BY 1 MINVALUE 1 MAXVALUE 9223372036854775807 CACHE 1) NOT NULL,
+  owner_id uuid NOT NULL,
+  business_id uuid,
+  lead_id uuid NOT NULL,
+  beschwerde_id uuid NOT NULL,
+  art text NOT NULL,
+  datum date NOT NULL,
+  daten jsonb NOT NULL,
+  ersetzt uuid,
+  quelle text DEFAULT 'praxis'::text NOT NULL,
+  form_version smallint DEFAULT 1 NOT NULL,
+  geprueft_am timestamp with time zone,
+  geprueft_von uuid,
+  created_by uuid,
+  created_at timestamp with time zone DEFAULT now() NOT NULL
+);
+--   FK business_id -> businesses(id)
+--   FK created_by -> profiles(id)
+--   FK owner_id,lead_id,beschwerde_id,ersetzt -> anamnese_beschwerden(owner_id,lead_id,beschwerde_id,id)
+--   FK geprueft_von -> profiles(id)
+--   FK lead_id -> leads(id)
+--   FK owner_id -> profiles(id)
+ALTER TABLE ONLY public.anamnese_beschwerden OWNER TO postgres;
+COMMENT ON TABLE public.anamnese_beschwerden IS 'Physio-Beschwerden als unveraenderliches Ereignisprotokoll (angaben, zuordnung, status). Allgemeine Angaben bleiben in anamnese.';
+COMMENT ON COLUMN public.anamnese_beschwerden.ersetzt IS 'Berichtigte Zeile derselben Beschwerde; die alte bleibt erhalten (§ 630f BGB).';
+
+ALTER TABLE ONLY public.anamnese_beschwerden
+  ADD CONSTRAINT anamnese_beschwerden_bezug_uq UNIQUE (owner_id, lead_id, beschwerde_id, id);
+
+ALTER TABLE ONLY public.anamnese_beschwerden
+  ADD CONSTRAINT anamnese_beschwerden_business_id_fkey FOREIGN KEY (business_id) REFERENCES businesses(id) ON DELETE SET NULL;
+
+ALTER TABLE ONLY public.anamnese_beschwerden
+  ADD CONSTRAINT anamnese_beschwerden_created_by_fkey FOREIGN KEY (created_by) REFERENCES profiles(id) ON DELETE SET NULL;
+
+ALTER TABLE ONLY public.anamnese_beschwerden
+  ADD CONSTRAINT anamnese_beschwerden_ersetzt_fkey FOREIGN KEY (owner_id, lead_id, beschwerde_id, ersetzt) REFERENCES anamnese_beschwerden(owner_id, lead_id, beschwerde_id, id) ON DELETE RESTRICT;
+
+ALTER TABLE ONLY public.anamnese_beschwerden
+  ADD CONSTRAINT anamnese_beschwerden_geprueft_von_fkey FOREIGN KEY (geprueft_von) REFERENCES profiles(id) ON DELETE SET NULL;
+
+ALTER TABLE ONLY public.anamnese_beschwerden
+  ADD CONSTRAINT anamnese_beschwerden_lead_id_fkey FOREIGN KEY (lead_id) REFERENCES leads(id) ON DELETE RESTRICT;
+
+ALTER TABLE ONLY public.anamnese_beschwerden
+  ADD CONSTRAINT anamnese_beschwerden_owner_id_fkey FOREIGN KEY (owner_id) REFERENCES profiles(id) ON DELETE RESTRICT;
+
+ALTER TABLE ONLY public.anamnese_beschwerden
+  ADD CONSTRAINT anamnese_beschwerden_pkey PRIMARY KEY (id);
 
 CREATE TABLE public.applications (
   id uuid DEFAULT gen_random_uuid() NOT NULL,

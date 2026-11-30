@@ -14,7 +14,37 @@ function element() {
     style: {}, dataset: {}, querySelectorAll: () => [], addEventListener() {} };
 }
 
-function anamneseFixture({ read, insert, aerzte = [{}], loadAerzte, frage, leads, alle, switchPanel } = {}) {
+function fehlendeTabelle() {
+  const q = { select: () => q, eq: () => q, order: () => q, range: async () => ({ data: null, error: { code: 'PGRST205' } }) };
+  return q;
+}
+
+/** Nachbau der Tabelle: nur Einfügen, gleiche id = 23505, Kiosk ungeprüft. `stoerung` läuft je INSERT einmal. */
+function beschwerdenTabelle(start = []) {
+  const t = { rows: [], stoerung: [], lesefehler: false, nachlesefehler: false };
+  t.einfuegen = (neu) => {
+    if (neu.some(n => t.rows.some(r => r.id === n.id))) return { error: { code: '23505', message: 'duplicate key' } };
+    for (const n of neu) {
+      t.rows.push({ ...n, lfd: t.rows.length + 1, created_at: '2026-11-30T10:00:00Z', created_by: null,
+        geprueft_am: n.quelle === 'kiosk' ? null : '2026-11-30T10:00:00Z' });
+    }
+    return { error: null };
+  };
+  t.einfuegen(start);
+  t.from = () => {
+    const f = []; const passt = r => f.every(([k, v]) => (Array.isArray(v) ? v.includes(r[k]) : r[k] === v));
+    const q = {
+      select: () => q, order: () => q, eq(k, v) { f.push([k, v]); return q; },
+      range: async () => (t.lesefehler ? { data: null, error: { code: 'XX000' } } : { data: t.rows.filter(passt), error: null }),
+      in: async (k, v) => { f.push([k, v]); return t.nachlesefehler ? { data: null, error: { code: 'XX000' } } : { data: t.rows.filter(passt), error: null }; },
+      insert: async (rows) => { const st = t.stoerung.shift(); return st ? st(() => t.einfuegen(rows)) : t.einfuegen(rows); },
+    };
+    return q;
+  };
+  return t;
+}
+
+function anamneseFixture({ read, insert, aerzte = [{}], loadAerzte, frage, leads, alle, switchPanel, beschwerden } = {}) {
   const dokument = {}; const bogenEreignis = {}; const akte = {};
   const nodes = new Map();
   for (const id of ['anamPatientSelect', 'anamAufnahme', 'anamSaveBtn', 'anamPrintBtn',
@@ -24,10 +54,11 @@ function anamneseFixture({ read, insert, aerzte = [{}], loadAerzte, frage, leads
     'anamMedikamente', 'anamAllergien', 'anamBeruf', 'anamSport', 'anamDiagnose',
     'anamNeuBtn', 'anamKorrekturBtn', 'anamAbgleich',
     'anamNeuLeerBtn', 'anamZurueckBtn', 'anamBogen', 'anamPrintFields', 'panel-anamnese', 'kioskOverlay',
-    'pdAnamContent', 'pdAnamBestaetigenBtn']) nodes.set(id, element());
+    'pdAnamContent', 'pdAnamBestaetigenBtn', 'anamListe', 'anamBeschwerdeKarte']) nodes.set(id, element());
   globalThis.document = { getElementById: id => nodes.get(id) || null, querySelector: () => null,
     querySelectorAll: () => [], addEventListener(art, fn) { dokument[art] = fn; } };
   nodes.get('kioskOverlay').hidden = true;
+  nodes.get('anamListe').addEventListener = (art, fn) => { akte.liste = fn; };
   nodes.get('pdAnamBestaetigenBtn').addEventListener = (art, fn) => { akte.bestaetigen = fn; };
   nodes.get('anamBogen').addEventListener = (art, fn) => { bogenEreignis[art] = fn; };
   const headCallbacks = {};
@@ -41,6 +72,8 @@ function anamneseFixture({ read, insert, aerzte = [{}], loadAerzte, frage, leads
       const l = { select: () => l, eq: () => l, order: () => l, then: (ok, nein) => Promise.resolve(leads()).then(ok, nein) };
       return l;
     }
+    // Ohne `beschwerden` fehlt die Tabelle wie auf einer Box ohne Migration 0138: alles läuft wie davor.
+    if (tabelle === 'anamnese_beschwerden') return beschwerden ? beschwerden.from() : fehlendeTabelle();
     let id;
     const q = { select: () => q, eq(k, v) { if (k === 'patient_id') id = v; return q; },
       order: () => q, limit: () => q,
@@ -61,6 +94,13 @@ function anamneseFixture({ read, insert, aerzte = [{}], loadAerzte, frage, leads
     leer: () => nodes.get('anamNeuLeerBtn').onclick(), zurueck: () => nodes.get('anamZurueckBtn').onclick(),
     tippe(id, wert) { nodes.get(id).value = wert; bogenEreignis.input(); },
     kiosk(an) { nodes.get('kioskOverlay').hidden = !an; dokument['praxura:kiosk']({ detail: { aktiv: an, modus: 'anamnese' } }); },
+    waehle: id => akte.liste({ target: { closest: () => ({ dataset: { anamAuswahl: id } }) } }),
+    /** Klick in der Beschwerde-Karte; `felder` sind die Werte im offenen Bogen. */
+    async be(anamBe, felder = {}) {
+      nodes.get('anamBeschwerdeKarte').querySelector = s => (s.startsWith('#') && s.slice(1) in felder ? { value: felder[s.slice(1)] } : null);
+      akte.liste({ target: { closest: () => ({ dataset: { anamBe } }) } });
+      for (let i = 0; i < 20; i++) await new Promise(r => setImmediate(r));
+    },
     save: () => nodes.get('anamSaveBtn').onclick() };
 }
 
@@ -407,6 +447,174 @@ test('Schreibvorgang wirft: Sperre löst sich, Eingabe bleibt und Speichern ist 
   assert.equal(f.nodes.get('anamBogen').inert, false);
   assert.equal(f.nodes.get('anamSaveBtn').disabled, false);
   assert.equal(f.nodes.get('anamWuensche').value, 'bleibt');
+});
+
+// ── Beschwerden einzeln (eigene Tabelle, 30.11.2026) ─────────────────────────
+
+const knie = (patient = 'QA-A') => [
+  { id: 'kz', owner_id: 'QA-owner', lead_id: patient, beschwerde_id: 'knie', art: 'zuordnung', datum: '2026-01-10', daten: { region: 'Knie', seite: 'links', bezeichnung: '' }, quelle: 'praxis', ersetzt: null },
+  { id: 'k1', owner_id: 'QA-owner', lead_id: patient, beschwerde_id: 'knie', art: 'angaben', datum: '2026-01-10', daten: { hauptbeschwerde: 'Treppe' }, quelle: 'praxis', ersetzt: null }];
+
+test('Beschwerden: jeder Weg für allgemeine Angaben lässt sie unberührt und schreibt keine Altspalten', async () => {
+  for (const weg of ['neu', 'korrigiere', 'leer', 'kiosk', 'bestaetigen']) {
+    const tab = beschwerdenTabelle(knie());
+    const f = anamneseFixture({ frage: async () => true, beschwerden: tab, read: id => Promise.resolve(anamRow(id, { allergien: 'Latex' })) });
+    await f.select('QA-A');
+    assert.match(f.nodes.get('anamListe').innerHTML, /Knie links/, weg);
+    assert.match(f.nodes.get('anamListe').innerHTML, /Latex/, 'Allergie steht neben jeder Beschwerde');
+    f.waehle('allgemein');
+    if (weg === 'bestaetigen') await f.headCallbacks['[data-anam-aktion="bestaetigen"]']();
+    else {
+      if (weg === 'kiosk') f.kiosk(true); else await f[weg]();
+      f.nodes.get('anamAbgleich').checked = true;
+      await f.save();
+    }
+    assert.equal(f.inserted.length, 1, weg);
+    assert.equal(f.inserted[0].hauptbeschwerde ?? null, null, weg);
+    if (weg !== 'bestaetigen') assert.equal(f.inserted[0].form_version, 2, weg + ': als Fassung ohne Beschwerden erkennbar');
+    assert.deepEqual(tab.rows.map(r => r.id), ['kz', 'k1'], weg);
+    if (weg === 'kiosk') { f.kiosk(false); await naechsterTakt(); }
+  }
+});
+
+test('Beschwerden nicht lesbar: Hinweis, kein „Neue Beschwerde", keine Übergabe an den Kiosk', async () => {
+  const tab = beschwerdenTabelle(knie()); tab.lesefehler = true;
+  const f = anamneseFixture({ beschwerden: tab, read: id => Promise.resolve(anamRow(id, { allergien: 'Latex' })) });
+  await f.select('QA-A');
+  const html = f.nodes.get('anamListe').innerHTML;
+  assert.match(html, /konnten nicht geladen werden/);
+  assert.doesNotMatch(html, /Noch keine aktive Beschwerde|data-anam-be="neu"/);
+  assert.match(html, /Latex/);
+  assert.equal(f.nodes.get('panel-anamnese').dataset.anamBereit, '');
+});
+
+test('Beschwerden nicht lesbar: weder Korrektur noch neue Anamnese — auf älteren Boxen leerte sie sonst Beschwerden', async () => {
+  const tab = beschwerdenTabelle(); tab.lesefehler = true;
+  const f = anamneseFixture({ beschwerden: tab, read: id => Promise.resolve(anamRow(id, { hauptbeschwerde: 'Knie', diagnose: 'D' })) });
+  await f.select('QA-A');
+  for (const weg of ['korrigiere', 'neu', 'leer']) {
+    await f[weg](); f.nodes.get('anamAbgleich').checked = true; await f.save();
+    assert.equal(f.inserted.length, 0, weg);
+    assert.equal(f.nodes.get('anamSaveBtn').disabled, true, weg);
+  }
+  assert.match(f.toasts.at(-1), /konnten nicht geladen werden/);
+});
+
+test('Beschwerde-Bogen: Rückfall nimmt eine abgeschlossene Beschwerde im selben INSERT wieder auf', async () => {
+  const tab = beschwerdenTabelle([...knie(), { ...knie()[0], id: 'ks', art: 'status', daten: { status: 'abgeschlossen' } }]);
+  let gemeinsam; const einfuegen = tab.einfuegen; tab.einfuegen = rows => { gemeinsam = rows; return einfuegen(rows); };
+  const f = anamneseFixture({ frage: async () => true, beschwerden: tab, read: id => Promise.resolve(anamRow(id)) });
+  await f.select('QA-A'); f.waehle('knie');
+  await f.be('eintrag'); await f.be('speichern', { anamBeDatum: '2026-11-01', anamBe_hauptbeschwerde: 'wieder akut', anamBe_schmerz_skala: '9' });
+  assert.deepEqual(gemeinsam.map(r => r.art).sort(), ['angaben', 'status']);
+  assert.equal(gemeinsam.find(r => r.art === 'status').daten.status, 'aktiv');
+  assert.equal(f.inserted.length, 0, 'anamnese bleibt unberührt');
+  assert.doesNotMatch(f.nodes.get('anamListe').innerHTML, /Abgeschlossen \(/);
+});
+
+test('„Bisherige Beschwerde" abschließen schreibt nur eine Statuszeile; geht die Antwort verloren, heißt es nicht „nicht gespeichert"', async () => {
+  const tab = beschwerdenTabelle(); tab.stoerung.push(async (los) => { los(); throw new Error('Antwort weg'); });
+  const f = anamneseFixture({ beschwerden: tab, read: id => Promise.resolve(anamRow(id, { hauptbeschwerde: 'Knie' })),
+    alle: id => ({ data: [{ ...anamRow(id).data, form_version: 1, hauptbeschwerde: 'Knie' }], error: null }) });
+  await f.select('QA-A'); f.waehle('anam-QA-A');
+  await f.be('eintrag'); await f.be('korrektur'); await f.be('zuordnung');
+  assert.equal(tab.rows.length, 0, 'ihr Inhalt ist schreibgeschützt');
+  await f.be('status');
+  assert.deepEqual(tab.rows.map(r => [r.beschwerde_id, r.art, r.daten.status]), [['anam-QA-A', 'status', 'abgeschlossen']]);
+  assert.match(f.toasts.at(-1), /nicht bestätigt/); assert.doesNotMatch(f.toasts.at(-1), /NICHT gespeichert|Nicht gespeichert/);
+  assert.match(f.nodes.get('anamListe').innerHTML, /Abgeschlossen \(1\)/, 'neu geladen: der gespeicherte Stand');
+  assert.equal(f.inserted.length, 0, 'anamnese bleibt unberührt');
+});
+
+test('Beschwerde-Bogen: Antwort verloren und abgebrochen — die gespeicherte Beschwerde erscheint und wird nicht doppelt angelegt', async () => {
+  const tab = beschwerdenTabelle(); tab.stoerung.push(async (los) => { los(); throw new Error('Antwort weg'); });
+  const f = anamneseFixture({ frage: async () => true, beschwerden: tab, read: id => Promise.resolve(anamRow(id)) });
+  const werte = { anamBeRegion: 'Knie', anamBeSeite: 'links', anamBeBezeichnung: '', anamBeDatum: '2026-11-01', anamBe_hauptbeschwerde: 'Treppe' };
+  await f.select('QA-A');
+  await f.be('neu'); await f.be('speichern', werte);
+  await f.be('abbrechen');
+  assert.match(f.nodes.get('anamListe').innerHTML, /Knie links/);
+  await f.be('neu'); await f.be('speichern', werte);
+  assert.equal(new Set(tab.rows.map(r => r.beschwerde_id)).size, 1);
+});
+
+test('Kiosk: nach unklarem oder erfolgtem Speichern geleerte Beschwerde wird nie still gültig', async () => {
+  const tab = beschwerdenTabelle(); let versuche = 0;
+  const f = anamneseFixture({ beschwerden: tab, read: id => Promise.resolve(anamRow(id)),
+    insert: () => Promise.resolve(++versuche === 1 ? { data: null, error: { message: 'QA' } } : { data: { id: 'neu' }, error: null }) });
+  await f.select('QA-A'); f.kiosk(true); f.tippe('anamHauptbeschwerde', 'Irrtum'); await f.save();
+  f.tippe('anamHauptbeschwerde', ''); await f.save();
+  assert.match(f.toasts.at(-1), /Tablet an das Praxisteam/);
+  f.kiosk(false); await naechsterTakt();
+  f.nodes.get('anamAbgleich').checked = true; await f.save();
+  assert.match(f.toasts.at(-1), /vielleicht schon gespeichert/);
+  assert.equal(f.inserted.length, 1, 'nur der erste, gescheiterte Versuch');
+});
+
+test('Kiosk: ungültige Beschwerde wird nicht gesendet; eine eindeutige Ablehnung sperrt die Anamnese nicht', async () => {
+  const tab = beschwerdenTabelle(); let gesendet = 0;
+  const einfuegen = tab.einfuegen; tab.einfuegen = rows => { gesendet++; return einfuegen(rows); };
+  const f = anamneseFixture({ beschwerden: tab, read: id => Promise.resolve(anamRow(id)) });
+  await f.select('QA-A'); f.kiosk(true);
+  f.tippe('anamHauptbeschwerde', 'Nacken'); f.tippe('anamRezeptSitzungen', '1000'); await f.save();
+  assert.match(f.toasts.at(-1), /0 bis 999/); assert.equal(gesendet, 0); assert.equal(f.inserted.length, 0);
+  f.tippe('anamRezeptSitzungen', ''); tab.stoerung.push(async () => ({ error: { code: '23514', message: 'QA' } })); await f.save();
+  f.tippe('anamHauptbeschwerde', ''); await f.save();
+  assert.equal(f.inserted.length, 1);
+  f.kiosk(false); await naechsterTakt();
+});
+
+test('Kiosk: eigene, ungeprüfte Beschwerde; Anamnese-Fehler und geänderter Text verlieren und doppeln nichts', async () => {
+  const tab = beschwerdenTabelle(knie()); let versuche = 0;
+  const f = anamneseFixture({ beschwerden: tab, read: id => Promise.resolve(anamRow(id)),
+    insert: () => Promise.resolve(++versuche === 1 ? { data: null, error: { message: 'QA' } } : { data: { id: 'neu' }, error: null }) });
+  await f.select('QA-A');
+  f.kiosk(true);
+  assert.equal(f.nodes.get('anamHauptbeschwerde').value, '', 'frühere Beschwerde steht nicht im Kiosk');
+  f.tippe('anamHauptbeschwerde', 'Nacken');
+  await f.save();
+  assert.match(f.toasts.at(-1), /Noch nicht alles gespeichert/);
+  f.tippe('anamHauptbeschwerde', 'Nacken und Kopf');
+  await f.save();
+  const neu = tab.rows.filter(r => !['kz', 'k1'].includes(r.id));
+  assert.deepEqual(neu.map(r => r.daten.hauptbeschwerde), ['Nacken', 'Nacken und Kopf']);
+  assert.equal(neu[1].ersetzt, neu[0].id, 'der geänderte Text berichtigt den ersten');
+  assert.equal(new Set(neu.map(r => r.beschwerde_id)).size, 1);
+  assert.ok(neu.every(r => r.quelle === 'kiosk' && r.geprueft_am === null));
+  assert.equal(f.inserted.at(-1).hauptbeschwerde, null);
+  assert.equal(f.nodes.get('anamListe').innerHTML, '', 'keine Beschwerden im Kiosk-DOM');
+  f.kiosk(false); await naechsterTakt();
+});
+
+test('Kiosk: scheitert die Beschwerde, wird die Anamnese nicht geschrieben', async () => {
+  const tab = beschwerdenTabelle(); tab.stoerung.push(async () => ({ error: { message: 'QA' } }));
+  const f = anamneseFixture({ beschwerden: tab, read: id => Promise.resolve(anamRow(id)) });
+  await f.select('QA-A'); f.kiosk(true); f.tippe('anamHauptbeschwerde', 'Nacken');
+  await f.save();
+  assert.equal(f.inserted.length, 0); assert.equal(tab.rows.length, 0);
+  assert.equal(f.nodes.get('anamHauptbeschwerde').value, 'Nacken');
+  f.kiosk(false); await naechsterTakt();
+});
+
+test('Ohne Tabelle (ältere Box): Physio speichert die Beschwerdefelder wie zuvor', async () => {
+  const f = anamneseFixture({ read: id => Promise.resolve(anamRow(id, { beschwerde_seit: '3 Wochen', schmerz_skala: 6 })) });
+  await f.select('QA-A'); f.korrigiere();
+  await f.save();
+  assert.equal(f.inserted[0].beschwerde_seit, '3 Wochen');
+  assert.equal(f.inserted[0].schmerz_skala, 6);
+  assert.equal(f.nodes.get('anamListe').hidden, true);
+});
+
+test('Akte: Beschwerden A erscheinen nie in der inzwischen geöffneten Akte C', async () => {
+  const tab = beschwerdenTabelle([...knie('QA-A')]);
+  const f = anamneseFixture({ beschwerden: tab, read: id => Promise.resolve(anamRow(id)),
+    alle: id => ({ data: [{ ...anamRow(id).data, fachbereich: 'physio' }], error: null }) });
+  const a = ladePatientenAnamnese('QA-A'); const c = ladePatientenAnamnese('QA-C');
+  await Promise.all([a, c]);
+  assert.match(f.nodes.get('pdAnamContent').innerHTML, /QA-C ONLY/);
+  assert.doesNotMatch(f.nodes.get('pdAnamContent').innerHTML, /Knie links/);
+  await ladePatientenAnamnese('QA-A');
+  assert.match(f.nodes.get('pdAnamContent').innerHTML, /Knie links/);
 });
 
 function consentFixture({ detail, update, patient } = {}) {

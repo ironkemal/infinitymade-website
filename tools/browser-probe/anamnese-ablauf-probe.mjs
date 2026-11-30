@@ -55,11 +55,20 @@ const PODO_ANAMNESEN = [
       ulkus: 'nein', amputation: 'nein', niere: 'nein', anliegen: 'Hornhaut', hba1c_wert: 7.2, hba1c_datum: '2026-10-01' } }, 'podo'),
 ];
 
+/**
+ * Tabelle `anamnese_beschwerden` (Migration 0138):
+ *  'fehlt' — jede Anfrage antwortet PGRST205: so läuft eine ältere Praxis-Box. Die alten Szenarien (lauf, A–R) laufen so,
+ *            mit unveränderten Erwartungen.
+ *  'da'    — Tabelle vorhanden (Szenarien K und KK).
+ */
+let TABELLE_MODUS = 'fehlt';
+const modusName = () => (TABELLE_MODUS === 'da' ? '+tabelle' : '');
+
 /** Zur Laufzeit ergänzte Fixture. schreiben: Insert in `anamnese` gelingt und wird übernommen (Trigger nachgebildet). */
-function fixtureBauen({ sektor = 'physiotherapy', schreiben = false } = {}) {
+function fixtureBauen({ sektor = 'physiotherapy', schreiben = false, tabelle = TABELLE_MODUS, beZeilen = [], anamnese = null } = {}) {
   return (text) => {
     let neu = text.replace("sector: 'podologie'", `sector: '${sektor}'`);
-    const rows = sektor === 'podologie' ? PODO_ANAMNESEN : ANAMNESEN;
+    const rows = anamnese || (sektor === 'podologie' ? PODO_ANAMNESEN : ANAMNESEN);
     neu = neu.replace('const voll = {', `const ANAM_SCHREIBEN = ${schreiben};
 function anamEinfuegen(d) {   // Nachbildung von anamnese_versionieren: neue Zeile gültig, alte nicht mehr, Version hochgezählt
   const arr = tabellen.anamnese;
@@ -73,17 +82,54 @@ function anamEinfuegen(d) {   // Nachbildung von anamnese_versionieren: neue Zei
   return zeile;
 }
 window.__anamFremd = (d) => anamEinfuegen(clone(d));   // „jemand anderes hat gespeichert"
+const BE_MODUS = ${JSON.stringify(tabelle)};
+const BE_FEHLT = { code: 'PGRST205', message: 'Could not find the table public.anamnese_beschwerden in the schema cache' };
+// Ereignisprotokoll wie die Migration: id eindeutig (23505), lfd fortlaufend, Kiosk-Zeilen ungeprüft, Insert eines Arrays atomar.
+function beEinfuegen(rowsNeu) {
+  const arr = tabellen.anamnese_beschwerden;
+  const ids = new Set(arr.map((r) => r.id));
+  if (rowsNeu.some((n, i) => ids.has(n.id) || rowsNeu.findIndex((m) => m.id === n.id) !== i)) return { data: null, error: { code: '23505', message: 'duplicate key value violates unique constraint "anamnese_beschwerden_pkey"' } };
+  const jetzt = new Date().toISOString();
+  for (const n of rowsNeu) arr.push({ ersetzt: null, ...n, lfd: Math.max(0, ...arr.map((r) => r.lfd)) + 1, created_at: jetzt, created_by: n.owner_id,
+    geprueft_am: n.quelle === 'kiosk' ? null : jetzt });
+  return { data: null, error: null };
+}
+window.__be = () => clone(tabellen.anamnese_beschwerden);
+window.__anamZeilen = () => clone(tabellen.anamnese);
 const voll = {
+  anamnese_beschwerden: ${JSON.stringify(beZeilen)},
   anamnese: ${JSON.stringify(rows)},`);
     neu = neu.replace('log.writes.push({ tabelle: this.tabelle, art: this.schreib[0] });',
       'log.writes.push({ tabelle: this.tabelle, art: this.schreib[0], daten: clone(this.schreib[1]) });');
+    neu = neu.replace('log.reads.push(this.tabelle);',
+      `log.reads.push(this.tabelle);
+    if (this.tabelle === 'anamnese_beschwerden') {
+      if (BE_MODUS === 'fehlt') return { data: null, error: BE_FEHLT };
+      if (window.__beLesefehler) return { data: null, error: { code: 'XX000', message: 'Fixture: Lesefehler' } };
+    }`);
     neu = neu.replace("return { data: null, error: { message: 'Redesign-Fixture: nur lesend', code: 'RS_READONLY' } };",
-      `if (ANAM_SCHREIBEN && this.tabelle === 'anamnese' && this.schreib[0] === 'insert') return { data: clone(anamEinfuegen(clone(this.schreib[1]))), error: null };
+      `if (this.tabelle === 'anamnese_beschwerden') {
+        if (BE_MODUS === 'fehlt') return { data: null, error: BE_FEHLT };
+        if (this.schreib[0] === 'insert' && window.__beInsFehler > 0) { window.__beInsFehler--; return { data: null, error: { code: window.__beInsCode || 'XX000', message: 'Fixture: Insert abgelehnt' } }; }
+        if (this.schreib[0] === 'update' && window.__beUpdFehler > 0) { window.__beUpdFehler--; return { data: null, error: { message: 'Fixture: Update fehlgeschlagen' } }; }
+        if (this.schreib[0] === 'insert') {
+          const r = beEinfuegen(clone(Array.isArray(this.schreib[1]) ? this.schreib[1] : [this.schreib[1]]));
+          if (!r.error && window.__beVerloren > 0) { window.__beVerloren--; return { data: null, error: { message: 'TypeError: Failed to fetch' } }; }   // angekommen, Antwort verloren
+          return r;
+        }
+        if (this.schreib[0] === 'update') {   // Filter werden wirklich angewendet (eq/is); .select('id') liefert die getroffenen Zeilen
+          const treffer = tabellen.anamnese_beschwerden.filter((r) => this.filter.every((f) => f(r)));
+          for (const r of treffer) Object.assign(r, clone(this.schreib[1]));
+          return { data: treffer.map((r) => ({ id: r.id })), error: null };
+        }
+      }
+      if (this.tabelle === 'anamnese' && this.schreib[0] === 'insert' && window.__anamInsFehler > 0) { window.__anamInsFehler--; return { data: null, error: { code: 'XX000', message: 'Fixture: Insert fehlgeschlagen' } }; }
+      if (ANAM_SCHREIBEN && this.tabelle === 'anamnese' && this.schreib[0] === 'insert') return { data: clone(anamEinfuegen(clone(this.schreib[1]))), error: null };
       return { data: null, error: { message: 'Redesign-Fixture: nur lesend', code: 'RS_READONLY' } };`);
     neu = neu.replace('log.rpc.push(name);', "log.rpc.push(name);\n      if (name === 'get_my_permissions' && window.__rpcVerz) await new Promise((r) => setTimeout(r, window.__rpcVerz));");
     neu = neu.replace('const warten = bremsen ?',
-      "const anamV = this.tabelle === 'anamnese' ? (this.schreib ? window.__anamInsVerz : window.__anamVerz) : 0;\n    const warten = anamV ? new Promise((r) => setTimeout(r, anamV)) : bremsen ?");
-    for (const m of [`sector: '${sektor}'`, 'anamnese: [', 'daten: clone(this.schreib[1])', 'ANAM_SCHREIBEN && this.tabelle', 'window.__anamVerz', 'window.__anamInsVerz', 'window.__anamFremd', 'window.__rpcVerz']) {
+      "const anamV = this.tabelle === 'anamnese' ? (this.schreib ? window.__anamInsVerz : window.__anamVerz) : (this.tabelle === 'anamnese_beschwerden' && this.schreib ? window.__beInsVerz : 0);\n    const warten = anamV ? new Promise((r) => setTimeout(r, anamV)) : bremsen ?");
+    for (const m of [`sector: '${sektor}'`, 'anamnese: [', 'daten: clone(this.schreib[1])', 'ANAM_SCHREIBEN && this.tabelle', 'window.__anamVerz', 'window.__anamInsVerz', 'window.__anamFremd', 'window.__rpcVerz', 'window.__beInsVerz', 'window.__beInsFehler', 'window.__beInsCode', 'window.__beUpdFehler', 'window.__anamInsFehler', 'BE_MODUS', 'beEinfuegen(clone', 'anamnese_beschwerden: [']) {
       if (!neu.includes(m)) throw new Error(`Fixture-Anpassung nicht angewendet: ${m}`);
     }
     return neu;
@@ -399,7 +445,7 @@ async function lauf(browser, basis, { breite, theme, design }) {
 const PIN = '1234';   // erfunden; nur die lokale Route kennt sie
 
 async function frisch(browser, basis, cfg, name, opt = {}) {
-  konfig = `${cfg.breite}-${cfg.theme}-${cfg.design}-${name}`;
+  konfig = `${cfg.breite}-${cfg.theme}-${cfg.design}-${name}${modusName()}`;
   const o = await oeffneDashboard(browser, { basis, breite: cfg.breite, hoehe: 1000, theme: cfg.theme, design: cfg.design, rolle: opt.rolle, fixtureAnpassen: fixtureBauen(opt) });
   o.page.setDefaultTimeout(12000);
   o.pin = [];
@@ -655,6 +701,7 @@ async function szenarioC(browser, basis, cfg) {
   pruefe('C · zweites Datum: 22.10. gültig, 20.10. nicht mehr gültig', (await tag('22.10.2026').innerText()).includes('gültig') && !(await tag('20.10.2026').innerText()).includes('gültig'));
   pruefe('C · fünf Datumsknöpfe', (await page.locator('.anam-tag').count()) === 5, String(await page.locator('.anam-tag').count()));
   await bild(page, 'C1', 'zwei-neue');
+  pruefe('C · ohne Tabelle: neue Fassungen behalten form_version 1 (neu)', (await schreibenAnamnese(page)).every((x) => (x.daten.form_version ?? 1) === 1), JSON.stringify((await schreibenAnamnese(page)).map((x) => x.daten.form_version)));
   pruefe('C · zwei Inserts mit den gewählten Daten', JSON.stringify((await schreibenAnamnese(page)).map((w) => w.daten.aufnahmedatum)) === '["2026-10-20","2026-10-22"]');
   // Korrektur des gültigen Stands (22.10.): nicht vor die vorherige Aufnahme (20.10.)
   await page.locator('#anamKorrekturBtn').click(); await warteAnsicht(page, 'formular');
@@ -849,6 +896,7 @@ async function szenarioB2(browser, basis, cfg) {
   await page.locator('#anamDanke').waitFor({ state: 'visible' });
   const w = await schreibenAnamnese(page);
   pruefe('B2 · Kiosk-Insert: infektion „andere" erhalten, Quelle kiosk', w.length === 1 && w[0].daten?.felder?.infektion === 'andere' && w[0].daten?.quelle === 'kiosk', JSON.stringify([w[0]?.daten?.felder?.infektion, w[0]?.daten?.quelle]));
+  pruefe('B2 · Podologie-Insert: form_version bleibt 1 (neu)', (w[0]?.daten?.form_version ?? 1) === 1, String(w[0]?.daten?.form_version));
   pruefe('B2 · Kiosk-Insert: uebernommen_von = bisher gültige Fassung', w[0]?.daten?.uebernommen_von === 'a0000000-0000-4000-8000-000000000002', String(w[0]?.daten?.uebernommen_von));
   pruefe('B2 · Danke: Bogen weg, kein Erreger im DOM', !(await sichtbar(page, '#anamBogen')) && !(await leckSeite(page, ['MRSA', 'multiresistent', 'Letzter Stand'])).gefunden.length);
   await bild(page, 'B2', 'podo-danke');
@@ -915,16 +963,601 @@ async function szenarioR(browser, basis, cfg) {
 }
 const await0 = () => 'B nicht geladen';
 
+// ── Szenarien K und KK: einzeln gespeicherte Beschwerden (Physio, Tabelle `anamnese_beschwerden` vorhanden) ──
+// Die alten Szenarien oben laufen mit fehlender Tabelle; hier ist sie da. Erfundene Daten, Insert/Update nur in der Fixture.
+const nurMitTabelle = async (fn) => { TABELLE_MODUS = 'da'; try { return await fn(); } finally { TABELLE_MODUS = 'fehlt'; } };
+const schreibenBe = async (page) => (await fixtureLog(page)).writes.filter((w) => w.tabelle === 'anamnese_beschwerden');
+const beLesen = (page) => page.evaluate(() => window.__rsFixture.reads.filter((t) => t === 'anamnese_beschwerden').length);
+const beZeilen = (page) => page.evaluate(() => window.__be());
+const punktNamen = (page) => page.locator('#anamListe .anam-punkt-name').allInnerTexts();
+const punkt = (page, text) => page.locator('#anamListe .anam-punkt', { hasText: text });
+
+async function beUebersicht(page, name = 'Erika', id = PAT_A) {
+  await waehlePatientSuche(page, name, id);
+  await warteAnsicht(page, 'uebersicht');
+  await page.locator('#anamListe .anam-punkt').first().waitFor({ state: 'visible' });
+  await page.waitForFunction(() => { const k = document.getElementById('anamBeschwerdeKarte'); return k && !k.hidden && !!k.querySelector('.anam-stand-titel'); });
+}
+async function beNeu(page, { region, seite, datum, text, schmerz, bezeichnung }) {
+  await page.locator('[data-anam-be="neu"]').click();
+  await page.locator('#anamBeRegion').waitFor({ state: 'visible' });
+  await page.locator('#anamBeRegion').selectOption(region);
+  if (seite) await page.locator('#anamBeSeite').selectOption(seite);
+  if (bezeichnung != null) await page.locator('#anamBeBezeichnung').fill(bezeichnung);
+  if (datum) await page.locator('#anamBeDatum').fill(datum);
+  if (text != null) await page.locator('#anamBe_hauptbeschwerde').fill(text);
+  if (schmerz != null) await page.locator('#anamBe_schmerz_skala').selectOption(String(schmerz));
+}
+const beSpeichern = (page) => page.locator('[data-anam-be="speichern"]').click();
+const beFertig = (page) => page.waitForFunction(() => !document.getElementById('anamBeTitel') && !!document.querySelector('#anamBeschwerdeKarte .anam-detail-kopf'));
+const beFehlerText = async (page) => (await page.locator('#anamBeFehler').textContent()).trim();
+const kartenTitel = (page) => page.locator('#anamBeschwerdeKarte .anam-detail-kopf .anam-stand-titel').innerText();
+const kartenDl = (page) => page.locator('#anamBeschwerdeKarte dl.anam-kurz').innerText();
+const eintrag = (page, text) => page.locator('#anamBeschwerdeKarte .anam-tag', { hasText: text });
+
+async function beZiele(page, schritt) {
+  const r = await page.evaluate(() => {
+    const zu = []; const ueber = [];
+    for (const el of document.querySelectorAll('#anamListe button, #anamListe summary, #anamBeschwerdeKarte button, #anamBeschwerdeKarte summary')) {
+      const b = el.getBoundingClientRect();
+      if (!b.width || !b.height || getComputedStyle(el).visibility === 'hidden') continue;
+      if (b.height < 43.9) zu.push(`${(el.textContent || '').trim().slice(0, 24)} ${Math.round(b.height * 10) / 10}px`);
+      if (b.right > innerWidth + 1) ueber.push(`${(el.textContent || '').trim().slice(0, 24)} rechts ${Math.round(b.right)}`);
+    }
+    for (const id of ['anamRaster', 'anamListe', 'anamDetail', 'anamBeschwerdeKarte']) {
+      const b = document.getElementById(id)?.getBoundingClientRect(); if (b?.width && b.right > innerWidth + 1) ueber.push(`#${id} rechts ${Math.round(b.right)}`);
+    }
+    return { zu, ueber, doc: document.documentElement.scrollWidth > innerWidth + 1, docBreite: document.documentElement.scrollWidth, breite: innerWidth };
+  });
+  pruefe(`K · kein Überlauf (${schritt})`, !r.doc && !r.ueber.length, `${r.docBreite}>${r.breite} ${r.ueber.join('; ')}`);
+  pruefe(`K · Beschwerde-Schaltflächen ≥ 44 px (${schritt})`, !r.zu.length, r.zu.join('; '));
+}
+
+async function szenarioK(browser, basis, cfg) {
+  await nurMitTabelle(() => szenarioKInnen(browser, basis, cfg));
+}
+async function szenarioKInnen(browser, basis, cfg) {
+  const o = await frisch(browser, basis, cfg, 'K', { schreiben: true });
+  const page = o.page;
+  const anW = () => schreibenAnamnese(page);
+  await beUebersicht(page);
+
+  // K0/K1 · Aufbau und „Bisherige Beschwerde"
+  const geo = await page.evaluate(() => { const l = document.getElementById('anamListe').getBoundingClientRect(); const k = document.getElementById('anamBeschwerdeKarte').getBoundingClientRect();
+    return { lr: l.right, lb: l.bottom, kl: k.left, kt: k.top, w: innerWidth }; });
+  pruefe('K0 · Liste und Karte sichtbar; breit: Karte rechts neben der Liste, schmal: darunter', (await sichtbar(page, '#anamListe')) && (await sichtbar(page, '#anamBeschwerdeKarte'))
+    && (geo.w >= 1000 ? geo.kl >= geo.lr - 2 : geo.kt >= geo.lb - 2), JSON.stringify(geo));
+  const gewaehlt = await page.locator('#anamListe .anam-punkt[aria-pressed="true"]').allInnerTexts();
+  pruefe('K1 · Patientenwahl: „Bisherige Beschwerde" ist gewählt (keine aktive vorhanden)', gewaehlt.length === 1 && /Bisherige Beschwerde/.test(gewaehlt[0]) && /Stand 15\.10\.2026 · nur Ansicht/.test(gewaehlt[0]), gewaehlt.join('|'));
+  pruefe('K1 · Karte trägt den Titel und nennt „nur zur Ansicht"', (await kartenTitel(page)) === 'Bisherige Beschwerde' && /nur zur Ansicht/.test(await page.locator('#anamBeschwerdeKarte .anam-hinweis').first().innerText()));
+  // alt: keine Aktionen. Neu: einzige Aktion „Abschließen" (bzw. „Wieder aufnehmen").
+  pruefe('K1 · Bisherige Beschwerde: einzige Aktion „Abschließen"', (await page.locator('#anamBeschwerdeKarte [data-anam-be]').count()) === 1 && (await page.locator('#anamBeschwerdeKarte [data-anam-be="status"]').innerText()).trim() === 'Abschließen');
+  pruefe('K1 · Hinweis: „Zum Berichtigen oder Ergänzen eine neue Beschwerde anlegen und diese hier abschließen."', /Zum Berichtigen oder Ergänzen eine neue Beschwerde anlegen und diese hier abschließen\./.test(await page.locator('#anamBeschwerdeKarte').innerText()));
+  pruefe('K1 · vier Einträge mit eigenem Datum (05.10. zweimal)', (await page.locator('#anamBeschwerdeKarte .anam-tag').count()) === 4 && (await eintrag(page, '05.10.2026').count()) === 2);
+  let dl = await kartenDl(page);
+  pruefe('K1 · jüngster Eintrag mit richtigen Altdaten (Aktuell Schulter, 4/10, dumpf)', /Aktuell Schulter/.test(dl) && /4\/10/.test(dl) && /dumpf/.test(dl), dl.replace(/\n/g, ' '));
+  await eintrag(page, '01.09.2026').click();
+  dl = await kartenDl(page);
+  pruefe('K1 · ältere Fassung: Tag „frühere Fassung", Hinweis „Frühere Fassung, sie gilt nicht mehr."', /frühere Fassung/.test(await eintrag(page, '01.09.2026').innerText()) && /Frühere Fassung, sie gilt nicht mehr\./.test(await page.locator('#anamBeschwerdeKarte').innerText()));
+  pruefe('K1 · ältester Eintrag: ALT-BESCHWERDE-V1, 8/10', dl.includes(ALT) && /8\/10/.test(dl), dl.replace(/\n/g, ' '));
+  pruefe('K1 · Herkunft: Datum 01.09.2026, geprüft am 02.09.2026, Praxis', /Datum 01\.09\.2026/.test(await page.locator('#anamBeHerkunft').innerText()) && /geprüft am 02\.09\.2026/.test(await page.locator('#anamBeHerkunft').innerText()) && /Praxis/.test(await page.locator('#anamBeHerkunft').innerText()), await page.locator('#anamBeHerkunft').innerText());
+  for (const sel of ['#anamDatumKarte', '#anamNeuBtn', '#anamNeuLeerBtn', '#anamKorrekturBtn', '#anamPrintBtn', '#anamKopfBox', '#anamUebersicht', '#anamBogen', '#anamStandHost']) {
+    pruefe(`K1 · bei Beschwerde-Auswahl nicht sichtbar: ${sel}`, !(await sichtbar(page, sel)));
+  }
+  const links = await page.locator('#anamListe').innerText();
+  pruefe('K1 · links: Allergien und Medikamente immer sichtbar, „Neue Beschwerde" da', /Latex/.test(links) && /Ibuprofen 400/.test(links) && (await sichtbar(page, '[data-anam-be="neu"]')));
+  await listeUnverdeckt(page);
+  await beZiele(page, 'Bisherige Beschwerde');
+  await bild(page, 'K1', 'bisherige');
+
+  // K2 · neue Beschwerde Knie links, Nachtrag
+  await beNeu(page, { region: 'Knie', seite: 'links', datum: '2026-10-03', text: 'Knie Treppe synthetisch', schmerz: 4 });
+  pruefe('K2 · Beschwerde-Bogen: Ansicht „beschwerde", Liste, Datumsleiste und großer Bogen verborgen', (await ansicht(page)) === 'beschwerde' && !(await sichtbar(page, '#anamBogen')) && !(await sichtbar(page, '#anamDatumKarte')) && !(await sichtbar(page, '#anamListe')));
+  await beZiele(page, 'Beschwerde-Bogen');
+  await bild(page, 'K2', 'bogen');
+  await beSpeichern(page); await beFertig(page);
+  let be = await beZeilen(page);
+  pruefe('K2 · genau zwei Zeilen (Zuordnung + Angaben) derselben Beschwerde', be.length === 2 && be[0].art === 'zuordnung' && be[1].art === 'angaben' && be[0].beschwerde_id === be[1].beschwerde_id, JSON.stringify(be.map((x) => x.art)));
+  pruefe('K2 · Zuordnung Knie/links, Angaben mit gewähltem Datum, Quelle Praxis', be[0]?.daten?.region === 'Knie' && be[0]?.daten?.seite === 'links' && be[1]?.datum === '2026-10-03' && be[1]?.quelle === 'praxis' && be[1]?.daten?.hauptbeschwerde === 'Knie Treppe synthetisch' && be[1]?.daten?.schmerz_skala === 4, JSON.stringify(be[1]));
+  pruefe('K2 · Anamnese nicht berührt', (await anW()).length === 0);
+  pruefe('K2 · Titel „Knie links", in der Liste, Karte zeigt Angaben', (await kartenTitel(page)) === 'Knie links' && (await punktNamen(page)).includes('Knie links') && /Knie Treppe synthetisch/.test(await kartenDl(page)));
+  pruefe('K2 · Nachtrag (Datum vor Erfassung) ausgewiesen', /\(Nachtrag\)/.test(await page.locator('#anamBeHerkunft').innerText()), await page.locator('#anamBeHerkunft').innerText());
+  pruefe('K2 · Wahl nach dem Speichern: Knie links gewählt', /Knie links/.test((await page.locator('#anamListe .anam-punkt[aria-pressed="true"]').innerText())));
+
+  // K3 · weiterer Eintrag
+  await page.locator('[data-anam-be="eintrag"]').click();
+  pruefe('K3 · weiterer Eintrag: Beschwerde, Schmerz leer, Datum heute', (await page.locator('#anamBe_hauptbeschwerde').inputValue()) === '' && (await page.locator('#anamBe_schmerz_skala').inputValue()) === '' && (await page.locator('#anamBeDatum').inputValue()) === heuteTag && /Neuer Eintrag: Knie links/.test(await page.locator('#anamBeTitel').innerText()));
+  await page.locator('#anamBe_hauptbeschwerde').fill('Etwas besser'); await page.locator('#anamBe_schmerz_skala').selectOption('2');
+  await beSpeichern(page); await beFertig(page);
+  be = await beZeilen(page);
+  // alt: eine Zeile mehr (nur Angaben). Neu: „Neuer Eintrag" schickt im selben INSERT immer art=status/aktiv mit.
+  pruefe('K3 · zwei Zeilen mehr: Angaben (nichts ersetzt) + status aktiv', be.length === 4 && be[2].art === 'angaben' && be[2].ersetzt == null && be[2].datum === heuteTag && be[3].art === 'status' && be[3].daten.status === 'aktiv', JSON.stringify(be.map((x) => x.art)));
+  pruefe('K3 · zwei Daten, das jüngste „neuester"', (await page.locator('#anamBeschwerdeKarte .anam-tag').count()) === 2 && /23\.10\.2026/.test(await page.locator('#anamBeschwerdeKarte .anam-tag').first().innerText()) && /neuester/.test(await page.locator('#anamBeschwerdeKarte .anam-tag').first().innerText()));
+
+  // K4 · zweite Beschwerde
+  await beNeu(page, { region: 'Schulter', seite: 'rechts', datum: '2026-10-20', text: 'Heben über Kopf', schmerz: 7 });
+  await beSpeichern(page); await beFertig(page);
+  be = await beZeilen(page);
+  pruefe('K4 · zwei Beschwerden, sechs Zeilen', be.length === 6 && new Set(be.map((x) => x.beschwerde_id)).size === 2, String(be.length));
+  const namen = await punktNamen(page);
+  pruefe('K4 · Liste: Knie links (neuester Eintrag 23.10.), Schulter rechts, Bisherige Beschwerde, Allgemeine Angaben', namen.join('|') === 'Knie links|Schulter rechts|Bisherige Beschwerde|Allgemeine Angaben', namen.join('|'));
+  pruefe('K4 · Anamnese weiter nicht berührt', (await anW()).length === 0);
+  await bild(page, 'K4', 'zwei-beschwerden');
+  await beZiele(page, 'zwei Beschwerden');
+  // Auf dem Handy springt die Auswahl zu den Details, breit bleibt die Seite stehen.
+  const sprung = await page.evaluate(async () => {
+    document.getElementById('anamListe').scrollIntoView({ block: 'start' });
+    await new Promise((r) => setTimeout(r, 100));
+    return { liste: document.getElementById('anamListe').getBoundingClientRect().top, detail: document.getElementById('anamDetail').getBoundingClientRect().top, h: innerHeight };
+  });
+  await punkt(page, 'Knie links').click(); await page.waitForTimeout(700);
+  const nach = await page.evaluate(() => ({ liste: document.getElementById('anamListe').getBoundingClientRect().top, detail: document.getElementById('anamDetail').getBoundingClientRect().top, h: innerHeight }));
+  if (cfg.breite < 1000) pruefe('K4 · schmal: Auswahl springt zu den Details (Detail oben im Bild)', nach.detail < nach.h / 3 && nach.detail > -40 && sprung.detail > nach.detail + 50, `vorher ${JSON.stringify(sprung)} nachher ${JSON.stringify(nach)}`);
+  else pruefe('K4 · breit: Auswahl lässt die Seite stehen', Math.abs(nach.liste - sprung.liste) < 5, `vorher ${JSON.stringify(sprung)} nachher ${JSON.stringify(nach)}`);
+
+  // K5 · Berichtigung
+  const alterId = (await beZeilen(page)).filter((x) => x.art === 'angaben' && x.datum === heuteTag).at(-1).id;
+  await page.locator('[data-anam-be="korrektur"]').click();
+  pruefe('K5 · Berichtigung: Titel nennt „alter Eintrag bleibt sichtbar", Werte und Datum vorbelegt', /berichtigen/.test(await page.locator('#anamBeTitel').innerText()) && /alte Eintrag bleibt sichtbar/.test(await page.locator('#anamBeTitel').innerText())
+    && (await page.locator('#anamBe_hauptbeschwerde').inputValue()) === 'Etwas besser' && (await page.locator('#anamBeDatum').inputValue()) === heuteTag && (await page.locator('#anamBe_schmerz_skala').inputValue()) === '2');
+  await page.locator('#anamBe_schmerz_skala').selectOption('3');
+  await beSpeichern(page); await beFertig(page);
+  be = await beZeilen(page);
+  pruefe('K5 · neue Zeile verweist auf den alten Eintrag (ersetzt), alter bleibt unverändert', be.length === 7 && be.at(-1).ersetzt === alterId && be.find((x) => x.id === alterId)?.daten?.schmerz_skala === 2, JSON.stringify(be.at(-1)));
+  pruefe('K5 · Karte: neue Fassung 3/10, alter Eintrag als „berichtigt" sichtbar', /3\/10/.test(await kartenDl(page)) && (await eintrag(page, 'berichtigt').count()) === 1);
+  await eintrag(page, 'berichtigt').click();
+  pruefe('K5 · berichtigter Eintrag: Hinweis, alter Wert 2/10, keine Berichtigung nochmals', /berichtigt und gilt nicht mehr/.test(await page.locator('#anamBeschwerdeKarte').innerText()) && /2\/10/.test(await kartenDl(page)) && (await page.locator('[data-anam-be="korrektur"]').count()) === 0);
+  await bild(page, 'K5', 'berichtigt');
+
+  // K6 · Zuordnung ändern
+  await page.locator('[data-anam-be="zuordnung"]').click();
+  pruefe('K6 · Zuordnung: Region und Seite vorbelegt, keine Angabenfelder', (await page.locator('#anamBeRegion').inputValue()) === 'Knie' && (await page.locator('#anamBeSeite').inputValue()) === 'links' && (await page.locator('#anamBeDatum').count()) === 0);
+  await page.locator('#anamBeSeite').selectOption('rechts');
+  await beSpeichern(page); await beFertig(page);
+  be = await beZeilen(page);
+  pruefe('K6 · nur eine Zuordnungs-Zeile mehr, Angaben unverändert', be.length === 8 && be.at(-1).art === 'zuordnung' && be.at(-1).daten.seite === 'rechts' && be.filter((x) => x.art === 'angaben').length === 4);
+  pruefe('K6 · Titel jetzt „Knie rechts", Einträge unverändert (zwei Daten + berichtigt)', (await kartenTitel(page)) === 'Knie rechts' && (await page.locator('#anamBeschwerdeKarte .anam-tag').count()) === 3);
+
+  // K7 · abschließen und wieder aufnehmen
+  await page.locator('[data-anam-be="status"]').click(); await page.waitForTimeout(900);
+  pruefe('K7 · abgeschlossen: Gruppe „Abgeschlossen (1)", Karte kennzeichnet es', (await page.locator('#anamListe summary', { hasText: 'Abgeschlossen (1)' }).count()) === 1 && /abgeschlossen/.test(await page.locator('#anamBeschwerdeKarte .anam-detail-kopf').innerText()));
+  pruefe('K7 · Status als Zeile gespeichert', (await beZeilen(page)).at(-1).art === 'status' && (await beZeilen(page)).at(-1).daten.status === 'abgeschlossen');
+  await page.locator('[data-anam-be="status"]').click(); await page.waitForTimeout(900);
+  pruefe('K7 · wieder aufgenommen: keine Abgeschlossen-Gruppe mehr', (await page.locator('#anamListe summary', { hasText: 'Abgeschlossen' }).count()) === 0 && (await beZeilen(page)).at(-1).daten.status === 'aktiv');
+  pruefe('K7 · Anamnese weiter nicht berührt', (await anW()).length === 0);
+
+  // K7b · „Neuer Eintrag" bei abgeschlossener Beschwerde nimmt sie wieder auf (neu)
+  await page.locator('[data-anam-be="status"]').click(); await page.waitForTimeout(900);
+  await page.locator('[data-anam-be="eintrag"]').click();
+  pruefe('K7b · abgeschlossen: Bogen nennt „Beim Speichern wird sie wieder aufgenommen."', /Beim Speichern wird sie wieder aufgenommen\./.test(await page.locator('#anamBeschwerdeKarte').innerText()));
+  await page.locator('#anamBe_hauptbeschwerde').fill('Rückfall synthetisch'); await beSpeichern(page); await beFertig(page);
+  be = await beZeilen(page);
+  pruefe('K7b · Rückfall: im selben INSERT Angaben + status aktiv, keine Abgeschlossen-Gruppe mehr', be.at(-1).art === 'status' && be.at(-1).daten.status === 'aktiv' && be.at(-2).art === 'angaben' && (await page.locator('#anamListe summary', { hasText: 'Abgeschlossen' }).count()) === 0);
+  // K7c · Statuswechsel scheitert: Meldung und Neuladen (neu)
+  const lesen0 = (await beLesen(page)); const n0 = (await beZeilen(page)).length;
+  await page.evaluate(() => { window.__beInsFehler = 1; });
+  await page.locator('[data-anam-be="status"]').click();
+  pruefe('K7c · Statuswechsel scheitert: Fehlermeldung, nichts geändert, Beschwerden neu geladen', (await warteToast(page, /Speichern nicht bestätigt\. Der gespeicherte Stand wird neu geladen\./)) && (await beZeilen(page)).length === n0
+    && (await beLesen(page)) > lesen0 && (await page.locator('#anamListe summary', { hasText: 'Abgeschlossen' }).count()) === 0);
+
+  // K7d · eindeutig abgelehnt (SQLSTATE 23514): „Nicht gespeichert: …", ebenfalls neu geladen
+  const lesen1 = await beLesen(page);
+  await page.evaluate(() => { window.__beInsFehler = 1; window.__beInsCode = '23514'; });
+  await page.locator('[data-anam-be="status"]').click();
+  pruefe('K7d · Statuswechsel eindeutig abgelehnt: „Nicht gespeichert: …", neu geladen', (await warteToast(page, /Nicht gespeichert: Fixture: Insert abgelehnt/)) && (await beLesen(page)) > lesen1 && (await beZeilen(page)).length === n0);
+  await page.evaluate(() => { window.__beInsCode = ''; });
+
+  // K8 · Abgelehntes: Dublette, Sonstige ohne Bezeichnung, Zukunft, leer
+  const vorher = (await beZeilen(page)).length; const vorherW = (await schreibenBe(page)).length;
+  await beNeu(page, { region: 'Schulter', seite: 'rechts', datum: heuteTag, text: 'noch einmal Schulter' });
+  await beSpeichern(page); await page.waitForTimeout(300);
+  pruefe('K8 · Dublette (Schulter rechts) abgelehnt, Bogen bleibt; Hinweis „Neuer Eintrag" wählen', /gibt es schon/.test(await beFehlerText(page)) && /Bitte dort „Neuer Eintrag" wählen\./.test(await beFehlerText(page)) && (await ansicht(page)) === 'beschwerde', await beFehlerText(page));
+  await page.locator('#anamBeRegion').selectOption('sonstige');
+  // Auf den tatsächlichen Zustand warten, nicht auf eine feste Zeit.
+  await page.waitForFunction(() => document.querySelector('[data-anam-be-seite]')?.hidden === true && /Bezeichnung/.test(document.querySelector('[data-anam-be-bez]')?.textContent || ''), null, { timeout: 4000 }).catch(() => {});
+  const sg = await page.evaluate(() => { const d = document.querySelector('[data-anam-be-seite]'); const cs = getComputedStyle(d);
+    return { hidden: d.hidden, display: cs.display, h: d.getBoundingClientRect().height, bez: document.querySelector('[data-anam-be-bez]').textContent,
+    region: document.getElementById('anamBeRegion').value, ansicht: document.getElementById('panel-anamnese').dataset.anamAnsicht, selNochDa: !!document.getElementById('anamBeSeite') }; });
+  pruefe('K8 · „Sonstige": Seite verborgen (nicht nur per Attribut)', !(await sichtbar(page, '#anamBeSeite')), JSON.stringify(sg));
+  pruefe('K8 · „Sonstige": Feld heißt „Bezeichnung"', /Bezeichnung/.test(sg.bez), JSON.stringify(sg));
+  await beSpeichern(page); await page.waitForTimeout(300);
+  pruefe('K8 · „Sonstige" ohne Bezeichnung abgelehnt', /benennen/.test(await beFehlerText(page)), await beFehlerText(page));
+  await page.locator('#anamBeRegion').selectOption('Hüfte'); await page.locator('#anamBeSeite').selectOption('links');
+  await page.locator('#anamBeDatum').fill('2026-10-24'); await beSpeichern(page); await page.waitForTimeout(300);
+  pruefe('K8 · Datum in der Zukunft abgelehnt', /Zukunft/.test(await beFehlerText(page)), await beFehlerText(page));
+  await page.locator('#anamBeDatum').fill(heuteTag); await page.locator('#anamBe_hauptbeschwerde').fill(''); await beSpeichern(page); await page.waitForTimeout(300);
+  pruefe('K8 · ohne jede Angabe abgelehnt', /mindestens eine Angabe/.test(await beFehlerText(page)), await beFehlerText(page));
+  pruefe('K8 · nichts davon gespeichert: keine neue Zeile, kein Schreibversuch', (await beZeilen(page)).length === vorher && (await schreibenBe(page)).length === vorherW && (await anW()).length === 0);
+  await page.locator('#anamBe_hauptbeschwerde').fill('Entwurf zum Abbrechen');
+  await page.locator('[data-anam-be="abbrechen"]').click(); await page.locator('#confirmModal').waitFor({ state: 'visible' });
+  await page.locator('#confirmModalCancel').click(); await page.waitForTimeout(300);
+  pruefe('K8 · Abbrechen mit Entwurf: Rückfrage, „Weiter bearbeiten" behält den Bogen', (await ansicht(page)) === 'beschwerde' && (await page.locator('#anamBe_hauptbeschwerde').inputValue()) === 'Entwurf zum Abbrechen');
+
+  // K9 · Entwurf bei Patienten- und Panelwechsel
+  await waehlePatientSuche(page, 'Hans', PAT_B);
+  await page.locator('#confirmModal').waitFor({ state: 'visible' });
+  pruefe('K9 · Patientenwechsel mit Entwurf: Rückfrage', (await page.locator('#confirmModalTitle').innerText()).includes('Eingaben verwerfen'));
+  await page.locator('#confirmModalCancel').click(); await page.waitForTimeout(400);
+  pruefe('K9 · „Weiter bearbeiten": Patient und Entwurf bleiben', (await page.locator('#anamPatientSelect').inputValue()) === PAT_A && (await page.locator('#anamBe_hauptbeschwerde').inputValue()) === 'Entwurf zum Abbrechen' && (await ansicht(page)) === 'beschwerde');
+  await wechsle(page, 'overview'); await wechsle(page, 'anamnese'); await page.waitForTimeout(500);
+  pruefe('K9 · nach Panelwechsel: Beschwerde-Entwurf und Patient bleiben', (await page.locator('#anamBe_hauptbeschwerde').inputValue()) === 'Entwurf zum Abbrechen' && (await page.locator('#anamPatientSelect').inputValue()) === PAT_A && (await ansicht(page)) === 'beschwerde');
+  await waehlePatientSuche(page, 'Hans', PAT_B);
+  await page.locator('#confirmModal').waitFor({ state: 'visible' }); await page.locator('#confirmModalOk').click();
+  await warteAnsicht(page, 'uebersicht'); await page.waitForTimeout(400);
+  pruefe('K9 · „Verwerfen": Patient B ohne Beschwerden, „Angaben erfassen", allgemeine Angaben gewählt', (await page.locator('#anamPatientSelect').inputValue()) === PAT_B && /Noch keine aktive Beschwerde/.test(await page.locator('#anamListe').innerText())
+    && (await page.locator('#anamNeuBtn').innerText()).trim() === 'Angaben erfassen' && /Allgemeine Angaben/.test(await page.locator('#anamListe .anam-punkt[aria-pressed="true"]').innerText()));
+  pruefe('K9 · B: kein Beschwerde-Eintrag von A gespeichert', (await beZeilen(page)).length === vorher);
+  await beUebersicht(page, 'Erika', PAT_A);
+
+  // K10 · Sperre während eines verzögerten Inserts
+  await beNeu(page, { region: 'Hüfte', seite: 'links', datum: heuteTag, text: 'Sperre synthetisch' });
+  await page.evaluate(() => { window.__beInsVerz = 2500; });
+  await beSpeichern(page); await page.waitForTimeout(300);
+  const sp = await page.evaluate(() => ({ suche: document.getElementById('anamPatientSuche').disabled, wahl: document.getElementById('anamPatientSelect').disabled,
+    liste: document.getElementById('anamListe').inert, karte: document.getElementById('anamBeschwerdeKarte').inert }));
+  pruefe('K10 · beim Speichern: Suche gesperrt, Liste und Karte inert', sp.suche && sp.wahl && sp.liste && sp.karte, JSON.stringify(sp));
+  await page.evaluate((id) => { const s = document.getElementById('anamPatientSelect'); s.value = id; s.dispatchEvent(new Event('change', { bubbles: true })); }, PAT_B);
+  pruefe('K10 · Patientenwechsel beim Speichern: Hinweis und abgelehnt', (await warteToast(page, /gerade gespeichert/)) && (await page.locator('#anamPatientSelect').inputValue()) === PAT_A);
+  await page.locator('#kioskStartBtn').click({ timeout: 3000 }).catch(() => {}); await page.waitForTimeout(300);
+  pruefe('K10 · Kiosk startet beim Speichern nicht', !(await sichtbar(page, '#kioskOverlay')));
+  await beFertig(page); await page.waitForTimeout(300);
+  await page.evaluate(() => { window.__beInsVerz = 0; });
+  be = await beZeilen(page);
+  pruefe('K10 · danach: genau zwei neue Zeilen, Sperre aufgehoben', be.length === vorher + 2 && !(await page.locator('#anamPatientSuche').isDisabled()) && !(await page.evaluate(() => document.getElementById('anamListe').inert)));
+
+  // K11 · INSERT kommt an, die Antwort geht verloren — gleicher Text erneut
+  const ids = () => beZeilen(page).then((z) => new Set(z.map((x) => x.id)));
+  const v11 = await ids();
+  await page.evaluate(() => { window.__beVerloren = 1; });
+  await beNeu(page, { region: 'OSG', seite: 'links', datum: heuteTag, text: 'Antwort verloren gleich', schmerz: 5 });
+  await beSpeichern(page); await page.waitForFunction(() => document.getElementById('anamBeFehler')?.textContent.trim());
+  pruefe('K11 · Antwort verloren: Meldung „Speichern nicht bestätigt …", nicht „Nicht gespeichert", Bogen bleibt', /Speichern nicht bestätigt\. Ihre Eingaben sind noch da\. Bitte Verbindung prüfen und erneut speichern\./.test(await beFehlerText(page)) && !/Nicht gespeichert/.test(await beFehlerText(page)) && (await ansicht(page)) === 'beschwerde', await beFehlerText(page));
+  pruefe('K11 · die Zeilen sind aber angekommen (zwei)', (await beZeilen(page)).filter((x) => !v11.has(x.id)).length === 2);
+  await beSpeichern(page); await beFertig(page);
+  const neu11 = (await beZeilen(page)).filter((x) => !v11.has(x.id));
+  pruefe('K11 · gleicher Text erneut: ok ohne Dublette (weiter zwei Zeilen, keine Berichtigung)', neu11.length === 2 && neu11.every((x) => !x.ersetzt) && (await eintrag(page, 'berichtigt').count()) === 0 && (await kartenTitel(page)) === 'OSG/Fuß links', `${neu11.length}`);
+  pruefe('K11 · zwei Schreibversuche, der zweite als „schon da" erkannt (kein dritter Versuch nötig)', (await schreibenBe(page)).filter((w) => w.art === 'insert').length >= 2 && (await punktNamen(page)).filter((n) => n === 'OSG/Fuß links').length === 1);
+
+  // K12 · Antwort verloren, danach anderer Text
+  const v12 = await ids();
+  await page.evaluate(() => { window.__beVerloren = 1; });
+  await beNeu(page, { region: 'LWS', datum: heuteTag, text: 'Erster Text' });
+  await beSpeichern(page); await page.waitForFunction(() => document.getElementById('anamBeFehler')?.textContent.trim());
+  await page.locator('#anamBe_hauptbeschwerde').fill('Zweiter Text');
+  await beSpeichern(page); await beFertig(page);
+  const neu12 = (await beZeilen(page)).filter((x) => !v12.has(x.id));
+  const ang12 = neu12.filter((x) => x.art === 'angaben');
+  pruefe('K12 · anderer Text: zweite Angabe ersetzt die erste, eine Beschwerde', ang12.length === 2 && ang12[1].ersetzt === ang12[0].id && new Set(neu12.map((x) => x.beschwerde_id)).size === 1, JSON.stringify(neu12.map((x) => [x.art, x.daten?.hauptbeschwerde, !!x.ersetzt])));
+  pruefe('K12 · neuer Text gilt', /Zweiter Text/.test(await kartenDl(page)) && !/Erster Text/.test(await kartenDl(page)));
+  pruefe('K12 · alter Text steht als „berichtigt" da', (await eintrag(page, 'berichtigt').count()) === 1);
+  await eintrag(page, 'berichtigt').click();
+  pruefe('K12 · berichtigter Eintrag zeigt „Erster Text"', /Erster Text/.test(await kartenDl(page)));
+  pruefe('K12 · keine Dublette in der Liste (nur eine LWS, kein „doppelt angelegt")', (await punktNamen(page)).filter((n) => n === 'LWS').length === 1 && !/doppelt angelegt/.test(await page.locator('#anamListe').innerText()));
+  pruefe('K12 · Anamnese bis hier nicht berührt', (await anW()).length === 0);
+  await bild(page, 'K12', 'verloren');
+
+  // K12b · Antwort verloren, dann „Abbrechen": die Beschwerde erscheint, erneutes Anlegen ergibt keine zweite (neu)
+  const v12b = await ids();
+  await page.evaluate(() => { window.__beVerloren = 1; });
+  await beNeu(page, { region: 'HWS', datum: heuteTag, text: 'Verloren dann Abbrechen' });
+  await beSpeichern(page); await page.waitForFunction(() => document.getElementById('anamBeFehler')?.textContent.trim());
+  await page.locator('[data-anam-be="abbrechen"]').click(); await page.locator('#confirmModal').waitFor({ state: 'visible' }); await page.locator('#confirmModalOk').click();
+  await page.locator('#anamBeschwerdeKarte .anam-detail-kopf').waitFor({ state: 'visible' });
+  pruefe('K12b · Abbrechen nach unklarem Versuch: die gespeicherte Beschwerde „HWS" erscheint (neu geladen)', (await kartenTitel(page)) === 'HWS' && (await punktNamen(page)).filter((n) => n === 'HWS').length === 1 && (await beZeilen(page)).filter((x) => !v12b.has(x.id)).length === 2);
+  const n12b = (await beZeilen(page)).length;
+  await beNeu(page, { region: 'HWS', datum: heuteTag, text: 'noch einmal' }); await beSpeichern(page); await page.waitForTimeout(300);
+  pruefe('K12b · erneutes Anlegen: „gibt es schon", keine zweite Beschwerde', /gibt es schon/.test(await beFehlerText(page)) && (await beZeilen(page)).length === n12b);
+  await page.locator('[data-anam-be="abbrechen"]').click(); await page.locator('#confirmModal').waitFor({ state: 'visible' }); await page.locator('#confirmModalOk').click();
+  await page.locator('#anamBeschwerdeKarte .anam-detail-kopf').waitFor({ state: 'visible' });
+
+  // K13 · allgemeine Angaben: neu erheben, korrigieren, leer beginnen, bestätigen — Beschwerden bleiben unberührt
+  const beVorAllg = JSON.stringify(await beZeilen(page));
+  await page.locator('[data-anam-auswahl="allgemein"]').click();
+  await page.locator('#anamStandHost', { hasText: 'Letzter Stand (gültig)' }).waitFor({ state: 'visible' });
+  for (const sel of ['#anamDatumKarte', '#anamNeuBtn', '#anamNeuLeerBtn', '#anamKorrekturBtn', '#anamPrintBtn', '#anamUebersicht']) pruefe(`K13 · bei „Allgemeine Angaben" sichtbar: ${sel}`, await sichtbar(page, sel));
+  pruefe('K13 · Beschwerde-Karte verborgen, Knopf „Neu erheben", Titel „Allgemeine Angaben nach Datum"', !(await sichtbar(page, '#anamBeschwerdeKarte')) && (await page.locator('#anamNeuBtn').innerText()).trim() === 'Neu erheben' && (await page.locator('#anamDatumTitel').innerText()).includes('Allgemeine Angaben nach Datum'));
+  await beZiele(page, 'Allgemeine Angaben'); await ueberlaufUndZiele(page, 'Allgemeine Angaben (Physio mit Liste)');
+  await bild(page, 'K13', 'allgemein');
+  await page.evaluate(() => { window.print = () => {}; });
+  await page.locator('#anamPrintBtn').click(); await page.waitForTimeout(900);
+  const druck = await page.locator('#anamPrintFields').textContent();
+  pruefe('K13 · Druck: Beschwerden mit Einträgen, danach allgemeine Angaben', /Schulter rechts/.test(druck) && /Heben über Kopf/.test(druck) && /Knie rechts/.test(druck) && /Latex/.test(druck), druck.replace(/\s+/g, ' ').slice(0, 200));
+  const unberuehrt = async (name) => pruefe(`K13 · ${name}: Beschwerden unberührt`, JSON.stringify(await beZeilen(page)) === beVorAllg);
+  const beschwerdeSpaltenLeer = (w) => ['hauptbeschwerde', 'beschwerde_seit', 'beschwerde_verlauf', 'schmerz_skala', 'schmerz_art', 'diagnose', 'arzt_name', 'arzt_nummer', 'rezept_sitzungen'].every((f) => w?.daten?.[f] == null);
+  // a) neu erheben
+  await page.locator('#anamNeuBtn').click(); await warteAnsicht(page, 'formular');
+  const sichtKarten = await page.evaluate(() => [...document.querySelectorAll('[data-anam-teil="beschwerde"]')].filter((e) => e.getClientRects().length).length);
+  pruefe('K13 · Bogen in der Praxis: die drei Beschwerde-Karten sind ausgeblendet, Allergien sichtbar', sichtKarten === 0 && (await sichtbar(page, '#anamChkAllergien')) && (await page.locator('#anamChkAllergien input[value="Latex"]').isChecked()), String(sichtKarten));
+  pruefe('K13 · Titel nennt „Beschwerden speichern Sie einzeln"', /Beschwerden speichern Sie einzeln/.test(await page.locator('#anamBogenTitel').innerText()));
+  await ueberlaufUndZiele(page, 'allgemeiner Bogen'); await bild(page, 'K13', 'bogen-allgemein');
+  await page.locator('#anamAbgleich').check(); await page.locator('#anamSaveBtn').click(); await warteAnsicht(page, 'uebersicht');
+  let w = await anW();
+  pruefe('K13 · neu erheben: ein Insert, Beschwerdespalten leer, Medikamente übernommen', w.length === 1 && beschwerdeSpaltenLeer(w[0]) && String(w[0].daten.medikamente || '').includes('Ibuprofen 400'), JSON.stringify(w[0]?.daten));
+  pruefe('K13 · neue allgemeine Fassung mit Tabelle: form_version 2 (neu)', w[0]?.daten?.form_version === 2, String(w[0]?.daten?.form_version));
+  await unberuehrt('neu erheben');
+  pruefe('K13 · danach „Allgemeine Angaben" gewählt', /Allgemeine Angaben/.test(await page.locator('#anamListe .anam-punkt[aria-pressed="true"]').innerText()));
+  // b) korrigieren
+  await page.locator('#anamStandHost', { hasText: 'Letzter Stand (gültig)' }).waitFor({ state: 'visible' });
+  await page.locator('#anamKorrekturBtn').click(); await warteAnsicht(page, 'formular');
+  pruefe('K13 · Korrektur: Titel „allgemeinen Angaben", Beschwerde-Karten ausgeblendet', /Korrektur der allgemeinen Angaben/.test(await page.locator('#anamBogenTitel').innerText()) && (await page.evaluate(() => [...document.querySelectorAll('[data-anam-teil="beschwerde"]')].filter((e) => e.getClientRects().length).length)) === 0);
+  await page.locator('#anamWuensche').fill('Neue Wünsche synthetisch');
+  if (await sichtbar(page, '#anamAbgleichZeile')) await page.locator('#anamAbgleich').check();
+  await page.locator('#anamSaveBtn').click(); await warteAnsicht(page, 'uebersicht');
+  w = await anW();
+  pruefe('K13 · korrigieren: zweiter Insert, Beschwerdespalten leer, Wunsch gespeichert', w.length === 2 && beschwerdeSpaltenLeer(w[1]) && w[1].daten.besondere_wuensche === 'Neue Wünsche synthetisch', JSON.stringify(w[1]?.daten));
+  await unberuehrt('korrigieren');
+  pruefe('K13 · Korrektur: form_version 2', w[1]?.daten?.form_version === 2);
+  // c) leer beginnen
+  await page.locator('#anamStandHost', { hasText: 'Letzter Stand (gültig)' }).waitFor({ state: 'visible' });
+  await page.locator('#anamNeuLeerBtn').click(); await page.locator('#confirmModal').waitFor({ state: 'visible' });
+  pruefe('K13 · Leer beginnen: Rückfrage nennt, dass Beschwerden bleiben', /Einzeln gespeicherte Beschwerden bleiben unverändert/.test(await page.locator('#confirmModalMessage').innerText().catch(() => page.locator('#confirmModal').innerText())));
+  await page.locator('#confirmModalOk').click(); await warteAnsicht(page, 'formular');
+  await page.locator('#anamAbgleich').check(); await page.locator('#anamSaveBtn').click(); await warteAnsicht(page, 'uebersicht');
+  w = await anW();
+  pruefe('K13 · leer beginnen: dritter Insert ohne übernommene Angaben, Beschwerdespalten leer', w.length === 3 && beschwerdeSpaltenLeer(w[2]) && w[2].daten.medikamente == null, JSON.stringify(w[2]?.daten));
+  await unberuehrt('leer beginnen');
+  pruefe('K13 · leer beginnen: form_version 2', w[2]?.daten?.form_version === 2);
+  // d) bestätigen
+  await page.locator('#anamKopfBox [data-anam-aktion="bestaetigen"]').waitFor({ state: 'visible' });
+  await page.locator('#anamKopfBox [data-anam-aktion="bestaetigen"]').click(); await page.waitForFunction(() => document.querySelectorAll('.anam-tag').length >= 5 || true);
+  await page.waitForTimeout(900);
+  w = await anW();
+  pruefe('K13 · bestätigen: vierter Insert, Beschwerdespalten leer', w.length === 4 && beschwerdeSpaltenLeer(w[3]), JSON.stringify(w.length));
+  await unberuehrt('bestätigen');
+  // e) Bisherige Beschwerde bleibt, wie sie war
+  await punkt(page, 'Bisherige Beschwerde').click();
+  pruefe('K13 · „Bisherige Beschwerde" unverändert (vier Einträge, keine Aktionen) trotz vier neuer Anamnese-Fassungen', (await page.locator('#anamBeschwerdeKarte .anam-tag').count()) === 4 && (await page.locator('#anamBeschwerdeKarte [data-anam-be]').count()) === 1);
+
+  // K13f · „Bisherige Beschwerde" abschließen und wieder aufnehmen: genau eine status-Zeile, kein INSERT in anamnese (neu)
+  const altId = 'a0000000-0000-4000-8000-000000000004';
+  const beVorStatus = (await beZeilen(page)).length; const anVorStatus = (await anW()).length;
+  pruefe('K13f · Kennung der Bisherigen Beschwerde = id der Anamnese-Zeile (Version 4)', (await page.locator(`#anamListe [data-anam-auswahl="${altId}"]`).count()) === 1 && (await page.locator('#anamListe [data-anam-auswahl="bisher"]').count()) === 0);
+  await page.locator('#anamBeschwerdeKarte [data-anam-be="status"]').click(); await page.waitForTimeout(900);
+  let bz = await beZeilen(page);
+  pruefe('K13f · Abschließen: genau eine status-Zeile (abgeschlossen) mit der Kennung, kein INSERT in anamnese', bz.length === beVorStatus + 1 && bz.at(-1).art === 'status' && bz.at(-1).beschwerde_id === altId && bz.at(-1).daten.status === 'abgeschlossen' && (await anW()).length === anVorStatus, JSON.stringify(bz.at(-1)));
+  pruefe('K13f · danach unter „Abgeschlossen (…)", Karte „abgeschlossen", Aktion „Wieder aufnehmen"', (await page.locator('#anamListe summary', { hasText: /Abgeschlossen \(\d+\)/ }).count()) === 1 && /abgeschlossen/.test(await page.locator('#anamBeschwerdeKarte .anam-detail-kopf').innerText()) && (await page.locator('#anamBeschwerdeKarte [data-anam-be="status"]').innerText()).trim() === 'Wieder aufnehmen');
+  await page.locator('#anamBeschwerdeKarte [data-anam-be="status"]').click(); await page.waitForTimeout(900);
+  bz = await beZeilen(page);
+  pruefe('K13f · Wieder aufnehmen: eine weitere status-Zeile (aktiv), nichts in anamnese', bz.length === beVorStatus + 2 && bz.at(-1).art === 'status' && bz.at(-1).daten.status === 'aktiv' && bz.at(-1).beschwerde_id === altId && (await anW()).length === anVorStatus);
+  pruefe('K13f · wieder aktiv: keine Abgeschlossen-Gruppe', (await page.locator('#anamListe summary', { hasText: /Abgeschlossen \(\d+\)/ }).count()) === 0);
+
+  // K14 · Termin- und Aktenkarte siehe terminUndAkte()
+
+  pruefe('K · keine Seitenfehler', !o.protokoll.seitenfehler.length, o.protokoll.seitenfehler.join('|'));
+  pruefe('K · keine fremden Anfragen', !o.protokoll.fremd.length, o.protokoll.fremd.join(', '));
+  pruefe('K · Schreibversuche nur auf `anamnese` und `anamnese_beschwerden`', (await fixtureLog(page)).writes.every((x) => ['anamnese', 'anamnese_beschwerden'].includes(x.tabelle)));
+  await ende(o);
+
+  // K15 · Lesefehler
+  const o2 = await frisch(browser, basis, cfg, 'K-lesefehler', { schreiben: true });
+  const p2 = o2.page;
+  await p2.evaluate(() => { window.__beLesefehler = true; });
+  await waehlePatientSuche(p2, 'Erika', PAT_A); await warteAnsicht(p2, 'uebersicht');
+  await p2.locator('#anamListe .is-fehler').waitFor({ state: 'visible' });
+  pruefe('K15 · Lesefehler: Hinweis „konnten nicht geladen werden"', /konnten nicht geladen werden/.test(await p2.locator('#anamListe .is-fehler').innerText()));
+  pruefe('K15 · Lesefehler: kein „Neue Beschwerde", keine „Bisherige Beschwerde", „Erneut laden" da', (await p2.locator('[data-anam-be="neu"]').count()) === 0 && (await p2.locator('#anamListe .anam-punkt', { hasText: 'Bisherige' }).count()) === 0 && (await sichtbar(p2, '[data-anam-be="neuladen"]')));
+  pruefe('K15 · Lesefehler: Allgemeine Angaben bleiben benutzbar', await sichtbar(p2, '#anamListe [data-anam-auswahl="allgemein"]') && /Latex/.test(await p2.locator('#anamListe').innerText()));
+  await p2.locator('[data-anam-auswahl="allgemein"]').click(); await p2.waitForTimeout(400);
+  for (const [knopf, was] of [['#anamNeuBtn', 'neue Anamnese'], ['#anamKorrekturBtn', 'Korrektur'], ['#anamNeuLeerBtn', 'Leer beginnen']]) {
+    if (!(await sichtbar(p2, knopf))) { pruefe(`K15 · Lesefehler: ${was}: Knopf sichtbar`, false, knopf); continue; }
+    await p2.locator(knopf).click(); await p2.waitForTimeout(300);
+    const frage = await sichtbar(p2, '#confirmModal'); if (frage) { await p2.locator('#confirmModalOk').click().catch(() => {}); await p2.waitForTimeout(300); }
+    pruefe(`K15 · Lesefehler: ${was} öffnet keinen Bogen, Hinweis „Bitte zuerst „Erneut laden" wählen."`, (await ansicht(p2)) !== 'formular' && !(await sichtbar(p2, '#anamBogen')) && (await warteToast(p2, /Bitte zuerst „Erneut laden" wählen\./)), `ansicht=${await ansicht(p2)} frage=${frage}`);
+  }
+  await p2.locator('#kioskStartBtn').click(); await p2.waitForTimeout(500);
+  pruefe('K15 · Lesefehler: Kiosk startet nicht (Hinweis „noch nicht geladen")', !(await sichtbar(p2, '#kioskOverlay')) && (await warteToast(p2, /noch nicht geladen/)));
+  pruefe('K15 · Lesefehler: nichts geschrieben', (await schreibenBe(p2)).length === 0);
+  await beZiele(p2, 'Lesefehler'); await bild(p2, 'K15', 'lesefehler');
+  await p2.evaluate(() => { window.__beLesefehler = false; });
+  await p2.locator('[data-anam-be="neuladen"]').click();
+  await p2.locator('[data-anam-be="neu"]').waitFor({ state: 'visible' });
+  pruefe('K15 · „Erneut laden": Liste, „Bisherige Beschwerde" und „Neue Beschwerde" erscheinen', (await p2.locator('#anamListe .is-fehler').count()) === 0 && (await p2.locator('#anamListe .anam-punkt', { hasText: 'Bisherige' }).count()) === 1);
+  pruefe('K15 · keine Seitenfehler', !o2.protokoll.seitenfehler.length, o2.protokoll.seitenfehler.join('|'));
+  await ende(o2);
+}
+
+// ── KM: mehrere „Bisherige Beschwerden" (alt, neue Fassung form_version 2, wieder alt) ──
+async function szenarioKM(browser, basis, cfg) { await nurMitTabelle(() => szenarioKMInnen(browser, basis, cfg)); }
+async function szenarioKMInnen(browser, basis, cfg) {
+  const H = zeile(3, '2026-10-10', { hauptbeschwerde: 'ALT-HUEFTE', ist_aktuell: true, geprueft_am: '2026-10-11T08:00:00Z' });
+  const rows = [zeile(1, '2026-09-01', { hauptbeschwerde: 'ALT-SCHULTER', geprueft_am: '2026-09-02T08:00:00Z' }), zeile(2, '2026-10-05', { form_version: 2 }), H];
+  const id1 = rows[0].id; const id3 = H.id;
+  const o = await frisch(browser, basis, cfg, 'KM', { schreiben: true, anamnese: rows }); const page = o.page;
+  await beUebersicht(page);
+  pruefe('KM · nach „alt → neue Fassung (form_version 2) → alt mit anderem Text" stehen beide Bisherigen Beschwerden in der Liste', (await page.locator(`#anamListe [data-anam-auswahl="${id1}"]`).count()) === 1 && (await page.locator(`#anamListe [data-anam-auswahl="${id3}"]`).count()) === 1 && (await punktNamen(page)).filter((n) => n === 'Bisherige Beschwerde').length === 2, (await punktNamen(page)).join('|'));
+  pruefe('KM · gewählt ist die jüngere (Hüfte), Inhalt je Kennung eigen', /ALT-HUEFTE/.test(await kartenDl(page)) && (await (async () => { await page.locator(`#anamListe [data-anam-auswahl="${id1}"]`).click(); return /ALT-SCHULTER/.test(await kartenDl(page)) && !/ALT-HUEFTE/.test(await kartenDl(page)); })()));
+  await page.locator('#anamBeschwerdeKarte [data-anam-be="status"]').click(); await page.waitForTimeout(900);
+  const bz = await beZeilen(page);
+  pruefe('KM · nur die gewählte (Schulter) wird abgeschlossen: eine status-Zeile mit ihrer Kennung, die andere bleibt aktiv, anamnese unberührt', bz.length === 1 && bz[0].art === 'status' && bz[0].beschwerde_id === id1 && (await schreibenAnamnese(page)).length === 0
+    && (await page.locator('#anamListe summary', { hasText: 'Abgeschlossen (1)' }).count()) === 1 && (await page.locator(`#anamListe > .anam-punkte [data-anam-auswahl="${id3}"], #anamListe [data-anam-auswahl="${id3}"]`).count()) === 1, JSON.stringify(bz));
+  pruefe('KM · keine Seitenfehler', !o.protokoll.seitenfehler.length, o.protokoll.seitenfehler.join('|'));
+  await ende(o);
+}
+
+// ── KK: echter Kiosk mit Beschwerden ────────────────────────────────────────
+const KNIE_MARKER = 'KNIE-GEHEIM-EINTRAG';
+const kneeRows = (() => {
+  const b = 'c0000000-0000-4000-8000-0000000000b1';
+  const z = (n, art, datum, daten) => ({ id: `c0000000-0000-4000-8000-0000000000${n}`, owner_id: OWNER, lead_id: PAT_A, beschwerde_id: b, art, datum, daten,
+    quelle: 'praxis', ersetzt: null, lfd: n - 10, created_at: `${datum}T08:00:00Z`, created_by: OWNER, geprueft_am: `${datum}T08:30:00Z` });
+  return [z(11, 'zuordnung', '2026-10-10', { region: 'Knie', seite: 'links', bezeichnung: '' }), z(12, 'angaben', '2026-10-10', { hauptbeschwerde: KNIE_MARKER, schmerz_skala: 6 })];
+})();
+const kioskKarten = (page) => page.evaluate(() => {
+  const k = [...document.querySelectorAll('[data-anam-teil="beschwerde"]')];
+  const nichtLeer = [];
+  for (const c of k) for (const e of c.querySelectorAll('input,textarea,select')) {
+    if (e.type === 'checkbox' || e.type === 'radio') { if (e.checked) nichtLeer.push(`${e.name || e.id}=an`); }
+    else if (e.type !== 'range' && e.type !== 'hidden' && String(e.value).trim() !== '') nichtLeer.push(`${e.id || e.name}=${String(e.value).slice(0, 20)}`);
+  }
+  return { n: k.length, sichtbar: k.filter((c) => c.getClientRects().length).length, nichtLeer };
+});
+const kioskLeck = async (page, was) => {
+  const m = await leckSeite(page, [NOTIZ, ALT, KNIE_MARKER, 'Knie links', 'Bisherige Beschwerde', 'Neue Beschwerde', 'Für alle Beschwerden', 'Abgeschlossen (', 'anam-punkt', ...UI_MARKER]);
+  const ganz = await page.evaluate((x) => document.body.textContent.includes(x), KNIE_MARKER);
+  const hosts = await page.evaluate(() => ['anamListe', 'anamBeschwerdeKarte'].filter((id) => document.getElementById(id).innerHTML.trim() !== ''));
+  pruefe(`KK · ${was}: Beschwerdenliste, frühere Angaben und Notizen nicht im DOM`, !m.gefunden.length && !m.hosts.length && !hosts.length && !ganz, `${m.gefunden.join(', ')} ${m.hosts.join(',')} ${hosts.join(',')} ganzeSeite=${ganz}`);
+};
+async function szenarioKK(browser, basis, cfg) { await nurMitTabelle(() => szenarioKKInnen(browser, basis, cfg)); }
+async function szenarioKKInnen(browser, basis, cfg) {
+  // KK1 · Start mit ungespeichertem Entwurf, Kiosk-DOM, Patient speichert
+  let o = await frisch(browser, basis, cfg, 'KK1', { schreiben: true, beZeilen: kneeRows });
+  let page = o.page;
+  await beUebersicht(page);
+  pruefe('KK1 · Vorbedingung: Knie links ist gewählt', /Knie links/.test(await page.locator('#anamListe .anam-punkt[aria-pressed="true"]').innerText()));
+  await page.locator('[data-anam-be="neu"]').click(); await page.locator('#anamBe_hauptbeschwerde').fill('Entwurf vor dem Kiosk');
+  await page.locator('#kioskStartBtn').click();
+  pruefe('KK1 · ungespeicherter Beschwerde-Entwurf: Hinweis, Kiosk startet nicht, keine PIN-Anfrage', (await warteToast(page, /eine Beschwerde sind noch nicht gespeichert/)) && !(await sichtbar(page, '#kioskOverlay')) && o.pin.length === 0, o.pin.join(','));
+  await page.locator('[data-anam-be="abbrechen"]').click(); await page.locator('#confirmModal').waitFor({ state: 'visible' }); await page.locator('#confirmModalOk').click();
+  await page.locator('#anamBeschwerdeKarte .anam-detail-kopf').waitFor({ state: 'visible' });
+  await kioskStart(page); await page.locator('#anamBogen').waitFor({ state: 'visible' });
+  const kk = await kioskKarten(page);
+  pruefe('KK1 · Kiosk: die drei Beschwerde-Karten sichtbar und leer', kk.n === 3 && kk.sichtbar === 3 && !kk.nichtLeer.length, JSON.stringify(kk));
+  pruefe('KK1 · Kiosk: Hauptbeschwerde leer, Schmerz „–"', (await page.locator('#anamHauptbeschwerde').inputValue()) === '' && (await page.locator('#anamSkalaVal').innerText()).trim() === '–');
+  await kioskLeck(page, 'Kiosk');
+  for (const sel of [...NICHT_IM_KIOSK, '#anamListe', '#anamBeschwerdeKarte']) pruefe(`KK1 · im Kiosk nicht sichtbar: ${sel}`, !(await sichtbar(page, sel)));
+  pruefe('KK1 · Notizfeld leer', (await page.locator('#anamNotizen').inputValue()) === '');
+  await ueberlaufUndZiele(page, 'Kiosk mit Beschwerde-Karten'); await bild(page, 'KK1', 'kiosk');
+  await page.locator('#anamHauptbeschwerde').fill('Kiosk meldet Nackenschmerz');
+  await page.locator('#anamSaveBtn').click(); await page.locator('#anamDanke').waitFor({ state: 'visible' });
+  const wr = (await fixtureLog(page)).writes.filter((x) => ['anamnese_beschwerden', 'anamnese'].includes(x.tabelle));
+  pruefe('KK1 · Reihenfolge: zuerst Beschwerde, dann Anamnese', wr.length === 2 && wr[0].tabelle === 'anamnese_beschwerden' && wr[0].art === 'insert' && wr[1].tabelle === 'anamnese' && wr[1].art === 'insert', JSON.stringify(wr.map((x) => x.tabelle)));
+  const b0 = [].concat(wr[0]?.daten || [])[0] || {};
+  pruefe('KK1 · Beschwerde-Insert: Angaben, Quelle kiosk, Datum heute, Text', b0.art === 'angaben' && b0.quelle === 'kiosk' && b0.datum === heuteTag && b0.daten?.hauptbeschwerde === 'Kiosk meldet Nackenschmerz' && b0.beschwerde_id && b0.beschwerde_id !== kneeRows[0].beschwerde_id, JSON.stringify(b0));
+  const a0 = wr[1]?.daten || {};
+  pruefe('KK1 · Anamnese-Insert: Quelle kiosk, form_version 2, Beschwerdespalten leer', a0.quelle === 'kiosk' && a0.form_version === 2 && ['hauptbeschwerde', 'beschwerde_seit', 'beschwerde_verlauf', 'schmerz_skala', 'schmerz_art', 'diagnose', 'arzt_name', 'arzt_nummer', 'rezept_sitzungen'].every((f) => a0[f] == null), JSON.stringify(a0));
+  await kioskLeck(page, 'Danke-Bildschirm');
+  pruefe('KK1 · Danke: Eingabe nicht mehr im DOM', !(await leckSeite(page, ['Kiosk meldet Nackenschmerz'])).gefunden.length);
+  await pinEnde(page);
+  await punkt(page, 'Angabe vom').first().waitFor({ state: 'visible' });
+  pruefe('KK1 · Praxis: eigene Beschwerde neben Knie links, als ungeprüft gekennzeichnet', (await punkt(page, 'Angabe vom').count()) === 1 && (await punkt(page, 'Knie links').count()) === 1 && /ungeprüft/.test(await punkt(page, 'Angabe vom').innerText()), (await punktNamen(page)).join('|'));
+  await punkt(page, 'Angabe vom').click();
+  pruefe('KK1 · Herkunft: vom Patienten (Kiosk), ungeprüft; Hinweis ohne Körperregion', /vom Patienten \(Kiosk\)/.test(await page.locator('#anamBeHerkunft').innerText()) && /ungeprüft/.test(await page.locator('#anamBeHerkunft').innerText()) && /keiner Körperregion/.test(await page.locator('#anamBeschwerdeKarte').innerText()));
+  await bild(page, 'KK1', 'praxis-ungeprueft');
+  const lesenP = (await beLesen(page));
+  await page.evaluate(() => { window.__beUpdFehler = 1; });
+  await page.locator('[data-anam-be="pruefen"]').click();
+  pruefe('KK1 · „Als geprüft markieren" scheitert: Meldung, Beschwerden neu geladen, Eintrag bleibt ungeprüft', (await warteToast(page, /Fixture: Update fehlgeschlagen|Fehlgeschlagen/)) && (await beLesen(page)) > lesenP && await sichtbar(page, '[data-anam-be="pruefen"]'));
+  await page.locator('[data-anam-be="pruefen"]').click(); await page.waitForFunction(() => !document.querySelector('[data-anam-be="pruefen"]'));
+  const upd = (await schreibenBe(page)).filter((x) => x.art === 'update');
+  pruefe('KK1 · „Als geprüft markieren": zweiter Versuch gelingt, Eintrag geprüft, Kennzeichnung weg', upd.length === 2 && !!upd[1].daten?.geprueft_am && (await beZeilen(page)).filter((r) => r.quelle === 'kiosk').every((r) => r.geprueft_am) && !/ungeprüft/.test(await punkt(page, 'Angabe vom').innerText()));
+  await page.locator('[data-anam-be="zuordnung"]').click();
+  await page.locator('#anamBeRegion').selectOption('Schulter'); await page.locator('#anamBeSeite').selectOption('beidseits');
+  await beSpeichern(page); await beFertig(page);
+  const bz = await beZeilen(page);
+  pruefe('KK1 · Körperregion zuordnen: Titel „Schulter beidseits", Angabe bleibt vom Kiosk', (await kartenTitel(page)) === 'Schulter beidseits' && bz.at(-1).art === 'zuordnung' && bz.at(-1).quelle === 'praxis' && bz.filter((r) => r.art === 'angaben' && r.quelle === 'kiosk').length === 1);
+  pruefe('KK1 · Knie links unverändert (zwei Zeilen)', bz.filter((r) => r.beschwerde_id === kneeRows[0].beschwerde_id).length === 2);
+  pruefe('KK1 · keine Seitenfehler', !o.protokoll.seitenfehler.length, o.protokoll.seitenfehler.join('|'));
+  await ende(o);
+
+  // KK2 · Anamnese-INSERT schlägt einmal fehl
+  o = await frisch(browser, basis, cfg, 'KK2', { schreiben: true }); page = o.page;
+  await beUebersicht(page);
+  const anVor = (await page.evaluate(() => window.__anamZeilen())).length;
+  await kioskStart(page); await page.locator('#anamBogen').waitFor({ state: 'visible' });
+  await page.locator('#anamHauptbeschwerde').fill('Kiosk Versuch');
+  await page.evaluate(() => { window.__anamInsFehler = 1; });
+  await page.locator('#anamSaveBtn').click();
+  pruefe('KK2 · Anamnese-Insert scheitert: Meldung, kein Danke, Bogen bleibt', (await warteToast(page, /Noch nicht alles gespeichert/)) && !(await sichtbar(page, '#anamDanke')) && (await sichtbar(page, '#anamBogen')) && (await page.locator('#anamHauptbeschwerde').inputValue()) === 'Kiosk Versuch');
+  pruefe('KK2 · Beschwerde ist schon gespeichert (eine Gruppe), Anamnese nicht', (await beZeilen(page)).length === 1 && (await page.evaluate(() => window.__anamZeilen())).length === anVor);
+  await page.waitForFunction(() => !document.getElementById('anamSaveBtn').disabled);
+  await page.locator('#anamSaveBtn').click(); await page.locator('#anamDanke').waitFor({ state: 'visible' });
+  const be2 = await beZeilen(page);
+  pruefe('KK2 · erneutes Speichern: Danke, weiter genau eine Beschwerde-Zeile (keine Dublette), eine neue Anamnese', be2.length === 1 && (await page.evaluate(() => window.__anamZeilen())).length === anVor + 1 && (await schreibenBe(page)).filter((x) => x.art === 'insert').length === 2, `${be2.length}`);
+  await pinEnde(page);
+  await ende(o);
+
+  // KK3 · Kiosk-Abbruch mit Entwurf, danach speichert die Praxis
+  o = await frisch(browser, basis, cfg, 'KK3', { schreiben: true }); page = o.page;
+  await beUebersicht(page);
+  await kioskStart(page); await page.locator('#anamBogen').waitFor({ state: 'visible' });
+  await page.locator('#anamHauptbeschwerde').fill('Kiosk-Entwurf Beschwerde');
+  await pinEnde(page); await page.waitForTimeout(500);
+  const ka = await kioskKarten(page);
+  pruefe('KK3 · nach Abbruch: Bogen offen, Entwurf bleibt, Beschwerde-Karten bleiben sichtbar (Kiosk-Entwurf)', (await sichtbar(page, '#anamBogen')) && (await page.locator('#anamHauptbeschwerde').inputValue()) === 'Kiosk-Entwurf Beschwerde' && ka.sichtbar === 3, JSON.stringify(ka));
+  pruefe('KK3 · Abgleich Pflicht: Zeile sichtbar, nicht gesetzt; Notizen wieder im Feld', (await sichtbar(page, '#anamAbgleichZeile')) && !(await page.locator('#anamAbgleich').isChecked()) && (await page.locator('#anamNotizen').inputValue()) === NOTIZ);
+  await page.locator('#anamSaveBtn').click(); await page.waitForTimeout(500);
+  pruefe('KK3 · ohne Abgleich: nichts gespeichert (weder Beschwerde noch Anamnese)', (await schreibenBe(page)).length === 0 && (await schreibenAnamnese(page)).length === 0);
+  await page.locator('#anamAbgleich').check(); await page.locator('#anamSaveBtn').click(); await warteAnsicht(page, 'uebersicht');
+  const w3 = (await fixtureLog(page)).writes.filter((x) => ['anamnese_beschwerden', 'anamnese'].includes(x.tabelle));
+  const b3 = [].concat(w3[0]?.daten || [])[0] || {};
+  pruefe('KK3 · Praxis speichert: Beschwerde zuerst, Quelle praxis, dann Anamnese, Quelle praxis', w3.length === 2 && w3[0].tabelle === 'anamnese_beschwerden' && b3.quelle === 'praxis' && b3.daten?.hauptbeschwerde === 'Kiosk-Entwurf Beschwerde' && w3[1].daten?.quelle === 'praxis' && w3[1].daten?.hauptbeschwerde == null, JSON.stringify(w3.map((x) => x.tabelle)));
+  pruefe('KK3 · Beschwerde danach in der Liste, von der Praxis geprüft erfasst', (await punkt(page, 'Angabe vom').count()) === 1 && !/ungeprüft/.test(await punkt(page, 'Angabe vom').innerText()), (await punktNamen(page)).join('|'));
+  pruefe('KK3 · keine Seitenfehler', !o.protokoll.seitenfehler.length, o.protokoll.seitenfehler.join('|'));
+  await ende(o);
+
+  // KK0 · „Neuer Eintrag" übernimmt Diagnose und Arzt nur aus GEPRÜFTEN Einträgen (neu)
+  const bid = 'c0000000-0000-4000-8000-0000000000b2';
+  const zz = (n, art, datum, daten, extra = {}) => ({ id: `c0000000-0000-4000-8000-0000000000${n}`, owner_id: OWNER, lead_id: PAT_A, beschwerde_id: bid, art, datum, daten,
+    quelle: 'praxis', ersetzt: null, lfd: n, created_at: `${datum}T08:00:00Z`, created_by: OWNER, geprueft_am: `${datum}T08:30:00Z`, ...extra });
+  o = await frisch(browser, basis, cfg, 'KK0', { schreiben: true, beZeilen: [zz(21, 'zuordnung', '2026-10-01', { region: 'LWS', seite: '', bezeichnung: '' }),
+    zz(22, 'angaben', '2026-10-01', { hauptbeschwerde: 'geprüft', diagnose: 'DIAG-GEPRUEFT', arzt_name: 'Dr. Muster' }),
+    zz(23, 'angaben', '2026-10-12', { hauptbeschwerde: 'vom Kiosk', diagnose: 'DIAG-KIOSK-UNGEPRUEFT', arzt_name: 'Dr. Kiosk' }, { quelle: 'kiosk', geprueft_am: null })] }); page = o.page;
+  await beUebersicht(page);
+  await page.locator('[data-anam-be="eintrag"]').click();
+  pruefe('KK0 · Neuer Eintrag: Diagnose und Arzt aus dem geprüften Eintrag, nicht aus dem ungeprüften Kiosk-Eintrag', (await page.locator('#anamBe_diagnose').inputValue()) === 'DIAG-GEPRUEFT' && (await page.locator('#anamBe_arzt_name').inputValue()) === 'Dr. Muster', `${await page.locator('#anamBe_diagnose').inputValue()} / ${await page.locator('#anamBe_arzt_name').inputValue()}`);
+  await ende(o);
+
+  // KK4 · Kiosk: Rezept-Sitzungen über 999 werden vor dem Senden abgelehnt (neu)
+  o = await frisch(browser, basis, cfg, 'KK4', { schreiben: true }); page = o.page;
+  await beUebersicht(page);
+  await kioskStart(page); await page.locator('#anamBogen').waitFor({ state: 'visible' });
+  await page.locator('#anamHauptbeschwerde').fill('Kiosk Rezept zu hoch'); await page.locator('#anamRezeptSitzungen').fill('1000');
+  await page.locator('#anamSaveBtn').click();
+  pruefe('KK4 · Rezept-Sitzungen 1000: Hinweis „0 bis 999", nichts gespeichert, kein Danke', (await warteToast(page, /von 0 bis 999/)) && (await schreibenBe(page)).length === 0 && (await schreibenAnamnese(page)).length === 0 && !(await sichtbar(page, '#anamDanke')));
+  await ende(o);
+
+  // KK5 · Anamnese-Insert scheitert nach gespeicherter Beschwerde; Beschwerde wird geleert: Speichern gesperrt (neu)
+  o = await frisch(browser, basis, cfg, 'KK5', { schreiben: true }); page = o.page;
+  await beUebersicht(page);
+  await kioskStart(page); await page.locator('#anamBogen').waitFor({ state: 'visible' });
+  await page.locator('#anamHauptbeschwerde').fill('Kiosk bleibt gueltig');
+  await page.evaluate(() => { window.__anamInsFehler = 1; });
+  await page.locator('#anamSaveBtn').click(); await warteToast(page, /Noch nicht alles gespeichert/);
+  await page.waitForFunction(() => !document.getElementById('anamSaveBtn').disabled);
+  await page.locator('#anamHauptbeschwerde').fill('');
+  const anVor5 = (await schreibenAnamnese(page)).length; const beVor5 = (await schreibenBe(page)).length;
+  await page.locator('#anamSaveBtn').click();
+  pruefe('KK5 · Beschwerde nach Teil-Speichern geleert: Speichern gesperrt (Hinweis ans Praxisteam), keine weiteren Schreibversuche', (await warteToast(page, /Bitte geben Sie das Tablet an das Praxisteam/)) && (await schreibenAnamnese(page)).length === anVor5 && (await schreibenBe(page)).length === beVor5 && !(await sichtbar(page, '#anamDanke')));
+  await page.locator('#anamHauptbeschwerde').fill('Kiosk bleibt gueltig');
+  await page.locator('#anamSaveBtn').click(); await page.locator('#anamDanke').waitFor({ state: 'visible' });
+  pruefe('KK5 · Text wieder eingetragen: Speichern gelingt, weiter genau eine Beschwerde', (await beZeilen(page)).length === 1);
+  await pinEnde(page);
+  await ende(o);
+
+  // KK6 · Antwort verloren, dann Beschwerde geleert: ebenfalls gesperrt (neu)
+  o = await frisch(browser, basis, cfg, 'KK6', { schreiben: true }); page = o.page;
+  await beUebersicht(page);
+  await kioskStart(page); await page.locator('#anamBogen').waitFor({ state: 'visible' });
+  await page.locator('#anamHauptbeschwerde').fill('Kiosk Antwort verloren');
+  await page.evaluate(() => { window.__beVerloren = 1; });
+  await page.locator('#anamSaveBtn').click(); await warteToast(page, /Noch nicht gespeichert/);
+  await page.waitForFunction(() => !document.getElementById('anamSaveBtn').disabled);
+  await page.locator('#anamHauptbeschwerde').fill('');
+  const w6 = (await schreibenAnamnese(page)).length;
+  await page.locator('#anamSaveBtn').click();
+  pruefe('KK6 · unklarer Versuch, dann geleert: Speichern gesperrt, keine Anamnese geschrieben', (await warteToast(page, /Bitte geben Sie das Tablet an das Praxisteam/)) && (await schreibenAnamnese(page)).length === w6 && w6 === 0);
+  await ende(o);
+}
+
 const server = await starteServer();
 const browser = await starteBrowser();
 try {
   for (const breite of [390, 1440, 2560]) for (const theme of ['hell', 'dunkel']) for (const design of ['alt', 'neu']) {
     if (breite === 2560 && theme === 'dunkel') continue;   // breiter Monitor: ein Farbschema genügt
-    if (process.env.ANAM_NUR) continue;   // Einzelläufe nur für die Zusatzszenarien
+    if (process.env.ANAM_NUR && !process.env.ANAM_NUR.split(',').includes('lauf')) continue;   // Einzelläufe nur für die Zusatzszenarien
     await lauf(browser, server.basis, { breite, theme, design });
   }
   for (const cfg of [{ breite: 1440, theme: 'hell', design: 'alt' }, { breite: 390, theme: 'dunkel', design: 'neu' }]) {
     for (const [name, fn] of [['A', szenarioA], ['B', szenarioB], ['B2', szenarioB2], ['C', szenarioC], ['E', szenarioE], ['E7', szenarioE7], ['R', szenarioR]]) {
+      if (process.env.ANAM_NUR && !process.env.ANAM_NUR.split(',').includes(name)) continue;
+      try { await fn(browser, server.basis, cfg); } catch (e) {
+        pruefe(`Szenario ${name} ohne Ausnahme`, false, String(e.message || e).split('\n')[0]);
+      }
+    }
+  }
+  // Neue Beschwerden (Tabelle vorhanden): dunkel/alt/390, hell/neu/1440, hell/alt/2560
+  for (const cfg of [{ breite: 390, theme: 'dunkel', design: 'alt' }, { breite: 1440, theme: 'hell', design: 'neu' }, { breite: 2560, theme: 'hell', design: 'alt' }]) {
+    for (const [name, fn] of [['K', szenarioK], ['KM', szenarioKM], ['KK', szenarioKK]]) {
       if (process.env.ANAM_NUR && !process.env.ANAM_NUR.split(',').includes(name)) continue;
       try { await fn(browser, server.basis, cfg); } catch (e) {
         pruefe(`Szenario ${name} ohne Ausnahme`, false, String(e.message || e).split('\n')[0]);

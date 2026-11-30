@@ -32,6 +32,7 @@ export const KATEGORIE_TABELLEN = {
     'podologie_empfangsnachweise',
     'patient_dokumente',
     'physio_befunde',
+    'anamnese_beschwerden',
   ],
   einwilligung: ['patient_consents'],
   beleg: ['invoices', 'ausfallrechnungen', 'abrechnung', 'abrechnung_zeile', 'abrechnung_uebermittlung', 'zuzahlung_befreiung', 'prescription_session_abrechnungsanspruch'],

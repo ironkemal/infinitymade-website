@@ -3,20 +3,20 @@
 -- PURPOSE: Catalog definitions for RLS flags, policies, functions, procedures, triggers, indexes, and ACLs.
 --
 -- ENVIRONMENT:        saas
--- LAST MIGRATION:     0137_booking_request_dokument
--- EXPORTED AT:        2026-11-30T15:34:25.000Z
+-- LAST MIGRATION:     0138_anamnese_beschwerden
+-- EXPORTED AT:        2026-11-30T21:33:07.000Z
 -- ERZEUGT AM:         2026-11-30
 -- POSTGRESQL VERSION: 17.6
 --
 -- COUNTS SUMMARY (SCOPE: schema-zaehler.js):
---   public_tables:       110
---   table_columns:       1601
+--   public_tables:       111
+--   table_columns:       1617
 --   view_columns:        37
 --   matview_columns:     0
---   rls_policies:        197
---   functions:           161
---   triggers:            188
---   indexes:             380
+--   rls_policies:        200
+--   functions:           164
+--   triggers:            193
+--   indexes:             385
 --   auth_triggers:       1
 --   publication_tables:  8
 --   extensions:          9
@@ -32,7 +32,7 @@
 -- ----------------------------------------------------------------------------
 -- PUBLICATIONS:
 --   Publication: "supabase_realtime" (all_tables: false, tables: [public.bookings])
---   Publication: "supabase_realtime_messages_publication" (all_tables: false, tables: [realtime.messages_2026_11_24, realtime.messages_2026_11_25, realtime.messages_2026_11_26, realtime.messages_2026_11_27, realtime.messages_2026_11_28, realtime.messages_2026_11_29, realtime.messages_2026_11_30])
+--   Publication: "supabase_realtime_messages_publication" (all_tables: false, tables: [realtime.messages_2026_11_27, realtime.messages_2026_11_28, realtime.messages_2026_11_29, realtime.messages_2026_11_30, realtime.messages_2026_12_01, realtime.messages_2026_12_02, realtime.messages_2026_12_03])
 
 -- AUTH NON-INTERNAL TRIGGERS (OUTSIDE PUBLIC INVENTORY — REFERENCE ONLY):
 --   Trigger: "on_auth_user_created" ON auth."users" (enabled: O)
@@ -123,6 +123,8 @@ ALTER TABLE public.aerzte ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.ai_audit_log ENABLE ROW LEVEL SECURITY;
 -- FORCE ROW LEVEL SECURITY: false
 ALTER TABLE public.anamnese ENABLE ROW LEVEL SECURITY;
+-- FORCE ROW LEVEL SECURITY: false
+ALTER TABLE public.anamnese_beschwerden ENABLE ROW LEVEL SECURITY;
 -- FORCE ROW LEVEL SECURITY: false
 ALTER TABLE public.applications ENABLE ROW LEVEL SECURITY;
 -- FORCE ROW LEVEL SECURITY: false
@@ -482,6 +484,33 @@ CREATE POLICY anamnese_owner_and_team_update ON public.anamnese
   WITH CHECK (((owner_id = auth.uid()) OR (owner_id = ( SELECT profiles.owner_id
    FROM profiles
   WHERE (profiles.id = auth.uid())))));
+
+CREATE POLICY anamnese_beschwerden_owner_and_team_insert ON public.anamnese_beschwerden
+  AS PERMISSIVE
+  FOR INSERT
+  TO authenticated
+  WITH CHECK (((owner_id = ( SELECT auth.uid() AS uid)) OR (owner_id = ( SELECT p.owner_id
+   FROM profiles p
+  WHERE (p.id = ( SELECT auth.uid() AS uid))))));
+
+CREATE POLICY anamnese_beschwerden_owner_and_team_select ON public.anamnese_beschwerden
+  AS PERMISSIVE
+  FOR SELECT
+  TO authenticated
+  USING (((owner_id = ( SELECT auth.uid() AS uid)) OR (owner_id = ( SELECT p.owner_id
+   FROM profiles p
+  WHERE (p.id = ( SELECT auth.uid() AS uid))))));
+
+CREATE POLICY anamnese_beschwerden_owner_and_team_update ON public.anamnese_beschwerden
+  AS PERMISSIVE
+  FOR UPDATE
+  TO authenticated
+  USING (((owner_id = ( SELECT auth.uid() AS uid)) OR (owner_id = ( SELECT p.owner_id
+   FROM profiles p
+  WHERE (p.id = ( SELECT auth.uid() AS uid))))))
+  WITH CHECK (((owner_id = ( SELECT auth.uid() AS uid)) OR (owner_id = ( SELECT p.owner_id
+   FROM profiles p
+  WHERE (p.id = ( SELECT auth.uid() AS uid))))));
 
 CREATE POLICY "Users can insert own applications" ON public.applications
   AS PERMISSIVE
@@ -2178,6 +2207,158 @@ END;
 $function$
 ;
 ALTER FUNCTION public.aerzte_touch_updated_at() OWNER TO postgres;
+
+CREATE OR REPLACE FUNCTION public.anamnese_beschwerden_loeschen_gesperrt()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+BEGIN
+  RAISE EXCEPTION 'anamnese_beschwerden: physisches Loeschen verboten (Aufbewahrungspflicht nach § 630f BGB)'
+    USING ERRCODE = 'check_violation';
+END;
+$function$
+;
+ALTER FUNCTION public.anamnese_beschwerden_loeschen_gesperrt() OWNER TO postgres;
+
+CREATE OR REPLACE FUNCTION public.anamnese_beschwerden_pruefen()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+DECLARE
+  v_owner   uuid;
+  v_erlaubt text[];
+  v_zahl    numeric;
+BEGIN
+  -- Vom Server, nie vom Client.
+  NEW.created_at := now();
+  NEW.created_by := coalesce(auth.uid(), NEW.created_by);
+
+  -- Form vor Inhalt; keine Meldung nennt den Inhalt der Zeile. NULL zuerst: die Vergleiche unten waeren sonst NULL.
+  IF num_nulls(NEW.id, NEW.owner_id, NEW.lead_id, NEW.beschwerde_id, NEW.art, NEW.datum, NEW.daten,
+               NEW.quelle, NEW.form_version) > 0 THEN
+    RAISE EXCEPTION 'anamnese_beschwerden: Pflichtfeld fehlt' USING ERRCODE = 'check_violation';
+  END IF;
+  IF NEW.art NOT IN ('angaben', 'zuordnung', 'status') THEN
+    RAISE EXCEPTION 'anamnese_beschwerden: unbekannte Art' USING ERRCODE = 'check_violation';
+  END IF;
+  IF NEW.quelle NOT IN ('praxis', 'kiosk') OR (NEW.quelle = 'kiosk' AND NEW.art <> 'angaben') THEN
+    RAISE EXCEPTION 'anamnese_beschwerden: Quelle nicht zulaessig' USING ERRCODE = 'check_violation';
+  END IF;
+  IF NEW.datum NOT BETWEEN '1900-01-01' AND (now() AT TIME ZONE 'Europe/Berlin')::date THEN
+    RAISE EXCEPTION 'anamnese_beschwerden: Datum ungueltig oder in der Zukunft' USING ERRCODE = 'check_violation';
+  END IF;
+  IF jsonb_typeof(NEW.daten) IS DISTINCT FROM 'object' OR octet_length(NEW.daten::text) > 16384 THEN
+    RAISE EXCEPTION 'anamnese_beschwerden: daten ungueltig oder zu gross' USING ERRCODE = 'check_violation';
+  END IF;
+
+  v_erlaubt := CASE NEW.art
+    WHEN 'zuordnung' THEN ARRAY['region', 'seite', 'bezeichnung']
+    WHEN 'status'    THEN ARRAY['status']
+    ELSE ARRAY['hauptbeschwerde', 'beschwerde_seit', 'beschwerde_verlauf', 'schmerz_skala', 'schmerz_art',
+               'diagnose', 'arzt_name', 'arzt_nummer', 'rezept_sitzungen'] END;
+  IF NEW.daten = '{}'::jsonb OR EXISTS (
+    SELECT 1 FROM jsonb_each(NEW.daten) AS e(schluessel, wert)
+     WHERE NOT (e.schluessel = ANY (v_erlaubt))
+        OR jsonb_typeof(e.wert) <> CASE WHEN e.schluessel IN ('schmerz_skala', 'rezept_sitzungen') THEN 'number' ELSE 'string' END
+        OR (NEW.art = 'angaben' AND btrim(e.wert #>> '{}') = '')
+  ) THEN
+    RAISE EXCEPTION 'anamnese_beschwerden: daten enthalten leere, unbekannte oder falsch typisierte Felder'
+      USING ERRCODE = 'check_violation';
+  END IF;
+
+  IF NEW.art = 'angaben' THEN
+    v_zahl := (NEW.daten ->> 'schmerz_skala')::numeric;
+    IF v_zahl IS NOT NULL AND (v_zahl <> trunc(v_zahl) OR v_zahl < 0 OR v_zahl > 10) THEN
+      RAISE EXCEPTION 'anamnese_beschwerden: Schmerzwert ungueltig' USING ERRCODE = 'check_violation';
+    END IF;
+    v_zahl := (NEW.daten ->> 'rezept_sitzungen')::numeric;
+    IF v_zahl IS NOT NULL AND (v_zahl <> trunc(v_zahl) OR v_zahl < 0 OR v_zahl > 999) THEN
+      RAISE EXCEPTION 'anamnese_beschwerden: Rezept-Sitzungen ungueltig' USING ERRCODE = 'check_violation';
+    END IF;
+    IF NEW.daten ? 'beschwerde_verlauf'
+       AND NEW.daten ->> 'beschwerde_verlauf' NOT IN ('konstant', 'zunehmend', 'abnehmend', 'wechselnd') THEN
+      RAISE EXCEPTION 'anamnese_beschwerden: Verlauf ungueltig' USING ERRCODE = 'check_violation';
+    END IF;
+  ELSIF NEW.art = 'zuordnung' THEN
+    IF btrim(coalesce(NEW.daten ->> 'region', '')) = ''
+       OR coalesce(NEW.daten ->> 'seite', '') NOT IN ('', 'links', 'rechts', 'beidseits') THEN
+      RAISE EXCEPTION 'anamnese_beschwerden: Zuordnung ungueltig' USING ERRCODE = 'check_violation';
+    END IF;
+  ELSIF NEW.daten ->> 'status' NOT IN ('aktiv', 'abgeschlossen') THEN
+    RAISE EXCEPTION 'anamnese_beschwerden: Status ungueltig' USING ERRCODE = 'check_violation';
+  END IF;
+
+  -- Zugehoerigkeit: fremd und nicht vorhanden ergeben dieselbe Meldung.
+  SELECT l.owner_id INTO v_owner FROM public.leads l WHERE l.id = NEW.lead_id;
+  IF v_owner IS DISTINCT FROM NEW.owner_id THEN
+    RAISE EXCEPTION 'anamnese_beschwerden: lead_id gehoert nicht zum Mandanten' USING ERRCODE = 'check_violation';
+  END IF;
+  IF NEW.business_id IS NOT NULL THEN
+    SELECT b.owner_id INTO v_owner FROM public.businesses b WHERE b.id = NEW.business_id;
+    IF v_owner IS DISTINCT FROM NEW.owner_id THEN
+      RAISE EXCEPTION 'anamnese_beschwerden: business_id gehoert nicht zum Mandanten' USING ERRCODE = 'check_violation';
+    END IF;
+  END IF;
+  IF EXISTS (SELECT 1 FROM public.anamnese_beschwerden b
+              WHERE b.owner_id = NEW.owner_id AND b.beschwerde_id = NEW.beschwerde_id AND b.lead_id <> NEW.lead_id) THEN
+    RAISE EXCEPTION 'anamnese_beschwerden: beschwerde_id gehoert zu einem anderen Patienten' USING ERRCODE = 'check_violation';
+  END IF;
+  -- Das Ziel muss schon da sein: Sonst koennten sich zwei Angaben in einem INSERT gegenseitig ersetzen.
+  -- Dass es zu Mandant, Patient und Beschwerde passt, erzwingt zusaetzlich der zusammengesetzte FK.
+  IF NEW.ersetzt IS NOT NULL AND (NEW.art <> 'angaben' OR NOT EXISTS (
+       SELECT 1 FROM public.anamnese_beschwerden b WHERE b.id = NEW.ersetzt AND b.art = 'angaben')) THEN
+    RAISE EXCEPTION 'anamnese_beschwerden: nur vorhandene Angaben koennen berichtigt werden' USING ERRCODE = 'check_violation';
+  END IF;
+
+  IF NEW.quelle = 'kiosk' THEN
+    NEW.geprueft_am  := NULL;
+    NEW.geprueft_von := NULL;
+  ELSE
+    NEW.geprueft_am  := now();
+    NEW.geprueft_von := NEW.created_by;
+  END IF;
+  RETURN NEW;
+END;
+$function$
+;
+ALTER FUNCTION public.anamnese_beschwerden_pruefen() OWNER TO postgres;
+
+CREATE OR REPLACE FUNCTION public.anamnese_beschwerden_unveraenderlich()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+DECLARE
+  v_frei text[] := ARRAY['geprueft_am', 'geprueft_von'];
+BEGIN
+  -- ON DELETE SET NULL der Fremdschluessel laeuft verschachtelt (Tiefe > 1): nur Wert -> NULL.
+  IF pg_trigger_depth() > 1 THEN
+    IF (to_jsonb(NEW) - ARRAY['business_id', 'created_by', 'geprueft_von'])
+         IS DISTINCT FROM (to_jsonb(OLD) - ARRAY['business_id', 'created_by', 'geprueft_von'])
+       OR (NEW.business_id  IS NOT NULL AND NEW.business_id  IS DISTINCT FROM OLD.business_id)
+       OR (NEW.created_by   IS NOT NULL AND NEW.created_by   IS DISTINCT FROM OLD.created_by)
+       OR (NEW.geprueft_von IS NOT NULL AND NEW.geprueft_von IS DISTINCT FROM OLD.geprueft_von) THEN
+      RAISE EXCEPTION 'anamnese_beschwerden ist unveraenderlich' USING ERRCODE = 'check_violation';
+    END IF;
+    RETURN NEW;
+  END IF;
+
+  IF (to_jsonb(NEW) - v_frei) IS DISTINCT FROM (to_jsonb(OLD) - v_frei) THEN
+    RAISE EXCEPTION 'anamnese_beschwerden ist unveraenderlich — Berichtigung nur als neue Zeile'
+      USING ERRCODE = 'check_violation';
+  END IF;
+  IF OLD.geprueft_am IS NOT NULL OR NEW.geprueft_am IS NULL THEN
+    RAISE EXCEPTION 'anamnese_beschwerden: pruefen ist nur einmal moeglich' USING ERRCODE = 'check_violation';
+  END IF;
+  NEW.geprueft_am  := now();
+  NEW.geprueft_von := auth.uid();
+  RETURN NEW;
+END;
+$function$
+;
+ALTER FUNCTION public.anamnese_beschwerden_unveraenderlich() OWNER TO postgres;
 
 CREATE OR REPLACE FUNCTION public.anamnese_unveraenderlich()
  RETURNS trigger
@@ -7809,6 +7990,16 @@ CREATE TRIGGER anamnese_versionieren_trg BEFORE INSERT ON anamnese FOR EACH ROW 
 
 CREATE TRIGGER trg_set_business_id BEFORE INSERT ON anamnese FOR EACH ROW EXECUTE FUNCTION set_business_id_default();
 
+CREATE TRIGGER anamnese_beschwerden_delete_gesperrt_trg BEFORE DELETE ON anamnese_beschwerden FOR EACH ROW EXECUTE FUNCTION anamnese_beschwerden_loeschen_gesperrt();
+
+CREATE TRIGGER anamnese_beschwerden_truncate_gesperrt_trg BEFORE TRUNCATE ON anamnese_beschwerden FOR EACH STATEMENT EXECUTE FUNCTION anamnese_beschwerden_loeschen_gesperrt();
+
+CREATE TRIGGER anamnese_beschwerden_unveraenderlich_trg BEFORE UPDATE ON anamnese_beschwerden FOR EACH ROW EXECUTE FUNCTION anamnese_beschwerden_unveraenderlich();
+
+CREATE TRIGGER trg_set_business_id BEFORE INSERT ON anamnese_beschwerden FOR EACH ROW EXECUTE FUNCTION set_business_id_default();
+
+CREATE TRIGGER trg_zz_anamnese_beschwerden_pruefen BEFORE INSERT ON anamnese_beschwerden FOR EACH ROW EXECUTE FUNCTION anamnese_beschwerden_pruefen();
+
 CREATE TRIGGER trg_attendance_updated_at BEFORE UPDATE ON attendance FOR EACH ROW EXECUTE FUNCTION update_attendance_updated_at();
 
 CREATE TRIGGER trg_ausfallrechnung_festschreibung BEFORE UPDATE ON ausfallrechnungen FOR EACH ROW EXECUTE FUNCTION ausfallrechnung_festschreibung();
@@ -8225,6 +8416,18 @@ CREATE UNIQUE INDEX anamnese_version_uidx ON anamnese USING btree (owner_id, pat
 CREATE INDEX idx_anamnese_business ON anamnese USING btree (business_id);
 
 CREATE INDEX idx_anamnese_patient ON anamnese USING btree (patient_id);
+
+-- Index anamnese_beschwerden_bezug_uq ON public.anamnese_beschwerden is enforced by constraint
+-- DDL: CREATE UNIQUE INDEX anamnese_beschwerden_bezug_uq ON anamnese_beschwerden USING btree (owner_id, lead_id, beschwerde_id, id);
+
+-- Index anamnese_beschwerden_pkey ON public.anamnese_beschwerden is enforced by constraint
+-- DDL: CREATE UNIQUE INDEX anamnese_beschwerden_pkey ON anamnese_beschwerden USING btree (id);
+
+CREATE INDEX idx_anamnese_beschwerden_business ON anamnese_beschwerden USING btree (business_id);
+
+CREATE INDEX idx_anamnese_beschwerden_lead ON anamnese_beschwerden USING btree (lead_id);
+
+CREATE INDEX idx_anamnese_beschwerden_patient ON anamnese_beschwerden USING btree (owner_id, lead_id, lfd);
 
 -- Index applications_pkey ON public.applications is enforced by constraint
 -- DDL: CREATE UNIQUE INDEX applications_pkey ON applications USING btree (id);
@@ -9051,6 +9254,8 @@ CREATE INDEX idx_zuzahlung_korrekturen_verordnung ON zuzahlung_korrekturen USING
 -- ACCESS CONTROL LISTS (ACL) & DEFAULT ACLS
 -- ----------------------------------------------------------------------------
 -- Structured documentation rows of all effective and default privileges.
+-- ACL: type=COLUMN schema=public object=anamnese_beschwerden column=geprueft_am grantee=authenticated privilege=UPDATE grantor=postgres grantable=NO
+-- ACL: type=COLUMN schema=public object=anamnese_beschwerden column=geprueft_von grantee=authenticated privilege=UPDATE grantor=postgres grantable=NO
 -- ACL: type=COLUMN schema=public object=businesses column=booking_slug grantee=anon privilege=SELECT grantor=postgres grantable=NO
 -- ACL: type=COLUMN schema=public object=businesses column=business_name grantee=anon privilege=SELECT grantor=postgres grantable=NO
 -- ACL: type=COLUMN schema=public object=businesses column=closed_days grantee=anon privilege=SELECT grantor=postgres grantable=NO
@@ -9381,6 +9586,12 @@ CREATE INDEX idx_zuzahlung_korrekturen_verordnung ON zuzahlung_korrekturen USING
 -- ACL: type=FUNCTION schema=public object=admin_top_tenants_by_rows() column=- grantee=service_role privilege=EXECUTE grantor=postgres grantable=NO
 -- ACL: type=FUNCTION schema=public object=aerzte_touch_updated_at() column=- grantee=postgres privilege=EXECUTE grantor=postgres grantable=NO
 -- ACL: type=FUNCTION schema=public object=aerzte_touch_updated_at() column=- grantee=service_role privilege=EXECUTE grantor=postgres grantable=NO
+-- ACL: type=FUNCTION schema=public object=anamnese_beschwerden_loeschen_gesperrt() column=- grantee=postgres privilege=EXECUTE grantor=postgres grantable=NO
+-- ACL: type=FUNCTION schema=public object=anamnese_beschwerden_loeschen_gesperrt() column=- grantee=service_role privilege=EXECUTE grantor=postgres grantable=NO
+-- ACL: type=FUNCTION schema=public object=anamnese_beschwerden_pruefen() column=- grantee=postgres privilege=EXECUTE grantor=postgres grantable=NO
+-- ACL: type=FUNCTION schema=public object=anamnese_beschwerden_pruefen() column=- grantee=service_role privilege=EXECUTE grantor=postgres grantable=NO
+-- ACL: type=FUNCTION schema=public object=anamnese_beschwerden_unveraenderlich() column=- grantee=postgres privilege=EXECUTE grantor=postgres grantable=NO
+-- ACL: type=FUNCTION schema=public object=anamnese_beschwerden_unveraenderlich() column=- grantee=service_role privilege=EXECUTE grantor=postgres grantable=NO
 -- ACL: type=FUNCTION schema=public object=anamnese_unveraenderlich() column=- grantee=postgres privilege=EXECUTE grantor=postgres grantable=NO
 -- ACL: type=FUNCTION schema=public object=anamnese_unveraenderlich() column=- grantee=service_role privilege=EXECUTE grantor=postgres grantable=NO
 -- ACL: type=FUNCTION schema=public object=anamnese_versionieren() column=- grantee=postgres privilege=EXECUTE grantor=postgres grantable=NO
@@ -15223,6 +15434,12 @@ CREATE INDEX idx_zuzahlung_korrekturen_verordnung ON zuzahlung_korrekturen USING
 -- ACL: type=SCHEMA schema=public object=public column=- grantee=postgres privilege=USAGE grantor=pg_database_owner grantable=NO
 -- ACL: type=SCHEMA schema=public object=public column=- grantee=PUBLIC privilege=USAGE grantor=pg_database_owner grantable=NO
 -- ACL: type=SCHEMA schema=public object=public column=- grantee=service_role privilege=USAGE grantor=pg_database_owner grantable=NO
+-- ACL: type=SEQUENCE schema=public object=anamnese_beschwerden_lfd_seq column=- grantee=postgres privilege=SELECT grantor=postgres grantable=NO
+-- ACL: type=SEQUENCE schema=public object=anamnese_beschwerden_lfd_seq column=- grantee=postgres privilege=UPDATE grantor=postgres grantable=NO
+-- ACL: type=SEQUENCE schema=public object=anamnese_beschwerden_lfd_seq column=- grantee=postgres privilege=USAGE grantor=postgres grantable=NO
+-- ACL: type=SEQUENCE schema=public object=anamnese_beschwerden_lfd_seq column=- grantee=service_role privilege=SELECT grantor=postgres grantable=NO
+-- ACL: type=SEQUENCE schema=public object=anamnese_beschwerden_lfd_seq column=- grantee=service_role privilege=UPDATE grantor=postgres grantable=NO
+-- ACL: type=SEQUENCE schema=public object=anamnese_beschwerden_lfd_seq column=- grantee=service_role privilege=USAGE grantor=postgres grantable=NO
 -- ACL: type=SEQUENCE schema=public object=chatbot_usage_id_seq column=- grantee=anon privilege=SELECT grantor=postgres grantable=NO
 -- ACL: type=SEQUENCE schema=public object=chatbot_usage_id_seq column=- grantee=anon privilege=UPDATE grantor=postgres grantable=NO
 -- ACL: type=SEQUENCE schema=public object=chatbot_usage_id_seq column=- grantee=anon privilege=USAGE grantor=postgres grantable=NO
@@ -15659,6 +15876,24 @@ CREATE INDEX idx_zuzahlung_korrekturen_verordnung ON zuzahlung_korrekturen USING
 -- ACL: type=TABLE schema=public object=anamnese column=- grantee=service_role privilege=TRIGGER grantor=postgres grantable=NO
 -- ACL: type=TABLE schema=public object=anamnese column=- grantee=service_role privilege=TRUNCATE grantor=postgres grantable=NO
 -- ACL: type=TABLE schema=public object=anamnese column=- grantee=service_role privilege=UPDATE grantor=postgres grantable=NO
+-- ACL: type=TABLE schema=public object=anamnese_beschwerden column=- grantee=authenticated privilege=INSERT grantor=postgres grantable=NO
+-- ACL: type=TABLE schema=public object=anamnese_beschwerden column=- grantee=authenticated privilege=SELECT grantor=postgres grantable=NO
+-- ACL: type=TABLE schema=public object=anamnese_beschwerden column=- grantee=postgres privilege=DELETE grantor=postgres grantable=NO
+-- ACL: type=TABLE schema=public object=anamnese_beschwerden column=- grantee=postgres privilege=INSERT grantor=postgres grantable=NO
+-- ACL: type=TABLE schema=public object=anamnese_beschwerden column=- grantee=postgres privilege=MAINTAIN grantor=postgres grantable=NO
+-- ACL: type=TABLE schema=public object=anamnese_beschwerden column=- grantee=postgres privilege=REFERENCES grantor=postgres grantable=NO
+-- ACL: type=TABLE schema=public object=anamnese_beschwerden column=- grantee=postgres privilege=SELECT grantor=postgres grantable=NO
+-- ACL: type=TABLE schema=public object=anamnese_beschwerden column=- grantee=postgres privilege=TRIGGER grantor=postgres grantable=NO
+-- ACL: type=TABLE schema=public object=anamnese_beschwerden column=- grantee=postgres privilege=TRUNCATE grantor=postgres grantable=NO
+-- ACL: type=TABLE schema=public object=anamnese_beschwerden column=- grantee=postgres privilege=UPDATE grantor=postgres grantable=NO
+-- ACL: type=TABLE schema=public object=anamnese_beschwerden column=- grantee=service_role privilege=DELETE grantor=postgres grantable=NO
+-- ACL: type=TABLE schema=public object=anamnese_beschwerden column=- grantee=service_role privilege=INSERT grantor=postgres grantable=NO
+-- ACL: type=TABLE schema=public object=anamnese_beschwerden column=- grantee=service_role privilege=MAINTAIN grantor=postgres grantable=NO
+-- ACL: type=TABLE schema=public object=anamnese_beschwerden column=- grantee=service_role privilege=REFERENCES grantor=postgres grantable=NO
+-- ACL: type=TABLE schema=public object=anamnese_beschwerden column=- grantee=service_role privilege=SELECT grantor=postgres grantable=NO
+-- ACL: type=TABLE schema=public object=anamnese_beschwerden column=- grantee=service_role privilege=TRIGGER grantor=postgres grantable=NO
+-- ACL: type=TABLE schema=public object=anamnese_beschwerden column=- grantee=service_role privilege=TRUNCATE grantor=postgres grantable=NO
+-- ACL: type=TABLE schema=public object=anamnese_beschwerden column=- grantee=service_role privilege=UPDATE grantor=postgres grantable=NO
 -- ACL: type=TABLE schema=public object=applications column=- grantee=anon privilege=DELETE grantor=postgres grantable=NO
 -- ACL: type=TABLE schema=public object=applications column=- grantee=anon privilege=INSERT grantor=postgres grantable=NO
 -- ACL: type=TABLE schema=public object=applications column=- grantee=anon privilege=MAINTAIN grantor=postgres grantable=NO
@@ -18535,6 +18770,8 @@ CREATE INDEX idx_zuzahlung_korrekturen_verordnung ON zuzahlung_korrekturen USING
 -- ACL: type=TYPE schema=public object=_ai_audit_log column=- grantee=PUBLIC privilege=USAGE grantor=postgres grantable=NO
 -- ACL: type=TYPE schema=public object=_anamnese column=- grantee=postgres privilege=USAGE grantor=postgres grantable=NO
 -- ACL: type=TYPE schema=public object=_anamnese column=- grantee=PUBLIC privilege=USAGE grantor=postgres grantable=NO
+-- ACL: type=TYPE schema=public object=_anamnese_beschwerden column=- grantee=postgres privilege=USAGE grantor=postgres grantable=NO
+-- ACL: type=TYPE schema=public object=_anamnese_beschwerden column=- grantee=PUBLIC privilege=USAGE grantor=postgres grantable=NO
 -- ACL: type=TYPE schema=public object=_applications column=- grantee=postgres privilege=USAGE grantor=postgres grantable=NO
 -- ACL: type=TYPE schema=public object=_applications column=- grantee=PUBLIC privilege=USAGE grantor=postgres grantable=NO
 -- ACL: type=TYPE schema=public object=_attendance column=- grantee=postgres privilege=USAGE grantor=postgres grantable=NO
@@ -18797,6 +19034,8 @@ CREATE INDEX idx_zuzahlung_korrekturen_verordnung ON zuzahlung_korrekturen USING
 -- ACL: type=TYPE schema=public object=ai_audit_log column=- grantee=PUBLIC privilege=USAGE grantor=postgres grantable=NO
 -- ACL: type=TYPE schema=public object=anamnese column=- grantee=postgres privilege=USAGE grantor=postgres grantable=NO
 -- ACL: type=TYPE schema=public object=anamnese column=- grantee=PUBLIC privilege=USAGE grantor=postgres grantable=NO
+-- ACL: type=TYPE schema=public object=anamnese_beschwerden column=- grantee=postgres privilege=USAGE grantor=postgres grantable=NO
+-- ACL: type=TYPE schema=public object=anamnese_beschwerden column=- grantee=PUBLIC privilege=USAGE grantor=postgres grantable=NO
 -- ACL: type=TYPE schema=public object=applications column=- grantee=postgres privilege=USAGE grantor=postgres grantable=NO
 -- ACL: type=TYPE schema=public object=applications column=- grantee=PUBLIC privilege=USAGE grantor=postgres grantable=NO
 -- ACL: type=TYPE schema=public object=attendance column=- grantee=postgres privilege=USAGE grantor=postgres grantable=NO

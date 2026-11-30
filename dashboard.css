@@ -8548,12 +8548,41 @@ textarea:focus-visible,
 /* Auf großen Monitoren begrenzt statt auseinandergezogen (Melih 30.11.2026).
    z-index auf der KARTE: .card hat backdrop-filter und damit einen eigenen Stapelkontext — ohne ihn
    liegt die folgende Karte über der offenen Patientenliste, egal wie hoch deren z-index ist. */
-#panel-anamnese :is(.panel-header, #anamPatientKarte, #anamDatumKarte, #anamUebersicht, #anamRxContext, #anamDanke, #anamBogen) { max-width: 1240px; }
+#panel-anamnese :is(.panel-header, #anamPatientKarte, #anamRaster, #anamDatumKarte, #anamUebersicht, #anamRxContext, #anamDanke, #anamBogen) { max-width: 1240px; }
 #anamPatientKarte { position: relative; z-index: 20; margin-bottom: 16px; }
 #anamPatientKarte .patient-search-list { max-height: min(360px, 50vh); }
 .anam-patientzeile { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; }
 .anam-patientzeile .form-group { margin: 0; }
 .anam-patientzeile .form-group:first-child { flex: 1 1 320px; max-width: 560px; }
+#anamDetail { min-width: 0; }
+#anamListe, #anamBeschwerdeKarte { margin-bottom: 16px; }
+.anam-punkte { display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; }
+.anam-punkt {
+  display: block; width: 100%; min-height: 44px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px;
+  background: var(--bg-card-solid); color: var(--text-main); font: inherit; text-align: left; cursor: pointer;
+}
+.anam-punkt:hover { border-color: var(--text-muted); }
+.anam-punkt[aria-pressed="true"] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.anam-punkt:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.anam-punkt-name { display: block; font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }
+.anam-trenner { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--border); }
+#panel-anamnese .anam-voll { width: 100%; min-height: 44px; justify-content: center; }
+.anam-schmal { margin-top: 10px; }
+.anam-schmal > div { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+.anam-detail-kopf { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; }
+#anamBeschwerdeKarte .anam-herkunft { margin-top: 12px; }
+#anamBeschwerdeKarte .anam-aktionen { margin: 16px 0 0; }
+.anam-felder { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; margin-bottom: 12px; }
+.anam-felder .form-group { margin: 0; }
+#anamBeschwerdeKarte :is(.form-input, .form-select) { min-height: 44px; width: 100%; }
+@media (min-width: 1000px) {
+  #panel-anamnese[data-anam-raster="1"] #anamRaster { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 16px; align-items: start; }
+}
+.anam-alle > summary { list-style: none; gap: 8px; }
+.anam-alle > summary::-webkit-details-marker { display: none; }
+.anam-alle > summary::before { content: '›'; font-size: 18px; line-height: 1; color: var(--text-muted); transition: transform .15s; }
+.anam-alle[open] > summary::before { transform: rotate(90deg); }
+@media (prefers-reduced-motion: reduce) { .anam-alle > summary::before { transition: none; } }
 /* Ohne Bogen gibt es keine Abschnitte: die Navigationsspalte des neuen Designs entfällt. */
 [data-design="neu"] #panel-anamnese.active.px-formular-nav:not([data-anam-ansicht="formular"]) { display: block; }
 /* Die Panel-Kopfzeile richtet sich an die Praxis; der Kiosk hat seine eigene. */

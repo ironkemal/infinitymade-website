@@ -90,6 +90,12 @@ export const TABELLEN = [
     anmerkung: 'Hochgeladene Akte-Dokumente und signierte Formulare; kein DELETE, Soft-Delete mit Grund; Dateien im Bucket patient-documents',
   },
   {
+    table: 'anamnese_beschwerden',
+    kategorie: 'behandlung',
+    export: { filter: 'owner_id' },
+    anmerkung: 'Physio-Beschwerden einzeln, unveraenderliches Ereignisprotokoll (0138); kein DELETE/TRUNCATE, Berichtigung als neue Zeile',
+  },
+  {
     table: 'physio_befunde',
     kategorie: 'behandlung',
     export: { filter: 'owner_id' },
@@ -739,6 +745,7 @@ export const LEAD_BEZUEGE = [
   ['messreihen', 'lead_id'],
   ['patient_dokumente', 'lead_id'],
   ['physio_befunde', 'lead_id'],
+  ['anamnese_beschwerden', 'lead_id'],
   ['mahnungen', 'patient_id'],
   ['fahrten', 'lead_id'],
   ['warteliste', 'lead_id'],

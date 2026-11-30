@@ -97,8 +97,8 @@ import { zeigeSitzungsSeiten, verdrahteSitzungsUmschalter } from './module/sitzu
 import { findePosition as findeRxPosition, ermittleGeldstand, verdrahteGeldzeile } from './module/rezeptinfo-geld.js?v=20261115v703';
 import { ladePodoPositionen } from './module/podologie-positionen.js?v=20261101u';
 import { setzeAktionsSichtbarkeit, zeichneTerminkarte, zeichnePatientAbzeichen, zeichneAnamnese, rendereNotizen, zeichneVerlauf, standardVerordnung, zeichneSitzungenLeer, zeigeSitzungenArbeit } from './module/termin-panel.js?v=20261121pag1';
-import { initKioskMode as mountKiosk } from './module/kiosk.js?v=20261129an1';
-import { initAnamnese, loadAnamnese, bindAnamneseEvents, ladePatientenAnamnese, oeffneAnamneseFuer } from './module/anamnese.js?v=20261129an1'; import { fachbereichAusSektor } from './module/anamnese-formulare.js?v=20261001r';
+import { initKioskMode as mountKiosk } from './module/kiosk.js?v=20261130bt1';
+import { initAnamnese, loadAnamnese, bindAnamneseEvents, ladePatientenAnamnese, oeffneAnamneseFuer, ladeFuerTerminkarte } from './module/anamnese.js?v=20261130bt1'; import { fachbereichAusSektor } from './module/anamnese-formulare.js?v=20261001r';
 import { rendereVeroKarten, ladeTerminVerordnungen, ladePatientenEntwuerfe, waehleVerordnung, zeigeDienstleistungsfeld, setzeRezeptartInMaske, rezeptartAusMaske, zeigeVerordnungenFuerTermin, resetVerordnungFelder, verdrahteAbwahl, aktualisiereBindungBeimSpeichern } from './module/termin-verordnung.js?v=20261123p3';
 import { passendeLeistungId } from './module/verordnung-leistung-match.js?v=20260918';
 import { oeffneAnlegenWahl, schliesseAnlegenWahl, verdrahteAnlegenWahl, bindeAnTerminNachAnlage } from './module/verordnung-anlegen.js?v=20261123p3';
@@ -501,7 +501,7 @@ let prefillNotesPatientId = null;
 let bkActionBookingCache = null;
 // Der Patient zum offenen Termin. Gebraucht ausserhalb des Panelaufbaus,
 // z. B. fuer die Anrede auf dem Terminzettel.
-let bkActionLeadCache = null;
+let bkActionLeadCache = null, bkPanelLauf = 0;
 let bkActionTimer = null;
 let sitzungsabschlussLaeuft = false;
 let pdCurrentLeadId = null;
@@ -2365,7 +2365,7 @@ async function openBookingActionModal(booking, opts = {}) {
   // Kalender — die Patientensuche im Kopf muss dann trotzdem verdrahtet sein.
   if (!window._calRpInited) { window._calRpInited = true; initCalRightPanel(); }
   setzeAktionsSichtbarkeit(!!booking, getSector() === 'podologie');
-  bkActionBookingCache = booking || null; raumAktionsTermin(booking).catch(() => {});
+  bkActionBookingCache = booking || null; raumAktionsTermin(booking).catch(() => {}); const lauf = ++bkPanelLauf;
   // Der Kassenstatus steht am Patienten, und der wird erst weiter unten geladen.
   // Die Geldzeile zeichnet deshalb zweimal: sofort (noch ohne Zahler) und
   // erneut, sobald `lead` da ist. Ohne das zweite Zeichnen fragt der €-Knopf
@@ -2626,6 +2626,7 @@ Dauerhaft hinterlegen lässt sich das in den Patientendaten.`,
       if (fl) leadId = fl.id;
     }
   }
+  if (lauf !== bkPanelLauf) return;   // während der Patientensuche wurde ein anderer Termin geöffnet
   loadRxSessionsPanel(booking || { lead_id: leadVorgabe.id, customer_name: patientName }, rx?.id || null, Boolean(leadId))
     .catch(e => console.error('[loadRxSessionsPanel]', e));
   const patientCard = document.getElementById('bkPatientCard');
@@ -2653,13 +2654,7 @@ Dauerhaft hinterlegen lässt sich das in den Patientendaten.`,
         .eq('id', leadId).maybeSingle(),
       ladeTerminVerordnungen(supabase, { leadId, vordId: rx?.id || booking?.verordnung_id || null }).then(data => ({ data })),
       ladePatientenEntwuerfe(supabase, { leadId }).then(data => ({ data })),
-      supabase.from('anamnese')
-        .select('hauptbeschwerde,diagnose,schmerz_skala,schmerz_art,medikamente,allergien,vorerkrankungen,arzt_name,besondere_wuensche,notizen,created_at')
-        .eq('patient_id', leadId)
-        .eq('ist_aktuell', true).eq('fachbereich', fachbereichAusSektor(getSector()))   // gültige Fassung des Fachbereichs (append-only, 30.09.2026)
-        .order('created_at', { ascending: false })
-        .limit(1)
-        .maybeSingle(),
+      ladeFuerTerminkarte(supabase, leadId, fachbereichAusSektor(getSector())),   // Physio: Beschwerden aus eigener Tabelle (30.11.2026)
       supabase.from('patient_notes')
         .select('doctor_notes,therapist_notes,ai_summary,updated_at')
         .eq('lead_id', leadId)
@@ -2672,8 +2667,8 @@ Dauerhaft hinterlegen lässt sich das in den Patientendaten.`,
         .eq('jahr', new Date().getFullYear())
         .maybeSingle()
     ]);
-
-    bkActionLeadCache = lead || null;
+    if (lauf !== bkPanelLauf) return;   // inzwischen anderer Termin: nie dessen Karte mit diesem Patienten füllen
+    bkActionLeadCache = lead || null; document.getElementById('bkAnamneseDatum')?.replaceChildren();
     if (lead && patientCard) {
       // Stammdaten stehen nicht mehr im Panel — beide Knöpfe öffnen die
       // Patientenakte, die sie vollständig zeigt. Siehe module/termin-aktionen.js.
