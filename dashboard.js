@@ -450,8 +450,6 @@ const SECTOR_PANELS = Object.fromEntries(
 );
 
 const NAV_GROUPS = [
-  { id: 'uebersicht',    labelDe: 'Heute',        
-    icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>' },
   { id: 'termine',       labelDe: 'Termine',       
     icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>' },
   { id: 'patienten',     labelDe: 'Patienten',     
@@ -671,14 +669,21 @@ async function renderSidebar() {
     return { item, visible, reason };
   });
 
-  const openGroups = JSON.parse(localStorage.getItem('sidebar_open_groups') || '["uebersicht","termine"]');
-  const activeItem = items.find(i => i.id === activePanel);
-  const activeGroupId = activeItem?.group || null;
-
+  const openGroups = JSON.parse(localStorage.getItem('sidebar_open_groups') || '["termine"]');
+  const visibleItems = decisions.filter(d => d.visible).map(d => d.item);
+  const renderItem = item => {
+    const btn = document.createElement('button');
+    btn.className = 'sidebar-item' + (item.id === activePanel ? ' active' : '');
+    btn.dataset.panel = item.id;
+    btn.type = 'button';
+    const badgeHtml = item.id === 'anfragen' ? '<span id="anfragenNavBadge" class="nav-badge" style="display:none"></span>' : '';
+    btn.innerHTML = '<span class="icon">' + item.icon + '</span><span>' + t(item.key) + '</span>' + badgeHtml;
+    btn.addEventListener('click', () => switchPanel(item.id));
+    return btn;
+  };
+  nav.append(...visibleItems.filter(item => item.group === 'uebersicht').map(renderItem));
   NAV_GROUPS.forEach(group => {
-    const groupItems = decisions
-      .filter(d => d.visible && d.item.group === group.id)
-      .map(d => d.item);
+    const groupItems = visibleItems.filter(item => item.group === group.id);
     if (groupItems.length === 0) return;
 
     const hasActive = groupItems.some(i => i.id === activePanel);
@@ -711,16 +716,7 @@ async function renderSidebar() {
 
     const itemsEl = document.createElement('div');
     itemsEl.className = 'nav-group-items';
-    groupItems.forEach(item => {
-      const btn = document.createElement('button');
-      btn.className = 'sidebar-item' + (item.id === activePanel ? ' active' : '');
-      btn.dataset.panel = item.id;
-      btn.setAttribute('type', 'button');
-      const badgeHtml = item.id === 'anfragen' ? '<span id="anfragenNavBadge" class="nav-badge" style="display:none"></span>' : '';
-      btn.innerHTML = '<span class="icon">' + item.icon + '</span><span>' + t(item.key) + '</span>' + badgeHtml;
-      btn.addEventListener('click', () => switchPanel(item.id));
-      itemsEl.appendChild(btn);
-    });
+    itemsEl.append(...groupItems.map(renderItem));
     groupEl.appendChild(itemsEl);
     nav.appendChild(groupEl);
   });
@@ -13762,7 +13758,7 @@ async function init() {
     if (await import('./module/design-entscheidung.js?v=20261111p2b').then(m => m.setzeDesign({ wunsch: window.__pxDesignWunsch, vorschau: DESIGN_VORSCHAU, apiBase: API, token: async () => (await supabase.auth.getSession()).data.session?.access_token, aktuell: async () => (await supabase.auth.getSession()).data.session?.user?.id })).catch(() => 'alt') === 'neu') {
       const ansichtKontext = { uid: () => currentSession?.user?.id, rolle: () => currentProfile?.role, scope: () => [currentSession?.user?.id, currentProfile?.role, getOwnerId(), currentBusiness?.id].join(':') };
       startansicht = (await import('./module/startseite-ansicht.js?v=20261123p3')).montiereStartansicht({ ...ansichtKontext, sektor: getSector, api: () => API, springe: switchPanel, akte: id => window.openPatientDetail?.(id), neuLaden: loadTodayBookings, anfragenLaden: () => loadAnfragen('pending'), behandler: () => teamMembers.map(m => ({ id: m.id, name: m.business_name || m.full_name || (m.email || '').split('@')[0] })), hb: { supabase, ownerId: () => getOwnerId(), businessId: () => currentBusiness?.id ?? null, patientsGemeinsam: () => dataSharing.patients === true } });
-      (await import('./module/anamnese-abschnitte.js?v=20261114v402')).montiereAnamneseAbschnitte(ansichtKontext); try { (await import('./module/shell-ansicht.js?v=20261201m1')).montiereShellansicht({ ...ansichtKontext, name: () => [currentProfile?.owner_first_name, currentProfile?.owner_last_name].filter(Boolean).join(' ') || currentProfile?.business_name || '', suche: { ensureLeadsCache, patientMatchesQuery, displayNameWithBirth, oeffnePatient: id => window.openPatientDetail?.(id), dokumente: { kontext: () => ({ supabase, rolle: currentProfile?.role, uid: currentSession?.user?.id, ownerId: getOwnerId(), businessId: currentBusiness?.id ?? null, patientsGemeinsam: dataSharing.patients === true, financeGemeinsam: dataSharing.finance === true }), ladeRechnungen: loadRechnungen, oeffneRechnung: id => { switchPanel('rechnungen'); return openInvView(id); }, oeffneVerordnung: (quelle, id) => { switchPanel('verordnungen'); const ok = oeffneVerordnungAusSuche({ supabase, escapeHtml, quelle, id, rolle: currentProfile?.role, apiBase: API }); if (!ok) showToast('Die offene Verordnung hat ungespeicherte Änderungen. Bitte erst speichern oder verwerfen.', 'info'); return ok; } } } }); } catch (e) { console.error('[init] shell', e); }
+      (await import('./module/anamnese-abschnitte.js?v=20261114v402')).montiereAnamneseAbschnitte(ansichtKontext); try { (await import('./module/shell-ansicht.js?v=20261201nav1')).montiereShellansicht({ ...ansichtKontext, name: () => [currentProfile?.owner_first_name, currentProfile?.owner_last_name].filter(Boolean).join(' ') || currentProfile?.business_name || '', suche: { ensureLeadsCache, patientMatchesQuery, displayNameWithBirth, oeffnePatient: id => window.openPatientDetail?.(id), dokumente: { kontext: () => ({ supabase, rolle: currentProfile?.role, uid: currentSession?.user?.id, ownerId: getOwnerId(), businessId: currentBusiness?.id ?? null, patientsGemeinsam: dataSharing.patients === true, financeGemeinsam: dataSharing.finance === true }), ladeRechnungen: loadRechnungen, oeffneRechnung: id => { switchPanel('rechnungen'); return openInvView(id); }, oeffneVerordnung: (quelle, id) => { switchPanel('verordnungen'); const ok = oeffneVerordnungAusSuche({ supabase, escapeHtml, quelle, id, rolle: currentProfile?.role, apiBase: API }); if (!ok) showToast('Die offene Verordnung hat ungespeicherte Änderungen. Bitte erst speichern oder verwerfen.', 'info'); return ok; } } } }); } catch (e) { console.error('[init] shell', e); }
     } else { startansicht = (await import('./module/tageszentrale-ansicht.js?v=20261201m1')).montiereTageszentrale({ supabase, api: () => API, getOwnerId, getUserId: () => currentSession?.user?.id || null, istOwner: () => currentProfile?.role === 'owner', getName: () => [currentProfile?.owner_first_name, currentProfile?.owner_last_name].filter(Boolean).join(' ') || currentProfile?.business_name || '', getTeam: () => teamMembers.map(m => ({ id: m.id, name: m.business_name || m.full_name || (m.email || '').split('@')[0] })), bizScope, showToast, oeffneTerminNeu: (s) => prefillBookingModal(s || null), oeffneTerminAktion: (b) => openBookingActionModal(b), oeffnePatient: (id) => window.openPatientDetail?.(id), oeffnePatientNeu: () => openLeadModal(null), oeffneRezeptNeu: () => openRezeptModal(null, null), oeffneVerordnung: (quelle, id) => { switchPanel('verordnungen'); if (!oeffneVerordnungAusSuche({ supabase, escapeHtml, quelle, id, rolle: currentProfile?.role, apiBase: API })) showToast('Die offene Verordnung hat ungespeicherte Änderungen. Bitte erst speichern oder verwerfen.', 'info'); }, oeffneAnfrage: async (id) => { await switchPanel('anfragen'); if (id) setTimeout(() => showAnfrageDetail(id), 220); }, oeffneWarteliste: async (id) => { await switchPanel('warteliste'); if (id) setTimeout(() => window.openWlEntry?.(id), 180); }, oeffneUeberblickFristen: () => { fokussiereUeberblickBereich('deadlines', { fristTab: 'alle' }); }, wechslePanel: switchPanel, oeffneKalenderTag: async (tagIso) => { dayViewDate = new Date(`${tagIso}T12:00:00`); await switchPanel('calendar'); setCalendarView('day'); /* await: switchPanel setzt sonst danach 'week' (Live-Test 23.11.) */ } }); }
     await renderOverview(); loadUeberblick().catch(() => {});
     try { await renderGapsForDate(scheduleDate); dbg('[init] gapsForDate ok'); } catch (e) { console.error('[init] renderGapsForDate error', e); }

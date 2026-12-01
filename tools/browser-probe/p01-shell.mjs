@@ -55,11 +55,11 @@ try {
       await writeFile(`${out}/control.json`, JSON.stringify(control, null, 2)); console.log(JSON.stringify(control));
       await context.close(); continue;
     }
-    const denied = await page.evaluate(async () => (await import('/module/shell-ansicht.js?v=20261201m1')).montiereShellansicht({}) === null);
+    const denied = await page.evaluate(async () => (await import('/module/shell-ansicht.js?v=20261201nav1')).montiereShellansicht({}) === null);
     assert.equal(denied, true, 'unauthenticated mount denied');
     await page.evaluate(async role => {
       window.__shellIdentity = { uid: 'synthetic-user', role, scope: 'synthetic-scope' };
-      const { montiereShellansicht } = await import('/module/shell-ansicht.js?v=20261201m1');
+      const { montiereShellansicht } = await import('/module/shell-ansicht.js?v=20261201nav1');
       window.__shellSearchCalls = { load: 0, matches: 0, label: 0 };
       window.__shell = montiereShellansicht({ uid: () => window.__shellIdentity.uid, rolle: () => window.__shellIdentity.role, scope: () => window.__shellIdentity.scope, name: () => role === 'owner' ? 'Synthetische Inhaberin' : 'Synthetischer Mitarbeiter',
         suche: { ensureLeadsCache: async () => { window.__shellSearchCalls.load++; return [{ id: 'synthetic-search-patient', first_name: 'Suchprobe', last_name: 'Synthetisch' }]; },
@@ -75,7 +75,7 @@ try {
     const entry = { width, theme, role, unauthenticatedDenied: denied, mountedAltPixelEqual: true, control: { baseline, after: controlAfter, pixelEqual: baseline === controlAfter } };
     entry.navigationIdentity = await page.evaluate(() => window.__shellOriginalNodes.every(node => node.isConnected && document.querySelector(`#sidebarNav .sidebar-item[data-panel="${node.dataset.panel}"]`) === node));
     assert.equal(entry.navigationIdentity, true);
-    assert.equal(await page.locator('#sidebarNav [data-panel="overview"] > span:not(.icon):not(.nav-badge)').textContent(), 'Start');
+    assert.equal(await page.locator('#sidebarNav > [data-panel="overview"] > span:not(.icon)').textContent(), 'Überblick');
     for (const id of ['ueberblick', 'anamnese', 'fussstatus', 'notizen']) {
       const node = page.locator(`#sidebarNav .sidebar-item[data-panel="${id}"]`);
       if (await node.count()) assert.equal(await node.evaluate(el => el.hidden), false, `${id} hidden by shell`);

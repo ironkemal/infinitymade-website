@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { ZIEL_GRUPPE, zielGruppe, ankerNach, planeUmzug } from './leiste-zuordnung.js';
 
 const e = (panel, gruppe) => ({ panel, gruppe });
-const grundlage = () => [e('overview', 'uebersicht'), e('calendar', 'termine'), e('kunden', 'patienten'), e('verordnungen', 'abrechnung'),
+const grundlage = () => [e('calendar', 'termine'), e('kunden', 'patienten'), e('verordnungen', 'abrechnung'),
   e('podologie-billing', 'abrechnung'), e('abrechnung', 'abrechnung'), e('services', 'einstellungen'), e('b2c', 'einstellungen'), e('team', 'team'), e('settings', 'einstellungen')];
 
 function anwenden(liste, plan) {
@@ -20,7 +20,7 @@ function anwenden(liste, plan) {
 }
 
 test('Zuordnung je Eintrag', () => {
-  assert.deepEqual({ ...ZIEL_GRUPPE }, { 'podologie-billing': 'uebersicht', verordnungen: 'patienten', services: 'team', fahrtenbuch: 'team', b2b: 'team', doctors: 'team', b2c: 'team' });
+  assert.deepEqual({ ...ZIEL_GRUPPE }, { verordnungen: 'patienten', services: 'team', fahrtenbuch: 'team', b2b: 'team', doctors: 'team', b2c: 'team' });
   for (const [p, g] of Object.entries(ZIEL_GRUPPE)) assert.equal(zielGruppe(p), g);
 });
 test('unbekanntes Panel → null', () => {
@@ -30,24 +30,21 @@ test('unbekanntes Panel → null', () => {
   assert.equal(ankerNach('constructor'), null);
 });
 test('Anker', () => {
-  assert.equal(ankerNach('podologie-billing'), 'overview');
   assert.equal(ankerNach('verordnungen'), 'kunden');
 });
 test('Plan und Reihenfolge', () => {
   const plan = planeUmzug(grundlage());
-  assert.deepEqual(plan.map(p => p.panel), ['podologie-billing', 'verordnungen', 'services', 'b2c']);
-  assert.deepEqual(plan[0], { panel: 'podologie-billing', von: 'abrechnung', nach: 'uebersicht', hinter: 'overview' });
-  assert.deepEqual(plan[1], { panel: 'verordnungen', von: 'abrechnung', nach: 'patienten', hinter: 'kunden' });
-  assert.equal(plan[2].hinter, null);
+  assert.deepEqual(plan.map(p => p.panel), ['verordnungen', 'services', 'b2c']);
+  assert.deepEqual(plan[0], { panel: 'verordnungen', von: 'abrechnung', nach: 'patienten', hinter: 'kunden' });
+  assert.equal(plan[1].hinter, null);
   const neu = anwenden(grundlage(), plan).map(x => x.panel);
-  assert.equal(neu[neu.indexOf('overview') + 1], 'podologie-billing');
   assert.equal(neu[neu.indexOf('kunden') + 1], 'verordnungen');
 });
 test('schon richtige Gruppe → kein Umzug', () => {
-  assert.deepEqual(planeUmzug([e('overview', 'uebersicht'), e('podologie-billing', 'uebersicht'), e('team', 'team'), e('services', 'team')]), []);
+  assert.deepEqual(planeUmzug([e('podologie-billing', 'abrechnung'), e('team', 'team'), e('services', 'team')]), []);
 });
 test('fehlende Zielgruppe → kein Umzug', () => {
-  assert.deepEqual(planeUmzug([e('overview', 'uebersicht'), e('services', 'einstellungen'), e('verordnungen', 'abrechnung')]), []);
+  assert.deepEqual(planeUmzug([e('services', 'einstellungen'), e('verordnungen', 'abrechnung')]), []);
 });
 test('fehlender Anker → ans Ende', () => {
   const plan = planeUmzug([e('x', 'patienten'), e('verordnungen', 'abrechnung')]);

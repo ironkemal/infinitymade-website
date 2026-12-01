@@ -4,10 +4,10 @@
  */
 /** @type {Record<string, string>} */
 export const ZIEL_GRUPPE = Object.freeze({
-  'podologie-billing': 'uebersicht', verordnungen: 'patienten', services: 'team', fahrtenbuch: 'team', b2b: 'team', doctors: 'team', b2c: 'team',
+  verordnungen: 'patienten', services: 'team', fahrtenbuch: 'team', b2b: 'team', doctors: 'team', b2c: 'team',
 });
 /** @type {Record<string, string>} */
-const ANKER = Object.freeze({ 'podologie-billing': 'overview', verordnungen: 'kunden' });
+const ANKER = Object.freeze({ verordnungen: 'kunden' });
 const REIHE = Object.keys(ZIEL_GRUPPE);
 
 /**

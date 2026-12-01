@@ -6,11 +6,12 @@ const server = await starteServer(); const browser = await starteBrowser();
 const struktur = (page) => page.evaluate(() => {
   const nav = document.getElementById('sidebarNav');
   const comments = []; const w = document.createTreeWalker(nav, NodeFilter.SHOW_COMMENT); while (w.nextNode()) comments.push(w.currentNode.data);
-  return { gruppen: [...nav.querySelectorAll('.nav-group')].map(g => ({ id: g.dataset.groupId, hidden: g.hidden || g.hasAttribute('hidden'),
+  return { direkt: [...nav.querySelectorAll(':scope > .sidebar-item')].map(n => [n.dataset.panel, n.textContent.trim()]),
+    gruppen: [...nav.querySelectorAll('.nav-group')].map(g => ({ id: g.dataset.groupId, hidden: g.hidden || g.hasAttribute('hidden'),
     open: g.classList.contains('open'), aktivKopf: !!g.querySelector('.nav-group-header.has-active'),
     panels: [...g.querySelectorAll('.sidebar-item[data-panel]')].map(b => b.dataset.panel) })), comments: comments.filter(c => c === 'px-zuordnung').length };
 });
-const ids = (s) => s.gruppen.flatMap(g => g.panels).sort();
+const ids = (s) => [...s.direkt.map(([id]) => id), ...s.gruppen.flatMap(g => g.panels)].sort();
 const gruppeVon = (s, p) => s.gruppen.find(g => g.panels.includes(p))?.id;
 const hinter = (s, g, p) => { const l = s.gruppen.find(x => x.id === g).panels; return l[l.indexOf(p) - 1]; };
 const nurGruppen = (s) => s.gruppen.map(g => ({ id: g.id, hidden: g.hidden, panels: g.panels }));
@@ -50,10 +51,13 @@ try {
       return { mutationen, nachKlick, aktivPanel, ziel, quelle };
     });
     const { s } = neu;
+    assert.deepEqual(alt.s.direkt, [['overview', 'Überblick']], name + ': direkter Überblick im Alt-Design');
+    assert.deepEqual(s.direkt, alt.s.direkt, name + ': direkter Überblick im Neu-Design');
+    assert.ok([alt.s, s].every(x => x.gruppen.every(g => g.id !== 'uebersicht')), name + ': keine Übersichtsgruppe');
     assert.deepEqual(ids(s), ids(alt.s), name + ': gleiche Panel-ID-Menge wie alt');
     assert.equal(neu.extra.mutationen, 0, name + ': Leiste stabil (0 Mutationen in 1 s)');
     if (name === 'podologie') {
-      assert.equal(gruppeVon(s, 'podologie-billing'), 'uebersicht'); assert.equal(hinter(s, 'uebersicht', 'podologie-billing'), 'overview');
+      assert.equal(gruppeVon(s, 'podologie-billing'), 'abrechnung');
       assert.equal(gruppeVon(s, 'services'), 'team'); assert.equal(gruppeVon(s, 'b2c'), 'team');
     } else {
       assert.equal(gruppeVon(s, 'verordnungen'), 'patienten'); assert.equal(hinter(s, 'patienten', 'verordnungen'), 'kunden');

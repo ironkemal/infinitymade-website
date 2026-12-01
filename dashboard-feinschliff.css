@@ -292,8 +292,6 @@ h1 em, h2 em, h3 em { font-style: normal; font-weight: inherit; color: var(--pri
 /* Gegen das <style> „Grouped sidebar navigation" in dashboard.html, das NACH
    dieser Datei kommt — daher die höhere Spezifität über #sidebarNav. */
 #sidebarNav .nav-group-header {
-  font-size: 12px;
-  font-weight: 600;
   letter-spacing: 0;
   text-transform: none;
   color: var(--text-muted);
@@ -335,6 +333,12 @@ h1 em, h2 em, h3 em { font-style: normal; font-weight: inherit; color: var(--pri
 #sidebarNav .sidebar-item.active { color: var(--text-main) !important; font-weight: 600; }
 #sidebarNav .sidebar-item.active::before { opacity: 1; background: var(--nav-active); }
 #sidebarNav .sidebar-item.active .icon { color: var(--primary); }
+
+#sidebarNav .nav-group-header,
+#sidebarNav > .sidebar-item[data-panel] {
+  font-size: 14px;
+  font-weight: 700;
+}
 
 .nav-badge { background: var(--primary); color: var(--bg-card-solid); }
 

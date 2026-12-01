@@ -9,10 +9,10 @@ import { verdrahteNeu } from './kopf-neu.js?v=20261110p01shell3';
 import { verdrahteSchublade } from './schublade-neu.js?v=20261113v212b';
 import { montierePatientensuche } from './kopf-suche-ansicht.js?v=20261201m1';
 import { emojisAus } from './ohne-emoji.js?v=20261123hw1';
-import { planeUmzug } from './leiste-zuordnung.js?v=20261112v205';
+import { planeUmzug } from './leiste-zuordnung.js?v=20261201nav1';
 import { montiereFormularAbschnitte } from './formular-abschnitte.js?v=20261114v402';
 
-const KURZ = { uebersicht: 'Heute', termine: 'Termine', patienten: 'Patienten', abrechnung: 'Abrechn.', team: 'Praxis', einstellungen: 'Einstell.' };
+const KURZ = { termine: 'Termine', patienten: 'Patienten', abrechnung: 'Abrechn.', team: 'Praxis', einstellungen: 'Einstell.' };
 let instanz = null;
 
 export function montiereShellansicht(k) {
@@ -26,7 +26,7 @@ export function montiereShellansicht(k) {
   const aktiv = () => !gesperrt && html.dataset.design === 'neu' && String(k.uid?.()) === uid && k.rolle?.() === rolle && String(k.scope?.()) === scope;
   const originale = new WeakMap();
   const merke = node => {
-    if (!originale.has(node)) originale.set(node, { title: node.getAttribute('title'), kurz: node.getAttribute('data-kurz'), label: node.matches('[data-panel="overview"]') ? node.querySelector(':scope > span:not(.icon):not(.nav-badge)')?.textContent : null });
+    if (!originale.has(node)) originale.set(node, { title: node.getAttribute('title'), kurz: node.getAttribute('data-kurz') });
   };
   const herkunft = new Map(), versteckt = new Set(), beruehrt = new Set(), geoeffnet = new Set();
   const gruppeVon = n => n.closest('.nav-group');
@@ -102,20 +102,12 @@ export function montiereShellansicht(k) {
           node.dataset.kurz = KURZ[node.closest('.nav-group')?.dataset.groupId] || (lang.length > 9 ? lang.slice(0, 8) + '.' : lang);
           node.title = lang;
         } else {
-          if (node.dataset.panel === 'overview') {
-            const label = node.querySelector(':scope > span:not(.icon):not(.nav-badge)');
-            if (label && label.textContent !== 'Start') label.textContent = 'Start';
-          }
           if (!node.title) node.title = node.textContent.trim();
         }
       } else {
         const original = originale.get(node);
         for (const [attr, value] of [['title', original.title], ['data-kurz', original.kurz]]) {
           if (value === null) node.removeAttribute(attr); else node.setAttribute(attr, value);
-        }
-        if (original.label !== null && original.label !== undefined) {
-          const label = node.querySelector(':scope > span:not(.icon):not(.nav-badge)');
-          if (label && label.textContent !== original.label) label.textContent = original.label;
         }
       }
     }

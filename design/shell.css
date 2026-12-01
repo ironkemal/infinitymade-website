@@ -84,14 +84,12 @@
   [data-design="neu"][data-px-shell="v2"] .sidebar nav { padding: 8px 12px 16px; gap: 0; }
 
   [data-design="neu"][data-px-shell="v2"] #sidebarNav .nav-group { margin: 0; }
-  [data-design="neu"][data-px-shell="v2"] #sidebarNav .nav-group + .nav-group { margin-top: 8px; }
+  [data-design="neu"][data-px-shell="v2"] #sidebarNav > * + .nav-group { margin-top: 8px; }
   [data-design="neu"][data-px-shell="v2"] #sidebarNav .nav-group-header {
     min-height: 44px;
     padding: 0 12px;
     gap: 8px;
-    font-size: var(--fs-meta, 12px);
-    line-height: var(--lh-meta, 16px);
-    font-weight: 600;
+    line-height: var(--lh-text, 20px);
     color: var(--text-muted);
     border-radius: var(--radius-sm);
   }
@@ -119,6 +117,7 @@
   [data-design="neu"][data-px-shell="v2"] #sidebarNav .sidebar-item.active { font-weight: 600; }
   [data-design="neu"][data-px-shell="v2"] #sidebarNav .sidebar-item.active::before { background: var(--nav-active); }
   [data-design="neu"][data-px-shell="v2"] #sidebarNav .sidebar-item.active .icon { color: var(--primary); }
+  [data-design="neu"][data-px-shell="v2"] #sidebarNav > .sidebar-item[data-panel] { font-weight: 700; }
 
   /* Zählerplakette (heute nur Anfragen): rechtsbündig, schwarz, eckig-rund wie Zähler-Chips. */
   [data-design="neu"][data-px-shell="v2"] #sidebarNav .nav-badge {
@@ -154,9 +153,10 @@
   }
   [data-design="neu"][data-px-shell="v2"] .sidebar.collapsed .px-leiste-marke { justify-content: center; padding: 0; gap: 0; font-size: 0; }
   [data-design="neu"][data-px-shell="v2"] .sidebar.collapsed nav { padding: 4px 8px 12px; }
-  [data-design="neu"][data-px-shell="v2"] .sidebar.collapsed #sidebarNav .nav-group + .nav-group { margin-top: 4px; }
+  [data-design="neu"][data-px-shell="v2"] .sidebar.collapsed #sidebarNav > * + .nav-group { margin-top: 4px; }
 
-  [data-design="neu"][data-px-shell="v2"] .sidebar.collapsed #sidebarNav .nav-group-header {
+  [data-design="neu"][data-px-shell="v2"] .sidebar.collapsed #sidebarNav .nav-group-header,
+  [data-design="neu"][data-px-shell="v2"] .sidebar.collapsed #sidebarNav > .sidebar-item[data-panel] {
     flex-direction: column;
     justify-content: center;
     gap: 4px;
@@ -164,7 +164,7 @@
     padding: 6px 0;
     font-size: 11px;
     line-height: 14px;
-    font-weight: 500;
+    font-weight: 600;
   }
   [data-design="neu"][data-px-shell="v2"] .sidebar.collapsed #sidebarNav .nav-group-icon { display: flex; width: 20px; height: 20px; }
   [data-design="neu"][data-px-shell="v2"] .sidebar.collapsed #sidebarNav .nav-group-icon svg { width: 20px; height: 20px; }
@@ -173,8 +173,8 @@
   [data-design="neu"][data-px-shell="v2"] .sidebar.collapsed #sidebarNav .nav-group-header::after { content: attr(data-kurz); }
   [data-design="neu"][data-px-shell="v2"] .sidebar.collapsed #sidebarNav .nav-group-header.has-active { color: var(--text-main); background: var(--nav-active); }
 
-  [data-design="neu"][data-px-shell="v2"] .sidebar.collapsed #sidebarNav .sidebar-item { justify-content: center; padding: 0; }
-  [data-design="neu"][data-px-shell="v2"] .sidebar.collapsed #sidebarNav .sidebar-item > span:not(.icon):not(.nav-badge) {
+  [data-design="neu"][data-px-shell="v2"] .sidebar.collapsed #sidebarNav .nav-group .sidebar-item { justify-content: center; padding: 0; }
+  [data-design="neu"][data-px-shell="v2"] .sidebar.collapsed #sidebarNav .nav-group .sidebar-item > span:not(.icon):not(.nav-badge) {
     position: absolute;
     width: 1px;
     height: 1px;
