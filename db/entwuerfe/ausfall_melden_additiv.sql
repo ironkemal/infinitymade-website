@@ -1,6 +1,6 @@
 -- ENTWURF: ausfall_melden_additiv.sql (Konsey 29.11.2026: konsey/tutanak/2026-11-29-ausfall-melden.md)
 --
--- Beim Übernehmen in api-backend/db/migrations/ die nächste freie Nummer wählen (derzeit nach 0138 → 0139)
+-- Beim Übernehmen in api-backend/db/migrations/ die nächste freie Nummer wählen (derzeit nach 0139 → 0140)
 -- und gemäß O-129 erst nach Live-GO auf SaaS anwenden + `-- SaaS: angewandt TT.MM.JJJJ` ergänzen.
 --
 -- WAS DIESE ADDITIVE MIGRATION LIEFERT (AUSGESCHALTET AUSGELIEFERT!):

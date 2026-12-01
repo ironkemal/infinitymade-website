@@ -16,7 +16,7 @@
 
 -- KORREKTUR 29.11.2026 (Konsey: guvenlik ⛔, db-ustasi bestätigt): WITH CHECK prüft wieder `owner_id`
 -- (wie die heutige Policy time_offs_mandant) und zusätzlich `business_id` auf den eigenen Mandanten.
--- ⚠️ Die Nummer 0133 ist veraltet: 0134–0138 sind bereits in der Kette. Beim Übernehmen die nächste freie
+-- ⚠️ Die Nummer 0133 ist veraltet: 0134–0139 sind bereits in der Kette. Beim Übernehmen die nächste freie
 -- Nummer nach der additiven Ausfall-melden-Migration nehmen. Voraussetzungen: konsey/tutanak/2026-11-29-ausfall-melden.md
 -- (u. a. O-222, :stable Frontend+API derselben Revision, 72 h Soak, Altzeilenprüfung mit GO).
 
