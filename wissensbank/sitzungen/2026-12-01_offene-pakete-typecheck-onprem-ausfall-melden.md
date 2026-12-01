@@ -116,3 +116,28 @@ Auf Basis des aktuellen `origin/main`-Stands `85b0eb30` (inkl. Parallel-Commits 
   - **Alle `27/27` Browser-Probes** (`npm run probe` komplett gegen `dev_server.cjs`) grün, inkl. `widget-probe.mjs` (`55/55`), `tz-button-kontrast-probe.mjs` und `zuweiser-layout-probe.mjs`.
   - Funktionskarte frisch (`6.313` Funktionen / `794` Dateien).
   - **Nicht geprüft (offen):** Live-Deploy dieser Nachmittags-Commits, Live-Sichtprüfung auf `app.praxura.de` und auf der On-Prem-Box.
+
+---
+
+## Nachtrag 01.12.2026 (Abend) — Lokale On-Prem-Reste (Punkt 4: O-200/O-201, O-203, O-213 c/d, O-123 b)
+
+Nach Push des Nachmittagsblocks (`a39a966b`) wurden die verbleibenden lokal umsetzbaren On-Prem-Reste sauber in vier Einzelcommits umgesetzt, verifiziert und in `onprem/REGISTER.md` nachgeführt:
+
+- **`O-200` / `O-201` — Pre-Commit-Gate für Windows-Starter (`637518a1`):**
+  - `tools/check-install-ps1.mjs` (auch in `jsconfig.json`) + Einbindung in `tools/check-onprem.sh` (Taban `0`): prüft gestagte `installieren/install.ps1` und `installieren/Praxura-Einrichtung.cmd` gegen UTF-8-BOM, Nicht-ASCII-Bytes (`> 127`), fehlendes `<#` sowie ungeschützte Fehlerumleitungen (`2>`) bei allen externen Programmen unter `$ErrorActionPreference = 'Stop'` (erlaubt bleiben nur die zwei `wsl.exe @args`-Helfer `WslLeise`/`WslMitFehlertext` bzw. direkt durch `Continue` + `try/finally` geklammerte Einzelaufrufe wie `powercfg`).
+  - Tests in `tools/install-ps1-ascii.test.js` und Temp-Git-Repo-Gate-Test in `tools/onprem-haertung.test.js`.
+- **`O-203` (2)+(3) — Merkez `admin.js liste` & Abbruch-Support-Hinweis (`63f87fa6`):**
+  - `merkez/admin.js` (`formatiereIpAlter`, `bewerteBoxAktivitaet`): `node admin.js liste [--tage=14] [--nur-auffaellig]` zeigt `ip_alter` (`nie` / `<1h` / `Nh` / `Nd`) und markiert aktive Boxen ohne je gemeldete IP (`KEINE_IP(Nd)`) oder seit `>= N` Tagen still (`STILL(>=Nd)`). **Nur Markierung, keine automatische Sperrung (`iptal`), keine DB-Schemaänderung.**
+  - `merkez/README.md`, `merkez/test/admin.test.js` und Support-Hinweis bei abgebrochener Einrichtung in `onprem/KURULUM.md` (§ 2.1 und § 10).
+- **`O-213` (c)/(d) — Absolutes 6-GB-Speicherminimum in `update.sh` & Doku-Abgleich (`1a7d93b6`):**
+  - Code-Bestandsprüfung ergab: `O-213 (b)` (zielgerichtetes `docker rmi` + `docker image prune -f` im `ok`-Pfad) und `O-213 (e)` (`speicher_voll`-Status + gedrosselte Alarm-Mail) waren bereits seit 23.11.2026 im Code.
+  - Neu ergänzt: `speicher_ausreichend()` in `onprem/update.sh` erzwingt nun **mindestens 8 % UND mindestens 6 GB frei** (`df -Pk`, POSIX-portabel), `api-backend/setup/update-alarm-mail.mjs` nennt `unter 8 % oder unter 6 GB`, `onprem/manifest.json` per `node tools/onprem-manifest.mjs` erneuert, `onprem/RELEASE-STANDARD.md` und `ONPREM_MIGRATION_PLAYBOOK.md` abgeglichen, Grenzwerttests in `tools/onprem-haertung.test.js`.
+- **`O-123` (b) — §302-Datenaustauschzähler-Migrations-Runbook (`47bcabe5`):**
+  - Neues Runbook `onprem/DATENAUSTAUSCH-ZAEHLER-RUNBOOK.md` (Altsoftware-Wechsel, SaaS → Praxis-Box, `restore.sh`, Erprobung-Vorbereitung, Vorbedingungen, `psql`/`supabase_admin` + `service_role` Aufrufe von `datenaustausch_zaehler_vorstellen(...)`, Nachkontrolle über *Einstellungen → Abrechnung*, Sonderfall `999 → 0`) und Verweis in `onprem/KURULUM.md` § 5.
+- **`O-220` bewusst zurückgestellt (kein ungetesteter Pin-Bump):**
+  - Gemäß `onprem/REGISTER.md` O-220 und dem Vertrag in `onprem/.env.template:22-25` dürfen die Supabase-Stack-Versionen (`VERSION_POSTGRES` etc.) nicht ohne gemeinsame Leer- + Upgrade-Abnahme auf einer echten WSL-/x86_64-Testbox (inkl. `pg_extension`-Prüfung) hochgezogen werden, da `:beta`-Boxen `.env.template` automatisch übernehmen.
+- **Vollverifikation Abend (lokal):**
+  - `npm run typecheck`: `0` Fehler.
+  - `npm test`: **`6.630` bestanden, `0` fehlgeschlagen** (`test:frontend` `3.366/3.366`, `test:backend` `2.407` bestanden / `5` übersprungen / `3` bewusste TODOs, `test:tools` `727` bestanden / `1` übersprungen, `test:merkez` `130/130`).
+  - `sh tools/check-onprem.sh` grün; `node tools/funktionskarte.mjs --check` frisch (`6.319` Funktionen / `795` Dateien).
+  - **Stand:** Alle Abend-Commits liegen lokal auf `main` (noch nicht gepusht — wartet auf Push-GO). Live-Deploy-Check, Box-Abnahmen (inkl. `O-213 (a)` `docker system df`, `O-200`/`O-201` T17 (b), `O-203 (1)` Kemal-Ops, `O-220` WSL-Stack-Upgrade) bleiben offen.
