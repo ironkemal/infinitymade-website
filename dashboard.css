@@ -4375,6 +4375,11 @@ textarea {
 /* ============================
    PANEL 8: EINSTELLUNGEN
    ============================ */
+#panel-settings > .panel-header h2 { font-size: 24px; line-height: 1.25; }
+@media screen and (min-width: 768px) {
+  [data-design="neu"] #panel-settings > .panel-header h2 { font-size: 30px; }
+}
+
 /* Seitennavigation (module/einstellungen-nav.js, Pflichtpunkt 8 + Phase 7b, 23.11.2026) */
 .einst-layout { display: grid; grid-template-columns: 210px minmax(0, 1fr); gap: 20px; align-items: start; max-width: 800px; }
 .einst-nav { position: sticky; top: 12px; display: flex; flex-direction: column; max-height: calc(100vh - var(--topbar-h, 60px) - 92px); max-height: calc(100dvh - var(--topbar-h, 60px) - 92px); } /* 92 px = Seitenkopf „Einstellungen“ (77) + Rand: passt schon ungescrollt ganz ins Bild */
@@ -4393,10 +4398,10 @@ textarea {
 .einst-filter-aktiv .settings-group[data-einst-leer],
 .einst-filter-aktiv .settings-group[data-einst-suche] > .settings-group-hint { display: none !important; }
 /* Obergruppen-Überschrift in der Navigation (PERSÖNLICH, PRAXIS …) */
-.einst-nav-ober { padding: 12px 12px 4px; font-size: 11px; font-weight: 700; letter-spacing: .6px; text-transform: uppercase; color: var(--text-muted); }
+.einst-nav-ober { padding: 12px 12px 4px; font-size: 13px; font-weight: 700; letter-spacing: .3px; text-transform: uppercase; color: var(--text-muted); }
 .einst-nav-ober:first-child { padding-top: 4px; }
 /* Bereichstitel + Kurzbeschreibung über dem Inhalt (wie Claude Desktop / Linear) */
-.einst-filter-aktiv .settings-group > .settings-group-label { font-size: 15px; font-weight: 700; letter-spacing: 0; text-transform: none; color: var(--text-main); padding: 14px 20px 2px; background: none; border-bottom: 0; }
+.einst-filter-aktiv .settings-group > .settings-group-label { font-weight: 700; letter-spacing: 0; text-transform: none; color: var(--text-main); padding: 14px 20px 2px; background: none; border-bottom: 0; }
 .settings-group-hint { margin: 0; padding: 0 20px 12px; font-size: 13px; color: var(--text-muted); border-bottom: 1px solid var(--border); }
 /* „Auch hier einstellen“: Verweise in Arbeitsbereiche */
 .einst-verweis-liste { display: flex; flex-direction: column; gap: 6px; }
@@ -4406,7 +4411,7 @@ textarea {
 .einst-verweis-knopf span { color: var(--text-muted); }
 /* Gefahrenzone (Konto & Daten löschen) */
 .einst-gefahrenzone { margin-top: 18px; padding: 14px; border: 1px solid var(--danger); border-radius: 10px; background: var(--danger-dim); }
-.einst-gefahrenzone-titel { font-size: 12px; font-weight: 700; letter-spacing: .6px; text-transform: uppercase; color: var(--danger); margin-bottom: 6px; }
+.einst-gefahrenzone-titel { font-size: 13px; font-weight: 700; letter-spacing: .6px; text-transform: uppercase; color: var(--danger); margin-bottom: 6px; }
 /* Tablet quer / Touch: Einträge + Suche ≥ 44 px (gemessen 40 px bei 1024) */
 @media (max-width: 1024px), (pointer: coarse) {
   .einst-nav-eintrag, .einst-suche { min-height: 44px; }
@@ -4482,6 +4487,16 @@ textarea {
   letter-spacing: 0.6px;
   border-bottom: 1px solid var(--border);
   background: rgba(255, 255, 255, 0.02);
+}
+
+#panel-settings .settings-group-label { font-size: 18px; }
+#panel-settings .settings-section-title { font-size: 15px; }
+
+.settings-subsection-title {
+  margin-bottom: 4px;
+  color: var(--text-main);
+  font-size: 16px;
+  font-weight: 600;
 }
 
 .settings-section-body {

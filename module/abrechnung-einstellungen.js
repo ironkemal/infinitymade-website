@@ -239,7 +239,7 @@ function _renderBetriebsartSchalter({ aktuell, geaendertAm, zulassungReferenz, z
 
   mount.innerHTML = `
     <div style="margin-top:20px;padding-top:16px;border-top:1px solid var(--border);">
-      <div style="font-size:14px;font-weight:600;color:var(--text-main);margin-bottom:4px;">
+      <div class="settings-subsection-title">
         Betriebsart der §302-Abrechnung (Vorgabewert)
       </div>
       <div style="font-size:12px;color:var(--text-muted);margin-bottom:12px;">
@@ -757,7 +757,7 @@ async function _renderAusnahmenBlock(deps) {
 
   mount.innerHTML = `
     <div style="margin-top:24px;padding-top:20px;border-top:1px solid var(--border);">
-      <div style="font-size:14px;font-weight:600;color:var(--text-main);margin-bottom:4px;">
+      <div class="settings-subsection-title">
         Ausnahmen je Datenannahmestelle
       </div>
       <div style="font-size:12px;color:var(--text-muted);margin-bottom:14px;line-height:1.4;">
