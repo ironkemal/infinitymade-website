@@ -3,7 +3,7 @@
 > Üretim: 2026-12-01 · `node tools/funktionskarte.mjs`
 > **Elle düzenleme.** Script üretir; fonksiyon eklendiğinde "harita güncelle" ile tazelenir.
 
-**6318 fonksiyon** (6188 JS · 103 bash · 27 ps1) · 795 dosya · 43 sidebar modülü
+**6319 fonksiyon** (6188 JS · 104 bash · 27 ps1) · 795 dosya · 43 sidebar modülü
 
 ## Kopya adayları — aynı tabloya yazan, birbirini çağırmayan fonksiyonlar
 
@@ -803,19 +803,20 @@ Bu bir kopya listesi değil, bir isim çakışması listesi — aynı isim farkl
 - `zert_json_merken()` — Zeile 177 · calledBy: zertifikat_pruefen
 - `zertifikat_pruefen()` — Zeile 186 · calledBy: onprem/update.sh
 - `speicher_stand_schreiben()` — Zeile 235 · calledBy: onprem/update.sh
-- `manifest_feld()` — Zeile 301 · calledBy: onprem/update.sh
-- `dateien_sha_icerik()` — Zeile 348 · calledBy: durumu_yaz
-- `onceki_sha()` — Zeile 351 · calledBy: onprem/update.sh
-- `version_mindestens()` — Zeile 360 · calledBy: onprem/update.sh
-- `docker_engine_version()` — Zeile 376 · calledBy: onprem/update.sh
-- `docker_compose_version()` — Zeile 383 · calledBy: onprem/update.sh
-- `image_revision()` — Zeile 390 · calledBy: onprem/update.sh
-- `durumu_yaz()` — Zeile 401 · calledBy: onprem/update.sh
-- `owner_bilgisini_guncelle()` — Zeile 431 · calledBy: onprem/update.sh
-- `bildirim_alani_oku()` — Zeile 447 · calledBy: bildirim_degerlendir, onprem/update.sh
-- `bildirim_kaydet()` — Zeile 459 · calledBy: bildirim_degerlendir
-- `bildirim_degerlendir()` — Zeile 476 · calledBy: durumu_yaz
-- `geri_yukle()` — Zeile 649 · calledBy: onprem/update.sh
-- `aktuelle_images_sammeln()` — Zeile 665 · calledBy: onprem/update.sh
-- `anahtarlari_oku()` — Zeile 685 · calledBy: onprem/update.sh
-- `deger_oku()` — Zeile 689 · calledBy: onprem/update.sh
+- `speicher_ausreichend()` — Zeile 253 · calledBy: onprem/update.sh
+- `manifest_feld()` — Zeile 318 · calledBy: onprem/update.sh
+- `dateien_sha_icerik()` — Zeile 365 · calledBy: durumu_yaz
+- `onceki_sha()` — Zeile 368 · calledBy: onprem/update.sh
+- `version_mindestens()` — Zeile 377 · calledBy: onprem/update.sh
+- `docker_engine_version()` — Zeile 393 · calledBy: onprem/update.sh
+- `docker_compose_version()` — Zeile 400 · calledBy: onprem/update.sh
+- `image_revision()` — Zeile 407 · calledBy: onprem/update.sh
+- `durumu_yaz()` — Zeile 418 · calledBy: onprem/update.sh
+- `owner_bilgisini_guncelle()` — Zeile 448 · calledBy: onprem/update.sh
+- `bildirim_alani_oku()` — Zeile 464 · calledBy: bildirim_degerlendir, onprem/update.sh
+- `bildirim_kaydet()` — Zeile 476 · calledBy: bildirim_degerlendir
+- `bildirim_degerlendir()` — Zeile 493 · calledBy: durumu_yaz
+- `geri_yukle()` — Zeile 666 · calledBy: onprem/update.sh
+- `aktuelle_images_sammeln()` — Zeile 682 · calledBy: onprem/update.sh
+- `anahtarlari_oku()` — Zeile 702 · calledBy: onprem/update.sh
+- `deger_oku()` — Zeile 706 · calledBy: onprem/update.sh

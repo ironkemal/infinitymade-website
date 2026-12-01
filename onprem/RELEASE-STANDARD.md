@@ -419,8 +419,9 @@ Kafka, Snuba var). Playbook §4.1'deki **2 vCPU / 4 GB RAM** geçerli kalır. Di
 durur**, **15-39 GB'ta uyarıp devam eder**. **40 GB boş alan planlama büyüklüğü ve
 öneridir**; garantili müşteri/veri kapasitesi değildir. Image'lar, DB/storage,
 loglar, güncelleme payı ve yerel yedek çalışma alanı birlikte ölçülmelidir; kapasite
-ölçümü O-213'te açık. `update.sh:217-221` ayrı olarak **%8 boş alan** kontrol eder;
-bu belge yeni bir GB veya güncelleme eşiği getirmez.
+ölçümü O-213'te açık. `update.sh` ayrı olarak **%8 ve en az 6 GB boş alan** kontrol
+eder (O-213 c/e: `speicher_voll` durumu + alarm maili) ve başarılı `ok` sonrasında
+eski image'ları hedefleyerek temizler (`docker rmi` + `docker image prune -f`, O-213 b).
 
 ### 5.3 Kurulum ön-kontrolü (`install.sh`, Faz 2.1)
 

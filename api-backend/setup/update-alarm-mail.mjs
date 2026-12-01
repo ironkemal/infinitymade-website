@@ -61,8 +61,8 @@ const METINLER = {
   // K2b.19 (S-53 Nr. 5): die lokale CA der Box ("eigene Adresse") erneuert sich nicht selbst.
   lokale_ca_laeuft_ab: 'Die Zertifizierungsstelle der Box läuft in weniger als 90 Tagen ab und erneuert sich nicht von selbst. Bitte den Support kontaktieren: Die Box braucht ein neues Zertifikat, das danach auf jedem Praxisgerät einmal neu importiert wird.',
   zertifikat_laeuft_ab: 'Das Sicherheitszertifikat der Box läuft in weniger als 21 Tagen ab und wurde noch nicht automatisch erneuert. Bitte prüfen, ob die Box Internetzugang hat; besteht das Problem weiter, den Support kontaktieren.',
-  // O-213 (e) (23.11.2026) — von update.sh am Disk-Tor (< 8 % frei); fester Text, nie Log-Auszug oder Pfad.
-  speicher_voll: 'Automatisches Update angehalten: auf dem Server ist zu wenig freier Speicherplatz (unter 8 %). Bitte alte Sicherungen prüfen oder ungenutzte Docker-Images bereinigen.',
+  // O-213 (c)/(e) (23.11.2026 + 01.12.2026) — von update.sh am Disk-Tor (< 8 % oder < 6 GB frei); fester Text, nie Log-Auszug oder Pfad.
+  speicher_voll: 'Automatisches Update angehalten: auf dem Server ist zu wenig freier Speicherplatz (unter 8 % oder unter 6 GB). Bitte alte Sicherungen prüfen oder ungenutzte Docker-Images bereinigen.',
   // O-222 (01.12.2026) — von update.sh bei abweichenden API-/Frontend-Revisionen; fester Text, nie Pfade/Logs.
   revision_abweichung: 'Automatisches Update angehalten: API- und Frontend-Paket haben unterschiedliche Stände. Die Box läuft unverändert weiter und prüft beim nächsten Lauf erneut.',
 };

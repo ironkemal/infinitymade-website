@@ -245,9 +245,26 @@ speicher_stand_schreiben() {
 EOF
   mv "$STAND_FILE.tmp" "$STAND_FILE"
 }
-platz_frei_pct=$(df -P "$SCRIPT_DIR" | awk 'NR==2 {print 100 - $5}' | tr -d '%')
-if [ -n "$platz_frei_pct" ] && [ "$platz_frei_pct" -lt 8 ]; then
-  fehler "Zu wenig freier Speicher für ein sicheres Update" "${platz_frei_pct}% frei" "mindestens 8% frei" \
+MIN_SPEICHER_FREI_PCT=8
+MIN_SPEICHER_FREI_GB=6
+MIN_SPEICHER_FREI_MB=$((MIN_SPEICHER_FREI_GB * 1024))
+# O-213 (c) (01.12.2026): Prozent- UND absolute GB-Untergrenze. Auf einer 40-GB-Platte
+# waeren 8 % nur ~3,2 GB — zu knapp fuer doppelte Images + DB-Backup waehrend des Updates.
+speicher_ausreichend() {
+  local pct="${1:-}" mb="${2:-}"
+  if [ -n "$pct" ] && [ "$pct" -lt "$MIN_SPEICHER_FREI_PCT" ]; then
+    return 1
+  fi
+  if [ -n "$mb" ] && [ "$mb" -lt "$MIN_SPEICHER_FREI_MB" ]; then
+    return 1
+  fi
+  return 0
+}
+platz_frei_pct=$(df -Pk "$SCRIPT_DIR" | awk 'NR==2 {print 100 - $5}' | tr -d '%')
+platz_frei_mb=$(df -Pk "$SCRIPT_DIR" | awk 'NR==2 {print int($4 / 1024)}' | tr -d '[:space:]')
+if ! speicher_ausreichend "$platz_frei_pct" "$platz_frei_mb"; then
+  platz_frei_gb=$(( ${platz_frei_mb:-0} / 1024 ))
+  fehler "Zu wenig freier Speicher für ein sicheres Update" "${platz_frei_pct:-?}% / ${platz_frei_gb} GB frei" "mindestens ${MIN_SPEICHER_FREI_PCT}% und mindestens ${MIN_SPEICHER_FREI_GB} GB frei" \
     "Speicher freigeben (alte Sicherungen prüfen, ungenutzte Images: 'docker image prune'), dann erneut versuchen."
   speicher_stand_schreiben 2>/dev/null || true
   simdi="$(date -u +%s)"

@@ -184,3 +184,18 @@ test('O-200 / O-201: check-onprem.sh blockiert BOM, Umlaut und ungeschuetztes 2>
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
 });
+
+test('O-213 (c): speicher_ausreichend in update.sh erzwingt mindestens 8 % UND mindestens 6 GB frei', () => {
+  const header = 'MIN_SPEICHER_FREI_PCT=8\nMIN_SPEICHER_FREI_GB=6\nMIN_SPEICHER_FREI_MB=$((MIN_SPEICHER_FREI_GB * 1024))\n';
+  for (const [pct, mb, erwartet] of /** @type {Array<[string, string, number]>} */ ([
+    ['8', '6144', 0],    // genau Grenze -> ok
+    ['10', '8192', 0],   // 80 GB Platte mit 8 GB frei -> ok
+    ['10', '4096', 1],   // 40 GB Platte mit 10 % = 4 GB frei -> abgelehnt (< 6 GB)
+    ['7', '10240', 1],   // 140 GB Platte mit 7 % = 10 GB frei -> abgelehnt (< 8 %)
+    ['5', '4096', 1],    // beides zu niedrig -> abgelehnt
+  ])) {
+    const res = fuehreBashFunktionAus(updateSh, 'speicher_ausreichend', `${header}speicher_ausreichend "${pct}" "${mb}"`);
+    assert.equal(res.status, erwartet, `speicher_ausreichend(${pct}%, ${mb}MB) erwartet ${erwartet}, bekam ${res.status}`);
+  }
+  assert.match(alarmMailJs, /unter 8 % oder unter 6 GB/);
+});
