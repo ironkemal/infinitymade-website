@@ -1,4 +1,5 @@
 import { mountItsgZertifikatAssistent } from './itsg-zertifikat-assistent.js?v=20261126f4';
+import { ladeUndZeigeAbrechnungStand } from './abrechnung-stand.js?v=20261201st1';
 
 /**
  * abrechnung-einstellungen.js — §302-Betriebsart (test / erprobung / echt) und
@@ -197,11 +198,21 @@ export async function renderAbrechnungSettings(deps) {
     mount.innerHTML = `
       <div id="baVorgabewertMount"></div>
       <div id="baAusnahmenMount"></div>
+      <div id="baStandMount"></div>
     `;
+  } else if (mount && !document.getElementById('baStandMount')) {
+    const standDiv = document.createElement('div');
+    standDiv.id = 'baStandMount';
+    mount.appendChild(standDiv);
   }
 
   _renderBetriebsartSchalter({ aktuell, geaendertAm, zulassungReferenz, zulassungDatum });
   await _renderAusnahmenBlock(deps);
+  void ladeUndZeigeAbrechnungStand({
+    mountEl: document.getElementById('baStandMount'),
+    supabase: deps.supabase,
+    apiBase: deps.apiBase,
+  });
 }
 
 /**

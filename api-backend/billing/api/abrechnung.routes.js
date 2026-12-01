@@ -78,6 +78,7 @@ import { icdOhneStrich, icdFuerDta, icdAbfrageKodes, icdTerminalMap } from '../u
 import { mountZuzahlungsforderungRoutes } from './zuzahlungsforderung.routes.js';
 import { pruefePodologieEmpfangsnachweise } from '../utils/podo-empfangsnachweis.js';
 import { mountPodoEmpfangsnachweisRoutes } from './podo-empfangsnachweis.routes.js';
+import { sammleAbrechnungStand } from './abrechnung-stand.js';
 
 const router = express.Router();
 // ⚠️ Bewusst OHNE Absicherung auf fehlende Umgebungsvariablen: fehlen sie,
@@ -1515,6 +1516,20 @@ async function nurInhaber(req, res) {
   }
   return { userId: u.user.id, tenantId: u.user.id };
 }
+
+// § 302-Datenstand (Kostenträger-Stand O-118, ITSG-Ablauf O-120, Empfängerliste O-116/O-132,
+// Datenaustauschzähler read-only O-123) — nur für Inhaber, strikt lesend.
+router.get('/abrechnung/stand', async (req, res) => {
+  try {
+    const wer = await nurInhaber(req, res);
+    if (!wer) return;
+    const stand = await sammleAbrechnungStand({ supabase, tenantId: wer.tenantId });
+    return res.json(stand);
+  } catch (err) {
+    console.error('[abrechnung/stand]', err?.message || err);
+    return res.status(500).json({ error: '§302-Status konnte nicht geladen werden.' });
+  }
+});
 
 // Fetch unsigned DTA bytes so the browser can PKCS#7-sign them locally.
 router.get('/abrechnung/:id/dta-bytes', async (req, res) => {
