@@ -95,7 +95,7 @@ try {
   // 2 · Schritt 1: Pflicht, Filter, Zuruecksetzen
   {
     const p = await oeffne(ctx, 'mock=pending');
-    ok('Vier Anliegen-Karten (Podologie), Akut-Hinweis sichtbar', (await p.locator('#bw-anliegen-opts label').count()) === 4 && await sichtbar(p, '.bw__akut'));
+    ok('Fünf Anliegen-Karten (Podologie), Akut-Hinweis sichtbar', (await p.locator('#bw-anliegen-opts label').count()) === 5 && await sichtbar(p, '.bw__akut'));
     await p.click('#bw-next');
     ok('Leerer Schritt 1: Fehler an Anliegen und Versicherung', (await fehlerSichtbar(p)) === 2);
     ok('Fokus liegt auf dem ersten Fehler', (await p.evaluate(() => document.activeElement?.closest('#bw-anliegen-opts') !== null)));
@@ -310,8 +310,9 @@ try {
     ok('Andere Hosts: nur eigener Ursprung', /frame-ancestors 'self'/.test(val(zu, 'Content-Security-Policy')) && val(zu, 'X-Frame-Options') === 'SAMEORIGIN');
     ok('Widget-CSP ohne unsafe-inline und ohne Drittanbieter', !/unsafe-inline|stripe|sentry|google|wistia/.test(val(frei, 'Content-Security-Policy')));
     const global = v.headers[0];
-    ok('Globale Regel nimmt die Widget-Seite aus', /\(\?!widget\/booking-widget/.test(global.source));
-    ok('Globales frame-ancestors bleibt \'self\'', /frame-ancestors 'self'/.test(val(global, 'Content-Security-Policy')) && val(global, 'X-Frame-Options') === 'SAMEORIGIN');
+    const globalCsp = v.headers.find((r) => /\(\?!widget\/booking-widget/.test(r.source) && val(r, 'Content-Security-Policy'));
+    ok('Globale Regel nimmt die Widget-Seite aus', /\(\?!widget\/booking-widget/.test(global.source) && Boolean(globalCsp));
+    ok('Globales frame-ancestors bleibt \'self\'', /frame-ancestors 'self'/.test(val(globalCsp, 'Content-Security-Policy')) && val(global, 'X-Frame-Options') === 'SAMEORIGIN');
   }
 } finally {
   await browser.close();
