@@ -5,7 +5,8 @@
 //   node admin.js kod-rebind <name>        Wiederverbindungs-Code für bestehende Box (72 h): Backup-Rückkehr / neue Hardware
 //   node admin.js iptal <name>             Kimlik sperren (Ad/Y3/KI zugleich) + acme-dns-Zugang (CNAME) schließen; A-Eintrag BLEIBT
 //   node admin.js adresse-loeschen <name>  A-/CAA-Eintrag entfernen (nur nach iptal); Name bleibt auf dem Grabstein
-//   node admin.js liste                    alle Boxen
+//   node admin.js liste [--tage=14] [--nur-auffaellig]
+//                                          alle Boxen inkl. IP-Alter & Hinweis bei nie gemeldeter / stiller IP (O-203)
 //   node admin.js ki-an <name>             KI für Box freischalten (Status: aktiv)
 //   node admin.js ki-aus <name>            KI für Box sperren (Status: aus)
 //   node admin.js ki-limit <name> <n|std>  Monatslimit für Box setzen (1..1000000 oder 'standard')
@@ -26,6 +27,45 @@ import { monatsSchluessel } from './ki-jeton.js';
 import { abgleichen, berichtTokens, utcTag, STANDARD_TOLERANZ } from './ki-abgleich.js';
 
 const TAG = 86400;
+const STANDARD_STILL_TAGE = 14;
+
+/**
+ * Formatiert das Alter eines Zeitstempels in Unix-Sekunden kompakt für die CLI-Liste.
+ * @param {number | null | undefined} zeitSek
+ * @param {number} jetztSek
+ * @returns {string}
+ */
+export function formatiereIpAlter(zeitSek, jetztSek) {
+  if (zeitSek === null || zeitSek === undefined) return 'nie';
+  const diff = Math.max(0, jetztSek - zeitSek);
+  if (diff < 3600) return '<1h';
+  if (diff < TAG) return `${Math.floor(diff / 3600)}h`;
+  return `${Math.floor(diff / TAG)}d`;
+}
+
+/**
+ * Bewertet eine Box für `admin.js liste` (O-203): markiert aktive Boxen ohne je
+ * gemeldete IP oder seit >= stillTage still. Nur Markierung — keine automatische Sperre.
+ * @param {{ status: string, erstellt?: number | null, ip_am?: number | null }} box
+ * @param {number} jetztSek
+ * @param {number} [stillTage]
+ * @returns {{ ipAlter: string, hinweis: string, auffaellig: boolean }}
+ */
+export function bewerteBoxAktivitaet(box, jetztSek, stillTage = STANDARD_STILL_TAGE) {
+  const ipAlter = formatiereIpAlter(box.ip_am, jetztSek);
+  if (box.status !== 'aktiv') {
+    return { ipAlter, hinweis: '-', auffaellig: false };
+  }
+  if (box.ip_am === null || box.ip_am === undefined) {
+    const seitErstellt = Math.floor(Math.max(0, jetztSek - (box.erstellt ?? jetztSek)) / TAG);
+    return { ipAlter, hinweis: `KEINE_IP(${seitErstellt}d)`, auffaellig: true };
+  }
+  const stillSek = Math.max(0, jetztSek - box.ip_am);
+  if (stillSek >= stillTage * TAG) {
+    return { ipAlter, hinweis: `STILL(>=${stillTage}d)`, auffaellig: true };
+  }
+  return { ipAlter, hinweis: '-', auffaellig: false };
+}
 
 export async function adminBefehl({ db, cloudflare, boxDomain, jetzt = Date.now, akteur = 'unbekannt', kiStandardLimit = 600 }, argv) {
   const [befehl, name, arg3, ...optionen] = argv;
@@ -72,8 +112,27 @@ export async function adminBefehl({ db, cloudflare, boxDomain, jetzt = Date.now,
       return { text: `Adresse gelöscht: ${fqdn(name)} (Name bleibt gesperrt, wird nie neu vergeben).` };
     }
     case 'liste': {
-      const zeilen = db.boxenListe().map((b) => `${b.name}\t${b.status}\t${b.lan_ip || '-'}\t${b.box_id}`);
-      return { text: ['name\tstatus\tip\tbox_id', ...zeilen].join('\n') };
+      let stillTage = STANDARD_STILL_TAGE;
+      let nurAuffaellig = false;
+      for (const o of argv.slice(1)) {
+        const m = /^--tage=(\d+)$/.exec(o);
+        if (o === '--nur-auffaellig') {
+          nurAuffaellig = true;
+        } else if (m) {
+          const n = parseInt(m[1], 10);
+          if (n < 1 || n > 3650) throw new Error('Option --tage muss zwischen 1 und 3650 liegen');
+          stillTage = n;
+        } else {
+          throw new Error('Unbekannte Option: ' + o);
+        }
+      }
+      const zeilen = [];
+      for (const b of db.boxenListe()) {
+        const bew = bewerteBoxAktivitaet(b, t, stillTage);
+        if (nurAuffaellig && !bew.auffaellig) continue;
+        zeilen.push(`${b.name}\t${b.status}\t${b.lan_ip || '-'}\t${bew.ipAlter}\t${bew.hinweis}\t${b.box_id}`);
+      }
+      return { text: ['name\tstatus\tip\tip_alter\thinweis\tbox_id', ...zeilen].join('\n') };
     }
     case 'ki-an': {
       if (!name || !db.boxNachName(name)) throw new Error('Unbekannte Box: ' + (name || ''));

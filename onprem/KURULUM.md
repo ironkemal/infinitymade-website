@@ -284,6 +284,11 @@ Der übernommene Name ist danach fest. Anschließend ist die Adresse
 Gerät im Praxisnetz ohne zusätzlichen Eintrag in Router oder Netzwerkdateien
 erreichbar.
 
+**Einrichtung abgebrochen?** Der Einrichtungscode gilt einmalig. Wurde die
+Einrichtung nach der Namensvergabe abgebrochen, melden Sie sich bitte beim
+Support: Sie erhalten einen neuen Einrichtungscode, und der alte Box-Name wird
+dabei direkt deaktiviert.
+
 **Enter ohne Code:** Wenn Sie keinen Code eingeben und direkt Enter drücken,
 wählen Sie die manuelle Konfiguration mit einer eigenen Adresse (Ausstiegsweg,
 siehe §8).
@@ -850,6 +855,7 @@ der Datenverarbeitung Ihrer Patientendaten einnimmt.
 | Windows: Box nach Neustart weg | Windows-Passwort geändert → `C:\ProgramData\Praxura\install.ps1` erneut ausführen |
 | Windows: „Port 80 oder 443 ist belegt" | ein anderes Programm (IIS, Skype, anderer Webserver) beenden |
 | `install.sh`: „Images konnten nicht geholt werden" | Internet des Servers prüfen; Kanal `stable` evtl. noch nicht veröffentlicht → `beta` |
+| Einrichtung nach Namensvergabe abgebrochen, Code bereits benutzt | Beim Support melden — Sie erhalten einen neuen Einrichtungscode und der ungenutzte alte Box-Name wird dabei direkt deaktiviert (O-203) |
 | Sicherung bricht ab | Sicherungsplatte nicht angesteckt / Markierungsdatei fehlt (§5) |
 | Box-Oberfläche lädt gar nicht, `docker compose logs caddy` zeigt `Failed to read config file` | Zertifikatszugang der Box (`acmedns.json`) fehlt → `install.sh` erneut ausführen (legt Zugang über den Code-Weg neu an oder fällt auf internes Zertifikat zurück); als Notlösung in `.env` `CADDY_TLS_MODUS=klassisch` + `CADDY_TLS_ARG=internal` setzen und `docker compose up -d` (dann §8.3) |
 

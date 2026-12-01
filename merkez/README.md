@@ -89,7 +89,7 @@ Für den SMTP-Versand ist `nodemailer` direkt in `merkez/package.json` enthalten
 cd merkez && npm install
 npm test                      # Fakes für Cloudflare und acme-dns, kein Netz
 node admin.js kod-neu         # Einrichtungscode erzeugen (erscheint einmal)
-node admin.js liste
+node admin.js liste [--tage=14] [--nur-auffaellig]  # inkl. IP-Alter & Hinweis (O-203; nur Markierung, keine Auto-Sperre)
 node admin.js kod-rebind <name>
 node admin.js iptal <name>
 node admin.js adresse-loeschen <name>   # nur nach iptal

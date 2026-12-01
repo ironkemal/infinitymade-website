@@ -211,3 +211,52 @@ test('Hilfetext im default-Fall enthält alle neuen KI-Befehle', async () => {
     return true;
   });
 });
+
+test('O-203: liste zeigt IP-Alter und markiert Boxen ohne IP oder >= N Tage still (ohne Auto-Sperre)', async () => {
+  const u = umgebung();
+  const t = Math.floor(u.jetzt() / 1000);
+  const tag = 86400;
+
+  // 1) Gesunde aktive Box (IP vor 2 Stunden)
+  u.db.boxNeu({ boxId: '1'.repeat(32), publicKey: 'pk1', name: 'frisch-ok-1', acmeUser: 'u1', acmeSubdomain: 's1', acmeFulldomain: 'f1', jetzt: t - 10 * tag });
+  u.db.boxIp('1'.repeat(32), '192.168.1.10', t - 7200);
+
+  // 2) Abgebrochene Einrichtung (aktiv, nie IP gemeldet, vor 3 Tagen erstellt)
+  u.db.boxNeu({ boxId: '2'.repeat(32), publicKey: 'pk2', name: 'abbruch-box-2', acmeUser: 'u2', acmeSubdomain: 's2', acmeFulldomain: 'f2', jetzt: t - 3 * tag });
+
+  // 3) Lange stille aktive Box (IP vor 20 Tagen)
+  u.db.boxNeu({ boxId: '3'.repeat(32), publicKey: 'pk3', name: 'urlaub-box-3', acmeUser: 'u3', acmeSubdomain: 's3', acmeFulldomain: 'f3', jetzt: t - 40 * tag });
+  u.db.boxIp('3'.repeat(32), '192.168.1.30', t - 20 * tag);
+
+  // 4) Gesperrte Box (iptal) ohne IP -> keine Stale-Warnung
+  u.db.boxNeu({ boxId: '4'.repeat(32), publicKey: 'pk4', name: 'gesperrt-box-4', acmeUser: 'u4', acmeSubdomain: 's4', acmeFulldomain: 'f4', jetzt: t - 30 * tag });
+  u.db.boxIptal('gesperrt-box-4', t - 10 * tag);
+
+  const r = await adminBefehl(u, ['liste']);
+  const zeilen = r.text.split('\n');
+  assert.equal(zeilen[0], 'name\tstatus\tip\tip_alter\thinweis\tbox_id');
+  assert.match(zeilen[1], /^frisch-ok-1\taktiv\t192\.168\.1\.10\t2h\t-\t/);
+  assert.match(zeilen[2], /^abbruch-box-2\taktiv\t-\tnie\tKEINE_IP\(3d\)\t/);
+  assert.match(zeilen[3], /^urlaub-box-3\taktiv\t192\.168\.1\.30\t20d\tSTILL\(>=14d\)\t/);
+  assert.match(zeilen[4], /^gesperrt-box-4\tiptal\t-\tnie\t-\t/);
+
+  // Nur Markierung: keine Box wurde automatisch auf iptal gesetzt
+  assert.equal(u.db.boxNachName('abbruch-box-2').status, 'aktiv');
+  assert.equal(u.db.boxNachName('urlaub-box-3').status, 'aktiv');
+
+  // --nur-auffaellig filtert gesunde + gesperrte Boxen heraus
+  const rAuff = await adminBefehl(u, ['liste', '--nur-auffaellig']);
+  assert.match(rAuff.text, /abbruch-box-2/);
+  assert.match(rAuff.text, /urlaub-box-3/);
+  assert.doesNotMatch(rAuff.text, /frisch-ok-1/);
+  assert.doesNotMatch(rAuff.text, /gesperrt-box-4/);
+
+  // --tage=30 hebt die Schwelle auf 30 Tage (20d ist dann unauffällig)
+  const r30 = await adminBefehl(u, ['liste', '--tage=30', '--nur-auffaellig']);
+  assert.match(r30.text, /abbruch-box-2/);
+  assert.doesNotMatch(r30.text, /urlaub-box-3/);
+
+  // Ungültige Optionen abweisen
+  await assert.rejects(adminBefehl(u, ['liste', '--tage=0']), /--tage/);
+  await assert.rejects(adminBefehl(u, ['liste', '--quatsch']), /Unbekannte Option/);
+});
