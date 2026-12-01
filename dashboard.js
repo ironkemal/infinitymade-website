@@ -1,4 +1,4 @@
-import { emojisAus } from './module/ohne-emoji.js?v=20261123hw1'; import { verbindeMailSignaturen } from './module/mail-signatur-anbindung.js?v=20261127pf2'; import { ladePraxisLogoHoch, ladeProfilfotoHoch, entferneProfilfoto } from './module/praxis-logo-upload.js?v=20261127pf2'; import { standorteFuerNutzer } from './module/standort-zuordnung.js?v=20261123sz1'; import { einstellungenKategorienAufbauen, einstellungenZeigeAbschnitt } from './module/einstellungen-nav.js?v=20261123mp1'; import { renderMeinProfil } from './module/mein-profil.js?v=20261127pf2';
+import { emojisAus } from './module/ohne-emoji.js?v=20261123hw1'; import { verbindeMailSignaturen } from './module/mail-signatur-anbindung.js?v=20261127pf2'; import { ladePraxisLogoHoch, ladeProfilfotoHoch, entferneProfilfoto } from './module/praxis-logo-upload.js?v=20261127pf2'; import { standorteFuerNutzer } from './module/standort-zuordnung.js?v=20261123sz1'; import { einstellungenKategorienAufbauen, einstellungenZeigeAbschnitt } from './module/einstellungen-nav.js?v=20261201pin1'; import { renderMeinProfil } from './module/mein-profil.js?v=20261127pf2';
 import { oeffneLeistungsRaum, leistungsRaumPayload } from './module/leistungs-raum.js?v=20261103raum';
 import { renderBlankoHinweis } from './module/blanko-hinweis.js?v=20261021a';
 import { planungVerdrahten, raumFelder, sondertagGesperrt, raumAktionsTermin, mountWidgetEinbettung, anstellungFuerUrlaub, urlaubsKennzahlen, arbeitstageImZeitraum, zeigeAnrufliste } from './module/planung-bruecke.js?v=20261201m1';
@@ -97,7 +97,7 @@ import { zeigeSitzungsSeiten, verdrahteSitzungsUmschalter } from './module/sitzu
 import { findePosition as findeRxPosition, ermittleGeldstand, verdrahteGeldzeile } from './module/rezeptinfo-geld.js?v=20261115v703';
 import { ladePodoPositionen } from './module/podologie-positionen.js?v=20261101u';
 import { setzeAktionsSichtbarkeit, zeichneTerminkarte, zeichnePatientAbzeichen, zeichneAnamnese, rendereNotizen, zeichneVerlauf, standardVerordnung, zeichneSitzungenLeer, zeigeSitzungenArbeit } from './module/termin-panel.js?v=20261201m1';
-import { initKioskMode as mountKiosk } from './module/kiosk.js?v=20261130aqua2';
+import { initKioskMode as mountKiosk } from './module/kiosk.js?v=20261201pin1';
 import { initAnamnese, loadAnamnese, bindAnamneseEvents, ladePatientenAnamnese, oeffneAnamneseFuer, ladeFuerTerminkarte } from './module/anamnese.js?v=20261130aqua2'; import { fachbereichAusSektor } from './module/anamnese-formulare.js?v=20261001r';
 import { rendereVeroKarten, ladeTerminVerordnungen, ladePatientenEntwuerfe, waehleVerordnung, zeigeDienstleistungsfeld, setzeRezeptartInMaske, rezeptartAusMaske, zeigeVerordnungenFuerTermin, resetVerordnungFelder, verdrahteAbwahl, aktualisiereBindungBeimSpeichern } from './module/termin-verordnung.js?v=20261123p3';
 import { passendeLeistungId } from './module/verordnung-leistung-match.js?v=20260918';
@@ -367,16 +367,16 @@ const T = {
     kiosk_pin_confirm: 'Bestätigen',
     kiosk_pin_forgot: 'PIN vergessen?',
     kiosk_forgot_confirm: 'Ohne PIN wird der Kiosk-Modus nicht verlassen. Stattdessen wird die Sitzung beendet und Sie werden abgemeldet. Fortfahren?',
-    kiosk_setup_title: 'PIN festlegen',
-    kiosk_setup_sub: 'Legen Sie eine 4-stellige PIN fest. Ohne PIN startet der Kiosk-Modus nicht.',
+    kiosk_setup_title: 'PIN festlegen', kiosk_change_title: 'PIN ändern',
+    kiosk_setup_sub: 'Legen Sie eine 4-stellige PIN fest. Ohne PIN startet der Kiosk-Modus nicht.', kiosk_change_sub: 'Geben Sie Ihre aktuelle PIN und die neue vierstellige PIN ein.',
     kiosk_setup_current_label: 'Aktuelle PIN',
     kiosk_setup_pin_label: 'Neue PIN (4 Ziffern)',
     kiosk_setup_confirm_label: 'PIN wiederholen',
     kiosk_setup_save: 'Speichern',
-    kiosk_status_error: 'Kiosk-Modus kann nicht gestartet werden — der PIN-Status ist nicht abrufbar.',
-    kiosk_err_pin_format: 'Die PIN muss aus genau 4 Ziffern bestehen.',
+    kiosk_status_error: 'Kiosk-Modus kann nicht gestartet werden — der PIN-Status ist nicht abrufbar.', kiosk_settings_status_error: 'PIN-Status konnte nicht geladen werden.',
+    kiosk_err_pin_format: 'Die PIN muss aus genau 4 Ziffern bestehen.', kiosk_err_current_pin_format: 'Geben Sie Ihre aktuelle vierstellige PIN ein.',
     kiosk_err_pin_mismatch: 'Die PINs stimmen nicht überein.',
-    kiosk_err_pin_save: 'PIN konnte nicht gespeichert werden.',
+    kiosk_err_pin_save: 'PIN konnte nicht gespeichert werden.', kiosk_pin_saved: 'PIN gespeichert.',
     kiosk_err_pin_incomplete: 'Bitte alle 4 Stellen eingeben.',
     kiosk_err_pin_wrong: 'Falsche PIN. Verbleibende Versuche:',
     kiosk_err_locked: 'Zu viele Fehlversuche. Gesperrt bis',

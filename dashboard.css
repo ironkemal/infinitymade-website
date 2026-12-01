@@ -4661,6 +4661,15 @@ textarea {
   max-width: 900px;
 }
 
+#kioskPinSetupModal {
+  max-width: min(400px, calc(100% - 32px));
+  box-sizing: border-box;
+  padding: 0;
+}
+
+#kioskPinSetupModal::backdrop { background: rgba(0, 0, 0, 0.7); }
+#settingsKioskPinBtn, #kioskPinSetupModal .modal-footer button { min-height: 44px; }
+
 @keyframes slideUp {
   from {
     opacity: 0;

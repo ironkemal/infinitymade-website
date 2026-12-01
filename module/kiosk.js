@@ -59,7 +59,7 @@ let t = (k) => k;
 let getBookingsChannel = () => null;
 let neuerBookingsKanal = () => null;   // baut den Realtime-Kanal neu (dashboard.js)
 let openEinwilligung = null;      // (opts) => Promise — module/patienten-einwilligung.js
-let _startModus = 'anamnese';     // 'anamnese' | 'einwilligung' — überlebt die PIN-Einrichtung
+let _pinAktion = null;           // Dialogzweck und Auslöser bis zum Schließen
 let _titelAlt = null;             // Kopfzeilentexte des Overlays, im Einwilligungs-Modus ersetzt
 
 let _kioskActive = false;
@@ -135,8 +135,10 @@ export function initKioskMode(deps = {}) {
   if (deps.neuerBookingsKanal) neuerBookingsKanal = deps.neuerBookingsKanal;
   if (deps.openEinwilligung) openEinwilligung = deps.openEinwilligung;
 
-  $('kioskStartBtn')?.addEventListener('click', () => handleKioskStart('anamnese'));
-  $('kioskEinwilligungBtn')?.addEventListener('click', () => handleKioskStart('einwilligung'));
+  const setup = document.querySelector('dialog#kioskPinSetupModal');
+  $('kioskStartBtn')?.addEventListener('click', e => oeffneKioskPinAktion(setup, 'anamnese', e.currentTarget));
+  $('kioskEinwilligungBtn')?.addEventListener('click', e => oeffneKioskPinAktion(setup, 'einwilligung', e.currentTarget));
+  $('settingsKioskPinBtn')?.addEventListener('click', e => oeffneKioskPinAktion(setup, null, e.currentTarget));
   $('kioskExitBtn')?.addEventListener('click', () => showKioskPinModal('exit'));
 
   $('kioskPinCancelBtn')?.addEventListener('click', () => {
@@ -146,12 +148,20 @@ export function initKioskMode(deps = {}) {
   $('kioskPinConfirmBtn')?.addEventListener('click', handleKioskPinConfirm);
   $('kioskPinForgotBtn')?.addEventListener('click', handleKioskPinForgot);
 
-  $('kioskSetupCancelBtn')?.addEventListener('click', () => {
-    const m = $('kioskPinSetupModal');
-    if (m) m.hidden = true;
-    // Ohne PIN startet der Kiosk NICHT. Abbrechen heisst: kein Kiosk.
+  $('kioskSetupCancelBtn')?.addEventListener('click', () => setup?.close());
+  setup?.addEventListener('cancel', e => {
+    if (_pinAktion?.speichert) e.preventDefault();
   });
-  $('kioskSetupSaveBtn')?.addEventListener('click', handleKioskPinSetup);
+  setup?.addEventListener('close', () => {
+    const ausloeser = _pinAktion?.ausloeser;
+    _pinAktion = null;
+    for (const id of ['kioskSetupCurrentPin', 'kioskSetupPin', 'kioskSetupPinConfirm']) $(id).value = '';
+    if (!_kioskActive) ausloeser?.focus();
+  });
+  $('kioskPinSetupForm')?.addEventListener('submit', e => {
+    e.preventDefault();
+    void handleKioskPinSetup();
+  });
 
   // Nach dem Neuladen eines Kiosk-Tabs: gesperrt zurück, ohne Formular — nur PIN.
   if (merkerGesetzt()) kioskNachNeuladen();
@@ -177,7 +187,7 @@ export function initKioskMode(deps = {}) {
 
 async function pinStatus() {
   const headers = await authHeaders();
-  const res = await fetch(`${API}/kiosk/pin/status`, { headers });
+  const res = await fetch(`${API}/kiosk/pin/status`, { headers, signal: AbortSignal.timeout(15_000) });
   if (!res.ok) throw new Error('status');
   return res.json();          // { pinSet, lockedUntil }
 }
@@ -201,61 +211,72 @@ function kioskBereit(modus) {
   return !grund;
 }
 
-async function handleKioskStart(modus = 'anamnese') {
-  if (!kioskBereit(modus)) return;
-  _startModus = modus;
-  let status;
+async function oeffneKioskPinAktion(dialog, modus, ausloeser) {
+  if (!dialog || _kioskActive || _pinAktion || (modus && !kioskBereit(modus))) return;
+  const aktion = { dialog, modus, ausloeser, pinSet: false, speichert: false };
+  _pinAktion = aktion;
   try {
-    status = await pinStatus();
+    const status = await pinStatus();
+    if (typeof status?.pinSet !== 'boolean') throw new Error('status');
+    aktion.pinSet = status.pinSet;
   } catch {
-    // Fail-closed: ohne verlässliche Auskunft kein Kiosk. Ein Kiosk, dessen
-    // Ausstieg nicht geprüft werden kann, ist schlimmer als gar keiner.
-    showToast(t('kiosk_status_error'), 'error');
+    _pinAktion = null;
+    showToast(t(modus ? 'kiosk_status_error' : 'kiosk_settings_status_error'), 'error');
     return;
   }
 
-  if (!status.pinSet) {
-    const setup = $('kioskPinSetupModal');
-    if (!setup) return;
-    const cur = $('kioskSetupCurrentPinRow');
-    if (cur) cur.hidden = true;               // erstmalige Einrichtung
-    const f = (id) => { const el = $(id); if (el) el.value = ''; };
-    f('kioskSetupPin'); f('kioskSetupPinConfirm'); f('kioskSetupCurrentPin');
-    const err = $('kioskSetupError');
-    if (err) err.textContent = '';
-    setup.hidden = false;
-    return;                                    // PIN fehlt -> Kiosk startet NICHT
+  if (!ausloeser?.getClientRects().length) {
+    _pinAktion = null;
+    return;
   }
-
-  enterKioskMode(modus);
+  if (modus && aktion.pinSet) {
+    _pinAktion = null;
+    enterKioskMode(modus);
+    return;
+  }
+  $('kioskSetupCurrentPinRow').hidden = !aktion.pinSet;
+  $('kioskSetupTitle').textContent = t(aktion.pinSet ? 'kiosk_change_title' : 'kiosk_setup_title');
+  $('kioskSetupHint').textContent = t(aktion.pinSet ? 'kiosk_change_sub' : 'kiosk_setup_sub');
+  $('kioskSetupError').textContent = '';
+  dialog.showModal();
+  $(aktion.pinSet ? 'kioskSetupCurrentPin' : 'kioskSetupPin').focus();
 }
 
 async function handleKioskPinSetup() {
+  const aktion = _pinAktion;
+  if (!aktion?.dialog.open || aktion.speichert) return;
   const pin = $('kioskSetupPin')?.value || '';
   const confirm2 = $('kioskSetupPinConfirm')?.value || '';
   const currentPin = $('kioskSetupCurrentPin')?.value || '';
   const errEl = $('kioskSetupError');
   const setErr = (m) => { if (errEl) errEl.textContent = m; };
 
+  if (aktion.pinSet && !/^\d{4}$/.test(currentPin)) return setErr(t('kiosk_err_current_pin_format'));
   if (!/^\d{4}$/.test(pin)) return setErr(t('kiosk_err_pin_format'));
   if (pin !== confirm2) return setErr(t('kiosk_err_pin_mismatch'));
 
+  const speichern = $('kioskSetupSaveBtn'), abbrechen = $('kioskSetupCancelBtn');
+  setErr('');
+  aktion.speichert = speichern.disabled = abbrechen.disabled = true;
   try {
     const headers = await authHeaders();
     const res = await fetch(`${API}/kiosk/pin/set`, {
       method: 'POST',
       headers,
-      body: JSON.stringify(currentPin ? { pin, currentPin } : { pin }),
+      signal: AbortSignal.timeout(15_000),
+      body: JSON.stringify(aktion.pinSet ? { pin, currentPin } : { pin }),
     });
     const body = await res.json().catch(() => ({}));
-    if (!res.ok) return setErr(body.error || t('kiosk_err_pin_save'));
+    if (!res.ok || body.ok !== true) return setErr(body.error || t('kiosk_err_pin_save'));
   } catch {
-    return setErr(t('kiosk_err_network'));
+    return setErr(t('kiosk_err_pin_save'));
+  } finally {
+    aktion.speichert = speichern.disabled = abbrechen.disabled = false;
   }
 
-  const m = $('kioskPinSetupModal');
-  if (m) m.hidden = true;
-  enterKioskMode(_startModus);
+  aktion.dialog.close();
+  if (aktion.modus) enterKioskMode(aktion.modus);
+  else showToast(t('kiosk_pin_saved'), 'success');
 }
 
 // ─────────────────────────────────────────────────────────────────────────────

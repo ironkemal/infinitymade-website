@@ -23,7 +23,7 @@
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
   <meta http-equiv="Pragma" content="no-cache" />
   <meta http-equiv="Expires" content="0" />
-  <link rel="stylesheet" href="dashboard.css?v=20261201einsttypo1" />
+  <link rel="stylesheet" href="dashboard.css?v=20261201pin1" />
   <link rel="stylesheet" href="dashboard-feinschliff.css?v=20261201nav2" />
   <link rel="stylesheet" href="praxura-design.css?v=20261114v805" />
   <link rel="stylesheet" href="design/shell.css?v=20261201nav2">
@@ -2707,6 +2707,14 @@
                     <input class="form-input" id="setPw" type="password" minlength="8" />
                   </div>
                   <button class="btn-primary" id="pwChangeBtn" data-i18n="set_change">Passwort ändern</button>
+                </div>
+              </div>
+
+              <div class="settings-section" id="settingsKioskPinSection">
+                <div class="settings-section-title">Kiosk-PIN</div>
+                <div class="settings-section-body">
+                  <p class="form-hint" style="margin:0 0 12px;">Mit dieser PIN beenden Sie den Patientenmodus auf dem Tablet.</p>
+                  <button class="btn-ghost" id="settingsKioskPinBtn" type="button" aria-haspopup="dialog" data-i18n="kiosk_change_title">PIN ändern</button>
                 </div>
               </div>
 
@@ -6081,34 +6089,33 @@
 </div>
 
 <!-- Kiosk: PIN einrichten / ändern -->
-<div id="kioskPinSetupModal" hidden style="position:fixed;inset:0;z-index:100000;background:rgba(0,0,0,0.7);display:flex;align-items:center;justify-content:center;padding:16px;">
-  <div style="background:var(--bg-card-solid);border:1px solid var(--border);border-radius:16px;padding:32px;width:100%;max-width:360px;text-align:center;">
-    <div style="font-size:32px;margin-bottom:12px;" aria-hidden="true">&#128273;</div>
-    <h3 data-i18n="kiosk_setup_title" style="margin:0 0 8px;font-size:19px;font-weight:700;color:var(--text-main);">PIN festlegen</h3>
-    <p data-i18n="kiosk_setup_sub" style="margin:0 0 20px;font-size:14px;color:var(--text-muted);">Legen Sie eine 4-stellige PIN fest. Ohne PIN startet der Kiosk-Modus nicht.</p>
-    <!-- Nur beim ÄNDERN sichtbar: ohne aktuelle PIN wäre das Setzen selbst der Bypass. -->
-    <div id="kioskSetupCurrentPinRow" hidden style="margin-bottom:16px;">
-      <label for="kioskSetupCurrentPin" data-i18n="kiosk_setup_current_label" style="display:block;font-size:13px;font-weight:600;color:var(--text-muted);margin-bottom:6px;text-align:left;">Aktuelle PIN</label>
-      <input type="password" id="kioskSetupCurrentPin" maxlength="4" inputmode="numeric" pattern="[0-9]{4}" autocomplete="off" placeholder="&bull;&bull;&bull;&bull;"
-        style="width:100%;padding:12px;text-align:center;font-size:20px;letter-spacing:8px;background:var(--bg-input);border:1px solid var(--border);border-radius:8px;color:var(--text-main);box-sizing:border-box;outline:none;">
+<dialog class="modal" id="kioskPinSetupModal" aria-labelledby="kioskSetupTitle" aria-describedby="kioskSetupHint">
+  <form id="kioskPinSetupForm" method="dialog" novalidate>
+    <div class="modal-header">
+      <h3 class="modal-title" id="kioskSetupTitle">PIN festlegen</h3>
     </div>
-    <div style="margin-bottom:16px;">
-      <label for="kioskSetupPin" data-i18n="kiosk_setup_pin_label" style="display:block;font-size:13px;font-weight:600;color:var(--text-muted);margin-bottom:6px;text-align:left;">Neue PIN (4 Ziffern)</label>
-      <input type="password" id="kioskSetupPin" maxlength="4" inputmode="numeric" pattern="[0-9]{4}" autocomplete="new-password" placeholder="&bull;&bull;&bull;&bull;"
-        style="width:100%;padding:12px;text-align:center;font-size:20px;letter-spacing:8px;background:var(--bg-input);border:1px solid var(--border);border-radius:8px;color:var(--text-main);box-sizing:border-box;outline:none;">
+    <div class="modal-body">
+      <p class="form-hint" id="kioskSetupHint" style="margin:0 0 16px;">Legen Sie eine vierstellige PIN fest.</p>
+      <div class="form-group" id="kioskSetupCurrentPinRow" hidden>
+        <label class="form-label" for="kioskSetupCurrentPin" data-i18n="kiosk_setup_current_label">Aktuelle PIN</label>
+        <input class="form-input" type="password" id="kioskSetupCurrentPin" maxlength="4" inputmode="numeric" autocomplete="off">
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="kioskSetupPin" data-i18n="kiosk_setup_pin_label">Neue PIN (4 Ziffern)</label>
+        <input class="form-input" type="password" id="kioskSetupPin" maxlength="4" inputmode="numeric" autocomplete="new-password">
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="kioskSetupPinConfirm" data-i18n="kiosk_setup_confirm_label">PIN wiederholen</label>
+        <input class="form-input" type="password" id="kioskSetupPinConfirm" maxlength="4" inputmode="numeric" autocomplete="new-password">
+      </div>
+      <div class="form-hint" id="kioskSetupError" role="alert" style="color:var(--danger);"></div>
     </div>
-    <div style="margin-bottom:20px;">
-      <label for="kioskSetupPinConfirm" data-i18n="kiosk_setup_confirm_label" style="display:block;font-size:13px;font-weight:600;color:var(--text-muted);margin-bottom:6px;text-align:left;">PIN wiederholen</label>
-      <input type="password" id="kioskSetupPinConfirm" maxlength="4" inputmode="numeric" pattern="[0-9]{4}" autocomplete="new-password" placeholder="&bull;&bull;&bull;&bull;"
-        style="width:100%;padding:12px;text-align:center;font-size:20px;letter-spacing:8px;background:var(--bg-input);border:1px solid var(--border);border-radius:8px;color:var(--text-main);box-sizing:border-box;outline:none;">
+    <div class="modal-footer">
+      <button class="btn-ghost" id="kioskSetupCancelBtn" type="button" data-i18n="kiosk_pin_cancel">Abbrechen</button>
+      <button class="btn-primary" id="kioskSetupSaveBtn" type="submit" data-i18n="kiosk_setup_save">Speichern</button>
     </div>
-    <div id="kioskSetupError" role="alert" style="color:var(--danger);font-size:14px;margin-bottom:12px;min-height:20px;"></div>
-    <div style="display:flex;gap:8px;">
-      <button id="kioskSetupCancelBtn" data-i18n="kiosk_pin_cancel" style="flex:1;padding:12px;min-height:44px;background:none;border:1px solid var(--border);border-radius:8px;color:var(--text-muted);cursor:pointer;font-size:14px;">Abbrechen</button>
-      <button id="kioskSetupSaveBtn" data-i18n="kiosk_setup_save" style="flex:1;padding:12px;min-height:44px;background:var(--primary);border:none;border-radius:8px;color:var(--bg-card-solid);cursor:pointer;font-size:14px;font-weight:600;">Speichern</button>
-    </div>
-  </div>
-</div>
+  </form>
+</dialog>
 
   <!-- Vorlage create/edit modal — body-level so it works from any panel -->
   <div class="modal-overlay" id="vorlagenModal" hidden>
@@ -6154,7 +6161,7 @@
     </div>
   </div>
 
-  <script type="module" src="dashboard.js?v=20261201nav2"></script>
+  <script type="module" src="dashboard.js?v=20261201pin1"></script>
 </body>
 
 </html>

@@ -68,6 +68,7 @@ test('dashboard.html: jeder Abschnitt steht in einem Bereich, NACHGELADEN zeigt 
 import { abschnittFuerRolle, MITARBEITER_ABSCHNITTE } from './einstellungen-nav.js';
 test('Mitarbeiter sehen nur persönliche Abschnitte, Inhaber alles (Melih 23.11.2026)', () => {
   assert.equal(abschnittFuerRolle('settingsPasswortSection', false), true);
+  assert.equal(abschnittFuerRolle('settingsKioskPinSection', false), true);
   assert.equal(abschnittFuerRolle('settingsGoogleSection', false), true);
   for (const praxis of ['settingsProfileSection', 'settingsBillingSection', 'settingsBrandingSection', 'settingsDsgvoSection', 'settingsAccountSection', 'settingsSystemSection', 'settingsPaketSection', 'settingsKiSection', 'settingsVerweis-termine', 'aerzteSection']) {
     assert.equal(abschnittFuerRolle(praxis, false), false, praxis);
