@@ -87,7 +87,32 @@ Umgesetzt strikt nach `konsey/tutanak/2026-11-29-ausfall-melden.md` (inkl. harte
 
 ## Bewusst offen (nicht lokal lösbar / wartet auf GO oder Hardware)
 
-1. **Git Push & Live-Deploys:** Alle Commits sind rein lokal auf `main` (`edcef0af`, `ab1a597d`, `afc9ace5`, `143d2184`, `69fb6af8` + dieser Doku-Commit). Push erst nach ausdrücklichem GO von Melih.
-2. **Live-SQL (SaaS & Box) für Ausfall melden:** `db/entwuerfe/ausfall_melden_additiv.sql` und `db/entwuerfe/0133_time_offs_rls_schliessen.sql` erst nach Rollout-Plan (Stufe 2 nach `:stable`-Abnahme) und GO in `api-backend/db/migrations/` überführen, anwenden und `db/SCHEMA.sql` / `db/SCHEMA-RLS.sql` / `erwartete-zaehler.json` aktualisieren.
-3. **On-Prem-Hardware / echte Dienste:** 72h-`:stable`-Soak (`O-187`), K3-Abnahme, echter SMTP-Test (`O-244`), echter Azure-BYOK-Test (`O-259`), reale `docker stats`-Messung auf CPX22 (`O-254`), VPS-`.env` (`O-260`).
-4. **Externe / sonstige Stränge:** ITSG-/AZE-Liveversand, physische Kamera-/Tablet-Abnahmen (Rezeptscanner/Anamnese), `praxura-app` (Play Store), Ops-Dashboard-Datenbank (`farkaejociddtgqkusvm`), Cloudflare-Pages-Umzug, TI/eVO/KIM, TP5 V22 erst zum Stichtag `01.02.2027`, Feinschliff Physio/Ergo/Logo.
+1. **Git Push & Live-Deploys:** Pakete 1–3B (`edcef0af`..`1c460677`) wurden nach ausdrücklichem GO als `47320746` auf `origin/main` gepusht. Die Nachmittags-Commits (`51759c0d`, `79e789e5`, `cfea1330` + dieser Doku-Commit) liegen rein lokal auf `main` und warten auf Push-GO.
+2. **Live-SQL (SaaS & Box) für Ausfall melden:** `db/entwuerfe/ausfall_melden_additiv.sql` und `db/entwuerfe/0133_time_offs_rls_schliessen.sql` erst nach Rollout-Plan (Stufe 2 nach `:stable`-Abnahme) und GO in `api-backend/db/migrations/` (nächste freie Nummern nach `0139` sind `0140`/`0141`) überführen, anwenden und `db/SCHEMA.sql` / `db/SCHEMA-RLS.sql` / `erwartete-zaehler.json` aktualisieren.
+3. **On-Prem-Hardware / echte Dienste:** 72h-`:stable`-Soak (`O-187`), K3-Abnahme, echter SMTP-Test (`O-244`), echter Azure-BYOK-Test (`O-259`), reale `docker stats`-Messung auf CPX22 (`O-254`), VPS-`.env` (`O-260`), `O-258`/`O-257` Faz 4 (KE3-Seed / TK-DAS-Vaka durch `bekci-kostentraeger.yml` + Kemal-Freigabe), `O-123` (b) Göç-Runbook Faz 5.1 & Box-Restore-Messung, `O-220` Supabase-Stack-Bump + Box-Abnahme, `O-221` SaaS-VPS, `O-226` WSL-Ausgang, `O-262` Box-Update/Restore `0138`.
+4. **Externe / sonstige Stränge:** ITSG-/AZE-Liveversand, physische Kamera-/Tablet-Abnahmen (Rezeptscanner/Anamnese), `praxura-app` (Play Store, `O-261`), Ops-Dashboard-Datenbank (`farkaejociddtgqkusvm`), Cloudflare-Pages-Umzug, TI/eVO/KIM, TP5 V22 erst zum Stichtag `01.02.2027`, Feinschliff Physio/Ergo/Logo, Entscheidung Melih zu P5/D/B1 aus `c7675d65`.
+
+---
+
+## Nachtrag 01.12.2026 (Nachmittag) — Widget-Probe, §302-Stand & Datenaustauschzähler, Registerabgleich
+
+Auf Basis des aktuellen `origin/main`-Stands `85b0eb30` (inkl. Parallel-Commits `c7675d65` / `85b0eb30` mit Migration `0139_termine_je_patient.sql`) wurden alle noch lokal im Code lösbaren Restpunkte abgearbeitet:
+
+- **`widget-probe.mjs` von `53/55` auf `55/55` repariert (`51759c0d`):**
+  - `tools/browser-probe/widget-probe.mjs`: Podologie-Anliegen-Zählung an die 5 Karten aus `module/anfrage-anliegen.js` (`02e5c9f7` ergänzte `Erstgespräch`) angepasst; globale `vercel.json`-Headerprüfung an die getrennte globale `X-Frame-Options`- (`v.headers[0]`) und `Content-Security-Policy`-Regel (`v.headers[1]`, nach Einführung von `/vendor/rezept-ocr/worker.js`) angepasst.
+- **§302-Datenstand & Datenaustauschzähler read-only (`O-118`, `O-120`, `O-123`, `79e789e5`):**
+  - **Backend (`api-backend/billing/api/abrechnung-stand.js`, `abrechnung-stand.test.js`, `abrechnung.routes.js`):** Neuer, rein lesender Inhaber-Endpunkt `GET /api/billing/abrechnung/stand` (vor `/abrechnung/:id/...` eingehängt, geschützt über `nurInhaber`, strikt mandantengefiltert nach `owner_id = tenantId`, tolerant bei fehlender `datenaustausch_zaehler`-Tabelle). Liefert:
+    - aktuellstes `quelle_stand` & `quelle` aus `kostentraeger` und `kostentraeger_annahmestellen` (`O-118`),
+    - ITSG-Zertifikatsstatus inkl. `<= 60`-Tage-Vorwarnung und Ablaufstatus (`O-120`),
+    - Status der lokal gebündelten ITSG-Empfängerzertifikate über `pruefeTrustAnchorFrische()` (`O-116` / `O-132`),
+    - rein lesende `datenaustausch_zaehler`-Zeilen (`absender_ik`, `empfaenger_ik`, `letzte_referenz`, `letzte_transfernummer`, `aktualisiert_am`, ohne Schreib-/Zurücksetzen-Weg, `O-123`).
+  - **Frontend (`module/abrechnung-stand.js`, `abrechnung-stand.test.js`, `module/abrechnung-einstellungen.js`, `dashboard.js`):** Kompakte, XSS-maskierte, Emoji-freie, rein lesende Anzeige unter *Einstellungen → Kassenabrechnung (§ 302)* (nur Inhaber, ohne fest codierte Hosts per G1/G8, `dashboard.js` wuchs um `0` Zeilen und liegt bei `17.179` Zeilen). Alle 4 neuen JS-Dateien fehlerfrei in `jsconfig.json`.
+- **Register- & Entwurfsabgleich (`cfea1330`):**
+  - `onprem/REGISTER.md`: Code-geprüfte Altstände ehrlich aktualisiert — `O-218 (b)` (`4ad90750`), `O-125` (`0a6b3a85`) und `O-132` (F3 Variante b `ladeEmpfaengerZertifikat` + `findeEmpfaengerZertifikatInTrustAnchors`) waren im Code bereits umgesetzt; `O-118` (`0a6b3a85` + `79e789e5`), `O-120` und `O-123` (Teil c) entsprechend nachgezogen.
+  - `db/entwuerfe/ausfall_melden_additiv.sql` & `0133_time_offs_rls_schliessen.sql`: Kopfkommentare auf die nächsten freien Slots (`0140`/`0141` nach live `0139`) aktualisiert.
+- **Vollverifikation Nachmittag (lokal):**
+  - `npm run typecheck`: `0` Fehler.
+  - `npm test`: `6.625` bestanden, `0` fehlgeschlagen (`test:frontend` `3.366/3.366`, `test:backend` `2.407` bestanden / `5` übersprungen / `3` bewusste TODOs, `test:tools` `723` bestanden / `1` übersprungen, `test:merkez` `129/129`).
+  - **Alle `27/27` Browser-Probes** (`npm run probe` komplett gegen `dev_server.cjs`) grün, inkl. `widget-probe.mjs` (`55/55`), `tz-button-kontrast-probe.mjs` und `zuweiser-layout-probe.mjs`.
+  - Funktionskarte frisch (`6.313` Funktionen / `794` Dateien).
+  - **Nicht geprüft (offen):** Live-Deploy dieser Nachmittags-Commits, Live-Sichtprüfung auf `app.praxura.de` und auf der On-Prem-Box.
