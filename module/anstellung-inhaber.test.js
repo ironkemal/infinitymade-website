@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import { urlaubsKennzahlen, arbeitstageImZeitraum } from './anstellung.js';
+import { abwesenheitTypLabel } from './abwesenheit.js';
 
 // Echter Dashboard-Anschluss, synthetische Daten; kein Login und kein DB-Zugriff.
 const dashboard = readFileSync(new URL('../dashboard.js', import.meta.url), 'utf8');
@@ -37,7 +38,7 @@ async function laden({ offs = [], error = null, basis = {}, sehen = true, verwal
     Date: class extends Date { constructor(/** @type {any[]} */ ...args) { super(.../** @type {[any]} */ (args.length ? args : ['2025-12-31T23:30:00Z'])); } },
     Intl, supabase: { from: () => query },
     anstellungFuerUrlaub: async () => ({ anspruch: 28, arbeitstage: new Set([1, 2, 3, 4, 5]), vorhanden: true, fehler: false, ...basis }),
-    urlaubsKennzahlen, arbeitstageImZeitraum,
+    urlaubsKennzahlen, arbeitstageImZeitraum, abwesenheitTypLabel,
     darfAbwesenheitSehen: () => sehen, darfAbwesenheitVerwalten: () => verwalten,
   });
   const fn = vm.runInContext(`${anschluss}\nloadEmpUrlaubSection`, context);
