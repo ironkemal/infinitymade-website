@@ -40,7 +40,7 @@
 
 export const NAV_REGISTRY = {
   default: [
-    { id: 'overview',      key: 'nav_overview',      label: 'Überblick',       roles: ['owner', 'employee'], group: 'uebersicht' },
+    { id: 'overview',      key: 'nav_overview',      label: 'Überblick',       roles: ['owner', 'employee'], group: 'uebersicht', sidebarPosition: 'top' },
     { id: 'calendar',      key: 'nav_calendar',      label: 'Terminkalender',  roles: ['owner', 'employee'], group: 'termine' },
     { id: 'anfragen',      key: 'nav_anfragen',      label: 'Termin-Anfragen', roles: ['owner'],             group: 'termine' },
     { id: 'kunden',        key: 'nav_kunden',        label: 'Patienten',       roles: ['owner', 'employee'], group: 'patienten' },
@@ -52,10 +52,10 @@ export const NAV_REGISTRY = {
     { id: 'b2c',           key: 'nav_b2c',           label: 'Patientenpost',   roles: ['owner', 'employee'], group: 'einstellungen' },
     { id: 'feedback',      key: 'nav_feedback',      label: 'Feedback & Support', roles: ['owner', 'employee'], group: 'einstellungen' },
     { id: 'vorlagen',      key: 'nav_vorlagen',      label: 'Vorlagen',        roles: ['owner'],             group: 'einstellungen' },
-    { id: 'settings',      key: 'nav_settings',      label: 'Einstellungen',   roles: ['owner', 'employee'], group: 'einstellungen' }
+    { id: 'settings',      key: 'nav_settings',      label: 'Einstellungen',   roles: ['owner', 'employee'], group: 'einstellungen', sidebarPosition: 'bottom' }
   ],
   physiotherapy: [
-    { id: 'overview',      key: 'nav_overview',      label: 'Überblick',       roles: ['owner', 'employee'], group: 'uebersicht' },
+    { id: 'overview',      key: 'nav_overview',      label: 'Überblick',       roles: ['owner', 'employee'], group: 'uebersicht', sidebarPosition: 'top' },
     { id: 'calendar',      key: 'nav_calendar',      label: 'Terminkalender',  roles: ['owner', 'employee'], group: 'termine' },
     { id: 'anfragen',      key: 'nav_anfragen',      label: 'Termin-Anfragen', roles: ['owner'],             group: 'termine' },
     { id: 'warteliste',    key: 'nav_warteliste',    label: 'Warteliste',      roles: ['owner', 'employee'], group: 'termine' },
@@ -80,10 +80,10 @@ export const NAV_REGISTRY = {
     // Beta-2, 05.09.2026 (Ops #274): Ärzte war unter "Rezepte" — dort sollte
     // nur stehen, was man selbst konfiguriert, nicht die Ärzteverwaltung.
     { id: 'doctors',       key: 'nav_doctors',       label: 'Ärzte',           roles: ['owner', 'employee'], group: 'einstellungen' },
-    { id: 'settings',      key: 'nav_settings',      label: 'Einstellungen',   roles: ['owner', 'employee'], group: 'einstellungen' }
+    { id: 'settings',      key: 'nav_settings',      label: 'Einstellungen',   roles: ['owner', 'employee'], group: 'einstellungen', sidebarPosition: 'bottom' }
   ],
   podologie: [
-    { id: 'overview',          key: 'nav_overview',          label: 'Überblick',            roles: ['owner', 'employee'], group: 'uebersicht' },
+    { id: 'overview',          key: 'nav_overview',          label: 'Überblick',            roles: ['owner', 'employee'], group: 'uebersicht', sidebarPosition: 'top' },
     { id: 'calendar',          key: 'nav_calendar',          label: 'Terminkalender',       roles: ['owner', 'employee'], group: 'termine' },
     { id: 'anfragen',          key: 'nav_anfragen',          label: 'Termin-Anfragen',      roles: ['owner'],             group: 'termine' },
     { id: 'warteliste',        key: 'nav_warteliste',        label: 'Warteliste',           roles: ['owner', 'employee'], group: 'termine' },
@@ -114,10 +114,10 @@ export const NAV_REGISTRY = {
     { id: 'beispielmodus',     key: 'nav_beispielmodus',     label: 'Anatomiekarten',           roles: ['owner', 'employee'], group: 'einstellungen' },
     { id: 'feedback',          key: 'nav_feedback',          label: 'Feedback & Support',      roles: ['owner', 'employee'], group: 'einstellungen' },
     { id: 'vorlagen',          key: 'nav_vorlagen',          label: 'Vorlagen',             roles: ['owner'],             group: 'einstellungen' },
-    { id: 'settings',          key: 'nav_settings',          label: 'Einstellungen',        roles: ['owner', 'employee'], group: 'einstellungen' }
+    { id: 'settings',          key: 'nav_settings',          label: 'Einstellungen',        roles: ['owner', 'employee'], group: 'einstellungen', sidebarPosition: 'bottom' }
   ],
   praxis: [
-    { id: 'overview',      key: 'nav_overview',      label: 'Überblick',       roles: ['owner', 'employee'], group: 'uebersicht' },
+    { id: 'overview',      key: 'nav_overview',      label: 'Überblick',       roles: ['owner', 'employee'], group: 'uebersicht', sidebarPosition: 'top' },
     { id: 'calendar',      key: 'nav_calendar',      label: 'Terminkalender',  roles: ['owner', 'employee'], group: 'termine' },
     { id: 'anfragen',      key: 'nav_anfragen',      label: 'Termin-Anfragen', roles: ['owner'],             group: 'termine' },
     { id: 'warteliste',    key: 'nav_warteliste',    label: 'Warteliste',      roles: ['owner', 'employee'], group: 'termine' },
@@ -139,7 +139,7 @@ export const NAV_REGISTRY = {
     // Beta-2, 05.09.2026 (Ops #274): Ärzte war unter "Rezepte" — dort sollte
     // nur stehen, was man selbst konfiguriert, nicht die Ärzteverwaltung.
     { id: 'doctors',       key: 'nav_doctors',       label: 'Ärzte',           roles: ['owner', 'employee'], group: 'einstellungen' },
-    { id: 'settings',      key: 'nav_settings',      label: 'Einstellungen',   roles: ['owner', 'employee'], group: 'einstellungen' }
+    { id: 'settings',      key: 'nav_settings',      label: 'Einstellungen',   roles: ['owner', 'employee'], group: 'einstellungen', sidebarPosition: 'bottom' }
   ]
 };
 

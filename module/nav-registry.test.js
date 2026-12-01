@@ -95,6 +95,13 @@ test('jeder Eintrag traegt eine Gruppe, die es auch gibt', () => {
   }
 });
 
+test('Überblick und Einstellungen sind in jedem Profil direkte Einträge', () => {
+  for (const profil of PROFILE) {
+    const direkt = NAV_REGISTRY[profil].filter(e => e.sidebarPosition).map(e => [e.id, e.sidebarPosition]);
+    assert.deepEqual(direkt, [['overview', 'top'], ['settings', 'bottom']], profil);
+  }
+});
+
 test('REGISTRY_VERSION ist weg und kommt nicht zurueck', () => {
   // Sie wurde bei jeder Aenderung hochgezaehlt und von niemandem gelesen.
   // Cache-Busting laeuft ueber `?v=` im Import-Pfad — eine Konstante IN der

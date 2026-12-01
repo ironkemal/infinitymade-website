@@ -7,7 +7,9 @@ const struktur = (page) => page.evaluate(() => {
   const nav = document.getElementById('sidebarNav');
   const comments = []; const w = document.createTreeWalker(nav, NodeFilter.SHOW_COMMENT); while (w.nextNode()) comments.push(w.currentNode.data);
   return { direkt: [...nav.querySelectorAll(':scope > .sidebar-item')].map(n => [n.dataset.panel, n.textContent.trim()]),
+    letzter: nav.lastElementChild?.dataset.panel,
     gruppen: [...nav.querySelectorAll('.nav-group')].map(g => ({ id: g.dataset.groupId, hidden: g.hidden || g.hasAttribute('hidden'),
+    titel: g.querySelector('.nav-group-label')?.textContent,
     open: g.classList.contains('open'), aktivKopf: !!g.querySelector('.nav-group-header.has-active'),
     panels: [...g.querySelectorAll('.sidebar-item[data-panel]')].map(b => b.dataset.panel) })), comments: comments.filter(c => c === 'px-zuordnung').length };
 });
@@ -51,8 +53,12 @@ try {
       return { mutationen, nachKlick, aktivPanel, ziel, quelle };
     });
     const { s } = neu;
-    assert.deepEqual(alt.s.direkt, [['overview', 'Überblick']], name + ': direkter Überblick im Alt-Design');
-    assert.deepEqual(s.direkt, alt.s.direkt, name + ': direkter Überblick im Neu-Design');
+    for (const x of [alt.s, s]) {
+      assert.deepEqual(x.direkt, [['overview', 'Überblick'], ['settings', 'Einstellungen']], name + ': direkte Einträge');
+      assert.equal(x.letzter, 'settings', name + ': Einstellungen ganz unten');
+      assert.equal(x.gruppen.find(g => g.id === 'einstellungen').titel, 'Verwaltung');
+      assert.equal(gruppeVon(x, 'settings'), undefined);
+    }
     assert.ok([alt.s, s].every(x => x.gruppen.every(g => g.id !== 'uebersicht')), name + ': keine Übersichtsgruppe');
     assert.deepEqual(ids(s), ids(alt.s), name + ': gleiche Panel-ID-Menge wie alt');
     assert.equal(neu.extra.mutationen, 0, name + ': Leiste stabil (0 Mutationen in 1 s)');

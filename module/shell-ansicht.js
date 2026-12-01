@@ -12,7 +12,7 @@ import { emojisAus } from './ohne-emoji.js?v=20261123hw1';
 import { planeUmzug } from './leiste-zuordnung.js?v=20261201nav1';
 import { montiereFormularAbschnitte } from './formular-abschnitte.js?v=20261114v402';
 
-const KURZ = { termine: 'Termine', patienten: 'Patienten', abrechnung: 'Abrechn.', team: 'Praxis', einstellungen: 'Einstell.' };
+const KURZ = { termine: 'Termine', patienten: 'Patienten', abrechnung: 'Abrechn.', team: 'Praxis', einstellungen: 'Verwalt.' };
 let instanz = null;
 
 export function montiereShellansicht(k) {
@@ -103,6 +103,7 @@ export function montiereShellansicht(k) {
           node.title = lang;
         } else {
           if (!node.title) node.title = node.textContent.trim();
+          if (node.dataset.panel === 'settings') node.dataset.kurz = 'Einstell.';
         }
       } else {
         const original = originale.get(node);
