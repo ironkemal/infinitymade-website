@@ -145,12 +145,12 @@ Yavuz Kemal Demir – InfinityMade tritt **doppelt** in Erscheinung:
 |---|---|
 | Zweck | Dienst- und Standortplanung, Urlaubsübersicht und Resturlaub im Praxisteam (Physio-Pilot M4/M5) |
 | Betroffene | Mitarbeiter der Praxis |
-| Daten | Beschäftigungsumfang, Wochenstunden, Urlaubsanspruch (`mitarbeiter_anstellung`), Abwesenheiten inkl. Krankheitstage ohne Diagnose (`time_offs`), Einsatzplan je Standort (`employee_standort_plan`), Austrittsdatum |
+| Daten | Beschäftigungsumfang, Wochenstunden, Urlaubsanspruch (`mitarbeiter_anstellung`), Abwesenheiten inkl. Krankheitstage ohne Diagnose (`time_offs`), ggf. kurzfristige Ausfallmeldungen (`type = 'abwesend'`, `gemeldet_von`/`gemeldet_am`, ohne Grund/Freitext; Minimalprotokoll in `data_access_log` ohne IP/UA/Name), Einsatzplan je Standort (`employee_standort_plan`), Austrittsdatum |
 | Rechtsgrundlage (Praxis) | Art. 6 Abs. 1 lit. b DSGVO, § 26 BDSG; Krankheitstage Art. 9 Abs. 2 lit. b DSGVO i. V. m. § 26 Abs. 3 BDSG |
 | Rolle Praxura | Auftragsverarbeiter (SaaS); in der Box keine Rolle |
-| Zugriff | Inhaber alles; Mitarbeiter nur eigene Anstellung/Planzeilen (RLS); Kollegen sehen keine Vertragsdaten |
-| Löschung | Einsatzplan beim Entfernen des Mitarbeiters automatisch. Anstellung + Abwesenheiten: empfohlen 31.12. des dritten Kalenderjahres nach dem Austrittsjahr (§§ 195, 199 BGB, Urlaubsabgeltung § 7 Abs. 4 BUrlG; legal-de 01.11.2026), Löschung durch den Inhaber in „Ehemalige Mitarbeiter"; Kontolöschung über `loeschen.js` |
-| Hinweis | Praxura ist kein Lohn- oder Arbeitszeiterfassungssystem; gesetzliche Aufbewahrung erfolgt in der Lohnbuchhaltung der Praxis |
+| Zugriff | Inhaber alles; Mitarbeiter nur eigene Anstellung/Planzeilen (RLS); Kollegen sehen keine Vertragsdaten; kurzfristige Ausfallmeldungen erst nach RLS-Schließung und nur per ausdrücklicher Einzelfreigabe je Standort (Auskunft nach Art. 15 für Melder und Betroffene) |
+| Löschung | Einsatzplan beim Entfernen des Mitarbeiters automatisch. `time_offs.gemeldet_von`: bei Inhaber-Prüfung, spätestens nach 12 Monaten (`fristen.js`); `data_access_log`: nach 12 Monaten automatisch. Anstellung + Abwesenheiten: empfohlen 31.12. des dritten Kalenderjahres nach dem Austrittsjahr (§§ 195, 199 BGB, Urlaubsabgeltung § 7 Abs. 4 BUrlG; legal-de 01.11.2026), Löschung durch den Inhaber in „Ehemalige Mitarbeiter"; Kontolöschung über `loeschen.js` |
+| Hinweis | Praxura ist kein Lohn- oder Arbeitszeiterfassungssystem; gesetzliche Aufbewahrung erfolgt in der Lohnbuchhaltung der Praxis. Kurzfristige Ausfallmeldungen ersetzen keine Krankmeldung; bei Praxen mit Betriebsrat ggf. § 87 Abs. 1 Nr. 6 BetrVG vor Aktivierung beachten. |
 
 ## Auftragsverarbeiter / Sub-Prozessoren
 

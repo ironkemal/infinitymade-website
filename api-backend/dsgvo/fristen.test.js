@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { grenzeIso, fristEintraege, fristenSchritt, starteFristen } from './fristen.js';
+import { grenzeIso, fristEintraege, fristenSchritt, bereinigeAusfallMelder, starteFristen } from './fristen.js';
 import { TABELLEN, KATEGORIEN } from './klassifikation.js';
 
 // Mini-Fake für die genutzten supabase-js-Aufrufe; protokolliert jede Abfrage.
@@ -82,4 +82,43 @@ test('Start: nur Instanz 0; einmal je Tag', async () => {
   await (/** @type {NonNullable<typeof h>} */ (h)).tick();
   assert.ok(nachErstem > 0);
   assert.equal(n, nachErstem, 'zweiter Tick am selben Tag tut nichts');
+});
+
+test('bereinigeAusfallMelder: leert gemeldet_von nach 12 Monaten und überspringt sauber vor Migration', async () => {
+  /** @type {any[]} */
+  const calls = [];
+  const sbOk = {
+    from(/** @type {string} */ table) {
+      const q = { table, payload: null, filters: /** @type {any[]} */ ([]) };
+      const api = {
+        update(/** @type {any} */ p) { q.payload = p; return api; },
+        not(/** @type {string} */ c, /** @type {string} */ op, /** @type {any} */ v) { q.filters.push(['not', c, op, v]); return api; },
+        lt(/** @type {string} */ c, /** @type {any} */ v) { q.filters.push(['lt', c, v]); return api; },
+        then(/** @type {any} */ res) { calls.push(q); return Promise.resolve({ error: null, count: 2 }).then(res); },
+      };
+      return api;
+    },
+  };
+  const r = await bereinigeAusfallMelder(sbOk, { jetzt: Date.parse('2026-12-01T12:00:00Z') });
+  assert.deepEqual(r, { table: 'time_offs.gemeldet_von', geleert: 2 });
+  assert.deepEqual(calls[0].payload, { gemeldet_von: null });
+  assert.deepEqual(calls[0].filters, [
+    ['not', 'gemeldet_von', 'is', null],
+    ['lt', 'gemeldet_am', '2025-12-01T12:00:00.000Z'],
+  ]);
+
+  const sbVorMigration = {
+    from() {
+      const api = {
+        update() { return api; },
+        not() { return api; },
+        lt() { return api; },
+        then(/** @type {any} */ res) { return Promise.resolve({ error: { code: '42703', message: 'column gemeldet_von does not exist' }, count: null }).then(res); },
+      };
+      return api;
+    },
+  };
+  const rVor = await bereinigeAusfallMelder(sbVorMigration);
+  assert.equal(rVor.uebersprungen, true);
+  assert.equal(rVor.fehler, undefined);
 });

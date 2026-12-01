@@ -112,6 +112,38 @@ export async function fristenSchritt(supabase, { tabellen = TABELLEN, jetzt = Da
 }
 
 /**
+ * Konsey 29.11.2026 §7: Leert `time_offs.gemeldet_von` spätestens nach 12 Monaten,
+ * auch falls eine Meldung vom Inhaber noch nicht als geprüft markiert wurde.
+ * Vor Anwendung der additiven Migration (Spalte fehlt) sauber ohne Fehler übersprungen.
+ *
+ * @param {{ from: (table: string) => any }} supabase
+ * @param {{ jetzt?: number | string | Date, monate?: number }} [opts]
+ * @returns {Promise<{ table: string, geleert: number, uebersprungen?: boolean, fehler?: string }>}
+ */
+export async function bereinigeAusfallMelder(supabase, { jetzt = Date.now(), monate = 12 } = {}) {
+  const t = supabase.from('time_offs');
+  if (!t || typeof t.update !== 'function') {
+    return { table: 'time_offs.gemeldet_von', geleert: 0, uebersprungen: true };
+  }
+  try {
+    const grenze = grenzeIso(monate, jetzt);
+    let q = t.update({ gemeldet_von: null }, { count: 'exact' });
+    if (typeof q.not === 'function') q = q.not('gemeldet_von', 'is', null);
+    q = q.lt('gemeldet_am', grenze);
+    const { error, count } = await q;
+    if (error) {
+      if (error.code === '42703' || /gemeldet_(von|am)/i.test(String(error.message || ''))) {
+        return { table: 'time_offs.gemeldet_von', geleert: 0, uebersprungen: true };
+      }
+      return { table: 'time_offs.gemeldet_von', geleert: 0, fehler: error.message || String(error) };
+    }
+    return { table: 'time_offs.gemeldet_von', geleert: count ?? 0 };
+  } catch (err) {
+    return { table: 'time_offs.gemeldet_von', geleert: 0, fehler: /** @type {Error} */ (err)?.message || String(err) };
+  }
+}
+
+/**
  * Startet den täglichen Lauf (Muster: merkez-istemci/ip-abgleich.js). Einmal je Berliner Tag,
  * erster Versuch 45 s nach dem Start (holt nach, wenn die Box nachts aus war).
  * @param {object} [opts]
@@ -143,8 +175,13 @@ export function starteFristen({
     laeuft = true;
     try {
       const r = await fristenSchritt(supabase, { jetzt: jetzt() });
+      const melderRes = await bereinigeAusfallMelder(supabase, { jetzt: jetzt() });
       const fehler = r.filter((x) => x.fehler);
+      if (melderRes.fehler) fehler.push(melderRes);
       for (const x of r) log.log(`[fristen] ${x.table}: ${x.fehler ? 'FEHLER ' + x.fehler : `${x.geloescht} gelöscht`}`);
+      if (!melderRes.uebersprungen) {
+        log.log(`[fristen] ${melderRes.table}: ${melderRes.fehler ? 'FEHLER ' + melderRes.fehler : `${melderRes.geleert} geleert`}`);
+      }
       if (!fehler.length) erledigtFuer = heute; // bei Fehler: nächste Minute erneut
     } catch (err) {
       try { (log.warn || log.log)(`[fristen] Unerwarteter Fehler: ${/** @type {Error} */ (err)?.message || err}`); } catch {}

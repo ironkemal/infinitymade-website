@@ -436,7 +436,7 @@ export const TABELLEN = [
     kategorie: 'loeschen',
     export: { filter: 'owner_id' },
     mitarbeiterFilter: 'employee_id',
-    anmerkung: 'Abwesenheiten/Urlaub Mitarbeiter',
+    anmerkung: 'Abwesenheiten/Urlaub Mitarbeiter inkl. kurzfristige Ausfallmeldungen (gemeldet_von wird bei Prüfung oder nach 12 Monaten geleert)',
   },
   {
     table: 'employee_services',
@@ -604,8 +604,8 @@ export const TABELLEN = [
     table: 'data_access_log',
     kategorie: 'praxura_eigen',
     export: { filter: 'owner_id', select: 'occurred_at,action,resource,method' },
-    anmerkung: 'Zugriffsprotokoll Art. 32; in Auskunft nur Zeit, Aktion, Ressource, Methode',
-    // onprem O-146: 12 Monate Rotation (dsgvo/fristen.js)
+    anmerkung: 'Zugriffs- und Rechteprotokoll Art. 32 inkl. Ausfallmeldungen (Nachweis/Sperre, ohne Gründe/IP/UA; Auskunft auch an Melder und Betroffene)',
+    // onprem O-146 + Konsey 29.11.2026: 12 Monate Rotation (dsgvo/fristen.js)
     loeschfrist: { monate: 12, feld: 'occurred_at' },
   },
 

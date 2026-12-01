@@ -127,6 +127,7 @@ import { farbwahlFuer } from './module/leistung-farbwahl.js?v=20260830';
 import { ladeAbwesenheiten, istAbwesend, abwesenheitsGrund, abwesenheitTypLabel, abwesenheitFreigeben, darfAbwesenheitSehen, darfAbwesenheitVerwalten } from './module/abwesenheit.js?v=20261201ab1';
 import { abwesenheitKnopfHtml, abwesenheitBereichHtml, bereiteUrlaubReiterVor, loescheAbwesenheit } from './module/abwesenheit-team.js?v=20261201ab1';
 import { zeigeMitarbeiterTag } from './module/mitarbeiter-tagesplan.js?v=20261201ab1';
+import { renderRbacModulZeilen, berechneScopeOverrides, verbindeAusfallMelden } from './module/ausfall-melden.js?v=20261201am1';
 import { renderLeistungenListe, renderGkvKatalog, normalisiereTyp, kostentraegerTyp } from './module/leistungen-liste.js?v=20260903';
 import { ermittleKostentraegerSpalte, kostentraegerSpalteDa } from './module/kostentraeger-spalte.js?v=20260903';
 import { verdrahteKontextmenue } from './module/kalender-kontextmenue.js?v=20261121f11';
@@ -8800,6 +8801,7 @@ async function loadTeam() {
   const addBtn = document.getElementById('teamAddBtn');
   if (addBtn) addBtn.hidden = !isOwner;
   document.getElementById('calAddLeaveBtn').hidden = !darfAbwesenheitVerwalten();
+  void verbindeAusfallMelden({ buttonEl: document.getElementById('calAusfallMeldenBtn'), bannerEl: document.getElementById('ausfallPruefBanner'), isOwner, apiBase: API_BASE, getToken: async () => (await supabase.auth.getSession()).data.session?.access_token || '', showToast, onGespeichert: () => { if (calendar) { calendar.reloadMonth(); calendar.refresh(); } } });
 
   // Render employee list — visible to both owner and employee
   const list = document.getElementById('employeeList');
@@ -9074,23 +9076,7 @@ async function renderOtherStandortEmps() {
   });
 }
 
-// ===== RBAC: Employee permissions UI (Berechtigungen tab) =====
-const RBAC_MODULES = [
-  { id: 'dashboard',     label: 'Übersicht' },
-  { id: 'calendar',      label: 'Termine' },
-  { id: 'customers',     label: 'Kunden' },
-  { id: 'services',      label: 'Leistungen' },
-  { id: 'hours',         label: 'Arbeitszeiten' },
-  { id: 'team',          label: 'Personal' },
-  { id: 'notes',         label: 'Notizen' },
-  { id: 'anamnese',      label: 'Anamnese' },
-  { id: 'prescriptions', label: 'Rezepte' },
-  { id: 'abrechnung',    label: 'Abrechnung' },
-  { id: 'fahrtenbuch',   label: 'Fahrtenbuch' },
-  { id: 'b2b',           label: 'B2B' },
-  { id: 'b2c',           label: 'B2C' },
-  { id: 'feedback',      label: 'Feedback' },
-];
+// ===== RBAC: Employee permissions UI (Berechtigungen tab — RBAC_MODULES in module/ausfall-melden.js) =====
 
 async function loadEmpPermissions(empId) {
   if (currentProfile.role !== 'owner' || !rechteReiterVorbereiten(document, { hatStandort: !!currentBusiness?.id, onStandortAnlegen: () => standortAnlegenOeffnen({ wechslePanel: switchPanel }) })) return; // O-251: ohne Standort erklären statt verstecken
@@ -9224,15 +9210,7 @@ async function renderEmpPermGrid(empId, groupId) {
   const overrideMap = {};
   (overrides || []).forEach(o => { overrideMap[o.module] = o.has_access; });
 
-  grid.innerHTML = RBAC_MODULES.map(m => {
-    const effective = overrideMap[m.id] !== undefined ? overrideMap[m.id] : (groupAccess[m.id] === true);
-    const isOverride = overrideMap[m.id] !== undefined;
-    return `<label class="perm-item">
-      <input type="checkbox" data-perm="${m.id}" ${effective ? 'checked' : ''} />
-      <span>${m.label}</span>
-      ${isOverride ? '<span class="perm-item-override">OVERRIDE</span>' : ''}
-    </label>`;
-  }).join('');
+  grid.innerHTML = renderRbacModulZeilen(overrideMap, groupAccess);
 }
 
 async function saveEmpPermissions(empId) {
@@ -9266,20 +9244,9 @@ async function saveEmpPermissions(empId) {
     (scopes || []).forEach(s => { groupAccess[s.module] = s.has_access; });
   }
 
-  const overrides = [];
-  document.querySelectorAll('#empPermGrid input[data-perm]').forEach(cb => {
-    const mod = cb.dataset.perm;
-    const userChecked = cb.checked;
-    const groupDefault = groupAccess[mod] === true;
-    if (userChecked !== groupDefault) {
-      overrides.push({
-        employee_id: empId,
-        business_id: currentBusiness.id,
-        module: mod,
-        has_access: userChecked,
-      });
-    }
-  });
+  const checkedMap = {};
+  document.querySelectorAll('#empPermGrid input[data-perm]').forEach(cb => { checkedMap[cb.dataset.perm] = cb.checked; });
+  const overrides = berechneScopeOverrides({ checkedMap, groupAccess, employeeId: empId, businessId: currentBusiness.id });
   if (overrides.length) {
     const { error: ovErr } = await supabase.from('employee_scope_overrides').insert(overrides);
     if (ovErr) { console.error('[perm-overrides]', ovErr); showToast(t('err_generic'), 'error'); return; }

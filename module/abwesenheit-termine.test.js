@@ -131,9 +131,11 @@ test('findeFreieVertreter: Standort-Zuordnung und Standortplan (inkl. Zeitfenste
   assert.deepEqual(ergebnis.map(x => x.id), ['u-nord', 'u-owner']);
 });
 
-test('abwesenheit-termine.js: keine Emojis (Handwerk-Regel 4)', () => {
+test('abwesenheit-termine.js: keine Emojis (Handwerk-Regel 4) und echte Standorttabelle employee_business_assignments', () => {
   const src = fs.readFileSync(new URL('./abwesenheit-termine.js', import.meta.url), 'utf8');
   assert.equal(/\p{Extended_Pictographic}/u.test(src), false);
+  assert.match(src, /from\('employee_business_assignments'\)/);
+  assert.doesNotMatch(src, /from\('employee_businesses'\)/);
 });
 
 test('Kalender-Abwesenheitsdialog: setzt expliziten Typ statt still Urlaub', () => {

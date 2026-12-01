@@ -7,6 +7,7 @@ import http from 'node:http';
 process.env.SUPABASE_URL ||= 'http://127.0.0.1:9';
 process.env.SUPABASE_SERVICE_ROLE_KEY ||= 'test-dummy';
 const { createDsgvoRouter } = await import('./dsgvo.js');
+const { exportErstellen } = await import('../dsgvo/export.js');
 const { antworttextFallB, kontoLoeschen } = await import('../dsgvo/loeschen.js');
 
 /**
@@ -532,4 +533,89 @@ test('kontoLoeschen: ruft NIE auth.admin.deleteUser auf, sondern bannt per updat
   assert.equal(rpcCalls.length, 2, 'auth_sitzungen_beenden muss fuer alle Accounts aufgerufen werden');
 
   assert.ok(res.status === 'geloescht' || res.status === 'teilweise_geloescht');
+});
+
+test('erstelleExport (Mitarbeiter Art. 15): enthält eigene Ausfallmeldungen als Melder und Betroffener ohne Fremddaten', async () => {
+  /** @type {Array<{ table: string, filters: Array<{ col: string, val: unknown }> }>} */
+  const queries = [];
+  const logRows = [
+    {
+      id: 'log-1',
+      owner_id: 'owner-1',
+      resource: 'ausfall_melden',
+      user_id: 'emp-1',
+      occurred_at: '2026-12-01T08:15:00Z',
+      action: 'INSERT',
+      metadata: { betroffener_id: 'emp-2', zieltag: '2026-12-01' },
+    },
+    {
+      id: 'log-2',
+      owner_id: 'owner-1',
+      resource: 'ausfall_melden',
+      user_id: 'emp-3',
+      occurred_at: '2026-12-01T09:30:00Z',
+      action: 'INSERT',
+      metadata: { betroffener_id: 'emp-1', zieltag: '2026-12-02' },
+    },
+    {
+      id: 'log-fremd',
+      owner_id: 'owner-2',
+      resource: 'ausfall_melden',
+      user_id: 'emp-1',
+      occurred_at: '2026-12-01T10:00:00Z',
+      action: 'INSERT',
+      metadata: { betroffener_id: 'emp-9', zieltag: '2026-12-03' },
+    },
+  ];
+
+  /** @param {string} table */
+  const from = (table) => {
+    /** @type {Array<{ col: string, val: unknown }>} */
+    const filters = [];
+    const evalData = () => {
+      queries.push({ table, filters: [...filters] });
+      if (table !== 'data_access_log') return [];
+      return logRows.filter((row) => filters.every((f) => {
+        if (f.col === 'metadata->>betroffener_id') return row.metadata?.betroffener_id === f.val;
+        return /** @type {Record<string, unknown>} */ (row)[f.col] === f.val;
+      }));
+    };
+    const q = {
+      select: () => q,
+      eq: (/** @type {string} */ col, /** @type {unknown} */ val) => {
+        filters.push({ col, val });
+        return q;
+      },
+      order: () => q,
+      range: async () => ({ data: evalData(), error: null }),
+      then: (/** @type {(v: any) => any} */ resolve, /** @type {(e: any) => any} */ reject) =>
+        Promise.resolve({ data: evalData(), error: null }).then(resolve, reject),
+    };
+    return q;
+  };
+
+  const payload = /** @type {any} */ (await exportErstellen(
+    /** @type {any} */ ({ from }),
+    { userId: 'emp-1', tenantId: 'owner-1', role: 'employee', authUser: { id: 'emp-1', email: 'emp@praxis-test.de' } }
+  ));
+
+  const eintraege = /** @type {Array<Record<string, unknown>>} */ (payload.data.ausfall_meldungen_protokoll || []);
+  assert.equal(eintraege.length, 2, 'Melder- und Betroffenen-Eintrag desselben Mandanten');
+  assert.deepEqual(
+    eintraege.map((e) => ({ rolle: e.rolle, zieltag: e.zieltag, action: e.action })),
+    [
+      { rolle: 'melder', zieltag: '2026-12-01', action: 'INSERT' },
+      { rolle: 'betroffener', zieltag: '2026-12-02', action: 'INSERT' },
+    ]
+  );
+  // Keine fremden Personen-IDs im Export-Eintrag
+  for (const e of eintraege) {
+    assert.equal('betroffener_id' in e, false);
+    assert.equal('user_id' in e, false);
+  }
+  const dalQueries = queries.filter((q) => q.table === 'data_access_log');
+  assert.ok(dalQueries.length >= 2);
+  for (const dq of dalQueries) {
+    assert.ok(dq.filters.some((f) => f.col === 'owner_id' && f.val === 'owner-1'), 'Mandantenfilter muss gesetzt sein');
+  }
 });

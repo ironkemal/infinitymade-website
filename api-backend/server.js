@@ -40,6 +40,7 @@ import { createDesignRouter } from './routes/design.js';
 import { createManifestRouter } from './routes/manifest.js';
 import { createDokumentMailRouter } from './routes/dokument-mail.js';
 import { createSondertagMitteilungRouter } from './routes/sondertag-mitteilung.js';
+import { createAusfallMeldenRouter } from './routes/ausfall-melden.js';
 import { createMailversandRouter } from './routes/mailversand.js';
 import { createFormularSignierenRouter } from './routes/formular-signieren.js';
 import { createCockpitRouter } from './routes/cockpit.js';
@@ -673,6 +674,8 @@ app.use('/api', createDokumentMailRouter({ supabase, gmail: { newOAuthClient, fe
 app.use('/api', createMailversandRouter({ supabase, googleVerfuegbar: GOOGLE_KONFIGURIERT }));
 // M6b/S8: Terminabsage per Mail bei geschlossenem Sondertag — nie automatisch, Vorschau -> Freigabe -> Versand.
 app.use('/api', createSondertagMitteilungRouter({ supabase, gmail: { newOAuthClient, fetchWithTimeout } }));
+// Konsey 29.11.2026: Kurzfristigen Ausfall melden (Option B klein — technisch über DB-EXECUTE gesperrt bis RLS-Migration).
+app.use('/api', createAusfallMeldenRouter({ supabase }));
 app.use('/api', createFormularSignierenRouter({ supabase }));
 // Praxura Cockpit (SaaS-only, niemals auf Kundenbox). Auth über separates Ops-Supabase.
 if (!istKutu()) {

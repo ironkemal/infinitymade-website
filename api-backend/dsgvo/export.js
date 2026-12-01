@@ -124,6 +124,50 @@ export async function exportErstellen(supabase, { userId, tenantId, role, authUs
     }
   }
 
+  // Konsey 29.11.2026 §8: Auskunft an Melder UND Betroffene für eigene Ausfallmeldungs-Protokolle
+  // (nur resource='ausfall_melden', ohne fremde Mandantenzeilen oder fremde Personen-IDs).
+  if (istMitarbeiter) {
+    try {
+      const qMelder = supabase
+        .from('data_access_log')
+        .select('id, occurred_at, action, metadata')
+        .eq('owner_id', tenantId)
+        .eq('resource', 'ausfall_melden')
+        .eq('user_id', userId);
+      const qBetroffener = supabase
+        .from('data_access_log')
+        .select('id, occurred_at, action, metadata')
+        .eq('owner_id', tenantId)
+        .eq('resource', 'ausfall_melden')
+        .eq('metadata->>betroffener_id', userId);
+      const [rM, rB] = await Promise.all([
+        Promise.resolve(qMelder).catch(() => ({ data: [], error: null })),
+        Promise.resolve(qBetroffener).catch(() => ({ data: [], error: null })),
+      ]);
+      /** @type {Map<string, Record<string, unknown>>} */
+      const eintraege = new Map();
+      for (const [rolle, rows] of /** @type {Array<[string, any[]]>} */ ([
+        ['melder', Array.isArray(rM?.data) ? rM.data : []],
+        ['betroffener', Array.isArray(rB?.data) ? rB.data : []],
+      ])) {
+        for (const r of rows) {
+          const key = `${r.id ?? `${r.occurred_at}-${r.action}`}:${rolle}`;
+          eintraege.set(key, {
+            created_at: r.occurred_at || null,
+            action: r.action || null,
+            zieltag: r.metadata?.zieltag || null,
+            rolle,
+          });
+        }
+      }
+      if (eintraege.size > 0) {
+        data.ausfall_meldungen_protokoll = [...eintraege.values()];
+      }
+    } catch (err) {
+      console.error('[dsgvo-export] ausfall_meldungen_protokoll Fehler:', /** @type {Error} */ (err).message || err);
+    }
+  }
+
   // Gesperrten Bestand aus aufbewahrung_sperre lesen
   // Sperrvermerk gehört zur Praxis, nicht zur Mitarbeiterin (guvenlik: kein Praxis-Abzug).
   /** @type {Array<Record<string, unknown>>} */

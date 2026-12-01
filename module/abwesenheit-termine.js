@@ -366,7 +366,7 @@ export async function oeffneAbwesenheitAssistent({
     ? await Promise.all([
         supabase.from('employee_services').select('employee_id, service_id').in('employee_id', teamIds),
         supabase.from('working_hours').select('user_id, day_of_week, start_time, end_time, is_active').in('user_id', teamIds),
-        Promise.resolve(supabase.from('employee_businesses').select('employee_id, business_id').in('employee_id', teamIds)).catch(() => ({ data: [] })),
+        Promise.resolve(supabase.from('employee_business_assignments').select('employee_id, business_id').in('employee_id', teamIds)).catch(() => ({ data: [] })),
         Promise.resolve(supabase.from('employee_standort_plan').select('employee_id, business_id, weekday, datum, gueltig_ab, von, bis').in('employee_id', teamIds)).catch(() => ({ data: [] })),
         ladeAbwesenheiten(supabase, { empIds: teamIds, vonISO: start.von, bisISO: ende.bisExklusiv }).catch(() => []),
       ])

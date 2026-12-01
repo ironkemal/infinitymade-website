@@ -16,8 +16,9 @@
 
 -- KORREKTUR 29.11.2026 (Konsey: guvenlik ⛔, db-ustasi bestätigt): WITH CHECK prüft wieder `owner_id`
 -- (wie die heutige Policy time_offs_mandant) und zusätzlich `business_id` auf den eigenen Mandanten.
--- ⚠️ Die Nummer 0133 ist veraltet: 0134–0136 sind bereits in der Kette. Beim Übernehmen die nächste freie
--- Nummer nehmen. Voraussetzungen: konsey/tutanak/2026-11-29-ausfall-melden.md.
+-- ⚠️ Die Nummer 0133 ist veraltet: 0134–0138 sind bereits in der Kette. Beim Übernehmen die nächste freie
+-- Nummer nach der additiven Ausfall-melden-Migration nehmen. Voraussetzungen: konsey/tutanak/2026-11-29-ausfall-melden.md
+-- (u. a. O-222, :stable Frontend+API derselben Revision, 72 h Soak, Altzeilenprüfung mit GO).
 
 BEGIN;
 
@@ -65,5 +66,16 @@ CREATE POLICY time_offs_self_select ON public.time_offs
          AND e.is_active IS TRUE
     )
   );
+
+-- Konsey 29.11.2026 §5 (legal-de Veto): Erst zusammen mit den geschlossenen time_offs-Policies
+-- darf die atomare Ausfall-melden-Funktion für service_role freigeschaltet werden (nie PUBLIC/anon/authenticated).
+DO $$
+BEGIN
+  IF to_regprocedure('public.ausfall_melden_speichern(uuid,uuid,date,date,date)') IS NOT NULL THEN
+    REVOKE ALL ON FUNCTION public.ausfall_melden_speichern(uuid, uuid, date, date, date) FROM PUBLIC, anon, authenticated;
+    GRANT EXECUTE ON FUNCTION public.ausfall_melden_speichern(uuid, uuid, date, date, date) TO service_role;
+  END IF;
+END
+$$;
 
 COMMIT;
