@@ -167,19 +167,26 @@ status_container_digest() {
 
 # stand.json — Positivliste aus festen Variablen, KEINE gefilterte Kopie von
 # praxura-stand.json (ein dort neu hinzugefügtes Feld käme sonst von selbst mit;
-# guvenlik B6). $1 = Skriptverzeichnis  $2 = Ergebnis (ok|geri_alindi|bakim_modu|installiert)
+# guvenlik B6). $1 = Skriptverzeichnis  $2 = Ergebnis (ok|geri_alindi|bakim_modu|schema_fehler|revision_abweichung|installiert)
 status_stand_yaz() {
-  local sdir="${1:-}" sonuc="${2:-}" version api_d fe_d j_ver j_api j_fe
+  local sdir="${1:-}" sonuc="${2:-}" version api_d fe_d d_ver c_ver j_ver j_api j_fe j_dv j_cv
   [ -n "$sdir" ] || return 1
-  case "$sonuc" in ok|geri_alindi|bakim_modu|schema_fehler|installiert) ;; *) sonuc="unbekannt" ;; esac
+  case "$sonuc" in ok|geri_alindi|bakim_modu|schema_fehler|revision_abweichung|installiert) ;; *) sonuc="unbekannt" ;; esac
   version="$(docker inspect --format '{{range .Config.Env}}{{println .}}{{end}}' praxura-api 2>/dev/null \
     | sed -n 's/^IMAGE_VERSION=//p' | head -n 1 || true)"
   printf '%s' "$version" | grep -qE '^[0-9A-Za-z.+-]{1,64}$' || version=""
   api_d="$(status_container_digest praxura-api)"
   fe_d="$(status_container_digest praxura-caddy)"
+  # O-249 (01.12.2026): Docker Engine + Compose Plugin fuer /api/status (Positivliste, geheimnisfrei).
+  d_ver="$(docker version --format '{{.Server.Version}}' 2>/dev/null | tr -d '\r\n' || true)"
+  printf '%s' "$d_ver" | grep -qE '^[0-9A-Za-z.+-]{1,32}$' || d_ver=""
+  c_ver="$(docker compose version --short 2>/dev/null | sed 's/^v//' | tr -d '\r\n' || true)"
+  printf '%s' "$c_ver" | grep -qE '^[0-9A-Za-z.+-]{1,32}$' || c_ver=""
   j_ver=null; [ -z "$version" ] || j_ver="\"$version\""
   j_api=null; [ -z "$api_d" ] || j_api="\"$api_d\""
   j_fe=null;  [ -z "$fe_d" ]  || j_fe="\"$fe_d\""
+  j_dv=null;  [ -z "$d_ver" ] || j_dv="\"$d_ver\""
+  j_cv=null;  [ -z "$c_ver" ] || j_cv="\"$c_ver\""
   status_datei_yaz "$sdir/volumes/status" stand.json \
-    "{\"v\":1,\"sonuc\":\"$sonuc\",\"version\":$j_ver,\"api_digest\":$j_api,\"frontend_digest\":$j_fe,\"zaman_epoch\":$(date -u +%s)}"
+    "{\"v\":1,\"sonuc\":\"$sonuc\",\"version\":$j_ver,\"api_digest\":$j_api,\"frontend_digest\":$j_fe,\"docker_version\":$j_dv,\"compose_version\":$j_cv,\"zaman_epoch\":$(date -u +%s)}"
 }

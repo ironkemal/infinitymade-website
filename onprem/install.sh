@@ -492,13 +492,47 @@ if ! printf 'x' | base64 -w0 >/dev/null 2>&1; then
 fi
 ok "base64 -w0 verfügbar (GNU coreutils)"
 
+# O-249 (01.12.2026): Semver-Vergleich fuer Docker-Engine- und Compose-Mindestversion.
+# Gibt 0 zurueck, wenn $1 >= $2 (Format X.Y.Z, fuehrendes 'v' und Suffixe werden ignoriert).
+version_mindestens() {
+  local ist="${1#v}" min="${2#v}"
+  ist="$(printf '%s' "$ist" | grep -oE '^[0-9]+(\.[0-9]+){0,2}' || true)"
+  min="$(printf '%s' "$min" | grep -oE '^[0-9]+(\.[0-9]+){0,2}' || true)"
+  [ -n "$ist" ] && [ -n "$min" ] || return 1
+  awk -v a="$ist" -v b="$min" 'BEGIN{
+    na=split(a, pa, "."); nb=split(b, pb, ".");
+    for (i=1; i<=3; i++) {
+      va=(i<=na ? pa[i]+0 : 0); vb=(i<=nb ? pb[i]+0 : 0);
+      if (va > vb) exit 0;
+      if (va < vb) exit 1;
+    }
+    exit 0;
+  }'
+}
+
+MIN_DOCKER_VERSION="24.0.0"
+MIN_COMPOSE_VERSION="2.20.0"
+
 # K2b.14: Docker installiert der Starter (aus dem signierten apt-Repository,
 # guvenlik S-52 Nr. 9) — hier nur noch die Prüfung, kein 'get.docker.com | sh'.
 if ! command -v docker >/dev/null 2>&1; then
-  fail "Docker nicht installiert" "nicht installiert" "Docker Engine + Compose-Plugin"     "Mit dem Starter einrichten (installiert Docker): curl --proto '=https' --tlsv1.2 -fsSL https://praxura.de/install.sh | sudo bash"
+  fail "Docker nicht installiert" "nicht installiert" "Docker Engine >= ${MIN_DOCKER_VERSION} + Compose-Plugin >= ${MIN_COMPOSE_VERSION}" "Mit dem Starter einrichten (installiert Docker): curl --proto '=https' --tlsv1.2 -fsSL https://praxura.de/install.sh | sudo bash"
 fi
-docker compose version >/dev/null 2>&1 || fail "Docker-Compose-Plugin fehlt" "nicht gefunden" "'docker compose' (Plugin, nicht das alte docker-compose)" "apt install docker-compose-plugin"
-ok "docker + docker compose vorhanden"
+docker compose version >/dev/null 2>&1 || fail "Docker-Compose-Plugin fehlt" "nicht gefunden" "'docker compose' >= ${MIN_COMPOSE_VERSION} (Plugin, nicht das alte docker-compose)" "apt install docker-compose-plugin"
+
+DOCKER_VER_IST="$(docker version --format '{{.Server.Version}}' 2>/dev/null || docker version --format '{{.Client.Version}}' 2>/dev/null || true)"
+DOCKER_VER_IST="$(printf '%s' "$DOCKER_VER_IST" | tr -d '\r\n')"
+if [ -n "$DOCKER_VER_IST" ] && ! version_mindestens "$DOCKER_VER_IST" "$MIN_DOCKER_VERSION"; then
+  fail "Docker Engine zu alt (O-249)" "$DOCKER_VER_IST" ">= ${MIN_DOCKER_VERSION}" \
+    "Docker über das offizielle apt-Repository aktualisieren (apt-get update && apt-get install --only-upgrade docker-ce docker-ce-cli containerd.io docker-compose-plugin)."
+fi
+
+COMPOSE_VER_IST="$(docker compose version --short 2>/dev/null | sed 's/^v//' | tr -d '\r\n' || true)"
+if [ -n "$COMPOSE_VER_IST" ] && ! version_mindestens "$COMPOSE_VER_IST" "$MIN_COMPOSE_VERSION"; then
+  fail "Docker-Compose-Plugin zu alt (O-249)" "$COMPOSE_VER_IST" ">= ${MIN_COMPOSE_VERSION}" \
+    "Docker Compose Plugin aktualisieren (apt-get update && apt-get install --only-upgrade docker-compose-plugin)."
+fi
+ok "docker ${DOCKER_VER_IST:-?} + docker compose ${COMPOSE_VER_IST:-?} vorhanden (Mindestversion erfüllt, O-249)"
 
 # ── Schritt 3 — Ports ─────────────────────────────────────────────────────────
 log "[3/17] Port-Vorprüfung (80, 443)"

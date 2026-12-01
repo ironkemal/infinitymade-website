@@ -6741,7 +6741,7 @@ Yeni madde yok, mevcut maddelerde durum değişikliği yok.
 | **Çözüm** | (1) Güncelleme öncesi `sh tools/check-vps-drift.sh` (yalnız calendar-api bloğunu görür) + `/opt/n8n/docker-compose.yml`'in elle `diff`'i repo'nun traefik/n8n/umami bloklarına karşı. (2) n8n volume yedeği, sonra sürüm. (3) Repo'da **açık sürüm pin'i**: `traefik:v3.6` (en az 3.6.14), n8n açık sürüm (≥2.29.8), umami açık etiket — `latest` drift'i görünmez kılar. (4) Aynı commit'te repo kopyası VPS'in gerçek hâline senkron (§8 madde 2). (5) Reboot host işi, repo'ya iz bırakmaz; calendar-api `restart: unless-stopped` ile döner, sonrası `docker ps` + `/api/health`. (6) Kalıcı boşluk: `check-vps-drift.sh`'a `/opt/n8n` karşılığı — §8'in "kendi maddesini hak ediyor" dediği iş bu madde |
 | **Durum** | `offen` — Ops kartı (Teknik) açılınca `geplant` |
 
-### O-222 — `:beta` çifti sessizce ayrışabiliyor: bir publish workflow'u kırmızıyken öteki basmaya devam ediyor, kutu yeni api + eski frontend alıyor (26.10.2026) 🔴 **offen**
+### O-222 — `:beta` çifti sessizce ayrışabiliyor: bir publish workflow'u kırmızıyken öteki basmaya devam ediyor, kutu yeni api + eski frontend alıyor (26.10.2026) 🟡 **kodda gelöst (01.12.2026), kutu/CI kabulü açık**
 
 | Alan | İçerik |
 |---|---|
@@ -6750,7 +6750,7 @@ Yeni madde yok, mevcut maddelerde durum değişikliği yok.
 | **Tip** | G (yayın süreci, R5: çift birlikte gider) |
 | **Kutuda ne olur** | `:beta` kutusu gece timer'ında yeni api + eski frontend'e geçer. Genelde kırılmaz (migration'lar expand-only, eski frontend yeni api'ye konuşur), ama yeni api'nin uç/alanına bağlı frontend özelliği kutuda görünmez, SaaS'tan farklı ekran (G7 sapması). Ters yönde (api kırmızı, frontend yeşil) yeni frontend eski api'deki olmayan ucu çağırır → 404. Bu olayda beta kutusunun pencerede güncellenip güncellenmediği ölçülmedi — koddan türetildi |
 | **Çözüm** | `builder` + **Ops kartı (Teknik)**, sıradaki kutu sürümünden önce: (1) `main`'de publish workflow kırmızısı görünür olsun (GitHub bildirimi/Telegram — merkez tarafı, kutuya girmez). (2) `update.sh` (ya da `selbstcheck`) iki image'ın `org.opencontainers.image.revision` etiketini karşılaştırsın; farklıysa güncellemeyi uygulamadan dursun ve panelde göstersin (yarım çift kutuya inmez). (3) İsteğe bağlı: api+frontend'i compose ile birlikte kaldıran tek smoke — `/manifest.json` (O-214) gibi iki container'a yayılan yolları da ölçer (4) **Lisans kapısı commit'te de koşsun** (2. olaydan): `api-backend/package-lock.json` (ya da `package.json`) staged ise `tools/lizenzen-erzeugen.mjs` pre-commit'te çalışsın; bugün yalnız image build'inde koşuyor, bağımlılık yükseltmesi kapıdan yeşil geçip ancak CI'da kırılıyor — karar builder/Kemal'in |
-| **Durum** | `offen` — Ops kartı açılmadı; açılınca `geplant` |
+| **Durum** | 🟡 `kodda gelöst (01.12.2026)` — (2) `onprem/update.sh` Schritt 9 öncesi `org.opencontainers.image.revision` karşılaştırması (`geri_yukle` + `revision_abweichung` + `lib-ip.sh` + `update-alarm-mail.mjs`), iki publish workflow'unda açık `org.opencontainers.image.revision=${{ github.sha }}` etiketi; (4) `tools/check-onprem.sh` staged `api-backend/package(-lock).json` için `lizenzen-erzeugen.mjs --lock` kapısı; yerel testler `tools/onprem-haertung.test.js` yeşil. Açık: (1) merkez bildirim/Ops kartı ve gerçek `:beta` kutusunda kabul. |
 | **Not — 2. olay (26.10.2026, ters yön)** | `00247572` (paralel oturum, „Sicherheitsupdates Oktober 2026") api-backend'de `@sentry/node` 8.55 → 11.9 yaptı. 11.x, `@sentry/bundler-plugins` üzerinden Sentry CLI'yı (`sentry@0.45.0`, FSL-1.1-Apache-2.0) üretim ağacına çekiyor; Dockerfile'daki lisans kapısı (O-42, `tools/lizenzen-erzeugen.mjs`) „unbekannte Lizenz" ile reddetti → `publish-calendar-api.yml` „Build image for smoke test" kırmızı (`a338ecaa`), frontend aynı commit'te yeşil. Bu kez kutuya **yeni frontend + eski api** giderdi. Canlı SaaS `0.7.1+fc2bcd7`'de kaldı (kırık image basılmadı, Watchtower bir şey çekmedi). Düzeltme `ee953e47`: `@sentry/node` 10.76.2'ye sabitlendi; lisans kapısı yerelde yeşil (167 paket), `npm audit --omit=dev` 0; `traceLifecycle` 10'da varsayılan 'static', DSGVO süzgeç yolu korunuyor (`instrument.js` satırı kaldı). Bir gün içinde iki yönde ayrışma oldu, yani madde varsayımsal değil |
 
 ### O-223 — "Barındırılan kutu" (konsey önerisi 28.10.2026): kutu yığını aynı hostta ikinci kez kurulamıyor; en tehlikeli çakışma paylaşılan `kimlik` volume'ü 🔵 **öneri, karar bekliyor** (Kemal; K1/K10/K12 açılmadan uygulanmaz)
@@ -7028,7 +7028,7 @@ Yeni madde yok, mevcut maddelerde durum değişikliği yok.
 
 ---
 
-### O-247 — Konteyner log rotasyonu yok: `json-file` loglar kutuda sınırsız büyür 🟡 **geplant (ön kontrol 22.11.2026)**
+### O-247 — Konteyner log rotasyonu yok: `json-file` loglar kutuda sınırsız büyür 🟡 **kodda gelöst (`b36ebec7`, 23.11.2026), kutu kabulü açık**
 
 | Alan | İçerik |
 |---|---|
@@ -7037,11 +7037,11 @@ Yeni madde yok, mevcut maddelerde durum değişikliği yok.
 | **Tip** | F/G (kutunun bakımı; dış çağrı, sır, şema yok) |
 | **Kutuda ne olur** | Yıllar ölçeğinde `/var/lib/docker/containers/*/*-json.log` diski doldurur → O-213'teki %8 kapısı güncellemeyi durdurur, sonra Postgres yazamaz. Prune bunu çözmez (log çalışan konteynerin) |
 | **Çözüm** | **ŞARTLI GEÇER** — compose'a `x-logging: &log` (`json-file`, `max-size: 10m`, `max-file: 3`) + her servise `logging: *log`. Compose, manifest'le `update.sh` üzerinden **mevcut** kutulara da gider; `daemon.json` yolu **reddedildi**: müşterinin host'unda global ayar değiştirir, `dockerd` restart ister ve yalnız yeni kurulumlara gider (G7 ruhu: tek yol). Şartlar: (1) `node tools/onprem-manifest.mjs` ile sha tazelenir (aynı commit); compose'u elle değiştirmiş kutu J3'te bilinçli olarak durur — bu doğru davranış. (2) Değişiklik **bütün** konteynerleri o gece yeniden yaratır (db dahil, gece ~1 dk kesinti) — Schritt 10 sağlık kapısı bunu zaten ölçüyor; `docker compose config` CI bundle-smoke'ta geçmeli. (3) Rotasyon yalnız yeniden yaratılan konteynerde etkili — yeniden yaratma tam da istenen. Sahibi builder, O-213 ile aynı sürüm |
-| **Durum** | `geplant` — sıradaki kutu sürümü (O-213 (b)/(e) ile birlikte) |
+| **Durum** | 🟡 `kodda gelöst` (`b36ebec7` — 9/9 servis `x-praxura-logging` 10m×3, `tools/onprem-update-haltbarkeit.test.js` yeşil; 01.12.2026 sicil güncellendi). Açık: mevcut kutuda yeniden yaratma doğrulaması. |
 
 ---
 
-### O-248 — Postgres major sürümü kapısız: `VERSION_POSTGRES` major değişirse eski veri dizini açılmaz 🟡 **geplant (ön kontrol 22.11.2026)**
+### O-248 — Postgres major sürümü kapısız: `VERSION_POSTGRES` major değişirse eski veri dizini açılmaz 🟡 **kodda gelöst (23.11.2026 + 01.12.2026 runtime kapısı), kutu kabulü açık**
 
 | Alan | İçerik |
 |---|---|
@@ -7050,11 +7050,11 @@ Yeni madde yok, mevcut maddelerde durum değişikliği yok.
 | **Tip** | D-komşusu (veri dizini formatı) + G |
 | **Kutuda ne olur** | Yeni image eski veri dizinini reddeder → sağlık düşer → J6 dosyaları geri alır (veri bozulmaz) → ertesi gece **aynı döngü**, kutu kalıcı olarak geri_alindi'de. O-220'nin 17.6→17.11 bump'ı aynı major, etkilenmez |
 | **Çözüm** | **GEÇER** (kutuya kod gitmez) — `tools/check-onprem.sh`: staged `onprem/.env.template`'teki `VERSION_POSTGRES` ilk alanı HEAD'dekinden farklıysa **red**. `durak:true` istisnası şimdilik **verilmez**: O-75 açıkken durak güvenilir değil; major yükseltme ayrı bir proje (pg_upgrade yolu + yedek + WSL testi), kapı onu bilinçli açılmaya zorlar. Kaçış mevcut `SKIP_ONPREM_GATE=1`. İleride (O-75 kapanınca) kutu tarafı ikinci savunma: `update.sh` yeni major ≠ veri dizinindeki `PG_VERSION` ise hiçbir dosyaya dokunmadan `durak` |
-| **Durum** | `geplant` — builder, O-247 ile aynı tur |
+| **Durum** | 🟡 `kodda gelöst` — Repo kapısı (`tools/check-onprem.sh`, `b36ebec7`, `tools/onprem-update-haltbarkeit.test.js`) + kutu tarafı ikinci savunma (`onprem/update.sh` Schritt 7b `PG_VERSION`/`VORHER_PG_VERSION` major karşılaştırması → `geri_yukle` + `durak`/`postgres_major_sprung`, 01.12.2026, `tools/onprem-haertung.test.js` yeşil). Açık: gerçek kutu kabulü. |
 
 ---
 
-### O-249 — Docker Engine / Compose için asgari sürüm hiç tanımlanmadı 🔴 **offen (ön kontrol 22.11.2026)**
+### O-249 — Docker Engine / Compose için asgari sürüm hiç tanımlanmadı 🟡 **kodda gelöst (01.12.2026), kutu kabulü açık**
 
 | Alan | İçerik |
 |---|---|
@@ -7063,7 +7063,7 @@ Yeni madde yok, mevcut maddelerde durum değişikliği yok.
 | **Tip** | G |
 | **Kutuda ne olur** | Bugün sorun yok. Yıllar sonra yeni bir compose özelliği (O-247'nin `x-` anchor'ı bile) eski Compose'da `update.sh`'ın ortasında anlaşılmaz bir hatayla düşer; hangi kutunun hangi Docker'da olduğunu bilmiyoruz. Kutuda `docker.sock` mount'u yok (`docker-compose.yml` = 0) → Docker 29'un API taban artışı gibi değişiklikler bizi bugün ısırmıyor |
 | **Çözüm** | Ucuz: `update.sh` her koşuda `docker version` + `docker compose version` çıktısını `praxura-stand.json`'a yazar (O-191 status kanalı görür); asgari sürüm ölçülen beta kutularından seçilip `install.sh`/`update.sh`'ta `durak` olarak uygulanır. Sahibi builder, faz: 2.1c |
-| **Durum** | `offen` — faz/kart bağlanana kadar her raporda gösterilir |
+| **Durum** | 🟡 `kodda gelöst (01.12.2026)` — `onprem/install.sh` + `onprem/update.sh` asgari sürüm kapısı (`Docker >= 24.0.0`, `Compose >= 2.20.0`, `version_mindestens`), `praxura-stand.json` ve `onprem/lib-ip.sh` (`stand.json`) `docker_version`/`compose_version` kaydı; yerel testler `tools/onprem-haertung.test.js` yeşil. Açık: gerçek kutuda doğrulama. |
 
 ---
 
@@ -7111,7 +7111,7 @@ Yeni madde yok, mevcut maddelerde durum değişikliği yok.
 | **Çözüm** | `unkritisch`. İki koşul var, bozulursa bu madde yeniden açılır: (1) anahtar dosyası `.vercelignore`'a **girmez**, çünkü `praxura.de/<anahtar>.txt` altında erişilebilir olmalı. (2) Dockerfile'lara geniş `*.txt` ya da kök COPY'si **eklenmez**, yoksa dosya kutu image'ına sızar (zararsız ama paket sınırı bozulur) |
 | **Durum** | `unkritisch` |
 
-### O-254 — Weg C sunucu tipi: CX23/CX33 sipariş edilemiyor, CPX22 Almanya'da yalnız NBG1; "ca. 9 € an Hetzner" bugün hiçbir tiple tutmuyor 🔴 **offen (bildirim 24.11.2026)**
+### O-254 — Weg C sunucu tipi: CX23/CX33 sipariş edilemiyor, CPX22 Almanya'da yalnız NBG1; "ca. 9 € an Hetzner" bugün hiçbir tiple tutmuyor 🟡 **kısmen gelöst (KURULUM.md 01.12.2026), ölçüm + pitch açık**
 
 | Alan | İçerik |
 |---|---|
@@ -7120,7 +7120,7 @@ Yeni madde yok, mevcut maddelerde durum değişikliği yok.
 | **Tip** | G (dağıtım biçimi / kurulum ön koşulu). A, C, D, E, F, H yok: kod değişmiyor |
 | **Kutuda ne olur** | (1) **Kurulum KURULUM'a göre yapılamıyor:** önerilen CX33 ve yedek CX23 sipariş edilemiyor. (2) **Almanya sözü yalnız NBG1 ile tutuyor.** NBG1'de de stok yoksa iki yol kalıyor ve ikisi de söz bozuyor: Helsinki'ye kurmak „Rechenzentrum in Deutschland" sözünü bozar (hukuken §393 için EU yeterli, KURULUM §9; sorun hukuk değil, verilmiş söz), beklemek de kurulum tarihini kaydırır. (3) **Maliyet sözü yanlış:** en ucuz Almanya seçeneği bugün CPX22 NBG1 + Backup ≈ 28,5 € brüt; CX33 geri gelse bile 10,70 + 2,14 ≈ 12,8 €. „ca. 9 €" hiçbir tiple tutmuyor; praxis ilk Hetzner faturasında farkı görür. (4) **RAM:** CPX22, `install.sh:445` kapısını geçiyor ve 22.11 test kutusu (2 GB swap elle eklendi) kuruldu, canlı kabul yapıldı (O-250). Ama bellek kullanımı **ölçülmedi** (`docker stats` kaydı yok); 8 GB önerisi (KURULUM:15) de ölçüme değil tahmine dayanıyor |
 | **Çözüm** | (a) **Asgari tip CPX22 NBG1** (x86, 4 GB, 80 GB disk; CX23'ün 40 GB disk sorunu da yok, O-174). 8 GB (CX33 / CPX32) önerilen tip olarak kalır, ama ölçülene kadar şart değil. Swap'ı KURULUM'a adım olarak yazmak: `builder` (belge). (b) **Ölçüm:** test kutusunda boşta ve yük altında `docker stats --no-stream` + `free -m`. Sahibi Melih (test kutusu onda). Sonuç 4 GB'a sığıyorsa CPX22 „empfohlen", sığmıyorsa asgari CPX32 olur. (c) **Konum:** KURULUM'un Praxura kurulumu için olan cümlesi „Standort NBG1 (bei CX-Typen auch FSN1); nicht HEL1" olur. Praxisin kendi kurduğu yol (Ausstiegsweg) EU'ya izinli kalır. NBG1'de stok yoksa Helsinki'ye **sessizce geçilmez**: kurulum ertelenir ya da praxisin yazılı onayı alınır (protokolde). Sahibi `builder` (belge) + Kemal (protokol maddesi, O-225 (a)/(c)). (d) **Satış/pitch metni:** sabit „ca. 9 €" kaldırılır, fiyat aralığı ve „direkt an Hetzner, Betrag vor der Einrichtung" yazılır. Sahibi Kemal. (e) **Alternatif sağlayıcı/tip:** yalnız gerekirse. Hetzner Dedicated (Robot/Server-Auktion, FSN/NBG): kod tarafında sorun yok (x86 Ubuntu, `install.sh` aynı), ama C5 Typ 2 kapsamı KURULUM:730-731 + :792'de yalnız „Cloud Server, Volumes, Storage Boxes" diye kayıtlı, dedicated **doğrulanmadı**. §393 için önce prüfbericht kapsamına bakılmalı (`legal-de`). Cloud Firewall da yok, KURULUM'a ufw/Robot-Firewall adımı gerekir. Başka bir DE sağlayıcı da G1-G8'e uyar (kutu sağlayıcıdan bağımsız, hesap praxiste, erişim devredilir), ama her sağlayıcı için §393 kontrolü (C5 Typ 2 + standort) ve KURULUM §9'un yeni bir sürümü gerekir: bir kurulum değil, bir belge projesi. Fork yok, kod değişmez |
-| **Durum** | 🔴 `offen`: Ops kartı yok. (b) Melih, (c) `builder` + Kemal, (d) Kemal. Kapanış koşulu: KURULUM tip/konum cümlesi güncellendi + ölçüm sonucu bu maddede + pitch'te sabit Hetzner fiyatı yok. Fiyatlar 24.11.2026 sayfa okumasıdır, sipariş anında Cloud Console tekrar kontrol edilir |
+| **Durum** | 🟡 `kısmen gelöst (01.12.2026)` — (a)+(c) `onprem/KURULUM.md` güncellendi (CPX22 NBG1 asgari + 2 GB Swap + 8 GB önerilen + NBG1/FSN1 konum kuralı, sessiz HEL1 yok). Açık: (b) Melih test kutusu `docker stats` ölçümü, (c)/(d) Kemal protokol maddesi ve dış pitch metni. Fiyatlar 24.11.2026 sayfa okumasıdır, sipariş anında Cloud Console tekrar kontrol edilir. |
 
 ### O-255 — ICD-10-GM yürürlük değişimi: yeni seed migration + geçerlilik penceresi (ön kontrol 24.11.2026; düzeltme aynı gün) ⏸️ **ertelendi, sıradaki tetik ICD-10-GM 2029**
 
@@ -7190,7 +7190,7 @@ Yeni madde yok, mevcut maddelerde durum değişikliği yok.
 | **⛔ SaaS** | `AI_BYOK_ALLOWED` auf dem SaaS-VPS (`/opt/calendar-api/.env.calendar`) **NIE setzen** — gleiche Risikoklasse wie `SETUP_TOKEN`/`PUBLIC_API_BASE` (CLAUDE.md). Zusätzlich im Code abgesichert: die Regel greift nur mit Box-Marker `SUPABASE_PUBLIC_URL` (`lib/dagitim.js` istKutu), im SaaS bleibt ein fremder Host gesperrt (Test `ki-config-byok.test.js`). Hinweis für CLAUDE.md-Liste „VPS env ⛔ SET ETME“ an Melih (Agent ändert CLAUDE.md nicht). |
 | **Datenklasse A** | Mit eigenem Host erzwingt `ki-config.js` `allowFreeText=false`, unabhängig von `AI_ALLOW_FREETEXT` (Review Hauptsession 24.11.2026). |
 | **Restrisiko** | Rollback auf ein Image ohne die Regel → eigener Host wird wieder abgelehnt (KI aus, fail closed). |
-| **Durum** | 🟡 lokal + Tests (`ai/ki-config-byok.test.js`, Router-Tests). Offen: Box-Abnahme mit echtem eigenem Azure-Zugang (nur Melih/Praxis), `.env.template`-Zeile `AI_BYOK_ALLOWED=0`. |
+| **Durum** | 🟡 lokal + Tests (`ai/ki-config-byok.test.js`, Router-Tests) + `onprem/.env.template` `AI_BYOK_ALLOWED=0` (01.12.2026). Offen: Box-Abnahme mit echtem eigenem Azure-Zugang (nur Melih/Praxis). |
 
 ### O-260 — Azure model emekliliği (gpt-4.1-mini → 14.04.2027): metin/vision ve transkripsiyon iki ayrı Azure kaynağına bölünüyor 🟡 **kodda gelöst (27.11.2026, `2426c414` + `ccb54488`); SaaS env + `:stable` açık**
 

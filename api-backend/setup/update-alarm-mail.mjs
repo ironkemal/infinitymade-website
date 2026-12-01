@@ -63,6 +63,8 @@ const METINLER = {
   zertifikat_laeuft_ab: 'Das Sicherheitszertifikat der Box läuft in weniger als 21 Tagen ab und wurde noch nicht automatisch erneuert. Bitte prüfen, ob die Box Internetzugang hat; besteht das Problem weiter, den Support kontaktieren.',
   // O-213 (e) (23.11.2026) — von update.sh am Disk-Tor (< 8 % frei); fester Text, nie Log-Auszug oder Pfad.
   speicher_voll: 'Automatisches Update angehalten: auf dem Server ist zu wenig freier Speicherplatz (unter 8 %). Bitte alte Sicherungen prüfen oder ungenutzte Docker-Images bereinigen.',
+  // O-222 (01.12.2026) — von update.sh bei abweichenden API-/Frontend-Revisionen; fester Text, nie Pfade/Logs.
+  revision_abweichung: 'Automatisches Update angehalten: API- und Frontend-Paket haben unterschiedliche Stände. Die Box läuft unverändert weiter und prüft beim nächsten Lauf erneut.',
 };
 
 const SICHERUNG = new Set(['sicherung_fehlgeschlagen', 'sicherungsschluessel_fehlt']);

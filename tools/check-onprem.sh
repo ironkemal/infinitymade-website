@@ -49,6 +49,29 @@ EOF
 fi
 
 [ "$SKIP_ONPREM_GATE" = "1" ] && exit 0
+
+# O-222 (4) / O-42 (01.12.2026): Lizenz-Gate bereits beim Commit, wenn Backend-
+# Abhängigkeiten (package.json / package-lock.json) gestagt sind — verhindert
+# CI-Splits (neues Frontend + altes API wegen abgelehnter Lizenz im Image-Bau).
+if git diff --cached --name-only 2>/dev/null | grep -qE '^api-backend/package(-lock)?\.json$'; then
+  if git cat-file -e ":api-backend/package-lock.json" 2>/dev/null && [ -f "$repo_root/api-backend/tools/lizenzen-erzeugen.mjs" ]; then
+    tmp_lock=$(mktemp)
+    git show ":api-backend/package-lock.json" > "$tmp_lock"
+    if ! node "$repo_root/api-backend/tools/lizenzen-erzeugen.mjs" --wurzel "$repo_root/api-backend" --lock "$tmp_lock" --nur-lock >/dev/null; then
+      rm -f "$tmp_lock"
+      cat >&2 <<EOF
+
+  ✗ COMMIT REDDEDİLDİ — onprem O-222 / O-42: Lizenz-Gate für api-backend fehlgeschlagen
+    Gestagte api-backend/package-lock.json enthält eine verbotene oder unbekannte Lizenz.
+    Prüfen: node api-backend/tools/lizenzen-erzeugen.mjs --wurzel api-backend --lock api-backend/package-lock.json --nur-lock
+
+EOF
+      exit 1
+    fi
+    rm -f "$tmp_lock"
+  fi
+fi
+
 [ -f "$baseline_file" ] || exit 0
 
 # Eşleşen SATIR sayısını toplar (git grep -c dosya başına satır sayısı verir).

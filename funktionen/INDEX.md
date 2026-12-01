@@ -3,7 +3,7 @@
 > Üretim: 2026-12-01 · `node tools/funktionskarte.mjs`
 > **Elle düzenleme.** Script üretir; fonksiyon eklendiğinde "harita güncelle" ile tazelenir.
 
-**6244 fonksiyon** (6119 JS · 98 bash · 27 ps1) · 786 dosya · 43 sidebar modülü
+**6250 fonksiyon** (6120 JS · 103 bash · 27 ps1) · 786 dosya · 43 sidebar modülü
 
 ## Kopya adayları — aynı tabloya yazan, birbirini çağırmayan fonksiyonlar
 
@@ -622,7 +622,7 @@ Bu bir kopya listesi değil, bir isim çakışması listesi — aynı isim farkl
 - `handler` — api/admin/data.js:37 · api/admin/feedbacks.js:8 · api/apify/search.js:10 · api/config.js:6 · api/contact.js:33 · api/demo-booking.js:430 · api/onboarding/check-email.js:12 · api/onboarding/pending.js:13 · api/stripe/create-checkout-session.js:17 · api/stripe/portal-session.js:15 · api/stripe/webhook.js:98 · module/arztangaben-banner.js:104
 - `oeffne` — module/kalender-kontextmenue.js:122 · module/kopf-suche-ansicht.js:122 · module/leiste-flyout.js:64 · module/leistungen-liste.js:259 · module/verordnung-liste.js:253 · tools/browser-probe/v303-emoji.mjs:8 · tools/browser-probe/v402-abschnitte.mjs:8 · tools/browser-probe/v701-rechte.mjs:7 · tools/browser-probe/v702-akte.mjs:7 · tools/browser-probe/v703-abschluss.mjs:29 · tools/browser-probe/widget-probe.mjs:53 · tools/redesign-smoke.mjs:62
 - `t` — api-backend/lib/rechnung-pdf.js:120 · api-backend/lib/rechnung-snapshot.js:15 · api-backend/lib/therapiebericht.js:123 · api-backend/server.js:4077 · dashboard.js:531 · module/anamnese.js:1206 · module/bg-angaben.js:36 · module/branding.js:28 · module/kiosk.js:58 · module/termin-rechtstexte.js:20 · ops/i18n.js:1268 · tools/redesign-shots.mjs:111
-- `arg` — api-backend/tools/lizenzen-erzeugen.mjs:246 · ops/tools/ingest.mjs:63 · tools/bekci-ajan/gonder-vaka.mjs:104 · tools/browser-probe/v805-fingerziele.mjs:28 · tools/kostentraeger-check.mjs:314 · tools/quellen-waechter.mjs:445 · tools/redesign-geometrie.mjs:24 · tools/redesign-kontaktbogen.mjs:25 · tools/redesign-shots.mjs:33 · tools/redesign-smoke.mjs:33 · tools/redesign-zustaende.mjs:26
+- `arg` — api-backend/tools/lizenzen-erzeugen.mjs:288 · ops/tools/ingest.mjs:63 · tools/bekci-ajan/gonder-vaka.mjs:104 · tools/browser-probe/v805-fingerziele.mjs:28 · tools/kostentraeger-check.mjs:314 · tools/quellen-waechter.mjs:445 · tools/redesign-geometrie.mjs:24 · tools/redesign-kontaktbogen.mjs:25 · tools/redesign-shots.mjs:33 · tools/redesign-smoke.mjs:33 · tools/redesign-zustaende.mjs:26
 - `fmt` — api-backend/setup/router.js:136 · dashboard.js:1133 · dashboard.js:6992 · dashboard.js:8693 · dashboard.js:8949 · dashboard.js:11967 · dashboard.js:16541 · module/kalender-raster.js:76 · module/rechnung-ansicht.js:234 · module/rezeptinfo-geld.js:71 · module/tageszentrale-ansicht.js:535
 - `fmtEur` — api-backend/billing/pdf/ausfallrechnung.template.js:19 · api-backend/billing/pdf/begleitzettel.template.js:32 · api-backend/billing/pdf/mahnung.template.js:9 · api-backend/billing/pdf/rechnung.template.js:14 · api-backend/billing/pdf/rzg-quittung.template.js:12 · api-backend/billing/pdf/zuzahlungsrechnung.template.js:17 · module/geld.js:48 · ops/boxes.js:18 · ops/cockpit-home.js:14 · ops/customers.js:70 · ops/ki-costs.js:12
 - `g` — dashboard.js:12873 · dashboard.js:12886 · dashboard.js:13059 · module/heilmittel-zeilen-ui.js:262 · module/rezept-barcode-bestaetigung.js:16 · module/rezept-barcode-dialog.js:6 · module/rezept-in-maske.js:40 · module/rezept-patientenkopf.js:8 · module/verordnung-anlegen.js:32 · module/verordnung-maske.js:460 · module/verordnung-nachweis.js:29
@@ -631,7 +631,7 @@ Bu bir kopya listesi değil, bir isim çakışması listesi — aynı isim farkl
 - `fmtDate` — api-backend/billing/dta/encoding.js:107 · api-backend/billing/pdf/ausfallrechnung.template.js:24 · api-backend/billing/pdf/begleitzettel.template.js:34 · api-backend/billing/pdf/mahnung.template.js:11 · api-backend/billing/pdf/rechnung.template.js:16 · api-backend/billing/pdf/rezeptvorderseite.template.js:15 · api-backend/billing/pdf/rzg-quittung.template.js:14 · api-backend/billing/pdf/zuzahlungsrechnung.template.js:19 · dashboard.js:994 · ops/app.js:122
 - `leer` — api-backend/billing/dta/auftragsdatei.js:67 · api-backend/lib/terminerinnerung-job.js:27 · module/anamnese-beschwerden.js:46 · module/fahrtenbuch-regeln.js:315 · module/fussbefund-archiv.js:199 · module/mitarbeiter-tagesplan.js:17 · module/sitzungsplan.js:114 · module/startseite-handlungsbedarf-karte.js:9 · module/verordnung-pruefung.js:102 · sosyal/yayinci/yayinci.mjs:60
 - `lesen` — cookie-consent.js:101 · module/einstellungen-nav.js:26 · module/mail-signatur-editor.js:24 · module/raum-tagesansicht.js:138 · module/rezept-barcode-scan.js:129 · module/startseite-handlungsbedarf-karte.js:40 · module/startseite-handlungsbedarf-laden.js:123 · tools/box-abnahme-mail/smtp-sink.mjs:26 · tools/browser-probe/p02-rechte.mjs:6 · tools/browser-probe/v303-emoji.mjs:14
-- `pruefe` — api-backend/dsgvo/loeschen.js:509 · api-backend/tools/lizenzen-erzeugen.mjs:190 · tools/box-abnahme-mail/smtp-sink.mjs:13 · tools/browser-probe/abwesenheit-rechte-probe.mjs:18 · tools/browser-probe/anamnese-ablauf-probe.mjs:154 · tools/browser-probe/buchung-daten-probe.mjs:34 · tools/browser-probe/konsole.mjs:19 · tools/browser-probe/leistungen-probe.mjs:149 · tools/fremde-hosts.mjs:136 · tools/redesign-geometrie.mjs:83
+- `pruefe` — api-backend/dsgvo/loeschen.js:509 · api-backend/tools/lizenzen-erzeugen.mjs:232 · tools/box-abnahme-mail/smtp-sink.mjs:13 · tools/browser-probe/abwesenheit-rechte-probe.mjs:18 · tools/browser-probe/anamnese-ablauf-probe.mjs:154 · tools/browser-probe/buchung-daten-probe.mjs:34 · tools/browser-probe/konsole.mjs:19 · tools/browser-probe/leistungen-probe.mjs:149 · tools/fremde-hosts.mjs:136 · tools/redesign-geometrie.mjs:83
 - `sichtbar` — module/einstellungen-nav.js:24 · module/kopf-profil.js:34 · module/planung-bruecke.js:203 · tools/browser-probe/abwesenheit-rechte-probe.mjs:112 · tools/browser-probe/anamnese-ablauf-probe.mjs:162 · tools/browser-probe/einstellungen-nav-probe.mjs:10 · tools/browser-probe/v703-abschluss.mjs:42 · tools/browser-probe/v805-fingerziele.mjs:43 · tools/browser-probe/widget-probe.mjs:50 · tools/redesign-geometrie.mjs:35
 - `wert` — module/anamnese-verlauf.js:154 · module/anfrage-bearbeiten.js:202 · module/fahrtenbuch-regeln.js:307 · module/hausbesuch-route.js:33 · module/mail-entwurf.js:104 · module/mailversand.js:338 · module/verordnung-pruefen-knopf.js:44 · setup.js:290 · tools/browser-probe/icd-dg-probe.mjs:31 · tools/browser-probe/redesign-fixture.js:216
 - `cleanup` — dashboard.js:5702 · dashboard.js:5790 · dashboard.js:16894 · merkez/test/dev-server.js:84 · module/absagegrund-modal.js:87 · module/bestaetigungs-dialog.js:49 · module/formular-editor.js:565 · module/formular-unterschreiben.js:206 · module/formular-unterschreiben.js:384
@@ -734,10 +734,11 @@ Bu bir kopya listesi değil, bir isim çakışması listesi — aynı isim farkl
 - `fail()` — Zeile 97 · calledBy: frage, lokale_ca_vorbereiten, lokaler_name_pruefen, onprem/install.sh
 - `env_get()` — Zeile 117 · calledBy: onprem/install.sh
 - `set_env()` — Zeile 127 · calledBy: onprem/install.sh
-- `b64url()` — Zeile 748 · calledBy: sign_jwt
-- `sign_jwt()` — Zeile 749 · calledBy: onprem/install.sh
-- `lokaler_name_pruefen()` — Zeile 803 · calledBy: lokale_ca_vorbereiten, onprem/install.sh
-- `lokale_ca_vorbereiten()` — Zeile 823 · calledBy: onprem/install.sh
+- `version_mindestens()` — Zeile 497 · calledBy: onprem/install.sh
+- `b64url()` — Zeile 782 · calledBy: sign_jwt
+- `sign_jwt()` — Zeile 783 · calledBy: onprem/install.sh
+- `lokaler_name_pruefen()` — Zeile 837 · calledBy: lokale_ca_vorbereiten, onprem/install.sh
+- `lokale_ca_vorbereiten()` — Zeile 857 · calledBy: onprem/install.sh
 
 ### `onprem/ip-melden.sh`
 - sources: `lib-ip.sh`, `||`
@@ -798,12 +799,16 @@ Bu bir kopya listesi değil, bir isim çakışması listesi — aynı isim farkl
 - `manifest_feld()` — Zeile 301 · calledBy: onprem/update.sh
 - `dateien_sha_icerik()` — Zeile 348 · calledBy: durumu_yaz
 - `onceki_sha()` — Zeile 351 · calledBy: onprem/update.sh
-- `durumu_yaz()` — Zeile 357 · calledBy: onprem/update.sh
-- `owner_bilgisini_guncelle()` — Zeile 385 · calledBy: onprem/update.sh
-- `bildirim_alani_oku()` — Zeile 401 · calledBy: bildirim_degerlendir, onprem/update.sh
-- `bildirim_kaydet()` — Zeile 413 · calledBy: bildirim_degerlendir
-- `bildirim_degerlendir()` — Zeile 430 · calledBy: durumu_yaz
-- `geri_yukle()` — Zeile 589 · calledBy: onprem/update.sh
-- `aktuelle_images_sammeln()` — Zeile 605 · calledBy: onprem/update.sh
-- `anahtarlari_oku()` — Zeile 624 · calledBy: onprem/update.sh
-- `deger_oku()` — Zeile 628 · calledBy: onprem/update.sh
+- `version_mindestens()` — Zeile 360 · calledBy: onprem/update.sh
+- `docker_engine_version()` — Zeile 376 · calledBy: onprem/update.sh
+- `docker_compose_version()` — Zeile 383 · calledBy: onprem/update.sh
+- `image_revision()` — Zeile 390 · calledBy: onprem/update.sh
+- `durumu_yaz()` — Zeile 401 · calledBy: onprem/update.sh
+- `owner_bilgisini_guncelle()` — Zeile 431 · calledBy: onprem/update.sh
+- `bildirim_alani_oku()` — Zeile 447 · calledBy: bildirim_degerlendir, onprem/update.sh
+- `bildirim_kaydet()` — Zeile 459 · calledBy: bildirim_degerlendir
+- `bildirim_degerlendir()` — Zeile 476 · calledBy: durumu_yaz
+- `geri_yukle()` — Zeile 649 · calledBy: onprem/update.sh
+- `aktuelle_images_sammeln()` — Zeile 665 · calledBy: onprem/update.sh
+- `anahtarlari_oku()` — Zeile 685 · calledBy: onprem/update.sh
+- `deger_oku()` — Zeile 689 · calledBy: onprem/update.sh

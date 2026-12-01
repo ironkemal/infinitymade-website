@@ -692,6 +692,7 @@
     "tools/onprem-sicherung-age.test.js",
     "tools/onprem-tls-modus.test.js",
     "tools/onprem-update-sapma.test.js",
+    "tools/onprem-haertung.test.js",
     "tools/ops-blocker-erhalt.test.js",
     "tools/passwort-regel.test.js",
     "tools/plz-orte.mjs",

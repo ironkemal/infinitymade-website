@@ -180,6 +180,48 @@ export function devPfadeAusLock(lockDatei) {
   return new Set(Object.entries(lock.packages || {}).filter(([k, v]) => k && v && typeof v === 'object' && 'dev' in v && v.dev).map(([k]) => k));
 }
 
+/**
+ * Produktionspakete direkt aus einer package-lock.json (v2/v3) lesen (O-222 Pre-Commit-Gate).
+ * Fehlt das Lizenzfeld in der Lockfile (z. B. png-js), wird optional im lokalen node_modules nachgesehen.
+ * @param {string} lockDatei
+ * @param {string} [wurzel]
+ * @returns {GesammeltesPaket[]}
+ */
+export function paketeAusLock(lockDatei, wurzel = '') {
+  const lock = JSON.parse(fs.readFileSync(lockDatei, 'utf8'));
+  /** @type {Map<string, GesammeltesPaket>} */
+  const pakete = new Map();
+  for (const [rel, eintrag] of Object.entries(lock.packages || {})) {
+    if (!rel || !eintrag || typeof eintrag !== 'object') continue;
+    if (eintrag.dev || eintrag.devOptional || eintrag.link) continue;
+    const idx = rel.lastIndexOf('node_modules/');
+    const name = typeof eintrag.name === 'string' && eintrag.name
+      ? eintrag.name
+      : (idx >= 0 ? rel.slice(idx + 'node_modules/'.length) : rel);
+    const version = String(eintrag.version || '');
+    const schluessel = `${name}@${version}`;
+    if (pakete.has(schluessel)) continue;
+    let ausdruck = lizenzAusdruck(eintrag);
+    let erkannt = false;
+    /** @type {LizenzText[]} */
+    let texte = [];
+    if (!ausdruck && wurzel) {
+      const dir = path.join(wurzel, rel);
+      try {
+        const pkg = JSON.parse(fs.readFileSync(path.join(dir, 'package.json'), 'utf8'));
+        ausdruck = lizenzAusdruck(pkg);
+      } catch { /* kein lokaler Baum */ }
+      if (!ausdruck) {
+        const dateien = lizenzDateien(dir);
+        texte = dateien.map((f) => ({ datei: f, text: fs.readFileSync(path.join(dir, f), 'utf8') }));
+        if (texte[0]) { ausdruck = ausDateiErkennen(texte[0].text); erkannt = !!ausdruck; }
+      }
+    }
+    pakete.set(schluessel, { name, version, ausdruck, erkannt, repo: '', texte });
+  }
+  return [...pakete.values()].sort((a, b) => a.name.localeCompare(b.name) || a.version.localeCompare(b.version));
+}
+
 // ── Prüfen + Bericht ─────────────────────────────────────────────────────────
 
 /**
@@ -252,16 +294,22 @@ if (import.meta.url === pathToFileURL(process.argv[1] || '').href) {
   const wurzel = path.resolve(arg('--wurzel') || '.');
   const ausgabe = arg('--ausgabe') || path.join(wurzel, 'lizenzen', 'THIRD-PARTY-NOTICES.txt');
   const lock = arg('--lock');
-  const pakete = sammlePakete(wurzel, { devPfade: lock ? devPfadeAusLock(lock) : undefined });
-  if (!pakete.length) { console.error('✗ Keine Pakete gefunden unter', path.join(wurzel, 'node_modules')); process.exit(1); }
+  const nurLock = process.argv.includes('--nur-lock');
+  if (nurLock && !lock) { console.error('✗ --nur-lock erfordert --lock <pfad>'); process.exit(1); }
+  const pakete = nurLock && lock
+    ? paketeAusLock(lock, wurzel)
+    : sammlePakete(wurzel, { devPfade: lock ? devPfadeAusLock(lock) : undefined });
+  if (!pakete.length) { console.error('✗ Keine Pakete gefunden unter', nurLock ? lock : path.join(wurzel, 'node_modules')); process.exit(1); }
   const { fehler, ergebnisse } = pruefe(pakete);
   if (fehler.length) {
     console.error('✗ Lizenztor (O-42) — Image wird NICHT gebaut:');
     for (const f of fehler) console.error('  ·', f);
     process.exit(1);
   }
-  fs.mkdirSync(path.dirname(ausgabe), { recursive: true });
-  fs.writeFileSync(ausgabe, erzeugeBericht(ergebnisse));
+  if (!nurLock || arg('--ausgabe')) {
+    fs.mkdirSync(path.dirname(ausgabe), { recursive: true });
+    fs.writeFileSync(ausgabe, erzeugeBericht(ergebnisse));
+  }
   const ausn = ergebnisse.filter((r) => r.ausnahme).length;
-  console.log(`✓ Lizenztor: ${ergebnisse.length} Pakete geprüft, ${ausn} begründete Ausnahme(n) → ${ausgabe}`);
+  console.log(`✓ Lizenztor: ${ergebnisse.length} Pakete geprüft, ${ausn} begründete Ausnahme(n)${!nurLock || arg('--ausgabe') ? ` → ${ausgabe}` : ''}`);
 }

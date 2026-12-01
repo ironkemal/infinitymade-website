@@ -353,6 +353,50 @@ onceki_sha() {
   [ -f "$DATEIEN_SHA_FILE" ] || return 1
   grep -oE "\"$1\"[[:space:]]*:[[:space:]]*\"[0-9a-f]{64}\"" "$DATEIEN_SHA_FILE" 2>/dev/null | sed -E 's/^.*"([0-9a-f]{64})"$/\1/' || return 1
 }
+# O-249 (01.12.2026): Docker Engine / Compose Versionserfassung + Mindestversion.
+MIN_DOCKER_VERSION="24.0.0"
+MIN_COMPOSE_VERSION="2.20.0"
+
+version_mindestens() {
+  local ist="${1#v}" min="${2#v}"
+  ist="$(printf '%s' "$ist" | grep -oE '^[0-9]+(\.[0-9]+){0,2}' || true)"
+  min="$(printf '%s' "$min" | grep -oE '^[0-9]+(\.[0-9]+){0,2}' || true)"
+  [ -n "$ist" ] && [ -n "$min" ] || return 1
+  awk -v a="$ist" -v b="$min" 'BEGIN{
+    na=split(a, pa, "."); nb=split(b, pb, ".");
+    for (i=1; i<=3; i++) {
+      va=(i<=na ? pa[i]+0 : 0); vb=(i<=nb ? pb[i]+0 : 0);
+      if (va > vb) exit 0;
+      if (va < vb) exit 1;
+    }
+    exit 0;
+  }'
+}
+
+docker_engine_version() {
+  local v
+  v="$(docker version --format '{{.Server.Version}}' 2>/dev/null || docker version --format '{{.Client.Version}}' 2>/dev/null || true)"
+  v="$(printf '%s' "$v" | tr -d '\r\n')"
+  printf '%s' "$v" | grep -qE '^[0-9A-Za-z.+-]{1,32}$' && printf '%s' "$v" || printf ''
+}
+
+docker_compose_version() {
+  local v
+  v="$(docker compose version --short 2>/dev/null | sed 's/^v//' | tr -d '\r\n' || true)"
+  printf '%s' "$v" | grep -qE '^[0-9A-Za-z.+-]{1,32}$' && printf '%s' "$v" || printf ''
+}
+
+# O-222 (01.12.2026): OCI-Revision eines lokal gezogenen Images auslesen.
+image_revision() {
+  local rev
+  rev="$(docker image inspect --format '{{index .Config.Labels "org.opencontainers.image.revision"}}' "${1:-}" 2>/dev/null | tr -d '\r\n' || true)"
+  [ "$rev" = "<no value>" ] && rev=""
+  printf '%s' "$rev" | grep -qE '^[0-9a-fA-F]{7,64}$' && printf '%s' "$rev" || printf ''
+}
+
+DOCKER_VERSION_IST="$(docker_engine_version)"
+COMPOSE_VERSION_IST="$(docker_compose_version)"
+
 # $1=sonuc  $2=opsiyonel ekstra alanlar, "\"anahtar\": \"deger\"," biçiminde, sonunda virgülle
 durumu_yaz() {
   local sonuc="$1" ekstra="${2:-}"
@@ -361,6 +405,8 @@ durumu_yaz() {
   "surum": "${BUNDLE_SURUM:-}",
   "sonuc": "$sonuc",
   "zaman": "$(date -u +%Y-%m-%dT%H:%M:%SZ)",
+  "docker_version": "${DOCKER_VERSION_IST:-}",
+  "compose_version": "${COMPOSE_VERSION_IST:-}",
   ${ekstra}
   "dateien": $(dateien_sha_icerik)
 }
@@ -471,6 +517,20 @@ bildirim_degerlendir() {
 # fonksiyon zaten `return 0` yapıp eski önbelleği korur, kayıp yok.
 owner_bilgisini_guncelle || true
 
+
+# ── Schritt 2b — Docker/Compose Mindestversion (O-249) ───────────────────────
+if [ -n "$DOCKER_VERSION_IST" ] && ! version_mindestens "$DOCKER_VERSION_IST" "$MIN_DOCKER_VERSION"; then
+  fehler "Docker Engine zu alt (O-249) — Update angehalten" "$DOCKER_VERSION_IST" ">= ${MIN_DOCKER_VERSION}" \
+    "Docker Engine auf dem Host aktualisieren (apt-get update && apt-get install --only-upgrade docker-ce docker-ce-cli containerd.io docker-compose-plugin)."
+  durumu_yaz "durak" "\"grund\": \"docker_version_zu_alt\","
+  exit 1
+fi
+if [ -n "$COMPOSE_VERSION_IST" ] && ! version_mindestens "$COMPOSE_VERSION_IST" "$MIN_COMPOSE_VERSION"; then
+  fehler "Docker-Compose-Plugin zu alt (O-249) — Update angehalten" "$COMPOSE_VERSION_IST" ">= ${MIN_COMPOSE_VERSION}" \
+    "Docker Compose Plugin aktualisieren (apt-get update && apt-get install --only-upgrade docker-compose-plugin)."
+  durumu_yaz "durak" "\"grund\": \"compose_version_zu_alt\","
+  exit 1
+fi
 
 # ── Schritt 3 — Durak-Tor ────────────────────────────────────────────────────
 if [ "$BUNDLE_DURAK" = "true" ]; then
@@ -615,6 +675,7 @@ aktuelle_images_sammeln() {
   return 0
 }
 VORHER_IMAGES="$(aktuelle_images_sammeln || true)"
+VORHER_PG_VERSION="$(env_wert VERSION_POSTGRES)"
 
 # ── .env birleştirme (J4) — anahtar bazında, metin merge DEĞİL ─────────────
 TABAN_ENV="$STAND_DIR/env.taban.template"
@@ -726,6 +787,30 @@ if [ -n "$eksik_mount" ]; then
   exit 1
 fi
 ok "İki kapı da geçti (compose geçerli, bind-mount kaynakları yerinde)"
+
+# O-248 (01.12.2026) — Zweite Verteidigungslinie auf der Box: PostgreSQL-Major-Sprung
+# blockieren, bevor Container gestartet werden (Datenverzeichnis braucht pg_upgrade).
+pg_ist_major=""
+pg_daten_ver="$(docker compose exec -T db cat /var/lib/postgresql/data/PG_VERSION </dev/null 2>/dev/null | tr -d '\r\n' || true)"
+if printf '%s' "$pg_daten_ver" | grep -qE '^[0-9]+$'; then
+  pg_ist_major="$pg_daten_ver"
+elif printf '%s' "${VORHER_PG_VERSION:-}" | grep -qE '^[0-9]+'; then
+  pg_ist_major="${VORHER_PG_VERSION%%.*}"
+fi
+pg_ziel_ver="$(env_wert VERSION_POSTGRES)"
+pg_ziel_major=""
+if printf '%s' "${pg_ziel_ver:-}" | grep -qE '^[0-9]+'; then
+  pg_ziel_major="${pg_ziel_ver%%.*}"
+fi
+if [ -n "$pg_ist_major" ] && [ -n "$pg_ziel_major" ] && [ "$pg_ist_major" != "$pg_ziel_major" ]; then
+  fehler "PostgreSQL-Major-Versionssprung blockiert (O-248) — Update angehalten, Dateien zurückgerollt" \
+    "ist=PG${pg_ist_major}, ziel=PG${pg_ziel_major} (${pg_ziel_ver})" \
+    "gleiche PostgreSQL-Major-Version (${pg_ist_major})" \
+    "Ein Major-Upgrade benötigt ein geplantes pg_upgrade-Verfahren mit geprüfter Sicherung. Die Box bleibt auf PG${pg_ist_major}."
+  geri_yukle
+  durumu_yaz "durak" "\"grund\": \"postgres_major_sprung\","
+  exit 1
+fi
 
 # ── Schritt 7c — IP-Abgleich der Box (K2b.6, O-161 L10) ────────────────────
 # Frische lib-ip.sh erst hier sourcen (wurde in Schritt 7 geschrieben).
@@ -900,6 +985,28 @@ fi
 # da aynı geri-alma+yeniden-dene yoluna düşer, aşağıdaki `if` üzerinden.
 log "[9/11] docker compose pull && up -d --remove-orphans"
 docker compose pull >>"$LOG_FILE" 2>&1 || true
+
+# O-222 (01.12.2026): API- und Frontend-Image müssen dieselbe OCI-Revision tragen,
+# sonst wird kein halbes :beta-Paar auf die Box ausgerollt.
+api_img_ziel="$(env_wert PRAXURA_API_IMAGE)"
+fe_img_ziel="$(env_wert PRAXURA_FRONTEND_IMAGE)"
+if [ -n "$api_img_ziel" ] && [ -n "$fe_img_ziel" ]; then
+  api_rev="$(image_revision "$api_img_ziel")"
+  fe_rev="$(image_revision "$fe_img_ziel")"
+  if [ -n "$api_rev" ] && [ -n "$fe_rev" ] && [ "$api_rev" != "$fe_rev" ]; then
+    fehler "Image-Paar hat unterschiedliche Revisionen (O-222) — Update angehalten, Dateien zurückgerollt" \
+      "api=${api_rev}, frontend=${fe_rev}" \
+      "gleiche org.opencontainers.image.revision für API und Frontend" \
+      "Kein halb-aktualisiertes Paar eingespielt. Beim nächsten Lauf wird erneut geprüft, sobald beide Images denselben Stand tragen."
+    geri_yukle
+    durumu_yaz "revision_abweichung" "\"api_revision\": \"${api_rev}\", \"frontend_revision\": \"${fe_rev}\","
+    if declare -F status_stand_yaz >/dev/null 2>&1; then
+      status_stand_yaz "$SCRIPT_DIR" "revision_abweichung" || true
+    fi
+    exit 1
+  fi
+fi
+
 ilk_up_basarili=1
 docker compose up -d --remove-orphans >>"$LOG_FILE" 2>&1 || ilk_up_basarili=0
 [ "$ilk_up_basarili" -eq 1 ] || warn "'docker compose up -d' başarısız oldu — sağlık kontrolüne girmeden geri alma denenecek"

@@ -1,0 +1,151 @@
+// Vertrags- und Ausführungstests für On-Prem-Härtung (01.12.2026):
+// O-222 (Image-Revisionsabgleich + Pre-Commit-Lizenz-Gate),
+// O-248 (Runtime Postgres-Major-Gate in update.sh),
+// O-249 (Docker/Compose Mindestversion + Status-Reporting),
+// O-254 (Weg C Servertyp/Standort in KURULUM.md),
+// O-259 (AI_BYOK_ALLOWED=0 in .env.template).
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { execFileSync, spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const updateSh = fs.readFileSync(path.join(ROOT, 'onprem/update.sh'), 'utf8');
+const installSh = fs.readFileSync(path.join(ROOT, 'onprem/install.sh'), 'utf8');
+const libIpSh = fs.readFileSync(path.join(ROOT, 'onprem/lib-ip.sh'), 'utf8');
+const envTemplate = fs.readFileSync(path.join(ROOT, 'onprem/.env.template'), 'utf8');
+const kurulumMd = fs.readFileSync(path.join(ROOT, 'onprem/KURULUM.md'), 'utf8');
+const alarmMailJs = fs.readFileSync(path.join(ROOT, 'api-backend/setup/update-alarm-mail.mjs'), 'utf8');
+const apiWf = fs.readFileSync(path.join(ROOT, '.github/workflows/publish-calendar-api.yml'), 'utf8');
+const feWf = fs.readFileSync(path.join(ROOT, '.github/workflows/publish-frontend.yml'), 'utf8');
+const checkOnpremSh = path.join(ROOT, 'tools/check-onprem.sh');
+
+/**
+ * Extrahiert eine Bash-Funktion aus einer Datei und führt einen kleinen Testbefehl aus.
+ * @param {string} quelle
+ * @param {string} fnName
+ * @param {string} cmd
+ */
+function fuehreBashFunktionAus(quelle, fnName, cmd) {
+  const re = new RegExp(`^${fnName}\\(\\) \\{[\\s\\S]*?^\\}`, 'm');
+  const m = quelle.match(re);
+  assert.ok(m, `Funktion ${fnName}() nicht gefunden`);
+  return spawnSync('bash', ['-c', `set -euo pipefail\n${m[0]}\n${cmd}`], { encoding: 'utf8' });
+}
+
+test('O-222: Beide Publish-Workflows setzen org.opencontainers.image.revision explizit', () => {
+  assert.match(apiWf, /org\.opencontainers\.image\.revision=\$\{\{\s*github\.sha\s*\}\}/);
+  assert.match(feWf, /org\.opencontainers\.image\.revision=\$\{\{\s*github\.sha\s*\}\}/);
+});
+
+test('O-222: update.sh prueft API-/Frontend-Revision nach pull und VOR up -d mit Rollback + Status', () => {
+  const posPull = updateSh.indexOf('docker compose pull >>"$LOG_FILE"');
+  const posRev = updateSh.indexOf('api_rev="$(image_revision "$api_img_ziel")"');
+  const posUp = updateSh.indexOf('docker compose up -d --remove-orphans');
+  assert.ok(posPull > 0 && posRev > posPull && posUp > posRev, 'Revisionsprüfung muss zwischen pull und up -d stehen');
+
+  const block = updateSh.slice(posRev, posUp);
+  assert.match(block, /geri_yukle/);
+  assert.match(block, /durumu_yaz "revision_abweichung"/);
+  assert.match(block, /status_stand_yaz "\$SCRIPT_DIR" "revision_abweichung"/);
+  assert.match(block, /exit 1/);
+
+  assert.match(libIpSh, /revision_abweichung/);
+  const mailMatch = alarmMailJs.match(/revision_abweichung:\s*'([^']+)'/);
+  assert.ok(mailMatch, 'revision_abweichung fehlt in update-alarm-mail.mjs');
+  assert.doesNotMatch(mailMatch[1], /\/opt\/|\/var\/|\$\{/);
+});
+
+test('O-222 (4): Pre-Commit-Lizenz-Gate in check-onprem.sh blockiert GPL in gestagter package-lock.json und laesst MIT durch', () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'praxura-o222-lizenz-'));
+  try {
+    execFileSync('git', ['init', '-q'], { cwd: tmpDir });
+    fs.mkdirSync(path.join(tmpDir, 'api-backend/tools'), { recursive: true });
+    fs.mkdirSync(path.join(tmpDir, 'tools'), { recursive: true });
+    fs.copyFileSync(
+      path.join(ROOT, 'api-backend/tools/lizenzen-erzeugen.mjs'),
+      path.join(tmpDir, 'api-backend/tools/lizenzen-erzeugen.mjs')
+    );
+
+    const runWithLock = (/** @type {object} */ lockObj) => {
+      fs.writeFileSync(path.join(tmpDir, 'api-backend/package-lock.json'), JSON.stringify(lockObj, null, 2));
+      execFileSync('git', ['add', 'api-backend/package-lock.json'], { cwd: tmpDir });
+      return spawnSync('sh', [checkOnpremSh], { cwd: tmpDir, encoding: 'utf8' });
+    };
+
+    const gplRes = runWithLock({
+      name: 'test-backend',
+      lockfileVersion: 3,
+      packages: {
+        '': { name: 'test-backend' },
+        'node_modules/boese-lib': { version: '1.0.0', license: 'AGPL-3.0-only' },
+      },
+    });
+    assert.notEqual(gplRes.status, 0, 'AGPL-Paket muss vom O-222 Lizenz-Gate abgelehnt werden');
+    assert.match(gplRes.stderr, /O-222|Lizenz-Gate/);
+
+    const mitRes = runWithLock({
+      name: 'test-backend',
+      lockfileVersion: 3,
+      packages: {
+        '': { name: 'test-backend' },
+        'node_modules/gute-lib': { version: '1.0.0', license: 'MIT' },
+      },
+    });
+    assert.equal(mitRes.status, 0, `MIT-Paket muss durchgelassen werden: ${mitRes.stderr}`);
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('O-248: Runtime Postgres-Major-Tor in update.sh steht nach .env-Merge und vor Schritt 8/9', () => {
+  const posVorher = updateSh.indexOf('VORHER_PG_VERSION="$(env_wert VERSION_POSTGRES)"');
+  const posGate = updateSh.indexOf('PostgreSQL-Major-Versionssprung blockiert (O-248)');
+  const posSchritt8 = updateSh.indexOf('# ── Schritt 8 — Migration-öncesi yedek');
+  assert.ok(posVorher > 0 && posGate > posVorher && posSchritt8 > posGate);
+
+  const gateBlock = updateSh.slice(posGate - 450, posSchritt8);
+  assert.match(gateBlock, /PG_VERSION/);
+  assert.match(gateBlock, /geri_yukle/);
+  assert.match(gateBlock, /postgres_major_sprung/);
+  assert.match(gateBlock, /exit 1/);
+});
+
+test('O-249: version_mindestens prueft Docker- (>=24.0.0) und Compose-Versionen (>=2.20.0) in install.sh und update.sh', () => {
+  for (const [name, src] of /** @type {Array<[string, string]>} */ ([['install.sh', installSh], ['update.sh', updateSh]])) {
+    for (const [ist, min, erwartet] of /** @type {Array<[string, string, number]>} */ ([
+      ['24.0.0', '24.0.0', 0],
+      ['27.5.1', '24.0.0', 0],
+      ['24.0.1-ce', '24.0.0', 0],
+      ['23.0.9', '24.0.0', 1],
+      ['20.10.24', '24.0.0', 1],
+      ['v2.20.0', '2.20.0', 0],
+      ['2.32.4', '2.20.0', 0],
+      ['v2.19.9', '2.20.0', 1],
+      ['1.29.2', '2.20.0', 1],
+      ['', '2.20.0', 1],
+    ])) {
+      const res = fuehreBashFunktionAus(src, 'version_mindestens', `version_mindestens "${ist}" "${min}"`);
+      assert.equal(res.status, erwartet, `${name}: version_mindestens("${ist}", "${min}") erwartet ${erwartet}, bekam ${res.status}`);
+    }
+  }
+
+  assert.match(updateSh, /"docker_version": "\$\{DOCKER_VERSION_IST:-\}"/);
+  assert.match(updateSh, /"compose_version": "\$\{COMPOSE_VERSION_IST:-\}"/);
+  assert.match(libIpSh, /\\"docker_version\\":\$j_dv,\\"compose_version\\":\$j_cv/);
+});
+
+test('O-259: onprem/.env.template dokumentiert AI_BYOK_ALLOWED=0 (Standard aus)', () => {
+  assert.match(envTemplate, /^AI_BYOK_ALLOWED=0$/m);
+});
+
+test('O-254: onprem/KURULUM.md nennt CPX22 NBG1 Minimum, 2 GB Swap, 8 GB Empfehlung und kein stilles HEL1', () => {
+  assert.match(kurulumMd, /CPX22/);
+  assert.match(kurulumMd, /2 GB Swap/i);
+  assert.match(kurulumMd, /NBG1/);
+  assert.match(kurulumMd, /nicht stillschweigend Helsinki/i);
+  assert.doesNotMatch(kurulumMd, /ca\.\s*9\s*€|ca\.\s*9\s*EUR/i);
+});

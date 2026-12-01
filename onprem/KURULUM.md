@@ -12,8 +12,8 @@
 | | Linux-Server (Praxis) | Windows-PC (Praxis) | Hetzner Cloud Server |
 |---|---|---|---|
 | System | Ubuntu 24.04 LTS | Windows 11 ab 22H2 (Home reicht) | Ubuntu 24.04 LTS (x86) |
-| Typ / RAM | 2 Kerne · 4 GB | 4 Kerne · **8 GB** (die Box bekommt die Hälfte) | CX33 (4 vCPU · 8 GB RAM) |
-| Freier Speicher | mind. 15 GB, empfohlen 40 GB | 50 GB auf C: | 80 GB (CX33) |
+| Typ / RAM | 2 Kerne · 4 GB | 4 Kerne · **8 GB** (die Box bekommt die Hälfte) | CPX22 (2 vCPU · 4 GB RAM, Minimum, mit 2 GB Swap) · empfohlen 8 GB (CPX32 / CX33) |
+| Freier Speicher | mind. 15 GB, empfohlen 40 GB | 50 GB auf C: | 80 GB (CPX22 / CPX32 / CX33) |
 | Netz | fest im Praxisnetz, Internet für Updates | dito; PC bleibt **eingeschaltet** | Hetzner Cloud Firewall (80, 443; 22 eingeschränkt) |
 | Zugang | `sudo`/root per SSH | ein Konto mit Administratorrechten | SSH-Schlüssel (root) |
 
@@ -126,17 +126,28 @@ Konto.
 Sie können die Box auf einem eigenen Cloud-Server bei Hetzner Cloud betreiben.
 Dieser Weg steht gleichwertig neben Weg A und B.
 
-- **Servertyp:** Wählen Sie den Typ **CX33** (x86-Architektur, 4 vCPU, 8 GB RAM,
-  80 GB Festplatte). Der kleinere Typ CX23 (40-GB-Platte, ca. 36 GB frei) reicht
-  für den Start: `install.sh` bricht erst unter 15 GB freiem Speicherplatz ab und
-  warnt unter 40 GB. Für den Dauerbetrieb mit Sicherungen und Updates ist CX33 die
-  bessere Wahl.
+- **Servertyp (O-254):** Als Mindesttyp wählen Sie **CPX22** am Standort **Nürnberg (NBG1)**
+  (x86-Architektur, 2 vCPU, 4 GB RAM, 80 GB Festplatte). Für den Dauerbetrieb mit
+  größeren Praxen oder Reserven empfehlen wir **8 GB RAM** (**CPX32** oder — sofern
+  bestellbar — **CX33**, je 80 GB Festplatte). *(Hinweis: CX23 hat nur 40 GB Speicher
+  und ist wie CX33 zeitweise nicht bestellbar.)* Die aktuellen Serverkosten zahlen Sie
+  direkt an Hetzner; den exakten Monatsbetrag prüfen Sie vor der Einrichtung direkt bei
+  Hetzner.
+- **Swap bei 4 GB RAM (CPX22):** Richten Sie auf einem 4-GB-Server vor der Installation
+  einmalig **2 GB Swap** als Speicherpuffer ein:
+  ```bash
+  fallocate -l 2G /swapfile && chmod 600 /swapfile && mkswap /swapfile && swapon /swapfile
+  echo '/swapfile none swap sw 0 0' >> /etc/fstab
+  ```
 - **Architektur nur x86:** Wählen Sie keine Server mit ARM-Prozessor (keine CAX-Typen).
   Die Software-Pakete liegen derzeit nur für `amd64` (x86) vor; auf ARM bricht
   die Installation mit einem Fehler („no matching manifest") ab.
-- **Standort:** Wir empfehlen ein Rechenzentrum in Deutschland (Falkenstein oder Nürnberg).
-  Ein europäischer Standort wie Helsinki (EU) ist rechtlich ebenfalls möglich
-  (Details zu § 393 SGB V in **§9**).
+- **Standort:** Bei einer von Praxura begleiteten Einrichtung wählen wir einen Standort
+  in Deutschland: **Nürnberg (NBG1)** (bei verfügbaren CX-Typen auch **Falkenstein / FSN1**),
+  **nicht stillschweigend Helsinki (HEL1)**. Ist NBG1 vorübergehend nicht verfügbar, wird
+  die Einrichtung verschoben oder nur mit ausdrücklicher schriftlicher Zustimmung der
+  Praxis auf einen anderen EU-Standort ausgewichen. Im Eigenbetrieb (Ausstiegsweg) bleibt
+  ein EU-Standort wie Helsinki rechtlich zulässig (Details zu § 393 SGB V in **§9**).
 - **Betriebssystem & Zugang:** Wählen Sie **Ubuntu 24.04**. Hinterlegen Sie beim
   Erstellen des Servers Ihren **SSH-Schlüssel** (Hetzner vergibt dann kein unsicheres
   Root-Passwort).
