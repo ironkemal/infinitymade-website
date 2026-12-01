@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 // Gleiche URL wie die Module selbst, sonst entstünde eine zweite Instanz mit eigenem Rollenstand.
-import { setzeGrundSichtbar, setzeAbwesenheitVerwaltung, ABWESENHEIT_NUR_LEITUNG } from './abwesenheit.js?v=20261129ab1';
+import { setzeGrundSichtbar, setzeAbwesenheitVerwaltung, ABWESENHEIT_NUR_LEITUNG } from './abwesenheit.js?v=20261201ab1';
 import { abwesenheitKnopfHtml, abwesenheitBereichHtml, loescheAbwesenheit } from './abwesenheit-team.js';
 
 /** @param {'inhaber' | 'mitarbeiter'} rolle */

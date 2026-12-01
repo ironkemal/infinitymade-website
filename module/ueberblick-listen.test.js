@@ -50,6 +50,10 @@ test('Fund 8: Abwesenheiten nur laufend oder in 14 Tagen, Datum mit Jahr', () =>
   assert.deepEqual(aktuelleAbwesenheiten(zeilen, '2026-11-17').map(z => z.id), ['c', 'e']);
   assert.equal(datumMitJahr('2026-12-31T00:00:00+00:00'), '31.12.2026');
   assert.equal(abwesenheitTyp('urlaub'), 'Urlaub');
+  assert.equal(abwesenheitTyp('abwesend'), 'Abwesend');
+  assert.equal(abwesenheitTyp(null), 'Abwesend');
+  assert.equal(abwesenheitTyp(''), 'Abwesend');
+  assert.equal(abwesenheitTyp(undefined), 'Abwesend');
 });
 
 test('wochenAuslastungAufbereiten: zählt 7 Tage inkl. Hausbesuche, ignoriert stornierte', () => {

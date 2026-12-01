@@ -28,11 +28,13 @@ export function fristenGruppieren(alerts) {
   }));
 }
 
-const TYP = { urlaub: 'Urlaub', krank: 'Krank', frei: 'Frei', elternzeit: 'Elternzeit' };
+const TYP = { urlaub: 'Urlaub', krank: 'Krank', frei: 'Frei', elternzeit: 'Elternzeit', abwesend: 'Abwesend' };
 
 /** @param {string|null|undefined} typ */
 export function abwesenheitTyp(typ) {
-  return TYP[/** @type {keyof typeof TYP} */ (String(typ || ''))] || String(typ || 'Abwesend');
+  const key = String(typ || '').trim();
+  if (!key) return 'Abwesend';
+  return TYP[/** @type {keyof typeof TYP} */ (key)] || key;
 }
 
 /**

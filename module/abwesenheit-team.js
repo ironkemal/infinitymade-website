@@ -4,7 +4,7 @@
  * Inhaber: sehen, eintragen, löschen. Mitarbeiter: nur die eigenen Einträge, nur lesend.
  * Bei Kollegen entfällt der Bereich ganz — Art der Abwesenheit und Saldo sind vertraulich.
  */
-import { darfAbwesenheitSehen, darfAbwesenheitVerwalten, ABWESENHEIT_NUR_LEITUNG } from './abwesenheit.js?v=20261129ab1';
+import { darfAbwesenheitSehen, darfAbwesenheitVerwalten, ABWESENHEIT_NUR_LEITUNG } from './abwesenheit.js?v=20261201ab1';
 
 const HINWEIS = `<p class="form-hint emp-urlaub-hinweis">${ABWESENHEIT_NUR_LEITUNG}</p>`;
 

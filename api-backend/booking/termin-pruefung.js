@@ -30,8 +30,13 @@ export function qualifikationFehlt(leistungen, zertifikate, empId) {
 /** @param {Abwesenheit[]} eintraege @param {string} tag */
 export function abwesendAm(eintraege, tag) {
   // time_offs speichert inklusive Kalendertage, auch den letzten Tag zu Mitternacht.
-  return eintraege.some(t => berlinTag.format(Date.parse(t.start_date)) <= tag &&
-    berlinTag.format(Date.parse(t.end_date)) >= tag);
+  return (eintraege || []).some((t) => {
+    const start = Date.parse(t?.start_date);
+    const ende = Date.parse(t?.end_date);
+    return !Number.isNaN(start) && !Number.isNaN(ende)
+      && berlinTag.format(start) <= tag
+      && berlinTag.format(ende) >= tag;
+  });
 }
 
 /** @param {Planung} daten @param {string} empId @param {number} wochentag @param {Sondertag|undefined} sonder */

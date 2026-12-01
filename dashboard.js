@@ -1,7 +1,7 @@
 import { emojisAus } from './module/ohne-emoji.js?v=20261123hw1'; import { verbindeMailSignaturen } from './module/mail-signatur-anbindung.js?v=20261127pf2'; import { ladePraxisLogoHoch, ladeProfilfotoHoch, entferneProfilfoto } from './module/praxis-logo-upload.js?v=20261127pf2'; import { standorteFuerNutzer } from './module/standort-zuordnung.js?v=20261123sz1'; import { einstellungenKategorienAufbauen, einstellungenZeigeAbschnitt } from './module/einstellungen-nav.js?v=20261123mp1'; import { renderMeinProfil } from './module/mein-profil.js?v=20261127pf2';
 import { oeffneLeistungsRaum, leistungsRaumPayload } from './module/leistungs-raum.js?v=20261103raum';
 import { renderBlankoHinweis } from './module/blanko-hinweis.js?v=20261021a';
-import { planungVerdrahten, raumFelder, sondertagGesperrt, raumAktionsTermin, mountWidgetEinbettung, anstellungFuerUrlaub, urlaubsKennzahlen, arbeitstageImZeitraum, zeigeAnrufliste } from './module/planung-bruecke.js?v=20261129ab1';
+import { planungVerdrahten, raumFelder, sondertagGesperrt, raumAktionsTermin, mountWidgetEinbettung, anstellungFuerUrlaub, urlaubsKennzahlen, arbeitstageImZeitraum, zeigeAnrufliste } from './module/planung-bruecke.js?v=20261201ab1';
 import { pruefeStartprofil, zeigeStartfehler } from './module/app-start.js';
 import { createPendingGuard, setzeSpeichernText } from './module/rechnung-speichern.js?v=20261010zc';
 import { mountKiEinstellungen } from './module/ki-einstellungen.js?v=20261127kn1'; import { mountSystemstatus } from './module/systemstatus.js?v=20261124st1'; import { kanalStatusBehandler } from './module/realtime-status.js?v=20261123rt1';
@@ -47,7 +47,7 @@ import { initAbrechnungAuswahl, ladeAbrechnungAuswahl } from './module/abrechnun
 import { initAbrechnungVerlauf, ladeAbrechnungVerlauf } from './module/abrechnung-verlauf.js?v=20261126f9';
 import { initAbrechnungDetail, downloadAbrechnungFile, dasGuideVersandKlick } from './module/abrechnung-detail.js?v=20261127f8';
 import { empfaengerVorabPruefen, pruefeAntwort, renderOwnerCertExpiryBanner, openDasGuideModalController, onDasGuideModalClosed } from './module/abrechnung-empfaenger.js?v=20261126f6'; import { entschluesseleP12UndSigniere, base64ToUint8 } from './module/dta-signatur.js?v=20261126f1';
-import { renderPatientenliste, patientPasstZurSuche } from './module/patientenliste.js?v=20261130aqua2'; import { pruefePatientPflicht, patientKontaktFehler } from './module/patient-pflichtfelder.js?v=20261117f1'; import { dbg } from './module/debug-log.js?v=20261117f10'; import { ladeUeberblickAnsicht, fokussiereUeberblickBereich, wechsleUeberblickSegment } from './module/ueberblick-ansicht.js?v=20261129ubl2'; import { aktivitaetZeileHtml } from './module/aktivitaet-zeile.js?v=20261119start1'; import { rezKpiAuswerten } from './module/ueberblick-listen.js?v=20261124oa'; import { ladeOffeneVerordnungenPaginiert, RX_FRISTEN_SELECT_KPI } from './module/verordnung-fristen-laden.js?v=20261124oa1'; import { erstelleLaufWaechter, tagVerschiebenDatum } from './module/tageszentrale-logik.js?v=20261121f06'; import { berechneRasterScrollTop, scrollRasterSichtbar, verdrahteRasterSlot } from './module/tageszentrale-raster.js?v=20261121f04'; import { erstellePanelVerlauf } from './module/panel-verlauf.js?v=20261130zn1'; import { mountZurueckNavigation } from './module/zurueck-navigation.js?v=20261130zn1'; import { anfrageDokumentZeileHtml, oeffneAnfrageDokument } from './module/anfrage-dokument-ui.js?v=20261130an1';
+import { renderPatientenliste, patientPasstZurSuche } from './module/patientenliste.js?v=20261130aqua2'; import { pruefePatientPflicht, patientKontaktFehler } from './module/patient-pflichtfelder.js?v=20261117f1'; import { dbg } from './module/debug-log.js?v=20261117f10'; import { ladeUeberblickAnsicht, fokussiereUeberblickBereich, wechsleUeberblickSegment } from './module/ueberblick-ansicht.js?v=20261129ubl2'; import { aktivitaetZeileHtml } from './module/aktivitaet-zeile.js?v=20261119start1'; import { rezKpiAuswerten } from './module/ueberblick-listen.js?v=20261201ab1'; import { ladeOffeneVerordnungenPaginiert, RX_FRISTEN_SELECT_KPI } from './module/verordnung-fristen-laden.js?v=20261124oa1'; import { erstelleLaufWaechter, tagVerschiebenDatum } from './module/tageszentrale-logik.js?v=20261121f06'; import { berechneRasterScrollTop, scrollRasterSichtbar, verdrahteRasterSlot } from './module/tageszentrale-raster.js?v=20261121f04'; import { erstellePanelVerlauf } from './module/panel-verlauf.js?v=20261130zn1'; import { mountZurueckNavigation } from './module/zurueck-navigation.js?v=20261130zn1'; import { anfrageDokumentZeileHtml, oeffneAnfrageDokument } from './module/anfrage-dokument-ui.js?v=20261130an1';
 import { verdrahteIcdDg, icdMehrAlsEinKodeJeFeld } from './module/icd-dg-verdrahtung.js?v=20261003m18';
 import { ladeStatusJePatient, oeffneStatusDialogFuer, verordnungStatusInfo } from './module/abrechnungsstatus.js?v=20261117f2';
 import { mountFussbefund, renderLegendeSettings, verdrahteFussbefundKnopf, oeffneFussbefundFuerTermin, oeffneFussbefundEintrag } from './module/fussbefund.js?v=20261129ubl1';
@@ -118,15 +118,15 @@ import { normalisiereGeschlecht, fuelleGeschlechtSelects } from './module/geschl
 import { DV_SLOT_MIN, DV_SLOT_PX, WV_SLOT_PX, moveVersatzMinuten, zeitPlusMinuten, rasterStunden } from './module/kalender-raster.js?v=20261021p';
 import { blockInhalt } from './module/kalender-block.js?v=20261021p';
 import { teamReihenfolge, renderEmpChips } from './module/kalender-team.js?v=20260830';
-import { renderWoche } from './module/kalender-woche.js?v=20261129ab1';
-import { renderMonat } from './module/kalender-monat.js?v=20261129ab1';
+import { renderWoche } from './module/kalender-woche.js?v=20261201ab1';
+import { renderMonat } from './module/kalender-monat.js?v=20261201ab1';
 import { verdrahteHeuteButton } from './module/kalender-heute.js?v=20260905b';
 import { alsISODatum as toISODate, alsDatetimeLocal, zeitpunktAusFeld, datumDe } from './module/datum.js?v=20261001a';
 import { terminFarben, mitDeckkraft, LEISTUNG_FARBEN } from './module/kalender-farben.js?v=20260914';
 import { farbwahlFuer } from './module/leistung-farbwahl.js?v=20260830';
-import { ladeAbwesenheiten, istAbwesend, abwesenheitsGrund, abwesenheitFreigeben, darfAbwesenheitSehen, darfAbwesenheitVerwalten } from './module/abwesenheit.js?v=20261129ab1';
-import { abwesenheitKnopfHtml, abwesenheitBereichHtml, bereiteUrlaubReiterVor, loescheAbwesenheit } from './module/abwesenheit-team.js?v=20261129ab1';
-import { zeigeMitarbeiterTag } from './module/mitarbeiter-tagesplan.js?v=20261129ab1';
+import { ladeAbwesenheiten, istAbwesend, abwesenheitsGrund, abwesenheitTypLabel, abwesenheitFreigeben, darfAbwesenheitSehen, darfAbwesenheitVerwalten } from './module/abwesenheit.js?v=20261201ab1';
+import { abwesenheitKnopfHtml, abwesenheitBereichHtml, bereiteUrlaubReiterVor, loescheAbwesenheit } from './module/abwesenheit-team.js?v=20261201ab1';
+import { zeigeMitarbeiterTag } from './module/mitarbeiter-tagesplan.js?v=20261201ab1';
 import { renderLeistungenListe, renderGkvKatalog, normalisiereTyp, kostentraegerTyp } from './module/leistungen-liste.js?v=20260903';
 import { ermittleKostentraegerSpalte, kostentraegerSpalteDa } from './module/kostentraeger-spalte.js?v=20260903';
 import { verdrahteKontextmenue } from './module/kalender-kontextmenue.js?v=20261121f11';
@@ -218,7 +218,7 @@ const T = {
     lbl_manual_title: 'Neuer Termin', lbl_manual_emp: 'Mitarbeiter', lbl_manual_service: 'Leistung',
     lbl_manual_start: 'Von', lbl_manual_end: 'Bis', lbl_manual_cust: 'Patient',
     lbl_leave_title: 'Abwesenheit eintragen', lbl_leave_emp: 'Für wen?',
-    lbl_leave_start: 'Start', lbl_leave_end: 'Ende', lbl_leave_reason: 'Grund',
+    lbl_leave_start: 'Start', lbl_leave_end: 'Ende', lbl_leave_type: 'Art', lbl_leave_reason: 'Grund',
     btn_leave_cancel: 'Abbrechen', btn_leave_save: 'Speichern',
     lbl_other: 'Andere',
     saved: 'Gespeichert.', pw_changed: 'Passwort geändert.', err_generic: 'Ein Fehler ist aufgetreten.',
@@ -6499,7 +6499,7 @@ document.getElementById('leaveSaveBtn').addEventListener('click', async () => {
     owner_id: getOwnerId(),
     start_date: `${start}T00:00:00Z`,
     end_date: `${end}T00:00:00Z`,
-    reason
+    type: document.getElementById('leaveType')?.value || 'urlaub', reason
   });
   if (error) { showToast(t('err_generic'), 'error'); return; }
   closeModal('leaveModal');
@@ -8945,7 +8945,6 @@ async function loadEmpUrlaubSection(empId, container) {
     return;
   }
 
-  const typeLabels = { urlaub: 'Urlaub', krank: 'Krank', frei: 'Frei', elternzeit: 'Elternzeit' };
   const fmt = d => d ? new Date(String(d).slice(0, 10) + 'T12:00:00').toLocaleDateString('de-DE', { day:'2-digit', month:'2-digit', year:'numeric' }) : '—';
 
   listEl.innerHTML = offs.map(o => {
@@ -8953,7 +8952,7 @@ async function loadEmpUrlaubSection(empId, container) {
     return `<div style="display:flex;align-items:center;justify-content:space-between;padding:5px 0;border-bottom:1px solid var(--border);gap:8px;">
       <div style="flex:1;min-width:0;">
         <div style="font-size:12px;color:var(--text-main);">${fmt(o.start_date)} – ${fmt(o.end_date)}</div>
-        <div style="font-size:11px;color:var(--text-muted);">${typeLabels[o.type] || o.type}${saldoVerfuegbar ? ` · ${days} AT` : ''}</div>
+        <div style="font-size:11px;color:var(--text-muted);">${abwesenheitTypLabel(o.type)}${saldoVerfuegbar ? ` · ${days} AT` : ''}</div>
       </div>
       ${darfAbwesenheitVerwalten() ? `<button onclick="deleteEmpTimeOff('${o.id}','${empId}')" aria-label="Abwesenheit löschen" style="background:none;border:none;color:#f87171;cursor:pointer;font-size:16px;flex-shrink:0;">×</button>` : ''}
     </div>`;

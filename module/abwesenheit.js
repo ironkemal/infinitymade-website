@@ -169,7 +169,17 @@ export const ABWESENHEIT_AUSFALL = 'Abwesenheiten konnten nicht vollständig gel
 
 /** Anzeigetext für einen Eintrag: reason vor note vor Typ-Label. */
 /** @type {Record<string, string>} */
-const TYP_LABEL = { urlaub: 'Urlaub', krank: 'Krank', frei: 'Frei', elternzeit: 'Elternzeit' };
+const TYP_LABEL = { urlaub: 'Urlaub', krank: 'Krank', frei: 'Frei', elternzeit: 'Elternzeit', abwesend: 'Abwesend' };
+
+/**
+ * Einheitliche Anzeige für `time_offs.type` (inkl. `'abwesend'` und leerem/null Typ).
+ * Niemals `'null'` oder implizit `'Urlaub'`.
+ * @param {string | null | undefined} typ
+ * @returns {string}
+ */
+export function abwesenheitTypLabel(typ) {
+  return TYP_LABEL[String(typ || '').trim()] || 'Abwesend';
+}
 
 /**
  * @param {AbwesenheitEintrag[] | null | undefined} abwesenheiten
@@ -181,7 +191,7 @@ export function abwesenheitsGrund(abwesenheiten, empId, tagISO) {
   const eintrag = (abwesenheiten || []).find(t => t.employee_id === empId && trifftTag(t, tagISO));
   if (!eintrag) return null;
   if (!grundSichtbar(empId)) return 'Abwesend';
-  return eintrag.reason || eintrag.note || TYP_LABEL[eintrag.type || ''] || 'Abwesend';
+  return eintrag.reason || eintrag.note || abwesenheitTypLabel(eintrag.type);
 }
 
 // Eine Abwesenheit gilt einschließlich Endtag. Nur die Zahl betroffener Termine laden.
@@ -212,7 +222,7 @@ export async function abwesenheitFreigeben({ supabase, ownerId, empId, von, bis,
       // Kurz nach dem Rückgabewert öffnen, damit der Aufrufer den time_offs-Eintrag
       // zuerst speichert und sein Eingabe-Modal sauber schließt (kein dashboard.js-Wachstum).
       setTimeout(() => {
-        import('./abwesenheit-termine.js?v=20261129ab1')
+        import('./abwesenheit-termine.js?v=20261201ab1')
           .then(({ oeffneAbwesenheitAssistent }) => oeffneAbwesenheitAssistent({
             supabase, ownerId, empId, von, bis, showToast, showConfirmModal,
           }))

@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { terminPruefen, terminAlternativen } from './termin-pruefung.js';
+import fs from 'node:fs';
+import { abwesendAm, terminPruefen, terminAlternativen } from './termin-pruefung.js';
 
 const start = Date.parse('2026-11-23T09:00Z'); // Montag, 10 Uhr.
 const termin = { empId: 'Chrome1911 A', roomId: 'R1', start, dauer: 25 };
@@ -90,4 +91,25 @@ test('geschlossen: Teilschließung mit Uhrzeit trifft nur überlappende Termine'
 test('geschlossen: ohne Standort (Einzelpraxis) liefert die Planung keine Schließtage — closed_days greift dann nicht', () => {
   const d = stand(); d.geschlossen = [];
   assert.equal(geschlossenGrund(d), undefined);
+});
+
+test('abwesendAm: eintägiger Ausfall als ISO-Zeitstempel (Winter/Sommer) und ungültige Werte', () => {
+  const winter = [{ employee_id: 'e1', start_date: '2026-12-01T00:00:00Z', end_date: '2026-12-01T00:00:00Z' }];
+  assert.equal(abwesendAm(winter, '2026-12-01'), true);
+  assert.equal(abwesendAm(winter, '2026-11-30'), false);
+  assert.equal(abwesendAm(winter, '2026-12-02'), false);
+
+  const sommer = [{ employee_id: 'e1', start_date: '2026-07-15T00:00:00Z', end_date: '2026-07-15T23:59:59+02:00' }];
+  assert.equal(abwesendAm(sommer, '2026-07-15'), true);
+  assert.equal(abwesendAm(sommer, '2026-07-14'), false);
+  assert.equal(abwesendAm(sommer, '2026-07-16'), false);
+
+  const defekt = [{ employee_id: 'e1', start_date: 'ungueltig', end_date: '2026-12-01T00:00:00Z' }];
+  assert.equal(abwesendAm(defekt, '2026-12-01'), false);
+});
+
+test('Serienvorschlag in server.js prüft time_offs ausschließlich über abwesendAm() (kein roher Stringvergleich)', () => {
+  const serverSrc = fs.readFileSync(new URL('../server.js', import.meta.url), 'utf8');
+  assert.match(serverSrc, /abwesendAm\(timeOffsByEmp\.get\(emp\.id\)/);
+  assert.doesNotMatch(serverSrc, /t\.start_date\s*<=\s*dateStr/);
 });

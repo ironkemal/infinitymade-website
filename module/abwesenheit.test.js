@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 
 import {
   ladeAbwesenheiten, ladeAbwesenheitenMitStatus, istAbwesend, abwesendeMitarbeiterIds, abwesenheitsGrund,
-  setzeGrundSichtbar, setzeAbwesenheitVerwaltung, setzeAbwesenheitAusfall, darfAbwesenheitSehen,
+  abwesenheitTypLabel, setzeGrundSichtbar, setzeAbwesenheitVerwaltung, setzeAbwesenheitAusfall, darfAbwesenheitSehen,
   darfAbwesenheitVerwalten, ABWESENHEIT_NUR_LEITUNG,
 } from './abwesenheit.js';
 
@@ -219,4 +219,17 @@ test('Nicht-Inhaber: Freigabe endet vor jeder Abfrage mit Hinweis', async () => 
   });
   assert.equal(ok, false);
   assert.deepEqual(toasts, [ABWESENHEIT_NUR_LEITUNG]);
+});
+
+test('abwesenheitTypLabel und abwesenheitsGrund: type=abwesend und leerer/null Typ zeigen sauber „Abwesend“', () => {
+  assert.equal(abwesenheitTypLabel('abwesend'), 'Abwesend');
+  assert.equal(abwesenheitTypLabel(null), 'Abwesend');
+  assert.equal(abwesenheitTypLabel(''), 'Abwesend');
+  assert.equal(abwesenheitTypLabel(undefined), 'Abwesend');
+  assert.equal(abwesenheitTypLabel('urlaub'), 'Urlaub');
+  assert.equal(abwesenheitTypLabel('krank'), 'Krank');
+
+  setzeGrundSichtbar(() => true);
+  assert.equal(abwesenheitsGrund([{ employee_id: 'a', start_date: '2026-12-01T00:00:00Z', end_date: '2026-12-01T00:00:00Z', type: 'abwesend' }], 'a', '2026-12-01'), 'Abwesend');
+  assert.equal(abwesenheitsGrund([{ employee_id: 'a', start_date: '2026-12-01T00:00:00Z', end_date: '2026-12-01T00:00:00Z', type: null }], 'a', '2026-12-01'), 'Abwesend');
 });

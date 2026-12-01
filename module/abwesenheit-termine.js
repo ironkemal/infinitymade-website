@@ -21,7 +21,8 @@
  */
 
 import { berlinTagesgrenzen, alsBerlinDatum } from './berlin-datum.js';
-import { istAbwesend, ladeAbwesenheiten } from './abwesenheit.js?v=20261129ab1';
+import { istAbwesend, ladeAbwesenheiten } from './abwesenheit.js?v=20261201ab1';
+import { imZeitfenster } from './standort-plan-regel.js?v=20261104zeit';
 import { emit } from './signal.js?v=20260813';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({
@@ -113,12 +114,14 @@ function hhmmZuMinuten(wert) {
  *  - Leistungs-Abgleich über `employee_services`
  *
  * @param {object} p
- * @param {{ start_time: string, end_time?: string|null, service_id?: string|null }} p.termin
- * @param {Array<{ id: string, name: string }>} p.team
+ * @param {{ start_time: string, end_time?: string|null, service_id?: string|null, business_id?: string|null }} p.termin
+ * @param {Array<{ id: string, name: string, role?: string|null }>} p.team
  * @param {Array<{ employee_id: string, service_id: string }>} [p.employeeServices]
  * @param {Array<{ user_id: string, day_of_week: number, start_time: string, end_time: string, is_active?: boolean|null }>} [p.workingHours]
  * @param {Array<{ id?: string, user_id: string, start_time: string, end_time?: string|null, status?: string|null }>} [p.alleTermine]
  * @param {Array<{ employee_id: string, start_date: string, end_date: string }>} [p.abwesenheiten]
+ * @param {Array<{ employee_id: string, business_id: string }>} [p.employeeBusinesses]
+ * @param {Array<import('./standort-plan-regel.js').StandortPlanZeile>} [p.standortPlan]
  * @param {string} p.abwesenderId
  * @returns {Array<{ id: string, name: string, passtLeistung: boolean }>}
  */
@@ -129,11 +132,14 @@ export function findeFreieVertreter({
   workingHours = [],
   alleTermine = [],
   abwesenheiten = [],
+  employeeBusinesses = [],
+  standortPlan = [],
   abwesenderId,
 }) {
   if (!termin?.start_time) return [];
   const tagIso = alsBerlinDatum(termin.start_time);
   const terminSlot = berlinWochentagUndMinuten(termin.start_time, termin.end_time);
+  const standortId = termin.business_id ? String(termin.business_id) : '';
 
   const serviceMap = new Map();
   for (const es of employeeServices || []) {
@@ -143,6 +149,16 @@ export function findeFreieVertreter({
     set.add(String(es.service_id));
   }
   const hatServicePflege = serviceMap.size > 0 && !!termin.service_id;
+
+  /** @type {Map<string, Set<string>>} */
+  const standortMap = new Map();
+  for (const eb of employeeBusinesses || []) {
+    if (!eb?.employee_id || !eb?.business_id) continue;
+    let set = standortMap.get(String(eb.employee_id));
+    if (!set) { set = new Set(); standortMap.set(String(eb.employee_id), set); }
+    set.add(String(eb.business_id));
+  }
+  const hatStandortZuordnung = standortMap.size > 0 && !!standortId;
 
   /** @type {Map<string, Array<{ day_of_week: number, start_time: string, end_time: string, is_active?: boolean|null }>>} */
   const whMap = new Map();
@@ -157,6 +173,22 @@ export function findeFreieVertreter({
   for (const m of team || []) {
     if (!m?.id || String(m.id) === String(abwesenderId)) continue;
     if (tagIso && istAbwesend(abwesenheiten, m.id, tagIso)) continue;
+
+    // Standort-Prüfung (Physio-Befund 29.11.2026): bei Termin mit Standort nur dort
+    // zugeordnete und laut Standortplan an diesem Tag/Zeitfenster eingeteilte Kollegen.
+    if (standortId) {
+      const zuordnungen = standortMap.get(String(m.id));
+      if (hatStandortZuordnung) {
+        const istOwnerOhneZeilen = m.role === 'owner' && !zuordnungen;
+        if (!istOwnerOhneZeilen && !zuordnungen?.has(standortId)) continue;
+      }
+      if (standortPlan?.length && tagIso) {
+        const alleStandorte = zuordnungen ? [...zuordnungen] : [standortId];
+        if (!imZeitfenster(standortPlan, String(m.id), tagIso, standortId, terminSlot?.vonMin, terminSlot?.bisMin, alleStandorte)) {
+          continue;
+        }
+      }
+    }
 
     // Arbeitszeit prüfen, sofern für diesen Kollegen Dienstzeiten hinterlegt sind.
     const eigeneWh = whMap.get(m.id);
@@ -295,7 +327,7 @@ export async function oeffneAbwesenheitAssistent({
   const [betrRes, alleRes, teamRes] = await Promise.all([
     supabase
       .from('bookings')
-      .select('id, user_id, service_id, start_time, end_time, status, customer_name, customer_phone, leads!lead_id(first_name, last_name, phone, handy), services(title)')
+      .select('id, user_id, business_id, service_id, start_time, end_time, status, customer_name, customer_phone, leads!lead_id(first_name, last_name, phone, handy), services(title)')
       .eq('owner_id', ownerId)
       .eq('user_id', empId)
       .in('status', ['confirmed', 'pending'])
@@ -314,7 +346,7 @@ export async function oeffneAbwesenheitAssistent({
       .limit(600),
     supabase
       .from('profiles')
-      .select('id, business_name, email, is_active')
+      .select('id, business_name, email, is_active, role')
       .or(`id.eq.${ownerId},owner_id.eq.${ownerId}`),
   ]);
 
@@ -327,20 +359,24 @@ export async function oeffneAbwesenheitAssistent({
 
   const team = (Array.isArray(teamRes.data) ? teamRes.data : [])
     .filter(p => p && p.is_active !== false)
-    .map(p => ({ id: p.id, name: String(p.business_name || p.email || 'Kolleg:in').trim() }));
+    .map(p => ({ id: p.id, role: p.role || null, name: String(p.business_name || p.email || 'Kolleg:in').trim() }));
   const teamIds = team.map(m => m.id);
 
-  const [svcRes, whRes, alleAbwesenheiten] = teamIds.length
+  const [svcRes, whRes, ebRes, spRes, alleAbwesenheiten] = teamIds.length
     ? await Promise.all([
         supabase.from('employee_services').select('employee_id, service_id').in('employee_id', teamIds),
         supabase.from('working_hours').select('user_id, day_of_week, start_time, end_time, is_active').in('user_id', teamIds),
+        Promise.resolve(supabase.from('employee_businesses').select('employee_id, business_id').in('employee_id', teamIds)).catch(() => ({ data: [] })),
+        Promise.resolve(supabase.from('employee_standort_plan').select('employee_id, business_id, weekday, datum, gueltig_ab, von, bis').in('employee_id', teamIds)).catch(() => ({ data: [] })),
         ladeAbwesenheiten(supabase, { empIds: teamIds, vonISO: start.von, bisISO: ende.bisExklusiv }).catch(() => []),
       ])
-    : [{ data: [] }, { data: [] }, []];
+    : [{ data: [] }, { data: [] }, { data: [] }, { data: [] }, []];
 
   const alleTermine = Array.isArray(alleRes.data) ? [...alleRes.data] : [];
-  const empServices = Array.isArray(svcRes.data) ? svcRes.data : [];
-  const workingHours = Array.isArray(whRes.data) ? whRes.data : [];
+  const empServices = Array.isArray(svcRes?.data) ? svcRes.data : [];
+  const workingHours = Array.isArray(whRes?.data) ? whRes.data : [];
+  const employeeBusinesses = Array.isArray(ebRes?.data) ? ebRes.data : [];
+  const standortPlan = Array.isArray(spRes?.data) ? spRes.data : [];
   const therapeutName = team.find(m => String(m.id) === String(empId))?.name || '';
 
   const eintraege = betroffene.map((b) => {
@@ -393,6 +429,8 @@ export async function oeffneAbwesenheitAssistent({
         workingHours,
         alleTermine,
         abwesenheiten: alleAbwesenheiten,
+        employeeBusinesses,
+        standortPlan,
         abwesenderId: empId,
       });
 
@@ -425,7 +463,7 @@ export async function oeffneAbwesenheitAssistent({
           <div>
             <div id="_abwAssTitle" style="font-size:16px;font-weight:700;">Betroffene Termine umplanen (${eintraege.length})</div>
             <div style="font-size:12px;color:var(--text-muted);margin-top:2px;">
-              ${therapeutName ? `${esc(therapeutName)} · ` : ''}${esc(von === bis ? von : `${von} bis ${bis}`)} — freie Vertreter werden automatisch nach Abwesenheit, Zeitkonflikt und Leistung geprüft.
+              ${therapeutName ? `${esc(therapeutName)} · ` : ''}${esc(von === bis ? von : `${von} bis ${bis}`)} — freie Vertreter werden automatisch nach Standort, Abwesenheit, Zeitkonflikt und Leistung geprüft.
             </div>
           </div>
           <button type="button" id="_abwPrintBtn" class="btn-secondary" style="padding:6px 12px;font-size:12px;white-space:nowrap;">Anrufliste drucken</button>

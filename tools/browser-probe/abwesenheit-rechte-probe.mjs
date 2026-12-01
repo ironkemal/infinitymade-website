@@ -43,9 +43,9 @@ try {
   const r = await page.evaluate(async () => {
     const w = /** @type {any} */ (window);
     const m = '/module/';
-    const abw = await import(m + 'abwesenheit.js?v=20261129ab1');
-    const { zeigeMitarbeiterTag } = await import(m + 'mitarbeiter-tagesplan.js?v=20261129ab1');
-    const { bereiteUrlaubReiterVor } = await import(m + 'abwesenheit-team.js?v=20261129ab1');
+    const abw = await import(m + 'abwesenheit.js?v=20261201ab1');
+    const { zeigeMitarbeiterTag } = await import(m + 'mitarbeiter-tagesplan.js?v=20261201ab1');
+    const { bereiteUrlaubReiterVor } = await import(m + 'abwesenheit-team.js?v=20261201ab1');
     const liste = /** @type {HTMLElement} */ (document.getElementById('tag'));
     const $ = (/** @type {string} */ s) => /** @type {any} */ (document.querySelector(s));
     const warte = (/** @type {number} */ ms) => new Promise(ok => setTimeout(ok, ms));

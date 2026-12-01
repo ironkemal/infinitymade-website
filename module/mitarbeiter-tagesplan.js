@@ -6,7 +6,7 @@
  * - Alle Werte aus der Datenbank werden als Text ausgegeben, nie als HTML.
  * Ein Ladefehler ist nie „Keine Termine“: Wer plant, hielte die Person sonst für frei.
  */
-import { ladeAbwesenheitenMitStatus, istAbwesend, abwesenheitsGrund, ABWESENHEIT_AUSFALL } from './abwesenheit.js?v=20261129ab1';
+import { ladeAbwesenheitenMitStatus, istAbwesend, abwesenheitsGrund, ABWESENHEIT_AUSFALL } from './abwesenheit.js?v=20261201ab1';
 
 /** @param {unknown} wert */
 const sicher = wert => String(wert ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;')

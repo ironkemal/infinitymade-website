@@ -75,7 +75,7 @@ import { normalisiereGeschlecht } from './lib/geschlecht.js';
 import { mailKanal, speichereGmailMailversand, meldeVerbindungsfehler } from './lib/mail.js';
 import { renderePraxuraMail, baueMailOptionen } from './lib/mail-vorlage.js';
 import { terminPlanungHandler, planungLaden } from './booking/termin-planung.js';
-import { arbeitsfenster, terminPruefen } from './booking/termin-pruefung.js';
+import { abwesendAm, arbeitsfenster, terminPruefen } from './booking/termin-pruefung.js';
 import { raumFelderFuerTermin } from './lib/raum-zuordnung.js';
 import { raumLeistungenFelder, raumBuchungsFehler, raumNameFuerBuchung } from './lib/raum-automatik.js';
 import { ladeStandortPlan, planErlaubt } from './lib/standort-plan-laden.js';
@@ -1839,6 +1839,11 @@ app.post('/api/booking/ai-suggest-series', requireAuthAI, async (req, res) => {
       if (!bookingsByEmp.has(b.user_id)) bookingsByEmp.set(b.user_id, []);
       bookingsByEmp.get(b.user_id).push(b);
     });
+    const timeOffsByEmp = new Map();
+    timeOffs.forEach(t => {
+      if (!timeOffsByEmp.has(t.employee_id)) timeOffsByEmp.set(t.employee_id, []);
+      timeOffsByEmp.get(t.employee_id).push(t);
+    });
 
     function timeToMinsLocal(t) { const [h, m] = t.split(':').map(Number); return h * 60 + m; }
     function minsToTimeLocal(m) { const h = Math.floor(m / 60); const mm = m % 60; return `${String(h).padStart(2,'0')}:${String(mm).padStart(2,'0')}`; }
@@ -1921,8 +1926,7 @@ app.post('/api/booking/ai-suggest-series', requireAuthAI, async (req, res) => {
           const eLocal = sLocal + Math.round((e - s) / 60000);
           busy.push({ start: sLocal, end: eLocal });
         });
-        const offHit = timeOffs.find(t => t.employee_id === emp.id && t.start_date <= dateStr && t.end_date >= dateStr);
-        if (offHit) continue;
+        if (abwesendAm(timeOffsByEmp.get(emp.id) || [], dateStr)) continue;
 
         for (let m = startMins; m + dur <= endMins; m += step) {
           const slotEnd = m + dur;
@@ -1996,8 +2000,7 @@ app.post('/api/booking/ai-suggest-series', requireAuthAI, async (req, res) => {
           const eLocal = sLocal + Math.round((e - s) / 60000);
           busy.push({ start: sLocal, end: eLocal });
         });
-        const offHit = timeOffs.find(t => t.employee_id === emp.id && t.start_date <= dateStr && t.end_date >= dateStr);
-        if (offHit) continue;
+        if (abwesendAm(timeOffsByEmp.get(emp.id) || [], dateStr)) continue;
         for (let m = startMins; m + dur <= endMins; m += step) {
           if (busy.some(b => m < b.end && m + dur > b.start)) continue;
           if (!planErlaubt(planZeilen, emp.id, dateStr, planStandortId, { vonMin: m, dauerMin: dur })) continue;

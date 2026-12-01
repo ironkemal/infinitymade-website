@@ -103,7 +103,42 @@ test('findeFreieVertreter: Teilzeit / freier Tag / außerhalb Arbeitszeit werden
   assert.deepEqual(ergebnis.map(x => x.id), ['u-dienst', 'u-ohne-wh']);
 });
 
+test('findeFreieVertreter: Standort-Zuordnung und Standortplan (inkl. Zeitfenster) schließen falschen Standort aus', () => {
+  // 2026-11-24 ist ein Dienstag (weekday = 2), 09:00–09:30 Berlin
+  const ergebnis = findeFreieVertreter({
+    termin: { ...TERMIN, business_id: 'biz-nord' },
+    team: [
+      { id: 'u-krank', name: 'Anna Ausfall', role: 'employee' },
+      { id: 'u-nord', name: 'Ben Nord', role: 'employee' },
+      { id: 'u-sued', name: 'Clara Sued', role: 'employee' },
+      { id: 'u-plan-falsch', name: 'Dora PlanSued', role: 'employee' },
+      { id: 'u-plan-spaet', name: 'Emil PlanNachmittag', role: 'employee' },
+      { id: 'u-owner', name: 'Frieda Inhaber', role: 'owner' },
+    ],
+    employeeBusinesses: [
+      { employee_id: 'u-nord', business_id: 'biz-nord' },
+      { employee_id: 'u-sued', business_id: 'biz-sued' },
+      { employee_id: 'u-plan-falsch', business_id: 'biz-nord' },
+      { employee_id: 'u-plan-falsch', business_id: 'biz-sued' },
+      { employee_id: 'u-plan-spaet', business_id: 'biz-nord' },
+    ],
+    standortPlan: [
+      { employee_id: 'u-plan-falsch', business_id: 'biz-sued', weekday: 2 },
+      { employee_id: 'u-plan-spaet', business_id: 'biz-nord', weekday: 2, von: '13:00', bis: '18:00' },
+    ],
+    abwesenderId: 'u-krank',
+  });
+  assert.deepEqual(ergebnis.map(x => x.id), ['u-nord', 'u-owner']);
+});
+
 test('abwesenheit-termine.js: keine Emojis (Handwerk-Regel 4)', () => {
   const src = fs.readFileSync(new URL('./abwesenheit-termine.js', import.meta.url), 'utf8');
   assert.equal(/\p{Extended_Pictographic}/u.test(src), false);
+});
+
+test('Kalender-Abwesenheitsdialog: setzt expliziten Typ statt still Urlaub', () => {
+  const html = fs.readFileSync(new URL('../dashboard.html', import.meta.url), 'utf8');
+  const js = fs.readFileSync(new URL('../dashboard.js', import.meta.url), 'utf8');
+  assert.match(html, /id="leaveType"/);
+  assert.match(js, /getElementById\('leaveType'\)\?\.value/);
 });

@@ -4405,8 +4405,17 @@
           </div>
         </div>
         <div class="form-group">
+          <label class="form-label" for="leaveType" data-i18n="lbl_leave_type">Art</label>
+          <select class="form-select" id="leaveType">
+            <option value="urlaub">Urlaub</option>
+            <option value="krank">Krank</option>
+            <option value="frei">Frei</option>
+            <option value="elternzeit">Elternzeit</option>
+          </select>
+        </div>
+        <div class="form-group">
           <label class="form-label" data-i18n="lbl_leave_reason">Grund</label>
-          <input class="form-input" id="leaveReason" type="text" placeholder="Urlaub, Krank, ..." />
+          <input class="form-input" id="leaveReason" type="text" placeholder="Optionaler Hinweis …" />
         </div>
       </div>
       <div class="modal-footer">
@@ -6143,7 +6152,7 @@
     </div>
   </div>
 
-  <script type="module" src="dashboard.js?v=20261130aqua2"></script>
+  <script type="module" src="dashboard.js?v=20261201ab1"></script>
 </body>
 
 </html>
