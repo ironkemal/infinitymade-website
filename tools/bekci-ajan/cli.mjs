@@ -1398,7 +1398,12 @@ async function _cliInternal(rawArgs, opts = {}) {
       process.exit(2);
     }
 
-    const simdiDate = new Date();
+    const simdiKaynak = flags.simdi || opts.simdi;
+    const simdiDate = simdiKaynak ? new Date(simdiKaynak) : new Date();
+    if (Number.isNaN(simdiDate.getTime())) {
+      console.error('Geçersiz parametre: --simdi geçerli bir ISO tarih olmalıdır');
+      process.exit(2);
+    }
     const berlinGunAdi = new Intl.DateTimeFormat('en-US', {
       timeZone: 'Europe/Berlin',
       weekday: 'short',

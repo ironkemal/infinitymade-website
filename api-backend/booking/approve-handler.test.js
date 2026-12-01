@@ -73,12 +73,12 @@ test('Erfolg übernimmt ausschließlich IDs der atomaren RPC', async () => {
   assert.equal(f.rpcCalls[0].args.p_bookings.length, 1);
 });
 
-for (const [label, err, expected] of [
+for (const [label, err, expected] of /** @type {Array<[string, { code: string, message: string }, string]>} */ ([
   ['Raumkonflikt P0001', { code: 'P0001', message: 'Kein freier Raum mit der benötigten Ausstattung am Terminstandort verfügbar. Bitte Zeit oder Raumwahl prüfen.' }, 'Kein freier Raum mit der benötigten Ausstattung'],
   ['Sondertag P0001', { code: 'P0001', message: 'Praxis geschlossen (Sondertag) am 09.12.2026' }, 'Praxis an diesem Tag geschlossen'],
   ['Geschlossener Wochentag P0001', { code: 'P0001', message: 'Geschäft ist an diesem Tag geschlossen (closed_days check)' }, 'Wochentag geschlossen'],
   ['Standort-Leistung-Mismatch 23514', { code: '23514', message: 'Leistung gehört nicht zu diesem Mandanten oder Standort.' }, 'gehört nicht zum Standort'],
-]) {
+])) {
   test(`${label}: 409 mit klarer Meldung statt 500`, async () => {
     const f = fixture({ error: err }); await f.run();
     assert.equal(f.res.statusCode, 409);

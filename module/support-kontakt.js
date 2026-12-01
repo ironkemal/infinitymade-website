@@ -15,6 +15,7 @@ import { API_BASE, IST_KUTU, SUPABASE_URL } from '../supabase-config.js';
 
 export const SUPPORT_ADRESSE = 'support@praxura.de';
 
+/** @type {Readonly<Record<string, { label: string, cls: string }>>} */
 const STATUS_META = Object.freeze({
   neu: { label: 'Neu', cls: 'badge-yellow' },
   in_arbeit: { label: 'In Bearbeitung', cls: 'badge-blue' },
@@ -22,6 +23,7 @@ const STATUS_META = Object.freeze({
   geloest: { label: 'Gelöst', cls: 'badge-green' },
 });
 
+/** @type {Readonly<Record<string, { label: string, cls: string }>>} */
 const PRIORITY_META = Object.freeze({
   niedrig: { label: 'Niedrig', cls: 'badge-gray' },
   normal: { label: 'Normal', cls: 'badge-gray' },
@@ -29,6 +31,7 @@ const PRIORITY_META = Object.freeze({
   kritisch: { label: 'Kritisch', cls: 'badge-red' },
 });
 
+/** @type {Readonly<Record<string, string>>} */
 const CATEGORY_LABELS = Object.freeze({
   support: 'Support / Frage',
   bug: 'Fehler / Bug',
@@ -170,7 +173,7 @@ export function supportKontaktEinsetzen(doc = globalThis.document) {
  *   apiBase?: string,
  *   istKutu?: boolean,
  *   supabaseUrl?: string,
- *   getToken?: () => Promise<string | null> | string | null,
+ *   getToken?: (() => Promise<string | null> | string | null) | null,
  *   fetchImpl?: typeof fetch,
  *   storage?: Storage | null,
  * }} [deps]
@@ -291,6 +294,7 @@ export function mountSupportKontakt({
   const formMsgEl = () => /** @type {HTMLElement | null} */ (doc.getElementById('supFormMsg'));
   const listEl = () => /** @type {HTMLElement | null} */ (doc.getElementById('supTicketList'));
 
+  /** @param {string} text @param {boolean} [isError] */
   function setFormMessage(text, isError = false) {
     const el = formMsgEl();
     if (!el) return;
@@ -298,6 +302,7 @@ export function mountSupportKontakt({
     el.style.color = isError ? 'var(--danger, #dc2626)' : 'var(--success, #16a34a)';
   }
 
+  /** @param {boolean} isOffline */
   function setOfflineMode(isOffline) {
     offlineCard.hidden = !isOffline;
     formCard.hidden = isOffline;
@@ -345,7 +350,7 @@ export function mountSupportKontakt({
           </div>
           ${isOpen ? `
             <div class="sup-thread" style="margin-top:12px;padding-top:12px;border-top:1px solid var(--border);display:grid;gap:8px;">
-              ${msgs.length ? msgs.map((m) => {
+              ${msgs.length ? msgs.map((/** @type {any} */ m) => {
                 const isStaff = m.sender_type === 'staff';
                 const who = isStaff ? `Praxura-Team (${m.sender_name || 'Support'})` : (m.sender_name || 'Ihre Praxis');
                 return `

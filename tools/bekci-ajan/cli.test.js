@@ -1817,10 +1817,10 @@ test('47. rapor-gonder: pazartesi değilse ve --hep yoksa göndermez', async () 
   const tempDir = await mkdtemp(path.join(os.tmpdir(), 'rapor-pazartesi-test-'));
 
   try {
-    // 25.11.2026 Çarşamba (Wednesday) günüdür
+    // 25.11.2026 Çarşamba (Wednesday) günüdür — sabit --simdi ile deterministik
     const out = execFileSync(
       process.execPath,
-      [cliPath, 'rapor-gonder', `--kok=${tempDir}`],
+      [cliPath, 'rapor-gonder', `--kok=${tempDir}`, '--simdi=2026-11-25T10:00:00Z'],
       {
         encoding: 'utf-8',
         stdio: ['ignore', 'pipe', 'pipe'],
@@ -1828,6 +1828,38 @@ test('47. rapor-gonder: pazartesi değilse ve --hep yoksa göndermez', async () 
     );
 
     assert.ok(out.includes('Pazartesi değil (--hep yok), rapor gönderilmedi.'));
+  } finally {
+    await rm(tempDir, { recursive: true, force: true });
+  }
+});
+
+// 47b. rapor-gonder — pazartesi günü (--hep olmadan) pazartesi kapısından geçer; geçersiz --simdi exit 2
+test('47b. rapor-gonder: pazartesi gününde kapıyı geçer ve geçersiz --simdi reddedilir', async () => {
+  const tempDir = await mkdtemp(path.join(os.tmpdir(), 'rapor-pazartesi-ok-test-'));
+
+  try {
+    // 30.11.2026 Pazartesi (Monday) günüdür
+    const out = execFileSync(
+      process.execPath,
+      [cliPath, 'rapor-gonder', `--kok=${tempDir}`, '--simdi=2026-11-30T10:00:00Z'],
+      {
+        encoding: 'utf-8',
+        env: { ...process.env, TELEGRAM_BEKCI_BOT_TOKEN: '', TELEGRAM_BEKCI_CHAT_ID: '', TELEGRAM_BEKCI_USER_ID: '' },
+        stdio: ['ignore', 'pipe', 'pipe'],
+      }
+    );
+
+    assert.ok(!out.includes('Pazartesi değil'));
+    assert.ok(out.includes('Bekçi-Bot nicht konfiguriert'));
+
+    assert.throws(
+      () => execFileSync(
+        process.execPath,
+        [cliPath, 'rapor-gonder', `--kok=${tempDir}`, '--simdi=gecersiz-tarih'],
+        { encoding: 'utf-8', stdio: ['ignore', 'pipe', 'pipe'] }
+      ),
+      err => err.status === 2
+    );
   } finally {
     await rm(tempDir, { recursive: true, force: true });
   }

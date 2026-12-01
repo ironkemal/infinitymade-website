@@ -13,7 +13,12 @@
 // Box weiter. Übersetzung rein lokal (praxis-code.js), keine Abfrage beim Merkez.
 import { boxOriginAusCode } from './praxis-code.js?v=20261129';
 
-/** Läuft die Seite auf der Marketing-Domain (keine Box dahinter)? `?finden=1` zum Testen. */
+/**
+ * Läuft die Seite auf der Marketing-Domain (keine Box dahinter)? `?finden=1` zum Testen.
+ * @param {string} hostname
+ * @param {string} [suche]
+ * @returns {boolean}
+ */
 export function istFindenSeite(hostname, suche = '') {
   return hostname === 'praxura.de' || hostname === 'www.praxura.de' || /(?:^|[?&])finden=1(?:&|$)/.test(suche);
 }

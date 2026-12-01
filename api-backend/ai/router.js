@@ -495,7 +495,9 @@ export function createAiRouter({
           }
           const { data, error } = await query;
           if (error) return { data: null, error, truncated: false };
-          const batch = Array.isArray(data) ? data : [];
+          const batch = Array.isArray(data)
+            ? /** @type {Array<Record<string, unknown>>} */ (/** @type {unknown} */ (data))
+            : [];
           allRows.push(...batch);
           if (typeof query.range !== 'function' || batch.length < NUTZUNG_PAGE_SIZE) break;
           if (page === NUTZUNG_MAX_PAGES - 1 && batch.length === NUTZUNG_PAGE_SIZE) {
