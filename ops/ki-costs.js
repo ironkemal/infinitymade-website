@@ -1,7 +1,7 @@
 // Praxura Cockpit — KI-Nutzung & Azure-Kosten (nur EK-Kalkulation)
-import { $, esc } from './app.js?v=20261127d';
-import { t, onLangChange } from './i18n.js?v=20261127d';
-import { getKiUsage, currentMonthUtc } from './cockpit-api.js?v=20261127d';
+import { $, esc } from './app.js?v=20261201a';
+import { t, onLangChange } from './i18n.js?v=20261201a';
+import { getKiUsage, currentMonthUtc } from './cockpit-api.js?v=20261201a';
 
 let selectedMonth = currentMonthUtc();
 let sortCol = 'costEur';

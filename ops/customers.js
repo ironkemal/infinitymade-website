@@ -1,7 +1,7 @@
 // Praxura Cockpit — Kunden 360° (SaaS + On-Prem Boxen)
-import { sb, $, esc, toast, fail, fmtDate, openModal, confirmDialog, myRole } from './app.js?v=20261127d';
-import { t, onLangChange } from './i18n.js?v=20261127d';
-import { getCustomers, getKiUsage, currentMonthUtc } from './cockpit-api.js?v=20261127d';
+import { sb, $, esc, toast, fail, fmtDate, openModal, confirmDialog, myRole } from './app.js?v=20261201a';
+import { t, onLangChange } from './i18n.js?v=20261201a';
+import { getCustomers, getKiUsage, currentMonthUtc } from './cockpit-api.js?v=20261201a';
 
 const FACHBEREICHE = ['podologie', 'physiotherapie', 'ergotherapie', 'logopaedie', 'interdisziplinaer'];
 

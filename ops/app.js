@@ -1,7 +1,7 @@
 // Praxura Ops-Dashboard / Cockpit — Shell: Auth, RBAC, Router, i18n, gemeinsame Helfer
 import { createClient } from './vendor/supabase-js.js?v=20260813';
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=20261127a';
-import { t, setLang, onLangChange, applyI18n, registerLangSync, LANGS } from './i18n.js?v=20261127d';
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=20261201a';
+import { t, setLang, onLangChange, applyI18n, registerLangSync, LANGS } from './i18n.js?v=20261201a';
 
 const AUTH_STORAGE_KEY = 'praxura-ops-auth';
 const VALID_ROLES = ['founder', 'tech', 'support', 'sales'];
@@ -364,20 +364,20 @@ const withTimeout = (p, ms) =>
 
 async function showApp() {
   const modules = [
-    ['cockpit',     './cockpit-home.js?v=20261127d', 'mountCockpit'],
-    ['customers',   './customers.js?v=20261127d',    'mountCustomers'],
-    ['tickets',     './tickets.js?v=20261127d',      'mountTickets'],
-    ['boxes',       './boxes.js?v=20261127d',        'mountBoxes'],
-    ['ki-costs',    './ki-costs.js?v=20261127d',     'mountKiCosts'],
-    ['radar',       './radar.js?v=20261127d',        'mountRadar'],
+    ['cockpit',     './cockpit-home.js?v=20261201a', 'mountCockpit'],
+    ['customers',   './customers.js?v=20261201a',    'mountCustomers'],
+    ['tickets',     './tickets.js?v=20261201a',      'mountTickets'],
+    ['boxes',       './boxes.js?v=20261201a',        'mountBoxes'],
+    ['ki-costs',    './ki-costs.js?v=20261201a',     'mountKiCosts'],
+    ['radar',       './radar.js?v=20261201a',        'mountRadar'],
     ['todo',        './board.js?v=20261023blocker1', 'mountTodo'],
     ['wissen',      './wissen.js?v=20260811a',       'mountWissen'],
     ['decisions',   './decisions.js?v=20260811a',    'mountDecisions'],
     ['meetings',    './meetings.js?v=20260811a',     'mountMeetings'],
-    ['ausgaben',    './finance.js?v=20261127d',      'mountFinance'],
+    ['ausgaben',    './finance.js?v=20261201a',      'mountFinance'],
     ['fahrtenbuch', './fahrtenbuch.js?v=20260816b',  'mountFahrtenbuch'],
     ['files',       './files.js?v=20260811a',        'mountFiles'],
-    ['team',        './team.js?v=20261127d',         'mountTeam'],
+    ['team',        './team.js?v=20261201a',         'mountTeam'],
   ];
 
   const broken = [];

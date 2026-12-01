@@ -1,7 +1,7 @@
 // Praxura Cockpit — Support-Tickets Desk (SaaS + Box + Manuell)
-import { sb, state, $, esc, toast, fail, fmtDate, fmtDateTime, openModal, confirmDialog, showView, memberById, myRole } from './app.js?v=20261127d';
-import { t, onLangChange } from './i18n.js?v=20261127d';
-import { cockpitApi } from './cockpit-api.js?v=20261127d';
+import { sb, state, $, esc, toast, fail, fmtDate, fmtDateTime, openModal, confirmDialog, showView, memberById, myRole } from './app.js?v=20261201a';
+import { t, onLangChange } from './i18n.js?v=20261201a';
+import { cockpitApi } from './cockpit-api.js?v=20261201a';
 
 const STATUSES = ['neu', 'in_arbeit', 'wartet', 'geloest'];
 const PRIORITIES = ['kritisch', 'hoch', 'normal', 'niedrig'];

@@ -1,7 +1,7 @@
 // Praxura Cockpit — Kommandozentrale / Cockpit Home
-import { sb, state, $, esc, toast, fail, fmtDate, showView, myRole } from './app.js?v=20261127d';
-import { t, onLangChange } from './i18n.js?v=20261127d';
-import { getOverview, currentMonthUtc } from './cockpit-api.js?v=20261127d';
+import { sb, state, $, esc, toast, fail, fmtDate, showView, myRole } from './app.js?v=20261201a';
+import { t, onLangChange } from './i18n.js?v=20261201a';
+import { getOverview, currentMonthUtc } from './cockpit-api.js?v=20261201a';
 
 let lastData = null;
 let unsubLang = null;
