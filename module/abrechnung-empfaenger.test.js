@@ -7,6 +7,7 @@ import {
   meldungsText,
   renderOwnerCertExpiryBanner,
   renderEmpfaengerCertMetadata,
+  ermittleDasDfuEmail,
   openDasGuideModalController,
   onDasGuideModalClosed,
   resetDasGuideModalStateForTest,
@@ -525,3 +526,160 @@ for (const sameId of [false, true]) {
     assert.equal(certMeta.querySelector('.dg-cert-status-badge')?.textContent, 'Zertifikat fehlt');
   });
 }
+
+// -------------------------------------------------------------
+// Tests: ermittleDasDfuEmail (DB-Lookup vor Fallback + Box-Kompatibilität)
+// -------------------------------------------------------------
+
+test('ermittleDasDfuEmail: liest bevorzugt dfu_email aus kostentraeger (überschreibt Fallback & kennt neue IKs)', async () => {
+  /** @type {Array<{ table: string, sel: string, col: string, val: string }>} */
+  const queries = [];
+  const dbValues = /** @type {Record<string, string | null>} */ ({
+    '661430035': '  neu-q1-2027@iqvia-hss.de  ',
+    '999888777': 'neu@neue-das.de',
+  });
+  const supabase = {
+    from: (/** @type {string} */ table) => ({
+      select: (/** @type {string} */ sel) => ({
+        eq: (/** @type {string} */ col, /** @type {string} */ val) => ({
+          maybeSingle: async () => {
+            queries.push({ table, sel, col, val });
+            return { data: { dfu_email: dbValues[val] ?? null }, error: null };
+          },
+        }),
+      }),
+    }),
+  };
+
+  assert.equal(await ermittleDasDfuEmail('661430035', { supabase }), 'neu-q1-2027@iqvia-hss.de');
+  assert.equal(await ermittleDasDfuEmail('999888777', { supabase }), 'neu@neue-das.de');
+  assert.deepEqual(queries[0], { table: 'kostentraeger', sel: 'dfu_email', col: 'ik', val: '661430035' });
+});
+
+test('ermittleDasDfuEmail: fällt bei PG 42703 (ältere Box ohne 0135), Netzwerkfehler oder ungültigem DB-Wert auf Fallback zurück', async () => {
+  // 1) Spalte fehlt auf älterer Box (PostgREST error)
+  const boxOhne0135 = {
+    from: () => ({ select: () => ({ eq: () => ({ maybeSingle: async () => ({
+      data: null, error: { code: '42703', message: 'column kostentraeger.dfu_email does not exist' },
+    }) }) }) }),
+  };
+  assert.equal(await ermittleDasDfuEmail('107436557', { supabase: boxOhne0135 }), 'inbox@tp5.arz-emmendingen.de');
+
+  // 2) Exception / Netzwerkfehler
+  const netzFehler = {
+    from: () => ({ select: () => ({ eq: () => ({ maybeSingle: async () => { throw new Error('offline'); } }) }) }),
+  };
+  assert.equal(await ermittleDasDfuEmail('660510336', { supabase: netzFehler }), 'dta302@ddg-online.de');
+
+  // 3) Ungültige / Header-Injection-Werte in der DB werden verworfen -> Fallback
+  for (const kaputt of ['', '   ', 'kein-at-zeichen', 'evil@x.de\r\nBcc:y@z.de', '<script>@x.de']) {
+    const badDb = {
+      from: () => ({ select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: { dfu_email: kaputt }, error: null }) }) }) }),
+    };
+    assert.equal(await ermittleDasDfuEmail('107436557', { supabase: badDb }), 'inbox@tp5.arz-emmendingen.de');
+  }
+
+  // 4) Leere oder unbekannte IK ohne DB-Treffer -> null
+  assert.equal(await ermittleDasDfuEmail('', { supabase: boxOhne0135 }), null);
+  assert.equal(await ermittleDasDfuEmail(null, { supabase: boxOhne0135 }), null);
+  assert.equal(await ermittleDasDfuEmail('111222333', { supabase: boxOhne0135 }), null);
+});
+
+test('openDasGuideModalController: zeigt dynamische DB-dfu_email, mailto und deaktiviert Copy bei fehlender Adresse', async () => {
+  resetDasGuideModalStateForTest();
+  const { doc } = createMockDoc();
+  const emailEl = doc.getElementById('dgEmailTarget');
+  const subjEl = doc.getElementById('dgEmailSubject');
+  const mailtoEl = doc.getElementById('dgMailtoLink');
+  const copyEmailBtn = doc.getElementById('dgCopyEmailBtn');
+  const copySubjBtn = doc.getElementById('dgCopySubjectBtn');
+
+  const supabase = {
+    from: (/** @type {string} */ table) => ({
+      select: () => ({
+        eq: (/** @type {string} */ _col, /** @type {string} */ val) => ({
+          maybeSingle: async () => {
+            if (table === 'abrechnung') {
+              return { data: { id: val, dateiname: 'ESOL0001', empfaenger_ik: val === 'ab-neu' ? '999888777' : '111222333' }, error: null };
+            }
+            if (table === 'kostentraeger') {
+              return { data: { dfu_email: val === '999888777' ? 'post@neue-das-2027.de' : null }, error: null };
+            }
+            return { data: null, error: null };
+          },
+        }),
+      }),
+    }),
+    auth: { getSession: async () => ({ data: { session: null } }) },
+  };
+
+  // Fall 1: Neue IK aus DB
+  await openDasGuideModalController({
+    abrechnungId: 'ab-neu',
+    supabase,
+    profile: { ik_number: '590-537-440' },
+    doc,
+  });
+  assert.equal(emailEl.textContent, 'post@neue-das-2027.de');
+  assert.equal(subjEl.textContent, '590537440');
+  assert.equal(mailtoEl.href, 'mailto:post%40neue-das-2027.de?subject=590537440');
+  assert.equal(mailtoEl.style.display, 'inline-flex');
+  assert.equal(copyEmailBtn.disabled, false);
+  assert.equal(copySubjBtn.disabled, false);
+
+  // Fall 2: Unbekannte IK ohne DB- und Fallback-Adresse -> mailto aus, Copy-Button gesperrt
+  await openDasGuideModalController({
+    abrechnungId: 'ab-leer',
+    supabase,
+    profile: { ik_number: '' },
+    doc,
+  });
+  assert.match(emailEl.textContent, /111222333/);
+  assert.equal(mailtoEl.style.display, 'none');
+  assert.equal(copyEmailBtn.disabled, true);
+  assert.equal(copySubjBtn.disabled, true);
+});
+
+test('openDasGuideModalController: verzögerter dfu_email-Lookup von Abrechnung A überschreibt Abrechnung B nicht', async () => {
+  resetDasGuideModalStateForTest();
+  const { doc } = createMockDoc();
+  const emailEl = doc.getElementById('dgEmailTarget');
+  const mailtoEl = doc.getElementById('dgMailtoLink');
+  let resolveEmailA = /** @type {any} */ (null);
+  let signalLookupA = /** @type {any} */ (null);
+  const lookupAStarted = new Promise(r => { signalLookupA = r; });
+  const emailAPromise = new Promise(r => { resolveEmailA = r; });
+
+  const supabase = {
+    from: (/** @type {string} */ table) => ({
+      select: () => ({
+        eq: (/** @type {string} */ _col, /** @type {string} */ val) => ({
+          maybeSingle: async () => {
+            if (table === 'abrechnung') {
+              return { data: { id: val, dateiname: `${val}.dta`, empfaenger_ik: val === 'ab-A' ? '107436557' : '660510336' }, error: null };
+            }
+            if (table === 'kostentraeger' && val === '107436557') {
+              signalLookupA();
+              return emailAPromise;
+            }
+            return { data: { dfu_email: 'aktuell-b@ddg-online.de' }, error: null };
+          },
+        }),
+      }),
+    }),
+    auth: { getSession: async () => ({ data: { session: null } }) },
+  };
+
+  const reqA = openDasGuideModalController({ abrechnungId: 'ab-A', supabase, doc, profile: { ik_number: '590537440' } });
+  await lookupAStarted;
+
+  await openDasGuideModalController({ abrechnungId: 'ab-B', supabase, doc, profile: { ik_number: '590537440' } });
+  assert.equal(emailEl.textContent, 'aktuell-b@ddg-online.de');
+
+  // Verspätete DB-Antwort für A darf B nicht überschreiben
+  resolveEmailA({ data: { dfu_email: 'veraltet-a@aze.de' }, error: null });
+  await reqA;
+
+  assert.equal(emailEl.textContent, 'aktuell-b@ddg-online.de');
+  assert.equal(mailtoEl.href, 'mailto:aktuell-b%40ddg-online.de?subject=590537440');
+});

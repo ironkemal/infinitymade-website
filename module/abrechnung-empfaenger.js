@@ -184,6 +184,43 @@ const DAS_DFU_EMAIL_FALLBACK = {
   '661430046': 'da302@iqvia-hss.de',
 };
 
+const DFU_EMAIL_PATTERN = /^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/;
+
+/**
+ * Ermittelt die DFU-E-Mail-Adresse (Protokoll 070) einer Datenannahmestelle (DAS).
+ * Liest bevorzugt dynamisch aus `public.kostentraeger.dfu_email` (Migration 0135)
+ * und fällt bei fehlender Spalte (ältere On-Prem-Box ohne 0135), leerem/ungültigem
+ * Wert oder DB-Fehler sauber auf `DAS_DFU_EMAIL_FALLBACK` zurück.
+ *
+ * @param {string | number | null | undefined} empfaengerIk
+ * @param {{ supabase?: any }} [opts]
+ * @returns {Promise<string | null>}
+ */
+export async function ermittleDasDfuEmail(empfaengerIk, { supabase } = {}) {
+  const ik = String(empfaengerIk ?? '').replace(/\D/g, '');
+  if (!ik) return null;
+
+  if (supabase && typeof supabase.from === 'function') {
+    try {
+      const { data, error } = await supabase
+        .from('kostentraeger')
+        .select('dfu_email')
+        .eq('ik', ik)
+        .maybeSingle();
+      if (!error && typeof data?.dfu_email === 'string') {
+        const clean = data.dfu_email.trim();
+        if (DFU_EMAIL_PATTERN.test(clean)) {
+          return clean;
+        }
+      }
+    } catch {
+      // Ältere Box ohne Spalte dfu_email (PG 42703) oder Netzwerkfehler -> Fallback
+    }
+  }
+
+  return DAS_DFU_EMAIL_FALLBACK[ik] || null;
+}
+
 let _activeGuideGen = 0;
 let _isGuideModalOpen = false;
 
@@ -407,6 +444,18 @@ export async function openDasGuideModalController({
     header.textContent = 'Laden…';
   }
 
+  const emailEl = doc?.getElementById('dgEmailTarget');
+  const subjEl = doc?.getElementById('dgEmailSubject');
+  const mailtoEl = doc?.getElementById('dgMailtoLink');
+  const copyEmailBtn = doc?.getElementById('dgCopyEmailBtn');
+  if (emailEl) emailEl.textContent = 'Laden…';
+  if (subjEl) subjEl.textContent = '—';
+  if (mailtoEl?.style) mailtoEl.style.display = 'none';
+  if (copyEmailBtn) {
+    copyEmailBtn.disabled = true;
+    copyEmailBtn.onclick = null;
+  }
+
   const certMetaEl = doc?.getElementById('dasGuideCertMeta');
   if (certMetaEl) {
     renderEmpfaengerCertMetadata(certMetaEl, null, { isLoading: true });
@@ -433,6 +482,7 @@ export async function openDasGuideModalController({
   } catch {
     if (currentGen !== _activeGuideGen || !_isGuideModalOpen) return;
     if (header) header.textContent = 'Fehler beim Laden der Abrechnung.';
+    if (emailEl) emailEl.textContent = '—';
     if (certMetaEl) renderEmpfaengerCertMetadata(certMetaEl, null, { errorMsg: 'Abrechnung konnte nicht geladen werden.' });
     return;
   }
@@ -442,6 +492,7 @@ export async function openDasGuideModalController({
 
   if (!ab) {
     if (header) header.textContent = 'Abrechnung nicht gefunden.';
+    if (emailEl) emailEl.textContent = '—';
     if (certMetaEl) renderEmpfaengerCertMetadata(certMetaEl, null, { errorMsg: 'Abrechnung existiert nicht.' });
     return;
   }
@@ -457,14 +508,14 @@ export async function openDasGuideModalController({
     header.innerHTML = `<strong>${esc(ab.dateiname || abrechnungId)}</strong> · ${esc(kk)} · ${ab.prescription_count || 0} Rezepte`;
   }
 
-  // F6: E-Mail-Zieladresse der DAS (DFU Protokoll 070) + Betreff (9-stellige Absender-IK) befüllen
-  const emailEl = doc?.getElementById('dgEmailTarget');
-  const subjEl = doc?.getElementById('dgEmailSubject');
-  const mailtoEl = doc?.getElementById('dgMailtoLink');
+  // F6: E-Mail-Zieladresse der DAS (DFU Protokoll 070, DB vor Fallback) + Betreff (9-stellige Absender-IK) befüllen
   const absenderIk = String((typeof profile === 'function' ? profile()?.ik_number : profile?.ik_number) || '').replace(/\D/g, '');
   if (subjEl) subjEl.textContent = absenderIk || 'Ihre 9-stellige Praxis-IK';
+
+  const dasEmail = ab.empfaenger_ik ? await ermittleDasDfuEmail(ab.empfaenger_ik, { supabase }) : null;
+  if (currentGen !== _activeGuideGen || !_isGuideModalOpen) return;
+
   if (emailEl) {
-    const dasEmail = ab.empfaenger_ik ? (DAS_DFU_EMAIL_FALLBACK[String(ab.empfaenger_ik)] || null) : null;
     emailEl.textContent = dasEmail || `Adresse der DAS (IK ${ab.empfaenger_ik || '—'}) bitte Kostenträgerdatei entnehmen`;
     if (mailtoEl) {
       if (dasEmail) {
@@ -477,18 +528,20 @@ export async function openDasGuideModalController({
       }
     }
   }
-  const bindCopy = (/** @type {string} */ btnId, /** @type {HTMLElement | null | undefined} */ srcEl) => {
+  const bindCopy = (/** @type {string} */ btnId, /** @type {string} */ valueToCopy) => {
     const b = doc?.getElementById(btnId);
-    if (!b || !srcEl) return;
-    b.onclick = () => {
-      const txt = srcEl.textContent?.trim() || '';
-      if (txt && typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
-        navigator.clipboard.writeText(txt).catch(() => {});
+    if (!b) return;
+    b.disabled = !valueToCopy;
+    b.onclick = valueToCopy
+      ? () => {
+        if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+          navigator.clipboard.writeText(valueToCopy).catch(() => {});
+        }
       }
-    };
+      : null;
   };
-  bindCopy('dgCopyEmailBtn', emailEl);
-  bindCopy('dgCopySubjectBtn', subjEl);
+  bindCopy('dgCopyEmailBtn', dasEmail || '');
+  bindCopy('dgCopySubjectBtn', absenderIk || '');
 
   const step = forceStep || (typeof dgStatusToStep === 'function' ? dgStatusToStep(ab) : 1);
   if (typeof dgRender === 'function') {
