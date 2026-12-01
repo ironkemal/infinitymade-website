@@ -23,6 +23,7 @@ try {
   assert.deepEqual(texte.sort(), ['Anamnese bearbeiten', 'Fußbefund erfassen', 'Notiz schreiben']);
   const name = (await page.locator('#pdModalTitle').innerText()).trim();
   const leadId = await page.locator('#panel-kunden tr.lead-row').first().getAttribute('data-lead-id');
+  assert.ok(leadId, 'Testpatient hat eine ID');
   const schreibVor = (await fixtureLog(page)).writes.length;
   const klick = async (panel) => {
     if (await page.locator('#patientDetailModal .modal-close').isVisible()) await page.locator('#patientDetailModal .modal-close').click();
@@ -34,8 +35,12 @@ try {
   await klick('pdPanelAnamnese');
   assert.equal(await page.locator('#patientDetailModal:not([hidden])').count(), 0, 'Anamnese: Akte geschlossen');
   erg.anamnese = await page.evaluate(() => ({ panel: document.querySelector('.panel.active')?.id, sichtbarerDialog: [...document.querySelectorAll('.modal-overlay,.modal')].filter(m => !m.hidden && getComputedStyle(m).display !== 'none' && m.offsetParent !== null).map(m => m.id).filter(Boolean) }));
-  const blob = JSON.stringify(erg.anamnese) + await page.evaluate(() => document.body.innerText.slice(0, 20000));
-  assert.ok(blob.includes(name.split(' ')[0]), `Anamnese: Patient ${name} vorgewählt/sichtbar`);
+  assert.equal(erg.anamnese.panel, 'panel-anamnese', 'Anamnese-Panel aktiv');
+  const anamneseSuche = page.locator('#anamPatientSuche');
+  await anamneseSuche.waitFor({ state: 'visible' });
+  assert.equal(await page.locator('#anamPatientSelect').inputValue(), leadId, 'Anamnese: Patienten-ID stimmt mit der Akte überein');
+  const [angezeigterName] = (await anamneseSuche.inputValue()).split(' · ');
+  assert.equal(angezeigterName, name, 'Anamnese: Suchfeld zeigt den vollständigen Namen aus der Akte');
   // Notiz
   await klick('pdPanelNotes');
   assert.equal(await page.evaluate(() => document.getElementById('panel-notizen')?.classList.contains('active')), true, 'Notizen-Panel aktiv');

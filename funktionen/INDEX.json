@@ -369056,8 +369056,8 @@
    "kind": "arrow",
    "lang": "js",
    "file": "tools/browser-probe/v702-akte.mjs",
-   "start": 27,
-   "end": 32,
+   "start": 28,
+   "end": 33,
    "lines": 6,
    "spiegelHinweis": null,
    "tables": [],
@@ -400619,7 +400619,7 @@
    "name": "klick",
    "orte": [
     "module/anamnese.js:1479",
-    "tools/browser-probe/v702-akte.mjs:27"
+    "tools/browser-probe/v702-akte.mjs:28"
    ],
    "aynalar": []
   },
