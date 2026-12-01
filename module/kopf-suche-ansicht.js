@@ -4,7 +4,7 @@
  */
 import { attachPatientSearch } from '../patient-suche.js?v=20260906';
 import { createDokumentSuche, dokumenteErlaubt, dokumentHinweis, dokumentScopeKey, mitFehlerMelder } from './kopf-dokumente.js?v=20261123p3';
-import { ladeAktiveVerordnungen } from './verordnung-uebersicht.js?v=20261121pag1';
+import { ladeAktiveVerordnungen } from './verordnung-uebersicht.js?v=20261201m1';
 
 const ART_TEXT = { patient: 'Patient', verordnung: 'Verordnung', rechnung: 'Rechnung' };
 const ART_PLATZ = { patient: 'Patient suchen', verordnung: 'Verordnung suchen (Nummer oder Name)', rechnung: 'Rechnung suchen (Nummer oder Name)' };

@@ -87,7 +87,7 @@ export function renderPatientenliste(ctx) {
   const bizNameById = new Map((businesses || []).map(b => [b.id, b.business_name]));
 
   tbody.innerHTML = rows.map(r => {
-    const m = meta[r.phone_normalized] || {};
+    const m = meta[r.id] || {};   // Schlüssel = Patienten-ID (Befund A1, 01.12.2026)
     const bkCount = m.bookings?.length || 0;
     const bd = geburtsdatum(r);
     const sessionLabel = bkCount > 0 ? `Seans ${bkCount + 1}` : '';

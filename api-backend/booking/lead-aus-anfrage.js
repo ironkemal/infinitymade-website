@@ -75,11 +75,27 @@ export async function leadAusAnfrage(supabase, { ownerId, patient, paymentType =
       phone: /** @type {{ telefon?: string | null }} */ (patient).telefon || null,
       insurance_type: VERSICHERUNG[/** @type {string} */ (paymentType)] || null,
       krankenkasse: krankenkasse || null,
-      status: 'booked',
+      // Befund A3 (01.12.2026): erst nach angelegtem Termin „booked“ (leadAlsGebuchtMarkieren) —
+      // vorher zeigte die Patientenpost „Termin vereinbart“, obwohl die Anfrage noch offen war.
+      status: 'new',
       metadata: { quelle: 'online-anfrage' },
     })
     .select('id')
     .single();
   if (anlegeFehler) return null;
   return neu?.id || null;
+}
+
+/**
+ * Nach erfolgreich angelegtem Termin: Akte auf „Termin vereinbart“. Nur aus new/contacted —
+ * won/lost und Handentscheidungen bleiben stehen. Fehler sind nicht fatal (Termin steht schon).
+ * @param {{ from: (table: string) => any }} supabase  service-role-Client
+ * @param {?string} leadId
+ */
+export async function leadAlsGebuchtMarkieren(supabase, leadId) {
+  if (!leadId) return;
+  try {
+    const { error } = await supabase.from('leads').update({ status: 'booked' }).eq('id', leadId).in('status', ['new', 'contacted']);
+    if (error) console.error('[lead-aus-anfrage] Status booked:', error.message);
+  } catch (e) { console.error('[lead-aus-anfrage] Status booked:', /** @type {Error} */ (e).message); }
 }

@@ -285,6 +285,8 @@ export async function ladeAktiveVerordnungen(
     'therapie_bereich, icd10_2, leitsymptomatik, pat_leitsymptomatik, ' +
     'heilmittel_position, heilmittel_items, behandlungsbeginn, ' +
     'versichertennummer, krankenkasse_ik, kostentraeger_ik, doctor_lanr, doctor_bsnr, rezeptart, ' +
+    // C2 (01.12.2026): Felder, die voAusGespeicherterVerordnung liest — sonst falsche ⚠ in der Liste.
+    'diagnose_freitext, ergaenzendes_heilmittel, ergaenzend_einheiten, ' +
     'leads!patient_id(first_name, last_name, patientennummer, versichertennummer), aerzte!arzt_id(lanr, bsnr)';
   const voSelect =
     'id, patient_id, patient_name, ausstellungsdatum, diagnosegruppe, icd10, icd10_2, ' +
@@ -292,6 +294,7 @@ export async function ladeAktiveVerordnungen(
     'behandlungsanlass, heilmittel_items, belegnummer, verordnungsnummer, ' +
     'leitsymptomatik, pat_leitsymptomatik, heilmittel, heilmittel_position, behandlungsbeginn, ' +
     'versichertennummer, krankenkasse_ik, kostentraeger_ik, doctor_lanr, doctor_bsnr, ' +
+    'diagnose_freitext, ergaenzendes_heilmittel, ergaenzend_einheiten, ' +
     'leads!patient_id(first_name, last_name, patientennummer, versichertennummer), aerzte!arzt_id(lanr, bsnr)';
 
   const baueRxAbfrage = () => {

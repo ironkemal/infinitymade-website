@@ -54,11 +54,15 @@ export function tagVerschiebenDatum(datum, deltaTage, heute = new Date()) {
  * - Vergangenheit: weicht auf heute + nächste freie Zeit aus und liefert einen Hinweis,
  *   damit die bestehende `bkStart.min`-Sperre erhalten bleibt.
  *
+ * - Heute, Lücken geladen und keine mehr frei (`lueckenBekannt`): morgen 09:00 mit Hinweis
+ *   (Befund B4, 01.12.2026: um 17:23 nach Arbeitsende wurde sonst 17:30 vorgeschlagen). Ob morgen
+ *   gearbeitet wird, prüft die Terminmaske danach serverseitig und schlägt die nächste freie Zeit vor.
+ *
  * @param {string|null|undefined} zielIso
- * @param {{ heuteIso?: string, luecken?: Array<{ start?: string }>, jetzt?: Date }} [opts]
+ * @param {{ heuteIso?: string, luecken?: Array<{ start?: string }>, lueckenBekannt?: boolean, jetzt?: Date }} [opts]
  * @returns {{ startIso: string, aufHeuteAusgewichen: boolean, hinweis: string | null }}
  */
-export function terminStartFuerTag(zielIso, { heuteIso, luecken = [], jetzt = new Date() } = {}) {
+export function terminStartFuerTag(zielIso, { heuteIso, luecken = [], lueckenBekannt = false, jetzt = new Date() } = {}) {
   const heute = heuteIso || berlinIsoTag(jetzt);
   const ziel = typeof zielIso === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(zielIso) ? zielIso : heute;
   const jetztMin = berlinMinuten(jetzt);
@@ -75,6 +79,16 @@ export function terminStartFuerTag(zielIso, { heuteIso, luecken = [], jetzt = ne
       startIso: `${heute}T${naechsteHeute([])}`,
       aufHeuteAusgewichen: true,
       hinweis: 'Vergangener Tag gewählt – Terminbeginn wurde auf heute vorbelegt.',
+    };
+  }
+  const ersteHeute = Array.isArray(luecken) && luecken.some((l) => /^\d{2}:\d{2}$/.test(String(l?.start || '')));
+  if (ziel === heute && lueckenBekannt && !ersteHeute) {
+    const [j, m, t] = heute.split('-').map(Number);
+    const morgen = new Date(Date.UTC(j, m - 1, t + 1)).toISOString().slice(0, 10);
+    return {
+      startIso: `${morgen}T09:00`,
+      aufHeuteAusgewichen: false,
+      hinweis: 'Heute ist keine freie Zeit mehr – vorgeschlagen ist morgen 09:00. Bitte prüfen.',
     };
   }
   if (ziel === heute) {

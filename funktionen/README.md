@@ -117,6 +117,18 @@ Harita bir fonksiyonun *ne* olduğunu tutar, *niye* yazıldığını/değiştiri
 Builder/oturumlar yazdıktan sonra bildirir (CLAUDE.md → "sor **ve** bildir"); kısa kayıt buraya.
 En yeni üstte. Satır numarası yazılmaz — harita onu tutar.
 
+### 01.12.2026 · Befund-Auftrag A1–C4 (Worktree `befunde-a1-d`, noch nicht committet)
+- `module/patient-termine.js` `ladeTermineJePatient` — Niye (A1): Termine je Patient per POST-RPC `termine_je_patient` (Entwurf `db/entwuerfe/0139_termine_je_patient.sql`, SECURITY INVOKER), keine Telefonnummern mehr in der GET-URL. Nerede: `dashboard.js` `loadLeads` (Patientenliste + Verlauf im Patientenformular). Nachbarn `ladePatientTermine` (gleiche Datei), `ladeNaechsteTermineJePatient`, `ladeKommendeTermineDesPatienten` lesen `bookings` direkt für andere Zwecke — Familie, keine Kopie; bei weiterer Patienten-Terminliste zuerst diese prüfen.
+- `sentry-init.js` `ohneQuery` + `crumbOhneQuery` — Niye (A1-Zusatz): Query aus fetch/xhr-Breadcrumbs entfernen. Nerede: Sentry-Init.
+- `module/verordnung-fristen-laden.js` `ladeErsteErbrachteEinheiten` — Niye (A2): erste erbrachte Einheit je VO ohne `behandlungsbeginn` (liest `prescription_sessions` + `podologie_behandlungen`), nur Anzeige. Nerede: `ladeUeberblickAnsicht`, `loadPhysioRezKpis`.
+- Geändert `module/sitzungsfortschritt.js` `pruefeVerordnungsfortschritt` (A2): schreibt `prescriptions.behandlungsbeginn` nach (nur wenn leer oder später). Gegenstück Podologie: `leiteBehandlungsbeginnAb` (`module/behandlungsbeginn.js`) — getrennte Sitzungsmodelle, Katmanlama. Achtung Regelunterschied auf demselben Feld: Podologie überschreibt auch mit einem späteren Datum (z. B. nach Storno der ersten Behandlung), Physio nur mit früherem. Offen für Rückfrage, nicht entschieden.
+- `module/ueberblick-listen.js` `anfrageLeistungText` — Niye (A3): eine Leistungsbeschriftung für Überblick und Panel Termin-Anfragen (ersetzt zwei Stellen).
+- `api-backend/booking/lead-aus-anfrage.js` `leadAlsGebuchtMarkieren` — Niye (A3): Akte erst nach angelegtem Termin auf `booked` (`leads:update`). Nerede: `server.js` Auto-Annahme, approve, accept-offer.
+- `module/anfragen-auto-annahme.js` `mountAutoAnnahme`, `autoAnnahmeAnzeige` — Niye (A4): Schalter „Automatisch akzeptieren“ aus `dashboard.js` gezogen, Zustand eindeutig (`profiles:update`). Nerede: Panel Termin-Anfragen.
+- `module/termin-konflikte.js` `konfliktAnzeige` — Niye (B4): Konflikttext der Terminmaske mit Bezug „Gewählte Zeit“. Geändert `module/termin-fehler.js` `zeigeTerminFehler(text, pruefe)` — Pflichtfeld-Fehler verschwindet nach Korrektur; `module/tageszentrale-logik.js` `terminStartFuerTag(lueckenBekannt)`. Nerede: `dashboard.js` Terminmaske.
+- Geändert `module/widget-guards.js` `pruefeOeffentlichePatientAngaben` (C4): prüft Geburtsdatum.
+- Karte: erzeugt 01.12.2026 (6265 Einträge), alle neuen Namen drauf. Status: geschrieben, nicht committet.
+
 ### 25.11.2026 · Bekçi-Ajan: Quellen-Faz 3 + Kostenträger-Kutu-Zwilling (`tools/bekci-ajan/`, `tools/kostentraeger-*`)
 - Niye: Kaynak bekçisi (`bekci-quellen.yml`) yeni resmî belgeyi indirip ajan kararını sıkı şemayla değerlendirsin; aynı konu ikinci vaka açmasın. Kostenträger seed'i kutu için deterministik üretilsin, Kemal'e yalnız eşik aşılınca vaka gitsin.
 - Neu: `belge-indir.mjs` (`indir`, `htmlToText`, `tespitEtTur`, `normalizeLink`) · `quellen-bewerten.mjs` (`bewerte`, `kararGecerliMi`, `quellenBefundIz`) · `iz.mjs` (`iz`, `kararlıStringify` — ortak parmak izi, preise/quellen/kostentraeger-bewerten üçü kullanıyor) · `kostentraeger-bewerten.mjs` (`bewerte`, gkv-302 eşikleri) · `tools/kostentraeger-kutu-seed.mjs`.

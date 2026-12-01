@@ -236,9 +236,12 @@ const KATEGORIE_RANG = { ueberfaellig: 0, bald: 1, geplant: 2, abrechnung: 3 };
  *
  * @param {Array<Record<string, any>>} rezepte
  * @param {string} heuteIso 'YYYY-MM-DD'
+ * @param {{ erbracht?: Map<string, string> }} [opts] erste erbrachte Einheit je Verordnung (YYYY-MM-DD).
+ *   Befund A2 (01.12.2026): Beginn = `behandlungsbeginn` ODER nachweislich erbrachte Einheit
+ *   (gkv-302: § 15 HeilM-RL; geplante, abgesagte oder verpasste Termine zählen nicht).
  * @returns {FristEintrag[]}
  */
-export function fristenAuswerten(rezepte, heuteIso) {
+export function fristenAuswerten(rezepte, heuteIso, { erbracht } = {}) {
   /** @type {Map<string, FristEintrag>} */
   const gruppen = new Map();
 
@@ -253,7 +256,7 @@ export function fristenAuswerten(rezepte, heuteIso) {
     const dringend = !!rx?.is_dringend;
     const kontextTeile = [rx?.heilmittel, rx?.diagnosegruppe].map(s => String(s || '').trim()).filter(Boolean);
     const kontextMeta = kontextTeile.join(' · ');
-    const gestartet = rx?.behandlungsbeginn ? String(rx.behandlungsbeginn).slice(0, 10) : null;
+    const gestartet = rx?.behandlungsbeginn ? String(rx.behandlungsbeginn).slice(0, 10) : (rxId && erbracht?.get(rxId)) || null;
 
     if (!gestartet && rx?.ausstellungsdatum) {
       const fristIso = behandlungsbeginnFrist(String(rx.ausstellungsdatum).slice(0, 10), dringend);
@@ -373,11 +376,12 @@ export function fristenAuswerten(rezepte, heuteIso) {
  *
  * @param {Array<Record<string, any>>} rezepte
  * @param {string} heuteIso  'YYYY-MM-DD' (Europe/Berlin)
+ * @param {{ erbracht?: Map<string, string> }} [opts]  wie `fristenAuswerten`
  * @returns {{ overdue: Array<Record<string, any>>, soon: Array<Record<string, any>>, active: Array<Record<string, any>>, fristen: FristEintrag[] }}
  */
-export function rezKpiAuswerten(rezepte, heuteIso) {
+export function rezKpiAuswerten(rezepte, heuteIso, opts = {}) {
   const offene = (rezepte || []).filter(rx => rx && !rxGeschlossen(rx));
-  const fristen = fristenAuswerten(offene, heuteIso);
+  const fristen = fristenAuswerten(offene, heuteIso, opts);
   const overdue = fristen
     .filter(f => f.kategorie === 'ueberfaellig')
     .map(f => ({ ...f, id: f.rxId, patient_id: f.patientId }));
@@ -459,6 +463,24 @@ const ZAHLUNG_LABEL = {
  * @param {Array<Record<string, any>>} anfragen
  * @param {string} heuteIso
  */
+/**
+ * Leistung einer Terminanfrage — EINE Beschriftung für Überblick und Panel „Termin-Anfragen“.
+ * Befund A3 (01.12.2026): Das Formular speichert die gewählte Leistung (`service_id`) und den
+ * Verordnungs-Freitext (`behandlungsart`) unabhängig; der Überblick zeigte nur den Freitext, das
+ * Panel nur die Leistung. Gewählte Leistung zuerst, eine Abweichung bleibt sichtbar.
+ * @param {{ services?: { title?: string | null } | null, behandlungsart?: string | null, session_count?: number | string | null }} a
+ * @returns {string}
+ */
+export function anfrageLeistungText(a) {
+  const dienst = String(a?.services?.title || '').trim();
+  const verordnet = String(a?.behandlungsart || '').trim();
+  const n = Number(a?.session_count);
+  const teile = [dienst || verordnet || '—'];
+  if (Number.isInteger(n) && n > 0) teile.push(n === 1 ? '1 Sitzung' : `${n} Sitzungen`);
+  if (dienst && verordnet && dienst.toLowerCase() !== verordnet.toLowerCase()) teile.push(`laut Verordnung: ${verordnet}`);
+  return teile.join(' · ');
+}
+
 export function anfragenAufbereiten(anfragen, heuteIso) {
   return (anfragen || []).map(a => {
     const p = a?.patients || null;
@@ -474,7 +496,7 @@ export function anfragenAufbereiten(anfragen, heuteIso) {
       name,
       wunsch: wunschZeit ? `${wunschDatum} · ${wunschZeit}` : wunschDatum,
       art,
-      leistung: String(a?.behandlungsart || '').trim(),
+      leistung: (l => (l === '—' ? '' : l))(anfrageLeistungText(a)),
       alterLabel,
     };
   });

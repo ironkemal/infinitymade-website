@@ -462,3 +462,20 @@ test('Abfragefehler liefert sauber ohne Abbruch und bleibt mit mitFehlerMelder k
   assert.equal(mFail.fehler(), true, 'mitFehlerMelder erkennt Fehler auch auf Folgeseite');
 });
 
+
+// Befund C2 (01.12.2026): Die Liste prüfte jede Zeile mit `pruefeVerordnung`, lud aber Felder nicht,
+// die `voAusGespeicherterVerordnung` liest — z. B. `diagnose_freitext` (Ausweg bei ICD/DG-Abweichung).
+// Folge: ⚠ in der Liste, wo die Detailansicht nichts meldet.
+test('C2 Listenabfrage lädt alle Prüffelder des Mappers (beide Töpfe)', async () => {
+  /** @type {string[]} */
+  const selects = [];
+  const kette = (/** @type {string} */ tabelle) => { const q = /** @type {any} */ ({}); for (const m of ['eq', 'gt', 'in', 'not', 'is', 'or', 'order', 'limit', 'range', 'neq']) q[m] = () => q; q.maybeSingle = async () => ({ data: null, error: null });
+    q.select = (/** @type {string} */ s) => { if (tabelle === 'prescriptions') selects.push(s); return q; }; q.then = (/** @type {any} */ f) => f({ data: [], error: null }); return q; };
+  await ladeAktiveVerordnungen(/** @type {any} */ ({ from: kette }), OPTS);
+  assert.ok(selects.length >= 1);
+  for (const s of selects) {
+    for (const feld of ['diagnose_freitext', 'ergaenzendes_heilmittel', 'ergaenzend_einheiten']) {
+      assert.ok(new RegExp(`(^|[ ,])${feld}([ ,]|$)`).test(s), `${feld} fehlt in: ${s.slice(0, 60)}…`);
+    }
+  }
+});

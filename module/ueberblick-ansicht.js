@@ -35,8 +35,8 @@ import {
   abwesenheitKachelAuswerten,
   nichtErscheinerAufbereiten,
   suchePasst,
-} from './ueberblick-listen.js?v=20261201ab1';
-import { ladeOffeneVerordnungenPaginiert, RX_FRISTEN_SELECT_VOLL } from './verordnung-fristen-laden.js?v=20261124oa1';
+} from './ueberblick-listen.js?v=20261201m1';
+import { ladeOffeneVerordnungenPaginiert, ladeErsteErbrachteEinheiten, RX_FRISTEN_SELECT_VOLL } from './verordnung-fristen-laden.js?v=20261201m1';
 import { oeffneTagesplanDruckDialog } from './tagesplan-druck.js?v=20261124b';
 import { alsBerlinDatum, berlinTagesgrenzen } from './berlin-datum.js';
 import { fmtEur } from './geld.js?v=20260909';
@@ -341,8 +341,12 @@ function renderMetricBar() {
     ? 'Nicht verfügbar'
     : [
         ueberfaellig > 0 ? `${ueberfaellig} überfällig` : bald > 0 ? `${bald} in ≤ 7 T.` : 'Im Plan',
+        // C2 (01.12.2026): nicht „Prüfbedarf“ — das klang wie das Warnzeichen der Verordnungsliste, das eine
+        // andere, vollständige Prüfung ist. Hier zählen nur Kassen-Absetzungen und offene Scans.
         state.pruefbedarf.length > 0
-          ? `${state.pruefbedarf.length} Prüfbedarf`
+          ? [absetzungen ? `${absetzungen} ${absetzungen === 1 ? 'Absetzung' : 'Absetzungen'}` : '',
+             state.pruefbedarf.length - absetzungen ? `${state.pruefbedarf.length - absetzungen} offene${state.pruefbedarf.length - absetzungen === 1 ? 'r' : ''} Scan${state.pruefbedarf.length - absetzungen === 1 ? '' : 's'}` : '']
+              .filter(Boolean).join(' · ')
           : state.berichte.length > 0
             ? `${state.berichte.length} ${state.berichte.length === 1 ? 'Bericht' : 'Berichte'}`
             : '',
@@ -615,7 +619,7 @@ function renderDeadlines() {
   if (state.fristTab === 'pruefbedarf') {
     if (!pruefSuche.length) {
       listEl.innerHTML = leerHtml(
-        state.suche.trim() ? 'Kein Prüfbedarf passend zur Suche.' : 'Keine offenen Scans oder Absetzungen.'
+        state.suche.trim() ? 'Keine Absetzung und kein offener Scan passend zur Suche.' : 'Keine offenen Scans oder Absetzungen.'
       );
       if (footEl) footEl.hidden = true;
       return;
@@ -650,7 +654,7 @@ function renderDeadlines() {
     }).join('');
     if (footEl) {
       footEl.hidden = false;
-      footEl.innerHTML = `<span>${pruefSuche.length} ${pruefSuche.length === 1 ? 'Verordnung' : 'Verordnungen'} mit Prüfbedarf</span><span>Absetzungen & unbestätigte OCR-Scans</span>`;
+      footEl.innerHTML = `<span>${pruefSuche.length} ${pruefSuche.length === 1 ? 'Verordnung' : 'Verordnungen'} mit Kassen-Absetzung oder offenem Scan</span><span>Nicht dasselbe wie das Warnzeichen der Verordnungsliste</span>`;
     }
     return;
   }
@@ -1606,7 +1610,7 @@ export async function ladeUeberblickAnsicht(ctx) {
   const anfragenPromise = (state.istOwner && inLeiste('anfragen'))
     ? supabase
         .from('booking_requests')
-        .select('id, preferred_date, preferred_time, payment_type, behandlungsart, created_at, patients!patient_id(vorname, nachname)')
+        .select('id, preferred_date, preferred_time, payment_type, behandlungsart, session_count, created_at, services(title), patients!patient_id(vorname, nachname)')
         .eq('owner_id', ownerId)
         .eq('status', 'pending')
         .order('created_at', { ascending: false })
@@ -1673,7 +1677,10 @@ export async function ladeUeberblickAnsicht(ctx) {
 
   if (rxRes.status === 'fulfilled' && !rxRes.value?.error) {
     const rows = rxRes.value?.data || [];
-    state.fristen = fristenAuswerten(rows, heuteIso);
+    // A2 (01.12.2026): erbrachte Einheit zählt als Beginn, auch wenn `behandlungsbeginn` leer blieb.
+    const erbracht = await ladeErsteErbrachteEinheiten(supabase, rows);
+    if (meineNr !== laufNr) return;
+    state.fristen = fristenAuswerten(rows, heuteIso, { erbracht });
     state.berichte = therapieberichteAufbereiten(rows);
     state.pruefbedarf = rezeptPruefbedarfAufbereiten(rows);
     state.fristenFehler = false;

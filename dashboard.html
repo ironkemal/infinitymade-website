@@ -10,7 +10,7 @@
        nach Anmeldung: lokale Vorschau (dev_server) oder Server-Freigabe. Fehler = Alt. praxura-design.css wirkt nur unter dem Attribut. -->
   <script>(function(){var h=document.documentElement;try{if(localStorage.getItem('im-theme')==='dark'){h.setAttribute('data-theme','dark');}}catch(e){}var d=null;try{d=new URLSearchParams(location.search).get('design');}catch(e){}var w=null;try{if(d==='neu'){localStorage.setItem('px-design','neu');w='neu';}else if(d==='alt'){localStorage.removeItem('px-design');w='alt';}else if(localStorage.getItem('px-design')==='neu'){w='neu';}}catch(e){if(d==='neu'||d==='alt'){w=d;}}window.__pxDesignWunsch=w;})();</script>
   <!-- Sentry error tracking (loader + custom init with PII scrub) -->
-  <script src="/sentry-init.js?v=20261114tc"></script>
+  <script src="/sentry-init.js?v=20261201m1"></script>
   <title>Dashboard – Praxura</title>
   <meta name="robots" content="noindex" />
   <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
@@ -23,7 +23,7 @@
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
   <meta http-equiv="Pragma" content="no-cache" />
   <meta http-equiv="Expires" content="0" />
-  <link rel="stylesheet" href="dashboard.css?v=20261130bt1" />
+  <link rel="stylesheet" href="dashboard.css?v=20261201m1" />
   <link rel="stylesheet" href="dashboard-feinschliff.css?v=20261121weiss1" />
   <link rel="stylesheet" href="praxura-design.css?v=20261114v805" />
   <link rel="stylesheet" href="design/shell.css?v=20261114v209c">
@@ -33,7 +33,7 @@
   <link rel="stylesheet" href="design/seiten.css?v=20261118v914">
   <link rel="stylesheet" href="design/verwaltung.css?v=20261111p3">
   <link rel="stylesheet" href="dashboard-ueberblick.css?v=20261129ubl2">
-  <link rel="stylesheet" href="dashboard-start.css?v=20261129ubl2">
+  <link rel="stylesheet" href="dashboard-start.css?v=20261201m1">
   <link rel="stylesheet" href="praxura-handwerk.css?v=20261123hw1">
   <link rel="stylesheet" href="termin-picker-karte.css?v=20261130ab1">
   <link rel="stylesheet" href="fonts/system-fonts.css" />
@@ -3317,17 +3317,17 @@
             </div>
             <div class="auto-accept-card" style="display:flex;align-items:center;gap:16px;background:var(--bg-card-solid);border:1px solid var(--border);border-radius:10px;padding:12px 16px">
               <div>
-                <div style="font-weight:600;color:var(--text-main);font-size:14px" data-i18n="anfragen_auto_accept">Automatisch akzeptieren</div>
-                <div style="font-size:12px;color:var(--text-sub)" data-i18n="anfragen_auto_accept_sub">Anfragen werden sofort bestätigt</div>
+                <div id="autoAcceptTitel" style="font-weight:600;color:var(--text-main);font-size:14px" data-i18n="anfragen_auto_accept">Automatisch akzeptieren</div>
+                <div id="autoAcceptStatus" style="font-size:12px;color:var(--text-sub)" aria-live="polite">Wird geladen …</div>
               </div>
               <label class="toggle-switch" style="flex-shrink:0">
-                <input type="checkbox" id="autoAcceptToggle">
-                <span class="slider"></span>
+                <input type="checkbox" id="autoAcceptToggle" role="switch" aria-labelledby="autoAcceptTitel" aria-describedby="autoAcceptStatus">
+                <span class="toggle-slider slider" aria-hidden="true"></span>
               </label>
             </div>
           </div>
 
-          <div id="autoAcceptTypes" class="hidden" style="background:var(--bg-card-solid);border:1px solid var(--border);border-radius:10px;padding:16px;margin-bottom:16px">
+          <div id="autoAcceptTypes" hidden style="background:var(--bg-card-solid);border:1px solid var(--border);border-radius:10px;padding:16px;margin-bottom:16px">
             <p style="color:var(--text-main);font-size:14px;font-weight:600;margin-bottom:12px" data-i18n="anfragen_auto_types">Automatisch akzeptieren für:</p>
             <div style="display:flex;flex-direction:column;gap:10px">
               <label style="display:flex;align-items:center;gap:10px;color:var(--text-main);font-size:14px;cursor:pointer">
@@ -6154,7 +6154,7 @@
     </div>
   </div>
 
-  <script type="module" src="dashboard.js?v=20261201am1"></script>
+  <script type="module" src="dashboard.js?v=20261201m1"></script>
 </body>
 
 </html>

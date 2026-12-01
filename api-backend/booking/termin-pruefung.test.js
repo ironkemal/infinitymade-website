@@ -113,3 +113,14 @@ test('Serienvorschlag in server.js prüft time_offs ausschließlich über abwese
   assert.match(serverSrc, /abwesendAm\(timeOffsByEmp\.get\(emp\.id\)/);
   assert.doesNotMatch(serverSrc, /t\.start_date\s*<=\s*dateStr/);
 });
+
+// Befund B4 (01.12.2026): Der Ersatztermin erschien als „2026-12-01 · 09:00“. Anzeige deutsch,
+// der übernommene Wert (startIso) bleibt ISO/UTC unverändert.
+test('B4 Zeitvorschlag: Beschriftung im deutschen Datumsformat, startIso unverändert', () => {
+  const d = stand(); d.zeiten[0].start_time = '11:00';
+  const v = terminAlternativen(d, termin).vorschlaege.find((x) => x.startIso);
+  assert.ok(v);
+  assert.match(v.label, /^\d{2}\.\d{2}\.\d{4} · \d{2}:\d{2}$/);
+  assert.equal(v.label, '23.11.2026 · 11:00');
+  assert.equal(v.startIso, '2026-11-23T10:00:00.000Z');
+});

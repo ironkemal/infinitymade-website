@@ -7,7 +7,7 @@ import { verdrahteFlyout, kopfRollen, schliesseFlyout } from './leiste-flyout.js
 import { verdrahteProfil, profilAuffrischen } from './kopf-profil.js?v=20261110p01shell3';
 import { verdrahteNeu } from './kopf-neu.js?v=20261110p01shell3';
 import { verdrahteSchublade } from './schublade-neu.js?v=20261113v212b';
-import { montierePatientensuche } from './kopf-suche-ansicht.js?v=20261123p3';
+import { montierePatientensuche } from './kopf-suche-ansicht.js?v=20261201m1';
 import { emojisAus } from './ohne-emoji.js?v=20261123hw1';
 import { planeUmzug } from './leiste-zuordnung.js?v=20261112v205';
 import { montiereFormularAbschnitte } from './formular-abschnitte.js?v=20261114v402';

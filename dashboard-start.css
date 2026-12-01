@@ -1157,7 +1157,11 @@
     font-weight: 600;
   }
 
+  /* Hintergrund ausdrücklich halten: `.tz-btn:hover` ist gleich spezifisch plus Pseudoklasse
+     und setzte sonst --tz-hover unter die Primärschrift (weiß auf fast weiß, Befund B2 01.12.2026). */
   :root:not([data-design="neu"]) #panel-overview[data-tz="1"] .tz-btn--primary:hover {
+    background: var(--tz-primary);
+    border-color: var(--tz-primary);
     opacity: 0.92;
   }
 

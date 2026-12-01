@@ -5,7 +5,7 @@
 // behavior (environment, sample rates, PII scrubbing) once it loads.
 //
 // Include standalone, no loader script needed in HTML anymore:
-//   <script src="/sentry-init.js?v=20260917"></script>
+//   <script src="/sentry-init.js?v=20261201m1"></script>
 
 (function () {
   if (typeof window === 'undefined') return;
@@ -39,7 +39,31 @@
     { re: /\b[A-Z]\d{9}\b/g, sub: '[KVNR_REDACTED]' },          // KVNR
     { re: /\b[A-Z]{2}\d{2}[A-Z0-9]{12,30}\b/g, sub: '[IBAN_REDACTED]' },
     { re: /\b[A-Z]\d{2}\.\d{1,2}[A-Z]?\b/g, sub: '[ICD_REDACTED]' },
+    { re: /[^\s@,;()<>"']+@[^\s@,;()<>"']+\.[A-Za-z]{2,}/g, sub: '[EMAIL_REDACTED]' },
+    // Telefonnummern: mind. 7 Ziffern mit üblichen Trennern; kurze Zahlen (Statuscodes) bleiben.
+    { re: /(?:\+|\b0)\d[\d\s()-]{5,}\d/g, sub: '[TEL_REDACTED]' },
   ];
+
+  // Supabase/PostgREST trägt Filter in der Query (z. B. customer_phone_normalized=in.(…),
+  // last_name=eq.…). Namen erkennt kein Muster sicher, deshalb fällt die Query bei
+  // fetch/xhr-Breadcrumbs komplett weg; der Pfad reicht zum Debuggen (Befund A1, 01.12.2026).
+  function ohneQuery(/** @type {any} */ url) {
+    if (typeof url !== 'string') return url;
+    var i = url.indexOf('?');
+    return i < 0 ? url : url.slice(0, i) + '?[gefiltert]';
+  }
+
+  function crumbOhneQuery(/** @type {any} */ crumb) {
+    if (crumb && crumb.data && (crumb.category === 'fetch' || crumb.category === 'xhr')) {
+      crumb.data.url = ohneQuery(crumb.data.url);
+    }
+    // Seitenwechsel tragen z. B. ?cancel=…&token=… (Review 01.12.2026).
+    if (crumb && crumb.data && crumb.category === 'navigation') {
+      crumb.data.from = ohneQuery(crumb.data.from);
+      crumb.data.to = ohneQuery(crumb.data.to);
+    }
+    return crumb;
+  }
 
   function scrubString(/** @type {any} */ s) {
     if (typeof s !== 'string') return s;
@@ -100,7 +124,7 @@
         try {
           if (event.message)            event.message            = scrubString(event.message);
           if (event.exception)          event.exception          = deepScrub(event.exception, 0);
-          if (event.breadcrumbs)        event.breadcrumbs        = deepScrub(event.breadcrumbs, 0);
+          if (event.breadcrumbs)        event.breadcrumbs        = deepScrub(event.breadcrumbs.map(crumbOhneQuery), 0);
           if (event.request && event.request.data) {
             event.request.data = deepScrub(event.request.data, 0);
           }
@@ -116,6 +140,7 @@
       // Same scrubbing for breadcrumbs (e.g. fetch URLs with KVNR in query string)
       beforeBreadcrumb: function (/** @type {any} */ crumb) {
         try {
+          crumbOhneQuery(crumb);
           if (crumb.message) crumb.message = scrubString(crumb.message);
           if (crumb.data)    crumb.data    = deepScrub(crumb.data, 0);
         } catch (e) {}

@@ -65,3 +65,38 @@ export async function ladeOffeneVerordnungenPaginiert(
 
   return { data: rows, error: null };
 }
+
+const BERLIN_TAG = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Berlin' });
+
+/**
+ * Erste nachweislich erbrachte Einheit je Verordnung OHNE `behandlungsbeginn` (YYYY-MM-DD, Berlin).
+ * Befund A2 (01.12.2026): Der Beginn blieb leer, wenn eine Einheit über einen Korrekturweg erledigt
+ * wurde; die Überblick-Frist „Behandlungsbeginn“ blieb dann stehen. Nachweis ist nur eine erbrachte
+ * Einheit (gkv-302: § 15 HeilM-RL) — Physio/Ergo/Logo: `prescription_sessions` done/completed,
+ * Podologie: nicht stornierte `podologie_behandlungen`. Termine allein zählen nicht.
+ * Fehler beim Laden: leere Karte, die Anzeige bleibt dann wie bisher (keine Frist verschwindet).
+ * @param {any} supabase
+ * @param {Array<Record<string, any>>} rezepte
+ * @returns {Promise<Map<string, string>>}
+ */
+export async function ladeErsteErbrachteEinheiten(supabase, rezepte) {
+  /** @type {Map<string, string>} */
+  const erste = new Map();
+  const ids = [...new Set((rezepte || []).filter((r) => r?.id && !r.behandlungsbeginn && r.ausstellungsdatum).map((r) => String(r.id)))];
+  if (!supabase || !ids.length) return erste;
+  /** @param {string} id @param {string | null | undefined} tag */
+  const merke = (id, tag) => { if (id && tag && (!erste.has(id) || tag < /** @type {string} */ (erste.get(id)))) erste.set(id, tag); };
+  try {
+    for (let i = 0; i < ids.length; i += 100) {
+      const teil = ids.slice(i, i + 100);
+      const [s, p] = await Promise.all([
+        supabase.from('prescription_sessions').select('prescription_id, done_at').in('prescription_id', teil).in('status', ['done', 'completed']).not('done_at', 'is', null).order('done_at', { ascending: true }).limit(5000),
+        supabase.from('podologie_behandlungen').select('verordnung_id, behandlungsdatum').in('verordnung_id', teil).is('storniert_am', null).order('behandlungsdatum', { ascending: true }).limit(5000),
+      ]);
+      if (s.error || p.error) return new Map();
+      for (const z of s.data || []) merke(z.prescription_id, z.done_at ? BERLIN_TAG.format(new Date(z.done_at)) : null);
+      for (const z of p.data || []) merke(z.verordnung_id, z.behandlungsdatum ? String(z.behandlungsdatum).slice(0, 10) : null);
+    }
+  } catch { return new Map(); }
+  return erste;
+}

@@ -32,21 +32,31 @@ function anwenden(v) {
   input.dispatchEvent(new Event('change', { bubbles: true }));
 }
 
+// Befund B4 (01.12.2026): Unter jedem Vorschlag stand der Grund der GEWÄHLTEN Zeit („Termin liegt
+// außerhalb der Arbeitszeit“) — als gelte er für den Vorschlag. Der Grund steht jetzt einmal mit Bezug,
+// die Vorschläge stehen darunter ohne fremden Grund.
+/** @param {{ konflikte: { grund: string }[], vorschlaege: { label: string, startIso?: string }[] }} ergebnis */
+export function konfliktAnzeige({ konflikte, vorschlaege }) {
+  return {
+    text: konflikte.length ? 'Gewählte Zeit: ' + konflikte.map(k => k.grund).join(' ') : 'Termin frei.',
+    frei: !konflikte.length,
+    knoepfe: vorschlaege.map(v => ({ v, text: (v.startIso ? 'Stattdessen ' : 'Vorschlag: ') + v.label + ' übernehmen' })),
+  };
+}
+
 function zeige(host, ergebnis) {
   host.replaceChildren();
-  const { konflikte, vorschlaege } = ergebnis;
+  const a = konfliktAnzeige(ergebnis);
   const text = document.createElement('p');
-  text.textContent = konflikte.length ? konflikte.map(k => k.grund).join(' ') : 'Termin frei.';
-  text.style.color = konflikte.length ? 'var(--danger)' : 'var(--success)';
+  text.textContent = a.text;
+  text.style.color = a.frei ? 'var(--success)' : 'var(--danger)';
   host.append(text);
-  for (const v of vorschlaege) {
+  for (const { v, text: beschriftung } of a.knoepfe) {
     const knopf = document.createElement('button');
     knopf.type = 'button'; knopf.className = 'btn-ghost';
     const label = document.createElement('strong');
-    label.textContent = v.label + ' übernehmen';
-    const grund = document.createElement('small');
-    grund.textContent = konflikte.map(k => k.grund).join(' ');
-    knopf.append(label, grund);
+    label.textContent = beschriftung;
+    knopf.append(label);
     knopf.addEventListener('click', () => anwenden(v));
     host.append(knopf);
   }
@@ -144,7 +154,7 @@ export async function serieFreigabe(slots, dauer, raumWahl) {
     gueltig();
   }
   for (const slot of slots) {
-    const row = document.createElement('fieldset'), legend = document.createElement('legend'); legend.textContent = slot.date;
+    const row = document.createElement('fieldset'), legend = document.createElement('legend'); legend.textContent = /^\d{4}-\d{2}-\d{2}$/.test(slot.date) ? slot.date.split('-').reverse().join('.') : slot.date;
     const input = document.createElement('input'); input.type = 'datetime-local'; input.className = 'form-input';
     input.value = slot.date + 'T' + slot.time; input.setAttribute('aria-label','Datum und Uhrzeit');
     const skip = document.createElement('input'); skip.type = 'checkbox';

@@ -277,8 +277,26 @@ export function createClient() {
   return {
     auth,
     from: (t) => new Abfrage(t),
-    rpc: async (name) => {
+    // Wie supabase-js: das Ergebnis ist ein Builder (u. a. .range()), der sich awaiten lässt.
+    rpc(name, args = {}) { const p = this._rpcLauf(name, args); p.range = () => p; return p; },
+    _rpcLauf: async (name, args = {}) => {
       log.rpc.push(name);
+      // 0139 (Befund A1): Termine je Patient, gleiche Regeln wie die SQL-Funktion — lead_id zuerst,
+      // nur Alttermine ohne lead_id über die normalisierte Nummer, ohne Abgesagte, Standortgrenze.
+      if (name === 'termine_je_patient' && !FEHLER) {
+        const ids = new Set(args.p_lead_ids || []);
+        const leads = (tabellen.leads || []).filter((l) => ids.has(l.id) && l.owner_id === args.p_owner_id);
+        const zeilen = [];
+        for (const l of leads) for (const b of tabellen.bookings || []) {
+          const passt = b.lead_id === l.id || (!b.lead_id && l.phone_normalized && b.customer_phone_normalized === l.phone_normalized);
+          if (passt && b.owner_id === l.owner_id && b.status !== 'cancelled' && b.status != null
+            && (!args.p_business_id || !b.business_id || b.business_id === args.p_business_id)) {
+            zeilen.push({ lead_id: l.id, booking_id: b.id, start_time: b.start_time, status: b.status, via_telefon: !b.lead_id });
+          }
+        }
+        zeilen.sort((x, y) => String(x.start_time).localeCompare(String(y.start_time)));
+        return { data: zeilen, error: null };
+      }
       // 0131: Kollegen-Abwesenheiten ohne type/reason/note (wie die echte Funktion).
       if (name === 'team_abwesenheiten') return { data: [{ id: uid('9', 901), employee_id: OWNER, start_date: `${TAG}T00:00:00Z`, end_date: `${TAG}T00:00:00Z` }], error: null };
       const start = ['get_default_business', 'get_my_permissions'].includes(name);

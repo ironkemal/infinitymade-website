@@ -1,5 +1,5 @@
 import { emit } from './signal.js?v=20260813';
-import { pruefeVerordnungsfortschritt } from './sitzungsfortschritt.js?v=20261119physio';
+import { pruefeVerordnungsfortschritt } from './sitzungsfortschritt.js?v=20261201m1';
 
 /**
  * termin-nicht-erschienen.js — „Patient nicht erschienen" an EINER Stelle.

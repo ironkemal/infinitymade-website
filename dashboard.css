@@ -3170,6 +3170,12 @@ textarea {
   background: var(--primary);
 }
 
+/* Unsichtbares Eingabefeld: Tastaturfokus am Regler zeigen (Befund A4, 01.12.2026). */
+.toggle-switch input:focus-visible+.toggle-slider {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
 /* Mini calendar in hours panel */
 .hours-calendar-section {
   display: grid;
@@ -3965,9 +3971,17 @@ textarea {
    ============================ */
 .b2b-layout {
   display: grid;
-  grid-template-columns: 1fr 380px;
+  /* minmax(0, …) + min-width:0: Spalten dürfen schmaler als ihr Inhalt werden, die Tabelle scrollt
+     in .table-wrap. Vorher schob der Inhalt den KI-Bereich bei ~1040 px rechts aus dem Panel
+     (Befund B3, 01.12.2026); bisher nur im neuen Design (design/verwaltung.css) behoben. */
+  grid-template-columns: minmax(0, 1fr) 380px;
   gap: 16px;
   align-items: start;
+}
+
+.b2b-layout > *,
+.ai-input-row textarea {
+  min-width: 0;
 }
 
 .ai-chat-card {
@@ -5010,7 +5024,7 @@ textarea {
   }
 
   .b2b-layout {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .ai-chat-card {

@@ -88,3 +88,16 @@ test('oeffentliche Patientenangaben: Markup, Steuerzeichen und Mehrfach-Adressen
   assert.notEqual(pruefeOeffentlichePatientAngaben({ vorname: 'A', nachname: 'M', email: 'a@x.de, b@y.de' }), null);
   assert.notEqual(pruefeOeffentlichePatientAngaben({ vorname: 'A', nachname: 'M', email: { a: 1 } }), null);
 });
+
+// Befund C4 (01.12.2026): Geburtsjahre 2030/2031 in der Kartei. Der öffentliche Anfrageweg prüfte das
+// Geburtsdatum nicht (Formular schon, Server nicht). Erlaubt: gültiges Datum, ab 1900, nicht in der Zukunft.
+import { pruefeOeffentlichePatientAngaben as pruefeAngabenC4 } from './widget-guards.js';
+test('C4 öffentliche Patientenangaben: Geburtsdatum muss gültig, ab 1900 und nicht in der Zukunft sein', () => {
+  const ok = { vorname: 'TEST', nachname: 'Person' };
+  for (const geb of ['2030-05-01', '1899-12-31', '2026-02-30', 'gestern', '01.02.1980', 42]) {
+    assert.equal(pruefeAngabenC4({ ...ok, geburtsdatum: geb }), 'Bitte prüfen Sie das Geburtsdatum.', String(geb));
+  }
+  for (const geb of ['1980-02-29', '1900-01-01', null, undefined, '']) {
+    assert.equal(pruefeAngabenC4({ ...ok, geburtsdatum: geb }), null, String(geb));
+  }
+});

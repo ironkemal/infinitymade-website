@@ -13,6 +13,7 @@ import {
   rezeptPruefbedarfAufbereiten,
   umsatzRetterAufbereiten,
   anfragenAufbereiten,
+  anfrageLeistungText,
   wartelisteAufbereiten,
   aufgabenAufbereiten,
   rechnungenAufbereiten,
@@ -413,4 +414,41 @@ test('umsatzRetterAufbereiten: erkennt 14-Tage-Unterbrechung (nicht Podologie), 
 test("ueberblick-ansicht: ladeAbwesenheitenUndTeam erhält state.istOwner statt undefiniertem istOwner (Live-P1 24.11.)", () => {
   const ansicht = fs.readFileSync(new URL("./ueberblick-ansicht.js", import.meta.url), "utf8");
   assert.match(ansicht, /ladeAbwesenheitenUndTeam\(supabase,\s*ownerId,\s*heuteIso,\s*state\.istOwner\)/);
+});
+
+// Befund A2 (01.12.2026): Begonnene Verordnungen standen weiter unter „Behandlungsbeginn“, wenn
+// `behandlungsbeginn` leer blieb (z. B. nach Korrektur „nicht erschienen“ -> erledigt). Fachlich zählt
+// nur eine erbrachte Einheit (gkv-302: § 15 HeilM-RL, Verträge § 125), nicht geplant/abgesagt/verpasst.
+test('A2 fristenAuswerten: erbrachte Einheit zählt als Beginn, je Verordnung, Zähler stimmt', () => {
+  const heute = '2026-11-25';
+  const rx = (id, extra = {}) => ({ id, patient_id: 'P-Bernd', ausstellungsdatum: '2026-11-03', status: 'in_therapy', therapie_bereich: 'physio', leads: { first_name: 'TEST', last_name: 'Bernd' }, ...extra });
+  const rezepte = [rx('VO-2-4'), rx('VO-2-5', { status: 'confirmed' }), rx('VO-2-6', { status: 'confirmed' })];
+  // Ohne Nachweis: alle drei offen, eine Gruppe „3×“
+  const ohne = fristenAuswerten(rezepte, heute).filter((f) => f.art === 'beginn');
+  assert.equal(ohne.length, 1);
+  assert.equal(ohne[0].anzahl, 3);
+  // Erbrachte Einheit nur bei 2-4: Gruppe zählt 2, und der Klick führt auf eine NICHT begonnene VO
+  const erbracht = new Map([['VO-2-4', '2026-11-06']]);
+  const mit = fristenAuswerten(rezepte, heute, { erbracht }).filter((f) => f.art === 'beginn');
+  assert.equal(mit.length, 1);
+  assert.equal(mit[0].anzahl, 2);
+  assert.notEqual(mit[0].rxId, 'VO-2-4');
+  assert.equal(mit[0].stichtagIso, '2026-12-01');
+  // Alle erbracht: keine Beginn-Frist mehr
+  const alle = new Map(rezepte.map((r) => [r.id, '2026-11-06']));
+  assert.equal(fristenAuswerten(rezepte, heute, { erbracht: alle }).filter((f) => f.art === 'beginn').length, 0);
+  // Status „in_therapy“ allein ist KEIN Nachweis (sitzungsfortschritt.js setzt ihn ohne erbrachte Einheit)
+  assert.equal(fristenAuswerten([rx('VO-x')], heute).filter((f) => f.art === 'beginn').length, 1);
+});
+
+// Befund A3 (01.12.2026): Überblick zeigte „Thermotherapie“ (Freitext behandlungsart), das Panel
+// „Manuelle Lymphdrainage 45 min · 3 Sitzungen“ (gewählte Leistung). Eine Quelle für beide.
+test('A3 anfrageLeistungText: gewählte Leistung zuerst, Abweichung zur Verordnung sichtbar, Sitzungen', () => {
+  const beide = { services: { title: 'Manuelle Lymphdrainage 45 min' }, behandlungsart: 'Thermotherapie', session_count: 3 };
+  assert.equal(anfrageLeistungText(beide), 'Manuelle Lymphdrainage 45 min · 3 Sitzungen · laut Verordnung: Thermotherapie');
+  assert.equal(anfrageLeistungText({ services: { title: 'KG' }, behandlungsart: ' kg ', session_count: 1 }), 'KG · 1 Sitzung');
+  assert.equal(anfrageLeistungText({ services: null, behandlungsart: 'Thermotherapie', session_count: null }), 'Thermotherapie');
+  assert.equal(anfrageLeistungText({}), '—');
+  const anf = anfragenAufbereiten([{ id: 'a', preferred_date: '2026-12-08', preferred_time: '15:00:00', payment_type: 'gkv', created_at: '2026-12-01T10:00:00Z', patients: { vorname: 'TEST', nachname: 'Anfrage' }, ...beide }], '2026-12-01');
+  assert.equal(anf[0].leistung, anfrageLeistungText(beide));
 });

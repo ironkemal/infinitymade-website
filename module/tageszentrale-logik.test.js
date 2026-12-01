@@ -210,3 +210,22 @@ test('Tageszentrale-Module enthalten keine Emojis', () => {
     assert.equal(emoji.test(src), false, `Keine Emojis in ${f}`);
   }
 });
+
+// Befund B4 (01.12.2026): Um 17:23 nach Arbeitsende schlug „Neuer Termin“ 17:30 vor. Die Lücken
+// waren geladen und leer — heute ist nichts mehr frei. Dann nicht stumpf aufrunden.
+test('B4 terminStartFuerTag: heute geladen ohne Lücke -> morgen 09:00 mit Hinweis, Monats-/Jahreswechsel', () => {
+  const abend = terminStartFuerTag('2026-12-01', { heuteIso: '2026-12-01', luecken: [], lueckenBekannt: true, jetzt: new Date('2026-12-01T17:23:00+01:00') });
+  assert.equal(abend.startIso, '2026-12-02T09:00');
+  assert.equal(abend.aufHeuteAusgewichen, false);
+  assert.match(abend.hinweis || '', /Heute ist keine freie Zeit mehr/);
+  assert.equal(terminStartFuerTag('2026-12-31', { heuteIso: '2026-12-31', luecken: [], lueckenBekannt: true, jetzt: new Date('2026-12-31T18:00:00+01:00') }).startIso, '2027-01-01T09:00');
+  assert.equal(terminStartFuerTag('2026-03-28', { heuteIso: '2026-03-28', luecken: [], lueckenBekannt: true, jetzt: new Date('2026-03-28T18:00:00+01:00') }).startIso, '2026-03-29T09:00');
+  // Lücke vorhanden -> bleibt bei der Lücke, kein Hinweis
+  const frei = terminStartFuerTag('2026-12-01', { heuteIso: '2026-12-01', luecken: [{ start: '16:40' }], lueckenBekannt: true, jetzt: new Date('2026-12-01T16:38:00+01:00') });
+  assert.equal(frei.startIso, '2026-12-01T16:40');
+  assert.equal(frei.hinweis, null);
+  // Lücken unbekannt (lädt noch/Fehler) -> bisheriges Verhalten, kein falsches „nichts frei“
+  const unbekannt = terminStartFuerTag('2026-12-01', { heuteIso: '2026-12-01', luecken: [], jetzt: new Date('2026-12-01T17:23:00+01:00') });
+  assert.equal(unbekannt.startIso, '2026-12-01T17:30');
+  assert.equal(unbekannt.hinweis, null);
+});

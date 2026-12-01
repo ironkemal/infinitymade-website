@@ -37,7 +37,7 @@ function fixture(rpcResult, opts = {}) {
   vm.runInNewContext(code, {
     app: { post: (/** @type {any} */ _path, /** @type {any} */ _auth, /** @type {any} */ _limiter, /** @type {any} */ fn) => { handler = fn; } }, requireAuthAI: () => {}, bookingRequestApprovalLimiter: () => {},
     supabase, gehoertZurPraxis: async () => true, anfrageKorrekturenPruefen: async () => ({ aenderungen: {} }),
-    createBookingsFromRequest, leadAusAnfrage: async () => 'lead-qa', raumBuchungsFehler, console: { error: () => {} },
+    createBookingsFromRequest, leadAusAnfrage: async () => 'lead-qa', leadAlsGebuchtMarkieren: async () => {}, raumBuchungsFehler, console: { error: () => {} },
   });
   const res = { statusCode: 200, body: /** @type {any} */ (undefined), status(/** @type {number} */ n) { this.statusCode = n; return this; }, json(/** @type {any} */ body) { this.body = body; return this; } };
   return { writes, rpcCalls, res, run: () => handler({ auth: { userId: 'owner' }, body: { request_id: 'request', owner_id: 'owner' } }, res) };

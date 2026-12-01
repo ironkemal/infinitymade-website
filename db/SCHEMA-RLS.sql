@@ -3,9 +3,9 @@
 -- PURPOSE: Catalog definitions for RLS flags, policies, functions, procedures, triggers, indexes, and ACLs.
 --
 -- ENVIRONMENT:        saas
--- LAST MIGRATION:     0138_anamnese_beschwerden
--- EXPORTED AT:        2026-11-30T21:33:07.000Z
--- ERZEUGT AM:         2026-11-30
+-- LAST MIGRATION:     0139_termine_je_patient
+-- EXPORTED AT:        2026-12-01T14:02:06.000Z
+-- ERZEUGT AM:         2026-12-01
 -- POSTGRESQL VERSION: 17.6
 --
 -- COUNTS SUMMARY (SCOPE: schema-zaehler.js):
@@ -14,7 +14,7 @@
 --   view_columns:        37
 --   matview_columns:     0
 --   rls_policies:        200
---   functions:           164
+--   functions:           165
 --   triggers:            193
 --   indexes:             385
 --   auth_triggers:       1
@@ -32,7 +32,7 @@
 -- ----------------------------------------------------------------------------
 -- PUBLICATIONS:
 --   Publication: "supabase_realtime" (all_tables: false, tables: [public.bookings])
---   Publication: "supabase_realtime_messages_publication" (all_tables: false, tables: [realtime.messages_2026_11_27, realtime.messages_2026_11_28, realtime.messages_2026_11_29, realtime.messages_2026_11_30, realtime.messages_2026_12_01, realtime.messages_2026_12_02, realtime.messages_2026_12_03])
+--   Publication: "supabase_realtime_messages_publication" (all_tables: false, tables: [realtime.messages_2026_11_28, realtime.messages_2026_11_29, realtime.messages_2026_11_30, realtime.messages_2026_12_01, realtime.messages_2026_12_02, realtime.messages_2026_12_03, realtime.messages_2026_12_04])
 
 -- AUTH NON-INTERNAL TRIGGERS (OUTSIDE PUBLIC INVENTORY — REFERENCE ONLY):
 --   Trigger: "on_auth_user_created" ON auth."users" (enabled: O)
@@ -7654,6 +7654,35 @@ END;
 $function$
 ;
 ALTER FUNCTION public.termin_mitteilungen_tagesdeckel() OWNER TO postgres;
+
+CREATE OR REPLACE FUNCTION public.termine_je_patient(p_owner_id uuid, p_lead_ids uuid[], p_business_id uuid DEFAULT NULL::uuid)
+ RETURNS TABLE(lead_id uuid, booking_id uuid, start_time timestamp with time zone, status text, via_telefon boolean)
+ LANGUAGE plpgsql
+ STABLE
+ SET search_path TO ''
+AS $function$
+BEGIN
+  IF coalesce(cardinality(p_lead_ids), 0) > 1000 THEN
+    RAISE EXCEPTION 'Zu viele Patienten in einer Abfrage (max. 1000)' USING ERRCODE = '22023';
+  END IF;
+  RETURN QUERY
+  SELECT l.id, b.id, b.start_time, b.status, (b.lead_id IS NULL)
+    FROM public.leads l
+    JOIN public.bookings b
+      ON b.owner_id = l.owner_id
+     AND (b.lead_id = l.id
+          OR (b.lead_id IS NULL AND l.phone_normalized IS NOT NULL
+              AND b.customer_phone_normalized = l.phone_normalized))
+   WHERE l.id = ANY (p_lead_ids)
+     AND l.owner_id = p_owner_id
+     AND b.status <> 'cancelled'
+     AND (p_business_id IS NULL OR b.business_id = p_business_id OR b.business_id IS NULL)
+   ORDER BY b.start_time ASC, b.id;
+END;
+$function$
+;
+ALTER FUNCTION public.termine_je_patient(p_owner_id uuid, p_lead_ids uuid[], p_business_id uuid) OWNER TO postgres;
+COMMENT ON FUNCTION public.termine_je_patient(p_owner_id uuid, p_lead_ids uuid[], p_business_id uuid) IS '0139 (Befund A1): Termine je Patient per POST statt Telefonnummern in der URL. SECURITY INVOKER, RLS gilt. Zuordnung lead_id, nur Alttermine ohne lead_id ueber phone_normalized (via_telefon). Gibt weder Name noch Telefon zurueck.';
 
 CREATE OR REPLACE FUNCTION public.therapieberichte_festschreibung()
  RETURNS trigger
@@ -15318,6 +15347,9 @@ CREATE INDEX idx_zuzahlung_korrekturen_verordnung ON zuzahlung_korrekturen USING
 -- ACL: type=FUNCTION schema=public object=team_abwesenheiten(p_von timestamp with time zone, p_bis timest column=- grantee=service_role privilege=EXECUTE grantor=postgres grantable=NO
 -- ACL: type=FUNCTION schema=public object=termin_mitteilungen_tagesdeckel() column=- grantee=postgres privilege=EXECUTE grantor=postgres grantable=NO
 -- ACL: type=FUNCTION schema=public object=termin_mitteilungen_tagesdeckel() column=- grantee=service_role privilege=EXECUTE grantor=postgres grantable=NO
+-- ACL: type=FUNCTION schema=public object=termine_je_patient(p_owner_id uuid, p_lead_ids uuid[], p_busine column=- grantee=authenticated privilege=EXECUTE grantor=postgres grantable=NO
+-- ACL: type=FUNCTION schema=public object=termine_je_patient(p_owner_id uuid, p_lead_ids uuid[], p_busine column=- grantee=postgres privilege=EXECUTE grantor=postgres grantable=NO
+-- ACL: type=FUNCTION schema=public object=termine_je_patient(p_owner_id uuid, p_lead_ids uuid[], p_busine column=- grantee=service_role privilege=EXECUTE grantor=postgres grantable=NO
 -- ACL: type=FUNCTION schema=public object=text(geometry) column=- grantee=anon privilege=EXECUTE grantor=supabase_admin grantable=NO
 -- ACL: type=FUNCTION schema=public object=text(geometry) column=- grantee=authenticated privilege=EXECUTE grantor=supabase_admin grantable=NO
 -- ACL: type=FUNCTION schema=public object=text(geometry) column=- grantee=postgres privilege=EXECUTE grantor=supabase_admin grantable=NO

@@ -14,7 +14,7 @@ import { createAiRouter } from './ai/router.js';
 import billingAbrechnungRouter from './billing/api/abrechnung.routes.js';
 import billingMahnwesenRouter from './billing/api/mahnwesen.routes.js';
 import { createBookingsFromRequestFactory } from './booking/from-request.js';
-import { leadAusAnfrage, findeLeadNachNameGeburt } from './booking/lead-aus-anfrage.js';
+import { leadAusAnfrage, findeLeadNachNameGeburt, leadAlsGebuchtMarkieren } from './booking/lead-aus-anfrage.js';
 import { cancelRequestBookings } from './booking/cancel-request.js';
 import { requestToken, tokenMatches, toPublicStatus } from './booking/status.js';
 import { escHtml, mailBetreff } from './booking/html-escape.js';
@@ -1035,7 +1035,11 @@ app.post('/api/booking/get-slots', slotsLookupLimiter, async (req, res) => {
 app.post('/api/booking/create', publicBookingLimiter, async (req, res) => {
   if (checkHoneypot(req, res)) return;
   const { userId, serviceId, date, time, customerName, customerEmail, customerPhone, businessId, leadId } = req.body || {};
-  
+  // Befund C4 (01.12.2026): „kein-email“ in der Kartei — hier wurde das Format nicht geprüft.
+  // Dieselbe Prüfung wie bei der Terminanfrage; leere E-Mail bleibt erlaubt.
+  const angabenFehler = pruefeOeffentlichePatientAngaben({ email: customerEmail, telefon: customerPhone });
+  if (angabenFehler) return res.status(400).json({ error: angabenFehler });
+
   try {
     // Reject past dates and enforce minimum 30-min lead time
     const now = new Date();
@@ -4241,7 +4245,9 @@ app.post('/api/booking-request/create', bookingRequestLimiter, async (req, res) 
 
     const { data: autoConfig } = await supabase.from('profiles')
       .select('booking_auto_approve, booking_auto_approve_types').eq('id', owner_id).maybeSingle();
-    const autoTypes = autoConfig?.booking_auto_approve_types || [];
+    // GKV/BG brauchen immer die Verordnungsprüfung durch die Praxis. Die Liste schreibt die
+    // Praxis selbst per PostgREST, deshalb setzt der Server die Grenze hier durch (Befund A4, 01.12.2026).
+    const autoTypes = (autoConfig?.booking_auto_approve_types || []).filter((t) => t === 'selbstzahler' || t === 'pkv');
 
     // Auto-Akzeptieren braucht einen Therapeuten — ohne ihn koennte kein Termin im
     // Kalender entstehen. Ohne Therapeut laeuft die Anfrage deshalb ganz normal als
@@ -4270,6 +4276,7 @@ app.post('/api/booking-request/create', bookingRequestLimiter, async (req, res) 
       // Anfrage offen lassen — sonst haette der Patient eine Zusage ohne Termin.
       // Der Ablauf faellt dann unten in den normalen "offen"-Weg samt Praxis-Mail.
       if (!autoResult.conflict) {
+        await leadAlsGebuchtMarkieren(supabase, autoLeadId);   // A3: erst jetzt gibt es den Termin
         await supabase.from('booking_requests')
           .update({
             status: 'approved', auto_approved: true,
@@ -4560,6 +4567,7 @@ app.post('/api/booking-request/approve', requireAuthAI, bookingRequestApprovalLi
         error: result.reason || 'Der Wunschtermin ist inzwischen belegt. Bitte einen anderen Termin mit dem Patienten vereinbaren.',
       });
     }
+    await leadAlsGebuchtMarkieren(supabase, leadId);   // A3: erst nach atomarer Bestätigung
 
     // Box ohne SMTP: Entwurf an den Inhaber statt Versand (K2b.15, lib/mail-entwurf.js)
     const kanal = bookReq.patients?.email ? await mailKanal({ supabase, ownerId: owner_id, zweck: 'booking' }) : null;
@@ -4902,6 +4910,7 @@ app.post('/api/booking-request/accept-offer', bookingRequestLimiter, async (req,
     if (result.conflict) {
       return res.status(409).json({ error: 'Dieser Termin ist inzwischen leider vergeben. Bitte melden Sie sich bei der Praxis.' });
     }
+    await leadAlsGebuchtMarkieren(supabase, angebotLeadId);   // A3
 
     await supabase.from('booking_requests').update({
       status: 'approved',

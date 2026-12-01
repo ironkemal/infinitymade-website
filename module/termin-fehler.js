@@ -20,21 +20,44 @@ export function fehlerAnzeige(text) {
 
 function box() { return document.getElementById('bkSaveError'); }
 
-/** @param {string | null | undefined} text */
-export function zeigeTerminFehler(text) {
+/** Befund B4 (01.12.2026): Prüft, ob die Ursache der sichtbaren Meldung noch besteht.
+ * Nur Pflichtfeld-Meldungen geben eine Prüfung mit; Serverfehler bleiben bis zum nächsten Speichern.
+ * @type {(() => boolean) | null} */
+let bestehtNoch = null;
+
+/**
+ * @param {string | null | undefined} text
+ * @param {() => boolean} [pruefe] true, solange der Fehler noch besteht
+ */
+export function zeigeTerminFehler(text, pruefe) {
   const el = box();
   if (!el) return;
   const a = fehlerAnzeige(text);
   el.textContent = a.text;
   el.hidden = !a.sichtbar;
+  bestehtNoch = a.sichtbar && typeof pruefe === 'function' ? pruefe : null;
   if (a.sichtbar) el.scrollIntoView?.({ block: 'nearest' });
 }
 
 export function loescheTerminFehler() { zeigeTerminFehler(''); }
 
-/** Box leeren, sobald die Maske auf- oder zugeht. */
+function nachEingabe() {
+  const pruefe = bestehtNoch;
+  if (!pruefe) return;
+  // Erst nach den Handlern der Felder prüfen (Auswahl aus der Liste setzt versteckte Werte im Klick).
+  setTimeout(() => {
+    if (bestehtNoch !== pruefe) return;
+    let besteht = true;
+    try { besteht = pruefe(); } catch { besteht = true; }
+    if (!besteht) loescheTerminFehler();
+  }, 0);
+}
+
+/** Box leeren, sobald die Maske auf- oder zugeht; Pflichtfeld-Meldungen nach Korrektur. */
 export function verdrahteTerminFehler() {
   const modal = document.getElementById('bookingModal');
-  if (!modal || typeof MutationObserver === 'undefined') return;
-  new MutationObserver(loescheTerminFehler).observe(modal, { attributes: true, attributeFilter: ['hidden'] });
+  if (!modal) return;
+  for (const art of ['input', 'change', 'click', 'keyup']) modal.addEventListener(art, nachEingabe);
+  if (typeof MutationObserver === 'undefined') return;
+  new MutationObserver(loescheTerminFehler).observe(/** @type {Node} */ (/** @type {unknown} */ (modal)), { attributes: true, attributeFilter: ['hidden'] });
 }

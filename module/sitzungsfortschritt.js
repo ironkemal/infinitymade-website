@@ -78,6 +78,9 @@
 
 import { terminZiel } from './sitzung-abgleich.js?v=20261103q';
 
+// Berliner Kalendertag für `behandlungsbeginn` (Befund A2, 01.12.2026)
+const BERLIN_TAG = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Berlin' });
+
 /**
  * Die Regel allein — ohne Datenbank, damit sie prüfbar bleibt.
  *
@@ -153,6 +156,27 @@ export async function pruefeVerordnungsfortschritt(supabase, prescriptionId, { f
   // Doppelbehandlung: ein Termin = zwei Einheiten → fertig nach halb so vielen Sitzungen.
   const einheiten = terminZiel(rxRes.data?.anzahl_einheiten ?? null, rxRes.data?.doppelbehandlung);
   const fertig    = istFertigBehandelt({ offen, erbracht, einheiten });
+
+  // Befund A2 (01.12.2026): Auf dem Korrekturweg („nicht erschienen“ -> erledigt) steht der Termin
+  // schon auf completed, bevor die Sitzung done wird — der Trigger physio_beginn_nach_terminabschluss
+  // (0124) findet dann nichts und `behandlungsbeginn` bleibt leer. Gleiche Regeln wie dort:
+  // nur Physio, nur confirmed/in_therapy, nur wenn leer oder später. VOR dem Statuswechsel.
+  if (erbracht > 0 && rxRes.data?.therapie_bereich === 'physio') {
+    const { data: ersteDone, error: e1 } = await supabase.from('prescription_sessions').select('done_at')
+      .eq('prescription_id', prescriptionId).eq('status', 'done').not('done_at', 'is', null)
+      .order('done_at', { ascending: true }).limit(1);
+    const tag = ersteDone?.[0]?.done_at ? BERLIN_TAG.format(new Date(ersteDone[0].done_at)) : null;
+    if (fehlerMelden && e1) throw e1;
+    if (tag) {
+      const { error: e2 } = await supabase.from('prescriptions').update({ behandlungsbeginn: tag })
+        .eq('id', prescriptionId).eq('therapie_bereich', 'physio').in('status', ['confirmed', 'in_therapy'])
+        // Festgeschriebene VO (belegnummer) wirft im Trigger prescriptions_festschreibung — nicht anfassen,
+        // sonst bricht der Statuswechsel danach ab (Review 01.12.2026).
+        .is('belegnummer', null)
+        .or(`behandlungsbeginn.is.null,behandlungsbeginn.gt.${tag}`);
+      if (fehlerMelden && e2) throw e2;
+    }
+  }
 
   if (fertig) {
     const { error: statusFehler } = await supabase.from('prescriptions')

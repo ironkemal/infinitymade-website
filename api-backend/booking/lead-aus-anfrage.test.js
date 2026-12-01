@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { leadAusAnfrage } from './lead-aus-anfrage.js';
+import { leadAusAnfrage, leadAlsGebuchtMarkieren } from './lead-aus-anfrage.js';
 
 /** @param {any[]} leads */
 function fake(leads) {
@@ -36,7 +36,9 @@ test('fremde Praxis oder anderes Geburtsdatum → neue Akte, pkv → privat', as
   assert.equal(await leadAusAnfrage(sb, { ownerId: 'o', patient: P, paymentType: 'pkv' }), 'neu');
   assert.equal(sb.inserts[0].insurance_type, 'privat');
   assert.equal(sb.inserts[0].title, 'Erna Import');
-  assert.equal(sb.inserts[0].status, 'booked');
+  // Befund A3 (01.12.2026): neue Akte aus einer Anfrage ist noch NICHT „Termin vereinbart“ — der
+  // Status wechselt erst nach angelegtem Termin (leadAlsGebuchtMarkieren).
+  assert.equal(sb.inserts[0].status, 'new');
 });
 
 test('mehrdeutig oder unvollständig → keine Akte', async () => {
@@ -55,4 +57,16 @@ test('findeLeadNachNameGeburt: ohne Vornamen kein Treffer, Platzhalter wirken ni
   assert.equal((/** @type {any} */ (await findeLeadNachNameGeburt(fake(leads), { ownerId: 'o', vorname: 'anna', nachname: 'muster', geburtsdatum: '1950-01-01' }))).id, 'x');
   const zwei = [...leads, { ...leads[0], id: 'y' }];
   assert.equal(await findeLeadNachNameGeburt(fake(zwei), { ownerId: 'o', vorname: 'Anna', nachname: 'Muster', geburtsdatum: '1950-01-01' }), 'mehrdeutig');
+});
+
+test('A3 leadAlsGebuchtMarkieren: nur new/contacted -> booked, won/lost bleiben, ohne Lead nichts', async () => {
+  /** @type {any[]} */
+  const updates = [];
+  const sb = { from: (/** @type {string} */ t) => ({ update: (/** @type {any} */ patch) => { const u = { t, patch, f: /** @type {any[]} */ ([]) }; updates.push(u);
+    const q = { eq: (/** @type {string} */ k, /** @type {any} */ v) => { u.f.push(['eq', k, v]); return q; }, in: (/** @type {string} */ k, /** @type {any} */ v) => { u.f.push(['in', k, v]); return Promise.resolve({ error: null }); } };
+    return q; } }) };
+  await leadAlsGebuchtMarkieren(sb, 'L1');
+  assert.deepEqual(updates, [{ t: 'leads', patch: { status: 'booked' }, f: [['eq', 'id', 'L1'], ['in', 'status', ['new', 'contacted']]] }]);
+  await leadAlsGebuchtMarkieren(sb, null);
+  assert.equal(updates.length, 1);
 });

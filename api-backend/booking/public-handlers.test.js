@@ -87,6 +87,10 @@ const ctx = vm.createContext({
   google: { auth: { OAuth2: function() { throw new Error('OAuth2 called'); } } },
   calendar: () => { throw new Error('calendar called'); },
   logAccess: (_supabase, entry) => { logAccessCounter++; lastAuditOwner = entry.ownerId; },
+  // Für die Auto-Annehmen-Fälle (A4): ohne diese Stubs endete der Weg vor dem Zähler in einem ReferenceError.
+  gehoertZurPraxis: async (empId, ownerId) => empId === F.therapist.id && ownerId === F.owner.id,
+  leadAusAnfrage: async () => F.lead.id,
+  leadAlsGebuchtMarkieren: async () => {},
   createBookingsFromRequest: () => { approvedCounter++; throw new Error('approved helper called'); },
   createBookingsFromRequestFactory: () => () => { approvedCounter++; throw new Error('approved helper called'); },
   // Seit AUFTRAG-MAILVERSAND waehlt lib/mail.js mailKanal() den Weg; hier: Box-/SaaS-SMTP aus der Umgebung.
@@ -308,6 +312,39 @@ describe('Public Booking Handlers Guard & Honeypot Suite', () => {
     assert.equal(currentDb.writes[0].table, 'booking_requests');
     assert.equal(approvedCounter, 0);
     assert.equal(mailCounter, 0); assert.equal(calendarCounter, 0);
+  });
+
+  // Befund A4, 01.12.2026: GKV/BG waren nur in der Oberfläche ausgenommen. Die Typenliste
+  // schreibt die Praxis selbst per PostgREST — der Server muss die Regel selbst durchsetzen.
+  for (const art of ['gkv', 'bg']) {
+    it(`Auto-Annehmen: ${art} wird auch bei gespeicherter Freigabe nie automatisch angenommen`, async () => {
+      const owner = { ...F.owner, booking_auto_approve: true, booking_auto_approve_types: ['selbstzahler', 'pkv', art] };
+      resetDb({ tables: { profiles: [owner, F.therapist] } });
+      const res = mockRes();
+      await requestHandler({ body: { owner_id: 'O', patient_id: 'P', payment_type: art, employee_id: 'T',
+        preferred_date: '2030-01-07', preferred_time: '10:00', dsgvo_consent: true } }, res);
+      assert.equal(approvedCounter, 0);
+      assert.equal(res.statusCode, 200);
+      assert.equal(res.body.status, 'pending');
+    });
+  }
+
+  it('Auto-Annehmen: Selbstzahler mit Freigabe erreicht weiterhin den Annahmeweg (Gegenprobe)', async () => {
+    const owner = { ...F.owner, booking_auto_approve: true, booking_auto_approve_types: ['selbstzahler'] };
+    resetDb({ tables: { profiles: [owner, F.therapist] } });
+    await requestHandler({ body: { owner_id: 'O', patient_id: 'P', payment_type: 'selbstzahler', employee_id: 'T',
+      preferred_date: '2030-01-07', preferred_time: '10:00', dsgvo_consent: true } }, mockRes());
+    assert.equal(approvedCounter, 1);
+  });
+
+  // Befund C4 (01.12.2026): „kein-email“ in der Kartei — die Online-Buchung prüfte das Format nicht.
+  it('Online-Buchung: ungültige E-Mail wird vor jedem Schreibzugriff abgewiesen, leere bleibt erlaubt', async () => {
+    resetDb();
+    const res = mockRes();
+    await bookingHandler({ body: { userId: 'T', serviceId: 'S', date: '2030-01-07', time: '10:00', customerName: 'TEST Person', customerEmail: 'kein-email', customerPhone: '0170' } }, res);
+    assert.equal(res.statusCode, 400);
+    assert.match(res.body.error, /E-Mail/);
+    assert.equal(currentDb.writes.length, 0);
   });
 
   it('Widget-Anfrage: kein Auto-Annehmen, Token, Notiz vom Server, Praxis-Mail ohne Freitext', async () => {

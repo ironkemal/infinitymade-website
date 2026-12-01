@@ -22,10 +22,10 @@ import {
   buchungenFuerTagAufbereiten,
   lueckenFiltern,
   zeitleisteZusammenfuehren,
-} from './tageszentrale-logik.js?v=20261121f06';
-import { addiereTageIso } from './ueberblick-listen.js?v=20261201ab1';
+} from './tageszentrale-logik.js?v=20261201m1';
+import { addiereTageIso } from './ueberblick-listen.js?v=20261201m1';
 import { ladeGeld, monatText } from './startseite-geld.js?v=20261121f02';
-import { wendeRasterScrollAn } from './tageszentrale-raster.js?v=20261121f04';
+import { wendeRasterScrollAn } from './tageszentrale-raster.js?v=20261201m1';
 import { fmtEur } from './geld.js?v=20260909';
 import { on } from './signal.js?v=20260813';
 
@@ -178,6 +178,7 @@ export function montiereTageszentrale(k) {
     nurLuecken: false,
     rasterOffen: false,
     lueckenFehler: false,
+    lueckenGeladen: false,
     luecken: /** @type {Array<{ start: string, end: string, startMin: number, endMin: number, min: number }>} */ ([]),
     lueckenMin: 0,
     morgenGeprueftIso: '',
@@ -205,6 +206,7 @@ export function montiereTageszentrale(k) {
       state.lueckenFehler = false;
       state.luecken = [];
       state.lueckenMin = 0;
+      state.lueckenGeladen = false;
       return;
     }
     const fehlerEl = list.querySelector('.gap-fehler');
@@ -212,6 +214,7 @@ export function montiereTageszentrale(k) {
       state.lueckenFehler = true;
       state.luecken = [];
       state.lueckenMin = 0;
+      state.lueckenGeladen = false;
       return;
     }
     state.lueckenFehler = false;
@@ -226,6 +229,10 @@ export function montiereTageszentrale(k) {
     });
     state.luecken = erg.luecken;
     state.lueckenMin = erg.gesamtMin;
+    // B4: „bekannt“ nur mit Arbeitszeit — Lückenkarten oder ausdrücklich „Keine freien Zeiten.“.
+    // „Keine Arbeitszeiten gespeichert“/„Kein Arbeitstag“ heißt unbekannt (Review 01.12.2026).
+    const leer = list.querySelector('.gap-empty');
+    state.lueckenGeladen = rohe.length > 0 || (!!leer && /Keine freien Zeiten/.test(leer.textContent || ''));
   };
 
   const pruefeMorgenFallsAbend = async (heuteIso) => {
@@ -652,7 +659,7 @@ export function montiereTageszentrale(k) {
     if (!actBtn) return;
     const act = actBtn.getAttribute('data-tz-act');
     if (act === 'neu-termin') {
-      const vorschlag = terminStartFuerTag(state.zielIso, { luecken: state.luecken });
+      const vorschlag = terminStartFuerTag(state.zielIso, { luecken: state.luecken, lueckenBekannt: state.lueckenGeladen === true });
       if (vorschlag.hinweis) k.showToast?.(vorschlag.hinweis, 'info');
       k.oeffneTerminNeu?.(vorschlag.startIso);
     }

@@ -16,6 +16,8 @@ import { planErlaubt } from '../lib/standort-plan-laden.js';
  */
 const berlinTag = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Berlin' });
 const berlinZeit = new Intl.DateTimeFormat('de-DE', { timeZone: 'Europe/Berlin', hour: '2-digit', minute: '2-digit' });
+// Nur Anzeige (Befund B4, 01.12.2026). berlinTag bleibt der ISO-Schlüssel für Vergleiche.
+const berlinTagDe = new Intl.DateTimeFormat('de-DE', { timeZone: 'Europe/Berlin', day: '2-digit', month: '2-digit', year: 'numeric' });
 /** @param {number} ms */
 const zeit = ms => berlinZeit.format(ms);
 /** @param {Buchung} b @param {number} s @param {number} e */
@@ -110,7 +112,7 @@ export function terminAlternativen(daten, termin) {
   }
   for (let start = termin.start + 5 * 60000; start < daten.bis; start += 5 * 60000) {
     if (frei({ ...termin, start })) {
-      vorschlaege.push({ startIso: new Date(start).toISOString(), label: berlinTag.format(start) + ' · ' + zeit(start) });
+      vorschlaege.push({ startIso: new Date(start).toISOString(), label: berlinTagDe.format(start) + ' · ' + zeit(start) });
       break;
     }
   }

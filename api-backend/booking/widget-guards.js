@@ -163,5 +163,15 @@ export function pruefeOeffentlichePatientAngaben(patient) {
   }
   const tel = patient.telefon;
   if (tel != null && (typeof tel !== 'string' || tel.length > 40)) return 'Bitte prüfen Sie die Telefonnummer.';
+  // Befund C4 (01.12.2026): Geburtsjahre 2030/2031 in der Kartei — das Formular prüfte, der Server
+  // nicht. Beide Formulare senden ISO (type="date", widget geburtsdatumIso). Leer bleibt erlaubt.
+  const geb = patient.geburtsdatum;
+  if (geb != null && geb !== '') {
+    const m = typeof geb === 'string' ? /^(\d{4})-(\d{2})-(\d{2})$/.exec(geb) : null;
+    const d = m ? new Date(Date.UTC(+m[1], +m[2] - 1, +m[3])) : null;
+    if (!m || !d || d.getUTCMonth() !== +m[2] - 1 || d.getUTCDate() !== +m[3] || +m[1] < 1900 || d.getTime() > Date.now()) {
+      return 'Bitte prüfen Sie das Geburtsdatum.';
+    }
+  }
   return null;
 }

@@ -75,3 +75,52 @@ test('Entwurf wird durch Sitzungsautomatik weder bestätigt noch abrechnungsbere
   assert.equal(await pruefeVerordnungsfortschritt(client, 'rx-entwurf'), null);
   assert.deepEqual(schreib, []);
 });
+
+// ─── Befund A2 (01.12.2026): Behandlungsbeginn auf dem Korrekturweg ─────────
+// „nicht erschienen“ -> erledigt setzte den Termin VOR den Sitzungen auf completed; der Trigger
+// physio_beginn_nach_terminabschluss (0124) fand so keine erledigte Sitzung, `behandlungsbeginn`
+// blieb leer und die Verordnung hing weiter in der Beginn-Frist. Gleiche Regeln wie der Trigger.
+import { createClient } from '@supabase/supabase-js';
+
+function echterClient(rx, { erbracht = 2, ersteDone = '2026-11-06T23:30:00Z' } = {}) {
+  /** @type {any[]} */
+  const schreib = [];
+  const sb = createClient('https://test.invalid', 'k', { auth: { persistSession: false }, global: {
+    fetch: async (/** @type {any} */ url, /** @type {any} */ init = {}) => {
+      const u = new URL(url); const m = init.method || 'GET';
+      const json = (d, h = {}) => new Response(JSON.stringify(d), { headers: { 'Content-Type': 'application/json', ...h } });
+      if (m === 'PATCH') { schreib.push({ pfad: u.pathname, q: Object.fromEntries(u.searchParams), body: JSON.parse(init.body) }); return json([]); }
+      if (u.pathname.endsWith('/prescriptions')) return json(rx);
+      if (u.searchParams.get('select') === 'done_at') return json(ersteDone ? [{ done_at: ersteDone }] : []);
+      const n = u.searchParams.get('status') === 'eq.done' ? erbracht : 0;
+      return new Response(null, { status: 200, headers: { 'Content-Range': `*/${n}` } });
+    } } });
+  return { sb, schreib };
+}
+
+test('A2 Physio: erbrachte Sitzung zieht behandlungsbeginn nach (Berliner Datum, nur leer/später, vor Statuswechsel)', async () => {
+  const { sb, schreib } = echterClient({ anzahl_einheiten: 10, therapie_bereich: 'physio', status: 'in_therapy' });
+  await pruefeVerordnungsfortschritt(sb, 'rx-a2');
+  const beginn = schreib.findIndex((w) => 'behandlungsbeginn' in w.body);
+  assert.ok(beginn >= 0, 'Beginn wird geschrieben');
+  assert.deepEqual(schreib[beginn].body, { behandlungsbeginn: '2026-11-07' });
+  assert.equal(schreib[beginn].q.id, 'eq.rx-a2');
+  assert.equal(schreib[beginn].q.therapie_bereich, 'eq.physio');
+  assert.equal(schreib[beginn].q.status, 'in.(confirmed,in_therapy)');
+  assert.equal(schreib[beginn].q.or, '(behandlungsbeginn.is.null,behandlungsbeginn.gt.2026-11-07)');
+  assert.equal(schreib[beginn].q.belegnummer, 'is.null', 'festgeschriebene VO bleibt unberührt');
+  const status = schreib.findIndex((w) => 'status' in w.body);
+  assert.ok(status > beginn, 'Beginn vor dem Statuswechsel (completed sperrt den Trigger-Weg)');
+});
+
+test('A2: ohne erbrachte Sitzung, bei Ergo und bei Entwurf kein Beginn', async () => {
+  for (const [rx, opt] of [
+    [{ anzahl_einheiten: 10, therapie_bereich: 'physio', status: 'confirmed' }, { erbracht: 0, ersteDone: null }],
+    [{ anzahl_einheiten: 10, therapie_bereich: 'ergo', status: 'in_therapy' }, {}],
+    [{ anzahl_einheiten: 10, therapie_bereich: 'physio', status: 'parsed' }, {}],
+  ]) {
+    const { sb, schreib } = echterClient(rx, opt);
+    await pruefeVerordnungsfortschritt(sb, 'rx-x');
+    assert.ok(!schreib.some((w) => 'behandlungsbeginn' in w.body), JSON.stringify(rx));
+  }
+});
