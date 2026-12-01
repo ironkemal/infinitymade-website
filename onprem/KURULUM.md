@@ -563,7 +563,9 @@ Box ist und ob der Schlüssel passt; sonst bricht es ab, ohne etwas anzufassen.
 Am Ende zeigt `restore.sh` die **§302-Referenzzähler** an. Wurden nach dem
 Zeitpunkt der Sicherung noch Abrechnungsdateien verschickt, steht der Zähler zu
 niedrig — die Annahmestelle würde eine schon benutzte Nummer ablehnen.
-`restore.sh` druckt den Befehl zum Vorstellen gleich mit aus.
+`restore.sh` druckt den Befehl zum Vorstellen gleich mit aus. Die vollständige
+Schritt-für-Schritt-Anleitung (auch für den Wechsel von Altsoftware und den Umzug
+SaaS → Box) steht in `onprem/DATENAUSTAUSCH-ZAEHLER-RUNBOOK.md`.
 
 ---
 
