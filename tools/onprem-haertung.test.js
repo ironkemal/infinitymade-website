@@ -149,3 +149,38 @@ test('O-254: onprem/KURULUM.md nennt CPX22 NBG1 Minimum, 2 GB Swap, 8 GB Empfehl
   assert.match(kurulumMd, /nicht stillschweigend Helsinki/i);
   assert.doesNotMatch(kurulumMd, /ca\.\s*9\s*€|ca\.\s*9\s*EUR/i);
 });
+
+test('O-200 / O-201: check-onprem.sh blockiert BOM, Umlaut und ungeschuetztes 2> in gestagter install.ps1', () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'praxura-o200-ps1-'));
+  try {
+    execFileSync('git', ['init', '-q'], { cwd: tmpDir });
+    fs.mkdirSync(path.join(tmpDir, 'installieren'), { recursive: true });
+
+    const runWithPs1 = (/** @type {Buffer} */ buf) => {
+      fs.writeFileSync(path.join(tmpDir, 'installieren/install.ps1'), buf);
+      execFileSync('git', ['add', 'installieren/install.ps1'], { cwd: tmpDir });
+      return spawnSync('sh', [checkOnpremSh], { cwd: tmpDir, encoding: 'utf8' });
+    };
+
+    const rBom = runWithPs1(Buffer.concat([Buffer.from([0xef, 0xbb, 0xbf]), Buffer.from('<#\n#>\n')]));
+    assert.notEqual(rBom.status, 0, 'BOM in install.ps1 muss am Commit-Gate scheitern');
+    assert.match(rBom.stderr, /O-200/);
+
+    const rUmlaut = runWithPs1(Buffer.from('<#\n#>\nWrite-Host "Prüfung"\n', 'utf8'));
+    assert.notEqual(rUmlaut.status, 0, 'Umlaut in install.ps1 muss am Commit-Gate scheitern');
+    assert.match(rUmlaut.stderr, /O-200/);
+
+    const rStderr = runWithPs1(Buffer.from('<#\n#>\n& docker.exe ps 2>$null\n', 'latin1'));
+    assert.notEqual(rStderr.status, 0, 'Ungeschuetztes & <exe> ... 2> muss am Commit-Gate scheitern');
+    assert.match(rStderr.stderr, /O-201/);
+
+    const rNetsh = runWithPs1(Buffer.from('<#\n#>\nnetsh advfirewall show all 2>$null\n', 'latin1'));
+    assert.notEqual(rNetsh.status, 0, 'Ungeschuetztes direktes 2> muss am Commit-Gate scheitern');
+    assert.match(rNetsh.stderr, /O-201/);
+
+    const rOk = runWithPs1(fs.readFileSync(path.join(ROOT, 'installieren/install.ps1')));
+    assert.equal(rOk.status, 0, `Echte install.ps1 muss passieren: ${rOk.stderr}`);
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});

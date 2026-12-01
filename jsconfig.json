@@ -703,6 +703,8 @@
     "tools/onprem-tls-modus.test.js",
     "tools/onprem-update-sapma.test.js",
     "tools/onprem-haertung.test.js",
+    "tools/check-install-ps1.mjs",
+    "tools/install-ps1-ascii.test.js",
     "tools/ops-blocker-erhalt.test.js",
     "tools/passwort-regel.test.js",
     "tools/plz-orte.mjs",

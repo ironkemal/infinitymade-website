@@ -24,6 +24,7 @@ LC_ALL=C
 export LC_ALL
 set -e
 
+script_dir=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 repo_root=$(git rev-parse --show-toplevel)
 baseline_file="$repo_root/tools/.onprem-baseline"
 
@@ -69,6 +70,38 @@ EOF
       exit 1
     fi
     rm -f "$tmp_lock"
+  fi
+fi
+
+# O-200 / O-201 (01.12.2026): Windows-Starter im Index prüfen (Taban 0):
+# (1) install.ps1 / Praxura-Einrichtung.cmd ohne UTF-8-BOM und reines 7-Bit-ASCII
+#     (PowerShell 5.1 bricht bei BOM am ersten Zeichen ab, ohne BOM liest es ANSI).
+# (2) install.ps1 ohne ungeschützte Fehlerumleitung (2>) bei externen Programmen
+#     unter $ErrorActionPreference='Stop' (sonst NativeCommandError auf sauberem Win11).
+ps1_pruefer="$repo_root/tools/check-install-ps1.mjs"
+[ -f "$ps1_pruefer" ] || ps1_pruefer="$script_dir/check-install-ps1.mjs"
+if command -v node >/dev/null 2>&1 && [ -f "$ps1_pruefer" ]; then
+  ps1_ihlal=""
+  if git cat-file -e ":installieren/install.ps1" 2>/dev/null; then
+    if ! ps1_aus=$(git show ":installieren/install.ps1" | node "$ps1_pruefer" --stdin 2>&1); then
+      ps1_ihlal="$ps1_aus"
+    fi
+  fi
+  if git cat-file -e ":installieren/Praxura-Einrichtung.cmd" 2>/dev/null; then
+    if ! cmd_aus=$(git show ":installieren/Praxura-Einrichtung.cmd" | node "$ps1_pruefer" --stdin --cmd 2>&1); then
+      ps1_ihlal="${ps1_ihlal:+$ps1_ihlal
+}$cmd_aus"
+    fi
+  fi
+  if [ -n "$ps1_ihlal" ]; then
+    cat >&2 <<EOF
+
+  ✗ COMMIT REDDEDİLDİ — onprem O-200 / O-201: Windows-Starter (installieren/) verletzt PS-5.1-Regeln
+$ps1_ihlal
+    Prüfen: node tools/check-install-ps1.mjs installieren/install.ps1
+
+EOF
+    exit 1
   fi
 fi
 

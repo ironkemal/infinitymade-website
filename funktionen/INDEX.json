@@ -1,7 +1,7 @@
 {
  "erzeugt": "2026-12-01",
- "dateien": 794,
- "funktionen": 6313,
+ "dateien": 795,
+ "funktionen": 6316,
  "module": [
   "abrechnung",
   "anamnese",
@@ -43613,6 +43613,7 @@
     "pruefeHeilmittelItems",
     "pruefeHeilmittelZeilen",
     "pruefeImportant",
+    "pruefeInstallPs1",
     "pruefeNachricht",
     "pruefePodologieEmpfangsnachweise",
     "pruefeQuelle",
@@ -351185,7 +351186,8 @@
    ],
    "calledBy": [
     "(datei) tools/bekci-ajan/cevap-isle.mjs",
-    "(datei) tools/bekci-ajan/cli.mjs"
+    "(datei) tools/bekci-ajan/cli.mjs",
+    "(datei) tools/check-install-ps1.mjs"
    ],
    "modules": [],
    "gemeinsam": false,
@@ -351571,7 +351573,8 @@
    ],
    "calledBy": [
     "(datei) tools/bekci-ajan/cevap-isle.mjs",
-    "(datei) tools/bekci-ajan/cli.mjs"
+    "(datei) tools/bekci-ajan/cli.mjs",
+    "(datei) tools/check-install-ps1.mjs"
    ],
    "modules": [],
    "gemeinsam": false,
@@ -374380,6 +374383,90 @@
    "uiPfad": []
   },
   {
+   "name": "extrahiereAktivenPsCode",
+   "kind": "function",
+   "lang": "js",
+   "file": "tools/check-install-ps1.mjs",
+   "start": 25,
+   "end": 75,
+   "lines": 51,
+   "spiegelHinweis": null,
+   "tables": [],
+   "rpcs": [],
+   "writes": [],
+   "endpoints": [],
+   "storage": [],
+   "domIds": [],
+   "domRenderIds": [],
+   "domRender": false,
+   "calls": [],
+   "calledBy": [
+    "pruefeInstallPs1"
+   ],
+   "modules": [],
+   "gemeinsam": false,
+   "uiPfad": []
+  },
+  {
+   "name": "pruefeInstallPs1",
+   "kind": "function",
+   "lang": "js",
+   "file": "tools/check-install-ps1.mjs",
+   "start": 82,
+   "end": 203,
+   "lines": 122,
+   "spiegelHinweis": null,
+   "tables": [],
+   "rpcs": [],
+   "writes": [],
+   "endpoints": [],
+   "storage": [],
+   "domIds": [],
+   "domRenderIds": [],
+   "domRender": false,
+   "calls": [
+    "extrahiereAktivenPsCode",
+    "push"
+   ],
+   "calledBy": [
+    "cli"
+   ],
+   "modules": [],
+   "gemeinsam": false,
+   "uiPfad": []
+  },
+  {
+   "name": "cli",
+   "kind": "function",
+   "lang": "js",
+   "file": "tools/check-install-ps1.mjs",
+   "start": 205,
+   "end": 229,
+   "lines": 25,
+   "spiegelHinweis": null,
+   "tables": [],
+   "rpcs": [],
+   "writes": [],
+   "endpoints": [],
+   "storage": [],
+   "domIds": [],
+   "domRenderIds": [],
+   "domRender": false,
+   "calls": [
+    "error",
+    "find",
+    "pruefeInstallPs1"
+   ],
+   "calledBy": [
+    "(datei) tools/bekci-ajan/cevap-isle.mjs",
+    "(datei) tools/bekci-ajan/cli.mjs",
+    "(datei) tools/check-install-ps1.mjs"
+   ],
+   "modules": [],
+   "gemeinsam": false,
+   "uiPfad": []
+  },
+  {
    "name": "jsKlassen",
    "kind": "function",
    "lang": "js",
@@ -376972,6 +377059,7 @@
     "buildSummary",
     "byId",
     "calistirTabloKullanan",
+    "cli",
     "clone",
     "colKeyOf",
     "commit",
@@ -402572,6 +402660,15 @@
    "aynalar": []
   },
   {
+   "name": "cli",
+   "orte": [
+    "tools/bekci-ajan/cevap-isle.mjs:323",
+    "tools/bekci-ajan/cli.mjs:516",
+    "tools/check-install-ps1.mjs:205"
+   ],
+   "aynalar": []
+  },
+  {
    "name": "datumDE",
    "orte": [
     "api-backend/lib/rechnung-pdf.js:124",
@@ -403252,14 +403349,6 @@
    "orte": [
     "admin-login.js:16",
     "login.js:108"
-   ],
-   "aynalar": []
-  },
-  {
-   "name": "cli",
-   "orte": [
-    "tools/bekci-ajan/cevap-isle.mjs:323",
-    "tools/bekci-ajan/cli.mjs:516"
    ],
    "aynalar": []
   },
