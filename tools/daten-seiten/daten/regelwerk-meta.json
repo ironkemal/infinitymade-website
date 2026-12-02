@@ -10,12 +10,12 @@
     "rechtsgrundlage": "§ 32 Abs. 2 in Verbindung mit § 61 SGB V",
     "befreiung": {
       "podologie": "Eine Befreiung setzt die Vorlage einer gültigen Bescheinigung der Krankenkasse voraus (Vertrag § 8 Abs. 3).",
-      "physio": "Maßgeblich ist der Status auf der Verordnung oder eine gültige Befreiungsbescheinigung der Krankenkasse (Vertrag § 8 Abs. 2)."
+      "physio": ""
     }
   },
   "lhb_bvb": {
     "max_dauer_wochen": 12,
-    "rechtsgrundlage_menge": "HeilM-RL § 7 Abs. 6",
+    "rechtsgrundlage_menge": "HeilM-RL § 7 Abs. 6 und 7",
     "orientierende_menge_rechtsgrundlage": "HeilM-RL § 7 Abs. 4, SGB V § 32 Abs. 1b"
   },
   "diagnosegruppen_bezeichnungen": {

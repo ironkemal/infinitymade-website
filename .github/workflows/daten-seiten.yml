@@ -31,6 +31,12 @@ jobs:
         with:
           node-version: '22'
 
+      # Rot = keine Freigabe (Telegram meldet den Fehler). Prüft u. a., dass jede
+      # Rechtsangabe wörtlich im Originaltext belegt ist (rechtsbelege.test.js).
+      - name: Inhalte prüfen (Tests)
+        if: ${{ !inputs.telegram_test }}
+        run: node --test tools/daten-seiten/*.test.js
+
       - name: Tagesfreigabe ausführen, committen und pushen
         id: freigabe
         if: ${{ !inputs.telegram_test }}

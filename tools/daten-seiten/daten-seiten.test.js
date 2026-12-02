@@ -992,7 +992,7 @@ test('Render: alle Seitenfamilien erfüllen rechtliche Pflichten, Preise, Zuzahl
   assert.ok(vergHtml.includes('aus vier Heilmittelbereichen'));
   assert.ok(vergHtml.includes('Periphere Nervenläsionen / Muskelerkrankungen'));
   assert.ok(vergHtml.includes('HeilM-RL § 7 Abs. 4, SGB V § 32 Abs. 1b'));
-  assert.ok(vergHtml.includes('HeilM-RL § 7 Abs. 6'));
+  assert.ok(vergHtml.includes('HeilM-RL § 7 Abs. 6 und 7'));
 
   // Podologie 78010: Zuzahlungstext, Historie, Quellenzeile
   const p78010Html = renderSeite(seiten.find(s => s.slug === 'podologie/positionsnummer-78010'), { freigegebeneMap: alleMap });

@@ -1,0 +1,89 @@
+{
+  "_meta": {
+    "zweck": "Beleg für JEDE Rechtsangabe (§, Anlage, lit.) in regelwerk-meta.json. rechtsbelege.test.js sucht jedes Zitat wörtlich im Originaltext (wissensbank/*.txt) im angegebenen Abschnitt. Neue Rechtsangabe ohne Eintrag hier = Test rot = kein Push. Zitate nie aus dem Gedächtnis oder aus Agentenberichten übernehmen, nur aus dem Originaltext kopieren.",
+    "stand": "2026-12-02"
+  },
+  "belege": [
+    {
+      "angabe": "Anlage 2 § 3 Abs. 2 lit. c; Vertrag § 3b",
+      "pruefungen": [
+        { "datei": "wissensbank/podologie/20250617_Podologie_Anlage_2.txt", "abschnitt": "§ 3 Preisvereinbarung ab dem 01.07.2026", "bis": "§ 4 Inkrafttreten und Laufzeit", "zitat": "c) für Leistungen in den Diagnosegruppen UI1 oder UI2 (Verordnungsdatum ab dem 01.10.2025)" },
+        { "datei": "wissensbank/podologie/20250617_Podologie_Vertrag-Lesefassung.txt", "abschnitt": "§ 3b Grundsätze der Leistungserbringung", "zitat": "Für Nagelspangenbehandlungen, die ab dem 01.10.2025 verordnet wurden, gelten § 3a sowie Anlage 1b nicht" }
+      ]
+    },
+    {
+      "angabe": "Anlage 2 § 3 Abs. 2 lit. c",
+      "pruefungen": [
+        { "datei": "wissensbank/podologie/20250617_Podologie_Anlage_2.txt", "abschnitt": "§ 3 Preisvereinbarung ab dem 01.07.2026", "bis": "§ 4 Inkrafttreten und Laufzeit", "zitat": "c) für Leistungen in den Diagnosegruppen UI1 oder UI2 (Verordnungsdatum ab dem 01.10.2025)" },
+        { "datei": "wissensbank/podologie/20250617_Podologie_Anlage_2.txt", "abschnitt": "§ 3 Preisvereinbarung ab dem 01.07.2026", "bis": "§ 4 Inkrafttreten und Laufzeit", "zitat": "Die Positionen 78610, 68610 und 88610 dürfen zweimal je Tag abgegeben werden" }
+      ]
+    },
+    {
+      "angabe": "Anlage 2 § 3 Abs. 2 lit. b",
+      "pruefungen": [
+        { "datei": "wissensbank/podologie/20250617_Podologie_Anlage_2.txt", "abschnitt": "§ 3 Preisvereinbarung ab dem 01.07.2026", "bis": "§ 4 Inkrafttreten und Laufzeit", "zitat": "b) für Leistungen in den Diagnosegruppen UI1 oder UI2 (Verordnungsdatum bis zum 30.09.2025)" }
+      ]
+    },
+    {
+      "angabe": "§ 3a Vertrag, Anlage 1b",
+      "pruefungen": [
+        { "datei": "wissensbank/podologie/20250617_Podologie_Vertrag-Lesefassung.txt", "abschnitt": "§ 3a Grundsätze der Leistungserbringung", "bis": "§ 3b Grundsätze der Leistungserbringung", "zitat": "Für Nagelspangenbehandlungen, die bis zum 30.09.2025 verordnet wurden, gelten § 3b sowie Anlage 1c nicht" }
+      ]
+    },
+    {
+      "angabe": "Vertrag § 8 Abs. 3",
+      "pruefungen": [
+        { "datei": "wissensbank/podologie/20250617_Podologie_Vertrag-Lesefassung.txt", "abschnitt": "§ 8 Gesetzliche Zuzahlung", "zitat": "(3) Auf den Einzug der Zuzahlung darf der zugelassene Leistungserbringer nur bei Vorlage einer gültigen Befreiungsbescheinigung der zuständigen Krankenkasse" }
+      ]
+    },
+    {
+      "angabe": "HeilM-RL § 7 Abs. 6 und 7",
+      "pruefungen": [
+        { "datei": "wissensbank/gemeinsam/heilmittel-richtlinie/HeilM-RL_2025-05-15_iK-2025-08-05.txt", "abschnitt": "§ 7 Verordnungsfall, orientierende Behandlungsmenge", "bis": "§ 8 Langfristiger Heilmittelbedarf", "zitat": "(6) 1Abweichend von Absatz 5 gilt für Versicherte mit einem langfristigen Heilmittelbedarf nach § 8, dass die notwendigen Heilmittel je Verordnung für eine Behandlungsdauer von bis zu 12 Wochen verordnet werden können" },
+        { "datei": "wissensbank/gemeinsam/heilmittel-richtlinie/HeilM-RL_2025-05-15_iK-2025-08-05.txt", "abschnitt": "§ 7 Verordnungsfall, orientierende Behandlungsmenge", "bis": "§ 8 Langfristiger Heilmittelbedarf", "zitat": "Die im Heilmittelkatalog angegebene Höchstmenge je Verordnung und die orientierende Behandlungsmenge sind hierbei nicht bindend" },
+        { "datei": "wissensbank/gemeinsam/heilmittel-richtlinie/HeilM-RL_2025-05-15_iK-2025-08-05.txt", "abschnitt": "§ 7 Verordnungsfall, orientierende Behandlungsmenge", "bis": "§ 8 Langfristiger Heilmittelbedarf", "zitat": "(7) 1Die Vorgaben des Absatz 6 gelten ebenso für Verordnungen aufgrund von ICD-10-Codes, die in Verbindung mit der entsprechenden Diagnosegruppe einen besonderen Verordnungsbedarf" }
+      ]
+    },
+    {
+      "angabe": "HeilM-RL § 7 Abs. 4",
+      "pruefungen": [
+        { "datei": "wissensbank/gemeinsam/heilmittel-richtlinie/HeilM-RL_2025-05-15_iK-2025-08-05.txt", "abschnitt": "§ 7 Verordnungsfall, orientierende Behandlungsmenge", "bis": "§ 8 Langfristiger Heilmittelbedarf", "zitat": "(4) 1Konnte das angestrebte Therapieziel mit der orientierenden Behandlungsmenge nicht erreicht werden, sind weitere darüber hinaus gehende Verordnungen möglich" }
+      ]
+    },
+    {
+      "angabe": "HeilM-RL § 28 Abs. 1",
+      "pruefungen": [
+        { "datei": "wissensbank/gemeinsam/heilmittel-richtlinie/HeilM-RL_2025-05-15_iK-2025-08-05.txt", "abschnitt": "§ 28 Behandlungsziel und Verordnungsvoraussetzungen", "bis": "§ 28a Zusammenarbeit", "zitat": "Für jeden zu behandelnden Nagel ist jeweils eine Verordnung auszustellen" }
+      ]
+    },
+    {
+      "angabe": "Anlage 1c V.1",
+      "pruefungen": [
+        { "datei": "wissensbank/podologie/20250617_Podologie_Anlage_1c_Leistungsbeschreibung.txt", "abschnitt": "V.1 Aufschlag für besonderen Aufwand", "zitat": "Die Behandlung von Kindern bis 14 Jahren oder von Patienten mit Unguis incarnatus in den Stadien 2 bis 3 kann einen höheren Aufwand erfordern" },
+        { "datei": "wissensbank/podologie/20250617_Podologie_Anlage_1c_Leistungsbeschreibung.txt", "abschnitt": "V.1 Aufschlag für besonderen Aufwand", "zitat": "Je Termin kann diese Position bis zu 2-mal abgerechnet werden" }
+      ]
+    },
+    {
+      "angabe": "Anlage 3 lit. c",
+      "pruefungen": [
+        { "datei": "wissensbank/podologie/20250617_Podologie_Anlage_3_Lesefassung.txt", "abschnitt": "c) Hausbesuch", "bis": "d) Therapiebericht", "zitat": "Ein Hausbesuch kann nur abgerechnet werden, wenn das Feld „Ja“ angekreuzt ist" }
+      ]
+    },
+    {
+      "angabe": "SGB V § 32 Abs. 1b",
+      "extern": {
+        "url": "https://www.gesetze-im-internet.de/sgb_5/__32.html",
+        "geprueft_am": "2026-12-02",
+        "zitat": "Verordnungen, die über die in der Richtlinie des Gemeinsamen Bundesausschusses ... geregelte orientierende Behandlungsmenge hinausgehen, bedürfen keiner Genehmigung durch die Krankenkasse."
+      }
+    },
+    {
+      "angabe": "§ 32 Abs. 2 in Verbindung mit § 61 SGB V",
+      "extern": {
+        "url": "https://www.gesetze-im-internet.de/sgb_5/__32.html",
+        "geprueft_am": "2026-12-02",
+        "zitat": "Versicherte, die das achtzehnte Lebensjahr vollendet haben, haben zu den Kosten der Heilmittel als Zuzahlung den sich nach § 61 Satz 3 ergebenden Betrag ... zu leisten."
+      }
+    }
+  ]
+}
