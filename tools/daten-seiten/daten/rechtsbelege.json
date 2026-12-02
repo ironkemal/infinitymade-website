@@ -84,6 +84,14 @@
         "geprueft_am": "2026-12-02",
         "zitat": "Versicherte, die das achtzehnte Lebensjahr vollendet haben, haben zu den Kosten der Heilmittel als Zuzahlung den sich nach § 61 Satz 3 ergebenden Betrag ... zu leisten."
       }
+    },
+    {
+      "angabe": "Vertrag § 8 Abs. 2",
+      "extern": {
+        "url": "https://www.gkv-spitzenverband.de/media/dokumente/krankenversicherung/ambulante-leistungen/heilmittel/vertraege-125abs1/physiotherapie/20220331-vertrag-lesefassung-stand-04-04-2022-telemedizinische-leistungen-physiotherapie.pdf",
+        "geprueft_am": "2026-12-02",
+        "zitat": "Der auf der Verordnung angegebene Status ist für den Leistungserbringer und die Krankenkasse bindend. Dies gilt nicht, wenn eine zum jeweiligen Leistungszeitpunkt gültige Befreiungsbescheinigung der zuständigen Krankenkasse vorgelegt wird."
+      }
     }
   ]
 }
