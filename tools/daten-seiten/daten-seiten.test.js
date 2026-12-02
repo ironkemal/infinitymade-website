@@ -15,8 +15,11 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import {
+  BEREICH_REIHENFOLGE,
   erzeugeSeitenModelle,
+  formatiereZweitcodes,
   ladeAlleSeiten,
+  ladeIcd10TitelSelektiv,
   standardQuellenPfade,
 } from './quellen.mjs';
 import {
@@ -27,8 +30,11 @@ import {
   renderSeite,
 } from './render.mjs';
 import {
+  baueSitemapXml,
+  escapeXml,
   fuehreLaufAus,
   pruefeQuellenHashes,
+  sha256Datei,
   waehleTagesfreigabe,
 } from './freigabe.mjs';
 
@@ -40,7 +46,18 @@ const VERBOTENE_WOERTER = [
   /abrechnen\s+Sie/i,
   /Mit\s+Praxura\s+abrechnen/i,
   /n8n/i,
+  /Regelbehandlungszeit/i,
+  /Heilmittelabrechnung\s+mit\s+Praxura/i,
 ];
+
+function fixtureResolvePositionsnummer(templateOrCode, abrechnungscode = '22') {
+  const prefixMap = { '21': '1', '22': '2', '27': '6', '28': '8' };
+  const prefix = prefixMap[abrechnungscode];
+  if (!prefix) throw new Error(`Unbekannter Abrechnungscode: ${abrechnungscode}`);
+  if (/^\d+$/.test(templateOrCode)) return templateOrCode;
+  if (/^X\d{4}$/.test(templateOrCode)) return prefix + templateOrCode.slice(1);
+  return templateOrCode;
+}
 
 /**
  * Prüft alle rechtlichen und technischen Pflichtvorgaben auf einer gerenderten HTML-Seite.
@@ -70,7 +87,7 @@ function pruefeHtmlPflichten(html, { erwartetUrl, istPreisseite = false, istIcdS
     .replaceAll('&#39;', "'")
     .replaceAll('&lt;', '<')
     .replaceAll('&gt;', '>');
-  assert.ok(descDecoded.length <= 155, `Meta-Description zu lang (${descDecoded.length})`);
+  assert.ok(descDecoded.length <= 155, `Meta-Description zu lang (${descDecoded.length}) für ${erwartetUrl}`);
 
   // Keine externen Skripte, keine Inline-Event-Handler
   assert.doesNotMatch(html, /<script[^>]+src="https?:/i, 'Externes Script verboten');
@@ -78,9 +95,9 @@ function pruefeHtmlPflichten(html, { erwartetUrl, istPreisseite = false, istIcdS
 
   // Verbotene Wörter (inkl. "amtlich" außerhalb von "Keine amtliche Fassung")
   const ohneAusnahme = html.replaceAll('Keine amtliche Fassung', '');
-  assert.doesNotMatch(ohneAusnahme, /amtlich/i, 'Verbotenes Wort „amtlich" außerhalb der Ausnahme');
+  assert.doesNotMatch(ohneAusnahme, /amtlich/i, `Verbotenes Wort „amtlich" außerhalb der Ausnahme auf ${erwartetUrl}`);
   for (const muster of VERBOTENE_WOERTER) {
-    assert.doesNotMatch(html, muster, `Verbotenes Wort gefunden: ${muster}`);
+    assert.doesNotMatch(html, muster, `Verbotenes Wort gefunden (${muster}) auf ${erwartetUrl}`);
   }
 
   // JSON-LD vollständig parsebar
@@ -104,6 +121,8 @@ function pruefeHtmlPflichten(html, { erwartetUrl, istPreisseite = false, istIcdS
       html.includes('Maßgeblich ist ausschließlich die Vergütungsvereinbarung (Anlage 2 zum Vertrag nach § 125 SGB V).'),
       'Vergütungsvereinbarungs-Hinweis auf Preisseite fehlt'
     );
+    assert.equal(html.includes('Stand 01.07.2026'), false, 'Preisstammdatei-Stand darf nicht erscheinen');
+    assert.equal(html.includes('Preisstammdatei'), false, 'Preisstammdatei darf nicht als Quelle erscheinen');
   }
 
   if (istIcdSeite) {
@@ -151,7 +170,9 @@ function erstelleFixtureRohdaten() {
     diagnosegruppen: {
       _meta: {
         abgleich_am: '2026-12-01',
-        quelle: 'Heilmittel-Richtlinie, Anlage 1 Heilmittelkatalog',
+        quelle: 'Heilmittel-Richtlinie (HeilM-RL), Zweiter Teil: Heilmittelkatalog',
+        stand: '2025-05-15',
+        gueltig_ab: '2025-08-05',
         quellen_hashes: {},
       },
       gruppen: [
@@ -167,6 +188,32 @@ function erstelleFixtureRohdaten() {
           frequenzempfehlung: 'alle 4 bis 6 Wochen',
           besonderheiten: 'Nur Wagner-Stadium 0.',
           zeilen: '10-40',
+        },
+        {
+          bereich: 'podologie',
+          code: 'UI1',
+          bezeichnung: 'Unguis incarnatus Stadium 1',
+          leitsymptomatik: [{ buchstabe: 'a', text: 'Eingewachsener Zehennagel' }],
+          heilmittel_vorrangig: ['Nagelkorrekturspange'],
+          heilmittel_ergaenzend: [],
+          hoechstmenge_je_vo: 8,
+          orientierende_behandlungsmenge: 8,
+          frequenzempfehlung: 'alle 4 bis 8 Wochen',
+          besonderheiten: null,
+          zeilen: '41-45',
+        },
+        {
+          bereich: 'podologie',
+          code: 'UI2',
+          bezeichnung: 'Unguis incarnatus Stadium 2 oder 3',
+          leitsymptomatik: [{ buchstabe: 'a', text: 'Eingewachsener Zehennagel mit Entzündung' }],
+          heilmittel_vorrangig: ['Nagelkorrekturspange'],
+          heilmittel_ergaenzend: [],
+          hoechstmenge_je_vo: 4,
+          orientierende_behandlungsmenge: 8,
+          frequenzempfehlung: 'alle 4 bis 8 Wochen',
+          besonderheiten: null,
+          zeilen: '46-49',
         },
         {
           bereich: 'physio',
@@ -189,10 +236,24 @@ function erstelleFixtureRohdaten() {
           heilmittel_vorrangig: ['Krankengymnastik'],
           heilmittel_ergaenzend: [],
           hoechstmenge_je_vo: 6,
-          orientierende_behandlungsmenge: 18,
+          orientierende_behandlungsmenge:
+            'bis zu 18 Einheiten; bis zu 50 Einheiten längstens bis zur Vollendung des 18. Lebensjahres',
           frequenzempfehlung: '1-3 x wöchentlich',
           besonderheiten: null,
           zeilen: '91-120',
+        },
+        {
+          bereich: 'physio',
+          code: 'PN',
+          bezeichnung: 'Periphere Nervenläsionen Muskelerkrankungen',
+          leitsymptomatik: [{ buchstabe: 'a', text: 'Lähmungen' }],
+          heilmittel_vorrangig: ['Krankengymnastik'],
+          heilmittel_ergaenzend: [],
+          hoechstmenge_je_vo: 10,
+          orientierende_behandlungsmenge: 30,
+          frequenzempfehlung: '1-3 x wöchentlich',
+          besonderheiten: null,
+          zeilen: '121-129',
         },
         {
           bereich: 'ergo',
@@ -238,6 +299,17 @@ function erstelleFixtureRohdaten() {
           diagnose: 'Spondylitis ankylosans: Mehrere Lokalisationen der Wirbelsäule',
           second_icd: null,
         },
+        'M47.9-': {
+          icd: 'M47.9-',
+          diagnosegruppen: ['WS'],
+          physio: true,
+          ergo: false,
+          stimm: false,
+          hinweis: 'längstens 6 Monate nach Akutereignis',
+          diagnose: 'Spondylose, nicht näher bezeichnet',
+          second_icd: 'G99.2',
+          second_icds: ['G99.2', 'G55.2'],
+        },
         'B94.1': {
           icd: 'B94.1',
           diagnosegruppen: ['ST1'],
@@ -250,15 +322,26 @@ function erstelleFixtureRohdaten() {
         },
       },
       blanko_physio_shoulder: {
+        'M24.21': {
+          diagnosegruppe: 'EX',
+          diagnose: 'Sonstige Gelenkknorpelschädigungen: Oberarm [Humerus, Ellenbogengelenk]',
+          second_icd: null,
+        },
+        'M24.41': {
+          diagnosegruppe: 'EX',
+          diagnose: 'Habituelle Luxation und Subluxation eines Gelenkes: Schulterregion',
+          second_icd: null,
+          second_icds: [null, 'Z98.88'],
+        },
+        'T84.10': {
+          diagnosegruppe: 'EX',
+          diagnose: 'Mechanische Komplikation durch eine interne Osteosynthesevorrichtung an Extremitätenknochen:',
+          second_icd: null,
+        },
         'M75.1': {
           diagnosegruppe: 'EX',
           diagnose: 'Läsionen der Rotatorenmanschette',
           second_icd: null,
-        },
-        'Z96.60': {
-          diagnosegruppe: 'EX',
-          diagnose: 'Vorhandensein von orthopädischen Gelenkimplantaten',
-          second_icd: 'Z98.88',
         },
       },
     },
@@ -275,6 +358,30 @@ function erstelleFixtureRohdaten() {
           gueltig_ab: '2025-07-01',
           gueltig_bis: '2026-06-30',
         },
+        {
+          hpnr: '78210',
+          label: 'Anpassung Ross-Fraser-Spange (einteilig)',
+          diagnosegruppen: ['UI1', 'UI2'],
+          preis: 99.04,
+          zuzahlung: 9.9,
+          dauer: '90',
+          gueltig_ab: '2025-07-01',
+          gueltig_bis: '2025-09-30',
+          deprecated: true,
+          ersetzt_durch: '78610',
+          ungueltig_ab: '2025-10-01',
+        },
+        {
+          hpnr: '78610',
+          label: 'Nagelspangenbehandlung',
+          diagnosegruppen: ['UI1', 'UI2'],
+          preis: 55.9,
+          zuzahlung: 5.59,
+          dauer: '45',
+          gueltig_ab: '2025-10-01',
+          gueltig_bis: '2026-06-30',
+          notiz: 'Ersetzt alle alten Nagelspange-Codes.',
+        },
       ],
       PODOLOGIE_POSITIONS_2026: [
         {
@@ -287,10 +394,83 @@ function erstelleFixtureRohdaten() {
           gueltig_ab: '2026-07-01',
           gueltig_bis: '9999-12-31',
         },
+        {
+          hpnr: '78210',
+          label: 'Anpassung Ross-Fraser-Spange (einteilig)',
+          diagnosegruppen: ['UI1', 'UI2'],
+          preis: 101.65,
+          zuzahlung: 10.17,
+          dauer: '90',
+          gueltig_ab: '2026-07-01',
+          gueltig_bis: '9999-12-31',
+          deprecated: true,
+          ungueltig_ab: '2025-10-01',
+        },
+        {
+          hpnr: '78510',
+          label: 'Kontrolle Sitz- und Passgenauigkeit',
+          diagnosegruppen: ['UI1', 'UI2'],
+          preis: 17.64,
+          zuzahlung: 1.76,
+          dauer: '15',
+          gueltig_ab: '2026-07-01',
+          gueltig_bis: '9999-12-31',
+        },
+        {
+          hpnr: '78530',
+          label: 'Therapiebericht UI 2',
+          diagnosegruppen: ['UI2'],
+          preis: 17.33,
+          zuzahlung: null,
+          dauer: '15',
+          gueltig_ab: '2026-07-01',
+          gueltig_bis: '9999-12-31',
+        },
+        {
+          hpnr: '78610',
+          label: 'Nagelspangenbehandlung',
+          diagnosegruppen: ['UI1', 'UI2'],
+          preis: 57.2,
+          zuzahlung: 5.72,
+          dauer: '45',
+          gueltig_ab: '2026-07-01',
+          gueltig_bis: '9999-12-31',
+        },
+        {
+          hpnr: '78620',
+          label: 'Aufschlag für besonderen Aufwand',
+          diagnosegruppen: ['UI1', 'UI2'],
+          preis: 17.33,
+          zuzahlung: 1.73,
+          dauer: '+15',
+          gueltig_ab: '2026-07-01',
+          gueltig_bis: '9999-12-31',
+        },
+        {
+          hpnr: '79933',
+          label: 'Hausbesuch (ärztl. verordnet), inkl. Wegegeld',
+          diagnosegruppen: ['DF', 'UI1', 'UI2'],
+          preis: 25.54,
+          zuzahlung: 2.55,
+          dauer: null,
+          gueltig_ab: '2026-07-01',
+          gueltig_bis: '9999-12-31',
+        },
+        {
+          hpnr: '79934',
+          label: 'Hausbesuch in soz. Einrichtung, inkl. Wegegeld',
+          diagnosegruppen: ['DF', 'UI1', 'UI2'],
+          preis: 16.66,
+          zuzahlung: 1.67,
+          dauer: null,
+          gueltig_ab: '2026-07-01',
+          gueltig_bis: '9999-12-31',
+        },
       ],
     },
     physio: {
       PREISSTAND: '01-01-26',
+      resolvePositionsnummer: fixtureResolvePositionsnummer,
       PHYSIO_PREISFENSTER: [
         {
           gueltig_ab: '2026-01-01',
@@ -311,7 +491,7 @@ function erstelleFixtureRohdaten() {
   };
 }
 
-test('escapeHtml escaped <, >, &, " und \' zuverlässig', () => {
+test('escapeHtml und escapeXml escapen Sonderzeichen zuverlässig', () => {
   assert.equal(
     escapeHtml(`<script a="1" b='2'>&</script>`),
     '&lt;script a=&quot;1&quot; b=&#39;2&#39;&gt;&amp;&lt;/script&gt;'
@@ -319,6 +499,11 @@ test('escapeHtml escaped <, >, &, " und \' zuverlässig', () => {
   assert.equal(escapeHtml(null), '');
   assert.equal(escapeHtml(undefined), '');
   assert.equal(escapeHtml(42), '42');
+
+  assert.equal(
+    escapeXml(`<url a="1" b='2'>&</url>`),
+    '&lt;url a=&quot;1&quot; b=&apos;2&apos;&gt;&amp;&lt;/url&gt;'
+  );
 });
 
 test('renderJsonLd escaped < als \\u003c und bleibt valides JSON', () => {
@@ -329,7 +514,55 @@ test('renderJsonLd escaped < als \\u003c und bleibt valides JSON', () => {
   assert.equal(JSON.parse(inner).name, 'Test </script><tag>');
 });
 
-test('Tagesauswahl: Rotation, Auffüllen, Reihenfolge und Idempotenz am selben Tag', () => {
+test('Pre-Start-Gate: vor plan.start werden 0 Seiten freigegeben und leere Sitemap bleibt stabil', () => {
+  const seiten = erzeugeSeitenModelle(erstelleFixtureRohdaten(), { heute: '2026-12-02' });
+  const plan = {
+    start: '2026-12-03',
+    genel_pro_tag: 10,
+    bereich_pro_tag: 10,
+    rotation: ['podologie', 'physio', 'ergo', 'logo'],
+    auffuellen: true,
+  };
+
+  const vorStart = waehleTagesfreigabe({ seiten, plan, freigegeben: {}, heute: '2026-12-02' });
+  assert.equal(vorStart.neu.length, 0);
+  assert.equal(vorStart.tagesbereich, null);
+  assert.equal(vorStart.tagIndex, -1);
+
+  const xmlTagA = baueSitemapXml({
+    freigegebeneSeiten: [],
+    freigegeben: {},
+    heute: '2026-12-01',
+    planStart: plan.start,
+  });
+  const xmlTagB = baueSitemapXml({
+    freigegebeneSeiten: [],
+    freigegeben: {},
+    heute: '2026-12-02',
+    planStart: plan.start,
+  });
+  assert.equal(xmlTagA, xmlTagB, 'Leere Sitemap darf ihr <lastmod> nicht täglich wechseln');
+  assert.ok(xmlTagA.includes('<lastmod>2026-12-03</lastmod>'));
+
+  // XML-Escaping in Sitemap prüfen
+  const xmlEsc = baueSitemapXml({
+    freigegebeneSeiten: [
+      {
+        slug: 'allgemein/a&b',
+        url: '/daten/allgemein/a&b<c>.html',
+        kategorie: 'genel',
+        familie: 'vergleich',
+        abgleich_am: '2026-12-03',
+      },
+    ],
+    freigegeben: { 'allgemein/a&b': '2026-12-03' },
+    heute: '2026-12-03',
+    planStart: '2026-12-03',
+  });
+  assert.ok(xmlEsc.includes('a&amp;b&lt;c&gt;.html'));
+});
+
+test('Tagesauswahl: Rotation, Auffüllen, Priorität und Idempotenz am selben Tag', () => {
   const dummy = (kategorie, familie, nr) => ({
     slug: `${kategorie}/${familie}-${nr}`,
     url: `/daten/${kategorie}/${familie}-${nr}.html`,
@@ -357,7 +590,6 @@ test('Tagesauswahl: Rotation, Auffüllen, Reihenfolge und Idempotenz am selben T
     auffuellen: true,
   };
 
-  // Tag 0 (2026-12-03): Tagesbereich podologie, Budget = 4 (1 genel + 2 podo + 1 physio aufgefüllt)
   const freigegeben = {};
   const tag0 = waehleTagesfreigabe({ seiten, plan, freigegeben, heute: '2026-12-03' });
   assert.equal(tag0.tagesbereich, 'podologie');
@@ -368,26 +600,19 @@ test('Tagesauswahl: Rotation, Auffüllen, Reihenfolge und Idempotenz am selben T
   );
 
   for (const s of tag0.neu) freigegeben[s.slug] = '2026-12-03';
+  assert.equal(waehleTagesfreigabe({ seiten, plan, freigegeben, heute: '2026-12-03' }).neu.length, 0);
 
-  // Idempotenz: zweiter Lauf am selben Tag gibt nichts Neues frei
-  const tag0Wiederholt = waehleTagesfreigabe({ seiten, plan, freigegeben, heute: '2026-12-03' });
-  assert.equal(tag0Wiederholt.neu.length, 0);
-
-  // Tag 1 (2026-12-04): Tagesbereich physio, genel leer -> alle 4 aus Rotation (2 physio + 1 ergo + 1 logo)
   const tag1 = waehleTagesfreigabe({ seiten, plan, freigegeben, heute: '2026-12-04' });
   assert.equal(tag1.tagesbereich, 'physio');
-  assert.equal(tag1.neu.length, 4);
   assert.deepEqual(
     tag1.neu.map(s => s.slug),
     ['physio/diagnosegruppe-2', 'physio/lhb-1', 'ergo/diagnosegruppe-1', 'logo/diagnosegruppe-1']
   );
 
-  // Rotation Tag 2 = ergo, Tag 3 = logo, Tag 4 = podologie
   assert.equal(waehleTagesfreigabe({ seiten, plan, freigegeben: {}, heute: '2026-12-05' }).tagesbereich, 'ergo');
   assert.equal(waehleTagesfreigabe({ seiten, plan, freigegeben: {}, heute: '2026-12-06' }).tagesbereich, 'logo');
   assert.equal(waehleTagesfreigabe({ seiten, plan, freigegeben: {}, heute: '2026-12-07' }).tagesbereich, 'podologie');
 
-  // Ohne Auffüllen: genel (1) + nur Tagesbereich podologie (2) = 3, kein Überlauf nach physio
   const ohneAuffuellen = waehleTagesfreigabe({
     seiten,
     plan: { ...plan, auffuellen: false },
@@ -400,18 +625,229 @@ test('Tagesauswahl: Rotation, Auffüllen, Reihenfolge und Idempotenz am selben T
   );
 });
 
-test('Bremse: geänderter Quellen-Hash stoppt nur die betroffene Familie', () => {
+test('Erster Podologie-Tag: 5 priorisierte Positionen im ersten 10er-Block, 78210–78400 ausgeschlossen, 78510 erhalten, UI1/UI2 nur wenn freigegeben', () => {
+  const roh = erstelleFixtureRohdaten();
+  // Ergänze NF, QF damit 5 Podologie-Diagnosegruppen vorhanden sind (wie in Echt)
+  roh.diagnosegruppen.gruppen.push(
+    {
+      bereich: 'podologie',
+      code: 'NF',
+      bezeichnung: 'Neuropathisches Fußsyndrom',
+      leitsymptomatik: [{ buchstabe: 'a', text: 'Hyperkeratose' }],
+      heilmittel_vorrangig: ['Podologische Komplexbehandlung'],
+      heilmittel_ergaenzend: [],
+      hoechstmenge_je_vo: 6,
+      orientierende_behandlungsmenge: null,
+      frequenzempfehlung: 'alle 4 bis 6 Wochen',
+      besonderheiten: null,
+      zeilen: '1-5',
+    },
+    {
+      bereich: 'podologie',
+      code: 'QF',
+      bezeichnung: 'Querschnittsyndrom',
+      leitsymptomatik: [{ buchstabe: 'a', text: 'Hyperkeratose' }],
+      heilmittel_vorrangig: ['Podologische Komplexbehandlung'],
+      heilmittel_ergaenzend: [],
+      hoechstmenge_je_vo: 6,
+      orientierende_behandlungsmenge: null,
+      frequenzempfehlung: 'alle 4 bis 6 Wochen',
+      besonderheiten: null,
+      zeilen: '6-9',
+    }
+  );
+
+  const seiten = erzeugeSeitenModelle(roh, { heute: '2026-12-03' });
+  assert.equal(seiten.some(s => s.slug === 'podologie/positionsnummer-78210'), false, '78210 darf keine Einzelseite sein');
+  assert.ok(seiten.some(s => s.slug === 'podologie/positionsnummer-78510'), '78510 muss erhalten bleiben');
+
+  const plan = {
+    start: '2026-12-03',
+    genel_pro_tag: 0,
+    bereich_pro_tag: 10,
+    rotation: ['podologie', 'physio', 'ergo', 'logo'],
+    auffuellen: false,
+  };
+  const tag0 = waehleTagesfreigabe({ seiten, plan, freigegeben: {}, heute: '2026-12-03' });
+  const slugsTag0 = tag0.neu.map(s => s.slug);
+  assert.equal(slugsTag0.length, 10);
+  for (const prio of ['78610', '78620', '78530', '79933', '79934']) {
+    assert.ok(
+      slugsTag0.includes(`podologie/positionsnummer-${prio}`),
+      `Priorisierte Position ${prio} muss im ersten 10er-Block Podologie erscheinen`
+    );
+  }
+
+  // UI2 verweist auf 78610/78620/78530 nur wenn freigegeben
+  const ui2 = seiten.find(s => s.slug === 'podologie/diagnosegruppe-ui2');
+  const p78610 = seiten.find(s => s.slug === 'podologie/positionsnummer-78610');
+  const p78620 = seiten.find(s => s.slug === 'podologie/positionsnummer-78620');
+  const p78530 = seiten.find(s => s.slug === 'podologie/positionsnummer-78530');
+
+  const htmlNurUi2 = renderSeite(ui2, { freigegebeneMap: new Map([[ui2.slug, ui2]]) });
+  assert.equal(htmlNurUi2.includes(p78610.url), false);
+  assert.equal(htmlNurUi2.includes(p78530.url), false);
+
+  const htmlMitFreigabe = renderSeite(ui2, {
+    freigegebeneMap: new Map([
+      [ui2.slug, ui2],
+      [p78610.slug, p78610],
+      [p78620.slug, p78620],
+      [p78530.slug, p78530],
+    ]),
+  });
+  assert.ok(htmlMitFreigabe.includes(p78610.url));
+  assert.ok(htmlMitFreigabe.includes(p78620.url));
+  assert.ok(htmlMitFreigabe.includes(p78530.url));
+});
+
+test('Lexikalische Preisfenster: Schnittmenge schlägt offenes p.gueltig_bis (preise_autoupdate) und schließt deprecated aus', () => {
+  const roh = erstelleFixtureRohdaten();
+  roh.podologie = {
+    PODOLOGIE_PREISFENSTER: [
+      {
+        gueltig_ab: '2026-07-01',
+        gueltig_bis: '2027-06-30',
+        positionen: [
+          {
+            hpnr: '78010',
+            label: 'Podologische Behandlung (klein)',
+            diagnosegruppen: ['DF'],
+            preis: 36.1,
+            zuzahlung: 3.61,
+            dauer: '35',
+            gueltig_ab: '2026-07-01',
+            gueltig_bis: '9999-12-31', // bewusst offen wie nach preise_autoupdate
+          },
+        ],
+      },
+      {
+        gueltig_ab: '2027-07-01',
+        gueltig_bis: '9999-12-31',
+        positionen: [
+          {
+            hpnr: '78010',
+            label: 'Podologische Behandlung (klein)',
+            diagnosegruppen: ['DF'],
+            preis: 39.5,
+            zuzahlung: 3.95,
+            dauer: '35',
+            gueltig_ab: '2027-07-01',
+            gueltig_bis: '9999-12-31',
+          },
+          {
+            hpnr: '78999',
+            label: 'Abgekündigte Testposition',
+            diagnosegruppen: ['DF'],
+            preis: 12.0,
+            zuzahlung: 1.2,
+            dauer: '10',
+            gueltig_ab: '2027-07-01',
+            gueltig_bis: '9999-12-31',
+            deprecated: true,
+          },
+        ],
+      },
+    ],
+  };
+
+  const seiten2026 = erzeugeSeitenModelle(roh, { heute: '2026-12-03' });
+  const h2026 = renderSeite(seiten2026.find(s => s.slug === 'podologie/positionsnummer-78010'));
+  assert.ok(h2026.includes('36,10 €'));
+  assert.ok(h2026.includes('30.06.2027'));
+
+  const seiten2027 = erzeugeSeitenModelle(roh, { heute: '2027-07-01' });
+  const h2027 = renderSeite(seiten2027.find(s => s.slug === 'podologie/positionsnummer-78010'));
+  assert.ok(h2027.includes('39,50 €'), 'Neues Preisfenster 2027 muss aktiv sein');
+  assert.ok(h2027.includes('36,10 €'), 'Vorheriges Preisfenster 2026 muss als Historie erscheinen');
+
+  const depSeite = seiten2027.find(s => s.slug === 'podologie/positionsnummer-78999');
+  const hDep = renderSeite(depSeite);
+  assert.ok(hDep.includes('Derzeit keine gültige Preisangabe hinterlegt.'));
+  assert.equal(hDep.includes('12,00 €'), false);
+  const df2027 = seiten2027.find(s => s.slug === 'podologie/diagnosegruppe-df');
+  assert.equal(df2027.verwandt.includes('podologie/positionsnummer-78999'), false);
+});
+
+test('Direkte ICD-Alternativen (second_icds) sowie BfArM-ICD-2026-Titel via parseKodes und Fallback', async () => {
+  assert.deepEqual(formatiereZweitcodes({ second_icd: 'G99.2', second_icds: ['G99.2', 'G55.2'] }), {
+    text: 'G99.2 oder G55.2',
+    hatZweitcode: true,
+    hatOptional: false,
+  });
+  assert.deepEqual(formatiereZweitcodes({ second_icd: null, second_icds: [null, 'Z98.88'] }), {
+    text: 'ohne Zweitcode oder Z98.88',
+    hatZweitcode: true,
+    hatOptional: true,
+  });
+
+  // 1. Ohne BfArM-Datei: KBV-Texte für M24.21 und T84.10 dürfen NIE als ICD-Titel erscheinen
+  const rohOhneIcd = erstelleFixtureRohdaten();
+  const seitenOhne = erzeugeSeitenModelle(rohOhneIcd, { heute: '2026-12-03' });
+  const blankoOhne = renderSeite(
+    seitenOhne.find(s => s.slug === 'allgemein/blankoverordnung-physiotherapie-schulter-icd')
+  );
+  assert.equal(blankoOhne.includes('Ellenbogen'), false, 'Fehlerhafter KBV-Titel für M24.21 darf nicht erscheinen');
+  assert.equal(
+    blankoOhne.includes('an Extremitätenknochen:'),
+    false,
+    'Abgeschnittener KBV-Titel für T84.10 darf nicht erscheinen'
+  );
+  assert.ok(blankoOhne.includes('M24.21: Der in der KBV-Diagnoseliste abgedruckte Text'));
+  assert.ok(blankoOhne.includes('T84.10: Der Text ist in der KBV-Diagnoseliste unvollständig'));
+  assert.ok(blankoOhne.includes('ohne Zweitcode oder Z98.88'));
+
+  // 2. Mit BfArM-Fixture-Datei: selektiv über parseKodes geladen
+  const tmp = mkdtempSync(join(tmpdir(), 'praxura-icd-'));
+  try {
+    const icdPfad = join(tmp, 'icd10gm2026syst_kodes.txt');
+    const zeilen = [
+      '5;T;N;13;M20-M25;M24.21;M24.21;M2421;Krankheiten der Bänder: Schulterregion [Klavikula, Skapula, Akromioklavikular-, Schulter-, Sternoklavikulargelenk];;;;',
+      '5;T;N;19;T80-T88;T84.10;T84.10;T8410;Mechanische Komplikation durch eine interne Osteosynthesevorrichtung an Extremitätenknochen: Mehrere Lokalisationen;;;;',
+      '5;T;N;13;M70-M79;M75.1;M75.1;M751;Läsionen der Rotatorenmanschette;;;;',
+    ].join('\r\n');
+    writeFileSync(icdPfad, zeilen, 'utf8');
+
+    const titel = await ladeIcd10TitelSelektiv(icdPfad, ['M24.21', 'T84.10']);
+    assert.equal(
+      titel['M24.21'],
+      'Krankheiten der Bänder: Schulterregion [Klavikula, Skapula, Akromioklavikular-, Schulter-, Sternoklavikulargelenk]'
+    );
+    assert.equal(
+      titel['T84.10'],
+      'Mechanische Komplikation durch eine interne Osteosynthesevorrichtung an Extremitätenknochen: Mehrere Lokalisationen'
+    );
+    assert.equal('M75.1' in titel, false, 'Selektives Laden darf unangeforderte Codes nicht zurückgeben');
+
+    const seitenMit = erzeugeSeitenModelle({ ...rohOhneIcd, icd10Titel: titel }, { heute: '2026-12-03' });
+    const blankoMit = renderSeite(
+      seitenMit.find(s => s.slug === 'allgemein/blankoverordnung-physiotherapie-schulter-icd')
+    );
+    assert.ok(blankoMit.includes('Krankheiten der Bänder: Schulterregion'));
+    assert.ok(blankoMit.includes('Mehrere Lokalisationen'));
+    assert.equal(blankoMit.includes('Ellenbogen'), false);
+
+    // LHB M47.9- zeigt beide Zweitcodes
+    const lhbWs = renderSeite(seitenMit.find(s => s.slug === 'physiotherapie/langfristiger-heilmittelbedarf-ws'));
+    assert.ok(lhbWs.includes('G99.2 oder G55.2'));
+  } finally {
+    rmSync(tmp, { recursive: true, force: true });
+  }
+});
+
+test('Bremse: CRLF-Normalisierung, Manifest-Invariante, abgeleitete JSON-Änderung, Regelwerk-Hash und ICD-Blanko-Hash', () => {
   const tmp = mkdtempSync(join(tmpdir(), 'praxura-daten-bremse-'));
   try {
     const quelleTxt = join(tmp, 'heilmittel-rl.txt');
-    writeFileSync(quelleTxt, 'Ursprungstext V1', 'utf8');
-    const hashV1 = createHash('sha256').update('Ursprungstext V1').digest('hex');
+    writeFileSync(quelleTxt, 'Zeile 1\r\nZeile 2\r\n', 'utf8');
+    const hashLf = createHash('sha256').update('Zeile 1\nZeile 2\n', 'utf8').digest('hex');
+    assert.equal(sha256Datei(quelleTxt), hashLf, 'CRLF und LF müssen denselben SHA-256 ergeben');
 
     const dgPfad = join(tmp, 'diagnosegruppen-geprueft.json');
     const dgDaten = {
       _meta: {
         abgleich_am: '2026-12-01',
-        quellen_hashes: { 'heilmittel-rl.txt': hashV1 },
+        quellen_hashes: { 'heilmittel-rl.txt': hashLf },
       },
       gruppen: [],
     };
@@ -419,55 +855,108 @@ test('Bremse: geänderter Quellen-Hash stoppt nur die betroffene Familie', () =>
 
     const katPfad = join(tmp, 'katalog.json');
     writeFileSync(katPfad, '{"lhb_bvb":{}}', 'utf8');
-    const katHash = createHash('sha256').update('{"lhb_bvb":{}}').digest('hex');
 
-    // Unverändert: nichts gestoppt
-    const ok = pruefeQuellenHashes({
+    const icdPfad = join(tmp, 'icd10.txt');
+    writeFileSync(icdPfad, '5;T;N;13;M20-M25;M24.21;M24.21;M2421;Titel;;;;\n', 'utf8');
+
+    const regelPfad = join(tmp, 'regelwerk-meta.json');
+    writeFileSync(regelPfad, '{"zuzahlung":{"satz_prozent":10}}\n', 'utf8');
+
+    const pfade = {
+      diagnosegruppen: dgPfad,
+      katalog: katPfad,
+      icd10: icdPfad,
+      regelwerk: regelPfad,
+    };
+
+    // Erstlauf setzt Ausgangs-Hashes für Manifest, JSON, Katalog, ICD und Regelwerk
+    const lauf1 = pruefeQuellenHashes({
       rootDir: tmp,
       rohdaten: { diagnosegruppen: dgDaten },
-      pfade: { diagnosegruppen: dgPfad, katalog: katPfad },
-      gespeicherteHashes: { katalog: katHash },
+      pfade,
+      gespeicherteHashes: {},
     });
-    assert.equal(ok.gestoppteFamilien.size, 0);
+    assert.equal(lauf1.gestoppteFamilien.size, 0);
+    assert.ok(lauf1.neueHashes.diagnosegruppen);
+    assert.equal(lauf1.neueHashes['heilmittel-rl.txt'], hashLf);
+    assert.ok(lauf1.neueHashes.icd10);
+    assert.ok(lauf1.neueHashes.regelwerk);
 
-    // Quelldatei der Diagnosegruppen ändern -> diagnosegruppen gestoppt, katalog läuft weiter
-    writeFileSync(quelleTxt, 'Geänderter Text V2', 'utf8');
-    const stop1 = pruefeQuellenHashes({
+    // 1. Direkte Änderung an abgeleiteter JSON -> diagnosegruppen stoppt (auch bei unveränderter Quelle!)
+    const dgManipuliert = { ...dgDaten, gruppen: [{ code: 'WS' }] };
+    writeFileSync(dgPfad, JSON.stringify(dgManipuliert), 'utf8');
+    const stopJson = pruefeQuellenHashes({
+      rootDir: tmp,
+      rohdaten: { diagnosegruppen: dgManipuliert },
+      pfade,
+      gespeicherteHashes: lauf1.neueHashes,
+    });
+    assert.ok(stopJson.gestoppteFamilien.has('diagnosegruppen'));
+    assert.equal(stopJson.gestoppteFamilien.has('katalog'), false);
+
+    // Zurücksetzen
+    writeFileSync(dgPfad, JSON.stringify(dgDaten), 'utf8');
+
+    // 2. Änderung an geprüfter Quelle ohne neues pruefen.mjs -> Manifest-Fehler, nicht einfach übergehbar
+    writeFileSync(quelleTxt, 'Geänderter Text V2\n', 'utf8');
+    const stopManifest = pruefeQuellenHashes({
       rootDir: tmp,
       rohdaten: { diagnosegruppen: dgDaten },
-      pfade: { diagnosegruppen: dgPfad, katalog: katPfad },
-      gespeicherteHashes: { katalog: katHash },
+      pfade,
+      gespeicherteHashes: lauf1.neueHashes,
     });
-    assert.ok(stop1.gestoppteFamilien.has('diagnosegruppen'));
-    assert.equal(stop1.gestoppteFamilien.has('katalog'), false);
-    assert.ok(stop1.meldungen.includes('gestoppt: diagnosegruppen – Quelle geändert, bitte prüfen'));
+    assert.ok(stopManifest.gestoppteFamilien.has('diagnosegruppen'));
+    assert.ok(stopManifest.manifestFehler.has('diagnosegruppen'));
+    assert.equal(stopManifest.aktuelleHashes['heilmittel-rl.txt'], hashLf, 'Ungeprüfter Hash darf nicht bestätigt werden');
 
-    // Katalog ändern -> katalog ebenfalls gestoppt
-    writeFileSync(katPfad, '{"lhb_bvb":{"A00":{}}}', 'utf8');
-    const stop2 = pruefeQuellenHashes({
+    // 3. Nach erneutem pruefen.mjs (Manifest passt wieder zur Platte): stoppt noch bis Bestätigung, dann bestätigbar
+    const hashV2 = sha256Datei(quelleTxt);
+    const dgNeu = { _meta: { abgleich_am: '2026-12-02', quellen_hashes: { 'heilmittel-rl.txt': hashV2 } }, gruppen: [] };
+    writeFileSync(dgPfad, JSON.stringify(dgNeu), 'utf8');
+    const stopNachPruefen = pruefeQuellenHashes({
       rootDir: tmp,
-      rohdaten: { diagnosegruppen: dgDaten },
-      pfade: { diagnosegruppen: dgPfad, katalog: katPfad },
-      gespeicherteHashes: { katalog: katHash },
+      rohdaten: { diagnosegruppen: dgNeu },
+      pfade,
+      gespeicherteHashes: lauf1.neueHashes,
     });
-    assert.ok(stop2.gestoppteFamilien.has('katalog'));
-    assert.ok(stop2.meldungen.includes('gestoppt: katalog – Quelle geändert, bitte prüfen'));
+    assert.ok(stopNachPruefen.gestoppteFamilien.has('diagnosegruppen'));
+    assert.equal(stopNachPruefen.manifestFehler.size, 0);
+    assert.equal(stopNachPruefen.aktuelleHashes['heilmittel-rl.txt'], hashV2);
+
+    // 4. ICD-Datei ändern -> stoppt NUR blanko, NICHT katalog
+    writeFileSync(icdPfad, '5;T;N;13;M20-M25;M24.21;M24.21;M2421;Neuer Titel;;;;\n', 'utf8');
+    const stopIcd = pruefeQuellenHashes({
+      rootDir: tmp,
+      rohdaten: { diagnosegruppen: dgNeu },
+      pfade,
+      gespeicherteHashes: stopNachPruefen.aktuelleHashes,
+    });
+    assert.ok(stopIcd.gestoppteFamilien.has('blanko'));
+    assert.equal(stopIcd.gestoppteFamilien.has('katalog'), false);
+
+    // 5. Regelwerk ändern -> stoppt betroffene Familien
+    writeFileSync(regelPfad, '{"zuzahlung":{"satz_prozent":12}}\n', 'utf8');
+    const stopRegel = pruefeQuellenHashes({
+      rootDir: tmp,
+      rohdaten: { diagnosegruppen: dgNeu },
+      pfade,
+      gespeicherteHashes: stopNachPruefen.aktuelleHashes,
+    });
+    assert.ok(stopRegel.gestoppteFamilien.has('diagnosegruppen'));
+    assert.ok(stopRegel.gestoppteFamilien.has('hpnr_podologie'));
+    assert.ok(stopRegel.gestoppteFamilien.has('hpnr_physio'));
   } finally {
     rmSync(tmp, { recursive: true, force: true });
   }
 });
 
-test('Render: alle Seitenfamilien erfüllen rechtliche Pflichten, Preise, ICD-Trennung und CTA-Regeln', () => {
+test('Render: alle Seitenfamilien erfüllen rechtliche Pflichten, Preise, Zuzahlung, Dauer, ICD-Trennung und CTA-Regeln', () => {
   const rohdaten = erstelleFixtureRohdaten();
   const seiten = erzeugeSeitenModelle(rohdaten, { heute: '2026-12-03' });
   const alleMap = new Map(seiten.map(s => [s.slug, s]));
 
-  // Prüfe, dass alle erwarteten Familien erzeugt wurden
   const familien = new Set(seiten.map(s => s.familie));
-  assert.deepEqual(
-    [...familien].sort(),
-    ['blanko', 'diagnosegruppe', 'hpnr', 'lhb', 'vergleich']
-  );
+  assert.deepEqual([...familien].sort(), ['blanko', 'diagnosegruppe', 'hpnr', 'lhb', 'vergleich']);
 
   for (const s of seiten) {
     const html = renderSeite(s, { freigegebeneMap: alleMap });
@@ -479,70 +968,117 @@ test('Render: alle Seitenfamilien erfüllen rechtliche Pflichten, Preise, ICD-Tr
     });
   }
 
-  // Podologie-HPNR zeigt aktuellen 2026-Preis + 2025-Historie
-  const podoHpnr = seiten.find(s => s.slug === 'podologie/positionsnummer-78010');
-  assert.ok(podoHpnr);
-  const podoHtml = renderSeite(podoHpnr, { freigegebeneMap: alleMap });
-  assert.ok(podoHtml.includes('36,10 €'), 'Aktueller Preis 2026 fehlt');
-  assert.ok(podoHtml.includes('35,16 €'), 'Historischer Preis 2025 fehlt');
-  assert.ok(podoHtml.includes('/praxissoftware-podologie.html'), 'Podologie-Produktlink im CTA fehlt');
+  // DF voller Titel + "bis zu 6"
+  const dfHtml = renderSeite(seiten.find(s => s.slug === 'podologie/diagnosegruppe-df'), { freigegebeneMap: alleMap });
+  assert.ok(dfHtml.includes('Diabetisches Fußsyndrom – diabetische Neuropathie mit oder ohne Angiopathie – im Stadium Wagner 0'));
+  assert.ok(dfHtml.includes('bis zu 6'));
 
-  // Physio-HPNR löst X0501 zu 20501 auf
-  const physioHpnr = seiten.find(s => s.slug === 'physiotherapie/positionsnummer-20501');
-  assert.ok(physioHpnr);
-  const physioHtml = renderSeite(physioHpnr, { freigegebeneMap: alleMap });
+  // EX Freitext orientierende Menge ohne doppeltes "Einheiten"
+  const exHtml = renderSeite(seiten.find(s => s.slug === 'physiotherapie/diagnosegruppe-ex'), { freigegebeneMap: alleMap });
+  assert.equal(exHtml.includes('Lebensjahres Einheiten'), false);
+  assert.equal(exHtml.includes('Lebensjahres Behandlungseinheiten'), false);
+
+  // UI1 / UI2 Hinweise
+  const ui1Html = renderSeite(seiten.find(s => s.slug === 'podologie/diagnosegruppe-ui1'), { freigegebeneMap: alleMap });
+  assert.ok(ui1Html.includes('Maßgeblich ist der ICD-Schlüssel L60.0'));
+  assert.ok(ui1Html.includes('Eine Verordnung gilt für einen Zehennagel (HeilM-RL § 28 Abs. 1)'));
+  assert.ok(ui1Html.includes('bis zu 8'));
+
+  // Höchstmengen-Vergleich
+  const vergHtml = renderSeite(
+    seiten.find(s => s.slug === 'allgemein/hoechstmengen-heilmittel-diagnosegruppen'),
+    { freigegebeneMap: alleMap }
+  );
+  assert.ok(vergHtml.includes('aus vier Heilmittelbereichen'));
+  assert.ok(vergHtml.includes('Periphere Nervenläsionen / Muskelerkrankungen'));
+  assert.ok(vergHtml.includes('HeilM-RL § 7 Abs. 4, SGB V § 32 Abs. 1b'));
+  assert.ok(vergHtml.includes('HeilM-RL § 7 Abs. 6'));
+
+  // Podologie 78010: Zuzahlungstext, Historie, Quellenzeile
+  const p78010Html = renderSeite(seiten.find(s => s.slug === 'podologie/positionsnummer-78010'), { freigegebeneMap: alleMap });
+  assert.ok(p78010Html.includes('36,10 €'));
+  assert.ok(p78010Html.includes('35,16 €'));
+  assert.ok(p78010Html.includes('für Versicherte, die das 18. Lebensjahr vollendet haben'));
+  assert.ok(p78010Html.includes('10 % des Preises je Einheit (Anlage 2, nachrichtlich)'));
+  assert.ok(p78010Html.includes('Die 10 € fallen einmal je Verordnung an, nicht je Position.'));
+  assert.ok(p78010Html.includes('Vertrag § 8 Abs. 3'));
+  assert.ok(p78010Html.includes('§ 3 Preisvereinbarung ab dem 01.07.2026 (Historie: § 2, ab 01.07.2025)'));
+
+  // 78610: bisherige Positionen Tabelle + exakter Satz, keine verbotenen Formulierungen
+  const p78610Html = renderSeite(seiten.find(s => s.slug === 'podologie/positionsnummer-78610'), { freigegebeneMap: alleMap });
+  assert.ok(p78610Html.includes('Bisherige Positionen (Verordnungen bis 30.09.2025)'));
+  assert.ok(p78610Html.includes('78210'));
+  assert.ok(p78610Html.includes('Position der Nagelspangenbehandlung nach bisherigem Recht (§ 3a Vertrag, Anlage 1b).'));
+  assert.ok(p78610Html.includes('zweimal je Tag abgegeben'));
+  assert.equal(p78610Html.includes('ersetzt durch'), false);
+  assert.equal(p78610Html.includes('Ersetzt alle alten'), false);
+  assert.equal(p78610Html.includes('ungültig ab 01.10.2025'), false);
+
+  // 78620: Zeitaufschlag +15 Minuten
+  const p78620Html = renderSeite(seiten.find(s => s.slug === 'podologie/positionsnummer-78620'), { freigegebeneMap: alleMap });
+  assert.ok(p78620Html.includes('Zeitaufschlag'));
+  assert.ok(p78620Html.includes('+15 Minuten'));
+  assert.ok(p78620Html.includes('Anlage 1c V.1'));
+
+  // 78530: keine Zuzahlung impliziert
+  const p78530Html = renderSeite(seiten.find(s => s.slug === 'podologie/positionsnummer-78530'), { freigegebeneMap: alleMap });
+  assert.ok(p78530Html.includes('keine Zuzahlung'));
+  assert.equal(p78530Html.includes('10 €'), false, '78530 darf keine 10 € Zuzahlung implizieren');
+  assert.equal(p78530Html.includes('10 %'), false, '78530 darf keine 10 % Zuzahlung implizieren');
+
+  // 79933 & 79934: Hausbesuch-Hinweis
+  for (const hb of ['79933', '79934']) {
+    const hbHtml = renderSeite(seiten.find(s => s.slug === `podologie/positionsnummer-${hb}`), { freigegebeneMap: alleMap });
+    assert.ok(hbHtml.includes('Hausbesuch: Ja'));
+    assert.ok(hbHtml.includes('Anlage 3 lit. c'));
+  }
+
+  // Physio-HPNR: dynamische resolvePositionsnummer + exakte Fachquelle
+  const physioHtml = renderSeite(seiten.find(s => s.slug === 'physiotherapie/positionsnummer-20501'), { freigegebeneMap: alleMap });
   assert.ok(physioHtml.includes('29,63 €'));
-  assert.ok(physioHtml.includes('X0501'));
-  assert.ok(physioHtml.includes('/praxissoftware-physiotherapie.html'));
+  assert.ok(physioHtml.includes('X0501 (Präfix 2 = Physiotherapeut, 1 = Masseur, 6 = Krankenhaus, 8 = Kurort)'));
+  assert.ok(physioHtml.includes('Lesefassung gültig ab 01.01.2026, Abschnitt A (Vergütungsliste für Behandlungen ab 01.01.2026)'));
+  assert.ok(physioHtml.includes('Regelleistungszeit'));
 
-  // Preis außerhalb gültigen Zeitfensters -> Standardtext statt Preis
+  // LHB & Blanko dürfen generated_at_utc NICHT als abgleich_am ausgeben
+  const lhbWsHtml = renderSeite(seiten.find(s => s.slug === 'physiotherapie/langfristiger-heilmittelbedarf-ws'));
+  assert.equal(lhbWsHtml.includes('Zuletzt mit der Quelle abgeglichen am 13.11.2026'), false);
+  assert.equal(lhbWsHtml.includes('"dateModified": "2026-11-13"'), false);
+
+  // Preis außerhalb gültigen Zeitfensters -> Standardtext
   const vorGueltigkeit = erzeugeSeitenModelle(rohdaten, { heute: '2024-01-01' });
-  const podoOhnePreis = vorGueltigkeit.find(s => s.slug === 'podologie/positionsnummer-78010');
-  const ohnePreisHtml = renderSeite(podoOhnePreis);
+  const ohnePreisHtml = renderSeite(vorGueltigkeit.find(s => s.slug === 'podologie/positionsnummer-78010'));
   assert.ok(ohnePreisHtml.includes('Derzeit keine gültige Preisangabe hinterlegt.'));
   assert.equal(ohnePreisHtml.includes('36,10 €'), false);
 
-  // Hubs erfüllen ebenfalls alle Pflichten
+  // Hubs erfüllen alle Pflichten
   const gesamtHubHtml = renderGesamtHub(seiten);
   pruefeHtmlPflichten(gesamtHubHtml, { erwartetUrl: '/daten/index.html', ctaTyp: 'voll' });
+  assert.ok(gesamtHubHtml.includes('Praxura für Heilmittelpraxen'));
   const ergoHubHtml = renderBereichsHub('ergo', seiten);
   pruefeHtmlPflichten(ergoHubHtml, { erwartetUrl: '/daten/ergotherapie/index.html', ctaTyp: 'sanft' });
 });
 
-test('Verwandte Links verweisen ausschließlich auf freigegebene Seiten', () => {
-  const seiten = erzeugeSeitenModelle(erstelleFixtureRohdaten(), { heute: '2026-12-03' });
-  const wsSeite = seiten.find(s => s.slug === 'physiotherapie/diagnosegruppe-ws');
-  const wsLhb = seiten.find(s => s.slug === 'physiotherapie/langfristiger-heilmittelbedarf-ws');
-  const vergleich = seiten.find(s => s.slug === 'allgemein/hoechstmengen-heilmittel-diagnosegruppen');
-
-  assert.ok(wsSeite.verwandt.includes(wsLhb.slug));
-  assert.ok(wsSeite.verwandt.includes(vergleich.slug));
-
-  // Nur WS + WS-LHB sind freigegeben, Vergleich NICHT
-  const freigegebeneMap = new Map([
-    [wsSeite.slug, wsSeite],
-    [wsLhb.slug, wsLhb],
-  ]);
-
-  const html = renderSeite(wsSeite, { freigegebeneMap });
-  const navMatch = html.match(/<nav class="verwandte-seiten" aria-label="Verwandte Seiten">[\s\S]*?<\/nav>/);
-  assert.ok(navMatch, 'Verwandte-Seiten-Nav fehlt');
-  assert.ok(navMatch[0].includes(wsLhb.url), 'Freigegebene verwandte Seite muss verlinkt sein');
-  assert.equal(navMatch[0].includes(vergleich.url), false, 'Nicht freigegebene Seite darf nicht verlinkt sein');
-});
-
-test('End-to-End Freigabelauf schreibt nur freigegebene Seiten, erhält daten.css und ist idempotent', async () => {
+test('End-to-End: Manifest-Bremse, --quellen-bestaetigen, fehlende Quelldateien und Bewahrung veröffentlichter Seiten/Sitemap/Links/Hubs', async () => {
   const tmp = mkdtempSync(join(tmpdir(), 'praxura-daten-e2e-'));
   try {
     const datenDir = join(tmp, 'daten');
     mkdirSync(datenDir, { recursive: true });
     writeFileSync(join(datenDir, 'daten.css'), '/* test css */', 'utf8');
 
+    const rlPfad = join(tmp, 'heilmittel-rl.txt');
+    writeFileSync(rlPfad, 'HeilM-RL Originaltext\r\n', 'utf8');
+    const rlHash = sha256Datei(rlPfad);
+
     const roh = erstelleFixtureRohdaten();
+    roh.diagnosegruppen._meta.quellen_hashes = { 'heilmittel-rl.txt': rlHash };
+
     const dgPfad = join(tmp, 'diagnosegruppen-geprueft.json');
     const katPfad = join(tmp, 'heilmittel-catalog.json');
-    const podoPfad = join(tmp, 'podologie_positions.js');
-    const physioPfad = join(tmp, 'physio_positions.js');
+    const podoPfad = join(tmp, 'podologie_positions.mjs');
+    const physioPfad = join(tmp, 'physio_positions.mjs');
+    const regelPfad = join(tmp, 'regelwerk-meta.json');
+    const icdPfad = join(tmp, 'icd10gm2026syst_kodes.txt');
 
     writeFileSync(dgPfad, JSON.stringify(roh.diagnosegruppen), 'utf8');
     writeFileSync(katPfad, JSON.stringify(roh.katalog), 'utf8');
@@ -556,7 +1092,19 @@ test('End-to-End Freigabelauf schreibt nur freigegebene Seiten, erhält daten.cs
     writeFileSync(
       physioPfad,
       `export const PREISSTAND = '01-01-26';\n` +
+        `export function resolvePositionsnummer(t, c='22') { const m={'21':'1','22':'2','27':'6','28':'8'}; return /^X\\d{4}$/.test(t) ? m[c]+t.slice(1) : t; }\n` +
         `export const PHYSIO_PREISFENSTER = ${JSON.stringify(roh.physio.PHYSIO_PREISFENSTER)};\n`,
+      'utf8'
+    );
+    writeFileSync(
+      regelPfad,
+      readFileSync(standardQuellenPfade().regelwerk, 'utf8'),
+      'utf8'
+    );
+    writeFileSync(
+      icdPfad,
+      '5;T;N;13;M20-M25;M24.21;M24.21;M2421;Krankheiten der Bänder: Schulterregion;;;;\n' +
+        '5;T;N;19;T80-T88;T84.10;T84.10;T8410;Mechanische Komplikation: Mehrere Lokalisationen;;;;\n',
       'utf8'
     );
 
@@ -569,8 +1117,8 @@ test('End-to-End Freigabelauf schreibt nur freigegebene Seiten, erhält daten.cs
       planPfad,
       JSON.stringify({
         start: '2026-12-03',
-        genel_pro_tag: 1,
-        bereich_pro_tag: 2,
+        genel_pro_tag: 2,
+        bereich_pro_tag: 8,
         rotation: ['podologie', 'physio', 'ergo', 'logo'],
         auffuellen: true,
       }),
@@ -585,6 +1133,8 @@ test('End-to-End Freigabelauf schreibt nur freigegebene Seiten, erhält daten.cs
         katalog: katPfad,
         podologie: podoPfad,
         physio: physioPfad,
+        regelwerk: regelPfad,
+        icd10: icdPfad,
       },
       planPfad,
       freigabePfad,
@@ -593,42 +1143,123 @@ test('End-to-End Freigabelauf schreibt nur freigegebene Seiten, erhält daten.cs
       laufPfad,
     };
 
-    // --dry schreibt nichts
-    const dryErg = await fuehreLaufAus({ ...gemeinsameOpts, heute: '2026-12-03', dry: true });
-    assert.equal(dryErg.lauf.neu.length, 3);
-    assert.equal(existsSync(sitemapPfad), false);
-    assert.equal(existsSync(laufPfad), false);
+    // 1. Pre-Start-Lauf gibt 0 Seiten frei
+    const vorStart = await fuehreLaufAus({ ...gemeinsameOpts, heute: '2026-12-02', dry: true });
+    assert.equal(vorStart.lauf.neu.length, 0);
 
-    // Erster echter Lauf
+    // 2. Erster echter Lauf (Tag 0: 2 genel + 8 podo -> inkl. DF, UI1, UI2, 78610, 78620, 78530, 79933, 79934)
     const lauf1 = await fuehreLaufAus({ ...gemeinsameOpts, heute: '2026-12-03' });
-    assert.equal(lauf1.lauf.neu.length, 3);
-    assert.equal(lauf1.lauf.gesamt_frei, 3);
-    assert.ok(lauf1.lauf.neu.every(u => u.startsWith('https://praxura.de/daten/')));
-    assert.ok(existsSync(join(datenDir, 'daten.css')), 'daten.css muss erhalten bleiben');
-    assert.ok(existsSync(join(datenDir, 'index.html')), 'Gesamt-Hub fehlt');
-    assert.ok(existsSync(join(datenDir, 'podologie', 'diagnosegruppe-df.html')));
-    assert.equal(existsSync(join(datenDir, 'logopaedie', 'diagnosegruppe-st1.html')), false);
-    assert.ok(readFileSync(sitemapPfad, 'utf8').includes('https://praxura.de/daten/podologie/diagnosegruppe-df.html'));
+    assert.equal(lauf1.lauf.neu.length, 10);
+    assert.equal(lauf1.lauf.gestoppt.length, 0);
+    assert.ok(existsSync(join(datenDir, 'daten.css')));
+    const dfHtmlPfad = join(datenDir, 'podologie', 'diagnosegruppe-df.html');
+    assert.ok(existsSync(dfHtmlPfad));
+    const dfHtmlUrsprung = readFileSync(dfHtmlPfad, 'utf8');
+    const sitemapTag1 = readFileSync(sitemapPfad, 'utf8');
+    assert.ok(sitemapTag1.includes('<loc>https://praxura.de/daten/podologie/diagnosegruppe-df.html</loc><lastmod>2026-12-01</lastmod>'));
 
-    // Zweiter Lauf am selben Tag -> 0 neue Seiten (Idempotenz)
+    // 3. Idempotenz am selben Tag
     const lauf1b = await fuehreLaufAus({ ...gemeinsameOpts, heute: '2026-12-03' });
     assert.equal(lauf1b.lauf.neu.length, 0);
-    assert.equal(lauf1b.lauf.gesamt_frei, 3);
 
-    // Quelldatei ändern -> Bremse greift, --quellen-bestaetigen entsperrt
-    writeFileSync(katPfad, `${JSON.stringify(roh.katalog)}\n`, 'utf8');
+    // 4. Ungeprüfte Änderung an HeilM-RL-Quelle -> diagnosegruppen gestoppt, bereits freigegebene DF-Datei UNVERÄNDERT
+    writeFileSync(rlPfad, 'HeilM-RL ungeprüft geändert\n', 'utf8');
+    const dgManip = JSON.parse(readFileSync(dgPfad, 'utf8'));
+    dgManip.gruppen[0].hoechstmenge_je_vo = 99;
+    writeFileSync(dgPfad, JSON.stringify(dgManip), 'utf8');
+
     const laufStop = await fuehreLaufAus({ ...gemeinsameOpts, heute: '2026-12-04' });
-    assert.ok(laufStop.lauf.gestoppt.some(m => m.includes('gestoppt: katalog')));
+    assert.ok(laufStop.lauf.gestoppt.some(m => m.includes('gestoppt: diagnosegruppen')));
+    assert.equal(readFileSync(dfHtmlPfad, 'utf8'), dfHtmlUrsprung, 'Gestoppte Familie darf veröffentlichte HTML-Datei nicht überschreiben');
 
-    await fuehreLaufAus({ ...gemeinsameOpts, heute: '2026-12-04', quellenBestaetigen: true });
-    const laufFrei = await fuehreLaufAus({ ...gemeinsameOpts, heute: '2026-12-05' });
-    assert.equal(laufFrei.lauf.gestoppt.length, 0);
+    // --quellen-bestaetigen darf Manifest-Mismatch NICHT freigeben!
+    const bestaetigVersuch = await fuehreLaufAus({
+      ...gemeinsameOpts,
+      heute: '2026-12-04',
+      quellenBestaetigen: true,
+    });
+    assert.ok(bestaetigVersuch.lauf.gestoppt.some(m => m.includes('gestoppt: diagnosegruppen')));
+    const laufImmerNochStop = await fuehreLaufAus({ ...gemeinsameOpts, heute: '2026-12-05', dry: true });
+    assert.ok(laufImmerNochStop.lauf.gestoppt.some(m => m.includes('gestoppt: diagnosegruppen')));
+
+    // 5. Fehlende Quelldatei (diagnosegruppen-geprueft.json gelöscht UND physio_positions.js gelöscht):
+    //    betroffene Familien stoppen, bereits freigegebene HTML-Dateien, Sitemap-Daten, verwandte Links und Hubs bleiben erhalten!
+    rmSync(dgPfad);
+    rmSync(physioPfad);
+
+    const laufFehlt = await fuehreLaufAus({ ...gemeinsameOpts, heute: '2026-12-05' });
+    assert.ok(laufFehlt.lauf.gestoppt.some(m => m.includes('gestoppt: diagnosegruppen')));
+    assert.ok(laufFehlt.lauf.gestoppt.some(m => m.includes('gestoppt: hpnr_physio')));
+    assert.equal(laufFehlt.lauf.gestoppt.some(m => m.includes('gestoppt: hpnr_podologie')), false);
+
+    // DF-HTML bleibt erhalten
+    assert.ok(existsSync(dfHtmlPfad), 'Veröffentlichte DF-Seite darf bei fehlender Quelldatei nicht gelöscht werden');
+    assert.equal(readFileSync(dfHtmlPfad, 'utf8'), dfHtmlUrsprung);
+
+    // Sitemap behält DF mit originalem lastmod 2026-12-01
+    const sitemapFehlt = readFileSync(sitemapPfad, 'utf8');
+    assert.ok(
+      sitemapFehlt.includes('<loc>https://praxura.de/daten/podologie/diagnosegruppe-df.html</loc><lastmod>2026-12-01</lastmod>'),
+      'Sitemap muss bestehende Seiten samt lastmod bewahren'
+    );
+
+    // Hub listet DF weiterhin auf
+    const podoHub = readFileSync(join(datenDir, 'podologie', 'index.html'), 'utf8');
+    assert.ok(podoHub.includes('/daten/podologie/diagnosegruppe-df.html'), 'Bereichs-Hub muss bewahrte Seite auflisten');
+
+    // Aktive Podologie-HPNR (79933) verlinkt weiterhin auf die bewahrte DF-Seite
+    const hbHtml = readFileSync(join(datenDir, 'podologie', 'positionsnummer-79933.html'), 'utf8');
+    assert.ok(hbHtml.includes('/daten/podologie/diagnosegruppe-df.html'), 'Verwandte Links müssen bewahrte Seite behalten');
+
+    // Eine vorhandene, aber unlesbare Quelle darf weder freigegeben werden noch den Lauf abbrechen.
+    writeFileSync(dgPfad, '{', 'utf8');
+    const laufDefekt = await fuehreLaufAus({ ...gemeinsameOpts, heute: '2026-12-06' });
+    assert.ok(laufDefekt.lauf.gestoppt.some(m => m.includes('gestoppt: diagnosegruppen')));
+    assert.equal(readFileSync(dfHtmlPfad, 'utf8'), dfHtmlUrsprung);
+
+    // Eine syntaktisch gültige, aber nicht bestätigte Änderung erreicht den Renderer nicht.
+    const regelwerk = JSON.parse(readFileSync(regelPfad, 'utf8'));
+    regelwerk.podologie_ui_hinweise.verwandte_positionen = '78610';
+    writeFileSync(regelPfad, JSON.stringify(regelwerk), 'utf8');
+    const laufRegelDefekt = await fuehreLaufAus({ ...gemeinsameOpts, heute: '2026-12-06' });
+    assert.ok(laufRegelDefekt.lauf.gestoppt.some(m => m.includes('gestoppt: hpnr_podologie')));
+    assert.ok(laufRegelDefekt.lauf.gestoppt.some(m => m.includes('gestoppt: blanko')));
+    assert.equal(readFileSync(dfHtmlPfad, 'utf8'), dfHtmlUrsprung);
   } finally {
     rmSync(tmp, { recursive: true, force: true });
   }
 });
 
-test('Smoke-Test: lädt die echten Repo-Quellen fehlerfrei', async (t) => {
+test('Fehlende diagnosegruppen-geprueft.json im Erstlauf wirft keinen Fehler und erlaubt andere Familien', async () => {
+  const tmp = mkdtempSync(join(tmpdir(), 'praxura-daten-ohne-dg-'));
+  try {
+    const roh = erstelleFixtureRohdaten();
+    const katPfad = join(tmp, 'katalog.json');
+    const regelPfad = join(tmp, 'regelwerk-meta.json');
+    writeFileSync(katPfad, JSON.stringify(roh.katalog), 'utf8');
+    writeFileSync(regelPfad, readFileSync(standardQuellenPfade().regelwerk, 'utf8'), 'utf8');
+
+    const { seiten } = await ladeAlleSeiten({
+      rootDir: tmp,
+      heute: '2026-12-03',
+      pfade: {
+        diagnosegruppen: join(tmp, 'nicht-vorhanden.json'),
+        katalog: katPfad,
+        podologie: join(tmp, 'nicht-vorhanden-podo.js'),
+        physio: join(tmp, 'nicht-vorhanden-physio.js'),
+        regelwerk: regelPfad,
+        icd10: join(tmp, 'nicht-vorhanden-icd.txt'),
+      },
+    });
+    assert.ok(seiten.some(s => s.familie === 'lhb'));
+    assert.ok(seiten.some(s => s.familie === 'blanko'));
+    assert.equal(seiten.some(s => s.familie === 'diagnosegruppe'), false);
+  } finally {
+    rmSync(tmp, { recursive: true, force: true });
+  }
+});
+
+test('Smoke-Test: prüft ALLE echten Repo-Seiten und alle 6 Hubs ohne Auslassung', async (t) => {
   const pfade = standardQuellenPfade();
   if (!existsSync(pfade.diagnosegruppen)) {
     t.skip('tools/daten-seiten/daten/diagnosegruppen-geprueft.json fehlt noch');
@@ -636,9 +1267,17 @@ test('Smoke-Test: lädt die echten Repo-Quellen fehlerfrei', async (t) => {
   }
 
   const { seiten } = await ladeAlleSeiten({ heute: '2026-12-03' });
-  assert.ok(seiten.length > 0, 'Mindestens eine Seite aus echten Quellen erwartet');
+  assert.ok(seiten.length > 100, `Erwartet >100 echte Seiten, erhalten: ${seiten.length}`);
   const map = new Map(seiten.map(s => [s.slug, s]));
-  for (const s of seiten.slice(0, 10)) {
+
+  // Alte Nagelspangen-Codes sind keine Einzelseiten, 78510 bleibt
+  for (const alt of ['78210', '78220', '78230', '78300', '78400']) {
+    assert.equal(map.has(`podologie/positionsnummer-${alt}`), false, `Alte Position ${alt} darf keine Einzelseite haben`);
+  }
+  assert.ok(map.has('podologie/positionsnummer-78510'), '78510 muss als Einzelseite bestehen bleiben');
+
+  // JEDE einzelne echte Seite prüfen (kein .slice!)
+  for (const s of seiten) {
     const html = renderSeite(s, { freigegebeneMap: map });
     pruefeHtmlPflichten(html, {
       erwartetUrl: s.url,
@@ -646,5 +1285,50 @@ test('Smoke-Test: lädt die echten Repo-Quellen fehlerfrei', async (t) => {
       istIcdSeite: Boolean(s.icd_block),
       ctaTyp: s.kategorie === 'ergo' || s.kategorie === 'logo' ? 'sanft' : 'voll',
     });
+    assert.equal(html.includes('Lebensjahres Einheiten'), false, `Doppelte Einheit auf ${s.slug}`);
+    assert.equal(html.includes('Erkrankungen Einheiten'), false, `Doppelte Einheit auf ${s.slug}`);
   }
+
+  // Alle 6 Hubs prüfen (Gesamt-Hub + 5 Bereichs-Hubs)
+  pruefeHtmlPflichten(renderGesamtHub(seiten), { erwartetUrl: '/daten/index.html', ctaTyp: 'voll' });
+  for (const key of BEREICH_REIHENFOLGE) {
+    const ordner =
+      key === 'podologie'
+        ? 'podologie'
+        : key === 'physio'
+          ? 'physiotherapie'
+          : key === 'ergo'
+            ? 'ergotherapie'
+            : key === 'logo'
+              ? 'logopaedie'
+              : 'allgemein';
+    pruefeHtmlPflichten(renderBereichsHub(key, seiten), {
+      erwartetUrl: `/daten/${ordner}/index.html`,
+      ctaTyp: key === 'ergo' || key === 'logo' ? 'sanft' : 'voll',
+    });
+  }
+
+  // Stichproben der fachlichen Anforderungen auf echten Daten
+  const blankoHtml = renderSeite(map.get('allgemein/blankoverordnung-physiotherapie-schulter-icd'), {
+    freigegebeneMap: map,
+  });
+  assert.ok(blankoHtml.includes('65 Einträge'));
+  assert.ok(blankoHtml.includes('Stellt die Ärztin oder der Arzt bei einer dieser Diagnosen eine Blankoverordnung aus, bestimmen'));
+  assert.ok(blankoHtml.includes('ohne Zweitcode oder Z98.88'));
+  assert.equal(blankoHtml.includes('Ellenbogen'), false);
+
+  const lhbWsHtml = renderSeite(map.get('physiotherapie/langfristiger-heilmittelbedarf-ws'), {
+    freigegebeneMap: map,
+  });
+  assert.ok(lhbWsHtml.includes('G99.2 oder G55.2'));
+
+  const p78610Html = renderSeite(map.get('podologie/positionsnummer-78610'), { freigegebeneMap: map });
+  assert.ok(p78610Html.includes('Bisherige Positionen (Verordnungen bis 30.09.2025)'));
+  assert.ok(p78610Html.includes('zweimal je Tag abgegeben'));
+  assert.equal(p78610Html.includes('ersetzt durch'), false);
+  assert.equal(p78610Html.includes('ungültig ab 01.10.2025'), false);
+
+  const p78530Html = renderSeite(map.get('podologie/positionsnummer-78530'), { freigegebeneMap: map });
+  assert.ok(p78530Html.includes('keine Zuzahlung'));
+  assert.equal(p78530Html.includes('10 €'), false);
 });

@@ -1,9 +1,8 @@
 #!/usr/bin/env node
-// Täglicher Freigabelauf + kompletter Rebuild von daten/ und sitemap-daten.xml.
+// Täglicher Freigabelauf + Rebuild von daten/ und sitemap-daten.xml.
 // Aufruf:
 //   node tools/daten-seiten/freigabe.mjs [--heute=YYYY-MM-DD] [--dry] [--nur-bauen] [--quellen-bestaetigen]
 
-import { createHash } from 'node:crypto';
 import {
   existsSync,
   mkdirSync,
@@ -13,15 +12,18 @@ import {
   statSync,
   writeFileSync,
 } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
+import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import {
   BEREICHE,
   BEREICH_REIHENFOLGE,
+  FAMILIEN_RANG,
   STANDARD_ROOT,
-  ladeAlleSeiten,
+  erzeugeSeitenModelle,
+  ladeRohdaten,
   vergleicheStabil,
+  verknuepfeVerwandte,
 } from './quellen.mjs';
 import {
   BASIS_URL,
@@ -29,8 +31,16 @@ import {
   renderGesamtHub,
   renderSeite,
 } from './render.mjs';
+import { sha256Normalisiert } from './pruefen.mjs';
 
 const SKRIPT_DIR = dirname(fileURLToPath(import.meta.url));
+const ALLE_DATENFAMILIEN = Object.freeze([
+  'diagnosegruppen',
+  'katalog',
+  'blanko',
+  'hpnr_podologie',
+  'hpnr_physio',
+]);
 
 /**
  * Liefert das heutige Datum (YYYY-MM-DD) in der Zeitzone Europe/Berlin.
@@ -64,23 +74,62 @@ export function tagIndexSeit(startIso, heuteIso) {
 }
 
 /**
- * Berechnet den SHA-256-Hash einer Datei als Hex-String (oder null, wenn Datei fehlt).
+ * Escaped Sonderzeichen sicher für XML-Elementinhalte und -Attribute.
+ * @param {unknown} wert
+ * @returns {string}
+ */
+export function escapeXml(wert) {
+  if (wert == null) return '';
+  return String(wert)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&apos;');
+}
+
+function istIsoDatum(wert) {
+  return typeof wert === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(wert);
+}
+
+/**
+ * Berechnet den SHA-256-Hash einer Datei plattformunabhängig (CRLF -> LF bei Textdateien).
+ * Gibt null zurück, wenn die Datei fehlt.
  * @param {string} dateiPfad
  * @returns {string | null}
  */
 export function sha256Datei(dateiPfad) {
-  if (!dateiPfad || !existsSync(dateiPfad)) return null;
-  const inhalt = readFileSync(dateiPfad);
-  return createHash('sha256').update(inhalt).digest('hex');
+  if (!dateiPfad || !existsSync(dateiPfad) || !statSync(dateiPfad).isFile()) return null;
+  return sha256Normalisiert(dateiPfad);
+}
+
+function hatFreigegebeneFuerFamilie(freigegeben, seitenMeta, familie) {
+  for (const slug of Object.keys(freigegeben || {})) {
+    if (seitenMeta?.[slug]?.datenfamilie === familie) return true;
+  }
+  return false;
 }
 
 /**
- * Prüft die SHA-256-Hashes aller Datenfamilien gegen _meta.quellen_hashes bzw. freigabe.json.quellen_hashes.
- * Abweichende Hashes stoppen nur die betroffene Familie; bereits freigegebene Seiten bleiben stehen.
+ * Prüft die SHA-256-Hashes aller Datenfamilien gegen _meta.quellen_hashes und freigabe.json.quellen_hashes.
+ * Invariante:
+ *  - Änderung an einer geprüften Quelle ODER an der abgeleiteten JSON-Datei stoppt die Familie.
+ *  - Das Quellen-Manifest (_meta.quellen_hashes) muss immer mit den realen normalisierten Hashes
+ *    übereinstimmen — auch bei --quellen-bestaetigen (sonst pruefen.mjs neu ausführen).
+ *  - Fehlende Quelldateien stoppen nur die betroffene Familie; freigegebene Seiten bleiben erhalten.
  */
-export function pruefeQuellenHashes({ rootDir, rohdaten, pfade, gespeicherteHashes = {} }) {
+export function pruefeQuellenHashes({
+  rootDir,
+  rohdaten,
+  pfade,
+  gespeicherteHashes = {},
+  freigegeben = {},
+  seitenMeta = {},
+}) {
   /** @type {Set<string>} */
   const gestoppteFamilien = new Set();
+  /** @type {Set<string>} */
+  const manifestFehler = new Set();
   /** @type {string[]} */
   const meldungen = [];
   /** @type {Record<string, string>} */
@@ -88,65 +137,189 @@ export function pruefeQuellenHashes({ rootDir, rohdaten, pfade, gespeicherteHash
   /** @type {Record<string, string>} */
   const aktuelleHashes = { ...gespeicherteHashes };
 
-  // 1. Diagnosegruppen: gegen _meta.quellen_hashes prüfen (Fallback: Hash der JSON-Datei)
-  if (rohdaten?.diagnosegruppen && pfade?.diagnosegruppen && existsSync(pfade.diagnosegruppen)) {
-    const metaHashes = rohdaten.diagnosegruppen._meta?.quellen_hashes;
-    if (metaHashes && typeof metaHashes === 'object' && Object.keys(metaHashes).length > 0) {
-      let abgewichen = false;
-      for (const [relPfad, erwarteterHash] of Object.entries(metaHashes)) {
-        const vollPfad = resolve(rootDir, relPfad);
-        const aktuell = sha256Datei(vollPfad);
-        if (aktuell) aktuelleHashes[relPfad] = aktuell;
-        const referenz = gespeicherteHashes[relPfad] || erwarteterHash;
-        if (!aktuell || aktuell !== referenz) {
-          abgewichen = true;
-        }
-      }
-      if (abgewichen) {
-        gestoppteFamilien.add('diagnosegruppen');
-        meldungen.push('gestoppt: diagnosegruppen – Quelle geändert, bitte prüfen');
+  const meldeStopp = (familie, grund = 'Quelle geändert, bitte prüfen') => {
+    gestoppteFamilien.add(familie);
+    meldungen.push(`gestoppt: ${familie} – ${grund}`);
+  };
+  const unlesbar = rohdaten?.unlesbareQuellen || new Set();
+  const quellPfad = schluessel => unlesbar.has(schluessel) ? null : pfade?.[schluessel];
+  const fehlt = 'Quelldatei fehlt oder ist nicht lesbar, bitte prüfen';
+
+  // 0. Geprüfte Regelwerks-Metadaten (beeinflussen alle aktiven/verfolgten Datenfamilien)
+  if (pfade?.regelwerk !== undefined || gespeicherteHashes.regelwerk) {
+    const regelPfad = quellPfad('regelwerk');
+    if (!regelPfad || !existsSync(regelPfad)) {
+      for (const fam of ALLE_DATENFAMILIEN) {
+        meldeStopp(fam, fehlt);
       }
     } else {
-      const aktuell = sha256Datei(pfade.diagnosegruppen);
+      const aktuell = sha256Datei(regelPfad);
       if (aktuell) {
-        aktuelleHashes.diagnosegruppen = aktuell;
-        if (!gespeicherteHashes.diagnosegruppen) {
-          neueHashes.diagnosegruppen = aktuell;
-        } else if (gespeicherteHashes.diagnosegruppen !== aktuell) {
-          gestoppteFamilien.add('diagnosegruppen');
-          meldungen.push('gestoppt: diagnosegruppen – Quelle geändert, bitte prüfen');
+        aktuelleHashes.regelwerk = aktuell;
+        if (!gespeicherteHashes.regelwerk) {
+          neueHashes.regelwerk = aktuell;
+        } else if (gespeicherteHashes.regelwerk !== aktuell) {
+          for (const fam of ALLE_DATENFAMILIEN) {
+            meldeStopp(fam, 'Quelle geändert, bitte prüfen');
+          }
         }
       }
     }
   }
 
-  // 2. Katalog (LHB/BVB + Blanko), Podologie-HPNR, Physio-HPNR: gegen freigabe.json.quellen_hashes prüfen
-  const dateiPruefungen = [
-    { familie: 'katalog', pfad: pfade?.katalog },
-    { familie: 'hpnr_podologie', pfad: pfade?.podologie },
-    { familie: 'hpnr_physio', pfad: pfade?.physio },
-  ];
+  // 1. Diagnosegruppen: Manifest (_meta.quellen_hashes) UND abgeleitete JSON-Datei prüfen
+  const dgPfad = quellPfad('diagnosegruppen');
+  const hatDgVerfolgt =
+    Boolean(gespeicherteHashes.diagnosegruppen) ||
+    hatFreigegebeneFuerFamilie(freigegeben, seitenMeta, 'diagnosegruppen');
 
-  for (const { familie, pfad } of dateiPruefungen) {
-    if (!pfad || !existsSync(pfad)) continue;
+  if (dgPfad && existsSync(dgPfad)) {
+    const dgJsonHash = sha256Datei(dgPfad);
+    const metaHashes = rohdaten?.diagnosegruppen?._meta?.quellen_hashes;
+    const hatManifest = Boolean(metaHashes && typeof metaHashes === 'object' && Object.keys(metaHashes).length > 0);
+    let manifestAbgewichen = !hatManifest;
+    let manifestFehlt = false;
+    let basisAbgewichen = false;
+
+    if (hatManifest) {
+      for (const [relPfad, erwarteterHash] of Object.entries(metaHashes)) {
+        const vollPfad = resolve(rootDir, relPfad);
+        const relativ = relative(rootDir, vollPfad);
+        const aktuell = relativ && relativ !== '..' && !relativ.startsWith(`..${sep}`) && !isAbsolute(relativ)
+          ? sha256Datei(vollPfad)
+          : null;
+        if (!aktuell) {
+          manifestAbgewichen = true;
+          manifestFehlt = true;
+        } else if (aktuell !== erwarteterHash) {
+          manifestAbgewichen = true;
+        } else if (gespeicherteHashes[relPfad] && gespeicherteHashes[relPfad] !== aktuell) {
+          basisAbgewichen = true;
+        }
+      }
+      // Geänderte Quellpfade müssen zusammen mit dem neuen, gültigen Manifest bestätigt werden.
+      for (const pfad of Object.keys(gespeicherteHashes)) {
+        if (pfad.includes('/') && !Object.hasOwn(metaHashes, pfad)) {
+          basisAbgewichen = true;
+          delete aktuelleHashes[pfad];
+        }
+      }
+    }
+
+    if (dgJsonHash && gespeicherteHashes.diagnosegruppen && gespeicherteHashes.diagnosegruppen !== dgJsonHash) {
+      basisAbgewichen = true;
+    }
+
+    if (manifestAbgewichen) {
+      // Manifest passt nicht zu den Dateien auf Platte -> auch --quellen-bestaetigen darf dies nicht übergehen
+      manifestFehler.add('diagnosegruppen');
+      meldeStopp(
+        'diagnosegruppen',
+        manifestFehlt
+          ? 'Quelldatei fehlt, Manifest-Hash weicht ab – pruefen.mjs neu ausführen'
+          : 'Quelle geändert, bitte prüfen (Manifest-Hash weicht ab – pruefen.mjs neu ausführen)'
+      );
+    } else {
+      // Manifest stimmt mit realen normalisierten Hashes überein
+      if (dgJsonHash) aktuelleHashes.diagnosegruppen = dgJsonHash;
+      if (hatManifest) {
+        for (const [relPfad, erwarteterHash] of Object.entries(metaHashes)) {
+          aktuelleHashes[relPfad] = erwarteterHash;
+        }
+      }
+
+      if (basisAbgewichen) {
+        meldeStopp('diagnosegruppen', 'Quelle geändert, bitte prüfen');
+      } else {
+        if (dgJsonHash && !gespeicherteHashes.diagnosegruppen) {
+          neueHashes.diagnosegruppen = dgJsonHash;
+        }
+        if (hatManifest) {
+          for (const [relPfad, erwarteterHash] of Object.entries(metaHashes)) {
+            if (!gespeicherteHashes[relPfad]) {
+              neueHashes[relPfad] = erwarteterHash;
+            }
+          }
+        }
+      }
+    }
+  } else if (hatDgVerfolgt || unlesbar.has('diagnosegruppen')) {
+    meldeStopp('diagnosegruppen', fehlt);
+  }
+
+  // 2. Katalog (LHB/BVB + Blanko-Basis)
+  if (pfade?.katalog !== undefined || gespeicherteHashes.katalog) {
+    const katPfad = quellPfad('katalog');
+    if (!katPfad || !existsSync(katPfad)) {
+      meldeStopp('katalog', fehlt);
+      meldeStopp('blanko', fehlt);
+    } else {
+      const aktuell = sha256Datei(katPfad);
+      if (aktuell) {
+        aktuelleHashes.katalog = aktuell;
+        if (!gespeicherteHashes.katalog) {
+          neueHashes.katalog = aktuell;
+        } else if (gespeicherteHashes.katalog !== aktuell) {
+          meldeStopp('katalog', 'Quelle geändert, bitte prüfen');
+          meldeStopp('blanko', 'Quelle geändert, bitte prüfen');
+        }
+      }
+    }
+  }
+
+  // 3. ICD-10-GM-2026-Kodes (wird spezifisch mit der Blanko-Familie gehasht)
+  const icdPfad = quellPfad('icd10');
+  if (icdPfad && existsSync(icdPfad)) {
+    const aktuell = sha256Datei(icdPfad);
+    if (aktuell) {
+      aktuelleHashes.icd10 = aktuell;
+      if (!gespeicherteHashes.icd10) {
+        if (gespeicherteHashes.katalog || hatFreigegebeneFuerFamilie(freigegeben, seitenMeta, 'blanko')) {
+          meldeStopp('blanko', 'Quelle geändert, bitte prüfen');
+        } else {
+          neueHashes.icd10 = aktuell;
+        }
+      } else if (gespeicherteHashes.icd10 !== aktuell) {
+        meldeStopp('blanko', 'Quelle geändert, bitte prüfen');
+      }
+    }
+  } else if (gespeicherteHashes.icd10 || unlesbar.has('icd10')) {
+    meldeStopp('blanko', fehlt);
+  }
+
+  // 4. Podologie-HPNR und Physio-HPNR (unabhängig voneinander)
+  const preisPruefungen = [
+    { familie: 'hpnr_podologie', pfad: quellPfad('podologie') },
+    { familie: 'hpnr_physio', pfad: quellPfad('physio') },
+  ];
+  for (const { familie, pfad } of preisPruefungen) {
+    if (pfad === undefined && !gespeicherteHashes[familie]) continue;
+    if (!pfad || !existsSync(pfad)) {
+      meldeStopp(familie, fehlt);
+      continue;
+    }
     const aktuell = sha256Datei(pfad);
     if (!aktuell) continue;
     aktuelleHashes[familie] = aktuell;
     if (!gespeicherteHashes[familie]) {
-      // Erster Lauf setzt den Ausgangs-Hash automatisch
       neueHashes[familie] = aktuell;
     } else if (gespeicherteHashes[familie] !== aktuell) {
-      gestoppteFamilien.add(familie);
-      meldungen.push(`gestoppt: ${familie} – Quelle geändert, bitte prüfen`);
+      meldeStopp(familie, 'Quelle geändert, bitte prüfen');
     }
   }
 
-  return { gestoppteFamilien, meldungen, neueHashes, aktuelleHashes };
+  return {
+    gestoppteFamilien,
+    manifestFehler,
+    meldungen: [...new Set(meldungen)],
+    neueHashes,
+    aktuelleHashes,
+  };
 }
 
 /**
  * Reine Funktion: Wählt die heute neu freizugebenden Seiten gemäß Plan, Rotation und Idempotenz.
- * Ein zweiter Lauf am selben Tag gibt keine weiteren Seiten frei.
+ * Vor plan.start wird nichts freigegeben; ein zweiter Lauf am selben Tag gibt nichts Neues frei.
  */
 export function waehleTagesfreigabe({ seiten, plan, freigegeben = {}, heute, gestoppteFamilien = new Set() }) {
   const rotation = Array.isArray(plan.rotation) && plan.rotation.length > 0
@@ -157,6 +330,10 @@ export function waehleTagesfreigabe({ seiten, plan, freigegeben = {}, heute, ges
   const auffuellen = Boolean(plan.auffuellen);
 
   const tagIndex = tagIndexSeit(plan.start, heute);
+  if (tagIndex < 0) {
+    return { neu: [], tagesbereich: null, tagIndex };
+  }
+
   const rotIdx = ((tagIndex % rotation.length) + rotation.length) % rotation.length;
   const tagesbereich = rotation[rotIdx];
 
@@ -210,72 +387,188 @@ export function waehleTagesfreigabe({ seiten, plan, freigegeben = {}, heute, ges
   };
 }
 
+function extrahiereSeitenMeta(modell) {
+  return {
+    slug: modell.slug,
+    url: modell.url,
+    kategorie: modell.kategorie,
+    familie: modell.familie,
+    datenfamilie: modell.datenfamilie || null,
+    prioritaet: modell.prioritaet ?? 999,
+    titel: modell.titel,
+    h1: modell.h1,
+    abgleich_am: modell.abgleich_am || null,
+    quellen: Array.isArray(modell.quellen) ? modell.quellen : [],
+    ...(modell.code ? { code: modell.code } : {}),
+    ...(modell.diagnosegruppen ? { diagnosegruppen: modell.diagnosegruppen } : {}),
+    ...(modell.verwandt?.length ? { verwandt: modell.verwandt } : {}),
+    ...(modell.ist_deprecated ? { ist_deprecated: true } : {}),
+  };
+}
+
+function fallbackMetaAusSlug(slug) {
+  const teile = String(slug).split('/');
+  const ordner = teile[0] || 'allgemein';
+  const katEintrag = Object.values(BEREICHE).find(b => b.ordner === ordner) || BEREICHE.genel;
+  const datei = teile[teile.length - 1] || slug;
+  const familie = datei.startsWith('diagnosegruppe-')
+    ? 'diagnosegruppe'
+    : datei.startsWith('langfristiger-heilmittelbedarf-')
+      ? 'lhb'
+      : datei.startsWith('positionsnummer-')
+        ? 'hpnr'
+        : datei.includes('blankoverordnung')
+          ? 'blanko'
+          : 'vergleich';
+  return {
+    slug,
+    url: `/daten/${slug}.html`,
+    kategorie: katEintrag.schluessel,
+    familie,
+    datenfamilie: null,
+    prioritaet: 999,
+    titel: slug,
+    h1: slug,
+    abgleich_am: null,
+    quellen: [],
+  };
+}
+
 /**
- * Löscht rekursiv alle *.html-Dateien in datenDir (daten/daten.css bleibt unberührt).
+ * Löscht rekursiv nur nicht freigegebene *.html-Dateien in datenDir (daten.css, Hubs und freigegebene bleiben stehen).
  */
-function loescheHtmlDateien(verzeichnis) {
+function bereinigeFremdeHtmlDateien(datenDir, verzeichnis, erlaubteRelPfade) {
   if (!existsSync(verzeichnis)) return;
   for (const eintrag of readdirSync(verzeichnis)) {
     const vollPfad = join(verzeichnis, eintrag);
     const st = statSync(vollPfad);
     if (st.isDirectory()) {
-      loescheHtmlDateien(vollPfad);
+      bereinigeFremdeHtmlDateien(datenDir, vollPfad, erlaubteRelPfade);
     } else if (eintrag.endsWith('.html')) {
-      rmSync(vollPfad);
+      const relPosix = relative(datenDir, vollPfad).split('\\').join('/');
+      if (!erlaubteRelPfade.has(relPosix)) {
+        rmSync(vollPfad);
+      }
     }
   }
 }
 
+function sortiereSeitenStabil(liste) {
+  return liste.slice().sort((a, b) => {
+    const bA = BEREICH_REIHENFOLGE.indexOf(a.kategorie);
+    const bB = BEREICH_REIHENFOLGE.indexOf(b.kategorie);
+    if (bA !== bB) return bA - bB;
+    const fA = FAMILIEN_RANG[a.familie] ?? 99;
+    const fB = FAMILIEN_RANG[b.familie] ?? 99;
+    if (fA !== fB) return fA - fB;
+    const pA = a.prioritaet ?? 999;
+    const pB = b.prioritaet ?? 999;
+    if (pA !== pB) return pA - pB;
+    return vergleicheStabil(a.slug, b.slug);
+  });
+}
+
+function planeDatenVerzeichnis({
+  seiten,
+  freigegeben,
+  gestoppteFamilien,
+  gespeicherteSeitenMeta,
+}) {
+  const aktuelleBySlug = new Map(seiten.map(s => [s.slug, s]));
+  const effektiveFreigegebene = [];
+  const zuSchreiben = new Set();
+  const neueSeitenMeta = {};
+
+  for (const slug of Object.keys(freigegeben)) {
+    const aktuell = aktuelleBySlug.get(slug);
+    const gespeichert = gespeicherteSeitenMeta[slug];
+    if (!aktuell || gestoppteFamilien.has(aktuell.datenfamilie)) {
+      const bewahrt = gespeichert || fallbackMetaAusSlug(slug);
+      effektiveFreigegebene.push(bewahrt);
+      neueSeitenMeta[slug] = bewahrt;
+    } else {
+      effektiveFreigegebene.push(aktuell);
+      zuSchreiben.add(slug);
+    }
+  }
+
+  const freigegebeneSeiten = sortiereSeitenStabil(effektiveFreigegebene).map(seite => ({ ...seite }));
+  verknuepfeVerwandte(freigegebeneSeiten);
+  const aktiveSeiten = freigegebeneSeiten.filter(seite => zuSchreiben.has(seite.slug));
+  for (const seite of aktiveSeiten) neueSeitenMeta[seite.slug] = extrahiereSeitenMeta(seite);
+  return { freigegebeneSeiten, seitenMeta: neueSeitenMeta, aktiveSeiten };
+}
+
 /**
- * Baut das Verzeichnis daten/ komplett neu (nur freigegebene Seiten + Hubs).
+ * Baut die freigegebenen Seiten und Hubs. HTML aus gestoppten Familien bleibt unverändert.
  */
-export function baueDatenVerzeichnis({ datenDir, seiten, freigegeben }) {
+export function baueDatenVerzeichnis({
+  datenDir,
+  seiten,
+  freigegeben,
+  gestoppteFamilien = new Set(),
+  gespeicherteSeitenMeta = {},
+}) {
+  const plan = planeDatenVerzeichnis({ seiten, freigegeben, gestoppteFamilien, gespeicherteSeitenMeta });
+  const { freigegebeneSeiten: sortierteFreigegebene, seitenMeta, aktiveSeiten } = plan;
+  const erlaubteRelPfade = new Set([
+    'index.html',
+    ...BEREICH_REIHENFOLGE.map(key => `${BEREICHE[key].ordner}/index.html`),
+    ...Object.keys(freigegeben).map(slug => `${slug}.html`),
+  ]);
   mkdirSync(datenDir, { recursive: true });
-  loescheHtmlDateien(datenDir);
+  bereinigeFremdeHtmlDateien(datenDir, datenDir, erlaubteRelPfade);
 
-  const freigegebeneSeiten = seiten.filter(s => Boolean(freigegeben[s.slug]));
-  const freigegebeneMap = new Map(freigegebeneSeiten.map(s => [s.slug, s]));
+  const freigegebeneMap = new Map(sortierteFreigegebene.map(s => [s.slug, s]));
 
-  // Freigegebene Einzelseiten schreiben
-  for (const modell of freigegebeneSeiten) {
+  // Nur aktive (nicht gestoppte) freigegebene Einzelseiten neu schreiben
+  for (const modell of aktiveSeiten) {
     const zielPfad = join(datenDir, ...modell.slug.split('/')) + '.html';
     mkdirSync(dirname(zielPfad), { recursive: true });
     writeFileSync(zielPfad, renderSeite(modell, { freigegebeneMap }), 'utf8');
   }
 
-  // Bereichs-Hubs schreiben (listen nur freigegebene Seiten)
+  // Bereichs-Hubs schreiben (listen alle freigegebenen inkl. bewahrter Seiten)
   for (const key of BEREICH_REIHENFOLGE) {
     const info = BEREICHE[key];
     const hubPfad = join(datenDir, info.ordner, 'index.html');
     mkdirSync(dirname(hubPfad), { recursive: true });
-    writeFileSync(hubPfad, renderBereichsHub(key, freigegebeneSeiten), 'utf8');
+    writeFileSync(hubPfad, renderBereichsHub(key, sortierteFreigegebene), 'utf8');
   }
 
   // Gesamt-Hub schreiben
-  writeFileSync(join(datenDir, 'index.html'), renderGesamtHub(freigegebeneSeiten), 'utf8');
+  writeFileSync(join(datenDir, 'index.html'), renderGesamtHub(sortierteFreigegebene), 'utf8');
 
-  return freigegebeneSeiten;
+  return {
+    freigegebeneSeiten: sortierteFreigegebene,
+    seitenMeta,
+  };
 }
 
 /**
  * Erzeugt den XML-Inhalt für sitemap-daten.xml (lastmod = abgleich_am bzw. Freigabedatum).
+ * Escaped alle XML-Werte und nutzt bei 0 freigegebenen Seiten stabil planStart statt heute.
  */
-export function baueSitemapXml({ freigegebeneSeiten, freigegeben, heute }) {
+export function baueSitemapXml({ freigegebeneSeiten, freigegeben, heute, planStart = null }) {
   /** @type {Array<{ loc: string, lastmod: string, priority: string }>} */
   const eintraege = [];
+
+  const sicherDatum = (kandidat, fallback) =>
+    istIsoDatum(kandidat) ? kandidat : istIsoDatum(fallback) ? fallback : heute;
 
   const seitenEintraege = freigegebeneSeiten
     .map(s => ({
       loc: `${BASIS_URL}${s.url}`,
-      lastmod: s.abgleich_am || freigegeben[s.slug] || heute,
+      lastmod: sicherDatum(s.abgleich_am, sicherDatum(freigegeben[s.slug], heute)),
       priority: s.familie === 'vergleich' || s.familie === 'blanko' ? '0.8' : '0.7',
       kategorie: s.kategorie,
     }))
     .sort((a, b) => vergleicheStabil(a.loc, b.loc));
 
+  const leerFallback = istIsoDatum(planStart) ? planStart : heute;
   const maxDatum = (liste) => {
-    const daten = liste.map(e => e.lastmod).filter(Boolean).sort();
-    return daten.length > 0 ? daten[daten.length - 1] : heute;
+    const daten = liste.map(e => e.lastmod).filter(istIsoDatum).sort();
+    return daten.length > 0 ? daten[daten.length - 1] : leerFallback;
   };
 
   // Gesamt-Hub
@@ -303,7 +596,7 @@ export function baueSitemapXml({ freigegebeneSeiten, freigegeben, heute }) {
 
   const zeilen = eintraege.map(
     e =>
-      `  <url><loc>${e.loc}</loc><lastmod>${e.lastmod}</lastmod><priority>${e.priority}</priority></url>`
+      `  <url><loc>${escapeXml(e.loc)}</loc><lastmod>${escapeXml(e.lastmod)}</lastmod><priority>${escapeXml(e.priority)}</priority></url>`
   );
 
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${zeilen.join('\n')}\n</urlset>\n`;
@@ -350,7 +643,7 @@ export async function fuehreLaufAus({
   sitemapPfad = null,
   laufPfad = null,
 } = {}) {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(heute)) {
+  if (!istIsoDatum(heute)) {
     throw new Error(`Ungültiges --heute Datum (erwartet YYYY-MM-DD): ${heute}`);
   }
 
@@ -366,37 +659,56 @@ export async function fuehreLaufAus({
     : { freigegeben: {} };
   const freigegeben = { ...(zustand.freigegeben || {}) };
   const gespeicherteHashes = { ...(zustand.quellen_hashes || {}) };
+  const gespeicherteSeitenMeta = { ...(zustand.seiten_meta || {}) };
 
-  const { seiten, rohdaten, pfade: geladenePfade } = await ladeAlleSeiten({ rootDir, heute, pfade });
+  const { rohdaten, pfade: geladenePfade } = await ladeRohdaten({ rootDir, pfade });
   const hashPruefung = pruefeQuellenHashes({
     rootDir,
     rohdaten,
     pfade: geladenePfade,
     gespeicherteHashes,
+    freigegeben,
+    seitenMeta: gespeicherteSeitenMeta,
   });
+
+  // LHB-Seiten verwenden auch die Zuordnung und Bezeichnungen der Diagnosegruppen.
+  if (hashPruefung.gestoppteFamilien.has('diagnosegruppen') && !hashPruefung.gestoppteFamilien.has('katalog')) {
+    hashPruefung.gestoppteFamilien.add('katalog');
+    hashPruefung.meldungen.push('gestoppt: katalog – Diagnosegruppenquelle bitte prüfen');
+  }
+  const seiten = erzeugeSeitenModelle(rohdaten, { heute, gestoppteFamilien: hashPruefung.gestoppteFamilien });
 
   if (quellenBestaetigen) {
     const bestaetigtZustand = {
       freigegeben,
       quellen_hashes: hashPruefung.aktuelleHashes,
+      ...(Object.keys(gespeicherteSeitenMeta).length > 0 ? { seiten_meta: gespeicherteSeitenMeta } : {}),
     };
     if (!dry) {
       mkdirSync(dirname(pfadFreigabe), { recursive: true });
       writeFileSync(pfadFreigabe, `${JSON.stringify(bestaetigtZustand, null, 2)}\n`, 'utf8');
     }
+    const manifestMeldungen = hashPruefung.meldungen.filter(m =>
+      [...hashPruefung.manifestFehler].some(fam => m.includes(`gestoppt: ${fam}`))
+    );
     const lauf = {
       datum: heute,
       neu: [],
-      gestoppt: [],
+      gestoppt: manifestMeldungen,
       rest: zaehleRest(seiten, freigegeben),
       gesamt_frei: Object.keys(freigegeben).length,
     };
+    const hinweis =
+      manifestMeldungen.length > 0
+        ? dry
+          ? 'dry-run, quellen-bestaetigen (Manifest-Fehler offen)'
+          : 'quellen-bestaetigt (Manifest-Fehler offen)'
+        : dry
+          ? 'dry-run, quellen-bestaetigen'
+          : 'quellen-bestaetigt';
     return {
       lauf,
-      zusammenfassung: formatiereZusammenfassung(
-        lauf,
-        dry ? 'dry-run, quellen-bestaetigen' : 'quellen-bestaetigt'
-      ),
+      zusammenfassung: formatiereZusammenfassung(lauf, hinweis),
       zustand: bestaetigtZustand,
     };
   }
@@ -416,18 +728,23 @@ export async function fuehreLaufAus({
     }
   }
 
+  const bauOptionen = { seiten, freigegeben, gestoppteFamilien: hashPruefung.gestoppteFamilien, gespeicherteSeitenMeta };
+  const { freigegebeneSeiten: gebauteSeiten, seitenMeta: finaleSeitenMeta } = dry
+    ? planeDatenVerzeichnis(bauOptionen)
+    : baueDatenVerzeichnis({ datenDir: zielDatenDir, ...bauOptionen });
+
   const neuerZustand = {
     freigegeben,
     quellen_hashes: hashPruefung.neueHashes,
+    ...(Object.keys(finaleSeitenMeta).length > 0 ? { seiten_meta: finaleSeitenMeta } : {}),
   };
 
-  const freigegebeneSeiten = seiten.filter(s => Boolean(freigegeben[s.slug]));
   const lauf = {
     datum: heute,
     neu: neuSeiten.map(s => `${BASIS_URL}${s.url}`),
     gestoppt: hashPruefung.meldungen,
     rest: zaehleRest(seiten, freigegeben),
-    gesamt_frei: freigegebeneSeiten.length,
+    gesamt_frei: gebauteSeiten.length,
   };
 
   if (!dry) {
@@ -435,8 +752,12 @@ export async function fuehreLaufAus({
       mkdirSync(dirname(pfadFreigabe), { recursive: true });
       writeFileSync(pfadFreigabe, `${JSON.stringify(neuerZustand, null, 2)}\n`, 'utf8');
     }
-    baueDatenVerzeichnis({ datenDir: zielDatenDir, seiten, freigegeben });
-    const sitemapXml = baueSitemapXml({ freigegebeneSeiten, freigegeben, heute });
+    const sitemapXml = baueSitemapXml({
+      freigegebeneSeiten: gebauteSeiten,
+      freigegeben,
+      heute,
+      planStart: plan.start || null,
+    });
     writeFileSync(zielSitemap, sitemapXml, 'utf8');
     mkdirSync(dirname(zielLauf), { recursive: true });
     writeFileSync(zielLauf, `${JSON.stringify(lauf, null, 2)}\n`, 'utf8');

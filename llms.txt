@@ -95,6 +95,7 @@ Germany (nationwide). Operator based in Siegburg, NRW.
 /kontakt.html    — Contact form
 /ti-anbindung-heilmittel.html       — TI connection for Heilmittelerbringer (guide)
 /blog/           — Blog with guides for Heilmittelerbringer
+/daten/          — Heilmittel-Daten with diagnosis groups, ICD lists and billing positions
 /impressum.html  — Imprint (operator: Yavuz Kemal Demir, Praxura)
 /datenschutz.html — Privacy policy (DSGVO)
 /agb.html        — Terms of service

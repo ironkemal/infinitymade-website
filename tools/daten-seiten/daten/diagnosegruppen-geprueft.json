@@ -1,11 +1,13 @@
 {
   "_meta": {
     "abgleich_am": "2026-12-02",
-    "quelle": "Heilmittel-Richtlinie (HeilM-RL) i. d. F. vom 15.05.2025, in Kraft 05.08.2025, Zweiter Teil: Heilmittelkatalog",
+    "quelle": "Heilmittel-Richtlinie (HeilM-RL), Zweiter Teil: Heilmittelkatalog",
+    "stand": "2025-05-15",
+    "gueltig_ab": "2025-08-05",
     "link": "https://www.g-ba.de/richtlinien/12/",
     "pruefung": "Doppelnaht: unabhängige KI-Extraktion × Produktwerte/gkv-302-Faktenblatt; Texte wörtlich gegen Originaltext geprüft (tools/daten-seiten/pruefen.mjs)",
     "quellen_hashes": {
-      "wissensbank/gemeinsam/heilmittel-richtlinie/HeilM-RL_2025-05-15_iK-2025-08-05.txt": "93b6029722771cf1700bc137402ba68877f8b200549077ec4d91fbd703b3e10a",
+      "wissensbank/gemeinsam/heilmittel-richtlinie/HeilM-RL_2025-05-15_iK-2025-08-05.txt": "773d031b014e893ffd0cd65eb8786c6bcc4fd7cedec59ee894d379621b99b308",
       "api-backend/ai/validators/diagnosegruppen.json": "807bf63d954c495f149df3448b1549edd6bc989764397f17caa6642b80d38b07",
       "tools/daten-seiten/daten/heilmrl-katalog-extrakt.json": "5cd348cf6d26adc01b4eb9c7c7daa2e2e0016c8d41fbbd3ef8c060d728108876"
     },

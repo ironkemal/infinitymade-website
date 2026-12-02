@@ -84,12 +84,17 @@ export function renderJsonLd(daten) {
  * Formatiert eine einzelne Quelle im rechtlich vorgegebenen Satzbau.
  */
 function renderQuelleZeile(quelle) {
-  const teile = [`Quelle: ${escapeHtml(quelle.herausgeber)}, ${escapeHtml(quelle.titel)}`];
-  const standDe = formatDatumDe(quelle.stand);
-  if (standDe) teile.push(`Stand ${escapeHtml(standDe)}`);
-  const gueltigDe = formatDatumDe(quelle.gueltig_ab);
-  if (gueltigDe) teile.push(`gültig ab ${escapeHtml(gueltigDe)}`);
-  let satz = `${teile.join(', ')}.`;
+  let satz;
+  if (quelle.volltext) {
+    satz = `Quelle: ${escapeHtml(quelle.volltext)}.`;
+  } else {
+    const teile = [`Quelle: ${escapeHtml(quelle.herausgeber)}, ${escapeHtml(quelle.titel)}`];
+    const standDe = formatDatumDe(quelle.stand);
+    if (standDe) teile.push(`Stand ${escapeHtml(standDe)}`);
+    const gueltigDe = formatDatumDe(quelle.gueltig_ab);
+    if (gueltigDe) teile.push(`gültig ab ${escapeHtml(gueltigDe)}`);
+    satz = `${teile.join(', ')}.`;
+  }
   if (quelle.link) {
     const linkEsc = escapeHtml(quelle.link);
     satz += ` Originaldokument: <a href="${linkEsc}" rel="noopener noreferrer">${linkEsc}</a>.`;
@@ -138,6 +143,10 @@ function renderTabelle(tabelle) {
     })
     .join('\n        ');
 
+  const hinweisHtml = tabelle.hinweis
+    ? `\n  <p class="tabelle-hinweis">${escapeHtml(tabelle.hinweis)}</p>`
+    : '';
+
   return `<div class="table-container">
   <table>
     <caption>${escapeHtml(tabelle.caption)}</caption>
@@ -147,7 +156,7 @@ function renderTabelle(tabelle) {
     <tbody>
         ${koerperZeilen}
     </tbody>
-  </table>
+  </table>${hinweisHtml}
 </div>`;
 }
 
@@ -195,6 +204,11 @@ function renderIcdBlock(icdBlock) {
     .join('\n        ');
 
   const linkEsc = escapeHtml(icdBlock.quelle_link);
+  const fussnoten = Array.isArray(icdBlock.fussnoten) ? icdBlock.fussnoten.filter(Boolean) : [];
+  const fussnotenHtml =
+    fussnoten.length > 0
+      ? `\n  <ul class="icd-fussnoten">\n    ${fussnoten.map(f => `<li>${escapeHtml(f)}</li>`).join('\n    ')}\n  </ul>`
+      : '';
 
   return `<section class="icd-block" aria-labelledby="icd-heading">
   <h2 id="icd-heading">${escapeHtml(icdBlock.titel || 'ICD-10-Codes')}</h2>
@@ -208,7 +222,7 @@ function renderIcdBlock(icdBlock) {
         ${zeilen}
       </tbody>
     </table>
-  </div>
+  </div>${fussnotenHtml}
   <p class="icd-quelle">${escapeHtml(icdBlock.quellenangabe)} (<a href="${linkEsc}" rel="noopener noreferrer">${linkEsc}</a>).</p>
 </section>`;
 }
@@ -264,7 +278,7 @@ function renderCtaBox(modell) {
   }
 
   const zweitUrl = bereichInfo.produkt_url || '/heilmittelabrechnung-software.html';
-  const zweitLabel = bereichInfo.produkt_label || 'Heilmittelabrechnung mit Praxura';
+  const zweitLabel = bereichInfo.produkt_label || 'Praxura für Heilmittelpraxen';
 
   return `<section class="cta-section" aria-label="Praxura Produktinformation">
   <div class="cta">
@@ -526,7 +540,9 @@ function sammleQuellen(seiten) {
   const ergebnis = [];
   for (const s of seiten) {
     for (const q of s.quellen || []) {
-      const key = `${q.herausgeber}|${q.titel}|${q.link}`;
+      const key = q.volltext
+        ? `${q.volltext}|${q.link || ''}`
+        : `${q.herausgeber || ''}|${q.titel || ''}|${q.link || ''}`;
       if (gesehen.has(key)) continue;
       gesehen.add(key);
       ergebnis.push(q);
@@ -536,8 +552,8 @@ function sammleQuellen(seiten) {
     ergebnis.push({
       herausgeber: 'Gemeinsamer Bundesausschuss (G-BA)',
       titel: 'Heilmittel-Richtlinie (HeilM-RL)',
-      stand: '2025-05-15',
-      gueltig_ab: '2025-08-05',
+      stand: null,
+      gueltig_ab: null,
       link: 'https://www.g-ba.de/richtlinien/12/',
     });
   }

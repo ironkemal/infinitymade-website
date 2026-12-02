@@ -9,11 +9,10 @@ concurrency:
   group: daten-seiten
   cancel-in-progress: false
 
-permissions:
-  contents: write
-
 jobs:
   freigabe:
+    permissions:
+      contents: write
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -32,9 +31,13 @@ jobs:
           set -euo pipefail
           git config user.name "praxura-daten"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          rm -f tools/daten-seiten/_lauf.json
 
           for versuch in 1 2 3; do
-            git pull --quiet --rebase origin main
+            if ! git pull --quiet --rebase origin main; then
+              sleep 5
+              continue
+            fi
             node tools/daten-seiten/freigabe.mjs
             DATUM=$(node -p 'JSON.parse(require("fs").readFileSync("tools/daten-seiten/_lauf.json","utf8")).datum')
             NEU_ANZAHL=$(node -p 'JSON.parse(require("fs").readFileSync("tools/daten-seiten/_lauf.json","utf8")).neu.length')
@@ -54,6 +57,7 @@ jobs:
             fi
             git reset --quiet --hard HEAD~1
             git clean -fd -- daten/
+            rm -f tools/daten-seiten/_lauf.json
           done
           exit 1
 
@@ -91,7 +95,7 @@ jobs:
             const idxMap = { success: "ok", failure: "fehler", skipped: "übersprungen" };
             const idxStatus = idxMap[process.env.INDEXNOW_OUTCOME] || process.env.INDEXNOW_OUTCOME || "übersprungen";
             const pfad = "tools/daten-seiten/_lauf.json";
-            if (!fs.existsSync(pfad)) {
+            if (process.env.FREIGABE_OUTCOME !== "success" || !fs.existsSync(pfad)) {
               console.log(`Praxura Daten-Seiten: Lauf fehlgeschlagen (${process.env.FREIGABE_OUTCOME || "fehler"}); IndexNow: ${idxStatus}`);
               process.exit(0);
             }

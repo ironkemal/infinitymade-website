@@ -22,6 +22,7 @@
 *.svg   text
 *.yml   text
 *.yaml  text
+/wissensbank/gemeinsam/heilmittel-richtlinie/*.txt text
 
 # Structural snapshots preserve catalog definition bytes, including existing CRLF bodies.
 db/SCHEMA.sql -text

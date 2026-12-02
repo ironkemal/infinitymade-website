@@ -1,0 +1,78 @@
+{
+  "_meta": {
+    "zweck": "Geprüfte rechtliche und fachliche Regelwerks-Konstanten sowie Quellenangaben für die GEO-Datenseiten (/daten/). Änderungen an dieser Datei stoppen die betroffenen Familien bis zur Prüfung.",
+    "stand": "2026-12-02"
+  },
+  "zuzahlung": {
+    "satz_prozent": 10,
+    "verordnungsgebuehr_euro": 10,
+    "altersgrenze_jahre": 18,
+    "rechtsgrundlage": "§ 32 Abs. 2 in Verbindung mit § 61 SGB V",
+    "befreiung": {
+      "podologie": "Eine Befreiung setzt die Vorlage einer gültigen Bescheinigung der Krankenkasse voraus (Vertrag § 8 Abs. 3).",
+      "physio": "Maßgeblich ist der Status auf der Verordnung oder eine gültige Befreiungsbescheinigung der Krankenkasse (Vertrag § 8 Abs. 2)."
+    }
+  },
+  "lhb_bvb": {
+    "max_dauer_wochen": 12,
+    "rechtsgrundlage_menge": "HeilM-RL § 7 Abs. 6",
+    "orientierende_menge_rechtsgrundlage": "HeilM-RL § 7 Abs. 4, SGB V § 32 Abs. 1b"
+  },
+  "diagnosegruppen_bezeichnungen": {
+    "DF": "Diabetisches Fußsyndrom – diabetische Neuropathie mit oder ohne Angiopathie – im Stadium Wagner 0",
+    "PN": "Periphere Nervenläsionen / Muskelerkrankungen"
+  },
+  "podologie_ui_hinweise": {
+    "gruppen": ["UI1", "UI2"],
+    "verwandte_positionen": ["78610", "78620", "78530"],
+    "icd_schluessel": "L60.0",
+    "text_icd": "Maßgeblich ist der ICD-Schlüssel L60.0.",
+    "text_zehennagel": "Eine Verordnung gilt für einen Zehennagel (HeilM-RL § 28 Abs. 1)."
+  },
+  "podologie_nagelspange_alt": {
+    "positionen": ["78210", "78220", "78230", "78300", "78400"],
+    "ziel_hpnr": "78610",
+    "tabelle_titel": "Bisherige Positionen (Verordnungen bis 30.09.2025)",
+    "hinweis": "Position der Nagelspangenbehandlung nach bisherigem Recht (§ 3a Vertrag, Anlage 1b). Abrechenbar nur für Verordnungen mit Ausstellungsdatum bis 30.09.2025 (Anlage 2 § 3 Abs. 2 lit. b). Für Verordnungen ab 01.10.2025 gelten 78610 und 78620 (Anlage 2 § 3 Abs. 2 lit. c; Vertrag § 3b)."
+  },
+  "podologie_prioritaet": ["78610", "78620", "78530", "79933", "79934"],
+  "podologie_hinweise": {
+    "78610": "Kann bis zu zweimal je Tag abgegeben werden (Anlage 2 § 3 Abs. 2 lit. c).",
+    "78620": "Bei besonderem Aufwand darf der Aufschlag bei Kindern bis 14 Jahren oder bei Unguis incarnatus im Stadium 2 oder 3 bis zu zweimal je Termin abgerechnet werden (Anlage 1c V.1).",
+    "78530": "Therapiebericht bei Diagnosegruppe UI2; für diese Position fällt keine Zuzahlung an.",
+    "79933": "Nur abrechenbar, wenn auf der Verordnung „Hausbesuch: Ja“ angekreuzt ist (Anlage 3 lit. c).",
+    "79934": "Nur abrechenbar, wenn auf der Verordnung „Hausbesuch: Ja“ angekreuzt ist (Anlage 3 lit. c)."
+  },
+  "physio_abrechnungscodes": [
+    { "code": "22", "bezeichnung": "Physiotherapeut" },
+    { "code": "21", "bezeichnung": "Masseur" },
+    { "code": "27", "bezeichnung": "Krankenhaus" },
+    { "code": "28", "bezeichnung": "Kurort" }
+  ],
+  "blanko_icd_korrekturen": {
+    "M24.21": {
+      "hinweis_fallback": "M24.21: Der in der KBV-Diagnoseliste abgedruckte Text weicht vom Systematischen Verzeichnis der ICD-10-GM 2026 (BfArM) ab und wird hier nicht übernommen; maßgeblich ist das Originalverzeichnis des BfArM.",
+      "hinweis_bfarm": "M24.21: Bezeichnung aus dem Systematischen Verzeichnis der ICD-10-GM 2026 (BfArM) übernommen, da die KBV-Diagnoseliste einen abweichenden Text abdruckt."
+    },
+    "T84.10": {
+      "hinweis_fallback": "T84.10: Der Text ist in der KBV-Diagnoseliste unvollständig abgedruckt und wird hier nicht als vollständiger ICD-Titel wiedergegeben; maßgeblich ist das Originalverzeichnis der ICD-10-GM 2026 (BfArM).",
+      "hinweis_bfarm": "T84.10: Vollständige Bezeichnung aus dem Systematischen Verzeichnis der ICD-10-GM 2026 (BfArM) übernommen, da die KBV-Diagnoseliste den Text verkürzt abdruckt."
+    }
+  },
+  "quellen": {
+    "preise_podologie": {
+      "volltext": "Vertrag nach § 125 Abs. 1 SGB V über die Versorgung mit Leistungen der Podologie (GKV-Spitzenverband und Podologie-Verbände), Anlage 2: Vergütung i. d. F. vom 01.07.2025, § 3 Preisvereinbarung ab dem 01.07.2026 (Historie: § 2, ab 01.07.2025)",
+      "link": "https://www.gkv-heilmittel.de/media/dokumente/heilmittel_vertraege/vertraege_podologie/anlagen_2/20250617_vertrag_125_podologie_Anlage_2.pdf"
+    },
+    "preise_physio": {
+      "volltext": "Vertrag nach § 125 Abs. 1 SGB V über die Versorgung mit Leistungen der Physiotherapie und deren Vergütung, Anlage 2: Vergütungsvereinbarung, Lesefassung gültig ab 01.01.2026, Abschnitt A (Vergütungsliste für Behandlungen ab 01.01.2026)",
+      "link": "https://www.gkv-heilmittel.de/media/dokumente/heilmittel_vertraege/vertraege_physiotherapie/anlagen/20251201_Physiotherapie_Vertrag_125_Anlage_2_barrierefrei.pdf"
+    },
+    "blanko_vertrag": {
+      "herausgeber": "GKV-Spitzenverband",
+      "titel": "Vertrag nach § 125a SGB V über die Heilmittelversorgung mit erweiterter Versorgungsverantwortung der Physiotherapie und deren Vergütung",
+      "gueltig_ab": "2024-11-01",
+      "link": "https://www.gkv-heilmittel.de/media/dokumente/heilmittel_vertraege/vertraege_physiotherapie/anlagen_blanko_1/20240830_Vertrag_nach__125a_SGB_V_Physiotherapie.pdf"
+    }
+  }
+}

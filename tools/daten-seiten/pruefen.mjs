@@ -18,7 +18,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
-import { dirname, join } from 'node:path';
+import { dirname, extname, join } from 'node:path';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const P = {
@@ -36,8 +36,34 @@ const PODO_FAKTEN = {
   UI1: { hm: 8, ob: 8 }, UI2: { hm: 4, ob: 8 },
 };
 
+const TEXT_ENDUNGEN = new Set(['.txt', '.json', '.js', '.mjs', '.md', '.css', '.html', '.xml', '.yml', '.yaml']);
+
 export const norm = s => String(s ?? '').replace(/[­]/g, '').replace(/-\s*\n\s*/g, '').replace(/\s+/g, ' ').trim();
-const sha = p => createHash('sha256').update(readFileSync(join(ROOT, p))).digest('hex');
+
+/**
+ * Berechnet den SHA-256-Hash einer Datei plattformunabhängig (CRLF -> LF bei Textdateien).
+ * @param {string} vollPfad
+ * @returns {string}
+ */
+export function sha256Normalisiert(vollPfad) {
+  const roh = readFileSync(vollPfad);
+  if (TEXT_ENDUNGEN.has(extname(vollPfad).toLowerCase())) {
+    return createHash('sha256').update(roh.toString('utf8').replace(/\r\n/g, '\n'), 'utf8').digest('hex');
+  }
+  return createHash('sha256').update(roh).digest('hex');
+}
+
+const sha = p => sha256Normalisiert(join(ROOT, p));
+
+/**
+ * Extrahiert Stand und Inkrafttreten (ISO) aus dem Dateinamen der HeilM-RL.
+ * @param {string} rlPfad
+ * @returns {{ stand: string | null, gueltig_ab: string | null }}
+ */
+export function extrahiereRlDaten(rlPfad) {
+  const m = String(rlPfad || '').match(/(\d{4}-\d{2}-\d{2})_iK-(\d{4}-\d{2}-\d{2})/);
+  return m ? { stand: m[1], gueltig_ab: m[2] } : { stand: null, gueltig_ab: null };
+}
 
 /** orientierende Menge: exakt gleich, oder Extrakt ist Text, der mit "bis zu <n>" beginnt
  *  (die RL nennt dort zusätzlich Sonderfälle; Produkt-JSON führt nur die Grundzahl). */
@@ -110,10 +136,13 @@ function main() {
     (f.length ? fehler : ok).push(f.length ? { code: `${g.bereich}/${g.code}`, f } : g);
   }
 
+  const rlDaten = extrahiereRlDaten(P.rl);
   writeFileSync(join(ROOT, P.ziel), JSON.stringify({
     _meta: {
       abgleich_am: datum,
-      quelle: 'Heilmittel-Richtlinie (HeilM-RL) i. d. F. vom 15.05.2025, in Kraft 05.08.2025, Zweiter Teil: Heilmittelkatalog',
+      quelle: 'Heilmittel-Richtlinie (HeilM-RL), Zweiter Teil: Heilmittelkatalog',
+      ...(rlDaten.stand ? { stand: rlDaten.stand } : {}),
+      ...(rlDaten.gueltig_ab ? { gueltig_ab: rlDaten.gueltig_ab } : {}),
       link: 'https://www.g-ba.de/richtlinien/12/',
       pruefung: 'Doppelnaht: unabhängige KI-Extraktion × Produktwerte/gkv-302-Faktenblatt; Texte wörtlich gegen Originaltext geprüft (tools/daten-seiten/pruefen.mjs)',
       quellen_hashes: Object.fromEntries([P.rl, P.produkt, P.extrakt].map(p => [p, sha(p)])),

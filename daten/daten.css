@@ -70,6 +70,7 @@
   font-weight: 400;
   letter-spacing: -0.025em;
   line-height: 1.1;
+  overflow-wrap: anywhere;
   color: var(--ink);
   margin-bottom: 0.85rem;
 }
@@ -201,6 +202,7 @@
 
 .icd-quelle a {
   color: var(--bronze);
+  overflow-wrap: anywhere;
   text-decoration: underline;
   text-underline-offset: 3px;
 }

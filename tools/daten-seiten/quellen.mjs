@@ -4,6 +4,7 @@
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { parseKodes } from '../icd10-seed.mjs';
 
 const MODUL_DIR = dirname(fileURLToPath(import.meta.url));
 export const STANDARD_ROOT = resolve(MODUL_DIR, '..', '..');
@@ -52,7 +53,7 @@ export const BEREICHE = Object.freeze({
     name: 'Allgemein',
     cta_typ: 'voll',
     produkt_url: '/heilmittelabrechnung-software.html',
-    produkt_label: 'Heilmittelabrechnung mit Praxura',
+    produkt_label: 'Praxura für Heilmittelpraxen',
   }),
 });
 
@@ -89,6 +90,18 @@ const MONATE_DE = Object.freeze({
   dezember: '12',
 });
 
+let standardRegelwerkCache = null;
+
+function ladeStandardRegelwerk() {
+  if (standardRegelwerkCache) return standardRegelwerkCache;
+  const pfad = join(MODUL_DIR, 'daten', 'regelwerk-meta.json');
+  if (existsSync(pfad)) {
+    standardRegelwerkCache = JSON.parse(readFileSync(pfad, 'utf8'));
+    return standardRegelwerkCache;
+  }
+  return {};
+}
+
 /**
  * Stabile, betriebssystemunabhängige natürliche Sortierung (Zahlen numerisch, Text nach Codepoint).
  * @param {string} a
@@ -112,6 +125,30 @@ export function vergleicheStabil(a, b) {
     return x < y ? -1 : 1;
   }
   return 0;
+}
+
+/**
+ * Lexikalischer Vergleich für ISO-Daten (YYYY-MM-DD).
+ * @param {string | null | undefined} a
+ * @param {string | null | undefined} b
+ * @returns {number}
+ */
+export function vergleicheIso(a, b) {
+  const x = String(a || '');
+  const y = String(b || '');
+  return x < y ? -1 : x > y ? 1 : 0;
+}
+
+function maxIso(a, b) {
+  if (!a) return b || null;
+  if (!b) return a;
+  return a >= b ? a : b;
+}
+
+function minIso(a, b) {
+  if (!a) return b || null;
+  if (!b) return a;
+  return a <= b ? a : b;
 }
 
 /**
@@ -186,18 +223,6 @@ export function parseEditionDatum(edition) {
 }
 
 /**
- * Parst PREISSTAND ("01-07-26") zu "2026-07-01".
- * @param {string | null | undefined} stand
- * @returns {string | null}
- */
-export function parsePreisstandDatum(stand) {
-  if (!stand) return null;
-  const m = String(stand).trim().match(/^(\d{2})-(\d{2})-(\d{2})$/);
-  if (!m) return parseEditionDatum(stand);
-  return `20${m[3]}-${m[2]}-${m[1]}`;
-}
-
-/**
  * Ermittelt den Bereich einer Diagnosegruppe (zuerst aus geprüften Daten, sonst nach HeilM-RL-Kürzel).
  * @param {string} code
  * @param {Map<string, any>} dgMap
@@ -222,14 +247,14 @@ function quelleneintragHeilMRL(meta) {
   return {
     herausgeber: 'Gemeinsamer Bundesausschuss (G-BA)',
     titel: meta?.quelle || 'Heilmittel-Richtlinie (HeilM-RL), Anlage 1 Heilmittelkatalog',
-    stand: meta?.stand || '2025-05-15',
-    gueltig_ab: meta?.gueltig_ab || '2025-08-05',
+    stand: meta?.stand || null,
+    gueltig_ab: meta?.gueltig_ab || null,
     link: meta?.link || 'https://www.g-ba.de/richtlinien/12/',
   };
 }
 
 function quelleneintragKbvListe(meta, titel) {
-  const stand = parseEditionDatum(meta?.edition) || '2026-01-01';
+  const stand = parseEditionDatum(meta?.edition) || null;
   return {
     herausgeber: 'Kassenärztliche Bundesvereinigung (KBV)',
     titel: titel || 'Diagnoseliste langfristiger Heilmittelbedarf und besonderer Verordnungsbedarf',
@@ -239,22 +264,25 @@ function quelleneintragKbvListe(meta, titel) {
   };
 }
 
-function quelleneintragPreise(bereich, { gueltig_ab, stand }) {
-  if (bereich === 'podologie') {
+function quelleneintragPreise(bereich, regelwerk) {
+  const q =
+    bereich === 'podologie'
+      ? regelwerk?.quellen?.preise_podologie
+      : regelwerk?.quellen?.preise_physio;
+  if (q && q.volltext) {
     return {
-      herausgeber: 'GKV-Spitzenverband',
-      titel: 'Vertrag nach § 125 Abs. 1 SGB V Podologie, Anlage 2 (Vergütungsvereinbarung)',
-      stand: stand || '2025-06-17',
-      gueltig_ab: gueltig_ab || '2025-07-01',
-      link: 'https://www.gkv-spitzenverband.de/krankenversicherung/125-podologie-36870.html',
+      volltext: q.volltext,
+      link: q.link || null,
     };
   }
   return {
     herausgeber: 'GKV-Spitzenverband',
-    titel: 'Vertrag nach § 125 Abs. 1 SGB V Physiotherapie, Anlage 2 (Vergütungsvereinbarung)',
-    stand: stand || '2025-12-01',
-    gueltig_ab: gueltig_ab || '2026-01-01',
-    link: 'https://www.gkv-spitzenverband.de/krankenversicherung/125-physiotherapie-36869.html',
+    titel:
+      bereich === 'podologie'
+        ? 'Vertrag nach § 125 Abs. 1 SGB V Podologie, Anlage 2 (Vergütungsvereinbarung)'
+        : 'Vertrag nach § 125 Abs. 1 SGB V Physiotherapie, Anlage 2 (Vergütungsvereinbarung)',
+    stand: null,
+    gueltig_ab: null,
   };
 }
 
@@ -269,10 +297,84 @@ function extrahiereHeilmittelListe(liste) {
     .filter(Boolean);
 }
 
+function anzeigeBezeichnung(code, rohBezeichnung, regelwerk) {
+  const override = regelwerk?.diagnosegruppen_bezeichnungen?.[code];
+  if (override) return String(override).trim();
+  return String(rohBezeichnung || code).trim();
+}
+
+function formatiereHoechstmenge(hoechst) {
+  if (typeof hoechst === 'number') {
+    return {
+      tabelle: `bis zu ${hoechst} Einheiten`,
+      vergleich: `bis zu ${hoechst}`,
+      faq: `Bis zu ${hoechst} Behandlungseinheiten`,
+    };
+  }
+  if (typeof hoechst === 'string' && hoechst.trim()) {
+    const t = hoechst.trim();
+    return { tabelle: t, vergleich: t, faq: t };
+  }
+  return { tabelle: 'keine Angabe', vergleich: '–', faq: null };
+}
+
+function formatiereOrientMenge(orient, code) {
+  if (typeof orient === 'number') {
+    return {
+      tabelle: `bis zu ${orient} Einheiten`,
+      tldr: `Die orientierende Behandlungsmenge liegt bei bis zu ${orient} Einheiten.`,
+      faq: `Die orientierende Behandlungsmenge beträgt bis zu ${orient} Behandlungseinheiten je Verordnungsfall.`,
+      vergleich: `bis zu ${orient}`,
+    };
+  }
+  if (typeof orient === 'string' && orient.trim()) {
+    const t = orient.trim();
+    return {
+      tabelle: t,
+      tldr: `Die orientierende Behandlungsmenge lautet: ${t}.`,
+      faq: `Die orientierende Behandlungsmenge lautet: ${t}.`,
+      vergleich: t,
+    };
+  }
+  return {
+    tabelle: 'nicht festgelegt',
+    tldr: 'Eine orientierende Behandlungsmenge ist im Heilmittelkatalog nicht festgelegt.',
+    faq: `Im Heilmittelkatalog ist für die Diagnosegruppe ${code} keine orientierende Behandlungsmenge festgelegt.`,
+    vergleich: '–',
+  };
+}
+
+/**
+ * Wertet second_icds vorrangig gegenüber second_icd aus (inkl. Alternativen ohne Zweitcode).
+ */
+export function formatiereZweitcodes(eintrag) {
+  if (Array.isArray(eintrag?.second_icds) && eintrag.second_icds.length > 0) {
+    const sauber = [];
+    for (const v of eintrag.second_icds) {
+      const norm = v == null ? null : String(v).trim() || null;
+      if (!sauber.includes(norm)) sauber.push(norm);
+    }
+    const hatOhne = sauber.includes(null);
+    const codes = sauber.filter(Boolean);
+    if (codes.length === 0) return { text: '–', hatZweitcode: false, hatOptional: false };
+    if (hatOhne) {
+      return {
+        text: `ohne Zweitcode oder ${codes.join(' oder ')}`,
+        hatZweitcode: true,
+        hatOptional: true,
+      };
+    }
+    return { text: codes.join(' oder '), hatZweitcode: true, hatOptional: false };
+  }
+  const einzeln = eintrag?.second_icd ? String(eintrag.second_icd).trim() : '';
+  if (einzeln) return { text: einzeln, hatZweitcode: true, hatOptional: false };
+  return { text: '–', hatZweitcode: false, hatOptional: false };
+}
+
 /**
  * Erzeugt das Seitenmodell für eine einzelne Diagnosegruppe.
  */
-function baueDiagnosegruppeSeite(gruppe, meta) {
+function baueDiagnosegruppeSeite(gruppe, meta, regelwerk) {
   const bereichInfo = BEREICHE[gruppe.bereich];
   if (!bereichInfo) return null;
 
@@ -280,37 +382,43 @@ function baueDiagnosegruppeSeite(gruppe, meta) {
   const codeSlug = normalisiereCode(code);
   const slug = `${bereichInfo.ordner}/diagnosegruppe-${codeSlug}`;
   const url = `/daten/${slug}.html`;
-  const bezeichnung = String(gruppe.bezeichnung || code).trim();
-  const hoechst = gruppe.hoechstmenge_je_vo;
-  const orient = gruppe.orientierende_behandlungsmenge;
+  const bezeichnung = anzeigeBezeichnung(code, gruppe.bezeichnung, regelwerk);
+  const hoechstInfo = formatiereHoechstmenge(gruppe.hoechstmenge_je_vo);
+  const orientInfo = formatiereOrientMenge(gruppe.orientierende_behandlungsmenge, code);
   const freq = gruppe.frequenzempfehlung ? String(gruppe.frequenzempfehlung).trim() : null;
   const vorrangig = extrahiereHeilmittelListe(gruppe.heilmittel_vorrangig);
   const ergaenzend = extrahiereHeilmittelListe(gruppe.heilmittel_ergaenzend);
   const leitsymptome = Array.isArray(gruppe.leitsymptomatik) ? gruppe.leitsymptomatik : [];
 
-  const hoechstText = hoechst != null ? `${hoechst} Einheiten` : 'keine Angabe';
-  const orientText = orient != null ? `${orient} Einheiten` : 'nicht festgelegt';
+  const uiRegel = regelwerk?.podologie_ui_hinweise;
+  const istPodologieUi =
+    gruppe.bereich === 'podologie' &&
+    Array.isArray(uiRegel?.gruppen) &&
+    uiRegel.gruppen.includes(code);
 
   const tldrTeile = [
-    `Für die Diagnosegruppe ${code} (${bezeichnung}) im Bereich ${bereichInfo.name} beträgt die Höchstmenge je Verordnung im Regelfall ${hoechstText}.`,
+    `Für die Diagnosegruppe ${code} (${bezeichnung}) im Bereich ${bereichInfo.name} beträgt die Höchstmenge je Verordnung im Regelfall ${hoechstInfo.tabelle}.`,
+    orientInfo.tldr,
   ];
-  if (orient != null) {
-    tldrTeile.push(`Die orientierende Behandlungsmenge liegt bei ${orient} Einheiten.`);
-  } else {
-    tldrTeile.push('Eine orientierende Behandlungsmenge ist im Heilmittelkatalog nicht festgelegt.');
-  }
   if (freq) {
     tldrTeile.push(`Die Frequenzempfehlung lautet: ${freq}.`);
+  }
+  if (istPodologieUi && uiRegel.text_icd && uiRegel.text_zehennagel) {
+    tldrTeile.push(`${uiRegel.text_icd} ${uiRegel.text_zehennagel}`);
   }
 
   const eckdatenZeilen = [
     ['Fachbereich', bereichInfo.name],
     ['Diagnosegruppe', code],
     ['Bezeichnung', bezeichnung],
-    ['Höchstmenge je Verordnung', hoechstText],
-    ['Orientierende Behandlungsmenge', orientText],
+    ['Höchstmenge je Verordnung', hoechstInfo.tabelle],
+    ['Orientierende Behandlungsmenge', orientInfo.tabelle],
     ['Frequenzempfehlung', freq || 'keine Angabe'],
   ];
+  if (istPodologieUi) {
+    if (uiRegel.text_icd) eckdatenZeilen.push(['Maßgeblicher ICD-10-Code', uiRegel.text_icd]);
+    if (uiRegel.text_zehennagel) eckdatenZeilen.push(['Geltungsbereich je Verordnung', uiRegel.text_zehennagel]);
+  }
   if (gruppe.besonderheiten) {
     eckdatenZeilen.push(['Besonderheiten', String(gruppe.besonderheiten).trim()]);
   }
@@ -346,19 +454,21 @@ function baueDiagnosegruppeSeite(gruppe, meta) {
   const faq = [
     {
       frage: `Wie viele Behandlungen dürfen bei ${code} je Verordnung verordnet werden?`,
-      antwort:
-        hoechst != null
-          ? `Höchstens ${hoechst} Behandlungseinheiten je Verordnung im Regelfall (Diagnosegruppe ${code}, ${bereichInfo.name}).`
-          : `Für die Diagnosegruppe ${code} ist in den vorliegenden Katalogdaten keine feste Höchstmenge je Verordnung hinterlegt.`,
+      antwort: hoechstInfo.faq
+        ? `${hoechstInfo.faq} je Verordnung im Regelfall (Diagnosegruppe ${code}, ${bereichInfo.name}).`
+        : `Für die Diagnosegruppe ${code} ist in den vorliegenden Katalogdaten keine feste Höchstmenge je Verordnung hinterlegt.`,
     },
     {
       frage: `Wie hoch ist die orientierende Behandlungsmenge bei ${code}?`,
-      antwort:
-        orient != null
-          ? `Die orientierende Behandlungsmenge beträgt ${orient} Behandlungseinheiten je Verordnungsfall.`
-          : `Im Heilmittelkatalog ist für die Diagnosegruppe ${code} keine orientierende Behandlungsmenge festgelegt.`,
+      antwort: orientInfo.faq,
     },
   ];
+  if (istPodologieUi && uiRegel.text_icd && uiRegel.text_zehennagel) {
+    faq.push({
+      frage: `Welcher ICD-Schlüssel und Geltungsbereich gelten bei ${code}?`,
+      antwort: `${uiRegel.text_icd} ${uiRegel.text_zehennagel}`,
+    });
+  }
   if (freq) {
     faq.push({
       frage: `Welche Behandlungsfrequenz gilt für ${code}?`,
@@ -373,7 +483,7 @@ function baueDiagnosegruppeSeite(gruppe, meta) {
   }
 
   const beschreibung = kuerzeBeschreibung(
-    `Diagnosegruppe ${code} (${bezeichnung}) in der ${bereichInfo.name}: Höchstmenge ${hoechstText}, orientierende Menge ${orientText}, Heilmittel und Leitsymptomatik.`
+    `Diagnosegruppe ${code} (${bezeichnung}) in der ${bereichInfo.name}: Höchstmenge ${hoechstInfo.tabelle}, orientierende Menge ${orientInfo.tabelle}.`
   );
 
   return {
@@ -392,7 +502,9 @@ function baueDiagnosegruppeSeite(gruppe, meta) {
     faq,
     quellen: [quelleneintragHeilMRL(meta)],
     abgleich_am: meta?.abgleich_am || null,
-    verwandt: [],
+    verwandt: istPodologieUi && Array.isArray(uiRegel.verwandte_positionen)
+      ? uiRegel.verwandte_positionen.map(hpnr => `podologie/positionsnummer-${hpnr}`)
+      : [],
     cta_typ: bereichInfo.cta_typ,
   };
 }
@@ -400,18 +512,20 @@ function baueDiagnosegruppeSeite(gruppe, meta) {
 /**
  * Erzeugt die LHB/BVB-Seiten (eine Seite pro Diagnosegruppe mit >= 1 ICD-10-Code).
  */
-function baueLhbSeiten(katalog, dgMap) {
+function baueLhbSeiten(katalog, dgMap, regelwerk) {
   if (!katalog || !katalog.lhb_bvb || typeof katalog.lhb_bvb !== 'object') return [];
   const meta = katalog._meta || {};
-  const edition = meta.edition || 'Stand 1. Januar 2026';
-  const abgleichAm =
-    meta.abgleich_am || (meta.generated_at_utc ? String(meta.generated_at_utc).slice(0, 10) : null);
+  const edition = meta.edition || null;
+  const editionKlammer = edition ? ` (${edition})` : '';
+  const abgleichAm = meta.abgleich_am || null;
+  const lhbRegel = regelwerk?.lhb_bvb || null;
 
   /** @type {Map<string, any[]>} */
   const nachDg = new Map();
   for (const [schluessel, eintrag] of Object.entries(katalog.lhb_bvb)) {
     if (!eintrag || !Array.isArray(eintrag.diagnosegruppen)) continue;
     const icd = String(eintrag.icd || schluessel).trim();
+    const zweit = formatiereZweitcodes(eintrag);
     for (const rawDg of eintrag.diagnosegruppen) {
       const dg = String(rawDg || '').trim();
       if (!dg) continue;
@@ -419,7 +533,9 @@ function baueLhbSeiten(katalog, dgMap) {
       nachDg.get(dg).push({
         icd,
         diagnose: String(eintrag.diagnose || '').trim(),
-        second_icd: eintrag.second_icd ? String(eintrag.second_icd).trim() : null,
+        second_icd_text: zweit.text,
+        hat_zweitcode: zweit.hatZweitcode,
+        hat_optional_zweitcode: zweit.hatOptional,
         hinweis: eintrag.hinweis ? String(eintrag.hinweis).trim() : null,
         physio: Boolean(eintrag.physio),
         ergo: Boolean(eintrag.ergo),
@@ -443,38 +559,50 @@ function baueLhbSeiten(katalog, dgMap) {
     const slug = `${bereichInfo.ordner}/langfristiger-heilmittelbedarf-${codeSlug}`;
     const url = `/daten/${slug}.html`;
     const dgInfo = dgMap.get(code);
-    const dgBezeichnung = dgInfo?.bezeichnung ? ` (${dgInfo.bezeichnung})` : '';
-    const hatZweitcode = eintraege.some(e => Boolean(e.second_icd));
+    const dgBez = dgInfo ? anzeigeBezeichnung(code, dgInfo.bezeichnung, regelwerk) : null;
+    const dgBezeichnung = dgBez ? ` (${dgBez})` : '';
+    const hatZweitcode = eintraege.some(e => e.hat_zweitcode);
+    const hatOptionalZweitcode = eintraege.some(e => e.hat_optional_zweitcode);
     const hatHinweis = eintraege.some(e => Boolean(e.hinweis));
 
-    const tldr =
-      `Für die Diagnosegruppe ${code}${dgBezeichnung} im Bereich ${bereichInfo.name} führt die KBV-Diagnoseliste (${edition}) ` +
-      `${eintraege.length} ICD-10-Codes für den langfristigen Heilmittelbedarf oder besonderen Verordnungsbedarf auf. ` +
-      `Bei Vorliegen einer gelisteten Diagnose kann eine Behandlungsmenge für bis zu 12 Wochen je Verordnung verordnet werden.`;
+    const tldrTeile = [
+      `Für die Diagnosegruppe ${code}${dgBezeichnung} im Bereich ${bereichInfo.name} führt die KBV-Diagnoseliste${editionKlammer} ${eintraege.length} ICD-10-Codes für den langfristigen Heilmittelbedarf oder besonderen Verordnungsbedarf auf.`,
+    ];
+    if (lhbRegel?.max_dauer_wochen) {
+      const rechts = lhbRegel.rechtsgrundlage_menge ? ` (${lhbRegel.rechtsgrundlage_menge})` : '';
+      tldrTeile.push(
+        `Bei Vorliegen einer gelisteten Diagnose kann eine Behandlungsmenge für bis zu ${lhbRegel.max_dauer_wochen} Wochen je Verordnung verordnet werden; die regulären Höchstmengen sind dabei nicht bindend${rechts}.`
+      );
+    }
 
     const ueberblickZeilen = [
       ['Fachbereich', bereichInfo.name],
-      ['Diagnosegruppe', dgInfo?.bezeichnung ? `${code} – ${dgInfo.bezeichnung}` : code],
+      ['Diagnosegruppe', dgBez ? `${code} – ${dgBez}` : code],
       ['Gelistete ICD-10-Codes', String(eintraege.length)],
-      ['Ausgabe der KBV-Diagnoseliste', edition],
     ];
+    if (edition) {
+      ueberblickZeilen.push(['Ausgabe der KBV-Diagnoseliste', edition]);
+    }
 
     const faq = [
       {
         frage: `Wie viele ICD-10-Codes umfasst die LHB/BVB-Liste für Diagnosegruppe ${code}?`,
-        antwort: `Die KBV-Diagnoseliste (${edition}) enthält ${eintraege.length} ICD-10-Codes für die Diagnosegruppe ${code}.`,
-      },
-      {
-        frage: `Welche Verordnungsmenge ist bei LHB oder BVB für ${code} möglich?`,
-        antwort:
-          'Bei anerkanntem langfristigem Heilmittelbedarf oder besonderem Verordnungsbedarf können Behandlungseinheiten für einen Zeitraum von bis zu 12 Wochen je Verordnung verordnet werden.',
+        antwort: `Die KBV-Diagnoseliste${editionKlammer} enthält ${eintraege.length} ICD-10-Codes für die Diagnosegruppe ${code}.`,
       },
     ];
+    if (lhbRegel?.max_dauer_wochen) {
+      const rechts = lhbRegel.rechtsgrundlage_menge ? ` (${lhbRegel.rechtsgrundlage_menge})` : '';
+      faq.push({
+        frage: `Welche Verordnungsmenge ist bei LHB oder BVB für ${code} möglich?`,
+        antwort: `Bei anerkanntem langfristigem Heilmittelbedarf oder besonderem Verordnungsbedarf können Behandlungseinheiten für einen Zeitraum von bis zu ${lhbRegel.max_dauer_wochen} Wochen je Verordnung verordnet werden; die regulären Mengen des Heilmittelkatalogs sind nicht bindend${rechts}.`,
+      });
+    }
     if (hatZweitcode) {
       faq.push({
         frage: 'Wann muss ein Zweitcode auf der Verordnung angegeben sein?',
-        antwort:
-          'Bei Einträgen mit ausgewiesenem Zweitcode müssen beide ICD-10-Codes gemeinsam kodiert sein, damit der Eintrag der Diagnoseliste greift.',
+        antwort: hatOptionalZweitcode
+          ? 'Bei Einträgen mit ausgewiesenem Zweitcode müssen beide ICD-10-Codes gemeinsam kodiert sein, sofern nicht ausdrücklich „ohne Zweitcode“ als Alternative genannt ist.'
+          : 'Bei Einträgen mit ausgewiesenem Zweitcode müssen beide ICD-10-Codes gemeinsam kodiert sein, damit der Eintrag der Diagnoseliste greift.',
       });
     } else if (hatHinweis) {
       faq.push({
@@ -485,7 +613,7 @@ function baueLhbSeiten(katalog, dgMap) {
     }
 
     const beschreibung = kuerzeBeschreibung(
-      `Langfristiger Heilmittelbedarf & BVB bei Diagnosegruppe ${code} (${bereichInfo.name}): ${eintraege.length} ICD-10-Codes nach KBV-Diagnoseliste (${edition}).`
+      `Langfristiger Heilmittelbedarf & BVB bei Diagnosegruppe ${code} (${bereichInfo.name}): ${eintraege.length} ICD-10-Codes nach KBV-Diagnoseliste${editionKlammer}.`
     );
 
     seiten.push({
@@ -498,7 +626,7 @@ function baueLhbSeiten(katalog, dgMap) {
       titel: `Langfristiger Heilmittelbedarf ${code} (${bereichInfo.name}): ICD-10-Liste`,
       h1: `Langfristiger Heilmittelbedarf & BVB – Diagnosegruppe ${code}`,
       beschreibung,
-      tldr,
+      tldr: tldrTeile.join(' '),
       tabellen: [
         {
           caption: `Übersicht LHB/BVB für Diagnosegruppe ${code}`,
@@ -513,7 +641,7 @@ function baueLhbSeiten(katalog, dgMap) {
         zeilen: eintraege.map(e => [
           e.icd,
           e.diagnose || '–',
-          e.second_icd || '–',
+          e.second_icd_text,
           e.hinweis || '–',
         ]),
         quellenangabe: ICD_QUELLENANGABE,
@@ -532,46 +660,81 @@ function baueLhbSeiten(katalog, dgMap) {
 
 /**
  * Erzeugt die Seite "Blankoverordnung Physiotherapie Schulter – ICD-Liste".
+ * Nutzt für bekannte KBV-Titelabweichungen (M24.21, T84.10) die BfArM-ICD-10-GM-2026-Titel
+ * aus parseKodes oder weist per Fußnote darauf hin, ohne den fehlerhaften KBV-Text als ICD-Titel auszugeben.
  */
-function baueBlankoSchulterSeite(katalog) {
+function baueBlankoSchulterSeite(katalog, regelwerk, icd10Titel = null) {
   if (!katalog || !katalog.blanko_physio_shoulder || typeof katalog.blanko_physio_shoulder !== 'object') {
     return null;
   }
+
+  const korrekturen = regelwerk?.blanko_icd_korrekturen || {};
+  const fussnoten = [];
+
+  const holeIcdTitel = (code) => {
+    if (!icd10Titel) return null;
+    if (icd10Titel instanceof Map) return icd10Titel.get(code) || null;
+    return icd10Titel[code] || null;
+  };
+
   const eintraege = Object.entries(katalog.blanko_physio_shoulder)
-    .map(([icd, info]) => ({
-      icd: String(icd).trim(),
-      diagnosegruppe: String(info?.diagnosegruppe || 'EX').trim(),
-      diagnose: String(info?.diagnose || '').trim(),
-      second_icd: info?.second_icd ? String(info.second_icd).trim() : null,
-    }))
+    .map(([rawIcd, info]) => {
+      const icd = String(rawIcd).trim();
+      const zweit = formatiereZweitcodes(info);
+      let diagnose = String(info?.diagnose || '').trim();
+      const korrektur = korrekturen[icd];
+      if (korrektur) {
+        const bfarmTitel = holeIcdTitel(icd);
+        if (bfarmTitel) {
+          diagnose = String(bfarmTitel).trim();
+          if (korrektur.hinweis_bfarm) fussnoten.push(korrektur.hinweis_bfarm);
+        } else {
+          diagnose = '– (Bezeichnung laut ICD-10-GM 2026 siehe Fußnote)';
+          if (korrektur.hinweis_fallback) fussnoten.push(korrektur.hinweis_fallback);
+        }
+      }
+      return {
+        icd,
+        diagnosegruppe: String(info?.diagnosegruppe || 'EX').trim(),
+        diagnose,
+        second_icd_text: zweit.text,
+        hat_optional_zweitcode: zweit.hatOptional,
+      };
+    })
     .sort((a, b) => vergleicheStabil(a.icd, b.icd));
 
   if (eintraege.length === 0) return null;
 
   const meta = katalog._meta || {};
-  const edition = meta.edition || 'Stand 1. Januar 2026';
-  const abgleichAm =
-    meta.abgleich_am || (meta.generated_at_utc ? String(meta.generated_at_utc).slice(0, 10) : null);
+  const edition = meta.edition || null;
+  const editionKlammer = edition ? ` (${edition})` : '';
+  const abgleichAm = meta.abgleich_am || null;
+  const hatOptionalZweitcode = eintraege.some(e => e.hat_optional_zweitcode);
 
   const gruppen = [...new Set(eintraege.map(e => e.diagnosegruppe))].sort(vergleicheStabil);
   const slug = 'allgemein/blankoverordnung-physiotherapie-schulter-icd';
   const url = `/daten/${slug}.html`;
 
   const tldr =
-    `Für die Blankoverordnung in der Physiotherapie bei Erkrankungen der Schulter enthält die KBV-Diagnoseliste (${edition}) ` +
-    `${eintraege.length} ICD-10-Codes in der Diagnosegruppe ${gruppen.join(', ')}. ` +
-    `Bei diesen Diagnosen entscheiden Physiotherapeutinnen und Physiotherapeuten im Rahmen des Vertrags nach § 125a SGB V selbst über Heilmittel, Menge und Frequenz.`;
+    `Für die Blankoverordnung in der Physiotherapie bei Erkrankungen der Schulter enthält die KBV-Diagnoseliste${editionKlammer} ` +
+    `${eintraege.length} Einträge in der Diagnosegruppe ${gruppen.join(', ')}. ` +
+    `Stellt die Ärztin oder der Arzt bei einer dieser Diagnosen eine Blankoverordnung aus, bestimmen Physiotherapeutinnen und Physiotherapeuten im Rahmen des Vertrags nach § 125a SGB V selbst über Heilmittel, Menge und Frequenz.`;
 
   const beschreibung = kuerzeBeschreibung(
-    `Blankoverordnung Physiotherapie Schulter: alle ${eintraege.length} ICD-10-Codes (${gruppen.join(', ')}) laut KBV-Diagnoseliste (${edition}).`
+    `Blankoverordnung Physiotherapie Schulter: alle ${eintraege.length} Einträge (${gruppen.join(', ')}) laut KBV-Diagnoseliste${editionKlammer}.`
   );
+
+  const quellen = [quelleneintragKbvListe(meta, 'Diagnoseliste Blankoverordnung Physiotherapie (Schulter)')];
+  if (regelwerk?.quellen?.blanko_vertrag) {
+    quellen.push({ ...regelwerk.quellen.blanko_vertrag });
+  }
 
   return {
     slug,
     url,
     kategorie: 'genel',
     familie: 'blanko',
-    datenfamilie: 'katalog',
+    datenfamilie: 'blanko',
     titel: 'Blankoverordnung Physiotherapie Schulter – ICD-Liste',
     h1: 'Blankoverordnung Physiotherapie Schulter – ICD-Liste',
     beschreibung,
@@ -583,49 +746,42 @@ function baueBlankoSchulterSeite(katalog) {
         zeilen: [
           ['Fachbereich', 'Physiotherapie'],
           ['Diagnosegruppe', gruppen.join(', ')],
-          ['Anzahl ICD-10-Codes', String(eintraege.length)],
-          ['Grundlage', `Vertrag nach § 125a SGB V / KBV-Diagnoseliste (${edition})`],
+          ['Anzahl Einträge', String(eintraege.length)],
+          ['Grundlage', `Vertrag nach § 125a SGB V / KBV-Diagnoseliste${editionKlammer}`],
         ],
         schluessel_wert: true,
       },
     ],
     icd_block: {
-      titel: `Gelistete ICD-10-Codes für die Schulter (${eintraege.length} Einträge)`,
+      titel: `Gelistete ICD-10-Einträge für die Schulter (${eintraege.length} Einträge)`,
       kopf: ['ICD-10-Code', 'Diagnosegruppe', 'Diagnose', 'Zweitcode'],
       zeilen: eintraege.map(e => [
         e.icd,
         e.diagnosegruppe,
         e.diagnose || '–',
-        e.second_icd || '–',
+        e.second_icd_text,
       ]),
+      fussnoten: [...new Set(fussnoten)],
       quellenangabe: ICD_QUELLENANGABE,
       quelle_link: ICD_QUELLE_LINK,
     },
     faq: [
       {
-        frage: 'Wie viele ICD-10-Codes berechtigen zur Blankoverordnung Physiotherapie Schulter?',
-        antwort: `Die KBV-Diagnoseliste (${edition}) umfasst ${eintraege.length} ICD-10-Codes für die Blankoverordnung bei Schultererkrankungen.`,
+        frage: 'Wie viele Einträge umfasst die Liste für die Blankoverordnung Physiotherapie Schulter?',
+        antwort: `Die KBV-Diagnoseliste${editionKlammer} umfasst ${eintraege.length} Einträge für die Blankoverordnung bei Schultererkrankungen.`,
       },
       {
         frage: 'Welche Diagnosegruppe gilt bei der Blankoverordnung Schulter?',
-        antwort: `Die gelisteten ICD-10-Codes sind der Diagnosegruppe ${gruppen.join(', ')} zugeordnet.`,
+        antwort: `Die gelisteten Einträge sind der Diagnosegruppe ${gruppen.join(', ')} zugeordnet.`,
       },
       {
         frage: 'Wann ist ein Zweitcode erforderlich?',
-        antwort:
-          'Wenn in der Tabelle ein Zweitcode aufgeführt ist, müssen beide ICD-10-Codes gemeinsam auf der Verordnung stehen.',
+        antwort: hatOptionalZweitcode
+          ? 'Wenn in der Tabelle ein Zweitcode aufgeführt ist, müssen beide ICD-10-Codes gemeinsam auf der Verordnung stehen, sofern nicht ausdrücklich „ohne Zweitcode“ als Alternative genannt ist.'
+          : 'Wenn in der Tabelle ein Zweitcode aufgeführt ist, müssen beide ICD-10-Codes gemeinsam auf der Verordnung stehen.',
       },
     ],
-    quellen: [
-      quelleneintragKbvListe(meta, 'Diagnoseliste Blankoverordnung Physiotherapie (Schulter)'),
-      {
-        herausgeber: 'GKV-Spitzenverband',
-        titel: 'Vertrag nach § 125a SGB V über die Versorgung mit Leistungen der Physiotherapie',
-        stand: '2024-08-30',
-        gueltig_ab: '2024-11-01',
-        link: 'https://www.gkv-spitzenverband.de/krankenversicherung/125-physiotherapie-36869.html',
-      },
-    ],
+    quellen,
     abgleich_am: abgleichAm,
     verwandt: [],
     cta_typ: 'voll',
@@ -633,13 +789,14 @@ function baueBlankoSchulterSeite(katalog) {
 }
 
 /**
- * Erzeugt die Vergleichsseite aller Höchstmengen über alle Bereiche.
+ * Erzeugt die Vergleichsseite der Höchstmengen aus vier Heilmittelbereichen (ohne Ernährungstherapie).
  */
-function baueHoechstmengenVergleichSeite(diagnosegruppen) {
+function baueHoechstmengenVergleichSeite(diagnosegruppen, regelwerk) {
   if (!diagnosegruppen || !Array.isArray(diagnosegruppen.gruppen) || diagnosegruppen.gruppen.length === 0) {
     return null;
   }
   const meta = diagnosegruppen._meta || {};
+  const lhbRegel = regelwerk?.lhb_bvb || null;
   const sortiert = diagnosegruppen.gruppen
     .filter(g => g && BEREICHE[g.bereich])
     .slice()
@@ -653,17 +810,41 @@ function baueHoechstmengenVergleichSeite(diagnosegruppen) {
   if (sortiert.length === 0) return null;
 
   const bereichNamen = [...new Set(sortiert.map(g => BEREICHE[g.bereich].name))];
+  const anzahlWort = bereichNamen.length === 4 ? 'vier' : String(bereichNamen.length);
   const slug = 'allgemein/hoechstmengen-heilmittel-diagnosegruppen';
   const url = `/daten/${slug}.html`;
 
   const tldr =
     `Diese Übersicht vergleicht die Höchstmenge je Verordnung, die orientierende Behandlungsmenge und die Frequenzempfehlung ` +
-    `aller ${sortiert.length} Diagnosegruppen aus ${bereichNamen.length} Heilmittelbereichen (${bereichNamen.join(', ')}). ` +
-    `Die Werte entsprechen dem Regelfall gemäß Anlage 1 der Heilmittel-Richtlinie.`;
+    `von ${sortiert.length} Diagnosegruppen aus ${anzahlWort} Heilmittelbereichen (${bereichNamen.join(', ')}). ` +
+    `Die Werte entsprechen dem Regelfall im Heilmittelkatalog der Heilmittel-Richtlinie.`;
 
   const beschreibung = kuerzeBeschreibung(
-    `Vergleich aller ${sortiert.length} Heilmittel-Diagnosegruppen: Höchstmenge je Verordnung, orientierende Behandlungsmenge und Frequenzempfehlung im Überblick.`
+    `Vergleich von ${sortiert.length} Heilmittel-Diagnosegruppen aus ${anzahlWort} Heilmittelbereichen: Höchstmenge je Verordnung, orientierende Menge und Frequenz.`
   );
+
+  const orientRechts = lhbRegel?.orientierende_menge_rechtsgrundlage
+    ? ` (${lhbRegel.orientierende_menge_rechtsgrundlage})`
+    : '';
+  const faq = [
+    {
+      frage: 'Wie viele Diagnosegruppen umfasst diese Vergleichstabelle?',
+      antwort: `Die Tabelle enthält ${sortiert.length} Diagnosegruppen aus ${anzahlWort} Heilmittelbereichen (${bereichNamen.join(', ')}).`,
+    },
+    {
+      frage: 'Ist die orientierende Behandlungsmenge eine verbindliche Obergrenze?',
+      antwort:
+        `Nein. Die orientierende Behandlungsmenge ist keine starre Obergrenze, sondern bezeichnet die im Heilmittelkatalog vorgesehene Gesamtmenge für einen Verordnungsfall und kann bei medizinischer Notwendigkeit überschritten werden${orientRechts}. ` +
+        `Die Höchstmenge je Verordnung begrenzt hingegen die Einheiten auf dem einzelnen Rezept im Regelfall.`,
+    },
+  ];
+  if (lhbRegel?.max_dauer_wochen) {
+    const lhbRechts = lhbRegel.rechtsgrundlage_menge ? ` (${lhbRegel.rechtsgrundlage_menge})` : '';
+    faq.push({
+      frage: 'Welche Mengen gelten bei langfristigem Heilmittelbedarf (LHB) oder besonderem Verordnungsbedarf (BVB)?',
+      antwort: `Bei anerkanntem langfristigem Heilmittelbedarf (LHB) oder besonderem Verordnungsbedarf (BVB) können Behandlungseinheiten für bis zu ${lhbRegel.max_dauer_wochen} Wochen je Verordnung verordnet werden; die regulären Mengen sind dabei nicht bindend${lhbRechts}.`,
+    });
+  }
 
   return {
     slug,
@@ -671,13 +852,13 @@ function baueHoechstmengenVergleichSeite(diagnosegruppen) {
     kategorie: 'genel',
     familie: 'vergleich',
     datenfamilie: 'diagnosegruppen',
-    titel: 'Höchstmengen je Verordnung: Alle Heilmittel-Diagnosegruppen im Vergleich',
-    h1: 'Höchstmengen aller Heilmittel-Diagnosegruppen im Vergleich',
+    titel: `Höchstmengen je Verordnung: Diagnosegruppen aus ${anzahlWort} Heilmittelbereichen`,
+    h1: `Höchstmengen der Diagnosegruppen aus ${anzahlWort} Heilmittelbereichen`,
     beschreibung,
     tldr,
     tabellen: [
       {
-        caption: `Alle ${sortiert.length} Diagnosegruppen nach Fachbereich (Heilmittelkatalog)`,
+        caption: `${sortiert.length} Diagnosegruppen aus ${anzahlWort} Heilmittelbereichen (Heilmittelkatalog)`,
         kopf: [
           'Fachbereich',
           'Code',
@@ -686,27 +867,20 @@ function baueHoechstmengenVergleichSeite(diagnosegruppen) {
           'Orientierende Menge',
           'Frequenzempfehlung',
         ],
-        zeilen: sortiert.map(g => [
-          BEREICHE[g.bereich].name,
-          String(g.code),
-          String(g.bezeichnung || ''),
-          g.hoechstmenge_je_vo != null ? `${g.hoechstmenge_je_vo}` : '–',
-          g.orientierende_behandlungsmenge != null ? `${g.orientierende_behandlungsmenge}` : '–',
-          g.frequenzempfehlung ? String(g.frequenzempfehlung) : '–',
-        ]),
+        zeilen: sortiert.map(g => {
+          const code = String(g.code).trim();
+          return [
+            BEREICHE[g.bereich].name,
+            code,
+            anzeigeBezeichnung(code, g.bezeichnung, regelwerk),
+            formatiereHoechstmenge(g.hoechstmenge_je_vo).vergleich,
+            formatiereOrientMenge(g.orientierende_behandlungsmenge, code).vergleich,
+            g.frequenzempfehlung ? String(g.frequenzempfehlung) : '–',
+          ];
+        }),
       },
     ],
-    faq: [
-      {
-        frage: 'Wie viele Diagnosegruppen umfasst diese Vergleichstabelle?',
-        antwort: `Die Tabelle enthält ${sortiert.length} Diagnosegruppen aus den Bereichen ${bereichNamen.join(', ')}.`,
-      },
-      {
-        frage: 'Worin unterscheiden sich Höchstmenge je Verordnung und orientierende Behandlungsmenge?',
-        antwort:
-          'Die Höchstmenge je Verordnung begrenzt die Behandlungseinheiten auf einem einzelnen Rezept im Regelfall. Die orientierende Behandlungsmenge benennt die im Heilmittelkatalog vorgesehene Gesamtmenge für einen Verordnungsfall.',
-      },
-    ],
+    faq,
     quellen: [quelleneintragHeilMRL(meta)],
     abgleich_am: meta.abgleich_am || null,
     verwandt: [],
@@ -715,29 +889,119 @@ function baueHoechstmengenVergleichSeite(diagnosegruppen) {
 }
 
 /**
- * Löst eine Physio-Vorlagennummer ("X0501") mit Standard-Präfix "2" (Physiotherapeut) auf.
+ * Löst eine Physio-Vorlagennummer ("X0501") bevorzugt über das dynamisch geladene resolvePositionsnummer auf.
  */
-function loesePhysioHpnr(eintrag) {
+function loesePhysioHpnr(eintrag, resolvePositionsnummer) {
   if (eintrag.hpnr) return String(eintrag.hpnr).trim();
   const x = String(eintrag.x || '').trim();
-  if (/^X\d{4}$/.test(x)) return `2${x.slice(1)}`;
+  if (!x) return '';
+  if (typeof resolvePositionsnummer === 'function') {
+    return resolvePositionsnummer(x, '22');
+  }
   return x;
+}
+
+function formatierePhysioPlatzhalter(xCode, resolvePositionsnummer, regelwerk) {
+  const codes = Array.isArray(regelwerk?.physio_abrechnungscodes) ? regelwerk.physio_abrechnungscodes : [];
+  if (typeof resolvePositionsnummer !== 'function' || codes.length === 0 || !/^X\d{4}$/.test(xCode)) {
+    return xCode;
+  }
+  const teile = [];
+  for (const eintrag of codes) {
+    try {
+      const aufgeloest = resolvePositionsnummer(xCode, eintrag.code);
+      if (aufgeloest && aufgeloest.length > 0) {
+        teile.push(`${aufgeloest[0]} = ${eintrag.bezeichnung}`);
+      }
+    } catch {
+      // Unbekannter Abrechnungscode wird übersprungen
+    }
+  }
+  return teile.length > 0 ? `${xCode} (Präfix ${teile.join(', ')})` : xCode;
+}
+
+function formatiereDauerAngabe(dauer) {
+  if (dauer == null || String(dauer).trim() === '') return null;
+  const s = String(dauer).trim();
+  const istAufschlag = s.startsWith('+');
+  return {
+    istAufschlag,
+    bezeichnung: istAufschlag ? 'Zeitaufschlag' : 'Regelleistungszeit',
+    wert: `${s} Minuten`,
+    tldr: istAufschlag
+      ? `Der angegebene Zeitaufschlag beträgt ${s} Minuten.`
+      : `Die angegebene Regelleistungszeit liegt bei ${s} Minuten.`,
+    faq: (hpnr) =>
+      istAufschlag
+        ? `Für die Positionsnummer ${hpnr} ist ein Zeitaufschlag von ${s} Minuten angegeben.`
+        : `Für die Positionsnummer ${hpnr} ist eine Regelleistungszeit von ${s} Minuten angegeben.`,
+  };
+}
+
+/**
+ * Baut für Position 78610 die Übersichtstabelle der bisherigen Nagelspangen-Positionen
+ * (Verordnungen mit Ausstellungsdatum bis 30.09.2025).
+ */
+function baueBisherigeNagelspangeTabelle(alteNachHpnr, regelwerk) {
+  const cfg = regelwerk?.podologie_nagelspange_alt;
+  if (!cfg || !Array.isArray(cfg.positionen) || alteNachHpnr.size === 0) return null;
+
+  const zeilen = [];
+  for (const code of cfg.positionen) {
+    const eintraege = alteNachHpnr.get(code);
+    if (!eintraege || eintraege.length === 0) continue;
+    zeilen.push([code, String(eintraege[0].label || code).trim()]);
+  }
+
+  if (zeilen.length === 0) return null;
+
+  return {
+    caption: cfg.tabelle_titel,
+    kopf: ['Positionsnummer', 'Leistungsbezeichnung'],
+    zeilen,
+    hinweis: cfg.hinweis || null,
+  };
 }
 
 /**
  * Erzeugt die HPNR-Seiten aus chronologischen Preisfenstern (eine Seite pro HPNR).
- * Preis wird NUR angezeigt, wenn eine Zeile am Build-Datum gültig ist (gueltig_ab <= heute <= gueltig_bis).
+ * Preis wird NUR angezeigt, wenn eine aktive Zeile am Build-Datum gültig ist (gueltig_ab <= heute <= gueltig_bis).
  */
-function baueHpnrSeiten(bereich, zeilen, { heute, preisstand, abgleich_am = null }) {
+function baueHpnrSeiten(
+  bereich,
+  zeilen,
+  { heute, abgleich_am = null, regelwerk = {}, resolvePositionsnummer = null }
+) {
   if (!Array.isArray(zeilen) || zeilen.length === 0) return [];
   const bereichInfo = BEREICHE[bereich];
   const datenfamilie = bereich === 'podologie' ? 'hpnr_podologie' : 'hpnr_physio';
+  const zuzRegel = regelwerk?.zuzahlung || null;
+
+  const ausgeschlosseneAlt = new Set(
+    bereich === 'podologie' && Array.isArray(regelwerk?.podologie_nagelspange_alt?.positionen)
+      ? regelwerk.podologie_nagelspange_alt.positionen
+      : []
+  );
+  const zielFuerAlt =
+    bereich === 'podologie' ? regelwerk?.podologie_nagelspange_alt?.ziel_hpnr || '78610' : null;
+  const prioListe =
+    bereich === 'podologie' && Array.isArray(regelwerk?.podologie_prioritaet)
+      ? regelwerk.podologie_prioritaet
+      : [];
 
   /** @type {Map<string, any[]>} */
   const nachHpnr = new Map();
+  /** @type {Map<string, any[]>} */
+  const alteNagelspangeNachHpnr = new Map();
+
   for (const z of zeilen) {
-    const hpnr = bereich === 'physio' ? loesePhysioHpnr(z) : String(z.hpnr || '').trim();
+    const hpnr = bereich === 'physio' ? loesePhysioHpnr(z, resolvePositionsnummer) : String(z.hpnr || '').trim();
     if (!hpnr) continue;
+    if (ausgeschlosseneAlt.has(hpnr)) {
+      if (!alteNagelspangeNachHpnr.has(hpnr)) alteNagelspangeNachHpnr.set(hpnr, []);
+      alteNagelspangeNachHpnr.get(hpnr).push({ ...z, hpnr });
+      continue;
+    }
     if (!nachHpnr.has(hpnr)) nachHpnr.set(hpnr, []);
     nachHpnr.get(hpnr).push({ ...z, hpnr });
   }
@@ -749,30 +1013,47 @@ function baueHpnrSeiten(bereich, zeilen, { heute, preisstand, abgleich_am = null
     const alleZeilen = nachHpnr
       .get(hpnr)
       .slice()
-      .sort((a, b) => vergleicheStabil(a.gueltig_ab || '', b.gueltig_ab || ''));
+      .sort((a, b) => {
+        const cmpAb = vergleicheIso(a.gueltig_ab, b.gueltig_ab);
+        if (cmpAb !== 0) return cmpAb;
+        return vergleicheIso(a.gueltig_bis, b.gueltig_bis);
+      });
 
-    // Gültige Zeile am Build-Datum (gueltig_ab <= heute <= gueltig_bis)
-    const aktuell =
-      alleZeilen.find(z => z.gueltig_ab && z.gueltig_bis && z.gueltig_ab <= heute && heute <= z.gueltig_bis) ||
-      null;
+    // Aktive gültige Zeile am Build-Datum (neuestes gueltig_ab gewinnt; deprecated/ungültige ausgeschlossen)
+    const gueltigeZeilen = alleZeilen.filter(
+      z =>
+        !z.deprecated &&
+        !(z.ungueltig_ab && z.ungueltig_ab <= heute) &&
+        z.gueltig_ab &&
+        z.gueltig_bis &&
+        z.gueltig_ab <= z.gueltig_bis &&
+        z.gueltig_ab <= heute &&
+        heute <= z.gueltig_bis
+    );
+    const aktuell = gueltigeZeilen.length > 0 ? gueltigeZeilen[gueltigeZeilen.length - 1] : null;
+    const istDeprecated = !aktuell && alleZeilen.every(z => Boolean(z.deprecated || (z.ungueltig_ab && z.ungueltig_ab <= heute)));
 
-    // Vorherige Preiszeilen als Historie (chronologisch absteigend)
+    // Vorherige Preiszeilen als Historie (chronologisch absteigend nach gueltig_ab)
     const stichtag = aktuell ? aktuell.gueltig_ab : heute;
     const historie = alleZeilen
       .filter(z => z !== aktuell && z.gueltig_bis && z.gueltig_bis < stichtag)
-      .sort((a, b) => (a.gueltig_ab < b.gueltig_ab ? 1 : a.gueltig_ab > b.gueltig_ab ? -1 : 0));
+      .sort((a, b) => vergleicheIso(b.gueltig_ab, a.gueltig_ab));
 
     const basis = aktuell || alleZeilen[alleZeilen.length - 1];
     const label = String(basis.label || hpnr).trim();
     const diagnosegruppen = Array.isArray(basis.diagnosegruppen) ? basis.diagnosegruppen : [];
-    const notiz = basis.notiz || alleZeilen.find(z => z.notiz)?.notiz || null;
-    const ersetztDurch = basis.ersetzt_durch || alleZeilen.find(z => z.ersetzt_durch)?.ersetzt_durch || null;
-    const ungueltigAb = basis.ungueltig_ab || alleZeilen.find(z => z.ungueltig_ab)?.ungueltig_ab || null;
+    const gepruefteNotiz =
+      bereich === 'podologie' && regelwerk?.podologie_hinweise?.[hpnr]
+        ? String(regelwerk.podologie_hinweise[hpnr]).trim()
+        : null;
+    const notiz = gepruefteNotiz || basis.notiz || alleZeilen.find(z => z.notiz)?.notiz || null;
 
     const slug = `${bereichInfo.ordner}/positionsnummer-${normalisiereCode(hpnr)}`;
     const url = `/daten/${slug}.html`;
 
     const gueltigBisText = (bis) => (!bis || bis === '9999-12-31' ? 'bis auf Weiteres' : formatDatumDe(bis));
+    const dauerAktuell = formatiereDauerAngabe(aktuell?.dauer);
+    const dauerBasis = formatiereDauerAngabe(basis?.dauer);
 
     const tabellen = [];
     let tldr = '';
@@ -780,19 +1061,39 @@ function baueHpnrSeiten(bereich, zeilen, { heute, preisstand, abgleich_am = null
 
     if (aktuell) {
       const preisText = formatEuro(aktuell.preis);
-      const zuzahlungText =
-        aktuell.zuzahlung != null ? `${formatEuro(aktuell.zuzahlung)} (10 % je Einheit)` : 'keine Zuzahlung';
+      const hatZuzahlung = aktuell.zuzahlung != null;
+      const satzProzent = zuzRegel?.satz_prozent;
+      const voGebuehr = zuzRegel?.verordnungsgebuehr_euro;
+      const altersgrenze = zuzRegel?.altersgrenze_jahre;
+      const rechtsgrundlage = zuzRegel?.rechtsgrundlage;
+      const befreiung = zuzRegel?.befreiung?.[bereich] || '';
+
+      const zuzahlungText = hatZuzahlung
+        ? satzProzent != null
+          ? `${formatEuro(aktuell.zuzahlung)} · ${satzProzent} % des Preises je Einheit (Anlage 2, nachrichtlich)`
+          : formatEuro(aktuell.zuzahlung)
+        : 'keine Zuzahlung';
       const abDe = formatDatumDe(aktuell.gueltig_ab);
       const bisDe = gueltigBisText(aktuell.gueltig_bis);
 
-      tldr =
-        `Die Positionsnummer ${hpnr} (${label}) im Bereich ${bereichInfo.name} wird ab ${abDe} mit ${preisText} vergütet. ` +
-        (aktuell.zuzahlung != null
-          ? `Die anteilige gesetzliche Zuzahlung beträgt ${formatEuro(aktuell.zuzahlung)} je Einheit (zzgl. 10,00 € je Verordnung ab 18 Jahren ohne Befreiung).`
-          : 'Für diese Position fällt keine prozentuale Zuzahlung je Einheit an.');
-      if (aktuell.dauer) {
-        tldr += ` Die angegebene Regelbehandlungszeit liegt bei ${aktuell.dauer} Minuten.`;
+      const tldrTeile = [
+        `Die Positionsnummer ${hpnr} (${label}) im Bereich ${bereichInfo.name} wird ab ${abDe} mit ${preisText} vergütet.`,
+      ];
+      if (hatZuzahlung) {
+        if (satzProzent != null && voGebuehr != null && altersgrenze != null) {
+          tldrTeile.push(
+            `Der Zuzahlungsanteil für Versicherte, die das ${altersgrenze}. Lebensjahr vollendet haben, beträgt ${zuzahlungText}. Die ${voGebuehr} € fallen einmal je Verordnung an, nicht je Position.`
+          );
+        } else {
+          tldrTeile.push(`Die anteilige Zuzahlung beträgt ${formatEuro(aktuell.zuzahlung)} je Einheit.`);
+        }
+      } else {
+        tldrTeile.push('Für diese Position fällt keine Zuzahlung an.');
       }
+      if (dauerAktuell) {
+        tldrTeile.push(dauerAktuell.tldr);
+      }
+      tldr = tldrTeile.join(' ');
 
       const zeilenAktuell = [
         ['Positionsnummer', hpnr],
@@ -805,22 +1106,16 @@ function baueHpnrSeiten(bereich, zeilen, { heute, preisstand, abgleich_am = null
       if (bereich === 'physio' && aktuell.x && aktuell.x !== hpnr) {
         zeilenAktuell.push([
           'Platzhalter-Code (Anlage 2)',
-          `${aktuell.x} (Präfix 2 = Physiotherapeut, 1 = Masseur, 6 = Krankenhaus, 8 = Kurort)`,
+          formatierePhysioPlatzhalter(aktuell.x, resolvePositionsnummer, regelwerk),
         ]);
       }
-      if (aktuell.dauer) {
-        zeilenAktuell.push(['Regelbehandlungszeit', `${aktuell.dauer} Minuten`]);
+      if (dauerAktuell) {
+        zeilenAktuell.push([dauerAktuell.bezeichnung, dauerAktuell.wert]);
       }
       if (diagnosegruppen.length > 0) {
         zeilenAktuell.push(['Diagnosegruppen', diagnosegruppen.join(', ')]);
       } else if (aktuell.kat) {
         zeilenAktuell.push(['Leistungsgruppe', String(aktuell.kat)]);
-      }
-      if (aktuell.deprecated) {
-        const hinweisDep =
-          `Veraltete Position${ungueltigAb ? ` (ungültig ab ${formatDatumDe(ungueltigAb)})` : ''}` +
-          `${ersetztDurch ? `, ersetzt durch Positionsnummer ${ersetztDurch}` : ''}.`;
-        zeilenAktuell.push(['Vertragsstatus', hinweisDep]);
       }
       if (notiz) {
         zeilenAktuell.push(['Hinweis', String(notiz)]);
@@ -833,17 +1128,22 @@ function baueHpnrSeiten(bereich, zeilen, { heute, preisstand, abgleich_am = null
         schluessel_wert: true,
       });
 
+      const faqZuzahlungAntwort = hatZuzahlung
+        ? satzProzent != null && voGebuehr != null && altersgrenze != null
+          ? `Für Versicherte, die das ${altersgrenze}. Lebensjahr vollendet haben, beträgt der Anteil je Einheit ${zuzahlungText}. Die ${voGebuehr} € fallen einmal je Verordnung an, nicht je Position${rechtsgrundlage ? ` (${rechtsgrundlage})` : ''}. ${befreiung}`.trim()
+          : `Die anteilige Zuzahlung beträgt ${formatEuro(aktuell.zuzahlung)} je Einheit.`
+        : 'Für diese Positionsnummer fällt keine Zuzahlung an.';
+
       faq.push(
         {
           frage: `Wie hoch ist die Vergütung für Positionsnummer ${hpnr}?`,
           antwort: `Ab ${abDe} beträgt die Vergütung für ${hpnr} (${label}) ${preisText} je Einheit. Maßgeblich ist ausschließlich die Vergütungsvereinbarung (Anlage 2 zum Vertrag nach § 125 SGB V).`,
         },
         {
-          frage: `Wie hoch ist die Zuzahlung bei Positionsnummer ${hpnr}?`,
-          antwort:
-            aktuell.zuzahlung != null
-              ? `Für Versicherte ab 18 Jahren ohne Befreiungsbescheinigung beträgt der 10-%-Anteil ${formatEuro(aktuell.zuzahlung)} je Einheit, zuzüglich 10,00 € je Verordnung (§ 61 SGB V).`
-              : 'Für diese Positionsnummer fällt keine prozentuale Zuzahlung je Einheit an.',
+          frage: hatZuzahlung
+            ? `Wie hoch ist die Zuzahlung bei Positionsnummer ${hpnr}?`
+            : `Fällt bei Positionsnummer ${hpnr} eine Zuzahlung an?`,
+          antwort: faqZuzahlungAntwort,
         }
       );
     } else {
@@ -853,10 +1153,19 @@ function baueHpnrSeiten(bereich, zeilen, { heute, preisstand, abgleich_am = null
         ['Leistungsbezeichnung', label],
         ['Aktuelle Vergütung', 'Derzeit keine gültige Preisangabe hinterlegt.'],
       ];
+      if (dauerBasis) {
+        zeilenOhnePreis.push([dauerBasis.bezeichnung, dauerBasis.wert]);
+      }
       if (diagnosegruppen.length > 0) {
         zeilenOhnePreis.push(['Diagnosegruppen', diagnosegruppen.join(', ')]);
       } else if (basis.kat) {
         zeilenOhnePreis.push(['Leistungsgruppe', String(basis.kat)]);
+      }
+      if (istDeprecated) {
+        zeilenOhnePreis.push(['Vertragsstatus', 'Nicht mehr für aktuelle Verordnungen aktiv.']);
+      }
+      if (notiz) {
+        zeilenOhnePreis.push(['Hinweis', String(notiz)]);
       }
       tabellen.push({
         caption: `Positionsnummer ${hpnr} (${bereichInfo.name})`,
@@ -870,6 +1179,14 @@ function baueHpnrSeiten(bereich, zeilen, { heute, preisstand, abgleich_am = null
         antwort:
           'Derzeit keine gültige Preisangabe hinterlegt. Maßgeblich ist ausschließlich die Vergütungsvereinbarung (Anlage 2 zum Vertrag nach § 125 SGB V).',
       });
+    }
+
+    // Bei 78610: Tabelle der bisherigen Nagelspangen-Positionen (Verordnungen bis 30.09.2025)
+    if (bereich === 'podologie' && hpnr === zielFuerAlt) {
+      const altTabelle = baueBisherigeNagelspangeTabelle(alteNagelspangeNachHpnr, regelwerk);
+      if (altTabelle) {
+        tabellen.push(altTabelle);
+      }
     }
 
     if (historie.length > 0) {
@@ -890,21 +1207,25 @@ function baueHpnrSeiten(bereich, zeilen, { heute, preisstand, abgleich_am = null
         frage: `Für welche Diagnosegruppen ist Positionsnummer ${hpnr} vorgesehen?`,
         antwort: `Die Position ${hpnr} ist den Diagnosegruppen ${diagnosegruppen.join(', ')} zugeordnet.`,
       });
-    } else if (basis.dauer) {
+    } else if (dauerBasis) {
       faq.push({
-        frage: `Welche Behandlungszeit gilt für Positionsnummer ${hpnr}?`,
-        antwort: `Für die Positionsnummer ${hpnr} ist eine Regelbehandlungszeit von ${basis.dauer} Minuten angegeben.`,
+        frage: dauerBasis.istAufschlag
+          ? `Welcher Zeitaufschlag gilt für Positionsnummer ${hpnr}?`
+          : `Welche Regelleistungszeit gilt für Positionsnummer ${hpnr}?`,
+        antwort: dauerBasis.faq(hpnr),
       });
     }
 
     const beschreibung = kuerzeBeschreibung(
       aktuell
-        ? `Positionsnummer ${hpnr} (${label}) in der ${bereichInfo.name}: Vergütung ${formatEuro(aktuell.preis)} ab ${formatDatumDe(aktuell.gueltig_ab)}, Zuzahlung und Eckdaten.`
+        ? aktuell.zuzahlung != null
+          ? `Positionsnummer ${hpnr} (${label}) in der ${bereichInfo.name}: Vergütung ${formatEuro(aktuell.preis)} ab ${formatDatumDe(aktuell.gueltig_ab)}, Zuzahlung und Eckdaten.`
+          : `Positionsnummer ${hpnr} (${label}) in der ${bereichInfo.name}: Vergütung ${formatEuro(aktuell.preis)} ab ${formatDatumDe(aktuell.gueltig_ab)}, keine Zuzahlung.`
         : `Positionsnummer ${hpnr} (${label}) in der ${bereichInfo.name}: Leistungsbezeichnung und Vertragsangaben laut Anlage 2 (§ 125 SGB V).`
     );
 
-    const quelleGueltigAb = aktuell?.gueltig_ab || basis.gueltig_ab || null;
-    const quelleStand = parsePreisstandDatum(preisstand) || quelleGueltigAb;
+    const prioIdx = prioListe.indexOf(hpnr);
+    const prioritaet = prioIdx >= 0 ? prioIdx + 1 : 999;
 
     seiten.push({
       slug,
@@ -913,6 +1234,8 @@ function baueHpnrSeiten(bereich, zeilen, { heute, preisstand, abgleich_am = null
       familie: 'hpnr',
       datenfamilie,
       ist_preisseite: true,
+      ist_deprecated: istDeprecated,
+      prioritaet,
       hpnr,
       diagnosegruppen,
       titel: `Positionsnummer ${hpnr} (${bereichInfo.name}): ${label}`,
@@ -921,7 +1244,7 @@ function baueHpnrSeiten(bereich, zeilen, { heute, preisstand, abgleich_am = null
       tldr,
       tabellen,
       faq,
-      quellen: [quelleneintragPreise(bereich, { gueltig_ab: quelleGueltigAb, stand: quelleStand })],
+      quellen: [quelleneintragPreise(bereich, regelwerk)],
       abgleich_am,
       verwandt: [],
       cta_typ: bereichInfo.cta_typ,
@@ -933,8 +1256,9 @@ function baueHpnrSeiten(bereich, zeilen, { heute, preisstand, abgleich_am = null
 
 /**
  * Verknüpft verwandte Seiten bidirektional (Diagnosegruppe <-> LHB <-> HPNR <-> Vergleich/Blanko).
+ * Veraltete HPNR-Einträge werden nicht aus Diagnosegruppen heraus verlinkt.
  */
-function verknuepfeVerwandte(seiten) {
+export function verknuepfeVerwandte(seiten) {
   const bySlug = new Map(seiten.map(s => [s.slug, s]));
   /** @type {Map<string, Set<string>>} */
   const dgSlugs = new Map();
@@ -950,7 +1274,7 @@ function verknuepfeVerwandte(seiten) {
     } else if (s.familie === 'lhb' && s.code) {
       if (!lhbSlugs.has(s.code)) lhbSlugs.set(s.code, new Set());
       lhbSlugs.get(s.code).add(s.slug);
-    } else if (s.familie === 'hpnr' && Array.isArray(s.diagnosegruppen)) {
+    } else if (s.familie === 'hpnr' && !s.ist_deprecated && Array.isArray(s.diagnosegruppen)) {
       for (const dg of s.diagnosegruppen) {
         if (!hpnrNachDg.has(dg)) hpnrNachDg.set(dg, new Set());
         hpnrNachDg.get(dg).add(s.slug);
@@ -965,7 +1289,7 @@ function verknuepfeVerwandte(seiten) {
 
   for (const s of seiten) {
     /** @type {Set<string>} */
-    const rel = new Set();
+    const rel = new Set(s.verwandt || []);
 
     if (s.familie === 'diagnosegruppe' && s.code) {
       for (const l of lhbSlugs.get(s.code) || []) rel.add(l);
@@ -994,26 +1318,56 @@ function verknuepfeVerwandte(seiten) {
     }
 
     rel.delete(s.slug);
-    s.verwandt = [...rel].filter(r => bySlug.has(r)).sort(vergleicheStabil);
+    s.verwandt = [...rel].filter(r => bySlug.has(r)).sort((a, b) => {
+      const pA = bySlug.get(a)?.prioritaet ?? 999;
+      const pB = bySlug.get(b)?.prioritaet ?? 999;
+      if (pA !== pB) return pA - pB;
+      return vergleicheStabil(a, b);
+    });
   }
 }
 
 /**
+ * Bildet aus Preisfenstern die zeitliche Schnittmenge zwischen Fenster- und Positionsgültigkeit.
+ */
+function extrahiereFensterZeilen(fensterListe) {
+  const zeilen = [];
+  for (const f of fensterListe) {
+    for (const p of f.positionen || []) {
+      const gueltig_ab = maxIso(p.gueltig_ab, f.gueltig_ab);
+      const gueltig_bis = minIso(p.gueltig_bis, f.gueltig_bis);
+      if (gueltig_ab && gueltig_bis && gueltig_ab > gueltig_bis) continue;
+      zeilen.push({
+        ...p,
+        gueltig_ab,
+        gueltig_bis,
+      });
+    }
+  }
+  return zeilen;
+}
+
+/**
  * Reine Funktion: Baut alle Seitenmodelle aus geladenen Rohdaten.
- * Sortiert stabil innerhalb jeder Kategorie: Diagnosegruppen -> LHB -> HPNR.
+ * Sortiert stabil innerhalb jeder Kategorie: Diagnosegruppen -> LHB -> HPNR (Priorität -> Slug).
  *
  * @param {object} rohdaten
  * @param {any} [rohdaten.diagnosegruppen]
  * @param {any} [rohdaten.katalog]
  * @param {any} [rohdaten.podologie]
  * @param {any} [rohdaten.physio]
- * @param {{ heute: string }} optionen
+ * @param {any} [rohdaten.regelwerk]
+ * @param {Record<string, string> | Map<string, string> | null} [rohdaten.icd10Titel]
+ * @param {{ heute: string, gestoppteFamilien?: Set<string> }} optionen
  * @returns {any[]}
  */
-export function erzeugeSeitenModelle(rohdaten, { heute }) {
+export function erzeugeSeitenModelle(rohdaten, { heute, gestoppteFamilien = new Set() }) {
   if (!heute || !/^\d{4}-\d{2}-\d{2}$/.test(heute)) {
     throw new Error(`Ungültiges Datum für erzeugeSeitenModelle: ${heute}`);
   }
+
+  const regelwerk = rohdaten?.regelwerk === undefined ? ladeStandardRegelwerk() : rohdaten.regelwerk;
+  const icd10Titel = rohdaten?.icd10Titel || null;
 
   const seiten = [];
   /** @type {Map<string, any>} */
@@ -1021,37 +1375,33 @@ export function erzeugeSeitenModelle(rohdaten, { heute }) {
 
   // 1. Diagnosegruppen + Höchstmengen-Vergleich
   const dgDaten = rohdaten?.diagnosegruppen || null;
-  if (dgDaten && Array.isArray(dgDaten.gruppen)) {
+  if (!gestoppteFamilien.has('diagnosegruppen') && Array.isArray(dgDaten?.gruppen)) {
     for (const g of dgDaten.gruppen) {
       if (!g || !g.code || !g.bereich) continue;
       dgMap.set(String(g.code).trim(), g);
-      const modell = baueDiagnosegruppeSeite(g, dgDaten._meta || {});
+      const modell = baueDiagnosegruppeSeite(g, dgDaten._meta || {}, regelwerk);
       if (modell) seiten.push(modell);
     }
-    const vergleich = baueHoechstmengenVergleichSeite(dgDaten);
+    const vergleich = baueHoechstmengenVergleichSeite(dgDaten, regelwerk);
     if (vergleich) seiten.push(vergleich);
   }
 
   // 2. LHB/BVB + Blankoverordnung Schulter
   const katalog = rohdaten?.katalog || null;
-  if (katalog) {
-    seiten.push(...baueLhbSeiten(katalog, dgMap));
-    const blanko = baueBlankoSchulterSeite(katalog);
+  if (katalog && !gestoppteFamilien.has('katalog')) {
+    seiten.push(...baueLhbSeiten(katalog, dgMap, regelwerk));
+  }
+  if (katalog && !gestoppteFamilien.has('blanko')) {
+    const blanko = baueBlankoSchulterSeite(katalog, regelwerk, icd10Titel);
     if (blanko) seiten.push(blanko);
   }
 
   // 3. Positionsnummern Podologie
   const podo = rohdaten?.podologie || null;
-  if (podo) {
+  if (podo && !gestoppteFamilien.has('hpnr_podologie')) {
     let podoZeilen = [];
     if (Array.isArray(podo.PODOLOGIE_PREISFENSTER)) {
-      podoZeilen = podo.PODOLOGIE_PREISFENSTER.flatMap(f =>
-        (f.positionen || []).map(p => ({
-          ...p,
-          gueltig_ab: p.gueltig_ab || f.gueltig_ab,
-          gueltig_bis: p.gueltig_bis || f.gueltig_bis,
-        }))
-      );
+      podoZeilen = extrahiereFensterZeilen(podo.PODOLOGIE_PREISFENSTER);
     } else {
       podoZeilen = [
         ...(Array.isArray(podo.PODOLOGIE_POSITIONS_2025) ? podo.PODOLOGIE_POSITIONS_2025 : []),
@@ -1061,32 +1411,30 @@ export function erzeugeSeitenModelle(rohdaten, { heute }) {
     seiten.push(
       ...baueHpnrSeiten('podologie', podoZeilen, {
         heute,
-        preisstand: podo.PREISSTAND || null,
         abgleich_am: podo.abgleich_am || null,
+        regelwerk,
       })
     );
   }
 
-  // 4. Positionsnummern Physiotherapie
+  // 4. Positionsnummern Physiotherapie (dynamische resolvePositionsnummer aus Modul wiederverwenden)
   const physio = rohdaten?.physio || null;
-  if (physio && Array.isArray(physio.PHYSIO_PREISFENSTER)) {
-    const physioZeilen = physio.PHYSIO_PREISFENSTER.flatMap(f =>
-      (f.positionen || []).map(p => ({
-        ...p,
-        gueltig_ab: p.gueltig_ab || f.gueltig_ab,
-        gueltig_bis: p.gueltig_bis || f.gueltig_bis,
-      }))
-    );
+  if (!gestoppteFamilien.has('hpnr_physio') && Array.isArray(physio?.PHYSIO_PREISFENSTER)) {
+    const physioZeilen = extrahiereFensterZeilen(physio.PHYSIO_PREISFENSTER);
     seiten.push(
       ...baueHpnrSeiten('physio', physioZeilen, {
         heute,
-        preisstand: physio.PREISSTAND || null,
         abgleich_am: physio.abgleich_am || null,
+        regelwerk,
+        resolvePositionsnummer:
+          typeof physio.resolvePositionsnummer === 'function'
+            ? physio.resolvePositionsnummer
+            : null,
       })
     );
   }
 
-  // Stabile Sortierung: Bereich -> Familie (DG -> LHB -> HPNR) -> Slug
+  // Stabile Sortierung: Bereich -> Familie (DG -> LHB -> HPNR) -> Priorität -> Slug
   seiten.sort((a, b) => {
     const bA = BEREICH_REIHENFOLGE.indexOf(a.kategorie);
     const bB = BEREICH_REIHENFOLGE.indexOf(b.kategorie);
@@ -1094,6 +1442,9 @@ export function erzeugeSeitenModelle(rohdaten, { heute }) {
     const fA = FAMILIEN_RANG[a.familie] ?? 99;
     const fB = FAMILIEN_RANG[b.familie] ?? 99;
     if (fA !== fB) return fA - fB;
+    const pA = a.prioritaet ?? 999;
+    const pB = b.prioritaet ?? 999;
+    if (pA !== pB) return pA - pB;
     return vergleicheStabil(a.slug, b.slug);
   });
 
@@ -1102,7 +1453,7 @@ export function erzeugeSeitenModelle(rohdaten, { heute }) {
 }
 
 /**
- * Standardpfade der drei Datenquellen relativ zum Repo-Wurzelverzeichnis.
+ * Standardpfade der Datenquellen relativ zum Repo-Wurzelverzeichnis.
  */
 export function standardQuellenPfade(rootDir = STANDARD_ROOT) {
   return {
@@ -1110,7 +1461,42 @@ export function standardQuellenPfade(rootDir = STANDARD_ROOT) {
     katalog: join(rootDir, 'api-backend', 'ai', 'validators', 'heilmittel-catalog.json'),
     podologie: join(rootDir, 'api-backend', 'billing', 'codes', 'podologie_positions.js'),
     physio: join(rootDir, 'api-backend', 'billing', 'codes', 'physio_positions.js'),
+    regelwerk: join(rootDir, 'tools', 'daten-seiten', 'daten', 'regelwerk-meta.json'),
+    icd10: join(rootDir, 'wissensbank/gemeinsam/icd-10-gm/Klassifikationsdateien/icd10gm2026syst_kodes.txt'),
   };
+}
+
+/**
+ * Lädt selektiv nur die benötigten ICD-10-GM-2026-Titel aus der BfArM-Kodes-Datei über parseKodes.
+ * @param {string | null | undefined} icdPfad
+ * @param {Iterable<string>} gesuchteCodes
+ * @returns {Record<string, string> | null}
+ */
+export function ladeIcd10TitelSelektiv(icdPfad, gesuchteCodes) {
+  if (!icdPfad || !existsSync(icdPfad)) return null;
+  const zielMenge = new Set([...gesuchteCodes].map(c => String(c).trim()).filter(Boolean));
+  if (zielMenge.size === 0) return {};
+
+  const roh = readFileSync(icdPfad, 'utf8');
+  const trefferZeilen = [];
+  for (const zeile of roh.replace(/^\uFEFF/, '').split(/\r?\n/)) {
+    if (!zeile.trim()) continue;
+    const felder = zeile.split(';');
+    if (felder.length >= 6 && zielMenge.has(felder[5])) {
+      trefferZeilen.push(zeile);
+    }
+  }
+  if (trefferZeilen.length === 0) return {};
+
+  const geparst = parseKodes(trefferZeilen.join('\n'));
+  /** @type {Record<string, string>} */
+  const ergebnis = {};
+  for (const r of geparst) {
+    if (zielMenge.has(r.code)) {
+      ergebnis[r.code] = r.titel;
+    }
+  }
+  return ergebnis;
 }
 
 /**
@@ -1123,33 +1509,33 @@ async function importFrisch(dateiPfad) {
 }
 
 /**
- * Lädt alle Rohdaten vom Dateisystem. Fehlende diagnosegruppen-geprueft.json ist kein Fehler.
+ * Lädt alle Rohdaten vom Dateisystem. Fehlende Quelldateien werfen keinen Fehler,
+ * sodass nur die betroffene Datenfamilie gestoppt wird.
  */
 export async function ladeRohdaten({ rootDir = STANDARD_ROOT, pfade = null } = {}) {
   const quellen = { ...standardQuellenPfade(rootDir), ...(pfade || {}) };
-
-  let diagnosegruppen = null;
-  if (quellen.diagnosegruppen && existsSync(quellen.diagnosegruppen)) {
-    diagnosegruppen = JSON.parse(readFileSync(quellen.diagnosegruppen, 'utf8'));
-  }
-
-  let katalog = null;
-  if (quellen.katalog && existsSync(quellen.katalog)) {
-    katalog = JSON.parse(readFileSync(quellen.katalog, 'utf8'));
-  }
-
-  let podologie = null;
-  if (quellen.podologie && existsSync(quellen.podologie)) {
-    podologie = await importFrisch(quellen.podologie);
-  }
-
-  let physio = null;
-  if (quellen.physio && existsSync(quellen.physio)) {
-    physio = await importFrisch(quellen.physio);
-  }
+  const unlesbareQuellen = new Set();
+  const leseJson = datei => JSON.parse(readFileSync(datei, 'utf8'));
+  const lade = async (schluessel, leseDatei) => {
+    const datei = quellen[schluessel];
+    if (!datei || !existsSync(datei)) return null;
+    try {
+      return await leseDatei(datei);
+    } catch {
+      unlesbareQuellen.add(schluessel);
+      return null;
+    }
+  };
+  const regelwerk = await lade('regelwerk', leseJson);
+  const diagnosegruppen = await lade('diagnosegruppen', leseJson);
+  const katalog = await lade('katalog', leseJson);
+  const podologie = await lade('podologie', importFrisch);
+  const physio = await lade('physio', importFrisch);
+  const gesuchteIcds = Object.keys(regelwerk?.blanko_icd_korrekturen || {});
+  const icd10Titel = await lade('icd10', datei => ladeIcd10TitelSelektiv(datei, gesuchteIcds));
 
   return {
-    rohdaten: { diagnosegruppen, katalog, podologie, physio },
+    rohdaten: { diagnosegruppen, katalog, podologie, physio, regelwerk, icd10Titel, unlesbareQuellen },
     pfade: quellen,
   };
 }
