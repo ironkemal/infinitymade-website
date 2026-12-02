@@ -80,6 +80,10 @@ export const PROTECTED = [
   // 0131 (24.11.2026, Konsey): Rechte-Aenderungsprotokoll-Trigger auf employee_scope_overrides,
   // group_scopes, employee_business_assignments; schreibt in data_access_log. Drei REVOKEs.
   'audit_rechte_log',
+  // 0140 (01.12.2026): Trigger-Funktionen fuer die Praxisbindung zwischen Anfrage und Interessent.
+  // Reine Trigger-Kontexte, keine direkt aufrufbaren RPCs; alle REVOKEs.
+  'booking_requests_patient_praxis_pruefen',
+  'patients_owner_id_unveraenderlich',
 ];
 
 // Bewusst fuer anon/authenticated geoeffnete RPC-Funktionen.

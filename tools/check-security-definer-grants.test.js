@@ -199,7 +199,7 @@ test('8. pruefeDateien ueberspringt 0000_baseline.sql', () => {
   assert.deepEqual(bulgular, []);
 });
 
-test('9. Listenstruktur: AUSNAHMEN (7), PROTECTED (46) und BEKANNTE_ALTLASTEN (6) mit Begruendung', () => {
+test('9. Listenstruktur: AUSNAHMEN (7), PROTECTED (48) und BEKANNTE_ALTLASTEN (6) mit Begruendung', () => {
   // AUSNAHMEN: genau 6 oeffentliche RPCs (get_my_permissions ist seit langem INVOKER)
   assert.equal(AUSNAHMEN.length, 7);
   const erwarteteAusnahmen = [
@@ -218,12 +218,14 @@ test('9. Listenstruktur: AUSNAHMEN (7), PROTECTED (46) und BEKANNTE_ALTLASTEN (6
   }
 
   // 29 bestehende Funktionen + drei interne Raumtrigger aus 0104.
-  assert.equal(PROTECTED.length, 46); // +13 Physio-Publikation 0113 (07.11.2026)
+  assert.equal(PROTECTED.length, 48); // +13 Physio-Publikation 0113 (07.11.2026), +2 Praxisbindung 0140 (01.12.2026)
   const erwarteteProtected = [
     'booking_raum_automatisch',
     'booking_leistung_raum_nachpruefen',
     'booking_gruppe_raum_nachziehen',
     'audit_rechte_log',
+    'booking_requests_patient_praxis_pruefen',
+    'patients_owner_id_unveraenderlich',
     'get_gmail_token',
     'set_gmail_token',
     'clear_gmail_token',

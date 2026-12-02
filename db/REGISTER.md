@@ -336,6 +336,7 @@ Trigger-DDL und Funktionskörper vollständig, Zahlen im Dateikopf). `sqlTreffer
 - **Status:** aktiv
 - **Wer:** ausschließlich `api-backend/server.js` (`/booking-request/create|approve|decline|cancel|list|:id/dokument`) und `booking-request.html`.
 - **Migration 0137 (30.11.2026, live auf SaaS angewandt):** `dokument_pfad` und `dokument_name` (beide `text`, nullable) für freiwillige Arztmeldung/Verordnung bei öffentlichen Anfragen; Datei liegt im privaten Bucket `patient-documents` unter `${owner_id}/anfragen/${id}.${ext}`, Abruf im Dashboard per signierter 120-s-URL (`GET /api/booking-request/:id/dokument`), Mandanten-Löschung über `api-backend/dsgvo/loeschen.js` (`listRekursiv(ownerId)`).
+- **Migration 0140 (01.12.2026, live auf SaaS angewandt):** Trigger `booking_requests_patient_praxis_pruefen` (`BEFORE INSERT OR UPDATE OF owner_id, patient_id`, `SECURITY DEFINER`, `FOR KEY SHARE`) stellt sicher, dass Anfrage und Interessent zur selben Praxis gehören (`patient_id IS NULL` bleibt zulässig; unveränderte Zuordnungen werden bei `UPDATE` nicht erneut geprüft). Der bestehende einfache FK `booking_requests_patient_id_fkey` bleibt unverändert.
 - **Lokal vorbereitet, NICHT live angewandt (16.10.2026):** `0080_request_approve_atomic.sql` ergänzt `approve_booking_request_atomic()` für die manuelle Bestätigung. Grund: getrennte Kalenderanlage und Anfrageänderung konnten Termine hinterlassen, obwohl die Anfrage weiterhin offen war. Das Backend übergibt die geprüfte Planung; die Funktion sperrt die Anfrage, prüft Inhaber/Mandant und erwartetes `updated_at` und schreibt alle Termine samt Anfrageabschluss in einer Transaktion. Konflikt oder Schreibfehler lässt beides unverändert. `SECURITY INVOKER`, ausschließlich `service_role`; kein nichtatomarer Fallback. Keine neue Tabelle oder Spalte. Der Live-Snapshot in `db/SCHEMA*.sql` beschreibt weiterhin den angewandten Stand ohne diese lokale Vorbereitung.
 
 ### `patients`
@@ -345,6 +346,7 @@ Trigger-DDL und Funktionskörper vollständig, Zahlen im Dateikopf). `sqlTreffer
 - **Wer:** nur der Termin-Anfrage-Fluss im Backend.
 - **Achtung:** ⚠️ **Der Name lügt.** Die Patiententabelle ist `leads`. `patients` gehört allein diesem Fluss. Beide Töpfe bestehen absichtlich nebeneinander — **nicht zusammenlegen.**
 - **Achtung (21.10.2026, 0085):** Bei Annahme einer Anfrage (manuell, Auto-Approve, Gegenangebot) sucht `api-backend/booking/lead-aus-anfrage.js` die Akte in `leads` (owner + Name + Geburtsdatum; mehrdeutig → keine) oder legt sie an; die Termine bekommen `bookings.lead_id`. Die `patients`-Zeile bleibt (6-Monats-Frist, `klassifikation.js`) — Daten liegen nach Annahme bewusst doppelt.
+- **Migration 0140 (01.12.2026, live auf SaaS angewandt):** Trigger `patients_owner_id_unveraenderlich` (`BEFORE UPDATE OF owner_id`, `SECURITY DEFINER`) legt die Praxiszuordnung eines Interessenten nach dem Anlegen fest.
 
 ### `warteliste`
 - **Warum:** Wenn nichts frei ist, soll der Wunsch nicht verlorengehen. Wird beim Freiwerden eines Slots gegen die Wunschzeiten gematcht.

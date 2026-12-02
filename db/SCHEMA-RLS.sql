@@ -3,8 +3,8 @@
 -- PURPOSE: Catalog definitions for RLS flags, policies, functions, procedures, triggers, indexes, and ACLs.
 --
 -- ENVIRONMENT:        saas
--- LAST MIGRATION:     0139_termine_je_patient
--- EXPORTED AT:        2026-12-01T14:02:06.000Z
+-- LAST MIGRATION:     0140_anfrage_patient_praxisbindung
+-- EXPORTED AT:        2026-12-01T20:38:16.000Z
 -- ERZEUGT AM:         2026-12-01
 -- POSTGRESQL VERSION: 17.6
 --
@@ -14,8 +14,8 @@
 --   view_columns:        37
 --   matview_columns:     0
 --   rls_policies:        200
---   functions:           165
---   triggers:            193
+--   functions:           167
+--   triggers:            195
 --   indexes:             385
 --   auth_triggers:       1
 --   publication_tables:  8
@@ -3336,6 +3336,41 @@ $function$
 ;
 ALTER FUNCTION public.booking_raum_automatisch() OWNER TO postgres;
 
+CREATE OR REPLACE FUNCTION public.booking_requests_patient_praxis_pruefen()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+BEGIN
+  IF NEW.patient_id IS NULL THEN
+    RETURN NEW;
+  END IF;
+
+  IF TG_OP = 'UPDATE'
+     AND NEW.owner_id IS NOT DISTINCT FROM OLD.owner_id
+     AND NEW.patient_id IS NOT DISTINCT FROM OLD.patient_id THEN
+    RETURN NEW;
+  END IF;
+
+  -- Anfrage und Interessent gehören zur selben Praxis. Unveränderte Zuordnungen werden nicht erneut geprüft.
+  PERFORM 1
+    FROM public.patients p
+   WHERE p.id = NEW.patient_id
+     AND p.owner_id = NEW.owner_id
+   FOR KEY SHARE;
+
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Interessent gehört nicht zu dieser Praxis.' USING ERRCODE = '42501';
+  END IF;
+
+  RETURN NEW;
+END;
+$function$
+;
+ALTER FUNCTION public.booking_requests_patient_praxis_pruefen() OWNER TO postgres;
+COMMENT ON FUNCTION public.booking_requests_patient_praxis_pruefen() IS '0140: Anfrage und Interessent gehören zur selben Praxis. Unveränderte Zuordnungen werden nicht erneut geprüft.';
+
 CREATE OR REPLACE FUNCTION public.bookings_room_mandant()
  RETURNS trigger
  LANGUAGE plpgsql
@@ -4789,6 +4824,25 @@ END;
 $function$
 ;
 ALTER FUNCTION public.patient_dokumente_unveraenderlich() OWNER TO postgres;
+
+CREATE OR REPLACE FUNCTION public.patients_owner_id_unveraenderlich()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+BEGIN
+  -- Die Praxiszuordnung eines Interessenten steht nach dem Anlegen fest.
+  IF NEW.owner_id IS DISTINCT FROM OLD.owner_id THEN
+    RAISE EXCEPTION 'Die Praxiszuordnung eines Interessenten kann nicht geändert werden.' USING ERRCODE = '42501';
+  END IF;
+
+  RETURN NEW;
+END;
+$function$
+;
+ALTER FUNCTION public.patients_owner_id_unveraenderlich() OWNER TO postgres;
+COMMENT ON FUNCTION public.patients_owner_id_unveraenderlich() IS '0140: Die Praxiszuordnung eines Interessenten steht nach dem Anlegen fest.';
 
 CREATE OR REPLACE FUNCTION public.pending_signup_consume(p_pending_id uuid)
  RETURNS text
@@ -8055,6 +8109,8 @@ CREATE TRIGGER trg_booking_leistung_owner BEFORE INSERT OR UPDATE OF booking_id,
 
 CREATE TRIGGER trg_booking_raum_leistungen AFTER INSERT OR DELETE OR UPDATE ON booking_leistungen FOR EACH ROW EXECUTE FUNCTION booking_leistung_raum_nachpruefen();
 
+CREATE TRIGGER booking_requests_patient_praxis_pruefen BEFORE INSERT OR UPDATE OF owner_id, patient_id ON booking_requests FOR EACH ROW EXECUTE FUNCTION booking_requests_patient_praxis_pruefen();
+
 CREATE TRIGGER trg_prevent_booking_status_korrekturen_mod BEFORE DELETE OR UPDATE ON booking_status_korrekturen FOR EACH ROW EXECUTE FUNCTION prevent_booking_status_korrekturen_mod();
 
 CREATE TRIGGER trg_set_business_id BEFORE INSERT ON booking_status_korrekturen FOR EACH ROW EXECUTE FUNCTION set_business_id_default();
@@ -8192,6 +8248,8 @@ CREATE TRIGGER trg_set_business_id BEFORE INSERT ON patient_dokumente FOR EACH R
 CREATE TRIGGER trg_zz_patient_dokumente_mandant BEFORE INSERT OR UPDATE OF owner_id, lead_id, formular_id, business_id ON patient_dokumente FOR EACH ROW EXECUTE FUNCTION patient_dokumente_mandant_pruefen();
 
 CREATE TRIGGER trg_set_business_id BEFORE INSERT ON patient_notes FOR EACH ROW EXECUTE FUNCTION set_business_id_default();
+
+CREATE TRIGGER patients_owner_id_unveraenderlich BEFORE UPDATE OF owner_id ON patients FOR EACH ROW EXECUTE FUNCTION patients_owner_id_unveraenderlich();
 
 CREATE TRIGGER physio_befunde_delete_gesperrt_trg BEFORE DELETE ON physio_befunde FOR EACH ROW EXECUTE FUNCTION physio_befunde_delete_gesperrt();
 
@@ -9675,6 +9733,7 @@ CREATE INDEX idx_zuzahlung_korrekturen_verordnung ON zuzahlung_korrekturen USING
 -- ACL: type=FUNCTION schema=public object=booking_leistung_raum_nachpruefen() column=- grantee=service_role privilege=EXECUTE grantor=postgres grantable=NO
 -- ACL: type=FUNCTION schema=public object=booking_raum_automatisch() column=- grantee=postgres privilege=EXECUTE grantor=postgres grantable=NO
 -- ACL: type=FUNCTION schema=public object=booking_raum_automatisch() column=- grantee=service_role privilege=EXECUTE grantor=postgres grantable=NO
+-- ACL: type=FUNCTION schema=public object=booking_requests_patient_praxis_pruefen() column=- grantee=postgres privilege=EXECUTE grantor=postgres grantable=NO
 -- ACL: type=FUNCTION schema=public object=bookings_room_mandant() column=- grantee=postgres privilege=EXECUTE grantor=postgres grantable=NO
 -- ACL: type=FUNCTION schema=public object=bookings_room_mandant() column=- grantee=service_role privilege=EXECUTE grantor=postgres grantable=NO
 -- ACL: type=FUNCTION schema=public object=box(box3d) column=- grantee=anon privilege=EXECUTE grantor=supabase_admin grantable=NO
@@ -12075,6 +12134,7 @@ CREATE INDEX idx_zuzahlung_korrekturen_verordnung ON zuzahlung_korrekturen USING
 -- ACL: type=FUNCTION schema=public object=patient_dokumente_mandant_pruefen() column=- grantee=service_role privilege=EXECUTE grantor=postgres grantable=NO
 -- ACL: type=FUNCTION schema=public object=patient_dokumente_unveraenderlich() column=- grantee=postgres privilege=EXECUTE grantor=postgres grantable=NO
 -- ACL: type=FUNCTION schema=public object=patient_dokumente_unveraenderlich() column=- grantee=service_role privilege=EXECUTE grantor=postgres grantable=NO
+-- ACL: type=FUNCTION schema=public object=patients_owner_id_unveraenderlich() column=- grantee=postgres privilege=EXECUTE grantor=postgres grantable=NO
 -- ACL: type=FUNCTION schema=public object=pending_signup_consume(p_pending_id uuid) column=- grantee=postgres privilege=EXECUTE grantor=postgres grantable=NO
 -- ACL: type=FUNCTION schema=public object=pending_signup_consume(p_pending_id uuid) column=- grantee=service_role privilege=EXECUTE grantor=postgres grantable=NO
 -- ACL: type=FUNCTION schema=public object=pending_signup_delete(p_pending_id uuid) column=- grantee=postgres privilege=EXECUTE grantor=postgres grantable=NO
