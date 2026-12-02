@@ -150,6 +150,7 @@ function betragFuerEinheiten({ rx, lead, sector, einheiten }) {
       bereich,
       code,
       datum: dateStr,
+      verordnungsdatum: rx.ausstellungsdatum || null,
       abrechnungscode,
     });
     const zuzahlungsfrei = !!rx.zuzahlung_befreit || position_frei;

@@ -371,6 +371,7 @@
     "api-backend/billing/codes/podo_positionsnummer.js",
     "api-backend/billing/codes/podo_positionsnummer.test.js",
     "api-backend/billing/codes/podologie_positions.js",
+    "api-backend/billing/codes/podologie_positions.test.js",
     "api-backend/billing/dta/auftragsdatei.js",
     "api-backend/billing/dta/auftragsdatei.test.js",
     "api-backend/billing/dta/befundpauschale-regeln.js",

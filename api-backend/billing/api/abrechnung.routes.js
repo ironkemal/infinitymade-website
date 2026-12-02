@@ -28,7 +28,11 @@ import { validatePhysioAbrechnung } from '../dta/physio-verfahren.js';
 // Aus den Katalogen wird hier nur noch gebraucht, was nichts mit Geld zu tun hat.
 import { resolvePositionsnummer, PHYSIO_POSITIONS } from '../codes/physio_positions.js';
 import { podoPositionsnummer } from '../codes/podo_positionsnummer.js';
-import { getPodologiePositionenFuerDiagnosegruppe } from '../codes/podologie_positions.js';
+import {
+  PODOLOGIE_PREISFENSTER,
+  getPodologiePositionenFuerDiagnosegruppe,
+  istPodologiePositionZulaessigFuerVerordnung,
+} from '../codes/podologie_positions.js';
 import { renderBegleitzettelBundle } from '../pdf/begleitzettel.template.js';
 import { ladeAnnahmestelle, annahmestelleFehlt, ladePapierannahmestelle } from '../kostentraeger/annahmestelle.js';
 import { bundeslandVkgFuerPlz } from '../codes/plz-bundesland.js';
@@ -635,6 +639,7 @@ function mapPrescriptionToDtaShape(rx, lead, doctor, therapistCerts = null, sect
       bereich: sector === 'podologie' ? 'podologie' : 'physiotherapie',
       code: z.code,
       datum: dateStr,
+      verordnungsdatum: rx.ausstellungsdatum || null,
       abrechnungscode,
       abrechnung: true,
     });
@@ -2960,20 +2965,28 @@ router.get('/positions/podologie', async (req, res) => {
     const { data: u, error: uErr } = await supabase.auth.getUser(token);
     if (uErr || !u?.user) return authFehlerAntwort(res, uErr);
 
-    const { diagnosegruppe, date } = req.query;
-    const dateStr = date || new Date().toISOString().slice(0, 10);
+    const { diagnosegruppe, date, verordnungsdatum } = req.query;
+    const dateStr = typeof date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(date)
+      ? date
+      : new Date().toISOString().slice(0, 10);
+    const voStr = typeof verordnungsdatum === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(verordnungsdatum)
+      ? verordnungsdatum
+      : null;
 
     let list;
     if (diagnosegruppe) {
-      list = getPodologiePositionenFuerDiagnosegruppe(diagnosegruppe, dateStr);
+      list = getPodologiePositionenFuerDiagnosegruppe(String(diagnosegruppe), dateStr, { verordnungsdatum: voStr });
     } else {
-      const { PODOLOGIE_POSITIONS_2025, PODOLOGIE_POSITIONS_2026 } = await import('../codes/podologie_positions.js');
-      const all = [...PODOLOGIE_POSITIONS_2025, ...PODOLOGIE_POSITIONS_2026];
-      list = all.filter(p => p.gueltig_ab <= dateStr && p.gueltig_bis >= dateStr && !p.deprecated);
+      const all = PODOLOGIE_PREISFENSTER.flatMap(f => f.positionen);
+      list = all.filter(p =>
+        p.gueltig_ab <= dateStr &&
+        p.gueltig_bis >= dateStr &&
+        (!voStr || istPodologiePositionZulaessigFuerVerordnung(p, voStr))
+      );
     }
 
     res.set('Cache-Control', 'private, max-age=3600');
-    return res.json({ ok: true, date: dateStr, positions: list });
+    return res.json({ ok: true, date: dateStr, verordnungsdatum: voStr, positions: list });
   } catch (e) {
     console.error('[billing/positions/podologie]', e);
     return res.status(500).json({ error: e.message });
@@ -3699,6 +3712,7 @@ function loeseSitzungenAuf(rx, erbracht, preisBereich) {
       bereich: preisBereich === 'podologie' ? 'podologie' : 'physiotherapie',
       code: s.code,
       datum: dateStr,
+      verordnungsdatum: rx.ausstellungsdatum || null,
       abrechnungscode: abrechnungscodeFuer(preisBereich),
     });
     // Podologie: Bezeichnung je HPNR aus dem Katalog, nicht das Heilmittel der Verordnung (canli-test 10.10.2026).
@@ -4209,7 +4223,9 @@ function mapVerordnungToDtaShape(vord, lead, arzt, behandlungen) {
         bereich: 'podologie',
         code: hpnr,
         datum,
+        verordnungsdatum: vord.ausstellungsdatum || null,
         abrechnungscode,
+        abrechnung: true,
       });
       sessions.push({
         positionsnummer:  podoPositionsnummer(hpnr),

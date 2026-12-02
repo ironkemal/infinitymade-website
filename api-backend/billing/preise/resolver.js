@@ -36,7 +36,7 @@
 //   Physio    → billing/codes/physio_positions.js     (Bundesvertrag §125, ein Preisfenster)
 
 import { findPosition } from '../codes/physio_positions.js';
-import { findPodologiePosition } from '../codes/podologie_positions.js';
+import { findPodologiePosition, istPodologiePositionZulaessigFuerVerordnung } from '../codes/podologie_positions.js';
 import { resolvePositionZuzahlung } from '../zuzahlung/calculator.js';
 import { istStichtag } from '../../lib/berlin-tag.js';
 
@@ -53,12 +53,15 @@ const r2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
  * @param {string}  opts.code             gespeicherter Code ('X0501' oder '78010')
  * @param {string|null} [opts.datum=null] Leistungsdatum ISO. Ohne Angabe: heute bzw.
  *                                        aktuellstes Preisfenster.
+ * @param {string|null} [opts.verordnungsdatum=null] Ausstellungsdatum ISO (Podologie § 3a/§ 3b
+ *                                        Nagelspangen-Systemwechsel zum 01.10.2025).
  * @param {string}  [opts.abrechnungscode='22']
  * @param {boolean} [opts.abrechnung=false]
  *
  * @returns {{
  *   preis_eur: number, zuzahlung_eur: number, position_frei: boolean,
  *   gefunden: boolean, quelle: string, ausserhalb_preisfenster: boolean,
+ *   verordnungssystem_passt: boolean,
  *   katalogPosition: object|null
  * }}
  */
@@ -66,6 +69,7 @@ export function resolvePreis({
   bereich,
   code,
   datum = null,
+  verordnungsdatum = null,
   abrechnungscode = '22',
   abrechnung = false,
 } = /** @type {{ code: string }} */ ({})) {
@@ -78,7 +82,7 @@ export function resolvePreis({
   }
   const istPodologie = String(bereich || '').toLowerCase() === 'podologie';
 
-  // 1. Katalogposition — sie entscheidet immer über Preis UND Zuzahlung.
+  // 1. Katalogposition — Preisfenster richtet sich immer nach dem Leistungs-/Behandlungsdatum.
   const katalogPosition = istPodologie
     ? findPodologiePosition(code, datum || undefined)
     : findPosition(code, abrechnungscode, datum);
@@ -88,6 +92,23 @@ export function resolvePreis({
     const error = new Error('Für diese Leistung liegt am Leistungsdatum kein gültiger Vertragspreis vor.');
     error.status = 422;
     error.code = !katalogPosition ? 'PREIS_POSITION_UNBEKANNT' : 'PREIS_FENSTER_FEHLT';
+    throw error;
+  }
+  const verordnungssystem_passt = !(
+    istPodologie &&
+    katalogPosition &&
+    verordnungsdatum &&
+    istStichtag(verordnungsdatum) &&
+    !istPodologiePositionZulaessigFuerVerordnung(/** @type {any} */ (katalogPosition), verordnungsdatum)
+  );
+  if (abrechnung && !verordnungssystem_passt) {
+    /** @type {PreisError} */
+    const error = new Error(
+      `Positionsnummer ${code} ist für das Verordnungsdatum ${verordnungsdatum} nicht zulässig ` +
+      '(Podologie-Vertrag § 3a/§ 3b: Nagelspangen-Systemwechsel zum 01.10.2025).'
+    );
+    error.status = 422;
+    error.code = 'PREIS_POSITION_VERORDNUNGSDATUM';
     throw error;
   }
   if (abrechnung && !istPodologie && /^\d{5}$/.test(String(code))
@@ -119,6 +140,7 @@ export function resolvePreis({
     gefunden: basis.gefunden,
     quelle,
     ausserhalb_preisfenster: !!(katalogPosition && 'ausserhalb_preisfenster' in katalogPosition && katalogPosition.ausserhalb_preisfenster),
+    verordnungssystem_passt,
     katalogPosition: katalogPosition || null,
   };
 }
