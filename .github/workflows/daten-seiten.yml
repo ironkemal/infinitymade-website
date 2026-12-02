@@ -4,6 +4,11 @@ on:
   schedule:
     - cron: '17 6 * * *'
   workflow_dispatch:
+    inputs:
+      telegram_test:
+        description: Eine Telegram-Testnachricht senden
+        type: boolean
+        default: false
 
 concurrency:
   group: daten-seiten
@@ -17,6 +22,7 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
+        if: ${{ !inputs.telegram_test }}
         with:
           ref: main
           fetch-depth: 0
@@ -27,6 +33,7 @@ jobs:
 
       - name: Tagesfreigabe ausführen, committen und pushen
         id: freigabe
+        if: ${{ !inputs.telegram_test }}
         run: |
           set -euo pipefail
           git config user.name "praxura-daten"
@@ -84,9 +91,14 @@ jobs:
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           INDEXNOW_OUTCOME: ${{ steps.indexnow.outcome }}
           FREIGABE_OUTCOME: ${{ steps.freigabe.outcome }}
+          TELEGRAM_TEST: ${{ inputs.telegram_test }}
         run: |
           set -euo pipefail
           TEXT=$(node -e '
+            if (process.env.TELEGRAM_TEST === "true") {
+              console.log(`Praxura Daten: Telegram-Test (#${process.env.GITHUB_RUN_ID}).`);
+              process.exit(0);
+            }
             const fs = require("fs");
             const pfad = "tools/daten-seiten/_lauf.json";
             if (process.env.FREIGABE_OUTCOME !== "success") {
