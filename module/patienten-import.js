@@ -24,7 +24,7 @@ import { pruefeKvnr } from './kvnr.js?v=20260814';
 import { trennePlzOrt } from './verordnung-an-backend.js?v=20261109a';
 import { alsBerlinDatum } from './berlin-datum.js';
 import { pruefeVorgeschichte } from './podo-vorgeschichte.js?v=20261021v';
-import { findePatientDublette, nameGeburtSchluessel } from './patient-dublette.js?v=20261021b';
+import { findePatientDublette, nameGeburtSchluessel } from './patient-dublette.js?v=20261202p5';
 
 // ── CSV & Text lesen ────────────────────────────────────────────────────
 

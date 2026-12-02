@@ -340,8 +340,12 @@ function bindAccount() {
 
     try {
       if (mode === 'signup') {
-        // Check for duplicate email before proceeding
-        const checkRes = await fetch(`/api/onboarding/check-email?email=${encodeURIComponent(email)}`);
+        // Check for duplicate email before proceeding (P5: POST-Body statt GET-URL)
+        const checkRes = await fetch('/api/onboarding/check-email', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email }),
+        });
         const checkData = await checkRes.json().catch(() => null);
         if (!checkRes.ok) {
           showError(fehlertextAus(checkRes.status, checkData, 'E-Mail-Prüfung fehlgeschlagen. Bitte versuchen Sie es erneut.'));

@@ -38,54 +38,77 @@ export async function terminAuswahlLaden(sb, { ownerId, leadId }) {
     .not('booking_id', 'is', null);
   const linkedIds = (linkedRows || []).map(r => r.booking_id).filter(Boolean);
 
-  // 2. Bookings matched by customer identifiers (legacy/non-physio path)
+  // 2. Bookings matched by lead_id / prescription_sessions (UUID-only) plus legacy
+  //    rows without lead_id matched in memory — P5: keine Namen, Telefonnummern oder
+  //    E-Mails mehr in PostgREST-GET-URLs.
   const { data: lead } = await sb
     .from('leads')
     .select('first_name,last_name,title,phone,email,phone_normalized')
     .eq('id', patientId)
     .maybeSingle();
-  // Der direkte Weg zuerst: seit die Terminbuchung den Patienten verknüpft,
-  // steht die Zuordnung als `bookings.lead_id` in der Zeile. Ohne diese Zeile
-  // suchte die Rechnungsmaske den Termin nur über den Rezeptbezug oder über
-  // Textvergleiche auf Name/Telefon/E-Mail — und fand nichts, sobald der
-  // Termin unter „Nachname, Vorname", mit Titel oder ohne Telefonnummer
-  // angelegt war. Von 222 verknüpften Terminen waren 83 auf diese Weise
-  // unsichtbar; die Leistungsauswahl blieb dann leer (Kemal, 15.08.2026).
-  const orParts = [`lead_id.eq.${patientId}`];
-  const names = new Set();
-  if (lead?.title) names.add(lead.title);
-  const composed = [lead?.first_name, lead?.last_name].filter(Boolean).join(' ');
-  if (composed) names.add(composed);
-  names.forEach(n => orParts.push(`customer_name.eq.${n}`));
-  if (lead?.phone) orParts.push(`customer_phone.eq.${lead.phone}`);
-  if (lead?.phone_normalized) orParts.push(`customer_phone_normalized.eq.${lead.phone_normalized}`);
-  if (lead?.email) orParts.push(`customer_email.eq.${lead.email}`);
+
+  const BOOKING_SELECT = 'id,start_time,end_time,status,customer_name,service_id, services(title,price,duration_minutes,price_config), booking_leistungen(anzahl,sort_order,services(title,price,duration_minutes,price_config))';
+  const BOOKING_SELECT_ALT = 'id,lead_id,start_time,end_time,status,customer_name,customer_phone,customer_phone_normalized,customer_email,service_id, services(title,price,duration_minutes,price_config), booking_leistungen(anzahl,sort_order,services(title,price,duration_minutes,price_config))';
 
   // `booking_leistungen` seit Ops 235: ein Termin trägt mehrere Leistungen.
   // Ohne diesen Join las die Rechnungsmaske nur `service_id` — also die
-  // Hauptleistung (sort_order 0) — und liess jede weitere lautlos weg. Warum
-  // das eine Geldfrage ist, steht bei `terminLeistungen()` weiter unten.
-  let query = sb.from('bookings')
-    .select('id,start_time,end_time,status,customer_name,service_id, services(title,price,duration_minutes,price_config), booking_leistungen(anzahl,sort_order,services(title,price,duration_minutes,price_config))')
+  // Hauptleistung (sort_order 0) — und liess jede weitere lautlos weg.
+  let directQuery = sb.from('bookings')
+    .select(BOOKING_SELECT)
     .eq('owner_id', ownerId)
     .neq('status', 'cancelled')
     .order('start_time', { ascending: false });
 
-  if (linkedIds.length && orParts.length) {
-    query = query.or(`id.in.(${linkedIds.join(',')}),${orParts.join(',')}`);
-  } else if (linkedIds.length) {
-    query = query.in('id', linkedIds);
-  } else if (orParts.length) {
-    query = query.or(orParts.join(','));
+  if (linkedIds.length) {
+    directQuery = directQuery.or(`id.in.(${linkedIds.join(',')}),lead_id.eq.${patientId}`);
   } else {
-    return [];
+    directQuery = directQuery.eq('lead_id', patientId);
   }
 
-  const { data, error } = await query;
+  const { data: directData, error } = await directQuery;
   if (error) { console.error('[bookings]', error); return []; }
-  // Dedupe just in case the OR overlapped with linked ids
+
+  const names = new Set();
+  if (lead?.title) names.add(String(lead.title).trim());
+  const composed = [lead?.first_name, lead?.last_name].filter(Boolean).join(' ').trim();
+  if (composed) names.add(composed);
+  const telRoh = String(lead?.phone || '').trim();
+  const telNorm = String(lead?.phone_normalized || '').trim();
+  const telZiffern = (telNorm || telRoh).replace(/\D/g, '');
+  const mailLc = String(lead?.email || '').trim().toLowerCase();
+
+  let legacyMatches = [];
+  if (names.size || telRoh || telNorm || mailLc) {
+    const { data: orphanRows, error: orphanErr } = await sb.from('bookings')
+      .select(BOOKING_SELECT_ALT)
+      .eq('owner_id', ownerId)
+      .is('lead_id', null)
+      .neq('status', 'cancelled')
+      .order('start_time', { ascending: false });
+    if (orphanErr) {
+      console.error('[bookings:legacy]', orphanErr);
+    } else {
+      legacyMatches = (orphanRows || []).filter((b) => {
+        if (b.lead_id != null) return false;
+        const bName = String(b.customer_name || '').trim();
+        if (bName && names.has(bName)) return true;
+        if (telRoh && b.customer_phone === telRoh) return true;
+        if (telNorm && b.customer_phone_normalized === telNorm) return true;
+        if (telZiffern) {
+          const bZiff = String(b.customer_phone_normalized || b.customer_phone || '').replace(/\D/g, '');
+          if (bZiff && bZiff === telZiffern) return true;
+        }
+        if (mailLc && String(b.customer_email || '').trim().toLowerCase() === mailLc) return true;
+        return false;
+      });
+    }
+  }
+
+  // Dedupe just in case linkedIds overlapped with lead_id or legacy matches
   const seen = new Set();
-  return (data || []).filter(b => (seen.has(b.id) ? false : (seen.add(b.id), true)));
+  return [...(directData || []), ...legacyMatches]
+    .filter(b => (seen.has(b.id) ? false : (seen.add(b.id), true)))
+    .sort((a, b) => String(b.start_time || '').localeCompare(String(a.start_time || '')));
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════

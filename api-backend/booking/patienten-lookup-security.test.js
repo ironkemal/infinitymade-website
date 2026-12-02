@@ -6,7 +6,7 @@ import { createClient } from '@supabase/supabase-js';
 import { patientenNameMuster } from './patienten-namensabgleich.js';
 
 const source = readFileSync(new URL('../server.js', import.meta.url), 'utf8');
-const start = source.indexOf("app.get('/api/patients/lookup'");
+const start = source.indexOf('async function patientenLookupHandler');
 const end = source.indexOf('// GET /api/services/public', start);
 assert.ok(start >= 0 && end > start);
 
@@ -39,16 +39,22 @@ async function lookup(query, rows = [{ id: 'patient-synthetic', vorname: 'Änne'
       return new Response(JSON.stringify(matches), { headers: { 'Content-Type': 'application/json' } });
     } },
   });
-  let handler;
+  let postHandler;
+  let getHandler;
   vm.runInNewContext(source.slice(start, end), {
     patientenNameMuster, supabase,
-    app: { get: (route, limiter, fn) => { assert.equal(route, '/api/patients/lookup'); assert.equal(limiter, rateLimit); handler = fn; } },
+    app: {
+      post: (route, limiter, fn) => { assert.equal(route, '/api/patients/lookup'); assert.equal(limiter, rateLimit); postHandler = fn; },
+      get: (route, limiter, fn) => { assert.equal(route, '/api/patients/lookup'); assert.equal(limiter, rateLimit); getHandler = fn; },
+    },
     patientLookupLimiter: rateLimit,
     console: { error() {} },
   });
+  assert.equal(typeof postHandler, 'function');
+  assert.equal(typeof getHandler, 'function');
   const result = { status: 200 };
   const res = { status(code) { result.status = code; return this; }, json(body) { result.body = body; return this; } };
-  await handler({ query: { owner_id: 'praxis-a', geburtsdatum: '1980-02-01', ...query } }, res);
+  await postHandler({ method: 'POST', body: { owner_id: 'praxis-a', geburtsdatum: '1980-02-01', ...query } }, res);
   return { ...result, requests };
 }
 function rateLimit() {}

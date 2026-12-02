@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import { fahrtAnzeigeText, fahrtZweckUndZiel } from './fahrtenbuch-regeln.js';
+import { findeLeadIdZuTermin } from './termin-patient-bezug.js';
 
 const source = readFileSync(new URL('../dashboard.js', import.meta.url), 'utf8');
 const start = source.indexOf('async function saveFahrtEndHandler()');
@@ -28,7 +29,7 @@ function harness({ oldRow = null, lookupError = null } = {}) {
   } };
   const context = vm.createContext({
     document: { getElementById: id => dom[id] }, supabase, bkActionBookingCache: booking,
-    fahrtEndAktuell: b => b, fahrtAnzeigeText, fahrtZweckUndZiel,
+    fahrtEndAktuell: b => b, fahrtAnzeigeText, fahrtZweckUndZiel, findeLeadIdZuTermin, leadsCache: [],
     currentProfile: {}, currentSession: { user: { id: 'user' } },
     showToast() {}, closeModal() {}, fahrtEndAbschluss() {}, closeBkActionPanel() {}, switchPanel() {}, console,
   });

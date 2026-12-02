@@ -106,7 +106,7 @@ import { hausbesuchGesperrt, hausbesuchSpeicherFehler, HAUSBESUCH_HINWEIS } from
 // Reform S1.9 (29.09.2026): Behandlungsbeginn-Frist (§15 HeilM-RL) nicht mehr
 // zweimal von Hand nachrechnen (hier + vordAlerts unten) — ein Ort, eine Regel.
 import { behandlungsbeginnFrist, pruefeBehandlungsbeginn } from './heilmittel-fristen.js?v=20261121f01';
-import { zeigeFahrtBeenden, fahrtBeendenHinweisHtml } from './fahrt-beenden.js?v=20261001b';
+import { zeigeFahrtBeenden, fahrtBeendenHinweisHtml } from './fahrt-beenden.js?v=20261202p5';
 // Reform S4 Paket 2 (Konsey 30.09.2026, 1a/1b): aufklappbarer Fußbefund + Folgetermin-Frage.
 import { FOLGE_FRAGE, fussbefundBoxHtml, ladeLetzterBefund, ladeTagesTermin, folgeAusgangstermin, frageFolgetermin,
   hatAnamnese, anamneseFehltNotizHtml, frageAnamnese78040, ANAMNESE_78040_FRAGE, kassierAngebot } from './podo-tag-zusatz.js?v=20261115v703';
@@ -242,11 +242,15 @@ async function podPatientBehandlungen(vord) {
   // sind: ohne ihn nimmt die `.in()`-Liste auch Physio-Verordnungen auf. Heute
   // folgenlos (an denen haengt keine `podologie_behandlungen`-Zeile), aber eine
   // einzige Fehlzuordnung wuerde diese Sperren still oeffnen.
-  let q = ctx.supabase.from(TOPF).select('id, nagel')
+  let q = ctx.supabase.from(TOPF).select('id, nagel, patient_name')
     .eq('owner_id', ctx.getOwnerId())
     .eq('therapie_bereich', 'podo');
-  q = vord.lead_id ? q.eq('patient_id', vord.lead_id) : q.eq('patient_name', vord.patient_name);
-  const { data: allVords } = await q;
+  // P5: Alt-Verordnungen ohne patient_id nicht über patient_name in der GET-URL filtern.
+  q = vord.lead_id ? q.eq('patient_id', vord.lead_id) : q.is('patient_id', null);
+  const { data: rawVords } = await q;
+  const allVords = vord.lead_id
+    ? (rawVords || [])
+    : (rawVords || []).filter((r) => r.patient_name === vord.patient_name);
   const vorgeschichte = ladeVorgeschichte(ctx.supabase, { ownerId: ctx.getOwnerId(), leadId: vord.lead_id });
   if (!allVords?.length) return vorgeschichte;
 

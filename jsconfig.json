@@ -706,6 +706,7 @@
     "tools/check-install-ps1.mjs",
     "tools/install-ps1-ascii.test.js",
     "tools/ops-blocker-erhalt.test.js",
+    "tools/p5-url-pii-guard.test.js",
     "tools/passwort-regel.test.js",
     "tools/plz-orte.mjs",
     "tools/pruefstand-zitate.mjs",

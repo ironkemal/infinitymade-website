@@ -1,3 +1,5 @@
+import { findeLeadIdZuTermin } from './termin-patient-bezug.js?v=20261202p5';
+
 /**
  * fahrt-beenden.js — Hausbesuch: die Fahrt auch aus der Tagesbehandlung heraus
  * beenden (Reform-Sprint S3.13, 29.09.2026).
@@ -84,10 +86,9 @@ export function fahrtEndAbschluss({ closeBkActionPanel, showToast, switchPanel }
  */
 export async function leadIdFuerFahrt(sb, b) {
   if (b?.lead_id) return b.lead_id;
-  if (!b?.customer_phone || !sb) return null;
+  if (!b?.customer_phone || !b?.owner_id || !sb) return null;
   try {
-    const { data } = await sb.from('leads').select('id')
-      .eq('owner_id', b.owner_id).eq('phone', b.customer_phone).maybeSingle();
-    return data?.id || null;
+    // P5: kein Telefonfilter in der GET-URL — Abgleich im Speicher über findeLeadIdZuTermin.
+    return await findeLeadIdZuTermin(sb, { customer_phone: b.customer_phone }, b.owner_id);
   } catch { return null; }
 }

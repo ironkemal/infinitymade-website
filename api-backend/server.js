@@ -3918,9 +3918,11 @@ starteTerminerinnerung({ supabase }); // O-206 Phase A: nur Worker 0, nur Box mi
 // BOOKING REQUEST ENDPOINTS — Termin-Anfragen
 // ============================================================================
 
-// GET /api/patients/lookup — public, aggressive rate limit
-app.get('/api/patients/lookup', patientLookupLimiter, async (req, res) => {
-  const { owner_id, nachname, geburtsdatum, vorname } = req.query;
+// POST /api/patients/lookup — public, aggressive rate limit (P5: Name/Geburtsdatum im Body statt GET-URL;
+// GET-Alias bleibt vorerst als Übergangs-Fallback für bereits geöffnete Browser-Tabs).
+async function patientenLookupHandler(req, res) {
+  const quelle = req.method === 'POST' ? (req.body && typeof req.body === 'object' ? req.body : {}) : (req.query || {});
+  const { owner_id, nachname, geburtsdatum, vorname } = quelle;
   const nachnameMuster = patientenNameMuster(nachname);
   const vornameMuster = vorname === undefined || vorname === '' ? undefined : patientenNameMuster(vorname);
   if (typeof owner_id !== 'string' || !owner_id.trim() || typeof geburtsdatum !== 'string' || !geburtsdatum.trim() || !nachnameMuster || vornameMuster === null) {
@@ -3950,7 +3952,9 @@ app.get('/api/patients/lookup', patientLookupLimiter, async (req, res) => {
     console.error('[patients/lookup]', e.message);
     return res.status(500).json({ error: 'Lookup failed' });
   }
-});
+}
+app.post('/api/patients/lookup', patientLookupLimiter, patientenLookupHandler);
+app.get('/api/patients/lookup', patientLookupLimiter, patientenLookupHandler);
 
 // GET /api/services/public — public
 app.get('/api/services/public', async (req, res) => {

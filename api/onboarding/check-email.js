@@ -1,5 +1,6 @@
 import { withServerlessTelemetry } from '../_lib/telemetry.js';
-// GET /api/onboarding/check-email?email=...
+// POST /api/onboarding/check-email (P5: E-Mail im JSON-Body statt GET-URL;
+// GET bleibt vorerst als Übergangs-Fallback für gecachte Onboarding-Tabs).
 // Returns { exists: true/false } — used by onboarding to block duplicate registrations.
 // Uses service-role to query profiles.email (avoids leaking auth internals).
 
@@ -10,9 +11,10 @@ import { adminFetch, json } from '../_lib/auth.js';
  * @param {import('../_lib/auth.js').VercelResponse} res
  */
 async function handler(req, res) {
-  if (req.method !== 'GET') return json(res, 405, { error: 'Method not allowed' });
+  if (req.method !== 'POST' && req.method !== 'GET') return json(res, 405, { error: 'Method not allowed' });
 
-  const email = String(req.query?.email || '').trim().toLowerCase();
+  const rawEmail = req.method === 'POST' ? req.body?.email : req.query?.email;
+  const email = String(rawEmail || '').trim().toLowerCase();
   if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     return json(res, 400, { error: 'Ungültige E-Mail-Adresse.' });
   }

@@ -12,7 +12,7 @@ import { mitarbeiterAnlegen, zeigeEinrichtungscode, einrichtungscodeKnopfHtml, v
 import { DEFAULT_VORLAGE_SEEDS, fehlendeSeedZeilen, seedeVorlagen } from './module/vorlagen-seed.js?v=20260929';
 import { aktiveSitzungszeilen } from './module/sitzung-aktiv.js?v=20260914';
 import { storniereTermin } from './module/termin-storno.js?v=20260908';
-import { zeigePatientTermine, ladeTermineJePatient } from './module/patient-termine.js?v=20261201m1';
+import { zeigePatientTermine, ladeTermineJePatient } from './module/patient-termine.js?v=20261202p5';
 import { erstelleRezeptPatientenkopf } from './module/rezept-patientenkopf.js?v=20261130tx1';
 import { erstelleUeberweisungUpload } from './module/patient-ueberweisung-upload.js?v=20261017seven1';
 import { createClient } from './vendor/supabase-js.js?v=20260813';
@@ -55,12 +55,12 @@ import { renderFussbefundArchiv } from './module/fussbefund-archiv.js?v=20261001
 import { renderAusfallSettings } from './module/ausfall-einstellungen.js?v=20260906'; import { renderRechtslinksSettings } from './module/praxis-rechtslinks-einstellungen.js?v=20261123f2'; import { renderMitarbeiterAppSettings } from './module/mitarbeiter-app-einstellungen.js?v=20261022';
 import { renderAbrechnungSettings, wireAbrechnungSettings } from './module/abrechnung-einstellungen.js?v=20261201einsttypo1';
 import { renderPreisstufenSettings, stufenAusProfil, ladeLetztePreise } from './module/selbstzahler-stufen.js?v=20261010b';
-import { mountPodologieAbrechnung, setPodVorwahl, getPodVerordnung, ladePodVerordnung } from './module/podologie-abrechnung.js?v=20261201nav2'; import { renderZaaUploadResult, renderZaaFehlerTabelle, ladeZaaZeilen, verdrahteZaaBeheben } from './module/zaa-fehler.js?v=20261106'; import { verdrahtePhysioBefund } from './module/physio-befund.js?v=20261101b';
+import { mountPodologieAbrechnung, setPodVorwahl, getPodVerordnung, ladePodVerordnung } from './module/podologie-abrechnung.js?v=20261202p5'; import { renderZaaUploadResult, renderZaaFehlerTabelle, ladeZaaZeilen, verdrahteZaaBeheben } from './module/zaa-fehler.js?v=20261106'; import { verdrahtePhysioBefund } from './module/physio-befund.js?v=20261101b';
 import { setzeAkteReiter, verdrahteAkteKopf } from './module/akte-podo.js?v=20261031b'; import { montiereVorgeschichte } from './module/podo-vorgeschichte-form.js?v=20261021y'; import { verdrahteDokumente } from './module/patient-dokumente.js?v=20261130aqua2'; import { montiereAkteAktionen } from './module/akte-aktionen.js?v=20261114v702';
 import { oeffnePodoBehandlungen as oeffnePodoBehandlungenModul, terminIstPodo, terminStartenPodo } from './module/podo-behandlungen-oeffnen.js?v=20261021n';
 import { fahrtZweckUndZiel, fahrtAnzeigeText, fahrtZeilenReferenz } from './module/fahrtenbuch-regeln.js?v=20261014five1';
 import { exportFahrtenbuchCsv, exportAenderungsprotokollCsv, exportPatientenverzeichnisCsv } from './module/fahrtenbuch-export.js?v=20261014five1';
-import { fahrtEndOeffnen, fahrtEndAktuell, fahrtEndAbschluss, leadIdFuerFahrt } from './module/fahrt-beenden.js?v=20261001b';
+import { fahrtEndOeffnen, fahrtEndAktuell, fahrtEndAbschluss, leadIdFuerFahrt } from './module/fahrt-beenden.js?v=20261202p5';
 import { mountVerordnungPodo, heilmittelKatalogVorschlaege, heilmittelAuswahlUebernehmen } from './module/verordnung-podo.js?v=20261117p33';
 import { verordnungPatientenAbgleich } from './module/verordnung-patient-abgleich.js?v=20261003e'; import { oeffnePatientenImport } from './module/patienten-import.js?v=20261103s'; import { oeffneVerordnungImport } from './module/verordnung-import.js?v=20261117p33';
 import { korrigiereNoShow, kalenderNeuLaden } from './module/booking-status-korrektur.js?v=20261201m1';
@@ -85,7 +85,7 @@ import { korrekturAusPanel, KORREKTUR_KNOPF } from './module/zuzahlung-korrektur
 import { fuelleBelegPositionen } from './module/rechnung-druck.js?v=20261117p33';
 import { oeffneBelegDruck, abrechnungsprofilCacheLeeren, fehlendePflichtangaben } from './module/beleg-druck.js?v=20261021zd';
 import { druckenMenueHtml, verdrahteDruckenMenue, oeffneRechnungZurVerordnung, bgSperreBeimSpeichern } from './module/rechnung-zur-verordnung.js?v=20261010zc';
-import { leereTerminAuswahl, baueLeistungszeile, aggregateInvLines, terminAuswahlLaden, leererEditorZustand, terminLeistungen, terminBeschriftung, pruefeZuzahlungsBezug } from './module/rechnung-editor.js?v=20261117p22';
+import { leereTerminAuswahl, baueLeistungszeile, aggregateInvLines, terminAuswahlLaden, leererEditorZustand, terminLeistungen, terminBeschriftung, pruefeZuzahlungsBezug } from './module/rechnung-editor.js?v=20261202p5';
 import { verordnungenLaden, verordnungenRendern, verordnungAuswahl, verordnungAuswahlLeeren, verordnungVormerken } from './module/rechnung-verordnung.js?v=20261010zc';
 import { waehleLeistung } from './module/rechnung-leistung-picker.js?v=20260815b';
 import { katalogNachladen, leistungsOptionen } from './module/leistungskatalog.js?v=20261119physio';
@@ -113,7 +113,7 @@ import { pruefeFrequenz, pruefeErsttermin } from './module/frequenz-pruefung.js?
 import { serieFreigabe, terminFreigabe } from './module/termin-konflikte.js?v=20261201m1';
 import { migrierePhysioAltlast, ZERTIFIKAT_PFLICHT, zertifikateMitDeckung, PHYSIO_KATALOG_ERGAENZUNG } from './module/physio-katalog-migration.js?v=20261030k11';
 import { druckeTerminzettel, anredeAusGeschlecht } from './module/termin-druck.js?v=20260816b';
-import { parseNameMitGeburt, findeLeadIdZuTermin, ladeKommendeTermineDesPatienten } from './module/termin-patient-bezug.js?v=20260817'; import { ladeNaechsteTermineJePatient } from './module/naechste-termine.js?v=20261118v914';
+import { parseNameMitGeburt, findeLeadIdZuTermin, findeLeadIdNachEmail, ladeKommendeTermineDesPatienten } from './module/termin-patient-bezug.js?v=20261202p5'; import { ladeNaechsteTermineJePatient } from './module/naechste-termine.js?v=20261118v914';
 import { normalisiereGeschlecht, fuelleGeschlechtSelects } from './module/geschlecht.js?v=20260816';
 import { DV_SLOT_MIN, DV_SLOT_PX, WV_SLOT_PX, moveVersatzMinuten, zeitPlusMinuten, rasterStunden } from './module/kalender-raster.js?v=20261021p';
 import { blockInhalt } from './module/kalender-block.js?v=20261021p';
@@ -2321,20 +2321,14 @@ function updateBkSeriesPreview() {
   el.textContent = dates.length > 5 ? `${show} · … (${dates.length} Termine)` : `${show} (${dates.length} Termine)`;
 }
 
-async function calculateSessionInfo(patientName, patientPhone, currentBookingId, ownerId) {
-  if (!patientName) return null;
-  let query = supabase.from('bookings')
-    .select('id,start_time')
-    .eq('owner_id', ownerId)
-    .eq('customer_name', patientName)
-    .neq('status', 'cancelled')
-    .order('start_time', { ascending: true });
-  if (patientPhone) { query = query.eq('customer_phone', patientPhone); }
-  const { data: bookings } = await query;
-  if (!bookings || bookings.length === 0) return null;
+async function calculateSessionInfo(leadId, currentBookingId, ownerId) {
+  if (!leadId || !ownerId) return null;
+  // P5: per POST-RPC termine_je_patient (0139) statt Name/Telefon in der GET-URL.
+  const karte = await ladeTermineJePatient(supabase, { ownerId, leadIds: [leadId] });
+  const bookings = karte.get(leadId) || [];
+  if (bookings.length === 0) return null;
   const idx = bookings.findIndex(b => b.id === currentBookingId);
-  if (idx === -1) return null;
-  return { current: idx + 1, total: bookings.length };
+  return idx === -1 ? null : { current: idx + 1, total: bookings.length };
 }
 
 function updateNoShowButton(startTime) {
@@ -2605,23 +2599,10 @@ Dauerhaft hinterlegen lässt sich das in den Patientendaten.`,
   }
 
   // --- Hasta profil kartı + aktif reçeteler ---
+  // P5: Auflösung ohne Telefon/Name in der GET-URL über findeLeadIdZuTermin.
   let leadId = booking?.lead_id || leadVorgabe?.id || null;
-  // Fallback: booking may have customer_phone but no lead_id (older bookings)
-  if (!leadId && booking?.customer_phone) {
-    const { data: fl } = await supabase.from('leads').select('id').eq('owner_id', ownerId).eq('phone', booking.customer_phone).maybeSingle();
-    if (fl) leadId = fl.id;
-  }
-  if (!leadId && patientName) {
-    const nameParts = patientName.trim().split(/\s+/);
-    if (nameParts.length >= 2) {
-      const lastName = nameParts[nameParts.length - 1];
-      const firstName = nameParts[0];
-      // İsim + soyisim ile eşleştir (daha güvenli)
-      let q = supabase.from('leads').select('id').eq('owner_id', ownerId).eq('last_name', lastName);
-      if (firstName) q = q.eq('first_name', firstName);
-      const { data: fl } = await q.maybeSingle();
-      if (fl) leadId = fl.id;
-    }
+  if (!leadId) {
+    leadId = await findeLeadIdZuTermin(supabase, booking || { customer_name: patientName }, ownerId, { leads: leadsCache });
   }
   if (lauf !== bkPanelLauf) return;   // während der Patientensuche wurde ein anderer Termin geöffnet
   loadRxSessionsPanel(booking || { lead_id: leadVorgabe.id, customer_name: patientName }, rx?.id || null, Boolean(leadId))
@@ -2960,32 +2941,18 @@ async function renderBkActionFahrtState(booking, isOwn) {
 
   if (!booking.hausbesuch) return;
 
-  // Hausbesuch — adres ve durum bilgisini al
-  // Phone exact match çok kısıtlı (booking.customer_phone normalize farkı, eski kayıtlar vs.).
-  // Önce phone'la dene, bulunamazsa owner kapsamında name match yap.
+  // Hausbesuch — Adresse & Fahrzeit ohne Telefon/Name in der GET-URL laden (P5).
   let leadAddr = null, distanceKm = null, durationMin = null;
   try {
     const ownerScope = booking.owner_id || getOwnerId();
+    const hbLeadId = await findeLeadIdZuTermin(supabase, booking, ownerScope, { leads: leadsCache });
     let lead = null;
-    if (booking.customer_phone) {
+    if (hbLeadId) {
       const r = await supabase.from('leads')
-        .select('id,first_name,last_name,title,phone,street,plz,city,distance_km,duration_min')
-        .eq('owner_id', ownerScope)
-        .eq('phone', booking.customer_phone)
+        .select('id,street,plz,city,distance_km,duration_min')
+        .eq('id', hbLeadId)
         .maybeSingle();
       lead = r.data || null;
-    }
-    if (!lead && booking.customer_name) {
-      // Name match — "Vorname Nachname · YYYY-MM-DD" formatından sadece isim kısmı
-      const cleanName = parseNameMitGeburt(booking.customer_name).name.toLowerCase();
-      const { data: all } = await supabase.from('leads')
-        .select('id,first_name,last_name,title,phone,street,plz,city,distance_km,duration_min')
-        .eq('owner_id', ownerScope);
-      lead = (all || []).find(l => {
-        const composed = [l.first_name, l.last_name].filter(Boolean).join(' ').toLowerCase();
-        const titleLc = (l.title || '').toLowerCase();
-        return composed === cleanName || titleLc === cleanName;
-      }) || null;
     }
     if (lead) {
       const parts = [lead.street, [lead.plz, lead.city].filter(Boolean).join(' ')].filter(Boolean);
@@ -3238,18 +3205,13 @@ async function saveFahrtEndHandler() {
     if (v) { kzSnapshot = v.kennzeichen; kindSnapshot = v.kind; }
   }
 
-  // Lead lookup: booking.lead_id first (direct), then phone fallback
+  // Lead lookup: booking.lead_id zuerst, sonst findeLeadIdZuTermin (P5: kein Telefon in URL)
+  const resolvedLeadId = await findeLeadIdZuTermin(supabase, b, b.owner_id, { leads: leadsCache });
   let lead = null;
-  if (b.lead_id) {
+  if (resolvedLeadId) {
     const { data: l } = await supabase.from('leads')
       .select('id,duration_min')
-      .eq('id', b.lead_id).maybeSingle();
-    if (l) lead = l;
-  }
-  if (!lead && b.customer_phone) {
-    const { data: l } = await supabase.from('leads')
-      .select('id,duration_min')
-      .eq('owner_id', b.owner_id).eq('phone', b.customer_phone).maybeSingle();
+      .eq('id', resolvedLeadId).maybeSingle();
     if (l) lead = l;
   }
   const leadId = lead?.id || null;
@@ -3361,7 +3323,7 @@ async function handleTerminStarten() {
       showToast('Sitzung gespeichert. Die Patientenakte konnte nicht zugeordnet werden.', 'warning');
       return;
     }
-    const info = await calculateSessionInfo(patientName, patientPhone, b.id, ownerId);
+    const info = await calculateSessionInfo(leadId, b.id, ownerId);
     if (info?.current === 1) {
       showToast('Erste Sitzung abgeschlossen. Die Anamnese für diesen Patienten wird geöffnet.');
       oeffneAnamneseFuer(leadId);
@@ -3948,12 +3910,12 @@ async function openBookingModal(b, verschiebung = null) {
   verdrahteAbwahl();
   document.getElementById('bkDocAssignHint').hidden = true;
   if (typeof refreshBkHausbesuchPanel === 'function') refreshBkHausbesuchPanel();
-  if (b.customer_phone) {
+  const bkLeadId = await findeLeadIdZuTermin(supabase, b, ownerId, { leads: leadsCache });
+  if (bkLeadId) {
     try {
       const { data: lead } = await supabase.from('leads')
         .select('besondere_wuensche,geschlecht,hausbesuch')
-        .eq('owner_id', ownerId)
-        .eq('phone', b.customer_phone)
+        .eq('id', bkLeadId)
         .maybeSingle();
       if (lead?.besondere_wuensche) {
         const sb = document.getElementById('bkSpecialBanner');
@@ -7290,14 +7252,25 @@ async function loadPatientDetailMails(leadId) {
     .select('email').eq('id', leadId).maybeSingle();
   const email = (lead?.email || '').trim();
 
-  // Two queries OR'd: by contact_id (preferred) OR by to_email match
-  const filters = [`contact_id.eq.${leadId}`];
-  if (email) filters.push(`and(contact_id.is.null,to_email.ilike.${email})`);
-  const { data: logs } = await supabase.from('email_logs')
+  // P5: keine Patienten-E-Mail in der GET-URL — direkte Zeilen über contact_id (UUID)
+  // plus ggf. unzugeordnete Altzeilen (contact_id IS NULL) im Speicher nach to_email filtern.
+  const { data: directLogs } = await supabase.from('email_logs')
     .select('*')
     .eq('owner_id', ownerId)
-    .or(filters.join(','))
+    .eq('contact_id', leadId)
     .order('created_at', { ascending: false });
+  let orphanMatches = [];
+  if (email) {
+    const emailLc = email.toLowerCase();
+    const { data: unlinked } = await supabase.from('email_logs')
+      .select('*')
+      .eq('owner_id', ownerId)
+      .is('contact_id', null)
+      .order('created_at', { ascending: false });
+    orphanMatches = (unlinked || []).filter(l => String(l.to_email || '').trim().toLowerCase() === emailLc);
+  }
+  const logs = [...(directLogs || []), ...orphanMatches]
+    .sort((a, b) => String(b.created_at || '').localeCompare(String(a.created_at || '')));
 
   // Backfill contact_id for the email-matched rows so future queries are cheaper
   const orphanIds = (logs || []).filter(l => !l.contact_id).map(l => l.id);
@@ -7586,7 +7559,7 @@ document.querySelectorAll('input[name="lead_insurance_type"]').forEach(r => {
   });
 });
 
-import { bestaetigePatientNeuanlage } from './module/patient-dublette.js?v=20261021b';
+import { bestaetigePatientNeuanlage } from './module/patient-dublette.js?v=20261202p5';
 const leadSaveGuard = createPendingGuard(() => document.getElementById('leadSaveBtn'), e => showToast(e.message || t('err_generic'), 'error'));
 document.getElementById('leadSaveBtn').addEventListener('click', () => leadSaveGuard(async () => {
   const id = document.getElementById('lead-id').value;
@@ -10077,10 +10050,7 @@ document.getElementById('composeSendBtn').addEventListener('click', async () => 
     // so patient-detail mail history finds the row.
     let contactId = currentDraftContactId || null;
     if (!contactId && toEmail) {
-      const { data: matchLead } = await supabase.from('leads')
-        .select('id').eq('owner_id', getOwnerId()).ilike('email', toEmail)
-        .maybeSingle();
-      if (matchLead?.id) contactId = matchLead.id;
+      contactId = await findeLeadIdNachEmail(supabase, toEmail, getOwnerId(), { leads: leadsCache });
     }
     await supabase.from('email_logs').insert({
       owner_id: getOwnerId(),
@@ -15628,14 +15598,13 @@ function initSchnellerfassung() {
     saveBtn.disabled = true;
     saveBtn.textContent = 'Speichere…';
 
-    // Duplicate check: same name (case-insensitive) among existing patients
+    // Duplicate check: P5 — keinen Patientennamen per ilike in die GET-URL schreiben.
     const ownerId = getOwnerId();
     const nameLower = `${vorname} ${nachname}`.trim().toLowerCase();
     const { data: existingLeads } = await supabase
       .from('leads')
-      .select('id, first_name, last_name, metadata, geburtsdatum')
-      .eq('owner_id', ownerId)
-      .ilike('title', `${vorname} ${nachname}`.trim());
+      .select('id, first_name, last_name, title, metadata, geburtsdatum')
+      .eq('owner_id', ownerId);
 
     if (existingLeads?.length) {
       // Check for exact name match (with optional birthdate match)

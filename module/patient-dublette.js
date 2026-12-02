@@ -58,18 +58,39 @@ export function findePatientDublette(p, bestehende) {
 }
 
 // Geburtsdatum kann bei älteren Akten noch in metadata liegen.
+// P5: Geburtsdatum wird nicht mehr per .or(...) in die PostgREST-GET-URL geschrieben;
+// stattdessen werden die Akten des Mandanten über bizScope geladen und lokal verglichen.
 /** @param {{sb: any, bizScope: (query: any, scope: string) => PromiseLike<any>,
  * patient: {owner_id: string, geburtsdatum: string, first_name?: string, last_name?: string},
  * bestaetige: (dialog: object) => Promise<boolean>}} deps */
 export async function bestaetigePatientNeuanlage({ sb, bizScope, patient, bestaetige }) {
   if (!nameGeburtSchluessel(patient)) return true;
-  const datum = patient.geburtsdatum;
-  const q = sb.from('leads').select('first_name,last_name,geburtsdatum,altgeburt:metadata->>geburtsdatum')
-    .eq('owner_id', patient.owner_id)
-    .or(`geburtsdatum.eq.${datum},metadata->>geburtsdatum.eq.${datum}`);
-  const { data, error } = await bizScope(q, 'patients');
-  if (error) throw new Error('Dublettenprüfung fehlgeschlagen. Bitte erneut versuchen.');
-  const kandidaten = data.map((/** @type {{first_name: string, last_name: string, geburtsdatum: string, altgeburt: string}} */ p) => ({ ...p, geburtsdatum: p.geburtsdatum || p.altgeburt }));
+  const erstelle = () => sb.from('leads')
+    .select('first_name,last_name,geburtsdatum,altgeburt:metadata->>geburtsdatum')
+    .eq('owner_id', patient.owner_id);
+  const probe = erstelle();
+  /** @type {any[]} */
+  const alle = [];
+  if (typeof probe?.range === 'function') {
+    const SEITE = 1000;
+    for (let von = 0; ; von += SEITE) {
+      const q = (von === 0 ? probe : erstelle()).range(von, von + SEITE - 1);
+      const { data, error } = await bizScope(q, 'patients');
+      if (error) throw new Error('Dublettenprüfung fehlgeschlagen. Bitte erneut versuchen.');
+      if (Array.isArray(data)) alle.push(...data);
+      if (!data || data.length < SEITE) break;
+    }
+  } else {
+    const { data, error } = await bizScope(probe, 'patients');
+    if (error) throw new Error('Dublettenprüfung fehlgeschlagen. Bitte erneut versuchen.');
+    if (Array.isArray(data)) alle.push(...data);
+  }
+  /** @type {Array<{ first_name?: string, last_name?: string, geburtsdatum?: string }>} */
+  const kandidaten = alle.map((/** @type {{first_name?: string, last_name?: string, geburtsdatum?: string, altgeburt?: string}} */ p) => ({
+    first_name: p.first_name,
+    last_name: p.last_name,
+    geburtsdatum: p.geburtsdatum || p.altgeburt,
+  }));
   if (!findePatientDublette(patient, kandidaten)) return true;
   return bestaetige({ title: 'Mögliches Duplikat gefunden',
     message: 'Eine Akte mit gleichem Namen und Geburtsdatum ist vorhanden. Eine weitere Patientenakte anlegen?',

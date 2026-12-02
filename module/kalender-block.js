@@ -27,7 +27,7 @@
  */
 
 import { terminZeitLabel } from './kalender-raster.js?v=20261021p';
-import { parseNameMitGeburt } from './termin-patient-bezug.js?v=20260817';
+import { parseNameMitGeburt } from './termin-patient-bezug.js?v=20261202p5';
 
 /** „Vorname Nachname" → „Nachname, Vorname". Schon mit Komma oder ein Wort: unverändert. */
 export function anzeigeName(raw) {

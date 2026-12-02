@@ -20,6 +20,7 @@ declare module './frequenz-pruefung.js?v=*';
 declare module './abwesenheit-termine.js?v=*';
 declare module './praxis-code.js?v=*';
 declare module './signal.js?v=*';
+declare module './termin-patient-bezug.js?v=*';
 
 // Sentry kommt per CDN-Loader ins Fenster, nicht als npm-Paket.
 interface Window {

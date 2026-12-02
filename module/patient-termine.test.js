@@ -3,14 +3,28 @@ import assert from 'node:assert/strict';
 import { createClient } from '@supabase/supabase-js';
 import { ladePatientTermine, patientTerminZeile, ladeTermineJePatient } from './patient-termine.js';
 
-test('Patientenakte blendet Stornos standardmäßig aus und lädt sie auf Wunsch mit', async () => {
-  const rows = [{ id: 'aktiv', status: 'confirmed' }, { id: 'storno', status: 'cancelled' }];
+/** @param {URL} u @param {RegExp} verboteneWerte */
+function assertKeinePiiInQuery(u, verboteneWerte) {
+  assert.doesNotMatch(u.search, verboteneWerte, 'P5: PII-Wert darf nicht in GET-URL stehen');
+  for (const [k, v] of u.searchParams.entries()) {
+    if (k === 'select' || k === 'order' || k === 'offset' || k === 'limit') continue;
+    assert.doesNotMatch(`${k}=${v}`, /customer_phone|customer_name|customer_email/i, 'P5: kein PII-Filter in GET-URL');
+  }
+}
+
+test('Patientenakte blendet Stornos standardmäßig aus und lädt sie auf Wunsch mit (P5: keine Telefonnummer in GET-URL)', async () => {
+  const rows = [
+    { id: 'aktiv', status: 'confirmed', customer_phone: '0123', start_time: '2030-01-02T10:00:00Z' },
+    { id: 'storno', status: 'cancelled', customer_phone: '0123', start_time: '2030-01-01T10:00:00Z' },
+    { id: 'fremd', status: 'confirmed', customer_phone: '9999', start_time: '2030-01-03T10:00:00Z' },
+  ];
   const sb = createClient('https://test.invalid', 'test-key', { auth: { persistSession: false }, global: {
     fetch: async (/** @type {any} */ url) => {
-      const q = new URL(url).searchParams;
+      const u = new URL(url);
+      const q = u.searchParams;
       assert.equal(q.get('owner_id'), 'eq.praxis');
-      assert.equal(q.get('customer_phone'), 'eq.0123');
-      return new Response(JSON.stringify(q.get('status') === 'neq.cancelled' ? rows.slice(0, 1) : rows));
+      assertKeinePiiInQuery(u, /0123/);
+      return new Response(JSON.stringify(q.get('status') === 'neq.cancelled' ? rows.filter((r) => r.status !== 'cancelled') : rows));
     },
   } });
   const opts = { ownerId: 'praxis', lead: { phone: '0123' } };
@@ -34,32 +48,50 @@ test('ohne Patientenkennung werden keine Termine anderer Patienten geladen', asy
   assert.equal(requested, false);
 });
 
-test('Akte mit lead_id: Termine über lead_id, Telefon nur zusätzlich (canli-test P2 30.09)', async () => {
-  /** @type {URLSearchParams[]} */
+test('Akte mit lead_id: nutzt POST-RPC termine_je_patient + UUID-Detailabfrage ohne Telefonnummer in der URL (P5)', async () => {
+  /** @type {Array<{ method: string, url: string }>} */
   const seen = [];
   const sb = createClient('https://test.invalid', 'test-key', { auth: { persistSession: false }, global: {
-    fetch: async (/** @type {any} */ url) => { seen.push(new URL(url).searchParams); return new Response('[]'); },
+    fetch: async (/** @type {any} */ url, /** @type {any} */ init) => {
+      const u = new URL(String(url));
+      seen.push({ method: init?.method || 'GET', url: String(url) });
+      assertKeinePiiInQuery(u, /\+49/);
+      if (u.pathname.endsWith('/rpc/termine_je_patient')) {
+        return new Response(JSON.stringify([{ booking_id: 'b-1', lead_id: 'L1', start_time: '2030-01-05T09:00:00Z', status: 'confirmed', via_telefon: false }]), { headers: { 'Content-Type': 'application/json' } });
+      }
+      assert.equal(u.searchParams.get('id'), 'in.(b-1)');
+      return new Response(JSON.stringify([{ id: 'b-1', status: 'confirmed', start_time: '2030-01-05T09:00:00Z' }]), { headers: { 'Content-Type': 'application/json' } });
+    },
   } });
-  await ladePatientTermine(sb, { ownerId: 'praxis', lead: { id: 'L1', phone: '+49 1' } });
-  await ladePatientTermine(sb, { ownerId: 'praxis', lead: { id: 'L1' } });
-  assert.equal(seen[0].get('or'), '(lead_id.eq.L1,and(lead_id.is.null,customer_phone.eq."+49 1"))');
-  assert.equal(seen[1].get('lead_id'), 'eq.L1');
+  const res = await ladePatientTermine(sb, { ownerId: 'praxis', lead: { id: 'L1', phone: '+49 1' } });
+  assert.deepEqual(res.map((/** @type {any} */ r) => r.id), ['b-1']);
+  assert.equal(seen[0].method, 'POST');
   assert.match(patientTerminZeile({ status: 'completed' }, { fmtDate: String, fmtTime: String }), /Erledigt/);
 });
 
-test('Geteilte Telefonnummer holt nur unzugeordnete Alttermine, niemals explizit fremde lead_id', async () => {
+test('Geteilte Telefonnummer (mitAbgesagten / Fallback) holt nur unzugeordnete Alttermine, niemals fremde lead_id, ohne Telefon in URL (P5)', async () => {
   const rows = [
-    { id:'own',owner_id:'praxis',lead_id:'A',customer_phone:'0123' },
-    { id:'other',owner_id:'praxis',lead_id:'B',customer_phone:'0123' },
-    { id:'legacy',owner_id:'praxis',lead_id:null,customer_phone:'0123' },
+    { id: 'own', owner_id: 'praxis', lead_id: 'A', customer_phone: '0123', start_time: '2030-01-02T10:00:00Z', status: 'confirmed' },
+    { id: 'other', owner_id: 'praxis', lead_id: 'B', customer_phone: '0123', start_time: '2030-01-03T10:00:00Z', status: 'confirmed' },
+    { id: 'legacy', owner_id: 'praxis', lead_id: null, customer_phone: '0123', start_time: '2030-01-01T10:00:00Z', status: 'cancelled' },
   ];
-  const sb = createClient('https://test.invalid','test-key',{auth:{persistSession:false},global:{fetch:async (/** @type {any} */ url)=>{
-    const predicate = new URL(url).searchParams.get('or');
-    // Transport evaluates the actual query shape, not the returned patient's name.
-    assert.equal(predicate,'(lead_id.eq.A,and(lead_id.is.null,customer_phone.eq."0123"))');
-    return new Response(JSON.stringify(rows.filter(r=>r.lead_id==='A'||(r.lead_id==null&&r.customer_phone==='0123'))));
-  }}});
-  assert.deepEqual((await ladePatientTermine(sb,{ownerId:'praxis',lead:{id:'A',phone:'0123'}})).map((/** @type {any} */ r)=>r.id),['own','legacy']);
+  const sb = createClient('https://test.invalid', 'test-key', { auth: { persistSession: false }, global: {
+    fetch: async (/** @type {any} */ url) => {
+      const u = new URL(String(url));
+      assertKeinePiiInQuery(u, /0123/);
+      if (u.searchParams.get('lead_id') === 'eq.A') {
+        return new Response(JSON.stringify(rows.filter((r) => r.lead_id === 'A')));
+      }
+      if (u.searchParams.get('lead_id') === 'is.null') {
+        return new Response(JSON.stringify(rows.filter((r) => r.lead_id === null)));
+      }
+      return new Response('[]');
+    },
+  } });
+  assert.deepEqual(
+    (await ladePatientTermine(sb, { ownerId: 'praxis', lead: { id: 'A', phone: '0123' }, mitAbgesagten: true })).map((/** @type {any} */ r) => r.id),
+    ['own', 'legacy']
+  );
 });
 
 // Befund A1 (01.12.2026): Die Patientenliste schickte alle Telefonnummern als

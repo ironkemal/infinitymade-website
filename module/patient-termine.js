@@ -3,27 +3,145 @@ const escapeHtml = s => String(s ?? '').replace(/[&<>"']/g, c => (/** @type {Rec
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
 })[c] ?? c));
 
+/** @param {any} s */
+const nurZiffern = (s) => String(s || '').replace(/\D/g, '');
+
+/** @param {any} b @param {string} telRoh @param {string} telZiffern */
+function telefonPasst(b, telRoh, telZiffern) {
+  if (telZiffern) {
+    if (nurZiffern(b?.customer_phone_normalized) === telZiffern) return true;
+    if (nurZiffern(b?.customer_phone) === telZiffern) return true;
+  }
+  return Boolean(telRoh && b?.customer_phone === telRoh);
+}
+
 /**
+ * Lädt alle Zeilen einer bookings-Abfrage seitenweise (max_rows = 1000).
+ * @param {() => any} erstelleAbfrage
+ * @returns {Promise<any[]>}
+ */
+async function ladeAlleBuchungen(erstelleAbfrage) {
+  const SEITE = 1000;
+  /** @type {any[]} */
+  const alle = [];
+  for (let von = 0; ; von += SEITE) {
+    const { data, error } = await erstelleAbfrage().range(von, von + SEITE - 1);
+    if (error) throw error;
+    if (Array.isArray(data)) alle.push(...data);
+    if (!data || data.length < SEITE) break;
+  }
+  return alle;
+}
+
+const TERMIN_FELDER = 'id,start_time,end_time,status,cancellation_reason,cancelled_at,customer_name,services(title,code)';
+const TERMIN_FELDER_ALT = 'id,lead_id,start_time,end_time,status,cancellation_reason,cancelled_at,customer_name,customer_phone,customer_phone_normalized,services(title,code)';
+
+/** @param {any[]} zeilen */
+function dedupeUndSortiere(zeilen) {
+  /** @type {Map<string, any>} */
+  const gesehen = new Map();
+  for (const z of zeilen) {
+    if (z?.id && !gesehen.has(z.id)) gesehen.set(z.id, z);
+  }
+  return [...gesehen.values()].sort((a, b) => String(b.start_time || '').localeCompare(String(a.start_time || '')));
+}
+
+/**
+ * P5: keine Telefonnummern und keine Patientennamen in PostgREST-GET-URLs.
+ * Mit `lead.id` (und `!mitAbgesagten`) nutzt die Akte die POST-RPC `termine_je_patient` (0139)
+ * und lädt Details ausschließlich über UUIDs (`id=in.(...)`); für abgesagte Termine oder als
+ * Fallback werden verknüpfte Zeilen per `lead_id` und unzugeordnete Alttermine (`lead_id IS NULL`)
+ * ohne PII-Parameter im Speicher abgeglichen.
  * @param {any} sb
  * @param {{ ownerId: string, lead?: { id?: string, phone?: string } | null, patientName?: string | null, mitAbgesagten?: boolean }} opts
  */
 export async function ladePatientTermine(sb, { ownerId, lead, patientName, mitAbgesagten = false }) {
-  let query = sb.from('bookings')
-    .select('id,start_time,end_time,status,cancellation_reason,cancelled_at,customer_name,services(title,code)')
-    .eq('owner_id', ownerId)
-    .order('start_time', { ascending: false });
-  if (!mitAbgesagten) query = query.neq('status', 'cancelled');
-  // canli-test P2 30.09: zuerst über `lead_id` (die Akte gehört zu genau diesem Patienten);
-  // Telefon nur zusätzlich für Alttermine ohne `lead_id`. Vorher fehlten 14 von 16 Terminen.
-  const tel = String(lead?.phone || '').replace(/["\\]/g, '');
-  if (lead?.id && tel) query = query.or(`lead_id.eq.${lead.id},and(lead_id.is.null,customer_phone.eq."${tel}")`);
-  else if (lead?.id) query = query.eq('lead_id', lead.id);
-  else if (tel) query = query.eq('customer_phone', tel);
-  else if (patientName) query = query.eq('customer_name', patientName);
-  else return [];
-  const { data, error } = await query;
-  if (error) throw error;
-  return data || [];
+  const telRoh = String(lead?.phone || '').trim();
+  const telZiffern = nurZiffern(telRoh);
+  const nameRoh = String(patientName || '').trim();
+  if (!ownerId || (!lead?.id && !telRoh && !nameRoh)) return [];
+
+  if (lead?.id) {
+    // 1. Bevorzugter Weg ohne Stornos: POST an RPC 0139 (erfasst lead_id + Alttermine via Telefon).
+    if (!mitAbgesagten && typeof sb.rpc === 'function') {
+      /** @type {string[]} */
+      const ids = [];
+      let rpcOk = true;
+      const SEITE = 1000;
+      for (let von = 0; ; von += SEITE) {
+        const { data, error } = await sb.rpc('termine_je_patient', {
+          p_owner_id: ownerId,
+          p_lead_ids: [lead.id],
+          p_business_id: null,
+        }).range(von, von + SEITE - 1);
+        if (error) {
+          if (rpcFehlt(error)) { rpcOk = false; break; }
+          throw error;
+        }
+        for (const z of data || []) if (z?.booking_id) ids.push(z.booking_id);
+        if (!data || data.length < SEITE) break;
+      }
+      if (rpcOk) {
+        const eindeutig = [...new Set(ids)];
+        if (!eindeutig.length) return [];
+        /** @type {any[]} */
+        const ergebnis = [];
+        for (let i = 0; i < eindeutig.length; i += 200) {
+          const { data, error } = await sb.from('bookings')
+            .select(TERMIN_FELDER)
+            .eq('owner_id', ownerId)
+            .in('id', eindeutig.slice(i, i + 200))
+            .order('start_time', { ascending: false });
+          if (error) throw error;
+          if (Array.isArray(data)) ergebnis.push(...data);
+        }
+        return dedupeUndSortiere(ergebnis);
+      }
+    }
+
+    // 2. Mit abgesagten Terminen oder Fallback ohne RPC 0139:
+    //    (a) alle Termine direkt über lead_id (UUID in URL),
+    //    (b) nur wenn Telefon bekannt: unzugeordnete Alttermine (lead_id IS NULL) im Speicher filtern.
+    const eigene = await ladeAlleBuchungen(() => {
+      let q = sb.from('bookings')
+        .select(TERMIN_FELDER)
+        .eq('owner_id', ownerId)
+        .eq('lead_id', lead.id)
+        .order('start_time', { ascending: false });
+      if (!mitAbgesagten) q = q.neq('status', 'cancelled');
+      return q;
+    });
+
+    /** @type {any[]} */
+    let altTreffer = [];
+    if (telRoh) {
+      const altKandidaten = await ladeAlleBuchungen(() => {
+        let q = sb.from('bookings')
+          .select(TERMIN_FELDER_ALT)
+          .eq('owner_id', ownerId)
+          .is('lead_id', null)
+          .order('start_time', { ascending: false });
+        if (!mitAbgesagten) q = q.neq('status', 'cancelled');
+        return q;
+      });
+      altTreffer = altKandidaten.filter((b) => b.lead_id == null && telefonPasst(b, telRoh, telZiffern));
+    }
+    return dedupeUndSortiere([...eigene, ...altTreffer]);
+  }
+
+  // 3. Aufruf ohne lead.id (nur Telefon oder Name): Mandanten-Termine ohne PII-URL laden und lokal filtern.
+  const kandidaten = await ladeAlleBuchungen(() => {
+    let q = sb.from('bookings')
+      .select(TERMIN_FELDER_ALT)
+      .eq('owner_id', ownerId)
+      .order('start_time', { ascending: false });
+    if (!mitAbgesagten) q = q.neq('status', 'cancelled');
+    return q;
+  });
+  const gefiltert = telRoh
+    ? kandidaten.filter((b) => telefonPasst(b, telRoh, telZiffern))
+    : kandidaten.filter((b) => b.customer_name === nameRoh);
+  return dedupeUndSortiere(gefiltert);
 }
 
 /**

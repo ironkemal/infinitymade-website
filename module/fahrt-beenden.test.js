@@ -51,11 +51,23 @@ test('leadIdFuerFahrt: booking.lead_id zuerst, ohne Abfrage', async () => {
   assert.equal(await leadIdFuerFahrt(sb, { lead_id: 'L1', customer_phone: '123' }), 'L1');
 });
 
-test('leadIdFuerFahrt: Telefon-Rückfall, ohne Treffer/Nummer/Fehler null', async () => {
-  const mk = (res, boom) => ({ from() { const q = { select: () => q, eq: () => q, maybeSingle: async () => { if (boom) throw new Error('x'); return res; } }; return q; } });
-  assert.equal(await leadIdFuerFahrt(mk({ data: { id: 'L2' } }), { owner_id: 'o', customer_phone: '123' }), 'L2');
-  assert.equal(await leadIdFuerFahrt(mk({ data: null }), { owner_id: 'o', customer_phone: '123' }), null);
-  assert.equal(await leadIdFuerFahrt(mk({ data: { id: 'L2' } }), { owner_id: 'o' }), null);
-  assert.equal(await leadIdFuerFahrt(mk(null, true), { owner_id: 'o', customer_phone: '123' }), null);
+test('leadIdFuerFahrt: Telefon-Rückfall ohne Telefonnummer in der URL (P5), ohne Treffer/Nummer/Fehler null', async () => {
+  const mk = (rows, boom) => ({
+    from() {
+      const q = {
+        select: () => q,
+        eq: (col) => {
+          assert.notEqual(col, 'phone', 'P5: Telefonnummer darf nicht als GET-Filter gesendet werden');
+          return q;
+        },
+        then: (res, rej) => (boom ? Promise.reject(new Error('x')).then(res, rej) : Promise.resolve({ data: rows, error: null }).then(res, rej)),
+      };
+      return q;
+    },
+  });
+  assert.equal(await leadIdFuerFahrt(mk([{ id: 'L2', phone: '0123 / 456' }]), { owner_id: 'o', customer_phone: '0123-456' }), 'L2');
+  assert.equal(await leadIdFuerFahrt(mk([]), { owner_id: 'o', customer_phone: '0123-456' }), null);
+  assert.equal(await leadIdFuerFahrt(mk([{ id: 'L2', phone: '0123' }]), { owner_id: 'o' }), null);
+  assert.equal(await leadIdFuerFahrt(mk(null, true), { owner_id: 'o', customer_phone: '0123' }), null);
   assert.equal(await leadIdFuerFahrt(null, null), null);
 });

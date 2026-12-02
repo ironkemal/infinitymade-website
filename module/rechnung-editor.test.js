@@ -34,6 +34,37 @@ test('Terminauswahl der Rechnung enthält keine abgesagten Termine', async () =>
   assert.deepEqual(await terminAuswahlLaden(sb, { ownerId: 'praxis', leadId: 'patient' }), [{ id: 'aktiv', status: 'confirmed' }]);
 });
 
+test('P5: terminAuswahlLaden sendet keine Namen, Telefonnummern oder E-Mails in GET-URLs und findet Alttermine', async () => {
+  const urls = [];
+  const sb = createClient('https://test.invalid', 'test-key', { auth: { persistSession: false }, global: {
+    fetch: async url => {
+      const u = new URL(url);
+      urls.push(String(url));
+      assert.doesNotMatch(u.search, /Muster|0170|muster@example\.invalid/);
+      for (const [k, v] of u.searchParams.entries()) {
+        if (k === 'select' || k === 'order') continue;
+        assert.doesNotMatch(`${k}=${v}`, /customer_name|customer_phone|customer_email/i);
+      }
+      if (u.pathname.endsWith('/leads')) {
+        return new Response(JSON.stringify({ first_name: 'Erika', last_name: 'Muster', title: 'Erika Muster', phone: '0170-112233', email: 'muster@example.invalid' }));
+      }
+      if (u.pathname.endsWith('/bookings') && u.searchParams.get('lead_id') === 'eq.patient') {
+        return new Response(JSON.stringify([{ id: 'b-direkt', status: 'confirmed', start_time: '2030-01-02T10:00:00Z' }]));
+      }
+      if (u.pathname.endsWith('/bookings') && u.searchParams.get('lead_id') === 'is.null') {
+        return new Response(JSON.stringify([
+          { id: 'b-alt', lead_id: null, status: 'confirmed', start_time: '2030-01-01T10:00:00Z', customer_email: 'MUSTER@example.invalid' },
+          { id: 'b-fremd', lead_id: null, status: 'confirmed', start_time: '2030-01-03T10:00:00Z', customer_name: 'Anderer Patient' },
+        ]));
+      }
+      return new Response('[]');
+    },
+  } });
+  const erg = await terminAuswahlLaden(sb, { ownerId: 'praxis', leadId: 'patient' });
+  assert.deepEqual(erg.map(b => b.id), ['b-direkt', 'b-alt']);
+  assert.ok(urls.length >= 3);
+});
+
 /* ── Ops 59e8e698: der Kombi-Termin auf der Selbstzahlerrechnung ──────────── */
 
 test('die Abfrage holt booking_leistungen mit — sonst fehlt die zweite Leistung', async () => {

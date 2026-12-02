@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { parseNameMitGeburt, findeLeadIdZuTermin } from './termin-patient-bezug.js';
+import { parseNameMitGeburt, findeLeadIdZuTermin, findeLeadIdNachEmail } from './termin-patient-bezug.js';
 
 // Wirft die Abfrage nie ab: alle Fälle hier arbeiten mit `opts.leads`.
 const sbNie = { from() { throw new Error('Es darf keine Abfrage laufen.'); } };
@@ -115,4 +115,31 @@ test('lead_id gewinnt auch dann, wenn der Termintext noch ein Altbestands-Geburt
   const treffer = await findeLeadIdZuTermin(sbNie,
     { lead_id: 'L-7', customer_name: 'Frank Becker · 1977-04-05' }, OWNER);
   assert.equal(treffer, 'L-7');
+});
+
+test('P5: findeLeadIdNachEmail vergleicht ohne E-Mail in der GET-URL (eindeutig, Case-Insensitive, Mehrdeutigkeit null)', async () => {
+  const leads = [
+    { id: 'L1', email: 'Praxis.Test@Example.Invalid' },
+    { id: 'L2', email: 'doppelt@example.invalid' },
+    { id: 'L3', email: 'doppelt@example.invalid' },
+  ];
+  assert.equal(await findeLeadIdNachEmail(sbNie, '  praxis.test@example.invalid ', OWNER, { leads }), 'L1');
+  assert.equal(await findeLeadIdNachEmail(sbNie, 'doppelt@example.invalid', OWNER, { leads }), null);
+  assert.equal(await findeLeadIdNachEmail(sbNie, 'fehlt@example.invalid', OWNER, { leads }), null);
+  assert.equal(await findeLeadIdNachEmail(sbNie, '', OWNER, { leads }), null);
+
+  // DB-Fallback darf niemals nach email filtern (nur owner_id)
+  const sb = {
+    from(table) {
+      assert.equal(table, 'leads');
+      const q = {
+        select: () => q,
+        eq(col) { assert.equal(col, 'owner_id'); return q; },
+        ilike() { throw new Error('P5: ilike auf email verboten'); },
+        then: (res) => Promise.resolve({ data: leads, error: null }).then(res),
+      };
+      return q;
+    },
+  };
+  assert.equal(await findeLeadIdNachEmail(sb, 'praxis.test@example.invalid', OWNER), 'L1');
 });

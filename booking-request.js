@@ -365,9 +365,10 @@ async function lookupExistingPatient() {
   status.className = 'br-lookup-state loading';
 
   try {
-    const params = new URLSearchParams({ owner_id: state.owner_id, nachname, geburtsdatum: geburt });
-    if (!vornameWrap.hidden && vorname) params.set('vorname', vorname);
-    const data = await apiFetch(`/patients/lookup?${params}`);
+    // P5: Name und Geburtsdatum per POST im Body statt in der GET-URL.
+    const body = { owner_id: state.owner_id, nachname, geburtsdatum: geburt };
+    if (!vornameWrap.hidden && vorname) body.vorname = vorname;
+    const data = await apiFetch('/patients/lookup', { method: 'POST', body: JSON.stringify(body) });
     const pat = data && data.patient;
     if (pat && pat.id) {
       state.patient_id = pat.id;

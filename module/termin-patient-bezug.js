@@ -58,6 +58,30 @@ const leadName = (/** @type {any} */ l) =>
   ([l?.first_name, l?.last_name].filter(Boolean).join(' ').trim() || l?.title || '').trim();
 
 /**
+ * Lädt alle Zeilen einer PostgREST-Abfrage ohne PII-Filter seitenweise (max_rows = 1000).
+ * @param {() => any} erstelleAbfrage
+ * @returns {Promise<{ data: Array<any>, error: any }>}
+ */
+async function ladeAlleSeiten(erstelleAbfrage) {
+  const probe = erstelleAbfrage();
+  if (typeof probe?.range !== 'function') {
+    const { data, error } = await probe;
+    return { data: data || [], error: error || null };
+  }
+  const SEITE = 1000;
+  /** @type {Array<any>} */
+  const alle = [];
+  for (let von = 0; ; von += SEITE) {
+    const q = (von === 0 ? probe : erstelleAbfrage()).range(von, von + SEITE - 1);
+    const { data, error } = await q;
+    if (error) return { data: [], error };
+    if (Array.isArray(data)) alle.push(...data);
+    if (!data || data.length < SEITE) break;
+  }
+  return { data: alle, error: null };
+}
+
+/**
  * Findet den Patienten zu einem Termin.
  *
  * Reihenfolge, absteigend nach Verlässlichkeit:
@@ -84,10 +108,10 @@ export async function findeLeadIdZuTermin(sb, booking, ownerId, opts = {}) {
   /** @type {any} */
   let kandidaten = Array.isArray(opts.leads) && opts.leads.length ? opts.leads : null;
   if (!kandidaten) {
-    const { data, error } = await sb
+    const { data, error } = await ladeAlleSeiten(() => sb
       .from('leads')
       .select('id,first_name,last_name,title,phone,phone_normalized,geburtsdatum,metadata')
-      .eq('owner_id', ownerId);
+      .eq('owner_id', ownerId));
     if (error) { console.error('[termin-patient-bezug]', error); return null; }
     kandidaten = data || [];
   }
@@ -113,6 +137,34 @@ export async function findeLeadIdZuTermin(sb, booking, ownerId, opts = {}) {
   }
 
   return perName.length === 1 ? perName[0].id : null;
+}
+
+/**
+ * Findet eine eindeutige Patienten-ID (leads.id) anhand der E-Mail-Adresse, ohne
+ * die E-Mail in einer PostgREST-GET-URL zu übertragen (P5).
+ *
+ * @param {any} sb
+ * @param {string | null | undefined} email
+ * @param {string | null | undefined} ownerId
+ * @param {{ leads?: Array<any> }} [opts]
+ * @returns {Promise<string | null>}
+ */
+export async function findeLeadIdNachEmail(sb, email, ownerId, opts = {}) {
+  const ziel = String(email || '').trim().toLowerCase();
+  if (!ziel || !ownerId) return null;
+  /** @type {Array<any> | null} */
+  let kandidaten = Array.isArray(opts.leads) && opts.leads.length ? opts.leads : null;
+  if (!kandidaten) {
+    if (!sb) return null;
+    const { data, error } = await ladeAlleSeiten(() => sb
+      .from('leads')
+      .select('id,email')
+      .eq('owner_id', ownerId));
+    if (error) { console.error('[termin-patient-bezug]', error); return null; }
+    kandidaten = data || [];
+  }
+  const treffer = kandidaten.filter((/** @type {any} */ l) => String(l?.email || '').trim().toLowerCase() === ziel);
+  return treffer.length === 1 ? treffer[0].id : null;
 }
 
 /**
