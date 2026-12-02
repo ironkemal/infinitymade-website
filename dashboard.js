@@ -97,7 +97,7 @@ import { zeigeSitzungsSeiten, verdrahteSitzungsUmschalter } from './module/sitzu
 import { findePosition as findeRxPosition, ermittleGeldstand, verdrahteGeldzeile } from './module/rezeptinfo-geld.js?v=20261115v703';
 import { ladePodoPositionen } from './module/podologie-positionen.js?v=20261101u';
 import { setzeAktionsSichtbarkeit, zeichneTerminkarte, zeichnePatientAbzeichen, zeichneAnamnese, rendereNotizen, zeichneVerlauf, standardVerordnung, zeichneSitzungenLeer, zeigeSitzungenArbeit } from './module/termin-panel.js?v=20261201m1';
-import { initKioskMode as mountKiosk } from './module/kiosk.js?v=20261201pin1';
+import { initKioskMode as mountKiosk, bieteKioskPinEinrichtungAn } from './module/kiosk.js?v=20261202pin1';
 import { initAnamnese, loadAnamnese, bindAnamneseEvents, ladePatientenAnamnese, oeffneAnamneseFuer, ladeFuerTerminkarte } from './module/anamnese.js?v=20261130aqua2'; import { fachbereichAusSektor } from './module/anamnese-formulare.js?v=20261001r';
 import { rendereVeroKarten, ladeTerminVerordnungen, ladePatientenEntwuerfe, waehleVerordnung, zeigeDienstleistungsfeld, setzeRezeptartInMaske, rezeptartAusMaske, zeigeVerordnungenFuerTermin, resetVerordnungFelder, verdrahteAbwahl, aktualisiereBindungBeimSpeichern } from './module/termin-verordnung.js?v=20261123p3';
 import { passendeLeistungId } from './module/verordnung-leistung-match.js?v=20260918';
@@ -367,7 +367,7 @@ const T = {
     kiosk_pin_confirm: 'Bestätigen',
     kiosk_pin_forgot: 'PIN vergessen?',
     kiosk_forgot_confirm: 'Ohne PIN wird der Kiosk-Modus nicht verlassen. Stattdessen wird die Sitzung beendet und Sie werden abgemeldet. Fortfahren?',
-    kiosk_setup_title: 'PIN festlegen', kiosk_change_title: 'PIN ändern',
+    kiosk_setup_title: 'PIN festlegen', kiosk_change_title: 'PIN ändern', kiosk_einrichtung_title: 'Kiosk-PIN einrichten', kiosk_einrichtung_sub: 'Mit Ihrer persönlichen PIN beenden Sie den Patientenmodus am Tablet.',
     kiosk_setup_sub: 'Legen Sie eine 4-stellige PIN fest. Ohne PIN startet der Kiosk-Modus nicht.', kiosk_change_sub: 'Geben Sie Ihre aktuelle PIN und die neue vierstellige PIN ein.',
     kiosk_setup_current_label: 'Aktuelle PIN',
     kiosk_setup_pin_label: 'Neue PIN (4 Ziffern)',
@@ -13850,7 +13850,7 @@ async function init() {
   } finally {
     document.getElementById('loading').style.display = 'none';
   }
-  document.getElementById('app').style.display = ''; startClock(); initRezeptScanner();
+  document.getElementById('app').style.display = ''; startClock(); initRezeptScanner(); void bieteKioskPinEinrichtungAn();
 }
 
 // ===== Phase 2: rxPreset → booking modal + AI series scheduler =====

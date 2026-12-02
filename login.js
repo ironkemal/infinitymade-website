@@ -327,7 +327,7 @@ document.getElementById('erstSubmitBtn').addEventListener('click', async () => {
     document.getElementById('erstCode').value = '';
     document.getElementById('email').value = email;
     showView('login');
-    showMsg('Passwort gesetzt. Sie können sich jetzt anmelden.', 'success');
+    showMsg('Passwort gesetzt. Melden Sie sich an und legen Sie im Dashboard Ihre Kiosk-PIN fest.', 'success');
   } catch (err) {
     showPanelMsg('erstMsg', 'Verbindung zum Server fehlgeschlagen. Bitte versuchen Sie es erneut.', 'error');
   } finally {

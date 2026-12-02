@@ -58,7 +58,7 @@ const T = {
     pruefAbschlussBtn: 'Einrichtung abschließen',
 
     doneTitle: 'Fertig',
-    doneText: 'Das Inhaber-Konto ist angelegt. Sie können sich jetzt anmelden. Den E-Mail-Versand richten Sie später in Ruhe unter Einstellungen → E-Mail-Versand ein (optional).',
+    doneText: 'Das Inhaber-Konto ist angelegt. Melden Sie sich an und legen Sie im Dashboard Ihre Kiosk-PIN fest. Den E-Mail-Versand können Sie später unter Einstellungen → E-Mail-Versand einrichten.',
     doneLoginBtn: 'Zur Anmeldung',
 
     closedTitle: 'Bereits eingerichtet',

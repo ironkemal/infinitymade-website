@@ -139,6 +139,7 @@ export function initKioskMode(deps = {}) {
   $('kioskStartBtn')?.addEventListener('click', e => oeffneKioskPinAktion(setup, 'anamnese', e.currentTarget));
   $('kioskEinwilligungBtn')?.addEventListener('click', e => oeffneKioskPinAktion(setup, 'einwilligung', e.currentTarget));
   $('settingsKioskPinBtn')?.addEventListener('click', e => oeffneKioskPinAktion(setup, null, e.currentTarget));
+  $('kioskPinEinrichtungBtn')?.addEventListener('click', e => oeffneKioskPinAktion(setup, null, e.currentTarget));
   $('kioskExitBtn')?.addEventListener('click', () => showKioskPinModal('exit'));
 
   $('kioskPinCancelBtn')?.addEventListener('click', () => {
@@ -148,15 +149,10 @@ export function initKioskMode(deps = {}) {
   $('kioskPinConfirmBtn')?.addEventListener('click', handleKioskPinConfirm);
   $('kioskPinForgotBtn')?.addEventListener('click', handleKioskPinForgot);
 
-  $('kioskSetupCancelBtn')?.addEventListener('click', () => setup?.close());
+  $('kioskSetupCancelBtn')?.addEventListener('click', () => schliessePinDialog(setup));
   setup?.addEventListener('cancel', e => {
-    if (_pinAktion?.speichert) e.preventDefault();
-  });
-  setup?.addEventListener('close', () => {
-    const ausloeser = _pinAktion?.ausloeser;
-    _pinAktion = null;
-    for (const id of ['kioskSetupCurrentPin', 'kioskSetupPin', 'kioskSetupPinConfirm']) $(id).value = '';
-    if (!_kioskActive) ausloeser?.focus();
+    e.preventDefault();
+    schliessePinDialog(setup);
   });
   $('kioskPinSetupForm')?.addEventListener('submit', e => {
     e.preventDefault();
@@ -189,7 +185,19 @@ async function pinStatus() {
   const headers = await authHeaders();
   const res = await fetch(`${API}/kiosk/pin/status`, { headers, signal: AbortSignal.timeout(15_000) });
   if (!res.ok) throw new Error('status');
-  return res.json();          // { pinSet, lockedUntil }
+  const status = await res.json();
+  if (typeof status?.pinSet !== 'boolean') throw new Error('status');
+  return status;          // { pinSet, lockedUntil }
+}
+
+/** Wird nach dem authentifizierten Start für die persönliche PIN-Einrichtung aufgerufen. */
+export async function bieteKioskPinEinrichtungAn() {
+  const hinweis = $('kioskPinEinrichtung');
+  if (!hinweis || _kioskActive || merkerGesetzt()) return;
+  try {
+    const { pinSet } = await pinStatus();
+    if (!pinSet) hinweis.hidden = false;
+  } catch { /* Kontoeinstellungen und Praxisarbeit bleiben bei Statusfehlern erreichbar. */ }
 }
 
 /**
@@ -217,7 +225,6 @@ async function oeffneKioskPinAktion(dialog, modus, ausloeser) {
   _pinAktion = aktion;
   try {
     const status = await pinStatus();
-    if (typeof status?.pinSet !== 'boolean') throw new Error('status');
     aktion.pinSet = status.pinSet;
   } catch {
     _pinAktion = null;
@@ -225,7 +232,11 @@ async function oeffneKioskPinAktion(dialog, modus, ausloeser) {
     return;
   }
 
-  if (!ausloeser?.getClientRects().length) {
+  // Kann inzwischen von einem anderen Tab aus eingerichtet worden sein.
+  const einrichtungAbgeschlossen = aktion.pinSet && ausloeser === $('kioskPinEinrichtungBtn');
+  if (einrichtungAbgeschlossen && document.activeElement === ausloeser) $('mainArea')?.focus({ preventScroll: true });
+  if (aktion.pinSet) $('kioskPinEinrichtung')?.remove();
+  if (einrichtungAbgeschlossen || !ausloeser?.getClientRects().length) {
     _pinAktion = null;
     return;
   }
@@ -240,6 +251,15 @@ async function oeffneKioskPinAktion(dialog, modus, ausloeser) {
   $('kioskSetupError').textContent = '';
   dialog.showModal();
   $(aktion.pinSet ? 'kioskSetupCurrentPin' : 'kioskSetupPin').focus();
+}
+
+function schliessePinDialog(dialog) {
+  if (!dialog?.open || _pinAktion?.speichert) return;
+  const ausloeser = _pinAktion?.ausloeser;
+  _pinAktion = null;
+  for (const id of ['kioskSetupCurrentPin', 'kioskSetupPin', 'kioskSetupPinConfirm']) $(id).value = '';
+  dialog.close();
+  if (ausloeser) (ausloeser.isConnected ? ausloeser : $('mainArea'))?.focus({ preventScroll: true });
 }
 
 async function handleKioskPinSetup() {
@@ -267,14 +287,15 @@ async function handleKioskPinSetup() {
       body: JSON.stringify(aktion.pinSet ? { pin, currentPin } : { pin }),
     });
     const body = await res.json().catch(() => ({}));
-    if (!res.ok || body.ok !== true) return setErr(body.error || t('kiosk_err_pin_save'));
+    if (!res.ok || body?.ok !== true) return setErr(body?.error || t('kiosk_err_pin_save'));
   } catch {
     return setErr(t('kiosk_err_pin_save'));
   } finally {
     aktion.speichert = speichern.disabled = abbrechen.disabled = false;
   }
 
-  aktion.dialog.close();
+  $('kioskPinEinrichtung')?.remove();
+  schliessePinDialog(aktion.dialog);
   if (aktion.modus) enterKioskMode(aktion.modus);
   else showToast(t('kiosk_pin_saved'), 'success');
 }

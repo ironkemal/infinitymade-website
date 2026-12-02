@@ -1167,6 +1167,15 @@ textarea {
   border-color: rgba(239, 68, 68, 0.3);
 }
 
+.dash-banner.kiosk-pin-einrichtung {
+  background: var(--bg-card-solid);
+  border-color: var(--border);
+  flex-wrap: wrap;
+}
+
+.kiosk-pin-einrichtung .dash-banner-content { flex: 1 1 16rem; }
+#kioskPinEinrichtungBtn { min-height: 44px; margin: 0; }
+
 .dash-banner-icon {
   font-size: 22px;
   flex-shrink: 0;
@@ -4662,6 +4671,9 @@ textarea {
 }
 
 #kioskPinSetupModal {
+  position: fixed;
+  inset: 0;
+  margin: auto;
   max-width: min(400px, calc(100% - 32px));
   box-sizing: border-box;
   padding: 0;

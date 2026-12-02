@@ -23,7 +23,7 @@
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
   <meta http-equiv="Pragma" content="no-cache" />
   <meta http-equiv="Expires" content="0" />
-  <link rel="stylesheet" href="dashboard.css?v=20261201pin1" />
+  <link rel="stylesheet" href="dashboard.css?v=20261202pin1" />
   <link rel="stylesheet" href="dashboard-feinschliff.css?v=20261201nav2" />
   <link rel="stylesheet" href="praxura-design.css?v=20261114v805" />
   <link rel="stylesheet" href="design/shell.css?v=20261201nav2">
@@ -115,7 +115,7 @@
       <!-- Sidebar collapse toggle — OUTSIDE sidebar so it stays visible when collapsed -->
       <button id="sidebarCollapseBtn" title="Menü ein-/ausblenden" style="position:fixed;top:68px;left:0;width:22px;height:48px;border-radius:0 8px 8px 0;background:var(--accent,#b1891b);border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;color:#fff;font-size:14px;font-weight:700;z-index:300;padding:0;line-height:1;transition:left 0.22s ease;box-shadow:2px 0 8px rgba(0,0,0,0.3);">‹</button>
 
-      <main class="main-area" id="mainArea">
+      <main class="main-area" id="mainArea" tabindex="-1">
 
         <div id="welcome-banner" class="dash-banner welcome" hidden>
           <div class="dash-banner-icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;display:inline-block;flex-shrink:0;"><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/><circle cx="12" cy="12" r="4"/></svg></div>
@@ -137,6 +137,14 @@
         </div>
         <div id="cert-expiry-banner" hidden></div>
         <div id="ik-missing-banner" hidden></div>
+
+        <section id="kioskPinEinrichtung" class="dash-banner kiosk-pin-einrichtung" aria-labelledby="kioskPinEinrichtungTitel" hidden>
+          <div class="dash-banner-content">
+            <strong id="kioskPinEinrichtungTitel" data-i18n="kiosk_einrichtung_title">Kiosk-PIN einrichten</strong>
+            <p data-i18n="kiosk_einrichtung_sub">Mit Ihrer persönlichen PIN beenden Sie den Patientenmodus am Tablet.</p>
+          </div>
+          <button type="button" class="btn-primary" id="kioskPinEinrichtungBtn" aria-haspopup="dialog" data-i18n="kiosk_setup_title">PIN festlegen</button>
+        </section>
 
         <!-- ===== PANEL 1: ÜBERBLICK (Vereinte Startseite: Heute + Praxis-Steuerung) ===== -->
         <section class="panel active" id="panel-overview" data-ubl-seg="heute">
@@ -6161,7 +6169,7 @@
     </div>
   </div>
 
-  <script type="module" src="dashboard.js?v=20261201pin1"></script>
+  <script type="module" src="dashboard.js?v=20261202p5"></script>
 </body>
 
 </html>
