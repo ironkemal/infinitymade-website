@@ -14,7 +14,6 @@
  * @param {Function} deps.showToast
  */
 
-import { renderFormulareSettings } from './formular-editor.js?v=20261031b';
 
 export const FAX_MUSTER_RE = /^[A-Za-z0-9._+-]*\{nummer\}[A-Za-z0-9._+-]*@([A-Za-z0-9-]+\.)+[A-Za-z]{2,}$/;
 
@@ -108,7 +107,6 @@ export function renderFaxSettings(deps, doc = document) {
   sec.hidden = deps?.istKutu === false;
   const input = doc.getElementById('setFaxMailMuster');
   if (input) input.value = deps.profile?.fax_mail_muster || '';
-  renderFormulareSettings(deps, doc);
 }
 
 async function speichern(deps, doc) {

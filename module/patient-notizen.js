@@ -78,3 +78,12 @@ export function erstelleNotizenController({ document, supabase, getOwnerId, show
   }
   return { invalidate, load, ready, save, version: () => generation, isCurrent: (/** @type {number} */ token) => token === generation };
 }
+
+/** Öffnet den Praxisabschnitt bei einem Sprung aus den Einstellungen. */
+export function oeffneNotizenDokumentation(doc = document) {
+  if (doc.defaultView?.location.hash !== '#notizen/dokumentation') return;
+  const bereich = doc.getElementById('notizenDokumentation');
+  if (!(bereich instanceof HTMLDetailsElement) || bereich.hidden) return;
+  bereich.open = true;
+  bereich.querySelector('summary')?.focus();
+}

@@ -91,7 +91,7 @@
     padding: 0 12px;
     gap: 8px;
     line-height: var(--lh-text, 20px);
-    color: var(--text-muted);
+    color: var(--text-main);
     border-radius: var(--radius-sm);
   }
   [data-design="neu"][data-px-shell="v2"] #sidebarNav .nav-group-header:hover { background: var(--bg-hover); color: var(--text-main); }

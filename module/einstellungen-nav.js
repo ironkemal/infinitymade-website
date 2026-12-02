@@ -103,7 +103,6 @@ export const NACHGELADEN = {
   settingsRechtslinksSection: 'termine',
   settingsMitarbeiterAppSection: 'team',
   settingsFaxSection: 'kommunikation',
-  settingsFormulareSection: 'dokumentation',
   settingsMailversandSection: 'kommunikation',
   settingsMeinProfilSection: 'konto',
 };

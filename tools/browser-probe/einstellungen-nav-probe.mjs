@@ -51,6 +51,16 @@ try {
       await ruhe(page, 200);
       if (!(await sichtbar(page, '#settingsBillingSection'))) befunde.push(`${breite}px: Suche „iban“ findet „Bank & Steuer“ nicht`);
       await page.locator('.einst-suche').fill('');
+      await page.evaluate(() => { location.hash = '#settings/dokumentation'; });
+      const dokumentation = page.locator('#settingsDokumentationVerweis a');
+      await dokumentation.click();
+      const eigenerBereich = page.locator('#panel-notizen.active #notizenDokumentation[open]');
+      await eigenerBereich.locator('#settingsFormulareSection').waitFor();
+      if (!(await eigenerBereich.locator('#settingsLegendeSection').isVisible())) befunde.push(`${breite}px: Fußgrafik-Legende fehlt bei Notizen`);
+      if (await page.locator('#panel-settings :is(#settingsFormulareSection, #settingsLegendeSection)').count()) befunde.push(`${breite}px: Praxisformulare sind doppelt eingebunden`);
+      if (!(await eigenerBereich.locator('summary').evaluate(el => el === document.activeElement))) befunde.push(`${breite}px: Fokus fehlt nach dem Sprung`);
+      await page.goBack();
+      await dokumentation.waitFor();
       // Deep-Link
       // „Mein Profil“ (Inhaber): Vor-/Nachname-Felder, oben in „Mein Konto“
       await page.evaluate(() => { location.hash = '#settings/konto'; });
@@ -191,7 +201,7 @@ try {
       if (!aktiv) befunde.push('Mitarbeiter: Einstellungen nicht erreichbar');
       await page.locator('.einst-nav').waitFor({ state: 'attached', timeout: 8000 });
       const bereiche = await page.locator('.einst-nav-eintrag').allTextContents();
-      for (const verboten of ['Praxisdaten', 'Rechnung', 'Krankenkasse', 'Buchhaltung', 'System', 'Termine & Online-Buchung', 'Ärzte', 'Team', 'Paket & Abo']) if (bereiche.includes(verboten)) befunde.push(`Mitarbeiter sieht Bereich „${verboten}“`);
+      for (const verboten of ['Praxisdaten', 'Rechnung', 'Krankenkasse', 'Buchhaltung', 'System', 'Termine & Online-Buchung', 'Ärzte', 'Team', 'Paket & Abo', 'Behandlung & Dokumentation']) if (bereiche.includes(verboten)) befunde.push(`Mitarbeiter sieht Bereich „${verboten}“`);
       if (!bereiche.includes('Mein Konto')) befunde.push(`Mitarbeiter sieht „Mein Konto“ nicht (${bereiche.join(', ')})`);
       await page.evaluate(() => { location.hash = '#settings/konto'; }); await ruhe(page, 300);
       const name = await page.evaluate(() => document.getElementById('meinProfil_anzeigename')?.value ?? null);

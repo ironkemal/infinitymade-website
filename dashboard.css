@@ -4407,7 +4407,7 @@ textarea {
 .einst-filter-aktiv .settings-group[data-einst-leer],
 .einst-filter-aktiv .settings-group[data-einst-suche] > .settings-group-hint { display: none !important; }
 /* Obergruppen-Überschrift in der Navigation (PERSÖNLICH, PRAXIS …) */
-.einst-nav-ober { padding: 12px 12px 4px; font-size: 13px; font-weight: 700; letter-spacing: .3px; text-transform: uppercase; color: var(--text-muted); }
+.einst-nav-ober { padding: 12px 12px 4px; font-size: 13px; font-weight: 700; letter-spacing: .3px; text-transform: uppercase; color: var(--text-main); }
 .einst-nav-ober:first-child { padding-top: 4px; }
 /* Bereichstitel + Kurzbeschreibung über dem Inhalt (wie Claude Desktop / Linear) */
 .einst-filter-aktiv .settings-group > .settings-group-label { font-weight: 700; letter-spacing: 0; text-transform: none; color: var(--text-main); padding: 14px 20px 2px; background: none; border-bottom: 0; }
@@ -4491,7 +4491,7 @@ textarea {
   padding: 14px 20px;
   font-size: 12px;
   font-weight: 700;
-  color: var(--text-muted);
+  color: var(--text-main);
   text-transform: uppercase;
   letter-spacing: 0.6px;
   border-bottom: 1px solid var(--border);
@@ -4499,7 +4499,20 @@ textarea {
 }
 
 #panel-settings .settings-group-label { font-size: 18px; }
-#panel-settings .settings-section-title { font-size: 15px; }
+#panel-settings .settings-section-title { font-size: 15px; color: var(--text-main); }
+
+#panel-settings :is(.einst-nav-eintrag, .px-abschnitt-gruppe) { color: var(--text-main); }
+#settingsDokumentationVerweis a { color: var(--text-main); text-decoration: underline; text-underline-offset: 3px; min-height: 44px; }
+
+.notizen-arbeitsbereich { max-width: 760px; }
+.notizen-arbeitsbereich > h3 { margin-bottom: 12px; font-size: 17px; color: var(--text-main); }
+.notizen-aktionen { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+.notizen-dokumentation { margin-top: 24px; border-top: 1px solid var(--border); }
+.notizen-dokumentation > summary { cursor: pointer; min-height: 44px; padding: 12px 0; color: var(--text-main); font-size: 17px; font-weight: 700; }
+.notizen-dokumentation > summary:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; border-radius: var(--radius-sm); }
+.notizen-dokumentation-inhalt { display: grid; gap: 12px; }
+#notizenDokumentation .settings-section-title { font-size: 15px; font-weight: 700; color: var(--text-main); text-transform: none; letter-spacing: 0; }
+.notizen-dokumentation .form-hint { margin-bottom: 12px; }
 
 .settings-subsection-title {
   margin-bottom: 4px;

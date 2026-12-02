@@ -1,5 +1,5 @@
 /**
- * formular-editor.js — Einstellungen -> "Eigene Formulare" (nur Owner) & Editor für Unterschriftsfelder.
+ * formular-editor.js — „Eigene Formulare“ in Notizen und Editor für Unterschriftsfelder.
  *
  * Ermöglicht das Hochladen eigener PDF-Formulare, Speichern im Bucket `patient-documents`,
  * Registrieren in `praxis_formulare` und Festlegen von quadratischen Signaturfeldern
@@ -180,7 +180,7 @@ function escapeHtml(str) {
 }
 
 /**
- * Rendert den Einstellungs-Abschnitt "Eigene Formulare" unter dem Fax-Abschnitt.
+ * Rendert „Eigene Formulare“ unter „Behandlung & Dokumentation“ für Inhaber.
  *
  * @param {object} deps
  * @param {object} deps.supabase
@@ -193,27 +193,26 @@ function escapeHtml(str) {
 export function renderFormulareSettings(deps, doc = document) {
   if (deps?.profile?.role !== 'owner') return;
 
-  const anker = doc.getElementById('settingsFaxSection')
-    || doc.getElementById('settingsRechtslinksSection')
-    || doc.getElementById('settingsProfileSection');
-
-  if (!anker) return;
+  const bereich = doc.getElementById('notizenDokumentation');
+  const inhalt = doc.getElementById('notizenDokumentationInhalt');
+  if (!bereich || !inhalt) return;
 
   let sec = doc.getElementById('settingsFormulareSection');
   if (!sec) {
     sec = abschnittBauen(deps, doc);
-    anker.after(sec);
+    inhalt.prepend(sec);
   }
 
+  bereich.hidden = false;
   ladeFormulareListe(deps, doc);
 }
 
 function abschnittBauen(deps, doc) {
-  const sec = doc.createElement('div');
+  const sec = doc.createElement('section');
   sec.className = 'settings-section';
   sec.id = 'settingsFormulareSection';
 
-  const titel = doc.createElement('div');
+  const titel = doc.createElement('h3');
   titel.className = 'settings-section-title';
   titel.textContent = 'Eigene Formulare';
 

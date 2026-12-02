@@ -23,10 +23,10 @@
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
   <meta http-equiv="Pragma" content="no-cache" />
   <meta http-equiv="Expires" content="0" />
-  <link rel="stylesheet" href="dashboard.css?v=20261202pin1" />
-  <link rel="stylesheet" href="dashboard-feinschliff.css?v=20261201nav2" />
+  <link rel="stylesheet" href="dashboard.css?v=20261202notizen1" />
+  <link rel="stylesheet" href="dashboard-feinschliff.css?v=20261202notizen1" />
   <link rel="stylesheet" href="praxura-design.css?v=20261114v805" />
-  <link rel="stylesheet" href="design/shell.css?v=20261201nav2">
+  <link rel="stylesheet" href="design/shell.css?v=20261202notizen1">
   <link rel="stylesheet" href="design/kalender.css?v=20261118v913">
   <link rel="stylesheet" href="design/formulare.css?v=20261110p01sections">
   <link rel="stylesheet" href="design/startseite.css?v=20261119warmweiss1">
@@ -1996,43 +1996,62 @@
           <div class="panel-header">
             <div>
               <h2 data-i18n="nav_notizen">Notizen</h2>
-              <p class="panel-sub" data-i18n="notizen_sub">Patientennotizen &amp; Berichte</p>
             </div>
           </div>
-          <div class="form-group">
-            <label class="form-label" data-i18n="lbl_select_patient">Patient wählen</label>
-            <div class="patient-search-wrap" id="notesPatientWrap">
-              <input class="form-input" id="notesPatientInput" type="text" placeholder="Patient suchen…"
-                autocomplete="off" />
-              <ul class="patient-search-list" id="notesPatientList" hidden></ul>
-              <input type="hidden" id="notesPatient" />
-            </div>
-          </div>
-          <div id="notesForm" class="card" style="margin-top:16px;" hidden>
+          <section class="notizen-arbeitsbereich" aria-labelledby="notizenPatientenTitel">
+            <h3 id="notizenPatientenTitel">Patientennotizen</h3>
             <div class="form-group">
-              <label class="form-label" data-i18n="lbl_doctor_notes">Arztnotizen</label>
-              <textarea class="form-textarea" id="notesDoctor" rows="3"
-                placeholder="Vom Arzt übermittelte Diagnosen…"></textarea>
-            </div>
-            <div class="form-group">
-              <label class="form-label" data-i18n="lbl_therapist_notes">Therapeutennotizen</label>
-              <textarea class="form-textarea" id="notesTherapist" rows="4"
-                placeholder="Beobachtungen während der Sitzung…"></textarea>
-            </div>
-            <div class="form-group">
-              <label class="form-label" data-i18n="lbl_ai_summary">AI-Bericht</label>
-              <div id="aiReportBox" class="ai-report-box"
-                style="display:none;min-height:60px;padding:12px;border-radius:8px;background:var(--bg-card);border:1px solid var(--border);color:var(--text-muted);font-size:13px;">
+              <label class="form-label" for="notesPatientInput" data-i18n="lbl_select_patient">Patient wählen</label>
+              <div class="patient-search-wrap" id="notesPatientWrap">
+                <input class="form-input" id="notesPatientInput" type="text" placeholder="Patient suchen…"
+                  autocomplete="off" />
+                <ul class="patient-search-list" id="notesPatientList" hidden></ul>
+                <input type="hidden" id="notesPatient" />
               </div>
-              <button class="btn-ghost" id="aiGenBtn" style="margin-top:8px;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;display:inline-block;flex-shrink:0;"><rect x="3" y="11" width="18" height="10" rx="2"/><circle cx="9" cy="16" r="1.5" fill="currentColor"/><circle cx="15" cy="16" r="1.5" fill="currentColor"/><path d="M12 5v6"/><circle cx="12" cy="4" r="1.5"/></svg> AI-Bericht erstellen</button>
             </div>
-            <div style="display:flex;gap:8px;margin-top:16px;">
-              <button class="btn-primary" id="notesSaveBtn">Speichern</button>
-              <button class="btn-primary" id="notesSendBtn" data-i18n="lbl_send_patient">An Patient senden</button>
+            <div id="notesForm" class="card" style="margin-top:16px;" hidden>
+              <div class="form-group">
+                <label class="form-label" for="notesDoctor" data-i18n="lbl_doctor_notes">Arztnotizen</label>
+                <textarea class="form-textarea" id="notesDoctor" rows="3"
+                  placeholder="Vom Arzt übermittelte Diagnosen…"></textarea>
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="notesTherapist" data-i18n="lbl_therapist_notes">Therapeutennotizen</label>
+                <textarea class="form-textarea" id="notesTherapist" rows="4"
+                  placeholder="Beobachtungen während der Sitzung…"></textarea>
+              </div>
+              <div class="form-group">
+                <label class="form-label" data-i18n="lbl_ai_summary">AI-Bericht</label>
+                <div id="aiReportBox" class="ai-report-box"
+                  style="display:none;min-height:60px;padding:12px;border-radius:8px;background:var(--bg-card);border:1px solid var(--border);color:var(--text-muted);font-size:13px;">
+                </div>
+                <button class="btn-ghost" id="aiGenBtn" style="margin-top:8px;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;display:inline-block;flex-shrink:0;"><rect x="3" y="11" width="18" height="10" rx="2"/><circle cx="9" cy="16" r="1.5" fill="currentColor"/><circle cx="15" cy="16" r="1.5" fill="currentColor"/><path d="M12 5v6"/><circle cx="12" cy="4" r="1.5"/></svg> AI-Bericht erstellen</button>
+              </div>
+              <div class="notizen-aktionen">
+                <button type="button" class="btn-primary" id="notesSaveBtn">Speichern</button>
+                <button type="button" class="btn-ghost" id="notesSendBtn" data-i18n="lbl_send_patient">An Patient senden</button>
+              </div>
             </div>
-          </div>
-          <div id="notesEmpty" class="table-empty" style="margin-top:40px;" data-i18n="lbl_notes_empty">Keine Notizen
-            vorhanden.</div>
+            <p id="notesEmpty" class="form-hint" data-i18n="lbl_notes_empty">Wählen Sie einen Patienten, um seine Notizen anzuzeigen oder zu bearbeiten.</p>
+          </section>
+
+          <details id="notizenDokumentation" class="notizen-arbeitsbereich notizen-dokumentation" hidden>
+            <summary>Behandlung &amp; Dokumentation</summary>
+            <div id="notizenDokumentationInhalt" class="notizen-dokumentation-inhalt">
+              <section class="settings-section" id="settingsLegendeSection" hidden>
+                <h3 class="settings-section-title">Legende der Fußgrafik</h3>
+                <div class="settings-section-body">
+                  <p class="form-hint">Legen Sie die Bedeutung der Zeichen im Fußbefund fest. Bereits gesetzte Markierungen behalten ihre Bedeutung.</p>
+                  <div id="setLegendeList"></div>
+                  <div class="notizen-aktionen">
+                    <button class="btn" id="setLegendeAddBtn" type="button">＋ Eintrag</button>
+                    <button class="btn" id="setLegendeResetBtn" type="button">Standard wiederherstellen</button>
+                    <button class="btn-primary" id="setLegendeSaveBtn" type="button">Speichern</button>
+                  </div>
+                </div>
+              </section>
+            </div>
+          </details>
         </section>
 
         <!-- ===== PANEL: FAHRTENBUCH ===== -->
@@ -2893,24 +2912,10 @@
 
             <div class="settings-group" data-einst="dokumentation" data-einst-ober="PRAXIS">
               <div class="settings-group-label">Behandlung &amp; Dokumentation</div>
-              <p class="settings-group-hint">Formulare und Vorgaben für die Dokumentation.</p>
-
-              <!-- Legende der Fußgrafik (Podologie) — Owner-Einstellung -->
-              
-<div class="settings-section" id="settingsLegendeSection" hidden>
-                <div class="settings-section-title">Legende der Fußgrafik</div>
-                <div class="settings-section-body">
-                  <p class="form-hint" style="margin-bottom:12px;">
-                    Sie entscheiden, welches Zeichen im Fußbefund welchen Befund bedeutet.
-                    Bereits gesetzte Markierungen behalten ihre ursprüngliche Bedeutung —
-                    eine Umbenennung ändert keinen bestehenden Befund.
-                  </p>
-                  <div id="setLegendeList" style="margin-bottom:12px;"></div>
-                  <div style="display:flex;gap:8px;flex-wrap:wrap;">
-                    <button class="btn" id="setLegendeAddBtn" type="button">＋ Eintrag</button>
-                    <button class="btn" id="setLegendeResetBtn" type="button">Standard wiederherstellen</button>
-                    <button class="btn-primary" id="setLegendeSaveBtn" type="button">Speichern</button>
-                  </div>
+              <div class="settings-section einst-verweis" id="settingsDokumentationVerweis">
+                <h3 class="settings-section-title">Formulare und Vorgaben</h3>
+                <div class="settings-section-body einst-verweis-liste">
+                  <a class="einst-verweis-knopf" href="#notizen/dokumentation">Behandlung &amp; Dokumentation in Notizen öffnen</a>
                 </div>
               </div>
             </div>
@@ -6169,7 +6174,7 @@
     </div>
   </div>
 
-  <script type="module" src="dashboard.js?v=20261202p5b"></script>
+  <script type="module" src="dashboard.js?v=20261202notizen1"></script>
 </body>
 
 </html>
