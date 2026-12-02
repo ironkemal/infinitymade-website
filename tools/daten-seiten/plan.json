@@ -1,0 +1,7 @@
+{
+  "start": "2026-12-03",
+  "genel_pro_tag": 10,
+  "bereich_pro_tag": 10,
+  "rotation": ["podologie", "physio", "ergo", "logo"],
+  "auffuellen": true
+}

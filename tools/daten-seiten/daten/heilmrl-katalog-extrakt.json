@@ -1,0 +1,1447 @@
+{
+  "_meta": {
+    "quelle": "HeilM-RL i.d.F. 15.05.2025, in Kraft 05.08.2025",
+    "datei": "wissensbank/gemeinsam/heilmittel-richtlinie/HeilM-RL_2025-05-15_iK-2025-08-05.txt",
+    "extrahiert_von": "agy gemini-4-carbon-high",
+    "datum": "2026-12-02"
+  },
+  "gruppen": [
+    {
+      "bereich": "physio",
+      "code": "WS",
+      "bezeichnung": "Wirbelsäulenerkrankungen",
+      "leitsymptomatik": [
+        {
+          "buchstabe": "a",
+          "text": "Schädigung der Bewegungssegmente z.B. - der discoligamentären Strukturen (z.B. Instabilität, Hypermobilität) - der Gelenkbeweglichkeit und -stabilität - mit lokalem/(pseudo)-radikulärem Schmerz"
+        },
+        {
+          "buchstabe": "b",
+          "text": "Schädigung/Störung der Muskelfunktion z.B. - der Muskelkraft, -ausdauer und -koordination - des Muskeltonus - sekundäre Schmerzen (Myalgien, Schmerzfehlhaltungen)"
+        },
+        {
+          "buchstabe": "x",
+          "text": "[patientenindividuelle Symptomatik]"
+        }
+      ],
+      "heilmittel_vorrangig": [
+        "KG",
+        "KG Gruppe",
+        "KG-Gerät",
+        "KG im Bewegungsbad",
+        "KG im Bewegungsbad Gruppe",
+        "MT",
+        "Übungsbehandlung",
+        "Übungsbehandlung Gruppe",
+        "Übungsbehandlung im Bewegungsbad",
+        "Übungsbehandlung im Bewegungsbad Gruppe",
+        "Chirogymnastik",
+        "KMT",
+        "UWM",
+        "SM",
+        "PM",
+        "BGM"
+      ],
+      "heilmittel_ergaenzend": [
+        "Wärmetherapie",
+        "Kältetherapie",
+        "Traktion",
+        "Elektrotherapie",
+        "Hydroelektrische Bäder"
+      ],
+      "hoechstmenge_je_vo": 6,
+      "orientierende_behandlungsmenge": 18,
+      "frequenzempfehlung": "1-3x wöchentlich",
+      "besonderheiten": "Standardisierte Heilmittelkombination (bei komplexen Schädigungen gemäß §§12 Absatz 4 und 25 HeilM-RL); Orientierende Behandlungsmenge: davon jeweils bis zu 12 Einheiten für - standardisierte Heilmittelkombination - Massagetherapien",
+      "zeilen": "2443-2524"
+    },
+    {
+      "bereich": "physio",
+      "code": "EX",
+      "bezeichnung": "Erkrankungen der Extremitäten und des Beckens",
+      "leitsymptomatik": [
+        {
+          "buchstabe": "a",
+          "text": "Schädigung/Störung der Gelenkfunktion (einschließlich des zugehörigen Kapsel-Band-Apparats und der umgreifenden Muskulatur) z.B. - der Gelenkbeweglichkeit und -stabilität - Schmerz (einschließlich Stumpf-, Phantomschmerz)"
+        },
+        {
+          "buchstabe": "b",
+          "text": "Schädigung/Störung der Muskelfunktion z.B. - der Muskelkraft, -ausdauer und -koordination - des Muskeltonus - Schmerzen"
+        },
+        {
+          "buchstabe": "x",
+          "text": "[patientenindividuelle Symptomatik]"
+        }
+      ],
+      "heilmittel_vorrangig": [
+        "KG",
+        "KG Gruppe",
+        "KG-Gerät",
+        "KG im Bewegungsbad",
+        "KG im Bewegungsbad Gruppe",
+        "MT",
+        "Übungsbehandlung",
+        "Übungsbehandlung Gruppe",
+        "Übungsbehandlung im Bewegungsbad",
+        "Übungsbehandlung im Bewegungsbad Gruppe",
+        "Chirogymnastik",
+        "KMT",
+        "UWM",
+        "SM",
+        "PM",
+        "BGM"
+      ],
+      "heilmittel_ergaenzend": [
+        "Wärmetherapie",
+        "Kältetherapie",
+        "Elektrotherapie",
+        "Hydroelektrische Bäder"
+      ],
+      "hoechstmenge_je_vo": 6,
+      "orientierende_behandlungsmenge": "bis zu 18 Einheiten; bis zu 50 Einheiten längstens bis zur Vollendung des 18. Lebensjahres",
+      "frequenzempfehlung": "1-3x wöchentlich",
+      "besonderheiten": "Standardisierte Heilmittelkombination (bei komplexen Schädigungen gemäß §§12 Absatz 4 und 25 HeilM-RL); Orientierende Behandlungsmenge: davon jeweils bis zu 12 Einheiten für - standardisierte Heilmittelkombination - Massagetherapien",
+      "zeilen": "2535-2621"
+    },
+    {
+      "bereich": "physio",
+      "code": "CS",
+      "bezeichnung": "Chronifiziertes Schmerzsyndrom",
+      "leitsymptomatik": [
+        {
+          "buchstabe": "a",
+          "text": "chronische Schmerzen"
+        },
+        {
+          "buchstabe": "x",
+          "text": "[patientenindividuelle Symptomatik]"
+        }
+      ],
+      "heilmittel_vorrangig": [
+        "KG",
+        "KG Gruppe",
+        "KG im Bewegungsbad",
+        "KG im Bewegungsbad Gruppe",
+        "KG-Gerät",
+        "KMT",
+        "Übungsbehandlung",
+        "Übungsbehandlung Gruppe",
+        "Übungsbehandlung im Bewegungsbad",
+        "Übungsbehandlung im Bewegungsbad Gruppe",
+        "UWM",
+        "PM",
+        "SM",
+        "BGM"
+      ],
+      "heilmittel_ergaenzend": [
+        "Elektrotherapie",
+        "Wärmetherapie",
+        "Kältetherapie",
+        "Hydroelektrische Bäder"
+      ],
+      "hoechstmenge_je_vo": 6,
+      "orientierende_behandlungsmenge": 18,
+      "frequenzempfehlung": "1-3x wöchentlich",
+      "besonderheiten": "Orientierende Behandlungsmenge: davon bis zu 12 Einheiten für Massagetechniken",
+      "zeilen": "2631-2684"
+    },
+    {
+      "bereich": "physio",
+      "code": "ZN",
+      "bezeichnung": "ZNS-Erkrankungen einschließlich des Rückenmarks/ Neuromuskuläre Erkrankungen",
+      "leitsymptomatik": [
+        {
+          "buchstabe": "a",
+          "text": "Schädigung/Störung der Bewegungs- und Sinnesfunktion z.B. - Kontrolle der Willkürbewegung (z.B. Koordinationsstörung, Sensibilitätsstörungen) - Unwillkürliche Bewegung (z.B. Ataxie, Dystonie, Atethose) - Posturale Kontrolle"
+        },
+        {
+          "buchstabe": "b",
+          "text": "Schädigung/Störung der Muskelfunktion z.B. - Muskelkraft (z.B. Hemiparese, Paraparese Tetraparese) - Muskeltonus (z.B. spastische Tonuserhöhung, Hypotonie)"
+        },
+        {
+          "buchstabe": "x",
+          "text": "[patientenindividuelle Symptomatik]"
+        }
+      ],
+      "heilmittel_vorrangig": [
+        "KG",
+        "KG Gruppe",
+        "KG im Bewegungsbad",
+        "KG im Bewegungsbad Gruppe",
+        "KG-ZNS",
+        "KG-ZNS-Kinder"
+      ],
+      "heilmittel_ergaenzend": [
+        "Wärmetherapie",
+        "Kältetherapie",
+        "Elektrotherapie",
+        "Elektrostimulation"
+      ],
+      "hoechstmenge_je_vo": 10,
+      "orientierende_behandlungsmenge": "bis zu 30 Einheiten; bis zu 50 Einheiten längstens bis zur Vollendung des 18. Lebensjahres",
+      "frequenzempfehlung": "1-3x wöchentlich",
+      "besonderheiten": "*KG-ZNS-Kinder: längstens bis zur Vollendung des 18. Lebensjahrs",
+      "zeilen": "2697-2769"
+    },
+    {
+      "bereich": "physio",
+      "code": "PN",
+      "bezeichnung": "Periphere Nervenläsionen Muskelerkrankungen",
+      "leitsymptomatik": [
+        {
+          "buchstabe": "a",
+          "text": "Schädigung/Störung der Bewegungsfunktion z.B. - Kontrolle der Willkürbewegung (auch Koordinationsstörung) - unwillkürliche Bewegungsreaktion (z.B. Körperhaltung, Gleichgewichtsreaktion) - Sensibilitätsstörungen"
+        },
+        {
+          "buchstabe": "b",
+          "text": "Schädigung/Störung der Muskelfunktion z.B. - Muskelkraft (z.B. Monoparese, Paraparese, Tetraparese) - Muskeltonus (z.B. Hypotonie)"
+        },
+        {
+          "buchstabe": "x",
+          "text": "[patientenindividuelle Symptomatik]"
+        }
+      ],
+      "heilmittel_vorrangig": [
+        "KG",
+        "KG Gruppe",
+        "KG im Bewegungsbad",
+        "KG im Bewegungsbad Gruppe"
+      ],
+      "heilmittel_ergaenzend": [
+        "Wärmetherapie",
+        "Kältetherapie",
+        "Elektrotherapie",
+        "Elektrostimulation"
+      ],
+      "hoechstmenge_je_vo": 10,
+      "orientierende_behandlungsmenge": 30,
+      "frequenzempfehlung": "1-3x wöchentlich",
+      "besonderheiten": null,
+      "zeilen": "2781-2839"
+    },
+    {
+      "bereich": "physio",
+      "code": "AT",
+      "bezeichnung": "Störungen der Atmung",
+      "leitsymptomatik": [
+        {
+          "buchstabe": "a",
+          "text": "Schädigung/Störung der Atmungsfunktion z.B. - bronchiale Obstruktion - Atemfrequenz-, -rhythmus, -tiefe - Husten (mit und ohne Auswurf) - Dyspnoe"
+        },
+        {
+          "buchstabe": "b",
+          "text": "Schädigung der Atemmuskulatur (einschließlich Zwerchfell und Atemhilfsmuskulatur) z.B. - Thorakale Schmerzen"
+        },
+        {
+          "buchstabe": "x",
+          "text": "[patientenindividuelle Symptomatik]"
+        }
+      ],
+      "heilmittel_vorrangig": [
+        "KG (Atemtherapie)",
+        "KG (Atemtherapie) Gruppe",
+        "KG-Muko",
+        "Inhalation",
+        "BGM"
+      ],
+      "heilmittel_ergaenzend": [
+        "KMT",
+        "Wärmetherapie (insbesondere heiße Rolle)",
+        "Inhalation"
+      ],
+      "hoechstmenge_je_vo": 6,
+      "orientierende_behandlungsmenge": "bis zu 18 Einheiten; bis zu 50 Einheiten bei Mukoviszidose oder bei vergleichbaren pulmonalen Erkrankungen",
+      "frequenzempfehlung": "1-3x wöchentlich",
+      "besonderheiten": "Die Begrenzung auf 12 Einheiten je Verordnungsfall für Maßnahmen der Massagetherapie gilt hier nicht (vgl. § 12 Absatz 6 HeilM-RL).",
+      "zeilen": "2852-2921"
+    },
+    {
+      "bereich": "physio",
+      "code": "GE",
+      "bezeichnung": "Arterielle Gefäßerkrankungen (bei konservativer Behandlung, nach interventioneller/operativer Behandlung)",
+      "leitsymptomatik": [
+        {
+          "buchstabe": "a",
+          "text": "Schmerzen der Extremitäten (unter Belastung, Claudicatio)"
+        },
+        {
+          "buchstabe": "b",
+          "text": "Schädigung/Störung der Muskelfunktion z.B. - Muskelkraft, -ausdauer - des Muskeltonus (z.B. Muskelverkürzungen, Muskelverspannung)"
+        },
+        {
+          "buchstabe": "x",
+          "text": "[patientenindividuelle Symptomatik]"
+        }
+      ],
+      "heilmittel_vorrangig": [
+        "KG",
+        "KG Gruppe",
+        "Übungsbehandlung",
+        "Übungsbehandlung Gruppe"
+      ],
+      "heilmittel_ergaenzend": [
+        "Wärmetherapie",
+        "Kältetherapie"
+      ],
+      "hoechstmenge_je_vo": 6,
+      "orientierende_behandlungsmenge": 18,
+      "frequenzempfehlung": "1-3x wöchentlich",
+      "besonderheiten": null,
+      "zeilen": "2934-2983"
+    },
+    {
+      "bereich": "physio",
+      "code": "LY",
+      "bezeichnung": "Lymphabflussstörungen",
+      "leitsymptomatik": [
+        {
+          "buchstabe": "a",
+          "text": "Schädigung der Lymphgefäße, Lymphknoten, Kapillaren"
+        },
+        {
+          "buchstabe": "b",
+          "text": "Schädigung der Haut (Verdickung von Kutis, Subkutis, trophische Veränderungen der Epidermis)"
+        },
+        {
+          "buchstabe": "c",
+          "text": "Schmerzen"
+        },
+        {
+          "buchstabe": "x",
+          "text": "[patientenindividuelle Symptomatik]"
+        }
+      ],
+      "heilmittel_vorrangig": [
+        "MLD-30",
+        "MLD-30 + Kompressionsbandagierung",
+        "MLD-45",
+        "MLD-45 + Kompressionsbandagierung",
+        "MLD-60",
+        "MLD-60 + Kompressionsbandagierung",
+        "MLD",
+        "MLD + Kompressionsbandagierung"
+      ],
+      "heilmittel_ergaenzend": [
+        "Wärmetherapie (insbesondere heiße Rolle)",
+        "Kältetherapie",
+        "Elektrotherapie",
+        "Übungsbehandlung",
+        "Übungsbehandlung Gruppe",
+        "Übungsbehandlung im Bewegungsbad",
+        "Übungsbehandlung im Bewegungsbad Gruppe"
+      ],
+      "hoechstmenge_je_vo": 6,
+      "orientierende_behandlungsmenge": 30,
+      "frequenzempfehlung": "1-3x wöchentlich",
+      "besonderheiten": "* Erforderliche Kompressionsbinden sind als Verbandsmittel gesondert zu verordnen, sofern keine Hilfsmittel zur Kompressionstherapie vorhanden sind. ** Bei Manuelle Lymphdrainage ohne Therapiezeit entscheidet die Therapeutin oder der Therapeut befundabhängig über die Therapiezeit (30, 45, 60 Minuten).",
+      "zeilen": "2995-3074"
+    },
+    {
+      "bereich": "physio",
+      "code": "SO1",
+      "bezeichnung": "Störung der Dickdarmfunktion",
+      "leitsymptomatik": [
+        {
+          "buchstabe": "a",
+          "text": "Schädigung/Störung der Defäkationsfunktion z.B. - der Stuhlhäufigkeit, -konsistenz - Flatulenz"
+        },
+        {
+          "buchstabe": "b",
+          "text": "Schmerzen"
+        },
+        {
+          "buchstabe": "x",
+          "text": "[patientenindividuelle Symptomatik]"
+        }
+      ],
+      "heilmittel_vorrangig": [
+        "CM",
+        "BGM"
+      ],
+      "heilmittel_ergaenzend": [
+        "Wärmetherapie"
+      ],
+      "hoechstmenge_je_vo": 6,
+      "orientierende_behandlungsmenge": 18,
+      "frequenzempfehlung": "1-3x wöchentlich",
+      "besonderheiten": "Die Begrenzung auf 12 Einheiten je Verordnungsfall für Maßnahmen der Massagetherapie gilt hier nicht (vgl. § 12 Absatz 6 HeilM-RL).",
+      "zeilen": "3088-3134"
+    },
+    {
+      "bereich": "physio",
+      "code": "SO2",
+      "bezeichnung": "Störungen der Ausscheidung (Stuhlinkontinenz, Harninkontinenz)",
+      "leitsymptomatik": [
+        {
+          "buchstabe": "a",
+          "text": "Schädigung/Störung der Stuhlkontinenz"
+        },
+        {
+          "buchstabe": "b",
+          "text": "Schädigung/Störung der Harnkontinenz"
+        },
+        {
+          "buchstabe": "x",
+          "text": "[patientenindividuelle Symptomatik]"
+        }
+      ],
+      "heilmittel_vorrangig": [
+        "KG",
+        "KG Gruppe",
+        "Übungsbehandlung",
+        "Übungsbehandlung Gruppe"
+      ],
+      "heilmittel_ergaenzend": [
+        "Elektrotherapie"
+      ],
+      "hoechstmenge_je_vo": 6,
+      "orientierende_behandlungsmenge": 18,
+      "frequenzempfehlung": "1-3x wöchentlich",
+      "besonderheiten": null,
+      "zeilen": "3146-3187"
+    },
+    {
+      "bereich": "physio",
+      "code": "SO3",
+      "bezeichnung": "Schwindel unterschiedlicher Genese und Ätiologie",
+      "leitsymptomatik": [
+        {
+          "buchstabe": "a",
+          "text": "Schädigung/Störung der vestibulären Funktion z.B. - des vestibulären Lagesinns, Gleichgewichtssinns, vestibulären Bewegungssinns"
+        },
+        {
+          "buchstabe": "b",
+          "text": "Schwindelgefühl, Fallneigung"
+        },
+        {
+          "buchstabe": "x",
+          "text": "[patientenindividuelle Symptomatik]"
+        }
+      ],
+      "heilmittel_vorrangig": [
+        "KG",
+        "KG Gruppe",
+        "Übungsbehandlung",
+        "Übungsbehandlung Gruppe"
+      ],
+      "heilmittel_ergaenzend": [],
+      "hoechstmenge_je_vo": 6,
+      "orientierende_behandlungsmenge": 18,
+      "frequenzempfehlung": "1-3x wöchentlich",
+      "besonderheiten": null,
+      "zeilen": "3199-3240"
+    },
+    {
+      "bereich": "physio",
+      "code": "SO4",
+      "bezeichnung": "Sekundäre periphere trophische Störungen bei Erkrankungen - der peripheren Gefäße - des peripheren Nervensystems",
+      "leitsymptomatik": [
+        {
+          "buchstabe": "a",
+          "text": "Schädigung/Störung der Blutgefäßfunktion"
+        },
+        {
+          "buchstabe": "b",
+          "text": "Schädigung des sympathischen Nervensystems"
+        },
+        {
+          "buchstabe": "x",
+          "text": "[patientenindividuelle Symptomatik]"
+        }
+      ],
+      "heilmittel_vorrangig": [
+        "CO2-Bad"
+      ],
+      "heilmittel_ergaenzend": [
+        "Wärmetherapie",
+        "Kältetherapie",
+        "Elektrotherapie",
+        "BGM",
+        "SM",
+        "PM"
+      ],
+      "hoechstmenge_je_vo": 6,
+      "orientierende_behandlungsmenge": 18,
+      "frequenzempfehlung": "1-3x wöchentlich",
+      "besonderheiten": "Die Begrenzung auf 12 Einheiten je Verordnungsfall für Maßnahmen der Massagetherapie gilt hier nicht (vgl. § 12 Absatz 6 HeilM-RL).",
+      "zeilen": "3253-3298"
+    },
+    {
+      "bereich": "physio",
+      "code": "SO5",
+      "bezeichnung": "- chronische Adnexitis - chronische Prostatitis",
+      "leitsymptomatik": [
+        {
+          "buchstabe": "a",
+          "text": "Schmerzen"
+        },
+        {
+          "buchstabe": "x",
+          "text": "[patientenindividuelle Symptomatik]"
+        }
+      ],
+      "heilmittel_vorrangig": [
+        "Wärmetherapie (mittels Peloidbädern / Warmpackungen)"
+      ],
+      "heilmittel_ergaenzend": [
+        "BGM"
+      ],
+      "hoechstmenge_je_vo": 6,
+      "orientierende_behandlungsmenge": 18,
+      "frequenzempfehlung": "1-3x wöchentlich",
+      "besonderheiten": "Die Begrenzung auf 12 Einheiten je Verordnungsfall für Maßnahmen der Massagetherapie gilt hier nicht (vgl. § 12 Absatz 6 HeilM-RL).",
+      "zeilen": "3310-3345"
+    },
+    {
+      "bereich": "podologie",
+      "code": "DF",
+      "bezeichnung": "Diabetisches Fußsyndrom",
+      "leitsymptomatik": [
+        {
+          "buchstabe": "a",
+          "text": "Hyperkeratose (schmerzlos und schmerzhaft)"
+        },
+        {
+          "buchstabe": "b",
+          "text": "Pathologisches Nagelwachstum (Verdickung, Tendenz zum Einwachsen)"
+        },
+        {
+          "buchstabe": "c",
+          "text": "Hyperkeratose und pathologisches Nagelwachstum"
+        }
+      ],
+      "heilmittel_vorrangig": [
+        "Hornhautabtragung",
+        "Nagelbearbeitung",
+        "Podologische Komplexbehandlung"
+      ],
+      "heilmittel_ergaenzend": [],
+      "hoechstmenge_je_vo": 6,
+      "orientierende_behandlungsmenge": null,
+      "frequenzempfehlung": "alle 4 bis 6 Wochen",
+      "besonderheiten": "Bei allen Maßnahmen erfolgen Instruktionen zur individuell durchführbaren Haut- und Fußpflege sowie Inspektionen des Schuhwerks und der Einlagen. In dieser Diagnosegruppe sind keine orientierenden Behandlungsmengen gemäß § 7 Absatz 2 festgelegt.",
+      "zeilen": "3361-3393"
+    },
+    {
+      "bereich": "podologie",
+      "code": "NF",
+      "bezeichnung": "Krankhafte Schädigung am Fuß als Folge einer sensiblen oder sensomotorischen Neuropathie (primär oder sekundär)",
+      "leitsymptomatik": [
+        {
+          "buchstabe": "a",
+          "text": "Hyperkeratose (schmerzlos und schmerzhaft)"
+        },
+        {
+          "buchstabe": "b",
+          "text": "Pathologisches Nagelwachstum (Verdickung, Tendenz zum Einwachsen)"
+        },
+        {
+          "buchstabe": "c",
+          "text": "Hyperkeratose und pathologisches Nagelwachstum"
+        }
+      ],
+      "heilmittel_vorrangig": [
+        "Hornhautabtragung",
+        "Nagelbearbeitung",
+        "Podologische Komplexbehandlung"
+      ],
+      "heilmittel_ergaenzend": [],
+      "hoechstmenge_je_vo": 6,
+      "orientierende_behandlungsmenge": null,
+      "frequenzempfehlung": "alle 4 bis 6 Wochen",
+      "besonderheiten": "Bei allen Maßnahmen erfolgen Instruktionen zur individuell durchführbaren Haut- und Fußpflege sowie Inspektionen des Schuhwerks und der Einlagen. In dieser Diagnosegruppe sind keine orientierenden Behandlungsmengen gemäß § 7 Absatz 2 festgelegt.",
+      "zeilen": "3408-3446"
+    },
+    {
+      "bereich": "podologie",
+      "code": "QF",
+      "bezeichnung": "Krankhafte Schädigung am Fuß als Folge eines Querschnittsyndroms (komplett oder inkomplett)",
+      "leitsymptomatik": [
+        {
+          "buchstabe": "a",
+          "text": "Hyperkeratose (schmerzlos und schmerzhaft)"
+        },
+        {
+          "buchstabe": "b",
+          "text": "Pathologisches Nagelwachstum (Verdickung, Tendenz zum Einwachsen)"
+        },
+        {
+          "buchstabe": "c",
+          "text": "Hyperkeratose und pathologisches Nagelwachstum"
+        }
+      ],
+      "heilmittel_vorrangig": [
+        "Hornhautabtragung",
+        "Nagelbearbeitung",
+        "Podologische Komplexbehandlung"
+      ],
+      "heilmittel_ergaenzend": [],
+      "hoechstmenge_je_vo": 6,
+      "orientierende_behandlungsmenge": null,
+      "frequenzempfehlung": "alle 4 bis 6 Wochen",
+      "besonderheiten": "Bei allen Maßnahmen erfolgen Instruktionen zur individuell durchführbaren Haut- und Fußpflege sowie Inspektionen des Schuhwerks und der Einlagen. In dieser Diagnosegruppe sind keine orientierenden Behandlungsmengen gemäß § 7 Absatz 2 festgelegt.",
+      "zeilen": "3461-3495"
+    },
+    {
+      "bereich": "podologie",
+      "code": "UI1",
+      "bezeichnung": "Unguis incarnatus Stadium 1",
+      "leitsymptomatik": [
+        {
+          "buchstabe": "a",
+          "text": "Pathologisches Nagelwachstum mit beginnender Entzündung - Nagel beginnt seitlich in die Haut einzuwachsen - Schmerzen - Rötung - Schwellung"
+        }
+      ],
+      "heilmittel_vorrangig": [
+        "Nagelspangenbehandlung"
+      ],
+      "heilmittel_ergaenzend": [],
+      "hoechstmenge_je_vo": 8,
+      "orientierende_behandlungsmenge": 8,
+      "frequenzempfehlung": "nach Bedarf",
+      "besonderheiten": "Es erfolgen regelmäßig Instruktionen zu individuell durchführbaren Schneidetechniken der Nagel- und Hautpflege sowie die Beratung zu geeignetem Schuhwerk.",
+      "zeilen": "3511-3532"
+    },
+    {
+      "bereich": "podologie",
+      "code": "UI2",
+      "bezeichnung": "Unguis incarnatus Stadium 2 oder 3",
+      "leitsymptomatik": [
+        {
+          "buchstabe": "a",
+          "text": "Pathologisches Nagelwachstum mit manifester oder chronischer Entzündung - Granulationsgewebe - Wundbildung - Eiterbildung - Rezidivieren der Entzündung"
+        }
+      ],
+      "heilmittel_vorrangig": [
+        "Nagelspangenbehandlung"
+      ],
+      "heilmittel_ergaenzend": [],
+      "hoechstmenge_je_vo": 4,
+      "orientierende_behandlungsmenge": 8,
+      "frequenzempfehlung": "nach Bedarf",
+      "besonderheiten": "Die Verordnung weiterer Einheiten bedarf einer Wiedervorstellung beim verordnenden Arzt. Eine Wiedervorstellung kann je nach Schwere des Krankheitsbildes und möglicher Komplikationen auch vorher angezeigt sein. Es erfolgen regelmäßig Instruktionen zu individuell durchführbaren Schneidetechniken, der Nagel- und Hautpflege sowie die Beratung zu geeignetem Schuhwerk.",
+      "zeilen": "3547-3574"
+    },
+    {
+      "bereich": "logo",
+      "code": "ST1",
+      "bezeichnung": "Organisch bedingte Erkrankungen der Stimme",
+      "leitsymptomatik": [
+        {
+          "buchstabe": "a",
+          "text": "Schädigung der Stimme mit eingeschränkter stimmlicher Belastbarkeit z.B. - Lautstärke, Ausdauer - Tonhöhe und -umfang - Druck und Schmerz"
+        },
+        {
+          "buchstabe": "b",
+          "text": "Schädigung der Stimme mit Heiserkeit, Beeinträchtigung des Stimmklangs z.B. - Kombination von Rauigkeit und Behauchtheit - Heiserkeit bis zur Aphonie"
+        },
+        {
+          "buchstabe": "c",
+          "text": "Schädigung der Stimme mit gestörter Phonationsatmung z.B. - zu hoher Luftverbrauch beim Sprechen"
+        },
+        {
+          "buchstabe": "x",
+          "text": "[patientenindividuelle Symptomatik]"
+        }
+      ],
+      "heilmittel_vorrangig": [
+        "Stimmtherapie-30",
+        "Stimmtherapie-45",
+        "Stimmtherapie-60",
+        "Stimmtherapie-Gruppe-45",
+        "Stimmtherapie-Gruppe-90"
+      ],
+      "heilmittel_ergaenzend": [],
+      "hoechstmenge_je_vo": 10,
+      "orientierende_behandlungsmenge": 20,
+      "frequenzempfehlung": "1-3x wöchentlich",
+      "besonderheiten": null,
+      "zeilen": "3589-3648"
+    },
+    {
+      "bereich": "logo",
+      "code": "ST2",
+      "bezeichnung": "Funktionell bedingte Erkrankungen der Stimme",
+      "leitsymptomatik": [
+        {
+          "buchstabe": "a",
+          "text": "Schädigung der Stimme mit eingeschränkter stimmlicher Belastbarkeit z.B. - Lautstärke, Ausdauer - Tonhöhe und -umfang - Druck und Schmerz"
+        },
+        {
+          "buchstabe": "b",
+          "text": "Schädigung der Stimme mit Heiserkeit, Beeinträchtigung des Stimmklangs z.B. - Kombination von Rauigkeit und Behauchtheit - Heiserkeit bis zur Aphonie"
+        },
+        {
+          "buchstabe": "c",
+          "text": "Schädigung der Stimme mit gestörter Phonationsatmung z.B. - zu hoher Luftverbrauch beim Sprechen"
+        },
+        {
+          "buchstabe": "x",
+          "text": "[patientenindividuelle Symptomatik]"
+        }
+      ],
+      "heilmittel_vorrangig": [
+        "Stimmtherapie-30",
+        "Stimmtherapie-45",
+        "Stimmtherapie-60",
+        "Stimmtherapie-Gruppe-45",
+        "Stimmtherapie-Gruppe-90"
+      ],
+      "heilmittel_ergaenzend": [],
+      "hoechstmenge_je_vo": 10,
+      "orientierende_behandlungsmenge": 20,
+      "frequenzempfehlung": "1-3x wöchentlich",
+      "besonderheiten": null,
+      "zeilen": "3661-3711"
+    },
+    {
+      "bereich": "logo",
+      "code": "ST3",
+      "bezeichnung": "Psychogene Aphonie",
+      "leitsymptomatik": [
+        {
+          "buchstabe": "a",
+          "text": "plötzlich eingetretene Stimmlosigkeit mit tonalem Husten/Räuspern z.B. - infolge akuter oder chronischer psychischer Belastungen"
+        },
+        {
+          "buchstabe": "x",
+          "text": "[patientenindividuelle Symptomatik]"
+        }
+      ],
+      "heilmittel_vorrangig": [
+        "Stimmtherapie-30",
+        "Stimmtherapie-45",
+        "Stimmtherapie-60",
+        "Stimmtherapie-Gruppe-45",
+        "Stimmtherapie-Gruppe-90"
+      ],
+      "heilmittel_ergaenzend": [],
+      "hoechstmenge_je_vo": 10,
+      "orientierende_behandlungsmenge": 10,
+      "frequenzempfehlung": "täglich, bis zu mehreren Einheiten pro Tag",
+      "besonderheiten": "gegebenenfalls Einleitung einer Psychotherapie",
+      "zeilen": "3723-3756"
+    },
+    {
+      "bereich": "logo",
+      "code": "ST4",
+      "bezeichnung": "Psychogene Dysphonie",
+      "leitsymptomatik": [
+        {
+          "buchstabe": "a",
+          "text": "Schädigung der Stimme mit langsam progredienter Heiserkeit mit tonalem Husten/Räuspern"
+        },
+        {
+          "buchstabe": "x",
+          "text": "[patientenindividuelle Symptomatik]"
+        }
+      ],
+      "heilmittel_vorrangig": [
+        "Stimmtherapie-30",
+        "Stimmtherapie-45",
+        "Stimmtherapie-60",
+        "Stimmtherapie-Gruppe-45",
+        "Stimmtherapie-Gruppe-90"
+      ],
+      "heilmittel_ergaenzend": [],
+      "hoechstmenge_je_vo": 10,
+      "orientierende_behandlungsmenge": 20,
+      "frequenzempfehlung": "1-3 x wöchentlich",
+      "besonderheiten": null,
+      "zeilen": "3768-3795"
+    },
+    {
+      "bereich": "logo",
+      "code": "SP1",
+      "bezeichnung": "Störungen der Sprache vor Abschluss der Sprachentwicklung",
+      "leitsymptomatik": [
+        {
+          "buchstabe": "a",
+          "text": "Schädigung der kognitiv-sprachlichen Funktionen - mit nicht altersgemäß entwickeltem Wortschatz - mit nicht altersgemäß entwickeltem Satzbau und/oder morphologischer Regelbildung - mit nicht altersgemäß entwickeltem Sprachverständnis"
+        },
+        {
+          "buchstabe": "b",
+          "text": "Schädigung der Sprechfunktionen - der Artikulation - des Redeflusses"
+        },
+        {
+          "buchstabe": "c",
+          "text": "Schädigung der Hörfunktionen - der auditiven Merkspanne"
+        },
+        {
+          "buchstabe": "x",
+          "text": "[patientenindividuelle Symptomatik]"
+        }
+      ],
+      "heilmittel_vorrangig": [
+        "Sprech- und Sprachtherapie -30",
+        "Sprech- und Sprachtherapie -45",
+        "Sprech- und Sprachtherapie -60",
+        "Sprech- und Sprachtherapie - Gruppe-45",
+        "Sprech- und Sprachtherapie - Gruppe-90"
+      ],
+      "heilmittel_ergaenzend": [],
+      "hoechstmenge_je_vo": 10,
+      "orientierende_behandlungsmenge": 60,
+      "frequenzempfehlung": "1-3x wöchentlich",
+      "besonderheiten": null,
+      "zeilen": "3809-3864"
+    },
+    {
+      "bereich": "logo",
+      "code": "SP2",
+      "bezeichnung": "Störungen der auditiven Wahrnehmung",
+      "leitsymptomatik": [
+        {
+          "buchstabe": "a",
+          "text": "Störungen der zentralen Hörfunktionen in Form von nicht altersgemäßem Sprachverstehen im Störschall"
+        },
+        {
+          "buchstabe": "b",
+          "text": "Störungen der zentralen Hörfunktionen in Form von nicht altersgemäßer Sprachlautunterscheidung/ phonologischer Bewusstheit"
+        },
+        {
+          "buchstabe": "x",
+          "text": "[patientenindividuelle Symptomatik]"
+        }
+      ],
+      "heilmittel_vorrangig": [
+        "Sprachtherapie-30",
+        "Sprachtherapie-45",
+        "Sprachtherapie-60",
+        "Sprachtherapie-Gruppe-45",
+        "Sprachtherapie-Gruppe-90"
+      ],
+      "heilmittel_ergaenzend": [],
+      "hoechstmenge_je_vo": 10,
+      "orientierende_behandlungsmenge": 20,
+      "frequenzempfehlung": "1-3x wöchentlich",
+      "besonderheiten": "Verordnungsfähig nur aufgrund einer neuropsychologischen Untersuchung und zentralen Hördiagnostik",
+      "zeilen": "3876-3920"
+    },
+    {
+      "bereich": "logo",
+      "code": "SP3",
+      "bezeichnung": "Störungen der Artikulation, Dyslalie",
+      "leitsymptomatik": [
+        {
+          "buchstabe": "a",
+          "text": "Schädigung der Sprechfunktion mit Störung der altersgemäßen Aussprache einzelner/mehrerer Sprachlaute"
+        },
+        {
+          "buchstabe": "b",
+          "text": "Schädigung der Sprechfunktion mit Störung der altersgemäßen Mundmotorik/-sensorik"
+        },
+        {
+          "buchstabe": "c",
+          "text": "Schädigung der Sprachdifferenzierung z.B. - mit Störung der rezeptiven Diskrimination und der zentralen phonologischen und expressiv phonetischen Prozesse"
+        },
+        {
+          "buchstabe": "x",
+          "text": "[patientenindividuelle Symptomatik]"
+        }
+      ],
+      "heilmittel_vorrangig": [
+        "Sprech- und Sprachtherapie-30",
+        "Sprech- und Sprachtherapie-45",
+        "Sprech- und Sprachtherapie-60",
+        "Sprech- und Sprachtherapie - Gruppe-45",
+        "Sprech- und Sprachtherapie - Gruppe-90"
+      ],
+      "heilmittel_ergaenzend": [],
+      "hoechstmenge_je_vo": 10,
+      "orientierende_behandlungsmenge": 30,
+      "frequenzempfehlung": "1-3x wöchentlich",
+      "besonderheiten": null,
+      "zeilen": "3933-3985"
+    },
+    {
+      "bereich": "logo",
+      "code": "SP4",
+      "bezeichnung": "Störungen des Sprechens/der Sprache bei hochgradiger Schwerhörigkeit oder Taubheit",
+      "leitsymptomatik": [
+        {
+          "buchstabe": "a",
+          "text": "Schädigung der Sprech- und Sprachfunktion mit gestörter/fehlender lautsprachlicher Kommunikation"
+        },
+        {
+          "buchstabe": "x",
+          "text": "[patientenindividuelle Symptomatik]"
+        }
+      ],
+      "heilmittel_vorrangig": [
+        "Sprech- und Sprachtherapie-30",
+        "Sprech- und Sprachtherapie-45",
+        "Sprech- und Sprachtherapie-60",
+        "Sprech- und Sprachtherapie - Gruppe-45",
+        "Sprech- und Sprachtherapie - Gruppe-90"
+      ],
+      "heilmittel_ergaenzend": [],
+      "hoechstmenge_je_vo": 20,
+      "orientierende_behandlungsmenge": 50,
+      "frequenzempfehlung": "1-3x wöchentlich",
+      "besonderheiten": null,
+      "zeilen": "3998-4040"
+    },
+    {
+      "bereich": "logo",
+      "code": "SP5",
+      "bezeichnung": "Störungen der Sprache nach Abschluss der Sprachentwicklung – Aphasien und Dysphasien",
+      "leitsymptomatik": [
+        {
+          "buchstabe": "a",
+          "text": "Schädigungen der kognitiv-sprachlichen Funktionen z.B. - des Satzbaus, der Grammatik, der Aussprache und des Sprachverständnisses - der Wortfindung - des Lesens und Schreibens"
+        },
+        {
+          "buchstabe": "b",
+          "text": "Schädigung der Sprechfunktion mit Störung der Artikulation"
+        },
+        {
+          "buchstabe": "c",
+          "text": "Schädigung der Sprechfunktion mit Störung des Redeflusses und des Sprechtempos"
+        },
+        {
+          "buchstabe": "x",
+          "text": "[patientenindividuelle Symptomatik]"
+        }
+      ],
+      "heilmittel_vorrangig": [
+        "Sprachtherapie-30",
+        "Sprachtherapie-45",
+        "Sprachtherapie-60",
+        "Sprachtherapie - Gruppe-45",
+        "Sprachtherapie - Gruppe-90"
+      ],
+      "heilmittel_ergaenzend": [],
+      "hoechstmenge_je_vo": 20,
+      "orientierende_behandlungsmenge": 60,
+      "frequenzempfehlung": "1-3x wöchentlich",
+      "besonderheiten": null,
+      "zeilen": "4053-4103"
+    },
+    {
+      "bereich": "logo",
+      "code": "SP6",
+      "bezeichnung": "Störungen der Sprechmotorik – Dysarthrie/Dysarthrophonie/ Sprechapraxie",
+      "leitsymptomatik": [
+        {
+          "buchstabe": "a",
+          "text": "Schädigung der Sprechfunktion mit Störung der Artikulation"
+        },
+        {
+          "buchstabe": "b",
+          "text": "Schädigung der Sprechfunktion mit Störung des Redeflusses und des Sprechtempos"
+        },
+        {
+          "buchstabe": "c",
+          "text": "Schädigung der Stimmfunktion z.B. - prosodische Störungen - Heiserkeit und Lautstärkeschwankungen"
+        },
+        {
+          "buchstabe": "x",
+          "text": "[patientenindividuelle Symptomatik]"
+        }
+      ],
+      "heilmittel_vorrangig": [
+        "Stimm-, Sprech- und Sprachtherapie-30",
+        "Stimm-, Sprech- und Sprachtherapie-45",
+        "Stimm-, Sprech- und Sprachtherapie-60",
+        "Stimm-, Sprech- und Sprachtherapie-Gruppe-45",
+        "Stimm-, Sprech- und Sprachtherapie-Gruppe-90"
+      ],
+      "heilmittel_ergaenzend": [],
+      "hoechstmenge_je_vo": 20,
+      "orientierende_behandlungsmenge": 60,
+      "frequenzempfehlung": "1-3x wöchentlich",
+      "besonderheiten": null,
+      "zeilen": "4116-4172"
+    },
+    {
+      "bereich": "logo",
+      "code": "RE1",
+      "bezeichnung": "Störungen des Redeflusses – Stottern",
+      "leitsymptomatik": [
+        {
+          "buchstabe": "a",
+          "text": "Störungen des Redeflusses in Form von unfreiwilligen Wiederholungen von Lauten und Silben, Dehnungen und Blockierungen"
+        },
+        {
+          "buchstabe": "b",
+          "text": "Störungen des Redeflusses mit ausgeprägter Begleitsymptomatik - z.B. negatives Störungsbewusstsein oder Vermeidungsverhalten"
+        },
+        {
+          "buchstabe": "x",
+          "text": "[patientenindividuelle Symptomatik]"
+        }
+      ],
+      "heilmittel_vorrangig": [
+        "Sprechtherapie-30",
+        "Sprechtherapie-45",
+        "Sprechtherapie-60",
+        "Sprechtherapie Gruppe-45",
+        "Sprechtherapie Gruppe-90"
+      ],
+      "heilmittel_ergaenzend": [],
+      "hoechstmenge_je_vo": 10,
+      "orientierende_behandlungsmenge": 50,
+      "frequenzempfehlung": "1-3x wöchentlich",
+      "besonderheiten": "Physiologische Sprechunflüssigkeiten sind keine Indikation für Stimm-, Sprech- und Sprachtherapie",
+      "zeilen": "4185-4231"
+    },
+    {
+      "bereich": "logo",
+      "code": "RE2",
+      "bezeichnung": "Störungen des Redeflusses – Poltern",
+      "leitsymptomatik": [
+        {
+          "buchstabe": "a",
+          "text": "Störungen des Redeflusses mit überhasteter Sprache/undeutlicher Aussprache"
+        },
+        {
+          "buchstabe": "b",
+          "text": "Störungen des Redeflusses mit Temposchwankungen beim Sprechen"
+        },
+        {
+          "buchstabe": "c",
+          "text": "Störungen des Redeflusses mit ausgeprägtem Störungsbewusstsein, Vermeidungsverhalten"
+        },
+        {
+          "buchstabe": "x",
+          "text": "[patientenindividuelle Symptomatik]"
+        }
+      ],
+      "heilmittel_vorrangig": [
+        "Sprechtherapie-30",
+        "Sprechtherapie-45",
+        "Sprechtherapie-60",
+        "Sprechtherapie Gruppe-45",
+        "Sprechtherapie Gruppe-90"
+      ],
+      "heilmittel_ergaenzend": [],
+      "hoechstmenge_je_vo": 10,
+      "orientierende_behandlungsmenge": 20,
+      "frequenzempfehlung": "1-3x wöchentlich",
+      "besonderheiten": null,
+      "zeilen": "4244-4283"
+    },
+    {
+      "bereich": "logo",
+      "code": "SF",
+      "bezeichnung": "Störungen der Stimm- und Sprechfunktion – Rhinophonie",
+      "leitsymptomatik": [
+        {
+          "buchstabe": "a",
+          "text": "Schädigung des Stimmklangs z.B. - dumpfer farbloser Stimmklang - zu starke/zu schwache Nasenresonanz bis hin zur nasalen Regurgitation"
+        },
+        {
+          "buchstabe": "b",
+          "text": "Schädigung der Sprechfunktion mit Störung der Artikulation z.B. - verwaschene Sprache"
+        },
+        {
+          "buchstabe": "c",
+          "text": "Schädigung der Sprechfunktion infolge einer Hyperfunktion der Kehlkopf-/Zungenmuskulatur"
+        },
+        {
+          "buchstabe": "x",
+          "text": "[patientenindividuelle Symptomatik]"
+        }
+      ],
+      "heilmittel_vorrangig": [
+        "Sprech- und Stimmtherapie-30",
+        "Sprech- und Stimmtherapie-45",
+        "Sprech- und Stimmtherapie-60"
+      ],
+      "heilmittel_ergaenzend": [],
+      "hoechstmenge_je_vo": 10,
+      "orientierende_behandlungsmenge": 20,
+      "frequenzempfehlung": "1-3x wöchentlich",
+      "besonderheiten": null,
+      "zeilen": "4296-4344"
+    },
+    {
+      "bereich": "logo",
+      "code": "SC",
+      "bezeichnung": "Krankhafte Störungen des Schluckaktes – Dysphagie (Schluckstörung)",
+      "leitsymptomatik": [
+        {
+          "buchstabe": "a",
+          "text": "Schädigung des Schluckaktes in der oralen Phase z.B. - gestörte orale Boluskontrolle, Drooling, Leaking"
+        },
+        {
+          "buchstabe": "b",
+          "text": "Schädigung des Schluckaktes in der pharyngealen Phase z.B. - verzögerte Auslösung des Schluckreflexes"
+        },
+        {
+          "buchstabe": "c",
+          "text": "Schädigung des Schluckaktes in der oesophagealen Phase z.B. - laryngeale Penetration - Aspiration"
+        },
+        {
+          "buchstabe": "x",
+          "text": "[patientenindividuelle Symptomatik]"
+        }
+      ],
+      "heilmittel_vorrangig": [
+        "Schlucktherapie-30",
+        "Schlucktherapie-45",
+        "Schlucktherapie-60"
+      ],
+      "heilmittel_ergaenzend": [],
+      "hoechstmenge_je_vo": 10,
+      "orientierende_behandlungsmenge": 60,
+      "frequenzempfehlung": "1-3x wöchentlich",
+      "besonderheiten": null,
+      "zeilen": "4357-4415"
+    },
+    {
+      "bereich": "ergo",
+      "code": "SB1",
+      "bezeichnung": "Erkrankungen der Wirbelsäule, Gelenke und Extremitäten (mit motorisch-funktionellen Schädigungen)",
+      "leitsymptomatik": [
+        {
+          "buchstabe": "a",
+          "text": "Schädigung der Wirbelsäulen- und Gelenkfunktion z.B. - Beweglichkeit und Stabilität der Wirbelsäule - Haltung und Haltungskontrolle - der Gelenkbeweglichkeit und -stabilität"
+        },
+        {
+          "buchstabe": "b",
+          "text": "Schädigung der Muskelfunktion z.B. - der Muskelkraft, -ausdauer, -tonus und -koordination - Schmerz"
+        },
+        {
+          "buchstabe": "x",
+          "text": "[patientenindividuelle Symptomatik]"
+        }
+      ],
+      "heilmittel_vorrangig": [
+        "Motorisch-funktionelle Behandlung",
+        "Motorisch-funktionelle Behandlung mit ergotherapeutischer Schiene",
+        "Motorisch-funktionelle Behandlung Gruppe"
+      ],
+      "heilmittel_ergaenzend": [
+        "Thermische Anwendungen"
+      ],
+      "hoechstmenge_je_vo": 10,
+      "orientierende_behandlungsmenge": 20,
+      "frequenzempfehlung": "1-3x wöchentlich",
+      "besonderheiten": null,
+      "zeilen": "4429-4485"
+    },
+    {
+      "bereich": "ergo",
+      "code": "SB2",
+      "bezeichnung": "Erkrankungen der Wirbelsäule, Gelenke und Extremitäten (mit motorisch-funktionellen und sensomotorisch-perzeptiven Schädigungen)",
+      "leitsymptomatik": [
+        {
+          "buchstabe": "a",
+          "text": "Schädigung der Wirbelsäulen- und Gelenkfunktion z.B. - der diskoligamentären Strukturen (z.B. Instabilität, Hypermobilität) - Haltung und Haltungskontrolle - der Gelenkbeweglichkeit und -stabilität"
+        },
+        {
+          "buchstabe": "b",
+          "text": "Schädigung der Muskelfunktion z.B. - der Muskelkraft, -ausdauer, -tonus und -koordination - Schmerz"
+        },
+        {
+          "buchstabe": "c",
+          "text": "Schädigung der Sinnes- und Bewegungsfunktionen z.B. - Körperwahrnehmung/Sensibilität - Koordination - Grob- und Feinmotorik"
+        },
+        {
+          "buchstabe": "x",
+          "text": "[patientenindividuelle Symptomatik]"
+        }
+      ],
+      "heilmittel_vorrangig": [
+        "Motorisch-funktionelle Behandlung",
+        "Motorisch-funktionelle Behandlung mit ergotherapeutischer Schiene",
+        "Motorisch-funktionelle Behandlung Gruppe",
+        "Sensomotorisch-perzeptive Behandlung",
+        "Sensomotorisch-perzeptive Behandlung mit ergotherapeutischer Schiene",
+        "Sensomotorisch-perzeptive Behandlung Gruppe"
+      ],
+      "heilmittel_ergaenzend": [
+        "Thermische Anwendungen"
+      ],
+      "hoechstmenge_je_vo": 10,
+      "orientierende_behandlungsmenge": 30,
+      "frequenzempfehlung": "1-3x wöchentlich",
+      "besonderheiten": null,
+      "zeilen": "4497-4567"
+    },
+    {
+      "bereich": "ergo",
+      "code": "SB3",
+      "bezeichnung": "System- und Autoimmunerkrankungen mit Bindegewebe-, Muskel- und Gefäßbeteiligung (mit motorisch-funktionellen/ sensomotorisch-perzeptiven Schädigungen)",
+      "leitsymptomatik": [
+        {
+          "buchstabe": "a",
+          "text": "Schädigung der Gelenkfunktionen z.B. - der Gelenkbeweglichkeit und -stabilität"
+        },
+        {
+          "buchstabe": "b",
+          "text": "Schädigung der Muskelfunktion z.B. - der Muskelkraft, -ausdauer, -tonus und -koordination - Schmerz"
+        },
+        {
+          "buchstabe": "c",
+          "text": "Schädigung der Sinnes- und Bewegungsfunktionen z.B. - Körperwahrnehmung/Sensibilität - Koordination - Grob- und Feinmotorik"
+        },
+        {
+          "buchstabe": "x",
+          "text": "[patientenindividuelle Symptomatik]"
+        }
+      ],
+      "heilmittel_vorrangig": [
+        "Motorisch-funktionelle Behandlung",
+        "Motorisch-funktionelle Behandlung mit ergotherapeutischer Schiene",
+        "Motorisch-funktionelle Behandlung Gruppe",
+        "Sensomotorisch-perzeptive Behandlung",
+        "Sensomotorisch-perzeptive Behandlung mit ergotherapeutischer Schiene",
+        "Sensomotorisch-perzeptive Behandlung Gruppe"
+      ],
+      "heilmittel_ergaenzend": [
+        "Thermische Anwendungen"
+      ],
+      "hoechstmenge_je_vo": 10,
+      "orientierende_behandlungsmenge": 30,
+      "frequenzempfehlung": "1-3x wöchentlich",
+      "besonderheiten": null,
+      "zeilen": "4579-4641"
+    },
+    {
+      "bereich": "ergo",
+      "code": "EN1",
+      "bezeichnung": "ZNS-Erkrankungen (Gehirn) Entwicklungsstörungen",
+      "leitsymptomatik": [
+        {
+          "buchstabe": "a",
+          "text": "Schädigung der Bewegungsfunktionen - unwillkürliche Bewegungsreaktion (z.B. Gleichgewicht) - Kontrolle von Willkürbewegungen (z.B. Grob- und Feinmotorik, Koordination) - Funktion der Muskelkraft, -tonus, (z.B. Hemi-, Tetraparese, Spastik)"
+        },
+        {
+          "buchstabe": "b",
+          "text": "Schädigung der Sinnesfunktionen - Gesichtsfeld, Körperwahrnehmung - Sensibilität, Propriozeption"
+        },
+        {
+          "buchstabe": "c",
+          "text": "Schädigung der mentalen Funktionen - Aufmerksamkeit, Gedächtnis - Psychomotorik, Wahrnehmung - Höhere kognitive Funktionen"
+        },
+        {
+          "buchstabe": "x",
+          "text": "[patientenindividuelle Symptomatik]"
+        }
+      ],
+      "heilmittel_vorrangig": [
+        "Sensomotorisch-perzeptive Behandlung",
+        "Sensomotorisch-perzeptive Behandlung mit ergotherapeutischer Schiene",
+        "Sensomotorisch-perzeptive Behandlung Gruppe",
+        "Motorisch-funktionelle Behandlung",
+        "Motorisch-funktionelle Behandlung mit ergotherapeutischer Schiene",
+        "Motorisch-funktionelle Behandlung Gruppe",
+        "Hirnleistungstraining/ neuropsychologisch orientierte Behandlung",
+        "Hirnleistungstraining Gruppe",
+        "Psychisch-funktionelle Behandlung",
+        "Psychisch-funktionelle Behandlung Gruppe"
+      ],
+      "heilmittel_ergaenzend": [
+        "Thermische Anwendungen"
+      ],
+      "hoechstmenge_je_vo": 10,
+      "orientierende_behandlungsmenge": "bis zu 40 Einheiten; bis zu 60 Einheiten, längstens bis zur Vollendung des 18. Lebensjahres",
+      "frequenzempfehlung": "1-3x wöchentlich",
+      "besonderheiten": null,
+      "zeilen": "4654-4728"
+    },
+    {
+      "bereich": "ergo",
+      "code": "EN2",
+      "bezeichnung": "ZNS-Erkrankungen (Rückenmark)/ Neuromuskuläre Erkrankungen",
+      "leitsymptomatik": [
+        {
+          "buchstabe": "a",
+          "text": "Schädigung der Bewegungsfunktionen - Funktion der Muskelkraft, -tonus (z.B. Para-, Tetraparese, Muskelhypertonie/ -hypotonie) - Kontrolle von Willkürbewegungen (z.B. Koordination)"
+        },
+        {
+          "buchstabe": "b",
+          "text": "Schädigung der Sinnesfunktionen - Sensibilität, Propriozeption (z.B. Temperatur, Tiefensensibilität)"
+        },
+        {
+          "buchstabe": "c",
+          "text": "Schädigung der mentalen Funktionen - psychosoziale und emotionale Funktionen"
+        },
+        {
+          "buchstabe": "x",
+          "text": "[patientenindividuelle Symptomatik]"
+        }
+      ],
+      "heilmittel_vorrangig": [
+        "Sensomotorisch-perzeptive Behandlung",
+        "Sensomotorisch-perzeptive Behandlung mit ergotherapeutischer Schiene",
+        "Sensomotorisch-perzeptive Behandlung Gruppe",
+        "Motorisch-funktionelle Behandlung",
+        "Motorisch-funktionelle Behandlung mit ergotherapeutischer Schiene",
+        "Motorisch-funktionelle Behandlung Gruppe",
+        "Psychisch-funktionelle Behandlung",
+        "Psychisch-funktionelle Behandlung Gruppe"
+      ],
+      "heilmittel_ergaenzend": [
+        "Thermische Anwendungen"
+      ],
+      "hoechstmenge_je_vo": 10,
+      "orientierende_behandlungsmenge": 40,
+      "frequenzempfehlung": "1-3x wöchentlich",
+      "besonderheiten": null,
+      "zeilen": "4740-4800"
+    },
+    {
+      "bereich": "ergo",
+      "code": "EN3",
+      "bezeichnung": "Periphere Nervenläsionen/ Muskelerkrankungen",
+      "leitsymptomatik": [
+        {
+          "buchstabe": "a",
+          "text": "Schädigung der Bewegungsfunktionen - Funktion der Muskelkraft, -tonus (z.B. Para-, Tetraparese, Muskelhypotonie, Muskelatrophie) - Kontrolle von Willkürbewegungen (z.B. Grob- und Feinmotorik)"
+        },
+        {
+          "buchstabe": "b",
+          "text": "Schädigung der Sinnesfunktionen - Sensibilität (z.B. Temperatur, Druck)"
+        },
+        {
+          "buchstabe": "x",
+          "text": "[patientenindividuelle Symptomatik]"
+        }
+      ],
+      "heilmittel_vorrangig": [
+        "Sensomotorisch-perzeptive Behandlung",
+        "Sensomotorisch-perzeptive Behandlung mit ergotherapeutischer Schiene",
+        "Sensomotorisch-perzeptive Behandlung Gruppe",
+        "Motorisch-funktionelle Behandlung",
+        "Motorisch-funktionelle Behandlung mit ergotherapeutischer Schiene",
+        "Motorisch-funktionelle Behandlung Gruppe"
+      ],
+      "heilmittel_ergaenzend": [
+        "Thermische Anwendungen"
+      ],
+      "hoechstmenge_je_vo": 10,
+      "orientierende_behandlungsmenge": 20,
+      "frequenzempfehlung": "1-3x wöchentlich",
+      "besonderheiten": null,
+      "zeilen": "4812-4862"
+    },
+    {
+      "bereich": "ergo",
+      "code": "PS1",
+      "bezeichnung": "Entwicklungs-, Verhaltens- und emotionale Störungen mit Beginn in Kindheit und Jugend",
+      "leitsymptomatik": [
+        {
+          "buchstabe": "a",
+          "text": "Schädigung der globalen mentalen Funktionen z.B. - Psychosoziale Funktionen - Temperament und Persönlichkeit - Antrieb"
+        },
+        {
+          "buchstabe": "b",
+          "text": "Schädigung der spezifischen mentalen Funktionen z.B. - Aufmerksamkeit, Gedächtnis - Psychomotorik, Verhalten - emotionale Funktionen, Selbstwahrnehmung - Denken, höhere kognitive Funktionen"
+        },
+        {
+          "buchstabe": "x",
+          "text": "[patientenindividuelle Symptomatik]"
+        }
+      ],
+      "heilmittel_vorrangig": [
+        "Psychisch-funktionelle Behandlung",
+        "Psychisch-funktionelle Behandlung Gruppe",
+        "Hirnleistungstraining/ neuropsychologisch orientierte Behandlung",
+        "Hirnleistungstraining Gruppe",
+        "Sensomotorisch-perzeptive Behandlung",
+        "Sensomotorisch-perzeptive Behandlung Gruppe"
+      ],
+      "heilmittel_ergaenzend": [],
+      "hoechstmenge_je_vo": 10,
+      "orientierende_behandlungsmenge": 40,
+      "frequenzempfehlung": "1-3x wöchentlich",
+      "besonderheiten": "Verordnung nur aufgrund einer kinder- und jugendpsychiatrischen, neuropädiatrischen oder kinder- und jugendlichenpsychotherapeutischen Eingangsdiagnostik.",
+      "zeilen": "4875-4930"
+    },
+    {
+      "bereich": "ergo",
+      "code": "PS2",
+      "bezeichnung": "Neurotische, Belastungs-, somatoforme und Persönlichkeitsstörungen",
+      "leitsymptomatik": [
+        {
+          "buchstabe": "a",
+          "text": "Schädigung der globalen mentalen Funktionen z.B. - Psychische Stabilität, Selbstvertrauen, Impulskontrolle - Temperament und Persönlichkeit"
+        },
+        {
+          "buchstabe": "b",
+          "text": "Schädigung der spezifischen mentalen Funktionen z.B. - emotionale Funktionen - Selbstwahrnehmung - Körperschema"
+        },
+        {
+          "buchstabe": "x",
+          "text": "[patientenindividuelle Symptomatik]"
+        }
+      ],
+      "heilmittel_vorrangig": [
+        "Psychisch-funktionelle Behandlung",
+        "Psychisch-funktionelle Behandlung Gruppe"
+      ],
+      "heilmittel_ergaenzend": [],
+      "hoechstmenge_je_vo": 20,
+      "orientierende_behandlungsmenge": 40,
+      "frequenzempfehlung": "1-3x wöchentlich",
+      "besonderheiten": "Verordnung nur aufgrund einer psychiatrischen, neurologischen oder psychotherapeutischen Eingangsdiagnostik.",
+      "zeilen": "4943-4987"
+    },
+    {
+      "bereich": "ergo",
+      "code": "PS3",
+      "bezeichnung": "Wahnhafte und affektive Störungen/ Abhängigkeitserkrankungen",
+      "leitsymptomatik": [
+        {
+          "buchstabe": "a",
+          "text": "Schädigung der globalen mentalen Funktionen z.B. - Qualität des Bewusstseins - Psychosoziale Funktionen - Antrieb - Temperament und Persönlichkeit"
+        },
+        {
+          "buchstabe": "b",
+          "text": "Schädigung der spezifischen mentalen Funktionen z.B. - Aufmerksamkeit, Gedächtnis - Psychomotorik, Verhalten - emotionale Funktionen, Selbstwahrnehmung - höhere kognitive Funktionen"
+        },
+        {
+          "buchstabe": "x",
+          "text": "[patientenindividuelle Symptomatik]"
+        }
+      ],
+      "heilmittel_vorrangig": [
+        "Psychisch-funktionelle Behandlung",
+        "Psychisch-funktionelle Behandlung Gruppe",
+        "Hirnleistungstraining/ neuropsychologisch orientierte Behandlung",
+        "Hirnleistungstraining Gruppe"
+      ],
+      "heilmittel_ergaenzend": [],
+      "hoechstmenge_je_vo": 20,
+      "orientierende_behandlungsmenge": 40,
+      "frequenzempfehlung": "1-3x wöchentlich",
+      "besonderheiten": "Verordnung nur aufgrund einer psychiatrischen, neurologischen oder psychotherapeutischen Eingangsdiagnostik.",
+      "zeilen": "4999-5056"
+    },
+    {
+      "bereich": "ergo",
+      "code": "PS4",
+      "bezeichnung": "Dementielle Syndrome",
+      "leitsymptomatik": [
+        {
+          "buchstabe": "a",
+          "text": "Schädigung der globalen mentalen Funktionen z.B. - Orientierung - Antrieb"
+        },
+        {
+          "buchstabe": "b",
+          "text": "Schädigung der spezifischen mentalen Funktionen z.B. - Aufmerksamkeit, Gedächtnis - Schlaf - Psychomotorik, Verhalten - emotionale Funktionen - höhere kognitive Funktionen"
+        },
+        {
+          "buchstabe": "x",
+          "text": "[patientenindividuelle Symptomatik]"
+        }
+      ],
+      "heilmittel_vorrangig": [
+        "Hirnleistungstraining/ neuropsychologisch orientierte Behandlung",
+        "Hirnleistungstraining Gruppe",
+        "Psychisch-funktionelle Behandlung",
+        "Psychisch-funktionelle Behandlung Gruppe"
+      ],
+      "heilmittel_ergaenzend": [],
+      "hoechstmenge_je_vo": 10,
+      "orientierende_behandlungsmenge": 40,
+      "frequenzempfehlung": "1-3x wöchentlich",
+      "besonderheiten": "Verordnung nur aufgrund einer psychiatrischen, neurologischen oder neuropsychologischen Eingangsdiagnostik.",
+      "zeilen": "5068-5113"
+    }
+  ]
+}

@@ -1,0 +1,445 @@
+/* Zusatz-CSS für statische Datenseiten unter /daten/
+   Nutzt ausschließlich CSS-Variablen aus /blog/blog.css und /assets/system.css */
+
+.daten-main {
+  max-width: 820px;
+  margin: 0 auto;
+  padding: 6.5rem 1.5rem 3rem;
+}
+
+/* ── Breadcrumb ── */
+.daten-breadcrumb {
+  margin-bottom: 1.5rem;
+  font-size: 0.82rem;
+  color: var(--ink-4);
+}
+
+.daten-breadcrumb ol {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0;
+  margin: 0;
+}
+
+.daten-breadcrumb li {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.daten-breadcrumb li + li::before {
+  content: "›";
+  color: var(--ink-5);
+}
+
+.daten-breadcrumb a {
+  color: var(--ink-3);
+  text-decoration: none;
+  transition: color 180ms var(--ease-out);
+}
+
+.daten-breadcrumb a:hover {
+  color: var(--bronze);
+}
+
+/* ── Kopfbereich ── */
+.daten-hero {
+  margin-bottom: 2rem;
+}
+
+.daten-kategorie-badge {
+  display: inline-block;
+  font-family: var(--mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--bronze);
+  background: var(--bg-warm);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 0.2rem 0.55rem;
+  margin-bottom: 0.9rem;
+}
+
+.daten-hero h1 {
+  font-family: var(--font-display);
+  font-size: clamp(1.9rem, 4.5vw, 2.8rem);
+  font-weight: 400;
+  letter-spacing: -0.025em;
+  line-height: 1.1;
+  color: var(--ink);
+  margin-bottom: 0.85rem;
+}
+
+.daten-hero-sub {
+  font-size: 1rem;
+  line-height: 1.6;
+  color: var(--ink-3);
+  max-width: 42rem;
+}
+
+/* ── TL;DR-Box ── */
+.tldr {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--bronze);
+  border-radius: 12px;
+  padding: 1.25rem 1.5rem;
+  margin: 1.75rem 0 2.5rem;
+}
+
+.tldr-label {
+  font-family: var(--mono);
+  font-size: 0.72rem;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--bronze);
+  margin-bottom: 0.5rem;
+}
+
+.tldr p {
+  font-size: 0.98rem;
+  line-height: 1.65;
+  color: var(--ink);
+}
+
+/* ── Inhaltsabschnitte & Tabellen ── */
+.daten-section {
+  margin: 2.5rem 0;
+}
+
+.daten-section h2 {
+  font-family: var(--font-display);
+  font-size: clamp(1.3rem, 2.8vw, 1.65rem);
+  font-weight: 400;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+  color: var(--ink);
+  margin-bottom: 1rem;
+}
+
+.daten-main .table-container {
+  margin: 1.25rem 0 1.75rem;
+}
+
+.daten-main .table-container caption {
+  caption-side: top;
+  text-align: left;
+  padding: 0.9rem 1.1rem;
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+  font-weight: 400;
+  color: var(--ink);
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
+}
+
+.daten-main .table-container th[scope="row"] {
+  font-family: var(--font);
+  font-size: 0.88rem;
+  font-weight: 600;
+  text-transform: none;
+  letter-spacing: 0;
+  color: var(--ink);
+  background: var(--surface);
+  width: 34%;
+}
+
+.daten-main .table-container td {
+  color: var(--ink-2);
+  vertical-align: top;
+}
+
+.daten-code {
+  font-family: var(--mono);
+  font-size: 0.85rem;
+  background: var(--bg-warm);
+  color: var(--ink);
+  padding: 0.1rem 0.4rem;
+  border-radius: 5px;
+  white-space: nowrap;
+}
+
+.daten-liste {
+  list-style: disc;
+  padding-left: 1.35rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  color: var(--ink-2);
+  font-size: 0.95rem;
+  line-height: 1.6;
+}
+
+/* ── ICD-Block ── */
+.icd-block {
+  margin: 2.5rem 0;
+  padding: 1.5rem;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+
+.icd-block h2 {
+  font-family: var(--font-display);
+  font-size: clamp(1.25rem, 2.6vw, 1.55rem);
+  font-weight: 400;
+  color: var(--ink);
+  margin-bottom: 0.9rem;
+}
+
+.icd-quelle {
+  margin-top: 1rem;
+  font-size: 0.82rem;
+  line-height: 1.55;
+  color: var(--ink-3);
+}
+
+.icd-quelle a {
+  color: var(--bronze);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* ── FAQ ohne JavaScript (<details>) ── */
+.daten-faq-section {
+  margin: 3rem 0;
+}
+
+.daten-faq-section h2 {
+  font-family: var(--font-display);
+  font-size: clamp(1.35rem, 2.8vw, 1.75rem);
+  font-weight: 400;
+  color: var(--ink);
+  margin-bottom: 1.25rem;
+}
+
+.daten-faq {
+  border-top: 1px solid var(--line);
+}
+
+.daten-faq:last-of-type {
+  border-bottom: 1px solid var(--line);
+}
+
+.daten-faq summary {
+  padding: 1.1rem 0;
+  cursor: pointer;
+  font-weight: 500;
+  font-size: 0.98rem;
+  color: var(--ink);
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.daten-faq summary::-webkit-details-marker {
+  display: none;
+}
+
+.daten-faq summary::after {
+  content: "+";
+  font-family: var(--mono);
+  font-size: 1rem;
+  color: var(--bronze);
+  flex-shrink: 0;
+}
+
+.daten-faq[open] summary::after {
+  content: "−";
+}
+
+.daten-faq-body {
+  padding: 0 0 1.2rem;
+  font-size: 0.94rem;
+  line-height: 1.65;
+  color: var(--ink-3);
+}
+
+/* ── Quellen- und Hinweisbox ── */
+.quellen-box {
+  margin: 2.5rem 0;
+  padding: 1.4rem 1.5rem;
+  background: var(--bg-warm);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  font-size: 0.86rem;
+  line-height: 1.6;
+  color: var(--ink-2);
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+}
+
+.quellen-box h2 {
+  font-family: var(--mono);
+  font-size: 0.74rem;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--bronze);
+  margin: 0;
+}
+
+.quellen-box ul {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.quellen-box a {
+  color: var(--bronze);
+  word-break: break-word;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.quellen-hinweis,
+.quellen-haftung,
+.quellen-preis-hinweis {
+  color: var(--ink-3);
+}
+
+/* ── Verwandte Seiten ── */
+.verwandte-seiten {
+  margin: 2.5rem 0;
+}
+
+.verwandte-seiten h2 {
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  font-weight: 400;
+  color: var(--ink);
+  margin-bottom: 0.9rem;
+}
+
+.verwandte-liste {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+
+.verwandte-liste a {
+  display: inline-block;
+  padding: 0.45rem 0.85rem;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  color: var(--ink-2);
+  font-size: 0.86rem;
+  text-decoration: none;
+  transition: border-color 180ms var(--ease-out), color 180ms var(--ease-out);
+}
+
+.verwandte-liste a:hover {
+  border-color: var(--bronze);
+  color: var(--bronze);
+}
+
+/* ── CTA im Daten-Container ── */
+.daten-main .cta-section {
+  max-width: none;
+  margin: 2.75rem 0 1rem;
+  padding: 0;
+}
+
+/* ── Hub-Ansichten ── */
+.hub-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 1rem;
+  margin: 1.5rem 0 2.5rem;
+}
+
+.hub-karte {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  padding: 1.25rem 1.35rem;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  text-decoration: none;
+  color: var(--ink);
+  transition: border-color 180ms var(--ease-out);
+}
+
+.hub-karte:hover {
+  border-color: var(--bronze);
+}
+
+.hub-karte-titel {
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+  color: var(--ink);
+}
+
+.hub-karte-meta {
+  font-size: 0.84rem;
+  color: var(--ink-3);
+}
+
+.hub-liste {
+  list-style: none;
+  padding: 0;
+  margin: 0.75rem 0 2rem;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 0.65rem;
+}
+
+.hub-liste a {
+  display: block;
+  padding: 0.75rem 1rem;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  color: var(--ink);
+  text-decoration: none;
+  font-size: 0.9rem;
+  transition: border-color 180ms var(--ease-out), color 180ms var(--ease-out);
+}
+
+.hub-liste a:hover {
+  border-color: var(--bronze);
+  color: var(--bronze);
+}
+
+.hub-leer {
+  padding: 1.25rem 1.4rem;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  color: var(--ink-3);
+  font-size: 0.94rem;
+}
+
+@media (max-width: 720px) {
+  .daten-main {
+    padding: 5.5rem 1rem 2.5rem;
+  }
+
+  .icd-block,
+  .quellen-box,
+  .tldr {
+    padding: 1.1rem 1.15rem;
+  }
+
+  .daten-main .table-container th,
+  .daten-main .table-container td {
+    padding: 0.65rem 0.75rem;
+    font-size: 0.84rem;
+  }
+}

@@ -124,3 +124,4 @@ Disallow: /login.html
 Disallow: /supabase-config.js
 
 Sitemap: https://praxura.de/sitemap.xml
+Sitemap: https://praxura.de/sitemap-daten.xml

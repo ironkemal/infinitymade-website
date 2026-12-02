@@ -1,0 +1,105 @@
+name: Daten-Seiten Tagesfreigabe
+
+on:
+  schedule:
+    - cron: '17 6 * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: daten-seiten
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  freigabe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Tagesfreigabe ausführen, committen und pushen
+        id: freigabe
+        run: |
+          set -euo pipefail
+          git config user.name "praxura-daten"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          for versuch in 1 2 3; do
+            git pull --quiet --rebase origin main
+            node tools/daten-seiten/freigabe.mjs
+            DATUM=$(node -p 'JSON.parse(require("fs").readFileSync("tools/daten-seiten/_lauf.json","utf8")).datum')
+            NEU_ANZAHL=$(node -p 'JSON.parse(require("fs").readFileSync("tools/daten-seiten/_lauf.json","utf8")).neu.length')
+            git add daten sitemap-daten.xml tools/daten-seiten/freigabe.json
+            if git diff --cached --quiet; then
+              echo "gepushed=false" >> "$GITHUB_OUTPUT"
+              echo "neu_anzahl=${NEU_ANZAHL}" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            git commit --quiet \
+              -m "chore(daten): Tagesfreigabe ${DATUM} — ${NEU_ANZAHL} Seiten" \
+              -m "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
+            if git push --quiet; then
+              echo "gepushed=true" >> "$GITHUB_OUTPUT"
+              echo "neu_anzahl=${NEU_ANZAHL}" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            git reset --quiet --hard HEAD~1
+            git clean -fd -- daten/
+          done
+          exit 1
+
+      - name: Auf Vercel-Deploy warten
+        if: steps.freigabe.outputs.gepushed == 'true' && steps.freigabe.outputs.neu_anzahl != '0'
+        run: sleep 120
+
+      - name: Neue URLs per IndexNow melden
+        id: indexnow
+        if: steps.freigabe.outputs.gepushed == 'true' && steps.freigabe.outputs.neu_anzahl != '0'
+        continue-on-error: true
+        run: |
+          set -euo pipefail
+          mapfile -t URLS < <(node -e 'const l = JSON.parse(require("fs").readFileSync("tools/daten-seiten/_lauf.json","utf8")); for (const u of l.neu || []) console.log(u);')
+          if [ "${#URLS[@]}" -eq 0 ]; then
+            exit 0
+          fi
+          node tools/indexnow.mjs "${URLS[@]}"
+
+      - name: Telegram-Bericht senden
+        if: always()
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          INDEXNOW_OUTCOME: ${{ steps.indexnow.outcome }}
+          FREIGABE_OUTCOME: ${{ steps.freigabe.outcome }}
+        run: |
+          set -euo pipefail
+          if [ -z "${TELEGRAM_BOT_TOKEN:-}" ] || [ -z "${TELEGRAM_CHAT_ID:-}" ]; then
+            echo "Telegram-Secrets nicht gesetzt — Bericht übersprungen."
+            exit 0
+          fi
+          TEXT=$(node -e '
+            const fs = require("fs");
+            const idxMap = { success: "ok", failure: "fehler", skipped: "übersprungen" };
+            const idxStatus = idxMap[process.env.INDEXNOW_OUTCOME] || process.env.INDEXNOW_OUTCOME || "übersprungen";
+            const pfad = "tools/daten-seiten/_lauf.json";
+            if (!fs.existsSync(pfad)) {
+              console.log(`Praxura Daten-Seiten: Lauf fehlgeschlagen (${process.env.FREIGABE_OUTCOME || "fehler"}); IndexNow: ${idxStatus}`);
+              process.exit(0);
+            }
+            const l = JSON.parse(fs.readFileSync(pfad, "utf8"));
+            const rest = Object.entries(l.rest || {}).map(([k, v]) => `${k}=${v}`).join(", ");
+            const stop = (l.gestoppt || []).length ? l.gestoppt.join(", ") : "keine";
+            console.log(`Praxura Daten-Seiten ${l.datum}: ${(l.neu || []).length} neu, ${l.gesamt_frei} online, Rest: ${rest}; gestoppt: ${stop}; IndexNow: ${idxStatus}`);
+          ')
+          curl -fsS -X POST "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage" \
+            --data-urlencode "chat_id=${TELEGRAM_CHAT_ID}" \
+            --data-urlencode "text=${TEXT}" > /dev/null
