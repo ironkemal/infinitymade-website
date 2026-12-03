@@ -3,7 +3,24 @@ import { setzeDmrzKnopf } from './rechnung-dmrz.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createClient } from '@supabase/supabase-js';
-import { terminAuswahlLaden, leererEditorZustand, terminLeistungen, terminBeschriftung, preisAusService, pruefeZuzahlungsBezug } from './rechnung-editor.js';
+import { aggregateInvLines, terminAuswahlLaden, leererEditorZustand, terminLeistungen, terminBeschriftung, preisAusService, pruefeZuzahlungsBezug } from './rechnung-editor.js';
+import { berechneSteuer, leistungszeitraum } from './rechnung-steuer.js';
+
+test('Speichern und erneutes Zusammenfassen erhalten Steuer, Leistungsdatum und Herkunft', () => {
+  const kosmetisch = { title: 'Behandlung', unit_price: 119, ust_satz: 19, ust_grund: null, leistungsdatum: '2026-12-01', service_id: 'svc-a', quantity: 1 };
+  const medizinisch = { ...kosmetisch, ust_satz: 0, ust_grund: '4_14a' };
+  const zweiterTag = { ...kosmetisch, leistungsdatum: '2026-12-02' };
+  const andererService = { ...kosmetisch, service_id: 'svc-b' };
+  const wiederholung = Object.fromEntries(Object.entries(kosmetisch).reverse());
+  const positionen = [kosmetisch, medizinisch, zweiterTag, andererService, wiederholung];
+  const gespeichert = aggregateInvLines(positionen);
+  assert.deepEqual(gespeichert, [{ ...kosmetisch, quantity: 2 }, medizinisch, zweiterTag, andererService]);
+  assert.equal(kosmetisch.quantity, 1);
+  assert.deepEqual(aggregateInvLines(gespeichert), gespeichert);
+  assert.deepEqual(berechneSteuer(gespeichert), berechneSteuer(positionen));
+  assert.equal(berechneSteuer(gespeichert).steuer, 76);
+  assert.deepEqual(leistungszeitraum(gespeichert), { von: '2026-12-01', bis: '2026-12-02', gleich: false });
+});
 
 // Pinnt die Auslassung, die den Versichertentyp-Leck verursacht hat
 // (Ops-Meldung, 09.09.2026): nach einer Privatrechnung blieb
@@ -413,4 +430,19 @@ test('P2-2b: Zuzahlung nur mit tatsächlich zugeordnetem GKV-Rezept', async()=>{
   for(const art of ['privat','selbstzahler','bg']) assert.match(await pruefeZuzahlungsBezug({supabase:sb(art),rezeptId:'rx',invoiceType:'gkv',betrag:10}),/GKV/);
   assert.equal(await pruefeZuzahlungsBezug({supabase:sb('gkv'),rezeptId:'rx',invoiceType:'gkv',betrag:10}),null);
   assert.equal(await pruefeZuzahlungsBezug({supabase:sb('privat'),rezeptId:null,invoiceType:'privat',betrag:10}),null);
+});
+
+test('GKV-Entwurf prüft Befreiung, Kassierstempel und hinterlegtes Soll in Cent', async () => {
+  const pruefen = (rezept, betrag) => {
+    const sb = { from: () => ({ select() { return this; }, eq() { return this; },
+      maybeSingle: async () => ({ data: { rezeptart: 'gkv', ...rezept } }) }) };
+    return pruefeZuzahlungsBezug({ supabase: sb, rezeptId: 'rx', invoiceType: 'gkv', betrag });
+  };
+  assert.match(await pruefen({ zuzahlung_befreit: true }, 12), /befreit/);
+  assert.equal(await pruefen({ zuzahlung_befreit: true }, 0), null);
+  assert.match(await pruefen({ zuzahlung_kassiert_am: '2026-11-30' }, 12), /bereits kassiert/);
+  assert.match(await pruefen({ zuzahlung_eur: 0 }, 12), /weicht/);
+  assert.match(await pruefen({ zuzahlung_eur: '12.29' }, 12.30), /weicht/);
+  assert.equal(await pruefen({ zuzahlung_eur: '12.30' }, 12.2999999999), null);
+  assert.equal(await pruefen({ zuzahlung_eur: null }, 12), null);
 });

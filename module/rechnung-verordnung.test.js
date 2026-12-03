@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { verordnungenLaden, verordnungenRendern, verordnungAuswahl, verordnungenZuruecksetzen } from './rechnung-verordnung.js';
+import { verordnungenLaden, verordnungenRendern, verordnungAuswahl, verordnungenZuruecksetzen, verordnungVormerken } from './rechnung-verordnung.js';
 
 // Minimaler DOM-Stub — genug für verordnungenRendern (createElement/appendChild/
 // addEventListener/dataset/style/setAttribute), kein jsdom im Projekt.
@@ -161,6 +161,8 @@ test('verordnungenRendern: Behandlung ohne Termin bleibt ungehakt, auch bei "all
   assert.equal(subCb2.checked, false);
 
   const auswahl = verordnungAuswahl();
+  assert.equal(auswahl.prescriptionId, liste[0].id);
+  assert.equal(auswahl.invoiceType, 'gkv');
   assert.equal(auswahl.zeilen.length, 1);
   assert.equal(auswahl.zeilen[0].unit_price, 27.5);
 });
@@ -329,4 +331,23 @@ test('Privat/BG mit übergebenen Leistungen: Preis aus der eigenen Leistung, nic
   assert.match(ohne.hinweis, /kein Privatpreis/);
   const kasse = (await verordnungenLaden(sb('kassen'), { ...OPTS, katalogPodo: KATALOG_GROSS, services: eigene }))[0].behandlungen[0];
   assert.equal(kasse.zeilen[0].unit_price, 51.92, 'Kasse behält den Katalogpreis');
+});
+
+test('Übergabe aus Physio übernimmt nur Sitzungen und Zahler des ausgewählten Rezepts', () => {
+  const rezepte = ['gkv', 'privat'].map(typ => ({
+    id: typ, titel: typ, rezeptart: typ, quelle: 'physio', einheiten: 1, gesamt: 50,
+    behandlungen: [{ id: 's-' + typ, betrag: 50, zeilen: [{ title: typ, unit_price: 50 }] }],
+  }));
+  global.document = fakeDocument();
+  let gemeldet;
+  verordnungenRendern(fakeElement(), rezepte, {
+    escapeHtml: String, formatEur: String, onAuswahl: () => { gemeldet = verordnungAuswahl(); },
+  });
+  assert.equal(verordnungVormerken('fehlt', [], { auswahlMelden: true }), false);
+  assert.equal(gemeldet, undefined);
+  assert.equal(verordnungVormerken('privat', [], { auswahlMelden: true }), true);
+  assert.equal(gemeldet.prescriptionId, 'privat');
+  assert.equal(gemeldet.invoiceType, 'privat');
+  assert.deepEqual(gemeldet.zeilen, [{ title: 'privat', unit_price: 50 }]);
+  verordnungenZuruecksetzen();
 });

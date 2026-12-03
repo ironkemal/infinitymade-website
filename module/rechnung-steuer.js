@@ -52,7 +52,7 @@ export const TAX_EXEMPT_OPTIONS = {
 export const TAX_EXEMPT_HINTS = {
   '§4nr14a': 'Für Physio-, Logo-, Ergo- und Podologiepraxen — heilkundliche Leistungen.',
   '§4nr14b': 'Für Kliniken und stationäre Einrichtungen.',
-  '§19':     'Gilt, wenn Jahresumsatz unter 22.000 € (Vorjahr) liegt.',
+  '§19':     'Für Praxen, die die Kleinunternehmerregelung anwenden.',
   '19pct':   'Auf der Rechnung erscheint kein Steuerhinweis.',
   'custom':  'Freitext — genau so auf der Rechnung gedruckt.',
 };
@@ -298,7 +298,7 @@ export function mountLeistungsart({ profile, vorschlag, getLines, onChange }) {
     if (hint) {
       hint.textContent = klein ? ''
         : gewaehlt === 'kosmetisch'
-          ? `→ ${USt_REGELSATZ} % USt werden berechnet`
+          ? `${USt_REGELSATZ} % USt sind im Preis enthalten.`
           : '→ steuerfrei nach § 4 Nr. 14a UStG';
     }
     onChange?.(zeilen);

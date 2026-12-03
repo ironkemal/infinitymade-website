@@ -1411,10 +1411,22 @@
             <p class="preflight-check-item warning" role="status" id="invEditorPraxisHinweis" hidden></p>
             <div class="card" style="margin-bottom:16px;">
               <div class="form-group">
-                <label class="form-label">Patient wählen<span id="invTypeBadge" style="display:none;"></span></label>
+                <label class="form-label" for="invPatientSelect">Patient wählen</label>
                 <select class="form-select" id="invPatientSelect">
                   <option value="">-- Patient auswählen --</option>
                 </select>
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="invZahlerSelect">Abrechnung als</label>
+                <select class="form-select" id="invZahlerSelect" aria-describedby="invZahlerHinweis" disabled>
+                  <option value="">Bitte Rechnungsart wählen</option>
+                  <option value="selbstzahler">Selbstzahlerrechnung</option>
+                  <option value="privat">Privatrechnung</option>
+                  <option value="gkv">GKV-Zuzahlung</option>
+                  <option value="bg">BG-Rechnung</option>
+                  <option value="zuzahlung" hidden disabled>Zuzahlungsbeleg</option>
+                </select>
+                <small id="invZahlerHinweis" role="status"></small>
               </div>
               <div id="invPatientInfo" style="margin-top:8px;color:var(--text-muted);font-size:13px;"></div>
               <div class="form-group" style="margin-top:12px;" id="invVordWrap" hidden>
@@ -1435,7 +1447,7 @@
                     <tr>
                       <th>Leistung</th>
                       <th style="width:80px;">Anz.</th>
-                      <th style="width:100px;">Einzelpreis (€)</th>
+                      <th style="width:100px;">Einzelpreis brutto (€)</th>
                       <th style="width:100px;">Gesamt (€)</th>
                       <th style="width:40px;"></th>
                     </tr>
@@ -1470,8 +1482,11 @@
                   <span id="invKasseDisplay">0,00 €</span>
                 </div>
                 </div>
-                <div class="inv-total-row inv-grand">
-                  <span>Zu zahlen (Patient)</span>
+                <div id="invSteuerZeile" hidden>
+                  <div class="inv-total-row"><span>Enthaltene Umsatzsteuer</span><span id="invSteuerBetrag"></span></div>
+                </div>
+                <div class="inv-total-row inv-grand" aria-live="polite">
+                  <span id="invZahlbetragLabel">Rechnungsbetrag</span>
                   <span id="invTotalPatient">0,00 €</span>
                 </div>
               </div>
@@ -1489,7 +1504,7 @@
                 <label class="form-label" data-i18n="inv_art_label">Art der Leistung</label>
                 <div style="display:flex;gap:16px;align-items:center;flex-wrap:wrap;">
                   <label style="display:flex;align-items:center;gap:6px;cursor:pointer;">
-                    <input type="radio" name="invLeistungsart" value="medizinisch" checked />
+                    <input type="radio" name="invLeistungsart" value="medizinisch" />
                     <span data-i18n="inv_art_med">Medizinisch (Heilbehandlung)</span>
                   </label>
                   <label style="display:flex;align-items:center;gap:6px;cursor:pointer;">
@@ -6174,7 +6189,7 @@
     </div>
   </div>
 
-  <script type="module" src="dashboard.js?v=20261202notizen1"></script>
+  <script type="module" src="dashboard.js?v=20261203rechnung1"></script>
 </body>
 
 </html>

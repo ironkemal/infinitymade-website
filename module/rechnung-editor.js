@@ -6,7 +6,7 @@
  */
 
 import { istKasse } from './rezeptart.js?v=20261006a';
-import { verordnungenZuruecksetzen } from './rechnung-verordnung.js?v=20261010zc';
+import { verordnungenZuruecksetzen } from './rechnung-verordnung.js?v=20261203rechnung1';
 import { preisAusService } from './rechnung-bruecke.js?v=20261010zc';
 
 /**
@@ -284,8 +284,8 @@ export function baueLeistungszeile(line, idx, { ownerServices, escapeHtml, forma
 }
 
 /**
- * Fasst Rechnungszeilen mit gleichem Titel und gleichem Einzelpreis zusammen.
- * Zeilen gleichen Titels aber unterschiedlicher Preise bleiben getrennt.
+ * Summiert Mengen nur für identische Positionen. Steuer, Leistungsdatum und
+ * Herkunft bleiben für den gespeicherten Beleg und den Ausdruck erhalten.
  *
  * Umzug aus dashboard.js — wird von rechnung-druck.js als übergebene
  * Abhängigkeit genutzt und muss daher exportiert sein.
@@ -295,19 +295,17 @@ export function baueLeistungszeile(line, idx, { ownerServices, escapeHtml, forma
  */
 export function aggregateInvLines(lines) {
   const groups = new Map();
-  const order = [];
   for (const l of lines || []) {
-    const title = (l.title || '').trim();
-    const price = parseFloat(l.unit_price) || 0;
-    const qty = parseFloat(l.quantity) || 1;
-    const key = `${title}::${price.toFixed(2)}`;
+    const { quantity, ...position } = l;
+    position.title = (position.title || '').trim();
+    position.unit_price = parseFloat(position.unit_price) || 0;
+    const key = JSON.stringify(Object.keys(position).sort().map(k => [k, position[k]]));
     if (!groups.has(key)) {
-      groups.set(key, { title, unit_price: price, quantity: 0 });
-      order.push(key);
+      groups.set(key, { ...position, quantity: 0 });
     }
-    groups.get(key).quantity += qty;
+    groups.get(key).quantity += parseFloat(quantity) || 1;
   }
-  return order.map(k => groups.get(k));
+  return Array.from(groups.values());
 }
 
 /**
@@ -340,7 +338,36 @@ export function leererEditorZustand() {
 export async function pruefeZuzahlungsBezug({ supabase, rezeptId, invoiceType, betrag }) {
   if (!(betrag > 0) || ['privat', 'selbstzahler', 'bg'].includes(invoiceType)) return null;
   if (!rezeptId) return 'Zuzahlung erfordert eine zugeordnete GKV-Verordnung. Bitte zuerst die Verordnung wählen.';
-  const { data, error } = await supabase.from('prescriptions').select('rezeptart').eq('id', rezeptId).maybeSingle();
+  const { data, error } = await supabase.from('prescriptions')
+    .select('rezeptart,zuzahlung_befreit,zuzahlung_kassiert_am,zuzahlung_eur')
+    .eq('id', rezeptId).maybeSingle();
   if (error || !data) return 'GKV-Verordnung konnte nicht geprüft werden. Bitte erneut versuchen.';
-  return istKasse(data.rezeptart) ? null : 'Zuzahlung ist nur bei einer GKV-Verordnung möglich.';
+  if (!istKasse(data.rezeptart)) return 'Zuzahlung ist nur bei einer GKV-Verordnung möglich.';
+  if (data.zuzahlung_befreit) return 'Die Verordnung ist zuzahlungsbefreit. Bitte Eigenanteil und Kassenzuzahlung auf 0 setzen.';
+  if (data.zuzahlung_kassiert_am) return 'Für diese Verordnung wurde bereits kassiert. Bitte den Zahlungsstand am Rezept prüfen.';
+  // Ältere Rezepte können noch kein hinterlegtes Soll haben. Eine gespeicherte 0 ist ein bekanntes Soll.
+  if (data.zuzahlung_eur != null && Math.round(Number(data.zuzahlung_eur) * 100) !== Math.round(betrag * 100)) {
+    return 'Der Zahlbetrag weicht von der hinterlegten Zuzahlung ab. Bitte den Betrag am Rezept prüfen.';
+  }
+  return null;
+}
+
+/** Markierte Einzeltermine mit dem Preis der gewählten Rechnungsart übernehmen. */
+export function gewaehlteTerminpositionen(container, termine, leistungen, typ, gkvPreise) {
+  const gewaehlt = Array.from(container.querySelectorAll('input[type="checkbox"]:checked'))
+    .map(cb => termine.find(b => b.id === cb.dataset.bid)).filter(Boolean);
+  return gewaehlt.flatMap(terminLeistungen).map(zeile => {
+    const leistung = leistungen.find(s => s.title === zeile.title);
+    const tarif = typ === 'gkv' && leistung?.gkv_position_nr && gkvPreise?.[leistung.gkv_position_nr];
+    return { ...zeile, unit_price: tarif || zeile.unit_price };
+  });
+}
+
+export function zeigeRechnungsQuellen(verordnungen, termine) {
+  const info = document.getElementById('invPatientInfo');
+  if (!info) return;
+  const teile = [];
+  if (verordnungen) teile.push(verordnungen + ' Verordnung(en)');
+  if (termine) teile.push(termine + ' Termin(e)');
+  info.textContent = teile.length ? teile.join(', ') + ' gefunden.' : 'Keine Verordnung hinterlegt.';
 }

@@ -1,4 +1,7 @@
 import { setzeDmrzKnopf } from './rechnung-dmrz.js';
+import { ergaenzePositionssteuer, rechnungsartFehler } from './rechnung-editor-betraege.js';
+import { aggregateInvLines } from './rechnung-editor.js';
+import { berechneSteuer, steuerStatusVon, TAX_EXEMPT_OPTIONS } from './rechnung-steuer.js';
 import { rechnungsSummen } from './rechnung-summen.js';
 import test, { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
@@ -204,7 +207,7 @@ function createTestEnvironment(customMocks = {}) {
     invLines: customMocks.invLines !== undefined
       ? customMocks.invLines
       : [{ name: 'Physiotherapie', quantity: 2, unit_price: 35.5 }],
-    invPatientInsuranceType: customMocks.invPatientInsuranceType || 'gesetzlich',
+    invPatientInsuranceType: 'invPatientInsuranceType' in customMocks ? customMocks.invPatientInsuranceType : 'privat',
     invPrescriptionId: customMocks.invPrescriptionId || null,
     invVerordnungId: customMocks.invVerordnungId || null,
     invBehandlungIds: customMocks.invBehandlungIds || ['beh-101'],
@@ -214,22 +217,18 @@ function createTestEnvironment(customMocks = {}) {
     },
     API: 'https://api.praxura.synthetic',
     kassiereZuzahlung() {},
-    aggregateInvLines: customMocks.aggregateInvLines || ((lines) => lines.slice()),
+    aggregateInvLines, ergaenzePositionssteuer, rechnungsartFehler,
+    openInvEditor: { _session: 1 },
+    mitGesperrtemRechnungseditor: speichern => speichern(),
     renderInvLines() {},
     calcInvTotals() {},
     getOwnerId: () => 'owner-synthetic-uuid',
-    steuerStatusVon: () => 'befreit',
-    berechneSteuer: (lines, status) => ({
-      netto: 71,
-      steuer: 0,
-      brutto: 71,
-      tax_summary: { steuer: 0, details: [] }
-    }),
+    steuerStatusVon, berechneSteuer,
     leistungszeitraum: () => ({ von: '2026-10-01', bis: '2026-10-04' }),
     // KHS M2: festgeschriebene Rechnungen schreiben nur noch erlaubte Spalten (module/rechnung-festschreibung.js)
     payloadFuerUpdate: (payload) => payload,
     // 0075: Aussteller/Empfänger-Snapshot (module/rechnung-snapshot.js) — hier nur die Verdrahtung
-    ownerProfile: null,
+    ownerProfile: customMocks.ownerProfile || null,
     rechnungSnapshotsGeprueft: customMocks.rechnungSnapshotsGeprueft || (async (_sb, q) => ({ aussteller_snapshot: { v: 1, quelle: q.profil === null ? 'leer' : 'profil' }, empfaenger_snapshot: { v: 1, art: 'patient', patientId: q.patientId } })),
     showConfirmModal: async () => true,
     rechnungsSummen,

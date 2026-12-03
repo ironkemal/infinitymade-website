@@ -85,13 +85,14 @@ import { korrekturAusPanel, KORREKTUR_KNOPF } from './module/zuzahlung-korrektur
 import { fuelleBelegPositionen } from './module/rechnung-druck.js?v=20261117p33';
 import { oeffneBelegDruck, abrechnungsprofilCacheLeeren, fehlendePflichtangaben } from './module/beleg-druck.js?v=20261021zd';
 import { druckenMenueHtml, verdrahteDruckenMenue, oeffneRechnungZurVerordnung, bgSperreBeimSpeichern } from './module/rechnung-zur-verordnung.js?v=20261010zc';
-import { leereTerminAuswahl, baueLeistungszeile, aggregateInvLines, terminAuswahlLaden, leererEditorZustand, terminLeistungen, terminBeschriftung, pruefeZuzahlungsBezug } from './module/rechnung-editor.js?v=20261202p5';
-import { verordnungenLaden, verordnungenRendern, verordnungAuswahl, verordnungAuswahlLeeren, verordnungVormerken } from './module/rechnung-verordnung.js?v=20261010zc';
+import { leereTerminAuswahl, baueLeistungszeile, aggregateInvLines, terminAuswahlLaden, leererEditorZustand, gewaehlteTerminpositionen, zeigeRechnungsQuellen, terminBeschriftung, pruefeZuzahlungsBezug } from './module/rechnung-editor.js?v=20261203rechnung1';
+import { verordnungenLaden, verordnungenRendern, verordnungAuswahl, verordnungAuswahlLeeren, verordnungVormerken } from './module/rechnung-verordnung.js?v=20261203rechnung1';
 import { waehleLeistung } from './module/rechnung-leistung-picker.js?v=20260815b';
 import { katalogNachladen, leistungsOptionen } from './module/leistungskatalog.js?v=20261119physio';
 import { zahlartLabel as zahlartLabelBase, zahlartChipsHtml } from './module/zahlarten.js?v=20260910';
-import { initTaxExemptDropdown, getTaxExemptValue, berechneSteuer, steuerhinweisText, steuerStatusVon, leistungszeitraum, leistungsartVorschlag, mountLeistungsart, editorLeistungsartVorschlag } from './module/rechnung-steuer.js?v=20261117c2';
-import { behandlungenVerknuepfen, starteRechnungAusVerordnung } from './module/rechnung-bruecke.js?v=20261010zc';
+import { aktualisiereLeistungsart, ergaenzePositionssteuer, mitGesperrtemRechnungseditor, rechnungsartFehler, zeigeEditorBetraege } from './module/rechnung-editor-betraege.js?v=20261203rechnung1';
+import { initTaxExemptDropdown, getTaxExemptValue, berechneSteuer, steuerhinweisText, steuerStatusVon, leistungszeitraum, leistungsartVorschlag } from './module/rechnung-steuer.js?v=20261203rechnung1';
+import { behandlungenVerknuepfen, starteRechnungAusVerordnung, istPrivatRezeptart, zahlertypAusRezeptart } from './module/rechnung-bruecke.js?v=20261010zc';
 import { oeffneBefreiungsFormular, verdrahteZuzahlungsbefreitCheckbox } from './module/zuzahlung-befreiung.js?v=20261123a';
 import { zeigeSitzungsSeiten, verdrahteSitzungsUmschalter } from './module/sitzungen-ansicht.js?v=20260919';
 import { findePosition as findeRxPosition, ermittleGeldstand, verdrahteGeldzeile } from './module/rezeptinfo-geld.js?v=20261115v703';
@@ -6184,19 +6185,17 @@ async function proceedToRechnungForPhysio({ patientId, patientName }) {
       return;
     }
     await openInvEditor(null);
-    invPrescriptionId = prescriptionId;
-
     const sel = document.getElementById('invPatientSelect');
     if (sel) {
       sel.value = patientId;
-      sel.dispatchEvent(new Event('change'));
+      await sel.onchange?.({ target: sel });
     }
-
-    // Wait for bookings to populate, then check them all
-    await new Promise(r => setTimeout(r, 600));
-    const checks = document.querySelectorAll('#invBookingChecks input[type="checkbox"]');
-    checks.forEach(cb => { cb.checked = true; });
-    if (checks.length) checks[0].dispatchEvent(new Event('change'));
+    // Nur erbrachte Leistungen dieser Verordnung übernehmen.
+    if (!prescriptionId || !verordnungVormerken(prescriptionId, [], { auswahlMelden: true })) {
+      showToast('Bitte die abzurechnenden Leistungen auswählen.', 'info');
+      window._physioFlow = null;
+      return;
+    }
 
     // Inject Blanko bonus (PD + Mehraufwand) if applicable
     if (isBlanko) {
@@ -12179,7 +12178,7 @@ function formatEur(n) {
 async function loadRechnungen() {
   const ownerId = getOwnerId();
   const { data, error } = await bizScope(supabase.from('invoices')
-    .select('*, rx1:prescriptions!invoices_prescription_id_fkey ( rezept_typ, status, dmrz_exported_at, heilmittel ), rx2:prescriptions!invoices_verordnung_id_fkey ( rezept_typ, status, dmrz_exported_at, heilmittel )')
+    .select('*, rx1:prescriptions!invoices_prescription_id_fkey ( rezept_typ, rezeptart, status, dmrz_exported_at, heilmittel ), rx2:prescriptions!invoices_verordnung_id_fkey ( rezept_typ, rezeptart, status, dmrz_exported_at, heilmittel )')
     .eq('owner_id', ownerId).order('created_at', { ascending: false }), 'finance');
   if (error) { console.error('[invoices]', error); return null; } // V2.09b: null = Fehler, Suche nutzt nie den alten Cache
   invListCache = (data || []).map(inv => ({ ...inv, prescriptions: inv.rx1 || inv.rx2 || null }));
@@ -12250,51 +12249,19 @@ function renderInvLines() {
   });
 }
 
-function updateInvForInsuranceType() {
-  const isGkv = invPatientInsuranceType === 'gkv';
-  const isPrivat = ['privat', 'selbstzahler', 'bg'].includes(invPatientInsuranceType);   // bg: Rechnung an den UV-Träger, kein Zuzahlungsabzug (KHS M2.2)
-
-  // Zuzahlung section: visible for GKV, hidden for Privat
-  const zuzRow = document.getElementById('invZuzahlungRow');
-  if (zuzRow) { zuzRow.style.display = isPrivat ? 'none' : ''; const bezug = !!(invPrescriptionId || invVerordnungId || verordnungAuswahl().prescriptionId); zuzRow.title = bezug ? '' : 'Zuzahlung erst mit zugeordneter GKV-Verordnung möglich.'; zuzRow.querySelectorAll('input').forEach(el => { el.disabled = !bezug && !(Number(el.value) > 0); }); }   // Altbeleg mit Betrag ohne Rezept: auf 0 korrigierbar (Review 17.11.)
-
-  // USt-Wahl nur ausserhalb der GKV: eine Kassenzuzahlung wirft die Frage nicht auf.
-  const artWrap = document.getElementById('invLeistungsartWrap');
-  if (artWrap) artWrap.hidden = isGkv;
-  if (!isGkv) {
-    mountLeistungsart({
-      profile: currentProfile,
-      vorschlag: editorLeistungsartVorschlag({ gewaehlt: artWrap.querySelector('input[name="invLeistungsart"]:checked')?.value, zeilen: invLines, hatVerordnung: !!(invVerordnungId || invPrescriptionId || verordnungAuswahl().prescriptionId) }),
-      getLines: () => invLines,
-      onChange: (zeilen) => { invLines = zeilen; },
-    });
-  }
-
-  // Invoice type badge/label
-  const typeBadge = document.getElementById('invTypeBadge');
-  if (typeBadge) {
-    if (isGkv) {
-      typeBadge.textContent = 'GKV-Rechnung';
-      typeBadge.style.cssText = 'display:inline-block;font-size:11px;font-weight:600;padding:2px 8px;border-radius:10px;background:rgba(59,130,246,0.15);color:#60a5fa;border:1px solid rgba(59,130,246,0.3);margin-left:8px;';
-    } else if (isPrivat) {
-      typeBadge.textContent = invPatientInsuranceType === 'bg' ? 'BG-Rechnung' : invPatientInsuranceType === 'selbstzahler' ? 'Selbstzahler-Rechnung' : 'Privatrechnung';
-      typeBadge.style.cssText = 'display:inline-block;font-size:11px;font-weight:600;padding:2px 8px;border-radius:10px;background:rgba(177,137,27,0.15);color:#b1891b;border:1px solid rgba(177,137,27,0.3);margin-left:8px;';
-    } else {
-      typeBadge.textContent = '';
-      typeBadge.style.display = 'none';
-    }
-  }
-
+function updateInvForInsuranceType(zuruecksetzen = false) {
+  aktualisiereLeistungsart({
+    typ: invPatientInsuranceType, profil: ownerProfile || currentProfile, rezeptId: invPrescriptionId || invVerordnungId || verordnungAuswahl().prescriptionId,
+    zuruecksetzen, getLines: () => invLines, onChange: zeilen => { invLines = zeilen; calcInvTotals(); },
+  });
   calcInvTotals();
 }
 
 function calcInvTotals() {
-  // Eine Stelle für Editor UND Speichern: module/rechnung-summen.js (Privat/Selbstzahler/BG ohne Zuzahlungsabzug).
-  const r = rechnungsSummen(invLines, invPatientInsuranceType, document.getElementById('invEigenPct').value, document.getElementById('invKasse').value, { mitRezept: !!(invPrescriptionId || invVerordnungId || verordnungAuswahl().prescriptionId) });
-  document.getElementById('invSubtotal').textContent = formatEur(r.sub); const zuzZeile = document.getElementById('invZuzahlungRow'); if (zuzZeile) zuzZeile.style.display = r.zuzahlungAktiv ? '' : 'none'; // ohne GKV-Verordnung oder Leistung keine Zuzahlungszeilen (18.11.)
-  document.getElementById('invEigenEur').textContent = formatEur(r.eigenEur);
-  document.getElementById('invKasseDisplay').textContent = formatEur(r.kasse);
-  document.getElementById('invTotalPatient').textContent = formatEur(r.total);
+  const wrap = document.getElementById('invLeistungsartWrap');
+  if (!wrap.hidden) invLines = ergaenzePositionssteuer(invLines, wrap.querySelector('input:checked')?.value);
+  zeigeEditorBetraege({ typ: invPatientInsuranceType, zeilen: invLines, profil: ownerProfile || currentProfile, patientId: invPatientId,
+    rezeptId: invPrescriptionId || invVerordnungId || verordnungAuswahl().prescriptionId, rezeptPositionen: verordnungAuswahl().anzahl, formatEur });
 }
 
 function resetInvEditor() {
@@ -12309,7 +12276,7 @@ function resetInvEditor() {
   const dmrzBtn = document.getElementById('invDmrzBtn');
   if (dmrzBtn) dmrzBtn.disabled = true;
   window._currentInvoiceId = null; setzeSpeichernText(document.getElementById('invSaveBtn'), false);
-  calcInvTotals();
+  updateInvForInsuranceType(true);
 }
 
 async function openInvEditor(invoiceId) {
@@ -12326,7 +12293,8 @@ async function openInvEditor(invoiceId) {
       document.getElementById('invNotes').value = inv.notes || ''; document.getElementById('invPrintBtn').disabled = false;
       const dmrzBtn = document.getElementById('invDmrzBtn'); setzeDmrzKnopf(dmrzBtn, inv);
       window._currentInvoiceId = inv.id; setzeSpeichernText(document.getElementById('invSaveBtn'), true);
-      invPatientInsuranceType = inv.invoice_type || null;
+      invPatientInsuranceType = inv.invoice_type || (inv.prescriptions
+        ? (istPrivatRezeptart(inv.prescriptions.rezeptart) ? zahlertypAusRezeptart(inv.prescriptions.rezeptart) : 'gkv') : null);
       renderInvLines(); updateInvForInsuranceType();
     }
     zeigeRechnungsPraxisHinweis('invEditorPraxisHinweis', ownerProfile || currentProfile);
@@ -12344,24 +12312,39 @@ const invoiceSaveGuard = createPendingGuard(() => document.getElementById('invSa
     showToast('Fehler beim Speichern: ' + (err?.message || err), 'error');
 });
 async function saveInvoice() {
-  return await invoiceSaveGuard.call(this, async () => {
+  return await invoiceSaveGuard.call(this, () => mitGesperrtemRechnungseditor(async () => {
     const patientSel = document.getElementById('invPatientSelect');
     const patientId = patientSel.value;
     if (!patientId) { showToast('Bitte wählen Sie einen Patienten aus.', 'error'); return; }
-    if (invLines.length === 0) { showToast('Bitte fügen Sie mindestens eine Leistung hinzu.', 'error'); return; } { const bgSperre = await bgSperreBeimSpeichern({ supabase, invoiceType: invPatientInsuranceType || null, prescriptionId: invPrescriptionId || invVerordnungId || verordnungAuswahl().prescriptionId || null }); if (bgSperre) { showToast(bgSperre, 'error'); return; } }
-    const zuzFehler = await pruefeZuzahlungsBezug({ supabase, rezeptId: invPrescriptionId || invVerordnungId || verordnungAuswahl().prescriptionId, invoiceType: invPatientInsuranceType, betrag: (r0 => r0.kasse + r0.eigenEur)(rechnungsSummen(invLines, invPatientInsuranceType, document.getElementById('invEigenPct').value, document.getElementById('invKasse').value, { mitRezept: !!(invPrescriptionId || invVerordnungId || verordnungAuswahl().prescriptionId) })) }); if (zuzFehler) { showToast(zuzFehler, 'error'); return; } const artWrap = document.getElementById('invLeistungsartWrap'); if (artWrap && !artWrap.hidden && !artWrap.querySelector('input:checked') && artWrap.dataset.steuerBehalten !== '1') { showToast('Bitte medizinische oder kosmetische Leistungsart wählen.', 'error'); return; }
+    if (!invLines.length) { showToast('Bitte fügen Sie mindestens eine Leistung hinzu.', 'error'); return; }
+    const wahl = verordnungAuswahl();
+    const rezeptId = invPrescriptionId || invVerordnungId || wahl.prescriptionId;
+    const bearbeitet = window._currentInvoiceId, sitzung = openInvEditor._session;
+    const nochImEditor = () => openInvEditor._session === sitzung && patientSel.value === patientId;
+    const behandlungIds = [...invBehandlungIds];
+    const bestand = invListCache.find(i => i.id === bearbeitet);
+    const festgeschrieben = !!bestand?.status && bestand.status !== 'draft';
+    const zahlerFehler = rechnungsartFehler(invPatientInsuranceType, rezeptId, verordnungAuswahl().anzahl);
+    if (!festgeschrieben && zahlerFehler) { showToast(zahlerFehler, 'error'); return; }
+    const summen = rechnungsSummen(invLines, invPatientInsuranceType, document.getElementById('invEigenPct').value, document.getElementById('invKasse').value, { mitRezept: !!rezeptId });
+    const artWrap = document.getElementById('invLeistungsartWrap');
+    if (!festgeschrieben && artWrap && !artWrap.hidden) {
+      invLines = ergaenzePositionssteuer(invLines, artWrap.querySelector('input:checked')?.value);
+      if (invLines.some(z => z.ust_satz == null)) { showToast('Bitte medizinische oder kosmetische Leistungsart wählen.', 'error'); return; }
+    }
     invLines = aggregateInvLines(invLines);
     renderInvLines(); calcInvTotals();
-    const { sub: subtotal, eigenPct, eigenEur, kasse, total } = rechnungsSummen(invLines, invPatientInsuranceType, document.getElementById('invEigenPct').value, document.getElementById('invKasse').value, { mitRezept: !!(invPrescriptionId || invVerordnungId || verordnungAuswahl().prescriptionId) });
+    const { sub: subtotal, eigenPct, eigenEur, kasse, total } = summen;
     const ownerId = getOwnerId();
     const patientName = patientSel.options[patientSel.selectedIndex].text;
     // Nummer NICHT hier vergeben: das macht der Trigger set_invoice_nummer()
     // lückenlos je Inhaber (db/README.md Falle 6). Bis 16.08.2026 zählte diese
     // Funktion selbst hoch und vergab bei jedem Speichern eine neue Nummer.
-    const steuerStatus = steuerStatusVon(currentProfile);
+    const praxis = ownerProfile || currentProfile;
+    const steuerStatus = steuerStatusVon(praxis);
     const st = berechneSteuer(invLines, steuerStatus);
     const zeitraum = leistungszeitraum(invLines);
-    const snaps = await rechnungSnapshotsGeprueft(supabase, { profil: ownerProfile || currentProfile, patientId, rezeptId: invPrescriptionId || verordnungAuswahl().prescriptionId || invVerordnungId || null, invoiceType: invPatientInsuranceType || null }, { bestaetige: showConfirmModal }); if (!snaps) return; const payload = {
+    const payload = {
       owner_id: ownerId,
       patient_id: patientId,
       patient_name: patientName,
@@ -12372,7 +12355,7 @@ async function saveInvoice() {
       kassenzuzahlung: kasse,
       total_patient: total,
       status: 'draft',
-      prescription_id: invPrescriptionId || verordnungAuswahl().prescriptionId || null,
+      prescription_id: invVerordnungId ? null : rezeptId || null,
       verordnung_id: invVerordnungId || null,
       notes: [document.getElementById('invNotes').value || null, verordnungAuswahl().notizZeile].filter(Boolean).join('\n') || null,
       invoice_type: invPatientInsuranceType || null,
@@ -12384,9 +12367,9 @@ async function saveInvoice() {
       netto_gesamt: st.netto,
       steuer_gesamt: st.steuer,
       brutto_gesamt: st.brutto,
-      steuerhinweis_text: steuerhinweisText(currentProfile, st.tax_summary),
-      steuernummer_snapshot: currentProfile.steuernummer || null,
-      ust_id_snapshot: currentProfile.ust_id || null, ...snaps, // 0075: Aussteller/Empfänger wie gedruckt (module/rechnung-snapshot.js)
+      steuerhinweis_text: steuerhinweisText(praxis, st.tax_summary),
+      steuernummer_snapshot: praxis.steuernummer || null,
+      ust_id_snapshot: praxis.ust_id || null, // 0075: Aussteller/Empfänger wie gedruckt (module/rechnung-snapshot.js)
       leistung_von: zeitraum.von,
       leistung_bis: zeitraum.bis,
     };
@@ -12394,30 +12377,42 @@ async function saveInvoice() {
     // dieselbe Leistung zweimal mit zwei Nummern in der Tabelle (§ 14c UStG,
     // sobald USt ausgewiesen wird). Festgeschriebene Rechnungen sperrt der
     // Trigger invoice_festschreibung() ohnehin.
-    const bearbeitet = window._currentInvoiceId;
+    if (!festgeschrieben) {
+      const bgFehler = await bgSperreBeimSpeichern({ supabase, invoiceType: payload.invoice_type, prescriptionId: rezeptId });
+      if (bgFehler) { showToast(bgFehler, 'error'); return; }
+      const zuzFehler = await pruefeZuzahlungsBezug({ supabase, rezeptId, invoiceType: payload.invoice_type, betrag: kasse + eigenEur });
+      if (zuzFehler) { showToast(zuzFehler, 'error'); return; }
+      if (!nochImEditor()) return;
+      const snaps = await rechnungSnapshotsGeprueft(supabase, { profil: praxis, patientId, rezeptId, invoiceType: payload.invoice_type }, { bestaetige: showConfirmModal });
+      if (!snaps) return;
+      Object.assign(payload, snaps);
+    }
+    if (!nochImEditor() || window._currentInvoiceId !== bearbeitet) return;
     const { data: inserted, error } = bearbeitet
-      ? await supabase.from('invoices').update(payloadFuerUpdate(payload, invListCache.find(i => i.id === bearbeitet)?.status)).eq('id', bearbeitet).select('id, invoice_number').maybeSingle()
+      ? await supabase.from('invoices').update(festgeschrieben ? { notes: payload.notes } : payloadFuerUpdate(payload, bestand?.status)).eq('id', bearbeitet).select('id, invoice_number').maybeSingle()
       : await supabase.from('invoices').insert(payload).select('id, invoice_number').maybeSingle();
     if (error) { console.error('[invoice save]', error); showToast('Fehler beim Speichern: ' + error.message, 'error'); return; }
     const invoiceNumber = inserted?.invoice_number || '';
     showToast('Rechnung ' + invoiceNumber + (bearbeitet ? ' aktualisiert.' : ' erstellt.'));
-    document.getElementById('invPrintBtn').disabled = false;
-    const dmrzBtn = document.getElementById('invDmrzBtn');
-    setzeDmrzKnopf(dmrzBtn, payload);
-    window._currentInvoiceId = inserted?.id || null; setzeSpeichernText(document.getElementById('invSaveBtn'), !!inserted?.id);
+    if (nochImEditor()) {
+      document.getElementById('invPrintBtn').disabled = false;
+      const dmrzBtn = document.getElementById('invDmrzBtn');
+      setzeDmrzKnopf(dmrzBtn, payload);
+      window._currentInvoiceId = inserted?.id || null; setzeSpeichernText(document.getElementById('invSaveBtn'), !!inserted?.id);
+    }
     // Erst nach erfolgreichem Speichern markieren: schlägt das Speichern fehl,
     // darf keine Sitzung als abgerechnet gelten.
-    if (inserted?.id && invBehandlungIds.length) {
-      const vk = await behandlungenVerknuepfen(supabase, { invoiceId: inserted.id, behandlungIds: invBehandlungIds }); if (vk && !vk.ok) showToast(vk.meldung, 'error');
-      invBehandlungIds = [];
+    if (!festgeschrieben && inserted?.id && behandlungIds.length) {
+      const vk = await behandlungenVerknuepfen(supabase, { invoiceId: inserted.id, behandlungIds }); if (vk && !vk.ok) showToast(vk.meldung, 'error');
+      if (nochImEditor()) invBehandlungIds = [];
     }
     // Zahlungsart abfragen (Ops #271, 08.09.2026) — Verzweigung nach
     // Rezeptbezug liegt in module/rechnung-zahlungseingang.js.
-    if (inserted?.id) {
+    if (!festgeschrieben && nochImEditor() && inserted?.id && total > 0) {
       await zahlungsartNachRechnungAbfragen({
         invoiceId: inserted.id,
-        hatRezeptbezug: !!(invPrescriptionId || invVerordnungId),
-        prescriptionId: invPrescriptionId || null,
+        hatRezeptbezug: payload.invoice_type === 'gkv' && !!rezeptId,
+        prescriptionId: rezeptId || null,
         patientId, patientName,
         supabase, apiBasis: API, profile: currentProfile, showToast,
         kassiere: kassiereZuzahlung,
@@ -12428,9 +12423,10 @@ async function saveInvoice() {
     // Editor schließt nach dem Speichern — vorher blieb er offen und wirkte,
     // als wäre nichts passiert (Ops-Meldung, 09.09.2026). Erst NACH loadRechnungen(),
     // damit openInvView() die Rechnung in invListCache findet.
+    if (!nochImEditor()) return;
     if (inserted?.id) await openInvView(inserted.id);
     else zeigeRechnungsModus('liste');
-  });
+  }));
 }
 function bindInvEvents() {
   document.getElementById('invNewBtn').onclick = () => openInvEditor(null);
@@ -12463,41 +12459,34 @@ function bindInvEvents() {
   };
   let invBookingCache = [];
 
-  // Ein Termin kann mehrere Leistungen tragen (Ops 235) — jede wird eine eigene
-  // Rechnungszeile, mit ihrer Menge. Die Aufteilung macht
-  // `terminLeistungen()` (module/rechnung-editor.js); hier bleibt nur der
-  // GKV-Tarif, der den Privatpreis überschreibt, wenn der Patient gesetzlich
-  // versichert ist.
-  function syncInvLinesFromChecks() {
-    const wrap = document.getElementById('invBookingChecks');
-    if (!wrap) return;
-    const gewaehlt = Array.from(wrap.querySelectorAll('input[type="checkbox"]:checked'))
-      .map(cb => invBookingCache.find(b => b.id === cb.dataset.bid)).filter(Boolean);
-    invLines = gewaehlt.flatMap(terminLeistungen).map(z => {
-      const srv = ownerServices.find(s => (s.title || '') === z.title);
-      const gkvP = invPatientInsuranceType === 'gkv' && typeof GKV_PRICES !== 'undefined'
-        && srv?.gkv_position_nr ? GKV_PRICES[srv.gkv_position_nr] : 0;
-      return { ...z, unit_price: gkvP || z.unit_price };
-    });
-    renderInvLines(); calcInvTotals();
-  }
-
+  document.getElementById('invZahlerSelect').onchange = e => {
+    const typ = e.target.value || null;
+    const rezeptBezug = invVerordnungId || invPrescriptionId || verordnungAuswahl().anzahl;
+    if (rezeptBezug && ['gkv', 'privat', 'selbstzahler', 'bg', 'zuzahlung'].includes(invPatientInsuranceType)) { calcInvTotals(); return; }
+    const andererTarif = (typ === 'gkv') !== (invPatientInsuranceType === 'gkv');
+    if (invLines.length && andererTarif && !rezeptBezug) {
+      e.target.value = invPatientInsuranceType || '';
+      showToast('Für den Tarifwechsel bitte die Positionen entfernen und mit dem passenden Tarif neu wählen.', 'info');
+      return;
+    }
+    invPatientInsuranceType = manuellerZahler = typ;
+    updateInvForInsuranceType(true);
+  };
+  let auswahlVersion = 0, manuellerZahler = null;
   document.getElementById('invPatientSelect').onchange = async (e) => {
-    invPatientId = e.target.value;
+    const version = ++auswahlVersion, session = openInvEditor._session;
+    const patientId = e.target.value;
+    leereTerminAuswahl(); invBookingCache = []; invLines = []; invBehandlungIds = [];
+    invPrescriptionId = null; invVerordnungId = null; invPatientId = patientId;
+    renderInvLines();
     const selectedOpt = e.target.options[e.target.selectedIndex];
-    invPatientInsuranceType = selectedOpt ? (selectedOpt.dataset.insurance || null) : null;
-    updateInvForInsuranceType();
+    invPatientInsuranceType = manuellerZahler = selectedOpt?.dataset.insurance || null;
+    updateInvForInsuranceType(true);
     const bookingWrap = document.getElementById('invBookingWrap');
     const checksWrap = document.getElementById('invBookingChecks');
     const vordWrap = document.getElementById('invVordWrap');
     const vordList = document.getElementById('invVordList');
-    if (!invPatientId) {
-      leereTerminAuswahl(); // leert auch invVordWrap / invVordList
-      invBookingCache = [];
-      invLines = [];
-      renderInvLines(); calcInvTotals();
-      return;
-    }
+    if (!patientId) return;
 
     // ── Verordnungen laden (primärer Weg: Verordnung = Abrechnungseinheit) ───
     // Verordnung und Termine überschreiben invLines vollständig — das ist
@@ -12505,9 +12494,10 @@ function bindInvEvents() {
     // für einen Fehler hält: wer eine Verordnung anhakt, dessen Terminhäkchen
     // werden abgeräumt, und umgekehrt.
     await ensureLeistungskatalog(); const vords = await verordnungenLaden(supabase, {
-      ownerId: getOwnerId(), leadId: invPatientId,
+      ownerId: getOwnerId(), leadId: patientId,
       sector: getSector(), katalogPodo: GKV_LEISTUNGSKATALOG.podologie, services: ownerServices,
     });
+    if (version !== auswahlVersion || session !== openInvEditor._session) return;
     if (vords.length > 0) {
       vordWrap.hidden = false;
       verordnungenRendern(vordList, vords, {
@@ -12515,8 +12505,13 @@ function bindInvEvents() {
         onAuswahl: () => {
           // Verordnung gewählt → Termine abräumen
           checksWrap.querySelectorAll('input[type="checkbox"]').forEach(cb => { cb.checked = false; });
-          const wahl = verordnungAuswahl(); invLines = wahl.zeilen; if (invVerordnungId) invBehandlungIds = wahl.podoBehandlungIdsJe[invVerordnungId] || [];
-          renderInvLines(); updateInvForInsuranceType();
+          const wahl = verordnungAuswahl();
+          invLines = wahl.zeilen;
+          invPatientInsuranceType = wahl.anzahl ? wahl.invoiceType : manuellerZahler;
+          invPrescriptionId = null;
+          invVerordnungId = wahl.podoBehandlungIdsJe[wahl.prescriptionId] ? wahl.prescriptionId : null;
+          invBehandlungIds = wahl.podoBehandlungIdsJe[wahl.prescriptionId] || [];
+          renderInvLines(); updateInvForInsuranceType(true);
         },
       });
     } else {
@@ -12527,7 +12522,8 @@ function bindInvEvents() {
     }
 
     // ── Termine laden (Selbstzahler-Weg, zweite Ebene im <details>) ──────────
-    const bookings = await terminAuswahlLaden(supabase, { ownerId: getOwnerId(), leadId: invPatientId });
+    const bookings = await terminAuswahlLaden(supabase, { ownerId: getOwnerId(), leadId: patientId });
+    if (version !== auswahlVersion || session !== openInvEditor._session) return;
     invBookingCache = bookings;
     if (bookings.length > 0) {
       bookingWrap.hidden = false;
@@ -12546,7 +12542,10 @@ function bindInvEvents() {
         cb.onchange = () => {
           // Termin gewählt → Verordnungsauswahl leeren (Liste bleibt sichtbar)
           verordnungAuswahlLeeren();
-          syncInvLinesFromChecks();
+          invVerordnungId = null; invBehandlungIds = [];
+          if (!invPrescriptionId) invPatientInsuranceType = manuellerZahler;
+          invLines = gewaehlteTerminpositionen(checksWrap, invBookingCache, ownerServices, invPatientInsuranceType, GKV_PRICES);
+          renderInvLines(); updateInvForInsuranceType();
         };
       });
     } else {
@@ -12554,20 +12553,8 @@ function bindInvEvents() {
       checksWrap.innerHTML = '';
     }
 
-    // Info-Zeile
-    const infoEl = document.getElementById('invPatientInfo');
-    if (infoEl) {
-      if (vords.length > 0 || bookings.length > 0) {
-        const teile = [];
-        if (vords.length > 0) teile.push(`${vords.length} Verordnung(en)`);
-        if (bookings.length > 0) teile.push(`${bookings.length} Termin(e)`);
-        infoEl.textContent = teile.join(', ') + ' gefunden.';
-      } else {
-        infoEl.textContent = 'Keine Verordnung — bitte Termine wählen.';
-      }
-    }
-    invLines = [];
-    renderInvLines(); calcInvTotals();
+    zeigeRechnungsQuellen(vords.length, bookings.length);
+    calcInvTotals();
   };
   document.getElementById('invEigenPct').oninput = calcInvTotals;
   document.getElementById('invKasse').oninput = calcInvTotals;

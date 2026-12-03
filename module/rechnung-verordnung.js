@@ -40,9 +40,9 @@
 
 import { belegnummerText } from './belegnummer.js?v=20260817';
 import { ausTopf } from './verordnung-topf.js?v=20260930c';
-import { terminLeistungen } from './rechnung-editor.js?v=20261202p5';
-import { rechnungsTitel, istNichtKasse } from './rechnung-anzeige.js?v=20261006q';
-import { privatpreisFuer } from './rechnung-bruecke.js?v=20261010zc';
+import { terminLeistungen } from './rechnung-editor.js?v=20261203rechnung1';
+import { rechnungsTitel } from './rechnung-anzeige.js?v=20261006q';
+import { privatpreisFuer, istPrivatRezeptart, zahlertypAusRezeptart } from './rechnung-bruecke.js?v=20261010zc';
 
 // ─── Modulzustand (wird bei jedem verordnungenRendern zurückgesetzt) ──────────
 let _liste = [];    // normalisierte Verordnungsliste aus verordnungenLaden
@@ -116,7 +116,7 @@ function _zeilenAusCodes(beh, katalogPodo, vordTitel, betraGkv, rezeptart, servi
     const entry = katalogPodo.find(k => k.code === String(code));
     if (entry) {
       // Rechnung an Patient/PKV/BG: Klartext statt „… (groß)" (Live-Test G1); Kassen-Zeilen behalten den amtlichen Titel.
-      const nichtKasse = istNichtKasse(rezeptart);
+      const nichtKasse = istPrivatRezeptart(rezeptart);
       // Privat/BG: frei kalkuliert — der GKV-Preis gilt dort nicht (podoloji; wer ihn still übernimmt, rechnet unter Wert ab).
       // Preis und Name kommen aus der eigenen Leistung der Praxis; fehlt der Preis, bleibt 0,00 € + Hinweis.
       // Ohne übergebene Leistungen (alte Aufrufer/Tests) bleibt der bisherige Katalogpreis.
@@ -226,6 +226,7 @@ export async function verordnungenLaden(sb, { ownerId, leadId, sector, katalogPo
       return {
         id: v.id,
         quelle: 'podologie',
+        rezeptart: v.rezeptart,
         datum: v.ausstellungsdatum,
         titel: vordTitelStr,
         nummer: _nummerAnzeige(v),
@@ -241,7 +242,7 @@ export async function verordnungenLaden(sb, { ownerId, leadId, sector, katalogPo
   // ── Physio / Ergo / Logopädie-Weg ─────────────────────────────────────────
   const { data: rxs, error: rErr } = await sb
     .from('prescriptions')
-    .select('id, ausstellungsdatum, diagnosegruppe, heilmittel, heilmittel_items, anzahl_einheiten, status, belegnummer, verordnungsnummer, prescription_sessions(id, booking_id, status, done_at, heilmittel_index)')
+    .select('id, ausstellungsdatum, diagnosegruppe, heilmittel, heilmittel_items, anzahl_einheiten, status, rezeptart, belegnummer, verordnungsnummer, prescription_sessions(id, booking_id, status, done_at, heilmittel_index)')
     .eq('owner_id', ownerId)
     .eq('patient_id', leadId)
     .order('ausstellungsdatum', { ascending: false });
@@ -307,6 +308,7 @@ export async function verordnungenLaden(sb, { ownerId, leadId, sector, katalogPo
     return {
       id: rx.id,
       quelle: 'physio',
+      rezeptart: rx.rezeptart,
       datum: rx.ausstellungsdatum,
       titel: rxTitel,
       nummer: _nummerAnzeige(rx),
@@ -629,9 +631,10 @@ export function verordnungAuswahlLeeren() {
  *
  * @param {string} vordId
  * @param {string[]} [behandlungIds]  leer/fehlend = alle verfügbaren
+ * @param {{ auswahlMelden?: boolean }} [optionen] Auswahl wie bei einem Klick übernehmen
  * @returns {boolean} ob die Verordnung in der Liste stand und vorgemerkt wurde
  */
-export function verordnungVormerken(vordId, behandlungIds) {
+export function verordnungVormerken(vordId, behandlungIds, { auswahlMelden = false } = {}) {
   const zst = _zustand.find(z => z.vordId === vordId);
   if (!zst) return false;
   const verfuegbar = zst.subCbs.filter(sc => !sc.disabled).map(sc => sc.dataset.behId);
@@ -645,6 +648,7 @@ export function verordnungVormerken(vordId, behandlungIds) {
     zst.vordCb.checked = true;
     zst.vordCb.indeterminate = gewaehlt.length < verfuegbar.length;
   }
+  if (auswahlMelden) _onAuswahl?.();
   return true;
 }
 
@@ -653,7 +657,8 @@ export function verordnungVormerken(vordId, behandlungIds) {
  *
  * @returns {{
  *   zeilen: Array,                // {title, quantity, unit_price} — für invLines
- *   prescriptionId: string|null,  // nur wenn genau eine Physio-Verordnung aktiv
+ *   prescriptionId: string|null,  // nur wenn genau eine Verordnung aktiv
+ *   invoiceType: string|null,    // Zahler der eindeutigen Verordnung
  *   notizZeile: string|null,      // Podologie-Bezug für invoices.notes
  *   anzahl: number,               // Anzahl gewählter Behandlungen
  *   podoBehandlungIdsJe: Object<string, string[]>  // gewählte podologie_behandlungen je Verordnung — für invoice_id
@@ -661,7 +666,7 @@ export function verordnungVormerken(vordId, behandlungIds) {
  */
 export function verordnungAuswahl() {
   const zeilen = [];
-  const physioIds = [];
+  const aktiveVerordnungen = [];
   const notizTeile = [];
   const podoBehandlungIdsJe = {};
 
@@ -679,15 +684,18 @@ export function verordnungAuswahl() {
       if (vord.quelle === 'podologie') (podoBehandlungIdsJe[vord.id] ||= []).push(beh.id);
     }
 
-    if (vord.quelle === 'physio') {
-      physioIds.push(vord.id);
-    } else if (vord.quelle === 'podologie') {
+    aktiveVerordnungen.push(vord);
+    if (vord.quelle === 'podologie') {
       notizTeile.push('Verordnung vom ' + _datumDE(vord.datum) + ' (ID: ' + vord.id + ')');
     }
   }
 
-  const prescriptionId = physioIds.length === 1 ? physioIds[0] : null;
+  const rezept = aktiveVerordnungen.length === 1 ? aktiveVerordnungen[0] : null;
+  const prescriptionId = rezept?.id || null;
+  const invoiceType = rezept
+    ? (istPrivatRezeptart(rezept.rezeptart) ? zahlertypAusRezeptart(rezept.rezeptart) : 'gkv')
+    : null;
   const notizZeile = notizTeile.length ? notizTeile.join(' · ') : null;
 
-  return { zeilen, prescriptionId, notizZeile, anzahl: zeilen.length, podoBehandlungIdsJe };
+  return { zeilen, prescriptionId, invoiceType, notizZeile, anzahl: zeilen.length, podoBehandlungIdsJe };
 }

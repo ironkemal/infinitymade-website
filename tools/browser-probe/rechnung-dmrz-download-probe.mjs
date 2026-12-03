@@ -8,6 +8,8 @@ import { API_ANTWORTEN, starteBrowser, starteServer } from '../redesign-harness.
 const uhr = '2026-11-18T09:15:00.000Z';
 const apiAntworten = {
   ...API_ANTWORTEN,
+  '/api/ausfall-melden/offen': { eintraege: [] },
+  '/api/kiosk/pin/status': { pinSet: true, lockedUntil: null },
   '/api/ai/_config': { enabled: false, provider: null, configured: false, kiEnabled: false },
   '/api/mailversand': {
     kutu: false, verfuegbar: false, einstellung: null, quelle: null, env: null,

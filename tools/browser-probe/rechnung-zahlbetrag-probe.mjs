@@ -1,0 +1,87 @@
+/** Rechnungseditor mit synthetischen Daten über den normalen Dashboard-Einstieg prüfen. */
+import assert from 'node:assert/strict';
+import { starteBrowser, starteServer, oeffneDashboard, wechsle } from '../redesign-harness.mjs';
+
+const server = await starteServer();
+let browser;
+try {
+  browser = await starteBrowser();
+  const { page, protokoll } = await oeffneDashboard(browser, {
+    basis: server.basis, breite: 1360, theme: 'hell',
+    fixtureAnpassen: quelle => quelle + `
+      tabellen.leads[0].insurance_type = null;
+      tabellen.services[0].title = 'Synthetische Leistung';
+      tabellen.services[0].price = 119;
+      window.probePatient = tabellen.leads[0].id;
+      const vorher = Abfrage.prototype.lauf;
+      Abfrage.prototype.lauf = function () {
+        if (this.tabelle === 'invoices' && this.schreib?.[0] === 'insert') {
+          const entwurf = { ...clone(this.schreib[1]), id: uid('6', 99), invoice_number: 'SYN-99' };
+          window.probeRechnung = entwurf;
+          tabellen.invoices.push(entwurf);
+          return { data: { id: entwurf.id, invoice_number: entwurf.invoice_number }, error: null };
+        }
+        return vorher.call(this);
+      };
+    `,
+  });
+  assert.equal(await wechsle(page, 'rechnungen'), true);
+  await page.locator('#invNewBtn').click();
+  await page.locator('#invPatientSelect').selectOption(await page.evaluate(() => window.probePatient));
+  const zahler = page.locator('#invZahlerSelect');
+  assert.equal(await zahler.inputValue(), '');
+  assert.match(await page.locator('#invTotalPatient').innerText(), /—|–/);
+  const leistung = async () => {
+    await page.locator('#invAddLineBtn').click();
+    await page.getByRole('button', { name: /Synthetische Leistung/ }).click();
+  };
+  await leistung();
+  assert.match(await page.locator('#invSubtotal').innerText(), /119,00/);
+  assert.match(await page.locator('#invTotalPatient').innerText(), /—|–/);
+  await page.locator('#invSaveBtn').click();
+  assert.equal(await page.evaluate(() => window.probeRechnung), undefined);
+  await page.locator('.inv-del-line').click();
+  await zahler.selectOption('gkv');
+  assert.match(await page.locator('#invZahlerHinweis').innerText(), /Verordnung/);
+  await leistung();
+  await page.locator('#invSaveBtn').click();
+  assert.equal(await page.evaluate(() => window.probeRechnung), undefined);
+  await page.locator('.inv-del-line').click();
+  await zahler.selectOption('selbstzahler');
+  await leistung();
+  await page.locator('input[name="invLeistungsart"][value="medizinisch"]').check();
+  assert.match(await page.locator('#invTotalPatient').innerText(), /119,00/);
+  await page.locator('input[name="invLeistungsart"][value="kosmetisch"]').check();
+  assert.match(await page.locator('#invTotalPatient').innerText(), /119,00/);
+  assert.match(await page.locator('#invSteuerBetrag').innerText(), /19,00/);
+  await leistung();
+  assert.match(await page.locator('#invSteuerBetrag').innerText(), /38,00/);
+  const menge = page.locator('.inv-line-qty').first();
+  await menge.fill('2');
+  await menge.press('Tab');
+  assert.match(await page.locator('#invTotalPatient').innerText(), /357,00/);
+  assert.match(await page.locator('#invSteuerBetrag').innerText(), /57,00/);
+  await page.route('**/billing/rechnungen/*/zahlungen', route => {
+    assert.equal(route.request().method(), 'GET');
+    return route.fulfill({ json: { rechnung: { total_patient: 357, invoice_number: 'SYN-99' }, bereits_gebucht: 0 } });
+  });
+  await page.locator('#invSaveBtn').click();
+  await page.waitForFunction(() => !!window.probeRechnung);
+  const payload = await page.evaluate(() => window.probeRechnung);
+  assert.equal(payload.invoice_type, 'selbstzahler');
+  assert.equal(payload.total_patient, 357);
+  assert.equal(payload.netto_gesamt, 300);
+  assert.equal(payload.steuer_gesamt, 57);
+  assert.deepEqual(payload.line_items.map(l => [l.quantity, l.ust_satz]), [[3, 19]]);
+  await page.locator('#_zeAbbrechen').click();
+  await page.locator('#invvTotal').waitFor();
+  assert.match(await page.locator('#invvTotal').innerText(), /357,00/);
+  await page.locator('#invvEditBtn').click();
+  assert.match(await page.locator('#invSteuerBetrag').innerText(), /57,00/);
+  assert.equal(await zahler.inputValue(), 'selbstzahler');
+  assert.deepEqual(protokoll.seitenfehler, []);
+  console.log('Rechnungseditor OK: Patient, Zahler, Katalog, Steuerwechsel, weitere Leistung, Menge, Speicher-Nutzlast.');
+} finally {
+  await browser?.close();
+  await server.stop();
+}
