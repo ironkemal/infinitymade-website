@@ -42,8 +42,10 @@
  * kann, welche hart und welche übersteuerbar sind.
  */
 
-// Tedavi (Behandlung) im Sinne dieser Regel — bewusst NUR diese zwei Kodes,
-// keine Erweiterung ohne neue Quellenprüfung (gkv-302).
+// Tedavi (Behandlung) im Sinne dieser Regel — bewusst NUR 78010/78020 ohne 78610:
+// laut 20250617_Podologie_Anlage_2.txt § 2/§ 3 Abs. 2 lit. a (Z. 68–97) gelten
+// 78030/78040 ausschließlich für DF/NF/QF (UI1/UI2 nutzen eigene Befundpositionen
+// 78100/78110 nach lit. d; bestätigt 03.12.2026).
 export const TEDAVI_POSITIONEN = ['78010', '78020'];
 
 const BEFUNDUNG = '78030';           // Podologische Befundung

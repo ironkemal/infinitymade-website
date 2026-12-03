@@ -276,10 +276,13 @@ PDF'leri (Barthel-Index, MMSE, FIM, FRB, Adipositas) — kodumuz bunlara dokunmu
   | `LK05Q226_KE0.txt` | SVLFG / Landwirtschaftliche KK | 11 | 27 | 01.04.2026 ✅ |
   | `EK05Q226_KE0.txt` | vdek / Ersatzkassen | 261 | 724 | 01.04.2026 — ⛔ DÜŞMÜŞ (son gün 30.09.2026) |
   | `EK05Q426_KE0.txt` | vdek / Ersatzkassen | 261 | 726 | ⛔ DÜŞMÜŞ — yürürlüğe girmeden KE1 ile değişti |
-  | `AO05Q426_KE0.txt` | AOK-Bundesverband | 186 | 764 | **01.10.2026** ✅ GEÇERLİ (öncül `AO05Q326_KE3`) |
+  | `AO05Q426_KE0.txt` | AOK-Bundesverband | 186 | 764 | 01.10.2026 (ersetzt durch `AO05Q426_KE2` / `KE3`) |
+  | `AO05Q426_KE2.txt` | AOK-Bundesverband | 187 | 758 | **01.11.2026** ✅ GEÇERLİ (RSS meldet Nachfolger `AO05Q426_KE3.txt` mit +4 VKG `09` `661400222` bei `108018007` AOK BW für Podologie `71/72` — Ablage + Seed gemeinsam nach O-118 nach `20261201-kostentraeger-1`) |
   | `BK05Q426_KE0.txt` | Betriebskrankenkassen | 365 | 3.234 | **01.10.2026** ✅ GEÇERLİ (öncülle içerik aynı) |
   | `IK05Q426_KE0.txt` | Innungskrankenkassen | 207 | 477 | **01.10.2026** ✅ GEÇERLİ |
-  | `EK05Q426_KE1.txt` | vdek / Ersatzkassen | 261 | 726 | **01.10.2026** ✅ GEÇERLİ |
+  | `EK05Q426_KE1.txt` | vdek / Ersatzkassen | 261 | 726 | 01.10.2026 (ersetzt durch `EK05Q426_KE2`) |
+  | `EK05Q426_KE2.txt` | vdek / Ersatzkassen | 261 | 715 | 01.10.2026 (ab 01.12.2026 ersetzt durch `EK05Q426_KE3`) |
+  | `EK05Q426_KE3.txt` | vdek / Ersatzkassen | 261 | 717 | **01.12.2026** ✅ GEÇERLİ (TK Code `75`/`76`, `661430035` `edi302@iqvia-hss.de`; Heilmittel unverändert) |
 
   `AO05Q326_KE3` · `BK05Q326_KE1` · `IK05Q326_KE1` · `EK05Q226_KE0` → son geçerli gün **30.09.2026**.
   Farklar ve sha256: REGISTER W-01 „30.09 partisi".

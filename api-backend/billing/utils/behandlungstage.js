@@ -13,9 +13,9 @@
 //   • Je Tag nur EINE Behandlung (HeilM-RL § 12 Abs. 8). 78610 Nagelkorrekturspange
 //     darf bis zu 2× je Tag (Anlage 2 § 2 c); 78620 ist Aufschlag, keine Einheit.
 //
-// ⚠️ Nicht dasselbe wie billing/dta/befundpauschale-regeln.js TEDAVI_POSITIONEN
-// (['78010','78020'], ohne 78610) — dort geht es um die Befundpauschale. Ob beide
-// Mengen zusammengehören, ist bei gkv-302 offen (fonksiyon-ustasi 30.09.2026).
+// Hinweis: bewusst getrennt von billing/dta/befundpauschale-regeln.js
+// TEDAVI_POSITIONEN (['78010','78020'] ohne 78610) — dort geht es um 78030/78040,
+// die laut Podologie Anlage 2 § 2/§ 3 Abs. 2 lit. a nur für DF/NF/QF gelten (03.12.2026).
 
 export const ABRECHENBARE_BEHANDLUNG = new Set(['78010', '78020', '78610']);
 

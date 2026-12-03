@@ -141,3 +141,11 @@ test('78040 und 78030 am selben Tag → hart', () => {
   assert.equal(r.hart.length, 1);
   assert.match(r.hart[0], /78040.*78030.*01\.09\..*zusammen/);
 });
+
+test('78030 neben Nagelspange 78610 (ohne 78010/78020) bleibt hart gesperrt (Anlage 2 lit. a)', () => {
+  const r = befundpauschaleRegeln([
+    { datum: '2026-09-01', positionen: ['78030', '78610'] },
+  ]);
+  assert.equal(r.hart.length, 1);
+  assert.match(r.hart[0], /78030.*01\.09\..*78010\/78020/);
+});
