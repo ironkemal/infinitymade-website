@@ -1,3 +1,593 @@
 {
-  "freigegeben": {}
+  "freigegeben": {
+    "allgemein/hoechstmengen-heilmittel-diagnosegruppen": "2026-12-03",
+    "allgemein/blankoverordnung-physiotherapie-schulter-icd": "2026-12-03",
+    "podologie/diagnosegruppe-df": "2026-12-03",
+    "podologie/diagnosegruppe-nf": "2026-12-03",
+    "podologie/diagnosegruppe-qf": "2026-12-03",
+    "podologie/diagnosegruppe-ui1": "2026-12-03",
+    "podologie/diagnosegruppe-ui2": "2026-12-03",
+    "podologie/positionsnummer-78610": "2026-12-03",
+    "podologie/positionsnummer-78620": "2026-12-03",
+    "podologie/positionsnummer-78530": "2026-12-03",
+    "podologie/positionsnummer-79933": "2026-12-03",
+    "podologie/positionsnummer-79934": "2026-12-03",
+    "podologie/positionsnummer-78010": "2026-12-03",
+    "podologie/positionsnummer-78020": "2026-12-03",
+    "podologie/positionsnummer-78030": "2026-12-03",
+    "podologie/positionsnummer-78040": "2026-12-03",
+    "podologie/positionsnummer-78100": "2026-12-03",
+    "podologie/positionsnummer-78110": "2026-12-03",
+    "podologie/positionsnummer-78510": "2026-12-03",
+    "podologie/positionsnummer-78520": "2026-12-03"
+  },
+  "quellen_hashes": {
+    "regelwerk": "df9548b00f3cfb0473765520d2367e93fe25f94a130aebc42f3ea94aa13cb10e",
+    "diagnosegruppen": "e7801cbed0cdbcfd798f70f63cf5c11b9e6c8f0ab4544c6727a457d677fc4330",
+    "wissensbank/gemeinsam/heilmittel-richtlinie/HeilM-RL_2025-05-15_iK-2025-08-05.txt": "773d031b014e893ffd0cd65eb8786c6bcc4fd7cedec59ee894d379621b99b308",
+    "api-backend/ai/validators/diagnosegruppen.json": "807bf63d954c495f149df3448b1549edd6bc989764397f17caa6642b80d38b07",
+    "tools/daten-seiten/daten/heilmrl-katalog-extrakt.json": "5cd348cf6d26adc01b4eb9c7c7daa2e2e0016c8d41fbbd3ef8c060d728108876",
+    "katalog": "e24979af58147df4fb0cd6c7eba07f9c212d5dc6346709715602c3dcff004092",
+    "icd10": "5587394c45b6b5c1cf3b2b1191f501afcb51ddc80c7b637a1d4e7c202b05c543",
+    "hpnr_podologie": "3de6c8596e04733e565768ad02accf1f41471ee3f1e6f0849407345411790fd3",
+    "hpnr_physio": "f255f51e457fce6537bafb32834e11dffc06989a54c75d54c2eab955a2a2e3dd"
+  },
+  "seiten_meta": {
+    "podologie/diagnosegruppe-df": {
+      "slug": "podologie/diagnosegruppe-df",
+      "url": "/daten/podologie/diagnosegruppe-df.html",
+      "kategorie": "podologie",
+      "familie": "diagnosegruppe",
+      "datenfamilie": "diagnosegruppen",
+      "prioritaet": 999,
+      "titel": "Diagnosegruppe DF (Podologie): Höchstmenge & Heilmittel",
+      "h1": "Diagnosegruppe DF – Diabetisches Fußsyndrom – diabetische Neuropathie mit oder ohne Angiopathie – im Stadium Wagner 0",
+      "abgleich_am": "2026-12-02",
+      "quellen": [
+        {
+          "herausgeber": "Gemeinsamer Bundesausschuss (G-BA)",
+          "titel": "Heilmittel-Richtlinie (HeilM-RL), Zweiter Teil: Heilmittelkatalog",
+          "stand": "2025-05-15",
+          "gueltig_ab": "2025-08-05",
+          "link": "https://www.g-ba.de/richtlinien/12/"
+        }
+      ],
+      "code": "DF",
+      "verwandt": [
+        "podologie/positionsnummer-79933",
+        "podologie/positionsnummer-79934",
+        "allgemein/hoechstmengen-heilmittel-diagnosegruppen",
+        "podologie/positionsnummer-78010",
+        "podologie/positionsnummer-78020",
+        "podologie/positionsnummer-78030",
+        "podologie/positionsnummer-78040"
+      ]
+    },
+    "podologie/diagnosegruppe-nf": {
+      "slug": "podologie/diagnosegruppe-nf",
+      "url": "/daten/podologie/diagnosegruppe-nf.html",
+      "kategorie": "podologie",
+      "familie": "diagnosegruppe",
+      "datenfamilie": "diagnosegruppen",
+      "prioritaet": 999,
+      "titel": "Diagnosegruppe NF (Podologie): Höchstmenge & Heilmittel",
+      "h1": "Diagnosegruppe NF – Krankhafte Schädigung am Fuß als Folge einer sensiblen oder sensomotorischen Neuropathie (primär oder sekundär)",
+      "abgleich_am": "2026-12-02",
+      "quellen": [
+        {
+          "herausgeber": "Gemeinsamer Bundesausschuss (G-BA)",
+          "titel": "Heilmittel-Richtlinie (HeilM-RL), Zweiter Teil: Heilmittelkatalog",
+          "stand": "2025-05-15",
+          "gueltig_ab": "2025-08-05",
+          "link": "https://www.g-ba.de/richtlinien/12/"
+        }
+      ],
+      "code": "NF",
+      "verwandt": [
+        "podologie/positionsnummer-79933",
+        "podologie/positionsnummer-79934",
+        "allgemein/hoechstmengen-heilmittel-diagnosegruppen",
+        "podologie/positionsnummer-78010",
+        "podologie/positionsnummer-78020",
+        "podologie/positionsnummer-78030",
+        "podologie/positionsnummer-78040"
+      ]
+    },
+    "podologie/diagnosegruppe-qf": {
+      "slug": "podologie/diagnosegruppe-qf",
+      "url": "/daten/podologie/diagnosegruppe-qf.html",
+      "kategorie": "podologie",
+      "familie": "diagnosegruppe",
+      "datenfamilie": "diagnosegruppen",
+      "prioritaet": 999,
+      "titel": "Diagnosegruppe QF (Podologie): Höchstmenge & Heilmittel",
+      "h1": "Diagnosegruppe QF – Krankhafte Schädigung am Fuß als Folge eines Querschnittsyndroms (komplett oder inkomplett)",
+      "abgleich_am": "2026-12-02",
+      "quellen": [
+        {
+          "herausgeber": "Gemeinsamer Bundesausschuss (G-BA)",
+          "titel": "Heilmittel-Richtlinie (HeilM-RL), Zweiter Teil: Heilmittelkatalog",
+          "stand": "2025-05-15",
+          "gueltig_ab": "2025-08-05",
+          "link": "https://www.g-ba.de/richtlinien/12/"
+        }
+      ],
+      "code": "QF",
+      "verwandt": [
+        "podologie/positionsnummer-79933",
+        "podologie/positionsnummer-79934",
+        "allgemein/hoechstmengen-heilmittel-diagnosegruppen",
+        "podologie/positionsnummer-78010",
+        "podologie/positionsnummer-78020",
+        "podologie/positionsnummer-78030",
+        "podologie/positionsnummer-78040"
+      ]
+    },
+    "podologie/diagnosegruppe-ui1": {
+      "slug": "podologie/diagnosegruppe-ui1",
+      "url": "/daten/podologie/diagnosegruppe-ui1.html",
+      "kategorie": "podologie",
+      "familie": "diagnosegruppe",
+      "datenfamilie": "diagnosegruppen",
+      "prioritaet": 999,
+      "titel": "Diagnosegruppe UI1 (Podologie): Höchstmenge & Heilmittel",
+      "h1": "Diagnosegruppe UI1 – Unguis incarnatus Stadium 1",
+      "abgleich_am": "2026-12-02",
+      "quellen": [
+        {
+          "herausgeber": "Gemeinsamer Bundesausschuss (G-BA)",
+          "titel": "Heilmittel-Richtlinie (HeilM-RL), Zweiter Teil: Heilmittelkatalog",
+          "stand": "2025-05-15",
+          "gueltig_ab": "2025-08-05",
+          "link": "https://www.g-ba.de/richtlinien/12/"
+        }
+      ],
+      "code": "UI1",
+      "verwandt": [
+        "podologie/positionsnummer-78610",
+        "podologie/positionsnummer-78620",
+        "podologie/positionsnummer-78530",
+        "podologie/positionsnummer-79933",
+        "podologie/positionsnummer-79934",
+        "allgemein/hoechstmengen-heilmittel-diagnosegruppen",
+        "podologie/positionsnummer-78100",
+        "podologie/positionsnummer-78110",
+        "podologie/positionsnummer-78510",
+        "podologie/positionsnummer-78520"
+      ]
+    },
+    "podologie/diagnosegruppe-ui2": {
+      "slug": "podologie/diagnosegruppe-ui2",
+      "url": "/daten/podologie/diagnosegruppe-ui2.html",
+      "kategorie": "podologie",
+      "familie": "diagnosegruppe",
+      "datenfamilie": "diagnosegruppen",
+      "prioritaet": 999,
+      "titel": "Diagnosegruppe UI2 (Podologie): Höchstmenge & Heilmittel",
+      "h1": "Diagnosegruppe UI2 – Unguis incarnatus Stadium 2 oder 3",
+      "abgleich_am": "2026-12-02",
+      "quellen": [
+        {
+          "herausgeber": "Gemeinsamer Bundesausschuss (G-BA)",
+          "titel": "Heilmittel-Richtlinie (HeilM-RL), Zweiter Teil: Heilmittelkatalog",
+          "stand": "2025-05-15",
+          "gueltig_ab": "2025-08-05",
+          "link": "https://www.g-ba.de/richtlinien/12/"
+        }
+      ],
+      "code": "UI2",
+      "verwandt": [
+        "podologie/positionsnummer-78610",
+        "podologie/positionsnummer-78620",
+        "podologie/positionsnummer-78530",
+        "podologie/positionsnummer-79933",
+        "podologie/positionsnummer-79934",
+        "allgemein/hoechstmengen-heilmittel-diagnosegruppen",
+        "podologie/positionsnummer-78100",
+        "podologie/positionsnummer-78110",
+        "podologie/positionsnummer-78510",
+        "podologie/positionsnummer-78520"
+      ]
+    },
+    "podologie/positionsnummer-78610": {
+      "slug": "podologie/positionsnummer-78610",
+      "url": "/daten/podologie/positionsnummer-78610.html",
+      "kategorie": "podologie",
+      "familie": "hpnr",
+      "datenfamilie": "hpnr_podologie",
+      "prioritaet": 1,
+      "titel": "Positionsnummer 78610 (Podologie): Nagelspangenbehandlung",
+      "h1": "Positionsnummer 78610 – Nagelspangenbehandlung",
+      "abgleich_am": null,
+      "quellen": [
+        {
+          "volltext": "Vertrag nach § 125 Abs. 1 SGB V über die Versorgung mit Leistungen der Podologie (GKV-Spitzenverband und Podologie-Verbände), Anlage 2: Vergütung i. d. F. vom 01.07.2025, § 3 Preisvereinbarung ab dem 01.07.2026 (Historie: § 2, ab 01.07.2025)",
+          "link": "https://www.gkv-heilmittel.de/media/dokumente/heilmittel_vertraege/vertraege_podologie/anlagen_2/20250617_vertrag_125_podologie_Anlage_2.pdf"
+        }
+      ],
+      "diagnosegruppen": [
+        "UI1",
+        "UI2"
+      ],
+      "verwandt": [
+        "podologie/diagnosegruppe-ui1",
+        "podologie/diagnosegruppe-ui2"
+      ]
+    },
+    "podologie/positionsnummer-78620": {
+      "slug": "podologie/positionsnummer-78620",
+      "url": "/daten/podologie/positionsnummer-78620.html",
+      "kategorie": "podologie",
+      "familie": "hpnr",
+      "datenfamilie": "hpnr_podologie",
+      "prioritaet": 2,
+      "titel": "Positionsnummer 78620 (Podologie): Aufschlag für besonderen Aufwand",
+      "h1": "Positionsnummer 78620 – Aufschlag für besonderen Aufwand",
+      "abgleich_am": null,
+      "quellen": [
+        {
+          "volltext": "Vertrag nach § 125 Abs. 1 SGB V über die Versorgung mit Leistungen der Podologie (GKV-Spitzenverband und Podologie-Verbände), Anlage 2: Vergütung i. d. F. vom 01.07.2025, § 3 Preisvereinbarung ab dem 01.07.2026 (Historie: § 2, ab 01.07.2025)",
+          "link": "https://www.gkv-heilmittel.de/media/dokumente/heilmittel_vertraege/vertraege_podologie/anlagen_2/20250617_vertrag_125_podologie_Anlage_2.pdf"
+        }
+      ],
+      "diagnosegruppen": [
+        "UI1",
+        "UI2"
+      ],
+      "verwandt": [
+        "podologie/diagnosegruppe-ui1",
+        "podologie/diagnosegruppe-ui2"
+      ]
+    },
+    "podologie/positionsnummer-78530": {
+      "slug": "podologie/positionsnummer-78530",
+      "url": "/daten/podologie/positionsnummer-78530.html",
+      "kategorie": "podologie",
+      "familie": "hpnr",
+      "datenfamilie": "hpnr_podologie",
+      "prioritaet": 3,
+      "titel": "Positionsnummer 78530 (Podologie): Therapiebericht UI 2",
+      "h1": "Positionsnummer 78530 – Therapiebericht UI 2",
+      "abgleich_am": null,
+      "quellen": [
+        {
+          "volltext": "Vertrag nach § 125 Abs. 1 SGB V über die Versorgung mit Leistungen der Podologie (GKV-Spitzenverband und Podologie-Verbände), Anlage 2: Vergütung i. d. F. vom 01.07.2025, § 3 Preisvereinbarung ab dem 01.07.2026 (Historie: § 2, ab 01.07.2025)",
+          "link": "https://www.gkv-heilmittel.de/media/dokumente/heilmittel_vertraege/vertraege_podologie/anlagen_2/20250617_vertrag_125_podologie_Anlage_2.pdf"
+        }
+      ],
+      "diagnosegruppen": [
+        "UI2"
+      ],
+      "verwandt": [
+        "podologie/diagnosegruppe-ui2"
+      ]
+    },
+    "podologie/positionsnummer-79933": {
+      "slug": "podologie/positionsnummer-79933",
+      "url": "/daten/podologie/positionsnummer-79933.html",
+      "kategorie": "podologie",
+      "familie": "hpnr",
+      "datenfamilie": "hpnr_podologie",
+      "prioritaet": 4,
+      "titel": "Positionsnummer 79933 (Podologie): Hausbesuch (ärztl. verordnet), inkl. Wegegeld",
+      "h1": "Positionsnummer 79933 – Hausbesuch (ärztl. verordnet), inkl. Wegegeld",
+      "abgleich_am": null,
+      "quellen": [
+        {
+          "volltext": "Vertrag nach § 125 Abs. 1 SGB V über die Versorgung mit Leistungen der Podologie (GKV-Spitzenverband und Podologie-Verbände), Anlage 2: Vergütung i. d. F. vom 01.07.2025, § 3 Preisvereinbarung ab dem 01.07.2026 (Historie: § 2, ab 01.07.2025)",
+          "link": "https://www.gkv-heilmittel.de/media/dokumente/heilmittel_vertraege/vertraege_podologie/anlagen_2/20250617_vertrag_125_podologie_Anlage_2.pdf"
+        }
+      ],
+      "diagnosegruppen": [
+        "DF",
+        "NF",
+        "QF",
+        "UI1",
+        "UI2"
+      ],
+      "verwandt": [
+        "podologie/diagnosegruppe-df",
+        "podologie/diagnosegruppe-nf",
+        "podologie/diagnosegruppe-qf",
+        "podologie/diagnosegruppe-ui1",
+        "podologie/diagnosegruppe-ui2"
+      ]
+    },
+    "podologie/positionsnummer-79934": {
+      "slug": "podologie/positionsnummer-79934",
+      "url": "/daten/podologie/positionsnummer-79934.html",
+      "kategorie": "podologie",
+      "familie": "hpnr",
+      "datenfamilie": "hpnr_podologie",
+      "prioritaet": 5,
+      "titel": "Positionsnummer 79934 (Podologie): Hausbesuch in soz. Einrichtung, inkl. Wegegeld",
+      "h1": "Positionsnummer 79934 – Hausbesuch in soz. Einrichtung, inkl. Wegegeld",
+      "abgleich_am": null,
+      "quellen": [
+        {
+          "volltext": "Vertrag nach § 125 Abs. 1 SGB V über die Versorgung mit Leistungen der Podologie (GKV-Spitzenverband und Podologie-Verbände), Anlage 2: Vergütung i. d. F. vom 01.07.2025, § 3 Preisvereinbarung ab dem 01.07.2026 (Historie: § 2, ab 01.07.2025)",
+          "link": "https://www.gkv-heilmittel.de/media/dokumente/heilmittel_vertraege/vertraege_podologie/anlagen_2/20250617_vertrag_125_podologie_Anlage_2.pdf"
+        }
+      ],
+      "diagnosegruppen": [
+        "DF",
+        "NF",
+        "QF",
+        "UI1",
+        "UI2"
+      ],
+      "verwandt": [
+        "podologie/diagnosegruppe-df",
+        "podologie/diagnosegruppe-nf",
+        "podologie/diagnosegruppe-qf",
+        "podologie/diagnosegruppe-ui1",
+        "podologie/diagnosegruppe-ui2"
+      ]
+    },
+    "podologie/positionsnummer-78010": {
+      "slug": "podologie/positionsnummer-78010",
+      "url": "/daten/podologie/positionsnummer-78010.html",
+      "kategorie": "podologie",
+      "familie": "hpnr",
+      "datenfamilie": "hpnr_podologie",
+      "prioritaet": 999,
+      "titel": "Positionsnummer 78010 (Podologie): Podologische Behandlung (klein)",
+      "h1": "Positionsnummer 78010 – Podologische Behandlung (klein)",
+      "abgleich_am": null,
+      "quellen": [
+        {
+          "volltext": "Vertrag nach § 125 Abs. 1 SGB V über die Versorgung mit Leistungen der Podologie (GKV-Spitzenverband und Podologie-Verbände), Anlage 2: Vergütung i. d. F. vom 01.07.2025, § 3 Preisvereinbarung ab dem 01.07.2026 (Historie: § 2, ab 01.07.2025)",
+          "link": "https://www.gkv-heilmittel.de/media/dokumente/heilmittel_vertraege/vertraege_podologie/anlagen_2/20250617_vertrag_125_podologie_Anlage_2.pdf"
+        }
+      ],
+      "diagnosegruppen": [
+        "DF",
+        "NF",
+        "QF"
+      ],
+      "verwandt": [
+        "podologie/diagnosegruppe-df",
+        "podologie/diagnosegruppe-nf",
+        "podologie/diagnosegruppe-qf"
+      ]
+    },
+    "podologie/positionsnummer-78020": {
+      "slug": "podologie/positionsnummer-78020",
+      "url": "/daten/podologie/positionsnummer-78020.html",
+      "kategorie": "podologie",
+      "familie": "hpnr",
+      "datenfamilie": "hpnr_podologie",
+      "prioritaet": 999,
+      "titel": "Positionsnummer 78020 (Podologie): Podologische Behandlung (groß)",
+      "h1": "Positionsnummer 78020 – Podologische Behandlung (groß)",
+      "abgleich_am": null,
+      "quellen": [
+        {
+          "volltext": "Vertrag nach § 125 Abs. 1 SGB V über die Versorgung mit Leistungen der Podologie (GKV-Spitzenverband und Podologie-Verbände), Anlage 2: Vergütung i. d. F. vom 01.07.2025, § 3 Preisvereinbarung ab dem 01.07.2026 (Historie: § 2, ab 01.07.2025)",
+          "link": "https://www.gkv-heilmittel.de/media/dokumente/heilmittel_vertraege/vertraege_podologie/anlagen_2/20250617_vertrag_125_podologie_Anlage_2.pdf"
+        }
+      ],
+      "diagnosegruppen": [
+        "DF",
+        "NF",
+        "QF"
+      ],
+      "verwandt": [
+        "podologie/diagnosegruppe-df",
+        "podologie/diagnosegruppe-nf",
+        "podologie/diagnosegruppe-qf"
+      ]
+    },
+    "podologie/positionsnummer-78030": {
+      "slug": "podologie/positionsnummer-78030",
+      "url": "/daten/podologie/positionsnummer-78030.html",
+      "kategorie": "podologie",
+      "familie": "hpnr",
+      "datenfamilie": "hpnr_podologie",
+      "prioritaet": 999,
+      "titel": "Positionsnummer 78030 (Podologie): Podologische Befundung",
+      "h1": "Positionsnummer 78030 – Podologische Befundung",
+      "abgleich_am": null,
+      "quellen": [
+        {
+          "volltext": "Vertrag nach § 125 Abs. 1 SGB V über die Versorgung mit Leistungen der Podologie (GKV-Spitzenverband und Podologie-Verbände), Anlage 2: Vergütung i. d. F. vom 01.07.2025, § 3 Preisvereinbarung ab dem 01.07.2026 (Historie: § 2, ab 01.07.2025)",
+          "link": "https://www.gkv-heilmittel.de/media/dokumente/heilmittel_vertraege/vertraege_podologie/anlagen_2/20250617_vertrag_125_podologie_Anlage_2.pdf"
+        }
+      ],
+      "diagnosegruppen": [
+        "DF",
+        "NF",
+        "QF"
+      ],
+      "verwandt": [
+        "podologie/diagnosegruppe-df",
+        "podologie/diagnosegruppe-nf",
+        "podologie/diagnosegruppe-qf"
+      ]
+    },
+    "podologie/positionsnummer-78040": {
+      "slug": "podologie/positionsnummer-78040",
+      "url": "/daten/podologie/positionsnummer-78040.html",
+      "kategorie": "podologie",
+      "familie": "hpnr",
+      "datenfamilie": "hpnr_podologie",
+      "prioritaet": 999,
+      "titel": "Positionsnummer 78040 (Podologie): Eingangsbefundung",
+      "h1": "Positionsnummer 78040 – Eingangsbefundung",
+      "abgleich_am": null,
+      "quellen": [
+        {
+          "volltext": "Vertrag nach § 125 Abs. 1 SGB V über die Versorgung mit Leistungen der Podologie (GKV-Spitzenverband und Podologie-Verbände), Anlage 2: Vergütung i. d. F. vom 01.07.2025, § 3 Preisvereinbarung ab dem 01.07.2026 (Historie: § 2, ab 01.07.2025)",
+          "link": "https://www.gkv-heilmittel.de/media/dokumente/heilmittel_vertraege/vertraege_podologie/anlagen_2/20250617_vertrag_125_podologie_Anlage_2.pdf"
+        }
+      ],
+      "diagnosegruppen": [
+        "DF",
+        "NF",
+        "QF"
+      ],
+      "verwandt": [
+        "podologie/diagnosegruppe-df",
+        "podologie/diagnosegruppe-nf",
+        "podologie/diagnosegruppe-qf"
+      ]
+    },
+    "podologie/positionsnummer-78100": {
+      "slug": "podologie/positionsnummer-78100",
+      "url": "/daten/podologie/positionsnummer-78100.html",
+      "kategorie": "podologie",
+      "familie": "hpnr",
+      "datenfamilie": "hpnr_podologie",
+      "prioritaet": 999,
+      "titel": "Positionsnummer 78100 (Podologie): Erstbefundung groß",
+      "h1": "Positionsnummer 78100 – Erstbefundung groß",
+      "abgleich_am": null,
+      "quellen": [
+        {
+          "volltext": "Vertrag nach § 125 Abs. 1 SGB V über die Versorgung mit Leistungen der Podologie (GKV-Spitzenverband und Podologie-Verbände), Anlage 2: Vergütung i. d. F. vom 01.07.2025, § 3 Preisvereinbarung ab dem 01.07.2026 (Historie: § 2, ab 01.07.2025)",
+          "link": "https://www.gkv-heilmittel.de/media/dokumente/heilmittel_vertraege/vertraege_podologie/anlagen_2/20250617_vertrag_125_podologie_Anlage_2.pdf"
+        }
+      ],
+      "diagnosegruppen": [
+        "UI1",
+        "UI2"
+      ],
+      "verwandt": [
+        "podologie/diagnosegruppe-ui1",
+        "podologie/diagnosegruppe-ui2"
+      ]
+    },
+    "podologie/positionsnummer-78110": {
+      "slug": "podologie/positionsnummer-78110",
+      "url": "/daten/podologie/positionsnummer-78110.html",
+      "kategorie": "podologie",
+      "familie": "hpnr",
+      "datenfamilie": "hpnr_podologie",
+      "prioritaet": 999,
+      "titel": "Positionsnummer 78110 (Podologie): Erstbefundung klein",
+      "h1": "Positionsnummer 78110 – Erstbefundung klein",
+      "abgleich_am": null,
+      "quellen": [
+        {
+          "volltext": "Vertrag nach § 125 Abs. 1 SGB V über die Versorgung mit Leistungen der Podologie (GKV-Spitzenverband und Podologie-Verbände), Anlage 2: Vergütung i. d. F. vom 01.07.2025, § 3 Preisvereinbarung ab dem 01.07.2026 (Historie: § 2, ab 01.07.2025)",
+          "link": "https://www.gkv-heilmittel.de/media/dokumente/heilmittel_vertraege/vertraege_podologie/anlagen_2/20250617_vertrag_125_podologie_Anlage_2.pdf"
+        }
+      ],
+      "diagnosegruppen": [
+        "UI1",
+        "UI2"
+      ],
+      "verwandt": [
+        "podologie/diagnosegruppe-ui1",
+        "podologie/diagnosegruppe-ui2"
+      ]
+    },
+    "podologie/positionsnummer-78510": {
+      "slug": "podologie/positionsnummer-78510",
+      "url": "/daten/podologie/positionsnummer-78510.html",
+      "kategorie": "podologie",
+      "familie": "hpnr",
+      "datenfamilie": "hpnr_podologie",
+      "prioritaet": 999,
+      "titel": "Positionsnummer 78510 (Podologie): Kontrolle Sitz- und Passgenauigkeit",
+      "h1": "Positionsnummer 78510 – Kontrolle Sitz- und Passgenauigkeit",
+      "abgleich_am": null,
+      "quellen": [
+        {
+          "volltext": "Vertrag nach § 125 Abs. 1 SGB V über die Versorgung mit Leistungen der Podologie (GKV-Spitzenverband und Podologie-Verbände), Anlage 2: Vergütung i. d. F. vom 01.07.2025, § 3 Preisvereinbarung ab dem 01.07.2026 (Historie: § 2, ab 01.07.2025)",
+          "link": "https://www.gkv-heilmittel.de/media/dokumente/heilmittel_vertraege/vertraege_podologie/anlagen_2/20250617_vertrag_125_podologie_Anlage_2.pdf"
+        }
+      ],
+      "diagnosegruppen": [
+        "UI1",
+        "UI2"
+      ],
+      "verwandt": [
+        "podologie/diagnosegruppe-ui1",
+        "podologie/diagnosegruppe-ui2"
+      ]
+    },
+    "podologie/positionsnummer-78520": {
+      "slug": "podologie/positionsnummer-78520",
+      "url": "/daten/podologie/positionsnummer-78520.html",
+      "kategorie": "podologie",
+      "familie": "hpnr",
+      "datenfamilie": "hpnr_podologie",
+      "prioritaet": 999,
+      "titel": "Positionsnummer 78520 (Podologie): Behandlungsabschluss / Entfernung Nagelkorrekturspange",
+      "h1": "Positionsnummer 78520 – Behandlungsabschluss / Entfernung Nagelkorrekturspange",
+      "abgleich_am": null,
+      "quellen": [
+        {
+          "volltext": "Vertrag nach § 125 Abs. 1 SGB V über die Versorgung mit Leistungen der Podologie (GKV-Spitzenverband und Podologie-Verbände), Anlage 2: Vergütung i. d. F. vom 01.07.2025, § 3 Preisvereinbarung ab dem 01.07.2026 (Historie: § 2, ab 01.07.2025)",
+          "link": "https://www.gkv-heilmittel.de/media/dokumente/heilmittel_vertraege/vertraege_podologie/anlagen_2/20250617_vertrag_125_podologie_Anlage_2.pdf"
+        }
+      ],
+      "diagnosegruppen": [
+        "UI1",
+        "UI2"
+      ],
+      "verwandt": [
+        "podologie/diagnosegruppe-ui1",
+        "podologie/diagnosegruppe-ui2"
+      ]
+    },
+    "allgemein/hoechstmengen-heilmittel-diagnosegruppen": {
+      "slug": "allgemein/hoechstmengen-heilmittel-diagnosegruppen",
+      "url": "/daten/allgemein/hoechstmengen-heilmittel-diagnosegruppen.html",
+      "kategorie": "genel",
+      "familie": "vergleich",
+      "datenfamilie": "diagnosegruppen",
+      "prioritaet": 999,
+      "titel": "Höchstmengen je Verordnung: Diagnosegruppen aus vier Heilmittelbereichen",
+      "h1": "Höchstmengen der Diagnosegruppen aus vier Heilmittelbereichen",
+      "abgleich_am": "2026-12-02",
+      "quellen": [
+        {
+          "herausgeber": "Gemeinsamer Bundesausschuss (G-BA)",
+          "titel": "Heilmittel-Richtlinie (HeilM-RL), Zweiter Teil: Heilmittelkatalog",
+          "stand": "2025-05-15",
+          "gueltig_ab": "2025-08-05",
+          "link": "https://www.g-ba.de/richtlinien/12/"
+        }
+      ],
+      "verwandt": [
+        "allgemein/blankoverordnung-physiotherapie-schulter-icd",
+        "podologie/diagnosegruppe-df",
+        "podologie/diagnosegruppe-nf",
+        "podologie/diagnosegruppe-qf",
+        "podologie/diagnosegruppe-ui1",
+        "podologie/diagnosegruppe-ui2"
+      ]
+    },
+    "allgemein/blankoverordnung-physiotherapie-schulter-icd": {
+      "slug": "allgemein/blankoverordnung-physiotherapie-schulter-icd",
+      "url": "/daten/allgemein/blankoverordnung-physiotherapie-schulter-icd.html",
+      "kategorie": "genel",
+      "familie": "blanko",
+      "datenfamilie": "blanko",
+      "prioritaet": 999,
+      "titel": "Blankoverordnung Physiotherapie Schulter – ICD-Liste",
+      "h1": "Blankoverordnung Physiotherapie Schulter – ICD-Liste",
+      "abgleich_am": null,
+      "quellen": [
+        {
+          "herausgeber": "Kassenärztliche Bundesvereinigung (KBV)",
+          "titel": "Diagnoseliste Blankoverordnung Physiotherapie (Schulter)",
+          "stand": "2026-01-01",
+          "gueltig_ab": "2026-01-01",
+          "link": "https://www.kbv.de/documents/praxis/verordnungen/heilmittel/heilmittel-diagnoseliste.pdf"
+        },
+        {
+          "herausgeber": "GKV-Spitzenverband",
+          "titel": "Vertrag nach § 125a SGB V über die Heilmittelversorgung mit erweiterter Versorgungsverantwortung der Physiotherapie und deren Vergütung",
+          "gueltig_ab": "2024-11-01",
+          "link": "https://www.gkv-heilmittel.de/media/dokumente/heilmittel_vertraege/vertraege_physiotherapie/anlagen_blanko_1/20240830_Vertrag_nach__125a_SGB_V_Physiotherapie.pdf"
+        }
+      ],
+      "verwandt": [
+        "allgemein/hoechstmengen-heilmittel-diagnosegruppen"
+      ]
+    }
+  }
 }
