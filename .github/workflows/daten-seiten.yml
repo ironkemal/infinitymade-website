@@ -2,7 +2,13 @@ name: Daten-Seiten Tagesfreigabe
 
 on:
   schedule:
+    # GitHub verwirft geplante Läufe unter Last (03.12.2026: 06:17-Lauf fiel aus,
+    # bekci-cevap */10 lief nur 2-3x am Tag). Darum Ersatz-Ticks; freigabe.mjs ist
+    # pro Berliner Tag idempotent, ein zweiter Lauf gibt nichts frei und schweigt.
     - cron: '17 6 * * *'
+    - cron: '47 8 * * *'
+    - cron: '23 11 * * *'
+    - cron: '53 14 * * *'
   workflow_dispatch:
     inputs:
       telegram_test:
