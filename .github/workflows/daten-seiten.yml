@@ -99,8 +99,9 @@ jobs:
       - name: Telegram-Bericht senden
         if: always() && !cancelled()
         env:
-          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
-          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          # Bekçi-Bot: der Chat, den Kemal liest (der alte TELEGRAM_BOT_TOKEN-Chat kommt nicht an, 03.12.2026)
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BEKCI_BOT_TOKEN || secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_BEKCI_CHAT_ID || secrets.TELEGRAM_CHAT_ID }}
           INDEXNOW_OUTCOME: ${{ steps.indexnow.outcome }}
           FREIGABE_OUTCOME: ${{ steps.freigabe.outcome }}
           TELEGRAM_TEST: ${{ inputs.telegram_test }}
