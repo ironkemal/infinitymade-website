@@ -19,12 +19,16 @@
     "uygulanabilir": true
   },
   "mesajId": 32,
-  "hatirlatma": 0,
-  "sonHatirlatma": null,
+  "hatirlatma": 1,
+  "sonHatirlatma": "2026-12-04T15:17:00.374Z",
   "gecmis": [
     {
       "zaman": "2026-12-01T13:37:46.880Z",
       "eylem": "olusturuldu"
+    },
+    {
+      "zaman": "2026-12-04T15:17:00.374Z",
+      "eylem": "hatirlat"
     }
   ]
 }
