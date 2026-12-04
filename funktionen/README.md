@@ -117,6 +117,12 @@ Harita bir fonksiyonun *ne* olduğunu tutar, *niye* yazıldığını/değiştiri
 Builder/oturumlar yazdıktan sonra bildirir (CLAUDE.md → "sor **ve** bildir"); kısa kayıt buraya.
 En yeni üstte. Satır numarası yazılmaz — harita onu tutar.
 
+### 04.12.2026 · Logopädie-Positionsnummern: Preisdatei als Datenseiten-Quelle (`api-backend/billing/codes/logo_positions.js`, Commit `28598ccf`)
+- Niye: GEO-Datenseiten `praxura.de/daten/logopaedie/positionsnummer-*` brauchen eine Preisquelle; `preise_pruefen.mjs` prüft sie als zweites, unabhängiges Bein gegen die GKV-Heilmittelpreisstammdatei (XML Stand 01-07-26: 19/19 gleich).
+- Neu: `LOGO_PREISSTAND`, `LOGO_PREISFENSTER` (Anlage 2 ab 01.07.2026), `LOGO_POSITIONS`, `LOGO_POSITION_COUNT`; 19 ZL-Logopädie-Positionen. Gleiche Form wie `physio_positions.js`.
+- Nerede: `tools/daten-seiten/quellen.mjs` (Familie `hpnr_logo`) und `api-backend/preise_pruefen.mjs`.
+- Noch NICHT verdrahtet: Faturaya (`resolvePreis`, §302) bağlı değil. Melih Ergo/Logo faturasını kurarken ikinci bir Logo-Preisdatei yazmasın — bu dosya kullanılacak. Kanıt: `sync_heilmittel_katalog.js` bu dosyayı okumuyor (SKIP_SEED_GATE), yani seed etkilenmez.
+
 ### 01.12.2026 · Befund-Auftrag A1–C4 (Worktree `befunde-a1-d`, noch nicht committet)
 - `module/patient-termine.js` `ladeTermineJePatient` — Niye (A1): Termine je Patient per POST-RPC `termine_je_patient` (Entwurf `db/entwuerfe/0139_termine_je_patient.sql`, SECURITY INVOKER), keine Telefonnummern mehr in der GET-URL. Nerede: `dashboard.js` `loadLeads` (Patientenliste + Verlauf im Patientenformular). Nachbarn `ladePatientTermine` (gleiche Datei), `ladeNaechsteTermineJePatient`, `ladeKommendeTermineDesPatienten` lesen `bookings` direkt für andere Zwecke — Familie, keine Kopie; bei weiterer Patienten-Terminliste zuerst diese prüfen.
 - `sentry-init.js` `ohneQuery` + `crumbOhneQuery` — Niye (A1-Zusatz): Query aus fetch/xhr-Breadcrumbs entfernen. Nerede: Sentry-Init.
