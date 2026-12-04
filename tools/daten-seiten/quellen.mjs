@@ -265,10 +265,17 @@ function quelleneintragKbvListe(meta, titel) {
 }
 
 function quelleneintragPreise(bereich, regelwerk) {
-  const q =
-    bereich === 'podologie'
-      ? regelwerk?.quellen?.preise_podologie
-      : regelwerk?.quellen?.preise_physio;
+  const quellenSchluessel = {
+    podologie: 'preise_podologie',
+    physio: 'preise_physio',
+    logo: 'preise_logo',
+  };
+  const fallbackTitel = {
+    podologie: 'Vertrag nach § 125 Abs. 1 SGB V Podologie, Anlage 2 (Vergütungsvereinbarung)',
+    physio: 'Vertrag nach § 125 Abs. 1 SGB V Physiotherapie, Anlage 2 (Vergütungsvereinbarung)',
+    logo: 'Vertrag nach § 125 Abs. 1 SGB V Stimm-, Sprech-, Sprach- und Schlucktherapie, Anlage 2 (Vergütungsvereinbarung)',
+  };
+  const q = regelwerk?.quellen?.[quellenSchluessel[bereich]];
   if (q && q.volltext) {
     return {
       volltext: q.volltext,
@@ -278,9 +285,8 @@ function quelleneintragPreise(bereich, regelwerk) {
   return {
     herausgeber: 'GKV-Spitzenverband',
     titel:
-      bereich === 'podologie'
-        ? 'Vertrag nach § 125 Abs. 1 SGB V Podologie, Anlage 2 (Vergütungsvereinbarung)'
-        : 'Vertrag nach § 125 Abs. 1 SGB V Physiotherapie, Anlage 2 (Vergütungsvereinbarung)',
+      fallbackTitel[bereich] ||
+      'Vertrag nach § 125 Abs. 1 SGB V, Anlage 2 (Vergütungsvereinbarung)',
     stand: null,
     gueltig_ab: null,
   };
@@ -974,7 +980,7 @@ function baueHpnrSeiten(
 ) {
   if (!Array.isArray(zeilen) || zeilen.length === 0) return [];
   const bereichInfo = BEREICHE[bereich];
-  const datenfamilie = bereich === 'podologie' ? 'hpnr_podologie' : 'hpnr_physio';
+  const datenfamilie = `hpnr_${bereich}`;
   const zuzRegel = regelwerk?.zuzahlung || null;
 
   const ausgeschlosseneAlt = new Set(
@@ -1356,6 +1362,7 @@ function extrahiereFensterZeilen(fensterListe) {
  * @param {any} [rohdaten.katalog]
  * @param {any} [rohdaten.podologie]
  * @param {any} [rohdaten.physio]
+ * @param {any} [rohdaten.logo]
  * @param {any} [rohdaten.regelwerk]
  * @param {Record<string, string> | Map<string, string> | null} [rohdaten.icd10Titel]
  * @param {{ heute: string, gestoppteFamilien?: Set<string> }} optionen
@@ -1434,6 +1441,19 @@ export function erzeugeSeitenModelle(rohdaten, { heute, gestoppteFamilien = new 
     );
   }
 
+  // 5. Positionsnummern Logopädie
+  const logo = rohdaten?.logo || null;
+  if (!gestoppteFamilien.has('hpnr_logo') && Array.isArray(logo?.LOGO_PREISFENSTER)) {
+    const logoZeilen = extrahiereFensterZeilen(logo.LOGO_PREISFENSTER);
+    seiten.push(
+      ...baueHpnrSeiten('logo', logoZeilen, {
+        heute,
+        abgleich_am: logo.abgleich_am || null,
+        regelwerk,
+      })
+    );
+  }
+
   // Stabile Sortierung: Bereich -> Familie (DG -> LHB -> HPNR) -> Priorität -> Slug
   seiten.sort((a, b) => {
     const bA = BEREICH_REIHENFOLGE.indexOf(a.kategorie);
@@ -1461,6 +1481,7 @@ export function standardQuellenPfade(rootDir = STANDARD_ROOT) {
     katalog: join(rootDir, 'api-backend', 'ai', 'validators', 'heilmittel-catalog.json'),
     podologie: join(rootDir, 'api-backend', 'billing', 'codes', 'podologie_positions.js'),
     physio: join(rootDir, 'api-backend', 'billing', 'codes', 'physio_positions.js'),
+    logo: join(rootDir, 'api-backend', 'billing', 'codes', 'logo_positions.js'),
     regelwerk: join(rootDir, 'tools', 'daten-seiten', 'daten', 'regelwerk-meta.json'),
     icd10: join(rootDir, 'wissensbank/gemeinsam/icd-10-gm/Klassifikationsdateien/icd10gm2026syst_kodes.txt'),
   };
@@ -1531,11 +1552,12 @@ export async function ladeRohdaten({ rootDir = STANDARD_ROOT, pfade = null } = {
   const katalog = await lade('katalog', leseJson);
   const podologie = await lade('podologie', importFrisch);
   const physio = await lade('physio', importFrisch);
+  const logo = await lade('logo', importFrisch);
   const gesuchteIcds = Object.keys(regelwerk?.blanko_icd_korrekturen || {});
   const icd10Titel = await lade('icd10', datei => ladeIcd10TitelSelektiv(datei, gesuchteIcds));
 
   return {
-    rohdaten: { diagnosegruppen, katalog, podologie, physio, regelwerk, icd10Titel, unlesbareQuellen },
+    rohdaten: { diagnosegruppen, katalog, podologie, physio, logo, regelwerk, icd10Titel, unlesbareQuellen },
     pfade: quellen,
   };
 }

@@ -106,5 +106,22 @@ test('vergleiche: bekannte Codes ohne passende XML-Zeile bleiben unauffällig (k
   assert.doesNotThrow(() => vergleiche(parseXml(FIXTURE_XML)));
 });
 
+test('vergleiche: Logopädie (Stimm-, Sprech-Sprach- und Schlucktherapie) X3102→33102 passt exakt', () => {
+  const logoXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<HMPRoot HMP_Version="3.0" Schema_Version="3.2">
+	<HMP>
+		<HMP4>X3102</HMP4>
+		<Heilmittelbereich>Stimm-, Sprech-Sprach- und Schlucktherapie</Heilmittelbereich>
+		<Bezeichnung>Einzel-Therapie 30 Minuten</Bezeichnung>
+		<Gueltig_ab>2026-07-01</Gueltig_ab>
+		<Hoechstpreis>57.06</Hoechstpreis>
+	</HMP>
+</HMPRoot>`;
+  const erg = vergleiche(parseXml(logoXml));
+  assert.equal(erg.ok, 1);
+  assert.equal(erg.abweichend.length, 0);
+  assert.equal(erg.fehlt.length, 0);
+});
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail > 0 ? 1 : 0);

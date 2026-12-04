@@ -488,6 +488,26 @@ function erstelleFixtureRohdaten() {
         },
       ],
     },
+    logo: {
+      LOGO_PREISSTAND: '01-07-26',
+      LOGO_PREISFENSTER: [
+        {
+          gueltig_ab: '2026-07-01',
+          gueltig_bis: '9999-12-31',
+          positionen: [
+            {
+              hpnr: '33102',
+              x: 'X3102',
+              label: 'Einzeltherapie 30 Min',
+              preis: 57.06,
+              zuzahlung: 5.71,
+              dauer: '30',
+              kat: 'Einzeltherapie',
+            },
+          ],
+        },
+      ],
+    },
   };
 }
 
@@ -945,6 +965,7 @@ test('Bremse: CRLF-Normalisierung, Manifest-Invariante, abgeleitete JSON-Änderu
     assert.ok(stopRegel.gestoppteFamilien.has('diagnosegruppen'));
     assert.ok(stopRegel.gestoppteFamilien.has('hpnr_podologie'));
     assert.ok(stopRegel.gestoppteFamilien.has('hpnr_physio'));
+    assert.ok(stopRegel.gestoppteFamilien.has('hpnr_logo'));
   } finally {
     rmSync(tmp, { recursive: true, force: true });
   }
@@ -1040,6 +1061,19 @@ test('Render: alle Seitenfamilien erfüllen rechtliche Pflichten, Preise, Zuzahl
   assert.ok(physioHtml.includes('Lesefassung gültig ab 01.01.2026, Abschnitt A (Vergütungsliste für Behandlungen ab 01.01.2026)'));
   assert.ok(physioHtml.includes('Regelleistungszeit'));
 
+  // Logo-HPNR: Preis, Zuzahlung, Fachquelle, sanfter CTA, aber KEIN Physio-Befreiungstext und KEIN Platzhalter-Code
+  const logoModell = seiten.find(s => s.slug === 'logopaedie/positionsnummer-33102');
+  assert.ok(logoModell, 'Logo-Positionsseite 33102 muss erzeugt werden');
+  assert.equal(logoModell.datenfamilie, 'hpnr_logo');
+  const logoHtml = renderSeite(logoModell, { freigegebeneMap: alleMap });
+  assert.ok(logoHtml.includes('57,06 €'));
+  assert.ok(logoHtml.includes('5,71 €'));
+  assert.ok(logoHtml.includes('Anlage 2: Vergütungsvereinbarung i. d. F. vom 12.02.2026, Abschnitt 6 (Vergütungsliste ab dem 01.07.2026)'));
+  assert.ok(logoHtml.includes('Praxura für Logopädie ist in Vorbereitung.'));
+  assert.equal(logoHtml.includes('Status auf der Verordnung'), false, 'Logo-Seite darf keinen Physio-Befreiungstext enthalten');
+  assert.equal(logoHtml.includes('Vertrag § 8 Abs. 2'), false, 'Logo-Seite darf keinen Physio-Befreiungsparagraphen enthalten');
+  assert.equal(logoHtml.includes('Platzhalter-Code'), false, 'Logo-Seite darf keinen Physio-Platzhalter-Code enthalten');
+
   // LHB & Blanko dürfen generated_at_utc NICHT als abgleich_am ausgeben
   const lhbWsHtml = renderSeite(seiten.find(s => s.slug === 'physiotherapie/langfristiger-heilmittelbedarf-ws'));
   assert.equal(lhbWsHtml.includes('Zuletzt mit der Quelle abgeglichen am 13.11.2026'), false);
@@ -1077,6 +1111,7 @@ test('End-to-End: Manifest-Bremse, --quellen-bestaetigen, fehlende Quelldateien 
     const katPfad = join(tmp, 'heilmittel-catalog.json');
     const podoPfad = join(tmp, 'podologie_positions.mjs');
     const physioPfad = join(tmp, 'physio_positions.mjs');
+    const logoPfad = join(tmp, 'logo_positions.mjs');
     const regelPfad = join(tmp, 'regelwerk-meta.json');
     const icdPfad = join(tmp, 'icd10gm2026syst_kodes.txt');
 
@@ -1094,6 +1129,12 @@ test('End-to-End: Manifest-Bremse, --quellen-bestaetigen, fehlende Quelldateien 
       `export const PREISSTAND = '01-01-26';\n` +
         `export function resolvePositionsnummer(t, c='22') { const m={'21':'1','22':'2','27':'6','28':'8'}; return /^X\\d{4}$/.test(t) ? m[c]+t.slice(1) : t; }\n` +
         `export const PHYSIO_PREISFENSTER = ${JSON.stringify(roh.physio.PHYSIO_PREISFENSTER)};\n`,
+      'utf8'
+    );
+    writeFileSync(
+      logoPfad,
+      `export const LOGO_PREISSTAND = '01-07-26';\n` +
+        `export const LOGO_PREISFENSTER = ${JSON.stringify(roh.logo.LOGO_PREISFENSTER)};\n`,
       'utf8'
     );
     writeFileSync(
@@ -1133,6 +1174,7 @@ test('End-to-End: Manifest-Bremse, --quellen-bestaetigen, fehlende Quelldateien 
         katalog: katPfad,
         podologie: podoPfad,
         physio: physioPfad,
+        logo: logoPfad,
         regelwerk: regelPfad,
         icd10: icdPfad,
       },
@@ -1223,6 +1265,7 @@ test('End-to-End: Manifest-Bremse, --quellen-bestaetigen, fehlende Quelldateien 
     writeFileSync(regelPfad, JSON.stringify(regelwerk), 'utf8');
     const laufRegelDefekt = await fuehreLaufAus({ ...gemeinsameOpts, heute: '2026-12-06' });
     assert.ok(laufRegelDefekt.lauf.gestoppt.some(m => m.includes('gestoppt: hpnr_podologie')));
+    assert.ok(laufRegelDefekt.lauf.gestoppt.some(m => m.includes('gestoppt: hpnr_logo')));
     assert.ok(laufRegelDefekt.lauf.gestoppt.some(m => m.includes('gestoppt: blanko')));
     assert.equal(readFileSync(dfHtmlPfad, 'utf8'), dfHtmlUrsprung);
   } finally {
@@ -1247,6 +1290,7 @@ test('Fehlende diagnosegruppen-geprueft.json im Erstlauf wirft keinen Fehler und
         katalog: katPfad,
         podologie: join(tmp, 'nicht-vorhanden-podo.js'),
         physio: join(tmp, 'nicht-vorhanden-physio.js'),
+        logo: join(tmp, 'nicht-vorhanden-logo.js'),
         regelwerk: regelPfad,
         icd10: join(tmp, 'nicht-vorhanden-icd.txt'),
       },
@@ -1331,4 +1375,14 @@ test('Smoke-Test: prüft ALLE echten Repo-Seiten und alle 6 Hubs ohne Auslassung
   const p78530Html = renderSeite(map.get('podologie/positionsnummer-78530'), { freigegebeneMap: map });
   assert.ok(p78530Html.includes('keine Zuzahlung'));
   assert.equal(p78530Html.includes('10 €'), false);
+
+  const p33102Html = renderSeite(map.get('logopaedie/positionsnummer-33102'), { freigegebeneMap: map });
+  assert.ok(p33102Html.includes('57,06 €'));
+  assert.ok(p33102Html.includes('5,71 €'));
+  assert.equal(p33102Html.includes('Status auf der Verordnung'), false);
+  assert.equal(p33102Html.includes('Platzhalter-Code'), false);
+
+  const p33302Html = renderSeite(map.get('logopaedie/positionsnummer-33302'), { freigegebeneMap: map });
+  assert.ok(p33302Html.includes('6,72 €'));
+  assert.ok(p33302Html.includes('keine Zuzahlung'));
 });

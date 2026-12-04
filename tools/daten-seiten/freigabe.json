@@ -42,7 +42,7 @@
     "physiotherapie/langfristiger-heilmittelbedarf-so1": "2026-12-04"
   },
   "quellen_hashes": {
-    "regelwerk": "df9548b00f3cfb0473765520d2367e93fe25f94a130aebc42f3ea94aa13cb10e",
+    "regelwerk": "6e72171b2d69a49afd864f58a7a5a1187555245bbde9eebbd5d6fa3b2c0d6044",
     "diagnosegruppen": "e7801cbed0cdbcfd798f70f63cf5c11b9e6c8f0ab4544c6727a457d677fc4330",
     "wissensbank/gemeinsam/heilmittel-richtlinie/HeilM-RL_2025-05-15_iK-2025-08-05.txt": "773d031b014e893ffd0cd65eb8786c6bcc4fd7cedec59ee894d379621b99b308",
     "api-backend/ai/validators/diagnosegruppen.json": "807bf63d954c495f149df3448b1549edd6bc989764397f17caa6642b80d38b07",
@@ -50,7 +50,8 @@
     "katalog": "e24979af58147df4fb0cd6c7eba07f9c212d5dc6346709715602c3dcff004092",
     "icd10": "5587394c45b6b5c1cf3b2b1191f501afcb51ddc80c7b637a1d4e7c202b05c543",
     "hpnr_podologie": "3de6c8596e04733e565768ad02accf1f41471ee3f1e6f0849407345411790fd3",
-    "hpnr_physio": "f255f51e457fce6537bafb32834e11dffc06989a54c75d54c2eab955a2a2e3dd"
+    "hpnr_physio": "f255f51e457fce6537bafb32834e11dffc06989a54c75d54c2eab955a2a2e3dd",
+    "hpnr_logo": "5deb518e3895f64993ee6bf2f8e334db1288366eb0e3e2868c9bd16288b3381b"
   },
   "seiten_meta": {
     "podologie/diagnosegruppe-df": {

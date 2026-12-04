@@ -40,6 +40,7 @@ const ALLE_DATENFAMILIEN = Object.freeze([
   'blanko',
   'hpnr_podologie',
   'hpnr_physio',
+  'hpnr_logo',
 ]);
 
 /**
@@ -287,10 +288,11 @@ export function pruefeQuellenHashes({
     meldeStopp('blanko', fehlt);
   }
 
-  // 4. Podologie-HPNR und Physio-HPNR (unabhängig voneinander)
+  // 4. Podologie-HPNR, Physio-HPNR und Logo-HPNR (unabhängig voneinander)
   const preisPruefungen = [
     { familie: 'hpnr_podologie', pfad: quellPfad('podologie') },
     { familie: 'hpnr_physio', pfad: quellPfad('physio') },
+    { familie: 'hpnr_logo', pfad: quellPfad('logo') },
   ];
   for (const { familie, pfad } of preisPruefungen) {
     if (pfad === undefined && !gespeicherteHashes[familie]) continue;
