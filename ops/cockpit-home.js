@@ -4,7 +4,7 @@ import { t, onLangChange, getLang } from './i18n.js?v=20261204a';
 import { getOverview, getDemoBookings, currentMonthUtc } from './cockpit-api.js?v=20261204a';
 import {
   PIPE_STAGES, icon, fmtEur0, relDay, relTime, followupState, todayIso, addDays,
-  openLeadDrawer, openLogModal, openLeadModal, onCrmChange,
+  openLeadDrawer, openLogModal, openLeadModal, onCrmChange, activityText,
 } from './crm.js?v=20261204a';
 
 let lastData = null;
@@ -205,7 +205,7 @@ function renderHome() {
           <div class="ck-panel-head"><h3>${esc(t('home.feed.title'))}</h3></div>
           ${d.acts.length ? `<ul class="feed">${d.acts.map((a) => `<li class="is-click" data-lead="${esc(a.customer_id)}">
               <span class="avatar avatar-xs" style="background:${esc(memberById(a.created_by)?.color || 'var(--accent)')}">${esc((memberById(a.created_by)?.display_name || '?')[0])}</span>
-              <div><div class="feed-t">${esc(byId.get(a.customer_id)?.display_name || '—')}: ${esc(a.summary)}</div><div class="hint">${esc(t('crm.kind.' + a.kind))} · ${esc(relTime(a.occurred_at))}</div></div></li>`).join('')}</ul>`
+              <div><div class="feed-t">${esc(byId.get(a.customer_id)?.display_name || '—')}: ${esc(activityText(a))}</div><div class="hint">${esc(t('crm.kind.' + a.kind))} · ${esc(relTime(a.occurred_at))}</div></div></li>`).join('')}</ul>`
             : `<p class="empty">${esc(t('home.feed.empty'))}</p>`}
         </section>
       </aside>

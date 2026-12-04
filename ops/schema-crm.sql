@@ -113,4 +113,23 @@ do $$ begin
   begin execute 'alter publication supabase_realtime add table ops_customers';  exception when others then null; end;
 end $$;
 
+-- Stufenwechsel IMMER im Verlauf festhalten — egal aus welcher Ansicht (Pipeline,
+-- 360°, Kalender, Radar, Angebot) oder per SQL. Codes statt Text; die Oberfläche übersetzt.
+create or replace function ops_customers_stage_log()
+returns trigger language plpgsql security definer set search_path = public as $$
+begin
+  if new.lifecycle_stage is distinct from old.lifecycle_stage then
+    insert into ops_activities (customer_id, kind, summary, created_by)
+    values (new.id, 'stufe',
+            old.lifecycle_stage || ' → ' || new.lifecycle_stage
+              || case when new.lifecycle_stage = 'verloren' and coalesce(new.lost_reason, '') <> ''
+                      then ' · ' || left(new.lost_reason, 200) else '' end,
+            auth.uid());
+  end if;
+  return null;
+end $$;
+drop trigger if exists ops_customers_stage_log on ops_customers;
+create trigger ops_customers_stage_log after update of lifecycle_stage on ops_customers
+  for each row execute function ops_customers_stage_log();
+
 commit;

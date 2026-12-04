@@ -68,6 +68,12 @@ export function relTime(ts) {
   if (s < 86400) return t('crm.rel.hours', { n: Math.round(s / 3600) });
   return relDay(ts);
 }
+// 'lead → demo · Grund' (vom DB-Trigger) in Klartext der aktuellen Sprache
+export function activityText(a) {
+  if (a.summary === '#lead_created') return t('crm.act.created');
+  if (a.kind !== 'stufe') return a.summary;
+  return String(a.summary || '').replace(/^([a-z]+) → ([a-z]+)/, (m, x, y) => `${t('cust.stage.' + x)} → ${t('cust.stage.' + y)}`);
+}
 export function initials(name) {
   return String(name || '?').trim().split(/\s+/).slice(0, 2).map((p) => p[0] || '').join('').toUpperCase() || '?';
 }
@@ -112,12 +118,8 @@ export async function setStage(c, stage, { lostReason = null, silent = false } =
   if (c.lifecycle_stage === stage) return c;
   const patch = { lifecycle_stage: stage };
   if (stage === 'verloren') patch.lost_reason = lostReason || c.lost_reason || null;
-  const upd = await updateCustomer(c.id, patch);
+  const upd = await updateCustomer(c.id, patch); // Verlaufseintrag schreibt der DB-Trigger
   if (!upd) return null;
-  await logActivity({
-    customer_id: c.id, kind: 'stufe',
-    summary: `${t('cust.stage.' + c.lifecycle_stage)} → ${t('cust.stage.' + stage)}${stage === 'verloren' && lostReason ? ' · ' + lostReason : ''}`,
-  });
   if (!silent) toast(t('crm.toast.stage', { name: c.display_name, stage: t('cust.stage.' + stage) }));
   emitCrmChange();
   return upd;
@@ -184,18 +186,14 @@ export function openLeadModal(existing = null, onSaved = null) {
           };
           let saved;
           if (existing) {
-            const stageChanged = existing.lifecycle_stage !== payload.lifecycle_stage;
             saved = await updateCustomer(existing.id, payload);
-            if (saved && stageChanged) {
-              await logActivity({ customer_id: existing.id, kind: 'stufe', summary: `${t('cust.stage.' + existing.lifecycle_stage)} → ${t('cust.stage.' + payload.lifecycle_stage)}` });
-            }
           } else {
             const { data, error } = await sb.from('ops_customers')
               .insert({ ...payload, deployment_mode: 'box', setup_variant: 'kutu_cloud' })
               .select().maybeSingle();
             if (error) { fail(t('crm.err.save'), error); return false; }
             saved = data;
-            await logActivity({ customer_id: data.id, kind: 'notiz', summary: t('crm.act.created') });
+            await logActivity({ customer_id: data.id, kind: 'notiz', summary: '#lead_created' });
           }
           if (!saved) return false;
           toast(existing ? t('crm.toast.saved') : t('crm.toast.created', { name }));
@@ -401,7 +399,7 @@ function renderDrawer(c, acts) {
             <span class="tl-ico">${icon(ACT_ICON[a.kind] || 'pen', 'i-sm')}</span>
             <div class="tl-main">
               <div class="tl-top"><strong>${esc(t('crm.kind.' + a.kind))}</strong><span class="hint">${esc(relTime(a.occurred_at))}${memberById(a.created_by) ? ' · ' + esc(memberById(a.created_by).display_name) : ''}</span></div>
-              <div class="tl-sum">${esc(a.summary)}</div>
+              <div class="tl-sum">${esc(activityText(a))}</div>
               ${a.body ? `<div class="tl-body">${esc(a.body)}</div>` : ''}
             </div>
           </li>`).join('') : `<li class="empty">${esc(t('crm.timeline.empty'))}</li>`}

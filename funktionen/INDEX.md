@@ -3,7 +3,7 @@
 > Üretim: 2026-12-04 · `node tools/funktionskarte.mjs`
 > **Elle düzenleme.** Script üretir; fonksiyon eklendiğinde "harita güncelle" ile tazelenir.
 
-**6580 fonksiyon** (6449 JS · 104 bash · 27 ps1) · 812 dosya · 43 sidebar modülü
+**6581 fonksiyon** (6450 JS · 104 bash · 27 ps1) · 812 dosya · 43 sidebar modülü
 
 ## Kopya adayları — aynı tabloya yazan, birbirini çağırmayan fonksiyonlar
 
@@ -341,9 +341,9 @@ Bu bir suçlama listesi değil, **inceleme kuyruğu**. Projede bilinçli katmanl
 - `createPracticeFromBooking()` — [ops/calendar.js:189](ops/calendar.js#L189-L235) · 47 satır · ops_customers:insert
 
 **Yol 3 — `openQuoteModal()`** · Ekran: ortak yardımcı — 38 modülden çağrılıyor
-- `updateCustomer()` — [ops/crm.js:106](ops/crm.js#L106-L110) · 5 satır · ops_customers:update
-- `openLeadModal()` — [ops/crm.js:127](ops/crm.js#L127-L209) · 83 satır · ops_customers:insert
-- `opt()` — [ops/crm.js:130](ops/crm.js#L130-L212) · 83 satır · ops_customers:insert
+- `updateCustomer()` — [ops/crm.js:112](ops/crm.js#L112-L116) · 5 satır · ops_customers:update
+- `openLeadModal()` — [ops/crm.js:129](ops/crm.js#L129-L207) · 79 satır · ops_customers:insert
+- `opt()` — [ops/crm.js:132](ops/crm.js#L132-L210) · 79 satır · ops_customers:insert
 - `openPracticeModal()` — [ops/customers.js:289](ops/customers.js#L289-L473) · 185 satır · ops_customers:update, ops_customers:insert
 - `openCreateTrialModal()` — [ops/customers.js:507](ops/customers.js#L507-L629) · 123 satır · ops_customers:update
 - `openExtendTrialModal()` — [ops/customers.js:692](ops/customers.js#L692-L731) · 40 satır · ops_customers:update
