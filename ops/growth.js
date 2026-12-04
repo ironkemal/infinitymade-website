@@ -1,9 +1,9 @@
 // Praxura Cockpit — Wachstum/Marketing: Inhalte planen, Kampagnen messen,
 // Kanäle im Blick (Website, GEO-Datenseiten, Suchkonsolen, Social).
-import { sb, state, $, esc, toast, fail, fmtDate, openModal, confirmDialog } from './app.js?v=20261204a';
-import { t, onLangChange } from './i18n.js?v=20261204a';
-import { GITHUB_REPO } from './config.js?v=20261204a';
-import { icon, fmtEur0, relDay, memberChip, todayIso, addDays, SOURCES } from './crm.js?v=20261204a';
+import { sb, state, $, esc, toast, fail, fmtDate, openModal, confirmDialog } from './app.js?v=20261204b';
+import { t, onLangChange } from './i18n.js?v=20261204b';
+import { GITHUB_REPO } from './config.js?v=20261204b';
+import { icon, fmtEur0, relDay, memberChip, todayIso, addDays, SOURCES } from './crm.js?v=20261204b';
 
 const KINDS = ['beitrag', 'video', 'artikel', 'kampagne', 'newsletter', 'sonstiges'];
 const CHANNELS = ['linkedin', 'instagram', 'facebook', 'youtube', 'tiktok', 'blog', 'geo', 'google_ads', 'meta_ads', 'newsletter', 'sonstiges'];

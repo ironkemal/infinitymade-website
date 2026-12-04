@@ -1,6 +1,6 @@
 // Praxura Cockpit — Boxen & KI-Fabrik (Merkez Admin-Bridge UI)
-import { $, esc, toast, fail, fmtDateTime, openModal, myRole } from './app.js?v=20261204a';
-import { t, onLangChange } from './i18n.js?v=20261204a';
+import { $, esc, toast, fail, fmtDateTime, openModal, myRole } from './app.js?v=20261204b';
+import { t, onLangChange } from './i18n.js?v=20261204b';
 import {
   merkezStatus,
   merkezNewCode,
@@ -8,7 +8,7 @@ import {
   merkezUpdateBoxKi,
   merkezSetKiGlobal,
   merkezIptalBox,
-} from './cockpit-api.js?v=20261204a';
+} from './cockpit-api.js?v=20261204b';
 
 const SILENT_THRESHOLD_SEC = 24 * 3600;
 

@@ -1,8 +1,8 @@
 // Praxura Cockpit — Vertriebskern: Leads, Kontaktverlauf, Stufen, Wiedervorlage.
 // Genutzt von pipeline.js, cockpit-home.js (Heute), cmdk.js (Schnellerfassung).
 // Daten: ops_customers (+ Vertriebsfelder) und ops_activities — schema-crm.sql.
-import { sb, state, $, esc, toast, fail, fmtDate, openModal, showView, memberById } from './app.js?v=20261204a';
-import { t, getLang } from './i18n.js?v=20261204a';
+import { sb, state, $, esc, toast, fail, fmtDate, openModal, showView, memberById } from './app.js?v=20261204b';
+import { t, getLang } from './i18n.js?v=20261204b';
 
 export const PIPE_STAGES = ['lead', 'demo', 'angebot', 'onboarding', 'aktiv'];
 export const ALL_STAGES = ['lead', 'demo', 'angebot', 'onboarding', 'aktiv', 'risiko', 'gekuendigt', 'verloren'];
@@ -10,6 +10,19 @@ export const SOURCES = ['website', 'empfehlung', 'kaltakquise', 'messe', 'linked
 export const ACT_KINDS = ['anruf', 'email', 'termin', 'demo', 'angebot', 'notiz'];
 export const FACH = ['podologie', 'physiotherapie', 'ergotherapie', 'logopaedie', 'interdisziplinaer'];
 const ACT_ICON = { anruf: 'phone', email: 'mail', termin: 'calendar', demo: 'video', angebot: 'euro', notiz: 'pen', stufe: 'chev' };
+
+// Paket steht in ops_customer_billing (RLS: nur Founder & Sales) — andere Rollen sehen das Feld nicht.
+const canSeePlan = () => ['founder', 'sales'].includes(state.me?.role);
+async function loadPlanLabel(customerId) {
+  if (!customerId || !canSeePlan()) return null;
+  const { data } = await sb.from('ops_customer_billing').select('plan_label').eq('customer_id', customerId).maybeSingle();
+  return data?.plan_label || null;
+}
+async function savePlanLabel(customerId, label) {
+  const { error } = await sb.from('ops_customer_billing').upsert({ customer_id: customerId, plan_label: label || null }, { onConflict: 'customer_id' });
+  if (error) { fail(t('crm.err.save'), error); return false; }
+  return true;
+}
 
 const listeners = new Set();
 export function onCrmChange(fn) { listeners.add(fn); startRealtime(); return () => listeners.delete(fn); }
@@ -151,6 +164,7 @@ export function openLeadModal(existing = null, onSaved = null) {
         <label class="fld"><span>${esc(t('crm.f.source'))}</span><select id="l_source"><option value="">—</option>${opt(SOURCES, c.lead_source, 'crm.src.')}</select></label>
         <label class="fld"><span>${esc(t('crm.f.value'))}</span><input id="l_value" type="number" min="0" step="1" value="${esc(c.deal_value_eur ?? '')}" placeholder="${esc(t('crm.f.valuePh'))}"></label>
       </div>
+      ${canSeePlan() ? `<label class="fld"><span>${esc(t('crm.f.plan'))}</span><input id="l_plan" placeholder="${esc(t('crm.f.planPh'))}"></label>` : ''}
       <div class="row-2">
         <label class="fld"><span>${esc(t('crm.f.stage'))}</span><select id="l_stage">${opt(ALL_STAGES, c.lifecycle_stage || 'lead', 'cust.stage.')}</select></label>
         <label class="fld"><span>${esc(t('crm.f.owner'))}</span><select id="l_owner">
@@ -196,6 +210,10 @@ export function openLeadModal(existing = null, onSaved = null) {
             await logActivity({ customer_id: data.id, kind: 'notiz', summary: '#lead_created' });
           }
           if (!saved) return false;
+          const planEl = $('#l_plan');
+          if (planEl && planEl.dataset.orig !== planEl.value.trim()) {
+            if (!(await savePlanLabel(saved.id, planEl.value.trim()))) return false;
+          }
           toast(existing ? t('crm.toast.saved') : t('crm.toast.created', { name }));
           emitCrmChange();
           onSaved?.(saved);
@@ -204,6 +222,14 @@ export function openLeadModal(existing = null, onSaved = null) {
       },
     ],
   });
+  const planEl = $('#l_plan');
+  if (planEl) {
+    planEl.dataset.orig = '';
+    if (existing) {
+      const fill = (v) => { if (!planEl.value) { planEl.value = v || ''; planEl.dataset.orig = v || ''; } };
+      if ('_plan' in c) fill(c._plan); else loadPlanLabel(c.id).then(fill);
+    }
+  }
 }
 
 // ── Kontakt erfassen ───────────────────────────────────────────────────────
@@ -327,11 +353,13 @@ export async function openLeadDrawer(customerId) {
   }
   const body = $('#crmDrawerBody');
   body.innerHTML = `<p class="empty">${esc(t('auth.loading'))}</p>`;
-  const [{ data: c, error }, acts] = await Promise.all([
+  const [{ data: c, error }, acts, plan] = await Promise.all([
     sb.from('ops_customers').select('*').eq('id', customerId).maybeSingle(),
     loadActivities(customerId),
+    loadPlanLabel(customerId),
   ]);
   if (error || !c) { body.innerHTML = `<p class="empty">${esc(t('crm.err.notFound'))}</p>`; return; }
+  c._plan = plan;
   renderDrawer(c, acts);
 }
 
@@ -354,7 +382,7 @@ function renderDrawer(c, acts) {
       ${tel ? `<a class="btn" href="tel:${esc(tel)}" data-log="anruf">${icon('phone', 'i-sm')}${esc(t('crm.do.call'))}</a>` : ''}
       ${c.contact_email ? `<a class="btn" href="mailto:${esc(c.contact_email)}" data-log="email">${icon('mail', 'i-sm')}${esc(t('crm.do.mail'))}</a>` : ''}
       <button class="btn btn-primary" data-act="log">${icon('pen', 'i-sm')}${esc(t('crm.do.log'))}</button>
-      <button class="btn btn-ghost btn-icon" data-act="edit" title="${esc(t('common.edit'))}">${icon('more')}</button>
+      <button class="btn" data-act="edit">${icon('pen', 'i-sm')}${esc(t('common.edit'))}</button>
     </div>
 
     <div class="crm-stage-track">
@@ -381,6 +409,7 @@ function renderDrawer(c, acts) {
         <dt>${esc(t('crm.f.email'))}</dt><dd>${c.contact_email ? `<a href="mailto:${esc(c.contact_email)}">${esc(c.contact_email)}</a>` : '—'}</dd>
         <dt>${esc(t('crm.f.staff'))}</dt><dd>${esc(c.staff_count ?? '—')}</dd>
         <dt>${esc(t('crm.f.source'))}</dt><dd>${c.lead_source ? esc(t('crm.src.' + c.lead_source)) : '—'}</dd>
+        ${canSeePlan() ? `<dt>${esc(t('crm.f.plan'))}</dt><dd>${esc(c._plan || '—')}</dd>` : ''}
         <dt>${esc(t('crm.f.value'))}</dt><dd>${esc(fmtEur0(c.deal_value_eur))}${c.deal_value_eur ? ` <span class="hint">/ ${esc(t('crm.month'))}</span>` : ''}</dd>
         <dt>${esc(t('crm.f.owner'))}</dt><dd>${memberById(c.owner_member_id)?.display_name ? esc(memberById(c.owner_member_id).display_name) : '—'}</dd>
       </dl>
@@ -426,11 +455,11 @@ function renderDrawer(c, acts) {
   body.querySelector('[data-act="open360"]')?.addEventListener('click', async () => {
     closeLeadDrawer();
     showView('customers');
-    const mod = await import('./customers.js?v=20261204a');
+    const mod = await import('./customers.js?v=20261204b');
     setTimeout(() => mod.openCustomerById?.(c.id), 80);
   });
   body.querySelector('[data-act="quote"]')?.addEventListener('click', async () => {
-    const mod = await import('./quotes.js?v=20261204a');
+    const mod = await import('./quotes.js?v=20261204b');
     mod.openQuoteModal?.(c, null, async () => {
       if (PIPE_STAGES.indexOf(c.lifecycle_stage) < PIPE_STAGES.indexOf('angebot')) await setStage(c, 'angebot');
       reload();

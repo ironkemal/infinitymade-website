@@ -1,6 +1,6 @@
 // Praxura Cockpit — Texte für Shell, Heute, Pipeline, Marketing, Befehlspalette (04.12.2026).
 // Ergänzt i18n.js; OVERRIDE ersetzt einzelne bestehende Bezeichnungen der neuen Navigation.
-import { extendDict, overrideDict } from './i18n.js?v=20261204a';
+import { extendDict, overrideDict } from './i18n.js?v=20261204b';
 
 const DE = {
   'shell.search': 'Suchen oder springen …', 'shell.newLead': 'Neuer Lead', 'shell.new': 'Neu',
@@ -15,7 +15,7 @@ const DE = {
   'crm.lead.edit': 'Praxis bearbeiten', 'crm.lead.new': 'Neuer Lead', 'crm.lead.create': 'Lead anlegen',
   'crm.f.practice': 'Praxis', 'crm.f.practicePh': 'z. B. Podologie Müller', 'crm.f.fach': 'Fachbereich', 'crm.f.city': 'Ort', 'crm.f.contact': 'Ansprechpartner',
   'crm.f.phone': 'Telefon', 'crm.f.email': 'E-Mail', 'crm.f.staff': 'Mitarbeitende', 'crm.f.source': 'Quelle', 'crm.f.value': 'Wert / Monat',
-  'crm.f.valuePh': 'geschätzt, netto', 'crm.f.stage': 'Stufe', 'crm.f.owner': 'Zuständig', 'crm.f.followup': 'Wiedervorlage', 'crm.f.notes': 'Notizen',
+  'crm.f.valuePh': 'geschätzt, netto', 'crm.f.stage': 'Stufe', 'crm.f.owner': 'Zuständig', 'crm.f.followup': 'Wiedervorlage', 'crm.f.notes': 'Notizen', 'crm.f.plan': 'Paket', 'crm.f.planPh': 'z. B. Pilot / Solo / Praxis / Team',
   'crm.src.website': 'Website', 'crm.src.empfehlung': 'Empfehlung', 'crm.src.kaltakquise': 'Kaltakquise', 'crm.src.messe': 'Messe/Event',
   'crm.src.linkedin': 'LinkedIn', 'crm.src.instagram': 'Instagram', 'crm.src.google': 'Google', 'crm.src.sonstiges': 'Sonstiges',
   'crm.act.created': 'Lead angelegt',
@@ -85,7 +85,7 @@ const TR = {
   'crm.lead.edit': 'Muayenehaneyi düzenle', 'crm.lead.new': 'Yeni lead', 'crm.lead.create': 'Lead ekle',
   'crm.f.practice': 'Muayenehane', 'crm.f.practicePh': 'örn. Podologie Müller', 'crm.f.fach': 'Alan', 'crm.f.city': 'Şehir', 'crm.f.contact': 'İlgili kişi',
   'crm.f.phone': 'Telefon', 'crm.f.email': 'E-posta', 'crm.f.staff': 'Çalışan sayısı', 'crm.f.source': 'Kaynak', 'crm.f.value': 'Aylık değer',
-  'crm.f.valuePh': 'tahmini, net', 'crm.f.stage': 'Aşama', 'crm.f.owner': 'Sorumlu', 'crm.f.followup': 'Takip tarihi', 'crm.f.notes': 'Notlar',
+  'crm.f.valuePh': 'tahmini, net', 'crm.f.stage': 'Aşama', 'crm.f.owner': 'Sorumlu', 'crm.f.followup': 'Takip tarihi', 'crm.f.notes': 'Notlar', 'crm.f.plan': 'Paket', 'crm.f.planPh': 'örn. Pilot / Solo / Praxis / Team',
   'crm.src.website': 'Web sitesi', 'crm.src.empfehlung': 'Tavsiye', 'crm.src.kaltakquise': 'Soğuk arama', 'crm.src.messe': 'Fuar/Etkinlik',
   'crm.src.linkedin': 'LinkedIn', 'crm.src.instagram': 'Instagram', 'crm.src.google': 'Google', 'crm.src.sonstiges': 'Diğer',
   'crm.act.created': 'Lead eklendi',
@@ -154,7 +154,7 @@ const EN = {
   'crm.lead.edit': 'Edit practice', 'crm.lead.new': 'New lead', 'crm.lead.create': 'Create lead',
   'crm.f.practice': 'Practice', 'crm.f.practicePh': 'e.g. Podologie Müller', 'crm.f.fach': 'Specialty', 'crm.f.city': 'City', 'crm.f.contact': 'Contact person',
   'crm.f.phone': 'Phone', 'crm.f.email': 'Email', 'crm.f.staff': 'Staff', 'crm.f.source': 'Source', 'crm.f.value': 'Value / month',
-  'crm.f.valuePh': 'estimated, net', 'crm.f.stage': 'Stage', 'crm.f.owner': 'Owner', 'crm.f.followup': 'Follow-up', 'crm.f.notes': 'Notes',
+  'crm.f.valuePh': 'estimated, net', 'crm.f.stage': 'Stage', 'crm.f.owner': 'Owner', 'crm.f.followup': 'Follow-up', 'crm.f.notes': 'Notes', 'crm.f.plan': 'Package', 'crm.f.planPh': 'e.g. Pilot / Solo / Praxis / Team',
   'crm.src.website': 'Website', 'crm.src.empfehlung': 'Referral', 'crm.src.kaltakquise': 'Cold outreach', 'crm.src.messe': 'Fair/Event',
   'crm.src.linkedin': 'LinkedIn', 'crm.src.instagram': 'Instagram', 'crm.src.google': 'Google', 'crm.src.sonstiges': 'Other',
   'crm.act.created': 'Lead created',
