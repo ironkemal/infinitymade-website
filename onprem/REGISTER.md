@@ -7241,3 +7241,14 @@ Yeni madde yok, mevcut maddelerde durum değişikliği yok.
 | **Durum** | `geplant` — yazılınca `builder` bildirir, ben şartları koda karşı kontrol ederim (özellikle (1) ve (3)). Kapanış: ilk bot commit'inde `daten/` dışında dosya değişmemiş olmalı ve `n8n_host` sayımı artmamış olmalı |
 
 > **Ek, 02.12.2026 (`eb4415d2`):** `daten-seiten.yml`'e yayından önce `node --test tools/daten-seiten/*.test.js` adımı eklendi (`rechtsbelege.test.js` + `daten/rechtsbelege.json`; atıfları `wissensbank/*.txt` alıntısıyla tutar, kayıtlı iki gesetze-im-internet URL'si **çağrılmaz**). Yeni dış çağrı/env/sabit host/kutu kodu yok — tip B'nin içinde kalıyor. Kutuya girmediği doğrulandı: `onprem/frontend.Dockerfile` açık COPY listesi `tools/` ve `wissensbank/` içermiyor, backend image bağlamı `./api-backend`, `.vercelignore:59` `tools/`. Durum değişmedi (`geplant`, şart kontrolü ilk bot commit'inde).
+
+### O-264 — Cockpit-Sales (`api-backend/routes/cockpit-sales.js`, `15ae94a5`): Stripe Checkout + SMTP + Trial-Konto, yalnız merkez 🟢 **unkritisch (kutuda kapalı, doğrulandı 04.12.2026)**
+
+| Alan | İçerik |
+|---|---|
+| **Ne** | Cockpit'e satış uçları: `/api/cockpit/sales/*` — demo listesi, deneme hesabı açma (`auth.admin.createUser`), parola sıfırlama, deneme uzatma, teklif için Stripe Checkout linki, teklif maili |
+| **Nerede** | `api-backend/routes/cockpit-sales.js` (Stripe: `:21` `STRIPE_API_BASE`, `:768` `STRIPE_SECRET_KEY`; SMTP `:288-313`; taban URL `:214`, `:773` `SITE_URL\|\|NEXT_PUBLIC_URL\|\|APP_BASE_URL`) · bağlama `routes/cockpit.js:570` · kapı `server.js:681` `if (!istKutu())` |
+| **Tip** | G (merkez) + A (Stripe, yalnız merkezden) + E (env) |
+| **Kutuda ne olur** | Hiçbir şey: `istKutu()` = `!!SUPABASE_PUBLIC_URL` (`lib/dagitim.js:2`), kutu compose'u api servisine bunu veriyor (`onprem/docker-compose.yml:490`) → `/api/cockpit` hiç mount edilmez. Kod image'da var ama ölü yol; kutu paketine `STRIPE_*`/`OPS_SUPABASE_*` girmez (`onprem/docker-compose.yml`'de 0 eşleşme). `api.stripe.com` yeni bir zincir sınıfı değil (önceki: `server.js:3273`, `dsgvo/loeschen.js:253`; Stripe = merkez, K3). Hasta verisi yok (G1): yalnız praxis/teklif verisi, ops projesine |
+| **Çözüm** | `unkritisch` — merkez tarafı. **Tek şart (VPS env):** taban URL için `.env.calendar`'a **`SITE_URL` yazılmaz** (`server.js:122-126`: SaaS'ta CORS dizisi ve `appBaseUrl()` buna bağlı, "NICHT auf dem SaaS-VPS setzen"); gerekiyorsa `APP_BASE_URL=https://app.praxura.de`. `STRIPE_SECRET_KEY`, `SMTP_*`, `OPS_SUPABASE_*` yalnız `/opt/calendar-api/.env.calendar`'a; kutu `.env`/`install.sh`'a girmez. `ops/schema-sales.sql` ops projesi — ürün zinciri (`api-backend/db/migrations/`) dışında, tip D değil |
+| **Durum** | `unkritisch`. Not (veto değil): deneme hesabı açan uç SaaS hesabı üretir — K1 "SaaS satılmaz" ile çelişmesin diye yalnız demo/beta amaçlı kullanılmalı; ürün kararı Kemal'in |
