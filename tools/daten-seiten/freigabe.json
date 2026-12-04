@@ -19,7 +19,27 @@
     "podologie/positionsnummer-78100": "2026-12-03",
     "podologie/positionsnummer-78110": "2026-12-03",
     "podologie/positionsnummer-78510": "2026-12-03",
-    "podologie/positionsnummer-78520": "2026-12-03"
+    "podologie/positionsnummer-78520": "2026-12-03",
+    "physiotherapie/diagnosegruppe-at": "2026-12-04",
+    "physiotherapie/diagnosegruppe-cs": "2026-12-04",
+    "physiotherapie/diagnosegruppe-ex": "2026-12-04",
+    "physiotherapie/diagnosegruppe-ge": "2026-12-04",
+    "physiotherapie/diagnosegruppe-ly": "2026-12-04",
+    "physiotherapie/diagnosegruppe-pn": "2026-12-04",
+    "physiotherapie/diagnosegruppe-so1": "2026-12-04",
+    "physiotherapie/diagnosegruppe-so2": "2026-12-04",
+    "physiotherapie/diagnosegruppe-so3": "2026-12-04",
+    "physiotherapie/diagnosegruppe-so4": "2026-12-04",
+    "physiotherapie/diagnosegruppe-so5": "2026-12-04",
+    "physiotherapie/diagnosegruppe-ws": "2026-12-04",
+    "physiotherapie/diagnosegruppe-zn": "2026-12-04",
+    "physiotherapie/langfristiger-heilmittelbedarf-at": "2026-12-04",
+    "physiotherapie/langfristiger-heilmittelbedarf-cs": "2026-12-04",
+    "physiotherapie/langfristiger-heilmittelbedarf-ex": "2026-12-04",
+    "physiotherapie/langfristiger-heilmittelbedarf-ge": "2026-12-04",
+    "physiotherapie/langfristiger-heilmittelbedarf-ly": "2026-12-04",
+    "physiotherapie/langfristiger-heilmittelbedarf-pn": "2026-12-04",
+    "physiotherapie/langfristiger-heilmittelbedarf-so1": "2026-12-04"
   },
   "quellen_hashes": {
     "regelwerk": "df9548b00f3cfb0473765520d2367e93fe25f94a130aebc42f3ea94aa13cb10e",
@@ -532,6 +552,502 @@
         "podologie/diagnosegruppe-ui2"
       ]
     },
+    "physiotherapie/diagnosegruppe-at": {
+      "slug": "physiotherapie/diagnosegruppe-at",
+      "url": "/daten/physiotherapie/diagnosegruppe-at.html",
+      "kategorie": "physio",
+      "familie": "diagnosegruppe",
+      "datenfamilie": "diagnosegruppen",
+      "prioritaet": 999,
+      "titel": "Diagnosegruppe AT (Physiotherapie): Höchstmenge & Heilmittel",
+      "h1": "Diagnosegruppe AT – Störungen der Atmung",
+      "abgleich_am": "2026-12-02",
+      "quellen": [
+        {
+          "herausgeber": "Gemeinsamer Bundesausschuss (G-BA)",
+          "titel": "Heilmittel-Richtlinie (HeilM-RL), Zweiter Teil: Heilmittelkatalog",
+          "stand": "2025-05-15",
+          "gueltig_ab": "2025-08-05",
+          "link": "https://www.g-ba.de/richtlinien/12/"
+        }
+      ],
+      "code": "AT",
+      "verwandt": [
+        "allgemein/hoechstmengen-heilmittel-diagnosegruppen",
+        "physiotherapie/langfristiger-heilmittelbedarf-at"
+      ]
+    },
+    "physiotherapie/diagnosegruppe-cs": {
+      "slug": "physiotherapie/diagnosegruppe-cs",
+      "url": "/daten/physiotherapie/diagnosegruppe-cs.html",
+      "kategorie": "physio",
+      "familie": "diagnosegruppe",
+      "datenfamilie": "diagnosegruppen",
+      "prioritaet": 999,
+      "titel": "Diagnosegruppe CS (Physiotherapie): Höchstmenge & Heilmittel",
+      "h1": "Diagnosegruppe CS – Chronifiziertes Schmerzsyndrom",
+      "abgleich_am": "2026-12-02",
+      "quellen": [
+        {
+          "herausgeber": "Gemeinsamer Bundesausschuss (G-BA)",
+          "titel": "Heilmittel-Richtlinie (HeilM-RL), Zweiter Teil: Heilmittelkatalog",
+          "stand": "2025-05-15",
+          "gueltig_ab": "2025-08-05",
+          "link": "https://www.g-ba.de/richtlinien/12/"
+        }
+      ],
+      "code": "CS",
+      "verwandt": [
+        "allgemein/hoechstmengen-heilmittel-diagnosegruppen",
+        "physiotherapie/langfristiger-heilmittelbedarf-cs"
+      ]
+    },
+    "physiotherapie/diagnosegruppe-ex": {
+      "slug": "physiotherapie/diagnosegruppe-ex",
+      "url": "/daten/physiotherapie/diagnosegruppe-ex.html",
+      "kategorie": "physio",
+      "familie": "diagnosegruppe",
+      "datenfamilie": "diagnosegruppen",
+      "prioritaet": 999,
+      "titel": "Diagnosegruppe EX (Physiotherapie): Höchstmenge & Heilmittel",
+      "h1": "Diagnosegruppe EX – Erkrankungen der Extremitäten und des Beckens",
+      "abgleich_am": "2026-12-02",
+      "quellen": [
+        {
+          "herausgeber": "Gemeinsamer Bundesausschuss (G-BA)",
+          "titel": "Heilmittel-Richtlinie (HeilM-RL), Zweiter Teil: Heilmittelkatalog",
+          "stand": "2025-05-15",
+          "gueltig_ab": "2025-08-05",
+          "link": "https://www.g-ba.de/richtlinien/12/"
+        }
+      ],
+      "code": "EX",
+      "verwandt": [
+        "allgemein/blankoverordnung-physiotherapie-schulter-icd",
+        "allgemein/hoechstmengen-heilmittel-diagnosegruppen",
+        "physiotherapie/langfristiger-heilmittelbedarf-ex"
+      ]
+    },
+    "physiotherapie/diagnosegruppe-ge": {
+      "slug": "physiotherapie/diagnosegruppe-ge",
+      "url": "/daten/physiotherapie/diagnosegruppe-ge.html",
+      "kategorie": "physio",
+      "familie": "diagnosegruppe",
+      "datenfamilie": "diagnosegruppen",
+      "prioritaet": 999,
+      "titel": "Diagnosegruppe GE (Physiotherapie): Höchstmenge & Heilmittel",
+      "h1": "Diagnosegruppe GE – Arterielle Gefäßerkrankungen (bei konservativer Behandlung, nach interventioneller/operativer Behandlung)",
+      "abgleich_am": "2026-12-02",
+      "quellen": [
+        {
+          "herausgeber": "Gemeinsamer Bundesausschuss (G-BA)",
+          "titel": "Heilmittel-Richtlinie (HeilM-RL), Zweiter Teil: Heilmittelkatalog",
+          "stand": "2025-05-15",
+          "gueltig_ab": "2025-08-05",
+          "link": "https://www.g-ba.de/richtlinien/12/"
+        }
+      ],
+      "code": "GE",
+      "verwandt": [
+        "allgemein/hoechstmengen-heilmittel-diagnosegruppen",
+        "physiotherapie/langfristiger-heilmittelbedarf-ge"
+      ]
+    },
+    "physiotherapie/diagnosegruppe-ly": {
+      "slug": "physiotherapie/diagnosegruppe-ly",
+      "url": "/daten/physiotherapie/diagnosegruppe-ly.html",
+      "kategorie": "physio",
+      "familie": "diagnosegruppe",
+      "datenfamilie": "diagnosegruppen",
+      "prioritaet": 999,
+      "titel": "Diagnosegruppe LY (Physiotherapie): Höchstmenge & Heilmittel",
+      "h1": "Diagnosegruppe LY – Lymphabflussstörungen",
+      "abgleich_am": "2026-12-02",
+      "quellen": [
+        {
+          "herausgeber": "Gemeinsamer Bundesausschuss (G-BA)",
+          "titel": "Heilmittel-Richtlinie (HeilM-RL), Zweiter Teil: Heilmittelkatalog",
+          "stand": "2025-05-15",
+          "gueltig_ab": "2025-08-05",
+          "link": "https://www.g-ba.de/richtlinien/12/"
+        }
+      ],
+      "code": "LY",
+      "verwandt": [
+        "allgemein/hoechstmengen-heilmittel-diagnosegruppen",
+        "physiotherapie/langfristiger-heilmittelbedarf-ly"
+      ]
+    },
+    "physiotherapie/diagnosegruppe-pn": {
+      "slug": "physiotherapie/diagnosegruppe-pn",
+      "url": "/daten/physiotherapie/diagnosegruppe-pn.html",
+      "kategorie": "physio",
+      "familie": "diagnosegruppe",
+      "datenfamilie": "diagnosegruppen",
+      "prioritaet": 999,
+      "titel": "Diagnosegruppe PN (Physiotherapie): Höchstmenge & Heilmittel",
+      "h1": "Diagnosegruppe PN – Periphere Nervenläsionen / Muskelerkrankungen",
+      "abgleich_am": "2026-12-02",
+      "quellen": [
+        {
+          "herausgeber": "Gemeinsamer Bundesausschuss (G-BA)",
+          "titel": "Heilmittel-Richtlinie (HeilM-RL), Zweiter Teil: Heilmittelkatalog",
+          "stand": "2025-05-15",
+          "gueltig_ab": "2025-08-05",
+          "link": "https://www.g-ba.de/richtlinien/12/"
+        }
+      ],
+      "code": "PN",
+      "verwandt": [
+        "allgemein/hoechstmengen-heilmittel-diagnosegruppen",
+        "physiotherapie/langfristiger-heilmittelbedarf-pn"
+      ]
+    },
+    "physiotherapie/diagnosegruppe-so1": {
+      "slug": "physiotherapie/diagnosegruppe-so1",
+      "url": "/daten/physiotherapie/diagnosegruppe-so1.html",
+      "kategorie": "physio",
+      "familie": "diagnosegruppe",
+      "datenfamilie": "diagnosegruppen",
+      "prioritaet": 999,
+      "titel": "Diagnosegruppe SO1 (Physiotherapie): Höchstmenge & Heilmittel",
+      "h1": "Diagnosegruppe SO1 – Störung der Dickdarmfunktion",
+      "abgleich_am": "2026-12-02",
+      "quellen": [
+        {
+          "herausgeber": "Gemeinsamer Bundesausschuss (G-BA)",
+          "titel": "Heilmittel-Richtlinie (HeilM-RL), Zweiter Teil: Heilmittelkatalog",
+          "stand": "2025-05-15",
+          "gueltig_ab": "2025-08-05",
+          "link": "https://www.g-ba.de/richtlinien/12/"
+        }
+      ],
+      "code": "SO1",
+      "verwandt": [
+        "allgemein/hoechstmengen-heilmittel-diagnosegruppen",
+        "physiotherapie/langfristiger-heilmittelbedarf-so1"
+      ]
+    },
+    "physiotherapie/diagnosegruppe-so2": {
+      "slug": "physiotherapie/diagnosegruppe-so2",
+      "url": "/daten/physiotherapie/diagnosegruppe-so2.html",
+      "kategorie": "physio",
+      "familie": "diagnosegruppe",
+      "datenfamilie": "diagnosegruppen",
+      "prioritaet": 999,
+      "titel": "Diagnosegruppe SO2 (Physiotherapie): Höchstmenge & Heilmittel",
+      "h1": "Diagnosegruppe SO2 – Störungen der Ausscheidung (Stuhlinkontinenz, Harninkontinenz)",
+      "abgleich_am": "2026-12-02",
+      "quellen": [
+        {
+          "herausgeber": "Gemeinsamer Bundesausschuss (G-BA)",
+          "titel": "Heilmittel-Richtlinie (HeilM-RL), Zweiter Teil: Heilmittelkatalog",
+          "stand": "2025-05-15",
+          "gueltig_ab": "2025-08-05",
+          "link": "https://www.g-ba.de/richtlinien/12/"
+        }
+      ],
+      "code": "SO2",
+      "verwandt": [
+        "allgemein/hoechstmengen-heilmittel-diagnosegruppen"
+      ]
+    },
+    "physiotherapie/diagnosegruppe-so3": {
+      "slug": "physiotherapie/diagnosegruppe-so3",
+      "url": "/daten/physiotherapie/diagnosegruppe-so3.html",
+      "kategorie": "physio",
+      "familie": "diagnosegruppe",
+      "datenfamilie": "diagnosegruppen",
+      "prioritaet": 999,
+      "titel": "Diagnosegruppe SO3 (Physiotherapie): Höchstmenge & Heilmittel",
+      "h1": "Diagnosegruppe SO3 – Schwindel unterschiedlicher Genese und Ätiologie",
+      "abgleich_am": "2026-12-02",
+      "quellen": [
+        {
+          "herausgeber": "Gemeinsamer Bundesausschuss (G-BA)",
+          "titel": "Heilmittel-Richtlinie (HeilM-RL), Zweiter Teil: Heilmittelkatalog",
+          "stand": "2025-05-15",
+          "gueltig_ab": "2025-08-05",
+          "link": "https://www.g-ba.de/richtlinien/12/"
+        }
+      ],
+      "code": "SO3",
+      "verwandt": [
+        "allgemein/hoechstmengen-heilmittel-diagnosegruppen"
+      ]
+    },
+    "physiotherapie/diagnosegruppe-so4": {
+      "slug": "physiotherapie/diagnosegruppe-so4",
+      "url": "/daten/physiotherapie/diagnosegruppe-so4.html",
+      "kategorie": "physio",
+      "familie": "diagnosegruppe",
+      "datenfamilie": "diagnosegruppen",
+      "prioritaet": 999,
+      "titel": "Diagnosegruppe SO4 (Physiotherapie): Höchstmenge & Heilmittel",
+      "h1": "Diagnosegruppe SO4 – Sekundäre periphere trophische Störungen bei Erkrankungen - der peripheren Gefäße - des peripheren Nervensystems",
+      "abgleich_am": "2026-12-02",
+      "quellen": [
+        {
+          "herausgeber": "Gemeinsamer Bundesausschuss (G-BA)",
+          "titel": "Heilmittel-Richtlinie (HeilM-RL), Zweiter Teil: Heilmittelkatalog",
+          "stand": "2025-05-15",
+          "gueltig_ab": "2025-08-05",
+          "link": "https://www.g-ba.de/richtlinien/12/"
+        }
+      ],
+      "code": "SO4",
+      "verwandt": [
+        "allgemein/hoechstmengen-heilmittel-diagnosegruppen"
+      ]
+    },
+    "physiotherapie/diagnosegruppe-so5": {
+      "slug": "physiotherapie/diagnosegruppe-so5",
+      "url": "/daten/physiotherapie/diagnosegruppe-so5.html",
+      "kategorie": "physio",
+      "familie": "diagnosegruppe",
+      "datenfamilie": "diagnosegruppen",
+      "prioritaet": 999,
+      "titel": "Diagnosegruppe SO5 (Physiotherapie): Höchstmenge & Heilmittel",
+      "h1": "Diagnosegruppe SO5 – - chronische Adnexitis - chronische Prostatitis",
+      "abgleich_am": "2026-12-02",
+      "quellen": [
+        {
+          "herausgeber": "Gemeinsamer Bundesausschuss (G-BA)",
+          "titel": "Heilmittel-Richtlinie (HeilM-RL), Zweiter Teil: Heilmittelkatalog",
+          "stand": "2025-05-15",
+          "gueltig_ab": "2025-08-05",
+          "link": "https://www.g-ba.de/richtlinien/12/"
+        }
+      ],
+      "code": "SO5",
+      "verwandt": [
+        "allgemein/hoechstmengen-heilmittel-diagnosegruppen"
+      ]
+    },
+    "physiotherapie/diagnosegruppe-ws": {
+      "slug": "physiotherapie/diagnosegruppe-ws",
+      "url": "/daten/physiotherapie/diagnosegruppe-ws.html",
+      "kategorie": "physio",
+      "familie": "diagnosegruppe",
+      "datenfamilie": "diagnosegruppen",
+      "prioritaet": 999,
+      "titel": "Diagnosegruppe WS (Physiotherapie): Höchstmenge & Heilmittel",
+      "h1": "Diagnosegruppe WS – Wirbelsäulenerkrankungen",
+      "abgleich_am": "2026-12-02",
+      "quellen": [
+        {
+          "herausgeber": "Gemeinsamer Bundesausschuss (G-BA)",
+          "titel": "Heilmittel-Richtlinie (HeilM-RL), Zweiter Teil: Heilmittelkatalog",
+          "stand": "2025-05-15",
+          "gueltig_ab": "2025-08-05",
+          "link": "https://www.g-ba.de/richtlinien/12/"
+        }
+      ],
+      "code": "WS",
+      "verwandt": [
+        "allgemein/hoechstmengen-heilmittel-diagnosegruppen"
+      ]
+    },
+    "physiotherapie/diagnosegruppe-zn": {
+      "slug": "physiotherapie/diagnosegruppe-zn",
+      "url": "/daten/physiotherapie/diagnosegruppe-zn.html",
+      "kategorie": "physio",
+      "familie": "diagnosegruppe",
+      "datenfamilie": "diagnosegruppen",
+      "prioritaet": 999,
+      "titel": "Diagnosegruppe ZN (Physiotherapie): Höchstmenge & Heilmittel",
+      "h1": "Diagnosegruppe ZN – ZNS-Erkrankungen einschließlich des Rückenmarks/ Neuromuskuläre Erkrankungen",
+      "abgleich_am": "2026-12-02",
+      "quellen": [
+        {
+          "herausgeber": "Gemeinsamer Bundesausschuss (G-BA)",
+          "titel": "Heilmittel-Richtlinie (HeilM-RL), Zweiter Teil: Heilmittelkatalog",
+          "stand": "2025-05-15",
+          "gueltig_ab": "2025-08-05",
+          "link": "https://www.g-ba.de/richtlinien/12/"
+        }
+      ],
+      "code": "ZN",
+      "verwandt": [
+        "allgemein/hoechstmengen-heilmittel-diagnosegruppen"
+      ]
+    },
+    "physiotherapie/langfristiger-heilmittelbedarf-at": {
+      "slug": "physiotherapie/langfristiger-heilmittelbedarf-at",
+      "url": "/daten/physiotherapie/langfristiger-heilmittelbedarf-at.html",
+      "kategorie": "physio",
+      "familie": "lhb",
+      "datenfamilie": "katalog",
+      "prioritaet": 999,
+      "titel": "Langfristiger Heilmittelbedarf AT (Physiotherapie): ICD-10-Liste",
+      "h1": "Langfristiger Heilmittelbedarf & BVB – Diagnosegruppe AT",
+      "abgleich_am": null,
+      "quellen": [
+        {
+          "herausgeber": "Kassenärztliche Bundesvereinigung (KBV)",
+          "titel": "Diagnoseliste langfristiger Heilmittelbedarf und besonderer Verordnungsbedarf",
+          "stand": "2026-01-01",
+          "gueltig_ab": "2026-01-01",
+          "link": "https://www.kbv.de/documents/praxis/verordnungen/heilmittel/heilmittel-diagnoseliste.pdf"
+        }
+      ],
+      "code": "AT",
+      "verwandt": [
+        "allgemein/hoechstmengen-heilmittel-diagnosegruppen",
+        "physiotherapie/diagnosegruppe-at"
+      ]
+    },
+    "physiotherapie/langfristiger-heilmittelbedarf-cs": {
+      "slug": "physiotherapie/langfristiger-heilmittelbedarf-cs",
+      "url": "/daten/physiotherapie/langfristiger-heilmittelbedarf-cs.html",
+      "kategorie": "physio",
+      "familie": "lhb",
+      "datenfamilie": "katalog",
+      "prioritaet": 999,
+      "titel": "Langfristiger Heilmittelbedarf CS (Physiotherapie): ICD-10-Liste",
+      "h1": "Langfristiger Heilmittelbedarf & BVB – Diagnosegruppe CS",
+      "abgleich_am": null,
+      "quellen": [
+        {
+          "herausgeber": "Kassenärztliche Bundesvereinigung (KBV)",
+          "titel": "Diagnoseliste langfristiger Heilmittelbedarf und besonderer Verordnungsbedarf",
+          "stand": "2026-01-01",
+          "gueltig_ab": "2026-01-01",
+          "link": "https://www.kbv.de/documents/praxis/verordnungen/heilmittel/heilmittel-diagnoseliste.pdf"
+        }
+      ],
+      "code": "CS",
+      "verwandt": [
+        "allgemein/hoechstmengen-heilmittel-diagnosegruppen",
+        "physiotherapie/diagnosegruppe-cs"
+      ]
+    },
+    "physiotherapie/langfristiger-heilmittelbedarf-ex": {
+      "slug": "physiotherapie/langfristiger-heilmittelbedarf-ex",
+      "url": "/daten/physiotherapie/langfristiger-heilmittelbedarf-ex.html",
+      "kategorie": "physio",
+      "familie": "lhb",
+      "datenfamilie": "katalog",
+      "prioritaet": 999,
+      "titel": "Langfristiger Heilmittelbedarf EX (Physiotherapie): ICD-10-Liste",
+      "h1": "Langfristiger Heilmittelbedarf & BVB – Diagnosegruppe EX",
+      "abgleich_am": null,
+      "quellen": [
+        {
+          "herausgeber": "Kassenärztliche Bundesvereinigung (KBV)",
+          "titel": "Diagnoseliste langfristiger Heilmittelbedarf und besonderer Verordnungsbedarf",
+          "stand": "2026-01-01",
+          "gueltig_ab": "2026-01-01",
+          "link": "https://www.kbv.de/documents/praxis/verordnungen/heilmittel/heilmittel-diagnoseliste.pdf"
+        }
+      ],
+      "code": "EX",
+      "verwandt": [
+        "allgemein/blankoverordnung-physiotherapie-schulter-icd",
+        "allgemein/hoechstmengen-heilmittel-diagnosegruppen",
+        "physiotherapie/diagnosegruppe-ex"
+      ]
+    },
+    "physiotherapie/langfristiger-heilmittelbedarf-ge": {
+      "slug": "physiotherapie/langfristiger-heilmittelbedarf-ge",
+      "url": "/daten/physiotherapie/langfristiger-heilmittelbedarf-ge.html",
+      "kategorie": "physio",
+      "familie": "lhb",
+      "datenfamilie": "katalog",
+      "prioritaet": 999,
+      "titel": "Langfristiger Heilmittelbedarf GE (Physiotherapie): ICD-10-Liste",
+      "h1": "Langfristiger Heilmittelbedarf & BVB – Diagnosegruppe GE",
+      "abgleich_am": null,
+      "quellen": [
+        {
+          "herausgeber": "Kassenärztliche Bundesvereinigung (KBV)",
+          "titel": "Diagnoseliste langfristiger Heilmittelbedarf und besonderer Verordnungsbedarf",
+          "stand": "2026-01-01",
+          "gueltig_ab": "2026-01-01",
+          "link": "https://www.kbv.de/documents/praxis/verordnungen/heilmittel/heilmittel-diagnoseliste.pdf"
+        }
+      ],
+      "code": "GE",
+      "verwandt": [
+        "allgemein/hoechstmengen-heilmittel-diagnosegruppen",
+        "physiotherapie/diagnosegruppe-ge"
+      ]
+    },
+    "physiotherapie/langfristiger-heilmittelbedarf-ly": {
+      "slug": "physiotherapie/langfristiger-heilmittelbedarf-ly",
+      "url": "/daten/physiotherapie/langfristiger-heilmittelbedarf-ly.html",
+      "kategorie": "physio",
+      "familie": "lhb",
+      "datenfamilie": "katalog",
+      "prioritaet": 999,
+      "titel": "Langfristiger Heilmittelbedarf LY (Physiotherapie): ICD-10-Liste",
+      "h1": "Langfristiger Heilmittelbedarf & BVB – Diagnosegruppe LY",
+      "abgleich_am": null,
+      "quellen": [
+        {
+          "herausgeber": "Kassenärztliche Bundesvereinigung (KBV)",
+          "titel": "Diagnoseliste langfristiger Heilmittelbedarf und besonderer Verordnungsbedarf",
+          "stand": "2026-01-01",
+          "gueltig_ab": "2026-01-01",
+          "link": "https://www.kbv.de/documents/praxis/verordnungen/heilmittel/heilmittel-diagnoseliste.pdf"
+        }
+      ],
+      "code": "LY",
+      "verwandt": [
+        "allgemein/hoechstmengen-heilmittel-diagnosegruppen",
+        "physiotherapie/diagnosegruppe-ly"
+      ]
+    },
+    "physiotherapie/langfristiger-heilmittelbedarf-pn": {
+      "slug": "physiotherapie/langfristiger-heilmittelbedarf-pn",
+      "url": "/daten/physiotherapie/langfristiger-heilmittelbedarf-pn.html",
+      "kategorie": "physio",
+      "familie": "lhb",
+      "datenfamilie": "katalog",
+      "prioritaet": 999,
+      "titel": "Langfristiger Heilmittelbedarf PN (Physiotherapie): ICD-10-Liste",
+      "h1": "Langfristiger Heilmittelbedarf & BVB – Diagnosegruppe PN",
+      "abgleich_am": null,
+      "quellen": [
+        {
+          "herausgeber": "Kassenärztliche Bundesvereinigung (KBV)",
+          "titel": "Diagnoseliste langfristiger Heilmittelbedarf und besonderer Verordnungsbedarf",
+          "stand": "2026-01-01",
+          "gueltig_ab": "2026-01-01",
+          "link": "https://www.kbv.de/documents/praxis/verordnungen/heilmittel/heilmittel-diagnoseliste.pdf"
+        }
+      ],
+      "code": "PN",
+      "verwandt": [
+        "allgemein/hoechstmengen-heilmittel-diagnosegruppen",
+        "physiotherapie/diagnosegruppe-pn"
+      ]
+    },
+    "physiotherapie/langfristiger-heilmittelbedarf-so1": {
+      "slug": "physiotherapie/langfristiger-heilmittelbedarf-so1",
+      "url": "/daten/physiotherapie/langfristiger-heilmittelbedarf-so1.html",
+      "kategorie": "physio",
+      "familie": "lhb",
+      "datenfamilie": "katalog",
+      "prioritaet": 999,
+      "titel": "Langfristiger Heilmittelbedarf SO1 (Physiotherapie): ICD-10-Liste",
+      "h1": "Langfristiger Heilmittelbedarf & BVB – Diagnosegruppe SO1",
+      "abgleich_am": null,
+      "quellen": [
+        {
+          "herausgeber": "Kassenärztliche Bundesvereinigung (KBV)",
+          "titel": "Diagnoseliste langfristiger Heilmittelbedarf und besonderer Verordnungsbedarf",
+          "stand": "2026-01-01",
+          "gueltig_ab": "2026-01-01",
+          "link": "https://www.kbv.de/documents/praxis/verordnungen/heilmittel/heilmittel-diagnoseliste.pdf"
+        }
+      ],
+      "code": "SO1",
+      "verwandt": [
+        "allgemein/hoechstmengen-heilmittel-diagnosegruppen",
+        "physiotherapie/diagnosegruppe-so1"
+      ]
+    },
     "allgemein/hoechstmengen-heilmittel-diagnosegruppen": {
       "slug": "allgemein/hoechstmengen-heilmittel-diagnosegruppen",
       "url": "/daten/allgemein/hoechstmengen-heilmittel-diagnosegruppen.html",
@@ -553,6 +1069,19 @@
       ],
       "verwandt": [
         "allgemein/blankoverordnung-physiotherapie-schulter-icd",
+        "physiotherapie/diagnosegruppe-at",
+        "physiotherapie/diagnosegruppe-cs",
+        "physiotherapie/diagnosegruppe-ex",
+        "physiotherapie/diagnosegruppe-ge",
+        "physiotherapie/diagnosegruppe-ly",
+        "physiotherapie/diagnosegruppe-pn",
+        "physiotherapie/diagnosegruppe-so1",
+        "physiotherapie/diagnosegruppe-so2",
+        "physiotherapie/diagnosegruppe-so3",
+        "physiotherapie/diagnosegruppe-so4",
+        "physiotherapie/diagnosegruppe-so5",
+        "physiotherapie/diagnosegruppe-ws",
+        "physiotherapie/diagnosegruppe-zn",
         "podologie/diagnosegruppe-df",
         "podologie/diagnosegruppe-nf",
         "podologie/diagnosegruppe-qf",
@@ -586,7 +1115,9 @@
         }
       ],
       "verwandt": [
-        "allgemein/hoechstmengen-heilmittel-diagnosegruppen"
+        "allgemein/hoechstmengen-heilmittel-diagnosegruppen",
+        "physiotherapie/diagnosegruppe-ex",
+        "physiotherapie/langfristiger-heilmittelbedarf-ex"
       ]
     }
   }
