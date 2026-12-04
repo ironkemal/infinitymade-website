@@ -3,7 +3,7 @@
 > **Bu dosya arşivin tek giriş kapısıdır.** `wissensbank/` altındaki tüm GKV/§302/Heilmittel
 > belgelerinin ne olduğunu, hangi sürümde olduğunu ve ne zaman lazım olacağını listeler.
 >
-> Son güncelleme: 2026-11-07 (+4 belge: Ergo §125 Hauptvertrag, SSSST §125 Hauptvertrag, SGB V §§ 32/61/62 Auszug, BGB §§ 187/188 Auszug — yeni klasör `gemeinsam/gesetze/`; REGISTER W-27…W-30) · önceki 2026-10-11 (temizlik turu: Kostenträgerdatei durumu 01.10 sonrasına çekildi, Anhang 01'deki GGT atfı, HPNR halef notu, `sitzungen/` notu) · önceki 2026-10-10 · **44 belge kayıtlı** (39 mevcut arşiv kaydı — +Podologie-Vertrag § 125 Lesefassung 21.10.2026 + W-06 depo dışı + W-07 yalnız yerel + W-08/W-09/W-10 DGUV yalnız yerel; yerel olanların ham PDF/TXT'si commit içinde değildir)
+> Son güncelleme: 2026-12-04 (+7 Ergo-Belge W-32…W-38, ergotherapie/). Önceki: 2026-11-07 (+4 belge: Ergo §125 Hauptvertrag, SSSST §125 Hauptvertrag, SGB V §§ 32/61/62 Auszug, BGB §§ 187/188 Auszug — yeni klasör `gemeinsam/gesetze/`; REGISTER W-27…W-30) · önceki 2026-10-11 (temizlik turu: Kostenträgerdatei durumu 01.10 sonrasına çekildi, Anhang 01'deki GGT atfı, HPNR halef notu, `sitzungen/` notu) · önceki 2026-10-10 · **44 belge kayıtlı** (39 mevcut arşiv kaydı — +Podologie-Vertrag § 125 Lesefassung 21.10.2026 + W-06 depo dışı + W-07 yalnız yerel + W-08/W-09/W-10 DGUV yalnız yerel; yerel olanların ham PDF/TXT'si commit içinde değildir)
 > (10.10.2026: **DGUV / gesetzliche Unfallversicherung** — Handlungsanleitung Heilmittel (Januar 2026) +
 >  Gebührenverzeichnis Physiotherapie (ab 01.01.2026) + Ergotherapie (ab 01.09.2026). Yeni klasör
 >  `gemeinsam/unfallversicherung-dguv/`. BG fatura dalının (PE-006 B) kaynağı; Podologie üçünde de **geçmiyor**.)
@@ -988,3 +988,52 @@ PDF'leri (Barthel-Index, MMSE, FIM, FRB, Adipositas) — kodumuz bunlara dokunmu
 - **Sürüm:** Stand02.Januar2023; eigener Gültigkeitsbeginn belirtilmemiş.
 - **Anahtar bölümler:** einzige Originalseite; unveränderlicher Teil links, Buchstabe als zweistellige Alphabetposition, alternierende Faktoren1/2, Quersummen und Modulo10; veränderliche Familien-/Kassenteile separat.
 - **Okuma:** lokale TXT-Ableitung samt Quellenkopf; Regeln/Beispiele stets gegen Original prüfen.
+
+### wissensbank/ergotherapie/20260629_Vertrag_125_Ergotherapie_Anlage_2.txt
+- **Ne:** Ergo §125 Abs.1 Anlage 2 Vergütungsvereinbarung (REGISTER **W-32**). ⚠️ TXT yalnız yerel. Satır no 3 satırlık Quellenkopf dahil.
+- **Sürüm:** Lesefassung Stand 01.07.2026 (Schiedsstelle 1 HE 12-26)
+- **Geçerlilik:** 01.07.2026, açık uçlu
+- **İçerdiği fiyat/pozisyon numarası var mı:** evet (X4xxx Positionen, Preis + Zuzahlung) — YZ ile çevrilmez, ikinci kaynak Preisstammdatei
+- **Anahtar bölümler:** Teil A Vergütungsliste Z.54-350 · Teil B Abrechnung/Laufzeit Z.356-440 (Abs. 8 Z.430, Abs. 9 Z.433). **Ersetzt** 20240531_Ergo_Anlage_2 (DÜŞMÜŞ).
+
+### wissensbank/ergotherapie/20260316_Ergotherapie_125_Absatz_1_SGB_V_Anlage_1_final.txt
+- **Ne:** Ergo §125 Abs.1 Anlage 1 Leistungsbeschreibung (REGISTER **W-33**). ⚠️ TXT yalnız yerel. Satır no 3 satırlık Quellenkopf dahil.
+- **Sürüm:** Lesefassung nach Ergänzungsvereinbarung 16.03.2026
+- **Geçerlilik:** wie W-27 (Herausgeber: ab 01.04.2026)
+- **İçerdiği fiyat/pozisyon numarası var mı:** hayır
+- **Anahtar bölümler:** Leistungsbeschreibung je Position — mit `grep -n "X4"` ansteuern; 1261 Z., nie komplett lesen.
+
+### wissensbank/ergotherapie/20240215_Ergo_Vertrag_nach_125a_SGB_V_bf.txt
+- **Ne:** Ergo Vertrag § 125a SGB V (Blankoverordnung) (REGISTER **W-34**). ⚠️ TXT yalnız yerel. Satır no 3 satırlık Quellenkopf dahil.
+- **Sürüm:** i.d.F. 01.04.2024
+- **Geçerlilik:** 01.04.2024, açık uçlu (§ 12)
+- **İçerdiği fiyat/pozisyon numarası var mı:** hayır
+- **Anahtar bölümler:** § 1 Geltungsbereich Z.105 · § 2 Besonderheiten Z.145 · § 3 Zuzahlung Z.230 · § 4 Richtwerte Z.245 · § 9 Abrechnung Z.293 · § 12 Inkrafttreten Z.325
+
+### wissensbank/ergotherapie/20240215_Ergo_125a_Anlage_1_Indikationsspezifische_Anlage_bf.txt
+- **Ne:** Ergo §125a Anlage 1 (SB1, PS3, PS4) (REGISTER **W-35**). ⚠️ TXT yalnız yerel. Satır no 3 satırlık Quellenkopf dahil.
+- **Sürüm:** i.d.F. 01.04.2024
+- **Geçerlilik:** 01.04.2024, açık uçlu
+- **İçerdiği fiyat/pozisyon numarası var mı:** hayır
+- **Anahtar bölümler:** Zeitintervalle à 15 min Z.137-143 · Ampelphasen grün/gelb/rot Z.158-170
+
+### wissensbank/ergotherapie/20260629_Vertrag_125a_Ergotherapie_Anlage_2.txt
+- **Ne:** Ergo §125a Anlage 2 Vergütungsvereinbarung (REGISTER **W-36**). ⚠️ TXT yalnız yerel. Satır no 3 satırlık Quellenkopf dahil.
+- **Sürüm:** i.d.F. 01.07.2026 (LEGS 2600502)
+- **Geçerlilik:** 01.07.2026, açık uçlu; einige Positionen abrechenbar frühestens 01.08.2026 (Z.380)
+- **İçerdiği fiyat/pozisyon numarası var mı:** evet (54xxx: Analyse 54003, Pauschale 54503, ZI-Positionen) — YZ ile çevrilmez
+- **Anahtar bölümler:** A. Vergütungsliste Z.18-300 · B. Abrechnung/Laufzeit Z.302-405 (Abs. 9 Z.391)
+
+### wissensbank/ergotherapie/20240215_Ergo_125a_Anlage_3_bf.txt
+- **Ne:** Ergo §125a Anlage 3 Pflichtangaben Blanko-Verordnung + Abrechnung (REGISTER **W-37**). ⚠️ TXT yalnız yerel. Satır no 3 satırlık Quellenkopf dahil.
+- **Sürüm:** i.d.F. 01.04.2024
+- **Geçerlilik:** 01.04.2024, açık uçlu
+- **İçerdiği fiyat/pozisyon numarası var mı:** hayır
+- **Anahtar bölümler:** Pkt. 1 Angaben auf der Verordnung (Wort „BLANKOVERORDNUNG“) · einheitliche Abrechnungsregeln
+
+### wissensbank/ergotherapie/20250725_FAK_Vertrag_125a_Ergotherapie_bf.txt
+- **Ne:** Ergo §125a FAK (Auslegungshilfe, nicht normativ) (REGISTER **W-38**). ⚠️ TXT yalnız yerel. Satır no 3 satırlık Quellenkopf dahil.
+- **Sürüm:** Stand 29.07.2025
+- **Geçerlilik:** belirtilmemiş
+- **İçerdiği fiyat/pozisyon numarası var mı:** hayır
+- **Anahtar bölümler:** Tabelle Nr.1-… Thema/Inhalt/Frage/Antwort, 53 Z.

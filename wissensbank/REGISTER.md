@@ -773,7 +773,7 @@ yeniden araştırılıyor demektir.
 | `wissensbank/podologie/20240725_Anlage_1a` + `1b_Leistungsbeschreibung` | i.d.F. 17.06.2024 | ✅ GEÇERLİ | — |
 | `wissensbank/podologie/20230524_Podologie_FAK_bf` | Stand 24.05.2023 | ✅ GEÇERLİ | HPNR referansı · **Z-16** (Nr. 11/34, yorum — norm değil) |
 | `20260212_Vertrag_125_sssst_Anlage_2_Verguetungsvereinbarung` | i.d.F. 12.02.2026 | ✅ GEÇERLİ (yayıncı 07.11.2026: „gültig ab 01.07.2026“, güncel listede) | Logo/Stimme — ⬜ koda girmedi |
-| `20240531_Ergo_Anlage_2_Vertrag_nach_125…` | Stand 01.06.2024 | 🚫 DÜŞMÜŞ — yayıncı sayfası 07.11.2026 bunu „Ältere Dokumente“ altında listeliyor; güncel: `20260629_Vertrag_125_Ergotherapie_Anlage_2.pdf` (gültig ab 01.07.2026), arşivde yok → **W-A16** | Ergo — ⬜ koda girmedi |
+| `20240531_Ergo_Anlage_2_Vertrag_nach_125…` | Stand 01.06.2024 | 🚫 DÜŞMÜŞ — yayıncı sayfası 07.11.2026 bunu „Ältere Dokumente“ altında listeliyor; güncel: `20260629_Vertrag_125_Ergotherapie_Anlage_2.pdf` (gültig ab 01.07.2026), **04.12.2026'da arşive girdi: W-32** (`20260629_Vertrag_125_Ergotherapie_Anlage_2`); dosya `api-backend/billing/codes/legs.js` atfı yüzünden `ergotherapie/`'de bırakıldı, taşınmadı | Ergo — ⬜ koda girmedi |
 | `wissensbank/ergotherapie/20260316_Ergotherapie_125_Absatz_1_SGB_V_Vertrag_final` — ⚠️ TXT yalnız yerel | Lesefassung nach Ergänzungsvereinbarung 16.03.2026 (yayıncı: gültig ab 01.04.2026) | ✅ GEÇERLİ | **kart W-27** · **Z-21** (§ 8 Zuzahlung) |
 | `wissensbank/logopaedie/20260501_SSSST_Vertrag_nach_125_Absatz_1_SGB_V` — ⚠️ TXT yalnız yerel | inkl. Änderungsvereinbarungen bis 02.03.2026 (yayıncı: gültig ab 01.05.2026) | ✅ GEÇERLİ | **kart W-28** · **Z-21** (§ 8 Zuzahlung) |
 | `wissensbank/gemeinsam/gesetze/SGB_5_Auszug_32_61_62` (+ `SGB_5.pdf` yalnız yerel) | Gesamtausgabe, zuletzt geändert Art. 2 G v. 06.10.2026 | ✅ GEÇERLİ | **kart W-29** · **Z-21** |
@@ -1937,7 +1937,7 @@ geçiş takvimi var mı, yoksa bu yalnızca genel bir ilke mi?" Cevap „takvim 
 W-16 hâlâ MLD için „mind. 170 Std." (Z.408) ve MT, KG-Gerät, KG-ZNS için „Anlage 3 der Rahmenempfehlungen" diyor (Z.1251/1339/1441/1518). W-14'te KPE asgari **140 UE** (Z.449), adı KPE; MT 260 ve KG-Gerät 40 aynı. Eski sertifikalar etkilenmez (V Abs. 4-5), kod saat tutmaz, yani bugün fatura riski görünmüyor. Sorular: (1) 140 UE'lik yeni KPE sertifikası Anlage 1'deki 170 Std. şartını karşılar mı, Anlage 1 değişene kadar hangisi esas? (2) Yeni belge „KPE" diyor, kod değeri `MLD`: UI etiketi güncellenmeli mi? (3) Präambel „mit Wirkung zum 01.06.2026 löst ab" ile V Abs. 1 „ab 01.06.2027 verbindlich / spätestens ersetzt" 12 aylık geçiş olarak okunabilir mi. **Tarih:** 01.06.2027'den önce. **Sahip:** `gkv-302` (yorum), `wissensbank` (Anlage 1 yeni sürüm takibi).
 
 ### W-A16 · Zuzahlung Ergo/Logo (Z-21): Auslegungslücken + veraltete Ergo Anlage 2 — `offen`
-(1) **Geburtstag selbst:** weder W-27 noch W-28 sagt, ob die Pflicht am 18. Geburtstag beginnt; beide verweisen nur auf „18. Lebensjahr vollendet" (§ 32 Abs. 2 SGB V). Rechenregel steht in W-30 (BGB § 187 Abs. 2 S. 2 + § 188 Abs. 2); `calculator.js` `isUnter18()` zählt den Geburtstag bereits als 18. Bestätigung der Auslegung: **`gkv-302`**. (2) **Unterschied Ergo/Logo:** nur W-27 § 8 Abs. 3 sagt „gesamte Zuzahlung am Tag der ersten Behandlung fällig" + Erinnerungsfrist 14 KT + Schlüssel 2; W-28 § 8 hat das nicht — ob Code Ergo und Logo gleich behandeln darf: **`gkv-302`**. (3) **Unterjährige Befreiung:** Verträge regeln nur „zum Leistungszeitpunkt gültige Bescheinigung" (W-27) bzw. Bescheinigung/Kennzeichnung (W-28) + Jahreswechsel-Prüfung; ob eine mitten in der Serie vorgelegte Befreiung nur die späteren Leistungstage befreit, steht explizit nur in W-27 (Leistungszeitpunkt) — Logo: **`gkv-302`**. (4) **Ergo Anlage 2** Stand 01.06.2024 ist DÜŞMÜŞ, Nachfolger (gültig ab 01.07.2026) nicht archiviert → nächster Download-Auftrag, `wissensbank`, vor jeder Ergo-Preisarbeit. FAK Ergo (20260316) ebenfalls nicht archiviert. **Tarih:** vor erstem Ergo-/Logo-Abrechnungslauf (Vertikal-Reihenfolge: nach Podologie). **Sahip:** `gkv-302` (1-3), `wissensbank` (4).
+(1) **Geburtstag selbst:** weder W-27 noch W-28 sagt, ob die Pflicht am 18. Geburtstag beginnt; beide verweisen nur auf „18. Lebensjahr vollendet" (§ 32 Abs. 2 SGB V). Rechenregel steht in W-30 (BGB § 187 Abs. 2 S. 2 + § 188 Abs. 2); `calculator.js` `isUnter18()` zählt den Geburtstag bereits als 18. Bestätigung der Auslegung: **`gkv-302`**. (2) **Unterschied Ergo/Logo:** nur W-27 § 8 Abs. 3 sagt „gesamte Zuzahlung am Tag der ersten Behandlung fällig" + Erinnerungsfrist 14 KT + Schlüssel 2; W-28 § 8 hat das nicht — ob Code Ergo und Logo gleich behandeln darf: **`gkv-302`**. (3) **Unterjährige Befreiung:** Verträge regeln nur „zum Leistungszeitpunkt gültige Bescheinigung" (W-27) bzw. Bescheinigung/Kennzeichnung (W-28) + Jahreswechsel-Prüfung; ob eine mitten in der Serie vorgelegte Befreiung nur die späteren Leistungstage befreit, steht explizit nur in W-27 (Leistungszeitpunkt) — Logo: **`gkv-302`**. (4) **Ergo Anlage 2** Stand 01.06.2024 ist DÜŞMÜŞ, Nachfolger (gültig ab 01.07.2026) **04.12.2026 archiviert = W-32** (Punkt 4 erledigt; Alt-Datei bleibt, legs.js-Bezug). Neu mit archiviert: W-33 Anlage 1, W-34…W-38 §125a-Paket. Noch offen: FAK §125, Anlagen 3-5/6-7 §125. FAK Ergo (20260316) ebenfalls nicht archiviert. **Tarih:** vor erstem Ergo-/Logo-Abrechnungslauf (Vertikal-Reihenfolge: nach Podologie). **Sahip:** `gkv-302` (1-3), `wissensbank` (4).
 
 ### W-A17 · Mükerrer Physio-Hauptvertrag-PDF im wissensbank-Wurzelordner — `offen`
 `wissensbank/20220331_Vertrag__Lesefassung_Stand_04.04.2022_telemedizinische_Leistungen_Physiotherapie (1).pdf` und `(2).pdf` (30.10.2026) sind byte-identisch mit W-17 (SHA256 `2dabb926…cc8e`, geprüft 02.12.2026). Verstoßen gegen die Ordnerregel (Wurzel ist kein Ablageort). Vorschlag: löschen (Original liegt unter `physiotherapie/`, Quelle per URL wiederbeschaffbar); Löschen braucht Kemals Zustimmung. Nicht in Git (`*.pdf` ignoriert), kein Veröffentlichungsrisiko. Sahip: wissensbank, nächster Sweep.
@@ -2174,3 +2174,96 @@ Bilinmeyen alana **"belirtilmemiş"** yazılır, tahmin edilmez.
 - **Neyi besler / Format:** PDF-Eingaben für `module/rezept-barcode-scan.js` und den lokalen Browser-Prüflauf. Leere Heilmittelvordrucke prüfen den Fall ohne verwertbare Nutzlast, das fiktive Arzneimittelrezept den Fremdformularfall. Keine Datenbank- oder Abrechnungsregeln. Für Layout und Barcode bleibt das PDF das Prüfmedium.
 - **Tazelik kontrolü:** Bei erneuter Beschaffung Dateiname, Stand und Seitenzahl mit den Herausgeberquellen abgleichen (wissensbank).
 - **Yeniden dağıtım / Yedek:** Weiterverbreitungsrecht ungeklärt. Git enthält Quellenangaben und Prüfzweck. Bezug über die Herausgeberlinks.
+
+## Ergotherapie §125 / §125a — Quellen 04.12.2026 (W-A16 Punkt 4 + GEO hpnr-ergo / blanko-ergo)
+
+### W-32 · Ergotherapie §125 Abs. 1 · Anlage 2 Vergütungsvereinbarung — Lesefassung Stand 01.07.2026
+- **Dosya:** `wissensbank/ergotherapie/20260629_Vertrag_125_Ergotherapie_Anlage_2.pdf` + `.txt` (beide nur lokal; TXT mit 3-zeiligem Quellenkopf).
+- **Herkunft:** https://www.gkv-spitzenverband.de/media/dokumente/krankenversicherung/ambulante-leistungen/heilmittel/vertraege-125abs1/ergotherapie/20260629-vertrag-125-ergotherapie-anlage-2.pdf · **İndirme:** 04.12.2026 (`curl`, HTTP 200, 158.255 B) · **İndiren:** `wissensbank` ajanı. Listenseite: https://www.gkv-spitzenverband.de/krankenversicherung/ambulante_leistungen/heilmittel/125_ergo/125_ergotherapie.jsp
+- **Yayıncı:** GKV-Spitzenverband mit BED/DVE (Ergotherapie-Berufsverbände).
+- **Sürüm / Stand:** Kopf: „Lesefassung Stand 01.07.2026“, Schiedsstelle 1 HE 12-26 (Fußnote S.1); LEGS 2600501/2700531/2800531. 10 Seiten, TXT 446 Z.
+- **Anzuwenden ab:** Preise gelten für Behandlungen ab 01.07.2026 (Teil A Z.54, Teil B Abs. 8 Z.430) · **Düşer:** açık uçlu; kündbar mit 3 Monaten, frühestens zum 31.03.2027 (Abs. 9 Z.433-434), gilt nach Kündigung fort bis Neuanlage.
+- **Durum:** GEÇERLİ. **Halef:** `20240531_Ergo_Anlage_2…` (W-A16 Punkt 4) → DÜŞMÜŞ (siehe Tabelle Z.776). Zwischenstufen 25.07.2025 / 01.08.2025 liegen beim Herausgeber unter „Ältere Dokumente“, nicht archiviert.
+- **Neyi besler:** Ergo-HPNR-/Preisarbeit (X4xxx) und Zuzahlung je Position. **Heute nichts im Code** (Ergo ⬜ koda girmedi). Zweite unabhängige Quelle: GKV-Heilmittelpreisstammdatei Stand 01-07-26 (Ergo-Preise ab 2026-07-01, Z-06) — vor Codeübernahme beide gegeneinander prüfen. GEO-Seite `hpnr-ergo`.
+- **Tazelik kontrolü:** https://www.gkv-spitzenverband.de/krankenversicherung/ambulante_leistungen/heilmittel/125_ergo/125_ergotherapie.jsp → Bu belge: Titel „Lesefassung Stand“ ≠ 01.07.2026 oder neue Zeile in „Anlage 2“ auf der Herausgeberseite. Elle, `wissensbank`, Januar/Juli + vor Ergo-Freigabe.
+- **Yeniden dağıtım:** şüpheli — GKV Lesefassung, W-A07; PDF `*.pdf`, TXT exakter Pfad in `.gitignore`; `.vercelignore` → `wissensbank/`.
+- **Yedek:** Git nein; per URL wiederbeschaffbar. SHA-256 PDF `846d1ea954eef4e2b9837748969580b7ecfeae66f956025e7a11008a034ff321`.
+- **Format:** TXT + INDEX-Bölümkarte; keine md, keine Tabellenübernahme, **keine Preise in Code/Text übertragen** (Kural 2).
+
+### W-33 · Ergotherapie §125 Abs. 1 · Anlage 1 Leistungsbeschreibung — Lesefassung 16.03.2026
+- **Dosya:** `wissensbank/ergotherapie/20260316_Ergotherapie_125_Absatz_1_SGB_V_Anlage_1_final.pdf` + `.txt` (beide nur lokal; TXT mit 3-zeiligem Quellenkopf).
+- **Herkunft:** https://www.gkv-spitzenverband.de/media/dokumente/krankenversicherung/ambulante-leistungen/heilmittel/vertraege-125abs1/ergotherapie/20260316-ergotherapie-125-absatz-1-sgb-v-anlage-1-final.pdf · **İndirme:** 04.12.2026 (`curl`, HTTP 200, 302.644 B) · **İndiren:** `wissensbank` ajanı. Listenseite: https://www.gkv-spitzenverband.de/krankenversicherung/ambulante_leistungen/heilmittel/125_ergo/125_ergotherapie.jsp
+- **Yayıncı:** GKV-Spitzenverband mit BED/DVE (Ergotherapie-Berufsverbände).
+- **Sürüm / Stand:** Kopf: „Lesefassung nach der Ergänzungsvereinbarung vom 16.03.2026“; LEGS 2600501/2700531/2800531. 26 Seiten, TXT 1261 Z.
+- **Anzuwenden ab:** Vertrag 01.01.2022; Datum der Lesefassung im Dokument belirtilmemiş — Herausgeberseite listet unter „gültig ab 01.04.2026“ (wie W-27) · **Düşer:** açık uçlu (an Hauptvertrag W-27 gebunden).
+- **Durum:** GEÇERLİ (Herausgeberliste „aktuell“, geprüft 04.12.2026).
+- **Neyi besler:** Beschreibung der Leistungen/Positionen (Inhalt der X-Positionen) für `hpnr-ergo`; heute nichts im Code.
+- **Tazelik kontrolü:** https://www.gkv-spitzenverband.de/krankenversicherung/ambulante_leistungen/heilmittel/125_ergo/125_ergotherapie.jsp → Bu belge: wie W-27. Elle, `wissensbank`, Januar/Juli + vor Ergo-Freigabe.
+- **Yeniden dağıtım:** şüpheli — GKV Lesefassung, W-A07; PDF `*.pdf`, TXT exakter Pfad in `.gitignore`; `.vercelignore` → `wissensbank/`.
+- **Yedek:** Git nein; per URL wiederbeschaffbar. SHA-256 PDF `c6c697473bbac127c3238b711ba4646304947405ef27786dd6fcac1276df5190`.
+- **Format:** TXT + INDEX-Bölümkarte; keine md, keine Tabellenübernahme, **keine Preise in Code/Text übertragen** (Kural 2).
+
+### W-34 · Ergotherapie Vertrag nach §125a SGB V (Blanko / erweiterte Versorgungsverantwortung) — Hauptvertrag i.d.F. 01.04.2024
+- **Dosya:** `wissensbank/ergotherapie/20240215_Ergo_Vertrag_nach_125a_SGB_V_bf.pdf` + `.txt` (beide nur lokal; TXT mit 3-zeiligem Quellenkopf).
+- **Herkunft:** https://www.gkv-spitzenverband.de/media/dokumente/krankenversicherung/ambulante-leistungen/heilmittel/vertraege-nach-125a/ergo/20240215-vertrag-nach-125a-sgb-v-ergotherapie-bf.pdf · **İndirme:** 04.12.2026 (`curl`, HTTP 200, 206.802 B) · **İndiren:** `wissensbank` ajanı. Listenseite: https://www.gkv-spitzenverband.de/krankenversicherung/ambulante_leistungen/heilmittel/125_ergo/125_ergotherapie.jsp
+- **Yayıncı:** GKV-Spitzenverband mit BED/DVE (Ergotherapie-Berufsverbände).
+- **Sürüm / Stand:** Kopf: „i.d.F. vom 01.04.2024“, Vertragspartner GKV-SV + BED (+DVE); TXT 368 Z. Dateiname-Datum 20240215 = Veröffentlichung.
+- **Anzuwenden ab:** In Kraft 01.04.2024, unbefristet (§ 12 Abs. 1, TXT Z.327) · **Düşer:** açık uçlu.
+- **Durum:** GEÇERLİ (aktuelle Fassung beim Herausgeber, geprüft 04.12.2026). Ergo-Blankoverordnung ist in Praxura **bewusst zurückgestellt** (CLAUDE.md Vertikal-Reihenfolge).
+- **Neyi besler:** § 2 (Besonderheiten Versorgung), § 3 Zuzahlung, § 9 Abrechnung, § 12 Inkrafttreten → GEO-Seite `blanko-ergo`; Code: nichts.
+- **Tazelik kontrolü:** https://www.gkv-spitzenverband.de/krankenversicherung/ambulante_leistungen/heilmittel/125_ergo/125_ergotherapie.jsp → Herausgeberseite „Verträge nach § 125a“ → neues Datum im Titel / neue Zeile. Elle, `wissensbank`, Januar/Juli + vor Ergo-Freigabe.
+- **Yeniden dağıtım:** şüpheli — GKV Lesefassung, W-A07; PDF `*.pdf`, TXT exakter Pfad in `.gitignore`; `.vercelignore` → `wissensbank/`.
+- **Yedek:** Git nein; per URL wiederbeschaffbar. SHA-256 PDF `bb568c13dc8080d61045525962229904f391028fc98eb12dd58b7b28d15fc6a8`.
+- **Format:** TXT + INDEX-Bölümkarte; keine md, keine Tabellenübernahme, **keine Preise in Code/Text übertragen** (Kural 2).
+
+### W-35 · Ergotherapie §125a · Anlage 1 Indikationsspezifische Anlage (SB1, PS3, PS4) i.d.F. 01.04.2024
+- **Dosya:** `wissensbank/ergotherapie/20240215_Ergo_125a_Anlage_1_Indikationsspezifische_Anlage_bf.pdf` + `.txt` (beide nur lokal; TXT mit 3-zeiligem Quellenkopf).
+- **Herkunft:** https://www.gkv-spitzenverband.de/media/dokumente/krankenversicherung/ambulante-leistungen/heilmittel/vertraege-nach-125a/ergo/20240215-ergo-anlage-1-indikationssp-anlage-nach-125a-sgb-v-bf.pdf · **İndirme:** 04.12.2026 (`curl`, HTTP 200, 95.859 B) · **İndiren:** `wissensbank` ajanı. Listenseite: https://www.gkv-spitzenverband.de/krankenversicherung/ambulante_leistungen/heilmittel/125_ergo/125_ergotherapie.jsp
+- **Yayıncı:** GKV-Spitzenverband mit BED/DVE (Ergotherapie-Berufsverbände).
+- **Sürüm / Stand:** Kopf: „Anlage 1 … i.d.F. vom 01.04.2024“, Diagnosegruppen PS3, PS4, SB1; TXT 246 Z.
+- **Anzuwenden ab:** 01.04.2024 (Vertragsdatum W-34) · **Düşer:** açık uçlu.
+- **Durum:** GEÇERLİ.
+- **Neyi besler:** Zeitintervalle (ZI à 15 min, Ampelphasen grün/gelb/rot Z.137-170) → `blanko-ergo`; Code: nichts.
+- **Tazelik kontrolü:** https://www.gkv-spitzenverband.de/krankenversicherung/ambulante_leistungen/heilmittel/125_ergo/125_ergotherapie.jsp → wie W-34. Elle, `wissensbank`, Januar/Juli + vor Ergo-Freigabe.
+- **Yeniden dağıtım:** şüpheli — GKV Lesefassung, W-A07; PDF `*.pdf`, TXT exakter Pfad in `.gitignore`; `.vercelignore` → `wissensbank/`.
+- **Yedek:** Git nein; per URL wiederbeschaffbar. SHA-256 PDF `54ea43822037ccaaf079e2c66a705a263081a76a358bb058628135129ee9975c`.
+- **Format:** TXT + INDEX-Bölümkarte; keine md, keine Tabellenübernahme, **keine Preise in Code/Text übertragen** (Kural 2).
+
+### W-36 · Ergotherapie §125a · Anlage 2 Vergütungsvereinbarung i.d.F. 01.07.2026
+- **Dosya:** `wissensbank/ergotherapie/20260629_Vertrag_125a_Ergotherapie_Anlage_2.pdf` + `.txt` (beide nur lokal; TXT mit 3-zeiligem Quellenkopf).
+- **Herkunft:** https://www.gkv-spitzenverband.de/media/dokumente/krankenversicherung/ambulante-leistungen/heilmittel/vertraege-nach-125a/ergo/20260629-vertrag-125a-ergotherapie-anlage-2.pdf · **İndirme:** 04.12.2026 (`curl`, HTTP 200, 146.910 B) · **İndiren:** `wissensbank` ajanı. Listenseite: https://www.gkv-spitzenverband.de/krankenversicherung/ambulante_leistungen/heilmittel/125_ergo/125_ergotherapie.jsp
+- **Yayıncı:** GKV-Spitzenverband mit BED/DVE (Ergotherapie-Berufsverbände).
+- **Sürüm / Stand:** Kopf: „i. d. F. vom 01.07.2026“, zum Vertrag i.d.F. 01.04.2024; LEGS 2600502. 10 Seiten, TXT 409 Z.
+- **Anzuwenden ab:** In Kraft 01.07.2026, unbefristet (Teil B Abs. 9, Z.391); gilt nach Kündigung fort (Abs. 11); bestimmte Positionen frühestens abrechenbar ab 01.08.2026 (Z.380) · **Düşer:** açık uçlu.
+- **Durum:** GEÇERLİ. Vorgänger (20240215 / 20240531 / 20250725) beim Herausgeber „Ältere Dokumente“, nicht archiviert.
+- **Neyi besler:** Positionen 54xxx (Analyse 54003, Pauschale 54503, Zeitintervall-Positionen) → `blanko-ergo`, später Abrechnung Ergo. Heute nichts im Code. Zweite Quelle: Heilmittelpreisstammdatei Stand 01-07-26 — vor Codeübernahme abgleichen (**ohne** Zahlen abzutippen; Z-06-Muster).
+- **Tazelik kontrolü:** https://www.gkv-spitzenverband.de/krankenversicherung/ambulante_leistungen/heilmittel/125_ergo/125_ergotherapie.jsp → wie W-34 + „Anlage 2“-Zeile. Elle, `wissensbank`, Januar/Juli + vor Ergo-Freigabe.
+- **Yeniden dağıtım:** şüpheli — GKV Lesefassung, W-A07; PDF `*.pdf`, TXT exakter Pfad in `.gitignore`; `.vercelignore` → `wissensbank/`.
+- **Yedek:** Git nein; per URL wiederbeschaffbar. SHA-256 PDF `836b4ceb71082be4d2c7e2fa42ce63efcee1d93e10d5c353deb4cfbe7f1b74c0`.
+- **Format:** TXT + INDEX-Bölümkarte; keine md, keine Tabellenübernahme, **keine Preise in Code/Text übertragen** (Kural 2).
+
+### W-37 · Ergotherapie §125a · Anlage 3 Notwendige Angaben auf der Heilmittelverordnung mit erweiterter Versorgungsverantwortung / Abrechnung i.d.F. 01.04.2024
+- **Dosya:** `wissensbank/ergotherapie/20240215_Ergo_125a_Anlage_3_bf.pdf` + `.txt` (beide nur lokal; TXT mit 3-zeiligem Quellenkopf).
+- **Herkunft:** https://www.gkv-spitzenverband.de/media/dokumente/krankenversicherung/ambulante-leistungen/heilmittel/vertraege-nach-125a/ergo/20240215-ergo-anlage-3-nach-125a-sgb-v-bf.pdf · **İndirme:** 04.12.2026 (`curl`, HTTP 200, 292.106 B) · **İndiren:** `wissensbank` ajanı. Listenseite: https://www.gkv-spitzenverband.de/krankenversicherung/ambulante_leistungen/heilmittel/125_ergo/125_ergotherapie.jsp
+- **Yayıncı:** GKV-Spitzenverband mit BED/DVE (Ergotherapie-Berufsverbände).
+- **Sürüm / Stand:** Kopf: „i. d. F. vom 01.04.2024“; TXT 302 Z.
+- **Anzuwenden ab:** 01.04.2024 · **Düşer:** açık uçlu.
+- **Durum:** GEÇERLİ. Wort „BLANKOVERORDNUNG“ Pflichtangabe (FAK W-38).
+- **Neyi besler:** Pflichtangaben Blanko-Rezept + Abrechnungsregeln → künftige Ergo-Rezeptprüfung (Validator) und `blanko-ergo`; Code: nichts. Zuständigkeit Auslegung: `gkv-302`.
+- **Tazelik kontrolü:** https://www.gkv-spitzenverband.de/krankenversicherung/ambulante_leistungen/heilmittel/125_ergo/125_ergotherapie.jsp → wie W-34. Elle, `wissensbank`, Januar/Juli + vor Ergo-Freigabe.
+- **Yeniden dağıtım:** şüpheli — GKV Lesefassung, W-A07; PDF `*.pdf`, TXT exakter Pfad in `.gitignore`; `.vercelignore` → `wissensbank/`.
+- **Yedek:** Git nein; per URL wiederbeschaffbar. SHA-256 PDF `0964d95dbccaf0e88f112a775156f5b6893413459ee1a1c0a3dc93bef0deb841`.
+- **Format:** TXT + INDEX-Bölümkarte; keine md, keine Tabellenübernahme, **keine Preise in Code/Text übertragen** (Kural 2).
+
+### W-38 · Ergotherapie §125a · Fragen-Antworten-Katalog (FAK), Stand 29.07.2025
+- **Dosya:** `wissensbank/ergotherapie/20250725_FAK_Vertrag_125a_Ergotherapie_bf.pdf` + `.txt` (beide nur lokal; TXT mit 3-zeiligem Quellenkopf).
+- **Herkunft:** https://www.gkv-spitzenverband.de/media/dokumente/krankenversicherung/ambulante-leistungen/heilmittel/vertraege-nach-125a/ergo/20250725-fak-vertrag-125a-ergotherapie-bf.pdf · **İndirme:** 04.12.2026 (`curl`, HTTP 200, 72.271 B) · **İndiren:** `wissensbank` ajanı. Listenseite: https://www.gkv-spitzenverband.de/krankenversicherung/ambulante_leistungen/heilmittel/125_ergo/125_ergotherapie.jsp
+- **Yayıncı:** GKV-Spitzenverband mit BED/DVE (Ergotherapie-Berufsverbände).
+- **Sürüm / Stand:** Kopf: „Stand: 29.07.2025“; 53 Zeilen Tabelle.
+- **Anzuwenden ab:** Belirtilmemiş (Auslegungshilfe, kein Vertragstext) · **Düşer:** açık uçlu.
+- **Durum:** REFERANS — nicht normativ; Autorität bleibt Vertrag W-34/W-37. Hinweis: FAK zum Hauptvertrag §125 (20260316-…-fak-final.pdf) und Anlagen 3-5 / Anlage 6-7 §125 **nicht archiviert** (offen, unkritisch bis Ergo-Freigabe).
+- **Neyi besler:** Auslegung Blanko (z.B. „BLANKOVERORDNUNG“ unvollständig notiert) → `blanko-ergo`.
+- **Tazelik kontrolü:** https://www.gkv-spitzenverband.de/krankenversicherung/ambulante_leistungen/heilmittel/125_ergo/125_ergotherapie.jsp → Herausgeberseite: neues Stand-Datum. Elle, `wissensbank`, Januar/Juli + vor Ergo-Freigabe.
+- **Yeniden dağıtım:** şüpheli — GKV Lesefassung, W-A07; PDF `*.pdf`, TXT exakter Pfad in `.gitignore`; `.vercelignore` → `wissensbank/`.
+- **Yedek:** Git nein; per URL wiederbeschaffbar. SHA-256 PDF `1069adbe78908a6db1f0a503f65c99d64f30b31f3bf2af95400c98fa433694a6`.
+- **Format:** TXT + INDEX-Bölümkarte; keine md, keine Tabellenübernahme, **keine Preise in Code/Text übertragen** (Kural 2).
