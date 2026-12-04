@@ -72,7 +72,113 @@ export const FAMILIEN_RANG = Object.freeze({
   lhb: 2,
   blanko: 2,
   hpnr: 3,
+  schluessel: 3,
 });
+
+// Kapitelnummern und Schlüsselbezeichnungen aus dem Textkörper (nicht Inhaltsverzeichnis)
+// von wissensbank/gemeinsam/302-tp5/Anlage_3_TP5_V21_20250919.txt ermittelt.
+export const SCHLUESSEL_KAPITEL = Object.freeze([
+  Object.freeze({
+    exportName: 'VERARBEITUNGSKENNZEICHEN',
+    slug: 'allgemein/schluessel-verarbeitungskennzeichen',
+    kapitel: '8.1.7',
+    schluesselname: 'Kennzeichen für die Weiterverarbeitung der Nachricht',
+    titelKurz: 'Verarbeitungskennzeichen',
+    beschreibungKurz:
+      'steuert im § 302-Datensatz, ob eine reguläre Abrechnung, Nachforderung, Zuzahlungsforderung, Korrekturrechnung oder Wiederaufnahme vorliegt.',
+  }),
+  Object.freeze({
+    exportName: 'RECHNUNGSART',
+    slug: 'allgemein/schluessel-rechnungsart',
+    kapitel: '8.1.4',
+    schluesselname: 'Rechnungsart',
+    titelKurz: 'Rechnungsart',
+    beschreibungKurz:
+      'kennzeichnet, ob der Leistungserbringer selbst oder über eine Abrechnungsstelle (mit oder ohne Inkassovollmacht) abrechnet und an welches IK gezahlt wird.',
+  }),
+  Object.freeze({
+    exportName: 'ZUZAHLUNGSKENNZEICHEN',
+    slug: 'allgemein/schluessel-zuzahlungskennzeichen',
+    kapitel: '8.1.3',
+    schluesselname: 'Zuzahlung',
+    titelKurz: 'Zuzahlungskennzeichen',
+    beschreibungKurz:
+      'gibt für den Abrechnungsfall an, ob eine gesetzliche Zuzahlungspflicht, eine Befreiung oder ein Statuswechsel während der Behandlung vorliegt.',
+  }),
+  Object.freeze({
+    exportName: 'UNFALLKENNZEICHEN',
+    slug: 'allgemein/schluessel-unfallkennzeichen',
+    kapitel: '8.1.2',
+    schluesselname: 'Unfall/Sonstiges',
+    titelKurz: 'Unfallkennzeichen',
+    beschreibungKurz:
+      'kennzeichnet mögliche Ersatzansprüche bei Arbeits-, Wege- oder sonstigen Unfällen sowie besonderen Entschädigungstatbeständen.',
+  }),
+  Object.freeze({
+    exportName: 'VERORDNUNGSBESONDERHEITEN',
+    slug: 'allgemein/schluessel-verordnungsbesonderheiten',
+    kapitel: '8.1.11',
+    schluesselname: 'Kennzeichen Verordnungsbesonderheiten',
+    titelKurz: 'Verordnungsbesonderheiten',
+    beschreibungKurz:
+      'kennzeichnet spezifische Verordnungsanlässe wie zahnärztliche Verordnungen, Schwangerschaft/Entbindung, Entlassmanagement, Terminservicestellen oder Modellvorhaben.',
+  }),
+  Object.freeze({
+    exportName: 'VERORDNUNGSART_HEILMITTEL',
+    slug: 'allgemein/schluessel-verordnungsart',
+    kapitel: '8.1.12',
+    schluesselname: 'Kennzeichen Verordnungsart bei Heilmittel',
+    titelKurz: 'Verordnungsart bei Heilmitteln',
+    beschreibungKurz:
+      'unterscheidet bei Heilmittelverordnungen zwischen orientierender Behandlungsmenge gemäß Heilmittelkatalog, besonderem bzw. langfristigem Heilmittelbedarf und Blankoverordnung.',
+  }),
+  Object.freeze({
+    exportName: 'BELEGINFORMATION',
+    slug: 'allgemein/schluessel-beleginformation',
+    kapitel: '8.1.18',
+    schluesselname: 'Schlüssel Beleginformation',
+    titelKurz: 'Beleginformation',
+    beschreibungKurz:
+      'gibt im § 302-Datensatz an, ob und auf welchem Weg Belege zum Abrechnungsfall übermittelt werden.',
+  }),
+  Object.freeze({
+    exportName: 'ABRECHNUNGSCODE',
+    slug: 'allgemein/schluessel-abrechnungscode',
+    kapitel: '8.1.5.1',
+    schluesselname: 'Abrechnungscode',
+    titelKurz: 'Abrechnungscode (Heilmittel)',
+    beschreibungKurz:
+      'verschlüsselt die Berufsgruppe bzw. Einrichtung des Leistungserbringers im 7-stelligen Leistungserbringergruppenschlüssel (hier ausschließlich Leistungsbereich B – Heilmittel).',
+    nurLeistungsbereich: 'B',
+  }),
+  Object.freeze({
+    exportName: 'ART_GENEHMIGUNG_HEILMITTEL',
+    slug: 'allgemein/schluessel-art-der-genehmigung',
+    kapitel: '8.1.17',
+    schluesselname: 'Schlüssel Art der Genehmigung',
+    titelKurz: 'Art der Genehmigung (Heilmittel)',
+    beschreibungKurz:
+      'kennzeichnet im SKZ-Segment die Art der Genehmigung bezogen auf den Leistungsbereich B (Heilmittel).',
+  }),
+  Object.freeze({
+    exportName: 'TARIFBEREICH',
+    slug: 'allgemein/schluessel-tarifbereich',
+    kapitel: '8.1.5.2',
+    schluesselname: 'Tarifkennzeichen (Tarifbereich, 1. und 2. Stelle)',
+    titelKurz: 'Tarifbereich (Tarifkennzeichen)',
+    beschreibungKurz:
+      'bildet die 1. und 2. Stelle des 5-stelligen Tarifkennzeichens und ordnet den gültigen Tarifbereich (Bundeseinheitlicher Tarif oder Region) zu.',
+  }),
+  Object.freeze({
+    exportName: 'SUMMENSTATUS',
+    slug: 'allgemein/schluessel-summenstatus',
+    kapitel: '8.1.6',
+    schluesselname: 'Summenstatus',
+    titelKurz: 'Summenstatus',
+    beschreibungKurz:
+      'kennzeichnet im Summensegment die Endsummen nach Versichertenstatus-Gruppe.',
+  }),
+]);
 
 const MONATE_DE = Object.freeze({
   januar: '01',
@@ -1260,6 +1366,126 @@ function baueHpnrSeiten(
   return seiten;
 }
 
+function quelleneintragAnlage3(def) {
+  const abschnittInfo = def.kapitel
+    ? `, Abschnitt ${def.kapitel} (${def.schluesselname})`
+    : ` (${def.schluesselname})`;
+  return {
+    volltext:
+      `GKV-Spitzenverband, Technische Anlage 3 zu den Richtlinien nach § 302 SGB V (TP5), ` +
+      `Schlüsselverzeichnisse${abschnittInfo}, Version 21 (Stand 19.09.2025), gültig bis 31.01.2027. ` +
+      `Hinweis: Ab 01.02.2027 gilt Version 22. Für Heilmittel sind die Werte in Version 22 nach unserem Abgleich unverändert`,
+    link: null,
+  };
+}
+
+/**
+ * Erzeugt die GEO-Seiten für die Heilmittel-relevanten § 302-Schlüsselverzeichnisse aus anlage3_v22.js.
+ */
+function baueSchluesselSeiten(anlage3) {
+  if (!anlage3 || typeof anlage3 !== 'object') return [];
+  const seiten = [];
+
+  for (const def of SCHLUESSEL_KAPITEL) {
+    const rohObj = anlage3[def.exportName];
+    if (!rohObj || typeof rohObj !== 'object') continue;
+
+    /** @type {Array<[string, string]>} */
+    const eintraege = [];
+    for (const [wert, wertInhalt] of Object.entries(rohObj)) {
+      if (def.nurLeistungsbereich) {
+        if (!wertInhalt || typeof wertInhalt !== 'object') continue;
+        if (wertInhalt.leistungsbereich !== def.nurLeistungsbereich) continue;
+        eintraege.push([String(wert), String(wertInhalt.label)]);
+      } else {
+        if (wertInhalt == null) continue;
+        const bedeutung = typeof wertInhalt === 'object' ? wertInhalt.label : wertInhalt;
+        if (bedeutung == null) continue;
+        eintraege.push([String(wert), String(bedeutung)]);
+      }
+    }
+
+    eintraege.sort((a, b) => vergleicheStabil(a[0], b[0]));
+    if (eintraege.length === 0) continue;
+
+    const ersterWert = eintraege[0][0];
+    const letzterWert = eintraege[eintraege.length - 1][0];
+    const werteSpanne = eintraege.length > 1 ? `${ersterWert}–${letzterWert}` : ersterWert;
+    const wertePhrase = eintraege.length > 1 ? `der Werte ${werteSpanne}` : `des Werts ${ersterWert}`;
+    const titel = `${def.titelKurz} (§ 302 Schlüssel): Bedeutung ${wertePhrase}`;
+    const h1 = titel;
+
+    const abschnittText = def.kapitel ? `, Abschnitt ${def.kapitel}` : '';
+    const tldrListe =
+      eintraege.length <= 6
+        ? eintraege.length === 1
+          ? `Für Heilmittel ist in dieser Tabelle aufgeführt: ${ersterWert} = ${eintraege[0][1]}.`
+          : `Im Einzelnen gilt: ${eintraege.map(([w, b]) => `${w} = ${b}`).join('; ')}.`
+        : `Für Heilmittel umfasst der Schlüssel ${eintraege.length} Werte von ${ersterWert} (${eintraege[0][1]}) bis ${letzterWert} (${eintraege[eintraege.length - 1][1]}).`;
+
+    const tldr =
+      `Der Schlüssel „${def.schluesselname}“ (Anlage 3 TP5 zu § 302 SGB V${abschnittText}) ${def.beschreibungKurz} ` +
+      tldrListe;
+
+    const faq = [
+      {
+        frage: `Was bedeutet der Wert ${ersterWert} beim Schlüssel ${def.titelKurz}?`,
+        antwort: `Der Schlüsselwert ${ersterWert} steht in Anlage 3 TP5 (§ 302 SGB V${abschnittText}) sinngemäß für: ${eintraege[0][1]}. Maßgeblich ist der Wortlaut der Anlage 3.`,
+      },
+    ];
+    if (eintraege.length >= 2) {
+      faq.push({
+        frage: `Wofür steht der Wert ${eintraege[1][0]} im Schlüssel ${def.titelKurz}?`,
+        antwort: `Der Wert ${eintraege[1][0]} steht in Anlage 3 TP5 (§ 302 SGB V${abschnittText}) sinngemäß für: ${eintraege[1][1]}. Maßgeblich ist der Wortlaut der Anlage 3.`,
+      });
+    }
+    faq.push({
+      frage: `Welche Werte umfasst der Schlüssel ${def.titelKurz} für Heilmittel?`,
+      antwort:
+        `Für Heilmittel sind hier ${eintraege.length} ` +
+        `${eintraege.length === 1 ? 'Wert' : 'Werte'} aufgeführt (${eintraege.map(([w]) => w).join(', ')}); als „nicht belegt“ gekennzeichnete und fachfremde Werte der Anlage 3 TP5 (Version 21${abschnittText}) sind weggelassen. ` +
+        `Ab 01.02.2027 gilt Version 22; für Heilmittel sind die Werte in Version 22 nach unserem Abgleich unverändert.`,
+    });
+
+    const beschreibung = kuerzeBeschreibung(
+      `${def.titelKurz} nach § 302 SGB V (Anlage 3 TP5${abschnittText}): ` +
+        `${eintraege.length === 1 ? `Wert ${ersterWert}` : `${eintraege.length} Werte (${werteSpanne})`} mit Bedeutung für Heilmittelpraxen.`
+    );
+
+    const url = `/daten/${def.slug}.html`;
+    seiten.push({
+      slug: def.slug,
+      url,
+      kategorie: 'genel',
+      familie: 'schluessel',
+      datenfamilie: 'schluessel',
+      code: def.exportName,
+      titel,
+      h1,
+      beschreibung,
+      tldr,
+      tabellen: [
+        {
+          caption: `${def.titelKurz} – Schlüsselwerte (Anlage 3 TP5${abschnittText})`,
+          kopf: ['Wert', 'Bedeutung (Kurzfassung)'],
+          zeilen: eintraege,
+          schluessel_wert: true,
+          ...(def.nurLeistungsbereich
+            ? { hinweis: `Abgebildet sind ausschließlich die Heilmittel-Codes des Leistungsbereichs ${def.nurLeistungsbereich}.` }
+            : {}),
+        },
+      ],
+      faq,
+      quellen: [quelleneintragAnlage3(def)],
+      abgleich_am: anlage3.abgleich_am || null,
+      verwandt: [],
+      cta_typ: BEREICHE.genel.cta_typ,
+    });
+  }
+
+  return seiten;
+}
+
 /**
  * Verknüpft verwandte Seiten bidirektional (Diagnosegruppe <-> LHB <-> HPNR <-> Vergleich/Blanko).
  * Veraltete HPNR-Einträge werden nicht aus Diagnosegruppen heraus verlinkt.
@@ -1363,6 +1589,7 @@ function extrahiereFensterZeilen(fensterListe) {
  * @param {any} [rohdaten.podologie]
  * @param {any} [rohdaten.physio]
  * @param {any} [rohdaten.logo]
+ * @param {any} [rohdaten.anlage3]
  * @param {any} [rohdaten.regelwerk]
  * @param {Record<string, string> | Map<string, string> | null} [rohdaten.icd10Titel]
  * @param {{ heute: string, gestoppteFamilien?: Set<string> }} optionen
@@ -1454,6 +1681,12 @@ export function erzeugeSeitenModelle(rohdaten, { heute, gestoppteFamilien = new 
     );
   }
 
+  // 6. § 302 SGB V Schlüsselverzeichnisse (Anlage 3 TP5)
+  const anlage3 = rohdaten?.anlage3 || null;
+  if (anlage3 && !gestoppteFamilien.has('schluessel')) {
+    seiten.push(...baueSchluesselSeiten(anlage3));
+  }
+
   // Stabile Sortierung: Bereich -> Familie (DG -> LHB -> HPNR) -> Priorität -> Slug
   seiten.sort((a, b) => {
     const bA = BEREICH_REIHENFOLGE.indexOf(a.kategorie);
@@ -1482,6 +1715,7 @@ export function standardQuellenPfade(rootDir = STANDARD_ROOT) {
     podologie: join(rootDir, 'api-backend', 'billing', 'codes', 'podologie_positions.js'),
     physio: join(rootDir, 'api-backend', 'billing', 'codes', 'physio_positions.js'),
     logo: join(rootDir, 'api-backend', 'billing', 'codes', 'logo_positions.js'),
+    anlage3: join(rootDir, 'api-backend', 'billing', 'codes', 'anlage3_v22.js'),
     regelwerk: join(rootDir, 'tools', 'daten-seiten', 'daten', 'regelwerk-meta.json'),
     icd10: join(rootDir, 'wissensbank/gemeinsam/icd-10-gm/Klassifikationsdateien/icd10gm2026syst_kodes.txt'),
   };
@@ -1553,11 +1787,12 @@ export async function ladeRohdaten({ rootDir = STANDARD_ROOT, pfade = null } = {
   const podologie = await lade('podologie', importFrisch);
   const physio = await lade('physio', importFrisch);
   const logo = await lade('logo', importFrisch);
+  const anlage3 = await lade('anlage3', importFrisch);
   const gesuchteIcds = Object.keys(regelwerk?.blanko_icd_korrekturen || {});
   const icd10Titel = await lade('icd10', datei => ladeIcd10TitelSelektiv(datei, gesuchteIcds));
 
   return {
-    rohdaten: { diagnosegruppen, katalog, podologie, physio, logo, regelwerk, icd10Titel, unlesbareQuellen },
+    rohdaten: { diagnosegruppen, katalog, podologie, physio, logo, anlage3, regelwerk, icd10Titel, unlesbareQuellen },
     pfade: quellen,
   };
 }

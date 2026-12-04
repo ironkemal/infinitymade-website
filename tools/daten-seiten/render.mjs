@@ -530,6 +530,7 @@ const FAMILIEN_UEBERSCHRIFTEN = Object.freeze({
   hpnr: 'Positionsnummern & Vergütung',
   vergleich: 'Bereichsübergreifende Übersichten',
   blanko: 'Blankoverordnung',
+  schluessel: '§ 302 SGB V – Schlüsselverzeichnisse (Anlage 3 TP5)',
 });
 
 /**

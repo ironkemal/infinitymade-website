@@ -41,6 +41,7 @@ const ALLE_DATENFAMILIEN = Object.freeze([
   'hpnr_podologie',
   'hpnr_physio',
   'hpnr_logo',
+  'schluessel',
 ]);
 
 /**
@@ -288,24 +289,31 @@ export function pruefeQuellenHashes({
     meldeStopp('blanko', fehlt);
   }
 
-  // 4. Podologie-HPNR, Physio-HPNR und Logo-HPNR (unabhängig voneinander)
-  const preisPruefungen = [
-    { familie: 'hpnr_podologie', pfad: quellPfad('podologie') },
-    { familie: 'hpnr_physio', pfad: quellPfad('physio') },
-    { familie: 'hpnr_logo', pfad: quellPfad('logo') },
+  // 4. Podologie-HPNR, Physio-HPNR, Logo-HPNR und § 302-Schlüssel (unabhängig voneinander)
+  const modulPruefungen = [
+    { familie: 'hpnr_podologie', hashSchluessel: 'hpnr_podologie', pfad: quellPfad('podologie') },
+    { familie: 'hpnr_physio', hashSchluessel: 'hpnr_physio', pfad: quellPfad('physio') },
+    { familie: 'hpnr_logo', hashSchluessel: 'hpnr_logo', pfad: quellPfad('logo') },
+    { familie: 'schluessel', hashSchluessel: 'anlage3', pfad: quellPfad('anlage3') },
   ];
-  for (const { familie, pfad } of preisPruefungen) {
-    if (pfad === undefined && !gespeicherteHashes[familie]) continue;
+  for (const { familie, hashSchluessel, pfad } of modulPruefungen) {
+    if (
+      pfad === undefined &&
+      !gespeicherteHashes[hashSchluessel] &&
+      !hatFreigegebeneFuerFamilie(freigegeben, seitenMeta, familie)
+    ) {
+      continue;
+    }
     if (!pfad || !existsSync(pfad)) {
       meldeStopp(familie, fehlt);
       continue;
     }
     const aktuell = sha256Datei(pfad);
     if (!aktuell) continue;
-    aktuelleHashes[familie] = aktuell;
-    if (!gespeicherteHashes[familie]) {
-      neueHashes[familie] = aktuell;
-    } else if (gespeicherteHashes[familie] !== aktuell) {
+    aktuelleHashes[hashSchluessel] = aktuell;
+    if (!gespeicherteHashes[hashSchluessel]) {
+      neueHashes[hashSchluessel] = aktuell;
+    } else if (gespeicherteHashes[hashSchluessel] !== aktuell) {
       meldeStopp(familie, 'Quelle geändert, bitte prüfen');
     }
   }
@@ -419,9 +427,11 @@ function fallbackMetaAusSlug(slug) {
       ? 'lhb'
       : datei.startsWith('positionsnummer-')
         ? 'hpnr'
-        : datei.includes('blankoverordnung')
-          ? 'blanko'
-          : 'vergleich';
+        : datei.startsWith('schluessel-')
+          ? 'schluessel'
+          : datei.includes('blankoverordnung')
+            ? 'blanko'
+            : 'vergleich';
   return {
     slug,
     url: `/daten/${slug}.html`,

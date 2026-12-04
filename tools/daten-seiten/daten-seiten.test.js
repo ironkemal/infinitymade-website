@@ -16,12 +16,15 @@ import { join } from 'node:path';
 
 import {
   BEREICH_REIHENFOLGE,
+  SCHLUESSEL_KAPITEL,
   erzeugeSeitenModelle,
   formatiereZweitcodes,
   ladeAlleSeiten,
   ladeIcd10TitelSelektiv,
   standardQuellenPfade,
+  vergleicheStabil,
 } from './quellen.mjs';
+import * as anlage3Echt from '../../api-backend/billing/codes/anlage3_v22.js';
 import {
   escapeHtml,
   renderBereichsHub,
@@ -508,6 +511,18 @@ function erstelleFixtureRohdaten() {
         },
       ],
     },
+    anlage3: {
+      VERORDNUNGSART_HEILMITTEL: {
+        '03': 'orientierende Behandlungsmenge gemäß Heilmittelkatalog (§7 Abs.1-5 HeilM-RL)',
+        '04': 'besonderer Verordnungsbedarf / langfristiger Heilmittelbedarf (§7 Abs.6 HeilM-RL)',
+        '05': 'Blankoverordnung (§13a HeilM-RL)',
+      },
+      ABRECHNUNGSCODE: {
+        '11': { label: 'Apotheke (§126 SGB V)', leistungsbereich: 'A' },
+        '22': { label: 'Krankengymnast / Physiotherapeut', leistungsbereich: 'B' },
+        '71': { label: 'Podologe', leistungsbereich: 'B' },
+      },
+    },
   };
 }
 
@@ -966,6 +981,7 @@ test('Bremse: CRLF-Normalisierung, Manifest-Invariante, abgeleitete JSON-Änderu
     assert.ok(stopRegel.gestoppteFamilien.has('hpnr_podologie'));
     assert.ok(stopRegel.gestoppteFamilien.has('hpnr_physio'));
     assert.ok(stopRegel.gestoppteFamilien.has('hpnr_logo'));
+    assert.ok(stopRegel.gestoppteFamilien.has('schluessel'));
   } finally {
     rmSync(tmp, { recursive: true, force: true });
   }
@@ -977,7 +993,7 @@ test('Render: alle Seitenfamilien erfüllen rechtliche Pflichten, Preise, Zuzahl
   const alleMap = new Map(seiten.map(s => [s.slug, s]));
 
   const familien = new Set(seiten.map(s => s.familie));
-  assert.deepEqual([...familien].sort(), ['blanko', 'diagnosegruppe', 'hpnr', 'lhb', 'vergleich']);
+  assert.deepEqual([...familien].sort(), ['blanko', 'diagnosegruppe', 'hpnr', 'lhb', 'schluessel', 'vergleich']);
 
   for (const s of seiten) {
     const html = renderSeite(s, { freigegebeneMap: alleMap });
@@ -1112,6 +1128,7 @@ test('End-to-End: Manifest-Bremse, --quellen-bestaetigen, fehlende Quelldateien 
     const podoPfad = join(tmp, 'podologie_positions.mjs');
     const physioPfad = join(tmp, 'physio_positions.mjs');
     const logoPfad = join(tmp, 'logo_positions.mjs');
+    const anlage3Pfad = join(tmp, 'anlage3_v22.mjs');
     const regelPfad = join(tmp, 'regelwerk-meta.json');
     const icdPfad = join(tmp, 'icd10gm2026syst_kodes.txt');
 
@@ -1135,6 +1152,12 @@ test('End-to-End: Manifest-Bremse, --quellen-bestaetigen, fehlende Quelldateien 
       logoPfad,
       `export const LOGO_PREISSTAND = '01-07-26';\n` +
         `export const LOGO_PREISFENSTER = ${JSON.stringify(roh.logo.LOGO_PREISFENSTER)};\n`,
+      'utf8'
+    );
+    writeFileSync(
+      anlage3Pfad,
+      `export const VERORDNUNGSART_HEILMITTEL = ${JSON.stringify(roh.anlage3.VERORDNUNGSART_HEILMITTEL)};\n` +
+        `export const ABRECHNUNGSCODE = ${JSON.stringify(roh.anlage3.ABRECHNUNGSCODE)};\n`,
       'utf8'
     );
     writeFileSync(
@@ -1175,6 +1198,7 @@ test('End-to-End: Manifest-Bremse, --quellen-bestaetigen, fehlende Quelldateien 
         podologie: podoPfad,
         physio: physioPfad,
         logo: logoPfad,
+        anlage3: anlage3Pfad,
         regelwerk: regelPfad,
         icd10: icdPfad,
       },
@@ -1267,6 +1291,7 @@ test('End-to-End: Manifest-Bremse, --quellen-bestaetigen, fehlende Quelldateien 
     assert.ok(laufRegelDefekt.lauf.gestoppt.some(m => m.includes('gestoppt: hpnr_podologie')));
     assert.ok(laufRegelDefekt.lauf.gestoppt.some(m => m.includes('gestoppt: hpnr_logo')));
     assert.ok(laufRegelDefekt.lauf.gestoppt.some(m => m.includes('gestoppt: blanko')));
+    assert.ok(laufRegelDefekt.lauf.gestoppt.some(m => m.includes('gestoppt: schluessel')));
     assert.equal(readFileSync(dfHtmlPfad, 'utf8'), dfHtmlUrsprung);
   } finally {
     rmSync(tmp, { recursive: true, force: true });
@@ -1385,4 +1410,109 @@ test('Smoke-Test: prüft ALLE echten Repo-Seiten und alle 6 Hubs ohne Auslassung
   const p33302Html = renderSeite(map.get('logopaedie/positionsnummer-33302'), { freigegebeneMap: map });
   assert.ok(p33302Html.includes('6,72 €'));
   assert.ok(p33302Html.includes('keine Zuzahlung'));
+});
+
+test('Schlüssel-Familie: >= 10 Seiten, exakter Import aus anlage3_v22.js, nur Heilmittel bei Abrechnungscode, Pflichten & Hub-Link', async () => {
+  const { seiten } = await ladeAlleSeiten({ heute: '2026-12-03' });
+  const schluesselSeiten = seiten.filter(s => s.familie === 'schluessel');
+  assert.ok(schluesselSeiten.length >= 10, `Erwartet >= 10 Schlüssel-Seiten, erhalten: ${schluesselSeiten.length}`);
+  assert.equal(schluesselSeiten.length, SCHLUESSEL_KAPITEL.length);
+
+  const alleMap = new Map(seiten.map(s => [s.slug, s]));
+  for (const s of schluesselSeiten) {
+    assert.equal(s.kategorie, 'genel');
+    assert.equal(s.datenfamilie, 'schluessel');
+    assert.ok(s.slug.startsWith('allgemein/schluessel-'), `Unerwarteter Slug: ${s.slug}`);
+    assert.equal(s.tabellen.length, 1);
+    assert.deepEqual(s.tabellen[0].kopf, ['Wert', 'Bedeutung (Kurzfassung)']);
+    assert.ok(s.faq.length >= 2 && s.faq.length <= 3, `FAQ-Anzahl außerhalb 2-3 auf ${s.slug}`);
+    assert.deepEqual(s.verwandt, [], `Keine erzwungenen Querverweise auf ${s.slug}`);
+
+    const def = SCHLUESSEL_KAPITEL.find(d => d.slug === s.slug);
+    assert.ok(def, `Metadaten für ${s.slug} fehlen`);
+    const quellExport = anlage3Echt[def.exportName];
+    assert.ok(quellExport, `Export ${def.exportName} fehlt in anlage3_v22.js`);
+
+    const erwartetZeilen = Object.entries(quellExport)
+      .filter(([, v]) => !def.nurLeistungsbereich || v?.leistungsbereich === def.nurLeistungsbereich)
+      .map(([k, v]) => [k, typeof v === 'object' ? v.label : v])
+      .sort((a, b) => vergleicheStabil(a[0], b[0]));
+
+    assert.deepEqual(
+      s.tabellen[0].zeilen,
+      erwartetZeilen,
+      `Tabellenwerte für ${def.exportName} müssen identisch zum Import aus anlage3_v22.js sein`
+    );
+
+    const html = renderSeite(s, { freigegebeneMap: alleMap });
+    pruefeHtmlPflichten(html, { erwartetUrl: s.url, ctaTyp: 'voll' });
+    assert.ok(html.includes('Version 21 (Stand 19.09.2025), gültig bis 31.01.2027'));
+    assert.ok(html.includes('Für Heilmittel sind die Werte in Version 22 nach unserem Abgleich unverändert.'));
+    assert.ok(html.includes('vorbereiten'));
+    assert.equal(/abrechnen\s+lassen/i.test(html), false);
+    assert.equal(/wir\s+rechnen\s+ab/i.test(html), false);
+
+    // Verwandte Seiten enthält nur den Allgemein-Hub
+    const verwandteMatch = html.match(/<nav class="verwandte-seiten"[\s\S]*?<\/nav>/);
+    assert.ok(verwandteMatch);
+    assert.ok(verwandteMatch[0].includes('/daten/allgemein/index.html'));
+    const linkTreffer = [...verwandteMatch[0].matchAll(/<a href="/g)];
+    assert.equal(linkTreffer.length, 1, `Genau ein verwandter Link (Hub allgemein) erwartet auf ${s.slug}`);
+  }
+
+  // ABRECHNUNGSCODE darf keine Hilfsmittel-/HKP-/Hebammen-Codes enthalten
+  const abrSeite = schluesselSeiten.find(s => s.slug === 'allgemein/schluessel-abrechnungscode');
+  assert.ok(abrSeite);
+  const abrWerte = new Set(abrSeite.tabellen[0].zeilen.map(([w]) => w));
+  assert.equal(abrWerte.has('11'), false, 'Hilfsmittel-Code 11 darf nicht erscheinen');
+  assert.equal(abrWerte.has('31'), false, 'HKP-Code 31 darf nicht erscheinen');
+  assert.equal(abrWerte.has('50'), false, 'Hebammen-Code 50 darf nicht erscheinen');
+  assert.ok(abrWerte.has('22') && abrWerte.has('71'), 'Heilmittel-Codes 22 und 71 müssen enthalten sein');
+});
+
+test('Bremse: Hash-Stopp für anlage3 stoppt schluessel-Familie isoliert', () => {
+  const tmp = mkdtempSync(join(tmpdir(), 'praxura-anlage3-bremse-'));
+  try {
+    const anlage3Pfad = join(tmp, 'anlage3_v22.mjs');
+    const regelPfad = join(tmp, 'regelwerk-meta.json');
+    writeFileSync(
+      anlage3Pfad,
+      "export const VERORDNUNGSART_HEILMITTEL = { '03': 'orientierende Behandlungsmenge' };\n",
+      'utf8'
+    );
+    writeFileSync(regelPfad, '{"zuzahlung":{"satz_prozent":10}}\n', 'utf8');
+
+    const pfade = { anlage3: anlage3Pfad, regelwerk: regelPfad };
+    const lauf1 = pruefeQuellenHashes({ rootDir: tmp, rohdaten: {}, pfade, gespeicherteHashes: {} });
+    assert.equal(lauf1.gestoppteFamilien.size, 0);
+    assert.ok(lauf1.neueHashes.anlage3);
+
+    // Änderung an anlage3_v22.js -> schluessel stoppt, andere Familien bleiben unberührt
+    writeFileSync(
+      anlage3Pfad,
+      "export const VERORDNUNGSART_HEILMITTEL = { '03': 'geändert' };\n",
+      'utf8'
+    );
+    const stopAend = pruefeQuellenHashes({
+      rootDir: tmp,
+      rohdaten: {},
+      pfade,
+      gespeicherteHashes: lauf1.neueHashes,
+    });
+    assert.ok(stopAend.gestoppteFamilien.has('schluessel'));
+    assert.equal(stopAend.gestoppteFamilien.has('katalog'), false);
+    assert.ok(stopAend.meldungen.some(m => m.includes('gestoppt: schluessel')));
+
+    // Fehlende anlage3-Datei -> schluessel stoppt
+    rmSync(anlage3Pfad);
+    const stopFehlt = pruefeQuellenHashes({
+      rootDir: tmp,
+      rohdaten: {},
+      pfade,
+      gespeicherteHashes: lauf1.neueHashes,
+    });
+    assert.ok(stopFehlt.gestoppteFamilien.has('schluessel'));
+  } finally {
+    rmSync(tmp, { recursive: true, force: true });
+  }
 });
