@@ -1,6 +1,6 @@
 // Praxura Cockpit — Kunden 360° (SaaS + On-Prem Boxen, 5A/5B/5C/5D)
-import { sb, $, esc, toast, fail, fmtDate, openModal, confirmDialog, showView, myRole } from './app.js?v=20261201b';
-import { t, onLangChange } from './i18n.js?v=20261201b';
+import { sb, $, esc, toast, fail, fmtDate, openModal, confirmDialog, showView, myRole } from './app.js?v=20261204a';
+import { t, onLangChange } from './i18n.js?v=20261204a';
 import {
   getCustomers,
   getKiUsage,
@@ -8,7 +8,7 @@ import {
   createTrialAccount,
   sendPasswordReset,
   extendTrial,
-} from './cockpit-api.js?v=20261201b';
+} from './cockpit-api.js?v=20261204a';
 import {
   SETUP_VARIANTS,
   STEP_STATUSES,
@@ -17,12 +17,12 @@ import {
   readGateFieldValue,
   validateStepGate,
   computeFlowProgress,
-} from './onboarding-tree.js?v=20261201b';
+} from './onboarding-tree.js?v=20261204a';
 import {
   openQuoteModal,
   openPriceCatalogModal,
   calcQuotePreview,
-} from './quotes.js?v=20261201b';
+} from './quotes.js?v=20261204a';
 
 const FACHBEREICHE = ['podologie', 'physiotherapie', 'ergotherapie', 'logopaedie', 'interdisziplinaer'];
 
@@ -1297,6 +1297,8 @@ async function renderDrawer(row) {
 
   titleEl.textContent = row.displayName;
   back.hidden = false;
+  const verlaufBtn = $('#ckDrawerVerlauf');
+  if (verlaufBtn) { verlaufBtn.hidden = !row.crm?.id; verlaufBtn.dataset.id = row.crm?.id || ''; }
 
   if (!drawerEscHandler) {
     drawerEscHandler = (e) => { if (e.key === 'Escape') closeDrawer(); };
@@ -1765,7 +1767,8 @@ function renderCustomers() {
       <aside class="ck-drawer ck-drawer-wide" role="dialog" aria-modal="true">
         <header class="ck-drawer-head">
           <h3 id="ckDrawerTitle"></h3>
-          <button class="btn btn-icon" id="ckDrawerClose" aria-label="${esc(t('common.close'))}">×</button>
+          <button class="btn btn-sm" id="ckDrawerVerlauf" hidden><svg class="i i-sm"><use href="#i-chat"/></svg>${esc(t('crm.sec.timeline'))}</button>
+          <button class="btn btn-ghost btn-icon" id="ckDrawerClose" aria-label="${esc(t('common.close'))}"><svg class="i"><use href="#i-x"/></svg></button>
         </header>
         <div class="ck-drawer-body" id="ckDrawerBody"></div>
       </aside>
@@ -1773,6 +1776,13 @@ function renderCustomers() {
   `;
 
   $('#cCatalogBtn', root)?.addEventListener('click', () => openPriceCatalogModal());
+  $('#ckDrawerVerlauf', root)?.addEventListener('click', async (e) => {
+    const id = e.currentTarget.dataset.id;
+    if (!id) return;
+    closeDrawer();
+    const crm = await import('./crm.js?v=20261204a');
+    crm.openLeadDrawer(id);
+  });
   $('#cNewBtn', root)?.addEventListener('click', () => openPracticeModal(null));
   $('#cSyncBtn', root)?.addEventListener('click', syncUnlinkedSaas);
   $('#cSearch', root)?.addEventListener('input', (e) => { filterQuery = e.target.value; renderCustomers(); });

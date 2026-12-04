@@ -1,13 +1,16 @@
 // Praxura Ops-Dashboard / Cockpit — Shell: Auth, RBAC, Router, i18n, gemeinsame Helfer
-import { createClient } from './vendor/supabase-js.js?v=20260813';
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=20261201b';
-import { t, setLang, onLangChange, applyI18n, registerLangSync, LANGS } from './i18n.js?v=20261201b';
+import { createClient } from './vendor/supabase-js.js?v=20261204a';
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=20261204a';
+import { t, setLang, onLangChange, applyI18n, registerLangSync, LANGS } from './i18n.js?v=20261204a';
+import './i18n-ext.js?v=20261204a';
 
 const AUTH_STORAGE_KEY = 'praxura-ops-auth';
 const VALID_ROLES = ['founder', 'tech', 'support', 'sales'];
 
 const VIEW_ROLES = {
   cockpit:     ['founder', 'tech', 'support', 'sales'],
+  pipeline:    ['founder', 'sales', 'tech', 'support'],
+  growth:      ['founder', 'sales'],
   calendar:    ['founder', 'sales', 'tech', 'support'],
   customers:   ['founder', 'tech', 'support', 'sales'],
   tickets:     ['founder', 'tech', 'support', 'sales'],
@@ -25,7 +28,9 @@ const VIEW_ROLES = {
 };
 
 const VIEW_I18N = {
-  cockpit:     'nav.cockpit',
+  cockpit:     'nav.today',
+  pipeline:    'nav.pipeline',
+  growth:      'nav.growth',
   calendar:    'nav.calendar',
   customers:   'nav.customers',
   tickets:     'nav.tickets',
@@ -40,6 +45,48 @@ const VIEW_I18N = {
   fahrtenbuch: 'nav.fahrtenbuch',
   files:       'nav.files',
   team:        'nav.team',
+};
+
+// Menügruppe je Ansicht (Brotkrumen oben)
+const VIEW_GROUP = {
+  pipeline: 'nav.group.sales', calendar: 'nav.group.sales',
+  customers: 'nav.group.customers', tickets: 'nav.group.customers', radar: 'nav.group.customers', boxes: 'nav.group.customers',
+  growth: 'nav.group.growth',
+  todo: 'nav.group.company', ausgaben: 'nav.group.company', 'ki-costs': 'nav.group.company', meetings: 'nav.group.company',
+  decisions: 'nav.group.company', wissen: 'nav.group.company', files: 'nav.group.company', fahrtenbuch: 'nav.group.company', team: 'nav.group.company',
+};
+
+function setViewTitle(name) {
+  const titleEl = $('#viewTitle');
+  if (titleEl) titleEl.textContent = t(VIEW_I18N[name] || 'nav.today');
+  const g = VIEW_GROUP[name];
+  const groupEl = $('#viewGroup'), sepEl = $('#viewSep');
+  if (groupEl) groupEl.textContent = g ? t(g) : '';
+  if (sepEl) sepEl.hidden = !g;
+  document.title = `${t(VIEW_I18N[name] || 'nav.today')} · Praxura Cockpit`;
+}
+
+// ── Theme ──────────────────────────────────────────────────────────────
+function applyThemeIcon() {
+  const dark = document.documentElement.dataset.theme === 'dark';
+  const use = document.querySelector('#themeBtn use');
+  if (use) use.setAttribute('href', dark ? '#i-sun' : '#i-moon');
+}
+globalThis.__praxuraToggleTheme = () => {
+  const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+  document.documentElement.dataset.theme = next;
+  try { localStorage.setItem('ops-theme', next); } catch { /* ignore */ }
+  applyThemeIcon();
+};
+
+// Zähler in der Seitenleiste (Heute fällig, offene Tickets …)
+globalThis.__praxuraNavCounts = (counts = {}) => {
+  for (const [k, v] of Object.entries(counts)) {
+    const el = document.querySelector(`.nav-count[data-count="${k}"]`);
+    if (!el) continue;
+    el.textContent = v ? String(v) : '';
+    el.classList.toggle('is-hot', k === 'today' && v > 0);
+  }
 };
 
 async function boundedLock(name, acquireTimeout, fn) {
@@ -244,12 +291,21 @@ function updateUserBadge() {
     pill.textContent = t(`role.${role}`);
     pill.className = `role-pill role-${role}`;
   }
+  const nm = $('#meName'), rl = $('#meRole'), av = $('#meAvatar');
+  if (nm) nm.textContent = state.me.display_name;
+  if (rl) rl.textContent = t(`role.${role}`);
+  if (av) {
+    av.textContent = String(state.me.display_name || '?').trim().slice(0, 1).toUpperCase();
+    if (state.me.color) av.style.background = state.me.color;
+  }
 }
 
 // ── Router ─────────────────────────────────────────────────────────────
 
 const views = (globalThis.__praxuraOpsViews ??= {});
 let activeViewName = 'cockpit';
+
+const LIVE_VIEWS = new Set(['cockpit', 'pipeline', 'growth']);
 
 export function registerView(name, mount) { views[name] = { mount, mounted: false }; }
 
@@ -265,15 +321,18 @@ export function showView(name) {
     el.classList.toggle('is-active', el.dataset.view === name));
   $$('.view').forEach(v => { v.hidden = v.id !== `view-${name}`; });
 
-  const titleEl = $('#viewTitle');
-  if (titleEl) titleEl.textContent = t(VIEW_I18N[name] || 'nav.cockpit');
+  setViewTitle(name);
 
   setSidebarOpen(false);
   if (location.hash.replace('#', '') !== name) location.hash = name;
 
   const v = views[name];
   if (!v) return;
-  if (v.mounted) return;
+  if (v.mounted) {
+    // Arbeitsansichten bei jedem Öffnen frisch laden (zwei Personen arbeiten parallel)
+    if (LIVE_VIEWS.has(name)) Promise.resolve(v.mount()).catch((e) => fail('Ansicht ' + name, e));
+    return;
+  }
   try { v.mount(); v.mounted = true; }
   catch (e) { fail('Ansicht ' + name, e); }
 }
@@ -367,21 +426,23 @@ const withTimeout = (p, ms) =>
 
 async function showApp() {
   const modules = [
-    ['cockpit',     './cockpit-home.js?v=20261201b', 'mountCockpit'],
-    ['calendar',    './calendar.js?v=20261201b',     'mountCalendar'],
-    ['customers',   './customers.js?v=20261201b',    'mountCustomers'],
-    ['tickets',     './tickets.js?v=20261201b',      'mountTickets'],
-    ['boxes',       './boxes.js?v=20261201b',        'mountBoxes'],
-    ['ki-costs',    './ki-costs.js?v=20261201b',     'mountKiCosts'],
-    ['radar',       './radar.js?v=20261201b',        'mountRadar'],
-    ['todo',        './board.js?v=20261023blocker1', 'mountTodo'],
-    ['wissen',      './wissen.js?v=20260811a',       'mountWissen'],
-    ['decisions',   './decisions.js?v=20260811a',    'mountDecisions'],
-    ['meetings',    './meetings.js?v=20260811a',     'mountMeetings'],
-    ['ausgaben',    './finance.js?v=20261201b',      'mountFinance'],
-    ['fahrtenbuch', './fahrtenbuch.js?v=20260816b',  'mountFahrtenbuch'],
-    ['files',       './files.js?v=20260811a',        'mountFiles'],
-    ['team',        './team.js?v=20261201b',         'mountTeam'],
+    ['cockpit',     './cockpit-home.js?v=20261204a', 'mountCockpit'],
+    ['pipeline',    './pipeline.js?v=20261204a',     'mountPipeline'],
+    ['growth',      './growth.js?v=20261204a',       'mountGrowth'],
+    ['calendar',    './calendar.js?v=20261204a',     'mountCalendar'],
+    ['customers',   './customers.js?v=20261204a',    'mountCustomers'],
+    ['tickets',     './tickets.js?v=20261204a',      'mountTickets'],
+    ['boxes',       './boxes.js?v=20261204a',        'mountBoxes'],
+    ['ki-costs',    './ki-costs.js?v=20261204a',     'mountKiCosts'],
+    ['radar',       './radar.js?v=20261204a',        'mountRadar'],
+    ['todo',        './board.js?v=20261204a', 'mountTodo'],
+    ['wissen',      './wissen.js?v=20261204a',       'mountWissen'],
+    ['decisions',   './decisions.js?v=20261204a',    'mountDecisions'],
+    ['meetings',    './meetings.js?v=20261204a',     'mountMeetings'],
+    ['ausgaben',    './finance.js?v=20261204a',      'mountFinance'],
+    ['fahrtenbuch', './fahrtenbuch.js?v=20261204a',  'mountFahrtenbuch'],
+    ['files',       './files.js?v=20261204a',        'mountFiles'],
+    ['team',        './team.js?v=20261204a',         'mountTeam'],
   ];
 
   const broken = [];
@@ -405,6 +466,10 @@ async function showApp() {
 
   if (broken.length) toast('Ansicht nicht geladen: ' + broken.join(', '), true);
 
+  applyThemeIcon();
+  import('./cmdk.js?v=20261204a').then((m) => m.initCmdk()).catch((e) => console.error('[ops:cmdk]', e));
+  refreshNavCounts();
+
   showView(location.hash.replace('#', '') || 'cockpit');
 }
 
@@ -421,8 +486,7 @@ function bindShellEvents() {
 
   onLangChange(() => {
     updateUserBadge();
-    const titleEl = $('#viewTitle');
-    if (titleEl) titleEl.textContent = t(VIEW_I18N[activeViewName] || 'nav.cockpit');
+    setViewTitle(activeViewName);
   });
 
   document.addEventListener('click', (e) => {
@@ -455,6 +519,11 @@ function bindShellEvents() {
     catch (err) { console.error('[ops:login]', err); showLogin('Laden fehlgeschlagen: ' + (err?.message || err)); }
   });
 
+  $('#themeBtn')?.addEventListener('click', () => globalThis.__praxuraToggleTheme());
+  $('#logoutBtn2')?.addEventListener('click', async () => {
+    await sb.auth.signOut();
+    location.reload();
+  });
   $('#logoutBtn')?.addEventListener('click', async () => {
     await sb.auth.signOut();
     location.reload();
@@ -487,6 +556,19 @@ function bindShellEvents() {
     }
     remountCurrent();
   });
+}
+
+async function refreshNavCounts() {
+  try {
+    const today = new Date(); today.setMinutes(today.getMinutes() - today.getTimezoneOffset());
+    const iso = today.toISOString().slice(0, 10);
+    const [fu, tk, pl] = await Promise.all([
+      sb.from('ops_customers').select('id', { count: 'exact', head: true }).lte('next_followup_at', iso).not('lifecycle_stage', 'in', '(verloren,gekuendigt)'),
+      sb.from('ops_tickets').select('id', { count: 'exact', head: true }).neq('status', 'geloest'),
+      sb.from('ops_customers').select('id', { count: 'exact', head: true }).in('lifecycle_stage', ['lead', 'demo', 'angebot']),
+    ]);
+    globalThis.__praxuraNavCounts({ today: fu.count || 0, tickets: tk.count || 0, pipeline: pl.count || 0 });
+  } catch (e) { console.warn('[ops:counts]', e); }
 }
 
 function hasStoredSession() {

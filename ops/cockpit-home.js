@@ -1,352 +1,251 @@
-// Praxura Cockpit — Kommandozentrale / Cockpit Home
-import { sb, state, $, esc, toast, fail, fmtDate, showView, myRole } from './app.js?v=20261201b';
-import { t, onLangChange } from './i18n.js?v=20261201b';
-import { getOverview, getDemoBookings, currentMonthUtc } from './cockpit-api.js?v=20261201b';
+// Praxura Cockpit — Heute: Was steht an? Wen anrufen, welche Demo, was brennt.
+import { sb, state, $, esc, toast, fail, fmtDate, showView, myRole, memberById } from './app.js?v=20261204a';
+import { t, onLangChange, getLang } from './i18n.js?v=20261204a';
+import { getOverview, getDemoBookings, currentMonthUtc } from './cockpit-api.js?v=20261204a';
+import {
+  PIPE_STAGES, icon, fmtEur0, relDay, relTime, followupState, todayIso, addDays,
+  openLeadDrawer, openLogModal, openLeadModal, onCrmChange,
+} from './crm.js?v=20261204a';
 
 let lastData = null;
-let unsubLang = null;
+let wired = false;
 
-function isMissingTableError(err) {
-  if (!err) return false;
-  return err.code === '42P01' || err.code === 'PGRST205' || /does not exist|could not find the table/i.test(err.message || '');
-}
-
-function fmtEur(val, digits = 2) {
-  return (Number(val) || 0).toLocaleString('de-DE', {
-    minimumFractionDigits: digits,
-    maximumFractionDigits: digits,
-  }) + ' €';
-}
-
-function fmtInt(val) {
-  return Math.round(Number(val) || 0).toLocaleString('de-DE');
-}
-
+const isMissing = (err) => !!err && (err.code === '42P01' || err.code === 'PGRST205' || /does not exist|could not find the table/i.test(err.message || ''));
+const fmtEur2 = (v) => (Number(v) || 0).toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
 function daysUntil(dateStr) {
   if (!dateStr) return null;
-  const target = new Date(`${dateStr}T00:00:00Z`).getTime();
+  const target = new Date(`${String(dateStr).slice(0, 10)}T00:00:00Z`).getTime();
   if (!Number.isFinite(target)) return null;
-  const today = new Date().setUTCHours(0, 0, 0, 0);
-  return Math.ceil((target - today) / (24 * 60 * 60 * 1000));
+  return Math.ceil((target - new Date().setUTCHours(0, 0, 0, 0)) / 86400000);
 }
+const locale = () => ({ de: 'de-DE', tr: 'tr-TR', en: 'en-GB' }[getLang()] || 'de-DE');
 
 async function fetchHomeData() {
   const role = myRole();
   const month = currentMonthUtc();
   const canSeeBilling = role === 'founder' || role === 'sales';
-  const canSeeAlertsTable = role === 'founder' || role === 'tech' || role === 'support';
+  const canSeeAlerts = role === 'founder' || role === 'tech' || role === 'support';
+  const from = todayIso();
+  const to = addDays(from, 14);
+  const safe = (p) => Promise.resolve(p).catch((e) => ({ data: null, error: e }));
 
-  const todayDate = new Date();
-  const fromIso = todayDate.toISOString().slice(0, 10);
-  const toIso = new Date(todayDate.getTime() + 14 * 86400000).toISOString().slice(0, 10);
-
-  const [custRes, billingRes, alertsRes, ticketsRes, apiRes, demoRes] = await Promise.all([
-    sb.from('ops_customers').select('id, display_name, lifecycle_stage, deployment_mode, itsg_cert_expires_at, avv_signed'),
-    canSeeBilling
-      ? sb.from('ops_customer_billing').select('customer_id, payment_status')
-      : Promise.resolve({ data: [], error: null }),
-    canSeeAlertsTable
-      ? sb.from('ops_alerts').select('*').is('resolved_at', null).order('created_at', { ascending: false })
-      : Promise.resolve({ data: [], error: null }),
-    sb.from('ops_tickets').select('id, ticket_no, subject, practice_name, priority, status, created_at').neq('status', 'geloest').order('created_at', { ascending: false }),
-    getOverview(month),
-    getDemoBookings(fromIso, toIso),
+  const [cust, billing, alerts, tickets, api, demo, acts, content, todos] = await Promise.all([
+    safe(sb.from('ops_customers').select('id, display_name, lifecycle_stage, deployment_mode, itsg_cert_expires_at, avv_signed, next_followup_at, contact_name, contact_phone, contact_email, deal_value_eur, owner_member_id, fachbereich, address_city')),
+    canSeeBilling ? safe(sb.from('ops_customer_billing').select('customer_id, payment_status')) : { data: [] },
+    canSeeAlerts ? safe(sb.from('ops_alerts').select('*').is('resolved_at', null).order('created_at', { ascending: false })) : { data: [] },
+    safe(sb.from('ops_tickets').select('id, ticket_no, subject, practice_name, priority, status, created_at').neq('status', 'geloest').order('created_at', { ascending: false })),
+    getOverview(month).catch(() => ({ ok: false, reason: 'offline' })),
+    getDemoBookings(from, to).catch(() => ({ ok: false })),
+    safe(sb.from('ops_activities').select('id, customer_id, kind, summary, occurred_at, created_by').neq('kind', 'stufe').order('occurred_at', { ascending: false }).limit(8)),
+    safe(sb.from('ops_content').select('id, title, channel, status, publish_at, kind').gte('publish_at', addDays(from, -1)).lte('publish_at', addDays(from, 7)).order('publish_at')),
+    safe(sb.from('ops_todos').select('id, seq_no, title, priority, category, assignee, done, parent_id').eq('done', false).is('parent_id', null).eq('assignee', state.me?.id || '00000000-0000-0000-0000-000000000000').order('sort_order', { ascending: true }).limit(40)),
   ]);
 
-  const schemaMissing =
-    isMissingTableError(custRes.error) ||
-    isMissingTableError(billingRes.error) ||
-    isMissingTableError(alertsRes.error);
-
-  if (custRes.error && !isMissingTableError(custRes.error)) fail('Cockpit Kunden', custRes.error);
-  if (billingRes.error && !isMissingTableError(billingRes.error)) fail('Cockpit Billing', billingRes.error);
-  if (alertsRes.error && !isMissingTableError(alertsRes.error)) fail('Cockpit Alerts', alertsRes.error);
-  if (ticketsRes.error && !isMissingTableError(ticketsRes.error)) fail('Cockpit Tickets', ticketsRes.error);
-
+  for (const [label, r] of [['Kunden', cust], ['Alerts', alerts], ['Tickets', tickets]]) {
+    if (r?.error && !isMissing(r.error)) fail('Heute · ' + label, r.error);
+  }
   return {
-    role,
-    month,
-    schemaMissing,
-    customers: custRes.data || [],
-    billing: billingRes.data || [],
-    alerts: alertsRes.data || [],
-    openTickets: ticketsRes.data || [],
-    api: apiRes,
-    demoBookings: demoRes?.ok && Array.isArray(demoRes.data?.bookings) ? demoRes.data.bookings : [],
+    role, month,
+    customers: cust.data || [],
+    billing: billing.data || [],
+    alerts: alerts.data || [],
+    openTickets: tickets.data || [],
+    api,
+    demos: demo?.ok && Array.isArray(demo.data?.bookings) ? demo.data.bookings : [],
+    acts: acts.data || [],
+    content: content.data || [],
+    todos: (todos.data || []).filter((x) => x.priority === 'hoch').slice(0, 5),
+    todosAll: (todos.data || []).length,
   };
+}
+
+function greeting() {
+  const h = new Date().getHours();
+  return t(h < 11 ? 'home.hi.morning' : h < 18 ? 'home.hi.day' : 'home.hi.evening', { name: state.me?.display_name || '' });
 }
 
 function renderHome() {
   const root = $('#view-cockpit');
   if (!root || !lastData) return;
+  const d = lastData;
+  const role = d.role;
+  const canSeeKi = role === 'founder' || role === 'tech';
+  const overview = d.api?.ok ? d.api.data : null;
+  const today = todayIso();
+  const byId = new Map(d.customers.map((c) => [c.id, c]));
 
-  const { role, month, schemaMissing, customers, billing, alerts, openTickets = [], api, demoBookings = [] } = lastData;
-  const canSeeBilling = role === 'founder' || role === 'sales';
-  const canSeeKiCosts = role === 'founder' || role === 'tech';
-  const overview = api.ok ? api.data : null;
+  // Agenda: fällige Wiedervorlagen + Demos heute/morgen
+  const followups = d.customers
+    .filter((c) => ['overdue', 'today'].includes(followupState(c)) && !['verloren', 'gekuendigt'].includes(c.lifecycle_stage))
+    .sort((a, b) => String(a.next_followup_at).localeCompare(String(b.next_followup_at)));
+  const demosSoon = d.demos.filter((b) => b.booking_date <= addDays(today, 1));
+  const demosLater = d.demos.filter((b) => b.booking_date > addDays(today, 1));
 
-  const activeCrm = customers.filter((c) => c.lifecycle_stage === 'aktiv').length;
-  const saasOwners = overview?.customers?.totalOwners ?? '—';
-
-  const trialsCount = overview?.customers?.trialsCount ?? billing.filter((b) => b.payment_status === 'trial').length;
-  const pastDueCount = overview?.customers?.pastDueCount ?? billing.filter((b) => b.payment_status === 'past_due').length;
-
-  const expiringCerts = customers
-    .map((c) => ({ ...c, days: daysUntil(c.itsg_cert_expires_at) }))
-    .filter((c) => c.days !== null && c.days <= 60)
-    .sort((a, b) => a.days - b.days);
-
-  const retirements = canSeeKiCosts && Array.isArray(overview?.ki?.retirements)
-    ? overview.ki.retirements
-    : [];
-
+  // Aktion nötig
   const sevRank = { critical: 0, warn: 1, info: 2 };
-  const sortedAlerts = [...alerts].sort((a, b) => (sevRank[a.severity] ?? 9) - (sevRank[b.severity] ?? 9));
+  const alerts = [...d.alerts].sort((a, b) => (sevRank[a.severity] ?? 9) - (sevRank[b.severity] ?? 9));
+  const alertTicketIds = new Set(alerts.filter((a) => a.kind === 'ticket_urgent' && a.details?.ticket_id).map((a) => a.details.ticket_id));
+  const urgentTickets = d.openTickets.filter((x) => ['kritisch', 'hoch'].includes(x.priority) && !alertTicketIds.has(x.id));
+  const certs = d.customers.map((c) => ({ ...c, days: daysUntil(c.itsg_cert_expires_at) })).filter((c) => c.days !== null && c.days <= 60).sort((a, b) => a.days - b.days);
+  const retirements = canSeeKi && Array.isArray(overview?.ki?.retirements) ? overview.ki.retirements.filter((r) => r.daysRemaining <= 180) : [];
+  const actionCount = alerts.length + urgentTickets.length + certs.length + retirements.length;
 
-  const alertTicketIds = new Set(
-    sortedAlerts
-      .filter((a) => a.kind === 'ticket_urgent' && a.details?.ticket_id)
-      .map((a) => a.details.ticket_id)
-  );
-  const urgentTickets = openTickets.filter(
-    (tkt) => (tkt.priority === 'kritisch' || tkt.priority === 'hoch') && !alertTicketIds.has(tkt.id)
-  );
-  const newTicketsCount = openTickets.filter((tkt) => tkt.status === 'neu').length;
-  const allUrgentCount = openTickets.filter((tkt) => tkt.priority === 'kritisch' || tkt.priority === 'hoch').length;
+  // Pipeline
+  const open = d.customers.filter((c) => ['lead', 'demo', 'angebot'].includes(c.lifecycle_stage));
+  const openSum = open.reduce((n, c) => n + (Number(c.deal_value_eur) || 0), 0);
+  const activeCrm = d.customers.filter((c) => c.lifecycle_stage === 'aktiv').length;
+  const stageCounts = PIPE_STAGES.map((s) => [s, d.customers.filter((c) => c.lifecycle_stage === s).length]);
+  const maxStage = Math.max(1, ...stageCounts.map(([, n]) => n));
 
-  const actionCount = sortedAlerts.length + expiringCerts.length + retirements.length + urgentTickets.length;
+  const summaryBits = [
+    followups.length ? t('home.sum.follow', { n: followups.length }) : null,
+    demosSoon.length ? t('home.sum.demos', { n: demosSoon.length }) : null,
+    d.openTickets.length ? t('home.sum.tickets', { n: d.openTickets.length }) : null,
+  ].filter(Boolean);
 
-  let statusBanner = '';
-  if (schemaMissing) {
-    statusBanner += `<div class="ck-banner ck-banner-warn">${esc(t('common.schemaPending'))}</div>`;
-  }
-  if (!api.ok) {
-    const msg = api.reason === 'NOT_CONFIGURED'
-      ? t('common.apiNotConfigured')
-      : t('common.apiOffline', { reason: api.reason || 'offline' });
-    statusBanner += `<div class="ck-banner ck-banner-info">${esc(msg)}</div>`;
-  }
+  const banner = !d.api?.ok
+    ? `<div class="ck-banner ck-banner-info">${icon('alert', 'i-sm')}<span>${esc(d.api?.reason === 'NOT_CONFIGURED' ? t('common.apiNotConfigured') : t('common.apiOffline', { reason: d.api?.reason || 'offline' }))}</span></div>` : '';
 
   root.innerHTML = `
-    <div class="ck-head">
+    <div class="today-head">
       <div>
-        <div class="ck-eyebrow">${esc(t('home.eyebrow'))}</div>
-        <h2 class="ck-title">${esc(t('home.title'))}</h2>
-        <p class="ck-sub">${esc(t('home.subtitle'))}</p>
+        <h2 class="ck-title">${esc(greeting())}</h2>
+        <p class="ck-sub">${esc(new Date().toLocaleDateString(locale(), { weekday: 'long', day: 'numeric', month: 'long' }))}${summaryBits.length ? ' · ' + esc(summaryBits.join(' · ')) : ' · ' + esc(t('home.sum.calm'))}</p>
       </div>
       <div class="ck-head-actions">
-        <button class="btn btn-ghost" id="ckRefreshBtn">${esc(t('common.refresh'))}</button>
+        <button class="btn btn-ghost btn-icon" id="ckRefreshBtn" title="${esc(t('common.refresh'))}">${icon('refresh')}</button>
       </div>
     </div>
-
-    ${statusBanner}
+    ${banner}
 
     <div class="ck-kpi-grid">
-      <div class="ck-kpi">
-        <div class="ck-kpi-label">${esc(t('home.kpi.activeCustomers'))}</div>
-        <div class="ck-kpi-val">${esc(activeCrm)}</div>
-        <div class="ck-kpi-sub">${esc(t('home.kpi.activeSub', { saas: saasOwners, crm: customers.length }))}</div>
-      </div>
-
-      ${canSeeBilling ? `
-        <div class="ck-kpi ${pastDueCount > 0 ? 'is-warn' : ''}">
-          <div class="ck-kpi-label">${esc(t('home.kpi.trialsBilling'))}</div>
-          <div class="ck-kpi-val">${esc(trialsCount)} / <span class="${pastDueCount > 0 ? 'ck-txt-red' : ''}">${esc(pastDueCount)}</span></div>
-          <div class="ck-kpi-sub">${esc(t('home.kpi.trialsSub', { trials: trialsCount, pastDue: pastDueCount }))}</div>
-        </div>
-      ` : ''}
-
-      ${canSeeKiCosts ? `
-        <div class="ck-kpi">
-          <div class="ck-kpi-label">${esc(t('home.kpi.kiMonth', { month }))}</div>
-          <div class="ck-kpi-val">${overview ? esc(fmtEur(overview.ki.totalCostEur, 2)) : '—'}</div>
-          <div class="ck-kpi-sub">${overview
-            ? esc(t('home.kpi.kiSub', { calls: fmtInt(overview.ki.calls), tokens: fmtInt(overview.ki.totalTokens) }))
-            : esc(t('cust.noKiData'))}</div>
-        </div>
-      ` : ''}
-
-      <div class="ck-kpi ${allUrgentCount > 0 ? 'is-warn' : ''}" style="cursor:pointer;" data-goto="tickets">
-        <div class="ck-kpi-label">${esc(t('home.kpi.openTickets'))}</div>
-        <div class="ck-kpi-val">${esc(openTickets.length)}</div>
-        <div class="ck-kpi-sub">${esc(t('home.kpi.openTicketsSub', { neu: newTicketsCount, urgent: allUrgentCount }))}</div>
-      </div>
-
-      <div class="ck-kpi ${demoBookings.length > 0 ? 'is-ok' : ''}" style="cursor:pointer;" data-goto="calendar">
-        <div class="ck-kpi-label">${esc(t('home.kpi.demos'))}</div>
-        <div class="ck-kpi-val">${esc(demoBookings.length)}</div>
-        <div class="ck-kpi-sub">${esc(demoBookings[0]
-          ? t('home.kpi.demosNext', { dt: fmtDate(demoBookings[0].booking_date), name: demoBookings[0].company || demoBookings[0].name || '' })
-          : t('home.kpi.demosNone'))}</div>
-      </div>
-
-      <div class="ck-kpi ${actionCount > 0 ? 'is-alert' : 'is-ok'}">
-        <div class="ck-kpi-label">${esc(t('home.kpi.openAlerts'))}</div>
-        <div class="ck-kpi-val">${esc(actionCount)}</div>
-        <div class="ck-kpi-sub">${esc(t('home.kpi.openAlertsSub', {
-          alerts: sortedAlerts.length,
-          certs: expiringCerts.length,
-          retire: retirements.length,
-        }))}</div>
-      </div>
+      <button class="ck-kpi" data-goto="pipeline"><div class="ck-kpi-label">${esc(t('home.k.pipeline'))}</div><div class="ck-kpi-val">${open.length}</div><div class="ck-kpi-sub">${esc(openSum ? t('home.k.pipelineSub', { v: fmtEur0(openSum) }) : t('home.k.pipelineNone'))}</div></button>
+      <button class="ck-kpi" data-goto="customers"><div class="ck-kpi-label">${esc(t('home.k.customers'))}</div><div class="ck-kpi-val">${activeCrm}</div><div class="ck-kpi-sub">${esc(t('home.k.customersSub', { saas: overview?.customers?.totalOwners ?? '—' }))}</div></button>
+      <button class="ck-kpi" data-goto="calendar"><div class="ck-kpi-label">${esc(t('home.k.demos'))}</div><div class="ck-kpi-val">${d.demos.length}</div><div class="ck-kpi-sub">${esc(d.demos[0] ? t('home.kpi.demosNext', { dt: fmtDate(d.demos[0].booking_date), name: d.demos[0].company || d.demos[0].name || '' }) : t('home.kpi.demosNone'))}</div></button>
+      <button class="ck-kpi ${urgentTickets.length ? 'is-alert' : ''}" data-goto="tickets"><div class="ck-kpi-label">${esc(t('home.kpi.openTickets'))}</div><div class="ck-kpi-val">${d.openTickets.length}</div><div class="ck-kpi-sub">${esc(t('home.kpi.openTicketsSub', { neu: d.openTickets.filter((x) => x.status === 'neu').length, urgent: d.openTickets.filter((x) => ['kritisch', 'hoch'].includes(x.priority)).length }))}</div></button>
+      ${canSeeKi ? `<button class="ck-kpi" data-goto="ki-costs"><div class="ck-kpi-label">${esc(t('home.kpi.kiMonth', { month: d.month }))}</div><div class="ck-kpi-val">${overview ? esc(fmtEur2(overview.ki.totalCostEur)) : '—'}</div><div class="ck-kpi-sub">${overview ? esc(t('home.kpi.kiSub', { calls: overview.ki.calls, tokens: Number(overview.ki.totalTokens || 0).toLocaleString('de-DE') })) : esc(t('cust.noKiData'))}</div></button>` : ''}
     </div>
 
-    <div class="ck-home-grid">
-      <section class="ck-panel">
-        <div class="ck-panel-head">
-          <h3>${esc(t('home.action.title'))}</h3>
-          <div style="display:flex;align-items:center;gap:8px">
-            <button type="button" class="btn btn-ghost ck-btn-sm" data-goto="radar">${esc(t('home.action.openRadar'))} →</button>
-            <span class="pill ${actionCount > 0 ? 'ck-pill-red' : 'ck-pill-green'}">${esc(actionCount)}</span>
+    <div class="today-grid">
+      <div class="today-main">
+        <section class="ck-panel">
+          <div class="ck-panel-head"><h3>${esc(t('home.agenda.title'))}</h3><span class="ck-badge">${followups.length + demosSoon.length}</span>
+            <button class="btn btn-sm" id="hNewLead">${icon('user-plus', 'i-sm')}${esc(t('shell.newLead'))}</button></div>
+          <ul class="agenda">
+            ${demosSoon.map((b) => `
+              <li class="ag-item">
+                <span class="ag-time">${esc(b.booking_date === today ? (b.booking_time || '').slice(0, 5) || t('crm.rel.today') : t('crm.rel.tomorrow') + ' ' + (b.booking_time || '').slice(0, 5))}</span>
+                <span class="ag-ico ag-demo">${icon('video', 'i-sm')}</span>
+                <div class="ag-main"><div class="ag-t">${esc(t('home.agenda.demo', { name: b.company || b.name || '—' }))}</div><div class="hint">${esc([b.name, b.email].filter(Boolean).join(' · '))}</div></div>
+                <button class="btn btn-sm btn-ghost" data-goto="calendar">${esc(t('nav.calendar'))}</button>
+              </li>`).join('')}
+            ${followups.map((c) => {
+              const tel = c.contact_phone ? c.contact_phone.replace(/[^\d+]/g, '') : '';
+              const st = followupState(c);
+              return `
+              <li class="ag-item" data-lead="${esc(c.id)}">
+                <span class="ag-time ${st === 'overdue' ? 'txt-red' : ''}">${esc(relDay(c.next_followup_at))}</span>
+                <span class="ag-ico">${icon('phone', 'i-sm')}</span>
+                <div class="ag-main"><div class="ag-t">${esc(c.display_name)} <span class="ck-badge stage-${esc(c.lifecycle_stage)}">${esc(t('cust.stage.' + c.lifecycle_stage))}</span></div>
+                  <div class="hint">${esc([c.contact_name, c.contact_phone || c.contact_email].filter(Boolean).join(' · ') || t('home.agenda.noContact'))}</div></div>
+                <div class="ag-btns">
+                  ${tel ? `<a class="btn btn-sm" href="tel:${esc(tel)}" data-call="${esc(c.id)}" title="${esc(t('crm.do.call'))}">${icon('phone', 'i-sm')}</a>` : ''}
+                  <button class="btn btn-sm" data-log="${esc(c.id)}">${esc(t('home.agenda.done'))}</button>
+                </div>
+              </li>`;
+            }).join('')}
+            ${!followups.length && !demosSoon.length ? `<li class="ag-empty">${icon('check')}<div><strong>${esc(t('home.agenda.emptyT'))}</strong><div class="hint">${esc(t('home.agenda.empty'))}</div></div></li>` : ''}
+          </ul>
+          ${demosLater.length ? `<div class="ag-later">${esc(t('home.agenda.later', { n: demosLater.length }))} <button class="btn btn-sm btn-ghost" data-goto="calendar">${esc(t('nav.calendar'))} ${icon('chev', 'i-sm')}</button></div>` : ''}
+        </section>
+
+        <section class="ck-panel">
+          <div class="ck-panel-head"><h3>${esc(t('home.action.title'))}</h3>${actionCount ? `<span class="ck-badge is-red">${actionCount}</span>` : `<span class="ck-badge is-green">${icon('check', 'i-sm')} OK</span>`}
+            <button class="btn btn-sm btn-ghost" data-goto="radar">${esc(t('home.action.openRadar'))} ${icon('chev', 'i-sm')}</button></div>
+          <ul class="alist">
+            ${!actionCount ? `<li class="empty">${esc(t('home.action.empty'))}</li>` : ''}
+            ${alerts.map((a) => `<li class="aitem sev-${esc(a.severity)}"><span class="dot ${a.severity === 'critical' ? 'red' : a.severity === 'warn' ? 'amber' : 'blue'}"></span>
+              <div class="aitem-main"><div class="aitem-t">${esc(a.title)}</div><div class="hint">${esc(a.kind)} · ${esc(fmtDate(a.created_at))}</div></div>
+              <button class="btn btn-sm" data-resolve-alert="${esc(a.id)}">${esc(t('home.action.resolve'))}</button></li>`).join('')}
+            ${urgentTickets.map((x) => `<li class="aitem"><span class="dot ${x.priority === 'kritisch' ? 'red' : 'amber'}"></span>
+              <div class="aitem-main"><div class="aitem-t">${esc(t('home.action.ticketUrgent', { no: x.ticket_no, subject: x.subject, practice: x.practice_name || '—' }))}</div><div class="hint">${esc(fmtDate(x.created_at))}</div></div>
+              <button class="btn btn-sm" data-open-ticket-id="${esc(x.id)}">${esc(t('nav.tickets'))}</button></li>`).join('')}
+            ${certs.map((c) => `<li class="aitem"><span class="dot ${c.days <= 14 ? 'red' : 'amber'}"></span>
+              <div class="aitem-main"><div class="aitem-t">${esc(t('home.action.certExpiry', { name: c.display_name }))}</div><div class="hint">ITSG · ${esc(fmtDate(c.itsg_cert_expires_at))} · ${esc(c.days < 0 ? t('common.expiredDays', { n: -c.days }) : t('common.daysLeft', { n: c.days }))}</div></div>
+              <button class="btn btn-sm" data-goto="customers">${esc(t('nav.customers'))}</button></li>`).join('')}
+            ${retirements.map((r) => `<li class="aitem"><span class="dot ${r.daysRemaining <= 45 ? 'red' : 'amber'}"></span>
+              <div class="aitem-main"><div class="aitem-t">${esc(t('home.action.modelRetire', { model: r.model, resource: r.resource }))}</div><div class="hint">Azure · ${esc(r.retiresOn)} · ${esc(t('common.daysLeft', { n: r.daysRemaining }))}</div></div>
+              <button class="btn btn-sm" data-goto="ki-costs">${esc(t('nav.kiCosts'))}</button></li>`).join('')}
+          </ul>
+        </section>
+
+        ${d.todos.length ? `<section class="ck-panel">
+          <div class="ck-panel-head"><h3>${esc(t('home.todos.title'))}</h3><span class="ck-badge">${d.todosAll}</span>
+            <button class="btn btn-sm btn-ghost" data-goto="todo">${esc(t('nav.todo'))} ${icon('chev', 'i-sm')}</button></div>
+          <ul class="alist">${d.todos.map((x) => `<li class="aitem"><span class="dot red"></span><div class="aitem-main"><div class="aitem-t"><span class="hint mono">#${esc(x.seq_no ?? '')}</span> ${esc(x.title)}</div><div class="hint">${esc(x.category || '')}</div></div></li>`).join('')}</ul>
+        </section>` : ''}
+      </div>
+
+      <aside class="today-side">
+        <section class="ck-panel">
+          <div class="ck-panel-head"><h3>${esc(t('nav.pipeline'))}</h3><button class="btn btn-sm btn-ghost" data-goto="pipeline">${icon('chev', 'i-sm')}</button></div>
+          <div class="bars">${stageCounts.map(([s, n]) => `
+            <button class="bar-row is-click" data-goto="pipeline"><span class="bar-label">${esc(t('cust.stage.' + s))}</span>
+              <span class="bar-track"><span class="bar-fill st-${s}" style="width:${n ? Math.max(6, Math.round(100 * n / maxStage)) : 0}%"></span></span><span class="bar-n">${n}</span></button>`).join('')}
           </div>
-        </div>
-        <div class="ck-action-list">
-          ${actionCount === 0 ? `<p class="empty">${esc(t('home.action.empty'))}</p>` : ''}
+        </section>
 
-          ${sortedAlerts.map((a) => `
-            <div class="ck-action-item sev-${esc(a.severity)}">
-              <div class="ck-action-main">
-                <div class="ck-action-top">
-                  <span class="ck-badge sev-${esc(a.severity)}">${esc(a.severity.toUpperCase())}</span>
-                  <span class="ck-badge">${esc(a.kind)}</span>
-                  <span class="hint">${esc(fmtDate(a.created_at))}</span>
-                </div>
-                <div class="ck-action-title">${esc(a.title)}</div>
-              </div>
-              <button class="btn btn-ghost ck-btn-sm" data-resolve-alert="${esc(a.id)}">${esc(t('home.action.resolve'))}</button>
-            </div>
-          `).join('')}
+        <section class="ck-panel">
+          <div class="ck-panel-head"><h3>${esc(t('home.mkt.title'))}</h3><button class="btn btn-sm btn-ghost" data-goto="growth">${icon('chev', 'i-sm')}</button></div>
+          ${d.content.length ? `<ul class="feed">${d.content.map((c) => `<li><span class="ch-tag ch-${esc(c.channel)}">${esc(t('gr.ch.' + c.channel))}</span><div><div class="feed-t">${esc(c.title)}</div><div class="hint">${esc(relDay(c.publish_at))} · ${esc(t('gr.st.' + c.status))}</div></div></li>`).join('')}</ul>`
+            : `<p class="empty">${esc(t('home.mkt.empty'))}<br><button class="btn btn-sm" data-goto="growth" style="margin-top:10px">${esc(t('gr.newContent'))}</button></p>`}
+        </section>
 
-          ${expiringCerts.map((c) => `
-            <div class="ck-action-item sev-${c.days <= 14 ? 'critical' : 'warn'}">
-              <div class="ck-action-main">
-                <div class="ck-action-top">
-                  <span class="ck-badge sev-${c.days <= 14 ? 'critical' : 'warn'}">ITSG</span>
-                  <span class="hint">${esc(fmtDate(c.itsg_cert_expires_at))} · ${esc(
-                    c.days < 0
-                      ? t('common.expiredDays', { n: Math.abs(c.days) })
-                      : t('common.daysLeft', { n: c.days })
-                  )}</span>
-                </div>
-                <div class="ck-action-title">${esc(t('home.action.certExpiry', { name: c.display_name }))}</div>
-              </div>
-              <button class="btn btn-ghost ck-btn-sm" data-goto="customers">${esc(t('nav.customers'))}</button>
-            </div>
-          `).join('')}
-
-          ${retirements.map((r) => `
-            <div class="ck-action-item sev-${r.daysRemaining <= 45 ? 'critical' : 'warn'}">
-              <div class="ck-action-main">
-                <div class="ck-action-top">
-                  <span class="ck-badge sev-${r.daysRemaining <= 45 ? 'critical' : 'warn'}">AZURE</span>
-                  <span class="hint">${esc(r.retiresOn)} · ${esc(t('common.daysLeft', { n: r.daysRemaining }))}</span>
-                </div>
-                <div class="ck-action-title">${esc(t('home.action.modelRetire', { model: r.model, resource: r.resource }))}</div>
-              </div>
-              <button class="btn btn-ghost ck-btn-sm" data-goto="ki-costs">${esc(t('nav.kiCosts'))}</button>
-            </div>
-          `).join('')}
-
-          ${urgentTickets.map((tkt) => `
-            <div class="ck-action-item sev-${tkt.priority === 'kritisch' ? 'critical' : 'warn'}">
-              <div class="ck-action-main">
-                <div class="ck-action-top">
-                  <span class="ck-badge sev-${tkt.priority === 'kritisch' ? 'critical' : 'warn'}">${esc(t(`tkt.prio.${tkt.priority}`).toUpperCase())}</span>
-                  <span class="ck-badge">TICKET</span>
-                  <span class="hint">${esc(fmtDate(tkt.created_at))}</span>
-                </div>
-                <div class="ck-action-title">${esc(t('home.action.ticketUrgent', { no: tkt.ticket_no, subject: tkt.subject, practice: tkt.practice_name || '—' }))}</div>
-              </div>
-              <button class="btn btn-ghost ck-btn-sm" data-open-ticket-id="${esc(tkt.id)}">${esc(t('nav.tickets'))}</button>
-            </div>
-          `).join('')}
-        </div>
-      </section>
-
-      <aside class="ck-panel">
-        <div class="ck-panel-head">
-          <h3>${esc(t('home.quick.title'))}</h3>
-        </div>
-        <div class="ck-quick-list">
-          <button class="btn btn-primary" id="ckQuickNewPractice">${esc(t('home.quick.newPractice'))}</button>
-          <button class="btn" id="ckQuickCalendar">${esc(t('home.quick.calendar'))}</button>
-          ${canSeeKiCosts ? `<button class="btn" id="ckQuickNewBoxCode">${esc(t('home.quick.newBoxCode'))}</button>` : ''}
-          <button class="btn" id="ckQuickTickets">${esc(t('home.quick.openTickets'))}</button>
-          <button class="btn" id="ckQuickRadar">${esc(t('home.quick.radar'))}</button>
-          ${canSeeKiCosts ? `<button class="btn" id="ckQuickKi">${esc(t('home.quick.checkKi'))}</button>` : ''}
-          <button class="btn" id="ckQuickTask">${esc(t('home.quick.newTask'))}</button>
-        </div>
-
-        ${overview && overview.customers ? `
-          <div class="ck-mini-box">
-            <div class="ck-mini-title">${esc(t('home.saasSummary', { month }))}</div>
-            <div class="ck-mini-row"><span>SaaS Owners</span><strong>${esc(overview.customers.totalOwners)}</strong></div>
-            <div class="ck-mini-row"><span>${esc(t('ki.kpi.calls'))}</span><strong>${esc(fmtInt(overview.ki?.calls))}</strong></div>
-            ${canSeeBilling && overview.customers.byPlan ? Object.entries(overview.customers.byPlan).map(([plan, cnt]) =>
-              `<div class="ck-mini-row"><span>Plan: ${esc(plan)}</span><strong>${esc(cnt)}</strong></div>`
-            ).join('') : ''}
-          </div>
-        ` : ''}
+        <section class="ck-panel">
+          <div class="ck-panel-head"><h3>${esc(t('home.feed.title'))}</h3></div>
+          ${d.acts.length ? `<ul class="feed">${d.acts.map((a) => `<li class="is-click" data-lead="${esc(a.customer_id)}">
+              <span class="avatar avatar-xs" style="background:${esc(memberById(a.created_by)?.color || 'var(--accent)')}">${esc((memberById(a.created_by)?.display_name || '?')[0])}</span>
+              <div><div class="feed-t">${esc(byId.get(a.customer_id)?.display_name || '—')}: ${esc(a.summary)}</div><div class="hint">${esc(t('crm.kind.' + a.kind))} · ${esc(relTime(a.occurred_at))}</div></div></li>`).join('')}</ul>`
+            : `<p class="empty">${esc(t('home.feed.empty'))}</p>`}
+        </section>
       </aside>
-    </div>
-  `;
+    </div>`;
 
+  wire(root);
+}
+
+function wire(root) {
   $('#ckRefreshBtn', root)?.addEventListener('click', () => mountCockpit());
-  $('#ckQuickNewPractice', root)?.addEventListener('click', () => {
-    showView('customers');
-    setTimeout(() => window.__praxuraOpenNewPractice?.(), 60);
-  });
-  $('#ckQuickNewBoxCode', root)?.addEventListener('click', () => {
-    showView('boxes');
-    setTimeout(() => window.__praxuraNewBoxCode?.(), 60);
-  });
-  $('#ckQuickTickets', root)?.addEventListener('click', () => showView('tickets'));
-  $('#ckQuickCalendar', root)?.addEventListener('click', () => showView('calendar'));
-  $('#ckQuickRadar', root)?.addEventListener('click', () => showView('radar'));
-  $('#ckQuickKi', root)?.addEventListener('click', () => showView('ki-costs'));
-  $('#ckQuickTask', root)?.addEventListener('click', () => showView('todo'));
-
-  root.querySelectorAll('[data-open-ticket-id]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const id = btn.getAttribute('data-open-ticket-id');
-      if (window.__praxuraOpenTicket) window.__praxuraOpenTicket(id);
-      else showView('tickets');
-    });
-  });
-
-  root.querySelectorAll('[data-goto]').forEach((btn) => {
-    btn.addEventListener('click', () => showView(btn.getAttribute('data-goto')));
-  });
-
-  root.querySelectorAll('[data-resolve-alert]').forEach((btn) => {
-    btn.addEventListener('click', async () => {
-      const id = btn.getAttribute('data-resolve-alert');
-      btn.disabled = true;
-      const { error } = await sb
-        .from('ops_alerts')
-        .update({ resolved_at: new Date().toISOString(), resolved_by: state.me?.id || null })
-        .eq('id', id);
-      if (error) {
-        btn.disabled = false;
-        return fail('Alert schließen', error);
-      }
-      toast(t('home.action.resolvedToast'));
-      await mountCockpit();
-    });
-  });
+  $('#hNewLead', root)?.addEventListener('click', () => openLeadModal(null, (c) => openLeadDrawer(c.id)));
+  root.querySelectorAll('[data-goto]').forEach((b) => b.addEventListener('click', (e) => { e.stopPropagation(); showView(b.dataset.goto); }));
+  root.querySelectorAll('[data-lead]').forEach((el) => el.addEventListener('click', (e) => {
+    if (e.target.closest('button, a')) return;
+    openLeadDrawer(el.dataset.lead);
+  }));
+  const byId = (id) => lastData.customers.find((c) => c.id === id);
+  root.querySelectorAll('[data-log]').forEach((b) => b.addEventListener('click', () => { const c = byId(b.dataset.log); if (c) openLogModal(c, 'anruf'); }));
+  root.querySelectorAll('[data-call]').forEach((a) => a.addEventListener('click', () => { const c = byId(a.dataset.call); if (c) setTimeout(() => openLogModal(c, 'anruf'), 500); }));
+  root.querySelectorAll('[data-open-ticket-id]').forEach((b) => b.addEventListener('click', () => {
+    if (window.__praxuraOpenTicket) window.__praxuraOpenTicket(b.dataset.openTicketId); else showView('tickets');
+  }));
+  root.querySelectorAll('[data-resolve-alert]').forEach((b) => b.addEventListener('click', async () => {
+    b.disabled = true;
+    const { error } = await sb.from('ops_alerts').update({ resolved_at: new Date().toISOString(), resolved_by: state.me?.id || null }).eq('id', b.dataset.resolveAlert);
+    if (error) { b.disabled = false; return fail('Alert', error); }
+    toast(t('home.action.resolvedToast'));
+    mountCockpit();
+  }));
 }
 
 export async function mountCockpit() {
-  if (!unsubLang) {
-    unsubLang = onLangChange(() => {
-      const el = $('#view-cockpit');
-      if (el && !el.hidden) renderHome();
-    });
+  if (!wired) {
+    wired = true;
+    onLangChange(() => { if (!$('#view-cockpit')?.hidden) renderHome(); });
+    onCrmChange(() => { if (!$('#view-cockpit')?.hidden) mountCockpit(); });
   }
   const root = $('#view-cockpit');
-  if (root && !lastData) {
-    root.innerHTML = `<p class="empty">${esc(t('auth.loading'))}</p>`;
-  }
+  if (root && !lastData) root.innerHTML = `<div class="skeleton-page"><div class="sk sk-h"></div><div class="sk sk-strip"></div><div class="sk sk-block"></div></div>`;
   lastData = await fetchHomeData();
   renderHome();
+  globalThis.__praxuraNavCounts?.({ today: lastData.customers.filter((c) => ['overdue', 'today'].includes(followupState(c)) && !['verloren', 'gekuendigt'].includes(c.lifecycle_stage)).length, tickets: lastData.openTickets.length });
 }

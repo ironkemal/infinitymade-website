@@ -169,6 +169,29 @@ Zwei Dinge, die man beim nächsten Vorfall dort abliest:
   unter ihrem Thema gezeichnet), das Board weist beim Einhängen jetzt ausdrücklich
   darauf hin.
 
+## Cockpit 2.0 — Aufbau (04.12.2026)
+
+Seit 04.12.2026 ist das Ops-Dashboard das tägliche Arbeitswerkzeug: Vertrieb, Kunden,
+Marketing und Firma an einem Ort. Neue Teile:
+
+| Datei | Wofür |
+|---|---|
+| `ui.css` | Gestaltungsschicht über `app.css` (Knopf, Feld, Tabelle, Abzeichen, Panel, Schublade, Dialog, Palette) |
+| `views.css` | Bausteine der neuen Ansichten (Board, Agenda, Verlauf, Kacheln) |
+| `theme-boot.js` | Hell/Dunkel vor dem ersten Zeichnen (System oder Schalter unten links) |
+| `cockpit-home.js` | **Heute**: fällige Wiedervorlagen, Demos, Handlungsbedarf, Pipeline, Marketing, Team-Verlauf |
+| `crm.js` | Vertriebskern: Lead anlegen, Kontakt erfassen, Stufe, Wiedervorlage, Verkaufs-Schublade, Live-Abgleich |
+| `pipeline.js` | **Pipeline**: Board (ziehen = Stufe), Liste, Angebote |
+| `growth.js` | **Marketing**: Redaktionsplan, Kampagnen (Kosten pro Lead), Kanäle, GEO-Tagesfreigabe |
+| `cmdk.js` | Befehlspalette `Strg/⌘ K`: Praxis finden, Aktion starten, Seite springen |
+| `i18n-ext.js` | Texte DE/TR/EN der neuen Teile |
+| `fonts/` | IBM Plex Sans/Mono lokal (OFL, `fonts/OFL-IBM-Plex.txt`) — kein CDN |
+| `schema-crm.sql` | `ops_activities`, `ops_content`, Vertriebsfelder + Stufen `angebot`/`verloren` an `ops_customers` |
+
+Farben nur über Tokens in `app.css :root` (Logo-Palette: Espresso · Bronze · Champagner).
+Keine festen Farben in neuen Dateien. Versionen: alle `?v=` gleich halten (sonst lädt der
+Browser ein Modul doppelt) — beim Ändern alle Dateien zusammen hochzählen.
+
 ## Sınırlar — bilinçli
 
 - **TODO.md burada değil.** `TODO.md` ürün/teknik listesi olarak kalır (§302, launch, kod).

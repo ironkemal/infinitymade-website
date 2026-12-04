@@ -2000,3 +2000,13 @@ export function applyI18n(root = document) {
     btn.classList.toggle('is-active', btn.getAttribute('data-lang') === currentLang);
   }
 }
+
+// Ergänzungen aus weiteren Modulen (i18n-ext.js) — überschreiben nichts Bestehendes.
+export function extendDict(lang, entries) {
+  if (!DICT[lang]) return;
+  for (const [k, v] of Object.entries(entries)) if (!(k in DICT[lang])) DICT[lang][k] = v;
+}
+export function overrideDict(lang, entries) {
+  if (!DICT[lang]) return;
+  Object.assign(DICT[lang], entries);
+}

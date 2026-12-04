@@ -1,7 +1,7 @@
 // Praxura Cockpit — Angebots- & Zahlungskonfigurator + Preiskatalog (5D)
-import { sb, $, esc, toast, fail, fmtDate, openModal, myRole } from './app.js?v=20261201b';
-import { t } from './i18n.js?v=20261201b';
-import { createQuoteStripeLink, sendQuoteEmail } from './cockpit-api.js?v=20261201b';
+import { sb, $, esc, toast, fail, fmtDate, openModal, myRole } from './app.js?v=20261204a';
+import { t } from './i18n.js?v=20261204a';
+import { createQuoteStripeLink, sendQuoteEmail } from './cockpit-api.js?v=20261204a';
 
 const CATALOG_GROUPS = ['Solo', 'Praxis', 'Team', 'Groß', 'Einrichtung', 'Add-ons'];
 const CATALOG_CATEGORIES = ['licence', 'setup', 'addon'];

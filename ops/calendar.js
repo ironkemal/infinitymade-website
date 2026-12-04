@@ -1,8 +1,8 @@
 // Praxura Cockpit — Kalender & Website-Termine (Faz 5E)
-import { sb, $, esc, toast, fail, fmtDate, myRole } from './app.js?v=20261201b';
-import { t, getLang, onLangChange } from './i18n.js?v=20261201b';
-import { getDemoBookings } from './cockpit-api.js?v=20261201b';
-import { getStepsForVariant, resolveSetupVariant } from './onboarding-tree.js?v=20261201b';
+import { sb, $, esc, toast, fail, fmtDate, myRole } from './app.js?v=20261204a';
+import { t, getLang, onLangChange } from './i18n.js?v=20261204a';
+import { getDemoBookings } from './cockpit-api.js?v=20261204a';
+import { getStepsForVariant, resolveSetupVariant } from './onboarding-tree.js?v=20261204a';
 
 const CATEGORIES = ['demos', 'trials', 'followups', 'onboarding', 'itsg'];
 const canCreateCustomer = (role = myRole()) => role === 'founder' || role === 'sales' || role === 'tech';
