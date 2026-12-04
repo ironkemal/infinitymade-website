@@ -931,8 +931,8 @@ PDF'leri (Barthel-Index, MMSE, FIM, FRB, Adipositas) — kodumuz bunlara dokunmu
 
 ### wissensbank/physiotherapie/20220331_Vertrag__Lesefassung_Stand_04.04.2022_telemedizinische_Leistungen_Physiotherapie.txt
 - **Ne:** Physiotherapie §125 Hauptvertrag (REGISTER W-17). Original-PDF und TXT ausschließlich lokal.
-- **Sürüm:** Lesefassung nach Ergänzungsvereinbarung 04.04.2022 · **Anzuwenden ab:** Inkrafttreten im Vertrag; aktuelle Lesefassung laut Herausgeber am 07.11.2026.
-- **Anahtar bölümler:** §6 Behandlungsbeginn Z.515–539; §7 Durchführung/Gültigkeit/Unterbrechung/Entlassmanagement Z.544–620; §8 Zuzahlung Z.746–790.
+- **Sürüm:** Lesefassung nach Ergänzungsvereinbarung 04.04.2022 · **Anzuwenden ab:** Inkrafttreten im Vertrag; aktuelle Lesefassung laut Herausgeber am 07.11.2026, erneut bestätigt 02.12.2026.
+- **Anahtar bölümler (TXT neu erzeugt 02.12.2026, Zeilen inkl. 3-zeiligem Kopf):** Inhaltsverzeichnis Z.~40–70 · §8 Gesetzliche Zuzahlung Z.645–725 (PDF S.16–18) — Abs.2 Zuzahlungspflicht/Befreiung §62 SGB V/Status auf Verordnung bindend Z.652–658 · Abs.3 Befreiungsstatus beim Jahreswechsel Z.660–665 · Abs.4 Höhe 10 %, Fälligkeit, Schlüssel 2 Z.667–693. Andere §§ per `grep -n "^§ "` suchen (alte Zeilenangaben §6 Z.515/§7 Z.544 ungültig).
 - **Okuma:** TXT zuerst; jede fachliche Aussage gegen Original/PDF-Seite/Version absichern. Zahlen deterministisch, nicht durch KI transkribieren.
 
 ### wissensbank/physiotherapie/20241202_Lesefassung_Anlage_3a_gueltig_ab_01.12.2024_Physiotherapie.txt
