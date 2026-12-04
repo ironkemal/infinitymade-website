@@ -1,7 +1,7 @@
 // Praxura Cockpit — Onboarding & Fristen-Radar
-import { sb, $, esc, toast, fail, fmtDate, showView, myRole } from './app.js?v=20261201a';
-import { t, onLangChange } from './i18n.js?v=20261201a';
-import { getOverview, currentMonthUtc } from './cockpit-api.js?v=20261201a';
+import { sb, $, esc, toast, fail, fmtDate, showView, myRole } from './app.js?v=20261201b';
+import { t, onLangChange } from './i18n.js?v=20261201b';
+import { getOverview, currentMonthUtc } from './cockpit-api.js?v=20261201b';
 
 const PIPELINE_STAGES = ['lead', 'demo', 'onboarding', 'aktiv', 'risiko', 'gekuendigt'];
 const FOCUS_STAGES = new Set(['lead', 'demo', 'onboarding', 'risiko']);
@@ -451,7 +451,11 @@ function renderRadar() {
   });
 
   root.querySelectorAll('[data-goto-customers]').forEach((btn) => {
-    btn.addEventListener('click', () => showView('customers'));
+    btn.addEventListener('click', () => {
+      const custId = btn.getAttribute('data-goto-customers');
+      if (custId && window.__praxuraOpenCustomer) window.__praxuraOpenCustomer(custId);
+      else showView('customers');
+    });
   });
 
   root.querySelectorAll('input[data-radar-cust]').forEach((chk) => {

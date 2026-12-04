@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex, nofollow">
 <title>Praxura Cockpit</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><text y='26' font-size='26'>🗂️</text></svg>">
-<link rel="stylesheet" href="app.css?v=20261201a">
+<link rel="stylesheet" href="app.css?v=20261201b">
 </head>
 <body>
 
@@ -54,6 +54,10 @@
         <button class="nav-item is-active" data-view="cockpit">
           <span class="nav-ico" aria-hidden="true">◎</span>
           <span data-i18n="nav.cockpit">Cockpit</span>
+        </button>
+        <button class="nav-item" data-view="calendar">
+          <span class="nav-ico" aria-hidden="true">📅</span>
+          <span data-i18n="nav.calendar">Kalender</span>
         </button>
         <button class="nav-item" data-view="customers">
           <span class="nav-ico" aria-hidden="true">🏥</span>
@@ -136,6 +140,9 @@
 
       <!-- ── Cockpit Home ───────────────────────────────────────────── -->
       <section class="view" id="view-cockpit"></section>
+
+      <!-- ── Kalender & Website-Termine ─────────────────────────────── -->
+      <section class="view" id="view-calendar" hidden></section>
 
       <!-- ── Kunden 360° ────────────────────────────────────────────── -->
       <section class="view" id="view-customers" hidden></section>
@@ -309,6 +316,6 @@
 
 <div class="toast" id="toast" hidden></div>
 
-<script type="module" src="app.js?v=20261201a"></script>
+<script type="module" src="app.js?v=20261201b"></script>
 </body>
 </html>

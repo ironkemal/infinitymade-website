@@ -1,7 +1,28 @@
-// Praxura Cockpit — Kunden 360° (SaaS + On-Prem Boxen)
-import { sb, $, esc, toast, fail, fmtDate, openModal, confirmDialog, myRole } from './app.js?v=20261201a';
-import { t, onLangChange } from './i18n.js?v=20261201a';
-import { getCustomers, getKiUsage, currentMonthUtc } from './cockpit-api.js?v=20261201a';
+// Praxura Cockpit — Kunden 360° (SaaS + On-Prem Boxen, 5A/5B/5C/5D)
+import { sb, $, esc, toast, fail, fmtDate, openModal, confirmDialog, showView, myRole } from './app.js?v=20261201b';
+import { t, onLangChange } from './i18n.js?v=20261201b';
+import {
+  getCustomers,
+  getKiUsage,
+  currentMonthUtc,
+  createTrialAccount,
+  sendPasswordReset,
+  extendTrial,
+} from './cockpit-api.js?v=20261201b';
+import {
+  SETUP_VARIANTS,
+  STEP_STATUSES,
+  resolveSetupVariant,
+  getStepsForVariant,
+  readGateFieldValue,
+  validateStepGate,
+  computeFlowProgress,
+} from './onboarding-tree.js?v=20261201b';
+import {
+  openQuoteModal,
+  openPriceCatalogModal,
+  calcQuotePreview,
+} from './quotes.js?v=20261201b';
 
 const FACHBEREICHE = ['podologie', 'physiotherapie', 'ergotherapie', 'logopaedie', 'interdisziplinaer'];
 
@@ -38,13 +59,10 @@ const canEditPractice = (role = myRole()) => role === 'founder' || role === 'sal
 const MODES = ['saas', 'box', 'hybrid'];
 const STAGES = ['lead', 'demo', 'onboarding', 'aktiv', 'risiko', 'gekuendigt'];
 const BILLING_MODES = ['pilot_frei', 'stripe', 'rechnung'];
+const BILLING_CYCLES = ['monthly', 'annual'];
+const VAT_MODES = ['kleinunternehmer_19', 'ust_19'];
 const PAYMENT_STATUSES = ['ok', 'trial', 'past_due', 'paused', 'canceled'];
-const CHECKLIST_KEYS = [
-  { key: 'avv', labelDe: 'AVV abgeschlossen' },
-  { key: 'onboarding_call', labelDe: 'Kickoff / Onboarding' },
-  { key: 'rezept_test', labelDe: 'Rezept-OCR Testlauf' },
-  { key: 'abrechnung', labelDe: 'Abrechnung / DTA eingerichtet' },
-];
+const DRAWER_TABS = ['stammdaten', 'onboarding', 'billing', 'ki_notes'];
 
 let crmRows = [];
 let billingMap = new Map();
@@ -52,6 +70,7 @@ let saasMap = new Map();
 let saasList = [];
 let apiStatus = null;
 let schemaMissing = false;
+let hasLoadedOnce = false;
 
 let filterQuery = '';
 let filterFach = 'all';
@@ -59,6 +78,12 @@ let filterMode = 'all';
 let filterStage = 'all';
 
 let selectedCustomerKey = null; // crm id oder `saas:<tenantId>`
+let activeDrawerTab = 'stammdaten';
+let pendingOpenCustomerId = null;
+let pendingOpenTab = null;
+let drawerQuotesCache = new Map(); // customer_id -> { items, missing }
+let stepGateErrors = new Map(); // stepId -> { missingKeys: Set, labels: string[] }
+
 let drawerEscHandler = null;
 let unsubLang = null;
 
@@ -81,10 +106,39 @@ function fmtInt(val) {
 
 function daysUntil(dateStr) {
   if (!dateStr) return null;
-  const target = new Date(`${dateStr}T00:00:00Z`).getTime();
+  const target = new Date(`${String(dateStr).slice(0, 10)}T00:00:00Z`).getTime();
   if (!Number.isFinite(target)) return null;
   const today = new Date().setUTCHours(0, 0, 0, 0);
   return Math.ceil((target - today) / (24 * 60 * 60 * 1000));
+}
+
+function addDaysIso(baseDateStr, days) {
+  const base = baseDateStr && /^\d{4}-\d{2}-\d{2}/.test(baseDateStr)
+    ? new Date(`${String(baseDateStr).slice(0, 10)}T00:00:00Z`)
+    : new Date();
+  if (Number.isNaN(base.getTime())) return new Date(Date.now() + days * 86400000).toISOString().slice(0, 10);
+  base.setUTCDate(base.getUTCDate() + days);
+  return base.toISOString().slice(0, 10);
+}
+
+/**
+ * Entfernt ggf. noch nicht migrierte Spalten (42703/PGRST204) bei `schema-sales.sql`-Übergang.
+ */
+async function execWithColumnFallback(getPayload, runner) {
+  let payload = { ...getPayload() };
+  for (let i = 0; i < 8; i++) {
+    const res = await runner(payload);
+    if (!res.error) return res;
+    const msg = String(res.error.message || '');
+    const m = msg.match(/'([^']+)'\s+column|column\s+"?([a-zA-Z0-9_]+)"?/i);
+    const badCol = m?.[1] || m?.[2];
+    if ((res.error.code === 'PGRST204' || res.error.code === '42703') && badCol && badCol in payload) {
+      delete payload[badCol];
+      continue;
+    }
+    return res;
+  }
+  return runner(payload);
 }
 
 async function loadCustomersData() {
@@ -109,6 +163,7 @@ async function loadCustomersData() {
   apiStatus = apiRes;
   saasList = apiRes.ok ? (apiRes.data?.customers || []) : [];
   saasMap = new Map(saasList.map((s) => [s.tenantId, s]));
+  hasLoadedOnce = true;
 }
 
 function buildMergedRows() {
@@ -154,6 +209,55 @@ function buildMergedRows() {
   return merged;
 }
 
+function resolvePendingCustomer(allRows) {
+  if (!pendingOpenCustomerId) return false;
+  const target = String(pendingOpenCustomerId);
+  const found = allRows.find((r) =>
+    String(r.key) === target ||
+    String(r.crm?.id || '') === target ||
+    String(r.tenantId || '') === target
+  );
+  if (!found) return false;
+  selectedCustomerKey = found.key;
+  if (pendingOpenTab && DRAWER_TABS.includes(pendingOpenTab)) {
+    activeDrawerTab = pendingOpenTab;
+  }
+  pendingOpenCustomerId = null;
+  pendingOpenTab = null;
+  return true;
+}
+
+/**
+ * Öffnet den Kunden-360°-Drawer per ID (mit Pending-Queue für Deep-Links aus Kalender/Radar).
+ * @param {string} customerId
+ * @param {{ tab?: string }} [opts]
+ */
+export async function openCustomerById(customerId, opts = {}) {
+  if (!customerId) return;
+  pendingOpenCustomerId = customerId;
+  pendingOpenTab = opts?.tab || null;
+  stepGateErrors.clear();
+  showView('customers');
+
+  if (!hasLoadedOnce) return;
+
+  let allRows = buildMergedRows();
+  let matched = resolvePendingCustomer(allRows);
+  if (!matched) {
+    await loadCustomersData();
+    allRows = buildMergedRows();
+    matched = resolvePendingCustomer(allRows);
+  }
+  if (matched) {
+    renderCustomers();
+  } else {
+    pendingOpenCustomerId = null;
+    pendingOpenTab = null;
+  }
+}
+
+window.__praxuraOpenCustomer = openCustomerById;
+
 function unlinkedSaasCount() {
   const linked = new Set(crmRows.map((c) => c.tenant_id).filter(Boolean));
   return saasList.filter((s) => !linked.has(s.tenantId)).length;
@@ -169,6 +273,7 @@ async function syncUnlinkedSaas() {
     display_name: s.name || 'Praxis',
     tenant_id: s.tenantId,
     deployment_mode: 'saas',
+    setup_variant: 'saas',
     fachbereich: normalizeFachbereich(s.fachbereich) || 'podologie',
     lifecycle_stage: s.planStatus === 'past_due' ? 'risiko' : (s.isActive ? 'aktiv' : 'onboarding'),
     avv_signed: Boolean(s.avvAcceptedAt),
@@ -192,6 +297,7 @@ function openPracticeModal(existingRow = null, prefillSaas = null) {
   const tenantId = crm?.tenant_id || prefillSaas?.tenantId || '';
   const boxName = crm?.box_name || '';
   const mode = crm?.deployment_mode || 'saas';
+  const variant = crm?.setup_variant || (mode === 'saas' ? 'saas' : 'kutu_cloud');
   const fach = normalizeFachbereich(crm?.fachbereich) || normalizeFachbereich(prefillSaas?.fachbereich) || 'podologie';
   const stage = crm?.lifecycle_stage || (prefillSaas ? 'aktiv' : 'lead');
   const contactName = crm?.contact_name || '';
@@ -224,20 +330,28 @@ function openPracticeModal(existingRow = null, prefillSaas = null) {
       </div>
       <div class="row-2">
         <label class="fld">
+          <span>${esc(t('ob.variantLabel'))}</span>
+          <select id="c_variant">
+            ${SETUP_VARIANTS.map((v) => `<option value="${v}" ${v === variant ? 'selected' : ''}>${esc(t('ob.variant.' + v))}</option>`).join('')}
+          </select>
+        </label>
+        <label class="fld">
           <span>${esc(t('cust.col.stage'))}</span>
           <select id="c_stage">
             ${STAGES.map((s) => `<option value="${s}" ${s === stage ? 'selected' : ''}>${esc(t('cust.stage.' + s))}</option>`).join('')}
           </select>
         </label>
+      </div>
+      <div class="row-2">
         <label class="fld">
           <span>${esc(t('cust.field.boxName'))}</span>
           <input id="c_box" value="${esc(boxName)}" placeholder="praxis-box-01">
         </label>
+        <label class="fld">
+          <span>${esc(t('cust.field.tenantId'))}</span>
+          <input id="c_tenant" value="${esc(tenantId)}" placeholder="uuid">
+        </label>
       </div>
-      <label class="fld">
-        <span>${esc(t('cust.field.tenantId'))}</span>
-        <input id="c_tenant" value="${esc(tenantId)}" placeholder="uuid">
-      </label>
       <div class="row-2">
         <label class="fld">
           <span>${esc(t('cust.field.contactName'))}</span>
@@ -285,7 +399,7 @@ function openPracticeModal(existingRow = null, prefillSaas = null) {
         <div class="row-2">
           <label class="fld">
             <span>${esc(t('cust.field.planLabel'))}</span>
-            <input id="cb_plan" value="${esc(bil?.plan_label || '')}" placeholder="Pilot / Standard / Pro">
+            <input id="cb_plan" value="${esc(bil?.plan_label || '')}" placeholder="Pilot / Solo / Praxis / Team">
           </label>
           <label class="fld">
             <span>${esc(t('cust.field.monthlyEur'))}</span>
@@ -302,16 +416,15 @@ function openPracticeModal(existingRow = null, prefillSaas = null) {
         onClick: async () => {
           const displayName = $('#c_name')?.value.trim();
           if (!displayName) return false;
-          const tenantVal = $('#c_tenant')?.value.trim() || null;
-          const boxVal = $('#c_box')?.value.trim() || null;
 
           const row = {
             display_name: displayName,
             fachbereich: $('#c_fach').value,
             deployment_mode: $('#c_mode').value,
+            setup_variant: $('#c_variant').value,
             lifecycle_stage: $('#c_stage').value,
-            tenant_id: tenantVal,
-            box_name: boxVal,
+            tenant_id: $('#c_tenant')?.value.trim() || null,
+            box_name: $('#c_box')?.value.trim() || null,
             contact_name: $('#c_cname').value.trim() || null,
             contact_email: $('#c_cemail').value.trim() || null,
             contact_phone: $('#c_cphone').value.trim() || null,
@@ -322,12 +435,18 @@ function openPracticeModal(existingRow = null, prefillSaas = null) {
 
           let savedId = crm?.id || null;
           if (crm) {
-            const { error } = await sb.from('ops_customers').update(row).eq('id', crm.id);
-            if (error) { fail('Praxis speichern', error); return false; }
+            const res = await execWithColumnFallback(
+              () => row,
+              (p) => sb.from('ops_customers').update(p).eq('id', crm.id),
+            );
+            if (res.error) { fail('Praxis speichern', res.error); return false; }
           } else {
-            const { data, error } = await sb.from('ops_customers').insert(row).select('id').single();
-            if (error) { fail('Praxis anlegen', error); return false; }
-            savedId = data.id;
+            const res = await execWithColumnFallback(
+              () => row,
+              (p) => sb.from('ops_customers').insert(p).select('id').single(),
+            );
+            if (res.error) { fail('Praxis anlegen', res.error); return false; }
+            savedId = res.data.id;
           }
 
           if (canSeeBilling && savedId) {
@@ -355,6 +474,7 @@ function openPracticeModal(existingRow = null, prefillSaas = null) {
 
 function closeDrawer() {
   selectedCustomerKey = null;
+  stepGateErrors.clear();
   const back = $('#ckDrawerBack');
   if (back) back.hidden = true;
   if (drawerEscHandler) {
@@ -363,130 +483,765 @@ function closeDrawer() {
   }
 }
 
-async function renderDrawer(row) {
-  const back = $('#ckDrawerBack');
-  const body = $('#ckDrawerBody');
-  const titleEl = $('#ckDrawerTitle');
-  if (!back || !body || !titleEl) return;
+async function fetchCustomerQuotes(customerId) {
+  const { data, error } = await sb
+    .from('ops_customer_quotes')
+    .select('*')
+    .eq('customer_id', customerId)
+    .order('created_at', { ascending: false });
 
-  const role = myRole();
-  const canEdit = canEditPractice(role);
-  const canSeeBilling = role === 'founder' || role === 'sales';
-  const canSeeKiCosts = role === 'founder' || role === 'tech';
-  const isFounder = role === 'founder';
-  const month = currentMonthUtc();
+  if (error) {
+    if (isMissingTableError(error)) {
+      const val = { items: [], missing: true };
+      drawerQuotesCache.set(customerId, val);
+      return val;
+    }
+    fail('Angebote laden', error);
+    return { items: [], missing: false };
+  }
+  const val = { items: data || [], missing: false };
+  drawerQuotesCache.set(customerId, val);
+  return val;
+}
+
+function openCreateTrialModal(row) {
   const crm = row.crm;
   const saas = row.saas;
-  const bil = row.billing;
-  const certDays = daysUntil(crm?.itsg_cert_expires_at);
+  const defaultPractice = row.displayName || '';
+  const defaultEmail = crm?.contact_email || '';
+  const defaultContact = crm?.contact_name || '';
+  const defaultFach = row.fachbereich || 'podologie';
 
-  titleEl.textContent = row.displayName;
-  back.hidden = false;
+  openModal({
+    title: t('cust.trial.modalTitle'),
+    bodyHTML: `
+      <label class="fld">
+        <span>${esc(t('cust.field.displayName'))}</span>
+        <input id="tr_practice" value="${esc(defaultPractice)}" required>
+      </label>
+      <div class="row-2">
+        <label class="fld">
+          <span>${esc(t('cust.field.contactEmail'))}</span>
+          <input type="email" id="tr_email" value="${esc(defaultEmail)}" required>
+        </label>
+        <label class="fld">
+          <span>${esc(t('cust.field.contactName'))}</span>
+          <input id="tr_contact" value="${esc(defaultContact)}">
+        </label>
+      </div>
+      <div class="row-2">
+        <label class="fld">
+          <span>${esc(t('cust.col.fachbereich'))}</span>
+          <select id="tr_fach">
+            ${FACHBEREICHE.map((f) => `<option value="${f}" ${f === defaultFach ? 'selected' : ''}>${esc(t('cust.fach.' + f))}</option>`).join('')}
+          </select>
+        </label>
+        <label class="fld">
+          <span>${esc(t('cust.trial.days'))}</span>
+          <input type="number" id="tr_days" min="1" max="90" value="14">
+        </label>
+      </div>
+      <label class="chk-inline">
+        <input type="checkbox" id="tr_send_email" checked>
+        <span>${esc(t('cust.trial.sendEmail'))}</span>
+      </label>
+    `,
+    actions: [
+      { label: t('common.cancel'), onClick: () => true },
+      {
+        label: t('cust.trial.createBtn'),
+        kind: 'primary',
+        onClick: async () => {
+          const email = $('#tr_email')?.value.trim();
+          const practiceName = $('#tr_practice')?.value.trim();
+          if (!email || !practiceName) {
+            toast(t('cust.trial.missingFields'), true);
+            return false;
+          }
+          const payload = {
+            email,
+            practiceName,
+            contactName: $('#tr_contact')?.value.trim() || undefined,
+            fachbereich: $('#tr_fach')?.value || 'podologie',
+            trialDays: Math.max(1, Number($('#tr_days')?.value) || 14),
+            customerId: crm?.id || undefined,
+            sendEmail: Boolean($('#tr_send_email')?.checked),
+          };
+          const res = await createTrialAccount(payload);
+          if (!res.ok) {
+            toast(res.reason || t('cust.trial.error'), true);
+            return false;
+          }
+          const data = res.data || {};
+          if (crm?.id && data.tenantId) {
+            const trialDate = data.trialEndsAt ? String(data.trialEndsAt).slice(0, 10) : null;
+            await execWithColumnFallback(
+              () => ({
+                tenant_id: data.tenantId,
+                ...(trialDate ? { trial_ends_at: trialDate } : {}),
+                ...(crm.contact_email ? {} : { contact_email: email }),
+              }),
+              (p) => sb.from('ops_customers').update(p).eq('id', crm.id),
+            );
+          }
 
-  if (!drawerEscHandler) {
-    drawerEscHandler = (e) => { if (e.key === 'Escape') closeDrawer(); };
-    document.addEventListener('keydown', drawerEscHandler);
+          setTimeout(() => {
+            openModal({
+              title: t('cust.trial.doneTitle'),
+              bodyHTML: `
+                <div class="ck-banner ${data.emailSent ? 'ck-banner-info' : 'ck-banner-warn'}">
+                  ${esc(data.emailSent ? t('cust.trial.emailSentInfo', { email: data.email || email }) : t('cust.trial.noEmailCopyHint'))}
+                </div>
+                <div class="ck-kv-grid" style="margin-bottom:10px">
+                  <div><span>Tenant-ID</span><code>${esc(data.tenantId || '—')}</code></div>
+                  <div><span>${esc(t('cust.field.trialEndsAt'))}</span><strong>${data.trialEndsAt ? esc(fmtDate(data.trialEndsAt)) : '—'}</strong></div>
+                </div>
+                ${data.setupLink ? `
+                  <label class="fld">
+                    <span>${esc(t('cust.trial.setupLink'))}</span>
+                    <div class="quote-copy-row">
+                      <input type="text" readonly id="trSetupLinkVal" value="${esc(data.setupLink)}">
+                      <button type="button" class="btn btn-primary" id="trCopyLinkBtn">${esc(t('q.copyLink'))}</button>
+                    </div>
+                  </label>
+                ` : ''}
+              `,
+              onOpen: (el) => {
+                $('#trCopyLinkBtn', el)?.addEventListener('click', async () => {
+                  try {
+                    await navigator.clipboard.writeText(data.setupLink);
+                    toast(t('q.linkCopied'));
+                  } catch {
+                    toast(data.setupLink);
+                  }
+                });
+              },
+              actions: [{ label: t('common.close'), kind: 'primary', onClick: () => true }],
+            });
+          }, 40);
+
+          await mountCustomers();
+          return true;
+        },
+      },
+    ],
+  });
+}
+
+function openPasswordResetModal(row) {
+  const defaultEmail = row.crm?.contact_email || row.saas?.ownerEmail || row.saas?.email || '';
+  openModal({
+    title: t('cust.reset.modalTitle'),
+    bodyHTML: `
+      <p class="hint" style="margin:0 0 8px">${esc(t('cust.reset.hint'))}</p>
+      <label class="fld">
+        <span>${esc(t('cust.field.contactEmail'))}</span>
+        <input type="email" id="pr_email" value="${esc(defaultEmail)}" required>
+      </label>
+    `,
+    actions: [
+      { label: t('common.cancel'), onClick: () => true },
+      {
+        label: t('cust.reset.sendBtn'),
+        kind: 'primary',
+        onClick: async () => {
+          const email = $('#pr_email')?.value.trim();
+          if (!email) return false;
+          const res = await sendPasswordReset(email);
+          if (!res.ok) {
+            toast(res.reason || t('cust.reset.error'), true);
+            return false;
+          }
+          const data = res.data || {};
+          if (data.resetLink) {
+            setTimeout(() => {
+              openModal({
+                title: t('cust.reset.doneTitle'),
+                bodyHTML: `
+                  <div class="ck-banner ${data.emailSent ? 'ck-banner-info' : 'ck-banner-warn'}">
+                    ${esc(data.emailSent ? t('cust.reset.emailSent', { email }) : t('cust.reset.copyHint'))}
+                  </div>
+                  <div class="quote-copy-row">
+                    <input type="text" readonly value="${esc(data.resetLink)}">
+                    <button type="button" class="btn btn-primary" id="prCopyBtn">${esc(t('q.copyLink'))}</button>
+                  </div>
+                `,
+                onOpen: (el) => {
+                  $('#prCopyBtn', el)?.addEventListener('click', async () => {
+                    try {
+                      await navigator.clipboard.writeText(data.resetLink);
+                      toast(t('q.linkCopied'));
+                    } catch {
+                      toast(data.resetLink);
+                    }
+                  });
+                },
+                actions: [{ label: t('common.close'), kind: 'primary', onClick: () => true }],
+              });
+            }, 40);
+          } else {
+            toast(t('cust.reset.emailSent', { email }));
+          }
+          return true;
+        },
+      },
+    ],
+  });
+}
+
+function openExtendTrialModal(row) {
+  if (!row.tenantId) return;
+  const currentEnd = row.crm?.trial_ends_at || (row.saas?.trialEndsAt ? String(row.saas.trialEndsAt).slice(0, 10) : '');
+  const suggested = addDaysIso(currentEnd, 14);
+
+  openModal({
+    title: t('cust.extend.modalTitle'),
+    bodyHTML: `
+      <label class="fld">
+        <span>${esc(t('cust.field.trialEndsAt'))}</span>
+        <input type="date" id="et_date" value="${esc(suggested)}" required>
+      </label>
+    `,
+    actions: [
+      { label: t('common.cancel'), onClick: () => true },
+      {
+        label: t('cust.extend.saveBtn'),
+        kind: 'primary',
+        onClick: async () => {
+          const val = $('#et_date')?.value;
+          if (!val) return false;
+          const res = await extendTrial(row.tenantId, val);
+          if (!res.ok) {
+            toast(res.reason || t('cust.extend.error'), true);
+            return false;
+          }
+          if (row.crm?.id) {
+            await execWithColumnFallback(
+              () => ({ trial_ends_at: String(res.data?.trialEndsAt || val).slice(0, 10) }),
+              (p) => sb.from('ops_customers').update(p).eq('id', row.crm.id),
+            );
+          }
+          toast(t('cust.extend.doneToast'));
+          await mountCustomers();
+          return true;
+        },
+      },
+    ],
+  });
+}
+
+function renderTab1Stammdaten(row, canEdit, isFounder) {
+  const crm = row.crm;
+  if (!crm) {
+    return `
+      <section class="ck-drawer-sec">
+        <h4>${esc(t('cust.drawer.profile'))}</h4>
+        <div class="ck-kv-grid">
+          <div><span>Tenant-ID</span><code>${esc(row.tenantId || '—')}</code></div>
+          <div><span>${esc(t('cust.col.fachbereich'))}</span><strong>${esc(t('cust.fach.' + row.fachbereich))}</strong></div>
+        </div>
+        ${canEdit ? `<div style="margin-top:12px"><button type="button" class="btn btn-primary" id="dLinkBtn">${esc(t('cust.newBtn'))}</button></div>` : ''}
+      </section>
+    `;
   }
 
-  const checklist = crm?.onboarding_checklist || {};
-  const ki = saas?.ki || null;
+  const infra = crm.infra_meta && typeof crm.infra_meta === 'object' ? crm.infra_meta : {};
+  const dis = canEdit ? '' : 'disabled';
+  const certDays = daysUntil(crm.itsg_cert_expires_at);
 
-  body.innerHTML = `
-    <div class="ck-drawer-top-badges">
-      <span class="ck-badge">${esc(t('cust.fach.' + row.fachbereich))}</span>
-      <span class="ck-badge">${esc(t('cust.mode.' + row.deploymentMode))}</span>
-      <span class="ck-badge stage-${esc(row.lifecycleStage)}">${esc(t('cust.stage.' + row.lifecycleStage))}</span>
-      ${!row.isLinkedCrm ? `<span class="ck-badge sev-warn">${esc(t('cust.unlinkedBadge'))}</span>` : ''}
-    </div>
-
-    ${canEdit ? `
-      <div class="ck-drawer-actions">
-        ${row.isLinkedCrm
-          ? `<button class="btn btn-ghost" id="dEditBtn">${esc(t('common.edit'))}</button>`
-          : `<button class="btn btn-primary" id="dLinkBtn">${esc(t('cust.newBtn'))}</button>`}
-      </div>
-    ` : ''}
+  return `
+    ${!canEdit ? `<div class="ck-banner ck-banner-info">${esc(t('cust.readOnlySupport'))}</div>` : ''}
 
     <section class="ck-drawer-sec">
       <h4>${esc(t('cust.drawer.profile'))}</h4>
-      <div class="ck-kv-grid">
-        <div><span>Tenant-ID</span><code>${esc(row.tenantId || '—')}</code></div>
-        <div><span>Box</span><code>${esc(row.boxName || '—')}</code></div>
-        <div><span>${esc(t('cust.field.contactName'))}</span><strong>${esc(crm?.contact_name || '—')}</strong></div>
-        <div><span>${esc(t('cust.field.contactEmail'))}</span><strong>${esc(crm?.contact_email || '—')}</strong></div>
-        <div><span>${esc(t('cust.field.contactPhone'))}</span><strong>${esc(crm?.contact_phone || '—')}</strong></div>
+      <div class="row-2">
+        <label class="fld">
+          <span>${esc(t('cust.field.displayName'))}</span>
+          <input id="s_name" value="${esc(crm.display_name || '')}" ${dis}>
+        </label>
+        <label class="fld">
+          <span>${esc(t('cust.col.stage'))}</span>
+          <select id="s_stage" ${dis}>
+            ${STAGES.map((s) => `<option value="${s}" ${crm.lifecycle_stage === s ? 'selected' : ''}>${esc(t('cust.stage.' + s))}</option>`).join('')}
+          </select>
+        </label>
       </div>
+      <div class="row-2" style="margin-top:8px">
+        <label class="fld">
+          <span>${esc(t('cust.col.fachbereich'))}</span>
+          <select id="s_fach" ${dis}>
+            ${FACHBEREICHE.map((f) => `<option value="${f}" ${normalizeFachbereich(crm.fachbereich) === f ? 'selected' : ''}>${esc(t('cust.fach.' + f))}</option>`).join('')}
+          </select>
+        </label>
+        <label class="fld">
+          <span>${esc(t('cust.col.mode'))}</span>
+          <select id="s_mode" ${dis}>
+            ${MODES.map((m) => `<option value="${m}" ${crm.deployment_mode === m ? 'selected' : ''}>${esc(t('cust.mode.' + m))}</option>`).join('')}
+          </select>
+        </label>
+      </div>
+      <div class="row-2" style="margin-top:8px">
+        <label class="fld">
+          <span>${esc(t('cust.field.tenantId'))}</span>
+          <input id="s_tenant" value="${esc(crm.tenant_id || '')}" placeholder="uuid" ${dis}>
+        </label>
+        <label class="fld">
+          <span>${esc(t('cust.field.boxName'))}</span>
+          <input id="s_box" value="${esc(crm.box_name || '')}" placeholder="praxis-box-01" ${dis}>
+        </label>
+      </div>
+      <div class="row-2" style="margin-top:8px">
+        <label class="fld">
+          <span>${esc(t('cust.field.contactName'))}</span>
+          <input id="s_cname" value="${esc(crm.contact_name || '')}" ${dis}>
+        </label>
+        <label class="fld">
+          <span>${esc(t('cust.field.contactPhone'))}</span>
+          <input id="s_cphone" value="${esc(crm.contact_phone || '')}" ${dis}>
+        </label>
+      </div>
+      <label class="fld" style="margin-top:8px">
+        <span>${esc(t('cust.field.contactEmail'))}</span>
+        <input type="email" id="s_cemail" value="${esc(crm.contact_email || '')}" ${dis}>
+      </label>
     </section>
 
     <section class="ck-drawer-sec">
-      <h4>${esc(t('cust.drawer.compliance'))}</h4>
-      <div class="ck-kv-grid">
-        <div><span>AVV</span><strong>${crm?.avv_signed || saas?.avvAcceptedAt ? esc(t('cust.avvOk')) : esc(t('cust.avvMissing'))} ${crm?.avv_signed_at ? `(${esc(fmtDate(crm.avv_signed_at))})` : ''}</strong></div>
-        <div><span>ITSG</span><strong>${crm?.itsg_cert_expires_at ? `${esc(fmtDate(crm.itsg_cert_expires_at))}` : '—'} ${certDays !== null && certDays <= 60 ? `<span class="ck-badge sev-${certDays <= 14 ? 'critical' : 'warn'}">${esc(certDays < 0 ? t('common.expiredDays', { n: Math.abs(certDays) }) : t('common.daysLeft', { n: certDays }))}</span>` : ''}</strong></div>
+      <h4>${esc(t('cust.drawer.addressAndDates'))}</h4>
+      <label class="fld">
+        <span>${esc(t('cust.field.street'))}</span>
+        <input id="s_street" value="${esc(crm.address_street || '')}" ${dis}>
+      </label>
+      <div class="row-2" style="margin-top:8px">
+        <label class="fld">
+          <span>${esc(t('cust.field.zip'))}</span>
+          <input id="s_zip" value="${esc(crm.address_zip || '')}" ${dis}>
+        </label>
+        <label class="fld">
+          <span>${esc(t('cust.field.city'))}</span>
+          <input id="s_city" value="${esc(crm.address_city || '')}" ${dis}>
+        </label>
       </div>
-      ${row.isLinkedCrm ? `
-        <div class="ck-checklist">
-          ${CHECKLIST_KEYS.map((item) => `
-            <label class="chk-inline">
-              <input type="checkbox" data-chk-key="${esc(item.key)}" ${checklist[item.key] ? 'checked' : ''} ${canEdit ? '' : 'disabled'}>
-              <span>${esc(item.labelDe)}</span>
-            </label>
-          `).join('')}
+      <div class="row-2" style="margin-top:8px">
+        <label class="fld">
+          <span>${esc(t('cust.field.state'))}</span>
+          <input id="s_state" value="${esc(crm.address_state || '')}" ${dis}>
+        </label>
+        <div class="row-2">
+          <label class="fld">
+            <span>${esc(t('cust.field.staffCount'))}</span>
+            <input type="number" min="1" id="s_staff" value="${esc(crm.staff_count ?? '')}" ${dis}>
+          </label>
+          <label class="fld">
+            <span>${esc(t('cust.field.locationCount'))}</span>
+            <input type="number" min="1" id="s_locs" value="${esc(crm.location_count ?? 1)}" ${dis}>
+          </label>
+        </div>
+      </div>
+      <div class="row-2" style="margin-top:8px">
+        <label class="fld">
+          <span>${esc(t('cust.field.startDate'))}</span>
+          <input type="date" id="s_start_date" value="${esc(crm.start_date || '')}" ${dis}>
+        </label>
+        <label class="fld">
+          <span>${esc(t('cust.field.billingStartDate'))}</span>
+          <input type="date" id="s_billing_start" value="${esc(crm.billing_start_date || '')}" ${dis}>
+        </label>
+      </div>
+      <div class="row-2" style="margin-top:8px">
+        <label class="fld">
+          <span>${esc(t('cust.field.trialEndsAt'))}</span>
+          <input type="date" id="s_trial_ends" value="${esc(crm.trial_ends_at || '')}" ${dis}>
+        </label>
+        <label class="fld">
+          <span>${esc(t('cust.field.nextFollowup'))}</span>
+          <input type="date" id="s_followup" value="${esc(crm.next_followup_at || '')}" ${dis}>
+        </label>
+      </div>
+      <div class="row-2" style="margin-top:8px">
+        <label class="fld">
+          <span>${esc(t('cust.field.avvDate'))}</span>
+          <input type="date" id="s_avv_date" value="${esc(crm.avv_signed_at || '')}" ${dis}>
+        </label>
+        <label class="fld">
+          <span>${esc(t('cust.field.itsgDate'))} ${certDays !== null && certDays <= 60 ? `<span class="ck-badge sev-${certDays <= 14 ? 'critical' : 'warn'}">${esc(certDays < 0 ? t('common.expiredDays', { n: Math.abs(certDays) }) : t('common.daysLeft', { n: certDays }))}</span>` : ''}</span>
+          <input type="date" id="s_itsg_date" value="${esc(crm.itsg_cert_expires_at || '')}" ${dis}>
+        </label>
+      </div>
+      <label class="chk-inline" style="margin-top:8px">
+        <input type="checkbox" id="s_avv_signed" ${crm.avv_signed ? 'checked' : ''} ${dis}>
+        <span>${esc(t('cust.field.avvSigned'))}</span>
+      </label>
+      <label class="fld" style="margin-top:8px">
+        <span>${esc(t('cust.field.specialNotes'))}</span>
+        <textarea id="s_special_notes" rows="2" ${dis}>${esc(crm.special_notes || '')}</textarea>
+      </label>
+    </section>
+
+    <section class="ck-drawer-sec">
+      <h4>${esc(t('cust.drawer.infra'))}</h4>
+      <div class="ck-banner ck-banner-warn" style="margin-bottom:10px">
+        ${esc(t('cust.infra.securityNotice'))}
+      </div>
+      <div class="row-2">
+        <label class="fld">
+          <span>${esc(t('ob.field.provider'))}</span>
+          <input id="inf_provider" value="${esc(infra.provider || '')}" placeholder="Hetzner / IONOS" ${dis}>
+        </label>
+        <label class="fld">
+          <span>${esc(t('ob.field.hostOrIp'))}</span>
+          <input id="inf_host" value="${esc(infra.host_or_ip || '')}" placeholder="10.x.x.x / host" ${dis}>
+        </label>
+      </div>
+      <div class="row-2" style="margin-top:8px">
+        <label class="fld">
+          <span>${esc(t('ob.field.sshUser'))}</span>
+          <input id="inf_ssh" value="${esc(infra.ssh_user || '')}" placeholder="opsadmin" ${dis}>
+        </label>
+        <label class="fld">
+          <span>${esc(t('ob.field.vaultRef'))}</span>
+          <input id="inf_vault" value="${esc(infra.vault_ref || '')}" placeholder="Bitwarden: ..." ${dis}>
+        </label>
+      </div>
+      <div class="row-2" style="margin-top:8px">
+        <label class="fld">
+          <span>${esc(t('ob.field.hardwareSerial'))}</span>
+          <input id="inf_serial" value="${esc(infra.hardware_serial || '')}" ${dis}>
+        </label>
+        <label class="fld">
+          <span>${esc(t('ob.field.trackingNo'))}</span>
+          <input id="inf_tracking" value="${esc(infra.tracking_no || '')}" ${dis}>
+        </label>
+      </div>
+      <div class="row-2" style="margin-top:8px">
+        <label class="fld">
+          <span>${esc(t('ob.field.osInfo'))}</span>
+          <input id="inf_os" value="${esc(infra.os_info || '')}" placeholder="Ubuntu 24.04 / Win 11" ${dis}>
+        </label>
+        <label class="fld">
+          <span>${esc(t('ob.field.remoteToolRef'))}</span>
+          <input id="inf_remote" value="${esc(infra.remote_tool_ref || '')}" placeholder="Tailscale / RustDesk ID" ${dis}>
+        </label>
+      </div>
+    </section>
+
+    <div class="ck-drawer-bottom-bar">
+      ${canEdit ? `<button type="button" class="btn btn-primary" id="dSaveStammdatenBtn">${esc(t('common.save'))}</button>` : ''}
+      ${isFounder ? `<button type="button" class="btn btn-danger" id="dDeleteBtn">${esc(t('cust.drawer.deletePractice'))}</button>` : ''}
+    </div>
+  `;
+}
+
+function renderTab2Onboarding(row, canEdit) {
+  const crm = row.crm;
+  if (!crm) {
+    return `<div class="ck-banner ck-banner-info">${esc(t('cust.linkFirstHint'))}</div>`;
+  }
+
+  const variant = resolveSetupVariant(crm);
+  const steps = getStepsForVariant(variant);
+  const flow = crm.onboarding_flow && typeof crm.onboarding_flow === 'object' ? crm.onboarding_flow : {};
+  const progress = computeFlowProgress(crm);
+  const dis = canEdit ? '' : 'disabled';
+
+  return `
+    ${!canEdit ? `<div class="ck-banner ck-banner-info">${esc(t('radar.readOnlyHint'))}</div>` : ''}
+
+    <section class="ck-drawer-sec">
+      <div class="ob-header-grid">
+        <label class="fld">
+          <span>${esc(t('ob.variantLabel'))}</span>
+          <select id="obVariantSelect" ${dis}>
+            ${SETUP_VARIANTS.map((v) => `<option value="${v}" ${v === variant ? 'selected' : ''}>${esc(t('ob.variant.' + v))}</option>`).join('')}
+          </select>
+        </label>
+        <div class="ob-progress-card">
+          <div class="radar-progress-meta">
+            <span>${esc(t('radar.progressLabel'))}</span>
+            <strong>${esc(progress.done)}/${esc(progress.total)} (${esc(progress.pct)}%)</strong>
+          </div>
+          <div class="radar-progress-track">
+            <div class="radar-progress-fill ${progress.done === progress.total ? 'is-complete' : ''}" style="width:${progress.pct}%"></div>
+          </div>
+          <div class="hint" style="margin-top:4px">
+            ${progress.nextStep
+              ? `${esc(t('ob.nextStep'))}: <strong>${esc(t(progress.nextStep.titleKey))}</strong>`
+              : esc(t('ob.allDone'))}
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div class="ob-tree">
+      ${steps.map((step, idx) => {
+        const stepState = flow[step.id] && typeof flow[step.id] === 'object' ? flow[step.id] : {};
+        const status = STEP_STATUSES.includes(stepState.status) ? stepState.status : 'offen';
+        const dueDate = stepState.due_date || '';
+        const errInfo = stepGateErrors.get(step.id);
+        const missingSet = errInfo?.missingKeys || new Set();
+        const isInfraStep = (step.gateFields || []).some((f) => f.target === 'infra');
+
+        return `
+          <div class="ob-step status-${esc(status)}" data-ob-step="${esc(step.id)}">
+            <div class="ob-step-rail">
+              <span class="ob-step-num">${idx + 1}</span>
+            </div>
+            <div class="ob-step-body">
+              <div class="ob-step-head">
+                <div>
+                  <div class="ob-step-title">
+                    <span>${esc(t(step.titleKey))}</span>
+                    ${step.optional ? `<span class="ck-badge">${esc(t('ob.optional'))}</span>` : ''}
+                  </div>
+                  <div class="ob-step-desc">${esc(t(step.descKey))}</div>
+                </div>
+                <span class="ck-badge ob-status-pill status-${esc(status)}">${esc(t('ob.status.' + status))}</span>
+              </div>
+
+              ${step.infoField === 'trial_ends_at' && crm.trial_ends_at ? `
+                <div class="ob-info-chip">${esc(t('cust.field.trialEndsAt'))}: <strong>${esc(fmtDate(crm.trial_ends_at))}</strong></div>
+              ` : ''}
+
+              ${isInfraStep ? `
+                <div class="ck-banner ck-banner-warn" style="margin:6px 0;padding:6px 10px;font-size:12px">
+                  ${esc(t('cust.infra.securityNotice'))}
+                </div>
+              ` : ''}
+
+              <div class="ob-step-fields">
+                <label class="fld ob-fld-inline">
+                  <span>${esc(t('ob.dueDate'))}</span>
+                  <input type="date" class="ob-due-input" data-step-id="${esc(step.id)}" value="${esc(dueDate)}" ${dis}>
+                </label>
+
+                ${(step.gateFields || []).map((field) => {
+                  const val = readGateFieldValue(field, crm, stepState);
+                  const isMissing = missingSet.has(field.key);
+                  if (field.type === 'checkbox') {
+                    return `
+                      <label class="chk-inline ob-gate-chk ${isMissing ? 'is-missing' : ''}">
+                        <input
+                          type="checkbox"
+                          data-gate-step="${esc(step.id)}"
+                          data-gate-target="${esc(field.target)}"
+                          data-gate-key="${esc(field.key)}"
+                          data-gate-type="checkbox"
+                          ${val === true ? 'checked' : ''}
+                          ${dis}
+                        >
+                        <span>${esc(t(field.labelKey))} *</span>
+                      </label>
+                    `;
+                  }
+                  return `
+                    <label class="fld ob-fld-inline ${isMissing ? 'is-missing' : ''}">
+                      <span>${esc(t(field.labelKey))} *</span>
+                      <input
+                        type="${field.type === 'date' ? 'date' : 'text'}"
+                        data-gate-step="${esc(step.id)}"
+                        data-gate-target="${esc(field.target)}"
+                        data-gate-key="${esc(field.key)}"
+                        data-gate-type="${esc(field.type || 'text')}"
+                        value="${esc(val || '')}"
+                        ${dis}
+                      >
+                    </label>
+                  `;
+                }).join('')}
+              </div>
+
+              ${errInfo?.labels?.length ? `
+                <div class="ob-gate-err">
+                  ${esc(t('ob.gateBlocked', { fields: errInfo.labels.join(', ') }))}
+                </div>
+              ` : ''}
+
+              <div class="ob-step-actions">
+                ${(['offen', 'aktiv', 'erledigt']).map((st) => `
+                  <button
+                    type="button"
+                    class="btn btn-ghost ck-btn-sm ob-st-btn ${status === st ? 'is-active' : ''}"
+                    data-set-step="${esc(step.id)}"
+                    data-set-status="${esc(st)}"
+                    ${dis}
+                  >${esc(t('ob.status.' + st))}</button>
+                `).join('')}
+                ${step.optional ? `
+                  <button
+                    type="button"
+                    class="btn btn-ghost ck-btn-sm ob-st-btn ${status === 'uebersprungen' ? 'is-active' : ''}"
+                    data-set-step="${esc(step.id)}"
+                    data-set-status="uebersprungen"
+                    ${dis}
+                  >${esc(t('ob.status.uebersprungen'))}</button>
+                ` : ''}
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('')}
+    </div>
+  `;
+}
+
+function renderTab3BillingAndSales(row, role) {
+  const canSeeBilling = role === 'founder' || role === 'sales';
+  const crm = row.crm;
+  const saas = row.saas;
+  const bil = row.billing;
+
+  if (!canSeeBilling) {
+    // tech / support sehen hier ausschließlich Passwort-Reset falls tenant_id vorhanden
+    return `
+      <section class="ck-drawer-sec">
+        <h4>${esc(t('cust.reset.sectionTitle'))}</h4>
+        ${row.tenantId ? `
+          <p class="hint" style="margin:0 0 10px">${esc(t('cust.reset.hint'))}</p>
+          <button type="button" class="btn btn-primary" id="dPwdResetBtn">🔑 ${esc(t('cust.reset.btn'))}</button>
+        ` : `<p class="hint" style="margin:0">${esc(t('cust.reset.noTenant'))}</p>`}
+      </section>
+    `;
+  }
+
+  const quotesState = crm?.id ? (drawerQuotesCache.get(crm.id) || { items: [], missing: false }) : { items: [], missing: false };
+
+  return `
+    <section class="ck-drawer-sec">
+      <h4>${esc(t('cust.sales.quickTitle'))}</h4>
+      <div class="ck-drawer-actions" style="flex-wrap:wrap">
+        <button type="button" class="btn btn-primary ck-btn-sm" id="dCreateTrialBtn">⚡ ${esc(t('cust.trial.btn'))}</button>
+        ${row.tenantId ? `<button type="button" class="btn ck-btn-sm" id="dPwdResetBtn">🔑 ${esc(t('cust.reset.btn'))}</button>` : ''}
+        ${row.tenantId ? `<button type="button" class="btn ck-btn-sm" id="dExtendTrialBtn">📅 ${esc(t('cust.extend.btn'))}</button>` : ''}
+      </div>
+      ${saas ? `
+        <div class="ck-kv-grid" style="margin-top:10px">
+          <div><span>SaaS Plan</span><strong>${esc(saas.plan || '—')} (${esc(saas.planStatus || '—')})</strong></div>
+          <div><span>Trial Ends</span><strong>${saas.trialEndsAt ? esc(fmtDate(saas.trialEndsAt)) : (crm?.trial_ends_at ? esc(fmtDate(crm.trial_ends_at)) : '—')}</strong></div>
+        </div>
+      ` : crm?.trial_ends_at ? `
+        <div class="ck-kv-grid" style="margin-top:10px">
+          <div><span>${esc(t('cust.field.trialEndsAt'))}</span><strong>${esc(fmtDate(crm.trial_ends_at))}</strong></div>
         </div>
       ` : ''}
     </section>
 
-    ${canSeeBilling ? `
+    ${row.isLinkedCrm ? `
       <section class="ck-drawer-sec">
         <h4>${esc(t('cust.drawer.billing'))}</h4>
-        ${saas ? `
-          <div class="ck-kv-grid" style="margin-bottom:10px">
-            <div><span>SaaS Plan</span><strong>${esc(saas.plan || '—')} (${esc(saas.planStatus || '—')})</strong></div>
-            <div><span>Trial Ends</span><strong>${saas.trialEndsAt ? esc(fmtDate(saas.trialEndsAt)) : '—'}</strong></div>
-          </div>
-        ` : ''}
-        ${row.isLinkedCrm ? `
-          <div class="row-2">
-            <label class="fld">
-              <span>${esc(t('cust.field.billingMode'))}</span>
-              <select id="db_mode">
-                ${BILLING_MODES.map((m) => `<option value="${m}" ${m === (bil?.billing_mode || 'pilot_frei') ? 'selected' : ''}>${esc(m)}</option>`).join('')}
-              </select>
-            </label>
-            <label class="fld">
-              <span>${esc(t('cust.field.paymentStatus'))}</span>
-              <select id="db_status">
-                ${PAYMENT_STATUSES.map((s) => `<option value="${s}" ${s === (bil?.payment_status || 'ok') ? 'selected' : ''}>${esc(s)}</option>`).join('')}
-              </select>
-            </label>
-          </div>
-          <div class="row-2" style="margin-top:8px">
-            <label class="fld">
-              <span>${esc(t('cust.field.planLabel'))}</span>
-              <input id="db_plan" value="${esc(bil?.plan_label || '')}">
-            </label>
-            <label class="fld">
-              <span>${esc(t('cust.field.monthlyEur'))}</span>
-              <input type="number" step="0.01" id="db_monthly" value="${esc(bil?.contract_monthly_eur ?? '')}">
-            </label>
-          </div>
-          <div class="row-2" style="margin-top:8px">
-            <label class="fld">
-              <span>${esc(t('cust.field.setupEur'))}</span>
-              <input type="number" step="0.01" id="db_setup" value="${esc(bil?.setup_fee_eur ?? '')}">
-            </label>
-            <label class="fld">
-              <span>${esc(t('cust.field.stripeId'))}</span>
-              <input id="db_stripe" value="${esc(bil?.stripe_customer_id || '')}" placeholder="cus_...">
-            </label>
-          </div>
-          <div style="margin-top:10px">
-            <button class="btn btn-primary" id="dbSaveBtn">${esc(t('cust.drawer.saveBilling'))}</button>
-          </div>
-        ` : ''}
+        <div class="row-2">
+          <label class="fld">
+            <span>${esc(t('cust.field.billingMode'))}</span>
+            <select id="db_mode">
+              ${BILLING_MODES.map((m) => `<option value="${m}" ${m === (bil?.billing_mode || 'pilot_frei') ? 'selected' : ''}>${esc(m)}</option>`).join('')}
+            </select>
+          </label>
+          <label class="fld">
+            <span>${esc(t('cust.field.paymentStatus'))}</span>
+            <select id="db_status">
+              ${PAYMENT_STATUSES.map((s) => `<option value="${s}" ${s === (bil?.payment_status || 'ok') ? 'selected' : ''}>${esc(s)}</option>`).join('')}
+            </select>
+          </label>
+        </div>
+        <div class="row-2" style="margin-top:8px">
+          <label class="fld">
+            <span>${esc(t('q.field.billingCycle'))}</span>
+            <select id="db_cycle">
+              ${BILLING_CYCLES.map((c) => `<option value="${c}" ${c === (bil?.billing_cycle || 'monthly') ? 'selected' : ''}>${esc(t('q.cycle.' + c))}</option>`).join('')}
+            </select>
+          </label>
+          <label class="fld">
+            <span>${esc(t('q.field.vatMode'))}</span>
+            <select id="db_vat">
+              ${VAT_MODES.map((v) => `<option value="${v}" ${v === (bil?.vat_mode || 'kleinunternehmer_19') ? 'selected' : ''}>${esc(v === 'ust_19' ? t('q.vat.ust19') : t('q.vat.kleinunternehmer'))}</option>`).join('')}
+            </select>
+          </label>
+        </div>
+        <div class="row-2" style="margin-top:8px">
+          <label class="fld">
+            <span>${esc(t('cust.field.planLabel'))}</span>
+            <input id="db_plan" value="${esc(bil?.plan_label || '')}">
+          </label>
+          <label class="fld">
+            <span>${esc(t('cust.field.monthlyEur'))}</span>
+            <input type="number" step="0.01" id="db_monthly" value="${esc(bil?.contract_monthly_eur ?? '')}">
+          </label>
+        </div>
+        <div class="row-2" style="margin-top:8px">
+          <label class="fld">
+            <span>${esc(t('cust.field.setupEur'))}</span>
+            <input type="number" step="0.01" id="db_setup" value="${esc(bil?.setup_fee_eur ?? '')}">
+          </label>
+          <label class="fld">
+            <span>${esc(t('cust.field.stripeId'))}</span>
+            <input id="db_stripe" value="${esc(bil?.stripe_customer_id || '')}" placeholder="cus_...">
+          </label>
+        </div>
+        <div class="row-2" style="margin-top:8px">
+          <label class="fld">
+            <span>${esc(t('cust.field.sepaRef'))}</span>
+            <input id="db_sepa_ref" value="${esc(bil?.sepa_mandate_ref || '')}">
+          </label>
+          <label class="fld">
+            <span>${esc(t('cust.field.sepaDate'))}</span>
+            <input type="date" id="db_sepa_date" value="${esc(bil?.sepa_mandate_signed_at || '')}">
+          </label>
+        </div>
+        <div style="margin-top:10px">
+          <button type="button" class="btn btn-primary" id="dbSaveBtn">${esc(t('cust.drawer.saveBilling'))}</button>
+        </div>
+      </section>
+
+      <section class="ck-drawer-sec">
+        <div class="quote-sec-head" style="margin-bottom:10px">
+          <h4 style="margin:0">${esc(t('q.listTitle'))}</h4>
+          <button type="button" class="btn btn-primary ck-btn-sm" id="dNewQuoteBtn">+ ${esc(t('q.newQuoteBtn'))}</button>
+        </div>
+        ${quotesState.missing
+          ? `<div class="ck-banner ck-banner-warn">${esc(t('q.catalog.schemaPending'))}</div>`
+          : quotesState.items.length === 0
+            ? `<p class="empty">${esc(t('q.emptyList'))}</p>`
+            : `<div class="quote-list">
+                ${quotesState.items.map((q) => {
+                  const p = q.totals?.regular_monthly_net !== undefined ? q.totals : calcQuotePreview(q);
+                  return `
+                    <article class="quote-card" data-quote-id="${esc(q.id)}">
+                      <div class="quote-card-top">
+                        <div>
+                          <strong>#${esc(q.quote_no || '—')}</strong>
+                          <span class="ck-badge">${esc(t('q.status.' + (q.status || 'entwurf')))}</span>
+                          <span class="ck-badge">${esc(t('q.pay.' + (q.payment_method || 'rechnung_sepa')))}</span>
+                          <span class="ck-badge">${esc(t('q.cycle.' + (q.billing_cycle === 'annual' ? 'annual' : 'monthly')))}</span>
+                        </div>
+                        <button type="button" class="btn btn-ghost ck-btn-sm" data-edit-quote="${esc(q.id)}">${esc(t('common.edit'))}</button>
+                      </div>
+                      <div class="quote-card-nums">
+                        <span>${esc(t('q.prev.regularMonthly'))}: <strong>${esc(fmtEur(p.regular_monthly_net))}</strong></span>
+                        <span>${esc(t('q.prev.onetimeSetup'))}: <strong>${esc(fmtEur(p.onetime_net))}</strong></span>
+                        ${q.valid_until ? `<span>${esc(t('q.field.validUntil'))}: ${esc(fmtDate(q.valid_until))}</span>` : ''}
+                      </div>
+                      <div class="quote-card-badges">
+                        ${q.stripe_payment_url ? `
+                          <button type="button" class="btn btn-ghost ck-btn-sm" data-copy-quote-stripe="${esc(q.stripe_payment_url)}">
+                            🔗 ${esc(t('q.copyStripeUrl'))}
+                          </button>
+                        ` : ''}
+                        ${q.emailed_at ? `
+                          <span class="ck-badge sev-ok">${esc(t('q.emailedBadge', { dt: fmtDate(q.emailed_at) }))}</span>
+                        ` : ''}
+                      </div>
+                    </article>
+                  `;
+                }).join('')}
+              </div>`}
       </section>
     ` : ''}
+  `;
+}
 
+function renderTab4KiNotes(row, canSeeKiCosts, month) {
+  const crm = row.crm;
+  const ki = row.saas?.ki || null;
+  return `
     <section class="ck-drawer-sec">
       <h4>${esc(t('cust.drawer.ki', { month }))}</h4>
       ${ki ? `
@@ -505,56 +1260,151 @@ async function renderDrawer(row) {
       <section class="ck-drawer-sec">
         <h4>${esc(t('cust.drawer.notes'))}</h4>
         <label class="fld">
-          <textarea id="dNotes">${esc(crm.notes || '')}</textarea>
+          <textarea id="dNotes" rows="5">${esc(crm.notes || '')}</textarea>
         </label>
-        <div style="display:flex;gap:8px;margin-top:8px;justify-content:space-between">
-          <button class="btn btn-primary" id="dSaveNotesBtn">${esc(t('cust.drawer.saveNotes'))}</button>
-          ${isFounder ? `<button class="btn btn-danger" id="dDeleteBtn">${esc(t('cust.drawer.deletePractice'))}</button>` : ''}
+        <div style="display:flex;gap:8px;margin-top:8px">
+          <button type="button" class="btn btn-primary" id="dSaveNotesBtn">${esc(t('cust.drawer.saveNotes'))}</button>
         </div>
       </section>
     ` : ''}
   `;
+}
 
-  if (canEdit) {
-    $('#dEditBtn', body)?.addEventListener('click', () => openPracticeModal(row));
-    $('#dLinkBtn', body)?.addEventListener('click', () => openPracticeModal(null, saas));
+async function renderDrawer(row) {
+  const back = $('#ckDrawerBack');
+  const body = $('#ckDrawerBody');
+  const titleEl = $('#ckDrawerTitle');
+  if (!back || !body || !titleEl) return;
 
-    body.querySelectorAll('[data-chk-key]').forEach((chk) => {
-      chk.addEventListener('change', async () => {
-        const nextList = { ...(crm.onboarding_checklist || {}), [chk.getAttribute('data-chk-key')]: chk.checked };
-        const { error } = await sb.from('ops_customers').update({ onboarding_checklist: nextList }).eq('id', crm.id);
-        if (error) return fail('Checkliste', error);
-        crm.onboarding_checklist = nextList;
-        toast(t('cust.saved'));
-      });
-    });
+  const role = myRole();
+  const canEdit = canEditPractice(role);
+  const canSeeBilling = role === 'founder' || role === 'sales';
+  const canSeeKiCosts = role === 'founder' || role === 'tech';
+  const isFounder = role === 'founder';
+  const month = currentMonthUtc();
+  const crm = row.crm;
+  const saas = row.saas;
+
+  const showBillingTab = canSeeBilling || Boolean(row.tenantId);
+  if (activeDrawerTab === 'billing' && !showBillingTab) {
+    activeDrawerTab = 'stammdaten';
   }
 
-  $('#dbSaveBtn', body)?.addEventListener('click', async () => {
-    const monthlyRaw = $('#db_monthly', body).value.trim();
-    const setupRaw = $('#db_setup', body).value.trim();
-    const payload = {
-      customer_id: crm.id,
-      billing_mode: $('#db_mode', body).value,
-      payment_status: $('#db_status', body).value,
-      plan_label: $('#db_plan', body).value.trim() || null,
-      contract_monthly_eur: monthlyRaw === '' ? null : Number(monthlyRaw),
-      setup_fee_eur: setupRaw === '' ? null : Number(setupRaw),
-      stripe_customer_id: $('#db_stripe', body).value.trim() || null,
-    };
-    const { error } = await sb.from('ops_customer_billing').upsert(payload, { onConflict: 'customer_id' });
-    if (error) return fail('Vertragsdaten', error);
-    billingMap.set(crm.id, payload);
-    toast(t('cust.saved'));
-    renderCustomers();
+  // Bei Bedarf Angebote laden, bevor Tab 3 gerendert wird
+  if (activeDrawerTab === 'billing' && canSeeBilling && crm?.id && !drawerQuotesCache.has(crm.id)) {
+    await fetchCustomerQuotes(crm.id);
+  }
+
+  titleEl.textContent = row.displayName;
+  back.hidden = false;
+
+  if (!drawerEscHandler) {
+    drawerEscHandler = (e) => { if (e.key === 'Escape') closeDrawer(); };
+    document.addEventListener('keydown', drawerEscHandler);
+  }
+
+  const flowProg = crm ? computeFlowProgress(crm) : null;
+
+  const visibleTabs = [
+    { id: 'stammdaten', label: t('cust.tab.stammdaten') },
+    { id: 'onboarding', label: `${t('cust.tab.onboarding')}${flowProg ? ` (${flowProg.done}/${flowProg.total})` : ''}` },
+    ...(showBillingTab
+      ? [{ id: 'billing', label: canSeeBilling ? t('cust.tab.billing') : t('cust.tab.access') }]
+      : []),
+    { id: 'ki_notes', label: t('cust.tab.kiNotes') },
+  ];
+
+  let tabHtml = '';
+  if (activeDrawerTab === 'stammdaten') tabHtml = renderTab1Stammdaten(row, canEdit, isFounder);
+  else if (activeDrawerTab === 'onboarding') tabHtml = renderTab2Onboarding(row, canEdit);
+  else if (activeDrawerTab === 'billing') tabHtml = renderTab3BillingAndSales(row, role);
+  else tabHtml = renderTab4KiNotes(row, canSeeKiCosts, month);
+
+  body.innerHTML = `
+    <div class="ck-drawer-top-badges">
+      <span class="ck-badge">${esc(t('cust.fach.' + row.fachbereich))}</span>
+      <span class="ck-badge">${esc(t('cust.mode.' + row.deploymentMode))}</span>
+      <span class="ck-badge stage-${esc(row.lifecycleStage)}">${esc(t('cust.stage.' + row.lifecycleStage))}</span>
+      ${!row.isLinkedCrm ? `<span class="ck-badge sev-warn">${esc(t('cust.unlinkedBadge'))}</span>` : ''}
+    </div>
+
+    <div class="drawer-tabs" role="tablist">
+      ${visibleTabs.map((tb) => `
+        <button type="button" class="drawer-tab ${activeDrawerTab === tb.id ? 'is-active' : ''}" data-drawer-tab="${esc(tb.id)}" role="tab">
+          ${esc(tb.label)}
+        </button>
+      `).join('')}
+    </div>
+
+    ${tabHtml}
+  `;
+
+  body.querySelectorAll('[data-drawer-tab]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      activeDrawerTab = btn.getAttribute('data-drawer-tab') || 'stammdaten';
+      renderDrawer(row);
+    });
   });
 
-  $('#dSaveNotesBtn', body)?.addEventListener('click', async () => {
-    const notes = $('#dNotes', body).value;
-    const { error } = await sb.from('ops_customers').update({ notes }).eq('id', crm.id);
-    if (error) return fail('Notizen', error);
-    crm.notes = notes;
+  // ── Tab 1 Bindings ───────────────────────────────────────────────────────
+  $('#dLinkBtn', body)?.addEventListener('click', () => openPracticeModal(null, saas));
+
+  $('#dSaveStammdatenBtn', body)?.addEventListener('click', async () => {
+    if (!canEdit || !crm) return;
+    const displayName = $('#s_name', body)?.value.trim();
+    if (!displayName) return;
+
+    const existingInfra = crm.infra_meta && typeof crm.infra_meta === 'object' ? crm.infra_meta : {};
+    const nextInfra = {
+      ...existingInfra,
+      provider: $('#inf_provider', body)?.value.trim() || '',
+      host_or_ip: $('#inf_host', body)?.value.trim() || '',
+      ssh_user: $('#inf_ssh', body)?.value.trim() || '',
+      vault_ref: $('#inf_vault', body)?.value.trim() || '',
+      hardware_serial: $('#inf_serial', body)?.value.trim() || '',
+      tracking_no: $('#inf_tracking', body)?.value.trim() || '',
+      os_info: $('#inf_os', body)?.value.trim() || '',
+      remote_tool_ref: $('#inf_remote', body)?.value.trim() || '',
+    };
+
+    const staffRaw = $('#s_staff', body)?.value.trim();
+    const locRaw = $('#s_locs', body)?.value.trim();
+
+    const payload = {
+      display_name: displayName,
+      lifecycle_stage: $('#s_stage', body).value,
+      fachbereich: $('#s_fach', body).value,
+      deployment_mode: $('#s_mode', body).value,
+      tenant_id: $('#s_tenant', body).value.trim() || null,
+      box_name: $('#s_box', body).value.trim() || null,
+      contact_name: $('#s_cname', body).value.trim() || null,
+      contact_phone: $('#s_cphone', body).value.trim() || null,
+      contact_email: $('#s_cemail', body).value.trim() || null,
+      address_street: $('#s_street', body).value.trim() || null,
+      address_zip: $('#s_zip', body).value.trim() || null,
+      address_city: $('#s_city', body).value.trim() || null,
+      address_state: $('#s_state', body).value.trim() || null,
+      staff_count: staffRaw ? Math.max(1, Number(staffRaw)) : null,
+      location_count: locRaw ? Math.max(1, Number(locRaw)) : 1,
+      start_date: $('#s_start_date', body).value || null,
+      billing_start_date: $('#s_billing_start', body).value || null,
+      trial_ends_at: $('#s_trial_ends', body).value || null,
+      next_followup_at: $('#s_followup', body).value || null,
+      avv_signed: $('#s_avv_signed', body).checked,
+      avv_signed_at: $('#s_avv_date', body).value || null,
+      itsg_cert_expires_at: $('#s_itsg_date', body).value || null,
+      special_notes: $('#s_special_notes', body).value || '',
+      infra_meta: nextInfra,
+    };
+
+    const res = await execWithColumnFallback(
+      () => payload,
+      (p) => sb.from('ops_customers').update(p).eq('id', crm.id),
+    );
+    if (res.error) return fail('Stammdaten', res.error);
+    Object.assign(crm, payload);
     toast(t('cust.saved'));
+    renderCustomers();
   });
 
   $('#dDeleteBtn', body)?.addEventListener('click', () => {
@@ -567,8 +1417,209 @@ async function renderDrawer(row) {
     });
   });
 
-  // Optional detaillierte Aufgaben-Aufschlüsselung für diesen Mandanten nachladen
-  if (row.tenantId && (role === 'founder' || role === 'tech' || role === 'support')) {
+  // ── Tab 2 Onboarding-Baum Bindings ───────────────────────────────────────
+  $('#obVariantSelect', body)?.addEventListener('change', async (e) => {
+    if (!canEdit || !crm) return;
+    const nextVariant = e.target.value;
+    stepGateErrors.clear();
+    const res = await execWithColumnFallback(
+      () => ({ setup_variant: nextVariant }),
+      (p) => sb.from('ops_customers').update(p).eq('id', crm.id),
+    );
+    if (res.error) return fail('Setup-Variante', res.error);
+    crm.setup_variant = nextVariant;
+    toast(t('cust.saved'));
+    renderDrawer(row);
+  });
+
+  const syncInlineInputsIntoDraft = (stepEl, stepId) => {
+    const flow = { ...(crm.onboarding_flow && typeof crm.onboarding_flow === 'object' ? crm.onboarding_flow : {}) };
+    const prevStep = flow[stepId] && typeof flow[stepId] === 'object' ? flow[stepId] : {};
+    const stepData = { ...(prevStep.data && typeof prevStep.data === 'object' ? prevStep.data : {}) };
+    const dueVal = stepEl?.querySelector('.ob-due-input')?.value || null;
+    const custPatch = {};
+    const infraPatch = {};
+
+    stepEl?.querySelectorAll('[data-gate-key]').forEach((inp) => {
+      const target = inp.getAttribute('data-gate-target');
+      const key = inp.getAttribute('data-gate-key');
+      const type = inp.getAttribute('data-gate-type');
+      const val = type === 'checkbox' ? inp.checked : (inp.value.trim() || null);
+
+      if (target === 'customer') custPatch[key] = val;
+      else if (target === 'infra') infraPatch[key] = val || '';
+      else stepData[key] = type === 'checkbox' ? Boolean(val) : (val || '');
+    });
+
+    const nextInfra = { ...(crm.infra_meta && typeof crm.infra_meta === 'object' ? crm.infra_meta : {}), ...infraPatch };
+    flow[stepId] = {
+      ...prevStep,
+      due_date: dueVal,
+      data: stepData,
+    };
+
+    const draftCustomer = {
+      ...crm,
+      ...custPatch,
+      infra_meta: nextInfra,
+      onboarding_flow: flow,
+    };
+    return { draftCustomer, flow, custPatch, nextInfra, hasInfra: Object.keys(infraPatch).length > 0 };
+  };
+
+  if (canEdit && crm) {
+    body.querySelectorAll('.ob-due-input, [data-gate-key]').forEach((inp) => {
+      inp.addEventListener('change', async () => {
+        const stepEl = inp.closest('[data-ob-step]');
+        const stepId = stepEl?.getAttribute('data-ob-step');
+        if (!stepId) return;
+        stepGateErrors.delete(stepId);
+
+        const { draftCustomer, flow, custPatch, nextInfra, hasInfra } = syncInlineInputsIntoDraft(stepEl, stepId);
+        const updatePayload = {
+          onboarding_flow: flow,
+          ...custPatch,
+          ...(hasInfra ? { infra_meta: nextInfra } : {}),
+        };
+
+        const res = await execWithColumnFallback(
+          () => updatePayload,
+          (p) => sb.from('ops_customers').update(p).eq('id', crm.id),
+        );
+        if (res.error) return fail('Onboarding speichern', res.error);
+        Object.assign(crm, draftCustomer);
+        toast(t('cust.saved'));
+        renderDrawer(row);
+      });
+    });
+
+    body.querySelectorAll('[data-set-step]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const stepId = btn.getAttribute('data-set-step');
+        const nextStatus = btn.getAttribute('data-set-status');
+        const stepEl = btn.closest('[data-ob-step]');
+        const variant = resolveSetupVariant(crm);
+        const step = getStepsForVariant(variant).find((s) => s.id === stepId);
+        if (!step) return;
+
+        const { draftCustomer, flow, custPatch, nextInfra, hasInfra } = syncInlineInputsIntoDraft(stepEl, stepId);
+        const stepState = flow[stepId] || {};
+
+        if (nextStatus === 'erledigt') {
+          const check = validateStepGate(step, draftCustomer, stepState);
+          if (!check.ok) {
+            const labels = check.missing.map((m) => t(m.labelKey));
+            stepGateErrors.set(stepId, {
+              missingKeys: new Set(check.missing.map((m) => m.key)),
+              labels,
+            });
+            toast(t('ob.gateBlocked', { fields: labels.join(', ') }), true);
+            renderDrawer(row);
+            return;
+          }
+        }
+
+        stepGateErrors.delete(stepId);
+        flow[stepId] = {
+          ...stepState,
+          status: nextStatus,
+          ...(nextStatus === 'erledigt' ? { completed_at: new Date().toISOString() } : {}),
+        };
+
+        const updatePayload = {
+          onboarding_flow: flow,
+          ...custPatch,
+          ...(hasInfra ? { infra_meta: nextInfra } : {}),
+        };
+
+        const res = await execWithColumnFallback(
+          () => updatePayload,
+          (p) => sb.from('ops_customers').update(p).eq('id', crm.id),
+        );
+        if (res.error) return fail('Onboarding-Status', res.error);
+        Object.assign(crm, draftCustomer, { onboarding_flow: flow });
+        toast(t('cust.saved'));
+        renderDrawer(row);
+      });
+    });
+  }
+
+  // ── Tab 3 Bindings ───────────────────────────────────────────────────────
+  $('#dCreateTrialBtn', body)?.addEventListener('click', () => openCreateTrialModal(row));
+  $('#dPwdResetBtn', body)?.addEventListener('click', () => openPasswordResetModal(row));
+  $('#dExtendTrialBtn', body)?.addEventListener('click', () => openExtendTrialModal(row));
+
+  $('#dbSaveBtn', body)?.addEventListener('click', async () => {
+    const monthlyRaw = $('#db_monthly', body).value.trim();
+    const setupRaw = $('#db_setup', body).value.trim();
+    const payload = {
+      customer_id: crm.id,
+      billing_mode: $('#db_mode', body).value,
+      payment_status: $('#db_status', body).value,
+      billing_cycle: $('#db_cycle', body).value,
+      vat_mode: $('#db_vat', body).value,
+      plan_label: $('#db_plan', body).value.trim() || null,
+      contract_monthly_eur: monthlyRaw === '' ? null : Number(monthlyRaw),
+      setup_fee_eur: setupRaw === '' ? null : Number(setupRaw),
+      stripe_customer_id: $('#db_stripe', body).value.trim() || null,
+      sepa_mandate_ref: $('#db_sepa_ref', body).value.trim() || null,
+      sepa_mandate_signed_at: $('#db_sepa_date', body).value || null,
+    };
+    const res = await execWithColumnFallback(
+      () => payload,
+      (p) => sb.from('ops_customer_billing').upsert(p, { onConflict: 'customer_id' }),
+    );
+    if (res.error) return fail('Vertragsdaten', res.error);
+    billingMap.set(crm.id, payload);
+    toast(t('cust.saved'));
+    renderCustomers();
+  });
+
+  $('#dNewQuoteBtn', body)?.addEventListener('click', () => {
+    openQuoteModal(crm, null, async () => {
+      await loadCustomersData();
+      if (crm.id) await fetchCustomerQuotes(crm.id);
+      renderCustomers();
+    });
+  });
+
+  body.querySelectorAll('[data-edit-quote]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const qid = btn.getAttribute('data-edit-quote');
+      const list = drawerQuotesCache.get(crm.id)?.items || [];
+      const found = list.find((q) => q.id === qid);
+      if (!found) return;
+      openQuoteModal(crm, found, async () => {
+        await loadCustomersData();
+        if (crm.id) await fetchCustomerQuotes(crm.id);
+        renderCustomers();
+      });
+    });
+  });
+
+  body.querySelectorAll('[data-copy-quote-stripe]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      const url = btn.getAttribute('data-copy-quote-stripe');
+      if (!url) return;
+      try {
+        await navigator.clipboard.writeText(url);
+        toast(t('q.linkCopied'));
+      } catch {
+        toast(url);
+      }
+    });
+  });
+
+  // ── Tab 4 Bindings ───────────────────────────────────────────────────────
+  $('#dSaveNotesBtn', body)?.addEventListener('click', async () => {
+    const notes = $('#dNotes', body).value;
+    const { error } = await sb.from('ops_customers').update({ notes }).eq('id', crm.id);
+    if (error) return fail('Notizen', error);
+    crm.notes = notes;
+    toast(t('cust.saved'));
+  });
+
+  if (activeDrawerTab === 'ki_notes' && row.tenantId && (role === 'founder' || role === 'tech' || role === 'support')) {
     const det = await getKiUsage(month, row.tenantId);
     const detEl = $('#dKiDetail', body);
     if (detEl && det.ok && Array.isArray(det.data?.byTask) && det.data.byTask.length) {
@@ -590,7 +1641,10 @@ function renderCustomers() {
   const canEdit = canEditPractice(role);
   const canSeeBilling = role === 'founder' || role === 'sales';
   const canSeeKiCosts = role === 'founder' || role === 'tech';
+  const isFounder = role === 'founder';
   const allRows = buildMergedRows();
+
+  resolvePendingCustomer(allRows);
 
   const q = filterQuery.trim().toLowerCase();
   const filtered = allRows.filter((r) => {
@@ -624,6 +1678,7 @@ function renderCustomers() {
         <p class="ck-sub">${esc(t('cust.subtitle'))}</p>
       </div>
       <div class="ck-head-actions">
+        ${isFounder ? `<button class="btn btn-ghost" id="cCatalogBtn">💶 ${esc(t('q.catalogBtn'))}</button>` : ''}
         ${canEdit && unlinked > 0 ? `<button class="btn" id="cSyncBtn">${esc(t('cust.syncBtn', { n: unlinked }))}</button>` : ''}
         ${canEdit ? `<button class="btn btn-primary" id="cNewBtn">${esc(t('cust.newBtn'))}</button>` : ''}
       </div>
@@ -707,7 +1762,7 @@ function renderCustomers() {
     </div>
 
     <div class="ck-drawer-back" id="ckDrawerBack" hidden>
-      <aside class="ck-drawer" role="dialog" aria-modal="true">
+      <aside class="ck-drawer ck-drawer-wide" role="dialog" aria-modal="true">
         <header class="ck-drawer-head">
           <h3 id="ckDrawerTitle"></h3>
           <button class="btn btn-icon" id="ckDrawerClose" aria-label="${esc(t('common.close'))}">×</button>
@@ -717,6 +1772,7 @@ function renderCustomers() {
     </div>
   `;
 
+  $('#cCatalogBtn', root)?.addEventListener('click', () => openPriceCatalogModal());
   $('#cNewBtn', root)?.addEventListener('click', () => openPracticeModal(null));
   $('#cSyncBtn', root)?.addEventListener('click', syncUnlinkedSaas);
   $('#cSearch', root)?.addEventListener('input', (e) => { filterQuery = e.target.value; renderCustomers(); });
@@ -735,6 +1791,7 @@ function renderCustomers() {
       const found = allRows.find((r) => r.key === key);
       if (found) {
         selectedCustomerKey = key;
+        stepGateErrors.clear();
         renderDrawer(found);
       }
     });
@@ -757,6 +1814,8 @@ export async function mountCustomers() {
   window.__praxuraOpenNewPractice = () => {
     if (canEditPractice()) openPracticeModal(null);
   };
+  window.__praxuraOpenCustomer = openCustomerById;
+
   const root = $('#view-customers');
   if (root && crmRows.length === 0 && !apiStatus) {
     root.innerHTML = `<p class="empty">${esc(t('auth.loading'))}</p>`;

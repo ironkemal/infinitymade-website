@@ -1,7 +1,7 @@
 // Praxura Cockpit — Kommandozentrale / Cockpit Home
-import { sb, state, $, esc, toast, fail, fmtDate, showView, myRole } from './app.js?v=20261201a';
-import { t, onLangChange } from './i18n.js?v=20261201a';
-import { getOverview, currentMonthUtc } from './cockpit-api.js?v=20261201a';
+import { sb, state, $, esc, toast, fail, fmtDate, showView, myRole } from './app.js?v=20261201b';
+import { t, onLangChange } from './i18n.js?v=20261201b';
+import { getOverview, getDemoBookings, currentMonthUtc } from './cockpit-api.js?v=20261201b';
 
 let lastData = null;
 let unsubLang = null;
@@ -36,7 +36,11 @@ async function fetchHomeData() {
   const canSeeBilling = role === 'founder' || role === 'sales';
   const canSeeAlertsTable = role === 'founder' || role === 'tech' || role === 'support';
 
-  const [custRes, billingRes, alertsRes, ticketsRes, apiRes] = await Promise.all([
+  const todayDate = new Date();
+  const fromIso = todayDate.toISOString().slice(0, 10);
+  const toIso = new Date(todayDate.getTime() + 14 * 86400000).toISOString().slice(0, 10);
+
+  const [custRes, billingRes, alertsRes, ticketsRes, apiRes, demoRes] = await Promise.all([
     sb.from('ops_customers').select('id, display_name, lifecycle_stage, deployment_mode, itsg_cert_expires_at, avv_signed'),
     canSeeBilling
       ? sb.from('ops_customer_billing').select('customer_id, payment_status')
@@ -46,6 +50,7 @@ async function fetchHomeData() {
       : Promise.resolve({ data: [], error: null }),
     sb.from('ops_tickets').select('id, ticket_no, subject, practice_name, priority, status, created_at').neq('status', 'geloest').order('created_at', { ascending: false }),
     getOverview(month),
+    getDemoBookings(fromIso, toIso),
   ]);
 
   const schemaMissing =
@@ -67,6 +72,7 @@ async function fetchHomeData() {
     alerts: alertsRes.data || [],
     openTickets: ticketsRes.data || [],
     api: apiRes,
+    demoBookings: demoRes?.ok && Array.isArray(demoRes.data?.bookings) ? demoRes.data.bookings : [],
   };
 }
 
@@ -74,7 +80,7 @@ function renderHome() {
   const root = $('#view-cockpit');
   if (!root || !lastData) return;
 
-  const { role, month, schemaMissing, customers, billing, alerts, openTickets = [], api } = lastData;
+  const { role, month, schemaMissing, customers, billing, alerts, openTickets = [], api, demoBookings = [] } = lastData;
   const canSeeBilling = role === 'founder' || role === 'sales';
   const canSeeKiCosts = role === 'founder' || role === 'tech';
   const overview = api.ok ? api.data : null;
@@ -166,6 +172,14 @@ function renderHome() {
         <div class="ck-kpi-sub">${esc(t('home.kpi.openTicketsSub', { neu: newTicketsCount, urgent: allUrgentCount }))}</div>
       </div>
 
+      <div class="ck-kpi ${demoBookings.length > 0 ? 'is-ok' : ''}" style="cursor:pointer;" data-goto="calendar">
+        <div class="ck-kpi-label">${esc(t('home.kpi.demos'))}</div>
+        <div class="ck-kpi-val">${esc(demoBookings.length)}</div>
+        <div class="ck-kpi-sub">${esc(demoBookings[0]
+          ? t('home.kpi.demosNext', { dt: fmtDate(demoBookings[0].booking_date), name: demoBookings[0].company || demoBookings[0].name || '' })
+          : t('home.kpi.demosNone'))}</div>
+      </div>
+
       <div class="ck-kpi ${actionCount > 0 ? 'is-alert' : 'is-ok'}">
         <div class="ck-kpi-label">${esc(t('home.kpi.openAlerts'))}</div>
         <div class="ck-kpi-val">${esc(actionCount)}</div>
@@ -255,6 +269,7 @@ function renderHome() {
         </div>
         <div class="ck-quick-list">
           <button class="btn btn-primary" id="ckQuickNewPractice">${esc(t('home.quick.newPractice'))}</button>
+          <button class="btn" id="ckQuickCalendar">${esc(t('home.quick.calendar'))}</button>
           ${canSeeKiCosts ? `<button class="btn" id="ckQuickNewBoxCode">${esc(t('home.quick.newBoxCode'))}</button>` : ''}
           <button class="btn" id="ckQuickTickets">${esc(t('home.quick.openTickets'))}</button>
           <button class="btn" id="ckQuickRadar">${esc(t('home.quick.radar'))}</button>
@@ -286,6 +301,7 @@ function renderHome() {
     setTimeout(() => window.__praxuraNewBoxCode?.(), 60);
   });
   $('#ckQuickTickets', root)?.addEventListener('click', () => showView('tickets'));
+  $('#ckQuickCalendar', root)?.addEventListener('click', () => showView('calendar'));
   $('#ckQuickRadar', root)?.addEventListener('click', () => showView('radar'));
   $('#ckQuickKi', root)?.addEventListener('click', () => showView('ki-costs'));
   $('#ckQuickTask', root)?.addEventListener('click', () => showView('todo'));

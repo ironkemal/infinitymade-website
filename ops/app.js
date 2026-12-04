@@ -1,13 +1,14 @@
 // Praxura Ops-Dashboard / Cockpit — Shell: Auth, RBAC, Router, i18n, gemeinsame Helfer
 import { createClient } from './vendor/supabase-js.js?v=20260813';
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=20261201a';
-import { t, setLang, onLangChange, applyI18n, registerLangSync, LANGS } from './i18n.js?v=20261201a';
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=20261201b';
+import { t, setLang, onLangChange, applyI18n, registerLangSync, LANGS } from './i18n.js?v=20261201b';
 
 const AUTH_STORAGE_KEY = 'praxura-ops-auth';
 const VALID_ROLES = ['founder', 'tech', 'support', 'sales'];
 
 const VIEW_ROLES = {
   cockpit:     ['founder', 'tech', 'support', 'sales'],
+  calendar:    ['founder', 'sales', 'tech', 'support'],
   customers:   ['founder', 'tech', 'support', 'sales'],
   tickets:     ['founder', 'tech', 'support', 'sales'],
   boxes:       ['founder', 'tech'],
@@ -25,6 +26,7 @@ const VIEW_ROLES = {
 
 const VIEW_I18N = {
   cockpit:     'nav.cockpit',
+  calendar:    'nav.calendar',
   customers:   'nav.customers',
   tickets:     'nav.tickets',
   boxes:       'nav.boxes',
@@ -197,6 +199,7 @@ export function openModal({ title, bodyHTML, actions = [], onOpen }) {
 export function closeModal() {
   $('#modalBack').hidden = true;
   $('#modalBody').innerHTML = '';
+  $('#modalBack .modal')?.classList.remove('modal-wide', 'is-wide');
   if (modalEsc) { document.removeEventListener('keydown', modalEsc); modalEsc = null; }
 }
 
@@ -364,20 +367,21 @@ const withTimeout = (p, ms) =>
 
 async function showApp() {
   const modules = [
-    ['cockpit',     './cockpit-home.js?v=20261201a', 'mountCockpit'],
-    ['customers',   './customers.js?v=20261201a',    'mountCustomers'],
-    ['tickets',     './tickets.js?v=20261201a',      'mountTickets'],
-    ['boxes',       './boxes.js?v=20261201a',        'mountBoxes'],
-    ['ki-costs',    './ki-costs.js?v=20261201a',     'mountKiCosts'],
-    ['radar',       './radar.js?v=20261201a',        'mountRadar'],
+    ['cockpit',     './cockpit-home.js?v=20261201b', 'mountCockpit'],
+    ['calendar',    './calendar.js?v=20261201b',     'mountCalendar'],
+    ['customers',   './customers.js?v=20261201b',    'mountCustomers'],
+    ['tickets',     './tickets.js?v=20261201b',      'mountTickets'],
+    ['boxes',       './boxes.js?v=20261201b',        'mountBoxes'],
+    ['ki-costs',    './ki-costs.js?v=20261201b',     'mountKiCosts'],
+    ['radar',       './radar.js?v=20261201b',        'mountRadar'],
     ['todo',        './board.js?v=20261023blocker1', 'mountTodo'],
     ['wissen',      './wissen.js?v=20260811a',       'mountWissen'],
     ['decisions',   './decisions.js?v=20260811a',    'mountDecisions'],
     ['meetings',    './meetings.js?v=20260811a',     'mountMeetings'],
-    ['ausgaben',    './finance.js?v=20261201a',      'mountFinance'],
+    ['ausgaben',    './finance.js?v=20261201b',      'mountFinance'],
     ['fahrtenbuch', './fahrtenbuch.js?v=20260816b',  'mountFahrtenbuch'],
     ['files',       './files.js?v=20260811a',        'mountFiles'],
-    ['team',        './team.js?v=20261201a',         'mountTeam'],
+    ['team',        './team.js?v=20261201b',         'mountTeam'],
   ];
 
   const broken = [];

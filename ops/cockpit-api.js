@@ -1,6 +1,6 @@
 // Praxura Cockpit — Client für /api/cockpit/* (SaaS-Backend)
-import { COCKPIT_API_URL } from './config.js?v=20261201a';
-import { sb } from './app.js?v=20261201a';
+import { COCKPIT_API_URL } from './config.js?v=20261201b';
+import { sb } from './app.js?v=20261201b';
 
 export function currentMonthUtc() {
   return new Date().toISOString().slice(0, 7);
@@ -135,5 +135,47 @@ export function merkezIptalBox(name, confirmPhrase) {
   return cockpitFetch(`/api/cockpit/merkez/boxes/${encodeURIComponent(name)}/iptal`, {
     method: 'POST',
     body: { confirmPhrase },
+  });
+}
+
+// ── Sales / Trials / Quotes / Demo-Buchungen (Faz 5) ────────────────────
+export function getDemoBookings(from, to) {
+  return cockpitFetch('/api/cockpit/sales/demo-bookings', {
+    query: { from, to },
+  });
+}
+
+export function createTrialAccount(payload) {
+  return cockpitFetch('/api/cockpit/sales/trial-account', {
+    method: 'POST',
+    body: payload,
+  });
+}
+
+export function sendPasswordReset(email) {
+  return cockpitFetch('/api/cockpit/sales/password-reset', {
+    method: 'POST',
+    body: { email },
+  });
+}
+
+export function extendTrial(tenantId, trialEndsAt) {
+  return cockpitFetch('/api/cockpit/sales/trial-extend', {
+    method: 'POST',
+    body: { tenantId, trialEndsAt },
+  });
+}
+
+export function createQuoteStripeLink(quoteId) {
+  return cockpitFetch(`/api/cockpit/sales/quotes/${encodeURIComponent(quoteId)}/stripe-link`, {
+    method: 'POST',
+    body: {},
+  });
+}
+
+export function sendQuoteEmail(quoteId, payload = {}) {
+  return cockpitFetch(`/api/cockpit/sales/quotes/${encodeURIComponent(quoteId)}/send-email`, {
+    method: 'POST',
+    body: payload,
   });
 }

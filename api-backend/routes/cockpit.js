@@ -14,6 +14,7 @@ import { Router } from 'express';
 import rateLimit from 'express-rate-limit';
 import { createClient } from '@supabase/supabase-js';
 import { createCockpitMerkezRouter } from './cockpit-merkez.js';
+import { createCockpitSalesRouter } from './cockpit-sales.js';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const MONTH_RE = /^\d{4}-(0[1-9]|1[0-2])$/;
@@ -538,6 +539,9 @@ export function createCockpitRouter({
   pricing = null,
   merkezEnv = process.env,
   merkezFetch = globalThis.fetch,
+  salesEnv = process.env,
+  salesFetch = globalThis.fetch,
+  mailSender = null,
 } = {}) {
   const router = Router();
   const getOpsSupabase = opsSupabase ? () => opsSupabase : getOpsSupabaseFromEnv;
@@ -560,6 +564,16 @@ export function createCockpitRouter({
     requireCockpitRole: requireRole,
     env: merkezEnv,
     fetchImpl: merkezFetch,
+  }));
+
+  // ── Sales & Provisioning (/api/cockpit/sales/*) ──────────────────────────
+  router.use('/sales', createCockpitSalesRouter({
+    supabase,
+    getOpsSupabase,
+    requireCockpitRole: requireRole,
+    env: salesEnv,
+    fetchImpl: salesFetch,
+    mailSender,
   }));
 
   // ── GET /api/cockpit/overview?month=YYYY-MM ──────────────────────────────
