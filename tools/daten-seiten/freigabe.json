@@ -39,7 +39,27 @@
     "physiotherapie/langfristiger-heilmittelbedarf-ge": "2026-12-04",
     "physiotherapie/langfristiger-heilmittelbedarf-ly": "2026-12-04",
     "physiotherapie/langfristiger-heilmittelbedarf-pn": "2026-12-04",
-    "physiotherapie/langfristiger-heilmittelbedarf-so1": "2026-12-04"
+    "physiotherapie/langfristiger-heilmittelbedarf-so1": "2026-12-04",
+    "allgemein/schluessel-abrechnungscode": "2026-12-05",
+    "allgemein/schluessel-art-der-genehmigung": "2026-12-05",
+    "allgemein/schluessel-beleginformation": "2026-12-05",
+    "allgemein/schluessel-rechnungsart": "2026-12-05",
+    "allgemein/schluessel-summenstatus": "2026-12-05",
+    "allgemein/schluessel-tarifbereich": "2026-12-05",
+    "allgemein/schluessel-unfallkennzeichen": "2026-12-05",
+    "allgemein/schluessel-verarbeitungskennzeichen": "2026-12-05",
+    "allgemein/schluessel-verordnungsart": "2026-12-05",
+    "allgemein/schluessel-verordnungsbesonderheiten": "2026-12-05",
+    "ergotherapie/diagnosegruppe-en1": "2026-12-05",
+    "ergotherapie/diagnosegruppe-en2": "2026-12-05",
+    "ergotherapie/diagnosegruppe-en3": "2026-12-05",
+    "ergotherapie/diagnosegruppe-ps1": "2026-12-05",
+    "ergotherapie/diagnosegruppe-ps2": "2026-12-05",
+    "ergotherapie/diagnosegruppe-ps3": "2026-12-05",
+    "ergotherapie/diagnosegruppe-ps4": "2026-12-05",
+    "ergotherapie/diagnosegruppe-sb1": "2026-12-05",
+    "ergotherapie/diagnosegruppe-sb2": "2026-12-05",
+    "ergotherapie/diagnosegruppe-sb3": "2026-12-05"
   },
   "quellen_hashes": {
     "regelwerk": "6e72171b2d69a49afd864f58a7a5a1187555245bbde9eebbd5d6fa3b2c0d6044",
@@ -1050,6 +1070,246 @@
         "physiotherapie/diagnosegruppe-so1"
       ]
     },
+    "ergotherapie/diagnosegruppe-en1": {
+      "slug": "ergotherapie/diagnosegruppe-en1",
+      "url": "/daten/ergotherapie/diagnosegruppe-en1.html",
+      "kategorie": "ergo",
+      "familie": "diagnosegruppe",
+      "datenfamilie": "diagnosegruppen",
+      "prioritaet": 999,
+      "titel": "Diagnosegruppe EN1 (Ergotherapie): Höchstmenge & Heilmittel",
+      "h1": "Diagnosegruppe EN1 – ZNS-Erkrankungen (Gehirn) Entwicklungsstörungen",
+      "abgleich_am": "2026-12-02",
+      "quellen": [
+        {
+          "herausgeber": "Gemeinsamer Bundesausschuss (G-BA)",
+          "titel": "Heilmittel-Richtlinie (HeilM-RL), Zweiter Teil: Heilmittelkatalog",
+          "stand": "2025-05-15",
+          "gueltig_ab": "2025-08-05",
+          "link": "https://www.g-ba.de/richtlinien/12/"
+        }
+      ],
+      "code": "EN1",
+      "verwandt": [
+        "allgemein/hoechstmengen-heilmittel-diagnosegruppen"
+      ]
+    },
+    "ergotherapie/diagnosegruppe-en2": {
+      "slug": "ergotherapie/diagnosegruppe-en2",
+      "url": "/daten/ergotherapie/diagnosegruppe-en2.html",
+      "kategorie": "ergo",
+      "familie": "diagnosegruppe",
+      "datenfamilie": "diagnosegruppen",
+      "prioritaet": 999,
+      "titel": "Diagnosegruppe EN2 (Ergotherapie): Höchstmenge & Heilmittel",
+      "h1": "Diagnosegruppe EN2 – ZNS-Erkrankungen (Rückenmark)/ Neuromuskuläre Erkrankungen",
+      "abgleich_am": "2026-12-02",
+      "quellen": [
+        {
+          "herausgeber": "Gemeinsamer Bundesausschuss (G-BA)",
+          "titel": "Heilmittel-Richtlinie (HeilM-RL), Zweiter Teil: Heilmittelkatalog",
+          "stand": "2025-05-15",
+          "gueltig_ab": "2025-08-05",
+          "link": "https://www.g-ba.de/richtlinien/12/"
+        }
+      ],
+      "code": "EN2",
+      "verwandt": [
+        "allgemein/hoechstmengen-heilmittel-diagnosegruppen"
+      ]
+    },
+    "ergotherapie/diagnosegruppe-en3": {
+      "slug": "ergotherapie/diagnosegruppe-en3",
+      "url": "/daten/ergotherapie/diagnosegruppe-en3.html",
+      "kategorie": "ergo",
+      "familie": "diagnosegruppe",
+      "datenfamilie": "diagnosegruppen",
+      "prioritaet": 999,
+      "titel": "Diagnosegruppe EN3 (Ergotherapie): Höchstmenge & Heilmittel",
+      "h1": "Diagnosegruppe EN3 – Periphere Nervenläsionen/ Muskelerkrankungen",
+      "abgleich_am": "2026-12-02",
+      "quellen": [
+        {
+          "herausgeber": "Gemeinsamer Bundesausschuss (G-BA)",
+          "titel": "Heilmittel-Richtlinie (HeilM-RL), Zweiter Teil: Heilmittelkatalog",
+          "stand": "2025-05-15",
+          "gueltig_ab": "2025-08-05",
+          "link": "https://www.g-ba.de/richtlinien/12/"
+        }
+      ],
+      "code": "EN3",
+      "verwandt": [
+        "allgemein/hoechstmengen-heilmittel-diagnosegruppen"
+      ]
+    },
+    "ergotherapie/diagnosegruppe-ps1": {
+      "slug": "ergotherapie/diagnosegruppe-ps1",
+      "url": "/daten/ergotherapie/diagnosegruppe-ps1.html",
+      "kategorie": "ergo",
+      "familie": "diagnosegruppe",
+      "datenfamilie": "diagnosegruppen",
+      "prioritaet": 999,
+      "titel": "Diagnosegruppe PS1 (Ergotherapie): Höchstmenge & Heilmittel",
+      "h1": "Diagnosegruppe PS1 – Entwicklungs-, Verhaltens- und emotionale Störungen mit Beginn in Kindheit und Jugend",
+      "abgleich_am": "2026-12-02",
+      "quellen": [
+        {
+          "herausgeber": "Gemeinsamer Bundesausschuss (G-BA)",
+          "titel": "Heilmittel-Richtlinie (HeilM-RL), Zweiter Teil: Heilmittelkatalog",
+          "stand": "2025-05-15",
+          "gueltig_ab": "2025-08-05",
+          "link": "https://www.g-ba.de/richtlinien/12/"
+        }
+      ],
+      "code": "PS1",
+      "verwandt": [
+        "allgemein/hoechstmengen-heilmittel-diagnosegruppen"
+      ]
+    },
+    "ergotherapie/diagnosegruppe-ps2": {
+      "slug": "ergotherapie/diagnosegruppe-ps2",
+      "url": "/daten/ergotherapie/diagnosegruppe-ps2.html",
+      "kategorie": "ergo",
+      "familie": "diagnosegruppe",
+      "datenfamilie": "diagnosegruppen",
+      "prioritaet": 999,
+      "titel": "Diagnosegruppe PS2 (Ergotherapie): Höchstmenge & Heilmittel",
+      "h1": "Diagnosegruppe PS2 – Neurotische, Belastungs-, somatoforme und Persönlichkeitsstörungen",
+      "abgleich_am": "2026-12-02",
+      "quellen": [
+        {
+          "herausgeber": "Gemeinsamer Bundesausschuss (G-BA)",
+          "titel": "Heilmittel-Richtlinie (HeilM-RL), Zweiter Teil: Heilmittelkatalog",
+          "stand": "2025-05-15",
+          "gueltig_ab": "2025-08-05",
+          "link": "https://www.g-ba.de/richtlinien/12/"
+        }
+      ],
+      "code": "PS2",
+      "verwandt": [
+        "allgemein/hoechstmengen-heilmittel-diagnosegruppen"
+      ]
+    },
+    "ergotherapie/diagnosegruppe-ps3": {
+      "slug": "ergotherapie/diagnosegruppe-ps3",
+      "url": "/daten/ergotherapie/diagnosegruppe-ps3.html",
+      "kategorie": "ergo",
+      "familie": "diagnosegruppe",
+      "datenfamilie": "diagnosegruppen",
+      "prioritaet": 999,
+      "titel": "Diagnosegruppe PS3 (Ergotherapie): Höchstmenge & Heilmittel",
+      "h1": "Diagnosegruppe PS3 – Wahnhafte und affektive Störungen/ Abhängigkeitserkrankungen",
+      "abgleich_am": "2026-12-02",
+      "quellen": [
+        {
+          "herausgeber": "Gemeinsamer Bundesausschuss (G-BA)",
+          "titel": "Heilmittel-Richtlinie (HeilM-RL), Zweiter Teil: Heilmittelkatalog",
+          "stand": "2025-05-15",
+          "gueltig_ab": "2025-08-05",
+          "link": "https://www.g-ba.de/richtlinien/12/"
+        }
+      ],
+      "code": "PS3",
+      "verwandt": [
+        "allgemein/hoechstmengen-heilmittel-diagnosegruppen"
+      ]
+    },
+    "ergotherapie/diagnosegruppe-ps4": {
+      "slug": "ergotherapie/diagnosegruppe-ps4",
+      "url": "/daten/ergotherapie/diagnosegruppe-ps4.html",
+      "kategorie": "ergo",
+      "familie": "diagnosegruppe",
+      "datenfamilie": "diagnosegruppen",
+      "prioritaet": 999,
+      "titel": "Diagnosegruppe PS4 (Ergotherapie): Höchstmenge & Heilmittel",
+      "h1": "Diagnosegruppe PS4 – Dementielle Syndrome",
+      "abgleich_am": "2026-12-02",
+      "quellen": [
+        {
+          "herausgeber": "Gemeinsamer Bundesausschuss (G-BA)",
+          "titel": "Heilmittel-Richtlinie (HeilM-RL), Zweiter Teil: Heilmittelkatalog",
+          "stand": "2025-05-15",
+          "gueltig_ab": "2025-08-05",
+          "link": "https://www.g-ba.de/richtlinien/12/"
+        }
+      ],
+      "code": "PS4",
+      "verwandt": [
+        "allgemein/hoechstmengen-heilmittel-diagnosegruppen"
+      ]
+    },
+    "ergotherapie/diagnosegruppe-sb1": {
+      "slug": "ergotherapie/diagnosegruppe-sb1",
+      "url": "/daten/ergotherapie/diagnosegruppe-sb1.html",
+      "kategorie": "ergo",
+      "familie": "diagnosegruppe",
+      "datenfamilie": "diagnosegruppen",
+      "prioritaet": 999,
+      "titel": "Diagnosegruppe SB1 (Ergotherapie): Höchstmenge & Heilmittel",
+      "h1": "Diagnosegruppe SB1 – Erkrankungen der Wirbelsäule, Gelenke und Extremitäten (mit motorisch-funktionellen Schädigungen)",
+      "abgleich_am": "2026-12-02",
+      "quellen": [
+        {
+          "herausgeber": "Gemeinsamer Bundesausschuss (G-BA)",
+          "titel": "Heilmittel-Richtlinie (HeilM-RL), Zweiter Teil: Heilmittelkatalog",
+          "stand": "2025-05-15",
+          "gueltig_ab": "2025-08-05",
+          "link": "https://www.g-ba.de/richtlinien/12/"
+        }
+      ],
+      "code": "SB1",
+      "verwandt": [
+        "allgemein/hoechstmengen-heilmittel-diagnosegruppen"
+      ]
+    },
+    "ergotherapie/diagnosegruppe-sb2": {
+      "slug": "ergotherapie/diagnosegruppe-sb2",
+      "url": "/daten/ergotherapie/diagnosegruppe-sb2.html",
+      "kategorie": "ergo",
+      "familie": "diagnosegruppe",
+      "datenfamilie": "diagnosegruppen",
+      "prioritaet": 999,
+      "titel": "Diagnosegruppe SB2 (Ergotherapie): Höchstmenge & Heilmittel",
+      "h1": "Diagnosegruppe SB2 – Erkrankungen der Wirbelsäule, Gelenke und Extremitäten (mit motorisch-funktionellen und sensomotorisch-perzeptiven Schädigungen)",
+      "abgleich_am": "2026-12-02",
+      "quellen": [
+        {
+          "herausgeber": "Gemeinsamer Bundesausschuss (G-BA)",
+          "titel": "Heilmittel-Richtlinie (HeilM-RL), Zweiter Teil: Heilmittelkatalog",
+          "stand": "2025-05-15",
+          "gueltig_ab": "2025-08-05",
+          "link": "https://www.g-ba.de/richtlinien/12/"
+        }
+      ],
+      "code": "SB2",
+      "verwandt": [
+        "allgemein/hoechstmengen-heilmittel-diagnosegruppen"
+      ]
+    },
+    "ergotherapie/diagnosegruppe-sb3": {
+      "slug": "ergotherapie/diagnosegruppe-sb3",
+      "url": "/daten/ergotherapie/diagnosegruppe-sb3.html",
+      "kategorie": "ergo",
+      "familie": "diagnosegruppe",
+      "datenfamilie": "diagnosegruppen",
+      "prioritaet": 999,
+      "titel": "Diagnosegruppe SB3 (Ergotherapie): Höchstmenge & Heilmittel",
+      "h1": "Diagnosegruppe SB3 – System- und Autoimmunerkrankungen mit Bindegewebe-, Muskel- und Gefäßbeteiligung (mit motorisch-funktionellen/ sensomotorisch-perzeptiven Schädigungen)",
+      "abgleich_am": "2026-12-02",
+      "quellen": [
+        {
+          "herausgeber": "Gemeinsamer Bundesausschuss (G-BA)",
+          "titel": "Heilmittel-Richtlinie (HeilM-RL), Zweiter Teil: Heilmittelkatalog",
+          "stand": "2025-05-15",
+          "gueltig_ab": "2025-08-05",
+          "link": "https://www.g-ba.de/richtlinien/12/"
+        }
+      ],
+      "code": "SB3",
+      "verwandt": [
+        "allgemein/hoechstmengen-heilmittel-diagnosegruppen"
+      ]
+    },
     "allgemein/hoechstmengen-heilmittel-diagnosegruppen": {
       "slug": "allgemein/hoechstmengen-heilmittel-diagnosegruppen",
       "url": "/daten/allgemein/hoechstmengen-heilmittel-diagnosegruppen.html",
@@ -1071,6 +1331,16 @@
       ],
       "verwandt": [
         "allgemein/blankoverordnung-physiotherapie-schulter-icd",
+        "ergotherapie/diagnosegruppe-en1",
+        "ergotherapie/diagnosegruppe-en2",
+        "ergotherapie/diagnosegruppe-en3",
+        "ergotherapie/diagnosegruppe-ps1",
+        "ergotherapie/diagnosegruppe-ps2",
+        "ergotherapie/diagnosegruppe-ps3",
+        "ergotherapie/diagnosegruppe-ps4",
+        "ergotherapie/diagnosegruppe-sb1",
+        "ergotherapie/diagnosegruppe-sb2",
+        "ergotherapie/diagnosegruppe-sb3",
         "physiotherapie/diagnosegruppe-at",
         "physiotherapie/diagnosegruppe-cs",
         "physiotherapie/diagnosegruppe-ex",
@@ -1121,6 +1391,186 @@
         "physiotherapie/diagnosegruppe-ex",
         "physiotherapie/langfristiger-heilmittelbedarf-ex"
       ]
+    },
+    "allgemein/schluessel-abrechnungscode": {
+      "slug": "allgemein/schluessel-abrechnungscode",
+      "url": "/daten/allgemein/schluessel-abrechnungscode.html",
+      "kategorie": "genel",
+      "familie": "schluessel",
+      "datenfamilie": "schluessel",
+      "prioritaet": 999,
+      "titel": "Abrechnungscode (Heilmittel) (§ 302 Schlüssel): Bedeutung der Werte 21–74",
+      "h1": "Abrechnungscode (Heilmittel) (§ 302 Schlüssel): Bedeutung der Werte 21–74",
+      "abgleich_am": null,
+      "quellen": [
+        {
+          "volltext": "GKV-Spitzenverband, Technische Anlage 3 zu den Richtlinien nach § 302 SGB V (TP5), Schlüsselverzeichnisse, Abschnitt 8.1.5.1 (Abrechnungscode), Version 21 (Stand 19.09.2025), gültig bis 31.01.2027. Hinweis: Ab 01.02.2027 gilt Version 22. Für Heilmittel sind die Werte in Version 22 nach unserem Abgleich unverändert",
+          "link": null
+        }
+      ],
+      "code": "ABRECHNUNGSCODE"
+    },
+    "allgemein/schluessel-art-der-genehmigung": {
+      "slug": "allgemein/schluessel-art-der-genehmigung",
+      "url": "/daten/allgemein/schluessel-art-der-genehmigung.html",
+      "kategorie": "genel",
+      "familie": "schluessel",
+      "datenfamilie": "schluessel",
+      "prioritaet": 999,
+      "titel": "Art der Genehmigung (Heilmittel) (§ 302 Schlüssel): Bedeutung des Werts B2",
+      "h1": "Art der Genehmigung (Heilmittel) (§ 302 Schlüssel): Bedeutung des Werts B2",
+      "abgleich_am": null,
+      "quellen": [
+        {
+          "volltext": "GKV-Spitzenverband, Technische Anlage 3 zu den Richtlinien nach § 302 SGB V (TP5), Schlüsselverzeichnisse, Abschnitt 8.1.17 (Schlüssel Art der Genehmigung), Version 21 (Stand 19.09.2025), gültig bis 31.01.2027. Hinweis: Ab 01.02.2027 gilt Version 22. Für Heilmittel sind die Werte in Version 22 nach unserem Abgleich unverändert",
+          "link": null
+        }
+      ],
+      "code": "ART_GENEHMIGUNG_HEILMITTEL"
+    },
+    "allgemein/schluessel-beleginformation": {
+      "slug": "allgemein/schluessel-beleginformation",
+      "url": "/daten/allgemein/schluessel-beleginformation.html",
+      "kategorie": "genel",
+      "familie": "schluessel",
+      "datenfamilie": "schluessel",
+      "prioritaet": 999,
+      "titel": "Beleginformation (§ 302 Schlüssel): Bedeutung der Werte 0–2",
+      "h1": "Beleginformation (§ 302 Schlüssel): Bedeutung der Werte 0–2",
+      "abgleich_am": null,
+      "quellen": [
+        {
+          "volltext": "GKV-Spitzenverband, Technische Anlage 3 zu den Richtlinien nach § 302 SGB V (TP5), Schlüsselverzeichnisse, Abschnitt 8.1.18 (Schlüssel Beleginformation), Version 21 (Stand 19.09.2025), gültig bis 31.01.2027. Hinweis: Ab 01.02.2027 gilt Version 22. Für Heilmittel sind die Werte in Version 22 nach unserem Abgleich unverändert",
+          "link": null
+        }
+      ],
+      "code": "BELEGINFORMATION"
+    },
+    "allgemein/schluessel-rechnungsart": {
+      "slug": "allgemein/schluessel-rechnungsart",
+      "url": "/daten/allgemein/schluessel-rechnungsart.html",
+      "kategorie": "genel",
+      "familie": "schluessel",
+      "datenfamilie": "schluessel",
+      "prioritaet": 999,
+      "titel": "Rechnungsart (§ 302 Schlüssel): Bedeutung der Werte 1–3",
+      "h1": "Rechnungsart (§ 302 Schlüssel): Bedeutung der Werte 1–3",
+      "abgleich_am": null,
+      "quellen": [
+        {
+          "volltext": "GKV-Spitzenverband, Technische Anlage 3 zu den Richtlinien nach § 302 SGB V (TP5), Schlüsselverzeichnisse, Abschnitt 8.1.4 (Rechnungsart), Version 21 (Stand 19.09.2025), gültig bis 31.01.2027. Hinweis: Ab 01.02.2027 gilt Version 22. Für Heilmittel sind die Werte in Version 22 nach unserem Abgleich unverändert",
+          "link": null
+        }
+      ],
+      "code": "RECHNUNGSART"
+    },
+    "allgemein/schluessel-summenstatus": {
+      "slug": "allgemein/schluessel-summenstatus",
+      "url": "/daten/allgemein/schluessel-summenstatus.html",
+      "kategorie": "genel",
+      "familie": "schluessel",
+      "datenfamilie": "schluessel",
+      "prioritaet": 999,
+      "titel": "Summenstatus (§ 302 Schlüssel): Bedeutung der Werte 00–99",
+      "h1": "Summenstatus (§ 302 Schlüssel): Bedeutung der Werte 00–99",
+      "abgleich_am": null,
+      "quellen": [
+        {
+          "volltext": "GKV-Spitzenverband, Technische Anlage 3 zu den Richtlinien nach § 302 SGB V (TP5), Schlüsselverzeichnisse, Abschnitt 8.1.6 (Summenstatus), Version 21 (Stand 19.09.2025), gültig bis 31.01.2027. Hinweis: Ab 01.02.2027 gilt Version 22. Für Heilmittel sind die Werte in Version 22 nach unserem Abgleich unverändert",
+          "link": null
+        }
+      ],
+      "code": "SUMMENSTATUS"
+    },
+    "allgemein/schluessel-tarifbereich": {
+      "slug": "allgemein/schluessel-tarifbereich",
+      "url": "/daten/allgemein/schluessel-tarifbereich.html",
+      "kategorie": "genel",
+      "familie": "schluessel",
+      "datenfamilie": "schluessel",
+      "prioritaet": 999,
+      "titel": "Tarifbereich (Tarifkennzeichen) (§ 302 Schlüssel): Bedeutung der Werte 00–25",
+      "h1": "Tarifbereich (Tarifkennzeichen) (§ 302 Schlüssel): Bedeutung der Werte 00–25",
+      "abgleich_am": null,
+      "quellen": [
+        {
+          "volltext": "GKV-Spitzenverband, Technische Anlage 3 zu den Richtlinien nach § 302 SGB V (TP5), Schlüsselverzeichnisse, Abschnitt 8.1.5.2 (Tarifkennzeichen (Tarifbereich, 1. und 2. Stelle)), Version 21 (Stand 19.09.2025), gültig bis 31.01.2027. Hinweis: Ab 01.02.2027 gilt Version 22. Für Heilmittel sind die Werte in Version 22 nach unserem Abgleich unverändert",
+          "link": null
+        }
+      ],
+      "code": "TARIFBEREICH"
+    },
+    "allgemein/schluessel-unfallkennzeichen": {
+      "slug": "allgemein/schluessel-unfallkennzeichen",
+      "url": "/daten/allgemein/schluessel-unfallkennzeichen.html",
+      "kategorie": "genel",
+      "familie": "schluessel",
+      "datenfamilie": "schluessel",
+      "prioritaet": 999,
+      "titel": "Unfallkennzeichen (§ 302 Schlüssel): Bedeutung der Werte 1–3",
+      "h1": "Unfallkennzeichen (§ 302 Schlüssel): Bedeutung der Werte 1–3",
+      "abgleich_am": null,
+      "quellen": [
+        {
+          "volltext": "GKV-Spitzenverband, Technische Anlage 3 zu den Richtlinien nach § 302 SGB V (TP5), Schlüsselverzeichnisse, Abschnitt 8.1.2 (Unfall/Sonstiges), Version 21 (Stand 19.09.2025), gültig bis 31.01.2027. Hinweis: Ab 01.02.2027 gilt Version 22. Für Heilmittel sind die Werte in Version 22 nach unserem Abgleich unverändert",
+          "link": null
+        }
+      ],
+      "code": "UNFALLKENNZEICHEN"
+    },
+    "allgemein/schluessel-verarbeitungskennzeichen": {
+      "slug": "allgemein/schluessel-verarbeitungskennzeichen",
+      "url": "/daten/allgemein/schluessel-verarbeitungskennzeichen.html",
+      "kategorie": "genel",
+      "familie": "schluessel",
+      "datenfamilie": "schluessel",
+      "prioritaet": 999,
+      "titel": "Verarbeitungskennzeichen (§ 302 Schlüssel): Bedeutung der Werte 01–10",
+      "h1": "Verarbeitungskennzeichen (§ 302 Schlüssel): Bedeutung der Werte 01–10",
+      "abgleich_am": null,
+      "quellen": [
+        {
+          "volltext": "GKV-Spitzenverband, Technische Anlage 3 zu den Richtlinien nach § 302 SGB V (TP5), Schlüsselverzeichnisse, Abschnitt 8.1.7 (Kennzeichen für die Weiterverarbeitung der Nachricht), Version 21 (Stand 19.09.2025), gültig bis 31.01.2027. Hinweis: Ab 01.02.2027 gilt Version 22. Für Heilmittel sind die Werte in Version 22 nach unserem Abgleich unverändert",
+          "link": null
+        }
+      ],
+      "code": "VERARBEITUNGSKENNZEICHEN"
+    },
+    "allgemein/schluessel-verordnungsart": {
+      "slug": "allgemein/schluessel-verordnungsart",
+      "url": "/daten/allgemein/schluessel-verordnungsart.html",
+      "kategorie": "genel",
+      "familie": "schluessel",
+      "datenfamilie": "schluessel",
+      "prioritaet": 999,
+      "titel": "Verordnungsart bei Heilmitteln (§ 302 Schlüssel): Bedeutung der Werte 03–05",
+      "h1": "Verordnungsart bei Heilmitteln (§ 302 Schlüssel): Bedeutung der Werte 03–05",
+      "abgleich_am": null,
+      "quellen": [
+        {
+          "volltext": "GKV-Spitzenverband, Technische Anlage 3 zu den Richtlinien nach § 302 SGB V (TP5), Schlüsselverzeichnisse, Abschnitt 8.1.12 (Kennzeichen Verordnungsart bei Heilmittel), Version 21 (Stand 19.09.2025), gültig bis 31.01.2027. Hinweis: Ab 01.02.2027 gilt Version 22. Für Heilmittel sind die Werte in Version 22 nach unserem Abgleich unverändert",
+          "link": null
+        }
+      ],
+      "code": "VERORDNUNGSART_HEILMITTEL"
+    },
+    "allgemein/schluessel-verordnungsbesonderheiten": {
+      "slug": "allgemein/schluessel-verordnungsbesonderheiten",
+      "url": "/daten/allgemein/schluessel-verordnungsbesonderheiten.html",
+      "kategorie": "genel",
+      "familie": "schluessel",
+      "datenfamilie": "schluessel",
+      "prioritaet": 999,
+      "titel": "Verordnungsbesonderheiten (§ 302 Schlüssel): Bedeutung der Werte 1–9",
+      "h1": "Verordnungsbesonderheiten (§ 302 Schlüssel): Bedeutung der Werte 1–9",
+      "abgleich_am": null,
+      "quellen": [
+        {
+          "volltext": "GKV-Spitzenverband, Technische Anlage 3 zu den Richtlinien nach § 302 SGB V (TP5), Schlüsselverzeichnisse, Abschnitt 8.1.11 (Kennzeichen Verordnungsbesonderheiten), Version 21 (Stand 19.09.2025), gültig bis 31.01.2027. Hinweis: Ab 01.02.2027 gilt Version 22. Für Heilmittel sind die Werte in Version 22 nach unserem Abgleich unverändert",
+          "link": null
+        }
+      ],
+      "code": "VERORDNUNGSBESONDERHEITEN"
     }
   }
 }
