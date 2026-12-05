@@ -55,3 +55,11 @@ Kayıt Coolify'a gitmez (6/6). Portal v1 = Stripe (5/5 görüş bildiren). Lisan
 
 ## Sert veto varsa
 guvenlik: lisans imza anahtarı ve müşteri/fatura kaydı Coolify'a konamaz → etrafından: anahtar merkezde (0600, şifreli offline yedek), kayıt Ops'ta.
+
+## Nachtrag (Kemal, 05.12.2026 öğleden sonra) — ödeme yolu: SEPA-Lastschrift, kutu için Stripe yok
+Almanya'da praxisler yazılımı faturayla ve SEPA-Lastschrift ile öder; satış birebir görüşmeyle yapılır. Kutu aboneliği **Stripe ile değil**, sipariş formundaki SEPA-Lastschriftmandat (Basislastschrift) + aylık fatura ile tahsil edilir. Sonuçlar:
+- "Para = Stripe" yerine **para = banka + muhasebe aracı** (fatura, SEPA dosyası). Gläubiger-ID, banka tahsilat anlaşması ve araç seçimi UG ile, Steuerberater'e sorulur (Şubat).
+- Portal v1 (Stripe portalı) düşer: faturalar e-postayla gider; paket değişimi telefon/e-posta → Ops'ta yeni lisans. Kutuda "Paket & Abo" + iletişim yeterli. Kendi portal yine backlog'da.
+- Ops'ta `stripe_subscription_id` gerekmez; `ops_customer_billing` SEPA mandat referansı ile çalışır. IBAN Ops'a yazılmaz (banka/muhasebe aracında kalır).
+- Lisans zinciri değişmez (merkez imzalar, Ops'tan elle verilir).
+- "Stripe ürünleri test modunda" adımı iptal; yerine sipariş formuna SEPA-Mandat bölümü + fatura şablonu (legal-de).
