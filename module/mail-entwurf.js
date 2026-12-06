@@ -41,8 +41,11 @@ export function mailEntwurfOeffnen(entwurf, win = globalThis) {
 
   const linkHref = mailtoLink(entwurf);
   if (typeof win.showHtmlModal === 'function' && doc?.getElementById?.('htmlModal')) {
+    // Aufrufer sitzen meist selbst in einem onConfirm von showHtmlModal, das danach
+    // den (gleichen) htmlModal schließt und die Knopf-Handler löscht. Ohne Aufschub
+    // wäre dieser Dialog sofort wieder zu.
     const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-    win.showHtmlModal({
+    const zeige = () => win.showHtmlModal({
       title: 'E-Mail senden (Browser / Mailprogramm)',
       confirmText: 'Im Mailprogramm öffnen',
       html: `
@@ -84,6 +87,7 @@ export function mailEntwurfOeffnen(entwurf, win = globalThis) {
         win.location.href = linkHref;
       },
     });
+    (win.setTimeout || setTimeout)(zeige, 0);
     return true;
   }
 
