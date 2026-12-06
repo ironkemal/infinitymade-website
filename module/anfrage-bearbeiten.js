@@ -333,7 +333,7 @@ export async function oeffneAnfrageBearbeiten(req) {
           initialMonth: initDt?.getMonth(),
           selectedDate: initialDate,
           selectedSlot: initialTime,
-          slotsHint: 'Klick auf eine Uhrzeit übernimmt den Terminvorschlag.',
+          slotsHint: 'Klick auf eine Uhrzeit übernimmt den Terminvorschlag. Jede andere Uhrzeit können Sie auch direkt in das Feld Uhrzeit eintragen.',
           emptySlotsText: 'Keine freien Zeiten an diesem Tag.',
           context: {
             showMonogram: true,
