@@ -3,9 +3,9 @@
 -- PURPOSE: Catalog definitions for enums, domains, composites, sequences, tables, constraints, and views.
 --
 -- ENVIRONMENT:        saas
--- LAST MIGRATION:     0140_anfrage_patient_praxisbindung
--- EXPORTED AT:        2026-12-01T20:38:16.000Z
--- ERZEUGT AM:         2026-12-01
+-- LAST MIGRATION:     0141_normalize_phone_vorwahl_null
+-- EXPORTED AT:        2026-12-06T13:09:36.000Z
+-- ERZEUGT AM:         2026-12-06
 -- POSTGRESQL VERSION: 17.6
 --
 -- COUNTS SUMMARY (SCOPE: schema-zaehler.js):
@@ -18,7 +18,7 @@
 --   triggers:            195
 --   indexes:             385
 --   auth_triggers:       1
---   publication_tables:  8
+--   publication_tables:  2
 --   extensions:          9
 --   rls_disabled_tables: 1
 --

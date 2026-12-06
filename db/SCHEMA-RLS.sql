@@ -3,9 +3,9 @@
 -- PURPOSE: Catalog definitions for RLS flags, policies, functions, procedures, triggers, indexes, and ACLs.
 --
 -- ENVIRONMENT:        saas
--- LAST MIGRATION:     0140_anfrage_patient_praxisbindung
--- EXPORTED AT:        2026-12-01T20:38:16.000Z
--- ERZEUGT AM:         2026-12-01
+-- LAST MIGRATION:     0141_normalize_phone_vorwahl_null
+-- EXPORTED AT:        2026-12-06T13:09:36.000Z
+-- ERZEUGT AM:         2026-12-06
 -- POSTGRESQL VERSION: 17.6
 --
 -- COUNTS SUMMARY (SCOPE: schema-zaehler.js):
@@ -18,7 +18,7 @@
 --   triggers:            195
 --   indexes:             385
 --   auth_triggers:       1
---   publication_tables:  8
+--   publication_tables:  2
 --   extensions:          9
 --   rls_disabled_tables: 1
 --
@@ -32,7 +32,7 @@
 -- ----------------------------------------------------------------------------
 -- PUBLICATIONS:
 --   Publication: "supabase_realtime" (all_tables: false, tables: [public.bookings])
---   Publication: "supabase_realtime_messages_publication" (all_tables: false, tables: [realtime.messages_2026_11_28, realtime.messages_2026_11_29, realtime.messages_2026_11_30, realtime.messages_2026_12_01, realtime.messages_2026_12_02, realtime.messages_2026_12_03, realtime.messages_2026_12_04])
+--   Publication: "supabase_realtime_messages_publication" (all_tables: false, tables: [realtime.messages])
 
 -- AUTH NON-INTERNAL TRIGGERS (OUTSIDE PUBLIC INVENTORY — REFERENCE ONLY):
 --   Trigger: "on_auth_user_created" ON auth."users" (enabled: O)
@@ -4616,9 +4616,19 @@ declare
   cleaned text;
 begin
   if p is null then return null; end if;
-  cleaned := regexp_replace(p, '[^0-9+]', '', 'g');
-  if cleaned like '+%' then return cleaned; end if;
-  if cleaned like '00%' then return '+' || substring(cleaned from 3); end if;
+  -- "(0)" / "( 0 )" ist die Verkehrsnull in Klammern und gehört nicht zur Nummer.
+  cleaned := regexp_replace(p, '\(\s*0\s*\)', '', 'g');
+  cleaned := regexp_replace(cleaned, '[^0-9+]', '', 'g');
+  if cleaned like '+%' then
+    -- "+49 0170…": nach der Landesvorwahl 49 steht nie eine 0.
+    if cleaned like '+490%' then return '+49' || substring(cleaned from 5); end if;
+    return cleaned;
+  end if;
+  if cleaned like '00%' then
+    cleaned := '+' || substring(cleaned from 3);
+    if cleaned like '+490%' then return '+49' || substring(cleaned from 5); end if;
+    return cleaned;
+  end if;
   if cleaned like '0%' then return '+49' || substring(cleaned from 2); end if;
   if length(cleaned) = 11 and cleaned like '49%' then return '+' || cleaned; end if;
   if length(cleaned) >= 10 then return '+' || cleaned; end if;

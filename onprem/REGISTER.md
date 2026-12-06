@@ -7277,3 +7277,12 @@ Yeni madde yok, mevcut maddelerde durum değişikliği yok.
 | **Kutuda ne olur** | Bugün hiçbir şey: Logo dosyası yalnız GEO veri sayfası üreticisi (`tools/`, kutuya gitmez) ve `preise_pruefen.mjs` tarafından okunuyor, `resolvePreis`/§302'ye bağlı değil. Risk ileride: Ergo/Logo faturası kurulup sync betiği Logo'yu da okuduğu gün, SaaS'ta betik koşar ama kutuya seed migration'ı gitmezse kutuda Logo katalog araması boş/eski kalır, hata vermez |
 | **Çözüm** | (1) Öneri, kod değişikliği `builder`'ın: kapıyı "yalnız `sync_heilmittel_katalog.js`'in import ettiği `*_positions.js` dosyaları" diye daralt (import listesini betikten oku); böylece Logo/Ergo için gereksiz bypass gerekmez, ama sync'e eklendiği an kapı otomatik devreye girer. (2) Ergo/Logo fatura işi (Melih) sync betiğine Logo'yu eklediği commit'te seed migration'ı **şart** — o görev kartına bu madde bağlanır. Kart numarası henüz yok: Ops kartı açılana kadar `offen` sayılır |
 | **Durum** | `geplant` (kapı daraltma önerisi Kemal/builder onayını bekliyor; sahip atanmadı, Ops kartı açılınca madde güncellenir) |
+
+### O-266 — `termine_je_patient` (0139) ve `normalize_phone` düzeltmesi + veri nakli (0141) (06.12.2026) 🟢 **GEÇER, KAYITLA**
+
+| Alan | |
+|---|---|
+| **Ne** | 0139: yeni `public.termine_je_patient` (SECURITY INVOKER, boş search_path, yalnız `authenticated`) — hasta listesi telefon numaralarını URL yerine POST ile gönderir. 0141: mevcut `normalize_phone()` gövdesi düzeltilir ("+49 (0)170…" → "+49170…") ve iki türev sütun (`leads.phone_normalized`, `bookings.customer_phone_normalized`) yeniden hesaplanır. |
+| **Tip** | B (şema) — dış çağrı, env, zamanlanmış iş, sabit adres YOK |
+| **Kutuda ne olur** | İkisi de zincirde (`migrate.js`), kutuya otomatik gider. Yeni kutuda tablolar boştur, nakil 0 satır; 20 satır üstünde 0141 kendini durdurur (koruma). Sayaçlar nötr: 0139 `fonksiyon` 157 (kayıtlı), 0141 yalnız CREATE OR REPLACE. |
+| **Durum** | SaaS'ta canlı: 0139 01.12.2026, 0141 06.12.2026 (1 hasta + 1 randevu nakledildi). Kutu kabulü ek adım gerektirmez. |
