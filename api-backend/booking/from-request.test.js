@@ -4,8 +4,8 @@ import { createBookingsFromRequestFactory } from './from-request.js';
 
 // Minimaler Supabase-Ersatz: merkt sich alle Inserts in bookings und liefert
 // vorgegebene Antworten fuer services.
-/** @param {{ duration?: number, insertError?: any }} [opt] */
-function fakeSupabase({ duration = 30, insertError = null } = {}) {
+/** @param {{ duration?: number, insertError?: any, sharing?: any }} [opt] */
+function fakeSupabase({ duration = 30, insertError = null, sharing = null } = {}) {
   /** @type {any[]} */
   const inserts = [];
   return {
@@ -29,6 +29,9 @@ function fakeSupabase({ duration = 30, insertError = null } = {}) {
             };
           },
         };
+      }
+      if (table === 'data_sharing_settings') {
+        return { select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: sharing }) }) }) };
       }
       throw new Error(`unerwartete Tabelle: ${table}`);
     },
@@ -344,6 +347,17 @@ test('Termin entsteht am Standort der Leistung (sonst lehnt der Trigger 23514 ab
   const create = createBookingsFromRequestFactory({ supabase: sb, berlinLocalToUTC, generateRecurringDates, getAvailableSlots: allSlotsFree });
   await create(baseRequest, 'owner-1', 'emp-1', 'Erika Muster');
   assert.equal(sb.inserts[0].business_id, 'biz-nord');
+});
+
+test('Leistungsteilung an: keine business_id, der Trigger bestimmt den Standort', async () => {
+  const sb = fakeSupabase({ sharing: { services: true } });
+  const orig = sb.from.bind(sb);
+  sb.from = (/** @type {string} */ t) => t === 'services'
+    ? { select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: { duration_minutes: 45, business_id: 'biz-nord' } }) }) }) }
+    : orig(t);
+  const create = createBookingsFromRequestFactory({ supabase: sb, berlinLocalToUTC, generateRecurringDates, getAvailableSlots: allSlotsFree });
+  await create(baseRequest, 'owner-1', 'emp-1', 'Erika Muster');
+  assert.equal('business_id' in sb.inserts[0], false);
 });
 
 test('Leistung ohne Standort: keine business_id in der Terminzeile', async () => {

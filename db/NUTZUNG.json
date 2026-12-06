@@ -6921,7 +6921,7 @@
     "vorlagen",
     "warteliste"
    ],
-   "sqlTreffer": 113,
+   "sqlTreffer": 114,
    "codeStumm": false
   },
   {
@@ -7695,7 +7695,7 @@
     "vorlagen",
     "warteliste"
    ],
-   "sqlTreffer": 90,
+   "sqlTreffer": 91,
    "codeStumm": false
   },
   {
@@ -8712,7 +8712,7 @@
     "api-backend/routes/dsgvo.js"
    ],
    "module": [],
-   "sqlTreffer": 50,
+   "sqlTreffer": 51,
    "codeStumm": false
   },
   {
@@ -8725,6 +8725,7 @@
    "dsgvoLoeschung": true,
    "dsgvoAnonymisiert": false,
    "erwaehnt": [
+    "api-backend/booking/from-request.test.js",
     "api-backend/dsgvo/klassifikation.js",
     "api-backend/dsgvo/loeschen.js",
     "tools/browser-probe/termin-anfrage-bis-liste-probe.mjs"
@@ -8756,6 +8757,7 @@
     }
    ],
    "dateien": [
+    "api-backend/booking/from-request.js",
     "dashboard.js"
    ],
    "module": [],
@@ -16575,7 +16577,7 @@
     "vorlagen",
     "warteliste"
    ],
-   "sqlTreffer": 41,
+   "sqlTreffer": 42,
    "codeStumm": false
   },
   {
@@ -18340,7 +18342,7 @@
     "vorlagen",
     "warteliste"
    ],
-   "sqlTreffer": 56,
+   "sqlTreffer": 57,
    "codeStumm": false
   },
   {
@@ -19343,7 +19345,7 @@
     "vorlagen",
     "warteliste"
    ],
-   "sqlTreffer": 48,
+   "sqlTreffer": 49,
    "codeStumm": false
   },
   {
@@ -23461,7 +23463,7 @@
   },
   {
    "name": "profiles",
-   "spalten": 93,
+   "spalten": 95,
    "fkRaus": [
     "auth.users",
     "profiles"
@@ -25582,7 +25584,7 @@
     "vorlagen",
     "warteliste"
    ],
-   "sqlTreffer": 368,
+   "sqlTreffer": 372,
    "codeStumm": false
   },
   {

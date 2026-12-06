@@ -39002,12 +39002,13 @@
    "lang": "js",
    "file": "api-backend/booking/from-request.js",
    "start": 26,
-   "end": 208,
-   "lines": 183,
+   "end": 214,
+   "lines": 189,
    "spiegelHinweis": null,
    "tables": [
     "bookings",
-    "services"
+    "services",
+    "data_sharing_settings"
    ],
    "rpcs": [],
    "writes": [
@@ -39099,8 +39100,8 @@
    "kind": "arrow",
    "lang": "js",
    "file": "api-backend/booking/from-request.js",
-   "start": 98,
-   "end": 101,
+   "start": 100,
+   "end": 103,
    "lines": 4,
    "spiegelHinweis": null,
    "tables": [],
@@ -39125,8 +39126,8 @@
    "kind": "arrow",
    "lang": "js",
    "file": "api-backend/booking/from-request.js",
-   "start": 102,
-   "end": 109,
+   "start": 104,
+   "end": 111,
    "lines": 8,
    "spiegelHinweis": null,
    "tables": [
@@ -419207,8 +419208,8 @@
        "name": "createBookingsFromRequestFactory",
        "file": "api-backend/booking/from-request.js",
        "start": 26,
-       "end": 208,
-       "lines": 183,
+       "end": 214,
+       "lines": 189,
        "writes": [
         "bookings:insert"
        ],
@@ -419218,8 +419219,8 @@
       {
        "name": "insertBooking",
        "file": "api-backend/booking/from-request.js",
-       "start": 102,
-       "end": 109,
+       "start": 104,
+       "end": 111,
        "lines": 8,
        "writes": [
         "bookings:insert"

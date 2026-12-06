@@ -3,18 +3,18 @@
 -- PURPOSE: Catalog definitions for RLS flags, policies, functions, procedures, triggers, indexes, and ACLs.
 --
 -- ENVIRONMENT:        saas
--- LAST MIGRATION:     0144_normalize_phone_klammer_null_ausland
--- EXPORTED AT:        2026-12-06T15:29:18.000Z
+-- LAST MIGRATION:     0146_approve_request_standort
+-- EXPORTED AT:        2026-12-06T15:38:44.000Z
 -- ERZEUGT AM:         2026-12-06
 -- POSTGRESQL VERSION: 17.6
 --
 -- COUNTS SUMMARY (SCOPE: schema-zaehler.js):
 --   public_tables:       111
---   table_columns:       1619
+--   table_columns:       1621
 --   view_columns:        37
 --   matview_columns:     0
 --   rls_policies:        200
---   functions:           168
+--   functions:           169
 --   triggers:            195
 --   indexes:             386
 --   auth_triggers:       1
@@ -2469,6 +2469,7 @@ DECLARE
   v_ids jsonb := '[]'::jsonb;
   v_service_id uuid;
   v_lead_id uuid;
+  v_business_id uuid;
 BEGIN
   IF p_actor_id IS DISTINCT FROM p_owner_id OR NOT EXISTS (
     SELECT 1 FROM public.profiles WHERE id = p_owner_id AND role = 'owner'
@@ -2519,9 +2520,17 @@ BEGIN
     ) THEN
       RAISE EXCEPTION 'Fremde Patientenakte' USING ERRCODE = '42501';
     END IF;
-    INSERT INTO public.bookings(user_id, owner_id, service_id, customer_name, start_time, end_time, status, lead_id)
+    -- 0146: optionaler Standort der Leistung. NULL = bisheriges Verhalten (Trigger
+    -- set_bookings_business_id_default wählt den Standort). Nur Standorte DIESER Praxis.
+    v_business_id := NULLIF(v_row->>'business_id', '')::uuid;
+    IF v_business_id IS NOT NULL AND NOT EXISTS (
+      SELECT 1 FROM public.businesses WHERE id = v_business_id AND owner_id = p_owner_id
+    ) THEN
+      RAISE EXCEPTION 'Fremder Standort' USING ERRCODE = '42501';
+    END IF;
+    INSERT INTO public.bookings(user_id, owner_id, service_id, customer_name, start_time, end_time, status, lead_id, business_id)
       VALUES (p_employee_id, p_owner_id, v_service_id, v_row->>'customer_name',
-        (v_row->>'start_time')::timestamptz, (v_row->>'end_time')::timestamptz, 'confirmed', v_lead_id)
+        (v_row->>'start_time')::timestamptz, (v_row->>'end_time')::timestamptz, 'confirmed', v_lead_id, v_business_id)
       RETURNING id INTO v_id;
     v_ids := v_ids || jsonb_build_array(v_id);
   END LOOP;
@@ -3324,6 +3333,94 @@ AS $function$
 $function$
 ;
 ALTER FUNCTION public.auth_tenant_id() OWNER TO postgres;
+
+CREATE OR REPLACE FUNCTION public.behandler_merkmal_setzen(p_owner uuid, p_konto uuid, p_wert boolean, p_limit integer)
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+DECLARE
+  aktuell boolean;
+  n integer;
+  aktiv_30 boolean;
+  ausgetreten boolean;
+BEGIN
+  IF p_wert IS NULL THEN
+    RAISE EXCEPTION 'KONTO_NICHT_ZUORDENBAR' USING ERRCODE = 'P0001';
+  END IF;
+
+  PERFORM pg_advisory_xact_lock(hashtext('mitarbeiter_' || p_owner::text));
+
+  SELECT ist_behandler INTO aktuell
+    FROM public.profiles
+   WHERE id = p_konto
+     AND (id = p_owner OR owner_id = p_owner)
+   FOR UPDATE;
+
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'KONTO_NICHT_ZUORDENBAR' USING ERRCODE = 'P0001';
+  END IF;
+
+  IF p_konto = p_owner AND p_wert IS FALSE THEN
+    RAISE EXCEPTION 'OWNER_IMMER_BEHANDLER' USING ERRCODE = 'P0001';
+  END IF;
+
+  IF aktuell IS NOT DISTINCT FROM p_wert THEN
+    RETURN;
+  END IF;
+
+  IF p_wert THEN
+    -- Neue:r Behandler:in: zählt gegen die Grenze (Inhaber:in eingeschlossen, is_active darf NULL sein).
+    SELECT count(*) INTO n
+      FROM public.profiles
+     WHERE (id = p_owner OR owner_id = p_owner)
+       AND ist_behandler
+       AND is_active IS NOT FALSE
+       AND id <> p_konto;
+
+    IF p_limit IS NOT NULL AND n >= p_limit THEN
+      RAISE EXCEPTION 'PLAN_LIMIT' USING ERRCODE = 'P0001';
+    END IF;
+  ELSE
+    -- Behandler -> Empfang: nur ohne Behandlungsaktivität in den letzten 30 Tagen
+    -- (verhindert Rollen-Pingpong vor der Lizenzprüfung) oder nach eingetragenem Austritt.
+    SELECT EXISTS (
+             SELECT 1 FROM public.mitarbeiter_anstellung
+              WHERE employee_id = p_konto AND austritt_am IS NOT NULL AND austritt_am <= CURRENT_DATE)
+      INTO ausgetreten;
+
+    IF NOT ausgetreten THEN
+      SELECT EXISTS (SELECT 1 FROM public.bookings
+                      WHERE user_id = p_konto
+                        AND start_time >= now() - interval '30 days' AND start_time <= now())
+          OR EXISTS (SELECT 1 FROM public.podologie_behandlungen
+                      WHERE employee_id = p_konto
+                        AND behandlungsdatum >= CURRENT_DATE - 30)
+          OR EXISTS (SELECT 1 FROM public.physio_befunde
+                      WHERE therapeut_id = p_konto
+                        AND befund_datum >= CURRENT_DATE - 30)
+        INTO aktiv_30;
+
+      IF aktiv_30 THEN
+        RAISE EXCEPTION 'BEHANDLER_COOLDOWN' USING ERRCODE = 'P0001';
+      END IF;
+    END IF;
+  END IF;
+
+  UPDATE public.profiles
+     SET ist_behandler = p_wert,
+         ist_behandler_geaendert_am = now()
+   WHERE id = p_konto;
+
+  INSERT INTO public.data_access_log (user_id, owner_id, method, path, resource, resource_id, action, metadata)
+  VALUES (p_owner, p_owner, 'RPC', 'behandler_merkmal_setzen', 'profiles', p_konto::text,
+          CASE WHEN p_wert THEN 'behandler_ja' ELSE 'behandler_nein' END,
+          jsonb_build_object('vorher', aktuell, 'nachher', p_wert));
+END;
+$function$
+;
+ALTER FUNCTION public.behandler_merkmal_setzen(p_owner uuid, p_konto uuid, p_wert boolean, p_limit integer) OWNER TO postgres;
 
 CREATE OR REPLACE FUNCTION public.belegliste_storno_pruefen()
  RETURNS trigger
@@ -6295,6 +6392,8 @@ BEGIN
   OR NEW.activated_at                 IS DISTINCT FROM OLD.activated_at
   OR NEW.deletion_scheduled_at        IS DISTINCT FROM OLD.deletion_scheduled_at
   OR NEW.dta_pro_subscription_item_id IS DISTINCT FROM OLD.dta_pro_subscription_item_id
+  OR NEW.ist_behandler                IS DISTINCT FROM OLD.ist_behandler
+  OR NEW.ist_behandler_geaendert_am   IS DISTINCT FROM OLD.ist_behandler_geaendert_am
   THEN
     RAISE EXCEPTION 'Diese Profilfelder können nur serverseitig geändert werden.'
       USING ERRCODE = '42501';
@@ -9987,6 +10086,8 @@ CREATE INDEX idx_zuzahlung_korrekturen_verordnung ON zuzahlung_korrekturen USING
 -- ACL: type=FUNCTION schema=public object=auth_tenant_id() column=- grantee=postgres privilege=EXECUTE grantor=postgres grantable=NO
 -- ACL: type=FUNCTION schema=public object=auth_tenant_id() column=- grantee=PUBLIC privilege=EXECUTE grantor=postgres grantable=NO
 -- ACL: type=FUNCTION schema=public object=auth_tenant_id() column=- grantee=service_role privilege=EXECUTE grantor=postgres grantable=NO
+-- ACL: type=FUNCTION schema=public object=behandler_merkmal_setzen(p_owner uuid, p_konto uuid, p_wert boo column=- grantee=postgres privilege=EXECUTE grantor=postgres grantable=NO
+-- ACL: type=FUNCTION schema=public object=behandler_merkmal_setzen(p_owner uuid, p_konto uuid, p_wert boo column=- grantee=service_role privilege=EXECUTE grantor=postgres grantable=NO
 -- ACL: type=FUNCTION schema=public object=belegliste_storno_pruefen() column=- grantee=postgres privilege=EXECUTE grantor=postgres grantable=NO
 -- ACL: type=FUNCTION schema=public object=belegliste_storno_pruefen() column=- grantee=service_role privilege=EXECUTE grantor=postgres grantable=NO
 -- ACL: type=FUNCTION schema=public object=booking_gruppe_raum_nachziehen() column=- grantee=postgres privilege=EXECUTE grantor=postgres grantable=NO

@@ -90,9 +90,11 @@ export function createBookingsFromRequestFactory({
     const plannedRows = [];
     // Patientenakte (lead-aus-anfrage.js) an jeden Termin — ohne sie fehlte der
     // Patient unter „Patienten" (canli-test 21.10.2026). NULL bleibt erlaubt.
-    // Standort der Leistung: Ohne business_id legt der DB-Trigger den Termin auf den Standard-
-    // Standort. Gehört die Leistung zu einem anderen Standort, lehnt 23514 den Termin ab
-    // („Leistung gehört nicht zum Standort“ — Live 06.12.2026, Standort Nord).
+    // Standort der Leistung: Ohne business_id legt der DB-Trigger den Termin auf den Standort des
+    // Therapeuten bzw. den Standard-Standort. Gehört die Leistung zu einem anderen Standort, lehnt
+    // 23514 den Termin ab („Leistung gehört nicht zum Standort“ — Live 06.12.2026, Standort Nord).
+    // Nur ohne Leistungsteilung (data_sharing_settings.services): mit Teilung gilt weiter der
+    // Standort des Therapeuten (db-ustasi 06.12.2026).
     /** @type {string | null} */
     let leistungStandort = null;
     const mitAkte = (/** @type {any} */ row) => {
@@ -113,7 +115,11 @@ export function createBookingsFromRequestFactory({
         .select('duration_minutes, business_id').eq('id', bookReq.service_id).maybeSingle();
       if (options.commit && (serviceError || !svc)) throw serviceError || new Error('Leistung nicht gefunden');
       if (svc?.duration_minutes) duration = svc.duration_minutes;
-      leistungStandort = svc?.business_id || null;
+      if (svc?.business_id) {
+        const { data: teilung } = await supabase.from('data_sharing_settings')
+          .select('services').eq('owner_id', ownerId).maybeSingle();
+        if (teilung?.services !== true) leistungStandort = svc.business_id;
+      }
     }
 
     const hatWunschzeit = Boolean(bookReq.preferred_date && bookReq.preferred_time);

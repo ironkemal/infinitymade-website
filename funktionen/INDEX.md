@@ -106,8 +106,8 @@ Bu bir suçlama listesi değil, **inceleme kuyruğu**. Projede bilinçli katmanl
 - `cancelRequestBookings()` — [api-backend/booking/cancel-request.js:7](api-backend/booking/cancel-request.js#L7-L20) · 14 satır · bookings:update
 
 **Yol 2 — `createBookingsFromRequestFactory()`** · Ekran: _UI yolu çözülemedi_
-- `createBookingsFromRequestFactory()` — [api-backend/booking/from-request.js:26](api-backend/booking/from-request.js#L26-L208) · 183 satır · bookings:insert
-- `insertBooking()` — [api-backend/booking/from-request.js:102](api-backend/booking/from-request.js#L102-L109) · 8 satır · bookings:insert
+- `createBookingsFromRequestFactory()` — [api-backend/booking/from-request.js:26](api-backend/booking/from-request.js#L26-L214) · 189 satır · bookings:insert
+- `insertBooking()` — [api-backend/booking/from-request.js:104](api-backend/booking/from-request.js#L104-L111) · 8 satır · bookings:insert
 
 **Yol 3 — `kontoLoeschenIntern()`** · Ekran: _UI yolu çözülemedi_
 - `kontoLoeschenIntern()` — [api-backend/dsgvo/loeschen.js:113](api-backend/dsgvo/loeschen.js#L113-L840) · 728 satır · bookings:delete

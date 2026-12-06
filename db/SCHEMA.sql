@@ -3,18 +3,18 @@
 -- PURPOSE: Catalog definitions for enums, domains, composites, sequences, tables, constraints, and views.
 --
 -- ENVIRONMENT:        saas
--- LAST MIGRATION:     0144_normalize_phone_klammer_null_ausland
--- EXPORTED AT:        2026-12-06T15:29:18.000Z
+-- LAST MIGRATION:     0146_approve_request_standort
+-- EXPORTED AT:        2026-12-06T15:38:44.000Z
 -- ERZEUGT AM:         2026-12-06
 -- POSTGRESQL VERSION: 17.6
 --
 -- COUNTS SUMMARY (SCOPE: schema-zaehler.js):
 --   public_tables:       111
---   table_columns:       1619
+--   table_columns:       1621
 --   view_columns:        37
 --   matview_columns:     0
 --   rls_policies:        200
---   functions:           168
+--   functions:           169
 --   triggers:            195
 --   indexes:             386
 --   auth_triggers:       1
@@ -3645,7 +3645,9 @@ CREATE TABLE public.profiles (
   datev_einstellungen jsonb DEFAULT '{}'::jsonb NOT NULL,
   fax_mail_muster text,
   physio_source_revision bigint DEFAULT 0 NOT NULL,
-  mail_signatur_einstellungen jsonb DEFAULT '{"vorlagen": [], "standard_id": ""}'::jsonb NOT NULL
+  mail_signatur_einstellungen jsonb DEFAULT '{"vorlagen": [], "standard_id": ""}'::jsonb NOT NULL,
+  ist_behandler boolean DEFAULT true NOT NULL,
+  ist_behandler_geaendert_am timestamp with time zone
 );
 --   FK id -> auth.users(id)
 --   FK owner_id -> profiles(id)
@@ -3666,6 +3668,8 @@ COMMENT ON COLUMN public.profiles.praxis_datenschutz_url IS 'Datenschutzerkläru
 COMMENT ON COLUMN public.profiles.datev_einstellungen IS 'DATEV-EXTF-Kopf + Erlöskonten: {beraternummer, mandantennummer, wj_beginn (MM-TT), sachkontenlaenge, kontenrahmen (SKR03|SKR04), erloeskonten:{gkv,privat,selbstzahler,bg,zuzahlung,ausfall}, gkv_geldkonto}. Leer = Export verweigert mit Hinweis. Form und Standardwerte in module/datev-einstellungen.js.';
 COMMENT ON COLUMN public.profiles.fax_mail_muster IS 'Fax-to-Mail Adressmuster mit genau einem {nummer}-Platzhalter vor dem @ (O-231).';
 COMMENT ON COLUMN public.profiles.mail_signatur_einstellungen IS 'Strukturierte Mail-Fußzeilenvorlagen der Praxis: vorlagen[] und standard_id. Kein HTML; bestehende Owner-Profil-RLS.';
+COMMENT ON COLUMN public.profiles.ist_behandler IS 'Zählt als Behandler:in für das Lizenzlimit (O-33). false = Empfang/Verwaltung. Änderung nur über behandler_merkmal_setzen().';
+COMMENT ON COLUMN public.profiles.ist_behandler_geaendert_am IS 'Zeitpunkt der letzten Änderung von ist_behandler (Cooldown-Anker, 30 Tage).';
 
 ALTER TABLE ONLY public.profiles
   ADD CONSTRAINT profiles_anrede_check CHECK (anrede = ANY (ARRAY['Herr'::text, 'Frau'::text, 'Divers'::text]));
