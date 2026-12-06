@@ -3,7 +3,7 @@
 // Regeln sind deckungsgleich mit:
 //   - module/patient-pflichtfelder.js (`normalisiereTelefon`)
 //   - widget/booking-widget.logic.js (`validateContact`)
-//   - db/entwuerfe/b1_telefon_normalisierung_altdaten.sql (`public.normalize_phone`)
+//   - api-backend/db/migrations/0144_normalize_phone_klammer_null_ausland.sql (`public.normalize_phone`)
 //
 // Ziel:
 //   - Deutsche und internationale Nummern kanonisch auf E.164-ähnliches Format

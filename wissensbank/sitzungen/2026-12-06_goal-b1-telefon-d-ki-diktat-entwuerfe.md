@@ -54,8 +54,17 @@ tags: [sitzung, sicherheit, b1, ki, diktat, telefon, bekci, entwuerfe, live-chec
 - `npm run probe`: **28/28 Playwright-Probes grün** (gegen `dev_server.cjs`)
 - Gates: `check-dashboard-size.sh` (`17.131 → 17.122`), `check-onprem.sh`, `check-select-spalten.mjs`, `check-namen.sh`, `check-secrets.sh`, `funktionskarte.mjs --check` (`6.601` Funktionen / `815` Dateien) alle grün.
 
-## 7. Offen (extern / wartet auf GO)
+## 7. Nachtrag nach Push-GO & SQL-GO (06.12.2026)
 
-- **Push & Live-Deploy** der lokalen Commits (inkl. `0aae5448`, `15099761`, Doku-Commit sowie zweier vorgefundener lokaler Commits) — wartet auf Push-GO.
-- **Live-SQL (GO erforderlich):** `db/entwuerfe/b1_telefon_normalisierung_altdaten.sql`, `db/entwuerfe/ausfall_melden_additiv.sql`, `db/entwuerfe/0133_time_offs_rls_schliessen.sql` (erst nach `:stable`-Rollout).
-- **Extern:** `CLAUDE_CODE_OAUTH_TOKEN` in GitHub Secrets prüfen (Bekçi `anlat`), ITSG-Zertifikatsantrag `590537440` + AZE-`03/03`-Testversand, DAS-Rückfragen, Kemals Freigabe `20261201-kostentraeger-1` → `0135`/`dfu_email` in `ZINCIR`, Hardware-/Box-Abnahmen (`O-187`/`O-220`/`O-244`/`O-254`/`O-259`).
+- **Push & CI grün:** Alle drei `/goal`-Commits (`91bc4217`, `459660cf`, `1718fb39`) wurden auf `origin/main` gepusht; Frontend- und `calendar-api`-Images liefen grün durch (`app.praxura.de/dashboard.html` HTTP `200`, `POST n8n.infinitymade.de/api/booking/create` mit ungültiger Telefonnummer HTTP `400`).
+- **Live-SQL `0142` & `0143` angewandt (SaaS `njvuclullotbksskpwgk`):**
+  - `0142` (`20261206131600`, `normalize_phone` + `handy_normalized`-Trigger; im Nachtest durch `0144_normalize_phone_klammer_null_ausland.sql` ergänzt).
+  - `0143_ausfall_melden_additiv.sql` (`20261206131601`, additiv mit `REVOKE ALL` inkl. `service_role` bis Stufe 2; in `992319c1` in `api-backend/db/migrations/` aufgenommen).
+- **On-Prem-Zählerkorrektur & Entwurfs-Bereinigung:**
+  - `api-backend/db/erwartete-zaehler.json`: fehlendes Delta von `0143` auf Stand `0147` nachgezogen (`fonksiyon: 162 → 163`, `index: 364 → 365`, `_hinweis_0143` ergänzt; stimmt exakt mit SaaS-Katalog-Delta `0140 → 0147` überein).
+  - Übernommene Entwürfe `db/entwuerfe/b1_telefon_normalisierung_altdaten.sql` und `db/entwuerfe/ausfall_melden_additiv.sql` entfernt; Verweise in `api-backend/lib/telefon.js`, `api-backend/db/tests/ausfall-melden-und-rls.test.sql` und `db/entwuerfe/0133_time_offs_rls_schliessen.sql` (nächster freier Slot ab `0148`) nachgezogen.
+
+## 8. Weiterhin offen (extern / Konsey-Voraussetzungen)
+
+- **Live-SQL Stufe 2 (blockiert durch Konsey-Voraussetzungen):** `db/entwuerfe/0133_time_offs_rls_schliessen.sql` darf erst nach `:stable`-Rollout von Frontend+API, 72 h Soak, `O-222` und Altzeilenprüfung mit GO live angewandt werden.
+- **Extern:** `CLAUDE_CODE_OAUTH_TOKEN` in GitHub Secrets prüfen (Bekçi `anlat`), Supabase-Dashboard-Auth-Einstellungen (`Secure password change`, `password_min_length`, Leaked-Password-Schutz), ITSG-Zertifikatsantrag `590537440` + AZE-`03/03`-Testversand, DAS-Rückfragen, Kemals Freigabe `20261201-kostentraeger-1` → `0135`/`dfu_email` in `ZINCIR`, Hardware-/Box-Abnahmen (`O-187`/`O-220`/`O-244`/`O-254`/`O-259`).

@@ -1,6 +1,6 @@
 -- Konsey 29.11.2026: Ausfall melden (additiv) + time_offs RLS-Schließung.
--- Läuft gegen Wegwerf-PostgreSQL 17 nach vollständiger Migrationskette 0000..0138
--- + db/entwuerfe/ausfall_melden_additiv.sql + db/entwuerfe/0133_time_offs_rls_schliessen.sql.
+-- Läuft gegen Wegwerf-PostgreSQL 17 nach vollständiger Migrationskette 0000..0143
+-- (enthält 0143_ausfall_melden_additiv.sql) + db/entwuerfe/0133_time_offs_rls_schliessen.sql.
 -- Synthetische Testdaten; alles wird per ROLLBACK zurückgerollt.
 \set ON_ERROR_STOP on
 BEGIN;
