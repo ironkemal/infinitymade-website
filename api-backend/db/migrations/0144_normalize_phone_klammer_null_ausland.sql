@@ -1,4 +1,5 @@
--- 0144_normalize_phone_klammer_null_ausland.sql  (ENTWURF, nicht in der Kette, nicht angewandt)
+-- 0144_normalize_phone_klammer_null_ausland.sql
+-- SaaS: angewandt 06.12.2026 (Management-API, Melih-GO)
 -- Befund B1, Nachtest 06.12.2026: 0142 entfernte "(0)" nur noch nach +49 (gleicher Fehler wie telefon.js).
 --   "+44 (0)20 7946 0000" -> "+4402079460000", "+43 (0) 660 1234567" -> "+4306601234567" (0141 hatte beides richtig).
 -- Jetzt: "(0)" entfaellt hinter JEDER Landesvorwahl (nur internationale Schreibweise); andere Nullen bleiben

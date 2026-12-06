@@ -3,8 +3,8 @@
 -- PURPOSE: Catalog definitions for RLS flags, policies, functions, procedures, triggers, indexes, and ACLs.
 --
 -- ENVIRONMENT:        saas
--- LAST MIGRATION:     0142_normalize_phone_handy_trigger
--- EXPORTED AT:        2026-12-06T14:20:40.000Z
+-- LAST MIGRATION:     0144_normalize_phone_klammer_null_ausland
+-- EXPORTED AT:        2026-12-06T15:29:18.000Z
 -- ERZEUGT AM:         2026-12-06
 -- POSTGRESQL VERSION: 17.6
 --
@@ -4843,6 +4843,11 @@ BEGIN
   IF trimmed = '' THEN RETURN NULL; END IF;
   has_plus := left(trimmed, 1) = '+';
   digits := regexp_replace(trimmed, '[^0-9]', '', 'g');
+  -- "(0)" in Klammern ist die optionale Verkehrsnull hinter einer Landesvorwahl (+44 (0)20, +43 (0) 660, +49 (0)170)
+  -- und gehoert nicht zur Nummer. Nur bei internationaler Schreibweise entfernen; national bleibt die 0 die Vorwahl-Null.
+  IF has_plus OR digits LIKE '00%' THEN
+    digits := regexp_replace(regexp_replace(trimmed, '\(\s*0\s*\)', '', 'g'), '[^0-9]', '', 'g');
+  END IF;
   IF digits = '' THEN RETURN NULL; END IF;
 
   IF has_plus THEN

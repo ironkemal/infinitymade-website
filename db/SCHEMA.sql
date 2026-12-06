@@ -3,8 +3,8 @@
 -- PURPOSE: Catalog definitions for enums, domains, composites, sequences, tables, constraints, and views.
 --
 -- ENVIRONMENT:        saas
--- LAST MIGRATION:     0142_normalize_phone_handy_trigger
--- EXPORTED AT:        2026-12-06T14:20:40.000Z
+-- LAST MIGRATION:     0144_normalize_phone_klammer_null_ausland
+-- EXPORTED AT:        2026-12-06T15:29:18.000Z
 -- ERZEUGT AM:         2026-12-06
 -- POSTGRESQL VERSION: 17.6
 --
