@@ -199,7 +199,7 @@ test('8. pruefeDateien ueberspringt 0000_baseline.sql', () => {
   assert.deepEqual(bulgular, []);
 });
 
-test('9. Listenstruktur: AUSNAHMEN (7), PROTECTED (48) und BEKANNTE_ALTLASTEN (6) mit Begruendung', () => {
+test('9. Listenstruktur: AUSNAHMEN (7), PROTECTED (49) und BEKANNTE_ALTLASTEN (6) mit Begruendung', () => {
   // AUSNAHMEN: genau 6 oeffentliche RPCs (get_my_permissions ist seit langem INVOKER)
   assert.equal(AUSNAHMEN.length, 7);
   const erwarteteAusnahmen = [
@@ -218,7 +218,7 @@ test('9. Listenstruktur: AUSNAHMEN (7), PROTECTED (48) und BEKANNTE_ALTLASTEN (6
   }
 
   // 29 bestehende Funktionen + drei interne Raumtrigger aus 0104.
-  assert.equal(PROTECTED.length, 48); // +13 Physio-Publikation 0113 (07.11.2026), +2 Praxisbindung 0140 (01.12.2026)
+  assert.equal(PROTECTED.length, 49); // +1 Behandler-Merkmal 0145 (06.12.2026), +13 Physio-Publikation 0113 (07.11.2026), +2 Praxisbindung 0140 (01.12.2026)
   const erwarteteProtected = [
     'booking_raum_automatisch',
     'booking_leistung_raum_nachpruefen',

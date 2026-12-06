@@ -7286,3 +7286,13 @@ Yeni madde yok, mevcut maddelerde durum değişikliği yok.
 | **Tip** | B (şema) — dış çağrı, env, zamanlanmış iş, sabit adres YOK |
 | **Kutuda ne olur** | İkisi de zincirde (`migrate.js`), kutuya otomatik gider. Yeni kutuda tablolar boştur, nakil 0 satır; 20 satır üstünde 0141 kendini durdurur (koruma). Sayaçlar nötr: 0139 `fonksiyon` 157 (kayıtlı), 0141 yalnız CREATE OR REPLACE. |
 | **Durum** | SaaS'ta canlı: 0139 01.12.2026, 0141 06.12.2026 (1 hasta + 1 randevu nakledildi), 0142 06.12.2026 (0 satır), 0144 06.12.2026 (0 satır; "(0)" artık her ülke kodunun ardından düşer, +44/+43). Kutu kabulü ek adım gerektirmez. |
+
+### O-267 — Behandler-Merkmal `profiles.ist_behandler` + RPC `behandler_merkmal_setzen` (0145, O-33 Umsetzung Schritt 1) (06.12.2026) 🟢 **GEÇER, KAYITLA**
+
+| Alan | |
+|---|---|
+| **Ne** | 0145: `profiles.ist_behandler boolean NOT NULL DEFAULT true` + `ist_behandler_geaendert_am`; Sperrtrigger `profiles_privilegierte_spalten_schuetzen` um beide Spalten erweitert (CREATE OR REPLACE, 0053/0091 unberührt); RPC `behandler_merkmal_setzen` (SECURITY DEFINER, yalnız `service_role`; Limit `p_limit` kommt vom Backend, nie vom Client; 30-Tage-Cooldown; Inhaber immer Behandler; Audit `data_access_log`). Noch KEIN Lizenzlimit (Schritt 3: `entitlements`, `box_lizenz_status`, Trigger). |
+| **Tip** | B (şema) — dış çağrı, env, zamanlanmış iş, sabit adres YOK |
+| **SaaS ve kutu** | Beide (G7): gemeinsame Routen lesen die Spalte; ohne `box_lizenz_status`-Zeile ändert sich im SaaS nichts. Nicht box-only (onprem-Hüküm 06.12.2026). |
+| **Kutuda ne olur** | Zincirde (`migrate.js`), kutuya otomatik gider; Bestandskonten bleiben `true` (niemand wird gesperrt). Sayaç: `fonksiyon` 159→160 (nachgerechnet, nicht neu gemessen). |
+| **Durum** | SaaS'ta canlı 06.12.2026 (Ledger `20261206153504`, 27/27 Profil `true`, EXECUTE nur `service_role`). Lokal in Wegwerf-Postgres 12 Fälle geprüft. Offen: Limit-Durchsetzung, `GET /entitlements`, Lizenzprüfer, Rechte-Trennung Empfang (Schritte 2–6 des Plans). |

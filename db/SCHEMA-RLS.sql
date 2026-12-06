@@ -4,7 +4,7 @@
 --
 -- ENVIRONMENT:        saas
 -- LAST MIGRATION:     0146_approve_request_standort
--- EXPORTED AT:        2026-12-06T15:38:44.000Z
+-- EXPORTED AT:        2026-12-06T16:00:06.000Z
 -- ERZEUGT AM:         2026-12-06
 -- POSTGRESQL VERSION: 17.6
 --
