@@ -1303,9 +1303,12 @@ kapı unutmaz ama düşünmez.
 ### O-33 — On-prem'de "çalışan sayısı / limit" kavramı tanımsız 🔁 **06.12.2026 yeniden açıldı ve kararı değişti**
 
 > **Yeni karar (Kemal, 06.12.2026)** — 13.09 kararı (a) kalkar. Konsey 05.12 (`konsey/tutanak/2026-12-05-musteri-lisans-portal-sunucu.md`)
-> ön şartı karşılandı. Paket farkı artık **hesap sayısı** üzerinden de var: lisansta `max_behandler`;
-> **sayılan = kutudaki bütün kullanıcı hesapları** (owner, Behandler, resepsiyon — hepsi). Ayrı Behandler
-> bayrağı gerekmez; sayaç = aktif hesap sayısı. Sınırda yalnız **yeni hesap açma** durur; var olan
+> ön şartı karşılandı. Paket farkı artık **Behandler sayısı** üzerinden de var: lisansta `max_behandler`.
+> **Sayılan = hastaya bakan herkes (owner dahil); Empfang/Verwaltung sayılmaz** — sektör standardı
+> (Therapeut başına fiyat, ör. tinana „Empfang und Verwaltung kostenlos, Benutzer ohne Kalender inklusive")
+> ve sitedeki söz („Gezählt werden nur Behandlerinnen und Behandler"). Aynı gün önce „bütün hesaplar"
+> denmişti, site ve sektörle çeliştiği için Kemal geri aldı. Ücretsiz Empfang hesabının Behandler yerine
+> kullanılmasını engellemek ürün işidir (Melih'e iletildi). Sınırda yalnız **yeni Behandler** durur; var olan
 > hesaplar, veri, okuma, export asla kilitlenmez. Sayı kutudan çıkmaz (G4). Arayüz sözleşmesi:
 > `api-backend/merkez-istemci/LIZENZ-VERTRAG.md`. Aşağıdaki tablo 13.09 kaydıdır, tarihçe için kalır.
 
