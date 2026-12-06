@@ -3,20 +3,20 @@
 -- PURPOSE: Catalog definitions for enums, domains, composites, sequences, tables, constraints, and views.
 --
 -- ENVIRONMENT:        saas
--- LAST MIGRATION:     0146_approve_request_standort
--- EXPORTED AT:        2026-12-06T16:00:06.000Z
+-- LAST MIGRATION:     20261206183459 0147_behandler_grenze
+-- EXPORTED AT:        2026-12-06T18:35:17.136Z
 -- ERZEUGT AM:         2026-12-06
 -- POSTGRESQL VERSION: 17.6
 --
 -- COUNTS SUMMARY (SCOPE: schema-zaehler.js):
---   public_tables:       111
---   table_columns:       1621
+--   public_tables:       112
+--   table_columns:       1628
 --   view_columns:        37
 --   matview_columns:     0
 --   rls_policies:        200
---   functions:           169
---   triggers:            195
---   indexes:             386
+--   functions:           171
+--   triggers:            196
+--   indexes:             387
 --   auth_triggers:       1
 --   publication_tables:  2
 --   extensions:          9
@@ -1265,6 +1265,33 @@ ALTER TABLE ONLY public.bookings
 
 ALTER TABLE ONLY public.bookings
   ADD CONSTRAINT no_overlapping_bookings EXCLUDE USING gist (user_id WITH =, tstzrange(start_time, end_time, '[)'::text) WITH &&) WHERE (status = 'confirmed'::text AND group_parent_id IS NULL);
+
+CREATE TABLE public.box_lizenz_status (
+  id boolean DEFAULT true NOT NULL,
+  paket text NOT NULL,
+  max_behandler integer NOT NULL,
+  max_standorte integer DEFAULT 1 NOT NULL,
+  modus text DEFAULT 'voll'::text NOT NULL,
+  lizenz_nr bigint DEFAULT 0 NOT NULL,
+  aktualisiert_am timestamp with time zone DEFAULT now() NOT NULL
+);
+ALTER TABLE ONLY public.box_lizenz_status OWNER TO postgres;
+COMMENT ON TABLE public.box_lizenz_status IS 'Box-Lizenzstand fuer den DB-Trigger (O-33). Eine Zeile, nur Backend schreibt. Keine Zeile = keine Grenze (Box ohne Lizenz, SaaS).';
+
+ALTER TABLE ONLY public.box_lizenz_status
+  ADD CONSTRAINT box_lizenz_status_id_check CHECK (id);
+
+ALTER TABLE ONLY public.box_lizenz_status
+  ADD CONSTRAINT box_lizenz_status_max_behandler_check CHECK (max_behandler >= 1);
+
+ALTER TABLE ONLY public.box_lizenz_status
+  ADD CONSTRAINT box_lizenz_status_max_standorte_check CHECK (max_standorte >= 1);
+
+ALTER TABLE ONLY public.box_lizenz_status
+  ADD CONSTRAINT box_lizenz_status_modus_check CHECK (modus = ANY (ARRAY['voll'::text, 'toleranz'::text, 'ohne_neue'::text, 'nur_lesen'::text]));
+
+ALTER TABLE ONLY public.box_lizenz_status
+  ADD CONSTRAINT box_lizenz_status_pkey PRIMARY KEY (id);
 
 CREATE TABLE public.breaks (
   id uuid DEFAULT gen_random_uuid() NOT NULL,

@@ -3,7 +3,7 @@
 > Üretim: 2026-12-06 · `node tools/funktionskarte.mjs`
 > **Elle düzenleme.** Script üretir; fonksiyon eklendiğinde "harita güncelle" ile tazelenir.
 
-**6651 fonksiyon** (6520 JS · 104 bash · 27 ps1) · 826 dosya · 43 sidebar modülü
+**6653 fonksiyon** (6522 JS · 104 bash · 27 ps1) · 826 dosya · 43 sidebar modülü
 
 ## Kopya adayları — aynı tabloya yazan, birbirini çağırmayan fonksiyonlar
 
@@ -436,7 +436,7 @@ Bu bir suçlama listesi değil, **inceleme kuyruğu**. Projede bilinçli katmanl
 ### `mitarbeiter_anstellung` — 3 bağımsız yazma yolu
 
 **Yol 1 — `austrittVermerken()`** · Ekran: _UI yolu çözülemedi_
-- `austrittVermerken()` — [api-backend/routes/mitarbeiter-zugang.js:352](api-backend/routes/mitarbeiter-zugang.js#L352-L366) · 15 satır · mitarbeiter_anstellung:upsert
+- `austrittVermerken()` — [api-backend/routes/mitarbeiter-zugang.js:392](api-backend/routes/mitarbeiter-zugang.js#L392-L406) · 15 satır · mitarbeiter_anstellung:upsert
 
 **Yol 2 — `speichereAnstellung()`** · Ekran: ortak yardımcı — 38 modülden çağrılıyor
 - `speichereAnstellung()` — [module/anstellung.js:258](module/anstellung.js#L258-L297) · 40 satır · mitarbeiter_anstellung:upsert
@@ -533,7 +533,7 @@ Bu bir suçlama listesi değil, **inceleme kuyruğu**. Projede bilinçli katmanl
 ### `employee_standort_plan` — 2 bağımsız yazma yolu
 
 **Yol 1 — `standortplanAufraeumen()`** · Ekran: _UI yolu çözülemedi_
-- `standortplanAufraeumen()` — [api-backend/routes/mitarbeiter-zugang.js:328](api-backend/routes/mitarbeiter-zugang.js#L328-L341) · 14 satır · employee_standort_plan:delete
+- `standortplanAufraeumen()` — [api-backend/routes/mitarbeiter-zugang.js:368](api-backend/routes/mitarbeiter-zugang.js#L368-L381) · 14 satır · employee_standort_plan:delete
 
 **Yol 2 — `mountStandortPlan()`** · Ekran: ortak yardımcı — 38 modülden çağrılıyor
 - `mountStandortPlan()` — [module/standort-plan.js:511](module/standort-plan.js#L511-L658) · 148 satır · employee_standort_plan:insert, employee_standort_plan:update, employee_standort_plan:delete

@@ -5,6 +5,7 @@ import {
   formatCode,
   isValidCodeFormat,
   mitarbeiterAnlegen,
+  behandlerAuswahlLesen,
   neuerEinrichtungscode,
   mitarbeiterEntfernen,
   zeigeEinrichtungscode,
@@ -74,7 +75,7 @@ test('mitarbeiterAnlegen: calls POST /team/mitarbeiter with correct headers and 
   };
 
   const result = await mitarbeiterAnlegen(
-    { vorname: 'Anna', nachname: 'Muster', email: 'anna@example.com', anrede: 'Frau' },
+    { vorname: 'Anna', nachname: 'Muster', email: 'anna@example.com', anrede: 'Frau', istBehandler: false },
     { token: 'mock-jwt-token', apiBase: 'https://api.test', fetchImpl: mockFetch }
   );
 
@@ -88,6 +89,7 @@ test('mitarbeiterAnlegen: calls POST /team/mitarbeiter with correct headers and 
   assert.equal(body.nachname, 'Muster');
   assert.equal(body.email, 'anna@example.com');
   assert.equal(body.anrede, 'Frau');
+  assert.equal(body.ist_behandler, false);
 
   assert.equal(result.id, 'usr_123');
   assert.equal(result.einrichtungscode, 'ABCDE-23456');
@@ -211,4 +213,12 @@ test('zeigeEinrichtungscode: resolves safely in Node environment without documen
   await assert.doesNotReject(async () => {
     await zeigeEinrichtungscode('ABCDE23456', '2026-10-08T12:00:00.000Z', 'Test Person');
   });
+});
+
+test('behandlerAuswahlLesen: ja / nein / nichts gewaehlt (null blockiert das Speichern)', () => {
+  const mit = (/** @type {any} */ gewaehlt) => ({ querySelector: () => gewaehlt });
+  assert.equal(behandlerAuswahlLesen(mit({ value: 'ja' })), true);
+  assert.equal(behandlerAuswahlLesen(mit({ value: 'nein' })), false);
+  assert.equal(behandlerAuswahlLesen(mit(null)), null);
+  assert.equal(behandlerAuswahlLesen(null), null);
 });

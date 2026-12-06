@@ -96,3 +96,29 @@ export function entitlementsFuer({ istKutu, plan, planStatus, lizenz = null }) {
 export function mitarbeiterLimitFuerRpc(e) {
   return e.max_mitarbeiter ?? null;
 }
+
+/**
+ * Darf ein weiteres zaehlendes Konto (Behandler:in) angelegt/aktiviert werden?
+ * Spiegel der DB-Regel profiles_behandler_grenze (0147) fuer eine fruehe, klare Antwort.
+ * Die DB bleibt die Instanz, die wirklich sperrt.
+ * @param {object} p
+ * @param {{ max_behandler: number, modus: string } | null | undefined} p.zeile  Zeile aus box_lizenz_status; keine = keine Grenze
+ * @param {number} p.anzahl                                   aktuell zaehlende Behandler:innen inkl. Inhaber:in
+ * @returns {null | { code: 'LIZENZ_GESPERRT' | 'PLAN_LIMIT', text: string }}
+ */
+export function neuerBehandlerBlockiert({ zeile, anzahl }) {
+  if (!zeile) return null;
+  if (zeile.modus === 'ohne_neue' || zeile.modus === 'nur_lesen') {
+    return {
+      code: 'LIZENZ_GESPERRT',
+      text: 'Die Lizenz erlaubt derzeit keine neuen Behandler:innen. Bestehende Konten und alle Daten bleiben unverändert nutzbar. Bitte Lizenz prüfen.',
+    };
+  }
+  if (anzahl >= zeile.max_behandler) {
+    return {
+      code: 'PLAN_LIMIT',
+      text: `Behandler-Limit erreicht: Ihr Paket umfasst ${zeile.max_behandler} Behandler:innen (Inhaber:in eingeschlossen). Mitarbeitende ohne Behandlung (z. B. Empfang) sind unbegrenzt möglich.`,
+    };
+  }
+  return null;
+}

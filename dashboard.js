@@ -8,7 +8,7 @@ import { mountKiEinstellungen } from './module/ki-einstellungen.js?v=20261127kn1
 import { runMailDraftInUi, requestKiTask, makeKiUiDependencies, refreshKiControls } from './module/ki-client.js?v=20261203d1';
 import { zeigeKiRueckfrageDialog } from './module/ki-rueckfrage.js?v=20261203d1';
 import { dsgvoVerdrahten } from './module/dsgvo-client.js?v=20261002';
-import { mitarbeiterAnlegen, zeigeEinrichtungscode, einrichtungscodeKnopfHtml, verdrahteEinrichtungscodeKnoepfe, mitarbeiterEntfernen } from './module/mitarbeiter-zugang.js?v=20261123hw1'; import { rechteReiterVorbereiten, standortAnlegenOeffnen } from './module/rechte-ohne-standort.js?v=20261123sp1'; import { erstCheckinAnbieten } from './module/erst-checkin.js?v=20261123ec2'; import { entitlementsLaden, mehrereStandorteErlaubt } from './module/entitlements.js?v=20261206e1';
+import { mitarbeiterAnlegen, behandlerAuswahlLesen, zeigeEinrichtungscode, einrichtungscodeKnopfHtml, verdrahteEinrichtungscodeKnoepfe, mitarbeiterEntfernen } from './module/mitarbeiter-zugang.js?v=20261206b1'; import { rechteReiterVorbereiten, standortAnlegenOeffnen } from './module/rechte-ohne-standort.js?v=20261123sp1'; import { erstCheckinAnbieten } from './module/erst-checkin.js?v=20261123ec2'; import { entitlementsLaden, mehrereStandorteErlaubt } from './module/entitlements.js?v=20261206e1';
 import { DEFAULT_VORLAGE_SEEDS, fehlendeSeedZeilen, seedeVorlagen } from './module/vorlagen-seed.js?v=20260929';
 import { aktiveSitzungszeilen } from './module/sitzung-aktiv.js?v=20260914';
 import { storniereTermin } from './module/termin-storno.js?v=20260908';
@@ -11621,7 +11621,7 @@ function openAddEmployeeModal() {
   document.getElementById('ae-first-name').value = '';
   document.getElementById('ae-last-name').value = '';
   document.getElementById('ae-email').value = '';
-  document.getElementById('ae-phone').value = '';
+  document.getElementById('ae-phone').value = ''; document.querySelectorAll('input[name="ae-behandler"]').forEach(r => { r.checked = false; });
   document.getElementById('addEmpFormStep').hidden = false;
   document.getElementById('aeSaveBtn').hidden = false;
   document.getElementById('aeCancelBtn').textContent = 'Abbrechen';
@@ -11634,14 +11634,14 @@ async function saveEmployee() {
   const firstName = document.getElementById('ae-first-name').value.trim();
   const lastName = document.getElementById('ae-last-name').value.trim();
   const email = document.getElementById('ae-email').value.trim();
-  if (!firstName || !lastName || !email) { showToast('Bitte füllen Sie alle Pflichtfelder aus.', 'error'); return; }
+  const istBehandler = behandlerAuswahlLesen(document); if (!firstName || !lastName || !email || istBehandler === null) { showToast('Bitte füllen Sie alle Pflichtfelder aus (auch: behandelt die Person Patient:innen?).', 'error'); return; }
   // Mitarbeitergrenze prueft ausschliesslich der Server (lib/entitlements.js, 409 mit Klartext) — keine zweite Tabelle im Client.
   const btn = document.getElementById('aeSaveBtn');
   btn.disabled = true;
   btn.textContent = 'Wird erstellt...';
   try {
     const token = (await supabase.auth.getSession()).data.session?.access_token;
-    const r = await mitarbeiterAnlegen({ vorname: firstName, nachname: lastName, email, telefon: document.getElementById('ae-phone')?.value.trim() || null }, { token });
+    const r = await mitarbeiterAnlegen({ vorname: firstName, nachname: lastName, email, telefon: document.getElementById('ae-phone')?.value.trim() || null, istBehandler }, { token });
     closeModal('addEmployeeModal');
     await loadTeam();
     await zeigeEinrichtungscode(r.einrichtungscode, r.gueltig_bis, firstName + ' ' + lastName, { standortFehlt: r.standort_fehlt === true }); // O-251

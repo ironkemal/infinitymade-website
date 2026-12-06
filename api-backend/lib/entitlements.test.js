@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { entitlementsFuer, mitarbeiterLimitFuerRpc, SAAS_MITARBEITER_LIMITS } from './entitlements.js';
+import { entitlementsFuer, mitarbeiterLimitFuerRpc, neuerBehandlerBlockiert, SAAS_MITARBEITER_LIMITS } from './entitlements.js';
 
 test('SaaS: Mitarbeitergrenze nach Plan wie bisher (starter 2, professional 8, klinik 15)', () => {
   assert.equal(entitlementsFuer({ istKutu: false, plan: 'starter' }).max_mitarbeiter, 2);
@@ -47,4 +47,21 @@ test('Box mit Lizenz: profiles.plan wird ignoriert (Lizenz ist die Quelle)', () 
 
 test('mitarbeiterLimitFuerRpc: SaaS-Zahl durchreichen', () => {
   assert.equal(mitarbeiterLimitFuerRpc(entitlementsFuer({ istKutu: false, plan: 'professional' })), 8);
+});
+
+test('neuerBehandlerBlockiert: keine Lizenzzeile = keine Grenze', () => {
+  assert.equal(neuerBehandlerBlockiert({ zeile: null, anzahl: 99 }), null);
+  assert.equal(neuerBehandlerBlockiert({ zeile: undefined, anzahl: 0 }), null);
+});
+
+test('neuerBehandlerBlockiert: Grenze erreicht blockiert, darunter frei', () => {
+  const zeile = { max_behandler: 5, modus: 'voll' };
+  assert.equal(neuerBehandlerBlockiert({ zeile, anzahl: 4 }), null);
+  assert.equal(neuerBehandlerBlockiert({ zeile, anzahl: 5 })?.code, 'PLAN_LIMIT');
+  assert.equal(neuerBehandlerBlockiert({ zeile: { ...zeile, modus: 'toleranz' }, anzahl: 5 })?.code, 'PLAN_LIMIT');
+});
+
+test('neuerBehandlerBlockiert: ohne_neue und nur_lesen sperren neue Konten, auch unter der Grenze', () => {
+  assert.equal(neuerBehandlerBlockiert({ zeile: { max_behandler: 5, modus: 'ohne_neue' }, anzahl: 1 })?.code, 'LIZENZ_GESPERRT');
+  assert.equal(neuerBehandlerBlockiert({ zeile: { max_behandler: 5, modus: 'nur_lesen' }, anzahl: 1 })?.code, 'LIZENZ_GESPERRT');
 });

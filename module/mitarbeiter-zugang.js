@@ -66,11 +66,11 @@ function resolveOptions(opts) {
 /**
  * Legt einen Mitarbeiter an (Backend-Aufruf POST /api/team/mitarbeiter).
  *
- * @param {{ vorname?: string, nachname?: string, email?: string, anrede?: string, telefon?: string }} param0
+ * @param {{ vorname?: string, nachname?: string, email?: string, anrede?: string, telefon?: string, istBehandler?: boolean }} param0
  * @param {any} [options] { token, apiBase, fetchImpl } oder token
  * @returns {Promise<{ id: string, email: string, einrichtungscode: string, gueltig_bis: string }>}
  */
-export async function mitarbeiterAnlegen({ vorname, nachname, email, anrede, telefon }, options = {}) {
+export async function mitarbeiterAnlegen({ vorname, nachname, email, anrede, telefon, istBehandler }, options = {}) {
   const { token, apiBase, fetchImpl } = resolveOptions(options);
 
   if (!token) {
@@ -83,7 +83,7 @@ export async function mitarbeiterAnlegen({ vorname, nachname, email, anrede, tel
       'Content-Type': 'application/json',
       Authorization: `Bearer ${token}`,
     },
-    body: JSON.stringify({ vorname, nachname, email, anrede, telefon }),
+    body: JSON.stringify({ vorname, nachname, email, anrede, telefon, ist_behandler: istBehandler }),
   });
 
   const data = await res.json().catch(() => ({}));
@@ -300,4 +300,16 @@ export function verdrahteEinrichtungscodeKnoepfe(liste, { getToken, confirm, toa
       }
     });
   });
+}
+
+/**
+ * Auswahl "Behandelt diese Person Patient:innen?" im Anlege-Dialog (O-33).
+ * Liefert true/false oder null, solange nichts gewaehlt ist (dann darf nicht gespeichert werden).
+ * @param {{ querySelector: (sel: string) => any } | null | undefined} wurzel  document oder Dialog-Element
+ * @returns {boolean | null}
+ */
+export function behandlerAuswahlLesen(wurzel) {
+  const gewaehlt = wurzel?.querySelector('input[name="ae-behandler"]:checked');
+  if (!gewaehlt) return null;
+  return gewaehlt.value === 'ja';
 }

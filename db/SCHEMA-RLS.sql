@@ -3,20 +3,20 @@
 -- PURPOSE: Catalog definitions for RLS flags, policies, functions, procedures, triggers, indexes, and ACLs.
 --
 -- ENVIRONMENT:        saas
--- LAST MIGRATION:     0146_approve_request_standort
--- EXPORTED AT:        2026-12-06T16:00:06.000Z
+-- LAST MIGRATION:     20261206183459 0147_behandler_grenze
+-- EXPORTED AT:        2026-12-06T18:35:17.136Z
 -- ERZEUGT AM:         2026-12-06
 -- POSTGRESQL VERSION: 17.6
 --
 -- COUNTS SUMMARY (SCOPE: schema-zaehler.js):
---   public_tables:       111
---   table_columns:       1621
+--   public_tables:       112
+--   table_columns:       1628
 --   view_columns:        37
 --   matview_columns:     0
 --   rls_policies:        200
---   functions:           169
---   triggers:            195
---   indexes:             386
+--   functions:           171
+--   triggers:            196
+--   indexes:             387
 --   auth_triggers:       1
 --   publication_tables:  2
 --   extensions:          9
@@ -147,6 +147,8 @@ ALTER TABLE public.booking_requests ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.booking_status_korrekturen ENABLE ROW LEVEL SECURITY;
 -- FORCE ROW LEVEL SECURITY: false
 ALTER TABLE public.bookings ENABLE ROW LEVEL SECURITY;
+-- FORCE ROW LEVEL SECURITY: false
+ALTER TABLE public.box_lizenz_status ENABLE ROW LEVEL SECURITY;
 -- FORCE ROW LEVEL SECURITY: false
 ALTER TABLE public.breaks ENABLE ROW LEVEL SECURITY;
 -- FORCE ROW LEVEL SECURITY: false
@@ -4796,6 +4798,17 @@ ALTER FUNCTION public.messreihen_befund_mandant_pruefen() OWNER TO postgres;
 
 CREATE OR REPLACE FUNCTION public.mitarbeiter_zuordnen(p_owner uuid, p_mitarbeiter uuid, p_limit integer)
  RETURNS void
+ LANGUAGE sql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+  SELECT public.mitarbeiter_zuordnen(p_owner, p_mitarbeiter, p_limit, true);
+$function$
+;
+ALTER FUNCTION public.mitarbeiter_zuordnen(p_owner uuid, p_mitarbeiter uuid, p_limit integer) OWNER TO postgres;
+
+CREATE OR REPLACE FUNCTION public.mitarbeiter_zuordnen(p_owner uuid, p_mitarbeiter uuid, p_limit integer, p_ist_behandler boolean)
+ RETURNS void
  LANGUAGE plpgsql
  SECURITY DEFINER
  SET search_path TO 'public'
@@ -4803,6 +4816,10 @@ AS $function$
 DECLARE
   n integer;
 BEGIN
+  IF p_ist_behandler IS NULL THEN
+    RAISE EXCEPTION 'MITARBEITER_NICHT_ZUORDENBAR' USING ERRCODE = 'P0001';
+  END IF;
+
   PERFORM pg_advisory_xact_lock(hashtext('mitarbeiter_' || p_owner::text));
 
   SELECT count(*) INTO n
@@ -4817,9 +4834,11 @@ BEGIN
   END IF;
 
   UPDATE public.profiles
-     SET owner_id = p_owner, role = 'employee'
+     SET owner_id = p_owner,
+         role = 'employee',
+         ist_behandler = p_ist_behandler
    WHERE id = p_mitarbeiter
-     AND owner_id IS NULL;
+     AND owner_id IS NULL;   -- nur frisch angelegte Konten, nie fremde
 
   IF NOT FOUND THEN
     RAISE EXCEPTION 'MITARBEITER_NICHT_ZUORDENBAR' USING ERRCODE = 'P0001';
@@ -4827,7 +4846,7 @@ BEGIN
 END;
 $function$
 ;
-ALTER FUNCTION public.mitarbeiter_zuordnen(p_owner uuid, p_mitarbeiter uuid, p_limit integer) OWNER TO postgres;
+ALTER FUNCTION public.mitarbeiter_zuordnen(p_owner uuid, p_mitarbeiter uuid, p_limit integer, p_ist_behandler boolean) OWNER TO postgres;
 
 CREATE OR REPLACE FUNCTION public.naechste_datenaustauschreferenz(p_owner uuid, p_absender_ik text, p_empfaenger_ik text)
  RETURNS integer
@@ -6352,6 +6371,58 @@ END;
 $function$
 ;
 ALTER FUNCTION public.prevent_zuzahlung_korrekturen_mod() OWNER TO postgres;
+
+CREATE OR REPLACE FUNCTION public.profiles_behandler_grenze()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+DECLARE
+  l public.box_lizenz_status%ROWTYPE;
+  eff uuid;
+  n integer;
+BEGIN
+  -- Nur wer nach der Aenderung als Behandler:in zaehlt, kann die Grenze verletzen.
+  IF NOT (NEW.ist_behandler AND NEW.is_active IS NOT FALSE) THEN
+    RETURN NEW;
+  END IF;
+
+  -- Schon vorher zaehlend und gleiche Praxis: nichts Neues (Namensaenderung, Login usw.).
+  IF TG_OP = 'UPDATE'
+     AND OLD.ist_behandler AND OLD.is_active IS NOT FALSE
+     AND OLD.owner_id IS NOT DISTINCT FROM NEW.owner_id THEN
+    RETURN NEW;
+  END IF;
+
+  SELECT * INTO l FROM public.box_lizenz_status;
+  IF NOT FOUND THEN
+    RETURN NEW;   -- keine Lizenzzeile: keine Grenze
+  END IF;
+
+  eff := COALESCE(NEW.owner_id, NEW.id);
+  PERFORM pg_advisory_xact_lock(hashtext('mitarbeiter_' || eff::text));
+
+  IF l.modus IN ('ohne_neue', 'nur_lesen') THEN
+    RAISE EXCEPTION 'LIZENZ_GESPERRT' USING ERRCODE = 'P0001';
+  END IF;
+
+  SELECT count(*) INTO n
+    FROM public.profiles
+   WHERE (id = eff OR owner_id = eff)
+     AND ist_behandler
+     AND is_active IS NOT FALSE
+     AND id <> NEW.id;
+
+  IF n >= l.max_behandler THEN
+    RAISE EXCEPTION 'PLAN_LIMIT' USING ERRCODE = 'P0001';
+  END IF;
+
+  RETURN NEW;
+END;
+$function$
+;
+ALTER FUNCTION public.profiles_behandler_grenze() OWNER TO postgres;
 
 CREATE OR REPLACE FUNCTION public.profiles_privilegierte_spalten_schuetzen()
  RETURNS trigger
@@ -8685,6 +8756,8 @@ CREATE TRIGGER physio_v1_source BEFORE INSERT OR DELETE OR UPDATE ON profiles FO
 
 CREATE TRIGGER physio_v1_source_statement BEFORE INSERT OR DELETE OR UPDATE ON profiles FOR EACH STATEMENT EXECUTE FUNCTION physio_v1_tenant_statement_guard();
 
+CREATE TRIGGER profiles_behandler_grenze BEFORE INSERT OR UPDATE OF ist_behandler, is_active, owner_id ON profiles FOR EACH ROW EXECUTE FUNCTION profiles_behandler_grenze();
+
 CREATE TRIGGER profiles_privilegierte_spalten_schuetzen BEFORE INSERT OR UPDATE ON profiles FOR EACH ROW EXECUTE FUNCTION profiles_privilegierte_spalten_schuetzen();
 
 CREATE TRIGGER profiles_updated_at BEFORE UPDATE ON profiles FOR EACH ROW EXECUTE FUNCTION set_updated_at();
@@ -8974,6 +9047,9 @@ CREATE INDEX idx_bookings_verordnung ON bookings USING btree (verordnung_id) WHE
 
 -- Index no_overlapping_bookings ON public.bookings is enforced by constraint
 -- DDL: CREATE INDEX no_overlapping_bookings ON bookings USING gist (user_id, tstzrange(start_time, end_time, '[)'::text)) WHERE status = 'confirmed'::text AND group_parent_id IS NULL;
+
+-- Index box_lizenz_status_pkey ON public.box_lizenz_status is enforced by constraint
+-- DDL: CREATE UNIQUE INDEX box_lizenz_status_pkey ON box_lizenz_status USING btree (id);
 
 -- Index breaks_pkey ON public.breaks is enforced by constraint
 -- DDL: CREATE UNIQUE INDEX breaks_pkey ON breaks USING btree (id);
@@ -12403,6 +12479,8 @@ CREATE INDEX idx_zuzahlung_korrekturen_verordnung ON zuzahlung_korrekturen USING
 -- ACL: type=FUNCTION schema=public object=messreihen_befund_mandant_pruefen() column=- grantee=postgres privilege=EXECUTE grantor=postgres grantable=NO
 -- ACL: type=FUNCTION schema=public object=messreihen_befund_mandant_pruefen() column=- grantee=service_role privilege=EXECUTE grantor=postgres grantable=NO
 -- ACL: type=FUNCTION schema=public object=mitarbeiter_zuordnen(p_owner uuid, p_mitarbeiter uuid, p_limit  column=- grantee=postgres privilege=EXECUTE grantor=postgres grantable=NO
+-- ACL: type=FUNCTION schema=public object=mitarbeiter_zuordnen(p_owner uuid, p_mitarbeiter uuid, p_limit  column=- grantee=postgres privilege=EXECUTE grantor=postgres grantable=NO
+-- ACL: type=FUNCTION schema=public object=mitarbeiter_zuordnen(p_owner uuid, p_mitarbeiter uuid, p_limit  column=- grantee=service_role privilege=EXECUTE grantor=postgres grantable=NO
 -- ACL: type=FUNCTION schema=public object=mitarbeiter_zuordnen(p_owner uuid, p_mitarbeiter uuid, p_limit  column=- grantee=service_role privilege=EXECUTE grantor=postgres grantable=NO
 -- ACL: type=FUNCTION schema=public object=naechste_datenaustauschreferenz(p_owner uuid, p_absender_ik tex column=- grantee=postgres privilege=EXECUTE grantor=postgres grantable=NO
 -- ACL: type=FUNCTION schema=public object=naechste_datenaustauschreferenz(p_owner uuid, p_absender_ik tex column=- grantee=service_role privilege=EXECUTE grantor=postgres grantable=NO
@@ -12975,6 +13053,8 @@ CREATE INDEX idx_zuzahlung_korrekturen_verordnung ON zuzahlung_korrekturen USING
 -- ACL: type=FUNCTION schema=public object=prevent_rechnung_zahlungen_mod() column=- grantee=service_role privilege=EXECUTE grantor=postgres grantable=NO
 -- ACL: type=FUNCTION schema=public object=prevent_zuzahlung_korrekturen_mod() column=- grantee=postgres privilege=EXECUTE grantor=postgres grantable=NO
 -- ACL: type=FUNCTION schema=public object=prevent_zuzahlung_korrekturen_mod() column=- grantee=service_role privilege=EXECUTE grantor=postgres grantable=NO
+-- ACL: type=FUNCTION schema=public object=profiles_behandler_grenze() column=- grantee=postgres privilege=EXECUTE grantor=postgres grantable=NO
+-- ACL: type=FUNCTION schema=public object=profiles_behandler_grenze() column=- grantee=service_role privilege=EXECUTE grantor=postgres grantable=NO
 -- ACL: type=FUNCTION schema=public object=profiles_privilegierte_spalten_schuetzen() column=- grantee=postgres privilege=EXECUTE grantor=postgres grantable=NO
 -- ACL: type=FUNCTION schema=public object=profiles_privilegierte_spalten_schuetzen() column=- grantee=service_role privilege=EXECUTE grantor=postgres grantable=NO
 -- ACL: type=FUNCTION schema=public object=pruefe_abrechnung_clientrechte() column=- grantee=postgres privilege=EXECUTE grantor=postgres grantable=NO
@@ -16677,6 +16757,22 @@ CREATE INDEX idx_zuzahlung_korrekturen_verordnung ON zuzahlung_korrekturen USING
 -- ACL: type=TABLE schema=public object=bookings column=- grantee=service_role privilege=TRIGGER grantor=postgres grantable=NO
 -- ACL: type=TABLE schema=public object=bookings column=- grantee=service_role privilege=TRUNCATE grantor=postgres grantable=NO
 -- ACL: type=TABLE schema=public object=bookings column=- grantee=service_role privilege=UPDATE grantor=postgres grantable=NO
+-- ACL: type=TABLE schema=public object=box_lizenz_status column=- grantee=postgres privilege=DELETE grantor=postgres grantable=NO
+-- ACL: type=TABLE schema=public object=box_lizenz_status column=- grantee=postgres privilege=INSERT grantor=postgres grantable=NO
+-- ACL: type=TABLE schema=public object=box_lizenz_status column=- grantee=postgres privilege=MAINTAIN grantor=postgres grantable=NO
+-- ACL: type=TABLE schema=public object=box_lizenz_status column=- grantee=postgres privilege=REFERENCES grantor=postgres grantable=NO
+-- ACL: type=TABLE schema=public object=box_lizenz_status column=- grantee=postgres privilege=SELECT grantor=postgres grantable=NO
+-- ACL: type=TABLE schema=public object=box_lizenz_status column=- grantee=postgres privilege=TRIGGER grantor=postgres grantable=NO
+-- ACL: type=TABLE schema=public object=box_lizenz_status column=- grantee=postgres privilege=TRUNCATE grantor=postgres grantable=NO
+-- ACL: type=TABLE schema=public object=box_lizenz_status column=- grantee=postgres privilege=UPDATE grantor=postgres grantable=NO
+-- ACL: type=TABLE schema=public object=box_lizenz_status column=- grantee=service_role privilege=DELETE grantor=postgres grantable=NO
+-- ACL: type=TABLE schema=public object=box_lizenz_status column=- grantee=service_role privilege=INSERT grantor=postgres grantable=NO
+-- ACL: type=TABLE schema=public object=box_lizenz_status column=- grantee=service_role privilege=MAINTAIN grantor=postgres grantable=NO
+-- ACL: type=TABLE schema=public object=box_lizenz_status column=- grantee=service_role privilege=REFERENCES grantor=postgres grantable=NO
+-- ACL: type=TABLE schema=public object=box_lizenz_status column=- grantee=service_role privilege=SELECT grantor=postgres grantable=NO
+-- ACL: type=TABLE schema=public object=box_lizenz_status column=- grantee=service_role privilege=TRIGGER grantor=postgres grantable=NO
+-- ACL: type=TABLE schema=public object=box_lizenz_status column=- grantee=service_role privilege=TRUNCATE grantor=postgres grantable=NO
+-- ACL: type=TABLE schema=public object=box_lizenz_status column=- grantee=service_role privilege=UPDATE grantor=postgres grantable=NO
 -- ACL: type=TABLE schema=public object=breaks column=- grantee=anon privilege=DELETE grantor=postgres grantable=NO
 -- ACL: type=TABLE schema=public object=breaks column=- grantee=anon privilege=INSERT grantor=postgres grantable=NO
 -- ACL: type=TABLE schema=public object=breaks column=- grantee=anon privilege=MAINTAIN grantor=postgres grantable=NO
@@ -19249,6 +19345,8 @@ CREATE INDEX idx_zuzahlung_korrekturen_verordnung ON zuzahlung_korrekturen USING
 -- ACL: type=TYPE schema=public object=_booking_status_korrekturen column=- grantee=PUBLIC privilege=USAGE grantor=postgres grantable=NO
 -- ACL: type=TYPE schema=public object=_bookings column=- grantee=postgres privilege=USAGE grantor=postgres grantable=NO
 -- ACL: type=TYPE schema=public object=_bookings column=- grantee=PUBLIC privilege=USAGE grantor=postgres grantable=NO
+-- ACL: type=TYPE schema=public object=_box_lizenz_status column=- grantee=postgres privilege=USAGE grantor=postgres grantable=NO
+-- ACL: type=TYPE schema=public object=_box_lizenz_status column=- grantee=PUBLIC privilege=USAGE grantor=postgres grantable=NO
 -- ACL: type=TYPE schema=public object=_box2d column=- grantee=PUBLIC privilege=USAGE grantor=supabase_admin grantable=NO
 -- ACL: type=TYPE schema=public object=_box2d column=- grantee=supabase_admin privilege=USAGE grantor=supabase_admin grantable=NO
 -- ACL: type=TYPE schema=public object=_box2df column=- grantee=PUBLIC privilege=USAGE grantor=supabase_admin grantable=NO
@@ -19513,6 +19611,8 @@ CREATE INDEX idx_zuzahlung_korrekturen_verordnung ON zuzahlung_korrekturen USING
 -- ACL: type=TYPE schema=public object=booking_status_korrekturen column=- grantee=PUBLIC privilege=USAGE grantor=postgres grantable=NO
 -- ACL: type=TYPE schema=public object=bookings column=- grantee=postgres privilege=USAGE grantor=postgres grantable=NO
 -- ACL: type=TYPE schema=public object=bookings column=- grantee=PUBLIC privilege=USAGE grantor=postgres grantable=NO
+-- ACL: type=TYPE schema=public object=box_lizenz_status column=- grantee=postgres privilege=USAGE grantor=postgres grantable=NO
+-- ACL: type=TYPE schema=public object=box_lizenz_status column=- grantee=PUBLIC privilege=USAGE grantor=postgres grantable=NO
 -- ACL: type=TYPE schema=public object=box2d column=- grantee=PUBLIC privilege=USAGE grantor=supabase_admin grantable=NO
 -- ACL: type=TYPE schema=public object=box2d column=- grantee=supabase_admin privilege=USAGE grantor=supabase_admin grantable=NO
 -- ACL: type=TYPE schema=public object=box2df column=- grantee=PUBLIC privilege=USAGE grantor=supabase_admin grantable=NO

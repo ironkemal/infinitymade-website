@@ -1,7 +1,7 @@
 {
  "erzeugt": "2026-12-06",
  "dateien": 826,
- "funktionen": 6651,
+ "funktionen": 6653,
  "module": [
   "abrechnung",
   "anamnese",
@@ -45197,6 +45197,31 @@
    "uiPfad": []
   },
   {
+   "name": "neuerBehandlerBlockiert",
+   "kind": "function",
+   "lang": "js",
+   "file": "api-backend/lib/entitlements.js",
+   "start": 109,
+   "end": 124,
+   "lines": 16,
+   "spiegelHinweis": null,
+   "tables": [],
+   "rpcs": [],
+   "writes": [],
+   "endpoints": [],
+   "storage": [],
+   "domIds": [],
+   "domRenderIds": [],
+   "domRender": false,
+   "calls": [],
+   "calledBy": [
+    "(datei) api-backend/routes/mitarbeiter-zugang.js"
+   ],
+   "modules": [],
+   "gemeinsam": false,
+   "uiPfad": []
+  },
+  {
    "name": "pruefeFaxMuster",
    "kind": "function",
    "lang": "js",
@@ -60612,8 +60637,8 @@
    "kind": "function",
    "lang": "js",
    "file": "api-backend/routes/mitarbeiter-zugang.js",
-   "start": 328,
-   "end": 341,
+   "start": 368,
+   "end": 381,
    "lines": 14,
    "spiegelHinweis": null,
    "tables": [
@@ -60643,8 +60668,8 @@
    "kind": "function",
    "lang": "js",
    "file": "api-backend/routes/mitarbeiter-zugang.js",
-   "start": 352,
-   "end": 366,
+   "start": 392,
+   "end": 406,
    "lines": 15,
    "spiegelHinweis": null,
    "tables": [
@@ -60674,8 +60699,8 @@
    "kind": "arrow",
    "lang": "js",
    "file": "api-backend/routes/mitarbeiter-zugang.js",
-   "start": 574,
-   "end": 589,
+   "start": 614,
+   "end": 629,
    "lines": 16,
    "spiegelHinweis": null,
    "tables": [],
@@ -98284,6 +98309,8 @@
    "domRenderIds": [],
    "domRender": false,
    "calls": [
+    "aus",
+    "behandlerAuswahlLesen",
     "closeModal",
     "loadTeam",
     "mitarbeiterAnlegen",
@@ -215922,6 +215949,31 @@
    ]
   },
   {
+   "name": "behandlerAuswahlLesen",
+   "kind": "function",
+   "lang": "js",
+   "file": "module/mitarbeiter-zugang.js",
+   "start": 311,
+   "end": 315,
+   "lines": 5,
+   "spiegelHinweis": null,
+   "tables": [],
+   "rpcs": [],
+   "writes": [],
+   "endpoints": [],
+   "storage": [],
+   "domIds": [],
+   "domRenderIds": [],
+   "domRender": false,
+   "calls": [],
+   "calledBy": [
+    "saveEmployee"
+   ],
+   "modules": [],
+   "gemeinsam": false,
+   "uiPfad": []
+  },
+  {
    "name": "installiereModalEscape",
    "kind": "function",
    "lang": "js",
@@ -262242,6 +262294,7 @@
     "init",
     "maskeEinbetten",
     "pruefen",
+    "saveEmployee",
     "verdrahteAktionsleiste",
     "waehleVerordnungFuerPanel"
    ],
@@ -396819,8 +396872,8 @@
    "kind": "function",
    "lang": "js",
    "file": "tools/check-security-definer-grants.mjs",
-   "start": 202,
-   "end": 265,
+   "start": 203,
+   "end": 266,
    "lines": 64,
    "spiegelHinweis": null,
    "tables": [],
@@ -396844,8 +396897,8 @@
    "kind": "function",
    "lang": "js",
    "file": "tools/check-security-definer-grants.mjs",
-   "start": 275,
-   "end": 353,
+   "start": 276,
+   "end": 354,
    "lines": 79,
    "spiegelHinweis": null,
    "tables": [],
@@ -396875,8 +396928,8 @@
    "kind": "function",
    "lang": "js",
    "file": "tools/check-security-definer-grants.mjs",
-   "start": 356,
-   "end": 362,
+   "start": 357,
+   "end": 363,
    "lines": 7,
    "spiegelHinweis": null,
    "tables": [],
@@ -396898,8 +396951,8 @@
    "kind": "function",
    "lang": "js",
    "file": "tools/check-security-definer-grants.mjs",
-   "start": 372,
-   "end": 395,
+   "start": 373,
+   "end": 396,
    "lines": 24,
    "spiegelHinweis": null,
    "tables": [],
@@ -426580,8 +426633,8 @@
       {
        "name": "austrittVermerken",
        "file": "api-backend/routes/mitarbeiter-zugang.js",
-       "start": 352,
-       "end": 366,
+       "start": 392,
+       "end": 406,
        "lines": 15,
        "writes": [
         "mitarbeiter_anstellung:upsert"
@@ -427463,8 +427516,8 @@
       {
        "name": "standortplanAufraeumen",
        "file": "api-backend/routes/mitarbeiter-zugang.js",
-       "start": 328,
-       "end": 341,
+       "start": 368,
+       "end": 381,
        "lines": 14,
        "writes": [
         "employee_standort_plan:delete"
@@ -431152,7 +431205,7 @@
     "module/patient-dokumente.js:81",
     "tools/check-anon-grants.mjs:29",
     "tools/check-secrets.mjs:257",
-    "tools/check-security-definer-grants.mjs:275"
+    "tools/check-security-definer-grants.mjs:276"
    ],
    "aynalar": []
   },
@@ -433219,7 +433272,7 @@
    "name": "pruefeDateien",
    "orte": [
     "tools/check-anon-grants.mjs:90",
-    "tools/check-security-definer-grants.mjs:372"
+    "tools/check-security-definer-grants.mjs:373"
    ],
    "aynalar": []
   },
@@ -433661,7 +433714,7 @@
    "name": "standardLeseFn",
    "orte": [
     "tools/check-anon-grants.mjs:78",
-    "tools/check-security-definer-grants.mjs:356"
+    "tools/check-security-definer-grants.mjs:357"
    ],
    "aynalar": []
   },

@@ -44,6 +44,7 @@ export const PROTECTED = [
   'mitarbeiter_zuordnen',
   // 0145 (06.12.2026): Behandler-Merkmal je Konto setzen; Mandant als Argument, nur service_role.
   'behandler_merkmal_setzen',
+  'profiles_behandler_grenze',
   // 0059: Owner-Papierprüfvermerke mit serverseitigem Mandantenargument; nur service_role.
   'podologie_empfangsnachweis_append',
   'artefakt_reserve',

@@ -14,7 +14,7 @@ import {
   calculateExpiryDate,
 } from './mitarbeiter-zugang-code.js';
 import { pruefePasswort } from '../lib/passwort-regel.js';
-import { entitlementsFuer } from '../lib/entitlements.js';
+import { entitlementsFuer, neuerBehandlerBlockiert } from '../lib/entitlements.js';
 
 const router = express.Router();
 
@@ -107,6 +107,13 @@ router.post('/team/mitarbeiter', requireAuth, createEmployeeLimiter, async (req,
       return res.status(400).json({ error: 'Ungültige E-Mail-Adresse.' });
     }
 
+    // Behandler-Merkmal (O-33): fehlt die Angabe (aelterer Client), zaehlt das Konto vorsichtshalber als Behandler:in.
+    const rawBehandler = req.body?.ist_behandler;
+    if (rawBehandler !== undefined && typeof rawBehandler !== 'boolean') {
+      return res.status(400).json({ error: 'ist_behandler muss true oder false sein.' });
+    }
+    const istBehandler = rawBehandler !== false;
+
     // 3. Plan-Limit serverseitig prüfen
     // Eine Stelle fuer Paket/Grenzen: lib/entitlements.js (Box ohne Lizenz: keine Grenze, Lizenz folgt in Schritt 4).
     const ent = entitlementsFuer({ istKutu: istKutu(), plan: callerProfile.plan, planStatus: callerProfile.plan_status });
@@ -127,6 +134,26 @@ router.post('/team/mitarbeiter', requireAuth, createEmployeeLimiter, async (req,
       return res.status(409).json({
         error: `Plan-Limit erreicht: max. ${lim} Mitarbeiter im ${(callerProfile.plan || 'starter')}-Paket. Bitte upgraden.`
       });
+    }
+
+    // 3b. Behandler-Grenze der Box-Lizenz (frueh und mit Klartext; die DB-Sperre 0147 bleibt das Netz).
+    // Fehlt die Tabelle oder die Zeile (SaaS, Box ohne Lizenz), gibt es keine Grenze.
+    if (istBehandler) {
+      const { data: lizenzZeile, error: lizenzErr } = await supabase
+        .from('box_lizenz_status').select('max_behandler, modus').maybeSingle();
+      if (!lizenzErr && lizenzZeile) {
+        const { count: behandlerAnzahl, error: bErr } = await supabase
+          .from('profiles')
+          .select('id', { count: 'exact', head: true })
+          .or(`id.eq.${ownerId},owner_id.eq.${ownerId}`)
+          .eq('ist_behandler', true)
+          .not('is_active', 'is', false);
+        if (bErr) {
+          return res.status(500).json({ error: 'Behandleranzahl konnte nicht ermittelt werden.' });
+        }
+        const sperre = neuerBehandlerBlockiert({ zeile: lizenzZeile, anzahl: behandlerAnzahl ?? 0 });
+        if (sperre) return res.status(409).json({ error: sperre.text, code: sperre.code });
+      }
     }
 
     // 4. Einrichtungscode + Zufallspasswort generieren
@@ -169,14 +196,27 @@ router.post('/team/mitarbeiter', requireAuth, createEmployeeLimiter, async (req,
         p_owner: ownerId,
         p_mitarbeiter: newUserId,
         p_limit: Number.isFinite(lim) ? lim : null,
+        p_ist_behandler: istBehandler,
       });
 
       if (zErr) {
+        if (String(zErr.message).includes('LIZENZ_GESPERRT')) {
+          try {
+            await supabase.auth.admin.deleteUser(newUserId);
+          } catch (delErr) {
+            console.error('[mitarbeiter-zugang] deleteUser Rollback fehlgeschlagen:', (/** @type {any} */ (delErr)).message);
+          }
+          return res.status(409).json({ error: 'Die Lizenz erlaubt derzeit keine neuen Behandler:innen. Bitte Lizenz prüfen.', code: 'LIZENZ_GESPERRT' });
+        }
         if (String(zErr.message).includes('PLAN_LIMIT')) {
           try {
             await supabase.auth.admin.deleteUser(newUserId);
           } catch (delErr) {
             console.error('[mitarbeiter-zugang] deleteUser Rollback fehlgeschlagen:', (/** @type {any} */ (delErr)).message);
+          }
+          if (!Number.isFinite(lim)) {
+            // Keine Mitarbeitergrenze, aber die DB-Sperre (0147) hat die Behandlergrenze der Lizenz durchgesetzt.
+            return res.status(409).json({ error: 'Behandler-Limit erreicht: Das Lizenzpaket erlaubt keine weiteren Behandler:innen. Mitarbeitende ohne Behandlung (z. B. Empfang) sind unbegrenzt möglich.', code: 'PLAN_LIMIT' });
           }
           return res.status(409).json({
             error: `Plan-Limit erreicht: max. ${lim} Mitarbeiter im ${(callerProfile.plan || 'starter')}-Paket. Bitte upgraden.`

@@ -104,6 +104,13 @@ Trigger-DDL und Funktionskörper vollständig, Zahlen im Dateikopf). `sqlTreffer
 - **DSGVO-Anonymisierung bei Sperrbestand (09.10.2026):** `api-backend/dsgvo/loeschen.js` (`kontoLoeschenIntern`) setzt neben `business_name`/`zip`/Rechtstext-URLs jetzt auch `praxis_inhaber`, `praxis_stempel_path` (0069) und die Altspalte `plz` auf NULL; die Stempel-Datei selbst löscht `bereinigeStorage` (Bucket `praxis-stempel`). Neue personenbezogene `profiles`-Spalte ⇒ dort mit aufnehmen.
 
 
+### `box_lizenz_status`
+
+- **Zweck:** Lizenzstand der Box für den DB-Trigger `profiles_behandler_grenze` (O-33, Schritt 3). Genau eine Zeile (`id boolean PRIMARY KEY DEFAULT true CHECK (id)`): `paket`, `max_behandler`, `max_standorte`, `modus` (`voll|toleranz|ohne_neue|nur_lesen`), `lizenz_nr`, `aktualisiert_am`. Keine Zeile = keine Grenze (Box ohne Lizenz; im SaaS bleibt die Tabelle immer leer).
+- **Seit:** 06.12.2026, Migration `0147_behandler_grenze` (Ledger `20261206183459`, Melih-GO; Probelauf mit Rollback vorab: 8 Fälle ok).
+- **Leser/Schreiber:** nur `service_role`. Leser: Trigger `profiles_behandler_grenze` (SECURITY DEFINER), `POST /team/mitarbeiter` (frühe Prüfung). Schreiber: Lizenzprüfer (Schritt 4, noch nicht gebaut). RLS an, keine Policy, alle Rechte für `anon`/`authenticated` entzogen.
+- **Kein Personenbezug** (Paketzahlen), daher keine DSGVO-Klassifikation. Daten werden nie gesperrt: der Trigger greift nur, wenn ein Konto neu zählend wird.
+
 ### `businesses`
 - **Warum:** Zweiter Standort und aufwärts. Ohne Standortbegriff ließen sich Öffnungszeiten, Team und Leistungen nicht trennen, sobald eine Praxis mehr als eine Adresse hat.
 - **Seit:** 22.05.2026 · `v24_multi_business_foundation`
