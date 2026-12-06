@@ -76,11 +76,11 @@ import { beginRezeptSpeicherlauf } from './module/rezept-speicher-riegel.js?v=20
 import { zeigeBestaetigungsDialog } from './module/bestaetigungs-dialog.js?v=20261115v703';
 import { installiereModalEscape } from './module/modal-escape.js?v=20261007m3';
 import { belegnummerText } from './module/belegnummer.js?v=20260817';
-import { verordnungenListeLaden, oeffneVerordnungAusSuche } from './module/verordnung-liste.js?v=20261201m1';
+import { verordnungenListeLaden, oeffneVerordnungAusSuche } from './module/verordnung-liste.js?v=20261206sf1';
 import { zeigeVerordnungDetail, multiHeilmittelTitel } from './module/verordnung-detail.js?v=20261201m1';
 import { downloadDmrzForInvoice, setzeDmrzKnopf } from './module/rechnung-dmrz.js?v=20261117p24';
 import { renderKontenSettings } from './module/buchungskonten.js?v=20260909'; import { renderDatevSettings, verdrahteDatevExport } from './module/datev-einstellungen.js?v=20261022a'; import { renderTerminerinnerungSettings } from './module/terminerinnerung-einstellung.js?v=20261109'; import { renderMailversandSettings } from './module/mailversand.js?v=20261109';
-import { mountRechnungsansicht, renderInvList, openInvView, closeInvView, zeigeRechnungsModus } from './module/rechnung-ansicht.js?v=20261123sp1'; import { mountBrandingExtras } from './module/branding-ui.js?v=20261123sp1'; import { mountEinrichtungRing } from './module/einrichtung-ring.js?v=20261123sp1'; import { payloadFuerUpdate } from './module/rechnung-festschreibung.js?v=20261009rs'; import { rechnungSnapshotsGeprueft, zeigeRechnungsPraxisHinweis } from './module/rechnung-snapshot.js?v=20261123sp1'; import { brandingAus, BRANDING_SPALTEN, terminzettelPraxis as terminzettelPraxisAus } from './module/branding.js?v=20261123sp1'; import { mountStartAufgaben } from './module/start-aufgaben.js?v=20261129ubl1';
+import { mountRechnungsansicht, renderInvList, openInvView, closeInvView, zeigeRechnungsModus, zeigeInvLadefehler } from './module/rechnung-ansicht.js?v=20261206sf1'; import { mountBrandingExtras } from './module/branding-ui.js?v=20261123sp1'; import { mountEinrichtungRing } from './module/einrichtung-ring.js?v=20261123sp1'; import { payloadFuerUpdate } from './module/rechnung-festschreibung.js?v=20261009rs'; import { rechnungSnapshotsGeprueft, zeigeRechnungsPraxisHinweis } from './module/rechnung-snapshot.js?v=20261123sp1'; import { brandingAus, BRANDING_SPALTEN, terminzettelPraxis as terminzettelPraxisAus } from './module/branding.js?v=20261123sp1'; import { mountStartAufgaben } from './module/start-aufgaben.js?v=20261129ubl1';
 import { starteZahlungseingang, zahlungsartNachRechnungAbfragen } from './module/rechnung-zahlungseingang.js?v=20261014fix1'; import { markiereZuBelegBezahlt } from './module/rechnung-zahlung.js?v=20261010w';
 import { korrekturAusPanel, KORREKTUR_KNOPF } from './module/zuzahlung-korrektur.js?v=20261103b';
 import { fuelleBelegPositionen } from './module/rechnung-druck.js?v=20261206rechnungnetto1';
@@ -130,14 +130,14 @@ import { ladeAbwesenheiten, istAbwesend, abwesenheitsGrund, abwesenheitTypLabel,
 import { abwesenheitKnopfHtml, abwesenheitBereichHtml, bereiteUrlaubReiterVor, loescheAbwesenheit } from './module/abwesenheit-team.js?v=20261201ab1';
 import { zeigeMitarbeiterTag } from './module/mitarbeiter-tagesplan.js?v=20261201ab1';
 import { renderRbacModulZeilen, berechneScopeOverrides, verbindeAusfallMelden } from './module/ausfall-melden.js?v=20261201am1';
-import { renderLeistungenListe, renderGkvKatalog, normalisiereTyp, kostentraegerTyp } from './module/leistungen-liste.js?v=20260903';
+import { renderLeistungenListe, renderGkvKatalog, normalisiereTyp, kostentraegerTyp } from './module/leistungen-liste.js?v=20260903'; import { gkvKatalogKlappe, zeigeLeistungenLadefehler } from './module/leistungen-feinschliff.js?v=20261206sf1';
 import { ermittleKostentraegerSpalte, kostentraegerSpalteDa } from './module/kostentraeger-spalte.js?v=20260903';
 import { verdrahteKontextmenue } from './module/kalender-kontextmenue.js?v=20261121f11';
 import { TERMIN_SELECT, RX_JOIN, ladeTerminVollstaendig } from './module/termin-laden.js?v=20261103r';
 import { holeNachruecker, zeigeNachrueckerModal, uebernimmSlot, machtWiederWartend } from './module/warteliste-nachruecker.js?v=20260903b';
 import { showAbsagegrundModal } from './module/absagegrund-modal.js?v=20261105sperre';
 import { offerAusfallrechnung as offerAusfallrechnungModal } from './module/ausfallrechnung.js?v=20260904';
-import { erstelleNotizenController, oeffneNotizenDokumentation } from './module/patient-notizen.js?v=20261202notizen1'; import { renderFormulareSettings } from './module/formular-editor.js?v=20261202notizen1';
+import { erstelleNotizenController, oeffneNotizenDokumentation } from './module/patient-notizen.js?v=20261206sf1'; import { renderFormulareSettings } from './module/formular-editor.js?v=20261202notizen1';
 import { erstelleZahlungsjournalLader } from './module/zahlungsjournal-laden.js?v=20261118s1';
 import { wartelisteZeitfensterGueltig } from './module/warteliste-zeitfenster.js?v=20261014a';
 import { rendereWarteliste, wartelisteStatus, setzeWartelisteStatus } from './module/warteliste-ansicht.js?v=20261127tpk1';
@@ -228,7 +228,7 @@ const T = {
     doctors_sub: 'Verordnende Ärzte und ihre Zuweisungen', b2c_sub: 'Patientenmailings & KI-Assistent',
     beispielmodus_sub: 'Anatomiekarten für Patientengespräche', anamnese_sub: 'Patient wählen, letzten Stand ansehen, neue Anamnese anlegen',
     lbl_doctor_notes: 'Arztnotizen', lbl_therapist_notes: 'Therapeutennotizen',
-    lbl_ai_summary: 'AI-Bericht', lbl_send_patient: 'An Patient senden',
+    lbl_ai_summary: 'Bericht für den Patienten', lbl_send_patient: 'An Patient senden',
     lbl_select_patient: 'Patient wählen', lbl_notes_empty: 'Wählen Sie einen Patienten, um seine Notizen anzuzeigen oder zu bearbeiten.',
     nav_abrechnung: '§302-Abrechnung', abrechnung_sub: 'Sammelrechnung § 302 SGB V an Krankenkassen vorbereiten',
     nav_belegliste: 'Zahlungsjournal',
@@ -7696,7 +7696,7 @@ async function loadServices({ throwOnError = false } = {}) {
     .or(`owner_id.eq.${getOwnerId()},user_id.eq.${getOwnerId()}`);
   q = bizScope(q, 'services');
   const { data, error: ladeFehler } = await q;
-  if (ladeFehler) { if (throwOnError) throw ladeFehler; console.error('[services]', ladeFehler); return; }
+  if (ladeFehler) { if (throwOnError) throw ladeFehler; console.error('[services]', ladeFehler); zeigeLeistungenLadefehler(() => loadServices()); return; }
   servicesCache = data || [];
   await ermittleKostentraegerSpalte(servicesCache, supabase);
 
@@ -7944,7 +7944,7 @@ function renderGkvCatalog() {
     leistungen: servicesCache,
     formatEur,
     onEinrichten: (code) => openGkvEditForm(code),
-  });
+  }); gkvKatalogKlappe(document.getElementById('gkvCatalogSection'));
 }
 
 
@@ -11575,7 +11575,7 @@ document.getElementById('notesSendBtn').addEventListener('click', async () => {
   const session = notizenController.version();
   const summary = document.getElementById('aiReportBox').textContent;
   if (!summary || document.getElementById('aiReportBox').style.display === 'none') {
-    showToast('Zuerst AI-Bericht erstellen', 'error'); return;
+    showToast('Bitte zuerst „Bericht aus Notiz übernehmen“ wählen.', 'error'); return;
   }
 
   if (!currentProfile.b2b_from_email) {
@@ -12158,7 +12158,7 @@ async function loadRechnungen() {
   const { data, error } = await bizScope(supabase.from('invoices')
     .select('*, rx1:prescriptions!invoices_prescription_id_fkey ( rezept_typ, rezeptart, status, dmrz_exported_at, heilmittel ), rx2:prescriptions!invoices_verordnung_id_fkey ( rezept_typ, rezeptart, status, dmrz_exported_at, heilmittel )')
     .eq('owner_id', ownerId).order('created_at', { ascending: false }), 'finance');
-  if (error) { console.error('[invoices]', error); return null; } // V2.09b: null = Fehler, Suche nutzt nie den alten Cache
+  if (error) { console.error('[invoices]', error); zeigeInvLadefehler(); return null; } // V2.09b: null = Fehler, Suche nutzt nie den alten Cache
   invListCache = (data || []).map(inv => ({ ...inv, prescriptions: inv.rx1 || inv.rx2 || null }));
   renderInvList(); return invListCache;
 }

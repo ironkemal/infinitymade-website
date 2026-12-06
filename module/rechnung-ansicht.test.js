@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { rechnungsModus, zeigeRechnungsModus, renderRezeptBadges, mountRechnungsansicht, renderInvList, openInvView } from './rechnung-ansicht.js';
+import { rechnungsModus, zeigeRechnungsModus, renderRezeptBadges, mountRechnungsansicht, renderInvList, openInvView, rechnungsStatus, rechnungsSummen } from './rechnung-ansicht.js';
 
 // Regressionstest für Bug 1 (Ops-Meldung, 09.09.2026): "Rechnung speichern
 // schliesst den Editor nicht — es wirkt, als wäre nichts passiert." Die Regel
@@ -104,4 +104,76 @@ test('P2-1: bezahlter Beleg ohne Frist, Bankblock leer ausgeblendet, IK nur Prax
   assert.equal(nodes.get('invvFooterBank').parentElement.style.display,'none');
   assert.doesNotMatch(nodes.get('invvFooterTax').textContent,/IK:/);
   assert.match(nodes.get('invvBizMeta').textContent,/IK: 123456789/);
+});
+
+
+// Seiten-Feinschliff 06.12.2026: EIN Status je Rechnung statt zwei Pillen.
+test('rechnungsStatus: ein Zustand aus Beleg- und Zahlstatus', () => {
+  assert.equal(rechnungsStatus({ status: 'draft', payment_status: 'pending' }).key, 'entwurf');
+  assert.equal(rechnungsStatus({ status: 'sent', payment_status: 'pending', total_patient: 10 }).key, 'offen');
+  assert.equal(rechnungsStatus({ status: 'sent', payment_status: 'partial', total_patient: 10 }).key, 'teilbezahlt');
+  assert.equal(rechnungsStatus({ status: 'sent', payment_status: 'paid' }).key, 'bezahlt');
+  assert.equal(rechnungsStatus({ status: 'paid', payment_status: 'pending' }).key, 'bezahlt');
+  assert.equal(rechnungsStatus({ status: 'cancelled', payment_status: 'pending' }).key, 'storniert');
+  // Gegenbelege sind nie eine offene Forderung (canli-test 10.10.2026)
+  assert.equal(rechnungsStatus({ status: 'sent', payment_status: 'pending', storno_von: 'x', total_patient: -10 }).key, 'gegenbeleg');
+  assert.equal(rechnungsStatus({ status: 'sent', payment_status: 'pending', total_patient: -5 }).key, 'gegenbeleg');
+  assert.equal(rechnungsStatus({}).key, 'entwurf');
+  // Ohne Zahlstatus kein „Offen" (wie die alte Pille): ausgestellt, zählt nicht in die Summe
+  assert.equal(rechnungsStatus({ status: 'sent', payment_status: null, total_patient: 10 }).key, 'ausgestellt');
+  assert.equal(rechnungsSummen([{ status: 'sent', payment_status: null, total_patient: 10 }]).offen, 0);
+});
+
+test('rechnungsSummen: offen (inkl. teilweise), bezahlt im laufenden Monat, Entwürfe; Storno zählt nicht', () => {
+  const jetzt = new Date('2026-10-23T10:00:00Z');
+  const s = rechnungsSummen([
+    { status: 'sent', payment_status: 'pending', total_patient: 84 },
+    { status: 'sent', payment_status: 'partial', total_patient: 126 },
+    { status: 'sent', payment_status: 'paid', paid_at: '2026-10-20T09:00:00Z', total_patient: 42 },
+    { status: 'paid', payment_status: 'paid', paid_at: '2026-09-30T09:00:00Z', total_patient: 99 },
+    { status: 'draft', payment_status: 'pending', total_patient: 65 },
+    { status: 'cancelled', payment_status: 'pending', total_patient: 42 },
+    { status: 'sent', payment_status: 'pending', storno_von: 'a', total_patient: -84 },
+    { status: 'sent', payment_status: 'pending', total_patient: 0.1 },
+    { status: 'sent', payment_status: 'pending', total_patient: 0.2 },
+  ], jetzt);
+  assert.equal(s.offen, 4);
+  assert.equal(s.teilbezahlt, 1);
+  assert.equal(s.offenBetrag, 210.3); // in Cent gerechnet: kein 210.29999
+  assert.equal(s.bezahltMonat, 42);
+  assert.equal(s.bezahlt, 1);
+  assert.equal(s.entwuerfe, 1);
+});
+
+test('renderInvList (Alt-Design): eine Status-Pille je Zeile, Nummer escaped, ZU ohne Zahlungsknopf', () => {
+  let innerHTML = '';
+  const tbody = { set innerHTML(v) { innerHTML = v; }, get innerHTML() { return innerHTML; }, querySelectorAll: () => [], closest: () => null };
+  global.document = {
+    documentElement: { dataset: {} },
+    createElement: () => ({ set innerHTML(_) {}, querySelector: () => null, querySelectorAll: () => [] }),
+    getElementById: (id) => {
+      if (id === 'invListBody') return tbody;
+      if (id === 'invListEmpty') return { hidden: true };
+      return null;
+    },
+  };
+  mountRechnungsansicht({
+    escapeHtml: (s) => String(s).replace(/</g, '&lt;'),
+    formatEur: (n) => `${n} €`,
+    liste: () => [
+      { id: 'zu-1', invoice_number: 'ZU-<1>', invoice_type: 'zuzahlung', status: 'sent', payment_status: 'pending', total_patient: 10 },
+      { id: 'p-1', invoice_number: 'RE-1', invoice_type: 'privat', status: 'sent', payment_status: 'pending', total_patient: 20 },
+      { id: 'p-2', invoice_number: 'RE-2', invoice_type: 'privat', status: 'paid', payment_status: 'paid', total_patient: 30 },
+      // Alte Knopfregel: Belegstatus „paid", Zahlstatus noch offen -> Knopf bleibt
+      { id: 'p-3', invoice_number: 'RE-3', invoice_type: 'privat', status: 'paid', payment_status: 'pending', total_patient: 40 },
+    ],
+  });
+  renderInvList();
+  assert.equal((innerHTML.match(/class="hw-pille/g) || []).length, 4);
+  assert.ok(innerHTML.includes('data-id="p-3" title="Zahlungseingang verbuchen"'), 'alte Knopfregel bleibt');
+  assert.ok(innerHTML.includes('ZU-&lt;1>'), 'Rechnungsnummer wird escaped');
+  assert.ok(!innerHTML.includes('data-id="zu-1" title="Zahlungseingang verbuchen"'));
+  assert.ok(innerHTML.includes('data-id="p-1" title="Zahlungseingang verbuchen"'));
+  assert.ok(!innerHTML.includes('data-id="p-2" title="Zahlungseingang verbuchen"'), 'Bezahlt: kein Zahlungsknopf');
+  assert.doesNotMatch(innerHTML, /Gesendet/);
 });

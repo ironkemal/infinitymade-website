@@ -69,7 +69,7 @@ export function erstelleNotizenController({ document, supabase, getOwnerId, show
       if (token === generation) {
         if (summaryOnly) {
           el('aiReportBox').textContent = notes; el('aiReportBox').style.display = 'block';
-          showToast('Automatische KI-Zusammenfassung ist derzeit deaktiviert. Therapeutennotizen als Entwurf übernommen.', 'info');
+          showToast('Therapeutennotiz als Bericht übernommen.', 'info');
         } else { showToast('Gespeichert'); onSaved(); }
       }
       return true;

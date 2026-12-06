@@ -31,6 +31,8 @@ import { typKennzeichen } from './rechnung-summen.js?v=20261118s1';
 import { ladeStempelDataUrl } from './stempel.js?v=20261123sp1';
 import { belegDruckUrl } from './beleg-druck.js?v=20261021zd';
 import { mountRechnungMail, merkeRechnungFuerMail } from './rechnung-mail.js?v=20261109';
+import { leerHtml, fehlerHtml, chipsHtml, sucheHtml, trefferText, istAltDesign } from './liste-werkzeug.js?v=20261206lw1';
+import { suchePasst } from './ueberblick-listen.js?v=20261201m1';
 
 let d = null;
 
@@ -76,11 +78,222 @@ export function renderRezeptBadges(inv) {
   return `<div style="display:flex;gap:4px;flex-wrap:wrap;">${typBadge}${inv.invoice_type === 'zuzahlung' ? '' : dmrzBadge}</div>`;
 }
 
+/* ═══════════════════════════════════════════════════════════════════════════
+   Seiten-Feinschliff 06.12.2026 (altes Design): EIN Status je Rechnung,
+   Summenleiste, Suche und Status-Chips. Vorbild Stripe/Lexware „Offene
+   Posten": oben, was offen ist; darunter die Liste, nach Status filterbar.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/**
+ * Ein abgeleiteter Zustand aus Belegstatus (`status`) und Zahlstatus
+ * (`payment_status`) — vorher standen zwei Pillen („Gesendet" + „Offen") für
+ * eine Aussage. Die Regel „offen" ist dieselbe wie bisher in der Liste
+ * (canli-test 10.10.2026): Stornierte Belege und Gegenbelege (Verweis
+ * `storno_von` oder negativer Betrag) sind keine offene Forderung.
+ * Kein „überfällig": `invoices` hat kein Fälligkeitsdatum — nichts erfinden.
+ *
+ * @param {{status?:string|null, payment_status?:string|null, storno_von?:string|null, total_patient?:number|string|null}} inv
+ * @returns {{ key: 'entwurf'|'offen'|'teilbezahlt'|'bezahlt'|'ausgestellt'|'storniert'|'gegenbeleg', label: string, ton: string }}
+ */
+export function rechnungsStatus(inv) {
+  const st = inv?.status || 'draft';
+  if (inv?.storno_von || Number(inv?.total_patient) < 0) return { key: 'gegenbeleg', label: 'Storno-Beleg', ton: '' };
+  if (st === 'cancelled') return { key: 'storniert', label: 'Storniert', ton: '' };
+  if (st === 'paid' || inv?.payment_status === 'paid') return { key: 'bezahlt', label: 'Bezahlt', ton: 'gruen' };
+  if (st === 'draft') return { key: 'entwurf', label: 'Entwurf', ton: '' };
+  if (inv?.payment_status === 'partial') return { key: 'teilbezahlt', label: 'Teilweise bezahlt', ton: 'bernstein' };
+  // „Offen" nur mit Zahlstatus `pending` — dieselbe Bedingung wie die alte Offen-Pille.
+  if (inv?.payment_status === 'pending') return { key: 'offen', label: 'Offen', ton: 'blau' };
+  return { key: 'ausgestellt', label: 'Ausgestellt', ton: '' };
+}
+
+/**
+ * Kennzahlen über der Liste. „Offen" = ausgestellt und nicht (voll) bezahlt;
+ * bei „teilweise bezahlt" kennt die Rechnung den Restbetrag nicht (die Zahlung
+ * steht im Journal) — sie zählt mit vollem Betrag und wird getrennt genannt.
+ *
+ * @param {Array<object>} liste
+ * @param {Date} [jetzt]
+ */
+export function rechnungsSummen(liste, jetzt = new Date()) {
+  const cent = (v) => Math.round((Number(v) || 0) * 100);
+  const monat = `${jetzt.getFullYear()}-${String(jetzt.getMonth() + 1).padStart(2, '0')}`;
+  let offenCent = 0, offen = 0, teil = 0, bezahltCent = 0, bezahlt = 0, entwuerfe = 0;
+  for (const inv of liste || []) {
+    const s = rechnungsStatus(inv);
+    if (s.key === 'offen' || s.key === 'teilbezahlt') {
+      offenCent += cent(inv.total_patient);
+      offen++;
+      if (s.key === 'teilbezahlt') teil++;
+    } else if (s.key === 'bezahlt' && String(inv.paid_at || '').slice(0, 7) === monat) {
+      bezahltCent += cent(inv.total_patient);
+      bezahlt++;
+    } else if (s.key === 'entwurf') {
+      entwuerfe++;
+    }
+  }
+  return { offenBetrag: offenCent / 100, offen, teilbezahlt: teil, bezahltMonat: bezahltCent / 100, bezahlt, entwuerfe };
+}
+
+let _invSuche = '';
+let _invChip = 'alle';
+
+const INV_CHIPS = [
+  { schluessel: 'alle', label: 'Alle' },
+  { schluessel: 'offen', label: 'Offen' },
+  { schluessel: 'bezahlt', label: 'Bezahlt' },
+  { schluessel: 'entwurf', label: 'Entwürfe' },
+  { schluessel: 'storniert', label: 'Storniert' },
+];
+/** Chip → welche Statusschlüssel er zeigt. */
+function chipPasst(chip, key) {
+  if (chip === 'alle') return true;
+  if (chip === 'offen') return key === 'offen' || key === 'teilbezahlt';
+  if (chip === 'storniert') return key === 'storniert' || key === 'gegenbeleg';
+  return chip === key;
+}
+
+/** Kopf über der Liste (Summen + Werkzeugleiste); nur Listenmodus, nur Alt-Design. */
+function invKopf() {
+  let kopf = document.getElementById('invListKopf');
+  if (kopf) return kopf;
+  const wrap = document.getElementById('invListWrap');
+  if (!wrap || typeof document.createElement !== 'function') return null;
+  kopf = document.createElement('div');
+  kopf.id = 'invListKopf';
+  kopf.className = 'inv-liste-kopf';
+  kopf.innerHTML = '<div class="hw-summen" id="invSummen"></div>'
+    + '<div class="hw-toolbar">'
+    + sucheHtml({ id: 'invSuche', platzhalter: 'Rechnungsnr. oder Patient', label: 'Rechnungen durchsuchen', wert: _invSuche })
+    + '<div class="hw-chips" id="invChips" role="group" aria-label="Nach Status filtern"></div>'
+    + '<span id="invTreffer" class="hw-treffer" aria-live="polite"></span></div>';
+  wrap.before(kopf);
+  const feld = /** @type {HTMLInputElement} */ (kopf.querySelector('#invSuche'));
+  feld.addEventListener('input', () => { _invSuche = feld.value; invFilterAnwenden(); });
+  kopf.querySelector('#invChips')?.addEventListener('click', (e) => {
+    const chip = /** @type {HTMLElement|null} */ (/** @type {HTMLElement} */ (e.target).closest('[data-chip]'));
+    if (!chip) return;
+    _invChip = chip.dataset.chip || 'alle';
+    kopf.querySelectorAll('[data-chip]').forEach(c => c.setAttribute('aria-pressed', String(c === chip)));
+    invFilterAnwenden();
+  });
+  return kopf;
+}
+
+function invFilterAnwenden() {
+  const tbody = document.getElementById('invListBody');
+  if (!tbody) return;
+  const zeilen = tbody.querySelectorAll('tr[data-status]');
+  let sichtbar = 0;
+  for (const tr of zeilen) {
+    const el = /** @type {HTMLElement} */ (tr);
+    const passt = chipPasst(_invChip, el.dataset.status || '') && suchePasst(_invSuche, [el.dataset.suche]);
+    el.hidden = !passt;
+    if (passt) sichtbar++;
+  }
+  const info = document.getElementById('invTreffer');
+  if (info) info.textContent = trefferText(sichtbar, zeilen.length, 'Rechnungen');
+}
+
+function summenHtml(liste) {
+  const s = rechnungsSummen(liste);
+  const eur = (n) => d.formatEur(n);
+  const zusatzOffen = s.offen
+    ? `${s.offen} ${s.offen === 1 ? 'Rechnung' : 'Rechnungen'}${s.teilbezahlt ? ` · ${s.teilbezahlt} teilweise bezahlt` : ''}`
+    : 'Nichts offen';
+  return `<div class="hw-summe"><span class="hw-summe-label">Offen</span><span class="hw-summe-wert">${eur(s.offenBetrag)}</span><span class="hw-summe-zusatz">${zusatzOffen}</span></div>`
+    + `<div class="hw-summe"><span class="hw-summe-label">Bezahlt diesen Monat</span><span class="hw-summe-wert">${eur(s.bezahltMonat)}</span><span class="hw-summe-zusatz">${s.bezahlt} ${s.bezahlt === 1 ? 'Rechnung' : 'Rechnungen'}</span></div>`
+    + `<div class="hw-summe"><span class="hw-summe-label">Entwürfe</span><span class="hw-summe-wert">${s.entwuerfe}</span><span class="hw-summe-zusatz">${s.entwuerfe ? 'noch nicht ausgestellt' : 'keine'}</span></div>`;
+}
+
+/**
+ * Ladefehler sichtbar machen statt einer still leeren Liste. Aufruf aus
+ * `loadRechnungen()` in dashboard.js; „Erneut laden" nutzt `d.neuLaden`.
+ */
+export function zeigeInvLadefehler() {
+  const tbody = document.getElementById('invListBody');
+  const empty = document.getElementById('invListEmpty');
+  if (!tbody || !empty || !istAltDesign()) return;
+  tbody.innerHTML = '';
+  const tabelle = tbody.closest?.('table');
+  if (tabelle) tabelle.hidden = true;
+  document.getElementById('invListKopf')?.setAttribute('hidden', '');
+  empty.innerHTML = fehlerHtml('Rechnungen konnten nicht geladen werden. Bitte Verbindung prüfen.');
+  empty.hidden = false;
+  empty.querySelector('[data-hw-aktion="neu-laden"]')?.addEventListener('click', () => d?.neuLaden?.());
+}
+
+function renderInvListAlt(tbody, empty, liste) {
+  const tabelle = tbody.closest?.('table');
+  const kopf = invKopf();
+  if (!liste.length) {
+    tbody.innerHTML = '';
+    if (tabelle) tabelle.hidden = true;
+    if (kopf) kopf.hidden = true;
+    empty.innerHTML = leerHtml({ text: 'Noch keine Rechnungen erstellt.', symbol: 'rechnung',
+      aktion: { schluessel: 'neu', label: 'Erste Rechnung erstellen' } });
+    empty.querySelector('[data-hw-aktion="neu"]')?.addEventListener('click', () => document.getElementById('invNewBtn')?.click());
+    empty.hidden = false;
+    return;
+  }
+  if (tabelle) tabelle.hidden = false;
+  empty.hidden = true;
+  if (kopf) {
+    kopf.hidden = false;
+    const summen = kopf.querySelector('#invSummen');
+    if (summen) summen.innerHTML = summenHtml(liste);
+    const gezaehlt = INV_CHIPS.map(c => ({ ...c, anzahl: liste.filter(inv => chipPasst(c.schluessel, rechnungsStatus(inv).key)).length }))
+      .filter(c => c.schluessel === 'alle' || c.anzahl > 0);
+    if (!gezaehlt.some(c => c.schluessel === _invChip)) _invChip = 'alle';
+    const chips = kopf.querySelector('#invChips');
+    if (chips) chips.innerHTML = chipsHtml(gezaehlt, _invChip);
+  }
+  const esc = d.escapeHtml;
+  tbody.innerHTML = liste.map(inv => {
+    const s = rechnungsStatus(inv);
+    const nr = inv.invoice_number || '—';
+    const typ = inv.invoice_type ? `<span class="hw-kennung">${esc(typKennzeichen(inv.invoice_type))}</span>` : '';
+    // Unverändert die alte Regel für den Knopf (nicht aus dem Anzeigestatus abgeleitet).
+    const st = inv.status || 'draft';
+    const zahlung = (inv.invoice_type !== 'zuzahlung' && st !== 'cancelled' && st !== 'draft' && inv.payment_status !== 'paid')
+      ? `<button class="btn-ghost-sm inv-pay-btn" data-id="${esc(inv.id)}" title="Zahlungseingang verbuchen">Zahlung</button>`
+      : '';
+    return `<tr data-status="${s.key}" data-suche="${esc(`${nr} ${inv.patient_name || ''}`)}">
+      <td>${inv.invoice_number ? `<span class="inv-nr">${esc(nr)}</span>` : '<span class="inv-nr hw-leise">ohne Nr.</span>'}${typ}</td>
+      <td>${esc(inv.patient_name || '')}</td>
+      <td class="hw-zahl-links">${datumDe(inv.issued_at || inv.created_at)}</td>
+      <td class="hw-zahl">${d.formatEur(inv.total_patient || 0)}</td>
+      <td><span class="hw-pille${s.ton ? ' hw-pille-' + s.ton : ''}"${inv.payment_method && s.key === 'bezahlt' ? ` title="${esc(inv.payment_method)}"` : ''}>${s.label}</span></td>
+      <td>${rezeptKennungen(inv)}</td>
+      <td class="inv-aktionen"><button class="btn-ghost-sm inv-view-btn" data-id="${esc(inv.id)}">Ansehen</button>${zahlung}</td>
+    </tr>`;
+  }).join('');
+  invFilterAnwenden();
+}
+
+/** Rezeptbezug als ruhige Kennzeichen statt Farbflecken (Alt-Design). */
+function rezeptKennungen(inv) {
+  const rx = inv.prescriptions;
+  if (!rx) return '<span class="hw-leise" title="Kein verknüpftes Rezept">—</span>';
+  const esc = d.escapeHtml;
+  const typ = { standard: 'Standard', blanko: 'Blanko', lhb_bvb: 'LHB' }[rx.rezept_typ] || rx.rezept_typ || '';
+  const dmrz = inv.invoice_type === 'zuzahlung' ? ''
+    : (rx.dmrz_exported_at
+      ? `<span class="hw-kennung" title="DMRZ exportiert am ${esc(new Date(rx.dmrz_exported_at).toLocaleString('de-DE'))}">DMRZ exportiert</span>`
+      : '<span class="hw-kennung" title="Noch nicht an das DMRZ exportiert">DMRZ offen</span>');
+  return `<span class="hw-kennungen">${typ ? `<span class="hw-kennung" title="${esc(rx.heilmittel || '')}">${esc(typ)}</span>` : ''}${dmrz}</span>`;
+}
+
 export function renderInvList() {
   const tbody = document.getElementById('invListBody');
   const empty = document.getElementById('invListEmpty');
   if (!tbody) return;
   const invListCache = d.liste();
+  if (istAltDesign() && typeof document.createElement === 'function') {
+    renderInvListAlt(tbody, empty, invListCache);
+    knoepfeVerdrahten(tbody);
+    return;
+  }
   if (invListCache.length === 0) {
     tbody.innerHTML = '';
     empty.hidden = false;
@@ -103,7 +316,7 @@ export function renderInvList() {
       ? `<span style="font-size:10px;font-weight:600;padding:1px 5px;border-radius:8px;margin-left:5px;${inv.invoice_type==='gkv' ? 'background:rgba(59,130,246,0.15);color:var(--info);' : 'background:rgba(177,137,27,0.15);color:var(--bronze);'}">${typKennzeichen(inv.invoice_type)}</span>`
       : '';
     return `<tr>
-      <td><strong>${inv.invoice_number || '—'}</strong>${invTypeBadgeHtml}</td>
+      <td><strong>${d.escapeHtml(inv.invoice_number || '—')}</strong>${invTypeBadgeHtml}</td>
       <td>${d.escapeHtml(inv.patient_name || '')}</td>
       <td>${date}</td>
       <td>${total}</td>
@@ -115,6 +328,11 @@ export function renderInvList() {
           : ''}</td>
     </tr>`;
   }).join('');
+  knoepfeVerdrahten(tbody);
+}
+
+/** Ansehen/Zahlung je Zeile — gemeinsam für beide Darstellungen. */
+function knoepfeVerdrahten(tbody) {
   tbody.querySelectorAll('.inv-view-btn').forEach(btn => {
     btn.onclick = async () => {
       const inv = (d.liste?.() || []).find(i => i.id === btn.dataset.id);

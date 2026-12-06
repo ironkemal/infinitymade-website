@@ -34,7 +34,7 @@
   <link rel="stylesheet" href="design/verwaltung.css?v=20261111p3">
   <link rel="stylesheet" href="dashboard-ueberblick.css?v=20261129ubl2">
   <link rel="stylesheet" href="dashboard-start.css?v=20261201m1">
-  <link rel="stylesheet" href="praxura-handwerk.css?v=20261123hw1">
+  <link rel="stylesheet" href="praxura-handwerk.css?v=20261206sf1">
   <link rel="stylesheet" href="termin-picker-karte.css?v=20261130ab1">
   <link rel="stylesheet" href="fonts/system-fonts.css" />
   <!-- Cropper.js lokal statt cdnjs (27.08.2026) — gleiche Datei, gleiche Version,
@@ -1599,7 +1599,7 @@
           <div class="card" id="vordDetailPanel" style="margin-top:14px;">
             <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px;">
               <h3 id="vordDetailName" style="margin:0;font-size:16px;font-weight:700;color:var(--text-main);">Verordnung</h3>
-              <button id="vordDetailClose" class="btn-ghost btn-sm">✕ Auswahl aufheben</button>
+              <button id="vordDetailClose" class="btn-ghost btn-sm" aria-label="Verordnung schließen"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>Schließen</button>
             </div>
             <div id="vordDetailContent" style="font-size:13px;color:var(--text-muted);transition:opacity .15s ease;">
               Wählen Sie oben eine Verordnung aus.
@@ -2013,6 +2013,7 @@
           <div class="panel-header">
             <div>
               <h2 data-i18n="nav_notizen">Notizen</h2>
+              <p class="panel-sub">Arzt- und Therapeutennotizen je Patient</p>
             </div>
           </div>
           <section class="notizen-arbeitsbereich" aria-labelledby="notizenPatientenTitel">
@@ -2038,11 +2039,11 @@
                   placeholder="Beobachtungen während der Sitzung…"></textarea>
               </div>
               <div class="form-group">
-                <label class="form-label" data-i18n="lbl_ai_summary">AI-Bericht</label>
+                <label class="form-label" data-i18n="lbl_ai_summary">Bericht für den Patienten</label>
                 <div id="aiReportBox" class="ai-report-box"
                   style="display:none;min-height:60px;padding:12px;border-radius:8px;background:var(--bg-card);border:1px solid var(--border);color:var(--text-muted);font-size:13px;">
                 </div>
-                <button class="btn-ghost" id="aiGenBtn" style="margin-top:8px;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;display:inline-block;flex-shrink:0;"><rect x="3" y="11" width="18" height="10" rx="2"/><circle cx="9" cy="16" r="1.5" fill="currentColor"/><circle cx="15" cy="16" r="1.5" fill="currentColor"/><path d="M12 5v6"/><circle cx="12" cy="4" r="1.5"/></svg> AI-Bericht erstellen</button>
+                <button class="btn-ghost" id="aiGenBtn" style="margin-top:8px;" title="Übernimmt die Therapeutennotiz als Bericht, den Sie an den Patienten senden können."><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;display:inline-block;flex-shrink:0;"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg> Bericht aus Notiz übernehmen</button>
               </div>
               <div class="notizen-aktionen">
                 <button type="button" class="btn-primary" id="notesSaveBtn">Speichern</button>

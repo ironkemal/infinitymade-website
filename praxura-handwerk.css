@@ -339,3 +339,505 @@
 :root:not([data-design="neu"]) .mono { white-space: nowrap; font-variant-numeric: tabular-nums; }
 /* Ärzte: Aktionen rechtsbündig, ohne Lücke zur Zeilenkante. */
 :root:not([data-design="neu"]) .arzt-zeile-aktionen { white-space: nowrap; text-align: right; }
+
+/* ============================================================================
+   Listen-Bausteine (Seiten-Feinschliff 06.12.2026)
+   ----------------------------------------------------------------------------
+   Gemeinsame Teile für Verordnungen, Rechnungen, Leistungen, Notizen — und
+   jede weitere Liste: Werkzeugleiste (Suche + Filter-Chips mit Zähler),
+   Summenleiste, Status-Pille (Regel 5), Einheiten-Balken, Leerzustand und
+   Fehlerzeile (Regel 7). Gleiche Teile = gleiche Bedienung auf jeder Seite.
+   Erzeugt werden sie von module/liste-werkzeug.js.
+   ========================================================================== */
+:root:not([data-design="neu"]) {
+  --hw-blau: #1D4ED8;
+  --hw-flaeche-leise: color-mix(in srgb, var(--text-main) 5%, transparent);
+}
+:root[data-theme="dark"]:not([data-design="neu"]) {
+  --hw-blau: #9DB8FF;
+}
+
+/* Seitenkopf: Zähler neben dem Titel („Rechnungen 24“). */
+:root:not([data-design="neu"]) .hw-kopf-zahl {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 0 8px;
+  min-width: 22px;
+  height: 22px;
+  line-height: 22px;
+  border-radius: 999px;
+  background: var(--hw-flaeche-leise);
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: 600;
+  text-align: center;
+  vertical-align: middle;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Werkzeugleiste: Suche links, Chips daneben; bricht schmal sauber um. */
+:root:not([data-design="neu"]) .hw-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin: 0 0 12px;
+}
+:root:not([data-design="neu"]) .hw-suche {
+  position: relative;
+  flex: 0 1 300px;
+  min-width: 200px;
+}
+:root:not([data-design="neu"]) .hw-suche svg {
+  position: absolute;
+  left: 10px;
+  top: 50%;
+  width: 15px;
+  height: 15px;
+  transform: translateY(-50%);
+  color: var(--text-muted);
+  pointer-events: none;
+}
+:root:not([data-design="neu"]) .hw-suche input[type="search"] {
+  width: 100%;
+  height: 34px;
+  padding: 0 10px 0 32px;
+  border: 1px solid var(--hw-linie);
+  border-radius: var(--hw-radius);
+  background: var(--bg-card-solid);
+  color: var(--text-main);
+  font-size: 13px;
+  box-shadow: var(--hw-schatten);
+}
+:root:not([data-design="neu"]) .hw-suche input[type="search"]:focus-visible {
+  outline: 2px solid var(--hw-blau);
+  outline-offset: 1px;
+}
+:root:not([data-design="neu"]) .hw-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+:root:not([data-design="neu"]) .hw-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 10px;
+  border: 1px solid var(--hw-linie);
+  border-radius: 999px;
+  background: var(--bg-card-solid);
+  color: var(--text-main);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: transform 140ms var(--hw-ease), background-color 140ms ease, border-color 140ms ease;
+}
+:root:not([data-design="neu"]) .hw-chip:active { transform: scale(0.97); }
+:root:not([data-design="neu"]) .hw-chip:focus-visible { outline: 2px solid var(--hw-blau); outline-offset: 1px; }
+:root:not([data-design="neu"]) .hw-chip[aria-pressed="true"] {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: var(--bg-card-solid);
+}
+:root:not([data-design="neu"]) .hw-chip-zahl {
+  min-width: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--hw-flaeche-leise);
+  color: var(--text-muted);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 18px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+:root:not([data-design="neu"]) .hw-chip[aria-pressed="true"] .hw-chip-zahl {
+  background: color-mix(in srgb, var(--bg-card-solid) 22%, transparent);
+  color: var(--bg-card-solid);
+}
+:root:not([data-design="neu"]) .hw-chip-warn .hw-chip-zahl {
+  background: var(--warning-dim);
+  color: var(--warning-text);
+}
+:root:not([data-design="neu"]) .hw-treffer {
+  margin-left: auto;
+  color: var(--text-muted);
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+}
+@media (hover: hover) and (pointer: fine) {
+  :root:not([data-design="neu"]) .hw-chip:not([aria-pressed="true"]):hover {
+    background: var(--bg-hover);
+    border-color: var(--hw-linie-hover);
+  }
+}
+
+/* Summenleiste: 2–4 Kennzahlen in EINER Fläche (keine Karte in Karte, Regel 6). */
+:root:not([data-design="neu"]) .hw-summen {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  margin: 0 0 16px;
+  border: 1px solid var(--hw-linie);
+  border-radius: var(--hw-radius);
+  background: var(--bg-card-solid);
+  box-shadow: var(--hw-schatten);
+  overflow: hidden;
+}
+:root:not([data-design="neu"]) .hw-summe {
+  padding: 12px 16px;
+  border-left: 1px solid var(--hw-linie);
+}
+:root:not([data-design="neu"]) .hw-summe:first-child { border-left: 0; }
+:root:not([data-design="neu"]) .hw-summe-label {
+  display: block;
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: 500;
+}
+:root:not([data-design="neu"]) .hw-summe-wert {
+  display: block;
+  margin-top: 2px;
+  color: var(--text-main);
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums;
+}
+:root:not([data-design="neu"]) .hw-summe-zusatz {
+  color: var(--text-muted);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+@media (max-width: 560px) {
+  /* Schmal: alle Kennzahlen in einer Reihe, ohne Zusatzzeile — sonst bricht das Raster schief um. */
+  :root:not([data-design="neu"]) .hw-summen { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
+  :root:not([data-design="neu"]) .hw-summe { padding: 10px 12px; }
+  :root:not([data-design="neu"]) .hw-summe-wert { font-size: 16px; }
+  :root:not([data-design="neu"]) .hw-summe-zusatz { display: none; }
+}
+
+/* Status-Pille (Regel 5): getönte Fläche, gleichfarbiger Text, kein Rahmen, 22 px. */
+:root:not([data-design="neu"]) .hw-pille {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 22px;
+  padding: 0 8px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  color: var(--text-muted);
+  background: var(--hw-flaeche-leise);
+}
+:root:not([data-design="neu"]) .hw-pille svg { width: 12px; height: 12px; flex-shrink: 0; }
+:root:not([data-design="neu"]) .hw-pille-blau {
+  color: var(--hw-blau);
+  background: color-mix(in srgb, var(--hw-blau) 11%, transparent);
+}
+:root:not([data-design="neu"]) .hw-pille-gruen {
+  color: var(--success);
+  background: var(--success-dim);
+}
+:root:not([data-design="neu"]) .hw-pille-bernstein {
+  color: var(--warning-text);
+  background: var(--warning-dim);
+}
+:root:not([data-design="neu"]) .hw-pille-rot {
+  color: var(--danger);
+  background: var(--danger-dim);
+}
+/* Kennzeichen (GKV, Privat, Zuzahlung, DMRZ): Text, kein Farbfleck. */
+:root:not([data-design="neu"]) .hw-kennung {
+  display: inline-flex;
+  align-items: center;
+  height: 18px;
+  padding: 0 6px;
+  border: 1px solid var(--hw-linie);
+  border-radius: 5px;
+  color: var(--text-muted);
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+:root:not([data-design="neu"]) .hw-kennungen { display: inline-flex; flex-wrap: wrap; gap: 4px; vertical-align: middle; }
+
+/* Einheiten-Balken: „4 / 6“ mit schmaler Spur darunter. */
+:root:not([data-design="neu"]) .hw-balken {
+  display: inline-flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 64px;
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-main);
+}
+:root:not([data-design="neu"]) .hw-balken-spur {
+  display: block;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--hw-flaeche-leise);
+  overflow: hidden;
+}
+:root:not([data-design="neu"]) .hw-balken-fuell {
+  display: block;
+  height: 100%;
+  border-radius: 2px;
+  background: var(--text-muted);
+}
+:root:not([data-design="neu"]) .hw-balken-voll .hw-balken-fuell { background: var(--success); }
+:root:not([data-design="neu"]) .hw-balken-zuviel .hw-balken-fuell { background: var(--danger); }
+
+/* Leerzustand (Regel 7): Symbol 36 px grau, ein Satz, höchstens eine Aktion. */
+:root:not([data-design="neu"]) .hw-leer {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 40px 16px;
+  text-align: center;
+  color: var(--text-muted);
+  font-size: 13.5px;
+}
+:root:not([data-design="neu"]) .hw-leer > svg { width: 36px; height: 36px; color: var(--text-muted); opacity: 0.7; }
+:root:not([data-design="neu"]) .hw-leer p { margin: 0; max-width: 420px; }
+:root:not([data-design="neu"]) td.hw-leer-zelle { padding: 0; }
+:root:not([data-design="neu"]) .data-table tr:hover td.hw-leer-zelle { background: transparent; }
+
+/* Fehlerzeile: sagt, dass etwas nicht geladen wurde — nie still leer. */
+:root:not([data-design="neu"]) .hw-fehler {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  padding: 12px 16px;
+  border-radius: var(--hw-radius);
+  background: var(--danger-dim);
+  color: var(--danger);
+  font-size: 13px;
+}
+:root:not([data-design="neu"]) .hw-fehler span { display: inline-flex; align-items: center; gap: 8px; }
+:root:not([data-design="neu"]) .hw-fehler svg { width: 16px; height: 16px; flex-shrink: 0; }
+
+/* Tabellen (alle Seiten): ruhiger Kopf, Zahlen in einer Flucht, Tastaturfokus sichtbar. */
+:root:not([data-design="neu"]) .data-table th { font-size: 11px; letter-spacing: 0.04em; }
+:root:not([data-design="neu"]) .data-table td.hw-zahl,
+:root:not([data-design="neu"]) .data-table th.hw-zahl { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+:root:not([data-design="neu"]) .data-table tr[tabindex]:focus-visible td { background: var(--bg-hover); }
+:root:not([data-design="neu"]) .data-table tr[tabindex]:focus-visible { outline: 2px solid var(--hw-blau); outline-offset: -2px; }
+:root:not([data-design="neu"]) .hw-leise { color: var(--text-muted); font-size: 12px; }
+:root:not([data-design="neu"]) .hw-mono { font-family: var(--mono, ui-monospace, monospace); font-size: 12px; white-space: nowrap; }
+@media (prefers-reduced-motion: reduce) {
+  :root:not([data-design="neu"]) .hw-chip { transition: none; }
+}
+
+/* ── Verordnungen (Alt): Zeilen ohne Inline-Stile, Prüfbedarf als feine Kante ── */
+:root:not([data-design="neu"]) #panel-verordnungen .vord-row { cursor: pointer; }
+:root:not([data-design="neu"]) #panel-verordnungen .vord-row td { padding-top: 10px; padding-bottom: 10px; }
+:root:not([data-design="neu"]) #panel-verordnungen .vord-row .vord-name { font-weight: 600; }
+:root:not([data-design="neu"]) #panel-verordnungen .vord-row-pruefen td:first-child { box-shadow: inset 3px 0 0 var(--warning); }
+:root:not([data-design="neu"]) #panel-verordnungen .vord-pruefen-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--warning-text);
+}
+:root:not([data-design="neu"]) #panel-verordnungen .vord-pruefen-name svg { width: 14px; height: 14px; flex-shrink: 0; }
+:root:not([data-design="neu"]) #panel-verordnungen .vord-row-gewaehlt td { background: var(--bg-hover); }
+:root:not([data-design="neu"]) #panel-verordnungen .vord-row-gewaehlt td:first-child { box-shadow: inset 3px 0 0 var(--primary); }
+:root:not([data-design="neu"]) .hw-pille-knopf {
+  padding: 0;
+  border: 0;
+  background: none;
+  border-radius: 999px;
+  cursor: pointer;
+}
+:root:not([data-design="neu"]) .hw-pille-knopf:focus-visible { outline: 2px solid var(--hw-blau); outline-offset: 2px; }
+:root:not([data-design="neu"]) #panel-verordnungen .data-table td.hw-zahl-links { white-space: nowrap; font-variant-numeric: tabular-nums; }
+:root:not([data-design="neu"]) #vordListEmpty:has(.hw-leer) { padding: 0; }
+
+/* ── Rechnungen (Alt): Kopf mit Summen + Werkzeugleiste nur im Listenmodus ── */
+:root:not([data-design="neu"]) #invListKopf:has(+ #invListWrap[hidden]) { display: none; }
+:root:not([data-design="neu"]) #panel-rechnungen .inv-nr { font-weight: 600; margin-right: 6px; white-space: nowrap; }
+:root:not([data-design="neu"]) #panel-rechnungen td.inv-aktionen { white-space: nowrap; text-align: right; }
+:root:not([data-design="neu"]) #panel-rechnungen th:last-child,
+:root:not([data-design="neu"]) #panel-rechnungen #invListWrap th:nth-child(4) { text-align: right; }
+:root:not([data-design="neu"]) #invListEmpty:has(.hw-leer, .hw-fehler) { padding: 0; }
+:root:not([data-design="neu"]) #invListEmpty .hw-fehler { margin: 16px; }
+
+/* ── Leistungen (Alt): ein Hauptknopf, ruhige Chips, Katalog einklappbar ───── */
+/* „+ Neue Leistung" steht schon im Seitenkopf; der zweite in der Listenzeile
+   war ein doppelter Hauptknopf (Regel 1). Im Leerzustand bleibt er sichtbar. */
+:root:not([data-design="neu"]) #panel-services .srv-liste-kopf #srvNeuBtn { display: none; }
+:root:not([data-design="neu"]) #panel-services .srv-liste-kopf { margin-bottom: 8px; }
+:root:not([data-design="neu"]) #panel-services .srv-suche {
+  height: 34px;
+  min-height: 34px;
+  border: 1px solid var(--hw-linie);
+  border-radius: var(--hw-radius);
+  box-shadow: var(--hw-schatten);
+}
+:root:not([data-design="neu"]) #panel-services .srv-filter-chip {
+  height: 30px;
+  padding: 0 12px;
+  border: 1px solid var(--hw-linie);
+  color: var(--text-main);
+  font-size: 12.5px;
+  font-weight: 500;
+  transition: transform 140ms var(--hw-ease), background-color 140ms ease, border-color 140ms ease;
+}
+:root:not([data-design="neu"]) #panel-services .srv-filter-chip:active { transform: scale(0.97); }
+:root:not([data-design="neu"]) #panel-services .srv-filter-chip.is-active {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: var(--bg-card-solid);
+}
+/* Zeilenaktionen: Bearbeiten (Neben-Knopf) + Löschen (Symbolknopf, rot erst beim Zeigen). */
+:root:not([data-design="neu"]) #panel-services .srv-td-akt { white-space: nowrap; }
+:root:not([data-design="neu"]) #panel-services .srv-td-akt > * { vertical-align: middle; }
+:root:not([data-design="neu"]) #panel-services .srv-edit-btn {
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
+  padding: 0 10px;
+  border: 1px solid var(--hw-linie);
+  border-radius: var(--hw-radius-sm);
+  background: var(--bg-card-solid);
+  box-shadow: var(--hw-schatten);
+  font-size: 12.5px;
+}
+:root:not([data-design="neu"]) #panel-services .srv-del-btn {
+  display: inline-flex;
+  width: 28px;
+  height: 28px;
+  border: 1px solid var(--hw-linie);
+  border-radius: var(--hw-radius-sm);
+  background: var(--bg-card-solid);
+  color: var(--text-muted);
+  font-size: 12px;
+}
+@media (hover: hover) and (pointer: fine) {
+  :root:not([data-design="neu"]) #panel-services .srv-edit-btn:hover { background: var(--bg-hover); border-color: var(--hw-linie-hover); color: var(--text-main); }
+  :root:not([data-design="neu"]) #panel-services .srv-del-btn:hover { background: var(--danger-dim); border-color: transparent; color: var(--danger); }
+  :root:not([data-design="neu"]) #panel-services .srv-filter-chip:not(.is-active):hover { background: var(--bg-hover); border-color: var(--hw-linie-hover); color: var(--text-main); }
+}
+:root:not([data-design="neu"]) #panel-services :is(.srv-edit-btn, .srv-del-btn):focus-visible { outline: 2px solid var(--hw-blau); outline-offset: 1px; }
+/* GKV-Katalog: der Kopf ist ein Schalter (module/leistungen-feinschliff.js). */
+:root:not([data-design="neu"]) #gkvCatalogSection {
+  margin-bottom: 24px;
+  border: 1px solid var(--hw-linie);
+  border-radius: var(--hw-radius);
+  background: var(--bg-card-solid);
+  box-shadow: var(--hw-schatten);
+}
+:root:not([data-design="neu"]) #gkvCatalogSection > .srv-gruppe { padding: 0 16px 8px; }
+:root:not([data-design="neu"]) #gkvCatalogSection .gkv-katalog-schalter {
+  align-items: center;
+  margin: 0;
+  padding: 12px 16px;
+  cursor: pointer;
+  border-radius: var(--hw-radius);
+  user-select: none;
+}
+:root:not([data-design="neu"]) #gkvCatalogSection .gkv-katalog-schalter:focus-visible { outline: 2px solid var(--hw-blau); outline-offset: -2px; }
+:root:not([data-design="neu"]) #gkvCatalogSection .gkv-katalog-pfeil {
+  flex-shrink: 0;
+  color: var(--text-muted);
+  transition: transform 160ms var(--hw-ease);
+}
+:root:not([data-design="neu"]) #gkvCatalogSection .gkv-katalog-schalter[aria-expanded="true"] .gkv-katalog-pfeil { transform: rotate(90deg); }
+:root:not([data-design="neu"]) #gkvCatalogSection .srv-gruppe-zahl {
+  border: 0;
+  background: var(--hw-flaeche-leise);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+@media (hover: hover) and (pointer: fine) {
+  :root:not([data-design="neu"]) #gkvCatalogSection .gkv-katalog-schalter:hover { background: var(--bg-hover); }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root:not([data-design="neu"]) #gkvCatalogSection .gkv-katalog-pfeil { transition: none; }
+}
+
+/* ── Notizen (Alt): zwei Notizen nebeneinander, klarer Leerzustand ────────── */
+/* Die Zwischenüberschrift wiederholte den Seitentitel; sie bleibt für
+   Vorlesesoftware (aria-labelledby), ist aber nicht mehr sichtbar. */
+:root:not([data-design="neu"]) #panel-notizen .notizen-arbeitsbereich > #notizenPatientenTitel {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+:root:not([data-design="neu"]) #panel-notizen .notizen-arbeitsbereich { max-width: 1040px; }
+:root:not([data-design="neu"]) #panel-notizen #notesPatientWrap { max-width: 480px; }
+:root:not([data-design="neu"]) #panel-notizen #notesEmpty {
+  margin: 8px 0 0;
+  padding: 32px 16px;
+  border: 1px dashed var(--hw-linie);
+  border-radius: var(--hw-radius);
+  color: var(--text-muted);
+  text-align: center;
+  font-size: 13.5px;
+}
+:root:not([data-design="neu"]) #panel-notizen #notesForm:not([hidden]) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 4px 20px;
+}
+:root:not([data-design="neu"]) #panel-notizen #notesForm > .form-group:nth-child(n + 3),
+:root:not([data-design="neu"]) #panel-notizen #notesForm > .notizen-aktionen { grid-column: 1 / -1; }
+:root:not([data-design="neu"]) #panel-notizen #notesForm textarea { min-height: 140px; resize: vertical; }
+:root:not([data-design="neu"]) #panel-notizen .notizen-aktionen {
+  margin-top: 8px;
+  padding-top: 16px;
+  border-top: 1px solid var(--hw-linie);
+}
+@media (max-width: 900px) {
+  :root:not([data-design="neu"]) #panel-notizen #notesForm:not([hidden]) { grid-template-columns: minmax(0, 1fr); }
+}
+/* „Behandlung & Dokumentation": Abschnittskopf wie der GKV-Katalog, nicht als Riesentitel. */
+:root:not([data-design="neu"]) #panel-notizen .notizen-dokumentation {
+  max-width: 1040px;
+  border: 1px solid var(--hw-linie);
+  border-radius: var(--hw-radius);
+  background: var(--bg-card-solid);
+  box-shadow: var(--hw-schatten);
+}
+:root:not([data-design="neu"]) #panel-notizen .notizen-dokumentation > summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 16px;
+  font-size: 14px;
+  font-weight: 600;
+  list-style: none;
+}
+:root:not([data-design="neu"]) #panel-notizen .notizen-dokumentation > summary::-webkit-details-marker { display: none; }
+:root:not([data-design="neu"]) #panel-notizen .notizen-dokumentation > summary::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  margin: 0 4px 0 2px;
+  border-right: 1.5px solid var(--text-muted);
+  border-bottom: 1.5px solid var(--text-muted);
+  transform: rotate(-45deg);
+  transition: transform 160ms var(--hw-ease);
+}
+:root:not([data-design="neu"]) #panel-notizen .notizen-dokumentation[open] > summary::before { transform: rotate(45deg); }
+:root:not([data-design="neu"]) #panel-notizen .notizen-dokumentation-inhalt { padding: 0 16px 16px; }
+@media (hover: hover) and (pointer: fine) {
+  :root:not([data-design="neu"]) #panel-notizen .notizen-dokumentation > summary:hover { background: var(--bg-hover); border-radius: var(--hw-radius); }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root:not([data-design="neu"]) #panel-notizen .notizen-dokumentation > summary::before { transition: none; }
+}
+:root:not([data-design="neu"]) #panel-notizen #aiGenBtn { width: auto; align-self: flex-start; justify-self: start; }

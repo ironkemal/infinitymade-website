@@ -45,7 +45,8 @@ import { datumDe } from './datum.js?v=20261001a';
  */
 
 import { ladeAktiveVerordnungen } from './verordnung-uebersicht.js?v=20261201m1';
-import { statusBadgeGross, bereichBadge, BITTE_PRUEFEN_FARBE, oeffneStatusDialogFuer } from './abrechnungsstatus.js?v=20261117f2';
+import { statusBadgeGross, bereichBadge, BITTE_PRUEFEN_FARBE, oeffneStatusDialogFuer, verordnungStatusInfo } from './abrechnungsstatus.js?v=20261117f2';
+import { leerHtml, chipsHtml, sucheHtml, zaehleGruppen, trefferText, balkenHtml, istAltDesign, SYMBOL } from './liste-werkzeug.js?v=20261206lw1';
 import { zeigeVerordnungDetail } from './verordnung-detail.js?v=20261201m1';
 import { maskeHeimschicken, istVeraendert } from './verordnung-maske.js?v=20261130tx1';
 import { on } from './signal.js?v=20260813';
@@ -123,23 +124,50 @@ export async function verordnungenListeLaden(ctx) {
 
   const liste = await ladeAktiveVerordnungen(supabase, { ownerId, nurAktive: false });
 
+  const alt = istAltDesign();
+  kopfZahl(alt && liste.length ? liste.length : null);
+  if (alt) {
+    // Leere Liste: kein Tabellenkopf ohne Zeilen und keine untere Hälfte ohne
+    // etwas zum Aufschlagen — nur der Leerzustand mit dem nächsten Schritt.
+    const wrap = /** @type {HTMLElement|null} */ (tbody.closest('.table-wrap'));
+    if (wrap) wrap.hidden = !liste.length;
+    const detail = document.getElementById('vordDetailPanel');
+    if (detail) detail.hidden = !liste.length;
+  }
+
   if (!liste.length) {
     tbody.innerHTML = '';
     tbody.style.opacity = '';
     delete tbody.dataset.geladen;
-    if (empty) empty.hidden = false;
+    werkzeugleisteEntfernen();
+    if (empty) {
+      // Alt-Design: Leerzustand mit nächstem Schritt statt einer toten Zeile
+      // (HANDWERK-LOGIK Regel 7). Der Knopf löst denselben Weg aus wie der Kopf.
+      if (alt) {
+        empty.innerHTML = leerHtml({ text: 'Noch keine Verordnungen erfasst.', symbol: 'dokument',
+          aktion: ctx.onNeu ? { schluessel: 'neu', label: 'Verordnung erfassen' } : undefined });
+        empty.querySelector('[data-hw-aktion="neu"]')?.addEventListener('click', () => ctx.onNeu?.());
+      }
+      empty.hidden = false;
+    }
     return;
   }
   if (empty) empty.hidden = true;
 
-  tbody.innerHTML = liste.map(v => zeileHtml(v, escapeHtml)).join('');
+  tbody.innerHTML = liste.map(v => (alt ? zeileHtmlAlt(v, escapeHtml) : zeileHtml(v, escapeHtml))).join('');
   tbody.style.opacity = '';
   tbody.dataset.geladen = '1';
-  sucheMontieren(tbody);
+  if (alt) werkzeugleisteMontieren(tbody, liste);
+  else sucheMontieren(tbody);
 
   tbody.querySelectorAll('.vord-row').forEach(row => {
-    row.addEventListener('click', () => {
-      oeffne({ supabase, escapeHtml, quelle: row.dataset.quelle, id: row.dataset.vordId, rolle: ctx.rolle, apiBase: ctx.apiBase });
+    const auf = () => oeffne({ supabase, escapeHtml, quelle: row.dataset.quelle, id: row.dataset.vordId, rolle: ctx.rolle, apiBase: ctx.apiBase });
+    row.addEventListener('click', auf);
+    // Tastatur: Zeile ist fokussierbar (tabindex im Alt-Design), Enter/Leertaste öffnet.
+    row.addEventListener('keydown', (e) => {
+      if (e.target !== row || (e.key !== 'Enter' && e.key !== ' ')) return;
+      e.preventDefault();
+      auf();
     });
   });
   // Ops #310: Statuswechsel direkt aus der Zeile, ohne die Verordnung zu
@@ -157,7 +185,7 @@ export async function verordnungenListeLaden(ctx) {
 
   // Nach einem Neuladen die vorherige Auswahl wieder anzeichnen. Ohne das
   // stünde unten weiter eine Verordnung, die oben nicht mehr markiert ist.
-  if (_auswahl) markiere(_auswahl);
+  if (_auswahl || istAltDesign()) markiere(_auswahl);
 }
 
 function zeileHtml(v, esc) {
@@ -204,6 +232,117 @@ function zeileHtml(v, esc) {
 }
 
 /**
+ * Zeile im alten Design (Seiten-Feinschliff 06.12.2026): dieselben Spalten und
+ * Daten wie `zeileHtml`, aber ohne Inline-Stile, mit Einheiten-Balken, einer
+ * kompakten Status-Pille (Farbe bleibt die des Zustands — Kemals Farbregel,
+ * abrechnungsstatus.js) und Tastaturbedienung. Das neue Design behält
+ * `zeileHtml` unverändert.
+ */
+function zeileHtmlAlt(v, esc) {
+  const datum = v.datum ? datumDe(v.datum) : '—';
+  const gewaehlt = _auswahl && _auswahl.id === v.id && _auswahl.quelle === v.quelle;
+  const bittePruefen = !!v.pruefung?.bittePruefen;
+  const nummer = v.nummerText
+    ? `<span class="hw-mono">${esc(v.nummerText)}</span>`
+    : '<span class="hw-pille hw-pille-bernstein" title="Diese Verordnung hängt an keiner Patientenakte — deshalb vergibt die Datenbank keine Nummer.">ohne Akte</span>';
+  const name = bittePruefen
+    ? `<span class="vord-pruefen-name">${SYMBOL.warnung}${esc(v.nachname || '—')}</span>`
+    : esc(v.nachname || '—');
+  const pille = statusPille(v);
+  const status = v.entwurf || v.quelle !== 'podologie'
+    ? pille
+    : `<button type="button" class="vord-status-btn hw-pille-knopf" data-vord-id="${esc(v.id)}" title="Abrechnungsstatus ändern">${pille}</button>`;
+  const klassen = ['vord-row', gewaehlt ? 'vord-row-gewaehlt' : '', bittePruefen ? 'vord-row-pruefen' : ''].filter(Boolean).join(' ');
+  return `<tr class="${klassen}" tabindex="0"
+      data-vord-id="${esc(v.id)}" data-quelle="${esc(v.quelle)}"
+      data-gruppe="${esc(statusGruppe(v))}" data-pruefen="${bittePruefen ? '1' : ''}"
+      title="${bittePruefen ? esc(pruefTitel(v.pruefung)) : 'Verordnung öffnen'}">
+    <td class="vord-name">${name}</td>
+    <td>${esc(v.vorname || '—')}</td>
+    <td class="hw-zahl-links">${datum}</td>
+    <td>${nummer}</td>
+    <td>${bereichBadge(v.quelle)}</td>
+    <td>${balkenHtml(v.erbracht, v.verordnet)}</td>
+    <td>${status}</td>
+  </tr>`;
+}
+
+/** Gruppenname einer Zeile für die Filter-Chips = sichtbarer Statustext. */
+function statusGruppe(v) {
+  const s = verordnungStatusInfo(v.entwurf ? 'physio' : v.quelle, v.entwurf ? 'parsed' : v.status);
+  return s ? s.label : 'Ohne Status';
+}
+
+/** Kompakte Status-Pille: 22 px, Farbe des Zustands, kein Rahmen (Regel 5). */
+function statusPille(v) {
+  const s = verordnungStatusInfo(v.entwurf ? 'physio' : v.quelle, v.entwurf ? 'parsed' : v.status);
+  if (!s) return '<span class="hw-leise">—</span>';
+  const attr = (t) => String(t ?? '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+  return `<span class="hw-pille" title="${attr(s.hilfe)}" style="color:${attr(s.farbe)};background:${attr(s.bg)};">${attr(s.kurz || s.label)}</span>`;
+}
+
+let _chip = 'alle';
+
+/** Zähler neben „Verordnungen" im Seitenkopf (nur Alt-Design; `null` entfernt ihn). */
+function kopfZahl(anzahl) {
+  const h2 = document.querySelector('#panel-verordnungen .panel-header h2');
+  if (!h2) return;
+  let z = h2.querySelector('.hw-kopf-zahl');
+  if (anzahl === null || anzahl === undefined) { z?.remove(); return; }
+  if (!z) {
+    z = document.createElement('span');
+    z.className = 'hw-kopf-zahl';
+    h2.appendChild(z);
+  }
+  z.textContent = String(anzahl);
+}
+
+function werkzeugleisteEntfernen() {
+  document.getElementById('vordWerkzeug')?.remove();
+}
+
+/**
+ * Werkzeugleiste im alten Design: Suche (dieselbe `#vordSuche`, die das neue
+ * Design hat — Proben kennen sie) + Chips „Alle · Bitte prüfen · je Status".
+ * Gefiltert werden die gezeichneten Zeilen, keine zweite Laderegel.
+ */
+function werkzeugleisteMontieren(tbody, liste) {
+  const wrap = tbody.closest('.table-wrap');
+  if (!wrap) return;
+  const pruefen = liste.filter(v => v.pruefung?.bittePruefen).length;
+  const gruppen = zaehleGruppen(liste, statusGruppe).sort((a, b) => b.anzahl - a.anzahl);
+  const chips = [
+    { schluessel: 'alle', label: 'Alle', anzahl: liste.length },
+    ...(pruefen ? [{ schluessel: 'pruefen', label: 'Bitte prüfen', anzahl: pruefen, warn: true }] : []),
+    ...gruppen.map(g => ({ schluessel: 'g:' + g.schluessel, label: g.schluessel, anzahl: g.anzahl })),
+  ];
+  if (!chips.some(c => c.schluessel === _chip)) _chip = 'alle';
+
+  let leiste = document.getElementById('vordWerkzeug');
+  if (!leiste) {
+    leiste = document.createElement('div');
+    leiste.id = 'vordWerkzeug';
+    leiste.className = 'hw-toolbar';
+    leiste.innerHTML = sucheHtml({ id: 'vordSuche', platzhalter: 'Name, Datum oder Nummer', label: 'Verordnungen durchsuchen', wert: _suche })
+      + '<div class="hw-chips" role="group" aria-label="Nach Status filtern"></div>'
+      + '<span id="vordSucheInfo" class="hw-treffer" aria-live="polite"></span>';
+    wrap.before(leiste);
+    const feld = /** @type {HTMLInputElement} */ (leiste.querySelector('#vordSuche'));
+    feld.addEventListener('input', () => { _suche = feld.value; sucheAnwenden(tbody); });
+    leiste.querySelector('.hw-chips')?.addEventListener('click', (e) => {
+      const chip = /** @type {HTMLElement|null} */ (/** @type {HTMLElement} */ (e.target).closest('[data-chip]'));
+      if (!chip) return;
+      _chip = chip.dataset.chip || 'alle';
+      leiste.querySelectorAll('[data-chip]').forEach(c => c.setAttribute('aria-pressed', String(c === chip)));
+      sucheAnwenden(tbody);
+    });
+  }
+  const chipBox = leiste.querySelector('.hw-chips');
+  if (chipBox) chipBox.innerHTML = chipsHtml(chips, _chip);
+  sucheAnwenden(tbody);
+}
+
+/**
  * Der Tooltip der markierten Zeile: WAS nicht stimmt, nicht nur DASS.
  *
  * Höchstens vier Punkte — ein Tooltip mit zehn Zeilen wird nicht gelesen, und
@@ -216,13 +355,20 @@ let _suche = '';
 function sucheAnwenden(tbody) {
   const q = _suche.trim().toLowerCase();
   let treffer = 0;
-  for (const tr of tbody.querySelectorAll('tr.vord-row')) {
-    const passt = !q || tr.textContent.toLowerCase().includes(q);
-    tr.hidden = !passt;
+  const zeilen = tbody.querySelectorAll('tr.vord-row');
+  for (const tr of zeilen) {
+    const el = /** @type {HTMLElement} */ (tr);
+    const chipPasst = _chip === 'alle'
+      || (_chip === 'pruefen' && el.dataset.pruefen === '1')
+      || (_chip.startsWith('g:') && el.dataset.gruppe === _chip.slice(2));
+    const passt = chipPasst && (!q || tr.textContent.toLowerCase().includes(q));
+    el.hidden = !passt;
     if (passt) treffer++;
   }
   const info = document.getElementById('vordSucheInfo');
-  if (info) info.textContent = q ? (treffer ? `${treffer} Treffer` : 'Keine Verordnung passt zur Suche.') : '';
+  if (!info) return;
+  if (document.getElementById('vordWerkzeug')) info.textContent = trefferText(treffer, zeilen.length, 'Verordnungen');
+  else info.textContent = q ? (treffer ? `${treffer} Treffer` : 'Keine Verordnung passt zur Suche.') : '';
 }
 function sucheMontieren(tbody) {
   if (document.documentElement.dataset.design !== 'neu') return;
@@ -302,6 +448,9 @@ function markiere(auswahl) {
   document.querySelectorAll('#vordTbody .vord-row').forEach(r => {
     const treffer = !!auswahl && r.dataset.vordId === auswahl.id && r.dataset.quelle === auswahl.quelle;
     r.classList.toggle('vord-row-gewaehlt', treffer);
-    r.style.background = treffer ? 'var(--bg-card)' : '';
+    r.style.background = treffer && !istAltDesign() ? 'var(--bg-card)' : '';
   });
+  // „Schließen" ergibt nur Sinn, wenn etwas aufgeschlagen ist (Alt-Design).
+  const zu = document.getElementById('vordDetailClose');
+  if (zu && istAltDesign()) zu.hidden = !auswahl;
 }

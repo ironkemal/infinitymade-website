@@ -118,6 +118,8 @@ const VO = [ // [patient, gueltig_bis-Offset, einheiten gesamt, erledigt, status
 const prescriptions = VO.map(([p, off, ges, erl, status], i) => ({
   id: uid('5', i + 1), owner_id: OWNER, user_id: OWNER, patient_id: leads[p].id, lead_id: leads[p].id,
   patient_name: leads[p].name, therapie_bereich: 'podo', status, abrechnung_status: status === 'completed' ? 'bereit' : null,
+  // Seiten-Feinschliff 06.12.2026: Nummer wie in der DB (Trigger vergibt sie mit lead_id), sonst zeigte jede Zeile „ohne Akte“.
+  verordnungsnummer: i + 1,
   rezept_typ: 'standard', is_blanko: false, is_lhb_bvb: false,
   rezeptart: 'kassen', ausstellungsdatum: plusTage(off - 60), gueltig_bis: plusTage(off), behandlungsbeginn: plusTage(off - 55),
   heilmittel: 'Podologische Komplexbehandlung', heilmittel_position: '78010', heilmittel_items: [],
@@ -128,13 +130,25 @@ const prescriptions = VO.map(([p, off, ges, erl, status], i) => ({
   leads: clone(leads[p]), podologie_behandlungen: [], prescription_sessions: [],
 }));
 
-const invoices = [0, 1, 2, 3].map((i) => ({
-  id: uid('6', i + 1), owner_id: OWNER, user_id: OWNER, lead_id: leads[i + 2].id, patient_name: leads[i + 2].name,
-  invoice_number: 'RE-2026-' + String(101 + i), rechnungsnummer: 'RE-2026-' + String(101 + i),
+// Seiten-Feinschliff 06.12.2026: dokumentierte Einheiten je Verordnung (sonst stand überall „0 / n“).
+const podologie_behandlungen = VO.flatMap(([, off, , erl], i) => Array.from({ length: erl }, (_, k) => ({
+  id: uid('8', (i + 1) * 10 + k), owner_id: OWNER, user_id: OWNER, verordnung_id: prescriptions[i].id,
+  behandlungsdatum: plusTage(off - 50 + k * 7), hpnr_codes: ['78010'], storniert_am: null,
+})));
+
+// Seiten-Feinschliff 06.12.2026: alle Zustände, die die Liste unterscheidet (bezahlt mit paid_at im Monat,
+// offen, teilweise bezahlt, Entwurf, storniert) — nur Werte aus invoices_*_check; kein due_date (gibt es nicht).
+const RE = [ // [betrag, status, payment_status, tageZurueck, typ]
+  [42, 'paid', 'paid', 10, 'privat'], [84, 'sent', 'pending', 20, 'privat'], [28.4, 'sent', 'pending', 30, 'privat'],
+  [126, 'sent', 'partial', 40, 'privat'], [65, 'draft', 'pending', 2, 'privat'], [42, 'cancelled', 'pending', 50, 'privat'],
+];
+const invoices = RE.map(([betrag, status, zahl, tage, typ], i) => ({
+  id: uid('6', i + 1), owner_id: OWNER, user_id: OWNER, lead_id: leads[(i + 2) % leads.length].id, patient_name: leads[(i + 2) % leads.length].name,
+  invoice_number: status === 'draft' ? null : 'RE-2026-' + String(101 + i), rechnungsnummer: 'RE-2026-' + String(101 + i),
   // V9.04: invoices_status_check (draft|sent|paid|cancelled) + payment_status; Beträge in total_patient/brutto_gesamt wie die App sie liest.
-  total: [42, 84, 28.4, 126][i], amount: [42, 84, 28.4, 126][i], total_patient: [42, 84, 28.4, 126][i], brutto_gesamt: [42, 84, 28.4, 126][i],
-  status: ['paid', 'sent', 'sent', 'sent'][i], payment_status: ['paid', 'pending', 'pending', 'pending'][i],
-  invoice_date: plusTage(-10 * (i + 1)), due_date: plusTage(14 - 10 * (i + 1)), created_at: plusTage(-10 * (i + 1)) + 'T10:00:00Z',
+  total: betrag, amount: betrag, total_patient: betrag, brutto_gesamt: betrag, invoice_type: typ,
+  status, payment_status: zahl, paid_at: zahl === 'paid' ? plusTage(-3) + 'T09:00:00Z' : null,
+  issued_at: plusTage(-tage), invoice_date: plusTage(-tage), created_at: plusTage(-tage) + 'T10:00:00Z',
 }));
 
 const workingHours = Array.from({ length: 7 }, (_, d) => ({
@@ -144,7 +158,7 @@ const workingHours = Array.from({ length: 7 }, (_, d) => ({
 
 const voll = {
   profiles: [ownerProfil, mitarbProfil], businesses: [{ id: BIZ, owner_id: OWNER, name: 'Podologie Musterpraxis', business_name: 'Podologie Musterpraxis', is_default: true, is_active: true }],
-  leads, services, bookings, prescriptions, invoices, working_hours: workingHours,
+  leads, services, bookings, prescriptions, podologie_behandlungen, invoices, working_hours: workingHours,
   employee_business_assignments: [{ id: uid('8', 1), employee_id: MITARB, business_id: BIZ, owner_id: OWNER, is_active: true }],
   aerzte: [{ id: uid('9', 1), owner_id: OWNER, name: 'Dr. med. Erfunden', lanr: '999999900', bsnr: '999999900', fachgebiet: 'Allgemeinmedizin' }],
   terapeut_zertifikat: [{ id: uid('9', 3), owner_id: OWNER, ik_nummer: '999999999', valid_until: '2099-12-31', gueltig_bis: '2099-12-31' }],
