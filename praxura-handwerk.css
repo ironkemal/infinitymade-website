@@ -626,7 +626,6 @@
 :root:not([data-design="neu"]) .hw-fehler svg { width: 16px; height: 16px; flex-shrink: 0; }
 
 /* Tabellen (alle Seiten): ruhiger Kopf, Zahlen in einer Flucht, Tastaturfokus sichtbar. */
-:root:not([data-design="neu"]) .data-table th { font-size: 11px; letter-spacing: 0.04em; }
 :root:not([data-design="neu"]) .data-table td.hw-zahl,
 :root:not([data-design="neu"]) .data-table th.hw-zahl { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 :root:not([data-design="neu"]) .data-table tr[tabindex]:focus-visible td { background: var(--bg-hover); }

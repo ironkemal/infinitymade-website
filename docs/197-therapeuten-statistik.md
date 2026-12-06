@@ -59,7 +59,7 @@ Auch andere interne Leistungen werden damit nicht als Patiententermine gezählt.
 
 Voraussetzung: Backend mit diesem Commit lokal oder in einer vom Nutzer bereitgestellten Testumgebung starten. Kein Deploy durch Codex. Künstliche Termine nur in einer Testpraxis anlegen.
 
-1. „Statistik & Auswertung“ öffnen, „Letzte 6 Monate“ wählen (`dashboard.html:1769`). Unter „Therapeuten-Auslastung“ den Ausgangswert N eines der angezeigten Therapeuten notieren (`dashboard.html:1827`). Einmal neu laden, um alte Anzeigen auszuschließen.
+1. „Auswertungen“ öffnen, „Letzte 6 Monate“ wählen (`dashboard.html:1769`). Unter „Therapeuten-Auslastung“ den Ausgangswert N eines der angezeigten Therapeuten notieren (`dashboard.html:1827`). Einmal neu laden, um alte Anzeigen auszuschließen.
 2. Im Kalender für denselben Therapeuten zwei normale Patiententermine innerhalb des Zeitraums anlegen, dazu je einen Blocker „Pause“, „Privat“ und „Fortbildung“, ohne zeitliche Überschneidung.
 3. Statistik neu laden. Erwartet: **N + 2 Termine**, nicht N + 5. In einer leeren Testpraxis mit nur diesen Einträgen: **2 Termine**. Die Anzeige heißt „Termine“ (`dashboard.js:20409`), nicht „abgeschlossene Sitzungen“.
 4. Einen weiteren Blocker ergänzen und erneut laden: weiterhin **N + 2**. Bei ausschließlich Blockern und sonst keinen Terminen: „Keine Daten“.
