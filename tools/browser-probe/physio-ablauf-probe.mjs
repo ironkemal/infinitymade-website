@@ -23,9 +23,9 @@ const startAntworten = {
   'GET /api/design/entscheidung': { neu: false },
 };
 
-const protokoll = { blockiert: [], browserfehler: [], abschluesse: [] };
+const protokoll = { blockiert: [], browserfehler: [], httpfehler: [], abschluesse: [] };
 const snapshot = page => page.evaluate(() => window.__physioTest.snapshot());
-let abschlussWartet;
+let abschlussFreigabe;
 
 async function oeffneSeite(browser, basis) {
   const sdk = physioFixtureSource(await readFile(new URL('./redesign-fixture.js', import.meta.url), 'utf8'));
@@ -52,12 +52,7 @@ async function oeffneSeite(browser, basis) {
       if (url.pathname.startsWith('/api/')) {
         if (methode !== 'GET') assert.equal(request.headers().authorization, 'Bearer synthetisch-nur-redesign');
         const istAbschluss = methode === 'POST' && url.pathname.endsWith('/sitzung-abschliessen');
-        if (istAbschluss && abschlussWartet) {
-          const { eingegangen, freigabe } = abschlussWartet;
-          abschlussWartet = undefined;
-          eingegangen();
-          await freigabe;
-        }
+        if (istAbschluss) await abschlussFreigabe;
         const eingabe = request.postData() === null ? null : request.postDataJSON();
         const antwort = await request.frame().evaluate(([m, pfad, body]) =>
           window.__physioTest?.api(m, pfad, body), [methode, url.pathname, eingabe]);
@@ -81,8 +76,15 @@ async function oeffneSeite(browser, basis) {
   const page = await context.newPage();
   page.setDefaultTimeout(7500);
   page.on('pageerror', error => protokoll.browserfehler.push(error.message));
+  page.on('response', antwort => {
+    if (antwort.status() < 400) return;
+    const weg = `${antwort.request().method()} ${new URL(antwort.url()).pathname}`;
+    protokoll.httpfehler.push({ weg, status: antwort.status() });
+  });
   page.on('console', message => {
-    if (message.type() === 'error' && !message.text().includes('503 (Service Unavailable)')) {
+    const erwarteterAbschlussfehler = message.location().url.endsWith('/sitzung-abschliessen')
+      && message.text().includes('503 (Service Unavailable)');
+    if (message.type() === 'error' && !erwarteterAbschlussfehler) {
       protokoll.browserfehler.push(message.text());
     }
   });
@@ -206,26 +208,25 @@ async function terminAbsagen(page, bookingId) {
 async function sitzungAbschliessen(page, bookingId, status) {
   await page.locator('#bkActionStartBtn').click();
   await page.locator('#inputModalField').fill(notiz);
-  const antwort = page.waitForResponse(r => r.url().endsWith(`/api/booking/${bookingId}/sitzung-abschliessen`));
-  if (status === 200) {
-    const anfrage = page.waitForRequest(r => r.url().endsWith(`/api/booking/${bookingId}/sitzung-abschliessen`));
-    const eingang = Promise.withResolvers();
+  const passt = r => r.method() === 'POST' && r.url().endsWith(`/api/booking/${bookingId}/sitzung-abschliessen`);
+  const warteAntwort = page.waitForResponse(r => passt(r.request()));
+  const ok = page.locator('#inputModalOk');
+  const [antwort] = await Promise.all([warteAntwort, status === 200 ? zweimalAbschliessen() : ok.click()]);
+  assert.equal(antwort.status(), status);
+
+  async function zweimalAbschliessen() {
     const freigabe = Promise.withResolvers();
-    abschlussWartet = { eingegangen: eingang.resolve, freigabe: freigabe.promise };
+    abschlussFreigabe = freigabe.promise;
     try {
-      await page.locator('#inputModalOk').click();
-      await anfrage;
-      await eingang.promise;
+      await Promise.all([page.waitForRequest(passt), ok.click()]);
       // Zweiter Klick auf dieselbe Aktion, solange der erste POST offen ist.
       await page.locator('#bkActionStartBtn').click();
       assert.equal(await page.locator('#inputModal').isVisible(), false, 'Kein zweiter Abschlussdialog');
     } finally {
       freigabe.resolve();
+      abschlussFreigabe = undefined;
     }
-  } else {
-    await page.locator('#inputModalOk').click();
   }
-  assert.equal((await antwort).status(), status);
 }
 
 const behandlungsdaten = ({ prescriptions, bookings, sessions, bookingServices }) => ({ prescriptions, bookings, sessions, bookingServices });
@@ -283,6 +284,7 @@ try {
   await page.locator('#bkActionStartBtn').waitFor({ state: 'hidden' });
   const weg = `POST /api/booking/${erster.id}/sitzung-abschliessen`;
   assert.deepEqual(protokoll.abschluesse, [{ weg, status: 503 }, { weg, status: 200 }]);
+  assert.deepEqual(protokoll.httpfehler, [{ weg, status: 503 }], 'Unerwartete HTTP-Fehler');
   assert.deepEqual((await snapshot(page)).errors, []);
   assert.deepEqual(protokoll.blockiert, []);
   assert.deepEqual(protokoll.browserfehler, []);
