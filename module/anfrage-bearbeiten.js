@@ -38,6 +38,7 @@
  */
 'use strict';
 import { sitzungBeendet, MELDUNG_SITZUNG_BEENDET } from './api-sitzung.js?v=20261118s1';
+import { starteAnfragePruefung } from './anfrage-pruefung.js?v=20261206h1';
 import { erstelleTerminPickerKarte, heuteBerlinIso, parseDatumIso, datumIso, formatDauer } from './termin-picker-karte.js?v=20261127tpk1';
 
 /** @type {object|null} Von `initAnfrageBearbeiten` gesetzter Zugang zur Dashboard-Umgebung. */
@@ -167,6 +168,8 @@ function formularHtml(req, team, leistungen) {
           </div>
         </div>
 
+        <div id="anfPruefHinweis" hidden role="status" style="font-size:13px;line-height:1.45;font-weight:500"></div>
+
         <div>
           <label class="form-label" for="anfSitzungen">Sitzungen</label>
           <input id="anfSitzungen" class="form-input" type="number" min="1" max="99" step="1"
@@ -181,8 +184,8 @@ function formularHtml(req, team, leistungen) {
     </div>
 
     <div style="margin-top:12px;padding-top:12px;border-top:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
-      <span style="font-size:12px;color:var(--text-sub)">Nur Daten korrigieren, ohne den Termin jetzt schon fest zu buchen?</span>
-      <button type="button" id="anfNurSpeichernBtn" class="btn-secondary btn-sm">Änderungen speichern</button>
+      <span style="font-size:12px;color:var(--text-sub)">Noch nicht buchen? Änderungen nur in der Anfrage speichern — es entsteht kein Termin und keine Mail.</span>
+      <button type="button" id="anfNurSpeichernBtn" class="btn-secondary btn-sm">Nur Anfrage speichern</button>
     </div>
   `;
 }
@@ -411,6 +414,24 @@ export async function oeffneAnfrageBearbeiten(req) {
         document.getElementById('anfZeit')?.addEventListener('change', (ev) => {
           karte.setSelectedSlot(/** @type {HTMLInputElement} */ (ev.target).value || null);
         });
+
+        // Live-Hinweis zur gewählten Zeit (gleiche Prüfung wie beim Bestätigen).
+        const pruefung = starteAnfragePruefung({
+          host: /** @type {HTMLElement} */ (document.getElementById('anfPruefHinweis')),
+          felder: () => ({
+            empId: /** @type {HTMLSelectElement | null} */ (document.getElementById('anfEmp'))?.value || '',
+            datum: /** @type {HTMLInputElement | null} */ (document.getElementById('anfDatum'))?.value || '',
+            zeit: /** @type {HTMLInputElement | null} */ (document.getElementById('anfZeit'))?.value || '',
+            serviceId: /** @type {HTMLSelectElement | null} */ (document.getElementById('anfLeistung'))?.value || '',
+            dauer: gewaehlteDauer(),
+          }),
+          api: API,
+          getToken: async () => (await getSession())?.access_token,
+        });
+        for (const id of ['anfEmp', 'anfLeistung', 'anfDatum', 'anfZeit']) {
+          document.getElementById(id)?.addEventListener('change', pruefung.spaeter);
+        }
+        pruefung.pruefen();
 
         const { year, month } = karte.getMonth();
         ladeMonatsTage(year, month);

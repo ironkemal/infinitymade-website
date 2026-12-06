@@ -3,7 +3,7 @@
 > Üretim: 2026-12-06 · `node tools/funktionskarte.mjs`
 > **Elle düzenleme.** Script üretir; fonksiyon eklendiğinde "harita güncelle" ile tazelenir.
 
-**6613 fonksiyon** (6482 JS · 104 bash · 27 ps1) · 817 dosya · 43 sidebar modülü
+**6618 fonksiyon** (6487 JS · 104 bash · 27 ps1) · 818 dosya · 43 sidebar modülü
 
 ## Kopya adayları — aynı tabloya yazan, birbirini çağırmayan fonksiyonlar
 
@@ -660,7 +660,7 @@ Bu bir kopya listesi değil, bir isim çakışması listesi — aynı isim farkl
 - `onEsc` — dashboard.js:5755 · module/abwesenheit-termine.js:404 · module/ausfall-melden.js:264 · module/rechnung-leistung-picker.js:48 · module/tagesplan-druck.js:310 · module/verordnung-einheiten.js:304 · module/verordnung-einheiten.js:402 · module/verordnung-einheiten.js:596 · module/zuzahlung-befreiung.js:257 · module/zuzahlung-korrektur.js:214
 - `pruefe` — api-backend/dsgvo/loeschen.js:509 · api-backend/tools/lizenzen-erzeugen.mjs:232 · tools/box-abnahme-mail/smtp-sink.mjs:13 · tools/browser-probe/abwesenheit-rechte-probe.mjs:18 · tools/browser-probe/anamnese-ablauf-probe.mjs:154 · tools/browser-probe/buchung-daten-probe.mjs:34 · tools/browser-probe/konsole.mjs:19 · tools/browser-probe/leistungen-probe.mjs:149 · tools/fremde-hosts.mjs:136 · tools/redesign-geometrie.mjs:83
 - `sichtbar` — module/einstellungen-nav.js:24 · module/kopf-profil.js:34 · module/planung-bruecke.js:203 · tools/browser-probe/abwesenheit-rechte-probe.mjs:112 · tools/browser-probe/anamnese-ablauf-probe.mjs:162 · tools/browser-probe/einstellungen-nav-probe.mjs:10 · tools/browser-probe/v703-abschluss.mjs:42 · tools/browser-probe/v805-fingerziele.mjs:43 · tools/browser-probe/widget-probe.mjs:50 · tools/redesign-geometrie.mjs:35
-- `wert` — module/anamnese-verlauf.js:154 · module/anfrage-bearbeiten.js:202 · module/fahrtenbuch-regeln.js:307 · module/hausbesuch-route.js:33 · module/mail-entwurf.js:108 · module/mailversand.js:338 · module/verordnung-pruefen-knopf.js:44 · setup.js:290 · tools/browser-probe/icd-dg-probe.mjs:31 · tools/browser-probe/redesign-fixture.js:216
+- `wert` — module/anamnese-verlauf.js:154 · module/anfrage-bearbeiten.js:205 · module/fahrtenbuch-regeln.js:307 · module/hausbesuch-route.js:33 · module/mail-entwurf.js:108 · module/mailversand.js:338 · module/verordnung-pruefen-knopf.js:44 · setup.js:290 · tools/browser-probe/icd-dg-probe.mjs:31 · tools/browser-probe/redesign-fixture.js:216
 - `cleanup` — dashboard.js:5660 · dashboard.js:5748 · dashboard.js:16770 · merkez/test/dev-server.js:84 · module/absagegrund-modal.js:87 · module/bestaetigungs-dialog.js:49 · module/formular-editor.js:564 · module/formular-unterschreiben.js:206 · module/formular-unterschreiben.js:384
 - `el` — module/arzt-register.js:253 · module/fussbefund.js:232 · module/mailversand.js:59 · module/mein-profil.js:36 · module/patient-notizen.js:16 · module/rechnung-editor-betraege.js:58 · module/termin-aktionsleiste.js:49 · module/termin-panel.js:39 · module/verordnung-maske.js:767
 - `run` — api-backend/ai/tasks/appointment-confirm-draft.js:17 · api-backend/ai/tasks/b2b-draft.js:69 · api-backend/ai/tasks/b2c-draft.js:69 · api-backend/ai/tasks/rezept-normalize.js:136 · api-backend/ai/tasks/rezept-ocr.js:20 · api-backend/ai/tasks/rezept-validate.js:12 · api-backend/ai/tasks/series-scheduler.js:7 · api-backend/ai/tasks/transkribieren.js:15 · merkez/db.js:127

@@ -9,7 +9,7 @@
  */
 'use strict';
 
-import { zeitwunschAus } from './anfrage-bearbeiten.js?v=20261206w1';
+import { zeitwunschAus } from './anfrage-bearbeiten.js?v=20261206h1';
 import { requestKiTask, createKiSourceGuard } from './ki-client.js?v=20261203d1';
 import { zeigeKiRueckfrageDialog } from './ki-rueckfrage.js?v=20261203d1';
 
