@@ -365,7 +365,6 @@ bkSaveError
 bkSelbstzahlerBtn
 bkSelectedRxId
 bkSelectedSessionId
-bkSeriesCount
 bkSeriesFields
 bkSeriesPreview
 bkSeriesRecurrence
@@ -662,7 +661,6 @@ invPrintBtn
 invSaveBtn
 invSubtotal
 invTotalPatient
-invTypeBadge
 invView
 invVordList
 invVordWrap
@@ -877,7 +875,6 @@ panel-services
 panel-settings
 panel-statistik
 panel-team
-panel-ueberblick
 panel-verordnungen
 panel-vorlagen
 panel-warteliste
@@ -1214,7 +1211,6 @@ ublNoShowList
 ublNoShowSection
 ublVacationList
 ublVacationSection
-ueberblickContent
 ueberblickRefreshBtn
 upcoming-bookings-empty
 upcoming-bookings-list

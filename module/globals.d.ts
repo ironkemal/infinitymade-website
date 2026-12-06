@@ -23,6 +23,8 @@ declare module './signal.js?v=*';
 declare module './termin-patient-bezug.js?v=*';
 declare module '../widget/booking-widget.logic.js?v=*';
 declare module './liste-werkzeug.js?v=*';
+declare module './mitarbeiter-zugang.js?v=*';
+declare module './kopf-dokumente.js?v=*';
 
 // Sentry kommt per CDN-Loader ins Fenster, nicht als npm-Paket.
 interface Window {

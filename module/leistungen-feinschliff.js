@@ -85,3 +85,30 @@ export function zeigeLeistungenLadefehler(neuLaden) {
   grid.innerHTML = fehlerHtml('Leistungen konnten nicht geladen werden. Bitte Verbindung prüfen.');
   grid.querySelector('[data-hw-aktion="neu-laden"]')?.addEventListener('click', () => { neuLaden(); });
 }
+
+/**
+ * Einzahl im Zähler über der Liste: „1 Leistung" statt „1 Leistungen".
+ * Rein, damit prüfbar. Alles andere bleibt, wie `leistungen-liste.js` es schreibt.
+ * @param {string} text
+ */
+export function anzahlEinzahl(text) {
+  return String(text ?? '').replace(/(^|von )1 Leistungen$/, '$11 Leistung');
+}
+
+/**
+ * Hält `#srvListeAnzahl` in der Einzahl, auch nach jeder Suche/jedem Filter.
+ * Bewusst hier statt in `leistungen-liste.js`: jene Datei hängt über
+ * `anfrage-anliegen.js` an Buchungsseite und Widget (siehe Kopf) — für ein Wort
+ * keine Cache-Kette über die öffentlichen Seiten.
+ * @param {HTMLElement|null} container  `#servicesGrid`
+ */
+export function leistungenAnzahlEinzahl(container) {
+  const el = container?.querySelector('#srvListeAnzahl');
+  if (!el) return;
+  const richten = () => {
+    const neu = anzahlEinzahl(el.textContent || '');
+    if (neu !== el.textContent) el.textContent = neu;
+  };
+  richten();
+  if (typeof MutationObserver === 'function') new MutationObserver(richten).observe(el, { childList: true, characterData: true, subtree: true });
+}

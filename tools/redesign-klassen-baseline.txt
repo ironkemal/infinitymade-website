@@ -25,7 +25,6 @@ feedback-form
 filter-bar
 filter-btn
 form-group
-hidden
 hours-calendar-section
 invite-card
 is-active

@@ -61,7 +61,7 @@ try{
    assert.equal(await page.locator('#panel-calendar').evaluate(e=>e.classList.contains('active')),true);
    await wechsle(page,'overview');
    await page.locator('#pxStartseite [data-ziel="ueberblick"]').click();
-   assert.equal(await page.locator('#panel-ueberblick').evaluate(e=>e.classList.contains('active')),true);
+   assert.equal(await page.locator('#panel-overview').evaluate(e=>e.classList.contains('active')),true); // Überblick ist seit 0c87f5cb ein Segment der Startseite
    await wechsle(page,'overview');await page.evaluate(()=>document.getElementById('mainArea').scrollTo(0,0));
    const metrics=await page.evaluate(()=>({width:innerWidth,document:document.documentElement.scrollWidth,finance:document.querySelectorAll('#pxStartseite .px-k-geld').length,tasksSame:window.__p01Task===document.getElementById('startAufgaben'),inputSame:window.__p01Input===document.getElementById('startAufgabeInput'),value:document.getElementById('startAufgabeInput').value}));
    assert.ok(metrics.document<=width);assert.equal(metrics.finance,role==='owner'?1:0);assert.equal(metrics.tasksSame,true);assert.equal(metrics.inputSame,true);

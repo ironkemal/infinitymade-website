@@ -46,7 +46,8 @@ import { datumDe } from './datum.js?v=20261001a';
 
 import { ladeAktiveVerordnungen } from './verordnung-uebersicht.js?v=20261201m1';
 import { statusBadgeGross, bereichBadge, BITTE_PRUEFEN_FARBE, oeffneStatusDialogFuer, verordnungStatusInfo } from './abrechnungsstatus.js?v=20261117f2';
-import { leerHtml, chipsHtml, sucheHtml, zaehleGruppen, trefferText, balkenHtml, istAltDesign, SYMBOL } from './liste-werkzeug.js?v=20261206lw1';
+import { leerHtml, fehlerHtml, chipsHtml, sucheHtml, zaehleGruppen, trefferText, balkenHtml, istAltDesign, SYMBOL } from './liste-werkzeug.js?v=20261206lw1';
+import { mitFehlerMelder } from './kopf-dokumente.js?v=20261123p3';
 import { zeigeVerordnungDetail } from './verordnung-detail.js?v=20261201m1';
 import { maskeHeimschicken, istVeraendert } from './verordnung-maske.js?v=20261130tx1';
 import { on } from './signal.js?v=20260813';
@@ -122,9 +123,20 @@ export async function verordnungenListeLaden(ctx) {
     zu.addEventListener('click', () => auswahlAufheben(escapeHtml));
   }
 
-  const liste = await ladeAktiveVerordnungen(supabase, { ownerId, nurAktive: false });
-
+  // Ladefehler sichtbar machen (Seiten-Feinschliff 06.12.2026): Der gemeinsame
+  // Lader macht aus einem Fehler je Topf still `[]` — die Seite sah dann aus wie
+  // „keine Verordnungen". Derselbe zählende Client wie in der Kopfsuche.
   const alt = istAltDesign();
+  const melder = mitFehlerMelder(supabase);
+  const liste = await ladeAktiveVerordnungen(alt ? melder.client : supabase, { ownerId, nurAktive: false });
+
+  const neuLaden = () => verordnungenListeLaden(ctx);
+  const ladefehler = melder.fehler();
+  ladeHinweis(alt && ladefehler && liste.length ? tbody : null, neuLaden);
+  if (alt && ladefehler && !liste.length) {
+    ladefehlerZeigen(tbody, empty, neuLaden);
+    return;
+  }
   kopfZahl(alt && liste.length ? liste.length : null);
   if (alt) {
     // Leere Liste: kein Tabellenkopf ohne Zeilen und keine untere Hälfte ohne
@@ -299,6 +311,41 @@ function kopfZahl(anzahl) {
 
 function werkzeugleisteEntfernen() {
   document.getElementById('vordWerkzeug')?.remove();
+}
+
+/**
+ * Nichts geladen und ein Fehler: Fehlerzeile mit „Erneut laden" statt des
+ * Leerzustands „Noch keine Verordnungen" (das wäre eine falsche Aussage).
+ */
+function ladefehlerZeigen(tbody, empty, neuLaden) {
+  kopfZahl(null);
+  werkzeugleisteEntfernen();
+  tbody.innerHTML = '';
+  tbody.style.opacity = '';
+  delete tbody.dataset.geladen;
+  const wrap = /** @type {HTMLElement|null} */ (tbody.closest('.table-wrap'));
+  if (wrap) wrap.hidden = true;
+  const detail = document.getElementById('vordDetailPanel');
+  if (detail) detail.hidden = true;
+  if (!empty) return;
+  empty.innerHTML = fehlerHtml('Verordnungen konnten nicht geladen werden. Bitte Verbindung prüfen.');
+  empty.querySelector('[data-hw-aktion="neu-laden"]')?.addEventListener('click', () => { neuLaden(); });
+  empty.hidden = false;
+}
+
+/**
+ * Teilweise geladen (ein Topf fehlt): Liste zeigen, aber darüber sagen, dass
+ * sie unvollständig ist. `tbody = null` entfernt den Hinweis.
+ */
+function ladeHinweis(tbody, neuLaden) {
+  document.getElementById('vordLadeHinweis')?.remove();
+  const wrap = tbody?.closest('.table-wrap');
+  if (!wrap) return;
+  const box = document.createElement('div');
+  box.id = 'vordLadeHinweis';
+  box.innerHTML = fehlerHtml('Nicht alle Verordnungen konnten geladen werden. Die Liste ist unvollständig.');
+  box.querySelector('[data-hw-aktion="neu-laden"]')?.addEventListener('click', () => { neuLaden(); });
+  wrap.before(box);
 }
 
 /**

@@ -214,9 +214,9 @@ function vergleiche(row, key, op, value) {
 }
 
 class Abfrage {
-  constructor(tabelle) { this.tabelle = tabelle; this.filter = []; this.sort = []; this.art = 'liste'; this.schreib = null; }
+  constructor(tabelle) { this.tabelle = tabelle; this.filter = []; this.roh = []; this.sort = []; this.art = 'liste'; this.schreib = null; }
   select(sp = '*', opts = {}) { this.opts = opts; return this; }
-  _f(op, k, v, neg = false) { this.filter.push((r) => (neg ? !vergleiche(r, k, op, v) : vergleiche(r, k, op, v))); return this; }
+  _f(op, k, v, neg = false) { this.roh.push(`${neg ? 'not.' : ''}${k}.${op}.${v}`); this.filter.push((r) => (neg ? !vergleiche(r, k, op, v) : vergleiche(r, k, op, v))); return this; }
   eq(k, v) { return this._f('eq', k, v); } neq(k, v) { return this._f('neq', k, v); } is(k, v) { return this._f('is', k, v); }
   in(k, v) { return this._f('in', k, v); } gt(k, v) { return this._f('gt', k, v); } gte(k, v) { return this._f('gte', k, v); }
   lt(k, v) { return this._f('lt', k, v); } lte(k, v) { return this._f('lte', k, v); }
@@ -225,6 +225,7 @@ class Abfrage {
   // V9.04: or() wertet die einfache Form „feld.op.wert,…“ aus (z. B. therapie_bereich.is.null,therapie_bereich.neq.podo);
   // ohne das kamen Heilmittel- und Podologie-Liste beide ungefiltert und jede Verordnung stand doppelt. Klammern bleiben nachsichtig.
   or(s) {
+    this.roh.push(`or(${s})`);
     const teile = typeof s === 'string' && !/[()]/.test(s) ? s.split(',').map((t) => t.match(/^([\w.]+)\.(eq|neq|is|gt|gte|lt|lte|like|ilike)\.(.*)$/)) : null;
     if (!teile || teile.some((m) => !m)) return this;
     const wert = (v) => (v === 'null' ? null : v === 'true' ? true : v === 'false' ? false : v);
@@ -247,6 +248,12 @@ class Abfrage {
     return warten.then(() => this.lauf()).then(ok, fail);
   }
   lauf() {
+    // Test-Haken für Einzelfälle (z. B. nur ein Topf scheitert): eine Probe setzt
+    // `window.__rsAntwort = (abfrage) => antwort | undefined`. Ohne Haken unverändert.
+    const ersatz = typeof globalThis.__rsAntwort === 'function'
+      ? globalThis.__rsAntwort({ tabelle: this.tabelle, roh: [...this.roh], schreib: this.schreib?.[0] || null })
+      : undefined;
+    if (ersatz) return ersatz;
     if (this.schreib) {
       log.writes.push({ tabelle: this.tabelle, art: this.schreib[0] });
       return { data: null, error: { message: 'Redesign-Fixture: nur lesend', code: 'RS_READONLY' } };

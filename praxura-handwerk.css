@@ -660,6 +660,15 @@
 :root:not([data-design="neu"]) .hw-pille-knopf:focus-visible { outline: 2px solid var(--hw-blau); outline-offset: 2px; }
 :root:not([data-design="neu"]) #panel-verordnungen .data-table td.hw-zahl-links { white-space: nowrap; font-variant-numeric: tabular-nums; }
 :root:not([data-design="neu"]) #vordListEmpty:has(.hw-leer) { padding: 0; }
+/* Ladefehler: nur die Fehlerzeile, keine leere Karte darum (wie bei Leistungen). */
+:root:not([data-design="neu"]) #vordListEmpty:has(.hw-fehler) { padding: 0; }
+:root:not([data-design="neu"]) #panel-verordnungen .card:has(> #vordListEmpty:not([hidden]) .hw-fehler) {
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+:root:not([data-design="neu"]) #vordLadeHinweis { margin-bottom: 12px; }
 
 /* ── Rechnungen (Alt): Kopf mit Summen + Werkzeugleiste nur im Listenmodus ── */
 :root:not([data-design="neu"]) #invListKopf:has(+ #invListWrap[hidden]) { display: none; }
