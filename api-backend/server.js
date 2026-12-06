@@ -1,5 +1,6 @@
 import { mailMitSignatur, pruefeSignatur } from './lib/mail-signatur.js';
 import { normalisiereTelefon } from './lib/telefon.js';
+import { findePatientPerTelefon } from './lib/patient-per-telefon.js';
 // Sentry MUST be initialised before any other import so it can instrument them.
 import './instrument.js';
 import * as Sentry from '@sentry/node';
@@ -3138,21 +3139,13 @@ app.post('/api/prescription/lookup-by-phone', requireAuthAI, async (req, res) =>
     if (!ownerId || !phone) {
       return res.status(400).json({ error: 'phone required' });
     }
-    const normalized = String(phone).replace(/\s+/g, '');
-
-    // 1. Find the patient by phone (try exact + last 9 digits suffix match)
-    const { data: leads } = await supabase
-      .from('leads')
-      .select('id, first_name, last_name, title, phone')
-      .eq('owner_id', ownerId)
-      .limit(50);
-    const last9 = normalized.replace(/\D/g, '').slice(-9);
-    const patient = (leads || []).find(l => {
-      const p = String(l.phone || '').replace(/\s+/g, '');
-      return p === normalized || p.replace(/\D/g, '').slice(-9) === last9;
-    });
+    // 1. Patient über die normalisierte Nummer finden (B1, 06.12.2026): kein 50er-Fenster, kein
+    //    Ziffern-Ende-Vergleich; bei mehreren Patienten mit derselben Nummer kein Treffer.
+    const gefunden = await findePatientPerTelefon(supabase, ownerId, phone);
+    const patient = gefunden.patient;
     if (!patient) {
-      return res.json({ found: false, reason: 'no_patient_for_phone' });
+      if (gefunden.grund === 'ungueltig') return res.status(400).json({ error: 'phone invalid' });
+      return res.json({ found: false, reason: gefunden.grund === 'mehrdeutig' ? 'ambiguous_phone' : 'no_patient_for_phone' });
     }
 
     // 2. Active prescription = open status, newest first

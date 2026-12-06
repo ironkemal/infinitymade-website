@@ -1478,3 +1478,8 @@ aber nicht als generierte App-Funktionen ausgewiesen. Keine manuelle Indexergän
   - Niye: Clip mit einem Befehl erneuerbar, wenn die Demo sich ändert — veraltet nicht.
   - Nerede: erste Verwendung `index.html` Hero.
 - Status: committet, Karte erneuert (erzeugt 25.11.2026).
+
+## 06.12.2026 — Befund B1: Patientensuche per Telefon (Server)
+- `api-backend/lib/patient-per-telefon.js` (`findePatientPerTelefon`): findet den Patienten einer Praxis über `phone_normalized`/`handy_normalized` mit `normalisiereTelefon`.
+  - Niye: `/api/prescription/lookup-by-phone` lud nur 50 Patienten und verglich die letzten 9 Ziffern; ab dem 51. Patienten kein Treffer, Verwechslungsgefahr. Bei gleicher Nummer mehrerer Patienten bewusst kein Treffer.
+  - Nerede: erste Verwendung `api-backend/server.js` (`/api/prescription/lookup-by-phone`).
