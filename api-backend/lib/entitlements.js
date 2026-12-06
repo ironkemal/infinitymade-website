@@ -1,0 +1,98 @@
+// Zentrale Stelle fuer Berechtigungen: Paket, Behandler-/Mitarbeitergrenze, Standorte.
+// ONPREM_MIGRATION_PLAYBOOK Faz 3.3, O-31/O-33, Konsey 05.12.2026.
+//
+// Ersetzt die doppelte Plan-Tabelle (dashboard.js + routes/mitarbeiter-zugang.js).
+// Reine Funktion: kein Datenbank- und kein Netzzugriff; die Lizenz (Box) kommt als Argument
+// (Schritt 4 liest die signierte Lizenzdatei und uebergibt sie hier).
+//
+// VERHALTEN HEUTE (bewusst unveraendert, nur zentralisiert):
+//   SaaS: Mitarbeitergrenze nach profiles.plan, gezaehlt werden Mitarbeiter ohne Inhaber:in.
+//   Box ohne Lizenz: keine Grenze (Modus 'ohne_lizenz'), Standorte frei. Die Grenze darf NIE
+//   aus einer Umgebungsvariable kommen (onprem 06.12.2026: Praxis koennte sie selbst anheben).
+//
+// Daten werden nie gesperrt: dieses Modul kennt nur "neue Konten/Standorte dazu", nie Lesen/Export.
+
+/** SaaS-Mitarbeitergrenzen je Plan (einzige Tabelle). Infinity = unbegrenzt. */
+export const SAAS_MITARBEITER_LIMITS = Object.freeze({
+  starter: 2,
+  professional: 8,
+  klinik: 15,
+  enterprise: Infinity,
+});
+
+const MEHRERE_STANDORTE_PLAENE = new Set(['enterprise']);
+const STANDORT_STATUS = new Set(['trial', 'active', 'past_due']);
+
+/**
+ * @typedef {object} Lizenz
+ * @property {string} paket            'solo' | 'praxis' | 'team' (LIZENZ-VERTRAG.md)
+ * @property {number} max_behandler
+ * @property {number} [max_standorte]  fehlt = 1 (Vertrag: mehrere Standorte nur individuell)
+ * @property {string} [stand]          'aktiv' | 'mahnung' | 'beendet'
+ */
+
+/**
+ * @typedef {object} Entitlements
+ * @property {'plan'|'ohne_lizenz'|'lizenz'} quelle
+ * @property {string} paket
+ * @property {'voll'|'ohne_lizenz'|'ohne_neue'|'nur_lesen'} modus
+ * @property {number|null} max_mitarbeiter   Mitarbeitergrenze (SaaS-Altlogik, ohne Inhaber:in); null = unbegrenzt
+ * @property {number|null} max_behandler     Behandlergrenze inkl. Inhaber:in (Box-Lizenz); null = keine
+ * @property {number|null} max_standorte     null = unbegrenzt
+ * @property {boolean} mehrere_standorte
+ */
+
+/**
+ * @param {object} p
+ * @param {boolean} p.istKutu
+ * @param {string} [p.plan]         profiles.plan der Praxis (Inhaber:in)
+ * @param {string} [p.planStatus]   profiles.plan_status der Praxis
+ * @param {Lizenz|null} [p.lizenz]  verifizierte Lizenz (nur Box)
+ * @returns {Entitlements}
+ */
+export function entitlementsFuer({ istKutu, plan, planStatus, lizenz = null }) {
+  if (istKutu) {
+    if (!lizenz) {
+      // Noch kein Lizenzpruefer: nichts sperren (Pilot-Boxen bleiben arbeitsfaehig).
+      return {
+        quelle: 'ohne_lizenz',
+        paket: 'ohne_lizenz',
+        modus: 'ohne_lizenz',
+        max_mitarbeiter: null,
+        max_behandler: null,
+        max_standorte: null,
+        mehrere_standorte: true,
+      };
+    }
+    const standorte = Number.isInteger(lizenz.max_standorte) ? /** @type {number} */ (lizenz.max_standorte) : 1;
+    return {
+      quelle: 'lizenz',
+      paket: lizenz.paket,
+      modus: lizenz.stand === 'mahnung' ? 'ohne_neue' : lizenz.stand === 'beendet' ? 'nur_lesen' : 'voll',
+      max_mitarbeiter: null,
+      max_behandler: lizenz.max_behandler,
+      max_standorte: standorte,
+      mehrere_standorte: standorte > 1,
+    };
+  }
+
+  const p = String(plan || 'starter').toLowerCase();
+  const limit = /** @type {Record<string, number>} */ (SAAS_MITARBEITER_LIMITS)[p] ?? SAAS_MITARBEITER_LIMITS.starter;
+  return {
+    quelle: 'plan',
+    paket: p,
+    modus: 'voll',
+    max_mitarbeiter: Number.isFinite(limit) ? limit : null,
+    max_behandler: null,
+    max_standorte: null,
+    mehrere_standorte: MEHRERE_STANDORTE_PLAENE.has(p) && STANDORT_STATUS.has(String(planStatus || '')),
+  };
+}
+
+/**
+ * Grenze fuer die RPC mitarbeiter_zuordnen (p_limit): null = unbegrenzt.
+ * @param {Entitlements} e
+ */
+export function mitarbeiterLimitFuerRpc(e) {
+  return e.max_mitarbeiter ?? null;
+}

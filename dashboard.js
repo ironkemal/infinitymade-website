@@ -8,7 +8,7 @@ import { mountKiEinstellungen } from './module/ki-einstellungen.js?v=20261127kn1
 import { runMailDraftInUi, requestKiTask, makeKiUiDependencies, refreshKiControls } from './module/ki-client.js?v=20261203d1';
 import { zeigeKiRueckfrageDialog } from './module/ki-rueckfrage.js?v=20261203d1';
 import { dsgvoVerdrahten } from './module/dsgvo-client.js?v=20261002';
-import { mitarbeiterAnlegen, zeigeEinrichtungscode, einrichtungscodeKnopfHtml, verdrahteEinrichtungscodeKnoepfe, mitarbeiterEntfernen } from './module/mitarbeiter-zugang.js?v=20261123hw1'; import { rechteReiterVorbereiten, standortAnlegenOeffnen } from './module/rechte-ohne-standort.js?v=20261123sp1'; import { erstCheckinAnbieten } from './module/erst-checkin.js?v=20261123ec2';
+import { mitarbeiterAnlegen, zeigeEinrichtungscode, einrichtungscodeKnopfHtml, verdrahteEinrichtungscodeKnoepfe, mitarbeiterEntfernen } from './module/mitarbeiter-zugang.js?v=20261123hw1'; import { rechteReiterVorbereiten, standortAnlegenOeffnen } from './module/rechte-ohne-standort.js?v=20261123sp1'; import { erstCheckinAnbieten } from './module/erst-checkin.js?v=20261123ec2'; import { entitlementsLaden, mehrereStandorteErlaubt } from './module/entitlements.js?v=20261206e1';
 import { DEFAULT_VORLAGE_SEEDS, fehlendeSeedZeilen, seedeVorlagen } from './module/vorlagen-seed.js?v=20260929';
 import { aktiveSitzungszeilen } from './module/sitzung-aktiv.js?v=20260914';
 import { storniereTermin } from './module/termin-storno.js?v=20260908';
@@ -172,9 +172,6 @@ let myBusinesses = [];
 let dataSharing = { patients: false, services: false, activities: false, finance: false, network: false };
 const BIZ_STORAGE_KEY = 'infinitymade.active_business';
 const BIZ_PREF_KEY = 'selected_business';
-const ENTERPRISE_PLANS = new Set(['enterprise']);
-const PLAN_EMPLOYEE_LIMITS = { starter: 2, professional: 8, klinik: 15, enterprise: Infinity };
-function employeeLimit() { return IST_KUTU ? Infinity : (PLAN_EMPLOYEE_LIMITS[(currentProfile?.plan || 'starter').toLowerCase()] ?? 2); } // Box: kein Mitarbeiter-Limit bis zur Lizenz (K-19 f)
 
 
 const T = {
@@ -11638,9 +11635,7 @@ async function saveEmployee() {
   const lastName = document.getElementById('ae-last-name').value.trim();
   const email = document.getElementById('ae-email').value.trim();
   if (!firstName || !lastName || !email) { showToast('Bitte füllen Sie alle Pflichtfelder aus.', 'error'); return; }
-  const { count } = await supabase.from('profiles').select('id', { count: 'exact', head: true }).eq('owner_id', getOwnerId()).eq('role','employee').not('is_active', 'is', false);
-  const lim = employeeLimit();
-  if (Number.isFinite(lim) && (count ?? 0) >= lim) { showToast(`Plan-Limit erreicht: max. ${lim} Mitarbeiter im ${(currentProfile?.plan||'starter')}-Paket. Bitte upgraden.`, 'error'); return; }
+  // Mitarbeitergrenze prueft ausschliesslich der Server (lib/entitlements.js, 409 mit Klartext) — keine zweite Tabelle im Client.
   const btn = document.getElementById('aeSaveBtn');
   btn.disabled = true;
   btn.textContent = 'Wird erstellt...';
@@ -13165,9 +13160,7 @@ async function saveRezept() {
 // ===== Business Switcher (multi-business, Paket 3) =====
 
 function isEnterprise() {
-  const plan = (ownerProfile?.plan || currentProfile?.plan || '').toLowerCase();
-  const status = ownerProfile?.plan_status || currentProfile?.plan_status;
-  return IST_KUTU || (ENTERPRISE_PLANS.has(plan) && ['trial', 'active', 'past_due'].includes(status)); // Box: kein Abo, Standorte frei wie employeeLimit() (O-224)
+  return mehrereStandorteErlaubt(IST_KUTU); // Server-Entscheid (GET /api/entitlements); vor dem Laden: Box ja, SaaS nein
 }
 
 async function bootBusinessSwitcher() {
@@ -13456,7 +13449,7 @@ function wireBusinessModal() {
         return;
       }
     } else {
-      const mehrereErlaubt = IST_KUTU || ENTERPRISE_PLANS.has((currentProfile?.plan||'starter').toLowerCase());
+      const mehrereErlaubt = isEnterprise();
       const existingCount = Array.isArray(myBusinesses) ? myBusinesses.length : 0;
       if (!mehrereErlaubt && existingCount >= 1) { showToast('Mehrere Standorte sind nur im Enterprise-Paket verfügbar.', 'error'); return; }
       if (existingCount >= 1 && !await showConfirmModal({ title: 'Weiterer Standort', message: 'Alle Standorte gehören zur selben Rechtsperson. Bei getrennten Gesellschaften darf keine gemeinsame Datenbank genutzt werden.', confirmText: 'Bestätigen', cancelText: 'Abbrechen', variant: 'warning' })) return; // legal-de 31.10.2026, Sperre bei zwei Gesellschaften
@@ -15928,7 +15921,7 @@ function initDruckeinstellungen() {
 
     const { data: profile, error: profErr } = await supabase.from('profiles').select('*').eq('id', session.user.id).single();
     if (profErr) throw new Error('PROFILE_UNAVAILABLE');
-    currentProfile = pruefeStartprofil(profile, session.user.id);
+    currentProfile = pruefeStartprofil(profile, session.user.id); await entitlementsLaden({ apiBase: API, token: session.access_token }); // Paket/Grenzen vom Server
     refreshKiControls({apiBase: API + '/ai', getToken: async () => (await supabase.auth.getSession())?.data?.session?.access_token || null, isOwner: () => currentProfile?.role === 'owner'});
     // `currentProfile.language` wird nicht mehr angewendet — die Oberflaeche ist deutsch (28.08.2026).
 

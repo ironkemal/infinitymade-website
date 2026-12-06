@@ -37,6 +37,7 @@ import rechnungZahlungRouter from './billing/api/rechnung-zahlung.routes.js';
 import wartelisteRouter from './billing/api/warteliste.routes.js';
 import setupRouter from './setup/router.js';
 import mitarbeiterZugangRouter from './routes/mitarbeiter-zugang.js';
+import { createEntitlementsRouter } from './routes/entitlements.js';
 import dsgvoRouter from './routes/dsgvo.js';
 import { createUeberRouter } from './routes/ueber.js';
 import { createDesignRouter } from './routes/design.js';
@@ -666,6 +667,7 @@ app.use('/api/warteliste', wartelisteRouter);
 
 // Mitarbeiter-Zugang (Erstanmeldung mit Einrichtungscode).
 app.use('/api', mitarbeiterZugangRouter);
+app.use('/api', createEntitlementsRouter({ supabase }));
 app.use('/api', dsgvoRouter);
 // „Über diese Software" (O-178 / K2b.16): Version, Außenverbindungen, Lizenzen.
 app.use('/api', createUeberRouter({ supabase }));

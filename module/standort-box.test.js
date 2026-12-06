@@ -6,12 +6,13 @@ import { readFileSync } from 'node:fs';
 // businesses-Zeile. Drei Stellen müssen das zusammen tragen, sonst scheitert der zweite Standort still.
 const quelle = readFileSync(new URL('../dashboard.js', import.meta.url), 'utf8');
 
-test('isEnterprise ist in der Box wahr, im SaaS bleibt die Planprüfung', () => {
-  assert.match(quelle, /return IST_KUTU \|\| \(ENTERPRISE_PLANS\.has\(plan\) && \['trial', 'active', 'past_due'\]\.includes\(status\)\);/);
+test('isEnterprise fragt den Server-Entscheid (module/entitlements.js); Box vor dem Laden wahr, SaaS falsch', () => {
+  assert.match(quelle, /return mehrereStandorteErlaubt\(IST_KUTU\);/);
+  assert.doesNotMatch(quelle, /ENTERPRISE_PLANS/);
 });
 
 test('Die zweite Sperre beim Speichern kennt die Box ebenfalls', () => {
-  assert.match(quelle, /const mehrereErlaubt = IST_KUTU \|\| ENTERPRISE_PLANS\.has\(/);
+  assert.match(quelle, /const mehrereErlaubt = isEnterprise\(\);/);
   assert.doesNotMatch(quelle, /const isEnterprise = ENTERPRISE_PLANS/);
 });
 

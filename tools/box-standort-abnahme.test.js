@@ -29,7 +29,7 @@ function standortForm({ box = true, bestaetigt = true } = {}) {
   const modal = { hidden: false, querySelectorAll: () => [] };
   const fields = Object.fromEntries(['Id', 'Name', 'Street', 'HouseNumber', 'Zip', 'City', 'Phone', 'Slug'].map(k => ['bizForm' + k, { value: '' }]));
   const context = vm.createContext({
-    IST_KUTU: box, ENTERPRISE_PLANS: new Set(['enterprise']), ownerProfile: null,
+    IST_KUTU: box, mehrereStandorteErlaubt: (/** @type {boolean} */ kutu) => kutu === true, ownerProfile: null,
     currentProfile: { role: 'owner', plan: 'professional', plan_status: 'active', sector: 'physiotherapy' },
     currentSession: { user: { id: 'synthetic-owner' } }, myBusinesses: rows,
     document: { getElementById: (/** @type {string} */ id) => id === 'businessForm' ? form : id === 'businessModal' ? modal : fields[id] },

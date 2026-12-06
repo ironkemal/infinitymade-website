@@ -28,7 +28,7 @@ function abschnitt(businesses) {
   const addBtn = { addEventListener: (/** @type {string} */ ev, /** @type {Function} */ fn) => { assert.equal(ev, 'click'); klicks.add.push(fn); } };
   const ids = /** @type {Record<string, any>} */ ({ settingsBusinessesSection: section, businessesList: listEl, addBusinessBtn: addBtn });
   const context = vm.createContext({
-    IST_KUTU: true, ENTERPRISE_PLANS: new Set(['enterprise']),
+    IST_KUTU: true, mehrereStandorteErlaubt: (/** @type {boolean} */ kutu) => kutu === true,
     currentProfile: { role: 'owner', plan: 'professional', plan_status: 'active' },
     myBusinesses: businesses, ownerProfile: null,
     window: { location: { origin: 'https://box.example.test' } },

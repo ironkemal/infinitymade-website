@@ -14,6 +14,7 @@ import {
   calculateExpiryDate,
 } from './mitarbeiter-zugang-code.js';
 import { pruefePasswort } from '../lib/passwort-regel.js';
+import { entitlementsFuer } from '../lib/entitlements.js';
 
 const router = express.Router();
 
@@ -22,15 +23,6 @@ const supabase = createClient(
   /** @type {string} */ (process.env.SUPABASE_SERVICE_ROLE_KEY),
   { auth: { persistSession: false } }
 );
-
-// Plan-Limits für Mitarbeiteranzahl (identisch mit dashboard.js PLAN_EMPLOYEE_LIMITS)
-/** @type {Record<string, number>} */
-const PLAN_EMPLOYEE_LIMITS = {
-  starter: 2,
-  professional: 8,
-  klinik: 15,
-  enterprise: Infinity,
-};
 
 /** @param {any} str */
 function cleanSlug(str) {
@@ -81,7 +73,7 @@ router.post('/team/mitarbeiter', requireAuth, createEmployeeLimiter, async (req,
     // 1. Rolle des Aufrufers prüfen (muss 'owner' sein)
     const { data: callerProfile, error: callerErr } = await supabase
       .from('profiles')
-      .select('id, role, plan, sector, business_name, company_code')
+      .select('id, role, plan, plan_status, sector, business_name, company_code')
       .eq('id', ownerId)
       .maybeSingle();
 
@@ -116,9 +108,9 @@ router.post('/team/mitarbeiter', requireAuth, createEmployeeLimiter, async (req,
     }
 
     // 3. Plan-Limit serverseitig prüfen
-    const plan = (callerProfile.plan || 'starter').toLowerCase();
-    // Box: kein Mitarbeiter-Limit, bis die Lizenz (K-11) es traegt (K-19 f) — Infinity → p_limit null.
-    const lim = istKutu() ? Infinity : (PLAN_EMPLOYEE_LIMITS[plan] ?? 2);
+    // Eine Stelle fuer Paket/Grenzen: lib/entitlements.js (Box ohne Lizenz: keine Grenze, Lizenz folgt in Schritt 4).
+    const ent = entitlementsFuer({ istKutu: istKutu(), plan: callerProfile.plan, planStatus: callerProfile.plan_status });
+    const lim = ent.max_mitarbeiter ?? Infinity;
 
     const { count, error: countErr } = await supabase
       .from('profiles')
