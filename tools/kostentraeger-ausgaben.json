@@ -19,6 +19,11 @@
       "not": "Nachlieferungen Q4/2026 (18.11.2026 byte-exakt, gemeldet vom RSS-Wächter O-138; gültig-ab laut Herausgeber-RSS). EK KE2 trägt dasselbe Datum wie KE1 → gleiches Datum: höherer Dateiname gewinnt."
     },
     { "datei": "AO05Q426_KE2.txt", "gueltigAb": "2026-11-01" },
+    {
+      "datei": "AO05Q426_KE3.txt",
+      "gueltigAb": "2026-11-01",
+      "not": "Nachlieferung Q4/2026 (19.11.2026, byte-exakt, ISO-8859-1; +4 VKG+09 Papierannahmestellen-Zeilen für 108018007 → 661400222 Codes 71/72/73/74). Gleiches Datum wie KE2 → höherer Dateiname gewinnt."
+    },
     { "datei": "EK05Q426_KE3.txt", "gueltigAb": "2026-12-01" },
     {
       "datei": "BN050526_KE0.txt",

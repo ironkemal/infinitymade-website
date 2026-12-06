@@ -243,14 +243,14 @@ PDF'leri (Barthel-Index, MMSE, FIM, FRB, Adipositas) — kodumuz bunlara dokunmu
 
 ## §302 TP5 — Kostenträgerdatei (VERİ, spec değil)
 
-### wissensbank/gemeinsam/kostentraeger/ — 11 dosya (Kostenträgerdatei; 01.10.2026'dan 6'sı geçerli)
+### wissensbank/gemeinsam/kostentraeger/ — 15 dosya (Kostenträgerdatei; ab 01.12.2026 6 gültig)
 - **Ne:** Kasa birliklerinin yayımladığı **gerçek Kostenträgerdatei verisi** — kurum kimlik
   kodları (IK), adresler, Datenannahmestelle bağlantıları (VKG) ve DFÜ parametreleri.
   Bir spec değil, spec'in (Anhang 03) tarif ettiği **veri dosyasının kendisi**.
   Uzantı `.txt` ama içerik düzyazı değil, ham EDIFACT (`KOTR:02:001:KV`).
-- **Kapsam:** 11 resmî dosya, **her biri ayrı dosya**. 05.09 partisi (7): 22.436 satır · 1.329 KOTR
+- **Kapsam:** 15 resmî dosya, **her biri ayrı dosya**. 05.09 partisi (7): 22.436 satır · 1.329 KOTR
   kaydı · 1.043 tekil IK · 12.133 VKG. 01.10.2026'dan geçerli küme (6): 1.067 kayıt · 1.042 tekil IK ·
-  11.411 VKG (REGISTER W-01). Segmentler: `IDK` (IK + kasa adı) · `VDT` (geçerlilik) ·
+  11.411 VKG (REGISTER W-01); 18.11/03.12 Q4-Nachlieferungen (#12–#15) inkl. `AO05Q426_KE3` + `EK05Q426_KE3`. Segmentler: `IDK` (IK + kasa adı) · `VDT` (geçerlilik) ·
   `FKT` · `VKG` (hangi IK hangi DAS'a bağlı) · `NAM` · `ANS` (adres) · `ASP` · `UEM` · `DFU`.
 - **Sürüm:** dosya başına ayrı — tek bir sürümü yok
 - **Anzuwenden ab:** 01.04.2026 – 01.10.2026 arası, dosya başına
@@ -277,7 +277,8 @@ PDF'leri (Barthel-Index, MMSE, FIM, FRB, Adipositas) — kodumuz bunlara dokunmu
   | `EK05Q226_KE0.txt` | vdek / Ersatzkassen | 261 | 724 | 01.04.2026 — ⛔ DÜŞMÜŞ (son gün 30.09.2026) |
   | `EK05Q426_KE0.txt` | vdek / Ersatzkassen | 261 | 726 | ⛔ DÜŞMÜŞ — yürürlüğe girmeden KE1 ile değişti |
   | `AO05Q426_KE0.txt` | AOK-Bundesverband | 186 | 764 | 01.10.2026 (ersetzt durch `AO05Q426_KE2` / `KE3`) |
-  | `AO05Q426_KE2.txt` | AOK-Bundesverband | 187 | 758 | **01.11.2026** ✅ GEÇERLİ (RSS meldet Nachfolger `AO05Q426_KE3.txt` mit +4 VKG `09` `661400222` bei `108018007` AOK BW für Podologie `71/72` — Ablage + Seed gemeinsam nach O-118 nach `20261201-kostentraeger-1`) |
+  | `AO05Q426_KE2.txt` | AOK-Bundesverband | 187 | 758 | 01.11.2026 (ersetzt durch `AO05Q426_KE3`) |
+  | `AO05Q426_KE3.txt` | AOK-Bundesverband | 187 | 762 | **01.11.2026** ✅ GEÇERLİ (+4 VKG `09` `661400222` bei `108018007` AOK BW für Podologie `71` + `72`/`73`/`74`; abgelegt 03.12.2026, SaaS-Sync + Box-Seed nach GO/Bekçi) |
   | `BK05Q426_KE0.txt` | Betriebskrankenkassen | 365 | 3.234 | **01.10.2026** ✅ GEÇERLİ (öncülle içerik aynı) |
   | `IK05Q426_KE0.txt` | Innungskrankenkassen | 207 | 477 | **01.10.2026** ✅ GEÇERLİ |
   | `EK05Q426_KE1.txt` | vdek / Ersatzkassen | 261 | 726 | 01.10.2026 (ersetzt durch `EK05Q426_KE2`) |

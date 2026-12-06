@@ -22,6 +22,7 @@ const URSPRUENGLICHE_AUSGABEN = [
   { datei: 'EK05Q426_KE1.txt', gueltigAb: '2026-10-01' },
   { datei: 'EK05Q426_KE2.txt', gueltigAb: '2026-10-01' },
   { datei: 'AO05Q426_KE2.txt', gueltigAb: '2026-11-01' },
+  { datei: 'AO05Q426_KE3.txt', gueltigAb: '2026-11-01' },
   { datei: 'EK05Q426_KE3.txt', gueltigAb: '2026-12-01' },
   { datei: 'BN050526_KE0.txt', gueltigAb: '2026-05-01' },
   { datei: 'LK05Q226_KE0.txt', gueltigAb: '2025-08-26' },
@@ -106,7 +107,7 @@ class MemoryDb {
 
 test('ladeAusgaben: liest echtes kostentraeger-ausgaben.json erfolgreich', () => {
   const ausgaben = ladeAusgaben();
-  assert.equal(ausgaben.length, 13);
+  assert.equal(ausgaben.length, 14);
   for (const a of ausgaben) {
     assert.match(a.datei, /^[A-Z]{2}\d{2}(Q\d|\d{2})\d{2}_KE\d\.txt$/);
     assert.match(a.gueltigAb, /^\d{4}-\d{2}-\d{2}$/);
