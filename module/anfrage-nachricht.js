@@ -14,6 +14,7 @@ import { requestKiTask, createKiSourceGuard } from './ki-client.js?v=20261203d1'
 import { zeigeKiRueckfrageDialog } from './ki-rueckfrage.js?v=20261203d1';
 import { bereinigeKiNachricht, baueMailVorschau } from './ki-text.js?v=20261206k1';
 import { ladeSlotsFuerAnfrage } from './anfrage-slots.js?v=20261206k1';
+import { pruefeGenannteZeiten } from './ki-zeitcheck.js?v=20261206k1';
 
 const KI_VORLAGEN = [
   { id: 'terminvorschlag', label: 'Terminvorschlag', prompt: 'Schlage dem Patienten freundlich passende Termine aus den geprüften freien Terminen vor und bitte um kurze Bestätigung. Gibt es keine geprüften Termine, bitte stattdessen um Rückmeldung zu passenden Zeiten.' },
@@ -123,6 +124,10 @@ export function oeffneAnfrageNachricht({
   const pat = req?.patients || {};
   const patName = [pat.vorname, pat.nachname].filter(Boolean).join(' ') || 'Patient';
   const wunsch = zeitwunschAus(req?.notizen);
+  // Für die Zeit-Nachprüfung in der Prüfansicht: Quellen, aus denen genannte Zeiten stammen dürfen.
+  let kiGenutzt = false;
+  /** @type {string[]} */
+  const geprueftQuellen = [];
 
   showHtmlModal({
     title: tl.anfragen_nachricht,
@@ -153,6 +158,7 @@ export function oeffneAnfrageNachricht({
       </div>
       <div id="anfPruefView" hidden>
         <p style="font-size:13px;margin:0 0 8px"><strong>An:</strong> ${escapeHtml(patName)}${pat.email ? ` (${escapeHtml(pat.email)})` : ''}</p>
+ <div id="anfZeitWarnung" hidden role="alert" style="margin:0 0 8px;padding:8px 10px;border:1px solid var(--warning);border-radius:8px;background:var(--warning-dim);color:var(--warning-text);font-size:12.5px;line-height:1.45"></div>
         <div id="anfPruefText" style="white-space:pre-wrap;padding:10px 12px;border:1px solid var(--border);border-radius:10px;background:var(--bg-card-solid,var(--bg-hover,rgba(0,0,0,.03)));color:var(--text-main);font-size:13.5px;line-height:1.5;max-height:260px;overflow:auto"></div>
         <p style="font-size:12px;color:var(--text-sub);margin:8px 0 0">Anrede (und je nach Versandweg die Grußformel mit Praxisname) ergänzt das System automatisch. Bitte Text prüfen. Erst nach „Bestätigen“ wird die Nachricht gespeichert und die E-Mail geöffnet.</p>
         <button type="button" id="anfPruefZurueck" class="btn-ghost btn-sm" style="margin-top:8px">← Zurück zum Bearbeiten</button>
@@ -199,6 +205,8 @@ export function oeffneAnfrageNachricht({
             isSourceEdited: guard.isSourceEdited,
           });
           if (body && textEl) {
+            kiGenutzt = true;
+            geprueftQuellen.push(anweisung, ...slots.map(s => s.label));
             textEl.value = body.slice(0, 2000);
             textEl.focus();
             zeigeHinweis(slots.length
@@ -245,6 +253,19 @@ export function oeffneAnfrageNachricht({
       // Schritt 1: Prüfansicht zeigen — noch nichts speichern, nichts öffnen.
       if (pruefView?.hidden) {
         document.getElementById('anfPruefText').textContent = baueMailVorschau({ text, vorname: pat.vorname });
+        // Nur Hinweis, kein Sperren: Zeiten, die nicht aus dem Kalender/der Anfrage/der Anweisung stammen.
+        const wunschDatum = String(req?.preferred_date || '').slice(0, 10).split('-');
+        const unbekannt = kiGenutzt ? pruefeGenannteZeiten({
+          text,
+          erlaubteQuellen: [...geprueftQuellen, wunsch, wunschDatum.length === 3 ? `${wunschDatum[2]}.${wunschDatum[1]}.` : ''],
+        }) : [];
+        const warnEl = document.getElementById('anfZeitWarnung');
+        if (warnEl) {
+          warnEl.hidden = !unbekannt.length;
+          warnEl.textContent = unbekannt.length
+            ? `Nicht im Kalender geprüft: ${unbekannt.join(', ')}. Bitte Termin prüfen, bevor die Nachricht rausgeht.`
+            : '';
+        }
         editView.hidden = true;
         pruefView.hidden = false;
         if (okBtn) okBtn.textContent = 'Bestätigen & E-Mail öffnen';

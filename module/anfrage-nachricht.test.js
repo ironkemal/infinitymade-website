@@ -173,3 +173,16 @@ test('KI-Klick lädt die Slots über ladeSlotsFuerAnfrage und fängt Fehler ab',
   assert.match(js, /ladeSlotsFuerAnfrage\(\{ req, API \}\)\.catch\(\(\) => \[\]\)/);
   assert.match(js, /const slots = await holeSlots\(\);/);
 });
+
+test('Prüfansicht warnt (ohne zu sperren) vor Zeiten, die nicht aus geprüften Quellen stammen', () => {
+  const js = readFileSync(new URL('./anfrage-nachricht.js', import.meta.url), 'utf8');
+  assert.match(js, /id="anfZeitWarnung"/);
+  assert.match(js, /pruefeGenannteZeiten\(\{/);
+  assert.match(js, /Nicht im Kalender geprüft/);
+  const confirm = js.slice(js.indexOf('onConfirm: async'));
+  const warnPos = confirm.indexOf('Nicht im Kalender geprüft');
+  const pruefReturn = confirm.indexOf('return false;', warnPos);
+  const speichern = confirm.indexOf('/booking-request/message');
+  assert.ok(warnPos > 0 && pruefReturn > warnPos && pruefReturn < speichern, 'Warnung steht in Schritt 1 vor dem Speichern, kein Abbruch vor return');
+  assert.ok(!/unbekannt\.length\)\s*return false/.test(confirm), 'Warnung darf das Senden nicht blockieren');
+});
