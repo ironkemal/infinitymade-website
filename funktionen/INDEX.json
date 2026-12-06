@@ -39002,8 +39002,8 @@
    "lang": "js",
    "file": "api-backend/booking/from-request.js",
    "start": 26,
-   "end": 198,
-   "lines": 173,
+   "end": 208,
+   "lines": 183,
    "spiegelHinweis": null,
    "tables": [
     "bookings",
@@ -39071,8 +39071,8 @@
    "kind": "function",
    "lang": "js",
    "file": "api-backend/booking/from-request.js",
-   "start": 66,
-   "end": 76,
+   "start": 67,
+   "end": 77,
    "lines": 11,
    "spiegelHinweis": null,
    "tables": [],
@@ -39099,25 +39099,19 @@
    "kind": "arrow",
    "lang": "js",
    "file": "api-backend/booking/from-request.js",
-   "start": 92,
-   "end": 100,
-   "lines": 9,
+   "start": 98,
+   "end": 101,
+   "lines": 4,
    "spiegelHinweis": null,
-   "tables": [
-    "bookings"
-   ],
+   "tables": [],
    "rpcs": [],
-   "writes": [
-    "bookings:insert"
-   ],
+   "writes": [],
    "endpoints": [],
    "storage": [],
    "domIds": [],
    "domRenderIds": [],
    "domRender": false,
-   "calls": [
-    "push"
-   ],
+   "calls": [],
    "calledBy": [
     "createBookingsFromRequestFactory",
     "insertBooking"
@@ -39131,8 +39125,8 @@
    "kind": "arrow",
    "lang": "js",
    "file": "api-backend/booking/from-request.js",
-   "start": 93,
-   "end": 100,
+   "start": 102,
+   "end": 109,
    "lines": 8,
    "spiegelHinweis": null,
    "tables": [
@@ -44432,7 +44426,6 @@
     "messe",
     "migrationenLesen",
     "mit",
-    "mitAkte",
     "mitteilungHtml",
     "modusName",
     "monatsKacheln",
@@ -419214,20 +419207,8 @@
        "name": "createBookingsFromRequestFactory",
        "file": "api-backend/booking/from-request.js",
        "start": 26,
-       "end": 198,
-       "lines": 173,
-       "writes": [
-        "bookings:insert"
-       ],
-       "modules": [],
-       "uiPfad": []
-      },
-      {
-       "name": "mitAkte",
-       "file": "api-backend/booking/from-request.js",
-       "start": 92,
-       "end": 100,
-       "lines": 9,
+       "end": 208,
+       "lines": 183,
        "writes": [
         "bookings:insert"
        ],
@@ -419237,8 +419218,8 @@
       {
        "name": "insertBooking",
        "file": "api-backend/booking/from-request.js",
-       "start": 93,
-       "end": 100,
+       "start": 102,
+       "end": 109,
        "lines": 8,
        "writes": [
         "bookings:insert"

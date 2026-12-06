@@ -106,9 +106,8 @@ Bu bir suçlama listesi değil, **inceleme kuyruğu**. Projede bilinçli katmanl
 - `cancelRequestBookings()` — [api-backend/booking/cancel-request.js:7](api-backend/booking/cancel-request.js#L7-L20) · 14 satır · bookings:update
 
 **Yol 2 — `createBookingsFromRequestFactory()`** · Ekran: _UI yolu çözülemedi_
-- `createBookingsFromRequestFactory()` — [api-backend/booking/from-request.js:26](api-backend/booking/from-request.js#L26-L198) · 173 satır · bookings:insert
-- `mitAkte()` — [api-backend/booking/from-request.js:92](api-backend/booking/from-request.js#L92-L100) · 9 satır · bookings:insert
-- `insertBooking()` — [api-backend/booking/from-request.js:93](api-backend/booking/from-request.js#L93-L100) · 8 satır · bookings:insert
+- `createBookingsFromRequestFactory()` — [api-backend/booking/from-request.js:26](api-backend/booking/from-request.js#L26-L208) · 183 satır · bookings:insert
+- `insertBooking()` — [api-backend/booking/from-request.js:102](api-backend/booking/from-request.js#L102-L109) · 8 satır · bookings:insert
 
 **Yol 3 — `kontoLoeschenIntern()`** · Ekran: _UI yolu çözülemedi_
 - `kontoLoeschenIntern()` — [api-backend/dsgvo/loeschen.js:113](api-backend/dsgvo/loeschen.js#L113-L840) · 728 satır · bookings:delete
@@ -590,7 +589,7 @@ fonksiyon id'yi tutuyor ve gövdesinde bir yerde HTML basıyor. İnceleme kuyru�
 ## En çok yazılan tablolar
 
 - `profiles` — 36 ayrı fonksiyon yazıyor
-- `bookings` — 22 ayrı fonksiyon yazıyor
+- `bookings` — 21 ayrı fonksiyon yazıyor
 - `prescriptions` — 15 ayrı fonksiyon yazıyor
 - `leads` — 13 ayrı fonksiyon yazıyor
 - `ops_customers` — 12 ayrı fonksiyon yazıyor

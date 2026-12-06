@@ -4035,10 +4035,10 @@ async function gehoertZurPraxis(empId, ownerId) {
 const createBookingsFromRequest = createBookingsFromRequestFactory({
   supabase, berlinLocalToUTC, generateRecurringDates, getAvailableSlots,
   // Konfliktliste mit Härtegrad (sperre) für das manuelle Bestätigen — gleiche Regeln wie /api/booking/termin-pruefen.
-  konfliktePruefen: async (ownerId, empId, dateStr, timeStr, duration, serviceId) => {
+  konfliktePruefen: async (ownerId, empId, dateStr, timeStr, duration, serviceId, businessId = null) => {
     const folgetag = new Date(Date.parse(dateStr + 'T12:00:00Z') + 86400000).toISOString().slice(0, 10);
     const daten = await planungLaden(supabase, {
-      ownerId, empId, serviceIds: serviceId ? [serviceId] : [],
+      ownerId, businessId: businessId || undefined, empId, serviceIds: serviceId ? [serviceId] : [],
       tag: dateStr, folgetag, von: berlinDayBoundsUTC(dateStr).start, bis: berlinDayBoundsUTC(folgetag).end,
     });
     return terminPruefen(daten, { start: berlinLocalToUTC(dateStr, timeStr).getTime(), dauer: duration, empId });

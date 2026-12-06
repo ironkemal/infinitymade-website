@@ -20,7 +20,7 @@
  *   berlinLocalToUTC: (dateStr: string, timeStr: string) => Date,
  *   generateRecurringDates: (startDate: string, recurrence: string, count: number) => string[],
  *   getAvailableSlots: (...args: any[]) => Promise<any>,
- *   konfliktePruefen?: (ownerId: string, empId: string, dateStr: string, timeStr: string, duration: number, serviceId: string | null) => Promise<{ grund: string, sperre: boolean }[]>,
+ *   konfliktePruefen?: (ownerId: string, empId: string, dateStr: string, timeStr: string, duration: number, serviceId: string | null, businessId?: string | null) => Promise<{ grund: string, sperre: boolean }[]>,
  * }} deps
  */
 export function createBookingsFromRequestFactory({
@@ -61,12 +61,13 @@ export function createBookingsFromRequestFactory({
    * @param {string} timeStr
    * @param {number} duration
    * @param {string | null} [serviceId]
+   * @param {string | null} [businessId]
    * @returns {Promise<{ frei: boolean, grund?: string, warnungen: string[] }>}
    */
-  async function wunschPruefen(ownerId, empId, dateStr, timeStr, duration, serviceId) {
+  async function wunschPruefen(ownerId, empId, dateStr, timeStr, duration, serviceId, businessId = null) {
     if (await slotIstFrei(empId, dateStr, timeStr, duration, serviceId)) return { frei: true, warnungen: [] };
     if (!konfliktePruefen) return { frei: false, warnungen: [] };
-    const konflikte = await konfliktePruefen(ownerId, empId, dateStr, timeStr, duration, serviceId || null);
+    const konflikte = await konfliktePruefen(ownerId, empId, dateStr, timeStr, duration, serviceId || null, businessId);
     const hart = konflikte.find(k => k.sperre);
     if (hart) return { frei: false, grund: hart.grund, warnungen: [] };
     if (!konflikte.length) {
@@ -89,7 +90,15 @@ export function createBookingsFromRequestFactory({
     const plannedRows = [];
     // Patientenakte (lead-aus-anfrage.js) an jeden Termin — ohne sie fehlte der
     // Patient unter „Patienten" (canli-test 21.10.2026). NULL bleibt erlaubt.
-    const mitAkte = (/** @type {any} */ row) => (options.leadId ? { ...row, lead_id: options.leadId } : row);
+    // Standort der Leistung: Ohne business_id legt der DB-Trigger den Termin auf den Standard-
+    // Standort. Gehört die Leistung zu einem anderen Standort, lehnt 23514 den Termin ab
+    // („Leistung gehört nicht zum Standort“ — Live 06.12.2026, Standort Nord).
+    /** @type {string | null} */
+    let leistungStandort = null;
+    const mitAkte = (/** @type {any} */ row) => {
+      const mitLead = options.leadId ? { ...row, lead_id: options.leadId } : row;
+      return leistungStandort && !mitLead.business_id ? { ...mitLead, business_id: leistungStandort } : mitLead;
+    };
     const insertBooking = async (/** @type {any} */ zeile) => {
       const row = mitAkte(zeile);
       if (options.commit) {
@@ -101,9 +110,10 @@ export function createBookingsFromRequestFactory({
     let duration = 30;
     if (bookReq.service_id) {
       const { data: svc, error: serviceError } = await supabase.from('services')
-        .select('duration_minutes').eq('id', bookReq.service_id).maybeSingle();
+        .select('duration_minutes, business_id').eq('id', bookReq.service_id).maybeSingle();
       if (options.commit && (serviceError || !svc)) throw serviceError || new Error('Leistung nicht gefunden');
       if (svc?.duration_minutes) duration = svc.duration_minutes;
+      leistungStandort = svc?.business_id || null;
     }
 
     const hatWunschzeit = Boolean(bookReq.preferred_date && bookReq.preferred_time);
@@ -115,7 +125,7 @@ export function createBookingsFromRequestFactory({
     const warnungen = [];
     if (hatWunschzeit) {
       if (options.commit) {
-        const pruefung = await wunschPruefen(ownerId, empId, bookReq.preferred_date, bookReq.preferred_time, duration, bookReq.service_id);
+        const pruefung = await wunschPruefen(ownerId, empId, bookReq.preferred_date, bookReq.preferred_time, duration, bookReq.service_id, leistungStandort);
         if (!pruefung.frei) return pruefung.grund ? { conflict: true, reason: pruefung.grund } : { conflict: true };
         warnungen.push(...pruefung.warnungen);
       } else {
@@ -162,7 +172,7 @@ export function createBookingsFromRequestFactory({
         for (const dateStr of remainingDates) {
           try {
             if (options.commit) {
-              const folge = await wunschPruefen(ownerId, empId, dateStr, bookReq.preferred_time, duration, bookReq.service_id);
+              const folge = await wunschPruefen(ownerId, empId, dateStr, bookReq.preferred_time, duration, bookReq.service_id, leistungStandort);
               if (!folge.frei) { extraConflicts++; continue; }
             } else if (!await slotIstFrei(empId, dateStr, bookReq.preferred_time, duration, bookReq.service_id)) {
               extraConflicts++;

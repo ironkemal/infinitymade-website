@@ -334,3 +334,21 @@ test('ohne commit (Widget/Auto) bleibt jeder Konflikt eine Sperre', async () => 
   const r = await create(baseRequest, 'owner-1', 'emp-1', 'Erika Muster');
   assert.equal(r.conflict, true);
 });
+
+test('Termin entsteht am Standort der Leistung (sonst lehnt der Trigger 23514 ab)', async () => {
+  const sb = fakeSupabase();
+  const orig = sb.from.bind(sb);
+  sb.from = (/** @type {string} */ t) => t === 'services'
+    ? { select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: { duration_minutes: 45, business_id: 'biz-nord' } }) }) }) }
+    : orig(t);
+  const create = createBookingsFromRequestFactory({ supabase: sb, berlinLocalToUTC, generateRecurringDates, getAvailableSlots: allSlotsFree });
+  await create(baseRequest, 'owner-1', 'emp-1', 'Erika Muster');
+  assert.equal(sb.inserts[0].business_id, 'biz-nord');
+});
+
+test('Leistung ohne Standort: keine business_id in der Terminzeile', async () => {
+  const sb = fakeSupabase();
+  const create = createBookingsFromRequestFactory({ supabase: sb, berlinLocalToUTC, generateRecurringDates, getAvailableSlots: allSlotsFree });
+  await create(baseRequest, 'owner-1', 'emp-1', 'Erika Muster');
+  assert.equal('business_id' in sb.inserts[0], false);
+});
