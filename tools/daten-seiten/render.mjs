@@ -528,6 +528,7 @@ const FAMILIEN_UEBERSCHRIFTEN = Object.freeze({
   diagnosegruppe: 'Diagnosegruppen (Heilmittelkatalog)',
   lhb: 'Langfristiger Heilmittelbedarf & BVB (ICD-10-Listen)',
   hpnr: 'Positionsnummern & Vergütung',
+  massnahme: 'Heilmittel & Maßnahmen (Heilmittel-Richtlinie)',
   vergleich: 'Bereichsübergreifende Übersichten',
   blanko: 'Blankoverordnung',
   schluessel: '§ 302 SGB V – Schlüsselverzeichnisse (Anlage 3 TP5)',

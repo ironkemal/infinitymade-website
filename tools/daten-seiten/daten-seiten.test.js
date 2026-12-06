@@ -523,6 +523,46 @@ function erstelleFixtureRohdaten() {
         '71': { label: 'Podologe', leistungsbereich: 'B' },
       },
     },
+    massnahmen: {
+      _meta: {
+        abgleich_am: '2026-12-06',
+        quelle: 'Heilmittel-Richtlinie (HeilM-RL), Erster Teil: Maßnahmen der Heilmitteltherapie',
+        stand: '2025-05-15',
+        gueltig_ab: '2025-08-05',
+        link: 'https://www.g-ba.de/richtlinien/12/',
+      },
+      massnahmen: [
+        {
+          bereich: 'podologie',
+          slug: 'podologie/massnahme-podologische-therapie',
+          titel: 'Podologische Therapie bei diabetischem Fußsyndrom',
+          paragraf: '§ 27a (i. V. m. § 27)',
+          kurzfassung:
+            'Die Podologische Therapie dient der Wiederherstellung, Besserung und Erhaltung der physiologischen Haut- und Zehennagelfunktion bei diabetischem Fußsyndrom (§ 27 Abs. 1 und 4).',
+          inhalte: [
+            'Hornhautabtragung (§ 27a Abs. 4 Nr. 1)',
+            'Nagelbearbeitung (§ 27a Abs. 4 Nr. 2)',
+            'Podologische Komplexbehandlung (§ 27a Abs. 4 Nr. 3)',
+          ],
+          hinweise: ['Nur bei Schädigungen ohne Hautdefekt entsprechend Wagner-Stadium 0 (§ 27 Abs. 3).'],
+          quelle_zeilen: '1076-1145',
+        },
+        {
+          bereich: 'physio',
+          slug: 'physiotherapie/massnahme-bewegungstherapie',
+          titel: 'Bewegungstherapie (Krankengymnastik, Manuelle Therapie & Übungsbehandlung)',
+          paragraf: '§ 19',
+          kurzfassung:
+            'Die Bewegungstherapie setzt aktive, aktiv-passive und passiv geführte Bewegungen zur Erhaltung und Wiederherstellung der Funktionsfähigkeit ein (§ 19 Abs. 1).',
+          inhalte: [
+            'Allgemeine Krankengymnastik und Krankengymnastik im Bewegungsbad (§ 19 Abs. 3 Nr. 3)',
+            'Manuelle Therapie (§ 19 Abs. 3 Nr. 7)',
+          ],
+          hinweise: ['Manuelle Therapie wird ausschließlich als Einzeltherapie verordnet (§ 19 Abs. 3 Nr. 7).'],
+          quelle_zeilen: '908-999',
+        },
+      ],
+    },
   };
 }
 
@@ -993,7 +1033,7 @@ test('Render: alle Seitenfamilien erfüllen rechtliche Pflichten, Preise, Zuzahl
   const alleMap = new Map(seiten.map(s => [s.slug, s]));
 
   const familien = new Set(seiten.map(s => s.familie));
-  assert.deepEqual([...familien].sort(), ['blanko', 'diagnosegruppe', 'hpnr', 'lhb', 'schluessel', 'vergleich']);
+  assert.deepEqual([...familien].sort(), ['blanko', 'diagnosegruppe', 'hpnr', 'lhb', 'massnahme', 'schluessel', 'vergleich']);
 
   for (const s of seiten) {
     const html = renderSeite(s, { freigegebeneMap: alleMap });
@@ -1130,6 +1170,7 @@ test('End-to-End: Manifest-Bremse, --quellen-bestaetigen, fehlende Quelldateien 
     const logoPfad = join(tmp, 'logo_positions.mjs');
     const ergoPfad = join(tmp, 'ergo_positions.mjs');
     const anlage3Pfad = join(tmp, 'anlage3_v22.mjs');
+    const massnahmenPfad = join(tmp, 'heilmrl-massnahmen.json');
     const regelPfad = join(tmp, 'regelwerk-meta.json');
     const icdPfad = join(tmp, 'icd10gm2026syst_kodes.txt');
 
@@ -1164,6 +1205,7 @@ export const ERGO_PREISFENSTER = [];
         `export const ABRECHNUNGSCODE = ${JSON.stringify(roh.anlage3.ABRECHNUNGSCODE)};\n`,
       'utf8'
     );
+    writeFileSync(massnahmenPfad, JSON.stringify(roh.massnahmen), 'utf8');
     writeFileSync(
       regelPfad,
       readFileSync(standardQuellenPfade().regelwerk, 'utf8'),
@@ -1204,6 +1246,7 @@ export const ERGO_PREISFENSTER = [];
         logo: logoPfad,
         ergo: ergoPfad,
         anlage3: anlage3Pfad,
+        massnahmen: massnahmenPfad,
         regelwerk: regelPfad,
         icd10: icdPfad,
       },
@@ -1297,6 +1340,7 @@ export const ERGO_PREISFENSTER = [];
     assert.ok(laufRegelDefekt.lauf.gestoppt.some(m => m.includes('gestoppt: hpnr_logo')));
     assert.ok(laufRegelDefekt.lauf.gestoppt.some(m => m.includes('gestoppt: blanko')));
     assert.ok(laufRegelDefekt.lauf.gestoppt.some(m => m.includes('gestoppt: schluessel')));
+    assert.ok(laufRegelDefekt.lauf.gestoppt.some(m => m.includes('gestoppt: massnahme')));
     assert.equal(readFileSync(dfHtmlPfad, 'utf8'), dfHtmlUrsprung);
   } finally {
     rmSync(tmp, { recursive: true, force: true });
@@ -1321,6 +1365,7 @@ test('Fehlende diagnosegruppen-geprueft.json im Erstlauf wirft keinen Fehler und
         podologie: join(tmp, 'nicht-vorhanden-podo.js'),
         physio: join(tmp, 'nicht-vorhanden-physio.js'),
         logo: join(tmp, 'nicht-vorhanden-logo.js'),
+        massnahmen: join(tmp, 'nicht-vorhanden-massnahmen.json'),
         regelwerk: regelPfad,
         icd10: join(tmp, 'nicht-vorhanden-icd.txt'),
       },
@@ -1529,6 +1574,107 @@ test('Bremse: Hash-Stopp für anlage3 stoppt schluessel-Familie isoliert', () =>
       gespeicherteHashes: lauf1.neueHashes,
     });
     assert.ok(stopFehlt.gestoppteFamilien.has('schluessel'));
+  } finally {
+    rmSync(tmp, { recursive: true, force: true });
+  }
+});
+
+test('Maßnahmen-Familie: alle Seiten aus heilmrl-massnahmen.json, §-Angabe, HeilM-RL-Quelle, Kurzfassung, kein €, Pflichten & Stopp', async () => {
+  const { rohdaten, seiten } = await ladeAlleSeiten({ heute: '2026-12-06' });
+  const massnahmenSeiten = seiten.filter(s => s.familie === 'massnahme');
+  assert.ok(massnahmenSeiten.length >= 18, `Erwartet >= 18 Maßnahmen-Seiten, erhalten: ${massnahmenSeiten.length}`);
+  assert.equal(massnahmenSeiten.length, rohdaten.massnahmen.massnahmen.length);
+
+  const bereiche = new Set(massnahmenSeiten.map(s => s.kategorie));
+  assert.deepEqual([...bereiche].sort(), ['ergo', 'logo', 'physio', 'podologie']);
+
+  const alleMap = new Map(seiten.map(s => [s.slug, s]));
+  for (const s of massnahmenSeiten) {
+    assert.equal(s.datenfamilie, 'massnahme');
+    assert.ok(s.slug.includes('/massnahme-'), `Unerwarteter Slug: ${s.slug}`);
+    assert.deepEqual(s.verwandt, [], `Keine erzwungenen Querverweise auf ${s.slug}`);
+    assert.ok(s.tabellen.length === 1 && s.tabellen[0].schluessel_wert, `Eckdaten-Tabelle fehlt auf ${s.slug}`);
+    assert.ok(Array.isArray(s.listen) && s.listen.length >= 1, `Inhaltsliste fehlt auf ${s.slug}`);
+    assert.ok(Array.isArray(s.faq) && s.faq.length >= 2, `FAQ fehlt auf ${s.slug}`);
+
+    const html = renderSeite(s, { freigegebeneMap: alleMap });
+    pruefeHtmlPflichten(html, {
+      erwartetUrl: s.url,
+      istPreisseite: false,
+      istIcdSeite: false,
+      ctaTyp: s.kategorie === 'ergo' || s.kategorie === 'logo' ? 'sanft' : 'voll',
+    });
+
+    assert.ok(html.includes('§'), `Paragrafenangabe fehlt auf ${s.slug}`);
+    assert.ok(html.includes('Gemeinsamer Bundesausschuss (G-BA)'), `G-BA-Quelle fehlt auf ${s.slug}`);
+    assert.ok(html.includes('Heilmittel-Richtlinie (HeilM-RL)'), `HeilM-RL-Quelle fehlt auf ${s.slug}`);
+    assert.ok(html.includes('Kurzfassung'), `Kurzfassung-Kennzeichnung fehlt auf ${s.slug}`);
+    assert.equal(html.includes('€'), false, `Keine Preisangabe (€) auf Maßnahmen-Seite ${s.slug} erlaubt`);
+
+    const ordner =
+      s.kategorie === 'podologie'
+        ? 'podologie'
+        : s.kategorie === 'physio'
+          ? 'physiotherapie'
+          : s.kategorie === 'ergo'
+            ? 'ergotherapie'
+            : 'logopaedie';
+    const verwandteMatch = html.match(/<nav class="verwandte-seiten"[\s\S]*?<\/nav>/);
+    assert.ok(verwandteMatch);
+    assert.ok(verwandteMatch[0].includes(`/daten/${ordner}/index.html`));
+  }
+
+  // Familie über gestoppteFamilien abschaltbar
+  const ohneMassnahme = erzeugeSeitenModelle(rohdaten, {
+    heute: '2026-12-06',
+    gestoppteFamilien: new Set(['massnahme']),
+  });
+  assert.equal(ohneMassnahme.some(s => s.familie === 'massnahme'), false);
+  assert.ok(ohneMassnahme.some(s => s.familie === 'diagnosegruppe'));
+});
+
+test('Bremse: Hash-Stopp für massnahmen stoppt massnahme-Familie isoliert', () => {
+  const tmp = mkdtempSync(join(tmpdir(), 'praxura-massnahmen-bremse-'));
+  try {
+    const massnahmenPfad = join(tmp, 'heilmrl-massnahmen.json');
+    const regelPfad = join(tmp, 'regelwerk-meta.json');
+    writeFileSync(
+      massnahmenPfad,
+      JSON.stringify({ _meta: { stand: '2025-05-15' }, massnahmen: [] }),
+      'utf8'
+    );
+    writeFileSync(regelPfad, '{"zuzahlung":{"satz_prozent":10}}\n', 'utf8');
+
+    const pfade = { massnahmen: massnahmenPfad, regelwerk: regelPfad };
+    const lauf1 = pruefeQuellenHashes({ rootDir: tmp, rohdaten: {}, pfade, gespeicherteHashes: {} });
+    assert.equal(lauf1.gestoppteFamilien.size, 0);
+    assert.ok(lauf1.neueHashes.massnahmen);
+
+    // Änderung an heilmrl-massnahmen.json -> massnahme stoppt, andere Familien bleiben unberührt
+    writeFileSync(
+      massnahmenPfad,
+      JSON.stringify({ _meta: { stand: '2025-05-15' }, massnahmen: [{ slug: 'physio/massnahme-test' }] }),
+      'utf8'
+    );
+    const stopAend = pruefeQuellenHashes({
+      rootDir: tmp,
+      rohdaten: {},
+      pfade,
+      gespeicherteHashes: lauf1.neueHashes,
+    });
+    assert.ok(stopAend.gestoppteFamilien.has('massnahme'));
+    assert.equal(stopAend.gestoppteFamilien.has('katalog'), false);
+    assert.ok(stopAend.meldungen.some(m => m.includes('gestoppt: massnahme')));
+
+    // Fehlende heilmrl-massnahmen.json -> massnahme stoppt
+    rmSync(massnahmenPfad);
+    const stopFehlt = pruefeQuellenHashes({
+      rootDir: tmp,
+      rohdaten: {},
+      pfade,
+      gespeicherteHashes: lauf1.neueHashes,
+    });
+    assert.ok(stopFehlt.gestoppteFamilien.has('massnahme'));
   } finally {
     rmSync(tmp, { recursive: true, force: true });
   }

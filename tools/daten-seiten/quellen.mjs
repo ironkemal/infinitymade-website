@@ -65,7 +65,7 @@ export const BEREICH_REIHENFOLGE = Object.freeze([
   'genel',
 ]);
 
-// Reihenfolge innerhalb einer Kategorie: Diagnosegruppen zuerst, dann LHB, dann HPNR.
+// Reihenfolge innerhalb einer Kategorie: Diagnosegruppen zuerst, dann LHB, dann HPNR, dann Maßnahmen.
 export const FAMILIEN_RANG = Object.freeze({
   diagnosegruppe: 1,
   vergleich: 1,
@@ -73,6 +73,7 @@ export const FAMILIEN_RANG = Object.freeze({
   blanko: 2,
   hpnr: 3,
   schluessel: 3,
+  massnahme: 4,
 });
 
 // Kapitelnummern und Schlüsselbezeichnungen aus dem Textkörper (nicht Inhaltsverzeichnis)
@@ -1489,6 +1490,115 @@ function baueSchluesselSeiten(anlage3) {
 }
 
 /**
+ * Erzeugt die GEO-Seiten für die einzelnen Heilmittel/Maßnahmen laut HeilM-RL (Erster Teil, §§ 18–40).
+ */
+export function baueMassnahmenSeiten(daten, regelwerk = {}) {
+  if (!daten || !Array.isArray(daten.massnahmen)) return [];
+  const meta = daten._meta || {};
+  const quelleBasis = regelwerk?.quellen?.heilmrl
+    ? { ...regelwerk.quellen.heilmrl }
+    : quelleneintragHeilMRL(meta);
+  const abgleichAm = meta.abgleich_am || null;
+
+  const seiten = [];
+  for (const eintrag of daten.massnahmen) {
+    if (!eintrag || typeof eintrag !== 'object') continue;
+    const bereichInfo = BEREICHE[eintrag.bereich];
+    const slug = String(eintrag.slug || '').trim();
+    const titelKurz = String(eintrag.titel || '').trim();
+    const paragraf = String(eintrag.paragraf || '').trim();
+    const kurzfassung = String(eintrag.kurzfassung || '').trim();
+    if (!bereichInfo || !slug || !titelKurz || !paragraf || !kurzfassung) continue;
+
+    const inhalte = Array.isArray(eintrag.inhalte)
+      ? eintrag.inhalte.map(p => String(p || '').trim()).filter(Boolean)
+      : [];
+    const hinweise = Array.isArray(eintrag.hinweise)
+      ? eintrag.hinweise.map(h => String(h || '').trim()).filter(Boolean)
+      : typeof eintrag.hinweise === 'string' && eintrag.hinweise.trim()
+        ? [eintrag.hinweise.trim()]
+        : [];
+
+    const url = `/daten/${slug}.html`;
+    const titel = `${titelKurz} (${bereichInfo.name}, ${paragraf} HeilM-RL)`;
+    const h1 = `${titelKurz} – ${paragraf} HeilM-RL`;
+    const tldr = `${kurzfassung} (Kurzfassung in eigenen Worten nach ${paragraf} HeilM-RL; maßgeblich ist ausschließlich das Originaldokument.)`;
+    const beschreibung = kuerzeBeschreibung(
+      `${titelKurz} laut ${paragraf} HeilM-RL (${bereichInfo.name}): Kurzfassung zu Zielen, Inhalten und Verordnung.`
+    );
+
+    const eckdatenZeilen = [
+      ['Fachbereich', bereichInfo.name],
+      ['Maßnahme', titelKurz],
+      ['Rechtsgrundlage', `Heilmittel-Richtlinie (HeilM-RL), ${paragraf}`],
+      ['Darstellungsform', 'Kurzfassung in eigenen Worten'],
+    ];
+    // eintrag.quelle_zeilen = interner Prüfanker (Zeilen unserer txt-Fassung), erscheint nicht auf der Seite.
+
+    const listen = [];
+    if (inhalte.length > 0) {
+      listen.push({
+        titel: `Ziele und Inhalte laut Richtlinie (${paragraf}, Kurzfassung)`,
+        eintraege: inhalte,
+      });
+    }
+    if (hinweise.length > 0) {
+      listen.push({
+        titel: 'Verordnungshinweise und Abgrenzung (Kurzfassung)',
+        eintraege: hinweise,
+      });
+    }
+
+    const faq = [
+      {
+        frage: `Was ist ${titelKurz} laut Heilmittel-Richtlinie?`,
+        antwort: `${kurzfassung} (Kurzfassung nach ${paragraf} HeilM-RL; maßgeblich ist das Originaldokument.)`,
+      },
+    ];
+    if (inhalte.length > 0) {
+      faq.push({
+        frage: `Welche Ziele und Inhalte nennt ${paragraf} HeilM-RL für ${titelKurz}?`,
+        antwort: `In der Kurzfassung umfasst die Maßnahme laut Richtlinie: ${inhalte.join(' ')}`,
+      });
+    }
+    if (hinweise.length > 0) {
+      faq.push({
+        frage: `Was ist bei der Verordnung von ${titelKurz} laut HeilM-RL zu beachten?`,
+        antwort: `${hinweise.join(' ')} (Kurzfassung nach HeilM-RL.)`,
+      });
+    }
+
+    seiten.push({
+      slug,
+      url,
+      kategorie: bereichInfo.schluessel,
+      familie: 'massnahme',
+      datenfamilie: 'massnahme',
+      titel,
+      h1,
+      beschreibung,
+      tldr,
+      tabellen: [
+        {
+          caption: `Eckdaten zu ${titelKurz} (${paragraf} HeilM-RL)`,
+          kopf: ['Merkmal', 'Angabe (Kurzfassung)'],
+          zeilen: eckdatenZeilen,
+          schluessel_wert: true,
+        },
+      ],
+      listen,
+      faq,
+      quellen: [{ ...quelleBasis }],
+      abgleich_am: abgleichAm,
+      verwandt: [],
+      cta_typ: bereichInfo.cta_typ,
+    });
+  }
+
+  return seiten;
+}
+
+/**
  * Verknüpft verwandte Seiten bidirektional (Diagnosegruppe <-> LHB <-> HPNR <-> Vergleich/Blanko).
  * Veraltete HPNR-Einträge werden nicht aus Diagnosegruppen heraus verlinkt.
  */
@@ -1593,6 +1703,7 @@ function extrahiereFensterZeilen(fensterListe) {
  * @param {any} [rohdaten.logo]
  * @param {any} [rohdaten.ergo]
  * @param {any} [rohdaten.anlage3]
+ * @param {any} [rohdaten.massnahmen]
  * @param {any} [rohdaten.regelwerk]
  * @param {Record<string, string> | Map<string, string> | null} [rohdaten.icd10Titel]
  * @param {{ heute: string, gestoppteFamilien?: Set<string> }} optionen
@@ -1703,6 +1814,12 @@ export function erzeugeSeitenModelle(rohdaten, { heute, gestoppteFamilien = new 
     seiten.push(...baueSchluesselSeiten(anlage3));
   }
 
+  // 7. Heilmittel-Maßnahmen laut HeilM-RL (Erster Teil, §§ 18–40)
+  const massnahmen = rohdaten?.massnahmen || null;
+  if (massnahmen && !gestoppteFamilien.has('massnahme')) {
+    seiten.push(...baueMassnahmenSeiten(massnahmen, regelwerk));
+  }
+
   // Stabile Sortierung: Bereich -> Familie (DG -> LHB -> HPNR) -> Priorität -> Slug
   seiten.sort((a, b) => {
     const bA = BEREICH_REIHENFOLGE.indexOf(a.kategorie);
@@ -1733,6 +1850,7 @@ export function standardQuellenPfade(rootDir = STANDARD_ROOT) {
     logo: join(rootDir, 'api-backend', 'billing', 'codes', 'logo_positions.js'),
     ergo: join(rootDir, 'api-backend', 'billing', 'codes', 'ergo_positions.js'),
     anlage3: join(rootDir, 'api-backend', 'billing', 'codes', 'anlage3_v22.js'),
+    massnahmen: join(rootDir, 'tools', 'daten-seiten', 'daten', 'heilmrl-massnahmen.json'),
     regelwerk: join(rootDir, 'tools', 'daten-seiten', 'daten', 'regelwerk-meta.json'),
     icd10: join(rootDir, 'wissensbank/gemeinsam/icd-10-gm/Klassifikationsdateien/icd10gm2026syst_kodes.txt'),
   };
@@ -1806,11 +1924,12 @@ export async function ladeRohdaten({ rootDir = STANDARD_ROOT, pfade = null } = {
   const logo = await lade('logo', importFrisch);
   const ergo = await lade('ergo', importFrisch);
   const anlage3 = await lade('anlage3', importFrisch);
+  const massnahmen = await lade('massnahmen', leseJson);
   const gesuchteIcds = Object.keys(regelwerk?.blanko_icd_korrekturen || {});
   const icd10Titel = await lade('icd10', datei => ladeIcd10TitelSelektiv(datei, gesuchteIcds));
 
   return {
-    rohdaten: { diagnosegruppen, katalog, podologie, physio, logo, ergo, anlage3, regelwerk, icd10Titel, unlesbareQuellen },
+    rohdaten: { diagnosegruppen, katalog, podologie, physio, logo, ergo, anlage3, massnahmen, regelwerk, icd10Titel, unlesbareQuellen },
     pfade: quellen,
   };
 }

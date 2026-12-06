@@ -1,0 +1,360 @@
+{
+  "_meta": {
+    "abgleich_am": "2026-12-06",
+    "quelle": "Heilmittel-Richtlinie (HeilM-RL), Erster Teil: Maßnahmen der Heilmitteltherapie",
+    "stand": "2025-05-15",
+    "gueltig_ab": "2025-08-05",
+    "link": "https://www.g-ba.de/richtlinien/12/",
+    "quelldatei": "wissensbank/gemeinsam/heilmittel-richtlinie/HeilM-RL_2025-05-15_iK-2025-08-05.txt"
+  },
+  "massnahmen": [
+    {
+      "bereich": "podologie",
+      "slug": "podologie/massnahme-podologische-therapie",
+      "titel": "Podologische Therapie bei diabetischem Fußsyndrom",
+      "paragraf": "§ 27a (i. V. m. § 27)",
+      "kurzfassung": "Die Podologische Therapie dient der Behandlung krankhafter Schädigungen der Haut und der Zehennägel bei nachweisbaren Gefühlsstörungen der Füße mit oder ohne Durchblutungsstörungen infolge Diabetes mellitus (diabetisches Fußsyndrom) oder bei dem diabetischen Fußsyndrom vergleichbaren Schädigungen (§ 27 Abs. 1). Voraussetzung einer solchen Vergleichbarkeit sind ein herabgesetztes Schmerzempfinden und eine autonome Schädigung (gestörte vegetative Funktion) im Bereich der unteren Extremitäten aufgrund einer sensiblen oder sensomotorischen Neuropathie oder eines neuropathischen Schädigungsbildes als Folge eines Querschnittsyndroms (§ 27 Abs. 1 Nr. 2). Ziel ist die Wiederherstellung, Besserung und Erhaltung der physiologischen Funktion der Haut im Bereich der Füße und der Zehennägel (§ 27 Abs. 4); Voraussetzung ist zudem, dass ohne Behandlung unumkehrbare Folgeschädigungen durch Entzündungen und Wundheilungsstörungen drohen (§ 27 Abs. 2). Nach § 27a Abs. 4 umfasst sie als verordnungsfähige Maßnahmen die Hornhautabtragung, die Nagelbearbeitung sowie die Podologische Komplexbehandlung.",
+      "inhalte": [
+        "Hornhautabtragung (§ 27a Abs. 4 Nr. 1): Abtragen krankhaft verdickter Hornhaut durch Schäl- und Schleiftechniken unter Schonung der Keimschicht zur Vermeidung von Fissuren, Ulzera und Entzündungen.",
+        "Nagelbearbeitung (§ 27a Abs. 4 Nr. 2): Verletzungsfreies Schneiden, Schleifen oder Fräsen abnormer Nagelbildungen – einschließlich verdickter Nägel, Nägel mit Tendenz zum Einwachsen und eingewachsener Zehennägel im Stadium 1 (§ 27a Abs. 1) – zum Schutz von Nagelbett und Nagelwall.",
+        "Podologische Komplexbehandlung (§ 27a Abs. 4 Nr. 3): Gleichzeitige Durchführung von Hornhautabtragung und Nagelbearbeitung, wenn beides medizinisch erforderlich ist.",
+        "Unterweisung und Schuhinspektion (§ 27a Abs. 2–3): Regelmäßige Anleitung zur eigenständigen Fuß-, Haut- und Nagelpflege sowie Inspektion von Schuhwerk und Einlagen bei jeder Behandlung, ggf. mit Hinweis an die Verordnerin oder den Verordner zur orthopädietechnischen Versorgung."
+      ],
+      "hinweise": [
+        "Zulässig bei Schädigungen ohne Hautdefekt (Wagner-Stadium 0, ohne Hautulkus); an Füßen mit Hautdefekten oder Entzündungen (Wagner-Stadium 1–5) darf eine geschlossene Fehlbeschwielung (Wagner-Stadium 0) podologisch behandelt werden (§ 27 Abs. 3, § 27a Abs. 5).",
+        "Die Behandlung von Hautdefekten und Entzündungen (Wagner-Stadium 1–5) sowie die Nagelbearbeitung nach § 27a Abs. 4 Nr. 2 und 3 bei eingewachsenen Zehennägeln im Stadium 2 und 3 bleibt ärztliche Leistung (§ 27 Abs. 3 Satz 2).",
+        "Vor der erstmaligen Verordnung ist eine ärztliche Eingangsdiagnostik mit dermatologischem und neurologischem Befund (schädigungsabhängig auch angiologischem oder muskuloskeletalem Befund) erforderlich (§ 27b Abs. 1).",
+        "Bei der Podologischen Therapie sind keine Aufteilung auf mehrere vorrangige Heilmittel und keine Doppelbehandlungen vorgesehen (§ 12 Abs. 2 und Abs. 8 Satz 5); Behandlungsunterbrechungen führen nicht zur Ungültigkeit der Verordnung (§ 16 Abs. 4 Satz 5)."
+      ],
+      "quelle_zeilen": "1076-1154"
+    },
+    {
+      "bereich": "podologie",
+      "slug": "podologie/massnahme-nagelspangenbehandlung",
+      "titel": "Nagelspangenbehandlung (Orthonyxiespange)",
+      "paragraf": "§ 28b (i. V. m. §§ 28, 28a)",
+      "kurzfassung": "Die Behandlung mit einer Nagelkorrekturspange (Orthonyxiespange) richtet sich gegen eingewachsene Zehennägel (Unguis incarnatus) in den Stadien 1, 2 und 3 an den unteren Extremitäten (§ 28 Abs. 1). Sie soll das Weichteilgewebe entlasten, ein physiologisches Nagelwachstum fördern und den Nagel in eine natürliche Form zurückführen (§ 28 Abs. 2). Zum Einsatz kommen individuell angepasste Spangen aus Metall oder Kunststoff als unilaterale oder bilaterale Systeme (§ 28b Abs. 3).",
+      "inhalte": [
+        "Beratung und Instruktion zu individuellen Schneidetechniken, Nagel- und Hautpflege sowie geeignetem Schuhwerk (§ 28b Abs. 1 Nr. 1).",
+        "Vorbereitung des betroffenen Nagels sowie Fertigung und Anpassung der Nagelkorrekturspange (§ 28b Abs. 1 Nr. 2–3).",
+        "Anlegen und erforderlichenfalls Wechsel der Nagelkorrekturspange (§ 28b Abs. 1 Nr. 4).",
+        "Therapiekontrolle, bei Bedarf Nachregulierung sowie Entfernung der Spange (§ 28b Abs. 1 Nr. 5–6).",
+        "In den Stadien 2 und 3 bei Erforderlichkeit zusätzlich fachgerechtes Anlegen oder Wechseln eines Verbandes am betroffenen Zeh (§ 28b Abs. 2 Satz 1).",
+        "Regelmäßige Inspektion aller Nägel beider Füße durch die Podologin oder den Podologen im Rahmen der Behandlung (§ 28b Abs. 4)."
+      ],
+      "hinweise": [
+        "Eine Verordnung gilt jeweils für einen zu behandelnden Nagel; bei mehreren betroffenen Nägeln ist für jeden Nagel eine eigene Verordnung auszustellen (§ 28 Abs. 1 Satz 2–3).",
+        "Voraussetzung ist, dass die Befestigung einer Nagelkorrekturspange an der Nagelplatte möglich ist (insbesondere im Stadium 2 und Stadium 3 ohne weitergehende Verletzung der geschädigten Haut oder des umliegenden, entzündlich veränderten Weichteilgewebes); eine sehr starke Deformität der Nagelplatte, eine weit fortgeschrittene Onychomykose oder ein absoluter Wachstumsstillstand können im Einzelfall eine Verordnung und Behandlung ausschließen (§ 28 Abs. 3).",
+        "Mögliche Kontraindikationen sind insbesondere Tumoren, Onycholysen sowie Abszedierungen oder Nekrosen im Nagelbereich; bei klinisch manifester Neuropathie ist ein erhöhtes Komplikationsrisiko zu berücksichtigen (§ 28 Abs. 4).",
+        "In Stadium 2 und 3 erfolgt die Therapie in enger ärztlicher Abstimmung und erfordert eine Fotodokumentation vor Beginn, bei Verschlechterung und nach Abschluss (§ 28a Abs. 2–3). Die über die podologische Befunderhebung hinausgehende Diagnostik, die Wundversorgung und weitere Therapien (einschließlich konservativer oder invasiver Maßnahmen der Wundbehandlung) bleiben für alle Stadien ärztliche Leistung (§ 28a Abs. 1, § 28b Abs. 2 Satz 2)."
+      ],
+      "quelle_zeilen": "1198-1280"
+    },
+    {
+      "bereich": "physio",
+      "slug": "physiotherapie/massnahme-massagetherapie",
+      "titel": "Massagetherapie (inkl. Manuelle Lymphdrainage)",
+      "paragraf": "§ 18",
+      "kurzfassung": "Die Massagetherapie wird in Ruhelage durchgeführt und nutzt planvoll kombinierte manuelle Grifftechniken, um über mechanische Reizwirkung Haut, Unterhaut, Muskeln, Sehnen, Bindegewebe sowie Nerven-, Lymph- und Blutgefäße zu beeinflussen und aktive körperliche Reaktionen auszulösen (§ 18 Abs. 1). Indirekt wirkt sie über cutiviscerale Reflexe auch auf innere Organe (§ 18 Abs. 1 Satz 3). Abschnitt § 18 Abs. 2 umfasst sowohl klassische und reflektorische Massagetechniken als auch die Unterwasserdruckstrahlmassage und die Manuelle Lymphdrainage.",
+      "inhalte": [
+        "Klassische Massagetherapie (KMT, § 18 Abs. 2 Nr. 1): Muskuläre Massageform zur Normalisierung des Muskeltonus, Minderung sekundärer Schmerzen, Durchblutungssteigerung und Entstauung.",
+        "Reflektorische Massagetechniken (§ 18 Abs. 2 Nr. 2–5): Bindegewebsmassage (BGM), Segmentmassage (SM), Periostmassage (PM) und Colonmassage (CM) zur Beeinflussung innerer Organe und peripherer Durchblutungsstörungen über segmentale Regulationsmechanismen.",
+        "Unterwasserdruckstrahlmassage (UWM, § 18 Abs. 2 Nr. 6): Manuell geführter Wasserdruckstrahl im Wannenbad zur Tonusregulierung, Durchblutungsförderung, Schmerzlinderung und Entspannung.",
+        "Manuelle Lymphdrainage* (MLD, § 18 Abs. 2 Nr. 7): Spezielle Massagetechnik zur Förderung des Lymphabflusses, Reduktion erhöhten interstitiellen Flüssigkeitsgehalts und Erweichung von Gewebeindurationen, verordnungsfähig als MLD-30, MLD-45 oder MLD-60."
+      ],
+      "hinweise": [
+        "Für die Manuelle Lymphdrainage* ist eine zusätzliche abgeschlossene Weiter- oder Fortbildung erforderlich (§ 17 Abs. 2). Trifft die Verordnung keine Zeitvorgabe (nur „MLD“), muss das Stadium des Lymph- oder Lipödems per ICD-10-Code angegeben werden, damit die Therapeutin oder der Therapeut die Therapiezeit befundabhängig festlegt (§ 18 Abs. 2 Nr. 7).",
+        "Ist eine Kompressionsbandagierung in Form eines lymphologischen Kompressionsverbandes in der Entstauungsphase oder bei akuten Umfangsveränderungen erforderlich, erfolgt sie in Ergänzung und im direkten Anschluss an die MLD; hierfür erforderliche Kompressionsbinden sind gesondert als Verbandmittel zu verordnen. Die Hilfe beim An- und Ausziehen des Hilfsmittels (z. B. einer maßgefertigten medizinischen Flachstrickbestrumpfung) durch die Therapeutin oder den Therapeuten ist nicht Inhalt der verordnungsfähigen Kompressionsbandagierung; der Einsatz von Apparaten zur Kompressionstherapie ist nicht Bestandteil der Leistung Manuelle Lymphdrainage (§ 18 Abs. 2 Nr. 7).",
+        "Maßnahmen nach § 18 Abs. 2 Nr. 1 bis 6 sind gemäß § 12 Abs. 6 auf 12 Einheiten je Verordnungsfall begrenzt, sofern der Heilmittelkatalog nichts Abweichendes bestimmt.",
+        "Ganz- oder Vollmassagen sowie apparative Massagen oder Unterwassermassagen mit automatischen Düsen sind nicht verordnungsfähig (Anlage 1 Buchst. c Nr. 1–2)."
+      ],
+      "quelle_zeilen": "821-907"
+    },
+    {
+      "bereich": "physio",
+      "slug": "physiotherapie/massnahme-bewegungstherapie",
+      "titel": "Bewegungstherapie (Krankengymnastik, Manuelle Therapie & Übungsbehandlung)",
+      "paragraf": "§ 19",
+      "kurzfassung": "Die einzelnen Maßnahmen der Bewegungstherapie bauen auf der Kenntnis der normalen und krankhaft veränderten Funktionen der Bewegungsorgane, der Bewegungslehre sowie auf Übungs- und Trainingsprinzipien auf; ihr gezielter, dosierter, methodisch planmäßiger Einsatz dient der Erhaltung, Förderung und Wiederherstellung der Funktionen der Stütz- und Bewegungsorgane, des Nervensystems und der dabei beteiligten Funktionen des Herz-Kreislauf-Systems, der Atmung und des Stoffwechsels (§ 19 Abs. 1). Soweit krankheitsbedingt möglich, soll das Erlernen von Eigenübungsprogrammen im Vordergrund stehen (§ 19 Abs. 2). Paragraf 19 Abs. 3 bündelt Übungsbehandlungen, Chirogymnastik, Krankengymnastik (einschließlich KG-Gerät und KG-ZNS) sowie Manuelle Therapie.",
+      "inhalte": [
+        "Übungsbehandlung und Übungsbehandlung im Bewegungsbad (§ 19 Abs. 3 Nr. 1): Aktive, aktiv-passive und passiv geführte Übungen (auch unter Nutzung von Wasserauftrieb, -wärme und -widerstand) als Einzel- oder Gruppenbehandlung.",
+        "Chirogymnastik* (§ 19 Abs. 3 Nr. 2): Spezielle funktionelle Wirbelsäulengymnastik ausschließlich als Einzeltherapie.",
+        "Krankengymnastik (§ 19 Abs. 3 Nr. 3): Allgemeine Krankengymnastik (KG bzw. KG-Atemtherapie, Einzel oder Gruppe), KG im Bewegungsbad (Einzel oder Gruppe mit maximal 5 Personen) sowie KG-Muko bei Mukoviszidose oder vergleichbaren Lungenerkrankungen (ausschließlich Einzeltherapie).",
+        "Gerätegestützte Krankengymnastik (KG-Gerät*, § 19 Abs. 3 Nr. 4): Behandlung mit Sequenztrainings- oder auxotonen Trainingsgeräten unter unmittelbarer Anleitung, Aufsicht und Kontrolle durch die behandelnde Therapeutin oder den behandelnden Therapeuten, grundsätzlich als parallele Einzelbehandlung mit maximal 3 Patientinnen oder Patienten verordnet.",
+        "KG-ZNS-Kinder* bis zum vollendeten 18. Lebensjahr (Bobath/Vojta) und KG-ZNS* nach dem 18. Lebensjahr (Bobath/Vojta/PNF) bei ZNS- und neuromuskulären Erkrankungen, jeweils ausschließlich als Einzeltherapie (§ 19 Abs. 3 Nr. 5–6).",
+        "Manuelle Therapie* (§ 19 Abs. 3 Nr. 7): Einzeltherapie zur Behandlung reversibler Gelenk-, Wirbelsäulen- und Muskelfunktionsstörungen sowie Schmerzlinderung durch gezielte impulslose Mobilisation oder Weichteiltechniken."
+      ],
+      "hinweise": [
+        "Die mit *) gekennzeichneten Maßnahmen (Chirogymnastik, KG-Gerät, KG-ZNS-Kinder, KG-ZNS, Manuelle Therapie) setzen eine zusätzliche abgeschlossene Weiter- oder Fortbildung voraus (§ 17 Abs. 2).",
+        "Chirogymnastik, KG-Muko, KG-ZNS-Kinder, KG-ZNS und Manuelle Therapie dürfen ausschließlich als Einzeltherapie verordnet werden (§ 19 Abs. 3 Nr. 2, 3c, 5, 6, 7).",
+        "In der Physiotherapie können Verordnungseinheiten je Verordnung auf maximal drei verschiedene vorrangige Heilmittel aufgeteilt werden, sofern der Heilmittelkatalog in der Diagnosegruppe mehrere vorrangige Heilmittel vorsieht (§ 12 Abs. 2 Satz 1)."
+      ],
+      "quelle_zeilen": "908-999"
+    },
+    {
+      "bereich": "physio",
+      "slug": "physiotherapie/massnahme-traktionsbehandlung",
+      "titel": "Traktionsbehandlung",
+      "paragraf": "§ 20",
+      "kurzfassung": "Die Traktionsbehandlung besteht in der Anwendung eines gezielten mechanischen apparativen Zuges zur Entlastung komprimierter Nervenwurzeln und Gelenkstrukturen (§ 20 Satz 1). Sie wird ausschließlich als Einzeltherapie verordnet (§ 20 Satz 2).",
+      "inhalte": [
+        "Anwendung eines gezielten mechanischen apparativen Zuges (§ 20 Satz 1).",
+        "Therapieziel ist die Entlastung komprimierter Nervenwurzeln und Gelenkstrukturen (§ 20 Satz 1)."
+      ],
+      "hinweise": [
+        "Die Traktionsbehandlung wird ausschließlich als Einzeltherapie verordnet (§ 20 Satz 2).",
+        "Nach § 12 Abs. 3 Satz 1 kann zu vorrangigen Heilmitteln maximal ein im Heilmittelkatalog genanntes ergänzendes Heilmittel verordnet werden; eine isolierte Verordnung als ergänzendes Heilmittel ist für die Traktionsbehandlung nach § 12 Abs. 3 Satz 2 nicht vorgesehen."
+      ],
+      "quelle_zeilen": "1002-1005"
+    },
+    {
+      "bereich": "physio",
+      "slug": "physiotherapie/massnahme-elektrotherapie",
+      "titel": "Maßnahmen der Elektrotherapie",
+      "paragraf": "§ 21",
+      "kurzfassung": "Maßnahmen der Elektrotherapie setzen galvanische, nieder- und mittelfrequente Stromformen ein, um Schmerzen zu lindern, die Durchblutung zu fördern sowie die Muskulatur zu tonisieren oder zu detonisieren (§ 21 Abs. 1). Spezielle Stromformen wirken zudem entzündungshemmend, resorptionsfördernd oder lösen gezielte Muskelkontraktionen aus. Paragraf 21 Abs. 2 unterscheidet Elektrotherapie, Elektrostimulation bei Lähmungen und das hydroelektrische Bad (Stangerbad).",
+      "inhalte": [
+        "Elektrotherapie (§ 21 Abs. 2 Nr. 1): Anwendung konstanter galvanischer Ströme oder von Stromimpulsen (z. B. diadynamische Ströme, mittelfrequente Wechselströme, Interferenzströme).",
+        "Elektrostimulation (§ 21 Abs. 2 Nr. 2): Anwendung von Reizströmen mit definierten Einzelimpulsen nach Bestimmung von Reizparametern – ausschließlich zur Behandlung von Lähmungen bei prognostisch reversibler Nervenschädigung.",
+        "Hydroelektrisches Teilbad oder Vollbad (Stangerbad, § 21 Abs. 2 Nr. 3)."
+      ],
+      "hinweise": [
+        "Abweichend vom Regelfall der Kombination mit einem vorrangigen Heilmittel können Elektrotherapie oder Elektrostimulation auch isoliert verordnet werden, soweit der Heilmittelkatalog diese Maßnahmen indikationsbezogen als ergänzende Heilmittel vorsieht (§ 12 Abs. 3 Satz 2).",
+        "Mehr als ein ergänzendes Heilmittel kann nicht isoliert verordnet werden (§ 12 Abs. 3 Satz 3)."
+      ],
+      "quelle_zeilen": "1006-1020"
+    },
+    {
+      "bereich": "physio",
+      "slug": "physiotherapie/massnahme-kohlensaeurebaeder",
+      "titel": "Kohlensäurebäder und Kohlensäuregasbäder",
+      "paragraf": "§ 22",
+      "kurzfassung": "Kohlensäurebäder und Kohlensäuregasbäder (Voll- oder Teilbäder) wirken durchblutungsfördernd und stoffwechselstimulierend, wenn eine standardisierte Konzentration von Kohlendioxid (CO2) auf die Haut einwirkt (§ 22). Teil- und Wannenbäder sind nach Anlage 1 Buchst. c Nr. 3 nur verordnungsfähig, soweit sie nach den Vorgaben des Heilmittelkatalogs verordnungsfähig sind.",
+      "inhalte": [
+        "Anwendung als Kohlensäurebad oder Kohlensäuregasbad (Voll- oder Teilbäder, § 22).",
+        "Einwirkung einer standardisierten Konzentration von Kohlendioxid (CO2) auf die Haut zur Durchblutungsförderung und Stoffwechselstimulation (§ 22)."
+      ],
+      "hinweise": [
+        "Teil- und Wannenbäder sind nach Anlage 1 Buchst. c Nr. 3 nur verordnungsfähig, soweit der Heilmittelkatalog dies vorsieht.",
+        "Soweit Abschnitt D der HeilM-RL nichts Abweichendes bestimmt, gilt § 10 zur Verordnung als Einzel- oder Gruppentherapie."
+      ],
+      "quelle_zeilen": "1021-1024, 1833-1834"
+    },
+    {
+      "bereich": "physio",
+      "slug": "physiotherapie/massnahme-inhalationstherapie",
+      "titel": "Inhalationstherapie",
+      "paragraf": "§ 23",
+      "kurzfassung": "Die Inhalationstherapie wird ausschließlich als Einzeltherapie mithilfe eines Gerätes angewendet, das eine alveolengängige Teilchengröße erzeugt (§ 23 Abs. 1 Satz 1). Sie dient vor allem der Sekretlockerung, Sekretverflüssigung und Entzündungshemmung (§ 23 Abs. 1 Satz 2). Für eine längerfristige Therapie ist sie nur nachrangig gegenüber einer möglichen Eigenbehandlung mit Arzneimittel-Inhalaten verordnungsfähig (§ 23 Abs. 2).",
+      "inhalte": [
+        "Gerätegestützte Inhalation zur Erzeugung einer alveolengängigen Teilchengröße (§ 23 Abs. 1 Satz 1).",
+        "Ziele sind insbesondere die Lockerung und Verflüssigung von Sekret sowie die Entzündungshemmung (§ 23 Abs. 1 Satz 2)."
+      ],
+      "hinweise": [
+        "Die Inhalationstherapie wird ausschließlich als Einzeltherapie verordnet (§ 23 Abs. 1 Satz 1).",
+        "Zur längerfristigen Behandlung sind Inhalationen als Heilmittel nur verordnungsfähig, wenn eine Eigenbehandlung mit verordnungsfähigen, als Arzneimittel zugelassenen Inhalaten (ggf. mit zusätzlich notwendigen Geräten) nicht möglich ist (§ 23 Abs. 2)."
+      ],
+      "quelle_zeilen": "1025-1032"
+    },
+    {
+      "bereich": "physio",
+      "slug": "physiotherapie/massnahme-thermotherapie",
+      "titel": "Thermotherapie (Wärme- oder Kältetherapie)",
+      "paragraf": "§ 24",
+      "kurzfassung": "Die Thermotherapie umfasst Wärme- und Kälteanwendungen, die je nach Indikation schmerzlindernd wirken, den Muskeltonus beeinflussen und reflektorisch auch innere Organe ansprechen können (§ 24 Abs. 1 Satz 1). Kälteanwendungen wirken zusätzlich entzündungshemmend (§ 24 Abs. 1 Satz 2). Mit Ausnahme der Ultraschallwärmetherapie wird Thermotherapie grundsätzlich nur ergänzend in Kombination mit bestimmten vorrangigen Heilmitteln verordnet (§ 24 Abs. 3).",
+      "inhalte": [
+        "Kältetherapie mittels Kaltpackungen, Kaltgas oder Kaltluft (§ 24 Abs. 2 Nr. 1).",
+        "Wärmetherapie mittels Heißluft als strahlende und geleitete Wärme zur Muskeldetonisierung und Schmerzlinderung (§ 24 Abs. 2 Nr. 2).",
+        "Wärmetherapie mittels heißer Rolle zur lokalen Hyperämisierung mit spasmolytischer, sedierender, schmerzlindernder und reflektorischer Wirkung auf innere Organe (§ 24 Abs. 2 Nr. 3).",
+        "Wärmetherapie mittels Ultraschall zur Durchblutungs- und Stoffwechselbesserung sowie Erwärmung tiefergelegener Gewebsschichten (§ 24 Abs. 2 Nr. 4).",
+        "Wärmetherapie mittels Warmpackungen mit Peloiden (z. B. Fango), Paraffin oder Paraffin-Peloidgemischen sowie mittels Voll- und Teilbädern mit Peloiden oder Paraffin (§ 24 Abs. 2 Nr. 5–6)."
+      ],
+      "hinweise": [
+        "Wärme- oder Kälteapplikation kann – mit Ausnahme der Ultraschallwärmetherapie – nur als therapeutisch erforderliche Ergänzung in Kombination mit Krankengymnastik, Manueller Therapie, Übungsbehandlung, Chirogymnastik oder Massagetherapie verordnet werden, sofern der Heilmittelkatalog indikationsbezogen nichts anderes bestimmt (§ 24 Abs. 3).",
+        "Die Ultraschall-Wärmetherapie kann gemäß § 12 Abs. 3 Satz 2 auch isoliert verordnet werden, soweit der Heilmittelkatalog sie als ergänzendes Heilmittel vorsieht."
+      ],
+      "quelle_zeilen": "1033-1053"
+    },
+    {
+      "bereich": "physio",
+      "slug": "physiotherapie/massnahme-standardisierte-heilmittelkombination",
+      "titel": "Standardisierte Heilmittelkombination",
+      "paragraf": "§ 25 (i. V. m. § 12 Abs. 4–6)",
+      "kurzfassung": "Standardisierte Heilmittelkombinationen verbinden drei oder mehr einzelne Maßnahmen aus den §§ 18 bis 24 für komplexe Schädigungsbilder, wenn deren Kombination synergistisch sinnvoll ist, die Patientin oder der Patient medizinisch geeignet ist und die Behandlung in direktem zeitlichem und örtlichem Zusammenhang erfolgt (§ 25 Abs. 1, § 12 Abs. 4). Wird auf der Verordnung keine nähere Auswahl getroffen, entscheidet die Therapeutin oder der Therapeut über die einzusetzenden Maßnahmen (§ 25 Abs. 2).",
+      "inhalte": [
+        "Kombination von drei oder mehr synergistisch wirkenden physiotherapeutischen Maßnahmen aus den §§ 18 bis 24 nach Maßgabe des Heilmittelkatalogs (§ 25 Abs. 1).",
+        "Erbringung der kombinierten Maßnahmen in unmittelbarem zeitlichem und örtlichem Zusammenhang bei komplexen Schädigungsbildern (§ 25 Abs. 1).",
+        "Flexibler Einsatz der Maßnahmen durch die Therapeutin oder den Therapeuten bei nicht näher spezifizierter Verordnung; alle vorgesehenen Maßnahmen der Kombination müssen vorgehalten werden können (§ 25 Abs. 2)."
+      ],
+      "hinweise": [
+        "Die gleichzeitige Verordnung einer standardisierten Heilmittelkombination mit einem weiteren Einzelheilmittel der Physiotherapie ist nicht zulässig (§ 12 Abs. 5).",
+        "Die Verordnungsmenge ist gemäß § 12 Abs. 6 auf 12 Einheiten je Verordnungsfall begrenzt, sofern der Heilmittelkatalog nichts Abweichendes bestimmt (auch bei 12-Wochen-Verordnungen nach § 7 Abs. 6 oder 7).",
+        "Doppelbehandlungen sind bei standardisierten Heilmittelkombinationen ausgeschlossen (§ 12 Abs. 8 Satz 5)."
+      ],
+      "quelle_zeilen": "569-584, 1054-1068"
+    },
+    {
+      "bereich": "logo",
+      "slug": "logopaedie/massnahme-stimmtherapie",
+      "titel": "Stimmtherapie",
+      "paragraf": "§ 31 (i. V. m. § 30)",
+      "kurzfassung": "Die Stimmtherapie wirkt auf phoniatrischen und neurophysiologischen Grundlagen (§ 30 Abs. 1) und dient der Wiederherstellung, Besserung und Erhaltung der stimmlichen Kommunikationsfähigkeit (§ 31 Abs. 1). Sie umfasst außerdem die Vermittlung von Kompensationsmechanismen wie dem Aufbau einer Ersatzstimme oder dem Umgang mit elektronischen Sprechhilfen (§ 31 Abs. 1). Verordnet wird sie je nach Belastbarkeit als Einzel- oder Gruppentherapie mit festgelegten Behandlungszeiten (§ 30 Abs. 2).",
+      "inhalte": [
+        "Wiederherstellung oder Besserung der Stimmqualität und der stimmlichen Belastbarkeit (§ 31 Abs. 2).",
+        "Wiederherstellung oder Besserung der Stimme bei Heiserkeit und Beeinträchtigung des Stimmklangs (§ 31 Abs. 2).",
+        "Regulation von Atmung, Phonation, Artikulation sowie der Kehlkopf- und Zungenmuskulatur (§ 31 Abs. 2).",
+        "Vermittlung von Kompensationsmechanismen wie Bildung einer Ersatzstimme oder Einübung elektronischer Sprechhilfen (§ 31 Abs. 1)."
+      ],
+      "hinweise": [
+        "Einzeltherapie ist mit 30, 45 oder 60 Minuten (ggf. unter Einbeziehung des sozialen Umfelds), Gruppentherapie mit 45 oder 90 Minuten verordnungsfähig (§ 30 Abs. 2).",
+        "Je Verordnung können maximal drei verschiedene Behandlungszeiten oder Einzel- und Gruppenbehandlungen kombiniert werden (§ 12 Abs. 2 Satz 2).",
+        "Stimmtherapie bei nicht krankhaftem Verlauf des Stimmbruchs ist nicht verordnungsfähig (Anlage 1 Buchst. b Nr. 2)."
+      ],
+      "quelle_zeilen": "1285-1313"
+    },
+    {
+      "bereich": "logo",
+      "slug": "logopaedie/massnahme-sprechtherapie",
+      "titel": "Sprechtherapie",
+      "paragraf": "§ 32 (i. V. m. § 30)",
+      "kurzfassung": "Die Sprechtherapie verfolgt das Ziel, die koordinierte motorische und sensorische Sprechleistung wiederherzustellen, zu bessern oder zu erhalten (§ 32 Abs. 1). Auf Schädigungsebene richtet sie sich unter anderem auf Artikulation, Redefluss, Koordination von Atmung und Sprechen sowie den Aufbau von Kommunikationsstrategien (§ 32 Abs. 2). Die zeitliche Ausgestaltung als Einzel- oder Gruppentherapie folgt § 30 Abs. 2.",
+      "inhalte": [
+        "Wiederherstellung oder Besserung der Sprechfunktion, insbesondere der Artikulation (§ 32 Abs. 2).",
+        "Wiederherstellung oder Besserung des Redeflusses unter Berücksichtigung der Entwicklungsphase, insbesondere Sprechgeschwindigkeit, Lautstärke und Prosodie (§ 32 Abs. 2).",
+        "Besserung der Koordination von Atmungs- und Sprechablauf sowie Regulierung der Phonationsatmung (§ 32 Abs. 2).",
+        "Gezielte Anbahnung oder Förderung von motorischer und sensorischer Sprachregion des Sprechapparates, der Atmung und der Stimme (§ 32 Abs. 2).",
+        "Aufbau von Kommunikationsstrategien und Abbau von Begleitsymptomatik (§ 32 Abs. 2)."
+      ],
+      "hinweise": [
+        "Einzeltherapie ist mit 30, 45 oder 60 Minuten (ggf. unter Einbeziehung des sozialen Umfelds), Gruppentherapie mit 45 oder 90 Minuten verordnungsfähig (§ 30 Abs. 2).",
+        "Maximal drei verschiedene Behandlungszeiten oder Einzel- und Gruppenbehandlungen können je Verordnung kombiniert werden (§ 12 Abs. 2 Satz 2).",
+        "Entwicklungsbedingte Sprechunflüssigkeit im Kindesalter ist von der Verordnung ausgeschlossen (Anlage 1 Buchst. b Nr. 1)."
+      ],
+      "quelle_zeilen": "1286-1298, 1314-1330"
+    },
+    {
+      "bereich": "logo",
+      "slug": "logopaedie/massnahme-sprachtherapie",
+      "titel": "Sprachtherapie",
+      "paragraf": "§ 33 (i. V. m. § 30)",
+      "kurzfassung": "Die Sprachtherapie dient der Wiederherstellung, Besserung und dem Erhalt der sprachlichen und kommunikativen Fähigkeiten (§ 33 Abs. 1). Sie adressiert kognitiv-sprachliche Funktionen, Sprachverständnis, Lautsprache, Redefluss sowie auditive Wahrnehmungsfähigkeit und nonverbale Kommunikationswege (§ 33 Abs. 2). Für auditive Wahrnehmungsstörungen mit Krankheitswert gelten besondere diagnostische Verordnungsvoraussetzungen (§ 33 Abs. 3).",
+      "inhalte": [
+        "Wiederherstellung oder Besserung kognitiv-sprachlicher Funktionen mit Anbahnung sprachlicher Äußerungen und Aufbau des Sprachverständnisses (§ 33 Abs. 2).",
+        "Ausbildung und Erhalt der Lautsprache, Artikulationsverbesserung, Normalisierung der Laut- und Lautverbindungsbildung sowie Schaffung nonverbaler Kommunikationsmöglichkeiten (§ 33 Abs. 2).",
+        "Besserung des Redeflusses (insbesondere Sprechtempo), der auditiven Wahrnehmungsfähigkeit und Normalisierung des Sprachklangs (§ 33 Abs. 2).",
+        "Aufbau von Kommunikationsstrategien sowie Beseitigung von Dysfunktionen der Kehlkopf- und Zungenmuskulatur (§ 33 Abs. 2)."
+      ],
+      "hinweise": [
+        "Bei auditiver Wahrnehmungsstörung mit Krankheitswert darf Sprachtherapie nur nach neuropsychologischer Untersuchung und zentraler Hördiagnostik mit entsprechender Dokumentation verordnet werden (§ 33 Abs. 3).",
+        "Verordnungsfähig als Einzeltherapie (30, 45 oder 60 Minuten, ggf. mit sozialem Umfeld) oder Gruppentherapie (45 oder 90 Minuten); bis zu drei Behandlungszeiten bzw. Einzel-/Gruppenformen je Verordnung kombinierbar (§ 30 Abs. 2, § 12 Abs. 2 Satz 2).",
+        "Störungen wie Lese- und Rechtschreibschwäche sowie sonstige isolierte Lernstörungen sind nicht verordnungsfähig (Anlage 1 Buchst. b Nr. 4)."
+      ],
+      "quelle_zeilen": "1286-1298, 1334-1356"
+    },
+    {
+      "bereich": "logo",
+      "slug": "logopaedie/massnahme-schlucktherapie",
+      "titel": "Schlucktherapie",
+      "paragraf": "§ 33a (i. V. m. § 30)",
+      "kurzfassung": "Die Schlucktherapie dient der Besserung beziehungsweise Normalisierung des Schluckaktes in der oralen, pharyngealen und oesophagealen Phase (§ 33a Abs. 1). Bei Bedarf erarbeitet sie Kompensationsstrategien und unterstützt die orale Nahrungsaufnahme. Paragraf 33a Abs. 2 umfasst sowohl Muskeltraining als auch Schlucktechniken, Kostformberatung und den Einsatz spezieller Ess- und Trinkhilfen.",
+      "inhalte": [
+        "Anbahnung, Wiederherstellung oder Besserung des Schluckaktes in der oralen, pharyngealen und oesophagealen Phase (§ 33a Abs. 2).",
+        "Bewegungstraining der am Schlucken beteiligten Muskeln einschließlich der orofazialen Muskulatur (§ 33a Abs. 2).",
+        "Modifikationen des Schluckvorgangs durch Haltungsänderungen oder Schlucktechniken (§ 33a Abs. 2).",
+        "Beratung zu schluckphasengerechten Kostformen sowie den Umgang mit diesen und den Umgang mit speziellen Ess- und Trinkhilfen, um aspirationsfreies Schlucken zu ermöglichen (§ 33a Abs. 2)."
+      ],
+      "hinweise": [
+        "Verordnungsfähig als 30-, 45- oder 60-minütige Einzeltherapie (ggf. unter Einbeziehung des sozialen Umfelds) oder als 45- bzw. 90-minütige Gruppentherapie (§ 30 Abs. 2).",
+        "Je Verordnung können bis zu drei Behandlungszeiten oder Einzel- und Gruppenbehandlungen kombiniert werden (§ 12 Abs. 2 Satz 2)."
+      ],
+      "quelle_zeilen": "1286-1298, 1357-1372"
+    },
+    {
+      "bereich": "ergo",
+      "slug": "ergotherapie/massnahme-motorisch-funktionelle-behandlung",
+      "titel": "Motorisch-funktionelle Behandlung",
+      "paragraf": "§ 36 (i. V. m. § 35)",
+      "kurzfassung": "Die motorisch-funktionelle Behandlung ist eine gezielte ergotherapeutische Maßnahme bei krankheitsbedingten Schädigungen motorischer Funktionen mit und ohne Beteiligung des peripheren Nervensystems und den daraus folgenden Beeinträchtigungen von Aktivitäten und Teilhabe (§ 36 Abs. 1). Sie nutzt komplexe aktivierende und handlungsorientierte Verfahren (§ 35 Abs. 2). Die Therapie kann als Einzel- oder Gruppenbehandlung verordnet werden (§ 36 Abs. 4).",
+      "inhalte": [
+        "Schädigungsebene (§ 36 Abs. 2): Besserung von Gelenkbeweglichkeit, Stabilität und Gelenkschutz; Aufbau von Grob-, Fein-, Willkürmotorik, physiologischen Haltungs-, Bewegungs- und Gangmustern; Muskelkraft, -ausdauer, -belastbarkeit sowie Rumpf- und Extremitätenkontrolle.",
+        "Weitere Ziele auf Schädigungsebene (§ 36 Abs. 2): Besserung der Sensibilität (Temperatur-, Druck- und Berührungsempfinden), Vermeidung von Kontrakturen, Narbenabhärtung und Schmerzlinderung.",
+        "Aktivitäts- und Teilhabeebene (§ 36 Abs. 3): Erhalt und Wiederherstellung von Mobilität, Geschicklichkeit, Selbstversorgung und Haushaltsführung sowie Erlernen von Kompensationsstrategien und sicherer Handhabung von Hilfsmitteln und Prothesen.",
+        "Ergänzend umfasst Ergotherapie Beratungen zur Schul-, Arbeitsplatz-, Wohnraum- und Umfeldanpassung (§ 35 Abs. 3)."
+      ],
+      "hinweise": [
+        "Die motorisch-funktionelle Behandlung kann als Einzel- oder Gruppenbehandlung verordnet werden (§ 36 Abs. 4).",
+        "Bei medizinischer Erforderlichkeit sind Thermotherapie (§ 40 Abs. 1) oder temporäre ergotherapeutische Schienen (§ 40 Abs. 2) als ergänzende Maßnahmen verordnungsfähig."
+      ],
+      "quelle_zeilen": "1444-1470, 1471-1505"
+    },
+    {
+      "bereich": "ergo",
+      "slug": "ergotherapie/massnahme-sensomotorisch-perzeptive-behandlung",
+      "titel": "Sensomotorisch-perzeptive Behandlung",
+      "paragraf": "§ 37 (i. V. m. § 35)",
+      "kurzfassung": "Die sensomotorisch-perzeptive Behandlung richtet sich gezielt gegen krankheitsbedingte Schädigungen der sensomotorischen oder perzeptiven Funktionen und daraus entstehende Beeinträchtigungen der Aktivitäten und gegebenenfalls der Teilhabe (§ 37 Abs. 1). Neben Sensibilität, Sinneswahrnehmung und sensorischer Integration fördert sie Gleichgewicht, Körperwahrnehmung, Motorik und Alltagskompetenz (§ 37 Abs. 2–3). Sie kann als Einzel- oder Gruppenbehandlung verordnet werden (§ 37 Abs. 4).",
+      "inhalte": [
+        "Schädigungsebene (§ 37 Abs. 2): Stabilisierung von Sensibilität (Temperatur, Druck, Berührung, Propriozeption, Vibration), Sinneswahrnehmung (visuell, auditiv, taktil-haptisch), Wahrnehmung schädlicher Reize und sensorischer Integration.",
+        "Weitere Ziele auf Schädigungsebene (§ 37 Abs. 2): Entwicklung von Körperwahrnehmung, Körperschema, Gleichgewicht, Haltung, Grob-, Fein-, Willkür-, Mund- und Essmotorik sowie Kognition.",
+        "Aktivitäts- und Teilhabeebene (§ 37 Abs. 3): Bewältigung von Einzel- und Mehrfachaufgaben, Selbstversorgung, Haushaltsführung, Alltagsmobilität (inkl. feinmotorischem Hand- und Armgebrauch), soziale Teilhabe, Kompensationsstrategien sowie Umgang mit Hilfsmitteln und Umfeldadaption."
+      ],
+      "hinweise": [
+        "Die sensomotorisch-perzeptive Behandlung kann als Einzel- oder Gruppenbehandlung verordnet werden (§ 37 Abs. 4).",
+        "Thermotherapie (§ 40 Abs. 1) kann zusätzlich nach Vorgabe des Heilmittelkatalogs als ergänzendes Heilmittel verordnet werden; sind temporäre ergotherapeutische Schienen zur Durchführung der ergotherapeutischen Behandlung notwendig, können diese zusammen mit dem Heilmittel auf demselben Vordruck verordnet werden (§ 40 Abs. 2)."
+      ],
+      "quelle_zeilen": "1444-1470, 1506-1539"
+    },
+    {
+      "bereich": "ergo",
+      "slug": "ergotherapie/massnahme-hirnleistungstraining",
+      "titel": "Hirnleistungstraining / neuropsychologisch orientierte Behandlung",
+      "paragraf": "§ 38 (i. V. m. § 35)",
+      "kurzfassung": "Hirnleistungstraining und neuropsychologisch orientierte Behandlung dienen der gezielten Therapie krankheitsbedingter Schädigungen mentaler – insbesondere kognitiver – Funktionen und daraus resultierender Beeinträchtigungen von Aktivitäten und gegebenenfalls der Teilhabe (§ 38 Abs. 1). Paragraf 38 Abs. 2 und 3 adressieren unter anderem Orientierung, Aufmerksamkeit, Gedächtnis, Wahrnehmung, Denken, Handlungsplanung sowie Alltagsroutinen und Krankheitsbewältigung. Für Einzel- und Gruppenverordnung gelten je nach Maßnahme unterschiedliche Vorgaben (§ 38 Abs. 4).",
+      "inhalte": [
+        "Globale mentale Funktionen (§ 38 Abs. 2): Stabilisierung oder Besserung der Orientierung zu Zeit, Ort und Person sowie der Intelligenz.",
+        "Spezifische mentale Funktionen (§ 38 Abs. 2): Förderung von Aufmerksamkeit, Gedächtnis, Wahrnehmung (visuell, auditiv, räumlich-visuell), Denken sowie höheren kognitiven Funktionen wie Abstraktionsvermögen, Handlungsplanung, Einsichts-, Urteils- und Problemlösevermögen.",
+        "Aktivitäts- und Teilhabeebene (§ 38 Abs. 3): Planung und Durchführung täglicher Routinen, interpersonelle Interaktionen, Alltagsmobilität (z. B. Nutzung von Transportmitteln), Selbstversorgung, Kompensationsstrategien, Krankheitsbewältigung und selbstbestimmte Lebensgestaltung."
+      ],
+      "hinweise": [
+        "Die neuropsychologisch orientierte Behandlung wird ausschließlich als Einzeltherapie verordnet (§ 38 Abs. 4 Satz 1).",
+        "Das Hirnleistungstraining kann als Einzel- oder Gruppenbehandlung verordnet werden (§ 38 Abs. 4 Satz 2).",
+        "Eine Verordnung ist unter den Voraussetzungen des § 35 Abs. 4 auch durch berechtigte Vertragspsychotherapeutinnen und Vertragspsychotherapeuten zulässig."
+      ],
+      "quelle_zeilen": "1444-1470, 1542-1573"
+    },
+    {
+      "bereich": "ergo",
+      "slug": "ergotherapie/massnahme-psychisch-funktionelle-behandlung",
+      "titel": "Psychisch-funktionelle Behandlung",
+      "paragraf": "§ 39 (i. V. m. § 35)",
+      "kurzfassung": "Die psychisch-funktionelle Behandlung dient der gezielten Therapie krankheitsbedingter Schädigungen mentaler Funktionen – insbesondere psychosozialer, emotionaler, psychomotorischer und perzeptiver Funktionen – sowie der daraus entstehenden Beeinträchtigungen der Aktivitäten und gegebenenfalls der Teilhabe (§ 39 Abs. 1). Sie stärkt unter anderem Antrieb, Affektkontrolle, Tagesstruktur, soziale Interaktion und Eigenverantwortlichkeit (§ 39 Abs. 2–3). Die Verordnung erfolgt als Einzel- oder Gruppenbehandlung (§ 39 Abs. 4).",
+      "inhalte": [
+        "Globale mentale Funktionen (§ 39 Abs. 2): Stabilisierung von Bewusstsein, Orientierung, Intelligenz (z. B. bei Demenz), globalen psychosozialen Funktionen (z. B. bei Autismus) sowie psychischer Energie, Antrieb und Schlaf.",
+        "Spezifische mentale Funktionen (§ 39 Abs. 2): Besserung von Aufmerksamkeit, Gedächtnis, Psychomotorik, Emotionen (z. B. Affektkontrolle), räumlich-visueller Wahrnehmung, Denken, Handlungsplanung, Selbst- und Zeitwahrnehmung sowie Abstraktions-, Einsichts- und Urteilsvermögen.",
+        "Aktivitäts- und Teilhabeebene (§ 39 Abs. 3): Tagesstrukturierung und tägliche Routinen, Lernen und Wissensanwendung, soziale Interaktionen, Selbstversorgung und häusliches Leben, Stärkung von Eigenverantwortlichkeit, Selbstvertrauen und Entscheidungsfähigkeit sowie Kompensationsstrategien."
+      ],
+      "hinweise": [
+        "Die psychisch-funktionelle Behandlung kann als Einzel- oder Gruppenbehandlung verordnet werden (§ 39 Abs. 4).",
+        "Eine Verordnung durch Vertragspsychotherapeutinnen und Vertragspsychotherapeuten richtet sich nach § 35 Abs. 4.",
+        "Psychotherapeutische Behandlungsformen, die Regelungsgegenstand der Psychotherapie-Richtlinie sind, gehören nicht zu den verordnungsfähigen Heilmitteln (Anlage 1 Buchst. b Nr. 3)."
+      ],
+      "quelle_zeilen": "1444-1470, 1574-1615"
+    },
+    {
+      "bereich": "ergo",
+      "slug": "ergotherapie/massnahme-therapieergaenzende-massnahmen",
+      "titel": "Therapieergänzende Maßnahmen (Thermotherapie & temporäre Schienen)",
+      "paragraf": "§ 40",
+      "kurzfassung": "Paragraf 40 regelt zwei therapieergänzende Maßnahmen für die motorisch-funktionelle (§ 36) und die sensomotorisch-perzeptive (§ 37) ergotherapeutische Behandlung: die Thermotherapie nach § 24 sowie temporäre ergotherapeutische Schienen (§ 40 Abs. 1–2). Sie werden jeweils nicht eigenständig statt einer vorrangigen Ergotherapie verordnet, sondern erleichtern, verbessern oder ermöglichen die Behandlung oder stützen Lagerung und Funktion.",
+      "inhalte": [
+        "Thermotherapie (Wärme- oder Kältetherapie nach § 24, § 40 Abs. 1): Ergänzendes Heilmittel nach Vorgabe des Heilmittelkatalogs zur notwendigen Schmerzreduzierung oder Muskeltonusregulation.",
+        "Temporäre ergotherapeutische Schienen (§ 40 Abs. 2): Schädigungsbezogene statische Lagerungsschienen zur sachgerechten Lagerung oder Fixation sowie dynamische Funktionsschienen zur Unterstützung physiologischer Funktionen für alltagsrelevante Aktivitäten."
+      ],
+      "hinweise": [
+        "Thermotherapie ist in der Ergotherapie zusätzlich zu einer motorisch-funktionellen (§ 36) oder sensomotorisch-perzeptiven Behandlung (§ 37) nach Vorgabe des Heilmittelkatalogs verordnungsfähig (§ 40 Abs. 1).",
+        "Notwendige temporäre ergotherapeutische Schienen können zusammen mit Heilmitteln nach § 36 oder § 37 auf demselben Verordnungsvordruck verordnet werden (§ 40 Abs. 2 Satz 1)."
+      ],
+      "quelle_zeilen": "1616-1630"
+    }
+  ]
+}

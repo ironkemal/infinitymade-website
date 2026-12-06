@@ -43,6 +43,7 @@ const ALLE_DATENFAMILIEN = Object.freeze([
   'hpnr_logo',
   'hpnr_ergo',
   'schluessel',
+  'massnahme',
 ]);
 
 /**
@@ -290,13 +291,14 @@ export function pruefeQuellenHashes({
     meldeStopp('blanko', fehlt);
   }
 
-  // 4. Podologie-HPNR, Physio-HPNR, Logo-HPNR, Ergo-HPNR und § 302-Schlüssel (unabhängig voneinander)
+  // 4. Podologie-HPNR, Physio-HPNR, Logo-HPNR, Ergo-HPNR, § 302-Schlüssel und HeilM-RL-Maßnahmen (unabhängig voneinander)
   const modulPruefungen = [
     { familie: 'hpnr_podologie', hashSchluessel: 'hpnr_podologie', pfad: quellPfad('podologie') },
     { familie: 'hpnr_physio', hashSchluessel: 'hpnr_physio', pfad: quellPfad('physio') },
     { familie: 'hpnr_logo', hashSchluessel: 'hpnr_logo', pfad: quellPfad('logo') },
     { familie: 'hpnr_ergo', hashSchluessel: 'hpnr_ergo', pfad: quellPfad('ergo') },
     { familie: 'schluessel', hashSchluessel: 'anlage3', pfad: quellPfad('anlage3') },
+    { familie: 'massnahme', hashSchluessel: 'massnahmen', pfad: quellPfad('massnahmen') },
   ];
   for (const { familie, hashSchluessel, pfad } of modulPruefungen) {
     if (
@@ -431,9 +433,11 @@ function fallbackMetaAusSlug(slug) {
         ? 'hpnr'
         : datei.startsWith('schluessel-')
           ? 'schluessel'
-          : datei.includes('blankoverordnung')
-            ? 'blanko'
-            : 'vergleich';
+          : datei.startsWith('massnahme-')
+            ? 'massnahme'
+            : datei.includes('blankoverordnung')
+              ? 'blanko'
+              : 'vergleich';
   return {
     slug,
     url: `/daten/${slug}.html`,
