@@ -3,8 +3,8 @@
 -- PURPOSE: Catalog definitions for RLS flags, policies, functions, procedures, triggers, indexes, and ACLs.
 --
 -- ENVIRONMENT:        saas
--- LAST MIGRATION:     20261206191639 0149_standort_grenze
--- EXPORTED AT:        2026-12-06T19:16:54.240Z
+-- LAST MIGRATION:     20261206203800 0150_behandelt_von_trennung
+-- EXPORTED AT:        2026-12-06T20:39:43.000Z
 -- ERZEUGT AM:         2026-12-06
 -- POSTGRESQL VERSION: 17.6
 --
@@ -14,8 +14,8 @@
 --   view_columns:        37
 --   matview_columns:     0
 --   rls_policies:        200
---   functions:           173
---   triggers:            198
+--   functions:           175
+--   triggers:            200
 --   indexes:             387
 --   auth_triggers:       1
 --   publication_tables:  2
@@ -5384,6 +5384,30 @@ END $function$
 ;
 ALTER FUNCTION public.physio_artefakt_readback(p_owner uuid, p_id uuid, p_generation bigint, p_sha256 text, p_bytes bigint, p_package_sha256 text) OWNER TO postgres;
 
+CREATE OR REPLACE FUNCTION public.physio_befunde_behandler()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+BEGIN
+  IF NEW.therapeut_id IS NULL THEN
+    RETURN NEW;
+  END IF;
+  IF TG_OP = 'UPDATE' AND NEW.therapeut_id IS NOT DISTINCT FROM OLD.therapeut_id THEN
+    RETURN NEW;
+  END IF;
+
+  IF EXISTS (SELECT 1 FROM public.profiles WHERE id = NEW.therapeut_id AND ist_behandler IS FALSE) THEN
+    RAISE EXCEPTION 'TRAEGER_KEIN_BEHANDLER' USING ERRCODE = 'P0001';
+  END IF;
+
+  RETURN NEW;
+END;
+$function$
+;
+ALTER FUNCTION public.physio_befunde_behandler() OWNER TO postgres;
+
 CREATE OR REPLACE FUNCTION public.physio_befunde_delete_gesperrt()
  RETURNS trigger
  LANGUAGE plpgsql
@@ -5951,6 +5975,30 @@ AS $function$
 BEGIN PERFORM public.physio_v1_catalog_shared(); RETURN NULL; END $function$
 ;
 ALTER FUNCTION public.physio_v1_tenant_statement_guard() OWNER TO postgres;
+
+CREATE OR REPLACE FUNCTION public.podologie_behandlungen_behandler()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+BEGIN
+  IF NEW.employee_id IS NULL THEN
+    RETURN NEW;
+  END IF;
+  IF TG_OP = 'UPDATE' AND NEW.employee_id IS NOT DISTINCT FROM OLD.employee_id THEN
+    RETURN NEW;
+  END IF;
+
+  IF EXISTS (SELECT 1 FROM public.profiles WHERE id = NEW.employee_id AND ist_behandler IS FALSE) THEN
+    RAISE EXCEPTION 'TRAEGER_KEIN_BEHANDLER' USING ERRCODE = 'P0001';
+  END IF;
+
+  RETURN NEW;
+END;
+$function$
+;
+ALTER FUNCTION public.podologie_behandlungen_behandler() OWNER TO postgres;
 
 CREATE OR REPLACE FUNCTION public.podologie_behandlungen_festschreibung()
  RETURNS trigger
@@ -8745,6 +8793,8 @@ CREATE TRIGGER trg_set_business_id BEFORE INSERT ON patient_notes FOR EACH ROW E
 
 CREATE TRIGGER patients_owner_id_unveraenderlich BEFORE UPDATE OF owner_id ON patients FOR EACH ROW EXECUTE FUNCTION patients_owner_id_unveraenderlich();
 
+CREATE TRIGGER physio_befunde_behandler BEFORE INSERT OR UPDATE OF therapeut_id ON physio_befunde FOR EACH ROW EXECUTE FUNCTION physio_befunde_behandler();
+
 CREATE TRIGGER physio_befunde_delete_gesperrt_trg BEFORE DELETE ON physio_befunde FOR EACH ROW EXECUTE FUNCTION physio_befunde_delete_gesperrt();
 
 CREATE TRIGGER physio_befunde_unveraenderlich_trg BEFORE UPDATE ON physio_befunde FOR EACH ROW EXECUTE FUNCTION physio_befunde_unveraenderlich();
@@ -8754,6 +8804,8 @@ CREATE TRIGGER physio_befunde_versionieren_trg BEFORE INSERT ON physio_befunde F
 CREATE TRIGGER trg_set_business_id BEFORE INSERT ON physio_befunde FOR EACH ROW EXECUTE FUNCTION set_business_id_default();
 
 CREATE TRIGGER trg_zz_physio_befunde_mandant BEFORE INSERT OR UPDATE OF owner_id, lead_id, prescription_id, therapeut_id, business_id ON physio_befunde FOR EACH ROW EXECUTE FUNCTION physio_befunde_mandant_pruefen();
+
+CREATE TRIGGER podologie_behandlungen_behandler BEFORE INSERT OR UPDATE OF employee_id ON podologie_behandlungen FOR EACH ROW EXECUTE FUNCTION podologie_behandlungen_behandler();
 
 CREATE TRIGGER trg_audit_write_podologie_behandlungen AFTER INSERT OR DELETE OR UPDATE ON podologie_behandlungen FOR EACH ROW EXECUTE FUNCTION audit_write_log();
 
@@ -12833,6 +12885,8 @@ CREATE INDEX idx_zuzahlung_korrekturen_verordnung ON zuzahlung_korrekturen USING
 -- ACL: type=FUNCTION schema=public object=pgis_geometry_union_parallel_transfn(internal, geometry) column=- grantee=supabase_admin privilege=EXECUTE grantor=supabase_admin grantable=NO
 -- ACL: type=FUNCTION schema=public object=physio_artefakt_readback(p_owner uuid, p_id uuid, p_generation  column=- grantee=postgres privilege=EXECUTE grantor=postgres grantable=NO
 -- ACL: type=FUNCTION schema=public object=physio_artefakt_readback(p_owner uuid, p_id uuid, p_generation  column=- grantee=service_role privilege=EXECUTE grantor=postgres grantable=NO
+-- ACL: type=FUNCTION schema=public object=physio_befunde_behandler() column=- grantee=postgres privilege=EXECUTE grantor=postgres grantable=NO
+-- ACL: type=FUNCTION schema=public object=physio_befunde_behandler() column=- grantee=service_role privilege=EXECUTE grantor=postgres grantable=NO
 -- ACL: type=FUNCTION schema=public object=physio_befunde_delete_gesperrt() column=- grantee=postgres privilege=EXECUTE grantor=postgres grantable=NO
 -- ACL: type=FUNCTION schema=public object=physio_befunde_delete_gesperrt() column=- grantee=service_role privilege=EXECUTE grantor=postgres grantable=NO
 -- ACL: type=FUNCTION schema=public object=physio_befunde_mandant_pruefen() column=- grantee=postgres privilege=EXECUTE grantor=postgres grantable=NO
@@ -12871,6 +12925,8 @@ CREATE INDEX idx_zuzahlung_korrekturen_verordnung ON zuzahlung_korrekturen USING
 -- ACL: type=FUNCTION schema=public object=physio_v1_source_owners(p_table text, p_row jsonb) column=- grantee=postgres privilege=EXECUTE grantor=postgres grantable=NO
 -- ACL: type=FUNCTION schema=public object=physio_v1_tenant_guard() column=- grantee=postgres privilege=EXECUTE grantor=postgres grantable=NO
 -- ACL: type=FUNCTION schema=public object=physio_v1_tenant_statement_guard() column=- grantee=postgres privilege=EXECUTE grantor=postgres grantable=NO
+-- ACL: type=FUNCTION schema=public object=podologie_behandlungen_behandler() column=- grantee=postgres privilege=EXECUTE grantor=postgres grantable=NO
+-- ACL: type=FUNCTION schema=public object=podologie_behandlungen_behandler() column=- grantee=service_role privilege=EXECUTE grantor=postgres grantable=NO
 -- ACL: type=FUNCTION schema=public object=podologie_behandlungen_festschreibung() column=- grantee=postgres privilege=EXECUTE grantor=postgres grantable=NO
 -- ACL: type=FUNCTION schema=public object=podologie_behandlungen_festschreibung() column=- grantee=service_role privilege=EXECUTE grantor=postgres grantable=NO
 -- ACL: type=FUNCTION schema=public object=podologie_behandlungen_kein_delete() column=- grantee=postgres privilege=EXECUTE grantor=postgres grantable=NO

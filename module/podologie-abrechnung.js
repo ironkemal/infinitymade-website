@@ -62,6 +62,7 @@
 
 import { ladeVorgeschichte } from './podo-vorgeschichte.js?v=20261021v'; import { pauseLage, pauseMeldung } from './podo-unterbrechung.js?v=20261021y'; import { montiereVorgeschichte } from './podo-vorgeschichte-form.js?v=20261021y';
 import { parseIcdList, matchIcdToDg } from '../icd-dg-match.js?v=20261001b';
+import { behandeltVonErmitteln, behandeltVonFeldHtml, behandeltVonLesen, behandeltVonFehlerText, BEHANDELT_VON_PFLICHT_TEXT } from './behandelt-von.js?v=20261206bv1';
 import { searchHeilmittel, heilmittelOptionsHtml } from '../katalog-suche.js?v=20261001a';
 import { statusBadge as abrStatusBadge, oeffneStatusDialogFuer } from './abrechnungsstatus.js?v=20261117f2';
 import { rechnungButtonHtml } from './rechnung-bruecke.js?v=20261206rechnungnetto1';
@@ -121,6 +122,16 @@ import { konsistenzHinweis } from './anamnese-formulare.js?v=20261001r';
 import { mountFussbefund } from './fussbefund.js?v=20261201nav2';
 import { on } from './signal.js?v=20260813';
 import { oeffneFolgetermin } from './termin-folge.js?v=20261021w';
+
+/** Wer darf als behandelnde Person eingetragen werden? (O-33: Empfang nie; Behandler:in automatisch sie selbst) */
+function bvEntscheidung(ctx) {
+  return behandeltVonErmitteln({
+    sessionId: ctx.getSessionUserId?.() || null,
+    selbstBehandler: ctx.getProfile?.()?.ist_behandler,
+    members: ctx.behandlerListe?.() || [],
+  });
+}
+
 
 let ctx = null;                 // Abhängigkeiten aus dashboard.js, gesetzt in mountPodologieAbrechnung()
 
@@ -903,6 +914,7 @@ async function loadPodologieBilling() {
           <input type="checkbox" id="podAltsystem" style="margin-top:2px;">
           <span><b>Aus Altsystem übernommen</b> — diese Behandlung wurde im bisherigen Programm erbracht; die Unterschrift des Patienten für diesen Tag steht auf der Rückseite der Verordnung.</span>
         </label>` : ''}
+        ${behandeltVonFeldHtml({ entscheidung: bvEntscheidung(ctx), id: 'podBehandeltVon' })}
         <div id="podBehError" style="color:#ef4444;font-size:13px;display:none;"></div>
         <button id="podSaveBehBtn" class="btn-primary" style="width:fit-content;">${ctx.t('pod_save_behandlung')}</button>
 
@@ -1044,6 +1056,9 @@ async function loadPodologieBilling() {
     // derselbe Speicherweg, aber ohne Therapiezeit-Pflicht, ohne Anamnese-Rückfrage, ohne
     // Fahrt/Folgetermin; herkunft='altsystem', employee_id NULL (nicht hier behandelt).
     const altsystem = !!document.getElementById('podAltsystem')?.checked;
+    // O-33: Empfangskonten müssen eine behandelnde Person wählen; Behandler:innen tragen sich selbst ein.
+    const bvWahl = altsystem ? { id: null, fehlt: false } : behandeltVonLesen(bvEntscheidung(ctx), document.getElementById('podBehandeltVon'));
+    if (bvWahl.fehlt) { errEl.textContent = BEHANDELT_VON_PFLICHT_TEXT; errEl.style.display = 'block'; return; }
 
     // ICD-Regeln sicherstellen, BEVOR geprüft wird: _icdMatchesDgRule()
     // ist bei fehlenden Regeln absichtlich nachsichtig (nur Hinweis-Text), für
@@ -1238,10 +1253,10 @@ async function loadPodologieBilling() {
       lokalisation: lokal || null,
       notizen: notiz || null,
       therapiezeit_min: therapiezeitFuerSpeichern(podVordMassnahme(vord), document.getElementById('podTherapiezeit')?.value),   // Konsey S0 2b; NULL außerhalb c)
-      employee_id: altsystem ? null : (ctx.getSessionUserId?.() || null),   // Ops #252 — wer hat behandelt
+      employee_id: altsystem ? null : bvWahl.id,   // Ops #252 — wer hat behandelt (O-33: nie ein Empfangskonto)
       ...(altsystem ? { herkunft: 'altsystem' } : {}),   // Migration 0086 — nur gesetzt, wenn angekreuzt
     });
-    if (error) { errEl.textContent = error.message; errEl.style.display = 'block'; return; }
+    if (error) { errEl.textContent = behandeltVonFehlerText(error, error.message); errEl.style.display = 'block'; return; }
 
     // Behandlungsbeginn = erste dokumentierte Behandlung (module/behandlungsbeginn.js).
     // Ohne das blieb er NULL: die Liste meldete „Frist abgelaufen" und jede spätere

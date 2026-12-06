@@ -39,6 +39,7 @@ import {
   standardVerordnungId,
 } from './physio-befund-logik.js?v=20261101b';
 import { alsBerlinDatum } from './berlin-datum.js';
+import { behandeltVonErmitteln, behandeltVonFeldHtml, behandeltVonLesen, behandeltVonFehlerText, BEHANDELT_VON_PFLICHT_TEXT } from './behandelt-von.js?v=20261206bv1';
 
 /**
  * HTML-Escaping fuer sichere Textausgabe.
@@ -156,6 +157,8 @@ let letzteLeadId = null;
  * @param {Function} deps.showToast Toast-Benachrichtigung
  * @param {Function} [deps.getBusinessId] Business-ID
  * @param {Function} [deps.getTherapeutName] Name des Therapeuten
+ * @param {Function} [deps.istBehandler] ist_behandler des angemeldeten Kontos (O-33)
+ * @param {Function} [deps.behandlerListe] Team der Praxis (O-33)
  * @param {Document} [doc=document] DOM-Wurzel
  */
 export function verdrahtePhysioBefund(deps, doc = document) {
@@ -672,6 +675,12 @@ function renderFormular(host, deps, { ownerId, leadId, state, verordnungen, sele
   const titel = artLabelObj ? artLabelObj.label : 'Befund';
   const uid = typeof deps.userId === 'function' ? deps.userId() : deps.userId;
   const thName = typeof deps.getTherapeutName === 'function' ? deps.getTherapeutName() : (uid ? 'Angemeldeter Therapeut' : '—');
+  // O-33: Behandler:innen tragen sich selbst ein; Empfangskonten müssen eine behandelnde Person wählen.
+  const bvE = behandeltVonErmitteln({
+    sessionId: uid || null,
+    selbstBehandler: typeof deps.istBehandler === 'function' ? deps.istBehandler() : undefined,
+    members: typeof deps.behandlerListe === 'function' ? deps.behandlerListe() : [],
+  });
 
   host.innerHTML = `
     <!-- Kopfzeile mit Aktionen -->
@@ -710,12 +719,12 @@ function renderFormular(host, deps, { ownerId, leadId, state, verordnungen, sele
             <label for="pdInpDatum" style="display:block;font-size:12px;color:var(--text-muted);margin-bottom:4px;">Datum *</label>
             <input type="date" id="pdInpDatum" class="form-input" value="${escapeHtml(state.datum)}" style="min-height:44px;width:100%;box-sizing:border-box;background:var(--bg-card-solid);color:var(--text-main);border:1px solid var(--border);border-radius:6px;padding:8px 12px;font-size:14px;">
           </div>
-          <div>
+          ${bvE.brauchtAuswahl ? behandeltVonFeldHtml({ entscheidung: bvE, id: 'pdInpTherapeut', label: 'Therapeut *' }) : `<div>
             <label style="display:block;font-size:12px;color:var(--text-muted);margin-bottom:4px;">Therapeut</label>
             <div style="min-height:44px;display:flex;align-items:center;padding:0 12px;background:var(--bg-input);border:1px solid var(--border);border-radius:6px;font-size:13px;color:var(--text-main);">
               ${escapeHtml(thName)}
             </div>
-          </div>
+          </div>`}
           <div>
             <label for="pdInpPrescription" style="display:block;font-size:12px;color:var(--text-muted);margin-bottom:4px;">Zugehörige Verordnung</label>
             <select id="pdInpPrescription" class="form-input" style="min-height:44px;width:100%;box-sizing:border-box;background:var(--bg-card-solid);color:var(--text-main);border:1px solid var(--border);border-radius:6px;padding:8px 12px;font-size:13px;">
@@ -922,6 +931,9 @@ function renderFormular(host, deps, { ownerId, leadId, state, verordnungen, sele
       return;
     }
 
+    const bvWahl = behandeltVonLesen(bvE, host.querySelector('#pdInpTherapeut'));
+    if (bvWahl.fehlt) { deps.showToast(BEHANDELT_VON_PFLICHT_TEXT, 'error'); return; }
+
     const btnOben = host.querySelector('#btnFormSpeichern');
     const btnUnten = host.querySelector('#btnFormSpeichernUnten');
     btnOben.disabled = true;
@@ -954,7 +966,7 @@ function renderFormular(host, deps, { ownerId, leadId, state, verordnungen, sele
           prescription_id: prescriptionId || null,
           befundart: state.befundart,
           befund_datum: state.datum,
-          therapeut_id: state.therapeutId || uid || null,
+          therapeut_id: bvE.brauchtAuswahl ? bvWahl.id : (state.therapeutId || uid || null),
           daten: datenPayload,
           form_version: FORM_VERSION,
           created_by: uid || null,
@@ -992,7 +1004,7 @@ function renderFormular(host, deps, { ownerId, leadId, state, verordnungen, sele
       deps.showToast('Befund erfolgreich gespeichert.');
       await zeigeUebersicht(host, deps, { ownerId, leadId });
     } catch (err) {
-      deps.showToast('Fehler beim Speichern: ' + (err?.message || err), 'error');
+      deps.showToast(behandeltVonFehlerText(err, 'Fehler beim Speichern: ' + (err?.message || err)), 'error');
       btnOben.disabled = false;
       btnUnten.disabled = false;
       btnOben.textContent = 'Befund speichern';

@@ -16546,6 +16546,16 @@
    ],
    "schreiber": [
     {
+     "name": "austrittAufheben",
+     "file": "api-backend/routes/mitarbeiter-zugang.js",
+     "start": 416,
+     "module": [],
+     "uiPfad": [],
+     "ops": [
+      "update"
+     ]
+    },
+    {
      "name": "austrittVermerken",
      "file": "api-backend/routes/mitarbeiter-zugang.js",
      "start": 392,
@@ -16558,7 +16568,7 @@
     {
      "name": "mountEhemalige",
      "file": "module/ehemalige-mitarbeiter.js",
-     "start": 87,
+     "start": 90,
      "module": [],
      "uiPfad": [],
      "ops": [
@@ -18428,7 +18438,7 @@
     "vorlagen",
     "warteliste"
    ],
-   "sqlTreffer": 57,
+   "sqlTreffer": 58,
    "codeStumm": false
   },
   {
@@ -19431,7 +19441,7 @@
     "vorlagen",
     "warteliste"
    ],
-   "sqlTreffer": 49,
+   "sqlTreffer": 50,
    "codeStumm": false
   },
   {
@@ -24322,7 +24332,7 @@
     {
      "name": "mountEhemalige",
      "file": "module/ehemalige-mitarbeiter.js",
-     "start": 87,
+     "start": 90,
      "module": [],
      "uiPfad": []
     },
@@ -25719,7 +25729,7 @@
     "vorlagen",
     "warteliste"
    ],
-   "sqlTreffer": 375,
+   "sqlTreffer": 377,
    "codeStumm": false
   },
   {
@@ -28408,7 +28418,7 @@
     {
      "name": "mountEhemalige",
      "file": "module/ehemalige-mitarbeiter.js",
-     "start": 87,
+     "start": 90,
      "module": [],
      "uiPfad": [],
      "ops": [
