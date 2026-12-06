@@ -45,6 +45,7 @@ const ALLE_DATENFAMILIEN = Object.freeze([
   'schluessel',
   'massnahme',
   'heilmrl_allgemein',
+  'telemedizin',
 ]);
 
 /**
@@ -301,6 +302,7 @@ export function pruefeQuellenHashes({
     { familie: 'schluessel', hashSchluessel: 'anlage3', pfad: quellPfad('anlage3') },
     { familie: 'massnahme', hashSchluessel: 'massnahmen', pfad: quellPfad('massnahmen') },
     { familie: 'heilmrl_allgemein', hashSchluessel: 'heilmrl_allgemein', pfad: quellPfad('heilmrlAllgemein') },
+    { familie: 'telemedizin', hashSchluessel: 'telemedizin', pfad: quellPfad('telemedizin') },
   ];
   for (const { familie, hashSchluessel, pfad } of modulPruefungen) {
     if (
@@ -322,6 +324,17 @@ export function pruefeQuellenHashes({
     } else if (gespeicherteHashes[hashSchluessel] !== aktuell) {
       meldeStopp(familie, 'Quelle geändert, bitte prüfen');
     }
+  }
+
+  // Telemedizin-Seiten beziehen Positionen aus den drei Positionsmodulen.
+  if (
+    !gestoppteFamilien.has('telemedizin') &&
+    (pfade?.telemedizin !== undefined ||
+      gespeicherteHashes.telemedizin ||
+      hatFreigegebeneFuerFamilie(freigegeben, seitenMeta, 'telemedizin')) &&
+    ['hpnr_physio', 'hpnr_logo', 'hpnr_ergo'].some(f => gestoppteFamilien.has(f))
+  ) {
+    meldeStopp('telemedizin', 'Positionsquelle geändert oder fehlt, bitte prüfen');
   }
 
   return {
@@ -443,7 +456,9 @@ function fallbackMetaAusSlug(slug) {
                 ? 'nicht_verordnungsfaehig'
                 : datei.includes('blankoverordnung')
                   ? 'blanko'
-                  : 'vergleich';
+                  : datei === 'telemedizin' || datei === 'heilmittel-telemedizin'
+                    ? 'telemedizin'
+                    : 'vergleich';
   return {
     slug,
     url: `/daten/${slug}.html`,

@@ -76,6 +76,7 @@ export const FAMILIEN_RANG = Object.freeze({
   massnahme: 4,
   vo_aenderung: 5,
   nicht_verordnungsfaehig: 6,
+  telemedizin: 7,
 });
 
 // Kapitelnummern und Schlüsselbezeichnungen aus dem Textkörper (nicht Inhaltsverzeichnis)
@@ -1715,6 +1716,267 @@ export function baueHeilmrlAllgemeinSeiten(daten, regelwerk = {}) {
 }
 
 /**
+ * Filtert die telemedizinischen Positionsnummern (telemed: true) eines Bereichs aus dem Positionsmodul.
+ * Ermittelt ausschließlich Positionsnummer, Platzhaltercode (falls vorhanden), Bezeichnung und Dauer
+ * ohne Preise oder Zuzahlungen, damit die Ausgaben mit den Positionsdateien synchron bleiben.
+ *
+ * @param {'physio' | 'ergo' | 'logo'} bereich
+ * @param {any} modul
+ * @param {string | null} [heute=null]
+ * @returns {Array<{ hpnr: string, x: string | null, label: string, dauer: string, hatPreis: boolean }>}
+ */
+export function ermittleTelemedPositionen(bereich, modul, heute = null) {
+  if (!modul || typeof modul !== 'object') return [];
+  let rohZeilen = [];
+  if (bereich === 'physio') {
+    if (Array.isArray(modul.PHYSIO_PREISFENSTER)) {
+      rohZeilen = extrahiereFensterZeilen(modul.PHYSIO_PREISFENSTER);
+    } else if (Array.isArray(modul.PHYSIO_POSITIONS)) {
+      rohZeilen = modul.PHYSIO_POSITIONS;
+    } else if (Array.isArray(modul.PHYSIO_POSITIONS_2026)) {
+      rohZeilen = modul.PHYSIO_POSITIONS_2026;
+    }
+  } else if (bereich === 'ergo') {
+    if (Array.isArray(modul.ERGO_PREISFENSTER)) {
+      rohZeilen = extrahiereFensterZeilen(modul.ERGO_PREISFENSTER);
+    } else if (Array.isArray(modul.ERGO_POSITIONS)) {
+      rohZeilen = modul.ERGO_POSITIONS;
+    } else if (Array.isArray(modul.ERGO_POSITIONS_2026)) {
+      rohZeilen = modul.ERGO_POSITIONS_2026;
+    }
+  } else if (bereich === 'logo') {
+    if (Array.isArray(modul.LOGO_PREISFENSTER)) {
+      rohZeilen = extrahiereFensterZeilen(modul.LOGO_PREISFENSTER);
+    } else if (Array.isArray(modul.LOGO_POSITIONS)) {
+      rohZeilen = modul.LOGO_POSITIONS;
+    } else if (Array.isArray(modul.LOGO_POSITIONS_2026)) {
+      rohZeilen = modul.LOGO_POSITIONS_2026;
+    }
+  }
+
+  const resolveFn =
+    bereich === 'physio' && typeof modul.resolvePositionsnummer === 'function'
+      ? modul.resolvePositionsnummer
+      : null;
+
+  /** @type {Map<string, any[]>} */
+  const nachHpnr = new Map();
+  for (const z of rohZeilen) {
+    if (!z || z.telemed !== true) continue;
+    if (z.deprecated || (heute && z.ungueltig_ab && z.ungueltig_ab <= heute)) continue;
+    const hpnr = bereich === 'physio' ? loesePhysioHpnr(z, resolveFn) : String(z.hpnr || '').trim();
+    if (!hpnr) continue;
+    if (!nachHpnr.has(hpnr)) nachHpnr.set(hpnr, []);
+    nachHpnr.get(hpnr).push({ ...z, hpnr });
+  }
+
+  const ergebnis = [];
+  for (const hpnr of [...nachHpnr.keys()].sort(vergleicheStabil)) {
+    const eintraege = nachHpnr
+      .get(hpnr)
+      .slice()
+      .sort((a, b) => {
+        const cmp = vergleicheIso(a.gueltig_ab, b.gueltig_ab);
+        return cmp !== 0 ? cmp : vergleicheIso(a.gueltig_bis, b.gueltig_bis);
+      });
+    const aktiv = heute
+      ? eintraege.filter(e => (!e.gueltig_ab || e.gueltig_ab <= heute) && (!e.gueltig_bis || heute <= e.gueltig_bis))
+      : [];
+    const gewaehlt = aktiv.length > 0 ? aktiv[aktiv.length - 1] : eintraege[eintraege.length - 1];
+    const dauerInfo = formatiereDauerAngabe(gewaehlt.dauer);
+    ergebnis.push({
+      hpnr,
+      x: gewaehlt.x ? String(gewaehlt.x).trim() : null,
+      label: String(gewaehlt.label || hpnr).trim(),
+      dauer: dauerInfo ? dauerInfo.wert : '–',
+      hatPreis: gewaehlt.preis != null,
+    });
+  }
+  return ergebnis;
+}
+
+/**
+ * Erzeugt die Telemedizin-Datenseiten (allgemein/heilmittel-telemedizin sowie physiotherapie/ergotherapie/logopaedie).
+ * Ermittelt Positionen dynamisch per Filter (`telemed: true`) ohne Preise/Zuzahlungen und verlinkt auf bestehende HPNR-Seiten.
+ * Interne quelle_zeilen-Felder werden nicht in das Seitenmodell übernommen.
+ *
+ * @param {any} daten
+ * @param {any} [regelwerk={}]
+ * @param {{ physio?: any, ergo?: any, logo?: any }} [positionen={}]
+ * @param {{ heute?: string | null }} [optionen={}]
+ * @returns {any[]}
+ */
+export function baueTelemedizinSeiten(daten, regelwerk = {}, positionen = {}, { heute = null } = {}) {
+  if (!daten || typeof daten !== 'object') return [];
+  const meta = daten._meta || {};
+  const abgleichAm = meta.abgleich_am || null;
+  const quelleHeilMRL = regelwerk?.quellen?.heilmrl
+    ? { ...regelwerk.quellen.heilmrl }
+    : quelleneintragHeilMRL(meta);
+
+  const bereinigeListen = satz =>
+    Array.isArray(satz?.hinweise_listen)
+      ? satz.hinweise_listen
+          .filter(l => l && l.titel && Array.isArray(l.eintraege) && l.eintraege.length > 0)
+          .map(l => ({
+            titel: String(l.titel).trim(),
+            eintraege: l.eintraege.map(e => String(e || '').trim()).filter(Boolean),
+          }))
+      : [];
+
+  const bereinigeFaq = satz =>
+    Array.isArray(satz?.faq)
+      ? satz.faq
+          .filter(f => f && f.frage && f.antwort)
+          .map(f => ({
+            frage: String(f.frage).trim(),
+            antwort: String(f.antwort).trim(),
+          }))
+      : [];
+
+  const bereinigePunkteZeilen = satz =>
+    Array.isArray(satz?.punkte)
+      ? satz.punkte
+          .filter(p => p && p.thema && p.inhalt && p.fundstelle)
+          .map(p => [
+            String(p.thema).trim(),
+            String(p.inhalt).trim(),
+            String(p.fundstelle).trim(),
+          ])
+      : [];
+
+  const seiten = [];
+
+  // 1. Allgemeine HeilM-RL-Seite (allgemein/heilmittel-telemedizin)
+  const allg = daten.allgemein;
+  if (allg && typeof allg === 'object') {
+    const slug = String(allg.slug || '').trim();
+    const titel = String(allg.titel || '').trim();
+    const h1 = String(allg.h1 || titel).trim();
+    const tldr = String(allg.tldr || '').trim();
+    const zeilen = bereinigePunkteZeilen(allg);
+    if (slug && titel && tldr && zeilen.length > 0) {
+      seiten.push({
+        slug,
+        url: `/daten/${slug}.html`,
+        kategorie: BEREICHE.genel.schluessel,
+        familie: 'telemedizin',
+        datenfamilie: 'telemedizin',
+        titel,
+        h1,
+        beschreibung: kuerzeBeschreibung(allg.beschreibung || tldr),
+        tldr,
+        tabellen: [
+          {
+            caption: String(allg.tabelle_caption || titel).trim(),
+            kopf: ['Regelungsbereich', 'Voraussetzung laut HeilM-RL (Kurzfassung)', 'Fundstelle'],
+            zeilen,
+            schluessel_wert: true,
+            ...(allg.tabelle_hinweis ? { hinweis: String(allg.tabelle_hinweis).trim() } : {}),
+          },
+        ],
+        listen: bereinigeListen(allg),
+        faq: bereinigeFaq(allg),
+        quellen: [{ ...quelleHeilMRL }],
+        abgleich_am: abgleichAm,
+        verwandt: ['physiotherapie/telemedizin', 'ergotherapie/telemedizin', 'logopaedie/telemedizin'],
+        cta_typ: BEREICHE.genel.cta_typ,
+      });
+    }
+  }
+
+  // 2. Bereichsseiten (physio, ergo, logo)
+  for (const bereich of ['physio', 'ergo', 'logo']) {
+    const satz = daten.bereiche?.[bereich];
+    const bereichInfo = BEREICHE[bereich];
+    if (!satz || typeof satz !== 'object' || !bereichInfo) continue;
+
+    const slug = String(satz.slug || '').trim();
+    const titel = String(satz.titel || '').trim();
+    const h1 = String(satz.h1 || titel).trim();
+    const basisTldr = String(satz.tldr || '').trim();
+    const punkteZeilen = bereinigePunkteZeilen(satz);
+    const telePos = ermittleTelemedPositionen(bereich, positionen?.[bereich], heute);
+    if (!slug || !titel || !basisTldr || (punkteZeilen.length === 0 && telePos.length === 0)) continue;
+
+    const tabellen = [];
+    if (telePos.length > 0) {
+      tabellen.push({
+        caption: String(satz.positionen_caption || `Telemedizinische Positionsnummern (${bereichInfo.name})`).trim(),
+        kopf: ['Positionsnummer', 'Bezeichnung', 'Dauer'],
+        zeilen: telePos.map(p => [p.hpnr, p.label, p.dauer]),
+        schluessel_wert: true,
+        ...(satz.positionen_hinweis ? { hinweis: String(satz.positionen_hinweis).trim() } : {}),
+      });
+    }
+    if (punkteZeilen.length > 0) {
+      tabellen.push({
+        caption: String(satz.tabelle_caption || titel).trim(),
+        kopf: ['Regelungsbereich', 'Grundsatz / Einordnung (Kurzfassung)', 'Fundstelle'],
+        zeilen: punkteZeilen,
+        schluessel_wert: true,
+        ...(satz.tabelle_hinweis ? { hinweis: String(satz.tabelle_hinweis).trim() } : {}),
+      });
+    }
+
+    const posCodes = telePos.map(p => p.hpnr);
+    const tldr =
+      telePos.length > 0
+        ? `${basisTldr} In der hinterlegten Vergütungsliste sind derzeit ${telePos.length} telemedizinische Positionsnummern ausgewiesen (${posCodes.join(', ')}; Preise siehe verlinkte Positionsnummer-Seiten).`
+        : basisTldr;
+
+    const basisFaq = bereinigeFaq(satz);
+    const posFaq =
+      telePos.length > 0
+        ? [
+            {
+              frage: `Welche telemedizinischen Positionsnummern gibt es in der ${bereichInfo.name}?`,
+              antwort:
+                `In der hinterlegten Vergütungsliste (Anlage 2) sind derzeit ${telePos.length} telemedizinische Positionsnummern ausgewiesen: ` +
+                `${telePos.map(p => `${p.hpnr} (${p.label}, ${p.dauer})`).join('; ')}. ` +
+                `Preise und Zuzahlungen sind auf den jeweils verlinkten Positionsnummer-Seiten dargestellt.`,
+            },
+          ]
+        : [];
+    const faq = [...posFaq, ...basisFaq].slice(0, 5);
+
+    const quellen = [{ ...quelleHeilMRL }];
+    if (bereich === 'physio' && regelwerk?.quellen?.physio_vertrag) {
+      quellen.push({ ...regelwerk.quellen.physio_vertrag });
+    }
+    quellen.push(quelleneintragPreise(bereich, regelwerk));
+
+    const verwandt = [
+      'allgemein/heilmittel-telemedizin',
+      ...telePos
+        .filter(p => p.hatPreis)
+        .map(p => `${bereichInfo.ordner}/positionsnummer-${normalisiereCode(p.hpnr)}`),
+    ];
+
+    seiten.push({
+      slug,
+      url: `/daten/${slug}.html`,
+      kategorie: bereichInfo.schluessel,
+      familie: 'telemedizin',
+      datenfamilie: 'telemedizin',
+      titel,
+      h1,
+      beschreibung: kuerzeBeschreibung(satz.beschreibung || tldr),
+      tldr,
+      tabellen,
+      listen: bereinigeListen(satz),
+      faq,
+      quellen,
+      abgleich_am: abgleichAm,
+      verwandt,
+      cta_typ: bereichInfo.cta_typ,
+    });
+  }
+
+  return seiten;
+}
+
+/**
  * Verknüpft verwandte Seiten bidirektional (Diagnosegruppe <-> LHB <-> HPNR <-> Vergleich/Blanko).
  * Veraltete HPNR-Einträge werden nicht aus Diagnosegruppen heraus verlinkt.
  */
@@ -1821,6 +2083,7 @@ function extrahiereFensterZeilen(fensterListe) {
  * @param {any} [rohdaten.anlage3]
  * @param {any} [rohdaten.massnahmen]
  * @param {any} [rohdaten.heilmrlAllgemein]
+ * @param {any} [rohdaten.telemedizin]
  * @param {any} [rohdaten.regelwerk]
  * @param {Record<string, string> | Map<string, string> | null} [rohdaten.icd10Titel]
  * @param {{ heute: string, gestoppteFamilien?: Set<string> }} optionen
@@ -1943,6 +2206,12 @@ export function erzeugeSeitenModelle(rohdaten, { heute, gestoppteFamilien = new 
     seiten.push(...baueHeilmrlAllgemeinSeiten(heilmrlAllgemein, regelwerk));
   }
 
+  // 9. Telemedizinische Leistungen (HeilM-RL + Physio-Vertrag + Positionen aus Preisdateien)
+  const telemedizin = rohdaten?.telemedizin || null;
+  if (telemedizin && !gestoppteFamilien.has('telemedizin')) {
+    seiten.push(...baueTelemedizinSeiten(telemedizin, regelwerk, { physio, ergo, logo }, { heute }));
+  }
+
   // Stabile Sortierung: Bereich -> Familie (DG -> LHB -> HPNR) -> Priorität -> Slug
   seiten.sort((a, b) => {
     const bA = BEREICH_REIHENFOLGE.indexOf(a.kategorie);
@@ -1975,6 +2244,7 @@ export function standardQuellenPfade(rootDir = STANDARD_ROOT) {
     anlage3: join(rootDir, 'api-backend', 'billing', 'codes', 'anlage3_v22.js'),
     massnahmen: join(rootDir, 'tools', 'daten-seiten', 'daten', 'heilmrl-massnahmen.json'),
     heilmrlAllgemein: join(rootDir, 'tools', 'daten-seiten', 'daten', 'heilmrl-allgemein.json'),
+    telemedizin: join(rootDir, 'tools', 'daten-seiten', 'daten', 'telemedizin.json'),
     regelwerk: join(rootDir, 'tools', 'daten-seiten', 'daten', 'regelwerk-meta.json'),
     icd10: join(rootDir, 'wissensbank/gemeinsam/icd-10-gm/Klassifikationsdateien/icd10gm2026syst_kodes.txt'),
   };
@@ -2050,11 +2320,12 @@ export async function ladeRohdaten({ rootDir = STANDARD_ROOT, pfade = null } = {
   const anlage3 = await lade('anlage3', importFrisch);
   const massnahmen = await lade('massnahmen', leseJson);
   const heilmrlAllgemein = await lade('heilmrlAllgemein', leseJson);
+  const telemedizin = await lade('telemedizin', leseJson);
   const gesuchteIcds = Object.keys(regelwerk?.blanko_icd_korrekturen || {});
   const icd10Titel = await lade('icd10', datei => ladeIcd10TitelSelektiv(datei, gesuchteIcds));
 
   return {
-    rohdaten: { diagnosegruppen, katalog, podologie, physio, logo, ergo, anlage3, massnahmen, heilmrlAllgemein, regelwerk, icd10Titel, unlesbareQuellen },
+    rohdaten: { diagnosegruppen, katalog, podologie, physio, logo, ergo, anlage3, massnahmen, heilmrlAllgemein, telemedizin, regelwerk, icd10Titel, unlesbareQuellen },
     pfade: quellen,
   };
 }

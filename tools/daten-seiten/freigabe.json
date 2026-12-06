@@ -62,7 +62,7 @@
     "ergotherapie/diagnosegruppe-sb3": "2026-12-05"
   },
   "quellen_hashes": {
-    "regelwerk": "b50c4e528b05346072d6d7f370e4eabbcde0faffef78cb31336cf0a0e7bd2fd9",
+    "regelwerk": "116ae3082a3ed83997319acb53774ac96424d7bc4c763500bf512c88fd6e56a4",
     "diagnosegruppen": "e7801cbed0cdbcfd798f70f63cf5c11b9e6c8f0ab4544c6727a457d677fc4330",
     "wissensbank/gemeinsam/heilmittel-richtlinie/HeilM-RL_2025-05-15_iK-2025-08-05.txt": "773d031b014e893ffd0cd65eb8786c6bcc4fd7cedec59ee894d379621b99b308",
     "api-backend/ai/validators/diagnosegruppen.json": "807bf63d954c495f149df3448b1549edd6bc989764397f17caa6642b80d38b07",
@@ -75,7 +75,8 @@
     "anlage3": "9f75b00bc1f7a0fee14f67b6424bb379391932a0baea53f708dcabd1d059a3c3",
     "hpnr_ergo": "bf37a024b530606030c261388540930da6d7456bae7e523034d84e6dbe426370",
     "massnahmen": "ded6204267ae758aa76105dcc2137a0cc42e8fa97a940902d62175496219815b",
-    "heilmrl_allgemein": "7ee7384811a34a57891fe967b58ffee9e4eb25b83ae36eb50b90ac751a7e8171"
+    "heilmrl_allgemein": "7ee7384811a34a57891fe967b58ffee9e4eb25b83ae36eb50b90ac751a7e8171",
+    "telemedizin": "beabcc9f0e7620a87bc300f0fa485fd5f28a8cdaa0d030e102b8185107ef1ec8"
   },
   "seiten_meta": {
     "podologie/diagnosegruppe-df": {

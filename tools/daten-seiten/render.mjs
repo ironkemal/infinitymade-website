@@ -534,6 +534,7 @@ const FAMILIEN_UEBERSCHRIFTEN = Object.freeze({
   vergleich: 'Bereichsübergreifende Übersichten',
   blanko: 'Blankoverordnung',
   schluessel: '§ 302 SGB V – Schlüsselverzeichnisse (Anlage 3 TP5)',
+  telemedizin: 'Telemedizinische Leistungen (Videotherapie)',
 });
 
 /**

@@ -81,6 +81,10 @@
       "titel": "Vertrag nach § 125a SGB V über die Heilmittelversorgung mit erweiterter Versorgungsverantwortung der Physiotherapie und deren Vergütung",
       "gueltig_ab": "2024-11-01",
       "link": "https://www.gkv-heilmittel.de/media/dokumente/heilmittel_vertraege/vertraege_physiotherapie/anlagen_blanko_1/20240830_Vertrag_nach__125a_SGB_V_Physiotherapie.pdf"
+    },
+    "physio_vertrag": {
+      "volltext": "Vertrag nach § 125 Abs. 1 SGB V über die Versorgung mit Leistungen der Physiotherapie und deren Vergütung (GKV-Spitzenverband und Physiotherapie-Verbände), Lesefassung nach der Ergänzungsvereinbarung vom 04.04.2022",
+      "link": "https://www.gkv-spitzenverband.de/media/dokumente/krankenversicherung/ambulante-leistungen/heilmittel/vertraege-125abs1/physiotherapie/20220331-vertrag-lesefassung-stand-04-04-2022-telemedizinische-leistungen-physiotherapie.pdf"
     }
   }
 }

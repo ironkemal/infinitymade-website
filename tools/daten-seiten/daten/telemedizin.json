@@ -1,0 +1,304 @@
+{
+  "_meta": {
+    "abgleich_am": "2026-12-06",
+    "quelle": "Heilmittel-Richtlinie (HeilM-RL)",
+    "stand": "2025-05-15",
+    "gueltig_ab": "2025-08-05",
+    "link": "https://www.g-ba.de/richtlinien/12/",
+    "quelldateien": [
+      "wissensbank/gemeinsam/heilmittel-richtlinie/HeilM-RL_2025-05-15_iK-2025-08-05.txt",
+      "wissensbank/physiotherapie/20220331_Vertrag__Lesefassung_Stand_04.04.2022_telemedizinische_Leistungen_Physiotherapie.txt"
+    ]
+  },
+  "allgemein": {
+    "slug": "allgemein/heilmittel-telemedizin",
+    "titel": "Heilmittel per Video (Telemedizin): Wann laut HeilM-RL zulässig?",
+    "h1": "Wann darf ein Heilmittel laut HeilM-RL als telemedizinische Leistung (Video) erbracht werden?",
+    "beschreibung": "Wann Heilmittel laut HeilM-RL (§§ 6 Abs. 4, 11 Abs. 3, 16 Abs. 8, 16b) als Video-Behandlung erbracht werden dürfen – Voraussetzungen im Überblick.",
+    "tldr": "Nach § 11 Abs. 3 und § 16b Abs. 1 HeilM-RL können Heilmittel anstelle eines unmittelbar persönlichen Kontaktes nach Maßgabe der Verträge gemäß § 125 SGB V als synchrone telemedizinische Leistung – vorrangig per Videoübertragung in Echtzeit – erbracht werden; aufgezeichnete Videofilme oder digitale Gesundheitsanwendungen (DiGA) sind keine Behandlung im Sinne der Richtlinie. Der unmittelbar persönliche Kontakt ist derzeit etablierter fachlicher Standard und hat Vorrang, sofern das Therapieziel aus therapeutischer und medizinischer Sicht nicht in gleichem Maße wie bei einer Präsenztherapie erreicht werden kann (§ 16b Abs. 3). Die Entscheidung wird für jede Patientin und jeden Patienten im Einzelfall gemeinsam mit der Therapeutin oder dem Therapeuten getroffen, vorbehaltlich eines Ausschlusses durch die Verordnerin oder den Verordner (§ 6 Abs. 4, § 16b Abs. 2); die erste Behandlung im jeweiligen Verordnungsfall sowie regelmäßige Verlaufskontrollen müssen im unmittelbar persönlichen Kontakt stattfinden (§ 16b Abs. 3) (Kurzfassung in eigenen Worten; maßgeblich ist ausschließlich das Originaldokument).",
+    "tabelle_caption": "Voraussetzungen telemedizinischer Leistungen laut Heilmittel-Richtlinie (Kurzfassung)",
+    "tabelle_hinweis": "Kurzfassung in eigenen Worten. Maßgeblich ist ausschließlich das Originaldokument der Heilmittel-Richtlinie (HeilM-RL).",
+    "punkte": [
+      {
+        "thema": "Begriff und Echtzeit-Kommunikation",
+        "inhalt": "Telemedizinische Leistungen sind nach der Richtlinie eine synchrone Kommunikation zwischen Heilmittelerbringerin oder Heilmittelerbringer und Patientin oder Patient, vorrangig im Wege einer Onlinebehandlung per Videoübertragung in Echtzeit. Insbesondere aufgezeichnete Videofilme oder digitale Gesundheitsanwendungen (DiGA) stellen keine Behandlung im Sinne der HeilM-RL dar (Kurzfassung).",
+        "fundstelle": "§ 16b Abs. 1 HeilM-RL; § 11 Abs. 3 HeilM-RL",
+        "quelle_zeilen": "539-540, 780-785"
+      },
+      {
+        "thema": "Maßgabe der Verträge nach § 125 SGB V",
+        "inhalt": "Die Erbringung von Heilmitteln als telemedizinische Leistung in Echtzeit erfolgt nach Maßgabe der jeweiligen Verträge gemäß § 125 SGB V (Kurzfassung).",
+        "fundstelle": "§ 11 Abs. 3 HeilM-RL; § 16b Abs. 2 Satz 1 HeilM-RL",
+        "quelle_zeilen": "539-540, 786-788"
+      },
+      {
+        "thema": "Gemeinsame Einzelfallentscheidung und Hinweispflicht",
+        "inhalt": "Die Entscheidung über eine telemedizinische Versorgung trifft die Patientin oder der Patient gemeinsam mit der Therapeutin oder dem Therapeuten im Einzelfall für jede Patientin oder jeden Patienten, vorbehaltlich eines Ausschlusses gemäß § 6 Abs. 4. Die Therapeutin oder der Therapeut muss auf die Möglichkeit einer Behandlung im unmittelbar persönlichen Kontakt hinweisen (Kurzfassung).",
+        "fundstelle": "§ 16b Abs. 2 HeilM-RL",
+        "quelle_zeilen": "786-792"
+      },
+      {
+        "thema": "Vorrang des unmittelbar persönlichen Kontakts",
+        "inhalt": "Die Erbringung im unmittelbar persönlichen Kontakt ist derzeit etablierter fachlicher Standard und hat Vorrang vor einer telemedizinischen Leistung, sofern das Therapieziel aus therapeutischer und medizinischer Sicht nicht in gleichem Maße wie bei einer Präsenztherapie erreicht werden kann (Kurzfassung).",
+        "fundstelle": "§ 16b Abs. 3 Satz 1–2 HeilM-RL",
+        "quelle_zeilen": "793-796"
+      },
+      {
+        "thema": "Erste Behandlung und regelmäßige Verlaufskontrollen in Präsenz",
+        "inhalt": "Die erste Behandlung im jeweiligen Verordnungsfall hat im unmittelbar persönlichen Kontakt stattzufinden. Zudem müssen im Rahmen der Behandlung regelmäßig Verlaufskontrollen im unmittelbar persönlichen Kontakt erfolgen (Kurzfassung).",
+        "fundstelle": "§ 16b Abs. 3 Satz 3–4 HeilM-RL",
+        "quelle_zeilen": "797-799"
+      },
+      {
+        "thema": "Ausschluss durch die Verordnerin oder den Verordner",
+        "inhalt": "Liegt aus Sicht der Verordnerin oder des Verordners ein wichtiger Grund vor, der gegen eine telemedizinische Durchführung spricht, ist diese auf dem Verordnungsvordruck im Feld gemäß § 13 Abs. 2 Satz 3 Buchst. m auszuschließen (Kurzfassung).",
+        "fundstelle": "§ 6 Abs. 4 HeilM-RL; § 13 Abs. 2 Satz 3 Buchst. m HeilM-RL",
+        "quelle_zeilen": "363-367, 640"
+      },
+      {
+        "thema": "Nachträgliche Änderung eines Telemedizin-Ausschlusses",
+        "inhalt": "Ergibt sich im Verlauf der Behandlung, dass trotz eines Ausschlusses nach § 6 Abs. 4 einzelne Therapieeinheiten zum Erreichen der Therapieziele auch telemedizinisch erbracht werden können, ist dies nach Zustimmung der oder des Versicherten und nur im Einvernehmen mit der Verordnerin oder dem Verordner ohne erneute Unterschrift möglich; die einvernehmliche Änderung ist auf dem Verordnungsvordruck zu dokumentieren (Kurzfassung).",
+        "fundstelle": "§ 16 Abs. 8 HeilM-RL; Anlage 3 Buchst. m HeilM-RL",
+        "quelle_zeilen": "730-735, 2378-2379"
+      },
+      {
+        "thema": "Fortsetzung in Präsenz bei fehlender Sachgerechtigkeit oder Ablehnung",
+        "inhalt": "Kann die Behandlung als telemedizinische Leistung nicht sachgerecht erfolgen oder entscheidet sich die Patientin, der Patient, die Verordnerin oder der Verordner gegen eine weitere telemedizinische Leistungserbringung, muss die Behandlung im unmittelbar persönlichen Kontakt fortgesetzt werden (Kurzfassung).",
+        "fundstelle": "§ 16b Abs. 4 HeilM-RL",
+        "quelle_zeilen": "800-803"
+      }
+    ],
+    "hinweise_listen": [
+      {
+        "titel": "Einordnung nach Fachbereichen (Kurzfassung)",
+        "eintraege": [
+          "Konkrete zulässige Leistungen und vertragliche Einzelheiten richten sich nach den jeweiligen Verträgen gemäß § 125 SGB V (§ 11 Abs. 3, § 16b Abs. 2 Satz 1 HeilM-RL).",
+          "Die vertraglichen Grundsätze für die Physiotherapie sowie die in den Vergütungslisten ausgewiesenen telemedizinischen Positionsnummern (Physiotherapie, Ergotherapie, Logopädie) sind auf den verlinkten Fachbereichsseiten dargestellt."
+        ]
+      }
+    ],
+    "faq": [
+      {
+        "frage": "Wann darf ein Heilmittel laut HeilM-RL als telemedizinische Leistung (Video) erbracht werden?",
+        "antwort": "Nach § 11 Abs. 3 und § 16b HeilM-RL ist dies nur nach Maßgabe der Verträge gemäß § 125 SGB V, auf Basis einer gemeinsamen Einzelfallentscheidung von Patientin/Patient und Therapeutin/Therapeut, vorbehaltlich eines Ausschlusses auf der Verordnung (§ 6 Abs. 4; Ausnahme nach § 16 Abs. 8: im Laufe der Behandlung können einzelne Therapieeinheiten zum Erreichen der Therapieziele nach Zustimmung der versicherten Person und nur im Einvernehmen mit der Verordnerin oder dem Verordner telemedizinisch erbracht werden) und nur dann zulässig, wenn das Therapieziel aus therapeutischer und medizinischer Sicht in gleichem Maße wie bei einer Präsenztherapie erreicht werden kann; die erste Behandlung im jeweiligen Verordnungsfall sowie regelmäßige Verlaufskontrollen müssen im unmittelbar persönlichen Kontakt erfolgen (Kurzfassung)."
+      },
+      {
+        "frage": "Gelten aufgezeichnete Videos oder DiGA als telemedizinische Heilmittelbehandlung?",
+        "antwort": "Nein. Nach § 16b Abs. 1 HeilM-RL setzt die telemedizinische Leistung eine synchrone Kommunikation voraus, vorrangig per Videoübertragung in Echtzeit; insbesondere aufgezeichnete Videofilme oder digitale Gesundheitsanwendungen (DiGA) stellen keine Behandlung im Sinne der HeilM-RL dar (Kurzfassung)."
+      },
+      {
+        "frage": "Muss der erste Termin einer Verordnung in Präsenz stattfinden?",
+        "antwort": "Ja. Gemäß § 16b Abs. 3 Satz 3–4 HeilM-RL hat die erste Behandlung im jeweiligen Verordnungsfall im unmittelbar persönlichen Kontakt stattzufinden, und während der Behandlung müssen regelmäßig Verlaufskontrollen im unmittelbar persönlichen Kontakt erfolgen (Kurzfassung)."
+      },
+      {
+        "frage": "Was gilt, wenn die Verordnerin oder der Verordner Telemedizin auf dem Rezept ausgeschlossen hat?",
+        "antwort": "Liegt aus Sicht der Verordnerin oder des Verordners ein wichtiger Grund gegen eine telemedizinische Behandlung vor, ist dies nach § 6 Abs. 4 auf dem Vordruck (§ 13 Abs. 2 Satz 3 Buchst. m) auszuschließen. Zeigt sich später, dass einzelne Einheiten zum Erreichen der Therapieziele dennoch telemedizinisch erbracht werden können, ist dies nur nach Zustimmung der oder des Versicherten und im Einvernehmen mit der Verordnerin oder dem Verordner möglich und auf dem Vordruck zu dokumentieren (§ 16 Abs. 8, Anlage 3 Buchst. m HeilM-RL; Kurzfassung)."
+      },
+      {
+        "frage": "Wann muss eine begonnene Videobehandlung in Präsenz fortgesetzt werden?",
+        "antwort": "Kann die Behandlung telemedizinisch nicht sachgerecht erfolgen oder entscheidet sich die Patientin, der Patient, die Verordnerin oder der Verordner gegen eine weitere telemedizinische Erbringung, muss die Behandlung gemäß § 16b Abs. 4 HeilM-RL im unmittelbar persönlichen Kontakt fortgesetzt werden (Kurzfassung)."
+      }
+    ],
+    "quelle_zeilen": "363-367, 539-540, 640, 730-735, 778-803, 2378-2379"
+  },
+  "bereiche": {
+    "physio": {
+      "slug": "physiotherapie/telemedizin",
+      "titel": "Telemedizin in der Physiotherapie: Positionen & Vertragsgrundsätze",
+      "h1": "Telemedizinische Leistungen (Videotherapie) in der Physiotherapie",
+      "beschreibung": "Telemedizinische Positionsnummern der Physiotherapie sowie Grundsätze zur Videotherapie nach § 7a Vertrag § 125 Abs. 1 SGB V (Kurzfassung).",
+      "tldr": "In der Physiotherapie sind sechs Maßnahmen als telemedizinische Leistungen („Videotherapie“) vorgesehen; sie werden im § 125-Vertrag jeweils nur bis zu festgelegten Höchstgrenzen (teils Anteil der Verordnung, teils feste Zahl von Einheiten) zugelassen. Voraussetzung sind unter anderem die Regeln der HeilM-RL (§ 16b, insbesondere erste Behandlung im jeweiligen Verordnungsfall und regelmäßige Verlaufskontrollen in Präsenz, vorbehaltlich eines Ausschlusses nach § 6 Abs. 4 – wobei nach § 16 Abs. 8 im Laufe der Behandlung einzelne Therapieeinheiten zum Erreichen der Therapieziele nach Zustimmung der versicherten Person und nur im Einvernehmen mit der Verordnerin oder dem Verordner dennoch möglich sind) sowie nach § 7a des Physiotherapie-Vertrags eine Abgabe aus zugelassenen Praxisräumen, eine schriftlich vereinbarte Einwilligung nach Aufklärung und geeignete Rahmenbedingungen bei der oder dem Versicherten; die Annahme der Verordnung darf nicht von einer Videobehandlung abhängig gemacht werden (das Angebot ist freiwillig; Ablehnung durch Praxis und versicherte Person ist jederzeit möglich, dann erfolgt Präsenztherapie, und nur die versicherte Person kann nach Beginn der Behandlungsserie ihre Einwilligung widerrufen) (Kurzfassung in eigenen Worten; maßgeblich sind ausschließlich die Originaldokumente).",
+      "positionen_caption": "Telemedizinische Positionsnummern in der Physiotherapie (ohne Preisangaben)",
+      "positionen_hinweis": "Die Positionsnummern sind aus der hinterlegten Vergütungsliste (Anlage 2, Abrechnungscode 22 mit Ziffer 2 statt Platzhalter X) ermittelt. Preise und Zuzahlungen sind bewusst nicht hier aufgeführt, sondern auf den jeweils verlinkten Positionsnummer-Seiten.",
+      "tabelle_caption": "Grundsätze der Videotherapie im Physiotherapie-Vertrag (Kurzfassung in eigenen Worten)",
+      "tabelle_hinweis": "Kurzfassung in eigenen Worten auf Basis von § 7a und weiteren Regelungen des Physiotherapie-Vertrags. Maßgeblich ist ausschließlich das Originaldokument.",
+      "punkte": [
+        {
+          "thema": "Begriffsverständnis „Videotherapie“ und Medienkompetenz",
+          "inhalt": "Der Vertrag verweist für den Begriff der telemedizinischen Leistung auf § 16b Abs. 1 HeilM-RL (bzw. § 15a Abs. 1 HeilM-RL ZÄ), bezeichnet diese Form durchgehend als Videotherapie und umschreibt Medienkompetenz als Befähigung, Medienkanäle und ihre Inhalte kompetent und kritisch zu nutzen (Kurzfassung).",
+          "fundstelle": "Begriffsbestimmungen, Vertrag nach § 125 Abs. 1 SGB V Physiotherapie (Lesefassung Stand 04.04.2022)",
+          "quelle_zeilen": "117-124"
+        },
+        {
+          "thema": "Freiwilliges Angebot und kein Annahmezwang per Video",
+          "inhalt": "Zugelassene Praxen können neben der Präsenztherapie auch Videotherapie anbieten; die Annahme einer Verordnung darf jedoch nicht davon abhängig gemacht werden, dass die Behandlung telemedizinisch erfolgt (Kurzfassung).",
+          "fundstelle": "§ 7a Abs. 1 und 3 Vertrag nach § 125 Abs. 1 SGB V Physiotherapie (Lesefassung Stand 04.04.2022)",
+          "quelle_zeilen": "547-556"
+        },
+        {
+          "thema": "Abgabe aus zugelassenen Praxisräumen und zulässige Orte",
+          "inhalt": "Therapeutinnen und Therapeuten müssen telemedizinische Leistungen in den nach § 124 SGB V zugelassenen Praxisräumen abgeben; grundsätzlich gelten zudem die Ortsregeln des § 11 HeilM-RL bzw. § 9 HeilM-RL ZÄ (Kurzfassung).",
+          "fundstelle": "§ 7a Abs. 2, § 3 Abs. 5 Vertrag nach § 125 Abs. 1 SGB V Physiotherapie (Lesefassung Stand 04.04.2022)",
+          "quelle_zeilen": "254-260, 551-552"
+        },
+        {
+          "thema": "Leistungsbeschreibung und Verlaufskontrollen",
+          "inhalt": "Videotherapie muss wie Präsenzbehandlung der Leistungsbeschreibung (Anlage 1) entsprechen; die nach HeilM-RL erforderlichen Verlaufskontrollen sind Bestandteil der in § 7a Abs. 5 genannten Leistungen gemäß Anlage 1 (Kurzfassung).",
+          "fundstelle": "§ 7a Abs. 4 Vertrag nach § 125 Abs. 1 SGB V Physiotherapie (Lesefassung Stand 04.04.2022)",
+          "quelle_zeilen": "558-561"
+        },
+        {
+          "thema": "Zulässige Maßnahmen und Höchstgrenzen (teils Anteil der Verordnung, teils feste Zahl von Einheiten) je Verordnung",
+          "inhalt": "Telemedizinisch abrechenbar sind ausschließlich sechs definierte Maßnahmen mit Höchstgrenzen (teils Anteil der Verordnung, teils feste Zahl von Einheiten): Allgemeine Krankengymnastik Einzelbehandlung, Allgemeine Krankengymnastik Gruppenbehandlung (2–5 Personen) sowie KG-Muko jeweils höchstens bis zur Hälfte der verordneten Einheiten; KG-ZNS-Kinder nach Bobath sowie KG-ZNS-Erwachsene nach Bobath jeweils höchstens bis zu 3 Einheiten (insbesondere zur Anleitung von Bezugspersonen); Manuelle Therapie Einzelbehandlung höchstens bis zu 1 Einheit (Kurzfassung).",
+          "fundstelle": "§ 7a Abs. 5 Buchst. a–f Vertrag nach § 125 Abs. 1 SGB V Physiotherapie (Lesefassung Stand 04.04.2022)",
+          "quelle_zeilen": "563-592"
+        },
+        {
+          "thema": "Aufklärung, schriftliche Einwilligung, Ablehnung und Widerruf",
+          "inhalt": "Videotherapie ist nur im gegenseitigen Einverständnis nach erfolgter Aufklärung und schriftlicher Vereinbarung zulässig. Sowohl die Praxis als auch die versicherte Person können die Videobehandlung jederzeit ablehnen (dann erfolgt Präsenztherapie); eine erteilte Einwilligung kann im laufenden Behandlungsverlauf widerrufen werden (Kurzfassung).",
+          "fundstelle": "§ 7a Abs. 6 Vertrag nach § 125 Abs. 1 SGB V Physiotherapie (Lesefassung Stand 04.04.2022)",
+          "quelle_zeilen": "594-601"
+        },
+        {
+          "thema": "Fortführung in Präsenz und Therapeutenkontinuität",
+          "inhalt": "Die Behandlung muss auch im unmittelbar persönlichen Kontakt in den zugelassenen Praxisräumen durchgeführt beziehungsweise fortgeführt werden können; grundsätzlich soll dies durch dieselbe Person geschehen, die zuvor per Video behandelt hat (Kurzfassung).",
+          "fundstelle": "§ 7a Abs. 7 Vertrag nach § 125 Abs. 1 SGB V Physiotherapie (Lesefassung Stand 04.04.2022)",
+          "quelle_zeilen": "603-608"
+        },
+        {
+          "thema": "Voraussetzungen auf Seite der Versicherten",
+          "inhalt": "Erforderlich sind körperliche und psychische Eignung, ausreichende Medienkompetenz, eine störungsfreie und geschützte Umgebung mit angemessener Privatsphäre sowie eine stabile Internetverbindung. Abweichend können Behandlungen nach § 11 Abs. 2 HeilM-RL sowie bei hilfs- oder pflegebedürftigen Personen per Video stattfinden, wenn währenddessen eine Betreuungsperson im selben Raum anwesend oder eine persönliche Ansprechperson der Praxis vorab benannt und während der Behandlung erreichbar ist (Kurzfassung).",
+          "fundstelle": "§ 7a Abs. 8 Vertrag nach § 125 Abs. 1 SGB V Physiotherapie (Lesefassung Stand 04.04.2022)",
+          "quelle_zeilen": "610-620"
+        },
+        {
+          "thema": "Empfangsbestätigung, Archivierung und „TM“-Vermerk",
+          "inhalt": "Die versicherte Person bestätigt die Videoleistung nach der Behandlung digital oder per Fax (ggf. per PDF-Nachweis des Videodienstes oder im Einzelfall per Verbindungsnachweis mit Dauer und Datum; bei Vertretung oder Kindern unter 10 Jahren greift § 5 Abs. 2 und 4) oder unterschreibt nachträglich bei einem Präsenztermin auf der Verordnung; die Bestätigung ist in der Patientenakte zu archivieren und der Krankenkasse auf Anforderung vorzulegen. Auf der Rückseite der Verordnung trägt die Praxis am Behandlungstag im Unterschriftsfeld „TM“ ein (Kurzfassung).",
+          "fundstelle": "§ 7a Abs. 9 Vertrag nach § 125 Abs. 1 SGB V Physiotherapie (Lesefassung Stand 04.04.2022)",
+          "quelle_zeilen": "622-643"
+        }
+      ],
+      "hinweise_listen": [
+        {
+          "titel": "Weiterführende Quelle zu technischen Voraussetzungen",
+          "eintraege": [
+            "„Technische Voraussetzungen für die Erbringung telemedizinischer Leistungen gemäß § 125 Absatz 2a Nr. 2 SGB V (Anlage 8)“ — genannt als Bestandteil des Vertrags in § 1 Abs. 2 Buchst. h Vertrag nach § 125 Abs. 1 SGB V Physiotherapie (Lesefassung Stand 04.04.2022). Inhalte aus Anlage 8 werden hier nicht wiedergegeben."
+          ]
+        }
+      ],
+      "faq": [
+        {
+          "frage": "Welche physiotherapeutischen Maßnahmen dürfen telemedizinisch erbracht werden und bis zu welchem Umfang?",
+          "antwort": "Nach § 7a Abs. 5 Buchst. a–f Vertrag nach § 125 Abs. 1 SGB V Physiotherapie (Lesefassung Stand 04.04.2022) nur sechs Maßnahmen: Allgemeine Krankengymnastik Einzel, Allgemeine Krankengymnastik Gruppe (2–5 Personen) und KG-Muko jeweils bis zur Hälfte der verordneten Einheiten; KG-ZNS-Kinder und KG-ZNS-Erwachsene nach Bobath jeweils bis zu 3 Einheiten (insbesondere zur Anleitung von Bezugspersonen); Manuelle Therapie Einzel bis zu 1 Einheit (Kurzfassung)."
+        },
+        {
+          "frage": "Darf eine Praxis die Annahme einer Physiotherapie-Verordnung von einer Videobehandlung abhängig machen?",
+          "antwort": "Nein. Nach § 7a Abs. 3 Vertrag nach § 125 Abs. 1 SGB V Physiotherapie (Lesefassung Stand 04.04.2022) darf die telemedizinische Erbringung keine Voraussetzung für die Annahme der Verordnung sein. Zudem können sowohl Praxis als auch versicherte Person die Videotherapie jederzeit ablehnen (dann erfolgt Präsenztherapie); hat die Behandlungsserie per Video bereits begonnen, kann nur die versicherte Person im Laufe der weiteren Behandlungsserie ihre Einwilligung widerrufen (§ 7a Abs. 6; Kurzfassung)."
+        },
+        {
+          "frage": "Wie wird eine telemedizinische Physiotherapie-Einheit auf der Verordnung dokumentiert?",
+          "antwort": "Am Behandlungstag trägt die Therapeutin oder der Therapeut auf der Rückseite der Verordnung im Unterschriftsfeld „TM“ ein; die Bestätigung durch die versicherte Person erfolgt nach der Sitzung digital oder per Fax oder nachträglich bei einem Präsenztermin auf der Verordnung und wird in der Patientenakte archiviert (§ 7a Abs. 9 Vertrag nach § 125 Abs. 1 SGB V Physiotherapie (Lesefassung Stand 04.04.2022); Kurzfassung)."
+        },
+        {
+          "frage": "Wo sind die technischen Anforderungen an die Videotherapie in der Physiotherapie geregelt?",
+          "antwort": "Der Vertrag verweist hierzu in § 1 Abs. 2 Buchst. h auf die Anlage „Technische Voraussetzungen für die Erbringung telemedizinischer Leistungen gemäß § 125 Absatz 2a Nr. 2 SGB V (Anlage 8)“ (§ 1 Abs. 2 Buchst. h Vertrag nach § 125 Abs. 1 SGB V Physiotherapie (Lesefassung Stand 04.04.2022)). Inhalte der Anlage 8 werden auf dieser Seite nicht dargestellt."
+        }
+      ],
+      "quelle_zeilen": "117-124, 141-142, 254-260, 546-643"
+    },
+    "ergo": {
+      "slug": "ergotherapie/telemedizin",
+      "titel": "Telemedizin in der Ergotherapie: Positionen & HeilM-RL-Rahmen",
+      "h1": "Telemedizinische Leistungen (Video) in der Ergotherapie",
+      "beschreibung": "Telemedizinische Positionsnummern der Ergotherapie aus Anlage 2 sowie rechtlicher Rahmen der Heilmittel-Richtlinie (Kurzfassung).",
+      "tldr": "Die hinterlegte Vergütungsliste für die Ergotherapie (Anlage 2, Abschnitt A) weist eigenständige telemedizinische Positionsnummern für Einzelbehandlungen, Integrationsberatungen, Parallel- und Gruppenbehandlungen aus. Für die Zulässigkeit gelten zunächst die allgemeinen Voraussetzungen der Heilmittel-Richtlinie (§§ 6 Abs. 4, 11 Abs. 3, 16 Abs. 8 und 16b HeilM-RL), insbesondere der Vorrang des unmittelbar persönlichen Kontakts als derzeit etablierter fachlicher Standard, sofern das Therapieziel aus therapeutischer und medizinischer Sicht nicht in gleichem Maße wie bei einer Präsenztherapie erreicht werden kann, die erste Behandlung im jeweiligen Verordnungsfall sowie regelmäßige Verlaufskontrollen im unmittelbar persönlichen Kontakt und die Erbringung nach Maßgabe des Vertrags nach § 125 SGB V. Da der Ergotherapie-Rahmenvertrag nach § 125 Abs. 1 SGB V hier nicht als geprüfte Textquelle vorliegt, werden zu dessen spezifischen Vertragsregeln (z. B. Quoten oder Nachweispflichten) keine Aussagen getroffen (Kurzfassung in eigenen Worten).",
+      "positionen_caption": "Telemedizinische Positionsnummern in der Ergotherapie (ohne Preisangaben)",
+      "positionen_hinweis": "Die Positionsnummern sind direkt aus der hinterlegten Vergütungsliste (Anlage 2 Abschnitt A Ergotherapie) ermittelt. Preise und Zuzahlungen sind bewusst nicht hier aufgeführt, sondern auf den jeweils verlinkten Positionsnummer-Seiten.",
+      "tabelle_caption": "Rahmen nach HeilM-RL und Positionsliste (Kurzfassung)",
+      "tabelle_hinweis": "Es werden ausschließlich die vorliegenden Quellen (HeilM-RL und Vergütungsliste Anlage 2) zusammengefasst; der Ergotherapie-Rahmenvertrag nach § 125 Abs. 1 SGB V liegt hier nicht vor.",
+      "punkte": [
+        {
+          "thema": "HeilM-RL-Voraussetzungen für Video-Leistungen",
+          "inhalt": "Heilmittel können nach Maßgabe der Verträge gemäß § 125 SGB V synchron – vorrangig per Videoübertragung in Echtzeit – erbracht werden. Der unmittelbar persönliche Kontakt ist derzeit etablierter fachlicher Standard und hat Vorrang, sofern das Therapieziel aus therapeutischer und medizinischer Sicht nicht in gleichem Maße wie bei einer Präsenztherapie erreicht werden kann; die erste Behandlung im jeweiligen Verordnungsfall und regelmäßige Verlaufskontrollen müssen im unmittelbar persönlichen Kontakt erfolgen (Kurzfassung).",
+          "fundstelle": "§ 11 Abs. 3, § 16b Abs. 1 und 3 HeilM-RL",
+          "quelle_zeilen": "539-540, 779-785, 793-799"
+        },
+        {
+          "thema": "Ausschluss auf dem Verordnungsvordruck",
+          "inhalt": "Schließt die Verordnerin oder der Verordner Telemedizin aus wichtigem Grund auf dem Vordruck aus, bleibt eine telemedizinische Erbringung einzelner Therapieeinheiten im Laufe der Behandlung zum Erreichen der Therapieziele nur nach Zustimmung der oder des Versicherten, im Einvernehmen mit der Verordnerin oder dem Verordner und mit Dokumentation auf der Verordnung zulässig (Kurzfassung).",
+          "fundstelle": "§ 6 Abs. 4, § 16 Abs. 8, Anlage 3 Buchst. m HeilM-RL",
+          "quelle_zeilen": "363-367, 730-735, 2378-2379"
+        },
+        {
+          "thema": "Ausgewiesene Positionsnummern (Anlage 2 Ergotherapie)",
+          "inhalt": "Die Vergütungsliste weist für die Ergotherapie eigenständige telemedizinische Positionsnummern aus (siehe Positionstabelle ohne Preisangaben; Preise finden sich auf den jeweils verlinkten Positionsnummer-Seiten) (Kurzfassung).",
+          "fundstelle": "Anlage 2 Abschnitt A zum Vertrag nach § 125 Abs. 1 SGB V Ergotherapie",
+          "quelle_zeilen": ""
+        },
+        {
+          "thema": "Vertragsregeln des § 125-SGB-V-Rahmenvertrags",
+          "inhalt": "Der Hauptvertrag Ergotherapie nach § 125 Abs. 1 SGB V (einschließlich möglicher vertraglicher Vorgaben zu Quoten, Dokumentation oder technischen Voraussetzungen) liegt hier nicht vor; zu solchen vertraglichen Einzelheiten werden daher keine Behauptungen aufgestellt.",
+          "fundstelle": "§ 11 Abs. 3, § 16b Abs. 2 Satz 1 HeilM-RL (Verweis auf Verträge nach § 125 SGB V)",
+          "quelle_zeilen": "539-540, 786-788"
+        }
+      ],
+      "faq": [
+        {
+          "frage": "Wo sind Vergütung und Zuzahlung der telemedizinischen Ergo-Positionen zu finden?",
+          "antwort": "Auf dieser Übersichtsseite werden bewusst keine Preise oder Zuzahlungen ausgewiesen. Die Beträge sind jeweils auf den verlinkten Positionsnummer-Seiten dargestellt; maßgeblich ist ausschließlich Anlage 2 zum Vertrag nach § 125 Abs. 1 SGB V Ergotherapie."
+        },
+        {
+          "frage": "Welche Voraussetzungen nennt die HeilM-RL für Ergotherapie per Video?",
+          "antwort": "Nach §§ 11 Abs. 3 und 16b HeilM-RL sind die Erbringung nach Maßgabe der Verträge gemäß § 125 SGB V, eine synchrone Kommunikation – vorrangig per Videoübertragung in Echtzeit –, eine gemeinsame Einzelfallentscheidung mit der Patientin oder dem Patienten, das aus therapeutischer und medizinischer Sicht in gleichem Maße wie bei einer Präsenztherapie erreichbare Therapieziel sowie kein Ausschluss nach § 6 Abs. 4 erforderlich (Ausnahme nach § 16 Abs. 8: im Laufe der Behandlung können einzelne Therapieeinheiten zum Erreichen der Therapieziele nach Zustimmung der versicherten Person und nur im Einvernehmen mit der Verordnerin oder dem Verordner telemedizinisch erbracht werden); die erste Behandlung im jeweiligen Verordnungsfall und regelmäßige Verlaufskontrollen müssen im unmittelbar persönlichen Kontakt stattfinden (Kurzfassung)."
+        },
+        {
+          "frage": "Gelten in der Ergotherapie Quoten oder besondere Nachweispflichten für Videotherapie?",
+          "antwort": "Hierzu können an dieser Stelle keine Aussagen getroffen werden, weil der zugrunde liegende Rahmenvertrag Ergotherapie nach § 125 Abs. 1 SGB V hier nicht vorliegt. Maßgeblich sind ausschließlich die Verträge nach § 125 SGB V in Verbindung mit der HeilM-RL (§ 11 Abs. 3, § 16b Abs. 2 Satz 1 HeilM-RL)."
+        }
+      ],
+      "quelle_zeilen": "363-367, 539-540, 730-735, 778-803, 2378-2379"
+    },
+    "logo": {
+      "slug": "logopaedie/telemedizin",
+      "titel": "Telemedizin in der Logopädie: Positionen & HeilM-RL-Rahmen",
+      "h1": "Telemedizinische Leistungen (Video) in der Logopädie",
+      "beschreibung": "Telemedizinische Positionsnummern der Logopädie (Stimm-, Sprech-, Sprach- und Schlucktherapie) aus Anlage 2 sowie HeilM-RL-Rahmen (Kurzfassung).",
+      "tldr": "Die hinterlegte Vergütungsliste für die Stimm-, Sprech-, Sprach- und Schlucktherapie (Anlage 2, Abschnitt 6) führt eigenständige telemedizinische Positionsnummern für Einzel- und Gruppentherapie auf. Für die Zulässigkeit gelten die allgemeinen Vorgaben der Heilmittel-Richtlinie (§§ 6 Abs. 4, 11 Abs. 3, 16 Abs. 8 und 16b HeilM-RL), insbesondere der Vorrang des unmittelbar persönlichen Kontakts als derzeit etablierter fachlicher Standard, sofern das Therapieziel aus therapeutischer und medizinischer Sicht nicht in gleichem Maße wie bei einer Präsenztherapie erreicht werden kann, die erste Behandlung im jeweiligen Verordnungsfall sowie regelmäßige Verlaufskontrollen im unmittelbar persönlichen Kontakt und die Erbringung nach Maßgabe des Vertrags nach § 125 SGB V. Da der zugrunde liegende Rahmenvertrag nach § 125 Abs. 1 SGB V hier nicht vorliegt, werden zu dessen spezifischen Vertragsregeln keine Aussagen getroffen (Kurzfassung in eigenen Worten).",
+      "positionen_caption": "Telemedizinische Positionsnummern in der Logopädie (ohne Preisangaben)",
+      "positionen_hinweis": "Die Positionsnummern sind direkt aus der hinterlegten Vergütungsliste (Anlage 2 Abschnitt 6 Stimm-, Sprech-, Sprach- und Schlucktherapie) ermittelt. Preise und Zuzahlungen sind bewusst nicht hier aufgeführt, sondern auf den jeweils verlinkten Positionsnummer-Seiten.",
+      "tabelle_caption": "Rahmen nach HeilM-RL und Positionsliste (Kurzfassung)",
+      "tabelle_hinweis": "Es werden ausschließlich die vorliegenden Quellen (HeilM-RL und Vergütungsliste Anlage 2) zusammengefasst; der Rahmenvertrag Stimm-, Sprech-, Sprach- und Schlucktherapie nach § 125 Abs. 1 SGB V liegt hier nicht vor.",
+      "punkte": [
+        {
+          "thema": "HeilM-RL-Voraussetzungen für Video-Leistungen",
+          "inhalt": "Heilmittel können nach Maßgabe der Verträge gemäß § 125 SGB V synchron – vorrangig per Videoübertragung in Echtzeit – erbracht werden. Der unmittelbar persönliche Kontakt ist derzeit etablierter fachlicher Standard und hat Vorrang, sofern das Therapieziel aus therapeutischer und medizinischer Sicht nicht in gleichem Maße wie bei einer Präsenztherapie erreicht werden kann; die erste Behandlung im jeweiligen Verordnungsfall und regelmäßige Verlaufskontrollen müssen im unmittelbar persönlichen Kontakt erfolgen (Kurzfassung).",
+          "fundstelle": "§ 11 Abs. 3, § 16b Abs. 1 und 3 HeilM-RL",
+          "quelle_zeilen": "539-540, 779-785, 793-799"
+        },
+        {
+          "thema": "Ausschluss auf dem Verordnungsvordruck",
+          "inhalt": "Schließt die Verordnerin oder der Verordner Telemedizin aus wichtigem Grund auf dem Vordruck aus, bleibt eine telemedizinische Erbringung einzelner Therapieeinheiten im Laufe der Behandlung zum Erreichen der Therapieziele nur nach Zustimmung der oder des Versicherten, im Einvernehmen mit der Verordnerin oder dem Verordner und mit Dokumentation auf der Verordnung zulässig (Kurzfassung).",
+          "fundstelle": "§ 6 Abs. 4, § 16 Abs. 8, Anlage 3 Buchst. m HeilM-RL",
+          "quelle_zeilen": "363-367, 730-735, 2378-2379"
+        },
+        {
+          "thema": "Ausgewiesene Positionsnummern (Anlage 2 Abschnitt 6)",
+          "inhalt": "Die Vergütungsliste weist für die Stimm-, Sprech-, Sprach- und Schlucktherapie eigenständige telemedizinische Positionsnummern aus (siehe Positionstabelle ohne Preisangaben; Preise finden sich auf den jeweils verlinkten Positionsnummer-Seiten) (Kurzfassung).",
+          "fundstelle": "Anlage 2 Abschnitt 6 zum Vertrag nach § 125 Abs. 1 SGB V Stimm-, Sprech-, Sprach- und Schlucktherapie",
+          "quelle_zeilen": ""
+        },
+        {
+          "thema": "Vertragsregeln des § 125-SGB-V-Rahmenvertrags",
+          "inhalt": "Der Hauptvertrag Stimm-, Sprech-, Sprach- und Schlucktherapie nach § 125 Abs. 1 SGB V (einschließlich etwaiger vertraglicher Vorgaben zu Quoten, Dokumentation oder technischen Voraussetzungen) liegt hier nicht vor; zu solchen vertraglichen Einzelheiten werden daher keine Behauptungen aufgestellt.",
+          "fundstelle": "§ 11 Abs. 3, § 16b Abs. 2 Satz 1 HeilM-RL (Verweis auf Verträge nach § 125 SGB V)",
+          "quelle_zeilen": "539-540, 786-788"
+        }
+      ],
+      "faq": [
+        {
+          "frage": "Wo sind Vergütung und Zuzahlung der telemedizinischen Logopädie-Positionen zu finden?",
+          "antwort": "Auf dieser Übersichtsseite werden bewusst keine Preise oder Zuzahlungen ausgewiesen. Die Beträge sind jeweils auf den verlinkten Positionsnummer-Seiten dargestellt; maßgeblich ist ausschließlich Anlage 2 zum Vertrag nach § 125 Abs. 1 SGB V Stimm-, Sprech-, Sprach- und Schlucktherapie."
+        },
+        {
+          "frage": "Wann darf eine logopädische Behandlung per Video laut HeilM-RL stattfinden?",
+          "antwort": "Nach §§ 11 Abs. 3 und 16b HeilM-RL gelten insbesondere die synchrone Kommunikation – vorrangig per Videoübertragung in Echtzeit –, eine gemeinsame Einzelfallentscheidung mit der Patientin oder dem Patienten, kein Ausschluss nach § 6 Abs. 4 (Ausnahme nach § 16 Abs. 8: im Laufe der Behandlung können einzelne Therapieeinheiten zum Erreichen der Therapieziele nach Zustimmung der versicherten Person und nur im Einvernehmen mit der Verordnerin oder dem Verordner telemedizinisch erbracht werden), das aus therapeutischer und medizinischer Sicht in gleichem Maße wie bei einer Präsenztherapie erreichbare Therapieziel sowie die erste Behandlung im jeweiligen Verordnungsfall und regelmäßige Verlaufskontrollen im unmittelbar persönlichen Kontakt – jeweils nach Maßgabe des Vertrags nach § 125 SGB V (Kurzfassung)."
+        },
+        {
+          "frage": "Welche besonderen Vertragsregeln gelten im Logopädie-Rahmenvertrag?",
+          "antwort": "Zu spezifischen Vertragsregeln wie möglichen Mengenbegrenzungen, Nachweisen oder technischen Anforderungen werden hier keine Aussagen getroffen, da der Hauptvertrag Stimm-, Sprech-, Sprach- und Schlucktherapie nach § 125 Abs. 1 SGB V hier nicht vorliegt. Maßgeblich sind die Verträge nach § 125 SGB V in Verbindung mit der HeilM-RL (§ 11 Abs. 3, § 16b Abs. 2 Satz 1 HeilM-RL)."
+        }
+      ],
+      "quelle_zeilen": "363-367, 539-540, 730-735, 778-803, 2378-2379"
+    }
+  }
+}

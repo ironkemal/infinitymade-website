@@ -25,6 +25,9 @@ import {
   vergleicheStabil,
 } from './quellen.mjs';
 import * as anlage3Echt from '../../api-backend/billing/codes/anlage3_v22.js';
+import * as physioEcht from '../../api-backend/billing/codes/physio_positions.js';
+import * as ergoEcht from '../../api-backend/billing/codes/ergo_positions.js';
+import * as logoEcht from '../../api-backend/billing/codes/logo_positions.js';
 import {
   escapeHtml,
   renderBereichsHub,
@@ -487,6 +490,36 @@ function erstelleFixtureRohdaten() {
               dauer: '15-25',
               kat: 'Krankengymnastik',
             },
+            {
+              x: 'X0521',
+              label: 'KG Einzel telemedizinisch',
+              preis: 29.63,
+              zuzahlung: 2.96,
+              dauer: '15-25',
+              kat: 'Krankengymnastik',
+              telemed: true,
+            },
+          ],
+        },
+      ],
+    },
+    ergo: {
+      ERGO_PREISSTAND: '01-07-26',
+      ERGO_PREISFENSTER: [
+        {
+          gueltig_ab: '2026-07-01',
+          gueltig_bis: '9999-12-31',
+          positionen: [
+            {
+              hpnr: '54122',
+              x: 'X4122',
+              label: 'Motorisch-funktionelle Behandlung: Einzelbehandlung (45 Min, telemedizinisch)',
+              preis: 59.27,
+              zuzahlung: 5.93,
+              dauer: '45',
+              kat: 'Einzeltherapie',
+              telemed: true,
+            },
           ],
         },
       ],
@@ -506,6 +539,16 @@ function erstelleFixtureRohdaten() {
               zuzahlung: 5.71,
               dauer: '30',
               kat: 'Einzeltherapie',
+            },
+            {
+              hpnr: '33122',
+              x: 'X3122',
+              label: 'Einzeltherapie 30 Min (telemedizinisch)',
+              preis: 57.06,
+              zuzahlung: 5.71,
+              dauer: '30',
+              kat: 'Einzeltherapie',
+              telemed: true,
             },
           ],
         },
@@ -629,6 +672,94 @@ function erstelleFixtureRohdaten() {
             antwort: 'Sie benennt nicht verordnungsfähige Heilmittel und Indikationen nach § 5 HeilM-RL (Kurzfassung).',
           },
         ],
+      },
+    },
+    telemedizin: {
+      _meta: {
+        abgleich_am: '2026-12-06',
+        quelle: 'Heilmittel-Richtlinie (HeilM-RL)',
+        stand: '2025-05-15',
+        gueltig_ab: '2025-08-05',
+        link: 'https://www.g-ba.de/richtlinien/12/',
+      },
+      allgemein: {
+        slug: 'allgemein/heilmittel-telemedizin',
+        titel: 'Heilmittel per Video (Telemedizin): Wann laut HeilM-RL zulässig?',
+        h1: 'Wann darf ein Heilmittel laut HeilM-RL als telemedizinische Leistung (Video) erbracht werden?',
+        beschreibung: 'Voraussetzungen für telemedizinische Heilmittel laut HeilM-RL (Kurzfassung).',
+        tldr: 'Nach § 11 Abs. 3 und § 16b HeilM-RL sind telemedizinische Leistungen nur nach Maßgabe der § 125-Verträge und im Einzelfall zulässig (Kurzfassung).',
+        punkte: [
+          {
+            thema: 'Echtzeit-Video',
+            inhalt: 'Synchrone Kommunikation, vorrangig Video in Echtzeit; DiGA oder Videos sind keine Behandlung (Kurzfassung).',
+            fundstelle: '§ 16b Abs. 1 HeilM-RL',
+            quelle_zeilen: '780-785',
+          },
+        ],
+        faq: [
+          { frage: 'Wann darf Telemedizin erfolgen?', antwort: 'Nur im Einzelfall und vorbehaltlich § 6 Abs. 4 nach § 16b HeilM-RL (Kurzfassung).' },
+          { frage: 'Muss der erste Termin in Präsenz sein?', antwort: 'Ja, nach § 16b Abs. 3 Satz 3 HeilM-RL (Kurzfassung).' },
+          { frage: 'Zählen DiGA dazu?', antwort: 'Nein, § 16b Abs. 1 Satz 2 HeilM-RL (Kurzfassung).' },
+        ],
+      },
+      bereiche: {
+        physio: {
+          slug: 'physiotherapie/telemedizin',
+          titel: 'Telemedizin in der Physiotherapie: Positionen & Vertragsgrundsätze',
+          h1: 'Telemedizinische Leistungen (Videotherapie) in der Physiotherapie',
+          beschreibung: 'Physiotherapie-Telemedizin laut § 7a Vertrag nach § 125 Abs. 1 SGB V (Kurzfassung).',
+          tldr: 'Grundsätze aus § 7a Physio-Vertrag und HeilM-RL (Kurzfassung).',
+          punkte: [
+            {
+              thema: 'Praxisräume',
+              inhalt: 'Abgabe nur aus zugelassenen Praxisräumen (Kurzfassung).',
+              fundstelle: '§ 7a Abs. 2 Vertrag nach § 125 Abs. 1 SGB V Physiotherapie (Lesefassung Stand 04.04.2022)',
+              quelle_zeilen: '551-552',
+            },
+          ],
+          faq: [
+            { frage: 'Welche Grundsätze gelten?', antwort: 'Freiwilligkeit und schriftliche Einwilligung nach § 7a Abs. 3 und 6 Vertrag nach § 125 Abs. 1 SGB V Physiotherapie (Lesefassung Stand 04.04.2022) (Kurzfassung).' },
+            { frage: 'Wo steht Technisches?', antwort: 'In Anlage 8 gemäß § 1 Abs. 2 Buchst. h Vertrag nach § 125 Abs. 1 SGB V Physiotherapie (Lesefassung Stand 04.04.2022).' },
+          ],
+        },
+        ergo: {
+          slug: 'ergotherapie/telemedizin',
+          titel: 'Telemedizin in der Ergotherapie: Positionen & HeilM-RL-Rahmen',
+          h1: 'Telemedizinische Leistungen (Video) in der Ergotherapie',
+          beschreibung: 'Ergotherapie-Telemedizin nach HeilM-RL und Anlage 2 (Kurzfassung).',
+          tldr: 'Rahmen nach HeilM-RL; Rahmenvertrag liegt nicht vor (Kurzfassung).',
+          punkte: [
+            {
+              thema: 'HeilM-RL-Rahmen',
+              inhalt: 'Vorrang der Präsenz und erste Behandlung im persönlichen Kontakt (Kurzfassung).',
+              fundstelle: '§ 16b Abs. 3 HeilM-RL',
+              quelle_zeilen: '793-799',
+            },
+          ],
+          faq: [
+            { frage: 'Welche Regeln gelten?', antwort: 'Die Vorgaben der HeilM-RL (§ 16b); der Rahmenvertrag liegt hier nicht vor (Kurzfassung).' },
+            { frage: 'Wo stehen Preise?', antwort: 'Auf den verlinkten Positionsnummer-Seiten.' },
+          ],
+        },
+        logo: {
+          slug: 'logopaedie/telemedizin',
+          titel: 'Telemedizin in der Logopädie: Positionen & HeilM-RL-Rahmen',
+          h1: 'Telemedizinische Leistungen (Video) in der Logopädie',
+          beschreibung: 'Logopädie-Telemedizin nach HeilM-RL und Anlage 2 (Kurzfassung).',
+          tldr: 'Rahmen nach HeilM-RL; Rahmenvertrag liegt nicht vor (Kurzfassung).',
+          punkte: [
+            {
+              thema: 'HeilM-RL-Rahmen',
+              inhalt: 'Vorrang der Präsenz und erste Behandlung im persönlichen Kontakt (Kurzfassung).',
+              fundstelle: '§ 16b Abs. 3 HeilM-RL',
+              quelle_zeilen: '793-799',
+            },
+          ],
+          faq: [
+            { frage: 'Welche Regeln gelten?', antwort: 'Die Vorgaben der HeilM-RL (§ 16b); der Rahmenvertrag liegt hier nicht vor (Kurzfassung).' },
+            { frage: 'Wo stehen Preise?', antwort: 'Auf den verlinkten Positionsnummer-Seiten.' },
+          ],
+        },
       },
     },
   };
@@ -1111,6 +1242,7 @@ test('Render: alle Seitenfamilien erfüllen rechtliche Pflichten, Preise, Zuzahl
       'massnahme',
       'nicht_verordnungsfaehig',
       'schluessel',
+      'telemedizin',
       'vergleich',
       'vo_aenderung',
     ]
@@ -1253,6 +1385,7 @@ test('End-to-End: Manifest-Bremse, --quellen-bestaetigen, fehlende Quelldateien 
     const anlage3Pfad = join(tmp, 'anlage3_v22.mjs');
     const massnahmenPfad = join(tmp, 'heilmrl-massnahmen.json');
     const heilmrlAllgemeinPfad = join(tmp, 'heilmrl-allgemein.json');
+    const telePfad = join(tmp, 'telemedizin.json');
     const regelPfad = join(tmp, 'regelwerk-meta.json');
     const icdPfad = join(tmp, 'icd10gm2026syst_kodes.txt');
 
@@ -1279,7 +1412,7 @@ test('End-to-End: Manifest-Bremse, --quellen-bestaetigen, fehlende Quelldateien 
       'utf8'
     );
     writeFileSync(ergoPfad, `export const ERGO_PREISSTAND = '01-07-26';
-export const ERGO_PREISFENSTER = [];
+export const ERGO_PREISFENSTER = ${JSON.stringify(roh.ergo.ERGO_PREISFENSTER)};
 `, 'utf8');
     writeFileSync(
       anlage3Pfad,
@@ -1289,6 +1422,7 @@ export const ERGO_PREISFENSTER = [];
     );
     writeFileSync(massnahmenPfad, JSON.stringify(roh.massnahmen), 'utf8');
     writeFileSync(heilmrlAllgemeinPfad, JSON.stringify(roh.heilmrlAllgemein), 'utf8');
+    writeFileSync(telePfad, JSON.stringify(roh.telemedizin), 'utf8');
     writeFileSync(
       regelPfad,
       readFileSync(standardQuellenPfade().regelwerk, 'utf8'),
@@ -1331,6 +1465,7 @@ export const ERGO_PREISFENSTER = [];
         anlage3: anlage3Pfad,
         massnahmen: massnahmenPfad,
         heilmrlAllgemein: heilmrlAllgemeinPfad,
+        telemedizin: telePfad,
         regelwerk: regelPfad,
         icd10: icdPfad,
       },
@@ -1388,6 +1523,7 @@ export const ERGO_PREISFENSTER = [];
     const laufFehlt = await fuehreLaufAus({ ...gemeinsameOpts, heute: '2026-12-05' });
     assert.ok(laufFehlt.lauf.gestoppt.some(m => m.includes('gestoppt: diagnosegruppen')));
     assert.ok(laufFehlt.lauf.gestoppt.some(m => m.includes('gestoppt: hpnr_physio')));
+    assert.ok(laufFehlt.lauf.gestoppt.some(m => m.includes('gestoppt: telemedizin')));
     assert.equal(laufFehlt.lauf.gestoppt.some(m => m.includes('gestoppt: hpnr_podologie')), false);
 
     // DF-HTML bleibt erhalten
@@ -1426,6 +1562,7 @@ export const ERGO_PREISFENSTER = [];
     assert.ok(laufRegelDefekt.lauf.gestoppt.some(m => m.includes('gestoppt: schluessel')));
     assert.ok(laufRegelDefekt.lauf.gestoppt.some(m => m.includes('gestoppt: massnahme')));
     assert.ok(laufRegelDefekt.lauf.gestoppt.some(m => m.includes('gestoppt: heilmrl_allgemein')));
+    assert.ok(laufRegelDefekt.lauf.gestoppt.some(m => m.includes('gestoppt: telemedizin')));
     assert.equal(readFileSync(dfHtmlPfad, 'utf8'), dfHtmlUrsprung);
   } finally {
     rmSync(tmp, { recursive: true, force: true });
@@ -1452,6 +1589,7 @@ test('Fehlende diagnosegruppen-geprueft.json im Erstlauf wirft keinen Fehler und
         logo: join(tmp, 'nicht-vorhanden-logo.js'),
         massnahmen: join(tmp, 'nicht-vorhanden-massnahmen.json'),
         heilmrlAllgemein: join(tmp, 'nicht-vorhanden-heilmrl-allgemein.json'),
+        telemedizin: join(tmp, 'nicht-vorhanden-telemedizin.json'),
         regelwerk: regelPfad,
         icd10: join(tmp, 'nicht-vorhanden-icd.txt'),
       },
@@ -1871,6 +2009,152 @@ test('Bremse: Hash-Stopp für heilmrl_allgemein stoppt heilmrl_allgemein-Familie
       gespeicherteHashes: lauf1.neueHashes,
     });
     assert.ok(stopFehlt.gestoppteFamilien.has('heilmrl_allgemein'));
+  } finally {
+    rmSync(tmp, { recursive: true, force: true });
+  }
+});
+
+test('Telemedizin-Familie: 4 Seiten, Fundstellen, kein €, dynamische Positionen mit HPNR-Links, interne quelle_zeilen ausgeblendet & Stopp', async () => {
+  const { rohdaten, seiten } = await ladeAlleSeiten({ heute: '2026-12-06' });
+  const teleSeiten = seiten.filter(s => s.familie === 'telemedizin');
+  assert.equal(teleSeiten.length, 4, `Genau 4 Telemedizin-Seiten erwartet, erhalten: ${teleSeiten.length}`);
+  assert.deepEqual(
+    teleSeiten.map(s => s.slug).sort(),
+    [
+      'allgemein/heilmittel-telemedizin',
+      'ergotherapie/telemedizin',
+      'logopaedie/telemedizin',
+      'physiotherapie/telemedizin',
+    ]
+  );
+
+  // regelwerk-meta.json darf im volltext kein "Stand TT.MM.JJJJ" enthalten
+  const volltext = rohdaten.regelwerk?.quellen?.physio_vertrag?.volltext || '';
+  assert.ok(volltext.length > 0, 'physio_vertrag muss in regelwerk-meta.json gepflegt sein');
+  assert.equal(/Stand\s+\d{2}\.\d{2}\.\d{4}/.test(volltext), false, 'volltext darf kein „Stand TT.MM.JJJJ“ enthalten');
+
+  const alleMap = new Map(seiten.map(s => [s.slug, s]));
+  for (const s of teleSeiten) {
+    assert.equal(s.datenfamilie, 'telemedizin');
+    assert.ok(Array.isArray(s.faq) && s.faq.length >= 3 && s.faq.length <= 5, `FAQ-Anzahl außerhalb 3-5 auf ${s.slug}`);
+
+    const regelnTabelle = s.tabellen[s.tabellen.length - 1];
+    assert.ok(regelnTabelle && regelnTabelle.zeilen.length > 0, `Regel-Tabelle fehlt auf ${s.slug}`);
+    for (const zeile of regelnTabelle.zeilen) {
+      const fundstelle = zeile[2] || '';
+      assert.ok(
+        fundstelle.includes('§') || fundstelle.includes('Anlage ') || fundstelle.includes('Begriffsbestimmungen'),
+        `Fundstelle fehlt in Zeile auf ${s.slug}: ${zeile[0]}`
+      );
+    }
+
+    const html = renderSeite(s, { freigegebeneMap: alleMap });
+    pruefeHtmlPflichten(html, {
+      erwartetUrl: s.url,
+      istPreisseite: false,
+      istIcdSeite: false,
+      ctaTyp: s.kategorie === 'ergo' || s.kategorie === 'logo' ? 'sanft' : 'voll',
+    });
+    assert.ok(html.includes('Kurzfassung'), `Kurzfassung-Kennzeichnung fehlt auf ${s.slug}`);
+    assert.equal(html.includes('€'), false, `Keine Preisangabe (€) auf ${s.slug} erlaubt`);
+    assert.equal(html.includes('quelle_zeilen'), false, `Interne quelle_zeilen dürfen nicht auf ${s.slug} erscheinen`);
+    assert.equal(html.includes('780-785'), false, `Interne Zeilenangabe darf nicht auf ${s.slug} erscheinen`);
+    assert.equal(html.includes('547-556'), false, `Interne Zeilenangabe darf nicht auf ${s.slug} erscheinen`);
+  }
+
+  // Dynamische Positionen aus physio_positions.js, ergo_positions.js, logo_positions.js + HPNR-Verlinkung
+  const physioTele = teleSeiten.find(s => s.slug === 'physiotherapie/telemedizin');
+  const erwartetPhysioHpnrs = physioEcht.PHYSIO_POSITIONS
+    .filter(p => p.telemed)
+    .map(p => physioEcht.resolvePositionsnummer(p.x, '22'))
+    .sort(vergleicheStabil);
+  assert.deepEqual(
+    physioTele.tabellen[0].zeilen.map(z => z[0]),
+    erwartetPhysioHpnrs,
+    'Physio-Telemedizin-Positionen müssen aus physio_positions.js stammen'
+  );
+  assert.ok(erwartetPhysioHpnrs.includes('20521'), 'X0521-Äquivalent (20521) muss enthalten sein');
+  const physioHtml = renderSeite(physioTele, { freigegebeneMap: alleMap });
+  assert.ok(physioHtml.includes('Vertrag nach § 125 Abs. 1 SGB V Physiotherapie (Lesefassung Stand 04.04.2022)'));
+  assert.ok(physioHtml.includes('Anlage 8'));
+  assert.ok(physioHtml.includes('/daten/physiotherapie/positionsnummer-20521.html'));
+
+  const ergoTele = teleSeiten.find(s => s.slug === 'ergotherapie/telemedizin');
+  const erwartetErgoHpnrs = ergoEcht.ERGO_POSITIONS.filter(p => p.telemed).map(p => p.hpnr).sort(vergleicheStabil);
+  assert.deepEqual(ergoTele.tabellen[0].zeilen.map(z => z[0]), erwartetErgoHpnrs);
+  const ergoHtml = renderSeite(ergoTele, { freigegebeneMap: alleMap });
+  assert.ok(ergoHtml.includes('/daten/ergotherapie/positionsnummer-54122.html'));
+
+  const logoTele = teleSeiten.find(s => s.slug === 'logopaedie/telemedizin');
+  const erwartetLogoHpnrs = logoEcht.LOGO_POSITIONS.filter(p => p.telemed).map(p => p.hpnr).sort(vergleicheStabil);
+  assert.deepEqual(logoTele.tabellen[0].zeilen.map(z => z[0]), erwartetLogoHpnrs);
+  const logoHtml = renderSeite(logoTele, { freigegebeneMap: alleMap });
+  assert.ok(logoHtml.includes('/daten/logopaedie/positionsnummer-33122.html'));
+
+  // Familie über gestoppteFamilien abschaltbar
+  const ohneTelemedizin = erzeugeSeitenModelle(rohdaten, {
+    heute: '2026-12-06',
+    gestoppteFamilien: new Set(['telemedizin']),
+  });
+  assert.equal(ohneTelemedizin.some(s => s.datenfamilie === 'telemedizin'), false);
+  assert.ok(ohneTelemedizin.some(s => s.familie === 'diagnosegruppe'));
+  assert.ok(ohneTelemedizin.some(s => s.datenfamilie === 'heilmrl_allgemein'));
+});
+
+test('Bremse: Hash-Stopp für telemedizin stoppt telemedizin-Familie isoliert und bei Positionsänderungen', () => {
+  const tmp = mkdtempSync(join(tmpdir(), 'praxura-telemedizin-bremse-'));
+  try {
+    const telePfad = join(tmp, 'telemedizin.json');
+    const physioPfad = join(tmp, 'physio_positions.mjs');
+    const regelPfad = join(tmp, 'regelwerk-meta.json');
+    writeFileSync(telePfad, JSON.stringify({ _meta: { stand: '2025-05-15' } }), 'utf8');
+    writeFileSync(physioPfad, 'export const PHYSIO_PREISFENSTER = [];\n', 'utf8');
+    writeFileSync(regelPfad, '{"zuzahlung":{"satz_prozent":10}}\n', 'utf8');
+
+    const pfade = { telemedizin: telePfad, physio: physioPfad, regelwerk: regelPfad };
+    const lauf1 = pruefeQuellenHashes({ rootDir: tmp, rohdaten: {}, pfade, gespeicherteHashes: {} });
+    assert.equal(lauf1.gestoppteFamilien.size, 0);
+    assert.ok(lauf1.neueHashes.telemedizin);
+
+    // 1. Änderung an telemedizin.json -> telemedizin stoppt, andere Familien bleiben unberührt
+    writeFileSync(
+      telePfad,
+      JSON.stringify({ _meta: { stand: '2025-05-15' }, geaendert: true }),
+      'utf8'
+    );
+    const stopAend = pruefeQuellenHashes({
+      rootDir: tmp,
+      rohdaten: {},
+      pfade,
+      gespeicherteHashes: lauf1.neueHashes,
+    });
+    assert.ok(stopAend.gestoppteFamilien.has('telemedizin'));
+    assert.equal(stopAend.gestoppteFamilien.has('hpnr_physio'), false);
+    assert.ok(stopAend.meldungen.some(m => m.includes('gestoppt: telemedizin')));
+
+    // Zurücksetzen
+    writeFileSync(telePfad, JSON.stringify({ _meta: { stand: '2025-05-15' } }), 'utf8');
+
+    // 2. Änderung an physio_positions -> hpnr_physio UND telemedizin stoppen
+    writeFileSync(physioPfad, 'export const PHYSIO_PREISFENSTER = [{ positionen: [] }];\n', 'utf8');
+    const stopPos = pruefeQuellenHashes({
+      rootDir: tmp,
+      rohdaten: {},
+      pfade,
+      gespeicherteHashes: lauf1.neueHashes,
+    });
+    assert.ok(stopPos.gestoppteFamilien.has('hpnr_physio'));
+    assert.ok(stopPos.gestoppteFamilien.has('telemedizin'));
+
+    // 3. Fehlende telemedizin.json -> telemedizin stoppt
+    rmSync(telePfad);
+    const stopFehlt = pruefeQuellenHashes({
+      rootDir: tmp,
+      rohdaten: {},
+      pfade,
+      gespeicherteHashes: lauf1.neueHashes,
+    });
+    assert.ok(stopFehlt.gestoppteFamilien.has('telemedizin'));
   } finally {
     rmSync(tmp, { recursive: true, force: true });
   }
