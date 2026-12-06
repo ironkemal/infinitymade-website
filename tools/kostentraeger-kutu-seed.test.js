@@ -7,6 +7,7 @@ import { join } from 'node:path';
 import {
   L,
   seedDosyasi,
+  ozKontrolHesapla,
   tabloInserts,
   TABELLEN_CONFIG,
   ddlCikar,
@@ -217,6 +218,34 @@ test('seedDosyasi: INSERT başlığı ve ON CONFLICT SET listesi valid_from içe
   assert.match(sql, /DO \$\$/);
   assert.match(sql, /SELECT \(SELECT count\(\*\) FROM public\.kostentraeger_annahmestellen WHERE valid_from > \(now\(\) AT TIME ZONE 'Europe\/Berlin'\)::date\)/);
   assert.match(sql, /RAISE EXCEPTION '0133: % Zeilen mit valid_from in der Zukunft \(O-139 Adim 2\)'/);
+
+  // Regresyon (03.12.2026, Nachtrag zu 1f9255da): DO-MD5 darf updated_at NIE hashen
+  // (BEFORE-UPDATE-Trigger kostentraeger_updated_at überschreibt updated_at auf echten Boxen mit now()).
+  const doSection = sql.slice(sql.indexOf('DO $$'));
+  assert.equal(doSection.includes('updated_at'), false, 'DO-MD5-Selbstcheck darf updated_at nicht enthalten');
+  assert.match(
+    doSection,
+    /SELECT format\('\(%L,%L,%L,%L,%L,%L,%L,%L,%L,%L,%L,%L,%L,%L\)', ik, name, das_ik, payer_type, region, active, valid_from, valid_to, kurzname, abrechnender_kt_ik, ist_abrechnender_kt, quelle, quelle_stand, datensatz_status\) AS t/,
+  );
+});
+
+test('ozKontrolHesapla: kostentraeger-MD5-Abfrage lässt updated_at aus (Trigger-Kompatibilität)', async () => {
+  /** @type {string[]} */
+  const queries = [];
+  const fakeQuery = async (sql) => {
+    queries.push(sql);
+    return { rows: [{ n: '3', h: 'abc123' }] };
+  };
+  const res = await ozKontrolHesapla(fakeQuery);
+  assert.equal(res.kostentraeger.n, 3);
+  assert.equal(res.kostentraeger.h, 'abc123');
+  const ktSql = queries.find(q => q.includes('FROM public.kostentraeger'));
+  assert.ok(ktSql, 'kostentraeger-MD5-Query muss ausgeführt werden');
+  assert.equal(ktSql.includes('updated_at'), false, 'ozKontrolHesapla darf updated_at nicht hashen');
+  assert.match(
+    ktSql,
+    /SELECT format\('\(%L,%L,%L,%L,%L,%L,%L,%L,%L,%L,%L,%L,%L,%L\)', ik, name, das_ik, payer_type, region, active, valid_from, valid_to, kurzname, abrechnender_kt_ik, ist_abrechnender_kt, quelle, quelle_stand, datensatz_status\) AS t/,
+  );
 });
 
 test('tabloInserts: 500 satırlık bloklara böler', () => {

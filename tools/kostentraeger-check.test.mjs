@@ -58,6 +58,14 @@ test('bekannte Ausgaben: ausgaben-Array + wissensbank, Basis = neueste mit gült
   assert.equal(basisFuer('AO05Q127_KE0.txt', ausgaben, '2026-09-30')?.name, 'AO05Q326_KE3.txt');
   assert.equal(basisFuer('AO05Q127_KE0.txt', ausgaben, '2026-10-02')?.name, 'AO05Q426_KE0.txt');
   assert.equal(basisFuer('ZZ05Q127_KE0.txt', ausgaben, '2026-10-02'), null);
+
+  // Gleiches gueltigAb: höherer Dateiname gewinnt unabhängig von der Reihenfolge (wie lade-plan.js)
+  const gleichDatum = [
+    { name: 'AO05Q426_KE2.txt', gueltigAb: '2026-11-01' },
+    { name: 'AO05Q426_KE3.txt', gueltigAb: '2026-11-01' },
+  ];
+  assert.equal(basisFuer('AO05Q426_KE4.txt', gleichDatum, '2026-12-03')?.name, 'AO05Q426_KE3.txt');
+  assert.equal(basisFuer('AO05Q426_KE4.txt', [...gleichDatum].reverse(), '2026-12-03')?.name, 'AO05Q426_KE3.txt');
 });
 
 const datei = (name = 'Kasse') =>

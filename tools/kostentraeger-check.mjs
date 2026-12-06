@@ -114,7 +114,7 @@ export function basisFuer(name, ausgaben, heute) {
   const art = name.slice(0, 2);
   return ausgaben
     .filter(a => a.name.startsWith(art) && a.gueltigAb <= heute)
-    .sort((a, b) => (a.gueltigAb < b.gueltigAb ? 1 : a.gueltigAb > b.gueltigAb ? -1 : 0))[0] || null;
+    .sort((a, b) => (a.gueltigAb < b.gueltigAb ? 1 : a.gueltigAb > b.gueltigAb ? -1 : b.name.localeCompare(a.name)))[0] || null;
 }
 
 /** Kennzahlen einer Datei (Text bereits dekodiert).

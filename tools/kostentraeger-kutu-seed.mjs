@@ -647,7 +647,7 @@ export async function ozKontrolHesapla(query) {
 
     const ktRes = await query(`
       SELECT count(*) AS n, md5(string_agg(t, E'\\n' ORDER BY t COLLATE "C")) AS h FROM (
-        SELECT format('(%L,%L,%L,%L,%L,%L,%L,%L,%L,%L,%L,%L,%L,%L,%L)', ik, name, das_ik, payer_type, region, active, valid_from, valid_to, updated_at AT TIME ZONE 'UTC', kurzname, abrechnender_kt_ik, ist_abrechnender_kt, quelle, quelle_stand, datensatz_status) AS t
+        SELECT format('(%L,%L,%L,%L,%L,%L,%L,%L,%L,%L,%L,%L,%L,%L)', ik, name, das_ik, payer_type, region, active, valid_from, valid_to, kurzname, abrechnender_kt_ik, ist_abrechnender_kt, quelle, quelle_stand, datensatz_status) AS t
           FROM public.kostentraeger WHERE datensatz_status = 'echt') x;
     `);
 
@@ -738,7 +738,7 @@ export function seedDosyasi({ version, stichtag, aktiv = [], kommend = [], tablo
 
   // 4) Selbstpruefung
   parts.push('-- ─── 4) Selbstpruefung — schlaegt eine fehl, rollt die ganze Datei zurueck ────');
-  parts.push('-- Sortierung COLLATE "C" (unabhaengig von der Locale der Box), updated_at in UTC,');
+  parts.push('-- Sortierung COLLATE "C" (unabhaengig von der Locale der Box), ohne updated_at (Trigger setzt now()),');
   parts.push('-- DateStyle/TimeZone nur fuer diese Transaktion fest (set_config(..., true)).');
   parts.push('DO $$');
   parts.push('DECLARE n bigint; h text;');
@@ -747,7 +747,7 @@ export function seedDosyasi({ version, stichtag, aktiv = [], kommend = [], tablo
   parts.push("  PERFORM set_config('DateStyle', 'ISO, MDY', true);");
   parts.push('');
   parts.push("  SELECT count(*), md5(string_agg(t, E'\\n' ORDER BY t COLLATE \"C\")) INTO n, h FROM (");
-  parts.push("    SELECT format('(%L,%L,%L,%L,%L,%L,%L,%L,%L,%L,%L,%L,%L,%L,%L)', ik, name, das_ik, payer_type, region, active, valid_from, valid_to, updated_at AT TIME ZONE 'UTC', kurzname, abrechnender_kt_ik, ist_abrechnender_kt, quelle, quelle_stand, datensatz_status) AS t");
+  parts.push("    SELECT format('(%L,%L,%L,%L,%L,%L,%L,%L,%L,%L,%L,%L,%L,%L)', ik, name, das_ik, payer_type, region, active, valid_from, valid_to, kurzname, abrechnender_kt_ik, ist_abrechnender_kt, quelle, quelle_stand, datensatz_status) AS t");
   parts.push("      FROM public.kostentraeger WHERE datensatz_status = 'echt') x;");
   parts.push(`  IF n <> ${ozKontrol.kostentraeger.n} THEN RAISE EXCEPTION '${version}: kostentraeger % statt ${ozKontrol.kostentraeger.n} echte Zeilen', n; END IF;`);
   parts.push(`  IF h <> '${ozKontrol.kostentraeger.h}' THEN RAISE EXCEPTION '${version}: kostentraeger md5 % weicht vom SaaS-Stand ab', h; END IF;`);
