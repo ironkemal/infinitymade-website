@@ -6921,7 +6921,7 @@
     "vorlagen",
     "warteliste"
    ],
-   "sqlTreffer": 114,
+   "sqlTreffer": 116,
    "codeStumm": false
   },
   {
@@ -8255,7 +8255,7 @@
     {
      "name": "ladeMonatsTage",
      "file": "module/anfrage-bearbeiten.js",
-     "start": 364,
+     "start": 370,
      "module": [
       "abrechnung",
       "anamnese",
@@ -11409,7 +11409,7 @@
     {
      "name": "standortplanAufraeumen",
      "file": "api-backend/routes/mitarbeiter-zugang.js",
-     "start": 328,
+     "start": 368,
      "module": [],
      "uiPfad": [],
      "ops": [
@@ -16548,7 +16548,7 @@
     {
      "name": "austrittVermerken",
      "file": "api-backend/routes/mitarbeiter-zugang.js",
-     "start": 352,
+     "start": 392,
      "module": [],
      "uiPfad": [],
      "ops": [
@@ -25719,7 +25719,7 @@
     "vorlagen",
     "warteliste"
    ],
-   "sqlTreffer": 374,
+   "sqlTreffer": 375,
    "codeStumm": false
   },
   {
@@ -29748,7 +29748,7 @@
     {
      "name": "ladeMonatsTage",
      "file": "module/anfrage-bearbeiten.js",
-     "start": 364,
+     "start": 370,
      "module": [
       "abrechnung",
       "anamnese",

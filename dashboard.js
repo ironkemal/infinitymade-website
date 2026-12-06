@@ -8,7 +8,7 @@ import { mountKiEinstellungen } from './module/ki-einstellungen.js?v=20261127kn1
 import { runMailDraftInUi, requestKiTask, makeKiUiDependencies, refreshKiControls } from './module/ki-client.js?v=20261203d1';
 import { zeigeKiRueckfrageDialog } from './module/ki-rueckfrage.js?v=20261203d1';
 import { dsgvoVerdrahten } from './module/dsgvo-client.js?v=20261002';
-import { mitarbeiterAnlegen, behandlerAuswahlLesen, zeigeEinrichtungscode, einrichtungscodeKnopfHtml, verdrahteEinrichtungscodeKnoepfe, mitarbeiterEntfernen } from './module/mitarbeiter-zugang.js?v=20261206b1'; import { rechteReiterVorbereiten, standortAnlegenOeffnen } from './module/rechte-ohne-standort.js?v=20261123sp1'; import { erstCheckinAnbieten } from './module/erst-checkin.js?v=20261123ec2'; import { entitlementsLaden, mehrereStandorteErlaubt } from './module/entitlements.js?v=20261206e1';
+import { mitarbeiterAnlegen, behandlerAuswahlLesen, zeigeEinrichtungscode, einrichtungscodeKnopfHtml, verdrahteEinrichtungscodeKnoepfe, mitarbeiterEntfernen, behandlerKnopfHtml, verdrahteBehandlerKnoepfe } from './module/mitarbeiter-zugang.js?v=20261206b2'; import { rechteReiterVorbereiten, standortAnlegenOeffnen } from './module/rechte-ohne-standort.js?v=20261123sp1'; import { erstCheckinAnbieten } from './module/erst-checkin.js?v=20261123ec2'; import { entitlementsLaden, mehrereStandorteErlaubt } from './module/entitlements.js?v=20261206e1';
 import { DEFAULT_VORLAGE_SEEDS, fehlendeSeedZeilen, seedeVorlagen } from './module/vorlagen-seed.js?v=20260929';
 import { aktiveSitzungszeilen } from './module/sitzung-aktiv.js?v=20260914';
 import { storniereTermin } from './module/termin-storno.js?v=20260908';
@@ -119,7 +119,7 @@ import { parseNameMitGeburt, findeLeadIdZuTermin, findeLeadIdNachEmail, ladeKomm
 import { normalisiereGeschlecht, fuelleGeschlechtSelects } from './module/geschlecht.js?v=20260816';
 import { DV_SLOT_MIN, DV_SLOT_PX, WV_SLOT_PX, moveVersatzMinuten, zeitPlusMinuten, rasterStunden } from './module/kalender-raster.js?v=20261021p';
 import { blockInhalt } from './module/kalender-block.js?v=20261206kalender1';
-import { teamReihenfolge, renderEmpChips } from './module/kalender-team.js?v=20260830';
+import { teamReihenfolge, renderEmpChips, terminTraegerListe } from './module/kalender-team.js?v=20261206t1';
 import { renderWoche } from './module/kalender-woche.js?v=20261206kalender1';
 import { renderMonat } from './module/kalender-monat.js?v=20261206kalender1';
 import { verdrahteHeuteButton } from './module/kalender-heute.js?v=20260905b';
@@ -4212,7 +4212,7 @@ function populateEmpSelects(selectedId = null) {
   ['bkEmployee', 'leaveEmployee'].forEach(id => {
     const el = document.getElementById(id);
     if (!el) return;
-    el.innerHTML = teamMembers.map(m =>
+    el.innerHTML = (id === 'bkEmployee' ? terminTraegerListe(teamMembers, selectedId) : teamMembers).map(m =>
       `<option value="${m.id}" ${m.id === selectedId ? 'selected' : ''}>${escapeHtml(m.business_name || m.email?.split('@')[0])}</option>`
     ).join('');
   });
@@ -8681,7 +8681,7 @@ async function loadTeam() {
   // Primary: direct Supabase query (uses v20 tenant-scoped RLS).
   const { data: rows, error: tErr } = await supabase
     .from('profiles')
-    .select('id, email, business_name, role, booking_slug, avatar_url, anrede, owner_id, owner_first_name, owner_last_name')
+    .select('id, email, business_name, role, booking_slug, avatar_url, anrede, owner_id, owner_first_name, owner_last_name, ist_behandler')
     .or(`id.eq.${ownerId},owner_id.eq.${ownerId}`).not('is_active', 'is', false)
     .order('role', { ascending: true })  // owner first, then employees
     .order('created_at', { ascending: true });
@@ -8767,7 +8767,7 @@ async function loadTeam() {
         <button class="btn-icon emp-copy-link" type="button" data-link="${bookingLink}" title="${t('anfragen_copy_link')}" aria-label="${t('anfragen_copy_link')}"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button>
       </div>
       <div class="emp-aktionen">
-        ${einrichtungscodeKnopfHtml(m, isOwner)}
+        ${einrichtungscodeKnopfHtml(m, isOwner)}${behandlerKnopfHtml(m, isOwner)}
         ${abwesenheitKnopfHtml(m.id)}
       </div>
       ${abwesenheitBereichHtml(m.id)}
@@ -8782,7 +8782,7 @@ async function loadTeam() {
   list.querySelectorAll('.emp-link-row a, .emp-link-row button').forEach(el => {
     el.addEventListener('click', (e) => e.stopPropagation());
   });
-  verdrahteEinrichtungscodeKnoepfe(list, { getToken: async () => (await supabase.auth.getSession()).data.session?.access_token, confirm: showConfirmModal, toast: showToast });
+  verdrahteEinrichtungscodeKnoepfe(list, { getToken: async () => (await supabase.auth.getSession()).data.session?.access_token, confirm: showConfirmModal, toast: showToast }); verdrahteBehandlerKnoepfe(list, { getToken: async () => (await supabase.auth.getSession()).data.session?.access_token, confirm: showConfirmModal, toast: showToast, neuLaden: loadTeam });
 
   // Faz 3: Aktif business'a atanmamış owner employee'leri listele
   await renderOtherStandortEmps();

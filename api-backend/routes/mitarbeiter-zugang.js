@@ -729,4 +729,58 @@ router.post('/team/erstanmeldung', erstanmeldungLimiter, async (/** @type {any} 
   }
 });
 
+// ── POST /team/mitarbeiter/:id/behandler ──────────────────────────────────────
+// Behandler-Merkmal umstellen (O-33). Einzige Schreibstelle: RPC behandler_merkmal_setzen
+// (Limit, 30-Tage-Cooldown, offene Termine, Audit). Die Grenze kommt aus der Lizenzzeile, nie vom Client.
+const BEHANDLER_FEHLER = {
+  KONTO_NICHT_ZUORDENBAR: [404, 'Mitarbeiter nicht gefunden.'],
+  OWNER_IMMER_BEHANDLER: [400, 'Die Praxisinhaber:in zählt immer als Behandler:in.'],
+  PLAN_LIMIT: [409, 'Behandler-Limit erreicht: Das Lizenzpaket erlaubt keine weiteren Behandler:innen.'],
+  LIZENZ_GESPERRT: [409, 'Die Lizenz erlaubt derzeit keine neuen Behandler:innen. Bitte Lizenz prüfen.'],
+  BEHANDLER_COOLDOWN: [409, 'Diese Person hat in den letzten 30 Tagen behandelt. Die Umstellung auf „keine Behandlung“ ist erst nach 30 Tagen ohne Behandlungen oder nach dem Austritt möglich.'],
+  BEHANDLER_TERMINE_OFFEN: [409, 'Es liegen noch künftige Termine auf diesem Konto. Bitte zuerst auf eine:n Behandler:in umhängen oder absagen.'],
+};
+
+router.post('/team/mitarbeiter/:id/behandler', requireAuth, resetCodeLimiter, async (req, res) => {
+  const ownerId = req.auth.userId;
+  const targetId = req.params.id;
+  const wert = req.body?.ist_behandler;
+  if (typeof wert !== 'boolean') {
+    return res.status(400).json({ error: 'ist_behandler muss true oder false sein.' });
+  }
+
+  try {
+    const { data: callerProfile } = await supabase
+      .from('profiles').select('id, role').eq('id', ownerId).maybeSingle();
+    if (!callerProfile || callerProfile.role !== 'owner') {
+      return res.status(403).json({ error: 'Nur Praxisinhaber dürfen das Behandler-Merkmal ändern.' });
+    }
+
+    // Keine Lizenzzeile (SaaS, Box ohne Lizenz) = keine Grenze.
+    const { data: lizenzZeile } = await supabase.from('box_lizenz_status').select('max_behandler').maybeSingle();
+
+    const { error } = await supabase.rpc('behandler_merkmal_setzen', {
+      p_owner: ownerId,
+      p_konto: targetId,
+      p_wert: wert,
+      p_limit: lizenzZeile?.max_behandler ?? null,
+    });
+
+    if (error) {
+      const code = Object.keys(BEHANDLER_FEHLER).find((k) => String(error.message).includes(k));
+      if (code) {
+        const [status, text] = BEHANDLER_FEHLER[/** @type {keyof typeof BEHANDLER_FEHLER} */ (code)];
+        return res.status(status).json({ error: text, code });
+      }
+      console.error('[mitarbeiter-zugang] behandler_merkmal_setzen:', error.message);
+      return res.status(500).json({ error: 'Behandler-Merkmal konnte nicht geändert werden.' });
+    }
+
+    return res.status(200).json({ ok: true, ist_behandler: wert });
+  } catch (err) {
+    console.error('[mitarbeiter-zugang] Unerwarteter Fehler bei Behandler-Merkmal:', err);
+    return res.status(500).json({ error: 'Interner Serverfehler' });
+  }
+});
+
 export default router;

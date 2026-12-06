@@ -313,3 +313,72 @@ export function behandlerAuswahlLesen(wurzel) {
   if (!gewaehlt) return null;
   return gewaehlt.value === 'ja';
 }
+
+/**
+ * Merkmal "Behandler:in" eines Mitarbeiters umstellen (Backend: POST /api/team/mitarbeiter/:id/behandler).
+ * @param {string | undefined} mitarbeiterId
+ * @param {boolean} istBehandler
+ * @param {any} [options] { token, apiBase, fetchImpl } oder token
+ * @returns {Promise<{ ok: boolean, ist_behandler: boolean }>}
+ */
+export async function behandlerMerkmalSetzen(mitarbeiterId, istBehandler, options = {}) {
+  if (!mitarbeiterId) throw new Error('Mitarbeiter-ID fehlt.');
+  const { token, apiBase, fetchImpl } = resolveOptions(options);
+  if (!token) throw new Error('Keine aktive Sitzung gefunden. Bitte erneut anmelden.');
+
+  const res = await fetchImpl(`${apiBase}/team/mitarbeiter/${encodeURIComponent(mitarbeiterId)}/behandler`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+    body: JSON.stringify({ ist_behandler: istBehandler }),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(fehlertextAus(res.status, data, 'Behandler-Merkmal konnte nicht geändert werden.'));
+  return data;
+}
+
+/**
+ * Knopf "Behandler:in: Ja/Nein" in der Mitarbeiterkarte (nur Inhaber:in, nur Mitarbeiter).
+ * @param {{ id?: string, role?: string, ist_behandler?: boolean | null, business_name?: string }} m
+ * @param {boolean} istOwner
+ */
+export function behandlerKnopfHtml(m, istOwner) {
+  if (!istOwner || !m || m.role !== 'employee') return '';
+  const ja = m.ist_behandler !== false;
+  const name = String(m.business_name || '').replace(/"/g, '&quot;');
+  return `<button class="btn-ghost btn-sm emp-behandler" type="button" data-emp-id="${m.id}" data-emp-name="${name}" data-ist="${ja ? '1' : '0'}" title="Zählt für das Lizenzpaket, wenn die Person Patient:innen behandelt">Behandler:in: ${ja ? 'Ja' : 'Nein'}</button>`;
+}
+
+/**
+ * Verdrahtet die Behandler-Knöpfe.
+ * @param {HTMLElement} liste
+ * @param {{ getToken: () => Promise<string|null>, confirm: (opts: any) => Promise<boolean>, toast: (msg: string, type?: string) => void, neuLaden: () => Promise<any> | void }} deps
+ */
+export function verdrahteBehandlerKnoepfe(liste, { getToken, confirm, toast, neuLaden }) {
+  liste.querySelectorAll('.emp-behandler').forEach((node) => {
+    const btn = /** @type {HTMLButtonElement} */ (node);
+    btn.addEventListener('click', async (e) => {
+      e.stopPropagation();
+      e.preventDefault();
+      const name = btn.dataset.empName || 'diese Person';
+      const neu = btn.dataset.ist !== '1';
+      const ok = await confirm({
+        title: 'Behandler-Merkmal ändern',
+        message: neu
+          ? `${name} wird als Behandler:in geführt und zählt für das Lizenzpaket.`
+          : `${name} wird als Empfang/Verwaltung geführt (kostenlos). Die Person kann dann nicht mehr als Terminträger:in eingetragen werden. Ein Wechsel zurück ist nur möglich, solange das Paket Platz hat.`,
+        confirmText: 'Ändern',
+      });
+      if (!ok) return;
+      btn.disabled = true;
+      try {
+        await behandlerMerkmalSetzen(btn.dataset.empId, neu, { token: await getToken() });
+        toast(neu ? 'Als Behandler:in eingetragen.' : 'Als Empfang/Verwaltung eingetragen.');
+        await neuLaden();
+      } catch (err) {
+        toast('Fehler: ' + (err instanceof Error ? err.message : String(err)), 'error');
+      } finally {
+        btn.disabled = false;
+      }
+    });
+  });
+}

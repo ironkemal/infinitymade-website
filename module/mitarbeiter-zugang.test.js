@@ -6,6 +6,8 @@ import {
   isValidCodeFormat,
   mitarbeiterAnlegen,
   behandlerAuswahlLesen,
+  behandlerMerkmalSetzen,
+  behandlerKnopfHtml,
   neuerEinrichtungscode,
   mitarbeiterEntfernen,
   zeigeEinrichtungscode,
@@ -221,4 +223,30 @@ test('behandlerAuswahlLesen: ja / nein / nichts gewaehlt (null blockiert das Spe
   assert.equal(behandlerAuswahlLesen(mit({ value: 'nein' })), false);
   assert.equal(behandlerAuswahlLesen(mit(null)), null);
   assert.equal(behandlerAuswahlLesen(null), null);
+});
+
+test('behandlerMerkmalSetzen: POST /team/mitarbeiter/:id/behandler mit ist_behandler', async () => {
+  /** @type {any} */ let aufruf = {};
+  const mockFetch = async (/** @type {string} */ url, /** @type {any} */ options) => {
+    aufruf = { url, options };
+    return { ok: true, json: async () => ({ ok: true, ist_behandler: false }) };
+  };
+  const r = await behandlerMerkmalSetzen('abc', false, { token: 't', apiBase: 'https://api.test', fetchImpl: mockFetch });
+  assert.equal(aufruf.url, 'https://api.test/team/mitarbeiter/abc/behandler');
+  assert.equal(aufruf.options.method, 'POST');
+  assert.deepEqual(JSON.parse(aufruf.options.body), { ist_behandler: false });
+  assert.equal(r.ist_behandler, false);
+});
+
+test('behandlerMerkmalSetzen: Serverfehler wird als Klartext geworfen, ohne Token Abbruch', async () => {
+  const mockFetch = async () => ({ ok: false, status: 409, json: async () => ({ error: 'Behandler-Limit erreicht.' }) });
+  await assert.rejects(() => behandlerMerkmalSetzen('abc', true, { token: 't', apiBase: 'https://api.test', fetchImpl: mockFetch }), /Behandler-Limit erreicht\./);
+  await assert.rejects(() => behandlerMerkmalSetzen('abc', true, {}), /Sitzung/);
+});
+
+test('behandlerKnopfHtml: nur Inhaber:in und nur Mitarbeiter; fehlendes Merkmal zaehlt als Ja', () => {
+  assert.equal(behandlerKnopfHtml({ id: 'a', role: 'employee' }, false), '');
+  assert.equal(behandlerKnopfHtml({ id: 'a', role: 'owner' }, true), '');
+  assert.match(behandlerKnopfHtml({ id: 'a', role: 'employee' }, true), /Behandler:in: Ja/);
+  assert.match(behandlerKnopfHtml({ id: 'a', role: 'employee', ist_behandler: false }, true), /Behandler:in: Nein/);
 });

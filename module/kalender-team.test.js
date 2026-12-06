@@ -9,7 +9,7 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { teamReihenfolge } from './kalender-team.js';
+import { teamReihenfolge, terminTraegerListe } from './kalender-team.js';
 
 const ids = (arr) => arr.map(m => m.id).join(',');
 
@@ -44,4 +44,16 @@ test('die Eingabeliste wird nicht verändert', () => {
   const roh = [{ id: 'a' }, { id: 'b' }];
   teamReihenfolge(roh, 'b');
   assert.equal(ids(roh), 'a,b');
+});
+
+test('terminTraegerListe: Empfang ist kein Terminträger, bestehender Träger bleibt sichtbar', () => {
+  const m = [{ id: 'a', ist_behandler: true }, { id: 'e', ist_behandler: false }, { id: 'c' }];
+  assert.equal(ids(terminTraegerListe(m)), 'a,c');
+  assert.equal(ids(terminTraegerListe(m, 'e')), 'a,e,c');
+});
+
+test('terminTraegerListe: ohne jede Behandler:in bleibt die volle Liste (nie leer)', () => {
+  const m = [{ id: 'e', ist_behandler: false }];
+  assert.equal(ids(terminTraegerListe(m)), 'e');
+  assert.equal(ids(terminTraegerListe([])), '');
 });

@@ -3,8 +3,8 @@
 -- PURPOSE: Catalog definitions for RLS flags, policies, functions, procedures, triggers, indexes, and ACLs.
 --
 -- ENVIRONMENT:        saas
--- LAST MIGRATION:     20261206183459 0147_behandler_grenze
--- EXPORTED AT:        2026-12-06T18:35:17.136Z
+-- LAST MIGRATION:     20261206185233 0148_behandler_traeger_trennung
+-- EXPORTED AT:        2026-12-06T18:52:49.357Z
 -- ERZEUGT AM:         2026-12-06
 -- POSTGRESQL VERSION: 17.6
 --
@@ -14,8 +14,8 @@
 --   view_columns:        37
 --   matview_columns:     0
 --   rls_policies:        200
---   functions:           171
---   triggers:            196
+--   functions:           172
+--   triggers:            197
 --   indexes:             387
 --   auth_triggers:       1
 --   publication_tables:  2
@@ -3408,6 +3408,14 @@ BEGIN
         RAISE EXCEPTION 'BEHANDLER_COOLDOWN' USING ERRCODE = 'P0001';
       END IF;
     END IF;
+
+    -- Kuenftige Termine auf dem Konto: erst umhaengen (Empfang ist kein Terminträger, 0148).
+    IF EXISTS (SELECT 1 FROM public.bookings
+                WHERE user_id = p_konto
+                  AND start_time > now()
+                  AND status IN ('confirmed', 'pending')) THEN
+      RAISE EXCEPTION 'BEHANDLER_TERMINE_OFFEN' USING ERRCODE = 'P0001';
+    END IF;
   END IF;
 
   UPDATE public.profiles
@@ -3716,6 +3724,27 @@ END;
 $function$
 ;
 ALTER FUNCTION public.bookings_room_mandant() OWNER TO postgres;
+
+CREATE OR REPLACE FUNCTION public.bookings_traeger_behandler()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+BEGIN
+  IF TG_OP = 'UPDATE' AND NEW.user_id IS NOT DISTINCT FROM OLD.user_id THEN
+    RETURN NEW;
+  END IF;
+
+  IF EXISTS (SELECT 1 FROM public.profiles WHERE id = NEW.user_id AND ist_behandler IS FALSE) THEN
+    RAISE EXCEPTION 'TRAEGER_KEIN_BEHANDLER' USING ERRCODE = 'P0001';
+  END IF;
+
+  RETURN NEW;
+END;
+$function$
+;
+ALTER FUNCTION public.bookings_traeger_behandler() OWNER TO postgres;
 
 CREATE OR REPLACE FUNCTION public.business_lookup_for_inbound(p_whatsapp_phone_number_id text)
  RETURNS TABLE(business_id uuid, business_name text, sector text, city text, language text, is_active boolean, cal_api_key text, cal_username text, whatsapp_access_token text, whatsapp_waba_id text, working_hours jsonb, faq jsonb, message_templates jsonb, system_prompt text, services jsonb)
@@ -8544,6 +8573,8 @@ CREATE TRIGGER trg_prevent_booking_status_korrekturen_mod BEFORE DELETE OR UPDAT
 
 CREATE TRIGGER trg_set_business_id BEFORE INSERT ON booking_status_korrekturen FOR EACH ROW EXECUTE FUNCTION set_business_id_default();
 
+CREATE TRIGGER bookings_traeger_behandler BEFORE INSERT OR UPDATE OF user_id ON bookings FOR EACH ROW EXECUTE FUNCTION bookings_traeger_behandler();
+
 CREATE TRIGGER codex_192_booking_after_cancel AFTER UPDATE OF status ON bookings FOR EACH ROW WHEN (new.status = 'cancelled'::text) EXECUTE FUNCTION codex_192_booking_after_cancel();
 
 CREATE TRIGGER codex_192_booking_before_write BEFORE INSERT OR UPDATE ON bookings FOR EACH ROW EXECUTE FUNCTION codex_192_booking_before_write();
@@ -10175,6 +10206,8 @@ CREATE INDEX idx_zuzahlung_korrekturen_verordnung ON zuzahlung_korrekturen USING
 -- ACL: type=FUNCTION schema=public object=booking_requests_patient_praxis_pruefen() column=- grantee=postgres privilege=EXECUTE grantor=postgres grantable=NO
 -- ACL: type=FUNCTION schema=public object=bookings_room_mandant() column=- grantee=postgres privilege=EXECUTE grantor=postgres grantable=NO
 -- ACL: type=FUNCTION schema=public object=bookings_room_mandant() column=- grantee=service_role privilege=EXECUTE grantor=postgres grantable=NO
+-- ACL: type=FUNCTION schema=public object=bookings_traeger_behandler() column=- grantee=postgres privilege=EXECUTE grantor=postgres grantable=NO
+-- ACL: type=FUNCTION schema=public object=bookings_traeger_behandler() column=- grantee=service_role privilege=EXECUTE grantor=postgres grantable=NO
 -- ACL: type=FUNCTION schema=public object=box(box3d) column=- grantee=anon privilege=EXECUTE grantor=supabase_admin grantable=NO
 -- ACL: type=FUNCTION schema=public object=box(box3d) column=- grantee=authenticated privilege=EXECUTE grantor=supabase_admin grantable=NO
 -- ACL: type=FUNCTION schema=public object=box(box3d) column=- grantee=postgres privilege=EXECUTE grantor=supabase_admin grantable=NO

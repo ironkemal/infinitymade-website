@@ -3,8 +3,8 @@
 -- PURPOSE: Catalog definitions for enums, domains, composites, sequences, tables, constraints, and views.
 --
 -- ENVIRONMENT:        saas
--- LAST MIGRATION:     20261206183459 0147_behandler_grenze
--- EXPORTED AT:        2026-12-06T18:35:17.136Z
+-- LAST MIGRATION:     20261206185233 0148_behandler_traeger_trennung
+-- EXPORTED AT:        2026-12-06T18:52:49.357Z
 -- ERZEUGT AM:         2026-12-06
 -- POSTGRESQL VERSION: 17.6
 --
@@ -14,8 +14,8 @@
 --   view_columns:        37
 --   matview_columns:     0
 --   rls_policies:        200
---   functions:           171
---   triggers:            196
+--   functions:           172
+--   triggers:            197
 --   indexes:             387
 --   auth_triggers:       1
 --   publication_tables:  2

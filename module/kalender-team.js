@@ -44,6 +44,23 @@ export function teamReihenfolge(members, selfId) {
 }
 
 /**
+ * Auswahl "Mitarbeiter" im Terminformular (Terminträger, bookings.user_id).
+ * Nur Behandler:innen (ist_behandler !== false) sind waehlbar — Empfang/Verwaltung ist kein
+ * Terminträger (O-33, Rechte-Trennung). Der bereits eingetragene Träger bleibt beim Bearbeiten
+ * sichtbar, damit alte Termine speicherbar sind. Fehlt ist_behandler (aeltere Daten), gilt true.
+ * Eine leere Auswahl wird nie geliefert: gaebe es keine Behandler:in, bleibt die volle Liste.
+ *
+ * @template {{id?: string, ist_behandler?: boolean | null}} T
+ * @param {T[]} members
+ * @param {string|null} [selectedId]
+ * @returns {T[]}
+ */
+export function terminTraegerListe(members, selectedId = null) {
+  const liste = (members || []).filter(m => m && (m.ist_behandler !== false || m.id === selectedId));
+  return liste.some(m => m.ist_behandler !== false) ? liste : (members || []);
+}
+
+/**
  * Mitarbeiter-Chips ueber dem Kalender ("Alle" + je ein Chip pro Behandler).
  *
  * Bewusst ohne Zugriff auf `dashboard.js`-Globals: Liste, aktiver Filter,
