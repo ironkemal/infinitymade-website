@@ -44,6 +44,7 @@ import {
 } from './billing/codes/podologie_positions.js';
 import { PHYSIO_PREISFENSTER, PREISSTAND as PHYSIO_PREISSTAND } from './billing/codes/physio_positions.js';
 import { LOGO_PREISFENSTER, LOGO_PREISSTAND } from './billing/codes/logo_positions.js';
+import { ERGO_PREISFENSTER, ERGO_PREISSTAND } from './billing/codes/ergo_positions.js';
 
 const LISTE_URL = 'https://www.gkv-heilmittel.de/fuer_vertragsaerzte/heilmittelpreisstammdatei/heilmittelpreise.jsp';
 const BASIS_URL = 'https://www.gkv-heilmittel.de';
@@ -136,11 +137,12 @@ export function parseXml(xml) {
 }
 
 /**
- * HMP4-Code → unser Code. Podologie, Physiotherapie und Logopädie sind heute in den
- * Codedateien gepflegt (Ergo/Ernährungstherapie noch nicht — siehe Karte #213).
+ * HMP4-Code → unser Code. Podologie, Physiotherapie, Logopädie und Ergotherapie sind heute in den
+ * Codedateien gepflegt (Ernährungstherapie noch nicht — siehe Karte #213).
  *   Podologie:                                   X8010 → 78010  (Präfix 'X' → unser ZL-Präfix '7')
  *   Physiotherapie:                              X0501 → X0501, 20522 → 20522 (schon identisch zum HMP4-Code)
  *   Stimm-, Sprech-Sprach- und Schlucktherapie:  X3102 → 33102  (Präfix 'X' → unser ZL-Präfix '3')
+ *   Ergotherapie:                                X4102 → 54102, X9952 → 59952  (Präfix 'X' → unser ZL-Präfix '5')
  * @param {string} bereich
  * @param {string} hmp4
  */
@@ -148,6 +150,7 @@ function unserCode(bereich, hmp4) {
   if (bereich === 'Podologie') return '7' + hmp4.slice(1);
   if (bereich === 'Physiotherapie') return hmp4;
   if (bereich === 'Stimm-, Sprech-Sprach- und Schlucktherapie') return '3' + hmp4.slice(1);
+  if (bereich === 'Ergotherapie') return '5' + hmp4.slice(1);
   return null;
 }
 
@@ -170,7 +173,10 @@ function unserePositionen() {
     (/** @type {readonly any[]} */ (fenster.positionen)).map((/** @type {any} */ p) => ({ code: String(p.x), bereich: 'physiotherapie', preis: Number(p.preis), label: String(p.label), gueltig_ab: String(fenster.gueltig_ab) })));
   const logo = (/** @type {readonly any[]} */ (LOGO_PREISFENSTER)).flatMap((/** @type {any} */ fenster) =>
     (/** @type {readonly any[]} */ (fenster.positionen)).map((/** @type {any} */ p) => ({ code: String(p.hpnr), bereich: 'logo', preis: Number(p.preis), label: String(p.label), gueltig_ab: String(fenster.gueltig_ab) })));
-  return [...podo, ...physio, ...logo];
+  // Ergo: Schienen X4405/X4406 haben keinen Festpreis (preis null) → nicht vergleichbar, ausgelassen.
+  const ergo = (/** @type {readonly any[]} */ (ERGO_PREISFENSTER)).flatMap((/** @type {any} */ fenster) =>
+    (/** @type {readonly any[]} */ (fenster.positionen)).filter((/** @type {any} */ p) => p.preis !== null).map((/** @type {any} */ p) => ({ code: String(p.hpnr), bereich: 'ergo', preis: Number(p.preis), label: String(p.label), gueltig_ab: String(fenster.gueltig_ab) })));
+  return [...podo, ...physio, ...logo, ...ergo];
 }
 
 /**
@@ -207,7 +213,7 @@ export function vergleiche(zeilen) {
 
   for (const z of zeilen) {
     const code = unserCode(z.bereich, z.hmp4);
-    if (!code) continue; // Ergo/Ernährungstherapie — noch nicht in den Codedateien (Karte #213)
+    if (!code) continue; // Ernährungstherapie — noch nicht in den Codedateien (Karte #213)
 
     const fenster = unsereByCode.get(code);
     if (!fenster || fenster.length === 0) { fehlt.push({ code, bereich: z.bereich, preis: z.preis, label: z.bezeichnung }); continue; }
@@ -284,7 +290,7 @@ async function main() {
 
   if (jsonOut) {
     console.log('\n---JSON---');
-    console.log(JSON.stringify({ stand, aktuellerStand: { podologie: PODO_PREISSTAND, physiotherapie: PHYSIO_PREISSTAND, logopaedie: LOGO_PREISSTAND }, ergebnis }, null, 2));
+    console.log(JSON.stringify({ stand, aktuellerStand: { podologie: PODO_PREISSTAND, physiotherapie: PHYSIO_PREISSTAND, logopaedie: LOGO_PREISSTAND, ergotherapie: ERGO_PREISSTAND }, ergebnis }, null, 2));
   }
 
   if (ergebnis.abweichend.length > 0) {

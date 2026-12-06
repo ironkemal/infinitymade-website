@@ -1128,6 +1128,7 @@ test('End-to-End: Manifest-Bremse, --quellen-bestaetigen, fehlende Quelldateien 
     const podoPfad = join(tmp, 'podologie_positions.mjs');
     const physioPfad = join(tmp, 'physio_positions.mjs');
     const logoPfad = join(tmp, 'logo_positions.mjs');
+    const ergoPfad = join(tmp, 'ergo_positions.mjs');
     const anlage3Pfad = join(tmp, 'anlage3_v22.mjs');
     const regelPfad = join(tmp, 'regelwerk-meta.json');
     const icdPfad = join(tmp, 'icd10gm2026syst_kodes.txt');
@@ -1154,6 +1155,9 @@ test('End-to-End: Manifest-Bremse, --quellen-bestaetigen, fehlende Quelldateien 
         `export const LOGO_PREISFENSTER = ${JSON.stringify(roh.logo.LOGO_PREISFENSTER)};\n`,
       'utf8'
     );
+    writeFileSync(ergoPfad, `export const ERGO_PREISSTAND = '01-07-26';
+export const ERGO_PREISFENSTER = [];
+`, 'utf8');
     writeFileSync(
       anlage3Pfad,
       `export const VERORDNUNGSART_HEILMITTEL = ${JSON.stringify(roh.anlage3.VERORDNUNGSART_HEILMITTEL)};\n` +
@@ -1198,6 +1202,7 @@ test('End-to-End: Manifest-Bremse, --quellen-bestaetigen, fehlende Quelldateien 
         podologie: podoPfad,
         physio: physioPfad,
         logo: logoPfad,
+        ergo: ergoPfad,
         anlage3: anlage3Pfad,
         regelwerk: regelPfad,
         icd10: icdPfad,
@@ -1344,6 +1349,18 @@ test('Smoke-Test: prüft ALLE echten Repo-Seiten und alle 6 Hubs ohne Auslassung
     assert.equal(map.has(`podologie/positionsnummer-${alt}`), false, `Alte Position ${alt} darf keine Einzelseite haben`);
   }
   assert.ok(map.has('podologie/positionsnummer-78510'), '78510 muss als Einzelseite bestehen bleiben');
+
+  // Ergo-HPNR: Preis, Zuzahlung, Fachquelle; Schienen ohne Festpreis (X4405/X4406) bekommen keine Seite
+  const ergoModell = seiten.find(s => s.slug === 'ergotherapie/positionsnummer-54102');
+  assert.ok(ergoModell, 'Ergo-Positionsseite 54102 muss erzeugt werden');
+  assert.equal(ergoModell.datenfamilie, 'hpnr_ergo');
+  const ergoHtml = renderSeite(ergoModell, { freigegebeneMap: map });
+  assert.ok(ergoHtml.includes('59,27 €'));
+  assert.ok(ergoHtml.includes('5,93 €'));
+  assert.ok(ergoHtml.includes('Abschnitt A (Vergütungsliste ab dem 01.07.2026)'));
+  assert.equal(ergoHtml.includes('Platzhalter-Code'), false, 'Ergo-Seite darf keinen Physio-Platzhalter-Code enthalten');
+  assert.equal(seiten.some(s => s.slug === 'ergotherapie/positionsnummer-54405'), false, 'Schiene ohne Festpreis darf keine Seite bekommen');
+  assert.equal(seiten.filter(s => s.datenfamilie === 'hpnr_ergo').length, 38);
 
   // JEDE einzelne echte Seite prüfen (kein .slice!)
   for (const s of seiten) {

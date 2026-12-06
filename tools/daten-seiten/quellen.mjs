@@ -375,11 +375,13 @@ function quelleneintragPreise(bereich, regelwerk) {
     podologie: 'preise_podologie',
     physio: 'preise_physio',
     logo: 'preise_logo',
+    ergo: 'preise_ergo',
   };
   const fallbackTitel = {
     podologie: 'Vertrag nach § 125 Abs. 1 SGB V Podologie, Anlage 2 (Vergütungsvereinbarung)',
     physio: 'Vertrag nach § 125 Abs. 1 SGB V Physiotherapie, Anlage 2 (Vergütungsvereinbarung)',
     logo: 'Vertrag nach § 125 Abs. 1 SGB V Stimm-, Sprech-, Sprach- und Schlucktherapie, Anlage 2 (Vergütungsvereinbarung)',
+    ergo: 'Vertrag nach § 125 Abs. 1 SGB V Ergotherapie, Anlage 2 (Vergütungsvereinbarung)',
   };
   const q = regelwerk?.quellen?.[quellenSchluessel[bereich]];
   if (q && q.volltext) {
@@ -1589,6 +1591,7 @@ function extrahiereFensterZeilen(fensterListe) {
  * @param {any} [rohdaten.podologie]
  * @param {any} [rohdaten.physio]
  * @param {any} [rohdaten.logo]
+ * @param {any} [rohdaten.ergo]
  * @param {any} [rohdaten.anlage3]
  * @param {any} [rohdaten.regelwerk]
  * @param {Record<string, string> | Map<string, string> | null} [rohdaten.icd10Titel]
@@ -1681,6 +1684,19 @@ export function erzeugeSeitenModelle(rohdaten, { heute, gestoppteFamilien = new 
     );
   }
 
+  // 5b. Positionsnummern Ergotherapie (ohne Festpreis-Positionen wie Schienen X4405/X4406)
+  const ergo = rohdaten?.ergo || null;
+  if (!gestoppteFamilien.has('hpnr_ergo') && Array.isArray(ergo?.ERGO_PREISFENSTER)) {
+    const ergoZeilen = extrahiereFensterZeilen(ergo.ERGO_PREISFENSTER).filter(z => z.preis != null);
+    seiten.push(
+      ...baueHpnrSeiten('ergo', ergoZeilen, {
+        heute,
+        abgleich_am: ergo.abgleich_am || null,
+        regelwerk,
+      })
+    );
+  }
+
   // 6. § 302 SGB V Schlüsselverzeichnisse (Anlage 3 TP5)
   const anlage3 = rohdaten?.anlage3 || null;
   if (anlage3 && !gestoppteFamilien.has('schluessel')) {
@@ -1715,6 +1731,7 @@ export function standardQuellenPfade(rootDir = STANDARD_ROOT) {
     podologie: join(rootDir, 'api-backend', 'billing', 'codes', 'podologie_positions.js'),
     physio: join(rootDir, 'api-backend', 'billing', 'codes', 'physio_positions.js'),
     logo: join(rootDir, 'api-backend', 'billing', 'codes', 'logo_positions.js'),
+    ergo: join(rootDir, 'api-backend', 'billing', 'codes', 'ergo_positions.js'),
     anlage3: join(rootDir, 'api-backend', 'billing', 'codes', 'anlage3_v22.js'),
     regelwerk: join(rootDir, 'tools', 'daten-seiten', 'daten', 'regelwerk-meta.json'),
     icd10: join(rootDir, 'wissensbank/gemeinsam/icd-10-gm/Klassifikationsdateien/icd10gm2026syst_kodes.txt'),
@@ -1787,12 +1804,13 @@ export async function ladeRohdaten({ rootDir = STANDARD_ROOT, pfade = null } = {
   const podologie = await lade('podologie', importFrisch);
   const physio = await lade('physio', importFrisch);
   const logo = await lade('logo', importFrisch);
+  const ergo = await lade('ergo', importFrisch);
   const anlage3 = await lade('anlage3', importFrisch);
   const gesuchteIcds = Object.keys(regelwerk?.blanko_icd_korrekturen || {});
   const icd10Titel = await lade('icd10', datei => ladeIcd10TitelSelektiv(datei, gesuchteIcds));
 
   return {
-    rohdaten: { diagnosegruppen, katalog, podologie, physio, logo, anlage3, regelwerk, icd10Titel, unlesbareQuellen },
+    rohdaten: { diagnosegruppen, katalog, podologie, physio, logo, ergo, anlage3, regelwerk, icd10Titel, unlesbareQuellen },
     pfade: quellen,
   };
 }

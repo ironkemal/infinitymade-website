@@ -62,7 +62,7 @@
     "ergotherapie/diagnosegruppe-sb3": "2026-12-05"
   },
   "quellen_hashes": {
-    "regelwerk": "6e72171b2d69a49afd864f58a7a5a1187555245bbde9eebbd5d6fa3b2c0d6044",
+    "regelwerk": "b50c4e528b05346072d6d7f370e4eabbcde0faffef78cb31336cf0a0e7bd2fd9",
     "diagnosegruppen": "e7801cbed0cdbcfd798f70f63cf5c11b9e6c8f0ab4544c6727a457d677fc4330",
     "wissensbank/gemeinsam/heilmittel-richtlinie/HeilM-RL_2025-05-15_iK-2025-08-05.txt": "773d031b014e893ffd0cd65eb8786c6bcc4fd7cedec59ee894d379621b99b308",
     "api-backend/ai/validators/diagnosegruppen.json": "807bf63d954c495f149df3448b1549edd6bc989764397f17caa6642b80d38b07",
@@ -72,7 +72,8 @@
     "hpnr_podologie": "3de6c8596e04733e565768ad02accf1f41471ee3f1e6f0849407345411790fd3",
     "hpnr_physio": "f255f51e457fce6537bafb32834e11dffc06989a54c75d54c2eab955a2a2e3dd",
     "hpnr_logo": "5deb518e3895f64993ee6bf2f8e334db1288366eb0e3e2868c9bd16288b3381b",
-    "anlage3": "9f75b00bc1f7a0fee14f67b6424bb379391932a0baea53f708dcabd1d059a3c3"
+    "anlage3": "9f75b00bc1f7a0fee14f67b6424bb379391932a0baea53f708dcabd1d059a3c3",
+    "hpnr_ergo": "bf37a024b530606030c261388540930da6d7456bae7e523034d84e6dbe426370"
   },
   "seiten_meta": {
     "podologie/diagnosegruppe-df": {
