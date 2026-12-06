@@ -120,8 +120,9 @@ export function oeffneAnfrageNachricht({
 
   showHtmlModal({
     title: tl.anfragen_nachricht,
-    confirmText: tl.anfragen_nachricht_senden,
+    confirmText: 'Weiter zur Prüfung',
     html: `
+      <div id="anfEditView">
       <div style="font-size:13px;color:var(--text-sub);margin-bottom:10px;line-height:1.45">
         <div><strong>An:</strong> ${escapeHtml(patName)}${pat.email ? ` (${escapeHtml(pat.email)})` : ''}</div>
         ${wunsch ? `<div style="margin-top:4px">${escapeHtml(wunsch).replace(/\n/g, ' · ')}</div>` : ''}
@@ -143,6 +144,13 @@ export function oeffneAnfrageNachricht({
 
       <p style="font-size:12px;color:var(--text-sub);margin-bottom:6px">${tl.anfragen_nachricht_hint}</p>
       <textarea id="patNachrichtInput" class="form-input" maxlength="2000" style="width:100%;height:150px;resize:vertical" placeholder="Ihre Nachricht an den Patienten…"></textarea>
+      </div>
+      <div id="anfPruefView" hidden>
+        <p style="font-size:13px;margin:0 0 8px"><strong>An:</strong> ${escapeHtml(patName)}${pat.email ? ` (${escapeHtml(pat.email)})` : ''}</p>
+        <div id="anfPruefText" style="white-space:pre-wrap;padding:10px 12px;border:1px solid var(--border);border-radius:10px;background:var(--bg-card-solid,var(--bg-hover,rgba(0,0,0,.03)));color:var(--text-main);font-size:13.5px;line-height:1.5;max-height:260px;overflow:auto"></div>
+        <p style="font-size:12px;color:var(--text-sub);margin:8px 0 0">Bitte Text prüfen. Erst nach „Bestätigen“ wird die Nachricht gespeichert und die E-Mail geöffnet.</p>
+        <button type="button" id="anfPruefZurueck" class="btn-ghost btn-sm" style="margin-top:8px">← Zurück zum Bearbeiten</button>
+      </div>
     `,
     afterRender: () => {
       const promptInput = document.getElementById('patNachrichtKiPrompt');
@@ -213,8 +221,28 @@ export function oeffneAnfrageNachricht({
       });
     },
     onConfirm: async () => {
+      const editView = document.getElementById('anfEditView');
+      const pruefView = document.getElementById('anfPruefView');
+      const okBtn = document.getElementById('htmlModalOk');
       const text = document.getElementById('patNachrichtInput')?.value?.trim() || '';
       if (!text) { showToast(tl.anfragen_nachricht_leer, 'error'); return false; }
+
+      // Schritt 1: Prüfansicht zeigen — noch nichts speichern, nichts öffnen.
+      if (pruefView?.hidden) {
+        document.getElementById('anfPruefText').textContent = text;
+        editView.hidden = true;
+        pruefView.hidden = false;
+        if (okBtn) okBtn.textContent = 'Bestätigen & E-Mail öffnen';
+        document.getElementById('anfPruefZurueck')?.addEventListener('click', () => {
+          pruefView.hidden = true;
+          editView.hidden = false;
+          if (okBtn) okBtn.textContent = 'Weiter zur Prüfung';
+          document.getElementById('patNachrichtInput')?.focus();
+        }, { once: true });
+        return false;
+      }
+
+      // Schritt 2: bestätigt — jetzt speichern und Mail öffnen.
       try {
         const { data: { session } } = await supabase.auth.getSession();
         const token = session?.access_token;

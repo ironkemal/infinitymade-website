@@ -104,3 +104,13 @@ test('Befund D: erstelleAnfrageKiEntwurf nutzt requestKiTask inkl. 409 KI_RUECKF
   assert.equal(dialogCalls, 1);
   assert.match(text, /Dienstag 10 Uhr/);
 });
+
+test('Nachricht an Anfrage: erst Prüfansicht, Speichern/Mail-Öffnen erst nach Bestätigung', () => {
+  const js = readFileSync(new URL('./anfrage-nachricht.js', import.meta.url), 'utf8');
+  const confirm = js.slice(js.indexOf('onConfirm: async'));
+  const pruef = confirm.indexOf('pruefView?.hidden');
+  assert.ok(pruef > 0, 'Prüfschritt fehlt');
+  assert.ok(confirm.indexOf('return false', pruef) < confirm.indexOf('/booking-request/message'), 'POST darf erst nach dem Prüfschritt kommen');
+  assert.ok(confirm.indexOf('/booking-request/message') < confirm.indexOf('mailEntwurfOeffnen'), 'Mail erst nach dem Speichern öffnen');
+  assert.match(js, /Bestätigen & E-Mail öffnen/);
+});

@@ -150485,8 +150485,8 @@
    "lang": "js",
    "file": "module/anfrage-nachricht.js",
    "start": 105,
-   "end": 239,
-   "lines": 135,
+   "end": 267,
+   "lines": 163,
    "spiegelHinweis": null,
    "tables": [],
    "rpcs": [],
@@ -150496,6 +150496,11 @@
    ],
    "storage": [],
    "domIds": [
+    "anfEditView",
+    "anfPruefText",
+    "anfPruefView",
+    "anfPruefZurueck",
+    "htmlModalOk",
     "patNachrichtInput",
     "patNachrichtKiBtn",
     "patNachrichtKiHinweis",
@@ -150568,8 +150573,8 @@
    "kind": "arrow",
    "lang": "js",
    "file": "module/anfrage-nachricht.js",
-   "start": 153,
-   "end": 158,
+   "start": 161,
+   "end": 166,
    "lines": 6,
    "spiegelHinweis": null,
    "tables": [],
@@ -150639,8 +150644,8 @@
    "kind": "function",
    "lang": "js",
    "file": "module/anfrage-nachricht.js",
-   "start": 160,
-   "end": 202,
+   "start": 168,
+   "end": 210,
    "lines": 43,
    "spiegelHinweis": null,
    "tables": [],
@@ -430940,7 +430945,7 @@
   {
    "name": "zeigeHinweis",
    "orte": [
-    "module/anfrage-nachricht.js:153",
+    "module/anfrage-nachricht.js:161",
     "module/termin-leistungen.js:632"
    ],
    "aynalar": []
