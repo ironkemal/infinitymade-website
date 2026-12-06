@@ -981,3 +981,12 @@
 @media (max-width: 640px) {
   :root:not([data-design="neu"]) #panel-kunden .filter-bar > .search-input { flex: 1 1 100%; margin-right: 0; }
 }
+
+/* Hinweistexte unter Feldern: `.form-hint` hatte keine allgemeine Regel (nur
+   einzelne Bereiche setzten 12 px/grau) — sonst sah ein Hinweis aus wie
+   Fließtext in voller Größe. Abstände bleiben, wie die Stellen sie setzen. */
+:root:not([data-design="neu"]) .form-hint {
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--text-muted);
+}
