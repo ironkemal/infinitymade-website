@@ -1790,7 +1790,7 @@ test('46. rapor-gonder: --hep ile haftalık raporu Telegrama gönderir ve eski o
     };
 
     let exitCode = null;
-    await cli(['rapor-gonder', `--kok=${tempDir}`, '--hep'], {
+    await cli(['rapor-gonder', `--kok=${tempDir}`, '--hep', '--simdi=2026-11-25T12:00:00Z'], {
       fetch: sahteFetch,
       exit: code => {
         exitCode = code;
