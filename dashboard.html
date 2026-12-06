@@ -34,7 +34,7 @@
   <link rel="stylesheet" href="design/verwaltung.css?v=20261111p3">
   <link rel="stylesheet" href="dashboard-ueberblick.css?v=20261129ubl2">
   <link rel="stylesheet" href="dashboard-start.css?v=20261201m1">
-  <link rel="stylesheet" href="praxura-handwerk.css?v=20261207sf1">
+  <link rel="stylesheet" href="praxura-handwerk.css?v=20261207sf3">
   <link rel="stylesheet" href="termin-picker-karte.css?v=20261130ab1">
   <link rel="stylesheet" href="fonts/system-fonts.css" />
   <!-- Cropper.js lokal statt cdnjs (27.08.2026) — gleiche Datei, gleiche Version,
@@ -482,7 +482,7 @@
             <button class="filter-btn" data-status="teilabsetzung" data-i18n="lf_teilabsetzung">Teilabsetzung</button>
             <button class="filter-btn" data-status="abgesetzt" data-i18n="lf_abgesetzt">Absetzung</button>
             <button class="filter-btn" data-status="storniert" data-i18n="lf_storniert">Storniert</button>
-            <input class="search-input" id="leadSearch" type="text" placeholder="Suchen..." />
+            <input class="search-input" id="leadSearch" type="search" placeholder="Name, Geburtsdatum oder Telefon" aria-label="Patienten durchsuchen" autocomplete="off" />
           </div>
 
           <div class="table-wrap">
@@ -878,10 +878,10 @@
           <div class="panel-header">
             <div>
               <h2 data-i18n="nav_team">Mitarbeiter</h2>
-              <p class="panel-sub" data-i18n="team_sub">Team verwalten</p>
+              <p class="panel-sub" data-i18n="team_sub">Zugänge, Behandler und Anwesenheit</p>
             </div>
             <div class="panel-actions">
-              <button class="btn-primary" id="teamAddBtn">+ Mitarbeiter</button>
+              <button class="btn-primary" id="teamAddBtn">+ Mitarbeiter hinzufügen</button>
             </div>
           </div>
 
@@ -890,7 +890,7 @@
           <div><!-- ÜST: mevcut team içeriği -->
 
           <div class="card invite-card" style="margin-bottom:16px;padding:14px 16px;font-size:13px;color:var(--text-muted);line-height:1.5;">
-            Neue Mitarbeiter legen Sie über „Mitarbeiter hinzufügen" an. Sie erhalten einen Einrichtungscode, den Sie persönlich weitergeben.
+            Neue Mitarbeiter legen Sie über „+ Mitarbeiter hinzufügen" an. Sie erhalten einen Einrichtungscode, den Sie persönlich weitergeben.
           </div>
 
           <div id="teamListView">
@@ -1929,7 +1929,7 @@
           </div>
 
           <!-- KPI Cards -->
-          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:16px;margin-bottom:20px;">
+          <div class="stat-kpis" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:16px;margin-bottom:20px;">
             <div class="card" style="background:var(--bg-card);border:1px solid var(--border);text-align:center;padding:20px;">
               <div style="font-size:11px;color:var(--text-muted);margin-bottom:6px;">Patienten gesamt (alle Standorte)</div>
               <div id="statPatGesamt" style="font-size:30px;font-weight:700;color:var(--text-main);">—</div>
@@ -2696,10 +2696,11 @@
         <!-- ===== PANEL: VORLAGEN ===== -->
         <section class="panel" id="panel-vorlagen">
           <div class="panel-header">
-            <h2>Dokument-Vorlagen</h2>
-            <p class="panel-sub">Erstellen Sie individuelle Vorlagen für Quittungen, Rechnungen und §302-Dokumente. Die als Standard markierte Vorlage wird automatisch verwendet.</p>
-          </div>
-          <div style="display:flex;justify-content:flex-end;align-items:center;gap:8px;margin-bottom:16px;">
+            <div>
+              <h2>Dokument-Vorlagen</h2>
+              <p class="panel-sub">Vorlagen für Quittungen, Rechnungen und §302-Dokumente. Die als Standard markierte Vorlage wird automatisch verwendet.</p>
+            </div>
+          <div style="display:flex;justify-content:flex-end;align-items:center;gap:8px;">
             <div style="position:relative;">
               <button class="btn-ghost btn-sm" id="vorlagenSettingsBtn" type="button" title="Vorlage-Einstellungen" aria-haspopup="true" aria-expanded="false" style="display:inline-flex;align-items:center;gap:6px;">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.6a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
@@ -2717,6 +2718,7 @@
               </div>
             </div>
             <button class="btn-primary" id="vorlagenPanelNewBtn" type="button">＋ Neue Vorlage</button>
+          </div>
           </div>
           <!-- Konsey 2026-08-12 Backlog: Vorschau ist von der echten Dokumenterzeugung
                entkoppelt (Kova 3, noch nicht verbunden) — dieser Hinweis verhindert,
@@ -6202,7 +6204,7 @@
     </div>
   </div>
 
-  <script type="module" src="dashboard.js?v=20261207sf1"></script>
+  <script type="module" src="dashboard.js?v=20261207sf3"></script>
 </body>
 
 </html>

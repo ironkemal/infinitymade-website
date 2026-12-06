@@ -849,3 +849,135 @@
   :root:not([data-design="neu"]) #panel-notizen .notizen-dokumentation > summary::before { transition: none; }
 }
 :root:not([data-design="neu"]) #panel-notizen #aiGenBtn { width: auto; align-self: flex-start; justify-self: start; }
+
+/* ══ Runde 2 (07.12.2026): seitenübergreifende Struktur ══════════════════════ */
+
+/* Regel 6 „Eine Ebene Karte": eine Tabelle in einer Karte bekommt keinen
+   zweiten Rahmen. Innen trennen die Zeilenlinien, außen die Karte. Tabellen
+   ohne Karte (Patienten, Rechnungen) behalten ihren Rahmen. */
+:root:not([data-design="neu"]) .card > .table-wrap {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+/* Termin-Anfragen: der aktive Reiter war unsichtbar — die Knöpfe tragen ein
+   Inline-`background:transparent`, das die `.active`-Regel aus dashboard.css
+   schlägt (im neuen Design dort schon mit !important gelöst). */
+:root:not([data-design="neu"]) .anfragen-tabs .tab-btn.active {
+  background: var(--primary) !important; /* gegen Inline background:transparent */
+  color: var(--bg-card-solid) !important; /* gegen Inline-Textfarbe */
+}
+@media (hover: hover) and (pointer: fine) {
+  :root:not([data-design="neu"]) .anfragen-tabs .tab-btn:not(.active):hover {
+    background: var(--bg-hover) !important; /* gegen Inline background:transparent */
+  }
+}
+/* Buchungslink: die Klasse `.input-field` hat keine Regel — das Feld stand
+   ohne Innenabstand und mit Browser-Rahmen da. */
+:root:not([data-design="neu"]) #bookingRequestLinkInput {
+  height: 34px;
+  min-width: 0;
+  padding: 0 12px;
+  border: 1px solid var(--hw-linie);
+  border-radius: var(--hw-radius);
+  background: var(--bg-input);
+  color: var(--text-main);
+  font-family: inherit;
+}
+:root:not([data-design="neu"]) #bookingRequestLinkInput:focus-visible { outline: 2px solid var(--hw-blau); outline-offset: 1px; }
+
+/* Auswertungen: sechs Kennzahlen brachen bei 1440 px als 5 + 1 um. Ab 900 px
+   drei Spalten (2 Reihen à 3), auf breiten Schirmen alle sechs in einer Reihe. */
+@media (min-width: 900px) {
+  :root:not([data-design="neu"]) #panel-statistik .stat-kpis { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; } /* gegen Inline auto-fit */
+}
+@media (min-width: 1680px) {
+  :root:not([data-design="neu"]) #panel-statistik .stat-kpis { grid-template-columns: repeat(6, minmax(0, 1fr)) !important; } /* gegen Inline auto-fit */
+}
+:root:not([data-design="neu"]) #panel-statistik .stat-kpis > .card [id^="stat"] { font-variant-numeric: tabular-nums; }
+
+/* Leistungen: Suche wie auf Verordnungen/Rechnungen (Lupe links), Zähler
+   rechts in derselben Zeile statt als eigene Zeile darüber. */
+:root:not([data-design="neu"]) #servicesGrid:has(> .srv-toolbar) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: 12px;
+  align-items: start;
+}
+:root:not([data-design="neu"]) #servicesGrid:has(> .srv-toolbar) > .srv-toolbar { grid-column: 1; grid-row: 1; }
+:root:not([data-design="neu"]) #servicesGrid:has(> .srv-toolbar) > .srv-liste-kopf { grid-column: 2; grid-row: 1; min-height: 34px; margin: 0; }
+:root:not([data-design="neu"]) #servicesGrid:has(> .srv-toolbar) > :not(.srv-toolbar, .srv-liste-kopf) { grid-column: 1 / -1; }
+:root:not([data-design="neu"]) #panel-services .srv-toolbar { position: relative; }
+:root:not([data-design="neu"]) #panel-services .srv-toolbar::before {
+  content: '';
+  position: absolute;
+  left: 10px;
+  top: 17px;
+  width: 15px;
+  height: 15px;
+  transform: translateY(-50%);
+  background-color: var(--text-muted);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E") center / contain no-repeat;
+  pointer-events: none;
+  z-index: 1;
+}
+:root:not([data-design="neu"]) #panel-services .srv-suche { padding-left: 32px; background: var(--bg-card-solid); }
+
+/* Mahnwesen: Titel „Ausfallrechnungen" stand 16 px weiter eingerückt als die
+   Tabelle darunter (Inline-Innenabstand zusätzlich zum Karten-Innenabstand). */
+:root:not([data-design="neu"]) #panel-mahnwesen .card > div:first-child:has(> h3) { padding: 0 !important; } /* gegen Inline padding:14px 16px 0 */
+
+/* Patienten: Suche zuerst und mit Lupe (wie Verordnungen/Rechnungen), Filter
+   als dieselben Chips. Klassen/IDs bleiben — nur die Anordnung per `order`. */
+:root:not([data-design="neu"]) #panel-kunden .filter-bar { position: relative; gap: 8px; }
+:root:not([data-design="neu"]) #panel-kunden .filter-bar > .search-input {
+  order: -1;
+  flex: 0 1 300px;
+  width: auto;
+  min-width: 200px;
+  height: 34px;
+  margin: 0 4px 0 0;
+  padding: 0 10px 0 32px;
+  border: 1px solid var(--hw-linie);
+  border-radius: var(--hw-radius);
+  background: var(--bg-card-solid);
+  box-shadow: var(--hw-schatten);
+}
+:root:not([data-design="neu"]) #panel-kunden .filter-bar > .search-input:focus-visible { outline: 2px solid var(--hw-blau); outline-offset: 1px; }
+:root:not([data-design="neu"]) #panel-kunden .filter-bar::before {
+  content: '';
+  position: absolute;
+  left: 10px;
+  top: 17px;
+  width: 15px;
+  height: 15px;
+  transform: translateY(-50%);
+  background-color: var(--text-muted);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E") center / contain no-repeat;
+  pointer-events: none;
+  z-index: 1;
+}
+:root:not([data-design="neu"]) #panel-kunden .filter-btn {
+  height: 30px;
+  padding: 0 12px;
+  border: 1px solid var(--hw-linie);
+  border-radius: 999px;
+  background: var(--bg-card-solid);
+  color: var(--text-main);
+  font-size: 12.5px;
+  font-weight: 500;
+}
+:root:not([data-design="neu"]) #panel-kunden .filter-btn.active {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: var(--bg-card-solid);
+}
+@media (hover: hover) and (pointer: fine) {
+  :root:not([data-design="neu"]) #panel-kunden .filter-btn:not(.active):hover { background: var(--bg-hover); }
+}
+@media (max-width: 640px) {
+  :root:not([data-design="neu"]) #panel-kunden .filter-bar > .search-input { flex: 1 1 100%; margin-right: 0; }
+}

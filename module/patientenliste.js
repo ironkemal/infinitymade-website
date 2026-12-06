@@ -90,7 +90,7 @@ export function renderPatientenliste(ctx) {
     const m = meta[r.id] || {};   // Schlüssel = Patienten-ID (Befund A1, 01.12.2026)
     const bkCount = m.bookings?.length || 0;
     const bd = geburtsdatum(r);
-    const sessionLabel = bkCount > 0 ? `Seans ${bkCount + 1}` : '';
+    const sessionLabel = bkCount > 0 ? `Sitzung ${bkCount + 1}` : ''; // war „Seans“ (türkisch) — Oberfläche nur Deutsch
     const standort = bizNameById.get(r.business_id) || '—';
     const insBadge = r.insurance_type
       ? `<span style="font-size:10px;font-weight:600;padding:1px 5px;border-radius:8px;margin-left:5px;${r.insurance_type === 'gkv'
@@ -119,7 +119,7 @@ export function renderPatientenliste(ctx) {
       <td>${escapeHtml(r.plz || '—')}</td>
       <td>${escapeHtml(r.city || '—')}</td>
       ${multiBiz ? `<td>${escapeHtml(standort)}</td>` : ''}
-      <td>${sessionLabel ? `<span class="badge badge-blue">${sessionLabel}</span> ` : ''}${statusZelle}</td>
+      <td>${sessionLabel ? `<span class="badge badge-blue" title="${bkCount} ${bkCount === 1 ? 'Termin' : 'Termine'} erfasst">${sessionLabel}</span> ` : ''}${statusZelle}</td>
       <td><button class="btn-icon" data-lead-id="${r.id}" data-action="edit" title="Bearbeiten"
             style="display:inline-flex;align-items:center;justify-content:center;"><span class="svg-icon"
             style="width:14px;height:14px;display:inline-flex;">${icons.edit}</span></button></td>
