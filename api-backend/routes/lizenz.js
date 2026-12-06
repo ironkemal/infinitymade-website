@@ -5,7 +5,7 @@
 
 import { Router } from 'express';
 import rateLimit from 'express-rate-limit';
-import { requireAuth } from '../ai/auth.js';
+import { requireAuth, requireOwner } from '../ai/auth.js';
 import { istKutu } from '../lib/dagitim.js';
 
 /** @type {Record<string, { status: number, text: string }>} */
@@ -34,16 +34,17 @@ export function lizenzAnzeige(z) {
  * @param {object} o
  * @param {{ erneuern: () => Promise<{ok: boolean, grund?: string, zustand: any}> }} o.dienst
  * @param {any} [o.auth]
+ * @param {any} [o.owner]  Inhaber-Pruefung (strenge Form, guvenlik S-60); Tests koennen ersetzen
  * @param {() => boolean} [o.kutu]
  */
-export function createLizenzRouter({ dienst, auth = requireAuth, kutu = istKutu }) {
+export function createLizenzRouter({ dienst, auth = requireAuth, owner = requireOwner, kutu = istKutu }) {
   const limiter = rateLimit({
     windowMs: 60 * 1000, limit: 5, standardHeaders: 'draft-7', legacyHeaders: false,
     keyGenerator: (/** @type {any} */ req) => /** @type {string} */ (req.auth?.userId || req.ip),
     message: { error: 'Zu viele Anfragen. Bitte warten Sie eine Minute.' },
   });
   const router = Router();
-  router.post('/lizenz/aktualisieren', auth, limiter, async (/** @type {any} */ req, /** @type {any} */ res) => {
+  router.post('/lizenz/aktualisieren', auth, owner, limiter, async (/** @type {any} */ req, /** @type {any} */ res) => {
     if (!kutu()) return res.status(404).json({ error: 'Not found' });
     if (!req.auth?.userId || req.auth.userId !== req.auth.tenantId) return res.status(403).json({ error: 'Nur die Inhaberin bzw. der Inhaber kann die Lizenz aktualisieren.' });
     try {

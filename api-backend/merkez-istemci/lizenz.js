@@ -139,27 +139,43 @@ export function lizenzDatei(env = process.env) {
 
 /**
  * @param {string} pfad
- * @returns {{ umschlag: any, zeit_max: number, geprueft_am: number|null } | null}
+ * @returns {{ umschlag: any, geprueft_am: number|null } | null}
  */
 export function leseDatei(pfad) {
   try {
     const j = JSON.parse(fs.readFileSync(pfad, 'utf8'));
     if (!j || typeof j !== 'object') return null;
-    return { umschlag: j.umschlag ?? null, zeit_max: Number.isFinite(j.zeit_max) ? j.zeit_max : 0, geprueft_am: Number.isFinite(j.geprueft_am) ? j.geprueft_am : null };
+    return { umschlag: j.umschlag ?? null, geprueft_am: Number.isFinite(j.geprueft_am) ? j.geprueft_am : null };
   } catch { return null; }
 }
 
 /**
  * Atomar schreiben (Temp-Datei + rename), Rechte 0600.
  * @param {string} pfad
- * @param {{ umschlag: any, zeit_max: number, geprueft_am: number|null }} inhalt
+ * @param {{ umschlag: any, geprueft_am: number|null }} inhalt
  */
 export function schreibeDatei(pfad, inhalt) {
+  atomar(pfad, { v: 1, umschlag: inhalt.umschlag, geprueft_am: inhalt.geprueft_am });
+}
+
+/** @param {string} pfad @param {unknown} inhalt */
+function atomar(pfad, inhalt) {
   fs.mkdirSync(path.dirname(pfad), { recursive: true, mode: 0o700 });
   const tmp = `${pfad}.${process.pid}.tmp`;
-  fs.writeFileSync(tmp, JSON.stringify({ v: 1, ...inhalt }), { mode: 0o600 });
+  fs.writeFileSync(tmp, JSON.stringify(inhalt), { mode: 0o600 });
   fs.renameSync(tmp, pfad);
 }
+
+// Uhr-Hochwasserstand in EIGENER Datei: der stündliche Lauf fasst die Lizenzdatei nie an
+// (sonst koennte ein Worker eine gerade angenommene neuere Lizenz mit altem Inhalt überschreiben).
+/** @param {string} pfad Lizenzdatei */
+const zeitPfad = (pfad) => path.join(path.dirname(pfad), 'zeit.json');
+/** @param {string} pfad Lizenzdatei @returns {number} */
+export function leseZeit(pfad) {
+  try { const n = Number(JSON.parse(fs.readFileSync(zeitPfad(pfad), 'utf8')).zeit_max); return Number.isFinite(n) ? n : 0; } catch { return 0; }
+}
+/** @param {string} pfad Lizenzdatei @param {number} sek */
+export function schreibeZeit(pfad, sek) { atomar(zeitPfad(pfad), { v: 1, zeit_max: sek }); }
 
 // ───────────────────────── Dienst ─────────────────────────
 
@@ -213,7 +229,7 @@ export function erzeugeLizenzDienst({ supabase = null, env = process.env, jetzt 
   const FRISCH_MS = 30_000;
 
   /**
-   * Datei lesen, Signatur prüfen, Zustand rechnen. Schreibt nur zeit_max zurück (nie die Lizenz selbst).
+   * Datei lesen, Signatur prüfen, Zustand rechnen. Schreibt nur den Hochwasserstand (zeit.json), nie die Lizenz.
    * @param {{ schreibenZeit?: boolean }} [opt]
    * @returns {LizenzZustand}
    */
@@ -227,10 +243,11 @@ export function erzeugeLizenzDienst({ supabase = null, env = process.env, jetzt 
     if (!p.ok) { warn(`Lizenzdatei nicht gültig (${p.grund}) – wird beim nächsten Abruf ersetzt`); lizenz = null; zustand = { ...leerZustand }; return zustand; }
 
     const echt = Math.floor(jetzt() / 1000);
-    const uhrZurueck = echt < datei.zeit_max - 300;                // mehr als 5 min hinter dem höchsten gesehenen Zeitpunkt
-    const rechenzeit = Math.max(echt, datei.zeit_max, p.lizenz.ausgestellt);
-    if (schreibenZeit && rechenzeit > datei.zeit_max) {
-      try { schreibeDatei(pfad, { umschlag: datei.umschlag, zeit_max: rechenzeit, geprueft_am: datei.geprueft_am }); } catch (e) { warn('Hochwasserstand nicht schreibbar: ' + /** @type {Error} */ (e)?.message); }
+    const zeitMax = leseZeit(pfad);
+    const uhrZurueck = echt < zeitMax - 300;                       // mehr als 5 min hinter dem höchsten gesehenen Zeitpunkt
+    const rechenzeit = Math.max(echt, zeitMax, p.lizenz.ausgestellt);
+    if (schreibenZeit && rechenzeit > zeitMax) {
+      try { schreibeZeit(pfad, rechenzeit); } catch (e) { warn('Hochwasserstand nicht schreibbar: ' + /** @type {Error} */ (e)?.message); }
     }
     const m = modusBerechnen(p.lizenz, rechenzeit);
     lizenz = p.lizenz;
@@ -246,6 +263,11 @@ export function erzeugeLizenzDienst({ supabase = null, env = process.env, jetzt 
   /** In die Tabelle schreiben, die der DB-Trigger liest. Ohne Lizenz wird nichts angefasst. */
   async function inDbSchreiben() {
     if (!supabase || !lizenz || !zustand.vorhanden) return { ok: true, geschrieben: false };
+    // lizenz_nr läuft in der DB nie rückwärts (Wettlauf zweier Worker, zurückgespielte Datei).
+    try {
+      const { data: db } = await supabase.from('box_lizenz_status').select('lizenz_nr').eq('id', true).maybeSingle();
+      if (db && Number(db.lizenz_nr) > lizenz.lizenz_nr) { warn('DB-Stand hat neuere lizenz_nr – nicht überschrieben'); return { ok: true, geschrieben: false }; }
+    } catch { /* DB-Lesefehler: der Upsert unten meldet es ggf. */ }
     const { error } = await supabase.from('box_lizenz_status').upsert({
       id: true,
       paket: lizenz.paket,
@@ -292,9 +314,11 @@ export function erzeugeLizenzDienst({ supabase = null, env = process.env, jetzt 
     lokalLaden({ schreibenZeit: false });
     const bekannt = await bekannteNr();
     if (p.lizenz.lizenz_nr < bekannt) { warn('Lizenz abgelehnt (ältere lizenz_nr)'); return { ok: false, grund: 'zu_alt', zustand }; }
-    const alt = leseDatei(pfad);
     const echt = Math.floor(jetzt() / 1000);
-    schreibeDatei(pfad, { umschlag, zeit_max: Math.max(echt, alt?.zeit_max ?? 0), geprueft_am: echt });
+    schreibeDatei(pfad, { umschlag, geprueft_am: echt });
+    // Eine frisch von Merkez signierte Lizenz belegt die echte Zeit: ein einmal vorgestellter Hochwasserstand
+    // (leere Uhrbatterie, falsche Zeitquelle) wird hier auf die signierte Ausstellungszeit zurückgesetzt.
+    schreibeZeit(pfad, Math.max(p.lizenz.ausgestellt, Math.min(echt, p.lizenz.ausgestellt + 2 * TAG)));
     lokalLaden({ schreibenZeit: false });
     await inDbSchreiben();
     return { ok: true, zustand };

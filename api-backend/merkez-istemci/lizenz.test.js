@@ -275,3 +275,33 @@ test('Nachtjob: Fehlschlag wird frühestens nach 30 Minuten wiederholt', async (
   zeit.t += 31 * 60_000; await job.tick();
   assert.equal(n, 2);
 });
+
+test('Vorgestellte Uhr: eine frische Merkez-Lizenz setzt den Hochwasserstand auf die signierte Zeit zurück', async () => {
+  const k = schluesselPaar(); const dir = tmp(); const zeit = { t: JETZT };
+  const d = dienstMit({ text: k.text, dir, zeit, sperrenScharf: true });
+  await d.annehmen(umschlag(k.privateKey, { gueltig_bis: JETZT + 30 * TAG, pruefen_bis: JETZT + 29 * TAG }));
+  zeit.t = JETZT + 400 * TAG; await d.pruefen();                    // Uhr springt weit nach vorn → abgelaufen, Hochwasser hoch
+  assert.equal(d.zustand().modus, 'nur_lesen');
+  zeit.t = JETZT + 1 * TAG;                                         // Uhr korrigiert
+  const r = await d.annehmen(umschlag(k.privateKey, { lizenz_nr: 8, ausgestellt: JETZT + 1 * TAG, gueltig_bis: JETZT + 300 * TAG, pruefen_bis: JETZT + 30 * TAG }));
+  assert.equal(r.ok, true);
+  assert.equal(r.zustand.modus, 'voll', 'frische Lizenz hebt die Sperre durch falsche Uhr auf');
+});
+
+test('Stündlicher Lauf fasst lizenz.json nie an und schreibt die DB nie rückwärts', async () => {
+  const k = schluesselPaar(); const dir = tmp(); const db = fakeDb();
+  const d = dienstMit({ text: k.text, dir, db });
+  await d.annehmen(umschlag(k.privateKey, { lizenz_nr: 7 }));
+  const vorher = fs.readFileSync(path.join(dir, 'lizenz.json'), 'utf8');
+  const zeit2 = { t: JETZT + TAG };
+  const d2 = dienstMit({ text: k.text, dir, db, zeit: zeit2 });
+  await d2.pruefen();
+  assert.equal(fs.readFileSync(path.join(dir, 'lizenz.json'), 'utf8'), vorher, 'Lizenzdatei unverändert');
+  assert.ok(fs.existsSync(path.join(dir, 'zeit.json')));
+  // DB hat inzwischen eine neuere Nummer (anderer Worker): der Lauf mit alter Datei überschreibt sie nicht
+  db.state.zeile = { ...db.state.zeile, lizenz_nr: 9, max_behandler: 5 };
+  const n = db.state.upserts.length;
+  await d2.pruefen();
+  assert.equal(db.state.upserts.length, n);
+  assert.equal(db.state.zeile.lizenz_nr, 9);
+});

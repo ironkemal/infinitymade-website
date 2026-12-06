@@ -9,7 +9,7 @@ const { createLizenzRouter, lizenzAnzeige } = await import('./lizenz.js');
 
 const authAls = (/** @type {{userId:string, tenantId:string}|null} */ wer) => (/** @type {any} */ req, /** @type {any} */ res, /** @type {any} */ next) => {
   if (!wer) return res.status(401).json({ error: 'Missing bearer token' });
-  req.auth = { ...wer, role: 'x' };
+  req.auth = { ...wer, role: wer.rolle || (wer.userId === wer.tenantId ? 'owner' : 'employee') };
   next();
 };
 const zustand = { vorhanden: true, paket: 'praxis', max_behandler: 3, max_standorte: 1, gueltig_bis: 1, pruefen_bis: 2, geprueft_am: 3, modus: 'voll', hinweis: null, uhr_unplausibel: false, aktiv: true, sperren: false, lizenz_nr: 7 };
@@ -28,6 +28,11 @@ test('ohne Anmeldung 401, SaaS 404, Mitarbeiter 403', async () => {
   await mitServer(createLizenzRouter({ dienst, auth: authAls(null), kutu: () => true }), async (b) => assert.equal((await post(b)).status, 401));
   await mitServer(createLizenzRouter({ dienst, auth: authAls({ userId: 'o', tenantId: 'o' }), kutu: () => false }), async (b) => assert.equal((await post(b)).status, 404));
   await mitServer(createLizenzRouter({ dienst, auth: authAls({ userId: 'e', tenantId: 'o' }), kutu: () => true }), async (b) => assert.equal((await post(b)).status, 403));
+});
+
+test('Konto mit userId==tenantId aber Rolle employee (ohne Inhaber) wird abgewiesen (requireOwner)', async () => {
+  const dienst = { erneuern: async () => { throw new Error('nicht aufrufen'); } };
+  await mitServer(createLizenzRouter({ dienst, auth: authAls({ userId: 'x', tenantId: 'x', rolle: 'employee' }), kutu: () => true }), async (b) => assert.equal((await post(b)).status, 403));
 });
 
 test('Inhaber:in: Erfolg liefert nur Anzeigefelder', async () => {
