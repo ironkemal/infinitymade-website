@@ -8951,7 +8951,7 @@ async function renderOtherStandortEmps() {
     .from('profiles')
     .select('id, email, business_name, avatar_url')
     .eq('owner_id', getOwnerId())
-    .eq('role', 'employee');
+    .eq('role', 'employee').not('is_active', 'is', false);   // O-33: entfernte Konten nicht wieder zuweisbar (nur Reaktivieren)
 
   if (!allEmps || allEmps.length === 0) { wrap.hidden = true; return; }
 
