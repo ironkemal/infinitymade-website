@@ -1,12 +1,15 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url><loc>https://praxura.de/daten/index.html</loc><lastmod>2026-12-05</lastmod><priority>0.8</priority></url>
+  <url><loc>https://praxura.de/daten/index.html</loc><lastmod>2026-12-06</lastmod><priority>0.8</priority></url>
   <url><loc>https://praxura.de/daten/podologie/index.html</loc><lastmod>2026-12-03</lastmod><priority>0.7</priority></url>
   <url><loc>https://praxura.de/daten/physiotherapie/index.html</loc><lastmod>2026-12-04</lastmod><priority>0.7</priority></url>
   <url><loc>https://praxura.de/daten/ergotherapie/index.html</loc><lastmod>2026-12-02</lastmod><priority>0.7</priority></url>
-  <url><loc>https://praxura.de/daten/allgemein/index.html</loc><lastmod>2026-12-05</lastmod><priority>0.7</priority></url>
+  <url><loc>https://praxura.de/daten/logopaedie/index.html</loc><lastmod>2026-12-06</lastmod><priority>0.7</priority></url>
+  <url><loc>https://praxura.de/daten/allgemein/index.html</loc><lastmod>2026-12-06</lastmod><priority>0.7</priority></url>
   <url><loc>https://praxura.de/daten/allgemein/blankoverordnung-physiotherapie-schulter-icd.html</loc><lastmod>2026-12-03</lastmod><priority>0.8</priority></url>
+  <url><loc>https://praxura.de/daten/allgemein/heilmittel-telemedizin.html</loc><lastmod>2026-12-06</lastmod><priority>0.7</priority></url>
   <url><loc>https://praxura.de/daten/allgemein/hoechstmengen-heilmittel-diagnosegruppen.html</loc><lastmod>2026-12-02</lastmod><priority>0.8</priority></url>
+  <url><loc>https://praxura.de/daten/allgemein/nicht-verordnungsfaehige-heilmittel.html</loc><lastmod>2026-12-06</lastmod><priority>0.7</priority></url>
   <url><loc>https://praxura.de/daten/allgemein/schluessel-abrechnungscode.html</loc><lastmod>2026-12-05</lastmod><priority>0.7</priority></url>
   <url><loc>https://praxura.de/daten/allgemein/schluessel-art-der-genehmigung.html</loc><lastmod>2026-12-05</lastmod><priority>0.7</priority></url>
   <url><loc>https://praxura.de/daten/allgemein/schluessel-beleginformation.html</loc><lastmod>2026-12-05</lastmod><priority>0.7</priority></url>
@@ -17,6 +20,8 @@
   <url><loc>https://praxura.de/daten/allgemein/schluessel-verarbeitungskennzeichen.html</loc><lastmod>2026-12-05</lastmod><priority>0.7</priority></url>
   <url><loc>https://praxura.de/daten/allgemein/schluessel-verordnungsart.html</loc><lastmod>2026-12-05</lastmod><priority>0.7</priority></url>
   <url><loc>https://praxura.de/daten/allgemein/schluessel-verordnungsbesonderheiten.html</loc><lastmod>2026-12-05</lastmod><priority>0.7</priority></url>
+  <url><loc>https://praxura.de/daten/allgemein/schluessel-zuzahlungskennzeichen.html</loc><lastmod>2026-12-06</lastmod><priority>0.7</priority></url>
+  <url><loc>https://praxura.de/daten/allgemein/verordnung-aendern.html</loc><lastmod>2026-12-06</lastmod><priority>0.7</priority></url>
   <url><loc>https://praxura.de/daten/ergotherapie/diagnosegruppe-en1.html</loc><lastmod>2026-12-02</lastmod><priority>0.7</priority></url>
   <url><loc>https://praxura.de/daten/ergotherapie/diagnosegruppe-en2.html</loc><lastmod>2026-12-02</lastmod><priority>0.7</priority></url>
   <url><loc>https://praxura.de/daten/ergotherapie/diagnosegruppe-en3.html</loc><lastmod>2026-12-02</lastmod><priority>0.7</priority></url>
@@ -27,6 +32,22 @@
   <url><loc>https://praxura.de/daten/ergotherapie/diagnosegruppe-sb1.html</loc><lastmod>2026-12-02</lastmod><priority>0.7</priority></url>
   <url><loc>https://praxura.de/daten/ergotherapie/diagnosegruppe-sb2.html</loc><lastmod>2026-12-02</lastmod><priority>0.7</priority></url>
   <url><loc>https://praxura.de/daten/ergotherapie/diagnosegruppe-sb3.html</loc><lastmod>2026-12-02</lastmod><priority>0.7</priority></url>
+  <url><loc>https://praxura.de/daten/logopaedie/diagnosegruppe-re1.html</loc><lastmod>2026-12-02</lastmod><priority>0.7</priority></url>
+  <url><loc>https://praxura.de/daten/logopaedie/diagnosegruppe-re2.html</loc><lastmod>2026-12-02</lastmod><priority>0.7</priority></url>
+  <url><loc>https://praxura.de/daten/logopaedie/diagnosegruppe-sc.html</loc><lastmod>2026-12-02</lastmod><priority>0.7</priority></url>
+  <url><loc>https://praxura.de/daten/logopaedie/diagnosegruppe-sf.html</loc><lastmod>2026-12-02</lastmod><priority>0.7</priority></url>
+  <url><loc>https://praxura.de/daten/logopaedie/diagnosegruppe-sp1.html</loc><lastmod>2026-12-02</lastmod><priority>0.7</priority></url>
+  <url><loc>https://praxura.de/daten/logopaedie/diagnosegruppe-sp2.html</loc><lastmod>2026-12-02</lastmod><priority>0.7</priority></url>
+  <url><loc>https://praxura.de/daten/logopaedie/diagnosegruppe-sp3.html</loc><lastmod>2026-12-02</lastmod><priority>0.7</priority></url>
+  <url><loc>https://praxura.de/daten/logopaedie/diagnosegruppe-sp4.html</loc><lastmod>2026-12-02</lastmod><priority>0.7</priority></url>
+  <url><loc>https://praxura.de/daten/logopaedie/diagnosegruppe-sp5.html</loc><lastmod>2026-12-02</lastmod><priority>0.7</priority></url>
+  <url><loc>https://praxura.de/daten/logopaedie/diagnosegruppe-sp6.html</loc><lastmod>2026-12-02</lastmod><priority>0.7</priority></url>
+  <url><loc>https://praxura.de/daten/logopaedie/diagnosegruppe-st1.html</loc><lastmod>2026-12-02</lastmod><priority>0.7</priority></url>
+  <url><loc>https://praxura.de/daten/logopaedie/diagnosegruppe-st2.html</loc><lastmod>2026-12-02</lastmod><priority>0.7</priority></url>
+  <url><loc>https://praxura.de/daten/logopaedie/diagnosegruppe-st3.html</loc><lastmod>2026-12-02</lastmod><priority>0.7</priority></url>
+  <url><loc>https://praxura.de/daten/logopaedie/diagnosegruppe-st4.html</loc><lastmod>2026-12-02</lastmod><priority>0.7</priority></url>
+  <url><loc>https://praxura.de/daten/logopaedie/langfristiger-heilmittelbedarf-re1.html</loc><lastmod>2026-12-06</lastmod><priority>0.7</priority></url>
+  <url><loc>https://praxura.de/daten/logopaedie/langfristiger-heilmittelbedarf-re2.html</loc><lastmod>2026-12-06</lastmod><priority>0.7</priority></url>
   <url><loc>https://praxura.de/daten/physiotherapie/diagnosegruppe-at.html</loc><lastmod>2026-12-02</lastmod><priority>0.7</priority></url>
   <url><loc>https://praxura.de/daten/physiotherapie/diagnosegruppe-cs.html</loc><lastmod>2026-12-02</lastmod><priority>0.7</priority></url>
   <url><loc>https://praxura.de/daten/physiotherapie/diagnosegruppe-ex.html</loc><lastmod>2026-12-02</lastmod><priority>0.7</priority></url>

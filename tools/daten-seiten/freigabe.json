@@ -59,7 +59,27 @@
     "ergotherapie/diagnosegruppe-ps4": "2026-12-05",
     "ergotherapie/diagnosegruppe-sb1": "2026-12-05",
     "ergotherapie/diagnosegruppe-sb2": "2026-12-05",
-    "ergotherapie/diagnosegruppe-sb3": "2026-12-05"
+    "ergotherapie/diagnosegruppe-sb3": "2026-12-05",
+    "allgemein/schluessel-zuzahlungskennzeichen": "2026-12-06",
+    "allgemein/verordnung-aendern": "2026-12-06",
+    "allgemein/nicht-verordnungsfaehige-heilmittel": "2026-12-06",
+    "allgemein/heilmittel-telemedizin": "2026-12-06",
+    "logopaedie/diagnosegruppe-re1": "2026-12-06",
+    "logopaedie/diagnosegruppe-re2": "2026-12-06",
+    "logopaedie/diagnosegruppe-sc": "2026-12-06",
+    "logopaedie/diagnosegruppe-sf": "2026-12-06",
+    "logopaedie/diagnosegruppe-sp1": "2026-12-06",
+    "logopaedie/diagnosegruppe-sp2": "2026-12-06",
+    "logopaedie/diagnosegruppe-sp3": "2026-12-06",
+    "logopaedie/diagnosegruppe-sp4": "2026-12-06",
+    "logopaedie/diagnosegruppe-sp5": "2026-12-06",
+    "logopaedie/diagnosegruppe-sp6": "2026-12-06",
+    "logopaedie/diagnosegruppe-st1": "2026-12-06",
+    "logopaedie/diagnosegruppe-st2": "2026-12-06",
+    "logopaedie/diagnosegruppe-st3": "2026-12-06",
+    "logopaedie/diagnosegruppe-st4": "2026-12-06",
+    "logopaedie/langfristiger-heilmittelbedarf-re1": "2026-12-06",
+    "logopaedie/langfristiger-heilmittelbedarf-re2": "2026-12-06"
   },
   "quellen_hashes": {
     "regelwerk": "116ae3082a3ed83997319acb53774ac96424d7bc4c763500bf512c88fd6e56a4",
@@ -1314,6 +1334,394 @@
         "allgemein/hoechstmengen-heilmittel-diagnosegruppen"
       ]
     },
+    "logopaedie/diagnosegruppe-re1": {
+      "slug": "logopaedie/diagnosegruppe-re1",
+      "url": "/daten/logopaedie/diagnosegruppe-re1.html",
+      "kategorie": "logo",
+      "familie": "diagnosegruppe",
+      "datenfamilie": "diagnosegruppen",
+      "prioritaet": 999,
+      "titel": "Diagnosegruppe RE1 (Logopädie): Höchstmenge & Heilmittel",
+      "h1": "Diagnosegruppe RE1 – Störungen des Redeflusses – Stottern",
+      "abgleich_am": "2026-12-02",
+      "quellen": [
+        {
+          "herausgeber": "Gemeinsamer Bundesausschuss (G-BA)",
+          "titel": "Heilmittel-Richtlinie (HeilM-RL), Zweiter Teil: Heilmittelkatalog",
+          "stand": "2025-05-15",
+          "gueltig_ab": "2025-08-05",
+          "link": "https://www.g-ba.de/richtlinien/12/"
+        }
+      ],
+      "code": "RE1",
+      "verwandt": [
+        "allgemein/hoechstmengen-heilmittel-diagnosegruppen",
+        "logopaedie/langfristiger-heilmittelbedarf-re1"
+      ]
+    },
+    "logopaedie/diagnosegruppe-re2": {
+      "slug": "logopaedie/diagnosegruppe-re2",
+      "url": "/daten/logopaedie/diagnosegruppe-re2.html",
+      "kategorie": "logo",
+      "familie": "diagnosegruppe",
+      "datenfamilie": "diagnosegruppen",
+      "prioritaet": 999,
+      "titel": "Diagnosegruppe RE2 (Logopädie): Höchstmenge & Heilmittel",
+      "h1": "Diagnosegruppe RE2 – Störungen des Redeflusses – Poltern",
+      "abgleich_am": "2026-12-02",
+      "quellen": [
+        {
+          "herausgeber": "Gemeinsamer Bundesausschuss (G-BA)",
+          "titel": "Heilmittel-Richtlinie (HeilM-RL), Zweiter Teil: Heilmittelkatalog",
+          "stand": "2025-05-15",
+          "gueltig_ab": "2025-08-05",
+          "link": "https://www.g-ba.de/richtlinien/12/"
+        }
+      ],
+      "code": "RE2",
+      "verwandt": [
+        "allgemein/hoechstmengen-heilmittel-diagnosegruppen",
+        "logopaedie/langfristiger-heilmittelbedarf-re2"
+      ]
+    },
+    "logopaedie/diagnosegruppe-sc": {
+      "slug": "logopaedie/diagnosegruppe-sc",
+      "url": "/daten/logopaedie/diagnosegruppe-sc.html",
+      "kategorie": "logo",
+      "familie": "diagnosegruppe",
+      "datenfamilie": "diagnosegruppen",
+      "prioritaet": 999,
+      "titel": "Diagnosegruppe SC (Logopädie): Höchstmenge & Heilmittel",
+      "h1": "Diagnosegruppe SC – Krankhafte Störungen des Schluckaktes – Dysphagie (Schluckstörung)",
+      "abgleich_am": "2026-12-02",
+      "quellen": [
+        {
+          "herausgeber": "Gemeinsamer Bundesausschuss (G-BA)",
+          "titel": "Heilmittel-Richtlinie (HeilM-RL), Zweiter Teil: Heilmittelkatalog",
+          "stand": "2025-05-15",
+          "gueltig_ab": "2025-08-05",
+          "link": "https://www.g-ba.de/richtlinien/12/"
+        }
+      ],
+      "code": "SC",
+      "verwandt": [
+        "allgemein/hoechstmengen-heilmittel-diagnosegruppen"
+      ]
+    },
+    "logopaedie/diagnosegruppe-sf": {
+      "slug": "logopaedie/diagnosegruppe-sf",
+      "url": "/daten/logopaedie/diagnosegruppe-sf.html",
+      "kategorie": "logo",
+      "familie": "diagnosegruppe",
+      "datenfamilie": "diagnosegruppen",
+      "prioritaet": 999,
+      "titel": "Diagnosegruppe SF (Logopädie): Höchstmenge & Heilmittel",
+      "h1": "Diagnosegruppe SF – Störungen der Stimm- und Sprechfunktion – Rhinophonie",
+      "abgleich_am": "2026-12-02",
+      "quellen": [
+        {
+          "herausgeber": "Gemeinsamer Bundesausschuss (G-BA)",
+          "titel": "Heilmittel-Richtlinie (HeilM-RL), Zweiter Teil: Heilmittelkatalog",
+          "stand": "2025-05-15",
+          "gueltig_ab": "2025-08-05",
+          "link": "https://www.g-ba.de/richtlinien/12/"
+        }
+      ],
+      "code": "SF",
+      "verwandt": [
+        "allgemein/hoechstmengen-heilmittel-diagnosegruppen"
+      ]
+    },
+    "logopaedie/diagnosegruppe-sp1": {
+      "slug": "logopaedie/diagnosegruppe-sp1",
+      "url": "/daten/logopaedie/diagnosegruppe-sp1.html",
+      "kategorie": "logo",
+      "familie": "diagnosegruppe",
+      "datenfamilie": "diagnosegruppen",
+      "prioritaet": 999,
+      "titel": "Diagnosegruppe SP1 (Logopädie): Höchstmenge & Heilmittel",
+      "h1": "Diagnosegruppe SP1 – Störungen der Sprache vor Abschluss der Sprachentwicklung",
+      "abgleich_am": "2026-12-02",
+      "quellen": [
+        {
+          "herausgeber": "Gemeinsamer Bundesausschuss (G-BA)",
+          "titel": "Heilmittel-Richtlinie (HeilM-RL), Zweiter Teil: Heilmittelkatalog",
+          "stand": "2025-05-15",
+          "gueltig_ab": "2025-08-05",
+          "link": "https://www.g-ba.de/richtlinien/12/"
+        }
+      ],
+      "code": "SP1",
+      "verwandt": [
+        "allgemein/hoechstmengen-heilmittel-diagnosegruppen"
+      ]
+    },
+    "logopaedie/diagnosegruppe-sp2": {
+      "slug": "logopaedie/diagnosegruppe-sp2",
+      "url": "/daten/logopaedie/diagnosegruppe-sp2.html",
+      "kategorie": "logo",
+      "familie": "diagnosegruppe",
+      "datenfamilie": "diagnosegruppen",
+      "prioritaet": 999,
+      "titel": "Diagnosegruppe SP2 (Logopädie): Höchstmenge & Heilmittel",
+      "h1": "Diagnosegruppe SP2 – Störungen der auditiven Wahrnehmung",
+      "abgleich_am": "2026-12-02",
+      "quellen": [
+        {
+          "herausgeber": "Gemeinsamer Bundesausschuss (G-BA)",
+          "titel": "Heilmittel-Richtlinie (HeilM-RL), Zweiter Teil: Heilmittelkatalog",
+          "stand": "2025-05-15",
+          "gueltig_ab": "2025-08-05",
+          "link": "https://www.g-ba.de/richtlinien/12/"
+        }
+      ],
+      "code": "SP2",
+      "verwandt": [
+        "allgemein/hoechstmengen-heilmittel-diagnosegruppen"
+      ]
+    },
+    "logopaedie/diagnosegruppe-sp3": {
+      "slug": "logopaedie/diagnosegruppe-sp3",
+      "url": "/daten/logopaedie/diagnosegruppe-sp3.html",
+      "kategorie": "logo",
+      "familie": "diagnosegruppe",
+      "datenfamilie": "diagnosegruppen",
+      "prioritaet": 999,
+      "titel": "Diagnosegruppe SP3 (Logopädie): Höchstmenge & Heilmittel",
+      "h1": "Diagnosegruppe SP3 – Störungen der Artikulation, Dyslalie",
+      "abgleich_am": "2026-12-02",
+      "quellen": [
+        {
+          "herausgeber": "Gemeinsamer Bundesausschuss (G-BA)",
+          "titel": "Heilmittel-Richtlinie (HeilM-RL), Zweiter Teil: Heilmittelkatalog",
+          "stand": "2025-05-15",
+          "gueltig_ab": "2025-08-05",
+          "link": "https://www.g-ba.de/richtlinien/12/"
+        }
+      ],
+      "code": "SP3",
+      "verwandt": [
+        "allgemein/hoechstmengen-heilmittel-diagnosegruppen"
+      ]
+    },
+    "logopaedie/diagnosegruppe-sp4": {
+      "slug": "logopaedie/diagnosegruppe-sp4",
+      "url": "/daten/logopaedie/diagnosegruppe-sp4.html",
+      "kategorie": "logo",
+      "familie": "diagnosegruppe",
+      "datenfamilie": "diagnosegruppen",
+      "prioritaet": 999,
+      "titel": "Diagnosegruppe SP4 (Logopädie): Höchstmenge & Heilmittel",
+      "h1": "Diagnosegruppe SP4 – Störungen des Sprechens/der Sprache bei hochgradiger Schwerhörigkeit oder Taubheit",
+      "abgleich_am": "2026-12-02",
+      "quellen": [
+        {
+          "herausgeber": "Gemeinsamer Bundesausschuss (G-BA)",
+          "titel": "Heilmittel-Richtlinie (HeilM-RL), Zweiter Teil: Heilmittelkatalog",
+          "stand": "2025-05-15",
+          "gueltig_ab": "2025-08-05",
+          "link": "https://www.g-ba.de/richtlinien/12/"
+        }
+      ],
+      "code": "SP4",
+      "verwandt": [
+        "allgemein/hoechstmengen-heilmittel-diagnosegruppen"
+      ]
+    },
+    "logopaedie/diagnosegruppe-sp5": {
+      "slug": "logopaedie/diagnosegruppe-sp5",
+      "url": "/daten/logopaedie/diagnosegruppe-sp5.html",
+      "kategorie": "logo",
+      "familie": "diagnosegruppe",
+      "datenfamilie": "diagnosegruppen",
+      "prioritaet": 999,
+      "titel": "Diagnosegruppe SP5 (Logopädie): Höchstmenge & Heilmittel",
+      "h1": "Diagnosegruppe SP5 – Störungen der Sprache nach Abschluss der Sprachentwicklung – Aphasien und Dysphasien",
+      "abgleich_am": "2026-12-02",
+      "quellen": [
+        {
+          "herausgeber": "Gemeinsamer Bundesausschuss (G-BA)",
+          "titel": "Heilmittel-Richtlinie (HeilM-RL), Zweiter Teil: Heilmittelkatalog",
+          "stand": "2025-05-15",
+          "gueltig_ab": "2025-08-05",
+          "link": "https://www.g-ba.de/richtlinien/12/"
+        }
+      ],
+      "code": "SP5",
+      "verwandt": [
+        "allgemein/hoechstmengen-heilmittel-diagnosegruppen"
+      ]
+    },
+    "logopaedie/diagnosegruppe-sp6": {
+      "slug": "logopaedie/diagnosegruppe-sp6",
+      "url": "/daten/logopaedie/diagnosegruppe-sp6.html",
+      "kategorie": "logo",
+      "familie": "diagnosegruppe",
+      "datenfamilie": "diagnosegruppen",
+      "prioritaet": 999,
+      "titel": "Diagnosegruppe SP6 (Logopädie): Höchstmenge & Heilmittel",
+      "h1": "Diagnosegruppe SP6 – Störungen der Sprechmotorik – Dysarthrie/Dysarthrophonie/ Sprechapraxie",
+      "abgleich_am": "2026-12-02",
+      "quellen": [
+        {
+          "herausgeber": "Gemeinsamer Bundesausschuss (G-BA)",
+          "titel": "Heilmittel-Richtlinie (HeilM-RL), Zweiter Teil: Heilmittelkatalog",
+          "stand": "2025-05-15",
+          "gueltig_ab": "2025-08-05",
+          "link": "https://www.g-ba.de/richtlinien/12/"
+        }
+      ],
+      "code": "SP6",
+      "verwandt": [
+        "allgemein/hoechstmengen-heilmittel-diagnosegruppen"
+      ]
+    },
+    "logopaedie/diagnosegruppe-st1": {
+      "slug": "logopaedie/diagnosegruppe-st1",
+      "url": "/daten/logopaedie/diagnosegruppe-st1.html",
+      "kategorie": "logo",
+      "familie": "diagnosegruppe",
+      "datenfamilie": "diagnosegruppen",
+      "prioritaet": 999,
+      "titel": "Diagnosegruppe ST1 (Logopädie): Höchstmenge & Heilmittel",
+      "h1": "Diagnosegruppe ST1 – Organisch bedingte Erkrankungen der Stimme",
+      "abgleich_am": "2026-12-02",
+      "quellen": [
+        {
+          "herausgeber": "Gemeinsamer Bundesausschuss (G-BA)",
+          "titel": "Heilmittel-Richtlinie (HeilM-RL), Zweiter Teil: Heilmittelkatalog",
+          "stand": "2025-05-15",
+          "gueltig_ab": "2025-08-05",
+          "link": "https://www.g-ba.de/richtlinien/12/"
+        }
+      ],
+      "code": "ST1",
+      "verwandt": [
+        "allgemein/hoechstmengen-heilmittel-diagnosegruppen"
+      ]
+    },
+    "logopaedie/diagnosegruppe-st2": {
+      "slug": "logopaedie/diagnosegruppe-st2",
+      "url": "/daten/logopaedie/diagnosegruppe-st2.html",
+      "kategorie": "logo",
+      "familie": "diagnosegruppe",
+      "datenfamilie": "diagnosegruppen",
+      "prioritaet": 999,
+      "titel": "Diagnosegruppe ST2 (Logopädie): Höchstmenge & Heilmittel",
+      "h1": "Diagnosegruppe ST2 – Funktionell bedingte Erkrankungen der Stimme",
+      "abgleich_am": "2026-12-02",
+      "quellen": [
+        {
+          "herausgeber": "Gemeinsamer Bundesausschuss (G-BA)",
+          "titel": "Heilmittel-Richtlinie (HeilM-RL), Zweiter Teil: Heilmittelkatalog",
+          "stand": "2025-05-15",
+          "gueltig_ab": "2025-08-05",
+          "link": "https://www.g-ba.de/richtlinien/12/"
+        }
+      ],
+      "code": "ST2",
+      "verwandt": [
+        "allgemein/hoechstmengen-heilmittel-diagnosegruppen"
+      ]
+    },
+    "logopaedie/diagnosegruppe-st3": {
+      "slug": "logopaedie/diagnosegruppe-st3",
+      "url": "/daten/logopaedie/diagnosegruppe-st3.html",
+      "kategorie": "logo",
+      "familie": "diagnosegruppe",
+      "datenfamilie": "diagnosegruppen",
+      "prioritaet": 999,
+      "titel": "Diagnosegruppe ST3 (Logopädie): Höchstmenge & Heilmittel",
+      "h1": "Diagnosegruppe ST3 – Psychogene Aphonie",
+      "abgleich_am": "2026-12-02",
+      "quellen": [
+        {
+          "herausgeber": "Gemeinsamer Bundesausschuss (G-BA)",
+          "titel": "Heilmittel-Richtlinie (HeilM-RL), Zweiter Teil: Heilmittelkatalog",
+          "stand": "2025-05-15",
+          "gueltig_ab": "2025-08-05",
+          "link": "https://www.g-ba.de/richtlinien/12/"
+        }
+      ],
+      "code": "ST3",
+      "verwandt": [
+        "allgemein/hoechstmengen-heilmittel-diagnosegruppen"
+      ]
+    },
+    "logopaedie/diagnosegruppe-st4": {
+      "slug": "logopaedie/diagnosegruppe-st4",
+      "url": "/daten/logopaedie/diagnosegruppe-st4.html",
+      "kategorie": "logo",
+      "familie": "diagnosegruppe",
+      "datenfamilie": "diagnosegruppen",
+      "prioritaet": 999,
+      "titel": "Diagnosegruppe ST4 (Logopädie): Höchstmenge & Heilmittel",
+      "h1": "Diagnosegruppe ST4 – Psychogene Dysphonie",
+      "abgleich_am": "2026-12-02",
+      "quellen": [
+        {
+          "herausgeber": "Gemeinsamer Bundesausschuss (G-BA)",
+          "titel": "Heilmittel-Richtlinie (HeilM-RL), Zweiter Teil: Heilmittelkatalog",
+          "stand": "2025-05-15",
+          "gueltig_ab": "2025-08-05",
+          "link": "https://www.g-ba.de/richtlinien/12/"
+        }
+      ],
+      "code": "ST4",
+      "verwandt": [
+        "allgemein/hoechstmengen-heilmittel-diagnosegruppen"
+      ]
+    },
+    "logopaedie/langfristiger-heilmittelbedarf-re1": {
+      "slug": "logopaedie/langfristiger-heilmittelbedarf-re1",
+      "url": "/daten/logopaedie/langfristiger-heilmittelbedarf-re1.html",
+      "kategorie": "logo",
+      "familie": "lhb",
+      "datenfamilie": "katalog",
+      "prioritaet": 999,
+      "titel": "Langfristiger Heilmittelbedarf RE1 (Logopädie): ICD-10-Liste",
+      "h1": "Langfristiger Heilmittelbedarf & BVB – Diagnosegruppe RE1",
+      "abgleich_am": null,
+      "quellen": [
+        {
+          "herausgeber": "Kassenärztliche Bundesvereinigung (KBV)",
+          "titel": "Diagnoseliste langfristiger Heilmittelbedarf und besonderer Verordnungsbedarf",
+          "stand": "2026-01-01",
+          "gueltig_ab": "2026-01-01",
+          "link": "https://www.kbv.de/documents/praxis/verordnungen/heilmittel/heilmittel-diagnoseliste.pdf"
+        }
+      ],
+      "code": "RE1",
+      "verwandt": [
+        "allgemein/hoechstmengen-heilmittel-diagnosegruppen",
+        "logopaedie/diagnosegruppe-re1"
+      ]
+    },
+    "logopaedie/langfristiger-heilmittelbedarf-re2": {
+      "slug": "logopaedie/langfristiger-heilmittelbedarf-re2",
+      "url": "/daten/logopaedie/langfristiger-heilmittelbedarf-re2.html",
+      "kategorie": "logo",
+      "familie": "lhb",
+      "datenfamilie": "katalog",
+      "prioritaet": 999,
+      "titel": "Langfristiger Heilmittelbedarf RE2 (Logopädie): ICD-10-Liste",
+      "h1": "Langfristiger Heilmittelbedarf & BVB – Diagnosegruppe RE2",
+      "abgleich_am": null,
+      "quellen": [
+        {
+          "herausgeber": "Kassenärztliche Bundesvereinigung (KBV)",
+          "titel": "Diagnoseliste langfristiger Heilmittelbedarf und besonderer Verordnungsbedarf",
+          "stand": "2026-01-01",
+          "gueltig_ab": "2026-01-01",
+          "link": "https://www.kbv.de/documents/praxis/verordnungen/heilmittel/heilmittel-diagnoseliste.pdf"
+        }
+      ],
+      "code": "RE2",
+      "verwandt": [
+        "allgemein/hoechstmengen-heilmittel-diagnosegruppen",
+        "logopaedie/diagnosegruppe-re2"
+      ]
+    },
     "allgemein/hoechstmengen-heilmittel-diagnosegruppen": {
       "slug": "allgemein/hoechstmengen-heilmittel-diagnosegruppen",
       "url": "/daten/allgemein/hoechstmengen-heilmittel-diagnosegruppen.html",
@@ -1345,6 +1753,20 @@
         "ergotherapie/diagnosegruppe-sb1",
         "ergotherapie/diagnosegruppe-sb2",
         "ergotherapie/diagnosegruppe-sb3",
+        "logopaedie/diagnosegruppe-re1",
+        "logopaedie/diagnosegruppe-re2",
+        "logopaedie/diagnosegruppe-sc",
+        "logopaedie/diagnosegruppe-sf",
+        "logopaedie/diagnosegruppe-sp1",
+        "logopaedie/diagnosegruppe-sp2",
+        "logopaedie/diagnosegruppe-sp3",
+        "logopaedie/diagnosegruppe-sp4",
+        "logopaedie/diagnosegruppe-sp5",
+        "logopaedie/diagnosegruppe-sp6",
+        "logopaedie/diagnosegruppe-st1",
+        "logopaedie/diagnosegruppe-st2",
+        "logopaedie/diagnosegruppe-st3",
+        "logopaedie/diagnosegruppe-st4",
         "physiotherapie/diagnosegruppe-at",
         "physiotherapie/diagnosegruppe-cs",
         "physiotherapie/diagnosegruppe-ex",
@@ -1575,6 +1997,84 @@
         }
       ],
       "code": "VERORDNUNGSBESONDERHEITEN"
+    },
+    "allgemein/schluessel-zuzahlungskennzeichen": {
+      "slug": "allgemein/schluessel-zuzahlungskennzeichen",
+      "url": "/daten/allgemein/schluessel-zuzahlungskennzeichen.html",
+      "kategorie": "genel",
+      "familie": "schluessel",
+      "datenfamilie": "schluessel",
+      "prioritaet": 999,
+      "titel": "Zuzahlungskennzeichen (§ 302 Schlüssel): Bedeutung der Werte 0–5",
+      "h1": "Zuzahlungskennzeichen (§ 302 Schlüssel): Bedeutung der Werte 0–5",
+      "abgleich_am": null,
+      "quellen": [
+        {
+          "volltext": "GKV-Spitzenverband, Technische Anlage 3 zu den Richtlinien nach § 302 SGB V (TP5), Schlüsselverzeichnisse, Abschnitt 8.1.3 (Zuzahlung), Version 21 (Stand 19.09.2025), gültig bis 31.01.2027. Hinweis: Ab 01.02.2027 gilt Version 22. Für Heilmittel sind die Werte in Version 22 nach unserem Abgleich unverändert",
+          "link": null
+        }
+      ],
+      "code": "ZUZAHLUNGSKENNZEICHEN"
+    },
+    "allgemein/verordnung-aendern": {
+      "slug": "allgemein/verordnung-aendern",
+      "url": "/daten/allgemein/verordnung-aendern.html",
+      "kategorie": "genel",
+      "familie": "vo_aenderung",
+      "datenfamilie": "heilmrl_allgemein",
+      "prioritaet": 999,
+      "titel": "Heilmittelverordnung ändern: Wann Unterschrift oder Rücksprache nötig ist",
+      "h1": "Heilmittelverordnung ändern – Regeln nach Anlage 3 HeilM-RL",
+      "abgleich_am": "2026-12-06",
+      "quellen": [
+        {
+          "herausgeber": "Gemeinsamer Bundesausschuss (G-BA)",
+          "titel": "Heilmittel-Richtlinie (HeilM-RL), §§ 13, 16 und Anlage 3 (Anforderungen zur Änderung von Heilmittelverordnungen)",
+          "stand": "2025-05-15",
+          "gueltig_ab": "2025-08-05",
+          "link": "https://www.g-ba.de/richtlinien/12/"
+        }
+      ]
+    },
+    "allgemein/nicht-verordnungsfaehige-heilmittel": {
+      "slug": "allgemein/nicht-verordnungsfaehige-heilmittel",
+      "url": "/daten/allgemein/nicht-verordnungsfaehige-heilmittel.html",
+      "kategorie": "genel",
+      "familie": "nicht_verordnungsfaehig",
+      "datenfamilie": "heilmrl_allgemein",
+      "prioritaet": 999,
+      "titel": "Nicht verordnungsfähige Heilmittel: Alle 23 Einträge (Anlage 1 HeilM-RL)",
+      "h1": "Nicht verordnungsfähige Heilmittel – Anlage 1 HeilM-RL",
+      "abgleich_am": "2026-12-06",
+      "quellen": [
+        {
+          "herausgeber": "Gemeinsamer Bundesausschuss (G-BA)",
+          "titel": "Heilmittel-Richtlinie (HeilM-RL), § 5 und Anlage 1 (Nicht verordnungsfähige Heilmittel im Sinne dieser Richtlinie)",
+          "stand": "2025-05-15",
+          "gueltig_ab": "2025-08-05",
+          "link": "https://www.g-ba.de/richtlinien/12/"
+        }
+      ]
+    },
+    "allgemein/heilmittel-telemedizin": {
+      "slug": "allgemein/heilmittel-telemedizin",
+      "url": "/daten/allgemein/heilmittel-telemedizin.html",
+      "kategorie": "genel",
+      "familie": "telemedizin",
+      "datenfamilie": "telemedizin",
+      "prioritaet": 999,
+      "titel": "Heilmittel per Video (Telemedizin): Wann laut HeilM-RL zulässig?",
+      "h1": "Wann darf ein Heilmittel laut HeilM-RL als telemedizinische Leistung (Video) erbracht werden?",
+      "abgleich_am": "2026-12-06",
+      "quellen": [
+        {
+          "herausgeber": "Gemeinsamer Bundesausschuss (G-BA)",
+          "titel": "Heilmittel-Richtlinie (HeilM-RL)",
+          "stand": "2025-05-15",
+          "gueltig_ab": "2025-08-05",
+          "link": "https://www.g-ba.de/richtlinien/12/"
+        }
+      ]
     }
   }
 }
