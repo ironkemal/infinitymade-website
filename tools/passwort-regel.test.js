@@ -103,17 +103,16 @@ test('Kein .length < 6, .length < 8, .length < 12 mehr in Passwort-Zeilen', () =
   }
 });
 
-test('dashboard.js pwChangeBtn / setPw Kontext nutzt minPasswortLaenge', () => {
-  const dashPfad = path.join(repoRoot, 'dashboard.js');
-  const inhalt = fs.readFileSync(dashPfad, 'utf8');
-
-  // Prüfe Zeile mit pwChangeBtn / setPw
-  const setPwIdx = inhalt.indexOf('document.getElementById(\'pwChangeBtn\')');
-  assert.ok(setPwIdx !== -1, 'pwChangeBtn in dashboard.js gefunden');
-
-  const ausschnitt = inhalt.slice(setPwIdx, setPwIdx + 300);
-  assert.match(ausschnitt, /minPasswortLaenge/, 'dashboard.js muss minPasswortLaenge im pwChangeBtn Handler nutzen');
-  assert.doesNotMatch(ausschnitt, /\.length\s*<\s*6\b/, 'dashboard.js darf kein pw.length < 6 mehr nutzen');
+test('Passwort ändern (pwChangeBtn): Handler nutzt die zentrale Regel aus passwort-regel.js', () => {
+  // Der Handler liegt seit C1 (06.12.2026) in module/passwort-aendern.js, nicht mehr in dashboard.js.
+  const inhalt = fs.readFileSync(path.join(repoRoot, 'module', 'passwort-aendern.js'), 'utf8');
+  assert.ok(inhalt.includes("document.getElementById('pwChangeBtn')"), 'pwChangeBtn in passwort-aendern.js gefunden');
+  assert.match(inhalt, /from '\.\/passwort-regel\.js/, 'passwort-aendern.js muss die zentrale Regel importieren');
+  assert.match(inhalt, /pruefePasswort\(/, 'passwort-aendern.js muss pruefePasswort nutzen');
+  assert.doesNotMatch(inhalt, /\.length\s*<\s*\d+\b/, 'passwort-aendern.js darf keine feste Längenprüfung (length < N) enthalten');
+  // Und dashboard.js darf den alten Handler nicht mehr mit fester Länge enthalten.
+  const dash = fs.readFileSync(path.join(repoRoot, 'dashboard.js'), 'utf8');
+  assert.ok(!dash.includes("getElementById('pwChangeBtn')"), 'dashboard.js enthält den Handler nicht mehr (Modul-Verdrahtung)');
 });
 
 test('dashboard.html: setPw (Einstellungen, Rolle erst in JS bekannt) hat minlength = MIN_MITARBEITER', () => {
