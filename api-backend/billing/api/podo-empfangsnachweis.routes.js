@@ -1,5 +1,6 @@
 import express from 'express';
 import { enthaeltHpnr78040 } from '../utils/podo-empfangsnachweis.js';
+import { KONTO_ZUGANG_FELDER, pruefeKontoZugang } from '../../lib/konto-zugang.js';
 
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
@@ -30,7 +31,7 @@ async function resolveAuth(req, supabase) {
 
   const { data: profile, error: profileError } = await supabase
     .from('profiles')
-    .select('id, role, owner_id')
+    .select(KONTO_ZUGANG_FELDER)
     .eq('id', user.id)
     .maybeSingle();
 
@@ -38,39 +39,34 @@ async function resolveAuth(req, supabase) {
     return { status: 403, error: 'Profil nicht gefunden' };
   }
 
-  if (profile.role === 'owner') {
-    if (profile.id !== user.id || profile.owner_id !== null) {
+  const zugang = pruefeKontoZugang(profile, user.id);
+  if (!zugang.ok) {
+    return { status: zugang.status, error: zugang.error };
+  }
+
+  if (zugang.role === 'owner') {
+    if (profile.owner_id !== null) {
       return { status: 403, error: 'Ungültige Inhaber-Rollenkonfiguration' };
     }
     return {
       user,
       profile,
-      tenantId: profile.id,
+      tenantId: zugang.tenantId,
       isOwner: true,
       isEmployee: false,
     };
   }
 
-  if (profile.role === 'employee') {
-    if (
-      profile.id !== user.id ||
-      !profile.owner_id ||
-      typeof profile.owner_id !== 'string' ||
-      !UUID_REGEX.test(profile.owner_id) ||
-      profile.owner_id === user.id
-    ) {
-      return { status: 403, error: 'Ungültige Mitarbeiter-Rollenkonfiguration' };
-    }
-    return {
-      user,
-      profile,
-      tenantId: profile.owner_id,
-      isOwner: false,
-      isEmployee: true,
-    };
+  if (!UUID_REGEX.test(zugang.tenantId)) {
+    return { status: 403, error: 'Ungültige Mitarbeiter-Rollenkonfiguration' };
   }
-
-  return { status: 403, error: 'Unzureichende Berechtigungen' };
+  return {
+    user,
+    profile,
+    tenantId: zugang.tenantId,
+    isOwner: false,
+    isEmployee: true,
+  };
 }
 
 /**

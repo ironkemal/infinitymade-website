@@ -10,6 +10,7 @@
 
 import express from 'express';
 import { createClient } from '@supabase/supabase-js';
+import { kontoZugangSelect, leseBearerToken, pruefeKontoZugang } from '../../lib/konto-zugang.js';
 import { renderAusfallrechnung } from '../pdf/ausfallrechnung.template.js';
 import { pruefeAusfallFrist, uebersteuerungsNotiz } from '../ausfall/frist.js';
 import { standortFuerName, standortFuerZuordnung } from '../ausfall/standort.js';
@@ -31,7 +32,7 @@ const supabase = createClient(
  * @param {import('express').Response} res
  */
 async function resolveAuth(req, res) {
-  const token = typeof req.headers.authorization === 'string' ? req.headers.authorization.slice(7) : '';
+  const token = leseBearerToken(req);
   if (!token) { res.status(401).json({ error: 'Missing bearer token' }); return null; }
 
   const { data: u, error: uErr } = await supabase.auth.getUser(token);
@@ -39,16 +40,15 @@ async function resolveAuth(req, res) {
 
   const { data: profile, error: pErr } = await supabase
     .from('profiles')
-    .select('id, role, owner_id, business_name, phone, city, zip, plz, street, house_number, email, bank_name, iban, bic, steuernummer, praxis_logo_url, invoice_footer_text, ausfall_hinweis, ik_number, praxis_inhaber, owner_first_name, owner_last_name')
+    .select(kontoZugangSelect('business_name, phone, city, zip, plz, street, house_number, email, bank_name, iban, bic, steuernummer, praxis_logo_url, invoice_footer_text, ausfall_hinweis, ik_number, praxis_inhaber, owner_first_name, owner_last_name'))
     .eq('id', u.user.id)
     .maybeSingle();
   if (pErr || !profile) { res.status(403).json({ error: 'Profile not found' }); return null; }
 
-  const tenantId = profile.role === 'employee' && profile.owner_id
-    ? profile.owner_id
-    : profile.id;
+  const zugang = pruefeKontoZugang(profile, u.user.id);
+  if (!zugang.ok) { res.status(zugang.status).json({ error: zugang.error }); return null; }
 
-  return { user: u.user, profile, tenantId };
+  return { user: u.user, profile, tenantId: zugang.tenantId };
 }
 
 /**

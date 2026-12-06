@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 import { validateBelegEntry, generateCsvString } from '../belegliste/helper.js';
 import { berlinTagesgrenzen } from '../../lib/berlin-tag.js';
+import { KONTO_ZUGANG_FELDER, kontoZugangSelect, pruefeKontoZugang } from '../../lib/konto-zugang.js';
 
 // Exercise the actual registered route handlers with an in-memory, owner-scoped
 // PostgREST adapter. No production credentials, HTTP requests or database writes.
@@ -42,7 +43,7 @@ function fixture(initialRows = [], { employee = false, queryError = null, insert
         insert(v) { insertion = v; return q; },
         async maybeSingle() { return { data: rows.find(r => filters.every(f => f(r))) || null, error: queryError }; },
         async single() {
-          if (table === 'profiles') return { data: { id: employee ? 'employee' : 'owner', role: employee ? 'employee' : 'owner', owner_id: employee ? 'owner' : null } };
+          if (table === 'profiles') return { data: { id: employee ? 'employee' : 'owner', role: employee ? 'employee' : 'owner', owner_id: employee ? 'owner' : null, is_active: true, plan_status: 'active' } };
           if (insertError) return { data: null, error: insertError };
           const row = { ...insertion, id: 'new-' + rows.length, beleg_nr: rows.length + 1, created_at: '2026-10-16T10:00:00Z' };
           rows.push(row);
@@ -54,7 +55,7 @@ function fixture(initialRows = [], { employee = false, queryError = null, insert
       return q;
     },
   };
-  vm.runInNewContext(routeSource, { ...ctx, supabase, validateBelegEntry, generateCsvString, berlinTagesgrenzen, Buffer, console: { error() {} }, router: {
+  vm.runInNewContext(routeSource, { ...ctx, supabase, KONTO_ZUGANG_FELDER, kontoZugangSelect, pruefeKontoZugang, validateBelegEntry, generateCsvString, berlinTagesgrenzen, Buffer, console: { error() {} }, router: {
     /** @param {string} path @param {any} fn */
     get(path, fn) { handlers['GET ' + path] = fn; },
     /** @param {string} path @param {any} fn */

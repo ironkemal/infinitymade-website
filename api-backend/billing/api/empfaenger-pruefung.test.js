@@ -272,7 +272,7 @@ test('Tenant-Guard: Mitarbeiter-Rolle löst korrekt auf Inhaber auf', async () =
               eq() {
                 return {
                   async single() {
-                    return { data: { id: 'emp-1', role: 'employee', owner_id: 'owner-1' } };
+                    return { data: { id: 'emp-1', role: 'employee', owner_id: 'owner-1', is_active: true, plan_status: 'active' } };
                   },
                 };
               },
@@ -346,7 +346,7 @@ test('Handler: DB-Fehler und unerwartete Exceptions geben keine internen Details
     const auth = { getUser: async () => ({ data: { user: { id: 'owner-1' } } }) };
     const db = {
       from(table) {
-        if (table === 'profiles') return { select: () => ({ eq: () => ({ single: async () => ({ data: { role: 'owner' } }) }) }) };
+        if (table === 'profiles') return { select: () => ({ eq: () => ({ single: async () => ({ data: { id: 'owner-1', role: 'owner', owner_id: null, is_active: true, plan_status: 'active' } }) }) }) };
         assert.equal(table, 'abrechnung');
         return { select: () => ({ eq: () => ({ maybeSingle: async () => {
           if (wirft) throw new Error(intern);

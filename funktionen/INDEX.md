@@ -3,7 +3,7 @@
 > Üretim: 2026-12-07 · `node tools/funktionskarte.mjs`
 > **Elle düzenleme.** Script üretir; fonksiyon eklendiğinde "harita güncelle" ile tazelenir.
 
-**6746 fonksiyon** (6615 JS · 104 bash · 27 ps1) · 836 dosya · 43 sidebar modülü
+**6749 fonksiyon** (6618 JS · 104 bash · 27 ps1) · 837 dosya · 43 sidebar modülü
 
 ## Kopya adayları — aynı tabloya yazan, birbirini çağırmayan fonksiyonlar
 
@@ -419,7 +419,7 @@ Bu bir suçlama listesi değil, **inceleme kuyruğu**. Projede bilinçli katmanl
 
 **Yol 1 — `createZuzahlungsforderungRouter()`** · Ekran: _UI yolu çözülemedi_
 - `aktualisiereArtefaktVersion()` — [api-backend/billing/api/artefakt-version.js:150](api-backend/billing/api/artefakt-version.js#L150-L246) · 97 satır · abrechnung:update
-- `createZuzahlungsforderungRouter()` — [api-backend/billing/api/zuzahlungsforderung.routes.js:131](api-backend/billing/api/zuzahlungsforderung.routes.js#L131-L1573) · 1443 satır · abrechnung:update, abrechnung:insert
+- `createZuzahlungsforderungRouter()` — [api-backend/billing/api/zuzahlungsforderung.routes.js:132](api-backend/billing/api/zuzahlungsforderung.routes.js#L132-L1578) · 1447 satır · abrechnung:update, abrechnung:insert
 
 **Yol 2 — `verworfeneNummerFesthalten()`** · Ekran: _UI yolu çözülemedi_
 - `verworfeneNummerFesthalten()` — [api-backend/billing/api/verworfen.js:127](api-backend/billing/api/verworfen.js#L127-L179) · 53 satır · abrechnung:insert
@@ -623,10 +623,10 @@ Bunları birleştirme — birleştirilecek olsaydı zaten tek dosya olurdu.
 
 - `ausstellerSnapshot()` — [api-backend/lib/rechnung-snapshot.js:42](api-backend/lib/rechnung-snapshot.js#L42-L55) — Spiegel von module/branding
 - `bgFehltFuerRechnung()` — [api-backend/lib/rezept-felder.js:347](api-backend/lib/rezept-felder.js#L347-L353) — Spiegel von `bgFehltFuerRechnung` in `module/bg-angaben
-- `dgStamm()` — [api-backend/billing/api/verordnung-status.routes.js:129](api-backend/billing/api/verordnung-status.routes.js#L129-L133) — Spiegel von `dgWurzel()` in `module/verordnung-regeln
+- `dgStamm()` — [api-backend/billing/api/verordnung-status.routes.js:132](api-backend/billing/api/verordnung-status.routes.js#L132-L136) — Spiegel von `dgWurzel()` in `module/verordnung-regeln
 - `empfaengerSnapshot()` — [api-backend/lib/rechnung-snapshot.js:86](api-backend/lib/rechnung-snapshot.js#L86-L107) — Spiegel von module/bg-angaben
 - `extractSpiegelHinweis()` — [tools/funktionskarte-shell.mjs:74](tools/funktionskarte-shell.mjs#L74-L98) — Spiegel von" / "Identisch mit")
-- `fehlendePflichtangaben()` — [api-backend/billing/api/abrechnung.routes.js:475](api-backend/billing/api/abrechnung.routes.js#L475-L481) — Spiegel von module/beleg-druck
+- `fehlendePflichtangaben()` — [api-backend/billing/api/abrechnung.routes.js:476](api-backend/billing/api/abrechnung.routes.js#L476-L482) — Spiegel von module/beleg-druck
 - `fehlendePflichtangaben()` — [module/beleg-druck.js:64](module/beleg-druck.js#L64-L70) — Identisch mit `fehlendePflichtangaben()` im Backend — beim Ändern beide
 - `istEchteUebersetzung()` — [api-backend/billing/zaa/anwenden.js:17](api-backend/billing/zaa/anwenden.js#L17-L20) — identisch mit dem Dateitext (z
 - `kartenIkNormalisieren()` — [module/krankenkasse-suche.js:169](module/krankenkasse-suche.js#L169-L172) — Spiegel von `kartenIkNormalisieren()` in `api-backend/lib/rezept-felder
@@ -658,7 +658,7 @@ Bu bir kopya listesi değil, bir isim çakışması listesi — aynı isim farkl
 - `t` — api-backend/lib/rechnung-pdf.js:122 · api-backend/lib/rechnung-snapshot.js:15 · api-backend/lib/therapiebericht.js:123 · api-backend/server.js:4103 · dashboard.js:529 · module/anamnese.js:1206 · module/bg-angaben.js:36 · module/branding.js:28 · module/kiosk.js:58 · module/termin-rechtstexte.js:20 · ops/i18n.js:1958 · tools/redesign-shots.mjs:111
 - `arg` — api-backend/tools/lizenzen-erzeugen.mjs:288 · ops/tools/ingest.mjs:63 · tools/bekci-ajan/gonder-vaka.mjs:104 · tools/browser-probe/v805-fingerziele.mjs:28 · tools/kostentraeger-check.mjs:314 · tools/quellen-waechter.mjs:445 · tools/redesign-geometrie.mjs:24 · tools/redesign-kontaktbogen.mjs:25 · tools/redesign-shots.mjs:33 · tools/redesign-smoke.mjs:33 · tools/redesign-zustaende.mjs:26
 - `fmt` — api-backend/setup/router.js:136 · dashboard.js:1129 · dashboard.js:6926 · dashboard.js:8640 · dashboard.js:8896 · dashboard.js:11868 · dashboard.js:16410 · module/kalender-raster.js:76 · module/rechnung-ansicht.js:234 · module/rezeptinfo-geld.js:71 · module/tageszentrale-ansicht.js:542
-- `r2` — api-backend/billing/api/abrechnung.routes.js:2748 · api-backend/billing/api/statistik.routes.js:267 · api-backend/billing/api/zuzahlung.routes.js:47 · api-backend/billing/dta/builder.js:138 · api-backend/billing/dta/preflight.js:1113 · api-backend/billing/preise/resolver.js:44 · api-backend/billing/utils/abrechnung-zeilen.js:39 · api-backend/billing/zuzahlung/calculator.js:78 · api-backend/billing/zuzahlung/korrektur.js:17 · module/abrechnung-verlauf.js:128 · module/zuzahlung-rechnen.js:42
+- `r2` — api-backend/billing/api/abrechnung.routes.js:2761 · api-backend/billing/api/statistik.routes.js:274 · api-backend/billing/api/zuzahlung.routes.js:48 · api-backend/billing/dta/builder.js:138 · api-backend/billing/dta/preflight.js:1113 · api-backend/billing/preise/resolver.js:44 · api-backend/billing/utils/abrechnung-zeilen.js:39 · api-backend/billing/zuzahlung/calculator.js:78 · api-backend/billing/zuzahlung/korrektur.js:17 · module/abrechnung-verlauf.js:128 · module/zuzahlung-rechnen.js:42
 - `wert` — module/anamnese-verlauf.js:154 · module/anfrage-bearbeiten.js:210 · module/anfrage-serie.js:40 · module/fahrtenbuch-regeln.js:307 · module/hausbesuch-route.js:33 · module/mail-entwurf.js:108 · module/mailversand.js:338 · module/verordnung-pruefen-knopf.js:44 · setup.js:290 · tools/browser-probe/icd-dg-probe.mjs:31 · tools/browser-probe/redesign-fixture.js:216
 - `feld` — module/abrechnung-auswahl.js:985 · module/anamnese-beschwerden-ansicht.js:85 · module/datev-einstellungen.js:71 · module/fussbefund.js:307 · module/mailversand.js:301 · module/mein-profil.js:89 · module/rezeptinfo-geld.js:385 · module/termin-konflikte.js:3 · tools/quellen-waechter.mjs:121 · tools/tabellenkarte.mjs:191
 - `fmtDate` — api-backend/billing/dta/encoding.js:107 · api-backend/billing/pdf/ausfallrechnung.template.js:24 · api-backend/billing/pdf/begleitzettel.template.js:34 · api-backend/billing/pdf/mahnung.template.js:11 · api-backend/billing/pdf/rechnung.template.js:16 · api-backend/billing/pdf/rezeptvorderseite.template.js:15 · api-backend/billing/pdf/rzg-quittung.template.js:14 · api-backend/billing/pdf/zuzahlungsrechnung.template.js:19 · dashboard.js:990 · ops/app.js:171
@@ -675,7 +675,7 @@ Bu bir kopya listesi değil, bir isim çakışması listesi — aynı isim farkl
 - `zeige` — module/anamnese.js:799 · module/anfragen-auto-annahme.js:41 · module/app-installieren.js:65 · module/icd-dg-verdrahtung.js:177 · module/kopf-menue.js:51 · module/mail-entwurf.js:48 · module/termin-konflikte.js:47 · tools/browser-probe/abwesenheit-rechte-probe.mjs:79 · tools/kostentraeger-check.mjs:157
 - `liste` — api-backend/routes/design.js:21 · tools/browser-probe/v805-fingerziele.mjs:29 · tools/pruefstand-zitate.mjs:130 · tools/quellen-waechter.mjs:227 · tools/redesign-geometrie.mjs:25 · tools/redesign-shots.mjs:34 · tools/redesign-smoke.mjs:34 · tools/redesign-zustaende.mjs:27
 - `melde` — api-backend/booking/termin-pruefung.js:62 · module/anamnese.js:471 · module/anamnese.js:971 · module/panel-verlauf.js:69 · module/verordnung-pruefung.js:180 · module/warteliste-einbuchen.js:248 · sosyal/erzeuge.mjs:35 · tools/pruefstand-zitate.mjs:60
-- `resolveAuth` — api-backend/billing/api/ausfall.routes.js:33 · api-backend/billing/api/mahnwesen.routes.js:29 · api-backend/billing/api/podo-empfangsnachweis.routes.js:14 · api-backend/billing/api/rechnung-zahlung.routes.js:92 · api-backend/billing/api/statistik.routes.js:111 · api-backend/billing/api/verordnung-status.routes.js:53 · api-backend/billing/api/warteliste.routes.js:29 · api-backend/billing/api/zuzahlung.routes.js:53
+- `resolveAuth` — api-backend/billing/api/ausfall.routes.js:34 · api-backend/billing/api/mahnwesen.routes.js:30 · api-backend/billing/api/podo-empfangsnachweis.routes.js:15 · api-backend/billing/api/rechnung-zahlung.routes.js:93 · api-backend/billing/api/statistik.routes.js:112 · api-backend/billing/api/verordnung-status.routes.js:54 · api-backend/billing/api/warteliste.routes.js:30 · api-backend/billing/api/zuzahlung.routes.js:54
 - `datumDe` — api-backend/lib/mail-entwurf.js:29 · module/ausfall-melden.js:126 · module/datum.js:78 · module/ehemalige-mitarbeiter.js:29 · module/kopf-dokumente.js:36 · module/paket-abo.js:16 · module/standort-plan.js:394
 - `init` — attendance.js:275 · booking-request.js:1611 · booking.js:68 · cookie-consent.js:210 · dashboard.js:13641 · onboarding.js:78 · setup.js:197
 - `laden` — module/kopf-dokumente.js:55 · module/mailversand.js:193 · module/mein-urlaub.js:6 · module/plz.js:40 · module/start-aufgaben.js:351 · module/startseite-handlungsbedarf-karte.js:44 · sosyal/yayinci/yayinci.mjs:265

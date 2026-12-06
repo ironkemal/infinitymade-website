@@ -459,7 +459,7 @@ function erstelleSupabaseMock({
         if (authError || token === 'invalid-token') {
           return { data: null, error: authError || new Error('Invalid token') };
         }
-        return { data: { user: { id: testData.ownerId } }, error: null };
+        return { data: { user: { id: role === 'employee' ? 'emp-user-1' : testData.ownerId } }, error: null };
       },
     },
     from(table) {
@@ -495,9 +495,11 @@ function erstelleSupabaseMock({
                 if (profileError) return { data: null, error: profileError };
                 return {
                   data: {
-                    id: testData.ownerId,
+                    id: role === 'employee' ? 'emp-user-1' : testData.ownerId,
                     role,
                     owner_id: role === 'employee' ? testData.ownerId : null,
+                    is_active: true,
+                    plan_status: 'active',
                     business_name: 'Podologie am Markt',
                     ik_number: '800000000',
                     sector: 'podologie',

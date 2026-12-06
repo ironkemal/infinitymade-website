@@ -554,6 +554,8 @@
     "api-backend/lib/gps-checkin.test.js",
     "api-backend/lib/heilmittel-items-pruefen.js",
     "api-backend/lib/heilmittel-items-pruefen.test.js",
+    "api-backend/lib/konto-zugang.js",
+    "api-backend/lib/konto-zugang.test.js",
     "api-backend/lib/mail-entwurf.js",
     "api-backend/lib/mail-entwurf.test.js",
     "api-backend/lib/mail-signatur.js",

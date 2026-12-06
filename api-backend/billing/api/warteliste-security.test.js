@@ -26,7 +26,10 @@ async function setup({ employee = false, dbError = null, largeList = false } = {
   const reads = [];
   /** @type {Record<string, any[]>} */
   const tables = {
-    profiles: [{id: 'owner-a', role: 'owner'}, {id: 'team-a', role: 'employee', owner_id: 'owner-a'}],
+    profiles: [
+      {id: 'owner-a', role: 'owner', owner_id: null, is_active: true, plan_status: 'active'},
+      {id: 'team-a', role: 'employee', owner_id: 'owner-a', is_active: true, plan_status: 'active'},
+    ],
     leads: [{id:'lead-a', owner_id:'owner-a', first_name:'Own', phone:'own-phone'}, {id:'lead-b', owner_id:'owner-b', first_name:'SECRET', phone:'SECRET'}],
     services: [
       {id:'service-a', owner_id:'owner-a', title:'Own', duration_minutes:30, is_internal:true},

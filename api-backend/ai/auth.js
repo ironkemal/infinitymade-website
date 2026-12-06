@@ -5,6 +5,7 @@
 // Every audit row is keyed by tenant_id so cost/quota is owner-scoped.
 
 import { createClient } from '@supabase/supabase-js';
+import { KONTO_ZUGANG_FELDER, leseBearerToken, pruefeKontoZugang } from '../lib/konto-zugang.js';
 
 const supabase = createClient(
   /** @type {string} */ (process.env.SUPABASE_URL),
@@ -40,8 +41,7 @@ export function queryTokenErlaubt(req) {
  */
 export async function requireAuth(req, res, next) {
   try {
-    const hdr = req.headers.authorization || '';
-    let token = hdr.startsWith('Bearer ') ? hdr.slice(7) : null;
+    let token = leseBearerToken(req);
     if (!token && req.query?.token && queryTokenErlaubt(req)) {
       token = String(req.query.token);  // Referrer-Policy: no-referrer setzt server.js global
     }
@@ -54,24 +54,15 @@ export async function requireAuth(req, res, next) {
 
     const { data: profile, error: pErr } = await supabase
       .from('profiles')
-      .select('id, role, owner_id, is_active, plan_status')
+      .select(KONTO_ZUGANG_FELDER)
       .eq('id', userId)
       .single();
 
     if (pErr || !profile) return res.status(403).json({ error: 'Profile not found' });
-    if (profile.plan_status === 'deleted') return res.status(403).json({ error: 'Konto gelöscht' });
-    // Entfernte Mitarbeiter (POST /team/mitarbeiter/:id/entfernen): das Access-Token
-    // bleibt bis zum Ablauf gültig — hier sofort abweisen (guvenlik S-38, 02.10.2026).
-    // Nur employee: is_active=false bei Inhabern setzt der Stripe-Webhook bei Kündigung.
-    if (profile.role === 'employee' && profile.is_active === false) {
-      return res.status(403).json({ error: 'Zugang deaktiviert' });
-    }
+    const zugang = pruefeKontoZugang(profile, userId);
+    if (!zugang.ok) return res.status(zugang.status).json({ error: zugang.error });
 
-    const tenantId = profile.role === 'employee' && profile.owner_id
-      ? profile.owner_id
-      : profile.id;
-
-    req.auth = { userId, tenantId, role: profile.role };
+    req.auth = { userId, tenantId: zugang.tenantId, role: zugang.role };
     next();
   } catch (_err) {
     console.error('[ai/auth] AUTH_CHECK_FAILED');

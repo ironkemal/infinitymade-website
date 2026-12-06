@@ -2,6 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { KONTO_ZUGANG_FELDER, kontoZugangSelect, pruefeKontoZugang } from '../../lib/konto-zugang.js';
 
 /**
  * @param {string} file
@@ -56,6 +57,7 @@ for(const route of ['/abrechnung/create','/abrechnung/create-podologie']) {
     test(`${route}: draft rejected before validation overrides, DTA, or writes${variante}`,async()=>{
       const f=fixture({mitZertifikat,therapieBereich:podologie?'podo':'physio'});
       const fn=handler('./abrechnung.routes.js','post',route,{supabase:f.db,console:f.console,
+        KONTO_ZUGANG_FELDER,kontoZugangSelect,pruefeKontoZugang,
         ladeAnnahmestelle:async()=>({ok:true,ik:'987654321'}),abrechnungscodeFuer:()=> '21',
         ladePraxisBundeslandVkg:async()=>null});
       const rezeptIds=['synthetic-rx'];

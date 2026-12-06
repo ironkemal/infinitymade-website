@@ -27,6 +27,7 @@ import { dirname } from 'node:path';
 import { istZuzahlungBezahlt, saldoJeRezept } from '../zuzahlung/bezahlt.js';
 import { parseOriginalDtaMessage } from '../dta/zuzahlungsforderung-ursprung.js';
 import { berlinHeute, istStichtag } from '../../lib/berlin-tag.js';
+import { kontoZugangSelect, leseBearerToken, pruefeKontoZugang } from '../../lib/konto-zugang.js';
 import {
   ABRECHNUNG_VERSION_FELDER,
   aktualisiereArtefaktVersion,
@@ -166,8 +167,7 @@ export function createZuzahlungsforderungRouter(deps) {
     try {
       // 1. Authentifizierung (Fail-closed)
 
-      const hdr = req.headers.authorization || '';
-      const token = hdr.startsWith('Bearer ') ? hdr.slice(7) : null;
+      const token = leseBearerToken(req);
       if (!token) return res.status(401).json({ error: 'Anmeldetoken fehlt.' });
 
       const { data: u, error: uErr } = await supabase.auth.getUser(token);
@@ -175,21 +175,26 @@ export function createZuzahlungsforderungRouter(deps) {
 
       const { data: profile, error: pErr } = await supabase
         .from('profiles')
-        .select('id, role, owner_id, business_name, phone, city, zip, street, house_number, ik_number, sector')
+        .select(kontoZugangSelect('business_name, phone, city, zip, street, house_number, ik_number, sector'))
         .eq('id', u.user.id)
         .maybeSingle();
 
       if (pErr || !profile) return res.status(403).json({ error: 'Praxisprofil nicht gefunden.' });
 
+      const zugang = pruefeKontoZugang(profile, u.user.id);
+      if (!zugang.ok) {
+        return res.status(zugang.status).json({ error: zugang.error });
+      }
+
       // Strikte Rollenprüfung: Nur Inhaber
-      if (profile.role !== 'owner') {
+      if (zugang.role !== 'owner') {
         return res.status(403).json({
           error: 'Zuzahlungsforderungen dürfen nur durch den Praxisinhaber erstellt werden.',
           code: 'NUR_INHABER',
         });
       }
 
-      tenantId = profile.id;
+      tenantId = zugang.tenantId;
 
       // 2. Eingabeprüfung
       const {

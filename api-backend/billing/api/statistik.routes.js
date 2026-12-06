@@ -4,6 +4,7 @@
 
 import express from 'express';
 import { createClient } from '@supabase/supabase-js';
+import { KONTO_ZUGANG_FELDER, leseBearerToken, pruefeKontoZugang } from '../../lib/konto-zugang.js';
 import { istZuzahlungBezahlt, saldoJeRezept } from '../zuzahlung/bezahlt.js';
 import { loadTherapeutenStatistik } from '../statistik/therapeuten.js';
 import { heilmittelSchluessel } from '../statistik/heilmittel-schluessel.js';
@@ -109,7 +110,7 @@ const supabase = createClient(
  * @param {import('express').Response} res
  */
 async function resolveAuth(req, res) {
-  const token = typeof req.headers.authorization === 'string' ? req.headers.authorization.slice(7) : '';
+  const token = leseBearerToken(req);
   if (!token) { res.status(401).json({ error: 'Missing bearer token' }); return null; }
 
   const { data: u, error: uErr } = await supabase.auth.getUser(token);
@@ -117,16 +118,22 @@ async function resolveAuth(req, res) {
 
   const { data: profile, error: pErr } = await supabase
     .from('profiles')
-    .select('id, role, owner_id')
+    .select(KONTO_ZUGANG_FELDER)
     .eq('id', u.user.id)
     .single();
   if (pErr || !profile) { res.status(403).json({ error: 'Profile not found' }); return null; }
 
-  const tenantId = profile.role === 'employee' && profile.owner_id
-    ? profile.owner_id
-    : profile.id;
+  const zugang = pruefeKontoZugang(profile, u.user.id);
+  if (!zugang.ok) {
+    if (zugang.error === 'Konto gelöscht' || zugang.error === 'Zugang deaktiviert') {
+      res.status(zugang.status).json({ error: zugang.error });
+      return null;
+    }
+    res.status(403).json({ error: 'Nur für Praxisinhaber verfügbar', code: 'NUR_INHABER' });
+    return null;
+  }
 
-  return { user: u.user, profile, tenantId };
+  return { user: u.user, profile, tenantId: zugang.tenantId };
 }
 
 // ============================================================================

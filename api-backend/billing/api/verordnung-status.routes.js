@@ -27,6 +27,7 @@
 
 import express from 'express';
 import { createClient } from '@supabase/supabase-js';
+import { KONTO_ZUGANG_FELDER, leseBearerToken, pruefeKontoZugang } from '../../lib/konto-zugang.js';
 // Seit 04.09.2026 EIN Verordnungstopf: `prescriptions.abrechnung_status`
 // statt `verordnungen.status`. Diese Datei spricht weiter podologisch
 // (UEBERGAENGE unten bleibt unangetastet) — uebersetzt wird nur am Rand.
@@ -51,18 +52,20 @@ const supabase = createClient(
  * @param {import('express').Response} res
  */
 async function resolveAuth(req, res) {
-  const token = typeof req.headers.authorization === 'string' ? req.headers.authorization.slice(7) : '';
+  const token = leseBearerToken(req);
   if (!token) { res.status(401).json({ error: 'Missing bearer token' }); return null; }
 
   const { data: u, error: uErr } = await supabase.auth.getUser(token);
   if (uErr || !u?.user) { res.status(401).json({ error: 'Invalid token' }); return null; }
 
   const { data: profile, error: pErr } = await supabase
-    .from('profiles').select('id, role, owner_id').eq('id', u.user.id).maybeSingle();
+    .from('profiles').select(KONTO_ZUGANG_FELDER).eq('id', u.user.id).maybeSingle();
   if (pErr || !profile) { res.status(403).json({ error: 'Profile not found' }); return null; }
 
-  const tenantId = profile.role === 'employee' && profile.owner_id ? profile.owner_id : profile.id;
-  return { user: u.user, profile, tenantId, token };
+  const zugang = pruefeKontoZugang(profile, u.user.id);
+  if (!zugang.ok) { res.status(zugang.status).json({ error: zugang.error }); return null; }
+
+  return { user: u.user, profile, tenantId: zugang.tenantId, token };
 }
 
 /**

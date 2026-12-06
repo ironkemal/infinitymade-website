@@ -57,7 +57,7 @@ function fixture({
     ].includes(table)) return reject('Unerwarteter synthetischer Endpoint');
     if (table === 'profiles') {
       calls.push({ kind: 'profile', url });
-      assert.equal(url.searchParams.get('select'), 'id,role,owner_id');
+      assert.equal(url.searchParams.get('select'), 'id,role,owner_id,is_active,plan_status');
       assert.equal(url.searchParams.get('id'), `eq.${userId}`);
       return reply(profileStatus === 200 ? profile : { message: 'Synthetic profile failure', code: '42501' }, profileStatus);
     }
@@ -150,13 +150,27 @@ test('B01 R-06: Statistik-Rollengrenze am echten Router und Supabase-SDK', async
     ['unbekannte Rolle', 'unknown', otherOwnerId],
   ]) {
     await t.test(`${name}: 403 NUR_INHABER vor jeder Fachabfrage`, async () => {
-      const { response, f } = await invoke({ profile: { id: userId, role, owner_id } });
+      const { response, f } = await invoke({ profile: { id: userId, role, owner_id, is_active: true, plan_status: 'active' } });
       assert.equal(response.statusCode, 403);
       assert.deepEqual(response.body, deniedBody);
       assert.ok(ownerKeys.every(key => !Object.hasOwn(response.body, key)), 'Keine Statistik-/Finanzschlüssel');
       assertCalls(f, ['auth', 'profile']);
     });
   }
+
+  await t.test('gelöschter Inhaber (plan_status=deleted): 403 Konto gelöscht vor jeder Fachabfrage', async () => {
+    const { response, f } = await invoke({ profile: { id: userId, role: 'owner', owner_id: null, is_active: false, plan_status: 'deleted' } });
+    assert.equal(response.statusCode, 403);
+    assert.deepEqual(response.body, { error: 'Konto gelöscht' });
+    assertCalls(f, ['auth', 'profile']);
+  });
+
+  await t.test('deaktivierter Mitarbeiter (is_active=false): 403 Zugang deaktiviert vor jeder Fachabfrage', async () => {
+    const { response, f } = await invoke({ profile: { id: userId, role: 'employee', owner_id: otherOwnerId, is_active: false, plan_status: 'active' } });
+    assert.equal(response.statusCode, 403);
+    assert.deepEqual(response.body, { error: 'Zugang deaktiviert' });
+    assertCalls(f, ['auth', 'profile']);
+  });
 
   await t.test('Owner: 200 mit unveränderten Top-Level-Keys und allen Tenantfiltern', async () => {
     // Auch eine abweichende owner_id darf den Owner-Tenant nicht umbiegen.

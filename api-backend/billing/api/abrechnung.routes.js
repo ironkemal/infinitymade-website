@@ -12,6 +12,7 @@
 
 import express from 'express';
 import { authFehlerAntwort, authTransportFetch } from '../../lib/auth-antwort.js';
+import { KONTO_ZUGANG_FELDER, kontoZugangSelect, pruefeKontoZugang } from '../../lib/konto-zugang.js';
 import { ladeDtaOriginalbytes, pruefeSignedDta } from '../dta/signed-original.js';
 import { ABRECHNUNG_VERSION_FELDER, pruefeEntwurfsVersion, aktualisiereArtefaktVersion, artefaktVersuchPfad } from './artefakt-version.js';
 import { createHash, X509Certificate, randomUUID } from 'node:crypto';
@@ -782,11 +783,13 @@ router.post('/abrechnung/annahmestellen', async (req, res) => {
     const { data: u, error: uErr } = await supabase.auth.getUser(token);
     if (uErr || !u?.user) return authFehlerAntwort(res, uErr);
 
-    const { data: profile } = await supabase
-      .from('profiles').select('id, role, owner_id, sector').eq('id', u.user.id).single();
-    if (!profile) return res.status(403).json({ error: 'Profile not found' });
+    const { data: profile, error: pErr } = await supabase
+      .from('profiles').select(kontoZugangSelect('sector')).eq('id', u.user.id).single();
+    if (pErr || !profile) return res.status(403).json({ error: 'Profile not found' });
+    const zugang = pruefeKontoZugang(profile, u.user.id);
+    if (!zugang.ok) return res.status(zugang.status).json({ error: zugang.error });
 
-    const tenantId = profile.role === 'employee' && profile.owner_id ? profile.owner_id : profile.id;
+    const tenantId = zugang.tenantId;
     let sector = profile.sector;
     if (profile.role === 'employee' && profile.owner_id) {
       const { data: op } = await supabase.from('profiles').select('sector').eq('id', tenantId).maybeSingle();
@@ -982,14 +985,14 @@ router.post('/abrechnung/create', async (req, res) => {
 
     const { data: profile, error: pErr } = await supabase
       .from('profiles')
-      .select('id, role, owner_id, business_name, phone, city, zip, street, house_number, sector')
+      .select(kontoZugangSelect('business_name, phone, city, zip, street, house_number, sector'))
       .eq('id', u.user.id)
       .single();
     if (pErr || !profile) return res.status(403).json({ error: 'Profile not found' });
+    const zugang = pruefeKontoZugang(profile, u.user.id);
+    if (!zugang.ok) return res.status(zugang.status).json({ error: zugang.error });
 
-    const tenantId = profile.role === 'employee' && profile.owner_id
-      ? profile.owner_id
-      : profile.id;
+    const tenantId = zugang.tenantId;
 
     // Praxis-Stammdaten hängen am Inhaber, nicht am druckenden Mitarbeiter.
     // Vorher wurde nur der Sector nachgeladen — Bankverbindung, Steuernummer
@@ -1508,10 +1511,14 @@ async function nurInhaber(req, res) {
   const { data: u, error: uErr } = await supabase.auth.getUser(token);
   if (uErr || !u?.user) { authFehlerAntwort(res, uErr); return null; }
 
-  const { data: profile } = await supabase
-    .from('profiles').select('id, role, owner_id').eq('id', u.user.id).maybeSingle();
+  const { data: profile, error: pErr } = await supabase
+    .from('profiles').select(KONTO_ZUGANG_FELDER).eq('id', u.user.id).maybeSingle();
+  if (pErr || !profile) { res.status(403).json({ error: 'Profile not found' }); return null; }
 
-  if (profile?.role === 'employee') {
+  const zugang = pruefeKontoZugang(profile, u.user.id);
+  if (!zugang.ok) { res.status(zugang.status).json({ error: zugang.error }); return null; }
+
+  if (zugang.role !== 'owner') {
     res.status(403).json({
       error: 'Das Einreichen einer §302-Abrechnung ist dem Inhaber vorbehalten. '
            + 'Bitte lassen Sie die Datei von der Praxisinhaberin/dem Praxisinhaber signieren und übermitteln.',
@@ -1519,7 +1526,7 @@ async function nurInhaber(req, res) {
     });
     return null;
   }
-  return { userId: u.user.id, tenantId: u.user.id };
+  return { userId: u.user.id, tenantId: zugang.tenantId };
 }
 
 // § 302-Datenstand (Kostenträger-Stand O-118, ITSG-Ablauf O-120, Empfängerliste O-116/O-132,
@@ -2222,11 +2229,12 @@ router.post('/abrechnung/:id/upload-zaa', async (req, res) => {
     const { data: u, error: uErr } = await supabase.auth.getUser(token);
     if (uErr || !u?.user) return authFehlerAntwort(res, uErr);
 
-    const { data: profile } = await supabase
-      .from('profiles').select('id, role, owner_id').eq('id', u.user.id).single();
-    const tenantId = profile?.role === 'employee' && profile?.owner_id
-      ? profile.owner_id
-      : u.user.id;
+    const { data: profile, error: pErr } = await supabase
+      .from('profiles').select(KONTO_ZUGANG_FELDER).eq('id', u.user.id).single();
+    if (pErr || !profile) return res.status(403).json({ error: 'Profile not found' });
+    const zugang = pruefeKontoZugang(profile, u.user.id);
+    if (!zugang.ok) return res.status(zugang.status).json({ error: zugang.error });
+    const tenantId = zugang.tenantId;
 
     const { contentBase64, filename } = req.body || {};
     // Eine LEERE Datei ("") ist keine fehlende Angabe: sie geht an den Parser und wird dort als leer abgelehnt (422).
@@ -2480,11 +2488,12 @@ export async function handleEmpfaengerPruefung(req, res, {
     if (uErr || !u?.user) return authFehlerAntwort(res, uErr);
 
     // Resolve tenant ID (employees map to their owner)
-    const { data: profile } = await db
-      .from('profiles').select('id, role, owner_id, sector').eq('id', u.user.id).single();
-    const tenantId = profile?.role === 'employee' && profile?.owner_id
-      ? profile.owner_id
-      : u.user.id;
+    const { data: profile, error: pErr } = await db
+      .from('profiles').select(kontoZugangSelect('sector')).eq('id', u.user.id).single();
+    if (pErr || !profile) return res.status(403).json({ error: 'Profile not found' });
+    const zugang = pruefeKontoZugang(profile, u.user.id);
+    if (!zugang.ok) return res.status(zugang.status).json({ error: zugang.error });
+    const tenantId = zugang.tenantId;
 
     const abrechnungId = req.params?.id;
 
@@ -2545,11 +2554,12 @@ router.post('/abrechnung/:id/mark-sent', async (req, res) => {
     if (uErr || !u?.user) return authFehlerAntwort(res, uErr);
 
     // Resolve tenant ID (employees map to their owner)
-    const { data: profile } = await supabase
-      .from('profiles').select('id, role, owner_id, sector').eq('id', u.user.id).single();
-    const tenantId = profile?.role === 'employee' && profile?.owner_id
-      ? profile.owner_id
-      : u.user.id;
+    const { data: profile, error: pErr } = await supabase
+      .from('profiles').select(kontoZugangSelect('sector')).eq('id', u.user.id).single();
+    if (pErr || !profile) return res.status(403).json({ error: 'Profile not found' });
+    const zugang = pruefeKontoZugang(profile, u.user.id);
+    if (!zugang.ok) return res.status(zugang.status).json({ error: zugang.error });
+    const tenantId = zugang.tenantId;
 
     const abrechnungId = req.params.id;
 
@@ -2720,9 +2730,12 @@ async function mandantUndAbrechnung(req, res) {
   const { data: u, error: uErr } = await supabase.auth.getUser(token);
   if (uErr || !u?.user) { authFehlerAntwort(res, uErr); return null; }
 
-  const { data: profile } = await supabase
-    .from('profiles').select('id, role, owner_id').eq('id', u.user.id).single();
-  const tenantId = profile?.role === 'employee' && profile?.owner_id ? profile.owner_id : u.user.id;
+  const { data: profile, error: pErr } = await supabase
+    .from('profiles').select(KONTO_ZUGANG_FELDER).eq('id', u.user.id).single();
+  if (pErr || !profile) { res.status(403).json({ error: 'Profile not found' }); return null; }
+  const zugang = pruefeKontoZugang(profile, u.user.id);
+  if (!zugang.ok) { res.status(zugang.status).json({ error: zugang.error }); return null; }
+  const tenantId = zugang.tenantId;
 
   const { data: ab } = await supabase
     .from('abrechnung')
@@ -3002,11 +3015,12 @@ router.patch('/prescription/:id/position', async (req, res) => {
     const { data: u, error: uErr } = await supabase.auth.getUser(token);
     if (uErr || !u?.user) return authFehlerAntwort(res, uErr);
 
-    const { data: profile } = await supabase
-      .from('profiles').select('id, role, owner_id').eq('id', u.user.id).single();
-    if (!profile) return res.status(403).json({ error: 'Profile not found' });
-    const tenantId = profile.role === 'employee' && profile.owner_id
-      ? profile.owner_id : profile.id;
+    const { data: profile, error: pErr } = await supabase
+      .from('profiles').select(KONTO_ZUGANG_FELDER).eq('id', u.user.id).single();
+    if (pErr || !profile) return res.status(403).json({ error: 'Profile not found' });
+    const zugang = pruefeKontoZugang(profile, u.user.id);
+    if (!zugang.ok) return res.status(zugang.status).json({ error: zugang.error });
+    const tenantId = zugang.tenantId;
 
     const { position } = req.body || {};
     if (!position || typeof position !== 'string') {
@@ -3069,11 +3083,13 @@ router.get('/prescription/:id/zuzahlungsrechnung', async (req, res) => {
     const { data: { user }, error: uErr } = await supabase.auth.getUser(token);
     if (uErr || !user) return authFehlerAntwort(res, uErr, 'Ungültiges Token');
 
-    const { data: profile } = await supabase
-      .from('profiles').select(`id, role, owner_id, business_name, phone, city, zip, street, house_number, ik_number, praxis_logo_url, invoice_footer_text, sector, ${PRAXIS_DRUCK_FELDER}`)
+    const { data: profile, error: pErr } = await supabase
+      .from('profiles').select(kontoZugangSelect(`business_name, phone, city, zip, street, house_number, ik_number, praxis_logo_url, invoice_footer_text, sector, ${PRAXIS_DRUCK_FELDER}`))
       .eq('id', user.id).single();
-    if (!profile) return res.status(403).send('Profil nicht gefunden');
-    const tenantId = profile.role === 'employee' && profile.owner_id ? profile.owner_id : user.id;
+    if (pErr || !profile) return res.status(403).send('Profil nicht gefunden');
+    const zugang = pruefeKontoZugang(profile, user.id);
+    if (!zugang.ok) return res.status(zugang.status).send(zugang.error);
+    const tenantId = zugang.tenantId;
 
     // Praxis-Stammdaten hängen am Inhaber, nicht am druckenden Mitarbeiter.
     // Vorher wurde nur der Sector nachgeladen — Bankverbindung, Steuernummer
@@ -3444,12 +3460,14 @@ router.get('/prescription/:id/rechnung', async (req, res) => {
     const { data: { user }, error: uErr } = await supabase.auth.getUser(token);
     if (uErr || !user) return authFehlerAntwort(res, uErr, 'Ungültiges Token');
 
-    const { data: profile } = await supabase
+    const { data: profile, error: pErr } = await supabase
       .from('profiles')
-      .select(`id, role, owner_id, business_name, phone, city, zip, street, house_number, ik_number, praxis_logo_url, invoice_footer_text, sector, ${PRAXIS_DRUCK_FELDER}`)
+      .select(kontoZugangSelect(`business_name, phone, city, zip, street, house_number, ik_number, praxis_logo_url, invoice_footer_text, sector, ${PRAXIS_DRUCK_FELDER}`))
       .eq('id', user.id).single();
-    if (!profile) return res.status(403).send('Profil nicht gefunden');
-    const tenantId = profile.role === 'employee' && profile.owner_id ? profile.owner_id : user.id;
+    if (pErr || !profile) return res.status(403).send('Profil nicht gefunden');
+    const zugang = pruefeKontoZugang(profile, user.id);
+    if (!zugang.ok) return res.status(zugang.status).send(zugang.error);
+    const tenantId = zugang.tenantId;
 
     // Praxis-Stammdaten hängen am Inhaber, nicht am druckenden Mitarbeiter.
     // Vorher wurde nur der Sector nachgeladen — Bankverbindung, Steuernummer
@@ -3620,14 +3638,14 @@ router.get('/belegliste', async (req, res) => {
 
     const { data: profile, error: pErr } = await supabase
       .from('profiles')
-      .select('id, role, owner_id')
+      .select(KONTO_ZUGANG_FELDER)
       .eq('id', u.user.id)
       .single();
     if (pErr || !profile) return res.status(403).json({ error: 'Profile not found' });
+    const zugang = pruefeKontoZugang(profile, u.user.id);
+    if (!zugang.ok) return res.status(zugang.status).json({ error: zugang.error });
 
-    const tenantId = profile.role === 'employee' && profile.owner_id
-      ? profile.owner_id
-      : profile.id;
+    const tenantId = zugang.tenantId;
 
     // ---- Query building ----
     const { from, to, type, zahlart } = req.query || {};
@@ -3755,14 +3773,14 @@ router.post('/belegliste', async (req, res) => {
 
     const { data: profile, error: pErr } = await supabase
       .from('profiles')
-      .select('id, role, owner_id')
+      .select(KONTO_ZUGANG_FELDER)
       .eq('id', u.user.id)
       .single();
     if (pErr || !profile) return res.status(403).json({ error: 'Profile not found' });
+    const zugang = pruefeKontoZugang(profile, u.user.id);
+    if (!zugang.ok) return res.status(zugang.status).json({ error: zugang.error });
 
-    const tenantId = profile.role === 'employee' && profile.owner_id
-      ? profile.owner_id
-      : profile.id;
+    const tenantId = zugang.tenantId;
 
     // ---- Input Validation ----
     const { type, reference_text, storno_reason, original_id } = req.body || {};
@@ -3890,14 +3908,14 @@ router.get('/belegliste/export', async (req, res) => {
 
     const { data: profile, error: pErr } = await supabase
       .from('profiles')
-      .select('id, role, owner_id')
+      .select(KONTO_ZUGANG_FELDER)
       .eq('id', u.user.id)
       .single();
     if (pErr || !profile) return res.status(403).send('Profil nicht gefunden');
+    const zugang = pruefeKontoZugang(profile, u.user.id);
+    if (!zugang.ok) return res.status(zugang.status).send(zugang.error);
 
-    const tenantId = profile.role === 'employee' && profile.owner_id
-      ? profile.owner_id
-      : profile.id;
+    const tenantId = zugang.tenantId;
 
     // ---- Query building ----
     const { from, to, type, zahlart } = req.query || {};
@@ -3953,14 +3971,14 @@ router.post('/abrechnung/preflight', async (req, res) => {
 
     const { data: profile, error: pErr } = await supabase
       .from('profiles')
-      .select('id, role, owner_id, business_name, sector')
+      .select(kontoZugangSelect('business_name, sector'))
       .eq('id', u.user.id)
       .single();
     if (pErr || !profile) return res.status(403).json({ error: 'Profile not found' });
+    const zugang = pruefeKontoZugang(profile, u.user.id);
+    if (!zugang.ok) return res.status(zugang.status).json({ error: zugang.error });
 
-    const tenantId = profile.role === 'employee' && profile.owner_id
-      ? profile.owner_id
-      : profile.id;
+    const tenantId = zugang.tenantId;
 
     // Praxis-Stammdaten hängen am Inhaber, nicht am druckenden Mitarbeiter.
     // Vorher wurde nur der Sector nachgeladen — Bankverbindung, Steuernummer
@@ -4333,14 +4351,15 @@ router.post('/abrechnung/create-podologie', async (req, res) => {
     const { data: u, error: uErr } = await supabase.auth.getUser(token);
     if (uErr || !u?.user) return authFehlerAntwort(res, uErr);
 
-    const { data: profile } = await supabase
+    const { data: profile, error: pErr } = await supabase
       .from('profiles')
-      .select('id, role, owner_id, business_name, phone, city, zip, street, house_number')
+      .select(kontoZugangSelect('business_name, phone, city, zip, street, house_number'))
       .eq('id', u.user.id).single();
-    if (!profile) return res.status(403).json({ error: 'Profile not found' });
+    if (pErr || !profile) return res.status(403).json({ error: 'Profile not found' });
+    const zugang = pruefeKontoZugang(profile, u.user.id);
+    if (!zugang.ok) return res.status(zugang.status).json({ error: zugang.error });
 
-    const tenantId = profile.role === 'employee' && profile.owner_id
-      ? profile.owner_id : profile.id;
+    const tenantId = zugang.tenantId;
 
     // ---- input ----
     const { kostentraegerIk, verordnungIds, sperrenIgnoriert, sperrenGrund } = req.body || {};
@@ -5123,12 +5142,14 @@ router.post('/abrechnung/korrektur', async (req, res) => {
     const { data: u, error: uErr } = await supabase.auth.getUser(token);
     if (uErr || !u?.user) return authFehlerAntwort(res, uErr);
 
-    const { data: profile } = await supabase
+    const { data: profile, error: pErr } = await supabase
       .from('profiles')
-      .select('id, role, owner_id, business_name, phone, city, zip, street, house_number, sector')
+      .select(kontoZugangSelect('business_name, phone, city, zip, street, house_number, sector'))
       .eq('id', u.user.id).single();
-    if (!profile) return res.status(403).json({ error: 'Profile not found' });
-    const tenantId = profile.role === 'employee' && profile.owner_id ? profile.owner_id : profile.id;
+    if (pErr || !profile) return res.status(403).json({ error: 'Profile not found' });
+    const zugang = pruefeKontoZugang(profile, u.user.id);
+    if (!zugang.ok) return res.status(zugang.status).json({ error: zugang.error });
+    const tenantId = zugang.tenantId;
 
     let praxisProfil = profile;
     if (profile.role === 'employee' && profile.owner_id) {
@@ -5534,10 +5555,12 @@ router.post('/abrechnung/zeile/:id/vkz01-ausnahme', async (req, res) => {
     const { data: u, error: uErr } = await supabase.auth.getUser(token);
     if (uErr || !u?.user) return authFehlerAntwort(res, uErr);
 
-    const { data: profile } = await supabase
-      .from('profiles').select('id, role, owner_id').eq('id', u.user.id).single();
-    if (!profile) return res.status(403).json({ error: 'Profile not found' });
-    const tenantId = profile.role === 'employee' && profile.owner_id ? profile.owner_id : profile.id;
+    const { data: profile, error: pErr } = await supabase
+      .from('profiles').select(KONTO_ZUGANG_FELDER).eq('id', u.user.id).single();
+    if (pErr || !profile) return res.status(403).json({ error: 'Profile not found' });
+    const zugang = pruefeKontoZugang(profile, u.user.id);
+    if (!zugang.ok) return res.status(zugang.status).json({ error: zugang.error });
+    const tenantId = zugang.tenantId;
 
     const { grund } = req.body || {};
     if (typeof grund !== 'string' || grund.trim().length < 3) {
@@ -5607,10 +5630,12 @@ router.patch('/abrechnung/zeile/:id/absetzung', async (req, res) => {
     const { data: u, error: uErr } = await supabase.auth.getUser(token);
     if (uErr || !u?.user) return authFehlerAntwort(res, uErr);
 
-    const { data: profile } = await supabase
-      .from('profiles').select('id, role, owner_id').eq('id', u.user.id).single();
-    if (!profile) return res.status(403).json({ error: 'Profile not found' });
-    const tenantId = profile.role === 'employee' && profile.owner_id ? profile.owner_id : profile.id;
+    const { data: profile, error: pErr } = await supabase
+      .from('profiles').select(KONTO_ZUGANG_FELDER).eq('id', u.user.id).single();
+    if (pErr || !profile) return res.status(403).json({ error: 'Profile not found' });
+    const zugang = pruefeKontoZugang(profile, u.user.id);
+    if (!zugang.ok) return res.status(zugang.status).json({ error: zugang.error });
+    const tenantId = zugang.tenantId;
 
     const betrag = Math.round((Number(req.body?.betragEur) || 0) * 100) / 100;
     const grund = String(req.body?.grund || '').trim();

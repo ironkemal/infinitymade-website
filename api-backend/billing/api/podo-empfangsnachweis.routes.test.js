@@ -64,10 +64,10 @@ describe('Podo Empfangsnachweis Routes (Integration via Express)', () => {
             return {
               async maybeSingle() {
                 if (val === ownerId) {
-                  return { data: { id: ownerId, role: mockProfileRole, owner_id: mockProfileOwnerId }, error: null };
+                  return { data: { id: ownerId, role: mockProfileRole, owner_id: mockProfileOwnerId, is_active: true, plan_status: 'active' }, error: null };
                 }
                 if (val === employeeId) {
-                  return { data: { id: employeeId, role: 'employee', owner_id: mockEmployeeOwnerId }, error: null };
+                  return { data: { id: employeeId, role: 'employee', owner_id: mockEmployeeOwnerId, is_active: true, plan_status: 'active' }, error: null };
                 }
                 return { data: null, error: null };
               },
