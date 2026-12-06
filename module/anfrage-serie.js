@@ -62,6 +62,7 @@ export function starteSerieAuswahl({ host, req, felder, api, getToken, fetchFn =
     const abweichung = zeitwunschHinweis(wert(z, 'anf-serie-zeit'), wunschZeit);
     const wunschEl = /** @type {HTMLElement} */ (z.querySelector('.anf-serie-wunsch'));
     wunschEl.textContent = abweichung ? `Uhrzeit weicht ab: ${abweichung}.` : '';
+    wunschEl.hidden = !abweichung;
     status.textContent = a?.text || '';
     status.style.color = a ? FARBE[a.art] : '';
     // Nicht buchbare Vorschläge sind zunächst abgewählt; die Praxis entscheidet.
@@ -75,12 +76,12 @@ export function starteSerieAuswahl({ host, req, felder, api, getToken, fetchFn =
   function zeileHinzu(/** @type {string} */ datum, /** @type {string} */ zeit, erstesMal = true) {
     const ck = el('input', { type: 'checkbox', className: 'anf-serie-ck', checked: true, ariaLabel: 'Termin buchen' });
     const tag = el('span', { className: 'anf-serie-tag', style: 'width:24px;font-size:12px;color:var(--text-sub)' });
-    const d = el('input', { type: 'date', className: 'form-input anf-serie-datum', value: datum, style: 'width:auto' });
-    const t = el('input', { type: 'time', className: 'form-input anf-serie-zeit', value: zeit, style: 'width:auto' });
-    const status = el('span', { className: 'anf-serie-status', style: 'font-size:12px;flex:1 0 calc(100% - 32px);margin-left:32px;line-height:1.35' });
-    const wunsch = el('span', { className: 'anf-serie-wunsch', style: `font-size:12px;flex:1 0 calc(100% - 32px);margin-left:32px;line-height:1.35;color:${FARBE.hinweis}` });
-    const weg = el('button', { type: 'button', className: 'btn-ghost btn-sm', textContent: '×', ariaLabel: 'Termin entfernen', style: 'margin-left:auto' });
-    const z = el('div', { style: 'display:flex;align-items:center;gap:8px;flex-wrap:wrap' }, [ck, tag, d, t, weg, status, wunsch]);
+    const d = el('input', { type: 'date', className: 'form-input anf-serie-datum', value: datum, style: 'flex:1 1 130px;min-width:0;width:auto' });
+    const t = el('input', { type: 'time', className: 'form-input anf-serie-zeit', value: zeit, style: 'flex:0 0 132px;width:132px;margin-left:32px' });
+    const status = el('span', { className: 'anf-serie-status', style: 'font-size:12px;flex:1 1 120px;min-width:0;line-height:1.35' });
+    const wunsch = el('span', { className: 'anf-serie-wunsch', hidden: true, style: `font-size:12px;flex:1 0 calc(100% - 32px);margin-left:32px;line-height:1.35;color:${FARBE.hinweis}` });
+    const weg = el('button', { type: 'button', className: 'btn-ghost btn-sm', textContent: '×', ariaLabel: 'Termin entfernen', style: 'margin-left:0' });
+    const z = el('div', { style: 'display:flex;align-items:center;gap:8px;flex-wrap:wrap' }, [ck, tag, d, weg, t, status, wunsch]);
     for (const x of [d, t]) x.addEventListener('change', () => { bearbeitet = true; verzoegert(z); });
     ck.addEventListener('change', () => { bearbeitet = true; zaehlerAktualisieren(); });
     weg.addEventListener('click', () => { bearbeitet = true; z.remove(); zaehlerAktualisieren(); });

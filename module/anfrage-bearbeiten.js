@@ -39,7 +39,7 @@
 'use strict';
 import { sitzungBeendet, MELDUNG_SITZUNG_BEENDET } from './api-sitzung.js?v=20261118s1';
 import { starteAnfragePruefung } from './anfrage-pruefung.js?v=20261206t1';
-import { starteSerieAuswahl } from './anfrage-serie.js?v=20261206t1';
+import { starteSerieAuswahl } from './anfrage-serie.js?v=20261206t3';
 import { tageszeitAus, zeitwunschHinweis } from './serien-vorschlag.js?v=20261206t1';
 import { erstelleTerminPickerKarte, heuteBerlinIso, parseDatumIso, datumIso, formatDauer } from './termin-picker-karte.js?v=20261127tpk1';
 
