@@ -39,6 +39,8 @@ import { aufLangenDruck } from './langer-druck.js?v=20260822';
 import { mitDeckkraft } from './kalender-farben.js?v=20260914';
 import { ladeAbwesenheiten, istAbwesend, abwesendeMitarbeiterIds, abwesenheitsGrund } from './abwesenheit.js?v=20261201ab1';
 import { termineDesStandorts } from './standort-plan-laden.js?v=20261103planung';
+import { kuerzelAusKatalog } from './heilmittel-kuerzel.js?v=20261103q';
+import { parseNameMitGeburt } from './termin-patient-bezug.js?v=20261202p5';
 
 const escapeHtml = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
@@ -95,6 +97,35 @@ export function wochenTage(dateStr) {
 /** Pixelabstand vom oberen Rand für einen Zeitpunkt innerhalb des Rasters. */
 export function pixelFuerMinute(minuteDesTages) {
   return ((minuteDesTages - START_STUNDE * 60) / 30) * WV_SLOT_PX;
+}
+
+/**
+ * Gruppiert Karten, die sich auf dem Bildschirm berühren würden. Auch zwei
+ * aufeinanderfolgende Kurztermine können sich durch die Mindesthöhe überdecken.
+ * Zeitposition und Buchungsdauer bleiben gleich.
+ * @param {object[]} termine
+ */
+export function verteileWochenkarten(termine) {
+  const positionen = termine.map(b => {
+    const start = new Date(b.start_time);
+    const ende = new Date(b.end_time || b.start_time);
+    const startMin = start.getHours() * 60 + start.getMinutes();
+    const endeMin = ende.getHours() * 60 + ende.getMinutes();
+    const oben = pixelFuerMinute(startMin);
+    const hoehe = Math.max(((endeMin - startMin) / 30) * WV_SLOT_PX, WV_SLOT_PX);
+    return { b, start, oben, hoehe };
+  }).sort((a, b) => a.oben - b.oben);
+
+  let gruppe = { ende: -Infinity, spuren: [] };
+  const zugeordnet = positionen.map(karte => {
+    if (karte.oben >= gruppe.ende) gruppe = { ende: -Infinity, spuren: [] };
+    const frei = gruppe.spuren.findIndex(ende => ende <= karte.oben);
+    const spur = frei < 0 ? gruppe.spuren.length : frei;
+    gruppe.spuren[spur] = karte.oben + karte.hoehe;
+    gruppe.ende = Math.max(gruppe.ende, gruppe.spuren[spur]);
+    return { karte, gruppe, spur };
+  });
+  return zugeordnet.map(({ karte, gruppe, spur }) => ({ ...karte, spur, spuren: gruppe.spuren.length }));
 }
 
 /**
@@ -217,7 +248,6 @@ export async function renderWoche({
 
     const spalte = document.createElement('div');
     spalte.className = 'dv-col';
-    spalte.style.minWidth = '100px';
 
     const kopf = document.createElement('div');
     kopf.className = 'dv-col-header';
@@ -306,40 +336,39 @@ export async function renderWoche({
     }
 
     const tagesTermine = (bookings || []).filter(b => b.start_time && b.start_time.startsWith(tagISO));
+    const karten = verteileWochenkarten(tagesTermine);
+    spalte.style.minWidth = `${132 * Math.max(1, ...karten.map(k => k.spuren))}px`;
 
-    tagesTermine.forEach(b => {
-      const start = new Date(b.start_time);
-      const ende = new Date(b.end_time || b.start_time);
-      const startMin = start.getHours() * 60 + start.getMinutes();
-      const endeMin = ende.getHours() * 60 + ende.getMinutes();
-
+    karten.forEach(({ b, start, oben, hoehe, spur, spuren }) => {
       const farben = farbeFuer ? farbeFuer(b) : {};
       const flaeche = farben.flaeche || 'var(--primary)';
       const rand = farben.rand || flaeche;
 
-      const block = document.createElement('div');
+      const block = document.createElement('button');
+      block.type = 'button';
       block.className = 'wv-booking-block';
       // Das Kontextmenü (module/kalender-kontextmenue.js) liest den Termin vom
       // Element. Über eine Id müsste es ihn erst wieder suchen — die Liste
       // steht aber nur hier, im Rumpf dieses Zeichenlaufs.
       block._termin = b;
-      block.style.top = pixelFuerMinute(startMin) + 'px';
-      block.style.height = Math.max(((endeMin - startMin) / 30) * WV_SLOT_PX, WV_SLOT_PX) + 'px';
+      block.style.top = oben + 'px';
+      block.style.height = hoehe + 'px';
+      if (spuren > 1) {
+        block.style.left = `calc(${100 * spur / spuren}% + 2px)`;
+        block.style.right = `calc(${100 * (spuren - spur - 1) / spuren}% + 2px)`;
+      }
       block.style.background = mitDeckkraft(flaeche);
+      block.style.setProperty('--kalender-termin-farbe', flaeche);
       block.style.borderLeftColor = rand;
-      block.title = `${b.services?.title || 'Termin'} – ${b.customer_name || ''}`;
 
-      // Auch in der Wochenansicht: ohne Uhrzeit muss man den Block gegen die
-      // Zeitleiste am Rand halten.
       const zeit = start.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
-      // Box-Test 22.11.2026 (Test K): Der Patientenname stand nur im Hover-Text — auf dem Handy
-      // gibt es kein Hover, auch am Desktop musste man jeden Block anfahren. Name vor Leistung,
-      // CSS kürzt mit Auslassungspunkten (.wv-booking-name). Keine Datenschutz-Absicht vermerkt;
-      // die Tagesansicht zeigt den Namen seit jeher.
-      const name = (b.customer_name || '').trim();
-      block.innerHTML = `<span style="font-variant-numeric:tabular-nums;opacity:0.85;">${escapeHtml(zeit)}</span> `
-        + (name ? `<span class="wv-booking-name">${escapeHtml(name)}</span> ` : '')
-        + `<span class="wv-booking-leistung">${escapeHtml(b.services?.title || 'Termin')}</span>`;
+      const leistung = b.services?.title || 'Termin';
+      const name = parseNameMitGeburt(b.customer_name).name || leistung;
+      const kuerzel = kuerzelAusKatalog(b.services?.code) || leistung;
+      const status = b.status === 'no_show' ? '<span class="kb-status">Nicht erschienen</span>' : '';
+      block.title = `${name}\n${zeit} · ${leistung}${status ? ' · Nicht erschienen' : ''}`;
+      block.innerHTML = `<span class="wv-booking-name">${escapeHtml(name)}</span>
+        <span class="wv-booking-meta"><span class="wv-booking-zeit">${escapeHtml(zeit)}</span>${status || `<span class="wv-booking-leistung">${escapeHtml(kuerzel)}</span>`}</span>`;
 
       // Ohne stopPropagation zählt der Klick zusätzlich als Klick auf das
       // Rasterfeld darunter — im Verschieben-Modus würde der Termin dabei auf

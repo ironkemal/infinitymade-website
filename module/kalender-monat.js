@@ -26,7 +26,7 @@ import { aufLangenDruck } from './langer-druck.js?v=20260822';
 import { alsISODatum } from './datum.js?v=20261001a';
 import { ladeAbwesenheiten, abwesendeMitarbeiterIds } from './abwesenheit.js?v=20261201ab1';
 import { alsBerlinDatum } from './berlin-datum.js';
-import { anzeigeName } from './kalender-block.js?v=20261021p';
+import { anzeigeName } from './kalender-block.js?v=20261206kalender1';
 import { parseNameMitGeburt } from './termin-patient-bezug.js?v=20261202p5';
 import { termineDesStandorts } from './standort-plan-laden.js?v=20261103planung';
 

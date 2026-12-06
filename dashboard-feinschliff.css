@@ -469,7 +469,7 @@ h1 em, h2 em, h3 em { font-style: normal; font-weight: inherit; color: var(--pri
 
 /* Inhalt der Blöcke (module/kalender-block.js): Patient · Leistung,
    darunter Zeit · Therapiezeit · DG und rechts der Zähler. */
-.kb-inhalt { height: 100%; min-width: 0; padding-right: 22px; }
+.kb-inhalt { display: block; height: 100%; min-width: 0; padding-right: 22px; }
 .kb-zeile1 {
   display: flex;
   align-items: baseline;
@@ -498,6 +498,113 @@ h1 em, h2 em, h3 em { font-style: normal; font-weight: inherit; color: var(--pri
 .kb-zaehler { margin-left: auto; padding-left: 8px; font-variant-numeric: tabular-nums; font-weight: 600; flex-shrink: 0; }
 .kb-plaetze { font-size: 11px; font-weight: 600; padding: 0 6px; border-radius: 8px; box-shadow: inset 0 0 0 1px currentColor; opacity: 0.8; }
 .kb-nicht-erschienen .kb-name, .kb-nicht-erschienen .kb-leistung { text-decoration: line-through; opacity: 0.6; }
+
+@media screen {
+  #dayViewGrid { padding-top: 0; }
+
+  #panel-calendar :is(#dayViewGrid, #weekViewGrid) > .dv-time-col {
+    position: sticky;
+    left: 0;
+    z-index: 6;
+    background: var(--bg-card-solid);
+  }
+
+  #panel-calendar :is(#dayViewGrid, #weekViewGrid) .dv-col-header {
+    justify-content: flex-start;
+    padding-inline: 12px;
+    background: var(--bg-hover);
+    overflow: hidden;
+    overflow-wrap: anywhere;
+    line-height: 1.15;
+  }
+
+  #panel-calendar #dayViewGrid #dvColsWrap > .dv-col { min-width: 160px; }
+  #dayViewGrid .dv-now-line { z-index: 7; }
+  #dvTimeCol .dv-slot:first-child .dv-time-label { top: 2px; }
+
+  #panel-calendar :is(.dv-booking-block, .wv-booking-block) {
+    --kalender-termin-ton: 22%;
+    background-color: color-mix(in srgb, var(--kalender-termin-farbe, var(--primary)) var(--kalender-termin-ton), var(--bg-card-solid)) !important;
+    border-radius: 6px;
+    text-align: start;
+  }
+
+  #dayViewGrid .dv-booking-block { padding: 5px 7px; }
+  #dayViewGrid .dv-booking-block--past { --kalender-termin-ton: 14%; opacity: 1; }
+  #dayViewGrid .dv-booking-block:hover:not(.termin-gewaehlt) { z-index: 2 !important; }
+  #weekViewGrid .wv-booking-block:hover { z-index: 2; }
+  #panel-calendar :is(.dv-booking-block, .wv-booking-block):focus-visible {
+    outline-offset: -2px !important;
+    z-index: 2;
+  }
+
+  #dayViewGrid .kb-inhalt {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-content: start;
+    align-items: center;
+    padding-right: 0;
+  }
+  #dayViewGrid .dv-booking-block--compact .kb-inhalt { align-content: center; }
+  #dayViewGrid .kb-zeile1 { grid-column: 1 / -1; flex-wrap: nowrap; line-height: 1; }
+  #dayViewGrid .kb-zeile1 .kb-name { flex-shrink: 1; min-width: 0; }
+  #dayViewGrid .kb-zeile1 .kb-leistung {
+    flex-shrink: 0;
+    max-width: 44%;
+    margin-left: 0;
+    padding-inline: 4px;
+    border-radius: 4px;
+    background: var(--bg-card-solid);
+    font-size: 11px;
+    font-weight: 600;
+    opacity: 1;
+  }
+  #dayViewGrid .kb-nicht-erschienen .kb-name { opacity: 1; }
+  #dayViewGrid .kb-zeile2 {
+    align-items: center;
+    gap: 5px;
+    margin-top: 2px;
+    font-size: 11px;
+    line-height: 1.1;
+    opacity: 1;
+  }
+  #dayViewGrid .kb-zeile2 .dv-booking-time { overflow: hidden; text-overflow: ellipsis; }
+  #dayViewGrid .kb-zeile2 .kb-rest { margin-left: 0; }
+  #dayViewGrid .kb-zaehler { padding-left: 0; }
+  #dayViewGrid .dv-booking-block--compact .kb-zeile1 { padding-right: 0 !important; font-size: 12px !important; }
+  #dayViewGrid .dv-booking-block--compact .kb-zeile2 { display: flex !important; margin-top: 0; }
+  #dayViewGrid .kb-inhalt .bk-icon-strip { position: static !important; transform: none !important; margin-left: 4px; }
+
+  #weekViewGrid .wv-booking-block {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: flex-start;
+    padding: 2px 5px;
+    line-height: 1;
+  }
+  #weekViewGrid .wv-booking-name { font-size: 12px; }
+  #weekViewGrid .wv-booking-meta {
+    display: flex;
+    gap: 4px;
+    min-width: 0;
+    margin-top: 1px;
+    font-size: 10px;
+    white-space: nowrap;
+  }
+  #weekViewGrid .wv-booking-zeit { font-variant-numeric: tabular-nums; }
+  #weekViewGrid :is(.wv-booking-name, .wv-booking-leistung, .kb-status) {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    opacity: 1;
+  }
+  #panel-calendar .kb-status { font-weight: 700; }
+  #dayViewGrid .kb-status { flex-shrink: 0; font-size: 10px; white-space: nowrap; }
+  #dayViewGrid .kb-inhalt:has(.kb-status) .kb-zeile1 { grid-column: 1; }
+  #dayViewGrid .kb-inhalt:has(.kb-status) .kb-zeile2 { grid-column: 1 / -1; }
+  #dayViewGrid .kb-inhalt:has(.kb-status) .bk-icon-strip { grid-area: 1 / 2; }
+}
 
 /* Jetzt-Linie mit Uhrzeit — nur in der ersten Spalte, sonst stünde sie
    einmal je Behandler. Die Zeit setzt dashboard.js beim Zeichnen (data-zeit).

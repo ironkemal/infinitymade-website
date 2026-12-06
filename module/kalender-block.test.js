@@ -47,3 +47,18 @@ test('blockInhalt: nicht erschienen ist markiert, Gruppe zeigt Plätze', () => {
   assert.match(g, /1\/4/);
   assert.match(g, /X/);
 });
+
+test('blockInhalt: kurze Kalenderkarte nutzt das Kürzel und zeigt Nichterscheinen als Text', () => {
+  const termin = {
+    customer_name: 'Erika Musterfrau',
+    status: 'no_show',
+    start_time: '2026-10-20T08:00:00',
+    end_time: '2026-10-20T08:15:00',
+    services: { title: 'Krankengymnastik', code: 'X0501' },
+  };
+  const html = blockInhalt(termin, [], { escapeHtml, kalender: true });
+  assert.match(html, /class="kb-leistung" title="Krankengymnastik">KG<\/span>/);
+  assert.match(html, /class="kb-status">Nicht erschienen<\/span>/);
+  assert.equal((html.match(/class="dv-booking-time"/g) || []).length, 1);
+  assert.doesNotMatch(blockInhalt(termin, [], { escapeHtml }), /kb-status/);
+});

@@ -28,6 +28,7 @@
 
 import { terminZeitLabel } from './kalender-raster.js?v=20261021p';
 import { parseNameMitGeburt } from './termin-patient-bezug.js?v=20261202p5';
+import { ermittleSitzungKuerzel } from './heilmittel-kuerzel.js?v=20261103q';
 
 /** „Vorname Nachname" → „Nachname, Vorname". Schon mit Komma oder ein Wort: unverändert. */
 export function anzeigeName(raw) {
@@ -54,8 +55,9 @@ export function therapiezeitEtikett(code, katalog = []) {
  * @param {object} deps.ICON
  * @param {function} deps.escapeHtml
  * @param {object[]} [deps.katalog]  Leistungskatalog des Sektors (für die Therapiezeit)
+ * @param {boolean} [deps.kalender]  Kompakte Beschriftung im Terminkalender
  */
-export function blockInhalt(b, kinder = [], { ICON = {}, escapeHtml, katalog = [] }) {
+export function blockInhalt(b, kinder = [], { ICON = {}, escapeHtml, katalog = [], kalender = false }) {
   const esc = escapeHtml;
   const sess = (b.prescription_sessions && b.prescription_sessions[0]) || null;
   const rx = sess?.prescriptions || null;
@@ -68,27 +70,34 @@ export function blockInhalt(b, kinder = [], { ICON = {}, escapeHtml, katalog = [
     b.notes ? `<span title="Notiz" style="opacity:0.85;width:13px;height:13px;display:inline-flex;">${ICON.info || ''}</span>` : '',
   ].filter(Boolean).join(' ');
   const symbolLeiste = symbole
-    ? `<div class="bk-icon-strip" style="position:absolute;top:4px;right:6px;display:flex;gap:3px;font-size:11px;line-height:1;pointer-events:none;">${symbole}</div>`
+    ? `<span class="bk-icon-strip" style="position:absolute;top:4px;right:6px;display:flex;gap:3px;font-size:11px;line-height:1;pointer-events:none;">${symbole}</span>`
     : '';
 
   const leistung = b.services?.title || '';
-  const zeit = terminZeitLabel(b);
+  const status = kalender && b.status === 'no_show'
+    ? '<span class="kb-status">Nicht erschienen</span>'
+    : '';
+  const zeit = terminZeitLabel(status ? { start_time: b.start_time } : b);
 
   if (b.is_group) {
     const anzahl = kinder.length;
     const plaetze = b.group_capacity || 5;
     const namen = kinder.map((k) => (k.customer_name || 'Teilnehmer').split(',')[0].trim()).join(', ');
-    return `<div class="kb-inhalt">
-      <div class="dv-booking-name kb-zeile1">
+    return `<span class="kb-inhalt">
+      <span class="dv-booking-name kb-zeile1">
         <span class="kb-name">${esc(leistung || 'Gruppe')}</span>
         <span class="kb-plaetze">${anzahl}/${plaetze}</span>
-      </div>
-      <div class="dv-booking-subtitle kb-zeile2">${zeit}<span class="kb-rest">${namen ? esc(namen) : 'Freier Gruppenslot'}</span></div>
+      </span>
+      <span class="dv-booking-subtitle kb-zeile2">${zeit}${status}<span class="kb-rest">${namen ? esc(namen) : 'Freier Gruppenslot'}</span></span>
       ${symbolLeiste}
-    </div>`;
+    </span>`;
   }
 
   const name = anzeigeName(parseNameMitGeburt(b.customer_name).name || leistung || 'Termin');
+  const leistungKurz = kalender ? ermittleSitzungKuerzel(sess, rx, b.services?.code) || leistung : leistung;
+  const leistungHtml = leistungKurz && leistungKurz !== name
+    ? `<span class="kb-leistung" title="${esc(leistung || leistungKurz)}">${kalender ? '' : ' · '}${esc(leistungKurz)}</span>`
+    : '';
   const dg = rx?.diagnosegruppe || '';
   const zaehler = (sess?.session_number && rx?.anzahl_einheiten) ? `${sess.session_number}/${rx.anzahl_einheiten}` : '';
   const bereit = rx?.abrechnung_status === 'bereit' ? '<span class="kb-bereit" title="Abrechnungsbereit">●</span>' : '';
@@ -100,13 +109,13 @@ export function blockInhalt(b, kinder = [], { ICON = {}, escapeHtml, katalog = [
   const dauer = (new Date(b.end_time) - new Date(b.start_time)) / 60000;
   const kurz = Number.isFinite(dauer) && dauer <= 20;
 
-  return `<div class="kb-inhalt${nichtDa}">
-    <div class="dv-booking-name kb-zeile1">
-      ${kurz ? zeit : ''}<span class="kb-name">${esc(name)}</span>${leistung && leistung !== name ? `<span class="kb-leistung"> · ${esc(leistung)}</span>` : ''}${bereit}
-    </div>
-    <div class="dv-booking-subtitle kb-zeile2">
-      ${zeit}${rest ? `<span class="kb-rest">· ${rest}</span>` : ''}${zaehler ? `<span class="kb-zaehler">${esc(zaehler)}</span>` : ''}
-    </div>
+  return `<span class="kb-inhalt${nichtDa}">
+    <span class="dv-booking-name kb-zeile1">
+      ${kurz && !kalender ? zeit : ''}<span class="kb-name">${esc(name)}</span>${leistungHtml}${bereit}
+    </span>
+    <span class="dv-booking-subtitle kb-zeile2">
+      ${zeit}${status}${rest ? `<span class="kb-rest">· ${rest}</span>` : ''}${zaehler ? `<span class="kb-zaehler">${esc(zaehler)}</span>` : ''}
+    </span>
     ${symbolLeiste}
-  </div>`;
+  </span>`;
 }

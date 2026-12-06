@@ -46,7 +46,7 @@ import { zeigeAbrechnungAnsicht, wireAbrechnungAnsicht, aktuelleAbrechnungAnsich
 import { initAbrechnungAuswahl, ladeAbrechnungAuswahl } from './module/abrechnung-auswahl.js?v=20261101u';
 import { initAbrechnungVerlauf, ladeAbrechnungVerlauf } from './module/abrechnung-verlauf.js?v=20261126f9';
 import { initAbrechnungDetail, downloadAbrechnungFile, dasGuideVersandKlick } from './module/abrechnung-detail.js?v=20261127f8';
-import { empfaengerVorabPruefen, pruefeAntwort, renderOwnerCertExpiryBanner, openDasGuideModalController, onDasGuideModalClosed } from './module/abrechnung-empfaenger.js?v=20261201f6'; import { entschluesseleP12UndSigniere, base64ToUint8 } from './module/dta-signatur.js?v=20261126f1';
+import { empfaengerVorabPruefen, pruefeAntwort, renderOwnerCertExpiryBanner, openDasGuideModalController, onDasGuideModalClosed } from './module/abrechnung-empfaenger.js?v=20261206f1'; import { entschluesseleP12UndSigniere, base64ToUint8 } from './module/dta-signatur.js?v=20261126f1';
 import { renderPatientenliste, patientPasstZurSuche } from './module/patientenliste.js?v=20261201m1'; import { pruefePatientPflicht, patientKontaktFehler, normalisiereTelefon } from './module/patient-pflichtfelder.js?v=20261202b1'; import { dbg } from './module/debug-log.js?v=20261117f10'; import { ladeUeberblickAnsicht, fokussiereUeberblickBereich, wechsleUeberblickSegment } from './module/ueberblick-ansicht.js?v=20261201m1'; import { aktivitaetZeileHtml } from './module/aktivitaet-zeile.js?v=20261119start1'; import { rezKpiAuswerten, anfrageLeistungText } from './module/ueberblick-listen.js?v=20261201m1'; import { ladeOffeneVerordnungenPaginiert, ladeErsteErbrachteEinheiten, RX_FRISTEN_SELECT_KPI } from './module/verordnung-fristen-laden.js?v=20261201m1'; import { erstelleLaufWaechter, tagVerschiebenDatum } from './module/tageszentrale-logik.js?v=20261201m1'; import { berechneRasterScrollTop, scrollRasterSichtbar, verdrahteRasterSlot } from './module/tageszentrale-raster.js?v=20261201m1'; import { erstellePanelVerlauf } from './module/panel-verlauf.js?v=20261130zn1'; import { mountZurueckNavigation } from './module/zurueck-navigation.js?v=20261130zn1'; import { anfrageDokumentZeileHtml, oeffneAnfrageDokument } from './module/anfrage-dokument-ui.js?v=20261130an1';
 import { verdrahteIcdDg, icdMehrAlsEinKodeJeFeld } from './module/icd-dg-verdrahtung.js?v=20261003m18';
 import { ladeStatusJePatient, oeffneStatusDialogFuer, verordnungStatusInfo } from './module/abrechnungsstatus.js?v=20261117f2';
@@ -117,10 +117,10 @@ import { druckeTerminzettel, anredeAusGeschlecht } from './module/termin-druck.j
 import { parseNameMitGeburt, findeLeadIdZuTermin, findeLeadIdNachEmail, ladeKommendeTermineDesPatienten } from './module/termin-patient-bezug.js?v=20261202p5'; import { ladeNaechsteTermineJePatient } from './module/naechste-termine.js?v=20261118v914';
 import { normalisiereGeschlecht, fuelleGeschlechtSelects } from './module/geschlecht.js?v=20260816';
 import { DV_SLOT_MIN, DV_SLOT_PX, WV_SLOT_PX, moveVersatzMinuten, zeitPlusMinuten, rasterStunden } from './module/kalender-raster.js?v=20261021p';
-import { blockInhalt } from './module/kalender-block.js?v=20261021p';
+import { blockInhalt } from './module/kalender-block.js?v=20261206kalender1';
 import { teamReihenfolge, renderEmpChips } from './module/kalender-team.js?v=20260830';
-import { renderWoche } from './module/kalender-woche.js?v=20261201ab1';
-import { renderMonat } from './module/kalender-monat.js?v=20261201ab1';
+import { renderWoche } from './module/kalender-woche.js?v=20261206kalender1';
+import { renderMonat } from './module/kalender-monat.js?v=20261206kalender1';
 import { verdrahteHeuteButton } from './module/kalender-heute.js?v=20260905b';
 import { alsISODatum as toISODate, alsDatetimeLocal, zeitpunktAusFeld, datumDe } from './module/datum.js?v=20261001a';
 import { terminFarben, mitDeckkraft, LEISTUNG_FARBEN } from './module/kalender-farben.js?v=20260914';
@@ -1578,10 +1578,9 @@ async function loadActivityFeed() {
   }
 }
 
-// Inhalt eines Terminblocks — seit 20.10.2026 in module/kalender-block.js
-// (Kalender-Entwurf: Patient · Leistung, darunter Zeit · Therapiezeit · DG).
-function renderBookingSlotInner(b, childBookings = []) {
-  return blockInhalt(b, childBookings, { ICON, escapeHtml, katalog: GKV_LEISTUNGSKATALOG[getSector()] || [] });
+// Kalender und Überblick teilen den Termininhalt.
+function renderBookingSlotInner(b, childBookings = [], kalender = false) {
+  return blockInhalt(b, childBookings, { ICON, escapeHtml, katalog: GKV_LEISTUNGSKATALOG[getSector()] || [], kalender });
 }
 
 (function setupCalTimeTooltip() {
@@ -1877,8 +1876,6 @@ async function renderDayView(dateStr) {
   emps.forEach((emp) => {
     const col = document.createElement('div');
     col.className = 'dv-col';
-    const color = EMP_COLORS[teamMembers.findIndex(e => e.id === emp.id) % EMP_COLORS.length];
-
     const header = document.createElement('div');
     header.className = 'dv-col-header';
     header.textContent = emp.business_name || emp.email?.split('@')[0] || '—';
@@ -1961,17 +1958,17 @@ async function renderDayView(dateStr) {
       const topPx = ((sMin - dayStartMin) / 30) * 56;
       const hPx = ((eMin - sMin) / 30) * 56;
 
-      const block = document.createElement('div');
+      const block = document.createElement('button');
+      block.type = 'button';
       block.className = 'dv-booking-block';
       block._termin = b;
       if (moveBooking && moveBooking.id === b.id) block.classList.add('dv-move-source');
       block.style.top = topPx + 'px';
       block.style.height = Math.max(hPx, 28) + 'px';
       const farben = terminFarben(b, { teamMembers, empFarben: EMP_COLORS });
+      block.style.setProperty('--kalender-termin-farbe', farben.flaeche);
       block.style.background = mitDeckkraft(farben.flaeche, '25', '15%');
       block.style.borderColor = farben.flaeche;
-      // Linker Rand = Mitarbeiter. Hier Redundanz (die Spalten trennen schon),
-      // aber alle Ansichten sprechen so dieselbe Sprache.
       block.style.borderLeft = `3px solid ${farben.rand}`;
       block.style.color = 'var(--text-main)';
 
@@ -1989,9 +1986,9 @@ async function renderDayView(dateStr) {
       const heilmittel = ermittleSitzungKuerzel(sess, rx, b.services?.code);
       const dg = rx?.diagnosegruppe || '';
       const subtitle = [heilmittel, dg].filter(Boolean).join(' · ');
-      block.title = `${b.customer_name || b.services?.title || 'Termin'}\nZeit: ${timeStr}${subtitle ? '\nInfo: ' + subtitle : ''}`;
+      block.title = `${parseNameMitGeburt(b.customer_name).name || b.services?.title || 'Termin'}\nZeit: ${timeStr}${subtitle ? '\nInfo: ' + subtitle : ''}${b.status === 'no_show' ? '\nNicht erschienen' : ''}`;
 
-      block.innerHTML = renderBookingSlotInner(b, childBookings);
+      block.innerHTML = renderBookingSlotInner(b, childBookings, true);
       if (isToday && e < _now) block.classList.add('dv-booking-block--past');
       block.addEventListener('click', (ev) => {
         ev.stopPropagation();

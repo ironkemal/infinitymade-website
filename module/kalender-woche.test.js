@@ -1,16 +1,31 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { montagDerWoche, wochenTage, pixelFuerMinute, renderWoche } from './kalender-woche.js';
+import { montagDerWoche, wochenTage, pixelFuerMinute, renderWoche, verteileWochenkarten } from './kalender-woche.js';
 import { mitDeckkraft } from './kalender-farben.js';
 import { WV_SLOT_PX } from './kalender-raster.js';
 
 const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
+test('Wochenkarten überdecken sich auch bei aufeinanderfolgenden Kurzterminen nicht', () => {
+  const [a, b, c, d] = verteileWochenkarten([
+    ['08:15', '08:35'],
+    ['08:00', '08:15'],
+    ['08:30', '08:55'],
+    ['09:00', '09:20'],
+  ].map(([von, bis]) => ({ start_time: `2026-10-20T${von}:00`, end_time: `2026-10-20T${bis}:00` })));
+  assert.deepEqual([a, b, c, d].map(k => [k.oben, k.hoehe, k.spur, k.spuren]), [
+    [0, 28, 0, 2],
+    [14, 28, 1, 2],
+    [28, 28, 0, 2],
+    [56, 28, 0, 1],
+  ]);
+});
+
 test('M4: Woche zeigt nur gespeicherten Standort und Alttermine, ohne Standort alle', async (t) => {
   const vorher = Object.getOwnPropertyDescriptor(globalThis, 'document');
   t.after(() => { if (vorher) Object.defineProperty(globalThis, 'document', vorher); else delete globalThis.document; });
-  const element = () => ({ children: [], dataset: {}, style: {}, classList: { add() {} },
+  const element = () => ({ children: [], dataset: {}, style: { setProperty() {} }, classList: { add() {} },
     appendChild(child) { this.children.push(child); }, addEventListener() {},
     set innerHTML(value) { this.children = []; },
   });
