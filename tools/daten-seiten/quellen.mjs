@@ -65,7 +65,7 @@ export const BEREICH_REIHENFOLGE = Object.freeze([
   'genel',
 ]);
 
-// Reihenfolge innerhalb einer Kategorie: Diagnosegruppen zuerst, dann LHB, dann HPNR, dann Maßnahmen.
+// Reihenfolge innerhalb einer Kategorie: Diagnosegruppen zuerst, dann LHB, dann HPNR, dann Maßnahmen und allgemeine Übersichten.
 export const FAMILIEN_RANG = Object.freeze({
   diagnosegruppe: 1,
   vergleich: 1,
@@ -74,6 +74,8 @@ export const FAMILIEN_RANG = Object.freeze({
   hpnr: 3,
   schluessel: 3,
   massnahme: 4,
+  vo_aenderung: 5,
+  nicht_verordnungsfaehig: 6,
 });
 
 // Kapitelnummern und Schlüsselbezeichnungen aus dem Textkörper (nicht Inhaltsverzeichnis)
@@ -1599,6 +1601,120 @@ export function baueMassnahmenSeiten(daten, regelwerk = {}) {
 }
 
 /**
+ * Erzeugt die allgemeinen HeilM-RL-Datenseiten (Anlage 3 Verordnungsänderungen, Anlage 1 nicht verordnungsfähige Heilmittel).
+ * Interne quelle_zeilen-Felder werden nicht in das Seitenmodell übernommen.
+ */
+export function baueHeilmrlAllgemeinSeiten(daten, regelwerk = {}) {
+  if (!daten || typeof daten !== 'object') return [];
+  const meta = daten._meta || {};
+  const abgleichAm = meta.abgleich_am || null;
+  const quelleRegelwerk = regelwerk?.quellen?.heilmrl ? { ...regelwerk.quellen.heilmrl } : null;
+
+  const baueAllgemeinModell = (satz, familie, kopf, baueZeile) => {
+    if (!satz || typeof satz !== 'object') return null;
+    const slug = String(satz.slug || '').trim();
+    const titel = String(satz.titel || '').trim();
+    const h1 = String(satz.h1 || titel).trim();
+    const tldr = String(satz.tldr || '').trim();
+    const zeilen = baueZeile();
+    if (!slug || !titel || !tldr || zeilen.length === 0) return null;
+
+    const quelle = quelleRegelwerk
+      ? { ...quelleRegelwerk }
+      : quelleneintragHeilMRL({
+          ...meta,
+          ...(satz.quelle_titel ? { quelle: satz.quelle_titel } : {}),
+        });
+
+    const listen = Array.isArray(satz.hinweise_listen)
+      ? satz.hinweise_listen
+          .filter(l => l && l.titel && Array.isArray(l.eintraege) && l.eintraege.length > 0)
+          .map(l => ({
+            titel: String(l.titel).trim(),
+            eintraege: l.eintraege.map(e => String(e || '').trim()).filter(Boolean),
+          }))
+      : [];
+
+    const faq = Array.isArray(satz.faq)
+      ? satz.faq
+          .filter(f => f && f.frage && f.antwort)
+          .map(f => ({
+            frage: String(f.frage).trim(),
+            antwort: String(f.antwort).trim(),
+          }))
+      : [];
+
+    return {
+      slug,
+      url: `/daten/${slug}.html`,
+      kategorie: BEREICHE.genel.schluessel,
+      familie,
+      datenfamilie: 'heilmrl_allgemein',
+      titel,
+      h1,
+      beschreibung: kuerzeBeschreibung(satz.beschreibung || tldr),
+      tldr,
+      tabellen: [
+        {
+          caption: String(satz.tabelle_caption || titel).trim(),
+          kopf,
+          zeilen,
+          schluessel_wert: true,
+          ...(satz.tabelle_hinweis ? { hinweis: String(satz.tabelle_hinweis).trim() } : {}),
+        },
+      ],
+      listen,
+      faq,
+      quellen: [quelle],
+      abgleich_am: abgleichAm,
+      verwandt: [],
+      cta_typ: BEREICHE.genel.cta_typ,
+    };
+  };
+
+  const seiten = [];
+
+  const voSatz = daten.verordnung_aendern;
+  const voModell = baueAllgemeinModell(
+    voSatz,
+    'vo_aenderung',
+    ['Änderungsfall', 'Was darf geändert werden / Voraussetzung', 'Unterschrift/Rücksprache nötig?', 'Fundstelle'],
+    () =>
+      Array.isArray(voSatz?.faelle)
+        ? voSatz.faelle
+            .filter(f => f && f.aenderungsfall && f.voraussetzung && f.unterschrift_ruecksprache && f.fundstelle)
+            .map(f => [
+              String(f.aenderungsfall).trim(),
+              String(f.voraussetzung).trim(),
+              String(f.unterschrift_ruecksprache).trim(),
+              String(f.fundstelle).trim(),
+            ])
+        : []
+  );
+  if (voModell) seiten.push(voModell);
+
+  const nvfSatz = daten.nicht_verordnungsfaehig;
+  const nvfModell = baueAllgemeinModell(
+    nvfSatz,
+    'nicht_verordnungsfaehig',
+    ['Maßnahme', 'Abschnitt', 'Fundstelle'],
+    () =>
+      Array.isArray(nvfSatz?.eintraege)
+        ? nvfSatz.eintraege
+            .filter(e => e && e.massnahme && e.abschnitt && e.fundstelle)
+            .map(e => [
+              String(e.massnahme).trim(),
+              String(e.abschnitt).trim(),
+              String(e.fundstelle).trim(),
+            ])
+        : []
+  );
+  if (nvfModell) seiten.push(nvfModell);
+
+  return seiten;
+}
+
+/**
  * Verknüpft verwandte Seiten bidirektional (Diagnosegruppe <-> LHB <-> HPNR <-> Vergleich/Blanko).
  * Veraltete HPNR-Einträge werden nicht aus Diagnosegruppen heraus verlinkt.
  */
@@ -1704,6 +1820,7 @@ function extrahiereFensterZeilen(fensterListe) {
  * @param {any} [rohdaten.ergo]
  * @param {any} [rohdaten.anlage3]
  * @param {any} [rohdaten.massnahmen]
+ * @param {any} [rohdaten.heilmrlAllgemein]
  * @param {any} [rohdaten.regelwerk]
  * @param {Record<string, string> | Map<string, string> | null} [rohdaten.icd10Titel]
  * @param {{ heute: string, gestoppteFamilien?: Set<string> }} optionen
@@ -1820,6 +1937,12 @@ export function erzeugeSeitenModelle(rohdaten, { heute, gestoppteFamilien = new 
     seiten.push(...baueMassnahmenSeiten(massnahmen, regelwerk));
   }
 
+  // 8. Allgemeine HeilM-RL-Übersichten (Anlage 3 VO-Änderung, Anlage 1 nicht verordnungsfähige Heilmittel)
+  const heilmrlAllgemein = rohdaten?.heilmrlAllgemein || null;
+  if (heilmrlAllgemein && !gestoppteFamilien.has('heilmrl_allgemein')) {
+    seiten.push(...baueHeilmrlAllgemeinSeiten(heilmrlAllgemein, regelwerk));
+  }
+
   // Stabile Sortierung: Bereich -> Familie (DG -> LHB -> HPNR) -> Priorität -> Slug
   seiten.sort((a, b) => {
     const bA = BEREICH_REIHENFOLGE.indexOf(a.kategorie);
@@ -1851,6 +1974,7 @@ export function standardQuellenPfade(rootDir = STANDARD_ROOT) {
     ergo: join(rootDir, 'api-backend', 'billing', 'codes', 'ergo_positions.js'),
     anlage3: join(rootDir, 'api-backend', 'billing', 'codes', 'anlage3_v22.js'),
     massnahmen: join(rootDir, 'tools', 'daten-seiten', 'daten', 'heilmrl-massnahmen.json'),
+    heilmrlAllgemein: join(rootDir, 'tools', 'daten-seiten', 'daten', 'heilmrl-allgemein.json'),
     regelwerk: join(rootDir, 'tools', 'daten-seiten', 'daten', 'regelwerk-meta.json'),
     icd10: join(rootDir, 'wissensbank/gemeinsam/icd-10-gm/Klassifikationsdateien/icd10gm2026syst_kodes.txt'),
   };
@@ -1925,11 +2049,12 @@ export async function ladeRohdaten({ rootDir = STANDARD_ROOT, pfade = null } = {
   const ergo = await lade('ergo', importFrisch);
   const anlage3 = await lade('anlage3', importFrisch);
   const massnahmen = await lade('massnahmen', leseJson);
+  const heilmrlAllgemein = await lade('heilmrlAllgemein', leseJson);
   const gesuchteIcds = Object.keys(regelwerk?.blanko_icd_korrekturen || {});
   const icd10Titel = await lade('icd10', datei => ladeIcd10TitelSelektiv(datei, gesuchteIcds));
 
   return {
-    rohdaten: { diagnosegruppen, katalog, podologie, physio, logo, ergo, anlage3, massnahmen, regelwerk, icd10Titel, unlesbareQuellen },
+    rohdaten: { diagnosegruppen, katalog, podologie, physio, logo, ergo, anlage3, massnahmen, heilmrlAllgemein, regelwerk, icd10Titel, unlesbareQuellen },
     pfade: quellen,
   };
 }

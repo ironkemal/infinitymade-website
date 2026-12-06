@@ -563,6 +563,74 @@ function erstelleFixtureRohdaten() {
         },
       ],
     },
+    heilmrlAllgemein: {
+      _meta: {
+        abgleich_am: '2026-12-06',
+        quelle: 'Heilmittel-Richtlinie (HeilM-RL)',
+        stand: '2025-05-15',
+        gueltig_ab: '2025-08-05',
+        link: 'https://www.g-ba.de/richtlinien/12/',
+      },
+      verordnung_aendern: {
+        slug: 'allgemein/verordnung-aendern',
+        titel: 'Heilmittelverordnung ändern: Wann Unterschrift oder Rücksprache nötig ist',
+        h1: 'Heilmittelverordnung ändern – Regeln nach Anlage 3 HeilM-RL',
+        beschreibung:
+          'Änderungen an Heilmittelverordnungen nach Anlage 3 HeilM-RL: erneute Unterschrift, Einvernehmen und Information.',
+        tldr:
+          'Nach § 13 Abs. 1 Satz 3 HeilM-RL bedürfen Änderungen einer erneuten Unterschrift mit Datum, soweit keine Ausnahme nach § 16 und Anlage 3 greift (Kurzfassung).',
+        quelle_titel: 'Heilmittel-Richtlinie (HeilM-RL), §§ 13, 16 und Anlage 3',
+        tabelle_caption: 'Anforderungen zur Änderung von Heilmittelverordnungen (Anlage 3 HeilM-RL)',
+        faelle: [
+          {
+            aenderungsfall: 'a. Personalienfeld (fehlt, unvollständig oder unplausibel)',
+            voraussetzung: 'Änderung nur mit erneuter Unterschrift der Verordnerin oder des Verordners und Datumsangabe (Kurzfassung).',
+            unterschrift_ruecksprache: 'Erneute Unterschrift des Verordners und Datumsangabe',
+            fundstelle: 'Anlage 3 Buchst. a; § 13 Abs. 1 Satz 3',
+            quelle_zeilen: '2346-2347',
+          },
+        ],
+        faq: [
+          {
+            frage: 'Wann ist eine erneute Unterschrift nötig?',
+            antwort: 'Bei Fällen nach Anlage 3 wie dem Personalienfeld (Buchst. a) mit Datumsangabe (Kurzfassung).',
+          },
+        ],
+      },
+      nicht_verordnungsfaehig: {
+        slug: 'allgemein/nicht-verordnungsfaehige-heilmittel',
+        titel: 'Nicht verordnungsfähige Heilmittel (Anlage 1 HeilM-RL)',
+        h1: 'Nicht verordnungsfähige Heilmittel – Anlage 1 HeilM-RL',
+        beschreibung: 'Nicht verordnungsfähige Heilmittel laut Anlage 1 HeilM-RL im Überblick.',
+        tldr: 'Nach § 5 und Anlage 1 HeilM-RL sind bestimmte Maßnahmen in der GKV nicht verordnungsfähig (Kurzfassung).',
+        quelle_titel: 'Heilmittel-Richtlinie (HeilM-RL), § 5 und Anlage 1',
+        tabelle_caption: 'Nicht verordnungsfähige Heilmittel (Anlage 1 HeilM-RL)',
+        eintraege: [
+          {
+            massnahme: 'Hippotherapie',
+            abschnitt: 'a. Maßnahmen, deren therapeutischer Nutzen nach Maßgabe der VerfO nicht nachgewiesen ist',
+            fundstelle: 'Anlage 1 Buchst. a Nr. 1',
+            quelle_zeilen: '1807-1809',
+          },
+        ],
+        hinweise_listen: [
+          {
+            titel: 'Unterscheidung der Abschnitte a, b und c (Kurzfassung)',
+            eintraege: [
+              'Abschnitt a: therapeutischer Nutzen nach VerfO nicht nachgewiesen.',
+              'Abschnitt b: Einsatz bei bestimmten Indikationen nicht anerkannt.',
+              'Abschnitt c: der persönlichen Lebensführung zuzuordnen.',
+            ],
+          },
+        ],
+        faq: [
+          {
+            frage: 'Was regelt Anlage 1?',
+            antwort: 'Sie benennt nicht verordnungsfähige Heilmittel und Indikationen nach § 5 HeilM-RL (Kurzfassung).',
+          },
+        ],
+      },
+    },
   };
 }
 
@@ -1033,7 +1101,20 @@ test('Render: alle Seitenfamilien erfüllen rechtliche Pflichten, Preise, Zuzahl
   const alleMap = new Map(seiten.map(s => [s.slug, s]));
 
   const familien = new Set(seiten.map(s => s.familie));
-  assert.deepEqual([...familien].sort(), ['blanko', 'diagnosegruppe', 'hpnr', 'lhb', 'massnahme', 'schluessel', 'vergleich']);
+  assert.deepEqual(
+    [...familien].sort(),
+    [
+      'blanko',
+      'diagnosegruppe',
+      'hpnr',
+      'lhb',
+      'massnahme',
+      'nicht_verordnungsfaehig',
+      'schluessel',
+      'vergleich',
+      'vo_aenderung',
+    ]
+  );
 
   for (const s of seiten) {
     const html = renderSeite(s, { freigegebeneMap: alleMap });
@@ -1171,6 +1252,7 @@ test('End-to-End: Manifest-Bremse, --quellen-bestaetigen, fehlende Quelldateien 
     const ergoPfad = join(tmp, 'ergo_positions.mjs');
     const anlage3Pfad = join(tmp, 'anlage3_v22.mjs');
     const massnahmenPfad = join(tmp, 'heilmrl-massnahmen.json');
+    const heilmrlAllgemeinPfad = join(tmp, 'heilmrl-allgemein.json');
     const regelPfad = join(tmp, 'regelwerk-meta.json');
     const icdPfad = join(tmp, 'icd10gm2026syst_kodes.txt');
 
@@ -1206,6 +1288,7 @@ export const ERGO_PREISFENSTER = [];
       'utf8'
     );
     writeFileSync(massnahmenPfad, JSON.stringify(roh.massnahmen), 'utf8');
+    writeFileSync(heilmrlAllgemeinPfad, JSON.stringify(roh.heilmrlAllgemein), 'utf8');
     writeFileSync(
       regelPfad,
       readFileSync(standardQuellenPfade().regelwerk, 'utf8'),
@@ -1247,6 +1330,7 @@ export const ERGO_PREISFENSTER = [];
         ergo: ergoPfad,
         anlage3: anlage3Pfad,
         massnahmen: massnahmenPfad,
+        heilmrlAllgemein: heilmrlAllgemeinPfad,
         regelwerk: regelPfad,
         icd10: icdPfad,
       },
@@ -1341,6 +1425,7 @@ export const ERGO_PREISFENSTER = [];
     assert.ok(laufRegelDefekt.lauf.gestoppt.some(m => m.includes('gestoppt: blanko')));
     assert.ok(laufRegelDefekt.lauf.gestoppt.some(m => m.includes('gestoppt: schluessel')));
     assert.ok(laufRegelDefekt.lauf.gestoppt.some(m => m.includes('gestoppt: massnahme')));
+    assert.ok(laufRegelDefekt.lauf.gestoppt.some(m => m.includes('gestoppt: heilmrl_allgemein')));
     assert.equal(readFileSync(dfHtmlPfad, 'utf8'), dfHtmlUrsprung);
   } finally {
     rmSync(tmp, { recursive: true, force: true });
@@ -1366,6 +1451,7 @@ test('Fehlende diagnosegruppen-geprueft.json im Erstlauf wirft keinen Fehler und
         physio: join(tmp, 'nicht-vorhanden-physio.js'),
         logo: join(tmp, 'nicht-vorhanden-logo.js'),
         massnahmen: join(tmp, 'nicht-vorhanden-massnahmen.json'),
+        heilmrlAllgemein: join(tmp, 'nicht-vorhanden-heilmrl-allgemein.json'),
         regelwerk: regelPfad,
         icd10: join(tmp, 'nicht-vorhanden-icd.txt'),
       },
@@ -1675,6 +1761,116 @@ test('Bremse: Hash-Stopp für massnahmen stoppt massnahme-Familie isoliert', () 
       gespeicherteHashes: lauf1.neueHashes,
     });
     assert.ok(stopFehlt.gestoppteFamilien.has('massnahme'));
+  } finally {
+    rmSync(tmp, { recursive: true, force: true });
+  }
+});
+
+test('Allgemeine HeilM-RL-Seiten: beide Seiten aus heilmrl-allgemein.json, vollständige Tabellen, Fundstellen, kein €, Stopp', async () => {
+  const { rohdaten, seiten } = await ladeAlleSeiten({ heute: '2026-12-06' });
+  const voSeite = seiten.find(s => s.slug === 'allgemein/verordnung-aendern');
+  const nvfSeite = seiten.find(s => s.slug === 'allgemein/nicht-verordnungsfaehige-heilmittel');
+
+  assert.ok(voSeite, 'Seite allgemein/verordnung-aendern muss erzeugt werden');
+  assert.ok(nvfSeite, 'Seite allgemein/nicht-verordnungsfaehige-heilmittel muss erzeugt werden');
+  assert.equal(voSeite.familie, 'vo_aenderung');
+  assert.equal(nvfSeite.familie, 'nicht_verordnungsfaehig');
+  assert.equal(voSeite.kategorie, 'genel');
+  assert.equal(nvfSeite.kategorie, 'genel');
+  assert.equal(voSeite.datenfamilie, 'heilmrl_allgemein');
+  assert.equal(nvfSeite.datenfamilie, 'heilmrl_allgemein');
+
+  assert.deepEqual(voSeite.tabellen[0].kopf, [
+    'Änderungsfall',
+    'Was darf geändert werden / Voraussetzung',
+    'Unterschrift/Rücksprache nötig?',
+    'Fundstelle',
+  ]);
+  assert.equal(voSeite.tabellen[0].zeilen.length, 16, 'Alle 16 Änderungsfälle (a–m) der Anlage 3 erwartet');
+  for (const zeile of voSeite.tabellen[0].zeilen) {
+    assert.ok(zeile[3].includes('Anlage 3'), `Fundstelle fehlt in VO-Änderungszeile: ${zeile[0]}`);
+  }
+
+  assert.deepEqual(nvfSeite.tabellen[0].kopf, ['Maßnahme', 'Abschnitt', 'Fundstelle']);
+  assert.equal(nvfSeite.tabellen[0].zeilen.length, 23, 'Alle 23 Einträge (12 + 4 + 7) der Anlage 1 erwartet');
+  for (const zeile of nvfSeite.tabellen[0].zeilen) {
+    assert.ok(zeile[2].includes('Anlage 1'), `Fundstelle fehlt in Anlage-1-Zeile: ${zeile[0]}`);
+  }
+  assert.ok(Array.isArray(nvfSeite.listen) && nvfSeite.listen.length >= 1, 'Abschnittsunterscheidung a/b/c fehlt');
+
+  const alleMap = new Map(seiten.map(s => [s.slug, s]));
+  for (const s of [voSeite, nvfSeite]) {
+    assert.ok(Array.isArray(s.faq) && s.faq.length >= 3 && s.faq.length <= 5, `FAQ-Anzahl außerhalb 3-5 auf ${s.slug}`);
+    assert.deepEqual(s.verwandt, [], `Keine erzwungenen Querverweise auf ${s.slug}`);
+
+    const html = renderSeite(s, { freigegebeneMap: alleMap });
+    pruefeHtmlPflichten(html, {
+      erwartetUrl: s.url,
+      istPreisseite: false,
+      istIcdSeite: false,
+      ctaTyp: 'voll',
+    });
+    assert.ok(html.includes('Gemeinsamer Bundesausschuss (G-BA)'), `G-BA-Quelle fehlt auf ${s.slug}`);
+    assert.ok(html.includes('Heilmittel-Richtlinie (HeilM-RL)'), `HeilM-RL-Quelle fehlt auf ${s.slug}`);
+    assert.ok(html.includes('Kurzfassung'), `Kurzfassung-Kennzeichnung fehlt auf ${s.slug}`);
+    assert.equal(html.includes('€'), false, `Keine Preisangabe (€) auf ${s.slug} erlaubt`);
+    assert.equal(html.includes('quelle_zeilen'), false, `Interne quelle_zeilen dürfen nicht auf ${s.slug} erscheinen`);
+    assert.equal(html.includes('2346-2347'), false, `Interne Zeilenangabe darf nicht auf ${s.slug} erscheinen`);
+    assert.equal(html.includes('1807-1809'), false, `Interne Zeilenangabe darf nicht auf ${s.slug} erscheinen`);
+
+    const verwandteMatch = html.match(/<nav class="verwandte-seiten"[\s\S]*?<\/nav>/);
+    assert.ok(verwandteMatch);
+    assert.ok(verwandteMatch[0].includes('/daten/allgemein/index.html'));
+  }
+
+  // Familie über gestoppteFamilien abschaltbar
+  const ohneAllgemein = erzeugeSeitenModelle(rohdaten, {
+    heute: '2026-12-06',
+    gestoppteFamilien: new Set(['heilmrl_allgemein']),
+  });
+  assert.equal(ohneAllgemein.some(s => s.datenfamilie === 'heilmrl_allgemein'), false);
+  assert.ok(ohneAllgemein.some(s => s.familie === 'diagnosegruppe'));
+  assert.ok(ohneAllgemein.some(s => s.familie === 'massnahme'));
+});
+
+test('Bremse: Hash-Stopp für heilmrl_allgemein stoppt heilmrl_allgemein-Familie isoliert', () => {
+  const tmp = mkdtempSync(join(tmpdir(), 'praxura-heilmrl-allgemein-bremse-'));
+  try {
+    const allgemeinPfad = join(tmp, 'heilmrl-allgemein.json');
+    const regelPfad = join(tmp, 'regelwerk-meta.json');
+    writeFileSync(allgemeinPfad, JSON.stringify({ _meta: { stand: '2025-05-15' } }), 'utf8');
+    writeFileSync(regelPfad, '{"zuzahlung":{"satz_prozent":10}}\n', 'utf8');
+
+    const pfade = { heilmrlAllgemein: allgemeinPfad, regelwerk: regelPfad };
+    const lauf1 = pruefeQuellenHashes({ rootDir: tmp, rohdaten: {}, pfade, gespeicherteHashes: {} });
+    assert.equal(lauf1.gestoppteFamilien.size, 0);
+    assert.ok(lauf1.neueHashes.heilmrl_allgemein);
+
+    // Änderung an heilmrl-allgemein.json -> heilmrl_allgemein stoppt, andere Familien bleiben unberührt
+    writeFileSync(
+      allgemeinPfad,
+      JSON.stringify({ _meta: { stand: '2025-05-15' }, geaendert: true }),
+      'utf8'
+    );
+    const stopAend = pruefeQuellenHashes({
+      rootDir: tmp,
+      rohdaten: {},
+      pfade,
+      gespeicherteHashes: lauf1.neueHashes,
+    });
+    assert.ok(stopAend.gestoppteFamilien.has('heilmrl_allgemein'));
+    assert.equal(stopAend.gestoppteFamilien.has('katalog'), false);
+    assert.ok(stopAend.meldungen.some(m => m.includes('gestoppt: heilmrl_allgemein')));
+
+    // Fehlende heilmrl-allgemein.json -> heilmrl_allgemein stoppt
+    rmSync(allgemeinPfad);
+    const stopFehlt = pruefeQuellenHashes({
+      rootDir: tmp,
+      rohdaten: {},
+      pfade,
+      gespeicherteHashes: lauf1.neueHashes,
+    });
+    assert.ok(stopFehlt.gestoppteFamilien.has('heilmrl_allgemein'));
   } finally {
     rmSync(tmp, { recursive: true, force: true });
   }

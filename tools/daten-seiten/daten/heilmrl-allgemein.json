@@ -1,0 +1,345 @@
+{
+  "_meta": {
+    "abgleich_am": "2026-12-06",
+    "quelle": "Heilmittel-Richtlinie (HeilM-RL)",
+    "stand": "2025-05-15",
+    "gueltig_ab": "2025-08-05",
+    "link": "https://www.g-ba.de/richtlinien/12/",
+    "quelldatei": "wissensbank/gemeinsam/heilmittel-richtlinie/HeilM-RL_2025-05-15_iK-2025-08-05.txt"
+  },
+  "verordnung_aendern": {
+    "slug": "allgemein/verordnung-aendern",
+    "titel": "Heilmittelverordnung ändern: Wann Unterschrift oder Rücksprache nötig ist",
+    "h1": "Heilmittelverordnung ändern – Regeln nach Anlage 3 HeilM-RL",
+    "beschreibung": "Änderungen an Heilmittelverordnungen nach Anlage 3 HeilM-RL: alle 16 Fälle zu erneuter Unterschrift, Einvernehmen und Information.",
+    "tldr": "Nach § 13 Abs. 1 Satz 3 HeilM-RL bedürfen Änderungen und Ergänzungen der Heilmittelverordnung einer erneuten Unterschrift der Verordnerin oder des Verordners mit Datumsangabe; Ausnahmen hiervon sind nach § 13 Abs. 1 Satz 4 in § 16 Abs. 3 und Abs. 6 geregelt und in Anlage 3 dargestellt (zudem regelt § 16 Abs. 8 eine Ausnahme für Anlage 3 Buchst. m). Anlage 3 stellt 16 Änderungsfälle (a bis m) danach zusammen, ob eine erneute Unterschrift mit Datumsangabe, ein Einvernehmen ohne erneute Unterschrift oder eine Information an die Verordnerin oder den Verordner ohne erneute Unterschrift erforderlich ist (Kurzfassung in eigenen Worten; maßgeblich ist ausschließlich das Originaldokument).",
+    "quelle_titel": "Heilmittel-Richtlinie (HeilM-RL), §§ 13, 16 und Anlage 3 (Anforderungen zur Änderung von Heilmittelverordnungen)",
+    "tabelle_caption": "Anforderungen zur Änderung von Heilmittelverordnungen (Anlage 3 HeilM-RL i. V. m. §§ 13, 16)",
+    "tabelle_hinweis": "Kurzfassung in eigenen Worten. Maßgeblich ist ausschließlich das Originaldokument (bei inhaltlichen Auslegungsfragen §§ 13 und 16 HeilM-RL; ergänzend gelten die Regelungen der Verträge nach § 125 SGB V gemäß Anlage 3, Einleitung, 2. Absatz Satz 3).",
+    "faelle": [
+      {
+        "aenderungsfall": "a. Personalienfeld (fehlt, unvollständig oder unplausibel)",
+        "voraussetzung": "Änderung oder Ergänzung nur durch erneute Unterschrift der Verordnerin oder des Verordners mit Datumsangabe auf der Verordnung (Kurzfassung).",
+        "unterschrift_ruecksprache": "Erneute Unterschrift des Verordners und Datumsangabe",
+        "fundstelle": "Anlage 3 Buchst. a; § 13 Abs. 1 Satz 3, Abs. 2 Satz 3 Buchst. a",
+        "quelle_zeilen": "608-614, 2346-2347"
+      },
+      {
+        "aenderungsfall": "b. Heilmittelbereich",
+        "voraussetzung": "Änderung nach Information an die Verordnerin oder den Verordner ohne erneute Unterschrift möglich (Kurzfassung).",
+        "unterschrift_ruecksprache": "Information an Verordner, keine erneute Unterschrift",
+        "fundstelle": "Anlage 3 Buchst. b; § 13 Abs. 2 Satz 3 Buchst. b",
+        "quelle_zeilen": "615, 2348"
+      },
+      {
+        "aenderungsfall": "c. Hausbesuch bei Änderung auf „ja“",
+        "voraussetzung": "Änderung auf „ja“ nur mit erneuter Unterschrift der Verordnerin oder des Verordners und Datumsangabe auf der Verordnung (Kurzfassung).",
+        "unterschrift_ruecksprache": "Erneute Unterschrift des Verordners und Datumsangabe",
+        "fundstelle": "Anlage 3 Buchst. c; § 13 Abs. 1 Satz 3, Abs. 2 Satz 3 Buchst. c",
+        "quelle_zeilen": "608-616, 2349"
+      },
+      {
+        "aenderungsfall": "d. Therapiebericht",
+        "voraussetzung": "Änderung nur im Einvernehmen mit der Verordnerin oder dem Verordner ohne erneute Unterschrift möglich (Kurzfassung; Anforderung durch Verordnerin oder Verordner auf dem Vordruck nach § 16 Abs. 7).",
+        "unterschrift_ruecksprache": "Nur im Einvernehmen mit Verordner, keine erneute Unterschrift",
+        "fundstelle": "Anlage 3 Buchst. d; § 13 Abs. 2 Satz 3 Buchst. d, § 16 Abs. 7",
+        "quelle_zeilen": "617, 726-729, 2350"
+      },
+      {
+        "aenderungsfall": "e. Kennzeichnung eines dringlichen Behandlungsbedarfs",
+        "voraussetzung": "Änderung nur mit erneuter Unterschrift der Verordnerin oder des Verordners und Datumsangabe auf der Verordnung (Kurzfassung; bei dringlichem Behandlungsbedarf Beginn spätestens innerhalb von 14 Kalendertagen nach § 15 Abs. 1 Satz 2–3).",
+        "unterschrift_ruecksprache": "Erneute Unterschrift des Verordners und Datumsangabe",
+        "fundstelle": "Anlage 3 Buchst. e; § 13 Abs. 1 Satz 3, Abs. 2 Satz 3 Buchst. e, § 15 Abs. 1",
+        "quelle_zeilen": "608-618, 678-680, 2351"
+      },
+      {
+        "aenderungsfall": "f. Anzahl der Behandlungseinheiten – fehlt",
+        "voraussetzung": "Fehlt die Anzahl der Behandlungseinheiten, ist eine Ergänzung nur mit erneuter Unterschrift der Verordnerin oder des Verordners und Datumsangabe zulässig (Kurzfassung; Ausnahme für Blankoverordnungen nach § 13a Abs. 1 Buchst. f, sofern keine wichtigen medizinischen Gründe nach § 13a Abs. 3 vorliegen).",
+        "unterschrift_ruecksprache": "Erneute Unterschrift des Verordners und Datumsangabe",
+        "fundstelle": "Anlage 3 Buchst. f (1. Fall); § 13 Abs. 1 Satz 3, Abs. 2 Satz 3 Buchst. f, § 13a Abs. 1 Buchst. f, Abs. 3",
+        "quelle_zeilen": "608-619, 643-645, 657-660, 2352-2356"
+      },
+      {
+        "aenderungsfall": "f. Anzahl der Behandlungseinheiten – bei Überschreitung der zulässigen Höchstmenge je VO",
+        "voraussetzung": "Bei Überschreitung der zulässigen Höchstmenge je Verordnung ist eine Änderung nach Information an die Verordnerin oder den Verordner ohne erneute Unterschrift möglich (Kurzfassung).",
+        "unterschrift_ruecksprache": "Information an Verordner, keine erneute Unterschrift",
+        "fundstelle": "Anlage 3 Buchst. f (2. Fall); § 13 Abs. 2 Satz 3 Buchst. f",
+        "quelle_zeilen": "619, 2352-2358"
+      },
+      {
+        "aenderungsfall": "g. Heilmittel gemäß dem Katalog – fehlt oder nach Diagnosegruppe nicht verordnungsfähig",
+        "voraussetzung": "Fehlt die Angabe oder ist das Heilmittel nach der Diagnosegruppe nicht verordnungsfähig, ist eine Änderung nur mit erneuter Unterschrift der Verordnerin oder des Verordners und Datumsangabe zulässig (Kurzfassung; Ausnahme für Blankoverordnungen nach § 13a Abs. 1 Buchst. g, sofern keine wichtigen medizinischen Gründe nach § 13a Abs. 3 vorliegen).",
+        "unterschrift_ruecksprache": "Erneute Unterschrift des Verordners und Datumsangabe",
+        "fundstelle": "Anlage 3 Buchst. g (1. Fall); § 13 Abs. 1 Satz 3, Abs. 2 Satz 3 Buchst. g, § 13a Abs. 1 Buchst. g, Abs. 3",
+        "quelle_zeilen": "608-620, 643-644, 648, 657-660, 2359-2363"
+      },
+      {
+        "aenderungsfall": "g. Heilmittel gemäß dem Katalog – Änderung von Einzel- auf Gruppentherapie (§ 16 Abs. 6 Satz 2)",
+        "voraussetzung": "Kommt die Therapeutin oder der Therapeut im Laufe der Therapie zu der Einschätzung, dass statt verordneter Einzeltherapien einzelne Behandlungseinheiten als Gruppentherapien durchgeführt werden sollten, ist dies nach Zustimmung der oder des Versicherten und im Einvernehmen mit der Verordnerin oder dem Verordner möglich; die einvernehmliche Änderung ist auf dem Verordnungsvordruck zu dokumentieren (Kurzfassung).",
+        "unterschrift_ruecksprache": "Nur im Einvernehmen mit Verordner (plus Zustimmung Versicherte/r), keine erneute Unterschrift",
+        "fundstelle": "Anlage 3 Buchst. g (2. Fall); § 16 Abs. 6 Satz 2–3",
+        "quelle_zeilen": "720-725, 2364-2365"
+      },
+      {
+        "aenderungsfall": "g. Heilmittel gemäß dem Katalog – Änderung von Gruppen- auf Einzeltherapie (§ 16 Abs. 6 Satz 1)",
+        "voraussetzung": "Wurde Gruppentherapie verordnet und kann die Maßnahme „aus Gründen, die sie oder er nicht zu verantworten hat“ (§ 16 Abs. 6 Satz 1 HeilM-RL) nur als Einzeltherapie durchgeführt werden, hat die Therapeutin oder der Therapeut die Verordnerin oder den Verordner zu informieren und die Änderung auf dem Verordnungsvordruck zu begründen (Kurzfassung).",
+        "unterschrift_ruecksprache": "Information an Verordner (mit Begründung auf Vordruck), keine erneute Unterschrift",
+        "fundstelle": "Anlage 3 Buchst. g (3. Fall); § 16 Abs. 6 Satz 1",
+        "quelle_zeilen": "716-719, 2366-2367"
+      },
+      {
+        "aenderungsfall": "h. gegebenenfalls ergänzende Angaben zum Heilmittel",
+        "voraussetzung": "Änderung nur im Einvernehmen mit der Verordnerin oder dem Verordner ohne erneute Unterschrift möglich (Kurzfassung; laut § 13 Abs. 2 Satz 3 Buchst. h z. B. KG-ZNS [Bobath] oder „Doppelbehandlung“).",
+        "unterschrift_ruecksprache": "Nur im Einvernehmen mit Verordner, keine erneute Unterschrift",
+        "fundstelle": "Anlage 3 Buchst. h; § 13 Abs. 2 Satz 3 Buchst. h",
+        "quelle_zeilen": "621-622, 2368"
+      },
+      {
+        "aenderungsfall": "i. Therapiefrequenz (Angabe auch als Frequenzspanne möglich) [entfällt für Ernährungstherapie und Diagnosegruppen UI1 und UI2 der podologischen Therapie]",
+        "voraussetzung": "Die Angaben zur Therapiefrequenz auf der Verordnung sind für die Therapeutin oder den Therapeuten bindend; eine Abweichung ist nur zulässig, wenn zuvor mit der Verordnerin oder dem Verordner ein abweichendes Vorgehen verabredet wurde, und die einvernehmliche Änderung ist auf dem Verordnungsvordruck zu dokumentieren (gilt nicht für Ernährungstherapie sowie laut Anlage 3 nicht für die Diagnosegruppen UI1 und UI2 der podologischen Therapie; Kurzfassung).",
+        "unterschrift_ruecksprache": "Nur im Einvernehmen mit Verordner (Dokumentation auf Vordruck), keine erneute Unterschrift",
+        "fundstelle": "Anlage 3 Buchst. i; § 16 Abs. 3, § 13 Abs. 2 Satz 3 Buchst. i",
+        "quelle_zeilen": "623, 692-698, 2369-2372"
+      },
+      {
+        "aenderungsfall": "j. Diagnosegruppe",
+        "voraussetzung": "Änderung nur mit erneuter Unterschrift der Verordnerin oder des Verordners und Datumsangabe auf der Verordnung (Kurzfassung).",
+        "unterschrift_ruecksprache": "Erneute Unterschrift des Verordners und Datumsangabe",
+        "fundstelle": "Anlage 3 Buchst. j; § 13 Abs. 1 Satz 3, Abs. 2 Satz 3 Buchst. j",
+        "quelle_zeilen": "608-624, 2373"
+      },
+      {
+        "aenderungsfall": "k. konkrete(n) behandlungsrelevante(n) […] Diagnose(n)",
+        "voraussetzung": "Änderung nur mit erneuter Unterschrift der Verordnerin oder des Verordners und Datumsangabe auf der Verordnung (Kurzfassung; Diagnose ist grundsätzlich als ICD-10-Code anzugeben).",
+        "unterschrift_ruecksprache": "Erneute Unterschrift des Verordners und Datumsangabe",
+        "fundstelle": "Anlage 3 Buchst. k; § 13 Abs. 1 Satz 3, Abs. 2 Satz 3 Buchst. k",
+        "quelle_zeilen": "608-628, 2374-2375"
+      },
+      {
+        "aenderungsfall": "l. Leitsymptomatik nach HeilM-Katalog (buchstabencodiert oder Klartext) […]",
+        "voraussetzung": "Änderung nur im Einvernehmen mit der Verordnerin oder dem Verordner ohne erneute Unterschrift möglich (Kurzfassung; nach § 13 Abs. 2 Satz 3 Buchst. l Angabe nach buchstabenkodierter Leitsymptomatik a), b), c), als Klartext oder alternativ als patientenindividuelle, handlungsleitende Leitsymptomatik im Freitext, sofern diese der jeweiligen Diagnosegruppe zugeordnet werden kann und mit den Regelbeispielen a), b) oder c) im Heilmittelkatalog vergleichbar ist).",
+        "unterschrift_ruecksprache": "Nur im Einvernehmen mit Verordner, keine erneute Unterschrift",
+        "fundstelle": "Anlage 3 Buchst. l; § 13 Abs. 2 Satz 3 Buchst. l",
+        "quelle_zeilen": "629-639, 2376-2377"
+      },
+      {
+        "aenderungsfall": "m. bei Änderung eines Ausschlusses telemedizinischer Leistungen nach § 16 Abs. 8",
+        "voraussetzung": "Ergibt sich im Laufe der Behandlung, dass trotz Ausschlusses einer telemedizinischen Leistung nach § 6 Abs. 4 einzelne Therapieeinheiten zum Erreichen der Therapieziele auch telemedizinisch erbracht werden können, ist dies nach Zustimmung der oder des Versicherten und nur im Einvernehmen mit der Verordnerin oder dem Verordner möglich; die einvernehmliche Änderung ist auf dem Verordnungsvordruck zu dokumentieren (Kurzfassung).",
+        "unterschrift_ruecksprache": "Nur im Einvernehmen mit Verordner (plus Zustimmung Versicherte/r), keine erneute Unterschrift",
+        "fundstelle": "Anlage 3 Buchst. m; § 16 Abs. 8",
+        "quelle_zeilen": "363-367, 730-735, 2378-2379"
+      }
+    ],
+    "hinweise_listen": [
+      {
+        "titel": "Allgemeine Regeln aus §§ 13, 16 und Anlage 3 (Kurzfassung)",
+        "eintraege": [
+          "Formale Grundlage: Anlage 3 stellt die Anforderungen der §§ 13 und 16 HeilM-RL zusammen und bildet für die dort aufgelisteten Fälle die Grundlage für die formale Überprüfung der ausgestellten Verordnung durch die Therapeutin oder den Therapeuten (Anlage 3, Einleitung, 1. Absatz Satz 1–2; § 16 Abs. 2).",
+          "Vorrang der Richtlinien-Paragrafen: Bei inhaltlichen Auslegungsfragen zu einzelnen Angaben der Tabelle sind die Ausführungen in den §§ 13 und 16 HeilM-RL maßgeblich (Anlage 3, Einleitung, 1. Absatz Satz 3).",
+          "Datumspflicht bei neuer Unterschrift: Sofern Änderungen eine neue Unterschrift durch die Verordnerin oder den Verordner erfordern, sind diese mit Datumsangabe auf der Verordnung vorzunehmen (§ 13 Abs. 1 Satz 3; Anlage 3, Einleitung, 2. Absatz Satz 2).",
+          "Ergänzende Vertragsregelungen: Darüber hinaus enthalten die Verträge nach § 125 SGB V Regelungen zu den notwendigen Angaben auf der Heilmittelverordnung, die von der Therapeutin oder dem Therapeuten ebenfalls zu beachten sind (Anlage 3, Einleitung, 2. Absatz Satz 3).",
+          "Therapieziel oder unerwartete Reaktion (§ 16 Abs. 5): Ergibt sich bei der Durchführung der Behandlung, dass mit dem verordneten Heilmittel voraussichtlich das Therapieziel nicht erreicht werden kann oder dass die Patientin oder der Patient in vorab nicht einschätzbarer Weise reagiert, ist die Verordnerin oder der Verordner unverzüglich zu informieren und die Behandlung zu unterbrechen; über Änderung oder Ergänzung des Therapieplans, eine neue Verordnung oder die Beendigung entscheidet die Verordnerin oder der Verordner."
+        ]
+      }
+    ],
+    "faq": [
+      {
+        "frage": "Wann ist bei der Änderung einer Heilmittelverordnung eine erneute Arztunterschrift mit Datumsangabe nötig?",
+        "antwort": "Nach § 13 Abs. 1 Satz 3 HeilM-RL bedürfen Änderungen und Ergänzungen einer erneuten Unterschrift der Verordnerin oder des Verordners mit Datumsangabe; Ausnahmen hiervon sind nach § 13 Abs. 1 Satz 4 in § 16 Abs. 3 und Abs. 6 geregelt und in Anlage 3 dargestellt (weitere Ausnahme in § 16 Abs. 8 zu Anlage 3 Buchst. m) (Kurzfassung). Laut Anlage 3 betrifft die Unterschrifts- und Datumspflicht ein fehlendes, unvollständiges oder unplausibles Personalienfeld (Buchst. a), die Änderung des Hausbesuchs auf „ja“ (Buchst. c), einen dringlichen Behandlungsbedarf (Buchst. e), eine fehlende Anzahl der Behandlungseinheiten (Buchst. f, 1. Fall), ein fehlendes oder nach Diagnosegruppe nicht verordnungsfähiges Heilmittel (Buchst. g, 1. Fall), die Diagnosegruppe (Buchst. j) und die konkrete(n) behandlungsrelevante(n) Diagnose(n) (Buchst. k)."
+      },
+      {
+        "frage": "Welche Angaben können nach Information an die Verordnerin oder den Verordner ohne erneute Unterschrift geändert werden?",
+        "antwort": "Nach Anlage 3 HeilM-RL ist eine Änderung nach Information an die Verordnerin oder den Verordner ohne erneute Unterschrift zulässig beim Heilmittelbereich (Buchst. b), bei Überschreitung der zulässigen Höchstmenge je Verordnung (Buchst. f, 2. Fall) sowie beim Wechsel von Gruppen- auf Einzeltherapie, wenn die Maßnahme „aus Gründen, die sie oder er nicht zu verantworten hat“ (§ 16 Abs. 6 Satz 1 HeilM-RL) nur als Einzeltherapie durchgeführt werden kann, mit Begründung auf dem Vordruck (Anlage 3 Buchst. g, 3. Fall) (Kurzfassung)."
+      },
+      {
+        "frage": "Wann reicht ein Einvernehmen mit der Verordnerin oder dem Verordner ohne erneute Unterschrift?",
+        "antwort": "Eine Änderung nur im Einvernehmen ohne erneute Unterschrift sieht Anlage 3 vor beim Therapiebericht (Buchst. d), bei der Durchführung einzelner verordneter Einzeltherapien als Gruppentherapie nach Zustimmung der oder des Versicherten (§ 16 Abs. 6 Satz 2–3, Anlage 3 Buchst. g, 2. Fall), bei gegebenenfalls ergänzenden Angaben zum Heilmittel (Buchst. h), bei der Therapiefrequenz (§ 16 Abs. 3, Anlage 3 Buchst. i; nicht für Ernährungstherapie sowie UI1 und UI2 der podologischen Therapie), bei der Leitsymptomatik nach HeilM-Katalog (buchstabencodiert oder Klartext) […] (Buchst. l) und bei der Änderung eines Ausschlusses telemedizinischer Leistungen für einzelne Einheiten nach Zustimmung der oder des Versicherten (§ 16 Abs. 8, Anlage 3 Buchst. m); einvernehmliche Änderungen nach § 16 Abs. 3, Abs. 6 Satz 3 und Abs. 8 sind auf dem Vordruck zu dokumentieren (Kurzfassung)."
+      },
+      {
+        "frage": "Was gilt, wenn bei Auslegungsfragen die Tabelle allein nicht ausreicht oder das Therapieziel gefährdet ist?",
+        "antwort": "Bei inhaltlichen Auslegungsfragen zu einzelnen Angaben in Anlage 3 sind die §§ 13 und 16 HeilM-RL maßgeblich; zudem sind die Regelungen der Verträge nach § 125 SGB V zu den notwendigen Angaben auf der Verordnung zu beachten (Anlage 3, Einleitung, 1. Absatz Satz 3; Anlage 3, Einleitung, 2. Absatz Satz 3). Kann das Therapieziel mit dem verordneten Heilmittel voraussichtlich nicht erreicht werden oder reagiert die Patientin oder der Patient in vorab nicht einschätzbarer Weise, muss die Verordnerin oder der Verordner unverzüglich informiert und die Behandlung unterbrochen werden (§ 16 Abs. 5) (Kurzfassung)."
+      }
+    ],
+    "quelle_zeilen": "363-367, 605-640, 643-648, 657-660, 677-735, 2315-2380"
+  },
+  "nicht_verordnungsfaehig": {
+    "slug": "allgemein/nicht-verordnungsfaehige-heilmittel",
+    "titel": "Nicht verordnungsfähige Heilmittel: Alle 23 Einträge (Anlage 1 HeilM-RL)",
+    "h1": "Nicht verordnungsfähige Heilmittel – Anlage 1 HeilM-RL",
+    "beschreibung": "Alle 23 Einträge der Anlage 1 HeilM-RL im Überblick: nicht nachgewiesener Nutzen (a), nicht anerkannte Indikationen (b) und persönliche Lebensführung (c).",
+    "tldr": "Nach § 5 und Anlage 1 der Heilmittel-Richtlinie (HeilM-RL) sind 23 benannte Maßnahmen und Indikationen im Rahmen der Gesetzlichen Krankenversicherung (GKV) nicht verordnungsfähig. Anlage 1 gliedert sie in Maßnahmen ohne nachgewiesenen therapeutischen Nutzen nach Maßgabe der VerfO (Abschnitt a, 12 Einträge), Indikationen, bei denen der Einsatz von Maßnahmen, deren therapeutischer Nutzen nachgewiesen ist, nicht anerkannt ist (Abschnitt b, 4 Einträge) und Maßnahmen der persönlichen Lebensführung (Abschnitt c, 7 Einträge) (Kurzfassung in eigenen Worten; maßgeblich ist ausschließlich das Originaldokument).",
+    "quelle_titel": "Heilmittel-Richtlinie (HeilM-RL), § 5 und Anlage 1 (Nicht verordnungsfähige Heilmittel im Sinne dieser Richtlinie)",
+    "tabelle_caption": "Nicht verordnungsfähige Heilmittel und Indikationen laut Anlage 1 HeilM-RL (Abschnitte a, b und c)",
+    "tabelle_hinweis": "Vollständige Wiedergabe aller 23 Einträge aus Anlage 1 HeilM-RL (Abschnitte a, b und c). Maßgeblich ist ausschließlich das Originaldokument.",
+    "eintraege": [
+      {
+        "massnahme": "Hippotherapie",
+        "abschnitt": "a. Maßnahmen, deren therapeutischer Nutzen nach Maßgabe der Verfahrensordnung des G-BA (VerfO) nicht nachgewiesen ist",
+        "fundstelle": "Anlage 1 Buchst. a Nr. 1",
+        "quelle_zeilen": "1807-1809"
+      },
+      {
+        "massnahme": "Isokinetische Muskelrehabilitation",
+        "abschnitt": "a. Maßnahmen, deren therapeutischer Nutzen nach Maßgabe der Verfahrensordnung des G-BA (VerfO) nicht nachgewiesen ist",
+        "fundstelle": "Anlage 1 Buchst. a Nr. 2",
+        "quelle_zeilen": "1807-1810"
+      },
+      {
+        "massnahme": "Höhlentherapie",
+        "abschnitt": "a. Maßnahmen, deren therapeutischer Nutzen nach Maßgabe der Verfahrensordnung des G-BA (VerfO) nicht nachgewiesen ist",
+        "fundstelle": "Anlage 1 Buchst. a Nr. 3",
+        "quelle_zeilen": "1807-1811"
+      },
+      {
+        "massnahme": "Musik- und Tanztherapie",
+        "abschnitt": "a. Maßnahmen, deren therapeutischer Nutzen nach Maßgabe der Verfahrensordnung des G-BA (VerfO) nicht nachgewiesen ist",
+        "fundstelle": "Anlage 1 Buchst. a Nr. 4",
+        "quelle_zeilen": "1807-1812"
+      },
+      {
+        "massnahme": "Magnetfeldtherapie ohne Verwendung implantierter Spulen (Magnetfeldgeräte zur Anwendung bei der invasiven Elektroosteostimulation unterliegen den Regelungen über die Verordnung von Hilfsmitteln)",
+        "abschnitt": "a. Maßnahmen, deren therapeutischer Nutzen nach Maßgabe der Verfahrensordnung des G-BA (VerfO) nicht nachgewiesen ist",
+        "fundstelle": "Anlage 1 Buchst. a Nr. 5",
+        "quelle_zeilen": "1807-1815"
+      },
+      {
+        "massnahme": "Fußreflexzonenmassage",
+        "abschnitt": "a. Maßnahmen, deren therapeutischer Nutzen nach Maßgabe der Verfahrensordnung des G-BA (VerfO) nicht nachgewiesen ist",
+        "fundstelle": "Anlage 1 Buchst. a Nr. 6",
+        "quelle_zeilen": "1807-1816"
+      },
+      {
+        "massnahme": "Akupunktmassage",
+        "abschnitt": "a. Maßnahmen, deren therapeutischer Nutzen nach Maßgabe der Verfahrensordnung des G-BA (VerfO) nicht nachgewiesen ist",
+        "fundstelle": "Anlage 1 Buchst. a Nr. 7",
+        "quelle_zeilen": "1807-1817"
+      },
+      {
+        "massnahme": "Atlas-Therapie nach Arlen",
+        "abschnitt": "a. Maßnahmen, deren therapeutischer Nutzen nach Maßgabe der Verfahrensordnung des G-BA (VerfO) nicht nachgewiesen ist",
+        "fundstelle": "Anlage 1 Buchst. a Nr. 8",
+        "quelle_zeilen": "1807-1818"
+      },
+      {
+        "massnahme": "Mototherapie",
+        "abschnitt": "a. Maßnahmen, deren therapeutischer Nutzen nach Maßgabe der Verfahrensordnung des G-BA (VerfO) nicht nachgewiesen ist",
+        "fundstelle": "Anlage 1 Buchst. a Nr. 9",
+        "quelle_zeilen": "1807-1819"
+      },
+      {
+        "massnahme": "Zilgrei-Methode",
+        "abschnitt": "a. Maßnahmen, deren therapeutischer Nutzen nach Maßgabe der Verfahrensordnung des G-BA (VerfO) nicht nachgewiesen ist",
+        "fundstelle": "Anlage 1 Buchst. a Nr. 10",
+        "quelle_zeilen": "1807-1820"
+      },
+      {
+        "massnahme": "Atemtherapie nach Middendorf",
+        "abschnitt": "a. Maßnahmen, deren therapeutischer Nutzen nach Maßgabe der Verfahrensordnung des G-BA (VerfO) nicht nachgewiesen ist",
+        "fundstelle": "Anlage 1 Buchst. a Nr. 11",
+        "quelle_zeilen": "1807-1821"
+      },
+      {
+        "massnahme": "Konduktive Förderung nach Petö",
+        "abschnitt": "a. Maßnahmen, deren therapeutischer Nutzen nach Maßgabe der Verfahrensordnung des G-BA (VerfO) nicht nachgewiesen ist",
+        "fundstelle": "Anlage 1 Buchst. a Nr. 12",
+        "quelle_zeilen": "1807-1822"
+      },
+      {
+        "massnahme": "Entwicklungsbedingte Sprechunflüssigkeit im Kindesalter",
+        "abschnitt": "b. Indikationen, bei denen der Einsatz von Maßnahmen, deren therapeutischer Nutzen nachgewiesen ist, nicht anerkannt ist",
+        "fundstelle": "Anlage 1 Buchst. b Nr. 1",
+        "quelle_zeilen": "1823-1825"
+      },
+      {
+        "massnahme": "Stimmtherapie bei nicht krankhaftem Verlauf des Stimmbruchs",
+        "abschnitt": "b. Indikationen, bei denen der Einsatz von Maßnahmen, deren therapeutischer Nutzen nachgewiesen ist, nicht anerkannt ist",
+        "fundstelle": "Anlage 1 Buchst. b Nr. 2",
+        "quelle_zeilen": "1823-1826"
+      },
+      {
+        "massnahme": "Alle psychotherapeutischen Behandlungsformen, die Regelungsgegenstand der Psychotherapie-Richtlinie sind",
+        "abschnitt": "b. Indikationen, bei denen der Einsatz von Maßnahmen, deren therapeutischer Nutzen nachgewiesen ist, nicht anerkannt ist",
+        "fundstelle": "Anlage 1 Buchst. b Nr. 3",
+        "quelle_zeilen": "1823-1828"
+      },
+      {
+        "massnahme": "Störungen wie Lese- und Rechtschreibschwäche, sonstige isolierte Lernstörungen",
+        "abschnitt": "b. Indikationen, bei denen der Einsatz von Maßnahmen, deren therapeutischer Nutzen nachgewiesen ist, nicht anerkannt ist",
+        "fundstelle": "Anlage 1 Buchst. b Nr. 4",
+        "quelle_zeilen": "1823-1829"
+      },
+      {
+        "massnahme": "Massage des ganzen Körpers (Ganz- bzw. Vollmassagen)",
+        "abschnitt": "c. Maßnahmen, die der persönlichen Lebensführung zuzuordnen sind",
+        "fundstelle": "Anlage 1 Buchst. c Nr. 1",
+        "quelle_zeilen": "1830-1831"
+      },
+      {
+        "massnahme": "Massage mittels Gerät oder Unterwassermassage mittels automatischer Düsen",
+        "abschnitt": "c. Maßnahmen, die der persönlichen Lebensführung zuzuordnen sind",
+        "fundstelle": "Anlage 1 Buchst. c Nr. 2",
+        "quelle_zeilen": "1830-1832"
+      },
+      {
+        "massnahme": "Teil- und Wannenbäder, soweit sie nicht nach den Vorgaben des Heilmittelkataloges verordnungsfähig sind",
+        "abschnitt": "c. Maßnahmen, die der persönlichen Lebensführung zuzuordnen sind",
+        "fundstelle": "Anlage 1 Buchst. c Nr. 3",
+        "quelle_zeilen": "1830-1834"
+      },
+      {
+        "massnahme": "Sauna, römisch-irische und russisch-römische Bäder",
+        "abschnitt": "c. Maßnahmen, die der persönlichen Lebensführung zuzuordnen sind",
+        "fundstelle": "Anlage 1 Buchst. c Nr. 4",
+        "quelle_zeilen": "1830-1835"
+      },
+      {
+        "massnahme": "Schwimmen und Baden, auch in Thermal- und Warmwasserbädern",
+        "abschnitt": "c. Maßnahmen, die der persönlichen Lebensführung zuzuordnen sind",
+        "fundstelle": "Anlage 1 Buchst. c Nr. 5",
+        "quelle_zeilen": "1830-1836"
+      },
+      {
+        "massnahme": "Maßnahmen, die der Veränderung der Körperform (z.B. Bodybuilding) oder dem Fitness-Training dienen",
+        "abschnitt": "c. Maßnahmen, die der persönlichen Lebensführung zuzuordnen sind",
+        "fundstelle": "Anlage 1 Buchst. c Nr. 6",
+        "quelle_zeilen": "1830-1838"
+      },
+      {
+        "massnahme": "Maßnahmen, die ausschließlich der Anreizung, Verstärkung und Befriedigung des Sexualtriebes dienen sollen",
+        "abschnitt": "c. Maßnahmen, die der persönlichen Lebensführung zuzuordnen sind",
+        "fundstelle": "Anlage 1 Buchst. c Nr. 7",
+        "quelle_zeilen": "1830-1840"
+      }
+    ],
+    "hinweise_listen": [
+      {
+        "titel": "Unterscheidung der Abschnitte a, b und c (Kurzfassung nach § 5 und Anlage 1 HeilM-RL)",
+        "eintraege": [
+          "Abschnitt a (Anlage 1 Buchst. a, § 5 Satz 1 Spiegelstrich 1): Maßnahmen, deren therapeutischer Nutzen nach Maßgabe der Verfahrensordnung des Gemeinsamen Bundesausschusses (VerfO) nicht nachgewiesen ist (12 Maßnahmen).",
+          "Abschnitt b (Anlage 1 Buchst. b, § 5 Satz 1 Spiegelstrich 2): Indikationen, bei denen der Einsatz von Maßnahmen, deren therapeutischer Nutzen nachgewiesen ist, nicht anerkannt ist (4 Einträge).",
+          "Abschnitt c (Anlage 1 Buchst. c, § 5 Satz 1 Spiegelstrich 3): Maßnahmen, die der persönlichen Lebensführung zuzuordnen sind (7 Maßnahmen).",
+          "Rechtsfolge und Pflege der Übersicht (§ 5 Satz 2–3): Die in Anlage 1 gelisteten Positionen sind im Rahmen der Gesetzlichen Krankenversicherung (GKV) nicht verordnungsfähig; die Übersicht wird in regelmäßigen Abständen dem Stand der medizinischen Erkenntnisse folgend ergänzt oder aktualisiert."
+        ]
+      }
+    ],
+    "faq": [
+      {
+        "frage": "Was unterscheidet die Abschnitte a, b und c in Anlage 1 der Heilmittel-Richtlinie?",
+        "antwort": "Abschnitt a listet Maßnahmen, deren therapeutischer Nutzen nach Maßgabe der Verfahrensordnung des G-BA (VerfO) nicht nachgewiesen ist; Abschnitt b nennt Indikationen, bei denen der Einsatz von Maßnahmen mit nachgewiesenem therapeutischem Nutzen nicht anerkannt ist; Abschnitt c umfasst Maßnahmen, die der persönlichen Lebensführung zuzuordnen sind (§ 5 Satz 1, Anlage 1 Buchst. a–c HeilM-RL; Kurzfassung)."
+      },
+      {
+        "frage": "Wie viele nicht verordnungsfähige Heilmittel und Indikationen enthält Anlage 1?",
+        "antwort": "Anlage 1 benennt insgesamt 23 Einträge: 12 in Abschnitt a, 4 in Abschnitt b und 7 in Abschnitt c (Anlage 1 Buchst. a–c HeilM-RL). Diese sind im Rahmen der GKV nicht verordnungsfähig (§ 5 Satz 2)."
+      },
+      {
+        "frage": "Sind Teil- und Wannenbäder immer von der Heilmittelverordnung ausgeschlossen?",
+        "antwort": "Nein. Teil- und Wannenbäder gehören laut Anlage 1 Buchst. c Nr. 3 HeilM-RL nur insoweit zu den nicht verordnungsfähigen Maßnahmen, wie sie nicht nach den Vorgaben des Heilmittelkataloges verordnungsfähig sind (Kurzfassung)."
+      },
+      {
+        "frage": "Wie grenzt Anlage 1 die Magnetfeldtherapie von Hilfsmitteln ab?",
+        "antwort": "Nicht verordnungsfähig als Heilmittel ist nach Anlage 1 Buchst. a Nr. 5 HeilM-RL die Magnetfeldtherapie ohne Verwendung implantierter Spulen; Magnetfeldgeräte zur Anwendung bei der invasiven Elektroosteostimulation unterliegen den Regelungen über die Verordnung von Hilfsmitteln (Kurzfassung)."
+      }
+    ],
+    "quelle_zeilen": "329-338, 1805-1840"
+  }
+}

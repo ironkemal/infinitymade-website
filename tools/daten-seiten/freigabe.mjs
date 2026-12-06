@@ -44,6 +44,7 @@ const ALLE_DATENFAMILIEN = Object.freeze([
   'hpnr_ergo',
   'schluessel',
   'massnahme',
+  'heilmrl_allgemein',
 ]);
 
 /**
@@ -299,6 +300,7 @@ export function pruefeQuellenHashes({
     { familie: 'hpnr_ergo', hashSchluessel: 'hpnr_ergo', pfad: quellPfad('ergo') },
     { familie: 'schluessel', hashSchluessel: 'anlage3', pfad: quellPfad('anlage3') },
     { familie: 'massnahme', hashSchluessel: 'massnahmen', pfad: quellPfad('massnahmen') },
+    { familie: 'heilmrl_allgemein', hashSchluessel: 'heilmrl_allgemein', pfad: quellPfad('heilmrlAllgemein') },
   ];
   for (const { familie, hashSchluessel, pfad } of modulPruefungen) {
     if (
@@ -435,9 +437,13 @@ function fallbackMetaAusSlug(slug) {
           ? 'schluessel'
           : datei.startsWith('massnahme-')
             ? 'massnahme'
-            : datei.includes('blankoverordnung')
-              ? 'blanko'
-              : 'vergleich';
+            : datei === 'verordnung-aendern'
+              ? 'vo_aenderung'
+              : datei === 'nicht-verordnungsfaehige-heilmittel'
+                ? 'nicht_verordnungsfaehig'
+                : datei.includes('blankoverordnung')
+                  ? 'blanko'
+                  : 'vergleich';
   return {
     slug,
     url: `/daten/${slug}.html`,

@@ -529,6 +529,8 @@ const FAMILIEN_UEBERSCHRIFTEN = Object.freeze({
   lhb: 'Langfristiger Heilmittelbedarf & BVB (ICD-10-Listen)',
   hpnr: 'Positionsnummern & Vergütung',
   massnahme: 'Heilmittel & Maßnahmen (Heilmittel-Richtlinie)',
+  vo_aenderung: 'Verordnungsänderungen (Anlage 3 HeilM-RL)',
+  nicht_verordnungsfaehig: 'Nicht verordnungsfähige Heilmittel (Anlage 1 HeilM-RL)',
   vergleich: 'Bereichsübergreifende Übersichten',
   blanko: 'Blankoverordnung',
   schluessel: '§ 302 SGB V – Schlüsselverzeichnisse (Anlage 3 TP5)',
