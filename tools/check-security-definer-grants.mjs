@@ -46,6 +46,7 @@ export const PROTECTED = [
   'behandler_merkmal_setzen',
   'profiles_behandler_grenze',
   'bookings_traeger_behandler',
+  'businesses_standort_grenze',
   // 0059: Owner-Papierprüfvermerke mit serverseitigem Mandantenargument; nur service_role.
   'podologie_empfangsnachweis_append',
   'artefakt_reserve',

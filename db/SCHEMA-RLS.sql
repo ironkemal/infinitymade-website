@@ -3,8 +3,8 @@
 -- PURPOSE: Catalog definitions for RLS flags, policies, functions, procedures, triggers, indexes, and ACLs.
 --
 -- ENVIRONMENT:        saas
--- LAST MIGRATION:     20261206185233 0148_behandler_traeger_trennung
--- EXPORTED AT:        2026-12-06T18:52:49.357Z
+-- LAST MIGRATION:     20261206191639 0149_standort_grenze
+-- EXPORTED AT:        2026-12-06T19:16:54.240Z
 -- ERZEUGT AM:         2026-12-06
 -- POSTGRESQL VERSION: 17.6
 --
@@ -14,8 +14,8 @@
 --   view_columns:        37
 --   matview_columns:     0
 --   rls_policies:        200
---   functions:           172
---   triggers:            197
+--   functions:           173
+--   triggers:            198
 --   indexes:             387
 --   auth_triggers:       1
 --   publication_tables:  2
@@ -3842,6 +3842,38 @@ END;
 $function$
 ;
 ALTER FUNCTION public.business_lookup_for_twilio(p_to_number text) OWNER TO postgres;
+
+CREATE OR REPLACE FUNCTION public.businesses_standort_grenze()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+DECLARE
+  l public.box_lizenz_status%ROWTYPE;
+  n integer;
+BEGIN
+  SELECT * INTO l FROM public.box_lizenz_status;
+  IF NOT FOUND THEN
+    RETURN NEW;   -- keine Lizenzzeile: keine Grenze
+  END IF;
+
+  PERFORM pg_advisory_xact_lock(hashtext('standorte_' || NEW.owner_id::text));
+
+  IF l.modus IN ('ohne_neue', 'nur_lesen') THEN
+    RAISE EXCEPTION 'LIZENZ_GESPERRT' USING ERRCODE = 'P0001';
+  END IF;
+
+  SELECT count(*) INTO n FROM public.businesses WHERE owner_id = NEW.owner_id;
+  IF n >= l.max_standorte THEN
+    RAISE EXCEPTION 'STANDORT_LIMIT' USING ERRCODE = 'P0001';
+  END IF;
+
+  RETURN NEW;
+END;
+$function$
+;
+ALTER FUNCTION public.businesses_standort_grenze() OWNER TO postgres;
 
 CREATE OR REPLACE FUNCTION public.clear_gmail_token(p_user_id uuid)
  RETURNS void
@@ -8603,6 +8635,8 @@ CREATE TRIGGER trg_zz_booking_room BEFORE INSERT OR UPDATE OF room_id, owner_id,
 
 CREATE TRIGGER trg_set_business_id BEFORE INSERT ON breaks FOR EACH ROW EXECUTE FUNCTION set_business_id_default();
 
+CREATE TRIGGER businesses_standort_grenze BEFORE INSERT ON businesses FOR EACH ROW EXECUTE FUNCTION businesses_standort_grenze();
+
 CREATE TRIGGER businesses_updated_at BEFORE UPDATE ON businesses FOR EACH ROW EXECUTE FUNCTION touch_updated_at();
 
 CREATE TRIGGER physio_v1_no_truncate BEFORE TRUNCATE ON businesses FOR EACH STATEMENT EXECUTE FUNCTION physio_v1_no_truncate();
@@ -10290,6 +10324,8 @@ CREATE INDEX idx_zuzahlung_korrekturen_verordnung ON zuzahlung_korrekturen USING
 -- ACL: type=FUNCTION schema=public object=business_lookup_for_inbound(p_whatsapp_phone_number_id text) column=- grantee=service_role privilege=EXECUTE grantor=postgres grantable=NO
 -- ACL: type=FUNCTION schema=public object=business_lookup_for_twilio(p_to_number text) column=- grantee=postgres privilege=EXECUTE grantor=postgres grantable=NO
 -- ACL: type=FUNCTION schema=public object=business_lookup_for_twilio(p_to_number text) column=- grantee=service_role privilege=EXECUTE grantor=postgres grantable=NO
+-- ACL: type=FUNCTION schema=public object=businesses_standort_grenze() column=- grantee=postgres privilege=EXECUTE grantor=postgres grantable=NO
+-- ACL: type=FUNCTION schema=public object=businesses_standort_grenze() column=- grantee=service_role privilege=EXECUTE grantor=postgres grantable=NO
 -- ACL: type=FUNCTION schema=public object=bytea(geography) column=- grantee=anon privilege=EXECUTE grantor=supabase_admin grantable=NO
 -- ACL: type=FUNCTION schema=public object=bytea(geography) column=- grantee=authenticated privilege=EXECUTE grantor=supabase_admin grantable=NO
 -- ACL: type=FUNCTION schema=public object=bytea(geography) column=- grantee=postgres privilege=EXECUTE grantor=supabase_admin grantable=NO

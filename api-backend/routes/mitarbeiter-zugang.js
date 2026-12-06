@@ -405,6 +405,26 @@ export async function austrittVermerken(db, { ownerId, employeeId, heute = new D
   }
 }
 
+/**
+ * Beim Reaktivieren: Austrittsdatum in mitarbeiter_anstellung zuruecknehmen, damit die Loeschfrist
+ * (31.12. des dritten Jahres nach Austritt) nicht fuer eine aktive Person laeuft. Ein erneutes Entfernen
+ * vermerkt dann ein neues Datum. Fehler hebt die Reaktivierung nicht auf, er wird nur gemeldet.
+ * @param {any} db
+ * @param {{ ownerId: string, employeeId: string }} p
+ * @returns {Promise<boolean>}
+ */
+export async function austrittAufheben(db, { ownerId, employeeId }) {
+  try {
+    const { error } = await db.from('mitarbeiter_anstellung').update({ austritt_am: null })
+      .eq('owner_id', ownerId).eq('employee_id', employeeId);
+    if (error) throw error;
+    return true;
+  } catch (e) {
+    console.error('[mitarbeiter-zugang] Austritt nicht aufgehoben:', (/** @type {any} */ (e))?.code || (/** @type {any} */ (e))?.message);
+    return false;
+  }
+}
+
 // ── POST /team/mitarbeiter/:id/entfernen ──────────────────────────────────────
 // Mitarbeiter entfernen: Das Auth-Konto wird für 100 Jahre gesperrt (ban_duration)
 // und aktive Sitzungen werden beendet, aber der Datensatz bleibt in profiles erhalten.
@@ -725,6 +745,101 @@ router.post('/team/erstanmeldung', erstanmeldungLimiter, async (/** @type {any} 
 
   } catch (err) {
     console.error('[mitarbeiter-zugang] Unerwarteter Fehler bei Erstanmeldung:', err);
+    return res.status(500).json({ error: 'Interner Serverfehler' });
+  }
+});
+
+// ── POST /team/mitarbeiter/:id/reaktivieren ───────────────────────────────────
+// Gegenstueck zu /entfernen (O-33): Sperre aufheben, neuer Einrichtungscode. Das Konto zaehlt wieder gegen die
+// Behandlergrenze der Lizenz; die DB-Sperre (0147, Trigger bei is_active false -> true) setzt sie durch.
+router.post('/team/mitarbeiter/:id/reaktivieren', requireAuth, resetCodeLimiter, async (req, res) => {
+  const ownerId = req.auth.userId;
+  const targetId = req.params.id;
+
+  try {
+    const { data: callerProfile } = await supabase
+      .from('profiles').select('id, role, plan, plan_status').eq('id', ownerId).maybeSingle();
+    if (!callerProfile || callerProfile.role !== 'owner') {
+      return res.status(403).json({ error: 'Nur Praxisinhaber dürfen Mitarbeiter reaktivieren.' });
+    }
+
+    const { data: target } = await supabase
+      .from('profiles').select('id, owner_id, role, is_active, ist_behandler')
+      .eq('id', targetId).eq('owner_id', ownerId).eq('role', 'employee').maybeSingle();
+    if (!target) return res.status(404).json({ error: 'Mitarbeiter nicht gefunden.' });
+    if (target.is_active !== false) return res.status(409).json({ error: 'Dieses Konto ist bereits aktiv.' });
+
+    // SaaS-Mitarbeitergrenze wie beim Anlegen (Box: keine).
+    const ent = entitlementsFuer({ istKutu: istKutu(), plan: callerProfile.plan, planStatus: callerProfile.plan_status });
+    const lim = ent.max_mitarbeiter ?? Infinity;
+    if (Number.isFinite(lim)) {
+      const { count, error: cErr } = await supabase.from('profiles')
+        .select('id', { count: 'exact', head: true })
+        .eq('owner_id', ownerId).eq('role', 'employee').not('is_active', 'is', false);
+      if (cErr) return res.status(500).json({ error: 'Mitarbeiteranzahl konnte nicht ermittelt werden.' });
+      if ((count ?? 0) >= lim) {
+        return res.status(409).json({ error: `Plan-Limit erreicht: max. ${lim} Mitarbeiter im ${(callerProfile.plan || 'starter')}-Paket. Bitte upgraden.` });
+      }
+    }
+
+    // Behandlergrenze: frueh mit Klartext, die DB-Sperre bleibt das Netz.
+    if (target.ist_behandler !== false) {
+      const { data: lizenzZeile, error: lizenzErr } = await supabase
+        .from('box_lizenz_status').select('max_behandler, modus').maybeSingle();
+      if (!lizenzErr && lizenzZeile) {
+        const { count: anzahl, error: bErr } = await supabase.from('profiles')
+          .select('id', { count: 'exact', head: true })
+          .or(`id.eq.${ownerId},owner_id.eq.${ownerId}`)
+          .eq('ist_behandler', true).not('is_active', 'is', false);
+        if (bErr) return res.status(500).json({ error: 'Behandleranzahl konnte nicht ermittelt werden.' });
+        const sperre = neuerBehandlerBlockiert({ zeile: lizenzZeile, anzahl: anzahl ?? 0 });
+        if (sperre) return res.status(409).json({ error: sperre.text, code: sperre.code });
+      }
+    }
+
+    // 1. Profil aktivieren (Trigger prueft die Grenze atomar, Race-sicher)
+    const { error: upErr } = await supabase.from('profiles').update({ is_active: true }).eq('id', targetId);
+    if (upErr) {
+      const m = String(upErr.message);
+      if (m.includes('PLAN_LIMIT')) return res.status(409).json({ error: BEHANDLER_FEHLER.PLAN_LIMIT[1], code: 'PLAN_LIMIT' });
+      if (m.includes('LIZENZ_GESPERRT')) return res.status(409).json({ error: BEHANDLER_FEHLER.LIZENZ_GESPERRT[1], code: 'LIZENZ_GESPERRT' });
+      console.error('[mitarbeiter-zugang] Reaktivierung in profiles fehlgeschlagen:', m);
+      return res.status(500).json({ error: 'Mitarbeiter konnte nicht reaktiviert werden.' });
+    }
+
+    // 2. Sperre aufheben + neuen Einrichtungscode (das alte Passwort bleibt ungueltig)
+    const rawCode = generateSetupCode();
+    const formattedCode = formatSetupCode(rawCode);
+    const gueltigBis = calculateExpiryDate(7);
+    const { error: banErr } = await supabase.auth.admin.updateUserById(targetId, {
+      ban_duration: 'none',
+      password: crypto.randomBytes(32).toString('base64'),
+      app_metadata: { einrichtung_hash: hashCode(rawCode), einrichtung_bis: gueltigBis },
+    });
+    if (banErr) {
+      // Zurueck in den gesperrten Zustand: kein halb reaktiviertes Konto.
+      await supabase.from('profiles').update({ is_active: false }).eq('id', targetId);
+      console.error('[mitarbeiter-zugang] Entsperren fehlgeschlagen:', banErr.message);
+      return res.status(500).json({ error: 'Mitarbeiter konnte nicht entsperrt werden.' });
+    }
+    const { error: sErr } = await supabase.rpc('auth_sitzungen_beenden', { p_user: targetId });
+    if (sErr) console.error('[mitarbeiter-zugang] Sitzungen nicht beendet:', sErr.message);
+
+    const austrittOk = await austrittAufheben(supabase, { ownerId, employeeId: targetId });
+
+    logAccess(supabase, {
+      userId: ownerId, ownerId, method: 'POST', path: req.path,
+      resource: 'mitarbeiter', resourceId: targetId, action: 'reaktiviert', statusCode: 200, ip: req.ip,
+    });
+
+    return res.status(200).json({
+      ok: true,
+      einrichtungscode: formattedCode,
+      gueltig_bis: gueltigBis,
+      ...(austrittOk ? {} : { aufraeumen_offen: true }),
+    });
+  } catch (err) {
+    console.error('[mitarbeiter-zugang] Unerwarteter Fehler bei Reaktivierung:', err);
     return res.status(500).json({ error: 'Interner Serverfehler' });
   }
 });

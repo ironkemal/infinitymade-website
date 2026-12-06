@@ -1,7 +1,7 @@
 {
  "erzeugt": "2026-12-06",
  "dateien": 826,
- "funktionen": 6660,
+ "funktionen": 6663,
  "module": [
   "abrechnung",
   "anamnese",
@@ -25982,6 +25982,7 @@
     "aktualisieren",
     "arg",
     "aufnehmen",
+    "austrittAufheben",
     "austrittVermerken",
     "authMiddleware",
     "baslat",
@@ -60697,12 +60698,44 @@
    "uiPfad": []
   },
   {
+   "name": "austrittAufheben",
+   "kind": "function",
+   "lang": "js",
+   "file": "api-backend/routes/mitarbeiter-zugang.js",
+   "start": 416,
+   "end": 426,
+   "lines": 11,
+   "spiegelHinweis": null,
+   "tables": [
+    "mitarbeiter_anstellung"
+   ],
+   "rpcs": [],
+   "writes": [
+    "mitarbeiter_anstellung:update"
+   ],
+   "endpoints": [],
+   "storage": [],
+   "domIds": [],
+   "domRenderIds": [],
+   "domRender": false,
+   "calls": [
+    "error",
+    "update"
+   ],
+   "calledBy": [
+    "(datei) api-backend/routes/mitarbeiter-zugang.js"
+   ],
+   "modules": [],
+   "gemeinsam": false,
+   "uiPfad": []
+  },
+  {
    "name": "genericFail",
    "kind": "arrow",
    "lang": "js",
    "file": "api-backend/routes/mitarbeiter-zugang.js",
-   "start": 614,
-   "end": 629,
+   "start": 634,
+   "end": 649,
    "lines": 16,
    "spiegelHinweis": null,
    "tables": [],
@@ -66054,6 +66087,7 @@
     "merkezFetch",
     "mitarbeiterAnlegen",
     "mitarbeiterEntfernen",
+    "mitarbeiterReaktivieren",
     "modellListe",
     "mountEmpfangsnachweis",
     "mountKiNutzung",
@@ -102466,6 +102500,7 @@
     "renderBusinessesSection",
     "showConfirmModal",
     "showToast",
+    "standortFehlerText",
     "t",
     "update",
     "v"
@@ -154252,6 +154287,7 @@
     "lesbar",
     "mitarbeiterAnlegen",
     "mitarbeiterEntfernen",
+    "mitarbeiterReaktivieren",
     "neuerEinrichtungscode"
    ],
    "modules": [
@@ -169564,8 +169600,8 @@
    "kind": "function",
    "lang": "js",
    "file": "module/ehemalige-mitarbeiter.js",
-   "start": 13,
-   "end": 14,
+   "start": 15,
+   "end": 16,
    "lines": 2,
    "spiegelHinweis": null,
    "tables": [],
@@ -169816,8 +169852,8 @@
    "kind": "function",
    "lang": "js",
    "file": "module/ehemalige-mitarbeiter.js",
-   "start": 22,
-   "end": 25,
+   "start": 24,
+   "end": 27,
    "lines": 4,
    "spiegelHinweis": null,
    "tables": [],
@@ -169841,8 +169877,8 @@
    "kind": "arrow",
    "lang": "js",
    "file": "module/ehemalige-mitarbeiter.js",
-   "start": 27,
-   "end": 30,
+   "start": 29,
+   "end": 32,
    "lines": 4,
    "spiegelHinweis": null,
    "tables": [],
@@ -169991,8 +170027,8 @@
    "kind": "function",
    "lang": "js",
    "file": "module/ehemalige-mitarbeiter.js",
-   "start": 41,
-   "end": 59,
+   "start": 43,
+   "end": 61,
    "lines": 19,
    "spiegelHinweis": null,
    "tables": [],
@@ -170020,9 +170056,9 @@
    "kind": "function",
    "lang": "js",
    "file": "module/ehemalige-mitarbeiter.js",
-   "start": 65,
-   "end": 81,
-   "lines": 17,
+   "start": 67,
+   "end": 84,
+   "lines": 18,
    "spiegelHinweis": null,
    "tables": [],
    "rpcs": [],
@@ -170048,9 +170084,9 @@
    "kind": "function",
    "lang": "js",
    "file": "module/ehemalige-mitarbeiter.js",
-   "start": 87,
-   "end": 123,
-   "lines": 37,
+   "start": 90,
+   "end": 149,
+   "lines": 60,
    "spiegelHinweis": null,
    "tables": [
     "profiles",
@@ -170072,8 +170108,10 @@
     "ehemaligeHtml",
     "ehemaligeListe",
     "find",
+    "mitarbeiterReaktivieren",
     "showConfirmModal",
-    "showToast"
+    "showToast",
+    "zeigeEinrichtungscode"
    ],
    "calledBy": [
     "mountEhemaligeAnzeige"
@@ -174038,6 +174076,72 @@
    "modules": [],
    "gemeinsam": false,
    "uiPfad": []
+  },
+  {
+   "name": "standortFehlerText",
+   "kind": "function",
+   "lang": "js",
+   "file": "module/entitlements.js",
+   "start": 47,
+   "end": 52,
+   "lines": 6,
+   "spiegelHinweis": null,
+   "tables": [],
+   "rpcs": [],
+   "writes": [],
+   "endpoints": [],
+   "storage": [],
+   "domIds": [],
+   "domRenderIds": [],
+   "domRender": false,
+   "calls": [],
+   "calledBy": [
+    "wireBusinessModal"
+   ],
+   "modules": [
+    "abrechnung",
+    "anamnese",
+    "anfragen",
+    "b2b",
+    "b2c",
+    "bkActionArrivedBtn",
+    "bkActionFahrtEndBtn",
+    "bkActionFahrtStartBtn",
+    "bkActionHbCopyBtn",
+    "doctors",
+    "fahrtenbuch",
+    "fbFahrtenExportCsv",
+    "fbFahrtenExportProt",
+    "fbFahrtenExportVerz",
+    "fbFahrtenRefresh",
+    "fbReportRefresh",
+    "fbVehicleAddBtn",
+    "feSaveBtn",
+    "fsAddVehicleBtn",
+    "fsSaveBtn",
+    "fussstatus",
+    "hours",
+    "kunden",
+    "mahnwesen",
+    "notizen",
+    "overview",
+    "patientDetailModal",
+    "podologie-billing",
+    "rechnungen",
+    "rezeptModal",
+    "services",
+    "settings",
+    "statistik",
+    "team",
+    "vehEditSaveBtn",
+    "verordnungen",
+    "vorlagen",
+    "warteliste"
+   ],
+   "gemeinsam": true,
+   "uiPfad": [
+    "ortak yardımcı — 38 modülden çağrılıyor"
+   ]
   },
   {
    "name": "ergaenzendMitbuchen",
@@ -179218,6 +179322,7 @@
     "abschliessen",
     "aktualisiereArtefaktVersion",
     "alternativToken",
+    "austrittAufheben",
     "b",
     "beantworteAltbestand",
     "behandlungStornieren",
@@ -210686,6 +210791,7 @@
     "abschliessen",
     "aktualisiereArtefaktVersion",
     "alternativToken",
+    "austrittAufheben",
     "b",
     "beantworteAltbestand",
     "behandlungStornieren",
@@ -215657,6 +215763,7 @@
     "behandlerMerkmalSetzen",
     "mitarbeiterAnlegen",
     "mitarbeiterEntfernen",
+    "mitarbeiterReaktivieren",
     "neuerEinrichtungscode"
    ],
    "modules": [
@@ -215901,6 +216008,7 @@
     "rgba"
    ],
    "calledBy": [
+    "mountEhemalige",
     "saveEmployee",
     "verdrahteEinrichtungscodeKnoepfe"
    ],
@@ -216342,6 +216450,35 @@
    "uiPfad": [
     "ortak yardımcı — 38 modülden çağrılıyor"
    ]
+  },
+  {
+   "name": "mitarbeiterReaktivieren",
+   "kind": "function",
+   "lang": "js",
+   "file": "module/mitarbeiter-zugang.js",
+   "start": 393,
+   "end": 405,
+   "lines": 13,
+   "spiegelHinweis": null,
+   "tables": [],
+   "rpcs": [],
+   "writes": [],
+   "endpoints": [],
+   "storage": [],
+   "domIds": [],
+   "domRenderIds": [],
+   "domRender": false,
+   "calls": [
+    "fehlertextAus",
+    "json",
+    "resolveOptions"
+   ],
+   "calledBy": [
+    "mountEhemalige"
+   ],
+   "modules": [],
+   "gemeinsam": false,
+   "uiPfad": []
   },
   {
    "name": "installiereModalEscape",
@@ -260740,6 +260877,7 @@
     "aktualisieren",
     "arg",
     "aufnehmen",
+    "austrittAufheben",
     "austrittVermerken",
     "authMiddleware",
     "baslat",
@@ -389312,6 +389450,7 @@
     "merkezFetch",
     "mitarbeiterAnlegen",
     "mitarbeiterEntfernen",
+    "mitarbeiterReaktivieren",
     "modellListe",
     "mountEmpfangsnachweis",
     "mountKiNutzung",
@@ -397390,8 +397529,8 @@
    "kind": "function",
    "lang": "js",
    "file": "tools/check-security-definer-grants.mjs",
-   "start": 204,
-   "end": 267,
+   "start": 205,
+   "end": 268,
    "lines": 64,
    "spiegelHinweis": null,
    "tables": [],
@@ -397415,8 +397554,8 @@
    "kind": "function",
    "lang": "js",
    "file": "tools/check-security-definer-grants.mjs",
-   "start": 277,
-   "end": 355,
+   "start": 278,
+   "end": 356,
    "lines": 79,
    "spiegelHinweis": null,
    "tables": [],
@@ -397446,8 +397585,8 @@
    "kind": "function",
    "lang": "js",
    "file": "tools/check-security-definer-grants.mjs",
-   "start": 358,
-   "end": 364,
+   "start": 359,
+   "end": 365,
    "lines": 7,
    "spiegelHinweis": null,
    "tables": [],
@@ -397469,8 +397608,8 @@
    "kind": "function",
    "lang": "js",
    "file": "tools/check-security-definer-grants.mjs",
-   "start": 374,
-   "end": 397,
+   "start": 375,
+   "end": 398,
    "lines": 24,
    "spiegelHinweis": null,
    "tables": [],
@@ -426499,6 +426638,121 @@
    ]
   },
   {
+   "tabelle": "mitarbeiter_anstellung",
+   "anzahl": 4,
+   "pfade": [
+    {
+     "leitfunktion": "austrittVermerken",
+     "funktionen": [
+      {
+       "name": "austrittVermerken",
+       "file": "api-backend/routes/mitarbeiter-zugang.js",
+       "start": 392,
+       "end": 406,
+       "lines": 15,
+       "writes": [
+        "mitarbeiter_anstellung:upsert"
+       ],
+       "modules": [],
+       "uiPfad": []
+      }
+     ]
+    },
+    {
+     "leitfunktion": "austrittAufheben",
+     "funktionen": [
+      {
+       "name": "austrittAufheben",
+       "file": "api-backend/routes/mitarbeiter-zugang.js",
+       "start": 416,
+       "end": 426,
+       "lines": 11,
+       "writes": [
+        "mitarbeiter_anstellung:update"
+       ],
+       "modules": [],
+       "uiPfad": []
+      }
+     ]
+    },
+    {
+     "leitfunktion": "speichereAnstellung",
+     "funktionen": [
+      {
+       "name": "speichereAnstellung",
+       "file": "module/anstellung.js",
+       "start": 258,
+       "end": 297,
+       "lines": 40,
+       "writes": [
+        "mitarbeiter_anstellung:upsert"
+       ],
+       "modules": [
+        "abrechnung",
+        "anamnese",
+        "anfragen",
+        "b2b",
+        "b2c",
+        "bkActionArrivedBtn",
+        "bkActionFahrtEndBtn",
+        "bkActionFahrtStartBtn",
+        "bkActionHbCopyBtn",
+        "doctors",
+        "fahrtenbuch",
+        "fbFahrtenExportCsv",
+        "fbFahrtenExportProt",
+        "fbFahrtenExportVerz",
+        "fbFahrtenRefresh",
+        "fbReportRefresh",
+        "fbVehicleAddBtn",
+        "feSaveBtn",
+        "fsAddVehicleBtn",
+        "fsSaveBtn",
+        "fussstatus",
+        "hours",
+        "kunden",
+        "mahnwesen",
+        "notizen",
+        "overview",
+        "patientDetailModal",
+        "podologie-billing",
+        "rechnungen",
+        "rezeptModal",
+        "services",
+        "settings",
+        "statistik",
+        "team",
+        "vehEditSaveBtn",
+        "verordnungen",
+        "vorlagen",
+        "warteliste"
+       ],
+       "uiPfad": [
+        "ortak yardımcı — 38 modülden çağrılıyor"
+       ]
+      }
+     ]
+    },
+    {
+     "leitfunktion": "mountEhemalige",
+     "funktionen": [
+      {
+       "name": "mountEhemalige",
+       "file": "module/ehemalige-mitarbeiter.js",
+       "start": 90,
+       "end": 149,
+       "lines": 60,
+       "writes": [
+        "mitarbeiter_anstellung:delete"
+       ],
+       "modules": [],
+       "uiPfad": []
+      }
+     ]
+    }
+   ]
+  },
+  {
    "tabelle": "patient_consents",
    "anzahl": 4,
    "pfade": [
@@ -426850,9 +427104,9 @@
       {
        "name": "mountEhemalige",
        "file": "module/ehemalige-mitarbeiter.js",
-       "start": 87,
-       "end": 123,
-       "lines": 37,
+       "start": 90,
+       "end": 149,
+       "lines": 60,
        "writes": [
         "time_offs:delete"
        ],
@@ -427135,104 +427389,6 @@
        "lines": 111,
        "writes": [
         "employee_services:insert"
-       ],
-       "modules": [],
-       "uiPfad": []
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "tabelle": "mitarbeiter_anstellung",
-   "anzahl": 3,
-   "pfade": [
-    {
-     "leitfunktion": "austrittVermerken",
-     "funktionen": [
-      {
-       "name": "austrittVermerken",
-       "file": "api-backend/routes/mitarbeiter-zugang.js",
-       "start": 392,
-       "end": 406,
-       "lines": 15,
-       "writes": [
-        "mitarbeiter_anstellung:upsert"
-       ],
-       "modules": [],
-       "uiPfad": []
-      }
-     ]
-    },
-    {
-     "leitfunktion": "speichereAnstellung",
-     "funktionen": [
-      {
-       "name": "speichereAnstellung",
-       "file": "module/anstellung.js",
-       "start": 258,
-       "end": 297,
-       "lines": 40,
-       "writes": [
-        "mitarbeiter_anstellung:upsert"
-       ],
-       "modules": [
-        "abrechnung",
-        "anamnese",
-        "anfragen",
-        "b2b",
-        "b2c",
-        "bkActionArrivedBtn",
-        "bkActionFahrtEndBtn",
-        "bkActionFahrtStartBtn",
-        "bkActionHbCopyBtn",
-        "doctors",
-        "fahrtenbuch",
-        "fbFahrtenExportCsv",
-        "fbFahrtenExportProt",
-        "fbFahrtenExportVerz",
-        "fbFahrtenRefresh",
-        "fbReportRefresh",
-        "fbVehicleAddBtn",
-        "feSaveBtn",
-        "fsAddVehicleBtn",
-        "fsSaveBtn",
-        "fussstatus",
-        "hours",
-        "kunden",
-        "mahnwesen",
-        "notizen",
-        "overview",
-        "patientDetailModal",
-        "podologie-billing",
-        "rechnungen",
-        "rezeptModal",
-        "services",
-        "settings",
-        "statistik",
-        "team",
-        "vehEditSaveBtn",
-        "verordnungen",
-        "vorlagen",
-        "warteliste"
-       ],
-       "uiPfad": [
-        "ortak yardımcı — 38 modülden çağrılıyor"
-       ]
-      }
-     ]
-    },
-    {
-     "leitfunktion": "mountEhemalige",
-     "funktionen": [
-      {
-       "name": "mountEhemalige",
-       "file": "module/ehemalige-mitarbeiter.js",
-       "start": 87,
-       "end": 123,
-       "lines": 37,
-       "writes": [
-        "mitarbeiter_anstellung:delete"
        ],
        "modules": [],
        "uiPfad": []
@@ -430487,7 +430643,7 @@
     "module/ausfallrechnung.js:19",
     "module/behandlungsbestaetigung.js:37",
     "module/diagnosegruppen-regeln.js:32",
-    "module/ehemalige-mitarbeiter.js:13",
+    "module/ehemalige-mitarbeiter.js:15",
     "module/fax-deckblatt.js:30",
     "module/formular-editor.js:172",
     "module/formular-unterschreiben.js:102",
@@ -431169,7 +431325,7 @@
     "api-backend/lib/mail-entwurf.js:29",
     "module/ausfall-melden.js:126",
     "module/datum.js:78",
-    "module/ehemalige-mitarbeiter.js:27",
+    "module/ehemalige-mitarbeiter.js:29",
     "module/kopf-dokumente.js:36",
     "module/standort-plan.js:394"
    ],
@@ -431725,7 +431881,7 @@
     "module/patient-dokumente.js:81",
     "tools/check-anon-grants.mjs:29",
     "tools/check-secrets.mjs:257",
-    "tools/check-security-definer-grants.mjs:277"
+    "tools/check-security-definer-grants.mjs:278"
    ],
    "aynalar": []
   },
@@ -433792,7 +433948,7 @@
    "name": "pruefeDateien",
    "orte": [
     "tools/check-anon-grants.mjs:90",
-    "tools/check-security-definer-grants.mjs:374"
+    "tools/check-security-definer-grants.mjs:375"
    ],
    "aynalar": []
   },
@@ -434234,7 +434390,7 @@
    "name": "standardLeseFn",
    "orte": [
     "tools/check-anon-grants.mjs:78",
-    "tools/check-security-definer-grants.mjs:358"
+    "tools/check-security-definer-grants.mjs:359"
    ],
    "aynalar": []
   },

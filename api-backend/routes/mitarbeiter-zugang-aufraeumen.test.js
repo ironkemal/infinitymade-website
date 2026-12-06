@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 // Das Routenmodul baut beim Import einen Supabase-Client; ohne Netz, nur damit der Import gelingt.
 process.env.SUPABASE_URL ||= 'http://127.0.0.1:9';
 process.env.SUPABASE_SERVICE_ROLE_KEY ||= 'test-key';
-const { standortplanAufraeumen } = await import('./mitarbeiter-zugang.js');
+const { standortplanAufraeumen, austrittAufheben } = await import('./mitarbeiter-zugang.js');
 
 /** @param {any} ergebnis */
 function fakeDb(ergebnis) {
@@ -19,6 +19,8 @@ function fakeDb(ergebnis) {
       aufrufe.push(a);
       const b = {
         delete() { a.op = 'delete'; return b; },
+        /** @param {any} werte */
+        update(werte) { a.op = 'update'; a.filter.werte = werte; return b; },
         /** @param {string} k @param {any} v */
         eq(k, v) { a.filter[k] = v; return b; },
         /** @param {any} ok @param {any} fehl */
@@ -102,4 +104,18 @@ test('Austritt: Lesefehler -> false, wirft nicht', async () => {
   try {
     assert.equal(await austrittVermerken(anstellungDb(null, { fehler: { code: 'X' } }), { ownerId: 'o1', employeeId: 'e1' }), false);
   } finally { console.error = fehler; }
+});
+
+test('Reaktivieren hebt das Austrittsdatum nur fuer diese Person im eigenen Mandanten auf', async () => {
+  const db = fakeDb({ error: null });
+  assert.equal(await austrittAufheben(db, { ownerId: 'o1', employeeId: 'e1' }), true);
+  assert.deepEqual(db.aufrufe[0], {
+    tabelle: 'mitarbeiter_anstellung', op: 'update',
+    filter: { werte: { austritt_am: null }, owner_id: 'o1', employee_id: 'e1' },
+  });
+});
+
+test('Austritt aufheben: Datenbankfehler wird gemeldet (false), wirft nicht', async () => {
+  assert.equal(await austrittAufheben(fakeDb({ error: { code: '42501' } }), { ownerId: 'o1', employeeId: 'e1' }), false);
+  assert.equal(await austrittAufheben(fakeDb(new Error('netz')), { ownerId: 'o1', employeeId: 'e1' }), false);
 });

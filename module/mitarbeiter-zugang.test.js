@@ -7,6 +7,7 @@ import {
   mitarbeiterAnlegen,
   behandlerAuswahlLesen,
   behandlerMerkmalSetzen,
+  mitarbeiterReaktivieren,
   behandlerKnopfHtml,
   neuerEinrichtungscode,
   mitarbeiterEntfernen,
@@ -249,4 +250,16 @@ test('behandlerKnopfHtml: nur Inhaber:in und nur Mitarbeiter; fehlendes Merkmal 
   assert.equal(behandlerKnopfHtml({ id: 'a', role: 'owner' }, true), '');
   assert.match(behandlerKnopfHtml({ id: 'a', role: 'employee' }, true), /Behandler:in: Ja/);
   assert.match(behandlerKnopfHtml({ id: 'a', role: 'employee', ist_behandler: false }, true), /Behandler:in: Nein/);
+});
+
+test('mitarbeiterReaktivieren: POST .../reaktivieren liefert Einrichtungscode, Fehler als Klartext', async () => {
+  /** @type {any} */ let aufruf = {};
+  const ok = async (/** @type {string} */ url, /** @type {any} */ options) => { aufruf = { url, options }; return { ok: true, json: async () => ({ ok: true, einrichtungscode: 'ABCDE-23456', gueltig_bis: '2026-12-13' }) }; };
+  const r = await mitarbeiterReaktivieren('abc', { token: 't', apiBase: 'https://api.test', fetchImpl: ok });
+  assert.equal(aufruf.url, 'https://api.test/team/mitarbeiter/abc/reaktivieren');
+  assert.equal(aufruf.options.method, 'POST');
+  assert.equal(r.einrichtungscode, 'ABCDE-23456');
+  const fehl = async () => ({ ok: false, status: 409, json: async () => ({ error: 'Behandler-Limit erreicht.' }) });
+  await assert.rejects(() => mitarbeiterReaktivieren('abc', { token: 't', apiBase: 'https://api.test', fetchImpl: fehl }), /Behandler-Limit erreicht\./);
+  await assert.rejects(() => mitarbeiterReaktivieren('abc', {}), /Sitzung/);
 });

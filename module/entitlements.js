@@ -37,3 +37,16 @@ export function mehrereStandorteErlaubt(istKutu) {
 export function entitlementsZuruecksetzen() {
   stand = null;
 }
+
+/**
+ * Klartext fuer Fehler beim Anlegen eines Standorts (DB-Sperre 0149). Alles andere: Rueckfalltext.
+ * @param {{ message?: string } | null | undefined} error
+ * @param {string} rueckfall
+ * @returns {string}
+ */
+export function standortFehlerText(error, rueckfall) {
+  const m = String(error?.message || '');
+  if (m.includes('STANDORT_LIMIT')) return 'Standort-Limit erreicht: Ihr Lizenzpaket umfasst keine weiteren Standorte. Bitte Lizenz prüfen.';
+  if (m.includes('LIZENZ_GESPERRT')) return 'Die Lizenz erlaubt derzeit keine neuen Standorte. Bitte Lizenz prüfen.';
+  return rueckfall;
+}

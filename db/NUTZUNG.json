@@ -6943,7 +6943,7 @@
     "api-backend/routes/mitarbeiter-zugang.js"
    ],
    "module": [],
-   "sqlTreffer": 23,
+   "sqlTreffer": 25,
    "codeStumm": false
   },
   {
@@ -7774,7 +7774,7 @@
     "vorlagen",
     "warteliste"
    ],
-   "sqlTreffer": 91,
+   "sqlTreffer": 93,
    "codeStumm": false
   },
   {
@@ -8090,7 +8090,7 @@
     {
      "name": "entferneModalBreite",
      "file": "module/anfrage-bearbeiten.js",
-     "start": 297,
+     "start": 299,
      "module": [
       "abrechnung",
       "anamnese",
@@ -8138,7 +8138,7 @@
     {
      "name": "formularHtml",
      "file": "module/anfrage-bearbeiten.js",
-     "start": 103,
+     "start": 104,
      "module": [
       "abrechnung",
       "anamnese",
@@ -8255,7 +8255,7 @@
     {
      "name": "ladeMonatsTage",
      "file": "module/anfrage-bearbeiten.js",
-     "start": 370,
+     "start": 372,
      "module": [
       "abrechnung",
       "anamnese",
@@ -8399,7 +8399,7 @@
     {
      "name": "oeffneAnfrageBearbeiten",
      "file": "module/anfrage-bearbeiten.js",
-     "start": 280,
+     "start": 282,
      "module": [
       "abrechnung",
       "anamnese",
@@ -24750,7 +24750,7 @@
     {
      "name": "stammdatenLaden",
      "file": "module/anfrage-bearbeiten.js",
-     "start": 83,
+     "start": 84,
      "module": [
       "abrechnung",
       "anamnese",
@@ -26553,7 +26553,7 @@
     {
      "name": "stammdatenLaden",
      "file": "module/anfrage-bearbeiten.js",
-     "start": 83,
+     "start": 84,
      "module": [
       "abrechnung",
       "anamnese",
@@ -29446,7 +29446,7 @@
     {
      "name": "entferneModalBreite",
      "file": "module/anfrage-bearbeiten.js",
-     "start": 297,
+     "start": 299,
      "module": [
       "abrechnung",
       "anamnese",
@@ -29542,7 +29542,7 @@
     {
      "name": "formularHtml",
      "file": "module/anfrage-bearbeiten.js",
-     "start": 103,
+     "start": 104,
      "module": [
       "abrechnung",
       "anamnese",
@@ -29748,7 +29748,7 @@
     {
      "name": "ladeMonatsTage",
      "file": "module/anfrage-bearbeiten.js",
-     "start": 370,
+     "start": 372,
      "module": [
       "abrechnung",
       "anamnese",
@@ -29892,7 +29892,7 @@
     {
      "name": "oeffneAnfrageBearbeiten",
      "file": "module/anfrage-bearbeiten.js",
-     "start": 280,
+     "start": 282,
      "module": [
       "abrechnung",
       "anamnese",

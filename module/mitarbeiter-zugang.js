@@ -382,3 +382,24 @@ export function verdrahteBehandlerKnoepfe(liste, { getToken, confirm, toast, neu
     });
   });
 }
+
+/**
+ * Reaktiviert einen entfernten Mitarbeiter (Backend: POST /api/team/mitarbeiter/:id/reaktivieren).
+ * Liefert einen neuen Einrichtungscode; das Konto zaehlt wieder gegen die Lizenzgrenze.
+ * @param {string | undefined} mitarbeiterId
+ * @param {any} [options] { token, apiBase, fetchImpl } oder token
+ * @returns {Promise<{ ok: boolean, einrichtungscode: string, gueltig_bis: string, aufraeumen_offen?: boolean }>}
+ */
+export async function mitarbeiterReaktivieren(mitarbeiterId, options = {}) {
+  if (!mitarbeiterId) throw new Error('Mitarbeiter-ID fehlt.');
+  const { token, apiBase, fetchImpl } = resolveOptions(options);
+  if (!token) throw new Error('Keine aktive Sitzung gefunden. Bitte erneut anmelden.');
+
+  const res = await fetchImpl(`${apiBase}/team/mitarbeiter/${encodeURIComponent(mitarbeiterId)}/reaktivieren`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(fehlertextAus(res.status, data, 'Mitarbeiter konnte nicht reaktiviert werden.'));
+  return data;
+}

@@ -8,6 +8,8 @@
  * Profile und Auth-Konten bleiben (GoBD, Sperrmodell) — gelöscht werden nur diese zwei Tabellen.
  */
 
+import { mitarbeiterReaktivieren, zeigeEinrichtungscode } from './mitarbeiter-zugang.js?v=20261206b2';
+
 const DATUM_RE = /^\d{4}-\d{2}-\d{2}$/;
 
 function escapeHtml(/** @type {any} */ s) {
@@ -70,6 +72,7 @@ export function ehemaligeHtml(liste) {
       <span>${e.austritt ? `Austritt ${escapeHtml(datumDe(e.austritt))}` : 'Austritt unbekannt'}</span>
       <span>${e.loeschbar ? `${e.faellig ? 'Löschfrist abgelaufen seit' : 'löschbar ab'} ${escapeHtml(datumDe(e.loeschbar))}` : 'Frist: Austrittsdatum fehlt'}</span>
       <span>${e.abwesenheiten} Abwesenheit${e.abwesenheiten === 1 ? '' : 'en'}${e.anstellung ? ', Anstellung' : ''}</span>
+      <button type="button" class="btn-ghost-sm ehem-reaktivieren" data-emp="${escapeHtml(e.id)}">Reaktivieren</button>
       <button type="button" class="btn-ghost-sm ehem-loeschen" data-emp="${escapeHtml(e.id)}">Daten löschen</button>
     </li>`).join('');
   return `<section class="card ehemalige">
@@ -99,6 +102,29 @@ export async function mountEhemalige(host, deps = {}) {
   if (anst.error || abw.error) { host.innerHTML = ''; return; }
   const liste = ehemaligeListe(profile, anst.data, abw.data, heute);
   host.innerHTML = ehemaligeHtml(liste);
+  host.querySelectorAll('.ehem-reaktivieren').forEach(element => {
+    const knopf = /** @type {HTMLButtonElement} */ (element);
+    knopf.addEventListener('click', async () => {
+      const e = liste.find(x => x.id === knopf.dataset.emp);
+      if (!e) return;
+      const ok = showConfirmModal ? await showConfirmModal({
+        title: 'Mitarbeiter reaktivieren?',
+        message: `${e.name} bekommt wieder Zugang und einen neuen Einrichtungscode. Bei Behandler:innen zählt das Konto wieder für das Lizenzpaket.`,
+        confirmText: 'Reaktivieren', cancelText: 'Abbrechen',
+      }) : false;
+      if (!ok) return;
+      knopf.disabled = true;
+      try {
+        const token = (await supabase.auth.getSession()).data.session?.access_token;
+        const r = await mitarbeiterReaktivieren(e.id, { token });
+        await zeigeEinrichtungscode(r.einrichtungscode, r.gueltig_bis, e.name);
+        await mountEhemalige(host, deps);
+      } catch (err) {
+        showToast('Fehler: ' + (err instanceof Error ? err.message : String(err)), 'error');
+        knopf.disabled = false;
+      }
+    });
+  });
   host.querySelectorAll('.ehem-loeschen').forEach(element => {
     const knopf = /** @type {HTMLButtonElement} */ (element);
     knopf.addEventListener('click', async () => {
