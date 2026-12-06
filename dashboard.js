@@ -8,7 +8,7 @@ import { mountKiEinstellungen } from './module/ki-einstellungen.js?v=20261127kn1
 import { runMailDraftInUi, requestKiTask, makeKiUiDependencies, refreshKiControls } from './module/ki-client.js?v=20261203d1';
 import { zeigeKiRueckfrageDialog } from './module/ki-rueckfrage.js?v=20261203d1';
 import { dsgvoVerdrahten } from './module/dsgvo-client.js?v=20261002';
-import { mitarbeiterAnlegen, behandlerAuswahlLesen, zeigeEinrichtungscode, einrichtungscodeKnopfHtml, verdrahteEinrichtungscodeKnoepfe, mitarbeiterEntfernen, behandlerKnopfHtml, verdrahteBehandlerKnoepfe } from './module/mitarbeiter-zugang.js?v=20261206b2'; import { rechteReiterVorbereiten, standortAnlegenOeffnen } from './module/rechte-ohne-standort.js?v=20261123sp1'; import { erstCheckinAnbieten } from './module/erst-checkin.js?v=20261123ec2'; import { entitlementsLaden, mehrereStandorteErlaubt, standortFehlerText } from './module/entitlements.js?v=20261206e2';
+import { mitarbeiterAnlegen, behandlerAuswahlLesen, zeigeEinrichtungscode, einrichtungscodeKnopfHtml, verdrahteEinrichtungscodeKnoepfe, mitarbeiterEntfernen, behandlerKnopfHtml, verdrahteBehandlerKnoepfe } from './module/mitarbeiter-zugang.js?v=20261206b2'; import { rechteReiterVorbereiten, standortAnlegenOeffnen } from './module/rechte-ohne-standort.js?v=20261123sp1'; import { erstCheckinAnbieten } from './module/erst-checkin.js?v=20261123ec2'; import { entitlementsLaden, entitlements as entitlementsStand, mehrereStandorteErlaubt, standortFehlerText } from './module/entitlements.js?v=20261206e2';
 import { DEFAULT_VORLAGE_SEEDS, fehlendeSeedZeilen, seedeVorlagen } from './module/vorlagen-seed.js?v=20260929';
 import { aktiveSitzungszeilen } from './module/sitzung-aktiv.js?v=20260914';
 import { storniereTermin } from './module/termin-storno.js?v=20260908';
@@ -24,7 +24,7 @@ import { NAV_REGISTRY, resolveSector } from './nav-registry.js?v=20261201nav2';
 import { attachPatientSearch } from './patient-suche.js?v=20260906';
 import { verdrahteRezeptPatientenfeld, ladePatientenCache } from './module/rezept-patientenfeld.js?v=20261004m113';
 import { heuteAktualisieren } from './module/termin-heute.js?v=20261004m113';
-import { wireAboButtons } from './module/subscription-ui.js?v=20260914';
+import { wireAboButtons } from './module/subscription-ui.js?v=20260914'; import { mountPaketAbo } from './module/paket-abo.js?v=20261206pa2';
 import { emit, on } from './module/signal.js?v=20260813';
 import { verdrahtePasswortAendern } from './module/passwort-aendern.js?v=20261206pw2';
 import { podoArztHinweise } from './module/podo-arztangaben.js?v=20261010zc'; import { icdSpeicherHinweise } from './module/verordnung-speichern-hinweise.js?v=20261021f'; import { aktualisiereArztSperreBanner, installiereArztSperreBanner } from './module/arztangaben-banner.js?v=20261010zd'; import { minPasswortLaenge } from './module/passwort-regel.js?v=20261006';
@@ -15921,7 +15921,7 @@ function initDruckeinstellungen() {
 
     const { data: profile, error: profErr } = await supabase.from('profiles').select('*').eq('id', session.user.id).single();
     if (profErr) throw new Error('PROFILE_UNAVAILABLE');
-    currentProfile = pruefeStartprofil(profile, session.user.id); await entitlementsLaden({ apiBase: API, token: session.access_token }); // Paket/Grenzen vom Server
+    currentProfile = pruefeStartprofil(profile, session.user.id); await entitlementsLaden({ apiBase: API, token: session.access_token }); // Paket/Grenzen vom Server mountPaketAbo({ istKutu: IST_KUTU, getEnt: entitlementsStand, istInhaber: () => currentProfile?.role === 'owner', apiBase: API, getToken: async () => (await supabase.auth.getSession())?.data?.session?.access_token || null, neuLaden: async () => entitlementsLaden({ apiBase: API, token: (await supabase.auth.getSession())?.data?.session?.access_token }) }); // O-33: Paket & Abo + Lizenz-Banner (nur Box)
     refreshKiControls({apiBase: API + '/ai', getToken: async () => (await supabase.auth.getSession())?.data?.session?.access_token || null, isOwner: () => currentProfile?.role === 'owner'});
     // `currentProfile.language` wird nicht mehr angewendet — die Oberflaeche ist deutsch (28.08.2026).
 

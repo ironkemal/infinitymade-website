@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8"><title>Probe Paket &amp; Abo</title>
+<link rel="stylesheet" href="/dashboard.css">
+</head>
+<body style="padding:16px;max-width:760px;margin:0 auto;">
+<!-- Echte Bausteine aus dashboard.html: Banner-Platz und Lizenz-Abschnitt in der Gruppe "Paket & Abo". -->
+<div id="lizenz-banner" hidden></div>
+<div class="settings-group" data-einst="abo">
+  <div class="settings-group-label">Paket &amp; Abo</div>
+  <div id="paketAboLizenz" hidden></div>
+</div>
+<script type="module">
+  import { mountPaketAbo } from '/module/paket-abo.js?v=20261206pa2';
+  window.aufrufe = [];
+  window.antwort = { ok: true, body: { ok: true } };
+  const fetchImpl = async (url, opt) => { window.aufrufe.push([url, opt.method]); return { ok: window.antwort.ok, json: async () => window.antwort.body }; };
+  window.zeige = (ent, inhaber = true) => {
+    document.getElementById('paketAboLizenz').innerHTML = '';
+    mountPaketAbo({ istKutu: true, getEnt: () => ent, istInhaber: () => inhaber, apiBase: '/api', getToken: async () => 't', neuLaden: async () => {}, fetchImpl });
+  };
+  window.bereit = true;
+</script>
+</body></html>
