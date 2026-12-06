@@ -1300,7 +1300,14 @@ kapı unutmaz ama düşünmez.
 | **Çözüm** | Faz 3.3 helper'ı `module_visibility`'yi **ezen** bir üst katman olur: lisans kapalıysa tablo ne derse desin modül görünmez. Tersi değil (lisans açık + müşteri kapatmış = kapalı kalır, bu müşterinin tercihi) |
 | **Durum** | `offen` — Faz 3.3 kapsamında ama playbook `module_visibility` ile lisansın ilişkisini yazmamış |
 
-### O-33 — On-prem'de "çalışan sayısı / limit" kavramı tanımsız 🟡 **karar verildi (13.09.2026), uygulama Faz 3.3'te**
+### O-33 — On-prem'de "çalışan sayısı / limit" kavramı tanımsız 🔁 **06.12.2026 yeniden açıldı ve kararı değişti**
+
+> **Yeni karar (Kemal, 06.12.2026)** — 13.09 kararı (a) kalkar. Konsey 05.12 (`konsey/tutanak/2026-12-05-musteri-lisans-portal-sunucu.md`)
+> ön şartı karşılandı. Paket farkı artık **hesap sayısı** üzerinden de var: lisansta `max_behandler`;
+> **sayılan = kutudaki bütün kullanıcı hesapları** (owner, Behandler, resepsiyon — hepsi). Ayrı Behandler
+> bayrağı gerekmez; sayaç = aktif hesap sayısı. Sınırda yalnız **yeni hesap açma** durur; var olan
+> hesaplar, veri, okuma, export asla kilitlenmez. Sayı kutudan çıkmaz (G4). Arayüz sözleşmesi:
+> `api-backend/merkez-istemci/LIZENZ-VERTRAG.md`. Aşağıdaki tablo 13.09 kaydıdır, tarihçe için kalır.
 
 | Alan | İçerik |
 |---|---|

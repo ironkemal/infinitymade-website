@@ -7,9 +7,9 @@ Eine Seite, damit Merkez (Kemal/Claude) und Box (Melih) unabhängig bauen könne
 ## 1. Wer besitzt was
 | Daten | Eigentümer | Andere Seiten |
 |---|---|---|
-| Lizenz (Paket, Behandler-Grenze, Laufzeit, Stand) | **Merkez `boxes`** | Ops liest/schreibt nur über die Admin-Brücke, Box nur lesend über §3 |
+| Lizenz (Paket, Konten-Grenze, Laufzeit, Stand) | **Merkez `boxes`** | Ops liest/schreibt nur über die Admin-Brücke, Box nur lesend über §3 |
 | Kunde, Vertrag, Angebot, Rechnung | Ops | Merkez kennt nur `box_id` |
-| Patientendaten, Anzahl Behandler | Box | **verlassen die Box nie** (G4) |
+| Patientendaten, Anzahl Konten | Box | **verlassen die Box nie** (G4) |
 | Zahlung | Bank (SEPA-Lastschrift) + Buchhaltung | kein Stripe, kein Webhook in v1 |
 
 ## 2. Das Lizenzdokument
@@ -20,7 +20,7 @@ Merkez signiert mit eigenem **Ed25519-Schlüssel** (neu, nur für Lizenzen; priv
   "v": 1,
   "box_id": "<aus dem Box-Schlüssel, wie heute>",
   "paket": "solo | praxis | team",
-  "max_behandler": 3,
+  "max_konten": 3,
   "stand": "aktiv | mahnung | beendet",
   "gueltig_bis": 1767225600,
   "ausgestellt": 1764547200,
@@ -37,7 +37,7 @@ Merkez signiert mit eigenem **Ed25519-Schlüssel** (neu, nur für Lizenzen; priv
 - Unbekannte Felder ignoriert die Box; unbekanntes `v` → Lizenz verwerfen, alte behalten.
 
 ## 3. Endpunkt `POST /v1/lizenz/erneuern`
-- Signierte Anfrage der Box wie `/v1/ki/jeton` (`signiereAnfrage`, `X-Praxura-*`-Kopf, Nonce). Body: `{ "lizenz_nr": <aktuell bekannte> }`. **Keine** Behandler-Zahl, keine Nutzerdaten.
+- Signierte Anfrage der Box wie `/v1/ki/jeton` (`signiereAnfrage`, `X-Praxura-*`-Kopf, Nonce). Body: `{ "lizenz_nr": <aktuell bekannte> }`. **Keine** Kontenzahl, keine Nutzerdaten.
 - Antwort 200: Umschlag aus §2. 401 = Signatur, 404 = Box unbekannt/storniert, 503 = Merkez-Problem (Box behält alte Lizenz).
 - Box ruft nachts einmal auf (Zufallsminute 01–05 Uhr) und zusätzlich auf Knopfdruck „Lizenz aktualisieren“. Rate-Limit wie `ki/jeton`.
 - Lizenz wird in der Box als Datei gespeichert (Volume), nicht nur im RAM — Neustart ohne Internet muss gehen.
@@ -45,27 +45,27 @@ Merkez signiert mit eigenem **Ed25519-Schlüssel** (neu, nur für Lizenzen; priv
 ## 4. Verhalten der Box
 | Lage | Was die Box tut |
 |---|---|
-| Lizenz gültig, `stand=aktiv` | normal. Neuer Behandler nur bis `max_behandler` |
-| Behandler-Grenze erreicht | **nur** „neuen Behandler anlegen“ gesperrt, mit Hinweis + Kontakt. Bestehende Konten, Termine, Abrechnung laufen weiter |
+| Lizenz gültig, `stand=aktiv` | normal. Neues Konto nur bis `max_konten` |
+| Konten-Grenze erreicht | **nur** „neues Konto anlegen“ gesperrt, mit Hinweis + Kontakt. Bestehende Konten, Termine, Abrechnung laufen weiter |
 | `pruefen_bis` überschritten, < 14 Tage | normal + gelbes Banner „Lizenz konnte nicht geprüft werden“ |
 | > 14 Tage ohne Prüfung | wie `mahnung` |
-| `stand=mahnung` | keine Updates, kein neuer Behandler. Arbeiten, Lesen, Export offen |
+| `stand=mahnung` | keine Updates, kein neues Konto. Arbeiten, Lesen, Export offen |
 | `stand=beendet` oder `gueltig_bis` überschritten | nur lesen. **Export immer offen** |
 | Keine gültige Lizenz beim Erststart | Einrichtung läuft; Lizenz kommt mit dem ersten Abruf |
 
 Nie gesperrt, in keiner Lage: Lesen, Export, Datenschutz-Auskunft. Die Sperren `mahnung`/`beendet` gehen erst live, wenn Mahn-Mail und AGB-Klausel stehen (Konsey).
 
 ## 5. Merkez-Seite (Kemal/Claude)
-- `boxes` + Spalten `paket`, `max_behandler`, `gueltig_bis`, `lizenz_stand`, `lizenz_nr` (Migration wie `ki_status`).
+- `boxes` + Spalten `paket`, `max_konten`, `gueltig_bis`, `lizenz_stand`, `lizenz_nr` (Migration wie `ki_status`).
 - Admin-Befehl + Brückenweg `lizenz-setzen` (Ops-Box-Tab ruft ihn auf); jede Änderung in `adminlog`.
 - Ops: `ops_customer_billing` + `paket` (CHECK solo/praxis/team), `seats`, Mandatsreferenz SEPA. Ops zeigt die Lizenz aus Merkez, hält keine eigene Wahrheit.
 
 ## 6. Box-Seite (Melih)
 - Ein einziger Helfer `entitlements()` (liest Lizenzdatei, liefert Paket, Grenze, Stand); `KUTU_OWNER_PLAN` in `lib/dagitim.js` hängt daran.
-- Behandler-Kennzeichen am Konto + Zähler. **Offen: Definition** (Vorschlag: jeder, der Patienten behandelt, inkl. Owner; Empfang zählt nicht) — wartet auf Kemal (O-33 neu öffnen).
-- Ansicht „Paket & Abo“: Paket, Behandler x/y, gültig bis, Kontakt (kein Kundenportal in v1).
+- Zähler = Anzahl aktiver Benutzerkonten der Box. **Es zählen alle Konten** (Owner, Behandler, Empfang) — Entscheidung Kemal 06.12.2026, O-33 neu. Kein eigenes Behandler-Kennzeichen nötig.
+- Ansicht „Paket & Abo“: Paket, Konten x/y, gültig bis, Kontakt (kein Kundenportal in v1).
 
 ## 7. Offen vor Code
-1. Kemal: O-33 neu öffnen + Behandler-Definition.
+1. ~~Kemal: O-33 + Definition~~ → erledigt 06.12.2026: alle Konten zählen.
 2. Paketgrenzen je Paket (Zahlen) — mit der Preisentscheidung.
 3. Melih: Abnahme dieses Vertrags.
