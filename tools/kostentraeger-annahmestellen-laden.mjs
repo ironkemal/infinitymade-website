@@ -403,7 +403,7 @@ export async function synchronisiere({ db, stichtag, write = false, ausgaben, he
   }
 
   // 1) kostentraeger
-  const ktDb = await db.alle('kostentraeger', 'ik,name,kurzname,valid_from,valid_to,abrechnender_kt_ik,ist_abrechnender_kt,quelle,quelle_stand,datensatz_status', 'ik.asc');
+  const ktDb = await db.alle('kostentraeger', 'ik,name,kurzname,valid_from,valid_to,abrechnender_kt_ik,ist_abrechnender_kt,quelle,quelle_stand,datensatz_status,dfu_email', 'ik.asc');
   const kt = planKostentraeger({ dbZeilen: ktDb, aktiv, kommend, stichtag });
   const enddaten = kt.patches.filter(p => 'valid_to' in p.patch);
   log(`\nkostentraeger (DB ${ktDb.length} Zeilen): ${kt.inserts.length} neue IK, ${kt.patches.length} Änderungen (davon Enddaten: ${enddaten.length}), ${kt.namensabweichungen} Namensabweichungen (Name wird nie überschrieben), 0 Löschungen (nie)`);

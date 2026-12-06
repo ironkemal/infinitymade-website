@@ -40,7 +40,7 @@ export const TABLES = {
   kostentraeger: {
     columns: ['ik', 'name', 'das_ik', 'payer_type', 'region', 'active', 'valid_from',
       'valid_to', 'updated_at', 'kurzname', 'abrechnender_kt_ik', 'ist_abrechnender_kt',
-      'quelle', 'quelle_stand', 'datensatz_status'],
+      'quelle', 'quelle_stand', 'datensatz_status', 'dfu_email'],
     conflictKeys: ['ik'],
     // BEFORE-UPDATE-Trigger kostentraeger_updated_at (trg_billing_updated_at) setzt updated_at
     // bei jedem ON CONFLICT DO UPDATE auf now() — darf nie in MD5-Selbstchecks gehasht werden (25.11.2026).

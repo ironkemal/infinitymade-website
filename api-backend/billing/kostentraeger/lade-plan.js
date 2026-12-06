@@ -53,6 +53,7 @@
  *   namensteile?: string[] | null,
  *   valid_from?: string | null,
  *   valid_to?: string | null,
+ *   dfu_email?: string | null,
  *   datenannahmestellen?: VkgRecordInput[],
  *   anschriften?: AnsRecordInput[],
  * }} KotrParsedRecord
@@ -74,6 +75,7 @@
  *   quelle?: string | null,
  *   quelle_stand?: string | null,
  *   datensatz_status?: string | null,
+ *   dfu_email?: string | null,
  * }} DbKostentraegerRow
  */
 
@@ -147,11 +149,14 @@ const ns = (v) => (v === null || v === undefined ? '' : v);
  * kostentraeger-Zeile aus einem geparsten Datensatz (gleiche Ableitung wie der Erstimport 06.09.2026).
  * @param {KotrParsedRecord} r
  * @param {AusgabeMeta} ausgabe
+ * @param {string | null} [dfuEmail]
  */
-export function kostentraegerZeile(r, ausgabe) {
+export function kostentraegerZeile(r, ausgabe, dfuEmail) {
   // VKG 01 auf sich selbst (Partner = eigene IK) heisst "rechnet selbst ab" —
   // der Erstimport hat dafür abrechnender_kt_ik = NULL gespeichert (217 Zeilen).
   const vkg01 = (r.datenannahmestellen || []).find(v => v.verknuepfungsart === '01' && v.partner_ik !== r.ik);
+  const rawMail = dfuEmail !== undefined ? dfuEmail : (r.dfu_email ?? null);
+  const cleanMail = typeof rawMail === 'string' && rawMail.trim().includes('@') ? rawMail.trim().toLowerCase() : null;
   return {
     ik: r.ik,
     name: (r.namensteile && r.namensteile.length) ? r.namensteile.join(' ') : r.name,
@@ -165,7 +170,55 @@ export function kostentraegerZeile(r, ausgabe) {
     quelle: ausgabe.datei,
     quelle_stand: ausgabe.gueltigAb,
     datensatz_status: 'echt',
+    dfu_email: cleanMail,
   };
+}
+
+/**
+ * Wählt je IK die maßgebliche DFU-070-E-Mail (Internet E-Mail, F6 / Migration 0135)
+ * über alle aktiven Kassenart-Dateien.
+ * Vorrang `AO/BK/IK/BN/LK` vor `EK` (verhindert z. B., dass ein älteres EK-Feld wie
+ * `da302@davaso.de` mit neuerem `valid_from` bei 661430046 das aktuelle `da302@iqvia-hss.de`
+ * aus BK/IK überschreibt) sowie Non-Null-Schutz (eine Datei ohne DFU-Segment löscht
+ * keine gültige E-Mail einer anderen Kassenart). Abgelaufene Sätze (valid_to < stichtag)
+ * werden ignoriert.
+ * @param {Array<{ausgabe: AusgabeMeta, records: KotrParsedRecord[]}>} dateien
+ * @param {string} [stichtag]
+ * @returns {Map<string, string>}
+ */
+export function besteDfuEmailJeIk(dateien, stichtag) {
+  /** @param {{ ausgabe: AusgabeMeta, r: KotrParsedRecord }} x */
+  const rang = ({ ausgabe, r }) => [
+    ausgabe.datei.startsWith('EK') ? 0 : 1,
+    r.valid_to ? 0 : 1,
+    r.valid_to || '',
+    r.valid_from || '',
+    ausgabe.gueltigAb || '',
+    ausgabe.datei || '',
+  ];
+  /**
+   * @param {{ ausgabe: AusgabeMeta, r: KotrParsedRecord }} a
+   * @param {{ ausgabe: AusgabeMeta, r: KotrParsedRecord }} b
+   */
+  const besser = (a, b) => {
+    const ra = rang(a), rb = rang(b);
+    for (let i = 0; i < ra.length; i++) { if (ra[i] !== rb[i]) return ra[i] > rb[i]; }
+    return true;
+  };
+  /** @type {Map<string, { ausgabe: AusgabeMeta, r: KotrParsedRecord, mail: string }>} */
+  const best = new Map();
+  for (const { ausgabe, records } of dateien) {
+    for (const r of records) {
+      const raw = typeof r.dfu_email === 'string' ? r.dfu_email.trim().toLowerCase() : '';
+      if (!raw || !raw.includes('@')) continue;
+      const bis = vdtZuIso(r.valid_to);
+      if (stichtag && bis && bis < stichtag) continue;
+      const cur = best.get(r.ik);
+      const kandidat = { ausgabe, r, mail: raw };
+      if (!cur || besser(kandidat, cur)) best.set(r.ik, kandidat);
+    }
+  }
+  return new Map([...best].map(([ik, e]) => [ik, e.mail]));
 }
 
 /**
@@ -229,11 +282,12 @@ export function planKostentraeger({ dbZeilen, aktiv, kommend, stichtag }) {
   };
   let namensabweichungen = 0;
 
+  const dfuByIk = besteDfuEmailJeIk(aktiv, stichtag);
   const aktivIk = new Set();
   for (const [ik, { ausgabe, r }] of besteJeIk(aktiv)) {
     {
       aktivIk.add(ik);
-      const soll = kostentraegerZeile(r, ausgabe);
+      const soll = kostentraegerZeile(r, ausgabe, dfuByIk.get(ik) ?? null);
       const ist = db.get(r.ik);
       if (!ist) { inserts.push(soll); continue; }
       if (ist.datensatz_status !== 'echt') continue; // Mock-Zeilen nicht anfassen
@@ -243,6 +297,7 @@ export function planKostentraeger({ dbZeilen, aktiv, kommend, stichtag }) {
       if ((ist.abrechnender_kt_ik ?? null) !== soll.abrechnender_kt_ik) p.abrechnender_kt_ik = soll.abrechnender_kt_ik;
       if (Boolean(ist.ist_abrechnender_kt) !== soll.ist_abrechnender_kt) p.ist_abrechnender_kt = soll.ist_abrechnender_kt;
       if ((ist.valid_to ?? null) !== soll.valid_to) p.valid_to = soll.valid_to;
+      if ((ist.dfu_email ?? null) !== soll.dfu_email) p.dfu_email = soll.dfu_email;
       // Name, Kurzname und valid_from bestehender Zeilen werden NICHT überschrieben:
       // dieselbe IK steht teils in mehreren Dateien (siehe besteJeIk), Umbenennungen
       // sind Handarbeit — und ein valid_from in der Zukunft würde eine heute gültige

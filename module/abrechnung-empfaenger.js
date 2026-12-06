@@ -143,8 +143,9 @@ export async function renderOwnerCertExpiryBanner({
 // DAS-Guide Generation & Lebenszyklus-Controller
 // ---------------------------------------------------------------------------
 
-// F6: Vollständige, deterministisch aus den Q4/2026-Kostenträgerdateien (DFU Protokoll 070)
-// erzeugte DAS-E-Mail-Zuordnung (identisch zu api-backend/db/migrations/0135_kostentraeger_dfu_email.sql).
+// F6: Vollständige, deterministisch aus den Q4/2026-Kostenträgerdateien (DFU Protokoll 070,
+// inkl. BN050526_KE0 Knappschaft 109905003 & LK05Q226_KE0 BITMARCK/SVLFG 102109128)
+// erzeugte DAS-E-Mail-Zuordnung (37 Einträge; DB-Spalte `kostentraeger.dfu_email` hat Vorrang).
 /** @type {Record<string, string>} */
 const DAS_DFU_EMAIL_FALLBACK = {
   '100295017': 'da@dta.aok.de',
@@ -155,6 +156,7 @@ const DAS_DFU_EMAIL_FALLBACK = {
   '101317004': 'da@dta.aok.de',
   '101519213': 'da@dta.aok.de',
   '101575519': 'dav001@vdek-dav.de',
+  '102109128': 'le@bitmarck-daten.de',
   '102110939': 'da@dta.aok.de',
   '102193212': 'dav@mobil-isc.de',
   '103119199': 'da@dta.aok.de',
@@ -173,6 +175,7 @@ const DAS_DFU_EMAIL_FALLBACK = {
   '108310400': 'da@dta.aok.de',
   '109519005': 'da@dta.aok.de',
   '109900019': 'le@bitmarck-daten.de',
+  '109905003': 'le@bitmarck-daten.de',
   '590301867': 'dta302@convema.com',
   '590311426': 'dta@kv-service-plus-gmbh.de',
   '660510336': 'dta302@ddg-online.de',

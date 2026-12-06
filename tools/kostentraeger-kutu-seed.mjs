@@ -41,7 +41,7 @@ export const TABELLEN_CONFIG = {
     columns: [
       'ik', 'name', 'das_ik', 'payer_type', 'region', 'active', 'valid_from',
       'valid_to', 'updated_at', 'kurzname', 'abrechnender_kt_ik', 'ist_abrechnender_kt',
-      'quelle', 'quelle_stand', 'datensatz_status'
+      'quelle', 'quelle_stand', 'datensatz_status', 'dfu_email'
     ],
     conflictKeys: ['ik'],
     orderBy: 'ik',
@@ -111,6 +111,7 @@ export const ZINCIR = [
   { datei: '0046_kostentraeger_gueltigkeit_annahmestellen.sql', nasil: 'ifade-sec', gerekce: 'valid_from/valid_to kolonları (VIEW hariç)' },
   { datei: '0056_db_aufraeumen.sql', nasil: 'ifade-sec', gerekce: 'DELETE mock_unbestaetigt kostentraeger (diğer tablolar hariç)' },
   { datei: '0132_seed_kostentraeger_q4_2026_nachlieferung.sql', nasil: 'tam', gerekce: 'Q4 2026 nachlieferung seed' },
+  { datei: '0135_kostentraeger_dfu_email.sql', nasil: 'tam', gerekce: 'kostentraeger.dfu_email Spalte + Q4/2026 DFU-070-Erstfuellung (F6)' },
 ];
 
 /**
@@ -288,7 +289,8 @@ export async function dokum(query) {
       CASE WHEN ist_abrechnender_kt IS NULL THEN NULL WHEN ist_abrechnender_kt THEN 't' ELSE 'f' END AS ist_abrechnender_kt,
       quelle::text,
       quelle_stand::text,
-      datensatz_status::text
+      datensatz_status::text,
+      dfu_email::text
     FROM public.kostentraeger
     WHERE datensatz_status = 'echt'
     ORDER BY ik;
@@ -647,7 +649,7 @@ export async function ozKontrolHesapla(query) {
 
     const ktRes = await query(`
       SELECT count(*) AS n, md5(string_agg(t, E'\\n' ORDER BY t COLLATE "C")) AS h FROM (
-        SELECT format('(%L,%L,%L,%L,%L,%L,%L,%L,%L,%L,%L,%L,%L,%L)', ik, name, das_ik, payer_type, region, active, valid_from, valid_to, kurzname, abrechnender_kt_ik, ist_abrechnender_kt, quelle, quelle_stand, datensatz_status) AS t
+        SELECT format('(%L,%L,%L,%L,%L,%L,%L,%L,%L,%L,%L,%L,%L,%L,%L)', ik, name, das_ik, payer_type, region, active, valid_from, valid_to, kurzname, abrechnender_kt_ik, ist_abrechnender_kt, quelle, quelle_stand, datensatz_status, dfu_email) AS t
           FROM public.kostentraeger WHERE datensatz_status = 'echt') x;
     `);
 
@@ -747,7 +749,7 @@ export function seedDosyasi({ version, stichtag, aktiv = [], kommend = [], tablo
   parts.push("  PERFORM set_config('DateStyle', 'ISO, MDY', true);");
   parts.push('');
   parts.push("  SELECT count(*), md5(string_agg(t, E'\\n' ORDER BY t COLLATE \"C\")) INTO n, h FROM (");
-  parts.push("    SELECT format('(%L,%L,%L,%L,%L,%L,%L,%L,%L,%L,%L,%L,%L,%L)', ik, name, das_ik, payer_type, region, active, valid_from, valid_to, kurzname, abrechnender_kt_ik, ist_abrechnender_kt, quelle, quelle_stand, datensatz_status) AS t");
+  parts.push("    SELECT format('(%L,%L,%L,%L,%L,%L,%L,%L,%L,%L,%L,%L,%L,%L,%L)', ik, name, das_ik, payer_type, region, active, valid_from, valid_to, kurzname, abrechnender_kt_ik, ist_abrechnender_kt, quelle, quelle_stand, datensatz_status, dfu_email) AS t");
   parts.push("      FROM public.kostentraeger WHERE datensatz_status = 'echt') x;");
   parts.push(`  IF n <> ${ozKontrol.kostentraeger.n} THEN RAISE EXCEPTION '${version}: kostentraeger % statt ${ozKontrol.kostentraeger.n} echte Zeilen', n; END IF;`);
   parts.push(`  IF h <> '${ozKontrol.kostentraeger.h}' THEN RAISE EXCEPTION '${version}: kostentraeger md5 % weicht vom SaaS-Stand ab', h; END IF;`);

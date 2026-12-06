@@ -30,9 +30,9 @@ test('andere Tabellen behalten das bisherige ON CONFLICT-Verhalten', () => {
   assert.ok(/name=EXCLUDED\.name/.test(sql));
 });
 
-test('kostentraeger: Trigger-Spalte updated_at wird im MD5-Selbstcheck ausgeschlossen (0132-Regression)', () => {
+test('kostentraeger: Trigger-Spalte updated_at wird im MD5-Selbstcheck ausgeschlossen (inkl. dfu_email)', () => {
   const cols = checksumSpalten(TABLES.kostentraeger);
   assert.equal(cols.includes('updated_at'), false);
-  assert.equal(cols.length, 14);
-  assert.ok(cols.includes('ik') && cols.includes('quelle_stand') && cols.includes('datensatz_status'));
+  assert.equal(cols.length, 15);
+  assert.ok(cols.includes('ik') && cols.includes('quelle_stand') && cols.includes('datensatz_status') && cols.includes('dfu_email'));
 });

@@ -40,6 +40,7 @@ const FIXTURE_KOSTENTRAEGER = [
     quelle: 'BN050526_KE0.txt',
     quelle_stand: '2026-04-24',
     datensatz_status: 'echt',
+    dfu_email: null,
   },
   {
     ik: '100167999',
@@ -57,6 +58,7 @@ const FIXTURE_KOSTENTRAEGER = [
     quelle: 'EK05Q426_KE2.txt',
     quelle_stand: '2026-10-01',
     datensatz_status: 'echt',
+    dfu_email: null,
   },
   {
     ik: '100202549',
@@ -74,6 +76,7 @@ const FIXTURE_KOSTENTRAEGER = [
     quelle: 'IK05Q426_KE0.txt',
     quelle_stand: '2026-10-01',
     datensatz_status: 'echt',
+    dfu_email: null,
   },
 ];
 
@@ -200,7 +203,7 @@ test('seedDosyasi: INSERT başlığı ve ON CONFLICT SET listesi valid_from içe
   });
 
   // INSERT başlıkları
-  assert.match(sql, /INSERT INTO public\.kostentraeger \(ik, name, das_ik, payer_type, region, active, valid_from, valid_to, updated_at, kurzname, abrechnender_kt_ik, ist_abrechnender_kt, quelle, quelle_stand, datensatz_status\) VALUES/);
+  assert.match(sql, /INSERT INTO public\.kostentraeger \(ik, name, das_ik, payer_type, region, active, valid_from, valid_to, updated_at, kurzname, abrechnender_kt_ik, ist_abrechnender_kt, quelle, quelle_stand, datensatz_status, dfu_email\) VALUES/);
   assert.match(sql, /INSERT INTO public\.kostentraeger_annahmestellen \(kostentraeger_ik, verknuepfungsart, partner_ik, leistungserbringergruppe, abrechnungscode, art_datenlieferung, uebermittlungsmedium, bundesland, quelle, quelle_stand, valid_from, valid_to\) VALUES/);
   assert.match(sql, /INSERT INTO public\.kostentraeger_anschriften \(kostentraeger_ik, art, plz, ort, strasse, quelle, quelle_stand, valid_from, valid_to\) VALUES/);
 
@@ -219,17 +222,17 @@ test('seedDosyasi: INSERT başlığı ve ON CONFLICT SET listesi valid_from içe
   assert.match(sql, /SELECT \(SELECT count\(\*\) FROM public\.kostentraeger_annahmestellen WHERE valid_from > \(now\(\) AT TIME ZONE 'Europe\/Berlin'\)::date\)/);
   assert.match(sql, /RAISE EXCEPTION '0133: % Zeilen mit valid_from in der Zukunft \(O-139 Adim 2\)'/);
 
-  // Regresyon (03.12.2026, Nachtrag zu 1f9255da): DO-MD5 darf updated_at NIE hashen
+  // Regresyon (03.12.2026, Nachtrag zu 1f9255da + dfu_email): DO-MD5 darf updated_at NIE hashen
   // (BEFORE-UPDATE-Trigger kostentraeger_updated_at überschreibt updated_at auf echten Boxen mit now()).
   const doSection = sql.slice(sql.indexOf('DO $$'));
   assert.equal(doSection.includes('updated_at'), false, 'DO-MD5-Selbstcheck darf updated_at nicht enthalten');
   assert.match(
     doSection,
-    /SELECT format\('\(%L,%L,%L,%L,%L,%L,%L,%L,%L,%L,%L,%L,%L,%L\)', ik, name, das_ik, payer_type, region, active, valid_from, valid_to, kurzname, abrechnender_kt_ik, ist_abrechnender_kt, quelle, quelle_stand, datensatz_status\) AS t/,
+    /SELECT format\('\(%L,%L,%L,%L,%L,%L,%L,%L,%L,%L,%L,%L,%L,%L,%L\)', ik, name, das_ik, payer_type, region, active, valid_from, valid_to, kurzname, abrechnender_kt_ik, ist_abrechnender_kt, quelle, quelle_stand, datensatz_status, dfu_email\) AS t/,
   );
 });
 
-test('ozKontrolHesapla: kostentraeger-MD5-Abfrage lässt updated_at aus (Trigger-Kompatibilität)', async () => {
+test('ozKontrolHesapla: kostentraeger-MD5-Abfrage lässt updated_at aus und enthält dfu_email', async () => {
   /** @type {string[]} */
   const queries = [];
   const fakeQuery = async (sql) => {
@@ -244,7 +247,7 @@ test('ozKontrolHesapla: kostentraeger-MD5-Abfrage lässt updated_at aus (Trigger
   assert.equal(ktSql.includes('updated_at'), false, 'ozKontrolHesapla darf updated_at nicht hashen');
   assert.match(
     ktSql,
-    /SELECT format\('\(%L,%L,%L,%L,%L,%L,%L,%L,%L,%L,%L,%L,%L,%L\)', ik, name, das_ik, payer_type, region, active, valid_from, valid_to, kurzname, abrechnender_kt_ik, ist_abrechnender_kt, quelle, quelle_stand, datensatz_status\) AS t/,
+    /SELECT format\('\(%L,%L,%L,%L,%L,%L,%L,%L,%L,%L,%L,%L,%L,%L,%L\)', ik, name, das_ik, payer_type, region, active, valid_from, valid_to, kurzname, abrechnender_kt_ik, ist_abrechnender_kt, quelle, quelle_stand, datensatz_status, dfu_email\) AS t/,
   );
 });
 
@@ -303,6 +306,7 @@ test('ZINCIR: tanımlı migration listesi ve nasil seçimi tutarlıdır', () => 
   assert.ok(dosyalar.includes('0046_kostentraeger_gueltigkeit_annahmestellen.sql'));
   assert.ok(dosyalar.includes('0056_db_aufraeumen.sql'));
   assert.ok(dosyalar.includes('0132_seed_kostentraeger_q4_2026_nachlieferung.sql'));
+  assert.ok(dosyalar.includes('0135_kostentraeger_dfu_email.sql'));
 
   const item0032 = ZINCIR.find(z => z.datei.startsWith('0032_'));
   assert.equal(item0032.nasil, 'ddl-cikar');
@@ -315,6 +319,9 @@ test('ZINCIR: tanımlı migration listesi ve nasil seçimi tutarlıdır', () => 
 
   const item0132 = ZINCIR.find(z => z.datei.startsWith('0132_'));
   assert.equal(item0132.nasil, 'tam');
+
+  const item0135 = ZINCIR.find(z => z.datei.startsWith('0135_'));
+  assert.equal(item0135.nasil, 'tam');
 });
 
 test('zincirOlustur: yeni *_seed_kostentraeger* dosyalarını otomatik sırayla ekler', () => {

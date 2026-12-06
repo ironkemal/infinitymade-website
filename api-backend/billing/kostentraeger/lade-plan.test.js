@@ -1,7 +1,7 @@
 // Umschaltlogik Q3 -> Q4 (W-01 #10/#11): Datum entscheidet, nichts wird hart gelöscht.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { waehleAusgaben, planKostentraeger, planKind, besteJeIk, tagDavor, vdtZuIso, sollZeilen, adim2Sperre, VKG_SCHLUESSEL, ANS_SCHLUESSEL } from './lade-plan.js';
+import { waehleAusgaben, planKostentraeger, planKind, besteJeIk, besteDfuEmailJeIk, tagDavor, vdtZuIso, sollZeilen, adim2Sperre, VKG_SCHLUESSEL, ANS_SCHLUESSEL } from './lade-plan.js';
 
 const AUSGABEN = [
   { datei: 'AO05Q326_KE3.txt', gueltigAb: '2026-07-27' },
@@ -168,4 +168,47 @@ test('adim2Sperre: Stichtag nach heute wird verweigert, heute/Vergangenheit erla
   assert.match(sperre, /O-139 Adim 2/);
   assert.equal(adim2Sperre('2026-09-30', '2026-09-30'), null);
   assert.equal(adim2Sperre('2026-01-01', '2026-09-30'), null);
+});
+
+test('besteDfuEmailJeIk: AO/BK/IK/BN/LK schlägt EK trotz neuerem valid_from (661430046) + Non-Null-Schutz', () => {
+  const bk = {
+    ausgabe: { datei: 'BK05Q426_KE0.txt', gueltigAb: '2026-10-01' },
+    records: [
+      rec('661430046', { valid_from: '20050101', dfu_email: 'da302@iqvia-hss.de' }),
+      rec('661420011', { valid_from: '20200101', dfu_email: null }),
+    ],
+  };
+  const ek = {
+    ausgabe: { datei: 'EK05Q426_KE3.txt', gueltigAb: '2026-12-01' },
+    records: [
+      rec('661430046', { valid_from: '20160101', dfu_email: 'da302@davaso.de' }),
+      rec('661420011', { valid_from: '20100101', dfu_email: 'datenservice@gfs-web.de' }),
+      rec('999999999', { valid_from: '20100101', valid_to: '20260930', dfu_email: 'alt@example.de' }),
+    ],
+  };
+  const m1 = besteDfuEmailJeIk([bk, ek], '2026-12-06');
+  const m2 = besteDfuEmailJeIk([ek, bk], '2026-12-06');
+  assert.equal(m1.get('661430046'), 'da302@iqvia-hss.de');
+  assert.equal(m2.get('661430046'), 'da302@iqvia-hss.de');
+  assert.equal(m1.get('661420011'), 'datenservice@gfs-web.de', 'Non-Null aus EK bleibt trotz NULL in BK erhalten');
+  assert.equal(m1.has('999999999'), false, 'Abgelaufener Satz wird zum Stichtag ignoriert');
+});
+
+test('planKostentraeger: pflegt dfu_email bei Insert und Patch und bleibt bei Gleichstand ruhig', () => {
+  const bn = {
+    ausgabe: { datei: 'BN050526_KE0.txt', gueltigAb: '2026-05-01' },
+    records: [
+      rec('109905003', { dfu_email: 'le@bitmarck-daten.de' }),
+      rec('109900019', { dfu_email: 'le@bitmarck-daten.de' }),
+      rec('888888888', { dfu_email: 'neu@das.de' }),
+    ],
+  };
+  const db = [
+    dbz('109905003', { quelle: 'BN050526_KE0.txt', quelle_stand: '2026-05-01', dfu_email: null }),
+    dbz('109900019', { quelle: 'BN050526_KE0.txt', quelle_stand: '2026-05-01', dfu_email: 'le@bitmarck-daten.de' }),
+  ];
+  const p = planKostentraeger({ dbZeilen: db, aktiv: [bn], kommend: [], stichtag: '2026-12-06' });
+  assert.equal(p.inserts.length, 1);
+  assert.equal(p.inserts[0].dfu_email, 'neu@das.de');
+  assert.deepEqual(p.patches, [{ ik: '109905003', patch: { dfu_email: 'le@bitmarck-daten.de' }, grund: 'aktualisiert' }]);
 });

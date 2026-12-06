@@ -683,3 +683,8 @@ test('openDasGuideModalController: verzögerter dfu_email-Lookup von Abrechnung 
   assert.equal(emailEl.textContent, 'aktuell-b@ddg-online.de');
   assert.equal(mailtoEl.href, 'mailto:aktuell-b%40ddg-online.de?subject=590537440');
 });
+
+test('ermittleDasDfuEmail: Fallback deckt auch Knappschaft (109905003) und SVLFG/BITMARCK (102109128) ab', async () => {
+  assert.equal(await ermittleDasDfuEmail('109905003'), 'le@bitmarck-daten.de');
+  assert.equal(await ermittleDasDfuEmail('102109128'), 'le@bitmarck-daten.de');
+});

@@ -364,6 +364,26 @@ test('synchronisiere: zweiter Durchlauf auf derselben DB ist idempotent (0 Inser
   assert.equal(res2.ans.closes.length, 0, 'Keine ANS-Closes');
 });
 
+test('synchronisiere: pflegt alle 37 DFU-070-E-Mails inkl. Knappschaft/SVLFG und schützt 661430046 vor EK-Regression', async () => {
+  const db = new MemoryDb();
+  await synchronisiere({
+    db,
+    stichtag: '2026-12-06',
+    heute: '2026-12-06',
+    write: true,
+    log: () => {},
+  });
+
+  const mitMail = db.tables.kostentraeger.filter(r => r.dfu_email);
+  const byIk = new Map(mitMail.map(r => [r.ik, r.dfu_email]));
+  assert.equal(mitMail.length, 37, `Erwartet 37 DFU-070-E-Mails, erhalten: ${mitMail.length}`);
+  assert.equal(byIk.get('661430046'), 'da302@iqvia-hss.de', 'BK/IK muss gegen EK da302@davaso.de gewinnen');
+  assert.equal(byIk.get('661430035'), 'edi302@iqvia-hss.de');
+  assert.equal(byIk.get('661420011'), 'datenservice@gfs-web.de');
+  assert.equal(byIk.get('109905003'), 'le@bitmarck-daten.de', 'Knappschaft (BN) muss gefüllt sein');
+  assert.equal(byIk.get('102109128'), 'le@bitmarck-daten.de', 'BITMARCK/SVLFG (LK) muss gefüllt sein');
+});
+
 test('synchronisiere: Stichtag in der Zukunft mit write=true löst Adim-2-Sperre aus (kod 4)', async () => {
   const db = new MemoryDb();
   await assert.rejects(
