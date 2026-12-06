@@ -123,5 +123,30 @@ test('vergleiche: Logopädie (Stimm-, Sprech-Sprach- und Schlucktherapie) X3102�
   assert.equal(erg.fehlt.length, 0);
 });
 
+test('vergleiche: Ergotherapie X4102→54102 passt exakt, § 125a-Code bleibt unbekannt', () => {
+  const ergoXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<HMPRoot HMP_Version="3.0" Schema_Version="3.2">
+	<HMP>
+		<HMP4>X4102</HMP4>
+		<Heilmittelbereich>Ergotherapie</Heilmittelbereich>
+		<Bezeichnung>Motorisch-funktionelle Behandlung: Einzelbehandlung</Bezeichnung>
+		<Gueltig_ab>2026-07-01</Gueltig_ab>
+		<Hoechstpreis>59.27</Hoechstpreis>
+	</HMP>
+	<HMP>
+		<HMP4>54142</HMP4>
+		<Heilmittelbereich>Ergotherapie</Heilmittelbereich>
+		<Bezeichnung>Motorisch-funktionelle Behandlung: Einzelbehandlung zum Vertrag nach § 125a SGB V</Bezeichnung>
+		<Gueltig_ab>2026-07-01</Gueltig_ab>
+		<Hoechstpreis>60.00</Hoechstpreis>
+	</HMP>
+</HMPRoot>`;
+  const erg = vergleiche(parseXml(ergoXml));
+  assert.equal(erg.ok, 1);
+  assert.equal(erg.abweichend.length, 0);
+  assert.equal(erg.fehlt.length, 1);
+  assert.equal(erg.fehlt[0].code, '54142');
+});
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail > 0 ? 1 : 0);
