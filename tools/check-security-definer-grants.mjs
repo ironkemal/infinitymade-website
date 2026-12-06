@@ -86,6 +86,9 @@ export const PROTECTED = [
   // Reine Trigger-Kontexte, keine direkt aufrufbaren RPCs; alle REVOKEs.
   'booking_requests_patient_praxis_pruefen',
   'patients_owner_id_unveraenderlich',
+  // 0143 (06.12.2026): Atomare Ausfall-melden-Funktion, nur ueber das Backend (service-nahe Aufrufe),
+  // nicht direkt aus dem Browser aufrufbar; alle REVOKEs (PUBLIC, anon, authenticated, service_role).
+  'ausfall_melden_speichern',
 ];
 
 // Bewusst fuer anon/authenticated geoeffnete RPC-Funktionen.
