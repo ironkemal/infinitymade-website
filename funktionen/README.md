@@ -117,6 +117,12 @@ Harita bir fonksiyonun *ne* olduğunu tutar, *niye* yazıldığını/değiştiri
 Builder/oturumlar yazdıktan sonra bildirir (CLAUDE.md → "sor **ve** bildir"); kısa kayıt buraya.
 En yeni üstte. Satır numarası yazılmaz — harita onu tutar.
 
+### 06.12.2026 · Ergotherapie-Positionsnummern: Preisdatei als Datenseiten-Quelle (`api-backend/billing/codes/ergo_positions.js`, Commit `2a76cdc6`)
+- Niye: GEO-Datenseiten `praxura.de/daten/ergotherapie/positionsnummer-*` (38 Seiten). Zweites Bein: `preise_pruefen.mjs` gegen die GKV-Heilmittelpreisstammdatei (XML Stand 01-07-26: 38/38 gleich).
+- Neu: `ERGO_PREISSTAND`, `ERGO_PREISFENSTER` (Anlage 2, Schiedsstelle 1 HE 12-26, ab 01.07.2026), `ERGO_POSITIONS`, `ERGO_POSITION_COUNT`; 40 ZL-Positionen, davon Schienen X4405/X4406 ohne Festpreis (`preis: null`, keine Datenseite). Gleiche Form wie `logo_positions.js`.
+- Nerede: `tools/daten-seiten/quellen.mjs` (Familie `hpnr_ergo`) und `api-backend/preise_pruefen.mjs`.
+- Noch NICHT verdrahtet: Faturaya bağlı değil. Ergo faturası kurulurken ikinci bir Ergo-Preisdatei yazılmasın — bu dosya kullanılacak. § 125a-Positionen (Blanko, z. B. 54142, 54503) hier bewusst nicht enthalten.
+
 ### 04.12.2026 · Logopädie-Positionsnummern: Preisdatei als Datenseiten-Quelle (`api-backend/billing/codes/logo_positions.js`, Commit `28598ccf`)
 - Niye: GEO-Datenseiten `praxura.de/daten/logopaedie/positionsnummer-*` brauchen eine Preisquelle; `preise_pruefen.mjs` prüft sie als zweites, unabhängiges Bein gegen die GKV-Heilmittelpreisstammdatei (XML Stand 01-07-26: 19/19 gleich).
 - Neu: `LOGO_PREISSTAND`, `LOGO_PREISFENSTER` (Anlage 2 ab 01.07.2026), `LOGO_POSITIONS`, `LOGO_POSITION_COUNT`; 19 ZL-Logopädie-Positionen. Gleiche Form wie `physio_positions.js`.
