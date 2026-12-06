@@ -298,3 +298,39 @@ test('leadId landet in jeder Terminzeile (direkt und im commit)', async () => {
   await create({ ...baseRequest }, 'owner-1', 'therapeut-1', 'X', { leadId: 'lead-9', commit: async (rows, m) => { geplant = rows; return { ...m }; } });
   assert.equal(geplant[0].lead_id, 'lead-9');
 });
+
+// ── Manuelles Bestätigen: weiche Konflikte warnen, harte blockieren mit echtem Grund ──
+const keineSlots = async () => ({ slots: [] });
+/** @param {{grund:string,sperre:boolean}[]} liste */
+const mitKonflikten = (liste) => createBookingsFromRequestFactory({
+  supabase: fakeSupabase(), berlinLocalToUTC, generateRecurringDates, getAvailableSlots: keineSlots,
+  konfliktePruefen: async () => liste,
+});
+const commitOk = async (/** @type {any[]} */ rows, /** @type {any} */ meta) => ({ ...meta, booking_id: 'b1', booking_ids: ['b1'], rows });
+
+test('commit: fehlendes Zertifikat (weich) blockiert nicht, sondern warnt', async () => {
+  const create = mitKonflikten([{ grund: 'Inhaber: Zertifikatsnachweis fehlt (MLD).', sperre: false }]);
+  const r = await create(baseRequest, 'owner-1', 'emp-1', 'Erika Muster', { commit: commitOk });
+  assert.equal(r.conflict, undefined);
+  assert.deepEqual(r.warnungen, ['Inhaber: Zertifikatsnachweis fehlt (MLD).']);
+});
+
+test('commit: harter Konflikt blockiert mit dem echten Grund statt „belegt“', async () => {
+  const create = mitKonflikten([{ grund: 'Therapeut:in ist um 10:00 belegt.', sperre: true }]);
+  const r = await create(baseRequest, 'owner-1', 'emp-1', 'Erika Muster', { commit: commitOk });
+  assert.equal(r.conflict, true);
+  assert.equal(r.reason, 'Therapeut:in ist um 10:00 belegt.');
+});
+
+test('commit: kein Konflikt aber Slot nicht frei (Raster/Google) liefert erklärende Meldung', async () => {
+  const create = mitKonflikten([]);
+  const r = await create(baseRequest, 'owner-1', 'emp-1', 'Erika Muster', { commit: commitOk });
+  assert.equal(r.conflict, true);
+  assert.match(r.reason, /Terminraster|Google/);
+});
+
+test('ohne commit (Widget/Auto) bleibt jeder Konflikt eine Sperre', async () => {
+  const create = mitKonflikten([{ grund: 'Zertifikatsnachweis fehlt', sperre: false }]);
+  const r = await create(baseRequest, 'owner-1', 'emp-1', 'Erika Muster');
+  assert.equal(r.conflict, true);
+});

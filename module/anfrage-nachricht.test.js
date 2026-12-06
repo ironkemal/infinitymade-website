@@ -114,3 +114,9 @@ test('Nachricht an Anfrage: erst Prüfansicht, Speichern/Mail-Öffnen erst nach 
   assert.ok(confirm.indexOf('/booking-request/message') < confirm.indexOf('mailEntwurfOeffnen'), 'Mail erst nach dem Speichern öffnen');
   assert.match(js, /Bestätigen & E-Mail öffnen/);
 });
+
+test('Bestätigen zeigt Warnungen des Servers (weiche Konflikte) statt sie zu verschweigen', () => {
+  const js = readFileSync(new URL('./anfrage-bearbeiten.js', import.meta.url), 'utf8');
+  assert.match(js, /json\.warnungen/);
+  assert.match(js, /bitte beachten/);
+});

@@ -20,6 +20,7 @@
  *   berlinLocalToUTC: (dateStr: string, timeStr: string) => Date,
  *   generateRecurringDates: (startDate: string, recurrence: string, count: number) => string[],
  *   getAvailableSlots: (...args: any[]) => Promise<any>,
+ *   konfliktePruefen?: (ownerId: string, empId: string, dateStr: string, timeStr: string, duration: number, serviceId: string | null) => Promise<{ grund: string, sperre: boolean }[]>,
  * }} deps
  */
 export function createBookingsFromRequestFactory({
@@ -27,6 +28,7 @@ export function createBookingsFromRequestFactory({
   berlinLocalToUTC,
   generateRecurringDates,
   getAvailableSlots,
+  konfliktePruefen,
 }) {
   // Ist die Wunschzeit an diesem Tag beim Therapeuten wirklich frei?
   // Die DB-Sperre allein reicht nicht: ein laut Sperre "freier" Slot kann trotzdem
@@ -45,6 +47,32 @@ export function createBookingsFromRequestFactory({
     if (avail.reason) return false;
     const slotTimes = (avail.slots || []).map((/** @type {any} */ s) => (typeof s === 'string' ? s : s.time || s.start || '').substring(0, 5));
     return slotTimes.includes(timeStr.substring(0, 5));
+  }
+
+  // Manuelles Bestätigen durch den Inhaber: Er entscheidet, nicht der Slot-Filter.
+  // getAvailableSlots blendet jeden Konflikt aus — auch reine Hinweise wie fehlender
+  // Zertifikatsnachweis, Urlaub oder Pause. Folge: jede MLD-Anfrage lieferte
+  // „Wunschtermin inzwischen belegt", obwohl nur ein Zertifikat fehlte (Live 06.12.2026).
+  // Harte Konflikte (sperre) blockieren weiter, mit dem echten Grund; weiche werden Warnung.
+  /**
+   * @param {string} ownerId
+   * @param {string} empId
+   * @param {string} dateStr
+   * @param {string} timeStr
+   * @param {number} duration
+   * @param {string | null} [serviceId]
+   * @returns {Promise<{ frei: boolean, grund?: string, warnungen: string[] }>}
+   */
+  async function wunschPruefen(ownerId, empId, dateStr, timeStr, duration, serviceId) {
+    if (await slotIstFrei(empId, dateStr, timeStr, duration, serviceId)) return { frei: true, warnungen: [] };
+    if (!konfliktePruefen) return { frei: false, warnungen: [] };
+    const konflikte = await konfliktePruefen(ownerId, empId, dateStr, timeStr, duration, serviceId || null);
+    const hart = konflikte.find(k => k.sperre);
+    if (hart) return { frei: false, grund: hart.grund, warnungen: [] };
+    if (!konflikte.length) {
+      return { frei: false, grund: 'Der Wunschtermin liegt nicht im Terminraster oder ist im verbundenen Google-Kalender belegt.', warnungen: [] };
+    }
+    return { frei: true, warnungen: konflikte.map(k => k.grund) };
   }
 
   /**
@@ -83,9 +111,17 @@ export function createBookingsFromRequestFactory({
     // Der Wunschtermin kann zwischen Anfrage und Bestaetigung an jemand anderen
     // vergeben worden sein. Vorher pruefen, damit der Praxisinhaber eine klare
     // Meldung bekommt statt eines Datenbankfehlers.
+    /** @type {string[]} */
+    const warnungen = [];
     if (hatWunschzeit) {
-      const frei = await slotIstFrei(empId, bookReq.preferred_date, bookReq.preferred_time, duration, bookReq.service_id);
-      if (!frei) return { conflict: true };
+      if (options.commit) {
+        const pruefung = await wunschPruefen(ownerId, empId, bookReq.preferred_date, bookReq.preferred_time, duration, bookReq.service_id);
+        if (!pruefung.frei) return pruefung.grund ? { conflict: true, reason: pruefung.grund } : { conflict: true };
+        warnungen.push(...pruefung.warnungen);
+      } else {
+        const frei = await slotIstFrei(empId, bookReq.preferred_date, bookReq.preferred_time, duration, bookReq.service_id);
+        if (!frei) return { conflict: true };
+      }
     }
 
     const startTime = hatWunschzeit
@@ -125,7 +161,10 @@ export function createBookingsFromRequestFactory({
         const remainingDates = generateRecurringDates(bookReq.preferred_date, recurrence, sessionsTotal).slice(1);
         for (const dateStr of remainingDates) {
           try {
-            if (!await slotIstFrei(empId, dateStr, bookReq.preferred_time, duration, bookReq.service_id)) {
+            if (options.commit) {
+              const folge = await wunschPruefen(ownerId, empId, dateStr, bookReq.preferred_time, duration, bookReq.service_id);
+              if (!folge.frei) { extraConflicts++; continue; }
+            } else if (!await slotIstFrei(empId, dateStr, bookReq.preferred_time, duration, bookReq.service_id)) {
               extraConflicts++;
               continue;
             }
@@ -152,6 +191,7 @@ export function createBookingsFromRequestFactory({
       sessions_created: 1 + extraCreated,
       sessions_conflicts: extraConflicts,
       needs_manual_scheduling: needsManualScheduling,
+      ...(warnungen.length ? { warnungen } : {}),
     };
     return options.commit ? options.commit(plannedRows, result) : result;
   };

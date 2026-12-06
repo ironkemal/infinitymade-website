@@ -4034,6 +4034,15 @@ async function gehoertZurPraxis(empId, ownerId) {
 // Die Logik selbst liegt in ./booking/from-request.js, damit sie testbar ist.
 const createBookingsFromRequest = createBookingsFromRequestFactory({
   supabase, berlinLocalToUTC, generateRecurringDates, getAvailableSlots,
+  // Konfliktliste mit Härtegrad (sperre) für das manuelle Bestätigen — gleiche Regeln wie /api/booking/termin-pruefen.
+  konfliktePruefen: async (ownerId, empId, dateStr, timeStr, duration, serviceId) => {
+    const folgetag = new Date(Date.parse(dateStr + 'T12:00:00Z') + 86400000).toISOString().slice(0, 10);
+    const daten = await planungLaden(supabase, {
+      ownerId, empId, serviceIds: serviceId ? [serviceId] : [],
+      tag: dateStr, folgetag, von: berlinDayBoundsUTC(dateStr).start, bis: berlinDayBoundsUTC(folgetag).end,
+    });
+    return terminPruefen(daten, { start: berlinLocalToUTC(dateStr, timeStr).getTime(), dauer: duration, empId });
+  },
 });
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;

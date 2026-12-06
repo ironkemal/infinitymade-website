@@ -238,6 +238,11 @@ function fehlerZeigen(text) {
 /** Rückmeldung nach dem Anlegen — eine Serie kann teilweise durchgehen. */
 function ergebnisMelden(json) {
   const { showToast } = ctx;
+  // Weiche Konflikte (z. B. Zertifikat fehlt, Urlaub, Pause) blockieren den Inhaber nicht,
+  // er soll sie aber sehen.
+  if (Array.isArray(json.warnungen) && json.warnungen.length) {
+    showToast(`Termin angelegt — bitte beachten: ${json.warnungen.join(' · ')}`, 'info');
+  }
   if (!(json.sessions_total > 1)) { showToast('Termin bestätigt ✓', 'success'); return; }
   if (json.needs_manual_scheduling) {
     showToast(`1. Termin bestätigt ✓ — ${json.sessions_total - 1} weitere Termine bitte manuell als Serie planen (Frequenz erfordert mehrere Wochentage).`, 'info');
