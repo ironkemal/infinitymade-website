@@ -148,3 +148,28 @@ test('Prüfansicht zeigt die Server-Anrede (baueMailVorschau) statt des rohen Te
   const js = readFileSync(new URL('./anfrage-nachricht.js', import.meta.url), 'utf8');
   assert.match(js, /anfPruefText'\)\.textContent = baueMailVorschau\(\{ text, vorname: pat\.vorname \}\)/);
 });
+
+test('erstelleAnfrageKiEntwurf gibt geprüfte Slots (auch leer) im Payload mit, ohne slots bleibt das Feld weg', async () => {
+  const bodies = [];
+  const fetchImpl = async (_url, opts) => {
+    bodies.push(JSON.parse(opts.body));
+    return { ok: true, status: 200, json: async () => ({ success: true, draft: { body: 'Text' } }) };
+  };
+  const basis = {
+    requestId: 'r', req: { patients: { vorname: 'Erika', nachname: 'Muster' } },
+    currentProfile: { role: 'owner', business_name: 'P' }, apiBase: '/api/ai', getToken: async () => 't', fetchImpl,
+    getKiConfig: async () => ({ effective: true, mode: 'direkt', capabilities: { freeText: true, mailDraft: true } }),
+  };
+  await erstelleAnfrageKiEntwurf({ ...basis, slots: [{ label: 'Dienstag, 08.12., 09:30 Uhr' }] });
+  await erstelleAnfrageKiEntwurf({ ...basis, slots: [] });
+  await erstelleAnfrageKiEntwurf({ ...basis });
+  assert.deepEqual(bodies[0].slots, [{ label: 'Dienstag, 08.12., 09:30 Uhr' }]);
+  assert.deepEqual(bodies[1].slots, []);
+  assert.equal('slots' in bodies[2], false);
+});
+
+test('KI-Klick lädt die Slots über ladeSlotsFuerAnfrage und fängt Fehler ab', () => {
+  const js = readFileSync(new URL('./anfrage-nachricht.js', import.meta.url), 'utf8');
+  assert.match(js, /ladeSlotsFuerAnfrage\(\{ req, API \}\)\.catch\(\(\) => \[\]\)/);
+  assert.match(js, /const slots = await holeSlots\(\);/);
+});

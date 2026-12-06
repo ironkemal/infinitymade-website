@@ -21,7 +21,7 @@ Antworte AUSSCHLIESSLICH als JSON mit den Feldern:
 Keine Erklärungen, keine Code-Fences, nur das JSON-Objekt.`;
 
 /** @param {import('../ki-gateway.js').GatewayPayload} payload */
-function buildUserMessage({ intent, contacts = [], owner_info = {} }) {
+function buildUserMessage({ intent, contacts = [], owner_info = {}, slots }) {
   const contactsBlock = Array.isArray(contacts) && contacts.length
     ? `Verfügbare Kunden (max. 30):\n${contacts.slice(0, 30).map(c =>
         `- id=${c.id} name="${c.name || c.contact_name || ''}" email="${c.email || ''}" notizen="${(c.notes || '').slice(0, 120)}"`
@@ -36,11 +36,20 @@ function buildUserMessage({ intent, contacts = [], owner_info = {} }) {
     owner_info?.extra_context && `Kontext: ${owner_info.extra_context}`
   ].filter(Boolean).join('\n');
 
+  // slots === undefined: freier Mail-Assistent, keine Terminregel. Array (auch leer): Terminanfrage,
+  // dann dürfen nur geprüfte Termine genannt werden (kein Erfinden von Daten/Uhrzeiten).
+  let slotsBlock = '';
+  if (Array.isArray(slots)) {
+    slotsBlock = slots.length
+      ? `\nGeprüfte freie Termine:\n${slots.map(s => `- ${s.label}`).join('\n')}\nNenne ausschließlich Termine aus dieser Liste, wörtlich. Erfinde keine weiteren Tage oder Uhrzeiten.\n`
+      : '\nEs konnten keine freien Termine ermittelt werden. Nenne KEINEN konkreten Tag und keine Uhrzeit; bitte stattdessen um Rückmeldung, welche Zeiten passen.\n';
+  }
+
   return `Auftrag des Nutzers:
 """${intent}"""
 
 ${ownerBlock}
-
+${slotsBlock}
 ${contactsBlock}
 
 Wähle ggf. den passenden Kunden aus der Liste (id, name, email). Falls die Anfrage einen einzelnen Empfänger meint, gib dessen Daten zurück; sonst lasse to_name/to_email leer und entwirf eine Vorlage.`;

@@ -13,9 +13,10 @@ import { zeitwunschAus } from './anfrage-bearbeiten.js?v=20261206t3';
 import { requestKiTask, createKiSourceGuard } from './ki-client.js?v=20261203d1';
 import { zeigeKiRueckfrageDialog } from './ki-rueckfrage.js?v=20261203d1';
 import { bereinigeKiNachricht, baueMailVorschau } from './ki-text.js?v=20261206k1';
+import { ladeSlotsFuerAnfrage } from './anfrage-slots.js?v=20261206k1';
 
 const KI_VORLAGEN = [
-  { id: 'terminvorschlag', label: 'Terminvorschlag', prompt: 'Schlage dem Patienten freundlich einen konkreten Termin passend zu seinem Zeitwunsch vor und bitte um kurze Bestätigung.' },
+  { id: 'terminvorschlag', label: 'Terminvorschlag', prompt: 'Schlage dem Patienten freundlich passende Termine aus den geprüften freien Terminen vor und bitte um kurze Bestätigung. Gibt es keine geprüften Termine, bitte stattdessen um Rückmeldung zu passenden Zeiten.' },
   { id: 'rueckfrage', label: 'Rückfrage', prompt: 'Bitte den Patienten höflich um eine kurze Rückmeldung bzw. Rückruf zur Klärung offener Details der Anfrage.' },
   { id: 'rezept', label: 'Rezept mitbringen', prompt: 'Erinnere den Patienten freundlich daran, die gültige Heilmittelverordnung (Rezept) und die Versichertenkarte zum ersten Termin mitzubringen.' },
   { id: 'umformulieren', label: 'Text verbessern', prompt: 'Formuliere den bisherigen Nachrichtentext professionell, freundlich und klar auf Deutsch (Sie-Form) um.' },
@@ -35,7 +36,7 @@ export function baueAnfrageKiAuftrag({ req, anweisung = '', aktuellerText = '' }
     wunsch ? `Zeitwunsch aus Anfrage: ${wunsch.replace(/\n/g, ' | ')}` : '',
     anweisung ? `Gewünschter Inhalt: ${anweisung.trim()}` : 'Verfasse eine freundliche, kurze Antwort auf die Terminanfrage.',
     'Format: Nur der Nachrichtentext. KEINE Anrede, KEINE Grußformel, KEINE Signatur und keinen Namen am Ende — die Praxis setzt Anrede und Gruß automatisch.',
-    aktuellerText ? `Bisheriger Entwurf (bitte berücksichtigen/verbessern):\n${aktuellerText.trim()}` : '',
+    aktuellerText ? `Bisheriger Entwurf (bitte berücksichtigen/verbessern; darin bereits genannte Termine bleiben unverändert):\n${aktuellerText.trim()}` : '',
   ].filter(Boolean);
   return zeilen.join('\n');
 }
@@ -69,6 +70,7 @@ export async function erstelleAnfrageKiEntwurf({
   req,
   anweisung = '',
   aktuellerText = '',
+  slots,
   currentProfile = null,
   apiBase,
   getToken,
@@ -88,6 +90,8 @@ export async function erstelleAnfrageKiEntwurf({
       sector: currentProfile?.sector || '',
     },
   };
+  // Geprüfte freie Termine (auch leer): dann darf das Modell keine eigenen Zeiten nennen.
+  if (Array.isArray(slots)) payload.slots = slots;
   const result = await kiTaskFn('b2c-draft', payload, {
     apiBase,
     getToken,
@@ -138,7 +142,7 @@ export function oeffneAnfrageNachricht({
           </div>
         </div>
         <div style="display:flex;gap:8px;align-items:center">
-          <input type="text" id="patNachrichtKiPrompt" class="form-input" placeholder="Stichwort für KI, z. B. Dienstag 10 Uhr vorschlagen…" style="flex:1;font-size:13px" maxlength="300" />
+          <input type="text" id="patNachrichtKiPrompt" class="form-input" placeholder="Stichwort für KI, z. B. Rückfrage zur Leistung…" style="flex:1;font-size:13px" maxlength="300" />
           <button type="button" id="patNachrichtKiBtn" class="btn-secondary btn-sm" style="white-space:nowrap">✨ Mit KI erstellen</button>
         </div>
         <div id="patNachrichtKiHinweis" hidden style="margin-top:6px;font-size:12px;color:var(--text-muted)"></div>
@@ -167,6 +171,11 @@ export function oeffneAnfrageNachricht({
         hinweisEl.hidden = !msg;
       };
 
+      // Freie Termine einmal pro Dialog laden (beim ersten KI-Klick), nie blockierend.
+      /** @type {Promise<Array<{ label: string }>> | null} */
+      let slotsPromise = null;
+      const holeSlots = () => (slotsPromise ||= ladeSlotsFuerAnfrage({ req, API }).catch(() => []));
+
       async function kiEntwurfLaden(overridePrompt) {
         if (!kiBtn) return;
         const anweisung = (overridePrompt ?? promptInput?.value ?? '').trim();
@@ -177,11 +186,13 @@ export function oeffneAnfrageNachricht({
         kiBtn.textContent = 'Entwurf läuft…';
         zeigeHinweis('');
         try {
+          const slots = await holeSlots();
           const body = await erstelleAnfrageKiEntwurf({
             requestId,
             req,
             anweisung,
             aktuellerText,
+            slots,
             currentProfile,
             apiBase: `${API}/ai`,
             getToken: async () => (await supabase.auth.getSession())?.data?.session?.access_token || null,
@@ -190,7 +201,9 @@ export function oeffneAnfrageNachricht({
           if (body && textEl) {
             textEl.value = body.slice(0, 2000);
             textEl.focus();
-            zeigeHinweis('Entwurf eingefügt — bitte vor dem Senden prüfen.');
+            zeigeHinweis(slots.length
+              ? `Entwurf eingefügt (${slots.length} geprüfte freie Termine, Stand ${new Date().toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })} Uhr) — bitte vor dem Senden prüfen.`
+              : 'Entwurf eingefügt (keine freien Termine geprüft, der Text nennt keine Zeiten) — bitte vor dem Senden prüfen.');
           } else {
             zeigeHinweis('KI hat keinen Entwurf geliefert.', true);
           }

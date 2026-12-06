@@ -58,6 +58,7 @@ export const ALLOWED_SECTORS = Object.freeze(new Set([
 ]));
 
 const RE_ISO_DATE = /^20[2-9]\d-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\d|3[01])$/;
+const RE_SLOT_LABEL = /^[A-Za-zÄÖÜäöüß]{2,12}, \d{2}\.\d{2}\., (?:[01]\d|2[0-3]):[0-5]\d Uhr$/;
 const RE_TIME_HHMM = /^(?:[01]\d|2[0-3]):[0-5]\d$/;
 const MAX_DEPTH = 5;
 /** @param {unknown} value @returns {value is string} */
@@ -120,7 +121,7 @@ function checkUnknownKeys(obj, allowedKeys, path = '') {
  * @param {{ mode: string, allowFreeText: boolean }} ctx
  */
 function validateDraftPayload(payload, { mode, allowFreeText }) {
-  checkUnknownKeys(payload, ['intent', 'contacts', 'owner_info', 'ki_confirmation']);
+  checkUnknownKeys(payload, ['intent', 'contacts', 'owner_info', 'slots', 'ki_confirmation']);
 
   if (!payload.intent || typeof payload.intent !== 'string' || !payload.intent.trim()) {
     throw createSchemaError('intent ist erforderlich und muss ein nicht-leerer String sein');
@@ -164,6 +165,22 @@ function validateDraftPayload(payload, { mode, allowFreeText }) {
         if (c.notes.length > 500) {
           throw createSchemaError(`contacts[${i}].notes überschreitet Maximallänge von 500 Zeichen`);
         }
+      }
+    }
+  }
+
+  // Geprüfte freie Termine (Client hat sie gegen den Kalender geladen). `label` bleibt im Prompt
+  // im Klartext, darum streng formatiert: "Dienstag, 08.12., 09:30 Uhr" — kein Freitext möglich.
+  if (payload.slots !== undefined) {
+    if (!Array.isArray(payload.slots)) throw createSchemaError('slots muss ein Array sein');
+    if (payload.slots.length > 9) throw createSchemaError('slots überschreitet Maximalgröße von 9');
+    for (let i = 0; i < payload.slots.length; i++) {
+      const rawS = payload.slots[i];
+      if (!rawS || typeof rawS !== 'object' || Array.isArray(rawS)) throw createSchemaError(`slots[${i}] muss ein Objekt sein`);
+      const slot = /** @type {Record<string, unknown>} */ (rawS);
+      checkUnknownKeys(slot, ['label'], `slots[${i}]`);
+      if (typeof slot.label !== 'string' || !RE_SLOT_LABEL.test(slot.label)) {
+        throw createSchemaError(`slots[${i}].label muss das Format "Dienstag, 08.12., 09:30 Uhr" haben`);
       }
     }
   }
