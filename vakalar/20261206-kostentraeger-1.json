@@ -1,0 +1,34 @@
+{
+  "id": "20261206-kostentraeger-1",
+  "bekci": "kostentraeger",
+  "olusturma": "2026-12-06T14:47:06.172Z",
+  "durum": "acik",
+  "baslik": "Kostenträger: 6 anomali tespit edildi",
+  "satirlar": [
+    "• Çözülemeyen faturalayan KT (yeni): 101575519 Kod 75 (Techniker Krankenkasse) açık 02/03 + 07/30 VKG bulunamadı",
+    "• Çözülemeyen faturalayan KT (yeni): 108018007 Kod 71 (IT-Services für den Gesundheitsmarkt) açık 02/03 + 07/30 VKG bulunamadı",
+    "• Çözülemeyen faturalayan KT (yeni): 108018007 Kod 72 (IT-Services für den Gesundheitsmarkt) açık 02/03 + 07/30 VKG bulunamadı",
+    "• Çözülemeyen faturalayan KT (yeni): 108018007 Kod 73 (IT-Services für den Gesundheitsmarkt) açık 02/03 + 07/30 VKG bulunamadı",
+    "• Çözülemeyen faturalayan KT (yeni): 108018007 Kod 74 (IT-Services für den Gesundheitsmarkt) açık 02/03 + 07/30 VKG bulunamadı",
+    "• KT 101575519 Kod 76 açık VKG 03 partner kümesi değişti: [661430035] → [101575519]"
+  ],
+  "dosyalar": [
+    "/home/runner/work/infinitymade-website/infinitymade-website/api-backend/db/migrations/0143_seed_kostentraeger_20261206.sql"
+  ],
+  "yamaSha256": null,
+  "oneri": null,
+  "ek": {
+    "iz": "29ab1eac75b9535d",
+    "dosya": "/home/runner/work/infinitymade-website/infinitymade-website/api-backend/db/migrations/0143_seed_kostentraeger_20261206.sql",
+    "uygulanabilir": true
+  },
+  "mesajId": null,
+  "hatirlatma": 0,
+  "sonHatirlatma": null,
+  "gecmis": [
+    {
+      "zaman": "2026-12-06T14:47:06.172Z",
+      "eylem": "olusturuldu"
+    }
+  ]
+}
