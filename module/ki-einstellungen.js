@@ -1,4 +1,4 @@
-import { getKiConfig, updateOwnerOptIn, setzeKiAufgaben, testeKiVerbindung, verbindungstestText, CURRENT_EINWILLIGUNG_VERSION, refreshKiControls } from './ki-client.js?v=20261124by1';
+import { getKiConfig, updateOwnerOptIn, setzeKiAufgaben, testeKiVerbindung, verbindungstestText, CURRENT_EINWILLIGUNG_VERSION, refreshKiControls } from './ki-client.js?v=20261203d1';
 import { mountKiNutzung } from './ki-nutzung.js?v=20261127kn1';
 
 /** @param {unknown} t */

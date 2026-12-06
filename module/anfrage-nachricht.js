@@ -10,6 +10,8 @@
 'use strict';
 
 import { zeitwunschAus } from './anfrage-bearbeiten.js?v=20261130ab1';
+import { requestKiTask, createKiSourceGuard } from './ki-client.js?v=20261203d1';
+import { zeigeKiRueckfrageDialog } from './ki-rueckfrage.js?v=20261203d1';
 
 const KI_VORLAGEN = [
   { id: 'terminvorschlag', label: 'Terminvorschlag', prompt: 'Schlage dem Patienten freundlich einen konkreten Termin passend zu seinem Zeitwunsch vor und bitte um kurze Bestätigung.' },
@@ -34,6 +36,67 @@ export function baueAnfrageKiAuftrag({ req, anweisung = '', aktuellerText = '' }
     aktuellerText ? `Bisheriger Entwurf (bitte berücksichtigen/verbessern):\n${aktuellerText.trim()}` : '',
   ].filter(Boolean);
   return zeilen.join('\n');
+}
+
+/**
+ * Liefert die explizite Kontakt-Entität für das M4-PII-Masking (/api/ai/b2c-draft),
+ * auch wenn nur Name oder Telefonnummer (ohne E-Mail) vorliegt.
+ */
+export function baueAnfrageKiKontakte({ requestId, req }) {
+  const pat = req?.patients || {};
+  const patName = [pat.vorname, pat.nachname].filter(Boolean).join(' ').trim();
+  const email = String(pat.email || '').trim();
+  const phone = String(pat.telefon || '').trim();
+  if (!patName && !email && !phone) return [];
+  return [{
+    id: String(req?.patient_id || requestId || 'anfrage'),
+    name: patName || 'Patient',
+    email,
+    phone,
+    notes: '',
+  }];
+}
+
+/**
+ * Führt den KI-Entwurf über das M4-Client-Gateway (`requestKiTask`) aus —
+ * inkl. `getKiConfig()`-Prüfung, `409 KI_RUECKFRAGE`-Bestätigungsdialog und
+ * deterministischer PII-Entitätenliste (Befund D).
+ */
+export async function erstelleAnfrageKiEntwurf({
+  requestId,
+  req,
+  anweisung = '',
+  aktuellerText = '',
+  currentProfile = null,
+  apiBase,
+  getToken,
+  isSourceEdited,
+  fetchImpl,
+  getKiConfig,
+  zeigeDialog = zeigeKiRueckfrageDialog,
+  kiTaskFn = requestKiTask,
+}) {
+  const intent = baueAnfrageKiAuftrag({ req, anweisung, aktuellerText });
+  const payload = {
+    intent,
+    contacts: baueAnfrageKiKontakte({ requestId, req }),
+    owner_info: {
+      business_name: currentProfile?.business_name || '',
+      sender_name: [currentProfile?.owner_first_name, currentProfile?.owner_last_name].filter(Boolean).join(' ') || currentProfile?.business_name || '',
+      sector: currentProfile?.sector || '',
+    },
+  };
+  const result = await kiTaskFn('b2c-draft', payload, {
+    apiBase,
+    getToken,
+    fetchImpl,
+    getKiConfig,
+    isOwner: () => currentProfile?.role === 'owner',
+    getRole: () => currentProfile?.role || 'employee',
+    isSourceEdited,
+    zeigeKiRueckfrageDialog: zeigeDialog,
+  });
+  return String(result?.draft?.body || result?.body || '').trim();
 }
 
 /**
@@ -98,47 +161,41 @@ export function oeffneAnfrageNachricht({
         if (!kiBtn) return;
         const anweisung = (overridePrompt ?? promptInput?.value ?? '').trim();
         const aktuellerText = textEl?.value?.trim() || '';
+        const guard = createKiSourceGuard([promptInput, textEl].filter(Boolean));
         kiBtn.disabled = true;
         const altLabel = kiBtn.textContent;
         kiBtn.textContent = 'Entwurf läuft…';
         zeigeHinweis('');
         try {
-          const { data: { session } } = await supabase.auth.getSession();
-          const token = session?.access_token;
-          if (!token) throw new Error('Nicht angemeldet.');
-          const intent = baueAnfrageKiAuftrag({ req, anweisung, aktuellerText });
-          const r = await fetch(`${API}/ai/b2c-draft`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-            body: JSON.stringify({
-              intent,
-              contacts: pat.email ? [{ id: req?.patient_id || requestId, name: patName, email: pat.email, notes: '' }] : [],
-              owner_info: {
-                business_name: currentProfile?.business_name || '',
-                sender_name: [currentProfile?.owner_first_name, currentProfile?.owner_last_name].filter(Boolean).join(' ') || currentProfile?.business_name || '',
-                sector: currentProfile?.sector || '',
-              },
-            }),
+          const body = await erstelleAnfrageKiEntwurf({
+            requestId,
+            req,
+            anweisung,
+            aktuellerText,
+            currentProfile,
+            apiBase: `${API}/ai`,
+            getToken: async () => (await supabase.auth.getSession())?.data?.session?.access_token || null,
+            isSourceEdited: guard.isSourceEdited,
           });
-          const json = await r.json().catch(() => ({}));
-          if (!r.ok) {
-            const msg = r.status === 503 || json.code === 'AI_DISABLED'
-              ? 'KI ist aktuell nicht aktiv. Status prüfen unter Einstellungen → KI-Assistent.'
-              : (json.error || 'KI-Entwurf konnte nicht erstellt werden.');
-            zeigeHinweis(msg, true);
-            return;
-          }
-          const body = json?.draft?.body || json?.body || '';
           if (body && textEl) {
-            textEl.value = body.trim().slice(0, 2000);
+            textEl.value = body.slice(0, 2000);
             textEl.focus();
             zeigeHinweis('Entwurf eingefügt — bitte vor dem Senden prüfen.');
           } else {
             zeigeHinweis('KI hat keinen Entwurf geliefert.', true);
           }
         } catch (e) {
-          zeigeHinweis(e.message || 'KI-Verbindung fehlgeschlagen.', true);
+          if (e?.canceled) {
+            zeigeHinweis('KI-Entwurf abgebrochen.');
+          } else if (e?.code === 'AI_MODE_AUS' || e?.code === 'AI_MAIL_NOT_READY') {
+            zeigeHinweis('KI ist aktuell nicht aktiv. Status prüfen unter Einstellungen → KI-Assistent.', true);
+          } else if (e?.kiClientError === true && typeof e.message === 'string') {
+            zeigeHinweis(e.message, true);
+          } else {
+            zeigeHinweis('KI-Entwurf konnte nicht erstellt werden.', true);
+          }
         } finally {
+          guard.dispose();
           kiBtn.disabled = false;
           kiBtn.textContent = altLabel;
         }

@@ -27,7 +27,83 @@ export function pruefePatientPflicht({ geburtsdatum, versicherungsart, praxis, h
   return null;
 }
 
-export function patientKontaktFehler(plz, email) {
+/**
+ * Normalisiert eine Telefonnummer für Speicherung und Abgleich (`phone_normalized` / `handy_normalized`).
+ * Deckungsgleich mit `api-backend/lib/telefon.js` und `public.normalize_phone(text)`.
+ *
+ * @param {unknown} p
+ * @returns {string | null}
+ */
+export function normalisiereTelefon(p) {
+  if (p == null) return null;
+  const trimmed = String(p).trim();
+  if (!trimmed) return null;
+
+  const hasPlus = trimmed.startsWith('+');
+  const digits = trimmed.replace(/[^0-9]/g, '');
+  if (!digits) return null;
+
+  if (hasPlus) {
+    if (digits.startsWith('490') && digits.length >= 9) {
+      return '+49' + digits.slice(3);
+    }
+    return '+' + digits;
+  }
+
+  if (digits.startsWith('00')) {
+    const rest = digits.slice(2);
+    if (!rest) return null;
+    if (rest.startsWith('490') && rest.length >= 9) {
+      return '+49' + rest.slice(3);
+    }
+    return '+' + rest;
+  }
+
+  if (digits.startsWith('0')) {
+    const rest = digits.slice(1);
+    if (!rest) return null;
+    return '+49' + rest;
+  }
+
+  if (digits.startsWith('490') && digits.length >= 10 && digits.length <= 16) {
+    return '+49' + digits.slice(3);
+  }
+
+  if (digits.startsWith('49') && digits.length >= 10 && digits.length <= 15) {
+    return '+' + digits;
+  }
+
+  return digits;
+}
+
+/**
+ * Prüft das Format einer optionalen Telefon-/Handynummer (Befund B1).
+ * @param {unknown} wert
+ * @param {string} [feld]
+ * @returns {string | null}
+ */
+export function pruefeTelefonFormat(wert, feld = 'Telefonnummer') {
+  if (wert == null || wert === '') return null;
+  if (typeof wert !== 'string') return `Bitte prüfen Sie die ${feld}.`;
+  const trimmed = wert.trim();
+  if (!trimmed) return null;
+  if (trimmed.length > 40 || trimmed.slice(1).includes('+')) return `Bitte prüfen Sie die ${feld}.`;
+  const err = validateContact('', trimmed).telefon;
+  return err ? `Bitte prüfen Sie die ${feld}.` : null;
+}
+
+/**
+ * @param {string|null|undefined} plz
+ * @param {string|null|undefined} email
+ * @param {string|null|undefined} [telefon]
+ * @param {string|null|undefined} [handy]
+ * @returns {string|null}
+ */
+export function patientKontaktFehler(plz, email, telefon = '', handy = '') {
   if (plz && !/^\d{5}$/.test(plz)) return 'Bitte eine fünfstellige Postleitzahl eingeben.';
-  return validateContact(email, '').email;
+  const emailFehler = validateContact(email || '', '').email;
+  if (emailFehler) return emailFehler;
+  const telFehler = pruefeTelefonFormat(telefon, 'Telefonnummer');
+  if (telFehler) return telFehler;
+  return pruefeTelefonFormat(handy, 'Handynummer');
 }

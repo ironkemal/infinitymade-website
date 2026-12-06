@@ -9,6 +9,7 @@ import { escHtml, mailBetreff } from './html-escape.js';
 import { pruefeWidgetAnfrage, pruefeOeffentlichePatientAngaben, baueWidgetNotiz } from './widget-guards.js';
 import { patientenNameMuster } from './patienten-namensabgleich.js';
 import { raumBuchungsFehler, raumNameFuerBuchung } from '../lib/raum-automatik.js';
+import { normalisiereTelefon } from '../lib/telefon.js';
 
 const serverSrc = fs.readFileSync(new URL('../server.js', import.meta.url), 'utf8');
 const extract = (s, e) => serverSrc.slice(serverSrc.indexOf(s), serverSrc.indexOf(e));
@@ -64,7 +65,7 @@ const mockSupabase = {
 
 const ctx = vm.createContext({
   ...guards, slotParameter,
-  raumBuchungsFehler, raumNameFuerBuchung,
+  raumBuchungsFehler, raumNameFuerBuchung, normalisiereTelefon,
   requestToken, escHtml, mailBetreff, pruefeWidgetAnfrage, pruefeOeffentlichePatientAngaben, baueWidgetNotiz, patientenNameMuster, ANFRAGEN_TAGESDECKEL: 100,
   app: {
     post(path, ...m) {
@@ -430,6 +431,47 @@ describe('Public Booking Handlers Guard & Honeypot Suite', () => {
       assert.equal(res.statusCode,400,JSON.stringify(patch));
       assert.equal(slotsCounter,0); assert.equal(currentDb.writes.length,0);
       assert.equal(mailCounter,0); assert.equal(calendarCounter,0);
+    }
+  });
+
+  // Befund B1 (02.12.2026): Telefonnummern konsistent prüfen und im E.164-Format normalisieren
+  it('Online-Buchung & Anfrage: ungültige Telefonnummer wird vor jedem Schreibzugriff abgewiesen', async () => {
+    for (const bad of ['abc', '0170', '0170+123456', '1234567890123456']) {
+      resetDb();
+      const resB = mockRes();
+      await bookingHandler({ body: { userId: 'T', serviceId: 'S', date: '2030-01-07', time: '10:00', customerName: 'TEST Person', customerPhone: bad } }, resB);
+      assert.equal(resB.statusCode, 400, `booking ${bad}`);
+      assert.match(resB.body.error, /Telefonnummer/);
+      assert.equal(currentDb.writes.length, 0);
+
+      resetDb();
+      const resR = mockRes();
+      await requestHandler({ body: { owner_id: 'O', payment_type: 'selbstzahler', dsgvo_consent: true, patient: { vorname: 'Erika', nachname: 'Muster', geburtsdatum: '1980-01-01', telefon: bad } } }, resR);
+      assert.equal(resR.statusCode, 400, `request ${bad}`);
+      assert.match(resR.body.error, /Telefonnummer/);
+      assert.equal(currentDb.writes.length, 0);
+    }
+  });
+
+  it('Online-Buchung: Lead-Suche per Telefon normalisiert 0170/... auf +49... statt nackter Ziffern', async () => {
+    resetDb({ tables: { leads: [{ id: 'L-ALT', owner_id: 'O', phone: '+49 170 1234567', phone_normalized: '+491701234567', status: 'new' }] } });
+    // update-Stub auf mockSupabase wird bei existierendem Lead aufgerufen
+    const origFrom = mockSupabase.from;
+    const updates = [];
+    mockSupabase.from = (table) => {
+      const b = origFrom(table);
+      b.limit = () => b;
+      b.update = (u) => { updates.push({ table, u }); return b; };
+      return b;
+    };
+    try {
+      const res = mockRes();
+      await bookingHandler({ headers: {}, body: { userId: 'T', serviceId: 'S', date: '2030-01-07', time: '10:00', customerName: 'Erika Muster', customerPhone: '0170 / 123 45 67' } }, res);
+      assert.equal(res.statusCode, 200);
+      assert.equal(currentDb.writes.filter(w => w.table === 'leads').length, 0, 'bestehender Lead muss über +491701234567 gefunden werden, keine Dublette');
+      assert.ok(updates.some(x => x.table === 'bookings' && x.u.lead_id === 'L-ALT'), 'Buchung wird mit dem gefundenen Lead verknüpft');
+    } finally {
+      mockSupabase.from = origFrom;
     }
   });
 

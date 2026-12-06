@@ -9,6 +9,8 @@
 // So landet nichts in booking_requests.notizen, was nicht aus dieser Liste oder aus den zwei
 // freiwilligen, begrenzten Freitextfeldern stammt (legal-de 12.10.2026).
 
+import { pruefeTelefon } from '../lib/telefon.js';
+
 const ISO = /^(\d{4})-(\d{2})-(\d{2})$/;
 const EMAIL = /^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]{2,}$/;
 
@@ -77,8 +79,8 @@ export function pruefeWidgetAnfrage(body, now = new Date()) {
   if (!email && !telefon) return 'Bitte geben Sie E-Mail oder Telefon an.';
   if (email && (email.length > 120 || !EMAIL.test(email))) return 'Bitte prüfen Sie die E-Mail-Adresse.';
   if (telefon) {
-    const z = telefon.replace(/\D/g, '');
-    if (!/^[0-9+()\/\-.\s]+$/.test(telefon) || z.length < 6 || z.length > 15) return 'Bitte prüfen Sie die Telefonnummer.';
+    const telErr = pruefeTelefon(telefon);
+    if (telErr) return telErr;
   }
 
   if (!ZAHLUNGSARTEN.includes(body.payment_type)) return 'Bitte wählen Sie Ihre Versicherung.';
@@ -161,8 +163,8 @@ export function pruefeOeffentlichePatientAngaben(patient) {
   if (mail != null && mail !== '') {
     if (typeof mail !== 'string' || mail.length > 120 || !EMAIL.test(mail.trim())) return 'Bitte prüfen Sie die E-Mail-Adresse.';
   }
-  const tel = patient.telefon;
-  if (tel != null && (typeof tel !== 'string' || tel.length > 40)) return 'Bitte prüfen Sie die Telefonnummer.';
+  const telErr = pruefeTelefon(patient.telefon);
+  if (telErr) return telErr;
   // Befund C4 (01.12.2026): Geburtsjahre 2030/2031 in der Kartei — das Formular prüfte, der Server
   // nicht. Beide Formulare senden ISO (type="date", widget geburtsdatumIso). Leer bleibt erlaubt.
   const geb = patient.geburtsdatum;

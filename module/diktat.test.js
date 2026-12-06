@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  attachDiktat,
   getPreferredMimeType,
   formatDuration,
   insertTextAtCursor,
@@ -80,4 +81,187 @@ test('insertTextAtCursor: inserts text at cursor position and returns selection 
   assert.equal(res4.newText, 'Text davor und danach');
   assert.equal(res4.selectionStart, 10);
   assert.equal(res4.selectionEnd, 21);
+});
+
+function makeMiniDom() {
+  const makeEl = (tag) => {
+    const listeners = new Map();
+    const classes = new Set();
+    const attrs = new Map();
+    const el = {
+      tagName: tag.toUpperCase(),
+      children: [],
+      parentNode: null,
+      style: {},
+      hidden: false,
+      disabled: false,
+      title: '',
+      textContent: '',
+      value: '',
+      selectionStart: 0,
+      selectionEnd: 0,
+      _innerHTML: '',
+      get className() { return [...classes].join(' '); },
+      set className(v) { classes.clear(); String(v || '').split(/\s+/).filter(Boolean).forEach(c => classes.add(c)); },
+      classList: {
+        add: (...cs) => cs.forEach(c => classes.add(c)),
+        remove: (...cs) => cs.forEach(c => classes.delete(c)),
+        contains: (c) => classes.has(c),
+      },
+      setAttribute: (k, v) => attrs.set(k, String(v)),
+      getAttribute: (k) => attrs.get(k) ?? null,
+      addEventListener: (ev, fn) => {
+        if (!listeners.has(ev)) listeners.set(ev, []);
+        listeners.get(ev).push(fn);
+      },
+      dispatchEvent: (ev) => {
+        for (const fn of (listeners.get(ev.type) || [])) fn(ev);
+      },
+      appendChild: (child) => { child.parentNode = el; el.children.push(child); return child; },
+      insertBefore: (child) => { child.parentNode = el; el.children.push(child); return child; },
+      remove: () => {
+        if (el.parentNode) el.parentNode.children = el.parentNode.children.filter(c => c !== el);
+      },
+      closest: () => null,
+      focus: () => {},
+      setSelectionRange: () => {},
+      querySelector: (sel) => {
+        const cls = sel.startsWith('.') ? sel.slice(1) : null;
+        const walk = (node) => {
+          for (const c of node.children) {
+            if (cls && c.classList.contains(cls)) return c;
+            const deep = walk(c);
+            if (deep) return deep;
+          }
+          return null;
+        };
+        return walk(el);
+      },
+      get innerHTML() { return el._innerHTML; },
+      set innerHTML(html) {
+        el._innerHTML = String(html);
+        // Für den Schließen-Knopf im DSGVO-Hinweis ein echtes Kindelement anlegen
+        if (el._innerHTML.includes('diktat-notice-close')) {
+          const closeBtn = makeEl('button');
+          closeBtn.className = 'diktat-notice-close';
+          el.appendChild(closeBtn);
+        }
+      },
+    };
+    return el;
+  };
+
+  const doc = { createElement: (t) => makeEl(t) };
+  const root = makeEl('div');
+  const textarea = makeEl('textarea');
+  textarea.ownerDocument = doc;
+  root.appendChild(textarea);
+  return { doc, root, textarea };
+}
+
+test('Befund D: DSGVO-Hinweis bleibt beim ersten Diktat sichtbar und wird erst beim Schließen gemerkt', async () => {
+  const { textarea } = makeMiniDom();
+  const store = new Map();
+  const storage = { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, String(v)) };
+
+  const origNav = Object.getOwnPropertyDescriptor(globalThis, 'navigator');
+  const origMR = globalThis.MediaRecorder;
+  let lastRecorder = null;
+  Object.defineProperty(globalThis, 'navigator', {
+    configurable: true,
+    value: { mediaDevices: { getUserMedia: async () => ({ getTracks: () => [{ stop() {} }] }) } },
+  });
+  globalThis.MediaRecorder = class FakeRecorder {
+    constructor() { this.state = 'inactive'; lastRecorder = this; }
+    start() { this.state = 'recording'; }
+    stop() { this.state = 'inactive'; this.onstop?.(); }
+  };
+
+  try {
+    const ctrl = attachDiktat(textarea, {
+      diktat_verfuegbar: true,
+      localStorageImpl: storage,
+      getToken: async () => 'synthetic',
+      fetchImpl: async () => ({ ok: true, status: 200, json: async () => ({ text: 'Test' }) }),
+    });
+    const wrapper = textarea.parentNode;
+    const notice = wrapper.children.find(c => c.classList.contains('diktat-notice'));
+    assert.equal(notice.hidden, true, 'vor dem ersten Diktat verborgen');
+
+    await ctrl.start();
+    assert.equal(notice.hidden, false, 'DSGVO-Hinweis muss beim ersten Diktat sichtbar bleiben');
+    assert.equal(storage.getItem('praxura_diktat_hinweis_gesehen'), null, 'erst nach bewusstem Schließen merken');
+
+    ctrl.cancel();
+    const closeBtn = notice.querySelector('.diktat-notice-close');
+    closeBtn.dispatchEvent({ type: 'click', stopPropagation() {} });
+    assert.equal(notice.hidden, true);
+    assert.equal(storage.getItem('praxura_diktat_hinweis_gesehen'), '1');
+
+    await ctrl.start();
+    assert.equal(notice.hidden, true, 'nach Bestätigung nicht erneut einblenden');
+    ctrl.cancel();
+    ctrl.dispose();
+  } finally {
+    if (origNav) Object.defineProperty(globalThis, 'navigator', origNav);
+    else delete globalThis.navigator;
+    if (origMR === undefined) delete globalThis.MediaRecorder;
+    else globalThis.MediaRecorder = origMR;
+  }
+});
+
+test('Befund D: Transkriptionsfehler zeigt sichtbaren Hinweis und wird nicht durch finally überschrieben', async () => {
+  const { textarea } = makeMiniDom();
+  const origNav = Object.getOwnPropertyDescriptor(globalThis, 'navigator');
+  const origMR = globalThis.MediaRecorder;
+  const origSetTimeout = globalThis.setTimeout;
+  const pendingTimers = [];
+
+  Object.defineProperty(globalThis, 'navigator', {
+    configurable: true,
+    value: { mediaDevices: { getUserMedia: async () => ({ getTracks: () => [{ stop() {} }] }) } },
+  });
+  globalThis.MediaRecorder = class FakeRecorder {
+    constructor() { this.state = 'inactive'; }
+    start() { this.state = 'recording'; }
+    stop() {
+      this.state = 'inactive';
+      this.ondataavailable?.({ data: new Blob([new Uint8Array([1, 2, 3])]) });
+      this.onstop?.();
+    }
+  };
+  globalThis.setTimeout = (fn) => { pendingTimers.push(fn); return pendingTimers.length; };
+
+  try {
+    const ctrl = attachDiktat(textarea, {
+      diktat_verfuegbar: true,
+      localStorageImpl: { getItem: () => '1', setItem() {} },
+      getToken: async () => 'synthetic',
+      fetchImpl: async () => ({ ok: false, status: 413, json: async () => ({ error: 'raw-secret' }) }),
+    });
+    const wrapper = textarea.parentNode;
+    const btn = wrapper.querySelector('.diktat-btn');
+
+    await ctrl.start();
+    ctrl.stop();
+    await new Promise(r => origSetTimeout(r, 20));
+
+    const toast = wrapper.querySelector('.diktat-toast');
+    assert.ok(toast, 'Fehler-Toast muss sichtbar bleiben');
+    assert.match(toast.textContent, /10 MB/);
+    assert.equal(toast.textContent.includes('raw-secret'), false, 'Rohfehler darf nie in die UI');
+    assert.equal(btn.disabled, true, 'Unavailable-Zustand darf nicht sofort von finally gelöscht werden');
+    assert.equal(btn.classList.contains('is-unavailable'), true);
+
+    pendingTimers.forEach(fn => fn());
+    assert.equal(btn.disabled, false, 'nach Ablauf des Timers wieder bedienbar');
+    assert.equal(btn.classList.contains('is-unavailable'), false);
+    ctrl.dispose();
+  } finally {
+    globalThis.setTimeout = origSetTimeout;
+    if (origNav) Object.defineProperty(globalThis, 'navigator', origNav);
+    else delete globalThis.navigator;
+    if (origMR === undefined) delete globalThis.MediaRecorder;
+    else globalThis.MediaRecorder = origMR;
+  }
 });

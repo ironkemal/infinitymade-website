@@ -1,5 +1,5 @@
 /** Local authenticated KI client. Default off; server capabilities remain authoritative. */
-import { attachDiktatToMailInputs } from './diktat.js';
+import { attachDiktatToMailInputs } from './diktat.js?v=20261203d1';
 export { attachDiktatToMailInputs };
 export const CURRENT_EINWILLIGUNG_VERSION = '2026-10-30-v1';
 const TASKS = new Set(['b2c-draft', 'b2b-draft', 'appointment-confirm-draft', 'series-rank', 'series_meta']);

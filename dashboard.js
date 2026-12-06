@@ -5,8 +5,8 @@ import { planungVerdrahten, raumFelder, sondertagGesperrt, raumAktionsTermin, mo
 import { pruefeStartprofil, zeigeStartfehler } from './module/app-start.js';
 import { createPendingGuard, setzeSpeichernText } from './module/rechnung-speichern.js?v=20261010zc';
 import { mountKiEinstellungen } from './module/ki-einstellungen.js?v=20261127kn1'; import { mountSystemstatus } from './module/systemstatus.js?v=20261124st1'; import { kanalStatusBehandler } from './module/realtime-status.js?v=20261123rt1';
-import { runMailDraftInUi, requestKiTask, makeKiUiDependencies, refreshKiControls } from './module/ki-client.js?v=20261124by1';
-import { zeigeKiRueckfrageDialog } from './module/ki-rueckfrage.js?v=20261124by1';
+import { runMailDraftInUi, requestKiTask, makeKiUiDependencies, refreshKiControls } from './module/ki-client.js?v=20261203d1';
+import { zeigeKiRueckfrageDialog } from './module/ki-rueckfrage.js?v=20261203d1';
 import { dsgvoVerdrahten } from './module/dsgvo-client.js?v=20261002';
 import { mitarbeiterAnlegen, zeigeEinrichtungscode, einrichtungscodeKnopfHtml, verdrahteEinrichtungscodeKnoepfe, mitarbeiterEntfernen } from './module/mitarbeiter-zugang.js?v=20261123hw1'; import { rechteReiterVorbereiten, standortAnlegenOeffnen } from './module/rechte-ohne-standort.js?v=20261123sp1'; import { erstCheckinAnbieten } from './module/erst-checkin.js?v=20261123ec2';
 import { DEFAULT_VORLAGE_SEEDS, fehlendeSeedZeilen, seedeVorlagen } from './module/vorlagen-seed.js?v=20260929';
@@ -38,7 +38,7 @@ import { ermittleSitzungKuerzel, kuerzelAusKatalog } from './module/heilmittel-k
 import { initAnfrageBearbeiten, oeffneAnfrageBearbeiten, ladeAnfragenDaten, zeitwunschAus } from './module/anfrage-bearbeiten.js?v=20261130ab1';
 import { initTerminModalPicker } from './module/termin-modal-picker.js?v=20261127tpk1';
 import { rendereArbeitszeitenKalender } from './module/arbeitszeiten-kalender.js?v=20261127tpk1';
-import { oeffneAnfrageNachricht } from './module/anfrage-nachricht.js?v=20261126p2';
+import { oeffneAnfrageNachricht } from './module/anfrage-nachricht.js?v=20261203d1';
 import { istBerichtOffen, frageBerichtFreigabe } from './module/abrechnung-freigabe.js?v=20260826';
 // §302-Bildschirm: ein Einstieg, eine Auswahlliste fuer alle vier Fachbereiche (archive/rapor/ABRECHNUNG_BILDSCHIRM_PLAN.md Phase 1). fmtEur kommt ab jetzt aus module/geld.js — die lokale Kopie hier ist mit dem alten Assistenten entfallen.
 import { fmtEur } from './module/geld.js?v=20260909';
@@ -47,7 +47,7 @@ import { initAbrechnungAuswahl, ladeAbrechnungAuswahl } from './module/abrechnun
 import { initAbrechnungVerlauf, ladeAbrechnungVerlauf } from './module/abrechnung-verlauf.js?v=20261126f9';
 import { initAbrechnungDetail, downloadAbrechnungFile, dasGuideVersandKlick } from './module/abrechnung-detail.js?v=20261127f8';
 import { empfaengerVorabPruefen, pruefeAntwort, renderOwnerCertExpiryBanner, openDasGuideModalController, onDasGuideModalClosed } from './module/abrechnung-empfaenger.js?v=20261201f6'; import { entschluesseleP12UndSigniere, base64ToUint8 } from './module/dta-signatur.js?v=20261126f1';
-import { renderPatientenliste, patientPasstZurSuche } from './module/patientenliste.js?v=20261201m1'; import { pruefePatientPflicht, patientKontaktFehler } from './module/patient-pflichtfelder.js?v=20261117f1'; import { dbg } from './module/debug-log.js?v=20261117f10'; import { ladeUeberblickAnsicht, fokussiereUeberblickBereich, wechsleUeberblickSegment } from './module/ueberblick-ansicht.js?v=20261201m1'; import { aktivitaetZeileHtml } from './module/aktivitaet-zeile.js?v=20261119start1'; import { rezKpiAuswerten, anfrageLeistungText } from './module/ueberblick-listen.js?v=20261201m1'; import { ladeOffeneVerordnungenPaginiert, ladeErsteErbrachteEinheiten, RX_FRISTEN_SELECT_KPI } from './module/verordnung-fristen-laden.js?v=20261201m1'; import { erstelleLaufWaechter, tagVerschiebenDatum } from './module/tageszentrale-logik.js?v=20261201m1'; import { berechneRasterScrollTop, scrollRasterSichtbar, verdrahteRasterSlot } from './module/tageszentrale-raster.js?v=20261201m1'; import { erstellePanelVerlauf } from './module/panel-verlauf.js?v=20261130zn1'; import { mountZurueckNavigation } from './module/zurueck-navigation.js?v=20261130zn1'; import { anfrageDokumentZeileHtml, oeffneAnfrageDokument } from './module/anfrage-dokument-ui.js?v=20261130an1';
+import { renderPatientenliste, patientPasstZurSuche } from './module/patientenliste.js?v=20261201m1'; import { pruefePatientPflicht, patientKontaktFehler, normalisiereTelefon } from './module/patient-pflichtfelder.js?v=20261202b1'; import { dbg } from './module/debug-log.js?v=20261117f10'; import { ladeUeberblickAnsicht, fokussiereUeberblickBereich, wechsleUeberblickSegment } from './module/ueberblick-ansicht.js?v=20261201m1'; import { aktivitaetZeileHtml } from './module/aktivitaet-zeile.js?v=20261119start1'; import { rezKpiAuswerten, anfrageLeistungText } from './module/ueberblick-listen.js?v=20261201m1'; import { ladeOffeneVerordnungenPaginiert, ladeErsteErbrachteEinheiten, RX_FRISTEN_SELECT_KPI } from './module/verordnung-fristen-laden.js?v=20261201m1'; import { erstelleLaufWaechter, tagVerschiebenDatum } from './module/tageszentrale-logik.js?v=20261201m1'; import { berechneRasterScrollTop, scrollRasterSichtbar, verdrahteRasterSlot } from './module/tageszentrale-raster.js?v=20261201m1'; import { erstellePanelVerlauf } from './module/panel-verlauf.js?v=20261130zn1'; import { mountZurueckNavigation } from './module/zurueck-navigation.js?v=20261130zn1'; import { anfrageDokumentZeileHtml, oeffneAnfrageDokument } from './module/anfrage-dokument-ui.js?v=20261130an1';
 import { verdrahteIcdDg, icdMehrAlsEinKodeJeFeld } from './module/icd-dg-verdrahtung.js?v=20261003m18';
 import { ladeStatusJePatient, oeffneStatusDialogFuer, verordnungStatusInfo } from './module/abrechnungsstatus.js?v=20261117f2';
 import { mountFussbefund, renderLegendeSettings, verdrahteFussbefundKnopf, oeffneFussbefundFuerTermin, oeffneFussbefundEintrag } from './module/fussbefund.js?v=20261201nav2';
@@ -6530,17 +6530,6 @@ async function loadLeads() {
   renderLeads();
 }
 
-function normalize_phone_js(p) {
-  if (!p) return null;
-  let c = p.replace(/[^0-9+]/g, '');
-  if (c.startsWith('+')) return c;
-  if (c.startsWith('00')) return '+' + c.slice(2);
-  if (c.startsWith('0')) return '+49' + c.slice(1);
-  if (c.length === 11 && c.startsWith('49')) return '+' + c;
-  if (c.length >= 10) return '+' + c;
-  return c;
-}
-
 function renderLeads() {
   renderPatientenliste({
     daten: () => ({ rows: leadsCache, meta: leadsMeta, statusJePatient: leadAbrStatus,
@@ -7589,7 +7578,9 @@ document.getElementById('leadSaveBtn').addEventListener('click', () => leadSaveG
     }
   }
   const email = document.getElementById('lead-email').value.trim() || null;
-  const kontaktFehler = patientKontaktFehler(plz, email);
+  const leadPhone = document.getElementById('lead-phone').value.trim() || null;
+  const leadHandy = document.getElementById('lead-handy').value.trim() || null;
+  const kontaktFehler = patientKontaktFehler(plz, email, leadPhone, leadHandy);
   if (kontaktFehler) { showToast(kontaktFehler, 'error'); return; }
   let versichertennummer = null, versichertenstatus = null;
   if (isPraxisSector(sector)) {
@@ -7628,9 +7619,9 @@ document.getElementById('leadSaveBtn').addEventListener('click', () => leadSaveG
     first_name: firstName,
     last_name: lastName,
     title: firstName + ' ' + lastName,
-    phone: document.getElementById('lead-phone').value.trim() || null,
-    handy: document.getElementById('lead-handy').value.trim() || null,
-    handy_normalized: normalize_phone_js(document.getElementById('lead-handy').value.trim()),
+    phone: leadPhone,
+    handy: leadHandy,
+    handy_normalized: normalisiereTelefon(leadHandy),
     geschlecht: normalisiereGeschlecht(document.getElementById('lead-geschlecht').value),
     email,
     street,
@@ -15578,7 +15569,7 @@ function initSchnellerfassung() {
       return;
     }
     const geburt = document.getElementById('sfGeburt')?.value || null; { const gebFehler = geburt ? pruefePatientPflicht({ geburtsdatum: geburt, praxis: false }) : null; if (gebFehler) { errorEl.textContent = gebFehler; errorEl.style.display = 'block'; document.getElementById('sfGeburt')?.focus(); return; } }   // P1-7 auch in der Schnellerfassung
-    const telefon = (document.getElementById('sfTelefon')?.value || '').trim() || null;
+    const telefon = (document.getElementById('sfTelefon')?.value || '').trim() || null; { const telFehler = patientKontaktFehler('', '', telefon); if (telFehler) { errorEl.textContent = telFehler; errorEl.style.display = 'block'; document.getElementById('sfTelefon')?.focus(); return; } }   // Befund B1 auch in der Schnellerfassung
     const geschlecht = normalisiereGeschlecht(document.getElementById('sfGeschlecht')?.value);
 
     if (!checkPlanActive()) return;

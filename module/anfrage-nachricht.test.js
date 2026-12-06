@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
-import { baueAnfrageKiAuftrag } from './anfrage-nachricht.js';
+import { baueAnfrageKiAuftrag, baueAnfrageKiKontakte, erstelleAnfrageKiEntwurf } from './anfrage-nachricht.js';
 
 test('baueAnfrageKiAuftrag enthaelt Patient, Leistung, Zeitwunsch und Anweisung', () => {
   const intent = baueAnfrageKiAuftrag({
@@ -30,4 +30,77 @@ test('booking-request.html fragt bevorzugte Wochentage statt Kalenderdatum', () 
 test('dashboard.js benennt Ablehnen in Anderer Termin um', () => {
   const js = readFileSync(new URL('../dashboard.js', import.meta.url), 'utf8');
   assert.ok(js.includes("anfragen_ablehnen: 'Anderer Termin'"));
+});
+
+test('Befund D: baueAnfrageKiKontakte liefert Name und Telefon auch ohne E-Mail für deterministisches PII-Masking', () => {
+  const nurTel = baueAnfrageKiKontakte({
+    requestId: 'req-1',
+    req: { patients: { vorname: 'Erika', nachname: 'Muster', telefon: '0170 1234567' } },
+  });
+  assert.deepEqual(nurTel, [{
+    id: 'req-1',
+    name: 'Erika Muster',
+    email: '',
+    phone: '0170 1234567',
+    notes: '',
+  }]);
+  assert.deepEqual(baueAnfrageKiKontakte({ requestId: 'req-2', req: { patients: {} } }), []);
+});
+
+test('Befund D: erstelleAnfrageKiEntwurf nutzt requestKiTask inkl. 409 KI_RUECKFRAGE-Dialog und Retry', async () => {
+  const expiresAt = Date.now() + 120000;
+  const challengeId = `${'a'.repeat(64)}.${expiresAt}`;
+  let fetchCalls = 0;
+  let dialogCalls = 0;
+  const fetchImpl = async (_url, opts) => {
+    fetchCalls++;
+    const body = JSON.parse(opts.body);
+    assert.equal(body.contacts[0].name, 'Erika Muster');
+    assert.equal(body.contacts[0].phone, '0170 1234567');
+    if (fetchCalls === 1) {
+      return {
+        ok: false,
+        status: 409,
+        json: async () => ({
+          success: false,
+          code: 'KI_RUECKFRAGE',
+          challengeId,
+          expiresAt,
+          candidates: [{ id: 'c1', text: 'Muster', type: 'NAME' }],
+        }),
+      };
+    }
+    assert.deepEqual(body.ki_confirmation, {
+      challengeId,
+      choices: [{ id: 'c1', action: 'maskieren' }],
+    });
+    return {
+      ok: true,
+      status: 200,
+      json: async () => ({ success: true, draft: { body: 'Sehr geehrte Frau Muster, wir schlagen Dienstag 10 Uhr vor.' } }),
+    };
+  };
+
+  const text = await erstelleAnfrageKiEntwurf({
+    requestId: 'req-1',
+    req: { patients: { vorname: 'Erika', nachname: 'Muster', telefon: '0170 1234567' } },
+    anweisung: 'Dienstag 10 Uhr vorschlagen',
+    currentProfile: { role: 'owner', business_name: 'Praxis Test', sector: 'podologie' },
+    apiBase: '/api/ai',
+    getToken: async () => 'synthetic-token',
+    getKiConfig: async () => ({
+      effective: true,
+      mode: 'direkt',
+      capabilities: { freeText: true, mailDraft: true, appointmentDraft: true },
+    }),
+    fetchImpl,
+    zeigeDialog: async () => {
+      dialogCalls++;
+      return { choices: [{ id: 'c1', action: 'maskieren' }] };
+    },
+  });
+
+  assert.equal(fetchCalls, 2);
+  assert.equal(dialogCalls, 1);
+  assert.match(text, /Dienstag 10 Uhr/);
 });

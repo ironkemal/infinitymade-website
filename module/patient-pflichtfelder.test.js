@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { pruefePatientPflicht } from './patient-pflichtfelder.js';
+import { pruefePatientPflicht, patientKontaktFehler, normalisiereTelefon, pruefeTelefonFormat } from './patient-pflichtfelder.js';
 
 const heute = new Date('2026-11-17T10:00:00');
 
@@ -33,6 +33,35 @@ test('Schnellerfassung prüft ein angegebenes Geburtsdatum', async () => {
   for (const [wert, sollFehler] of [['2030-01-01', true], ['1975-04-12', false], ['', false]]) {
     const errorEl = { textContent: '', style: {} };
     const ctx = { errorEl, pruefePatientPflicht, document: { getElementById: () => ({ value: wert, focus() {} }) } };
+    vm.runInNewContext(`(() => {\n${zeile}\n})()`, ctx);
+    assert.equal(!!errorEl.textContent, sollFehler, wert);
+  }
+});
+
+test('Befund B1: patientKontaktFehler prüft Telefon und Handy, normalisiereTelefon vereint Schreibweisen', () => {
+  assert.equal(patientKontaktFehler('10115', 'a@b.de', '0170 1234567', '+49 (0) 151 9876543'), null);
+  assert.equal(patientKontaktFehler('', '', '', ''), null);
+  assert.match(String(patientKontaktFehler('10115', '', 'abc', '')), /Telefonnummer/);
+  assert.match(String(patientKontaktFehler('10115', '', '0170', '')), /Telefonnummer/);
+  assert.match(String(patientKontaktFehler('10115', '', '0170+123456', '')), /Telefonnummer/);
+  assert.match(String(patientKontaktFehler('10115', '', '0170 1234567', 'ungueltig')), /Handynummer/);
+  assert.equal(pruefeTelefonFormat('+43 664 1234567'), null);
+  assert.equal(normalisiereTelefon('0170 / 123-45 67'), '+491701234567');
+  assert.equal(normalisiereTelefon('+49 (0) 170 1234567'), '+491701234567');
+  assert.equal(normalisiereTelefon('0049 (0) 30 123456'), '+4930123456');
+  assert.equal(normalisiereTelefon('   '), null);
+  assert.equal(normalisiereTelefon('---'), null);
+});
+
+test('Befund B1: Schnellerfassung prüft das Telefonformat', async () => {
+  const { readFileSync } = await import('node:fs');
+  const vm = await import('node:vm');
+  const quelle = readFileSync(new URL('../dashboard.js', import.meta.url), 'utf8');
+  const start = quelle.indexOf("    const telefon = (document.getElementById('sfTelefon')");
+  const zeile = quelle.slice(start, quelle.indexOf('\n', start));
+  for (const [wert, sollFehler] of [['abc', true], ['0170', true], ['0170 1234567', false], ['', false]]) {
+    const errorEl = { textContent: '', style: {} };
+    const ctx = { errorEl, patientKontaktFehler, document: { getElementById: () => ({ value: wert, focus() {} }) } };
     vm.runInNewContext(`(() => {\n${zeile}\n})()`, ctx);
     assert.equal(!!errorEl.textContent, sollFehler, wert);
   }

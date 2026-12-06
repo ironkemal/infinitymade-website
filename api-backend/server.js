@@ -1,4 +1,5 @@
 import { mailMitSignatur, pruefeSignatur } from './lib/mail-signatur.js';
+import { normalisiereTelefon } from './lib/telefon.js';
 // Sentry MUST be initialised before any other import so it can instrument them.
 import './instrument.js';
 import * as Sentry from '@sentry/node';
@@ -1229,7 +1230,7 @@ app.post('/api/booking/create', publicBookingLimiter, async (req, res) => {
 
     // Upsert lead into leads table
     try {
-      const normPhone = customerPhone ? customerPhone.replace(/\D/g, '') : null;
+      const normPhone = normalisiereTelefon(customerPhone);
       const email = (customerEmail || '').trim().toLowerCase();
 
       console.log('[lead upsert]', { resolvedOwnerId }); // PHI (email/phone/name) omitted — DSGVO

@@ -270,12 +270,11 @@ export function attachDiktat(textarea, options = {}) {
   async function startRecording() {
     if (isRecording || isProcessing) return;
 
-    // Einmaligen Hinweis prüfen
+    // Einmaligen DSGVO-Hinweis anzeigen — erst beim bewussten Schließen (×) als gesehen merken.
     let noticeSeen = false;
     try { noticeSeen = storage?.getItem(NOTICE_KEY) === '1'; } catch {}
     if (!noticeSeen) {
       notice.hidden = false;
-      closeNotice();
     }
 
     try {
@@ -365,10 +364,12 @@ export function attachDiktat(textarea, options = {}) {
         return;
       }
 
+      let fehlerGrund = null;
       try {
         const token = await getToken();
         if (!token) {
-          throw new Error('Nicht authentifiziert');
+          fehlerGrund = 'Keine gültige Sitzung für das Diktat vorhanden.';
+          throw new Error(fehlerGrund);
         }
 
         const res = await (options.fetchImpl || globalThis.fetch)(`${apiBase}/transkribieren`, {
@@ -384,7 +385,10 @@ export function attachDiktat(textarea, options = {}) {
         audioBlob = null; // Blob sofort freigeben
 
         if (!res.ok) {
-          throw new Error(`Fehler bei Transkription: HTTP ${res.status}`);
+          fehlerGrund = res.status === 413
+            ? 'Audiodatei zu groß (max. 10 MB / 3 Min.).'
+            : 'Diktat derzeit nicht verfügbar.';
+          throw new Error(fehlerGrund);
         }
 
         const data = await res.json();
@@ -416,16 +420,26 @@ export function attachDiktat(textarea, options = {}) {
           textarea.dispatchEvent(new Event('input', { bubbles: true }));
           textarea.dispatchEvent(new Event('change', { bubbles: true }));
         }
-      } catch (err) {
-        // Mail-Schreiben wird nicht beeinträchtigt
-        setUnavailable('Diktat derzeit nicht verfügbar');
+      } catch {
+        // Mail-Schreiben wird nicht beeinträchtigt; feste Meldung ohne Rohfehler (M4 Privacy)
+        if (!fehlerGrund) fehlerGrund = 'Diktat derzeit nicht verfügbar.';
+      } finally {
+        resetToIdle();
+      }
+
+      if (fehlerGrund) {
+        setUnavailable(fehlerGrund);
+        const toast = doc.createElement('div');
+        toast.className = 'diktat-toast';
+        toast.setAttribute('role', 'status');
+        toast.textContent = fehlerGrund;
+        wrapper.appendChild(toast);
         setTimeout(() => {
+          toast.remove();
           btn.disabled = false;
           btn.classList.remove('is-unavailable');
           btn.title = 'Diktat starten';
         }, 3000);
-      } finally {
-        resetToIdle();
       }
     };
 
