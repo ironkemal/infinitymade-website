@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8"><title>Probe Anfrage-Maske</title></head>
+<body>
+<div id="htmlModal"><div class="modal"><div id="htmlModalBody"></div><button id="htmlModalCancel">Abbrechen</button><button id="htmlModalConfirm">OK</button></div></div>
+<script type="module">
+  import { initAnfrageBearbeiten, oeffneAnfrageBearbeiten } from '/module/anfrage-bearbeiten.js?v=20261206s2';
+  const kette = { select: () => kette, eq: () => kette, neq: () => kette, or: () => kette, order: () => kette, gte: () => kette, lte: () => kette,
+    then: (ok) => ok({ data: [] }) };
+  window.approveBodies = []; window.toasts = [];
+  window.fetch = async (url, opt = {}) => {
+    const body = opt.body ? JSON.parse(opt.body) : {};
+    if (url.endsWith('/booking/termin-pruefen')) {
+      const tag = body.startIso.slice(0, 10);
+      const konflikte = tag === '2026-12-12' ? [{ grund: 'Therapeut:in ist um 15:00 belegt.', sperre: true }] : [];
+      return { ok: true, json: async () => ({ konflikte, vorschlaege: [] }) };
+    }
+    if (url.endsWith('/booking/get-slots')) return { ok: true, json: async () => ({ slots: ['10:00', '15:00'] }) };
+    if (url.endsWith('/booking-request/approve')) { window.approveBodies.push(body); return { ok: true, json: async () => ({ success: true, sessions_created: 3, sessions_total: 3, serie_ausdruecklich: true }) }; }
+    return { ok: true, json: async () => ({}) };
+  };
+  initAnfrageBearbeiten({
+    API: 'https://x/api', escapeHtml: (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])),
+    showToast: (t, k) => window.toasts.push([k, t]), supabase: { from: () => kette },
+    getSession: async () => ({ access_token: 't' }), getProfile: () => ({ id: 'owner1', owner_first_name: 'A', owner_last_name: 'B' }),
+    onFertig: () => { window.fertig = true; },
+    showHtmlModal: ({ html, afterRender, onConfirm }) => {
+      document.getElementById('htmlModalBody').innerHTML = html;
+      document.getElementById('htmlModalConfirm').onclick = () => onConfirm();
+      afterRender();
+    },
+  });
+  window.oeffne = () => oeffneAnfrageBearbeiten({
+    id: 'r1', employee_id: 'owner1', service_id: null, preferred_date: '2026-12-08', preferred_time: '15:00', verordnung_sitzungen: 3,
+    frequenz: '2x pro Woche', notizen: 'Zeit: Di, Mi, Sa · Nachmittag\nWie bald: Diese Woche', customer_name: 'Test Patient',
+  });
+  window.bereit = true;
+</script>
+</body></html>

@@ -321,6 +321,10 @@ export async function oeffneAnfrageBearbeiten(req) {
           return Number(srv?.duration_minutes || req.services?.duration_minutes) || 30;
         };
 
+        // Der Picker setzt Datum/Zeit per .value — das löst kein `change` aus. Dieser Hook wird
+        // weiter unten belegt und hält Live-Hinweis und Folgetermine aktuell.
+        let nachTerminWahl = () => {};
+
         const karte = erstelleTerminPickerKarte(host, {
           compact: true,
           initialYear: initDt?.getFullYear(),
@@ -339,6 +343,7 @@ export async function oeffneAnfrageBearbeiten(req) {
           onDateSelect: async (iso) => {
             const datumEl = /** @type {HTMLInputElement | null} */ (document.getElementById('anfDatum'));
             if (datumEl) datumEl.value = iso;
+            nachTerminWahl();
             await ladeFreieSlots(iso);
           },
           onSlotSelect: (slot, iso) => {
@@ -346,6 +351,7 @@ export async function oeffneAnfrageBearbeiten(req) {
             const zeitEl = /** @type {HTMLInputElement | null} */ (document.getElementById('anfZeit'));
             if (datumEl && iso) datumEl.value = iso;
             if (zeitEl) zeitEl.value = slot.value;
+            nachTerminWahl();
           },
         });
 
@@ -465,8 +471,11 @@ export async function oeffneAnfrageBearbeiten(req) {
           getToken: async () => (await getSession())?.access_token,
         });
         serie.vorschlagen();
+        let serieTimer;
+        const serieSpaeter = () => { clearTimeout(serieTimer); serieTimer = setTimeout(() => serie?.aktualisieren(), 250); };
+        nachTerminWahl = () => { pruefung.spaeter(); serieSpaeter(); };
         for (const id of ['anfSitzungen', 'anfDatum', 'anfZeit', 'anfEmp', 'anfLeistung']) {
-          document.getElementById(id)?.addEventListener('change', () => serie?.aktualisieren());
+          document.getElementById(id)?.addEventListener('change', serieSpaeter);
         }
 
         const { year, month } = karte.getMonth();
