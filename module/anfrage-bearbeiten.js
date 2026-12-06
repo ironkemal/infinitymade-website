@@ -38,7 +38,8 @@
  */
 'use strict';
 import { sitzungBeendet, MELDUNG_SITZUNG_BEENDET } from './api-sitzung.js?v=20261118s1';
-import { starteAnfragePruefung } from './anfrage-pruefung.js?v=20261206h1';
+import { starteAnfragePruefung } from './anfrage-pruefung.js?v=20261206s1';
+import { starteSerieAuswahl } from './anfrage-serie.js?v=20261206s1';
 import { erstelleTerminPickerKarte, heuteBerlinIso, parseDatumIso, datumIso, formatDauer } from './termin-picker-karte.js?v=20261127tpk1';
 
 /** @type {object|null} Von `initAnfrageBearbeiten` gesetzter Zugang zur Dashboard-Umgebung. */
@@ -175,6 +176,8 @@ function formularHtml(req, team, leistungen) {
           <input id="anfSitzungen" class="form-input" type="number" min="1" max="99" step="1"
                  style="width:100%" value="${sitzungen}">
         </div>
+
+        <div id="anfSerie" hidden style="padding-top:10px;border-top:1px solid var(--border)"></div>
       </div>
     </div>
 
@@ -246,6 +249,20 @@ function ergebnisMelden(json) {
   if (Array.isArray(json.warnungen) && json.warnungen.length) {
     showToast(`Termin angelegt — bitte beachten: ${json.warnungen.join(' · ')}`, 'info');
   }
+  if (json.serie_ausdruecklich) {
+    // Folgetermine kamen aus der Maske: genau melden, was angelegt wurde und was nicht.
+    const angelegt = json.sessions_created || 1;
+    const datumKurz = (/** @type {string} */ iso) => iso.slice(8, 10) + '.' + iso.slice(5, 7) + '.';
+    if (json.folge_konflikte?.length) {
+      const liste = json.folge_konflikte.map((/** @type {any} */ k) => `${datumKurz(k.date)} ${k.time} (${k.grund})`).join('; ');
+      showToast(`${angelegt} Termin(e) angelegt. Nicht angelegt: ${liste}`, 'info');
+    } else if (angelegt < (json.sessions_total || 1)) {
+      showToast(`${angelegt} von ${json.sessions_total} Terminen angelegt — die übrigen bitte später planen.`, 'info');
+    } else {
+      showToast(angelegt > 1 ? `Alle ${angelegt} Termine der Serie wurden angelegt ✓` : 'Termin bestätigt ✓', 'success');
+    }
+    return;
+  }
   if (!(json.sessions_total > 1)) { showToast('Termin bestätigt ✓', 'success'); return; }
   if (json.needs_manual_scheduling) {
     showToast(`1. Termin bestätigt ✓ — ${json.sessions_total - 1} weitere Termine bitte manuell als Serie planen (Frequenz erfordert mehrere Wochentage).`, 'info');
@@ -264,6 +281,8 @@ export async function oeffneAnfrageBearbeiten(req) {
   const { API, showHtmlModal, showToast, getSession, getProfile, onFertig } = ctx;
   const ownerId = getProfile()?.id;
   if (!ownerId || !req) return;
+  /** @type {ReturnType<typeof starteSerieAuswahl> | null} */
+  let serie = null;
 
   let stamm;
   try {
@@ -433,6 +452,23 @@ export async function oeffneAnfrageBearbeiten(req) {
         }
         pruefung.pruefen();
 
+        // Folgetermine: Vorschlag aus den Wunschtagen, abwähl-/änderbar, mit Prüfung je Zeile.
+        const wertVon = (/** @type {string} */ id) => /** @type {HTMLInputElement | null} */ (document.getElementById(id))?.value || '';
+        serie = starteSerieAuswahl({
+          host: /** @type {HTMLElement} */ (document.getElementById('anfSerie')),
+          req,
+          felder: () => ({
+            empId: wertVon('anfEmp'), datum: wertVon('anfDatum'), zeit: wertVon('anfZeit'),
+            serviceId: wertVon('anfLeistung'), dauer: gewaehlteDauer(), sitzungen: Number(wertVon('anfSitzungen')) || 1,
+          }),
+          api: API,
+          getToken: async () => (await getSession())?.access_token,
+        });
+        serie.vorschlagen();
+        for (const id of ['anfSitzungen', 'anfDatum', 'anfZeit', 'anfEmp', 'anfLeistung']) {
+          document.getElementById(id)?.addEventListener('change', () => serie?.aktualisieren());
+        }
+
         const { year, month } = karte.getMonth();
         ladeMonatsTage(year, month);
         if (initialDate) ladeFreieSlots(initialDate);
@@ -476,7 +512,7 @@ export async function oeffneAnfrageBearbeiten(req) {
           fehlerZeigen(e.message || 'Speichern fehlgeschlagen.');
         } finally {
           saveBtn.disabled = false;
-          saveBtn.textContent = 'Änderungen speichern';
+          saveBtn.textContent = 'Nur Anfrage speichern';
         }
       });
     },
@@ -501,6 +537,12 @@ export async function oeffneAnfrageBearbeiten(req) {
         employee_id: empId,
         ...aenderungenSammeln(req),
       };
+      // Gewählte Folgetermine (leer = nur der erste Termin; fehlt das Feld, gilt die Frequenz-Automatik).
+      const folge = serie?.sammle();
+      if (folge) {
+        if (folge.some(f => !/^\d{4}-\d{2}-\d{2}$/.test(f.date) || !f.time)) { fehlerZeigen('Bitte bei jedem gewählten Folgetermin Datum und Uhrzeit angeben.'); return false; }
+        koerper.folgetermine = folge;
+      }
 
       try {
         const session = await getSession();

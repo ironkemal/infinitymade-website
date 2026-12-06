@@ -34,7 +34,30 @@ export function pruefAnzeige(antwort) {
   return { art: 'hinweis', text: 'Hinweis: ' + konflikte.map(k => k.grund).join(' ') + ' Sie können trotzdem bestätigen.' };
 }
 
-const FARBE = { frei: 'var(--success)', hinweis: 'var(--warning, #b45309)', sperre: 'var(--danger)' };
+export const FARBE = { frei: 'var(--success)', hinweis: 'var(--warning, #b45309)', sperre: 'var(--danger)' };
+
+/**
+ * Prüft einen Zeitpunkt über /booking/termin-pruefen. null = nichts prüfbar oder Prüfung fehlgeschlagen.
+ * @param {{ api: string, getToken: () => Promise<string | null | undefined>, fetchFn?: typeof fetch }} d
+ * @param {{ empId: string, datum: string, zeit: string, serviceId: string, dauer: number }} f
+ * @returns {Promise<{ art: 'frei' | 'hinweis' | 'sperre', text: string } | null>}
+ */
+export async function pruefeZeitpunkt({ api, getToken, fetchFn = fetch }, f) {
+  const startIso = berlinZuIso(f.datum, f.zeit);
+  if (!f.empId || !startIso) return null;
+  try {
+    const token = await getToken();
+    const r = await fetchFn(`${api}/booking/termin-pruefen`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ empId: f.empId, startIso, dauer: f.dauer, serviceIds: f.serviceId ? [f.serviceId] : [] }),
+    });
+    if (!r.ok) return null;
+    return pruefAnzeige(await r.json());
+  } catch {
+    return null;
+  }
+}
 
 /**
  * Hängt die Prüfung an die Felder der Maske. Gibt `pruefen` zurück (sofort aufrufbar).
@@ -47,25 +70,12 @@ export function starteAnfragePruefung({ host, felder, api, getToken, fetchFn = f
   let timer;
   async function pruefen() {
     const nr = ++lauf;
-    const f = felder();
-    const startIso = berlinZuIso(f.datum, f.zeit);
-    if (!f.empId || !startIso) { host.textContent = ''; host.hidden = true; return; }
-    try {
-      const token = await getToken();
-      const r = await fetchFn(`${api}/booking/termin-pruefen`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-        body: JSON.stringify({ empId: f.empId, startIso, dauer: f.dauer, serviceIds: f.serviceId ? [f.serviceId] : [] }),
-      });
-      if (nr !== lauf) return;               // veraltete Antwort
-      if (!r.ok) { host.textContent = ''; host.hidden = true; return; }
-      const a = pruefAnzeige(await r.json());
-      host.textContent = a.text;
-      host.style.color = FARBE[a.art];
-      host.hidden = false;
-    } catch {
-      if (nr === lauf) { host.textContent = ''; host.hidden = true; }
-    }
+    const a = await pruefeZeitpunkt({ api, getToken, fetchFn }, felder());
+    if (nr !== lauf) return;               // veraltete Antwort
+    if (!a) { host.textContent = ''; host.hidden = true; return; }
+    host.textContent = a.text;
+    host.style.color = FARBE[a.art];
+    host.hidden = false;
   }
   const spaeter = () => { clearTimeout(timer); timer = setTimeout(pruefen, wartezeit); };
   return { pruefen, spaeter };

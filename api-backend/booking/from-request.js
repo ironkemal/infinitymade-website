@@ -165,7 +165,39 @@ export function createBookingsFromRequestFactory({
     let extraConflicts = 0;
     let needsManualScheduling = false;
     const sessionsTotal = bookReq.verordnung_sitzungen || 1;
-    if (sessionsTotal > 1 && bookReq.preferred_date && bookReq.preferred_time) {
+    /** @type {{ date: string, time: string, grund: string }[]} */
+    const folgeKonflikte = [];
+    // Ausdrückliche Folgetermine aus der Bestätigungsmaske (Vorschlag aus den Wunschtagen, von der
+    // Praxis angepasst). Gilt statt der Frequenz-Automatik — auch eine leere Liste: dann nur der erste Termin.
+    const explizit = Boolean(options.commit) && Array.isArray(bookReq.folgetermine);
+    if (explizit) {
+      const geplant = [[Date.parse(startTime), Date.parse(endUTC)]];
+      for (const f of bookReq.folgetermine) {
+        try {
+          const von = berlinLocalToUTC(f.date, f.time).getTime();
+          const bis = von + duration * 60000;
+          if (geplant.some(([a, b]) => von < b && bis > a)) {
+            extraConflicts++; folgeKonflikte.push({ date: f.date, time: f.time, grund: 'Überschneidet sich mit einem anderen Termin dieser Serie.' });
+            continue;
+          }
+          const pruefung = await wunschPruefen(ownerId, empId, f.date, f.time, duration, bookReq.service_id, leistungStandort);
+          if (!pruefung.frei) {
+            extraConflicts++; folgeKonflikte.push({ date: f.date, time: f.time, grund: pruefung.grund || 'Termin ist nicht frei.' });
+            continue;
+          }
+          for (const w of pruefung.warnungen) if (!warnungen.includes(w)) warnungen.push(w);
+          const st = new Date(von).toISOString();
+          const { data: extra, error: extraErr } = await insertBooking({
+            user_id: empId, owner_id: ownerId, service_id: bookReq.service_id || null,
+            customer_name: patName, start_time: st, end_time: new Date(bis).toISOString(), status: 'confirmed',
+          });
+          if (extraErr) { extraConflicts++; folgeKonflikte.push({ date: f.date, time: f.time, grund: 'Termin konnte nicht angelegt werden.' }); continue; }
+          extraCreated++; alleIds.push(extra.id); geplant.push([von, bis]);
+        } catch {
+          extraConflicts++; folgeKonflikte.push({ date: f.date, time: f.time, grund: 'Termin konnte nicht geprüft werden.' });
+        }
+      }
+    } else if (sessionsTotal > 1 && bookReq.preferred_date && bookReq.preferred_time) {
       // Das Anfrageformular speichert die Frequenz aus FREQUENZ_OPTIONS („1x pro Woche"),
       // ältere Anfragen „1x/Woche" — beide meinen dasselbe. Vorher wurde aus
       // „1x pro Woche" mit 6 Sitzungen nur 1 Termin (canli-test 21.10.2026).
@@ -208,6 +240,8 @@ export function createBookingsFromRequestFactory({
       sessions_conflicts: extraConflicts,
       needs_manual_scheduling: needsManualScheduling,
       ...(warnungen.length ? { warnungen } : {}),
+      ...(folgeKonflikte.length ? { folge_konflikte: folgeKonflikte } : {}),
+      ...(explizit ? { serie_ausdruecklich: true } : {}),
     };
     return options.commit ? options.commit(plannedRows, result) : result;
   };

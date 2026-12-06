@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8"><title>Probe Anfrage-Serie</title></head>
+<body>
+<div id="anfSerie" hidden></div>
+<script type="module">
+  import { starteSerieAuswahl } from '/module/anfrage-serie.js?v=20261206s1';
+  // Serverprüfung ersetzen: 09.12. nur Hinweis (Zertifikat), 12.12. Sperre (belegt), sonst frei.
+  window.fetch = async (url, opt) => {
+    const startIso = JSON.parse(opt.body).startIso;
+    const tag = startIso.slice(0, 10);
+    const konflikte = tag === '2026-12-09' ? [{ grund: 'Zertifikatsnachweis fehlt (MLD).', sperre: false }]
+      : tag === '2026-12-12' ? [{ grund: 'Therapeut:in ist um 15:00 belegt.', sperre: true }] : [];
+    return { ok: true, json: async () => ({ konflikte, vorschlaege: [] }) };
+  };
+  window.felder = { empId: 'e1', datum: '2026-12-08', zeit: '15:00', serviceId: 's1', dauer: 45, sitzungen: 3 };
+  window.starte = (frequenz) => {
+    window.serie = starteSerieAuswahl({
+      host: document.getElementById('anfSerie'),
+      req: { notizen: 'Zeit: Di, Mi, Sa · Nachmittag\nWie bald: Diese / nächste Woche', frequenz },
+      felder: () => window.felder, api: 'https://x/api', getToken: async () => 't',
+    });
+    window.serie.vorschlagen();
+  };
+  window.bereit = true;
+</script>
+</body></html>

@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 import { createBookingsFromRequestFactory } from './from-request.js';
 import { raumBuchungsFehler } from '../lib/raum-automatik.js';
+import { folgeterminePruefen } from './folgetermine.js';
 
 const source = fs.readFileSync(new URL('../server.js', import.meta.url), 'utf8');
 const start = source.indexOf("app.post('/api/booking-request/approve'");
@@ -37,10 +38,10 @@ function fixture(rpcResult, opts = {}) {
   vm.runInNewContext(code, {
     app: { post: (/** @type {any} */ _path, /** @type {any} */ _auth, /** @type {any} */ _limiter, /** @type {any} */ fn) => { handler = fn; } }, requireAuthAI: () => {}, bookingRequestApprovalLimiter: () => {},
     supabase, gehoertZurPraxis: async () => true, anfrageKorrekturenPruefen: async () => ({ aenderungen: {} }),
-    createBookingsFromRequest, leadAusAnfrage: async () => 'lead-qa', leadAlsGebuchtMarkieren: async () => {}, raumBuchungsFehler, console: { error: () => {} },
+    createBookingsFromRequest, folgeterminePruefen, leadAusAnfrage: async () => 'lead-qa', leadAlsGebuchtMarkieren: async () => {}, raumBuchungsFehler, console: { error: () => {} },
   });
   const res = { statusCode: 200, body: /** @type {any} */ (undefined), status(/** @type {number} */ n) { this.statusCode = n; return this; }, json(/** @type {any} */ body) { this.body = body; return this; } };
-  return { writes, rpcCalls, res, run: () => handler({ auth: { userId: 'owner' }, body: { request_id: 'request', owner_id: 'owner' } }, res) };
+  return { writes, rpcCalls, res, run: (/** @type {any} */ extra = {}) => handler({ auth: { userId: 'owner' }, body: { request_id: 'request', owner_id: 'owner', ...extra } }, res) };
 }
 
 for (const errorCode of ['PGRST202', '42883']) {
@@ -91,4 +92,18 @@ test('deaktivierter Therapeut (Person nicht verfügbar): 400 statt 500', async (
   await f.run();
   assert.equal(f.res.statusCode, 400);
   assert.match(f.res.body.error, /nicht aktiv/);
+});
+
+test('ungültige Folgetermine: 400 ohne Datenbankzugriff', async () => {
+  const f = fixture({ data: { booking_id: 'b', booking_ids: ['b'] } });
+  await f.run({ folgetermine: [{ date: '2026-02-30', time: '10:00' }] });
+  assert.equal(f.res.statusCode, 400); assert.equal(f.rpcCalls.length, 0);
+});
+
+test('gültige Folgetermine gehen als Terminzeilen in den atomaren Commit', async () => {
+  const f = fixture({ data: { booking_id: 'b1', booking_ids: ['b1', 'b2', 'b3'] } },
+    { getAvailableSlots: async () => ({ slots: ['10:00'] }) });
+  await f.run({ folgetermine: [{ date: '2026-11-03', time: '10:00' }, { date: '2026-11-08', time: '10:00' }] });
+  assert.equal(f.rpcCalls.length, 1);
+  assert.equal(f.rpcCalls[0].args.p_bookings.length, 3);
 });

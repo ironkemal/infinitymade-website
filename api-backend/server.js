@@ -16,6 +16,7 @@ import { createAiRouter } from './ai/router.js';
 import billingAbrechnungRouter from './billing/api/abrechnung.routes.js';
 import billingMahnwesenRouter from './billing/api/mahnwesen.routes.js';
 import { createBookingsFromRequestFactory } from './booking/from-request.js';
+import { folgeterminePruefen } from './booking/folgetermine.js';
 import { leadAusAnfrage, findeLeadNachNameGeburt, leadAlsGebuchtMarkieren } from './booking/lead-aus-anfrage.js';
 import { cancelRequestBookings } from './booking/cancel-request.js';
 import { requestToken, tokenMatches, toPublicStatus } from './booking/status.js';
@@ -4533,7 +4534,10 @@ app.post('/api/booking-request/approve', requireAuthAI, bookingRequestApprovalLi
     // Ab hier gilt der korrigierte Stand: er geht in die Terminanlage UND in die
     // Bestaetigungsmail. Wuerde die Mail weiter aus bookReq lesen, bekaeme der Patient
     // seinen alten Wunschtermin bestaetigt, waehrend im Kalender der korrigierte steht.
-    const anfrage = { ...bookReq, ...aenderungen, employee_id: empId };
+    // Folgetermine aus der Maske (optional). Fehlt das Feld, gilt die Frequenz-Automatik wie bisher.
+    const folge = folgeterminePruefen(req.body?.folgetermine);
+    if (folge.fehler) return res.status(400).json({ error: folge.fehler });
+    const anfrage = { ...bookReq, ...aenderungen, employee_id: empId, ...(folge.liste ? { folgetermine: folge.liste } : {}) };
 
     // Anfragen aus dem Widget kommen ohne Datum (nur Wochentage/Tageszeit). Ohne festgelegten
     // Termin wuerde createBookingsFromRequest den Termin auf „jetzt" legen.

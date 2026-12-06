@@ -366,3 +366,73 @@ test('Leistung ohne Standort: keine business_id in der Terminzeile', async () =>
   await create(baseRequest, 'owner-1', 'emp-1', 'Erika Muster');
   assert.equal('business_id' in sb.inserts[0], false);
 });
+
+// ── Ausdrückliche Folgetermine aus der Bestätigungsmaske ──
+/** @param {any[]} konflikteFuer */
+const mitFolge = (konflikteFuer = []) => {
+  const sb = fakeSupabase();
+  const create = createBookingsFromRequestFactory({
+    supabase: sb, berlinLocalToUTC, generateRecurringDates, getAvailableSlots: allSlotsFree,
+    konfliktePruefen: async (_o, _e, d) => konflikteFuer.filter(k => k.date === d),
+  });
+  return { sb, create };
+};
+const serie = { ...baseRequest, verordnung_sitzungen: 3, frequenz: '2x pro Woche' };
+
+test('Folgetermine: genau die gewählten Termine werden angelegt, Frequenz-Automatik ruht', async () => {
+  const { sb, create } = mitFolge();
+  const r = await create({ ...serie, folgetermine: [{ date: '2026-09-02', time: '10:00' }, { date: '2026-09-08', time: '10:00' }] }, 'o', 'e', 'P', { commit: commitOk });
+  assert.equal(r.sessions_created, 3);
+  assert.equal(r.needs_manual_scheduling, false);
+  assert.equal(r.serie_ausdruecklich, true);
+  assert.deepEqual(r.rows.map((/** @type {any} */ x) => x.start_time.slice(0, 10)), ['2026-09-01', '2026-09-02', '2026-09-08']);
+  assert.equal(sb.inserts.length, 0);   // nur über commit, nie direkt
+});
+
+test('Folgetermine: leere Liste legt nur den ersten Termin an (keine Automatik)', async () => {
+  const { create } = mitFolge();
+  const r = await create({ ...serie, frequenz: '1x pro Woche', folgetermine: [] }, 'o', 'e', 'P', { commit: commitOk });
+  assert.equal(r.sessions_created, 1);
+  assert.equal(r.sessions_conflicts, 0);
+});
+
+test('Folgetermine: harter Konflikt überspringt nur diesen Termin und nennt den Grund', async () => {
+  const { create } = mitFolge([{ date: '2026-09-02', grund: 'Therapeut:in ist um 10:00 belegt.', sperre: true }]);
+  // Slot-Filter meldet 2.9. als nicht frei, damit die Konfliktprüfung greift
+  const sb = fakeSupabase();
+  const c2 = createBookingsFromRequestFactory({
+    supabase: sb, berlinLocalToUTC, generateRecurringDates,
+    getAvailableSlots: async (/** @type {string} */ _e, /** @type {string} */ d) => (d === '2026-09-02' ? { slots: [] } : { slots: ['10:00'] }),
+    konfliktePruefen: async (_o, _e, d) => (d === '2026-09-02' ? [{ grund: 'Therapeut:in ist um 10:00 belegt.', sperre: true }] : []),
+  });
+  const r = await c2({ ...serie, folgetermine: [{ date: '2026-09-02', time: '10:00' }, { date: '2026-09-08', time: '10:00' }] }, 'o', 'e', 'P', { commit: commitOk });
+  assert.equal(r.sessions_created, 2);
+  assert.equal(r.sessions_conflicts, 1);
+  assert.deepEqual(r.folge_konflikte, [{ date: '2026-09-02', time: '10:00', grund: 'Therapeut:in ist um 10:00 belegt.' }]);
+  void create;
+});
+
+test('Folgetermine: Überschneidung zweier Folgetermine am selben Tag wird abgefangen', async () => {
+  const { create } = mitFolge();
+  const r = await create({ ...serie, folgetermine: [{ date: '2026-09-01', time: '10:15' }, { date: '2026-09-02', time: '10:00' }] }, 'o', 'e', 'P', { commit: commitOk });
+  assert.equal(r.sessions_created, 2);
+  assert.match(r.folge_konflikte[0].grund, /Überschneidet/);
+});
+
+test('Folgetermine: gleiche Warnung (Zertifikat) erscheint nur einmal', async () => {
+  const sb = fakeSupabase();
+  const create = createBookingsFromRequestFactory({
+    supabase: sb, berlinLocalToUTC, generateRecurringDates, getAvailableSlots: keineSlots,
+    konfliktePruefen: async () => [{ grund: 'Zertifikatsnachweis fehlt (MLD).', sperre: false }],
+  });
+  const r = await create({ ...serie, folgetermine: [{ date: '2026-09-02', time: '10:00' }, { date: '2026-09-08', time: '10:00' }] }, 'o', 'e', 'P', { commit: commitOk });
+  assert.equal(r.sessions_created, 3);
+  assert.deepEqual(r.warnungen, ['Zertifikatsnachweis fehlt (MLD).']);
+});
+
+test('ohne commit werden Folgetermine ignoriert (Widget/Auto bleibt unverändert)', async () => {
+  const { sb, create } = mitFolge();
+  const r = await create({ ...serie, frequenz: '1x pro Woche', folgetermine: [{ date: '2026-09-05', time: '10:00' }] }, 'o', 'e', 'P');
+  assert.equal(r.serie_ausdruecklich, undefined);
+  assert.equal(sb.inserts.length, 3);   // Frequenz-Automatik: 1x pro Woche
+});
