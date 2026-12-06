@@ -49,6 +49,10 @@ test('Befund B1: patientKontaktFehler prüft Telefon und Handy, normalisiereTele
   assert.equal(normalisiereTelefon('0170 / 123-45 67'), '+491701234567');
   assert.equal(normalisiereTelefon('+49 (0) 170 1234567'), '+491701234567');
   assert.equal(normalisiereTelefon('0049 (0) 30 123456'), '+4930123456');
+  assert.equal(normalisiereTelefon('+44 (0)20 7946 0000'), '+442079460000');
+  assert.equal(normalisiereTelefon('+43 (0) 660 1234567'), '+436601234567');
+  assert.equal(normalisiereTelefon('+39 06 1234567'), '+39061234567');
+  assert.equal(normalisiereTelefon('(0)170 1234567'), '+491701234567');
   assert.equal(normalisiereTelefon('   '), null);
   assert.equal(normalisiereTelefon('---'), null);
 });

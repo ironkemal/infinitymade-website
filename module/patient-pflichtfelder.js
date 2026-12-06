@@ -40,7 +40,11 @@ export function normalisiereTelefon(p) {
   if (!trimmed) return null;
 
   const hasPlus = trimmed.startsWith('+');
-  const digits = trimmed.replace(/[^0-9]/g, '');
+  const rohZiffern = trimmed.replace(/[^0-9]/g, '');
+  // „(0)“ in Klammern ist die optionale Verkehrsnull hinter einer Landesvorwahl (+44 (0)20, +43 (0) 660, +49 (0)170)
+  // und gehört nicht zur Nummer. Nur bei internationaler Schreibweise entfernen; national bleibt die 0 die Vorwahl-Null.
+  const international = hasPlus || rohZiffern.startsWith('00');
+  const digits = (international ? trimmed.replace(/\(\s*0\s*\)/g, '') : trimmed).replace(/[^0-9]/g, '');
   if (!digits) return null;
 
   if (hasPlus) {
