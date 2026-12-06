@@ -39,7 +39,7 @@ import { ermittleSitzungKuerzel, kuerzelAusKatalog } from './module/heilmittel-k
 import { initAnfrageBearbeiten, oeffneAnfrageBearbeiten, ladeAnfragenDaten, zeitwunschAus } from './module/anfrage-bearbeiten.js?v=20261206t3';
 import { initTerminModalPicker } from './module/termin-modal-picker.js?v=20261127tpk1';
 import { rendereArbeitszeitenKalender } from './module/arbeitszeiten-kalender.js?v=20261127tpk1';
-import { oeffneAnfrageNachricht } from './module/anfrage-nachricht.js?v=20261206k1';
+import { oeffneAnfrageNachricht, ergaenzeAblehnenKi } from './module/anfrage-nachricht.js?v=20261206k1';
 import { istBerichtOffen, frageBerichtFreigabe } from './module/abrechnung-freigabe.js?v=20260826';
 // §302-Bildschirm: ein Einstieg, eine Auswahlliste fuer alle vier Fachbereiche (archive/rapor/ABRECHNUNG_BILDSCHIRM_PLAN.md Phase 1). fmtEur kommt ab jetzt aus module/geld.js — die lokale Kopie hier ist mit dem alten Assistenten entfallen.
 import { fmtEur } from './module/geld.js?v=20260909';
@@ -16995,7 +16995,7 @@ async function declineAnfrage(requestId) {
         </div>`
         : `<p style="margin-top:14px;font-size:12px;color:var(--text-sub)">${tl.anfragen_alt_keine_mail}</p>`}
     `,
-    afterRender: () => {
+    afterRender: () => { ergaenzeAblehnenKi({ req, API, supabase, currentProfile, showToast });
       const cb = document.getElementById('altAnbietenCb');
       const wrap = document.getElementById('altSlotsWrap');
       const list = document.getElementById('altSlotsList');

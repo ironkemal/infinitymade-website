@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
-import { baueAnfrageKiAuftrag, baueAnfrageKiKontakte, erstelleAnfrageKiEntwurf } from './anfrage-nachricht.js';
+import { baueAnfrageKiAuftrag, baueAnfrageKiKontakte, erstelleAnfrageKiEntwurf, baueGrundAnweisung } from './anfrage-nachricht.js';
 
 test('baueAnfrageKiAuftrag enthaelt Patient, Leistung, Zeitwunsch und Anweisung', () => {
   const intent = baueAnfrageKiAuftrag({
@@ -185,4 +185,26 @@ test('Prüfansicht warnt (ohne zu sperren) vor Zeiten, die nicht aus geprüften 
   const speichern = confirm.indexOf('/booking-request/message');
   assert.ok(warnPos > 0 && pruefReturn > warnPos && pruefReturn < speichern, 'Warnung steht in Schritt 1 vor dem Speichern, kein Abbruch vor return');
   assert.ok(!/unbekannt\.length\)\s*return false/.test(confirm), 'Warnung darf das Senden nicht blockieren');
+});
+
+test('Ablehnen-Grund: Anweisung verlangt kurzen höflichen Grund ohne Gesundheitsangaben und ohne Termine', () => {
+  const a = baueGrundAnweisung('  Therapeutin im Urlaub ');
+  assert.match(a, /Stichwort: Therapeutin im Urlaub$/);
+  assert.match(a, /Keine Gesundheitsangaben/);
+  assert.match(a, /keine Termine nennen/);
+});
+
+test('Ablehnen-Dialog in dashboard.js ruft ergaenzeAblehnenKi auf, ohne dass dashboard.js wächst', () => {
+  const js = readFileSync(new URL('../dashboard.js', import.meta.url), 'utf8');
+  const decline = js.slice(js.indexOf('async function declineAnfrage'), js.indexOf('function initAnfragenPanel'));
+  assert.match(decline, /afterRender: \(\) => \{ ergaenzeAblehnenKi\(\{ req, API, supabase, currentProfile, showToast \}\);/);
+  assert.match(js, /import \{ oeffneAnfrageNachricht, ergaenzeAblehnenKi \} from '\.\/module\/anfrage-nachricht\.js\?v=/);
+});
+
+test('Ablehnen-Grund: KI-Aufruf mit leerer Slot-Liste (keine erfundenen Termine) und Zeichenlimit', () => {
+  const js = readFileSync(new URL('./anfrage-nachricht.js', import.meta.url), 'utf8');
+  const fn = js.slice(js.indexOf('export function ergaenzeAblehnenKi'));
+  assert.match(fn, /slots: \[\],/);
+  assert.match(fn, /text\.slice\(0, 400\)/);
+  assert.match(fn, /Stichwort eintragen/);
 });

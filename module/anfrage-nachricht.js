@@ -301,3 +301,61 @@ export function oeffneAnfrageNachricht({
     },
   });
 }
+
+/**
+ * Auftrag für den Ablehnungsgrund (rein, testbar): aus einem Stichwort ein kurzer, höflicher Satz.
+ * Der Server setzt den Grund in die Absage- bzw. Gegenangebot-Mail ein ("Grund: …"), darum nur
+ * Fließtext, keine Anrede und keine Gesundheitsangaben.
+ */
+export function baueGrundAnweisung(stichwort) {
+  return `Formuliere aus diesem Stichwort einen kurzen, höflichen Grund (ein bis zwei Sätze), warum der Wunschtermin nicht möglich ist. Keine Gesundheitsangaben zu Personen nennen, keine Termine nennen. Stichwort: ${String(stichwort || '').trim()}`;
+}
+
+/**
+ * Ergänzt den Ablehnen-Dialog („Anderer Termin“) um eine KI-Hilfe für das Freitextfeld „Grund“.
+ * Die KI formuliert nur den Text; Absage/Gegenangebot und Versand laufen unverändert über den Dialog.
+ */
+export function ergaenzeAblehnenKi({ req, API, supabase, currentProfile, showToast }) {
+  const feld = document.getElementById('declineReasonInput');
+  if (!feld || document.getElementById('declineKiBtn')) return;
+  const zeile = document.createElement('div');
+  zeile.style.cssText = 'display:flex;align-items:center;gap:8px;margin-top:6px;flex-wrap:wrap';
+  zeile.innerHTML = '<button type="button" id="declineKiBtn" class="btn-ghost btn-sm" style="font-size:11px;padding:3px 8px">✨ Grund mit KI formulieren</button>'
+    + '<span id="declineKiHinweis" style="font-size:12px;color:var(--text-muted)"></span>';
+  feld.insertAdjacentElement('afterend', zeile);
+  const btn = zeile.querySelector('#declineKiBtn');
+  const hinweis = zeile.querySelector('#declineKiHinweis');
+  const meldung = (text, fehler = false) => {
+    hinweis.textContent = text;
+    hinweis.style.color = fehler ? 'var(--danger, #b91c1c)' : 'var(--text-muted)';
+  };
+  btn.addEventListener('click', async () => {
+    const stichwort = feld.value.trim();
+    if (!stichwort) { showToast('Bitte zuerst ein Stichwort eintragen, z. B. „Therapeutin im Urlaub“.', 'info'); return; }
+    const guard = createKiSourceGuard([feld]);
+    btn.disabled = true;
+    meldung('Entwurf läuft…');
+    try {
+      const text = await erstelleAnfrageKiEntwurf({
+        requestId: req?.id,
+        req,
+        anweisung: baueGrundAnweisung(stichwort),
+        slots: [],
+        currentProfile,
+        apiBase: `${API}/ai`,
+        getToken: async () => (await supabase.auth.getSession())?.data?.session?.access_token || null,
+        isSourceEdited: guard.isSourceEdited,
+      });
+      if (text) { feld.value = text.slice(0, 400); meldung('Vorschlag eingefügt — bitte prüfen, bevor Sie senden.'); }
+      else meldung('KI hat keinen Vorschlag geliefert.', true);
+    } catch (e) {
+      if (e?.canceled) meldung('Abgebrochen.');
+      else if (e?.code === 'AI_MODE_AUS' || e?.code === 'AI_MAIL_NOT_READY') meldung('KI ist aktuell nicht aktiv (Einstellungen → KI-Assistent).', true);
+      else if (e?.kiClientError === true && typeof e.message === 'string') meldung(e.message, true);
+      else meldung('KI-Vorschlag konnte nicht erstellt werden.', true);
+    } finally {
+      guard.dispose();
+      btn.disabled = false;
+    }
+  });
+}
