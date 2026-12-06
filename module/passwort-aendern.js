@@ -5,7 +5,7 @@
 // Kenntnis des alten ändern und das Konto dauerhaft übernehmen. Jetzt wird das aktuelle Passwort
 // vorher über einen eigenen, nicht gespeicherten Client geprüft (die laufende Sitzung bleibt
 // unberührt, kein SIGNED_IN-Ereignis). Der Server-Schalter bleibt als eigene Empfehlung offen.
-import { pruefePasswort } from './passwort-regel.js';
+import { pruefePasswort } from './passwort-regel.js?v=20261006';
 
 /**
  * @param {{ auth: any, pruefeAktuell: (pw: string) => Promise<{ error?: any }>, rolle?: string | null,
