@@ -101,5 +101,11 @@ test('nachOber: Obergruppen in Reihenfolge, ohne Obergruppe ohne Überschrift', 
 test('Abschnitte ohne ID haben jetzt eine (Mitarbeiter-Regel hängt daran)', () => {
   const html = readFileSync(new URL('../dashboard.html', import.meta.url), 'utf8');
   for (const id of ['settingsPasswortSection', 'settingsGoogleSection', 'settingsPaketSection']) assert.equal(html.split(`id="${id}"`).length - 1, 1, id);
-  assert.ok(html.slice(html.indexOf('id="settingsPasswortSection"')).indexOf('id="setPw"') < 400, 'setPw im Passwort-Abschnitt');
+  // C1 (06.12.2026): Der Abschnitt hat jetzt zwei Felder; beide müssen INNERHALB des Passwort-Abschnitts liegen
+  // (vor dem nächsten Abschnitt), nicht nur nahe am Anfang.
+  const von = html.indexOf('id="settingsPasswortSection"');
+  const bis = html.indexOf('id="settingsKioskPinSection"');
+  assert.ok(von > 0 && bis > von, 'Abschnittsgrenzen');
+  const abschnitt = html.slice(von, bis);
+  for (const id of ['setPwCurrent', 'setPw', 'pwChangeBtn']) assert.equal(abschnitt.split(`id="${id}"`).length - 1, 1, `${id} im Passwort-Abschnitt`);
 });

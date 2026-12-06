@@ -26,6 +26,7 @@ import { verdrahteRezeptPatientenfeld, ladePatientenCache } from './module/rezep
 import { heuteAktualisieren } from './module/termin-heute.js?v=20261004m113';
 import { wireAboButtons } from './module/subscription-ui.js?v=20260914';
 import { emit, on } from './module/signal.js?v=20260813';
+import { verdrahtePasswortAendern } from './module/passwort-aendern.js?v=20261206pw1';
 import { podoArztHinweise } from './module/podo-arztangaben.js?v=20261010zc'; import { icdSpeicherHinweise } from './module/verordnung-speichern-hinweise.js?v=20261021f'; import { aktualisiereArztSperreBanner, installiereArztSperreBanner } from './module/arztangaben-banner.js?v=20261010zd'; import { minPasswortLaenge } from './module/passwort-regel.js?v=20261006';
 import { zeigeTerminFehler as terminFehler, loescheTerminFehler, verdrahteTerminFehler } from './module/termin-fehler.js?v=20261201m1'; import { mountAutoAnnahme } from './module/anfragen-auto-annahme.js?v=20261201m1';
 import { attachKvnrPruefung } from './module/kvnr.js?v=20260814';
@@ -11220,14 +11221,8 @@ document.getElementById('tiSaveBtn')?.addEventListener('click', async () => {
   showToast('TI-Daten gespeichert ✓');
 });
 
-document.getElementById('pwChangeBtn').addEventListener('click', async () => {
-  const pw = document.getElementById('setPw').value;
-  if (pw.length < minPasswortLaenge(currentProfile?.role)) { showToast(t('err_generic'), 'error'); return; }
-  const { error } = await supabase.auth.updateUser({ password: pw });
-  if (error) { showToast(t('err_generic'), 'error'); return; }
-  document.getElementById('setPw').value = '';
-  showToast(t('pw_changed'));
-});
+verdrahtePasswortAendern({ supabase, getEmail: () => currentSession.user.email, getRolle: () => currentProfile?.role, showToast,
+  erzeugePruefClient: () => createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false, storageKey: 'praxura-pw-pruefung' } }) });
 
 wireAboButtons({ istKutu: IST_KUTU, portalRedirect: _doStripePortalRedirect });
 

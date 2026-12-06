@@ -2746,8 +2746,12 @@
                 <div class="settings-section-title" data-i18n="set_password">Passwort</div>
                 <div class="settings-section-body">
                   <div class="form-group">
-                    <label class="form-label" data-i18n="set_new_pw">Neues Passwort</label>
-                    <input class="form-input" id="setPw" type="password" minlength="8" />
+                    <label class="form-label" for="setPwCurrent">Aktuelles Passwort</label>
+                    <input class="form-input" id="setPwCurrent" type="password" autocomplete="current-password" />
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label" for="setPw" data-i18n="set_new_pw">Neues Passwort</label>
+                    <input class="form-input" id="setPw" type="password" minlength="8" autocomplete="new-password" />
                   </div>
                   <button class="btn-primary" id="pwChangeBtn" data-i18n="set_change">Passwort ändern</button>
                 </div>
@@ -6190,7 +6194,7 @@
     </div>
   </div>
 
-  <script type="module" src="dashboard.js?v=20261206rechnungnetto1"></script>
+  <script type="module" src="dashboard.js?v=20261206pw2"></script>
 </body>
 
 </html>
