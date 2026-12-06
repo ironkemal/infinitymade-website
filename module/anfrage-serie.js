@@ -5,8 +5,8 @@
  */
 'use strict';
 
-import { schlageFolgetermine, wunschTageAus, proWocheAus } from './serien-vorschlag.js?v=20261206s1';
-import { pruefeZeitpunkt, FARBE } from './anfrage-pruefung.js?v=20261206s1';
+import { schlageFolgetermine, wunschTageAus, proWocheAus, tageszeitAus, zeitwunschHinweis } from './serien-vorschlag.js?v=20261206t1';
+import { pruefeZeitpunkt, FARBE } from './anfrage-pruefung.js?v=20261206t1';
 
 const TAGE = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
 export const wochentagKurz = (/** @type {string} */ iso) => TAGE[new Date(iso + 'T12:00:00Z').getUTCDay()];
@@ -20,6 +20,7 @@ const plusTage = (/** @type {string} */ iso, /** @type {number} */ n) => new Dat
 export function starteSerieAuswahl({ host, req, felder, api, getToken, fetchFn = fetch }) {
   const wunschTage = wunschTageAus(req.notizen);
   const proWoche = proWocheAus(req.frequenz);
+  const wunschZeit = tageszeitAus(req.notizen);
   let bearbeitet = false;
   const el = (/** @type {string} */ tag, /** @type {Record<string, any>} */ eig = {}, /** @type {(Node|string)[]} */ kinder = []) => {
     const e = Object.assign(document.createElement(tag), eig);
@@ -58,6 +59,9 @@ export function starteSerieAuswahl({ host, req, felder, api, getToken, fetchFn =
     const f = felder();
     const a = await pruefeZeitpunkt({ api, getToken, fetchFn }, { ...f, datum, zeit: wert(z, 'anf-serie-zeit') });
     if (laeufe.get(z) !== nr) return;
+    const abweichung = zeitwunschHinweis(wert(z, 'anf-serie-zeit'), wunschZeit);
+    const wunschEl = /** @type {HTMLElement} */ (z.querySelector('.anf-serie-wunsch'));
+    wunschEl.textContent = abweichung ? `Uhrzeit weicht ab: ${abweichung}.` : '';
     status.textContent = a?.text || '';
     status.style.color = a ? FARBE[a.art] : '';
     // Nicht buchbare Vorschläge sind zunächst abgewählt; die Praxis entscheidet.
@@ -74,8 +78,9 @@ export function starteSerieAuswahl({ host, req, felder, api, getToken, fetchFn =
     const d = el('input', { type: 'date', className: 'form-input anf-serie-datum', value: datum, style: 'width:auto' });
     const t = el('input', { type: 'time', className: 'form-input anf-serie-zeit', value: zeit, style: 'width:auto' });
     const status = el('span', { className: 'anf-serie-status', style: 'font-size:12px;flex:1 0 calc(100% - 32px);margin-left:32px;line-height:1.35' });
+    const wunsch = el('span', { className: 'anf-serie-wunsch', style: `font-size:12px;flex:1 0 calc(100% - 32px);margin-left:32px;line-height:1.35;color:${FARBE.hinweis}` });
     const weg = el('button', { type: 'button', className: 'btn-ghost btn-sm', textContent: '×', ariaLabel: 'Termin entfernen', style: 'margin-left:auto' });
-    const z = el('div', { style: 'display:flex;align-items:center;gap:8px;flex-wrap:wrap' }, [ck, tag, d, t, weg, status]);
+    const z = el('div', { style: 'display:flex;align-items:center;gap:8px;flex-wrap:wrap' }, [ck, tag, d, t, weg, status, wunsch]);
     for (const x of [d, t]) x.addEventListener('change', () => { bearbeitet = true; verzoegert(z); });
     ck.addEventListener('change', () => { bearbeitet = true; zaehlerAktualisieren(); });
     weg.addEventListener('click', () => { bearbeitet = true; z.remove(); zaehlerAktualisieren(); });

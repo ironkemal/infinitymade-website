@@ -3,7 +3,7 @@
 > Üretim: 2026-12-06 · `node tools/funktionskarte.mjs`
 > **Elle düzenleme.** Script üretir; fonksiyon eklendiğinde "harita güncelle" ile tazelenir.
 
-**6653 fonksiyon** (6522 JS · 104 bash · 27 ps1) · 826 dosya · 43 sidebar modülü
+**6656 fonksiyon** (6525 JS · 104 bash · 27 ps1) · 826 dosya · 43 sidebar modülü
 
 ## Kopya adayları — aynı tabloya yazan, birbirini çağırmayan fonksiyonlar
 
@@ -653,7 +653,7 @@ Bu bir kopya listesi değil, bir isim çakışması listesi — aynı isim farkl
 - `fmt` — api-backend/setup/router.js:136 · dashboard.js:1129 · dashboard.js:6926 · dashboard.js:8640 · dashboard.js:8896 · dashboard.js:11868 · dashboard.js:16410 · module/kalender-raster.js:76 · module/rechnung-ansicht.js:234 · module/rezeptinfo-geld.js:71 · module/tageszentrale-ansicht.js:542
 - `g` — dashboard.js:12745 · dashboard.js:12758 · dashboard.js:12931 · module/heilmittel-zeilen-ui.js:262 · module/rezept-barcode-bestaetigung.js:16 · module/rezept-barcode-dialog.js:6 · module/rezept-in-maske.js:40 · module/rezept-patientenkopf.js:8 · module/verordnung-anlegen.js:32 · module/verordnung-maske.js:460 · module/verordnung-nachweis.js:29
 - `r2` — api-backend/billing/api/abrechnung.routes.js:2748 · api-backend/billing/api/statistik.routes.js:267 · api-backend/billing/api/zuzahlung.routes.js:47 · api-backend/billing/dta/builder.js:138 · api-backend/billing/dta/preflight.js:1113 · api-backend/billing/preise/resolver.js:44 · api-backend/billing/utils/abrechnung-zeilen.js:39 · api-backend/billing/zuzahlung/calculator.js:78 · api-backend/billing/zuzahlung/korrektur.js:17 · module/abrechnung-verlauf.js:128 · module/zuzahlung-rechnen.js:42
-- `wert` — module/anamnese-verlauf.js:154 · module/anfrage-bearbeiten.js:208 · module/anfrage-serie.js:39 · module/fahrtenbuch-regeln.js:307 · module/hausbesuch-route.js:33 · module/mail-entwurf.js:108 · module/mailversand.js:338 · module/verordnung-pruefen-knopf.js:44 · setup.js:290 · tools/browser-probe/icd-dg-probe.mjs:31 · tools/browser-probe/redesign-fixture.js:216
+- `wert` — module/anamnese-verlauf.js:154 · module/anfrage-bearbeiten.js:210 · module/anfrage-serie.js:40 · module/fahrtenbuch-regeln.js:307 · module/hausbesuch-route.js:33 · module/mail-entwurf.js:108 · module/mailversand.js:338 · module/verordnung-pruefen-knopf.js:44 · setup.js:290 · tools/browser-probe/icd-dg-probe.mjs:31 · tools/browser-probe/redesign-fixture.js:216
 - `feld` — module/abrechnung-auswahl.js:985 · module/anamnese-beschwerden-ansicht.js:85 · module/datev-einstellungen.js:71 · module/fussbefund.js:307 · module/mailversand.js:301 · module/mein-profil.js:89 · module/rezeptinfo-geld.js:385 · module/termin-konflikte.js:3 · tools/quellen-waechter.mjs:121 · tools/tabellenkarte.mjs:191
 - `fmtDate` — api-backend/billing/dta/encoding.js:107 · api-backend/billing/pdf/ausfallrechnung.template.js:24 · api-backend/billing/pdf/begleitzettel.template.js:34 · api-backend/billing/pdf/mahnung.template.js:11 · api-backend/billing/pdf/rechnung.template.js:16 · api-backend/billing/pdf/rezeptvorderseite.template.js:15 · api-backend/billing/pdf/rzg-quittung.template.js:14 · api-backend/billing/pdf/zuzahlungsrechnung.template.js:19 · dashboard.js:990 · ops/app.js:171
 - `leer` — api-backend/billing/dta/auftragsdatei.js:67 · api-backend/lib/terminerinnerung-job.js:27 · module/anamnese-beschwerden.js:46 · module/fahrtenbuch-regeln.js:315 · module/fussbefund-archiv.js:199 · module/mitarbeiter-tagesplan.js:17 · module/sitzungsplan.js:114 · module/startseite-handlungsbedarf-karte.js:9 · module/verordnung-pruefung.js:102 · sosyal/yayinci/yayinci.mjs:60
@@ -675,7 +675,7 @@ Bu bir kopya listesi değil, bir isim çakışması listesi — aynı isim farkl
 - `schluessel` — api-backend/billing/kostentraeger/lade-plan.js:303 · api-backend/routes/sondertag-mitteilung.js:162 · module/startseite-handlungsbedarf-karte.js:10 · sosyal/yayinci/yayinci.mjs:76 · tools/hero-clip/tts.mjs:41 · tools/redesign-geometrie.mjs:82 · tools/redesign-smoke.mjs:128
 - `zahl` — api-backend/lib/datev.js:358 · api-backend/lib/gps-checkin.js:12 · module/frequenz-pruefung.js:150 · module/rechnung-summen.js:14 · module/rezept-in-maske.js:232 · module/startseite-darstellung.js:168 · module/startseite-geld.js:18
 - `zeigeFehler` — module/abrechnung-detail.js:572 · module/abrechnung-detail.js:614 · module/ausfall-melden.js:317 · module/verordnung-einheiten.js:552 · module/zuzahlung-befreiung.js:251 · module/zuzahlung-korrektur.js:208 · widget/booking-widget.js:362
-- `zeilen` — api-backend/booking/termin-planung.js:4 · module/anfrage-serie.js:38 · tools/browser-probe/anfrage-maske-probe.mjs:21 · tools/browser-probe/anfrage-serie-probe.mjs:21 · tools/browser-probe/leistungen-probe.mjs:22 · tools/browser-probe/v602-handlungsbedarf.mjs:78 · tools/pruefstand-zitate.mjs:31
+- `zeilen` — api-backend/booking/termin-planung.js:4 · module/anfrage-serie.js:39 · tools/browser-probe/anfrage-maske-probe.mjs:21 · tools/browser-probe/anfrage-serie-probe.mjs:21 · tools/browser-probe/leistungen-probe.mjs:22 · tools/browser-probe/v602-handlungsbedarf.mjs:78 · tools/pruefstand-zitate.mjs:31
 
 ## Shell (onprem/)
 

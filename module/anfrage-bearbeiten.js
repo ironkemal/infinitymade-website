@@ -38,8 +38,9 @@
  */
 'use strict';
 import { sitzungBeendet, MELDUNG_SITZUNG_BEENDET } from './api-sitzung.js?v=20261118s1';
-import { starteAnfragePruefung } from './anfrage-pruefung.js?v=20261206s1';
-import { starteSerieAuswahl } from './anfrage-serie.js?v=20261206s1';
+import { starteAnfragePruefung } from './anfrage-pruefung.js?v=20261206t1';
+import { starteSerieAuswahl } from './anfrage-serie.js?v=20261206t1';
+import { tageszeitAus, zeitwunschHinweis } from './serien-vorschlag.js?v=20261206t1';
 import { erstelleTerminPickerKarte, heuteBerlinIso, parseDatumIso, datumIso, formatDauer } from './termin-picker-karte.js?v=20261127tpk1';
 
 /** @type {object|null} Von `initAnfrageBearbeiten` gesetzter Zugang zur Dashboard-Umgebung. */
@@ -170,6 +171,7 @@ function formularHtml(req, team, leistungen) {
         </div>
 
         <div id="anfPruefHinweis" hidden role="status" style="font-size:13px;line-height:1.45;font-weight:500"></div>
+        <div id="anfWunschHinweis" hidden role="status" style="font-size:13px;line-height:1.45;font-weight:500;color:var(--warning, #b45309)"></div>
 
         <div>
           <label class="form-label" for="anfSitzungen">Sitzungen</label>
@@ -471,9 +473,20 @@ export async function oeffneAnfrageBearbeiten(req) {
           getToken: async () => (await getSession())?.access_token,
         });
         serie.vorschlagen();
+        // Weicht die Uhrzeit von der Wunsch-Tageszeit ab, nur warnen — die Praxis entscheidet.
+        const wunschZeit = tageszeitAus(req.notizen);
+        const wunschZeigen = () => {
+          const el = /** @type {HTMLElement | null} */ (document.getElementById('anfWunschHinweis'));
+          if (!el) return;
+          const t = zeitwunschHinweis(wertVon('anfZeit'), wunschZeit);
+          el.textContent = t ? `${t} — gewählte Uhrzeit ${wertVon('anfZeit')} liegt außerhalb.` : '';
+          el.hidden = !t;
+        };
+        wunschZeigen();
         let serieTimer;
         const serieSpaeter = () => { clearTimeout(serieTimer); serieTimer = setTimeout(() => serie?.aktualisieren(), 250); };
-        nachTerminWahl = () => { pruefung.spaeter(); serieSpaeter(); };
+        nachTerminWahl = () => { pruefung.spaeter(); wunschZeigen(); serieSpaeter(); };
+        document.getElementById('anfZeit')?.addEventListener('change', wunschZeigen);
         for (const id of ['anfSitzungen', 'anfDatum', 'anfZeit', 'anfEmp', 'anfLeistung']) {
           document.getElementById(id)?.addEventListener('change', serieSpaeter);
         }

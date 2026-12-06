@@ -52,3 +52,21 @@ test('nie ein Vorschlag am oder vor dem Starttag, immer aufsteigend und eindeuti
     assert.ok(v.every((d, i) => d > start && (i === 0 || d > v[i - 1])));
   }
 });
+
+import { tageszeitAus, zeitwunschHinweis } from './serien-vorschlag.js';
+test('Tageszeit: Widget-Format mit Klammer, Altformular, flexibel', () => {
+  assert.deepEqual(tageszeitAus('Zeit: Mo, Mi · Vormittag (8–12)')?.fenster, [[8, 12]]);
+  assert.deepEqual(tageszeitAus('Zeit: Di · Später Nachmittag (ab 16 Uhr)')?.fenster, [[16, 20]]);
+  assert.deepEqual(tageszeitAus('Zeit: Di · Nachmittag')?.fenster, [[12, 19]]);
+  assert.equal(tageszeitAus('Zeit: Di · Flexibel'), null);
+  assert.equal(tageszeitAus('Bitte Hintereingang'), null);
+  assert.equal(tageszeitAus(null), null);
+});
+test('Hinweis nur außerhalb des Fensters', () => {
+  const w = tageszeitAus('Zeit: Di, Mi, Sa · Nachmittag (12–16)');
+  assert.equal(zeitwunschHinweis('15:00', w), '');
+  assert.equal(zeitwunschHinweis('16:00', w), 'Patient wünscht Nachmittag');
+  assert.equal(zeitwunschHinweis('09:30', w), 'Patient wünscht Nachmittag');
+  assert.equal(zeitwunschHinweis('', w), '');
+  assert.equal(zeitwunschHinweis('10:00', null), '');
+});

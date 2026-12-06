@@ -27,6 +27,14 @@ try {
     await page.getByRole('button', { name: '10:00', exact: true }).first().click();
     await page.waitForFunction(() => document.querySelector('.anf-serie-zeit')?.value === '10:00', null, { timeout: 4000 });
     pruefe('Slot-Klick im Picker übernimmt die neue Uhrzeit in die Folgetermine', async () => {});
+    pruefe('Uhrzeit 10:00 außerhalb Nachmittag: Warnung an erstem Termin und an Folgeterminen', async () => {});
+    assert.match(await page.textContent('#anfWunschHinweis'), /Patient wünscht Nachmittag/);
+    assert.match(await page.textContent('#anfSerie .anf-serie-wunsch'), /Uhrzeit weicht ab: Patient wünscht Nachmittag/);
+    await page.getByRole('button', { name: '15:00', exact: true }).first().click();
+    await page.waitForFunction(() => document.getElementById('anfWunschHinweis').hidden, null, { timeout: 4000 });
+    pruefe('15:00 im Wunschfenster: Warnung verschwindet', async () => {});
+    await page.getByRole('button', { name: '10:00', exact: true }).first().click();
+    await page.waitForFunction(() => document.querySelector('.anf-serie-zeit')?.value === '10:00', null, { timeout: 4000 });
     // Datum von Hand ändern (echtes change-Ereignis) → Vorschläge ab Fr 11.12.: Sa 12.12. ist belegt → abgewählt.
     await page.fill('#anfDatum', '2026-12-11');
     await page.waitForFunction(() => document.querySelector('.anf-serie-datum')?.value === '2026-12-12', null, { timeout: 4000 });

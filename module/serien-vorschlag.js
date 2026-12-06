@@ -60,3 +60,43 @@ export function schlageFolgetermine({ startDatum, anzahl, wunschTage = [], proWo
   }
   return vorschlaege;
 }
+
+/**
+ * Wunsch-Tageszeit aus der Notizzeile „Zeit: Di, Mi · Nachmittag (12–16)“. null = keine/flexibel.
+ * Ausdrückliche Stunden in Klammern gelten; sonst die üblichen Fenster (Nachmittag großzügig 12–19,
+ * weil das ältere Formular 15–19 Uhr meint, das Widget 12–16).
+ * @returns {{ label: string, fenster: [number, number][] } | null}
+ */
+export function tageszeitAus(notizen) {
+  const zeile = String(notizen || '').split('\n').find(z => /^Zeit:/.test(z));
+  const teil = zeile?.split('·').slice(1).join('·').trim();
+  if (!teil || /flexibel/i.test(teil)) return null;
+  /** @type {[number, number][]} */
+  const fenster = [];
+  const labels = [];
+  for (const stueck of teil.split(/[,/]| oder /)) {
+    const s = stueck.trim();
+    if (!s) continue;
+    const klammer = /(\d{1,2})\s*[–-]\s*(\d{1,2})/.exec(s);
+    const ab = /ab\s*(\d{1,2})/.exec(s);
+    const spaet = /sp(ä|ae)t/i.test(s);
+    let f = null;
+    if (klammer) f = [Number(klammer[1]), Number(klammer[2])];
+    else if (ab) f = [Number(ab[1]), 20];
+    else if (spaet) f = [16, 20];
+    else if (/vormittag/i.test(s)) f = [8, 12];
+    else if (/nachmittag/i.test(s)) f = [12, 19];
+    else if (/mittag/i.test(s)) f = [12, 15];
+    if (f) { fenster.push(f); labels.push(s.replace(/\s*\(.*\)/, '').trim()); }
+  }
+  return fenster.length ? { label: [...new Set(labels)].join(' / '), fenster } : null;
+}
+
+/** Text, wenn die Uhrzeit außerhalb der Wunsch-Tageszeit liegt; sonst ''. */
+export function zeitwunschHinweis(zeit, wunsch) {
+  const m = /^(\d{1,2}):(\d{2})/.exec(String(zeit || ''));
+  if (!wunsch || !m) return '';
+  const minuten = Number(m[1]) * 60 + Number(m[2]);
+  if (wunsch.fenster.some(([a, b]) => minuten >= a * 60 && minuten < b * 60)) return '';
+  return `Patient wünscht ${wunsch.label}`;
+}

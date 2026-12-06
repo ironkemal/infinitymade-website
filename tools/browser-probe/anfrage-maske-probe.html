@@ -3,7 +3,7 @@
 <body>
 <div id="htmlModal"><div class="modal"><div id="htmlModalBody"></div><button id="htmlModalCancel">Abbrechen</button><button id="htmlModalConfirm">OK</button></div></div>
 <script type="module">
-  import { initAnfrageBearbeiten, oeffneAnfrageBearbeiten } from '/module/anfrage-bearbeiten.js?v=20261206s2';
+  import { initAnfrageBearbeiten, oeffneAnfrageBearbeiten } from '/module/anfrage-bearbeiten.js?v=20261206t1';
   const kette = { select: () => kette, eq: () => kette, neq: () => kette, or: () => kette, order: () => kette, gte: () => kette, lte: () => kette,
     then: (ok) => ok({ data: [] }) };
   window.approveBodies = []; window.toasts = [];
@@ -31,7 +31,7 @@
   });
   window.oeffne = () => oeffneAnfrageBearbeiten({
     id: 'r1', employee_id: 'owner1', service_id: null, preferred_date: '2026-12-08', preferred_time: '15:00', verordnung_sitzungen: 3,
-    frequenz: '2x pro Woche', notizen: 'Zeit: Di, Mi, Sa · Nachmittag\nWie bald: Diese Woche', customer_name: 'Test Patient',
+    frequenz: '2x pro Woche', notizen: 'Zeit: Di, Mi, Sa · Nachmittag (12–16)\nWie bald: Diese Woche', customer_name: 'Test Patient',
   });
   window.bereit = true;
 </script>
