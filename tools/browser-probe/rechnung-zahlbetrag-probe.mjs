@@ -54,13 +54,29 @@ try {
   await page.locator('input[name="invLeistungsart"][value="kosmetisch"]').check();
   assert.match(await page.locator('#invTotalPatient').innerText(), /119,00/);
   assert.match(await page.locator('#invSteuerBetrag').innerText(), /19,00/);
+  // Den Preis der vorhandenen Position ausdrücklich als netto erfassen.
+  const einzelpreis = page.locator('.inv-line-price').first();
+  await einzelpreis.fill('100');
+  await einzelpreis.press('Tab');
+  assert.match(await page.locator('#invTotalPatient').innerText(), /100,00/);
+  const basis = page.locator('.inv-line-price-basis').first();
+  await basis.selectOption('netto');
+  assert.match(await page.locator('#invTotalPatient').innerText(), /119,00/);
+  assert.match(await page.locator('#invSteuerBetrag').innerText(), /19,00/);
+  assert.match(await page.locator('#invNettoBetrag').innerText(), /100,00/);
+
+  await page.locator('input[name="invLeistungsart"][value="medizinisch"]').check();
+  assert.match(await page.locator('#invTotalPatient').innerText(), /100,00/);
+  await page.locator('input[name="invLeistungsart"][value="kosmetisch"]').check();
+  assert.match(await page.locator('#invTotalPatient').innerText(), /119,00/);
+
   await leistung();
-  assert.match(await page.locator('#invSteuerBetrag').innerText(), /38,00/);
   const menge = page.locator('.inv-line-qty').first();
   await menge.fill('2');
   await menge.press('Tab');
+  await page.locator('.inv-line-tax').last().selectOption('medizinisch');
   assert.match(await page.locator('#invTotalPatient').innerText(), /357,00/);
-  assert.match(await page.locator('#invSteuerBetrag').innerText(), /57,00/);
+  assert.match(await page.locator('#invSteuerBetrag').innerText(), /38,00/);
   await page.route('**/billing/rechnungen/*/zahlungen', route => {
     assert.equal(route.request().method(), 'GET');
     return route.fulfill({ json: { rechnung: { total_patient: 357, invoice_number: 'SYN-99' }, bereits_gebucht: 0 } });
@@ -70,15 +86,18 @@ try {
   const payload = await page.evaluate(() => window.probeRechnung);
   assert.equal(payload.invoice_type, 'selbstzahler');
   assert.equal(payload.total_patient, 357);
-  assert.equal(payload.netto_gesamt, 300);
-  assert.equal(payload.steuer_gesamt, 57);
-  assert.deepEqual(payload.line_items.map(l => [l.quantity, l.ust_satz]), [[3, 19]]);
+  assert.equal(payload.netto_gesamt, 319);
+  assert.equal(payload.steuer_gesamt, 38);
+  assert.deepEqual(payload.line_items.map(l => [l.quantity, l.ust_satz, l.netto_einzelpreis]), [[2, 19, 100], [1, 0, undefined]]);
   await page.locator('#_zeAbbrechen').click();
   await page.locator('#invvTotal').waitFor();
   assert.match(await page.locator('#invvTotal').innerText(), /357,00/);
+  assert.match(await page.locator('#invvLineBody').innerText(), /100,00.*netto/);
   await page.locator('#invvEditBtn').click();
-  assert.match(await page.locator('#invSteuerBetrag').innerText(), /57,00/);
+  assert.match(await page.locator('#invSteuerBetrag').innerText(), /38,00/);
   assert.equal(await zahler.inputValue(), 'selbstzahler');
+  assert.equal(await basis.inputValue(), 'netto');
+  assert.equal(await einzelpreis.inputValue(), '100');
   assert.deepEqual(protokoll.seitenfehler, []);
   console.log('Rechnungseditor OK: Patient, Zahler, Katalog, Steuerwechsel, weitere Leistung, Menge, Speicher-Nutzlast.');
 } finally {

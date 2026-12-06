@@ -98,8 +98,8 @@ export function fuelleBelegPositionen(inv, { formatEur, escapeHtml, aggregateInv
       }</td>
       ${zeigeDatum ? `<td class="num">${l.leistungsdatum ? datumDE(l.leistungsdatum) : '—'}</td>` : ''}
       <td class="num">${l.quantity || 1}×</td>
-      ${zeigePreise ? `<td class="num">${formatEur(l.unit_price || 0)}</td>
-      <td class="num">${formatEur((l.quantity || 1) * (l.unit_price || 0))}</td>` : ''}
+      ${zeigePreise ? `<td class="num">${formatEur(l.netto_einzelpreis ?? l.unit_price ?? 0)}${l.netto_einzelpreis == null ? '' : ' netto'}</td>
+      <td class="num">${formatEur((l.quantity || 1) * (l.netto_einzelpreis ?? l.unit_price ?? 0))}${l.netto_einzelpreis == null ? '' : ' netto'}</td>` : ''}
     </tr>`).join('');
   }
   zeile('invvThDatum', zeigeDatum);

@@ -1,5 +1,5 @@
 import { rechnungsSummen, summenAnzeige } from './rechnung-summen.js?v=20261118s1';
-import { berechneSteuer, editorLeistungsartVorschlag, mountLeistungsart, steuerStatusVon, zeilenSteuerVon } from './rechnung-steuer.js?v=20261203rechnung1';
+import { berechneSteuer, editorLeistungsartVorschlag, mountLeistungsart, steuerStatusVon, zeilenSteuerVon } from './rechnung-steuer.js?v=20261206rechnungnetto1';
 
 const abrechnungsarten = ['gkv', 'privat', 'selbstzahler', 'bg', 'zuzahlung'];
 
@@ -33,9 +33,30 @@ export function ergaenzePositionssteuer(zeilen, art) {
   return zeilen.map(z => z.ust_satz == null ? { ...z, ...steuer } : z);
 }
 
+/** Bruttowerte bleiben die Grundlage für Beleg, Zahlung und Export. */
+export function aktualisiereNettoPositionen(zeilen, profil) {
+  const regel = steuerStatusVon(profil) === 'regel';
+  return zeilen.map(zeile => {
+    if (zeile.netto_einzelpreis == null) return zeile;
+    const netto = Number(zeile.netto_einzelpreis);
+    const satz = regel ? Number(zeile.ust_satz) || 0 : 0;
+    // Erst die Steuergruppe auf Cent runden. Drei Einheiten zu 0,03 € netto
+    // kosten zusammen 0,11 € brutto (nicht drei vorgerundete 0,04 €).
+    const unit_price = netto * (100 + satz) / 100;
+    return { ...zeile, unit_price };
+  });
+}
+
+export function rechnungEditorSummen(zeilen, typ, eigen, kasse, opts) {
+  const summen = rechnungsSummen(zeilen, typ, eigen, kasse, opts);
+  if (!['privat', 'selbstzahler', 'bg'].includes(typ) || !zeilen.some(z => z.netto_einzelpreis != null)) return summen;
+  const { brutto } = berechneSteuer(zeilen, steuerStatusVon(opts.profil));
+  return { ...summen, sub: brutto, total: brutto };
+}
+
 export function zeigeEditorBetraege({ typ, zeilen, profil, rezeptId, rezeptPositionen, patientId, formatEur }) {
   const el = id => document.getElementById(id);
-  const r = rechnungsSummen(zeilen, typ, el('invEigenPct').value, el('invKasse').value, { mitRezept: !!rezeptId });
+  const r = rechnungEditorSummen(zeilen, typ, el('invEigenPct').value, el('invKasse').value, { mitRezept: !!rezeptId, profil });
   const fehler = rechnungsartFehler(typ, rezeptId, rezeptPositionen);
   const zahler = el('invZahlerSelect');
   zahler.value = typ || '';
@@ -52,8 +73,10 @@ export function zeigeEditorBetraege({ typ, zeilen, profil, rezeptId, rezeptPosit
   const status = steuerStatusVon(profil);
   el('invSteuerZeile').hidden = !mitSteuer || status === 'kleinunternehmer';
   if (mitSteuer && status !== 'kleinunternehmer') {
-    el('invSteuerBetrag').textContent = zeilen.every(z => z.ust_satz != null)
-      ? formatEur(berechneSteuer(zeilen, status).steuer) : 'Leistungsart wählen';
+    const vollstaendig = zeilen.every(z => z.ust_satz != null);
+    const steuer = berechneSteuer(zeilen, status);
+    el('invNettoBetrag').textContent = vollstaendig ? formatEur(steuer.netto) : '—';
+    el('invSteuerBetrag').textContent = vollstaendig ? formatEur(steuer.steuer) : 'Leistungsart wählen';
   }
 }
 

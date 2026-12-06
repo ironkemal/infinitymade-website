@@ -298,7 +298,7 @@ export function mountLeistungsart({ profile, vorschlag, getLines, onChange }) {
     if (hint) {
       hint.textContent = klein ? ''
         : gewaehlt === 'kosmetisch'
-          ? `${USt_REGELSATZ} % USt sind im Preis enthalten.`
+          ? `Bruttopreise enthalten ${USt_REGELSATZ} % USt. Bei Nettopreisen kommt die Steuer hinzu.`
           : '→ steuerfrei nach § 4 Nr. 14a UStG';
     }
     onChange?.(zeilen);

@@ -1,8 +1,7 @@
 import { setzeDmrzKnopf } from './rechnung-dmrz.js';
-import { ergaenzePositionssteuer, rechnungsartFehler } from './rechnung-editor-betraege.js';
+import { aktualisiereNettoPositionen, ergaenzePositionssteuer, rechnungEditorSummen, rechnungsartFehler } from './rechnung-editor-betraege.js';
 import { aggregateInvLines } from './rechnung-editor.js';
-import { berechneSteuer, steuerStatusVon, TAX_EXEMPT_OPTIONS } from './rechnung-steuer.js';
-import { rechnungsSummen } from './rechnung-summen.js';
+import { berechneSteuer, steuerStatusVon, TAX_EXEMPT_OPTIONS, zeilenSteuerVon } from './rechnung-steuer.js';
 import test, { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -231,7 +230,7 @@ function createTestEnvironment(customMocks = {}) {
     ownerProfile: customMocks.ownerProfile || null,
     rechnungSnapshotsGeprueft: customMocks.rechnungSnapshotsGeprueft || (async (_sb, q) => ({ aussteller_snapshot: { v: 1, quelle: q.profil === null ? 'leer' : 'profil' }, empfaenger_snapshot: { v: 1, art: 'patient', patientId: q.patientId } })),
     showConfirmModal: async () => true,
-    rechnungsSummen,
+    rechnungEditorSummen, aktualisiereNettoPositionen,
     setzeDmrzKnopf,
     invListCache: [],
     verordnungAuswahl: () => ({ prescriptionId: null, notizZeile: null }),
@@ -440,4 +439,16 @@ test('setzeSpeichernText: neuer Entwurf vs. vorhandene Rechnung, ohne Knopf kein
   setzeSpeichernText(btn, true); assert.strictEqual(btn.textContent, 'Änderungen speichern');
   setzeSpeichernText(btn, false); assert.strictEqual(btn.textContent, 'Rechnung erstellen');
   setzeSpeichernText(null, true);
+});
+
+test('Netto-Einzelpreise werden erst in der Steuergruppe gerundet', () => {
+  const position = { quantity: 3, netto_einzelpreis: 0.03, ...zeilenSteuerVon('kosmetisch') };
+  const zeilen = aktualisiereNettoPositionen([position], {});
+  const { netto, steuer, brutto } = berechneSteuer(zeilen);
+  assert.deepEqual([netto, steuer, brutto], [0.09, 0.02, 0.11]);
+  assert.equal(rechnungEditorSummen(zeilen, 'selbstzahler', 0, 0, { profil: {} }).total, brutto);
+
+  const klein = { tax_exempt_note: TAX_EXEMPT_OPTIONS['§19'] };
+  const kleinZeilen = aktualisiereNettoPositionen(zeilen, klein);
+  assert.equal(rechnungEditorSummen(kleinZeilen, 'selbstzahler', 0, 0, { profil: klein }).total, 0.09);
 });

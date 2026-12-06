@@ -22,6 +22,19 @@ test('zeilenZusammenfassen: gleiche Leistung + Preis wird eine Zeile (wie aggreg
   assert.deepEqual(z.map(l => [l.title, l.quantity]), [['KG', 2], ['MLD 45', 2]]);
 });
 
+test('PDF gruppiert gleiche Leistungen nur bei passender Preisbasis und Steuerart', () => {
+  const nettoposition = { title: 'Testleistung', unit_price: 119, netto_einzelpreis: 100, ust_satz: 19, quantity: 1 };
+  const zeilen = zeilenZusammenfassen([
+    nettoposition,
+    nettoposition,
+    { title: 'Testleistung', unit_price: 119, ust_satz: 19, quantity: 1 },
+    { title: 'Testleistung', unit_price: 119, ust_satz: 0, quantity: 1 },
+  ]);
+  assert.deepEqual(zeilen.map(z => [z.quantity, z.netto_einzelpreis, z.ust_satz]), [
+    [2, 100, 19], [1, undefined, 19], [1, undefined, 0],
+  ]);
+});
+
 test('summenLabel: Privat/BG ohne Eigenanteil, GKV mit', () => {
   assert.equal(summenLabel('privat').label, 'Rechnungsbetrag');
   assert.equal(summenLabel('bg').eigen, false);

@@ -1447,8 +1447,8 @@
                     <tr>
                       <th>Leistung</th>
                       <th style="width:80px;">Anz.</th>
-                      <th style="width:100px;">Einzelpreis brutto (€)</th>
-                      <th style="width:100px;">Gesamt (€)</th>
+                      <th style="width:100px;">Einzelpreis (€)</th>
+                      <th style="width:100px;">Positionsbetrag (€)</th>
                       <th style="width:40px;"></th>
                     </tr>
                   </thead>
@@ -1483,7 +1483,8 @@
                 </div>
                 </div>
                 <div id="invSteuerZeile" hidden>
-                  <div class="inv-total-row"><span>Enthaltene Umsatzsteuer</span><span id="invSteuerBetrag"></span></div>
+                  <div class="inv-total-row"><span>Netto</span><span id="invNettoBetrag"></span></div>
+                  <div class="inv-total-row"><span>Umsatzsteuer im Rechnungsbetrag</span><span id="invSteuerBetrag"></span></div>
                 </div>
                 <div class="inv-total-row inv-grand" aria-live="polite">
                   <span id="invZahlbetragLabel">Rechnungsbetrag</span>
@@ -1501,7 +1502,7 @@
                    an (Konsey 2026-08-10). Bei Kleinunternehmern ist die Zeile
                    ausgeblendet, dort gibt es nichts zu wählen. -->
               <div class="form-group" id="invLeistungsartWrap" style="margin-top:16px;" hidden>
-                <label class="form-label" data-i18n="inv_art_label">Art der Leistung</label>
+                <label class="form-label" data-i18n="inv_art_label">Leistungsart für alle Positionen</label>
                 <div style="display:flex;gap:16px;align-items:center;flex-wrap:wrap;">
                   <label style="display:flex;align-items:center;gap:6px;cursor:pointer;">
                     <input type="radio" name="invLeistungsart" value="medizinisch" />
@@ -6189,7 +6190,7 @@
     </div>
   </div>
 
-  <script type="module" src="dashboard.js?v=20261206kalender1"></script>
+  <script type="module" src="dashboard.js?v=20261206rechnungnetto1"></script>
 </body>
 
 </html>

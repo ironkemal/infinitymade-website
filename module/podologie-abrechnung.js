@@ -64,7 +64,7 @@ import { ladeVorgeschichte } from './podo-vorgeschichte.js?v=20261021v'; import 
 import { parseIcdList, matchIcdToDg } from '../icd-dg-match.js?v=20261001b';
 import { searchHeilmittel, heilmittelOptionsHtml } from '../katalog-suche.js?v=20261001a';
 import { statusBadge as abrStatusBadge, oeffneStatusDialogFuer } from './abrechnungsstatus.js?v=20261117f2';
-import { rechnungButtonHtml } from './rechnung-bruecke.js?v=20261010zc';
+import { rechnungButtonHtml } from './rechnung-bruecke.js?v=20261206rechnungnetto1';
 import { bgKostenzusageHinweis } from './bg-angaben.js?v=20261010zc';
 import { belegnummerRosette } from './belegnummer.js?v=20260817';
 import { loadDgIcdRules, getDgIcdRules } from './diagnosegruppen-regeln.js?v=20261001b';
@@ -111,7 +111,7 @@ import { zeigeFahrtBeenden, fahrtBeendenHinweisHtml } from './fahrt-beenden.js?v
 import { FOLGE_FRAGE, fussbefundBoxHtml, ladeLetzterBefund, ladeTagesTermin, folgeAusgangstermin, frageFolgetermin,
   hatAnamnese, anamneseFehltNotizHtml, frageAnamnese78040, ANAMNESE_78040_FRAGE, kassierAngebot } from './podo-tag-zusatz.js?v=20261115v703';
 // V7.03p (Melih 15.11.2026): „Zuzahlung kassieren" in der Folgetermin-Frage — Stand wie die Geldzeile.
-import { ladeKassierstand, ladeZahlerLead } from './rezeptinfo-geld.js?v=20261115v703';
+import { ladeKassierstand, ladeZahlerLead } from './rezeptinfo-geld.js?v=20261206rechnungnetto1';
 import { ladeAktuelle } from './anamnese-daten.js?v=20261001r';
 import { rozetHtml } from './anamnese-rozet.js?v=20261001r';
 // Konsey S0 2a/2b (30.09.2026): Wagner-Rozet (salt-okunur) + Therapiezeit bei c) Komplexbehandlung.

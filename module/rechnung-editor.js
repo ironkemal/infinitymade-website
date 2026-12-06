@@ -6,8 +6,9 @@
  */
 
 import { istKasse } from './rezeptart.js?v=20261006a';
-import { verordnungenZuruecksetzen } from './rechnung-verordnung.js?v=20261203rechnung1';
-import { preisAusService } from './rechnung-bruecke.js?v=20261010zc';
+import { verordnungenZuruecksetzen } from './rechnung-verordnung.js?v=20261206rechnungnetto1';
+import { zeilenSteuerVon } from './rechnung-steuer.js?v=20261206rechnungnetto1';
+import { preisAusService } from './rechnung-bruecke.js?v=20261206rechnungnetto1';
 
 /**
  * Lädt die Termine eines Patienten für die Einzeltermin-Auswahl (Selbstzahler).
@@ -271,16 +272,78 @@ export function leereTerminAuswahl() {
  * @param {Array}  deps.ownerServices
  * @param {Function} deps.escapeHtml
  * @param {Function} deps.formatEur
+ * @param {boolean} [deps.steuerAktiv]
  * @returns {string} HTML-String für ein <tr>
  */
-export function baueLeistungszeile(line, idx, { ownerServices, escapeHtml, formatEur }) {
+export function baueLeistungszeile(line, idx, { ownerServices, escapeHtml, formatEur, steuerAktiv }) {
+  const netto = steuerAktiv && line.netto_einzelpreis != null;
+  const steuerart = line.ust_satz == null ? '' : Number(line.ust_satz) === 19 ? 'kosmetisch' : 'medizinisch';
   return `<tr data-idx="${idx}">
-    <td><select class="form-select inv-line-svc" style="min-width:180px;font-size:13px;">${leistungOptionen(ownerServices, line.title || '', escapeHtml)}</select></td>
+    <td><select class="form-select inv-line-svc" style="min-width:180px;font-size:13px;">${leistungOptionen(ownerServices, line.title || '', escapeHtml)}</select>
+      ${steuerAktiv ? `<select class="form-select inv-line-tax" aria-label="Leistungsart Position ${idx + 1}" style="margin-top:4px;">
+        <option value="" disabled ${!steuerart ? 'selected' : ''}>Leistungsart wählen</option>
+        <option value="medizinisch" ${steuerart === 'medizinisch' ? 'selected' : ''}>Medizinisch</option>
+        <option value="kosmetisch" ${steuerart === 'kosmetisch' ? 'selected' : ''}>Kosmetisch (19 %)</option>
+      </select>` : ''}
+    </td>
     <td><input type="number" class="form-input inv-line-qty" value="${line.quantity || 1}" min="0" style="width:72px;text-align:center;" /></td>
-    <td><input type="number" class="form-input inv-line-price" value="${line.unit_price || 0}" min="0" step="0.01" style="width:100px;text-align:right;" /></td>
-    <td style="text-align:right;font-weight:600;">${formatEur((line.quantity || 1) * (line.unit_price || 0))}</td>
+    <td>
+      <input type="number" class="form-input inv-line-price" aria-label="Einzelpreis Position ${idx + 1}" value="${Number(netto ? line.netto_einzelpreis : line.unit_price) || 0}" min="0" step="0.01" style="width:100px;text-align:right;" />
+      ${steuerAktiv ? `<select class="form-select inv-line-price-basis" aria-label="Preisbasis Position ${idx + 1}" style="margin-top:4px;">
+        <option value="brutto" ${!netto ? 'selected' : ''}>Brutto · Endpreis</option>
+        <option value="netto" ${netto ? 'selected' : ''}>Netto · vor USt</option>
+      </select>` : ''}
+    </td>
+    <td class="inv-line-amount" style="text-align:right;font-weight:600;">${formatEur((line.quantity || 1) * (netto ? line.netto_einzelpreis : line.unit_price || 0))}${netto ? ' netto' : ''}</td>
     <td><button class="btn-icon inv-del-line" type="button" title="Entfernen">🗑</button></td>
   </tr>`;
+}
+
+/**
+ * Bindet Preisbearbeitung und Steuerwahl je Position. Beim Wechsel der Preisbasis
+ * bleibt der eingegebene Wert stehen und wird nach der neuen Basis interpretiert.
+ */
+export function verdrahteRechnungspositionen(tbody, getLines, katalog, gkvPreise, formatEur, aktualisieren) {
+  tbody.querySelectorAll('tr[data-idx]').forEach((row, i) => {
+    const position = () => getLines()[i];
+    const preis = row.querySelector('.inv-line-price');
+    const basis = row.querySelector('.inv-line-price-basis');
+    const art = row.querySelector('.inv-line-tax');
+    const leistung = row.querySelector('.inv-line-svc');
+    const menge = row.querySelector('.inv-line-qty');
+    const gesamt = row.querySelector('.inv-line-amount');
+    const betrag = () => Number(preis.value) || 0;
+    const aktualisiereBetrag = () => {
+      const netto = basis?.value === 'netto';
+      gesamt.textContent = formatEur((position().quantity || 1) * betrag()) + (netto ? ' netto' : '');
+      aktualisieren();
+    };
+
+    leistung.onchange = () => {
+      const zeile = position();
+      const option = leistung.options[leistung.selectedIndex];
+      const service = katalog.find(s => s.title === option.value);
+      zeile.title = option.value;
+      zeile.unit_price = gkvPreise?.[service?.gkv_position_nr] || Number(option.dataset.price) || 0;
+      delete zeile.netto_einzelpreis;
+      aktualisieren(leistung);
+    };
+    menge.oninput = () => { position().quantity = Number(menge.value) || 0; aktualisiereBetrag(); };
+    preis.oninput = () => {
+      const zeile = position();
+      if (basis?.value === 'netto') zeile.netto_einzelpreis = betrag();
+      else { zeile.unit_price = betrag(); delete zeile.netto_einzelpreis; }
+      aktualisiereBetrag();
+    };
+    if (basis) basis.onchange = () => {
+      const zeile = position();
+      if (basis.value === 'netto') zeile.netto_einzelpreis = betrag();
+      else { zeile.unit_price = betrag(); delete zeile.netto_einzelpreis; }
+      aktualisieren(basis);
+    };
+    if (art) art.onchange = () => { Object.assign(position(), zeilenSteuerVon(art.value)); aktualisieren(art); };
+    row.querySelector('.inv-del-line').onclick = () => { getLines().splice(i, 1); aktualisieren(row); };
+  });
 }
 
 /**
