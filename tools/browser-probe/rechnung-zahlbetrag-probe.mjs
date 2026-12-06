@@ -65,13 +65,31 @@ try {
   assert.match(await page.locator('#invSteuerBetrag').innerText(), /19,00/);
   assert.match(await page.locator('#invNettoBetrag').innerText(), /100,00/);
 
+  await einzelpreis.fill('29.50');
+  assert.match(await page.locator('#invTotalPatient').innerText(), /35,11/);
+  assert.match(await page.locator('#invSteuerBetrag').innerText(), /5,61/);
+  await einzelpreis.fill('-10');
+  assert.match(await page.locator('#invTotalPatient').innerText(), /—/);
+  assert.match(await page.locator('#invZahlerHinweis').innerText(), /Einzelpreis ab 0,00/);
+  await page.locator('#invSaveBtn').click();
+  assert.equal(await page.evaluate(() => window.probeRechnung), undefined);
+  await einzelpreis.fill('100');
+
+  const menge = page.locator('.inv-line-qty').first();
+  await menge.fill('0');
+  assert.match(await page.locator('#invTotalPatient').innerText(), /—/);
+  assert.match(await page.locator('#invZahlerHinweis').innerText(), /Menge größer als 0/);
+  await page.locator('#invSaveBtn').click();
+  assert.equal(await page.evaluate(() => window.probeRechnung), undefined);
+  assert.equal(await menge.inputValue(), '0');
+  await menge.fill('1');
+
   await page.locator('input[name="invLeistungsart"][value="medizinisch"]').check();
   assert.match(await page.locator('#invTotalPatient').innerText(), /100,00/);
   await page.locator('input[name="invLeistungsart"][value="kosmetisch"]').check();
   assert.match(await page.locator('#invTotalPatient').innerText(), /119,00/);
 
   await leistung();
-  const menge = page.locator('.inv-line-qty').first();
   await menge.fill('2');
   await menge.press('Tab');
   await page.locator('.inv-line-tax').last().selectOption('medizinisch');

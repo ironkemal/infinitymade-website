@@ -1,5 +1,5 @@
 import { rechnungsSummen, summenAnzeige } from './rechnung-summen.js?v=20261118s1';
-import { berechneSteuer, editorLeistungsartVorschlag, mountLeistungsart, steuerStatusVon, zeilenSteuerVon } from './rechnung-steuer.js?v=20261206rechnungnetto1';
+import { berechneSteuer, editorLeistungsartVorschlag, mountLeistungsart, steuerStatusVon, zeilenSteuerVon } from './rechnung-steuer.js?v=20261207rechnungscent1';
 
 const abrechnungsarten = ['gkv', 'privat', 'selbstzahler', 'bg', 'zuzahlung'];
 
@@ -24,6 +24,16 @@ export function aktualisiereLeistungsart({ typ, profil, rezeptId, getLines, onCh
       gewaehlt: !zuruecksetzen && radio?.value, zeilen: getLines(), hatVerordnung: !!rezeptId,
     }),
   });
+}
+
+export function rechnungspositionenFehler(zeilen) {
+  for (const [i, zeile] of zeilen.entries()) {
+    const menge = Number(zeile.quantity ?? 1);
+    if (!Number.isFinite(menge) || menge <= 0) return `Position ${i + 1} braucht eine Menge größer als 0.`;
+    const preis = Number(zeile.netto_einzelpreis ?? zeile.unit_price ?? 0);
+    if (!Number.isFinite(preis) || preis < 0) return `Position ${i + 1} braucht einen Einzelpreis ab 0,00 €.`;
+  }
+  return '';
 }
 
 /** Neue Positionen übernehmen die aktive Wahl. Bereits klassifizierte Positionen bleiben beim Neuberechnen erhalten. */
@@ -57,12 +67,13 @@ export function rechnungEditorSummen(zeilen, typ, eigen, kasse, opts) {
 export function zeigeEditorBetraege({ typ, zeilen, profil, rezeptId, rezeptPositionen, patientId, formatEur }) {
   const el = id => document.getElementById(id);
   const r = rechnungEditorSummen(zeilen, typ, el('invEigenPct').value, el('invKasse').value, { mitRezept: !!rezeptId, profil });
-  const fehler = rechnungsartFehler(typ, rezeptId, rezeptPositionen);
+  const positionsfehler = rechnungspositionenFehler(zeilen);
+  const fehler = rechnungsartFehler(typ, rezeptId, rezeptPositionen) || positionsfehler;
   const zahler = el('invZahlerSelect');
   zahler.value = typ || '';
   zahler.disabled = !patientId || ((!!rezeptId || !!rezeptPositionen) && abrechnungsarten.includes(typ)) || typ === 'zuzahlung';
   el('invZahlerHinweis').textContent = patientId ? fehler : '';
-  el('invSubtotal').textContent = formatEur(r.sub);
+  el('invSubtotal').textContent = positionsfehler ? '—' : formatEur(r.sub);
   el('invZuzahlungRow').style.display = !fehler && r.zuzahlungAktiv ? '' : 'none';
   el('invEigenEur').textContent = formatEur(r.eigenEur);
   el('invKasseDisplay').textContent = formatEur(r.kasse);
@@ -73,10 +84,10 @@ export function zeigeEditorBetraege({ typ, zeilen, profil, rezeptId, rezeptPosit
   const status = steuerStatusVon(profil);
   el('invSteuerZeile').hidden = !mitSteuer || status === 'kleinunternehmer';
   if (mitSteuer && status !== 'kleinunternehmer') {
-    const vollstaendig = zeilen.every(z => z.ust_satz != null);
+    const vollstaendig = !positionsfehler && zeilen.every(z => z.ust_satz != null);
     const steuer = berechneSteuer(zeilen, status);
     el('invNettoBetrag').textContent = vollstaendig ? formatEur(steuer.netto) : '—';
-    el('invSteuerBetrag').textContent = vollstaendig ? formatEur(steuer.steuer) : 'Leistungsart wählen';
+    el('invSteuerBetrag').textContent = positionsfehler ? '—' : vollstaendig ? formatEur(steuer.steuer) : 'Leistungsart wählen';
   }
 }
 

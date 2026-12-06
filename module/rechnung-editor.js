@@ -6,9 +6,10 @@
  */
 
 import { istKasse } from './rezeptart.js?v=20261006a';
-import { verordnungenZuruecksetzen } from './rechnung-verordnung.js?v=20261206rechnungnetto1';
-import { zeilenSteuerVon } from './rechnung-steuer.js?v=20261206rechnungnetto1';
-import { preisAusService } from './rechnung-bruecke.js?v=20261206rechnungnetto1';
+import { verordnungenZuruecksetzen } from './rechnung-verordnung.js?v=20261207rechnungscent1';
+import { rechnungspositionenFehler } from './rechnung-editor-betraege.js?v=20261207rechnungscent1';
+import { zeilenSteuerVon } from './rechnung-steuer.js?v=20261207rechnungscent1';
+import { preisAusService } from './rechnung-bruecke.js?v=20261207rechnungscent1';
 
 /**
  * Lädt die Termine eines Patienten für die Einzeltermin-Auswahl (Selbstzahler).
@@ -277,6 +278,9 @@ export function leereTerminAuswahl() {
  */
 export function baueLeistungszeile(line, idx, { ownerServices, escapeHtml, formatEur, steuerAktiv }) {
   const netto = steuerAktiv && line.netto_einzelpreis != null;
+  const menge = Number(line.quantity ?? 1);
+  const preis = Number(netto ? line.netto_einzelpreis : line.unit_price ?? 0);
+  const positionsbetrag = rechnungspositionenFehler([line]) ? '—' : formatEur(menge * preis) + (netto ? ' netto' : '');
   const steuerart = line.ust_satz == null ? '' : Number(line.ust_satz) === 19 ? 'kosmetisch' : 'medizinisch';
   return `<tr data-idx="${idx}">
     <td><select class="form-select inv-line-svc" style="min-width:180px;font-size:13px;">${leistungOptionen(ownerServices, line.title || '', escapeHtml)}</select>
@@ -286,15 +290,15 @@ export function baueLeistungszeile(line, idx, { ownerServices, escapeHtml, forma
         <option value="kosmetisch" ${steuerart === 'kosmetisch' ? 'selected' : ''}>Kosmetisch (19 %)</option>
       </select>` : ''}
     </td>
-    <td><input type="number" class="form-input inv-line-qty" value="${line.quantity || 1}" min="0" style="width:72px;text-align:center;" /></td>
+    <td><input type="number" class="form-input inv-line-qty" aria-label="Menge Position ${idx + 1}" value="${menge}" min="0" required style="width:72px;text-align:center;" /></td>
     <td>
-      <input type="number" class="form-input inv-line-price" aria-label="Einzelpreis Position ${idx + 1}" value="${Number(netto ? line.netto_einzelpreis : line.unit_price) || 0}" min="0" step="0.01" style="width:100px;text-align:right;" />
+      <input type="number" class="form-input inv-line-price" aria-label="Einzelpreis Position ${idx + 1}" value="${preis}" min="0" step="0.01" required style="width:100px;text-align:right;" />
       ${steuerAktiv ? `<select class="form-select inv-line-price-basis" aria-label="Preisbasis Position ${idx + 1}" style="margin-top:4px;">
         <option value="brutto" ${!netto ? 'selected' : ''}>Brutto · Endpreis</option>
         <option value="netto" ${netto ? 'selected' : ''}>Netto · vor USt</option>
       </select>` : ''}
     </td>
-    <td class="inv-line-amount" style="text-align:right;font-weight:600;">${formatEur((line.quantity || 1) * (netto ? line.netto_einzelpreis : line.unit_price || 0))}${netto ? ' netto' : ''}</td>
+    <td class="inv-line-amount" style="text-align:right;font-weight:600;">${positionsbetrag}</td>
     <td><button class="btn-icon inv-del-line" type="button" title="Entfernen">🗑</button></td>
   </tr>`;
 }
@@ -312,10 +316,11 @@ export function verdrahteRechnungspositionen(tbody, getLines, katalog, gkvPreise
     const leistung = row.querySelector('.inv-line-svc');
     const menge = row.querySelector('.inv-line-qty');
     const gesamt = row.querySelector('.inv-line-amount');
-    const betrag = () => Number(preis.value) || 0;
+    const betrag = () => preis.valueAsNumber;
     const aktualisiereBetrag = () => {
       const netto = basis?.value === 'netto';
-      gesamt.textContent = formatEur((position().quantity || 1) * betrag()) + (netto ? ' netto' : '');
+      gesamt.textContent = rechnungspositionenFehler([position()])
+        ? '—' : formatEur(Number(position().quantity ?? 1) * betrag()) + (netto ? ' netto' : '');
       aktualisieren();
     };
 
@@ -328,7 +333,7 @@ export function verdrahteRechnungspositionen(tbody, getLines, katalog, gkvPreise
       delete zeile.netto_einzelpreis;
       aktualisieren(leistung);
     };
-    menge.oninput = () => { position().quantity = Number(menge.value) || 0; aktualisiereBetrag(); };
+    menge.oninput = () => { position().quantity = menge.valueAsNumber; aktualisiereBetrag(); };
     preis.oninput = () => {
       const zeile = position();
       if (basis?.value === 'netto') zeile.netto_einzelpreis = betrag();

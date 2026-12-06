@@ -29,10 +29,9 @@
  *
  * Preis-Semantik
  * ──────────────
- * `unit_price` ist **brutto** — der Preis, den der Podologe nennt und den der
- * Patient zahlt. Netto und Steuer werden daraus abgeleitet, nicht umgekehrt.
- * Bei steuerfreien Zeilen fallen beide zusammen, weshalb alle Altrechnungen
- * unverändert richtig bleiben.
+ * `unit_price` bleibt der Brutto-Einzelpreis. Liegt ein eingegebener
+ * `netto_einzelpreis` vor, geht dieser direkt in die Steuerberechnung ein.
+ * Brutto-Eingaben und Altrechnungen nutzen den vorhandenen Bruttowert.
  *
  * Gerundet wird **je Steuersatz-Gruppe**, nicht je Zeile (legal-de): zeilenweise
  * Rundung summiert sich zu Cent-Abweichungen, die in einer Prüfung erklärt
@@ -150,12 +149,18 @@ export function zeilenSteuerVon(art) {
 
 // ── Berechnung ──────────────────────────────────────────────────────────────
 
-/**
- * @param {number|string} n
- * @returns {number}
- */
-function runde(n) {
-  return Math.round((Number(n) + Number.EPSILON) * 100) / 100;
+/** @param {number} euro */
+function inCent(euro) {
+  const cent = euro * 100;
+  const ganz = Math.round(cent);
+  return ganz / 100 === euro ? ganz : cent;
+}
+
+/** @param {number} cent */
+function rundeCent(cent) {
+  const betrag = Math.abs(cent);
+  const gerundet = Math.round(betrag + betrag * Number.EPSILON);
+  return cent < 0 && gerundet !== 0 ? -gerundet : gerundet;
 }
 
 /**
@@ -168,22 +173,20 @@ function runde(n) {
  * Beim Kleinunternehmer entfällt die Aufschlüsselung: es gibt keinen
  * ausgewiesenen Steuerbetrag. Die Summe ist dann schlicht der Bruttobetrag.
  *
- * @param {Array<Record<string, any>>} lines [{quantity, unit_price(brutto), ust_satz, ust_grund}]
+ * @param {Array<Record<string, any>>} lines [{quantity, unit_price(brutto), netto_einzelpreis?, ust_satz, ust_grund}]
  * @param {string} [steuerStatus] 'regel' | 'kleinunternehmer'
  * @returns {{tax_summary: Array<Record<string, any>>, netto:number, steuer:number, brutto:number}}
  */
 export function berechneSteuer(lines, steuerStatus = 'regel') {
   const zeilen = Array.isArray(lines) ? lines : [];
-  const bruttoGesamt = runde(
-    zeilen.reduce((s, l) => s + (Number(l.quantity) || 1) * (Number(l.unit_price) || 0), 0)
-  );
-
   if (steuerStatus === 'kleinunternehmer') {
+    const brutto = rundeCent(zeilen.reduce((summe, zeile) =>
+      summe + Number(zeile.quantity ?? 1) * inCent(Number(zeile.unit_price) || 0), 0)) / 100;
     return {
-      tax_summary: [{ satz: 0, grund: '19_kleinunternehmer', netto: bruttoGesamt, steuer: 0, brutto: bruttoGesamt }],
-      netto: bruttoGesamt,
+      tax_summary: [{ satz: 0, grund: '19_kleinunternehmer', netto: brutto, steuer: 0, brutto }],
+      netto: brutto,
       steuer: 0,
-      brutto: bruttoGesamt,
+      brutto,
     };
   }
 
@@ -193,25 +196,30 @@ export function berechneSteuer(lines, steuerStatus = 'regel') {
     const satz  = Number(l.ust_satz) || 0;
     const grund = satz === 0 ? (l.ust_grund || BEFREIUNG_HEILBEHANDLUNG) : null;
     const key = `${satz}::${grund || ''}`;
-    const brutto = (Number(l.quantity) || 1) * (Number(l.unit_price) || 0);
-    const g = gruppen.get(key) || { satz, grund, brutto: 0 };
-    g.brutto += brutto;
+    const menge = Number(l.quantity ?? 1);
+    // Ein Nettopreis in ganzen Cent ergibt nach dem Aufschlag eine exakte
+    // Ganzzahl in Hundertstelcent. So bleibt z. B. 35,105 € am Rundungspunkt.
+    const centHundertstel = l.netto_einzelpreis == null
+      ? inCent(Number(l.unit_price) || 0) * 100
+      : inCent(Number(l.netto_einzelpreis)) * (100 + satz);
+    const g = gruppen.get(key) || { satz, grund, bruttoHundertstelCent: 0 };
+    g.bruttoHundertstelCent += menge * centHundertstel;
     gruppen.set(key, g);
   }
 
   const tax_summary = [];
-  let netto = 0, steuer = 0, brutto = 0;
+  let nettoCent = 0, steuerCent = 0, bruttoCent = 0;
   for (const g of gruppen.values()) {
-    // Erst die Gruppe summieren, dann rechnen — nicht je Zeile runden.
-    const gBrutto = runde(g.brutto);
-    const gNetto  = runde(gBrutto / (1 + g.satz / 100));
-    const gSteuer = runde(gBrutto - gNetto);
-    tax_summary.push({ satz: g.satz, grund: g.grund, netto: gNetto, steuer: gSteuer, brutto: gBrutto });
-    netto += gNetto; steuer += gSteuer; brutto += gBrutto;
+    // Cent-Rundung pro Steuersatzgruppe. Die Summen bleiben in ganzen Cent.
+    const brutto = rundeCent(g.bruttoHundertstelCent / 100);
+    const netto = rundeCent(brutto * 100 / (100 + g.satz));
+    const steuer = brutto - netto;
+    tax_summary.push({ satz: g.satz, grund: g.grund, netto: netto / 100, steuer: steuer / 100, brutto: brutto / 100 });
+    nettoCent += netto; steuerCent += steuer; bruttoCent += brutto;
   }
 
   tax_summary.sort((a, b) => a.satz - b.satz);
-  return { tax_summary, netto: runde(netto), steuer: runde(steuer), brutto: runde(brutto) };
+  return { tax_summary, netto: nettoCent / 100, steuer: steuerCent / 100, brutto: bruttoCent / 100 };
 }
 
 /**

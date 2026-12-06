@@ -1,5 +1,5 @@
 import { setzeDmrzKnopf } from './rechnung-dmrz.js';
-import { aktualisiereNettoPositionen, ergaenzePositionssteuer, rechnungEditorSummen, rechnungsartFehler } from './rechnung-editor-betraege.js';
+import { aktualisiereNettoPositionen, ergaenzePositionssteuer, rechnungEditorSummen, rechnungsartFehler, rechnungspositionenFehler } from './rechnung-editor-betraege.js';
 import { aggregateInvLines } from './rechnung-editor.js';
 import { berechneSteuer, steuerStatusVon, TAX_EXEMPT_OPTIONS, zeilenSteuerVon } from './rechnung-steuer.js';
 import test, { describe, it } from 'node:test';
@@ -216,7 +216,7 @@ function createTestEnvironment(customMocks = {}) {
     },
     API: 'https://api.praxura.synthetic',
     kassiereZuzahlung() {},
-    aggregateInvLines, ergaenzePositionssteuer, rechnungsartFehler,
+    aggregateInvLines, ergaenzePositionssteuer, rechnungsartFehler, rechnungspositionenFehler,
     openInvEditor: { _session: 1 },
     mitGesperrtemRechnungseditor: speichern => speichern(),
     renderInvLines() {},
@@ -451,4 +451,34 @@ test('Netto-Einzelpreise werden erst in der Steuergruppe gerundet', () => {
   const klein = { tax_exempt_note: TAX_EXEMPT_OPTIONS['§19'] };
   const kleinZeilen = aktualisiereNettoPositionen(zeilen, klein);
   assert.equal(rechnungEditorSummen(kleinZeilen, 'selbstzahler', 0, 0, { profil: klein }).total, 0.09);
+});
+
+test('Nettopreis mit halbem Cent Umsatzsteuer wird beim Speichern aufgerundet', async () => {
+  const env = createTestEnvironment({
+    invLines: [{ title: 'Testleistung', quantity: 1, netto_einzelpreis: 29.5, ...zeilenSteuerVon('kosmetisch') }],
+  });
+  await env.saveInvoice();
+  assert.equal(env.supabaseMock.insertCalls.length, 1);
+  const { netto_gesamt, steuer_gesamt, total_patient } = env.supabaseMock.insertCalls[0];
+  assert.deepEqual([netto_gesamt, steuer_gesamt, total_patient], [29.5, 5.61, 35.11]);
+});
+
+test('Ungültige Menge und Einzelpreise werden vor dem Speichern abgefangen', async () => {
+  for (const [eingabe, hinweis] of [
+    [{ quantity: 0 }, /Menge größer als 0/],
+    [{ quantity: NaN }, /Menge größer als 0/],
+    [{ unit_price: -10 }, /Einzelpreis ab 0,00/],
+    [{ netto_einzelpreis: -10 }, /Einzelpreis ab 0,00/],
+    [{ unit_price: NaN }, /Einzelpreis ab 0,00/],
+  ]) {
+    const env = createTestEnvironment({
+      invLines: [{ title: 'Testleistung', quantity: 1, unit_price: 100, ...eingabe }],
+    });
+    await env.saveInvoice();
+    assert.equal(env.supabaseMock.insertCalls.length, 0);
+    assert.match(env.toastCalls.at(-1)?.msg ?? '', hinweis);
+  }
+  const gratis = createTestEnvironment({ invLines: [{ title: 'Testleistung', quantity: 1, unit_price: 0 }] });
+  await gratis.saveInvoice();
+  assert.equal(gratis.supabaseMock.insertCalls[0].total_patient, 0);
 });
