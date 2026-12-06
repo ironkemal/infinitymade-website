@@ -12,6 +12,7 @@
 import { zeitwunschAus } from './anfrage-bearbeiten.js?v=20261206t3';
 import { requestKiTask, createKiSourceGuard } from './ki-client.js?v=20261203d1';
 import { zeigeKiRueckfrageDialog } from './ki-rueckfrage.js?v=20261203d1';
+import { bereinigeKiNachricht, baueMailVorschau } from './ki-text.js?v=20261206k1';
 
 const KI_VORLAGEN = [
   { id: 'terminvorschlag', label: 'Terminvorschlag', prompt: 'Schlage dem Patienten freundlich einen konkreten Termin passend zu seinem Zeitwunsch vor und bitte um kurze Bestätigung.' },
@@ -33,6 +34,7 @@ export function baueAnfrageKiAuftrag({ req, anweisung = '', aktuellerText = '' }
     leistung ? `Angefragte Leistung: ${leistung}` : '',
     wunsch ? `Zeitwunsch aus Anfrage: ${wunsch.replace(/\n/g, ' | ')}` : '',
     anweisung ? `Gewünschter Inhalt: ${anweisung.trim()}` : 'Verfasse eine freundliche, kurze Antwort auf die Terminanfrage.',
+    'Format: Nur der Nachrichtentext. KEINE Anrede, KEINE Grußformel, KEINE Signatur und keinen Namen am Ende — die Praxis setzt Anrede und Gruß automatisch.',
     aktuellerText ? `Bisheriger Entwurf (bitte berücksichtigen/verbessern):\n${aktuellerText.trim()}` : '',
   ].filter(Boolean);
   return zeilen.join('\n');
@@ -96,7 +98,7 @@ export async function erstelleAnfrageKiEntwurf({
     isSourceEdited,
     zeigeKiRueckfrageDialog: zeigeDialog,
   });
-  return String(result?.draft?.body || result?.body || '').trim();
+  return bereinigeKiNachricht(result?.draft?.body || result?.body || '');
 }
 
 /**
@@ -148,7 +150,7 @@ export function oeffneAnfrageNachricht({
       <div id="anfPruefView" hidden>
         <p style="font-size:13px;margin:0 0 8px"><strong>An:</strong> ${escapeHtml(patName)}${pat.email ? ` (${escapeHtml(pat.email)})` : ''}</p>
         <div id="anfPruefText" style="white-space:pre-wrap;padding:10px 12px;border:1px solid var(--border);border-radius:10px;background:var(--bg-card-solid,var(--bg-hover,rgba(0,0,0,.03)));color:var(--text-main);font-size:13.5px;line-height:1.5;max-height:260px;overflow:auto"></div>
-        <p style="font-size:12px;color:var(--text-sub);margin:8px 0 0">Bitte Text prüfen. Erst nach „Bestätigen“ wird die Nachricht gespeichert und die E-Mail geöffnet.</p>
+        <p style="font-size:12px;color:var(--text-sub);margin:8px 0 0">Anrede (und je nach Versandweg die Grußformel mit Praxisname) ergänzt das System automatisch. Bitte Text prüfen. Erst nach „Bestätigen“ wird die Nachricht gespeichert und die E-Mail geöffnet.</p>
         <button type="button" id="anfPruefZurueck" class="btn-ghost btn-sm" style="margin-top:8px">← Zurück zum Bearbeiten</button>
       </div>
     `,
@@ -229,7 +231,7 @@ export function oeffneAnfrageNachricht({
 
       // Schritt 1: Prüfansicht zeigen — noch nichts speichern, nichts öffnen.
       if (pruefView?.hidden) {
-        document.getElementById('anfPruefText').textContent = text;
+        document.getElementById('anfPruefText').textContent = baueMailVorschau({ text, vorname: pat.vorname });
         editView.hidden = true;
         pruefView.hidden = false;
         if (okBtn) okBtn.textContent = 'Bestätigen & E-Mail öffnen';

@@ -120,3 +120,31 @@ test('Bestätigen zeigt Warnungen des Servers (weiche Konflikte) statt sie zu ve
   assert.match(js, /json\.warnungen/);
   assert.match(js, /bitte beachten/);
 });
+
+test('KI-Auftrag verbietet Anrede/Gruß/Signatur, weil der Server sie ergänzt', () => {
+  const intent = baueAnfrageKiAuftrag({ req: { patients: { vorname: 'Erika', nachname: 'Muster' } }, anweisung: 'Termin vorschlagen' });
+  assert.match(intent, /KEINE Anrede, KEINE Grußformel, KEINE Signatur/);
+});
+
+test('erstelleAnfrageKiEntwurf entfernt Anrede und Gruß, die das Modell trotzdem schreibt', async () => {
+  const fetchImpl = async () => ({
+    ok: true,
+    status: 200,
+    json: async () => ({ success: true, draft: { body: 'Sehr geehrte/r Erika Muster,\n\nwir bieten Ihnen Dienstag an.\n\nMit freundlichen Grüßen\nIhr Praxisteam' } }),
+  });
+  const text = await erstelleAnfrageKiEntwurf({
+    requestId: 'req-9',
+    req: { patients: { vorname: 'Erika', nachname: 'Muster' } },
+    currentProfile: { role: 'owner', business_name: 'Praxis Test' },
+    apiBase: '/api/ai',
+    getToken: async () => 't',
+    getKiConfig: async () => ({ effective: true, mode: 'direkt', capabilities: { freeText: true, mailDraft: true } }),
+    fetchImpl,
+  });
+  assert.equal(text, 'wir bieten Ihnen Dienstag an.');
+});
+
+test('Prüfansicht zeigt die Server-Anrede (baueMailVorschau) statt des rohen Textes', () => {
+  const js = readFileSync(new URL('./anfrage-nachricht.js', import.meta.url), 'utf8');
+  assert.match(js, /anfPruefText'\)\.textContent = baueMailVorschau\(\{ text, vorname: pat\.vorname \}\)/);
+});
