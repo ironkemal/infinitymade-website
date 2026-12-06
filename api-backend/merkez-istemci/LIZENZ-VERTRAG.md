@@ -13,7 +13,7 @@ Eine Seite, damit Merkez (Kemal/Claude) und Box (Melih) unabhängig bauen könne
 | Zahlung | Bank (SEPA-Lastschrift) + Buchhaltung | kein Stripe, kein Webhook in v1 |
 
 ## 2. Das Lizenzdokument
-Merkez signiert mit eigenem **Ed25519-Schlüssel** (neu, nur für Lizenzen; privat nur auf Merkez, Datei 0600, verschlüsselte Offline-Kopie). Der öffentliche Schlüssel wird ins Box-Image eingebaut (`LIZENZ_PUBKEY`, mehrere erlaubt → Schlüsselwechsel ohne Ausfall).
+Merkez signiert mit eigenem **Ed25519-Schlüssel** (neu, nur für Lizenzen; privat nur auf Merkez, Datei 0600, verschlüsselte Offline-Kopie). Der öffentliche Schlüssel wird als **Code-Konstante ins Box-Image eingebaut** (`api-backend/merkez-istemci/lizenz-schluessel.js`, Format `kid=base64url(SPKI-DER)`, mehrere kommagetrennt erlaubt → Schlüsselwechsel ohne Ausfall). **Keine Umgebungsvariable** (onprem 06.12.2026): was die Praxis per `.env`/Compose ändern kann, würde ihr erlauben, sich selbst eine Lizenz zu signieren; `tools/check-onprem.sh` lehnt `LIZENZ_PUBKEY`/`LIZENZ_SPERREN` in Compose/`.env.template` ab.
 
 ```json
 {
@@ -69,3 +69,14 @@ Nie gesperrt, in keiner Lage: Lesen, Export, Datenschutz-Auskunft. Die Sperren `
 1. ~~Kemal: O-33 + Definition~~ → erledigt 06.12.2026: nur Behandler:innen zählen, Empfang frei.
 2. Paketgrenzen je Paket (Zahlen) — mit der Preisentscheidung.
 3. Melih: Abnahme dieses Vertrags.
+
+## 8. Stand der Box-Seite (06.12.2026) — was Merkez genau liefern muss
+Geschrieben und lokal getestet (Unit, Race-Test, Browserprobe); **inaktiv, solange `LIZENZ_SCHLUESSEL` in `lizenz-schluessel.js` leer ist** → Box ohne Lizenz = keine Grenze, wie bisher.
+- **Schlüssel:** Merkez erzeugt das Ed25519-Paar; Melih trägt den öffentlichen Teil als `kid=base64url(SPKI-DER)` in `lizenz-schluessel.js` ein (ein Commit, Image-Update). Privat nur auf Merkez.
+- **Umschlag:** `lizenz` = base64url der JSON-Bytes, `sig` = base64url Ed25519 genau über diese Bytes, `kid`. Die Box prüft: Signatur, `v=1`, `box_id` = eigene Box, `paket` ∈ solo/praxis/team, `stand` ∈ aktiv/mahnung/beendet, `max_behandler` ≥ 1 (ganzzahlig), `gueltig_bis`/`ausgestellt`/`pruefen_bis`/`lizenz_nr` ganzzahlig, optional `max_standorte` ≥ 1 (fehlt = 1). Fehlt etwas oder passt etwas nicht → Lizenz wird verworfen, die alte bleibt.
+- **`lizenz_nr`:** muss bei jeder Änderung steigen; gleiche Nummer wird angenommen (erneute Ausstellung), kleinere nie (verglichen mit Datei **und** DB-Stand).
+- **Antwort `POST /v1/lizenz/erneuern`:** 200 + Umschlag als JSON-Körper; 401/404/503 lassen die Box-Lizenz unverändert. Request-Körper der Box: nur `{ "lizenz_nr": <zuletzt bekannt> }`.
+- **`stand` entscheidet über Sperren:** `mahnung` → keine neuen Behandler:innen/Standorte, `beendet` → nur Lesen (Export immer offen). **Diese Sperren schreibt die Box erst, wenn `SPERREN_SCHARF = true` im Code steht** (Mahn-Mail + AGB-Klausel, Konsey). Bis dahin zeigt sie nur einen gelben Hinweis. Ebenfalls zeitgesteuert (Box rechnet selbst): `gueltig_bis` überschritten → nur Lesen; `pruefen_bis` + 14 Tage ohne erfolgreiche Prüfung → wie `mahnung` — beides ebenfalls erst mit `SPERREN_SCHARF`.
+- **Uhr:** die Box rechnet mit `max(Systemzeit, höchste je gesehene Zeit, ausgestellt)`; eine zurückgedrehte Uhr verlängert nichts.
+- **Datei:** `/var/lib/praxura/lizenz/lizenz.json` (eigenes Volume `lizenz`, 0600). Eine beschädigte oder manipulierte Datei wird nicht übernommen und löscht den DB-Stand (`box_lizenz_status`) nie.
+- **Offen:** Merkez-Endpunkt und `boxes`-Spalten (§5, Kemal), Paketgrenzen als Zahlen, Abnahme dieses Vertrags.
