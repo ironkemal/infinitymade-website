@@ -453,6 +453,9 @@ services:
       # M4: lokale Besitzerentscheidung und verbrauchte Rückfrage-IDs.
       # Eigener Zustand; Identität bleibt read-only. Keine Prompt-/Tokenablage.
       - ki_freigaben:/var/lib/praxura/ki-freigaben
+      # Lizenz (O-33 Schritt 4): signierte Lizenzdatei + Hochwasserstand der Uhr. Eigenes Volume mit
+      # Schreibrecht, weil kimlik hier :ro ist. Schlüssel und Sperr-Schalter stehen im Image, nicht hier.
+      - lizenz:/var/lib/praxura/lizenz
       # IP-Abgleich (K2b.6, O-161 / L5): Host-Timer schreibt LAN-IP atomar in
       # dieses Verzeichnis. Verzeichnis-Mount (nicht Datei), damit Inode-Wechsel
       # durch atomaren mv sichtbar bleibt. Read-only.
@@ -682,4 +685,6 @@ volumes:
   kimlik:
   # M4: nicht im Datensicherungsumfang; neue Box benötigt neues Opt-in.
   ki_freigaben:
+  # O-33: Lizenzdatei, jederzeit bei Merkez neu abrufbar.
+  lizenz:
   acmedns:

@@ -63,6 +63,8 @@ import { startWarnungen } from './lib/start-pruefungen.js';
 import { createAiConfig } from './ai/ki-config.js';
 import { pruefeHeilmittelItems } from './lib/heilmittel-items-pruefen.js';
 import { ladeKimlik } from './merkez-istemci/kimlik.js';
+import { erzeugeLizenzDienst, starteLizenzJob } from './merkez-istemci/lizenz.js';
+import { createLizenzRouter, lizenzAnzeige } from './routes/lizenz.js';
 import { run as rezeptNormalizeRun } from './ai/tasks/rezept-normalize.js';
 import { run as seriesSchedulerRun } from './ai/tasks/series-scheduler.js';
 import { validateRezept } from './ai/validators/validate.js';
@@ -667,7 +669,10 @@ app.use('/api/warteliste', wartelisteRouter);
 
 // Mitarbeiter-Zugang (Erstanmeldung mit Einrichtungscode).
 app.use('/api', mitarbeiterZugangRouter);
-app.use('/api', createEntitlementsRouter({ supabase }));
+// O-33 Schritt 4: Lizenzprüfer (nur Box; ohne eingebauten Lizenzschlüssel inaktiv = keine Grenze, wie bisher).
+const lizenzDienst = erzeugeLizenzDienst({ supabase });
+app.use('/api', createEntitlementsRouter({ supabase, lizenz: () => (istKutu() ? lizenzDienst.fuerEntitlements() : null), lizenzZustand: () => lizenzAnzeige(lizenzDienst.aktiv ? lizenzDienst.zustand() : null) }));
+app.use('/api', createLizenzRouter({ dienst: lizenzDienst }));
 app.use('/api', dsgvoRouter);
 // „Über diese Software" (O-178 / K2b.16): Version, Außenverbindungen, Lizenzen.
 app.use('/api', createUeberRouter({ supabase }));
@@ -3903,6 +3908,7 @@ app.patch('/api/attendance/:id/note', requireAuthAI, async (req, res) => {
 starteIpAbgleich();
 // Löschfristen aus dsgvo/klassifikation.js (O-182/O-146): täglich, nur Instanz 0, holt nach.
 starteFristen({ supabase });
+if (istKutu()) starteLizenzJob({ dienst: lizenzDienst }); // O-33 Schritt 4: nachts erneuern, nur Worker 0, nur mit Lizenzschlüssel im Image
 starteTerminerinnerung({ supabase }); // O-206 Phase A: nur Worker 0, nur Box mit Praxis-SMTP, Schalter profiles.terminerinnerung_aktiv
 
 // ---- Gece 03:00 hesap temizliği — ABGESCHALTET (KHS K1.4, 02.10.2026) ----

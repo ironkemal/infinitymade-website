@@ -1,7 +1,7 @@
 {
  "erzeugt": "2026-12-06",
- "dateien": 827,
- "funktionen": 6669,
+ "dateien": 830,
+ "funktionen": 6692,
  "module": [
   "abrechnung",
   "anamnese",
@@ -6198,7 +6198,8 @@
     "utcTagStart",
     "validateEndpointUrl",
     "validateReportSnapshot",
-    "validateTokenPayload"
+    "validateTokenPayload",
+    "warn"
    ],
    "calledBy": [
     "chat",
@@ -6558,7 +6559,8 @@
    "domRenderIds": [],
    "domRender": false,
    "calls": [
-    "utcTagStart"
+    "utcTagStart",
+    "warn"
    ],
    "calledBy": [
     "createJetonClient",
@@ -10905,6 +10907,7 @@
     "pruefeStatus",
     "pruefeTabelle",
     "pruefeText",
+    "pruefeUmschlag",
     "pruefeVerordnung",
     "pruefeVerordnungen",
     "pruefeVersionen",
@@ -11931,6 +11934,7 @@
     "pruefeStatus",
     "pruefeTabelle",
     "pruefeText",
+    "pruefeUmschlag",
     "pruefeVerordnung",
     "pruefeVerordnungen",
     "pruefeVersionen",
@@ -16868,7 +16872,8 @@
     "praxisBundeslandVkg",
     "renderBegleitzettelBundle",
     "set",
-    "waehlePostanschrift"
+    "waehlePostanschrift",
+    "warn"
    ],
    "calledBy": [
     "(datei) api-backend/billing/api/abrechnung.routes.js",
@@ -16903,7 +16908,8 @@
     "ladePapierannahmestelle",
     "praxisBundeslandVkg",
     "set",
-    "waehlePostanschrift"
+    "waehlePostanschrift",
+    "warn"
    ],
    "calledBy": [
     "baueBegleitzettel"
@@ -17396,7 +17402,8 @@
     "ladeEmpfaengerZertifikat",
     "reserviereUndLadeHoch",
     "sha256Hex",
-    "upload"
+    "upload",
+    "warn"
    ],
    "calledBy": [
     "(datei) api-backend/billing/api/abrechnung.routes.js",
@@ -19319,7 +19326,8 @@
    "calls": [
     "betriebsartAus",
     "has",
-    "vergebeNummern"
+    "vergebeNummern",
+    "warn"
    ],
    "calledBy": [
     "(datei) api-backend/billing/api/abrechnung.routes.js",
@@ -20387,7 +20395,8 @@
    "calls": [
     "erlaubt",
     "error",
-    "has"
+    "has",
+    "warn"
    ],
    "calledBy": [],
    "modules": [],
@@ -20563,7 +20572,8 @@
    "domRenderIds": [],
    "domRender": false,
    "calls": [
-    "formatiereVerwerfungsgrund"
+    "formatiereVerwerfungsgrund",
+    "warn"
    ],
    "calledBy": [
     "(datei) api-backend/billing/api/abrechnung.routes.js"
@@ -21114,7 +21124,8 @@
     "status",
     "update",
     "upload",
-    "vergebeNummern"
+    "vergebeNummern",
+    "warn"
    ],
    "calledBy": [
     "mountZuzahlungsforderungRoutes"
@@ -26006,6 +26017,7 @@
     "createDsgvoRouter",
     "createEntitlementsRouter",
     "createFormularSignierenRouter",
+    "createLizenzRouter",
     "createMailversandRouter",
     "createSondertagMitteilungRouter",
     "createStatusRouter",
@@ -30005,7 +30017,8 @@
     "berlinHeute",
     "giltAm",
     "istStichtag",
-    "waehleAnnahmestelle"
+    "waehleAnnahmestelle",
+    "warn"
    ],
    "calledBy": [
     "(datei) api-backend/billing/api/abrechnung.routes.js",
@@ -30098,7 +30111,8 @@
     "istStichtag",
     "laden",
     "waehlePapierannahmestelle",
-    "waehlePostanschrift"
+    "waehlePostanschrift",
+    "warn"
    ],
    "calledBy": [
     "baueBegleitzettel",
@@ -36857,7 +36871,8 @@
    "calls": [
     "find",
     "push",
-    "update"
+    "update",
+    "warn"
    ],
    "calledBy": [
     "(datei) api-backend/billing/api/abrechnung.routes.js"
@@ -40006,7 +40021,8 @@
     "has",
     "json",
     "rpc",
-    "status"
+    "status",
+    "warn"
    ],
    "calledBy": [
     "(datei) api-backend/server.js"
@@ -41723,7 +41739,8 @@
     "pruefeRegex",
     "push",
     "regelnAusJson",
-    "update"
+    "update",
+    "warn"
    ],
    "calledBy": [
     "(datei) api-backend/check_diagnosegruppen_icd.js",
@@ -44466,6 +44483,7 @@
     "leer",
     "leitsymptomatikAlsBitmaske",
     "leseCsv",
+    "leseSchluessel",
     "lesen",
     "letzter",
     "lies",
@@ -54727,8 +54745,8 @@
    "kind": "function",
    "lang": "js",
    "file": "api-backend/lib/verbindungen.js",
-   "start": 17,
-   "end": 19,
+   "start": 18,
+   "end": 20,
    "lines": 3,
    "spiegelHinweis": null,
    "tables": [],
@@ -54794,9 +54812,9 @@
    "kind": "function",
    "lang": "js",
    "file": "api-backend/lib/verbindungen.js",
-   "start": 28,
-   "end": 107,
-   "lines": 80,
+   "start": 29,
+   "end": 115,
+   "lines": 87,
    "spiegelHinweis": null,
    "tables": [],
    "rpcs": [],
@@ -54824,8 +54842,8 @@
    "kind": "arrow",
    "lang": "js",
    "file": "api-backend/lib/verbindungen.js",
-   "start": 38,
-   "end": 61,
+   "start": 39,
+   "end": 62,
    "lines": 24,
    "spiegelHinweis": null,
    "tables": [],
@@ -55963,6 +55981,7 @@
     "defaultBoxIdProvider",
     "durum",
     "erzeugeKimlik",
+    "erzeugeLizenzDienst",
     "getConfirmationService",
     "ipAbgleichSchritt",
     "kayitAusfuehren",
@@ -56042,6 +56061,1466 @@
    "modules": [],
    "gemeinsam": false,
    "uiPfad": []
+  },
+  {
+   "name": "leseSchluessel",
+   "kind": "function",
+   "lang": "js",
+   "file": "api-backend/merkez-istemci/lizenz.js",
+   "start": 54,
+   "end": 63,
+   "lines": 10,
+   "spiegelHinweis": null,
+   "tables": [],
+   "rpcs": [],
+   "writes": [],
+   "endpoints": [],
+   "storage": [],
+   "domIds": [],
+   "domRenderIds": [],
+   "domRender": false,
+   "calls": [
+    "publicKeyLesen",
+    "push"
+   ],
+   "calledBy": [
+    "erzeugeLizenzDienst"
+   ],
+   "modules": [],
+   "gemeinsam": false,
+   "uiPfad": []
+  },
+  {
+   "name": "istGanz",
+   "kind": "arrow",
+   "lang": "js",
+   "file": "api-backend/merkez-istemci/lizenz.js",
+   "start": 65,
+   "end": 65,
+   "lines": 1,
+   "spiegelHinweis": null,
+   "tables": [],
+   "rpcs": [],
+   "writes": [],
+   "endpoints": [],
+   "storage": [],
+   "domIds": [],
+   "domRenderIds": [],
+   "domRender": false,
+   "calls": [],
+   "calledBy": [
+    "pruefeUmschlag"
+   ],
+   "modules": [
+    "abrechnung",
+    "anamnese",
+    "anfragen",
+    "b2b",
+    "b2c",
+    "bkActionArrivedBtn",
+    "bkActionFahrtEndBtn",
+    "bkActionFahrtStartBtn",
+    "bkActionHbCopyBtn",
+    "doctors",
+    "fahrtenbuch",
+    "fbFahrtenExportCsv",
+    "fbFahrtenExportProt",
+    "fbFahrtenExportVerz",
+    "fbFahrtenRefresh",
+    "fbReportRefresh",
+    "fbVehicleAddBtn",
+    "feSaveBtn",
+    "fsAddVehicleBtn",
+    "fsSaveBtn",
+    "fussstatus",
+    "hours",
+    "kunden",
+    "mahnwesen",
+    "notizen",
+    "overview",
+    "patientDetailModal",
+    "podologie-billing",
+    "rechnungen",
+    "rezeptModal",
+    "services",
+    "settings",
+    "statistik",
+    "team",
+    "vehEditSaveBtn",
+    "verordnungen",
+    "vorlagen",
+    "warteliste"
+   ],
+   "gemeinsam": true,
+   "uiPfad": [
+    "ortak yardımcı — 38 modülden çağrılıyor"
+   ]
+  },
+  {
+   "name": "pruefeUmschlag",
+   "kind": "function",
+   "lang": "js",
+   "file": "api-backend/merkez-istemci/lizenz.js",
+   "start": 73,
+   "end": 95,
+   "lines": 23,
+   "spiegelHinweis": null,
+   "tables": [],
+   "rpcs": [],
+   "writes": [],
+   "endpoints": [],
+   "storage": [],
+   "domIds": [],
+   "domRenderIds": [],
+   "domRender": false,
+   "calls": [
+    "has",
+    "istGanz",
+    "verify"
+   ],
+   "calledBy": [
+    "annehmen",
+    "erzeugeLizenzDienst",
+    "lokalLaden"
+   ],
+   "modules": [
+    "abrechnung",
+    "anamnese",
+    "anfragen",
+    "b2b",
+    "b2c",
+    "bkActionArrivedBtn",
+    "bkActionFahrtEndBtn",
+    "bkActionFahrtStartBtn",
+    "bkActionHbCopyBtn",
+    "doctors",
+    "fahrtenbuch",
+    "fbFahrtenExportCsv",
+    "fbFahrtenExportProt",
+    "fbFahrtenExportVerz",
+    "fbFahrtenRefresh",
+    "fbReportRefresh",
+    "fbVehicleAddBtn",
+    "feSaveBtn",
+    "fsAddVehicleBtn",
+    "fsSaveBtn",
+    "fussstatus",
+    "hours",
+    "kunden",
+    "mahnwesen",
+    "notizen",
+    "overview",
+    "patientDetailModal",
+    "podologie-billing",
+    "rechnungen",
+    "rezeptModal",
+    "services",
+    "settings",
+    "statistik",
+    "team",
+    "vehEditSaveBtn",
+    "verordnungen",
+    "vorlagen",
+    "warteliste"
+   ],
+   "gemeinsam": true,
+   "uiPfad": [
+    "ortak yardımcı — 38 modülden çağrılıyor"
+   ]
+  },
+  {
+   "name": "modusBerechnen",
+   "kind": "function",
+   "lang": "js",
+   "file": "api-backend/merkez-istemci/lizenz.js",
+   "start": 103,
+   "end": 110,
+   "lines": 8,
+   "spiegelHinweis": null,
+   "tables": [],
+   "rpcs": [],
+   "writes": [],
+   "endpoints": [],
+   "storage": [],
+   "domIds": [],
+   "domRenderIds": [],
+   "domRender": false,
+   "calls": [],
+   "calledBy": [
+    "erzeugeLizenzDienst",
+    "lokalLaden"
+   ],
+   "modules": [
+    "abrechnung",
+    "anamnese",
+    "anfragen",
+    "b2b",
+    "b2c",
+    "bkActionArrivedBtn",
+    "bkActionFahrtEndBtn",
+    "bkActionFahrtStartBtn",
+    "bkActionHbCopyBtn",
+    "doctors",
+    "fahrtenbuch",
+    "fbFahrtenExportCsv",
+    "fbFahrtenExportProt",
+    "fbFahrtenExportVerz",
+    "fbFahrtenRefresh",
+    "fbReportRefresh",
+    "fbVehicleAddBtn",
+    "feSaveBtn",
+    "fsAddVehicleBtn",
+    "fsSaveBtn",
+    "fussstatus",
+    "hours",
+    "kunden",
+    "mahnwesen",
+    "notizen",
+    "overview",
+    "patientDetailModal",
+    "podologie-billing",
+    "rechnungen",
+    "rezeptModal",
+    "services",
+    "settings",
+    "statistik",
+    "team",
+    "vehEditSaveBtn",
+    "verordnungen",
+    "vorlagen",
+    "warteliste"
+   ],
+   "gemeinsam": true,
+   "uiPfad": [
+    "ortak yardımcı — 38 modülden çağrılıyor"
+   ]
+  },
+  {
+   "name": "hinweisFuer",
+   "kind": "function",
+   "lang": "js",
+   "file": "api-backend/merkez-istemci/lizenz.js",
+   "start": 119,
+   "end": 131,
+   "lines": 13,
+   "spiegelHinweis": null,
+   "tables": [],
+   "rpcs": [],
+   "writes": [],
+   "endpoints": [],
+   "storage": [],
+   "domIds": [],
+   "domRenderIds": [],
+   "domRender": false,
+   "calls": [],
+   "calledBy": [
+    "erzeugeLizenzDienst",
+    "lokalLaden"
+   ],
+   "modules": [
+    "abrechnung",
+    "anamnese",
+    "anfragen",
+    "b2b",
+    "b2c",
+    "bkActionArrivedBtn",
+    "bkActionFahrtEndBtn",
+    "bkActionFahrtStartBtn",
+    "bkActionHbCopyBtn",
+    "doctors",
+    "fahrtenbuch",
+    "fbFahrtenExportCsv",
+    "fbFahrtenExportProt",
+    "fbFahrtenExportVerz",
+    "fbFahrtenRefresh",
+    "fbReportRefresh",
+    "fbVehicleAddBtn",
+    "feSaveBtn",
+    "fsAddVehicleBtn",
+    "fsSaveBtn",
+    "fussstatus",
+    "hours",
+    "kunden",
+    "mahnwesen",
+    "notizen",
+    "overview",
+    "patientDetailModal",
+    "podologie-billing",
+    "rechnungen",
+    "rezeptModal",
+    "services",
+    "settings",
+    "statistik",
+    "team",
+    "vehEditSaveBtn",
+    "verordnungen",
+    "vorlagen",
+    "warteliste"
+   ],
+   "gemeinsam": true,
+   "uiPfad": [
+    "ortak yardımcı — 38 modülden çağrılıyor"
+   ]
+  },
+  {
+   "name": "lizenzDatei",
+   "kind": "function",
+   "lang": "js",
+   "file": "api-backend/merkez-istemci/lizenz.js",
+   "start": 136,
+   "end": 138,
+   "lines": 3,
+   "spiegelHinweis": null,
+   "tables": [],
+   "rpcs": [],
+   "writes": [],
+   "endpoints": [],
+   "storage": [],
+   "domIds": [],
+   "domRenderIds": [],
+   "domRender": false,
+   "calls": [],
+   "calledBy": [
+    "erzeugeLizenzDienst"
+   ],
+   "modules": [],
+   "gemeinsam": false,
+   "uiPfad": []
+  },
+  {
+   "name": "leseDatei",
+   "kind": "function",
+   "lang": "js",
+   "file": "api-backend/merkez-istemci/lizenz.js",
+   "start": 144,
+   "end": 150,
+   "lines": 7,
+   "spiegelHinweis": null,
+   "tables": [],
+   "rpcs": [],
+   "writes": [],
+   "endpoints": [],
+   "storage": [],
+   "domIds": [],
+   "domRenderIds": [],
+   "domRender": false,
+   "calls": [],
+   "calledBy": [
+    "annehmen",
+    "erzeugeLizenzDienst",
+    "lade",
+    "ladeRohdaten",
+    "leseJson",
+    "lokalLaden"
+   ],
+   "modules": [
+    "abrechnung",
+    "anamnese",
+    "anfragen",
+    "b2b",
+    "b2c",
+    "bkActionArrivedBtn",
+    "bkActionFahrtEndBtn",
+    "bkActionFahrtStartBtn",
+    "bkActionHbCopyBtn",
+    "doctors",
+    "fahrtenbuch",
+    "fbFahrtenExportCsv",
+    "fbFahrtenExportProt",
+    "fbFahrtenExportVerz",
+    "fbFahrtenRefresh",
+    "fbReportRefresh",
+    "fbVehicleAddBtn",
+    "feSaveBtn",
+    "fsAddVehicleBtn",
+    "fsSaveBtn",
+    "fussstatus",
+    "hours",
+    "kunden",
+    "mahnwesen",
+    "notizen",
+    "overview",
+    "patientDetailModal",
+    "podologie-billing",
+    "rechnungen",
+    "rezeptModal",
+    "services",
+    "settings",
+    "statistik",
+    "team",
+    "vehEditSaveBtn",
+    "verordnungen",
+    "vorlagen",
+    "warteliste"
+   ],
+   "gemeinsam": true,
+   "uiPfad": [
+    "ortak yardımcı — 38 modülden çağrılıyor"
+   ]
+  },
+  {
+   "name": "schreibeDatei",
+   "kind": "function",
+   "lang": "js",
+   "file": "api-backend/merkez-istemci/lizenz.js",
+   "start": 157,
+   "end": 162,
+   "lines": 6,
+   "spiegelHinweis": null,
+   "tables": [],
+   "rpcs": [],
+   "writes": [],
+   "endpoints": [],
+   "storage": [],
+   "domIds": [],
+   "domRenderIds": [],
+   "domRender": false,
+   "calls": [],
+   "calledBy": [
+    "annehmen",
+    "erzeugeLizenzDienst",
+    "lokalLaden"
+   ],
+   "modules": [
+    "abrechnung",
+    "anamnese",
+    "anfragen",
+    "b2b",
+    "b2c",
+    "bkActionArrivedBtn",
+    "bkActionFahrtEndBtn",
+    "bkActionFahrtStartBtn",
+    "bkActionHbCopyBtn",
+    "doctors",
+    "fahrtenbuch",
+    "fbFahrtenExportCsv",
+    "fbFahrtenExportProt",
+    "fbFahrtenExportVerz",
+    "fbFahrtenRefresh",
+    "fbReportRefresh",
+    "fbVehicleAddBtn",
+    "feSaveBtn",
+    "fsAddVehicleBtn",
+    "fsSaveBtn",
+    "fussstatus",
+    "hours",
+    "kunden",
+    "mahnwesen",
+    "notizen",
+    "overview",
+    "patientDetailModal",
+    "podologie-billing",
+    "rechnungen",
+    "rezeptModal",
+    "services",
+    "settings",
+    "statistik",
+    "team",
+    "vehEditSaveBtn",
+    "verordnungen",
+    "vorlagen",
+    "warteliste"
+   ],
+   "gemeinsam": true,
+   "uiPfad": [
+    "ortak yardımcı — 38 modülden çağrılıyor"
+   ]
+  },
+  {
+   "name": "erzeugeLizenzDienst",
+   "kind": "function",
+   "lang": "js",
+   "file": "api-backend/merkez-istemci/lizenz.js",
+   "start": 196,
+   "end": 342,
+   "lines": 147,
+   "spiegelHinweis": null,
+   "tables": [
+    "box_lizenz_status"
+   ],
+   "rpcs": [],
+   "writes": [
+    "box_lizenz_status:upsert"
+   ],
+   "endpoints": [],
+   "storage": [],
+   "domIds": [],
+   "domRenderIds": [],
+   "domRender": false,
+   "calls": [
+    "abgelehnt",
+    "annehmen",
+    "bekannteNr",
+    "erneuern",
+    "frisch",
+    "fuerEntitlements",
+    "hinweisFuer",
+    "inDbSchreiben",
+    "ladeKimlik",
+    "leseDatei",
+    "leseSchluessel",
+    "lizenzDatei",
+    "lokalLaden",
+    "modusBerechnen",
+    "nachziehen",
+    "pruefeUmschlag",
+    "pruefen",
+    "schreibeDatei",
+    "warn"
+   ],
+   "calledBy": [
+    "(datei) api-backend/server.js"
+   ],
+   "modules": [],
+   "gemeinsam": false,
+   "uiPfad": []
+  },
+  {
+   "name": "warn",
+   "kind": "arrow",
+   "lang": "js",
+   "file": "api-backend/merkez-istemci/lizenz.js",
+   "start": 201,
+   "end": 201,
+   "lines": 1,
+   "spiegelHinweis": null,
+   "tables": [],
+   "rpcs": [],
+   "writes": [],
+   "endpoints": [],
+   "storage": [],
+   "domIds": [],
+   "domRenderIds": [],
+   "domRender": false,
+   "calls": [],
+   "calledBy": [
+    "(datei) api-backend/billing/api/abrechnung.routes.js",
+    "(datei) api-backend/routes/mitarbeiter-zugang.js",
+    "(datei) api-backend/server.js",
+    "(datei) api-backend/setup/router.js",
+    "(datei) api/_lib/auth.js",
+    "(datei) api/_lib/stripe.js",
+    "(datei) ops/vendor/supabase-js.js",
+    "(datei) tools/check-secrets.mjs",
+    "(datei) tools/itsg-trust-anchor-ci-abrufen.mjs",
+    "_compileRe",
+    "_loeseEmpfaengerNameAuf",
+    "_renderAusnahmenBlock",
+    "annehmen",
+    "attachArztSearch",
+    "attachAutocomplete",
+    "attachPatientSearch",
+    "ausfallVereinbarungDatum",
+    "baueAusEnv",
+    "baueBegleitzettel",
+    "beantworteAltbestand",
+    "berechneVerschluesselung",
+    "betragNullsetzen",
+    "bindBusiness",
+    "bindShellEvents",
+    "biteNachrueckerAn",
+    "blLaden",
+    "bootBusinessSwitcher",
+    "boundedLock",
+    "createCockpitSalesRouter",
+    "createDokumentSuche",
+    "createJetonClient",
+    "createSitzungsabschluss",
+    "createZuzahlungsforderungRouter",
+    "digits",
+    "downloadAbrechnungFile",
+    "ensureAerzteLoaded",
+    "ensureBlankoBonusServices",
+    "ensureLoaded",
+    "erneuern",
+    "erzeugeLizenzDienst",
+    "formExpense",
+    "handleReportOutcome",
+    "handler",
+    "heuteAktualisieren",
+    "icdSpeicherHinweise",
+    "inDbSchreiben",
+    "init",
+    "kassierAngebotFuer",
+    "kostentraegerIkZurueckschreiben",
+    "ladeAnnahmestelle",
+    "ladeBetriebsart",
+    "ladeGeld",
+    "ladeKassen",
+    "ladeKassierstand",
+    "ladeLetztePreise",
+    "ladeLhbNachweisHoch",
+    "ladePapierannahmestelle",
+    "ladePatienten",
+    "ladePodoPositionen",
+    "ladeSeitenweise",
+    "ladeTermineOhneRpc",
+    "ladeZuweisungen",
+    "laden",
+    "lauf",
+    "linkBookingsToPrescriptionSessions",
+    "loadAusfallConfig",
+    "loadDataSharing",
+    "loadDgIcdRules",
+    "loadEmpCertificates",
+    "loadFahrtenbuchPanel",
+    "loadGeo",
+    "loadKkList",
+    "loadPhysioPositions",
+    "loadPhysioRezKpis",
+    "loadPodologieBilling",
+    "loadRxSessionsPanel",
+    "loadTeam",
+    "loadUnitEconomics",
+    "loadVisibilityMatrix",
+    "lokalLaden",
+    "main",
+    "markiereNichtErschienen",
+    "maskeEinbetten",
+    "migratePodologieLegacyServices",
+    "migrierePhysioAltlast",
+    "mountVerordnungPodo",
+    "normName",
+    "nurZiffern",
+    "oeffneAuswahl",
+    "openEmpDetail",
+    "p",
+    "papierFuer",
+    "planungVerdrahten",
+    "podBehandlungenDerVerordnung",
+    "podRegelnLaden",
+    "pruefeMaske",
+    "refreshNavCounts",
+    "regelsatzLaden",
+    "renderAICopilot",
+    "renderAbrechnungSettings",
+    "renderBkActionFahrtState",
+    "renderOverviewMonthly",
+    "renderOverviewWeekly",
+    "runSignAbrechnung",
+    "saveRezept",
+    "saveUserPref",
+    "scanneStaged",
+    "schreibeVerordnung",
+    "searchDiagnosen",
+    "searchHeilmittel",
+    "selectItem",
+    "setzeMaskeBruecke",
+    "sitzungsplanAktualisieren",
+    "standorteFuerNutzer",
+    "startRealtime",
+    "sucheKassenfeld",
+    "switchBusiness",
+    "syncServices",
+    "synchronisiere",
+    "uebermittlungProtokollieren",
+    "verworfeneNummerFesthalten",
+    "waehleLeistung",
+    "warneEinmal",
+    "wireAbrechnungSettings",
+    "wireBusinessModal",
+    "zeigeVerordnungDetail"
+   ],
+   "modules": [
+    "abrechnung",
+    "anamnese",
+    "anfragen",
+    "b2b",
+    "b2c",
+    "bkActionArrivedBtn",
+    "bkActionFahrtEndBtn",
+    "bkActionFahrtStartBtn",
+    "bkActionHbCopyBtn",
+    "doctors",
+    "fahrtenbuch",
+    "fbFahrtenExportCsv",
+    "fbFahrtenExportProt",
+    "fbFahrtenExportVerz",
+    "fbFahrtenRefresh",
+    "fbReportRefresh",
+    "fbVehicleAddBtn",
+    "feSaveBtn",
+    "fsAddVehicleBtn",
+    "fsSaveBtn",
+    "fussstatus",
+    "hours",
+    "kunden",
+    "mahnwesen",
+    "notizen",
+    "overview",
+    "patientDetailModal",
+    "podologie-billing",
+    "rechnungen",
+    "rezeptModal",
+    "services",
+    "settings",
+    "statistik",
+    "team",
+    "vehEditSaveBtn",
+    "verordnungen",
+    "vorlagen",
+    "warteliste"
+   ],
+   "gemeinsam": true,
+   "uiPfad": [
+    "ortak yardımcı — 38 modülden çağrılıyor"
+   ]
+  },
+  {
+   "name": "lokalLaden",
+   "kind": "function",
+   "lang": "js",
+   "file": "api-backend/merkez-istemci/lizenz.js",
+   "start": 220,
+   "end": 244,
+   "lines": 25,
+   "spiegelHinweis": null,
+   "tables": [],
+   "rpcs": [],
+   "writes": [],
+   "endpoints": [],
+   "storage": [],
+   "domIds": [],
+   "domRenderIds": [],
+   "domRender": false,
+   "calls": [
+    "hinweisFuer",
+    "leseDatei",
+    "modusBerechnen",
+    "pruefeUmschlag",
+    "schreibeDatei",
+    "warn"
+   ],
+   "calledBy": [
+    "annehmen",
+    "erneuern",
+    "erzeugeLizenzDienst",
+    "frisch",
+    "pruefen"
+   ],
+   "modules": [
+    "abrechnung",
+    "anamnese",
+    "anfragen",
+    "b2b",
+    "b2c",
+    "bkActionArrivedBtn",
+    "bkActionFahrtEndBtn",
+    "bkActionFahrtStartBtn",
+    "bkActionHbCopyBtn",
+    "doctors",
+    "fahrtenbuch",
+    "fbFahrtenExportCsv",
+    "fbFahrtenExportProt",
+    "fbFahrtenExportVerz",
+    "fbFahrtenRefresh",
+    "fbReportRefresh",
+    "fbVehicleAddBtn",
+    "feSaveBtn",
+    "fsAddVehicleBtn",
+    "fsSaveBtn",
+    "fussstatus",
+    "hours",
+    "kunden",
+    "mahnwesen",
+    "notizen",
+    "overview",
+    "patientDetailModal",
+    "podologie-billing",
+    "rechnungen",
+    "rezeptModal",
+    "services",
+    "settings",
+    "statistik",
+    "team",
+    "vehEditSaveBtn",
+    "verordnungen",
+    "vorlagen",
+    "warteliste"
+   ],
+   "gemeinsam": true,
+   "uiPfad": [
+    "ortak yardımcı — 38 modülden çağrılıyor"
+   ]
+  },
+  {
+   "name": "inDbSchreiben",
+   "kind": "function",
+   "lang": "js",
+   "file": "api-backend/merkez-istemci/lizenz.js",
+   "start": 247,
+   "end": 260,
+   "lines": 14,
+   "spiegelHinweis": null,
+   "tables": [
+    "box_lizenz_status"
+   ],
+   "rpcs": [],
+   "writes": [
+    "box_lizenz_status:upsert"
+   ],
+   "endpoints": [],
+   "storage": [],
+   "domIds": [],
+   "domRenderIds": [],
+   "domRender": false,
+   "calls": [
+    "warn"
+   ],
+   "calledBy": [
+    "annehmen",
+    "erzeugeLizenzDienst",
+    "pruefen"
+   ],
+   "modules": [
+    "abrechnung",
+    "anamnese",
+    "anfragen",
+    "b2b",
+    "b2c",
+    "bkActionArrivedBtn",
+    "bkActionFahrtEndBtn",
+    "bkActionFahrtStartBtn",
+    "bkActionHbCopyBtn",
+    "doctors",
+    "fahrtenbuch",
+    "fbFahrtenExportCsv",
+    "fbFahrtenExportProt",
+    "fbFahrtenExportVerz",
+    "fbFahrtenRefresh",
+    "fbReportRefresh",
+    "fbVehicleAddBtn",
+    "feSaveBtn",
+    "fsAddVehicleBtn",
+    "fsSaveBtn",
+    "fussstatus",
+    "hours",
+    "kunden",
+    "mahnwesen",
+    "notizen",
+    "overview",
+    "patientDetailModal",
+    "podologie-billing",
+    "rechnungen",
+    "rezeptModal",
+    "services",
+    "settings",
+    "statistik",
+    "team",
+    "vehEditSaveBtn",
+    "verordnungen",
+    "vorlagen",
+    "warteliste"
+   ],
+   "gemeinsam": true,
+   "uiPfad": [
+    "ortak yardımcı — 38 modülden çağrılıyor"
+   ]
+  },
+  {
+   "name": "pruefen",
+   "kind": "function",
+   "lang": "js",
+   "file": "api-backend/merkez-istemci/lizenz.js",
+   "start": 263,
+   "end": 267,
+   "lines": 5,
+   "spiegelHinweis": null,
+   "tables": [],
+   "rpcs": [],
+   "writes": [],
+   "endpoints": [],
+   "storage": [],
+   "domIds": [],
+   "domRenderIds": [],
+   "domRender": false,
+   "calls": [
+    "inDbSchreiben",
+    "lokalLaden"
+   ],
+   "calledBy": [
+    "(datei) module/plz.js",
+    "absenden",
+    "aktualisieren",
+    "attachKvnrPruefung",
+    "beiAktivemPanel",
+    "buildDtaFile",
+    "entferneModalBreite",
+    "erzeugeLizenzDienst",
+    "formularHtml",
+    "g",
+    "mountTerminKonflikte",
+    "oeffneAnfrageBearbeiten",
+    "pruefeZeile",
+    "restClient",
+    "serieFreigabe",
+    "starteAnfragePruefung",
+    "starteLizenzJob",
+    "terminFreigabe",
+    "tick",
+    "unveraendert",
+    "validiere"
+   ],
+   "modules": [
+    "abrechnung",
+    "anamnese",
+    "anfragen",
+    "b2b",
+    "b2c",
+    "bkActionArrivedBtn",
+    "bkActionFahrtEndBtn",
+    "bkActionFahrtStartBtn",
+    "bkActionHbCopyBtn",
+    "doctors",
+    "fahrtenbuch",
+    "fbFahrtenExportCsv",
+    "fbFahrtenExportProt",
+    "fbFahrtenExportVerz",
+    "fbFahrtenRefresh",
+    "fbReportRefresh",
+    "fbVehicleAddBtn",
+    "feSaveBtn",
+    "fsAddVehicleBtn",
+    "fsSaveBtn",
+    "fussstatus",
+    "hours",
+    "kunden",
+    "mahnwesen",
+    "notizen",
+    "overview",
+    "patientDetailModal",
+    "podologie-billing",
+    "rechnungen",
+    "rezeptModal",
+    "services",
+    "settings",
+    "statistik",
+    "team",
+    "vehEditSaveBtn",
+    "verordnungen",
+    "vorlagen",
+    "warteliste"
+   ],
+   "gemeinsam": true,
+   "uiPfad": [
+    "ortak yardımcı — 38 modülden çağrılıyor"
+   ]
+  },
+  {
+   "name": "bekannteNr",
+   "kind": "function",
+   "lang": "js",
+   "file": "api-backend/merkez-istemci/lizenz.js",
+   "start": 270,
+   "end": 279,
+   "lines": 10,
+   "spiegelHinweis": null,
+   "tables": [
+    "box_lizenz_status"
+   ],
+   "rpcs": [],
+   "writes": [],
+   "endpoints": [],
+   "storage": [],
+   "domIds": [],
+   "domRenderIds": [],
+   "domRender": false,
+   "calls": [],
+   "calledBy": [
+    "annehmen",
+    "erneuern",
+    "erzeugeLizenzDienst"
+   ],
+   "modules": [
+    "abrechnung",
+    "anamnese",
+    "anfragen",
+    "b2b",
+    "b2c",
+    "bkActionArrivedBtn",
+    "bkActionFahrtEndBtn",
+    "bkActionFahrtStartBtn",
+    "bkActionHbCopyBtn",
+    "doctors",
+    "fahrtenbuch",
+    "fbFahrtenExportCsv",
+    "fbFahrtenExportProt",
+    "fbFahrtenExportVerz",
+    "fbFahrtenRefresh",
+    "fbReportRefresh",
+    "fbVehicleAddBtn",
+    "feSaveBtn",
+    "fsAddVehicleBtn",
+    "fsSaveBtn",
+    "fussstatus",
+    "hours",
+    "kunden",
+    "mahnwesen",
+    "notizen",
+    "overview",
+    "patientDetailModal",
+    "podologie-billing",
+    "rechnungen",
+    "rezeptModal",
+    "services",
+    "settings",
+    "statistik",
+    "team",
+    "vehEditSaveBtn",
+    "verordnungen",
+    "vorlagen",
+    "warteliste"
+   ],
+   "gemeinsam": true,
+   "uiPfad": [
+    "ortak yardımcı — 38 modülden çağrılıyor"
+   ]
+  },
+  {
+   "name": "annehmen",
+   "kind": "function",
+   "lang": "js",
+   "file": "api-backend/merkez-istemci/lizenz.js",
+   "start": 286,
+   "end": 301,
+   "lines": 16,
+   "spiegelHinweis": null,
+   "tables": [],
+   "rpcs": [],
+   "writes": [],
+   "endpoints": [],
+   "storage": [],
+   "domIds": [],
+   "domRenderIds": [],
+   "domRender": false,
+   "calls": [
+    "abgelehnt",
+    "bekannteNr",
+    "inDbSchreiben",
+    "leseDatei",
+    "lokalLaden",
+    "pruefeUmschlag",
+    "schreibeDatei",
+    "warn"
+   ],
+   "calledBy": [
+    "erneuern",
+    "erzeugeLizenzDienst"
+   ],
+   "modules": [
+    "abrechnung",
+    "anamnese",
+    "anfragen",
+    "b2b",
+    "b2c",
+    "bkActionArrivedBtn",
+    "bkActionFahrtEndBtn",
+    "bkActionFahrtStartBtn",
+    "bkActionHbCopyBtn",
+    "doctors",
+    "fahrtenbuch",
+    "fbFahrtenExportCsv",
+    "fbFahrtenExportProt",
+    "fbFahrtenExportVerz",
+    "fbFahrtenRefresh",
+    "fbReportRefresh",
+    "fbVehicleAddBtn",
+    "feSaveBtn",
+    "fsAddVehicleBtn",
+    "fsSaveBtn",
+    "fussstatus",
+    "hours",
+    "kunden",
+    "mahnwesen",
+    "notizen",
+    "overview",
+    "patientDetailModal",
+    "podologie-billing",
+    "rechnungen",
+    "rezeptModal",
+    "services",
+    "settings",
+    "statistik",
+    "team",
+    "vehEditSaveBtn",
+    "verordnungen",
+    "vorlagen",
+    "warteliste"
+   ],
+   "gemeinsam": true,
+   "uiPfad": [
+    "ortak yardımcı — 38 modülden çağrılıyor"
+   ]
+  },
+  {
+   "name": "erneuern",
+   "kind": "function",
+   "lang": "js",
+   "file": "api-backend/merkez-istemci/lizenz.js",
+   "start": 307,
+   "end": 324,
+   "lines": 18,
+   "spiegelHinweis": null,
+   "tables": [],
+   "rpcs": [],
+   "writes": [],
+   "endpoints": [],
+   "storage": [],
+   "domIds": [],
+   "domRenderIds": [],
+   "domRender": false,
+   "calls": [
+    "annehmen",
+    "bekannteNr",
+    "lokalLaden",
+    "warn"
+   ],
+   "calledBy": [
+    "createLizenzRouter",
+    "erzeugeLizenzDienst",
+    "renderOwnerCertExpiryBanner",
+    "starteLizenzJob",
+    "tick"
+   ],
+   "modules": [
+    "abrechnung",
+    "anamnese",
+    "anfragen",
+    "b2b",
+    "b2c",
+    "bkActionArrivedBtn",
+    "bkActionFahrtEndBtn",
+    "bkActionFahrtStartBtn",
+    "bkActionHbCopyBtn",
+    "doctors",
+    "fahrtenbuch",
+    "fbFahrtenExportCsv",
+    "fbFahrtenExportProt",
+    "fbFahrtenExportVerz",
+    "fbFahrtenRefresh",
+    "fbReportRefresh",
+    "fbVehicleAddBtn",
+    "feSaveBtn",
+    "fsAddVehicleBtn",
+    "fsSaveBtn",
+    "fussstatus",
+    "hours",
+    "kunden",
+    "mahnwesen",
+    "notizen",
+    "overview",
+    "patientDetailModal",
+    "podologie-billing",
+    "rechnungen",
+    "rezeptModal",
+    "services",
+    "settings",
+    "statistik",
+    "team",
+    "vehEditSaveBtn",
+    "verordnungen",
+    "vorlagen",
+    "warteliste"
+   ],
+   "gemeinsam": true,
+   "uiPfad": [
+    "ortak yardımcı — 38 modülden çağrılıyor"
+   ]
+  },
+  {
+   "name": "frisch",
+   "kind": "function",
+   "lang": "js",
+   "file": "api-backend/merkez-istemci/lizenz.js",
+   "start": 327,
+   "end": 331,
+   "lines": 5,
+   "spiegelHinweis": null,
+   "tables": [],
+   "rpcs": [],
+   "writes": [],
+   "endpoints": [],
+   "storage": [],
+   "domIds": [],
+   "domRenderIds": [],
+   "domRender": false,
+   "calls": [
+    "lokalLaden"
+   ],
+   "calledBy": [
+    "anVor",
+    "anW",
+    "beschwerdeSpaltenLeer",
+    "erzeugeLizenzDienst",
+    "fixtureBauen",
+    "fuerEntitlements",
+    "ids",
+    "modusName",
+    "spring",
+    "szenarioA",
+    "szenarioB",
+    "szenarioB2",
+    "szenarioC",
+    "szenarioE",
+    "szenarioE7",
+    "szenarioKInnen",
+    "szenarioKKInnen",
+    "szenarioKMInnen",
+    "szenarioPhysioQA",
+    "szenarioR",
+    "unberuehrt",
+    "zeile",
+    "zz"
+   ],
+   "modules": [
+    "abrechnung",
+    "anamnese",
+    "anfragen",
+    "b2b",
+    "b2c",
+    "bkActionArrivedBtn",
+    "bkActionFahrtEndBtn",
+    "bkActionFahrtStartBtn",
+    "bkActionHbCopyBtn",
+    "doctors",
+    "fahrtenbuch",
+    "fbFahrtenExportCsv",
+    "fbFahrtenExportProt",
+    "fbFahrtenExportVerz",
+    "fbFahrtenRefresh",
+    "fbReportRefresh",
+    "fbVehicleAddBtn",
+    "feSaveBtn",
+    "fsAddVehicleBtn",
+    "fsSaveBtn",
+    "fussstatus",
+    "hours",
+    "kunden",
+    "mahnwesen",
+    "notizen",
+    "overview",
+    "patientDetailModal",
+    "podologie-billing",
+    "rechnungen",
+    "rezeptModal",
+    "services",
+    "settings",
+    "statistik",
+    "team",
+    "vehEditSaveBtn",
+    "verordnungen",
+    "vorlagen",
+    "warteliste"
+   ],
+   "gemeinsam": true,
+   "uiPfad": [
+    "ortak yardımcı — 38 modülden çağrılıyor"
+   ]
+  },
+  {
+   "name": "fuerEntitlements",
+   "kind": "function",
+   "lang": "js",
+   "file": "api-backend/merkez-istemci/lizenz.js",
+   "start": 334,
+   "end": 339,
+   "lines": 6,
+   "spiegelHinweis": null,
+   "tables": [],
+   "rpcs": [],
+   "writes": [],
+   "endpoints": [],
+   "storage": [],
+   "domIds": [],
+   "domRenderIds": [],
+   "domRender": false,
+   "calls": [
+    "frisch"
+   ],
+   "calledBy": [
+    "(datei) api-backend/server.js",
+    "erzeugeLizenzDienst"
+   ],
+   "modules": [],
+   "gemeinsam": false,
+   "uiPfad": []
+  },
+  {
+   "name": "starteLizenzJob",
+   "kind": "function",
+   "lang": "js",
+   "file": "api-backend/merkez-istemci/lizenz.js",
+   "start": 358,
+   "end": 397,
+   "lines": 40,
+   "spiegelHinweis": null,
+   "tables": [],
+   "rpcs": [],
+   "writes": [],
+   "endpoints": [],
+   "storage": [],
+   "domIds": [],
+   "domRenderIds": [],
+   "domRender": false,
+   "calls": [
+    "erneuern",
+    "find",
+    "g",
+    "log",
+    "pruefen",
+    "stop"
+   ],
+   "calledBy": [
+    "(datei) api-backend/server.js"
+   ],
+   "modules": [],
+   "gemeinsam": false,
+   "uiPfad": []
+  },
+  {
+   "name": "tick",
+   "kind": "arrow",
+   "lang": "js",
+   "file": "api-backend/merkez-istemci/lizenz.js",
+   "start": 369,
+   "end": 391,
+   "lines": 23,
+   "spiegelHinweis": null,
+   "tables": [],
+   "rpcs": [],
+   "writes": [],
+   "endpoints": [],
+   "storage": [],
+   "domIds": [],
+   "domRenderIds": [],
+   "domRender": false,
+   "calls": [
+    "erneuern",
+    "find",
+    "g",
+    "log",
+    "pruefen"
+   ],
+   "calledBy": [
+    "durchlauf",
+    "main",
+    "startClock"
+   ],
+   "modules": [],
+   "gemeinsam": false,
+   "uiPfad": []
+  },
+  {
+   "name": "g",
+   "kind": "arrow",
+   "lang": "js",
+   "file": "api-backend/merkez-istemci/lizenz.js",
+   "start": 375,
+   "end": 379,
+   "lines": 5,
+   "spiegelHinweis": null,
+   "tables": [],
+   "rpcs": [],
+   "writes": [],
+   "endpoints": [],
+   "storage": [],
+   "domIds": [],
+   "domRenderIds": [],
+   "domRender": false,
+   "calls": [
+    "find",
+    "pruefen"
+   ],
+   "calledBy": [
+    "(datei) api-backend/lib/passwort-regel.js",
+    "(datei) module/passwort-regel.js",
+    "belegEl",
+    "bereichFn",
+    "c",
+    "chooser",
+    "current",
+    "entferneBarcodeBestaetigung",
+    "entsperre",
+    "error",
+    "erstelleRezeptPatientenkopf",
+    "fuelleMuster13",
+    "haken",
+    "initBarcodeDialog",
+    "liesHeilmittelZeilenAusMaske",
+    "liveTick",
+    "load",
+    "lsApply",
+    "lsCollect",
+    "markiereBarcodeMaskeVeraendert",
+    "mountBarcodeBestaetigung",
+    "nachweisVerwerfen",
+    "oeffneAnlegenWahl",
+    "openRezeptModal",
+    "rahmenFarbe",
+    "scan",
+    "schliesseAnlegenWahl",
+    "set",
+    "setz",
+    "sichtbarkeitNachziehen",
+    "starteLizenzJob",
+    "stopCamera",
+    "terminVorgabeAusMaske",
+    "tick",
+    "uebernehmeRezeptInMaske",
+    "uebernehmen",
+    "v",
+    "val",
+    "verdrahteAnlegenWahl",
+    "verdrahteLhbNachweis",
+    "zahl",
+    "zeichneStand",
+    "zeigePatientBefund",
+    "zeigeScanBeleg"
+   ],
+   "modules": [
+    "abrechnung",
+    "anamnese",
+    "anfragen",
+    "b2b",
+    "b2c",
+    "bkActionArrivedBtn",
+    "bkActionFahrtEndBtn",
+    "bkActionFahrtStartBtn",
+    "bkActionHbCopyBtn",
+    "doctors",
+    "fahrtenbuch",
+    "fbFahrtenExportCsv",
+    "fbFahrtenExportProt",
+    "fbFahrtenExportVerz",
+    "fbFahrtenRefresh",
+    "fbReportRefresh",
+    "fbVehicleAddBtn",
+    "feSaveBtn",
+    "fsAddVehicleBtn",
+    "fsSaveBtn",
+    "fussstatus",
+    "hours",
+    "kunden",
+    "mahnwesen",
+    "notizen",
+    "overview",
+    "patientDetailModal",
+    "podologie-billing",
+    "rechnungen",
+    "rezeptModal",
+    "services",
+    "settings",
+    "statistik",
+    "team",
+    "vehEditSaveBtn",
+    "verordnungen",
+    "vorlagen",
+    "warteliste"
+   ],
+   "gemeinsam": true,
+   "uiPfad": [
+    "ortak yardımcı — 38 modülden çağrılıyor"
+   ]
   },
   {
    "name": "basisUrl",
@@ -56225,6 +57704,7 @@
    "calledBy": [
     "boxIdAusPublicKey",
     "erstelleApp",
+    "leseSchluessel",
     "parseAdminPubkey",
     "pruefeSignatur",
     "publicKeyAlsBase64url",
@@ -58512,7 +59992,8 @@
     "status",
     "stripePost",
     "update",
-    "utcDateOffset"
+    "utcDateOffset",
+    "warn"
    ],
    "calledBy": [
     "createCockpitRouter",
@@ -59632,9 +61113,9 @@
    "kind": "function",
    "lang": "js",
    "file": "api-backend/routes/entitlements.js",
-   "start": 19,
-   "end": 60,
-   "lines": 42,
+   "start": 20,
+   "end": 62,
+   "lines": 43,
    "spiegelHinweis": null,
    "tables": [
     "profiles",
@@ -59669,9 +61150,9 @@
    "kind": "arrow",
    "lang": "js",
    "file": "api-backend/routes/entitlements.js",
-   "start": 41,
-   "end": 54,
-   "lines": 14,
+   "start": 42,
+   "end": 56,
+   "lines": 15,
    "spiegelHinweis": null,
    "tables": [
     "profiles",
@@ -59875,6 +61356,64 @@
     "upload"
    ],
    "calledBy": [],
+   "modules": [],
+   "gemeinsam": false,
+   "uiPfad": []
+  },
+  {
+   "name": "lizenzAnzeige",
+   "kind": "function",
+   "lang": "js",
+   "file": "api-backend/routes/lizenz.js",
+   "start": 24,
+   "end": 31,
+   "lines": 8,
+   "spiegelHinweis": null,
+   "tables": [],
+   "rpcs": [],
+   "writes": [],
+   "endpoints": [],
+   "storage": [],
+   "domIds": [],
+   "domRenderIds": [],
+   "domRender": false,
+   "calls": [],
+   "calledBy": [
+    "(datei) api-backend/server.js",
+    "createLizenzRouter"
+   ],
+   "modules": [],
+   "gemeinsam": false,
+   "uiPfad": []
+  },
+  {
+   "name": "createLizenzRouter",
+   "kind": "function",
+   "lang": "js",
+   "file": "api-backend/routes/lizenz.js",
+   "start": 39,
+   "end": 60,
+   "lines": 22,
+   "spiegelHinweis": null,
+   "tables": [],
+   "rpcs": [],
+   "writes": [],
+   "endpoints": [],
+   "storage": [],
+   "domIds": [],
+   "domRenderIds": [],
+   "domRender": false,
+   "calls": [
+    "erneuern",
+    "error",
+    "json",
+    "lizenzAnzeige",
+    "post",
+    "status"
+   ],
+   "calledBy": [
+    "(datei) api-backend/server.js"
+   ],
    "modules": [],
    "gemeinsam": false,
    "uiPfad": []
@@ -61915,8 +63454,8 @@
    "kind": "arrow",
    "lang": "js",
    "file": "api-backend/server.js",
-   "start": 159,
-   "end": 170,
+   "start": 161,
+   "end": 172,
    "lines": 12,
    "spiegelHinweis": null,
    "tables": [],
@@ -61943,8 +63482,8 @@
    "kind": "arrow",
    "lang": "js",
    "file": "api-backend/server.js",
-   "start": 172,
-   "end": 177,
+   "start": 174,
+   "end": 179,
    "lines": 6,
    "spiegelHinweis": null,
    "tables": [],
@@ -61970,8 +63509,8 @@
    "kind": "function",
    "lang": "js",
    "file": "api-backend/server.js",
-   "start": 311,
-   "end": 324,
+   "start": 313,
+   "end": 326,
    "lines": 14,
    "spiegelHinweis": null,
    "tables": [],
@@ -61997,8 +63536,8 @@
    "kind": "function",
    "lang": "js",
    "file": "api-backend/server.js",
-   "start": 328,
-   "end": 332,
+   "start": 330,
+   "end": 334,
    "lines": 5,
    "spiegelHinweis": null,
    "tables": [],
@@ -62024,8 +63563,8 @@
    "kind": "function",
    "lang": "js",
    "file": "api-backend/server.js",
-   "start": 333,
-   "end": 342,
+   "start": 335,
+   "end": 344,
    "lines": 10,
    "spiegelHinweis": null,
    "tables": [],
@@ -62051,8 +63590,8 @@
    "kind": "function",
    "lang": "js",
    "file": "api-backend/server.js",
-   "start": 348,
-   "end": 351,
+   "start": 350,
+   "end": 353,
    "lines": 4,
    "spiegelHinweis": null,
    "tables": [],
@@ -62077,8 +63616,8 @@
    "kind": "function",
    "lang": "js",
    "file": "api-backend/server.js",
-   "start": 352,
-   "end": 356,
+   "start": 354,
+   "end": 358,
    "lines": 5,
    "spiegelHinweis": null,
    "tables": [],
@@ -62102,8 +63641,8 @@
    "kind": "function",
    "lang": "js",
    "file": "api-backend/server.js",
-   "start": 360,
-   "end": 368,
+   "start": 362,
+   "end": 370,
    "lines": 9,
    "spiegelHinweis": null,
    "tables": [],
@@ -62130,8 +63669,8 @@
    "kind": "function",
    "lang": "js",
    "file": "api-backend/server.js",
-   "start": 371,
-   "end": 378,
+   "start": 373,
+   "end": 380,
    "lines": 8,
    "spiegelHinweis": null,
    "tables": [],
@@ -62158,8 +63697,8 @@
    "kind": "function",
    "lang": "js",
    "file": "api-backend/server.js",
-   "start": 381,
-   "end": 385,
+   "start": 383,
+   "end": 387,
    "lines": 5,
    "spiegelHinweis": null,
    "tables": [],
@@ -62188,8 +63727,8 @@
    "kind": "function",
    "lang": "js",
    "file": "api-backend/server.js",
-   "start": 388,
-   "end": 394,
+   "start": 390,
+   "end": 396,
    "lines": 7,
    "spiegelHinweis": null,
    "tables": [],
@@ -62216,8 +63755,8 @@
    "kind": "function",
    "lang": "js",
    "file": "api-backend/server.js",
-   "start": 397,
-   "end": 406,
+   "start": 399,
+   "end": 408,
    "lines": 10,
    "spiegelHinweis": null,
    "tables": [],
@@ -62247,8 +63786,8 @@
    "kind": "function",
    "lang": "js",
    "file": "api-backend/server.js",
-   "start": 408,
-   "end": 412,
+   "start": 410,
+   "end": 414,
    "lines": 5,
    "spiegelHinweis": null,
    "tables": [],
@@ -62327,8 +63866,8 @@
    "kind": "function",
    "lang": "js",
    "file": "api-backend/server.js",
-   "start": 417,
-   "end": 427,
+   "start": 419,
+   "end": 429,
    "lines": 11,
    "spiegelHinweis": null,
    "tables": [],
@@ -62356,8 +63895,8 @@
    "kind": "function",
    "lang": "js",
    "file": "api-backend/server.js",
-   "start": 598,
-   "end": 609,
+   "start": 600,
+   "end": 611,
    "lines": 12,
    "spiegelHinweis": null,
    "tables": [
@@ -62383,8 +63922,8 @@
    "kind": "function",
    "lang": "js",
    "file": "api-backend/server.js",
-   "start": 867,
-   "end": 1015,
+   "start": 872,
+   "end": 1020,
    "lines": 149,
    "spiegelHinweis": null,
    "tables": [
@@ -62436,8 +63975,8 @@
    "kind": "function",
    "lang": "js",
    "file": "api-backend/server.js",
-   "start": 1424,
-   "end": 1429,
+   "start": 1429,
+   "end": 1434,
    "lines": 6,
    "spiegelHinweis": null,
    "tables": [
@@ -62463,8 +64002,8 @@
    "kind": "arrow",
    "lang": "js",
    "file": "api-backend/server.js",
-   "start": 1567,
-   "end": 1685,
+   "start": 1572,
+   "end": 1690,
    "lines": 119,
    "spiegelHinweis": null,
    "tables": [],
@@ -62498,8 +64037,8 @@
    "kind": "function",
    "lang": "js",
    "file": "api-backend/server.js",
-   "start": 1569,
-   "end": 1685,
+   "start": 1574,
+   "end": 1690,
    "lines": 117,
    "spiegelHinweis": null,
    "tables": [],
@@ -62534,8 +64073,8 @@
    "kind": "arrow",
    "lang": "js",
    "file": "api-backend/server.js",
-   "start": 1584,
-   "end": 1599,
+   "start": 1589,
+   "end": 1604,
    "lines": 16,
    "spiegelHinweis": null,
    "tables": [],
@@ -62565,8 +64104,8 @@
    "kind": "function",
    "lang": "js",
    "file": "api-backend/server.js",
-   "start": 1585,
-   "end": 1599,
+   "start": 1590,
+   "end": 1604,
    "lines": 15,
    "spiegelHinweis": null,
    "tables": [],
@@ -62595,8 +64134,8 @@
    "kind": "arrow",
    "lang": "js",
    "file": "api-backend/server.js",
-   "start": 1807,
-   "end": 1860,
+   "start": 1812,
+   "end": 1865,
    "lines": 54,
    "spiegelHinweis": null,
    "tables": [
@@ -62633,8 +64172,8 @@
    "kind": "function",
    "lang": "js",
    "file": "api-backend/server.js",
-   "start": 1860,
-   "end": 1860,
+   "start": 1865,
+   "end": 1865,
    "lines": 1,
    "spiegelHinweis": null,
    "tables": [],
@@ -62661,8 +64200,8 @@
    "kind": "function",
    "lang": "js",
    "file": "api-backend/server.js",
-   "start": 1861,
-   "end": 1861,
+   "start": 1866,
+   "end": 1866,
    "lines": 1,
    "spiegelHinweis": null,
    "tables": [],
@@ -62687,8 +64226,8 @@
    "kind": "function",
    "lang": "js",
    "file": "api-backend/server.js",
-   "start": 1871,
-   "end": 1875,
+   "start": 1876,
+   "end": 1880,
    "lines": 5,
    "spiegelHinweis": null,
    "tables": [],
@@ -62712,8 +64251,8 @@
    "kind": "arrow",
    "lang": "js",
    "file": "api-backend/server.js",
-   "start": 1891,
-   "end": 1969,
+   "start": 1896,
+   "end": 1974,
    "lines": 79,
    "spiegelHinweis": null,
    "tables": [],
@@ -62749,8 +64288,8 @@
    "kind": "function",
    "lang": "js",
    "file": "api-backend/server.js",
-   "start": 1980,
-   "end": 2027,
+   "start": 1985,
+   "end": 2032,
    "lines": 48,
    "spiegelHinweis": null,
    "tables": [],
@@ -62786,8 +64325,8 @@
    "kind": "function",
    "lang": "js",
    "file": "api-backend/server.js",
-   "start": 2148,
-   "end": 2164,
+   "start": 2153,
+   "end": 2169,
    "lines": 17,
    "spiegelHinweis": null,
    "tables": [],
@@ -62815,8 +64354,8 @@
    "kind": "function",
    "lang": "js",
    "file": "api-backend/server.js",
-   "start": 2484,
-   "end": 2488,
+   "start": 2489,
+   "end": 2493,
    "lines": 5,
    "spiegelHinweis": null,
    "tables": [],
@@ -62838,8 +64377,8 @@
    "kind": "function",
    "lang": "js",
    "file": "api-backend/server.js",
-   "start": 3417,
-   "end": 3425,
+   "start": 3422,
+   "end": 3430,
    "lines": 9,
    "spiegelHinweis": null,
    "tables": [],
@@ -62867,8 +64406,8 @@
    "kind": "function",
    "lang": "js",
    "file": "api-backend/server.js",
-   "start": 3427,
-   "end": 3431,
+   "start": 3432,
+   "end": 3436,
    "lines": 5,
    "spiegelHinweis": null,
    "tables": [],
@@ -62894,8 +64433,8 @@
    "kind": "function",
    "lang": "js",
    "file": "api-backend/server.js",
-   "start": 3433,
-   "end": 3445,
+   "start": 3438,
+   "end": 3450,
    "lines": 13,
    "spiegelHinweis": null,
    "tables": [],
@@ -62921,8 +64460,8 @@
    "kind": "function",
    "lang": "js",
    "file": "api-backend/server.js",
-   "start": 3466,
-   "end": 3480,
+   "start": 3471,
+   "end": 3485,
    "lines": 15,
    "spiegelHinweis": null,
    "tables": [],
@@ -62948,8 +64487,8 @@
    "kind": "function",
    "lang": "js",
    "file": "api-backend/server.js",
-   "start": 3871,
-   "end": 3881,
+   "start": 3876,
+   "end": 3886,
    "lines": 11,
    "spiegelHinweis": null,
    "tables": [
@@ -63028,8 +64567,8 @@
    "kind": "function",
    "lang": "js",
    "file": "api-backend/server.js",
-   "start": 3883,
-   "end": 3897,
+   "start": 3888,
+   "end": 3902,
    "lines": 15,
    "spiegelHinweis": null,
    "tables": [],
@@ -63058,8 +64597,8 @@
    "kind": "function",
    "lang": "js",
    "file": "api-backend/server.js",
-   "start": 3920,
-   "end": 3952,
+   "start": 3926,
+   "end": 3958,
    "lines": 33,
    "spiegelHinweis": null,
    "tables": [
@@ -63088,8 +64627,8 @@
    "kind": "function",
    "lang": "js",
    "file": "api-backend/server.js",
-   "start": 4026,
-   "end": 4032,
+   "start": 4032,
+   "end": 4038,
    "lines": 7,
    "spiegelHinweis": null,
    "tables": [
@@ -63115,8 +64654,8 @@
    "kind": "arrow",
    "lang": "js",
    "file": "api-backend/server.js",
-   "start": 4060,
-   "end": 4078,
+   "start": 4066,
+   "end": 4084,
    "lines": 19,
    "spiegelHinweis": null,
    "tables": [
@@ -63197,8 +64736,8 @@
    "kind": "arrow",
    "lang": "js",
    "file": "api-backend/server.js",
-   "start": 4097,
-   "end": 4111,
+   "start": 4103,
+   "end": 4117,
    "lines": 15,
    "spiegelHinweis": null,
    "tables": [],
@@ -63450,8 +64989,8 @@
    "kind": "arrow",
    "lang": "js",
    "file": "api-backend/server.js",
-   "start": 4098,
-   "end": 4111,
+   "start": 4104,
+   "end": 4117,
    "lines": 14,
    "spiegelHinweis": null,
    "tables": [],
@@ -63522,8 +65061,8 @@
    "kind": "function",
    "lang": "js",
    "file": "api-backend/server.js",
-   "start": 4408,
-   "end": 4462,
+   "start": 4414,
+   "end": 4468,
    "lines": 55,
    "spiegelHinweis": null,
    "tables": [
@@ -63551,8 +65090,8 @@
    "kind": "arrow",
    "lang": "js",
    "file": "api-backend/server.js",
-   "start": 4410,
-   "end": 4410,
+   "start": 4416,
+   "end": 4416,
    "lines": 1,
    "spiegelHinweis": null,
    "tables": [],
@@ -63627,8 +65166,8 @@
    "kind": "function",
    "lang": "js",
    "file": "api-backend/server.js",
-   "start": 4733,
-   "end": 4736,
+   "start": 4739,
+   "end": 4742,
    "lines": 4,
    "spiegelHinweis": null,
    "tables": [],
@@ -64496,6 +66035,7 @@
     "starte",
     "starteDevServer",
     "starteFristen",
+    "starteLizenzJob",
     "statusSammeln",
     "stimmen",
     "stoppe",
@@ -65996,6 +67536,7 @@
     "createDsgvoRouter",
     "createEntitlementsRouter",
     "createFormularSignierenRouter",
+    "createLizenzRouter",
     "createMailversandRouter",
     "createMockReqRes",
     "createPodoEmpfangsnachweisRouter",
@@ -69959,7 +71500,8 @@
     "stripeRequest",
     "uid",
     "updateProfileBySubscription",
-    "verifyWebhook"
+    "verifyWebhook",
+    "warn"
    ],
    "calledBy": [
     "(datei) module/langer-druck.js",
@@ -70402,7 +71944,8 @@
     "esc",
     "loadAerzte",
     "rankAerzte",
-    "score"
+    "score",
+    "warn"
    ],
    "calledBy": [
     "arztMatchesQuery",
@@ -70753,7 +72296,8 @@
     "attachAutocomplete",
     "esc",
     "loadAerzte",
-    "rankAerzte"
+    "rankAerzte",
+    "warn"
    ],
    "calledBy": [
     "(datei) arzt-suche.js",
@@ -76572,7 +78116,8 @@
    "domRenderIds": [],
    "domRender": false,
    "calls": [
-    "getOwnerId"
+    "getOwnerId",
+    "warn"
    ],
    "calledBy": [
     "(datei) dashboard.js",
@@ -77852,7 +79397,8 @@
    "domRender": false,
    "calls": [
     "getSector",
-    "resolveSector"
+    "resolveSector",
+    "warn"
    ],
    "calledBy": [
     "renderSidebar"
@@ -81014,7 +82560,8 @@
     "isPraxisSector",
     "ladeErsteErbrachteEinheiten",
     "ladeOffeneVerordnungenPaginiert",
-    "rezKpiAuswerten"
+    "rezKpiAuswerten",
+    "warn"
    ],
    "calledBy": [
     "(datei) dashboard.js",
@@ -82750,6 +84297,7 @@
     "laden",
     "min",
     "terminIstPodo",
+    "warn",
     "zeigeAbschlussAktion"
    ],
    "calledBy": [
@@ -85662,6 +87210,7 @@
     "stand",
     "verdrahteSitzungsUmschalter",
     "verteileOffeneEinheiten",
+    "warn",
     "zeichnePodoEinheiten",
     "zeichneSitzungenLeer",
     "zeigeSitzungenArbeit",
@@ -87405,7 +88954,8 @@
     "showConfirmModal",
     "showToast",
     "terminZielToplam",
-    "update"
+    "update",
+    "warn"
    ],
    "calledBy": [
     "(datei) dashboard.js",
@@ -87484,7 +89034,8 @@
     "get",
     "getOwnerId",
     "push",
-    "update"
+    "update",
+    "warn"
    ],
    "calledBy": [
     "proceedToRechnungForPhysio"
@@ -87669,6 +89220,7 @@
     "getOwnerId",
     "showToast",
     "uebernimmSlot",
+    "warn",
     "zeigeNachrueckerModal"
    ],
    "calledBy": [
@@ -90545,7 +92097,8 @@
    "calls": [
     "find",
     "getSector",
-    "update"
+    "update",
+    "warn"
    ],
    "calledBy": [
     "(datei) module/eingangsbefundung-regel.js",
@@ -92320,7 +93873,8 @@
     "teamReihenfolge",
     "verbindeAusfallMelden",
     "verdrahteBehandlerKnoepfe",
-    "verdrahteEinrichtungscodeKnoepfe"
+    "verdrahteEinrichtungscodeKnoepfe",
+    "warn"
    ],
    "calledBy": [
     "init",
@@ -93235,7 +94789,8 @@
     "showConfirmModal",
     "showToast",
     "t",
-    "update"
+    "update",
+    "warn"
    ],
    "calledBy": [
     "loadTeam",
@@ -93764,6 +95319,7 @@
     "has",
     "loadAbrechnung",
     "showToast",
+    "warn",
     "zertifikateMitDeckung"
    ],
    "calledBy": [
@@ -98571,7 +100127,9 @@
    "domIds": [],
    "domRenderIds": [],
    "domRender": false,
-   "calls": [],
+   "calls": [
+    "warn"
+   ],
    "calledBy": [
     "bootScheduleViewToggle",
     "switchScheduleView"
@@ -98869,7 +100427,8 @@
     "getOwnerId",
     "has",
     "push",
-    "startOfWeek"
+    "startOfWeek",
+    "warn"
    ],
    "calledBy": [
     "refreshActiveScheduleView",
@@ -99029,7 +100588,8 @@
     "populateMonthlyEmpSelect",
     "push",
     "startOfWeek",
-    "switchScheduleView"
+    "switchScheduleView",
+    "warn"
    ],
    "calledBy": [
     "bootScheduleViewToggle",
@@ -100449,7 +102009,8 @@
    "domRenderIds": [],
    "domRender": false,
    "calls": [
-    "loadAerzte"
+    "loadAerzte",
+    "warn"
    ],
    "calledBy": [],
    "modules": [],
@@ -100885,8 +102446,10 @@
     "set",
     "setz",
     "sichtbarkeitNachziehen",
+    "starteLizenzJob",
     "stopCamera",
     "terminVorgabeAusMaske",
+    "tick",
     "uebernehmeRezeptInMaske",
     "uebernehmen",
     "v",
@@ -101061,8 +102624,10 @@
     "set",
     "setz",
     "sichtbarkeitNachziehen",
+    "starteLizenzJob",
     "stopCamera",
     "terminVorgabeAusMaske",
+    "tick",
     "uebernehmeRezeptInMaske",
     "uebernehmen",
     "v",
@@ -101680,8 +103245,10 @@
     "set",
     "setz",
     "sichtbarkeitNachziehen",
+    "starteLizenzJob",
     "stopCamera",
     "terminVorgabeAusMaske",
+    "tick",
     "uebernehmeRezeptInMaske",
     "uebernehmen",
     "v",
@@ -101950,7 +103517,8 @@
     "terminVorgabeAusMaske",
     "toastArztErgebnis",
     "val",
-    "verordnungPatientenAbgleich"
+    "verordnungPatientenAbgleich",
+    "warn"
    ],
    "calledBy": [
     "(datei) module/sitzung-abgleich.js",
@@ -102145,6 +103713,7 @@
     "renderDataSharingSection",
     "rpc",
     "standorteFuerNutzer",
+    "warn",
     "wireBizSwitcherEvents"
    ],
    "calledBy": [
@@ -102506,7 +104075,8 @@
     "standortFehlerText",
     "t",
     "update",
-    "v"
+    "v",
+    "warn"
    ],
    "calledBy": [
     "renderBusinessesSection"
@@ -102837,7 +104407,8 @@
    "domRender": false,
    "calls": [
     "find",
-    "reload"
+    "reload",
+    "warn"
    ],
    "calledBy": [
     "wireBizSwitcherEvents"
@@ -102980,7 +104551,8 @@
    "domRenderIds": [],
    "domRender": false,
    "calls": [
-    "getOwnerId"
+    "getOwnerId",
+    "warn"
    ],
    "calledBy": [
     "(datei) dashboard.js",
@@ -103095,6 +104667,7 @@
     "switchPanel",
     "verdrahte",
     "verdrahteDatevExport",
+    "warn",
     "wireArztFeld"
    ],
    "calledBy": [
@@ -103490,7 +105063,9 @@
    "domIds": [],
    "domRenderIds": [],
    "domRender": false,
-   "calls": [],
+   "calls": [
+    "warn"
+   ],
    "calledBy": [
     "openRezeptModal"
    ],
@@ -103628,7 +105203,8 @@
    "domRender": false,
    "calls": [
     "json",
-    "showToast"
+    "showToast",
+    "warn"
    ],
    "calledBy": [
     "openRezeptModal"
@@ -104381,6 +105957,7 @@
     "openDasGuideModal",
     "pruefeAntwort",
     "showToast",
+    "warn",
     "zeigeAbrechnungAnsicht"
    ],
    "calledBy": [],
@@ -104601,7 +106178,8 @@
    "calls": [
     "error",
     "escapeHtml",
-    "fbActivateTab"
+    "fbActivateTab",
+    "warn"
    ],
    "calledBy": [
     "switchPanel"
@@ -108289,7 +109867,8 @@
     "add",
     "get",
     "has",
-    "set"
+    "set",
+    "warn"
    ],
    "calledBy": [
     "autoSelectDg",
@@ -110010,7 +111589,8 @@
    "domRender": false,
    "calls": [
     "normalizeBereich",
-    "rpc"
+    "rpc",
+    "warn"
    ],
    "calledBy": [
     "attachDiagnoseSearch",
@@ -110083,7 +111663,8 @@
    "domRender": false,
    "calls": [
     "normalizeBereich",
-    "rpc"
+    "rpc",
+    "warn"
    ],
    "calledBy": [
     "attachHeilmittelSearch",
@@ -110910,7 +112491,8 @@
     "selectItem",
     "setActive",
     "toggle",
-    "verwirfSuche"
+    "verwirfSuche",
+    "warn"
    ],
    "calledBy": [
     "attachArztSearch",
@@ -111119,7 +112701,8 @@
    "calls": [
     "abholen",
     "codeTeil",
-    "renderItems"
+    "renderItems",
+    "warn"
    ],
    "calledBy": [
     "attachAutocomplete"
@@ -111460,7 +113043,8 @@
    "domRender": false,
    "calls": [
     "closeDropdown",
-    "verwirfSuche"
+    "verwirfSuche",
+    "warn"
    ],
    "calledBy": [
     "attachAutocomplete",
@@ -115859,7 +117443,8 @@
     "erstelleCloudflare",
     "erstelleKiEntra",
     "kiConfigAusEnv",
-    "oeffneDb"
+    "oeffneDb",
+    "warn"
    ],
    "calledBy": [
     "(datei) merkez/server.js"
@@ -116219,6 +117804,7 @@
     "createDokumentMailRouter",
     "createDsgvoRouter",
     "createFormularSignierenRouter",
+    "createLizenzRouter",
     "createMailversandRouter",
     "createPodoEmpfangsnachweisRouter",
     "createSondertagMitteilungRouter",
@@ -123162,6 +124748,7 @@
     "fehl",
     "open",
     "update",
+    "warn",
     "zeigeAbrechnungDetail"
    ],
    "calledBy": [
@@ -123279,7 +124866,8 @@
     "isPraxisSector",
     "ladeUndZeigeAbrechnungStand",
     "mountItsgZertifikatAssistent",
-    "ownerId"
+    "ownerId",
+    "warn"
    ],
    "calledBy": [
     "loadSettings"
@@ -123447,7 +125035,8 @@
     "showConfirmModal",
     "showToast",
     "speichern",
-    "update"
+    "update",
+    "warn"
    ],
    "calledBy": [
     "(datei) dashboard.js",
@@ -123582,7 +125171,8 @@
    "domRenderIds": [],
    "domRender": false,
    "calls": [
-    "find"
+    "find",
+    "warn"
    ],
    "calledBy": [
     "_renderAusnahmenBlock",
@@ -123661,7 +125251,8 @@
     "_loeseEmpfaengerNameAuf",
     "all",
     "error",
-    "ownerId"
+    "ownerId",
+    "warn"
    ],
    "calledBy": [
     "_speichereAusnahme",
@@ -124026,7 +125617,9 @@
    ],
    "domRenderIds": [],
    "domRender": false,
-   "calls": [],
+   "calls": [
+    "erneuern"
+   ],
    "calledBy": [
     "renderOverview"
    ],
@@ -134950,6 +136543,7 @@
     "letzter"
    ],
    "calledBy": [
+    "(datei) api-backend/server.js",
     "alleAngaben",
     "alleZeilen",
     "auswahlHtml",
@@ -136288,6 +137882,8 @@
     "(datei) module/verordnung-import.js",
     "(datei) tools/box-abnahme-mail/abnahme.mjs",
     "anW",
+    "annehmen",
+    "erzeugeLizenzDienst",
     "fixtureBauen",
     "modusName",
     "speichereEintraege",
@@ -151764,14 +153360,18 @@
     "beiAktivemPanel",
     "buildDtaFile",
     "entferneModalBreite",
+    "erzeugeLizenzDienst",
     "formularHtml",
+    "g",
     "mountTerminKonflikte",
     "oeffneAnfrageBearbeiten",
     "pruefeZeile",
     "restClient",
     "serieFreigabe",
     "starteAnfragePruefung",
+    "starteLizenzJob",
     "terminFreigabe",
+    "tick",
     "unveraendert",
     "validiere"
    ],
@@ -157145,7 +158745,8 @@
    "domRenderIds": [],
    "domRender": false,
    "calls": [
-    "getOwnerId"
+    "getOwnerId",
+    "warn"
    ],
    "calledBy": [
     "oeffneArztDetail"
@@ -157214,7 +158815,9 @@
    "domIds": [],
    "domRenderIds": [],
    "domRender": false,
-   "calls": [],
+   "calls": [
+    "warn"
+   ],
    "calledBy": [
     "(datei) module/termin-aktionen.js",
     "bindAnamneseEvents",
@@ -159637,7 +161240,9 @@
    "domIds": [],
    "domRenderIds": [],
    "domRender": false,
-   "calls": [],
+   "calls": [
+    "warn"
+   ],
    "calledBy": [
     "offerAusfallrechnung"
    ],
@@ -167619,7 +169224,8 @@
    "domRenderIds": [],
    "domRender": false,
    "calls": [
-    "bereichSchluessel"
+    "bereichSchluessel",
+    "warn"
    ],
    "calledBy": [
     "bereichJetzt",
@@ -189961,8 +191567,10 @@
     "set",
     "setz",
     "sichtbarkeitNachziehen",
+    "starteLizenzJob",
     "stopCamera",
     "terminVorgabeAusMaske",
+    "tick",
     "uebernehmeRezeptInMaske",
     "uebernehmen",
     "v",
@@ -196332,6 +197940,7 @@
     "createDokumentMailRouter",
     "createDsgvoRouter",
     "createFormularSignierenRouter",
+    "createLizenzRouter",
     "createMailversandRouter",
     "createPodoEmpfangsnachweisRouter",
     "createSondertagMitteilungRouter",
@@ -199941,6 +201550,7 @@
     "oeffneRechnung",
     "oeffnen",
     "push",
+    "warn",
     "warte"
    ],
    "calledBy": [
@@ -200092,6 +201702,7 @@
     "invalide",
     "kontext",
     "push",
+    "warn",
     "warte"
    ],
    "calledBy": [
@@ -202794,7 +204405,8 @@
     "all",
     "get",
     "normalisiere",
-    "set"
+    "set",
+    "warn"
    ],
    "calledBy": [
     "holeKassenListe",
@@ -203435,7 +205047,9 @@
    "domIds": [],
    "domRenderIds": [],
    "domRender": false,
-   "calls": [],
+   "calls": [
+    "warn"
+   ],
    "calledBy": [
     "holeKostentraeger"
    ],
@@ -203577,7 +205191,8 @@
     "ikAusEingabe",
     "ladeKassen",
     "sucheKassen",
-    "sucheKostentraeger"
+    "sucheKostentraeger",
+    "warn"
    ],
    "calledBy": [
     "attachKrankenkasseSuche"
@@ -205387,14 +207002,18 @@
     "beiAktivemPanel",
     "buildDtaFile",
     "entferneModalBreite",
+    "erzeugeLizenzDienst",
     "formularHtml",
+    "g",
     "mountTerminKonflikte",
     "oeffneAnfrageBearbeiten",
     "pruefeZeile",
     "restClient",
     "serieFreigabe",
     "starteAnfragePruefung",
+    "starteLizenzJob",
     "terminFreigabe",
+    "tick",
     "unveraendert",
     "validiere"
    ],
@@ -221126,6 +222745,7 @@
     "rpcFehlt",
     "set",
     "telefonPasst",
+    "warn",
     "zeigePatientTermine",
     "zu"
    ],
@@ -221717,7 +223337,8 @@
     "get",
     "has",
     "push",
-    "set"
+    "set",
+    "warn"
    ],
    "calledBy": [
     "ladeTermineJePatient",
@@ -224178,6 +225799,7 @@
     "scanneRezeptLokal",
     "starteFristen",
     "starteIpAbgleich",
+    "starteLizenzJob",
     "starteTerminerinnerung",
     "stopCamera",
     "stopRecording",
@@ -226873,6 +228495,7 @@
     "createDsgvoRouter",
     "createEntitlementsRouter",
     "createFormularSignierenRouter",
+    "createLizenzRouter",
     "createMailversandRouter",
     "createMockReqRes",
     "createPodoEmpfangsnachweisRouter",
@@ -231312,6 +232935,7 @@
     "find",
     "physioAltlastPatches",
     "update",
+    "warn",
     "zertifikatPatches"
    ],
    "calledBy": [
@@ -231423,14 +233047,18 @@
     "beiAktivemPanel",
     "buildDtaFile",
     "entferneModalBreite",
+    "erzeugeLizenzDienst",
     "formularHtml",
+    "g",
     "mountTerminKonflikte",
     "oeffneAnfrageBearbeiten",
     "pruefeZeile",
     "restClient",
     "serieFreigabe",
     "starteAnfragePruefung",
+    "starteLizenzJob",
     "terminFreigabe",
+    "tick",
     "unveraendert",
     "validiere"
    ],
@@ -232315,7 +233943,8 @@
     "mountRaumTagesansicht",
     "setzeAbwesenheitAusfall",
     "setzeAbwesenheitVerwaltung",
-    "setzeGrundSichtbar"
+    "setzeGrundSichtbar",
+    "warn"
    ],
    "calledBy": [
     "(datei) dashboard.js"
@@ -232342,7 +233971,8 @@
    "domRenderIds": [],
    "domRender": false,
    "calls": [
-    "json"
+    "json",
+    "warn"
    ],
    "calledBy": [
     "(datei) api-backend/routes/formular-signieren.js",
@@ -232515,7 +234145,8 @@
    "domRenderIds": [],
    "domRender": false,
    "calls": [
-    "json"
+    "json",
+    "warn"
    ],
    "calledBy": [
     "bundeslandKandidaten"
@@ -232871,14 +234502,18 @@
     "beiAktivemPanel",
     "buildDtaFile",
     "entferneModalBreite",
+    "erzeugeLizenzDienst",
     "formularHtml",
+    "g",
     "mountTerminKonflikte",
     "oeffneAnfrageBearbeiten",
     "pruefeZeile",
     "restClient",
     "serieFreigabe",
     "starteAnfragePruefung",
+    "starteLizenzJob",
     "terminFreigabe",
+    "tick",
     "unveraendert",
     "validiere"
    ],
@@ -241153,7 +242788,8 @@
    "domRenderIds": [],
    "domRender": false,
    "calls": [
-    "getOwnerId"
+    "getOwnerId",
+    "warn"
    ],
    "calledBy": [
     "loadPodologieBilling"
@@ -241897,6 +243533,7 @@
     "verordnetZeile",
     "vordAlerts",
     "wagnerNachziehenAnmelden",
+    "warn",
     "zeigeFahrtHinweis",
     "zweiterBehandlungstagFrage"
    ],
@@ -242199,7 +243836,8 @@
     "kassierAngebot",
     "ladeKassierstand",
     "ladeZahlerLead",
-    "patientAnzeigename"
+    "patientAnzeigename",
+    "warn"
    ],
    "calledBy": [
     "fragFolgetermin"
@@ -243505,7 +245143,8 @@
     "get",
     "has",
     "json",
-    "set"
+    "set",
+    "warn"
    ],
    "calledBy": [
     "ladeGeldDaten",
@@ -243582,7 +245221,8 @@
    "calls": [
     "abort",
     "json",
-    "set"
+    "set",
+    "warn"
    ],
    "calledBy": [
     "(datei) tools/browser-probe/render-probe.mjs",
@@ -249219,6 +250859,7 @@
     "(datei) api-backend/billing/api/abrechnung.routes.js",
     "(datei) api-backend/billing/dta/segments.js",
     "(datei) api-backend/lib/gehaerteter-json-store.js",
+    "(datei) api-backend/merkez-istemci/lizenz.js",
     "(datei) api-backend/routes/formular-signieren.js",
     "(datei) api-backend/sync_heilmittel_katalog.js",
     "(datei) module/kiosk.js",
@@ -254182,6 +255823,7 @@
     "schnellKnopf",
     "schnellKnopfMitTitel",
     "updateFreiBtn",
+    "warn",
     "zeigeSchnellpreise"
    ],
    "calledBy": [
@@ -260443,8 +262085,10 @@
     "set",
     "setz",
     "sichtbarkeitNachziehen",
+    "starteLizenzJob",
     "stopCamera",
     "terminVorgabeAusMaske",
+    "tick",
     "uebernehmeRezeptInMaske",
     "uebernehmen",
     "v",
@@ -261439,8 +263083,10 @@
     "set",
     "setz",
     "sichtbarkeitNachziehen",
+    "starteLizenzJob",
     "stopCamera",
     "terminVorgabeAusMaske",
+    "tick",
     "uebernehmeRezeptInMaske",
     "uebernehmen",
     "v",
@@ -261649,6 +263295,7 @@
     "createDsgvoRouter",
     "createEntitlementsRouter",
     "createFormularSignierenRouter",
+    "createLizenzRouter",
     "createMailversandRouter",
     "createSondertagMitteilungRouter",
     "createStatusRouter",
@@ -262889,6 +264536,7 @@
     "scanneRezeptLokal",
     "starteFristen",
     "starteIpAbgleich",
+    "starteLizenzJob",
     "starteTerminerinnerung",
     "stopCamera",
     "stopRecording",
@@ -263797,8 +265445,10 @@
     "set",
     "setz",
     "sichtbarkeitNachziehen",
+    "starteLizenzJob",
     "stopCamera",
     "terminVorgabeAusMaske",
+    "tick",
     "uebernehmeRezeptInMaske",
     "uebernehmen",
     "v",
@@ -264554,8 +266204,10 @@
     "set",
     "setz",
     "sichtbarkeitNachziehen",
+    "starteLizenzJob",
     "stopCamera",
     "terminVorgabeAusMaske",
+    "tick",
     "uebernehmeRezeptInMaske",
     "uebernehmen",
     "v",
@@ -268944,6 +270596,7 @@
     "findePosition",
     "ladeGeldDaten",
     "tagesweiseGeteilt",
+    "warn",
     "zahlerTyp"
    ],
    "calledBy": [
@@ -269527,7 +271180,8 @@
    "domRenderIds": [],
    "domRender": false,
    "calls": [
-    "letztePreiseAusRechnungen"
+    "letztePreiseAusRechnungen",
+    "warn"
    ],
    "calledBy": [
     "bindInvEvents",
@@ -278870,7 +280524,8 @@
    "domRenderIds": [],
    "domRender": false,
    "calls": [
-    "sichtbareStandorte"
+    "sichtbareStandorte",
+    "warn"
    ],
    "calledBy": [
     "bootBusinessSwitcher",
@@ -284557,7 +286212,8 @@
    "domRender": false,
    "calls": [
     "geldAuswerten",
-    "json"
+    "json",
+    "warn"
    ],
    "calledBy": [
     "geldKontextOk",
@@ -296130,7 +297786,8 @@
     "setze",
     "tagesgrenzen",
     "terminZuLead",
-    "uhrzeitBerlin"
+    "uhrzeitBerlin",
+    "warn"
    ],
    "calledBy": [
     "baueHeuteIndex",
@@ -296725,7 +298382,8 @@
    "domRender": false,
    "calls": [
     "baueHeuteIndex",
-    "tagesgrenzen"
+    "tagesgrenzen",
+    "warn"
    ],
    "calledBy": [
     "(datei) module/termin-heute.js",
@@ -297738,14 +299396,18 @@
     "beiAktivemPanel",
     "buildDtaFile",
     "entferneModalBreite",
+    "erzeugeLizenzDienst",
     "formularHtml",
+    "g",
     "mountTerminKonflikte",
     "oeffneAnfrageBearbeiten",
     "pruefeZeile",
     "restClient",
     "serieFreigabe",
     "starteAnfragePruefung",
+    "starteLizenzJob",
     "terminFreigabe",
+    "tick",
     "unveraendert",
     "validiere"
    ],
@@ -301081,7 +302743,8 @@
     "emit",
     "error",
     "lesen",
-    "update"
+    "update",
+    "warn"
    ],
    "calledBy": [
     "(datei) module/termin-nicht-erschienen.js",
@@ -312352,8 +314015,10 @@
     "set",
     "setz",
     "sichtbarkeitNachziehen",
+    "starteLizenzJob",
     "stopCamera",
     "terminVorgabeAusMaske",
+    "tick",
     "uebernehmeRezeptInMaske",
     "uebernehmen",
     "v",
@@ -316194,6 +317859,7 @@
     "stand",
     "verordnungDetailHtml",
     "voAusGespeicherterVerordnung",
+    "warn",
     "zaehleBefunde",
     "zuzahlungFuerPodoVerordnung"
    ],
@@ -320953,6 +322619,7 @@
     "createDsgvoRouter",
     "createEntitlementsRouter",
     "createFormularSignierenRouter",
+    "createLizenzRouter",
     "createMailversandRouter",
     "createMockReqRes",
     "createPodoEmpfangsnachweisRouter",
@@ -322104,7 +323771,8 @@
    "domRenderIds": [],
    "domRender": false,
    "calls": [
-    "initialisiereHeilmittelZeilen"
+    "initialisiereHeilmittelZeilen",
+    "warn"
    ],
    "calledBy": [
     "(datei) api-backend/server.js",
@@ -322380,7 +324048,8 @@
     "podoMaskeNachziehen",
     "schreibRiegel",
     "setzeSperre",
-    "verdrahteLeiste"
+    "verdrahteLeiste",
+    "warn"
    ],
    "calledBy": [
     "(datei) module/rezept-in-maske.js",
@@ -323075,8 +324744,10 @@
     "set",
     "setz",
     "sichtbarkeitNachziehen",
+    "starteLizenzJob",
     "stopCamera",
     "terminVorgabeAusMaske",
+    "tick",
     "uebernehmeRezeptInMaske",
     "uebernehmen",
     "v",
@@ -324093,7 +325764,8 @@
     "sendeAnServer",
     "update",
     "verordnungFuerAendern",
-    "verordnungFuerBackend"
+    "verordnungFuerBackend",
+    "warn"
    ],
    "calledBy": [
     "(datei) api-backend/lib/rezept-felder.js",
@@ -324229,8 +325901,10 @@
     "set",
     "setz",
     "sichtbarkeitNachziehen",
+    "starteLizenzJob",
     "stopCamera",
     "terminVorgabeAusMaske",
+    "tick",
     "uebernehmeRezeptInMaske",
     "uebernehmen",
     "v",
@@ -324614,7 +326288,8 @@
    "domRender": false,
    "calls": [
     "nachweisVerwerfen",
-    "upload"
+    "upload",
+    "warn"
    ],
    "calledBy": [
     "saveRezept"
@@ -325825,7 +327500,9 @@
    "domIds": [],
    "domRenderIds": [],
    "domRender": false,
-   "calls": [],
+   "calls": [
+    "warn"
+   ],
    "calledBy": [
     "dgAuswahlEingrenzen"
    ],
@@ -326804,7 +328481,8 @@
    "domRenderIds": [],
    "domRender": false,
    "calls": [
-    "update"
+    "update",
+    "warn"
    ],
    "calledBy": [
     "(datei) module/verordnung-podo.js",
@@ -327023,7 +328701,8 @@
     "podoHistorie",
     "podoMaskeNachziehen",
     "sitzungsplan",
-    "sitzungsplanEl"
+    "sitzungsplanEl",
+    "warn"
    ],
    "calledBy": [
     "aktualisieren"
@@ -327268,7 +328947,8 @@
     "_aufraeumen",
     "aktualisieren",
     "lauf",
-    "podoMaskeNachziehen"
+    "podoMaskeNachziehen",
+    "warn"
    ],
    "calledBy": [
     "init",
@@ -327297,7 +328977,8 @@
    "domRender": false,
    "calls": [
     "_aufraeumen",
-    "aktualisieren"
+    "aktualisieren",
+    "warn"
    ],
    "calledBy": [
     "(datei) tools/browser-probe/redesign-fixture.js",
@@ -328078,6 +329759,7 @@
     "lesen",
     "pruefeVerordnung",
     "regelsatzLaden",
+    "warn",
     "wurzelVon"
    ],
    "calledBy": [
@@ -329484,7 +331166,8 @@
     "get",
     "has",
     "regelnFuerBereich",
-    "set"
+    "set",
+    "warn"
    ],
    "calledBy": [
     "(datei) module/verordnung-pruefung.js",
@@ -329615,7 +331298,8 @@
     "gespeicherterKodeHinweis",
     "icdHinweiseZusammen",
     "pruefeVerordnung",
-    "regelsatzLaden"
+    "regelsatzLaden",
+    "warn"
    ],
    "calledBy": [
     "saveRezept"
@@ -331234,7 +332918,8 @@
    "domRender": false,
    "calls": [
     "error",
-    "push"
+    "push",
+    "warn"
    ],
    "calledBy": [
     "ladeAktiveVerordnungen"
@@ -331940,6 +333625,7 @@
     "zeigeVerordnungsUebersicht"
    ],
    "calledBy": [
+    "erzeugeLizenzDienst",
     "setzeArt"
    ],
    "modules": [
@@ -336477,7 +338163,8 @@
    "domRenderIds": [],
    "domRender": false,
    "calls": [
-    "update"
+    "update",
+    "warn"
    ],
    "calledBy": [
     "oeffneBefreiungsFormular"
@@ -339005,7 +340692,8 @@
     "goToStep",
     "saveSessionProfile",
     "showError",
-    "update"
+    "update",
+    "warn"
    ],
    "calledBy": [
     "init"
@@ -339315,7 +341003,8 @@
     "push",
     "syncServices",
     "uid",
-    "update"
+    "update",
+    "warn"
    ],
    "calledBy": [
     "syncServices"
@@ -339356,7 +341045,8 @@
     "normName",
     "push",
     "uid",
-    "update"
+    "update",
+    "warn"
    ],
    "calledBy": [
     "bindServices",
@@ -342669,7 +344359,8 @@
    "domRenderIds": [],
    "domRender": false,
    "calls": [
-    "fn"
+    "fn",
+    "warn"
    ],
    "calledBy": [],
    "modules": [],
@@ -345368,7 +347059,8 @@
     "showView",
     "t",
     "update",
-    "updateUserBadge"
+    "updateUserBadge",
+    "warn"
    ],
    "calledBy": [
     "start"
@@ -345439,7 +347131,8 @@
    "domRenderIds": [],
    "domRender": false,
    "calls": [
-    "all"
+    "all",
+    "warn"
    ],
    "calledBy": [
     "showApp",
@@ -353977,7 +355670,8 @@
    "calls": [
     "channel",
     "emitCrmChange",
-    "on"
+    "on",
+    "warn"
    ],
    "calledBy": [
     "onCrmChange"
@@ -359589,7 +361283,8 @@
     "currentMonthUtc",
     "getOverview",
     "isUnitMissingTableError",
-    "renderUnitEconomics"
+    "renderUnitEconomics",
+    "warn"
    ],
    "calledBy": [
     "mountFinance",
@@ -360314,7 +362009,8 @@
     "round",
     "set",
     "toast",
-    "update"
+    "update",
+    "warn"
    ],
    "calledBy": [
     "handleCopilotCommand",
@@ -360817,7 +362513,8 @@
     "recalculateAmounts",
     "round",
     "toast",
-    "update"
+    "update",
+    "warn"
    ],
    "calledBy": [
     "mountFinance",
@@ -362203,7 +363900,8 @@
    "domRender": false,
    "calls": [
     "json",
-    "render"
+    "render",
+    "warn"
    ],
    "calledBy": [
     "isCamp",
@@ -369180,7 +370878,8 @@
     "refresh",
     "render",
     "setActive",
-    "toggle"
+    "toggle",
+    "warn"
    ],
    "calledBy": [
     "(datei) module/termin-heute.js",
@@ -369256,7 +370955,8 @@
    "domRenderIds": [],
    "domRender": false,
    "calls": [
-    "loadLeads"
+    "loadLeads",
+    "warn"
    ],
    "calledBy": [
     "attachPatientSearch",
@@ -370788,6 +372488,7 @@
     "createDokumentMailRouter",
     "createDsgvoRouter",
     "createFormularSignierenRouter",
+    "createLizenzRouter",
     "createMailversandRouter",
     "createPodoEmpfangsnachweisRouter",
     "createSondertagMitteilungRouter",
@@ -373359,6 +375060,7 @@
     "starte",
     "starteDevServer",
     "starteFristen",
+    "starteLizenzJob",
     "statusSammeln",
     "stimmen",
     "stoppe",
@@ -381103,7 +382805,9 @@
     "anVor",
     "anW",
     "beschwerdeSpaltenLeer",
+    "erzeugeLizenzDienst",
     "fixtureBauen",
+    "fuerEntitlements",
     "ids",
     "modusName",
     "spring",
@@ -389722,6 +391426,7 @@
     "pruefeEmpfaengerZertifikat",
     "pruefeSignatur",
     "pruefeSignedDta",
+    "pruefeUmschlag",
     "scenario",
     "zeigtIntern"
    ],
@@ -390122,6 +391827,7 @@
     "createDsgvoRouter",
     "createEntitlementsRouter",
     "createFormularSignierenRouter",
+    "createLizenzRouter",
     "createMailversandRouter",
     "createMockReqRes",
     "createPodoEmpfangsnachweisRouter",
@@ -398248,7 +399954,8 @@
     "ladeAllowlist",
     "pruefeText",
     "push",
-    "sollDateiUebersprungenWerden"
+    "sollDateiUebersprungenWerden",
+    "warn"
    ],
    "calledBy": [
     "(datei) tools/check-secrets.mjs"
@@ -403033,6 +404740,7 @@
     "add",
     "lade",
     "ladeIcd10TitelSelektiv",
+    "leseDatei",
     "standardQuellenPfade"
    ],
    "calledBy": [
@@ -403102,7 +404810,8 @@
    "domRenderIds": [],
    "domRender": false,
    "calls": [
-    "add"
+    "add",
+    "leseDatei"
    ],
    "calledBy": [],
    "modules": [],
@@ -403127,7 +404836,8 @@
    "domRenderIds": [],
    "domRender": false,
    "calls": [
-    "add"
+    "add",
+    "leseDatei"
    ],
    "calledBy": [
     "(datei) tools/browser-probe/v301-bausteine.mjs",
@@ -405980,6 +407690,7 @@
     "fuehreZusammen",
     "fund",
     "fussRisikoText",
+    "g",
     "geminiSprich",
     "generateCsvString",
     "gespeicherterKodeHinweis",
@@ -406189,6 +407900,7 @@
     "standortFuerZuordnung",
     "standortPlanHtml",
     "startVorlagenInlineRename",
+    "starteLizenzJob",
     "struktur",
     "switchBusiness",
     "switchPanel",
@@ -406207,6 +407919,7 @@
     "terminStartFuerTag",
     "therapeutName",
     "therapiezeitEtikett",
+    "tick",
     "titel",
     "titelVon",
     "toggleStandortDay",
@@ -408010,14 +409723,18 @@
     "beiAktivemPanel",
     "buildDtaFile",
     "entferneModalBreite",
+    "erzeugeLizenzDienst",
     "formularHtml",
+    "g",
     "mountTerminKonflikte",
     "oeffneAnfrageBearbeiten",
     "pruefeZeile",
     "restClient",
     "serieFreigabe",
     "starteAnfragePruefung",
+    "starteLizenzJob",
     "terminFreigabe",
+    "tick",
     "unveraendert",
     "validiere"
    ],
@@ -408173,7 +409890,8 @@
     "schreibeKind",
     "set",
     "sollZeilen",
-    "waehleAusgaben"
+    "waehleAusgaben",
+    "warn"
    ],
    "calledBy": [
     "(datei) tools/kostentraeger-kutu-seed.mjs",
@@ -431584,6 +433302,24 @@
    "aynalar": []
   },
   {
+   "name": "g",
+   "orte": [
+    "api-backend/merkez-istemci/lizenz.js:375",
+    "dashboard.js:12745",
+    "dashboard.js:12758",
+    "dashboard.js:12931",
+    "module/heilmittel-zeilen-ui.js:262",
+    "module/rezept-barcode-bestaetigung.js:16",
+    "module/rezept-barcode-dialog.js:6",
+    "module/rezept-in-maske.js:40",
+    "module/rezept-patientenkopf.js:8",
+    "module/verordnung-anlegen.js:32",
+    "module/verordnung-maske.js:460",
+    "module/verordnung-nachweis.js:29"
+   ],
+   "aynalar": []
+  },
+  {
    "name": "handler",
    "orte": [
     "api/admin/data.js:37",
@@ -431643,7 +433379,7 @@
     "api-backend/lib/rechnung-pdf.js:122",
     "api-backend/lib/rechnung-snapshot.js:15",
     "api-backend/lib/therapiebericht.js:123",
-    "api-backend/server.js:4097",
+    "api-backend/server.js:4103",
     "dashboard.js:529",
     "module/anamnese.js:1206",
     "module/bg-angaben.js:36",
@@ -431686,23 +433422,6 @@
     "module/rechnung-ansicht.js:234",
     "module/rezeptinfo-geld.js:71",
     "module/tageszentrale-ansicht.js:542"
-   ],
-   "aynalar": []
-  },
-  {
-   "name": "g",
-   "orte": [
-    "dashboard.js:12745",
-    "dashboard.js:12758",
-    "dashboard.js:12931",
-    "module/heilmittel-zeilen-ui.js:262",
-    "module/rezept-barcode-bestaetigung.js:16",
-    "module/rezept-barcode-dialog.js:6",
-    "module/rezept-in-maske.js:40",
-    "module/rezept-patientenkopf.js:8",
-    "module/verordnung-anlegen.js:32",
-    "module/verordnung-maske.js:460",
-    "module/verordnung-nachweis.js:29"
    ],
    "aynalar": []
   },
@@ -432011,6 +433730,19 @@
    "aynalar": []
   },
   {
+   "name": "pruefen",
+   "orte": [
+    "api-backend/merkez-istemci/lizenz.js:263",
+    "module/anfrage-pruefung.js:71",
+    "module/kvnr.js:111",
+    "module/planung-bruecke.js:36",
+    "module/plz.js:140",
+    "module/termin-konflikte.js:20",
+    "tools/kostentraeger-annahmestellen-laden.mjs:148"
+   ],
+   "aynalar": []
+  },
+  {
    "name": "schluessel",
    "orte": [
     "api-backend/billing/kostentraeger/lade-plan.js:303",
@@ -432020,6 +433752,19 @@
     "tools/hero-clip/tts.mjs:41",
     "tools/redesign-geometrie.mjs:82",
     "tools/redesign-smoke.mjs:128"
+   ],
+   "aynalar": []
+  },
+  {
+   "name": "tick",
+   "orte": [
+    "api-backend/dsgvo/fristen.js:171",
+    "api-backend/lib/terminerinnerung-job.js:220",
+    "api-backend/merkez-istemci/ip-abgleich.js:290",
+    "api-backend/merkez-istemci/lizenz.js:369",
+    "api-backend/server.js:3888",
+    "dashboard.js:12135",
+    "sosyal/yayinci/yayinci.mjs:223"
    ],
    "aynalar": []
   },
@@ -432067,7 +433812,7 @@
    "orte": [
     "api-backend/ai/pii-mask.js:295",
     "api-backend/billing/dta/output-validator.js:181",
-    "api-backend/lib/verbindungen.js:38",
+    "api-backend/lib/verbindungen.js:39",
     "module/feiertage.js:57",
     "module/podo-vorgeschichte.js:37",
     "tools/tabellenkarte.mjs:73"
@@ -432207,18 +433952,6 @@
    "aynalar": []
   },
   {
-   "name": "pruefen",
-   "orte": [
-    "module/anfrage-pruefung.js:71",
-    "module/kvnr.js:111",
-    "module/planung-bruecke.js:36",
-    "module/plz.js:140",
-    "module/termin-konflikte.js:20",
-    "tools/kostentraeger-annahmestellen-laden.mjs:148"
-   ],
-   "aynalar": []
-  },
-  {
    "name": "reload",
    "orte": [
     "ops/board.js:840",
@@ -432255,18 +433988,6 @@
    "aynalar": []
   },
   {
-   "name": "tick",
-   "orte": [
-    "api-backend/dsgvo/fristen.js:171",
-    "api-backend/lib/terminerinnerung-job.js:220",
-    "api-backend/merkez-istemci/ip-abgleich.js:290",
-    "api-backend/server.js:3883",
-    "dashboard.js:12135",
-    "sosyal/yayinci/yayinci.mjs:223"
-   ],
-   "aynalar": []
-  },
-  {
    "name": "v",
    "orte": [
     "dashboard.js:11173",
@@ -432284,7 +434005,7 @@
     "api-backend/ai/validators/fristen.js:33",
     "api-backend/billing/api/mahnwesen.routes.js:56",
     "api-backend/billing/zuzahlung/zu-beleg.js:165",
-    "api-backend/server.js:408",
+    "api-backend/server.js:410",
     "ops/crm.js:60"
    ],
    "aynalar": []
@@ -432292,7 +434013,7 @@
   {
    "name": "aktiv",
    "orte": [
-    "api-backend/routes/entitlements.js:41",
+    "api-backend/routes/entitlements.js:42",
     "module/leiste-flyout.js:29",
     "module/podo-behandlungstag-regel.js:33",
     "module/schublade-neu.js:39",
@@ -432941,7 +434662,7 @@
    "name": "https",
    "orte": [
     "api-backend/lib/mail-signatur.js:23",
-    "api-backend/server.js:4098",
+    "api-backend/server.js:4104",
     "module/mail-signatur.js:23"
    ],
    "aynalar": []
@@ -433093,7 +434814,7 @@
   {
    "name": "schliesse",
    "orte": [
-    "api-backend/server.js:3871",
+    "api-backend/server.js:3876",
     "module/kalender-kontextmenue.js:94",
     "module/kopf-menue.js:53"
    ],
@@ -433120,7 +434841,7 @@
   {
    "name": "setzen",
    "orte": [
-    "api-backend/server.js:4410",
+    "api-backend/server.js:4416",
     "module/praxis-standort.js:151",
     "module/rechnung-druck.js:116"
    ],
@@ -433393,7 +435114,7 @@
   {
    "name": "berlinOffsetMin",
    "orte": [
-    "api-backend/server.js:360",
+    "api-backend/server.js:362",
     "api/demo-booking.js:110"
    ],
    "aynalar": []
@@ -433874,6 +435595,14 @@
    "orte": [
     "onprem/deinstallieren.sh:49",
     "onprem/install.sh:85"
+   ],
+   "aynalar": []
+  },
+  {
+   "name": "frisch",
+   "orte": [
+    "api-backend/merkez-istemci/lizenz.js:327",
+    "tools/browser-probe/anamnese-ablauf-probe.mjs:455"
    ],
    "aynalar": []
   },
@@ -434602,7 +436331,7 @@
   {
    "name": "pad",
    "orte": [
-    "api-backend/server.js:1584",
+    "api-backend/server.js:1589",
     "module/dta-signatur.js:132"
    ],
    "aynalar": []
@@ -435348,7 +437077,7 @@
   {
    "name": "unbekannt",
    "orte": [
-    "api-backend/server.js:4060",
+    "api-backend/server.js:4066",
     "module/startseite-handlungsbedarf.js:74"
    ],
    "aynalar": []

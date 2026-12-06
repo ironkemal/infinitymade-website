@@ -1,0 +1,397 @@
+// Lizenzprüfer der Box (O-33, LIZENZ-VERTRAG.md §2–§4, Schritt 4).
+//
+// Aufgabe: ein von Merkez signiertes Lizenzdokument prüfen, im Volume ablegen und den Stand
+// (Paket, Behandler-Grenze, Modus) in box_lizenz_status schreiben, den der DB-Trigger liest.
+//
+// Grundsätze
+//  - Ohne eingebauten Lizenzschlüssel (lizenz-schluessel.js) oder im SaaS ist alles inaktiv: keine Lizenz = keine Grenze.
+//  - Schlüssel und Sperr-Schalter sind Code-Konstanten im Image, KEINE Umgebungsvariablen: sonst könnte die
+//    Praxis (.env/Compose) einen eigenen Schlüssel eintragen und sich selbst eine Lizenz signieren (onprem 06.12.2026).
+//  - Eine ungültige, fehlende oder beschädigte Lizenzdatei löscht NIE den DB-Stand und sperrt nichts
+//    zusätzlich; sie wird nur nicht übernommen. Die Prüfung läuft beim nächsten Abruf erneut.
+//  - Eine kleinere lizenz_nr als bekannt wird nie angenommen (kein Zurückspielen alter Lizenzen).
+//  - Zeit: gerechnet wird mit max(Systemuhr, höchster je gesehener Zeitpunkt) — ein zurückgedrehte
+//    Uhr verlängert keine Lizenz. Der Hochwasserstand liegt neben der Lizenz im Volume.
+//  - Sperren (ohne_neue / nur_lesen) werden erst geschrieben, wenn SPERREN_SCHARF=true im Code steht
+//    (Konsey-Auflage: erst mit Mahn-Mail + AGB-Klausel). Bis dahin nur Hinweis, Modus bleibt voll.
+//  - Daten werden nie gesperrt: dieses Modul kennt nur "neue Behandler/Standorte".
+//
+// Reine Funktionen oben, Dateien/DB/Netz unten mit Einspritzpunkten für Tests.
+
+import crypto from 'node:crypto';
+import fs from 'node:fs';
+import path from 'node:path';
+import { publicKeyLesen } from './signatur.js';
+import { merkezFetch } from './merkez-fetch.js';
+import { ladeKimlik } from './kimlik.js';
+import { LIZENZ_SCHLUESSEL, SPERREN_SCHARF } from './lizenz-schluessel.js';
+
+export const TAG = 86400;
+export const TOLERANZ_SEKUNDEN = 14 * TAG;
+const PAKETE = new Set(['solo', 'praxis', 'team']);
+const STAENDE = new Set(['aktiv', 'mahnung', 'beendet']);
+const RE_B64URL = /^[A-Za-z0-9_-]+$/;
+
+/**
+ * @typedef {object} Lizenz
+ * @property {number} v
+ * @property {string} box_id
+ * @property {'solo'|'praxis'|'team'} paket
+ * @property {number} max_behandler
+ * @property {number} [max_standorte]
+ * @property {'aktiv'|'mahnung'|'beendet'} stand
+ * @property {number} gueltig_bis   Unix-Sekunden
+ * @property {number} ausgestellt
+ * @property {number} pruefen_bis
+ * @property {number} lizenz_nr
+ */
+
+/**
+ * Lizenzschlüssel: kommagetrennt, je Eintrag `kid=base64url(SPKI-DER)` oder nur `base64url`.
+ * @param {string|undefined|null} wert
+ * @returns {Array<{ kid: string|null, key: crypto.KeyObject }>}
+ */
+export function leseSchluessel(wert) {
+  const liste = [];
+  for (const roh of String(wert || '').split(',').map((s) => s.trim()).filter(Boolean)) {
+    const i = roh.indexOf('=');
+    const kid = i > 0 ? roh.slice(0, i) : null;
+    const b64 = i > 0 ? roh.slice(i + 1) : roh;
+    try { liste.push({ kid, key: publicKeyLesen(b64) }); } catch { /* ungültiger Eintrag wird übersprungen */ }
+  }
+  return liste;
+}
+
+const istGanz = (/** @type {unknown} */ n, /** @type {number} */ min = 0) => Number.isInteger(n) && /** @type {number} */ (n) >= min;
+
+/**
+ * Umschlag `{lizenz, sig, kid}` prüfen: Signatur über genau die übertragenen Bytes, dann Inhalt.
+ * @param {any} umschlag
+ * @param {{ schluessel: Array<{kid: string|null, key: crypto.KeyObject}>, boxId: string }} p
+ * @returns {{ ok: true, lizenz: Lizenz } | { ok: false, grund: string }}
+ */
+export function pruefeUmschlag(umschlag, { schluessel, boxId }) {
+  if (!umschlag || typeof umschlag !== 'object') return { ok: false, grund: 'format' };
+  const { lizenz: b64, sig, kid } = umschlag;
+  if (typeof b64 !== 'string' || typeof sig !== 'string' || !RE_B64URL.test(b64) || !RE_B64URL.test(sig)) return { ok: false, grund: 'format' };
+  if (!schluessel?.length) return { ok: false, grund: 'kein_schluessel' };
+  const bytes = Buffer.from(b64, 'base64url');
+  const sigBytes = Buffer.from(sig, 'base64url');
+  // Passende kid zuerst; ohne passende kid alle Schlüssel (Schlüsselwechsel ohne Ausfall).
+  const kandidaten = [...schluessel.filter((s) => s.kid && s.kid === kid), ...schluessel.filter((s) => !(s.kid && s.kid === kid))];
+  const echt = kandidaten.some((s) => { try { return crypto.verify(null, bytes, s.key, sigBytes); } catch { return false; } });
+  if (!echt) return { ok: false, grund: 'signatur' };
+
+  /** @type {any} */
+  let l;
+  try { l = JSON.parse(bytes.toString('utf8')); } catch { return { ok: false, grund: 'format' }; }
+  if (!l || typeof l !== 'object') return { ok: false, grund: 'format' };
+  if (l.v !== 1) return { ok: false, grund: 'version' };
+  if (l.box_id !== boxId) return { ok: false, grund: 'andere_box' };
+  if (!PAKETE.has(l.paket) || !STAENDE.has(l.stand)) return { ok: false, grund: 'inhalt' };
+  if (!istGanz(l.max_behandler, 1) || !istGanz(l.gueltig_bis) || !istGanz(l.ausgestellt) || !istGanz(l.pruefen_bis) || !istGanz(l.lizenz_nr)) return { ok: false, grund: 'inhalt' };
+  if (l.max_standorte !== undefined && !istGanz(l.max_standorte, 1)) return { ok: false, grund: 'inhalt' };
+  return { ok: true, lizenz: /** @type {Lizenz} */ (l) };
+}
+
+/**
+ * Modus nach Vertrag §4 (ohne Berücksichtigung des Schalters LIZENZ_SPERREN).
+ * @param {Lizenz} l
+ * @param {number} jetztSek
+ * @returns {{ modus: 'voll'|'ohne_neue'|'nur_lesen', grund: null|'pruefung_ueberfaellig'|'nicht_geprueft'|'mahnung'|'abgelaufen'|'beendet' }}
+ */
+export function modusBerechnen(l, jetztSek) {
+  if (l.stand === 'beendet') return { modus: 'nur_lesen', grund: 'beendet' };
+  if (jetztSek > l.gueltig_bis) return { modus: 'nur_lesen', grund: 'abgelaufen' };
+  if (l.stand === 'mahnung') return { modus: 'ohne_neue', grund: 'mahnung' };
+  if (jetztSek > l.pruefen_bis + TOLERANZ_SEKUNDEN) return { modus: 'ohne_neue', grund: 'nicht_geprueft' };
+  if (jetztSek > l.pruefen_bis) return { modus: 'voll', grund: 'pruefung_ueberfaellig' };
+  return { modus: 'voll', grund: null };
+}
+
+/**
+ * Hinweis für die Oberfläche. Ohne scharfe Sperren (LIZENZ_SPERREN=0) bleibt es bei einem sachlichen
+ * gelben Hinweis, ohne Folgen anzukündigen, die noch nicht gelten.
+ * @param {{ modus: string, grund: string|null }} m
+ * @param {boolean} sperren
+ * @returns {null | { stufe: 'gelb'|'rot', text: string }}
+ */
+export function hinweisFuer(m, sperren) {
+  if (!m.grund) return null;
+  if (m.grund === 'pruefung_ueberfaellig') {
+    return { stufe: 'gelb', text: 'Die Lizenz konnte seit einiger Zeit nicht geprüft werden. Bitte stellen Sie sicher, dass die Box eine Internetverbindung hat.' };
+  }
+  if (!sperren) {
+    return { stufe: 'gelb', text: 'Ihre Lizenz muss geprüft werden. Bitte wenden Sie sich an Praxura. Ihre Daten sind davon nicht betroffen.' };
+  }
+  if (m.modus === 'nur_lesen') {
+    return { stufe: 'rot', text: 'Die Lizenz ist abgelaufen oder beendet. Ihre Daten bleiben les- und exportierbar. Bitte wenden Sie sich an Praxura.' };
+  }
+  return { stufe: 'rot', text: 'Die Lizenz ist in Klärung. Neue Behandler:innen und Standorte können vorerst nicht angelegt werden; alle Daten bleiben nutzbar. Bitte wenden Sie sich an Praxura.' };
+}
+
+// ───────────────────────── Datei im Volume ─────────────────────────
+
+/** Eigenes, beschreibbares Volume (das Kimlik-Volume ist im api-Dienst nur lesbar). @param {Record<string, string|undefined>} [env] */
+export function lizenzDatei(env = process.env) {
+  return path.join(env.LIZENZ_DIR || '/var/lib/praxura/lizenz', 'lizenz.json');
+}
+
+/**
+ * @param {string} pfad
+ * @returns {{ umschlag: any, zeit_max: number, geprueft_am: number|null } | null}
+ */
+export function leseDatei(pfad) {
+  try {
+    const j = JSON.parse(fs.readFileSync(pfad, 'utf8'));
+    if (!j || typeof j !== 'object') return null;
+    return { umschlag: j.umschlag ?? null, zeit_max: Number.isFinite(j.zeit_max) ? j.zeit_max : 0, geprueft_am: Number.isFinite(j.geprueft_am) ? j.geprueft_am : null };
+  } catch { return null; }
+}
+
+/**
+ * Atomar schreiben (Temp-Datei + rename), Rechte 0600.
+ * @param {string} pfad
+ * @param {{ umschlag: any, zeit_max: number, geprueft_am: number|null }} inhalt
+ */
+export function schreibeDatei(pfad, inhalt) {
+  fs.mkdirSync(path.dirname(pfad), { recursive: true, mode: 0o700 });
+  const tmp = `${pfad}.${process.pid}.tmp`;
+  fs.writeFileSync(tmp, JSON.stringify({ v: 1, ...inhalt }), { mode: 0o600 });
+  fs.renameSync(tmp, pfad);
+}
+
+// ───────────────────────── Dienst ─────────────────────────
+
+/**
+ * @typedef {object} LizenzZustand
+ * @property {boolean} aktiv            Prüfer eingerichtet (LIZENZ_PUBKEY gesetzt)
+ * @property {boolean} vorhanden        verifizierte Lizenz liegt vor
+ * @property {string|null} paket
+ * @property {number|null} max_behandler
+ * @property {number|null} max_standorte
+ * @property {string|null} stand
+ * @property {number|null} gueltig_bis
+ * @property {number|null} pruefen_bis
+ * @property {number|null} lizenz_nr
+ * @property {number|null} geprueft_am
+ * @property {'voll'|'ohne_neue'|'nur_lesen'} modus   wirksamer Modus (ohne scharfe Sperren immer voll)
+ * @property {string|null} grund
+ * @property {boolean} sperren          LIZENZ_SPERREN=1
+ * @property {boolean} uhr_unplausibel
+ * @property {null | { stufe: 'gelb'|'rot', text: string }} hinweis
+ */
+
+/**
+ * @param {object} o
+ * @param {{ from: (t: string) => any } | null} [o.supabase]
+ * @param {Record<string, string|undefined>} [o.env]
+ * @param {() => number} [o.jetzt]                  ms
+ * @param {typeof merkezFetch} [o.merkezFetchImpl]
+ * @param {() => ({ boxId: string } & Record<string, any>) | null} [o.kimlikLader]
+ * @param {{ log: Function, warn?: Function }} [o.log]
+ * @param {string} [o.schluesselText]   Tests; Produktion nutzt die Konstante im Image
+ * @param {boolean} [o.sperrenScharf]   Tests; Produktion nutzt die Konstante im Image
+ */
+export function erzeugeLizenzDienst({ supabase = null, env = process.env, jetzt = Date.now, merkezFetchImpl = merkezFetch, kimlikLader = () => ladeKimlik(), log = console, schluesselText = LIZENZ_SCHLUESSEL, sperrenScharf = SPERREN_SCHARF } = {}) {
+  const schluessel = leseSchluessel(schluesselText);
+  const aktiv = schluessel.length > 0;
+  const sperren = sperrenScharf === true;
+  const pfad = lizenzDatei(env);
+  const warn = (/** @type {string} */ m) => { try { (log.warn || log.log)(`[lizenz] ${m}`); } catch { /* Log darf nie werfen */ } };
+
+  /** @type {LizenzZustand} */
+  const leerZustand = {
+    aktiv, vorhanden: false, paket: null, max_behandler: null, max_standorte: null, stand: null, gueltig_bis: null,
+    pruefen_bis: null, lizenz_nr: null, geprueft_am: null, modus: 'voll', grund: null, sperren, uhr_unplausibel: false, hinweis: null,
+  };
+  /** @type {LizenzZustand} */
+  let zustand = { ...leerZustand };
+  /** @type {Lizenz|null} */
+  let lizenz = null;
+  let geladenAm = -Infinity;
+  const FRISCH_MS = 30_000;
+
+  /**
+   * Datei lesen, Signatur prüfen, Zustand rechnen. Schreibt nur zeit_max zurück (nie die Lizenz selbst).
+   * @param {{ schreibenZeit?: boolean }} [opt]
+   * @returns {LizenzZustand}
+   */
+  function lokalLaden({ schreibenZeit = true } = {}) {
+    geladenAm = jetzt();
+    if (!aktiv) { zustand = { ...leerZustand }; lizenz = null; return zustand; }
+    const datei = leseDatei(pfad);
+    const kimlik = kimlikLader();
+    if (!datei?.umschlag || !kimlik) { lizenz = null; zustand = { ...leerZustand }; return zustand; }
+    const p = pruefeUmschlag(datei.umschlag, { schluessel, boxId: kimlik.boxId });
+    if (!p.ok) { warn(`Lizenzdatei nicht gültig (${p.grund}) – wird beim nächsten Abruf ersetzt`); lizenz = null; zustand = { ...leerZustand }; return zustand; }
+
+    const echt = Math.floor(jetzt() / 1000);
+    const uhrZurueck = echt < datei.zeit_max - 300;                // mehr als 5 min hinter dem höchsten gesehenen Zeitpunkt
+    const rechenzeit = Math.max(echt, datei.zeit_max, p.lizenz.ausgestellt);
+    if (schreibenZeit && rechenzeit > datei.zeit_max) {
+      try { schreibeDatei(pfad, { umschlag: datei.umschlag, zeit_max: rechenzeit, geprueft_am: datei.geprueft_am }); } catch (e) { warn('Hochwasserstand nicht schreibbar: ' + /** @type {Error} */ (e)?.message); }
+    }
+    const m = modusBerechnen(p.lizenz, rechenzeit);
+    lizenz = p.lizenz;
+    zustand = {
+      aktiv, vorhanden: true, paket: p.lizenz.paket, max_behandler: p.lizenz.max_behandler, max_standorte: p.lizenz.max_standorte ?? 1,
+      stand: p.lizenz.stand, gueltig_bis: p.lizenz.gueltig_bis, pruefen_bis: p.lizenz.pruefen_bis, lizenz_nr: p.lizenz.lizenz_nr,
+      geprueft_am: datei.geprueft_am, modus: sperren ? m.modus : 'voll', grund: m.grund, sperren, uhr_unplausibel: uhrZurueck,
+      hinweis: hinweisFuer(m, sperren),
+    };
+    return zustand;
+  }
+
+  /** In die Tabelle schreiben, die der DB-Trigger liest. Ohne Lizenz wird nichts angefasst. */
+  async function inDbSchreiben() {
+    if (!supabase || !lizenz || !zustand.vorhanden) return { ok: true, geschrieben: false };
+    const { error } = await supabase.from('box_lizenz_status').upsert({
+      id: true,
+      paket: lizenz.paket,
+      max_behandler: lizenz.max_behandler,
+      max_standorte: lizenz.max_standorte ?? 1,
+      modus: zustand.modus,
+      lizenz_nr: lizenz.lizenz_nr,
+      aktualisiert_am: new Date(jetzt()).toISOString(),
+    }, { onConflict: 'id' });
+    if (error) { warn('box_lizenz_status nicht schreibbar: ' + (error.message || error.code)); return { ok: false, geschrieben: false }; }
+    return { ok: true, geschrieben: true };
+  }
+
+  /** Lokale Prüfung der abgelegten Lizenz + DB-Stand nachziehen (stündlich, z. B. wenn pruefen_bis verstreicht). */
+  async function pruefen() {
+    lokalLaden();
+    await inDbSchreiben();
+    return zustand;
+  }
+
+  /** @returns {Promise<number>} höchste bekannte lizenz_nr (Datei oder DB) */
+  async function bekannteNr() {
+    let nr = lizenz?.lizenz_nr ?? 0;
+    if (supabase) {
+      try {
+        const { data } = await supabase.from('box_lizenz_status').select('lizenz_nr').eq('id', true).maybeSingle();
+        if (data && Number(data.lizenz_nr) > nr) nr = Number(data.lizenz_nr);
+      } catch { /* DB nicht erreichbar: Datei-Stand genügt */ }
+    }
+    return nr;
+  }
+
+  /**
+   * Umschlag prüfen und – wenn gültig und nicht älter als bekannt – ablegen und in die DB schreiben.
+   * @param {any} umschlag
+   * @returns {Promise<{ ok: boolean, grund?: string, zustand: LizenzZustand }>}
+   */
+  async function annehmen(umschlag) {
+    if (!aktiv) return { ok: false, grund: 'inaktiv', zustand };
+    const kimlik = kimlikLader();
+    if (!kimlik) return { ok: false, grund: 'keine_kimlik', zustand };
+    const p = pruefeUmschlag(umschlag, { schluessel, boxId: kimlik.boxId });
+    if (!p.ok) { warn(`Lizenz abgelehnt (${p.grund})`); return { ok: false, grund: p.grund, zustand }; }
+    lokalLaden({ schreibenZeit: false });
+    const bekannt = await bekannteNr();
+    if (p.lizenz.lizenz_nr < bekannt) { warn('Lizenz abgelehnt (ältere lizenz_nr)'); return { ok: false, grund: 'zu_alt', zustand }; }
+    const alt = leseDatei(pfad);
+    const echt = Math.floor(jetzt() / 1000);
+    schreibeDatei(pfad, { umschlag, zeit_max: Math.max(echt, alt?.zeit_max ?? 0), geprueft_am: echt });
+    lokalLaden({ schreibenZeit: false });
+    await inDbSchreiben();
+    return { ok: true, zustand };
+  }
+
+  /**
+   * Bei Merkez erneuern (Vertrag §3). Fehler lassen die alte Lizenz unverändert.
+   * @returns {Promise<{ ok: boolean, grund?: string, zustand: LizenzZustand }>}
+   */
+  async function erneuern() {
+    if (!aktiv) return { ok: false, grund: 'inaktiv', zustand };
+    if (!env.MERKEZ_URL) return { ok: false, grund: 'keine_merkez_url', zustand };
+    const kimlik = kimlikLader();
+    if (!kimlik) return { ok: false, grund: 'keine_kimlik', zustand };
+    lokalLaden({ schreibenZeit: false });
+    let antwort;
+    try {
+      antwort = await merkezFetchImpl('/v1/lizenz/erneuern', { method: 'POST', body: { lizenz_nr: await bekannteNr() }, kimlik: /** @type {any} */ (kimlik) });
+    } catch (e) {
+      warn('Abruf fehlgeschlagen: ' + /** @type {Error} */ (e)?.message);
+      return { ok: false, grund: 'netz', zustand };
+    }
+    if (antwort.status === 401) return { ok: false, grund: 'signatur_abgelehnt', zustand };
+    if (antwort.status === 404) return { ok: false, grund: 'unbekannt', zustand };
+    if (!antwort.ok) return { ok: false, grund: 'merkez_fehler', zustand };
+    return annehmen(antwort.json);
+  }
+
+  /** Cluster: Worker 0 erneuert, die übrigen lesen die Datei alle 30 s neu (Dateiinhalt ist die Wahrheit, nicht der RAM). */
+  function frisch() {
+    if (!aktiv) return;
+    const alter = jetzt() - geladenAm;
+    if (alter >= FRISCH_MS || alter < 0) lokalLaden({ schreibenZeit: false });
+  }
+
+  /** Verifizierte Lizenz fürs Entitlements-Modul (stand spiegelt den wirksamen Modus). */
+  function fuerEntitlements() {
+    frisch();
+    if (!lizenz) return null;
+    const stand = zustand.modus === 'nur_lesen' ? 'beendet' : zustand.modus === 'ohne_neue' ? 'mahnung' : 'aktiv';
+    return { paket: lizenz.paket, max_behandler: lizenz.max_behandler, max_standorte: lizenz.max_standorte ?? 1, stand };
+  }
+
+  return { aktiv, sperren, pfad, pruefen, erneuern, annehmen, fuerEntitlements, zustand: () => { frisch(); return zustand; }, lokalLaden };
+}
+
+// ───────────────────────── Nachtjob ─────────────────────────
+
+/**
+ * Täglich einmal in einer zufälligen Minute zwischen 01:00 und 05:00 (Berliner Zeit) erneuern,
+ * dazu stündlich lokal prüfen. Nur Worker 0, nur mit eingerichtetem Prüfer.
+ * @param {object} o
+ * @param {ReturnType<typeof erzeugeLizenzDienst>} o.dienst
+ * @param {Record<string, string|undefined>} [o.env]
+ * @param {() => number} [o.jetzt]
+ * @param {() => number} [o.zufall]
+ * @param {{ setTimeout: typeof setTimeout, setInterval: typeof setInterval, clearTimeout?: typeof clearTimeout, clearInterval?: typeof clearInterval }} [o.timer]
+ * @param {{ log: Function, warn?: Function }} [o.log]
+ * @param {string} [o.tz]
+ */
+export function starteLizenzJob({ dienst, env = process.env, jetzt = Date.now, zufall = Math.random, timer = { setTimeout, setInterval }, log = console, tz = 'Europe/Berlin' }) {
+  if (!dienst?.aktiv) return null;
+  if (env.NODE_APP_INSTANCE !== undefined && env.NODE_APP_INSTANCE !== null && String(env.NODE_APP_INSTANCE) !== '0') return null;
+
+  const slotMinute = 60 + Math.floor(zufall() * 240);          // Minute des Tages: 01:00 … 04:59
+  const SPERRE_NACH_FEHLER_MS = 30 * 60_000;
+  /** @type {string | null} */ let erledigtFuer = null;
+  let letzterVersuch = 0;
+  let letzteLokalpruefung = 0;
+  let laeuft = false;
+
+  const tick = async () => {
+    if (laeuft) return;
+    laeuft = true;
+    try {
+      const jetztMs = jetzt();
+      const teile = new Intl.DateTimeFormat('en-CA', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(new Date(jetztMs));
+      const g = (/** @type {string} */ t) => teile.find((x) => x.type === t)?.value || '0';
+      const heute = `${g('year')}-${g('month')}-${g('day')}`;
+      const minuteDesTages = Number(g('hour')) * 60 + Number(g('minute'));
+
+      if (jetztMs - letzteLokalpruefung >= 3_600_000) { letzteLokalpruefung = jetztMs; await dienst.pruefen(); }
+      if (erledigtFuer !== heute && minuteDesTages >= slotMinute && jetztMs - letzterVersuch >= SPERRE_NACH_FEHLER_MS) {
+        letzterVersuch = jetztMs;
+        const r = await dienst.erneuern();
+        log.log(`[lizenz] Erneuerung: ${r.ok ? 'ok' : 'nicht möglich (' + r.grund + ')'}`);
+        if (r.ok) erledigtFuer = heute;
+      }
+    } catch (err) {
+      try { (log.warn || log.log)(`[lizenz] Unerwarteter Fehler: ${/** @type {Error} */ (err)?.message || err}`); } catch { /* Log darf nie werfen */ }
+    } finally {
+      laeuft = false;
+    }
+  };
+
+  const t1 = timer.setTimeout(tick, 20_000);
+  const t2 = timer.setInterval(tick, 60_000);
+  for (const t of [t1, t2]) if (t && typeof t.unref === 'function') { try { t.unref(); } catch { /* egal */ } }
+  return { tick, slotMinute, stop() { (timer.clearTimeout || clearTimeout)(t1); (timer.clearInterval || clearInterval)(t2); } };
+}

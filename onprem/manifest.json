@@ -1,7 +1,7 @@
 {
   "surum": "0.7.1",
   "dateien": [
-    { "yol": "docker-compose.yml", "sha256": "bac9ec28c1e02cf7954b1fc2f87a9c66899836c32521eec51cb28a7b221ebb2a" },
+    { "yol": "docker-compose.yml", "sha256": "a3e4f9b32f8367c11d290268b11ab69ea7c5697467ee31429749ed7e51cd68e9" },
     { "yol": ".env.template", "sha256": "c8b48ed7fd714f5446c9cbe4f02f84f7b0e05c113439c1a98e9fb7d6938adb1d" },
     { "yol": "install.sh", "sha256": "e902f7c6b73ee5bed8a9f7b7e1c70fdc35ebaa6d77278035c11c83fef2203a5d" },
     { "yol": "update.sh", "sha256": "bbc849fd6fd2424527d5b807fd1069811000bc50de1f0579d96393da1f0b5568" },

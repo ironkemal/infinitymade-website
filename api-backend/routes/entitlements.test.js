@@ -84,3 +84,15 @@ test('Zaehlfehler: 500 statt falscher Nutzung', async () => {
     assert.equal((await fetch(`${b}/entitlements`, { headers: { 'x-user': '1' } })).status, 500);
   });
 });
+
+test('Box: lizenz-Zustand wird mitgeliefert, im SaaS nie', async () => {
+  const zustand = { vorhanden: true, paket: 'praxis', modus: 'voll', hinweis: null };
+  await mitServer(createEntitlementsRouter({ supabase: fakeSupabase(), auth: fakeAuth, kutu: () => true, lizenzZustand: () => zustand }), async (b) => {
+    const r = await fetch(`${b}/entitlements`, { headers: { 'x-user': '1' } });
+    assert.deepEqual((await r.json()).lizenz, zustand);
+  });
+  await mitServer(createEntitlementsRouter({ supabase: fakeSupabase(), auth: fakeAuth, kutu: () => false, lizenzZustand: () => zustand }), async (b) => {
+    const r = await fetch(`${b}/entitlements`, { headers: { 'x-user': '1' } });
+    assert.equal((await r.json()).lizenz, null);
+  });
+});

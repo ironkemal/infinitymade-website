@@ -11,6 +11,7 @@
 // Wer eine neue Außenverbindung einbaut, ergänzt sie HIER im selben Commit —
 // sonst sagt die Box der Praxis nicht die Wahrheit.
 
+import { LIZENZ_SCHLUESSEL } from '../merkez-istemci/lizenz-schluessel.js';
 import { istKutu } from './dagitim.js';
 
 /** @param {string} url @returns {string} */
@@ -58,6 +59,13 @@ export function verbindungenListe(env = process.env, postfach = null) {
     add(merkez, 'Praxura-Namensdienst: Adresse der Box aktuell halten',
       'bei der Einrichtung, wenn sich die IP-Adresse ändert, sonst alle 6 Stunden',
       "Box-Kennung (signiert), die interne IP-Adresse der Box und die Kennung ihres Let's-Encrypt-Kontos — keine Patientendaten");
+  }
+
+  if (merkez && LIZENZ_SCHLUESSEL) {
+    // merkez-istemci/lizenz.js: einmal nachts (zufällige Minute 01–05 Uhr) und auf Knopfdruck.
+    add(merkez, 'Praxura-Lizenzdienst: Paket und Laufzeit der Lizenz abrufen',
+      'einmal pro Nacht zwischen 01:00 und 05:00 Uhr und wenn Sie „Lizenz aktualisieren“ wählen',
+      'Box-Kennung (signiert) und die Nummer der zuletzt erhaltenen Lizenz — keine Patientendaten, keine Anzahl Mitarbeitender');
   }
 
   const supportHost = host(env.SUPPORT_API_URL || '');

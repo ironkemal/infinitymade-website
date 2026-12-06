@@ -15,8 +15,9 @@ import { entitlementsFuer } from '../lib/entitlements.js';
  * @param {any} [o.auth]    Ersatz fuer requireAuth (Tests)
  * @param {() => boolean} [o.kutu] Ersatz fuer istKutu (Tests)
  * @param {() => any} [o.lizenz]   liefert die verifizierte Lizenz oder null (Schritt 4)
+ * @param {() => any} [o.lizenzZustand] Anzeigezustand (Laufzeit, Hinweis) fuer "Paket & Abo"; nur Box
  */
-export function createEntitlementsRouter({ supabase, auth = requireAuth, kutu = istKutu, lizenz = () => null }) {
+export function createEntitlementsRouter({ supabase, auth = requireAuth, kutu = istKutu, lizenz = () => null, lizenzZustand = () => null }) {
   const limiter = rateLimit({
     windowMs: 60 * 1000,
     limit: 60,
@@ -50,6 +51,7 @@ export function createEntitlementsRouter({ supabase, auth = requireAuth, kutu = 
       return res.json({
         ...ent,
         nutzung: { mitarbeiter: mit.count ?? 0, behandler: beh.count ?? 0, standorte: std.count ?? 0 },
+        lizenz: kutu() ? lizenzZustand() : null,
       });
     } catch (err) {
       console.error('[entitlements] fehlgeschlagen:', /** @type {Error} */ (err)?.message || err);

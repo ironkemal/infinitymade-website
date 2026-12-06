@@ -1,0 +1,277 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import crypto from 'node:crypto';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import {
+  leseSchluessel, pruefeUmschlag, modusBerechnen, hinweisFuer, erzeugeLizenzDienst, starteLizenzJob, schreibeDatei, leseDatei, TAG,
+} from './lizenz.js';
+import { publicKeyAlsBase64url } from './signatur.js';
+
+const JETZT = 1_800_000_000; // Sekunden
+const BOX = 'a'.repeat(32);
+
+function schluesselPaar() {
+  const { publicKey, privateKey } = crypto.generateKeyPairSync('ed25519');
+  return { publicKey, privateKey, text: `k1=${publicKeyAlsBase64url(publicKey)}` };
+}
+function umschlag(privateKey, felder = {}, kid = 'k1') {
+  const l = { v: 1, box_id: BOX, paket: 'praxis', max_behandler: 3, stand: 'aktiv', gueltig_bis: JETZT + 300 * TAG, ausgestellt: JETZT - TAG, pruefen_bis: JETZT + 29 * TAG, lizenz_nr: 7, ...felder };
+  const bytes = Buffer.from(JSON.stringify(l), 'utf8');
+  return { lizenz: bytes.toString('base64url'), sig: crypto.sign(null, bytes, privateKey).toString('base64url'), kid };
+}
+const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'lizenz-'));
+
+function fakeDb(zeile = null) {
+  const state = { zeile, upserts: [] };
+  return {
+    state,
+    from() {
+      return {
+        select() { return { eq() { return { maybeSingle: async () => ({ data: state.zeile, error: null }) }; } }; },
+        upsert: async (z) => { state.upserts.push(z); state.zeile = z; return { error: null }; },
+      };
+    },
+  };
+}
+
+function dienstMit({ text, dir, db = fakeDb(), zeit = { t: JETZT }, fetchImpl, sperrenScharf = false, env = {} }) {
+  return erzeugeLizenzDienst({
+    supabase: db,
+    env: { LIZENZ_DIR: dir, MERKEZ_URL: 'https://merkez.example', ...env },
+    jetzt: () => zeit.t * 1000,
+    merkezFetchImpl: fetchImpl || (async () => { throw new Error('kein Netz'); }),
+    kimlikLader: () => ({ boxId: BOX }),
+    log: { log() {}, warn() {} },
+    schluesselText: text,
+    sperrenScharf,
+  });
+}
+
+test('leseSchluessel: kid=base64url, ungültige Einträge werden übersprungen', () => {
+  const k = schluesselPaar();
+  assert.equal(leseSchluessel(k.text).length, 1);
+  assert.equal(leseSchluessel(`${k.text},muell`).length, 1);
+  assert.equal(leseSchluessel('').length, 0);
+  assert.equal(leseSchluessel(undefined).length, 0);
+});
+
+test('pruefeUmschlag: gültige Lizenz, falscher Schlüssel, manipulierter Inhalt, fremde Box', () => {
+  const k = schluesselPaar(); const fremd = schluesselPaar();
+  const s = leseSchluessel(k.text);
+  assert.equal(pruefeUmschlag(umschlag(k.privateKey), { schluessel: s, boxId: BOX }).ok, true);
+  assert.equal(pruefeUmschlag(umschlag(fremd.privateKey), { schluessel: s, boxId: BOX }).grund, 'signatur');
+  const u = umschlag(k.privateKey);
+  const kaputt = { ...u, lizenz: Buffer.from(JSON.stringify({ v: 1, paket: 'team', max_behandler: 99 })).toString('base64url') };
+  assert.equal(pruefeUmschlag(kaputt, { schluessel: s, boxId: BOX }).grund, 'signatur');
+  assert.equal(pruefeUmschlag(umschlag(k.privateKey), { schluessel: s, boxId: 'b'.repeat(32) }).grund, 'andere_box');
+  assert.equal(pruefeUmschlag(null, { schluessel: s, boxId: BOX }).grund, 'format');
+  assert.equal(pruefeUmschlag(umschlag(k.privateKey), { schluessel: [], boxId: BOX }).grund, 'kein_schluessel');
+});
+
+test('pruefeUmschlag: Inhaltsregeln (Version, Paket, Zahlen) und Schlüsselwechsel ohne passende kid', () => {
+  const k = schluesselPaar();
+  const s = leseSchluessel(k.text);
+  const p = (felder, kid) => pruefeUmschlag(umschlag(k.privateKey, felder, kid), { schluessel: s, boxId: BOX });
+  assert.equal(p({ v: 2 }).grund, 'version');
+  assert.equal(p({ paket: 'gratis' }).grund, 'inhalt');
+  assert.equal(p({ max_behandler: 0 }).grund, 'inhalt');
+  assert.equal(p({ max_behandler: 2.5 }).grund, 'inhalt');
+  assert.equal(p({ stand: 'x' }).grund, 'inhalt');
+  assert.equal(p({ max_standorte: 0 }).grund, 'inhalt');
+  assert.equal(p({ max_standorte: 3 }).ok, true);
+  assert.equal(p({}, 'andere-kid').ok, true, 'ohne passende kid werden alle Schlüssel versucht');
+  assert.equal(p({ unbekanntes_feld: 1 }).ok, true, 'unbekannte Felder werden ignoriert');
+});
+
+test('modusBerechnen nach Vertrag §4', () => {
+  const l = { stand: 'aktiv', gueltig_bis: JETZT + 100 * TAG, pruefen_bis: JETZT + 5 * TAG };
+  assert.deepEqual(modusBerechnen(l, JETZT), { modus: 'voll', grund: null });
+  assert.deepEqual(modusBerechnen(l, JETZT + 6 * TAG), { modus: 'voll', grund: 'pruefung_ueberfaellig' });
+  assert.deepEqual(modusBerechnen(l, JETZT + 5 * TAG + 14 * TAG + 1), { modus: 'ohne_neue', grund: 'nicht_geprueft' });
+  assert.deepEqual(modusBerechnen({ ...l, stand: 'mahnung' }, JETZT), { modus: 'ohne_neue', grund: 'mahnung' });
+  assert.deepEqual(modusBerechnen({ ...l, stand: 'beendet' }, JETZT), { modus: 'nur_lesen', grund: 'beendet' });
+  assert.deepEqual(modusBerechnen(l, JETZT + 101 * TAG), { modus: 'nur_lesen', grund: 'abgelaufen' });
+});
+
+test('hinweisFuer: ohne scharfe Sperre keine angekündigten Folgen', () => {
+  assert.equal(hinweisFuer({ modus: 'voll', grund: null }, false), null);
+  assert.equal(hinweisFuer({ modus: 'voll', grund: 'pruefung_ueberfaellig' }, false).stufe, 'gelb');
+  const weich = hinweisFuer({ modus: 'ohne_neue', grund: 'mahnung' }, false);
+  assert.equal(weich.stufe, 'gelb');
+  assert.ok(!/nicht angelegt/.test(weich.text));
+  assert.equal(hinweisFuer({ modus: 'ohne_neue', grund: 'mahnung' }, true).stufe, 'rot');
+  assert.match(hinweisFuer({ modus: 'nur_lesen', grund: 'abgelaufen' }, true).text, /exportierbar/);
+});
+
+test('annehmen: schreibt Datei (0600) und DB-Zeile; Modus bleibt ohne scharfe Sperre voll', async () => {
+  const k = schluesselPaar(); const dir = tmp(); const db = fakeDb();
+  const d = dienstMit({ text: k.text, dir, db });
+  const r = await d.annehmen(umschlag(k.privateKey, { stand: 'mahnung', max_standorte: 2 }));
+  assert.equal(r.ok, true);
+  assert.equal(db.state.upserts.length, 1);
+  assert.deepEqual(
+    { paket: db.state.zeile.paket, max: db.state.zeile.max_behandler, std: db.state.zeile.max_standorte, modus: db.state.zeile.modus, nr: db.state.zeile.lizenz_nr, id: db.state.zeile.id },
+    { paket: 'praxis', max: 3, std: 2, modus: 'voll', nr: 7, id: true },
+  );
+  assert.equal(r.zustand.grund, 'mahnung');
+  assert.equal(r.zustand.hinweis.stufe, 'gelb');
+  const stat = fs.statSync(path.join(dir, 'lizenz.json'));
+  assert.equal(stat.mode & 0o777, 0o600);
+});
+
+test('annehmen: mit scharfer Sperre wird der Modus in die DB geschrieben', async () => {
+  const k = schluesselPaar(); const db = fakeDb();
+  const d = dienstMit({ text: k.text, dir: tmp(), db, sperrenScharf: true });
+  await d.annehmen(umschlag(k.privateKey, { stand: 'mahnung' }));
+  assert.equal(db.state.zeile.modus, 'ohne_neue');
+  assert.equal(d.fuerEntitlements().stand, 'mahnung');
+});
+
+test('annehmen: ältere lizenz_nr wird abgelehnt (Datei und DB), gleiche und neuere werden angenommen', async () => {
+  const k = schluesselPaar(); const dir = tmp();
+  const d = dienstMit({ text: k.text, dir });
+  assert.equal((await d.annehmen(umschlag(k.privateKey, { lizenz_nr: 7 }))).ok, true);
+  const alt = await d.annehmen(umschlag(k.privateKey, { lizenz_nr: 6, max_behandler: 99 }));
+  assert.deepEqual({ ok: alt.ok, grund: alt.grund }, { ok: false, grund: 'zu_alt' });
+  assert.equal(d.zustand().max_behandler, 3);
+  assert.equal((await d.annehmen(umschlag(k.privateKey, { lizenz_nr: 7 }))).ok, true);
+  assert.equal((await d.annehmen(umschlag(k.privateKey, { lizenz_nr: 8, max_behandler: 5 }))).ok, true);
+  assert.equal(d.zustand().max_behandler, 5);
+  // Frischer Dienst, Datei fehlt, DB-Zeile (Nr 8) verhindert Zurückspielen von Nr 7
+  const d2 = dienstMit({ text: k.text, dir: tmp(), db: fakeDb({ lizenz_nr: 8 }) });
+  assert.equal((await d2.annehmen(umschlag(k.privateKey, { lizenz_nr: 7 }))).grund, 'zu_alt');
+});
+
+test('annehmen: ungültiger Umschlag lässt Datei und DB unverändert', async () => {
+  const k = schluesselPaar(); const fremd = schluesselPaar(); const dir = tmp(); const db = fakeDb();
+  const d = dienstMit({ text: k.text, dir, db });
+  await d.annehmen(umschlag(k.privateKey));
+  const vorher = fs.readFileSync(path.join(dir, 'lizenz.json'), 'utf8');
+  const r = await d.annehmen(umschlag(fremd.privateKey, { max_behandler: 50, lizenz_nr: 99 }));
+  assert.equal(r.grund, 'signatur');
+  assert.equal(fs.readFileSync(path.join(dir, 'lizenz.json'), 'utf8'), vorher);
+  assert.equal(db.state.upserts.length, 1);
+});
+
+test('Uhr zurückgedreht verlängert die Lizenz nicht (Hochwasserstand)', async () => {
+  const k = schluesselPaar(); const dir = tmp(); const zeit = { t: JETZT };
+  const d = dienstMit({ text: k.text, dir, zeit, sperrenScharf: true });
+  await d.annehmen(umschlag(k.privateKey, { gueltig_bis: JETZT + 10 * TAG, pruefen_bis: JETZT + 5 * TAG }));
+  zeit.t = JETZT + 20 * TAG; await d.pruefen();                 // abgelaufen → nur_lesen
+  assert.equal(d.zustand().modus, 'nur_lesen');
+  zeit.t = JETZT;                                               // Uhr zurück
+  const z = await d.pruefen();
+  assert.equal(z.uhr_unplausibel, true);
+  assert.equal(z.modus, 'nur_lesen', 'Rücksprung rettet die Lizenz nicht');
+});
+
+test('Manipulierte Datei: wird nicht übernommen, DB-Stand bleibt, nichts wird gelöscht', async () => {
+  const k = schluesselPaar(); const dir = tmp(); const db = fakeDb();
+  const d = dienstMit({ text: k.text, dir, db });
+  await d.annehmen(umschlag(k.privateKey));
+  const pfad = path.join(dir, 'lizenz.json');
+  const datei = leseDatei(pfad);
+  datei.umschlag.lizenz = Buffer.from(JSON.stringify({ v: 1, box_id: BOX, paket: 'team', max_behandler: 99, stand: 'aktiv', gueltig_bis: JETZT + 999 * TAG, ausgestellt: JETZT, pruefen_bis: JETZT + 999 * TAG, lizenz_nr: 100 })).toString('base64url');
+  schreibeDatei(pfad, datei);
+  const d2 = dienstMit({ text: k.text, dir, db });
+  const z = await d2.pruefen();
+  assert.equal(z.vorhanden, false);
+  assert.equal(db.state.zeile.max_behandler, 3, 'DB-Zeile bleibt unangetastet');
+  assert.equal(d2.fuerEntitlements(), null);
+});
+
+test('Inaktiv ohne eingebauten Schlüssel: kein Zustand, keine DB-Schreibung, keine Anfrage', async () => {
+  const k = schluesselPaar(); const db = fakeDb(); let aufrufe = 0;
+  const d = dienstMit({ text: '', dir: tmp(), db, fetchImpl: async () => { aufrufe++; return { ok: true, status: 200, json: umschlag(k.privateKey) }; } });
+  assert.equal(d.aktiv, false);
+  assert.equal((await d.erneuern()).grund, 'inaktiv');
+  assert.equal((await d.annehmen(umschlag(k.privateKey))).grund, 'inaktiv');
+  await d.pruefen();
+  assert.equal(aufrufe, 0);
+  assert.equal(db.state.upserts.length, 0);
+  assert.equal(d.fuerEntitlements(), null);
+});
+
+test('erneuern: Merkez-Antworten 200/401/404/503/Netzfehler', async () => {
+  const k = schluesselPaar(); const dir = tmp(); const aufrufe = [];
+  const antworten = [
+    { ok: true, status: 200, json: umschlag(k.privateKey, { lizenz_nr: 9 }) },
+    { ok: false, status: 401, json: null },
+    { ok: false, status: 404, json: null },
+    { ok: false, status: 503, json: null },
+    'netz',
+  ];
+  const d = dienstMit({
+    text: k.text, dir,
+    fetchImpl: async (pfad, opt) => { aufrufe.push({ pfad, body: opt.body }); const a = antworten.shift(); if (a === 'netz') throw new Error('x'); return a; },
+  });
+  const r1 = await d.erneuern();
+  assert.equal(r1.ok, true);
+  assert.deepEqual(aufrufe[0], { pfad: '/v1/lizenz/erneuern', body: { lizenz_nr: 0 } });
+  assert.equal((await d.erneuern()).grund, 'signatur_abgelehnt');
+  assert.equal((await d.erneuern()).grund, 'unbekannt');
+  assert.equal((await d.erneuern()).grund, 'merkez_fehler');
+  assert.equal((await d.erneuern()).grund, 'netz');
+  assert.equal(aufrufe[1].body.lizenz_nr, 9, 'sendet die zuletzt bekannte Nummer, sonst nichts');
+  assert.equal(d.zustand().lizenz_nr, 9, 'Fehler lassen die Lizenz stehen');
+});
+
+test('erneuern ohne MERKEZ_URL: nur Abruf aus, gültige Lizenz bleibt in Kraft', async () => {
+  const k = schluesselPaar(); const dir = tmp();
+  const d1 = dienstMit({ text: k.text, dir });
+  await d1.annehmen(umschlag(k.privateKey));
+  const d2 = dienstMit({ text: k.text, dir, env: { MERKEZ_URL: '' } });
+  assert.equal((await d2.erneuern()).grund, 'keine_merkez_url');
+  assert.equal((await d2.pruefen()).vorhanden, true);
+});
+
+test('fuerEntitlements: Paket, Grenzen, Standort-Default 1', async () => {
+  const k = schluesselPaar();
+  const d = dienstMit({ text: k.text, dir: tmp() });
+  await d.annehmen(umschlag(k.privateKey));
+  assert.deepEqual(d.fuerEntitlements(), { paket: 'praxis', max_behandler: 3, max_standorte: 1, stand: 'aktiv' });
+});
+
+test('Nachtjob: nur Worker 0 und nur mit Schlüssel; Zufallsminute 01–05; einmal täglich', async () => {
+  const k = schluesselPaar();
+  const aktiv = dienstMit({ text: k.text, dir: tmp() });
+  const inaktiv = dienstMit({ text: '', dir: tmp() });
+  const timer = { setTimeout: () => ({ unref() {} }), setInterval: () => ({ unref() {} }) };
+  assert.equal(starteLizenzJob({ dienst: inaktiv, env: {}, timer }), null);
+  assert.equal(starteLizenzJob({ dienst: aktiv, env: { NODE_APP_INSTANCE: '1' }, timer }), null);
+
+  let erneuert = 0; let lokal = 0;
+  const dienst = { aktiv: true, pruefen: async () => { lokal++; }, erneuern: async () => { erneuert++; return { ok: true }; } };
+  const bei = (z) => starteLizenzJob({ dienst, env: {}, zufall: () => z, timer, log: { log() {} }, jetzt: () => zeit.t });
+  // 12.12.2026 02:10 Berlin (= 01:10 UTC)
+  const zeit = { t: Date.UTC(2026, 11, 12, 1, 10) };
+  const job = bei(0.5);                         // 60 + 120 = Minute 180 = 03:00
+  assert.equal(job.slotMinute, 180);
+  assert.ok(job.slotMinute >= 60 && job.slotMinute < 300);
+  await job.tick();
+  assert.equal(erneuert, 0, 'vor der Slotminute noch kein Abruf');
+  assert.equal(lokal, 1, 'lokale Prüfung läuft sofort');
+  zeit.t = Date.UTC(2026, 11, 12, 2, 5);        // 03:05 Berlin
+  await job.tick();
+  assert.equal(erneuert, 1);
+  zeit.t = Date.UTC(2026, 11, 12, 3, 5);
+  await job.tick();
+  assert.equal(erneuert, 1, 'am selben Tag nicht noch einmal');
+  zeit.t = Date.UTC(2026, 11, 13, 2, 5);
+  await job.tick();
+  assert.equal(erneuert, 2, 'nächster Tag');
+});
+
+test('Nachtjob: Fehlschlag wird frühestens nach 30 Minuten wiederholt', async () => {
+  const timer = { setTimeout: () => ({ unref() {} }), setInterval: () => ({ unref() {} }) };
+  let n = 0;
+  const dienst = { aktiv: true, pruefen: async () => {}, erneuern: async () => { n++; return { ok: false, grund: 'netz' }; } };
+  const zeit = { t: Date.UTC(2026, 11, 12, 4, 0) };   // 05:00 Berlin, nach jedem Slot
+  const job = starteLizenzJob({ dienst, env: {}, zufall: () => 0, timer, log: { log() {} }, jetzt: () => zeit.t });
+  await job.tick(); await job.tick();
+  assert.equal(n, 1);
+  zeit.t += 31 * 60_000; await job.tick();
+  assert.equal(n, 2);
+});

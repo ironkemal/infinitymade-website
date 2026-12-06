@@ -49,6 +49,23 @@ EOF
   fi
 fi
 
+# O-33 Schritt 4 (06.12.2026, onprem): Lizenzschluessel und Sperr-Schalter sind Code-Konstanten
+# (api-backend/merkez-istemci/lizenz-schluessel.js), KEINE Umgebungsvariablen. Stuende der Schluessel in
+# Compose/.env, koennte die Praxis ihren eigenen eintragen und sich selbst eine Lizenz signieren.
+# Wie der PG-Schutz oben: kein Skip-Schalter.
+for datei in onprem/.env.template onprem/docker-compose.yml; do
+  if git cat-file -e ":$datei" 2>/dev/null && git show ":$datei" | grep -vE '^[[:space:]]*#' | grep -qE 'LIZENZ_(PUBKEY|SPERREN|SCHLUESSEL)'; then
+    cat >&2 <<EOF
+
+  ✗ COMMIT REDDEDİLDİ — onprem O-33: Lizenzschluessel/-Sperre gehoeren nicht in $datei
+    LIZENZ_PUBKEY / LIZENZ_SPERREN / LIZENZ_SCHLUESSEL als Umgebungsvariable lassen sich vom Kunden aendern.
+    Stattdessen: api-backend/merkez-istemci/lizenz-schluessel.js (Konstante im Image).
+
+EOF
+    exit 1
+  fi
+done
+
 [ "$SKIP_ONPREM_GATE" = "1" ] && exit 0
 
 # O-222 (4) / O-42 (01.12.2026): Lizenz-Gate bereits beim Commit, wenn Backend-
