@@ -1,4 +1,5 @@
--- 0142_normalize_phone_handy_trigger.sql  (ENTWURF aus b1_telefon_normalisierung_altdaten.sql, 02.12.2026)
+-- 0142_normalize_phone_handy_trigger.sql
+-- SaaS: angewandt 06.12.2026 (Management-API, Melih-GO)
 -- Befund B1, zweiter Teil (Entwurf der Parallelsitzung, übernommen am 06.12.2026 nach 0141):
 --   1. normalize_phone(): deckungsgleich zu api-backend/lib/telefon.js und module/patient-pflichtfelder.js.
 --      Leerstring und reine Satzzeichen -> NULL (statt ''), keine erfundene US-Vorwahl bei 10 Ziffern ohne Präfix.

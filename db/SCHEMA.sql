@@ -3,20 +3,20 @@
 -- PURPOSE: Catalog definitions for enums, domains, composites, sequences, tables, constraints, and views.
 --
 -- ENVIRONMENT:        saas
--- LAST MIGRATION:     0141_normalize_phone_vorwahl_null
--- EXPORTED AT:        2026-12-06T13:09:36.000Z
+-- LAST MIGRATION:     0142_normalize_phone_handy_trigger
+-- EXPORTED AT:        2026-12-06T14:20:40.000Z
 -- ERZEUGT AM:         2026-12-06
 -- POSTGRESQL VERSION: 17.6
 --
 -- COUNTS SUMMARY (SCOPE: schema-zaehler.js):
 --   public_tables:       111
---   table_columns:       1617
+--   table_columns:       1619
 --   view_columns:        37
 --   matview_columns:     0
 --   rls_policies:        200
---   functions:           167
+--   functions:           168
 --   triggers:            195
---   indexes:             385
+--   indexes:             386
 --   auth_triggers:       1
 --   publication_tables:  2
 --   extensions:          9
@@ -4144,13 +4144,18 @@ CREATE TABLE public.time_offs (
   owner_id uuid,
   note text,
   approved_by uuid,
-  approved_at timestamp with time zone
+  approved_at timestamp with time zone,
+  gemeldet_von uuid,
+  gemeldet_am timestamp with time zone
 );
 --   FK approved_by -> profiles(id)
 --   FK business_id -> businesses(id)
 --   FK employee_id -> profiles(id)
+--   FK gemeldet_von -> profiles(id)
 --   FK owner_id -> profiles(id)
 ALTER TABLE ONLY public.time_offs OWNER TO postgres;
+COMMENT ON COLUMN public.time_offs.gemeldet_von IS 'Konsey 29.11.2026: Mitarbeiter-ID des Melders bei kurzfristiger Ausfallmeldung. Wird bei Inhaber-Prüfung (approved_at), spätestens nach 12 Monaten geleert.';
+COMMENT ON COLUMN public.time_offs.gemeldet_am IS 'Konsey 29.11.2026: Zeitpunkt einer kurzfristigen Ausfallmeldung (type=abwesend).';
 
 ALTER TABLE ONLY public.time_offs
   ADD CONSTRAINT time_offs_approved_by_fkey FOREIGN KEY (approved_by) REFERENCES profiles(id) ON DELETE SET NULL;
@@ -4162,13 +4167,16 @@ ALTER TABLE ONLY public.time_offs
   ADD CONSTRAINT time_offs_employee_id_fkey FOREIGN KEY (employee_id) REFERENCES profiles(id) ON DELETE CASCADE;
 
 ALTER TABLE ONLY public.time_offs
+  ADD CONSTRAINT time_offs_gemeldet_von_fkey FOREIGN KEY (gemeldet_von) REFERENCES profiles(id) ON DELETE SET NULL;
+
+ALTER TABLE ONLY public.time_offs
   ADD CONSTRAINT time_offs_owner_id_fkey FOREIGN KEY (owner_id) REFERENCES profiles(id) ON DELETE SET NULL;
 
 ALTER TABLE ONLY public.time_offs
   ADD CONSTRAINT time_offs_pkey PRIMARY KEY (id);
 
 ALTER TABLE ONLY public.time_offs
-  ADD CONSTRAINT time_offs_type_check CHECK (type = ANY (ARRAY['urlaub'::text, 'krank'::text, 'frei'::text, 'elternzeit'::text]));
+  ADD CONSTRAINT time_offs_type_check CHECK (type = ANY (ARRAY['urlaub'::text, 'krank'::text, 'frei'::text, 'elternzeit'::text, 'abwesend'::text]));
 
 ALTER TABLE ONLY public.time_offs
   ADD CONSTRAINT time_offs_zeitraum CHECK (end_date >= start_date) NOT VALID;
