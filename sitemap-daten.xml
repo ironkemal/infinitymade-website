@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url><loc>https://praxura.de/daten/index.html</loc><lastmod>2026-12-06</lastmod><priority>0.8</priority></url>
-  <url><loc>https://praxura.de/daten/podologie/index.html</loc><lastmod>2026-12-03</lastmod><priority>0.7</priority></url>
-  <url><loc>https://praxura.de/daten/physiotherapie/index.html</loc><lastmod>2026-12-04</lastmod><priority>0.7</priority></url>
+  <url><loc>https://praxura.de/daten/index.html</loc><lastmod>2026-12-07</lastmod><priority>0.8</priority></url>
+  <url><loc>https://praxura.de/daten/podologie/index.html</loc><lastmod>2026-12-06</lastmod><priority>0.7</priority></url>
+  <url><loc>https://praxura.de/daten/physiotherapie/index.html</loc><lastmod>2026-12-07</lastmod><priority>0.7</priority></url>
   <url><loc>https://praxura.de/daten/ergotherapie/index.html</loc><lastmod>2026-12-02</lastmod><priority>0.7</priority></url>
   <url><loc>https://praxura.de/daten/logopaedie/index.html</loc><lastmod>2026-12-06</lastmod><priority>0.7</priority></url>
   <url><loc>https://praxura.de/daten/allgemein/index.html</loc><lastmod>2026-12-06</lastmod><priority>0.7</priority></url>
@@ -68,11 +68,31 @@
   <url><loc>https://praxura.de/daten/physiotherapie/langfristiger-heilmittelbedarf-ly.html</loc><lastmod>2026-12-04</lastmod><priority>0.7</priority></url>
   <url><loc>https://praxura.de/daten/physiotherapie/langfristiger-heilmittelbedarf-pn.html</loc><lastmod>2026-12-04</lastmod><priority>0.7</priority></url>
   <url><loc>https://praxura.de/daten/physiotherapie/langfristiger-heilmittelbedarf-so1.html</loc><lastmod>2026-12-04</lastmod><priority>0.7</priority></url>
+  <url><loc>https://praxura.de/daten/physiotherapie/langfristiger-heilmittelbedarf-so2.html</loc><lastmod>2026-12-07</lastmod><priority>0.7</priority></url>
+  <url><loc>https://praxura.de/daten/physiotherapie/langfristiger-heilmittelbedarf-so3.html</loc><lastmod>2026-12-07</lastmod><priority>0.7</priority></url>
+  <url><loc>https://praxura.de/daten/physiotherapie/langfristiger-heilmittelbedarf-so4.html</loc><lastmod>2026-12-07</lastmod><priority>0.7</priority></url>
+  <url><loc>https://praxura.de/daten/physiotherapie/langfristiger-heilmittelbedarf-ws.html</loc><lastmod>2026-12-07</lastmod><priority>0.7</priority></url>
+  <url><loc>https://praxura.de/daten/physiotherapie/langfristiger-heilmittelbedarf-zn.html</loc><lastmod>2026-12-07</lastmod><priority>0.7</priority></url>
+  <url><loc>https://praxura.de/daten/physiotherapie/positionsnummer-20102.html</loc><lastmod>2026-12-07</lastmod><priority>0.7</priority></url>
+  <url><loc>https://praxura.de/daten/physiotherapie/positionsnummer-20106.html</loc><lastmod>2026-12-07</lastmod><priority>0.7</priority></url>
+  <url><loc>https://praxura.de/daten/physiotherapie/positionsnummer-20107.html</loc><lastmod>2026-12-07</lastmod><priority>0.7</priority></url>
+  <url><loc>https://praxura.de/daten/physiotherapie/positionsnummer-20108.html</loc><lastmod>2026-12-07</lastmod><priority>0.7</priority></url>
+  <url><loc>https://praxura.de/daten/physiotherapie/positionsnummer-20201.html</loc><lastmod>2026-12-07</lastmod><priority>0.7</priority></url>
+  <url><loc>https://praxura.de/daten/physiotherapie/positionsnummer-20202.html</loc><lastmod>2026-12-07</lastmod><priority>0.7</priority></url>
+  <url><loc>https://praxura.de/daten/physiotherapie/positionsnummer-20204.html</loc><lastmod>2026-12-07</lastmod><priority>0.7</priority></url>
+  <url><loc>https://praxura.de/daten/physiotherapie/positionsnummer-20205.html</loc><lastmod>2026-12-07</lastmod><priority>0.7</priority></url>
+  <url><loc>https://praxura.de/daten/physiotherapie/positionsnummer-20301.html</loc><lastmod>2026-12-07</lastmod><priority>0.7</priority></url>
+  <url><loc>https://praxura.de/daten/physiotherapie/positionsnummer-20305.html</loc><lastmod>2026-12-07</lastmod><priority>0.7</priority></url>
+  <url><loc>https://praxura.de/daten/physiotherapie/positionsnummer-20306.html</loc><lastmod>2026-12-07</lastmod><priority>0.7</priority></url>
+  <url><loc>https://praxura.de/daten/physiotherapie/positionsnummer-20401.html</loc><lastmod>2026-12-07</lastmod><priority>0.7</priority></url>
+  <url><loc>https://praxura.de/daten/physiotherapie/positionsnummer-20402.html</loc><lastmod>2026-12-07</lastmod><priority>0.7</priority></url>
   <url><loc>https://praxura.de/daten/podologie/diagnosegruppe-df.html</loc><lastmod>2026-12-02</lastmod><priority>0.7</priority></url>
   <url><loc>https://praxura.de/daten/podologie/diagnosegruppe-nf.html</loc><lastmod>2026-12-02</lastmod><priority>0.7</priority></url>
   <url><loc>https://praxura.de/daten/podologie/diagnosegruppe-qf.html</loc><lastmod>2026-12-02</lastmod><priority>0.7</priority></url>
   <url><loc>https://praxura.de/daten/podologie/diagnosegruppe-ui1.html</loc><lastmod>2026-12-02</lastmod><priority>0.7</priority></url>
   <url><loc>https://praxura.de/daten/podologie/diagnosegruppe-ui2.html</loc><lastmod>2026-12-02</lastmod><priority>0.7</priority></url>
+  <url><loc>https://praxura.de/daten/podologie/massnahme-nagelspangenbehandlung.html</loc><lastmod>2026-12-06</lastmod><priority>0.7</priority></url>
+  <url><loc>https://praxura.de/daten/podologie/massnahme-podologische-therapie.html</loc><lastmod>2026-12-06</lastmod><priority>0.7</priority></url>
   <url><loc>https://praxura.de/daten/podologie/positionsnummer-78010.html</loc><lastmod>2026-12-03</lastmod><priority>0.7</priority></url>
   <url><loc>https://praxura.de/daten/podologie/positionsnummer-78020.html</loc><lastmod>2026-12-03</lastmod><priority>0.7</priority></url>
   <url><loc>https://praxura.de/daten/podologie/positionsnummer-78030.html</loc><lastmod>2026-12-03</lastmod><priority>0.7</priority></url>

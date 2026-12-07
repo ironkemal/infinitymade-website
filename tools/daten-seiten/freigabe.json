@@ -79,7 +79,27 @@
     "logopaedie/diagnosegruppe-st3": "2026-12-06",
     "logopaedie/diagnosegruppe-st4": "2026-12-06",
     "logopaedie/langfristiger-heilmittelbedarf-re1": "2026-12-06",
-    "logopaedie/langfristiger-heilmittelbedarf-re2": "2026-12-06"
+    "logopaedie/langfristiger-heilmittelbedarf-re2": "2026-12-06",
+    "podologie/massnahme-nagelspangenbehandlung": "2026-12-07",
+    "podologie/massnahme-podologische-therapie": "2026-12-07",
+    "physiotherapie/langfristiger-heilmittelbedarf-so2": "2026-12-07",
+    "physiotherapie/langfristiger-heilmittelbedarf-so3": "2026-12-07",
+    "physiotherapie/langfristiger-heilmittelbedarf-so4": "2026-12-07",
+    "physiotherapie/langfristiger-heilmittelbedarf-ws": "2026-12-07",
+    "physiotherapie/langfristiger-heilmittelbedarf-zn": "2026-12-07",
+    "physiotherapie/positionsnummer-20102": "2026-12-07",
+    "physiotherapie/positionsnummer-20106": "2026-12-07",
+    "physiotherapie/positionsnummer-20107": "2026-12-07",
+    "physiotherapie/positionsnummer-20108": "2026-12-07",
+    "physiotherapie/positionsnummer-20201": "2026-12-07",
+    "physiotherapie/positionsnummer-20202": "2026-12-07",
+    "physiotherapie/positionsnummer-20204": "2026-12-07",
+    "physiotherapie/positionsnummer-20205": "2026-12-07",
+    "physiotherapie/positionsnummer-20301": "2026-12-07",
+    "physiotherapie/positionsnummer-20305": "2026-12-07",
+    "physiotherapie/positionsnummer-20306": "2026-12-07",
+    "physiotherapie/positionsnummer-20401": "2026-12-07",
+    "physiotherapie/positionsnummer-20402": "2026-12-07"
   },
   "quellen_hashes": {
     "regelwerk": "116ae3082a3ed83997319acb53774ac96424d7bc4c763500bf512c88fd6e56a4",
@@ -598,6 +618,46 @@
         "podologie/diagnosegruppe-ui2"
       ]
     },
+    "podologie/massnahme-nagelspangenbehandlung": {
+      "slug": "podologie/massnahme-nagelspangenbehandlung",
+      "url": "/daten/podologie/massnahme-nagelspangenbehandlung.html",
+      "kategorie": "podologie",
+      "familie": "massnahme",
+      "datenfamilie": "massnahme",
+      "prioritaet": 999,
+      "titel": "Nagelspangenbehandlung (Orthonyxiespange) (Podologie, § 28b (i. V. m. §§ 28, 28a) HeilM-RL)",
+      "h1": "Nagelspangenbehandlung (Orthonyxiespange) – § 28b (i. V. m. §§ 28, 28a) HeilM-RL",
+      "abgleich_am": "2026-12-06",
+      "quellen": [
+        {
+          "herausgeber": "Gemeinsamer Bundesausschuss (G-BA)",
+          "titel": "Heilmittel-Richtlinie (HeilM-RL), Erster Teil: Maßnahmen der Heilmitteltherapie",
+          "stand": "2025-05-15",
+          "gueltig_ab": "2025-08-05",
+          "link": "https://www.g-ba.de/richtlinien/12/"
+        }
+      ]
+    },
+    "podologie/massnahme-podologische-therapie": {
+      "slug": "podologie/massnahme-podologische-therapie",
+      "url": "/daten/podologie/massnahme-podologische-therapie.html",
+      "kategorie": "podologie",
+      "familie": "massnahme",
+      "datenfamilie": "massnahme",
+      "prioritaet": 999,
+      "titel": "Podologische Therapie bei diabetischem Fußsyndrom (Podologie, § 27a (i. V. m. § 27) HeilM-RL)",
+      "h1": "Podologische Therapie bei diabetischem Fußsyndrom – § 27a (i. V. m. § 27) HeilM-RL",
+      "abgleich_am": "2026-12-06",
+      "quellen": [
+        {
+          "herausgeber": "Gemeinsamer Bundesausschuss (G-BA)",
+          "titel": "Heilmittel-Richtlinie (HeilM-RL), Erster Teil: Maßnahmen der Heilmitteltherapie",
+          "stand": "2025-05-15",
+          "gueltig_ab": "2025-08-05",
+          "link": "https://www.g-ba.de/richtlinien/12/"
+        }
+      ]
+    },
     "physiotherapie/diagnosegruppe-at": {
       "slug": "physiotherapie/diagnosegruppe-at",
       "url": "/daten/physiotherapie/diagnosegruppe-at.html",
@@ -795,7 +855,8 @@
       ],
       "code": "SO2",
       "verwandt": [
-        "allgemein/hoechstmengen-heilmittel-diagnosegruppen"
+        "allgemein/hoechstmengen-heilmittel-diagnosegruppen",
+        "physiotherapie/langfristiger-heilmittelbedarf-so2"
       ]
     },
     "physiotherapie/diagnosegruppe-so3": {
@@ -819,7 +880,8 @@
       ],
       "code": "SO3",
       "verwandt": [
-        "allgemein/hoechstmengen-heilmittel-diagnosegruppen"
+        "allgemein/hoechstmengen-heilmittel-diagnosegruppen",
+        "physiotherapie/langfristiger-heilmittelbedarf-so3"
       ]
     },
     "physiotherapie/diagnosegruppe-so4": {
@@ -843,7 +905,8 @@
       ],
       "code": "SO4",
       "verwandt": [
-        "allgemein/hoechstmengen-heilmittel-diagnosegruppen"
+        "allgemein/hoechstmengen-heilmittel-diagnosegruppen",
+        "physiotherapie/langfristiger-heilmittelbedarf-so4"
       ]
     },
     "physiotherapie/diagnosegruppe-so5": {
@@ -891,7 +954,8 @@
       ],
       "code": "WS",
       "verwandt": [
-        "allgemein/hoechstmengen-heilmittel-diagnosegruppen"
+        "allgemein/hoechstmengen-heilmittel-diagnosegruppen",
+        "physiotherapie/langfristiger-heilmittelbedarf-ws"
       ]
     },
     "physiotherapie/diagnosegruppe-zn": {
@@ -915,7 +979,8 @@
       ],
       "code": "ZN",
       "verwandt": [
-        "allgemein/hoechstmengen-heilmittel-diagnosegruppen"
+        "allgemein/hoechstmengen-heilmittel-diagnosegruppen",
+        "physiotherapie/langfristiger-heilmittelbedarf-zn"
       ]
     },
     "physiotherapie/langfristiger-heilmittelbedarf-at": {
@@ -1093,6 +1158,365 @@
         "allgemein/hoechstmengen-heilmittel-diagnosegruppen",
         "physiotherapie/diagnosegruppe-so1"
       ]
+    },
+    "physiotherapie/langfristiger-heilmittelbedarf-so2": {
+      "slug": "physiotherapie/langfristiger-heilmittelbedarf-so2",
+      "url": "/daten/physiotherapie/langfristiger-heilmittelbedarf-so2.html",
+      "kategorie": "physio",
+      "familie": "lhb",
+      "datenfamilie": "katalog",
+      "prioritaet": 999,
+      "titel": "Langfristiger Heilmittelbedarf SO2 (Physiotherapie): ICD-10-Liste",
+      "h1": "Langfristiger Heilmittelbedarf & BVB – Diagnosegruppe SO2",
+      "abgleich_am": null,
+      "quellen": [
+        {
+          "herausgeber": "Kassenärztliche Bundesvereinigung (KBV)",
+          "titel": "Diagnoseliste langfristiger Heilmittelbedarf und besonderer Verordnungsbedarf",
+          "stand": "2026-01-01",
+          "gueltig_ab": "2026-01-01",
+          "link": "https://www.kbv.de/documents/praxis/verordnungen/heilmittel/heilmittel-diagnoseliste.pdf"
+        }
+      ],
+      "code": "SO2",
+      "verwandt": [
+        "allgemein/hoechstmengen-heilmittel-diagnosegruppen",
+        "physiotherapie/diagnosegruppe-so2"
+      ]
+    },
+    "physiotherapie/langfristiger-heilmittelbedarf-so3": {
+      "slug": "physiotherapie/langfristiger-heilmittelbedarf-so3",
+      "url": "/daten/physiotherapie/langfristiger-heilmittelbedarf-so3.html",
+      "kategorie": "physio",
+      "familie": "lhb",
+      "datenfamilie": "katalog",
+      "prioritaet": 999,
+      "titel": "Langfristiger Heilmittelbedarf SO3 (Physiotherapie): ICD-10-Liste",
+      "h1": "Langfristiger Heilmittelbedarf & BVB – Diagnosegruppe SO3",
+      "abgleich_am": null,
+      "quellen": [
+        {
+          "herausgeber": "Kassenärztliche Bundesvereinigung (KBV)",
+          "titel": "Diagnoseliste langfristiger Heilmittelbedarf und besonderer Verordnungsbedarf",
+          "stand": "2026-01-01",
+          "gueltig_ab": "2026-01-01",
+          "link": "https://www.kbv.de/documents/praxis/verordnungen/heilmittel/heilmittel-diagnoseliste.pdf"
+        }
+      ],
+      "code": "SO3",
+      "verwandt": [
+        "allgemein/hoechstmengen-heilmittel-diagnosegruppen",
+        "physiotherapie/diagnosegruppe-so3"
+      ]
+    },
+    "physiotherapie/langfristiger-heilmittelbedarf-so4": {
+      "slug": "physiotherapie/langfristiger-heilmittelbedarf-so4",
+      "url": "/daten/physiotherapie/langfristiger-heilmittelbedarf-so4.html",
+      "kategorie": "physio",
+      "familie": "lhb",
+      "datenfamilie": "katalog",
+      "prioritaet": 999,
+      "titel": "Langfristiger Heilmittelbedarf SO4 (Physiotherapie): ICD-10-Liste",
+      "h1": "Langfristiger Heilmittelbedarf & BVB – Diagnosegruppe SO4",
+      "abgleich_am": null,
+      "quellen": [
+        {
+          "herausgeber": "Kassenärztliche Bundesvereinigung (KBV)",
+          "titel": "Diagnoseliste langfristiger Heilmittelbedarf und besonderer Verordnungsbedarf",
+          "stand": "2026-01-01",
+          "gueltig_ab": "2026-01-01",
+          "link": "https://www.kbv.de/documents/praxis/verordnungen/heilmittel/heilmittel-diagnoseliste.pdf"
+        }
+      ],
+      "code": "SO4",
+      "verwandt": [
+        "allgemein/hoechstmengen-heilmittel-diagnosegruppen",
+        "physiotherapie/diagnosegruppe-so4"
+      ]
+    },
+    "physiotherapie/langfristiger-heilmittelbedarf-ws": {
+      "slug": "physiotherapie/langfristiger-heilmittelbedarf-ws",
+      "url": "/daten/physiotherapie/langfristiger-heilmittelbedarf-ws.html",
+      "kategorie": "physio",
+      "familie": "lhb",
+      "datenfamilie": "katalog",
+      "prioritaet": 999,
+      "titel": "Langfristiger Heilmittelbedarf WS (Physiotherapie): ICD-10-Liste",
+      "h1": "Langfristiger Heilmittelbedarf & BVB – Diagnosegruppe WS",
+      "abgleich_am": null,
+      "quellen": [
+        {
+          "herausgeber": "Kassenärztliche Bundesvereinigung (KBV)",
+          "titel": "Diagnoseliste langfristiger Heilmittelbedarf und besonderer Verordnungsbedarf",
+          "stand": "2026-01-01",
+          "gueltig_ab": "2026-01-01",
+          "link": "https://www.kbv.de/documents/praxis/verordnungen/heilmittel/heilmittel-diagnoseliste.pdf"
+        }
+      ],
+      "code": "WS",
+      "verwandt": [
+        "allgemein/hoechstmengen-heilmittel-diagnosegruppen",
+        "physiotherapie/diagnosegruppe-ws"
+      ]
+    },
+    "physiotherapie/langfristiger-heilmittelbedarf-zn": {
+      "slug": "physiotherapie/langfristiger-heilmittelbedarf-zn",
+      "url": "/daten/physiotherapie/langfristiger-heilmittelbedarf-zn.html",
+      "kategorie": "physio",
+      "familie": "lhb",
+      "datenfamilie": "katalog",
+      "prioritaet": 999,
+      "titel": "Langfristiger Heilmittelbedarf ZN (Physiotherapie): ICD-10-Liste",
+      "h1": "Langfristiger Heilmittelbedarf & BVB – Diagnosegruppe ZN",
+      "abgleich_am": null,
+      "quellen": [
+        {
+          "herausgeber": "Kassenärztliche Bundesvereinigung (KBV)",
+          "titel": "Diagnoseliste langfristiger Heilmittelbedarf und besonderer Verordnungsbedarf",
+          "stand": "2026-01-01",
+          "gueltig_ab": "2026-01-01",
+          "link": "https://www.kbv.de/documents/praxis/verordnungen/heilmittel/heilmittel-diagnoseliste.pdf"
+        }
+      ],
+      "code": "ZN",
+      "verwandt": [
+        "allgemein/hoechstmengen-heilmittel-diagnosegruppen",
+        "physiotherapie/diagnosegruppe-zn"
+      ]
+    },
+    "physiotherapie/positionsnummer-20102": {
+      "slug": "physiotherapie/positionsnummer-20102",
+      "url": "/daten/physiotherapie/positionsnummer-20102.html",
+      "kategorie": "physio",
+      "familie": "hpnr",
+      "datenfamilie": "hpnr_physio",
+      "prioritaet": 999,
+      "titel": "Positionsnummer 20102 (Physiotherapie): Unterwasserdruckstrahlmassage",
+      "h1": "Positionsnummer 20102 – Unterwasserdruckstrahlmassage",
+      "abgleich_am": null,
+      "quellen": [
+        {
+          "volltext": "Vertrag nach § 125 Abs. 1 SGB V über die Versorgung mit Leistungen der Physiotherapie und deren Vergütung, Anlage 2: Vergütungsvereinbarung, Lesefassung gültig ab 01.01.2026, Abschnitt A (Vergütungsliste für Behandlungen ab 01.01.2026)",
+          "link": "https://www.gkv-heilmittel.de/media/dokumente/heilmittel_vertraege/vertraege_physiotherapie/anlagen/20251201_Physiotherapie_Vertrag_125_Anlage_2_barrierefrei.pdf"
+        }
+      ],
+      "diagnosegruppen": []
+    },
+    "physiotherapie/positionsnummer-20106": {
+      "slug": "physiotherapie/positionsnummer-20106",
+      "url": "/daten/physiotherapie/positionsnummer-20106.html",
+      "kategorie": "physio",
+      "familie": "hpnr",
+      "datenfamilie": "hpnr_physio",
+      "prioritaet": 999,
+      "titel": "Positionsnummer 20106 (Physiotherapie): Klassische Massagetherapie (KMT)",
+      "h1": "Positionsnummer 20106 – Klassische Massagetherapie (KMT)",
+      "abgleich_am": null,
+      "quellen": [
+        {
+          "volltext": "Vertrag nach § 125 Abs. 1 SGB V über die Versorgung mit Leistungen der Physiotherapie und deren Vergütung, Anlage 2: Vergütungsvereinbarung, Lesefassung gültig ab 01.01.2026, Abschnitt A (Vergütungsliste für Behandlungen ab 01.01.2026)",
+          "link": "https://www.gkv-heilmittel.de/media/dokumente/heilmittel_vertraege/vertraege_physiotherapie/anlagen/20251201_Physiotherapie_Vertrag_125_Anlage_2_barrierefrei.pdf"
+        }
+      ],
+      "diagnosegruppen": []
+    },
+    "physiotherapie/positionsnummer-20107": {
+      "slug": "physiotherapie/positionsnummer-20107",
+      "url": "/daten/physiotherapie/positionsnummer-20107.html",
+      "kategorie": "physio",
+      "familie": "hpnr",
+      "datenfamilie": "hpnr_physio",
+      "prioritaet": 999,
+      "titel": "Positionsnummer 20107 (Physiotherapie): Bindegewebsmassage (BGM)",
+      "h1": "Positionsnummer 20107 – Bindegewebsmassage (BGM)",
+      "abgleich_am": null,
+      "quellen": [
+        {
+          "volltext": "Vertrag nach § 125 Abs. 1 SGB V über die Versorgung mit Leistungen der Physiotherapie und deren Vergütung, Anlage 2: Vergütungsvereinbarung, Lesefassung gültig ab 01.01.2026, Abschnitt A (Vergütungsliste für Behandlungen ab 01.01.2026)",
+          "link": "https://www.gkv-heilmittel.de/media/dokumente/heilmittel_vertraege/vertraege_physiotherapie/anlagen/20251201_Physiotherapie_Vertrag_125_Anlage_2_barrierefrei.pdf"
+        }
+      ],
+      "diagnosegruppen": []
+    },
+    "physiotherapie/positionsnummer-20108": {
+      "slug": "physiotherapie/positionsnummer-20108",
+      "url": "/daten/physiotherapie/positionsnummer-20108.html",
+      "kategorie": "physio",
+      "familie": "hpnr",
+      "datenfamilie": "hpnr_physio",
+      "prioritaet": 999,
+      "titel": "Positionsnummer 20108 (Physiotherapie): Segment-/Periost-/Colonmassage",
+      "h1": "Positionsnummer 20108 – Segment-/Periost-/Colonmassage",
+      "abgleich_am": null,
+      "quellen": [
+        {
+          "volltext": "Vertrag nach § 125 Abs. 1 SGB V über die Versorgung mit Leistungen der Physiotherapie und deren Vergütung, Anlage 2: Vergütungsvereinbarung, Lesefassung gültig ab 01.01.2026, Abschnitt A (Vergütungsliste für Behandlungen ab 01.01.2026)",
+          "link": "https://www.gkv-heilmittel.de/media/dokumente/heilmittel_vertraege/vertraege_physiotherapie/anlagen/20251201_Physiotherapie_Vertrag_125_Anlage_2_barrierefrei.pdf"
+        }
+      ],
+      "diagnosegruppen": []
+    },
+    "physiotherapie/positionsnummer-20201": {
+      "slug": "physiotherapie/positionsnummer-20201",
+      "url": "/daten/physiotherapie/positionsnummer-20201.html",
+      "kategorie": "physio",
+      "familie": "hpnr",
+      "datenfamilie": "hpnr_physio",
+      "prioritaet": 999,
+      "titel": "Positionsnummer 20201 (Physiotherapie): MLD 45 Min (Großbehandlung)",
+      "h1": "Positionsnummer 20201 – MLD 45 Min (Großbehandlung)",
+      "abgleich_am": null,
+      "quellen": [
+        {
+          "volltext": "Vertrag nach § 125 Abs. 1 SGB V über die Versorgung mit Leistungen der Physiotherapie und deren Vergütung, Anlage 2: Vergütungsvereinbarung, Lesefassung gültig ab 01.01.2026, Abschnitt A (Vergütungsliste für Behandlungen ab 01.01.2026)",
+          "link": "https://www.gkv-heilmittel.de/media/dokumente/heilmittel_vertraege/vertraege_physiotherapie/anlagen/20251201_Physiotherapie_Vertrag_125_Anlage_2_barrierefrei.pdf"
+        }
+      ],
+      "diagnosegruppen": []
+    },
+    "physiotherapie/positionsnummer-20202": {
+      "slug": "physiotherapie/positionsnummer-20202",
+      "url": "/daten/physiotherapie/positionsnummer-20202.html",
+      "kategorie": "physio",
+      "familie": "hpnr",
+      "datenfamilie": "hpnr_physio",
+      "prioritaet": 999,
+      "titel": "Positionsnummer 20202 (Physiotherapie): MLD 60 Min (Ganzbehandlung)",
+      "h1": "Positionsnummer 20202 – MLD 60 Min (Ganzbehandlung)",
+      "abgleich_am": null,
+      "quellen": [
+        {
+          "volltext": "Vertrag nach § 125 Abs. 1 SGB V über die Versorgung mit Leistungen der Physiotherapie und deren Vergütung, Anlage 2: Vergütungsvereinbarung, Lesefassung gültig ab 01.01.2026, Abschnitt A (Vergütungsliste für Behandlungen ab 01.01.2026)",
+          "link": "https://www.gkv-heilmittel.de/media/dokumente/heilmittel_vertraege/vertraege_physiotherapie/anlagen/20251201_Physiotherapie_Vertrag_125_Anlage_2_barrierefrei.pdf"
+        }
+      ],
+      "diagnosegruppen": []
+    },
+    "physiotherapie/positionsnummer-20204": {
+      "slug": "physiotherapie/positionsnummer-20204",
+      "url": "/daten/physiotherapie/positionsnummer-20204.html",
+      "kategorie": "physio",
+      "familie": "hpnr",
+      "datenfamilie": "hpnr_physio",
+      "prioritaet": 999,
+      "titel": "Positionsnummer 20204 (Physiotherapie): Kompressionsbandagierung",
+      "h1": "Positionsnummer 20204 – Kompressionsbandagierung",
+      "abgleich_am": null,
+      "quellen": [
+        {
+          "volltext": "Vertrag nach § 125 Abs. 1 SGB V über die Versorgung mit Leistungen der Physiotherapie und deren Vergütung, Anlage 2: Vergütungsvereinbarung, Lesefassung gültig ab 01.01.2026, Abschnitt A (Vergütungsliste für Behandlungen ab 01.01.2026)",
+          "link": "https://www.gkv-heilmittel.de/media/dokumente/heilmittel_vertraege/vertraege_physiotherapie/anlagen/20251201_Physiotherapie_Vertrag_125_Anlage_2_barrierefrei.pdf"
+        }
+      ],
+      "diagnosegruppen": []
+    },
+    "physiotherapie/positionsnummer-20205": {
+      "slug": "physiotherapie/positionsnummer-20205",
+      "url": "/daten/physiotherapie/positionsnummer-20205.html",
+      "kategorie": "physio",
+      "familie": "hpnr",
+      "datenfamilie": "hpnr_physio",
+      "prioritaet": 999,
+      "titel": "Positionsnummer 20205 (Physiotherapie): MLD 30 Min (Teilbehandlung)",
+      "h1": "Positionsnummer 20205 – MLD 30 Min (Teilbehandlung)",
+      "abgleich_am": null,
+      "quellen": [
+        {
+          "volltext": "Vertrag nach § 125 Abs. 1 SGB V über die Versorgung mit Leistungen der Physiotherapie und deren Vergütung, Anlage 2: Vergütungsvereinbarung, Lesefassung gültig ab 01.01.2026, Abschnitt A (Vergütungsliste für Behandlungen ab 01.01.2026)",
+          "link": "https://www.gkv-heilmittel.de/media/dokumente/heilmittel_vertraege/vertraege_physiotherapie/anlagen/20251201_Physiotherapie_Vertrag_125_Anlage_2_barrierefrei.pdf"
+        }
+      ],
+      "diagnosegruppen": []
+    },
+    "physiotherapie/positionsnummer-20301": {
+      "slug": "physiotherapie/positionsnummer-20301",
+      "url": "/daten/physiotherapie/positionsnummer-20301.html",
+      "kategorie": "physio",
+      "familie": "hpnr",
+      "datenfamilie": "hpnr_physio",
+      "prioritaet": 999,
+      "titel": "Positionsnummer 20301 (Physiotherapie): Übungsbehandlung Einzel",
+      "h1": "Positionsnummer 20301 – Übungsbehandlung Einzel",
+      "abgleich_am": null,
+      "quellen": [
+        {
+          "volltext": "Vertrag nach § 125 Abs. 1 SGB V über die Versorgung mit Leistungen der Physiotherapie und deren Vergütung, Anlage 2: Vergütungsvereinbarung, Lesefassung gültig ab 01.01.2026, Abschnitt A (Vergütungsliste für Behandlungen ab 01.01.2026)",
+          "link": "https://www.gkv-heilmittel.de/media/dokumente/heilmittel_vertraege/vertraege_physiotherapie/anlagen/20251201_Physiotherapie_Vertrag_125_Anlage_2_barrierefrei.pdf"
+        }
+      ],
+      "diagnosegruppen": []
+    },
+    "physiotherapie/positionsnummer-20305": {
+      "slug": "physiotherapie/positionsnummer-20305",
+      "url": "/daten/physiotherapie/positionsnummer-20305.html",
+      "kategorie": "physio",
+      "familie": "hpnr",
+      "datenfamilie": "hpnr_physio",
+      "prioritaet": 999,
+      "titel": "Positionsnummer 20305 (Physiotherapie): Übungsbehandlung Bewegungsbad Einzel",
+      "h1": "Positionsnummer 20305 – Übungsbehandlung Bewegungsbad Einzel",
+      "abgleich_am": null,
+      "quellen": [
+        {
+          "volltext": "Vertrag nach § 125 Abs. 1 SGB V über die Versorgung mit Leistungen der Physiotherapie und deren Vergütung, Anlage 2: Vergütungsvereinbarung, Lesefassung gültig ab 01.01.2026, Abschnitt A (Vergütungsliste für Behandlungen ab 01.01.2026)",
+          "link": "https://www.gkv-heilmittel.de/media/dokumente/heilmittel_vertraege/vertraege_physiotherapie/anlagen/20251201_Physiotherapie_Vertrag_125_Anlage_2_barrierefrei.pdf"
+        }
+      ],
+      "diagnosegruppen": []
+    },
+    "physiotherapie/positionsnummer-20306": {
+      "slug": "physiotherapie/positionsnummer-20306",
+      "url": "/daten/physiotherapie/positionsnummer-20306.html",
+      "kategorie": "physio",
+      "familie": "hpnr",
+      "datenfamilie": "hpnr_physio",
+      "prioritaet": 999,
+      "titel": "Positionsnummer 20306 (Physiotherapie): Chirogymnastik Einzel",
+      "h1": "Positionsnummer 20306 – Chirogymnastik Einzel",
+      "abgleich_am": null,
+      "quellen": [
+        {
+          "volltext": "Vertrag nach § 125 Abs. 1 SGB V über die Versorgung mit Leistungen der Physiotherapie und deren Vergütung, Anlage 2: Vergütungsvereinbarung, Lesefassung gültig ab 01.01.2026, Abschnitt A (Vergütungsliste für Behandlungen ab 01.01.2026)",
+          "link": "https://www.gkv-heilmittel.de/media/dokumente/heilmittel_vertraege/vertraege_physiotherapie/anlagen/20251201_Physiotherapie_Vertrag_125_Anlage_2_barrierefrei.pdf"
+        }
+      ],
+      "diagnosegruppen": []
+    },
+    "physiotherapie/positionsnummer-20401": {
+      "slug": "physiotherapie/positionsnummer-20401",
+      "url": "/daten/physiotherapie/positionsnummer-20401.html",
+      "kategorie": "physio",
+      "familie": "hpnr",
+      "datenfamilie": "hpnr_physio",
+      "prioritaet": 999,
+      "titel": "Positionsnummer 20401 (Physiotherapie): Übungsbehandlung Gruppe (2-5)",
+      "h1": "Positionsnummer 20401 – Übungsbehandlung Gruppe (2-5)",
+      "abgleich_am": null,
+      "quellen": [
+        {
+          "volltext": "Vertrag nach § 125 Abs. 1 SGB V über die Versorgung mit Leistungen der Physiotherapie und deren Vergütung, Anlage 2: Vergütungsvereinbarung, Lesefassung gültig ab 01.01.2026, Abschnitt A (Vergütungsliste für Behandlungen ab 01.01.2026)",
+          "link": "https://www.gkv-heilmittel.de/media/dokumente/heilmittel_vertraege/vertraege_physiotherapie/anlagen/20251201_Physiotherapie_Vertrag_125_Anlage_2_barrierefrei.pdf"
+        }
+      ],
+      "diagnosegruppen": []
+    },
+    "physiotherapie/positionsnummer-20402": {
+      "slug": "physiotherapie/positionsnummer-20402",
+      "url": "/daten/physiotherapie/positionsnummer-20402.html",
+      "kategorie": "physio",
+      "familie": "hpnr",
+      "datenfamilie": "hpnr_physio",
+      "prioritaet": 999,
+      "titel": "Positionsnummer 20402 (Physiotherapie): Übungsbehandlung Bewegungsbad Gruppe (2-3)",
+      "h1": "Positionsnummer 20402 – Übungsbehandlung Bewegungsbad Gruppe (2-3)",
+      "abgleich_am": null,
+      "quellen": [
+        {
+          "volltext": "Vertrag nach § 125 Abs. 1 SGB V über die Versorgung mit Leistungen der Physiotherapie und deren Vergütung, Anlage 2: Vergütungsvereinbarung, Lesefassung gültig ab 01.01.2026, Abschnitt A (Vergütungsliste für Behandlungen ab 01.01.2026)",
+          "link": "https://www.gkv-heilmittel.de/media/dokumente/heilmittel_vertraege/vertraege_physiotherapie/anlagen/20251201_Physiotherapie_Vertrag_125_Anlage_2_barrierefrei.pdf"
+        }
+      ],
+      "diagnosegruppen": []
     },
     "ergotherapie/diagnosegruppe-en1": {
       "slug": "ergotherapie/diagnosegruppe-en1",
