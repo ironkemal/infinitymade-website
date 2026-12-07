@@ -245,3 +245,23 @@ test('machtWiederWartend wirft bei HTTP-Fehler', async () => {
     /HTTP 403/,
   );
 });
+
+test('der neue Termin übernimmt den Standort des abgesagten (sonst lehnt die DB die Leistung ab)', async () => {
+  const supabase = fakeSupabase();
+  fakeFetch([{ body: {} }]);
+  await uebernimmSlot({
+    supabase, apiBase: '/api', token: 'tok',
+    eintrag: EINTRAG, slot: { ...SLOT, business_id: 'standort-3' }, ownerId: 'owner-1',
+  });
+  assert.equal((supabase.gesehen.payload || {}).business_id, 'standort-3');
+});
+
+test('ohne Standort am abgesagten Termin wird keine business_id gesetzt', async () => {
+  const supabase = fakeSupabase();
+  fakeFetch([{ body: {} }]);
+  await uebernimmSlot({
+    supabase, apiBase: '/api', token: 'tok',
+    eintrag: EINTRAG, slot: SLOT, ownerId: 'owner-1',
+  });
+  assert.ok(!('business_id' in (supabase.gesehen.payload || {})));
+});

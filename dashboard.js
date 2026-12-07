@@ -134,7 +134,7 @@ import { renderLeistungenListe, renderGkvKatalog, normalisiereTyp, kostentraeger
 import { ermittleKostentraegerSpalte, kostentraegerSpalteDa } from './module/kostentraeger-spalte.js?v=20260903';
 import { verdrahteKontextmenue } from './module/kalender-kontextmenue.js?v=20261121f11';
 import { TERMIN_SELECT, RX_JOIN, ladeTerminVollstaendig } from './module/termin-laden.js?v=20261103r';
-import { holeNachruecker, zeigeNachrueckerModal, uebernimmSlot, machtWiederWartend } from './module/warteliste-nachruecker.js?v=20260903b';
+import { holeNachruecker, zeigeNachrueckerModal, uebernimmSlot, machtWiederWartend } from './module/warteliste-nachruecker.js?v=20261207k3';
 import { showAbsagegrundModal } from './module/absagegrund-modal.js?v=20261105sperre';
 import { offerAusfallrechnung as offerAusfallrechnungModal } from './module/ausfallrechnung.js?v=20260904';
 import { erstelleNotizenController, oeffneNotizenDokumentation } from './module/patient-notizen.js?v=20261206sf1'; import { renderFormulareSettings } from './module/formular-editor.js?v=20261202notizen1';

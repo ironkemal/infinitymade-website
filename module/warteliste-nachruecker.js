@@ -64,6 +64,7 @@
  *   id?: string,
  *   user_id?: string | null,
  *   service_id?: string | null,
+ *   business_id?: string | null,
  *   start_time?: string | null,
  *   end_time?: string | null,
  *   group_parent_id?: string | null,
@@ -270,6 +271,9 @@ export async function uebernimmSlot({ supabase, apiBase, token, eintrag, slot, o
     status: 'confirmed',
   };
   if (slot.group_parent_id) payload.group_parent_id = slot.group_parent_id;
+  // Der Standort muss zur Leistung passen (DB-Prüfung "Leistung gehört nicht zu diesem Mandanten oder Standort"):
+  // ohne business_id scheiterte die Vergabe bei jeder Leistung mit Standort.
+  if (slot.business_id) payload.business_id = slot.business_id;
 
   const { data, error } = await supabase.from('bookings').insert(payload).select('id').single();
   if (error) return { ok: false, error };
