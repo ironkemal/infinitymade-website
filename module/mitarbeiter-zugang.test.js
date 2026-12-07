@@ -266,9 +266,10 @@ test('mitarbeiterReaktivieren: POST .../reaktivieren liefert Einrichtungscode, F
 });
 
 test('standortZuordnen: upsert mit Gruppe; ohne IDs nichts; Fehler blockiert nicht', async () => {
+  /** @type {Array<{ t: string, row: any, opt: any }>} */
   const calls = [];
-  const db = { from: (t) => ({ select: () => ({ eq: () => ({ eq: () => ({ maybeSingle: async () => ({ data: { id: 'g1' } }) }) }) }),
-    upsert: async (row, opt) => { calls.push({ t, row, opt }); return { error: null }; } }) };
+  const db = { from: (/** @type {string} */ t) => ({ select: () => ({ eq: () => ({ eq: () => ({ maybeSingle: async () => ({ data: { id: 'g1' } }) }) }) }),
+    upsert: async (/** @type {any} */ row, /** @type {any} */ opt) => { calls.push({ t, row, opt }); return { error: null }; } }) };
   assert.equal(await standortZuordnen(db, 'e1', 'b2'), true);
   assert.deepEqual(calls[0].row, { employee_id: 'e1', business_id: 'b2', group_id: 'g1' });
   assert.equal(calls[0].opt.onConflict, 'employee_id,business_id');

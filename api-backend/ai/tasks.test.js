@@ -11,7 +11,7 @@ import {run as ocr} from './tasks/rezept-ocr.js';
 const id='11111111-1111-4111-8111-111111111111';
 const cfg={mode:'jeton',valid:true,activationReady:true,mailReady:true,allowFreeText:false};
 /** @param {(opts: Record<string, any>) => Promise<Record<string, any>>} transport @param {Record<string, any>} [config] */
-function context(transport,config=cfg) {return {tenantId:id,userId:id,role:'owner',dependencies:{config,ownerDecision:{enabled:true},dictionary:[],transport}};}
+function context(transport,config=cfg) {return {tenantId:id,userId:id,role:'owner',dependencies:{config,ownerDecision:{enabled:true},dictionary:/** @type {string[]} */ ([]),transport}};}
 /** @param {unknown} output */
 const response=output=>({content:JSON.stringify(output),model:'gpt-4o-mini',deployment:'local-test',usage:{prompt_tokens:2,completion_tokens:3,total_tokens:5},latency_ms:1});
 const appPayload={patient:{name:'Müller, Zoë',email:'zoe@example.invalid'},service:{title:'Manuelle Therapie'},slots:[{date:'2026-10-09',time:'09:30',employeeName:'Frau Schmitt'},{date:'2026-10-12',time:'11:00',employeeName:'Frau Schmitt'}],owner_info:{business_name:'Praxis Muster',sender_name:'Max Test',city:'Berlin'}};
@@ -96,7 +96,7 @@ test('b2c-draft: geprüfte Slots erreichen den Prompt im Klartext, Name bleibt m
  assert.match(prompt,/- Donnerstag, 10\.12\., 10:00 Uhr/);
  assert.match(sys,/nur Einträge aus dieser Liste/);
  assert.ok(!prompt.includes('Zoë Mustermann'));
- assert.match(res.draft.body,/Dienstag, 08\.12\., 09:30 Uhr/);
+ assert.match(String(res.draft.body),/Dienstag, 08\.12\., 09:30 Uhr/);
 });
 
 test('b2c-draft: leere Slot-Liste verbietet konkrete Zeiten und verlangt Rückmeldung',async()=>{
@@ -123,7 +123,7 @@ test('b2c-draft: slots werden streng validiert (kein Freitext, kein Fremdfeld, M
   ['Dienstag, 08.12., 09:30 Uhr'],
   Array.from({length:10},()=>({label:'Dienstag, 08.12., 09:30 Uhr'})),
  ];
- for(const slots of schlecht) await assert.rejects(b2c({...anfrageBasis,slots},context(transport,direktCfg)),{code:'KI_SCHEMA'});
+ for(const slots of schlecht) await assert.rejects(b2c(/** @type {any} */ ({...anfrageBasis,slots}),context(transport,direktCfg)),{code:'KI_SCHEMA'});
 });
 
 test('b2c-draft: Wörterbuchname ähnlich zu Vorlagenwort ("Dieter" ~ "dieser") blockiert die Terminregel nicht',async()=>{
@@ -150,5 +150,5 @@ test('b2c-draft: Ort und Behandler erscheinen maskiert/als Zeile im Prompt, Name
 test('b2c-draft: behandler zu lang oder kein String wird abgewiesen',async()=>{
  const ctx=()=>context(async()=>response({to_name:null,to_email:null,subject:'x',body:'y'}),direktCfg);
  await assert.rejects(b2c({...anfrageBasis,owner_info:{behandler:'x'.repeat(81)}},ctx()),{code:'KI_SCHEMA'});
- await assert.rejects(b2c({...anfrageBasis,owner_info:{behandler:42}},ctx()),{code:'KI_SCHEMA'});
+ await assert.rejects(b2c({...anfrageBasis,owner_info:/** @type {any} */ ({behandler:42})},ctx()),{code:'KI_SCHEMA'});
 });

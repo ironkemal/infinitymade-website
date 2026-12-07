@@ -152,9 +152,9 @@ const MAIL_TASKS = new Set([
  *   contacts?: Array<{ id?: string, name?: string, contact_name?: string, first_name?: string, last_name?: string, email?: string, phone?: string, company?: string, notes?: string, geburtsdatum?: string, kvnr?: string }>,
  *   patient?: { name?: string, email?: string, phone?: string },
  *   customer?: { id?: string | null, name?: string, email?: string, phone?: string },
- *   slots?: Array<{ date: string, time: string, employeeName?: string, employeeId?: string }>,
+ *   slots?: Array<{ date?: string, time?: string, employeeName?: string, employeeId?: string, label?: string }>,
  *   service?: { title?: string, duration?: number },
- *   owner_info?: { business_name?: string, sender_name?: string, city?: string, sector?: string, phone?: string, extra_context?: string },
+ *   owner_info?: { business_name?: string, sender_name?: string, city?: string, sector?: string, phone?: string, extra_context?: string, behandler?: string },
  *   employees?: Array<{ id?: string, name?: string, anrede?: string | null }>,
  *   candidates?: Array<{ date: string, time: string, employeeId?: string, employeeName?: string, bucket?: number, shiftedFromDate?: string, dateShiftDays?: number }>,
  *   previousSelected?: Array<{ date: string, time: string, employeeId?: string, employeeName?: string }>,
@@ -239,6 +239,7 @@ function createGatewayError(message, status = 500, code = 'KI_GATEWAY_ERROR') {
  * @param {(parsedOutput: Record<string, unknown>, meta: { maskMap: Record<string, string>, nonce: string }) => boolean | Promise<boolean>} [params.validateOutput]
  * @param {Record<string, unknown>} [params.chatOptions] additional chat options
  * @param {GatewayDependencies} [params.dependencies] test injection seams
+ * @param {string[]} [params.vertrauteTexte] vertraute Vorlagen-/Systemtexte für die Namensprüfung
  * @returns {Promise<{ output: Record<string, unknown>, meta: { model?: string, deployment?: string, usage?: Record<string, unknown>, dry_run: boolean, latency_ms?: number } }>}
  */
 export async function executeKiTask({
