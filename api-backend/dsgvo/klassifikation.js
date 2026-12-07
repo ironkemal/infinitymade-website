@@ -617,6 +617,12 @@ export const TABELLEN = [
     anmerkung: 'Der Sperrvermerk selbst; Auskunft ja (Nachweis)',
   },
   {
+    table: 'praxis_ueberschreibung',
+    kategorie: 'praxura_eigen',
+    export: { filter: 'owner_id' },
+    anmerkung: 'Betreiber-Ausnahme je Praxis (Mitarbeitergrenze, Standort-Freigabe); Auskunft ja, nicht loeschen (Konto wird anonymisiert, nie geloescht), Historie in data_access_log',
+  },
+  {
     table: 'praxura_setup',
     kategorie: 'praxura_eigen',
     export: { filter: 'owner_user_id' },

@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import express from 'express';
 import http from 'node:http';
-import { createCockpitPraxenRouter, OWNER_SPALTEN, baueEinrichtung, fachbereichVon, pruefePaketEingabe } from './cockpit-praxen.js';
+import { createCockpitPraxenRouter, OWNER_SPALTEN, baueEinrichtung, fachbereichVon, pruefePaketEingabe, pruefeAusnahmeEingabe } from './cockpit-praxen.js';
 
 const OWNER = '11111111-1111-4111-8111-111111111111';
 const GEHEIM = 'DE89370400440532013000-GEHEIM';
@@ -21,31 +21,41 @@ function owner(extra = {}) {
   };
 }
 
-function makeSupabase({ owners = [owner()], employees = [], businesses = [], logFehler = false, updFehler = false } = {}) {
+function makeSupabase({ owners = [owner()], employees = [], businesses = [], logFehler = false, updFehler = false, ausnahmen = [], ausnahmeTabelleFehlt = false } = {}) {
   const log = [];
   const selects = [];
   const updates = [];
+  const upserts = [];
+  const deletes = [];
   return {
-    log, selects, updates,
+    log, selects, updates, upserts, deletes,
     from(table) {
       const f = {};
       let ins = null;
       let upd = null;
+      let ups = null;
+      let del = false;
       const b = {
         select(cols) { selects.push({ table, cols }); return b; },
         insert(row) { ins = row; return b; },
         update(p) { upd = p; return b; },
+        upsert(r) { ups = r; return b; },
+        delete() { del = true; return b; },
         eq(c, v) { f[c] = v; return b; },
         in(c, v) { f[c] = v; return b; },
         order() { return b; },
         limit() { return b; },
         async maybeSingle() {
+          if (table === 'praxis_ueberschreibung') return ausnahmeTabelleFehlt ? { data: null, error: { code: '42P01' } } : { data: ausnahmen.find((a) => a.owner_id === f.owner_id) || null, error: null };
           if (table === 'profiles') return { data: owners.find((o) => o.id === f.id && f.role === 'owner') || null, error: null };
           return { data: null, error: null };
         },
         then(res, rej) { return run().then(res, rej); },
       };
       async function run() {
+        if (ups) { upserts.push({ table, row: ups }); return { error: null }; }
+        if (del) { deletes.push({ table, filter: { ...f } }); return { error: null }; }
+        if (table === 'praxis_ueberschreibung') return ausnahmeTabelleFehlt ? { data: null, error: { code: '42P01' } } : { data: ausnahmen, error: null };
         if (upd) { if (updFehler) return { error: { code: 'U' } }; updates.push({ table, patch: upd, filter: { ...f } }); return { error: null }; }
         if (ins) {
           if (logFehler) return { error: { code: 'X' } };
@@ -216,4 +226,67 @@ test('Eingabeprüfung: Plan, Status, Grund, Testdatum', () => {
   const ok = pruefePaketEingabe({ ...gut, plan_status: 'trial', trial_ends_at: morgen() });
   assert.equal(ok.ok, true);
   assert.ok(ok.trialEndsAt.endsWith('T23:59:59Z'));
+});
+
+const ausnahmeGut = { max_mitarbeiter: 5, grund: 'Pilotpraxis, drei Standorte geplant' };
+
+test('Grenzen: Ausnahme hebt max_mitarbeiter, unbegrenzt = null, Standort-Freigabe', async () => {
+  const sb = makeSupabase({ ausnahmen: [{ owner_id: OWNER, max_mitarbeiter: 5, mitarbeiter_unbegrenzt: false, mehrere_standorte: true }] });
+  const r = await call(sb, `/${OWNER}`);
+  assert.equal(r.body.grenzen.max_mitarbeiter, 5);
+  assert.equal(r.body.grenzen.ausnahme, true);
+  assert.equal(r.body.grenzen.mehrere_standorte_erlaubt, true);
+  const liste = await call(sb, '');
+  assert.equal(liste.body.praxen[0].max_mitarbeiter, 5);
+  assert.equal(liste.body.praxen[0].ausnahme, true);
+  const unb = makeSupabase({ ausnahmen: [{ owner_id: OWNER, max_mitarbeiter: null, mitarbeiter_unbegrenzt: true, mehrere_standorte: false }] });
+  assert.equal((await call(unb, `/${OWNER}`)).body.grenzen.max_mitarbeiter, null);
+});
+
+test('Grenzen: Tabelle fehlt (Migration offen) -> es gilt der Plan, Ansicht läuft', async () => {
+  const r = await call(makeSupabase({ ausnahmeTabelleFehlt: true }), `/${OWNER}`);
+  assert.equal(r.status, 200);
+  assert.equal(r.body.grenzen.max_mitarbeiter, 2);
+  assert.equal(r.body.grenzen.ausnahme, false);
+});
+
+test('Ausnahme setzen: nur founder, Protokoll vor Upsert, Zurücksetzen löscht', async () => {
+  for (const rolle of ['support', 'sales', 'tech']) {
+    const sb = makeSupabase();
+    assert.equal((await call(sb, `/${OWNER}/ausnahme`, rolle, { method: 'PUT', body: ausnahmeGut })).status, 403);
+    assert.equal(sb.upserts.length + sb.log.length, 0);
+  }
+  const sb = makeSupabase();
+  const r = await call(sb, `/${OWNER}/ausnahme`, 'founder', { method: 'PUT', body: ausnahmeGut });
+  assert.equal(r.status, 200);
+  assert.equal(sb.upserts[0].row.max_mitarbeiter, 5);
+  assert.equal(sb.upserts[0].row.owner_id, OWNER);
+  assert.equal(sb.log[0].resource, 'betreiber_ausnahme');
+  assert.equal(sb.log[0].metadata.grund, ausnahmeGut.grund);
+  const sb2 = makeSupabase();
+  const r2 = await call(sb2, `/${OWNER}/ausnahme`, 'founder', { method: 'PUT', body: { zuruecksetzen: true, grund: 'Ausnahme endet' } });
+  assert.equal(r2.status, 200);
+  assert.deepEqual(sb2.deletes, [{ table: 'praxis_ueberschreibung', filter: { owner_id: OWNER } }]);
+});
+
+test('Ausnahme setzen: Tabelle fehlt 503, Protokollfehler 503, gelöscht 409', async () => {
+  const fehlt = makeSupabase({ ausnahmeTabelleFehlt: true });
+  const r = await call(fehlt, `/${OWNER}/ausnahme`, 'founder', { method: 'PUT', body: ausnahmeGut });
+  assert.equal(r.status, 503);
+  assert.equal(fehlt.upserts.length, 0);
+  const lf = makeSupabase({ logFehler: true });
+  assert.equal((await call(lf, `/${OWNER}/ausnahme`, 'founder', { method: 'PUT', body: ausnahmeGut })).status, 503);
+  assert.equal(lf.upserts.length, 0);
+  const del = makeSupabase({ owners: [owner({ plan_status: 'deleted' })] });
+  assert.equal((await call(del, `/${OWNER}/ausnahme`, 'founder', { method: 'PUT', body: ausnahmeGut })).status, 409);
+});
+
+test('Ausnahme-Eingabe: Grenzen und Widersprüche', () => {
+  assert.equal(pruefeAusnahmeEingabe({ ...ausnahmeGut, grund: 'ab' }).error, 'INVALID_GRUND');
+  assert.equal(pruefeAusnahmeEingabe({ ...ausnahmeGut, max_mitarbeiter: -1 }).error, 'INVALID_MAX_MITARBEITER');
+  assert.equal(pruefeAusnahmeEingabe({ ...ausnahmeGut, max_mitarbeiter: 1.5 }).error, 'INVALID_MAX_MITARBEITER');
+  assert.equal(pruefeAusnahmeEingabe({ ...ausnahmeGut, max_mitarbeiter: 5000 }).error, 'INVALID_MAX_MITARBEITER');
+  assert.equal(pruefeAusnahmeEingabe({ ...ausnahmeGut, mitarbeiter_unbegrenzt: true }).error, 'MAX_UND_UNBEGRENZT');
+  assert.equal(pruefeAusnahmeEingabe({ grund: 'Grund ok' }).error, 'NICHTS_ZU_SETZEN');
+  assert.equal(pruefeAusnahmeEingabe({ grund: 'Grund ok', mehrere_standorte: true }).ok, true);
 });

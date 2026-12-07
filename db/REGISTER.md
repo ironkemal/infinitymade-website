@@ -1346,6 +1346,18 @@ Heilmittel-Richtlinie …).
     nie** — das SaaS ist bereits auf diesem Stand. Die Datei laeuft nur in neuen Boxen.
   - Kein Personenbezug → keine Aenderung an der DSGVO-Klassifikation noetig (heute `klassifikation.js` → `AUSNAHMEN`).
 
+### `praxis_ueberschreibung`
+
+- **Warum:** Der Betreiber soll pro SaaS-Praxis die Mitarbeitergrenze und die Standort-Freigabe setzen koennen, ohne den Plan zu aendern (Plan „Betreiber-Verwaltung“, Schritt 4). Bisher war `SAAS_MITARBEITER_LIMITS` fest im Code, eine Ausnahme ging nur per SQL.
+- **Seit:** 07.12.2026 · `0152_praxis_ueberschreibung` (Ledger `20261207175228`, Management-API, Melih-GO)
+- **Status:** aktiv (SaaS); in der Box bleibt sie leer und ungelesen (Cockpit laeuft nur im SaaS, Boxgrenzen kommen aus der Lizenz)
+- **Wer:** schreibt `api-backend/routes/cockpit-praxen.js` (`PUT /api/cockpit/praxen/:ownerId/ausnahme`, nur Rolle `founder`, mit Pflichtgrund, vorher Eintrag in `data_access_log`, Ressource `betreiber_ausnahme`). Liest `api-backend/lib/praxis-ueberschreibung.js` (`ladeUeberschreibung`) fuer `entitlementsFuer` (`GET /api/entitlements`, Mitarbeiter anlegen/reaktivieren in `mitarbeiter-zugang.js`). Alles ueber `service_role`.
+- **Achtung:**
+  - RLS an, **keine Policy**, alle Rechte fuer `anon`/`authenticated` entzogen (live geprueft). Kein Client-Zugriff, kein Frontend-Lesen.
+  - `max_mitarbeiter` NULL = keine Ueberschreibung; `mitarbeiter_unbegrenzt = true` hebt die Grenze auf; `mehrere_standorte = true` gibt Standorte frei, auch wenn der Plan es nicht tut. Fehlt die Tabelle oder die Zeile, gilt der Plan (fail-soft beim Lesen, 503 beim Schreiben).
+  - Die Aenderungshistorie steht **nicht** hier, sondern in `data_access_log` (vorher/nachher/Grund; 12 Monate, die Praxis sieht sie in ihrer Auskunft).
+  - Eine serverseitige Standort-Sperre in der DB gibt es dafuer noch nicht (offen, braucht Entscheidung `onprem`: die Box hat ohne Lizenz keine Grenze).
+
 ### `praxura_setup`
 
 - **Warum:** Der Einrichtungsassistent der Kundenbox (On-Premise Faz 2.2) braucht eine

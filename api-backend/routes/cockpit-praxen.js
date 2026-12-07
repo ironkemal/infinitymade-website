@@ -14,6 +14,7 @@
 
 import express, { Router } from 'express';
 import { entitlementsFuer } from '../lib/entitlements.js';
+import { ladeUeberschreibung } from '../lib/praxis-ueberschreibung.js';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const LISTE_MAX = 1000;
@@ -114,10 +115,12 @@ export function baueEinrichtung(o) {
 /**
  * @param {Record<string, any>} o  Inhaber-Zeile
  * @param {{ mitarbeiter: number, behandler: number, standorte: number }} nutzung
+ * @param {import('../lib/entitlements.js').Ueberschreibung|null} [ueberschreibung]
  */
-export function baueGrenzen(o, nutzung) {
-  const e = entitlementsFuer({ istKutu: false, plan: o.plan, planStatus: o.plan_status });
+export function baueGrenzen(o, nutzung, ueberschreibung = null) {
+  const e = entitlementsFuer({ istKutu: false, plan: o.plan, planStatus: o.plan_status, ueberschreibung });
   return {
+    ausnahme: e.ausnahme === true,
     max_mitarbeiter: e.max_mitarbeiter,
     mitarbeiter_genutzt: nutzung.mitarbeiter,
     mitarbeiter_voll: e.max_mitarbeiter != null && nutzung.mitarbeiter >= e.max_mitarbeiter,
@@ -160,6 +163,42 @@ async function ladeNutzung(supabase, ownerIds) {
 }
 
 /**
+ * @param {any} supabase
+ * @param {string[]} ownerIds
+ * @returns {Promise<Map<string, any>>}
+ */
+async function ladeAlleUeberschreibungen(supabase, ownerIds) {
+  const map = new Map();
+  if (!ownerIds.length) return map;
+  const { data, error } = await supabase
+    .from('praxis_ueberschreibung')
+    .select('owner_id, max_mitarbeiter, mitarbeiter_unbegrenzt, mehrere_standorte')
+    .in('owner_id', ownerIds)
+    .limit(LISTE_MAX);
+  if (error) { console.warn('[cockpit/praxen] Ausnahmen nicht lesbar, es gilt der Plan:', error.code || error.message); return map; }
+  for (const r of data || []) map.set(r.owner_id, r);
+  return map;
+}
+
+/**
+ * Prüft die Eingabe für "Ausnahme setzen". Reine Funktion.
+ * @param {any} body
+ */
+export function pruefeAusnahmeEingabe(body) {
+  const grund = String(body?.grund || '').trim();
+  if (grund.length < 5 || grund.length > GRUND_MAX) return { ok: false, error: 'INVALID_GRUND' };
+  if (body?.zuruecksetzen === true) return { ok: true, zuruecksetzen: true, grund };
+  const unbegrenzt = body?.mitarbeiter_unbegrenzt === true;
+  const max = body?.max_mitarbeiter;
+  if (max !== null && max !== undefined && !(Number.isInteger(max) && max >= 0 && max <= 1000)) return { ok: false, error: 'INVALID_MAX_MITARBEITER' };
+  if (unbegrenzt && max != null) return { ok: false, error: 'MAX_UND_UNBEGRENZT' };
+  const standorte = body?.mehrere_standorte === true;
+  const notiz = body?.notiz == null ? null : String(body.notiz).trim().slice(0, 300) || null;
+  if (!unbegrenzt && max == null && !standorte) return { ok: false, error: 'NICHTS_ZU_SETZEN' };
+  return { ok: true, zuruecksetzen: false, grund, zeile: { max_mitarbeiter: max ?? null, mitarbeiter_unbegrenzt: unbegrenzt, mehrere_standorte: standorte, notiz } };
+}
+
+/**
  * @param {{ supabase: any, requireCockpitRole: (roles: string[]) => any }} deps
  */
 export function createCockpitPraxenRouter({ supabase, requireCockpitRole }) {
@@ -177,10 +216,12 @@ export function createCockpitPraxenRouter({ supabase, requireCockpitRole }) {
         .limit(LISTE_MAX);
       if (error) throw error;
       const owners = data || [];
-      const nutzung = await ladeNutzung(supabase, owners.map((o) => o.id));
+      const ids = owners.map((o) => o.id);
+      const nutzung = await ladeNutzung(supabase, ids);
+      const ausnahmen = await ladeAlleUeberschreibungen(supabase, ids);
       const praxen = owners.map((o) => {
         const n = nutzung.get(o.id) || { mitarbeiter: 0, behandler: 0, standorte: 0 };
-        const g = baueGrenzen(o, n);
+        const g = baueGrenzen(o, n, ausnahmen.get(o.id) || null);
         return {
           id: o.id,
           name: o.business_name || 'Praxis',
@@ -192,6 +233,7 @@ export function createCockpitPraxenRouter({ supabase, requireCockpitRole }) {
           aktiv: o.is_active !== false,
           mitarbeiter: n.mitarbeiter,
           max_mitarbeiter: g.max_mitarbeiter,
+          ausnahme: g.ausnahme,
           standorte: n.standorte,
         };
       });
@@ -234,9 +276,10 @@ export function createCockpitPraxenRouter({ supabase, requireCockpitRole }) {
         return res.status(503).json({ error: 'COCKPIT_ACCESS_LOG_FAILED' });
       }
 
-      const [nutzung, bus] = await Promise.all([
+      const [nutzung, bus, ausnahme] = await Promise.all([
         ladeNutzung(supabase, [ownerId]),
         supabase.from('businesses').select('id, business_name, sector, is_default').eq('owner_id', ownerId).limit(100),
+        ladeUeberschreibung(supabase, ownerId),
       ]);
       if (bus.error) throw bus.error;
       const n = nutzung.get(ownerId) || { mitarbeiter: 0, behandler: 0, standorte: 0 };
@@ -259,7 +302,8 @@ export function createCockpitPraxenRouter({ supabase, requireCockpitRole }) {
           periode_ende: o.current_period_end || null,
           stripe_abo: gesetzt(o.stripe_subscription_id),
         },
-        grenzen: baueGrenzen(o, n),
+        grenzen: baueGrenzen(o, n, ausnahme),
+        ausnahme: ausnahme ? { ...ausnahme } : null,
         standorte: (bus.data || []).map((b) => ({
           name: b.business_name || 'Standort',
           fachbereich: fachbereichVon(b.sector),
@@ -326,6 +370,51 @@ export function createCockpitPraxenRouter({ supabase, requireCockpitRole }) {
     } catch (err) {
       console.error('[cockpit/praxen] plan update failed:', err?.code || err?.message);
       return res.status(500).json({ error: 'COCKPIT_PRAXEN_PLAN_FAILED' });
+    }
+  });
+
+  // ── Schritt 4: Ausnahme je Praxis (Mitarbeitergrenze, Standort-Freigabe), nur founder ──
+  router.put('/:ownerId/ausnahme', express.json({ limit: '8kb' }), requireCockpitRole(['founder']), async (req, res) => {
+    try {
+      if (!supabase) return res.status(503).json({ error: 'COCKPIT_PRODUCT_DB_NOT_CONFIGURED' });
+      const ownerId = String(req.params.ownerId || '');
+      if (!UUID_RE.test(ownerId)) return res.status(400).json({ error: 'INVALID_OWNER_ID' });
+      const eingabe = pruefeAusnahmeEingabe(req.body);
+      if (!eingabe.ok) return res.status(400).json({ error: eingabe.error });
+
+      const { data: o, error: selErr } = await supabase.from('profiles').select('id, plan_status').eq('id', ownerId).eq('role', 'owner').maybeSingle();
+      if (selErr) throw selErr;
+      if (!o) return res.status(404).json({ error: 'TENANT_NOT_FOUND' });
+      if (o.plan_status === 'deleted') return res.status(409).json({ error: 'TENANT_DELETED' });
+
+      const { data: alt, error: altErr } = await supabase.from('praxis_ueberschreibung')
+        .select('max_mitarbeiter, mitarbeiter_unbegrenzt, mehrere_standorte').eq('owner_id', ownerId).maybeSingle();
+      if (altErr) {
+        console.error('[cockpit/praxen] ausnahme read failed:', altErr.code || altErr.message);
+        return res.status(503).json({ error: 'AUSNAHME_TABELLE_NICHT_BEREIT' });
+      }
+
+      const von = alt || null;
+      const nach = eingabe.zuruecksetzen ? null : eingabe.zeile;
+      const { error: logErr } = await supabase.from('data_access_log').insert({
+        owner_id: ownerId, method: 'PUT', path: '/api/cockpit/praxen/:ownerId/ausnahme',
+        resource: 'betreiber_ausnahme', resource_id: ownerId, action: 'update',
+        metadata: { ops_member_id: req.cockpitUser?.id || null, ops_rolle: req.cockpitUser?.role || null, von, nach, grund: eingabe.grund },
+      });
+      if (logErr) {
+        console.error('[cockpit/praxen] ausnahme log failed:', logErr.code || logErr.message);
+        return res.status(503).json({ error: 'COCKPIT_ACCESS_LOG_FAILED' });
+      }
+
+      const q = eingabe.zuruecksetzen
+        ? supabase.from('praxis_ueberschreibung').delete().eq('owner_id', ownerId)
+        : supabase.from('praxis_ueberschreibung').upsert({ owner_id: ownerId, ...eingabe.zeile, gesetzt_von: req.cockpitUser?.id || null, gesetzt_am: new Date().toISOString() }, { onConflict: 'owner_id' });
+      const { error: wErr } = await q;
+      if (wErr) throw wErr;
+      return res.json({ ok: true, von, nach });
+    } catch (err) {
+      console.error('[cockpit/praxen] ausnahme failed:', err?.code || err?.message);
+      return res.status(500).json({ error: 'COCKPIT_PRAXEN_AUSNAHME_FAILED' });
     }
   });
 

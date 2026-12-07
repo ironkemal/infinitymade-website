@@ -65,3 +65,23 @@ test('neuerBehandlerBlockiert: ohne_neue und nur_lesen sperren neue Konten, auch
   assert.equal(neuerBehandlerBlockiert({ zeile: { max_behandler: 5, modus: 'ohne_neue' }, anzahl: 1 })?.code, 'LIZENZ_GESPERRT');
   assert.equal(neuerBehandlerBlockiert({ zeile: { max_behandler: 5, modus: 'nur_lesen' }, anzahl: 1 })?.code, 'LIZENZ_GESPERRT');
 });
+
+test('SaaS: Betreiber-Ausnahme hebt Mitarbeitergrenze und gibt Standorte frei', () => {
+  const basis = { istKutu: false, plan: 'starter', planStatus: 'active' };
+  assert.equal(entitlementsFuer({ ...basis, ueberschreibung: { max_mitarbeiter: 5 } }).max_mitarbeiter, 5);
+  assert.equal(entitlementsFuer({ ...basis, ueberschreibung: { max_mitarbeiter: 5 } }).ausnahme, true);
+  assert.equal(entitlementsFuer({ ...basis, ueberschreibung: { mitarbeiter_unbegrenzt: true } }).max_mitarbeiter, null);
+  assert.equal(entitlementsFuer({ ...basis, ueberschreibung: { mehrere_standorte: true } }).mehrere_standorte, true);
+  assert.equal(entitlementsFuer({ ...basis, ueberschreibung: { mehrere_standorte: true } }).max_mitarbeiter, 2);
+  const ohne = entitlementsFuer({ ...basis, ueberschreibung: null });
+  assert.equal(ohne.ausnahme, false);
+  assert.equal(ohne.max_mitarbeiter, 2);
+  assert.equal(entitlementsFuer({ ...basis, ueberschreibung: { max_mitarbeiter: -3 } }).max_mitarbeiter, 2);
+});
+
+test('Box: Betreiber-Ausnahme wird ignoriert', () => {
+  const e = entitlementsFuer({ istKutu: true, lizenz: { paket: 'praxis', max_behandler: 3 }, ueberschreibung: { max_mitarbeiter: 99, mehrere_standorte: true } });
+  assert.equal(e.max_behandler, 3);
+  assert.equal(e.mehrere_standorte, false);
+  assert.equal(e.ausnahme, undefined);
+});

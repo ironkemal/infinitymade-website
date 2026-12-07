@@ -18,8 +18,10 @@ test('praxen ist in Rollen, Titeln, Gruppe, Modulliste, Navigation und View eing
 });
 
 test('praxen.js schreibt nur über /plan und nur als founder', () => {
-  assert.doesNotMatch(praxen, /method:\s*['"](PUT|PATCH|DELETE)/);
+  assert.doesNotMatch(praxen, /method:\s*['"](PATCH|DELETE)/);
   assert.equal((praxen.match(/method:\s*'POST'/g) || []).length, 1);
+  assert.equal((praxen.match(/method:\s*'PUT'/g) || []).length, 1);
+  assert.match(praxen, /\/ausnahme`, \{ method: 'PUT'/);
   assert.match(praxen, /\/plan`, \{ method: 'POST'/);
   assert.match(praxen, /myRole\(\) === 'founder'/);
   assert.match(praxen, /myRole\(\) !== 'founder'\) return/);
@@ -28,7 +30,7 @@ test('praxen.js schreibt nur über /plan und nur als founder', () => {
 
 test('Cache-Version: app.js importiert i18n-ext und praxen mit gleicher, neuer Version', () => {
   assert.match(app, /i18n-ext\.js\?v=20261207b/);
-  assert.match(app, /praxen\.js\?v=20261207c/);
+  assert.match(app, /praxen\.js\?v=20261207d/);
 });
 
 test('admin: praxis_detail nur lesend, protokolliert zuerst, ohne Rohwerte sensibler Spalten', () => {

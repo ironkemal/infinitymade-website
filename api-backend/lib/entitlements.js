@@ -32,6 +32,14 @@ const STANDORT_STATUS = new Set(['trial', 'active', 'past_due']);
  */
 
 /**
+ * Betreiber-Ausnahme je SaaS-Praxis (Tabelle praxis_ueberschreibung, Migration 0152).
+ * @typedef {object} Ueberschreibung
+ * @property {number|null} [max_mitarbeiter]       null/fehlt = Plan-Grenze
+ * @property {boolean} [mitarbeiter_unbegrenzt]    true = keine Mitarbeitergrenze
+ * @property {boolean} [mehrere_standorte]         true = Standorte freigegeben
+ */
+
+/**
  * @typedef {object} Entitlements
  * @property {'plan'|'ohne_lizenz'|'lizenz'} quelle
  * @property {string} paket
@@ -40,6 +48,7 @@ const STANDORT_STATUS = new Set(['trial', 'active', 'past_due']);
  * @property {number|null} max_behandler     Behandlergrenze inkl. Inhaber:in (Box-Lizenz); null = keine
  * @property {number|null} max_standorte     null = unbegrenzt
  * @property {boolean} mehrere_standorte
+ * @property {boolean} [ausnahme]   true = Betreiber-Ausnahme wirkt (nur SaaS)
  */
 
 /**
@@ -48,9 +57,10 @@ const STANDORT_STATUS = new Set(['trial', 'active', 'past_due']);
  * @param {string} [p.plan]         profiles.plan der Praxis (Inhaber:in)
  * @param {string} [p.planStatus]   profiles.plan_status der Praxis
  * @param {Lizenz|null} [p.lizenz]  verifizierte Lizenz (nur Box)
+ * @param {Ueberschreibung|null} [p.ueberschreibung]  Betreiber-Ausnahme (nur SaaS, Box ignoriert sie)
  * @returns {Entitlements}
  */
-export function entitlementsFuer({ istKutu, plan, planStatus, lizenz = null }) {
+export function entitlementsFuer({ istKutu, plan, planStatus, lizenz = null, ueberschreibung = null }) {
   if (istKutu) {
     if (!lizenz) {
       // Noch kein Lizenzpruefer: nichts sperren (Pilot-Boxen bleiben arbeitsfaehig).
@@ -77,7 +87,15 @@ export function entitlementsFuer({ istKutu, plan, planStatus, lizenz = null }) {
   }
 
   const p = String(plan || 'starter').toLowerCase();
-  const limit = /** @type {Record<string, number>} */ (SAAS_MITARBEITER_LIMITS)[p] ?? SAAS_MITARBEITER_LIMITS.starter;
+  let limit = /** @type {Record<string, number>} */ (SAAS_MITARBEITER_LIMITS)[p] ?? SAAS_MITARBEITER_LIMITS.starter;
+  let ausnahme = false;
+  if (ueberschreibung) {
+    if (ueberschreibung.mitarbeiter_unbegrenzt === true) { limit = Infinity; ausnahme = true; }
+    else if (Number.isInteger(ueberschreibung.max_mitarbeiter) && /** @type {number} */ (ueberschreibung.max_mitarbeiter) >= 0) {
+      limit = /** @type {number} */ (ueberschreibung.max_mitarbeiter); ausnahme = true;
+    }
+  }
+  const standortFrei = ueberschreibung?.mehrere_standorte === true;
   return {
     quelle: 'plan',
     paket: p,
@@ -85,7 +103,8 @@ export function entitlementsFuer({ istKutu, plan, planStatus, lizenz = null }) {
     max_mitarbeiter: Number.isFinite(limit) ? limit : null,
     max_behandler: null,
     max_standorte: null,
-    mehrere_standorte: MEHRERE_STANDORTE_PLAENE.has(p) && STANDORT_STATUS.has(String(planStatus || '')),
+    mehrere_standorte: standortFrei || (MEHRERE_STANDORTE_PLAENE.has(p) && STANDORT_STATUS.has(String(planStatus || ''))),
+    ausnahme: ausnahme || standortFrei,
   };
 }
 

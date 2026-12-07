@@ -25,6 +25,8 @@ const DE = {
   'prx.edit.grund': 'Grund (Pflicht, wird protokolliert, keine Patientendaten)', 'prx.edit.stripe': 'Diese Praxis hat ein Stripe-Abo. Stripe kann die Änderung beim nächsten Ereignis überschreiben. Ich weiß das.',
   'prx.edit.warn': 'Achtung: "canceled" und "past_due" können den Zugang der Praxis einschränken.', 'prx.edit.save': 'Speichern',
   'prx.edit.ok': 'Gespeichert: {plan} / {status}', 'prx.edit.err': 'Nicht gespeichert ({reason})',
+  'prx.ex': 'Ausnahme', 'prx.ex.title': 'Ausnahme: {name}', 'prx.ex.max': 'Mitarbeitergrenze (leer = Plan)', 'prx.ex.unl': 'Mitarbeiter unbegrenzt', 'prx.ex.sites': 'Mehrere Standorte freigeben',
+  'prx.ex.reset': 'Ausnahme entfernen (zurück zum Plan)', 'prx.ex.active': 'Ausnahme aktiv', 'prx.ex.none': 'keine', 'prx.ex.ok': 'Ausnahme gespeichert', 'prx.ex.removed': 'Ausnahme entfernt',
   'prx.fach.physiotherapie': 'Physiotherapie', 'prx.fach.ergotherapie': 'Ergotherapie', 'prx.fach.logopaedie': 'Logopädie', 'prx.fach.podologie': 'Podologie',
   'prx.fach.interdisziplinaer': 'Interdisziplinär', 'prx.fach.unbekannt': 'Unbekannt',
 };
@@ -42,6 +44,8 @@ const EN = {
   'prx.note': 'Bank, tax, KIM and credentials are never shown as values, only whether they are set.',
 };
 Object.assign(EN, {
+  'prx.ex': 'Exception', 'prx.ex.title': 'Exception: {name}', 'prx.ex.max': 'Staff limit (empty = plan)', 'prx.ex.unl': 'Unlimited staff', 'prx.ex.sites': 'Allow multiple sites',
+  'prx.ex.reset': 'Remove exception (back to plan)', 'prx.ex.active': 'Exception active', 'prx.ex.none': 'none', 'prx.ex.ok': 'Exception saved', 'prx.ex.removed': 'Exception removed',
   'prx.edit': 'Change plan', 'prx.edit.title': 'Change plan: {name}', 'prx.edit.plan': 'Plan', 'prx.edit.status': 'Status', 'prx.edit.trial': 'Trial until',
   'prx.edit.grund': 'Reason (required, logged, no patient data)', 'prx.edit.stripe': 'This practice has a Stripe subscription. Stripe may overwrite the change on its next event. I understand.',
   'prx.edit.warn': 'Note: "canceled" and "past_due" can restrict the practice\'s access.', 'prx.edit.save': 'Save',
@@ -87,7 +91,7 @@ function renderDetail() {
   return `
     <section class="ck-panel" id="prxDetail">
       <div class="ck-panel-head"><h3>${esc(d.name)} · ${esc(fachName(d.fachbereich))}${d.ort ? ` · ${esc(d.ort)}` : ''}</h3>
-        ${myRole() === 'founder' ? `<button class="btn" id="prxEdit">${esc(t('prx.edit'))}</button>` : ''}
+        ${myRole() === 'founder' ? `<button class="btn" id="prxEx">${esc(t('prx.ex'))}</button><button class="btn" id="prxEdit">${esc(t('prx.edit'))}</button>` : ''}
         <button class="btn btn-ghost" id="prxClose">${esc(t('prx.detail.close'))}</button></div>
       <div class="ck-two-col">
         <div>
@@ -100,6 +104,7 @@ function renderDetail() {
           ${kv([
             [t('prx.k.maxStaff'), g.max_mitarbeiter == null ? esc(t('prx.unlimited')) : esc(g.max_mitarbeiter)],
             [t('prx.k.staffUsed'), `${esc(g.mitarbeiter_genutzt)}${g.mitarbeiter_voll ? ` <span class="ck-badge sev-warn">${esc(t('prx.full'))}</span>` : ''}`],
+            [t('prx.ex.active'), g.ausnahme ? `<span class="ck-badge sev-warn">${esc(t('prx.yes'))}</span>` : esc(t('prx.ex.none'))],
             [t('prx.k.behandler'), esc(g.behandler_genutzt)], [t('prx.k.sitesUsed'), esc(g.standorte_genutzt)], [t('prx.k.multi'), jn(g.mehrere_standorte_erlaubt)],
           ])}
           <h4>${esc(t('prx.sec.konto'))}</h4>
@@ -160,6 +165,7 @@ function render() {
     tr.addEventListener('keydown', (e) => { if (e.key === 'Enter') open(); });
   });
   $('#prxEdit', root)?.addEventListener('click', () => openEdit());
+  $('#prxEx', root)?.addEventListener('click', () => openAusnahme());
   $('#prxClose', root)?.addEventListener('click', () => { state.openId = null; state.detail = null; render(); });
 }
 
@@ -205,6 +211,37 @@ function openEdit() {
       const upd = () => { wrap.hidden = st.value !== 'trial'; };
       st.addEventListener('change', upd); upd();
     },
+  });
+}
+
+function openAusnahme() {
+  const d = state.detail;
+  if (!d || myRole() !== 'founder') return;
+  const a = d.ausnahme || {};
+  openModal({
+    title: t('prx.ex.title', { name: d.name }),
+    bodyHTML: `<div style="display:grid;gap:10px">
+      <label>${esc(t('prx.ex.max'))} <input type="number" id="prxXMax" min="0" max="1000" value="${a.max_mitarbeiter ?? ''}"></label>
+      <label><input type="checkbox" id="prxXUnl"${a.mitarbeiter_unbegrenzt ? ' checked' : ''}> ${esc(t('prx.ex.unl'))}</label>
+      <label><input type="checkbox" id="prxXSites"${a.mehrere_standorte ? ' checked' : ''}> ${esc(t('prx.ex.sites'))}</label>
+      <label>${esc(t('prx.edit.grund'))} <textarea id="prxXGrund" rows="3" maxlength="300"></textarea></label>
+      ${d.ausnahme ? `<label><input type="checkbox" id="prxXReset"> ${esc(t('prx.ex.reset'))}</label>` : ''}</div>`,
+    actions: [
+      { label: t('common.cancel'), onClick: () => true },
+      { label: t('prx.edit.save'), kind: 'primary', onClick: async () => {
+        const reset = $('#prxXReset')?.checked === true;
+        const maxRaw = $('#prxXMax').value.trim();
+        const body = reset
+          ? { zuruecksetzen: true, grund: $('#prxXGrund').value.trim() }
+          : { max_mitarbeiter: maxRaw === '' ? null : Number(maxRaw), mitarbeiter_unbegrenzt: $('#prxXUnl').checked, mehrere_standorte: $('#prxXSites').checked, grund: $('#prxXGrund').value.trim() };
+        const res = await cockpitFetch(`/api/cockpit/praxen/${encodeURIComponent(state.openId)}/ausnahme`, { method: 'PUT', body });
+        if (!res.ok) { toast(t('prx.edit.err', { reason: res.reason || 'error' }), true); return false; }
+        toast(t(reset ? 'prx.ex.removed' : 'prx.ex.ok'));
+        await mountPraxen();
+        await openDetail(state.openId);
+        return true;
+      } },
+    ],
   });
 }
 

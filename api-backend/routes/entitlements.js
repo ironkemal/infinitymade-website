@@ -8,6 +8,7 @@ import rateLimit from 'express-rate-limit';
 import { requireAuth } from '../ai/auth.js';
 import { istKutu } from '../lib/dagitim.js';
 import { entitlementsFuer } from '../lib/entitlements.js';
+import { ladeUeberschreibung } from '../lib/praxis-ueberschreibung.js';
 
 /**
  * @param {object} o
@@ -37,7 +38,7 @@ export function createEntitlementsRouter({ supabase, auth = requireAuth, kutu = 
         .maybeSingle();
       if (oErr || !owner) return res.status(404).json({ error: 'Praxis nicht gefunden.' });
 
-      const ent = entitlementsFuer({ istKutu: kutu(), plan: owner.plan, planStatus: owner.plan_status, lizenz: lizenz() });
+      const ent = entitlementsFuer({ istKutu: kutu(), plan: owner.plan, planStatus: owner.plan_status, lizenz: lizenz(), ueberschreibung: kutu() ? null : await ladeUeberschreibung(supabase, tenantId) });
 
       const aktiv = () => supabase.from('profiles').select('id', { count: 'exact', head: true }).not('is_active', 'is', false);
       const [mit, beh, std] = await Promise.all([

@@ -15,6 +15,7 @@ import {
 } from './mitarbeiter-zugang-code.js';
 import { pruefePasswort } from '../lib/passwort-regel.js';
 import { entitlementsFuer, neuerBehandlerBlockiert } from '../lib/entitlements.js';
+import { ladeUeberschreibung } from '../lib/praxis-ueberschreibung.js';
 
 const router = express.Router();
 
@@ -116,7 +117,7 @@ router.post('/team/mitarbeiter', requireAuth, createEmployeeLimiter, async (req,
 
     // 3. Plan-Limit serverseitig prüfen
     // Eine Stelle fuer Paket/Grenzen: lib/entitlements.js (Box ohne Lizenz: keine Grenze, Lizenz folgt in Schritt 4).
-    const ent = entitlementsFuer({ istKutu: istKutu(), plan: callerProfile.plan, planStatus: callerProfile.plan_status });
+    const ent = entitlementsFuer({ istKutu: istKutu(), plan: callerProfile.plan, planStatus: callerProfile.plan_status, ueberschreibung: istKutu() ? null : await ladeUeberschreibung(supabase, ownerId) });
     const lim = ent.max_mitarbeiter ?? Infinity;
 
     const { count, error: countErr } = await supabase
@@ -770,7 +771,7 @@ router.post('/team/mitarbeiter/:id/reaktivieren', requireAuth, resetCodeLimiter,
     if (target.is_active !== false) return res.status(409).json({ error: 'Dieses Konto ist bereits aktiv.' });
 
     // SaaS-Mitarbeitergrenze wie beim Anlegen (Box: keine).
-    const ent = entitlementsFuer({ istKutu: istKutu(), plan: callerProfile.plan, planStatus: callerProfile.plan_status });
+    const ent = entitlementsFuer({ istKutu: istKutu(), plan: callerProfile.plan, planStatus: callerProfile.plan_status, ueberschreibung: istKutu() ? null : await ladeUeberschreibung(supabase, ownerId) });
     const lim = ent.max_mitarbeiter ?? Infinity;
     if (Number.isFinite(lim)) {
       const { count, error: cErr } = await supabase.from('profiles')

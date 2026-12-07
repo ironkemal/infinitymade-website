@@ -3,20 +3,20 @@
 -- PURPOSE: Catalog definitions for enums, domains, composites, sequences, tables, constraints, and views.
 --
 -- ENVIRONMENT:        saas
--- LAST MIGRATION:     20261206203800 0150_behandelt_von_trennung
--- EXPORTED AT:        2026-12-06T20:39:43.000Z
--- ERZEUGT AM:         2026-12-06
+-- LAST MIGRATION:     20261207175228 0152_praxis_ueberschreibung
+-- EXPORTED AT:        2026-12-07T17:53:13.000Z
+-- ERZEUGT AM:         2026-12-07
 -- POSTGRESQL VERSION: 17.6
 --
 -- COUNTS SUMMARY (SCOPE: schema-zaehler.js):
---   public_tables:       112
---   table_columns:       1628
+--   public_tables:       113
+--   table_columns:       1635
 --   view_columns:        37
 --   matview_columns:     0
 --   rls_policies:        200
 --   functions:           175
 --   triggers:            200
---   indexes:             387
+--   indexes:             388
 --   auth_triggers:       1
 --   publication_tables:  2
 --   extensions:          9
@@ -3175,6 +3175,31 @@ ALTER TABLE ONLY public.praxis_mailversand
 
 ALTER TABLE ONLY public.praxis_mailversand
   ADD CONSTRAINT praxis_mailversand_status_check CHECK (status = ANY (ARRAY['nicht_eingerichtet'::text, 'verbunden'::text, 'unterbrochen'::text]));
+
+CREATE TABLE public.praxis_ueberschreibung (
+  owner_id uuid NOT NULL,
+  max_mitarbeiter integer,
+  mitarbeiter_unbegrenzt boolean DEFAULT false NOT NULL,
+  mehrere_standorte boolean DEFAULT false NOT NULL,
+  notiz text,
+  gesetzt_von text,
+  gesetzt_am timestamp with time zone DEFAULT now() NOT NULL
+);
+--   FK owner_id -> profiles(id)
+ALTER TABLE ONLY public.praxis_ueberschreibung OWNER TO postgres;
+COMMENT ON TABLE public.praxis_ueberschreibung IS '0152: Betreiber-Ausnahmen je Praxis (Mitarbeitergrenze, Standort-Freigabe). Nur service_role; Aenderungen stehen in data_access_log.';
+
+ALTER TABLE ONLY public.praxis_ueberschreibung
+  ADD CONSTRAINT praxis_ueberschreibung_max_mitarbeiter_check CHECK (max_mitarbeiter IS NULL OR max_mitarbeiter >= 0 AND max_mitarbeiter <= 1000);
+
+ALTER TABLE ONLY public.praxis_ueberschreibung
+  ADD CONSTRAINT praxis_ueberschreibung_notiz_check CHECK (notiz IS NULL OR char_length(notiz) <= 300);
+
+ALTER TABLE ONLY public.praxis_ueberschreibung
+  ADD CONSTRAINT praxis_ueberschreibung_owner_id_fkey FOREIGN KEY (owner_id) REFERENCES profiles(id);
+
+ALTER TABLE ONLY public.praxis_ueberschreibung
+  ADD CONSTRAINT praxis_ueberschreibung_pkey PRIMARY KEY (owner_id);
 
 CREATE TABLE public.praxura_migrations (
   version text NOT NULL,

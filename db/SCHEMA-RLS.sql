@@ -3,20 +3,20 @@
 -- PURPOSE: Catalog definitions for RLS flags, policies, functions, procedures, triggers, indexes, and ACLs.
 --
 -- ENVIRONMENT:        saas
--- LAST MIGRATION:     20261206203800 0150_behandelt_von_trennung
--- EXPORTED AT:        2026-12-06T20:39:43.000Z
--- ERZEUGT AM:         2026-12-06
+-- LAST MIGRATION:     20261207175228 0152_praxis_ueberschreibung
+-- EXPORTED AT:        2026-12-07T17:53:13.000Z
+-- ERZEUGT AM:         2026-12-07
 -- POSTGRESQL VERSION: 17.6
 --
 -- COUNTS SUMMARY (SCOPE: schema-zaehler.js):
---   public_tables:       112
---   table_columns:       1628
+--   public_tables:       113
+--   table_columns:       1635
 --   view_columns:        37
 --   matview_columns:     0
 --   rls_policies:        200
 --   functions:           175
 --   triggers:            200
---   indexes:             387
+--   indexes:             388
 --   auth_triggers:       1
 --   publication_tables:  2
 --   extensions:          9
@@ -261,6 +261,8 @@ ALTER TABLE public.praxis_aufgaben ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.praxis_formulare ENABLE ROW LEVEL SECURITY;
 -- FORCE ROW LEVEL SECURITY: false
 ALTER TABLE public.praxis_mailversand ENABLE ROW LEVEL SECURITY;
+-- FORCE ROW LEVEL SECURITY: false
+ALTER TABLE public.praxis_ueberschreibung ENABLE ROW LEVEL SECURITY;
 -- FORCE ROW LEVEL SECURITY: false
 ALTER TABLE public.praxura_migrations ENABLE ROW LEVEL SECURITY;
 -- FORCE ROW LEVEL SECURITY: false
@@ -9622,6 +9624,9 @@ CREATE INDEX idx_praxis_formulare_owner ON praxis_formulare USING btree (owner_i
 -- Index praxis_mailversand_pkey ON public.praxis_mailversand is enforced by constraint
 -- DDL: CREATE UNIQUE INDEX praxis_mailversand_pkey ON praxis_mailversand USING btree (owner_id);
 
+-- Index praxis_ueberschreibung_pkey ON public.praxis_ueberschreibung is enforced by constraint
+-- DDL: CREATE UNIQUE INDEX praxis_ueberschreibung_pkey ON praxis_ueberschreibung USING btree (owner_id);
+
 -- Index praxura_migrations_pkey ON public.praxura_migrations is enforced by constraint
 -- DDL: CREATE UNIQUE INDEX praxura_migrations_pkey ON praxura_migrations USING btree (version);
 
@@ -18511,6 +18516,22 @@ CREATE INDEX idx_zuzahlung_korrekturen_verordnung ON zuzahlung_korrekturen USING
 -- ACL: type=TABLE schema=public object=praxis_mailversand column=- grantee=service_role privilege=INSERT grantor=postgres grantable=NO
 -- ACL: type=TABLE schema=public object=praxis_mailversand column=- grantee=service_role privilege=SELECT grantor=postgres grantable=NO
 -- ACL: type=TABLE schema=public object=praxis_mailversand column=- grantee=service_role privilege=UPDATE grantor=postgres grantable=NO
+-- ACL: type=TABLE schema=public object=praxis_ueberschreibung column=- grantee=postgres privilege=DELETE grantor=postgres grantable=NO
+-- ACL: type=TABLE schema=public object=praxis_ueberschreibung column=- grantee=postgres privilege=INSERT grantor=postgres grantable=NO
+-- ACL: type=TABLE schema=public object=praxis_ueberschreibung column=- grantee=postgres privilege=MAINTAIN grantor=postgres grantable=NO
+-- ACL: type=TABLE schema=public object=praxis_ueberschreibung column=- grantee=postgres privilege=REFERENCES grantor=postgres grantable=NO
+-- ACL: type=TABLE schema=public object=praxis_ueberschreibung column=- grantee=postgres privilege=SELECT grantor=postgres grantable=NO
+-- ACL: type=TABLE schema=public object=praxis_ueberschreibung column=- grantee=postgres privilege=TRIGGER grantor=postgres grantable=NO
+-- ACL: type=TABLE schema=public object=praxis_ueberschreibung column=- grantee=postgres privilege=TRUNCATE grantor=postgres grantable=NO
+-- ACL: type=TABLE schema=public object=praxis_ueberschreibung column=- grantee=postgres privilege=UPDATE grantor=postgres grantable=NO
+-- ACL: type=TABLE schema=public object=praxis_ueberschreibung column=- grantee=service_role privilege=DELETE grantor=postgres grantable=NO
+-- ACL: type=TABLE schema=public object=praxis_ueberschreibung column=- grantee=service_role privilege=INSERT grantor=postgres grantable=NO
+-- ACL: type=TABLE schema=public object=praxis_ueberschreibung column=- grantee=service_role privilege=MAINTAIN grantor=postgres grantable=NO
+-- ACL: type=TABLE schema=public object=praxis_ueberschreibung column=- grantee=service_role privilege=REFERENCES grantor=postgres grantable=NO
+-- ACL: type=TABLE schema=public object=praxis_ueberschreibung column=- grantee=service_role privilege=SELECT grantor=postgres grantable=NO
+-- ACL: type=TABLE schema=public object=praxis_ueberschreibung column=- grantee=service_role privilege=TRIGGER grantor=postgres grantable=NO
+-- ACL: type=TABLE schema=public object=praxis_ueberschreibung column=- grantee=service_role privilege=TRUNCATE grantor=postgres grantable=NO
+-- ACL: type=TABLE schema=public object=praxis_ueberschreibung column=- grantee=service_role privilege=UPDATE grantor=postgres grantable=NO
 -- ACL: type=TABLE schema=public object=praxura_migrations column=- grantee=postgres privilege=DELETE grantor=postgres grantable=NO
 -- ACL: type=TABLE schema=public object=praxura_migrations column=- grantee=postgres privilege=INSERT grantor=postgres grantable=NO
 -- ACL: type=TABLE schema=public object=praxura_migrations column=- grantee=postgres privilege=MAINTAIN grantor=postgres grantable=NO
@@ -19620,6 +19641,8 @@ CREATE INDEX idx_zuzahlung_korrekturen_verordnung ON zuzahlung_korrekturen USING
 -- ACL: type=TYPE schema=public object=_praxis_formulare column=- grantee=PUBLIC privilege=USAGE grantor=postgres grantable=NO
 -- ACL: type=TYPE schema=public object=_praxis_mailversand column=- grantee=postgres privilege=USAGE grantor=postgres grantable=NO
 -- ACL: type=TYPE schema=public object=_praxis_mailversand column=- grantee=PUBLIC privilege=USAGE grantor=postgres grantable=NO
+-- ACL: type=TYPE schema=public object=_praxis_ueberschreibung column=- grantee=postgres privilege=USAGE grantor=postgres grantable=NO
+-- ACL: type=TYPE schema=public object=_praxis_ueberschreibung column=- grantee=PUBLIC privilege=USAGE grantor=postgres grantable=NO
 -- ACL: type=TYPE schema=public object=_praxura_migrations column=- grantee=postgres privilege=USAGE grantor=postgres grantable=NO
 -- ACL: type=TYPE schema=public object=_praxura_migrations column=- grantee=PUBLIC privilege=USAGE grantor=postgres grantable=NO
 -- ACL: type=TYPE schema=public object=_praxura_setup column=- grantee=postgres privilege=USAGE grantor=postgres grantable=NO
@@ -19886,6 +19909,8 @@ CREATE INDEX idx_zuzahlung_korrekturen_verordnung ON zuzahlung_korrekturen USING
 -- ACL: type=TYPE schema=public object=praxis_formulare column=- grantee=PUBLIC privilege=USAGE grantor=postgres grantable=NO
 -- ACL: type=TYPE schema=public object=praxis_mailversand column=- grantee=postgres privilege=USAGE grantor=postgres grantable=NO
 -- ACL: type=TYPE schema=public object=praxis_mailversand column=- grantee=PUBLIC privilege=USAGE grantor=postgres grantable=NO
+-- ACL: type=TYPE schema=public object=praxis_ueberschreibung column=- grantee=postgres privilege=USAGE grantor=postgres grantable=NO
+-- ACL: type=TYPE schema=public object=praxis_ueberschreibung column=- grantee=PUBLIC privilege=USAGE grantor=postgres grantable=NO
 -- ACL: type=TYPE schema=public object=praxura_migrations column=- grantee=postgres privilege=USAGE grantor=postgres grantable=NO
 -- ACL: type=TYPE schema=public object=praxura_migrations column=- grantee=PUBLIC privilege=USAGE grantor=postgres grantable=NO
 -- ACL: type=TYPE schema=public object=praxura_setup column=- grantee=postgres privilege=USAGE grantor=postgres grantable=NO

@@ -45,6 +45,7 @@ echo "=== NEW (0112-0115)"
 run_t 0112_prescriptions_entlassmanagement.test.sql
 run_t 0114_zaa_import_idempotenz.test.sql
 run_t 0115_physio_storage_direktzugriff.test.sql
+run_t 0152_praxis_ueberschreibung.test.sql
 run_t physio-publikation-v1.test.sql
 run_t physio-publikation-v1.test.sql -v physio_keep_fixture=1 -v physio_concurrency=1
 set -e
