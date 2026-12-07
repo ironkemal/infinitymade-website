@@ -3,7 +3,7 @@
 > Üretim: 2026-12-07 · `node tools/funktionskarte.mjs`
 > **Elle düzenleme.** Script üretir; fonksiyon eklendiğinde "harita güncelle" ile tazelenir.
 
-**6817 fonksiyon** (6686 JS · 104 bash · 27 ps1) · 841 dosya · 43 sidebar modülü
+**6818 fonksiyon** (6687 JS · 104 bash · 27 ps1) · 841 dosya · 43 sidebar modülü
 
 ## Kopya adayları — aynı tabloya yazan, birbirini çağırmayan fonksiyonlar
 
@@ -680,7 +680,7 @@ Bu bir kopya listesi değil, bir isim çakışması listesi — aynı isim farkl
 - `init` — attendance.js:275 · booking-request.js:1611 · booking.js:68 · cookie-consent.js:210 · dashboard.js:13641 · onboarding.js:78 · setup.js:197
 - `laden` — module/kopf-dokumente.js:55 · module/mailversand.js:193 · module/mein-urlaub.js:6 · module/plz.js:40 · module/start-aufgaben.js:351 · module/startseite-handlungsbedarf-karte.js:44 · sosyal/yayinci/yayinci.mjs:265
 - `pruefen` — api-backend/merkez-istemci/lizenz.js:285 · module/anfrage-pruefung.js:71 · module/kvnr.js:111 · module/planung-bruecke.js:36 · module/plz.js:140 · module/termin-konflikte.js:20 · tools/kostentraeger-annahmestellen-laden.mjs:148
-- `schluessel` — api-backend/billing/kostentraeger/lade-plan.js:358 · api-backend/routes/sondertag-mitteilung.js:162 · module/startseite-handlungsbedarf-karte.js:10 · sosyal/yayinci/yayinci.mjs:76 · tools/hero-clip/tts.mjs:41 · tools/redesign-geometrie.mjs:82 · tools/redesign-smoke.mjs:128
+- `schluessel` — api-backend/billing/kostentraeger/lade-plan.js:386 · api-backend/routes/sondertag-mitteilung.js:162 · module/startseite-handlungsbedarf-karte.js:10 · sosyal/yayinci/yayinci.mjs:76 · tools/hero-clip/tts.mjs:41 · tools/redesign-geometrie.mjs:82 · tools/redesign-smoke.mjs:128
 - `tick` — api-backend/dsgvo/fristen.js:171 · api-backend/lib/terminerinnerung-job.js:220 · api-backend/merkez-istemci/ip-abgleich.js:290 · api-backend/merkez-istemci/lizenz.js:393 · api-backend/server.js:3888 · dashboard.js:12135 · sosyal/yayinci/yayinci.mjs:223
 
 ## Shell (onprem/)

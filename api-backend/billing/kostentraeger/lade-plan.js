@@ -282,21 +282,48 @@ export function planKostentraeger({ dbZeilen, aktiv, kommend, stichtag }) {
   };
   let namensabweichungen = 0;
 
+  // Vorab-Enddaten aus kommenden Ausgaben: je Kassenart ersetzt eine kommende Datei
+  // NUR ihre eigene Kassenart; andere Kassenarten bleiben mit ihrer aktiven Datei drin.
+  // So schließt ein historisches Enddatum in AO Q1/2027 (z. B. 661400051) KEINE IK,
+  // die in BK/IK/EK weiter offen ist — und ein zweiter Lauf bleibt idempotent (kein
+  // Flip-Flop zwischen aktiv valid_to=null und kommend valid_to=2026-12-31).
+  /** @type {Map<string, { bis: string, datei: string }>} */
+  const vorabEndeByIk = new Map();
+  if (kommend.length) {
+    const kommendByArt = new Map(kommend.map(e => [e.ausgabe.datei.slice(0, 2), e]));
+    const kommendDateien = new Set(kommend.map(e => e.ausgabe.datei));
+    const neuesteDateien = [
+      ...aktiv.filter(e => !kommendByArt.has(e.ausgabe.datei.slice(0, 2))),
+      ...kommend,
+    ];
+    for (const [ik, { ausgabe, r }] of besteJeIk(neuesteDateien)) {
+      const bis = vdtZuIso(r.valid_to);
+      if (bis && kommendDateien.has(ausgabe.datei)) {
+        vorabEndeByIk.set(ik, { bis, datei: ausgabe.datei });
+      }
+    }
+  }
+
   const dfuByIk = besteDfuEmailJeIk(aktiv, stichtag);
   const aktivIk = new Set();
   for (const [ik, { ausgabe, r }] of besteJeIk(aktiv)) {
     {
       aktivIk.add(ik);
+      const vorab = vorabEndeByIk.get(ik);
       const soll = kostentraegerZeile(r, ausgabe, dfuByIk.get(ik) ?? null);
       const ist = db.get(r.ik);
-      if (!ist) { inserts.push(soll); continue; }
+      if (!ist) {
+        inserts.push(vorab ? { ...soll, valid_to: vorab.bis } : soll);
+        continue;
+      }
       if (ist.datensatz_status !== 'echt') continue; // Mock-Zeilen nicht anfassen
       if (ist.name !== soll.name) namensabweichungen++; // nur zählen — Name wird nicht überschrieben
       /** @type {Record<string, unknown>} */
       const p = {};
       if ((ist.abrechnender_kt_ik ?? null) !== soll.abrechnender_kt_ik) p.abrechnender_kt_ik = soll.abrechnender_kt_ik;
       if (Boolean(ist.ist_abrechnender_kt) !== soll.ist_abrechnender_kt) p.ist_abrechnender_kt = soll.ist_abrechnender_kt;
-      if ((ist.valid_to ?? null) !== soll.valid_to) p.valid_to = soll.valid_to;
+      const zielValidTo = vorab ? vorab.bis : soll.valid_to;
+      if ((ist.valid_to ?? null) !== zielValidTo) p.valid_to = zielValidTo;
       if ((ist.dfu_email ?? null) !== soll.dfu_email) p.dfu_email = soll.dfu_email;
       // Name, Kurzname und valid_from bestehender Zeilen werden NICHT überschrieben:
       // dieselbe IK steht teils in mehreren Dateien (siehe besteJeIk), Umbenennungen
@@ -305,20 +332,21 @@ export function planKostentraeger({ dbZeilen, aktiv, kommend, stichtag }) {
       // quelle_stand hängt an der Datei: nur mitziehen, wenn die Datei wechselt
       // (Altbestand trägt teils Erstelldatum statt gültig-ab — kein Rauschen erzeugen).
       if (ist.quelle !== soll.quelle) { p.quelle = soll.quelle; p.quelle_stand = soll.quelle_stand; }
-      if (Object.keys(p).length) patch(r.ik, p, 'aktualisiert');
+      if (Object.keys(p).length) {
+        const grund = vorab && 'valid_to' in p && Object.keys(p).length === 1
+          ? `Enddatum ${vorab.bis} aus ${vorab.datei}`
+          : (vorab && 'valid_to' in p ? `aktualisiert; Enddatum ${vorab.bis} aus ${vorab.datei}` : 'aktualisiert');
+        patch(r.ik, p, grund);
+      }
     }
   }
 
-  // Enddaten VORAB aus der kommenden Ausgabe (datumsgesteuert, heute wirkungslos).
-  const kommendIk = new Set();
-  for (const [ik, { ausgabe, r }] of besteJeIk(kommend)) {
-    {
-      kommendIk.add(ik);
-      const ist = db.get(ik);
-      const bis = vdtZuIso(r.valid_to);
-      if (ist && ist.datensatz_status === 'echt' && bis && (ist.valid_to ?? null) !== bis) {
-        patch(r.ik, { valid_to: bis }, `Enddatum ${bis} aus ${ausgabe.datei}`);
-      }
+  // Enddaten VORAB auch für IKs, die nur in kommend (nicht in aktiv) vorkommen.
+  for (const [ik, vorab] of vorabEndeByIk) {
+    if (aktivIk.has(ik)) continue;
+    const ist = db.get(ik);
+    if (ist && ist.datensatz_status === 'echt' && (ist.valid_to ?? null) !== vorab.bis) {
+      patch(ik, { valid_to: vorab.bis }, `Enddatum ${vorab.bis} aus ${vorab.datei}`);
     }
   }
   // Wegfall: IK steht in der (aktiven oder kommenden) Ausgabe ihrer Kassenart nicht mehr.

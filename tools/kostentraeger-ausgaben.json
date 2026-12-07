@@ -24,6 +24,11 @@
       "gueltigAb": "2026-11-01",
       "not": "Nachlieferung Q4/2026 (19.11.2026, byte-exakt, ISO-8859-1; +4 VKG+09 Papierannahmestellen-Zeilen für 108018007 → 661400222 Codes 71/72/73/74). Gleiches Datum wie KE2 → höherer Dateiname gewinnt."
     },
+    {
+      "datei": "AO05Q127_KE0.txt",
+      "gueltigAb": "2027-01-01",
+      "not": "Q1/2027 Grundlieferung AOK (07.12.2026, byte-exakt, ISO-8859-1, gemeldet vom RSS-Wächter O-138; 106198626 kubus IT DAV valid_to 2026-12-31, -52 VKG-02-Zeilen dorthin ab 01.01.2027, 0 Auffälligkeiten)."
+    },
     { "datei": "EK05Q426_KE3.txt", "gueltigAb": "2026-12-01" },
     {
       "datei": "BN050526_KE0.txt",

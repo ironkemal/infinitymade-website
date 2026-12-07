@@ -212,3 +212,44 @@ test('planKostentraeger: pflegt dfu_email bei Insert und Patch und bleibt bei Gl
   assert.equal(p.inserts[0].dfu_email, 'neu@das.de');
   assert.deepEqual(p.patches, [{ ik: '109905003', patch: { dfu_email: 'le@bitmarck-daten.de' }, grund: 'aktualisiert' }]);
 });
+
+test('kommend: Enddatum in einzelner Kassenart schliesst keine IK die in anderer Kassenart offen ist (661400051) und bleibt idempotent (106198626)', () => {
+  const aoAktiv = {
+    ausgabe: { datei: 'AO05Q426_KE3.txt', gueltigAb: '2026-11-01' },
+    records: [
+      rec('106198626', { valid_to: null }),
+      rec('661400051', { valid_to: '20260726' }),
+    ],
+  };
+  const bkAktiv = {
+    ausgabe: { datei: 'BK05Q426_KE0.txt', gueltigAb: '2026-10-01' },
+    records: [
+      rec('661400051', { valid_to: null }),
+    ],
+  };
+  const aoKommend = {
+    ausgabe: { datei: 'AO05Q127_KE0.txt', gueltigAb: '2027-01-01' },
+    records: [
+      rec('106198626', { valid_to: '20261231' }),
+      rec('661400051', { valid_to: '20260726' }),
+    ],
+  };
+  const db1 = [
+    dbz('106198626', { quelle: 'AO05Q426_KE3.txt', quelle_stand: '2026-11-01', valid_to: null }),
+    dbz('661400051', { quelle: 'BK05Q426_KE0.txt', quelle_stand: '2026-10-01', valid_to: null }),
+  ];
+
+  // Lauf 1: 106198626 bekommt Vorab-Enddatum 2026-12-31, 661400051 bleibt offen (BK aktiv)
+  const p1 = planKostentraeger({ dbZeilen: db1, aktiv: [aoAktiv, bkAktiv], kommend: [aoKommend], stichtag: '2026-12-07' });
+  assert.deepEqual(p1.patches.map(x => ({ ik: x.ik, patch: x.patch })), [
+    { ik: '106198626', patch: { valid_to: '2026-12-31' } },
+  ]);
+
+  // Lauf 2 (idempotent): 106198626 trägt schon 2026-12-31 -> 0 Patches (kein Flip-Flop zurück auf null)
+  const db2 = [
+    dbz('106198626', { quelle: 'AO05Q426_KE3.txt', quelle_stand: '2026-11-01', valid_to: '2026-12-31' }),
+    dbz('661400051', { quelle: 'BK05Q426_KE0.txt', quelle_stand: '2026-10-01', valid_to: null }),
+  ];
+  const p2 = planKostentraeger({ dbZeilen: db2, aktiv: [aoAktiv, bkAktiv], kommend: [aoKommend], stichtag: '2026-12-07' });
+  assert.deepEqual(p2.patches, []);
+});

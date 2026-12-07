@@ -1,7 +1,7 @@
 {
  "erzeugt": "2026-12-07",
  "dateien": 841,
- "funktionen": 6817,
+ "funktionen": 6818,
  "module": [
   "abrechnung",
   "anamnese",
@@ -31382,8 +31382,8 @@
    "lang": "js",
    "file": "api-backend/billing/kostentraeger/lade-plan.js",
    "start": 266,
-   "end": 350,
-   "lines": 85,
+   "end": 378,
+   "lines": 113,
    "spiegelHinweis": null,
    "tables": [],
    "rpcs": [],
@@ -31539,8 +31539,8 @@
    "kind": "arrow",
    "lang": "js",
    "file": "api-backend/billing/kostentraeger/lade-plan.js",
-   "start": 358,
-   "end": 362,
+   "start": 386,
+   "end": 390,
    "lines": 5,
    "spiegelHinweis": null,
    "tables": [],
@@ -31620,8 +31620,8 @@
    "kind": "function",
    "lang": "js",
    "file": "api-backend/billing/kostentraeger/lade-plan.js",
-   "start": 364,
-   "end": 399,
+   "start": 392,
+   "end": 427,
    "lines": 36,
    "spiegelHinweis": null,
    "tables": [],
@@ -31695,8 +31695,8 @@
    "kind": "function",
    "lang": "js",
    "file": "api-backend/billing/kostentraeger/lade-plan.js",
-   "start": 423,
-   "end": 462,
+   "start": 451,
+   "end": 490,
    "lines": 40,
    "spiegelHinweis": null,
    "tables": [],
@@ -31771,8 +31771,8 @@
    "kind": "arrow",
    "lang": "js",
    "file": "api-backend/billing/kostentraeger/lade-plan.js",
-   "start": 437,
-   "end": 437,
+   "start": 465,
+   "end": 465,
    "lines": 1,
    "spiegelHinweis": null,
    "tables": [],
@@ -444331,7 +444331,7 @@
   {
    "name": "schluessel",
    "orte": [
-    "api-backend/billing/kostentraeger/lade-plan.js:358",
+    "api-backend/billing/kostentraeger/lade-plan.js:386",
     "api-backend/routes/sondertag-mitteilung.js:162",
     "module/startseite-handlungsbedarf-karte.js:10",
     "sosyal/yayinci/yayinci.mjs:76",
@@ -447489,7 +447489,7 @@
   {
    "name": "sollZeilen",
    "orte": [
-    "api-backend/billing/kostentraeger/lade-plan.js:364",
+    "api-backend/billing/kostentraeger/lade-plan.js:392",
     "module/standort-plan.js:268"
    ],
    "aynalar": []

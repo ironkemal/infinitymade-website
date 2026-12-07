@@ -182,10 +182,11 @@ test('kostentraeger-kutu-seed entegrasyon testleri', {
     });
 
     await t.test('(d) güncel tam zincir (0135 + AO05Q426_KE3 + EK05Q426_KE3): 37/37 dfu_email, Podologie VKG 09 ve aktif updated_at trigger uyumu', async () => {
-      await kur(query, { dropSchema: true });
+      // Stand 0132 + 0135 (ohne spätere Seeds >= 0133), damit der Übergang dauerhaft testbar bleibt
+      await kur(query, { haricDosyalar: seedsAb(133), dropSchema: true });
       const vorher = await dokum(query);
       const ausgaben = ladeAusgaben();
-      const stichtag = '2026-12-06';
+      const stichtag = '2026-12-07';
 
       await synchronisiere({
         db: sqlClient(query),
@@ -231,7 +232,7 @@ test('kostentraeger-kutu-seed entegrasyon testleri', {
 
       const dogrulaSonuc = await dogrula(query, metin, {
         nachher,
-        kurFn: async (q) => kur(q, { dropSchema: true }),
+        kurFn: async (q) => kur(q, { haricDosyalar: seedsAb(133), dropSchema: true }),
       });
       assert.equal(dogrulaSonuc.ok, true);
 
@@ -258,6 +259,26 @@ test('kostentraeger-kutu-seed entegrasyon testleri', {
       });
       const nachZweitem = await dokum(query);
       assert.equal(berechneStats(vorZweitem, nachZweitem, stichtag).degisiklik, false);
+    });
+
+    await t.test('(e) volle Seed-Kette (inkl. aktuellem Box-Seed) ist am Stichtag 2026-12-07 ruhig (degisiklik: false)', async () => {
+      await kur(query, { dropSchema: true });
+      const vorher = await dokum(query);
+      const ausgaben = ladeAusgaben();
+      const stichtag = '2026-12-07';
+      await synchronisiere({
+        db: sqlClient(query),
+        stichtag,
+        heute: stichtag,
+        write: true,
+        ausgaben,
+        log: () => {},
+      });
+      const nachher = await dokum(query);
+      assert.equal(berechneStats(vorher, nachher, stichtag).degisiklik, false);
+      assert.equal(nachher.kostentraeger.filter(r => r.dfu_email).length, 37);
+      const kubus = nachher.kostentraeger.find(r => r.ik === '106198626');
+      assert.equal(kubus?.valid_to, '2026-12-31', 'AO05Q127_KE0 Enddatum 2026-12-31 vorab gesetzt');
     });
   } finally {
     await client.end();
