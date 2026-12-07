@@ -3,7 +3,7 @@
 > Üretim: 2026-12-07 · `node tools/funktionskarte.mjs`
 > **Elle düzenleme.** Script üretir; fonksiyon eklendiğinde "harita güncelle" ile tazelenir.
 
-**6818 fonksiyon** (6687 JS · 104 bash · 27 ps1) · 841 dosya · 43 sidebar modülü
+**6824 fonksiyon** (6693 JS · 104 bash · 27 ps1) · 842 dosya · 43 sidebar modülü
 
 ## Kopya adayları — aynı tabloya yazan, birbirini çağırmayan fonksiyonlar
 
@@ -438,6 +438,17 @@ Bu bir suçlama listesi değil, **inceleme kuyruğu**. Projede bilinçli katmanl
 **Yol 3 — `editAerzte()`** · Ekran: _UI yolu çözülemedi_
 - `editAerzte()` — [dashboard.js:12687](dashboard.js#L12687-L12732) · 46 satır · aerzte:update
 
+### `data_access_log` — 3 bağımsız yazma yolu
+
+**Yol 1 — `logAccess()`** · Ekran: _UI yolu çözülemedi_
+- `logAccess()` — [api-backend/_lib/access-log.js:109](api-backend/_lib/access-log.js#L109-L131) · 23 satır · data_access_log:insert
+
+**Yol 2 — `createAusfallMeldenRouter()`** · Ekran: _UI yolu çözülemedi_
+- `createAusfallMeldenRouter()` — [api-backend/routes/ausfall-melden.js:103](api-backend/routes/ausfall-melden.js#L103-L466) · 364 satır · data_access_log:insert
+
+**Yol 3 — `createCockpitPraxenRouter()`** · Ekran: _UI yolu çözülemedi_
+- `createCockpitPraxenRouter()` — [api-backend/routes/cockpit-praxen.js:134](api-backend/routes/cockpit-praxen.js#L134-L246) · 113 satır · data_access_log:insert
+
 ### `employee_services` — 3 bağımsız yazma yolu
 
 **Yol 1 — `kontoLoeschenIntern()`** · Ekran: _UI yolu çözülemedi_
@@ -519,14 +530,6 @@ Bu bir suçlama listesi değil, **inceleme kuyruğu**. Projede bilinçli katmanl
 
 **Yol 2 — `feiertageKnopf()`** · Ekran: ortak yardımcı — 38 modülden çağrılıyor
 - `feiertageKnopf()` — [module/feiertage-knopf.js:39](module/feiertage-knopf.js#L39-L102) · 64 satır · custom_days:upsert
-
-### `data_access_log` — 2 bağımsız yazma yolu
-
-**Yol 1 — `logAccess()`** · Ekran: _UI yolu çözülemedi_
-- `logAccess()` — [api-backend/_lib/access-log.js:109](api-backend/_lib/access-log.js#L109-L131) · 23 satır · data_access_log:insert
-
-**Yol 2 — `createAusfallMeldenRouter()`** · Ekran: _UI yolu çözülemedi_
-- `createAusfallMeldenRouter()` — [api-backend/routes/ausfall-melden.js:103](api-backend/routes/ausfall-melden.js#L103-L466) · 364 satır · data_access_log:insert
 
 ### `employee_scope_overrides` — 2 bağımsız yazma yolu
 

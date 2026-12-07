@@ -1,0 +1,144 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import express from 'express';
+import http from 'node:http';
+import { createCockpitPraxenRouter, OWNER_SPALTEN, baueEinrichtung, fachbereichVon } from './cockpit-praxen.js';
+
+const OWNER = '11111111-1111-4111-8111-111111111111';
+const GEHEIM = 'DE89370400440532013000-GEHEIM';
+
+function owner(extra = {}) {
+  return {
+    id: OWNER, business_name: 'Testpraxis', sector: 'ergotherapy', plan: 'starter', plan_status: 'active',
+    trial_ends_at: null, billing_interval: 'month', current_period_end: null, created_at: '2026-01-01T00:00:00Z',
+    is_active: true, avv_accepted_at: '2026-01-02T00:00:00Z', agb_accepted_at: null, deletion_scheduled_at: null,
+    stripe_subscription_id: 'sub_secret', has_dta_pro: false, city: 'Köln', country: 'DE',
+    ik_number: '123456789', praxis_logo_url: 'https://x/logo.png', praxis_stempel_path: null,
+    iban: GEHEIM, steuernummer: '12/345/67890', ust_id: null, kim_adresse: 'a@kim.example', telematik_id: null,
+    booking_slug: 'testpraxis', tablet_kiosk_pin_set: true, ausfall_enabled: false, booking_auto_approve: true,
+    booking_request_link_enabled: true, gps_checkin_pruefen: false, datev_einstellungen: { konto: 1 },
+    ...extra,
+  };
+}
+
+function makeSupabase({ owners = [owner()], employees = [], businesses = [], logFehler = false } = {}) {
+  const log = [];
+  const selects = [];
+  return {
+    log, selects,
+    from(table) {
+      const f = {};
+      let ins = null;
+      const b = {
+        select(cols) { selects.push({ table, cols }); return b; },
+        insert(row) { ins = row; return b; },
+        eq(c, v) { f[c] = v; return b; },
+        in(c, v) { f[c] = v; return b; },
+        order() { return b; },
+        limit() { return b; },
+        async maybeSingle() {
+          if (table === 'profiles') return { data: owners.find((o) => o.id === f.id && f.role === 'owner') || null, error: null };
+          return { data: null, error: null };
+        },
+        then(res, rej) { return run().then(res, rej); },
+      };
+      async function run() {
+        if (ins) {
+          if (logFehler) return { error: { code: 'X' } };
+          log.push({ table, ...ins });
+          return { error: null };
+        }
+        if (table === 'profiles' && f.role === 'owner') return { data: owners, error: null };
+        if (table === 'profiles' && f.role === 'employee') return { data: employees.filter((e) => f.owner_id.includes(e.owner_id)), error: null };
+        if (table === 'businesses') return { data: businesses.filter((x) => f.owner_id === x.owner_id || (Array.isArray(f.owner_id) && f.owner_id.includes(x.owner_id))), error: null };
+        return { data: [], error: null };
+      }
+      return b;
+    },
+  };
+}
+
+async function call(supabase, path, rolle = 'support') {
+  let erlaubt = null;
+  const app = express();
+  app.use('/praxen', createCockpitPraxenRouter({
+    supabase,
+    requireCockpitRole: (roles) => { erlaubt = roles; return (req, _res, next) => { req.cockpitUser = { id: 'u1', role: rolle }; next(); }; },
+  }));
+  const srv = http.createServer(app);
+  await new Promise((r) => srv.listen(0, r));
+  try {
+    const res = await fetch(`http://127.0.0.1:${srv.address().port}/praxen${path}`);
+    return { status: res.status, body: await res.json(), erlaubt };
+  } finally { srv.close(); }
+}
+
+test('Detail: nur Ja/Nein für Bank/Steuer/KIM, keine Rohwerte, keine Personen', async () => {
+  const sb = makeSupabase({
+    employees: [{ owner_id: OWNER, is_active: true, ist_behandler: true }, { owner_id: OWNER, is_active: false, ist_behandler: true }, { owner_id: OWNER, is_active: true, ist_behandler: false }],
+    businesses: [{ owner_id: OWNER, business_name: 'Standort A', sector: 'ergotherapy', is_default: true }],
+  });
+  const r = await call(sb, `/${OWNER}`);
+  assert.equal(r.status, 200);
+  const text = JSON.stringify(r.body);
+  for (const roh of [GEHEIM, '12/345/67890', 'a@kim.example', 'sub_secret', '123456789', 'https://x/logo.png']) {
+    assert.ok(!text.includes(roh), `Rohwert ${roh} darf nicht ausgeliefert werden`);
+  }
+  assert.equal(r.body.einrichtung.bankverbindung, true);
+  assert.equal(r.body.einrichtung.kim, true);
+  assert.equal(r.body.einrichtung.telematik_id, false);
+  assert.equal(r.body.fachbereich, 'ergotherapie');
+  assert.equal(r.body.paket.stripe_abo, true);
+  assert.equal(r.body.grenzen.mitarbeiter_genutzt, 2);
+  assert.equal(r.body.grenzen.behandler_genutzt, 1);
+  assert.equal(r.body.grenzen.max_mitarbeiter, 2);
+  assert.equal(r.body.grenzen.mitarbeiter_voll, true);
+  assert.equal(r.body.standorte.length, 1);
+});
+
+test('Detail: Zugriffsprotokoll ohne E-Mail; Whitelist ohne select(*)', async () => {
+  const sb = makeSupabase();
+  const r = await call(sb, `/${OWNER}`, 'sales');
+  assert.equal(r.status, 200);
+  assert.deepEqual(sb.log, [{
+    table: 'data_access_log', owner_id: OWNER, method: 'GET', path: '/api/cockpit/praxen/:ownerId',
+    resource: 'betreiber_praxis', resource_id: OWNER, action: 'read',
+    metadata: { ops_member_id: 'u1', ops_rolle: 'sales' },
+  }]);
+  assert.ok(sb.selects.every((s) => s.cols !== '*'));
+  assert.ok(sb.selects.some((s) => s.cols === OWNER_SPALTEN));
+  assert.ok(!/(^|,)(email|password|.*token.*|patient.*)(,|$)/i.test(OWNER_SPALTEN));
+});
+
+test('Detail: Protokoll schlägt fehl -> 503 und keine Daten', async () => {
+  const r = await call(makeSupabase({ logFehler: true }), `/${OWNER}`);
+  assert.equal(r.status, 503);
+  assert.equal(r.body.error, 'COCKPIT_ACCESS_LOG_FAILED');
+  assert.equal(r.body.einrichtung, undefined);
+});
+
+test('Detail: ungültige ID 400, unbekannte Praxis 404, kein Log bei 404', async () => {
+  assert.equal((await call(makeSupabase(), '/abc')).status, 400);
+  const sb = makeSupabase({ owners: [] });
+  assert.equal((await call(sb, `/${OWNER}`)).status, 404);
+  assert.equal(sb.log.length, 0);
+});
+
+test('Liste: Zahlen statt Personen, Rollen read-only für alle vier', async () => {
+  const sb = makeSupabase({ employees: [{ owner_id: OWNER, is_active: true, ist_behandler: true }] });
+  const r = await call(sb, '');
+  assert.equal(r.status, 200);
+  assert.deepEqual(r.erlaubt, ['founder', 'tech', 'support', 'sales']);
+  assert.equal(r.body.praxen.length, 1);
+  assert.equal(r.body.praxen[0].mitarbeiter, 1);
+  assert.equal(r.body.praxen[0].name, 'Testpraxis');
+  assert.equal(sb.log.length, 0);
+  assert.ok(!JSON.stringify(r.body).includes(GEHEIM));
+});
+
+test('Hilfsfunktionen', () => {
+  assert.equal(fachbereichVon('physiotherapy'), 'physiotherapie');
+  assert.equal(fachbereichVon(null), 'unbekannt');
+  assert.equal(baueEinrichtung({}).auto_annahme, false);
+  assert.equal(baueEinrichtung({ datev_einstellungen: {} }).datev, false);
+});

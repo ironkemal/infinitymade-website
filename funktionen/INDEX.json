@@ -1,7 +1,7 @@
 {
  "erzeugt": "2026-12-07",
- "dateien": 841,
- "funktionen": 6818,
+ "dateien": 842,
+ "funktionen": 6824,
  "module": [
   "abrechnung",
   "anamnese",
@@ -3729,6 +3729,7 @@
     "ladeKontext",
     "ladeLage",
     "ladeNaechsteTermineJePatient",
+    "ladeNutzung",
     "ladePodVerordnung",
     "ladePodoPositionen",
     "ladePodoZuzahlung",
@@ -5021,6 +5022,7 @@
     "ladeKontext",
     "ladeLage",
     "ladeNaechsteTermineJePatient",
+    "ladeNutzung",
     "ladePodVerordnung",
     "ladePodoPositionen",
     "ladePodoZuzahlung",
@@ -11200,6 +11202,7 @@
     "createAiRouter",
     "createAusfallMeldenRouter",
     "createCockpitMerkezRouter",
+    "createCockpitPraxenRouter",
     "createCockpitRouter",
     "createCockpitSalesRouter",
     "createDatevRouter",
@@ -11293,6 +11296,7 @@
     "ladeKonfiguration",
     "ladeKontext",
     "ladeLage",
+    "ladeNutzung",
     "ladePodoPositionen",
     "ladePodoZuzahlung",
     "ladeStatusJePatient",
@@ -26220,6 +26224,7 @@
     "createAiRouter",
     "createAusfallMeldenRouter",
     "createCockpitMerkezRouter",
+    "createCockpitPraxenRouter",
     "createCockpitRouter",
     "createCockpitSalesRouter",
     "createDatevRouter",
@@ -44268,6 +44273,7 @@
    "calledBy": [
     "(datei) api-backend/lib/start-pruefungen.js",
     "(datei) api-backend/routes/cockpit-merkez.js",
+    "(datei) api-backend/routes/cockpit-praxen.js",
     "(datei) api-backend/routes/cockpit-sales.js",
     "(datei) api-backend/routes/cockpit.js",
     "(datei) api-backend/routes/entitlements.js",
@@ -45693,6 +45699,7 @@
    ],
    "calledBy": [
     "(datei) api-backend/routes/mitarbeiter-zugang.js",
+    "baueGrenzen",
     "createEntitlementsRouter"
    ],
    "modules": [],
@@ -46035,6 +46042,7 @@
     "createAiRouter",
     "createAusfallMeldenRouter",
     "createCockpitMerkezRouter",
+    "createCockpitPraxenRouter",
     "createCockpitRouter",
     "createCockpitSalesRouter",
     "createDatevRouter",
@@ -46128,6 +46136,7 @@
     "ladeKonfiguration",
     "ladeKontext",
     "ladeLage",
+    "ladeNutzung",
     "ladePodoPositionen",
     "ladePodoZuzahlung",
     "ladeStatusJePatient",
@@ -60250,6 +60259,240 @@
    "uiPfad": []
   },
   {
+   "name": "fachbereichVon",
+   "kind": "function",
+   "lang": "js",
+   "file": "api-backend/routes/cockpit-praxen.js",
+   "start": 47,
+   "end": 50,
+   "lines": 4,
+   "spiegelHinweis": null,
+   "tables": [],
+   "rpcs": [],
+   "writes": [],
+   "endpoints": [],
+   "storage": [],
+   "domIds": [],
+   "domRenderIds": [],
+   "domRender": false,
+   "calls": [],
+   "calledBy": [
+    "createCockpitPraxenRouter"
+   ],
+   "modules": [],
+   "gemeinsam": false,
+   "uiPfad": []
+  },
+  {
+   "name": "gesetzt",
+   "kind": "arrow",
+   "lang": "js",
+   "file": "api-backend/routes/cockpit-praxen.js",
+   "start": 53,
+   "end": 57,
+   "lines": 5,
+   "spiegelHinweis": null,
+   "tables": [],
+   "rpcs": [],
+   "writes": [],
+   "endpoints": [],
+   "storage": [],
+   "domIds": [],
+   "domRenderIds": [],
+   "domRender": false,
+   "calls": [],
+   "calledBy": [
+    "(datei) api-backend/lib/dagitim.js",
+    "(datei) api-backend/lib/mail.js",
+    "(datei) api-backend/server.js",
+    "(datei) api-backend/setup/router.js",
+    "(datei) module/abrechnung-ansicht.js",
+    "(datei) module/frequenz-pruefung.js",
+    "(datei) module/sitzungsfortschritt.js",
+    "(datei) module/verordnung-podo.js",
+    "baueEinrichtung",
+    "createCockpitPraxenRouter",
+    "fuelleMuster13",
+    "standortStatusText",
+    "verdrahteAkteKopf"
+   ],
+   "modules": [
+    "abrechnung",
+    "anamnese",
+    "anfragen",
+    "b2b",
+    "b2c",
+    "bkActionArrivedBtn",
+    "bkActionFahrtEndBtn",
+    "bkActionFahrtStartBtn",
+    "bkActionHbCopyBtn",
+    "doctors",
+    "fahrtenbuch",
+    "fbFahrtenExportCsv",
+    "fbFahrtenExportProt",
+    "fbFahrtenExportVerz",
+    "fbFahrtenRefresh",
+    "fbReportRefresh",
+    "fbVehicleAddBtn",
+    "feSaveBtn",
+    "fsAddVehicleBtn",
+    "fsSaveBtn",
+    "fussstatus",
+    "hours",
+    "kunden",
+    "mahnwesen",
+    "notizen",
+    "overview",
+    "patientDetailModal",
+    "podologie-billing",
+    "rechnungen",
+    "rezeptModal",
+    "services",
+    "settings",
+    "statistik",
+    "team",
+    "vehEditSaveBtn",
+    "verordnungen",
+    "vorlagen",
+    "warteliste"
+   ],
+   "gemeinsam": true,
+   "uiPfad": [
+    "ortak yardımcı — 38 modülden çağrılıyor"
+   ]
+  },
+  {
+   "name": "baueEinrichtung",
+   "kind": "function",
+   "lang": "js",
+   "file": "api-backend/routes/cockpit-praxen.js",
+   "start": 59,
+   "end": 81,
+   "lines": 23,
+   "spiegelHinweis": null,
+   "tables": [],
+   "rpcs": [],
+   "writes": [],
+   "endpoints": [],
+   "storage": [],
+   "domIds": [],
+   "domRenderIds": [],
+   "domRender": false,
+   "calls": [
+    "gesetzt"
+   ],
+   "calledBy": [
+    "(datei) api-backend/routes/cockpit-praxen.js",
+    "createCockpitPraxenRouter"
+   ],
+   "modules": [],
+   "gemeinsam": false,
+   "uiPfad": []
+  },
+  {
+   "name": "baueGrenzen",
+   "kind": "function",
+   "lang": "js",
+   "file": "api-backend/routes/cockpit-praxen.js",
+   "start": 87,
+   "end": 98,
+   "lines": 12,
+   "spiegelHinweis": null,
+   "tables": [],
+   "rpcs": [],
+   "writes": [],
+   "endpoints": [],
+   "storage": [],
+   "domIds": [],
+   "domRenderIds": [],
+   "domRender": false,
+   "calls": [
+    "entitlementsFuer"
+   ],
+   "calledBy": [
+    "createCockpitPraxenRouter"
+   ],
+   "modules": [],
+   "gemeinsam": false,
+   "uiPfad": []
+  },
+  {
+   "name": "ladeNutzung",
+   "kind": "function",
+   "lang": "js",
+   "file": "api-backend/routes/cockpit-praxen.js",
+   "start": 105,
+   "end": 129,
+   "lines": 25,
+   "spiegelHinweis": null,
+   "tables": [
+    "profiles",
+    "businesses"
+   ],
+   "rpcs": [],
+   "writes": [],
+   "endpoints": [],
+   "storage": [],
+   "domIds": [],
+   "domRenderIds": [],
+   "domRender": false,
+   "calls": [
+    "all",
+    "get",
+    "set"
+   ],
+   "calledBy": [
+    "createCockpitPraxenRouter"
+   ],
+   "modules": [],
+   "gemeinsam": false,
+   "uiPfad": []
+  },
+  {
+   "name": "createCockpitPraxenRouter",
+   "kind": "function",
+   "lang": "js",
+   "file": "api-backend/routes/cockpit-praxen.js",
+   "start": 134,
+   "end": 246,
+   "lines": 113,
+   "spiegelHinweis": null,
+   "tables": [
+    "profiles",
+    "data_access_log",
+    "businesses"
+   ],
+   "rpcs": [],
+   "writes": [
+    "data_access_log:insert"
+   ],
+   "endpoints": [],
+   "storage": [],
+   "domIds": [],
+   "domRenderIds": [],
+   "domRender": false,
+   "calls": [
+    "all",
+    "baueEinrichtung",
+    "baueGrenzen",
+    "error",
+    "fachbereichVon",
+    "gesetzt",
+    "get",
+    "json",
+    "ladeNutzung",
+    "requireCockpitRole",
+    "status"
+   ],
+   "calledBy": [
+    "createCockpitRouter",
+    "requireRole"
+   ],
+   "modules": [],
+   "gemeinsam": false,
+   "uiPfad": []
+  },
+  {
    "name": "round2",
    "kind": "function",
    "lang": "js",
@@ -60935,8 +61178,8 @@
    "kind": "function",
    "lang": "js",
    "file": "api-backend/routes/cockpit.js",
-   "start": 32,
-   "end": 41,
+   "start": 33,
+   "end": 42,
    "lines": 10,
    "spiegelHinweis": null,
    "tables": [],
@@ -60961,8 +61204,8 @@
    "kind": "function",
    "lang": "js",
    "file": "api-backend/routes/cockpit.js",
-   "start": 48,
-   "end": 62,
+   "start": 49,
+   "end": 63,
    "lines": 15,
    "spiegelHinweis": null,
    "tables": [],
@@ -60987,8 +61230,8 @@
    "kind": "function",
    "lang": "js",
    "file": "api-backend/routes/cockpit.js",
-   "start": 69,
-   "end": 96,
+   "start": 70,
+   "end": 97,
    "lines": 28,
    "spiegelHinweis": null,
    "tables": [],
@@ -61014,8 +61257,8 @@
    "kind": "function",
    "lang": "js",
    "file": "api-backend/routes/cockpit.js",
-   "start": 103,
-   "end": 107,
+   "start": 104,
+   "end": 108,
    "lines": 5,
    "spiegelHinweis": null,
    "tables": [],
@@ -61084,8 +61327,8 @@
    "kind": "function",
    "lang": "js",
    "file": "api-backend/routes/cockpit.js",
-   "start": 115,
-   "end": 127,
+   "start": 116,
+   "end": 128,
    "lines": 13,
    "spiegelHinweis": null,
    "tables": [],
@@ -61113,8 +61356,8 @@
    "kind": "function",
    "lang": "js",
    "file": "api-backend/routes/cockpit.js",
-   "start": 134,
-   "end": 181,
+   "start": 135,
+   "end": 182,
    "lines": 48,
    "spiegelHinweis": null,
    "tables": [
@@ -61136,6 +61379,7 @@
    ],
    "calledBy": [
     "createCockpitMerkezRouter",
+    "createCockpitPraxenRouter",
     "createCockpitRouter",
     "createCockpitSalesRouter",
     "createSupportRouter",
@@ -61150,8 +61394,8 @@
    "kind": "function",
    "lang": "js",
    "file": "api-backend/routes/cockpit.js",
-   "start": 189,
-   "end": 241,
+   "start": 190,
+   "end": 242,
    "lines": 53,
    "spiegelHinweis": null,
    "tables": [
@@ -61182,8 +61426,8 @@
    "kind": "arrow",
    "lang": "js",
    "file": "api-backend/routes/cockpit.js",
-   "start": 193,
-   "end": 224,
+   "start": 194,
+   "end": 225,
    "lines": 32,
    "spiegelHinweis": null,
    "tables": [
@@ -61211,8 +61455,8 @@
    "kind": "function",
    "lang": "js",
    "file": "api-backend/routes/cockpit.js",
-   "start": 247,
-   "end": 254,
+   "start": 248,
+   "end": 255,
    "lines": 8,
    "spiegelHinweis": null,
    "tables": [
@@ -61239,8 +61483,8 @@
    "kind": "function",
    "lang": "js",
    "file": "api-backend/routes/cockpit.js",
-   "start": 260,
-   "end": 266,
+   "start": 261,
+   "end": 267,
    "lines": 7,
    "spiegelHinweis": null,
    "tables": [
@@ -61267,8 +61511,8 @@
    "kind": "function",
    "lang": "js",
    "file": "api-backend/routes/cockpit.js",
-   "start": 273,
-   "end": 296,
+   "start": 274,
+   "end": 297,
    "lines": 24,
    "spiegelHinweis": null,
    "tables": [],
@@ -61297,8 +61541,8 @@
    "kind": "function",
    "lang": "js",
    "file": "api-backend/routes/cockpit.js",
-   "start": 298,
-   "end": 308,
+   "start": 299,
+   "end": 309,
    "lines": 11,
    "spiegelHinweis": null,
    "tables": [],
@@ -61324,8 +61568,8 @@
    "kind": "function",
    "lang": "js",
    "file": "api-backend/routes/cockpit.js",
-   "start": 310,
-   "end": 312,
+   "start": 311,
+   "end": 313,
    "lines": 3,
    "spiegelHinweis": null,
    "tables": [],
@@ -61353,8 +61597,8 @@
    "kind": "function",
    "lang": "js",
    "file": "api-backend/routes/cockpit.js",
-   "start": 320,
-   "end": 527,
+   "start": 321,
+   "end": 528,
    "lines": 208,
    "spiegelHinweis": null,
    "tables": [],
@@ -61386,9 +61630,9 @@
    "kind": "function",
    "lang": "js",
    "file": "api-backend/routes/cockpit.js",
-   "start": 536,
-   "end": 877,
-   "lines": 342,
+   "start": 537,
+   "end": 884,
+   "lines": 348,
    "spiegelHinweis": null,
    "tables": [],
    "rpcs": [],
@@ -61403,6 +61647,7 @@
     "all",
     "buildPracticeLookup",
     "createCockpitMerkezRouter",
+    "createCockpitPraxenRouter",
     "createCockpitSalesRouter",
     "emptyResourceBucket",
     "error",
@@ -61435,9 +61680,9 @@
    "kind": "arrow",
    "lang": "js",
    "file": "api-backend/routes/cockpit.js",
-   "start": 558,
-   "end": 878,
-   "lines": 321,
+   "start": 559,
+   "end": 885,
+   "lines": 327,
    "spiegelHinweis": null,
    "tables": [],
    "rpcs": [],
@@ -61452,6 +61697,7 @@
     "all",
     "buildPracticeLookup",
     "createCockpitMerkezRouter",
+    "createCockpitPraxenRouter",
     "createCockpitSalesRouter",
     "emptyResourceBucket",
     "error",
@@ -61483,8 +61729,8 @@
    "kind": "arrow",
    "lang": "js",
    "file": "api-backend/routes/cockpit.js",
-   "start": 703,
-   "end": 712,
+   "start": 710,
+   "end": 719,
    "lines": 10,
    "spiegelHinweis": null,
    "tables": [],
@@ -61509,8 +61755,8 @@
    "kind": "arrow",
    "lang": "js",
    "file": "api-backend/routes/cockpit.js",
-   "start": 808,
-   "end": 818,
+   "start": 815,
+   "end": 825,
    "lines": 11,
    "spiegelHinweis": null,
    "tables": [],
@@ -68446,6 +68692,7 @@
     "createAusfallMeldenRouter",
     "createCalendarEvent",
     "createCockpitMerkezRouter",
+    "createCockpitPraxenRouter",
     "createCockpitRouter",
     "createCockpitSalesRouter",
     "createDatevRouter",
@@ -97630,6 +97877,7 @@
     "ladeKontext",
     "ladeLage",
     "ladeNaechsteTermineJePatient",
+    "ladeNutzung",
     "ladePodVerordnung",
     "ladePodoPositionen",
     "ladePodoZuzahlung",
@@ -116405,6 +116653,7 @@
     "createAiRouter",
     "createAusfallMeldenRouter",
     "createCockpitMerkezRouter",
+    "createCockpitPraxenRouter",
     "createCockpitRouter",
     "createCockpitSalesRouter",
     "createDatevRouter",
@@ -116498,6 +116747,7 @@
     "ladeKonfiguration",
     "ladeKontext",
     "ladeLage",
+    "ladeNutzung",
     "ladePodoPositionen",
     "ladePodoZuzahlung",
     "ladeStatusJePatient",
@@ -116755,6 +117005,7 @@
     "anstellungFuerUrlaub",
     "baueBegleitzettel",
     "createAusfallMeldenRouter",
+    "createCockpitPraxenRouter",
     "createCockpitRouter",
     "createDatevRouter",
     "createDokumentMailRouter",
@@ -116786,6 +117037,7 @@
     "ladeLage",
     "ladeMonat",
     "ladeMonatsTage",
+    "ladeNutzung",
     "ladePatientenkontext",
     "ladePodoTermine",
     "ladePodoZuzahlung",
@@ -135573,6 +135825,7 @@
    "domRender": false,
    "calls": [
     "closeModal",
+    "gesetzt",
     "oeffneAnlegenWahl",
     "prefillBookingModal"
    ],
@@ -169864,6 +170117,7 @@
     "createAiRouter",
     "createAusfallMeldenRouter",
     "createCockpitMerkezRouter",
+    "createCockpitPraxenRouter",
     "createCockpitRouter",
     "createCockpitSalesRouter",
     "createDatevRouter",
@@ -169957,6 +170211,7 @@
     "ladeKonfiguration",
     "ladeKontext",
     "ladeLage",
+    "ladeNutzung",
     "ladePodoPositionen",
     "ladePodoZuzahlung",
     "ladeStatusJePatient",
@@ -233877,6 +234132,7 @@
     "createAiRouter",
     "createAusfallMeldenRouter",
     "createCockpitMerkezRouter",
+    "createCockpitPraxenRouter",
     "createCockpitRouter",
     "createCockpitSalesRouter",
     "createDatevRouter",
@@ -251964,7 +252220,9 @@
    "domIds": [],
    "domRenderIds": [],
    "domRender": false,
-   "calls": [],
+   "calls": [
+    "gesetzt"
+   ],
    "calledBy": [
     "mountPraxisStandort",
     "zeichne"
@@ -269862,6 +270120,7 @@
     "createAiRouter",
     "createAusfallMeldenRouter",
     "createCockpitMerkezRouter",
+    "createCockpitPraxenRouter",
     "createCockpitRouter",
     "createCockpitSalesRouter",
     "createDatevRouter",
@@ -273322,6 +273581,7 @@
     "ladeKontext",
     "ladeLage",
     "ladeNaechsteTermineJePatient",
+    "ladeNutzung",
     "ladePodVerordnung",
     "ladePodoPositionen",
     "ladePodoZuzahlung",
@@ -329353,6 +329613,7 @@
     "createAiRouter",
     "createAusfallMeldenRouter",
     "createCockpitMerkezRouter",
+    "createCockpitPraxenRouter",
     "createCockpitRouter",
     "createCockpitSalesRouter",
     "createDatevRouter",
@@ -332206,6 +332467,7 @@
     "erstePositionAusItems",
     "fuelleHeilmittelZeilen",
     "g",
+    "gesetzt",
     "haken",
     "heilmittelAusItems",
     "hinweisFuerGespeichertenKode",
@@ -399560,6 +399822,7 @@
     "createAusfallMeldenRouter",
     "createCalendarEvent",
     "createCockpitMerkezRouter",
+    "createCockpitPraxenRouter",
     "createCockpitRouter",
     "createCockpitSalesRouter",
     "createDatevRouter",
@@ -440340,6 +440603,63 @@
    ]
   },
   {
+   "tabelle": "data_access_log",
+   "anzahl": 3,
+   "pfade": [
+    {
+     "leitfunktion": "logAccess",
+     "funktionen": [
+      {
+       "name": "logAccess",
+       "file": "api-backend/_lib/access-log.js",
+       "start": 109,
+       "end": 131,
+       "lines": 23,
+       "writes": [
+        "data_access_log:insert"
+       ],
+       "modules": [],
+       "uiPfad": []
+      }
+     ]
+    },
+    {
+     "leitfunktion": "createAusfallMeldenRouter",
+     "funktionen": [
+      {
+       "name": "createAusfallMeldenRouter",
+       "file": "api-backend/routes/ausfall-melden.js",
+       "start": 103,
+       "end": 466,
+       "lines": 364,
+       "writes": [
+        "data_access_log:insert"
+       ],
+       "modules": [],
+       "uiPfad": []
+      }
+     ]
+    },
+    {
+     "leitfunktion": "createCockpitPraxenRouter",
+     "funktionen": [
+      {
+       "name": "createCockpitPraxenRouter",
+       "file": "api-backend/routes/cockpit-praxen.js",
+       "start": 134,
+       "end": 246,
+       "lines": 113,
+       "writes": [
+        "data_access_log:insert"
+       ],
+       "modules": [],
+       "uiPfad": []
+      }
+     ]
+    }
+   ]
+  },
+  {
    "tabelle": "employee_services",
    "anzahl": 3,
    "pfade": [
@@ -441108,46 +441428,6 @@
        "uiPfad": [
         "ortak yardımcı — 38 modülden çağrılıyor"
        ]
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "tabelle": "data_access_log",
-   "anzahl": 2,
-   "pfade": [
-    {
-     "leitfunktion": "logAccess",
-     "funktionen": [
-      {
-       "name": "logAccess",
-       "file": "api-backend/_lib/access-log.js",
-       "start": 109,
-       "end": 131,
-       "lines": 23,
-       "writes": [
-        "data_access_log:insert"
-       ],
-       "modules": [],
-       "uiPfad": []
-      }
-     ]
-    },
-    {
-     "leitfunktion": "createAusfallMeldenRouter",
-     "funktionen": [
-      {
-       "name": "createAusfallMeldenRouter",
-       "file": "api-backend/routes/ausfall-melden.js",
-       "start": 103,
-       "end": 466,
-       "lines": 364,
-       "writes": [
-        "data_access_log:insert"
-       ],
-       "modules": [],
-       "uiPfad": []
       }
      ]
     }
@@ -445286,7 +445566,7 @@
   {
    "name": "isUndefinedColumnError",
    "orte": [
-    "api-backend/routes/cockpit.js:103",
+    "api-backend/routes/cockpit.js:104",
     "ops/app.js:355",
     "ops/team.js:49"
    ],
@@ -447297,7 +447577,7 @@
   {
    "name": "roundEur",
    "orte": [
-    "api-backend/routes/cockpit.js:310",
+    "api-backend/routes/cockpit.js:311",
     "merkez/admin-bridge.js:94"
    ],
    "aynalar": []
