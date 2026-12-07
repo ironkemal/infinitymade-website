@@ -80,7 +80,7 @@ const ownerId = await signup('owner@box.example.invalid'); await signup('employe
 psql(`update public.profiles set role='owner', business_name='Praxis Box-Test', owner_first_name='Erika', owner_last_name='Muster', sector='podologie', plan_status='active' where email='owner@box.example.invalid'`);
 psql(`update public.profiles set role='employee', is_active=true, owner_id=(select id from public.profiles where email='owner@box.example.invalid') where email='employee@box.example.invalid'`);
 psql(`insert into public.businesses (owner_id, business_name) select id, 'Praxis Box-Test' from public.profiles where email='owner@box.example.invalid'`);
-psql(`insert into public.employee_business_assignments(employee_id, business_id, group_id) select e.id, b.id, g.id from public.profiles e, public.businesses b, public.employee_groups g where e.email='employee@box.example.invalid' and b.owner_id=e.owner_id and g.business_id=b.id and g.name='Mitarbeiter'`);
+psql(`insert into public.employee_business_assignments(employee_id, business_id, group_id) select e.id, b.id, g.id from public.profiles e, public.businesses b, public.employee_groups g where e.email='employee@box.example.invalid' and b.owner_id=e.owner_id and g.business_id=b.id and g.name='Mitarbeiter' on conflict (employee_id, business_id) do update set group_id = excluded.group_id`);
 psql(`insert into public.leads (owner_id, first_name, last_name, title, email) select id, 'Max', 'Mustermann', 'Max Mustermann', 'patient@box.example.invalid' from public.profiles where email='owner@box.example.invalid'`);
 psql(`insert into public.invoices (owner_id, business_id, patient_id, patient_name, total_patient, status, invoice_type, line_items, subtotal) select o.id, b.id, l.id, 'Max Mustermann', 36.10, 'draft', 'privat', '[{"beschreibung":"Podologische Behandlung (klein)","menge":1,"preis":36.10}]'::jsonb, 36.10 from public.profiles o, public.businesses b, public.leads l where o.email='owner@box.example.invalid' and b.owner_id=o.id and l.owner_id=o.id`);
 psql(`update public.invoices set status='sent', issued_at=now() where patient_name='Max Mustermann'`);
@@ -192,8 +192,8 @@ pr('A4 Mitarbeiter auf Praxis-SMTP -> 403 NUR_INHABER', (await call(emp, 'POST',
 })).s === 403);
 
 // Anfrage anlegen & ablehnen -> ehrlicher Status mail_status='angenommen' + Mail im Sink
-const anfPatId = psql(`insert into public.patients (owner_id, vorname, nachname, geburtsdatum, email) values ('${ownerId}', 'Max', 'Mustermann', '1980-01-01', 'patient@box.example.invalid') returning id`);
-const anfId = psql(`insert into public.booking_requests (owner_id, patient_id, status, payment_type) values ('${ownerId}', '${anfPatId}', 'pending', 'selbstzahler') returning id`);
+const anfPatId = psql(`insert into public.patients (owner_id, vorname, nachname, geburtsdatum, email) values ('${ownerId}', 'Max', 'Mustermann', '1980-01-01', 'patient@box.example.invalid') returning id`).split('\n')[0].trim();
+const anfId = psql(`insert into public.booking_requests (owner_id, patient_id, status, payment_type) values ('${ownerId}', '${anfPatId}', 'pending', 'selbstzahler') returning id`).split('\n')[0].trim();
 vor = mailDatei().length;
 const dec = await call(tok, 'POST', '/booking-request/decline', { request_id: anfId, owner_id: ownerId, reason: 'Bitte anderen Tag wählen' });
 pr('Anfrage /decline: 200 + mail_status=angenommen + 1 Mail im Sink', dec.s === 200 && dec.j?.mail_status === 'angenommen' && mailDatei().length === vor + 1, `${dec.s} ${JSON.stringify(dec.j)}`);
