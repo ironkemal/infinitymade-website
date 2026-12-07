@@ -12,10 +12,12 @@ tags: [sitzung, 302, abrechnung, das, onboarding, iqvia, bitmarck, aok, v22, ema
 
 ---
 
-## 1. Technische Einordnung (Stand 02.12.2026)
+## 1. Technische Einordnung (Stand 02.12.2026, Nachtrag 07.12.2026)
 
-- **Dynamischer DB-Lookup für `dfu_email` (Commit `36351d81`, lokal auf `main`):** `ermittleDasDfuEmail()` in `module/abrechnung-empfaenger.js` liest bevorzugt `public.kostentraeger.dfu_email` (Migration `0135`) und fällt auf `DAS_DFU_EMAIL_FALLBACK` zurück (kompatibel mit älteren On-Prem-Boxen ohne `0135`, geschützt gegen Race Conditions und ungültige Adresswerte).
-  - *Bewusst getrennt (Pflichtberatung `onprem`/`db-ustasi`):* `tools/kostentraeger-annahmestellen-laden.mjs`, `api-backend/billing/kostentraeger/lade-plan.js` und `tools/kostentraeger-kutu-seed.mjs` (`ZINCIR`) schreiben `dfu_email` noch nicht mit; das wird als eigener Schritt nach Aufnahme von `0135` in `ZINCIR` vor Q1/2027 nachgezogen.
+> **Nachtrag 07.12.2026 (siehe [[2026-12-07_302-live-saas-sync-und-restpunkte-plan]]):** `0135` ist inzwischen in `ZINCIR` aufgenommen, `dfu_email` wird über `besteDfuEmailJeIk()` dauerhaft im Lader/Kutu-Seed/Seed-Generator mitgeführt (`37/37` DFU-070-E-Mails inkl. Knappschaft `109905003` & BITMARCK/SVLFG `102109128`, beide `le@bitmarck-daten.de`), der gemeinsame Box-Seed `0151_seed_kostentraeger_20261207.sql` (inkl. `AO05Q426_KE3`, `EK05Q426_KE3` und Vorab-Enddatum `106198626` aus `AO05Q127_KE0`) ist gepusht/CI-geprüft (alter Bekçi-Fall `20261201-kostentraeger-1` damit abgelöst) und der **Live-SaaS-Sync** wurde am `07.12.2026` live ausgeführt und idempotent verifiziert (`0` Reständerungen).
+
+- **Dynamischer DB-Lookup für `dfu_email` (Commit `36351d81`, gepusht & live):** `ermittleDasDfuEmail()` in `module/abrechnung-empfaenger.js` liest bevorzugt `public.kostentraeger.dfu_email` (Migration `0135`) und fällt auf `DAS_DFU_EMAIL_FALLBACK` zurück (kompatibel mit älteren On-Prem-Boxen ohne `0135`, geschützt gegen Race Conditions und ungültige Adresswerte).
+  - *Abgeschlossen 06./07.12.2026:* `tools/kostentraeger-annahmestellen-laden.mjs`, `api-backend/billing/kostentraeger/lade-plan.js` und `tools/kostentraeger-kutu-seed.mjs` (`ZINCIR`) führen `dfu_email` nun vollständig mit (`d70caf11`..`29ab1f28` + `0151`).
 - **Kostenträger-Nachlieferung `EK05Q426_KE3.txt` (Stichtag 01.12.2026):**
   - Direkter Diff gegen `EK05Q426_KE2.txt` bestätigt: Der TK-DAS-Wechsel betrifft nur Abrechnungscodes `75` (SAPV) und `76` (§ 132g SGB V) — **Heilmittel (`71` Podologie, `22` Physio, `23` Logo, `26` Ergo) sind nicht betroffen.** Die aktualisierte IQVIA-E-Mail `edi302@iqvia-hss.de` für `661430035` ist in Migration `0135` und im Frontend-Fallback bereits enthalten.
   - Der Bekçi-Lauf (`46657967379`) hat Fall `20261201-kostentraeger-1` auf `origin/bekci-vakalar` angelegt und per Telegram zugestellt (`mesajId: 32`, Status `acik`, wartet auf Freigabe).
@@ -35,7 +37,7 @@ Alle Adressen und Funktionskontakte stammen deterministisch aus den aktiven Q4/2
 |---|---|---|---|---|
 | **AZE Emmendingen** | `107436557` | `inbox@tp5.arz-emmendingen.de` | Bereits direkt geklärt | ✅ Schriftl. Bestätigung 03.11.2026 (E-Mail-Weg, Betreff = 9-stellige IK, 2 Anhänge ohne ZIP, 348-B-`.AUF`) |
 | **IQVIA HSS GmbH** *(ehem. DAVASO)* | `661430035`, `661400233`, `661400051`, `661430046` | `edi302@iqvia-hss.de` (`661430035`/`…233`) · `da302@iqvia-hss.de` (`661400051`/`…046`) | `info302@iqvia-hss.de` · Tel. `0341/25920-0` / `-37` (Abrechnungsverfahren) / `-66` (Datenaustausch) | ⏳ **Offen** (Entwurf 1 unten) |
-| **BITMARCK GmbH** | `104027544`, `109900019`, `104593971` | `le@bitmarck-daten.de` (`104027544`/`109900019`) · `le-ek@bitmarck-daten.de` (`104593971`) | `servicedesk@bitmarck.de` · Tel. `0800-24862725` (`§ 302 SGB V`) | ⏳ **Offen** (Entwurf 2 unten) |
+| **BITMARCK GmbH** *(inkl. Knappschaft & SVLFG)* | `104027544`, `109900019`, `109905003` *(Knappschaft)*, `102109128` *(SVLFG)*, `104593971` | `le@bitmarck-daten.de` (`104027544`/`109900019`/`109905003`/`102109128`) · `le-ek@bitmarck-daten.de` (`104593971`) | `servicedesk@bitmarck.de` · Tel. `0800-24862725` (`§ 302 SGB V`) | ⏳ **Offen** (Entwurf 2 unten) |
 | **AOK-Datenannahme** *(gkv informatik, IT-Services, kubus IT)* | 18 AOK-IKs (u. a. `100295017`, `105810615`, `108018007`, `108310400`, `109519005`) | `da@dta.aok.de` | IT-Services Team Leistungserbringer DTA § 302: `069-66813-2202` · gkv informatik Datenannahme: `0202/69582852` · kubus IT DTA § 302: `0921 7871 50300` | ⏳ **Offen** (Entwurf 3 unten) |
 | **DDG Essen** | `660510336` | `dta302@ddg-online.de` | — *(laut Q4-Datei ohne `ASP`-E-Mail)* | 🟡 Nachzug nach Pilotbedarf |
 | **vdek (TK / BARMER)** | `101575519`, `104940005` | `dav001@vdek-dav.de` · `dav-le@vdek-dav.de` | Fachliche Betreuung laut Datei u. a. IQVIA HSS (`0341/25920-37`) | 🟡 Nachzug (Heilmittel TK/BARMER laufen i. d. R. über IQVIA) |
@@ -84,7 +86,7 @@ Mit freundlichen Grüßen
 ```text
 Sehr geehrte Damen und Herren,
 
-wir betreuen Heilmittelpraxen (Podologie, Physiotherapie, Ergotherapie, Logopädie), die als Selbstabrechner ihre §-302-SGB-V-Daten direkt aus ihrem eigenen E-Mail-Postfach (DFÜ-Protokoll 070, SECON ab 01.01.2026: RSASSA-PSS-Signatur, RSA-OAEP-Verschlüsselung, 348-Byte-Auftragsdatei 03/03) an Ihre Datenannahmestellen (IK 104027544 / 109900019 an le@bitmarck-daten.de sowie IK 104593971 an le-ek@bitmarck-daten.de) übermitteln möchten.
+wir betreuen Heilmittelpraxen (Podologie, Physiotherapie, Ergotherapie, Logopädie), die als Selbstabrechner ihre §-302-SGB-V-Daten direkt aus ihrem eigenen E-Mail-Postfach (DFÜ-Protokoll 070, SECON ab 01.01.2026: RSASSA-PSS-Signatur, RSA-OAEP-Verschlüsselung, 348-Byte-Auftragsdatei 03/03) an Ihre Datenannahmestellen (IK 104027544 / 109900019 / 109905003 / 102109128 an le@bitmarck-daten.de sowie IK 104593971 an le-ek@bitmarck-daten.de) übermitteln möchten.
 
 Könnten Sie uns bitte kurz mitteilen:
 
@@ -155,4 +157,4 @@ Diese Checkliste wird nach Eingang der Antworten von IQVIA, BITMARCK und AOK fin
 2. Echter ITSG-Zertifikatsantrag für Hersteller-IK `590537440` + POSTIDENT + einmaliger SHA-256-Hash-Vergleich im ITSG-Portal.
 3. Echter signierter + verschlüsselter AZE-Testversand (`TSOL0001` + `TSOL0001.AUF`, `03/03`) an `inbox@tp5.arz-emmendingen.de` (sowie Prüfung, ob für `TSOL0101–0105` vom 19.11. die finale AZE-Prüfantwort im Postfach liegt).
 4. Pilotpraxis-Echtlauf (Podologie) bis zum Zahlungseingang auf dem Praxiskonto.
-5. Nach `0135`-Aufnahme in `ZINCIR`: `dfu_email`-Mitführung im Kostenträger-Loader/Kutu-Seed für Q1/2027 (Kontrolltag **03.12.2026**).
+5. ~~Nach `0135`-Aufnahme in `ZINCIR`: `dfu_email`-Mitführung im Kostenträger-Loader/Kutu-Seed für Q1/2027~~ — ✅ **erledigt am 06./07.12.2026** (`0151` + Live-SaaS-Sync `37/37` `dfu_email`, Details in [[2026-12-07_302-live-saas-sync-und-restpunkte-plan]]).
