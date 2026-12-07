@@ -1477,31 +1477,159 @@ function showSuccessScreen(neutral = false) {
   }
 }
 
-// ─── Cancel flow ──────────────────────────────────────────────────────────────
+// ─── Cancel flow (A3: rein lesende Vorschau + Serienauswahl, Mailscanner-sicher) ─
+
+function formatCancelDatum(dateStr) {
+  if (!dateStr) return 'Termin';
+  const dt = new Date(`${dateStr}T12:00:00`);
+  if (Number.isNaN(dt.getTime())) return dateStr;
+  return dt.toLocaleDateString('de-DE', { weekday: 'short', day: '2-digit', month: '2-digit', year: 'numeric' });
+}
+
+function cancelSperrLabel(code) {
+  if (code === 'past') return 'Vergangen';
+  if (code === 'already_cancelled') return 'Bereits storniert';
+  return 'Nicht online stornierbar';
+}
 
 async function handleCancelFlow(requestId, token) {
   hide('progressBar');
   document.querySelectorAll('.br-step').forEach(s => s.classList.remove('active'));
   document.getElementById('cancelScreen').classList.add('active');
 
-  document.getElementById('confirmCancelBtn').addEventListener('click', async () => {
-    const btn = document.getElementById('confirmCancelBtn');
-    const status = document.getElementById('cancelStatus');
+  const bodyEl = document.getElementById('cancelBody');
+  const wrapEl = document.getElementById('cancelSeriesWrap');
+  const listEl = document.getElementById('cancelSeriesList');
+  const selectAllBtn = document.getElementById('cancelSelectAllBtn');
+  const btn = document.getElementById('confirmCancelBtn');
+  const status = document.getElementById('cancelStatus');
+
+  let serienModus = false;
+  let einzelBookingId = null;
+
+  // 1. Rein lesende Vorschau (0 DB-Writes gegen Mailscanner); bei 404 (Übergangsfenster) Fallback auf einfachen Bestätigungs-Button.
+  try {
+    const res = await fetch(`${API_BASE}/booking-request/cancel-preview`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ request_id: requestId, token }),
+    });
+    if (res.status === 404) {
+      if (bodyEl) bodyEl.textContent = 'Möchten Sie Ihre Terminanfrage wirklich stornieren?';
+      btn.hidden = false;
+    } else if (!res.ok) {
+      const errJson = await res.json().catch(() => ({}));
+      if (bodyEl) bodyEl.textContent = errJson.error || 'Dieser Storno-Link ist ungültig oder abgelaufen.';
+      btn.hidden = true;
+      return;
+    } else {
+      const vorschau = await res.json();
+      const praxis = vorschau.business_name ? ` bei ${vorschau.business_name}` : '';
+      if (vorschau.request_status === 'cancelled' || vorschau.request_status === 'declined') {
+        if (bodyEl) bodyEl.textContent = `Diese Terminanfrage${praxis} wurde bereits storniert.`;
+        btn.hidden = true;
+        return;
+      }
+      const termine = Array.isArray(vorschau.bookings) ? vorschau.bookings : [];
+      if (!termine.length) {
+        if (bodyEl) bodyEl.textContent = `Möchten Sie Ihre offene Terminanfrage${praxis} wirklich stornieren?`;
+        btn.hidden = false;
+      } else if (termine.length === 1) {
+        const t = termine[0];
+        if (!t.cancellable) {
+          if (bodyEl) bodyEl.textContent = `Ihr Termin am ${formatCancelDatum(t.date)}${t.time ? ` um ${t.time} Uhr` : ''}${praxis} kann nicht mehr online storniert werden (${cancelSperrLabel(t.reason_code)}). Bitte kontaktieren Sie die Praxis telefonisch.`;
+          btn.hidden = true;
+          return;
+        }
+        einzelBookingId = t.id;
+        if (bodyEl) bodyEl.textContent = `Möchten Sie Ihren Termin am ${formatCancelDatum(t.date)}${t.time ? ` um ${t.time} Uhr` : ''}${praxis} wirklich stornieren?`;
+        btn.textContent = 'Ja, Termin stornieren';
+        btn.hidden = false;
+      } else {
+        serienModus = true;
+        const stornierbar = termine.filter(t => t.cancellable);
+        if (wrapEl && listEl) {
+          wrapEl.hidden = false;
+          listEl.innerHTML = termine.map((t) => {
+            const datumText = `${formatCancelDatum(t.date)}${t.time ? ` · ${t.time} Uhr` : ''}`;
+            const leistung = t.service_title ? ` — ${escHtml(t.service_title)}` : '';
+            if (t.cancellable) {
+              return `<label class="br-cancel-item" style="display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--border,#d8dde6);border-radius:10px;cursor:pointer;background:var(--bg-card-solid,#fff);">
+                <input type="checkbox" class="br-cancel-cb" value="${escHtml(t.id)}" />
+                <span><strong>${escHtml(datumText)}</strong>${leistung}</span>
+              </label>`;
+            }
+            return `<div class="br-cancel-item br-cancel-item--locked" style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border:1px solid var(--border,#d8dde6);border-radius:10px;opacity:0.65;">
+              <span>${escHtml(datumText)}${leistung}</span>
+              <span style="font-size:12px;white-space:nowrap;">${escHtml(cancelSperrLabel(t.reason_code))}</span>
+            </div>`;
+          }).join('');
+        }
+        if (!stornierbar.length) {
+          if (bodyEl) bodyEl.textContent = `Für Ihre Terminserie${praxis} sind keine zukünftigen Termine mehr online stornierbar. Bitte kontaktieren Sie die Praxis telefonisch.`;
+          btn.hidden = true;
+          return;
+        }
+        if (bodyEl) bodyEl.textContent = `Bitte wählen Sie die Termine Ihrer Serie${praxis} aus, die Sie stornieren möchten:`;
+        const aktualisiereKnopf = () => {
+          const n = listEl ? listEl.querySelectorAll('.br-cancel-cb:checked').length : 0;
+          btn.disabled = n === 0;
+          btn.textContent = n > 0 ? `${n} Termin${n === 1 ? '' : 'e'} stornieren` : 'Bitte Termine auswählen';
+        };
+        listEl?.addEventListener('change', aktualisiereKnopf);
+        if (selectAllBtn && stornierbar.length > 1) {
+          selectAllBtn.hidden = false;
+          selectAllBtn.addEventListener('click', () => {
+            listEl?.querySelectorAll('.br-cancel-cb').forEach((cb) => { cb.checked = true; });
+            aktualisiereKnopf();
+          });
+        }
+        aktualisiereKnopf();
+        btn.hidden = false;
+      }
+    }
+  } catch {
+    if (bodyEl) bodyEl.textContent = 'Möchten Sie Ihre Terminanfrage wirklich stornieren?';
+    btn.hidden = false;
+  }
+
+  btn.addEventListener('click', async () => {
+    const selectedIds = serienModus
+      ? Array.from(listEl?.querySelectorAll('.br-cancel-cb:checked') || []).map(cb => cb.value)
+      : (einzelBookingId ? [einzelBookingId] : null);
+    if (serienModus && (!selectedIds || !selectedIds.length)) {
+      status.textContent = 'Bitte wählen Sie mindestens einen Termin aus.';
+      status.style.color = 'var(--error)';
+      return;
+    }
+
     btn.disabled = true;
     btn.textContent = 'Wird storniert…';
     status.textContent = '';
 
     try {
-      await apiFetch('/booking-request/cancel', {
+      const ergebnis = await apiFetch('/booking-request/cancel', {
         method: 'POST',
-        body: JSON.stringify({ request_id: requestId, token }),
+        body: JSON.stringify({
+          request_id: requestId,
+          token,
+          ...(selectedIds ? { booking_ids: selectedIds } : {}),
+        }),
       });
       btn.style.display = 'none';
-      status.textContent = 'Ihre Terminanfrage wurde erfolgreich storniert.';
+      if (selectAllBtn) selectAllBtn.hidden = true;
+      listEl?.querySelectorAll('.br-cancel-cb').forEach((cb) => { cb.disabled = true; });
+      const n = Number(ergebnis?.cancelled_count || 0);
+      const rest = Number(ergebnis?.remaining_active_count || 0);
+      if (serienModus && rest > 0) {
+        status.textContent = `${n} ausgewählte${n === 1 ? 'r Termin wurde' : ' Termine wurden'} erfolgreich storniert. Weitere Termine Ihrer Serie bleiben bestehen.`;
+      } else {
+        status.textContent = n > 1 ? `Alle ${n} ausgewählten Termine wurden erfolgreich storniert.` : 'Ihr Termin wurde erfolgreich storniert.';
+      }
       status.style.color = 'var(--success)';
     } catch (err) {
       btn.disabled = false;
-      btn.textContent = 'Ja, stornieren';
+      btn.textContent = serienModus ? 'Ausgewählte Termine stornieren' : 'Ja, stornieren';
       status.textContent = `Fehler: ${err.message}`;
       status.style.color = 'var(--error)';
     }
@@ -1618,6 +1746,8 @@ async function init() {
 
   // Alternativtermin aus der Gegenangebots-Mail annehmen
   if (acceptId && acceptSlot !== null && cancelToken) {
+    // S-75#4: Token sofort aus der Browser-Adressleiste/History entfernen.
+    try { window.history?.replaceState?.(null, '', window.location.pathname); } catch { /* noop */ }
     state.owner_id = businessId || null;
     handleAcceptFlow(acceptId, Number(acceptSlot), cancelToken);
     return;
@@ -1625,6 +1755,8 @@ async function init() {
 
   // Cancel flow
   if (cancelId && cancelToken) {
+    // S-75#4: Token sofort aus der Browser-Adressleiste/History entfernen.
+    try { window.history?.replaceState?.(null, '', window.location.pathname); } catch { /* noop */ }
     state.owner_id = businessId || null;
     handleCancelFlow(cancelId, cancelToken);
     return;

@@ -1,11 +1,13 @@
 // lib/mail.js — EIN Selektor fuer Patientenmails (AUFTRAG-MAILVERSAND, 09.11.2026).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import net from 'node:net';
 
 process.env.DATA_ENCRYPTION_KEY ||= 'b'.repeat(64);
+const mailMod = await import('./mail.js');
 const {
   speichereGmailMailversand, mailKanal, verschluesselePasswort, fehlerHinweis, SMTP_PRESETS, transportFabrikFuer, envSmtpAnzeige, meldeVerbindungsfehler,
-} = await import('./mail.js');
+} = mailMod;
 
 /** @param {Record<string, unknown>} [extra] */
 const zeile = (extra = {}) => ({
@@ -161,4 +163,214 @@ test('Gmail-Auswahl: Vault zuerst, SMTP-Geheimnisse löschen, Fehler verhindern 
   assert.equal(schritte.length, 1);
   rpcFehler = null; dbFehler = { code: 'DB_FEHLER' };
   await assert.rejects(speichereGmailMailversand({ ...args, refreshToken: 'x' }), (/** @param {unknown} e */ e) => (/** @type {{ code?: string }} */ (e))?.code === 'DB_FEHLER');
+});
+
+
+/** Mini-SMTP-Testserver auf 127.0.0.1:0 für echte Nodemailer-Tests ohne Außenverbindung.
+ * @param {'ok' | 'reject_auth' | 'reject_rcpt' | 'hang_data' | 'drop_after_data'} modus
+ */
+async function startSmtpMock(modus) {
+  /** @type {import('node:net').Socket[]} */
+  const sockets = [];
+  const server = net.createServer((sock) => {
+    sockets.push(sock);
+    let inData = false;
+    let buf = '';
+    sock.write('220 test.invalid ESMTP\r\n');
+    sock.on('data', (chunk) => {
+      buf += chunk.toString('utf8');
+      if (inData) {
+        if (buf.includes('\r\n.\r\n')) {
+          buf = '';
+          inData = false;
+          if (modus === 'hang_data') return; // Antwort bleibt aus → Versand unklar (ETIMEDOUT)
+          if (modus === 'drop_after_data') { sock.destroy(); return; } // Abbruch nach DATA → Versand unklar
+          sock.write('250 2.0.0 OK queued\r\n');
+        }
+        return;
+      }
+      while (buf.includes('\r\n')) {
+        const i = buf.indexOf('\r\n');
+        const line = buf.slice(0, i);
+        buf = buf.slice(i + 2);
+        const cmd = line.split(' ')[0].toUpperCase();
+        if (cmd === 'EHLO' || cmd === 'HELO') sock.write('250-test.invalid\r\n250 AUTH PLAIN LOGIN\r\n');
+        else if (cmd === 'AUTH') sock.write(modus === 'reject_auth' ? '535 5.7.8 Authentication failed\r\n' : '235 2.7.0 OK\r\n');
+        else if (cmd === 'MAIL') sock.write('250 OK\r\n');
+        else if (cmd === 'RCPT') sock.write(modus === 'reject_rcpt' ? '550 5.1.1 User unknown\r\n' : '250 OK\r\n');
+        else if (cmd === 'DATA') { inData = true; sock.write('354 Start mail input\r\n'); break; }
+        else if (cmd === 'QUIT') { sock.write('221 Bye\r\n'); sock.end(); }
+        else sock.write('250 OK\r\n');
+      }
+    });
+  });
+  await new Promise((r) => server.listen(0, '127.0.0.1', () => r(undefined)));
+  const addr = /** @type {import('node:net').AddressInfo} */ (server.address());
+  return {
+    port: addr.port,
+    close: async () => {
+      for (const s of sockets) s.destroy();
+      await new Promise((r) => server.close(r));
+    },
+  };
+}
+
+test('A2 createSMTPTransport: reicht Zeitgrenzen auch im Env-SMTP-Zweig weiter', () => {
+  const altHost = process.env.SMTP_HOST;
+  process.env.SMTP_HOST = '127.0.0.1';
+  try {
+    const tr = mailMod.createSMTPTransport({ connectionTimeout: 3210, greetingTimeout: 2345, socketTimeout: 4567 });
+    const opts = /** @type {any} */ (tr).options;
+    assert.equal(opts.connectionTimeout, 3210);
+    assert.equal(opts.greetingTimeout, 2345);
+    assert.equal(opts.socketTimeout, 4567);
+  } finally {
+    if (altHost === undefined) delete process.env.SMTP_HOST; else process.env.SMTP_HOST = altHost;
+  }
+});
+
+test('A2 mitTimeout: loest puenktlich auf und bricht mit ETIMEDOUT ab', async () => {
+  assert.equal(typeof /** @type {any} */ (mailMod).mitTimeout, 'function');
+  assert.equal(await /** @type {any} */ (mailMod).mitTimeout(Promise.resolve('ok'), 200), 'ok');
+  await assert.rejects(
+    /** @type {any} */ (mailMod).mitTimeout(new Promise(() => {}), 30),
+    (/** @type {any} */ e) => e?.code === 'ETIMEDOUT',
+  );
+});
+
+test('A2 sendeMailEhrlich: alle 5 Zustaende inkl. echtem lokalem SMTP-Testserver', async () => {
+  const sendeMailEhrlich = /** @type {any} */ (mailMod).sendeMailEhrlich;
+  assert.equal(typeof sendeMailEhrlich, 'function');
+  const entwurf = { to: 'pat@example.invalid', subject: 'Termin', text: 'Hallo' };
+
+  // 1. keine_adresse
+  const r0 = await sendeMailEhrlich({ empfaenger: '', kanal: null, entwurf });
+  assert.equal(r0.mail_status, 'keine_adresse');
+  assert.equal(r0.mailEntwurf, undefined);
+
+  // 2. nicht_eingerichtet (kein Kanal oder Box-Entwurf)
+  const r1 = await sendeMailEhrlich({ empfaenger: 'pat@example.invalid', kanal: { weg: 'kein', fehler: null }, entwurf });
+  assert.equal(r1.mail_status, 'nicht_eingerichtet');
+  assert.deepEqual(r1.mailEntwurf, entwurf);
+
+  // 3. echter lokaler SMTP-Server: 250 OK -> angenommen
+  const okSrv = await startSmtpMock('ok');
+  try {
+    const k = await mailKanal({ zeile: zeile({ smtp_host: '127.0.0.1', smtp_port: okSrv.port, smtp_sicherheit: 'starttls' }), env: {}, kutu: true });
+    const r = await sendeMailEhrlich({
+      empfaenger: 'pat@example.invalid', kanal: k, entwurf, zeitlimitMs: 3000,
+      optionen: { from: 'praxis@example.invalid', to: 'pat@example.invalid', subject: 'Termin', text: 'Hallo' },
+      transportOpts: { tls: { rejectUnauthorized: false } },
+    });
+    assert.equal(r.mail_status, 'angenommen');
+    assert.equal(r.mail_fehler_code, null);
+    assert.equal(r.mailEntwurf, undefined);
+  } finally { await okSrv.close(); }
+
+  // 4. echter lokaler SMTP-Server: 535 Auth-Fehler -> nicht_gesendet + Kopiertext + Verbindungsfehler gemeldet
+  const authSrv = await startSmtpMock('reject_auth');
+  try {
+    const updates = [];
+    const sb = { from() { return { update(/** @type {any} */ w) { updates.push(w); return { eq: async () => ({}) }; } }; } };
+    const k = await mailKanal({ zeile: zeile({ smtp_host: '127.0.0.1', smtp_port: authSrv.port, smtp_sicherheit: 'starttls' }), env: {}, kutu: true });
+    const r = await sendeMailEhrlich({
+      supabase: sb, ownerId: 'o1', empfaenger: 'pat@example.invalid', kanal: k, entwurf, zeitlimitMs: 3000,
+      optionen: { from: 'praxis@example.invalid', to: 'pat@example.invalid', subject: 'Termin', text: 'Hallo' },
+      transportOpts: { tls: { rejectUnauthorized: false } },
+    });
+    assert.equal(r.mail_status, 'nicht_gesendet');
+    assert.equal(r.mail_fehler_code, 'EAUTH');
+    assert.ok(r.mail_hinweis);
+    assert.deepEqual(r.mailEntwurf, entwurf);
+    assert.equal(updates.length, 1);
+  } finally { await authSrv.close(); }
+
+  // 5. echter lokaler SMTP-Server: 550 Empfaenger abgelehnt -> nicht_gesendet, KEIN Verbindungsfehler am Postfach
+  const rcptSrv = await startSmtpMock('reject_rcpt');
+  try {
+    const updates = [];
+    const sb = { from() { return { update(/** @type {any} */ w) { updates.push(w); return { eq: async () => ({}) }; } }; } };
+    const k = await mailKanal({ zeile: zeile({ smtp_host: '127.0.0.1', smtp_port: rcptSrv.port, smtp_sicherheit: 'starttls' }), env: {}, kutu: true });
+    const r = await sendeMailEhrlich({
+      supabase: sb, ownerId: 'o1', empfaenger: 'pat@example.invalid', kanal: k, entwurf, zeitlimitMs: 3000,
+      optionen: { from: 'praxis@example.invalid', to: 'pat@example.invalid', subject: 'Termin', text: 'Hallo' },
+      transportOpts: { tls: { rejectUnauthorized: false } },
+    });
+    assert.equal(r.mail_status, 'nicht_gesendet');
+    assert.equal(r.mail_fehler_code, 'EENVELOPE');
+    assert.deepEqual(r.mailEntwurf, entwurf);
+    assert.equal(updates.length, 0);
+  } finally { await rcptSrv.close(); }
+
+  // 6. echter lokaler SMTP-Server: Haenger nach DATA -> unklar (Timeout) + Kopiertext
+  const hangSrv = await startSmtpMock('hang_data');
+  try {
+    const k = await mailKanal({ zeile: zeile({ smtp_host: '127.0.0.1', smtp_port: hangSrv.port, smtp_sicherheit: 'starttls' }), env: {}, kutu: true });
+    const r = await sendeMailEhrlich({
+      empfaenger: 'pat@example.invalid', kanal: k, entwurf, zeitlimitMs: 250,
+      optionen: { from: 'praxis@example.invalid', to: 'pat@example.invalid', subject: 'Termin', text: 'Hallo' },
+      transportOpts: { tls: { rejectUnauthorized: false } },
+    });
+    assert.equal(r.mail_status, 'unklar');
+    assert.equal(r.mail_fehler_code, 'ETIMEDOUT');
+    assert.match(r.mail_hinweis || '', /Postausgang|unklar/i);
+    assert.deepEqual(r.mailEntwurf, entwurf);
+  } finally { await hangSrv.close(); }
+
+  // 7. echter lokaler SMTP-Server: Abbruch nach DATA -> unklar + Kopiertext
+  const dropSrv = await startSmtpMock('drop_after_data');
+  try {
+    const k = await mailKanal({ zeile: zeile({ smtp_host: '127.0.0.1', smtp_port: dropSrv.port, smtp_sicherheit: 'starttls' }), env: {}, kutu: true });
+    const r = await sendeMailEhrlich({
+      empfaenger: 'pat@example.invalid', kanal: k, entwurf, zeitlimitMs: 2000,
+      optionen: { from: 'praxis@example.invalid', to: 'pat@example.invalid', subject: 'Termin', text: 'Hallo' },
+      transportOpts: { tls: { rejectUnauthorized: false } },
+    });
+    assert.equal(r.mail_status, 'unklar');
+    assert.deepEqual(r.mailEntwurf, entwurf);
+  } finally { await dropSrv.close(); }
+
+  // 8. geschlossener Port (ECONNREFUSED): eindeutig nicht_gesendet, NICHT unklar
+  const tmpSrv = net.createServer();
+  await new Promise((r) => tmpSrv.listen(0, '127.0.0.1', () => r(undefined)));
+  const deadPort = /** @type {import('node:net').AddressInfo} */ (tmpSrv.address()).port;
+  await new Promise((r) => tmpSrv.close(r));
+  const kDead = await mailKanal({ zeile: zeile({ smtp_host: '127.0.0.1', smtp_port: deadPort, smtp_sicherheit: 'starttls' }), env: {}, kutu: true });
+  const rDead = await sendeMailEhrlich({
+    empfaenger: 'pat@example.invalid', kanal: kDead, entwurf, zeitlimitMs: 2000,
+    optionen: { from: 'praxis@example.invalid', to: 'pat@example.invalid', subject: 'Termin', text: 'Hallo' },
+  });
+  assert.equal(rDead.mail_status, 'nicht_gesendet');
+  assert.deepEqual(rDead.mailEntwurf, entwurf);
+});
+
+test('A2 Review-Haertung: DOMException AbortError (code=20) -> unklar, transport.close() in allen Pfaden, sync-throw sicher', async () => {
+  const { istUnklarerMailFehler, normalisiereMailFehlerCode, sendeMailEhrlich } = mailMod;
+  const abortErr = new DOMException('The operation was aborted', 'AbortError');
+  assert.equal(abortErr.code, 20);
+  assert.equal(normalisiereMailFehlerCode(abortErr), 'AbortError');
+  assert.equal(istUnklarerMailFehler(abortErr), true);
+
+  const entwurf = { to: 'pat@example.invalid', subject: 's', text: 't' };
+  const fakeKanal = /** @type {any} */ ({ weg: 'smtp', quelle: 'env', fehler: null, preset: null });
+
+  // transport.close() bei Erfolg, Fehler und Timeout
+  let closed = 0;
+  const mkFabrik = (/** @type {any} */ fn) => () => /** @type {any} */ ({ sendMail: fn, close: () => { closed++; } });
+  const rOk = await sendeMailEhrlich({ empfaenger: 'pat@example.invalid', kanal: fakeKanal, entwurf, optionen: {}, transportFabrik: mkFabrik(async () => ({})) });
+  assert.equal(rOk.mail_status, 'angenommen');
+  assert.equal(closed, 1);
+
+  const rErr = await sendeMailEhrlich({ empfaenger: 'pat@example.invalid', kanal: fakeKanal, entwurf, optionen: {}, transportFabrik: mkFabrik(async () => { throw Object.assign(new Error('auth'), { code: 'EAUTH' }); }), logger: { error() {} } });
+  assert.equal(rErr.mail_status, 'nicht_gesendet');
+  assert.equal(closed, 2);
+
+  const rTo = await sendeMailEhrlich({ empfaenger: 'pat@example.invalid', kanal: fakeKanal, entwurf, optionen: {}, zeitlimitMs: 25, transportFabrik: mkFabrik(() => new Promise(() => {})), logger: { error() {} } });
+  assert.equal(rTo.mail_status, 'unklar');
+  assert.equal(closed, 3);
+
+  // Synchroner Fehler in transportFabrik darf niemals werfen
+  const rSync = await sendeMailEhrlich({ empfaenger: 'pat@example.invalid', kanal: fakeKanal, entwurf, optionen: {}, transportFabrik: () => { throw new Error('transport init failed'); }, logger: { error() {} } });
+  assert.equal(rSync.mail_status, 'nicht_gesendet');
+  assert.deepEqual(rSync.mailEntwurf, entwurf);
 });

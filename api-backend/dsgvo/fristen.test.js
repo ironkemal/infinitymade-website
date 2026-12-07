@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { grenzeIso, fristEintraege, fristenSchritt, bereinigeAusfallMelder, starteFristen } from './fristen.js';
+import { grenzeIso, fristGrenzeIso, fristEintraege, fristenSchritt, bereinigeAusfallMelder, bereinigeMailPruefwerte, starteFristen } from './fristen.js';
 import { TABELLEN, KATEGORIEN } from './klassifikation.js';
 
 // Mini-Fake für die genutzten supabase-js-Aufrufe; protokolliert jede Abfrage.
@@ -69,7 +69,7 @@ test('Lauf: Status-Filter, approved bleibt; patients nur ohne Verweis', async ()
   assert.deepEqual((/** @type {any} */ (br)).filter.find((/** @type {any} */ f) => f[0] === 'in'), ['in', 'status', ['declined', 'cancelled', 'pending']]);
   const pd = sb.log.find((q) => q.table === 'patients' && q.op === 'delete');
   assert.deepEqual((/** @type {any} */ (pd)).filter, [['in', 'id', ['p1']]]);
-  assert.deepEqual(r.map((x) => [x.table, x.geloescht]), [['booking_requests', 3], ['patients', 1], ['data_access_log', 0]]);
+  assert.deepEqual(r.map((x) => [x.table, x.geloescht]), [['booking_requests', 3], ['patients', 1], ['mail_versandprotokoll', 0], ['data_access_log', 0]]);
 });
 
 test('Start: nur Instanz 0; einmal je Tag', async () => {
@@ -119,6 +119,51 @@ test('bereinigeAusfallMelder: leert gemeldet_von nach 12 Monaten und überspring
     },
   };
   const rVor = await bereinigeAusfallMelder(sbVorMigration);
+  assert.equal(rVor.uebersprungen, true);
+  assert.equal(rVor.fehler, undefined);
+});
+
+test('fristGrenzeIso (tage) & bereinigeMailPruefwerte (0163)', async () => {
+  assert.equal(fristGrenzeIso({ tage: 30 }, Date.parse('2026-12-31T12:00:00Z')), '2026-12-01T12:00:00.000Z');
+  assert.ok(fristEintraege(TABELLEN).some((e) => e.table === 'mail_versandprotokoll' && e.loeschfrist.tage === 30));
+
+  /** @type {any[]} */
+  const calls = [];
+  const sbOk = {
+    from(/** @type {string} */ table) {
+      const q = { table, payload: null, filters: /** @type {any[]} */ ([]) };
+      const api = {
+        update(/** @type {any} */ p) { q.payload = p; return api; },
+        neq(/** @type {string} */ c, /** @type {any} */ v) { q.filters.push(['neq', c, v]); return api; },
+        or(/** @type {string} */ expr) { q.filters.push(['or', expr]); return api; },
+        lt(/** @type {string} */ c, /** @type {any} */ v) { q.filters.push(['lt', c, v]); return api; },
+        then(/** @type {any} */ res) { calls.push(q); return Promise.resolve({ error: null, count: 4 }).then(res); },
+      };
+      return api;
+    },
+  };
+  const r = await bereinigeMailPruefwerte(sbOk, { jetzt: Date.parse('2026-12-07T12:00:00Z') });
+  assert.deepEqual(r, { table: 'mail_versandprotokoll.pruefwerte', geleert: 4 });
+  assert.deepEqual(calls[0].payload, { inhalt_hmac: null, empfaenger_hmac: null });
+  assert.deepEqual(calls[0].filters, [
+    ['neq', 'status', 'in_arbeit'],
+    ['or', 'inhalt_hmac.not.is.null,empfaenger_hmac.not.is.null'],
+    ['lt', 'pruefwert_bis', '2026-12-07T12:00:00.000Z'],
+  ]);
+
+  const sbVorMigration = {
+    from() {
+      const api = {
+        update() { return api; },
+        neq() { return api; },
+        or() { return api; },
+        lt() { return api; },
+        then(/** @type {any} */ res) { return Promise.resolve({ error: { code: '42P01', message: 'relation "mail_versandprotokoll" does not exist' }, count: null }).then(res); },
+      };
+      return api;
+    },
+  };
+  const rVor = await bereinigeMailPruefwerte(sbVorMigration);
   assert.equal(rVor.uebersprungen, true);
   assert.equal(rVor.fehler, undefined);
 });

@@ -3,20 +3,20 @@
 -- PURPOSE: Catalog definitions for RLS flags, policies, functions, procedures, triggers, indexes, and ACLs.
 --
 -- ENVIRONMENT:        saas
--- LAST MIGRATION:     20261207212812 0158_zertifikat_schreibrechte_inhaber
--- EXPORTED AT:        2026-12-07T21:29:27.000Z
+-- LAST MIGRATION:     20261207224504 0163_mail_versandprotokoll
+-- EXPORTED AT:        2026-12-07T21:46:08.883Z
 -- ERZEUGT AM:         2026-12-07
 -- POSTGRESQL VERSION: 17.6
 --
 -- COUNTS SUMMARY (SCOPE: schema-zaehler.js):
---   public_tables:       115
---   table_columns:       1641
+--   public_tables:       116
+--   table_columns:       1658
 --   view_columns:        37
 --   matview_columns:     0
---   rls_policies:        203
---   functions:           183
---   triggers:            206
---   indexes:             391
+--   rls_policies:        205
+--   functions:           187
+--   triggers:            207
+--   indexes:             397
 --   auth_triggers:       1
 --   publication_tables:  2
 --   extensions:          9
@@ -227,6 +227,8 @@ ALTER TABLE public.krankenkassen ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.leads ENABLE ROW LEVEL SECURITY;
 -- FORCE ROW LEVEL SECURITY: false
 ALTER TABLE public.mahnungen ENABLE ROW LEVEL SECURITY;
+-- FORCE ROW LEVEL SECURITY: false
+ALTER TABLE public.mail_versandprotokoll ENABLE ROW LEVEL SECURITY;
 -- FORCE ROW LEVEL SECURITY: false
 ALTER TABLE public.messreihen ENABLE ROW LEVEL SECURITY;
 -- FORCE ROW LEVEL SECURITY: false
@@ -1225,6 +1227,12 @@ CREATE POLICY mahnungen_update ON public.mahnungen
   USING ((auth.uid() = owner_id))
   WITH CHECK ((auth.uid() = owner_id));
 
+CREATE POLICY mail_versandprotokoll_owner_select ON public.mail_versandprotokoll
+  AS PERMISSIVE
+  FOR SELECT
+  TO authenticated
+  USING ((owner_id = ( SELECT auth.uid() AS uid)));
+
 CREATE POLICY messreihen_owner_access ON public.messreihen
   AS PERMISSIVE
   FOR ALL
@@ -1622,11 +1630,17 @@ CREATE POLICY "Kullanıcılar kendi hizmetlerini silebilir" ON public.services
   TO PUBLIC
   USING (((auth.uid() = user_id) OR (auth.uid() = owner_id)));
 
-CREATE POLICY "Public read services" ON public.services
+CREATE POLICY services_mandant_lesen ON public.services
   AS PERMISSIVE
   FOR SELECT
-  TO PUBLIC
-  USING (true);
+  TO authenticated
+  USING (((owner_id = ( SELECT auth.uid() AS uid)) OR (user_id = ( SELECT auth.uid() AS uid)) OR (COALESCE(owner_id, user_id) = ( SELECT auth_tenant_id() AS auth_tenant_id)) OR (services_konto_mandant(COALESCE(owner_id, user_id)) = ( SELECT auth_tenant_id() AS auth_tenant_id))));
+
+CREATE POLICY services_oeffentlich_lesen ON public.services
+  AS PERMISSIVE
+  FOR SELECT
+  TO anon, authenticated
+  USING (((is_internal IS NOT TRUE) AND services_oeffentlich_buchbar(COALESCE(owner_id, user_id))));
 
 CREATE POLICY services_update ON public.services
   AS PERMISSIVE
@@ -1931,19 +1945,19 @@ BEGIN
  SELECT * INTO h FROM public.abrechnung WHERE owner_id=p_owner AND publication_key=p_key FOR UPDATE;
  IF FOUND THEN
   IF h.publication_payload_sha256<>v_hash OR (p_expected_input IS NOT NULL AND p_expected_input<>h.publication_input_sha256) THEN
-   RAISE EXCEPTION 'PHYSIO_KEY_PAYLOAD_CONFLICT' USING ERRCODE='40001'; END IF;
+   RAISE EXCEPTION 'PHYSIO_KEY_PAYLOAD_CONFLICT' USING ERRCODE='PT409'; END IF;
   IF h.publication_state='published' THEN RETURN h.publication_result||jsonb_build_object('worker_granted',false); END IF;
   IF h.publication_state='aborted' THEN RETURN jsonb_build_object('state','aborted','abrechnungId',h.id,'worker_granted',false); END IF;
   IF h.publication_lease_until>v_now THEN
    RETURN jsonb_build_object('state','preparing','worker_granted',false,'abrechnungId',h.id,'generation',h.publication_generation,
     'input_sha256',h.publication_input_sha256,'updated_at',h.updated_at::text,'lease_until',h.publication_lease_until); END IF;
   v_input:=public.physio_v1_input_hash(p_owner,p_payload);
-  IF v_input<>h.publication_input_sha256 THEN RAISE EXCEPTION 'PHYSIO_INPUT_CHANGED' USING ERRCODE='40001'; END IF;
+  IF v_input<>h.publication_input_sha256 THEN RAISE EXCEPTION 'PHYSIO_INPUT_CHANGED' USING ERRCODE='PT409'; END IF;
   UPDATE public.abrechnung SET publication_generation=publication_generation+1,
    publication_lease_until=v_now+interval '5 minutes',publication_package_sha256=NULL WHERE id=h.id RETURNING * INTO h;
  ELSE
   v_input:=public.physio_v1_input_hash(p_owner,p_payload);
-  IF p_expected_input IS NOT NULL AND p_expected_input<>v_input THEN RAISE EXCEPTION 'PHYSIO_INPUT_CHANGED' USING ERRCODE='40001'; END IF;
+  IF p_expected_input IS NOT NULL AND p_expected_input<>v_input THEN RAISE EXCEPTION 'PHYSIO_INPUT_CHANGED' USING ERRCODE='PT409'; END IF;
   SELECT array_agg(x::uuid ORDER BY x) INTO rx FROM jsonb_array_elements_text(p_payload->'prescription_ids') x;
   SELECT array_agg(x::uuid ORDER BY x) INTO ss FROM jsonb_array_elements_text(p_payload->'session_ids') x;
   IF coalesce(cardinality(rx),0)=0 OR coalesce(cardinality(ss),0)=0
@@ -1960,7 +1974,7 @@ BEGIN
      AND (s.status='planned' OR (s.status='done' AND NOT s.id=ANY(ss))))
    OR EXISTS(SELECT 1 FROM unnest(rx) r WHERE NOT EXISTS(SELECT 1 FROM public.prescription_sessions s WHERE s.prescription_id=r AND s.id=ANY(ss)))
    OR EXISTS(SELECT 1 FROM public.prescription_session_abrechnungsanspruch WHERE prescription_session_id=ANY(ss)) THEN
-   RAISE EXCEPTION 'PHYSIO_SOURCE_SCOPE_OR_CLAIM' USING ERRCODE='40001'; END IF;
+   RAISE EXCEPTION 'PHYSIO_SOURCE_SCOPE_OR_CLAIM' USING ERRCODE='PT409'; END IF;
   IF p_payload->>'business_id' IS NOT NULL AND NOT EXISTS(SELECT 1 FROM public.businesses b WHERE b.id=(p_payload->>'business_id')::uuid AND b.owner_id=p_owner) THEN
    RAISE EXCEPTION 'PHYSIO_BUSINESS_SCOPE' USING ERRCODE='42501'; END IF;
   SELECT ik_nummer,betriebsart INTO v_abs,v_mode FROM public.terapeut_zertifikat WHERE owner_id=p_owner;
@@ -1996,13 +2010,13 @@ BEGIN
  SELECT * INTO h FROM public.abrechnung WHERE id=p_abrechnung AND owner_id=p_owner FOR UPDATE;
  IF NOT FOUND THEN RAISE EXCEPTION 'PHYSIO_HEADER_SCOPE' USING ERRCODE='42501'; END IF;
  IF h.publication_protocol IS DISTINCT FROM 'physio-v1' OR h.publication_key IS DISTINCT FROM p_key THEN
-  RAISE EXCEPTION 'PHYSIO_BINDING_CONFLICT' USING ERRCODE='40001'; END IF;
+  RAISE EXCEPTION 'PHYSIO_BINDING_CONFLICT' USING ERRCODE='PT409'; END IF;
  IF h.publication_state='aborted' THEN
   RETURN jsonb_build_object('state','aborted','abrechnungId',h.id,'generation',h.publication_generation,
    'worker_granted',false,'wiederholt',true); END IF;
  IF h.publication_state='published' THEN RAISE EXCEPTION 'PHYSIO_ABORT_PUBLISHED' USING ERRCODE='55000'; END IF;
  IF h.publication_generation IS DISTINCT FROM p_generation THEN
-  RAISE EXCEPTION 'PHYSIO_GENERATION_OR_CAS_CONFLICT' USING ERRCODE='40001'; END IF;
+  RAISE EXCEPTION 'PHYSIO_GENERATION_OR_CAS_CONFLICT' USING ERRCODE='PT409'; END IF;
  UPDATE public.abrechnung SET publication_state='aborted',publication_lease_until=clock_timestamp(),
   status='verworfen',verwerfungsgrund=p_grund WHERE id=h.id RETURNING * INTO h;
  RETURN jsonb_build_object('state','aborted','abrechnungId',h.id,'generation',h.publication_generation,
@@ -2026,21 +2040,21 @@ BEGIN
  IF NOT FOUND THEN RAISE EXCEPTION 'PHYSIO_HEADER_SCOPE' USING ERRCODE='42501'; END IF;
  IF h.publication_protocol IS DISTINCT FROM 'physio-v1' OR h.publication_key IS DISTINCT FROM p_key
   OR h.publication_payload_sha256 IS DISTINCT FROM p_payload_sha256 OR h.publication_input_sha256 IS DISTINCT FROM p_input_sha256 THEN
-  RAISE EXCEPTION 'PHYSIO_BINDING_CONFLICT' USING ERRCODE='40001'; END IF;
+  RAISE EXCEPTION 'PHYSIO_BINDING_CONFLICT' USING ERRCODE='PT409'; END IF;
  IF h.publication_state='published' THEN RETURN h.publication_result||jsonb_build_object('worker_granted',false); END IF;
  IF h.publication_state<>'preparing' OR h.publication_generation IS DISTINCT FROM p_generation
   OR h.publication_lease_until<=clock_timestamp() OR h.updated_at IS DISTINCT FROM p_expected_updated_at::timestamptz THEN
-  RAISE EXCEPTION 'PHYSIO_GENERATION_OR_CAS_CONFLICT' USING ERRCODE='40001'; END IF;
+  RAISE EXCEPTION 'PHYSIO_GENERATION_OR_CAS_CONFLICT' USING ERRCODE='PT409'; END IF;
  BEGIN
   PERFORM 1 FROM public.prescriptions WHERE id IN (SELECT value::uuid FROM jsonb_array_elements_text(h.publication_payload->'prescription_ids')) ORDER BY id FOR UPDATE NOWAIT;
   PERFORM 1 FROM public.prescription_sessions WHERE id IN (SELECT value::uuid FROM jsonb_array_elements_text(h.publication_payload->'session_ids')) ORDER BY id FOR KEY SHARE NOWAIT;
   PERFORM 1 FROM public.businesses WHERE id=h.business_id FOR KEY SHARE NOWAIT;
  EXCEPTION WHEN lock_not_available THEN
-  RAISE EXCEPTION 'PHYSIO_SOURCE_ROW_BUSY' USING ERRCODE='40001';
+  RAISE EXCEPTION 'PHYSIO_SOURCE_ROW_BUSY' USING ERRCODE='PT409';
  END;
  IF EXISTS(SELECT 1 FROM public.abrechnung_zeile WHERE abrechnung_id=h.id) THEN RAISE EXCEPTION 'PHYSIO_EXISTING_LINES'; END IF;
  v_input:=public.physio_v1_input_hash(p_owner,h.publication_payload);
- IF v_input<>h.publication_input_sha256 THEN RAISE EXCEPTION 'PHYSIO_INPUT_CHANGED' USING ERRCODE='40001'; END IF;
+ IF v_input<>h.publication_input_sha256 THEN RAISE EXCEPTION 'PHYSIO_INPUT_CHANGED' USING ERRCODE='PT409'; END IF;
  ph:=public.physio_v1_hash(p_package);
  IF ph IS NULL OR ph IS DISTINCT FROM h.publication_package_sha256 OR jsonb_typeof(p_package->'lines') IS DISTINCT FROM 'array'
   OR nullif(btrim(p_package->>'dateiname'),'') IS NULL
@@ -2516,11 +2530,11 @@ BEGIN
   SELECT * INTO v_request FROM public.booking_requests
     WHERE id = p_request_id AND owner_id = p_owner_id FOR UPDATE;
   IF NOT FOUND THEN
-    RAISE EXCEPTION 'Anfrage nicht gefunden' USING ERRCODE = '40001';
+    RAISE EXCEPTION 'Anfrage nicht gefunden' USING ERRCODE = 'PT409';
   END IF;
   IF v_request.status IS DISTINCT FROM 'pending'
      OR v_request.updated_at IS DISTINCT FROM p_expected_updated_at THEN
-    RAISE EXCEPTION 'Anfrage wurde inzwischen bearbeitet' USING ERRCODE = '40001';
+    RAISE EXCEPTION 'Anfrage wurde inzwischen bearbeitet' USING ERRCODE = 'PT409';
   END IF;
   IF NOT EXISTS (SELECT 1 FROM public.profiles WHERE id = p_employee_id
     AND (id = p_owner_id OR owner_id = p_owner_id)) THEN
@@ -2541,52 +2555,58 @@ BEGIN
   ) THEN
     RAISE EXCEPTION 'Fremde Leistung' USING ERRCODE = '42501';
   END IF;
-  FOR v_row IN SELECT value FROM jsonb_array_elements(p_bookings) LOOP
-    IF (v_row->>'owner_id')::uuid IS DISTINCT FROM p_owner_id
-      OR (v_row->>'user_id')::uuid IS DISTINCT FROM p_employee_id
-      OR (v_row->>'service_id')::uuid IS DISTINCT FROM v_service_id
-      OR (v_row->>'end_time')::timestamptz <= (v_row->>'start_time')::timestamptz
-      OR v_row->>'start_time' IS NULL OR v_row->>'end_time' IS NULL THEN
-      RAISE EXCEPTION 'Ungültiger Termin' USING ERRCODE = '22023';
+  BEGIN
+    FOR v_row IN SELECT value FROM jsonb_array_elements(p_bookings) LOOP
+      IF (v_row->>'owner_id')::uuid IS DISTINCT FROM p_owner_id
+        OR (v_row->>'user_id')::uuid IS DISTINCT FROM p_employee_id
+        OR (v_row->>'service_id')::uuid IS DISTINCT FROM v_service_id
+        OR (v_row->>'end_time')::timestamptz <= (v_row->>'start_time')::timestamptz
+        OR v_row->>'start_time' IS NULL OR v_row->>'end_time' IS NULL THEN
+        RAISE EXCEPTION 'Ungültiger Termin' USING ERRCODE = '22023';
+      END IF;
+      -- 0085: optionale Patientenakte. Nur eine Akte DIESER Praxis (Mandantengrenze,
+      -- wie pruefeLeadId in server.js); NULL bleibt erlaubt — alter Code läuft weiter.
+      v_lead_id := NULLIF(v_row->>'lead_id', '')::uuid;
+      IF v_lead_id IS NOT NULL AND NOT EXISTS (
+        SELECT 1 FROM public.leads WHERE id = v_lead_id AND owner_id = p_owner_id
+      ) THEN
+        RAISE EXCEPTION 'Fremde Patientenakte' USING ERRCODE = '42501';
+      END IF;
+      -- 0146: optionaler Standort der Leistung. NULL = bisheriges Verhalten (Trigger
+      -- set_bookings_business_id_default wählt den Standort). Nur Standorte DIESER Praxis.
+      v_business_id := NULLIF(v_row->>'business_id', '')::uuid;
+      IF v_business_id IS NOT NULL AND NOT EXISTS (
+        SELECT 1 FROM public.businesses WHERE id = v_business_id AND owner_id = p_owner_id
+      ) THEN
+        RAISE EXCEPTION 'Fremder Standort' USING ERRCODE = '42501';
+      END IF;
+      INSERT INTO public.bookings(user_id, owner_id, service_id, customer_name, start_time, end_time, status, lead_id, business_id)
+        VALUES (p_employee_id, p_owner_id, v_service_id, v_row->>'customer_name',
+          (v_row->>'start_time')::timestamptz, (v_row->>'end_time')::timestamptz, 'confirmed', v_lead_id, v_business_id)
+        RETURNING id INTO v_id;
+      v_ids := v_ids || jsonb_build_array(v_id);
+    END LOOP;
+    UPDATE public.booking_requests SET
+      employee_id = p_employee_id, status = 'approved',
+      booking_id = (v_ids->>0)::uuid, booking_ids = v_ids,
+      preferred_date = CASE WHEN p_changes ? 'preferred_date' THEN (p_changes->>'preferred_date')::date ELSE preferred_date END,
+      preferred_time = CASE WHEN p_changes ? 'preferred_time' THEN (p_changes->>'preferred_time')::time ELSE preferred_time END,
+      service_id = v_service_id,
+      session_count = CASE WHEN p_changes ? 'session_count' THEN (p_changes->>'session_count')::integer ELSE session_count END,
+      verordnung_sitzungen = CASE WHEN p_changes ? 'verordnung_sitzungen' THEN (p_changes->>'verordnung_sitzungen')::integer ELSE verordnung_sitzungen END,
+      notizen = CASE WHEN p_changes ? 'notizen' THEN p_changes->>'notizen' ELSE notizen END,
+      updated_at = now()
+      WHERE id = p_request_id AND owner_id = p_owner_id AND status = 'pending';
+    IF NOT FOUND THEN
+      RAISE EXCEPTION 'Anfrage wurde inzwischen bearbeitet' USING ERRCODE = 'PT409';
     END IF;
-    -- 0085: optionale Patientenakte. Nur eine Akte DIESER Praxis (Mandantengrenze,
-    -- wie pruefeLeadId in server.js); NULL bleibt erlaubt — alter Code läuft weiter.
-    v_lead_id := NULLIF(v_row->>'lead_id', '')::uuid;
-    IF v_lead_id IS NOT NULL AND NOT EXISTS (
-      SELECT 1 FROM public.leads WHERE id = v_lead_id AND owner_id = p_owner_id
-    ) THEN
-      RAISE EXCEPTION 'Fremde Patientenakte' USING ERRCODE = '42501';
-    END IF;
-    -- 0146: optionaler Standort der Leistung. NULL = bisheriges Verhalten (Trigger
-    -- set_bookings_business_id_default wählt den Standort). Nur Standorte DIESER Praxis.
-    v_business_id := NULLIF(v_row->>'business_id', '')::uuid;
-    IF v_business_id IS NOT NULL AND NOT EXISTS (
-      SELECT 1 FROM public.businesses WHERE id = v_business_id AND owner_id = p_owner_id
-    ) THEN
-      RAISE EXCEPTION 'Fremder Standort' USING ERRCODE = '42501';
-    END IF;
-    INSERT INTO public.bookings(user_id, owner_id, service_id, customer_name, start_time, end_time, status, lead_id, business_id)
-      VALUES (p_employee_id, p_owner_id, v_service_id, v_row->>'customer_name',
-        (v_row->>'start_time')::timestamptz, (v_row->>'end_time')::timestamptz, 'confirmed', v_lead_id, v_business_id)
-      RETURNING id INTO v_id;
-    v_ids := v_ids || jsonb_build_array(v_id);
-  END LOOP;
-  UPDATE public.booking_requests SET
-    employee_id = p_employee_id, status = 'approved',
-    booking_id = (v_ids->>0)::uuid, booking_ids = v_ids,
-    preferred_date = CASE WHEN p_changes ? 'preferred_date' THEN (p_changes->>'preferred_date')::date ELSE preferred_date END,
-    preferred_time = CASE WHEN p_changes ? 'preferred_time' THEN (p_changes->>'preferred_time')::time ELSE preferred_time END,
-    service_id = v_service_id,
-    session_count = CASE WHEN p_changes ? 'session_count' THEN (p_changes->>'session_count')::integer ELSE session_count END,
-    verordnung_sitzungen = CASE WHEN p_changes ? 'verordnung_sitzungen' THEN (p_changes->>'verordnung_sitzungen')::integer ELSE verordnung_sitzungen END,
-    notizen = CASE WHEN p_changes ? 'notizen' THEN p_changes->>'notizen' ELSE notizen END,
-    updated_at = now()
-    WHERE id = p_request_id AND owner_id = p_owner_id AND status = 'pending';
-  IF NOT FOUND THEN
-    RAISE EXCEPTION 'Anfrage wurde inzwischen bearbeitet' USING ERRCODE = '40001';
-  END IF;
-  RETURN COALESCE(p_result, '{}'::jsonb) || jsonb_build_object(
-    'booking_id', v_ids->0, 'booking_ids', v_ids, 'sessions_created', jsonb_array_length(v_ids));
+    RETURN COALESCE(p_result, '{}'::jsonb) || jsonb_build_object(
+      'booking_id', v_ids->0, 'booking_ids', v_ids, 'sessions_created', jsonb_array_length(v_ids));
+  -- Nur serialization_failure, nie OTHERS: auch Sperrkonflikte aus Triggern werden PT409.
+  -- Die Subtransaktion nimmt alle Schreibzugriffe zurück, der Aufruf bleibt atomar.
+  EXCEPTION WHEN serialization_failure THEN
+    RAISE EXCEPTION '%', SQLERRM USING ERRCODE = 'PT409';
+  END;
 END;
 $function$
 ;
@@ -4085,6 +4105,241 @@ END;
 $function$
 ;
 ALTER FUNCTION public.businesses_standort_saas() OWNER TO postgres;
+
+CREATE OR REPLACE FUNCTION public.cancel_booking_request_atomic(p_request_id uuid, p_owner_id uuid, p_booking_ids uuid[] DEFAULT NULL::uuid[], p_reason text DEFAULT 'Vom Patienten per Storno-Link abgesagt'::text)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+DECLARE
+  v_request public.booking_requests%ROWTYPE;
+  v_reason text;
+  v_req_ids uuid[] := '{}'::uuid[];
+  v_requested_ids uuid[] := NULL;
+  v_cancellable_ids uuid[] := '{}'::uuid[];
+  v_target_ids uuid[] := '{}'::uuid[];
+  v_bid uuid;
+  v_remaining_active integer := 0;
+  v_total_existing integer := 0;
+  v_new_status text;
+  v_uuid_re constant text := '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$';
+BEGIN
+  IF p_owner_id IS NULL OR NOT EXISTS (
+    SELECT 1 FROM public.profiles WHERE id = p_owner_id AND role = 'owner'
+  ) THEN
+    RAISE EXCEPTION 'UNGUELTIGER_MANDANT' USING ERRCODE = '42501';
+  END IF;
+
+  v_reason := left(COALESCE(NULLIF(btrim(p_reason), ''), 'Vom Patienten per Storno-Link abgesagt'), 200);
+
+  IF p_booking_ids IS NOT NULL THEN
+    IF array_ndims(p_booking_ids) IS DISTINCT FROM 1
+       OR cardinality(p_booking_ids) < 1
+       OR cardinality(p_booking_ids) > 99
+       OR EXISTS (SELECT 1 FROM unnest(p_booking_ids) AS x WHERE x IS NULL) THEN
+      RAISE EXCEPTION 'UNGUELTIGE_TERMINAUSWAHL' USING ERRCODE = '22023';
+    END IF;
+    SELECT COALESCE(array_agg(DISTINCT x ORDER BY x), '{}'::uuid[])
+      INTO v_requested_ids
+      FROM unnest(p_booking_ids) AS x;
+  END IF;
+
+  BEGIN
+    SELECT * INTO v_request
+      FROM public.booking_requests
+     WHERE id = p_request_id AND owner_id = p_owner_id
+     FOR UPDATE;
+
+    IF NOT FOUND THEN
+      RAISE EXCEPTION 'ANFRAGE_NICHT_GEFUNDEN' USING ERRCODE = 'PT404';
+    END IF;
+
+    IF v_request.status = 'declined' THEN
+      RAISE EXCEPTION 'ANFRAGE_ABGELEHNT' USING ERRCODE = 'PT409';
+    END IF;
+
+    IF v_request.status = 'cancelled' THEN
+      RAISE EXCEPTION 'BEREITS_STORNIERT' USING ERRCODE = 'PT409';
+    END IF;
+
+    -- Terminmenge der Anfrage robust aus booking_id und booking_ids (jsonb-Array) vereinen.
+    WITH roh AS (
+      SELECT v_request.booking_id AS id
+       WHERE v_request.booking_id IS NOT NULL
+      UNION
+      SELECT (elem)::uuid AS id
+        FROM jsonb_array_elements_text(
+               CASE WHEN jsonb_typeof(v_request.booking_ids) = 'array'
+                    THEN v_request.booking_ids
+                    ELSE '[]'::jsonb END
+             ) AS elem
+       WHERE elem ~ v_uuid_re
+    )
+    SELECT COALESCE(array_agg(DISTINCT id ORDER BY id), '{}'::uuid[])
+      INTO v_req_ids
+      FROM roh;
+
+    -- Noch offene Anfrage ohne angelegte Termine: direkt zurückziehen.
+    IF cardinality(v_req_ids) = 0 THEN
+      IF v_requested_ids IS NOT NULL THEN
+        RAISE EXCEPTION 'TERMIN_NICHT_IN_ANFRAGE' USING ERRCODE = '42501';
+      END IF;
+      UPDATE public.booking_requests
+         SET status = 'cancelled', updated_at = now()
+       WHERE id = p_request_id AND owner_id = p_owner_id;
+      RETURN jsonb_build_object(
+        'ok', true,
+        'request_status', 'cancelled',
+        'cancelled_booking_ids', '[]'::jsonb,
+        'cancelled_count', 0,
+        'remaining_active_count', 0
+      );
+    END IF;
+
+    -- Explizite Auswahl darf ausschließlich Termine dieser Anfrage enthalten.
+    IF v_requested_ids IS NOT NULL AND EXISTS (
+      SELECT 1 FROM unnest(v_requested_ids) AS x WHERE NOT (x = ANY(v_req_ids))
+    ) THEN
+      RAISE EXCEPTION 'TERMIN_NICHT_IN_ANFRAGE' USING ERRCODE = '42501';
+    END IF;
+
+    -- Alle Termine der Anfrage deterministisch sperren (verhindert Lost-Update auf booking_requests.status).
+    PERFORM b.id
+      FROM public.bookings b
+     WHERE b.id = ANY(v_req_ids) AND b.owner_id = p_owner_id
+     ORDER BY b.id
+     FOR UPDATE;
+
+    SELECT count(*)
+      INTO v_total_existing
+      FROM public.bookings b
+     WHERE b.id = ANY(v_req_ids) AND b.owner_id = p_owner_id;
+
+    -- Absagbarkeits-Kriterien (identisch zur lesenden Vorschau, hier unter Lock gegen TOCTOU).
+    SELECT COALESCE(array_agg(b.id ORDER BY b.id), '{}'::uuid[])
+      INTO v_cancellable_ids
+      FROM public.bookings b
+     WHERE b.id = ANY(v_req_ids)
+       AND b.owner_id = p_owner_id
+       AND b.status = 'confirmed'
+       AND b.no_show IS NOT TRUE
+       AND b.start_time > now()
+       AND b.is_group IS NOT TRUE
+       AND b.group_parent_id IS NULL
+       AND NOT EXISTS (
+         SELECT 1 FROM public.bookings c WHERE c.group_parent_id = b.id
+       )
+       AND b.fahrt_status IS NULL
+       AND NOT EXISTS (
+         SELECT 1 FROM public.fahrten f WHERE f.booking_id = b.id
+       )
+       AND NOT EXISTS (
+         SELECT 1 FROM public.pat_fussbefund fb WHERE fb.booking_id = b.id
+       )
+       AND NOT EXISTS (
+         SELECT 1 FROM public.ausfallrechnungen af WHERE af.booking_id = b.id
+       )
+       AND NOT EXISTS (
+         SELECT 1 FROM public.booking_status_korrekturen bsk WHERE bsk.booking_id = b.id
+       )
+       AND NOT EXISTS (
+         SELECT 1
+           FROM public.prescription_sessions ps
+          WHERE ps.booking_id = b.id
+            AND (
+              ps.status IN ('done', 'no_show')
+              OR EXISTS (
+                SELECT 1
+                  FROM public.prescription_session_abrechnungsanspruch psa
+                 WHERE psa.prescription_session_id = ps.id
+              )
+              OR EXISTS (
+                SELECT 1
+                  FROM public.prescriptions rx
+                 WHERE rx.id = ps.prescription_id
+                   AND (rx.belegnummer IS NOT NULL OR rx.abrechnung_id IS NOT NULL OR rx.status = 'billed')
+              )
+            )
+       )
+       AND (
+         b.verordnung_id IS NULL
+         OR (
+           NOT EXISTS (
+             SELECT 1
+               FROM public.podologie_behandlungen pb
+              WHERE pb.verordnung_id = b.verordnung_id
+                AND pb.storniert_am IS NULL
+                AND pb.behandlungsdatum = (b.start_time AT TIME ZONE 'Europe/Berlin')::date
+           )
+           AND NOT EXISTS (
+             SELECT 1
+               FROM public.prescriptions rx
+              WHERE rx.id = b.verordnung_id
+                AND (rx.belegnummer IS NOT NULL OR rx.abrechnung_id IS NOT NULL OR rx.status = 'billed')
+           )
+         )
+       );
+
+    IF v_requested_ids IS NOT NULL THEN
+      -- Alles-oder-Nichts bei expliziter Serienauswahl.
+      IF EXISTS (
+        SELECT 1 FROM unnest(v_requested_ids) AS x WHERE NOT (x = ANY(v_cancellable_ids))
+      ) THEN
+        RAISE EXCEPTION 'TERMIN_NICHT_STORNIERBAR' USING ERRCODE = 'PT409';
+      END IF;
+      v_target_ids := v_requested_ids;
+    ELSE
+      IF cardinality(v_cancellable_ids) = 0 THEN
+        IF v_total_existing > 0 AND NOT EXISTS (
+          SELECT 1
+            FROM public.bookings b
+           WHERE b.id = ANY(v_req_ids)
+             AND b.owner_id = p_owner_id
+             AND b.status IS DISTINCT FROM 'cancelled'
+        ) THEN
+          RAISE EXCEPTION 'BEREITS_STORNIERT' USING ERRCODE = 'PT409';
+        END IF;
+        RAISE EXCEPTION 'KEINE_STORNIERBAREN_TERMINE' USING ERRCODE = 'PT409';
+      END IF;
+      v_target_ids := v_cancellable_ids;
+    END IF;
+
+    FOREACH v_bid IN ARRAY v_target_ids LOOP
+      UPDATE public.bookings
+         SET status = 'cancelled',
+             cancellation_reason = COALESCE(NULLIF(btrim(cancellation_reason), ''), v_reason)
+       WHERE id = v_bid AND owner_id = p_owner_id;
+    END LOOP;
+
+    SELECT count(*)
+      INTO v_remaining_active
+      FROM public.bookings b
+     WHERE b.id = ANY(v_req_ids)
+       AND b.owner_id = p_owner_id
+       AND b.status IS DISTINCT FROM 'cancelled';
+
+    v_new_status := CASE WHEN v_remaining_active = 0 THEN 'cancelled' ELSE v_request.status END;
+
+    UPDATE public.booking_requests
+       SET status = v_new_status,
+           updated_at = now()
+     WHERE id = p_request_id AND owner_id = p_owner_id;
+
+    RETURN jsonb_build_object(
+      'ok', true,
+      'request_status', v_new_status,
+      'cancelled_booking_ids', to_jsonb(v_target_ids),
+      'cancelled_count', cardinality(v_target_ids),
+      'remaining_active_count', v_remaining_active
+    );
+  EXCEPTION
+    WHEN serialization_failure THEN
+      RAISE EXCEPTION 'PHYSIO_SOURCE_OWNER_BUSY' USING ERRCODE = 'PT409';
+  END;
+END;
+$function$
+;
+ALTER FUNCTION public.cancel_booking_request_atomic(p_request_id uuid, p_owner_id uuid, p_booking_ids uuid[], p_reason text) OWNER TO postgres;
 
 CREATE OR REPLACE FUNCTION public.clear_gmail_token(p_user_id uuid)
  RETURNS void
@@ -5710,7 +5965,7 @@ BEGIN
   OR p_sha256 IS NULL OR r.sha256 IS DISTINCT FROM p_sha256 OR p_bytes IS NULL OR p_bytes<=0
   OR p_package_sha256 IS NULL OR p_package_sha256 !~ '^[0-9a-f]{64}$'
   OR (h.publication_package_sha256 IS NOT NULL AND h.publication_package_sha256<>p_package_sha256) THEN
-  RAISE EXCEPTION 'PHYSIO_READBACK_INVALID' USING ERRCODE='40001'; END IF;
+  RAISE EXCEPTION 'PHYSIO_READBACK_INVALID' USING ERRCODE='PT409'; END IF;
  IF r.readback_at IS NOT NULL THEN
   IF ROW(r.readback_sha256,r.readback_bytes,r.readback_package_sha256) IS DISTINCT FROM ROW(p_sha256,p_bytes,p_package_sha256) THEN
    RAISE EXCEPTION 'PHYSIO_READBACK_CONFLICT'; END IF;
@@ -5975,7 +6230,7 @@ AS $function$
 BEGIN
  IF EXISTS(SELECT 1 FROM pg_catalog.pg_locks WHERE pid=pg_backend_pid() AND locktype='advisory'
   AND classid=827001::oid AND objid=1::oid AND objsubid=2 AND mode='ShareLock') THEN
-  RAISE EXCEPTION 'PHYSIO_MIXED_TENANT_CATALOG' USING ERRCODE='40001'; END IF;
+  RAISE EXCEPTION 'PHYSIO_MIXED_TENANT_CATALOG' USING ERRCODE='PT409'; END IF;
  PERFORM pg_catalog.pg_advisory_xact_lock(827001,1);
  RETURN NULL;
 END $function$
@@ -5991,7 +6246,7 @@ AS $function$
 BEGIN
  IF EXISTS(SELECT 1 FROM pg_catalog.pg_locks WHERE pid=pg_backend_pid() AND locktype='advisory'
   AND classid=827001::oid AND objid=1::oid AND objsubid=2 AND mode='ExclusiveLock') THEN
-  RAISE EXCEPTION 'PHYSIO_MIXED_CATALOG_TENANT' USING ERRCODE='40001'; END IF;
+  RAISE EXCEPTION 'PHYSIO_MIXED_CATALOG_TENANT' USING ERRCODE='PT409'; END IF;
  PERFORM pg_catalog.pg_advisory_xact_lock_shared(827001,1);
 END $function$
 ;
@@ -6116,7 +6371,7 @@ BEGIN
        AND (v.owner_id IS NULL OR v.owner_id=p_owner)
        AND (v.user_id IS NULL OR coalesce(vp.owner_id,vp.id)=p_owner)
        AND (v.owner_id=p_owner OR coalesce(vp.owner_id,vp.id)=p_owner))))) THEN
-  RAISE EXCEPTION 'PHYSIO_DEPENDENCY_OWNER_MISMATCH' USING ERRCODE='40001';
+  RAISE EXCEPTION 'PHYSIO_DEPENDENCY_OWNER_MISMATCH' USING ERRCODE='PT409';
  END IF;
  SELECT array_agg(patient_id),array_agg(arzt_id) INTO patients,doctors FROM public.prescriptions WHERE owner_id=p_owner AND id=ANY(rx);
  SELECT array_agg(booking_id) INTO v_booking_ids FROM public.prescription_sessions WHERE prescription_id=ANY(rx);
@@ -6203,7 +6458,7 @@ BEGIN
   RAISE EXCEPTION 'PHYSIO_OWNER_UNAVAILABLE' USING ERRCODE='42501'; END IF;
  BEGIN
   PERFORM 1 FROM auth.users WHERE id=p_owner FOR KEY SHARE NOWAIT;
- EXCEPTION WHEN lock_not_available THEN RAISE EXCEPTION 'PHYSIO_AUTH_SOURCE_BUSY' USING ERRCODE='40001'; END;
+ EXCEPTION WHEN lock_not_available THEN RAISE EXCEPTION 'PHYSIO_AUTH_SOURCE_BUSY' USING ERRCODE='PT409'; END;
 END $function$
 ;
 ALTER FUNCTION public.physio_v1_owner(p_owner uuid) OWNER TO postgres;
@@ -6278,7 +6533,7 @@ BEGIN
    BEGIN
     PERFORM 1 FROM public.profiles WHERE id=u FOR NO KEY UPDATE NOWAIT;
    EXCEPTION WHEN lock_not_available THEN
-    RAISE EXCEPTION 'PHYSIO_SOURCE_OWNER_BUSY' USING ERRCODE='40001';
+    RAISE EXCEPTION 'PHYSIO_SOURCE_OWNER_BUSY' USING ERRCODE='PT409';
    END;
    IF NOT FOUND THEN RAISE EXCEPTION 'PHYSIO_SOURCE_OWNER_MISSING' USING ERRCODE='23503'; END IF;
   END IF;
@@ -6287,7 +6542,7 @@ BEGIN
  -- located. Never write under a stale owner mapping; re-evaluate after locks.
  SELECT array_agg(DISTINCT x ORDER BY x) INTO again FROM unnest(
   public.physio_v1_source_owners(TG_TABLE_NAME,o)||public.physio_v1_source_owners(TG_TABLE_NAME,n)) x;
- IF again IS DISTINCT FROM owners THEN RAISE EXCEPTION 'PHYSIO_SOURCE_OWNER_CHANGED' USING ERRCODE='40001'; END IF;
+ IF again IS DISTINCT FROM owners THEN RAISE EXCEPTION 'PHYSIO_SOURCE_OWNER_CHANGED' USING ERRCODE='PT409'; END IF;
  IF TG_TABLE_NAME='prescription_sessions' THEN
   IF TG_OP<>'INSERT' AND EXISTS(SELECT 1 FROM public.prescription_session_abrechnungsanspruch WHERE prescription_session_id=(o->>'id')::uuid) THEN
    RAISE EXCEPTION 'PHYSIO_CLAIMED_SESSION_FROZEN' USING ERRCODE='55000'; END IF;
@@ -7929,6 +8184,146 @@ $function$
 ALTER FUNCTION public.rechnung_zahlung_storno_referenz_pruefen() OWNER TO postgres;
 COMMENT ON FUNCTION public.rechnung_zahlung_storno_referenz_pruefen() IS 'Teil 1 Rechnungsrechte: Storno-Zeile muss auf Zahlung derselben Rechnung/Praxis zeigen, Betrag = -Original, kein Storno eines Storno.';
 
+CREATE OR REPLACE FUNCTION public.reserviere_eingangsbestaetigung(p_owner_id uuid, p_bezug_id uuid, p_idempotenz_schluessel text, p_inhalt_hmac text, p_empfaenger_hmac text, p_pruefwert_bis timestamp with time zone, p_kanal text, p_saas_limit boolean DEFAULT true)
+ RETURNS TABLE(ok boolean, grund text, protokoll_id uuid)
+ LANGUAGE plpgsql
+ SET search_path TO ''
+AS $function$
+DECLARE
+  v_jetzt timestamptz;
+  v_seit timestamptz;
+  v_vorhanden uuid;
+  v_neu_id uuid;
+  v_cnt integer;
+BEGIN
+  IF pg_catalog.current_setting('transaction_isolation') <> 'read committed' THEN
+    RAISE EXCEPTION 'reserviere_eingangsbestaetigung braucht READ COMMITTED' USING ERRCODE = '40001';
+  END IF;
+
+  IF p_owner_id IS NULL
+     OR p_bezug_id IS NULL
+     OR p_idempotenz_schluessel IS NULL
+     OR p_inhalt_hmac IS NULL
+     OR p_empfaenger_hmac IS NULL
+     OR p_pruefwert_bis IS NULL
+     OR p_kanal IS NULL
+     OR p_saas_limit IS NULL
+  THEN
+    RAISE EXCEPTION 'Pflichtparameter fuer reserviere_eingangsbestaetigung fehlt' USING ERRCODE = '22023';
+  END IF;
+
+  IF p_pruefwert_bis < pg_catalog.clock_timestamp() + interval '24 hours' THEN
+    RAISE EXCEPTION 'p_pruefwert_bis muss mindestens 24 Stunden in der Zukunft liegen' USING ERRCODE = '22023';
+  END IF;
+
+  -- Deterministische 2-Arg-Sperrfolge (827501 vor 827502 -> strukturell deadlockfrei).
+  PERFORM pg_catalog.pg_advisory_xact_lock(
+    827501,
+    pg_catalog.hashtext(
+      CASE WHEN p_saas_limit THEN p_empfaenger_hmac
+           ELSE p_owner_id::text || ':' || p_empfaenger_hmac
+      END
+    )
+  );
+  PERFORM pg_catalog.pg_advisory_xact_lock(
+    827502,
+    pg_catalog.hashtext(p_owner_id::text)
+  );
+
+  -- Zeitstempel erst NACH den Locks ziehen (vermeidet TX-Start-Drift bei Lock-Wartezeit).
+  v_jetzt := pg_catalog.clock_timestamp();
+  v_seit := v_jetzt - interval '24 hours';
+
+  -- Idempotenz auf (owner_id, idempotenz_schluessel)
+  SELECT m.id
+    INTO v_vorhanden
+    FROM public.mail_versandprotokoll AS m
+   WHERE m.owner_id = p_owner_id
+     AND m.idempotenz_schluessel = p_idempotenz_schluessel
+   LIMIT 1;
+  IF v_vorhanden IS NOT NULL THEN
+    RETURN QUERY SELECT false, 'DUPLIKAT'::text, v_vorhanden;
+    RETURN;
+  END IF;
+
+  -- Limit 1: max. 1 Eingangsbestätigung / 24h pro (Praxis, Empfänger-HMAC) über alle Stati
+  IF EXISTS (
+    SELECT 1
+      FROM public.mail_versandprotokoll AS m
+     WHERE m.art = 'system_eingangsbestaetigung'
+       AND m.owner_id = p_owner_id
+       AND m.empfaenger_hmac = p_empfaenger_hmac
+       AND m.empfaenger_hmac IS NOT NULL
+       AND m.created_at >= v_seit
+  ) THEN
+    RETURN QUERY SELECT false, 'LIMIT_EMPFAENGER_PRAXIS'::text, NULL::uuid;
+    RETURN;
+  END IF;
+
+  -- Limit 2 (nur SaaS): max. 3 Eingangsbestätigungen / 24h pro Empfänger-HMAC mandantenübergreifend
+  IF p_saas_limit THEN
+    SELECT count(*)::integer
+      INTO v_cnt
+      FROM public.mail_versandprotokoll AS m
+     WHERE m.art = 'system_eingangsbestaetigung'
+       AND m.empfaenger_hmac = p_empfaenger_hmac
+       AND m.empfaenger_hmac IS NOT NULL
+       AND m.created_at >= v_seit;
+    IF v_cnt >= 3 THEN
+      RETURN QUERY SELECT false, 'LIMIT_EMPFAENGER_GLOBAL'::text, NULL::uuid;
+      RETURN;
+    END IF;
+  END IF;
+
+  -- Limit 3: max. 20 Eingangsbestätigungen / 24h pro Praxis
+  SELECT count(*)::integer
+    INTO v_cnt
+    FROM public.mail_versandprotokoll AS m
+   WHERE m.owner_id = p_owner_id
+     AND m.art = 'system_eingangsbestaetigung'
+     AND m.created_at >= v_seit;
+  IF v_cnt >= 20 THEN
+    RETURN QUERY SELECT false, 'LIMIT_PRAXIS_TAG'::text, NULL::uuid;
+    RETURN;
+  END IF;
+
+  INSERT INTO public.mail_versandprotokoll (
+    owner_id,
+    created_by,
+    art,
+    bezug_typ,
+    bezug_id,
+    idempotenz_schluessel,
+    inhalt_hmac,
+    empfaenger_hmac,
+    pruefwert_bis,
+    kanal,
+    status,
+    created_at,
+    updated_at
+  ) VALUES (
+    p_owner_id,
+    NULL,
+    'system_eingangsbestaetigung',
+    'booking_request',
+    p_bezug_id,
+    p_idempotenz_schluessel,
+    p_inhalt_hmac,
+    p_empfaenger_hmac,
+    p_pruefwert_bis,
+    p_kanal,
+    'in_arbeit',
+    v_jetzt,
+    v_jetzt
+  )
+  RETURNING id INTO v_neu_id;
+
+  RETURN QUERY SELECT true, 'RESERVIERT'::text, v_neu_id;
+END;
+$function$
+;
+ALTER FUNCTION public.reserviere_eingangsbestaetigung(p_owner_id uuid, p_bezug_id uuid, p_idempotenz_schluessel text, p_inhalt_hmac text, p_empfaenger_hmac text, p_pruefwert_bis timestamp with time zone, p_kanal text, p_saas_limit boolean) OWNER TO postgres;
+
 CREATE OR REPLACE FUNCTION public.search_diagnosen(p_q text, p_bereich text DEFAULT NULL::text, p_kind text DEFAULT 'both'::text, p_limit integer DEFAULT 25)
  RETURNS TABLE(kind text, code text, titel text, bereich text, terminal boolean, in_sector boolean, rank real)
  LANGUAGE sql
@@ -8118,6 +8513,36 @@ BEGIN
 END $function$
 ;
 ALTER FUNCTION public.seed_default_groups_for_business() OWNER TO postgres;
+
+CREATE OR REPLACE FUNCTION public.services_konto_mandant(p_konto uuid)
+ RETURNS uuid
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+  SELECT COALESCE(p.owner_id, p.id) FROM public.profiles p WHERE p.id = p_konto;
+$function$
+;
+ALTER FUNCTION public.services_konto_mandant(p_konto uuid) OWNER TO postgres;
+COMMENT ON FUNCTION public.services_konto_mandant(p_konto uuid) IS 'S-78 (0159): Mandant (Inhaber-ID) eines Kontos, fuer die Policy services_mandant_lesen. Gleiche Information wie profiles_public (id, owner_id); nur authenticated.';
+
+CREATE OR REPLACE FUNCTION public.services_oeffentlich_buchbar(p_konto uuid)
+ RETURNS boolean
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+  SELECT EXISTS (
+    SELECT 1
+    FROM public.profiles p
+    JOIN public.profiles o ON o.id = COALESCE(p.owner_id, p.id)
+    WHERE p.id = p_konto
+      AND o.accepts_bookings IS TRUE
+  );
+$function$
+;
+ALTER FUNCTION public.services_oeffentlich_buchbar(p_konto uuid) OWNER TO postgres;
+COMMENT ON FUNCTION public.services_oeffentlich_buchbar(p_konto uuid) IS 'S-78 (0159): true, wenn die Praxis des Kontos (Inhaber:in ueber COALESCE(owner_id,id)) Online-Termine annimmt. Nur Boolean. Genutzt von der Policy services_oeffentlich_lesen und von /api/services/public.';
 
 CREATE OR REPLACE FUNCTION public.set_bookings_business_id_default()
  RETURNS trigger
@@ -9135,6 +9560,8 @@ CREATE TRIGGER trg_sync_leads_location BEFORE INSERT OR UPDATE OF lat, lng ON le
 
 CREATE TRIGGER trg_set_mahnung_nr BEFORE INSERT ON mahnungen FOR EACH ROW WHEN (new.mahnung_nr IS NULL OR new.mahnung_nr = 0) EXECUTE FUNCTION set_next_mahnung_nr();
 
+CREATE TRIGGER trg_mail_versandprotokoll_updated_at BEFORE UPDATE ON mail_versandprotokoll FOR EACH ROW EXECUTE FUNCTION set_updated_at();
+
 CREATE TRIGGER messreihen_eingabe_check BEFORE INSERT OR UPDATE OF typ, wert, einheit, koerperteil ON messreihen FOR EACH ROW EXECUTE FUNCTION messreihe_eingabe_pruefen();
 
 CREATE TRIGGER trg_zz_messreihen_befund BEFORE INSERT OR UPDATE OF befund_id, owner_id, lead_id ON messreihen FOR EACH ROW EXECUTE FUNCTION messreihen_befund_mandant_pruefen();
@@ -9869,6 +10296,20 @@ CREATE INDEX idx_mahnungen_prescription ON mahnungen USING btree (prescription_i
 
 -- Index mahnungen_pkey ON public.mahnungen is enforced by constraint
 -- DDL: CREATE UNIQUE INDEX mahnungen_pkey ON mahnungen USING btree (id);
+
+CREATE INDEX idx_mail_versandprotokoll_a5_empfaenger_tag ON mail_versandprotokoll USING btree (art, empfaenger_hmac, created_at DESC) WHERE empfaenger_hmac IS NOT NULL;
+
+CREATE INDEX idx_mail_versandprotokoll_a5_owner_tag ON mail_versandprotokoll USING btree (owner_id, art, created_at DESC);
+
+CREATE INDEX idx_mail_versandprotokoll_owner_created ON mail_versandprotokoll USING btree (owner_id, created_at DESC);
+
+CREATE INDEX idx_mail_versandprotokoll_pruefwert_bis ON mail_versandprotokoll USING btree (pruefwert_bis) WHERE inhalt_hmac IS NOT NULL OR empfaenger_hmac IS NOT NULL;
+
+-- Index mail_versandprotokoll_owner_idempotenz_key ON public.mail_versandprotokoll is enforced by constraint
+-- DDL: CREATE UNIQUE INDEX mail_versandprotokoll_owner_idempotenz_key ON mail_versandprotokoll USING btree (owner_id, idempotenz_schluessel);
+
+-- Index mail_versandprotokoll_pkey ON public.mail_versandprotokoll is enforced by constraint
+-- DDL: CREATE UNIQUE INDEX mail_versandprotokoll_pkey ON mail_versandprotokoll USING btree (id);
 
 CREATE INDEX idx_messreihen_befund ON messreihen USING btree (befund_id) WHERE befund_id IS NOT NULL;
 
@@ -10777,6 +11218,8 @@ CREATE INDEX idx_zuzahlung_korrekturen_verordnung ON zuzahlung_korrekturen USING
 -- ACL: type=FUNCTION schema=public object=bytea(geometry) column=- grantee=PUBLIC privilege=EXECUTE grantor=supabase_admin grantable=NO
 -- ACL: type=FUNCTION schema=public object=bytea(geometry) column=- grantee=service_role privilege=EXECUTE grantor=supabase_admin grantable=NO
 -- ACL: type=FUNCTION schema=public object=bytea(geometry) column=- grantee=supabase_admin privilege=EXECUTE grantor=supabase_admin grantable=NO
+-- ACL: type=FUNCTION schema=public object=cancel_booking_request_atomic(p_request_id uuid, p_owner_id uui column=- grantee=postgres privilege=EXECUTE grantor=postgres grantable=NO
+-- ACL: type=FUNCTION schema=public object=cancel_booking_request_atomic(p_request_id uuid, p_owner_id uui column=- grantee=service_role privilege=EXECUTE grantor=postgres grantable=NO
 -- ACL: type=FUNCTION schema=public object=cash_dist(money, money) column=- grantee=anon privilege=EXECUTE grantor=supabase_admin grantable=NO
 -- ACL: type=FUNCTION schema=public object=cash_dist(money, money) column=- grantee=authenticated privilege=EXECUTE grantor=supabase_admin grantable=NO
 -- ACL: type=FUNCTION schema=public object=cash_dist(money, money) column=- grantee=postgres privilege=EXECUTE grantor=supabase_admin grantable=NO
@@ -13608,6 +14051,8 @@ CREATE INDEX idx_zuzahlung_korrekturen_verordnung ON zuzahlung_korrekturen USING
 -- ACL: type=FUNCTION schema=public object=rechnung_zahlung_buchen(p_invoice_id uuid, p_owner_id uuid, p_c column=- grantee=service_role privilege=EXECUTE grantor=postgres grantable=NO
 -- ACL: type=FUNCTION schema=public object=rechnung_zahlung_storno_referenz_pruefen() column=- grantee=postgres privilege=EXECUTE grantor=postgres grantable=NO
 -- ACL: type=FUNCTION schema=public object=rechnung_zahlung_storno_referenz_pruefen() column=- grantee=service_role privilege=EXECUTE grantor=postgres grantable=NO
+-- ACL: type=FUNCTION schema=public object=reserviere_eingangsbestaetigung(p_owner_id uuid, p_bezug_id uui column=- grantee=postgres privilege=EXECUTE grantor=postgres grantable=NO
+-- ACL: type=FUNCTION schema=public object=reserviere_eingangsbestaetigung(p_owner_id uuid, p_bezug_id uui column=- grantee=service_role privilege=EXECUTE grantor=postgres grantable=NO
 -- ACL: type=FUNCTION schema=public object=search_diagnosen(p_q text, p_bereich text, p_kind text, p_limit column=- grantee=anon privilege=EXECUTE grantor=postgres grantable=NO
 -- ACL: type=FUNCTION schema=public object=search_diagnosen(p_q text, p_bereich text, p_kind text, p_limit column=- grantee=authenticated privilege=EXECUTE grantor=postgres grantable=NO
 -- ACL: type=FUNCTION schema=public object=search_diagnosen(p_q text, p_bereich text, p_kind text, p_limit column=- grantee=postgres privilege=EXECUTE grantor=postgres grantable=NO
@@ -13620,6 +14065,13 @@ CREATE INDEX idx_zuzahlung_korrekturen_verordnung ON zuzahlung_korrekturen USING
 -- ACL: type=FUNCTION schema=public object=search_heilmittel(p_q text, p_bereich text, p_diagnosegruppe te column=- grantee=service_role privilege=EXECUTE grantor=postgres grantable=NO
 -- ACL: type=FUNCTION schema=public object=seed_default_groups_for_business() column=- grantee=postgres privilege=EXECUTE grantor=postgres grantable=NO
 -- ACL: type=FUNCTION schema=public object=seed_default_groups_for_business() column=- grantee=service_role privilege=EXECUTE grantor=postgres grantable=NO
+-- ACL: type=FUNCTION schema=public object=services_konto_mandant(p_konto uuid) column=- grantee=authenticated privilege=EXECUTE grantor=postgres grantable=NO
+-- ACL: type=FUNCTION schema=public object=services_konto_mandant(p_konto uuid) column=- grantee=postgres privilege=EXECUTE grantor=postgres grantable=NO
+-- ACL: type=FUNCTION schema=public object=services_konto_mandant(p_konto uuid) column=- grantee=service_role privilege=EXECUTE grantor=postgres grantable=NO
+-- ACL: type=FUNCTION schema=public object=services_oeffentlich_buchbar(p_konto uuid) column=- grantee=anon privilege=EXECUTE grantor=postgres grantable=NO
+-- ACL: type=FUNCTION schema=public object=services_oeffentlich_buchbar(p_konto uuid) column=- grantee=authenticated privilege=EXECUTE grantor=postgres grantable=NO
+-- ACL: type=FUNCTION schema=public object=services_oeffentlich_buchbar(p_konto uuid) column=- grantee=postgres privilege=EXECUTE grantor=postgres grantable=NO
+-- ACL: type=FUNCTION schema=public object=services_oeffentlich_buchbar(p_konto uuid) column=- grantee=service_role privilege=EXECUTE grantor=postgres grantable=NO
 -- ACL: type=FUNCTION schema=public object=set_bookings_business_id_default() column=- grantee=postgres privilege=EXECUTE grantor=postgres grantable=NO
 -- ACL: type=FUNCTION schema=public object=set_bookings_business_id_default() column=- grantee=service_role privilege=EXECUTE grantor=postgres grantable=NO
 -- ACL: type=FUNCTION schema=public object=set_business_id_default() column=- grantee=postgres privilege=EXECUTE grantor=postgres grantable=NO
@@ -18477,6 +18929,19 @@ CREATE INDEX idx_zuzahlung_korrekturen_verordnung ON zuzahlung_korrekturen USING
 -- ACL: type=TABLE schema=public object=mahnungen column=- grantee=service_role privilege=TRIGGER grantor=postgres grantable=NO
 -- ACL: type=TABLE schema=public object=mahnungen column=- grantee=service_role privilege=TRUNCATE grantor=postgres grantable=NO
 -- ACL: type=TABLE schema=public object=mahnungen column=- grantee=service_role privilege=UPDATE grantor=postgres grantable=NO
+-- ACL: type=TABLE schema=public object=mail_versandprotokoll column=- grantee=authenticated privilege=SELECT grantor=postgres grantable=NO
+-- ACL: type=TABLE schema=public object=mail_versandprotokoll column=- grantee=postgres privilege=DELETE grantor=postgres grantable=NO
+-- ACL: type=TABLE schema=public object=mail_versandprotokoll column=- grantee=postgres privilege=INSERT grantor=postgres grantable=NO
+-- ACL: type=TABLE schema=public object=mail_versandprotokoll column=- grantee=postgres privilege=MAINTAIN grantor=postgres grantable=NO
+-- ACL: type=TABLE schema=public object=mail_versandprotokoll column=- grantee=postgres privilege=REFERENCES grantor=postgres grantable=NO
+-- ACL: type=TABLE schema=public object=mail_versandprotokoll column=- grantee=postgres privilege=SELECT grantor=postgres grantable=NO
+-- ACL: type=TABLE schema=public object=mail_versandprotokoll column=- grantee=postgres privilege=TRIGGER grantor=postgres grantable=NO
+-- ACL: type=TABLE schema=public object=mail_versandprotokoll column=- grantee=postgres privilege=TRUNCATE grantor=postgres grantable=NO
+-- ACL: type=TABLE schema=public object=mail_versandprotokoll column=- grantee=postgres privilege=UPDATE grantor=postgres grantable=NO
+-- ACL: type=TABLE schema=public object=mail_versandprotokoll column=- grantee=service_role privilege=DELETE grantor=postgres grantable=NO
+-- ACL: type=TABLE schema=public object=mail_versandprotokoll column=- grantee=service_role privilege=INSERT grantor=postgres grantable=NO
+-- ACL: type=TABLE schema=public object=mail_versandprotokoll column=- grantee=service_role privilege=SELECT grantor=postgres grantable=NO
+-- ACL: type=TABLE schema=public object=mail_versandprotokoll column=- grantee=service_role privilege=UPDATE grantor=postgres grantable=NO
 -- ACL: type=TABLE schema=public object=messreihen column=- grantee=anon privilege=DELETE grantor=postgres grantable=NO
 -- ACL: type=TABLE schema=public object=messreihen column=- grantee=anon privilege=INSERT grantor=postgres grantable=NO
 -- ACL: type=TABLE schema=public object=messreihen column=- grantee=anon privilege=MAINTAIN grantor=postgres grantable=NO
@@ -20022,6 +20487,8 @@ CREATE INDEX idx_zuzahlung_korrekturen_verordnung ON zuzahlung_korrekturen USING
 -- ACL: type=TYPE schema=public object=_leads column=- grantee=PUBLIC privilege=USAGE grantor=postgres grantable=NO
 -- ACL: type=TYPE schema=public object=_mahnungen column=- grantee=postgres privilege=USAGE grantor=postgres grantable=NO
 -- ACL: type=TYPE schema=public object=_mahnungen column=- grantee=PUBLIC privilege=USAGE grantor=postgres grantable=NO
+-- ACL: type=TYPE schema=public object=_mail_versandprotokoll column=- grantee=postgres privilege=USAGE grantor=postgres grantable=NO
+-- ACL: type=TYPE schema=public object=_mail_versandprotokoll column=- grantee=PUBLIC privilege=USAGE grantor=postgres grantable=NO
 -- ACL: type=TYPE schema=public object=_messreihen column=- grantee=postgres privilege=USAGE grantor=postgres grantable=NO
 -- ACL: type=TYPE schema=public object=_messreihen column=- grantee=PUBLIC privilege=USAGE grantor=postgres grantable=NO
 -- ACL: type=TYPE schema=public object=_mitarbeiter_anstellung column=- grantee=postgres privilege=USAGE grantor=postgres grantable=NO
@@ -20294,6 +20761,8 @@ CREATE INDEX idx_zuzahlung_korrekturen_verordnung ON zuzahlung_korrekturen USING
 -- ACL: type=TYPE schema=public object=leads column=- grantee=PUBLIC privilege=USAGE grantor=postgres grantable=NO
 -- ACL: type=TYPE schema=public object=mahnungen column=- grantee=postgres privilege=USAGE grantor=postgres grantable=NO
 -- ACL: type=TYPE schema=public object=mahnungen column=- grantee=PUBLIC privilege=USAGE grantor=postgres grantable=NO
+-- ACL: type=TYPE schema=public object=mail_versandprotokoll column=- grantee=postgres privilege=USAGE grantor=postgres grantable=NO
+-- ACL: type=TYPE schema=public object=mail_versandprotokoll column=- grantee=PUBLIC privilege=USAGE grantor=postgres grantable=NO
 -- ACL: type=TYPE schema=public object=messreihen column=- grantee=postgres privilege=USAGE grantor=postgres grantable=NO
 -- ACL: type=TYPE schema=public object=messreihen column=- grantee=PUBLIC privilege=USAGE grantor=postgres grantable=NO
 -- ACL: type=TYPE schema=public object=mitarbeiter_anstellung column=- grantee=postgres privilege=USAGE grantor=postgres grantable=NO

@@ -18,7 +18,7 @@ import { erstelleUeberweisungUpload } from './module/patient-ueberweisung-upload
 import { createClient } from './vendor/supabase-js.js?v=20260813';
 import { SUPABASE_URL, SUPABASE_ANON_KEY, API_BASE, IST_KUTU, DESIGN_VORSCHAU } from './supabase-config.js';
 import { initLeadSuche } from './module/lead-suche.js?v=20261030k4';
-import { holeFahrzeitBeimSpeichern } from './module/hausbesuch-route.js?v=20261021r'; import './module/support-kontakt.js?v=20261127sk1'; import './module/mail-entwurf.js?v=20261206m2'; // Box-Anpassungen (K2b.15)
+import { holeFahrzeitBeimSpeichern } from './module/hausbesuch-route.js?v=20261021r'; import './module/support-kontakt.js?v=20261127sk1'; import { composeMailEinbinden } from './module/mail-entwurf.js?v=20261207a5'; // A2/A4 Sendeweg & Kopierdialog
 import { attachDiagnoseSearch, attachHeilmittelSearch } from './katalog-suche.js?v=20261001a';
 import { NAV_REGISTRY, resolveSector } from './nav-registry.js?v=20261201nav2';
 import { attachPatientSearch } from './patient-suche.js?v=20260906';
@@ -36,10 +36,10 @@ import { attachLeadKartenIk, pruefeLeadKartenIk } from './module/lead-karten-ik.
 import { renderPatientenkarte } from './module/patientenkarte.js?v=20261201m1';
 import { leadGeburtsdatum, leadHausbesuch, leadMetadataZusammenfuehren } from './module/lead-felder.js?v=20260929a';
 import { ermittleSitzungKuerzel, kuerzelAusKatalog } from './module/heilmittel-kuerzel.js?v=20261103q';
-import { initAnfrageBearbeiten, oeffneAnfrageBearbeiten, ladeAnfragenDaten, zeitwunschAus } from './module/anfrage-bearbeiten.js?v=20261206t3';
+import { initAnfrageBearbeiten, oeffneAnfrageBearbeiten, oeffneAnfrageAblehnen, ladeAnfragenDaten, zeitwunschAus } from './module/anfrage-bearbeiten.js?v=20261207a5';
 import { initTerminModalPicker } from './module/termin-modal-picker.js?v=20261127tpk1';
 import { rendereArbeitszeitenKalender } from './module/arbeitszeiten-kalender.js?v=20261127tpk1';
-import { oeffneAnfrageNachricht, ergaenzeAblehnenKi, ergaenzeNachrueckerKi } from './module/anfrage-nachricht.js?v=20261207k2';
+import { oeffneAnfrageNachricht, ergaenzeAblehnenKi, ergaenzeNachrueckerKi } from './module/anfrage-nachricht.js?v=20261207a5';
 import { istBerichtOffen, frageBerichtFreigabe } from './module/abrechnung-freigabe.js?v=20260826';
 // §302-Bildschirm: ein Einstieg, eine Auswahlliste fuer alle vier Fachbereiche (archive/rapor/ABRECHNUNG_BILDSCHIRM_PLAN.md Phase 1). fmtEur kommt ab jetzt aus module/geld.js — die lokale Kopie hier ist mit dem alten Assistenten entfallen.
 import { fmtEur } from './module/geld.js?v=20260909';
@@ -319,13 +319,13 @@ const T = {
     anfragen_nachricht_senden: 'Nachricht senden',
     anfragen_nachricht_hint: 'Geht als E-Mail an den Patienten. Antworten landen direkt in Ihrem Postfach.',
     anfragen_nachricht_leer: 'Bitte eine Nachricht eingeben.',
-    anfragen_nachricht_ok: 'Nachricht gesendet ✓',
+    anfragen_nachricht_ok: 'Nachricht — Vom Mailserver angenommen ✓',
     anfragen_alt_offen: 'Vorschläge verschickt, warten auf Antwort',
     anfragen_alt_anbieten: 'Alternativtermine anbieten',
     anfragen_alt_hint: 'Höchstens drei auswählen. Der Patient nimmt einen davon per Klick in der E-Mail an.',
     anfragen_alt_leer: 'In den nächsten Tagen ist bei diesem Therapeuten nichts frei.',
     anfragen_alt_max: 'Höchstens drei Termine anbieten.',
-    anfragen_alt_gesendet: 'Terminvorschläge verschickt ✓',
+    anfragen_alt_gesendet: 'Terminvorschläge gespeichert ✓',
     anfragen_alt_keine_mail: 'Ohne E-Mail-Adresse des Patienten können keine Alternativtermine angeboten werden.',
     move_banner: 'Zielzeit anklicken, dann den Vorschlag bestätigen.',
     move_cancel: 'Verschieben abbrechen',
@@ -9961,7 +9961,7 @@ function openComposeModal(draft) {
   document.getElementById('composeSubject').value = draft.subject || '';
   document.getElementById('composeBody').value = draft.body || '';
   document.getElementById('composeFromDisplay').textContent = gmailConnectedEmail || currentSession.user.email;
-  getMailSignaturen().entwurf(); openModal('emailComposeModal');
+  if (typeof composeMailSteuerung !== 'undefined') composeMailSteuerung?.reset?.(); getMailSignaturen().entwurf(); openModal('emailComposeModal');
 }
 
 document.getElementById('composeDiscardBtn').addEventListener('click', () => {
@@ -9991,63 +9991,18 @@ document.getElementById('copyBodyBtn').addEventListener('click', () => {
   copyWithFeedback(document.getElementById('copyBodyBtn'), [document.getElementById('composeBody').value,getMailSignaturen().text()].filter(Boolean).join('\n\n'));
 });
 
-document.getElementById('composeSendBtn').addEventListener('click', async () => {
-  const toEmail = document.getElementById('composeToEmail').value.trim();
-  const toName = document.getElementById('composeToName').value.trim();
-  const subject = document.getElementById('composeSubject').value.trim();
-  const body = document.getElementById('composeBody').value.trim();
-  if (!toEmail || !subject || !body) { showToast(t('err_generic'), 'error'); return; }
-
-  const signatur = getMailSignaturen().auswahl();
-
-  const btn = document.getElementById('composeSendBtn'), feedbackContainer = btn.dataset.feedbackContainer;
-  btn.disabled = true; btn.textContent = '⏳';
-  const gmailToken = (await supabase.auth.getSession()).data.session?.access_token;
-  try {
-    const res = await fetch(API + '/gmail/send', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + gmailToken },
-      body: JSON.stringify({
-        userId: currentSession.user.id,
-        to_email: toEmail, to_name: toName,
-        subject, body, signatur,
-        sender_name: currentProfile.b2b_sender_name || ''
-      })
-    });
-    const json = await res.json();
-    if (!json.success) {
-      if (json.code === 'gmail_reauth_required' || (json.error && json.error.includes('Gmail token'))) {
-        // Backend cleared the dead token — reflect that locally so the badge
-        // flips back to "not connected" and prompts a fresh OAuth connect.
-        currentProfile.b2b_from_email = null;
-        gmailConnectedEmail = null;
-        showToast('Gmail-Verbindung abgelaufen — bitte in der Konfiguration neu verbinden', 'error');
-        return;
-      }
-      throw new Error(json.error || 'Senden fehlgeschlagen');
-    }
-    // Resolve contact_id from to_email if the draft didn't supply one,
-    // so patient-detail mail history finds the row.
-    let contactId = currentDraftContactId || null;
-    if (!contactId && toEmail) {
-      contactId = await findeLeadIdNachEmail(supabase, toEmail, getOwnerId(), { leads: leadsCache });
-    }
-    await supabase.from('email_logs').insert({
-      owner_id: getOwnerId(),
-      contact_id: contactId,
-      to_email: toEmail, to_name: toName,
-      subject, body, status: 'sent'
-    });
-    closeModal('emailComposeModal');
-    if (feedbackContainer) aiAddMsg('E-Mail gesendet an ' + toEmail + ' ✓', 'ai', feedbackContainer, true);
-    showToast('E-Mail gesendet ✓');
-    if (typeof window._composePostFlow === 'function') {
-      const fn = window._composePostFlow; window._composePostFlow = null; fn();
-    }
-  } catch (e) {
-    showToast('Fehler: ' + e.message, 'error');
-  }
-  btn.disabled = false; btn.textContent = '✉ Senden';
+const composeMailSteuerung = composeMailEinbinden({
+  api: API,
+  getToken: async () => (await supabase.auth.getSession()).data.session?.access_token,
+  getSignatur: () => getMailSignaturen().auswahl(),
+  getSignaturText: () => getMailSignaturen().text(),
+  getSenderName: () => currentProfile?.b2b_sender_name || currentProfile?.business_name || '',
+  getBezug: () => (currentDraftContactId ? { bezug_typ: 'lead', bezug_id: currentDraftContactId } : {}),
+  showToast,
+  closeCompose: () => closeModal('emailComposeModal'),
+  onFeedback: (msg, container) => aiAddMsg(msg, 'ai', container, true),
+  onGmailAbgelaufen: () => { if (currentProfile) currentProfile.b2b_from_email = null; gmailConnectedEmail = null; },
+  tErrGeneric: () => t('err_generic'),
 });
 
 function aiAddMsg(text, role, containerId = 'aiMessages', feedback = false) {
@@ -16747,6 +16702,7 @@ function showHtmlModal({ title, html, onConfirm = null, confirmText = 'Bestätig
   titleEl.textContent = title;
   bodyEl.innerHTML = html;
   okBtn.textContent = confirmText;
+  okBtn.disabled = false;
   okBtn.hidden = !onConfirm;
   cancelBtn.textContent = onConfirm ? 'Abbrechen' : 'Schließen';
 
@@ -16754,21 +16710,23 @@ function showHtmlModal({ title, html, onConfirm = null, confirmText = 'Bestätig
     okBtn.onclick = null; cancelBtn.onclick = null; closeBtn.onclick = null;
     closeModal('htmlModal');
   };
-  okBtn.onclick = async () => {
+  const meinHandler = async () => {
     okBtn.disabled = true;
     try {
       const ergebnis = await onConfirm?.();
-      // false = der Dialog bleibt offen (z. B. weil eine Eingabe fehlt)
-      if (ergebnis !== false) cleanup();
+      // false = der Dialog bleibt offen; wurde im Callback ein Folgedialog (z. B. Kopiertext) geöffnet, nicht schließen.
+      if (ergebnis !== false && okBtn.onclick === meinHandler) cleanup();
     } finally {
-      okBtn.disabled = false;
+      if (okBtn.onclick === meinHandler) okBtn.disabled = false;
     }
   };
+  okBtn.onclick = meinHandler;
   cancelBtn.onclick = cleanup;
   closeBtn.onclick = cleanup;
   openModal('htmlModal');
   afterRender?.();
 }
+window.showHtmlModal = showHtmlModal;
 window.closeHtmlModal = () => closeModal('htmlModal');
 
 let anfragenCurrentStatus = 'pending';
@@ -16842,7 +16800,7 @@ function renderAnfragenList(requests) {
         <span>${prefDate}${prefTime ? ' · ' + prefTime : ''}</span>
       </div>
       <div class="anfragen-card-footer">
-        <span class="text-sub" style="font-size:12px">${createdAt}${req.alternativ_angeboten_at ? ` · <span style="color:var(--warning-text)">${tl.anfragen_alt_offen}</span>` : ''}</span>
+        <span class="text-sub" style="font-size:12px">${createdAt}${(req.angebot_offen ?? req.alternativ_angeboten_at) ? ` · <span style="color:var(--warning-text)">${tl.anfragen_alt_offen}</span>` : ''}</span>
         ${actions}
       </div>
     </div>`;
@@ -16930,120 +16888,12 @@ function nachrichtAnPatient(requestId) {
   oeffneAnfrageNachricht({ requestId, req, tl: T.de, API, supabase, currentProfile, escapeHtml, showHtmlModal, showToast });
 }
 
-/**
- * Sucht ab dem Wunschtag vorwärts nach freien Zeiten beim selben Therapeuten.
- * Bricht ab, sobald genug zusammen ist — nicht mehr Abfragen als nötig.
- */
-async function sucheAlternativTermine(req, empId, maxVorschlaege = 6, maxTage = 7) {
-  const start = req.preferred_date ? new Date(req.preferred_date + 'T12:00:00') : new Date();
-  const dauer = req.services?.duration_minutes || 30;
-  const gefunden = [];
-
-  for (let i = 1; i <= maxTage && gefunden.length < maxVorschlaege; i++) {
-    const tag = new Date(start.getTime() + i * 86400000);
-    const datum = toISODate(tag);
-    try {
-      const r = await fetch(`${API}/booking/get-slots`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ userId: empId, date: datum, duration: dauer, serviceId: req.service_id || null }),
-      });
-      const json = await r.json();
-      for (const s of (json.slots || [])) {
-        const zeit = (typeof s === 'string' ? s : s.time || s.start || '').substring(0, 5);
-        if (!zeit) continue;
-        gefunden.push({ date: datum, time: zeit, employee_id: empId });
-        if (gefunden.length >= maxVorschlaege) break;
-      }
-    } catch {
-      // Ein Tag ohne Antwort ist kein Grund abzubrechen — der nächste zählt.
-    }
-  }
-  return gefunden;
-}
-
+// Ablehnen / Alternativtermine sind in module/anfrage-bearbeiten.js ausgelagert (A2).
 async function declineAnfrage(requestId) {
-  const tl = T.de;
-  const ownerId = currentProfile?.id;
   const req = anfragenCurrentRequests.find(r => r.id === requestId);
-  const empId = req?.employee_id || ownerId;
-  const hatEmail = Boolean(req?.patients?.email);
-
-  showHtmlModal({
-    title: tl.anfragen_ablehnen,
-    confirmText: tl.anfragen_absage_senden,
-    html: `
-      <label style="display:block;font-size:13px;color:var(--text-sub);margin-bottom:6px">${tl.anfragen_decline_reason}</label>
-      <textarea id="declineReasonInput" class="form-input" style="width:100%;height:70px;resize:vertical"></textarea>
-      ${hatEmail ? `
-        <label class="anfragen-alt-toggle" style="display:flex;align-items:center;gap:8px;margin-top:16px;font-size:14px;color:var(--text-main);cursor:pointer">
-          <input type="checkbox" id="altAnbietenCb"> ${tl.anfragen_alt_anbieten}
-        </label>
-        <div id="altSlotsWrap" hidden style="margin-top:10px">
-          <p style="font-size:12px;color:var(--text-sub);margin-bottom:8px">${tl.anfragen_alt_hint}</p>
-          <div id="altSlotsList"></div>
-        </div>`
-        : `<p style="margin-top:14px;font-size:12px;color:var(--text-sub)">${tl.anfragen_alt_keine_mail}</p>`}
-    `,
-    afterRender: () => { ergaenzeAblehnenKi({ req, API, supabase, currentProfile, showToast });
-      const cb = document.getElementById('altAnbietenCb');
-      const wrap = document.getElementById('altSlotsWrap');
-      const list = document.getElementById('altSlotsList');
-      if (!cb || !wrap || !list) return;
-      let geladen = false;
-      cb.addEventListener('change', async () => {
-        wrap.hidden = !cb.checked;
-        if (!cb.checked || geladen) return;
-        geladen = true;
-        list.innerHTML = '<div class="loading-spinner" style="margin:16px auto"></div>';
-        const slots = await sucheAlternativTermine(req, empId);
-        if (!slots.length) {
-          list.innerHTML = `<p style="font-size:13px;color:var(--text-sub)">${tl.anfragen_alt_leer}</p>`;
-          return;
-        }
-        list.innerHTML = slots.map((s, i) => {
-          const datum = new Date(s.date + 'T12:00:00').toLocaleDateString('de-DE', { weekday: 'short', day: '2-digit', month: '2-digit' });
-          return `<label style="display:flex;align-items:center;gap:8px;padding:6px 0;font-size:14px;color:var(--text-main);cursor:pointer">
-            <input type="checkbox" class="alt-slot-cb" data-idx="${i}"> ${datum} · ${s.time} Uhr
-          </label>`;
-        }).join('');
-        list.dataset.slots = JSON.stringify(slots);
-        // Höchstens drei — mehr Auswahl hilft niemandem und macht die Mail unübersichtlich.
-        list.querySelectorAll('.alt-slot-cb').forEach(box => {
-          box.addEventListener('change', () => {
-            const gewaehlt = list.querySelectorAll('.alt-slot-cb:checked').length;
-            if (gewaehlt > 3) { box.checked = false; showToast(tl.anfragen_alt_max, 'info'); }
-          });
-        });
-      });
-    },
-    onConfirm: async () => {
-      const reason = document.getElementById('declineReasonInput')?.value?.trim() || '';
-      const list = document.getElementById('altSlotsList');
-      const alleSlots = list?.dataset.slots ? JSON.parse(list.dataset.slots) : [];
-      const gewaehlt = Array.from(list?.querySelectorAll('.alt-slot-cb:checked') || [])
-        .map(box => alleSlots[Number(box.dataset.idx)]).filter(Boolean);
-
-      try {
-        const { data: { session } } = await supabase.auth.getSession();
-        const token = session?.access_token;
-        const gegenangebot = gewaehlt.length > 0;
-        const r = await fetch(`${API}/booking-request/${gegenangebot ? 'offer' : 'decline'}`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-          body: JSON.stringify(gegenangebot
-            ? { request_id: requestId, owner_id: ownerId, reason, alternatives: gewaehlt }
-            : { request_id: requestId, owner_id: ownerId, reason }),
-        });
-        const json = await r.json();
-        if (!r.ok) throw new Error(json.error || 'Fehler');
-        if (globalThis.mailEntwurfOeffnen?.(json.mailEntwurf)) showToast('Mail-Entwurf im Mailprogramm geöffnet — bitte dort senden. Direkt versenden: Einstellungen → E-Mail-Versand.', 'info'); else showToast(gegenangebot ? tl.anfragen_alt_gesendet : 'Anfrage abgelehnt', gegenangebot ? 'success' : 'info'); // Box: K2b.15
-        loadAnfragen(anfragenCurrentStatus);
-      } catch (e) {
-        showToast(e.message || 'Fehler beim Ablehnen', 'error');
-        return false;
-      }
-    },
+  await oeffneAnfrageAblehnen({
+    requestId, req, tl: T.de,
+    afterRender: () => { ergaenzeAblehnenKi({ req, API, supabase, currentProfile, showToast }); },
   });
 }
 

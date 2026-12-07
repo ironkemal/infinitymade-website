@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { leadAusAnfrage, leadAlsGebuchtMarkieren } from './lead-aus-anfrage.js';
+import { leadAusAnfrage, leadAlsGebuchtMarkieren, vorhandeneAkte, akteNachAnnahme } from './lead-aus-anfrage.js';
 
 /** @param {any[]} leads */
 function fake(leads) {
@@ -69,4 +69,38 @@ test('A3 leadAlsGebuchtMarkieren: nur new/contacted -> booked, won/lost bleiben,
   assert.deepEqual(updates, [{ t: 'leads', patch: { status: 'booked' }, f: [['eq', 'id', 'L1'], ['in', 'status', ['new', 'contacted']]] }]);
   await leadAlsGebuchtMarkieren(sb, null);
   assert.equal(updates.length, 1);
+});
+
+test('vorhandeneAkte sucht nur: eindeutig → id, keine oder mehrdeutig → null, nie Insert', async () => {
+  const eine = { id: 'l1', owner_id: 'o', first_name: 'Erna', last_name: 'Import', geburtsdatum: '1955-05-05' };
+  for (const [leads, erwartet] of /** @type {Array<[any[], string | null]>} */ ([[[eine], 'l1'], [[], null], [[eine, { ...eine, id: 'l2' }], null]])) {
+    const sb = fake(leads);
+    assert.equal(await vorhandeneAkte(sb, { ownerId: 'o', patient: P }), erwartet);
+    assert.equal(sb.inserts.length, 0);
+  }
+  assert.equal(await vorhandeneAkte(fake([]), { ownerId: 'o', patient: null }), null);
+});
+
+test('akteNachAnnahme hängt die Akte nur an eigene Termine ohne Akte und wirft nie', async () => {
+  /** @type {any[]} */
+  const schritte = [];
+  const akten = fake([]);
+  const sb = { from: (/** @type {string} */ t) => {
+    if (t !== 'bookings') return akten.from();
+    /** @type {any} */
+    const q = {
+      update: (/** @type {any} */ p) => { schritte.push(['update', p]); return q; },
+      in: (/** @type {string} */ k, /** @type {any} */ v) => { schritte.push(['in', k, v]); return q; },
+      eq: (/** @type {string} */ k, /** @type {any} */ v) => { schritte.push(['eq', k, v]); return q; },
+      is: (/** @type {string} */ k, /** @type {any} */ v) => { schritte.push(['is', k, v]); return q; },
+      select: async () => ({ data: [{ id: 't1' }], error: null }),
+    };
+    return q;
+  } };
+  assert.equal(await akteNachAnnahme(sb, { ownerId: 'o', bookingIds: ['t1'], patient: P }), 'neu');
+  assert.equal(akten.inserts.length, 1);
+  assert.deepEqual(schritte, [['update', { lead_id: 'neu' }], ['in', 'id', ['t1']], ['eq', 'owner_id', 'o'], ['is', 'lead_id', null]]);
+
+  const kaputt = { from: () => { throw new Error('Testfehler'); } };
+  assert.equal(await akteNachAnnahme(kaputt, { ownerId: 'o', bookingIds: ['t1'], patient: P }), null);
 });

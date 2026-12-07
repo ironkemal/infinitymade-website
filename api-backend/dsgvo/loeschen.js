@@ -576,7 +576,8 @@ async function kontoLoeschenIntern(supabase, { ownerId, ownerEmail, vorgangId, s
     { table: 'therapist_certificates', filter: 'owner_id' },
     { table: 'terapeut_zertifikat', filter: 'owner_id' },
     { table: 'betriebsart_empfaenger', filter: 'owner_id' },
-    // 0118: profiles wird nur anonymisiert, die ON DELETE CASCADE greift bei der DSGVO-Loeschung nie
+    // 0118/0163: profiles wird nur anonymisiert, die ON DELETE CASCADE greift bei der DSGVO-Loeschung nie
+    { table: 'mail_versandprotokoll', filter: 'owner_id' },
     { table: 'praxis_mailversand', filter: 'owner_id' },
     { table: 'user_preferences', filter: 'user_id' },
     { table: 'email_logs', filter: 'owner_id' },

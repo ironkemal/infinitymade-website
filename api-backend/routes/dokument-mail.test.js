@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 
 process.env.SUPABASE_URL ||= 'http://localhost:54321';
 process.env.SUPABASE_SERVICE_ROLE_KEY ||= 'test-key';
-const { pruefeEingabe, versandMoeglich, entscheideFaxVersand, abrechnungRechtFuerRechnung } = await import('./dokument-mail.js');
+const { pruefeEingabe, versandMoeglich, entscheideFaxVersand, abrechnungRechtFuerRechnung, createDokumentMailRouter } = await import('./dokument-mail.js');
 
 const RX = '11111111-2222-3333-4444-555555555555';
 
@@ -88,4 +88,155 @@ test('Rechnung per Mail: Inhaber ja; Mitarbeiter nur mit Modulrecht abrechnung d
   assert.equal(await abrechnungRechtFuerRechnung(emp, inv, 'tok', async () => { throw new Error('netz'); }), false, 'Ausnahme');
   assert.equal(await abrechnungRechtFuerRechnung({ userId: 'o2', role: 'owner' }, inv, 'tok', mit('abrechnung')), false, 'fremder Inhaber ohne Mitarbeiter-Rolle');
   assert.equal(await abrechnungRechtFuerRechnung(undefined, inv, 'tok', mit('abrechnung')), false, 'ohne Auth');
+});
+
+
+/** @param {{ env?: any, kutu?: boolean, sendMailImpl?: (...a: any[]) => Promise<any>, gmailImpl?: (...a: any[]) => Promise<any> }} [opts] */
+function berichtFixture(opts = {}) {
+  const { env = {}, kutu = false, sendMailImpl = async () => ({}), gmailImpl } = opts;
+  /** @type {any[]} */ const berichteInserts = [];
+  /** @type {any[]} */ const rxUpdates = [];
+  let closed = 0;
+  const supabase = {
+    from(/** @type {string} */ t) {
+      /** @type {any} */ let upd = null;
+      /** @type {any} */ let ins = null;
+      /** @type {any} */
+      const b = {
+        select: () => b, eq: () => b, is: () => b, order: () => b,
+        insert: (/** @type {any} */ row) => { ins = row; berichteInserts.push({ table: t, row }); return b; },
+        update: (/** @type {any} */ patch) => { upd = patch; if (t === 'prescriptions') rxUpdates.push(patch); return b; },
+        single: async () => {
+          if (ins) return { data: { id: 'tb-1' }, error: null };
+          if (t === 'profiles') return { data: { id: 'owner-1', b2b_from_email: 'praxis@example.invalid' }, error: null };
+          return { data: null, error: null };
+        },
+        maybeSingle: async () => {
+          if (t === 'prescriptions') return { data: { id: RX, owner_id: 'owner-1', business_id: null, patient_id: 'lead-1', arzt_id: 'arzt-1', patient_name: 'Erika Muster', therapie_bereich: 'podo', ausstellungsdatum: '2026-11-01', diagnosegruppe: 'DFa', icd10: 'E11.74', heilmittel: '78010', anzahl_einheiten: 6 }, error: null };
+          if (t === 'profiles') return { data: { id: 'owner-1', business_name: 'Testpraxis', email: 'praxis@example.invalid', phone: '030 123', fax_mail_muster: null }, error: null };
+          if (t === 'leads') return { data: { first_name: 'Erika', last_name: 'Muster', geburtsdatum: '1980-01-01', email: 'pat@example.invalid' }, error: null };
+          if (t === 'aerzte') return { data: { arzt_name: 'Dr. Test', email: 'arzt@example.invalid', fax: '030 999999', telefon: '030 888888' }, error: null };
+          if (t === 'invoices') return { data: { id: RX, owner_id: 'owner-1', patient_id: 'lead-1', status: 'issued', invoice_number: 'RE-1', total_amount: 45 }, error: null };
+          if (t === 'praxis_mailversand') return { data: null, error: null };
+          return { data: null, error: null };
+        },
+        then: (/** @type {any} */ res, /** @type {any} */ rej) => Promise.resolve({ data: upd ? [] : [], error: null }).then(res, rej),
+      };
+      return b;
+    },
+    rpc: async (/** @type {string} */ name) => (name === 'get_gmail_token' ? { data: 'synthetic-token', error: null } : { data: null, error: null }),
+  };
+  const router = createDokumentMailRouter({
+    supabase,
+    env: { MAIL_SEND_TIMEOUT_MS: '80', ...env },
+    kutu: () => kutu,
+    transportFabrik: () => ({
+      sendMail: (/** @type {any} */ m) => sendMailImpl(m),
+      close: () => { closed++; },
+    }),
+    gmail: gmailImpl ? {
+      newOAuthClient: () => ({ setCredentials() {}, refreshAccessToken: async () => ({ credentials: { access_token: 'tok' } }) }),
+      fetchWithTimeout: gmailImpl,
+    } : null,
+  });
+  /** @param {string} pfad @param {any} body */
+  const post = async (pfad, body) => {
+    const layer = (/** @type {any} */ (router)).stack.find((/** @type {any} */ l) => l.route?.path === pfad && l.route?.methods?.post);
+    assert.ok(layer, `Route ${pfad} nicht gefunden`);
+    const handler = layer.route.stack.at(-1).handle;
+    const res = { code: 200, body: /** @type {any} */ (null), status(/** @type {number} */ c) { this.code = c; return this; }, json(/** @type {any} */ b) { this.body = b; return this; } };
+    await handler({ auth: { tenantId: 'owner-1', userId: 'owner-1', role: 'owner' }, headers: {}, body }, res);
+    return res;
+  };
+  return { post, berichteInserts, rxUpdates, getClosed: () => closed };
+}
+
+test('A2 Therapiebericht: ohne Versand (SaaS/Box ohne SMTP) KEINE unveraenderliche DB-Zeile und kein erledigt', async () => {
+  const f = berichtFixture({ env: {}, kutu: false });
+  const r = await f.post('/dokument/therapiebericht', { aktion: 'mail', prescription_id: RX, verlauf: 'gut' });
+  assert.equal(r.code, 200);
+  assert.equal(r.body.gesendet, false);
+  assert.equal(r.body.mail_status, 'nicht_eingerichtet');
+  assert.equal(r.body.bericht_id, null);
+  assert.ok(r.body.passwort && r.body.pdf_base64);
+  assert.equal(f.berichteInserts.length, 0, 'ohne Versand darf keine therapieberichte-Zeile entstehen');
+  assert.equal(f.rxUpdates.length, 0, 'ohne Versand darf bericht_status nicht auf erledigt gehen');
+
+  // Fax ohne Versand genauso
+  const fx = berichtFixture({ env: {}, kutu: false });
+  const rFx = await fx.post('/dokument/therapiebericht', { aktion: 'fax', prescription_id: RX, verlauf: 'gut' });
+  assert.equal(rFx.code, 200);
+  assert.equal(rFx.body.gesendet, false);
+  assert.equal(rFx.body.mail_status, 'nicht_eingerichtet');
+  assert.equal(rFx.body.bericht_id, null);
+  assert.equal(fx.berichteInserts.length, 0);
+  assert.equal(fx.rxUpdates.length, 0);
+});
+
+test('A2 Therapiebericht: explizites manuell_vermerken schreibt Zeile mit verschluesselt=true bei mail', async () => {
+  const f = berichtFixture({ env: {}, kutu: false });
+  const r = await f.post('/dokument/therapiebericht', { aktion: 'mail', prescription_id: RX, verlauf: 'gut', manuell_vermerken: true });
+  assert.equal(r.code, 200);
+  assert.equal(r.body.bericht_id, 'tb-1');
+  assert.equal(r.body.vermerkt, true);
+  assert.equal(f.berichteInserts.length, 1);
+  assert.equal(f.berichteInserts[0].row.verschluesselt, true, 'Passwort-Checkbox im Archiv bleibt erhalten');
+  assert.equal(f.berichteInserts[0].row.versand_weg, 'mail');
+  assert.equal(f.rxUpdates.length, 1);
+});
+
+test('A2 Therapiebericht: Drucken legt Zeile weiter direkt an; SMTP-Erfolg liefert mail_status="angenommen"; Timeout liefert 502 unklar ohne DB-Zeile', async () => {
+  const d = berichtFixture({ env: {}, kutu: false });
+  const rD = await d.post('/dokument/therapiebericht', { aktion: 'druck', prescription_id: RX, verlauf: 'gut' });
+  assert.equal(rD.code, 200);
+  assert.equal(rD.body.bericht_id, 'tb-1');
+  assert.equal(d.berichteInserts.length, 1);
+  assert.equal(d.berichteInserts[0].row.verschluesselt, false);
+
+  const ok = berichtFixture({ env: { SMTP_HOST: '127.0.0.1' }, kutu: true });
+  const rOk = await ok.post('/dokument/therapiebericht', { aktion: 'mail', prescription_id: RX, verlauf: 'gut' });
+  assert.equal(rOk.code, 200);
+  assert.equal(rOk.body.gesendet, true);
+  assert.equal(rOk.body.mail_status, 'angenommen');
+  assert.equal(ok.berichteInserts.length, 1);
+  assert.equal(ok.getClosed(), 1);
+
+  const hang = berichtFixture({ env: { SMTP_HOST: '127.0.0.1' }, kutu: true, sendMailImpl: () => new Promise(() => {}) });
+  const rHang = await hang.post('/dokument/therapiebericht', { aktion: 'mail', prescription_id: RX, verlauf: 'gut' });
+  assert.equal(rHang.code, 502);
+  assert.equal(rHang.body.code, 'VERSAND_UNKLAR');
+  assert.equal(rHang.body.mail_status, 'unklar');
+  assert.ok(rHang.body.passwort && rHang.body.pdf_base64, 'Einmal-Passwort darf bei unklarem Versand nicht verloren gehen');
+  assert.equal(hang.berichteInserts.length, 0, 'bei unklarem Versand keine festgeschriebene Zeile');
+  assert.equal(hang.rxUpdates.length, 0);
+  assert.equal(hang.getClosed(), 1);
+});
+
+test('A2 Rechnung-Mail: mail_status gesetzt, SMTP-Timeout und Gmail AbortError (code=20) liefern 502 VERSAND_UNKLAR mit PDF + Passwort', async () => {
+  const ok = berichtFixture({ env: { SMTP_HOST: '127.0.0.1' }, kutu: true });
+  const rOk = await ok.post('/dokument/rechnung', { aktion: 'mail', invoice_id: RX });
+  assert.equal(rOk.code, 200);
+  assert.equal(rOk.body.gesendet, true);
+  assert.equal(rOk.body.mail_status, 'angenommen');
+  assert.equal(ok.getClosed(), 1);
+
+  const hang = berichtFixture({ env: { SMTP_HOST: '127.0.0.1' }, kutu: true, sendMailImpl: () => new Promise(() => {}) });
+  const rHang = await hang.post('/dokument/rechnung', { aktion: 'mail', invoice_id: RX });
+  assert.equal(rHang.code, 502);
+  assert.equal(rHang.body.code, 'VERSAND_UNKLAR');
+  assert.equal(rHang.body.mail_status, 'unklar');
+  assert.ok(rHang.body.passwort && rHang.body.pdf_base64);
+  assert.equal(hang.getClosed(), 1);
+
+  // Gmail AbortError (DOMException mit code === 20) muss als VERSAND_UNKLAR / 'unklar' klassifiziert werden!
+  const gmailAbort = berichtFixture({
+    env: {}, kutu: false,
+    gmailImpl: async () => { throw new DOMException('The operation was aborted', 'AbortError'); },
+  });
+  const rGm = await gmailAbort.post('/dokument/rechnung', { aktion: 'mail', invoice_id: RX });
+  assert.equal(rGm.code, 502);
+  assert.equal(rGm.body.code, 'VERSAND_UNKLAR');
+  assert.equal(rGm.body.mail_status, 'unklar');
+  assert.equal(rGm.body.mail_fehler_code, 'AbortError');
+  assert.ok(rGm.body.passwort && rGm.body.pdf_base64);
 });

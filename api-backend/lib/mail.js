@@ -13,6 +13,8 @@
 // gesetzt (die Variable existiert im VPS-.env.calendar nicht), also greifen
 // exakt die alten Fallbacks. Nur die Box setzt sie (install.sh, O-66).
 
+import dns from 'node:dns';
+import net from 'node:net';
 import nodemailer from 'nodemailer';
 import { istKutu } from './dagitim.js';
 import { encryptPHI, decryptPHI } from './phi-encrypt.js';
@@ -58,6 +60,9 @@ export function createSMTPTransport({
     secure: Number(process.env.SMTP_PORT) === 465,
     auth: { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS },
     ...(requireTLS ? { requireTLS: true } : {}),
+    ...(connectionTimeout ? { connectionTimeout } : {}),
+    ...(greetingTimeout ? { greetingTimeout } : {}),
+    ...(socketTimeout ? { socketTimeout } : {}),
   });
 }
 
@@ -346,4 +351,221 @@ export async function meldeVerbindungsfehler(supabase, ownerId, k, err) {
       .update({ status: 'unterbrochen', letzter_fehler_code: code.slice(0, 64), updated_at: new Date().toISOString() })
       .eq('owner_id', ownerId);
   } catch { /* Statusanzeige ist Komfort, der Versandfehler wird ohnehin gemeldet */ }
+}
+
+export const MAIL_SEND_TIMEOUT_MS_DEFAULT = 8000;
+
+/** Fehlercodes, nach denen unklar ist, ob der Mailserver die Nachricht schon angenommen hat. */
+export const UNKLAR_CODES = new Set(['ETIMEDOUT', 'ESOCKET', 'ECONNRESET', 'EPIPE', 'ERR_SOCKET_CLOSED', 'AbortError']);
+
+/**
+ * Begrenzt ein Promise zeitlich; räumt den Timer immer ab und wirft bei Ablauf ETIMEDOUT.
+ * @template T
+ * @param {Promise<T>} promise
+ * @param {number} [ms]
+ * @returns {Promise<T>}
+ */
+export async function mitTimeout(promise, ms = Number(process.env.MAIL_SEND_TIMEOUT_MS) || MAIL_SEND_TIMEOUT_MS_DEFAULT) {
+  const grenze = Math.max(1, Number(ms) || MAIL_SEND_TIMEOUT_MS_DEFAULT);
+  /** @type {ReturnType<typeof setTimeout> | undefined} */
+  let timer;
+  try {
+    return await Promise.race([
+      promise,
+      new Promise((_, reject) => {
+        timer = setTimeout(() => reject(Object.assign(new Error('Zeitüberschreitung beim Mailversand'), { code: 'ETIMEDOUT' })), grenze);
+      }),
+    ]);
+  } finally {
+    if (timer !== undefined) clearTimeout(timer);
+  }
+}
+
+/**
+ * Liest den normalisierten Fehlercode; prüft `name === 'AbortError'` vor numerischen
+ * DOMException-Codes (z. B. `code === 20`), damit Gmail-/Fetch-Timeouts nicht fehlklassifiziert werden.
+ * @param {unknown} err
+ * @param {string} [fallback]
+ */
+export function normalisiereMailFehlerCode(err, fallback = 'VERSAND_FEHLER') {
+  const e = /** @type {{ code?: unknown, name?: unknown, responseCode?: unknown }} */ (err || {});
+  if (e.name === 'AbortError') return 'AbortError';
+  if (typeof e.code === 'string' && e.code.trim()) return e.code.trim();
+  if (typeof e.name === 'string' && e.name.trim() && e.name !== 'Error') return e.name.trim();
+  if (e.responseCode) return `SMTP_${e.responseCode}`;
+  return fallback;
+}
+
+/**
+ * Prüft, ob nach diesem Fehler unklar ist, ob der Mailserver die Nachricht angenommen hat
+ * (z. B. Zeitüberschreitung oder Socket-Abbruch nach Verbindungsaufbau/DATA).
+ * Klare Verbindungsfehler vor dem Versand (ECONNREFUSED/DNS) und SMTP-Ablehnungen (4xx/5xx)
+ * sind eindeutig nicht gesendet.
+ * @param {unknown} err
+ */
+export function istUnklarerMailFehler(err) {
+  const e = /** @type {{ code?: unknown, name?: unknown, command?: unknown, syscall?: unknown, responseCode?: unknown, message?: unknown }} */ (err || {});
+  const code = normalisiereMailFehlerCode(err, '');
+  const msg = String(e.message || '');
+  if (e.responseCode) return false;
+  if (e.syscall === 'connect' || /ECONNREFUSED|ENOTFOUND|EAI_AGAIN|EHOSTUNREACH|ENETUNREACH/i.test(msg)) return false;
+  if (UNKLAR_CODES.has(code)) return true;
+  if (/connection closed unexpectedly|unexpected socket close|socket hang up/i.test(msg)) return true;
+  return false;
+}
+
+/**
+ * @typedef {{
+ *   mail_status: 'angenommen' | 'nicht_gesendet' | 'unklar' | 'nicht_eingerichtet' | 'keine_adresse',
+ *   mail_fehler_code: string | null,
+ *   mail_hinweis: string | null,
+ *   mailEntwurf?: { to: string, subject: string, text: string },
+ * }} EhrlicherMailStatus
+ */
+
+/**
+ * Sendet eine Mail über einen bestehenden SMTP-Kanal mit Zeitlimit, schließt den Transport
+ * immer in finally (O-83) und liefert einen ehrlichen Status statt Fire-and-Forget.
+ * Wirft niemals; loggt nur Fehlercodes (keine Adressen/Inhalte).
+ * @param {{
+ *   supabase?: import('@supabase/supabase-js').SupabaseClient | null,
+ *   ownerId?: string | null,
+ *   empfaenger?: string | null,
+ *   kanal?: MailKanalResult | null,
+ *   optionen?: Record<string, unknown> | null,
+ *   entwurf?: { to: string, subject: string, text: string } | null,
+ *   zeitlimitMs?: number,
+ *   transportOpts?: Parameters<typeof createSMTPTransport>[0],
+ *   transportFabrik?: (opts?: Parameters<typeof createSMTPTransport>[0]) => ReturnType<typeof createSMTPTransport>,
+ *   erzwingeEntwurf?: boolean,
+ *   logTag?: string,
+ *   logger?: { error?: (...args: unknown[]) => void },
+ * }} opts
+ * @returns {Promise<EhrlicherMailStatus>}
+ */
+export async function sendeMailEhrlich({
+  supabase = null,
+  ownerId = null,
+  empfaenger = null,
+  kanal = null,
+  optionen = null,
+  entwurf = null,
+  zeitlimitMs,
+  transportOpts = {},
+  transportFabrik,
+  erzwingeEntwurf = false,
+  logTag = '[mail]',
+  logger = console,
+} = {}) {
+  if (!empfaenger) {
+    return { mail_status: 'keine_adresse', mail_fehler_code: null, mail_hinweis: null };
+  }
+  if (erzwingeEntwurf || !kanal || kanal.weg !== 'smtp') {
+    const fehlerCode = kanal?.fehler || null;
+    const hinweis = fehlerCode ? fehlerHinweis(fehlerCode, kanal?.preset).meldung : null;
+    return {
+      mail_status: 'nicht_eingerichtet',
+      mail_fehler_code: fehlerCode,
+      mail_hinweis: hinweis,
+      ...(entwurf ? { mailEntwurf: entwurf } : {}),
+    };
+  }
+  const grenze = Math.max(1, Number(zeitlimitMs ?? process.env.MAIL_SEND_TIMEOUT_MS) || MAIL_SEND_TIMEOUT_MS_DEFAULT);
+  const trOpts = { connectionTimeout: grenze, greetingTimeout: grenze, socketTimeout: grenze, ...transportOpts };
+  /** @type {ReturnType<typeof createSMTPTransport> | null} */
+  let transport = null;
+  try {
+    transport = transportFabrik ? transportFabrik(trOpts) : kanal.transport(trOpts);
+    await mitTimeout(Promise.resolve().then(() => transport?.sendMail(/** @type {any} */ (optionen))), grenze);
+    return { mail_status: 'angenommen', mail_fehler_code: null, mail_hinweis: null };
+  } catch (e) {
+    const err = /** @type {{ code?: unknown, name?: unknown, responseCode?: unknown, command?: unknown, message?: unknown }} */ (e || {});
+    const code = normalisiereMailFehlerCode(err, 'VERSAND_FEHLER');
+    logger?.error?.(logTag, code, err.responseCode || '');
+    await meldeVerbindungsfehler(supabase, ownerId, kanal, { code });
+    if (istUnklarerMailFehler(err)) {
+      return {
+        mail_status: 'unklar',
+        mail_fehler_code: code,
+        mail_hinweis: 'Versand unklar — bitte zuerst im Postausgang prüfen, bevor Sie erneut senden.',
+        ...(entwurf ? { mailEntwurf: entwurf } : {}),
+      };
+    }
+    const info = fehlerHinweis(code, kanal?.preset);
+    const mail_hinweis = info.hinweis ? `${info.meldung} ${info.hinweis}` : info.meldung;
+    return {
+      mail_status: 'nicht_gesendet',
+      mail_fehler_code: code,
+      mail_hinweis,
+      ...(entwurf ? { mailEntwurf: entwurf } : {}),
+    };
+  } finally {
+    try { transport?.close?.(); } catch { /* Socket bereits geschlossen */ }
+  }
+}
+
+/**
+ * Private, Loopback-, Link-local-, CGNAT-, Multicast/Reserved- (>= 224, IPv6 ff00::/8) und ULA-Adressen.
+ * Fail-closed bei fehlender oder ungültiger IP (Review A5 #2).
+ * Einzige Implementierung für SSRF-Prüfung (mailversand, mail-senden, system-mails; guvenlik S-76 A5-1).
+ * @param {any} ip
+ */
+export function istInterneAdresse(ip) {
+  if (typeof ip !== 'string' || !ip.trim()) return true;
+  const roh = ip.trim();
+  const hex = /^::ffff:([0-9a-f]{1,4}):([0-9a-f]{1,4})$/i.exec(roh);
+  if (hex) {
+    const a = parseInt(hex[1], 16);
+    const b = parseInt(hex[2], 16);
+    return istInterneAdresse(`${a >> 8}.${a & 255}.${b >> 8}.${b & 255}`);
+  }
+  const ohneZone = roh.split('%')[0];
+  if (!net.isIP(ohneZone)) return true;
+  if (net.isIPv4(ohneZone)) {
+    const [a, b] = ohneZone.split('.').map(Number);
+    return a === 10 || a === 127 || a === 0 || (a === 169 && b === 254) || (a === 172 && b >= 16 && b <= 31)
+      || (a === 192 && b === 168) || (a === 100 && b >= 64 && b <= 127) || a >= 224;
+  }
+  const v = ohneZone.toLowerCase();
+  if (v.startsWith('::ffff:')) return istInterneAdresse(v.slice(7));
+  return v === '::1' || v === '::' || v.startsWith('fe8') || v.startsWith('fe9') || v.startsWith('fea') || v.startsWith('feb')
+    || v.startsWith('fc') || v.startsWith('fd') || v.startsWith('ff');
+}
+
+/**
+ * Fail-closed Zielprüfung + DNS-Pinning im SaaS für benutzerdefinierte SMTP-Hosts (guvenlik S-76 A5-1, O-244).
+ * Einheitlich `requireTLS: true` auf Box (`db`/`env`) und SaaS (onprem 07.12.2026).
+ * Im SaaS wird jeder Host ohne festes SMTP_PRESETS-Ziel einmal mit Zeitlimit aufgelöst, gegen `istInterneAdresse`
+ * geprüft und auf die erste aufgelöste IP festgenagelt (`tls.servername = smtp.host`). Bei DNS-Fehler/Timeout `EDNS`.
+ * Auf der Kundenbox (`kutu === true`) bleiben LAN-Mailserver erlaubt.
+ * @param {any} kanal
+ * @param {{ kutu?: boolean, lookup?: any, zeitlimit?: number }} [opt]
+ * @returns {Promise<{ ok: true, opts: Record<string, any> } | { ok: false, code: 'EDNS' | 'ZIEL_GESPERRT' }>}
+ */
+export async function baueSichereSmtpOptionen(kanal, { kutu = istKutu(), lookup = dns.promises.lookup, zeitlimit = MAIL_SEND_TIMEOUT_MS_DEFAULT } = {}) {
+  const grenze = Math.max(1, Number(zeitlimit) || MAIL_SEND_TIMEOUT_MS_DEFAULT);
+  const basis = {
+    requireTLS: true,
+    connectionTimeout: grenze,
+    greetingTimeout: grenze,
+    socketTimeout: grenze,
+  };
+  if (kutu || kanal?.quelle !== 'db') return { ok: true, opts: basis };
+  const smtp = kanal?.smtp;
+  const presetHost = kanal?.preset && Object.hasOwn(SMTP_PRESETS, kanal.preset)
+    ? (/** @type {Record<string, any>} */ (SMTP_PRESETS))[kanal.preset]?.host
+    : null;
+  if (presetHost && smtp?.host === presetHost) return { ok: true, opts: basis };
+  if (!smtp?.host) return { ok: false, code: 'EDNS' };
+  let adressen;
+  try {
+    adressen = await mitTimeout(Promise.resolve().then(() => lookup(smtp.host, { all: true })), grenze);
+  } catch {
+    return { ok: false, code: 'EDNS' };
+  }
+  if (!Array.isArray(adressen) || !adressen.length) return { ok: false, code: 'EDNS' };
+  if (adressen.some((/** @type {any} */ a) => istInterneAdresse(a?.address))) {
+    return { ok: false, code: 'ZIEL_GESPERRT' };
+  }
+  return { ok: true, opts: { ...basis, host: adressen[0].address, tls: { servername: smtp.host } } };
 }

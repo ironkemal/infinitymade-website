@@ -27,7 +27,7 @@ test('Status-Abbildung: pending / accepted / rejected, nichts Personenbezogenes'
   assert.deepEqual(ok, { status: 'accepted', confirmedSlot: '2026-10-20T09:30', message: 'Ihr Termin wurde bestätigt.' });
   const mitBooking = toPublicStatus({ status: 'approved', preferred_date: '2026-10-20', preferred_time: '09:30:00' }, '2026-10-21T07:00:00Z');
   assert.equal(mitBooking.confirmedSlot, '2026-10-21T09:00');
-  const angebot = toPublicStatus({ status: 'pending', alternativ_angeboten_at: '2026-10-11T10:00:00Z' });
+  const angebot = toPublicStatus({ status: 'pending', alternativ_angeboten_at: new Date().toISOString() });
   assert.equal(angebot.status, 'pending');
   assert.match(angebot.message, /anderen Termin/);
   assert.deepEqual(Object.keys(toPublicStatus({ status: 'pending', patient_id: 'x', notizen: 'geheim' })).sort(), ['message', 'status']);

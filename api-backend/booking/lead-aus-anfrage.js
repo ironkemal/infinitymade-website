@@ -99,3 +99,42 @@ export async function leadAlsGebuchtMarkieren(supabase, leadId) {
     if (error) console.error('[lead-aus-anfrage] Status booked:', error.message);
   } catch (e) { console.error('[lead-aus-anfrage] Status booked:', /** @type {Error} */ (e).message); }
 }
+
+/**
+ * Nur suchen, nichts anlegen: die eindeutige Akte des Anfragenden, sonst null.
+ * Wird vor der atomaren Annahme mit dem Termin gespeichert.
+ * @param {{ from: (table: string) => any }} supabase
+ * @param {{ ownerId?: string | null, patient?: { vorname?: string | null, nachname?: string | null, geburtsdatum?: string | null } | null }} a
+ * @returns {Promise<string | null>}
+ */
+export async function vorhandeneAkte(supabase, { ownerId, patient }) {
+  const treffer = await findeLeadNachNameGeburt(supabase, {
+    ownerId, vorname: patient?.vorname, nachname: patient?.nachname, geburtsdatum: patient?.geburtsdatum,
+  });
+  return treffer && treffer !== 'mehrdeutig' ? treffer.id : null;
+}
+
+/**
+ * Neue Akte erst NACH der atomaren Annahme anlegen und an deren Termine hängen. Vorher
+ * angelegt, erzeugten zwei gleichzeitige Klicks auf dieselbe Anfrage zwei Akten (01.12.2026,
+ * 15 von 15 Läufen mit echter Datenbank); der Patient wäre danach „mehrdeutig" und bekäme keine mehr.
+ * Wirft nie: Der Termin ist schon gespeichert und bleibt notfalls ohne Akte (wie bisher).
+ * @param {{ from: (table: string) => any }} supabase
+ * @param {{ ownerId: string, bookingIds: string[], patient: any, paymentType?: string | null, krankenkasse?: string | null }} a
+ * @returns {Promise<string | null>}
+ */
+export async function akteNachAnnahme(supabase, { ownerId, bookingIds, patient, paymentType, krankenkasse }) {
+  try {
+    const leadId = await leadAusAnfrage(supabase, { ownerId, patient, paymentType, krankenkasse });
+    if (!leadId || !bookingIds?.length) return null;
+    const { data, error } = await supabase.from('bookings').update({ lead_id: leadId })
+      .in('id', bookingIds).eq('owner_id', ownerId).is('lead_id', null).select('id');
+    if (error || data?.length !== bookingIds.length) {
+      console.error('[lead-aus-anfrage] Akte nicht an alle Termine gehängt', error?.code || `${data?.length || 0}/${bookingIds.length}`);
+    }
+    return leadId;
+  } catch (e) {
+    console.error('[lead-aus-anfrage] Akte nach Annahme fehlgeschlagen', /** @type {any} */ (e)?.code || '');
+    return null;
+  }
+}

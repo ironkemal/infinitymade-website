@@ -16,7 +16,8 @@ const BATCH = 500;
 
 /**
  * @typedef {object} LoeschfristConfig
- * @property {number} monate
+ * @property {number} [monate]
+ * @property {number} [tage]
  * @property {string} [feld]
  * @property {string[]} [status]
  * @property {{ table: string, spalte: string }} [nurOhneVerweis]
@@ -39,6 +40,21 @@ export function grenzeIso(monate, jetzt = Date.now()) {
   const d = new Date(jetzt);
   d.setUTCMonth(d.getUTCMonth() - monate);
   return d.toISOString();
+}
+
+/**
+ * Stichtag aus Loeschfrist-Konfiguration (`tage` oder `monate`). Rein.
+ * @param {LoeschfristConfig} frist
+ * @param {number | string | Date} [jetzt]
+ * @returns {string}
+ */
+export function fristGrenzeIso(frist, jetzt = Date.now()) {
+  if (typeof frist.tage === 'number') {
+    const d = new Date(jetzt);
+    d.setUTCDate(d.getUTCDate() - frist.tage);
+    return d.toISOString();
+  }
+  return grenzeIso(frist.monate ?? 0, jetzt);
 }
 
 /**
@@ -103,12 +119,45 @@ export async function fristenSchritt(supabase, { tabellen = TABELLEN, jetzt = Da
   const ergebnis = [];
   for (const e of fristEintraege(tabellen)) {
     try {
-      ergebnis.push({ table: e.table, geloescht: await loescheEintrag(supabase, e, grenzeIso(e.loeschfrist.monate, jetzt)) });
+      ergebnis.push({ table: e.table, geloescht: await loescheEintrag(supabase, e, fristGrenzeIso(e.loeschfrist, jetzt)) });
     } catch (err) {
       ergebnis.push({ table: e.table, fehler: /** @type {Error} */ (err)?.message || String(err) });
     }
   }
   return ergebnis;
+}
+
+/**
+ * A4/A5 (0163): Leert abgelaufene HMAC-Prüfwerte (`inhalt_hmac`, `empfaenger_hmac`) in
+ * `mail_versandprotokoll` für abgeschlossene Zeilen, sobald `pruefwert_bis < jetzt`.
+ * Vor Anwendung von 0163 sauber ohne Fehler übersprungen.
+ *
+ * @param {{ from: (table: string) => any }} supabase
+ * @param {{ jetzt?: number | string | Date }} [opts]
+ * @returns {Promise<{ table: string, geleert: number, uebersprungen?: boolean, fehler?: string }>}
+ */
+export async function bereinigeMailPruefwerte(supabase, { jetzt = Date.now() } = {}) {
+  const t = supabase.from('mail_versandprotokoll');
+  if (!t || typeof t.update !== 'function') {
+    return { table: 'mail_versandprotokoll.pruefwerte', geleert: 0, uebersprungen: true };
+  }
+  try {
+    const stichtag = new Date(jetzt).toISOString();
+    let q = t.update({ inhalt_hmac: null, empfaenger_hmac: null }, { count: 'exact' });
+    if (typeof q.neq === 'function') q = q.neq('status', 'in_arbeit');
+    if (typeof q.or === 'function') q = q.or('inhalt_hmac.not.is.null,empfaenger_hmac.not.is.null');
+    q = q.lt('pruefwert_bis', stichtag);
+    const { error, count } = await q;
+    if (error) {
+      if (error.code === '42P01' || error.code === 'PGRST205' || /mail_versandprotokoll/i.test(String(error.message || ''))) {
+        return { table: 'mail_versandprotokoll.pruefwerte', geleert: 0, uebersprungen: true };
+      }
+      return { table: 'mail_versandprotokoll.pruefwerte', geleert: 0, fehler: error.message || String(error) };
+    }
+    return { table: 'mail_versandprotokoll.pruefwerte', geleert: count ?? 0 };
+  } catch (err) {
+    return { table: 'mail_versandprotokoll.pruefwerte', geleert: 0, fehler: /** @type {Error} */ (err)?.message || String(err) };
+  }
 }
 
 /**
@@ -176,11 +225,15 @@ export function starteFristen({
     try {
       const r = await fristenSchritt(supabase, { jetzt: jetzt() });
       const melderRes = await bereinigeAusfallMelder(supabase, { jetzt: jetzt() });
+      const mailRes = await bereinigeMailPruefwerte(supabase, { jetzt: jetzt() });
       const fehler = r.filter((x) => x.fehler);
       if (melderRes.fehler) fehler.push(melderRes);
+      if (mailRes.fehler) fehler.push(mailRes);
       for (const x of r) log.log(`[fristen] ${x.table}: ${x.fehler ? 'FEHLER ' + x.fehler : `${x.geloescht} gelöscht`}`);
-      if (!melderRes.uebersprungen) {
-        log.log(`[fristen] ${melderRes.table}: ${melderRes.fehler ? 'FEHLER ' + melderRes.fehler : `${melderRes.geleert} geleert`}`);
+      for (const s of [melderRes, mailRes]) {
+        if (!s.uebersprungen) {
+          log.log(`[fristen] ${s.table}: ${s.fehler ? 'FEHLER ' + s.fehler : `${s.geleert} geleert`}`);
+        }
       }
       if (!fehler.length) erledigtFuer = heute; // bei Fehler: nächste Minute erneut
     } catch (err) {

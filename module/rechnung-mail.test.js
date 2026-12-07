@@ -23,3 +23,16 @@ test('ergebnisText: fehlendes/abgelaufenes Postfach zeigt den Weg zur Einstellun
   }
   assert.equal(ergebnisText({ gesendet: false, code: 'KEINE_EMAIL' }).einrichten, false);
 });
+
+
+test('A2 ergebnisText: sagt "Vom Mailserver angenommen" (nie zugestellt) und unterscheidet VERSAND_UNKLAR', () => {
+  const ok = ergebnisText({ gesendet: true, mail_status: 'angenommen', empfaenger: 'a@b.de', weg: 'smtp' });
+  assert.equal(ok.ok, true);
+  assert.match(ok.text, /Vom Mailserver angenommen/i);
+  assert.doesNotMatch(ok.text, /zugestellt/i);
+
+  const unklar = ergebnisText({ gesendet: false, mail_status: 'unklar', code: 'VERSAND_UNKLAR' });
+  assert.equal(unklar.ok, false);
+  assert.match(unklar.text, /Versand unklar/i);
+  assert.match(unklar.text, /Postausgang/i);
+});

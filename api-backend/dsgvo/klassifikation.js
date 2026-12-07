@@ -523,7 +523,14 @@ export const TABELLEN = [
     table: 'praxis_mailversand',
     kategorie: 'loeschen',
     export: { filter: 'owner_id' },
-    anmerkung: 'Postfach der Praxis fuer Patientenmails (0118); smtp_passwort/oauth_refresh_token maskiert der Export (GEHEIM)',
+    anmerkung: 'Postfach der Praxis fuer Patientenmails (0118/0163); smtp_passwort/oauth_refresh_token maskiert der Export (GEHEIM)',
+  },
+  {
+    table: 'mail_versandprotokoll',
+    kategorie: 'loeschen',
+    export: { filter: 'owner_id' },
+    loeschfrist: { tage: 30, feld: 'created_at' },
+    anmerkung: 'Technisches Mail-Versandprotokoll ohne Klartext-Adresse/Betreff/Text (0163, nur HMAC-Pruefwerte); Pruefwerte nach pruefwert_bis (7 Tage) geleert, Zeilen nach 30 Tagen geloescht',
   },
   {
     table: 'user_preferences',

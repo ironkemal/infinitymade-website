@@ -2,7 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
-import { meldeVerbindungsfehler } from '../lib/mail.js';
+import { meldeVerbindungsfehler, sendeMailEhrlich, fehlerHinweis } from '../lib/mail.js';
+import { entwurfNachricht } from '../lib/mail-entwurf.js';
 import { renderePraxuraMail, baueMailOptionen } from '../lib/mail-vorlage.js';
 
 const source = readFileSync(new URL('../server.js', import.meta.url), 'utf8');
@@ -33,12 +34,15 @@ for (const quelle of ['db', 'env']) {
       app: { post(/** @type {any} */ _path, /** @type {any[]} */ ...args) { handler = args.at(-1); } },
       requireAuthAI() {}, bookingRequestApprovalLimiter() {}, supabase,
       mailKanal: async () => kanal, mailEntwurfStattVersand: () => false,
+      entwurfNachricht, fehlerHinweis,
+      sendeMailEhrlich: (/** @type {any} */ o) => sendeMailEhrlich({ logger: { error: (/** @type {any[]} */ ...args) => logs.push(args.join(' ')) }, ...o }),
       meldeVerbindungsfehler, renderePraxuraMail, baueMailOptionen, escHtml: (/** @type {any} */ s) => s,
       console: { error: (/** @type {any[]} */ ...args) => logs.push(args.join(' ')) },
     });
     const res = { code: 200, body: /** @type {any} */ (undefined), status(/** @type {number} */ code) { this.code = code; return this; }, json(/** @type {any} */ body) { this.body = body; return this; } };
     await handler({ auth: { userId: 'owner' }, body: { request_id: 'request', owner_id: 'owner', text: 'Synthetische Nachricht' } }, res);
-    assert.equal(res.code, 500);
+    assert.equal(res.code, 502);
+    assert.equal(res.body.mail_status, 'nicht_gesendet');
     assert.equal(updates.length, quelle === 'db' ? 1 : 0);
     if (quelle === 'db') {
       assert.equal(updates[0].table, 'praxis_mailversand');

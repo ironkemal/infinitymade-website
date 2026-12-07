@@ -160,6 +160,44 @@ const alarm = spawnSync('node', ['setup/update-alarm-mail.mjs', 'konflikt', 'own
 neu = mailDatei().slice(vor);
 pr('Update-Alarm: Exit 0, Mail an den Inhaber über das Praxis-Postfach (aus der DB)', alarm.status === 0 && neu.length === 1 && /^To: owner@box\.example\.invalid/m.test(lies(neu[0])) && /^From: "?Praxis Box-Test"? <praxis@box\.example\.invalid>/m.test(lies(neu[0])), `exit=${alarm.status} mails=${neu.length}`);
 
+console.log('\n== C2) Einheitlicher Sendeweg /api/mail/senden + Anfragen-Mail (A4)');
+if (!psql(`select to_regclass('public.mail_versandprotokoll')`)) {
+  // Entwurf solange anwenden, bis A4 als nummerierte Migration in api-backend/db/migrations/ liegt (onprem Auflage 4).
+  execFileSync('docker', ['exec', '-i', 'praxura-abn-db', 'psql', '-U', 'supabase_admin', '-h', 'localhost', '-d', 'postgres', '-v', 'ON_ERROR_STOP=1'], {
+    input: fs.readFileSync(path.join(REPO, 'db/entwuerfe/mail_versandprotokoll.sql'), 'utf8'),
+  });
+}
+vor = mailDatei().length;
+const kA4 = 'box_abn_a4_0001';
+let mA4 = await call(tok, 'POST', '/mail/senden', {
+  to_email: 'patient@box.example.invalid', to_name: 'Max Mustermann',
+  subject: 'Box Direktversand A4', body: 'Synthetischer A4-Mailtext.', idempotenz_schluessel: kA4,
+});
+neu = mailDatei().slice(vor);
+pr('A4 /api/mail/senden: Box-SMTP direkt -> 200 angenommen', mA4.s === 200 && mA4.j?.mail_status === 'angenommen' && neu.length === 1, `${mA4.s} ${JSON.stringify(mA4.j)}`);
+const mA4Dup = await call(tok, 'POST', '/mail/senden', {
+  to_email: 'patient@box.example.invalid', to_name: 'Max Mustermann',
+  subject: 'Box Direktversand A4', body: 'Synthetischer A4-Mailtext.', idempotenz_schluessel: kA4,
+});
+pr('A4 Doppelklick gleicher Schluessel -> 200 duplikat ohne Zweitversand', mA4Dup.s === 200 && mA4Dup.j?.duplikat === true && mailDatei().length === vor + 1, `${mA4Dup.s}`);
+const mA4Diff = await call(tok, 'POST', '/mail/senden', {
+  to_email: 'patient@box.example.invalid', to_name: 'Max Mustermann',
+  subject: 'Box Direktversand A4', body: 'Geaenderter Inhalt.', idempotenz_schluessel: kA4,
+});
+pr('A4 gleicher Schluessel mit geaendertem Inhalt -> 409 IDEMPOTENZ_KONFLIKT', mA4Diff.s === 409 && mA4Diff.j?.code === 'IDEMPOTENZ_KONFLIKT', `${mA4Diff.s} ${mA4Diff.j?.code}`);
+const protZeile = psql(`select status, kanal, coalesce(fehler_code,'') from public.mail_versandprotokoll where idempotenz_schluessel='${kA4}'`);
+pr('A4 Protokollzeile angenommen/smtp ohne Klartext', protZeile === 'angenommen|smtp|', protZeile);
+pr('A4 Mitarbeiter auf Praxis-SMTP -> 403 NUR_INHABER', (await call(emp, 'POST', '/mail/senden', {
+  to_email: 'patient@box.example.invalid', subject: 'Test', body: 'Text', idempotenz_schluessel: 'box_abn_emp_0001',
+})).s === 403);
+
+// Anfrage anlegen & ablehnen -> ehrlicher Status mail_status='angenommen' + Mail im Sink
+const anfPatId = psql(`insert into public.patients (owner_id, vorname, nachname, geburtsdatum, email) values ('${ownerId}', 'Max', 'Mustermann', '1980-01-01', 'patient@box.example.invalid') returning id`);
+const anfId = psql(`insert into public.booking_requests (owner_id, patient_id, status, payment_type) values ('${ownerId}', '${anfPatId}', 'pending', 'selbstzahler') returning id`);
+vor = mailDatei().length;
+const dec = await call(tok, 'POST', '/booking-request/decline', { request_id: anfId, owner_id: ownerId, reason: 'Bitte anderen Tag wählen' });
+pr('Anfrage /decline: 200 + mail_status=angenommen + 1 Mail im Sink', dec.s === 200 && dec.j?.mail_status === 'angenommen' && mailDatei().length === vor + 1, `${dec.s} ${JSON.stringify(dec.j)}`);
+
 console.log('\n== D) Rangfolge: Praxis-Postfach > SMTP_* der Installation');
 await starteApi(true);
 const tok2 = await login('owner@box.example.invalid');

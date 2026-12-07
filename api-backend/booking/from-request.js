@@ -14,6 +14,8 @@
 //     Sie greift also ausschliesslich ueber user_id. Ohne user_id waere jeder
 //     Termin unsichtbar fuer die Sperre.
 
+import { sitzungszahlGueltig } from './public-guards.js';
+
 /**
  * @param {{
  *   supabase: any,
@@ -84,8 +86,9 @@ export function createBookingsFromRequestFactory({
    * @param {{ leadId?: string | null, commit?: (rows: any[], result: any) => Promise<any> }} [options]
    */
   return async function createBookingsFromRequest(bookReq, ownerId, empId, patName, options = {}) {
-    // Nur die manuelle Bestätigung übergibt commit: vor dem RPC werden keine
-    // Termine geschrieben. Die bisherigen Auto-/Alternativwege bleiben unverändert.
+    // Bestätigung (approve) und Gegenangebot (accept-offer) übergeben commit
+    // (anfrage-commit.js): vor dem RPC werden keine Termine geschrieben. Nur das
+    // automatische Annehmen schreibt weiterhin direkt.
     /** @type {any[]} */
     const plannedRows = [];
     // Patientenakte (lead-aus-anfrage.js) an jeden Termin — ohne sie fehlte der
@@ -163,8 +166,11 @@ export function createBookingsFromRequestFactory({
     // the owner books those manually via the existing series tool.
     let extraCreated = 0;
     let extraConflicts = 0;
-    let needsManualScheduling = false;
-    const sessionsTotal = bookReq.verordnung_sitzungen || 1;
+    // Vor der Serienberechnung prüfen, auch für ältere Einträge: Bei ungültiger Zahl
+    // entsteht nur der erste Termin, die Serie plant die Praxis selbst.
+    const zahlGueltig = sitzungszahlGueltig(bookReq.verordnung_sitzungen);
+    const sessionsTotal = zahlGueltig ? Number(bookReq.verordnung_sitzungen) || 1 : 1;
+    let needsManualScheduling = !zahlGueltig;
     /** @type {{ date: string, time: string, grund: string }[]} */
     const folgeKonflikte = [];
     // Ausdrückliche Folgetermine aus der Bestätigungsmaske (Vorschlag aus den Wunschtagen, von der

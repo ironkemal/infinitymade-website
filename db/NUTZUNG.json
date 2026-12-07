@@ -5,7 +5,7 @@
   "funktionskarte": "funktionen/INDEX.json (erzeugt 2026-12-07)",
   "register": "db/REGISTER.md"
  },
- "anzahl": 115,
+ "anzahl": 116,
  "tabellen": [
   {
    "name": "abrechnung",
@@ -849,7 +849,7 @@
     {
      "name": "init",
      "file": "dashboard.js",
-     "start": 13633,
+     "start": 13588,
      "module": [],
      "uiPfad": []
     },
@@ -959,7 +959,7 @@
     {
      "name": "neuerBkKanal",
      "file": "dashboard.js",
-     "start": 13682,
+     "start": 13637,
      "module": [],
      "uiPfad": []
     }
@@ -1031,6 +1031,7 @@
     "api-backend/billing/api/statistik.routes.test.js",
     "api-backend/dsgvo/klassifikation.js",
     "api-backend/dsgvo/loeschen.js",
+    "api-backend/routes/dokument-mail.test.js",
     "dashboard.html",
     "module/einstellungen-nav.test.js",
     "module/rezept-patientenkopf.test.js",
@@ -1115,7 +1116,7 @@
     {
      "name": "loadAerzte",
      "file": "dashboard.js",
-     "start": 12613,
+     "start": 12568,
      "module": [
       "abrechnung",
       "anamnese",
@@ -1213,7 +1214,7 @@
     {
      "name": "deleteAerzte",
      "file": "dashboard.js",
-     "start": 12672,
+     "start": 12627,
      "module": [],
      "uiPfad": [],
      "ops": [
@@ -1223,7 +1224,7 @@
     {
      "name": "editAerzte",
      "file": "dashboard.js",
-     "start": 12680,
+     "start": 12635,
      "module": [],
      "uiPfad": [],
      "ops": [
@@ -2143,7 +2144,7 @@
     {
      "name": "schliesse",
      "file": "api-backend/server.js",
-     "start": 3876,
+     "start": 3881,
      "module": [
       "abrechnung",
       "anamnese",
@@ -2312,15 +2313,24 @@
    "warum": "Ausfallhonorar bei No-Show oder kurzfristiger Absage. Rechtlich **Schadensersatz**, damit umsatzsteuerfrei und keine GKV-Leistung — deshalb keine Zeile in `invoices`.",
    "seit": "12.07.2026 · `ausfallgebuehr`",
    "ungeklaert": false,
-   "leser": [],
+   "leser": [
+    {
+     "name": "ladeStornoVorschau",
+     "file": "api-backend/booking/cancel-request.js",
+     "start": 120,
+     "module": [],
+     "uiPfad": []
+    }
+   ],
    "schreiber": [],
    "dateien": [
     "api-backend/billing/api/ausfall.routes.js",
     "api-backend/billing/api/mahnwesen.routes.js",
-    "api-backend/billing/api/statistik.routes.js"
+    "api-backend/billing/api/statistik.routes.js",
+    "api-backend/booking/cancel-request.js"
    ],
    "module": [],
-   "sqlTreffer": 45,
+   "sqlTreffer": 46,
    "codeStumm": false
   },
   {
@@ -3053,7 +3063,8 @@
    "dsgvoLoeschung": true,
    "dsgvoAnonymisiert": false,
    "erwaehnt": [
-    "api-backend/booking/cancel-request.test.js",
+    "api-backend/booking/mail-status.test.js",
+    "api-backend/booking/offer-handlers.test.js",
     "api-backend/booking/public-handlers.test.js",
     "api-backend/dsgvo/fristen.test.js",
     "api-backend/dsgvo/klassifikation.js",
@@ -3167,7 +3178,7 @@
     {
      "name": "unbekannt",
      "file": "api-backend/server.js",
-     "start": 4066,
+     "start": 4071,
      "module": [
       "abrechnung",
       "anamnese",
@@ -3213,20 +3224,8 @@
      ]
     }
    ],
-   "schreiber": [
-    {
-     "name": "cancelRequestBookings",
-     "file": "api-backend/booking/cancel-request.js",
-     "start": 7,
-     "module": [],
-     "uiPfad": [],
-     "ops": [
-      "update"
-     ]
-    }
-   ],
+   "schreiber": [],
    "dateien": [
-    "api-backend/booking/cancel-request.js",
     "api-backend/server.js",
     "module/ueberblick-ansicht.js"
    ],
@@ -3270,7 +3269,7 @@
     "vorlagen",
     "warteliste"
    ],
-   "sqlTreffer": 50,
+   "sqlTreffer": 55,
    "codeStumm": false
   },
   {
@@ -3294,7 +3293,15 @@
    "warum": "Beta-2 (05.09.2026, Ops #270): der Status eines vergangenen Termins (v.a. `no_show`) muss nachträglich korrigierbar sein — z.B. wenn der Patient doch noch behandelt wurde und nachträglich unterschreibt. Freie Korrektur ist erlaubt, aber niemals stillschweigend: diese Tabelle hält je Änderung fest, wer wann von welchem zu welchem Status gewechselt hat und warum. Gleicher Grund wie bei `zuzahlung_korrekturen` — eine Spalte an `bookings` hätte bei der zweiten Korrektur die erste Begründung überschrieben.",
    "seit": "05.09.2026 · `20260905193701_booking_status_korrekturen`",
    "ungeklaert": false,
-   "leser": [],
+   "leser": [
+    {
+     "name": "ladeStornoVorschau",
+     "file": "api-backend/booking/cancel-request.js",
+     "start": 120,
+     "module": [],
+     "uiPfad": []
+    }
+   ],
    "schreiber": [
     {
      "name": "korrigiereNoShow",
@@ -3308,10 +3315,11 @@
     }
    ],
    "dateien": [
+    "api-backend/booking/cancel-request.js",
     "module/booking-status-korrektur.js"
    ],
    "module": [],
-   "sqlTreffer": 45,
+   "sqlTreffer": 46,
    "codeStumm": false
   },
   {
@@ -3339,6 +3347,8 @@
     "api-backend/booking/auth-handlers.test.js",
     "api-backend/booking/cancel-request.test.js",
     "api-backend/booking/from-request.test.js",
+    "api-backend/booking/lead-aus-anfrage.test.js",
+    "api-backend/booking/offer-handlers.test.js",
     "api-backend/booking/public-handlers.test.js",
     "api-backend/booking/slot-parameter.test.js",
     "api-backend/dsgvo/klassifikation.js",
@@ -3697,7 +3707,7 @@
     {
      "name": "getAvailableSlots",
      "file": "api-backend/server.js",
-     "start": 872,
+     "start": 877,
      "module": [],
      "uiPfad": []
     },
@@ -3800,7 +3810,7 @@
     {
      "name": "horizonDays",
      "file": "api-backend/server.js",
-     "start": 1812,
+     "start": 1817,
      "module": [],
      "uiPfad": []
     },
@@ -4249,6 +4259,13 @@
      "uiPfad": [
       "ortak yardımcı — 38 modülden çağrılıyor"
      ]
+    },
+    {
+     "name": "ladeStornoVorschau",
+     "file": "api-backend/booking/cancel-request.js",
+     "start": 120,
+     "module": [],
+     "uiPfad": []
     },
     {
      "name": "ladeTagesTermin",
@@ -5427,7 +5444,7 @@
     {
      "name": "renderOverviewMonthly",
      "file": "dashboard.js",
-     "start": 11921,
+     "start": 11876,
      "module": [
       "abrechnung",
       "anamnese",
@@ -5475,7 +5492,7 @@
     {
      "name": "renderOverviewWeekly",
      "file": "dashboard.js",
-     "start": 11826,
+     "start": 11781,
      "module": [
       "abrechnung",
       "anamnese",
@@ -5729,7 +5746,7 @@
     {
      "name": "unbekannt",
      "file": "api-backend/server.js",
-     "start": 4066,
+     "start": 4071,
      "module": [
       "abrechnung",
       "anamnese",
@@ -6168,6 +6185,16 @@
    ],
    "schreiber": [
     {
+     "name": "akteNachAnnahme",
+     "file": "api-backend/booking/lead-aus-anfrage.js",
+     "start": 126,
+     "module": [],
+     "uiPfad": [],
+     "ops": [
+      "update"
+     ]
+    },
+    {
      "name": "bindeTermin",
      "file": "module/verordnung-termine.js",
      "start": 196,
@@ -6219,19 +6246,9 @@
      ]
     },
     {
-     "name": "cancelRequestBookings",
-     "file": "api-backend/booking/cancel-request.js",
-     "start": 7,
-     "module": [],
-     "uiPfad": [],
-     "ops": [
-      "update"
-     ]
-    },
-    {
      "name": "createBookingsFromRequestFactory",
      "file": "api-backend/booking/from-request.js",
-     "start": 26,
+     "start": 28,
      "module": [],
      "uiPfad": [],
      "ops": [
@@ -6404,7 +6421,7 @@
     {
      "name": "insertBooking",
      "file": "api-backend/booking/from-request.js",
-     "start": 104,
+     "start": 107,
      "module": [],
      "uiPfad": [],
      "ops": [
@@ -6836,6 +6853,7 @@
     "api-backend/billing/statistik/therapeuten.js",
     "api-backend/booking/cancel-request.js",
     "api-backend/booking/from-request.js",
+    "api-backend/booking/lead-aus-anfrage.js",
     "api-backend/booking/termin-planung.js",
     "api-backend/dsgvo/loeschen.js",
     "api-backend/lib/terminerinnerung-job.js",
@@ -6930,7 +6948,7 @@
     "vorlagen",
     "warteliste"
    ],
-   "sqlTreffer": 120,
+   "sqlTreffer": 127,
    "codeStumm": false
   },
   {
@@ -7132,7 +7150,7 @@
     {
      "name": "horizonDays",
      "file": "api-backend/server.js",
-     "start": 1812,
+     "start": 1817,
      "module": [],
      "uiPfad": []
     },
@@ -7430,7 +7448,7 @@
     {
      "name": "bootBusinessSwitcher",
      "file": "dashboard.js",
-     "start": 13159,
+     "start": 13114,
      "module": [],
      "uiPfad": []
     },
@@ -7465,14 +7483,14 @@
     {
      "name": "getAvailableSlots",
      "file": "api-backend/server.js",
-     "start": 872,
+     "start": 877,
      "module": [],
      "uiPfad": []
     },
     {
      "name": "ladeAnfrageKontext",
      "file": "module/anfrage-nachricht.js",
-     "start": 73,
+     "start": 74,
      "module": [
       "abrechnung",
       "anamnese",
@@ -7702,7 +7720,7 @@
     {
      "name": "deleteBusiness",
      "file": "dashboard.js",
-     "start": 13492,
+     "start": 13447,
      "module": [
       "abrechnung",
       "anamnese",
@@ -7885,7 +7903,7 @@
     {
      "name": "wireBusinessModal",
      "file": "dashboard.js",
-     "start": 13409,
+     "start": 13364,
      "module": [
       "abrechnung",
       "anamnese",
@@ -8029,7 +8047,7 @@
     {
      "name": "getAvailableSlots",
      "file": "api-backend/server.js",
-     "start": 872,
+     "start": 877,
      "module": [],
      "uiPfad": []
     },
@@ -8086,7 +8104,7 @@
     {
      "name": "loadSettings",
      "file": "dashboard.js",
-     "start": 10141,
+     "start": 10096,
      "module": [
       "abrechnung",
       "anamnese",
@@ -8320,7 +8338,7 @@
     {
      "name": "entferneModalBreite",
      "file": "module/anfrage-bearbeiten.js",
-     "start": 299,
+     "start": 339,
      "module": [
       "abrechnung",
       "anamnese",
@@ -8368,7 +8386,7 @@
     {
      "name": "formularHtml",
      "file": "module/anfrage-bearbeiten.js",
-     "start": 104,
+     "start": 105,
      "module": [
       "abrechnung",
       "anamnese",
@@ -8416,7 +8434,7 @@
     {
      "name": "horizonDays",
      "file": "api-backend/server.js",
-     "start": 1812,
+     "start": 1817,
      "module": [],
      "uiPfad": []
     },
@@ -8485,7 +8503,7 @@
     {
      "name": "ladeMonatsTage",
      "file": "module/anfrage-bearbeiten.js",
-     "start": 372,
+     "start": 412,
      "module": [
       "abrechnung",
       "anamnese",
@@ -8629,7 +8647,7 @@
     {
      "name": "oeffneAnfrageBearbeiten",
      "file": "module/anfrage-bearbeiten.js",
-     "start": 282,
+     "start": 322,
      "module": [
       "abrechnung",
       "anamnese",
@@ -9062,14 +9080,14 @@
     {
      "name": "createBookingsFromRequestFactory",
      "file": "api-backend/booking/from-request.js",
-     "start": 26,
+     "start": 28,
      "module": [],
      "uiPfad": []
     },
     {
      "name": "loadDataSharing",
      "file": "dashboard.js",
-     "start": 13612,
+     "start": 13567,
      "module": [],
      "uiPfad": []
     }
@@ -9078,7 +9096,7 @@
     {
      "name": "saveDataSharing",
      "file": "dashboard.js",
-     "start": 13255,
+     "start": 13210,
      "module": [],
      "uiPfad": [],
      "ops": [
@@ -9415,7 +9433,7 @@
     {
      "name": "loadVorlagenPanel",
      "file": "dashboard.js",
-     "start": 10406,
+     "start": 10361,
      "module": [
       "abrechnung",
       "anamnese",
@@ -9463,7 +9481,7 @@
     {
      "name": "openVorlagenEdit",
      "file": "dashboard.js",
-     "start": 10849,
+     "start": 10804,
      "module": [
       "abrechnung",
       "anamnese",
@@ -9513,7 +9531,7 @@
     {
      "name": "_enterAnsichtEditMode",
      "file": "dashboard.js",
-     "start": 10767,
+     "start": 10722,
      "module": [
       "abrechnung",
       "anamnese",
@@ -9564,7 +9582,7 @@
     {
      "name": "commit",
      "file": "dashboard.js",
-     "start": 10998,
+     "start": 10953,
      "module": [
       "abrechnung",
       "anamnese",
@@ -9615,7 +9633,7 @@
     {
      "name": "deleteVorlage",
      "file": "dashboard.js",
-     "start": 10967,
+     "start": 10922,
      "module": [
       "abrechnung",
       "anamnese",
@@ -9666,7 +9684,7 @@
     {
      "name": "duplicateVorlage",
      "file": "dashboard.js",
-     "start": 10975,
+     "start": 10930,
      "module": [
       "abrechnung",
       "anamnese",
@@ -9717,7 +9735,7 @@
     {
      "name": "openVorlagenAnsicht",
      "file": "dashboard.js",
-     "start": 10677,
+     "start": 10632,
      "module": [
       "abrechnung",
       "anamnese",
@@ -9768,7 +9786,7 @@
     {
      "name": "saveVorlage",
      "file": "dashboard.js",
-     "start": 10937,
+     "start": 10892,
      "module": [],
      "uiPfad": [],
      "ops": [
@@ -9779,7 +9797,7 @@
     {
      "name": "seedDefaultVorlagen",
      "file": "dashboard.js",
-     "start": 11022,
+     "start": 10977,
      "module": [],
      "uiPfad": [],
      "ops": [
@@ -9840,7 +9858,7 @@
     {
      "name": "startVorlagenInlineRename",
      "file": "dashboard.js",
-     "start": 10991,
+     "start": 10946,
      "module": [
       "abrechnung",
       "anamnese",
@@ -10002,6 +10020,7 @@
    "erwaehnt": [
     "api-backend/dsgvo/klassifikation.js",
     "api-backend/dsgvo/loeschen.js",
+    "module/kutu-uyum.test.js",
     "tools/browser-probe/physio-ablauf-fixture.mjs"
    ],
    "register": true,
@@ -10172,7 +10191,7 @@
     {
      "name": "getAvailableSlots",
      "file": "api-backend/server.js",
-     "start": 872,
+     "start": 877,
      "module": [],
      "uiPfad": []
     },
@@ -10607,6 +10626,7 @@
     "api-backend/dsgvo/loeschen.js",
     "api-backend/lib/standort-zuordnung.js",
     "api-backend/routes/ausfall-melden.js",
+    "api-backend/routes/mitarbeiter-zugang-routen.test.js",
     "api-backend/routes/mitarbeiter-zugang.js",
     "api-backend/server.js",
     "booking.js",
@@ -11199,7 +11219,7 @@
     {
      "name": "openBookingFromRxPreset",
      "file": "dashboard.js",
-     "start": 13922,
+     "start": 13877,
      "module": [],
      "uiPfad": []
     }
@@ -11765,6 +11785,13 @@
    "ungeklaert": false,
    "leser": [
     {
+     "name": "ladeStornoVorschau",
+     "file": "api-backend/booking/cancel-request.js",
+     "start": 120,
+     "module": [],
+     "uiPfad": []
+    },
+    {
      "name": "loadActivityFeed",
      "file": "dashboard.js",
      "start": 1465,
@@ -11815,7 +11842,7 @@
     {
      "name": "loadFbFahrten",
      "file": "dashboard.js",
-     "start": 14559,
+     "start": 14514,
      "module": [
       "abrechnung",
       "anamnese",
@@ -11884,6 +11911,7 @@
     }
    ],
    "dateien": [
+    "api-backend/booking/cancel-request.js",
     "dashboard.js"
    ],
    "module": [
@@ -11926,7 +11954,7 @@
     "vorlagen",
     "warteliste"
    ],
-   "sqlTreffer": 53,
+   "sqlTreffer": 54,
    "codeStumm": false
   },
   {
@@ -12002,7 +12030,7 @@
     {
      "name": "loadFeedbacks",
      "file": "dashboard.js",
-     "start": 12078,
+     "start": 12033,
      "module": [
       "abrechnung",
       "anamnese",
@@ -12441,6 +12469,7 @@
    "erwaehnt": [
     "api-backend/dsgvo/klassifikation.js",
     "api-backend/dsgvo/loeschen.js",
+    "api-backend/routes/dokument-mail.test.js",
     "module/rechnung-zahlung.test.js",
     "module/rechnung-zur-verordnung.test.js",
     "module/selbstzahler-stufen.test.js",
@@ -12467,7 +12496,7 @@
     {
      "name": "createDokumentMailRouter",
      "file": "api-backend/routes/dokument-mail.js",
-     "start": 125,
+     "start": 126,
      "module": [],
      "uiPfad": []
     },
@@ -12735,7 +12764,7 @@
     {
      "name": "loadRechnungen",
      "file": "dashboard.js",
-     "start": 12150,
+     "start": 12105,
      "module": [
       "abrechnung",
       "anamnese",
@@ -13038,7 +13067,7 @@
     {
      "name": "saveInvoice",
      "file": "dashboard.js",
-     "start": 12269,
+     "start": 12224,
      "module": [],
      "uiPfad": [],
      "ops": [
@@ -13300,7 +13329,7 @@
     {
      "name": "ladeKostentraegerNamen",
      "file": "dashboard.js",
-     "start": 14173,
+     "start": 14128,
      "module": [
       "abrechnung",
       "anamnese",
@@ -13668,7 +13697,7 @@
     {
      "name": "loadKkList",
      "file": "dashboard.js",
-     "start": 14058,
+     "start": 14013,
      "module": [
       "abrechnung",
       "anamnese",
@@ -13785,7 +13814,9 @@
     "api-backend/dsgvo/klassifikation.js",
     "api-backend/lib/patient-per-telefon.test.js",
     "api-backend/lib/rezept-erfassung-routes.test.js",
+    "api-backend/lib/system-mails.test.js",
     "api-backend/lib/therapiebericht.test.js",
+    "api-backend/routes/dokument-mail.test.js",
     "api-backend/routes/formular-signieren.test.js",
     "api-backend/routes/sondertag-mitteilung.test.js",
     "module/anamnese-beschwerden.test.js",
@@ -13876,7 +13907,7 @@
     {
      "name": "createDokumentMailRouter",
      "file": "api-backend/routes/dokument-mail.js",
-     "start": 125,
+     "start": 126,
      "module": [],
      "uiPfad": []
     },
@@ -14220,7 +14251,7 @@
     {
      "name": "initWlPatientAutocomplete",
      "file": "dashboard.js",
-     "start": 15769,
+     "start": 15724,
      "module": [],
      "uiPfad": []
     },
@@ -15057,7 +15088,7 @@
     {
      "name": "loadInvPatients",
      "file": "dashboard.js",
-     "start": 12179,
+     "start": 12134,
      "module": [
       "abrechnung",
       "anamnese",
@@ -15153,7 +15184,7 @@
     {
      "name": "loadNotizen",
      "file": "dashboard.js",
-     "start": 11451,
+     "start": 11406,
      "module": [
       "abrechnung",
       "anamnese",
@@ -15366,7 +15397,7 @@
     {
      "name": "oeffnen",
      "file": "module/rechnung-mail.js",
-     "start": 63,
+     "start": 70,
      "module": [
       "abrechnung",
       "anamnese",
@@ -15606,7 +15637,7 @@
     {
      "name": "pruefeLeadId",
      "file": "api-backend/server.js",
-     "start": 1429,
+     "start": 1434,
      "module": [],
      "uiPfad": []
     },
@@ -15762,6 +15793,13 @@
      ]
     },
     {
+     "name": "sendeEingangsbestaetigung",
+     "file": "api-backend/lib/system-mails.js",
+     "start": 579,
+     "module": [],
+     "uiPfad": []
+    },
+    {
      "name": "snapshotsMitGrund",
      "file": "module/rechnung-snapshot.js",
      "start": 33,
@@ -15909,7 +15947,7 @@
     {
      "name": "initSchnellerfassung",
      "file": "dashboard.js",
-     "start": 15498,
+     "start": 15453,
      "module": [],
      "uiPfad": [],
      "ops": [
@@ -16130,6 +16168,7 @@
     "api-backend/booking/public-guards.js",
     "api-backend/dsgvo/loeschen.js",
     "api-backend/lib/patient-per-telefon.js",
+    "api-backend/lib/system-mails.js",
     "api-backend/lib/terminerinnerung-job.js",
     "api-backend/lib/therapiebericht.js",
     "api-backend/routes/dokument-mail.js",
@@ -16251,6 +16290,67 @@
    ],
    "module": [],
    "sqlTreffer": 48,
+   "codeStumm": false
+  },
+  {
+   "name": "mail_versandprotokoll",
+   "spalten": 16,
+   "fkRaus": [
+    "profiles"
+   ],
+   "dsgvoAuskunft": true,
+   "dsgvoLoeschung": true,
+   "dsgvoAnonymisiert": false,
+   "erwaehnt": [
+    "api-backend/dsgvo/fristen.test.js",
+    "api-backend/dsgvo/klassifikation.js",
+    "api-backend/dsgvo/loeschen.js",
+    "api-backend/lib/mail-protokoll.test.js",
+    "api-backend/lib/system-mails.test.js",
+    "api-backend/routes/mail-senden.test.js"
+   ],
+   "register": true,
+   "status": "aktiv.",
+   "warum": "Technisches Versand- und Idempotenzprotokoll für ausgehende E-Mails (Schritte A4 & A5, `POST /api/mail/senden` sowie feste Systemmails) ohne Klartext-E-Mail-Adresse, Betreff oder Nachrichtentext. Verhindert Doppelversand bei Doppelklick/2-Worker-Rennen (`in_arbeit -> angenommen | abgelehnt | unklar`) und setzt 24-Stunden-Kontingente für Eingangsbestätigungen atomar über `public.reserviere_eingangsbestaetigung(...)` durch.",
+   "seit": "07.12.2026 · `api-backend/db/migrations/0163_mail_versandprotokoll.sql` · SaaS angewandt 07.12.2026 (Management-API, Melih-GO).",
+   "ungeklaert": false,
+   "leser": [
+    {
+     "name": "bereinigeMailPruefwerte",
+     "file": "api-backend/dsgvo/fristen.js",
+     "start": 139,
+     "module": [],
+     "uiPfad": []
+    }
+   ],
+   "schreiber": [
+    {
+     "name": "reserviereMailVersand",
+     "file": "api-backend/lib/mail-protokoll.js",
+     "start": 116,
+     "module": [],
+     "uiPfad": [],
+     "ops": [
+      "insert"
+     ]
+    },
+    {
+     "name": "schliesseMailVersandAb",
+     "file": "api-backend/lib/mail-protokoll.js",
+     "start": 170,
+     "module": [],
+     "uiPfad": [],
+     "ops": [
+      "update"
+     ]
+    }
+   ],
+   "dateien": [
+    "api-backend/dsgvo/fristen.js",
+    "api-backend/lib/mail-protokoll.js"
+   ],
+   "module": [],
+   "sqlTreffer": 31,
    "codeStumm": false
   },
   {
@@ -17372,6 +17472,13 @@
      "uiPfad": []
     },
     {
+     "name": "ladeStornoVorschau",
+     "file": "api-backend/booking/cancel-request.js",
+     "start": 120,
+     "module": [],
+     "uiPfad": []
+    },
+    {
      "name": "ladeVerlauf",
      "file": "module/patientenkarte.js",
      "start": 142,
@@ -17669,6 +17776,7 @@
     }
    ],
    "dateien": [
+    "api-backend/booking/cancel-request.js",
     "api-backend/lib/therapiebericht.js",
     "module/anamnese-daten.js",
     "module/fussbefund-archiv.js",
@@ -17717,7 +17825,7 @@
     "vorlagen",
     "warteliste"
    ],
-   "sqlTreffer": 47,
+   "sqlTreffer": 48,
    "codeStumm": false
   },
   {
@@ -18469,7 +18577,7 @@
     {
      "name": "patientenLookupHandler",
      "file": "api-backend/server.js",
-     "start": 3926,
+     "start": 3931,
      "module": [],
      "uiPfad": []
     },
@@ -19127,6 +19235,13 @@
      "uiPfad": []
     },
     {
+     "name": "ladeStornoVorschau",
+     "file": "api-backend/booking/cancel-request.js",
+     "start": 120,
+     "module": [],
+     "uiPfad": []
+    },
+    {
      "name": "ladeVerlauf",
      "file": "module/patientenkarte.js",
      "start": 142,
@@ -19699,6 +19814,7 @@
     "api-backend/billing/api/podo-empfangsnachweis.routes.js",
     "api-backend/billing/api/verordnung-status.routes.js",
     "api-backend/billing/zuzahlung/erbrachte-sitzungen.js",
+    "api-backend/booking/cancel-request.js",
     "api-backend/lib/therapiebericht.js",
     "module/abrechnung-auswahl.js",
     "module/abrechnungsstatus.js",
@@ -19757,7 +19873,7 @@
     "vorlagen",
     "warteliste"
    ],
-   "sqlTreffer": 50,
+   "sqlTreffer": 51,
    "codeStumm": false
   },
   {
@@ -20214,7 +20330,7 @@
   },
   {
    "name": "praxis_mailversand",
-   "spalten": 16,
+   "spalten": 17,
    "fkRaus": [
     "profiles"
    ],
@@ -20226,7 +20342,10 @@
     "api-backend/dsgvo/klassifikation.js",
     "api-backend/dsgvo/loeschen.js",
     "api-backend/lib/mail.test.js",
+    "api-backend/lib/system-mails.test.js",
     "api-backend/lib/terminerinnerung-job.test.js",
+    "api-backend/routes/dokument-mail.test.js",
+    "api-backend/routes/mail-senden.test.js",
     "api-backend/routes/mailversand.test.js"
    ],
    "register": true,
@@ -20245,7 +20364,7 @@
     {
      "name": "ladeMailEinstellung",
      "file": "api-backend/lib/mail.js",
-     "start": 210,
+     "start": 215,
      "module": [],
      "uiPfad": []
     },
@@ -20259,7 +20378,7 @@
     {
      "name": "tabelleDa",
      "file": "api-backend/routes/mailversand.js",
-     "start": 173,
+     "start": 154,
      "module": [],
      "uiPfad": []
     },
@@ -20275,7 +20394,7 @@
     {
      "name": "createMailversandRouter",
      "file": "api-backend/routes/mailversand.js",
-     "start": 160,
+     "start": 141,
      "module": [],
      "uiPfad": [],
      "ops": [
@@ -20286,7 +20405,7 @@
     {
      "name": "meldeVerbindungsfehler",
      "file": "api-backend/lib/mail.js",
-     "start": 341,
+     "start": 346,
      "module": [],
      "uiPfad": [],
      "ops": [
@@ -20296,7 +20415,7 @@
     {
      "name": "speichereGmailMailversand",
      "file": "api-backend/lib/mail.js",
-     "start": 190,
+     "start": 195,
      "module": [],
      "uiPfad": [],
      "ops": [
@@ -20439,7 +20558,7 @@
     {
      "name": "kutuInEinrichtung",
      "file": "api-backend/server.js",
-     "start": 600,
+     "start": 604,
      "module": [],
      "uiPfad": []
     },
@@ -20567,12 +20686,22 @@
    "warum": "Dauerhafter Abrechnungsanspruch je Physio-Sitzung: eine `prescription_sessions`-Zeile kann genau **einmal** in eine Physio-Erstabrechnung eingehen (PK = Sitzung). Ohne diesen Claim könnten zwei parallele Aufträge dieselbe Sitzung abrechnen — Doppelabrechnung. Lease-Ablauf gibt einen Claim nie frei.",
    "seit": "07.11.2026 · `api-backend/db/migrations/0113_physio_publikation_v1.sql` (Melih GO). ✅ SaaS angewandt 10.11.2026 (Management-API, Ledger `supabase_migrations`); `SCHEMA*.sql` am selben Tag aus der Live-DB neu erzeugt.",
    "ungeklaert": false,
-   "leser": [],
+   "leser": [
+    {
+     "name": "ladeStornoVorschau",
+     "file": "api-backend/booking/cancel-request.js",
+     "start": 120,
+     "module": [],
+     "uiPfad": []
+    }
+   ],
    "schreiber": [],
-   "dateien": [],
+   "dateien": [
+    "api-backend/booking/cancel-request.js"
+   ],
    "module": [],
-   "sqlTreffer": 20,
-   "codeStumm": true
+   "sqlTreffer": 21,
+   "codeStumm": false
   },
   {
    "name": "prescription_sessions",
@@ -20754,6 +20883,13 @@
      "name": "ladeSnapshot",
      "file": "api-backend/lib/therapiebericht.js",
      "start": 238,
+     "module": [],
+     "uiPfad": []
+    },
+    {
+     "name": "ladeStornoVorschau",
+     "file": "api-backend/booking/cancel-request.js",
+     "start": 120,
      "module": [],
      "uiPfad": []
     },
@@ -21309,6 +21445,7 @@
    ],
    "dateien": [
     "api-backend/billing/api/statistik.routes.js",
+    "api-backend/booking/cancel-request.js",
     "api-backend/lib/therapiebericht.js",
     "api-backend/server.js",
     "dashboard.js",
@@ -21370,7 +21507,7 @@
     "vorlagen",
     "warteliste"
    ],
-   "sqlTreffer": 80,
+   "sqlTreffer": 81,
    "codeStumm": false
   },
   {
@@ -21523,6 +21660,7 @@
     "api-backend/dsgvo/klassifikation.js",
     "api-backend/lib/rezept-erfassung-routes.test.js",
     "api-backend/lib/therapiebericht.test.js",
+    "api-backend/routes/dokument-mail.test.js",
     "module/ausfall-melden.js",
     "module/behandlungsbeginn.js",
     "module/behandlungsbeginn.test.js",
@@ -22256,6 +22394,13 @@
      "uiPfad": []
     },
     {
+     "name": "ladeStornoVorschau",
+     "file": "api-backend/booking/cancel-request.js",
+     "start": 120,
+     "module": [],
+     "uiPfad": []
+    },
+    {
      "name": "ladeTerminVerordnungen",
      "file": "module/termin-verordnung.js",
      "start": 509,
@@ -22553,7 +22698,7 @@
     {
      "name": "loadPatRxTable",
      "file": "dashboard.js",
-     "start": 16364,
+     "start": 16319,
      "module": [
       "abrechnung",
       "anamnese",
@@ -22793,7 +22938,7 @@
     {
      "name": "oeffneZaaVerordnung",
      "file": "dashboard.js",
-     "start": 14294,
+     "start": 14249,
      "module": [],
      "uiPfad": []
     },
@@ -23430,7 +23575,7 @@
     {
      "name": "createDokumentMailRouter",
      "file": "api-backend/routes/dokument-mail.js",
-     "start": 125,
+     "start": 126,
      "module": [],
      "uiPfad": [],
      "ops": [
@@ -23745,7 +23890,7 @@
     {
      "name": "triggerStorno",
      "file": "dashboard.js",
-     "start": 14949,
+     "start": 14904,
      "module": [],
      "uiPfad": [],
      "ops": [
@@ -23864,6 +24009,7 @@
     "api-backend/billing/api/zuzahlungsforderung.routes.js",
     "api-backend/billing/utils/kostentraeger-frisch.js",
     "api-backend/billing/zaa/anwenden.js",
+    "api-backend/booking/cancel-request.js",
     "api-backend/dsgvo/loeschen.js",
     "api-backend/lib/therapiebericht.js",
     "api-backend/routes/dokument-mail.js",
@@ -23948,7 +24094,7 @@
     "vorlagen",
     "warteliste"
    ],
-   "sqlTreffer": 121,
+   "sqlTreffer": 123,
    "codeStumm": false
   },
   {
@@ -23976,7 +24122,9 @@
     "api-backend/billing/kostentraeger/stichtag-pruefung.test.js",
     "api-backend/billing/statistik/therapeuten.test.js",
     "api-backend/booking/approve-handler.test.js",
+    "api-backend/booking/mail-status.test.js",
     "api-backend/booking/message-mail.test.js",
+    "api-backend/booking/offer-handlers.test.js",
     "api-backend/booking/public-guards.test.js",
     "api-backend/booking/slot-parameter.test.js",
     "api-backend/dsgvo/artefakt-schutz.test.js",
@@ -23985,6 +24133,9 @@
     "api-backend/routes/cockpit-praxen.test.js",
     "api-backend/routes/cockpit-sales.test.js",
     "api-backend/routes/cockpit.test.js",
+    "api-backend/routes/dokument-mail.test.js",
+    "api-backend/routes/mail-senden.test.js",
+    "api-backend/routes/mitarbeiter-zugang-routen.test.js",
     "api-backend/routes/support.test.js",
     "module/stempel.test.js",
     "module/terminerinnerung-einstellung.test.js",
@@ -24082,7 +24233,7 @@
     {
      "name": "createDokumentMailRouter",
      "file": "api-backend/routes/dokument-mail.js",
-     "start": 125,
+     "start": 126,
      "module": [],
      "uiPfad": []
     },
@@ -24090,6 +24241,13 @@
      "name": "createEntitlementsRouter",
      "file": "api-backend/routes/entitlements.js",
      "start": 21,
+     "module": [],
+     "uiPfad": []
+    },
+    {
+     "name": "createMailSendenRouter",
+     "file": "api-backend/routes/mail-senden.js",
+     "start": 136,
      "module": [],
      "uiPfad": []
     },
@@ -24131,14 +24289,14 @@
     {
      "name": "gehoertZurPraxis",
      "file": "api-backend/server.js",
-     "start": 4032,
+     "start": 4037,
      "module": [],
      "uiPfad": []
     },
     {
      "name": "getAvailableSlots",
      "file": "api-backend/server.js",
-     "start": 872,
+     "start": 877,
      "module": [],
      "uiPfad": []
     },
@@ -24269,7 +24427,7 @@
     {
      "name": "ladeAnfrageKontext",
      "file": "module/anfrage-nachricht.js",
-     "start": 73,
+     "start": 74,
      "module": [
       "abrechnung",
       "anamnese",
@@ -24452,7 +24610,7 @@
     {
      "name": "ladeProfil",
      "file": "api-backend/routes/mailversand.js",
-     "start": 180,
+     "start": 161,
      "module": [],
      "uiPfad": []
     },
@@ -24460,6 +24618,13 @@
      "name": "ladeSnapshot",
      "file": "api-backend/lib/therapiebericht.js",
      "start": 238,
+     "module": [],
+     "uiPfad": []
+    },
+    {
+     "name": "ladeStornoVorschau",
+     "file": "api-backend/booking/cancel-request.js",
+     "start": 120,
      "module": [],
      "uiPfad": []
     },
@@ -24473,7 +24638,7 @@
     {
      "name": "loadFahrtenbuchPanel",
      "file": "dashboard.js",
-     "start": 14507,
+     "start": 14462,
      "module": [
       "abrechnung",
       "anamnese",
@@ -24521,7 +24686,7 @@
     {
      "name": "loadFbFahrten",
      "file": "dashboard.js",
-     "start": 14559,
+     "start": 14514,
      "module": [
       "abrechnung",
       "anamnese",
@@ -24569,7 +24734,7 @@
     {
      "name": "loadFbReports",
      "file": "dashboard.js",
-     "start": 14859,
+     "start": 14814,
      "module": [
       "abrechnung",
       "anamnese",
@@ -25251,7 +25416,7 @@
     {
      "name": "stammdatenLaden",
      "file": "module/anfrage-bearbeiten.js",
-     "start": 84,
+     "start": 85,
      "module": [
       "abrechnung",
       "anamnese",
@@ -25448,7 +25613,7 @@
     {
      "name": "createMailversandRouter",
      "file": "api-backend/routes/mailversand.js",
-     "start": 160,
+     "start": 141,
      "module": [],
      "uiPfad": [],
      "ops": [
@@ -25458,7 +25623,7 @@
     {
      "name": "ensureBookingSlug",
      "file": "dashboard.js",
-     "start": 11241,
+     "start": 11196,
      "module": [],
      "uiPfad": [],
      "ops": [
@@ -25478,7 +25643,7 @@
     {
      "name": "ensureCompanyCode",
      "file": "dashboard.js",
-     "start": 11224,
+     "start": 11179,
      "module": [],
      "uiPfad": [],
      "ops": [
@@ -26132,6 +26297,7 @@
     "api-backend/billing/api/zuzahlungsforderung.routes.js",
     "api-backend/billing/statistik/therapeuten.js",
     "api-backend/booking/auth-guards.js",
+    "api-backend/booking/cancel-request.js",
     "api-backend/booking/public-guards.js",
     "api-backend/booking/termin-planung.js",
     "api-backend/dsgvo/loeschen.js",
@@ -26146,6 +26312,7 @@
     "api-backend/routes/cockpit.js",
     "api-backend/routes/dokument-mail.js",
     "api-backend/routes/entitlements.js",
+    "api-backend/routes/mail-senden.js",
     "api-backend/routes/mailversand.js",
     "api-backend/routes/manifest.js",
     "api-backend/routes/mitarbeiter-zugang.js",
@@ -26233,7 +26400,7 @@
     "vorlagen",
     "warteliste"
    ],
-   "sqlTreffer": 382,
+   "sqlTreffer": 386,
    "codeStumm": false
   },
   {
@@ -26747,14 +26914,14 @@
     {
      "name": "anfrageKorrekturenPruefen",
      "file": "api-backend/server.js",
-     "start": 4414,
+     "start": 4444,
      "module": [],
      "uiPfad": []
     },
     {
      "name": "createBookingsFromRequestFactory",
      "file": "api-backend/booking/from-request.js",
-     "start": 26,
+     "start": 28,
      "module": [],
      "uiPfad": []
     },
@@ -26810,6 +26977,13 @@
      "name": "hydrateTenantLinks",
      "file": "api-backend/billing/api/warteliste.routes.js",
      "start": 56,
+     "module": [],
+     "uiPfad": []
+    },
+    {
+     "name": "ladeStornoVorschau",
+     "file": "api-backend/booking/cancel-request.js",
+     "start": 120,
      "module": [],
      "uiPfad": []
     },
@@ -27070,7 +27244,7 @@
     {
      "name": "stammdatenLaden",
      "file": "module/anfrage-bearbeiten.js",
-     "start": 84,
+     "start": 85,
      "module": [
       "abrechnung",
       "anamnese",
@@ -27421,7 +27595,7 @@
     {
      "name": "wireBusinessModal",
      "file": "dashboard.js",
-     "start": 13409,
+     "start": 13364,
      "module": [
       "abrechnung",
       "anamnese",
@@ -27473,6 +27647,7 @@
    "dateien": [
     "api-backend/billing/api/warteliste.routes.js",
     "api-backend/booking/auth-guards.js",
+    "api-backend/booking/cancel-request.js",
     "api-backend/booking/from-request.js",
     "api-backend/booking/public-guards.js",
     "api-backend/booking/termin-planung.js",
@@ -27528,7 +27703,7 @@
     "vorlagen",
     "warteliste"
    ],
-   "sqlTreffer": 72,
+   "sqlTreffer": 73,
    "codeStumm": false
   },
   {
@@ -28105,7 +28280,7 @@
     {
      "name": "createDokumentMailRouter",
      "file": "api-backend/routes/dokument-mail.js",
-     "start": 125,
+     "start": 126,
      "module": [],
      "uiPfad": [],
      "ops": [
@@ -28566,14 +28741,14 @@
     {
      "name": "bereinigeAusfallMelder",
      "file": "api-backend/dsgvo/fristen.js",
-     "start": 123,
+     "start": 172,
      "module": [],
      "uiPfad": []
     },
     {
      "name": "horizonDays",
      "file": "api-backend/server.js",
-     "start": 1812,
+     "start": 1817,
      "module": [],
      "uiPfad": []
     },
@@ -29433,14 +29608,14 @@
     {
      "name": "bootBusinessSwitcher",
      "file": "dashboard.js",
-     "start": 13159,
+     "start": 13114,
      "module": [],
      "uiPfad": []
     },
     {
      "name": "bootScheduleViewToggle",
      "file": "dashboard.js",
-     "start": 11695,
+     "start": 11650,
      "module": [],
      "uiPfad": []
     }
@@ -29449,7 +29624,7 @@
     {
      "name": "saveUserPref",
      "file": "dashboard.js",
-     "start": 11774,
+     "start": 11729,
      "module": [
       "abrechnung",
       "anamnese",
@@ -29500,7 +29675,7 @@
     {
      "name": "switchBusiness",
      "file": "dashboard.js",
-     "start": 13570,
+     "start": 13525,
      "module": [],
      "uiPfad": [],
      "ops": [
@@ -29603,7 +29778,7 @@
     {
      "name": "loadFbVehicles",
      "file": "dashboard.js",
-     "start": 14702,
+     "start": 14657,
      "module": [
       "abrechnung",
       "anamnese",
@@ -29654,7 +29829,7 @@
     {
      "name": "saveVehicleEditCore",
      "file": "dashboard.js",
-     "start": 14813,
+     "start": 14768,
      "module": [],
      "uiPfad": [],
      "ops": [
@@ -29790,7 +29965,7 @@
     {
      "name": "loadWarteliste",
      "file": "dashboard.js",
-     "start": 15662,
+     "start": 15617,
      "module": [
       "abrechnung",
       "anamnese",
@@ -29888,7 +30063,7 @@
     {
      "name": "initWlModal",
      "file": "dashboard.js",
-     "start": 15803,
+     "start": 15758,
      "module": [],
      "uiPfad": [],
      "ops": [
@@ -30029,7 +30204,7 @@
     {
      "name": "entferneModalBreite",
      "file": "module/anfrage-bearbeiten.js",
-     "start": 299,
+     "start": 339,
      "module": [
       "abrechnung",
       "anamnese",
@@ -30125,7 +30300,7 @@
     {
      "name": "formularHtml",
      "file": "module/anfrage-bearbeiten.js",
-     "start": 104,
+     "start": 105,
      "module": [
       "abrechnung",
       "anamnese",
@@ -30173,7 +30348,7 @@
     {
      "name": "horizonDays",
      "file": "api-backend/server.js",
-     "start": 1812,
+     "start": 1817,
      "module": [],
      "uiPfad": []
     },
@@ -30331,7 +30506,7 @@
     {
      "name": "ladeMonatsTage",
      "file": "module/anfrage-bearbeiten.js",
-     "start": 372,
+     "start": 412,
      "module": [
       "abrechnung",
       "anamnese",
@@ -30475,7 +30650,7 @@
     {
      "name": "oeffneAnfrageBearbeiten",
      "file": "module/anfrage-bearbeiten.js",
-     "start": 282,
+     "start": 322,
      "module": [
       "abrechnung",
       "anamnese",
@@ -31494,11 +31669,6 @@
    "status": "aktiv"
   },
   {
-   "name": "prescription_session_abrechnungsanspruch",
-   "sql": 20,
-   "status": "geplant — Backend hinter `PHYSIO_PUBLIKATION_V1` (Standard aus)."
-  },
-  {
    "name": "referral_drafts",
    "sql": 51,
    "status": "verdächtig"
@@ -31577,6 +31747,7 @@
    "invoices",
    "leads",
    "mahnungen",
+   "mail_versandprotokoll",
    "messreihen",
    "mitarbeiter_anstellung",
    "nummernkreise",
@@ -31643,6 +31814,7 @@
    "feedbacks",
    "group_scopes",
    "kiosk_pins",
+   "mail_versandprotokoll",
    "mitarbeiter_anstellung",
    "patients",
    "pending_signups",

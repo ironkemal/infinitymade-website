@@ -10,6 +10,7 @@ import { pruefeWidgetAnfrage, pruefeOeffentlichePatientAngaben, baueWidgetNotiz 
 import { patientenNameMuster } from './patienten-namensabgleich.js';
 import { raumBuchungsFehler, raumNameFuerBuchung } from '../lib/raum-automatik.js';
 import { normalisiereTelefon } from '../lib/telefon.js';
+import { sendePraxisHinweis as realSendePraxisHinweis, sendePatientTerminBestaetigung as realSendePatientTerminBestaetigung, sendeEingangsbestaetigung as realSendeEingangsbestaetigung } from '../lib/system-mails.js';
 
 const serverSrc = fs.readFileSync(new URL('../server.js', import.meta.url), 'utf8');
 const extract = (s, e) => serverSrc.slice(serverSrc.indexOf(s), serverSrc.indexOf(e));
@@ -91,9 +92,31 @@ const ctx = vm.createContext({
   // Für die Auto-Annehmen-Fälle (A4): ohne diese Stubs endete der Weg vor dem Zähler in einem ReferenceError.
   gehoertZurPraxis: async (empId, ownerId) => empId === F.therapist.id && ownerId === F.owner.id,
   leadAusAnfrage: async () => F.lead.id,
+  vorhandeneAkte: async () => F.lead.id,
+  akteNachAnnahme: async () => F.lead.id,
   leadAlsGebuchtMarkieren: async () => {},
   createBookingsFromRequest: () => { approvedCounter++; throw new Error('approved helper called'); },
   createBookingsFromRequestFactory: () => () => { approvedCounter++; throw new Error('approved helper called'); },
+  // A5: Echte Systemmail-Helfer mit injiziertem Transport-Capture + sofortigem Nachlauf im Sandbox-Test.
+  sendePraxisHinweis: (opt) => realSendePraxisHinweis({
+    ...opt,
+    env: { SMTP_HOST: 'synthetic.invalid', SMTP_FROM: 'synthetic@example.invalid' },
+    kutu: () => false,
+    transportFabrik: () => ({ sendMail: (m) => { lastMail = m; mailCounter++; return Promise.resolve({ messageId: 'm1' }); }, close() {} }),
+  }),
+  sendePatientTerminBestaetigung: (opt) => realSendePatientTerminBestaetigung({
+    ...opt,
+    env: { SMTP_HOST: 'synthetic.invalid', SMTP_FROM: 'synthetic@example.invalid', SUPABASE_SERVICE_ROLE_KEY: 'test-secret' },
+    kutu: () => false,
+    transportFabrik: () => ({ sendMail: (m) => { lastMail = m; mailCounter++; return Promise.resolve({ messageId: 'm1' }); }, close() {} }),
+  }),
+  sendeEingangsbestaetigung: (opt) => realSendeEingangsbestaetigung({
+    ...opt,
+    env: { SMTP_HOST: 'synthetic.invalid', SMTP_FROM: 'synthetic@example.invalid' },
+    kutu: () => false,
+    transportFabrik: () => ({ sendMail: (m) => { lastMail = m; mailCounter++; return Promise.resolve({ messageId: 'm1' }); }, close() {} }),
+  }),
+  setImmediate: (fn) => { fn(); },
   // Seit AUFTRAG-MAILVERSAND waehlt lib/mail.js mailKanal() den Weg; hier: Box-/SaaS-SMTP aus der Umgebung.
   mailKanal: async () => ({
     weg: 'smtp', quelle: 'env',
@@ -275,6 +298,25 @@ describe('Public Booking Handlers Guard & Honeypot Suite', () => {
     assert.equal(currentDb.writes.length, 0);
   });
 
+  it('Request: Sitzungszahl nur 1 bis 99, sonst 400 ohne Schreibzugriff', async () => {
+    for (const feld of ['verordnung_sitzungen', 'session_count']) {
+      for (const wert of [100, 1e9, '1000000000', '0x10', '1e1', '+5', ' 5', '5.0', '00', -1, 1.5, 'viele', [5], { n: 5 }, true]) {
+        resetDb();
+        const res = mockRes();
+        await requestHandler({ body: { owner_id: 'O', patient_id: 'P', payment_type: 'selbstzahler', [feld]: wert } }, res);
+        assert.equal(res.statusCode, 400, `${feld}=${JSON.stringify(wert)}`);
+        assert.equal(currentDb.writes.length, 0);
+      }
+      for (const wert of [undefined, null, '', 1, 99, '12']) {
+        resetDb();
+        const res = mockRes();
+        await requestHandler({ body: { owner_id: 'O', patient_id: 'P', payment_type: 'selbstzahler', [feld]: wert } }, res);
+        assert.notEqual(res.statusCode, 400, `${feld}=${JSON.stringify(wert)}: ${JSON.stringify(res.body)}`);
+        assert.ok(currentDb.writes.length > 0);
+      }
+    }
+  });
+
   it('Request rejects foreign service / patient / inactive employee / invalid owner with zero writes', async () => {
     resetDb({ tables: { services: [{ ...F.service, owner_id: 'FOREIGN' }] } });
     let res = mockRes();
@@ -366,6 +408,7 @@ describe('Public Booking Handlers Guard & Honeypot Suite', () => {
     assert.equal(gespeichert.notizen, 'Anliegen: Ohne Rezept – Fußpflege / Beratung\nZeit: flexibel\nMitteilung: Hallo Welt');
     assert.equal(gespeichert.preferred_date, null);
     assert.equal(gespeichert.preferred_time, null);
+    await new Promise((r) => setTimeout(r, 20));
     assert.equal(mailCounter, 1);
     assert.ok(!/Hallo|img|Notiz:/.test(lastMail.html), 'Freitext gehoert nicht in die Praxis-Mail');
     assert.ok(lastMail.html.includes('Dashboard'));

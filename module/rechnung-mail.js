@@ -23,7 +23,14 @@ function esc(s) {
 /** Ergebnistext nach dem Versuch — ohne DOM, damit prüfbar. */
 export function ergebnisText(antwort) {
   if (antwort?.gesendet) {
-    return { ok: true, text: `Die Rechnung wurde an ${antwort.empfaenger} gesendet${antwort.weg === 'gmail' ? ' (über Ihr Gmail-Konto)' : ''}.` };
+    return { ok: true, text: `Die Rechnung an ${antwort.empfaenger} wurde vom Mailserver angenommen${antwort.weg === 'gmail' ? ' (über Ihr Gmail-Konto)' : ''}.` };
+  }
+  if (antwort?.code === 'VERSAND_UNKLAR' || antwort?.mail_status === 'unklar') {
+    return {
+      ok: false,
+      einrichten: false,
+      text: 'Versand unklar — bitte prüfen Sie zuerst Ihren Postausgang, bevor Sie erneut senden. Falls die E-Mail dort fehlt, können Sie das PDF herunterladen und selbst senden.',
+    };
   }
   const gruende = {
     KEINE_EMAIL: 'Für diesen Patienten ist keine E-Mail-Adresse hinterlegt.',
@@ -113,7 +120,7 @@ async function senden(body) {
       ${antwort.pdf_base64 ? pdfLink(antwort.pdf_base64, antwort.dateiname) : ''}
       <button class="btn-primary" type="button" data-rm-schliessen>Fertig</button>
     </div>`;
-  if (e.ok) d.showToast('Rechnung gesendet.', 'success');
+  if (e.ok) d.showToast('Rechnung vom Mailserver angenommen.', 'success');
 }
 
 /** Einmal aufrufen; danach zeigt jeder Aufruf von merke(inv) den Knopf für diese Rechnung. */

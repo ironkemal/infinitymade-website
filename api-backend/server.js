@@ -17,12 +17,13 @@ import billingAbrechnungRouter from './billing/api/abrechnung.routes.js';
 import billingMahnwesenRouter from './billing/api/mahnwesen.routes.js';
 import { createBookingsFromRequestFactory } from './booking/from-request.js';
 import { folgeterminePruefen } from './booking/folgetermine.js';
-import { leadAusAnfrage, findeLeadNachNameGeburt, leadAlsGebuchtMarkieren } from './booking/lead-aus-anfrage.js';
-import { cancelRequestBookings } from './booking/cancel-request.js';
-import { requestToken, tokenMatches, toPublicStatus } from './booking/status.js';
+import { leadAusAnfrage, findeLeadNachNameGeburt, leadAlsGebuchtMarkieren, vorhandeneAkte, akteNachAnnahme } from './booking/lead-aus-anfrage.js';
+import { cancelRequestBookings, ladeStornoVorschau } from './booking/cancel-request.js';
+import { requestToken, tokenMatches, toPublicStatus, angebotToken, angebotOffen } from './booking/status.js';
+import { anfrageCommit } from './booking/anfrage-commit.js';
 import { escHtml, mailBetreff } from './booking/html-escape.js';
 import { pruefeWidgetAnfrage, pruefeOeffentlichePatientAngaben, baueWidgetNotiz } from './booking/widget-guards.js';
-import { checkHoneypot, validateService, validateOwnerProfile, validateTherapist, validateLead, validatePatient } from './booking/public-guards.js';
+import { checkHoneypot, validateService, validateOwnerProfile, validateTherapist, validateLead, validatePatient, sitzungszahlGueltig } from './booking/public-guards.js';
 import { validateAuthenticatedService, validateExistingBookingTherapist } from './booking/auth-guards.js';
 import { serienDaten, isValidCalendarDate, isStrictInteger, kiHinweisFuerSerie } from './booking/series.js';
 import { slotParameter } from './booking/slot-parameter.js';
@@ -46,11 +47,13 @@ import { createDokumentMailRouter } from './routes/dokument-mail.js';
 import { createSondertagMitteilungRouter } from './routes/sondertag-mitteilung.js';
 import { createAusfallMeldenRouter } from './routes/ausfall-melden.js';
 import { createMailversandRouter } from './routes/mailversand.js';
+import { createMailSendenRouter } from './routes/mail-senden.js';
 import { createFormularSignierenRouter } from './routes/formular-signieren.js';
 import { createCockpitRouter } from './routes/cockpit.js';
 import { createSupportRouter } from './routes/support.js';
 import { istKutu, appBaseUrl } from './lib/dagitim.js';
 import { mailEntwurfStattVersand, entwurfBestaetigt, entwurfAbgelehnt, entwurfGegenangebot, entwurfNachricht } from './lib/mail-entwurf.js';
+import { sendePraxisHinweis, sendePatientTerminBestaetigung, sendeEingangsbestaetigung, stornoSchluesselZusatz } from './lib/system-mails.js';
 import { PHYSIO_POSITIONS } from './billing/codes/physio_positions.js';
 import { heilmittelPositionAufloesen, kostentraegerIkAufloesen, kartenIkNormalisieren, artFelderAusRezept, rezeptartWechselPruefen, bgFelderAusRezept, bgAenderungGesperrt, entlassFelderAusRezept, ermittleGueltigBis } from './lib/rezept-felder.js';
 import { validiereBarcodeErfassung, computedMitErfassung } from './lib/rezept-erfassung.js';
@@ -79,7 +82,7 @@ import { dirname, join as pfadJoin } from 'node:path';
 import crypto from 'crypto';
 import { resolveOrCreateArzt } from './lib/arzt-registry.js';
 import { normalisiereGeschlecht } from './lib/geschlecht.js';
-import { mailKanal, speichereGmailMailversand, meldeVerbindungsfehler } from './lib/mail.js';
+import { mailKanal, speichereGmailMailversand, meldeVerbindungsfehler, sendeMailEhrlich, fehlerHinweis } from './lib/mail.js';
 import { renderePraxuraMail, baueMailOptionen } from './lib/mail-vorlage.js';
 import { terminPlanungHandler, planungLaden } from './booking/termin-planung.js';
 import { abwesendAm, arbeitsfenster, terminPruefen } from './booking/termin-pruefung.js';
@@ -580,6 +583,7 @@ const OEFFENTLICHE_PATIENTEN_PFADE = new Set([
   '/api/booking/get-slots',
   '/api/booking/create',
   '/api/booking-request/create',
+  '/api/booking-request/cancel-preview',
   '/api/booking-request/cancel',
   '/api/booking-request/accept-offer',
   '/api/booking-request/status',
@@ -682,6 +686,7 @@ app.use('/api', createDesignRouter());
 app.use('/api', createDokumentMailRouter({ supabase, gmail: { newOAuthClient, fetchWithTimeout } }));
 // Einstellungen → E-Mail-Versand (AUFTRAG-MAILVERSAND): Postfach der Praxis, nur Inhaber.
 app.use('/api', createMailversandRouter({ supabase, googleVerfuegbar: GOOGLE_KONFIGURIERT }));
+app.use('/api', createMailSendenRouter({ supabase, gmail: { newOAuthClient, fetchWithTimeout } }));
 // M6b/S8: Terminabsage per Mail bei geschlossenem Sondertag — nie automatisch, Vorschau -> Freigabe -> Versand.
 app.use('/api', createSondertagMitteilungRouter({ supabase, gmail: { newOAuthClient, fetchWithTimeout } }));
 // Konsey 29.11.2026: Kurzfristigen Ausfall melden (Option B klein — technisch über DB-EXECUTE gesperrt bis RLS-Migration).
@@ -4147,6 +4152,9 @@ app.post('/api/booking-request/create', bookingRequestLimiter, async (req, res) 
     if (!owner_id || !payment_type) {
       return res.status(400).json({ error: 'owner_id und payment_type erforderlich' });
     }
+    if (!sitzungszahlGueltig(session_count) || !sitzungszahlGueltig(verordnung_sitzungen)) {
+      return res.status(400).json({ error: 'Sitzungszahl muss zwischen 1 und 99 liegen' });
+    }
     if (!['gkv', 'pkv', 'selbstzahler', 'bg'].includes(payment_type)) {
       return res.status(400).json({ error: 'Ungültiger Zahlungstyp' });
     }
@@ -4238,7 +4246,7 @@ app.post('/api/booking-request/create', bookingRequestLimiter, async (req, res) 
         // dsgvo_consent/consent_at nicht mehr setzen (Default false/null) — sonst wäre eine
         // nie eingeholte Einwilligung dokumentiert (legal-de 09.10.2026). Altzeilen bleiben.
       })
-      .select('id').single();
+      .select('id, created_at').single();
     if (reqErr) throw reqErr;
 
     if (!dokCheck.leer && supabase.storage?.from) {
@@ -4278,7 +4286,10 @@ app.post('/api/booking-request/create', bookingRequestLimiter, async (req, res) 
         ? await supabase.from('patients').select('email, vorname, nachname, geburtsdatum, telefon').eq('id', resolvedPatientId).maybeSingle()
         : { data: null };
       const patName = pat ? `${pat.vorname} ${pat.nachname}` : 'Patient';
-      const autoLeadId = await leadAusAnfrage(supabase, { ownerId: owner_id, patient: pat, paymentType: payment_type, krankenkasse: krankenkasse || null });
+      // Review A5 #1 (S-76 A5-3): Vor Konfliktprüfung KEINE neue `leads`-Zeile anlegen,
+      // sonst hinterließe ein abgelehnter Auto-Approve-Konflikt einen unbestätigten Lead
+      // für Folgeanfragen. Erst nach konfliktfreier Buchung ggf. neue Akte anlegen.
+      const autoLeadId = await vorhandeneAkte(supabase, { ownerId: owner_id, patient: pat });
 
       const autoResult = await createBookingsFromRequest({
         service_id: service_id || null,
@@ -4292,49 +4303,64 @@ app.post('/api/booking-request/create', bookingRequestLimiter, async (req, res) 
       // Anfrage offen lassen — sonst haette der Patient eine Zusage ohne Termin.
       // Der Ablauf faellt dann unten in den normalen "offen"-Weg samt Praxis-Mail.
       if (!autoResult.conflict) {
-        await leadAlsGebuchtMarkieren(supabase, autoLeadId);   // A3: erst jetzt gibt es den Termin
+        const finaleLeadId = autoLeadId || await akteNachAnnahme(supabase, {
+          ownerId: owner_id,
+          bookingIds: autoResult.booking_ids,
+          patient: pat,
+          paymentType: payment_type,
+          krankenkasse: krankenkasse || null,
+        });
+        await leadAlsGebuchtMarkieren(supabase, finaleLeadId);   // A3: erst jetzt gibt es den Termin
         await supabase.from('booking_requests')
           .update({
             status: 'approved', auto_approved: true,
             booking_id: autoResult.booking_id, booking_ids: autoResult.booking_ids,
           })
           .eq('id', request.id);
-        const kanal = pat?.email ? await mailKanal({ supabase, ownerId: owner_id, zweck: 'booking' }) : null;
-        if (pat?.email && kanal.weg === 'smtp') {
-          const cancelToken = crypto.createHmac('sha256', process.env.SUPABASE_SERVICE_ROLE_KEY)
-            .update(`${request.id}:${resolvedPatientId}`).digest('hex').substring(0, 32);
-          const t = kanal.transport();
-          t.sendMail({
-            from: kanal.from(ownerProfile.business_name),
-            replyTo: ownerProfile.email || undefined,
-            to: pat.email,
-            subject: mailBetreff(`Ihr Termin wurde bestätigt – ${ownerProfile.business_name || 'Praxura'}`),
-            html: `<div style="font-family:sans-serif;max-width:520px;margin:0 auto;padding:32px"><h2 style="color:#b1891b">Termin bestätigt ✓</h2><p>Hallo ${escHtml(pat.vorname)},</p><p>Ihr Termin wurde automatisch bestätigt${preferred_date ? ` für den <strong>${new Date(preferred_date).toLocaleDateString('de-DE')}</strong>` : ''}${preferred_time ? ` um <strong>${escHtml(preferred_time)} Uhr</strong>` : ''}.</p><p>Wir freuen uns auf Ihren Besuch.</p><p style="font-size:13px;color:#666">Die Uhrzeit ist ein Richtwert &ndash; bitte planen Sie 5&ndash;10 Minuten Puffer ein.</p><p><a href="${appBaseUrl()}/booking-request.html?cancel=${encodeURIComponent(request.id)}&token=${cancelToken}" style="color:#b1891b">Termin stornieren</a></p><hr><p style="font-size:12px;color:#888">Praxura · praxura.de</p></div>`,
-          }).catch(async e => { console.error('[booking-request] auto-approve email', e.code || 'VERSAND_FEHLER'); await meldeVerbindungsfehler(supabase, owner_id, kanal, e); });
-        }
-        return res.json({ id: request.id, status: 'auto_approved', token: requestToken(process.env.SUPABASE_SERVICE_ROLE_KEY, request.id, resolvedPatientId) });
+        const autoAntwort = { id: request.id, status: 'auto_approved', token: requestToken(process.env.SUPABASE_SERVICE_ROLE_KEY, request.id, resolvedPatientId) };
+        res.json(autoAntwort);
+        // A5 (guvenlik S-76 A5-2/A5-5/A5-8): Nachlauf strikt nach HTTP-Antwort & DB-Commit,
+        // neutrale Anrede, requireTLS + SSRF-Pinning, O-155 Box-Schutz, kein Werbefooter.
+        setImmediate(() => {
+          sendePatientTerminBestaetigung({
+            supabase,
+            ownerId: owner_id,
+            ownerProfile,
+            patientEmail: pat?.email || null,
+            patientId: resolvedPatientId,
+            requestId: request.id,
+            datum: preferred_date || null,
+            uhrzeit: preferred_time || null,
+            quelle: 'auto',
+          }).catch((err) => console.error('[booking-request/create] auto-approve mail', err?.code || 'VERSAND_FEHLER'));
+        });
+        return;
       }
     }
 
-    const praxisKanal = ownerProfile.email ? await mailKanal({ supabase, ownerId: owner_id, zweck: 'booking' }) : null;
-    if (praxisKanal?.weg === 'smtp' && ownerProfile.email) {
-      let pName = 'Unbekannter Patient';
-      if (resolvedPatientId) {
-        const { data: pat } = await supabase.from('patients').select('vorname, nachname').eq('id', resolvedPatientId).maybeSingle();
-        if (pat) pName = `${pat.vorname} ${pat.nachname}`;
-      } else if (patient) {
-        pName = `${patient.vorname} ${patient.nachname}`;
-      }
-      const t = praxisKanal.transport();
-      t.sendMail({
-        from: praxisKanal.quelle === 'db' ? praxisKanal.from(ownerProfile.business_name) : praxisKanal.from(),
-        to: ownerProfile.email,
-        subject: mailBetreff(`Neue Terminanfrage von ${pName}`),
-        html: `<div style="font-family:sans-serif;max-width:520px;margin:0 auto;padding:32px"><h2>Neue Terminanfrage</h2><p><strong>Patient:</strong> ${escHtml(pName)}</p><p><strong>Kassentyp:</strong> ${payment_type.toUpperCase()}</p>${preferred_date ? `<p><strong>Wunschtermin:</strong> ${new Date(preferred_date).toLocaleDateString('de-DE')}${preferred_time ? ' um ' + escHtml(preferred_time) + ' Uhr' : ''}</p>` : ''}${ausWidget ? '<p>Die Angaben der Anfrage stehen im Dashboard unter Termin-Anfragen.</p>' : (notizen ? `<p><strong>Notiz:</strong> ${escHtml(String(notizen).substring(0, 500))}</p>` : '')}<p><a href="${appBaseUrl()}/dashboard.html#anfragen" style="background:#b1891b;color:#fff;padding:10px 20px;text-decoration:none;border-radius:6px;display:inline-block;margin-top:12px">Zur Praxura → Termin-Anfragen</a></p><hr><p style="font-size:12px;color:#888">Praxura · praxura.de</p></div>`,
-      }).catch(async e => { console.error('[booking-request] notify email', e.code || 'VERSAND_FEHLER'); await meldeVerbindungsfehler(supabase, owner_id, praxisKanal, e); });
-    }
-
-    return res.json({ id: request.id, status: 'pending', token: requestToken(process.env.SUPABASE_SERVICE_ROLE_KEY, request.id, resolvedPatientId) });
+    // A5 (guvenlik S-76 A5-2): HTTP-Antwort strikt VOR Bestandsabgleich, 24h-Cap-RPC und SMTP-Versand,
+    // damit weder Timing- noch Status-Orakel entstehen und Mailfehler niemals den DB-Commit beeinflussen.
+    // Review A5 #5: beide Nachlauf-Mails unabhängig isoliert, damit Fehler in Mail 1 Mail 2 nicht blockiert.
+    const eingereichteEmail = typeof patient?.email === 'string' ? patient.email : null;
+    res.json({ id: request.id, status: 'pending', token: requestToken(process.env.SUPABASE_SERVICE_ROLE_KEY, request.id, resolvedPatientId) });
+    setImmediate(() => {
+      sendePraxisHinweis({
+        supabase,
+        ownerId: owner_id,
+        ownerProfile,
+        ereignis: 'neue_anfrage',
+        requestId: request.id,
+      }).catch((err) => console.error('[booking-request/create] praxis-hinweis', err?.code || 'VERSAND_FEHLER'));
+      sendeEingangsbestaetigung({
+        supabase,
+        ownerId: owner_id,
+        ownerProfile,
+        requestId: request.id,
+        requestCreatedAt: request.created_at,
+        eingereichteEmail,
+      }).catch((err) => console.error('[booking-request/create] eingangsbestaetigung', err?.code || 'VERSAND_FEHLER'));
+    });
+    return;
   } catch (e) {
     console.error('[booking-request/create]', e.message);
     return res.status(500).json({ error: 'Anfrage konnte nicht gespeichert werden' });
@@ -4357,7 +4383,11 @@ app.get('/api/booking-request/list', requireAuthAI, bookingRequestApprovalLimite
     if (status && status !== 'all') query = query.eq('status', status);
     const { data, error } = await query;
     if (error) throw error;
-    return res.json({ requests: data || [] });
+    // Zeitpunkt nur bei offenem Angebot: ältere Dashboards lesen ihn direkt und würden
+    // ein angenommenes oder abgelaufenes Angebot sonst weiter als offen anzeigen.
+    return res.json({ requests: (data || []).map((r) => ({
+      ...r, angebot_offen: angebotOffen(r), alternativ_angeboten_at: angebotOffen(r) ? r.alternativ_angeboten_at : null,
+    })) });
   } catch (e) {
     console.error('[booking-request/list]', e.message);
     return res.status(500).json({ error: 'Failed to load requests' });
@@ -4500,10 +4530,12 @@ app.post('/api/booking-request/update', requireAuthAI, bookingRequestApprovalLim
       return res.json({ ok: true, updated: false });
     }
 
-    const { error: updErr } = await supabase.from('booking_requests')
+    const { data: geaendert, error: updErr } = await supabase.from('booking_requests')
       .update({ ...aenderungen, updated_at: new Date().toISOString() })
-      .eq('id', request_id).eq('owner_id', owner_id).eq('status', 'pending');
+      .eq('id', request_id).eq('owner_id', owner_id).eq('status', 'pending')
+      .select('id').maybeSingle();
     if (updErr) throw updErr;
+    if (!geaendert) return res.status(409).json({ error: 'Anfrage wurde bereits bearbeitet' });
 
     res.json({ ok: true, updated: true });
   } catch (e) {
@@ -4554,90 +4586,94 @@ app.post('/api/booking-request/approve', requireAuthAI, bookingRequestApprovalLi
     }
 
     const patName = bookReq.patients ? `${bookReq.patients.vorname} ${bookReq.patients.nachname}` : 'Patient';
-    const leadId = await leadAusAnfrage(supabase, { ownerId: owner_id, patient: bookReq.patients, paymentType: bookReq.payment_type, krankenkasse: bookReq.krankenkasse });
+    // Vorher nur suchen. Neu angelegt wird erst nach der Annahme (akteNachAnnahme).
+    const leadId = await vorhandeneAkte(supabase, { ownerId: owner_id, patient: bookReq.patients });
     const result = await createBookingsFromRequest(anfrage, owner_id, empId, patName, {
       leadId,
-      commit: async (rows, metadata) => {
-        const { data, error } = await supabase.rpc('approve_booking_request_atomic', {
-          p_request_id: request_id, p_owner_id: owner_id, p_actor_id: userId,
-          p_expected_updated_at: bookReq.updated_at, p_employee_id: empId,
-          p_changes: aenderungen, p_bookings: rows, p_result: metadata,
-        });
-        if (error) {
-          if (error.code === '23P01' || error.code === '40001' || error.code === 'PT409') return { conflict: true };
-          const raumFehler = raumBuchungsFehler(error);
-          if (raumFehler) return { conflict: true, reason: raumFehler };
-          if (error.code === 'PGRST202' || error.code === '42883') {
-            const unavailable = new Error('Atomare Terminbestätigung nicht verfügbar');
-            unavailable.status = 503;
-            throw unavailable;
-          }
-          throw error;
-        }
-        if (!data?.booking_id || !Array.isArray(data.booking_ids) || !data.booking_ids.length
-          || data.booking_ids.length !== rows.length || !data.booking_ids.includes(data.booking_id)) {
-          throw new Error('Atomare Terminbestätigung lieferte kein vollständiges Ergebnis');
-        }
-        return data;
-      },
+      commit: anfrageCommit(supabase, {
+        requestId: request_id, ownerId: owner_id, actorId: userId, employeeId: empId,
+        erwartetesUpdatedAt: bookReq.updated_at, aenderungen,
+      }),
     });
     if (result.conflict) {
       return res.status(409).json({
         error: result.reason || 'Der Wunschtermin ist inzwischen belegt. Bitte einen anderen Termin mit dem Patienten vereinbaren.',
       });
     }
-    await leadAlsGebuchtMarkieren(supabase, leadId);   // A3: erst nach atomarer Bestätigung
+    // A3: erst nach atomarer Bestätigung, auch für die erst jetzt angelegte Akte
+    await leadAlsGebuchtMarkieren(supabase, leadId || await akteNachAnnahme(supabase, {
+      ownerId: owner_id, bookingIds: result.booking_ids, patient: bookReq.patients,
+      paymentType: bookReq.payment_type, krankenkasse: bookReq.krankenkasse,
+    }));
 
-    // Box ohne SMTP: Entwurf an den Inhaber statt Versand (K2b.15, lib/mail-entwurf.js)
-    const kanal = bookReq.patients?.email ? await mailKanal({ supabase, ownerId: owner_id, zweck: 'booking' }) : null;
-    if (bookReq.patients?.email && mailEntwurfStattVersand(kanal)) {
-      const [{ data: ownerP }, { data: empP }] = await Promise.all([
-        supabase.from('profiles').select('business_name').eq('id', owner_id).maybeSingle(),
-        supabase.from('profiles').select('owner_first_name, owner_last_name, business_name').eq('id', empId).maybeSingle(),
-      ]);
-      result.mailEntwurf = entwurfBestaetigt({
-        to: bookReq.patients.email, vorname: bookReq.patients.vorname, praxis: ownerP?.business_name,
-        datum: anfrage.preferred_date, uhrzeit: anfrage.preferred_time,
-        therapeut: [empP?.owner_first_name, empP?.owner_last_name].filter(Boolean).join(' ') || empP?.business_name || '',
-      });
-    } else if (bookReq.patients?.email && kanal.weg === 'smtp') {
-      const [{ data: ownerP }, { data: empP }] = await Promise.all([
-        supabase.from('profiles').select('business_name, email').eq('id', owner_id).maybeSingle(),
-        // `profiles` hat keine Spalte `full_name` — dieser Select lief mit 400 ins
-        // Leere, und die Zeile "Therapeut:" fehlte in jeder Bestaetigungsmail.
-        supabase.from('profiles')
-          // Bewusst ohne `email`: der Fallback fuer den Therapeutennamen darf keine
+    // A2: Ehrlicher Versandstatus — Entscheidung ist gespeichert, Versand läuft mit Zeitlimit;
+    // Fehler/Timeout machen den Termin nicht rückgängig und liefern den linkfreien Kopiertext (O-155).
+    if (!bookReq.patients?.email) {
+      result.mail_status = 'keine_adresse';
+      result.mail_fehler_code = null;
+      result.mail_hinweis = null;
+    } else {
+      try {
+        const kanal = await mailKanal({ supabase, ownerId: owner_id, zweck: 'booking' });
+        const [{ data: ownerP }, { data: empP }] = await Promise.all([
+          supabase.from('profiles').select('business_name, email').eq('id', owner_id).maybeSingle(),
+          // Bewusst ohne `email`: der Fallback für den Therapeutennamen darf keine
           // Mitarbeiter-Adresse in die Patientenmail schreiben.
-          .select('owner_first_name, owner_last_name, business_name').eq('id', empId).maybeSingle(),
-      ]);
-      const empName = [empP?.owner_first_name, empP?.owner_last_name].filter(Boolean).join(' ')
-        || empP?.business_name || '';
-      const cancelToken = crypto.createHmac('sha256', process.env.SUPABASE_SERVICE_ROLE_KEY)
-        .update(`${request_id}:${bookReq.patient_id}`).digest('hex').substring(0, 32);
-      const t = kanal.transport();
-      const { html, text } = renderePraxuraMail({
-        praxis: ownerP?.business_name || 'Praxura',
-        titel: 'Termin bestätigt ✓',
-        anrede: `Hallo ${bookReq.patients.vorname || ''},`.replace(' ,', ','),
-        absaetze: ['Ihr Termin wurde erfolgreich bestätigt.'],
-        boxZeilen: [
-          { label: 'Praxis', wert: ownerP?.business_name || 'Praxura' },
-          ...(anfrage.preferred_date ? [{ label: 'Datum', wert: new Date(anfrage.preferred_date).toLocaleDateString('de-DE') }] : []),
-          ...(anfrage.preferred_time ? [{ label: 'Uhrzeit', wert: `${anfrage.preferred_time} Uhr` }] : []),
-          ...(empName ? [{ label: 'Therapeut', wert: empName }] : []),
-        ],
-        aktionen: [{ label: 'Termin stornieren', href: `${appBaseUrl()}/booking-request.html?cancel=${encodeURIComponent(request_id)}&token=${cancelToken}`, stil: 'link' }],
-        hinweis: 'Die Uhrzeit ist ein Richtwert – bitte planen Sie 5–10 Minuten Puffer ein.',
-      });
-      t.sendMail(baueMailOptionen({
-        from: kanal.from(ownerP?.business_name),
-        replyTo: ownerP?.email || undefined,
-        to: bookReq.patients.email,
-        subject: `Ihr Termin wurde bestätigt – ${ownerP?.business_name || 'Praxura'}`,
-        html,
-        text,
-        autoSubmitted: true,
-      })).catch(async e => { console.error('[booking-request/approve] email', e.code || 'VERSAND_FEHLER'); await meldeVerbindungsfehler(supabase, owner_id, kanal, e); });
+          supabase.from('profiles')
+            .select('owner_first_name, owner_last_name, business_name').eq('id', empId).maybeSingle(),
+        ]);
+        const empName = [empP?.owner_first_name, empP?.owner_last_name].filter(Boolean).join(' ')
+          || empP?.business_name || '';
+        const entwurf = entwurfBestaetigt({
+          to: bookReq.patients.email, vorname: bookReq.patients.vorname, praxis: ownerP?.business_name,
+          datum: anfrage.preferred_date, uhrzeit: anfrage.preferred_time, therapeut: empName,
+        });
+        const erzwingeEntwurf = mailEntwurfStattVersand(kanal);
+        let optionen = null;
+        if (!erzwingeEntwurf && kanal?.weg === 'smtp') {
+          const cancelToken = crypto.createHmac('sha256', process.env.SUPABASE_SERVICE_ROLE_KEY)
+            .update(`${request_id}:${bookReq.patient_id}`).digest('hex').substring(0, 32);
+          const { html, text } = renderePraxuraMail({
+            praxis: ownerP?.business_name || 'Praxura',
+            titel: 'Termin bestätigt ✓',
+            anrede: `Hallo ${bookReq.patients.vorname || ''},`.replace(' ,', ','),
+            absaetze: ['Ihr Termin wurde erfolgreich bestätigt.'],
+            boxZeilen: [
+              { label: 'Praxis', wert: ownerP?.business_name || 'Praxura' },
+              ...(anfrage.preferred_date ? [{ label: 'Datum', wert: new Date(anfrage.preferred_date).toLocaleDateString('de-DE') }] : []),
+              ...(anfrage.preferred_time ? [{ label: 'Uhrzeit', wert: `${anfrage.preferred_time} Uhr` }] : []),
+              ...(empName ? [{ label: 'Therapeut', wert: empName }] : []),
+            ],
+            aktionen: [{ label: 'Termin stornieren', href: `${appBaseUrl()}/booking-request.html?cancel=${encodeURIComponent(request_id)}&token=${cancelToken}`, stil: 'link' }],
+            hinweis: 'Die Uhrzeit ist ein Richtwert – bitte planen Sie 5–10 Minuten Puffer ein.',
+          });
+          optionen = baueMailOptionen({
+            from: kanal.from(ownerP?.business_name),
+            replyTo: ownerP?.email || undefined,
+            to: bookReq.patients.email,
+            subject: `Ihr Termin wurde bestätigt – ${ownerP?.business_name || 'Praxura'}`,
+            html,
+            text,
+            autoSubmitted: true,
+          });
+        }
+        const mailErgebnis = await sendeMailEhrlich({
+          supabase, ownerId: owner_id, empfaenger: bookReq.patients.email, kanal,
+          erzwingeEntwurf, optionen, entwurf, logTag: '[booking-request/approve] email',
+        });
+        Object.assign(result, mailErgebnis);
+      } catch (mailErr) {
+        console.error('[booking-request/approve] email-prep', mailErr?.code || 'VERSAND_FEHLER');
+        Object.assign(result, {
+          mail_status: 'nicht_gesendet',
+          mail_fehler_code: typeof mailErr?.code === 'string' ? mailErr.code : 'VERSAND_FEHLER',
+          mail_hinweis: 'Die E-Mail konnte nicht vorbereitet werden — Ihre Entscheidung wurde gespeichert.',
+          mailEntwurf: entwurfBestaetigt({
+            to: bookReq.patients.email, vorname: bookReq.patients.vorname, praxis: '',
+            datum: anfrage.preferred_date, uhrzeit: anfrage.preferred_time, therapeut: '',
+          }),
+        });
+      }
     }
 
     return res.json(result);
@@ -4668,78 +4704,165 @@ app.post('/api/booking-request/decline', requireAuthAI, bookingRequestApprovalLi
     // ablehnen: der Patient bekaeme eine Absage, der Termin bliebe aber im Kalender.
     if (bookReq.status !== 'pending') return res.status(409).json({ error: 'Anfrage wurde bereits bearbeitet' });
 
-    await supabase.from('booking_requests').update({ status: 'declined' }).eq('id', request_id);
+    // Die Prüfung oben kann veraltet sein: erst das bedingte Update entscheidet, dann die Mail.
+    const { data: abgelehnt, error: declineErr } = await supabase.from('booking_requests')
+      .update({ status: 'declined', updated_at: new Date().toISOString() })
+      .eq('id', request_id).eq('owner_id', owner_id).eq('status', 'pending')
+      .select('id').maybeSingle();
+    if (declineErr) throw declineErr;
+    if (!abgelehnt) return res.status(409).json({ error: 'Anfrage wurde bereits bearbeitet' });
 
-    const kanal = bookReq.patients?.email ? await mailKanal({ supabase, ownerId: owner_id, zweck: 'booking' }) : null;
-    if (bookReq.patients?.email && mailEntwurfStattVersand(kanal)) {
-      const { data: ownerP } = await supabase.from('profiles').select('business_name').eq('id', owner_id).maybeSingle();
-      return res.json({ ok: true, mailEntwurf: entwurfAbgelehnt({
-        to: bookReq.patients.email, vorname: bookReq.patients.vorname, praxis: ownerP?.business_name, grund: reason,
-      }) });
+    if (!bookReq.patients?.email) {
+      return res.json({ ok: true, mail_status: 'keine_adresse', mail_fehler_code: null, mail_hinweis: null });
     }
-    if (bookReq.patients?.email && kanal.weg === 'smtp') {
+    try {
+      const kanal = await mailKanal({ supabase, ownerId: owner_id, zweck: 'booking' });
       const { data: ownerP } = await supabase.from('profiles').select('business_name, email').eq('id', owner_id).maybeSingle();
-      const t = kanal.transport();
-      const { html, text } = renderePraxuraMail({
-        praxis: ownerP?.business_name || 'Praxura',
-        titel: 'Rückmeldung zu Ihrer Terminanfrage',
-        anrede: `Hallo ${bookReq.patients.vorname || ''},`.replace(' ,', ','),
-        absaetze: [
-          'Leider können wir Ihren angefragten Zeitraum aktuell nicht direkt bestätigen.',
-          ...(reason ? [`Hinweis der Praxis: ${reason}`] : []),
-          'Bitte rufen Sie uns gerne an oder senden Sie uns eine neue Anfrage mit alternativen Tagen.',
-        ],
-        hinweis: 'Sie können auf diese E-Mail direkt antworten.',
+      const entwurf = entwurfAbgelehnt({
+        to: bookReq.patients.email, vorname: bookReq.patients.vorname, praxis: ownerP?.business_name, grund: reason,
       });
-      t.sendMail(baueMailOptionen({
-        from: kanal.from(ownerP?.business_name),
-        replyTo: ownerP?.email || undefined,
-        to: bookReq.patients.email,
-        subject: `Rückmeldung zu Ihrer Terminanfrage – ${ownerP?.business_name || 'Praxura'}`,
-        html,
-        text,
-        autoSubmitted: true,
-      })).catch(async e => { console.error('[booking-request/decline] email', e.code || 'VERSAND_FEHLER'); await meldeVerbindungsfehler(supabase, owner_id, kanal, e); });
+      const erzwingeEntwurf = mailEntwurfStattVersand(kanal);
+      let optionen = null;
+      if (!erzwingeEntwurf && kanal?.weg === 'smtp') {
+        const { html, text } = renderePraxuraMail({
+          praxis: ownerP?.business_name || 'Praxura',
+          titel: 'Rückmeldung zu Ihrer Terminanfrage',
+          anrede: `Hallo ${bookReq.patients.vorname || ''},`.replace(' ,', ','),
+          absaetze: [
+            'Leider können wir Ihren angefragten Zeitraum aktuell nicht direkt bestätigen.',
+            ...(reason ? [`Hinweis der Praxis: ${reason}`] : []),
+            'Bitte rufen Sie uns gerne an oder senden Sie uns eine neue Anfrage mit alternativen Tagen.',
+          ],
+          hinweis: 'Sie können auf diese E-Mail direkt antworten.',
+        });
+        optionen = baueMailOptionen({
+          from: kanal.from(ownerP?.business_name),
+          replyTo: ownerP?.email || undefined,
+          to: bookReq.patients.email,
+          subject: `Rückmeldung zu Ihrer Terminanfrage – ${ownerP?.business_name || 'Praxura'}`,
+          html,
+          text,
+          autoSubmitted: true,
+        });
+      }
+      const mailErgebnis = await sendeMailEhrlich({
+        supabase, ownerId: owner_id, empfaenger: bookReq.patients.email, kanal,
+        erzwingeEntwurf, optionen, entwurf, logTag: '[booking-request/decline] email',
+      });
+      return res.json({ ok: true, ...mailErgebnis });
+    } catch (mailErr) {
+      console.error('[booking-request/decline] email-prep', mailErr?.code || 'VERSAND_FEHLER');
+      return res.json({
+        ok: true,
+        mail_status: 'nicht_gesendet',
+        mail_fehler_code: typeof mailErr?.code === 'string' ? mailErr.code : 'VERSAND_FEHLER',
+        mail_hinweis: 'Die E-Mail konnte nicht vorbereitet werden — Ihre Entscheidung wurde gespeichert.',
+        mailEntwurf: entwurfAbgelehnt({
+          to: bookReq.patients.email, vorname: bookReq.patients.vorname, praxis: '', grund: reason,
+        }),
+      });
     }
-    return res.json({ ok: true });
   } catch (e) {
     console.error('[booking-request/decline]', e.message);
     return res.status(500).json({ error: 'Ablehnung fehlgeschlagen' });
   }
 });
 
-// POST /api/booking-request/cancel — public (patient link with HMAC token)
-app.post('/api/booking-request/cancel', bookingRequestLimiter, async (req, res) => {
+// POST /api/booking-request/cancel-preview — public, rein lesend (0 DB-Writes, Mailscanner-Schutz, A3)
+app.post('/api/booking-request/cancel-preview', bookingRequestLimiter, async (req, res) => {
+  res.set('Cache-Control', 'no-store');
   const { request_id, token } = req.body || {};
-  if (!request_id || !token) return res.status(400).json({ error: 'request_id und token required' });
+  const uuidRe = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+  const tokRe = /^[0-9a-f]{32}$/i;
+  if (!request_id || !token || !uuidRe.test(String(request_id)) || !tokRe.test(String(token))) {
+    return res.status(403).json({ error: 'Ungültiger Link' });
+  }
   try {
-    const { data: bookReq } = await supabase.from('booking_requests')
-      .select('id, owner_id, patient_id, status, booking_id, booking_ids').eq('id', request_id).maybeSingle();
-    if (!bookReq) return res.status(404).json({ error: 'Anfrage nicht gefunden' });
-    if (['cancelled', 'declined'].includes(bookReq.status)) return res.status(409).json({ error: 'Anfrage bereits storniert' });
-
-    const expectedToken = crypto.createHmac('sha256', process.env.SUPABASE_SERVICE_ROLE_KEY)
-      .update(`${request_id}:${bookReq.patient_id}`).digest('hex').substring(0, 32);
-    if (token !== expectedToken) return res.status(403).json({ error: 'Ungültiger Token' });
-
-    await cancelRequestBookings(supabase, bookReq);
-    return res.json({ ok: true });
+    const { data: bookReq, error: reqErr } = await supabase.from('booking_requests')
+      .select('id, owner_id, patient_id, status, booking_id, booking_ids')
+      .eq('id', request_id).maybeSingle();
+    if (reqErr) throw reqErr;
+    // S-75#2: Token IMMER vor Status prüfen, identische 403-Antwort (kein Orakel).
+    if (!bookReq || !tokenMatches(requestToken(process.env.SUPABASE_SERVICE_ROLE_KEY, request_id, bookReq.patient_id), token)) {
+      return res.status(403).json({ error: 'Ungültiger Link' });
+    }
+    const vorschau = await ladeStornoVorschau(supabase, bookReq);
+    return res.json(vorschau);
   } catch (e) {
-    console.error('[booking-request/cancel]', e.message);
-    return res.status(500).json({ error: 'Stornierung fehlgeschlagen' });
+    console.error('[booking-request/cancel-preview]', e?.code || 'FEHLER');
+    return res.status(500).json({ error: 'Vorschau konnte nicht geladen werden' });
   }
 });
 
-// Ein Token pro angebotenem Termin. Der Index gehoert mit hinein, sonst koennte
-// der Patient mit demselben Link jeden beliebigen Vorschlag annehmen.
-// Ein Token pro angebotenem Termin. Der Index gehoert mit hinein, sonst koennte
-// der Patient mit demselben Link jeden beliebigen Vorschlag annehmen. Der
-// Angebots-Zeitstempel ebenfalls: schickt die Praxis ein zweites, anderes Angebot,
-// wuerde der alte slot=0-Link sonst den ersten Eintrag der NEUEN Liste buchen.
-function alternativToken(requestId, patientId, index, angebotenAt) {
-  return crypto.createHmac('sha256', process.env.SUPABASE_SERVICE_ROLE_KEY)
-    .update(`alt:${requestId}:${patientId}:${index}:${angebotenAt}`).digest('hex').substring(0, 32);
-}
+// POST /api/booking-request/cancel — public (patient link with HMAC token, atomare RPC, A3)
+app.post('/api/booking-request/cancel', bookingRequestLimiter, async (req, res) => {
+  res.set('Cache-Control', 'no-store');
+  const { request_id, token, booking_ids } = req.body || {};
+  const uuidRe = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+  const tokRe = /^[0-9a-f]{32}$/i;
+  if (!request_id || !token) return res.status(400).json({ error: 'request_id und token required' });
+  if (!uuidRe.test(String(request_id)) || !tokRe.test(String(token))) {
+    return res.status(403).json({ error: 'Ungültiger Link' });
+  }
+  if (booking_ids !== undefined && booking_ids !== null) {
+    if (!Array.isArray(booking_ids) || booking_ids.length < 1 || booking_ids.length > 99
+        || booking_ids.some((id) => typeof id !== 'string' || !uuidRe.test(id))) {
+      return res.status(400).json({ error: 'Bitte mindestens einen gültigen Termin auswählen.' });
+    }
+  }
+  try {
+    const { data: bookReq, error: reqErr } = await supabase.from('booking_requests')
+      .select('id, owner_id, patient_id, status, booking_id, booking_ids').eq('id', request_id).maybeSingle();
+    if (reqErr) throw reqErr;
+    // S-75#2: Token IMMER vor Status prüfen (kein Status-Orakel).
+    if (!bookReq || !tokenMatches(requestToken(process.env.SUPABASE_SERVICE_ROLE_KEY, request_id, bookReq.patient_id), token)) {
+      return res.status(403).json({ error: 'Ungültiger Link' });
+    }
+    if (bookReq.status === 'cancelled') {
+      return res.status(409).json({ error: 'Anfrage bereits storniert', code: 'BEREITS_STORNIERT' });
+    }
+    if (bookReq.status === 'declined') {
+      return res.status(409).json({ error: 'Diese Terminanfrage wurde bereits abgelehnt.', code: 'ANFRAGE_ABGELEHNT' });
+    }
+
+    const ergebnis = await cancelRequestBookings(supabase, bookReq, {
+      bookingIds: booking_ids ?? null,
+    });
+    res.json({ ok: true, ...ergebnis });
+    // A5: Patientenfreier Praxis-Hinweis strikt nach erfolgreichem Commit & HTTP-Antwort.
+    setImmediate(() => {
+      (async () => {
+        const { data: ownerP } = await supabase.from('profiles')
+          .select('business_name, email').eq('id', bookReq.owner_id).maybeSingle();
+        await sendePraxisHinweis({
+          supabase,
+          ownerId: bookReq.owner_id,
+          ownerProfile: ownerP,
+          ereignis: 'termin_abgesagt',
+          requestId: bookReq.id,
+          anzahl: ergebnis.cancelled_count ?? 0,
+          schluesselZusatz: stornoSchluesselZusatz(ergebnis.cancelled_booking_ids),
+        });
+      })().catch((err) => console.error('[booking-request/cancel] system-mail', err?.code || 'VERSAND_FEHLER'));
+    });
+    return;
+  } catch (e) {
+    if (e?.status === 503 || e?.code === 'RPC_FEHLT') {
+      return res.status(503).json({ error: e.message || 'Stornierung derzeit nicht verfügbar.', code: 'RPC_FEHLT' });
+    }
+    if (e?.status === 409 || e?.code === 'ANFRAGE_GEAENDERT') {
+      return res.status(409).json({ error: e.message || 'Ihre Anfrage wurde gerade bearbeitet. Bitte versuchen Sie es noch einmal.', code: e.code || 'ANFRAGE_GEAENDERT' });
+    }
+    if (e?.status === 400) {
+      return res.status(400).json({ error: e.message || 'Ungültige Terminauswahl.', code: e.code || 'UNGUELTIGE_TERMINAUSWAHL' });
+    }
+    if (e?.status === 404) {
+      return res.status(404).json({ error: 'Anfrage nicht gefunden' });
+    }
+    console.error('[booking-request/cancel]', e?.code || 'FEHLER');
+    return res.status(500).json({ error: 'Stornierung fehlgeschlagen' });
+  }
+});
 
 // POST /api/booking-request/offer — auth required (owner)
 // Passt der Wunschtermin nicht, bietet die Praxis 2–3 freie Zeiten an. Die Anfrage
@@ -4779,55 +4902,79 @@ app.post('/api/booking-request/offer', requireAuthAI, bookingRequestApprovalLimi
       date: a.date, time: a.time.substring(0, 5), employee_id: a.employee_id,
     }));
     const angebotenAt = new Date().toISOString();
-    const { error: updErr } = await supabase.from('booking_requests').update({
+    // updated_at gehört dazu: daran erkennt approve_booking_request_atomic ein
+    // Angebot, das während einer Annahme ersetzt wird.
+    const { data: angeboten, error: updErr } = await supabase.from('booking_requests').update({
       alternativ_termine: gespeichert,
       alternativ_angeboten_at: angebotenAt,
-    }).eq('id', request_id);
+      updated_at: angebotenAt,
+    }).eq('id', request_id).eq('owner_id', owner_id).eq('status', 'pending')
+      .select('id').maybeSingle();
     if (updErr) throw updErr;
+    if (!angeboten) return res.status(409).json({ error: 'Anfrage wurde bereits bearbeitet' });
 
-    const kanal = bookReq.patients?.email ? await mailKanal({ supabase, ownerId: owner_id, zweck: 'booking' }) : null;
-    if (bookReq.patients?.email && mailEntwurfStattVersand(kanal)) {
-      const { data: ownerP } = await supabase.from('profiles').select('business_name').eq('id', owner_id).maybeSingle();
-      return res.json({ ok: true, angeboten: gespeichert.length, mailEntwurf: entwurfGegenangebot({
-        to: bookReq.patients.email, vorname: bookReq.patients.vorname, praxis: ownerP?.business_name,
-        grund: reason, termine: gespeichert,
-      }) });
-    }
-    if (kanal?.weg === 'smtp') {
+    try {
+      const kanal = await mailKanal({ supabase, ownerId: owner_id, zweck: 'booking' });
       const { data: ownerP } = await supabase.from('profiles')
         .select('business_name, email').eq('id', owner_id).maybeSingle();
-      const aktionen = gespeichert.map((a, i) => {
-        const token = alternativToken(request_id, bookReq.patient_id, i, angebotenAt);
-        const link = `${appBaseUrl()}/booking-request.html?accept=${encodeURIComponent(request_id)}&slot=${i}&token=${token}`;
-        const datum = new Date(`${a.date}T12:00:00`).toLocaleDateString('de-DE', {
-          weekday: 'long', day: '2-digit', month: '2-digit', year: 'numeric',
+      const entwurf = entwurfGegenangebot({
+        to: bookReq.patients.email, vorname: bookReq.patients.vorname, praxis: ownerP?.business_name,
+        grund: reason, termine: gespeichert,
+      });
+      const erzwingeEntwurf = mailEntwurfStattVersand(kanal);
+      let optionen = null;
+      if (!erzwingeEntwurf && kanal?.weg === 'smtp') {
+        const aktionen = gespeichert.map((a, i) => {
+          const token = angebotToken(process.env.SUPABASE_SERVICE_ROLE_KEY, {
+            requestId: request_id, patientId: bookReq.patient_id, index: i, angebotenAt, termin: a,
+          });
+          const link = `${appBaseUrl()}/booking-request.html?accept=${encodeURIComponent(request_id)}&slot=${i}&token=${token}`;
+          const datum = new Date(`${a.date}T12:00:00`).toLocaleDateString('de-DE', {
+            weekday: 'long', day: '2-digit', month: '2-digit', year: 'numeric',
+          });
+          return { label: `${datum} um ${a.time} Uhr annehmen`, href: link, stil: 'primary' };
         });
-        return { label: `${datum} um ${a.time} Uhr annehmen`, href: link, stil: 'primary' };
+        const { html, text } = renderePraxuraMail({
+          praxis: ownerP?.business_name || 'Praxura',
+          titel: 'Terminvorschlag für Sie',
+          anrede: `Hallo ${bookReq.patients.vorname || ''},`.replace(' ,', ','),
+          absaetze: [
+            `Wir schlagen Ihnen gerne einen der folgenden freien Termine vor.${reason ? ` (${reason})` : ''}`,
+            'Ein Klick genügt, um den passenden Termin direkt zu bestätigen:',
+          ],
+          aktionen,
+          hinweis: 'Die Uhrzeit ist ein Richtwert – bitte planen Sie 5–10 Minuten Puffer ein. Es gilt, was zuerst angenommen wird; passt nichts davon, rufen Sie uns gerne an.',
+        });
+        optionen = baueMailOptionen({
+          from: kanal.from(ownerP?.business_name),
+          replyTo: ownerP?.email || undefined,
+          to: bookReq.patients.email,
+          subject: `Terminvorschlag – ${ownerP?.business_name || 'Praxura'}`,
+          html,
+          text,
+          autoSubmitted: true,
+        });
+      }
+      const mailErgebnis = await sendeMailEhrlich({
+        supabase, ownerId: owner_id, empfaenger: bookReq.patients.email, kanal,
+        erzwingeEntwurf, optionen, entwurf, logTag: '[booking-request/offer] email',
       });
-      const { html, text } = renderePraxuraMail({
-        praxis: ownerP?.business_name || 'Praxura',
-        titel: 'Terminvorschlag für Sie',
-        anrede: `Hallo ${bookReq.patients.vorname || ''},`.replace(' ,', ','),
-        absaetze: [
-          `Wir schlagen Ihnen gerne einen der folgenden freien Termine vor.${reason ? ` (${reason})` : ''}`,
-          'Ein Klick genügt, um den passenden Termin direkt zu bestätigen:',
-        ],
-        aktionen,
-        hinweis: 'Die Uhrzeit ist ein Richtwert – bitte planen Sie 5–10 Minuten Puffer ein. Es gilt, was zuerst angenommen wird; passt nichts davon, rufen Sie uns gerne an.',
-      });
-      const t = kanal.transport();
-      t.sendMail(baueMailOptionen({
-        from: kanal.from(ownerP?.business_name),
-        replyTo: ownerP?.email || undefined,
-        to: bookReq.patients.email,
-        subject: `Terminvorschlag – ${ownerP?.business_name || 'Praxura'}`,
-        html,
-        text,
-        autoSubmitted: true,
-      })).catch(async e => { console.error('[booking-request/offer] email', e.code || 'VERSAND_FEHLER'); await meldeVerbindungsfehler(supabase, owner_id, kanal, e); });
-    }
 
-    return res.json({ ok: true, angeboten: gespeichert.length });
+      return res.json({ ok: true, angeboten: gespeichert.length, ...mailErgebnis });
+    } catch (mailErr) {
+      console.error('[booking-request/offer] email-prep', mailErr?.code || 'VERSAND_FEHLER');
+      return res.json({
+        ok: true,
+        angeboten: gespeichert.length,
+        mail_status: 'nicht_gesendet',
+        mail_fehler_code: typeof mailErr?.code === 'string' ? mailErr.code : 'VERSAND_FEHLER',
+        mail_hinweis: 'Die E-Mail konnte nicht vorbereitet werden — Ihre Terminvorschläge wurden gespeichert.',
+        mailEntwurf: entwurfGegenangebot({
+          to: bookReq.patients.email, vorname: bookReq.patients.vorname, praxis: '',
+          grund: reason, termine: gespeichert,
+        }),
+      });
+    }
   } catch (e) {
     console.error('[booking-request/offer]', e.message);
     return res.status(500).json({ error: 'Gegenangebot fehlgeschlagen' });
@@ -4855,16 +5002,26 @@ app.post('/api/booking-request/message', requireAuthAI, bookingRequestApprovalLi
     if (!bookReq) return res.status(404).json({ error: 'Anfrage nicht gefunden' });
     if (!bookReq.patients?.email) return res.status(400).json({ error: 'Für diesen Patienten ist keine E-Mail-Adresse hinterlegt' });
     const kanal = await mailKanal({ supabase, ownerId: owner_id, zweck: 'booking' });
-    if (mailEntwurfStattVersand(kanal)) {
-      const { data: ownerP } = await supabase.from('profiles').select('business_name').eq('id', owner_id).maybeSingle();
-      return res.json({ ok: true, mailEntwurf: entwurfNachricht({
-        to: bookReq.patients.email, vorname: bookReq.patients.vorname, praxis: ownerP?.business_name, nachricht,
-      }) });
-    }
-    if (kanal.weg !== 'smtp') return res.status(503).json({ error: 'E-Mail-Versand ist nicht eingerichtet', code: 'VERSAND_NICHT_EINGERICHTET' });
-
     const { data: ownerP } = await supabase.from('profiles')
       .select('business_name, email').eq('id', owner_id).maybeSingle();
+    const entwurf = entwurfNachricht({
+      to: bookReq.patients.email, vorname: bookReq.patients.vorname, praxis: ownerP?.business_name, nachricht,
+    });
+    const kanalHinweis = kanal?.fehler ? fehlerHinweis(kanal.fehler, kanal.preset).meldung : null;
+    if (mailEntwurfStattVersand(kanal)) {
+      return res.json({ ok: true, mail_status: 'nicht_eingerichtet', mail_fehler_code: kanal?.fehler || null, mail_hinweis: kanalHinweis, mailEntwurf: entwurf });
+    }
+    if (kanal.weg !== 'smtp') {
+      return res.status(503).json({
+        error: kanalHinweis || 'E-Mail-Versand ist nicht eingerichtet',
+        code: 'VERSAND_NICHT_EINGERICHTET',
+        mail_status: 'nicht_eingerichtet',
+        mail_fehler_code: kanal?.fehler || null,
+        mail_hinweis: kanalHinweis,
+        mailEntwurf: entwurf,
+      });
+    }
+
     const { html, text } = renderePraxuraMail({
       praxis: ownerP?.business_name || 'Ihrer Praxis',
       titel: 'Nachricht zu Ihrer Terminanfrage',
@@ -4872,9 +5029,7 @@ app.post('/api/booking-request/message', requireAuthAI, bookingRequestApprovalLi
       absaetze: [nachricht],
       hinweis: 'Sie können auf diese E-Mail direkt antworten.',
     });
-
-    const t = kanal.transport();
-    await t.sendMail(baueMailOptionen({
+    const optionen = baueMailOptionen({
       from: kanal.from(ownerP?.business_name),
       replyTo: ownerP?.email || undefined,
       to: bookReq.patients.email,
@@ -4882,9 +5037,19 @@ app.post('/api/booking-request/message', requireAuthAI, bookingRequestApprovalLi
       html,
       text,
       autoSubmitted: false,
-    })).catch(async e => { await meldeVerbindungsfehler(supabase, owner_id, kanal, e); throw e; });
-
-    return res.json({ ok: true });
+    });
+    const mailErgebnis = await sendeMailEhrlich({
+      supabase, ownerId: owner_id, empfaenger: bookReq.patients.email, kanal,
+      optionen, entwurf, logTag: '[booking-request/message]',
+    });
+    if (mailErgebnis.mail_status === 'angenommen') {
+      return res.json({ ok: true, ...mailErgebnis });
+    }
+    return res.status(502).json({
+      error: mailErgebnis.mail_hinweis || 'Nachricht konnte nicht gesendet werden',
+      code: mailErgebnis.mail_status === 'unklar' ? 'VERSAND_UNKLAR' : 'VERSAND_FEHLER',
+      ...mailErgebnis,
+    });
   } catch (e) {
     console.error('[booking-request/message]', e.code || 'VERSAND_FEHLER');
     return res.status(500).json({ error: 'Nachricht konnte nicht gesendet werden' });
@@ -4904,15 +5069,18 @@ app.post('/api/booking-request/accept-offer', bookingRequestLimiter, async (req,
       .eq('id', request_id).maybeSingle();
     if (!bookReq) return res.status(404).json({ error: 'Anfrage nicht gefunden' });
 
-    if (!bookReq.alternativ_angeboten_at
-        || token !== alternativToken(request_id, bookReq.patient_id, index, bookReq.alternativ_angeboten_at)) {
-      return res.status(403).json({ error: 'Dieser Link ist nicht mehr gültig. Bitte melden Sie sich bei der Praxis.' });
-    }
-    if (bookReq.status !== 'pending') return res.status(409).json({ error: 'Diese Anfrage wurde bereits bearbeitet.' });
-
+    // Reihenfolge: Link → Status → Frist. Erst danach werden Patientendaten gesucht und
+    // der Termin gespeichert.
     const alternativen = Array.isArray(bookReq.alternativ_termine) ? bookReq.alternativ_termine : [];
     const gewaehlt = alternativen[index];
-    if (!gewaehlt) return res.status(404).json({ error: 'Dieser Vorschlag ist nicht mehr gültig.' });
+    const erwartet = angebotToken(process.env.SUPABASE_SERVICE_ROLE_KEY, {
+      requestId: request_id, patientId: bookReq.patient_id, index,
+      angebotenAt: bookReq.alternativ_angeboten_at, termin: gewaehlt,
+    });
+    const linkUngueltig = 'Dieser Link ist nicht mehr gültig. Bitte melden Sie sich bei der Praxis.';
+    if (!tokenMatches(erwartet, token)) return res.status(403).json({ error: linkUngueltig });
+    if (bookReq.status !== 'pending') return res.status(409).json({ error: 'Diese Anfrage wurde bereits bearbeitet.' });
+    if (!angebotOffen(bookReq)) return res.status(403).json({ error: linkUngueltig });
 
     if (!await gehoertZurPraxis(gewaehlt.employee_id, bookReq.owner_id)) {
       return res.status(409).json({ error: 'Dieser Vorschlag ist nicht mehr gültig.' });
@@ -4921,30 +5089,69 @@ app.post('/api/booking-request/accept-offer', bookingRequestLimiter, async (req,
     const patName = bookReq.patients ? `${bookReq.patients.vorname} ${bookReq.patients.nachname}` : 'Patient';
     // Der Vorschlag kann inzwischen selbst belegt sein — dieselbe Pruefung wie beim
     // Bestaetigen, damit auch dieser Weg keine Doppelbuchung erzeugen kann.
-    const angebotLeadId = await leadAusAnfrage(supabase, { ownerId: bookReq.owner_id, patient: bookReq.patients, paymentType: bookReq.payment_type, krankenkasse: bookReq.krankenkasse });
+    const angebotLeadId = await vorhandeneAkte(supabase, { ownerId: bookReq.owner_id, patient: bookReq.patients });
     const result = await createBookingsFromRequest(
       { ...bookReq, preferred_date: gewaehlt.date, preferred_time: gewaehlt.time },
-      bookReq.owner_id, gewaehlt.employee_id, patName, { leadId: angebotLeadId },
+      bookReq.owner_id, gewaehlt.employee_id, patName, {
+        leadId: angebotLeadId,
+        // actorId: Der Patient hat kein Konto. Die Vollmacht kommt aus dem Angebot des
+        // Inhabers (Link-Token), deshalb seine ID aus der Anfragezeile — sie sagt NICHT,
+        // wer geklickt hat (db-ustasi 01.12.2026; 0085 prüft sie nur, speichert sie nicht).
+        commit: anfrageCommit(supabase, {
+          requestId: request_id, ownerId: bookReq.owner_id, actorId: bookReq.owner_id,
+          employeeId: gewaehlt.employee_id, erwartetesUpdatedAt: bookReq.updated_at,
+          aenderungen: { preferred_date: gewaehlt.date, preferred_time: gewaehlt.time },
+        }),
+      },
     );
     if (result.conflict) {
-      return res.status(409).json({ error: 'Dieser Termin ist inzwischen leider vergeben. Bitte melden Sie sich bei der Praxis.' });
+      // result.reason (Raum, Sondertag) ist nur für die Praxis bestimmt.
+      return res.status(409).json({ error: ['veraltet', 'beschaeftigt'].includes(result.art)
+        ? 'Ihre Anfrage wurde gerade bearbeitet. Bitte versuchen Sie es noch einmal oder melden Sie sich bei der Praxis.'
+        : 'Dieser Termin ist inzwischen leider nicht mehr verfügbar. Bitte melden Sie sich bei der Praxis.' });
     }
-    await leadAlsGebuchtMarkieren(supabase, angebotLeadId);   // A3
+    // A3: erst nach atomarer Annahme, auch für die erst jetzt angelegte Akte
+    await leadAlsGebuchtMarkieren(supabase, angebotLeadId || await akteNachAnnahme(supabase, {
+      ownerId: bookReq.owner_id, bookingIds: result.booking_ids, patient: bookReq.patients,
+      paymentType: bookReq.payment_type, krankenkasse: bookReq.krankenkasse,
+    }));
 
-    await supabase.from('booking_requests').update({
-      status: 'approved',
-      booking_id: result.booking_id,
-      booking_ids: result.booking_ids,
-      preferred_date: gewaehlt.date,
-      preferred_time: gewaehlt.time,
-      employee_id: gewaehlt.employee_id,
-      alternativ_angeboten_at: null,
-    }).eq('id', request_id);
-
-    return res.json({ ok: true, date: gewaehlt.date, time: gewaehlt.time });
+    res.json({ ok: true, date: gewaehlt.date, time: gewaehlt.time });
+    // A5: Patienten-Bestätigung + patientenfreier Praxis-Hinweis strikt nach Commit & HTTP-Antwort.
+    setImmediate(() => {
+      (async () => {
+        const { data: ownerP } = await supabase.from('profiles')
+          .select('business_name, email').eq('id', bookReq.owner_id).maybeSingle();
+        await sendePatientTerminBestaetigung({
+          supabase,
+          ownerId: bookReq.owner_id,
+          ownerProfile: ownerP,
+          patientEmail: bookReq.patients?.email || null,
+          patientId: bookReq.patient_id,
+          requestId: bookReq.id,
+          datum: gewaehlt.date,
+          uhrzeit: gewaehlt.time,
+          quelle: 'angebot',
+        }).catch((err) => console.error('[booking-request/accept-offer] patient-mail', err?.code || 'VERSAND_FEHLER'));
+        await sendePraxisHinweis({
+          supabase,
+          ownerId: bookReq.owner_id,
+          ownerProfile: ownerP,
+          ereignis: 'angebot_angenommen',
+          requestId: bookReq.id,
+          terminDatum: gewaehlt.date,
+          terminUhrzeit: gewaehlt.time,
+        }).catch((err) => console.error('[booking-request/accept-offer] praxis-mail', err?.code || 'VERSAND_FEHLER'));
+      })().catch((err) => console.error('[booking-request/accept-offer] system-mail', err?.code || 'VERSAND_FEHLER'));
+    });
+    return;
   } catch (e) {
     console.error('[booking-request/accept-offer]', e.message);
-    return res.status(500).json({ error: 'Annahme fehlgeschlagen' });
+    if (e.message === 'Person nicht verfügbar') {
+      return res.status(409).json({ error: 'Dieser Termin ist inzwischen leider nicht mehr verfügbar. Bitte melden Sie sich bei der Praxis.' });
+    }
+    return res.status(e.status === 503 ? 503 : 500).json({ error: e.status === 503
+      ? 'Die Annahme ist gerade nicht möglich. Bitte melden Sie sich bei der Praxis.' : 'Annahme fehlgeschlagen' });
   }
 });
 

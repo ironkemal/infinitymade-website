@@ -22,8 +22,10 @@ import { istKutu } from '../lib/dagitim.js';
 import { encryptionAvailable, decryptPHI } from '../lib/phi-encrypt.js';
 import {
   SMTP_PRESETS, ANBIETER_HINWEIS, fehlerHinweis, envSmtpAnzeige, verschluesselePasswort,
-  ladeMailEinstellung, mailKanal, createSMTPTransport,
+  ladeMailEinstellung, mailKanal, createSMTPTransport, istInterneAdresse,
 } from '../lib/mail.js';
+
+export { istInterneAdresse };
 
 const EMAIL_RE = /^[^\s@<>"',;]+@[^\s@<>"',;]+\.[^\s@<>"',;]+$/;
 const HOST_RE = /^(?=.{1,253}$)[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+$/i;
@@ -35,27 +37,6 @@ export const ERLAUBTE_PORTS = new Set([25, 465, 587, 2525]);
 // SaaS-VPS (Hetzner) sperrt ausgehend 25 und 465 — live gemessen 10.11.2026 (465: Zeitueberschreitung). Statt
 // 15 s auf ETIMEDOUT zu warten, gleich mit klarem Hinweis ablehnen. In der Box gelten alle vier Ports.
 export const SAAS_GESPERRTE_PORTS = new Set([25, 465]);
-
-/**
- * Private, Loopback-, Link-local-, CGNAT- und ULA-Adressen.
- * @param {any} ip
- */
-export function istInterneAdresse(ip) {
-  const hex = /^::ffff:([0-9a-f]{1,4}):([0-9a-f]{1,4})$/i.exec(String(ip));
-  if (hex) {
-    const a = parseInt(hex[1], 16); const b = parseInt(hex[2], 16);
-    return istInterneAdresse(`${a >> 8}.${a & 255}.${b >> 8}.${b & 255}`);
-  }
-  if (net.isIPv4(ip)) {
-    const [a, b] = ip.split('.').map(Number);
-    return a === 10 || a === 127 || a === 0 || (a === 169 && b === 254) || (a === 172 && b >= 16 && b <= 31)
-      || (a === 192 && b === 168) || (a === 100 && b >= 64 && b <= 127) || a >= 224;
-  }
-  const v = String(ip).toLowerCase();
-  if (v.startsWith('::ffff:')) return istInterneAdresse(v.slice(7));
-  return v === '::1' || v === '::' || v.startsWith('fe8') || v.startsWith('fe9') || v.startsWith('fea') || v.startsWith('feb')
-    || v.startsWith('fc') || v.startsWith('fd');
-}
 
 /**
  * @param {string} host

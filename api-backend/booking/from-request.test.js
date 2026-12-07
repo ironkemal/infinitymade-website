@@ -436,3 +436,17 @@ test('ohne commit werden Folgetermine ignoriert (Widget/Auto bleibt unverändert
   assert.equal(r.serie_ausdruecklich, undefined);
   assert.equal(sb.inserts.length, 3);   // Frequenz-Automatik: 1x pro Woche
 });
+
+test('ungültige gespeicherte Sitzungszahl: keine Serienberechnung, nur der erste Termin', async () => {
+  for (const verordnung_sitzungen of [100, 1e9, -5, 2.5, 'viele']) {
+    const supabase = fakeSupabase();
+    const create = createBookingsFromRequestFactory({
+      supabase, berlinLocalToUTC, getAvailableSlots: allSlotsFree,
+      generateRecurringDates: () => { throw new Error('darf nicht berechnet werden'); },
+    });
+    const result = await create({ ...baseRequest, verordnung_sitzungen, frequenz: 'täglich' }, 'owner-1', 'therapeut-1', 'QA Person');
+    assert.equal(result.sessions_created, 1);
+    assert.equal(result.needs_manual_scheduling, true, 'Praxis plant die Serie selbst');
+    assert.equal(supabase.inserts.length, 1);
+  }
+});

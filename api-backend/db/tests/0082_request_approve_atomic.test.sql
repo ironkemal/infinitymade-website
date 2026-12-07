@@ -10,8 +10,8 @@ $$;
 DO $$ BEGIN
  IF has_function_privilege('anon','public.approve_booking_request_atomic(uuid,uuid,uuid,timestamptz,uuid,jsonb,jsonb,jsonb)','EXECUTE') OR has_function_privilege('authenticated','public.approve_booking_request_atomic(uuid,uuid,uuid,timestamptz,uuid,jsonb,jsonb,jsonb)','EXECUTE') OR NOT has_function_privilege('service_role','public.approve_booking_request_atomic(uuid,uuid,uuid,timestamptz,uuid,jsonb,jsonb,jsonb)','EXECUTE') THEN RAISE EXCEPTION 'RPC ACL failed'; END IF;
  IF (SELECT prosecdef FROM pg_proc WHERE oid='public.approve_booking_request_atomic(uuid,uuid,uuid,timestamptz,uuid,jsonb,jsonb,jsonb)'::regprocedure) THEN RAISE EXCEPTION 'RPC must be invoker'; END IF;
- BEGIN PERFORM public.qa_approve_call('22222222-2222-4222-8222-222222222222'); RAISE EXCEPTION 'foreign request allowed'; EXCEPTION WHEN serialization_failure THEN NULL; END;
- BEGIN PERFORM public.qa_approve_call(p_expected=>'2025-01-01T00:00:00Z'); RAISE EXCEPTION 'stale request allowed'; EXCEPTION WHEN serialization_failure THEN NULL; END;
+ BEGIN PERFORM public.qa_approve_call('22222222-2222-4222-8222-222222222222'); RAISE EXCEPTION 'foreign request allowed'; EXCEPTION WHEN SQLSTATE 'PT409' THEN NULL; END;
+ BEGIN PERFORM public.qa_approve_call(p_expected=>'2025-01-01T00:00:00Z'); RAISE EXCEPTION 'stale request allowed'; EXCEPTION WHEN SQLSTATE 'PT409' THEN NULL; END;
 END $$;
 -- NULL/malformed planning inputs fail with documented invalid-parameter codes.
 DO $$ DECLARE row jsonb; bad jsonb; key text; BEGIN
@@ -45,6 +45,6 @@ SELECT public.qa_approve_call();
 RESET ROLE;
 DO $$ BEGIN
  IF (SELECT status FROM public.booking_requests WHERE id='bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb1') <> 'approved' OR (SELECT count(*) FROM public.bookings WHERE customer_name='QA synthetic') <> 1 THEN RAISE EXCEPTION 'atomic approval missing'; END IF;
- BEGIN PERFORM public.qa_approve_call(); RAISE EXCEPTION 'duplicate approval allowed'; EXCEPTION WHEN serialization_failure THEN NULL; END;
+ BEGIN PERFORM public.qa_approve_call(); RAISE EXCEPTION 'duplicate approval allowed'; EXCEPTION WHEN SQLSTATE 'PT409' THEN NULL; END;
 END $$;
 ROLLBACK;

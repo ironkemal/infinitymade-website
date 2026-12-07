@@ -48,6 +48,10 @@ run_t 0115_physio_storage_direktzugriff.test.sql
 run_t 0152_praxis_ueberschreibung.test.sql
 run_t 0155_standort_saas_nur_clients.test.sql
 run_t 0158_zertifikat_schreibrechte_inhaber.test.sql
+run_t physio_publikation_40001_entkopplung.test.sql
+run_t request_approve_pt409.test.sql
+run_t cancel_booking_request_atomic.test.sql
+run_t mail_versandprotokoll.test.sql
 run_t physio-publikation-v1.test.sql
 run_t physio-publikation-v1.test.sql -v physio_keep_fixture=1 -v physio_concurrency=1
 set -e

@@ -129,6 +129,33 @@ En yeni üstte. Satır numarası yazılmaz — harita onu tutar.
 - Nerede: `tools/daten-seiten/quellen.mjs` (Familie `hpnr_logo`) und `api-backend/preise_pruefen.mjs`.
 - Noch NICHT verdrahtet: Faturaya (`resolvePreis`, §302) bağlı değil. Melih Ergo/Logo faturasını kurarken ikinci bir Logo-Preisdatei yazmasın — bu dosya kullanılacak. Kanıt: `sync_heilmittel_katalog.js` bu dosyayı okumuyor (SKIP_SEED_GATE), yani seed etkilenmez.
 
+### 06.12.2026 · Einheitlicher Sendeweg `POST /api/mail/senden` & Versandprotokoll (`api-backend/routes/mail-senden.js`, `lib/mail-protokoll.js`, `module/mail-entwurf.js`, A4)
+- Neu `api-backend/lib/mail-protokoll.js`: `mailProtokollSubkey`, `baueMailPruefwerte`, `bereinigeFehlerCode`, `reserviereMailVersand`, `schliesseMailVersandAb`. Niye: Versandprotokoll ohne Klartext-Adresse/Betreff/Text auf `mail_versandprotokoll` (Entwurf `db/entwuerfe/mail_versandprotokoll.sql`), atomare Idempotenz (`in_arbeit -> angenommen | abgelehnt | unklar`) mit `timingSafeEqual` gegen Doppelklick und 2-Worker-Rennen. Nerede: `routes/mail-senden.js` (und A5 Systemmails).
+- Neu `api-backend/routes/mail-senden.js`: `pruefeMailSendenEingabe`, `createMailSendenRouter` (`POST /api/mail/senden`, gemountet in `server.js`). Niye: ein gemeinsamer Sendeweg für SaaS & Box über `mailKanal({ zweck: 'dokument' })`, `requireTLS`, fail-closed DNS-Pinning im SaaS, Adressen als Objekte, Praxis-SMTP owner-only; `/api/gmail/send` bleibt 1 Version für alte Tabs.
+- Geändert `api-backend/lib/mail-vorlage.js`: `absenderDomain` unterstützt jetzt auch Adressobjekte `{ name, address }` für saubere Message-IDs.
+- Erweitert `module/mail-entwurf.js`: `neuerMailSchluessel`, `composeMailEinbinden` (übernimmt `#composeSendBtn` aus `dashboard.js`, −48 Zeilen in `dashboard.js`, schreibt keine Texte mehr in `email_logs`, erzwingt neuen Schlüssel nach `unklar`). `tools/box-abnahme-mail/abnahme.mjs` um `/api/mail/senden` und `/booking-request/decline` erweitert.
+- Status: lokal vorbereitet (Worktree `mail-a1`, SQL-Entwurf unnummeriert, kein Live-Apply/Push).
+
+### 06.12.2026 · Atomarer Storno-Link & Serienauswahl (`api-backend/booking/cancel-request.js`, `server.js`, `booking-request.js`, A3)
+- Geändert `api-backend/booking/cancel-request.js`: `cancelRequestBookings` auf die atomare RPC `cancel_booking_request_atomic` (unnummerierter Entwurf `db/entwuerfe/cancel_booking_request_atomic.sql`) umgestellt inkl. 3× Retry bei `PHYSIO_SOURCE_OWNER_BUSY`/`40001`; neu `anfrageBookingIds` und `ladeStornoVorschau` (rein lesend gegen Mailscanner, identische 8 Absagbarkeits-Blocker wie der RPC, PHI-frei, nutzt `berlinLocal` aus `booking/status.js`).
+- Neu in `api-backend/server.js`: `POST /api/booking-request/cancel-preview` (in `OEFFENTLICHE_PATIENTEN_PFADE`, `Cache-Control: no-store`, Token-Check vor Status gegen S-75#2-Orakel) und erweitertes `POST /api/booking-request/cancel` (`booking_ids[]` optional).
+- Geändert `booking-request.html` + `booking-request.js`: `<meta name="referrer" content="no-referrer">`, sofortiges `history.replaceState` zum Entfernen des Tokens aus der URL, `handleCancelFlow` mit rein lesender Vorschau, `404`-Fallback und expliziter Serienauswahl (nichts vorausgewählt).
+- Status: lokal vorbereitet (Worktree `mail-a1`, SQL-Entwurf unnummeriert, kein Live-Apply/Push).
+
+### 03.12.2026 · Ehrlicher Mail-Versandstatus (`api-backend/lib/mail.js`, `server.js`, `routes/dokument-mail.js`, `module/`, A2)
+- Neu in `api-backend/lib/mail.js`: `mitTimeout`, `normalisiereMailFehlerCode`, `istUnklarerMailFehler`, `sendeMailEhrlich`. Niye: Fire-and-Forget bei `/approve`, `/decline`, `/offer` durch zeitbegrenzten Versand mit ehrlichem Status (`angenommen`, `nicht_gesendet`, `unklar`, `nicht_eingerichtet`, `keine_adresse`), Kopiertext (`mailEntwurf`) und `transport.close()` in `finally` (`O-83`) ersetzen; `createSMTPTransport` reicht Timeouts auch im Env-SMTP-Zweig durch. Nerede: `server.js` (`/booking-request/approve`, `/decline`, `/offer`, `/message`), `routes/dokument-mail.js` (`/dokument/therapiebericht`, `/dokument/rechnung`).
+- Geändert `api-backend/routes/dokument-mail.js`: `/dokument/therapiebericht` schreibt ohne echten Versand bei Mail/Fax keine unveränderliche Zeile in `therapieberichte` und setzt `bericht_status` nicht auf `erledigt`; erst `manuell_vermerken: true` legt den Aktenvermerk an (`verschluesselt: true` bei Mail bleibt erhalten).
+- Neu in `module/mail-entwurf.js`: `mailStatusText`. `mailEntwurfOeffnen` kennt Kontext `unklar`/`nicht_gesendet`/`nicht_eingerichtet` und hängt jetzt auch im SaaS an `globalThis` (nur `composeMailVorbereiten` bleibt Box-exklusiv).
+- Verschoben aus `dashboard.js` nach `module/anfrage-bearbeiten.js`: `sucheAlternativTermine`, `oeffneAnfrageAblehnen` (plus intern `meldeMailNachAktion`). Niye: ehrliche Status-Toasts + Kopierdialog ohne Wachstum von `dashboard.js` (−110 Zeilen).
+- Status: lokal vorbereitet (Worktree `mail-a1`, nicht gepusht).
+
+### 01.12.2026 · Terminanfragen: gemeinsame Annahme und Angebotsregel (`api-backend/booking/`, A1)
+- Neu: `anfrageCommit` (`anfrage-commit.js`). Niye: Termine anlegen und Anfrage abschließen in einer Transaktion, ein Weg für beide Annahmen. Nerede: `approve`, `accept-offer`.
+- Neu: `angebotToken`, `angebotOffen` (`status.js`). Niye: Angebotslink und Regel „Angebot offen“ (pending + Zeitpunkt + 14 Tage) an einer Stelle; nicht noch einmal schreiben. Nerede: `offer`, `accept-offer`, `/list`, `toPublicStatus`.
+- Neu: `vorhandeneAkte`, `akteNachAnnahme` (`lead-aus-anfrage.js`). Niye: erst nur suchen, eine neue Akte erst nach erfolgreicher Annahme anlegen. Nerede: `approve`, `accept-offer`. Die Auto-Annahme in `/create` nutzt weiter `leadAusAnfrage`.
+- Neu: `sitzungszahlGueltig` (`public-guards.js`). Niye: gemeinsame Regel für die Sitzungszahl (1–99, Text nur 1–2 Ziffern). Nerede: `/create`, `from-request.js`. `/update` behält die eigene Prüfung (Kopie-Kandidat, nicht entschieden).
+- Status: lokal committet und auf der Karte, nicht gepusht (Stand 01.12.2026).
+
 ### 01.12.2026 · Befund-Auftrag A1–C4 (Worktree `befunde-a1-d`, noch nicht committet)
 - `module/patient-termine.js` `ladeTermineJePatient` — Niye (A1): Termine je Patient per POST-RPC `termine_je_patient` (Entwurf `db/entwuerfe/0139_termine_je_patient.sql`, SECURITY INVOKER), keine Telefonnummern mehr in der GET-URL. Nerede: `dashboard.js` `loadLeads` (Patientenliste + Verlauf im Patientenformular). Nachbarn `ladePatientTermine` (gleiche Datei), `ladeNaechsteTermineJePatient`, `ladeKommendeTermineDesPatienten` lesen `bookings` direkt für andere Zwecke — Familie, keine Kopie; bei weiterer Patienten-Terminliste zuerst diese prüfen.
 - `sentry-init.js` `ohneQuery` + `crumbOhneQuery` — Niye (A1-Zusatz): Query aus fetch/xhr-Breadcrumbs entfernen. Nerede: Sentry-Init.
@@ -1483,3 +1510,10 @@ aber nicht als generierte App-Funktionen ausgewiesen. Keine manuelle Indexergän
 - `api-backend/lib/patient-per-telefon.js` (`findePatientPerTelefon`): findet den Patienten einer Praxis über `phone_normalized`/`handy_normalized` mit `normalisiereTelefon`.
   - Niye: `/api/prescription/lookup-by-phone` lud nur 50 Patienten und verglich die letzten 9 Ziffern; ab dem 51. Patienten kein Treffer, Verwechslungsgefahr. Bei gleicher Nummer mehrerer Patienten bewusst kein Treffer.
   - Nerede: erste Verwendung `api-backend/server.js` (`/api/prescription/lookup-by-phone`).
+
+### 07.12.2026 · Schritt A5 — Feste Systemmails mit Missbrauchsschutz (`mail-a1`)
+- `api-backend/lib/mail.js`: `istInterneAdresse` + `baueSichereSmtpOptionen` als einzige gemeinsame fail-closed SSRF-/DNS-Pinning- und `requireTLS`-Basis gehoben (`routes/mailversand.js` re-exportiert, lokale Zweitkopie in `routes/mail-senden.js` entfernt).
+- `api-backend/lib/mail-vorlage.js`: `renderePraxuraMail` um `werbefreierFuss` (§ 7 UWG) und `baueMailOptionen` um `autoSubmitted: 'auto-replied' | 'auto-generated' | boolean` + `X-Auto-Response-Suppress: All` erweitert.
+- `api-backend/lib/mail-protokoll.js`: `reserviereEingangsbestaetigung` für die atomare 24h-Cap-RPC `public.reserviere_eingangsbestaetigung`.
+- `api-backend/lib/system-mails.js`: `sendePraxisHinweis` (streng patientenfrei für `create`/`cancel`/`accept-offer`), `sendePatientTerminBestaetigung` (neutrale Anrede, O-155 Box-Schutz, `accept-offer` & `auto-approve`), `sendeEingangsbestaetigung` (Default AUS, Kill-Switch, `leads.email`-Bestandsabgleich mit `created_at < requestCreatedAt`, atomare 24h-Limits, Self-Loop-Guard), `stornoSchluesselZusatz`, `bereinigeAbsenderName`, `istGueltigeEinzelEmail`, `datumDe`.
+  - Nerede: `api-backend/server.js` (`/booking-request/create`, `/booking-request/cancel`, `/booking-request/accept-offer`), nach `res.json(...)` entkoppelt.

@@ -70,14 +70,14 @@
   "_hinweis_0150": "0150_behandelt_von_trennung (O-33 Schritt 3d, 06.12.2026): +2 Funktionen (podologie_behandlungen_behandler, physio_befunde_behandler, beide SECURITY DEFINER), +2 Trigger (BEFORE INSERT OR UPDATE OF employee_id bzw. therapeut_id). Keine Tabelle/Policy/Index. SaaS-Live-Katalog 06.12.2026: 175 Funktionen, 200 Trigger (SaaS-Zaehlung getrennt in db/).",
   "_nachweis_20261207_0150": "PHYSISCH gemessen am 07.12.2026 mit tools/db-vollkette/vollkette-box.sh (supabase/postgres:17.6.1.136, --network none, tmpfs, public vor Lauf 0 + supabase/storage-api:v1.74.0, echtes migrate.js: 149 Originaldateien 0000-0150 angewandt, zweiter Lauf 0, LEDGER == ORIGINAL). Korrigiert den Rebase-Verlust aus a1fc0fc1 (0148 hatte fonksiyon trotz +1 auf 163 belassen): fonksiyon 166->167, alle uebrigen 13 Vergleichswerte unveraendert (public_tablo=102, rls_policy=191, trigger=196, index=365, extension=8, anon_profiles_kolon=11, anon_businesses_kolon=6, rls_kapali=['spatial_ref_sys']). Gegenprobe nach Korrektur: schema-zaehler.js status=ok, 0 Abweichungen. Keine GoTrue-/Signup-/Live-Box-Abnahme.",
   "_hinweis_0151": "0151_seed_kostentraeger_20261207 (O-257/O-258, 07.12.2026): reine Daten-UPSERT (INSERT ... ON CONFLICT DO UPDATE) in die BESTEHENDEN public-Tabellen kostentraeger (1043 Zeilen inkl. 37/37 dfu_email & Vorab-Enddatum 2026-12-31 auf 106198626 aus AO05Q127_KE0), kostentraeger_annahmestellen (11447 Zeilen inkl. AO05Q426_KE3 AOK BW Podologie VKG 09 71-74 & EK05Q426_KE3) und kostentraeger_anschriften (1589 Zeilen); kein DELETE, kein DDL, kein storage.*/auth.*, am Ende nur lesender DO-MD5-Selbsttest (15 fachliche Spalten ohne updated_at) + Adim-2-Zukunftssperre -> Kural 6, COUNTER-NEUTRAL, bis_version ohne neue Messung auf 0151 hochgezogen; zaehler/gemessen_am unveraendert. Deterministisch erzeugt und 2x idempotent inkl. aktivem BEFORE-UPDATE-Trigger auf Postgres 16 verifiziert. SaaS: nicht angewandt (box-only; SaaS getrennt ueber tools/kostentraeger-annahmestellen-laden.mjs --write).",
-  "bis_version": "0158",
+  "bis_version": "0163",
   "gemessen_am": "2026-12-07",
   "zaehler": {
-    "public_tablo": 104,
-    "rls_policy": 194,
-    "fonksiyon": 168,
-    "trigger": 197,
-    "index": 367,
+    "public_tablo": 105,
+    "rls_policy": 195,
+    "fonksiyon": 170,
+    "trigger": 198,
+    "index": 373,
     "auth_trigger": 1,
     "storage_bucket": 6,
     "publication_uye_tablo": 1,
@@ -131,5 +131,6 @@
   "_hinweis_0139": "0139_termine_je_patient (Befund A1, 01.12.2026): +1 Funktion (termine_je_patient, SECURITY INVOKER, search_path leer, alle drei REVOKEs, EXECUTE nur authenticated). Keine Tabelle/Policy/Trigger/Index. Rechnerisch fonksiyon 156->157, sonst unveraendert. Gegenprobe in der lokalen PG17-Stub-Kette (tools/db-vollkette/vollkette-pg17.sh) 01.12.2026: fonksiyon 157, public_tablo/rls_policy/trigger/index unveraendert; extension weicht im Stub ab (Stub-bedingt). Nicht in einer Box gemessen, gemessen_am bleibt. SaaS: angewandt 01.12.2026 (Management-API, Melih-GO).",
   "_hinweis_0152": "0152_praxis_ueberschreibung (Betreiber-Verwaltung, Schritt 4, 07.12.2026): +1 Tabelle (praxis_ueberschreibung), RLS an OHNE Policy (wie nummernkreise, deshalb rls_policy unveraendert), +1 Index (PRIMARY KEY owner_id), +0 Funktion, +0 Trigger. Der Fremdschluessel auf profiles legt keinen Index an, seine RI-Trigger sind tgisinternal=true. Rechnerisch public_tablo 102->103, index 365->366; physisch in der lokalen Kette (Docker, 0000-0152) gemessen: 103/191/167/196/366. SaaS live am 07.12.2026 angewandt (Ledger 20261207175228).",
   "_hinweis_0154_0155": "0154_standort_grenze_saas + 0155_standort_saas_nur_clients (Betreiber-Verwaltung, 07.12.2026; im SaaS-Ledger als 0153_standort_grenze_saas gefuehrt): +1 Tabelle (praxura_betrieb, RLS an ohne Policy), +1 Index (PRIMARY KEY betrieb), +1 Funktion (businesses_standort_saas), +1 Trigger. Physisch in der lokalen Kette (Docker, 0000-0155) gemessen: 104/191/168/197/367. SaaS live am 07.12.2026 angewandt (Ledger 20261207195817), Marker-Zeile saas einmal von Hand gesetzt; auf einer Box bleibt die Tabelle leer.",
-  "_hinweis_0158": "0158_zertifikat_schreibrechte_inhaber (S-79, 07.12.2026): nur Policies. therapist_certificates: INSERT/DELETE nur Inhaber:in (owner_id = auth.uid(), Konto ohne owner_id), 2 Policies ersetzt (+0); terapeut_zertifikat: zertifikat_owner_all (FOR ALL) ersetzt durch select/insert/update/delete (+3). rls_policy 191->194 in der lokalen Kette (Docker, 0000-0158) gemessen, alle anderen Zaehler unveraendert. SaaS live am 07.12.2026 angewandt."
+  "_hinweis_0158": "0158_zertifikat_schreibrechte_inhaber (S-79, 07.12.2026): nur Policies. therapist_certificates: INSERT/DELETE nur Inhaber:in (owner_id = auth.uid(), Konto ohne owner_id), 2 Policies ersetzt (+0); terapeut_zertifikat: zertifikat_owner_all (FOR ALL) ersetzt durch select/insert/update/delete (+3). rls_policy 191->194 in der lokalen Kette (Docker, 0000-0158) gemessen, alle anderen Zaehler unveraendert. SaaS live am 07.12.2026 angewandt.",
+  "_hinweis_0160_0163": "0160_physio_publikation_40001_entkopplung (O-268, 0 Delta) + 0161_request_approve_pt409 (O-269, Basis 0146, 0 Delta) + 0162_cancel_booking_request_atomic (O-269, +1 Funktion) + 0163_mail_versandprotokoll (O-270, +1 Tabelle, +1 Policy, +1 Funktion, +1 Trigger, +6 Indizes). Physisch in der lokalen PG17-Vollkette (Docker, 0000-0163) am 07.12.2026 gemessen: 105/195/170/198/373. SaaS live am 07.12.2026 angewandt."
 }

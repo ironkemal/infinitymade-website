@@ -42,6 +42,7 @@ import { starteAnfragePruefung } from './anfrage-pruefung.js?v=20261206t1';
 import { starteSerieAuswahl } from './anfrage-serie.js?v=20261206t3';
 import { tageszeitAus, zeitwunschHinweis } from './serien-vorschlag.js?v=20261206t1';
 import { erstelleTerminPickerKarte, heuteBerlinIso, parseDatumIso, datumIso, formatDauer } from './termin-picker-karte.js?v=20261127tpk1';
+import { mailStatusText } from './mail-entwurf.js?v=20261207a5';
 
 /** @type {object|null} Von `initAnfrageBearbeiten` gesetzter Zugang zur Dashboard-Umgebung. */
 let ctx = null;
@@ -243,6 +244,39 @@ function fehlerZeigen(text) {
   box.scrollIntoView({ block: 'nearest' });
 }
 
+/** Meldet das Mailergebnis ehrlich und öffnet bei Bedarf den Kopierdialog (A2). */
+function meldeMailNachAktion(json, basisText, basisTyp = 'success') {
+  const { showToast } = ctx;
+  const st = json?.mail_status;
+  if (st === 'angenommen') {
+    showToast(`${basisText} — E-Mail: ${mailStatusText('angenommen')}`, basisTyp);
+    return;
+  }
+  if (st === 'nicht_gesendet') {
+    showToast(`${basisText} — E-Mail: ${mailStatusText('nicht_gesendet')}`, 'error');
+    globalThis.mailEntwurfOeffnen?.(json.mailEntwurf, globalThis, { status: 'nicht_gesendet', hinweis: json.mail_hinweis });
+    return;
+  }
+  if (st === 'unklar') {
+    showToast(`${basisText} — E-Mail: ${mailStatusText('unklar')} (bitte Postausgang prüfen)`, 'info');
+    globalThis.mailEntwurfOeffnen?.(json.mailEntwurf, globalThis, { status: 'unklar', hinweis: json.mail_hinweis });
+    return;
+  }
+  if (st === 'nicht_eingerichtet') {
+    if (globalThis.mailEntwurfOeffnen?.(json.mailEntwurf, globalThis, { status: 'nicht_eingerichtet', hinweis: json.mail_hinweis })) {
+      showToast(`${basisText} — E-Mail: ${mailStatusText('nicht_eingerichtet')} (Entwurf geöffnet)`, 'info');
+      return;
+    }
+    showToast(basisText, basisTyp);
+    return;
+  }
+  if (json?.mailEntwurf && globalThis.mailEntwurfOeffnen?.(json.mailEntwurf)) {
+    showToast(`${basisText} — Mail-Entwurf geöffnet (bitte dort senden).`, 'info');
+    return;
+  }
+  showToast(basisText, basisTyp);
+}
+
 /** Rückmeldung nach dem Anlegen — eine Serie kann teilweise durchgehen. */
 function ergebnisMelden(json) {
   const { showToast } = ctx;
@@ -251,28 +285,34 @@ function ergebnisMelden(json) {
   if (Array.isArray(json.warnungen) && json.warnungen.length) {
     showToast(`Termin angelegt — bitte beachten: ${json.warnungen.join(' · ')}`, 'info');
   }
+  let basisText = 'Termin bestätigt ✓';
+  let basisTyp = 'success';
   if (json.serie_ausdruecklich) {
     // Folgetermine kamen aus der Maske: genau melden, was angelegt wurde und was nicht.
     const angelegt = json.sessions_created || 1;
     const datumKurz = (/** @type {string} */ iso) => iso.slice(8, 10) + '.' + iso.slice(5, 7) + '.';
     if (json.folge_konflikte?.length) {
       const liste = json.folge_konflikte.map((/** @type {any} */ k) => `${datumKurz(k.date)} ${k.time} (${k.grund})`).join('; ');
-      showToast(`${angelegt} Termin(e) angelegt. Nicht angelegt: ${liste}`, 'info');
+      basisText = `${angelegt} Termin(e) angelegt. Nicht angelegt: ${liste}`;
+      basisTyp = 'info';
     } else if (angelegt < (json.sessions_total || 1)) {
-      showToast(`${angelegt} von ${json.sessions_total} Terminen angelegt — die übrigen bitte später planen.`, 'info');
+      basisText = `${angelegt} von ${json.sessions_total} Terminen angelegt — die übrigen bitte später planen.`;
+      basisTyp = 'info';
     } else {
-      showToast(angelegt > 1 ? `Alle ${angelegt} Termine der Serie wurden angelegt ✓` : 'Termin bestätigt ✓', 'success');
+      basisText = angelegt > 1 ? `Alle ${angelegt} Termine der Serie wurden angelegt ✓` : 'Termin bestätigt ✓';
     }
-    return;
+  } else if (json.sessions_total > 1) {
+    if (json.needs_manual_scheduling) {
+      basisText = `1. Termin bestätigt ✓ — ${json.sessions_total - 1} weitere Termine bitte manuell als Serie planen (Frequenz erfordert mehrere Wochentage).`;
+      basisTyp = 'info';
+    } else if (json.sessions_conflicts > 0) {
+      basisText = `${json.sessions_created} von ${json.sessions_total} Terminen angelegt — ${json.sessions_conflicts} Termin(e) waren belegt und müssen manuell geplant werden.`;
+      basisTyp = 'info';
+    } else {
+      basisText = `Alle ${json.sessions_total} Termine der Serie wurden angelegt ✓`;
+    }
   }
-  if (!(json.sessions_total > 1)) { showToast('Termin bestätigt ✓', 'success'); return; }
-  if (json.needs_manual_scheduling) {
-    showToast(`1. Termin bestätigt ✓ — ${json.sessions_total - 1} weitere Termine bitte manuell als Serie planen (Frequenz erfordert mehrere Wochentage).`, 'info');
-  } else if (json.sessions_conflicts > 0) {
-    showToast(`${json.sessions_created} von ${json.sessions_total} Terminen angelegt — ${json.sessions_conflicts} Termin(e) waren belegt und müssen manuell geplant werden.`, 'info');
-  } else {
-    showToast(`Alle ${json.sessions_total} Termine der Serie wurden angelegt ✓`, 'success');
-  }
+  meldeMailNachAktion(json, basisText, basisTyp);
 }
 
 /**
@@ -521,7 +561,7 @@ export async function oeffneAnfrageBearbeiten(req) {
             headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session?.access_token}` },
             body: JSON.stringify(koerper),
           });
-          const json = await r.json();
+          const json = await r.json().catch(() => ({}));
           if (!r.ok) {
             fehlerZeigen(json.error || 'Speichern fehlgeschlagen.');
             return;
@@ -573,7 +613,7 @@ export async function oeffneAnfrageBearbeiten(req) {
           headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session?.access_token}` },
           body: JSON.stringify(koerper),
         });
-        const json = await r.json();
+        const json = await r.json().catch(() => ({}));
         if (!r.ok) {
           // 409 = Wunschtermin inzwischen belegt. Genau dafür bleibt die Maske
           // offen: eine andere Uhrzeit eintragen und erneut bestätigen.
@@ -581,7 +621,7 @@ export async function oeffneAnfrageBearbeiten(req) {
           return false;
         }
         entferneModalBreite();
-        ergebnisMelden(json); globalThis.mailEntwurfOeffnen?.(json.mailEntwurf); // Box ohne SMTP: mailto (module/mail-entwurf.js, K2b.15)
+        ergebnisMelden(json);
         onFertig?.();
       } catch (e) {
         fehlerZeigen(e.message || 'Bestätigung fehlgeschlagen.');
@@ -616,4 +656,126 @@ export async function ladeAnfragenDaten({ auth, api, ownerId, status, fetchFn = 
     if (!Array.isArray(json.requests)) throw new Error('Anfragen konnten nicht geladen werden.');
     return json.requests;
   }
+}
+
+/**
+ * Sucht ab dem Wunschtag vorwärts nach freien Zeiten beim selben Therapeuten.
+ * Bricht ab, sobald genug zusammen ist — nicht mehr Abfragen als nötig.
+ */
+export async function sucheAlternativTermine(req, empId, maxVorschlaege = 6, maxTage = 7) {
+  const { API } = ctx;
+  const start = req?.preferred_date ? new Date(req.preferred_date + 'T12:00:00') : new Date();
+  const dauer = req?.services?.duration_minutes || 30;
+  const gefunden = [];
+
+  for (let i = 1; i <= maxTage && gefunden.length < maxVorschlaege; i++) {
+    const tag = new Date(start.getTime() + i * 86400000);
+    const datum = datumIso(tag);
+    try {
+      const r = await fetch(`${API}/booking/get-slots`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ userId: empId, date: datum, duration: dauer, serviceId: req?.service_id || null }),
+      });
+      const json = await r.json();
+      for (const s of (json.slots || [])) {
+        const zeit = (typeof s === 'string' ? s : s.time || s.start || '').substring(0, 5);
+        if (!zeit) continue;
+        gefunden.push({ date: datum, time: zeit, employee_id: empId });
+        if (gefunden.length >= maxVorschlaege) break;
+      }
+    } catch {
+      // Ein Tag ohne Antwort ist kein Grund abzubrechen — der nächste zählt.
+    }
+  }
+  return gefunden;
+}
+
+/**
+ * Ablehnen oder bis zu drei Alternativtermine anbieten (aus dashboard.js ausgelagert, A2).
+ * @param {{ requestId: string, req: any, tl: Record<string, string> }} opt
+ */
+export async function oeffneAnfrageAblehnen({ requestId, req, tl, afterRender }) {
+  const { API, showHtmlModal, showToast, getSession, getProfile, onFertig } = ctx;
+  const ownerId = getProfile()?.id;
+  const empId = req?.employee_id || ownerId;
+  const hatEmail = Boolean(req?.patients?.email);
+
+  showHtmlModal({
+    title: tl.anfragen_ablehnen,
+    confirmText: tl.anfragen_absage_senden,
+    html: `
+      <label style="display:block;font-size:13px;color:var(--text-sub);margin-bottom:6px">${tl.anfragen_decline_reason}</label>
+      <textarea id="declineReasonInput" class="form-input" style="width:100%;height:70px;resize:vertical"></textarea>
+      ${hatEmail ? `
+        <label class="anfragen-alt-toggle" style="display:flex;align-items:center;gap:8px;margin-top:16px;font-size:14px;color:var(--text-main);cursor:pointer">
+          <input type="checkbox" id="altAnbietenCb"> ${tl.anfragen_alt_anbieten}
+        </label>
+        <div id="altSlotsWrap" hidden style="margin-top:10px">
+          <p style="font-size:12px;color:var(--text-sub);margin-bottom:8px">${tl.anfragen_alt_hint}</p>
+          <div id="altSlotsList"></div>
+        </div>`
+        : `<p style="margin-top:14px;font-size:12px;color:var(--text-sub)">${tl.anfragen_alt_keine_mail}</p>`}
+    `,
+    afterRender: () => {
+      afterRender?.();
+      const cb = document.getElementById('altAnbietenCb');
+      const wrap = document.getElementById('altSlotsWrap');
+      const list = document.getElementById('altSlotsList');
+      if (!cb || !wrap || !list) return;
+      let geladen = false;
+      cb.addEventListener('change', async () => {
+        wrap.hidden = !cb.checked;
+        if (!cb.checked || geladen) return;
+        geladen = true;
+        list.innerHTML = '<div class="loading-spinner" style="margin:16px auto"></div>';
+        const slots = await sucheAlternativTermine(req, empId);
+        if (!slots.length) {
+          list.innerHTML = `<p style="font-size:13px;color:var(--text-sub)">${tl.anfragen_alt_leer}</p>`;
+          return;
+        }
+        list.innerHTML = slots.map((s, i) => {
+          const datum = new Date(s.date + 'T12:00:00').toLocaleDateString('de-DE', { weekday: 'short', day: '2-digit', month: '2-digit' });
+          return `<label style="display:flex;align-items:center;gap:8px;padding:6px 0;font-size:14px;color:var(--text-main);cursor:pointer">
+            <input type="checkbox" class="alt-slot-cb" data-idx="${i}"> ${datum} · ${s.time} Uhr
+          </label>`;
+        }).join('');
+        list.dataset.slots = JSON.stringify(slots);
+        // Höchstens drei — mehr Auswahl hilft niemandem und macht die Mail unübersichtlich.
+        list.querySelectorAll('.alt-slot-cb').forEach(box => {
+          box.addEventListener('change', () => {
+            const gewaehlt = list.querySelectorAll('.alt-slot-cb:checked').length;
+            if (gewaehlt > 3) { box.checked = false; showToast(tl.anfragen_alt_max, 'info'); }
+          });
+        });
+      });
+    },
+    onConfirm: async () => {
+      const reason = document.getElementById('declineReasonInput')?.value?.trim() || '';
+      const list = document.getElementById('altSlotsList');
+      const alleSlots = list?.dataset.slots ? JSON.parse(list.dataset.slots) : [];
+      const gewaehlt = Array.from(list?.querySelectorAll('.alt-slot-cb:checked') || [])
+        .map(box => alleSlots[Number(box.dataset.idx)]).filter(Boolean);
+
+      try {
+        const session = await getSession();
+        const token = session?.access_token;
+        const gegenangebot = gewaehlt.length > 0;
+        const r = await fetch(`${API}/booking-request/${gegenangebot ? 'offer' : 'decline'}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+          body: JSON.stringify(gegenangebot
+            ? { request_id: requestId, owner_id: ownerId, reason, alternatives: gewaehlt }
+            : { request_id: requestId, owner_id: ownerId, reason }),
+        });
+        const json = await r.json().catch(() => ({}));
+        if (!r.ok) throw new Error(json.error || 'Fehler');
+        meldeMailNachAktion(json, gegenangebot ? tl.anfragen_alt_gesendet : 'Anfrage abgelehnt', gegenangebot ? 'success' : 'info');
+        onFertig?.();
+      } catch (e) {
+        showToast(e.message || 'Fehler beim Ablehnen', 'error');
+        return false;
+      }
+    },
+  });
 }

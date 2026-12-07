@@ -105,3 +105,17 @@ export async function validatePatient(supabase, patientId, canonicalOwnerId) {
   if (!data || data.owner_id !== canonicalOwnerId) return { ok: false, status: 400, error: 'Ungültiger Patient' };
   return { ok: true, patient: data };
 }
+
+/**
+ * Sitzungszahl einer Anfrage: leer oder eine ganze Zahl von 1 bis 99 (wie im Formular
+ * und in approve_booking_request_atomic).
+ * @param {unknown} wert
+ * @returns {boolean}
+ */
+export function sitzungszahlGueltig(wert) {
+  if (wert === undefined || wert === null || wert === '' || wert === 0) return true;
+  // Text nur als ein bis zwei Ziffern: Number() würde auch '0x10' und '1e1' annehmen.
+  if (typeof wert === 'string' ? !/^\d{1,2}$/.test(wert) : typeof wert !== 'number') return false;
+  const n = Number(wert);
+  return Number.isInteger(n) && n >= 1 && n <= 99;
+}

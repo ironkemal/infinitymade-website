@@ -22,7 +22,10 @@ export function escMailHtml(s) {
  * @returns {string}
  */
 export function absenderDomain(fromWert) {
-  const s = String(fromWert || '');
+  const roh = (fromWert && typeof fromWert === 'object' && 'address' in fromWert)
+    ? /** @type {{ address?: unknown }} */ (fromWert).address
+    : fromWert;
+  const s = String(roh || '');
   const match = s.match(/@([a-zA-Z0-9.-]+\.[a-zA-Z]{2,})/);
   return match ? match[1].toLowerCase() : 'praxura.de';
 }
@@ -71,6 +74,7 @@ export function htmlZuText(html) {
  *   boxZeilen?: Array<{ label: string, wert: string }>,
  *   aktionen?: Array<{ label: string, href: string, stil?: 'primary' | 'link' }>,
  *   hinweis?: string | null,
+ *   werbefreierFuss?: boolean,
  * }} opts
  * @returns {{ html: string, text: string }}
  */
@@ -82,6 +86,7 @@ export function renderePraxuraMail({
   boxZeilen = [],
   aktionen = [],
   hinweis = '',
+  werbefreierFuss = false,
 }) {
   const praxisName = String(praxis || 'Praxura').trim() || 'Praxura';
   const saubereAbsaetze = (absaetze || []).filter((a) => a != null && String(a).trim() !== '');
@@ -120,7 +125,7 @@ export function renderePraxuraMail({
     ${aktionenHtml}
     ${hinweis ? `<p style="margin:16px 0 0;font-size:13px;line-height:1.5;color:#475467;">${escMailHtml(hinweis)}</p>` : ''}
     <hr style="border:none;border-top:1px solid #E6E9EE;margin:22px 0 14px;">
-    <p style="margin:0;font-size:12px;color:#5B6474;">${escMailHtml(praxisName)} · Gesendet über Praxura</p>
+    <p style="margin:0;font-size:12px;color:#5B6474;">${werbefreierFuss ? escMailHtml(praxisName) : `${escMailHtml(praxisName)} · Gesendet über Praxura`}</p>
   </div>
 </body>
 </html>`;
@@ -144,13 +149,13 @@ export function renderePraxuraMail({
 /**
  * Ergänzt Nodemailer-Mailoptionen um Zustellbarkeits-Defaults (text, domain-aligned messageId, Auto-Submitted).
  * @param {{
- *   from: string,
- *   to: string,
- *   replyTo?: string,
+ *   from: string | { name?: string, address: string },
+ *   to: string | { name?: string, address: string },
+ *   replyTo?: string | { name?: string, address: string },
  *   subject: string,
  *   html?: string,
  *   text?: string,
- *   autoSubmitted?: boolean,
+ *   autoSubmitted?: boolean | 'auto-generated' | 'auto-replied',
  *   headers?: Record<string, string>,
  * }} opts
  */
@@ -165,8 +170,13 @@ export function baueMailOptionen({
   headers = {},
 }) {
   const extraHeaders = { ...headers };
-  if (autoSubmitted && !extraHeaders['Auto-Submitted']) {
-    extraHeaders['Auto-Submitted'] = 'auto-generated';
+  if (autoSubmitted) {
+    if (!extraHeaders['Auto-Submitted']) {
+      extraHeaders['Auto-Submitted'] = autoSubmitted === 'auto-replied' ? 'auto-replied' : 'auto-generated';
+    }
+    if (!extraHeaders['X-Auto-Response-Suppress']) {
+      extraHeaders['X-Auto-Response-Suppress'] = 'All';
+    }
   }
   return {
     from,

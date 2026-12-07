@@ -18,7 +18,7 @@ import rateLimit from 'express-rate-limit';
 import { hatAbrechnungsRecht } from '../lib/modulrecht.js';
 import { requireAuth } from '../ai/auth.js';
 import { istKutu } from '../lib/dagitim.js';
-import { createSMTPTransport, mailKanal, transportFabrikFuer, meldeVerbindungsfehler } from '../lib/mail.js';
+import { createSMTPTransport, mailKanal, transportFabrikFuer, meldeVerbindungsfehler, mitTimeout, istUnklarerMailFehler, normalisiereMailFehlerCode, MAIL_SEND_TIMEOUT_MS_DEFAULT } from '../lib/mail.js';
 import {
   ladeSnapshot, erzeugeBerichtPdf, erzeugePasswort, berichtDateiname,
   EMPFEHLUNG_CODES, BERICHT_ARTEN,
@@ -77,7 +77,8 @@ export function pruefeEingabe(body = {}) {
   const empfehlung = String(body.empfehlung || '').slice(0, MAX_TEXT);
   const an_email = String(body.an_email || '').trim();
   if (aktion === 'mail' && an_email && !EMAIL_RE.test(an_email)) return { fehler: 'Die E-Mail-Adresse ist ungültig.' };
-  return { werte: { aktion, prescription_id, art, empfehlung_code, verlauf, empfehlung, an_email } };
+  const manuell_vermerken = body.manuell_vermerken === true;
+  return { werte: { aktion, prescription_id, art, empfehlung_code, verlauf, empfehlung, an_email, manuell_vermerken } };
 }
 
 /**
@@ -150,19 +151,60 @@ export function createDokumentMailRouter({ supabase, transportFabrik = createSMT
         return res.json({ pdf_base64: pdf.toString('base64'), dateiname });
       }
 
+      const an = werte.aktion === 'mail' ? (werte.an_email || snapshot.arzt?.email || '')
+        : werte.aktion === 'fax' ? (snapshot.arzt?.fax || '') : '';
+      const arztKurz = snapshot.arzt ? { name: snapshot.arzt.name, fax: snapshot.arzt.fax, telefon: snapshot.arzt.telefon } : null;
+
+      // Explizite Bestätigung nach manuellem Versand (Mail/Fax außerhalb Praxura):
+      // erst jetzt unveränderlichen Aktenvermerk schreiben (verschluesselt=true bei Mail bleibt erhalten).
+      if (werte.manuell_vermerken && (werte.aktion === 'mail' || werte.aktion === 'fax')) {
+        const { data: zeile, error: insErr } = await supabase.from('therapieberichte').insert({
+          owner_id: tenantId,
+          business_id: rx.business_id || null,
+          prescription_id: rx.id,
+          lead_id: rx.patient_id || null,
+          arzt_id: rx.arzt_id || null,
+          art: werte.art,
+          verlauf: werte.verlauf || null,
+          empfehlung: werte.empfehlung || null,
+          empfehlung_code: werte.empfehlung_code,
+          inhalt_snapshot: snapshot,
+          versand_weg: werte.aktion,
+          empfaenger: an || null,
+          verschluesselt: werte.aktion === 'mail',
+          versendet_am: datum.toISOString(),
+          versendet_von: userId,
+        }).select('id').single();
+        if (insErr) throw insErr;
+
+        const { error: rxErr } = await supabase.from('prescriptions')
+          .update({ bericht_status: 'erledigt' }).eq('id', rx.id).eq('owner_id', tenantId);
+        if (rxErr) console.error('[dokument/therapiebericht] bericht_status', rxErr.code || '');
+
+        return res.json({
+          bericht_id: zeile.id,
+          vermerkt: true,
+          gesendet: false,
+          mail_status: 'nicht_eingerichtet',
+          empfaenger: an || null,
+          arzt: arztKurz,
+          praxis: snapshot.praxis,
+        });
+      }
+
       const passwort = werte.aktion === 'mail' ? erzeugePasswort() : null;
       const faxDeckblatt = werte.aktion === 'fax';
       const pdf = await erzeugeBerichtPdf(inhalt, { passwort, faxDeckblatt });
-      const an = werte.aktion === 'mail' ? (werte.an_email || snapshot.arzt?.email || '')
-        : werte.aktion === 'fax' ? (snapshot.arzt?.fax || '') : '';
 
       let gesendet = false;
+      const zeitlimit = Math.max(1, Number(env?.MAIL_SEND_TIMEOUT_MS) || MAIL_SEND_TIMEOUT_MS_DEFAULT);
       const kanal = werte.aktion === 'vorschau' || werte.aktion === 'druck' ? null : await dokumentKanal(supabase, tenantId, env, kutu());
       const fabrik = transportFabrikFuer(kanal, transportFabrik);
       if (werte.aktion === 'mail' && versandMoeglich(env, kutu(), kanal)) {
         if (!an) return res.status(400).json({ error: 'Für diesen Arzt ist keine E-Mail-Adresse hinterlegt.' });
+        const tr = fabrik({ requireTLS: true, connectionTimeout: zeitlimit, greetingTimeout: zeitlimit, socketTimeout: zeitlimit });
         try {
-          await fabrik({ requireTLS: true }).sendMail({
+          await mitTimeout(Promise.resolve().then(() => tr.sendMail({
             from: kanal.from(snapshot.praxis?.name),
             ...(snapshot.praxis?.email && EMAIL_RE.test(snapshot.praxis.email) ? { replyTo: snapshot.praxis.email } : {}),
             to: an,
@@ -171,15 +213,40 @@ export function createDokumentMailRouter({ supabase, transportFabrik = createSMT
               + 'Das PDF ist passwortgeschützt; das Passwort teilen wir Ihnen telefonisch mit.\n\n'
               + `Mit freundlichen kollegialen Grüßen\n${snapshot.praxis?.name || ''}\n${snapshot.praxis?.telefon ? 'Tel. ' + snapshot.praxis.telefon : ''}`,
             attachments: [{ filename: dateiname, content: pdf, contentType: 'application/pdf' }],
-          });
+          })), zeitlimit);
           gesendet = true;
         } catch (e) {
-          console.error('[dokument/therapiebericht] Versand fehlgeschlagen', (/** @type {any} */ (e))?.code || '', (/** @type {any} */ (e))?.responseCode || '');
-          await meldeVerbindungsfehler(supabase, tenantId, kanal, /** @type {any} */ (e));
-          return res.status(502).json({ error: 'Die E-Mail konnte nicht versendet werden (Mailserver). Bitte Einstellungen prüfen oder als Fax/Druck senden.', code: 'SMTP_FEHLER' });
+          const code = normalisiereMailFehlerCode(e, 'SMTP_FEHLER');
+          console.error('[dokument/therapiebericht] Versand fehlgeschlagen', code, (/** @type {any} */ (e))?.responseCode || '');
+          await meldeVerbindungsfehler(supabase, tenantId, kanal, { code });
+          if (istUnklarerMailFehler(e)) {
+            return res.status(502).json({
+              error: 'Versand unklar — bitte zuerst im Postausgang prüfen, bevor Sie erneut senden.',
+              code: 'VERSAND_UNKLAR',
+              mail_status: 'unklar',
+              mail_fehler_code: code,
+              bericht_id: null,
+              gesendet: false,
+              passwort,
+              pdf_base64: pdf.toString('base64'),
+              dateiname,
+              empfaenger: an || null,
+              arzt: arztKurz,
+              praxis: snapshot.praxis,
+            });
+          }
+          return res.status(502).json({
+            error: 'Die E-Mail konnte nicht versendet werden (Mailserver). Bitte Einstellungen prüfen oder als Fax/Druck senden.',
+            code: 'SMTP_FEHLER',
+            mail_status: 'nicht_gesendet',
+            mail_fehler_code: code,
+          });
+        } finally {
+          try { tr?.close?.(); } catch { /* Socket bereits zu */ }
         }
       }
 
+      /** @type {ReturnType<typeof entscheideFaxVersand> | null} */
       let faxEntscheidung = null;
       if (werte.aktion === 'fax') {
         let muster = null;
@@ -204,24 +271,57 @@ export function createDokumentMailRouter({ supabase, transportFabrik = createSMT
         });
 
         if (faxEntscheidung.senden) {
+          const faxZiel = faxEntscheidung.adresse;
+          const tr = fabrik({ requireTLS: true, connectionTimeout: zeitlimit, greetingTimeout: zeitlimit, socketTimeout: zeitlimit });
           try {
-            await fabrik({ requireTLS: true }).sendMail({
+            await mitTimeout(Promise.resolve().then(() => tr.sendMail({
               from: kanal.from(snapshot.praxis?.name),
-              to: faxEntscheidung.adresse,
+              to: faxZiel,
               subject: 'Fax',
               text: 'Sehr geehrte Damen und Herren,\n\nanbei erhalten Sie ein Telefax.\n\nMit freundlichen Grüßen\n' + (snapshot.praxis?.name || ''),
               attachments: [{ filename: dateiname, content: pdf, contentType: 'application/pdf' }],
-            });
+            })), zeitlimit);
             gesendet = true;
           } catch (e) {
-            console.error('[dokument/therapiebericht] Fax-Versand fehlgeschlagen', (/** @type {any} */ (e))?.code || '', (/** @type {any} */ (e))?.responseCode || '');
-            await meldeVerbindungsfehler(supabase, tenantId, kanal, /** @type {any} */ (e));
+            const code = normalisiereMailFehlerCode(e, 'SMTP_FEHLER');
+            console.error('[dokument/therapiebericht] Fax-Versand fehlgeschlagen', code, (/** @type {any} */ (e))?.responseCode || '');
+            await meldeVerbindungsfehler(supabase, tenantId, kanal, { code });
+            if (istUnklarerMailFehler(e)) {
+              return res.status(502).json({
+                error: 'Versand unklar — bitte zuerst im Postausgang prüfen, bevor Sie das Fax erneut senden.',
+                code: 'VERSAND_UNKLAR',
+                mail_status: 'unklar',
+                mail_fehler_code: code,
+              });
+            }
             return res.status(502).json({
               error: 'Das Fax konnte nicht über den Mailserver versendet werden. Bitte Einstellungen prüfen oder das PDF drucken.',
               code: 'SMTP_FEHLER',
+              mail_status: 'nicht_gesendet',
+              mail_fehler_code: code,
             });
+          } finally {
+            try { tr?.close?.(); } catch { /* Socket bereits zu */ }
           }
         }
+      }
+
+      // A2: Bei Mail/Fax ohne echten Versand keine unveränderliche Aktenzeile schreiben
+      // und bericht_status nicht auf erledigt setzen — erst nach expliziter Bestätigung (manuell_vermerken).
+      if ((werte.aktion === 'mail' || werte.aktion === 'fax') && !gesendet) {
+        const keinEmpfaenger = werte.aktion === 'fax' && faxEntscheidung?.code === 'KEINE_FAXNUMMER';
+        return res.json({
+          bericht_id: null,
+          gesendet: false,
+          mail_status: keinEmpfaenger ? 'keine_adresse' : 'nicht_eingerichtet',
+          ...(werte.aktion === 'mail' ? { code: 'SMTP_FEHLT' } : { code: 'FAX_NICHT_GESENDET', fax_hinweis: faxEntscheidung?.code }),
+          ...(passwort ? { passwort } : {}),
+          pdf_base64: pdf.toString('base64'),
+          dateiname,
+          empfaenger: an || null,
+          arzt: arztKurz,
+          praxis: snapshot.praxis,
+        });
       }
 
       const { data: zeile, error: insErr } = await supabase.from('therapieberichte').insert({
@@ -250,13 +350,12 @@ export function createDokumentMailRouter({ supabase, transportFabrik = createSMT
       return res.json({
         bericht_id: zeile.id,
         gesendet,
-        ...(werte.aktion === 'mail' && !gesendet ? { code: 'SMTP_FEHLT' } : {}),
-        ...(werte.aktion === 'fax' && !gesendet ? { code: 'FAX_NICHT_GESENDET', fax_hinweis: faxEntscheidung?.code } : {}),
+        ...(gesendet ? { mail_status: 'angenommen' } : {}),
         ...(passwort ? { passwort } : {}),
         ...(gesendet ? {} : { pdf_base64: pdf.toString('base64'), dateiname }),
         empfaenger: an || null,
         // Für Passwort-Anruf und Fax-Deckblatt im Browser — keine Patientendaten.
-        arzt: snapshot.arzt ? { name: snapshot.arzt.name, fax: snapshot.arzt.fax, telefon: snapshot.arzt.telefon } : null,
+        arzt: arztKurz,
         praxis: snapshot.praxis,
       });
     } catch (e) {
@@ -329,33 +428,63 @@ export function createDokumentMailRouter({ supabase, transportFabrik = createSMT
         + `Mit freundlichen Grüßen\n${praxis}`;
       const kanal = await dokumentKanal(supabase, tenantId, env, kutu());
       const weg = versandWeg(env, kutu(), kanal);
+      const zeitlimit = Math.max(1, Number(env?.MAIL_SEND_TIMEOUT_MS) || MAIL_SEND_TIMEOUT_MS_DEFAULT);
+      const gmailZeitlimit = Math.max(1, Number(env?.MAIL_SEND_TIMEOUT_MS) || 20000);
       let gesendet = false;
       if (weg && an) {
         try {
           if (weg === 'smtp') {
-            await transportFabrikFuer(kanal, transportFabrik)({ requireTLS: true }).sendMail({
-              from: kanal.from(praxis),
-              ...(praxisMail && EMAIL_RE.test(praxisMail) ? { replyTo: praxisMail } : {}),
-              to: an, subject: betreff, text,
-              attachments: [{ filename: dateiname, content: pdf, contentType: 'application/pdf' }],
-            });
-            gesendet = true;
+            const tr = transportFabrikFuer(kanal, transportFabrik)({ requireTLS: true, connectionTimeout: zeitlimit, greetingTimeout: zeitlimit, socketTimeout: zeitlimit });
+            try {
+              await mitTimeout(Promise.resolve().then(() => tr.sendMail({
+                from: kanal.from(praxis),
+                ...(praxisMail && EMAIL_RE.test(praxisMail) ? { replyTo: praxisMail } : {}),
+                to: an, subject: betreff, text,
+                attachments: [{ filename: dateiname, content: pdf, contentType: 'application/pdf' }],
+              })), zeitlimit);
+              gesendet = true;
+            } finally {
+              try { tr?.close?.(); } catch { /* Socket bereits zu */ }
+            }
           } else if (gmail) {
-            await sendeUeberGmail({ supabase, ...gmail, userId: tenantId, to: an, subject: betreff, text, senderName: praxis,
-              attachments: [{ filename: dateiname, content: pdf, contentType: 'application/pdf' }] });
+            await mitTimeout(sendeUeberGmail({ supabase, ...gmail, userId: tenantId, to: an, subject: betreff, text, senderName: praxis,
+              attachments: [{ filename: dateiname, content: pdf, contentType: 'application/pdf' }] }), gmailZeitlimit);
             gesendet = true;
           }
         } catch (e) {
-          console.error('[dokument/rechnung] Versand fehlgeschlagen', (/** @type {any} */ (e))?.code || '', (/** @type {any} */ (e))?.responseCode || '');
-          await meldeVerbindungsfehler(supabase, tenantId, kanal, /** @type {any} */ (e));
-          if ((/** @type {any} */ (e))?.code === 'GMAIL_NICHT_VERBUNDEN' || (/** @type {any} */ (e))?.code === 'gmail_reauth_required') {
-            return res.status(409).json({ error: 'Gmail ist nicht verbunden. Bitte unter Einstellungen → E-Mail-Versand verbinden – oder das PDF herunterladen und selbst senden.', code: (/** @type {any} */ (e)).code, passwort, pdf_base64: pdf.toString('base64'), dateiname });
+          const code = normalisiereMailFehlerCode(e, 'VERSAND_FEHLER');
+          console.error('[dokument/rechnung] Versand fehlgeschlagen', code, (/** @type {any} */ (e))?.responseCode || '');
+          await meldeVerbindungsfehler(supabase, tenantId, kanal, { code });
+          if (code === 'GMAIL_NICHT_VERBUNDEN' || code === 'gmail_reauth_required') {
+            return res.status(409).json({
+              error: 'Gmail ist nicht verbunden. Bitte unter Einstellungen → E-Mail-Versand verbinden – oder das PDF herunterladen und selbst senden.',
+              code,
+              mail_status: 'nicht_eingerichtet',
+              passwort, pdf_base64: pdf.toString('base64'), dateiname,
+            });
           }
-          return res.status(502).json({ error: 'Die E-Mail konnte nicht versendet werden. Bitte das PDF herunterladen und selbst senden.', code: 'VERSAND_FEHLER', passwort, pdf_base64: pdf.toString('base64'), dateiname });
+          if (istUnklarerMailFehler(e)) {
+            return res.status(502).json({
+              error: 'Versand unklar — bitte zuerst im Postausgang prüfen, bevor Sie erneut senden.',
+              code: 'VERSAND_UNKLAR',
+              mail_status: 'unklar',
+              mail_fehler_code: code,
+              passwort, pdf_base64: pdf.toString('base64'), dateiname,
+            });
+          }
+          return res.status(502).json({
+            error: 'Die E-Mail konnte nicht versendet werden. Bitte das PDF herunterladen und selbst senden.',
+            code: 'VERSAND_FEHLER',
+            mail_status: 'nicht_gesendet',
+            mail_fehler_code: code,
+            passwort, pdf_base64: pdf.toString('base64'), dateiname,
+          });
         }
       }
       return res.json({
-        gesendet, weg: gesendet ? weg : null, empfaenger: gesendet ? an : null, passwort,
+        gesendet,
+        mail_status: gesendet ? 'angenommen' : (!an ? 'keine_adresse' : 'nicht_eingerichtet'),
+        weg: gesendet ? weg : null, empfaenger: gesendet ? an : null, passwort,
         ...(gesendet ? {} : { pdf_base64: pdf.toString('base64'), dateiname, code: !an ? 'KEINE_EMAIL' : 'VERSAND_NICHT_EINGERICHTET' }),
       });
     } catch (e) {

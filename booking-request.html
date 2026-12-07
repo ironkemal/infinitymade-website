@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="robots" content="noindex, nofollow" />
+  <meta name="referrer" content="no-referrer" />
   <title>Terminanfrage — Praxura</title>
   <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
   <link rel="alternate icon" type="image/png" href="/favicon.png" />
@@ -52,9 +53,13 @@
         <span class="br-result-icon" aria-hidden="true">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="m9 9 6 6"/><path d="m15 9-6 6"/></svg>
         </span>
-        <h2 class="br-result-title">Terminanfrage stornieren</h2>
-        <p class="br-result-body">Möchten Sie Ihre Terminanfrage wirklich stornieren?</p>
-        <button class="btn-primary" id="confirmCancelBtn">Ja, stornieren</button>
+        <h2 class="br-result-title">Termin stornieren</h2>
+        <p class="br-result-body" id="cancelBody">Einen Moment, Ihre Termine werden geladen…</p>
+        <div id="cancelSeriesWrap" hidden style="text-align:left;max-width:440px;margin:0 auto 1.25rem;">
+          <div id="cancelSeriesList" style="display:flex;flex-direction:column;gap:8px;"></div>
+          <button type="button" class="btn-secondary" id="cancelSelectAllBtn" hidden style="margin-top:10px;width:100%;">Alle künftigen Termine auswählen</button>
+        </div>
+        <button class="btn-primary" id="confirmCancelBtn" hidden>Ja, stornieren</button>
         <p class="br-lookup-state" id="cancelStatus" style="margin-top:1rem;"></p>
       </div>
 
@@ -702,7 +707,7 @@
 
 </div><!-- /#app -->
 
-<script type="module" src="booking-request.js?v=20261202p5"></script>
+<script type="module" src="booking-request.js?v=20261207a5"></script>
 <script type="module">
   import { getPublicClient } from './module/public-supabase.js?v=20261009k15';
   import { attachDiagnoseSearch, searchHeilmittel, heilmittelOptionsHtml } from './katalog-suche.js?v=20261001a';

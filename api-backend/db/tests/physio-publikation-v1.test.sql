@@ -65,9 +65,9 @@ INSERT INTO physio_ctx SELECT 'reserve',public.abrechnung_idempotency_reserve('1
 SELECT public.qa_physio_assert((v->>'generation')::int=1 AND (v->>'worker_granted')::boolean,'reserve generation 1') FROM physio_ctx WHERE k='reserve';
 SELECT public.qa_physio_assert((public.abrechnung_idempotency_reserve('11111111-1111-4111-8111-111111111111','synthetic-request-0001',p.v)->>'abrechnungId')=r.v->>'abrechnungId','reserve retry same header') FROM physio_ctx p,physio_ctx r WHERE p.k='payload' AND r.k='reserve';
 SELECT public.qa_physio_error(format('SELECT public.abrechnung_idempotency_reserve(%L,%L,%L::jsonb)',
- '11111111-1111-4111-8111-111111111111','synthetic-request-0001',(v||'{"extra":true}')::text),'40001','key payload conflict') FROM physio_ctx WHERE k='payload';
+ '11111111-1111-4111-8111-111111111111','synthetic-request-0001',(v||'{"extra":true}')::text),'PT409','key payload conflict') FROM physio_ctx WHERE k='payload';
 SELECT public.qa_physio_error(format('SELECT public.abrechnung_idempotency_reserve(%L,%L,%L::jsonb)',
- '22222222-2222-4222-8222-222222222222','synthetic-request-foreign',v::text),'40001','foreign owner source blocked') FROM physio_ctx WHERE k='payload';
+ '22222222-2222-4222-8222-222222222222','synthetic-request-foreign',v::text),'PT409','foreign owner source blocked') FROM physio_ctx WHERE k='payload';
 INSERT INTO physio_ctx SELECT 'second',public.abrechnung_idempotency_reserve('11111111-1111-4111-8111-111111111111','synthetic-request-0002',v) FROM physio_ctx WHERE k='payload';
 RESET ROLE;
 -- Existing permissive INSERT grants must not bypass the new line guard.
@@ -109,7 +109,7 @@ CREATE FUNCTION public.qa_physio_finalize(p_generation bigint DEFAULT 2,p_owner 
 END $$;
 GRANT EXECUTE ON FUNCTION public.qa_physio_finalize(bigint,uuid,boolean) TO service_role;
 SET LOCAL ROLE service_role;
-SELECT public.qa_physio_error('SELECT public.qa_physio_finalize(1)','40001','stale generation blocked');
+SELECT public.qa_physio_error('SELECT public.qa_physio_finalize(1)','PT409','stale generation blocked');
 SELECT public.qa_physio_error('SELECT public.qa_physio_finalize(2,''22222222-2222-4222-8222-222222222222'')','42501','foreign finalize blocked');
 SELECT public.qa_physio_error('SELECT public.qa_physio_finalize()','22023','missing readback receipt blocked');
 RESET ROLE;
@@ -127,7 +127,7 @@ RESET ROLE;
 SAVEPOINT source_change;
 UPDATE public.prescription_sessions SET done_at='2026-11-02 10:00Z' WHERE id='55555555-5555-4555-8555-555555555555';
 SET LOCAL ROLE service_role;
-SELECT public.qa_physio_error('SELECT public.qa_physio_finalize()','40001','changed persisted source blocked');
+SELECT public.qa_physio_error('SELECT public.qa_physio_finalize()','PT409','changed persisted source blocked');
 RESET ROLE;
 ROLLBACK TO source_change;
 RELEASE source_change;
@@ -151,7 +151,7 @@ INSERT INTO physio_ctx VALUES('result',public.qa_physio_finalize());
 SELECT public.qa_physio_assert(public.qa_physio_finalize()=v,'final retry returns identical committed result') FROM physio_ctx WHERE k='result';
 SELECT public.qa_physio_assert(public.abrechnung_idempotency_reserve('11111111-1111-4111-8111-111111111111','synthetic-request-0001',p.v)=r.v,'reserve after commit returns committed result') FROM physio_ctx p,physio_ctx r WHERE p.k='payload' AND r.k='result';
 -- Second prepared order shares the same session but cannot publish after the first.
-SELECT public.qa_physio_error('SELECT public.qa_physio_finalize(1,''11111111-1111-4111-8111-111111111111'',true)','40001','second order cannot claim already billed session');
+SELECT public.qa_physio_error('SELECT public.qa_physio_finalize(1,''11111111-1111-4111-8111-111111111111'',true)','PT409','second order cannot claim already billed session');
 RESET ROLE;
 SELECT public.qa_physio_assert((SELECT count(*) FROM public.prescription_session_abrechnungsanspruch)=1,'exactly one permanent session claim');
 SELECT public.qa_physio_assert((SELECT count(*) FROM public.abrechnung_zeile)=1,'exactly one frozen line');
@@ -204,13 +204,13 @@ SET LOCAL ROLE service_role;
 SELECT public.qa_physio_error('SELECT public.qa_physio_abort(1,''11111111-1111-4111-8111-111111111111'',''synthetic-request-0002'',''freitext mit name'')','22023','abort reason must be PHI-free code');
 SELECT public.qa_physio_error('SELECT public.qa_physio_abort(0)','22023','abort generation must be positive');
 SELECT public.qa_physio_error('SELECT public.qa_physio_abort(1,''22222222-2222-4222-8222-222222222222'')','42501','foreign owner cannot abort');
-SELECT public.qa_physio_error('SELECT public.qa_physio_abort(1,''11111111-1111-4111-8111-111111111111'',''synthetic-request-0001'')','40001','abort key must match header');
+SELECT public.qa_physio_error('SELECT public.qa_physio_abort(1,''11111111-1111-4111-8111-111111111111'',''synthetic-request-0001'')','PT409','abort key must match header');
 SELECT public.qa_physio_error('SELECT public.qa_physio_abort(2,''11111111-1111-4111-8111-111111111111'',''synthetic-request-0001'',''SYNTHETIC_X'',''takeover'')','55000','published header cannot be aborted');
 RESET ROLE;
 -- Simulated takeover: a successor worker now owns generation 2 (fixture-only direct write).
 UPDATE public.abrechnung SET publication_generation=2 WHERE id=(SELECT (v->>'abrechnungId')::uuid FROM physio_ctx WHERE k='second');
 SET LOCAL ROLE service_role;
-SELECT public.qa_physio_error('SELECT public.qa_physio_abort(1)','40001','stale generation cannot abort successor');
+SELECT public.qa_physio_error('SELECT public.qa_physio_abort(1)','PT409','stale generation cannot abort successor');
 INSERT INTO physio_ctx VALUES('abort',public.qa_physio_abort(2));
 SELECT public.qa_physio_assert(v->>'state'='aborted' AND (v->>'wiederholt')::boolean=false AND (v->>'generation')::int=2
  AND (v->>'worker_granted')::boolean=false,'owning generation aborts after lease expiry') FROM physio_ctx WHERE k='abort';
@@ -221,7 +221,7 @@ SELECT public.qa_physio_error(format('SELECT public.artefakt_reserve(%L,%L::uuid
  '11111111-1111-4111-8111-111111111111/'||(v->>'abrechnungId')||'/physio-v1/2/dta',repeat('e',64)),'P0001','aborted header accepts no new upload') FROM physio_ctx WHERE k='second';
 SELECT public.qa_physio_error(format('SELECT public.abrechnung_physio_finalize(%L,%L,%L,%L,%L,2,%L,%L::jsonb,%L::jsonb)','11111111-1111-4111-8111-111111111111',h.id,h.publication_key,
  h.publication_payload_sha256,h.publication_input_sha256,h.updated_at::text,(SELECT v FROM physio_ctx WHERE k='package')::text,(SELECT v FROM physio_ctx WHERE k='manifest')::text),
- '40001','aborted header cannot finalize') FROM public.abrechnung h WHERE h.id=(SELECT (v->>'abrechnungId')::uuid FROM physio_ctx WHERE k='second');
+ 'PT409','aborted header cannot finalize') FROM public.abrechnung h WHERE h.id=(SELECT (v->>'abrechnungId')::uuid FROM physio_ctx WHERE k='second');
 SELECT public.qa_physio_error_any(format('UPDATE public.abrechnung SET status=''erstellt'' WHERE id=%L',v->>'abrechnungId'),ARRAY['P0001','42501'],'service role cannot rewrite aborted header directly (terminal in chain, no grant in fixture)') FROM physio_ctx WHERE k='second';
 RESET ROLE;
 SELECT public.qa_physio_error(format('UPDATE public.abrechnung SET status=''erstellt'' WHERE id=%L',v->>'abrechnungId'),'P0001','aborted header terminal even for table owner') FROM physio_ctx WHERE k='second';
@@ -243,7 +243,7 @@ SELECT public.qa_physio_assert(public.qa_physio_finalize()=v,'master data edit a
 ROLLBACK TO masterdata_after_publish;
 RELEASE masterdata_after_publish;
 SELECT public.qa_physio_error('INSERT INTO public.prescription_sessions(prescription_id,session_number) VALUES(''99999999-9999-4999-8999-999999999999'',1)','23503','unknown Rx owner cannot bypass source guard');
-SELECT public.qa_physio_error('UPDATE public.kostentraeger SET name=''SYNTHETIC MIXED'' WHERE ik=''100000001''','40001','tenant then catalog mixed write transaction rejected');
+SELECT public.qa_physio_error('UPDATE public.kostentraeger SET name=''SYNTHETIC MIXED'' WHERE ik=''100000001''','PT409','tenant then catalog mixed write transaction rejected');
 SAVEPOINT owner_transfer;
 DO $$ DECLARE before_a bigint;before_b bigint;BEGIN
  SELECT physio_source_revision INTO before_a FROM public.profiles WHERE id='11111111-1111-4111-8111-111111111111';

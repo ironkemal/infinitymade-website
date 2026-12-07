@@ -3,20 +3,20 @@
 -- PURPOSE: Catalog definitions for enums, domains, composites, sequences, tables, constraints, and views.
 --
 -- ENVIRONMENT:        saas
--- LAST MIGRATION:     20261207212812 0158_zertifikat_schreibrechte_inhaber
--- EXPORTED AT:        2026-12-07T21:29:27.000Z
+-- LAST MIGRATION:     20261207224504 0163_mail_versandprotokoll
+-- EXPORTED AT:        2026-12-07T21:46:08.883Z
 -- ERZEUGT AM:         2026-12-07
 -- POSTGRESQL VERSION: 17.6
 --
 -- COUNTS SUMMARY (SCOPE: schema-zaehler.js):
---   public_tables:       115
---   table_columns:       1641
+--   public_tables:       116
+--   table_columns:       1658
 --   view_columns:        37
 --   matview_columns:     0
---   rls_policies:        203
---   functions:           183
---   triggers:            206
---   indexes:             391
+--   rls_policies:        205
+--   functions:           187
+--   triggers:            207
+--   indexes:             397
 --   auth_triggers:       1
 --   publication_tables:  2
 --   extensions:          9
@@ -2520,6 +2520,70 @@ ALTER TABLE ONLY public.mahnungen
 ALTER TABLE ONLY public.mahnungen
   ADD CONSTRAINT mahnungen_status_check CHECK (status = ANY (ARRAY['offen'::text, 'bezahlt'::text, 'abgeschrieben'::text]));
 
+CREATE TABLE public.mail_versandprotokoll (
+  id uuid DEFAULT gen_random_uuid() NOT NULL,
+  owner_id uuid NOT NULL,
+  created_by uuid,
+  art text NOT NULL,
+  bezug_typ text,
+  bezug_id uuid,
+  idempotenz_schluessel text NOT NULL,
+  inhalt_hmac text,
+  empfaenger_hmac text,
+  pruefwert_bis timestamp with time zone NOT NULL,
+  kanal text NOT NULL,
+  status text NOT NULL,
+  fehler_code text,
+  created_at timestamp with time zone DEFAULT now() NOT NULL,
+  updated_at timestamp with time zone DEFAULT now() NOT NULL,
+  abgeschlossen_at timestamp with time zone
+);
+--   FK created_by -> profiles(id)
+--   FK owner_id -> profiles(id)
+ALTER TABLE ONLY public.mail_versandprotokoll OWNER TO postgres;
+
+ALTER TABLE ONLY public.mail_versandprotokoll
+  ADD CONSTRAINT mail_versandprotokoll_art_check CHECK (art = ANY (ARRAY['frei'::text, 'anfrage_bestaetigt'::text, 'anfrage_abgelehnt'::text, 'anfrage_angebot'::text, 'anfrage_nachricht'::text, 'system_praxis_hinweis'::text, 'system_patient_bestaetigung'::text, 'system_eingangsbestaetigung'::text]));
+
+ALTER TABLE ONLY public.mail_versandprotokoll
+  ADD CONSTRAINT mail_versandprotokoll_bezug_paar CHECK ((bezug_typ IS NULL) = (bezug_id IS NULL));
+
+ALTER TABLE ONLY public.mail_versandprotokoll
+  ADD CONSTRAINT mail_versandprotokoll_bezug_typ_check CHECK (bezug_typ IS NULL OR (bezug_typ = ANY (ARRAY['booking_request'::text, 'booking'::text, 'lead'::text, 'invoice'::text, 'therapiebericht'::text])));
+
+ALTER TABLE ONLY public.mail_versandprotokoll
+  ADD CONSTRAINT mail_versandprotokoll_created_by_fkey FOREIGN KEY (created_by) REFERENCES profiles(id) ON DELETE SET NULL;
+
+ALTER TABLE ONLY public.mail_versandprotokoll
+  ADD CONSTRAINT mail_versandprotokoll_empfaenger_hmac_check CHECK (empfaenger_hmac IS NULL OR empfaenger_hmac ~ '^[0-9a-f]{64}$'::text);
+
+ALTER TABLE ONLY public.mail_versandprotokoll
+  ADD CONSTRAINT mail_versandprotokoll_fehler_code_check CHECK (fehler_code IS NULL OR fehler_code ~ '^[A-Za-z0-9_]{1,64}$'::text);
+
+ALTER TABLE ONLY public.mail_versandprotokoll
+  ADD CONSTRAINT mail_versandprotokoll_idempotenz_schluessel_check CHECK (idempotenz_schluessel ~ '^[A-Za-z0-9:._-]{8,128}$'::text);
+
+ALTER TABLE ONLY public.mail_versandprotokoll
+  ADD CONSTRAINT mail_versandprotokoll_in_arbeit_hmac CHECK (status <> 'in_arbeit'::text OR inhalt_hmac IS NOT NULL AND empfaenger_hmac IS NOT NULL);
+
+ALTER TABLE ONLY public.mail_versandprotokoll
+  ADD CONSTRAINT mail_versandprotokoll_inhalt_hmac_check CHECK (inhalt_hmac IS NULL OR inhalt_hmac ~ '^[0-9a-f]{64}$'::text);
+
+ALTER TABLE ONLY public.mail_versandprotokoll
+  ADD CONSTRAINT mail_versandprotokoll_kanal_check CHECK (kanal = ANY (ARRAY['smtp'::text, 'gmail'::text]));
+
+ALTER TABLE ONLY public.mail_versandprotokoll
+  ADD CONSTRAINT mail_versandprotokoll_owner_id_fkey FOREIGN KEY (owner_id) REFERENCES profiles(id) ON DELETE CASCADE;
+
+ALTER TABLE ONLY public.mail_versandprotokoll
+  ADD CONSTRAINT mail_versandprotokoll_owner_idempotenz_key UNIQUE (owner_id, idempotenz_schluessel);
+
+ALTER TABLE ONLY public.mail_versandprotokoll
+  ADD CONSTRAINT mail_versandprotokoll_pkey PRIMARY KEY (id);
+
+ALTER TABLE ONLY public.mail_versandprotokoll
+  ADD CONSTRAINT mail_versandprotokoll_status_check CHECK (status = ANY (ARRAY['in_arbeit'::text, 'angenommen'::text, 'abgelehnt'::text, 'unklar'::text]));
+
 CREATE TABLE public.messreihen (
   id uuid DEFAULT gen_random_uuid() NOT NULL,
   owner_id uuid NOT NULL,
@@ -3133,7 +3197,8 @@ CREATE TABLE public.praxis_mailversand (
   letzter_test_at timestamp with time zone,
   letzter_test_ok boolean,
   letzter_fehler_code text,
-  updated_at timestamp with time zone DEFAULT now() NOT NULL
+  updated_at timestamp with time zone DEFAULT now() NOT NULL,
+  eingangsbestaetigung_aktiv boolean DEFAULT false NOT NULL
 );
 --   FK owner_id -> profiles(id)
 ALTER TABLE ONLY public.praxis_mailversand OWNER TO postgres;

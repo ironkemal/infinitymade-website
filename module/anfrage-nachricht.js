@@ -9,7 +9,8 @@
  */
 'use strict';
 
-import { zeitwunschAus } from './anfrage-bearbeiten.js?v=20261206t3';
+import { zeitwunschAus } from './anfrage-bearbeiten.js?v=20261207a5';
+import { mailStatusText } from './mail-entwurf.js?v=20261207a5';
 import { requestKiTask, createKiSourceGuard } from './ki-client.js?v=20261207k2';
 import { zeigeKiRueckfrageDialog } from './ki-rueckfrage.js?v=20261207k2';
 import { bereinigeKiNachricht, baueMailVorschau } from './ki-text.js?v=20261206k1';
@@ -318,12 +319,25 @@ export function oeffneAnfrageNachricht({
           headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
           body: JSON.stringify({ request_id: requestId, owner_id: ownerId, text }),
         });
-        const json = await r.json();
-        if (!r.ok) throw new Error(json.error || 'Fehler');
-        if (globalThis.mailEntwurfOeffnen?.(json.mailEntwurf)) {
-          showToast('Mail-Entwurf im Mailprogramm geöffnet — bitte dort senden. Direkt versenden: Einstellungen → E-Mail-Versand.', 'info');
+        const json = await r.json().catch(() => ({}));
+        if (!r.ok) {
+          if (json?.mailEntwurf && globalThis.mailEntwurfOeffnen?.(json.mailEntwurf, globalThis, {
+            status: json.mail_status || (r.status === 503 ? 'nicht_eingerichtet' : 'nicht_gesendet'),
+            hinweis: json.mail_hinweis || json.error,
+          })) {
+            const label = mailStatusText(json.mail_status) || 'Nicht gesendet';
+            showToast(`E-Mail: ${label}${json.mail_status === 'unklar' ? ' — bitte zuerst im Postausgang prüfen' : ''}`, json.mail_status === 'unklar' ? 'info' : 'error');
+            return;
+          }
+          throw new Error(json.error || 'Fehler');
+        }
+        if (json?.mailEntwurf && globalThis.mailEntwurfOeffnen?.(json.mailEntwurf, globalThis, {
+          status: json.mail_status || 'nicht_eingerichtet',
+          hinweis: json.mail_hinweis,
+        })) {
+          showToast('E-Mail nicht eingerichtet — Entwurf geöffnet. Direkt versenden: Einstellungen → E-Mail-Versand.', 'info');
         } else {
-          showToast(tl.anfragen_nachricht_ok, 'success');
+          showToast(json?.mail_status === 'angenommen' ? `Nachricht — ${mailStatusText('angenommen')} ✓` : tl.anfragen_nachricht_ok, 'success');
         }
       } catch (e) {
         showToast(e.message || 'Fehler beim Senden', 'error');

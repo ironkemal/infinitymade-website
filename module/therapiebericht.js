@@ -21,7 +21,7 @@
  * die Tabelle `therapieberichte` (Migration 0087) ist für den Browser nur lesbar.
  */
 import { API_BASE } from '../supabase-config.js';
-import { mailtoLink } from './mail-entwurf.js?v=20261206m2';
+import { mailtoLink } from './mail-entwurf.js?v=20261207a5';
 import { einrichtenLinkHtml } from './mailversand.js?v=20261109';
 import { druckeFaxDeckblatt } from './fax-deckblatt.js?v=20261031a';
 
@@ -77,7 +77,7 @@ async function api(supabase, pfad, { method = 'GET', body } = {}) {
     ...(body ? { body: JSON.stringify(body) } : {}),
   });
   const json = await res.json().catch(() => ({}));
-  if (!res.ok) { const e = new Error(json.error || `Fehler ${res.status}`); e.code = json.code; throw e; }
+  if (!res.ok) { const e = new Error(json.error || `Fehler ${res.status}`); e.code = json.code; e.daten = json; throw e; }
   return json;
 }
 
@@ -214,51 +214,65 @@ export async function oeffneBerichtDialog({ supabase, rxId, arztId = null, nachh
     const knoepfe = ov.querySelectorAll('[data-tb-aktion]');
     knoepfe.forEach(k => { k.disabled = true; });
     try {
+      const anfrageDaten = {
+        aktion, prescription_id: rxId,
+        art: ov.querySelector('[data-tb-art]').value,
+        empfehlung_code: code,
+        verlauf: ov.querySelector('[data-tb-verlauf]').value,
+        empfehlung: ov.querySelector('[data-tb-empf]').value,
+        an_email: ov.querySelector('[data-tb-mail]').value.trim(),
+      };
       const r = await api(supabase, '/dokument/therapiebericht', {
         method: 'POST',
-        body: {
-          aktion, prescription_id: rxId,
-          art: ov.querySelector('[data-tb-art]').value,
-          empfehlung_code: code,
-          verlauf: ov.querySelector('[data-tb-verlauf]').value,
-          empfehlung: ov.querySelector('[data-tb-empf]').value,
-          an_email: ov.querySelector('[data-tb-mail]').value.trim(),
-        },
+        body: anfrageDaten,
       });
       if (r.pdf_base64 && fenster) fenster.location.href = pdfBlobUrl(r.pdf_base64);
       if (aktion === 'fax' && r.gesendet && fenster) fenster.close();
       if (aktion === 'vorschau') { knoepfe.forEach(k => { k.disabled = false; }); return; }
-      zeigeErgebnis(ov, r, aktion, supabase);
-      if (typeof nachher === 'function') nachher();
+      zeigeErgebnis(ov, r, aktion, supabase, { anfrageDaten, nachher });
+      if (r.bericht_id && typeof nachher === 'function') nachher();
     } catch (err) {
       if (fenster) fenster.close();
+      if (aktion === 'mail' && err?.code === 'VERSAND_UNKLAR' && err?.daten?.passwort) {
+        zeigeErgebnis(ov, err.daten, aktion, supabase, { anfrageDaten, nachher });
+        return;
+      }
       fehler(err.message);
       knoepfe.forEach(k => { k.disabled = false; });
     }
   };
 }
 
-function zeigeErgebnis(ov, r, aktion, supabase) {
+function zeigeErgebnis(ov, r, aktion, supabase, { anfrageDaten = null, nachher = null } = {}) {
   const body = ov.querySelector('[data-tb-body]');
   const fuss = ov.querySelector('[data-tb-fuss]');
   const tel = r.arzt?.telefon ? `<a href="tel:${esc(r.arzt.telefon.replace(/[^\d+]/g, ''))}" class="btn btn-secondary btn-sm">Arzt anrufen: ${esc(r.arzt.telefon)}</a>` : '';
+  let berichtId = r.bericht_id || null;
 
   if (aktion === 'mail') {
     const selbst = !r.gesendet;
+    const istUnklar = r.code === 'VERSAND_UNKLAR' || r.mail_status === 'unklar';
+    const nochNichtVermerkt = selbst && !berichtId;
     body.innerHTML = `
-      <p style="margin:0 0 8px;">${selbst
-        ? 'Das verschlüsselte PDF wurde heruntergeladen. Bitte im Mailprogramm an den Arzt anhängen.'
-        : `Bericht an <strong>${esc(r.empfaenger || '')}</strong> gesendet.`}</p>
+      <p data-tb-kopf style="margin:0 0 8px;">${selbst
+        ? (istUnklar
+          ? '<strong>Versand unklar</strong> — bitte prüfen Sie zuerst Ihren Postausgang, bevor Sie erneut senden. Das einmalige PDF-Passwort sehen Sie unten; der Bericht wurde noch <strong>nicht</strong> als versendet in der Akte vermerkt.'
+          : nochNichtVermerkt
+            ? '<strong>Nicht eingerichtet</strong> — das verschlüsselte PDF wurde heruntergeladen. Der Bericht wurde noch <strong>nicht</strong> als versendet in der Akte vermerkt. Bitte im Mailprogramm an den Arzt anhängen und anschließend hier bestätigen.'
+            : 'Das verschlüsselte PDF wurde heruntergeladen. Bitte im Mailprogramm an den Arzt anhängen.')
+        : `Bericht an <strong>${esc(r.empfaenger || '')}</strong> — <strong>Vom Mailserver angenommen</strong>.`}</p>
       <p style="margin:0 0 4px;font-size:12px;color:var(--text-muted);">Passwort — bitte telefonisch durchgeben, nicht per Mail. Es wird nicht gespeichert.</p>
       <div style="font:600 28px/1.3 ui-monospace,Consolas,monospace;letter-spacing:.12em;padding:10px 14px;border:2px dashed var(--border);border-radius:8px;margin-bottom:12px;user-select:all;">${esc(r.passwort || '')}</div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
         ${tel}
         ${selbst ? '<button type="button" class="btn btn-secondary btn-sm" data-tb-entwurf>Mail-Entwurf öffnen</button>' : ''}
-        <label style="font-size:13px;display:flex;gap:6px;align-items:center;"><input type="checkbox" data-tb-telok> Passwort telefonisch übermittelt</label>
+        ${nochNichtVermerkt ? `<button type="button" class="btn btn-primary btn-sm" data-tb-vermerken>${istUnklar ? 'Versand im Postausgang bestätigt — in Akte vermerken' : 'Selbst versendet — in Akte vermerken'}</button>` : ''}
+        <label style="font-size:13px;display:flex;gap:6px;align-items:center;"><input type="checkbox" data-tb-telok${nochNichtVermerkt ? ' disabled title="Erst nach dem Vermerken in der Akte möglich"' : ''}> Passwort telefonisch übermittelt</label>
       </div>
+      <p data-tb-vermerk-status style="margin:8px 0 0;font-size:12px;color:var(--text-muted);" hidden></p>
       ${r.code === 'SMTP_FEHLT' ? `<p style="margin:10px 0 0;font-size:13px;">Kein Postfach verbunden — ${einrichtenLinkHtml()}</p>` : ''}`;
     body.querySelector('[data-mailversand-link]')?.addEventListener('click', () => ov.remove());
-    if (selbst && r.pdf_base64) {
+    if (selbst && !istUnklar && r.pdf_base64) {
       const a = document.createElement('a');
       a.href = pdfBlobUrl(r.pdf_base64); a.download = r.dateiname || 'Therapiebericht.pdf';
       document.body.appendChild(a); a.click(); a.remove();
@@ -266,19 +280,45 @@ function zeigeErgebnis(ov, r, aktion, supabase) {
     body.querySelector('[data-tb-entwurf]')?.addEventListener('click', () => {
       globalThis.location.href = mailtoLink({ to: r.empfaenger || '', subject: 'Therapiebericht', text: entwurfText(r.praxis) });
     });
-    body.querySelector('[data-tb-telok]').addEventListener('change', async (e) => {
-      if (!e.target.checked) return;
+    const kopfEl = body.querySelector('[data-tb-kopf]');
+    const telCb = body.querySelector('[data-tb-telok]');
+    const vermerkBtn = body.querySelector('[data-tb-vermerken]');
+    const vermerkInfo = body.querySelector('[data-tb-vermerk-status]');
+    vermerkBtn?.addEventListener('click', async () => {
+      if (!anfrageDaten) return;
+      vermerkBtn.disabled = true;
+      vermerkBtn.textContent = 'Wird vermerkt…';
+      try {
+        const res = await api(supabase, '/dokument/therapiebericht', {
+          method: 'POST',
+          body: { ...anfrageDaten, manuell_vermerken: true },
+        });
+        berichtId = res.bericht_id;
+        vermerkBtn.remove();
+        if (kopfEl) kopfEl.innerHTML = 'Bericht in der Akte als manuell versendet vermerkt ✓';
+        if (telCb) { telCb.disabled = false; telCb.title = ''; }
+        if (vermerkInfo) { vermerkInfo.textContent = 'Sie können jetzt auch die telefonische Passwort-Übermittlung vermerken.'; vermerkInfo.hidden = false; }
+        if (typeof nachher === 'function') nachher();
+      } catch (err) {
+        vermerkBtn.disabled = false;
+        vermerkBtn.textContent = istUnklar ? 'Versand im Postausgang bestätigt — in Akte vermerken' : 'Selbst versendet — in Akte vermerken';
+        alert(err.message);
+      }
+    });
+    telCb.addEventListener('change', async (e) => {
+      if (!e.target.checked || !berichtId) return;
       e.target.disabled = true;
-      try { await api(supabase, `/dokument/therapiebericht/${encodeURIComponent(r.bericht_id)}/passwort-telefonisch`, { method: 'POST', body: {} }); }
+      try { await api(supabase, `/dokument/therapiebericht/${encodeURIComponent(berichtId)}/passwort-telefonisch`, { method: 'POST', body: {} }); }
       catch (err) { e.target.checked = false; e.target.disabled = false; alert(err.message); }
     });
   } else if (aktion === 'fax') {
     if (r.gesendet) {
       body.innerHTML = `
         <p style="margin:0 0 8px;">Bericht erstellt und in der Akte vermerkt.</p>
-        <p style="margin:0 0 8px;font-size:13px;">Das Fax wurde über Ihren Mail-Server an Ihren Fax-Dienst übergeben (Empfang bitte prüfen).</p>
+        <p style="margin:0 0 8px;font-size:13px;">Vom Mailserver an Ihren Fax-Dienst übergeben (Empfang bitte prüfen).</p>
         ${r.empfaenger ? `<p style="margin:0 0 8px;font-size:12px;color:var(--text-muted);">Empfänger: <strong>${esc(r.empfaenger)}</strong></p>` : ''}`;
     } else {
+      const nochNichtVermerkt = !berichtId;
       const hinweise = {
         SAAS: 'In der Cloud-Version versendet Praxura keine Faxe. Drucken Sie das PDF und faxen Sie es mit Ihrem Gerät.',
         KEIN_SMTP: 'Kein Postfach verbunden. Drucken Sie das PDF und faxen Sie es mit Ihrem Gerät oder verbinden Sie unter Einstellungen → E-Mail-Versand ein Postfach.',
@@ -286,13 +326,43 @@ function zeigeErgebnis(ov, r, aktion, supabase) {
         KEINE_FAXNUMMER: 'Beim Arzt ist keine Faxnummer hinterlegt.',
       };
       const hinweis = hinweise[r.fax_hinweis] || 'Das Fax konnte nicht automatisch versendet werden.';
+      const faxKopfLabel = r.mail_status === 'keine_adresse' ? 'Keine Faxnummer hinterlegt' : 'Nicht eingerichtet';
       body.innerHTML = `
-        <p style="margin:0 0 8px;">Bericht erstellt und in der Akte vermerkt. Das PDF ist in einem neuen Fenster geöffnet — dort drucken.</p>
+        <p data-tb-kopf style="margin:0 0 8px;">${nochNichtVermerkt
+          ? `<strong>${faxKopfLabel}</strong> — das PDF ist in einem neuen Fenster geöffnet. Der Bericht wurde noch <strong>nicht</strong> als versendet in der Akte vermerkt.`
+          : 'Bericht erstellt und in der Akte vermerkt. Das PDF ist in einem neuen Fenster geöffnet — dort drucken.'}</p>
         <p style="margin:0 0 8px;font-size:13px;color:var(--text-muted);">${esc(hinweis)}</p>
         ${r.empfaenger ? `<p style="margin:0 0 8px;font-size:13px;">Fax an: <strong>${esc(r.empfaenger)}</strong></p>` : ''}
-        <button type="button" class="btn btn-secondary btn-sm" data-tb-deckblatt>Fax-Deckblatt drucken</button>`;
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+          <button type="button" class="btn btn-secondary btn-sm" data-tb-deckblatt>Fax-Deckblatt drucken</button>
+          ${nochNichtVermerkt ? '<button type="button" class="btn btn-primary btn-sm" data-tb-vermerken>Selbst gefaxt — in Akte vermerken</button>' : ''}
+        </div>
+        <p data-tb-vermerk-status style="margin:8px 0 0;font-size:12px;color:var(--text-muted);" hidden></p>`;
       body.querySelector('[data-tb-deckblatt]')?.addEventListener('click', () => {
         druckeFaxDeckblatt({ praxis: r.praxis || {}, empfaenger: { name: r.arzt?.name || '', fax: r.arzt?.fax || '', telefon: r.arzt?.telefon || '' }, betreff: 'Therapiebericht' });
+      });
+      const kopfEl = body.querySelector('[data-tb-kopf]');
+      const vermerkBtn = body.querySelector('[data-tb-vermerken]');
+      const vermerkInfo = body.querySelector('[data-tb-vermerk-status]');
+      vermerkBtn?.addEventListener('click', async () => {
+        if (!anfrageDaten) return;
+        vermerkBtn.disabled = true;
+        vermerkBtn.textContent = 'Wird vermerkt…';
+        try {
+          const res = await api(supabase, '/dokument/therapiebericht', {
+            method: 'POST',
+            body: { ...anfrageDaten, manuell_vermerken: true },
+          });
+          berichtId = res.bericht_id;
+          vermerkBtn.remove();
+          if (kopfEl) kopfEl.innerHTML = 'Bericht in der Akte als manuell gefaxt vermerkt ✓';
+          if (vermerkInfo) { vermerkInfo.textContent = ''; vermerkInfo.hidden = true; }
+          if (typeof nachher === 'function') nachher();
+        } catch (err) {
+          vermerkBtn.disabled = false;
+          vermerkBtn.textContent = 'Selbst gefaxt — in Akte vermerken';
+          alert(err.message);
+        }
       });
     }
   } else {
