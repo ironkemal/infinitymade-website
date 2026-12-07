@@ -17,14 +17,18 @@ test('praxen ist in Rollen, Titeln, Gruppe, Modulliste, Navigation und View eing
   for (const sprache of ['Praxen', 'Pratikler', 'Practices']) assert.ok(lies('ops/i18n-ext.js').includes(`'nav.praxen': '${sprache}'`));
 });
 
-test('praxen.js ruft nur GET-Endpunkte und schreibt nichts', () => {
-  assert.doesNotMatch(praxen, /method:\s*['"](POST|PUT|PATCH|DELETE)/);
+test('praxen.js schreibt nur über /plan und nur als founder', () => {
+  assert.doesNotMatch(praxen, /method:\s*['"](PUT|PATCH|DELETE)/);
+  assert.equal((praxen.match(/method:\s*'POST'/g) || []).length, 1);
+  assert.match(praxen, /\/plan`, \{ method: 'POST'/);
+  assert.match(praxen, /myRole\(\) === 'founder'/);
+  assert.match(praxen, /myRole\(\) !== 'founder'\) return/);
   assert.match(praxen, /\/api\/cockpit\/praxen/);
 });
 
 test('Cache-Version: app.js importiert i18n-ext und praxen mit gleicher, neuer Version', () => {
   assert.match(app, /i18n-ext\.js\?v=20261207b/);
-  assert.match(app, /praxen\.js\?v=20261207b/);
+  assert.match(app, /praxen\.js\?v=20261207c/);
 });
 
 test('admin: praxis_detail nur lesend, protokolliert zuerst, ohne Rohwerte sensibler Spalten', () => {

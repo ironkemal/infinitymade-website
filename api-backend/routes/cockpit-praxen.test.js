@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import express from 'express';
 import http from 'node:http';
-import { createCockpitPraxenRouter, OWNER_SPALTEN, baueEinrichtung, fachbereichVon } from './cockpit-praxen.js';
+import { createCockpitPraxenRouter, OWNER_SPALTEN, baueEinrichtung, fachbereichVon, pruefePaketEingabe } from './cockpit-praxen.js';
 
 const OWNER = '11111111-1111-4111-8111-111111111111';
 const GEHEIM = 'DE89370400440532013000-GEHEIM';
@@ -21,17 +21,20 @@ function owner(extra = {}) {
   };
 }
 
-function makeSupabase({ owners = [owner()], employees = [], businesses = [], logFehler = false } = {}) {
+function makeSupabase({ owners = [owner()], employees = [], businesses = [], logFehler = false, updFehler = false } = {}) {
   const log = [];
   const selects = [];
+  const updates = [];
   return {
-    log, selects,
+    log, selects, updates,
     from(table) {
       const f = {};
       let ins = null;
+      let upd = null;
       const b = {
         select(cols) { selects.push({ table, cols }); return b; },
         insert(row) { ins = row; return b; },
+        update(p) { upd = p; return b; },
         eq(c, v) { f[c] = v; return b; },
         in(c, v) { f[c] = v; return b; },
         order() { return b; },
@@ -43,6 +46,7 @@ function makeSupabase({ owners = [owner()], employees = [], businesses = [], log
         then(res, rej) { return run().then(res, rej); },
       };
       async function run() {
+        if (upd) { if (updFehler) return { error: { code: 'U' } }; updates.push({ table, patch: upd, filter: { ...f } }); return { error: null }; }
         if (ins) {
           if (logFehler) return { error: { code: 'X' } };
           log.push({ table, ...ins });
@@ -58,18 +62,28 @@ function makeSupabase({ owners = [owner()], employees = [], businesses = [], log
   };
 }
 
-async function call(supabase, path, rolle = 'support') {
-  let erlaubt = null;
+async function call(supabase, path, rolle = 'support', { method = 'GET', body } = {}) {
+  const erlaubt = [];
   const app = express();
   app.use('/praxen', createCockpitPraxenRouter({
     supabase,
-    requireCockpitRole: (roles) => { erlaubt = roles; return (req, _res, next) => { req.cockpitUser = { id: 'u1', role: rolle }; next(); }; },
+    requireCockpitRole: (roles) => {
+      erlaubt.push(roles);
+      return (req, res, next) => {
+        if (!roles.includes(rolle)) return res.status(403).json({ error: 'COCKPIT_ROLE_FORBIDDEN' });
+        req.cockpitUser = { id: 'u1', role: rolle };
+        return next();
+      };
+    },
   }));
   const srv = http.createServer(app);
   await new Promise((r) => srv.listen(0, r));
   try {
-    const res = await fetch(`http://127.0.0.1:${srv.address().port}/praxen${path}`);
-    return { status: res.status, body: await res.json(), erlaubt };
+    const res = await fetch(`http://127.0.0.1:${srv.address().port}/praxen${path}`, {
+      method,
+      ...(body ? { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : {}),
+    });
+    return { status: res.status, body: await res.json(), erlaubt: erlaubt[0] };
   } finally { srv.close(); }
 }
 
@@ -141,4 +155,65 @@ test('Hilfsfunktionen', () => {
   assert.equal(fachbereichVon(null), 'unbekannt');
   assert.equal(baueEinrichtung({}).auto_annahme, false);
   assert.equal(baueEinrichtung({ datev_einstellungen: {} }).datev, false);
+});
+
+const morgen = () => new Date(Date.now() + 86400000).toISOString().slice(0, 10);
+const gut = { plan: 'professional', plan_status: 'active', grund: 'Pilotvertrag vereinbart' };
+
+test('Paket setzen: nur founder (support/sales/tech 403, nichts geschrieben)', async () => {
+  for (const rolle of ['support', 'sales', 'tech']) {
+    const sb = makeSupabase({ owners: [owner({ stripe_subscription_id: null })] });
+    const r = await call(sb, `/${OWNER}/plan`, rolle, { method: 'POST', body: gut });
+    assert.equal(r.status, 403, rolle);
+    assert.equal(sb.updates.length + sb.log.length, 0);
+  }
+});
+
+test('Paket setzen: founder schreibt, Protokoll vorher/nachher mit Grund', async () => {
+  const sb = makeSupabase({ owners: [owner({ stripe_subscription_id: null })] });
+  const r = await call(sb, `/${OWNER}/plan`, 'founder', { method: 'POST', body: gut });
+  assert.equal(r.status, 200);
+  assert.deepEqual(sb.updates, [{ table: 'profiles', patch: { plan: 'professional', plan_status: 'active' }, filter: { id: OWNER, role: 'owner' } }]);
+  assert.equal(sb.log.length, 1);
+  assert.equal(sb.log[0].action, 'update');
+  assert.equal(sb.log[0].metadata.von.plan, 'starter');
+  assert.equal(sb.log[0].metadata.nach.plan, 'professional');
+  assert.equal(sb.log[0].metadata.grund, 'Pilotvertrag vereinbart');
+});
+
+test('Paket setzen: Stripe-Abo verlangt Bestätigung (409), mit Bestätigung geht es', async () => {
+  const sb = makeSupabase();
+  const r1 = await call(sb, `/${OWNER}/plan`, 'founder', { method: 'POST', body: gut });
+  assert.equal(r1.status, 409);
+  assert.equal(r1.body.error, 'STRIPE_ABO_AKTIV');
+  assert.equal(sb.updates.length + sb.log.length, 0);
+  const r2 = await call(sb, `/${OWNER}/plan`, 'founder', { method: 'POST', body: { ...gut, stripe_bestaetigt: true } });
+  assert.equal(r2.status, 200);
+  assert.equal(r2.body.stripe_abo, true);
+  assert.equal(sb.log[0].metadata.stripe_abo, true);
+});
+
+test('Paket setzen: gelöschte Praxis 409, unbekannte 404, Protokollfehler 503 ohne Update', async () => {
+  const del = makeSupabase({ owners: [owner({ plan_status: 'deleted', stripe_subscription_id: null })] });
+  assert.equal((await call(del, `/${OWNER}/plan`, 'founder', { method: 'POST', body: gut })).status, 409);
+  assert.equal(del.updates.length, 0);
+  assert.equal((await call(makeSupabase({ owners: [] }), `/${OWNER}/plan`, 'founder', { method: 'POST', body: gut })).status, 404);
+  const lf = makeSupabase({ owners: [owner({ stripe_subscription_id: null })], logFehler: true });
+  const r = await call(lf, `/${OWNER}/plan`, 'founder', { method: 'POST', body: gut });
+  assert.equal(r.status, 503);
+  assert.equal(lf.updates.length, 0);
+});
+
+test('Eingabeprüfung: Plan, Status, Grund, Testdatum', () => {
+  assert.equal(pruefePaketEingabe({ ...gut, plan: 'gold' }).error, 'INVALID_PLAN');
+  assert.equal(pruefePaketEingabe({ ...gut, plan_status: 'deleted' }).error, 'INVALID_PLAN_STATUS');
+  assert.equal(pruefePaketEingabe({ ...gut, plan_status: 'expired' }).error, 'INVALID_PLAN_STATUS');
+  assert.equal(pruefePaketEingabe({ ...gut, grund: 'ok' }).error, 'INVALID_GRUND');
+  assert.equal(pruefePaketEingabe({ ...gut, grund: 'x'.repeat(301) }).error, 'INVALID_GRUND');
+  assert.equal(pruefePaketEingabe({ ...gut, plan_status: 'trial' }).error, 'INVALID_TRIAL_DATE');
+  assert.equal(pruefePaketEingabe({ ...gut, plan_status: 'trial', trial_ends_at: '2020-01-01' }).error, 'INVALID_TRIAL_DATE');
+  assert.equal(pruefePaketEingabe({ ...gut, plan_status: 'trial', trial_ends_at: '2099-01-01' }).error, 'INVALID_TRIAL_DATE');
+  const ok = pruefePaketEingabe({ ...gut, plan_status: 'trial', trial_ends_at: morgen() });
+  assert.equal(ok.ok, true);
+  assert.ok(ok.trialEndsAt.endsWith('T23:59:59Z'));
 });

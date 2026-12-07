@@ -2,7 +2,7 @@
  * Praxura Cockpit — Praxis-Verwaltung für den Betreiber (`/api/cockpit/praxen/*`)
  *
  * Läuft nur im SaaS-Backend (über `cockpit.js`, nur wenn `!istKutu()`).
- * Schritt 1 des Plans "Betreiber-Verwaltung": nur LESEN.
+ * Schritt 1: LESEN (alle vier Ops-Rollen). Schritt 3: Paket/Status setzen (nur founder).
  *
  * DSGVO / Grenzen:
  * - Feste Spaltenliste (Whitelist), nie `select('*')`.
@@ -12,12 +12,43 @@
  *   Gelingt das Protokoll nicht, wird NICHTS ausgeliefert (fail-closed, 503).
  */
 
-import { Router } from 'express';
+import express, { Router } from 'express';
 import { entitlementsFuer } from '../lib/entitlements.js';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const LISTE_MAX = 1000;
 const LESE_ROLLEN = ['founder', 'tech', 'support', 'sales'];
+const PLAENE = new Set(['starter', 'professional', 'klinik', 'enterprise']);
+/** Status, die der Betreiber setzen darf. 'deleted' nie; 'pending'/'expired' setzt das System. */
+const SETZBARE_STATUS = new Set(['trial', 'active', 'past_due', 'canceled']);
+const GRUND_MAX = 300;
+const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+
+/** @param {number} offsetDays */
+function utcDatum(offsetDays) {
+  return new Date(Date.now() + offsetDays * 86400000).toISOString().slice(0, 10);
+}
+
+/**
+ * Prüft die Eingabe für "Paket setzen". Reine Funktion.
+ * @param {any} body
+ * @returns {{ ok: true, plan: string, planStatus: string, trialEndsAt: string|null, grund: string, stripeBestaetigt: boolean } | { ok: false, error: string }}
+ */
+export function pruefePaketEingabe(body) {
+  const plan = String(body?.plan || '').toLowerCase();
+  const planStatus = String(body?.plan_status || '').toLowerCase();
+  const grund = String(body?.grund || '').trim();
+  if (!PLAENE.has(plan)) return { ok: false, error: 'INVALID_PLAN' };
+  if (!SETZBARE_STATUS.has(planStatus)) return { ok: false, error: 'INVALID_PLAN_STATUS' };
+  if (grund.length < 5 || grund.length > GRUND_MAX) return { ok: false, error: 'INVALID_GRUND' };
+  let trialEndsAt = null;
+  if (planStatus === 'trial') {
+    const d = String(body?.trial_ends_at || '');
+    if (!DATE_RE.test(d) || d < utcDatum(0) || d > utcDatum(90)) return { ok: false, error: 'INVALID_TRIAL_DATE' };
+    trialEndsAt = `${d}T23:59:59Z`;
+  }
+  return { ok: true, plan, planStatus, trialEndsAt, grund, stripeBestaetigt: body?.stripe_bestaetigt === true };
+}
 
 /** Feste Spalten der Inhaber-Zeile (Whitelist). Werte nur dort, wo unkritisch. */
 export const OWNER_SPALTEN = Object.freeze([
@@ -239,6 +270,62 @@ export function createCockpitPraxenRouter({ supabase, requireCockpitRole }) {
     } catch (err) {
       console.error('[cockpit/praxen] detail failed:', err?.code || err?.message);
       return res.status(500).json({ error: 'COCKPIT_PRAXEN_DETAIL_FAILED' });
+    }
+  });
+
+  // ── Schritt 3: Paket/Status setzen (nur founder) ────────────────────────────
+  router.post('/:ownerId/plan', express.json({ limit: '8kb' }), requireCockpitRole(['founder']), async (req, res) => {
+    try {
+      if (!supabase) return res.status(503).json({ error: 'COCKPIT_PRODUCT_DB_NOT_CONFIGURED' });
+      const ownerId = String(req.params.ownerId || '');
+      if (!UUID_RE.test(ownerId)) return res.status(400).json({ error: 'INVALID_OWNER_ID' });
+      const eingabe = pruefePaketEingabe(req.body);
+      if (!eingabe.ok) return res.status(400).json({ error: eingabe.error });
+
+      const { data: alt, error: selErr } = await supabase
+        .from('profiles')
+        .select('id, plan, plan_status, trial_ends_at, stripe_subscription_id')
+        .eq('id', ownerId)
+        .eq('role', 'owner')
+        .maybeSingle();
+      if (selErr) throw selErr;
+      if (!alt) return res.status(404).json({ error: 'TENANT_NOT_FOUND' });
+      if (alt.plan_status === 'deleted') return res.status(409).json({ error: 'TENANT_DELETED' });
+
+      // Stripe überschreibt Paket und Status bei jedem Abo-Ereignis (api/stripe/webhook.js).
+      const stripeAbo = gesetzt(alt.stripe_subscription_id);
+      if (stripeAbo && !eingabe.stripeBestaetigt) {
+        return res.status(409).json({
+          error: 'STRIPE_ABO_AKTIV',
+          hinweis: 'Diese Praxis hat ein Stripe-Abo. Stripe kann die Änderung beim nächsten Ereignis überschreiben. Mit stripe_bestaetigt=true erneut senden.',
+        });
+      }
+
+      const von = { plan: alt.plan, plan_status: alt.plan_status, trial_ends_at: alt.trial_ends_at || null };
+      const nach = { plan: eingabe.plan, plan_status: eingabe.planStatus, trial_ends_at: eingabe.trialEndsAt };
+
+      // Protokoll zuerst (fail-closed): ohne Eintrag keine Änderung.
+      const { error: logErr } = await supabase.from('data_access_log').insert({
+        owner_id: ownerId,
+        method: 'POST',
+        path: '/api/cockpit/praxen/:ownerId/plan',
+        resource: 'betreiber_paket',
+        resource_id: ownerId,
+        action: 'update',
+        metadata: { ops_member_id: req.cockpitUser?.id || null, ops_rolle: req.cockpitUser?.role || null, von, nach, grund: eingabe.grund, stripe_abo: stripeAbo },
+      });
+      if (logErr) {
+        console.error('[cockpit/praxen] plan log failed:', logErr.code || logErr.message);
+        return res.status(503).json({ error: 'COCKPIT_ACCESS_LOG_FAILED' });
+      }
+
+      const patch = { plan: eingabe.plan, plan_status: eingabe.planStatus, ...(eingabe.planStatus === 'trial' ? { trial_ends_at: eingabe.trialEndsAt } : {}) };
+      const { error: updErr } = await supabase.from('profiles').update(patch).eq('id', ownerId).eq('role', 'owner');
+      if (updErr) throw updErr;
+      return res.json({ ok: true, von, nach, stripe_abo: stripeAbo });
+    } catch (err) {
+      console.error('[cockpit/praxen] plan update failed:', err?.code || err?.message);
+      return res.status(500).json({ error: 'COCKPIT_PRAXEN_PLAN_FAILED' });
     }
   });
 

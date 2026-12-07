@@ -1,6 +1,6 @@
 // Praxura Cockpit — Praxen (Betreiber-Ansicht, nur lesend): Plan, Grenzen, Einrichtungsstand.
 // Datenquelle: GET /api/cockpit/praxen und /praxen/:ownerId (Whitelist, keine Personen/Patienten).
-import { $, esc } from './app.js?v=20261204b';
+import { $, esc, toast, openModal, myRole } from './app.js?v=20261204b';
 import { t, onLangChange, extendDict } from './i18n.js?v=20261204b';
 import { cockpitFetch } from './cockpit-api.js?v=20261204b';
 
@@ -21,6 +21,10 @@ const DE = {
   'prx.s.ausfallhonorar': 'Ausfallhonorar', 'prx.s.kiosk_pin': 'Kiosk-PIN', 'prx.s.gps_pruefung': 'GPS-Prüfung', 'prx.s.datev': 'DATEV',
   'prx.s.dta_pro': 'DTA Pro', 'prx.s.avv_angenommen': 'AVV angenommen', 'prx.s.agb_angenommen': 'AGB angenommen',
   'prx.note': 'Bank, Steuer, KIM und Zugangsdaten werden nie als Wert angezeigt, nur ob sie gesetzt sind.',
+  'prx.edit': 'Paket ändern', 'prx.edit.title': 'Paket ändern: {name}', 'prx.edit.plan': 'Paket', 'prx.edit.status': 'Status', 'prx.edit.trial': 'Test bis',
+  'prx.edit.grund': 'Grund (Pflicht, wird protokolliert, keine Patientendaten)', 'prx.edit.stripe': 'Diese Praxis hat ein Stripe-Abo. Stripe kann die Änderung beim nächsten Ereignis überschreiben. Ich weiß das.',
+  'prx.edit.warn': 'Achtung: "canceled" und "past_due" können den Zugang der Praxis einschränken.', 'prx.edit.save': 'Speichern',
+  'prx.edit.ok': 'Gespeichert: {plan} / {status}', 'prx.edit.err': 'Nicht gespeichert ({reason})',
   'prx.fach.physiotherapie': 'Physiotherapie', 'prx.fach.ergotherapie': 'Ergotherapie', 'prx.fach.logopaedie': 'Logopädie', 'prx.fach.podologie': 'Podologie',
   'prx.fach.interdisziplinaer': 'Interdisziplinär', 'prx.fach.unbekannt': 'Unbekannt',
 };
@@ -37,6 +41,12 @@ const EN = {
   'prx.unlimited': 'unlimited', 'prx.yes': 'Yes', 'prx.no': 'No', 'prx.full': 'full',
   'prx.note': 'Bank, tax, KIM and credentials are never shown as values, only whether they are set.',
 };
+Object.assign(EN, {
+  'prx.edit': 'Change plan', 'prx.edit.title': 'Change plan: {name}', 'prx.edit.plan': 'Plan', 'prx.edit.status': 'Status', 'prx.edit.trial': 'Trial until',
+  'prx.edit.grund': 'Reason (required, logged, no patient data)', 'prx.edit.stripe': 'This practice has a Stripe subscription. Stripe may overwrite the change on its next event. I understand.',
+  'prx.edit.warn': 'Note: "canceled" and "past_due" can restrict the practice\'s access.', 'prx.edit.save': 'Save',
+  'prx.edit.ok': 'Saved: {plan} / {status}', 'prx.edit.err': 'Not saved ({reason})',
+});
 const TR = { ...EN, 'prx.title': 'Pratikler', 'prx.empty': 'Pratik bulunamadı.', 'prx.yes': 'Evet', 'prx.no': 'Hayır' };
 extendDict('de', DE); extendDict('en', EN); extendDict('tr', TR);
 
@@ -77,6 +87,7 @@ function renderDetail() {
   return `
     <section class="ck-panel" id="prxDetail">
       <div class="ck-panel-head"><h3>${esc(d.name)} · ${esc(fachName(d.fachbereich))}${d.ort ? ` · ${esc(d.ort)}` : ''}</h3>
+        ${myRole() === 'founder' ? `<button class="btn" id="prxEdit">${esc(t('prx.edit'))}</button>` : ''}
         <button class="btn btn-ghost" id="prxClose">${esc(t('prx.detail.close'))}</button></div>
       <div class="ck-two-col">
         <div>
@@ -148,7 +159,53 @@ function render() {
     tr.addEventListener('click', open);
     tr.addEventListener('keydown', (e) => { if (e.key === 'Enter') open(); });
   });
+  $('#prxEdit', root)?.addEventListener('click', () => openEdit());
   $('#prxClose', root)?.addEventListener('click', () => { state.openId = null; state.detail = null; render(); });
+}
+
+const PLAENE = ['starter', 'professional', 'klinik', 'enterprise'];
+const STATI = ['trial', 'active', 'past_due', 'canceled'];
+const sel = (id, vals, cur) => `<select id="${id}">${vals.map((v) => `<option value="${v}"${v === cur ? ' selected' : ''}>${v}</option>`).join('')}</select>`;
+
+function openEdit() {
+  const d = state.detail;
+  if (!d || myRole() !== 'founder') return;
+  const plan = d.paket.plan;
+  const status = STATI.includes(d.paket.plan_status) ? d.paket.plan_status : 'trial';
+  const inDays = (n) => new Date(Date.now() + n * 86400000).toISOString().slice(0, 10);
+  openModal({
+    title: t('prx.edit.title', { name: d.name }),
+    bodyHTML: `<div style="display:grid;gap:10px">
+      <label>${esc(t('prx.edit.plan'))} ${sel('prxEPlan', PLAENE, plan)}</label>
+      <label>${esc(t('prx.edit.status'))} ${sel('prxEStatus', STATI, status)}</label>
+      <label id="prxETrialWrap">${esc(t('prx.edit.trial'))} <input type="date" id="prxETrial" min="${inDays(0)}" max="${inDays(90)}" value="${inDays(14)}"></label>
+      <label>${esc(t('prx.edit.grund'))} <textarea id="prxEGrund" rows="3" maxlength="300"></textarea></label>
+      ${d.paket.stripe_abo ? `<label><input type="checkbox" id="prxEStripe"> ${esc(t('prx.edit.stripe'))}</label>` : ''}
+      <p class="hint">${esc(t('prx.edit.warn'))}</p></div>`,
+    actions: [
+      { label: t('common.cancel'), onClick: () => true },
+      { label: t('prx.edit.save'), kind: 'primary', onClick: async () => {
+        const status = $('#prxEStatus').value;
+        const body = {
+          plan: $('#prxEPlan').value, plan_status: status, grund: $('#prxEGrund').value.trim(),
+          ...(status === 'trial' ? { trial_ends_at: $('#prxETrial').value } : {}),
+          ...(d.paket.stripe_abo ? { stripe_bestaetigt: $('#prxEStripe')?.checked === true } : {}),
+        };
+        const res = await cockpitFetch(`/api/cockpit/praxen/${encodeURIComponent(state.openId)}/plan`, { method: 'POST', body });
+        if (!res.ok) { toast(t('prx.edit.err', { reason: res.data?.hinweis || res.reason || 'error' }), true); return false; }
+        toast(t('prx.edit.ok', { plan: res.data.nach.plan, status: res.data.nach.plan_status }));
+        await mountPraxen();
+        await openDetail(state.openId);
+        return true;
+      } },
+    ],
+    onOpen: (body) => {
+      const wrap = body.querySelector('#prxETrialWrap');
+      const st = body.querySelector('#prxEStatus');
+      const upd = () => { wrap.hidden = st.value !== 'trial'; };
+      st.addEventListener('change', upd); upd();
+    },
+  });
 }
 
 async function openDetail(id) {
