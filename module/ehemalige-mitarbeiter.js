@@ -84,6 +84,18 @@ export function ehemaligeHtml(liste) {
 }
 
 /**
+ * Hinweis nach dem Reaktivieren: der Einsatzplan wurde beim Austritt gelöscht (Konsey 07.12.2026, Option 1).
+ * Nur bei Personen mit mehreren Standorten (Server meldet einsatzplan_pruefen), sonst gibt es keinen Plan.
+ * @param {{ einsatzplan_pruefen?: boolean } | null | undefined} antwort
+ * @param {string} name
+ * @returns {string | null}
+ */
+export function reaktivierenHinweis(antwort, name) {
+  if (!antwort || antwort.einsatzplan_pruefen !== true) return null;
+  return `Bitte den Einsatzplan von ${name} prüfen: Er wurde beim Austritt gelöscht. Bis dahin ist die Person an allen zugeordneten Standorten buchbar.`;
+}
+
+/**
  * @param {HTMLElement} host
  * @param {any} [deps] supabase, ownerId, showToast, showConfirmModal, heute (für Tests)
  */
@@ -109,7 +121,7 @@ export async function mountEhemalige(host, deps = {}) {
       if (!e) return;
       const ok = showConfirmModal ? await showConfirmModal({
         title: 'Mitarbeiter reaktivieren?',
-        message: `${e.name} bekommt wieder Zugang und einen neuen Einrichtungscode. Bei Behandler:innen zählt das Konto wieder für das Lizenzpaket.`,
+        message: `${e.name} bekommt wieder Zugang und einen neuen Einrichtungscode. Bei Behandler:innen zählt das Konto wieder für das Lizenzpaket. Der Einsatzplan (Standort je Wochentag) wurde beim Austritt gelöscht und muss danach neu gepflegt werden.`,
         confirmText: 'Reaktivieren', cancelText: 'Abbrechen',
       }) : false;
       if (!ok) return;
@@ -118,6 +130,8 @@ export async function mountEhemalige(host, deps = {}) {
         const token = (await supabase.auth.getSession()).data.session?.access_token;
         const r = await mitarbeiterReaktivieren(e.id, { token });
         await zeigeEinrichtungscode(r.einrichtungscode, r.gueltig_bis, e.name);
+        const hinweis = reaktivierenHinweis(r, e.name);
+        if (hinweis) showToast(hinweis, 'warning');
         await mountEhemalige(host, deps);
       } catch (err) {
         showToast('Fehler: ' + (err instanceof Error ? err.message : String(err)), 'error');

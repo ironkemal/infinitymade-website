@@ -316,4 +316,22 @@ test('reaktivieren: Behandlergrenze der Lizenz greift früh mit Klartext (409), 
   assert.equal(profil(f.ma).is_active, false);
 });
 
+test('reaktivieren: Hinweis einsatzplan_pruefen nur bei mindestens zwei Standorten', async () => {
+  const f = neuerFall();
+  profil(f.ma).is_active = false;
+  await mitServer(async (b) => {
+    const r = await post(b, `/team/mitarbeiter/${f.ma}/reaktivieren`, f.tokenOwner);
+    assert.equal(r.status, 200);
+    assert.equal((await r.json()).einsatzplan_pruefen, true);
+  });
+  const g = neuerFall();
+  profil(g.ma).is_active = false;
+  tabellen.employee_business_assignments = tabellen.employee_business_assignments.filter((r) => r.business_id === 'b1');
+  await mitServer(async (b) => {
+    const r = await post(b, `/team/mitarbeiter/${g.ma}/reaktivieren`, g.tokenOwner);
+    assert.equal(r.status, 200);
+    assert.ok(!('einsatzplan_pruefen' in (await r.json())));
+  });
+});
+
 test.after(() => { globalThis.fetch = echtesFetch; });

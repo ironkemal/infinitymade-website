@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { loeschbarAb, ehemaligeListe, ehemaligeHtml } from './ehemalige-mitarbeiter.js';
+import { loeschbarAb, ehemaligeListe, ehemaligeHtml, reaktivierenHinweis } from './ehemalige-mitarbeiter.js';
 
 test('Frist: 31.12. des dritten Jahres nach dem Austrittsjahr', () => {
   assert.equal(loeschbarAb('2026-11-02'), '2029-12-31');
@@ -34,4 +34,10 @@ test('HTML: leer ohne Eintraege, escaped Namen, Frist-Text', () => {
   assert.ok(!html.includes('<b>Anna'));
   assert.match(html, /löschbar ab 31\.12\.2029/);
   assert.match(html, /1 Abwesenheit, Anstellung/);
+});
+
+test('Reaktivieren-Hinweis: nur wenn der Server einsatzplan_pruefen meldet', () => {
+  assert.match(String(reaktivierenHinweis({ einsatzplan_pruefen: true }, 'Anna')), /Einsatzplan von Anna.*gelöscht/);
+  assert.equal(reaktivierenHinweis({}, 'Anna'), null);
+  assert.equal(reaktivierenHinweis(null, 'Anna'), null);
 });

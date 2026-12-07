@@ -750,6 +750,23 @@ router.post('/team/erstanmeldung', erstanmeldungLimiter, async (/** @type {any} 
   }
 });
 
+/**
+ * Hat die Person mindestens zwei zugeordnete Standorte? Nur dann hat ein Einsatzplan (Tag -> Standort) eine Wirkung.
+ * Lesefehler -> false (der Hinweis ist nur eine Hilfe, er blockiert nie).
+ * @param {any} db
+ * @param {string} employeeId
+ * @returns {Promise<boolean>}
+ */
+export async function mehrereStandorte(db, employeeId) {
+  try {
+    const { data, error } = await db.from('employee_business_assignments').select('business_id').eq('employee_id', employeeId);
+    if (error) return false;
+    return new Set((data || []).map((/** @type {any} */ z) => z.business_id)).size >= 2;
+  } catch {
+    return false;
+  }
+}
+
 // ── POST /team/mitarbeiter/:id/reaktivieren ───────────────────────────────────
 // Gegenstueck zu /entfernen (O-33): Sperre aufheben, neuer Einrichtungscode. Das Konto zaehlt wieder gegen die
 // Behandlergrenze der Lizenz; die DB-Sperre (0147, Trigger bei is_active false -> true) setzt sie durch.
@@ -828,6 +845,10 @@ router.post('/team/mitarbeiter/:id/reaktivieren', requireAuth, resetCodeLimiter,
 
     const austrittOk = await austrittAufheben(supabase, { ownerId, employeeId: targetId });
 
+    // Einsatzplan wurde beim Entfernen geloescht (standortplanAufraeumen). Ohne Plan gilt "alle zugeordneten Standorte,
+    // jeden Tag": bei mehreren Standorten muss der Inhaber ihn neu pflegen (Konsey 07.12.2026, Option 1: Hinweis).
+    const einsatzplanPruefen = await mehrereStandorte(supabase, targetId);
+
     logAccess(supabase, {
       userId: ownerId, ownerId, method: 'POST', path: req.path,
       resource: 'mitarbeiter', resourceId: targetId, action: 'reaktiviert', statusCode: 200, ip: req.ip,
@@ -838,6 +859,7 @@ router.post('/team/mitarbeiter/:id/reaktivieren', requireAuth, resetCodeLimiter,
       einrichtungscode: formattedCode,
       gueltig_bis: gueltigBis,
       ...(austrittOk ? {} : { aufraeumen_offen: true }),
+      ...(einsatzplanPruefen ? { einsatzplan_pruefen: true } : {}),
     });
   } catch (err) {
     console.error('[mitarbeiter-zugang] Unerwarteter Fehler bei Reaktivierung:', err);

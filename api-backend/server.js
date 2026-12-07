@@ -1760,7 +1760,7 @@ app.post('/api/booking/ai-suggest-series', requireAuthAI, async (req, res) => {
     let allowedIds = (empSvc || []).map(e => e.employee_id);
     // If service has no explicit employee assignments, allow the whole team
     if (allowedIds.length === 0) {
-      const { data: team } = await supabase.from('profiles').select('id').or(`id.eq.${ownerId},owner_id.eq.${ownerId}`);
+      const { data: team } = await supabase.from('profiles').select('id').or(`id.eq.${ownerId},owner_id.eq.${ownerId}`).not('is_active', 'is', false); // entfernte Konten nie vorschlagen
       allowedIds = (team || []).map(t => t.id);
     }
     if (preferences.sameEmployee === 'always' && employeeId) {
@@ -1771,8 +1771,9 @@ app.post('/api/booking/ai-suggest-series', requireAuthAI, async (req, res) => {
     // success:true auch im Leerfall — sonst zeigt das Frontend „Fehler: Vorschlag fehlgeschlagen“ statt des Grundes (Box-Test 22.11.).
     if (allowedIds.length === 0) return res.json({ success: true, candidates: [], selected: [], report: 'Keine Mitarbeiter für diese Leistung verfügbar. Bitte im Team-Panel Leistungen zuordnen.' });
 
+    // Entfernte Konten (is_active=false) behalten employee_services/working_hours: hier ausfiltern.
     const { data: employees } = await supabase.from('profiles')
-      .select('id,business_name,email,anrede').in('id', allowedIds);
+      .select('id,business_name,email,anrede').in('id', allowedIds).not('is_active', 'is', false);
     let empList = (employees || []).map(e => ({
       id: e.id,
       name: e.business_name || e.email?.split('@')[0] || 'Mitarbeiter',
