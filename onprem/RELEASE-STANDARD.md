@@ -476,6 +476,24 @@ trigger/bucket/publication/extension/seed satırları vb.). Burada tanımlanan, 
 > kaydedilir (ya da basitçe `tools/check-onprem.sh` kapı sayaçlarının kutu içi karşılığı
 > çalıştırılır) ve panelde liste olarak gösterilir.
 
+### 5.4a Manueller Abnahmepunkt: Anmelde-Schnittstelle von außen nicht erreichbar (S-77, 07.12.2026)
+
+Nicht Teil der 14 Selbstchecks (kein `install.sh`-Code), sondern ein Handgriff bei der Abnahme einer Box
+vor Auslieferung. Er trägt die Akzeptanz von S-77 (Melih 07.12.2026, Konsey
+`konsey/tutanak/2026-12-07-s77-auth-email-platzhalter.md`): Wer `POST /auth/v1/token` erreicht, kann bei
+entfernten Mitarbeiter:innen am Fehlercode `user_banned` erkennen, dass die E-Mail-Adresse zu einem
+entfernten Konto gehört. Auf der Box ist das nur vertretbar, solange die Schnittstelle nur im Praxisnetz
+erreichbar ist.
+
+| Prüfung | Ergebnis |
+|---|---|
+| Von einem Gerät **außerhalb** des Praxisnetzes (z. B. Mobilfunk): `curl -s -o /dev/null -w '%{http_code}' -X POST https://<box>/auth/v1/token?grant_type=password -H 'Content-Type: application/json' -d '{}'` | Keine Antwort / Timeout / Verbindung abgelehnt, **nicht** 400/401 von GoTrue |
+| Aus dem Praxisnetz derselbe Aufruf | 400/401 von GoTrue (Login läuft) |
+| Port 443/80 der Box ist nicht aus dem Internet weitergeleitet (Router/Firewall) | bestätigt, sonst Abweichung im Protokoll vermerken |
+
+Ist die Box bewusst von außen erreichbar (Fernzugriff, Heimarbeitsplatz), gilt das als Wieder-öffnen-Kriterium
+von S-77 (A+ prüfen), nicht als stillschweigend akzeptiert.
+
 ### 5.5 Idempotanlık — yarım kalan kurulum
 
 Discourse ve Sentry'nin `install.sh`'i yeniden çalıştırılabilir; bizimki de olmalı, çünkü
@@ -818,7 +836,7 @@ kaydedilir. Bu belge tahmin yürütmüyor, kalemi işaretliyor.
 | 4 | **Testler** | `npm test` (kök `module/`) ve `api-backend` testleri yeşil — CI zaten publish'ten önce koşuyor |
 | 5 | **Kapılar** | `tools/check-onprem.sh` · `check-dashboard-size.sh` · `check-namen.sh` · `check-tabellen-register.sh` yeşil; on-prem taban sayaçları **artmadı** |
 | 6 | **Image smoke-test** | Gerçek CMD ile `docker run`, sahte-eksiksiz env, `/health` 200 ≤ 60 sn (§6.3 katman 1) |
-| 7 | **Temiz kurulum** | Boş makinede `install.sh` → sihirbaz → §5.4'teki **14 kontrol yeşil** |
+| 7 | **Temiz kurulum** | Boş makinede `install.sh` → sihirbaz → §5.4'teki **14 kontrol yeşil** + §5.4a manueller Abnahmepunkt (Anmelde-Schnittstelle von außen nicht erreichbar) |
 | 8 | **Yükseltme provası** | Bir önceki `:stable` şemasına sahip yedek geri yüklenir, yeni image bağlanır: göç-öncesi yedek alındı, migration'lar geçti, veri sağlam |
 | 9 | **SBOM + lisans** | SBOM üretildi; yeni npm bağımlılığı / yeni compose image'ı varsa lisansı izinli listede ve `onprem/NOTICE.md`'de (§8.3) |
 

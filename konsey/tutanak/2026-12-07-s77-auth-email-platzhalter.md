@@ -1,6 +1,6 @@
 # Konsey — S-77: Auth-E-Mail beim Entfernen umschreiben?
 
-Datum: 2026-12-07 · Stand origin/main `affcccf9` · Status: **Empfehlung, Entscheidung von Melih offen**
+Datum: 2026-12-07 · Stand origin/main `affcccf9` · Status: **B beschlossen — Melih akzeptiert das Restrisiko, 07.12.2026** (Register S-77 unter "Akzeptiert", Abnahmepunkt `onprem/RELEASE-STANDARD.md` §5.4a)
 Sitzende: muhalif, deger-mi, fonksiyon-ustasi, guvenlik, onprem, db-ustasi (legal-de nicht geladen: kein Patientendatum, kein Drittlandfluss)
 
 ## Frage
@@ -58,10 +58,10 @@ Hinweis von Melih: Eine Person kann zwischen Standorten wechseln und sich dort h
 - `/reaktivieren` stellt den gelöschten Einsatzplan nicht wieder her. Wer entfernt und später reaktiviert wird, verliert sein Wochenmuster (Mo A, Di B) still und fällt auf "alle zugeordneten Standorte, jeden Tag" zurück (`standort-plan.js` Regel). Mögliche Abhilfe: Hinweis in der Erfolgsmeldung oder Plan beim Entfernen nicht löschen (Frage an `db-ustasi`/`legal-de`, der Plan wurde absichtlich nach dem Austritt gelöscht).
 - Offene Frage an Melih: Meint "Kunde" hier Mitarbeiter:innen/Inhaber mit mehreren Standorten (oben geprüft) oder Patient:innen, die mehrere Standorte besuchen? Patienten (`leads`) haben kein Auth-Konto und sind von S-77 nicht betroffen.
 
-## Uygulama — Empfehlung B (builder, K0–K1)
-- [ ] S-77 in `guvenlik/REGISTER.md` unter "Akzeptiert" eintragen (trägt Melih ein) mit den Wieder-öffnen-Kriterien unten — K0
-- [ ] Prüfpunkt in die Box-Abnahme: `/auth/v1/token` von außerhalb des Praxisnetzes nicht erreichbar (Annahme von B) — K1
-- [ ] Optional `legal-de` fragen, ob Austritt aus einer Praxura-Praxis bei wenigen Kunden ein relevantes Datum ist — K0
+## Uygulama — B (erledigt 07.12.2026)
+- [x] S-77 in `guvenlik/REGISTER.md` unter "Akzeptiert" eingetragen (Melih hat B ausdrücklich akzeptiert), mit Wieder-öffnen-Kriterien — K0
+- [x] Prüfpunkt in die Box-Abnahme: `onprem/RELEASE-STANDARD.md` §5.4a + Verweis in Release-Schritt 7 (nicht als 15. Selbstcheck, weil die 14 an `install.sh` gebunden sind) — K1
+- [ ] Optional (offen, nicht beauftragt) `legal-de` fragen, ob Austritt aus einer Praxura-Praxis bei wenigen Kunden ein relevantes Datum ist — K0
 
 ## Wieder öffnen, wenn (dann A+ oder C)
 - Ein:e Mitarbeiter:in wechselt real die Praxis und läuft in den 409.
