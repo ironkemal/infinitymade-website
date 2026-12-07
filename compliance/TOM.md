@@ -25,6 +25,7 @@ Anhang 2 zum Auftragsverarbeitungsvertrag (AVV) zwischen InfinityMade und den Au
 - SSH-Zugang zum VPS: nur Public-Key-Auth, root-Login deaktiviert, Port abweichend von 22, `fail2ban` aktiv
 - Service-Role-Keys nur serverseitig (Vercel/VPS Env Vars), niemals im Browser
 - Brute-Force-Schutz: Begrenzung der Anmeldeversuche durch den Authentifizierungsdienst (Supabase Auth); Rate Limiting auf `/booking/*`, `/verify-code`
+- Konto-Aufzählung am Auth-Endpunkt (S-77, Restrisiko akzeptiert 07.12.2026): Für entfernte (gesperrte) Konten antwortet `/auth/v1/token` bei direktem Aufruf mit `user_banned`; die Anmeldemaske zeigt dieselbe Meldung wie bei falschem Passwort. Ausgleich: Rate Limit des Authentifizierungsdienstes — Box: `GOTRUE_RATE_LIMIT_TOKEN_REFRESH=30` je 5 Minuten und Client-IP (`onprem/docker-compose.yml`), Endpunkt nur im Praxisnetz erreichbar (Abnahmepunkt `onprem/RELEASE-STANDARD.md` §5.4a); SaaS: Standardlimits von Supabase Auth, Konfiguration nicht geprüft (offen). Keine Beta-Praxis wird öffentlich als Referenz genannt, solange S-77 offen ist. Rechtliche Bewertung: `compliance/LEGAL_DECISIONS.md` 07.12.2026.
 
 ### 1.3 Zugriffskontrolle (Datenzugriff)
 - **PostgreSQL Row Level Security (RLS)** auf jeder Tabelle mit Patientendaten

@@ -80,5 +80,5 @@ Alles in **einem** Commit, kein Schema, kein SQL-Backfill:
 Alternative C (muhalif): Access-Token-Hook statt Bann, nur gebündelt mit anderer Auth-Arbeit (Migration + GoTrue-Konfiguration SaaS und Box).
 
 ## Backlog (nicht Teil des Beschlusses)
-- Handler-Tests für `/entfernen`/`/reaktivieren` (unabhängig von A/B sinnvoll).
+- ~~Handler-Tests für `/entfernen`/`/reaktivieren`~~ — **erledigt 07.12.2026:** `api-backend/routes/mitarbeiter-zugang-routen.test.js` (12 Tests, Supabase per `fetch`-Fake, Negativkontrolle). Damit wäre A+ ohne Blindflug umsetzbar.
 - Gemeinsame Hilfsfunktion für Platzhalter-E-Mail statt Inline-Code in `loeschen.js`.
