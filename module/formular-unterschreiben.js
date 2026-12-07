@@ -6,7 +6,7 @@
  */
 
 import { API_BASE } from '../supabase-config.js';
-import { signaturePad } from './patienten-einwilligung.js?v=20261130aqua2';
+import { signaturePad } from './patienten-einwilligung.js?v=20261207k2';
 import { rendereSeiten } from './formular-pdf-ansicht.js?v=20261031b';
 
 'use strict';

@@ -102,3 +102,6 @@ test('late refresh cannot re-enable controls after newer disabled result',async(
   assert.equal(doc.getElementById('aiInput').disabled,true);
   assert.match(doc.getElementById('aiInputStatus').textContent,/Freischaltung/);
 });
+test('ungültige Modellantwort (502) wird genau einmal wiederholt',async()=>{let n=0;const d=await requestKiTask('b2c-draft',{},taskDeps({fetchImpl:async()=>{n++;return n===1?response({success:false,code:'KI_ANTWORT_UNGUELTIG'},502):response({success:true,draft:{subject:'ok'}});}}));assert.equal(n,2);assert.equal(d.draft.subject,'ok');});
+test('zweite ungültige Antwort wird nicht erneut wiederholt',async()=>{let n=0;await assert.rejects(()=>requestKiTask('b2c-draft',{},taskDeps({fetchImpl:async()=>{n++;return response({success:false,code:'KI_ANTWORT_UNGUELTIG'},502);}})),{code:'KI_TASK_FAILED'});assert.equal(n,2);});
+test('andere Fehler (503) werden nicht wiederholt',async()=>{let n=0;await assert.rejects(()=>requestKiTask('b2c-draft',{},taskDeps({fetchImpl:async()=>{n++;return response({success:false,code:'AI_UNAVAILABLE'},503);}})));assert.equal(n,1);});

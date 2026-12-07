@@ -10,8 +10,8 @@
 'use strict';
 
 import { zeitwunschAus } from './anfrage-bearbeiten.js?v=20261206t3';
-import { requestKiTask, createKiSourceGuard } from './ki-client.js?v=20261203d1';
-import { zeigeKiRueckfrageDialog } from './ki-rueckfrage.js?v=20261203d1';
+import { requestKiTask, createKiSourceGuard } from './ki-client.js?v=20261207k2';
+import { zeigeKiRueckfrageDialog } from './ki-rueckfrage.js?v=20261207k2';
 import { bereinigeKiNachricht, baueMailVorschau } from './ki-text.js?v=20261206k1';
 import { ladeSlotsFuerAnfrage } from './anfrage-slots.js?v=20261206k1';
 import { pruefeGenannteZeiten } from './ki-zeitcheck.js?v=20261206k1';

@@ -167,7 +167,12 @@ export async function requestKiTask(task, payload, deps = {}) {
   const success = (res,data) => { if (!res.ok || data.success !== true) throw fail('KI_TASK_FAILED','KI-Verarbeitung fehlgeschlagen. Bitte manuell fortfahren.',res.status || 503);return data; };
   let res;
   try {res = await post(snapshot);} catch (err) {if (err.kiClientError === true) throw err;throw fail('KI_NETWORK_ERROR','KI-Dienst derzeit nicht erreichbar.',503);}
-  const data = await decode(res);
+  let data = await decode(res);
+  // Einmal wiederholen, wenn die Modellantwort das Schema verfehlt (selten, ohne Nebenwirkung).
+  if (res.status === 502 && data.code === 'KI_ANTWORT_UNGUELTIG') {
+    try {res = await post(snapshot);} catch (err) {if (err.kiClientError === true) throw err;throw fail('KI_NETWORK_ERROR','KI-Dienst derzeit nicht erreichbar.',503);}
+    data = await decode(res);
+  }
   if (res.ok) return success(res,data);
   if (res.status !== 409 || data.code !== 'KI_RUECKFRAGE') return success(res,data);
   const challenge = data.challenge || data;
