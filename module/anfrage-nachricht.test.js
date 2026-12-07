@@ -198,7 +198,7 @@ test('Ablehnen-Dialog in dashboard.js ruft ergaenzeAblehnenKi auf, ohne dass das
   const js = readFileSync(new URL('../dashboard.js', import.meta.url), 'utf8');
   const decline = js.slice(js.indexOf('async function declineAnfrage'), js.indexOf('function initAnfragenPanel'));
   assert.match(decline, /afterRender: \(\) => \{ ergaenzeAblehnenKi\(\{ req, API, supabase, currentProfile, showToast \}\);/);
-  assert.match(js, /import \{ oeffneAnfrageNachricht, ergaenzeAblehnenKi \} from '\.\/module\/anfrage-nachricht\.js\?v=/);
+  assert.match(js, /import \{ oeffneAnfrageNachricht, ergaenzeAblehnenKi, ergaenzeNachrueckerKi \} from '\.\/module\/anfrage-nachricht\.js\?v=/);
 });
 
 test('Ablehnen-Grund: KI-Aufruf mit leerer Slot-Liste (keine erfundenen Termine) und Zeichenlimit', () => {

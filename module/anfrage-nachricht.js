@@ -15,6 +15,7 @@ import { zeigeKiRueckfrageDialog } from './ki-rueckfrage.js?v=20261203d1';
 import { bereinigeKiNachricht, baueMailVorschau } from './ki-text.js?v=20261206k1';
 import { ladeSlotsFuerAnfrage } from './anfrage-slots.js?v=20261206k1';
 import { pruefeGenannteZeiten } from './ki-zeitcheck.js?v=20261206k1';
+import { slotLabelAus, baueNachrueckerAnweisung, baueNachrueckerReq, baueMailto } from './nachruecker-ki.js?v=20261207n1';
 
 const KI_VORLAGEN = [
   { id: 'terminvorschlag', label: 'Terminvorschlag', prompt: 'Schlage dem Patienten freundlich passende Termine aus den geprüften freien Terminen vor und bitte um kurze Bestätigung. Gibt es keine geprüften Termine, bitte stattdessen um Rückmeldung zu passenden Zeiten.' },
@@ -357,5 +358,73 @@ export function ergaenzeAblehnenKi({ req, API, supabase, currentProfile, showToa
       guard.dispose();
       btn.disabled = false;
     }
+  });
+}
+
+/**
+ * KI-Entwurf für Nachrücker: hängt an jede Karte im offenen Nachrücker-Dialog (`#wlMatchList`) einen KI-Knopf.
+ * Nur wenn der frei gewordene Termin bekannt ist und der Eintrag eine E-Mail-Adresse hat.
+ */
+export function ergaenzeNachrueckerKi({ candidates = [], slot = null, API, supabase, currentProfile, showToast }) {
+  const slotLabel = slotLabelAus(slot?.start_time);
+  const karten = document.querySelectorAll('#wlMatchList .wl-candidate-card');
+  if (!slotLabel || !karten.length) return;
+  karten.forEach((karte, i) => {
+    const eintrag = candidates[i];
+    const email = eintrag?.leads?.email;
+    if (!eintrag || !email || karte.querySelector('.wl-ki-btn')) return;
+    const box = document.createElement('div');
+    box.style.cssText = 'margin-top:8px';
+    box.innerHTML = '<button type="button" class="btn-ghost btn-sm wl-ki-btn" style="font-size:11px;padding:3px 8px">✨ Nachricht mit KI</button>'
+      + ' <span class="wl-ki-hinweis" style="font-size:12px;color:var(--text-muted)"></span>'
+      + '<div class="wl-ki-ergebnis" hidden style="margin-top:6px"></div>';
+    karte.appendChild(box);
+    const btn = box.querySelector('.wl-ki-btn');
+    const hinweis = box.querySelector('.wl-ki-hinweis');
+    const ergebnis = box.querySelector('.wl-ki-ergebnis');
+    const meldung = (t, fehler = false) => { hinweis.textContent = t; hinweis.style.color = fehler ? 'var(--danger, #b91c1c)' : 'var(--text-muted)'; };
+    btn.addEventListener('click', async () => {
+      const guard = createKiSourceGuard([]);
+      btn.disabled = true;
+      meldung('Entwurf läuft…');
+      try {
+        const text = await erstelleAnfrageKiEntwurf({
+          requestId: eintrag.id,
+          req: baueNachrueckerReq(eintrag),
+          anweisung: baueNachrueckerAnweisung({ slotLabel }),
+          slots: [{ label: slotLabel }],
+          currentProfile,
+          apiBase: `${API}/ai`,
+          getToken: async () => (await supabase.auth.getSession())?.data?.session?.access_token || null,
+          isSourceEdited: guard.isSourceEdited,
+        });
+        if (!text) { meldung('KI hat keinen Vorschlag geliefert.', true); return; }
+        const vorname = eintrag.leads?.first_name || '';
+        ergebnis.hidden = false;
+        ergebnis.innerHTML = '<textarea class="form-input wl-ki-text" rows="5" style="width:100%;font-size:13px"></textarea>'
+          + '<div style="display:flex;gap:8px;margin-top:6px;flex-wrap:wrap">'
+          + '<a class="btn-secondary btn-sm wl-ki-mail" style="text-decoration:none">✉ Im Mailprogramm öffnen</a>'
+          + '<button type="button" class="btn-ghost btn-sm wl-ki-copy">Kopieren</button></div>';
+        const ta = ergebnis.querySelector('.wl-ki-text');
+        ta.value = text;
+        const mail = ergebnis.querySelector('.wl-ki-mail');
+        const aktualisiere = () => { mail.href = baueMailto({ email, vorname, text: ta.value, praxis: currentProfile?.business_name || '' }); };
+        ta.addEventListener('input', aktualisiere);
+        aktualisiere();
+        ergebnis.querySelector('.wl-ki-copy').addEventListener('click', async () => {
+          try { await navigator.clipboard.writeText(`${baueMailVorschau({ text: ta.value, vorname })}`); showToast('Text kopiert.', 'success'); }
+          catch { showToast('Kopieren nicht möglich.', 'error'); }
+        });
+        meldung('Entwurf eingefügt — bitte prüfen, bevor Sie ihn senden. Der Termin ist erst vergeben, wenn Sie „Diesen Termin geben" klicken.');
+      } catch (e) {
+        if (e?.canceled) meldung('Abgebrochen.');
+        else if (e?.code === 'AI_MODE_AUS' || e?.code === 'AI_MAIL_NOT_READY') meldung('KI ist aktuell nicht aktiv (Einstellungen → KI-Assistent).', true);
+        else if (e?.kiClientError === true && typeof e.message === 'string') meldung(e.message, true);
+        else meldung('KI-Vorschlag konnte nicht erstellt werden.', true);
+      } finally {
+        guard.dispose();
+        btn.disabled = false;
+      }
+    });
   });
 }
