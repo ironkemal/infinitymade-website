@@ -30,10 +30,12 @@ INSERT INTO public.businesses(id,owner_id,business_name) VALUES
 INSERT INTO public.employee_groups(id,business_id,name) VALUES (pg_temp.id('group'),pg_temp.id('business'),'Synthetic billing');
 INSERT INTO public.group_scopes(group_id,module,has_access) VALUES (pg_temp.id('group'),'abrechnung',true);
 INSERT INTO public.employee_business_assignments(employee_id,business_id,group_id)
-SELECT pg_temp.id(x),pg_temp.id('business'),pg_temp.id('group') FROM unnest(ARRAY['allowed','override','inactive','null-active','wrong-owner']) x;
+SELECT pg_temp.id(x),pg_temp.id('business'),pg_temp.id('group') FROM unnest(ARRAY['allowed','override','inactive','null-active','wrong-owner']) x
+ON CONFLICT (employee_id,business_id) DO UPDATE SET group_id=EXCLUDED.group_id;
 INSERT INTO public.employee_groups(id,business_id,name) VALUES (pg_temp.id('denied-group'),pg_temp.id('business'),'Synthetic denied group');
 INSERT INTO public.group_scopes(group_id,module,has_access) VALUES (pg_temp.id('denied-group'),'abrechnung',false);
-INSERT INTO public.employee_business_assignments(employee_id,business_id,group_id) VALUES (pg_temp.id('denied'),pg_temp.id('business'),pg_temp.id('denied-group'));
+INSERT INTO public.employee_business_assignments(employee_id,business_id,group_id) VALUES (pg_temp.id('denied'),pg_temp.id('business'),pg_temp.id('denied-group'))
+ON CONFLICT (employee_id,business_id) DO UPDATE SET group_id=EXCLUDED.group_id;
 INSERT INTO public.employee_scope_overrides(employee_id,business_id,module,has_access) VALUES
 (pg_temp.id('override'),pg_temp.id('business'),'abrechnung',false);
 INSERT INTO public.leads(id,owner_id,title) VALUES
