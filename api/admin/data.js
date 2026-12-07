@@ -221,6 +221,51 @@ async function handler(req, res) {
     });
   }
 
+  if (type === 'praxis_detail') {
+    // Nur lesend, feste Spalten, keine Personen/Patienten. Gleiche Regeln wie das Ops-Cockpit
+    // (api-backend/routes/cockpit-praxen.js): Bank/Steuer/KIM nur als gesetzt/nicht gesetzt.
+    const ownerId = String(req.query?.owner_id || '');
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(ownerId)) return json(res, 400, { error: 'owner_id invalid' });
+    const cols = 'id,business_name,sector,plan,plan_status,trial_ends_at,billing_interval,current_period_end,created_at,is_active,avv_accepted_at,agb_accepted_at,deletion_scheduled_at,stripe_subscription_id,has_dta_pro,ik_number,praxis_logo_url,praxis_stempel_path,iban,steuernummer,ust_id,kim_adresse,telematik_id,booking_slug,tablet_kiosk_pin_set,ausfall_enabled,booking_auto_approve,gps_checkin_pruefen';
+    const o = await adminFetch(`/profiles?select=${cols}&id=eq.${ownerId}&role=eq.owner&limit=1`);
+    const row = Array.isArray(o.data) ? o.data[0] : null;
+    if (!row) return json(res, 404, { error: 'not found' });
+
+    // Protokoll zuerst (fail-closed): ohne Eintrag keine Auslieferung.
+    const logged = await adminFetch('/data_access_log', {
+      method: 'POST',
+      headers: { Prefer: 'return=minimal' },
+      body: JSON.stringify({
+        owner_id: ownerId, method: 'GET', path: '/api/admin/data?type=praxis_detail',
+        resource: 'betreiber_praxis', resource_id: ownerId, action: 'read',
+        metadata: { admin_user_id: user.id, quelle: 'admin.html' },
+      }),
+    });
+    if (!logged.ok) return json(res, 503, { error: 'access log failed' });
+
+    const emp = await adminFetch(`/profiles?select=is_active,ist_behandler&role=eq.employee&owner_id=eq.${ownerId}`);
+    const bus = await adminFetch(`/businesses?select=business_name,sector,is_default&owner_id=eq.${ownerId}`);
+    const aktiv = (/** @type {any[]} */ (emp.data || [])).filter(e => e.is_active !== false);
+    const set = (/** @type {unknown} */ v) => typeof v === 'string' ? v.trim().length > 0 : v != null;
+    return json(res, 200, {
+      id: row.id, name: row.business_name, sector: row.sector,
+      plan: row.plan, plan_status: row.plan_status, trial_ends_at: row.trial_ends_at,
+      billing_interval: row.billing_interval, current_period_end: row.current_period_end,
+      created_at: row.created_at, aktiv: row.is_active !== false, loeschung_geplant: row.deletion_scheduled_at,
+      stripe_abo: set(row.stripe_subscription_id),
+      nutzung: { mitarbeiter: aktiv.length, behandler: aktiv.filter(e => e.ist_behandler !== false).length, standorte: (bus.data || []).length },
+      standorte: (/** @type {any[]} */ (bus.data || [])).map(b => ({ name: b.business_name, sector: b.sector, haupt: b.is_default === true })),
+      einrichtung: {
+        'IK-Nummer': set(row.ik_number), 'Briefkopf/Logo': set(row.praxis_logo_url), 'Stempel': set(row.praxis_stempel_path),
+        'Bankverbindung': set(row.iban), 'Steuernummer/USt-ID': set(row.steuernummer) || set(row.ust_id),
+        'KIM': set(row.kim_adresse), 'Telematik-ID': set(row.telematik_id), 'Online-Buchung': set(row.booking_slug),
+        'Auto-Annahme': row.booking_auto_approve === true, 'Ausfallhonorar': row.ausfall_enabled === true,
+        'Kiosk-PIN': row.tablet_kiosk_pin_set === true, 'GPS-Prüfung': row.gps_checkin_pruefen === true,
+        'DTA Pro': row.has_dta_pro === true, 'AVV angenommen': set(row.avv_accepted_at), 'AGB angenommen': set(row.agb_accepted_at),
+      },
+    });
+  }
+
   // type=bookings entfernt 02.10.2026 (Ops #319, KHS K1.5): lieferte 100 Termine
   // aller Praxen mit Patientenbezug an das Admin-Panel, das sie nie anzeigte.
   return json(res, 400, { error: 'Unknown type' });

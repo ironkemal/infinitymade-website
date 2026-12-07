@@ -166,7 +166,28 @@ async function openDrawer(ownerId) {
       <div class="err"><b>${escapeHtml(e.task || '—')}</b> · ${escapeHtml(e.model || '')} · ${escapeHtml(e.status || '')}<br/><span class="td-muted">${escapeHtml(e.error || '')}</span></div>
     `).join('') || '<div class="td-muted" style="font-size:12px;">Keine Fehler diesen Monat. ✓</div>';
 
-    document.getElementById('dwBody').innerHTML = `
+    // Paket & Einrichtung (nur lesend, protokolliert). Fehler hier blockieren die KI-Ansicht nicht.
+    let praxisHtml = '';
+    try {
+      const pd = await apiGet(`/api/admin/data?type=praxis_detail&owner_id=${encodeURIComponent(ownerId)}`);
+      const yn = (b) => `<span class="badge badge-${b ? 'green' : 'gray'}">${b ? 'Ja' : 'Nein'}</span>`;
+      const setup = Object.entries(pd.einrichtung || {}).map(([k, v]) => `<tr><td>${escapeHtml(k)}</td><td>${yn(v)}</td></tr>`).join('');
+      const sites = (pd.standorte || []).map(s => `<li>${escapeHtml(s.name || 'Standort')}${s.haupt ? ' (Haupt)' : ''}</li>`).join('') || '<li class="td-muted">—</li>';
+      praxisHtml = `
+      <div class="section-title">Paket & Nutzung</div>
+      <div class="usage-mini" style="font-size:13px;line-height:1.8;">
+        ${escapeHtml(pd.plan || '—')} · ${escapeHtml(pd.plan_status || '—')} · Test bis ${pd.trial_ends_at ? escapeHtml(new Date(pd.trial_ends_at).toLocaleDateString('de-DE')) : '—'}<br/>
+        <b>${fmtInt(pd.nutzung.mitarbeiter)}</b> Mitarbeitende · <b>${fmtInt(pd.nutzung.behandler)}</b> Behandler:innen · <b>${fmtInt(pd.nutzung.standorte)}</b> Standorte · Stripe-Abo ${yn(pd.stripe_abo)}
+      </div>
+      <div class="section-title">Einrichtungsstand</div>
+      <table class="mini-table"><tbody>${setup}</tbody></table>
+      <div class="td-muted" style="font-size:11px;">Werte wie Bank/Steuer/KIM werden nie angezeigt. Dieser Abruf wird protokolliert.</div>
+      <div class="section-title">Standorte</div><ul>${sites}</ul>`;
+    } catch (e) {
+      praxisHtml = `<div class="err">Paket-Ansicht nicht verfügbar: ${escapeHtml(e.message)}</div>`;
+    }
+
+    document.getElementById('dwBody').innerHTML = praxisHtml + `
       <div class="kpi" style="margin-bottom:12px;">
         <div class="label">AI-Kosten diesen Monat</div>
         <div class="value">${fmtEUR(bd.total_cost_eur)}</div>

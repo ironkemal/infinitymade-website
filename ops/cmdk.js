@@ -5,7 +5,7 @@ import { icon, openLeadModal, openLeadDrawer, openLogModal } from './crm.js?v=20
 
 const NAV = [
   ['cockpit', 'home', 'nav.today'], ['pipeline', 'pipeline', 'nav.pipeline'], ['calendar', 'calendar', 'nav.calendar'],
-  ['customers', 'users', 'nav.customers'], ['tickets', 'inbox', 'nav.tickets'], ['radar', 'flag', 'nav.radar'],
+  ['customers', 'users', 'nav.customers'], ['praxen', 'shield', 'nav.praxen'], ['tickets', 'inbox', 'nav.tickets'], ['radar', 'flag', 'nav.radar'],
   ['boxes', 'box', 'nav.boxes'], ['growth', 'trend', 'nav.growth'], ['todo', 'tasks', 'nav.todo'],
   ['ausgaben', 'wallet', 'nav.ausgaben'], ['ki-costs', 'zap', 'nav.kiCosts'], ['meetings', 'doc', 'nav.meetings'],
   ['decisions', 'scale', 'nav.decisions'], ['wissen', 'book', 'nav.wissen'], ['files', 'folder', 'nav.files'],

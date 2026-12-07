@@ -4,7 +4,7 @@ import { extendDict, overrideDict } from './i18n.js?v=20261204b';
 
 const DE = {
   'shell.search': 'Suchen oder springen …', 'shell.newLead': 'Neuer Lead', 'shell.new': 'Neu',
-  'nav.today': 'Heute', 'nav.pipeline': 'Pipeline', 'nav.growth': 'Marketing',
+  'nav.praxen': 'Praxen', 'nav.today': 'Heute', 'nav.pipeline': 'Pipeline', 'nav.growth': 'Marketing',
   'nav.group.sales': 'Vertrieb', 'nav.group.customers': 'Kunden', 'nav.group.growth': 'Wachstum', 'nav.group.company': 'Unternehmen',
   'cust.stage.angebot': 'Angebot', 'cust.stage.verloren': 'Verloren',
 
@@ -74,7 +74,7 @@ const DE = {
 
 const TR = {
   'shell.search': 'Ara veya git …', 'shell.newLead': 'Yeni lead', 'shell.new': 'Yeni',
-  'nav.today': 'Bugün', 'nav.pipeline': 'Satış hunisi', 'nav.growth': 'Pazarlama',
+  'nav.praxen': 'Pratikler', 'nav.today': 'Bugün', 'nav.pipeline': 'Satış hunisi', 'nav.growth': 'Pazarlama',
   'nav.group.sales': 'Satış', 'nav.group.customers': 'Müşteriler', 'nav.group.growth': 'Büyüme', 'nav.group.company': 'Şirket',
   'cust.stage.angebot': 'Teklif', 'cust.stage.verloren': 'Kaybedildi',
 
@@ -144,7 +144,7 @@ const TR = {
 
 const EN = {
   'shell.search': 'Search or jump to …', 'shell.newLead': 'New lead', 'shell.new': 'New',
-  'nav.today': 'Today', 'nav.pipeline': 'Pipeline', 'nav.growth': 'Marketing',
+  'nav.praxen': 'Practices', 'nav.today': 'Today', 'nav.pipeline': 'Pipeline', 'nav.growth': 'Marketing',
   'nav.group.sales': 'Sales', 'nav.group.customers': 'Customers', 'nav.group.growth': 'Growth', 'nav.group.company': 'Company',
   'cust.stage.angebot': 'Proposal', 'cust.stage.verloren': 'Lost',
   'crm.rel.today': 'today', 'crm.rel.tomorrow': 'tomorrow', 'crm.rel.yesterday': 'yesterday', 'crm.rel.ago': '{n} days ago', 'crm.rel.in': 'in {n} days',

@@ -2,7 +2,7 @@
 import { createClient } from './vendor/supabase-js.js?v=20261204b';
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=20261204b';
 import { t, setLang, onLangChange, applyI18n, registerLangSync, LANGS } from './i18n.js?v=20261204b';
-import './i18n-ext.js?v=20261204b';
+import './i18n-ext.js?v=20261207b';
 
 const AUTH_STORAGE_KEY = 'praxura-ops-auth';
 const VALID_ROLES = ['founder', 'tech', 'support', 'sales'];
@@ -13,6 +13,7 @@ const VIEW_ROLES = {
   growth:      ['founder', 'sales'],
   calendar:    ['founder', 'sales', 'tech', 'support'],
   customers:   ['founder', 'tech', 'support', 'sales'],
+  praxen:      ['founder', 'tech', 'support', 'sales'],
   tickets:     ['founder', 'tech', 'support', 'sales'],
   boxes:       ['founder', 'tech'],
   'ki-costs':  ['founder', 'tech'],
@@ -33,6 +34,7 @@ const VIEW_I18N = {
   growth:      'nav.growth',
   calendar:    'nav.calendar',
   customers:   'nav.customers',
+  praxen:      'nav.praxen',
   tickets:     'nav.tickets',
   boxes:       'nav.boxes',
   'ki-costs':  'nav.kiCosts',
@@ -50,7 +52,7 @@ const VIEW_I18N = {
 // Menügruppe je Ansicht (Brotkrumen oben)
 const VIEW_GROUP = {
   pipeline: 'nav.group.sales', calendar: 'nav.group.sales',
-  customers: 'nav.group.customers', tickets: 'nav.group.customers', radar: 'nav.group.customers', boxes: 'nav.group.customers',
+  customers: 'nav.group.customers', praxen: 'nav.group.customers', tickets: 'nav.group.customers', radar: 'nav.group.customers', boxes: 'nav.group.customers',
   growth: 'nav.group.growth',
   todo: 'nav.group.company', ausgaben: 'nav.group.company', 'ki-costs': 'nav.group.company', meetings: 'nav.group.company',
   decisions: 'nav.group.company', wissen: 'nav.group.company', files: 'nav.group.company', fahrtenbuch: 'nav.group.company', team: 'nav.group.company',
@@ -431,6 +433,7 @@ async function showApp() {
     ['growth',      './growth.js?v=20261204b',       'mountGrowth'],
     ['calendar',    './calendar.js?v=20261204b',     'mountCalendar'],
     ['customers',   './customers.js?v=20261207a',    'mountCustomers'],
+    ['praxen',      './praxen.js?v=20261207b',       'mountPraxen'],
     ['tickets',     './tickets.js?v=20261204b',      'mountTickets'],
     ['boxes',       './boxes.js?v=20261204b',        'mountBoxes'],
     ['ki-costs',    './ki-costs.js?v=20261204b',     'mountKiCosts'],
