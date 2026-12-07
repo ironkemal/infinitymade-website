@@ -990,3 +990,52 @@
   line-height: 1.5;
   color: var(--text-muted);
 }
+
+/* ── Restpunkte 07.12.2026 ───────────────────────────────────────────────── */
+
+/* Mahnwesen: Ohne offene Zuzahlungen stand die Aussage zweimal da
+   (Summenkarte „Keine offenen Forderungen ✓“ und Tabellenzeile). Regel 7:
+   eine Leer-Meldung. Die Tabellenmeldung bleibt; Summenkarte und leerer
+   Tabellenkopf weichen. Kein JS: dashboard.js darf nicht wachsen. */
+:root:not([data-design="neu"]) #panel-mahnwesen:has(#mahnwesenEmpty:not([hidden])) .card:has(> #mwSummary) { display: none !important; } /* gegen Inline display:flex */
+:root:not([data-design="neu"]) #panel-mahnwesen .table-wrap:has(> #mahnwesenEmpty:not([hidden])) thead { display: none; }
+/* Ladefehler: loadMahnwesen() schreibt die Meldung in die Tabelle (einzige
+   Zeile mit colspan), setzt die Summenkarte aber nie zurück — sie blieb auf
+   „Lade…“ stehen. Dann weicht sie ebenfalls. Nebeneffekt: Während des Ladens
+   (Lade-Zeile hat ebenfalls colspan) steht „Lade…“ nur einmal da. Datenzeilen
+   haben kein colspan. */
+:root:not([data-design="neu"]) #panel-mahnwesen:has(#mahnwesenBody > tr > td[colspan]) .card:has(> #mwSummary) { display: none !important; } /* gegen Inline display:flex */
+
+/* Verfügbarkeit › Räume: „Beschreibung“, „Ausstattung“ und „Weiterer
+   Ausstattungspunkt“ sahen aus wie Fließtext, „Raumname“/„Plätze“ daneben wie
+   Feldbeschriftung. Jetzt alle gleich. Häkchen-Zeilen bleiben normal. */
+:root:not([data-design="neu"]) .raum-details > label,
+:root:not([data-design="neu"]) .raum-details fieldset > legend,
+:root:not([data-design="neu"]) .raum-details fieldset > div:not(.raum-ausstattung-liste) > label {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  color: var(--text-main);
+}
+:root:not([data-design="neu"]) .raum-details label :is(textarea, input) {
+  margin-top: 4px;
+  font-weight: 400;
+  letter-spacing: normal;
+  text-transform: none;
+}
+:root:not([data-design="neu"]) .raum-details > label { margin-top: 12px; }
+:root:not([data-design="neu"]) .raum-details fieldset {
+  border-radius: 8px;
+  padding: 10px 14px 12px !important; /* gegen Inline padding:8px */
+}
+:root:not([data-design="neu"]) .raum-details fieldset > legend { padding: 0 6px; }
+
+/* Der Hinweis „Mehrere Plätze …“ gehört zum Feld „Plätze“, stand aber unter
+   „Raum anlegen“. Reihenfolge per CSS, damit raum-verwaltung.js (Cache-Kette
+   über planung-bruecke.js und dashboard.js) unberührt bleibt. */
+:root:not([data-design="neu"]) .card:has(> #raumNeuBtn) { display: flex; flex-direction: column; }
+:root:not([data-design="neu"]) .card:has(> #raumNeuBtn) > :first-child { order: 0; }
+:root:not([data-design="neu"]) .card:has(> #raumNeuBtn) > div.form-hint { order: 1; margin-top: 6px; }
+:root:not([data-design="neu"]) .card:has(> #raumNeuBtn) > :is(.raum-details, p.form-hint) { order: 2; }
+:root:not([data-design="neu"]) .card:has(> #raumNeuBtn) > #raumNeuBtn { order: 3; align-self: flex-start; margin-top: 12px; }
