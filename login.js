@@ -4,6 +4,7 @@ import { minPasswortLaenge, MIN_MITARBEITER } from './module/passwort-regel.js';
 import { rechtslinksFuerKutu } from './module/ueber.js?v=20261123sp1';
 import { einrichtungHinweisZeigen } from './module/einrichtung-hinweis.js?v=20261022';
 import { fehlertextAus } from './module/api-sitzung.js?v=20261118s1';
+import { istZugangsfehler } from './module/anmelde-fehler.js?v=20261207ban1';
 
 const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
@@ -190,7 +191,7 @@ document.getElementById('loginForm').addEventListener('submit', async (e) => {
       document.getElementById('resendBtn').textContent = T[lang].resend_btn;
       document.getElementById('confirmBanner').style.display = '';
     } else {
-      const text = /invalid|credentials/i.test(error.message) ? t.err_credentials : t.err_generic;
+      const text = (istZugangsfehler(error) || /invalid|credentials/i.test(error.message)) ? t.err_credentials : t.err_generic;
       showMsg(text, 'error');
     }
     btn.disabled = false;

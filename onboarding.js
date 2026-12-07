@@ -2,6 +2,7 @@
 import { createClient } from './vendor/supabase-js.js?v=20260813';
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from './supabase-config.js';
 import { fehlertextAus } from './module/api-sitzung.js?v=20261118s1';
+import { istZugangsfehler } from './module/anmelde-fehler.js?v=20261207ban1';
 
 const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
@@ -389,7 +390,7 @@ function bindAccount() {
       }
     } catch (err) {
       const roh = String(err?.message || '').toLowerCase();
-      const meldung = roh.includes('invalid login credentials')
+      const meldung = (istZugangsfehler(err) || roh.includes('invalid login credentials'))
         ? 'E-Mail oder Passwort ist falsch.'
         : roh.includes('email not confirmed')
           ? 'Bitte bestätigen Sie zuerst Ihre E-Mail-Adresse.'
