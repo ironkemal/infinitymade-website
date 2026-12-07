@@ -3,7 +3,7 @@
 > Üretim: 2026-12-07 · `node tools/funktionskarte.mjs`
 > **Elle düzenleme.** Script üretir; fonksiyon eklendiğinde "harita güncelle" ile tazelenir.
 
-**6741 fonksiyon** (6610 JS · 104 bash · 27 ps1) · 836 dosya · 43 sidebar modülü
+**6742 fonksiyon** (6611 JS · 104 bash · 27 ps1) · 836 dosya · 43 sidebar modülü
 
 ## Kopya adayları — aynı tabloya yazan, birbirini çağırmayan fonksiyonlar
 
@@ -331,6 +331,23 @@ Bu bir suçlama listesi değil, **inceleme kuyruğu**. Projede bilinçli katmanl
 **Yol 6 — `migrierePhysioAltlast()`** · Ekran: ortak yardımcı — 38 modülden çağrılıyor
 - `migrierePhysioAltlast()` — [module/physio-katalog-migration.js:99](module/physio-katalog-migration.js#L99-L107) · 9 satır · services:update
 
+### `employee_business_assignments` — 5 bağımsız yazma yolu
+
+**Yol 1 — `kontoLoeschenIntern()`** · Ekran: _UI yolu çözülemedi_
+- `kontoLoeschenIntern()` — [api-backend/dsgvo/loeschen.js:113](api-backend/dsgvo/loeschen.js#L113-L840) · 728 satır · employee_business_assignments:delete
+
+**Yol 2 — `renderOtherStandortEmps()`** · Ekran: ortak yardımcı — 38 modülden çağrılıyor
+- `renderOtherStandortEmps()` — [dashboard.js:8938](dashboard.js#L8938-L9023) · 86 satır · employee_business_assignments:upsert
+
+**Yol 3 — `renderEmpStandortList()`** · Ekran: ortak yardımcı — 38 modülden çağrılıyor
+- `renderEmpStandortList()` — [dashboard.js:9069](dashboard.js#L9069-L9134) · 66 satır · employee_business_assignments:upsert, employee_business_assignments:delete
+
+**Yol 4 — `saveEmpPermissions()`** · Ekran: ortak yardımcı — 38 modülden çağrılıyor
+- `saveEmpPermissions()` — [dashboard.js:9162](dashboard.js#L9162-L9202) · 41 satır · employee_business_assignments:upsert
+
+**Yol 5 — `standortZuordnen()`** · Ekran: _UI yolu çözülemedi_
+- `standortZuordnen()` — [module/mitarbeiter-zugang.js:415](module/mitarbeiter-zugang.js#L415-L422) · 8 satır · employee_business_assignments:upsert
+
 ### `ops_customers` — 5 bağımsız yazma yolu
 
 **Yol 1 — `createCockpitSalesRouter()`** · Ekran: _UI yolu çözülemedi_
@@ -354,20 +371,6 @@ Bu bir suçlama listesi değil, **inceleme kuyruğu**. Projede bilinçli katmanl
 
 **Yol 5 — `renderRadar()`** · Ekran: _UI yolu çözülemedi_
 - `renderRadar()` — [ops/radar.js:375](ops/radar.js#L375-L523) · 149 satır · ops_customers:update
-
-### `employee_business_assignments` — 4 bağımsız yazma yolu
-
-**Yol 1 — `kontoLoeschenIntern()`** · Ekran: _UI yolu çözülemedi_
-- `kontoLoeschenIntern()` — [api-backend/dsgvo/loeschen.js:113](api-backend/dsgvo/loeschen.js#L113-L840) · 728 satır · employee_business_assignments:delete
-
-**Yol 2 — `renderOtherStandortEmps()`** · Ekran: ortak yardımcı — 38 modülden çağrılıyor
-- `renderOtherStandortEmps()` — [dashboard.js:8938](dashboard.js#L8938-L9023) · 86 satır · employee_business_assignments:upsert
-
-**Yol 3 — `renderEmpStandortList()`** · Ekran: ortak yardımcı — 38 modülden çağrılıyor
-- `renderEmpStandortList()` — [dashboard.js:9069](dashboard.js#L9069-L9134) · 66 satır · employee_business_assignments:upsert, employee_business_assignments:delete
-
-**Yol 4 — `saveEmpPermissions()`** · Ekran: ortak yardımcı — 38 modülden çağrılıyor
-- `saveEmpPermissions()` — [dashboard.js:9162](dashboard.js#L9162-L9202) · 41 satır · employee_business_assignments:upsert
 
 ### `mitarbeiter_anstellung` — 4 bağımsız yazma yolu
 
@@ -602,12 +605,12 @@ fonksiyon id'yi tutuyor ve gövdesinde bir yerde HTML basıyor. İnceleme kuyru�
 - `ops_todos` — 9 ayrı fonksiyon yazıyor
 - `services` — 8 ayrı fonksiyon yazıyor
 - `praxis_aufgaben` — 6 ayrı fonksiyon yazıyor
+- `employee_business_assignments` — 5 ayrı fonksiyon yazıyor
 - `time_offs` — 5 ayrı fonksiyon yazıyor
 - `messreihen` — 5 ayrı fonksiyon yazıyor
 - `ops_content` — 5 ayrı fonksiyon yazıyor
 - `abrechnung` — 4 ayrı fonksiyon yazıyor
 - `employee_services` — 4 ayrı fonksiyon yazıyor
-- `employee_business_assignments` — 4 ayrı fonksiyon yazıyor
 - `patient_dokumente` — 4 ayrı fonksiyon yazıyor
 - `patient_consents` — 4 ayrı fonksiyon yazıyor
 - `mitarbeiter_anstellung` — 4 ayrı fonksiyon yazıyor

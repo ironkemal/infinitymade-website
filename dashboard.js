@@ -8,7 +8,7 @@ import { mountKiEinstellungen } from './module/ki-einstellungen.js?v=20261127kn1
 import { runMailDraftInUi, requestKiTask, makeKiUiDependencies, refreshKiControls } from './module/ki-client.js?v=20261203d1';
 import { zeigeKiRueckfrageDialog } from './module/ki-rueckfrage.js?v=20261203d1';
 import { dsgvoVerdrahten } from './module/dsgvo-client.js?v=20261002';
-import { mitarbeiterAnlegen, behandlerAuswahlLesen, zeigeEinrichtungscode, einrichtungscodeKnopfHtml, verdrahteEinrichtungscodeKnoepfe, mitarbeiterEntfernen, behandlerKnopfHtml, verdrahteBehandlerKnoepfe } from './module/mitarbeiter-zugang.js?v=20261206b2'; import { rechteReiterVorbereiten, standortAnlegenOeffnen } from './module/rechte-ohne-standort.js?v=20261123sp1'; import { erstCheckinAnbieten } from './module/erst-checkin.js?v=20261123ec2'; import { entitlementsLaden, entitlements as entitlementsStand, mehrereStandorteErlaubt, standortFehlerText } from './module/entitlements.js?v=20261206e2';
+import { mitarbeiterAnlegen, behandlerAuswahlLesen, zeigeEinrichtungscode, einrichtungscodeKnopfHtml, verdrahteEinrichtungscodeKnoepfe, mitarbeiterEntfernen, behandlerKnopfHtml, verdrahteBehandlerKnoepfe, standortZuordnen } from './module/mitarbeiter-zugang.js?v=20261207sz1'; import { rechteReiterVorbereiten, standortAnlegenOeffnen } from './module/rechte-ohne-standort.js?v=20261123sp1'; import { erstCheckinAnbieten } from './module/erst-checkin.js?v=20261123ec2'; import { entitlementsLaden, entitlements as entitlementsStand, mehrereStandorteErlaubt, standortFehlerText } from './module/entitlements.js?v=20261206e2';
 import { DEFAULT_VORLAGE_SEEDS, fehlendeSeedZeilen, seedeVorlagen } from './module/vorlagen-seed.js?v=20260929';
 import { aktiveSitzungszeilen } from './module/sitzung-aktiv.js?v=20260914';
 import { storniereTermin } from './module/termin-storno.js?v=20260908';
@@ -9358,7 +9358,7 @@ function openEmpDetail(empId) {
     const okRemove = await showConfirmModal({ title: t('btn_remove'), message: `${[m.owner_first_name, m.owner_last_name].filter(Boolean).join(' ') || m.business_name || m.email || 'Diese Person'} entfernen? Der Zugang wird gesperrt. Termine und Patienten bleiben erhalten. Bestehende Termine bitte prüfen und bei Bedarf neu zuordnen.`, confirmText: t('btn_remove'), cancelText: 'Abbrechen', variant: 'danger' });
     if (!okRemove) return;
     try { await mitarbeiterEntfernen(m.id, { token: (await supabase.auth.getSession()).data.session?.access_token }); } catch (e) { showToast(e.message, 'error'); return; }
-    await loadTeam();
+    showToast('Mitarbeiter:in entfernt.'); await loadTeam();
     document.getElementById('teamListView').hidden = false;
     document.getElementById('teamDetailView').hidden = true;
   };
@@ -11642,7 +11642,7 @@ async function saveEmployee() {
   try {
     const token = (await supabase.auth.getSession()).data.session?.access_token;
     const r = await mitarbeiterAnlegen({ vorname: firstName, nachname: lastName, email, telefon: document.getElementById('ae-phone')?.value.trim() || null, istBehandler }, { token });
-    closeModal('addEmployeeModal');
+    closeModal('addEmployeeModal'); await standortZuordnen(supabase, r.id, currentBusiness?.id); // Live-Test 07.12.: auch dem aktiven Standort zuordnen
     await loadTeam();
     await zeigeEinrichtungscode(r.einrichtungscode, r.gueltig_bis, firstName + ' ' + lastName, { standortFehlt: r.standort_fehlt === true }); // O-251
   } catch (e) {

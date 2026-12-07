@@ -403,3 +403,20 @@ export async function mitarbeiterReaktivieren(mitarbeiterId, options = {}) {
   if (!res.ok) throw new Error(fehlertextAus(res.status, data, 'Mitarbeiter konnte nicht reaktiviert werden.'));
   return data;
 }
+
+/**
+ * Ordnet ein neu angelegtes Konto zusaetzlich dem AKTIVEN Standort zu (das Backend kennt nur den Standard-Standort).
+ * Nicht blockierend: bei Fehler bleibt es beim Standard-Standort ("aus anderen Standorten" bietet es dort an).
+ * @param {any} supabase
+ * @param {string | undefined} mitarbeiterId
+ * @param {string | undefined} businessId
+ * @returns {Promise<boolean>}
+ */
+export async function standortZuordnen(supabase, mitarbeiterId, businessId) {
+  if (!supabase || !mitarbeiterId || !businessId) return false;
+  try {
+    const { data: g } = await supabase.from('employee_groups').select('id').eq('business_id', businessId).eq('name', 'Mitarbeiter').maybeSingle();
+    const { error } = await supabase.from('employee_business_assignments').upsert({ employee_id: mitarbeiterId, business_id: businessId, group_id: g?.id || null }, { onConflict: 'employee_id,business_id' });
+    return !error;
+  } catch { return false; }
+}

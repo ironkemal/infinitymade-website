@@ -6,6 +6,7 @@ import {
   isValidCodeFormat,
   mitarbeiterAnlegen,
   behandlerAuswahlLesen,
+  standortZuordnen,
   behandlerMerkmalSetzen,
   mitarbeiterReaktivieren,
   behandlerKnopfHtml,
@@ -262,4 +263,15 @@ test('mitarbeiterReaktivieren: POST .../reaktivieren liefert Einrichtungscode, F
   const fehl = async () => ({ ok: false, status: 409, json: async () => ({ error: 'Behandler-Limit erreicht.' }) });
   await assert.rejects(() => mitarbeiterReaktivieren('abc', { token: 't', apiBase: 'https://api.test', fetchImpl: fehl }), /Behandler-Limit erreicht\./);
   await assert.rejects(() => mitarbeiterReaktivieren('abc', {}), /Sitzung/);
+});
+
+test('standortZuordnen: upsert mit Gruppe; ohne IDs nichts; Fehler blockiert nicht', async () => {
+  const calls = [];
+  const db = { from: (t) => ({ select: () => ({ eq: () => ({ eq: () => ({ maybeSingle: async () => ({ data: { id: 'g1' } }) }) }) }),
+    upsert: async (row, opt) => { calls.push({ t, row, opt }); return { error: null }; } }) };
+  assert.equal(await standortZuordnen(db, 'e1', 'b2'), true);
+  assert.deepEqual(calls[0].row, { employee_id: 'e1', business_id: 'b2', group_id: 'g1' });
+  assert.equal(calls[0].opt.onConflict, 'employee_id,business_id');
+  assert.equal(await standortZuordnen(db, undefined, 'b2'), false);
+  assert.equal(await standortZuordnen({ from: () => { throw new Error('x'); } }, 'e1', 'b2'), false);
 });

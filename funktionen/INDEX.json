@@ -1,7 +1,7 @@
 {
  "erzeugt": "2026-12-07",
  "dateien": 836,
- "funktionen": 6741,
+ "funktionen": 6742,
  "module": [
   "abrechnung",
   "anamnese",
@@ -100300,6 +100300,7 @@
     "loadTeam",
     "mitarbeiterAnlegen",
     "showToast",
+    "standortZuordnen",
     "zeigeEinrichtungscode"
    ],
    "calledBy": [],
@@ -131168,6 +131169,7 @@
     "(datei) api-backend/billing/api/abrechnung.routes.js",
     "(datei) api-backend/setup/router.js",
     "(datei) module/kiosk.js",
+    "(datei) module/mitarbeiter-zugang.js",
     "(datei) module/termin-panel.js",
     "boardNotice",
     "esc_",
@@ -220445,6 +220447,36 @@
    ],
    "calledBy": [
     "mountEhemalige"
+   ],
+   "modules": [],
+   "gemeinsam": false,
+   "uiPfad": []
+  },
+  {
+   "name": "standortZuordnen",
+   "kind": "function",
+   "lang": "js",
+   "file": "module/mitarbeiter-zugang.js",
+   "start": 415,
+   "end": 422,
+   "lines": 8,
+   "spiegelHinweis": null,
+   "tables": [
+    "employee_groups",
+    "employee_business_assignments"
+   ],
+   "rpcs": [],
+   "writes": [
+    "employee_business_assignments:upsert"
+   ],
+   "endpoints": [],
+   "storage": [],
+   "domIds": [],
+   "domRenderIds": [],
+   "domRender": false,
+   "calls": [],
+   "calledBy": [
+    "saveEmployee"
    ],
    "modules": [],
    "gemeinsam": false,
@@ -311562,6 +311594,7 @@
     "(datei) api-backend/billing/api/abrechnung.routes.js",
     "(datei) api-backend/setup/router.js",
     "(datei) module/kiosk.js",
+    "(datei) module/mitarbeiter-zugang.js",
     "(datei) module/termin-panel.js",
     "boardNotice",
     "esc_",
@@ -432636,6 +432669,221 @@
    ]
   },
   {
+   "tabelle": "employee_business_assignments",
+   "anzahl": 5,
+   "pfade": [
+    {
+     "leitfunktion": "kontoLoeschenIntern",
+     "funktionen": [
+      {
+       "name": "kontoLoeschenIntern",
+       "file": "api-backend/dsgvo/loeschen.js",
+       "start": 113,
+       "end": 840,
+       "lines": 728,
+       "writes": [
+        "employee_business_assignments:delete"
+       ],
+       "modules": [],
+       "uiPfad": []
+      }
+     ]
+    },
+    {
+     "leitfunktion": "renderOtherStandortEmps",
+     "funktionen": [
+      {
+       "name": "renderOtherStandortEmps",
+       "file": "dashboard.js",
+       "start": 8938,
+       "end": 9023,
+       "lines": 86,
+       "writes": [
+        "employee_business_assignments:upsert"
+       ],
+       "modules": [
+        "abrechnung",
+        "anamnese",
+        "anfragen",
+        "b2b",
+        "b2c",
+        "bkActionArrivedBtn",
+        "bkActionFahrtEndBtn",
+        "bkActionFahrtStartBtn",
+        "bkActionHbCopyBtn",
+        "doctors",
+        "fahrtenbuch",
+        "fbFahrtenExportCsv",
+        "fbFahrtenExportProt",
+        "fbFahrtenExportVerz",
+        "fbFahrtenRefresh",
+        "fbReportRefresh",
+        "fbVehicleAddBtn",
+        "feSaveBtn",
+        "fsAddVehicleBtn",
+        "fsSaveBtn",
+        "fussstatus",
+        "hours",
+        "kunden",
+        "mahnwesen",
+        "notizen",
+        "overview",
+        "patientDetailModal",
+        "podologie-billing",
+        "rechnungen",
+        "rezeptModal",
+        "services",
+        "settings",
+        "statistik",
+        "team",
+        "vehEditSaveBtn",
+        "verordnungen",
+        "vorlagen",
+        "warteliste"
+       ],
+       "uiPfad": [
+        "ortak yardımcı — 38 modülden çağrılıyor"
+       ]
+      }
+     ]
+    },
+    {
+     "leitfunktion": "renderEmpStandortList",
+     "funktionen": [
+      {
+       "name": "renderEmpStandortList",
+       "file": "dashboard.js",
+       "start": 9069,
+       "end": 9134,
+       "lines": 66,
+       "writes": [
+        "employee_business_assignments:upsert",
+        "employee_business_assignments:delete"
+       ],
+       "modules": [
+        "abrechnung",
+        "anamnese",
+        "anfragen",
+        "b2b",
+        "b2c",
+        "bkActionArrivedBtn",
+        "bkActionFahrtEndBtn",
+        "bkActionFahrtStartBtn",
+        "bkActionHbCopyBtn",
+        "doctors",
+        "fahrtenbuch",
+        "fbFahrtenExportCsv",
+        "fbFahrtenExportProt",
+        "fbFahrtenExportVerz",
+        "fbFahrtenRefresh",
+        "fbReportRefresh",
+        "fbVehicleAddBtn",
+        "feSaveBtn",
+        "fsAddVehicleBtn",
+        "fsSaveBtn",
+        "fussstatus",
+        "hours",
+        "kunden",
+        "mahnwesen",
+        "notizen",
+        "overview",
+        "patientDetailModal",
+        "podologie-billing",
+        "rechnungen",
+        "rezeptModal",
+        "services",
+        "settings",
+        "statistik",
+        "team",
+        "vehEditSaveBtn",
+        "verordnungen",
+        "vorlagen",
+        "warteliste"
+       ],
+       "uiPfad": [
+        "ortak yardımcı — 38 modülden çağrılıyor"
+       ]
+      }
+     ]
+    },
+    {
+     "leitfunktion": "saveEmpPermissions",
+     "funktionen": [
+      {
+       "name": "saveEmpPermissions",
+       "file": "dashboard.js",
+       "start": 9162,
+       "end": 9202,
+       "lines": 41,
+       "writes": [
+        "employee_business_assignments:upsert"
+       ],
+       "modules": [
+        "abrechnung",
+        "anamnese",
+        "anfragen",
+        "b2b",
+        "b2c",
+        "bkActionArrivedBtn",
+        "bkActionFahrtEndBtn",
+        "bkActionFahrtStartBtn",
+        "bkActionHbCopyBtn",
+        "doctors",
+        "fahrtenbuch",
+        "fbFahrtenExportCsv",
+        "fbFahrtenExportProt",
+        "fbFahrtenExportVerz",
+        "fbFahrtenRefresh",
+        "fbReportRefresh",
+        "fbVehicleAddBtn",
+        "feSaveBtn",
+        "fsAddVehicleBtn",
+        "fsSaveBtn",
+        "fussstatus",
+        "hours",
+        "kunden",
+        "mahnwesen",
+        "notizen",
+        "overview",
+        "patientDetailModal",
+        "podologie-billing",
+        "rechnungen",
+        "rezeptModal",
+        "services",
+        "settings",
+        "statistik",
+        "team",
+        "vehEditSaveBtn",
+        "verordnungen",
+        "vorlagen",
+        "warteliste"
+       ],
+       "uiPfad": [
+        "ortak yardımcı — 38 modülden çağrılıyor"
+       ]
+      }
+     ]
+    },
+    {
+     "leitfunktion": "standortZuordnen",
+     "funktionen": [
+      {
+       "name": "standortZuordnen",
+       "file": "module/mitarbeiter-zugang.js",
+       "start": 415,
+       "end": 422,
+       "lines": 8,
+       "writes": [
+        "employee_business_assignments:upsert"
+       ],
+       "modules": [],
+       "uiPfad": []
+      }
+     ]
+    }
+   ]
+  },
+  {
    "tabelle": "ops_customers",
    "anzahl": 5,
    "pfade": [
@@ -433176,204 +433424,6 @@
        ],
        "modules": [],
        "uiPfad": []
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "tabelle": "employee_business_assignments",
-   "anzahl": 4,
-   "pfade": [
-    {
-     "leitfunktion": "kontoLoeschenIntern",
-     "funktionen": [
-      {
-       "name": "kontoLoeschenIntern",
-       "file": "api-backend/dsgvo/loeschen.js",
-       "start": 113,
-       "end": 840,
-       "lines": 728,
-       "writes": [
-        "employee_business_assignments:delete"
-       ],
-       "modules": [],
-       "uiPfad": []
-      }
-     ]
-    },
-    {
-     "leitfunktion": "renderOtherStandortEmps",
-     "funktionen": [
-      {
-       "name": "renderOtherStandortEmps",
-       "file": "dashboard.js",
-       "start": 8938,
-       "end": 9023,
-       "lines": 86,
-       "writes": [
-        "employee_business_assignments:upsert"
-       ],
-       "modules": [
-        "abrechnung",
-        "anamnese",
-        "anfragen",
-        "b2b",
-        "b2c",
-        "bkActionArrivedBtn",
-        "bkActionFahrtEndBtn",
-        "bkActionFahrtStartBtn",
-        "bkActionHbCopyBtn",
-        "doctors",
-        "fahrtenbuch",
-        "fbFahrtenExportCsv",
-        "fbFahrtenExportProt",
-        "fbFahrtenExportVerz",
-        "fbFahrtenRefresh",
-        "fbReportRefresh",
-        "fbVehicleAddBtn",
-        "feSaveBtn",
-        "fsAddVehicleBtn",
-        "fsSaveBtn",
-        "fussstatus",
-        "hours",
-        "kunden",
-        "mahnwesen",
-        "notizen",
-        "overview",
-        "patientDetailModal",
-        "podologie-billing",
-        "rechnungen",
-        "rezeptModal",
-        "services",
-        "settings",
-        "statistik",
-        "team",
-        "vehEditSaveBtn",
-        "verordnungen",
-        "vorlagen",
-        "warteliste"
-       ],
-       "uiPfad": [
-        "ortak yardımcı — 38 modülden çağrılıyor"
-       ]
-      }
-     ]
-    },
-    {
-     "leitfunktion": "renderEmpStandortList",
-     "funktionen": [
-      {
-       "name": "renderEmpStandortList",
-       "file": "dashboard.js",
-       "start": 9069,
-       "end": 9134,
-       "lines": 66,
-       "writes": [
-        "employee_business_assignments:upsert",
-        "employee_business_assignments:delete"
-       ],
-       "modules": [
-        "abrechnung",
-        "anamnese",
-        "anfragen",
-        "b2b",
-        "b2c",
-        "bkActionArrivedBtn",
-        "bkActionFahrtEndBtn",
-        "bkActionFahrtStartBtn",
-        "bkActionHbCopyBtn",
-        "doctors",
-        "fahrtenbuch",
-        "fbFahrtenExportCsv",
-        "fbFahrtenExportProt",
-        "fbFahrtenExportVerz",
-        "fbFahrtenRefresh",
-        "fbReportRefresh",
-        "fbVehicleAddBtn",
-        "feSaveBtn",
-        "fsAddVehicleBtn",
-        "fsSaveBtn",
-        "fussstatus",
-        "hours",
-        "kunden",
-        "mahnwesen",
-        "notizen",
-        "overview",
-        "patientDetailModal",
-        "podologie-billing",
-        "rechnungen",
-        "rezeptModal",
-        "services",
-        "settings",
-        "statistik",
-        "team",
-        "vehEditSaveBtn",
-        "verordnungen",
-        "vorlagen",
-        "warteliste"
-       ],
-       "uiPfad": [
-        "ortak yardımcı — 38 modülden çağrılıyor"
-       ]
-      }
-     ]
-    },
-    {
-     "leitfunktion": "saveEmpPermissions",
-     "funktionen": [
-      {
-       "name": "saveEmpPermissions",
-       "file": "dashboard.js",
-       "start": 9162,
-       "end": 9202,
-       "lines": 41,
-       "writes": [
-        "employee_business_assignments:upsert"
-       ],
-       "modules": [
-        "abrechnung",
-        "anamnese",
-        "anfragen",
-        "b2b",
-        "b2c",
-        "bkActionArrivedBtn",
-        "bkActionFahrtEndBtn",
-        "bkActionFahrtStartBtn",
-        "bkActionHbCopyBtn",
-        "doctors",
-        "fahrtenbuch",
-        "fbFahrtenExportCsv",
-        "fbFahrtenExportProt",
-        "fbFahrtenExportVerz",
-        "fbFahrtenRefresh",
-        "fbReportRefresh",
-        "fbVehicleAddBtn",
-        "feSaveBtn",
-        "fsAddVehicleBtn",
-        "fsSaveBtn",
-        "fussstatus",
-        "hours",
-        "kunden",
-        "mahnwesen",
-        "notizen",
-        "overview",
-        "patientDetailModal",
-        "podologie-billing",
-        "rechnungen",
-        "rezeptModal",
-        "services",
-        "settings",
-        "statistik",
-        "team",
-        "vehEditSaveBtn",
-        "verordnungen",
-        "vorlagen",
-        "warteliste"
-       ],
-       "uiPfad": [
-        "ortak yardımcı — 38 modülden çağrılıyor"
-       ]
       }
      ]
     }
