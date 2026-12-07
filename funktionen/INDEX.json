@@ -1,5 +1,5 @@
 {
- "erzeugt": "2026-12-06",
+ "erzeugt": "2026-12-07",
  "dateien": 833,
  "funktionen": 6722,
  "module": [
@@ -350494,6 +350494,7 @@
     "(datei) tools/browser-probe/v702-akte.mjs",
     "(datei) tools/browser-probe/widget-probe.mjs",
     "(datei) tools/kostentraeger-kutu-seed.mjs",
+    "(datei) tools/lizenz-race-test.mjs",
     "(datei) tools/redesign-zustaende.mjs",
     "URL_W",
     "anW",

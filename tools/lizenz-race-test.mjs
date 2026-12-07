@@ -116,6 +116,15 @@ try {
   ok('alle abgelehnt (LIZENZ_GESPERRT)', zaehle(r, 'LIZENZ_GESPERRT') === 3, r.join(','));
   ok('Namensänderung der Inhaber:in bleibt möglich', (await sitzung(`UPDATE public.profiles SET role = 'owner' WHERE id = '${OWNER}'`, 100)) === 'OK');
 
+  console.log('H) Daten nie gesperrt: im Modus nur_lesen bleiben Lesen, Entfernen und Nicht-Behandler-Änderungen möglich');
+  zuruecksetzen({ maxBehandler: 1, modus: 'nur_lesen' });
+  const E1 = '00000000-0000-0000-0000-0000000000c3';
+  sql(`ALTER TABLE public.profiles DISABLE TRIGGER USER; INSERT INTO public.profiles (id, owner_id, role, ist_behandler) VALUES ('${E1}', '${OWNER}', 'employee', false); ALTER TABLE public.profiles ENABLE TRIGGER USER;`, { quiet: false });
+  ok('Lesen (SELECT) funktioniert', Number(sql(`SELECT count(*) FROM public.profiles`).out) === 2);
+  ok('Empfang (ist_behandler=false) anlegen bleibt möglich', (await sitzung(`INSERT INTO public.profiles (owner_id, role, ist_behandler) VALUES ('${OWNER}', 'employee', false)`, 100)) === 'OK');
+  ok('Konto deaktivieren bleibt möglich', (await sitzung(`UPDATE public.profiles SET is_active = false WHERE id = '${E1}'`, 100)) === 'OK');
+  ok('Konto löschen bleibt möglich', (await sitzung(`DELETE FROM public.profiles WHERE id = '${E1}'`, 100)) === 'OK');
+
   console.log('G) Negativkontrolle: gleiche Funktion OHNE Advisory-Lock überschreitet die Grenze');
   const funktion = sql(`SELECT pg_get_functiondef('public.profiles_behandler_grenze'::regproc)`).out;
   const ohneLock = funktion.replace(/PERFORM pg_advisory_xact_lock\([^;]*\);/, '-- Lock entfernt (Negativkontrolle)');
