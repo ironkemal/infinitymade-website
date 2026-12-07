@@ -20,6 +20,9 @@ Antworte AUSSCHLIESSLICH als JSON mit den Feldern:
 }
 Keine Erklärungen, keine Code-Fences, nur das JSON-Objekt.`;
 
+const TERMINREGEL_MIT_SLOTS = 'Terminregel: Im Auftrag steht eine Liste geprüfter freier Termine. Wenn du Termine anbietest, verwende nur Einträge aus dieser Liste und übernimm sie wörtlich. Andere Tage oder Uhrzeiten nennst du nicht.';
+const TERMINREGEL_OHNE_SLOTS = 'Terminregel: Es liegen keine geprüften freien Termine vor. Nenne keinen konkreten Tag und keine Uhrzeit, bitte stattdessen um Rückmeldung, welche Zeiten passen.';
+
 /**
  * System-Prompt, bei Terminanfragen (slots als Array, auch leer) mit Terminregel.
  * slots === undefined: freier Mail-Assistent ohne Terminregel.
@@ -27,10 +30,19 @@ Keine Erklärungen, keine Code-Fences, nur das JSON-Objekt.`;
  */
 function systemFuer(slots) {
   if (!Array.isArray(slots)) return SYSTEM;
-  const regel = slots.length
-    ? 'Terminregel: Im Auftrag steht eine Liste geprüfter freier Termine. Wenn du Termine anbietest, verwende nur Einträge aus dieser Liste und übernimm sie wörtlich. Andere Tage oder Uhrzeiten nennst du nicht.'
-    : 'Terminregel: Es liegen keine geprüften freien Termine vor. Nenne keinen konkreten Tag und keine Uhrzeit, bitte stattdessen um Rückmeldung, welche Zeiten passen.';
-  return `${SYSTEM}\n${regel}`;
+  return `${SYSTEM}\n${slots.length ? TERMINREGEL_MIT_SLOTS : TERMINREGEL_OHNE_SLOTS}`;
+}
+
+/**
+ * Feste Vorlagentexte dieser Aufgabe (Terminregel, Überschrift, geprüfte Slot-Labels). Nie Nutzerdaten:
+ * Die Labels sind in ki-schema.js strikt auf "Wochentag, TT.MM., HH:MM Uhr" geprüft.
+ * @param {unknown} slots
+ * @returns {string[]}
+ */
+function vertrauteTexte(slots) {
+  if (!Array.isArray(slots)) return [];
+  const labels = slots.map(s => /** @type {{label?: unknown}} */ (s)?.label).filter(l => typeof l === 'string');
+  return [TERMINREGEL_MIT_SLOTS, TERMINREGEL_OHNE_SLOTS, 'Geprüfte freie Termine:', ...labels];
 }
 
 /** @param {import('../ki-gateway.js').GatewayPayload} payload */
@@ -100,7 +112,8 @@ export async function run(payload, context = {}) {
       temperature: 0.5,
       maxTokens: 1500
     },
-    dependencies: context?.dependencies || {}
+    dependencies: context?.dependencies || {},
+    vertrauteTexte: vertrauteTexte(payload.slots)
   });
 
   return {

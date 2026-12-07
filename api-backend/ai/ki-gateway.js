@@ -248,7 +248,8 @@ export async function executeKiTask({
   buildMessages,
   validateOutput,
   chatOptions = {},
-  dependencies = {}
+  dependencies = {},
+  vertrauteTexte = []
 }) {
   // 1. Auth context verification: require authenticated tenant & user
   const rawAuth = context?.req?.auth || context?.auth || (
@@ -448,6 +449,9 @@ export async function executeKiTask({
     delete sanitizedPayload.rezept.arzt;
   }
 
+  /** @type {string[]} */
+  const vertrauteListe = (Array.isArray(vertrauteTexte) ? vertrauteTexte : []).slice(0, 20).filter(t => typeof t === 'string' && t.length >= 3 && t.length <= 600);
+
   // 6. B-Freetext residual scanning & Rückfrage
   let confirmationService = dependencies.confirmationService;
   /** @type {Array<{ type?: string, art?: string, text?: string, ausschnitt?: string }>} */
@@ -599,7 +603,9 @@ export async function executeKiTask({
     // Rerun final output/rest scanner immediately before transport
     const combinedPromptText = maskedMessages.map(m => m.content).join('\n');
     let scanText = combinedPromptText;
-    for (const benign of acceptedNonNames) scanText = scanText.split(benign).join(' ');
+    // Feste, im Code geschriebene Vorlagentexte (nie Nutzerdaten) lösen sonst Fuzzy-Namenstreffer aus,
+    // sobald ein Wörterbuchname einem deutschen Wort ähnelt (z. B. "dieser" ~ "Dieter").
+    for (const benign of [...acceptedNonNames, ...vertrauteListe]) scanText = scanText.split(benign).join(' ');
     const finalScan = scanneReste(scanText, dictionary);
     if (finalScan.length > 0) {
       throw createGatewayError('Interner Fehler: Unmaskierte sensible Daten vor Transport blockiert', 500, 'KI_REST_BLOCKIERT');

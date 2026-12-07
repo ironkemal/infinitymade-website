@@ -58,7 +58,7 @@ export const ALLOWED_SECTORS = Object.freeze(new Set([
 ]));
 
 const RE_ISO_DATE = /^20[2-9]\d-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\d|3[01])$/;
-const RE_SLOT_LABEL = /^[A-Za-zÄÖÜäöüß]{2,12}, \d{2}\.\d{2}\., (?:[01]\d|2[0-3]):[0-5]\d Uhr$/;
+const RE_SLOT_LABEL = /^(?:Montag|Dienstag|Mittwoch|Donnerstag|Freitag|Samstag|Sonntag), \d{2}\.\d{2}\., (?:[01]\d|2[0-3]):[0-5]\d Uhr$/;
 const RE_TIME_HHMM = /^(?:[01]\d|2[0-3]):[0-5]\d$/;
 const MAX_DEPTH = 5;
 /** @param {unknown} value @returns {value is string} */

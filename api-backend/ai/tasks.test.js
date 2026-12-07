@@ -125,3 +125,17 @@ test('b2c-draft: slots werden streng validiert (kein Freitext, kein Fremdfeld, M
  ];
  for(const slots of schlecht) await assert.rejects(b2c({...anfrageBasis,slots},context(transport,direktCfg)),{code:'KI_SCHEMA'});
 });
+
+test('b2c-draft: Wörterbuchname ähnlich zu Vorlagenwort ("Dieter" ~ "dieser") blockiert die Terminregel nicht',async()=>{
+ let gesendet=false;
+ const ctx=context(async()=>{gesendet=true;return response({to_name:null,to_email:null,subject:'Termin',body:'Bitte melden Sie sich.'});},direktCfg);
+ ctx.dependencies.dictionary=['Dieter'];
+ await b2c({...anfrageBasis,slots:[{label:'Dienstag, 08.12., 09:30 Uhr'}]},ctx);
+ assert.ok(gesendet);
+});
+
+test('b2c-draft: Slot-Label mit Namensvariante statt Wochentag wird abgewiesen (kein Umweg an der Namensprüfung)',async()=>{
+ const ctx=context(async()=>response({to_name:null,to_email:null,subject:'x',body:'y'}),direktCfg);
+ ctx.dependencies.dictionary=['Dieter'];
+ await assert.rejects(b2c({...anfrageBasis,slots:[{label:'Dietr, 08.12., 09:30 Uhr'}]},ctx),{code:'KI_SCHEMA'});
+});
