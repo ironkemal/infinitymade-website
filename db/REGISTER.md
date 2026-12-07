@@ -1610,3 +1610,9 @@ aber hier vermerkt, damit sie niemand für lebendig hält.
 
 - 0083: fester `search_path` (`public, pg_temp`) fuer `update_attendance_updated_at`, `aerzte_touch_updated_at`, `pat_fussbefund_versionieren`, `notify_feedback_telegram` (Advisor `function_search_path_mutable`; letzte nur wenn vorhanden, fehlt in der Kundenbox). MCP `20261017224757`.
 - 0084: `belegliste.storno_von` + Trigger gegen Doppelstorno (siehe `belegliste`). MCP `20261017225700`. Zaehler in `erwartete-zaehler.json` nachgerechnet, physische Box-Messung steht aus.
+
+### 07.12.2026 — Migration 0158 (S-79): Schreibrechte auf Zertifikat-Tabellen nur Inhaber:in
+
+- `therapist_certificates`: INSERT/DELETE nur noch mit `owner_id = auth.uid()` und Konto ohne `owner_id` (Inhaber:in); INSERT zusaetzlich nur fuer `profile_id` aus dem eigenen Mandanten. Vorher konnte jedes Teammitglied sich selbst Zertifikate (MLD, ZNS) geben und ueber den Zweig `auth.uid() = profile_id` Zeilen mit fremdem `owner_id` anlegen. Lesen unveraendert.
+- `terapeut_zertifikat` (IK, Betriebsart): `zertifikat_owner_all` (FOR ALL fuers Team) ersetzt durch `zertifikat_select` (Team) und `zertifikat_insert/update/delete` (nur Inhaber:in). Backend schreibt mit `service_role`, nicht betroffen.
+- Live angewandt (Ledger siehe SCHEMA-Kopf), vorher gezaehlt: 5 Zeilen, 0 mandantenfremd. Test `0158_zertifikat_schreibrechte_inhaber.test.sql` (8 PASS), Rollback-Proben live.

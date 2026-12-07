@@ -3,8 +3,8 @@
 -- PURPOSE: Catalog definitions for RLS flags, policies, functions, procedures, triggers, indexes, and ACLs.
 --
 -- ENVIRONMENT:        saas
--- LAST MIGRATION:     20261207200737 0155_standort_saas_nur_clients
--- EXPORTED AT:        2026-12-07T20:08:37.000Z
+-- LAST MIGRATION:     20261207212812 0158_zertifikat_schreibrechte_inhaber
+-- EXPORTED AT:        2026-12-07T21:29:27.000Z
 -- ERZEUGT AM:         2026-12-07
 -- POSTGRESQL VERSION: 17.6
 --
@@ -13,7 +13,7 @@
 --   table_columns:       1641
 --   view_columns:        37
 --   matview_columns:     0
---   rls_policies:        200
+--   rls_policies:        203
 --   functions:           183
 --   triggers:            206
 --   indexes:             391
@@ -1636,13 +1636,40 @@ CREATE POLICY services_update ON public.services
    FROM profiles
   WHERE ((profiles.id = auth.uid()) AND (profiles.owner_id = services.owner_id) AND (profiles.role = 'employee'::text))))));
 
-CREATE POLICY zertifikat_owner_all ON public.terapeut_zertifikat
+CREATE POLICY zertifikat_delete ON public.terapeut_zertifikat
   AS PERMISSIVE
-  FOR ALL
+  FOR DELETE
   TO PUBLIC
-  USING (((auth.uid() = owner_id) OR (auth.uid() IN ( SELECT profiles.id
-   FROM profiles
-  WHERE (profiles.owner_id = terapeut_zertifikat.owner_id)))));
+  USING (((auth.uid() = owner_id) AND (EXISTS ( SELECT 1
+   FROM profiles o
+  WHERE ((o.id = auth.uid()) AND (o.owner_id IS NULL))))));
+
+CREATE POLICY zertifikat_insert ON public.terapeut_zertifikat
+  AS PERMISSIVE
+  FOR INSERT
+  TO PUBLIC
+  WITH CHECK (((auth.uid() = owner_id) AND (EXISTS ( SELECT 1
+   FROM profiles o
+  WHERE ((o.id = auth.uid()) AND (o.owner_id IS NULL))))));
+
+CREATE POLICY zertifikat_select ON public.terapeut_zertifikat
+  AS PERMISSIVE
+  FOR SELECT
+  TO PUBLIC
+  USING (((auth.uid() = owner_id) OR (auth.uid() IN ( SELECT p.id
+   FROM profiles p
+  WHERE (p.owner_id = terapeut_zertifikat.owner_id)))));
+
+CREATE POLICY zertifikat_update ON public.terapeut_zertifikat
+  AS PERMISSIVE
+  FOR UPDATE
+  TO PUBLIC
+  USING (((auth.uid() = owner_id) AND (EXISTS ( SELECT 1
+   FROM profiles o
+  WHERE ((o.id = auth.uid()) AND (o.owner_id IS NULL))))))
+  WITH CHECK (((auth.uid() = owner_id) AND (EXISTS ( SELECT 1
+   FROM profiles o
+  WHERE ((o.id = auth.uid()) AND (o.owner_id IS NULL))))));
 
 CREATE POLICY termin_mitteilungen_select ON public.termin_mitteilungen
   AS PERMISSIVE
@@ -1662,17 +1689,19 @@ CREATE POLICY therapist_certificates_delete ON public.therapist_certificates
   AS PERMISSIVE
   FOR DELETE
   TO PUBLIC
-  USING (((auth.uid() = owner_id) OR (auth.uid() = profile_id) OR (auth.uid() IN ( SELECT profiles.id
-   FROM profiles
-  WHERE (profiles.owner_id = therapist_certificates.owner_id)))));
+  USING (((auth.uid() = owner_id) AND (EXISTS ( SELECT 1
+   FROM profiles o
+  WHERE ((o.id = auth.uid()) AND (o.owner_id IS NULL))))));
 
 CREATE POLICY therapist_certificates_insert ON public.therapist_certificates
   AS PERMISSIVE
   FOR INSERT
   TO PUBLIC
-  WITH CHECK (((auth.uid() = owner_id) OR (auth.uid() = profile_id) OR (auth.uid() IN ( SELECT profiles.id
-   FROM profiles
-  WHERE (profiles.owner_id = therapist_certificates.owner_id)))));
+  WITH CHECK (((auth.uid() = owner_id) AND (EXISTS ( SELECT 1
+   FROM profiles o
+  WHERE ((o.id = auth.uid()) AND (o.owner_id IS NULL)))) AND (profile_id IN ( SELECT p.id
+   FROM profiles p
+  WHERE ((p.id = auth.uid()) OR (p.owner_id = auth.uid()))))));
 
 CREATE POLICY therapist_certificates_select ON public.therapist_certificates
   AS PERMISSIVE
