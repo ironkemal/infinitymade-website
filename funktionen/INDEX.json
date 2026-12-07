@@ -1,7 +1,7 @@
 {
  "erzeugt": "2026-12-07",
- "dateien": 845,
- "funktionen": 6859,
+ "dateien": 846,
+ "funktionen": 6860,
  "module": [
   "abrechnung",
   "anamnese",
@@ -26256,6 +26256,7 @@
     "(datei) tools/itsg-trust-anchor-laden.mjs",
     "(datei) tools/kostentraeger-kutu-seed.mjs",
     "(datei) tools/onprem-manifest.mjs",
+    "(datei) tools/plan-matrix.mjs",
     "(datei) tools/plz-orte.mjs",
     "(datei) tools/quellen-waechter.mjs",
     "(datei) tools/redesign-geometrie.mjs",
@@ -44808,6 +44809,7 @@
     "baueJsonLdBloecke",
     "baueLhbSeiten",
     "baueMassnahmenSeiten",
+    "baueMatrix",
     "baueMeldung",
     "baueMessreihenZeilen",
     "baueSchluesselSeiten",
@@ -45802,6 +45804,7 @@
    "calledBy": [
     "(datei) api-backend/routes/mitarbeiter-zugang.js",
     "baueGrenzen",
+    "baueMatrix",
     "createEntitlementsRouter"
    ],
    "modules": [],
@@ -67456,6 +67459,7 @@
     "(datei) tools/itsg-trust-anchor-ci-abrufen.mjs",
     "(datei) tools/lizenz-race-test.mjs",
     "(datei) tools/onprem-manifest.mjs",
+    "(datei) tools/plan-matrix.mjs",
     "(datei) tools/plz-orte.mjs",
     "(datei) tools/pruefstand-zitate.mjs",
     "(datei) tools/redesign-basis.mjs",
@@ -271965,6 +271969,7 @@
     "(datei) tools/itsg-trust-anchor-laden.mjs",
     "(datei) tools/kostentraeger-kutu-seed.mjs",
     "(datei) tools/onprem-manifest.mjs",
+    "(datei) tools/plan-matrix.mjs",
     "(datei) tools/plz-orte.mjs",
     "(datei) tools/quellen-waechter.mjs",
     "(datei) tools/redesign-geometrie.mjs",
@@ -386615,6 +386620,7 @@
     "(datei) tools/itsg-trust-anchor-ci-abrufen.mjs",
     "(datei) tools/lizenz-race-test.mjs",
     "(datei) tools/onprem-manifest.mjs",
+    "(datei) tools/plan-matrix.mjs",
     "(datei) tools/plz-orte.mjs",
     "(datei) tools/pruefstand-zitate.mjs",
     "(datei) tools/redesign-basis.mjs",
@@ -413960,8 +413966,8 @@
    "kind": "function",
    "lang": "js",
    "file": "tools/check-security-definer-grants.mjs",
-   "start": 207,
-   "end": 270,
+   "start": 208,
+   "end": 271,
    "lines": 64,
    "spiegelHinweis": null,
    "tables": [],
@@ -413985,8 +413991,8 @@
    "kind": "function",
    "lang": "js",
    "file": "tools/check-security-definer-grants.mjs",
-   "start": 280,
-   "end": 358,
+   "start": 281,
+   "end": 359,
    "lines": 79,
    "spiegelHinweis": null,
    "tables": [],
@@ -414016,8 +414022,8 @@
    "kind": "function",
    "lang": "js",
    "file": "tools/check-security-definer-grants.mjs",
-   "start": 361,
-   "end": 367,
+   "start": 362,
+   "end": 368,
    "lines": 7,
    "spiegelHinweis": null,
    "tables": [],
@@ -414039,8 +414045,8 @@
    "kind": "function",
    "lang": "js",
    "file": "tools/check-security-definer-grants.mjs",
-   "start": 377,
-   "end": 400,
+   "start": 378,
+   "end": 401,
    "lines": 24,
    "spiegelHinweis": null,
    "tables": [],
@@ -427263,6 +427269,34 @@
    "calls": [],
    "calledBy": [
     "(datei) tools/onprem-manifest.mjs"
+   ],
+   "modules": [],
+   "gemeinsam": false,
+   "uiPfad": []
+  },
+  {
+   "name": "baueMatrix",
+   "kind": "function",
+   "lang": "js",
+   "file": "tools/plan-matrix.mjs",
+   "start": 13,
+   "end": 30,
+   "lines": 18,
+   "spiegelHinweis": null,
+   "tables": [],
+   "rpcs": [],
+   "writes": [],
+   "endpoints": [],
+   "storage": [],
+   "domIds": [],
+   "domRenderIds": [],
+   "domRender": false,
+   "calls": [
+    "entitlementsFuer",
+    "push"
+   ],
+   "calledBy": [
+    "(datei) tools/plan-matrix.mjs"
    ],
    "modules": [],
    "gemeinsam": false,
@@ -449223,7 +449257,7 @@
     "module/patient-dokumente.js:81",
     "tools/check-anon-grants.mjs:29",
     "tools/check-secrets.mjs:257",
-    "tools/check-security-definer-grants.mjs:280"
+    "tools/check-security-definer-grants.mjs:281"
    ],
    "aynalar": []
   },
@@ -451381,7 +451415,7 @@
    "name": "pruefeDateien",
    "orte": [
     "tools/check-anon-grants.mjs:90",
-    "tools/check-security-definer-grants.mjs:377"
+    "tools/check-security-definer-grants.mjs:378"
    ],
    "aynalar": []
   },
@@ -451823,7 +451857,7 @@
    "name": "standardLeseFn",
    "orte": [
     "tools/check-anon-grants.mjs:78",
-    "tools/check-security-definer-grants.mjs:361"
+    "tools/check-security-definer-grants.mjs:362"
    ],
    "aynalar": []
   },

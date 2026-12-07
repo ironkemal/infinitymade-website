@@ -391,7 +391,7 @@ const PLAN_FEATURES = {
     de: ['Alles aus Starter', 'Verordnung prüfen', 'Abrechnung vorbereiten (§302)', 'Ausfallrechnung & Mahnwesen', 'Mitarbeiter & Rollen'],
   },
   klinik: {
-    de: ['Alles aus Professional', 'Digitale Einwilligung & Anamnese', 'Mehrere Standorte', 'Fahrtenbuch für Hausbesuche', 'Rezept-Workflow'],
+    de: ['Alles aus Professional', 'Digitale Einwilligung & Anamnese', 'Bis zu 15 Mitarbeiterkonten', 'Fahrtenbuch für Hausbesuche', 'Rezept-Workflow'],
   },
   mitarbeiter: {
     de: ['Online-Terminbuchung', 'Kalender-Synchronisation', 'Arbeitszeiten-Verwaltung', 'DSGVO-konform'],
