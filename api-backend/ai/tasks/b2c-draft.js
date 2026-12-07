@@ -20,7 +20,7 @@ Antworte AUSSCHLIESSLICH als JSON mit den Feldern:
 }
 Keine Erklärungen, keine Code-Fences, nur das JSON-Objekt.`;
 
-const TERMINREGEL_MIT_SLOTS = 'Terminregel: Im Auftrag steht eine Liste geprüfter freier Termine. Wenn du Termine anbietest, verwende nur Einträge aus dieser Liste und übernimm sie wörtlich. Andere Tage oder Uhrzeiten nennst du nicht.';
+const TERMINREGEL_MIT_SLOTS = 'Terminregel: Im Auftrag steht eine Liste geprüfter freier Termine. Wenn du Termine anbietest, verwende nur Einträge aus dieser Liste und übernimm sie wörtlich und biete höchstens vier davon an. Andere Tage oder Uhrzeiten nennst du nicht.';
 const TERMINREGEL_OHNE_SLOTS = 'Terminregel: Es liegen keine geprüften freien Termine vor. Nenne keinen konkreten Tag und keine Uhrzeit, bitte stattdessen um Rückmeldung, welche Zeiten passen.';
 
 /**
