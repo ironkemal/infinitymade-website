@@ -63,6 +63,28 @@ export function baueAnfrageKiKontakte({ requestId, req }) {
 }
 
 /**
+ * Ort und Behandler für den Entwurf — nur wenn eindeutig:
+ * - city: nur wenn die Praxis genau EINEN Standort mit Ort hat (die Anfrage ist keinem Standort zugeordnet,
+ *   bei mehreren Standorten wäre der Ort geraten).
+ * - behandler: nur wenn die Anfrage einen festen Behandler (employee_id) hat.
+ * Fehler lesen ist nie ein Grund, den Entwurf zu stoppen: dann fehlen die Angaben einfach.
+ * @returns {Promise<{ city: string, behandler: string }>}
+ */
+export async function ladeAnfrageKontext({ supabase, req }) {
+  const aus = { city: '', behandler: '' };
+  try {
+    if (!supabase || !req?.owner_id) return aus;
+    const { data: biz } = await supabase.from('businesses').select('city').eq('owner_id', req.owner_id);
+    if (Array.isArray(biz) && biz.length === 1 && typeof biz[0]?.city === 'string') aus.city = biz[0].city.trim();
+    if (req.employee_id) {
+      const { data: prof } = await supabase.from('profiles').select('owner_first_name, owner_last_name').eq('id', req.employee_id).maybeSingle();
+      aus.behandler = [prof?.owner_first_name, prof?.owner_last_name].filter(Boolean).join(' ').trim();
+    }
+  } catch { /* Angaben fehlen einfach */ }
+  return aus;
+}
+
+/**
  * Führt den KI-Entwurf über das M4-Client-Gateway (`requestKiTask`) aus —
  * inkl. `getKiConfig()`-Prüfung, `409 KI_RUECKFRAGE`-Bestätigungsdialog und
  * deterministischer PII-Entitätenliste (Befund D).
@@ -73,6 +95,7 @@ export async function erstelleAnfrageKiEntwurf({
   anweisung = '',
   aktuellerText = '',
   slots,
+  kontext = null,
   currentProfile = null,
   apiBase,
   getToken,
@@ -92,6 +115,9 @@ export async function erstelleAnfrageKiEntwurf({
       sector: currentProfile?.sector || '',
     },
   };
+  // Nur eindeutig ermittelte Angaben (siehe ladeAnfrageKontext), sonst gar nicht senden.
+  if (kontext?.city) payload.owner_info.city = String(kontext.city).slice(0, 80);
+  if (kontext?.behandler) payload.owner_info.behandler = String(kontext.behandler).slice(0, 80);
   // Geprüfte freie Termine (auch leer): dann darf das Modell keine eigenen Zeiten nennen.
   if (Array.isArray(slots)) payload.slots = slots;
   const result = await kiTaskFn('b2c-draft', payload, {
@@ -182,6 +208,8 @@ export function oeffneAnfrageNachricht({
       /** @type {Promise<Array<{ label: string }>> | null} */
       let slotsPromise = null;
       const holeSlots = () => (slotsPromise ||= ladeSlotsFuerAnfrage({ req, API }).catch(() => []));
+      let kontextPromise = null;
+      const holeKontext = () => (kontextPromise ||= ladeAnfrageKontext({ supabase, req }));
 
       async function kiEntwurfLaden(overridePrompt) {
         if (!kiBtn) return;
@@ -194,12 +222,14 @@ export function oeffneAnfrageNachricht({
         zeigeHinweis('');
         try {
           const slots = await holeSlots();
+          const kontext = await holeKontext();
           const body = await erstelleAnfrageKiEntwurf({
             requestId,
             req,
             anweisung,
             aktuellerText,
             slots,
+            kontext,
             currentProfile,
             apiBase: `${API}/ai`,
             getToken: async () => (await supabase.auth.getSession())?.data?.session?.access_token || null,

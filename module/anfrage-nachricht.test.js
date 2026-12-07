@@ -208,3 +208,21 @@ test('Ablehnen-Grund: KI-Aufruf mit leerer Slot-Liste (keine erfundenen Termine)
   assert.match(fn, /text\.slice\(0, 400\)/);
   assert.match(fn, /Stichwort eintragen/);
 });
+
+test('ladeAnfrageKontext: Ort nur bei genau einem Standort, Behandler nur mit employee_id, Fehler → leer', async () => {
+  const { ladeAnfrageKontext } = await import('./anfrage-nachricht.js');
+  const mk = (biz, prof, wirf = false) => ({
+    from: (t) => ({
+      select: () => ({
+        eq: () => (t === 'businesses'
+          ? (wirf ? Promise.reject(new Error('x')) : Promise.resolve({ data: biz }))
+          : { maybeSingle: async () => ({ data: prof }) }),
+      }),
+    }),
+  });
+  const req = { owner_id: 'o1', employee_id: 'e1' };
+  assert.deepEqual(await ladeAnfrageKontext({ supabase: mk([{ city: 'Siegburg' }], { owner_first_name: 'Erika', owner_last_name: 'Beispiel' }), req }), { city: 'Siegburg', behandler: 'Erika Beispiel' });
+  assert.equal((await ladeAnfrageKontext({ supabase: mk([{ city: 'A' }, { city: 'B' }], null), req: { owner_id: 'o1' } })).city, '');
+  assert.deepEqual(await ladeAnfrageKontext({ supabase: mk(null, null, true), req }), { city: '', behandler: '' });
+  assert.deepEqual(await ladeAnfrageKontext({ supabase: null, req }), { city: '', behandler: '' });
+});
