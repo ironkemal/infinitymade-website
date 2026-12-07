@@ -41,6 +41,23 @@ A (onprem, db-ustasi: kleiner Code-Eingriff, behebbar mit Auflagen) gegen B (muh
 - `check-email.js` (Owner-Registrierung) hielte die Adresse nach A weiter für vergeben, Login/Passwort-vergessen kennen nur den Platzhalter.
 - DSGVO-Export gäbe für die Auth-Adresse den Platzhalter aus.
 
+## Nachtrag 07.12.2026 (Melih): Wechsel zwischen Standorten
+Hinweis von Melih: Eine Person kann zwischen Standorten wechseln und sich dort hin und wieder aufhalten. Geprüft im Code (Stand `24b192dd`), Ergebnis: **ändert die Empfehlung B nicht**, liefert aber drei Fakten und einen Backlog-Punkt.
+
+**Fakten**
+- Ein Konto, ein Inhaber: `profiles.owner_id` ist je Mitarbeiter:in fest. Standorte hängen daran über `employee_business_assignments` (statisch: wo jemand überhaupt arbeiten darf, Rechtegruppe je Standort) und `employee_standort_plan` (Einsatzplan: an welchem Tag wo, Wochenmuster/Einzeltag, Zeitfenster). Wer "hin und wieder" an einem anderen Standort ist, bekommt dort eine Zuordnung oder Plan-Zeile. Es entsteht kein zweites Konto.
+- Standortwechsel berührt `/entfernen` nicht. Einen Standort wegnehmen heißt Häkchen entfernen (`dashboard.js` ca. :9120ff., löscht nur die Zuordnung). `/entfernen` ist dagegen **praxisweit**: bannt das Konto, `is_active=false`, löscht den Einsatzplan **aller** Standorte des Inhabers (`standortplanAufraeumen`, `:361-380`). Zuordnungen bleiben stehen.
+- Behandler-Zählung ist standortunabhängig: `(id = eff OR owner_id = eff)` (Migration 0147): wer an zwei Standorten arbeitet, zählt **einmal**. Die Standortgrenze ist getrennt (`max_standorte`).
+
+**Folgen für S-77**
+- Innerhalb eines Inhabers (mehrere Standorte derselben Praxis) ist die Frage A/B unverändert, kein Standort-Sonderfall: gebannt wird nur, wer die ganze Praxis verlässt.
+- **Der relevante Fall ist ein Wechsel zwischen verschiedenen Inhabern** (zwei Praxen/Mandanten teilen sich eine Person, z. B. Honorarkraft oder Praxisgruppe mit mehreren Inhabern). Heute nicht möglich: ein Konto hat genau einen Inhaber, die E-Mail ist in Auth eindeutig und bleibt nach `/entfernen` gebannt/belegt → die zweite Praxis bekommt 409. Das ist Wiederöffnungs-Auslöser 1 (Praxiswechsel). Mit A+ wäre die Adresse nach dem Entfernen frei, aber als **neues** Konto (neue `user_id`), nicht als Übernahme des alten.
+- Risiko im Alltag: Wer eine Person nur an **einem** Standort nicht mehr braucht, darf nicht "Entfernen" nehmen (Bann + Planverlust an allen Standorten), sondern das Standort-Häkchen. Das ist eine UI-Frage, kein Sicherheitsthema.
+
+**Backlog (neu, unabhängig von A/B)**
+- `/reaktivieren` stellt den gelöschten Einsatzplan nicht wieder her. Wer entfernt und später reaktiviert wird, verliert sein Wochenmuster (Mo A, Di B) still und fällt auf "alle zugeordneten Standorte, jeden Tag" zurück (`standort-plan.js` Regel). Mögliche Abhilfe: Hinweis in der Erfolgsmeldung oder Plan beim Entfernen nicht löschen (Frage an `db-ustasi`/`legal-de`, der Plan wurde absichtlich nach dem Austritt gelöscht).
+- Offene Frage an Melih: Meint "Kunde" hier Mitarbeiter:innen/Inhaber mit mehreren Standorten (oben geprüft) oder Patient:innen, die mehrere Standorte besuchen? Patienten (`leads`) haben kein Auth-Konto und sind von S-77 nicht betroffen.
+
 ## Uygulama — Empfehlung B (builder, K0–K1)
 - [ ] S-77 in `guvenlik/REGISTER.md` unter "Akzeptiert" eintragen (trägt Melih ein) mit den Wieder-öffnen-Kriterien unten — K0
 - [ ] Prüfpunkt in die Box-Abnahme: `/auth/v1/token` von außerhalb des Praxisnetzes nicht erreichbar (Annahme von B) — K1
