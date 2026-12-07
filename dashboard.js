@@ -130,7 +130,7 @@ import { ladeAbwesenheiten, istAbwesend, abwesenheitsGrund, abwesenheitTypLabel,
 import { abwesenheitKnopfHtml, abwesenheitBereichHtml, bereiteUrlaubReiterVor, loescheAbwesenheit } from './module/abwesenheit-team.js?v=20261201ab1';
 import { zeigeMitarbeiterTag } from './module/mitarbeiter-tagesplan.js?v=20261201ab1';
 import { renderRbacModulZeilen, berechneScopeOverrides, verbindeAusfallMelden } from './module/ausfall-melden.js?v=20261201am1';
-import { renderLeistungenListe, renderGkvKatalog, normalisiereTyp, kostentraegerTyp } from './module/leistungen-liste.js?v=20260903'; import { gkvKatalogKlappe, zeigeLeistungenLadefehler, leistungenAnzahlEinzahl } from './module/leistungen-feinschliff.js?v=20261206sf3';
+import { renderLeistungenListe, renderGkvKatalog, normalisiereTyp, kostentraegerTyp } from './module/leistungen-liste.js?v=20260903'; import { gkvKatalogKlappe, zeigeLeistungenLadefehler, leistungenAnzahlEinzahl, loescheLeistung } from './module/leistungen-feinschliff.js?v=20261207lo1';
 import { ermittleKostentraegerSpalte, kostentraegerSpalteDa } from './module/kostentraeger-spalte.js?v=20260903';
 import { verdrahteKontextmenue } from './module/kalender-kontextmenue.js?v=20261121f11';
 import { TERMIN_SELECT, RX_JOIN, ladeTerminVollstaendig } from './module/termin-laden.js?v=20261103r';
@@ -199,7 +199,7 @@ const T = {
     services_sub: 'Angebotene Leistungen verwalten',
     lbl_add_service: 'Neue Leistung', lbl_srv_title: 'Name', lbl_srv_dur: 'Dauer (Min)',
     lbl_srv_price: 'Preis (€)', lbl_srv_emps: 'Mitarbeiter', btn_srv_save: 'Speichern',
-    alert_service_delete: 'Leistung wirklich löschen?',
+    alert_service_delete: 'Leistung wirklich löschen? Wartelisten-Einträge und Online-Anfragen mit dieser Leistung verlieren die Leistung.',
     hours_sub: 'Öffnungszeiten je Mitarbeiter', btn_save_hours: 'Speichern', hours_for: 'Für:',
     alert_hours_saved: 'Arbeitszeiten gespeichert!',
     team_sub: 'Zugänge, Behandler und Anwesenheit', lbl_invite_code: 'Unternehmens-Code',
@@ -8028,12 +8028,12 @@ document.getElementById('gkvFormCancel').addEventListener('click', () => {
 document.getElementById('gkvFormDelete').addEventListener('click', async () => {
   const serviceId = document.getElementById('gkvFormServiceId').value;
   if (!serviceId) return;
-  const ok = await showConfirmModal({ title: 'Leistung deaktivieren', message: 'Diese GKV-Leistung aus Ihrer Praxis entfernen?', confirmText: 'Entfernen', cancelText: 'Abbrechen', variant: 'danger' });
+  const ok = await showConfirmModal({ title: 'Leistung entfernen', message: 'Diese GKV-Leistung aus Ihrer Praxis entfernen? Wartelisten-Einträge und Online-Anfragen mit dieser Leistung verlieren die Leistung.', confirmText: 'Entfernen', cancelText: 'Abbrechen', variant: 'danger' });
   if (!ok) return;
-  await supabase.from('employee_services').delete().eq('service_id', serviceId);
-  await supabase.from('services').delete().eq('id', serviceId);
+  // Zuordnungen (employee_services) löscht die DB per CASCADE mit — vorab gelöscht gingen sie bei abgelehntem Löschen verloren.
+  if (!(await loescheLeistung({ supabase, id: serviceId, showToast }))) return;
   document.getElementById('gkvServiceForm').hidden = true;
-  showToast('Leistung deaktiviert');
+  showToast('Leistung entfernt');
   await loadServices();
 });
 
@@ -8107,7 +8107,7 @@ function renderServices() {
     onLoeschen: async (id) => {
       const ok = await showConfirmModal({ title: 'Leistung löschen', message: t('alert_service_delete'), confirmText: 'Löschen', cancelText: 'Abbrechen', variant: 'danger' });
       if (!ok) return;
-      const { error: delErr } = await supabase.from('services').delete().eq('id', id); if (delErr) { console.error('[services] löschen', delErr); showToast(delErr.code === '23503' ? 'Leistung wird bereits in Terminen verwendet und kann deshalb nicht gelöscht werden.' : 'Leistung konnte nicht gelöscht werden.', 'error'); return; }
+      if (!(await loescheLeistung({ supabase, id, showToast }))) return; // meldet Terminbezug, fehlende Berechtigung (RLS: still 0 Zeilen) und Sonstiges
       await loadServices();
     },
   }); leistungenAnzahlEinzahl(grid);

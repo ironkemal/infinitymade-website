@@ -1,7 +1,7 @@
 {
  "erzeugt": "2026-12-07",
- "dateien": 846,
- "funktionen": 6860,
+ "dateien": 848,
+ "funktionen": 6865,
  "module": [
   "abrechnung",
   "anamnese",
@@ -323,6 +323,7 @@
     "loadWarteliste",
     "loescheAbwesenheit",
     "loescheAufgabe",
+    "loescheLeistung",
     "macheRueckgaengig",
     "markArrivedHandler",
     "markiereErledigt",
@@ -389,7 +390,6 @@
     "renderMitarbeiterAppSettings",
     "renderOtherStandortEmps",
     "renderPreisstufenSettings",
-    "renderServices",
     "rendern",
     "resolveArzt",
     "runSignAbrechnung",
@@ -10871,6 +10871,7 @@
     "istPodologieDg",
     "istStartrennen",
     "istZahlungUnklar",
+    "istZugangsfehler",
     "kararGecerliMi",
     "kararOku",
     "kassenToken",
@@ -11909,6 +11910,7 @@
     "istPodologieDg",
     "istStartrennen",
     "istZahlungUnklar",
+    "istZugangsfehler",
     "kararGecerliMi",
     "kararOku",
     "kassenToken",
@@ -26392,6 +26394,7 @@
     "loadTeam",
     "loadVehicles",
     "loadVehiclesForPicker",
+    "loescheLeistung",
     "logAccess",
     "logCall",
     "main",
@@ -26436,7 +26439,6 @@
     "renderLegendeSettings",
     "renderMitarbeiterAppSettings",
     "renderOtherStandortEmps",
-    "renderServices",
     "renderSidebar",
     "rendereVeroKarten",
     "report",
@@ -43244,6 +43246,7 @@
     "(datei) api-backend/tools/lizenzen-erzeugen.mjs",
     "(datei) tools/browser-probe/abwesenheit-rechte-probe.mjs",
     "(datei) tools/browser-probe/buchung-daten-probe.mjs",
+    "(datei) tools/browser-probe/login-fehler-probe.mjs",
     "(datei) tools/fremde-hosts.mjs",
     "(datei) tools/redesign-geometrie.mjs",
     "(datei) tools/vendor-lizenzen.mjs",
@@ -67334,7 +67337,9 @@
     "mailKanal",
     "r"
    ],
-   "calledBy": [],
+   "calledBy": [
+    "(datei) tools/browser-probe/login-fehler-probe.mjs"
+   ],
    "modules": [],
    "gemeinsam": false,
    "uiPfad": []
@@ -67403,6 +67408,7 @@
     "(datei) tools/browser-probe/ki-probe.mjs",
     "(datei) tools/browser-probe/kiosk-pin-einstellungen-probe.mjs",
     "(datei) tools/browser-probe/layout-probe.mjs",
+    "(datei) tools/browser-probe/login-fehler-probe.mjs",
     "(datei) tools/browser-probe/mail-entwurf-bearbeiten-isoliert.mjs",
     "(datei) tools/browser-probe/mail-signatur-isoliert.mjs",
     "(datei) tools/browser-probe/mailversand-probe.mjs",
@@ -68392,6 +68398,7 @@
     "(datei) api-backend/tools/lizenzen-erzeugen.mjs",
     "(datei) tools/browser-probe/abwesenheit-rechte-probe.mjs",
     "(datei) tools/browser-probe/buchung-daten-probe.mjs",
+    "(datei) tools/browser-probe/login-fehler-probe.mjs",
     "(datei) tools/fremde-hosts.mjs",
     "(datei) tools/redesign-geometrie.mjs",
     "(datei) tools/vendor-lizenzen.mjs",
@@ -82532,6 +82539,7 @@
     "loadWarteliste",
     "loescheAbwesenheit",
     "loescheAufgabe",
+    "loescheLeistung",
     "macheRueckgaengig",
     "markArrivedHandler",
     "markiereErledigt",
@@ -82598,7 +82606,6 @@
     "renderMitarbeiterAppSettings",
     "renderOtherStandortEmps",
     "renderPreisstufenSettings",
-    "renderServices",
     "rendern",
     "resolveArzt",
     "runSignAbrechnung",
@@ -94410,13 +94417,9 @@
    "end": 8114,
    "lines": 25,
    "spiegelHinweis": null,
-   "tables": [
-    "services"
-   ],
+   "tables": [],
    "rpcs": [],
-   "writes": [
-    "services:delete"
-   ],
+   "writes": [],
    "endpoints": [],
    "storage": [],
    "domIds": [
@@ -94426,15 +94429,14 @@
    "domRenderIds": [],
    "domRender": false,
    "calls": [
-    "error",
     "kostentraegerTyp",
     "leistungenAnzahlEinzahl",
     "loadServices",
+    "loescheLeistung",
     "openServiceEdit",
     "renderLeistungenListe",
     "resetServiceForm",
     "showConfirmModal",
-    "showToast",
     "t"
    ],
    "calledBy": [
@@ -100447,6 +100449,7 @@
     "(datei) tools/browser-probe/ki-probe.mjs",
     "(datei) tools/browser-probe/kiosk-pin-einstellungen-probe.mjs",
     "(datei) tools/browser-probe/layout-probe.mjs",
+    "(datei) tools/browser-probe/login-fehler-probe.mjs",
     "(datei) tools/browser-probe/mail-entwurf-bearbeiten-isoliert.mjs",
     "(datei) tools/browser-probe/mail-signatur-isoliert.mjs",
     "(datei) tools/browser-probe/mailversand-probe.mjs",
@@ -100572,6 +100575,7 @@
     "text",
     "val",
     "verdrahteDatenschutz",
+    "versuch",
     "video",
     "wechsleArt",
     "wert",
@@ -115982,8 +115986,8 @@
    "kind": "function",
    "lang": "js",
    "file": "login.js",
-   "start": 54,
-   "end": 84,
+   "start": 55,
+   "end": 85,
    "lines": 31,
    "spiegelHinweis": null,
    "tables": [],
@@ -116029,8 +116033,8 @@
    "kind": "function",
    "lang": "js",
    "file": "login.js",
-   "start": 93,
-   "end": 102,
+   "start": 94,
+   "end": 103,
    "lines": 10,
    "spiegelHinweis": null,
    "tables": [],
@@ -116112,8 +116116,8 @@
    "kind": "function",
    "lang": "js",
    "file": "login.js",
-   "start": 104,
-   "end": 107,
+   "start": 105,
+   "end": 108,
    "lines": 4,
    "spiegelHinweis": null,
    "tables": [],
@@ -116140,8 +116144,8 @@
    "kind": "function",
    "lang": "js",
    "file": "login.js",
-   "start": 108,
-   "end": 111,
+   "start": 109,
+   "end": 112,
    "lines": 4,
    "spiegelHinweis": null,
    "tables": [],
@@ -116166,8 +116170,8 @@
    "kind": "function",
    "lang": "js",
    "file": "login.js",
-   "start": 113,
-   "end": 117,
+   "start": 114,
+   "end": 118,
    "lines": 5,
    "spiegelHinweis": null,
    "tables": [],
@@ -116191,8 +116195,8 @@
    "kind": "function",
    "lang": "js",
    "file": "login.js",
-   "start": 138,
-   "end": 145,
+   "start": 139,
+   "end": 146,
    "lines": 8,
    "spiegelHinweis": null,
    "tables": [
@@ -116261,8 +116265,8 @@
    "kind": "function",
    "lang": "js",
    "file": "login.js",
-   "start": 147,
-   "end": 150,
+   "start": 148,
+   "end": 151,
    "lines": 4,
    "spiegelHinweis": null,
    "tables": [],
@@ -143824,6 +143828,7 @@
     "(datei) api-backend/tools/lizenzen-erzeugen.mjs",
     "(datei) dashboard.js",
     "(datei) module/abrechnung-auswahl.js",
+    "(datei) module/leistungen-feinschliff.js",
     "(datei) module/podo-einheiten.js",
     "(datei) module/podo-storno.js",
     "korrigiereNoShow",
@@ -158160,6 +158165,34 @@
    "uiPfad": [
     "ortak yardımcı — 38 modülden çağrılıyor"
    ]
+  },
+  {
+   "name": "istZugangsfehler",
+   "kind": "function",
+   "lang": "js",
+   "file": "module/anmelde-fehler.js",
+   "start": 11,
+   "end": 15,
+   "lines": 5,
+   "spiegelHinweis": null,
+   "tables": [],
+   "rpcs": [],
+   "writes": [],
+   "endpoints": [],
+   "storage": [],
+   "domIds": [],
+   "domRenderIds": [],
+   "domRender": false,
+   "calls": [
+    "has"
+   ],
+   "calledBy": [
+    "(datei) login.js",
+    "bindAccount"
+   ],
+   "modules": [],
+   "gemeinsam": false,
+   "uiPfad": []
   },
   {
    "name": "escapeHtml",
@@ -204111,6 +204144,7 @@
     "loadWarteliste",
     "loescheAbwesenheit",
     "loescheAufgabe",
+    "loescheLeistung",
     "macheRueckgaengig",
     "markArrivedHandler",
     "markiereErledigt",
@@ -204177,7 +204211,6 @@
     "renderMitarbeiterAppSettings",
     "renderOtherStandortEmps",
     "renderPreisstufenSettings",
-    "renderServices",
     "rendern",
     "resolveArzt",
     "runSignAbrechnung",
@@ -214281,6 +214314,147 @@
    ],
    "calledBy": [
     "leistungenAnzahlEinzahl"
+   ],
+   "modules": [
+    "abrechnung",
+    "anamnese",
+    "anfragen",
+    "b2b",
+    "b2c",
+    "bkActionArrivedBtn",
+    "bkActionFahrtEndBtn",
+    "bkActionFahrtStartBtn",
+    "bkActionHbCopyBtn",
+    "doctors",
+    "fahrtenbuch",
+    "fbFahrtenExportCsv",
+    "fbFahrtenExportProt",
+    "fbFahrtenExportVerz",
+    "fbFahrtenRefresh",
+    "fbReportRefresh",
+    "fbVehicleAddBtn",
+    "feSaveBtn",
+    "fsAddVehicleBtn",
+    "fsSaveBtn",
+    "fussstatus",
+    "hours",
+    "kunden",
+    "mahnwesen",
+    "notizen",
+    "overview",
+    "patientDetailModal",
+    "podologie-billing",
+    "rechnungen",
+    "rezeptModal",
+    "services",
+    "settings",
+    "statistik",
+    "team",
+    "vehEditSaveBtn",
+    "verordnungen",
+    "vorlagen",
+    "warteliste"
+   ],
+   "gemeinsam": true,
+   "uiPfad": [
+    "ortak yardımcı — 38 modülden çağrılıyor"
+   ]
+  },
+  {
+   "name": "leistungLoeschFehlerText",
+   "kind": "function",
+   "lang": "js",
+   "file": "module/leistungen-feinschliff.js",
+   "start": 124,
+   "end": 132,
+   "lines": 9,
+   "spiegelHinweis": null,
+   "tables": [],
+   "rpcs": [],
+   "writes": [],
+   "endpoints": [],
+   "storage": [],
+   "domIds": [],
+   "domRenderIds": [],
+   "domRender": false,
+   "calls": [],
+   "calledBy": [
+    "loescheLeistung"
+   ],
+   "modules": [
+    "abrechnung",
+    "anamnese",
+    "anfragen",
+    "b2b",
+    "b2c",
+    "bkActionArrivedBtn",
+    "bkActionFahrtEndBtn",
+    "bkActionFahrtStartBtn",
+    "bkActionHbCopyBtn",
+    "doctors",
+    "fahrtenbuch",
+    "fbFahrtenExportCsv",
+    "fbFahrtenExportProt",
+    "fbFahrtenExportVerz",
+    "fbFahrtenRefresh",
+    "fbReportRefresh",
+    "fbVehicleAddBtn",
+    "feSaveBtn",
+    "fsAddVehicleBtn",
+    "fsSaveBtn",
+    "fussstatus",
+    "hours",
+    "kunden",
+    "mahnwesen",
+    "notizen",
+    "overview",
+    "patientDetailModal",
+    "podologie-billing",
+    "rechnungen",
+    "rezeptModal",
+    "services",
+    "settings",
+    "statistik",
+    "team",
+    "vehEditSaveBtn",
+    "verordnungen",
+    "vorlagen",
+    "warteliste"
+   ],
+   "gemeinsam": true,
+   "uiPfad": [
+    "ortak yardımcı — 38 modülden çağrılıyor"
+   ]
+  },
+  {
+   "name": "loescheLeistung",
+   "kind": "function",
+   "lang": "js",
+   "file": "module/leistungen-feinschliff.js",
+   "start": 147,
+   "end": 152,
+   "lines": 6,
+   "spiegelHinweis": null,
+   "tables": [
+    "services"
+   ],
+   "rpcs": [],
+   "writes": [
+    "services:delete"
+   ],
+   "endpoints": [],
+   "storage": [],
+   "domIds": [],
+   "domRenderIds": [],
+   "domRender": false,
+   "calls": [
+    "error",
+    "leistungLoeschFehlerText",
+    "showToast"
+   ],
+   "calledBy": [
+    "(datei) dashboard.js",
+    "renderServices"
    ],
    "modules": [
     "abrechnung",
@@ -233200,6 +233374,7 @@
    "calls": [],
    "calledBy": [
     "(datei) tools/browser-probe/kiosk-pin-einstellungen-probe.mjs",
+    "(datei) tools/browser-probe/login-fehler-probe.mjs",
     "(datei) tools/browser-probe/p01-anamnese-sections.mjs",
     "(datei) tools/browser-probe/p01-calendar-targets.mjs",
     "(datei) tools/browser-probe/p01-shell.mjs",
@@ -272105,6 +272280,7 @@
     "loadTeam",
     "loadVehicles",
     "loadVehiclesForPicker",
+    "loescheLeistung",
     "logAccess",
     "logCall",
     "main",
@@ -272149,7 +272325,6 @@
     "renderLegendeSettings",
     "renderMitarbeiterAppSettings",
     "renderOtherStandortEmps",
-    "renderServices",
     "renderSidebar",
     "rendereVeroKarten",
     "report",
@@ -273230,6 +273405,7 @@
    ],
    "calledBy": [
     "(datei) tools/browser-probe/kiosk-pin-einstellungen-probe.mjs",
+    "(datei) tools/browser-probe/login-fehler-probe.mjs",
     "(datei) tools/browser-probe/p01-anamnese-sections.mjs",
     "(datei) tools/browser-probe/p01-calendar-targets.mjs",
     "(datei) tools/browser-probe/p01-shell.mjs",
@@ -350265,8 +350441,8 @@
    "kind": "function",
    "lang": "js",
    "file": "onboarding.js",
-   "start": 78,
-   "end": 114,
+   "start": 79,
+   "end": 115,
    "lines": 37,
    "spiegelHinweis": null,
    "tables": [],
@@ -350316,8 +350492,8 @@
    "kind": "function",
    "lang": "js",
    "file": "onboarding.js",
-   "start": 116,
-   "end": 174,
+   "start": 117,
+   "end": 175,
    "lines": 59,
    "spiegelHinweis": null,
    "tables": [
@@ -350354,8 +350530,8 @@
    "kind": "arrow",
    "lang": "js",
    "file": "onboarding.js",
-   "start": 161,
-   "end": 164,
+   "start": 162,
+   "end": 165,
    "lines": 4,
    "spiegelHinweis": null,
    "tables": [],
@@ -350379,8 +350555,8 @@
    "kind": "function",
    "lang": "js",
    "file": "onboarding.js",
-   "start": 176,
-   "end": 181,
+   "start": 177,
+   "end": 182,
    "lines": 6,
    "spiegelHinweis": null,
    "tables": [],
@@ -350404,8 +350580,8 @@
    "kind": "function",
    "lang": "js",
    "file": "onboarding.js",
-   "start": 183,
-   "end": 186,
+   "start": 184,
+   "end": 187,
    "lines": 4,
    "spiegelHinweis": null,
    "tables": [],
@@ -350435,8 +350611,8 @@
    "kind": "function",
    "lang": "js",
    "file": "onboarding.js",
-   "start": 188,
-   "end": 215,
+   "start": 189,
+   "end": 216,
    "lines": 28,
    "spiegelHinweis": null,
    "tables": [],
@@ -350479,8 +350655,8 @@
    "kind": "function",
    "lang": "js",
    "file": "onboarding.js",
-   "start": 218,
-   "end": 223,
+   "start": 219,
+   "end": 224,
    "lines": 6,
    "spiegelHinweis": null,
    "tables": [],
@@ -350504,8 +350680,8 @@
    "kind": "function",
    "lang": "js",
    "file": "onboarding.js",
-   "start": 225,
-   "end": 280,
+   "start": 226,
+   "end": 281,
    "lines": 56,
    "spiegelHinweis": null,
    "tables": [],
@@ -350545,8 +350721,8 @@
    "kind": "function",
    "lang": "js",
    "file": "onboarding.js",
-   "start": 282,
-   "end": 286,
+   "start": 283,
+   "end": 287,
    "lines": 5,
    "spiegelHinweis": null,
    "tables": [
@@ -350576,8 +350752,8 @@
    "kind": "function",
    "lang": "js",
    "file": "onboarding.js",
-   "start": 301,
-   "end": 402,
+   "start": 302,
+   "end": 403,
    "lines": 102,
    "spiegelHinweis": null,
    "tables": [],
@@ -350603,6 +350779,7 @@
     "add",
     "fehlertextAus",
     "goToStep",
+    "istZugangsfehler",
     "json",
     "loadProfile",
     "saveSessionProfile",
@@ -350620,8 +350797,8 @@
    "kind": "function",
    "lang": "js",
    "file": "onboarding.js",
-   "start": 405,
-   "end": 467,
+   "start": 406,
+   "end": 468,
    "lines": 63,
    "spiegelHinweis": null,
    "tables": [
@@ -350667,8 +350844,8 @@
    "kind": "function",
    "lang": "js",
    "file": "onboarding.js",
-   "start": 470,
-   "end": 530,
+   "start": 471,
+   "end": 531,
    "lines": 61,
    "spiegelHinweis": null,
    "tables": [
@@ -350712,8 +350889,8 @@
    "kind": "function",
    "lang": "js",
    "file": "onboarding.js",
-   "start": 474,
-   "end": 520,
+   "start": 475,
+   "end": 521,
    "lines": 47,
    "spiegelHinweis": null,
    "tables": [
@@ -350754,8 +350931,8 @@
    "kind": "function",
    "lang": "js",
    "file": "onboarding.js",
-   "start": 533,
-   "end": 559,
+   "start": 534,
+   "end": 560,
    "lines": 27,
    "spiegelHinweis": null,
    "tables": [
@@ -350793,8 +350970,8 @@
    "kind": "function",
    "lang": "js",
    "file": "onboarding.js",
-   "start": 570,
-   "end": 605,
+   "start": 571,
+   "end": 606,
    "lines": 36,
    "spiegelHinweis": null,
    "tables": [],
@@ -350866,8 +351043,8 @@
    "kind": "function",
    "lang": "js",
    "file": "onboarding.js",
-   "start": 607,
-   "end": 621,
+   "start": 608,
+   "end": 622,
    "lines": 15,
    "spiegelHinweis": null,
    "tables": [],
@@ -350935,8 +351112,8 @@
    "kind": "arrow",
    "lang": "js",
    "file": "onboarding.js",
-   "start": 623,
-   "end": 752,
+   "start": 624,
+   "end": 753,
    "lines": 130,
    "spiegelHinweis": null,
    "tables": [
@@ -350978,8 +351155,8 @@
    "kind": "function",
    "lang": "js",
    "file": "onboarding.js",
-   "start": 642,
-   "end": 752,
+   "start": 643,
+   "end": 753,
    "lines": 111,
    "spiegelHinweis": null,
    "tables": [
@@ -351021,8 +351198,8 @@
    "kind": "function",
    "lang": "js",
    "file": "onboarding.js",
-   "start": 754,
-   "end": 805,
+   "start": 755,
+   "end": 806,
    "lines": 52,
    "spiegelHinweis": null,
    "tables": [],
@@ -351058,8 +351235,8 @@
    "kind": "function",
    "lang": "js",
    "file": "onboarding.js",
-   "start": 808,
-   "end": 835,
+   "start": 809,
+   "end": 836,
    "lines": 28,
    "spiegelHinweis": null,
    "tables": [],
@@ -351087,8 +351264,8 @@
    "kind": "function",
    "lang": "js",
    "file": "onboarding.js",
-   "start": 837,
-   "end": 882,
+   "start": 838,
+   "end": 883,
    "lines": 46,
    "spiegelHinweis": null,
    "tables": [
@@ -351128,8 +351305,8 @@
    "kind": "function",
    "lang": "js",
    "file": "onboarding.js",
-   "start": 884,
-   "end": 891,
+   "start": 885,
+   "end": 892,
    "lines": 8,
    "spiegelHinweis": null,
    "tables": [],
@@ -351154,8 +351331,8 @@
    "kind": "function",
    "lang": "js",
    "file": "onboarding.js",
-   "start": 894,
-   "end": 1046,
+   "start": 895,
+   "end": 1047,
    "lines": 153,
    "spiegelHinweis": null,
    "tables": [
@@ -351196,8 +351373,8 @@
    "kind": "function",
    "lang": "js",
    "file": "onboarding.js",
-   "start": 1049,
-   "end": 1052,
+   "start": 1050,
+   "end": 1053,
    "lines": 4,
    "spiegelHinweis": null,
    "tables": [],
@@ -351219,8 +351396,8 @@
    "kind": "function",
    "lang": "js",
    "file": "onboarding.js",
-   "start": 1054,
-   "end": 1059,
+   "start": 1055,
+   "end": 1060,
    "lines": 6,
    "spiegelHinweis": null,
    "tables": [],
@@ -351255,8 +351432,8 @@
    "kind": "function",
    "lang": "js",
    "file": "onboarding.js",
-   "start": 1061,
-   "end": 1063,
+   "start": 1062,
+   "end": 1064,
    "lines": 3,
    "spiegelHinweis": null,
    "tables": [],
@@ -363201,6 +363378,7 @@
     "(datei) tools/browser-probe/ki-probe.mjs",
     "(datei) tools/browser-probe/kiosk-pin-einstellungen-probe.mjs",
     "(datei) tools/browser-probe/layout-probe.mjs",
+    "(datei) tools/browser-probe/login-fehler-probe.mjs",
     "(datei) tools/browser-probe/mail-entwurf-bearbeiten-isoliert.mjs",
     "(datei) tools/browser-probe/mail-signatur-isoliert.mjs",
     "(datei) tools/browser-probe/mailversand-probe.mjs",
@@ -363326,6 +363504,7 @@
     "text",
     "val",
     "verdrahteDatenschutz",
+    "versuch",
     "video",
     "wechsleArt",
     "wert",
@@ -367301,6 +367480,7 @@
     "terminVerschieben",
     "unberuehrt",
     "verordnungErfassen",
+    "versuch",
     "waehlePatientSuche",
     "warteAnsicht",
     "zeile",
@@ -382650,6 +382830,7 @@
     "(datei) tools/browser-probe/ki-probe.mjs",
     "(datei) tools/browser-probe/kiosk-pin-einstellungen-probe.mjs",
     "(datei) tools/browser-probe/layout-probe.mjs",
+    "(datei) tools/browser-probe/login-fehler-probe.mjs",
     "(datei) tools/browser-probe/mail-entwurf-bearbeiten-isoliert.mjs",
     "(datei) tools/browser-probe/mail-signatur-isoliert.mjs",
     "(datei) tools/browser-probe/mailversand-probe.mjs",
@@ -382775,6 +382956,7 @@
     "text",
     "val",
     "verdrahteDatenschutz",
+    "versuch",
     "video",
     "wechsleArt",
     "wert",
@@ -386564,6 +386746,7 @@
     "(datei) tools/browser-probe/ki-probe.mjs",
     "(datei) tools/browser-probe/kiosk-pin-einstellungen-probe.mjs",
     "(datei) tools/browser-probe/layout-probe.mjs",
+    "(datei) tools/browser-probe/login-fehler-probe.mjs",
     "(datei) tools/browser-probe/mail-entwurf-bearbeiten-isoliert.mjs",
     "(datei) tools/browser-probe/mail-signatur-isoliert.mjs",
     "(datei) tools/browser-probe/mailversand-probe.mjs",
@@ -391176,6 +391359,7 @@
     "(datei) api-backend/tools/lizenzen-erzeugen.mjs",
     "(datei) tools/browser-probe/abwesenheit-rechte-probe.mjs",
     "(datei) tools/browser-probe/buchung-daten-probe.mjs",
+    "(datei) tools/browser-probe/login-fehler-probe.mjs",
     "(datei) tools/fremde-hosts.mjs",
     "(datei) tools/redesign-geometrie.mjs",
     "(datei) tools/vendor-lizenzen.mjs",
@@ -391594,6 +391778,7 @@
     "(datei) api-backend/tools/lizenzen-erzeugen.mjs",
     "(datei) tools/browser-probe/abwesenheit-rechte-probe.mjs",
     "(datei) tools/browser-probe/buchung-daten-probe.mjs",
+    "(datei) tools/browser-probe/login-fehler-probe.mjs",
     "(datei) tools/fremde-hosts.mjs",
     "(datei) tools/redesign-geometrie.mjs",
     "(datei) tools/vendor-lizenzen.mjs",
@@ -393063,6 +393248,7 @@
     "(datei) api-backend/tools/lizenzen-erzeugen.mjs",
     "(datei) tools/browser-probe/abwesenheit-rechte-probe.mjs",
     "(datei) tools/browser-probe/buchung-daten-probe.mjs",
+    "(datei) tools/browser-probe/login-fehler-probe.mjs",
     "(datei) tools/fremde-hosts.mjs",
     "(datei) tools/redesign-geometrie.mjs",
     "(datei) tools/vendor-lizenzen.mjs",
@@ -398766,6 +398952,7 @@
     "(datei) api-backend/tools/lizenzen-erzeugen.mjs",
     "(datei) tools/browser-probe/abwesenheit-rechte-probe.mjs",
     "(datei) tools/browser-probe/buchung-daten-probe.mjs",
+    "(datei) tools/browser-probe/login-fehler-probe.mjs",
     "(datei) tools/fremde-hosts.mjs",
     "(datei) tools/redesign-geometrie.mjs",
     "(datei) tools/vendor-lizenzen.mjs",
@@ -398977,6 +399164,7 @@
     "(datei) api-backend/tools/lizenzen-erzeugen.mjs",
     "(datei) tools/browser-probe/abwesenheit-rechte-probe.mjs",
     "(datei) tools/browser-probe/buchung-daten-probe.mjs",
+    "(datei) tools/browser-probe/login-fehler-probe.mjs",
     "(datei) tools/fremde-hosts.mjs",
     "(datei) tools/redesign-geometrie.mjs",
     "(datei) tools/vendor-lizenzen.mjs",
@@ -399378,6 +399566,7 @@
     "(datei) api-backend/tools/lizenzen-erzeugen.mjs",
     "(datei) tools/browser-probe/abwesenheit-rechte-probe.mjs",
     "(datei) tools/browser-probe/buchung-daten-probe.mjs",
+    "(datei) tools/browser-probe/login-fehler-probe.mjs",
     "(datei) tools/fremde-hosts.mjs",
     "(datei) tools/redesign-geometrie.mjs",
     "(datei) tools/vendor-lizenzen.mjs",
@@ -401734,7 +401923,8 @@
     "(datei) tools/browser-probe/zuweiser-layout-probe.mjs",
     "ent",
     "lizenz",
-    "sichtbar"
+    "sichtbar",
+    "versuch"
    ],
    "modules": [
     "abrechnung",
@@ -401806,6 +401996,7 @@
     "(datei) api-backend/tools/lizenzen-erzeugen.mjs",
     "(datei) tools/browser-probe/abwesenheit-rechte-probe.mjs",
     "(datei) tools/browser-probe/buchung-daten-probe.mjs",
+    "(datei) tools/browser-probe/login-fehler-probe.mjs",
     "(datei) tools/fremde-hosts.mjs",
     "(datei) tools/redesign-geometrie.mjs",
     "(datei) tools/vendor-lizenzen.mjs",
@@ -402657,6 +402848,7 @@
     "(datei) api-backend/tools/lizenzen-erzeugen.mjs",
     "(datei) tools/browser-probe/abwesenheit-rechte-probe.mjs",
     "(datei) tools/browser-probe/buchung-daten-probe.mjs",
+    "(datei) tools/browser-probe/login-fehler-probe.mjs",
     "(datei) tools/fremde-hosts.mjs",
     "(datei) tools/redesign-geometrie.mjs",
     "(datei) tools/vendor-lizenzen.mjs",
@@ -402761,6 +402953,168 @@
    "uiPfad": [
     "ortak yardımcı — 38 modülden çağrılıyor"
    ]
+  },
+  {
+   "name": "pruefe",
+   "kind": "arrow",
+   "lang": "js",
+   "file": "tools/browser-probe/login-fehler-probe.mjs",
+   "start": 11,
+   "end": 11,
+   "lines": 1,
+   "spiegelHinweis": null,
+   "tables": [],
+   "rpcs": [],
+   "writes": [],
+   "endpoints": [],
+   "storage": [],
+   "domIds": [],
+   "domRenderIds": [],
+   "domRender": false,
+   "calls": [
+    "fn",
+    "log"
+   ],
+   "calledBy": [
+    "(datei) api-backend/tools/lizenzen-erzeugen.mjs",
+    "(datei) tools/browser-probe/abwesenheit-rechte-probe.mjs",
+    "(datei) tools/browser-probe/buchung-daten-probe.mjs",
+    "(datei) tools/browser-probe/login-fehler-probe.mjs",
+    "(datei) tools/fremde-hosts.mjs",
+    "(datei) tools/redesign-geometrie.mjs",
+    "(datei) tools/vendor-lizenzen.mjs",
+    "anVor",
+    "anW",
+    "beFehlerText",
+    "beFertig",
+    "beSpeichern",
+    "beZiele",
+    "beginRezeptSpeicherlauf",
+    "beschwerdeSpaltenLeer",
+    "dauer",
+    "eintrag",
+    "ent",
+    "fixtureBauen",
+    "frisch",
+    "hinweis",
+    "ids",
+    "kartenDl",
+    "kartenTitel",
+    "kein",
+    "kioskAus",
+    "kioskEin",
+    "kioskKarten",
+    "kioskLeck",
+    "kneeRows",
+    "konsoleBeobachten",
+    "kontoLoeschenIntern",
+    "lauf",
+    "leck",
+    "listeUnverdeckt",
+    "lizenz",
+    "modusName",
+    "nachEingabe",
+    "physioRpc",
+    "pinEnde",
+    "post",
+    "saveRezept",
+    "seiten",
+    "spring",
+    "suchfeldBenutzbar",
+    "szenarioA",
+    "szenarioB",
+    "szenarioB2",
+    "szenarioC",
+    "szenarioE",
+    "szenarioE7",
+    "szenarioKInnen",
+    "szenarioKKInnen",
+    "szenarioKMInnen",
+    "szenarioPhysioQA",
+    "szenarioR",
+    "text",
+    "ueberlaufUndZiele",
+    "unberuehrt",
+    "video",
+    "zeile",
+    "zeilen",
+    "zz"
+   ],
+   "modules": [
+    "abrechnung",
+    "anamnese",
+    "anfragen",
+    "b2b",
+    "b2c",
+    "bkActionArrivedBtn",
+    "bkActionFahrtEndBtn",
+    "bkActionFahrtStartBtn",
+    "bkActionHbCopyBtn",
+    "doctors",
+    "fahrtenbuch",
+    "fbFahrtenExportCsv",
+    "fbFahrtenExportProt",
+    "fbFahrtenExportVerz",
+    "fbFahrtenRefresh",
+    "fbReportRefresh",
+    "fbVehicleAddBtn",
+    "feSaveBtn",
+    "fsAddVehicleBtn",
+    "fsSaveBtn",
+    "fussstatus",
+    "hours",
+    "kunden",
+    "mahnwesen",
+    "notizen",
+    "overview",
+    "patientDetailModal",
+    "podologie-billing",
+    "rechnungen",
+    "rezeptModal",
+    "services",
+    "settings",
+    "statistik",
+    "team",
+    "vehEditSaveBtn",
+    "verordnungen",
+    "vorlagen",
+    "warteliste"
+   ],
+   "gemeinsam": true,
+   "uiPfad": [
+    "ortak yardımcı — 38 modülden çağrılıyor"
+   ]
+  },
+  {
+   "name": "versuch",
+   "kind": "function",
+   "lang": "js",
+   "file": "tools/browser-probe/login-fehler-probe.mjs",
+   "start": 16,
+   "end": 31,
+   "lines": 16,
+   "spiegelHinweis": null,
+   "tables": [],
+   "rpcs": [],
+   "writes": [],
+   "endpoints": [],
+   "storage": [],
+   "domIds": [
+    "confirmBanner"
+   ],
+   "domRenderIds": [],
+   "domRender": false,
+   "calls": [
+    "close",
+    "fill",
+    "konsoleBeobachten"
+   ],
+   "calledBy": [
+    "(datei) tools/browser-probe/login-fehler-probe.mjs"
+   ],
+   "modules": [],
+   "gemeinsam": false,
+   "uiPfad": []
   },
   {
    "name": "replaceOnce",
@@ -404015,6 +404369,7 @@
     "(datei) api-backend/tools/lizenzen-erzeugen.mjs",
     "(datei) tools/browser-probe/abwesenheit-rechte-probe.mjs",
     "(datei) tools/browser-probe/buchung-daten-probe.mjs",
+    "(datei) tools/browser-probe/login-fehler-probe.mjs",
     "(datei) tools/fremde-hosts.mjs",
     "(datei) tools/redesign-geometrie.mjs",
     "(datei) tools/vendor-lizenzen.mjs",
@@ -405111,6 +405466,7 @@
    "calledBy": [
     "(datei) tools/browser-probe/billing-loader-503-probe.mjs",
     "(datei) tools/browser-probe/kalender-tag-antwort.mjs",
+    "(datei) tools/browser-probe/login-fehler-probe.mjs",
     "(datei) tools/browser-probe/mail-entwurf-bearbeiten-isoliert.mjs",
     "(datei) tools/browser-probe/mail-signatur-isoliert.mjs",
     "(datei) tools/browser-probe/p01-anamnese-sections.mjs",
@@ -412575,6 +412931,7 @@
    "calledBy": [
     "(datei) tools/browser-probe/billing-loader-503-probe.mjs",
     "(datei) tools/browser-probe/kalender-tag-antwort.mjs",
+    "(datei) tools/browser-probe/login-fehler-probe.mjs",
     "(datei) tools/browser-probe/mail-entwurf-bearbeiten-isoliert.mjs",
     "(datei) tools/browser-probe/mail-signatur-isoliert.mjs",
     "(datei) tools/browser-probe/p01-anamnese-sections.mjs",
@@ -413966,8 +414323,8 @@
    "kind": "function",
    "lang": "js",
    "file": "tools/check-security-definer-grants.mjs",
-   "start": 208,
-   "end": 271,
+   "start": 207,
+   "end": 270,
    "lines": 64,
    "spiegelHinweis": null,
    "tables": [],
@@ -413991,8 +414348,8 @@
    "kind": "function",
    "lang": "js",
    "file": "tools/check-security-definer-grants.mjs",
-   "start": 281,
-   "end": 359,
+   "start": 280,
+   "end": 358,
    "lines": 79,
    "spiegelHinweis": null,
    "tables": [],
@@ -414022,8 +414379,8 @@
    "kind": "function",
    "lang": "js",
    "file": "tools/check-security-definer-grants.mjs",
-   "start": 362,
-   "end": 368,
+   "start": 361,
+   "end": 367,
    "lines": 7,
    "spiegelHinweis": null,
    "tables": [],
@@ -414045,8 +414402,8 @@
    "kind": "function",
    "lang": "js",
    "file": "tools/check-security-definer-grants.mjs",
-   "start": 378,
-   "end": 401,
+   "start": 377,
+   "end": 400,
    "lines": 24,
    "spiegelHinweis": null,
    "tables": [],
@@ -420400,6 +420757,7 @@
     "(datei) api-backend/tools/lizenzen-erzeugen.mjs",
     "(datei) tools/browser-probe/abwesenheit-rechte-probe.mjs",
     "(datei) tools/browser-probe/buchung-daten-probe.mjs",
+    "(datei) tools/browser-probe/login-fehler-probe.mjs",
     "(datei) tools/fremde-hosts.mjs",
     "(datei) tools/redesign-geometrie.mjs",
     "(datei) tools/vendor-lizenzen.mjs",
@@ -426830,6 +427188,7 @@
    "calledBy": [
     "(datei) tools/browser-probe/billing-loader-503-probe.mjs",
     "(datei) tools/browser-probe/kalender-tag-antwort.mjs",
+    "(datei) tools/browser-probe/login-fehler-probe.mjs",
     "(datei) tools/browser-probe/mail-entwurf-bearbeiten-isoliert.mjs",
     "(datei) tools/browser-probe/mail-signatur-isoliert.mjs",
     "(datei) tools/browser-probe/p01-anamnese-sections.mjs",
@@ -429800,6 +430159,7 @@
     "(datei) api-backend/tools/lizenzen-erzeugen.mjs",
     "(datei) tools/browser-probe/abwesenheit-rechte-probe.mjs",
     "(datei) tools/browser-probe/buchung-daten-probe.mjs",
+    "(datei) tools/browser-probe/login-fehler-probe.mjs",
     "(datei) tools/fremde-hosts.mjs",
     "(datei) tools/redesign-geometrie.mjs",
     "(datei) tools/vendor-lizenzen.mjs",
@@ -430000,6 +430360,7 @@
     "(datei) tools/browser-probe/einstellungen-nav-probe.mjs",
     "(datei) tools/browser-probe/kalender-name-390-probe.mjs",
     "(datei) tools/browser-probe/kiosk-pin-einstellungen-probe.mjs",
+    "(datei) tools/browser-probe/login-fehler-probe.mjs",
     "(datei) tools/browser-probe/p01-anamnese-sections.mjs",
     "(datei) tools/browser-probe/p01-calendar-targets.mjs",
     "(datei) tools/browser-probe/p01-shell.mjs",
@@ -430110,6 +430471,7 @@
     "(datei) tools/browser-probe/einstellungen-nav-probe.mjs",
     "(datei) tools/browser-probe/kalender-name-390-probe.mjs",
     "(datei) tools/browser-probe/kiosk-pin-einstellungen-probe.mjs",
+    "(datei) tools/browser-probe/login-fehler-probe.mjs",
     "(datei) tools/browser-probe/p01-anamnese-sections.mjs",
     "(datei) tools/browser-probe/p01-calendar-targets.mjs",
     "(datei) tools/browser-probe/p01-shell.mjs",
@@ -439802,8 +440164,8 @@
       {
        "name": "loadProfile",
        "file": "onboarding.js",
-       "start": 116,
-       "end": 174,
+       "start": 117,
+       "end": 175,
        "lines": 59,
        "writes": [
         "profiles:insert"
@@ -439819,8 +440181,8 @@
       {
        "name": "saveStepProgress",
        "file": "onboarding.js",
-       "start": 282,
-       "end": 286,
+       "start": 283,
+       "end": 287,
        "lines": 5,
        "writes": [
         "profiles:update"
@@ -439836,8 +440198,8 @@
       {
        "name": "bindBusiness",
        "file": "onboarding.js",
-       "start": 405,
-       "end": 467,
+       "start": 406,
+       "end": 468,
        "lines": 63,
        "writes": [
         "profiles:update"
@@ -439853,8 +440215,8 @@
       {
        "name": "bindBilling",
        "file": "onboarding.js",
-       "start": 470,
-       "end": 530,
+       "start": 471,
+       "end": 531,
        "lines": 61,
        "writes": [
         "profiles:update"
@@ -439865,8 +440227,8 @@
       {
        "name": "handleSave",
        "file": "onboarding.js",
-       "start": 474,
-       "end": 520,
+       "start": 475,
+       "end": 521,
        "lines": 47,
        "writes": [
         "profiles:update"
@@ -439882,8 +440244,8 @@
       {
        "name": "bindOwner",
        "file": "onboarding.js",
-       "start": 533,
-       "end": 559,
+       "start": 534,
+       "end": 560,
        "lines": 27,
        "writes": [
         "profiles:update"
@@ -439899,8 +440261,8 @@
       {
        "name": "bindHours",
        "file": "onboarding.js",
-       "start": 837,
-       "end": 882,
+       "start": 838,
+       "end": 883,
        "lines": 46,
        "writes": [
         "profiles:update"
@@ -439916,8 +440278,8 @@
       {
        "name": "bindPlan",
        "file": "onboarding.js",
-       "start": 894,
-       "end": 1046,
+       "start": 895,
+       "end": 1047,
        "lines": 153,
        "writes": [
         "profiles:update"
@@ -442017,8 +442379,8 @@
       {
        "name": "bindBusiness",
        "file": "onboarding.js",
-       "start": 405,
-       "end": 467,
+       "start": 406,
+       "end": 468,
        "lines": 63,
        "writes": [
         "businesses:update",
@@ -442834,8 +443196,8 @@
       {
        "name": "normName",
        "file": "onboarding.js",
-       "start": 623,
-       "end": 752,
+       "start": 624,
+       "end": 753,
        "lines": 130,
        "writes": [
         "services:update",
@@ -442848,8 +443210,8 @@
       {
        "name": "syncServices",
        "file": "onboarding.js",
-       "start": 642,
-       "end": 752,
+       "start": 643,
+       "end": 753,
        "lines": 111,
        "writes": [
         "services:update",
@@ -442920,16 +443282,16 @@
      ]
     },
     {
-     "leitfunktion": "renderServices",
+     "leitfunktion": "wireBusinessModal",
      "funktionen": [
       {
-       "name": "renderServices",
+       "name": "wireBusinessModal",
        "file": "dashboard.js",
-       "start": 8090,
-       "end": 8114,
-       "lines": 25,
+       "start": 13416,
+       "end": 13497,
+       "lines": 82,
        "writes": [
-        "services:delete"
+        "services:insert"
        ],
        "modules": [
         "abrechnung",
@@ -442978,16 +443340,16 @@
      ]
     },
     {
-     "leitfunktion": "wireBusinessModal",
+     "leitfunktion": "loescheLeistung",
      "funktionen": [
       {
-       "name": "wireBusinessModal",
-       "file": "dashboard.js",
-       "start": 13416,
-       "end": 13497,
-       "lines": 82,
+       "name": "loescheLeistung",
+       "file": "module/leistungen-feinschliff.js",
+       "start": 147,
+       "end": 152,
+       "lines": 6,
        "writes": [
-        "services:insert"
+        "services:delete"
        ],
        "modules": [
         "abrechnung",
@@ -444730,8 +445092,8 @@
       {
        "name": "normName",
        "file": "onboarding.js",
-       "start": 623,
-       "end": 752,
+       "start": 624,
+       "end": 753,
        "lines": 130,
        "writes": [
         "employee_services:insert"
@@ -444742,8 +445104,8 @@
       {
        "name": "syncServices",
        "file": "onboarding.js",
-       "start": 642,
-       "end": 752,
+       "start": 643,
+       "end": 753,
        "lines": 111,
        "writes": [
         "employee_services:insert"
@@ -447731,8 +448093,8 @@
       {
        "name": "bindHours",
        "file": "onboarding.js",
-       "start": 837,
-       "end": 882,
+       "start": 838,
+       "end": 883,
        "lines": 46,
        "writes": [
         "working_hours:delete",
@@ -448083,6 +448445,26 @@
    "aynalar": []
   },
   {
+   "name": "pruefe",
+   "orte": [
+    "api-backend/dsgvo/loeschen.js:509",
+    "api-backend/tools/lizenzen-erzeugen.mjs:232",
+    "tools/box-abnahme-mail/smtp-sink.mjs:13",
+    "tools/browser-probe/abwesenheit-rechte-probe.mjs:18",
+    "tools/browser-probe/anamnese-ablauf-probe.mjs:154",
+    "tools/browser-probe/anfrage-maske-probe.mjs:10",
+    "tools/browser-probe/anfrage-serie-probe.mjs:10",
+    "tools/browser-probe/buchung-daten-probe.mjs:34",
+    "tools/browser-probe/konsole.mjs:19",
+    "tools/browser-probe/leistungen-probe.mjs:149",
+    "tools/browser-probe/login-fehler-probe.mjs:11",
+    "tools/browser-probe/paket-abo-probe.mjs:10",
+    "tools/fremde-hosts.mjs:136",
+    "tools/redesign-geometrie.mjs:83"
+   ],
+   "aynalar": []
+  },
+  {
    "name": "lauf",
    "orte": [
     "api-backend/lib/status.js:119",
@@ -448098,25 +448480,6 @@
     "tools/browser-probe/v6b03-geld.mjs:7",
     "tools/kostentraeger-check.mjs:247",
     "tools/quellen-waechter.mjs:233"
-   ],
-   "aynalar": []
-  },
-  {
-   "name": "pruefe",
-   "orte": [
-    "api-backend/dsgvo/loeschen.js:509",
-    "api-backend/tools/lizenzen-erzeugen.mjs:232",
-    "tools/box-abnahme-mail/smtp-sink.mjs:13",
-    "tools/browser-probe/abwesenheit-rechte-probe.mjs:18",
-    "tools/browser-probe/anamnese-ablauf-probe.mjs:154",
-    "tools/browser-probe/anfrage-maske-probe.mjs:10",
-    "tools/browser-probe/anfrage-serie-probe.mjs:10",
-    "tools/browser-probe/buchung-daten-probe.mjs:34",
-    "tools/browser-probe/konsole.mjs:19",
-    "tools/browser-probe/leistungen-probe.mjs:149",
-    "tools/browser-probe/paket-abo-probe.mjs:10",
-    "tools/fremde-hosts.mjs:136",
-    "tools/redesign-geometrie.mjs:83"
    ],
    "aynalar": []
   },
@@ -448564,7 +448927,7 @@
     "booking.js:68",
     "cookie-consent.js:210",
     "dashboard.js:13641",
-    "onboarding.js:78",
+    "onboarding.js:79",
     "setup.js:197"
    ],
    "aynalar": []
@@ -449257,7 +449620,7 @@
     "module/patient-dokumente.js:81",
     "tools/check-anon-grants.mjs:29",
     "tools/check-secrets.mjs:257",
-    "tools/check-security-definer-grants.mjs:281"
+    "tools/check-security-definer-grants.mjs:280"
    ],
    "aynalar": []
   },
@@ -449539,7 +449902,7 @@
    "orte": [
     "admin-login.js:18",
     "api/_lib/auth.js:104",
-    "login.js:138"
+    "login.js:139"
    ],
    "aynalar": []
   },
@@ -449773,7 +450136,7 @@
    "orte": [
     "admin-login.js:15",
     "attendance.js:67",
-    "login.js:104"
+    "login.js:105"
    ],
    "aynalar": []
   },
@@ -449995,7 +450358,7 @@
   {
    "name": "applyLang",
    "orte": [
-    "login.js:54",
+    "login.js:55",
     "setup.js:75"
    ],
    "aynalar": []
@@ -450208,7 +450571,7 @@
    "name": "cleanBookingSlug",
    "orte": [
     "dashboard.js:11238",
-    "onboarding.js:884"
+    "onboarding.js:885"
    ],
    "aynalar": []
   },
@@ -450224,7 +450587,7 @@
    "name": "clearMsg",
    "orte": [
     "admin-login.js:16",
-    "login.js:108"
+    "login.js:109"
    ],
    "aynalar": []
   },
@@ -450426,7 +450789,7 @@
    "name": "escapeAttr",
    "orte": [
     "module/abrechnungsstatus.js:746",
-    "onboarding.js:1061"
+    "onboarding.js:1062"
    ],
    "aynalar": []
   },
@@ -451415,7 +451778,7 @@
    "name": "pruefeDateien",
    "orte": [
     "tools/check-anon-grants.mjs:90",
-    "tools/check-security-definer-grants.mjs:378"
+    "tools/check-security-definer-grants.mjs:377"
    ],
    "aynalar": []
   },
@@ -451569,7 +451932,7 @@
    "name": "renderServices",
    "orte": [
     "dashboard.js:8090",
-    "onboarding.js:570"
+    "onboarding.js:571"
    ],
    "aynalar": []
   },
@@ -451737,7 +452100,7 @@
    "name": "showError",
    "orte": [
     "booking.js:30",
-    "onboarding.js:1054"
+    "onboarding.js:1055"
    ],
    "aynalar": []
   },
@@ -451752,7 +452115,7 @@
   {
    "name": "showView",
    "orte": [
-    "login.js:93",
+    "login.js:94",
     "ops/app.js:314"
    ],
    "aynalar": []
@@ -451857,7 +452220,7 @@
    "name": "standardLeseFn",
    "orte": [
     "tools/check-anon-grants.mjs:78",
-    "tools/check-security-definer-grants.mjs:362"
+    "tools/check-security-definer-grants.mjs:361"
    ],
    "aynalar": []
   },
@@ -452106,6 +452469,14 @@
    "orte": [
     "onprem/install.sh:497",
     "onprem/update.sh:377"
+   ],
+   "aynalar": []
+  },
+  {
+   "name": "versuch",
+   "orte": [
+    "api-backend/setup/update-alarm-mail.mjs:27",
+    "tools/browser-probe/login-fehler-probe.mjs:16"
    ],
    "aynalar": []
   },

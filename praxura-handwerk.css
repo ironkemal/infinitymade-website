@@ -1039,3 +1039,14 @@
 :root:not([data-design="neu"]) .card:has(> #raumNeuBtn) > div.form-hint { order: 1; margin-top: 6px; }
 :root:not([data-design="neu"]) .card:has(> #raumNeuBtn) > :is(.raum-details, p.form-hint) { order: 2; }
 :root:not([data-design="neu"]) .card:has(> #raumNeuBtn) > #raumNeuBtn { order: 3; align-self: flex-start; margin-top: 12px; }
+
+/* Schmal (Handy, 390 px): Suchfelder nutzten nur ~80 % der Breite, und in der
+   Verordnungsliste wurde die Status-Pille rechts abgeschnitten (Tabelle 18 px
+   zu breit, ohne sichtbaren Hinweis auf seitliches Scrollen). */
+@media (max-width: 560px) {
+  :root:not([data-design="neu"]) .hw-suche { flex-basis: 100%; min-width: 0; }
+  :root:not([data-design="neu"]) #panel-verordnungen .data-table :is(th, td) { padding-left: 6px; padding-right: 6px; }
+  :root:not([data-design="neu"]) #panel-verordnungen .data-table :is(th, td):first-child { padding-left: 10px; }
+  :root:not([data-design="neu"]) #panel-verordnungen .hw-balken { min-width: 40px; }
+  :root:not([data-design="neu"]) #panel-verordnungen .hw-balken-spur { width: 40px; }
+}
