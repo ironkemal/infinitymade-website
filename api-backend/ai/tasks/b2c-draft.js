@@ -20,6 +20,19 @@ Antworte AUSSCHLIESSLICH als JSON mit den Feldern:
 }
 Keine Erklärungen, keine Code-Fences, nur das JSON-Objekt.`;
 
+/**
+ * System-Prompt, bei Terminanfragen (slots als Array, auch leer) mit Terminregel.
+ * slots === undefined: freier Mail-Assistent ohne Terminregel.
+ * @param {unknown} slots
+ */
+function systemFuer(slots) {
+  if (!Array.isArray(slots)) return SYSTEM;
+  const regel = slots.length
+    ? 'Terminregel: Im Auftrag steht eine Liste geprüfter freier Termine. Wenn du Termine anbietest, verwende nur Einträge aus dieser Liste und übernimm sie wörtlich. Andere Tage oder Uhrzeiten nennst du nicht.'
+    : 'Terminregel: Es liegen keine geprüften freien Termine vor. Nenne keinen konkreten Tag und keine Uhrzeit, bitte stattdessen um Rückmeldung, welche Zeiten passen.';
+  return `${SYSTEM}\n${regel}`;
+}
+
 /** @param {import('../ki-gateway.js').GatewayPayload} payload */
 function buildUserMessage({ intent, contacts = [], owner_info = {}, slots }) {
   const contactsBlock = Array.isArray(contacts) && contacts.length
@@ -36,13 +49,10 @@ function buildUserMessage({ intent, contacts = [], owner_info = {}, slots }) {
     owner_info?.extra_context && `Kontext: ${owner_info.extra_context}`
   ].filter(Boolean).join('\n');
 
-  // slots === undefined: freier Mail-Assistent, keine Terminregel. Array (auch leer): Terminanfrage,
-  // dann dürfen nur geprüfte Termine genannt werden (kein Erfinden von Daten/Uhrzeiten).
+  // Regeln zu Terminen stehen im System-Prompt (systemFuer). Hier nur die Daten.
   let slotsBlock = '';
-  if (Array.isArray(slots)) {
-    slotsBlock = slots.length
-      ? `\nGeprüfte freie Termine:\n${slots.map(s => `- ${s.label}`).join('\n')}\nNenne ausschließlich Termine aus dieser Liste, wörtlich. Erfinde keine weiteren Tage oder Uhrzeiten.\n`
-      : '\nEs konnten keine freien Termine ermittelt werden. Nenne KEINEN konkreten Tag und keine Uhrzeit; bitte stattdessen um Rückmeldung, welche Zeiten passen.\n';
+  if (Array.isArray(slots) && slots.length) {
+    slotsBlock = `\nGeprüfte freie Termine:\n${slots.map(s => `- ${s.label}`).join('\n')}\n`;
   }
 
   return `Auftrag des Nutzers:
@@ -81,14 +91,14 @@ export async function run(payload, context = {}) {
     payload,
     context,
     buildMessages: (p) => [
-      { role: 'system', content: SYSTEM },
+      { role: 'system', content: systemFuer(p.slots) },
       { role: 'user', content: buildUserMessage(p) }
     ],
     validateOutput: validateDraftOutput,
     chatOptions: {
       responseFormat: { type: 'json_object' },
       temperature: 0.5,
-      maxTokens: 800
+      maxTokens: 1500
     },
     dependencies: context?.dependencies || {}
   });

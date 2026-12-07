@@ -82,34 +82,36 @@ test('Normalize actual X-code catalogue entry survives closed validation and can
 const direktCfg={...cfg,mode:'direkt',allowFreeText:true};
 /** @param {Record<string, any>} options */
 const userPrompt=options=>options.messages.find((/** @type {{ role: string, content: string }} */ m)=>m.role==='user').content;
+/** @param {Record<string, any>} options */
+const systemPrompt=options=>options.messages.find((/** @type {{ role: string, content: string }} */ m)=>m.role==='system').content;
 const anfrageBasis={intent:'Antworte auf die Terminanfrage.',contacts:[{id:'c1',name:'Zoë Mustermann',email:'zoe@example.invalid'}],owner_info:{business_name:'Musterpraxis'}};
 
 test('b2c-draft: geprüfte Slots erreichen den Prompt im Klartext, Name bleibt maskiert',async()=>{
- let prompt='';
+ let prompt='';let sys='';
  const res=await b2c({...anfrageBasis,slots:[{label:'Dienstag, 08.12., 09:30 Uhr'},{label:'Donnerstag, 10.12., 10:00 Uhr'}]},context(async opts=>{
-  prompt=userPrompt(opts);return response({to_name:null,to_email:null,subject:'Termin',body:'Wir bieten Dienstag, 08.12., 09:30 Uhr an.'});
+  prompt=userPrompt(opts);sys=systemPrompt(opts);return response({to_name:null,to_email:null,subject:'Termin',body:'Wir bieten Dienstag, 08.12., 09:30 Uhr an.'});
  },direktCfg));
  assert.match(prompt,/Geprüfte freie Termine:/);
  assert.match(prompt,/- Dienstag, 08\.12\., 09:30 Uhr/);
  assert.match(prompt,/- Donnerstag, 10\.12\., 10:00 Uhr/);
- assert.match(prompt,/Nenne ausschließlich Termine aus dieser Liste/);
+ assert.match(sys,/nur Einträge aus dieser Liste/);
  assert.ok(!prompt.includes('Zoë Mustermann'));
  assert.match(res.draft.body,/Dienstag, 08\.12\., 09:30 Uhr/);
 });
 
 test('b2c-draft: leere Slot-Liste verbietet konkrete Zeiten und verlangt Rückmeldung',async()=>{
- let prompt='';
- await b2c({...anfrageBasis,slots:[]},context(async opts=>{prompt=userPrompt(opts);return response({to_name:null,to_email:null,subject:'Termin',body:'Bitte melden Sie sich.'});},direktCfg));
- assert.match(prompt,/keine freien Termine ermittelt/);
- assert.match(prompt,/KEINEN konkreten Tag/);
+ let prompt='';let sys='';
+ await b2c({...anfrageBasis,slots:[]},context(async opts=>{prompt=userPrompt(opts);sys=systemPrompt(opts);return response({to_name:null,to_email:null,subject:'Termin',body:'Bitte melden Sie sich.'});},direktCfg));
+ assert.match(sys,/keine geprüften freien Termine vor/);
+ assert.match(sys,/keinen konkreten Tag/);
  assert.ok(!prompt.includes('Geprüfte freie Termine'));
 });
 
 test('b2c-draft: ohne slots (freier Mail-Assistent) keine Terminregel im Prompt',async()=>{
- let prompt='';
- await b2c(anfrageBasis,context(async opts=>{prompt=userPrompt(opts);return response({to_name:null,to_email:null,subject:'Hallo',body:'Text'});},direktCfg));
+ let prompt='';let sys='';
+ await b2c(anfrageBasis,context(async opts=>{prompt=userPrompt(opts);sys=systemPrompt(opts);return response({to_name:null,to_email:null,subject:'Hallo',body:'Text'});},direktCfg));
  assert.ok(!prompt.includes('Geprüfte freie Termine'));
- assert.ok(!prompt.includes('keine freien Termine ermittelt'));
+ assert.ok(!sys.includes('Terminregel'));
 });
 
 test('b2c-draft: slots werden streng validiert (kein Freitext, kein Fremdfeld, Maximalzahl)',async()=>{
