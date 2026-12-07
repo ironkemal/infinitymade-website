@@ -50,12 +50,21 @@ for (const errorCode of ['PGRST202', '42883']) {
     assert.equal(f.res.statusCode, 503); assert.equal(f.writes.length, 0);
   });
 }
-for (const errorCode of ['23P01', '40001']) {
-  test(`Konflikt ${errorCode}: 409 ohne Bestätigung`, async () => {
-    const f = fixture({ error: { code: errorCode } }); await f.run();
-    assert.equal(f.res.statusCode, 409); assert.equal(f.writes.length, 0);
+for (const errorCode of ['23P01', '40001', 'PT409']) {
+  test(`Konflikt ${errorCode}: 409 ohne Bestätigung und ohne Rohfehler-Echo`, async () => {
+    const f = fixture({ error: { code: errorCode, message: 'INTERNAL_SECRET_DETAIL' } }); await f.run();
+    assert.equal(f.res.statusCode, 409);
+    assert.equal(f.writes.length, 0);
+    assert.equal(f.rpcCalls.length, 1);
+    assert.ok(!String(f.res.body?.error || '').includes('INTERNAL_SECRET_DETAIL'));
   });
 }
+test('Berechtigungsfehler 42501 bleibt 500 ohne Schreibzugriff', async () => {
+  const f = fixture({ error: { code: '42501', message: 'permission denied' } }); await f.run();
+  assert.equal(f.res.statusCode, 500);
+  assert.equal(f.writes.length, 0);
+  assert.equal(f.rpcCalls.length, 1);
+});
 test('Fehler im atomaren Anfrageupdate wird nicht als Erfolg gemeldet', async () => {
   const f = fixture({ error: { code: '23514', message: 'request update rejected' } }); await f.run();
   assert.equal(f.res.statusCode, 500); assert.equal(f.writes.length, 0);

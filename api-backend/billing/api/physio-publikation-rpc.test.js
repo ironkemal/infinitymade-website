@@ -17,18 +17,39 @@ test('Reserve preserves SQL timestamp/null input and distinguishes worker permis
 });
 
 test('Exact SQLSTATE/message allowlist; no DB details or payload leak', async () => {
-  for (const [sqlstate, message, status, code] of /** @type {Array<[string, string, number, string]>} */ ([
-    ['40001', 'PHYSIO_INPUT_CHANGED', 409, 'PHYSIO_INPUT_CHANGED'],
+  const conflictCodes = [
+    'PHYSIO_KEY_PAYLOAD_CONFLICT',
+    'PHYSIO_INPUT_CHANGED',
+    'PHYSIO_SOURCE_SCOPE_OR_CLAIM',
+    'PHYSIO_READBACK_INVALID',
+    'PHYSIO_BINDING_CONFLICT',
+    'PHYSIO_GENERATION_OR_CAS_CONFLICT',
+  ];
+  /** @type {Array<[string, string, number, string]>} */
+  const cases = [
+    ...conflictCodes.flatMap(c => /** @type {Array<[string, string, number, string]>} */ ([
+      ['40001', c, 409, c],
+      ['PT409', c, 409, c],
+    ])),
     ['22023', 'PHYSIO_MANIFEST_OR_PACKAGE_INVALID', 422, 'PHYSIO_MANIFEST_OR_PACKAGE_INVALID'],
     ['42501', 'PHYSIO_OWNER_UNAVAILABLE', 403, 'PHYSIO_OWNER_UNAVAILABLE'],
     ['23505', 'PHYSIO_SESSION_CLAIM_CONFLICT', 409, 'PHYSIO_SESSION_CLAIM_CONFLICT'],
     ['40001', 'PHYSIO_INPUT_CHANGED private', 500, 'PHYSIO_PUBLIKATION_FEHLER'],
+    ['PT409', 'PHYSIO_INPUT_CHANGED private', 500, 'PHYSIO_PUBLIKATION_FEHLER'],
+    ['PT409', 'PHYSIO_DEPENDENCY_OWNER_MISMATCH', 500, 'PHYSIO_PUBLIKATION_FEHLER'],
+    ['PT409', 'PHYSIO_SOURCE_OWNER_BUSY', 500, 'PHYSIO_PUBLIKATION_FEHLER'],
+    ['PT409', 'PHYSIO_MIXED_CATALOG_TENANT', 500, 'PHYSIO_PUBLIKATION_FEHLER'],
+    ['PT409', 'PHYSIO_OWNER_UNAVAILABLE', 500, 'PHYSIO_PUBLIKATION_FEHLER'],
+    ['42501', 'PHYSIO_INPUT_CHANGED', 500, 'PHYSIO_PUBLIKATION_FEHLER'],
     ['P0001', 'PHYSIO_INPUT_CHANGED', 500, 'PHYSIO_PUBLIKATION_FEHLER'],
     ['PGRST202', 'private', 503, 'PHYSIO_PUBLIKATION_NICHT_VERFUEGBAR'],
-  ])) {
-    const db = { rpc: async () => ({ error: { code: sqlstate, message, details: 'private', hint: 'private' } }) };
+  ];
+  for (const [sqlstate, message, status, code] of cases) {
+    let calls = 0;
+    const db = { rpc: async () => { calls++; return { error: { code: sqlstate, message, details: 'private', hint: 'private' } }; } };
     await assert.rejects(reservierePhysioPublikation(/** @type {any} */ ({ db })), (/** @type {any} */ e) =>
       e.status === status && e.code === code && !e.message.includes('private') && e.details === undefined);
+    assert.equal(calls, 1, `genau ein RPC-Aufruf fuer ${sqlstate}:${message}`);
   }
 });
 

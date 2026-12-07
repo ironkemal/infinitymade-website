@@ -4564,7 +4564,7 @@ app.post('/api/booking-request/approve', requireAuthAI, bookingRequestApprovalLi
           p_changes: aenderungen, p_bookings: rows, p_result: metadata,
         });
         if (error) {
-          if (error.code === '23P01' || error.code === '40001') return { conflict: true };
+          if (error.code === '23P01' || error.code === '40001' || error.code === 'PT409') return { conflict: true };
           const raumFehler = raumBuchungsFehler(error);
           if (raumFehler) return { conflict: true, reason: raumFehler };
           if (error.code === 'PGRST202' || error.code === '42883') {

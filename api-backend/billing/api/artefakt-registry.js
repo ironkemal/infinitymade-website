@@ -36,7 +36,10 @@ const PHYSIO_RPC_FEHLER = new Map([
     .map(code => /** @type {[string, [number, string, string]]} */ ([`42501:${code}`, [403, code, 'Zugriff auf diesen Abrechnungsvorgang nicht erlaubt.']])),
   ...['PHYSIO_KEY_PAYLOAD_CONFLICT', 'PHYSIO_INPUT_CHANGED', 'PHYSIO_SOURCE_SCOPE_OR_CLAIM',
     'PHYSIO_READBACK_INVALID', 'PHYSIO_BINDING_CONFLICT', 'PHYSIO_GENERATION_OR_CAS_CONFLICT']
-    .map(code => /** @type {[string, [number, string, string]]} */ ([`40001:${code}`, [409, code, 'Abrechnungsstand oder Ausführungsauftrag hat sich geändert.']])),
+    .flatMap(code => /** @type {Array<[string, [number, string, string]]>} */ ([
+      [`40001:${code}`, [409, code, 'Abrechnungsstand oder Ausführungsauftrag hat sich geändert.']],
+      [`PT409:${code}`, [409, code, 'Abrechnungsstand oder Ausführungsauftrag hat sich geändert.']],
+    ])),
   ...['PHYSIO_REQUEST_INVALID', 'PHYSIO_MANIFEST_OR_PACKAGE_INVALID']
     .map(code => /** @type {[string, [number, string, string]]} */ ([`22023:${code}`, [422, code, 'Abrechnungsauftrag oder Dateipaket ist ungültig.']])),
   ['23505:PHYSIO_SESSION_CLAIM_CONFLICT', [409, 'PHYSIO_SESSION_CLAIM_CONFLICT', 'Eine Sitzung wurde bereits beansprucht.']],
