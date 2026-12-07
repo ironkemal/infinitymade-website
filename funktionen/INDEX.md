@@ -383,7 +383,7 @@ Bu bir suçlama listesi değil, **inceleme kuyruğu**. Projede bilinçli katmanl
 **Yol 3 — `speichereAnstellung()`** · Ekran: ortak yardımcı — 38 modülden çağrılıyor
 - `speichereAnstellung()` — [module/anstellung.js:258](module/anstellung.js#L258-L297) · 40 satır · mitarbeiter_anstellung:upsert
 
-**Yol 4 — `mountEhemalige()`** · Ekran: _UI yolu çözülemedi_
+**Yol 4 — `mountEhemalige()`** · Ekran: ortak yardımcı — 38 modülden çağrılıyor
 - `mountEhemalige()` — [module/ehemalige-mitarbeiter.js:90](module/ehemalige-mitarbeiter.js#L90-L149) · 60 satır · mitarbeiter_anstellung:delete
 
 ### `patient_consents` — 4 bağımsız yazma yolu
@@ -412,7 +412,7 @@ Bu bir suçlama listesi değil, **inceleme kuyruğu**. Projede bilinçli katmanl
 **Yol 3 — `loescheAbwesenheit()`** · Ekran: ortak yardımcı — 38 modülden çağrılıyor
 - `loescheAbwesenheit()` — [module/abwesenheit-team.js:67](module/abwesenheit-team.js#L67-L73) · 7 satır · time_offs:delete
 
-**Yol 4 — `mountEhemalige()`** · Ekran: _UI yolu çözülemedi_
+**Yol 4 — `mountEhemalige()`** · Ekran: ortak yardımcı — 38 modülden çağrılıyor
 - `mountEhemalige()` — [module/ehemalige-mitarbeiter.js:90](module/ehemalige-mitarbeiter.js#L90-L149) · 60 satır · time_offs:delete
 
 ### `abrechnung` — 3 bağımsız yazma yolu

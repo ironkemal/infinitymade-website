@@ -243,13 +243,14 @@ function mountEhemaligeAnzeige(deps) {
   const host = document.createElement('div');
   host.id = 'ehemaligeMitarbeiter';
   liste.append(host);
-  beiAktivemPanel(panel, {
-    an: () => {
-      if (!deps.istInhaber()) { host.innerHTML = ''; return; }
-      mountEhemalige(host, { supabase: deps.supabase, ownerId: deps.getOwnerId(), showToast: deps.showToast, showConfirmModal: deps.showConfirmModal })
-        .catch(() => { host.innerHTML = ''; });
-    },
-  });
+  const zeichnen = () => {
+    if (!deps.istInhaber()) { host.innerHTML = ''; return; }
+    mountEhemalige(host, { supabase: deps.supabase, ownerId: deps.getOwnerId(), showToast: deps.showToast, showConfirmModal: deps.showConfirmModal })
+      .catch(() => { host.innerHTML = ''; });
+  };
+  beiAktivemPanel(panel, { an: zeichnen });
+  // Nach dem Entfernen eines Kontos (dashboard.js) sofort neu zeichnen (Live-Nachtest P3)
+  document.addEventListener('praxura:team-entfernt', zeichnen);
 }
 
 export function planungVerdrahten(deps) {

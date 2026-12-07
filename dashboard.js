@@ -1,7 +1,7 @@
 import { emojisAus } from './module/ohne-emoji.js?v=20261123hw1'; import { verbindeMailSignaturen } from './module/mail-signatur-anbindung.js?v=20261127pf2'; import { ladePraxisLogoHoch, ladeProfilfotoHoch, entferneProfilfoto } from './module/praxis-logo-upload.js?v=20261127pf2'; import { standorteFuerNutzer } from './module/standort-zuordnung.js?v=20261123sz1'; import { einstellungenKategorienAufbauen, einstellungenZeigeAbschnitt } from './module/einstellungen-nav.js?v=20261202notizen1'; import { renderMeinProfil } from './module/mein-profil.js?v=20261127pf2';
 import { oeffneLeistungsRaum, leistungsRaumPayload } from './module/leistungs-raum.js?v=20261103raum';
 import { renderBlankoHinweis } from './module/blanko-hinweis.js?v=20261021a';
-import { planungVerdrahten, raumFelder, sondertagGesperrt, raumAktionsTermin, mountWidgetEinbettung, anstellungFuerUrlaub, urlaubsKennzahlen, arbeitstageImZeitraum, zeigeAnrufliste } from './module/planung-bruecke.js?v=20261207sz2';
+import { planungVerdrahten, raumFelder, sondertagGesperrt, raumAktionsTermin, mountWidgetEinbettung, anstellungFuerUrlaub, urlaubsKennzahlen, arbeitstageImZeitraum, zeigeAnrufliste } from './module/planung-bruecke.js?v=20261207sz3';
 import { pruefeStartprofil, zeigeStartfehler } from './module/app-start.js';
 import { createPendingGuard, setzeSpeichernText } from './module/rechnung-speichern.js?v=20261010zc';
 import { mountKiEinstellungen } from './module/ki-einstellungen.js?v=20261127kn1'; import { mountSystemstatus } from './module/systemstatus.js?v=20261124st1'; import { kanalStatusBehandler } from './module/realtime-status.js?v=20261123rt1';
@@ -9358,7 +9358,7 @@ function openEmpDetail(empId) {
     const okRemove = await showConfirmModal({ title: t('btn_remove'), message: `${[m.owner_first_name, m.owner_last_name].filter(Boolean).join(' ') || m.business_name || m.email || 'Diese Person'} entfernen? Der Zugang wird gesperrt. Termine und Patienten bleiben erhalten. Bestehende Termine bitte prüfen und bei Bedarf neu zuordnen.`, confirmText: t('btn_remove'), cancelText: 'Abbrechen', variant: 'danger' });
     if (!okRemove) return;
     try { await mitarbeiterEntfernen(m.id, { token: (await supabase.auth.getSession()).data.session?.access_token }); } catch (e) { showToast(e.message, 'error'); return; }
-    showToast('Mitarbeiter:in entfernt.'); await loadTeam();
+    showToast('Mitarbeiter:in entfernt.'); await loadTeam(); document.dispatchEvent(new Event('praxura:team-entfernt'));
     document.getElementById('teamListView').hidden = false;
     document.getElementById('teamDetailView').hidden = true;
   };

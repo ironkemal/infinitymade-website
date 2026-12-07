@@ -174126,9 +174126,50 @@
    "calledBy": [
     "ehemaligeListe"
    ],
-   "modules": [],
-   "gemeinsam": false,
-   "uiPfad": []
+   "modules": [
+    "abrechnung",
+    "anamnese",
+    "anfragen",
+    "b2b",
+    "b2c",
+    "bkActionArrivedBtn",
+    "bkActionFahrtEndBtn",
+    "bkActionFahrtStartBtn",
+    "bkActionHbCopyBtn",
+    "doctors",
+    "fahrtenbuch",
+    "fbFahrtenExportCsv",
+    "fbFahrtenExportProt",
+    "fbFahrtenExportVerz",
+    "fbFahrtenRefresh",
+    "fbReportRefresh",
+    "fbVehicleAddBtn",
+    "feSaveBtn",
+    "fsAddVehicleBtn",
+    "fsSaveBtn",
+    "fussstatus",
+    "hours",
+    "kunden",
+    "mahnwesen",
+    "notizen",
+    "overview",
+    "patientDetailModal",
+    "podologie-billing",
+    "rechnungen",
+    "rezeptModal",
+    "services",
+    "settings",
+    "statistik",
+    "team",
+    "vehEditSaveBtn",
+    "verordnungen",
+    "vorlagen",
+    "warteliste"
+   ],
+   "gemeinsam": true,
+   "uiPfad": [
+    "ortak yardımcı — 38 modülden çağrılıyor"
+   ]
   },
   {
    "name": "datumDe",
@@ -174309,9 +174350,50 @@
    "calledBy": [
     "mountEhemalige"
    ],
-   "modules": [],
-   "gemeinsam": false,
-   "uiPfad": []
+   "modules": [
+    "abrechnung",
+    "anamnese",
+    "anfragen",
+    "b2b",
+    "b2c",
+    "bkActionArrivedBtn",
+    "bkActionFahrtEndBtn",
+    "bkActionFahrtStartBtn",
+    "bkActionHbCopyBtn",
+    "doctors",
+    "fahrtenbuch",
+    "fbFahrtenExportCsv",
+    "fbFahrtenExportProt",
+    "fbFahrtenExportVerz",
+    "fbFahrtenRefresh",
+    "fbReportRefresh",
+    "fbVehicleAddBtn",
+    "feSaveBtn",
+    "fsAddVehicleBtn",
+    "fsSaveBtn",
+    "fussstatus",
+    "hours",
+    "kunden",
+    "mahnwesen",
+    "notizen",
+    "overview",
+    "patientDetailModal",
+    "podologie-billing",
+    "rechnungen",
+    "rezeptModal",
+    "services",
+    "settings",
+    "statistik",
+    "team",
+    "vehEditSaveBtn",
+    "verordnungen",
+    "vorlagen",
+    "warteliste"
+   ],
+   "gemeinsam": true,
+   "uiPfad": [
+    "ortak yardımcı — 38 modülden çağrılıyor"
+   ]
   },
   {
    "name": "ehemaligeHtml",
@@ -174337,9 +174419,50 @@
    "calledBy": [
     "mountEhemalige"
    ],
-   "modules": [],
-   "gemeinsam": false,
-   "uiPfad": []
+   "modules": [
+    "abrechnung",
+    "anamnese",
+    "anfragen",
+    "b2b",
+    "b2c",
+    "bkActionArrivedBtn",
+    "bkActionFahrtEndBtn",
+    "bkActionFahrtStartBtn",
+    "bkActionHbCopyBtn",
+    "doctors",
+    "fahrtenbuch",
+    "fbFahrtenExportCsv",
+    "fbFahrtenExportProt",
+    "fbFahrtenExportVerz",
+    "fbFahrtenRefresh",
+    "fbReportRefresh",
+    "fbVehicleAddBtn",
+    "feSaveBtn",
+    "fsAddVehicleBtn",
+    "fsSaveBtn",
+    "fussstatus",
+    "hours",
+    "kunden",
+    "mahnwesen",
+    "notizen",
+    "overview",
+    "patientDetailModal",
+    "podologie-billing",
+    "rechnungen",
+    "rezeptModal",
+    "services",
+    "settings",
+    "statistik",
+    "team",
+    "vehEditSaveBtn",
+    "verordnungen",
+    "vorlagen",
+    "warteliste"
+   ],
+   "gemeinsam": true,
+   "uiPfad": [
+    "ortak yardımcı — 38 modülden çağrılıyor"
+   ]
   },
   {
    "name": "mountEhemalige",
@@ -174376,11 +174499,53 @@
     "zeigeEinrichtungscode"
    ],
    "calledBy": [
-    "mountEhemaligeAnzeige"
+    "mountEhemaligeAnzeige",
+    "zeichnen"
    ],
-   "modules": [],
-   "gemeinsam": false,
-   "uiPfad": []
+   "modules": [
+    "abrechnung",
+    "anamnese",
+    "anfragen",
+    "b2b",
+    "b2c",
+    "bkActionArrivedBtn",
+    "bkActionFahrtEndBtn",
+    "bkActionFahrtStartBtn",
+    "bkActionHbCopyBtn",
+    "doctors",
+    "fahrtenbuch",
+    "fbFahrtenExportCsv",
+    "fbFahrtenExportProt",
+    "fbFahrtenExportVerz",
+    "fbFahrtenRefresh",
+    "fbReportRefresh",
+    "fbVehicleAddBtn",
+    "feSaveBtn",
+    "fsAddVehicleBtn",
+    "fsSaveBtn",
+    "fussstatus",
+    "hours",
+    "kunden",
+    "mahnwesen",
+    "notizen",
+    "overview",
+    "patientDetailModal",
+    "podologie-billing",
+    "rechnungen",
+    "rezeptModal",
+    "services",
+    "settings",
+    "statistik",
+    "team",
+    "vehEditSaveBtn",
+    "verordnungen",
+    "vorlagen",
+    "warteliste"
+   ],
+   "gemeinsam": true,
+   "uiPfad": [
+    "ortak yardımcı — 38 modülden çağrılıyor"
+   ]
   },
   {
    "name": "darf78040",
@@ -219039,6 +219204,7 @@
     "formular",
     "initAnamnese",
     "laden",
+    "mountEhemaligeAnzeige",
     "mountRaumTagesansicht",
     "mountSondertagAnzeige",
     "mountStandortPlan",
@@ -222642,9 +222808,50 @@
    "calledBy": [
     "mountEhemalige"
    ],
-   "modules": [],
-   "gemeinsam": false,
-   "uiPfad": []
+   "modules": [
+    "abrechnung",
+    "anamnese",
+    "anfragen",
+    "b2b",
+    "b2c",
+    "bkActionArrivedBtn",
+    "bkActionFahrtEndBtn",
+    "bkActionFahrtStartBtn",
+    "bkActionHbCopyBtn",
+    "doctors",
+    "fahrtenbuch",
+    "fbFahrtenExportCsv",
+    "fbFahrtenExportProt",
+    "fbFahrtenExportVerz",
+    "fbFahrtenRefresh",
+    "fbReportRefresh",
+    "fbVehicleAddBtn",
+    "feSaveBtn",
+    "fsAddVehicleBtn",
+    "fsSaveBtn",
+    "fussstatus",
+    "hours",
+    "kunden",
+    "mahnwesen",
+    "notizen",
+    "overview",
+    "patientDetailModal",
+    "podologie-billing",
+    "rechnungen",
+    "rezeptModal",
+    "services",
+    "settings",
+    "statistik",
+    "team",
+    "vehEditSaveBtn",
+    "verordnungen",
+    "vorlagen",
+    "warteliste"
+   ],
+   "gemeinsam": true,
+   "uiPfad": [
+    "ortak yardımcı — 38 modülden çağrılıyor"
+   ]
   },
   {
    "name": "standortZuordnen",
@@ -238588,6 +238795,7 @@
     "formular",
     "initAnamnese",
     "laden",
+    "mountEhemaligeAnzeige",
     "mountRaumTagesansicht",
     "mountSondertagAnzeige",
     "mountStandortPlan",
@@ -239093,8 +239301,8 @@
    "lang": "js",
    "file": "module/planung-bruecke.js",
    "start": 239,
-   "end": 253,
-   "lines": 15,
+   "end": 254,
+   "lines": 16,
    "spiegelHinweis": null,
    "tables": [],
    "rpcs": [],
@@ -239110,7 +239318,8 @@
    "calls": [
     "beiAktivemPanel",
     "getOwnerId",
-    "mountEhemalige"
+    "mountEhemalige",
+    "zeichnen"
    ],
    "calledBy": [],
    "modules": [],
@@ -239118,12 +239327,95 @@
    "uiPfad": []
   },
   {
+   "name": "zeichnen",
+   "kind": "arrow",
+   "lang": "js",
+   "file": "module/planung-bruecke.js",
+   "start": 246,
+   "end": 250,
+   "lines": 5,
+   "spiegelHinweis": null,
+   "tables": [],
+   "rpcs": [],
+   "writes": [],
+   "endpoints": [],
+   "storage": [],
+   "domIds": [],
+   "domRenderIds": [],
+   "domRender": false,
+   "calls": [
+    "getOwnerId",
+    "mountEhemalige"
+   ],
+   "calledBy": [
+    "(datei) module/rezept-entlass.js",
+    "auswahl",
+    "beschwerdeZiel",
+    "einzeln",
+    "fachbereich",
+    "formular",
+    "initAnamnese",
+    "laden",
+    "mountEhemaligeAnzeige",
+    "mountRaumTagesansicht",
+    "mountSondertagAnzeige",
+    "mountStandortPlan",
+    "raeumeLaden",
+    "renderMailversandSettings",
+    "verdrahten"
+   ],
+   "modules": [
+    "abrechnung",
+    "anamnese",
+    "anfragen",
+    "b2b",
+    "b2c",
+    "bkActionArrivedBtn",
+    "bkActionFahrtEndBtn",
+    "bkActionFahrtStartBtn",
+    "bkActionHbCopyBtn",
+    "doctors",
+    "fahrtenbuch",
+    "fbFahrtenExportCsv",
+    "fbFahrtenExportProt",
+    "fbFahrtenExportVerz",
+    "fbFahrtenRefresh",
+    "fbReportRefresh",
+    "fbVehicleAddBtn",
+    "feSaveBtn",
+    "fsAddVehicleBtn",
+    "fsSaveBtn",
+    "fussstatus",
+    "hours",
+    "kunden",
+    "mahnwesen",
+    "notizen",
+    "overview",
+    "patientDetailModal",
+    "podologie-billing",
+    "rechnungen",
+    "rezeptModal",
+    "services",
+    "settings",
+    "statistik",
+    "team",
+    "vehEditSaveBtn",
+    "verordnungen",
+    "vorlagen",
+    "warteliste"
+   ],
+   "gemeinsam": true,
+   "uiPfad": [
+    "ortak yardımcı — 38 modülden çağrılıyor"
+   ]
+  },
+  {
    "name": "planungVerdrahten",
    "kind": "function",
    "lang": "js",
    "file": "module/planung-bruecke.js",
-   "start": 255,
-   "end": 274,
+   "start": 256,
+   "end": 275,
    "lines": 20,
    "spiegelHinweis": null,
    "tables": [],
@@ -256603,6 +256895,7 @@
     "formular",
     "initAnamnese",
     "laden",
+    "mountEhemaligeAnzeige",
     "mountRaumTagesansicht",
     "mountSondertagAnzeige",
     "mountStandortPlan",
@@ -286314,6 +286607,7 @@
     "formular",
     "initAnamnese",
     "laden",
+    "mountEhemaligeAnzeige",
     "mountRaumTagesansicht",
     "mountSondertagAnzeige",
     "mountStandortPlan",
@@ -439422,8 +439716,49 @@
        "writes": [
         "mitarbeiter_anstellung:delete"
        ],
-       "modules": [],
-       "uiPfad": []
+       "modules": [
+        "abrechnung",
+        "anamnese",
+        "anfragen",
+        "b2b",
+        "b2c",
+        "bkActionArrivedBtn",
+        "bkActionFahrtEndBtn",
+        "bkActionFahrtStartBtn",
+        "bkActionHbCopyBtn",
+        "doctors",
+        "fahrtenbuch",
+        "fbFahrtenExportCsv",
+        "fbFahrtenExportProt",
+        "fbFahrtenExportVerz",
+        "fbFahrtenRefresh",
+        "fbReportRefresh",
+        "fbVehicleAddBtn",
+        "feSaveBtn",
+        "fsAddVehicleBtn",
+        "fsSaveBtn",
+        "fussstatus",
+        "hours",
+        "kunden",
+        "mahnwesen",
+        "notizen",
+        "overview",
+        "patientDetailModal",
+        "podologie-billing",
+        "rechnungen",
+        "rezeptModal",
+        "services",
+        "settings",
+        "statistik",
+        "team",
+        "vehEditSaveBtn",
+        "verordnungen",
+        "vorlagen",
+        "warteliste"
+       ],
+       "uiPfad": [
+        "ortak yardımcı — 38 modülden çağrılıyor"
+       ]
       }
      ]
     }
@@ -439787,8 +440122,49 @@
        "writes": [
         "time_offs:delete"
        ],
-       "modules": [],
-       "uiPfad": []
+       "modules": [
+        "abrechnung",
+        "anamnese",
+        "anfragen",
+        "b2b",
+        "b2c",
+        "bkActionArrivedBtn",
+        "bkActionFahrtEndBtn",
+        "bkActionFahrtStartBtn",
+        "bkActionHbCopyBtn",
+        "doctors",
+        "fahrtenbuch",
+        "fbFahrtenExportCsv",
+        "fbFahrtenExportProt",
+        "fbFahrtenExportVerz",
+        "fbFahrtenRefresh",
+        "fbReportRefresh",
+        "fbVehicleAddBtn",
+        "feSaveBtn",
+        "fsAddVehicleBtn",
+        "fsSaveBtn",
+        "fussstatus",
+        "hours",
+        "kunden",
+        "mahnwesen",
+        "notizen",
+        "overview",
+        "patientDetailModal",
+        "podologie-billing",
+        "rechnungen",
+        "rezeptModal",
+        "services",
+        "settings",
+        "statistik",
+        "team",
+        "vehEditSaveBtn",
+        "verordnungen",
+        "vorlagen",
+        "warteliste"
+       ],
+       "uiPfad": [
+        "ortak yardımcı — 38 modülden çağrılıyor"
+       ]
       }
      ]
     }
@@ -444386,6 +444762,17 @@
    "aynalar": []
   },
   {
+   "name": "zeichnen",
+   "orte": [
+    "module/mailversand.js:208",
+    "module/planung-bruecke.js:118",
+    "module/planung-bruecke.js:246",
+    "module/raum-tagesansicht.js:292",
+    "module/standort-plan.js:540"
+   ],
+   "aynalar": []
+  },
+  {
    "name": "abbrechen",
    "orte": [
     "api-backend/billing/api/physio-publikation-ablauf.js:60",
@@ -444632,16 +445019,6 @@
     "tools/box-abnahme-mail/abnahme.mjs:22",
     "tools/browser-probe/abwesenheit-rechte-probe.mjs:51",
     "tools/browser-probe/icd-dg-probe.mjs:22"
-   ],
-   "aynalar": []
-  },
-  {
-   "name": "zeichnen",
-   "orte": [
-    "module/mailversand.js:208",
-    "module/planung-bruecke.js:118",
-    "module/raum-tagesansicht.js:292",
-    "module/standort-plan.js:540"
    ],
    "aynalar": []
   },
