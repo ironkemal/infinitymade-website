@@ -1,6 +1,6 @@
 # Zusatzstandorte über Ops freigeben
 
-Plan vom 7. Dezember 2026. Fachprüfung mit Funktions-, Datenbank-, Sicherheits- und Produktagenten. Umsetzung offen.
+Plan vom 7. Dezember 2026. Fachprüfung mit Funktions-, Datenbank-, Sicherheits- und Produktagenten. Der SaaS-Ablauf ist lokal implementiert. Die Freigabe zur Produktion und die Live-Abnahme stehen aus.
 
 ## Aktueller Stand
 
@@ -32,3 +32,12 @@ Ein Kontingent bleibt eine Vertragsobergrenze. Einzelanlage in Ops erfüllt das 
 Bei einer Störung lassen sich neue Ops-Freigaben pausieren. Die Datenbanksperre bleibt wirksam und bestehende Standorte bleiben nutzbar.
 
 Für die SaaS-Freigabe sind grob zwei bis vier Umsetzungstage inklusive lokaler Tests veranschlagt. Bei verfügbarer und verifizierter Mandantenzuordnung sind etwa 30 Minuten für die Live-Abnahme eingeplant. Archivierung, Merkez und Box separat schätzen und abnehmen. [Box-Lizenzvertrag](../../api-backend/merkez-istemci/LIZENZ-VERTRAG.md#L58)
+
+## Lokal umgesetzter Ablauf
+
+- **Ops → Praxen → Praxis öffnen → Standorte.** Die Betreiber-Rolle `founder` legt den Zusatzstandort mit Name, Grund und Bestätigung derselben Rechtsperson an. Grundlage ist die direkt aus der Produktdatenbank geladene Praxis-ID. Das Feld „Mehrere Standorte“ unter „Ausnahme“ erlaubt lediglich die tarifliche Nutzung. Die Einzelanlage erfolgt danach im Standortbereich.
+- **Praxisdashboard.** Inhaberinnen und Inhaber pflegen aktive Standorte und wechseln zwischen ihnen. Bei einer neuen Praxis ist die Erststandort-Anlage verfügbar. Archivierte Standorte bleiben für die Historie sichtbar. Der Hauptstandort bleibt aktiv, bis ein eigener Prozess zum Hauptstandort-Wechsel vorliegt.
+- **Archivierung.** Ops kann einen Zusatzstandort ohne offene standortgebundene Termine oder Anfragen archivieren und bei gültigem Tarif wieder aktivieren. Der öffentliche Link ist im Archiv ausgeblendet und behält seine Kennung. Leistungen des archivierten Standorts erscheinen nicht in der öffentlichen Auswahl. Bei Konflikten bleibt auch die Patientenerfassung der Terminanfrage ohne Teilstand. Anfragen ohne Standortbezug bleiben bei der Praxis.
+- **Produktivsetzung.** Nach ausdrücklicher Freigabe zuerst die additive Migration in SaaS anwenden und die Schema-Dokumente aus dem Live-Katalog erzeugen. Danach Standards und Prüfsummen abgleichen, Commit und Push. Die SaaS-Konfiguration nach Nachweis des Frontend- und Backend-Deployments aktivieren und im Physio-Testkonto Gründerrolle, Erststandort, Kundensperre, Zusatzanlage, Bearbeiten, Wechseln, Archivierung, Wiederaktivierung und Audit prüfen. Den eigens erzeugten Teststandort zum Abschluss archivieren. Der Betriebsnachweis für den Box-Lizenzablauf bleibt separat.
+
+Die lokale PostgreSQL-Vollkette nutzte ausschließlich synthetische Daten. Geprüft wurden insbesondere gleichzeitige Anfragen für dieselbe Freigabe, Archivierung in beiden Reihenfolgen mit einer konkurrierenden Buchung, parallele Erststandort-Anlage und Rollback bei Audit- oder Archivkonflikten. Die Migration `0153_standort_ops_freigabe.sql` und der gleichnamige SQL-Test liegen vor dem Release lokal vor.
