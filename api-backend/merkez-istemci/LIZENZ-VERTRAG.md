@@ -80,3 +80,25 @@ Geschrieben und lokal getestet (Unit, Race-Test, Browserprobe); **inaktiv, solan
 - **Uhr:** die Box rechnet mit `max(Systemzeit, höchste je gesehene Zeit, ausgestellt)`; eine zurückgedrehte Uhr verlängert nichts.
 - **Datei:** `/var/lib/praxura/lizenz/lizenz.json` (eigenes Volume `lizenz`, 0600) plus `zeit.json` (Uhr-Hochwasserstand; eine frisch angenommene Lizenz setzt ihn auf die signierte Ausstellungszeit zurück). Eine beschädigte oder manipulierte Datei wird nicht übernommen und löscht den DB-Stand (`box_lizenz_status`) nie.
 - **Offen:** Merkez-Endpunkt und `boxes`-Spalten (§5, Kemal), Paketgrenzen als Zahlen, Abnahme dieses Vertrags.
+
+## 9. Abgrenzung zur SaaS-Standortsperre (Notiz 07.12.2026 für die Session "Betreiber-Verwaltung")
+
+Zwei Trigger laufen `BEFORE INSERT` auf `public.businesses`. Sie sind absichtlich getrennt und dürfen sich nie überschneiden:
+
+| | Box-Lizenz (Migration 0149) | SaaS-Plan (Migration 0154/0155) |
+|---|---|---|
+| Trigger / Funktion | `businesses_standort_grenze` | `businesses_standort_saas` |
+| Fehlercode | `STANDORT_LIMIT` (Limit), `LIZENZ_GESPERRT` (Modus `ohne_neue`/`nur_lesen`) | `STANDORT_PLAN` |
+| Schaltet scharf durch | **Zeile in `box_lizenz_status`** (nur das Backend schreibt sie, nach gültiger Merkez-Lizenz). Ohne Zeile: No-op | **Zeile `saas` in `praxura_betrieb`** (von Hand, nur SaaS). Ohne Zeile: No-op |
+| Grenze | `box_lizenz_status.max_standorte` | Plan `enterprise` (trial/active/past_due) oder `praxis_ueberschreibung.mehrere_standorte` |
+| Rollen | **alle**, auch `service_role` (die Lizenz gilt für jeden Weg) | nur `authenticated`/`anon`; `service_role` und `ops_standort_anlegen` ausgenommen |
+
+Gelesen aus `origin/main` `a11d2259` (0154/0155); **nicht live gegeneinander geprüft**.
+
+- **Beide Trigger nehmen denselben Advisory-Lock** `pg_advisory_xact_lock(hashtext('standorte_' || owner_id))`. In derselben Transaktion ist das wiederholbar (kein Deadlock). Feuerreihenfolge nach Namen: `..._grenze` vor `..._saas`.
+- **Normalfall:** SaaS hat keine `box_lizenz_status`-Zeile, die Box hat keine `praxura_betrieb`-Zeile → je Umgebung gilt genau einer.
+- **Gefahr 1: Box mit `saas`-Marker** (Dump-Restore, Schema-Update, Umzug einer SaaS-Praxis auf eine Box). Dann gilt zusätzlich der Plan-Check, und eine Praxis ohne `enterprise` bekommt `STANDORT_PLAN`, unabhängig von der Lizenz. Der Marker darf nie in ein Box-Paket oder einen Restore kopiert werden.
+- **Gefahr 2: SaaS mit `box_lizenz_status`-Zeile** (z. B. Testzeile). Dann gilt die Lizenzgrenze **auch für `service_role`**, also auch für Erstanlage, Cockpit und `ops_standort_anlegen`. Keine Lizenzzeile im SaaS anlegen.
+- **Bitte prüfen (Rollback-Probe der Gegenseite):** beide Trigger auf einer Testdatenbank gleichzeitig aktiv → erster Standort frei, zweiter nach Regel, Fehlercodes wie oben, kein Deadlock.
+- **Fehlercodes im Client:** Meldungen für `STANDORT_PLAN` (SaaS) und `STANDORT_LIMIT`/`LIZENZ_GESPERRT` (Box) sind getrennt zu behandeln; `STANDORT_PLAN` darf auf der Box nie erscheinen.
+- Migration `0153_standort_ops_freigabe` ist nicht Teil der Behandler-Lizenz (Behandler-Lizenz endet bei 0150).
