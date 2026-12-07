@@ -130,7 +130,7 @@ import { ladeAbwesenheiten, istAbwesend, abwesenheitsGrund, abwesenheitTypLabel,
 import { abwesenheitKnopfHtml, abwesenheitBereichHtml, bereiteUrlaubReiterVor, loescheAbwesenheit } from './module/abwesenheit-team.js?v=20261201ab1';
 import { zeigeMitarbeiterTag } from './module/mitarbeiter-tagesplan.js?v=20261201ab1';
 import { renderRbacModulZeilen, berechneScopeOverrides, verbindeAusfallMelden } from './module/ausfall-melden.js?v=20261201am1';
-import { renderLeistungenListe, renderGkvKatalog, normalisiereTyp, kostentraegerTyp } from './module/leistungen-liste.js?v=20260903'; import { gkvKatalogKlappe, zeigeLeistungenLadefehler, leistungenAnzahlEinzahl, loescheLeistung } from './module/leistungen-feinschliff.js?v=20261207lo1';
+import { renderLeistungenListe, renderGkvKatalog, normalisiereTyp, kostentraegerTyp } from './module/leistungen-liste.js?v=20260903'; import { gkvKatalogKlappe, zeigeLeistungenLadefehler, leistungenAnzahlEinzahl, loescheLeistung } from './module/leistungen-feinschliff.js?v=20261207lo1'; import { loescheGeprueft } from './module/loeschen-geprueft.js?v=20261207lg1';
 import { ermittleKostentraegerSpalte, kostentraegerSpalteDa } from './module/kostentraeger-spalte.js?v=20260903';
 import { verdrahteKontextmenue } from './module/kalender-kontextmenue.js?v=20261121f11';
 import { TERMIN_SELECT, RX_JOIN, ladeTerminVollstaendig } from './module/termin-laden.js?v=20261103r';
@@ -6974,8 +6974,7 @@ function wireBefreiungCard(leadId) {
     btn.addEventListener('click', async () => {
       const ok7402 = await showConfirmModal({ title: 'Befreiung entfernen', message: 'Befreiung für dieses Jahr entfernen?', confirmText: 'Entfernen', cancelText: 'Abbrechen', variant: 'danger' });
       if (!ok7402) return;
-      const { error } = await supabase.from('zuzahlung_befreiung').delete().eq('id', btn.dataset.id);
-      if (error) return showToast('Fehler: ' + error.message, 'error');
+      if (!(await loescheGeprueft(supabase.from('zuzahlung_befreiung').delete().eq('id', btn.dataset.id), showToast))) return;
       showToast('Befreiung entfernt.');
       loadPatientDetailRezepte(leadId);
     });
@@ -7088,7 +7087,7 @@ async function refreshMessreihen(leadId) {
     btn.addEventListener('click', async () => {
       const ok = await showConfirmModal({ title: 'Messung löschen', message: 'Messung löschen?', confirmText: 'Löschen', cancelText: 'Abbrechen', variant: 'danger' });
       if (!ok) return;
-      await supabase.from('messreihen').delete().eq('owner_id', getOwnerId()).eq('id', btn.dataset.id);
+      if (!(await loescheGeprueft(supabase.from('messreihen').delete().eq('owner_id', getOwnerId()).eq('id', btn.dataset.id), showToast))) return;
       refreshMessreihen(leadId);
     });
   });
@@ -8493,8 +8492,7 @@ async function renderHoursGrid() {
   });
   grid.querySelectorAll('.break-del').forEach(btn => {
     btn.addEventListener('click', async () => {
-      const { error } = await supabase.from('breaks').delete().eq('id', btn.dataset.id);
-      if (error) { showToast(t('err_generic'), 'error'); return; }
+      if (!(await loescheGeprueft(supabase.from('breaks').delete().eq('id', btn.dataset.id), showToast))) return;
       await renderHoursGrid();
     });
   });
@@ -8565,8 +8563,7 @@ function renderSpecialDaysList() {
 window.deleteSpecialDay = async function (id) {
   const ok = await showConfirmModal({ title: 'Sondertag löschen', message: 'Diesen Sondertag wirklich löschen?', confirmText: 'Löschen', cancelText: 'Abbrechen', variant: 'danger' });
   if (!ok) return;
-  const { error } = await supabase.from('custom_days').delete().eq('id', id);
-  if (error) { showToast(t('err_generic'), 'error'); return; }
+  if (!(await loescheGeprueft(supabase.from('custom_days').delete().eq('id', id), showToast))) return;
   showToast('Gelöscht');
   await renderHoursMiniCal();
 };
@@ -9501,8 +9498,7 @@ async function loadEmpHours(empId) {
   });
   grid.querySelectorAll('.break-del').forEach(btn => {
     btn.addEventListener('click', async () => {
-      const { error } = await supabase.from('breaks').delete().eq('id', btn.dataset.id);
-      if (error) { showToast(t('err_generic'), 'error'); return; }
+      if (!(await loescheGeprueft(supabase.from('breaks').delete().eq('id', btn.dataset.id), showToast))) return;
       await loadEmpHours(empId);
     });
   });
@@ -9720,8 +9716,7 @@ function renderB2B() {
     btn.addEventListener('click', async () => {
       const okLead = await showConfirmModal({ title: 'Lead löschen', message: 'Lead wirklich löschen?', confirmText: 'Löschen', cancelText: 'Abbrechen', variant: 'danger' });
       if (!okLead) return;
-      const { error } = await supabase.from('b2b_contacts').delete().eq('id', btn.dataset.b2bId);
-      if (error) { showToast('Fehler beim Löschen.', 'error'); return; }
+      if (!(await loescheGeprueft(supabase.from('b2b_contacts').delete().eq('id', btn.dataset.b2bId), showToast))) return;
       b2bCache = b2bCache.filter(x => x.id !== btn.dataset.b2bId);
       renderB2B();
     });
@@ -10203,7 +10198,7 @@ async function loadSettings() {
         variant: 'danger'
       });
       if (!okDisc) return;
-      await supabase.from('calendar_integrations').delete().eq('id', integ.id);
+      if (!(await loescheGeprueft(supabase.from('calendar_integrations').delete().eq('id', integ.id), showToast))) return;
       loadSettings();
     };
   } else {
@@ -10972,8 +10967,7 @@ async function saveVorlage() {
 async function deleteVorlage(id) {
   const ok = await showConfirmModal({ title: 'Vorlage löschen?', message: 'Diese Vorlage wird unwiderruflich gelöscht.', confirmText: 'Löschen', variant: 'danger' });
   if (!ok) return;
-  const { error } = await supabase.from('document_vorlagen').delete().eq('id', id);
-  if (error) { showToast('Fehler: ' + error.message, 'error'); return; }
+  if (!(await loescheGeprueft(supabase.from('document_vorlagen').delete().eq('id', id), showToast))) return;
   showToast('Vorlage gelöscht', 'success');
   if (document.getElementById('panel-vorlagen')?.classList.contains('active')) loadVorlagenPanel();
 }
@@ -12678,8 +12672,7 @@ async function addAerzte() {
 async function deleteAerzte(id) {
   const ok = await showConfirmModal({ title: 'Arzt löschen', message: 'Diesen Arzt wirklich löschen?', confirmText: 'Löschen', cancelText: 'Abbrechen', variant: 'danger' });
   if (!ok) return;
-  const { error } = await supabase.from('aerzte').delete().eq('id', id);
-  if (error) { showToast(t('err_generic'), 'error'); return; }
+  if (!(await loescheGeprueft(supabase.from('aerzte').delete().eq('id', id), showToast, { verwendet: 'Arzt ist noch Patienten zugeordnet und kann deshalb nicht gelöscht werden.' }))) return;
   await loadAerzte();
   showToast('Gelöscht.');
 }
@@ -13501,8 +13494,7 @@ async function deleteBusiness(id) {
   if (!biz) return;
   const ok = await showConfirmModal({ title: 'Standort löschen', message: `"${biz.business_name}" wirklich löschen?\n\nAlle zugehörigen Daten (Termine, Leistungen, Rechnungen) werden ebenfalls gelöscht.`, confirmText: 'Endgültig löschen', cancelText: 'Abbrechen', variant: 'danger' });
   if (!ok) return;
-  const { error } = await supabase.from('businesses').delete().eq('id', id);
-  if (error) { console.error('[biz-delete]', error); showToast(t('err_generic'), 'error'); return; }
+  if (!(await loescheGeprueft(supabase.from('businesses').delete().eq('id', id), showToast))) return;
   showToast('Gelöscht ✓');
   // Eğer aktif business silindiyse default'a dön
   if (currentBusiness?.id === id) {
@@ -14700,8 +14692,7 @@ document.getElementById('fbEditDeleteBtn').addEventListener('click', async () =>
     variant: 'danger'
   });
   if (!ok) return;
-  const { error } = await supabase.from('fahrten').delete().eq('id', id);
-  if (error) { showToast('Fehler: ' + error.message, 'error'); return; }
+  if (!(await loescheGeprueft(supabase.from('fahrten').delete().eq('id', id), showToast))) return;
   closeModal('fbFahrtEditModal');
   showToast('Fahrt-Eintrag gelöscht.');
   loadFbFahrten();
@@ -14763,8 +14754,7 @@ async function loadFbVehicles() {
         variant: 'danger'
       });
       if (!ok) return;
-      const { error } = await supabase.from('vehicles').delete().eq('id', v.id);
-      if (error) { showToast(error.message, 'error'); return; }
+      if (!(await loescheGeprueft(supabase.from('vehicles').delete().eq('id', v.id), showToast))) return;
       showToast('Gelöscht.');
       loadFbVehicles();
     });
