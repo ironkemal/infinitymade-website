@@ -2461,3 +2461,22 @@ Negative Schrittweite als mögliche Endlosschleife im Quellcode bestätigt; Rout
   - Echter Klick auf `#rzPruefBtn` („Verordnung prüfen“) in `#rezeptModal`: `WS1`, `EX4`, `SM` in Physio → `So nicht: „…“ ist eine alte Diagnosegruppe und gilt seit 2021 nicht mehr …` + Quelle in Unterzeile; `#rzDg` trägt `.vo-mark-fehler`, Klick auf `.vo-mark-icon` öffnet `.vo-popover` mit identischem Wortlaut. `SB1` in Physio / `WS` in Ergo / `EX` in Logo → `DG_UNBEKANNT` mit klarem Fachbereichsnamen. `WS` in Physio sowie `SB1`×40 (Ergo) und `ST1`×40 (Logo) → reguläre Prüfung inkl. Höchstmengen-Warnung (`10 Einheiten`).
 - [x] **Systemstatus & Gesamtrundgang (3 Konten × `1440×1000` & `390×844`):** Insgesamt **64 Panel-Aufrufe** über alle drei QA-Konten in Desktop und Mobil, alle Einstellungskategorien + Einstellungssuche (`"system"` blendet keine System-Sektion ein, `"iban"` springt korrekt): `#settingsSystemSection.hidden === true`, „System“ weder in `.einst-nav-eintrag` (Desktop) noch in `.einst-nav-auswahl` (`390 px`), kein waagerechter Überlauf bei `390 px`, **`0` Aufrufe `/api/status`**, **`0` HTTP ≥ 400**, **`0` `pageerror`/`console.error`**.
 - [ ] Nicht geprüft: echter Mailversand (rote Linie: keine Mails senden).
+
+### Team: Empfangskonto anlegen/entfernen (O-33, Schritt 3/4) — TEST-Physio QA (Inhaber) — Live 07.12.2026 (Playwright, Schreibtest mit Wegwerf-Konto) — GEÇTİ
+**Kapılar:** canlı `dashboard.js?v=20261207sf3` · Migrationen 0145/0147–0150 live · Skripte lokal im Scratchpad `qa/` (nicht im Repo).
+- [x] Pflichtfrage „Behandelt von“ ohne Auswahl blockt, **0** Schreibanfragen.
+- [x] Empfangskonto (Behandler:in = Nein) fehlt im Terminformular; Zähler `behandler` bleibt 2.
+- [x] Neues Konto erscheint sofort in der Hauptliste des aktiven Standorts (`standortZuordnen`, `employee_business_assignments`).
+- [x] Entfernen: Toast, Konto sofort unter „Ehemalige“, nicht unter „aus anderen Standorten“ (`praxura:team-entfernt`).
+- [x] Einrichtungscode nach dem Entfernen → **400**. Standortwechsel OK. **0** Konsolenfehler.
+- Beobachtung (kein Praxura-Code): Supabase-Meldung `user_banned` verrät gesperrte Konten → `guvenlik`.
+
+### Regression Behandler-Lizenz (O-33) auf SaaS — TEST-Physio QA (Inhaber) + QA-Praxis Podologie Nord (Mitarbeiter) — Live 07.12.2026 (Playwright, schreibende Anfragen hart blockiert) — GEÇTİ
+**Kapılar:** canlı `dashboard.js?v=20261207sf3` · `npm test` auf `main` `005981b9` 3494/3494 grün (bekannt rot, bewusst: BLK-012, BLK-013, POD-STD-039) · `tools/lizenz-race-test.mjs` A–H + Negativkontrolle grün (Docker Postgres 17) · Skripte lokal im Scratchpad `qa/`.
+- [x] Deploy: **0** Konsolen-/Seitenfehler, **0** HTTP ≥ 400 in allen Panels.
+- [x] Team-Liste, „Behandler:in: Ja“, Ehemalige (4) laden. Auf SaaS kein Gesamtzähler (nur Box, `module/paket-abo.js`).
+- [x] „Paket & Abo“: `#paketAboLizenz` leer und ausgeblendet, kein Lizenz-/Box-Text auf SaaS.
+- [x] Terminformular: Behandler-Auswahl lädt; leere Auswahl → „Bitte einen Mitarbeiter auswählen.“, kein Schreibversuch.
+- [x] Standortwechsel hin/zurück (Profil-Speichern blockiert, nur Browserspeicher).
+- [x] Daten nie gesperrt: Patientenliste lädt, CSV-Export **200** `text/csv`.
+- [ ] Nicht geprüft: DSGVO-Export-Erfolg (429 nach 3/Std, gewollt, `routes/dsgvo.js`), Behandelt-von bei Empfangszugang (kein Konto), Box-Lizenzansicht (Prüfer ohne Schlüssel absichtlich aus; Testbox Januar).
