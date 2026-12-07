@@ -44,10 +44,15 @@ tags: [sitzung, 302, abrechnung, kostentraeger, live-sync, itsg, aze, das, podol
      - `kostentraeger_anschriften`: `+1` neu, `~576` aktualisiert, `1` beendet (`valid_to`, kein DELETE) → **`1.589` Zeilen**.
    - **Idempotenzprüfung (2. Dry-Run):** `0` Reständerungen über alle drei Tabellen.
    - **Live-Stichproben bestätigt (100 % identisch zu Box-Seed `0151`):** `109905003` (`le@bitmarck-daten.de`), `102109128` (`le@bitmarck-daten.de`), `106198626` (`valid_to = 2026-12-31`), `661400051` (`valid_to = null`, offen), `661430046` (`da302@iqvia-hss.de`).
-4. **Phase-1-Abschluss & Push (07.12.2026, GO Melih):**
+4. **Phase-1-Abschluss, Push & technische Vorab-Verifikation Phase 2/3 (07.12.2026):**
    - Q1/2027-RSS-Check (`node tools/kostentraeger-check.mjs`): `Nichts Neues — keine Nachricht.` (`BK05Q127`, `IK05Q127`, `EK05Q127` noch nicht erschienen).
    - AZE-`03/03`- & ITSG-Referenztests: **`38/38` grün (`0` Fehler)**; Kostenträger-/Seed-Unit-Tests: **`106/106` grün (`0` Fehler)**; `check-namen.sh`, `check-dashboard-size.sh`, `funktionskarte.mjs --check` grün.
-   - Auf `origin/main` gepusht: `e998d2ae` (`db/REGISTER.md`, `onprem/REGISTER.md`), `0e4edba8` (Wissensbank), `e6f14a12` (`fortschritte/2026-12-07.md`).
+   - Zusätzlicher Phase-2/3-Vorab-Audit (`07.12.2026` abends):
+     - **Live-Frontend-Module** auf `https://app.praxura.de` (`itsg-zertifikat-assistent.js`, `abrechnung-empfaenger.js`, `dta-signatur.js`): alle `HTTP/2 200`.
+     - **ITSG Trust-Anchors** (`api-backend/billing/dta/trust-anchors/meta.json` + heutiger CI-Lauf `itsg-trust-anchor-check.yml`, `2026-12-07 19:03 UTC`): `Keine Änderung` (alle `65` Anker aktuell). Alle relevanten DAS-Empfängerzertifikate — u. a. AZE (`107436557`), IQVIA (`661430035`, `661430046`, …), BITMARCK (`104027544`, `109900019`, `109905003`, `102109128`, `104593971`), DDG (`660510336`) und AOK-Anker — gültig bis **`31.12.2027`**.
+     - **Test-Suites Phase 2/3 (alle grün, `0` Fehler):** `tp5-version.test.js` + `dta-signatur.test.js` + `abrechnung-stand*.test.js` + `software-hersteller-ik.test.js` (`12/12`), `signed-upload.test.js` + `artefakt-routes.test.js` (`22/22`), `itsg-trust-anchor.test.js` (`7/7`).
+     - **Trust-Anchor-Frische-Simulation (`pruefeTrustAnchorFrische`):** Ein älteres ITSG-Sub-CA-Zertifikat läuft am **`05.01.2027 23:59:59Z`** ab. Simulation für `07.12.2026`, `25.12.2026` und `06.01.2027` bestätigt **`ok: true`** (kein Betriebsstopp; Nachfolge-CAs bis `2029`/`2031`/`2033` liegen bereits vor), ab `07.12.2026` erscheint aber die 30-Tage-Vorwarnung im Serverlog bis zum regulären ITSG-Annahmelisten-Update im Januar 2027.
+   - Auf `origin/main` gepusht (Phase 1): `e998d2ae` (`db/REGISTER.md`, `onprem/REGISTER.md`), `0e4edba8` (Wissensbank), `e6f14a12` (`fortschritte/2026-12-07.md`).
 
 ---
 
@@ -88,10 +93,11 @@ tags: [sitzung, 302, abrechnung, kostentraeger, live-sync, itsg, aze, das, podol
 ### Schritt 2.3 — Echter signierter + verschlüsselter AZE-`03/03`-Testversand
 - **Vorab-Prüfung (sofort im Postfach möglich, unabhängig von `.p12`):**
   - [ ] Prüfen, ob das fachliche Prüfprotokoll zu den 5 unverschlüsselten Physio-Testdateien vom `19.11.2026` (`TSOL0101–0105`, AZE-Ref. `590537440_20261119210004_85`) eingetroffen ist; etwaige Befunde an den Agenten geben → Fix + Regressionstest.
-- **Echter `03/03`-Versand (sobald `590537440.p12` aus Schritt 2.2 vorliegt):**
-  - [ ] Synthetischen Podologie-Testsatz `TSOL0001` erzeugen: Absender `590537440`, Kasse **mhplus BKK (`108035612`)**, Empfänger **AZE Emmendingen (`107436557`)**, Testindikator `0` *(über Testkonto in `app.praxura.de` oder `node api-backend/billing/dta/ta-validator-satz.mjs --aze`)*.
-  - [ ] Lokal im Browser mit `590537440.p12` signieren (**RSASSA-PSS**) und gegen das AZE-Empfängerzertifikat aus `trust-anchors/` verschlüsseln (**RSA-OAEP**) → automatische 348-Byte-`TSOL0001.AUF` mit Kennung **`03/03`** und verschlüsselter Bytegröße.
-  - [ ] E-Mail aus Melihs Postfach senden an `inbox@tp5.arz-emmendingen.de`:
+- **Echter `03/03`-Versand (sobald `590537440.p12` aus Schritt 2.2 vorliegt — geprüfter App-Pfad in `dashboard.js` + `api-backend/billing/api/abrechnung.routes.js`):**
+  - [ ] Im Testkonto auf **`https://app.praxura.de`** unter *Abrechnung → Einstellungen* Betriebsart **`Testdaten` (`test`)** *(erzeugt `TSOL0nnn` + UNB Testindikator `0`)* und Absender-IK **`590537440`** prüfen *(Software-Guard `software-hersteller-ik.js` erlaubt `590537440` ausdrücklich für `test`/`erprobung` und sperrt nur `echt`)*.
+  - [ ] Synthetische Podologie-Verordnung auf **mhplus BKK (`108035612`)** abrechnen → erzeugt DTA (`TSOL0001`, Empfänger **AZE Emmendingen `107436557`**) + Roh-Auftragsdatei (`00/00`). *(Hinweis: Das CLI-Skript `node api-backend/billing/dta/ta-validator-satz.mjs --aze` erzeugt nur lokale unverschlüsselte `00/00`-Dateien ohne Browser-Upload; für den echten `03/03`-Test die App-Pipeline nutzen.)*
+  - [ ] In der Abrechnung **„✍ Signieren“** klicken → Browser signiert die DTA **lokal** mit `590537440.p12` (**RSASSA-PSS**, `entschluesseleP12UndSigniere`; `.p12`/PIN verlassen niemals den Browser, K2) → `POST /billing/abrechnung/:id/upload-signed` prüft Signatur + Original-Hash, verschlüsselt serverseitig gegen das öffentliche AZE-Empfängerzertifikat aus `trust-anchors/` (`anchor-dc5d1604b7f639e5.der`, gültig bis `31.12.2027`, **RSA-OAEP / CMS EnvelopedData**) und aktualisiert die 348-Byte-`TSOL0001.AUF` fail-closed auf **`03/03`** + verschlüsselte Bytegröße.
+  - [ ] Über die Versandhilfe exakt **2 Dateien** herunterladen (`TSOL0001` ohne Endung + `TSOL0001.AUF`) und per E-Mail aus Melihs Postfach senden an `inbox@tp5.arz-emmendingen.de`:
     - **Betreff:** exakt `590537440` *(kein Zusatztext!)*
     - **Anhänge:** exakt **2 Dateien** — `TSOL0001` *(ohne Dateiendung)* + `TSOL0001.AUF`
     - **Verboten:** ZIP, HTML-Signatur-Grafiken, Logos, vCard.
@@ -130,6 +136,8 @@ tags: [sitzung, 302, abrechnung, kostentraeger, live-sync, itsg, aze, das, podol
   - [ ] Nach Live-Write-GO: Live-SaaS-Sync (`synchronisiere({ write: true })` gegen `njvuclullotbksskpwgk` via `SUPABASE_ACCESS_TOKEN` In-Memory-PostgREST oder Host mit `api-backend/.env`) + 2. Dry-Run (`0` Reständerungen) → deaktiviert u. a. `106198626` (kubus IT DAV) ab `01.01.2027` sauber und schaltet alle Q1/2027-Dateien scharf.
 - **Release-Regel (`R6`):**
   - [ ] Beim nächsten manuellen Release in `VERSION` mindestens **`MINOR`** (nicht `PATCH`) erhöhen, da Migration `0151` (bzw. neue Q1/2027-Seed-Migration) hinzugekommen ist.
+- **Trigger C — Ab `05.01.2027` (ITSG-Sub-CA-Rollover in `annahme-rsa4096.key`):**
+  - [ ] Ein älteres ITSG-Sub-CA-Zertifikat in `api-backend/billing/dta/trust-anchors/meta.json` läuft am `05.01.2027 23:59:59Z` ab (kein Stopp — Nachfolge-CAs bis `2029`/`2031`/`2033` und alle DAS-Zertifikate bis `31.12.2027` sind bereits vorhanden; `pruefeTrustAnchorFrische()` meldet lediglich eine Warnung). Sobald `itsg-trust-anchor-check.yml` im Januar 2027 `changed=true` meldet, die bereinigte ITSG-Annahmeliste übernehmen, damit die Ablaufwarnung im Serverlog verschwindet.
 
 ### Schritt 3.3 — Stichtag `01.02.2027` (TP5 V22 / Anlage 3 V22 / Anhang 03 V10)
 - **Stand:** Code-Umstellung ist abgeschlossen und am Original belegt (`api-backend/billing/dta/tp5-version.js` schaltet am `01.02.2027` automatisch von `:21:0:0` auf `:22:0:0`, Übergangsfrist bis `30.04.2027`; [[REGISTER]] Anlage 3 V22 & Anhang 03 V10 `✅ abgedeckt`).
