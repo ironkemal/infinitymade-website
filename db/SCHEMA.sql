@@ -3,20 +3,20 @@
 -- PURPOSE: Catalog definitions for enums, domains, composites, sequences, tables, constraints, and views.
 --
 -- ENVIRONMENT:        saas
--- LAST MIGRATION:     20261207175228 0152_praxis_ueberschreibung
--- EXPORTED AT:        2026-12-07T17:53:13.000Z
+-- LAST MIGRATION:     20261207200737 0155_standort_saas_nur_clients
+-- EXPORTED AT:        2026-12-07T20:08:37.000Z
 -- ERZEUGT AM:         2026-12-07
 -- POSTGRESQL VERSION: 17.6
 --
 -- COUNTS SUMMARY (SCOPE: schema-zaehler.js):
---   public_tables:       113
---   table_columns:       1635
+--   public_tables:       115
+--   table_columns:       1641
 --   view_columns:        37
 --   matview_columns:     0
 --   rls_policies:        200
---   functions:           175
---   triggers:            200
---   indexes:             388
+--   functions:           183
+--   triggers:            206
+--   indexes:             391
 --   auth_triggers:       1
 --   publication_tables:  2
 --   extensions:          9
@@ -1344,7 +1344,9 @@ CREATE TABLE public.businesses (
   ausfall_amount_eur numeric(10,2),
   ausfall_percent numeric(5,2),
   ausfall_cutoff_hours integer DEFAULT 24 NOT NULL,
-  ausfall_hinweis text
+  ausfall_hinweis text,
+  ops_freigabe_id uuid,
+  archiviert_am timestamp with time zone
 );
 --   FK owner_id -> profiles(id)
 ALTER TABLE ONLY public.businesses OWNER TO postgres;
@@ -3201,6 +3203,19 @@ ALTER TABLE ONLY public.praxis_ueberschreibung
 ALTER TABLE ONLY public.praxis_ueberschreibung
   ADD CONSTRAINT praxis_ueberschreibung_pkey PRIMARY KEY (owner_id);
 
+CREATE TABLE public.praxura_betrieb (
+  betrieb text NOT NULL,
+  gesetzt_am timestamp with time zone DEFAULT now() NOT NULL
+);
+ALTER TABLE ONLY public.praxura_betrieb OWNER TO postgres;
+COMMENT ON TABLE public.praxura_betrieb IS '0153: Marker "dies ist das SaaS". Zeile wird einmal von Hand nur im SaaS gesetzt; in der Box leer. Schaltet businesses_standort_saas() scharf. Nie in ein Box-Paket oder einen Umzug kopieren.';
+
+ALTER TABLE ONLY public.praxura_betrieb
+  ADD CONSTRAINT praxura_betrieb_betrieb_check CHECK (betrieb = 'saas'::text);
+
+ALTER TABLE ONLY public.praxura_betrieb
+  ADD CONSTRAINT praxura_betrieb_pkey PRIMARY KEY (betrieb);
+
 CREATE TABLE public.praxura_migrations (
   version text NOT NULL,
   name text NOT NULL,
@@ -4009,6 +4024,19 @@ ALTER TABLE ONLY public.spatial_ref_sys
   ADD CONSTRAINT spatial_ref_sys_srid_check CHECK (srid > 0 AND srid <= 998999);
 
 */
+
+CREATE TABLE public.standort_ops_konfiguration (
+  id boolean DEFAULT true NOT NULL,
+  aktiv boolean DEFAULT false NOT NULL
+);
+ALTER TABLE ONLY public.standort_ops_konfiguration OWNER TO postgres;
+COMMENT ON TABLE public.standort_ops_konfiguration IS 'Geschützter Installationsschalter für die einzelne Standortfreigabe in SaaS.';
+
+ALTER TABLE ONLY public.standort_ops_konfiguration
+  ADD CONSTRAINT standort_ops_konfiguration_id_check CHECK (id);
+
+ALTER TABLE ONLY public.standort_ops_konfiguration
+  ADD CONSTRAINT standort_ops_konfiguration_pkey PRIMARY KEY (id);
 
 CREATE TABLE public.terapeut_zertifikat (
   owner_id uuid NOT NULL,

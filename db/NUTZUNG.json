@@ -5,7 +5,7 @@
   "funktionskarte": "funktionen/INDEX.json (erzeugt 2026-12-07)",
   "register": "db/REGISTER.md"
  },
- "anzahl": 113,
+ "anzahl": 115,
  "tabellen": [
   {
    "name": "abrechnung",
@@ -904,7 +904,7 @@
     {
      "name": "isAdmin",
      "file": "login.js",
-     "start": 138,
+     "start": 139,
      "module": [
       "abrechnung",
       "anamnese",
@@ -3269,7 +3269,7 @@
     "vorlagen",
     "warteliste"
    ],
-   "sqlTreffer": 43,
+   "sqlTreffer": 50,
    "codeStumm": false
   },
   {
@@ -6779,7 +6779,7 @@
     {
      "name": "uebernimmSlot",
      "file": "module/warteliste-nachruecker.js",
-     "start": 257,
+     "start": 258,
      "module": [
       "abrechnung",
       "anamnese",
@@ -6929,7 +6929,7 @@
     "vorlagen",
     "warteliste"
    ],
-   "sqlTreffer": 116,
+   "sqlTreffer": 120,
    "codeStumm": false
   },
   {
@@ -7347,7 +7347,7 @@
   },
   {
    "name": "businesses",
-   "spalten": 26,
+   "spalten": 28,
    "fkRaus": [
     "profiles"
    ],
@@ -7363,6 +7363,7 @@
     "api-backend/routes/cockpit.test.js",
     "api-backend/routes/entitlements.test.js",
     "api-backend/setup/standard-standort.test.js",
+    "module/anfrage-nachricht.test.js",
     "module/termin-rechtstexte.test.js",
     "tools/box-standort-abnahme.test.js",
     "tools/browser-probe/anwesenheit-probe.mjs",
@@ -7380,7 +7381,7 @@
     {
      "name": "aktiv",
      "file": "api-backend/routes/entitlements.js",
-     "start": 42,
+     "start": 43,
      "module": [
       "abrechnung",
       "anamnese",
@@ -7435,14 +7436,14 @@
     {
      "name": "createCockpitPraxenRouter",
      "file": "api-backend/routes/cockpit-praxen.js",
-     "start": 165,
+     "start": 204,
      "module": [],
      "uiPfad": []
     },
     {
      "name": "createEntitlementsRouter",
      "file": "api-backend/routes/entitlements.js",
-     "start": 20,
+     "start": 21,
      "module": [],
      "uiPfad": []
     },
@@ -7468,6 +7469,54 @@
      "uiPfad": []
     },
     {
+     "name": "ladeAnfrageKontext",
+     "file": "module/anfrage-nachricht.js",
+     "start": 73,
+     "module": [
+      "abrechnung",
+      "anamnese",
+      "anfragen",
+      "b2b",
+      "b2c",
+      "bkActionArrivedBtn",
+      "bkActionFahrtEndBtn",
+      "bkActionFahrtStartBtn",
+      "bkActionHbCopyBtn",
+      "doctors",
+      "fahrtenbuch",
+      "fbFahrtenExportCsv",
+      "fbFahrtenExportProt",
+      "fbFahrtenExportVerz",
+      "fbFahrtenRefresh",
+      "fbReportRefresh",
+      "fbVehicleAddBtn",
+      "feSaveBtn",
+      "fsAddVehicleBtn",
+      "fsSaveBtn",
+      "fussstatus",
+      "hours",
+      "kunden",
+      "mahnwesen",
+      "notizen",
+      "overview",
+      "patientDetailModal",
+      "podologie-billing",
+      "rechnungen",
+      "rezeptModal",
+      "services",
+      "settings",
+      "statistik",
+      "team",
+      "vehEditSaveBtn",
+      "verordnungen",
+      "vorlagen",
+      "warteliste"
+     ],
+     "uiPfad": [
+      "ortak yardımcı — 38 modülden çağrılıyor"
+     ]
+    },
+    {
      "name": "ladeKennung",
      "file": "module/public-owner.js",
      "start": 53,
@@ -7484,7 +7533,7 @@
     {
      "name": "ladeNutzung",
      "file": "api-backend/routes/cockpit-praxen.js",
-     "start": 136,
+     "start": 139,
      "module": [],
      "uiPfad": []
     },
@@ -7631,7 +7680,7 @@
     {
      "name": "bindBusiness",
      "file": "onboarding.js",
-     "start": 405,
+     "start": 406,
      "module": [],
      "uiPfad": [],
      "ops": [
@@ -7907,6 +7956,7 @@
     "attendance.js",
     "booking.js",
     "dashboard.js",
+    "module/anfrage-nachricht.js",
     "module/praxis-standort.js",
     "module/public-owner.js",
     "module/termin-rechtstexte.js",
@@ -7952,7 +8002,7 @@
     "vorlagen",
     "warteliste"
    ],
-   "sqlTreffer": 93,
+   "sqlTreffer": 106,
    "codeStumm": false
   },
   {
@@ -8956,7 +9006,7 @@
     {
      "name": "createCockpitPraxenRouter",
      "file": "api-backend/routes/cockpit-praxen.js",
-     "start": 165,
+     "start": 204,
      "module": [],
      "uiPfad": [],
      "ops": [
@@ -8984,7 +9034,7 @@
     "tools/ops-praxen-ansicht.test.js"
    ],
    "module": [],
-   "sqlTreffer": 51,
+   "sqlTreffer": 53,
    "codeStumm": false
   },
   {
@@ -10606,7 +10656,7 @@
     "vorlagen",
     "warteliste"
    ],
-   "sqlTreffer": 60,
+   "sqlTreffer": 61,
    "codeStumm": false
   },
   {
@@ -11219,7 +11269,7 @@
     {
      "name": "normName",
      "file": "onboarding.js",
-     "start": 623,
+     "start": 624,
      "module": [],
      "uiPfad": [],
      "ops": [
@@ -11229,7 +11279,7 @@
     {
      "name": "syncServices",
      "file": "onboarding.js",
-     "start": 642,
+     "start": 643,
      "module": [],
      "uiPfad": [],
      "ops": [
@@ -11624,7 +11674,7 @@
     {
      "name": "standortplanAufraeumen",
      "file": "api-backend/routes/mitarbeiter-zugang.js",
-     "start": 368,
+     "start": 369,
      "module": [],
      "uiPfad": [],
      "ops": [
@@ -16768,7 +16818,7 @@
     {
      "name": "austrittAufheben",
      "file": "api-backend/routes/mitarbeiter-zugang.js",
-     "start": 416,
+     "start": 417,
      "module": [],
      "uiPfad": [],
      "ops": [
@@ -16778,7 +16828,7 @@
     {
      "name": "austrittVermerken",
      "file": "api-backend/routes/mitarbeiter-zugang.js",
-     "start": 392,
+     "start": 393,
      "module": [],
      "uiPfad": [],
      "ops": [
@@ -18436,7 +18486,7 @@
     "api-backend/server.js"
    ],
    "module": [],
-   "sqlTreffer": 47,
+   "sqlTreffer": 51,
    "codeStumm": false
   },
   {
@@ -20281,15 +20331,62 @@
    "warum": "Der Betreiber soll pro SaaS-Praxis die Mitarbeitergrenze und die Standort-Freigabe setzen koennen, ohne den Plan zu aendern (Plan „Betreiber-Verwaltung“, Schritt 4). Bisher war `SAAS_MITARBEITER_LIMITS` fest im Code, eine Ausnahme ging nur per SQL.",
    "seit": "07.12.2026 · `0152_praxis_ueberschreibung` (Ledger `20261207175228`, Management-API, Melih-GO)",
    "ungeklaert": false,
-   "leser": [],
-   "schreiber": [],
+   "leser": [
+    {
+     "name": "ladeAlleUeberschreibungen",
+     "file": "api-backend/routes/cockpit-praxen.js",
+     "start": 170,
+     "module": [],
+     "uiPfad": []
+    },
+    {
+     "name": "ladeUeberschreibung",
+     "file": "api-backend/lib/praxis-ueberschreibung.js",
+     "start": 12,
+     "module": [],
+     "uiPfad": []
+    }
+   ],
+   "schreiber": [
+    {
+     "name": "createCockpitPraxenRouter",
+     "file": "api-backend/routes/cockpit-praxen.js",
+     "start": 204,
+     "module": [],
+     "uiPfad": [],
+     "ops": [
+      "delete",
+      "upsert"
+     ]
+    }
+   ],
    "dateien": [
     "api-backend/lib/praxis-ueberschreibung.js",
     "api-backend/routes/cockpit-praxen.js"
    ],
    "module": [],
-   "sqlTreffer": 21,
+   "sqlTreffer": 23,
    "codeStumm": false
+  },
+  {
+   "name": "praxura_betrieb",
+   "spalten": 2,
+   "fkRaus": [],
+   "dsgvoAuskunft": false,
+   "dsgvoLoeschung": false,
+   "dsgvoAnonymisiert": false,
+   "erwaehnt": [],
+   "register": true,
+   "status": "aktiv (SaaS: eine Zeile `saas`, einmal von Hand gesetzt); in der Box leer und das ist Absicht",
+   "warum": "Marker „dies ist das SaaS“. Die Datenbank kann SaaS und Box ohne Lizenz sonst nicht unterscheiden (Box-Inhaber ist fest `professional/active`). Ohne Marker wuerde eine Standort-Sperre entweder die Box treffen oder nie das SaaS (Antwort `onprem` 07.12.2026).",
+   "seit": "07.12.2026 · `0154_standort_grenze_saas` + `0155_standort_saas_nur_clients` (Ledger `20261207195817` als `0153_standort_grenze_saas` gefuehrt, wegen Nummernkollision mit `0153_standort_ops_freigabe` auf 0154 umbenannt; 0155 Management-API, Melih-GO)",
+   "ungeklaert": false,
+   "leser": [],
+   "schreiber": [],
+   "dateien": [],
+   "module": [],
+   "sqlTreffer": 22,
+   "codeStumm": true
   },
   {
    "name": "praxura_migrations",
@@ -23915,7 +24012,7 @@
     {
      "name": "aktiv",
      "file": "api-backend/routes/entitlements.js",
-     "start": 42,
+     "start": 43,
      "module": [
       "abrechnung",
       "anamnese",
@@ -23991,7 +24088,7 @@
     {
      "name": "createEntitlementsRouter",
      "file": "api-backend/routes/entitlements.js",
-     "start": 20,
+     "start": 21,
      "module": [],
      "uiPfad": []
     },
@@ -24169,6 +24266,54 @@
      ]
     },
     {
+     "name": "ladeAnfrageKontext",
+     "file": "module/anfrage-nachricht.js",
+     "start": 73,
+     "module": [
+      "abrechnung",
+      "anamnese",
+      "anfragen",
+      "b2b",
+      "b2c",
+      "bkActionArrivedBtn",
+      "bkActionFahrtEndBtn",
+      "bkActionFahrtStartBtn",
+      "bkActionHbCopyBtn",
+      "doctors",
+      "fahrtenbuch",
+      "fbFahrtenExportCsv",
+      "fbFahrtenExportProt",
+      "fbFahrtenExportVerz",
+      "fbFahrtenRefresh",
+      "fbReportRefresh",
+      "fbVehicleAddBtn",
+      "feSaveBtn",
+      "fsAddVehicleBtn",
+      "fsSaveBtn",
+      "fussstatus",
+      "hours",
+      "kunden",
+      "mahnwesen",
+      "notizen",
+      "overview",
+      "patientDetailModal",
+      "podologie-billing",
+      "rechnungen",
+      "rezeptModal",
+      "services",
+      "settings",
+      "statistik",
+      "team",
+      "vehEditSaveBtn",
+      "verordnungen",
+      "vorlagen",
+      "warteliste"
+     ],
+     "uiPfad": [
+      "ortak yardımcı — 38 modülden çağrılıyor"
+     ]
+    },
+    {
      "name": "ladeKontext",
      "file": "api-backend/routes/ausfall-melden.js",
      "start": 30,
@@ -24244,7 +24389,7 @@
     {
      "name": "ladeNutzung",
      "file": "api-backend/routes/cockpit-praxen.js",
-     "start": 136,
+     "start": 139,
      "module": [],
      "uiPfad": []
     },
@@ -25231,7 +25376,7 @@
     {
      "name": "bindBilling",
      "file": "onboarding.js",
-     "start": 470,
+     "start": 471,
      "module": [],
      "uiPfad": [],
      "ops": [
@@ -25241,7 +25386,7 @@
     {
      "name": "bindBusiness",
      "file": "onboarding.js",
-     "start": 405,
+     "start": 406,
      "module": [],
      "uiPfad": [],
      "ops": [
@@ -25251,7 +25396,7 @@
     {
      "name": "bindHours",
      "file": "onboarding.js",
-     "start": 837,
+     "start": 838,
      "module": [],
      "uiPfad": [],
      "ops": [
@@ -25261,7 +25406,7 @@
     {
      "name": "bindOwner",
      "file": "onboarding.js",
-     "start": 533,
+     "start": 534,
      "module": [],
      "uiPfad": [],
      "ops": [
@@ -25271,7 +25416,7 @@
     {
      "name": "bindPlan",
      "file": "onboarding.js",
-     "start": 894,
+     "start": 895,
      "module": [],
      "uiPfad": [],
      "ops": [
@@ -25281,7 +25426,7 @@
     {
      "name": "createCockpitPraxenRouter",
      "file": "api-backend/routes/cockpit-praxen.js",
-     "start": 165,
+     "start": 204,
      "module": [],
      "uiPfad": [],
      "ops": [
@@ -25342,7 +25487,7 @@
     {
      "name": "handleSave",
      "file": "onboarding.js",
-     "start": 474,
+     "start": 475,
      "module": [],
      "uiPfad": [],
      "ops": [
@@ -25362,7 +25507,7 @@
     {
      "name": "loadProfile",
      "file": "onboarding.js",
-     "start": 116,
+     "start": 117,
      "module": [],
      "uiPfad": [],
      "ops": [
@@ -25677,7 +25822,7 @@
     {
      "name": "saveStepProgress",
      "file": "onboarding.js",
-     "start": 282,
+     "start": 283,
      "module": [],
      "uiPfad": [],
      "ops": [
@@ -26022,6 +26167,7 @@
     "module/abwesenheit-termine.js",
     "module/anamnese.js",
     "module/anfrage-bearbeiten.js",
+    "module/anfrage-nachricht.js",
     "module/anfragen-auto-annahme.js",
     "module/ausfall-einstellungen.js",
     "module/beleg-druck.js",
@@ -26086,7 +26232,7 @@
     "vorlagen",
     "warteliste"
    ],
-   "sqlTreffer": 377,
+   "sqlTreffer": 383,
    "codeStumm": false
   },
   {
@@ -26577,6 +26723,7 @@
     "module/ausfall-melden.js",
     "module/einstellungen-nav.js",
     "module/leiste-zuordnung.test.js",
+    "module/leistungen-feinschliff.test.js",
     "module/leistungs-raum.test.js",
     "module/nav-registry.test.js",
     "module/shell-ansicht.js",
@@ -26716,7 +26863,7 @@
     {
      "name": "loadProfile",
      "file": "onboarding.js",
-     "start": 116,
+     "start": 117,
      "module": [],
      "uiPfad": []
     },
@@ -27094,6 +27241,57 @@
      ]
     },
     {
+     "name": "loescheLeistung",
+     "file": "module/leistungen-feinschliff.js",
+     "start": 147,
+     "module": [
+      "abrechnung",
+      "anamnese",
+      "anfragen",
+      "b2b",
+      "b2c",
+      "bkActionArrivedBtn",
+      "bkActionFahrtEndBtn",
+      "bkActionFahrtStartBtn",
+      "bkActionHbCopyBtn",
+      "doctors",
+      "fahrtenbuch",
+      "fbFahrtenExportCsv",
+      "fbFahrtenExportProt",
+      "fbFahrtenExportVerz",
+      "fbFahrtenRefresh",
+      "fbReportRefresh",
+      "fbVehicleAddBtn",
+      "feSaveBtn",
+      "fsAddVehicleBtn",
+      "fsSaveBtn",
+      "fussstatus",
+      "hours",
+      "kunden",
+      "mahnwesen",
+      "notizen",
+      "overview",
+      "patientDetailModal",
+      "podologie-billing",
+      "rechnungen",
+      "rezeptModal",
+      "services",
+      "settings",
+      "statistik",
+      "team",
+      "vehEditSaveBtn",
+      "verordnungen",
+      "vorlagen",
+      "warteliste"
+     ],
+     "uiPfad": [
+      "ortak yardımcı — 38 modülden çağrılıyor"
+     ],
+     "ops": [
+      "delete"
+     ]
+    },
+    {
      "name": "migratePodologieLegacyServices",
      "file": "dashboard.js",
      "start": 7901,
@@ -27198,7 +27396,7 @@
     {
      "name": "normName",
      "file": "onboarding.js",
-     "start": 623,
+     "start": 624,
      "module": [],
      "uiPfad": [],
      "ops": [
@@ -27208,60 +27406,9 @@
      ]
     },
     {
-     "name": "renderServices",
-     "file": "dashboard.js",
-     "start": 8090,
-     "module": [
-      "abrechnung",
-      "anamnese",
-      "anfragen",
-      "b2b",
-      "b2c",
-      "bkActionArrivedBtn",
-      "bkActionFahrtEndBtn",
-      "bkActionFahrtStartBtn",
-      "bkActionHbCopyBtn",
-      "doctors",
-      "fahrtenbuch",
-      "fbFahrtenExportCsv",
-      "fbFahrtenExportProt",
-      "fbFahrtenExportVerz",
-      "fbFahrtenRefresh",
-      "fbReportRefresh",
-      "fbVehicleAddBtn",
-      "feSaveBtn",
-      "fsAddVehicleBtn",
-      "fsSaveBtn",
-      "fussstatus",
-      "hours",
-      "kunden",
-      "mahnwesen",
-      "notizen",
-      "overview",
-      "patientDetailModal",
-      "podologie-billing",
-      "rechnungen",
-      "rezeptModal",
-      "services",
-      "settings",
-      "statistik",
-      "team",
-      "vehEditSaveBtn",
-      "verordnungen",
-      "vorlagen",
-      "warteliste"
-     ],
-     "uiPfad": [
-      "ortak yardımcı — 38 modülden çağrılıyor"
-     ],
-     "ops": [
-      "delete"
-     ]
-    },
-    {
      "name": "syncServices",
      "file": "onboarding.js",
-     "start": 642,
+     "start": 643,
      "module": [],
      "uiPfad": [],
      "ops": [
@@ -27335,6 +27482,7 @@
     "module/anfrage-bearbeiten.js",
     "module/kostentraeger-spalte.js",
     "module/kostentraeger-spalte.test.js",
+    "module/leistungen-feinschliff.js",
     "module/leistungs-raum.js",
     "module/physio-katalog-migration.js",
     "onboarding.js"
@@ -27379,7 +27527,7 @@
     "vorlagen",
     "warteliste"
    ],
-   "sqlTreffer": 68,
+   "sqlTreffer": 72,
    "codeStumm": false
   },
   {
@@ -27403,6 +27551,26 @@
    "dateien": [],
    "module": [],
    "sqlTreffer": 46,
+   "codeStumm": true
+  },
+  {
+   "name": "standort_ops_konfiguration",
+   "spalten": 2,
+   "fkRaus": [],
+   "dsgvoAuskunft": false,
+   "dsgvoLoeschung": false,
+   "dsgvoAnonymisiert": false,
+   "erwaehnt": [],
+   "register": true,
+   "status": "angelegt, **inaktiv** (`aktiv = false`)",
+   "warum": "Geschuetzter Installationsschalter fuer die einzelne Standortfreigabe im SaaS (Live-Kommentar der Tabelle). Eine Zeile `id = true`, Spalte `aktiv` (heute `false`). Ist er an, duerfen Clients nur den ersten Standort anlegen; weitere Standorte kommen nur ueber `ops_standort_anlegen` (Betreiber-Freigabe).",
+   "seit": "07.12.2026 · `0153_standort_ops_freigabe` (nur live im Ledger `20261207195613`, die Datei liegt zum Zeitpunkt dieses Eintrags noch nicht auf `origin/main`)",
+   "ungeklaert": false,
+   "leser": [],
+   "schreiber": [],
+   "dateien": [],
+   "module": [],
+   "sqlTreffer": 15,
    "codeStumm": true
   },
   {
@@ -30651,7 +30819,7 @@
     {
      "name": "bindHours",
      "file": "onboarding.js",
-     "start": 837,
+     "start": 838,
      "module": [],
      "uiPfad": [],
      "ops": [
@@ -31315,6 +31483,11 @@
    "status": "geplant, leer. Wird erst gebraucht, wenn `abrechnungen_owner_read` für den ganzen Bucket durch `physio_storage_readable` ersetzt wird (separater, noch nicht freigegebener Schritt)."
   },
   {
+   "name": "praxura_betrieb",
+   "sql": 22,
+   "status": "aktiv (SaaS: eine Zeile `saas`, einmal von Hand gesetzt); in der Box leer und das ist Absicht"
+  },
+  {
    "name": "praxura_migrations",
    "sql": 21,
    "status": "aktiv"
@@ -31333,6 +31506,11 @@
    "name": "spatial_ref_sys",
    "sql": 46,
    "status": "System"
+  },
+  {
+   "name": "standort_ops_konfiguration",
+   "sql": 15,
+   "status": "angelegt, **inaktiv** (`aktiv = false`)"
   },
   {
    "name": "trip_history",

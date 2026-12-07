@@ -25,6 +25,7 @@ export function baueMatrix() {
     z.push(`| ${p} | ${e.max_mitarbeiter ?? 'unbegrenzt'} | ${ok.length ? ok.join(', ') : 'nie (nur per Betreiber-Ausnahme)'} |`);
   }
   z.push('', '## Hinweise', '');
+  z.push('- Im SaaS erzwingt die Datenbank die Standort-Grenze zusätzlich für direkte Client-Zugriffe (Trigger `businesses_standort_saas`, Marker `praxura_betrieb`). Serverseitige Wege (Backend, Betreiber-Freigabe) sind davon ausgenommen.');
   z.push('- Die Karten auf der Paket-Seite (`PLAN_FEATURES` in `dashboard.js`) sind Werbetext, keine Berechtigung. Maßgeblich ist diese Matrix.');
   return z.join('\n') + '\n';
 }

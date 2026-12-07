@@ -3,20 +3,20 @@
 -- PURPOSE: Catalog definitions for RLS flags, policies, functions, procedures, triggers, indexes, and ACLs.
 --
 -- ENVIRONMENT:        saas
--- LAST MIGRATION:     20261207175228 0152_praxis_ueberschreibung
--- EXPORTED AT:        2026-12-07T17:53:13.000Z
+-- LAST MIGRATION:     20261207200737 0155_standort_saas_nur_clients
+-- EXPORTED AT:        2026-12-07T20:08:37.000Z
 -- ERZEUGT AM:         2026-12-07
 -- POSTGRESQL VERSION: 17.6
 --
 -- COUNTS SUMMARY (SCOPE: schema-zaehler.js):
---   public_tables:       113
---   table_columns:       1635
+--   public_tables:       115
+--   table_columns:       1641
 --   view_columns:        37
 --   matview_columns:     0
 --   rls_policies:        200
---   functions:           175
---   triggers:            200
---   indexes:             388
+--   functions:           183
+--   triggers:            206
+--   indexes:             391
 --   auth_triggers:       1
 --   publication_tables:  2
 --   extensions:          9
@@ -264,6 +264,8 @@ ALTER TABLE public.praxis_mailversand ENABLE ROW LEVEL SECURITY;
 -- FORCE ROW LEVEL SECURITY: false
 ALTER TABLE public.praxis_ueberschreibung ENABLE ROW LEVEL SECURITY;
 -- FORCE ROW LEVEL SECURITY: false
+ALTER TABLE public.praxura_betrieb ENABLE ROW LEVEL SECURITY;
+-- FORCE ROW LEVEL SECURITY: false
 ALTER TABLE public.praxura_migrations ENABLE ROW LEVEL SECURITY;
 -- FORCE ROW LEVEL SECURITY: false
 ALTER TABLE public.praxura_setup ENABLE ROW LEVEL SECURITY;
@@ -291,6 +293,8 @@ ALTER TABLE public.scraper_data ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.services ENABLE ROW LEVEL SECURITY;
 -- FORCE ROW LEVEL SECURITY: false
 -- [EXTENSION OWNED] Table public.spatial_ref_sys RLS (rowsecurity: false, force: false)
+ALTER TABLE public.standort_ops_konfiguration ENABLE ROW LEVEL SECURITY;
+-- FORCE ROW LEVEL SECURITY: false
 ALTER TABLE public.terapeut_zertifikat ENABLE ROW LEVEL SECURITY;
 -- FORCE ROW LEVEL SECURITY: false
 ALTER TABLE public.termin_mitteilungen ENABLE ROW LEVEL SECURITY;
@@ -770,7 +774,7 @@ CREATE POLICY "Public booking lookup businesses" ON public.businesses
   AS PERMISSIVE
   FOR SELECT
   TO PUBLIC
-  USING (((auth.uid() IS NULL) AND (booking_slug IS NOT NULL)));
+  USING (((auth.uid() IS NULL) AND (booking_slug IS NOT NULL) AND (archiviert_am IS NULL)));
 
 CREATE POLICY "Kullanıcılar sadece kendi tokenlarını görebilir" ON public.calendar_integrations
   AS PERMISSIVE
@@ -2559,6 +2563,47 @@ $function$
 ;
 ALTER FUNCTION public.approve_booking_request_atomic(p_request_id uuid, p_owner_id uuid, p_actor_id uuid, p_expected_updated_at timestamp with time zone, p_employee_id uuid, p_changes jsonb, p_bookings jsonb, p_result jsonb) OWNER TO postgres;
 
+CREATE OR REPLACE FUNCTION public.archivierten_standort_schuetzen()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+DECLARE
+  standort_id uuid;
+  leistungsstandort_id uuid;
+  standort record;
+BEGIN
+  IF NOT public.standort_ops_aktiv() THEN RETURN NEW; END IF;
+  IF TG_TABLE_NAME = 'bookings' THEN
+    IF COALESCE(NEW.status, 'confirmed') NOT IN ('confirmed', 'pending') THEN RETURN NEW; END IF;
+    IF TG_OP = 'UPDATE' AND NEW.business_id IS NOT DISTINCT FROM OLD.business_id
+      AND NEW.service_id IS NOT DISTINCT FROM OLD.service_id
+      AND NEW.start_time IS NOT DISTINCT FROM OLD.start_time
+      AND NEW.end_time IS NOT DISTINCT FROM OLD.end_time
+      AND COALESCE(OLD.status, 'confirmed') IN ('confirmed', 'pending') THEN RETURN NEW; END IF;
+    standort_id := NEW.business_id;
+  ELSIF TG_TABLE_NAME = 'booking_requests' THEN
+    IF COALESCE(NEW.status, 'pending') <> 'pending' THEN RETURN NEW; END IF;
+  ELSE
+    standort_id := NEW.business_id;
+  END IF;
+  IF TG_TABLE_NAME IN ('bookings', 'booking_requests') THEN
+    SELECT business_id INTO leistungsstandort_id FROM public.services WHERE id = NEW.service_id FOR SHARE;
+  END IF;
+  FOR standort IN SELECT archiviert_am FROM public.businesses
+    WHERE id IN (standort_id, leistungsstandort_id) ORDER BY id FOR SHARE
+  LOOP
+    IF standort.archiviert_am IS NOT NULL THEN
+      RAISE EXCEPTION 'STANDORT_ARCHIVIERT' USING ERRCODE = '42501';
+    END IF;
+  END LOOP;
+  RETURN NEW;
+END;
+$function$
+;
+ALTER FUNCTION public.archivierten_standort_schuetzen() OWNER TO postgres;
+
 CREATE OR REPLACE FUNCTION public.artefakt_owner_freeze(p_owner uuid)
  RETURNS boolean
  LANGUAGE plpgsql
@@ -3748,6 +3793,57 @@ $function$
 ;
 ALTER FUNCTION public.bookings_traeger_behandler() OWNER TO postgres;
 
+CREATE OR REPLACE FUNCTION public.buchungsanfrage_mit_patient(p_anfrage jsonb, p_patient jsonb)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SET search_path TO ''
+AS $function$
+DECLARE
+  anfrage public.booking_requests;
+  patient public.patients;
+  treffer uuid[];
+  anfrage_id uuid;
+BEGIN
+  anfrage := jsonb_populate_record(NULL::public.booking_requests, p_anfrage);
+  patient := jsonb_populate_record(NULL::public.patients, p_patient);
+  INSERT INTO public.patients (owner_id, vorname, nachname, geburtsdatum, email, telefon)
+  VALUES (anfrage.owner_id, patient.vorname, patient.nachname, patient.geburtsdatum, patient.email, patient.telefon)
+  ON CONFLICT (owner_id, nachname, geburtsdatum) DO NOTHING RETURNING id INTO anfrage.patient_id;
+
+  IF anfrage.patient_id IS NULL THEN
+    SELECT array_agg(id) INTO treffer FROM (
+      SELECT id FROM public.patients
+      WHERE owner_id = anfrage.owner_id AND geburtsdatum = patient.geburtsdatum
+        AND lower(vorname) = lower(patient.vorname) AND lower(nachname) = lower(patient.nachname)
+      LIMIT 2
+    ) AS passende_patienten;
+    IF cardinality(COALESCE(treffer, ARRAY[]::uuid[])) <> 1 THEN
+      RAISE EXCEPTION 'ANFRAGE_PATIENT_NICHT_EINDEUTIG';
+    END IF;
+    anfrage.patient_id := treffer[1];
+  END IF;
+
+  INSERT INTO public.booking_requests (
+    owner_id, patient_id, employee_id, service_id, payment_type, preferred_date, preferred_time,
+    session_count, krankenkasse, arzt_name, verordnung_datum, icd10_diagnose, diagnosegruppe,
+    behandlungsart, verordnung_sitzungen, frequenz, verordnung_typ, doppelbehandlung,
+    pkv_versicherung, arzt_ueberweisung, arzt_ueberweisung_name, bg_aktenzeichen, bg_name,
+    unfalldatum, durchgangsarzt, notizen
+  ) VALUES (
+    anfrage.owner_id, anfrage.patient_id, anfrage.employee_id, anfrage.service_id, anfrage.payment_type,
+    anfrage.preferred_date, anfrage.preferred_time, anfrage.session_count, anfrage.krankenkasse,
+    anfrage.arzt_name, anfrage.verordnung_datum, anfrage.icd10_diagnose, anfrage.diagnosegruppe,
+    anfrage.behandlungsart, anfrage.verordnung_sitzungen, anfrage.frequenz, anfrage.verordnung_typ,
+    anfrage.doppelbehandlung, anfrage.pkv_versicherung, anfrage.arzt_ueberweisung, anfrage.arzt_ueberweisung_name,
+    anfrage.bg_aktenzeichen, anfrage.bg_name, anfrage.unfalldatum, anfrage.durchgangsarzt, anfrage.notizen
+  ) RETURNING id INTO anfrage_id;
+
+  RETURN jsonb_build_object('id', anfrage_id, 'patient_id', anfrage.patient_id);
+END;
+$function$
+;
+ALTER FUNCTION public.buchungsanfrage_mit_patient(p_anfrage jsonb, p_patient jsonb) OWNER TO postgres;
+
 CREATE OR REPLACE FUNCTION public.business_lookup_for_inbound(p_whatsapp_phone_number_id text)
  RETURNS TABLE(business_id uuid, business_name text, sector text, city text, language text, is_active boolean, cal_api_key text, cal_username text, whatsapp_access_token text, whatsapp_waba_id text, working_hours jsonb, faq jsonb, message_templates jsonb, system_prompt text, services jsonb)
  LANGUAGE plpgsql
@@ -3845,6 +3941,46 @@ $function$
 ;
 ALTER FUNCTION public.business_lookup_for_twilio(p_to_number text) OWNER TO postgres;
 
+CREATE OR REPLACE FUNCTION public.businesses_ops_schutz()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+BEGIN
+  IF NOT public.standort_ops_aktiv()
+    OR (current_setting('role') NOT IN ('authenticated', 'anon')
+      AND session_user NOT IN ('authenticated', 'anon')) THEN
+    IF TG_OP = 'DELETE' THEN RETURN OLD; END IF;
+    RETURN NEW;
+  END IF;
+
+  IF TG_OP = 'DELETE' THEN
+    RAISE EXCEPTION 'STANDORT_ARCHIVIEREN' USING ERRCODE = '42501';
+  ELSIF TG_OP = 'UPDATE' THEN
+    IF OLD.archiviert_am IS NOT NULL
+      OR NEW.id IS DISTINCT FROM OLD.id
+      OR NEW.owner_id IS DISTINCT FROM OLD.owner_id
+      OR NEW.is_default IS DISTINCT FROM OLD.is_default
+      OR NEW.ops_freigabe_id IS DISTINCT FROM OLD.ops_freigabe_id
+      OR NEW.archiviert_am IS DISTINCT FROM OLD.archiviert_am THEN
+      RAISE EXCEPTION 'STANDORT_OPS_FREIGABE_ERFORDERLICH' USING ERRCODE = '42501';
+    END IF;
+    RETURN NEW;
+  END IF;
+
+  PERFORM pg_advisory_xact_lock(hashtextextended('ops_standort:' || NEW.owner_id, 0));
+  IF NEW.is_default IS NOT TRUE OR NEW.ops_freigabe_id IS NOT NULL OR NEW.archiviert_am IS NOT NULL
+    OR NOT EXISTS (SELECT 1 FROM public.profiles WHERE id = NEW.owner_id AND role = 'owner' AND is_active IS NOT FALSE)
+    OR EXISTS (SELECT 1 FROM public.businesses WHERE owner_id = NEW.owner_id) THEN
+    RAISE EXCEPTION 'STANDORT_OPS_FREIGABE_ERFORDERLICH' USING ERRCODE = '42501';
+  END IF;
+  RETURN NEW;
+END;
+$function$
+;
+ALTER FUNCTION public.businesses_ops_schutz() OWNER TO postgres;
+
 CREATE OR REPLACE FUNCTION public.businesses_standort_grenze()
  RETURNS trigger
  LANGUAGE plpgsql
@@ -3876,6 +4012,50 @@ END;
 $function$
 ;
 ALTER FUNCTION public.businesses_standort_grenze() OWNER TO postgres;
+
+CREATE OR REPLACE FUNCTION public.businesses_standort_saas()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+DECLARE
+  n integer;
+  p text;
+  s text;
+  frei boolean;
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM public.praxura_betrieb WHERE betrieb = 'saas') THEN
+    RETURN NEW;   -- kein SaaS-Marker (Box): keine Grenze
+  END IF;
+
+  IF current_setting('role') NOT IN ('authenticated', 'anon')
+     AND session_user NOT IN ('authenticated', 'anon') THEN
+    RETURN NEW;   -- serverseitiger Weg (service_role/Betreiber-Freigabe): nicht der Plan entscheidet
+  END IF;
+
+  PERFORM pg_advisory_xact_lock(hashtext('standorte_' || NEW.owner_id::text));
+
+  SELECT count(*) INTO n FROM public.businesses WHERE owner_id = NEW.owner_id;
+  IF n < 1 THEN
+    RETURN NEW;   -- erster Standort ist immer frei
+  END IF;
+
+  SELECT u.mehrere_standorte INTO frei FROM public.praxis_ueberschreibung u WHERE u.owner_id = NEW.owner_id;
+  IF frei IS TRUE THEN
+    RETURN NEW;
+  END IF;
+
+  SELECT pr.plan, pr.plan_status INTO p, s FROM public.profiles pr WHERE pr.id = NEW.owner_id;
+  IF p = 'enterprise' AND s IN ('trial', 'active', 'past_due') THEN
+    RETURN NEW;
+  END IF;
+
+  RAISE EXCEPTION 'STANDORT_PLAN' USING ERRCODE = 'P0001';
+END;
+$function$
+;
+ALTER FUNCTION public.businesses_standort_saas() OWNER TO postgres;
 
 CREATE OR REPLACE FUNCTION public.clear_gmail_token(p_user_id uuid)
  RETURNS void
@@ -5112,6 +5292,135 @@ END;
 $function$
 ;
 ALTER FUNCTION public.notify_new_referral_draft() OWNER TO postgres;
+
+CREATE OR REPLACE FUNCTION public.ops_standort_anlegen(p_owner_id uuid, p_freigabe_id uuid, p_name text, p_grund text, p_akteur_id uuid)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SET search_path TO ''
+AS $function$
+DECLARE
+  praxis public.profiles;
+  standort public.businesses;
+BEGIN
+  IF p_owner_id IS NULL OR p_freigabe_id IS NULL OR p_akteur_id IS NULL
+    OR char_length(COALESCE(btrim(p_name), '')) NOT BETWEEN 2 AND 120
+    OR char_length(COALESCE(btrim(p_grund), '')) NOT BETWEEN 5 AND 300 THEN
+    RAISE EXCEPTION 'STANDORT_UNGUELTIG';
+  END IF;
+  PERFORM pg_advisory_xact_lock(hashtextextended('ops_standort:' || p_owner_id, 0));
+  PERFORM public.ops_standort_praxis_pruefen(p_owner_id, false);
+
+  SELECT * INTO standort FROM public.businesses WHERE ops_freigabe_id = p_freigabe_id;
+  IF FOUND AND standort.owner_id <> p_owner_id THEN
+    RAISE EXCEPTION 'STANDORT_FREIGABE_KONFLIKT';
+  END IF;
+  IF NOT FOUND THEN
+    praxis := public.ops_standort_praxis_pruefen(p_owner_id, true);
+    IF NOT EXISTS (SELECT 1 FROM public.businesses WHERE owner_id = p_owner_id AND is_default IS TRUE) THEN
+      RAISE EXCEPTION 'STANDORT_ERSTANLAGE_NOETIG';
+    END IF;
+    INSERT INTO public.businesses (owner_id, business_name, sector, is_default, ops_freigabe_id)
+      VALUES (p_owner_id, btrim(p_name), praxis.sector, false, p_freigabe_id)
+      ON CONFLICT (ops_freigabe_id) WHERE ops_freigabe_id IS NOT NULL DO NOTHING
+      RETURNING * INTO standort;
+    IF NOT FOUND THEN
+      RAISE EXCEPTION 'STANDORT_FREIGABE_KONFLIKT';
+    END IF;
+    INSERT INTO public.data_access_log (owner_id, business_id, method, path, resource, resource_id, action, metadata)
+      VALUES (p_owner_id, standort.id, 'POST', '/api/cockpit/praxen/:ownerId/standorte',
+        'betreiber_standort', standort.id::text, 'create',
+        jsonb_build_object('ops_member_id', p_akteur_id, 'ops_rolle', 'founder', 'grund', btrim(p_grund), 'freigabe_id', p_freigabe_id));
+  END IF;
+  RETURN jsonb_build_object('id', standort.id, 'business_name', standort.business_name, 'archiviert_am', standort.archiviert_am);
+END;
+$function$
+;
+ALTER FUNCTION public.ops_standort_anlegen(p_owner_id uuid, p_freigabe_id uuid, p_name text, p_grund text, p_akteur_id uuid) OWNER TO postgres;
+
+CREATE OR REPLACE FUNCTION public.ops_standort_praxis_pruefen(p_owner_id uuid, p_neu boolean)
+ RETURNS profiles
+ LANGUAGE plpgsql
+ SET search_path TO ''
+AS $function$
+DECLARE
+  praxis public.profiles;
+  ausnahme boolean;
+BEGIN
+  IF NOT public.standort_ops_aktiv() THEN
+    RAISE EXCEPTION 'STANDORT_OPS_INAKTIV';
+  END IF;
+  SELECT * INTO praxis FROM public.profiles WHERE id = p_owner_id AND role = 'owner' FOR NO KEY UPDATE;
+  IF NOT FOUND OR praxis.is_active IS FALSE OR praxis.deletion_scheduled_at IS NOT NULL THEN
+    RAISE EXCEPTION 'TENANT_NOT_FOUND';
+  END IF;
+  IF p_neu THEN
+    SELECT mehrere_standorte INTO ausnahme
+      FROM public.praxis_ueberschreibung WHERE owner_id = p_owner_id FOR SHARE;
+    IF NOT COALESCE(ausnahme, false)
+      AND NOT COALESCE(lower(praxis.plan) = 'enterprise' AND praxis.plan_status IN ('trial', 'active', 'past_due'), false) THEN
+      RAISE EXCEPTION 'STANDORT_LIMIT';
+    END IF;
+  END IF;
+  RETURN praxis;
+END;
+$function$
+;
+ALTER FUNCTION public.ops_standort_praxis_pruefen(p_owner_id uuid, p_neu boolean) OWNER TO postgres;
+
+CREATE OR REPLACE FUNCTION public.ops_standort_status(p_owner_id uuid, p_standort_id uuid, p_archivieren boolean, p_grund text, p_akteur_id uuid)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SET search_path TO ''
+AS $function$
+DECLARE
+  standort public.businesses;
+BEGIN
+  IF p_owner_id IS NULL OR p_standort_id IS NULL OR p_archivieren IS NULL OR p_akteur_id IS NULL
+    OR char_length(COALESCE(btrim(p_grund), '')) NOT BETWEEN 5 AND 300 THEN
+    RAISE EXCEPTION 'STANDORT_UNGUELTIG';
+  END IF;
+  PERFORM pg_advisory_xact_lock(hashtextextended('ops_standort:' || p_owner_id, 0));
+  PERFORM public.ops_standort_praxis_pruefen(p_owner_id, false);
+  SELECT * INTO standort FROM public.businesses
+    WHERE id = p_standort_id AND owner_id = p_owner_id FOR UPDATE;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'STANDORT_NICHT_GEFUNDEN';
+  END IF;
+  IF p_archivieren AND standort.is_default IS TRUE THEN
+    RAISE EXCEPTION 'STANDORT_HAUPTSTANDORT';
+  END IF;
+  IF p_archivieren IS DISTINCT FROM (standort.archiviert_am IS NOT NULL) THEN
+    IF p_archivieren THEN
+      IF EXISTS (
+        SELECT 1 FROM public.bookings b
+          LEFT JOIN public.services s ON s.id = b.service_id
+         WHERE (b.business_id = p_standort_id OR s.business_id = p_standort_id)
+           AND COALESCE(b.end_time, b.start_time) >= now()
+           AND COALESCE(b.status, 'confirmed') IN ('confirmed', 'pending')
+      ) OR EXISTS (
+        SELECT 1 FROM public.booking_requests r JOIN public.services s ON s.id = r.service_id
+         WHERE r.owner_id = p_owner_id AND s.business_id = p_standort_id
+           AND COALESCE(r.status, 'pending') = 'pending'
+      ) THEN
+        RAISE EXCEPTION 'STANDORT_ZUKUNFTSTERMIN';
+      END IF;
+    ELSE
+      PERFORM public.ops_standort_praxis_pruefen(p_owner_id, true);
+    END IF;
+
+    UPDATE public.businesses
+       SET archiviert_am = CASE WHEN p_archivieren THEN now() END
+     WHERE id = p_standort_id RETURNING * INTO standort;
+    INSERT INTO public.data_access_log (owner_id, business_id, method, path, resource, resource_id, action, metadata)
+      VALUES (p_owner_id, standort.id, 'POST', '/api/cockpit/praxen/:ownerId/standorte/:standortId/status',
+        'betreiber_standort', standort.id::text, CASE WHEN p_archivieren THEN 'archive' ELSE 'reactivate' END,
+        jsonb_build_object('ops_member_id', p_akteur_id, 'ops_rolle', 'founder', 'grund', btrim(p_grund)));
+  END IF;
+  RETURN jsonb_build_object('id', standort.id, 'business_name', standort.business_name, 'archiviert_am', standort.archiviert_am);
+END;
+$function$
+;
+ALTER FUNCTION public.ops_standort_status(p_owner_id uuid, p_standort_id uuid, p_archivieren boolean, p_grund text, p_akteur_id uuid) OWNER TO postgres;
 
 CREATE OR REPLACE FUNCTION public.pat_fussbefund_versionieren()
  RETURNS trigger
@@ -7761,6 +8070,9 @@ BEGIN
     ON CONFLICT (group_id, module) DO NOTHING;
   END LOOP;
 
+  -- Ops legt den Standort an, die Praxis weist ihr Team ausdrücklich zu.
+  IF NEW.ops_freigabe_id IS NOT NULL THEN RETURN NEW; END IF;
+
   -- O-251 (0130): Mitarbeiter, die vor dem ersten Standort angelegt wurden, diesem Standort zuordnen.
   INSERT INTO public.employee_business_assignments (employee_id, business_id, group_id)
   SELECT p.id, NEW.id, v_mit_id
@@ -7801,6 +8113,7 @@ BEGIN
       JOIN public.businesses b ON b.id = eba.business_id
      WHERE eba.employee_id = NEW.user_id
        AND b.owner_id = v_owner
+       AND b.archiviert_am IS NULL
        AND b.is_default
      LIMIT 1;
   END IF;
@@ -7812,6 +8125,7 @@ BEGIN
       JOIN public.businesses b ON b.id = eba.business_id
      WHERE eba.employee_id = NEW.user_id
        AND b.owner_id = v_owner
+       AND b.archiviert_am IS NULL
      ORDER BY b.is_default DESC, b.created_at ASC
      LIMIT 1;
   END IF;
@@ -7820,7 +8134,7 @@ BEGIN
   IF v_resolved IS NULL THEN
     SELECT id INTO v_resolved
       FROM public.businesses
-     WHERE owner_id = v_owner AND is_default
+     WHERE owner_id = v_owner AND is_default AND archiviert_am IS NULL
      LIMIT 1;
   END IF;
 
@@ -8145,6 +8459,17 @@ BEGIN
 END $function$
 ;
 ALTER FUNCTION public.sperre_clientschreibzugriff() OWNER TO postgres;
+
+CREATE OR REPLACE FUNCTION public.standort_ops_aktiv()
+ RETURNS boolean
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+  SELECT COALESCE((SELECT aktiv FROM public.standort_ops_konfiguration WHERE id), false);
+$function$
+;
+ALTER FUNCTION public.standort_ops_aktiv() OWNER TO postgres;
 
 CREATE OR REPLACE FUNCTION public.sync_booking_hauptleistung()
  RETURNS trigger
@@ -8649,11 +8974,15 @@ CREATE TRIGGER trg_booking_leistung_owner BEFORE INSERT OR UPDATE OF booking_id,
 
 CREATE TRIGGER trg_booking_raum_leistungen AFTER INSERT OR DELETE OR UPDATE ON booking_leistungen FOR EACH ROW EXECUTE FUNCTION booking_leistung_raum_nachpruefen();
 
+CREATE TRIGGER booking_requests_archivierten_standort_schuetzen BEFORE INSERT OR UPDATE OF service_id, status ON booking_requests FOR EACH ROW EXECUTE FUNCTION archivierten_standort_schuetzen();
+
 CREATE TRIGGER booking_requests_patient_praxis_pruefen BEFORE INSERT OR UPDATE OF owner_id, patient_id ON booking_requests FOR EACH ROW EXECUTE FUNCTION booking_requests_patient_praxis_pruefen();
 
 CREATE TRIGGER trg_prevent_booking_status_korrekturen_mod BEFORE DELETE OR UPDATE ON booking_status_korrekturen FOR EACH ROW EXECUTE FUNCTION prevent_booking_status_korrekturen_mod();
 
 CREATE TRIGGER trg_set_business_id BEFORE INSERT ON booking_status_korrekturen FOR EACH ROW EXECUTE FUNCTION set_business_id_default();
+
+CREATE TRIGGER bookings_archivierten_standort_schuetzen AFTER INSERT OR UPDATE ON bookings FOR EACH ROW EXECUTE FUNCTION archivierten_standort_schuetzen();
 
 CREATE TRIGGER bookings_traeger_behandler BEFORE INSERT OR UPDATE OF user_id ON bookings FOR EACH ROW EXECUTE FUNCTION bookings_traeger_behandler();
 
@@ -8685,7 +9014,11 @@ CREATE TRIGGER trg_zz_booking_room BEFORE INSERT OR UPDATE OF room_id, owner_id,
 
 CREATE TRIGGER trg_set_business_id BEFORE INSERT ON breaks FOR EACH ROW EXECUTE FUNCTION set_business_id_default();
 
+CREATE TRIGGER businesses_ops_schutz BEFORE INSERT OR DELETE OR UPDATE ON businesses FOR EACH ROW EXECUTE FUNCTION businesses_ops_schutz();
+
 CREATE TRIGGER businesses_standort_grenze BEFORE INSERT ON businesses FOR EACH ROW EXECUTE FUNCTION businesses_standort_grenze();
+
+CREATE TRIGGER businesses_standort_saas BEFORE INSERT ON businesses FOR EACH ROW EXECUTE FUNCTION businesses_standort_saas();
 
 CREATE TRIGGER businesses_updated_at BEFORE UPDATE ON businesses FOR EACH ROW EXECUTE FUNCTION touch_updated_at();
 
@@ -8712,6 +9045,8 @@ CREATE TRIGGER trg_set_business_id BEFORE INSERT ON einheiten_korrekturen FOR EA
 CREATE TRIGGER trg_set_business_id BEFORE INSERT ON email_logs FOR EACH ROW EXECUTE FUNCTION set_business_id_default();
 
 CREATE TRIGGER physio_v1_catalog BEFORE INSERT OR DELETE OR UPDATE OR TRUNCATE ON empfaenger_zertifikate FOR EACH STATEMENT EXECUTE FUNCTION physio_v1_catalog_guard();
+
+CREATE TRIGGER employee_business_assignments_archiv_schutz BEFORE INSERT OR UPDATE OF business_id ON employee_business_assignments FOR EACH ROW EXECUTE FUNCTION archivierten_standort_schuetzen();
 
 CREATE TRIGGER trg_audit_employee_business_assignments AFTER INSERT OR DELETE OR UPDATE ON employee_business_assignments FOR EACH ROW EXECUTE FUNCTION audit_rechte_log();
 
@@ -8906,6 +9241,8 @@ CREATE TRIGGER physio_v1_no_truncate BEFORE TRUNCATE ON services FOR EACH STATEM
 CREATE TRIGGER physio_v1_source BEFORE INSERT OR DELETE OR UPDATE ON services FOR EACH ROW EXECUTE FUNCTION physio_v1_tenant_guard();
 
 CREATE TRIGGER physio_v1_source_statement BEFORE INSERT OR DELETE OR UPDATE ON services FOR EACH STATEMENT EXECUTE FUNCTION physio_v1_tenant_statement_guard();
+
+CREATE TRIGGER services_archivierten_standort_schuetzen BEFORE INSERT OR UPDATE OF business_id ON services FOR EACH ROW EXECUTE FUNCTION archivierten_standort_schuetzen();
 
 CREATE TRIGGER trg_set_business_id BEFORE INSERT ON services FOR EACH ROW EXECUTE FUNCTION set_business_id_default();
 
@@ -9179,6 +9516,8 @@ CREATE INDEX idx_breaks_user ON breaks USING btree (user_id);
 
 -- Index businesses_booking_slug_key ON public.businesses is enforced by constraint
 -- DDL: CREATE UNIQUE INDEX businesses_booking_slug_key ON businesses USING btree (booking_slug);
+
+CREATE UNIQUE INDEX businesses_ops_freigabe_id_uidx ON businesses USING btree (ops_freigabe_id) WHERE ops_freigabe_id IS NOT NULL;
 
 -- Index businesses_pkey ON public.businesses is enforced by constraint
 -- DDL: CREATE UNIQUE INDEX businesses_pkey ON businesses USING btree (id);
@@ -9627,6 +9966,9 @@ CREATE INDEX idx_praxis_formulare_owner ON praxis_formulare USING btree (owner_i
 -- Index praxis_ueberschreibung_pkey ON public.praxis_ueberschreibung is enforced by constraint
 -- DDL: CREATE UNIQUE INDEX praxis_ueberschreibung_pkey ON praxis_ueberschreibung USING btree (owner_id);
 
+-- Index praxura_betrieb_pkey ON public.praxura_betrieb is enforced by constraint
+-- DDL: CREATE UNIQUE INDEX praxura_betrieb_pkey ON praxura_betrieb USING btree (betrieb);
+
 -- Index praxura_migrations_pkey ON public.praxura_migrations is enforced by constraint
 -- DDL: CREATE UNIQUE INDEX praxura_migrations_pkey ON praxura_migrations USING btree (version);
 
@@ -9762,6 +10104,9 @@ CREATE INDEX idx_services_user ON services USING btree (user_id);
 
 -- Index spatial_ref_sys_pkey ON public.spatial_ref_sys is enforced by constraint
 -- DDL: CREATE UNIQUE INDEX spatial_ref_sys_pkey ON spatial_ref_sys USING btree (srid);
+
+-- Index standort_ops_konfiguration_pkey ON public.standort_ops_konfiguration is enforced by constraint
+-- DDL: CREATE UNIQUE INDEX standort_ops_konfiguration_pkey ON standort_ops_konfiguration USING btree (id);
 
 CREATE INDEX idx_terapeut_zertifikat_business ON terapeut_zertifikat USING btree (business_id);
 
@@ -10243,6 +10588,8 @@ CREATE INDEX idx_zuzahlung_korrekturen_verordnung ON zuzahlung_korrekturen USING
 -- ACL: type=FUNCTION schema=public object=anamnese_versionieren() column=- grantee=service_role privilege=EXECUTE grantor=postgres grantable=NO
 -- ACL: type=FUNCTION schema=public object=approve_booking_request_atomic(p_request_id uuid, p_owner_id uu column=- grantee=postgres privilege=EXECUTE grantor=postgres grantable=NO
 -- ACL: type=FUNCTION schema=public object=approve_booking_request_atomic(p_request_id uuid, p_owner_id uu column=- grantee=service_role privilege=EXECUTE grantor=postgres grantable=NO
+-- ACL: type=FUNCTION schema=public object=archivierten_standort_schuetzen() column=- grantee=postgres privilege=EXECUTE grantor=postgres grantable=NO
+-- ACL: type=FUNCTION schema=public object=archivierten_standort_schuetzen() column=- grantee=service_role privilege=EXECUTE grantor=postgres grantable=NO
 -- ACL: type=FUNCTION schema=public object=artefakt_owner_freeze(p_owner uuid) column=- grantee=postgres privilege=EXECUTE grantor=postgres grantable=NO
 -- ACL: type=FUNCTION schema=public object=artefakt_owner_freeze(p_owner uuid) column=- grantee=service_role privilege=EXECUTE grantor=postgres grantable=NO
 -- ACL: type=FUNCTION schema=public object=artefakt_owner_unfreeze(p_owner uuid) column=- grantee=postgres privilege=EXECUTE grantor=postgres grantable=NO
@@ -10377,12 +10724,18 @@ CREATE INDEX idx_zuzahlung_korrekturen_verordnung ON zuzahlung_korrekturen USING
 -- ACL: type=FUNCTION schema=public object=box3dtobox(box3d) column=- grantee=PUBLIC privilege=EXECUTE grantor=supabase_admin grantable=NO
 -- ACL: type=FUNCTION schema=public object=box3dtobox(box3d) column=- grantee=service_role privilege=EXECUTE grantor=supabase_admin grantable=NO
 -- ACL: type=FUNCTION schema=public object=box3dtobox(box3d) column=- grantee=supabase_admin privilege=EXECUTE grantor=supabase_admin grantable=NO
+-- ACL: type=FUNCTION schema=public object=buchungsanfrage_mit_patient(p_anfrage jsonb, p_patient jsonb) column=- grantee=postgres privilege=EXECUTE grantor=postgres grantable=NO
+-- ACL: type=FUNCTION schema=public object=buchungsanfrage_mit_patient(p_anfrage jsonb, p_patient jsonb) column=- grantee=service_role privilege=EXECUTE grantor=postgres grantable=NO
 -- ACL: type=FUNCTION schema=public object=business_lookup_for_inbound(p_whatsapp_phone_number_id text) column=- grantee=postgres privilege=EXECUTE grantor=postgres grantable=NO
 -- ACL: type=FUNCTION schema=public object=business_lookup_for_inbound(p_whatsapp_phone_number_id text) column=- grantee=service_role privilege=EXECUTE grantor=postgres grantable=NO
 -- ACL: type=FUNCTION schema=public object=business_lookup_for_twilio(p_to_number text) column=- grantee=postgres privilege=EXECUTE grantor=postgres grantable=NO
 -- ACL: type=FUNCTION schema=public object=business_lookup_for_twilio(p_to_number text) column=- grantee=service_role privilege=EXECUTE grantor=postgres grantable=NO
+-- ACL: type=FUNCTION schema=public object=businesses_ops_schutz() column=- grantee=postgres privilege=EXECUTE grantor=postgres grantable=NO
+-- ACL: type=FUNCTION schema=public object=businesses_ops_schutz() column=- grantee=service_role privilege=EXECUTE grantor=postgres grantable=NO
 -- ACL: type=FUNCTION schema=public object=businesses_standort_grenze() column=- grantee=postgres privilege=EXECUTE grantor=postgres grantable=NO
 -- ACL: type=FUNCTION schema=public object=businesses_standort_grenze() column=- grantee=service_role privilege=EXECUTE grantor=postgres grantable=NO
+-- ACL: type=FUNCTION schema=public object=businesses_standort_saas() column=- grantee=postgres privilege=EXECUTE grantor=postgres grantable=NO
+-- ACL: type=FUNCTION schema=public object=businesses_standort_saas() column=- grantee=service_role privilege=EXECUTE grantor=postgres grantable=NO
 -- ACL: type=FUNCTION schema=public object=bytea(geography) column=- grantee=anon privilege=EXECUTE grantor=supabase_admin grantable=NO
 -- ACL: type=FUNCTION schema=public object=bytea(geography) column=- grantee=authenticated privilege=EXECUTE grantor=supabase_admin grantable=NO
 -- ACL: type=FUNCTION schema=public object=bytea(geography) column=- grantee=postgres privilege=EXECUTE grantor=supabase_admin grantable=NO
@@ -12631,6 +12984,12 @@ CREATE INDEX idx_zuzahlung_korrekturen_verordnung ON zuzahlung_korrekturen USING
 -- ACL: type=FUNCTION schema=public object=oid_dist(oid, oid) column=- grantee=PUBLIC privilege=EXECUTE grantor=supabase_admin grantable=NO
 -- ACL: type=FUNCTION schema=public object=oid_dist(oid, oid) column=- grantee=service_role privilege=EXECUTE grantor=supabase_admin grantable=NO
 -- ACL: type=FUNCTION schema=public object=oid_dist(oid, oid) column=- grantee=supabase_admin privilege=EXECUTE grantor=supabase_admin grantable=NO
+-- ACL: type=FUNCTION schema=public object=ops_standort_anlegen(p_owner_id uuid, p_freigabe_id uuid, p_nam column=- grantee=postgres privilege=EXECUTE grantor=postgres grantable=NO
+-- ACL: type=FUNCTION schema=public object=ops_standort_anlegen(p_owner_id uuid, p_freigabe_id uuid, p_nam column=- grantee=service_role privilege=EXECUTE grantor=postgres grantable=NO
+-- ACL: type=FUNCTION schema=public object=ops_standort_praxis_pruefen(p_owner_id uuid, p_neu boolean) column=- grantee=postgres privilege=EXECUTE grantor=postgres grantable=NO
+-- ACL: type=FUNCTION schema=public object=ops_standort_praxis_pruefen(p_owner_id uuid, p_neu boolean) column=- grantee=service_role privilege=EXECUTE grantor=postgres grantable=NO
+-- ACL: type=FUNCTION schema=public object=ops_standort_status(p_owner_id uuid, p_standort_id uuid, p_arch column=- grantee=postgres privilege=EXECUTE grantor=postgres grantable=NO
+-- ACL: type=FUNCTION schema=public object=ops_standort_status(p_owner_id uuid, p_standort_id uuid, p_arch column=- grantee=service_role privilege=EXECUTE grantor=postgres grantable=NO
 -- ACL: type=FUNCTION schema=public object=overlaps_2d(box2df, box2df) column=- grantee=anon privilege=EXECUTE grantor=supabase_admin grantable=NO
 -- ACL: type=FUNCTION schema=public object=overlaps_2d(box2df, box2df) column=- grantee=authenticated privilege=EXECUTE grantor=supabase_admin grantable=NO
 -- ACL: type=FUNCTION schema=public object=overlaps_2d(box2df, box2df) column=- grantee=postgres privilege=EXECUTE grantor=supabase_admin grantable=NO
@@ -15939,6 +16298,8 @@ CREATE INDEX idx_zuzahlung_korrekturen_verordnung ON zuzahlung_korrekturen USING
 -- ACL: type=FUNCTION schema=public object=st_zmin(box3d) column=- grantee=PUBLIC privilege=EXECUTE grantor=supabase_admin grantable=NO
 -- ACL: type=FUNCTION schema=public object=st_zmin(box3d) column=- grantee=service_role privilege=EXECUTE grantor=supabase_admin grantable=NO
 -- ACL: type=FUNCTION schema=public object=st_zmin(box3d) column=- grantee=supabase_admin privilege=EXECUTE grantor=supabase_admin grantable=NO
+-- ACL: type=FUNCTION schema=public object=standort_ops_aktiv() column=- grantee=postgres privilege=EXECUTE grantor=postgres grantable=NO
+-- ACL: type=FUNCTION schema=public object=standort_ops_aktiv() column=- grantee=service_role privilege=EXECUTE grantor=postgres grantable=NO
 -- ACL: type=FUNCTION schema=public object=strict_word_similarity_commutator_op(text, text) column=- grantee=anon privilege=EXECUTE grantor=supabase_admin grantable=NO
 -- ACL: type=FUNCTION schema=public object=strict_word_similarity_commutator_op(text, text) column=- grantee=authenticated privilege=EXECUTE grantor=supabase_admin grantable=NO
 -- ACL: type=FUNCTION schema=public object=strict_word_similarity_commutator_op(text, text) column=- grantee=postgres privilege=EXECUTE grantor=supabase_admin grantable=NO
@@ -18532,6 +18893,22 @@ CREATE INDEX idx_zuzahlung_korrekturen_verordnung ON zuzahlung_korrekturen USING
 -- ACL: type=TABLE schema=public object=praxis_ueberschreibung column=- grantee=service_role privilege=TRIGGER grantor=postgres grantable=NO
 -- ACL: type=TABLE schema=public object=praxis_ueberschreibung column=- grantee=service_role privilege=TRUNCATE grantor=postgres grantable=NO
 -- ACL: type=TABLE schema=public object=praxis_ueberschreibung column=- grantee=service_role privilege=UPDATE grantor=postgres grantable=NO
+-- ACL: type=TABLE schema=public object=praxura_betrieb column=- grantee=postgres privilege=DELETE grantor=postgres grantable=NO
+-- ACL: type=TABLE schema=public object=praxura_betrieb column=- grantee=postgres privilege=INSERT grantor=postgres grantable=NO
+-- ACL: type=TABLE schema=public object=praxura_betrieb column=- grantee=postgres privilege=MAINTAIN grantor=postgres grantable=NO
+-- ACL: type=TABLE schema=public object=praxura_betrieb column=- grantee=postgres privilege=REFERENCES grantor=postgres grantable=NO
+-- ACL: type=TABLE schema=public object=praxura_betrieb column=- grantee=postgres privilege=SELECT grantor=postgres grantable=NO
+-- ACL: type=TABLE schema=public object=praxura_betrieb column=- grantee=postgres privilege=TRIGGER grantor=postgres grantable=NO
+-- ACL: type=TABLE schema=public object=praxura_betrieb column=- grantee=postgres privilege=TRUNCATE grantor=postgres grantable=NO
+-- ACL: type=TABLE schema=public object=praxura_betrieb column=- grantee=postgres privilege=UPDATE grantor=postgres grantable=NO
+-- ACL: type=TABLE schema=public object=praxura_betrieb column=- grantee=service_role privilege=DELETE grantor=postgres grantable=NO
+-- ACL: type=TABLE schema=public object=praxura_betrieb column=- grantee=service_role privilege=INSERT grantor=postgres grantable=NO
+-- ACL: type=TABLE schema=public object=praxura_betrieb column=- grantee=service_role privilege=MAINTAIN grantor=postgres grantable=NO
+-- ACL: type=TABLE schema=public object=praxura_betrieb column=- grantee=service_role privilege=REFERENCES grantor=postgres grantable=NO
+-- ACL: type=TABLE schema=public object=praxura_betrieb column=- grantee=service_role privilege=SELECT grantor=postgres grantable=NO
+-- ACL: type=TABLE schema=public object=praxura_betrieb column=- grantee=service_role privilege=TRIGGER grantor=postgres grantable=NO
+-- ACL: type=TABLE schema=public object=praxura_betrieb column=- grantee=service_role privilege=TRUNCATE grantor=postgres grantable=NO
+-- ACL: type=TABLE schema=public object=praxura_betrieb column=- grantee=service_role privilege=UPDATE grantor=postgres grantable=NO
 -- ACL: type=TABLE schema=public object=praxura_migrations column=- grantee=postgres privilege=DELETE grantor=postgres grantable=NO
 -- ACL: type=TABLE schema=public object=praxura_migrations column=- grantee=postgres privilege=INSERT grantor=postgres grantable=NO
 -- ACL: type=TABLE schema=public object=praxura_migrations column=- grantee=postgres privilege=MAINTAIN grantor=postgres grantable=NO
@@ -18918,6 +19295,15 @@ CREATE INDEX idx_zuzahlung_korrekturen_verordnung ON zuzahlung_korrekturen USING
 -- ACL: type=TABLE schema=public object=spatial_ref_sys column=- grantee=supabase_admin privilege=TRIGGER grantor=supabase_admin grantable=NO
 -- ACL: type=TABLE schema=public object=spatial_ref_sys column=- grantee=supabase_admin privilege=TRUNCATE grantor=supabase_admin grantable=NO
 -- ACL: type=TABLE schema=public object=spatial_ref_sys column=- grantee=supabase_admin privilege=UPDATE grantor=supabase_admin grantable=NO
+-- ACL: type=TABLE schema=public object=standort_ops_konfiguration column=- grantee=postgres privilege=DELETE grantor=postgres grantable=NO
+-- ACL: type=TABLE schema=public object=standort_ops_konfiguration column=- grantee=postgres privilege=INSERT grantor=postgres grantable=NO
+-- ACL: type=TABLE schema=public object=standort_ops_konfiguration column=- grantee=postgres privilege=MAINTAIN grantor=postgres grantable=NO
+-- ACL: type=TABLE schema=public object=standort_ops_konfiguration column=- grantee=postgres privilege=REFERENCES grantor=postgres grantable=NO
+-- ACL: type=TABLE schema=public object=standort_ops_konfiguration column=- grantee=postgres privilege=SELECT grantor=postgres grantable=NO
+-- ACL: type=TABLE schema=public object=standort_ops_konfiguration column=- grantee=postgres privilege=TRIGGER grantor=postgres grantable=NO
+-- ACL: type=TABLE schema=public object=standort_ops_konfiguration column=- grantee=postgres privilege=TRUNCATE grantor=postgres grantable=NO
+-- ACL: type=TABLE schema=public object=standort_ops_konfiguration column=- grantee=postgres privilege=UPDATE grantor=postgres grantable=NO
+-- ACL: type=TABLE schema=public object=standort_ops_konfiguration column=- grantee=service_role privilege=SELECT grantor=postgres grantable=NO
 -- ACL: type=TABLE schema=public object=terapeut_zertifikat column=- grantee=anon privilege=DELETE grantor=postgres grantable=NO
 -- ACL: type=TABLE schema=public object=terapeut_zertifikat column=- grantee=anon privilege=INSERT grantor=postgres grantable=NO
 -- ACL: type=TABLE schema=public object=terapeut_zertifikat column=- grantee=anon privilege=MAINTAIN grantor=postgres grantable=NO
@@ -19643,6 +20029,8 @@ CREATE INDEX idx_zuzahlung_korrekturen_verordnung ON zuzahlung_korrekturen USING
 -- ACL: type=TYPE schema=public object=_praxis_mailversand column=- grantee=PUBLIC privilege=USAGE grantor=postgres grantable=NO
 -- ACL: type=TYPE schema=public object=_praxis_ueberschreibung column=- grantee=postgres privilege=USAGE grantor=postgres grantable=NO
 -- ACL: type=TYPE schema=public object=_praxis_ueberschreibung column=- grantee=PUBLIC privilege=USAGE grantor=postgres grantable=NO
+-- ACL: type=TYPE schema=public object=_praxura_betrieb column=- grantee=postgres privilege=USAGE grantor=postgres grantable=NO
+-- ACL: type=TYPE schema=public object=_praxura_betrieb column=- grantee=PUBLIC privilege=USAGE grantor=postgres grantable=NO
 -- ACL: type=TYPE schema=public object=_praxura_migrations column=- grantee=postgres privilege=USAGE grantor=postgres grantable=NO
 -- ACL: type=TYPE schema=public object=_praxura_migrations column=- grantee=PUBLIC privilege=USAGE grantor=postgres grantable=NO
 -- ACL: type=TYPE schema=public object=_praxura_setup column=- grantee=postgres privilege=USAGE grantor=postgres grantable=NO
@@ -19675,6 +20063,8 @@ CREATE INDEX idx_zuzahlung_korrekturen_verordnung ON zuzahlung_korrekturen USING
 -- ACL: type=TYPE schema=public object=_spatial_ref_sys column=- grantee=supabase_admin privilege=USAGE grantor=supabase_admin grantable=NO
 -- ACL: type=TYPE schema=public object=_spheroid column=- grantee=PUBLIC privilege=USAGE grantor=supabase_admin grantable=NO
 -- ACL: type=TYPE schema=public object=_spheroid column=- grantee=supabase_admin privilege=USAGE grantor=supabase_admin grantable=NO
+-- ACL: type=TYPE schema=public object=_standort_ops_konfiguration column=- grantee=postgres privilege=USAGE grantor=postgres grantable=NO
+-- ACL: type=TYPE schema=public object=_standort_ops_konfiguration column=- grantee=PUBLIC privilege=USAGE grantor=postgres grantable=NO
 -- ACL: type=TYPE schema=public object=_terapeut_zertifikat column=- grantee=postgres privilege=USAGE grantor=postgres grantable=NO
 -- ACL: type=TYPE schema=public object=_terapeut_zertifikat column=- grantee=PUBLIC privilege=USAGE grantor=postgres grantable=NO
 -- ACL: type=TYPE schema=public object=_termin_mitteilungen column=- grantee=postgres privilege=USAGE grantor=postgres grantable=NO
@@ -19911,6 +20301,8 @@ CREATE INDEX idx_zuzahlung_korrekturen_verordnung ON zuzahlung_korrekturen USING
 -- ACL: type=TYPE schema=public object=praxis_mailversand column=- grantee=PUBLIC privilege=USAGE grantor=postgres grantable=NO
 -- ACL: type=TYPE schema=public object=praxis_ueberschreibung column=- grantee=postgres privilege=USAGE grantor=postgres grantable=NO
 -- ACL: type=TYPE schema=public object=praxis_ueberschreibung column=- grantee=PUBLIC privilege=USAGE grantor=postgres grantable=NO
+-- ACL: type=TYPE schema=public object=praxura_betrieb column=- grantee=postgres privilege=USAGE grantor=postgres grantable=NO
+-- ACL: type=TYPE schema=public object=praxura_betrieb column=- grantee=PUBLIC privilege=USAGE grantor=postgres grantable=NO
 -- ACL: type=TYPE schema=public object=praxura_migrations column=- grantee=postgres privilege=USAGE grantor=postgres grantable=NO
 -- ACL: type=TYPE schema=public object=praxura_migrations column=- grantee=PUBLIC privilege=USAGE grantor=postgres grantable=NO
 -- ACL: type=TYPE schema=public object=praxura_setup column=- grantee=postgres privilege=USAGE grantor=postgres grantable=NO
@@ -19943,6 +20335,8 @@ CREATE INDEX idx_zuzahlung_korrekturen_verordnung ON zuzahlung_korrekturen USING
 -- ACL: type=TYPE schema=public object=spatial_ref_sys column=- grantee=supabase_admin privilege=USAGE grantor=supabase_admin grantable=NO
 -- ACL: type=TYPE schema=public object=spheroid column=- grantee=PUBLIC privilege=USAGE grantor=supabase_admin grantable=NO
 -- ACL: type=TYPE schema=public object=spheroid column=- grantee=supabase_admin privilege=USAGE grantor=supabase_admin grantable=NO
+-- ACL: type=TYPE schema=public object=standort_ops_konfiguration column=- grantee=postgres privilege=USAGE grantor=postgres grantable=NO
+-- ACL: type=TYPE schema=public object=standort_ops_konfiguration column=- grantee=PUBLIC privilege=USAGE grantor=postgres grantable=NO
 -- ACL: type=TYPE schema=public object=terapeut_zertifikat column=- grantee=postgres privilege=USAGE grantor=postgres grantable=NO
 -- ACL: type=TYPE schema=public object=terapeut_zertifikat column=- grantee=PUBLIC privilege=USAGE grantor=postgres grantable=NO
 -- ACL: type=TYPE schema=public object=termin_mitteilungen column=- grantee=postgres privilege=USAGE grantor=postgres grantable=NO

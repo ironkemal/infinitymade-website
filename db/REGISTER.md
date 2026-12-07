@@ -1358,6 +1358,25 @@ Heilmittel-Richtlinie …).
   - Die Aenderungshistorie steht **nicht** hier, sondern in `data_access_log` (vorher/nachher/Grund; 12 Monate, die Praxis sieht sie in ihrer Auskunft).
   - Eine serverseitige Standort-Sperre in der DB gibt es dafuer noch nicht (offen, braucht Entscheidung `onprem`: die Box hat ohne Lizenz keine Grenze).
 
+### `standort_ops_konfiguration`
+
+- **Warum:** Geschuetzter Installationsschalter fuer die einzelne Standortfreigabe im SaaS (Live-Kommentar der Tabelle). Eine Zeile `id = true`, Spalte `aktiv` (heute `false`). Ist er an, duerfen Clients nur den ersten Standort anlegen; weitere Standorte kommen nur ueber `ops_standort_anlegen` (Betreiber-Freigabe).
+- **Seit:** 07.12.2026 · `0153_standort_ops_freigabe` (nur live im Ledger `20261207195613`, die Datei liegt zum Zeitpunkt dieses Eintrags noch nicht auf `origin/main`)
+- **Status:** angelegt, **inaktiv** (`aktiv = false`)
+- **Wer:** `standort_ops_aktiv()` liest sie (Trigger `businesses_ops_schutz`, `archivierten_standort_schuetzen`). Gebaut von der Sitzung `behandler-lizenz-paket-plan`.
+- **Achtung:** Dieser Eintrag wurde stellvertretend aus dem Live-Katalog geschrieben, damit das Register-Gate beim Dump-Refresh von 0154/0155 nicht blockiert. Die Sitzung `behandler-lizenz-paket-plan` ergaenzt Warum/Wer/Achtung, sobald sie ihre Migration committet. Nichts daran aendert ihr Verhalten.
+
+### `praxura_betrieb`
+
+- **Warum:** Marker „dies ist das SaaS“. Die Datenbank kann SaaS und Box ohne Lizenz sonst nicht unterscheiden (Box-Inhaber ist fest `professional/active`). Ohne Marker wuerde eine Standort-Sperre entweder die Box treffen oder nie das SaaS (Antwort `onprem` 07.12.2026).
+- **Seit:** 07.12.2026 · `0154_standort_grenze_saas` + `0155_standort_saas_nur_clients` (Ledger `20261207195817` als `0153_standort_grenze_saas` gefuehrt, wegen Nummernkollision mit `0153_standort_ops_freigabe` auf 0154 umbenannt; 0155 Management-API, Melih-GO)
+- **Status:** aktiv (SaaS: eine Zeile `saas`, einmal von Hand gesetzt); in der Box leer und das ist Absicht
+- **Wer:** nur der Trigger `businesses_standort_saas` (SECURITY DEFINER, wirkt nur fuer Client-Rollen authenticated/anon; service_role und `ops_standort_anlegen` bleiben frei) liest sie; nichts schreibt sie ausser dem einmaligen manuellen Insert. Kein Frontend, kein Backend-Code.
+- **Achtung:**
+  - ★ **Nie in ein Box-Paket, einen Seed oder einen SaaS→Box-Umzug kopieren.** Mit der Zeile sperrt die Box den zweiten Standort.
+  - Der Trigger sperrt ab dem zweiten Standort mit `STANDORT_PLAN`, ausser Plan `enterprise` (trial/active/past_due) oder `praxis_ueberschreibung.mehrere_standorte`. Gleiche Regel wie `api-backend/lib/entitlements.js`. Der erste Standort ist immer frei, Bestand bleibt unberuehrt.
+  - RLS an, keine Policy, nur `service_role`.
+
 ### `praxura_setup`
 
 - **Warum:** Der Einrichtungsassistent der Kundenbox (On-Premise Faz 2.2) braucht eine

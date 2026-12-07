@@ -414323,8 +414323,8 @@
    "kind": "function",
    "lang": "js",
    "file": "tools/check-security-definer-grants.mjs",
-   "start": 207,
-   "end": 270,
+   "start": 208,
+   "end": 271,
    "lines": 64,
    "spiegelHinweis": null,
    "tables": [],
@@ -414348,8 +414348,8 @@
    "kind": "function",
    "lang": "js",
    "file": "tools/check-security-definer-grants.mjs",
-   "start": 280,
-   "end": 358,
+   "start": 281,
+   "end": 359,
    "lines": 79,
    "spiegelHinweis": null,
    "tables": [],
@@ -414379,8 +414379,8 @@
    "kind": "function",
    "lang": "js",
    "file": "tools/check-security-definer-grants.mjs",
-   "start": 361,
-   "end": 367,
+   "start": 362,
+   "end": 368,
    "lines": 7,
    "spiegelHinweis": null,
    "tables": [],
@@ -414402,8 +414402,8 @@
    "kind": "function",
    "lang": "js",
    "file": "tools/check-security-definer-grants.mjs",
-   "start": 377,
-   "end": 400,
+   "start": 378,
+   "end": 401,
    "lines": 24,
    "spiegelHinweis": null,
    "tables": [],
@@ -427639,8 +427639,8 @@
    "lang": "js",
    "file": "tools/plan-matrix.mjs",
    "start": 13,
-   "end": 30,
-   "lines": 18,
+   "end": 31,
+   "lines": 19,
    "spiegelHinweis": null,
    "tables": [],
    "rpcs": [],
@@ -449620,7 +449620,7 @@
     "module/patient-dokumente.js:81",
     "tools/check-anon-grants.mjs:29",
     "tools/check-secrets.mjs:257",
-    "tools/check-security-definer-grants.mjs:280"
+    "tools/check-security-definer-grants.mjs:281"
    ],
    "aynalar": []
   },
@@ -451778,7 +451778,7 @@
    "name": "pruefeDateien",
    "orte": [
     "tools/check-anon-grants.mjs:90",
-    "tools/check-security-definer-grants.mjs:377"
+    "tools/check-security-definer-grants.mjs:378"
    ],
    "aynalar": []
   },
@@ -452220,7 +452220,7 @@
    "name": "standardLeseFn",
    "orte": [
     "tools/check-anon-grants.mjs:78",
-    "tools/check-security-definer-grants.mjs:361"
+    "tools/check-security-definer-grants.mjs:362"
    ],
    "aynalar": []
   },

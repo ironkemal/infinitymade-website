@@ -47,6 +47,7 @@ export const PROTECTED = [
   'profiles_behandler_grenze',
   'bookings_traeger_behandler',
   'businesses_standort_grenze',
+  'businesses_standort_saas',
   'podologie_behandlungen_behandler',
   'physio_befunde_behandler',
   // 0059: Owner-Papierprüfvermerke mit serverseitigem Mandantenargument; nur service_role.
