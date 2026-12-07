@@ -14,7 +14,7 @@ const fakeAuth = (/** @type {any} */ req, /** @type {any} */ res, /** @type {any
 };
 
 /** Minimaler Supabase-Ersatz: Kette bis zum await, Zaehler je Tabelle/Filter. */
-function fakeSupabase({ owner = { id: 'o1', plan: 'professional', plan_status: 'active' }, counts = { mit: 3, beh: 4, std: 1 }, fehler = false } = {}) {
+function fakeSupabase({ owner = { id: 'o1', plan: 'professional', plan_status: 'active' }, counts = { mit: 3, beh: 4, std: 1, archiviert: 0 }, fehler = false, ohneArchivspalte = false } = {}) {
   const baue = (/** @type {string} */ tabelle) => {
     const st = { tabelle, filter: [] };
     /** @type {any} */
@@ -22,12 +22,15 @@ function fakeSupabase({ owner = { id: 'o1', plan: 'professional', plan_status: '
       select: () => q,
       eq: (/** @type {string} */ k, /** @type {any} */ v) => { st.filter.push(`${k}=${v}`); return q; },
       not: () => q,
+      is: (/** @type {string} */ k, /** @type {any} */ v) => { st.filter.push(`${k}=${v}`); return q; },
       or: () => { st.filter.push('or'); return q; },
       maybeSingle: async () => ({ data: owner, error: null }),
       then: (/** @type {any} */ ok) => {
         const f = st.filter.join(',');
-        const count = tabelle === 'businesses' ? counts.std : f.includes('ist_behandler=true') ? counts.beh : counts.mit;
-        return Promise.resolve({ count, error: fehler ? { message: 'x' } : null }).then(ok);
+        const archivfilter = f.includes('archiviert_am=null');
+        const count = tabelle === 'businesses' ? counts.std - (archivfilter ? counts.archiviert : 0) : f.includes('ist_behandler=true') ? counts.beh : counts.mit;
+        const error = archivfilter && ohneArchivspalte ? { code: '42703' } : fehler ? { message: 'x' } : null;
+        return Promise.resolve({ count, error }).then(ok);
       },
     };
     return q;
@@ -69,6 +72,17 @@ test('Box ohne Lizenz: unbegrenzt, Modus ohne_lizenz', async () => {
     assert.equal(j.max_mitarbeiter, null);
     assert.equal(j.mehrere_standorte, true);
   });
+});
+
+test('SaaS zählt aktive Standorte und bleibt vor der Archivmigration erreichbar', async () => {
+  for (const [ohneArchivspalte, standorte] of [[false, 2], [true, 3]]) {
+    const sb = fakeSupabase({ ohneArchivspalte: Boolean(ohneArchivspalte), counts: { mit: 3, beh: 4, std: 3, archiviert: 1 } });
+    await mitServer(createEntitlementsRouter({ supabase: sb, auth: fakeAuth, kutu: () => false }), async (b) => {
+      const r = await fetch(`${b}/entitlements`, { headers: { 'x-user': '1' } });
+      assert.equal(r.status, 200);
+      assert.equal((await r.json()).nutzung.standorte, standorte);
+    });
+  }
 });
 
 test('Box mit Lizenz: Paket und max_behandler aus der Lizenz', async () => {

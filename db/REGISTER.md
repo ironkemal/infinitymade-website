@@ -1372,9 +1372,15 @@ Heilmittel-Richtlinie …).
 - **Wer:** schreibt `api-backend/routes/cockpit-praxen.js` (`PUT /api/cockpit/praxen/:ownerId/ausnahme`, nur Rolle `founder`, mit Pflichtgrund, vorher Eintrag in `data_access_log`, Ressource `betreiber_ausnahme`). Liest `api-backend/lib/praxis-ueberschreibung.js` (`ladeUeberschreibung`) fuer `entitlementsFuer` (`GET /api/entitlements`, Mitarbeiter anlegen/reaktivieren in `mitarbeiter-zugang.js`). Alles ueber `service_role`.
 - **Achtung:**
   - RLS an, **keine Policy**, alle Rechte fuer `anon`/`authenticated` entzogen (live geprueft). Kein Client-Zugriff, kein Frontend-Lesen.
-  - `max_mitarbeiter` NULL = keine Ueberschreibung; `mitarbeiter_unbegrenzt = true` hebt die Grenze auf; `mehrere_standorte = true` gibt Standorte frei, auch wenn der Plan es nicht tut. Fehlt die Tabelle oder die Zeile, gilt der Plan (fail-soft beim Lesen, 503 beim Schreiben).
+  - `max_mitarbeiter` NULL = keine Ueberschreibung; `mitarbeiter_unbegrenzt = true` hebt die Grenze auf. `mehrere_standorte = true` erlaubt Ops die Zusatzanlage unabhängig vom Tarif. Fehlt die Tabelle oder die Zeile, gilt der Plan (fail-soft beim Lesen, 503 beim Schreiben).
   - Die Aenderungshistorie steht **nicht** hier, sondern in `data_access_log` (vorher/nachher/Grund; 12 Monate, die Praxis sieht sie in ihrer Auskunft).
-  - Eine serverseitige Standort-Sperre in der DB gibt es dafuer noch nicht (offen, braucht Entscheidung `onprem`: die Box hat ohne Lizenz keine Grenze).
+
+### `standort_ops_konfiguration`
+
+- **Warum:** Schaltet die Ops-Einzelfreigabe und den Schreibschutz von SaaS-Standorten installationsweit ein. Enthält höchstens eine Zeile ohne Personenbezug.
+- **Seit:** `0153_standort_ops_freigabe`, am 07.12.2026 in SaaS angewandt (Ledger `20261207195613`). Der Schalter war beim Schemaexport inaktiv.
+- **Wer:** Die Migration initialisiert `aktiv = false`. Der Datenbankbetreiber kann SaaS nach Freigabe aktivieren. `standort_ops_aktiv()` liest den Wert für Ops und Datenbanktrigger.
+- **Schutz:** RLS ohne Client-Policies. `service_role` kann den Status lesen. Sobald SaaS aktiv ist, legt Ops jeden Zusatzstandort einzeln an. Boxen behalten ihren bestehenden Lizenzpfad.
 
 ### `standort_ops_konfiguration`
 

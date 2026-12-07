@@ -1,4 +1,4 @@
-// Praxen-Ansicht im Ops-Dashboard: überall eingehängt, nur lesend, nie Rohwerte rendern.
+// Praxen-Ansicht im Ops-Dashboard: Einbindung, berechtigte Schreibaktionen, geschützte Rohwerte.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -17,20 +17,22 @@ test('praxen ist in Rollen, Titeln, Gruppe, Modulliste, Navigation und View eing
   for (const sprache of ['Praxen', 'Pratikler', 'Practices']) assert.ok(lies('ops/i18n-ext.js').includes(`'nav.praxen': '${sprache}'`));
 });
 
-test('praxen.js schreibt nur über /plan und nur als founder', () => {
+test('praxen.js schreibt über Paket-, Ausnahme- und Standortendpunkte als founder', () => {
   assert.doesNotMatch(praxen, /method:\s*['"](PATCH|DELETE)/);
-  assert.equal((praxen.match(/method:\s*'POST'/g) || []).length, 1);
+  assert.equal((praxen.match(/method:\s*'POST'/g) || []).length, 2);
   assert.equal((praxen.match(/method:\s*'PUT'/g) || []).length, 1);
   assert.match(praxen, /\/ausnahme`, \{ method: 'PUT'/);
   assert.match(praxen, /\/plan`, \{ method: 'POST'/);
+  assert.match(praxen, /\/standorte\$\{pfad\}`, \{ method: 'POST'/);
+  assert.match(praxen, /standortverwaltung === true && myRole\(\) === 'founder'/);
   assert.match(praxen, /myRole\(\) === 'founder'/);
   assert.match(praxen, /myRole\(\) !== 'founder'\) return/);
   assert.match(praxen, /\/api\/cockpit\/praxen/);
 });
 
-test('Cache-Version: app.js importiert i18n-ext und praxen mit gleicher, neuer Version', () => {
+test('Cache-Version: app.js lädt die aktualisierte Praxisansicht', () => {
   assert.match(app, /i18n-ext\.js\?v=20261207b/);
-  assert.match(app, /praxen\.js\?v=20261207d/);
+  assert.match(app, /praxen\.js\?v=20261207e/);
 });
 
 test('admin: praxis_detail nur lesend, protokolliert zuerst, ohne Rohwerte sensibler Spalten', () => {

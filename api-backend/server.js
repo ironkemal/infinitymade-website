@@ -1112,12 +1112,12 @@ app.post('/api/booking/create', publicBookingLimiter, async (req, res) => {
     // businessId verilmiş ve gerçekten bu owner'a aitse onu kullan, aksi halde trigger fallback
     let resolvedBusinessId = null;
     if (businessId) {
-      const { data: biz } = await supabase
-        .from('businesses')
-        .select('id')
-        .eq('id', businessId)
-        .eq('owner_id', owner_id)
-        .maybeSingle();
+      const standort = (spalten) => supabase.from('businesses').select(spalten)
+        .eq('id', businessId).eq('owner_id', owner_id).maybeSingle();
+      const mitArchiv = await standort('id,archiviert_am');
+      const { data: biz, error: standortFehler } = mitArchiv.error?.code === '42703' ? await standort('id') : mitArchiv;
+      if (standortFehler) throw standortFehler;
+      if (biz?.archiviert_am) return res.status(409).json({ error: 'Dieser Standort ist nicht mehr verfügbar.' });
       if (biz) resolvedBusinessId = biz.id;
     }
 
@@ -1172,6 +1172,7 @@ app.post('/api/booking/create', publicBookingLimiter, async (req, res) => {
           .single();
         
         if (parentErr) {
+          if (parentErr.message === 'STANDORT_ARCHIVIERT') return res.status(409).json({ error: 'Dieser Standort ist nicht mehr verfügbar.' });
           const roomError = raumBuchungsFehler(parentErr);
           if (roomError) return res.status(409).json({ error: roomError });
           throw parentErr;
@@ -1201,7 +1202,9 @@ app.post('/api/booking/create', publicBookingLimiter, async (req, res) => {
     const { data: booking, error: dbErr } = await supabase.from('bookings').insert(insertPayload).select().single();
 
     if (dbErr) {
-      if (raumBuchungsFehler(dbErr)) return res.status(409).json({ error: raumBuchungsFehler(dbErr) });
+      if (dbErr.message === 'STANDORT_ARCHIVIERT') return res.status(409).json({ error: 'Dieser Standort ist nicht mehr verfügbar.' });
+      const roomError = raumBuchungsFehler(dbErr);
+      if (roomError) return res.status(409).json({ error: roomError });
       if (dbErr.code === '23P01') {
         return res.status(409).json({ error: 'Dieser Termin wurde gerade von jemand anderem gebucht. Bitte wählen Sie einen anderen Slot.' });
       }
@@ -3977,13 +3980,11 @@ app.get('/api/services/public', async (req, res) => {
       .rpc('services_oeffentlich_buchbar', { p_konto: owner_id });
     if (buchbarFehler) throw buchbarFehler;
     if (buchbar !== true) return res.json({ services: [] });
-    const { data, error } = await supabase
-      .from('services')
+    const leistungen = (spalten) => supabase.from('services').select(spalten)
       // Preis faellt hier bewusst weg: einziger Konsument ist die oeffentliche
     // Terminanfrage (booking-request.js), und dort wird seit 31.08.2026 weder Preis
     // noch Behandlungsdauer angezeigt. duration bleibt — sie steuert die Slot-Abfrage.
     // gkv_position_nr/kostentraeger_typ: nur für den Filter „Patient wählt keine GKV-Position" (podoloji 09.10.2026).
-    .select('id, name:title, description, duration:duration_minutes, gkv_position_nr, kostentraeger_typ')
       .eq('owner_id', owner_id)
       // Interne Einträge (Kalender-Blocker "Fortbildung"/"Privat"/"Pause", code
       // BLOCK_*) sind keine buchbaren Leistungen — QA 26.09.2026 fand sie in der
@@ -3991,8 +3992,14 @@ app.get('/api/services/public', async (req, res) => {
       // (Spalte hat nur einen DEFAULT, kein NOT NULL) nicht verschwindet.
       .not('is_internal', 'is', true)
       .order('title');
+    const spalten = 'id, name:title, description, duration:duration_minutes, gkv_position_nr, kostentraeger_typ';
+    const mitStandort = await leistungen(`${spalten},standort:businesses!services_business_id_fkey(archiviert_am)`);
+    const { data, error } = mitStandort.error?.code === '42703' ? await leistungen(spalten) : mitStandort;
     if (error) throw error;
-    return res.json({ services: data || [] });
+    const services = (data || [])
+      .filter(({ standort }) => !standort?.archiviert_am)
+      .map(({ standort, ...leistung }) => leistung);
+    return res.json({ services });
   } catch (e) {
     console.error('[services/public]', e.message);
     return res.status(500).json({ error: 'Failed to load services' });
@@ -4211,7 +4218,31 @@ app.post('/api/booking-request/create', bookingRequestLimiter, async (req, res) 
       if (!eRes.ok) return res.status(eRes.status).json({ error: eRes.error });
     }
 
+    const anfrageDaten = {
+      owner_id, employee_id: employee_id || null,
+      service_id: service_id || null, payment_type,
+      preferred_date: ausWidget ? null : (preferred_date || null),
+      preferred_time: ausWidget ? null : (preferred_time || null),
+      session_count: session_count || 1,
+      krankenkasse: krankenkasse || null, arzt_name: arzt_name || null,
+      verordnung_datum: verordnung_datum || null, icd10_diagnose: icd10_diagnose || null,
+      diagnosegruppe: diagnosegruppe || null,
+      behandlungsart: behandlungsart || null, verordnung_sitzungen: verordnung_sitzungen || null,
+      frequenz: frequenz || null,
+      verordnung_typ: verordnung_typ === 'Erstverordnung' ? 'erst' : verordnung_typ === 'Folgeverordnung' ? 'folge' : null,
+      doppelbehandlung: doppelbehandlung || false,
+      pkv_versicherung: pkv_versicherung || null,
+      arzt_ueberweisung: arzt_ueberweisung || false,
+      arzt_ueberweisung_name: arzt_ueberweisung_name || null,
+      bg_aktenzeichen: bg_aktenzeichen || null, bg_name: bg_name || null,
+      unfalldatum: unfalldatum || null, durchgangsarzt: durchgangsarzt || null,
+      notizen: notizText,
+      // dsgvo_consent/consent_at nicht mehr setzen (Default false/null) — sonst wäre eine
+      // nie eingeholte Einwilligung dokumentiert (legal-de 09.10.2026). Altzeilen bleiben.
+    };
+
     let resolvedPatientId = patient_id || null;
+    let request;
     if (resolvedPatientId) {
       const pRes = await validatePatient(supabase, resolvedPatientId, owner_id);
       if (!pRes.ok) return res.status(pRes.status).json({ error: pRes.error });
@@ -4221,50 +4252,59 @@ app.post('/api/booking-request/create', bookingRequestLimiter, async (req, res) 
       const vornameMuster = patientenNameMuster(vorname);
       const nachnameMuster = patientenNameMuster(nachname);
       if (!vornameMuster || !nachnameMuster) return res.status(400).json({ error: 'Ungültiger Patientenname' });
-      const { data: newPat, error: patErr } = await supabase
-        .from('patients')
-        .insert({ owner_id, vorname: vorname.trim(), nachname: nachname.trim(), geburtsdatum, email: patEmail || null, telefon: telefon || null })
-        .select('id').single();
-      if (patErr) {
-        if (patErr.code === '23505') {
-          const { data: existing, error: lookupError } = await supabase.from('patients')
-            .select('id').eq('owner_id', owner_id).ilike('nachname', nachnameMuster)
-            .ilike('vorname', vornameMuster).eq('geburtsdatum', geburtsdatum).limit(2);
-          if (lookupError) throw lookupError;
-          if (existing?.length !== 1) return res.status(409).json({ error: 'Patientenzuordnung nicht eindeutig. Bitte kontaktieren Sie die Praxis.' });
-          resolvedPatientId = existing[0].id;
-        } else throw patErr;
+      const patientDaten = { vorname: vorname.trim(), nachname: nachname.trim(), geburtsdatum, email: patEmail || null, telefon: telefon || null };
+      const gespeichert = await supabase.rpc('buchungsanfrage_mit_patient', { p_anfrage: anfrageDaten, p_patient: patientDaten });
+      if (!gespeichert.error) {
+        if (!gespeichert.data?.id || !gespeichert.data.patient_id) throw new Error('Buchungsanfrage ohne Rückgabedaten');
+        request = gespeichert.data;
+        resolvedPatientId = request.patient_id;
+      } else if (gespeichert.error.message === 'STANDORT_ARCHIVIERT') {
+        return res.status(409).json({ error: 'Dieser Standort ist nicht mehr verfügbar.' });
+      } else if (gespeichert.error.message === 'ANFRAGE_PATIENT_NICHT_EINDEUTIG') {
+        return res.status(409).json({ error: 'Patientenzuordnung nicht eindeutig. Bitte kontaktieren Sie die Praxis.' });
       } else {
-        resolvedPatientId = newPat.id;
+        if (gespeichert.error.code !== 'PGRST202') throw gespeichert.error;
+        // Nur vor der Migration gilt der Altpfad. Ein alter PostgREST-Cache
+        // bei schon migrierter DB darf die atomare Speicherung nicht umgehen.
+        const { error: schemaFehler } = await supabase.from('businesses')
+          .select('archiviert_am').eq('owner_id', owner_id).limit(1);
+        if (schemaFehler?.code !== '42703') {
+          return res.status(503).json({ error: 'Terminanfragen sind kurzzeitig nicht verfügbar. Bitte versuchen Sie es erneut.' });
+        }
+        const { data: newPat, error: patErr } = await supabase
+          .from('patients')
+          .insert({ owner_id, ...patientDaten })
+          .select('id').single();
+        if (patErr) {
+          if (patErr.code === '23505') {
+            const { data: existing, error: lookupError } = await supabase.from('patients')
+              .select('id').eq('owner_id', owner_id).ilike('nachname', nachnameMuster)
+              .ilike('vorname', vornameMuster).eq('geburtsdatum', geburtsdatum).limit(2);
+            if (lookupError) throw lookupError;
+            if (existing?.length !== 1) return res.status(409).json({ error: 'Patientenzuordnung nicht eindeutig. Bitte kontaktieren Sie die Praxis.' });
+            resolvedPatientId = existing[0].id;
+          } else throw patErr;
+        } else {
+          resolvedPatientId = newPat.id;
+        }
       }
     }
 
-    const { data: request, error: reqErr } = await supabase
-      .from('booking_requests')
-      .insert({
-        owner_id, patient_id: resolvedPatientId, employee_id: employee_id || null,
-        service_id: service_id || null, payment_type,
-        preferred_date: ausWidget ? null : (preferred_date || null),
-        preferred_time: ausWidget ? null : (preferred_time || null),
-        session_count: session_count || 1,
-        krankenkasse: krankenkasse || null, arzt_name: arzt_name || null,
-        verordnung_datum: verordnung_datum || null, icd10_diagnose: icd10_diagnose || null,
-        diagnosegruppe: diagnosegruppe || null,
-        behandlungsart: behandlungsart || null, verordnung_sitzungen: verordnung_sitzungen || null,
-        frequenz: frequenz || null,
-        verordnung_typ: verordnung_typ === 'Erstverordnung' ? 'erst' : verordnung_typ === 'Folgeverordnung' ? 'folge' : null,
-        doppelbehandlung: doppelbehandlung || false,
-        pkv_versicherung: pkv_versicherung || null,
-        arzt_ueberweisung: arzt_ueberweisung || false,
-        arzt_ueberweisung_name: arzt_ueberweisung_name || null,
-        bg_aktenzeichen: bg_aktenzeichen || null, bg_name: bg_name || null,
-        unfalldatum: unfalldatum || null, durchgangsarzt: durchgangsarzt || null,
-        notizen: notizText,
-        // dsgvo_consent/consent_at nicht mehr setzen (Default false/null) — sonst wäre eine
-        // nie eingeholte Einwilligung dokumentiert (legal-de 09.10.2026). Altzeilen bleiben.
-      })
-      .select('id, created_at').single();
+    let reqErr;
+    if (!request) {
+      ({ data: request, error: reqErr } = await supabase.from('booking_requests')
+        .insert({ ...anfrageDaten, patient_id: resolvedPatientId })
+        .select('id, created_at').single());
+    }
+    if (reqErr?.message === 'STANDORT_ARCHIVIERT') return res.status(409).json({ error: 'Dieser Standort ist nicht mehr verfügbar.' });
     if (reqErr) throw reqErr;
+    if (!request.created_at) {
+      // buchungsanfrage_mit_patient (0153) liefert nur id + patient_id; die Mail braucht den Eingangszeitpunkt.
+      const { data: zeit, error: zeitErr } = await supabase.from('booking_requests')
+        .select('created_at').eq('id', request.id).single();
+      if (zeitErr) throw zeitErr;
+      request.created_at = zeit.created_at;
+    }
 
     if (!dokCheck.leer && supabase.storage?.from) {
       const pfad = anfrageDokumentPfad(owner_id, request.id, dokCheck.ext);

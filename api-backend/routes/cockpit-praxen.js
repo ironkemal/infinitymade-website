@@ -2,7 +2,7 @@
  * Praxura Cockpit — Praxis-Verwaltung für den Betreiber (`/api/cockpit/praxen/*`)
  *
  * Läuft nur im SaaS-Backend (über `cockpit.js`, nur wenn `!istKutu()`).
- * Schritt 1: LESEN (alle vier Ops-Rollen). Schritt 3: Paket/Status setzen (nur founder).
+ * Lesen für alle vier Ops-Rollen. Änderungen durch founder.
  *
  * DSGVO / Grenzen:
  * - Feste Spaltenliste (Whitelist), nie `select('*')`.
@@ -24,6 +24,17 @@ const PLAENE = new Set(['starter', 'professional', 'klinik', 'enterprise']);
 const SETZBARE_STATUS = new Set(['trial', 'active', 'past_due', 'canceled']);
 const GRUND_MAX = 300;
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+const STANDORT_FEHLER = new Map([
+  ['STANDORT_OPS_INAKTIV', 503],
+  ['STANDORT_UNGUELTIG', 400],
+  ['TENANT_NOT_FOUND', 404],
+  ['STANDORT_NICHT_GEFUNDEN', 404],
+  ['STANDORT_LIMIT', 409],
+  ['STANDORT_HAUPTSTANDORT', 409],
+  ['STANDORT_ZUKUNFTSTERMIN', 409],
+  ['STANDORT_FREIGABE_KONFLIKT', 409],
+  ['STANDORT_ERSTANLAGE_NOETIG', 409],
+]);
 
 /** @param {number} offsetDays */
 function utcDatum(offsetDays) {
@@ -134,16 +145,19 @@ export function baueGrenzen(o, nutzung, ueberschreibung = null) {
 /**
  * @param {any} supabase
  * @param {string[]} ownerIds
+ * @param {boolean} standortverwaltung
  * @returns {Promise<Map<string, { mitarbeiter: number, behandler: number, standorte: number }>>}
  */
-async function ladeNutzung(supabase, ownerIds) {
+async function ladeNutzung(supabase, ownerIds, standortverwaltung) {
   const map = new Map();
   for (const id of ownerIds) map.set(id, { mitarbeiter: 0, behandler: 0, standorte: 0 });
   if (!ownerIds.length) return map;
 
+  let standorte = supabase.from('businesses').select('owner_id').in('owner_id', ownerIds);
+  if (standortverwaltung) standorte = standorte.is('archiviert_am', null);
   const [mit, bus] = await Promise.all([
     supabase.from('profiles').select('owner_id, is_active, ist_behandler').eq('role', 'employee').in('owner_id', ownerIds).limit(20000),
-    supabase.from('businesses').select('owner_id').in('owner_id', ownerIds).limit(20000),
+    standorte.limit(20000),
   ]);
   if (mit.error) throw mit.error;
   if (bus.error) throw bus.error;
@@ -198,6 +212,88 @@ export function pruefeAusnahmeEingabe(body) {
   return { ok: true, zuruecksetzen: false, grund, zeile: { max_mitarbeiter: max ?? null, mitarbeiter_unbegrenzt: unbegrenzt, mehrere_standorte: standorte, notiz } };
 }
 
+/** @param {any} supabase */
+async function ladeStandortverwaltung(supabase) {
+  const { data, error } = await supabase.from('standort_ops_konfiguration')
+    .select('aktiv').eq('id', true).maybeSingle();
+  // Alte Produktdatenbanken liefern die bisherige Ansicht ohne Standortaktionen.
+  if (error?.code === '42P01' || error?.code === 'PGRST205') return false;
+  if (error) throw new Error('COCKPIT_STANDORTKONFIG_FAILED');
+  return data?.aktiv === true;
+}
+
+/**
+ * @param {unknown} wert
+ * @param {number} min
+ * @param {number} max
+ * @returns {string|null}
+ */
+function standortText(wert, min, max) {
+  if (typeof wert !== 'string') return null;
+  const text = wert.trim();
+  if (text.includes('\0')) return null;
+  const laenge = Array.from(text).length;
+  return laenge >= min && laenge <= max ? text : null;
+}
+
+/**
+ * Anlage und Audit sowie Statuswechsel und Audit erfolgen jeweils gemeinsam in der Produktdatenbank.
+ * @param {any} supabase
+ * @param {any} req
+ * @param {import('express').Response} res
+ */
+async function aendereOpsStandort(supabase, req, res) {
+  try {
+    if (!supabase) return res.status(503).json({ error: 'COCKPIT_PRODUCT_DB_NOT_CONFIGURED' });
+    const { ownerId, standortId } = req.params;
+    if (!UUID_RE.test(ownerId)) return res.status(400).json({ error: 'INVALID_OWNER_ID' });
+    const akteurId = req.cockpitUser?.id;
+    if (typeof akteurId !== 'string' || !UUID_RE.test(akteurId)) {
+      return res.status(403).json({ error: 'COCKPIT_ACCESS_DENIED' });
+    }
+    const grund = standortText(req.body?.grund, 5, GRUND_MAX);
+    if (!grund) return res.status(400).json({ error: 'INVALID_GRUND' });
+
+    let rpc;
+    const args = { p_owner_id: ownerId, p_grund: grund, p_akteur_id: akteurId };
+    if (standortId !== undefined) {
+      if (!UUID_RE.test(standortId)) return res.status(400).json({ error: 'INVALID_STANDORT_ID' });
+      if (typeof req.body?.archivieren !== 'boolean') {
+        return res.status(400).json({ error: 'STANDORT_UNGUELTIG' });
+      }
+      rpc = 'ops_standort_status';
+      Object.assign(args, { p_standort_id: standortId, p_archivieren: req.body.archivieren });
+    } else {
+      const { freigabe_id: freigabeId, rechtsperson_bestaetigt: rechtspersonBestaetigt } = req.body;
+      const name = standortText(req.body.name, 2, 120);
+      if (typeof freigabeId !== 'string' || !UUID_RE.test(freigabeId) || !name || rechtspersonBestaetigt !== true) {
+        return res.status(400).json({ error: 'STANDORT_UNGUELTIG' });
+      }
+      rpc = 'ops_standort_anlegen';
+      Object.assign(args, { p_freigabe_id: freigabeId, p_name: name });
+    }
+
+    const { data, error } = await supabase.rpc(rpc, args);
+    if (error) {
+      const status = STANDORT_FEHLER.get(error.message);
+      if (status) return res.status(status).json({ error: error.message });
+      // Das Cockpit kann vor der Migration deployt werden.
+      if (error.code === 'PGRST202' || error.code === '42883') {
+        return res.status(503).json({ error: 'STANDORT_OPS_INAKTIV' });
+      }
+      throw new Error('COCKPIT_STANDORT_RPC_FAILED');
+    }
+    if (typeof data?.id !== 'string' || !UUID_RE.test(data.id) || typeof data.business_name !== 'string'
+      || (data.archiviert_am != null && typeof data.archiviert_am !== 'string')) {
+      throw new Error('COCKPIT_STANDORT_RPC_RESULT_INVALID');
+    }
+    return res.json({ id: data.id, business_name: data.business_name, archiviert_am: data.archiviert_am ?? null });
+  } catch {
+    console.error('[cockpit/praxen] COCKPIT_STANDORT_WRITE_FAILED');
+    return res.status(500).json({ error: 'COCKPIT_STANDORT_WRITE_FAILED' });
+  }
+}
+
 /**
  * Protokollzeile schreiben und ihre ID zurückgeben (für die Ergebnis-Markierung danach).
  * Der Eintrag entsteht VOR der Änderung (fail-closed), das Ergebnis steht erst danach fest.
@@ -246,8 +342,11 @@ export function createCockpitPraxenRouter({ supabase, requireCockpitRole }) {
       if (error) throw error;
       const owners = data || [];
       const ids = owners.map((o) => o.id);
-      const nutzung = await ladeNutzung(supabase, ids);
-      const ausnahmen = await ladeAlleUeberschreibungen(supabase, ids);
+      const standortverwaltung = await ladeStandortverwaltung(supabase);
+      const [nutzung, ausnahmen] = await Promise.all([
+        ladeNutzung(supabase, ids, standortverwaltung),
+        ladeAlleUeberschreibungen(supabase, ids),
+      ]);
       const praxen = owners.map((o) => {
         const n = nutzung.get(o.id) || { mitarbeiter: 0, behandler: 0, standorte: 0 };
         const g = baueGrenzen(o, n, ausnahmen.get(o.id) || null);
@@ -305,9 +404,13 @@ export function createCockpitPraxenRouter({ supabase, requireCockpitRole }) {
         return res.status(503).json({ error: 'COCKPIT_ACCESS_LOG_FAILED' });
       }
 
+      const standortverwaltung = await ladeStandortverwaltung(supabase);
+      const standortSpalten = standortverwaltung
+        ? 'id, business_name, sector, is_default, archiviert_am'
+        : 'id, business_name, sector, is_default';
       const [nutzung, bus, ausnahme] = await Promise.all([
-        ladeNutzung(supabase, [ownerId]),
-        supabase.from('businesses').select('id, business_name, sector, is_default').eq('owner_id', ownerId).limit(100),
+        ladeNutzung(supabase, [ownerId], standortverwaltung),
+        supabase.from('businesses').select(standortSpalten).eq('owner_id', ownerId).limit(100),
         ladeUeberschreibung(supabase, ownerId),
       ]);
       if (bus.error) throw bus.error;
@@ -333,10 +436,13 @@ export function createCockpitPraxenRouter({ supabase, requireCockpitRole }) {
         },
         grenzen: baueGrenzen(o, n, ausnahme),
         ausnahme: ausnahme ? { ...ausnahme } : null,
+        standortverwaltung,
         standorte: (bus.data || []).map((b) => ({
+          id: b.id,
           name: b.business_name || 'Standort',
           fachbereich: fachbereichVon(b.sector),
           hauptstandort: b.is_default === true,
+          archiviert_am: b.archiviert_am ?? null,
         })),
         einrichtung: baueEinrichtung(o),
       });
@@ -345,6 +451,11 @@ export function createCockpitPraxenRouter({ supabase, requireCockpitRole }) {
       return res.status(500).json({ error: 'COCKPIT_PRAXEN_DETAIL_FAILED' });
     }
   });
+
+  const standortAuth = requireCockpitRole(['founder']);
+  const standortBody = express.json({ limit: '8kb' });
+  router.post(['/:ownerId/standorte', '/:ownerId/standorte/:standortId/status'], standortAuth, standortBody,
+    (req, res) => aendereOpsStandort(supabase, req, res));
 
   // ── Schritt 3: Paket/Status setzen (nur founder) ────────────────────────────
   router.post('/:ownerId/plan', express.json({ limit: '8kb' }), requireCockpitRole(['founder']), async (req, res) => {

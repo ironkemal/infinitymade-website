@@ -33,7 +33,6 @@ içindeki geçiş sayısıdır: 0 ise gerçekten şüphelidir.
 | `praxura_migrations` | 21 | aktiv |
 | `referral_drafts` | 51 | verdächtig |
 | `spatial_ref_sys` | 46 | System |
-| `standort_ops_konfiguration` | 15 | angelegt, **inaktiv** (`aktiv = false`) |
 | `trip_history` | 38 | fremd |
 | `trip_plans` | 38 | fremd |
 | `user_credits` | 43 | fremd |
@@ -1090,6 +1089,8 @@ Warum: Systemtabelle der PostGIS-Erweiterung (Koordinatensysteme). Kam mit `enab
 
 2 Spalten · Status: angelegt, **inaktiv** (`aktiv = false`)
 Warum: Geschuetzter Installationsschalter fuer die einzelne Standortfreigabe im SaaS (Live-Kommentar der Tabelle). Eine Zeile `id = true`, Spalte `aktiv` (heute `false`). Ist er an, duerfen Clients nur den ersten Standort anlegen; weitere Standorte kommen nur ueber `ops_standort_anlegen` (Betreiber-Freigabe).
+
+**Dateien:** `api-backend/routes/cockpit-praxen.js`
 
 ### `terapeut_zertifikat`
 

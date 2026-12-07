@@ -41,11 +41,13 @@ export function createEntitlementsRouter({ supabase, auth = requireAuth, kutu = 
       const ent = entitlementsFuer({ istKutu: kutu(), plan: owner.plan, planStatus: owner.plan_status, lizenz: lizenz(), ueberschreibung: kutu() ? null : await ladeUeberschreibung(supabase, tenantId) });
 
       const aktiv = () => supabase.from('profiles').select('id', { count: 'exact', head: true }).not('is_active', 'is', false);
-      const [mit, beh, std] = await Promise.all([
+      const standorte = () => supabase.from('businesses').select('id', { count: 'exact', head: true }).eq('owner_id', tenantId);
+      const [mit, beh, aktiveStandorte] = await Promise.all([
         aktiv().eq('owner_id', tenantId).eq('role', 'employee'),
         aktiv().or(`id.eq.${tenantId},owner_id.eq.${tenantId}`).eq('ist_behandler', true),
-        supabase.from('businesses').select('id', { count: 'exact', head: true }).eq('owner_id', tenantId),
+        kutu() ? standorte() : standorte().is('archiviert_am', null),
       ]);
+      const std = aktiveStandorte.error?.code === '42703' ? await standorte() : aktiveStandorte;
       if (mit.error || beh.error || std.error) return res.status(500).json({ error: 'Nutzung konnte nicht ermittelt werden.' });
 
       res.set('Cache-Control', 'no-store');

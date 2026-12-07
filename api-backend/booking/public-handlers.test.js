@@ -22,6 +22,16 @@ let lastMail = null;
 let slotsCounter = 0, mailCounter = 0, calendarCounter = 0, approvedCounter = 0, logAccessCounter = 0;
 
 const mockSupabase = {
+  async rpc(fn, { p_anfrage, p_patient }) {
+    assert.equal(fn, 'buchungsanfrage_mit_patient');
+    currentDb.rpcCalls++;
+    if (currentDb.rpcError) return { data: null, error: currentDb.rpcError };
+    const patient_id = 'PN';
+    const id = 'BR';
+    currentDb.writes.push({ table: 'patients', data: { id: patient_id, ...p_patient, owner_id: p_anfrage.owner_id } });
+    currentDb.writes.push({ table: 'booking_requests', data: { id, ...p_anfrage, patient_id } });
+    return { data: { id, patient_id }, error: null };
+  },
   from(table) {
     let filters = {}, write = null;
     const b = {
@@ -36,6 +46,7 @@ const mockSupabase = {
         return b;
       },
       gte: () => b,
+      limit: () => b,
       forUpdate: () => b,
       maybeSingle: () => b.then(),
       single: () => b.then(),
@@ -154,6 +165,8 @@ function resetDb(overrides = {}) {
     },
     writes: [],
     reads: 0,
+    rpcCalls: 0,
+    rpcError: overrides.rpcError || null,
     bookingInsertError: overrides.bookingInsertError || null,
     error: overrides.error || null
   };
@@ -402,6 +415,7 @@ describe('Public Booking Handlers Guard & Honeypot Suite', () => {
     } }, res);
     assert.equal(res.statusCode, 200);
     assert.equal(res.body.status, 'pending');
+    assert.equal(currentDb.rpcCalls, 1);
     assert.match(res.body.token, /^[0-9a-f]{32}$/);
     assert.equal(approvedCounter, 0);
     const gespeichert = currentDb.writes.find((w) => w.table === 'booking_requests').data;
@@ -412,6 +426,22 @@ describe('Public Booking Handlers Guard & Honeypot Suite', () => {
     assert.equal(mailCounter, 1);
     assert.ok(!/Hallo|img|Notiz:/.test(lastMail.html), 'Freitext gehoert nicht in die Praxis-Mail');
     assert.ok(lastMail.html.includes('Dashboard'));
+  });
+
+  it('Neupatient: Archivkonflikt oder veralteter RPC-Cache führt zu keinem getrennten Insert', async () => {
+    const body = { owner_id: 'O', payment_type: 'selbstzahler', patient: { vorname: 'QA', nachname: 'Muster', geburtsdatum: '1980-02-03' } };
+    for (const [rpcError, status] of [
+      [{ code: '42501', message: 'STANDORT_ARCHIVIERT' }, 409],
+      [{ code: 'PGRST202' }, 503],
+      [{ code: '42883' }, 500],
+    ]) {
+      resetDb({ rpcError });
+      const res = mockRes();
+      await requestHandler({ body }, res);
+      assert.equal(res.statusCode, status);
+      assert.equal(currentDb.rpcCalls, 1);
+      assert.equal(currentDb.writes.length, 0);
+    }
   });
 
   it('Widget-Anfrage ohne Kontakt wird serverseitig abgelehnt (direkter POST)', async () => {

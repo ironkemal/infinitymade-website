@@ -70,13 +70,16 @@ export async function validateTherapist(supabase, therapistId, canonicalOwnerId)
  */
 export async function validateService(supabase, serviceId, expectedOwnerId = null) {
   if (!serviceId) return { ok: false, status: 400, error: 'Service not found' };
-  const { data, error } = await supabase.from('services').select('*').eq('id', serviceId).maybeSingle();
+  const service = (/** @type {string} */ spalten) => supabase.from('services').select(spalten).eq('id', serviceId).maybeSingle();
+  const mitStandort = await service('*,standort:businesses!services_business_id_fkey(archiviert_am)');
+  const { data, error } = mitStandort.error?.code === '42703' ? await service('*') : mitStandort;
   if (error) return { ok: false, status: 500, error: 'Interner Serverfehler' };
   if (!data || data.is_internal === true) return { ok: false, status: 400, error: 'Service nicht verfügbar' };
   const canonicalOwnerId = getCanonicalOwnerId(data);
   if (!canonicalOwnerId || (expectedOwnerId && canonicalOwnerId !== expectedOwnerId)) {
     return { ok: false, status: 400, error: 'Service not found' };
   }
+  if (data.standort?.archiviert_am) return { ok: false, status: 409, error: 'Dieser Standort ist nicht mehr verfügbar.' };
   return { ok: true, service: data, canonicalOwnerId };
 }
 

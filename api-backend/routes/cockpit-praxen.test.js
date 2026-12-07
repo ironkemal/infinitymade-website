@@ -5,6 +5,10 @@ import http from 'node:http';
 import { createCockpitPraxenRouter, OWNER_SPALTEN, baueEinrichtung, fachbereichVon, pruefePaketEingabe, pruefeAusnahmeEingabe } from './cockpit-praxen.js';
 
 const OWNER = '11111111-1111-4111-8111-111111111111';
+const OPS_AKTEUR = '22222222-2222-4222-8222-222222222222';
+const STANDORT = '33333333-3333-4333-8333-333333333333';
+const FREIGABE = '44444444-4444-4444-8444-444444444444';
+const ANDERER_OWNER = '55555555-5555-4555-8555-555555555555';
 const GEHEIM = 'DE89370400440532013000-GEHEIM';
 
 function owner(extra = {}) {
@@ -21,15 +25,24 @@ function owner(extra = {}) {
   };
 }
 
-function makeSupabase({ owners = [owner()], employees = [], businesses = [], logFehler = false, updFehler = false, ausnahmen = [], ausnahmeTabelleFehlt = false } = {}) {
+function makeSupabase({
+  owners = [owner()], employees = [], businesses = [], logFehler = false, updFehler = false,
+  ausnahmen = [], ausnahmeTabelleFehlt = false, standortverwaltung = false, standortKonfigFehler = null,
+  standortRpc = () => ({ data: { id: STANDORT, business_name: 'Zusatzstandort', archiviert_am: null }, error: null }),
+} = {}) {
   const log = [];
   const selects = [];
   const updates = [];
   const upserts = [];
   const deletes = [];
   const logUpdates = [];
+  const rpcAufrufe = [];
   return {
-    log, selects, updates, upserts, deletes, logUpdates,
+    log, selects, updates, upserts, deletes, logUpdates, rpcAufrufe,
+    async rpc(name, args) {
+      rpcAufrufe.push({ name, args });
+      return standortRpc(name, args);
+    },
     from(table) {
       const f = {};
       let ins = null;
@@ -43,6 +56,7 @@ function makeSupabase({ owners = [owner()], employees = [], businesses = [], log
         upsert(r) { ups = r; return b; },
         delete() { del = true; return b; },
         eq(c, v) { f[c] = v; return b; },
+        is(c, v) { f[c] = v; return b; },
         in(c, v) { f[c] = v; return b; },
         order() { return b; },
         limit() { return b; },
@@ -51,6 +65,12 @@ function makeSupabase({ owners = [owner()], employees = [], businesses = [], log
             if (logFehler) return { data: null, error: { code: 'X' } };
             log.push({ table, ...ins });
             return { data: { id: log.length }, error: null };
+          }
+          if (table === 'standort_ops_konfiguration') {
+            assert.equal(f.id, true);
+            return standortKonfigFehler
+              ? { data: null, error: { code: standortKonfigFehler } }
+              : { data: { aktiv: standortverwaltung }, error: null };
           }
           if (table === 'praxis_ueberschreibung') return ausnahmeTabelleFehlt ? { data: null, error: { code: '42P01' } } : { data: ausnahmen.find((a) => a.owner_id === f.owner_id) || null, error: null };
           if (table === 'profiles') return { data: owners.find((o) => o.id === f.id && f.role === 'owner') || null, error: null };
@@ -71,7 +91,13 @@ function makeSupabase({ owners = [owner()], employees = [], businesses = [], log
         }
         if (table === 'profiles' && f.role === 'owner') return { data: owners, error: null };
         if (table === 'profiles' && f.role === 'employee') return { data: employees.filter((e) => f.owner_id.includes(e.owner_id)), error: null };
-        if (table === 'businesses') return { data: businesses.filter((x) => f.owner_id === x.owner_id || (Array.isArray(f.owner_id) && f.owner_id.includes(x.owner_id))), error: null };
+        if (table === 'businesses') {
+          return {
+            data: businesses.filter((x) => (f.owner_id === x.owner_id || (Array.isArray(f.owner_id) && f.owner_id.includes(x.owner_id)))
+              && (f.archiviert_am !== null || x.archiviert_am == null)),
+            error: null,
+          };
+        }
         return { data: [], error: null };
       }
       return b;
@@ -79,7 +105,7 @@ function makeSupabase({ owners = [owner()], employees = [], businesses = [], log
   };
 }
 
-async function call(supabase, path, rolle = 'support', { method = 'GET', body } = {}) {
+async function call(supabase, path, rolle = 'support', { method = 'GET', body, akteurId = OPS_AKTEUR } = {}) {
   const erlaubt = [];
   const app = express();
   app.use('/praxen', createCockpitPraxenRouter({
@@ -88,7 +114,7 @@ async function call(supabase, path, rolle = 'support', { method = 'GET', body } 
       erlaubt.push(roles);
       return (req, res, next) => {
         if (!roles.includes(rolle)) return res.status(403).json({ error: 'COCKPIT_ROLE_FORBIDDEN' });
-        req.cockpitUser = { id: 'u1', role: rolle };
+        req.cockpitUser = { id: akteurId, role: rolle };
         return next();
       };
     },
@@ -134,7 +160,7 @@ test('Detail: Zugriffsprotokoll ohne E-Mail; Whitelist ohne select(*)', async ()
   assert.deepEqual(sb.log, [{
     table: 'data_access_log', owner_id: OWNER, method: 'GET', path: '/api/cockpit/praxen/:ownerId',
     resource: 'betreiber_praxis', resource_id: OWNER, action: 'read',
-    metadata: { ops_member_id: 'u1', ops_rolle: 'sales' },
+    metadata: { ops_member_id: OPS_AKTEUR, ops_rolle: 'sales' },
   }]);
   assert.ok(sb.selects.every((s) => s.cols !== '*'));
   assert.ok(sb.selects.some((s) => s.cols === OWNER_SPALTEN));
@@ -307,4 +333,137 @@ test('Ausnahme-Eingabe: Grenzen und Widersprüche', () => {
   assert.equal(pruefeAusnahmeEingabe({ ...ausnahmeGut, mitarbeiter_unbegrenzt: true }).error, 'MAX_UND_UNBEGRENZT');
   assert.equal(pruefeAusnahmeEingabe({ grund: 'Grund ok' }).error, 'NICHTS_ZU_SETZEN');
   assert.equal(pruefeAusnahmeEingabe({ grund: 'Grund ok', mehrere_standorte: true }).ok, true);
+});
+
+const standortEingabe = { freigabe_id: FREIGABE, name: 'Zusatzstandort', grund: 'Erweiterung der Praxis', rechtsperson_bestaetigt: true };
+const statusEingabe = { archivieren: true, grund: 'Standortbetrieb eingestellt' };
+const anlagePfad = `/${OWNER}/standorte`;
+const statusPfad = `${anlagePfad}/${STANDORT}/status`;
+
+test('Standortdetail und Liste bleiben auf älterer Produktdatenbank lesbar', async () => {
+  for (const standortKonfigFehler of ['42P01', 'PGRST205']) {
+    const sb = makeSupabase({
+      businesses: [{ id: STANDORT, owner_id: OWNER, business_name: 'Standort A', is_default: true }],
+      standortKonfigFehler,
+    });
+    const detail = await call(sb, `/${OWNER}`, 'founder');
+    assert.equal(detail.status, 200);
+    assert.equal(detail.body.standortverwaltung, false);
+    assert.deepEqual(detail.body.standorte, [{ id: STANDORT, name: 'Standort A', fachbereich: 'unbekannt', hauptstandort: true, archiviert_am: null }]);
+    assert.equal((await call(sb, '')).body.praxen[0].standorte, 1);
+    assert.ok(sb.selects.every(({ cols }) => !cols.includes('archiviert_am')));
+  }
+});
+
+test('Standortdetail führt archivierte Standorte separat und zählt nur aktive', async () => {
+  const archiviert = '2026-01-02T00:00:00Z';
+  const sb = makeSupabase({
+    standortverwaltung: true,
+    businesses: [
+      { id: STANDORT, owner_id: OWNER, business_name: 'Standort A', is_default: true, archiviert_am: null },
+      { id: FREIGABE, owner_id: OWNER, business_name: 'Standort B', is_default: false, archiviert_am: archiviert },
+      { id: OPS_AKTEUR, owner_id: ANDERER_OWNER, business_name: 'Andere Praxis', is_default: true, archiviert_am: null },
+    ],
+  });
+  const detail = await call(sb, `/${OWNER}`, 'founder');
+  assert.equal(detail.status, 200);
+  assert.equal(detail.body.standortverwaltung, true);
+  assert.equal(detail.body.grenzen.standorte_genutzt, 1);
+  assert.deepEqual(detail.body.standorte.map(({ id, archiviert_am }) => [id, archiviert_am]), [[STANDORT, null], [FREIGABE, archiviert]]);
+  assert.equal((await call(sb, '')).body.praxen[0].standorte, 1);
+});
+
+test('Standortänderungen sind ausschließlich founder mit verifiziertem Audit-Akteur erlaubt', async () => {
+  const sb = makeSupabase();
+  for (const rolle of ['support', 'sales', 'tech']) {
+    for (const [path, body] of [[anlagePfad, standortEingabe], [statusPfad, statusEingabe]]) {
+      const r = await call(sb, path, rolle, { method: 'POST', body });
+      assert.equal(r.status, 403, rolle);
+    }
+  }
+  const r = await call(sb, anlagePfad, 'founder', { method: 'POST', body: standortEingabe, akteurId: 'ungültig' });
+  assert.equal(r.status, 403);
+  assert.deepEqual(sb.rpcAufrufe, []);
+});
+
+test('Standortanlage und Statuswechsel prüfen IDs, Grenzen und explizite Bestätigung', async () => {
+  const sb = makeSupabase();
+  const faelle = [
+    ['/keine-uuid/standorte', standortEingabe],
+    [`${anlagePfad}/keine-uuid/status`, statusEingabe],
+    [anlagePfad, { ...standortEingabe, freigabe_id: 1 }],
+    [anlagePfad, { ...standortEingabe, name: '  A  ' }],
+    [anlagePfad, { ...standortEingabe, name: 'x'.repeat(121) }],
+    [anlagePfad, { ...standortEingabe, name: 'Ort\0 A' }],
+    [anlagePfad, { ...standortEingabe, rechtsperson_bestaetigt: 'true' }],
+    [anlagePfad, { ...standortEingabe, grund: 'abc' }],
+    [statusPfad, { ...statusEingabe, archivieren: 1 }],
+    [statusPfad, { ...statusEingabe, grund: 'x'.repeat(301) }],
+  ];
+  for (const [path, body] of faelle) {
+    assert.equal((await call(sb, path, 'founder', { method: 'POST', body })).status, 400);
+  }
+  assert.deepEqual(sb.rpcAufrufe, []);
+});
+
+test('Standortanlage gibt Nutzer und Freigabe-ID unverändert an genau eine DB-Operation weiter', async () => {
+  const sb = makeSupabase();
+  const body = { ...standortEingabe, name: '  Zusatzstandort  ', akteur_id: ANDERER_OWNER, owner_id: ANDERER_OWNER };
+  const r = await call(sb, anlagePfad, 'founder', { method: 'POST', body });
+  assert.equal(r.status, 200);
+  assert.deepEqual(r.body, { id: STANDORT, business_name: 'Zusatzstandort', archiviert_am: null });
+  const aufruf = {
+    name: 'ops_standort_anlegen',
+    args: { p_owner_id: OWNER, p_freigabe_id: FREIGABE, p_name: 'Zusatzstandort', p_grund: body.grund, p_akteur_id: OPS_AKTEUR },
+  };
+  assert.deepEqual(sb.rpcAufrufe, [aufruf]);
+  assert.deepEqual((await call(sb, anlagePfad, 'founder', { method: 'POST', body })).body, r.body);
+  assert.deepEqual(sb.rpcAufrufe, [aufruf, aufruf]);
+  assert.deepEqual(sb.log, []);
+  assert.deepEqual(sb.updates, []);
+  assert.deepEqual(sb.upserts, []);
+});
+
+test('Statuswechsel lässt fremden Standort ablehnen und leitet Archivieren und Reaktivieren weiter', async () => {
+  const sb = makeSupabase({
+    standortRpc: (_name, args) => args.p_owner_id === OWNER
+      ? { data: { id: STANDORT, business_name: 'Zusatzstandort', archiviert_am: args.p_archivieren ? '2026-01-02T00:00:00Z' : null }, error: null }
+      : { data: null, error: { message: 'STANDORT_NICHT_GEFUNDEN' } },
+  });
+  const gepflegt = await call(sb, statusPfad, 'founder', { method: 'POST', body: statusEingabe });
+  assert.equal(gepflegt.status, 200);
+  assert.equal(gepflegt.body.archiviert_am, '2026-01-02T00:00:00Z');
+  const aktiviert = await call(sb, statusPfad, 'founder', { method: 'POST', body: { ...statusEingabe, archivieren: false } });
+  assert.equal(aktiviert.status, 200);
+  assert.equal(aktiviert.body.archiviert_am, null);
+  const fremd = await call(sb, `/${ANDERER_OWNER}/standorte/${STANDORT}/status`, 'founder', { method: 'POST', body: statusEingabe });
+  assert.equal(fremd.status, 404);
+  assert.deepEqual(fremd.body, { error: 'STANDORT_NICHT_GEFUNDEN' });
+  assert.deepEqual(sb.rpcAufrufe[0], {
+    name: 'ops_standort_status',
+    args: { p_owner_id: OWNER, p_standort_id: STANDORT, p_archivieren: true, p_grund: statusEingabe.grund, p_akteur_id: OPS_AKTEUR },
+  });
+  assert.equal(sb.rpcAufrufe[1].args.p_archivieren, false);
+  assert.equal(sb.rpcAufrufe[2].args.p_owner_id, ANDERER_OWNER);
+  assert.deepEqual(sb.log, []);
+});
+
+test('Standort-RPC meldet stabile Konflikte und sperrt vor Migration oder bei DB-Fehler', async () => {
+  const faelle = [
+    [{ message: 'STANDORT_ZUKUNFTSTERMIN' }, 409, 'STANDORT_ZUKUNFTSTERMIN'],
+    [{ message: 'STANDORT_HAUPTSTANDORT' }, 409, 'STANDORT_HAUPTSTANDORT'],
+    [{ message: 'STANDORT_LIMIT' }, 409, 'STANDORT_LIMIT'],
+    [{ message: 'STANDORT_FREIGABE_KONFLIKT' }, 409, 'STANDORT_FREIGABE_KONFLIKT'],
+    [{ message: 'STANDORT_OPS_INAKTIV' }, 503, 'STANDORT_OPS_INAKTIV'],
+    [{ code: 'PGRST202' }, 503, 'STANDORT_OPS_INAKTIV'],
+    [{ code: 'XX000', message: 'Interne Fehlermeldung' }, 500, 'COCKPIT_STANDORT_WRITE_FAILED'],
+  ];
+  for (const [error, status, code] of faelle) {
+    const sb = makeSupabase({ standortRpc: () => ({ error, data: null }) });
+    const r = await call(sb, statusPfad, 'founder', { method: 'POST', body: statusEingabe });
+    assert.equal(r.status, status);
+    assert.deepEqual(r.body, { error: code });
+    assert.equal(sb.rpcAufrufe.length, 1);
+    assert.deepEqual(sb.log, []);
+  }
 });

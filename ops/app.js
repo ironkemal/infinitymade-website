@@ -218,10 +218,19 @@ export function md(src) {
 // ── Modal ──────────────────────────────────────────────────────────────
 
 let modalEsc = null;
+let modalCanClose = null;
+let modalOpener = null;
 
-export function openModal({ title, bodyHTML, actions = [], onOpen }) {
+export function openModal({ title, bodyHTML, actions = [], onOpen, canClose = null }) {
   const back = $('#modalBack');
-  $('#modalTitle').textContent = title;
+  if (modalCanClose?.() === false) return;
+  if (modalEsc) document.removeEventListener('keydown', modalEsc);
+  modalCanClose = canClose;
+  modalOpener = canClose ? document.activeElement : null;
+  back.querySelector('[role="dialog"]')?.setAttribute('aria-labelledby', 'modalTitle');
+  const heading = $('#modalTitle');
+  heading.textContent = title;
+  heading.style.overflowWrap = canClose ? 'anywhere' : '';
   $('#modalBody').innerHTML = bodyHTML;
 
   const foot = $('#modalFoot');
@@ -232,7 +241,7 @@ export function openModal({ title, bodyHTML, actions = [], onOpen }) {
     b.textContent = a.label;
     b.onclick = async () => {
       b.disabled = true;
-      try { if (await a.onClick?.() !== false) closeModal(); }
+      try { if (await a.onClick?.() !== false && b.isConnected) closeModal(); }
       finally { b.disabled = false; }
     };
     foot.appendChild(b);
@@ -246,10 +255,15 @@ export function openModal({ title, bodyHTML, actions = [], onOpen }) {
 }
 
 export function closeModal() {
+  if (modalCanClose?.() === false) return;
+  modalCanClose = null;
+  const opener = modalOpener;
+  modalOpener = null;
   $('#modalBack').hidden = true;
   $('#modalBody').innerHTML = '';
   $('#modalBack .modal')?.classList.remove('modal-wide', 'is-wide');
   if (modalEsc) { document.removeEventListener('keydown', modalEsc); modalEsc = null; }
+  if (opener?.isConnected) opener.focus();
 }
 
 export function confirmDialog(title, text, onYes) {
@@ -433,7 +447,7 @@ async function showApp() {
     ['growth',      './growth.js?v=20261204b',       'mountGrowth'],
     ['calendar',    './calendar.js?v=20261204b',     'mountCalendar'],
     ['customers',   './customers.js?v=20261208p1',    'mountCustomers'],
-    ['praxen',      './praxen.js?v=20261207d',       'mountPraxen'],
+    ['praxen',      './praxen.js?v=20261208sv2',       'mountPraxen'],
     ['tickets',     './tickets.js?v=20261208pa1',      'mountTickets'],
     ['boxes',       './boxes.js?v=20261204b',        'mountBoxes'],
     ['ki-costs',    './ki-costs.js?v=20261204b',     'mountKiCosts'],

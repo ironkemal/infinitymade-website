@@ -3178,7 +3178,7 @@
     {
      "name": "unbekannt",
      "file": "api-backend/server.js",
-     "start": 4079,
+     "start": 4088,
      "module": [
       "abrechnung",
       "anamnese",
@@ -5746,7 +5746,7 @@
     {
      "name": "unbekannt",
      "file": "api-backend/server.js",
-     "start": 4079,
+     "start": 4088,
      "module": [
       "abrechnung",
       "anamnese",
@@ -18559,6 +18559,7 @@
    "dsgvoLoeschung": true,
    "dsgvoAnonymisiert": false,
    "erwaehnt": [
+    "api-backend/booking/public-handlers.test.js",
     "api-backend/dsgvo/fristen.test.js",
     "api-backend/dsgvo/klassifikation.js",
     "api-backend/dsgvo/loeschen.js",
@@ -24297,7 +24298,7 @@
     {
      "name": "gehoertZurPraxis",
      "file": "api-backend/server.js",
-     "start": 4045,
+     "start": 4054,
      "module": [],
      "uiPfad": []
     },
@@ -26922,7 +26923,7 @@
     {
      "name": "anfrageKorrekturenPruefen",
      "file": "api-backend/server.js",
-     "start": 4452,
+     "start": 4461,
      "module": [],
      "uiPfad": []
     },
@@ -27744,7 +27745,10 @@
    "dsgvoAuskunft": false,
    "dsgvoLoeschung": false,
    "dsgvoAnonymisiert": false,
-   "erwaehnt": [],
+   "erwaehnt": [
+    "api-backend/dsgvo/klassifikation.js",
+    "api-backend/routes/cockpit-praxen.test.js"
+   ],
    "register": true,
    "status": "angelegt, **inaktiv** (`aktiv = false`)",
    "warum": "Geschuetzter Installationsschalter fuer die einzelne Standortfreigabe im SaaS (Live-Kommentar der Tabelle). Eine Zeile `id = true`, Spalte `aktiv` (heute `false`). Ist er an, duerfen Clients nur den ersten Standort anlegen; weitere Standorte kommen nur ueber `ops_standort_anlegen` (Betreiber-Freigabe).",
@@ -27752,10 +27756,12 @@
    "ungeklaert": false,
    "leser": [],
    "schreiber": [],
-   "dateien": [],
+   "dateien": [
+    "api-backend/routes/cockpit-praxen.js"
+   ],
    "module": [],
    "sqlTreffer": 15,
-   "codeStumm": true
+   "codeStumm": false
   },
   {
    "name": "terapeut_zertifikat",
@@ -31685,11 +31691,6 @@
    "name": "spatial_ref_sys",
    "sql": 46,
    "status": "System"
-  },
-  {
-   "name": "standort_ops_konfiguration",
-   "sql": 15,
-   "status": "angelegt, **inaktiv** (`aktiv = false`)"
   },
   {
    "name": "trip_history",

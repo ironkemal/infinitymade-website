@@ -154,6 +154,20 @@ describe('validateTherapist', () => {
 });
 
 describe('validateService', () => {
+  it('only offers services whose location is active, and accepts a rolling deployment', async () => {
+    const fixtures = { services: [
+      { id: 's_open', owner_id: 'own_1', standort: { archiviert_am: null } },
+      { id: 's_closed', user_id: 'own_1', standort: { archiviert_am: '2026-12-07T10:00:00Z' } },
+    ] };
+    const sb = createMockSupabase(fixtures);
+    assert.equal((await validateService(sb, 's_open', 'own_1')).ok, true);
+    assert.equal((await validateService(sb, 's_closed', 'own_1')).status, 409);
+    assert.equal((await validateService(sb, 's_closed', 'other')).status, 400);
+    const ohneArchiv = createMockSupabase({}, { services: { code: '42703' } });
+    await validateService(ohneArchiv, 's_open', 'own_1');
+    assert.deepEqual(ohneArchiv.queries.map(q => q.cols), ['*,standort:businesses!services_business_id_fkey(archiviert_am)', '*']);
+  });
+
   it('rejects internal services, owner mismatches, DB errors and asserts selects', async () => {
     const fixtures = {
       services: [

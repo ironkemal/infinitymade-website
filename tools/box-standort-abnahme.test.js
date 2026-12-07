@@ -17,7 +17,7 @@ function funktion(name) {
 }
 
 // Adapter fuer isolierte synthetische Zeilen; keine Behauptung ueber PostgreSQL oder RLS.
-function standortForm({ box = true, bestaetigt = true } = {}) {
+function standortForm({ box = true, bestaetigt = true, saasFreigabe = false } = {}) {
   /** @type {any[]} */
   const rows = [];
   /** @type {any[][]} */
@@ -29,7 +29,7 @@ function standortForm({ box = true, bestaetigt = true } = {}) {
   const modal = { hidden: false, querySelectorAll: () => [] };
   const fields = Object.fromEntries(['Id', 'Name', 'Street', 'HouseNumber', 'Zip', 'City', 'Phone', 'Slug'].map(k => ['bizForm' + k, { value: '' }]));
   const context = vm.createContext({
-    IST_KUTU: box, mehrereStandorteErlaubt: (/** @type {boolean} */ kutu) => kutu === true, ownerProfile: null,
+    IST_KUTU: box, mehrereStandorteErlaubt: (/** @type {boolean} */ kutu) => kutu === true || saasFreigabe, ownerProfile: null,
     currentProfile: { role: 'owner', plan: 'professional', plan_status: 'active', sector: 'physiotherapy' },
     currentSession: { user: { id: 'synthetic-owner' } }, myBusinesses: rows,
     document: { getElementById: (/** @type {string} */ id) => id === 'businessForm' ? form : id === 'businessModal' ? modal : fields[id] },
@@ -100,7 +100,19 @@ test('SaaS Professional: Box-Freigabe erweitert keine Tarifrechte', async () => 
   assert.equal(h.bestaetigungen(), 0);
   const lastToast = h.toasts.at(-1);
   assert.ok(lastToast);
-  assert.match(lastToast[0], /Enterprise/);
+  assert.equal(lastToast[0], 'standort_freigabe_hinweis');
+});
+
+test('SaaS: Paketausnahme und Enterprise erlauben keine kundenseitige Zusatzanlage', async () => {
+  const h = standortForm({ box: false, saasFreigabe: true });
+  assert.equal(vm.runInContext('isEnterprise()', h.context), true);
+  await h.anlegen('Teststandort A');
+  await h.anlegen('Teststandort B');
+  assert.equal(h.rows.length, 1);
+  assert.equal(h.rows[0].is_default, true);
+  assert.equal(h.bestaetigungen(), 0);
+  assert.equal(h.toasts.at(-1)?.[0], 'standort_freigabe_hinweis');
+  assert.equal(h.modal.hidden, false);
 });
 
 const team = [{ id: 'employee-1' }, { id: 'employee-2' }];

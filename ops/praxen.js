@@ -1,11 +1,11 @@
-// Praxura Cockpit — Praxen (Betreiber-Ansicht, nur lesend): Plan, Grenzen, Einrichtungsstand.
+// Praxura Cockpit — Praxen: Plan, Grenzen, Einrichtungsstand und Standortverwaltung.
 // Datenquelle: GET /api/cockpit/praxen und /praxen/:ownerId (Whitelist, keine Personen/Patienten).
 import { $, esc, toast, openModal, myRole } from './app.js?v=20261204b';
 import { t, onLangChange, extendDict } from './i18n.js?v=20261204b';
 import { cockpitFetch } from './cockpit-api.js?v=20261204b';
 
 const DE = {
-  'prx.title': 'Praxen', 'prx.subtitle': 'Plan, Grenzen und Einrichtungsstand jeder Praxis. Nur lesend; jeder Detailabruf wird protokolliert.',
+  'prx.title': 'Praxen', 'prx.subtitle': 'Paket, Nutzung und Einrichtung je Praxis. Detailabrufe werden protokolliert.',
   'prx.search': 'Praxis suchen …', 'prx.all': 'Alle', 'prx.f.fach': 'Fachbereich', 'prx.f.plan': 'Paket', 'prx.f.status': 'Status',
   'prx.col.name': 'Praxis', 'prx.col.fach': 'Fachbereich', 'prx.col.plan': 'Paket', 'prx.col.status': 'Status', 'prx.col.staff': 'Mitarbeitende', 'prx.col.sites': 'Standorte', 'prx.col.trial': 'Test bis',
   'prx.empty': 'Keine Praxis gefunden.', 'prx.truncated': 'Liste abgeschnitten (max. 1000).', 'prx.count': '{n} Praxen',
@@ -25,13 +25,32 @@ const DE = {
   'prx.edit.grund': 'Grund (Pflicht, wird protokolliert, keine Patientendaten)', 'prx.edit.stripe': 'Diese Praxis hat ein Stripe-Abo. Stripe kann die Änderung beim nächsten Ereignis überschreiben. Ich weiß das.',
   'prx.edit.warn': 'Achtung: "canceled" und "past_due" können den Zugang der Praxis einschränken.', 'prx.edit.save': 'Speichern',
   'prx.edit.ok': 'Gespeichert: {plan} / {status}', 'prx.edit.err': 'Nicht gespeichert ({reason})',
-  'prx.ex': 'Ausnahme', 'prx.ex.title': 'Ausnahme: {name}', 'prx.ex.max': 'Mitarbeitergrenze (leer = Plan)', 'prx.ex.unl': 'Mitarbeiter unbegrenzt', 'prx.ex.sites': 'Mehrere Standorte freigeben',
+  'prx.ex': 'Ausnahme', 'prx.ex.title': 'Ausnahme: {name}', 'prx.ex.max': 'Mitarbeitergrenze (leer = Plan)', 'prx.ex.unl': 'Mitarbeiter unbegrenzt', 'prx.ex.sites': 'Mehrere Standorte im Tarif erlauben',
   'prx.ex.reset': 'Ausnahme entfernen (zurück zum Plan)', 'prx.ex.active': 'Ausnahme aktiv', 'prx.ex.none': 'keine', 'prx.ex.ok': 'Ausnahme gespeichert', 'prx.ex.removed': 'Ausnahme entfernt',
+  'prx.site.add': 'Zusatzstandort anlegen', 'prx.site.addTitle': 'Zusatzstandort für {name} anlegen',
+  'prx.site.name': 'Standortname', 'prx.site.reason': 'Grund (Pflicht, keine Patientendaten)',
+  'prx.site.confirm': 'Der Standort gehört zur selben Rechtsperson wie die Praxis.',
+  'prx.site.archived': 'Archiviert', 'prx.site.archive': 'Archivieren', 'prx.site.restore': 'Reaktivieren',
+  'prx.site.archiveTitle': '{name} archivieren', 'prx.site.restoreTitle': '{name} reaktivieren',
+  'prx.site.archiveHelp': 'Neue Buchungen werden gesperrt. Bestehende Belege und die Historie bleiben erhalten.',
+  'prx.site.restoreHelp': 'Der Standort kann wieder für neue Termine verwendet werden. Den öffentlichen Buchungslink kann die Praxis neu einrichten.',
+  'prx.site.addOk': 'Zusatzstandort angelegt.', 'prx.site.archiveOk': 'Standort archiviert.', 'prx.site.restoreOk': 'Standort reaktiviert.',
+  'prx.site.working': 'Wird gespeichert …', 'prx.site.badName': 'Gib einen Standortnamen mit 2 bis 120 Zeichen ein.',
+  'prx.site.badReason': 'Gib einen Grund mit 5 bis 300 Zeichen ein.',
+  'prx.site.err.inactive': 'Die Standortverwaltung ist noch gesperrt.', 'prx.site.err.permission': 'Du hast keine Berechtigung für diese Aktion.',
+  'prx.site.err.tenant': 'Die Praxis ist nicht mehr verfügbar.', 'prx.site.err.missing': 'Der Standort ist nicht mehr verfügbar.',
+  'prx.site.err.limit': 'Der Tarif erlaubt gerade keinen weiteren aktiven Standort.', 'prx.site.err.main': 'Der Hauptstandort kann nicht archiviert werden.',
+  'prx.site.err.future': 'Plane zukünftige Termine um und bearbeite offene Terminanfragen, bevor du den Standort archivierst.',
+  'prx.site.err.conflict': 'Die Freigabe wurde bereits mit anderen Angaben verwendet. Prüfe die Standortliste.',
+  'prx.site.err.first': 'Die Praxis muss zuerst ihren Hauptstandort in der Einrichtung anlegen.',
+  'prx.site.err.invalid': 'Prüfe Standortname, Grund und Bestätigung.',
+  'prx.site.err.unknown': 'Das Ergebnis ist noch unklar. Wiederhole die Aktion.',
+  'prx.site.err.generic': 'Änderung fehlgeschlagen. Prüfe den Standort und versuche es erneut.',
   'prx.fach.physiotherapie': 'Physiotherapie', 'prx.fach.ergotherapie': 'Ergotherapie', 'prx.fach.logopaedie': 'Logopädie', 'prx.fach.podologie': 'Podologie',
   'prx.fach.interdisziplinaer': 'Interdisziplinär', 'prx.fach.unbekannt': 'Unbekannt',
 };
 const EN = {
-  'prx.title': 'Practices', 'prx.subtitle': 'Plan, limits and setup status of every practice. Read-only; every detail view is logged.',
+  'prx.title': 'Practices', 'prx.subtitle': 'Plan, usage and setup status by practice. Detail views are logged.',
   'prx.search': 'Search practice …', 'prx.all': 'All', 'prx.f.fach': 'Specialty', 'prx.f.plan': 'Plan', 'prx.f.status': 'Status',
   'prx.col.name': 'Practice', 'prx.col.fach': 'Specialty', 'prx.col.plan': 'Plan', 'prx.col.status': 'Status', 'prx.col.staff': 'Staff', 'prx.col.sites': 'Sites', 'prx.col.trial': 'Trial until',
   'prx.empty': 'No practice found.', 'prx.truncated': 'List truncated (max. 1000).', 'prx.count': '{n} practices',
@@ -44,20 +63,63 @@ const EN = {
   'prx.note': 'Bank, tax, KIM and credentials are never shown as values, only whether they are set.',
 };
 Object.assign(EN, {
-  'prx.ex': 'Exception', 'prx.ex.title': 'Exception: {name}', 'prx.ex.max': 'Staff limit (empty = plan)', 'prx.ex.unl': 'Unlimited staff', 'prx.ex.sites': 'Allow multiple sites',
+  'prx.ex': 'Exception', 'prx.ex.title': 'Exception: {name}', 'prx.ex.max': 'Staff limit (empty = plan)', 'prx.ex.unl': 'Unlimited staff', 'prx.ex.sites': 'Allow multiple sites in the plan',
   'prx.ex.reset': 'Remove exception (back to plan)', 'prx.ex.active': 'Exception active', 'prx.ex.none': 'none', 'prx.ex.ok': 'Exception saved', 'prx.ex.removed': 'Exception removed',
   'prx.edit': 'Change plan', 'prx.edit.title': 'Change plan: {name}', 'prx.edit.plan': 'Plan', 'prx.edit.status': 'Status', 'prx.edit.trial': 'Trial until',
   'prx.edit.grund': 'Reason (required, logged, no patient data)', 'prx.edit.stripe': 'This practice has a Stripe subscription. Stripe may overwrite the change on its next event. I understand.',
   'prx.edit.warn': 'Note: "canceled" and "past_due" can restrict the practice\'s access.', 'prx.edit.save': 'Save',
   'prx.edit.ok': 'Saved: {plan} / {status}', 'prx.edit.err': 'Not saved ({reason})',
+  'prx.site.add': 'Add a site', 'prx.site.addTitle': 'Add a site for {name}',
+  'prx.site.name': 'Site name', 'prx.site.reason': 'Reason (required, no patient data)',
+  'prx.site.confirm': 'The site belongs to the same legal entity as the practice.',
+  'prx.site.archived': 'Archived', 'prx.site.archive': 'Archive', 'prx.site.restore': 'Reactivate',
+  'prx.site.archiveTitle': 'Archive {name}', 'prx.site.restoreTitle': 'Reactivate {name}',
+  'prx.site.archiveHelp': 'New bookings will be blocked. Existing records and history remain available.',
+  'prx.site.restoreHelp': 'The site can accept new appointments. The practice can set up its public booking link again.',
+  'prx.site.addOk': 'Site added.', 'prx.site.archiveOk': 'Site archived.', 'prx.site.restoreOk': 'Site reactivated.',
+  'prx.site.working': 'Saving …', 'prx.site.badName': 'Enter a site name of 2 to 120 characters.',
+  'prx.site.badReason': 'Enter a reason of 5 to 300 characters.',
+  'prx.site.err.inactive': 'Site management is disabled.', 'prx.site.err.permission': 'You do not have permission for this action.',
+  'prx.site.err.tenant': 'This practice is no longer available.', 'prx.site.err.missing': 'This site is no longer available.',
+  'prx.site.err.limit': 'The plan does not currently allow another active site.', 'prx.site.err.main': 'The main site cannot be archived.',
+  'prx.site.err.future': 'Reschedule future appointments and resolve open requests before archiving.',
+  'prx.site.err.conflict': 'This approval was already used with different details. Check the site list.',
+  'prx.site.err.first': 'The practice must add its main site during setup first.',
+  'prx.site.err.invalid': 'Check the site name, reason and confirmation.',
+  'prx.site.err.unknown': 'The result is unclear. Retry the action.',
+  'prx.site.err.generic': 'The change failed. Check the site and try again.',
 });
-const TR = { ...EN, 'prx.title': 'Pratikler', 'prx.empty': 'Pratik bulunamadı.', 'prx.yes': 'Evet', 'prx.no': 'Hayır' };
+const TR = {
+  ...EN, 'prx.title': 'Pratikler', 'prx.subtitle': 'Muayenehaneye göre paket, kullanım ve kurulum durumu. Ayrıntı görüntülemeleri kaydedilir.',
+  'prx.empty': 'Pratik bulunamadı.', 'prx.yes': 'Evet', 'prx.no': 'Hayır',
+  'prx.sec.sites': 'Şubeler', 'prx.k.main': 'Ana şube', 'prx.ex.sites': 'Pakette birden fazla şubeye izin ver',
+  'prx.site.add': 'Ek şube oluştur', 'prx.site.addTitle': '{name} için ek şube oluştur',
+  'prx.site.name': 'Şube adı', 'prx.site.reason': 'Gerekçe (zorunlu, hasta bilgisi yazmayın)',
+  'prx.site.confirm': 'Şube, muayenehane ile aynı tüzel kişiliğe bağlıdır.',
+  'prx.site.archived': 'Arşivlendi', 'prx.site.archive': 'Arşivle', 'prx.site.restore': 'Yeniden etkinleştir',
+  'prx.site.archiveTitle': '{name} şubesini arşivle', 'prx.site.restoreTitle': '{name} şubesini yeniden etkinleştir',
+  'prx.site.archiveHelp': 'Yeni randevular engellenir. Mevcut belgeler ve geçmiş korunur.',
+  'prx.site.restoreHelp': 'Şube yeni randevu alabilir. Muayenehane herkese açık randevu bağlantısını yeniden ayarlayabilir.',
+  'prx.site.addOk': 'Ek şube oluşturuldu.', 'prx.site.archiveOk': 'Şube arşivlendi.', 'prx.site.restoreOk': 'Şube yeniden etkinleştirildi.',
+  'prx.site.working': 'Kaydediliyor …', 'prx.site.badName': '2 ile 120 karakter arasında bir şube adı girin.',
+  'prx.site.badReason': '5 ile 300 karakter arasında bir gerekçe girin.',
+  'prx.site.err.inactive': 'Şube yönetimi kapalı.', 'prx.site.err.permission': 'Bu işlem için yetkiniz yok.',
+  'prx.site.err.tenant': 'Muayenehaneye artık erişilemiyor.', 'prx.site.err.missing': 'Şubeye artık erişilemiyor.',
+  'prx.site.err.limit': 'Paket şu anda yeni bir etkin şubeye izin vermiyor.', 'prx.site.err.main': 'Ana şube arşivlenemez.',
+  'prx.site.err.future': 'Arşivlemeden önce gelecek randevuları yeniden planlayın ve açık talepleri sonuçlandırın.',
+  'prx.site.err.conflict': 'Bu onay farklı bilgilerle kullanıldı. Şube listesini kontrol edin.',
+  'prx.site.err.first': 'Muayenehane önce kurulum sırasında ana şubesini oluşturmalıdır.',
+  'prx.site.err.invalid': 'Şube adını, gerekçeyi ve onayı kontrol edin.',
+  'prx.site.err.unknown': 'İşlem sonucu belli değil. İşlemi yeniden deneyin.',
+  'prx.site.err.generic': 'Değişiklik kaydedilemedi. Şubeyi kontrol edip tekrar deneyin.',
+};
 extendDict('de', DE); extendDict('en', EN); extendDict('tr', TR);
 
 const STATUS_SEV = { active: 'ok', trial: 'info', past_due: 'warn', pending: 'info', canceled: 'warn', expired: 'warn', deleted: 'critical' };
 
 let state = { res: null, q: '', fach: '', plan: '', status: '', openId: null, detail: null, detailErr: null };
 let unsubLang = null;
+const offeneStandortAnlagen = new Map();
 
 const fmtDate = (d) => (d ? new Date(d).toLocaleDateString('de-DE') : '—');
 const jn = (b) => esc(t(b ? 'prx.yes' : 'prx.no'));
@@ -81,6 +143,30 @@ function kv(rows) {
   return `<dl class="ck-kv" style="display:grid;grid-template-columns:minmax(160px,auto) 1fr;gap:6px 16px;margin:0">${rows.map(([k, v]) => `<dt class="hint">${esc(k)}</dt><dd style="margin:0">${v}</dd>`).join('')}</dl>`;
 }
 
+function kannStandorteVerwalten(praxis) {
+  return praxis?.standortverwaltung === true && myRole() === 'founder';
+}
+
+function renderStandorte(praxis) {
+  const verwalten = kannStandorteVerwalten(praxis);
+  const standorte = praxis.standorte || [];
+  return `
+    <div class="ck-head-actions">
+      <h4>${esc(t('prx.sec.sites'))}</h4>
+      ${verwalten ? `<button type="button" class="btn" id="prxSiteAdd">${esc(t('prx.site.add'))}</button>` : ''}
+    </div>
+    ${standorte.length ? `<ul>${standorte.map((standort) => {
+      const archiviert = Boolean(standort.archiviert_am);
+      const aktion = archiviert ? 'restore' : 'archive';
+      return `<li><div class="ck-head-actions">
+        <span style="min-width:0;overflow-wrap:anywhere">${esc(standort.name)} · ${esc(fachName(standort.fachbereich))}${standort.hauptstandort ? ` · ${esc(t('prx.k.main'))}` : ''}</span>
+        ${archiviert ? `<span class="ck-badge sev-info">${esc(t('prx.site.archived'))}</span>` : ''}
+        ${verwalten && standort.id && !standort.hauptstandort
+          ? `<button type="button" class="btn btn-ghost" data-prx-standort="${esc(standort.id)}" aria-label="${esc(t(`prx.site.${aktion}Title`, { name: standort.name }))}">${esc(t(`prx.site.${aktion}`))}</button>` : ''}
+      </div></li>`;
+    }).join('')}</ul>` : '<p class="hint">—</p>'}`;
+}
+
 function renderDetail() {
   if (!state.openId) return '';
   if (state.detailErr) return `<section class="ck-panel"><div class="ck-banner ck-banner-warn">${esc(t('prx.detail.err', { reason: state.detailErr }))}</div></section>`;
@@ -90,9 +176,13 @@ function renderDetail() {
   const setup = Object.entries(d.einrichtung || {}).map(([k, v]) => [t(`prx.s.${k}`), `<span class="ck-badge sev-${v ? 'ok' : 'info'}">${jn(v)}</span>`]);
   return `
     <section class="ck-panel" id="prxDetail">
-      <div class="ck-panel-head"><h3>${esc(d.name)} · ${esc(fachName(d.fachbereich))}${d.ort ? ` · ${esc(d.ort)}` : ''}</h3>
-        ${myRole() === 'founder' ? `<button class="btn" id="prxEx">${esc(t('prx.ex'))}</button><button class="btn" id="prxEdit">${esc(t('prx.edit'))}</button>` : ''}
-        <button class="btn btn-ghost" id="prxClose">${esc(t('prx.detail.close'))}</button></div>
+      <div class="ck-panel-head" style="flex-wrap:wrap">
+        <h3 style="min-width:0;overflow-wrap:anywhere">${esc(d.name)} · ${esc(fachName(d.fachbereich))}${d.ort ? ` · ${esc(d.ort)}` : ''}</h3>
+        <div class="ck-head-actions">
+          ${myRole() === 'founder' ? `<button class="btn" id="prxEx">${esc(t('prx.ex'))}</button><button class="btn" id="prxEdit">${esc(t('prx.edit'))}</button>` : ''}
+          <button class="btn btn-ghost" id="prxClose">${esc(t('prx.detail.close'))}</button>
+        </div>
+      </div>
       <div class="ck-two-col">
         <div>
           <h4>${esc(t('prx.sec.paket'))}</h4>
@@ -114,8 +204,7 @@ function renderDetail() {
           <h4>${esc(t('prx.sec.setup'))}</h4>
           ${kv(setup)}
           <p class="hint">${esc(t('prx.note'))}</p>
-          <h4>${esc(t('prx.sec.sites'))}</h4>
-          ${(d.standorte || []).length ? `<ul>${d.standorte.map((s) => `<li>${esc(s.name)} · ${esc(fachName(s.fachbereich))}${s.hauptstandort ? ` · ${esc(t('prx.k.main'))}` : ''}</li>`).join('')}</ul>` : '<p class="hint">—</p>'}
+          ${renderStandorte(d)}
         </div>
       </div>
     </section>`;
@@ -166,7 +255,125 @@ function render() {
   });
   $('#prxEdit', root)?.addEventListener('click', () => openEdit());
   $('#prxEx', root)?.addEventListener('click', () => openAusnahme());
+  $('#prxSiteAdd', root)?.addEventListener('click', () => openStandortAnlage());
+  root.querySelectorAll('button[data-prx-standort]').forEach((button) => {
+    button.addEventListener('click', () => openStandortStatus(button.dataset.prxStandort));
+  });
   $('#prxClose', root)?.addEventListener('click', () => { state.openId = null; state.detail = null; render(); });
+}
+
+const STANDORT_FEHLER = {
+  STANDORT_OPS_INAKTIV: 'inactive', TENANT_NOT_FOUND: 'tenant', STANDORT_NICHT_GEFUNDEN: 'missing',
+  STANDORT_LIMIT: 'limit', STANDORT_HAUPTSTANDORT: 'main', STANDORT_ZUKUNFTSTERMIN: 'future',
+  STANDORT_FREIGABE_KONFLIKT: 'conflict', STANDORT_ERSTANLAGE_NOETIG: 'first', STANDORT_UNGUELTIG: 'invalid',
+  INVALID_GRUND: 'invalid',
+};
+
+function openStandortAktion({ ownerId, pfad, titel, beschriftung, erfolg, felder, grundVorbelegt = '', payload, ergebnis }) {
+  let form;
+  let schreibt = false;
+  const zeigeFehler = (key) => {
+    const hinweis = form.querySelector('[data-site-error]');
+    hinweis.textContent = t(key);
+    hinweis.hidden = false;
+    return false;
+  };
+  openModal({
+    title: titel,
+    canClose: () => !schreibt,
+    bodyHTML: `<form style="display:grid;gap:12px">
+      ${felder}
+      <label class="fld">${esc(t('prx.site.reason'))}<textarea name="grund" required minlength="5" maxlength="300" rows="3">${esc(grundVorbelegt)}</textarea></label>
+      <p class="ck-banner ck-banner-warn" role="alert" data-site-error hidden></p>
+      <p class="hint" role="status" data-site-progress hidden>${esc(t('prx.site.working'))}</p>
+    </form>`,
+    actions: [
+      { label: t('common.cancel'), onClick: () => !schreibt },
+      { label: beschriftung, kind: 'primary', onClick: async () => {
+        if (schreibt || !form?.reportValidity()) return false;
+        if (myRole() !== 'founder') return zeigeFehler('prx.site.err.permission');
+        const eingabe = new FormData(form);
+        const grund = String(eingabe.get('grund')).trim();
+        if (grund.length < 5 || grund.length > 300) return zeigeFehler('prx.site.badReason');
+        const body = payload(eingabe, grund);
+        if (!body) return zeigeFehler('prx.site.badName');
+        form.querySelector('[data-site-error]').hidden = true;
+        const fortschritt = form.querySelector('[data-site-progress]');
+        schreibt = true;
+        fortschritt.hidden = false;
+        for (const feld of form.elements) feld.disabled = true;
+        try {
+          const res = await cockpitFetch(`/api/cockpit/praxen/${encodeURIComponent(ownerId)}/standorte${pfad}`, { method: 'POST', body });
+          ergebnis?.(res, body);
+          if (!res.ok) {
+            const code = Object.hasOwn(STANDORT_FEHLER, res.reason) ? STANDORT_FEHLER[res.reason] : null;
+            const grundCode = code || (res.status === 401 || res.status === 403 ? 'permission' : res.offline ? 'unknown' : 'generic');
+            return zeigeFehler(`prx.site.err.${grundCode}`);
+          }
+          toast(erfolg);
+          await mountPraxen();
+          if (state.openId === ownerId) await openDetail(ownerId);
+          return true;
+        } finally {
+          schreibt = false;
+          fortschritt.hidden = true;
+          for (const feld of form.elements) feld.disabled = false;
+        }
+      } },
+    ],
+    onOpen: (body) => {
+      form = body.querySelector('form');
+      form.addEventListener('submit', (e) => {
+        e.preventDefault();
+        $('#modalFoot .btn-primary')?.click();
+      });
+    },
+  });
+}
+
+function openStandortAnlage() {
+  const praxis = state.detail;
+  if (!kannStandorteVerwalten(praxis) || praxis.id !== state.openId) return;
+  const ownerId = praxis.id;
+  const offen = offeneStandortAnlagen.get(ownerId);
+  const freigabeId = offen?.freigabe_id || crypto.randomUUID();
+  openStandortAktion({
+    ownerId,
+    pfad: '',
+    titel: t('prx.site.addTitle', { name: praxis.name }),
+    beschriftung: t('prx.site.add'),
+    erfolg: t('prx.site.addOk'),
+    felder: `<label class="fld">${esc(t('prx.site.name'))}<input name="name" required minlength="2" maxlength="120" value="${esc(offen?.name || '')}"></label>
+      <label><input type="checkbox" name="rechtsperson" required${offen ? ' checked' : ''}> ${esc(t('prx.site.confirm'))}</label>`,
+    grundVorbelegt: offen?.grund,
+    payload: (eingabe, grund) => {
+      const name = String(eingabe.get('name')).trim();
+      if (name.length < 2 || name.length > 120) return null;
+      return { freigabe_id: freigabeId, name, grund, rechtsperson_bestaetigt: eingabe.has('rechtsperson') };
+    },
+    ergebnis: (res, body) => {
+      if (!res.ok && res.offline) offeneStandortAnlagen.set(ownerId, body);
+      else offeneStandortAnlagen.delete(ownerId);
+    },
+  });
+}
+
+function openStandortStatus(standortId) {
+  const praxis = state.detail;
+  if (!kannStandorteVerwalten(praxis) || praxis.id !== state.openId) return;
+  const standort = praxis.standorte?.find((eintrag) => eintrag.id === standortId);
+  if (!standort || standort.hauptstandort) return;
+  const archivieren = !standort.archiviert_am;
+  const aktion = archivieren ? 'archive' : 'restore';
+  openStandortAktion({
+    ownerId: praxis.id,
+    pfad: `/${encodeURIComponent(standort.id)}/status`,
+    titel: `${t(`prx.site.${aktion}Title`, { name: standort.name })} · ${praxis.name}`,
+    beschriftung: t(`prx.site.${aktion}`),
+    erfolg: t(`prx.site.${aktion}Ok`),
+    felder: `<p class="hint">${esc(t(`prx.site.${aktion}Help`))}</p>`,
+    payload: (_eingabe, grund) => ({ archivieren, grund }),
+  });
 }
 
 const PLAENE = ['starter', 'professional', 'klinik', 'enterprise'];

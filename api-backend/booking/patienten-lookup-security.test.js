@@ -103,13 +103,16 @@ test('Mehrfachtreffer, fremde Praxis und Lesefehler geben keine Patientendaten a
 async function duplicatePatient(patient, existing, lookupError = false) {
   const routeStart = source.indexOf("app.post('/api/booking-request/create'");
   const branchStart = source.indexOf('    let resolvedPatientId = patient_id || null;', routeStart);
-  const branchEnd = source.indexOf('    const { data: request, error: reqErr }', branchStart);
+  const branchEnd = source.indexOf('    let reqErr;', branchStart);
   assert.ok(branchStart > routeStart && branchEnd > branchStart);
   const calls = [];
   const supabase = createClient('http://patienten.synthetic.invalid', 'synthetic-key', {
     auth: { persistSession: false }, global: { fetch: async (input, options = {}) => {
       const url = new URL(String(input));
       assert.equal(url.hostname, 'patienten.synthetic.invalid');
+      const antwort = (code, status) => new Response(JSON.stringify({ code }), { status, headers: { 'Content-Type': 'application/json' } });
+      if (url.pathname === '/rest/v1/rpc/buchungsanfrage_mit_patient') return antwort('PGRST202', 404);
+      if (url.pathname === '/rest/v1/businesses') return antwort('42703', 400);
       assert.equal(url.pathname, '/rest/v1/patients');
       calls.push({ url, method: options.method || 'GET' });
       if (options.method === 'POST') return new Response(JSON.stringify({ code: '23505', message: 'synthetic duplicate' }), { status: 409, headers: { 'Content-Type': 'application/json' } });
@@ -123,7 +126,7 @@ async function duplicatePatient(patient, existing, lookupError = false) {
   const result = { status: 200 };
   const res = { status(code) { result.status = code; return this; }, json(body) { result.body = body; return this; } };
   const run = vm.runInNewContext('(async () => {\n' + source.slice(branchStart, branchEnd) + '\nreturn resolvedPatientId; })', {
-    patient_id: null, owner_id: 'praxis-a', patient, supabase, patientenNameMuster, res,
+    patient_id: null, owner_id: 'praxis-a', anfrageDaten: { owner_id: 'praxis-a' }, patient, supabase, patientenNameMuster, res,
   });
   try { result.id = await run(); } catch { result.failed = true; }
   return { ...result, calls };

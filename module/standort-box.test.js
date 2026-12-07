@@ -16,8 +16,8 @@ test('Die zweite Sperre beim Speichern kennt die Box ebenfalls', () => {
   assert.doesNotMatch(quelle, /const isEnterprise = ENTERPRISE_PLANS/);
 });
 
-test('Ohne businesses-Zeile bleibt die Standortliste in der Box erreichbar', () => {
-  assert.match(quelle, /if \(myBusinesses\.length === 0\) \{ wrap\.hidden = true; if \(IST_KUTU\) renderBusinessesSection\(\); return; \}/);
+test('Ohne businesses-Zeile bleibt die Erststandort-Anlage in Box und SaaS erreichbar', () => {
+  assert.match(quelle, /if \(myBusinesses\.length === 0\) \{ wrap\.hidden = true; renderBusinessesSection\(\); return; \}/);
 });
 
 test('Der erste Standort wird Standard, weitere verlangen die Bestätigung der Rechtsperson', () => {

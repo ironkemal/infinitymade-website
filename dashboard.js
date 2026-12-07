@@ -38,6 +38,7 @@ import { leadGeburtsdatum, leadHausbesuch, leadMetadataZusammenfuehren } from '.
 import { ermittleSitzungKuerzel, kuerzelAusKatalog } from './module/heilmittel-kuerzel.js?v=20261103q';
 import { initAnfrageBearbeiten, oeffneAnfrageBearbeiten, oeffneAnfrageAblehnen, ladeAnfragenDaten, zeitwunschAus } from './module/anfrage-bearbeiten.js?v=20261207a5';
 import { initTerminModalPicker } from './module/termin-modal-picker.js?v=20261127tpk1';
+import { openBusinessModal } from './module/standort-verwaltung.js?v=20261207sv1';
 import { rendereArbeitszeitenKalender } from './module/arbeitszeiten-kalender.js?v=20261127tpk1';
 import { oeffneAnfrageNachricht, ergaenzeAblehnenKi, ergaenzeNachrueckerKi } from './module/anfrage-nachricht.js?v=20261207a5';
 import { istBerichtOffen, frageBerichtFreigabe } from './module/abrechnung-freigabe.js?v=20260826';
@@ -223,6 +224,8 @@ const T = {
     lbl_other: 'Andere',
     saved: 'Gespeichert.', pw_changed: 'Passwort geändert.', err_generic: 'Ein Fehler ist aufgetreten.',
     copied: 'Kopiert!',
+    standort_freigabe_hinweis: 'Zusatzstandorte werden von Praxura freigeschaltet.',
+    standort_archiviert: 'Archiviert',
     apify_error: 'Apify-Fehler: ', apify_done: 'Importiert: ', me: '(Sie)',
     nav_doctors: 'Ärzte', nav_notizen: 'Notizen', nav_fahrtenbuch: 'Fahrtenbuch', nav_beispielmodus: 'Anatomiekarten', nav_anamnese: 'Anamnese',
     doctors_sub: 'Verordnende Ärzte und ihre Zuweisungen', b2c_sub: 'Patientenmailings & KI-Assistent',
@@ -8342,18 +8345,21 @@ let hoursStandortId = null; // 'all' veya business UUID
 async function renderHoursStandortSection() {
   const section = document.getElementById('hoursStandortSection');
   if (!section) return;
-  const show = currentProfile.role === 'owner' && isEnterprise() && (myBusinesses?.length || 0) >= 1;
+  const aktiveStandorte = myBusinesses.filter(b => !b.archiviert_am);
+  const show = currentProfile.role === 'owner' && isEnterprise() && aktiveStandorte.length > 0;
   section.hidden = !show;
   if (!show) return;
 
   const sel = document.getElementById('hoursStandortSelect');
-  const multi = myBusinesses.length > 1;
+  const multi = aktiveStandorte.length > 1;
   let opts = '';
   if (multi) opts += '<option value="all">Alle Standorte</option>';
-  opts += myBusinesses.map(b => `<option value="${b.id}">${escapeHtml(b.business_name)}${b.is_default ? ' (Standard)' : ''}</option>`).join('');
+  opts += aktiveStandorte.map(b => `<option value="${b.id}">${escapeHtml(b.business_name)}${b.is_default ? ' (Standard)' : ''}</option>`).join('');
   sel.innerHTML = opts;
 
-  if (!hoursStandortId) hoursStandortId = currentBusiness?.id || myBusinesses[0]?.id;
+  if (!((multi && hoursStandortId === 'all') || aktiveStandorte.some(b => b.id === hoursStandortId))) {
+    hoursStandortId = aktiveStandorte.find(b => b.id === currentBusiness?.id)?.id || aktiveStandorte[0].id;
+  }
   sel.value = hoursStandortId;
 
   renderHoursStandortDays();
@@ -8376,7 +8382,7 @@ function renderHoursStandortDays() {
   let closedSet = new Set();
   if (hoursStandortId === 'all') {
     // her gün: tüm business'larda kapalıysa kapalı kabul et (kesişim)
-    const allClosed = myBusinesses.map(b => new Set((b.closed_days || []).map(Number)));
+    const allClosed = myBusinesses.filter(b => !b.archiviert_am).map(b => new Set((b.closed_days || []).map(Number)));
     for (let i = 0; i < 7; i++) {
       if (allClosed.every(s => s.has(i))) closedSet.add(i);
     }
@@ -8401,11 +8407,11 @@ function renderHoursStandortDays() {
 }
 
 async function toggleStandortDay(day) {
-  const targets = hoursStandortId === 'all' ? myBusinesses.map(b => b.id) : [hoursStandortId];
+  const targets = hoursStandortId === 'all' ? myBusinesses.filter(b => !b.archiviert_am).map(b => b.id) : [hoursStandortId];
 
   for (const bizId of targets) {
     const biz = myBusinesses.find(b => b.id === bizId);
-    if (!biz) continue;
+    if (!biz || biz.archiviert_am) continue;
     const current = new Set((biz.closed_days || []).map(Number));
     if (current.has(day)) current.delete(day);
     else current.add(day);
@@ -13138,7 +13144,7 @@ async function bootBusinessSwitcher() {
     myBusinesses = [];
   }
 
-  if (myBusinesses.length === 0) { wrap.hidden = true; if (IST_KUTU) renderBusinessesSection(); return; } // Box-Setup legt keine businesses-Zeile an, sonst käme der erste Standort nie zustande
+  if (myBusinesses.length === 0) { wrap.hidden = true; renderBusinessesSection(); return; }
 
   // Aktif business'ı çöz
   let activeId = null;
@@ -13259,19 +13265,24 @@ function renderBusinessesSection() {
   const listEl = document.getElementById('businessesList');
   if (!section || !listEl) return;
 
-  const showSection = isEnterprise() && currentProfile?.role === 'owner';
+  const showSection = currentProfile?.role === 'owner' && (!IST_KUTU || isEnterprise());
   section.hidden = !showSection;
   if (!showSection) return;
+  const addButton = document.getElementById('addBusinessBtn');
+  const freigabe = document.getElementById('businessApprovalHint');
+  if (addButton) addButton.hidden = !IST_KUTU && myBusinesses.length > 0;
+  if (freigabe) freigabe.hidden = IST_KUTU || myBusinesses.length === 0;
 
   // Verdrahten VOR dem Leer-Abbruch: frische Box hat keinen Standort, sonst bleibt der Button tot (Testbox 22.11.2026)
   if (!section.dataset.wired) {
     section.dataset.wired = '1';
-    document.getElementById('addBusinessBtn')?.addEventListener('click', () => openBusinessModal(null));
+    addButton?.addEventListener('click', () => openBusinessModal(null, myBusinesses, escapeHtml));
     section.addEventListener('click', async (e) => {
       const editId = e.target.dataset.editBusiness;
       const delId  = e.target.dataset.deleteBusiness;
-      if (editId) openBusinessModal(myBusinesses.find(b => b.id === editId));
-      if (delId)  await deleteBusiness(delId);
+      const standort = myBusinesses.find(b => b.id === editId);
+      if (standort && !standort.archiviert_am) openBusinessModal(standort, myBusinesses, escapeHtml);
+      if (delId && IST_KUTU) await deleteBusiness(delId);
     });
     wireBusinessModal();
   }
@@ -13286,21 +13297,21 @@ function renderBusinessesSection() {
     const addr = [b.street, b.house_number].filter(Boolean).join(' ');
     const cityLine = [b.zip, b.city].filter(Boolean).join(' ');
     const fullAddr = [addr, cityLine].filter(Boolean).join(', ') || '—';
-    const link = b.booking_slug ? `${baseUrl}/booking.html?u=${b.booking_slug}` : null;
-    const linkHtml = link
+    const link = b.booking_slug && !b.archiviert_am ? `${baseUrl}/booking.html?u=${encodeURIComponent(b.booking_slug)}` : null;
+    const linkHtml = b.archiviert_am ? '' : link
       ? `<div class="biz-row-link"><span class="svg-icon" style="width:14px;height:14px;display:inline-flex;vertical-align:-2px;margin-right:4px;color:var(--text-muted);">${ICON.link}</span><span>${escapeHtml(link.replace(/^https?:\/\/(www\.)?/, ''))}</span>
            <button class="btn-icon-sm" data-copy-link="${link}" title="Link kopieren" style="display:inline-flex;align-items:center;justify-content:center;"><span class="svg-icon" style="width:12px;height:12px;display:inline-flex;">${ICON.clipboard}</span></button>
          </div>`
       : `<div class="biz-row-link biz-row-link-missing">Kein Buchungs-Slug gesetzt</div>`;
     return `<div class="biz-row">
       <div class="biz-row-body">
-        <div class="biz-row-name">${escapeHtml(b.business_name)}${b.is_default ? '<span class="biz-row-default-tag">(Standard)</span>' : ''}</div>
+        <div class="biz-row-name">${escapeHtml(b.business_name)}${b.is_default ? '<span class="biz-row-default-tag">(Standard)</span>' : ''}${b.archiviert_am ? `<span class="biz-row-default-tag">${t('standort_archiviert')}</span>` : ''}</div>
         <div class="biz-row-meta">${escapeHtml(fullAddr)}</div>
         ${linkHtml}
       </div>
       <div class="biz-row-actions">
-        <button class="btn-secondary" data-edit-business="${b.id}">Bearbeiten</button>
-        ${b.is_default ? '' : `<button class="btn-danger-link" data-delete-business="${b.id}">Löschen</button>`}
+        ${b.archiviert_am ? '' : `<button class="btn-secondary" data-edit-business="${b.id}">Bearbeiten</button>`}
+        ${!IST_KUTU || b.is_default ? '' : `<button class="btn-danger-link" data-delete-business="${b.id}">Löschen</button>`}
       </div>
     </div>`;
   }).join('');
@@ -13312,53 +13323,6 @@ function renderBusinessesSection() {
       navigator.clipboard.writeText(lnk).then(() => showToast(t('copied') || 'Link kopiert ✓'));
     });
   });
-}
-
-function updateBizSlugPreview() {
-  const slug = document.getElementById('bizFormSlug')?.value?.trim();
-  const preview = document.getElementById('bizSlugPreview');
-  if (!preview) return;
-  const base = (window.location.origin || 'https://app.praxura.de') + '/booking.html?u=';
-  preview.textContent = slug ? base + slug : base + '<slug>';
-}
-
-function openBusinessModal(biz) {
-  const modal = document.getElementById('businessModal');
-  if (!modal) return;
-  document.getElementById('businessModalTitle').textContent = biz ? 'Geschäft bearbeiten' : 'Neues Geschäft';
-  document.getElementById('bizFormId').value = biz?.id || '';
-  document.getElementById('bizFormName').value = biz?.business_name || '';
-  document.getElementById('bizFormStreet').value = biz?.street || '';
-  document.getElementById('bizFormHouseNumber').value = biz?.house_number || '';
-  document.getElementById('bizFormZip').value = biz?.zip || '';
-  document.getElementById('bizFormCity').value = biz?.city || '';
-  document.getElementById('bizFormPhone').value = biz?.phone || '';
-  document.getElementById('bizFormSlug').value = biz?.booking_slug || '';
-  updateBizSlugPreview();
-
-  const slugInp = document.getElementById('bizFormSlug');
-  if (!slugInp.dataset.wired) {
-    slugInp.dataset.wired = '1';
-    slugInp.addEventListener('input', () => {
-      // Normalize: lowercase + non-alphanum -> dash
-      slugInp.value = slugInp.value.toLowerCase().replace(/[^a-z0-9-]+/g, '-').replace(/-+/g, '-').replace(/^-|-$/g, '');
-      updateBizSlugPreview();
-    });
-  }
-
-  // "Diğer işletmemden kopyala" — sadece yeni business eklerken ve birden fazla varsa göster
-  const copyWrap = document.getElementById('bizCopyServicesWrap');
-  const copySel  = document.getElementById('bizCopyServicesFrom');
-  if (copyWrap && copySel) {
-    if (!biz && myBusinesses.length > 0) {
-      copyWrap.hidden = false;
-      copySel.innerHTML = '<option value="">— Nicht kopieren —</option>' +
-        myBusinesses.map(b => `<option value="${b.id}">${escapeHtml(b.business_name)}</option>`).join('');
-    } else {
-      copyWrap.hidden = true;
-    }
-  }
-  modal.hidden = false;
 }
 
 function wireBusinessModal() {
@@ -13399,7 +13363,8 @@ function wireBusinessModal() {
     } else {
       const mehrereErlaubt = isEnterprise();
       const existingCount = Array.isArray(myBusinesses) ? myBusinesses.length : 0;
-      if (!mehrereErlaubt && existingCount >= 1) { showToast('Mehrere Standorte sind nur im Enterprise-Paket verfügbar.', 'error'); return; }
+      if (!IST_KUTU && existingCount >= 1) { showToast(t('standort_freigabe_hinweis'), 'error'); return; }
+      if (!mehrereErlaubt && existingCount >= 1) { showToast('Das Standortlimit Ihres Pakets ist erreicht.', 'error'); return; }
       if (existingCount >= 1 && !await showConfirmModal({ title: 'Weiterer Standort', message: 'Alle Standorte gehören zur selben Rechtsperson. Bei getrennten Gesellschaften darf keine gemeinsame Datenbank genutzt werden.', confirmText: 'Bestätigen', cancelText: 'Abbrechen', variant: 'warning' })) return; // legal-de 31.10.2026, Sperre bei zwei Gesellschaften
       payload.owner_id = currentSession.user.id; payload.is_default = existingCount === 0;
       payload.sector = currentProfile?.sector || null;
@@ -13472,13 +13437,13 @@ function renderBizSwitcher() {
   let html = '';
   myBusinesses.forEach(b => {
     const isActive = b.id === currentBusiness?.id;
-    const meta = b.is_default ? '<span class="biz-switcher-item-meta">Standard</span>' : '';
+    const meta = b.is_default ? '<span class="biz-switcher-item-meta">Standard</span>' : b.archiviert_am ? `<span class="biz-switcher-item-meta">${t('standort_archiviert')}</span>` : '';
     html += `<button type="button" class="biz-switcher-item" role="option" aria-selected="${isActive}" data-id="${b.id}">
       <span>${escapeHtml(b.business_name)}</span>${meta}
     </button>`;
   });
 
-  if (isEnterprise() && currentProfile?.role === 'owner') {
+  if (IST_KUTU && isEnterprise() && currentProfile?.role === 'owner') {
     html += '<div class="biz-switcher-divider"></div>';
     html += '<button type="button" class="biz-switcher-add" id="bizSwitcherAdd">＋ Neues Geschäft hinzufügen</button>';
   }

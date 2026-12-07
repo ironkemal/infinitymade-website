@@ -627,7 +627,7 @@ export const TABELLEN = [
     table: 'praxis_ueberschreibung',
     kategorie: 'praxura_eigen',
     export: { filter: 'owner_id' },
-    anmerkung: 'Betreiber-Ausnahme je Praxis (Mitarbeitergrenze, Standort-Freigabe); Auskunft ja, nicht loeschen (Konto wird anonymisiert, nie geloescht), Historie in data_access_log',
+    anmerkung: 'Betreiber-Ausnahme je Praxis (Mitarbeitergrenze, Tarifzugang zu weiteren Standorten); Auskunft ja, nicht loeschen, Historie in data_access_log',
   },
   {
     table: 'praxura_setup',
@@ -668,6 +668,7 @@ export const AUSNAHMEN = [
   'module_visibility',
   'praxura_migrations',
   'spatial_ref_sys',
+  'standort_ops_konfiguration',
   'trip_history',
   'trip_plans',
   'user_credits',

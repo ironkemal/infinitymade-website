@@ -53,6 +53,10 @@ export const PROTECTED = [
   'businesses_standort_saas',
   'podologie_behandlungen_behandler',
   'physio_befunde_behandler',
+  // 0153: geschützter SaaS-Schalter und Standort-Trigger ohne Client-EXECUTE.
+  'standort_ops_aktiv',
+  'businesses_ops_schutz',
+  'archivierten_standort_schuetzen',
   // 0059: Owner-Papierprüfvermerke mit serverseitigem Mandantenargument; nur service_role.
   'podologie_empfangsnachweis_append',
   'artefakt_reserve',
