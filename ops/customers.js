@@ -679,8 +679,11 @@ function openPasswordResetModal(row) {
                 actions: [{ label: t('common.close'), kind: 'primary', onClick: () => true }],
               });
             }, 40);
-          } else {
+          } else if (data.emailSent) {
             toast(t('cust.reset.emailSent', { email }));
+          } else {
+            // Kein Mailversand und kein Link für diese Rolle: nicht fälschlich "gesendet" melden.
+            toast(data.hinweis || t('cust.reset.error'), true);
           }
           return true;
         },

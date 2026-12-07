@@ -206,6 +206,12 @@ function makeProductSupabase({
             profiles.push(pendingUpsert);
             return { data: [pendingUpsert], error: null };
           }
+          if (!pendingUpdate && !pendingInsert) {
+            const rows = profiles.filter((p) =>
+              (!filters.id || p.id === filters.id) && (!filters.role || p.role === filters.role)
+            );
+            return { data: rows, error: null };
+          }
           if (pendingUpdate) {
             profileUpdates.push({ filters: { ...filters }, patch: pendingUpdate });
             const matched = profiles.filter((p) =>
@@ -472,8 +478,9 @@ test('POST /sales/password-reset & /sales/trial-extend', async () => {
   const customers = [{ id: UUID_CUST, display_name: 'Praxis Süd', tenant_id: UUID_TENANT, trial_ends_at: '2026-12-10' }];
   const opsDb = makeOpsSupabase({ customers });
   const productDb = makeProductSupabase({ existingEmails: new Set(['known@praxis-demo.invalid']) });
+  const inTagen = (n) => new Date(Date.now() + n * 86400000).toISOString().slice(0, 10);
 
-  // Ohne mailSender und ohne SMTP_HOST -> resetLink wird zurückgegeben
+  // Ohne mailSender und ohne SMTP_HOST -> kein Mailversand möglich
   const routerNoSmtp = createCockpitRouter({
     supabase: productDb,
     opsSupabase: opsDb,
@@ -481,6 +488,15 @@ test('POST /sales/password-reset & /sales/trial-extend', async () => {
   });
 
   await withServer(routerNoSmtp, async (base) => {
+    // N1: nur founder und support dürfen einen Reset auslösen; sales und tech nie
+    for (const tok of ['tok-sales', 'tok-tech']) {
+      const r = await reqJson(base, '/sales/password-reset', {
+        method: 'POST', token: tok, body: { email: 'known@praxis-demo.invalid' },
+      });
+      assert.equal(r.status, 403, `${tok} darf keinen Passwort-Reset auslösen`);
+    }
+    assert.equal(productDb.generateLinkCalls.length, 0, 'bei verbotener Rolle wird nie ein Link erzeugt');
+
     const r404 = await reqJson(base, '/sales/password-reset', {
       method: 'POST',
       token: 'tok-support',
@@ -488,20 +504,33 @@ test('POST /sales/password-reset & /sales/trial-extend', async () => {
     });
     assert.equal(r404.status, 404);
 
-    const rReset = await reqJson(base, '/sales/password-reset', {
+    // support: ohne Mailversand KEIN Link in der Antwort
+    const rSupport = await reqJson(base, '/sales/password-reset', {
       method: 'POST',
       token: 'tok-support',
       body: { email: 'known@praxis-demo.invalid' },
     });
-    assert.equal(rReset.status, 200);
-    assert.equal(rReset.json.emailSent, false);
-    assert.ok(rReset.json.resetLink.includes('known%40praxis-demo.invalid'));
+    assert.equal(rSupport.status, 200);
+    assert.equal(rSupport.json.emailSent, false);
+    assert.equal(rSupport.json.resetLink, null);
+    assert.ok(rSupport.json.hinweis);
+    assert.doesNotMatch(JSON.stringify(rSupport.json), /auth\.example\.invalid|recover/);
+
+    // founder: ersatzweise Link in der Antwort, wenn kein Mailversand möglich ist
+    const rFounder = await reqJson(base, '/sales/password-reset', {
+      method: 'POST',
+      token: 'tok-founder',
+      body: { email: 'known@praxis-demo.invalid' },
+    });
+    assert.equal(rFounder.status, 200);
+    assert.equal(rFounder.json.emailSent, false);
+    assert.ok(rFounder.json.resetLink.includes('known%40praxis-demo.invalid'));
 
     // trial-extend: support verboten, sales erlaubt
     const rExtendForb = await reqJson(base, '/sales/trial-extend', {
       method: 'POST',
       token: 'tok-support',
-      body: { tenantId: UUID_TENANT, trialEndsAt: '2027-01-15' },
+      body: { tenantId: UUID_TENANT, trialEndsAt: inTagen(30) },
     });
     assert.equal(rExtendForb.status, 403);
 
@@ -512,16 +541,65 @@ test('POST /sales/password-reset & /sales/trial-extend', async () => {
     });
     assert.equal(rExtendBadDate.status, 400);
 
+    // N2: Datum in der Vergangenheit und mehr als 90 Tage voraus werden abgelehnt
+    for (const d of [inTagen(-2), inTagen(120)]) {
+      const rGrenze = await reqJson(base, '/sales/trial-extend', {
+        method: 'POST', token: 'tok-sales', body: { tenantId: UUID_TENANT, trialEndsAt: d },
+      });
+      assert.equal(rGrenze.status, 400, `Datum ${d} außerhalb der Grenzen`);
+    }
+    assert.equal(productDb.profileUpdates.length, 0, 'abgelehnte Anfragen schreiben nichts');
+
+    const ziel = inTagen(30);
     const rExtendOk = await reqJson(base, '/sales/trial-extend', {
       method: 'POST',
       token: 'tok-sales',
-      body: { tenantId: UUID_TENANT, trialEndsAt: '2027-01-15' },
+      body: { tenantId: UUID_TENANT, trialEndsAt: ziel },
     });
     assert.equal(rExtendOk.status, 200);
-    assert.equal(rExtendOk.json.trialEndsAt, '2027-01-15');
-    assert.equal(customers[0].trial_ends_at, '2027-01-15');
+    assert.equal(rExtendOk.json.trialEndsAt, ziel);
+    assert.equal(customers[0].trial_ends_at, ziel);
     assert.equal(productDb.profileUpdates[0].patch.plan_status, 'trial');
   });
+});
+
+test('POST /sales/trial-extend setzt gelöschte, gekündigte und zahlende Konten nie auf trial zurück (N2)', async () => {
+  const inTagen = (n) => new Date(Date.now() + n * 86400000).toISOString().slice(0, 10);
+  for (const status of ['deleted', 'canceled', 'active', 'past_due']) {
+    const productDb = makeProductSupabase({
+      profiles: [{ id: UUID_TENANT, role: 'owner', plan_status: status, trial_ends_at: null }],
+    });
+    const router = createCockpitRouter({
+      supabase: productDb,
+      opsSupabase: makeOpsSupabase({ customers: [] }),
+      salesEnv: { SITE_URL: 'https://app.example.invalid' },
+    });
+    await withServer(router, async (base) => {
+      const r = await reqJson(base, '/sales/trial-extend', {
+        method: 'POST', token: 'tok-sales', body: { tenantId: UUID_TENANT, trialEndsAt: inTagen(14) },
+      });
+      assert.equal(r.status, 409, `Status ${status} darf nicht verlängert werden`);
+      assert.equal(r.json.error, 'TENANT_NOT_IN_TRIAL');
+      assert.equal(productDb.profileUpdates.length, 0, `Status ${status}: nichts geschrieben`);
+    });
+  }
+  // Abgelaufene und ausstehende Konten dürfen verlängert werden
+  for (const status of ['expired', 'pending']) {
+    const productDb = makeProductSupabase({
+      profiles: [{ id: UUID_TENANT, role: 'owner', plan_status: status, trial_ends_at: null }],
+    });
+    const router = createCockpitRouter({
+      supabase: productDb,
+      opsSupabase: makeOpsSupabase({ customers: [] }),
+      salesEnv: { SITE_URL: 'https://app.example.invalid' },
+    });
+    await withServer(router, async (base) => {
+      const r = await reqJson(base, '/sales/trial-extend', {
+        method: 'POST', token: 'tok-sales', body: { tenantId: UUID_TENANT, trialEndsAt: inTagen(14) },
+      });
+      assert.equal(r.status, 200, `Status ${status} darf verlängert werden`);
+    });
+  }
 });
 
 test('POST /sales/quotes/:id/stripe-link: Fail-Closed 503 und Stripe Coupon + Checkout Session', async () => {

@@ -16,7 +16,7 @@ Bu bir suçlama listesi değil, **inceleme kuyruğu**. Projede bilinçli katmanl
 - `kontoLoeschenIntern()` — [api-backend/dsgvo/loeschen.js:113](api-backend/dsgvo/loeschen.js#L113-L840) · 728 satır · profiles:update
 
 **Yol 2 — `createCockpitSalesRouter()`** · Ekran: _UI yolu çözülemedi_
-- `createCockpitSalesRouter()` — [api-backend/routes/cockpit-sales.js:353](api-backend/routes/cockpit-sales.js#L353-L1173) · 821 satır · profiles:upsert, profiles:update
+- `createCockpitSalesRouter()` — [api-backend/routes/cockpit-sales.js:355](api-backend/routes/cockpit-sales.js#L355-L1211) · 857 satır · profiles:upsert, profiles:update
 
 **Yol 3 — `createMailversandRouter()`** · Ekran: _UI yolu çözülemedi_
 - `createMailversandRouter()` — [api-backend/routes/mailversand.js:160](api-backend/routes/mailversand.js#L160-L358) · 199 satır · profiles:update
@@ -237,7 +237,7 @@ Bu bir suçlama listesi değil, **inceleme kuyruğu**. Projede bilinçli katmanl
 - `kontoLoeschenIntern()` — [api-backend/dsgvo/loeschen.js:113](api-backend/dsgvo/loeschen.js#L113-L840) · 728 satır · businesses:update
 
 **Yol 2 — `createCockpitSalesRouter()`** · Ekran: _UI yolu çözülemedi_
-- `createCockpitSalesRouter()` — [api-backend/routes/cockpit-sales.js:353](api-backend/routes/cockpit-sales.js#L353-L1173) · 821 satır · businesses:insert
+- `createCockpitSalesRouter()` — [api-backend/routes/cockpit-sales.js:355](api-backend/routes/cockpit-sales.js#L355-L1211) · 857 satır · businesses:insert
 
 **Yol 3 — `legeStandardStandortAn()`** · Ekran: _UI yolu çözülemedi_
 - `legeStandardStandortAn()` — [api-backend/setup/standard-standort.js:20](api-backend/setup/standard-standort.js#L20-L43) · 24 satır · businesses:insert
@@ -334,7 +334,7 @@ Bu bir suçlama listesi değil, **inceleme kuyruğu**. Projede bilinçli katmanl
 ### `ops_customers` — 5 bağımsız yazma yolu
 
 **Yol 1 — `createCockpitSalesRouter()`** · Ekran: _UI yolu çözülemedi_
-- `createCockpitSalesRouter()` — [api-backend/routes/cockpit-sales.js:353](api-backend/routes/cockpit-sales.js#L353-L1173) · 821 satır · ops_customers:update
+- `createCockpitSalesRouter()` — [api-backend/routes/cockpit-sales.js:355](api-backend/routes/cockpit-sales.js#L355-L1211) · 857 satır · ops_customers:update
 
 **Yol 2 — `createPracticeFromBooking()`** · Ekran: ortak yardımcı — 38 modülden çağrılıyor
 - `createPracticeFromBooking()` — [ops/calendar.js:189](ops/calendar.js#L189-L235) · 47 satır · ops_customers:insert
@@ -345,8 +345,8 @@ Bu bir suçlama listesi değil, **inceleme kuyruğu**. Projede bilinçli katmanl
 - `opt()` — [ops/crm.js:145](ops/crm.js#L145-L232) · 88 satır · ops_customers:insert
 - `openPracticeModal()` — [ops/customers.js:289](ops/customers.js#L289-L473) · 185 satır · ops_customers:update, ops_customers:insert
 - `openCreateTrialModal()` — [ops/customers.js:507](ops/customers.js#L507-L629) · 123 satır · ops_customers:update
-- `openExtendTrialModal()` — [ops/customers.js:692](ops/customers.js#L692-L731) · 40 satır · ops_customers:update
-- `renderDrawer()` — [ops/customers.js:1273](ops/customers.js#L1273-L1636) · 364 satır · ops_customers:update, ops_customers:delete
+- `openExtendTrialModal()` — [ops/customers.js:695](ops/customers.js#L695-L734) · 40 satır · ops_customers:update
+- `renderDrawer()` — [ops/customers.js:1276](ops/customers.js#L1276-L1639) · 364 satır · ops_customers:update, ops_customers:delete
 - `openQuoteModal()` — [ops/quotes.js:167](ops/quotes.js#L167-L707) · 541 satır · ops_customers:update
 
 **Yol 4 — `syncUnlinkedSaas()`** · Ekran: _UI yolu çözülemedi_
@@ -648,7 +648,7 @@ Bu bir kopya listesi değil, bir isim çakışması listesi — aynı isim farkl
 - `lauf` — api-backend/lib/status.js:119 · module/verordnung-detail.js:1052 · module/verordnung-podo.js:1151 · sosyal/erzeuge.mjs:68 · tools/browser-probe/anamnese-ablauf-probe.mjs:237 · tools/browser-probe/v205-leiste.mjs:20 · tools/browser-probe/v209b-dokumente.mjs:14 · tools/browser-probe/v212b-suche.mjs:8 · tools/browser-probe/v505-kalender.mjs:13 · tools/browser-probe/v602-handlungsbedarf.mjs:8 · tools/browser-probe/v6b03-geld.mjs:7 · tools/kostentraeger-check.mjs:247 · tools/quellen-waechter.mjs:233
 - `pruefe` — api-backend/dsgvo/loeschen.js:509 · api-backend/tools/lizenzen-erzeugen.mjs:232 · tools/box-abnahme-mail/smtp-sink.mjs:13 · tools/browser-probe/abwesenheit-rechte-probe.mjs:18 · tools/browser-probe/anamnese-ablauf-probe.mjs:154 · tools/browser-probe/anfrage-maske-probe.mjs:10 · tools/browser-probe/anfrage-serie-probe.mjs:10 · tools/browser-probe/buchung-daten-probe.mjs:34 · tools/browser-probe/konsole.mjs:19 · tools/browser-probe/leistungen-probe.mjs:149 · tools/browser-probe/paket-abo-probe.mjs:10 · tools/fremde-hosts.mjs:136 · tools/redesign-geometrie.mjs:83
 - `zeile` — api-backend/lib/therapiebericht.js:420 · module/anamnese-beschwerden-ansicht.js:23 · module/anamnese-verlauf.js:158 · module/branding-ui.js:39 · module/fax-deckblatt.js:54 · module/rechnung-druck.js:34 · module/verordnung-detail.js:293 · module/verordnung-detail.js:428 · module/verordnung-detail.js:496 · module/verordnung-pruefen-knopf.js:122 · tools/box-abnahme-mail/smtp-sink.mjs:14 · tools/browser-probe/anamnese-ablauf-probe.mjs:31 · tools/browser-probe/layout-probe.mjs:52
-- `fmtEur` — api-backend/billing/pdf/ausfallrechnung.template.js:19 · api-backend/billing/pdf/begleitzettel.template.js:32 · api-backend/billing/pdf/mahnung.template.js:9 · api-backend/billing/pdf/rechnung.template.js:14 · api-backend/billing/pdf/rzg-quittung.template.js:12 · api-backend/billing/pdf/zuzahlungsrechnung.template.js:17 · api-backend/routes/cockpit-sales.js:222 · module/geld.js:48 · ops/boxes.js:18 · ops/customers.js:95 · ops/ki-costs.js:12 · ops/quotes.js:25
+- `fmtEur` — api-backend/billing/pdf/ausfallrechnung.template.js:19 · api-backend/billing/pdf/begleitzettel.template.js:32 · api-backend/billing/pdf/mahnung.template.js:9 · api-backend/billing/pdf/rechnung.template.js:14 · api-backend/billing/pdf/rzg-quittung.template.js:12 · api-backend/billing/pdf/zuzahlungsrechnung.template.js:17 · api-backend/routes/cockpit-sales.js:224 · module/geld.js:48 · ops/boxes.js:18 · ops/customers.js:95 · ops/ki-costs.js:12 · ops/quotes.js:25
 - `g` — api-backend/merkez-istemci/lizenz.js:399 · dashboard.js:12745 · dashboard.js:12758 · dashboard.js:12931 · module/heilmittel-zeilen-ui.js:262 · module/rezept-barcode-bestaetigung.js:16 · module/rezept-barcode-dialog.js:6 · module/rezept-in-maske.js:40 · module/rezept-patientenkopf.js:8 · module/verordnung-anlegen.js:32 · module/verordnung-maske.js:460 · module/verordnung-nachweis.js:29
 - `handler` — api/admin/data.js:37 · api/admin/feedbacks.js:8 · api/apify/search.js:10 · api/config.js:6 · api/contact.js:33 · api/demo-booking.js:430 · api/onboarding/check-email.js:13 · api/onboarding/pending.js:13 · api/stripe/create-checkout-session.js:17 · api/stripe/portal-session.js:15 · api/stripe/webhook.js:98 · module/arztangaben-banner.js:104
 - `oeffne` — module/kalender-kontextmenue.js:122 · module/kopf-suche-ansicht.js:122 · module/leiste-flyout.js:64 · module/leistungen-liste.js:259 · module/verordnung-liste.js:253 · tools/browser-probe/v303-emoji.mjs:8 · tools/browser-probe/v402-abschnitte.mjs:8 · tools/browser-probe/v701-rechte.mjs:7 · tools/browser-probe/v702-akte.mjs:7 · tools/browser-probe/v703-abschluss.mjs:29 · tools/browser-probe/widget-probe.mjs:53 · tools/redesign-smoke.mjs:62

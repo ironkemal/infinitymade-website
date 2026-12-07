@@ -455,7 +455,7 @@ function renderDrawer(c, acts) {
   body.querySelector('[data-act="open360"]')?.addEventListener('click', async () => {
     closeLeadDrawer();
     showView('customers');
-    const mod = await import('./customers.js?v=20261204b');
+    const mod = await import('./customers.js?v=20261207a');
     setTimeout(() => mod.openCustomerById?.(c.id), 80);
   });
   body.querySelector('[data-act="quote"]')?.addEventListener('click', async () => {

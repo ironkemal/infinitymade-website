@@ -14,6 +14,8 @@ import express, { Router } from 'express';
 import { createSMTPTransport, getMailFrom } from '../lib/mail.js';
 import { renderePraxuraMail, baueMailOptionen } from '../lib/mail-vorlage.js';
 
+/** Status, aus denen ein Konto per Cockpit in die Testphase verlängert werden darf. */
+const TRIAL_VERLAENGERBAR = new Set(['trial', 'expired', 'pending']);
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const EMAIL_RE = /^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/;
@@ -373,6 +375,9 @@ export function createCockpitSalesRouter({
 
   const authAll = requireCockpitRole(['founder', 'sales', 'tech', 'support']);
   const authSales = requireCockpitRole(['founder', 'sales']);
+  // Passwort-Reset: Der Link erlaubt die Übernahme eines Kontos (auch eines Praxis-Inhabers). Deshalb nur
+  // founder und support; sales und tech nie (guvenlik 07.12.2026, N1).
+  const authReset = requireCockpitRole(['founder', 'support']);
 
   // ── GET /api/cockpit/sales/demo-bookings?from=YYYY-MM-DD&to=YYYY-MM-DD ────
   router.get('/demo-bookings', authAll, async (req, res) => {
@@ -624,7 +629,7 @@ export function createCockpitSalesRouter({
   });
 
   // ── POST /api/cockpit/sales/password-reset ────────────────────────────────
-  router.post('/password-reset', authAll, async (req, res) => {
+  router.post('/password-reset', authReset, async (req, res) => {
     res.set('Cache-Control', 'no-store');
     try {
       if (!supabase) {
@@ -691,10 +696,20 @@ export function createCockpitSalesRouter({
         }
       }
 
+      // Der Einmal-Link ist ein Zugang zum Konto: Er geht per Mail an die Adresse des Kontos. Nur der founder
+      // bekommt ihn ersatzweise in der Antwort, wenn kein Mailversand möglich ist; support nie (N1).
+      const linkSichtbar = !emailSent && req.cockpitUser?.role === 'founder';
+      console.warn('[cockpit/sales/password-reset] audit', JSON.stringify({
+        ops_member: req.cockpitUser?.id || null,
+        rolle: req.cockpitUser?.role || null,
+        email_gesendet: emailSent,
+        link_in_antwort: linkSichtbar,
+      }));
       return res.json({
         ok: true,
         emailSent,
-        resetLink: emailSent ? null : resetLink,
+        resetLink: linkSichtbar ? resetLink : null,
+        ...(!emailSent && !linkSichtbar ? { hinweis: 'Mailversand nicht verfügbar. Bitte den founder bitten.' } : {}),
       });
     } catch (err) {
       console.error('[cockpit/sales/password-reset] error:', err?.message || err);
@@ -718,6 +733,29 @@ export function createCockpitSalesRouter({
       const trialEndsAt = typeof req.body?.trialEndsAt === 'string' ? req.body.trialEndsAt.trim() : '';
       if (!isValidIsoDate(trialEndsAt)) {
         return res.status(400).json({ error: 'INVALID_TRIAL_DATE' });
+      }
+
+      // Grenzen: heute bis heute + 90 Tage (N2, guvenlik 07.12.2026).
+      if (trialEndsAt < utcDateOffset(0) || trialEndsAt > utcDateOffset(90)) {
+        return res.status(400).json({ error: 'INVALID_TRIAL_DATE' });
+      }
+
+      // Nur Konten in der Testphase (oder abgelaufen/ausstehend) dürfen verlängert werden. Gelöschte, gekündigte
+      // und zahlende Konten setzt dieser Weg nie auf 'trial' zurück.
+      const { data: aktuell, error: aktuellErr } = await supabase
+        .from('profiles')
+        .select('id, plan_status')
+        .eq('id', tenantId)
+        .eq('role', 'owner');
+      if (aktuellErr) {
+        console.error('[cockpit/sales/trial-extend] lookup failed:', aktuellErr.code || aktuellErr.message);
+        return res.status(500).json({ error: 'TRIAL_EXTEND_FAILED' });
+      }
+      if (!Array.isArray(aktuell) || aktuell.length === 0) {
+        return res.status(404).json({ error: 'TENANT_NOT_FOUND' });
+      }
+      if (!TRIAL_VERLAENGERBAR.has(String(aktuell[0].plan_status))) {
+        return res.status(409).json({ error: 'TENANT_NOT_IN_TRIAL' });
       }
 
       const trialIso = `${trialEndsAt}T23:59:59.999Z`;
