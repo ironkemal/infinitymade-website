@@ -191,13 +191,17 @@ function validateDraftPayload(payload, { mode, allowFreeText }) {
     }
     const ownerInfo = /** @type {Record<string, unknown>} */ (payload.owner_info);
     checkUnknownKeys(ownerInfo, [
-      'business_name', 'sender_name', 'city', 'sector', 'phone', 'extra_context'
+      'business_name', 'sender_name', 'city', 'behandler', 'sector', 'phone', 'extra_context'
     ], 'owner_info')
-    for (const k of ['business_name', 'sender_name', 'city', 'phone', 'extra_context', 'sector']) {
+    for (const k of ['business_name', 'sender_name', 'city', 'behandler', 'phone', 'extra_context', 'sector']) {
       if (ownerInfo[k] !== undefined && typeof ownerInfo[k] !== 'string') {
         throw createSchemaError(`owner_info.${k} muss ein String sein`);
       }
     };
+
+    if (typeof ownerInfo.behandler === 'string' && ownerInfo.behandler.length > 80) {
+      throw createSchemaError('owner_info.behandler überschreitet Maximallänge von 80 Zeichen');
+    }
 
     if (ownerInfo.sector) {
       const sec = String(ownerInfo.sector).toLowerCase();

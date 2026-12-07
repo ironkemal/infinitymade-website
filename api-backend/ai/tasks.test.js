@@ -139,3 +139,16 @@ test('b2c-draft: Slot-Label mit Namensvariante statt Wochentag wird abgewiesen (
  ctx.dependencies.dictionary=['Dieter'];
  await assert.rejects(b2c({...anfrageBasis,slots:[{label:'Dietr, 08.12., 09:30 Uhr'}]},ctx),{code:'KI_SCHEMA'});
 });
+
+test('b2c-draft: Ort und Behandler erscheinen maskiert/als Zeile im Prompt, Namen nur als Platzhalter',async()=>{
+ let prompt='';
+ await b2c({...anfrageBasis,owner_info:{business_name:'Musterpraxis',city:'Siegburg',behandler:'Erika Beispiel'}},context(async opts=>{prompt=userPrompt(opts);return response({to_name:null,to_email:null,subject:'x',body:'y'});},direktCfg));
+ assert.match(prompt,/Behandler: /);
+ assert.ok(!prompt.includes('Erika Beispiel'));
+});
+
+test('b2c-draft: behandler zu lang oder kein String wird abgewiesen',async()=>{
+ const ctx=()=>context(async()=>response({to_name:null,to_email:null,subject:'x',body:'y'}),direktCfg);
+ await assert.rejects(b2c({...anfrageBasis,owner_info:{behandler:'x'.repeat(81)}},ctx()),{code:'KI_SCHEMA'});
+ await assert.rejects(b2c({...anfrageBasis,owner_info:{behandler:42}},ctx()),{code:'KI_SCHEMA'});
+});

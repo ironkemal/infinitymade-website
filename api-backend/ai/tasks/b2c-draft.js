@@ -57,6 +57,7 @@ function buildUserMessage({ intent, contacts = [], owner_info = {}, slots }) {
     owner_info?.business_name && `Praxis: ${owner_info.business_name}`,
     owner_info?.sender_name   && `Absender: ${owner_info.sender_name}`,
     owner_info?.city          && `Stadt: ${owner_info.city}`,
+    owner_info?.behandler     && `Behandler: ${owner_info.behandler}`,
     owner_info?.sector        && `Branche: ${owner_info.sector}`,
     owner_info?.extra_context && `Kontext: ${owner_info.extra_context}`
   ].filter(Boolean).join('\n');
