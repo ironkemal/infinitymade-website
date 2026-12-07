@@ -1,7 +1,7 @@
 {
  "erzeugt": "2026-12-07",
  "dateien": 836,
- "funktionen": 6742,
+ "funktionen": 6743,
  "module": [
   "abrechnung",
   "anamnese",
@@ -13164,13 +13164,79 @@
    ]
   },
   {
+   "name": "systemFuer",
+   "kind": "function",
+   "lang": "js",
+   "file": "api-backend/ai/tasks/b2c-draft.js",
+   "start": 28,
+   "end": 34,
+   "lines": 7,
+   "spiegelHinweis": null,
+   "tables": [],
+   "rpcs": [],
+   "writes": [],
+   "endpoints": [],
+   "storage": [],
+   "domIds": [],
+   "domRenderIds": [],
+   "domRender": false,
+   "calls": [],
+   "calledBy": [
+    "run"
+   ],
+   "modules": [
+    "abrechnung",
+    "anamnese",
+    "anfragen",
+    "b2b",
+    "b2c",
+    "bkActionArrivedBtn",
+    "bkActionFahrtEndBtn",
+    "bkActionFahrtStartBtn",
+    "bkActionHbCopyBtn",
+    "doctors",
+    "fahrtenbuch",
+    "fbFahrtenExportCsv",
+    "fbFahrtenExportProt",
+    "fbFahrtenExportVerz",
+    "fbFahrtenRefresh",
+    "fbReportRefresh",
+    "fbVehicleAddBtn",
+    "feSaveBtn",
+    "fsAddVehicleBtn",
+    "fsSaveBtn",
+    "fussstatus",
+    "hours",
+    "kunden",
+    "mahnwesen",
+    "notizen",
+    "overview",
+    "patientDetailModal",
+    "podologie-billing",
+    "rechnungen",
+    "rezeptModal",
+    "services",
+    "settings",
+    "statistik",
+    "team",
+    "vehEditSaveBtn",
+    "verordnungen",
+    "vorlagen",
+    "warteliste"
+   ],
+   "gemeinsam": true,
+   "uiPfad": [
+    "ortak yardımcı — 38 modülden çağrılıyor"
+   ]
+  },
+  {
    "name": "buildUserMessage",
    "kind": "function",
    "lang": "js",
    "file": "api-backend/ai/tasks/b2c-draft.js",
-   "start": 24,
-   "end": 56,
-   "lines": 33,
+   "start": 37,
+   "end": 66,
+   "lines": 30,
    "spiegelHinweis": null,
    "tables": [],
    "rpcs": [],
@@ -13234,8 +13300,8 @@
    "kind": "function",
    "lang": "js",
    "file": "api-backend/ai/tasks/b2c-draft.js",
-   "start": 59,
-   "end": 72,
+   "start": 69,
+   "end": 82,
    "lines": 14,
    "spiegelHinweis": null,
    "tables": [],
@@ -13259,8 +13325,8 @@
    "kind": "function",
    "lang": "js",
    "file": "api-backend/ai/tasks/b2c-draft.js",
-   "start": 78,
-   "end": 100,
+   "start": 88,
+   "end": 110,
    "lines": 23,
    "spiegelHinweis": null,
    "tables": [],
@@ -13273,7 +13339,8 @@
    "domRender": false,
    "calls": [
     "buildUserMessage",
-    "executeKiTask"
+    "executeKiTask",
+    "systemFuer"
    ],
    "calledBy": [
     "(datei) tools/browser-probe/dashboard-ops-fixture.js",
@@ -437932,7 +437999,7 @@
    "orte": [
     "api-backend/ai/tasks/appointment-confirm-draft.js:17",
     "api-backend/ai/tasks/b2b-draft.js:69",
-    "api-backend/ai/tasks/b2c-draft.js:78",
+    "api-backend/ai/tasks/b2c-draft.js:88",
     "api-backend/ai/tasks/rezept-normalize.js:136",
     "api-backend/ai/tasks/rezept-ocr.js:20",
     "api-backend/ai/tasks/rezept-validate.js:12",
@@ -439529,7 +439596,7 @@
    "name": "buildUserMessage",
    "orte": [
     "api-backend/ai/tasks/b2b-draft.js:24",
-    "api-backend/ai/tasks/b2c-draft.js:24"
+    "api-backend/ai/tasks/b2c-draft.js:37"
    ],
    "aynalar": []
   },
@@ -441450,7 +441517,7 @@
    "name": "validateDraftOutput",
    "orte": [
     "api-backend/ai/tasks/b2b-draft.js:50",
-    "api-backend/ai/tasks/b2c-draft.js:59"
+    "api-backend/ai/tasks/b2c-draft.js:69"
    ],
    "aynalar": []
   },
