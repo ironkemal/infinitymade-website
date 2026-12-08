@@ -1,7 +1,7 @@
 {
  "erzeugt": "2026-12-08",
- "dateien": 861,
- "funktionen": 6978,
+ "dateien": 862,
+ "funktionen": 6980,
  "module": [
   "abrechnung",
   "anamnese",
@@ -2935,6 +2935,7 @@
     "knownModel",
     "makeClientError",
     "min",
+    "parse",
     "raceSignal",
     "resolve",
     "resolveTarget",
@@ -3107,6 +3108,7 @@
     "invalidate",
     "makeClientError",
     "min",
+    "parse",
     "raceSignal",
     "resolve",
     "resolveTranscribeTarget",
@@ -3849,6 +3851,7 @@
     "paket",
     "paketeAusLock",
     "papierFuer",
+    "parse",
     "patch",
     "planKind",
     "planKostentraeger",
@@ -3901,6 +3904,7 @@
     "summenFuer",
     "syncAnamTextarea",
     "synchronisiere",
+    "t",
     "tag",
     "tagesweiseGeteilt",
     "tally",
@@ -4680,6 +4684,7 @@
     "getDefaultDirectory",
     "getFilePath",
     "has",
+    "parse",
     "read",
     "resolveBoxId",
     "set"
@@ -4888,6 +4893,7 @@
    "calls": [
     "getFilePath",
     "has",
+    "parse",
     "resolveBoxId"
    ],
    "calledBy": [
@@ -5150,6 +5156,7 @@
     "paket",
     "paketeAusLock",
     "papierFuer",
+    "parse",
     "patch",
     "planKind",
     "planKostentraeger",
@@ -5202,6 +5209,7 @@
     "summenFuer",
     "syncAnamTextarea",
     "synchronisiere",
+    "t",
     "tag",
     "tagesweiseGeteilt",
     "tally",
@@ -5748,6 +5756,7 @@
     "maskMessages",
     "maskPII",
     "maskPayloadValues",
+    "parse",
     "pruefeAufgabeFrei",
     "push",
     "read",
@@ -6286,6 +6295,7 @@
     "kilitBitisMs",
     "makeJetonError",
     "min",
+    "parse",
     "performRefresh",
     "pruefeKiBericht",
     "quotaError",
@@ -6657,6 +6667,7 @@
    "domRenderIds": [],
    "domRender": false,
    "calls": [
+    "parse",
     "utcTagStart",
     "warn"
    ],
@@ -7345,6 +7356,7 @@
    "domRenderIds": [],
    "domRender": false,
    "calls": [
+    "parse",
     "push",
     "round"
    ],
@@ -7577,6 +7589,7 @@
     "getMetadataDir",
     "has",
     "makeHmac",
+    "parse",
     "update",
     "validateCandidates",
     "verifyConfirmation"
@@ -7855,7 +7868,8 @@
    "domRenderIds": [],
    "domRender": false,
    "calls": [
-    "getMetadataDir"
+    "getMetadataDir",
+    "parse"
    ],
    "calledBy": [
     "createChallenge",
@@ -10204,6 +10218,7 @@
     "kontoZugangSelect",
     "kopfNachziehen",
     "kostentraegerFrischAbleiten",
+    "kreisAus",
     "kuenftigeVersionen",
     "lade",
     "ladeAbrechnungAuswahl",
@@ -10983,6 +10998,7 @@
     "paket",
     "paketeAusLock",
     "papierFuer",
+    "parse",
     "parseKodes",
     "parseOriginalDtaMessage",
     "physioPublikationV1Create",
@@ -11095,6 +11111,7 @@
     "syncServices",
     "syncUnlinkedSaas",
     "szenarioKInnen",
+    "t",
     "tagesweiseGeteilt",
     "teamReihenfolge",
     "terminAuswahlLaden",
@@ -11449,6 +11466,7 @@
     "openTicketDrawer",
     "papierFuer",
     "parentOrigin",
+    "parse",
     "patch",
     "physioRpc",
     "planAenderung",
@@ -11526,6 +11544,7 @@
     "syncAnamTextarea",
     "syncServices",
     "synchronisiere",
+    "t",
     "tag",
     "tagesweiseGeteilt",
     "tally",
@@ -12034,6 +12053,7 @@
     "paket",
     "paketeAusLock",
     "papierFuer",
+    "parse",
     "parseKodes",
     "parseOriginalDtaMessage",
     "physioPublikationV1Create",
@@ -12146,6 +12166,7 @@
     "syncServices",
     "syncUnlinkedSaas",
     "szenarioKInnen",
+    "t",
     "tagesweiseGeteilt",
     "teamReihenfolge",
     "terminAuswahlLaden",
@@ -14447,7 +14468,9 @@
    "domIds": [],
    "domRenderIds": [],
    "domRender": false,
-   "calls": [],
+   "calls": [
+    "parse"
+   ],
    "calledBy": [
     "(datei) api-backend/ai/validators/catalog.js"
    ],
@@ -16558,7 +16581,9 @@
    "domIds": [],
    "domRenderIds": [],
    "domRender": false,
-   "calls": [],
+   "calls": [
+    "parse"
+   ],
    "calledBy": [
     "sammleAbrechnungStand"
    ],
@@ -19569,7 +19594,9 @@
    "domIds": [],
    "domRenderIds": [],
    "domRender": false,
-   "calls": [],
+   "calls": [
+    "parse"
+   ],
    "calledBy": [
     "(datei) api-backend/billing/api/ausfall.routes.js",
     "(datei) api-backend/billing/ausfall/snapshot.js"
@@ -22952,6 +22979,7 @@
     "empfaengerSnapshot",
     "getRadio",
     "isle",
+    "parse",
     "physioSpalten",
     "renderOverviewMonthly",
     "t"
@@ -24870,6 +24898,7 @@
    "domRenderIds": [],
    "domRender": false,
    "calls": [
+    "parse",
     "push"
    ],
    "calledBy": [
@@ -24901,6 +24930,7 @@
     "get",
     "has",
     "ladeItsgTrustAnchors",
+    "parse",
     "push",
     "set",
     "update"
@@ -25362,7 +25392,6 @@
     "openLeadModal",
     "openLimitModal",
     "openNewTicketModal",
-    "openOwnEventForm",
     "openPracticeModal",
     "openPriceCatalogModal",
     "openQuoteModal",
@@ -25380,7 +25409,6 @@
     "render",
     "renderAICopilot",
     "renderBoxes",
-    "renderCalendar",
     "renderCatalogBody",
     "renderDrawer",
     "renderRadar",
@@ -25711,6 +25739,7 @@
     "kontoZugangSelect",
     "kopfNachziehen",
     "kostentraegerFrischAbleiten",
+    "kreisAus",
     "kuenftigeVersionen",
     "lade",
     "ladeAbrechnungAuswahl",
@@ -33975,7 +34004,6 @@
     "openLostModal",
     "openNewTicketModal",
     "openOneTimeCodeModal",
-    "openOwnEventForm",
     "openPasswordResetModal",
     "openPracticeModal",
     "openPriceCatalogModal",
@@ -40056,6 +40084,7 @@
     "berlinLocal",
     "get",
     "has",
+    "parse",
     "push",
     "resolve",
     "set",
@@ -40177,6 +40206,7 @@
     "getAvailableSlots",
     "insertBooking",
     "mitAkte",
+    "parse",
     "push",
     "sitzungszahlGueltig",
     "slotIstFrei",
@@ -41202,6 +41232,7 @@
     "get",
     "has",
     "json",
+    "parse",
     "rpc",
     "status",
     "warn"
@@ -41422,7 +41453,9 @@
    "domIds": [],
    "domRenderIds": [],
    "domRender": false,
-   "calls": [],
+   "calls": [
+    "parse"
+   ],
    "calledBy": [
     "(datei) api-backend/server.js",
     "toPublicStatus"
@@ -41713,6 +41746,7 @@
    "calls": [
     "all",
     "ladeStandortPlan",
+    "parse",
     "scope",
     "zeilen"
    ],
@@ -41757,6 +41791,7 @@
    "calls": [
     "all",
     "ladeStandortPlan",
+    "parse",
     "zeilen"
    ],
    "calledBy": [
@@ -41831,6 +41866,7 @@
    "calls": [
     "grenzen",
     "json",
+    "parse",
     "planungLaden",
     "status",
     "terminAlternativen"
@@ -41930,7 +41966,9 @@
    "domIds": [],
    "domRenderIds": [],
    "domRender": false,
-   "calls": [],
+   "calls": [
+    "parse"
+   ],
    "calledBy": [
     "(datei) module/rechnung-steuer.js",
     "melde",
@@ -42065,7 +42103,9 @@
    "domIds": [],
    "domRenderIds": [],
    "domRender": false,
-   "calls": [],
+   "calls": [
+    "parse"
+   ],
    "calledBy": [
     "enumerateDay",
     "feedbackWindow",
@@ -42210,6 +42250,7 @@
     "frei",
     "geeignet",
     "melde",
+    "parse",
     "planErlaubt",
     "push",
     "qualifikationFehlt",
@@ -42444,6 +42485,7 @@
     "find",
     "geeignet",
     "melde",
+    "parse",
     "planErlaubt",
     "qualifikationFehlt"
    ],
@@ -42978,7 +43020,9 @@
    "domIds": [],
    "domRenderIds": [],
    "domRender": false,
-   "calls": [],
+   "calls": [
+    "parse"
+   ],
    "calledBy": [
     "main"
    ],
@@ -43322,7 +43366,9 @@
    "domIds": [],
    "domRenderIds": [],
    "domRender": false,
-   "calls": [],
+   "calls": [
+    "parse"
+   ],
    "calledBy": [
     "(datei) api-backend/db/schema-zaehler.js",
     "runMigrations",
@@ -44743,7 +44789,9 @@
    "domIds": [],
    "domRenderIds": [],
    "domRender": false,
-   "calls": [],
+   "calls": [
+    "parse"
+   ],
    "calledBy": [
     "createAusfallMeldenRouter"
    ],
@@ -45919,6 +45967,7 @@
     "main",
     "mandantLauf",
     "mapVerordnungToDtaShape",
+    "markdown",
     "markiereBefunde",
     "maskiereText",
     "matchIcdToDg",
@@ -45983,6 +46032,7 @@
     "open",
     "openInvView",
     "openQuoteModal",
+    "parse",
     "parseAllowedIps",
     "parseAnnahmeliste",
     "parseCsvZeile",
@@ -47111,6 +47161,7 @@
     "openTicketDrawer",
     "papierFuer",
     "parentOrigin",
+    "parse",
     "patch",
     "physioRpc",
     "planAenderung",
@@ -47188,6 +47239,7 @@
     "syncAnamTextarea",
     "syncServices",
     "synchronisiere",
+    "t",
     "tag",
     "tagesweiseGeteilt",
     "tally",
@@ -47459,6 +47511,7 @@
    "domRenderIds": [],
    "domRender": false,
    "calls": [
+    "parse",
     "verzeichnisSicher"
    ],
    "calledBy": [
@@ -48913,7 +48966,6 @@
     "openLostModal",
     "openNewTicketModal",
     "openOneTimeCodeModal",
-    "openOwnEventForm",
     "openPasswordResetModal",
     "openPracticeModal",
     "openPriceCatalogModal",
@@ -51518,7 +51570,6 @@
     "byId",
     "card",
     "cardHtml",
-    "catLabel",
     "confirmDialog",
     "createBookingsFromRequestFactory",
     "createPracticeFromBooking",
@@ -51603,7 +51654,7 @@
     "openTicketDrawer",
     "opt",
     "opts",
-    "ot",
+    "parse",
     "patchTicketField",
     "physioSpalten",
     "planAnfrageHtml",
@@ -52197,7 +52248,6 @@
     "byId",
     "card",
     "cardHtml",
-    "catLabel",
     "confirmDialog",
     "createBookingsFromRequestFactory",
     "createPracticeFromBooking",
@@ -52282,7 +52332,7 @@
     "openTicketDrawer",
     "opt",
     "opts",
-    "ot",
+    "parse",
     "patchTicketField",
     "physioSpalten",
     "planAnfrageHtml",
@@ -52445,6 +52495,7 @@
     "empfaengerSnapshot",
     "getRadio",
     "isle",
+    "parse",
     "physioSpalten",
     "renderOverviewMonthly",
     "t"
@@ -55438,6 +55489,7 @@
     "close",
     "eine",
     "open",
+    "parse",
     "read"
    ],
    "calledBy": [
@@ -55467,6 +55519,7 @@
    "calls": [
     "close",
     "open",
+    "parse",
     "read"
    ],
    "calledBy": [
@@ -57019,7 +57072,6 @@
     "byId",
     "card",
     "cardHtml",
-    "catLabel",
     "confirmDialog",
     "createBookingsFromRequestFactory",
     "createPracticeFromBooking",
@@ -57104,7 +57156,7 @@
     "openTicketDrawer",
     "opt",
     "opts",
-    "ot",
+    "parse",
     "patchTicketField",
     "physioSpalten",
     "planAnfrageHtml",
@@ -57838,6 +57890,7 @@
     "kontoZugangSelect",
     "kopfNachziehen",
     "kostentraegerFrischAbleiten",
+    "kreisAus",
     "kuenftigeVersionen",
     "lade",
     "ladeAbrechnungAuswahl",
@@ -58369,7 +58422,8 @@
    "calls": [
     "acmednsVerzeichnis",
     "kimlikVerzeichnis",
-    "ladeKimlik"
+    "ladeKimlik",
+    "parse"
    ],
    "calledBy": [
     "main"
@@ -58576,7 +58630,8 @@
    "domRenderIds": [],
    "domRender": false,
    "calls": [
-    "has"
+    "has",
+    "parse"
    ],
    "calledBy": [
     "createJetonClient",
@@ -58869,6 +58924,7 @@
    "calls": [
     "boxIdAusPublicKey",
     "kimlikVerzeichnis",
+    "parse",
     "publicKeyAlsBase64url"
    ],
    "calledBy": [
@@ -59073,6 +59129,7 @@
     "has",
     "istBoxPaket",
     "istGanz",
+    "parse",
     "verify"
    ],
    "calledBy": [
@@ -59301,7 +59358,9 @@
    "domIds": [],
    "domRenderIds": [],
    "domRender": false,
-   "calls": [],
+   "calls": [
+    "parse"
+   ],
    "calledBy": [
     "erzeugeLizenzDienst",
     "lade",
@@ -59582,6 +59641,7 @@
    "domRenderIds": [],
    "domRender": false,
    "calls": [
+    "parse",
     "zeitPfad"
    ],
    "calledBy": [
@@ -63506,6 +63566,7 @@
    "domRender": false,
    "calls": [
     "flattenStripeParams",
+    "parse",
     "text"
    ],
    "calledBy": [
@@ -64204,6 +64265,7 @@
     "json",
     "kiAbkuendigungen",
     "normalizeSectorToFachbereich",
+    "parse",
     "parseMonthUtc",
     "push",
     "requireCockpitRole",
@@ -64254,6 +64316,7 @@
     "json",
     "kiAbkuendigungen",
     "normalizeSectorToFachbereich",
+    "parse",
     "parseMonthUtc",
     "push",
     "requireCockpitRole",
@@ -67106,6 +67169,7 @@
     "json",
     "leseSignaturKopf",
     "notifyUrgentTicket",
+    "parse",
     "post",
     "pruefeSignatur",
     "push",
@@ -67423,6 +67487,7 @@
    "calls": [
     "finishFromRaw",
     "json",
+    "parse",
     "status"
    ],
    "calledBy": [],
@@ -67449,6 +67514,7 @@
    "domRender": false,
    "calls": [
     "json",
+    "parse",
     "status"
    ],
    "calledBy": [
@@ -67676,7 +67742,8 @@
    "domRenderIds": [],
    "domRender": false,
    "calls": [
-    "get"
+    "get",
+    "parse"
    ],
    "calledBy": [
     "(datei) api-backend/server.js"
@@ -68051,6 +68118,7 @@
     "get",
     "minsToTime",
     "newOAuthClient",
+    "parse",
     "planungLaden",
     "push",
     "query",
@@ -68936,7 +69004,6 @@
     "byId",
     "card",
     "cardHtml",
-    "catLabel",
     "confirmDialog",
     "createBookingsFromRequestFactory",
     "createPracticeFromBooking",
@@ -69021,7 +69088,7 @@
     "openTicketDrawer",
     "opt",
     "opts",
-    "ot",
+    "parse",
     "patchTicketField",
     "physioSpalten",
     "planAnfrageHtml",
@@ -69244,6 +69311,7 @@
    "domRenderIds": [],
    "domRender": false,
    "calls": [
+    "parse",
     "setzen"
    ],
    "calledBy": [
@@ -70103,6 +70171,7 @@
     "(datei) tools/plan-matrix.mjs",
     "(datei) tools/plz-orte.mjs",
     "(datei) tools/pruefstand-zitate.mjs",
+    "(datei) tools/rechtekonzept.mjs",
     "(datei) tools/redesign-basis.mjs",
     "(datei) tools/redesign-geometrie.mjs",
     "(datei) tools/redesign-smoke.mjs",
@@ -70882,6 +70951,7 @@
     "lizenzAusdruck",
     "lizenzDateien",
     "paket",
+    "parse",
     "set"
    ],
    "calledBy": [
@@ -70943,6 +71013,7 @@
     "has",
     "lizenzAusdruck",
     "lizenzDateien",
+    "parse",
     "set"
    ],
    "calledBy": [
@@ -70970,7 +71041,9 @@
    "domIds": [],
    "domRenderIds": [],
    "domRender": false,
-   "calls": [],
+   "calls": [
+    "parse"
+   ],
    "calledBy": [
     "(datei) api-backend/tools/lizenzen-erzeugen.mjs"
    ],
@@ -71000,6 +71073,7 @@
     "has",
     "lizenzAusdruck",
     "lizenzDateien",
+    "parse",
     "set"
    ],
    "calledBy": [
@@ -71191,6 +71265,7 @@
     "(datei) api-backend/tools/lizenzen-erzeugen.mjs",
     "(datei) ops/tools/ingest.mjs",
     "(datei) tools/browser-probe/v805-fingerziele.mjs",
+    "(datei) tools/rechtekonzept.mjs",
     "(datei) tools/redesign-geometrie.mjs",
     "(datei) tools/redesign-kontaktbogen.mjs",
     "(datei) tools/redesign-smoke.mjs",
@@ -71339,6 +71414,7 @@
    "domRenderIds": [],
    "domRender": false,
    "calls": [
+    "parse",
     "text"
    ],
    "calledBy": [
@@ -71484,6 +71560,7 @@
    "domRenderIds": [],
    "domRender": false,
    "calls": [
+    "parse",
     "text"
    ],
    "calledBy": [
@@ -72593,6 +72670,7 @@
    "domRender": false,
    "calls": [
     "formEncode",
+    "parse",
     "text"
    ],
    "calledBy": [
@@ -72661,6 +72739,7 @@
    "domRenderIds": [],
    "domRender": false,
    "calls": [
+    "parse",
     "update"
    ],
    "calledBy": [
@@ -73754,6 +73833,7 @@
     "paket",
     "paketeAusLock",
     "papierFuer",
+    "parse",
     "patch",
     "planKind",
     "planKostentraeger",
@@ -73806,6 +73886,7 @@
     "summenFuer",
     "syncAnamTextarea",
     "synchronisiere",
+    "t",
     "tag",
     "tagesweiseGeteilt",
     "tally",
@@ -74280,6 +74361,7 @@
     "error",
     "escHtml",
     "json",
+    "parse",
     "sanitize"
    ],
    "calledBy": [
@@ -75228,6 +75310,7 @@
     "error",
     "isBookableSlot",
     "json",
+    "parse",
     "sendConfirmationEmails"
    ],
    "calledBy": [
@@ -75300,6 +75383,7 @@
     "error",
     "isBookableSlot",
     "json",
+    "parse",
     "sendRescheduleEmails",
     "updateCalendarEvent"
    ],
@@ -76381,7 +76465,6 @@
     "openLostModal",
     "openNewTicketModal",
     "openOneTimeCodeModal",
-    "openOwnEventForm",
     "openPasswordResetModal",
     "openPracticeModal",
     "openPriceCatalogModal",
@@ -79691,7 +79774,6 @@
     "erstelleTerminPickerKarte",
     "initCalendar",
     "mountCalendar",
-    "openOwnEventForm",
     "selectDate"
    ],
    "modules": [
@@ -82927,7 +83009,6 @@
     "byId",
     "card",
     "cardHtml",
-    "catLabel",
     "confirmDialog",
     "createBookingsFromRequestFactory",
     "createPracticeFromBooking",
@@ -83012,7 +83093,7 @@
     "openTicketDrawer",
     "opt",
     "opts",
-    "ot",
+    "parse",
     "patchTicketField",
     "physioSpalten",
     "planAnfrageHtml",
@@ -84246,6 +84327,7 @@
     "hasModuleAccess",
     "loadModulePermissions",
     "loadVisibilityMatrix",
+    "parse",
     "push",
     "switchPanel",
     "t",
@@ -84656,6 +84738,7 @@
     "mountFussbefund",
     "mountPodologieAbrechnung",
     "oeffneNotizenDokumentation",
+    "parse",
     "podoCtx",
     "push",
     "renderCalEmpChips",
@@ -84988,7 +85071,6 @@
     "openLostModal",
     "openNewTicketModal",
     "openOneTimeCodeModal",
-    "openOwnEventForm",
     "openPasswordResetModal",
     "openPatientDetailModal",
     "openPracticeModal",
@@ -87803,6 +87885,7 @@
     "ladeAbwesenheiten",
     "mitDeckkraft",
     "openCalRightPanel",
+    "parse",
     "parseNameMitGeburt",
     "placeGhost",
     "planSpalten",
@@ -101525,6 +101608,7 @@
     "paket",
     "paketeAusLock",
     "papierFuer",
+    "parse",
     "patch",
     "planKind",
     "planKostentraeger",
@@ -101577,6 +101661,7 @@
     "summenFuer",
     "syncAnamTextarea",
     "synchronisiere",
+    "t",
     "tag",
     "tagesweiseGeteilt",
     "tally",
@@ -102538,6 +102623,7 @@
     "_exitAnsichtEditMode",
     "getVorlagenSampleHtml",
     "loadVorlagenPanel",
+    "parse",
     "showToast",
     "update"
    ],
@@ -111635,6 +111721,7 @@
     "json",
     "loadAusfallrechnungen",
     "open",
+    "parse",
     "showToast",
     "text",
     "updateStatus"
@@ -111798,6 +111885,7 @@
     "json",
     "open",
     "openKassierenDialog",
+    "parse",
     "setAfStatus",
     "showConfirmModal",
     "showToast",
@@ -112014,6 +112102,7 @@
    "domRender": false,
    "calls": [
     "loadAusfallrechnungen",
+    "parse",
     "showToast",
     "text"
    ],
@@ -112624,6 +112713,7 @@
    "domRender": false,
    "calls": [
     "openModal",
+    "parse",
     "showToast",
     "updatePreview"
    ],
@@ -116563,7 +116653,6 @@
     "openLostModal",
     "openNewTicketModal",
     "openOneTimeCodeModal",
-    "openOwnEventForm",
     "openPasswordResetModal",
     "openPracticeModal",
     "openPriceCatalogModal",
@@ -116951,7 +117040,6 @@
     "openLostModal",
     "openNewTicketModal",
     "openOneTimeCodeModal",
-    "openOwnEventForm",
     "openPasswordResetModal",
     "openPracticeModal",
     "openPriceCatalogModal",
@@ -119122,6 +119210,7 @@
    "domRender": false,
    "calls": [
     "berechneKiKostenEur",
+    "parse",
     "roundEur",
     "safeInt"
    ],
@@ -119165,6 +119254,7 @@
     "lizenzEingabePruefen",
     "lizenzSicht",
     "monatsSchluessel",
+    "parse",
     "parseAdminPubkey",
     "parseAllowedIps",
     "parseStandardLimit",
@@ -119207,7 +119297,9 @@
    "domIds": [],
    "domRenderIds": [],
    "domRender": false,
-   "calls": [],
+   "calls": [
+    "parse"
+   ],
    "calledBy": [
     "antwort401",
     "codePruefen",
@@ -119239,7 +119331,9 @@
    "domIds": [],
    "domRenderIds": [],
    "domRender": false,
-   "calls": [],
+   "calls": [
+    "parse"
+   ],
    "calledBy": [
     "erstelleAdminBridge",
     "erstelleApp",
@@ -119266,7 +119360,9 @@
    "domIds": [],
    "domRenderIds": [],
    "domRender": false,
-   "calls": [],
+   "calls": [
+    "parse"
+   ],
    "calledBy": [
     "erstelleAdminBridge",
     "erstelleApp",
@@ -120065,7 +120161,9 @@
    "domIds": [],
    "domRenderIds": [],
    "domRender": false,
-   "calls": [],
+   "calls": [
+    "parse"
+   ],
    "calledBy": [
     "all",
     "get",
@@ -120612,6 +120710,7 @@
     "openTicketDrawer",
     "papierFuer",
     "parentOrigin",
+    "parse",
     "patch",
     "physioRpc",
     "planAenderung",
@@ -120689,6 +120788,7 @@
     "syncAnamTextarea",
     "syncServices",
     "synchronisiere",
+    "t",
     "tag",
     "tagesweiseGeteilt",
     "tally",
@@ -121163,6 +121263,7 @@
    "domRender": false,
    "calls": [
     "json",
+    "parse",
     "round",
     "utcTag"
    ],
@@ -121420,7 +121521,9 @@
    "domIds": [],
    "domRenderIds": [],
    "domRender": false,
-   "calls": [],
+   "calls": [
+    "parse"
+   ],
    "calledBy": [
     "abgleichen",
     "adminBefehl",
@@ -121696,7 +121799,9 @@
    "domIds": [],
    "domRenderIds": [],
    "domRender": false,
-   "calls": [],
+   "calls": [
+    "parse"
+   ],
    "calledBy": [
     "berichtAudioSekunden"
    ],
@@ -122851,6 +122956,7 @@
     "naechsterMonatsanfangBerlin",
     "nameErlaubt",
     "on",
+    "parse",
     "post",
     "pruefeKiBericht",
     "pruefeSignatur",
@@ -122960,7 +123066,9 @@
    "domIds": [],
    "domRenderIds": [],
    "domRender": false,
-   "calls": [],
+   "calls": [
+    "parse"
+   ],
    "calledBy": [
     "erstelleAdminBridge",
     "erstelleApp",
@@ -123216,6 +123324,7 @@
     "min",
     "monatsSchluessel",
     "naechsterMonatsanfangBerlin",
+    "parse",
     "pruefeKiBericht",
     "sek",
     "set",
@@ -124158,7 +124267,6 @@
     "openLostModal",
     "openNewTicketModal",
     "openOneTimeCodeModal",
-    "openOwnEventForm",
     "openPasswordResetModal",
     "openPracticeModal",
     "openPriceCatalogModal",
@@ -126436,7 +126544,6 @@
     "openLostModal",
     "openNewTicketModal",
     "openOneTimeCodeModal",
-    "openOwnEventForm",
     "openPasswordResetModal",
     "openPracticeModal",
     "openPriceCatalogModal",
@@ -128895,7 +129002,6 @@
     "openLostModal",
     "openNewTicketModal",
     "openOneTimeCodeModal",
-    "openOwnEventForm",
     "openPasswordResetModal",
     "openPracticeModal",
     "openPriceCatalogModal",
@@ -132472,7 +132578,6 @@
     "openLostModal",
     "openNewTicketModal",
     "openOneTimeCodeModal",
-    "openOwnEventForm",
     "openPasswordResetModal",
     "openPracticeModal",
     "openPriceCatalogModal",
@@ -133141,7 +133246,6 @@
     "openLostModal",
     "openNewTicketModal",
     "openOneTimeCodeModal",
-    "openOwnEventForm",
     "openPasswordResetModal",
     "openPracticeModal",
     "openPriceCatalogModal",
@@ -137741,7 +137845,6 @@
     "openLostModal",
     "openNewTicketModal",
     "openOneTimeCodeModal",
-    "openOwnEventForm",
     "openPasswordResetModal",
     "openPracticeModal",
     "openPriceCatalogModal",
@@ -138152,7 +138255,9 @@
    "domIds": [],
    "domRenderIds": [],
    "domRender": false,
-   "calls": [],
+   "calls": [
+    "parse"
+   ],
    "calledBy": [
     "findeFreieVertreter"
    ],
@@ -148906,7 +149011,6 @@
     "openLostModal",
     "openNewTicketModal",
     "openOneTimeCodeModal",
-    "openOwnEventForm",
     "openPasswordResetModal",
     "openPracticeModal",
     "openPriceCatalogModal",
@@ -154596,7 +154700,6 @@
     "byId",
     "card",
     "cardHtml",
-    "catLabel",
     "confirmDialog",
     "createBookingsFromRequestFactory",
     "createPracticeFromBooking",
@@ -154681,7 +154784,7 @@
     "openTicketDrawer",
     "opt",
     "opts",
-    "ot",
+    "parse",
     "patchTicketField",
     "physioSpalten",
     "planAnfrageHtml",
@@ -154845,6 +154948,7 @@
     "empfaengerSnapshot",
     "getRadio",
     "isle",
+    "parse",
     "physioSpalten",
     "renderOverviewMonthly",
     "t"
@@ -156582,6 +156686,7 @@
     "oeffneAnfrageAblehnen",
     "oeffneAnfrageBearbeiten",
     "opt",
+    "parse",
     "parseDatumIso",
     "planen",
     "pruefen",
@@ -158252,6 +158357,7 @@
    "calls": [
     "json",
     "meldeMailNachAktion",
+    "parse",
     "showHtmlModal",
     "showToast",
     "sucheAlternativTermine"
@@ -158506,7 +158612,6 @@
     "openLostModal",
     "openNewTicketModal",
     "openOneTimeCodeModal",
-    "openOwnEventForm",
     "openPasswordResetModal",
     "openPracticeModal",
     "openPriceCatalogModal",
@@ -160120,7 +160225,9 @@
    "domIds": [],
    "domRenderIds": [],
    "domRender": false,
-   "calls": [],
+   "calls": [
+    "parse"
+   ],
    "calledBy": [
     "pruefeZeitpunkt"
    ],
@@ -160555,7 +160662,9 @@
    "domIds": [],
    "domRenderIds": [],
    "domRender": false,
-   "calls": [],
+   "calls": [
+    "parse"
+   ],
    "calledBy": [
     "starteSerieAuswahl",
     "zeileAktualisieren"
@@ -160622,7 +160731,9 @@
    "domIds": [],
    "domRenderIds": [],
    "domRender": false,
-   "calls": [],
+   "calls": [
+    "parse"
+   ],
    "calledBy": [
     "anpassen",
     "bookingRow",
@@ -161311,7 +161422,9 @@
    "domIds": [],
    "domRenderIds": [],
    "domRender": false,
-   "calls": [],
+   "calls": [
+    "parse"
+   ],
    "calledBy": [
     "anpassen",
     "bookingRow",
@@ -163464,6 +163577,7 @@
     "clone",
     "fehlertextAus",
     "istApiUrl",
+    "parse",
     "sitzungBeendet",
     "sitzungsWaechterInstallieren",
     "text"
@@ -163537,7 +163651,8 @@
    "domRenderIds": [],
    "domRender": false,
    "calls": [
-    "lesbar"
+    "lesbar",
+    "parse"
    ],
    "calledBy": [
     "(datei) login.js",
@@ -165278,7 +165393,6 @@
     "openLostModal",
     "openNewTicketModal",
     "openOneTimeCodeModal",
-    "openOwnEventForm",
     "openPasswordResetModal",
     "openPracticeModal",
     "openPriceCatalogModal",
@@ -167357,7 +167471,6 @@
     "openLostModal",
     "openNewTicketModal",
     "openOneTimeCodeModal",
-    "openOwnEventForm",
     "openPasswordResetModal",
     "openPracticeModal",
     "openPriceCatalogModal",
@@ -169004,6 +169117,7 @@
     "done",
     "escapeHtml",
     "open",
+    "parse",
     "resolve",
     "rgba",
     "text"
@@ -169248,7 +169362,6 @@
     "openLostModal",
     "openNewTicketModal",
     "openOneTimeCodeModal",
-    "openOwnEventForm",
     "openPasswordResetModal",
     "openPracticeModal",
     "openPriceCatalogModal",
@@ -171123,7 +171236,8 @@
    "domRender": false,
    "calls": [
     "formatInstantBerlin",
-    "isValidGregorian"
+    "isValidGregorian",
+    "parse"
    ],
    "calledBy": [
     "anfragenAufbereiten",
@@ -171640,7 +171754,6 @@
     "byId",
     "card",
     "cardHtml",
-    "catLabel",
     "confirmDialog",
     "createBookingsFromRequestFactory",
     "createPracticeFromBooking",
@@ -171725,7 +171838,7 @@
     "openTicketDrawer",
     "opt",
     "opts",
-    "ot",
+    "parse",
     "patchTicketField",
     "physioSpalten",
     "planAnfrageHtml",
@@ -172701,6 +172814,7 @@
    "calls": [
     "alsISODatum",
     "datumDe",
+    "parse",
     "round"
    ],
    "calledBy": [
@@ -173060,7 +173174,6 @@
     "openLostModal",
     "openNewTicketModal",
     "openOneTimeCodeModal",
-    "openOwnEventForm",
     "openPasswordResetModal",
     "openPracticeModal",
     "openPriceCatalogModal",
@@ -173763,7 +173876,6 @@
     "byId",
     "card",
     "cardHtml",
-    "catLabel",
     "confirmDialog",
     "createBookingsFromRequestFactory",
     "createPracticeFromBooking",
@@ -173848,7 +173960,7 @@
     "openTicketDrawer",
     "opt",
     "opts",
-    "ot",
+    "parse",
     "patchTicketField",
     "physioSpalten",
     "planAnfrageHtml",
@@ -175109,7 +175221,6 @@
     "openLostModal",
     "openNewTicketModal",
     "openOneTimeCodeModal",
-    "openOwnEventForm",
     "openPasswordResetModal",
     "openPracticeModal",
     "openPriceCatalogModal",
@@ -175869,6 +175980,7 @@
     "openTicketDrawer",
     "papierFuer",
     "parentOrigin",
+    "parse",
     "patch",
     "physioRpc",
     "planAenderung",
@@ -175946,6 +176058,7 @@
     "syncAnamTextarea",
     "syncServices",
     "synchronisiere",
+    "t",
     "tag",
     "tagesweiseGeteilt",
     "tally",
@@ -181536,7 +181649,6 @@
     "openLostModal",
     "openNewTicketModal",
     "openOneTimeCodeModal",
-    "openOwnEventForm",
     "openPasswordResetModal",
     "openPracticeModal",
     "openPriceCatalogModal",
@@ -184890,7 +185002,6 @@
     "openLostModal",
     "openNewTicketModal",
     "openOneTimeCodeModal",
-    "openOwnEventForm",
     "openPasswordResetModal",
     "openPracticeModal",
     "openPriceCatalogModal",
@@ -185300,7 +185411,8 @@
     "lies",
     "merke",
     "merkerSchluessel",
-    "nochNieEingestempelt"
+    "nochNieEingestempelt",
+    "parse"
    ],
    "calledBy": [
     "init"
@@ -188454,6 +188566,7 @@
     "feiertage",
     "feiertageZeilen",
     "jahre",
+    "parse",
     "termineAnTagen",
     "zeigeOptionale"
    ],
@@ -189096,6 +189209,7 @@
     "kontoZugangSelect",
     "kopfNachziehen",
     "kostentraegerFrischAbleiten",
+    "kreisAus",
     "kuenftigeVersionen",
     "lade",
     "ladeAbrechnungAuswahl",
@@ -189956,7 +190070,6 @@
     "openEmpDetail",
     "openExtendTrialModal",
     "openItemModal",
-    "openOwnEventForm",
     "openPracticeModal",
     "openPriceCatalogModal",
     "openQuoteModal",
@@ -190865,6 +190978,7 @@
     "escapeHtml",
     "find",
     "min",
+    "parse",
     "push",
     "quadratischH",
     "rendereSeiten",
@@ -194957,6 +195071,7 @@
    "domRender": false,
    "calls": [
     "el",
+    "parse",
     "renderKartenLegende",
     "renderMarkers",
     "renderRisikoBox",
@@ -202041,7 +202156,6 @@
     "openLostModal",
     "openNewTicketModal",
     "openOneTimeCodeModal",
-    "openOwnEventForm",
     "openPasswordResetModal",
     "openPracticeModal",
     "openPriceCatalogModal",
@@ -205306,7 +205420,6 @@
     "openLeadModal",
     "openLimitModal",
     "openNewTicketModal",
-    "openOwnEventForm",
     "openPracticeModal",
     "openPriceCatalogModal",
     "openQuoteModal",
@@ -205324,7 +205437,6 @@
     "render",
     "renderAICopilot",
     "renderBoxes",
-    "renderCalendar",
     "renderCatalogBody",
     "renderDrawer",
     "renderRadar",
@@ -205550,7 +205662,8 @@
    "calls": [
     "json",
     "mailDisabledReason",
-    "offline"
+    "offline",
+    "parse"
    ],
    "calledBy": [
     "(datei) module/anfrage-nachricht.js",
@@ -206154,6 +206267,7 @@
     "fail",
     "has",
     "json",
+    "parse",
     "post",
     "success",
     "validateChoices",
@@ -206996,7 +207110,6 @@
     "openLostModal",
     "openNewTicketModal",
     "openOneTimeCodeModal",
-    "openOwnEventForm",
     "openPasswordResetModal",
     "openPracticeModal",
     "openPriceCatalogModal",
@@ -208779,7 +208892,6 @@
     "byId",
     "card",
     "cardHtml",
-    "catLabel",
     "confirmDialog",
     "createBookingsFromRequestFactory",
     "createPracticeFromBooking",
@@ -208864,7 +208976,7 @@
     "openTicketDrawer",
     "opt",
     "opts",
-    "ot",
+    "parse",
     "patchTicketField",
     "physioSpalten",
     "planAnfrageHtml",
@@ -215321,7 +215433,6 @@
     "openLostModal",
     "openNewTicketModal",
     "openOneTimeCodeModal",
-    "openOwnEventForm",
     "openPasswordResetModal",
     "openPracticeModal",
     "openPriceCatalogModal",
@@ -220078,7 +220189,6 @@
     "openLostModal",
     "openNewTicketModal",
     "openOneTimeCodeModal",
-    "openOwnEventForm",
     "openPasswordResetModal",
     "openPracticeModal",
     "openPriceCatalogModal",
@@ -220874,7 +220984,6 @@
     "openLostModal",
     "openNewTicketModal",
     "openOneTimeCodeModal",
-    "openOwnEventForm",
     "openPasswordResetModal",
     "openPracticeModal",
     "openPriceCatalogModal",
@@ -222193,7 +222302,6 @@
     "openLostModal",
     "openNewTicketModal",
     "openOneTimeCodeModal",
-    "openOwnEventForm",
     "openPasswordResetModal",
     "openPracticeModal",
     "openPriceCatalogModal",
@@ -222979,7 +223087,6 @@
     "openLostModal",
     "openNewTicketModal",
     "openOneTimeCodeModal",
-    "openOwnEventForm",
     "openPasswordResetModal",
     "openPracticeModal",
     "openPriceCatalogModal",
@@ -223253,6 +223360,7 @@
    "domRender": false,
    "calls": [
     "normalisiereSignatur",
+    "parse",
     "pruefeSignatur"
    ],
    "calledBy": [
@@ -223923,7 +224031,6 @@
     "openEmpDetail",
     "openExtendTrialModal",
     "openItemModal",
-    "openOwnEventForm",
     "openPracticeModal",
     "openPriceCatalogModal",
     "openQuoteModal",
@@ -224383,7 +224490,6 @@
     "openLostModal",
     "openNewTicketModal",
     "openOneTimeCodeModal",
-    "openOwnEventForm",
     "openPasswordResetModal",
     "openPracticeModal",
     "openPriceCatalogModal",
@@ -227630,7 +227736,8 @@
    "domRenderIds": [],
    "domRender": false,
    "calls": [
-    "messGrenze"
+    "messGrenze",
+    "parse"
    ],
    "calledBy": [
     "saveMessung"
@@ -227908,7 +228015,6 @@
     "openLostModal",
     "openNewTicketModal",
     "openOneTimeCodeModal",
-    "openOwnEventForm",
     "openPasswordResetModal",
     "openPracticeModal",
     "openPriceCatalogModal",
@@ -231296,7 +231402,6 @@
     "openLostModal",
     "openNewTicketModal",
     "openOneTimeCodeModal",
-    "openOwnEventForm",
     "openPasswordResetModal",
     "openPracticeModal",
     "openPriceCatalogModal",
@@ -236585,7 +236690,6 @@
     "openLostModal",
     "openNewTicketModal",
     "openOneTimeCodeModal",
-    "openOwnEventForm",
     "openPasswordResetModal",
     "openPracticeModal",
     "openPriceCatalogModal",
@@ -239926,7 +240030,6 @@
     "openLostModal",
     "openNewTicketModal",
     "openOneTimeCodeModal",
-    "openOwnEventForm",
     "openPasswordResetModal",
     "openPracticeModal",
     "openPriceCatalogModal",
@@ -240136,6 +240239,7 @@
     "fehlendePflicht",
     "optionen",
     "ordneSpaltenZu",
+    "parse",
     "spalteFeld",
     "weiter",
     "zeichne"
@@ -241497,7 +241601,6 @@
     "openLostModal",
     "openNewTicketModal",
     "openOneTimeCodeModal",
-    "openOwnEventForm",
     "openPasswordResetModal",
     "openPracticeModal",
     "openPriceCatalogModal",
@@ -241999,7 +242102,8 @@
    "calls": [
     "DE",
     "esc",
-    "has"
+    "has",
+    "parse"
    ],
    "calledBy": [
     "renderPatientenkarte",
@@ -245826,7 +245930,6 @@
     "openLostModal",
     "openNewTicketModal",
     "openOneTimeCodeModal",
-    "openOwnEventForm",
     "openPasswordResetModal",
     "openPracticeModal",
     "openPriceCatalogModal",
@@ -250086,7 +250189,6 @@
     "openLostModal",
     "openNewTicketModal",
     "openOneTimeCodeModal",
-    "openOwnEventForm",
     "openPasswordResetModal",
     "openPracticeModal",
     "openPriceCatalogModal",
@@ -253041,7 +253143,8 @@
    "domRender": false,
    "calls": [
     "alsISODatum",
-    "find"
+    "find",
+    "parse"
    ],
    "calledBy": [
     "fragFolgetermin"
@@ -254305,7 +254408,6 @@
     "openLostModal",
     "openNewTicketModal",
     "openOneTimeCodeModal",
-    "openOwnEventForm",
     "openPasswordResetModal",
     "openPracticeModal",
     "openPriceCatalogModal",
@@ -255082,6 +255184,7 @@
     "kontoZugangSelect",
     "kopfNachziehen",
     "kostentraegerFrischAbleiten",
+    "kreisAus",
     "kuenftigeVersionen",
     "lade",
     "ladeAbrechnungAuswahl",
@@ -260790,6 +260893,7 @@
    "domRender": false,
    "calls": [
     "find",
+    "parse",
     "raumAuswahl"
    ],
    "calledBy": [
@@ -262219,7 +262323,9 @@
    "domIds": [],
    "domRenderIds": [],
    "domRender": false,
-   "calls": [],
+   "calls": [
+    "parse"
+   ],
    "calledBy": [
     "(datei) api-backend/ai/ki-jeton.js",
     "(datei) ops/vendor/supabase-js.js",
@@ -263484,7 +263590,9 @@
    "domIds": [],
    "domRenderIds": [],
    "domRender": false,
-   "calls": [],
+   "calls": [
+    "parse"
+   ],
    "calledBy": [
     "abschliessen",
     "spurenVerteilen",
@@ -263973,7 +264081,6 @@
     "openLostModal",
     "openNewTicketModal",
     "openOneTimeCodeModal",
-    "openOwnEventForm",
     "openPasswordResetModal",
     "openPracticeModal",
     "openPriceCatalogModal",
@@ -270871,7 +270978,6 @@
     "openLostModal",
     "openNewTicketModal",
     "openOneTimeCodeModal",
-    "openOwnEventForm",
     "openPasswordResetModal",
     "openPracticeModal",
     "openPriceCatalogModal",
@@ -274100,7 +274206,9 @@
    "domIds": [],
    "domRenderIds": [],
    "domRender": false,
-   "calls": [],
+   "calls": [
+    "parse"
+   ],
    "calledBy": [
     "istZahlungUnklar"
    ],
@@ -275004,7 +275112,6 @@
     "openLostModal",
     "openNewTicketModal",
     "openOneTimeCodeModal",
-    "openOwnEventForm",
     "openPasswordResetModal",
     "openPracticeModal",
     "openPriceCatalogModal",
@@ -279227,7 +279334,9 @@
    "domIds": [],
    "domRenderIds": [],
    "domRender": false,
-   "calls": [],
+   "calls": [
+    "parse"
+   ],
    "calledBy": [
     "leseBarcodeZaehler",
     "zaehleBarcode"
@@ -279512,7 +279621,9 @@
    "domIds": [],
    "domRenderIds": [],
    "domRender": false,
-   "calls": [],
+   "calls": [
+    "parse"
+   ],
    "calledBy": [
     "entlassNutzlastAusMaske"
    ],
@@ -281415,6 +281526,7 @@
     "paket",
     "paketeAusLock",
     "papierFuer",
+    "parse",
     "patch",
     "planKind",
     "planKostentraeger",
@@ -281467,6 +281579,7 @@
     "summenFuer",
     "syncAnamTextarea",
     "synchronisiere",
+    "t",
     "tag",
     "tagesweiseGeteilt",
     "tally",
@@ -286686,7 +286799,9 @@
    "domIds": [],
    "domRenderIds": [],
    "domRender": false,
-   "calls": [],
+   "calls": [
+    "parse"
+   ],
    "calledBy": [
     "pauseLage",
     "schlageFolgetermine"
@@ -286753,7 +286868,9 @@
    "domIds": [],
    "domRenderIds": [],
    "domRender": false,
-   "calls": [],
+   "calls": [
+    "parse"
+   ],
    "calledBy": [
     "anpassen",
     "bookingRow",
@@ -292886,11 +293003,8 @@
    "domRender": false,
    "calls": [],
    "calledBy": [
-    "buildEvents",
     "fensterAusZeilen",
-    "openOwnEventForm",
-    "planAenderung",
-    "renderCalendar"
+    "planAenderung"
    ],
    "modules": [
     "abrechnung",
@@ -293524,6 +293638,7 @@
    "calls": [
     "imZeitfenster",
     "minBerlin",
+    "parse",
     "round",
     "tagBerlin",
     "zeitInMinuten"
@@ -293663,6 +293778,7 @@
    "domRender": false,
    "calls": [
     "imZeitfenster",
+    "parse",
     "round",
     "tagBerlin",
     "zeitInMinuten",
@@ -295709,7 +295825,6 @@
     "openLostModal",
     "openNewTicketModal",
     "openOneTimeCodeModal",
-    "openOwnEventForm",
     "openPasswordResetModal",
     "openPracticeModal",
     "openPriceCatalogModal",
@@ -297438,7 +297553,6 @@
     "openLostModal",
     "openNewTicketModal",
     "openOneTimeCodeModal",
-    "openOwnEventForm",
     "openPasswordResetModal",
     "openPracticeModal",
     "openPriceCatalogModal",
@@ -300714,7 +300828,6 @@
     "openLostModal",
     "openNewTicketModal",
     "openOneTimeCodeModal",
-    "openOwnEventForm",
     "openPasswordResetModal",
     "openPracticeModal",
     "openPriceCatalogModal",
@@ -303217,6 +303330,7 @@
    "calls": [
     "alsBerlinDatum",
     "historienstand",
+    "parse",
     "push",
     "quelleOk",
     "tag"
@@ -304271,7 +304385,6 @@
     "openLostModal",
     "openNewTicketModal",
     "openOneTimeCodeModal",
-    "openOwnEventForm",
     "openPasswordResetModal",
     "openPracticeModal",
     "openPriceCatalogModal",
@@ -304573,6 +304686,7 @@
    "domRenderIds": [],
    "domRender": false,
    "calls": [
+    "parse",
     "push"
    ],
    "calledBy": [
@@ -305128,7 +305242,6 @@
     "openLostModal",
     "openNewTicketModal",
     "openOneTimeCodeModal",
-    "openOwnEventForm",
     "openPasswordResetModal",
     "openPracticeModal",
     "openPriceCatalogModal",
@@ -305796,7 +305909,6 @@
     "openLostModal",
     "openNewTicketModal",
     "openOneTimeCodeModal",
-    "openOwnEventForm",
     "openPasswordResetModal",
     "openPracticeModal",
     "openPriceCatalogModal",
@@ -306787,7 +306899,6 @@
     "openLostModal",
     "openNewTicketModal",
     "openOneTimeCodeModal",
-    "openOwnEventForm",
     "openPasswordResetModal",
     "openPracticeModal",
     "openPriceCatalogModal",
@@ -310915,7 +311026,9 @@
    "domIds": [],
    "domRenderIds": [],
    "domRender": false,
-   "calls": [],
+   "calls": [
+    "parse"
+   ],
    "calledBy": [
     "eintraegeFuer",
     "handleTerminStarten",
@@ -313964,7 +314077,6 @@
     "openLostModal",
     "openNewTicketModal",
     "openOneTimeCodeModal",
-    "openOwnEventForm",
     "openPasswordResetModal",
     "openPracticeModal",
     "openPriceCatalogModal",
@@ -314391,7 +314503,8 @@
    "domRenderIds": [],
    "domRender": false,
    "calls": [
-    "feld"
+    "feld",
+    "parse"
    ],
    "calledBy": [
     "aktualisieren",
@@ -315057,6 +315170,7 @@
     "lade",
     "lokal",
     "maske",
+    "parse",
     "pruefeZeile",
     "pruefen",
     "push",
@@ -315086,7 +315200,9 @@
    "domIds": [],
    "domRenderIds": [],
    "domRender": false,
-   "calls": [],
+   "calls": [
+    "parse"
+   ],
    "calledBy": [
     "pruefeZeile",
     "serieFreigabe"
@@ -320531,7 +320647,6 @@
     "erstelleTerminPickerKarte",
     "initCalendar",
     "mountCalendar",
-    "openOwnEventForm",
     "selectDate"
    ],
    "modules": [
@@ -320783,7 +320898,6 @@
     "byId",
     "card",
     "cardHtml",
-    "catLabel",
     "confirmDialog",
     "createBookingsFromRequestFactory",
     "createPracticeFromBooking",
@@ -320868,7 +320982,7 @@
     "openTicketDrawer",
     "opt",
     "opts",
-    "ot",
+    "parse",
     "patchTicketField",
     "physioSpalten",
     "planAnfrageHtml",
@@ -322845,7 +322959,6 @@
     "openLostModal",
     "openNewTicketModal",
     "openOneTimeCodeModal",
-    "openOwnEventForm",
     "openPasswordResetModal",
     "openPracticeModal",
     "openPriceCatalogModal",
@@ -324005,7 +324118,6 @@
     "openLostModal",
     "openNewTicketModal",
     "openOneTimeCodeModal",
-    "openOwnEventForm",
     "openPasswordResetModal",
     "openPracticeModal",
     "openPriceCatalogModal",
@@ -327660,6 +327772,7 @@
     "alsBerlinDatum",
     "get",
     "min",
+    "parse",
     "push",
     "round",
     "set"
@@ -333308,7 +333421,6 @@
     "openLostModal",
     "openNewTicketModal",
     "openOneTimeCodeModal",
-    "openOwnEventForm",
     "openPasswordResetModal",
     "openPracticeModal",
     "openPriceCatalogModal",
@@ -333861,6 +333973,7 @@
    "domRender": false,
    "calls": [
     "error",
+    "parse",
     "rpc"
    ],
    "calledBy": [
@@ -335204,7 +335317,6 @@
     "openLostModal",
     "openNewTicketModal",
     "openOneTimeCodeModal",
-    "openOwnEventForm",
     "openPasswordResetModal",
     "openPracticeModal",
     "openPriceCatalogModal",
@@ -348710,7 +348822,6 @@
     "openLostModal",
     "openNewTicketModal",
     "openOneTimeCodeModal",
-    "openOwnEventForm",
     "openPasswordResetModal",
     "openPracticeModal",
     "openPriceCatalogModal",
@@ -354552,7 +354663,6 @@
     "openLostModal",
     "openNewTicketModal",
     "openOneTimeCodeModal",
-    "openOwnEventForm",
     "openPasswordResetModal",
     "openPracticeModal",
     "openPriceCatalogModal",
@@ -355014,7 +355124,6 @@
     "openLostModal",
     "openNewTicketModal",
     "openOneTimeCodeModal",
-    "openOwnEventForm",
     "openPasswordResetModal",
     "openPracticeModal",
     "openPriceCatalogModal",
@@ -356627,7 +356736,9 @@
    "domIds": [],
    "domRenderIds": [],
    "domRender": false,
-   "calls": [],
+   "calls": [
+    "parse"
+   ],
    "calledBy": [
     "init"
    ],
@@ -360662,14 +360773,13 @@
    "domRender": false,
    "calls": [],
    "calledBy": [
+    "(datei) ops/calendar.js",
     "(datei) ops/customers.js",
     "(datei) ops/tickets.js",
     "applyRoleGating",
     "buildDeadlineItems",
     "canAccessView",
-    "catLabel",
     "fetchHomeData",
-    "hhmm",
     "kannStandorteVerwalten",
     "loadCustomersData",
     "locale",
@@ -360683,7 +360793,6 @@
     "openQuoteModal",
     "openStandortAktion",
     "openTicketDrawer",
-    "ot",
     "planAnfrageHtml",
     "renderBoxes",
     "renderCalendar",
@@ -361063,7 +361172,6 @@
     "openLostModal",
     "openNewTicketModal",
     "openOneTimeCodeModal",
-    "openOwnEventForm",
     "openPasswordResetModal",
     "openPracticeModal",
     "openPriceCatalogModal",
@@ -361314,7 +361422,6 @@
     "openLogModal",
     "openNewTicketModal",
     "openOneTimeCodeModal",
-    "openOwnEventForm",
     "openPasswordResetModal",
     "openPracticeModal",
     "openPriceCatalogModal",
@@ -361328,7 +361435,6 @@
     "readForm",
     "renderAICopilot",
     "renderBoxes",
-    "renderCalendar",
     "renderCatalogBody",
     "renderCostsTab",
     "renderDrawer",
@@ -361532,7 +361638,6 @@
     "openLeadModal",
     "openLimitModal",
     "openNewTicketModal",
-    "openOwnEventForm",
     "openPracticeModal",
     "openPriceCatalogModal",
     "openQuoteModal",
@@ -361550,7 +361655,6 @@
     "render",
     "renderAICopilot",
     "renderBoxes",
-    "renderCalendar",
     "renderCatalogBody",
     "renderDrawer",
     "renderRadar",
@@ -362028,7 +362132,6 @@
     "openLostModal",
     "openNewTicketModal",
     "openOneTimeCodeModal",
-    "openOwnEventForm",
     "openPasswordResetModal",
     "openPatientDetailModal",
     "openPracticeModal",
@@ -362231,7 +362334,6 @@
     "openTicketDrawer",
     "render",
     "renderAICopilot",
-    "renderCalendar",
     "renderCostsTab",
     "renderDrawer",
     "renderTripsTab",
@@ -367776,230 +367878,12 @@
    "uiPfad": []
   },
   {
-   "name": "ot",
-   "kind": "arrow",
-   "lang": "js",
-   "file": "ops/calendar.js",
-   "start": 41,
-   "end": 62,
-   "lines": 22,
-   "spiegelHinweis": null,
-   "tables": [],
-   "rpcs": [],
-   "writes": [],
-   "endpoints": [],
-   "storage": [],
-   "domIds": [],
-   "domRenderIds": [],
-   "domRender": false,
-   "calls": [
-    "getLang",
-    "isMissingTableError",
-    "myRole",
-    "t"
-   ],
-   "calledBy": [
-    "(datei) ops/vendor/supabase-js.js",
-    "catLabel",
-    "openOwnEventForm",
-    "renderCalendar"
-   ],
-   "modules": [
-    "abrechnung",
-    "anamnese",
-    "anfragen",
-    "b2b",
-    "b2c",
-    "bkActionArrivedBtn",
-    "bkActionFahrtEndBtn",
-    "bkActionFahrtStartBtn",
-    "bkActionHbCopyBtn",
-    "doctors",
-    "fahrtenbuch",
-    "fbFahrtenExportCsv",
-    "fbFahrtenExportProt",
-    "fbFahrtenExportVerz",
-    "fbFahrtenRefresh",
-    "fbReportRefresh",
-    "fbVehicleAddBtn",
-    "feSaveBtn",
-    "fsAddVehicleBtn",
-    "fsSaveBtn",
-    "fussstatus",
-    "hours",
-    "kunden",
-    "mahnwesen",
-    "notizen",
-    "overview",
-    "patientDetailModal",
-    "podologie-billing",
-    "rechnungen",
-    "rezeptModal",
-    "services",
-    "settings",
-    "statistik",
-    "team",
-    "vehEditSaveBtn",
-    "verordnungen",
-    "vorlagen",
-    "warteliste"
-   ],
-   "gemeinsam": true,
-   "uiPfad": [
-    "ortak yardımcı — 38 modülden çağrılıyor"
-   ]
-  },
-  {
-   "name": "catLabel",
-   "kind": "arrow",
-   "lang": "js",
-   "file": "ops/calendar.js",
-   "start": 42,
-   "end": 62,
-   "lines": 21,
-   "spiegelHinweis": null,
-   "tables": [],
-   "rpcs": [],
-   "writes": [],
-   "endpoints": [],
-   "storage": [],
-   "domIds": [],
-   "domRenderIds": [],
-   "domRender": false,
-   "calls": [
-    "isMissingTableError",
-    "myRole",
-    "ot",
-    "t"
-   ],
-   "calledBy": [
-    "renderCalendar"
-   ],
-   "modules": [
-    "abrechnung",
-    "anamnese",
-    "anfragen",
-    "b2b",
-    "b2c",
-    "bkActionArrivedBtn",
-    "bkActionFahrtEndBtn",
-    "bkActionFahrtStartBtn",
-    "bkActionHbCopyBtn",
-    "doctors",
-    "fahrtenbuch",
-    "fbFahrtenExportCsv",
-    "fbFahrtenExportProt",
-    "fbFahrtenExportVerz",
-    "fbFahrtenRefresh",
-    "fbReportRefresh",
-    "fbVehicleAddBtn",
-    "feSaveBtn",
-    "fsAddVehicleBtn",
-    "fsSaveBtn",
-    "fussstatus",
-    "hours",
-    "kunden",
-    "mahnwesen",
-    "notizen",
-    "overview",
-    "patientDetailModal",
-    "podologie-billing",
-    "rechnungen",
-    "rezeptModal",
-    "services",
-    "settings",
-    "statistik",
-    "team",
-    "vehEditSaveBtn",
-    "verordnungen",
-    "vorlagen",
-    "warteliste"
-   ],
-   "gemeinsam": true,
-   "uiPfad": [
-    "ortak yardımcı — 38 modülden çağrılıyor"
-   ]
-  },
-  {
-   "name": "hhmm",
-   "kind": "arrow",
-   "lang": "js",
-   "file": "ops/calendar.js",
-   "start": 43,
-   "end": 62,
-   "lines": 20,
-   "spiegelHinweis": null,
-   "tables": [],
-   "rpcs": [],
-   "writes": [],
-   "endpoints": [],
-   "storage": [],
-   "domIds": [],
-   "domRenderIds": [],
-   "domRender": false,
-   "calls": [
-    "isMissingTableError",
-    "myRole"
-   ],
-   "calledBy": [
-    "buildEvents",
-    "fensterAusZeilen",
-    "openOwnEventForm",
-    "planAenderung",
-    "renderCalendar"
-   ],
-   "modules": [
-    "abrechnung",
-    "anamnese",
-    "anfragen",
-    "b2b",
-    "b2c",
-    "bkActionArrivedBtn",
-    "bkActionFahrtEndBtn",
-    "bkActionFahrtStartBtn",
-    "bkActionHbCopyBtn",
-    "doctors",
-    "fahrtenbuch",
-    "fbFahrtenExportCsv",
-    "fbFahrtenExportProt",
-    "fbFahrtenExportVerz",
-    "fbFahrtenRefresh",
-    "fbReportRefresh",
-    "fbVehicleAddBtn",
-    "feSaveBtn",
-    "fsAddVehicleBtn",
-    "fsSaveBtn",
-    "fussstatus",
-    "hours",
-    "kunden",
-    "mahnwesen",
-    "notizen",
-    "overview",
-    "patientDetailModal",
-    "podologie-billing",
-    "rechnungen",
-    "rezeptModal",
-    "services",
-    "settings",
-    "statistik",
-    "team",
-    "vehEditSaveBtn",
-    "verordnungen",
-    "vorlagen",
-    "warteliste"
-   ],
-   "gemeinsam": true,
-   "uiPfad": [
-    "ortak yardımcı — 38 modülden çağrılıyor"
-   ]
-  },
-  {
    "name": "isMissingTableError",
    "kind": "function",
    "lang": "js",
    "file": "ops/calendar.js",
-   "start": 59,
-   "end": 62,
+   "start": 21,
+   "end": 24,
    "lines": 4,
    "spiegelHinweis": null,
    "tables": [],
@@ -368012,16 +367896,13 @@
    "domRender": false,
    "calls": [],
    "calledBy": [
-    "catLabel",
     "fetchCalendarData",
     "fetchCustomerQuotes",
-    "hhmm",
     "loadCustomersData",
     "loadTicketsData",
     "mountRadar",
     "openPriceCatalogModal",
     "openQuoteModal",
-    "ot",
     "reloadRows",
     "renderCatalogBody",
     "saveQuote"
@@ -368076,8 +367957,8 @@
    "kind": "function",
    "lang": "js",
    "file": "ops/calendar.js",
-   "start": 64,
-   "end": 66,
+   "start": 26,
+   "end": 28,
    "lines": 3,
    "spiegelHinweis": null,
    "tables": [],
@@ -368143,8 +368024,8 @@
    "kind": "function",
    "lang": "js",
    "file": "ops/calendar.js",
-   "start": 68,
-   "end": 70,
+   "start": 30,
+   "end": 32,
    "lines": 3,
    "spiegelHinweis": null,
    "tables": [],
@@ -368166,7 +368047,6 @@
     "num",
     "openLeadModal",
     "openLogModal",
-    "openOwnEventForm",
     "opt",
     "reload",
     "render",
@@ -368224,8 +368104,8 @@
    "kind": "function",
    "lang": "js",
    "file": "ops/calendar.js",
-   "start": 72,
-   "end": 76,
+   "start": 34,
+   "end": 38,
    "lines": 5,
    "spiegelHinweis": null,
    "tables": [],
@@ -368291,8 +368171,8 @@
    "kind": "function",
    "lang": "js",
    "file": "ops/calendar.js",
-   "start": 78,
-   "end": 83,
+   "start": 40,
+   "end": 45,
    "lines": 6,
    "spiegelHinweis": null,
    "tables": [],
@@ -368360,8 +368240,8 @@
    "kind": "function",
    "lang": "js",
    "file": "ops/calendar.js",
-   "start": 85,
-   "end": 88,
+   "start": 47,
+   "end": 50,
    "lines": 4,
    "spiegelHinweis": null,
    "tables": [],
@@ -368428,8 +368308,8 @@
    "kind": "function",
    "lang": "js",
    "file": "ops/calendar.js",
-   "start": 90,
-   "end": 99,
+   "start": 52,
+   "end": 61,
    "lines": 10,
    "spiegelHinweis": null,
    "tables": [],
@@ -368497,13 +368377,12 @@
    "kind": "function",
    "lang": "js",
    "file": "ops/calendar.js",
-   "start": 101,
-   "end": 130,
-   "lines": 30,
+   "start": 63,
+   "end": 83,
+   "lines": 21,
    "spiegelHinweis": null,
    "tables": [
-    "ops_customers",
-    "ops_events"
+    "ops_customers"
    ],
    "rpcs": [],
    "writes": [],
@@ -368524,7 +368403,6 @@
    "calledBy": [
     "createPracticeFromBooking",
     "mountCalendar",
-    "openOwnEventForm",
     "renderCalendar"
    ],
    "modules": [
@@ -368577,9 +368455,9 @@
    "kind": "function",
    "lang": "js",
    "file": "ops/calendar.js",
-   "start": 132,
-   "end": 252,
-   "lines": 121,
+   "start": 85,
+   "end": 187,
+   "lines": 103,
    "spiegelHinweis": null,
    "tables": [],
    "rpcs": [],
@@ -368592,7 +368470,6 @@
    "calls": [
     "get",
     "getStepsForVariant",
-    "hhmm",
     "push",
     "resolveSetupVariant",
     "set",
@@ -368651,8 +368528,8 @@
    "kind": "function",
    "lang": "js",
    "file": "ops/calendar.js",
-   "start": 254,
-   "end": 300,
+   "start": 189,
+   "end": 235,
    "lines": 47,
    "spiegelHinweis": null,
    "tables": [
@@ -368723,103 +368600,17 @@
    ]
   },
   {
-   "name": "openOwnEventForm",
-   "kind": "function",
-   "lang": "js",
-   "file": "ops/calendar.js",
-   "start": 302,
-   "end": 361,
-   "lines": 60,
-   "spiegelHinweis": null,
-   "tables": [
-    "ops_events"
-   ],
-   "rpcs": [],
-   "writes": [
-    "ops_events:update",
-    "ops_events:insert"
-   ],
-   "endpoints": [],
-   "storage": [],
-   "domIds": [],
-   "domRenderIds": [],
-   "domRender": false,
-   "calls": [
-    "esc",
-    "fail",
-    "fetchCalendarData",
-    "hhmm",
-    "openModal",
-    "ot",
-    "renderCalendar",
-    "toast",
-    "todayIso",
-    "update"
-   ],
-   "calledBy": [
-    "renderCalendar"
-   ],
-   "modules": [
-    "abrechnung",
-    "anamnese",
-    "anfragen",
-    "b2b",
-    "b2c",
-    "bkActionArrivedBtn",
-    "bkActionFahrtEndBtn",
-    "bkActionFahrtStartBtn",
-    "bkActionHbCopyBtn",
-    "doctors",
-    "fahrtenbuch",
-    "fbFahrtenExportCsv",
-    "fbFahrtenExportProt",
-    "fbFahrtenExportVerz",
-    "fbFahrtenRefresh",
-    "fbReportRefresh",
-    "fbVehicleAddBtn",
-    "feSaveBtn",
-    "fsAddVehicleBtn",
-    "fsSaveBtn",
-    "fussstatus",
-    "hours",
-    "kunden",
-    "mahnwesen",
-    "notizen",
-    "overview",
-    "patientDetailModal",
-    "podologie-billing",
-    "rechnungen",
-    "rezeptModal",
-    "services",
-    "settings",
-    "statistik",
-    "team",
-    "vehEditSaveBtn",
-    "verordnungen",
-    "vorlagen",
-    "warteliste"
-   ],
-   "gemeinsam": true,
-   "uiPfad": [
-    "ortak yardımcı — 38 modülden çağrılıyor"
-   ]
-  },
-  {
    "name": "renderCalendar",
    "kind": "function",
    "lang": "js",
    "file": "ops/calendar.js",
-   "start": 363,
-   "end": 626,
-   "lines": 264,
+   "start": 237,
+   "end": 469,
+   "lines": 233,
    "spiegelHinweis": null,
-   "tables": [
-    "ops_events"
-   ],
+   "tables": [],
    "rpcs": [],
-   "writes": [
-    "ops_events:delete"
-   ],
+   "writes": [],
    "endpoints": [],
    "storage": [],
    "domIds": [],
@@ -368828,28 +368619,21 @@
    "calls": [
     "add",
     "buildEvents",
-    "catLabel",
-    "confirmDialog",
     "createPracticeFromBooking",
     "esc",
-    "fail",
     "fetchCalendarData",
     "find",
     "fmtDate",
     "get",
     "has",
-    "hhmm",
     "isoDate",
     "monthRange",
     "monthTitle",
     "mountCalendar",
     "myRole",
-    "openOwnEventForm",
-    "ot",
     "push",
     "set",
     "t",
-    "toast",
     "todayIso",
     "weekdayHeaders"
    ],
@@ -368858,7 +368642,6 @@
     "erstelleTerminPickerKarte",
     "initCalendar",
     "mountCalendar",
-    "openOwnEventForm",
     "selectDate"
    ],
    "modules": [
@@ -368911,8 +368694,8 @@
    "kind": "function",
    "lang": "js",
    "file": "ops/calendar.js",
-   "start": 628,
-   "end": 641,
+   "start": 471,
+   "end": 484,
    "lines": 14,
    "spiegelHinweis": null,
    "tables": [],
@@ -372609,7 +372392,6 @@
     "num",
     "openLeadModal",
     "openLogModal",
-    "openOwnEventForm",
     "opt",
     "reload",
     "render",
@@ -374680,16 +374462,13 @@
    "domRender": false,
    "calls": [],
    "calledBy": [
-    "catLabel",
     "fetchCalendarData",
     "fetchCustomerQuotes",
-    "hhmm",
     "loadCustomersData",
     "loadTicketsData",
     "mountRadar",
     "openPriceCatalogModal",
     "openQuoteModal",
-    "ot",
     "reloadRows",
     "renderCatalogBody",
     "saveQuote"
@@ -380849,7 +380628,6 @@
     "icon",
     "locale",
     "monthTitle",
-    "ot",
     "weekdayHeaders"
    ],
    "modules": [
@@ -380949,7 +380727,6 @@
     "byId",
     "card",
     "cardHtml",
-    "catLabel",
     "confirmDialog",
     "createBookingsFromRequestFactory",
     "createPracticeFromBooking",
@@ -381034,7 +380811,7 @@
     "openTicketDrawer",
     "opt",
     "opts",
-    "ot",
+    "parse",
     "patchTicketField",
     "physioSpalten",
     "planAnfrageHtml",
@@ -386132,16 +385909,13 @@
    "domRender": false,
    "calls": [],
    "calledBy": [
-    "catLabel",
     "fetchCalendarData",
     "fetchCustomerQuotes",
-    "hhmm",
     "loadCustomersData",
     "loadTicketsData",
     "mountRadar",
     "openPriceCatalogModal",
     "openQuoteModal",
-    "ot",
     "reloadRows",
     "renderCatalogBody",
     "saveQuote"
@@ -387393,16 +387167,13 @@
    "domRender": false,
    "calls": [],
    "calledBy": [
-    "catLabel",
     "fetchCalendarData",
     "fetchCustomerQuotes",
-    "hhmm",
     "loadCustomersData",
     "loadTicketsData",
     "mountRadar",
     "openPriceCatalogModal",
     "openQuoteModal",
-    "ot",
     "reloadRows",
     "renderCatalogBody",
     "saveQuote"
@@ -388103,16 +387874,13 @@
    "domRender": false,
    "calls": [],
    "calledBy": [
-    "catLabel",
     "fetchCalendarData",
     "fetchCustomerQuotes",
-    "hhmm",
     "loadCustomersData",
     "loadTicketsData",
     "mountRadar",
     "openPriceCatalogModal",
     "openQuoteModal",
-    "ot",
     "reloadRows",
     "renderCatalogBody",
     "saveQuote"
@@ -388663,6 +388431,7 @@
     "(datei) api-backend/tools/lizenzen-erzeugen.mjs",
     "(datei) ops/tools/ingest.mjs",
     "(datei) tools/browser-probe/v805-fingerziele.mjs",
+    "(datei) tools/rechtekonzept.mjs",
     "(datei) tools/redesign-geometrie.mjs",
     "(datei) tools/redesign-kontaktbogen.mjs",
     "(datei) tools/redesign-smoke.mjs",
@@ -388742,6 +388511,7 @@
    "domRender": false,
    "calls": [
     "die",
+    "parse",
     "text"
    ],
    "calledBy": [
@@ -388982,6 +388752,7 @@
    "domRender": false,
    "calls": [
     "die",
+    "parse",
     "text"
    ],
    "calledBy": [
@@ -391102,6 +390873,7 @@
     "id",
     "init",
     "ohneQuery",
+    "parse",
     "scrubString"
    ],
    "calledBy": [],
@@ -392389,6 +392161,7 @@
    "domRenderIds": [],
    "domRender": false,
    "calls": [
+    "parse",
     "push"
    ],
    "calledBy": [
@@ -392574,7 +392347,6 @@
     "openLostModal",
     "openNewTicketModal",
     "openOneTimeCodeModal",
-    "openOwnEventForm",
     "openPasswordResetModal",
     "openPracticeModal",
     "openPriceCatalogModal",
@@ -392833,6 +392605,7 @@
    "calls": [
     "log",
     "naechster",
+    "parse",
     "push"
    ],
    "calledBy": [],
@@ -393187,6 +392960,7 @@
    "domRender": false,
    "calls": [
     "existiert",
+    "parse",
     "push",
     "round"
    ],
@@ -393316,7 +393090,8 @@
    "domRenderIds": [],
    "domRender": false,
    "calls": [
-    "ladeZustand"
+    "ladeZustand",
+    "parse"
    ],
    "calledBy": [
     "(datei) api-backend/billing/dta/verschluesselung.js",
@@ -393423,7 +393198,8 @@
    "domRenderIds": [],
    "domRender": false,
    "calls": [
-    "leer"
+    "leer",
+    "parse"
    ],
    "calledBy": [
     "durchlauf",
@@ -394396,6 +394172,7 @@
     "(datei) tools/plan-matrix.mjs",
     "(datei) tools/plz-orte.mjs",
     "(datei) tools/pruefstand-zitate.mjs",
+    "(datei) tools/rechtekonzept.mjs",
     "(datei) tools/redesign-basis.mjs",
     "(datei) tools/redesign-geometrie.mjs",
     "(datei) tools/redesign-smoke.mjs",
@@ -395112,7 +394889,8 @@
    "domRenderIds": [],
    "domRender": false,
    "calls": [
-    "indir"
+    "indir",
+    "parse"
    ],
    "calledBy": [
     "(datei) tools/bekci-ajan/belge-indir.mjs",
@@ -395154,6 +394932,7 @@
     "mesajIdYaz",
     "n",
     "olayEkle",
+    "parse",
     "push",
     "resolve",
     "t",
@@ -395675,6 +395454,7 @@
     "nesneSirIceriyor",
     "olayEkle",
     "olaylariYukle",
+    "parse",
     "parseArgs",
     "parseDiff",
     "preiseIz",
@@ -396199,7 +395979,9 @@
    "domIds": [],
    "domRenderIds": [],
    "domRender": false,
-   "calls": [],
+   "calls": [
+    "parse"
+   ],
    "calledBy": [
     "gonder",
     "main"
@@ -396399,6 +396181,7 @@
     "(datei) api-backend/tools/lizenzen-erzeugen.mjs",
     "(datei) ops/tools/ingest.mjs",
     "(datei) tools/browser-probe/v805-fingerziele.mjs",
+    "(datei) tools/rechtekonzept.mjs",
     "(datei) tools/redesign-geometrie.mjs",
     "(datei) tools/redesign-kontaktbogen.mjs",
     "(datei) tools/redesign-smoke.mjs",
@@ -396867,7 +396650,8 @@
    "calls": [
     "bewerte",
     "error",
-    "log"
+    "log",
+    "parse"
    ],
    "calledBy": [
     "(datei) tools/bekci-ajan/belge-indir.mjs",
@@ -397107,7 +396891,8 @@
    "domRender": false,
    "calls": [
     "bewerte",
-    "log"
+    "log",
+    "parse"
    ],
    "calledBy": [
     "(datei) tools/bekci-ajan/belge-indir.mjs",
@@ -397337,7 +397122,8 @@
    "domRender": false,
    "calls": [
     "bewerte",
-    "log"
+    "log",
+    "parse"
    ],
    "calledBy": [
     "(datei) tools/bekci-ajan/belge-indir.mjs",
@@ -397449,7 +397235,9 @@
    "domIds": [],
    "domRenderIds": [],
    "domRender": false,
-   "calls": [],
+   "calls": [
+    "parse"
+   ],
    "calledBy": [
     "_cliInternal",
     "eskiOlaylariBuda"
@@ -397475,7 +397263,9 @@
    "domIds": [],
    "domRenderIds": [],
    "domRender": false,
-   "calls": [],
+   "calls": [
+    "parse"
+   ],
    "calledBy": [
     "_cliInternal",
     "takipEkle",
@@ -397696,7 +397486,8 @@
    "domRender": false,
    "calls": [
     "berlinGunu",
-    "call"
+    "call",
+    "parse"
    ],
    "calledBy": [
     "_cliInternal",
@@ -397926,7 +397717,9 @@
    "domIds": [],
    "domRenderIds": [],
    "domRender": false,
-   "calls": [],
+   "calls": [
+    "parse"
+   ],
    "calledBy": [
     "_cliInternal",
     "gonder",
@@ -397954,6 +397747,7 @@
    "domRenderIds": [],
    "domRender": false,
    "calls": [
+    "parse",
     "push"
    ],
    "calledBy": [
@@ -398819,6 +398613,7 @@
     "lies",
     "log",
     "mailDatei",
+    "parse",
     "pr",
     "psql",
     "skriptEnv"
@@ -398846,6 +398641,7 @@
    "domRenderIds": [],
    "domRender": false,
    "calls": [
+    "parse",
     "skriptEnv"
    ],
    "calledBy": [
@@ -400097,6 +399893,7 @@
     "nurMitTabelle",
     "oeffneAnamneseFuer",
     "oeffneDashboard",
+    "parse",
     "pinEnde",
     "pruefe",
     "punkt",
@@ -400308,6 +400105,7 @@
     "nurMitTabelle",
     "oeffneAnamneseFuer",
     "oeffneDashboard",
+    "parse",
     "pinEnde",
     "pruefe",
     "punkt",
@@ -400505,6 +400303,7 @@
     "nurMitTabelle",
     "oeffneAnamneseFuer",
     "oeffneDashboard",
+    "parse",
     "pinEnde",
     "pruefe",
     "punkt",
@@ -402252,6 +402051,7 @@
     "fixtureBauen",
     "modusName",
     "oeffneDashboard",
+    "parse",
     "pruefe",
     "push",
     "wechsle"
@@ -410865,7 +410665,6 @@
     "openLostModal",
     "openNewTicketModal",
     "openOneTimeCodeModal",
-    "openOwnEventForm",
     "openPasswordResetModal",
     "openPatientDetailModal",
     "openPracticeModal",
@@ -412582,6 +412381,7 @@
     "hasOwn",
     "matches",
     "ok",
+    "parse",
     "push",
     "refreshTables",
     "reject",
@@ -413384,6 +413184,7 @@
     "bookingBelongs",
     "event",
     "find",
+    "parse",
     "push",
     "refreshTables",
     "reject",
@@ -413784,6 +413585,7 @@
     "check",
     "fill",
     "ok",
+    "parse",
     "snapshot",
     "wechsle"
    ],
@@ -414535,6 +414337,7 @@
     "handler",
     "installPhysioFixture",
     "loadProfile",
+    "markdown",
     "matching",
     "montiereFormularAbschnitte",
     "montiereShellansicht",
@@ -419988,6 +419791,7 @@
     "(datei) api-backend/tools/lizenzen-erzeugen.mjs",
     "(datei) ops/tools/ingest.mjs",
     "(datei) tools/browser-probe/v805-fingerziele.mjs",
+    "(datei) tools/rechtekonzept.mjs",
     "(datei) tools/redesign-geometrie.mjs",
     "(datei) tools/redesign-kontaktbogen.mjs",
     "(datei) tools/redesign-smoke.mjs",
@@ -423127,6 +422931,7 @@
     "heuteBerlin",
     "istIsoDatum",
     "ladeRohdaten",
+    "parse",
     "planeDatenVerzeichnis",
     "pruefeQuellenHashes",
     "push",
@@ -423464,6 +423269,7 @@
     "find",
     "log",
     "obPasst",
+    "parse",
     "push",
     "sha",
     "textImBereich"
@@ -423509,7 +423315,9 @@
    "domIds": [],
    "domRenderIds": [],
    "domRender": false,
-   "calls": [],
+   "calls": [
+    "parse"
+   ],
    "calledBy": [
     "erzeugeSeitenModelle"
    ],
@@ -426721,6 +426529,7 @@
     "lade",
     "ladeIcd10TitelSelektiv",
     "leseDatei",
+    "parse",
     "standardQuellenPfade"
    ],
    "calledBy": [
@@ -426791,7 +426600,8 @@
    "domRender": false,
    "calls": [
     "add",
-    "leseDatei"
+    "leseDatei",
+    "parse"
    ],
    "calledBy": [],
    "modules": [],
@@ -428595,7 +428405,8 @@
    "calls": [
     "clear",
     "error",
-    "indeksleriKur"
+    "indeksleriKur",
+    "parse"
    ],
    "calledBy": [
     "isle"
@@ -429003,7 +428814,8 @@
    "calls": [
     "error",
     "isle",
-    "on"
+    "on",
+    "parse"
    ],
    "calledBy": [
     "(datei) tools/funktionskarte-mcp.mjs"
@@ -431678,7 +431490,8 @@
    "calls": [
     "add",
     "has",
-    "istStichtag"
+    "istStichtag",
+    "parse"
    ],
    "calledBy": [
     "main",
@@ -432962,6 +432775,7 @@
     "laden",
     "leseKostentraegerDatei",
     "nachrichten",
+    "parse",
     "push",
     "rssParsen",
     "sauber",
@@ -433070,6 +432884,7 @@
     "(datei) api-backend/tools/lizenzen-erzeugen.mjs",
     "(datei) ops/tools/ingest.mjs",
     "(datei) tools/browser-probe/v805-fingerziele.mjs",
+    "(datei) tools/rechtekonzept.mjs",
     "(datei) tools/redesign-geometrie.mjs",
     "(datei) tools/redesign-kontaktbogen.mjs",
     "(datei) tools/redesign-smoke.mjs",
@@ -435583,6 +435398,7 @@
     "melde",
     "nichtLeer",
     "norm",
+    "parse",
     "push",
     "zeilen",
     "zeilenbereich"
@@ -435988,7 +435804,8 @@
    "domRender": false,
    "calls": [
     "add",
-    "normalisiere"
+    "normalisiere",
+    "parse"
    ],
    "calledBy": [
     "(datei) module/eingangsbefundung-regel.js",
@@ -436851,7 +436668,8 @@
    "domRender": false,
    "calls": [
     "add",
-    "has"
+    "has",
+    "parse"
    ],
    "calledBy": [
     "main"
@@ -436885,6 +436703,7 @@
     "(datei) api-backend/tools/lizenzen-erzeugen.mjs",
     "(datei) ops/tools/ingest.mjs",
     "(datei) tools/browser-probe/v805-fingerziele.mjs",
+    "(datei) tools/rechtekonzept.mjs",
     "(datei) tools/redesign-geometrie.mjs",
     "(datei) tools/redesign-kontaktbogen.mjs",
     "(datei) tools/redesign-smoke.mjs",
@@ -437063,6 +436882,733 @@
    "uiPfad": []
   },
   {
+   "name": "kreisAus",
+   "kind": "function",
+   "lang": "js",
+   "file": "tools/rechtekonzept.mjs",
+   "start": 22,
+   "end": 35,
+   "lines": 14,
+   "spiegelHinweis": null,
+   "tables": [],
+   "rpcs": [],
+   "writes": [],
+   "endpoints": [],
+   "storage": [],
+   "domIds": [],
+   "domRenderIds": [],
+   "domRender": false,
+   "calls": [
+    "add"
+   ],
+   "calledBy": [
+    "parse"
+   ],
+   "modules": [
+    "abrechnung",
+    "anamnese",
+    "anfragen",
+    "b2b",
+    "b2c",
+    "bkActionArrivedBtn",
+    "bkActionFahrtEndBtn",
+    "bkActionFahrtStartBtn",
+    "bkActionHbCopyBtn",
+    "doctors",
+    "fahrtenbuch",
+    "fbFahrtenExportCsv",
+    "fbFahrtenExportProt",
+    "fbFahrtenExportVerz",
+    "fbFahrtenRefresh",
+    "fbReportRefresh",
+    "fbVehicleAddBtn",
+    "feSaveBtn",
+    "fsAddVehicleBtn",
+    "fsSaveBtn",
+    "fussstatus",
+    "hours",
+    "kunden",
+    "mahnwesen",
+    "notizen",
+    "overview",
+    "patientDetailModal",
+    "podologie-billing",
+    "rechnungen",
+    "rezeptModal",
+    "services",
+    "settings",
+    "statistik",
+    "team",
+    "vehEditSaveBtn",
+    "verordnungen",
+    "vorlagen",
+    "warteliste"
+   ],
+   "gemeinsam": true,
+   "uiPfad": [
+    "ortak yardımcı — 38 modülden çağrılıyor"
+   ]
+  },
+  {
+   "name": "parse",
+   "kind": "function",
+   "lang": "js",
+   "file": "tools/rechtekonzept.mjs",
+   "start": 40,
+   "end": 65,
+   "lines": 26,
+   "spiegelHinweis": null,
+   "tables": [],
+   "rpcs": [],
+   "writes": [],
+   "endpoints": [],
+   "storage": [],
+   "domIds": [],
+   "domRenderIds": [],
+   "domRender": false,
+   "calls": [
+    "get",
+    "has",
+    "kreisAus",
+    "n",
+    "push",
+    "set",
+    "t"
+   ],
+   "calledBy": [
+    "(datei) api-backend/billing/api/ausfall.routes.js",
+    "(datei) api-backend/billing/codes/plz-bundesland.js",
+    "(datei) api-backend/preise_ci_extract.mjs",
+    "(datei) api-backend/server.js",
+    "(datei) ops/tools/ingest.mjs",
+    "(datei) ops/vendor/supabase-js.js",
+    "(datei) sosyal/erzeuge.mjs",
+    "(datei) sosyal/umplanen-2026-11-25.mjs",
+    "(datei) sosyal/yayinci/log-aktualisieren.mjs",
+    "(datei) tools/box-abnahme-mail/abnahme.mjs",
+    "(datei) tools/browser-probe/rezept-barcode-probe.mjs",
+    "(datei) tools/browser-probe/widget-probe.mjs",
+    "(datei) tools/itsg-trust-anchor-ci-abrufen.mjs",
+    "(datei) tools/onprem-manifest.mjs",
+    "(datei) tools/rechtekonzept.mjs",
+    "(datei) tools/redesign-geometrie.mjs",
+    "(datei) tools/tabellenkarte.mjs",
+    "_cliInternal",
+    "_enterAnsichtEditMode",
+    "abschlussSperrgrund",
+    "abwesendAm",
+    "adminAuthFetch",
+    "adminFetch",
+    "alsBerlinDatum",
+    "anfrageKorrekturenPruefen",
+    "angebotOffen",
+    "api",
+    "aufnehmen",
+    "baslat",
+    "berichtAudioAusDaten",
+    "berichtKarte",
+    "berichtTokens",
+    "berichtWaechst",
+    "berlinZuIso",
+    "bewerteItsgZertifikat",
+    "captureRawAndJsonForBox",
+    "cliCalistir",
+    "createBookingsFromRequestFactory",
+    "createCockpitRouter",
+    "createConfirmationService",
+    "createJetonClient",
+    "createOwnerDecisionStore",
+    "createSitzungsabschluss",
+    "createSupportRouter",
+    "devPfadeAusLock",
+    "durum",
+    "eine",
+    "enforceMarkerCap",
+    "entlassFelderAusFormular",
+    "erinnerung",
+    "erstCheckinAnbieten",
+    "erstelleAdminBridge",
+    "erstelleApp",
+    "erwarteteZaehlerLesen",
+    "esc",
+    "executeKiTask",
+    "executeTranscribeTransport",
+    "executeTransport",
+    "fehlertextAus",
+    "feiertageKnopf",
+    "filtereAnruflisteAbJetzt",
+    "findeEmpfaengerZertifikatInTrustAnchors",
+    "finishFromRaw",
+    "fixtureBauen",
+    "formularHtml",
+    "frei",
+    "frisch",
+    "fuehreLaufAus",
+    "getAvailableSlots",
+    "getKiConfig",
+    "gueltig",
+    "handleCreate",
+    "handleReportOutcome",
+    "handleReschedule",
+    "handler",
+    "holePersistiertenLock",
+    "importiereMailVorlage",
+    "initDruckeinstellungen",
+    "initSentry",
+    "installPhysioFixture",
+    "isle",
+    "jsonBody",
+    "kiAbkuendigungen",
+    "kiJeton",
+    "konflikte",
+    "korrigierePhysioEinheiten",
+    "ladeAusgaben",
+    "ladeItsgTrustAnchors",
+    "ladeKimlik",
+    "ladeKonfig",
+    "ladeRohdaten",
+    "ladeStandardRegelwerk",
+    "ladeStornoVorschau",
+    "ladeTag",
+    "ladeTagesTermin",
+    "ladeZaehler",
+    "ladeZustand",
+    "lauf",
+    "leer",
+    "lesbar",
+    "leseAzureMonitorMetrik",
+    "leseDatei",
+    "leseJson",
+    "leseZeit",
+    "liesJsonDatei",
+    "links",
+    "liste",
+    "listele",
+    "loadAusfallrechnungen",
+    "loadJson",
+    "loadMahnwesen",
+    "loadSessionProfile",
+    "main",
+    "maske",
+    "medien",
+    "messFehler",
+    "minBerlin",
+    "modusName",
+    "ms",
+    "oeffneAnfrageAblehnen",
+    "oeffneFormularEditor",
+    "offerAusfallrechnung",
+    "okuJson",
+    "olaylariYukle",
+    "paket",
+    "paketeAusLock",
+    "patientFromBooking",
+    "planungLaden",
+    "plusTage",
+    "pruefeKiBericht",
+    "pruefeUmschlag",
+    "pruefeZitate",
+    "raumVorschlag",
+    "read",
+    "readSupabaseAccessToken",
+    "regelnAusJson",
+    "renderBlankoHinweis",
+    "renderDayView",
+    "renderSidebar",
+    "renderVerlauf",
+    "requestKiTask",
+    "requireRole",
+    "rohBody",
+    "runCli",
+    "sammlePakete",
+    "schluessel",
+    "schreibeBefundFelder",
+    "scope",
+    "sek",
+    "serieAnlegen",
+    "serieFreigabe",
+    "setAfStatus",
+    "sink",
+    "sitzung",
+    "statusDateienLesen",
+    "stripePost",
+    "stripeRequest",
+    "summarizeReportRow",
+    "switchPanel",
+    "tagNr",
+    "tagesabstand",
+    "takipYukle",
+    "terminPlanungHandler",
+    "terminPruefen",
+    "trifft",
+    "ueberSchluessel",
+    "ueberWert",
+    "validateMetadata",
+    "vergleiche",
+    "verifyOAuthState",
+    "verifyWebhook",
+    "verileriYukle",
+    "wochenAuslastungAufbereiten",
+    "wochentagKurz",
+    "yeniVaka",
+    "yukle",
+    "zeile",
+    "zeitMs",
+    "zeitUeberschneidet",
+    "zuordnungsSchritt"
+   ],
+   "modules": [
+    "abrechnung",
+    "anamnese",
+    "anfragen",
+    "b2b",
+    "b2c",
+    "bkActionArrivedBtn",
+    "bkActionFahrtEndBtn",
+    "bkActionFahrtStartBtn",
+    "bkActionHbCopyBtn",
+    "doctors",
+    "fahrtenbuch",
+    "fbFahrtenExportCsv",
+    "fbFahrtenExportProt",
+    "fbFahrtenExportVerz",
+    "fbFahrtenRefresh",
+    "fbReportRefresh",
+    "fbVehicleAddBtn",
+    "feSaveBtn",
+    "fsAddVehicleBtn",
+    "fsSaveBtn",
+    "fussstatus",
+    "hours",
+    "kunden",
+    "mahnwesen",
+    "notizen",
+    "overview",
+    "patientDetailModal",
+    "podologie-billing",
+    "rechnungen",
+    "rezeptModal",
+    "services",
+    "settings",
+    "statistik",
+    "team",
+    "vehEditSaveBtn",
+    "verordnungen",
+    "vorlagen",
+    "warteliste"
+   ],
+   "gemeinsam": true,
+   "uiPfad": [
+    "ortak yardımcı — 38 modülden çağrılıyor"
+   ]
+  },
+  {
+   "name": "t",
+   "kind": "arrow",
+   "lang": "js",
+   "file": "tools/rechtekonzept.mjs",
+   "start": 43,
+   "end": 46,
+   "lines": 4,
+   "spiegelHinweis": null,
+   "tables": [],
+   "rpcs": [],
+   "writes": [],
+   "endpoints": [],
+   "storage": [],
+   "domIds": [],
+   "domRenderIds": [],
+   "domRender": false,
+   "calls": [
+    "get",
+    "has",
+    "set"
+   ],
+   "calledBy": [
+    "(datei) api-backend/merkez-istemci/kimlik.js",
+    "(datei) api-backend/merkez-istemci/signatur.js",
+    "(datei) dashboard.js",
+    "(datei) module/abrechnung-auswahl.js",
+    "(datei) module/abrechnung-status.js",
+    "(datei) module/anfrage-behandlungsart.js",
+    "(datei) module/sitzung-bindung.js",
+    "(datei) module/zahlarten.js",
+    "(datei) ops/config.js",
+    "(datei) ops/i18n.js",
+    "(datei) ops/vendor/supabase-js.js",
+    "(datei) tools/funktionskarte-mcp.mjs",
+    "_doStripePortalRedirect",
+    "abwesenheitFreigeben",
+    "actions",
+    "activityText",
+    "applyI18n",
+    "aufteilen",
+    "ausstellerSnapshot",
+    "baueSnapshot",
+    "befundKurz",
+    "belegDruckDeps",
+    "bgAusWerte",
+    "bindShellEvents",
+    "bindePlanAnfrage",
+    "bookingErrMsg",
+    "brandingAus",
+    "build",
+    "buildDeadlineItems",
+    "buildEvents",
+    "byId",
+    "card",
+    "cardHtml",
+    "confirmDialog",
+    "createBookingsFromRequestFactory",
+    "createPracticeFromBooking",
+    "dgOptionenSperren",
+    "editAerzte",
+    "empfaengerSnapshot",
+    "erstelleApp",
+    "erzeugeBerichtPdf",
+    "erzeugeRechnungPdf",
+    "fachName",
+    "fmtDate",
+    "fuChip",
+    "getKnownCatalogLabels",
+    "getRadio",
+    "greeting",
+    "handleCreateSetupCode",
+    "handleKioskPinConfirm",
+    "handleKioskPinForgot",
+    "handleKioskPinSetup",
+    "https",
+    "httpsUrl",
+    "inDays",
+    "initLeadSuche",
+    "isCamp",
+    "isle",
+    "jn",
+    "kassiereZuzahlung",
+    "kv",
+    "loadActivities",
+    "loadAerzte",
+    "loadCustomers",
+    "loadEmpHours",
+    "loadPatientDetailRezepte",
+    "loadPodologieBilling",
+    "loadSettings",
+    "loadStatistik",
+    "loadTeam",
+    "logActivity",
+    "monthStart",
+    "mountBoxes",
+    "mountCalendar",
+    "mountCustomers",
+    "mountGrowth",
+    "mountKiCosts",
+    "mountPipeline",
+    "mountPraxen",
+    "mountRadar",
+    "mountTeam",
+    "mountTickets",
+    "n",
+    "num",
+    "oeffneKioskPinAktion",
+    "offerAusfallrechnung",
+    "onIcdChange",
+    "open",
+    "openAusnahme",
+    "openBookingActionModal",
+    "openBookingModal",
+    "openCreateTrialModal",
+    "openEdit",
+    "openEmpDetail",
+    "openExtendTrialModal",
+    "openGlobalKiModal",
+    "openIptalModal",
+    "openItemModal",
+    "openKassierenDialog",
+    "openLeadDrawer",
+    "openLeadModal",
+    "openLimitModal",
+    "openLogModal",
+    "openLostModal",
+    "openNewTicketModal",
+    "openOneTimeCodeModal",
+    "openPasswordResetModal",
+    "openPracticeModal",
+    "openPriceCatalogModal",
+    "openQuoteModal",
+    "openRebindModal",
+    "openStandortAktion",
+    "openStandortAnlage",
+    "openStandortStatus",
+    "openTicketDrawer",
+    "opt",
+    "opts",
+    "parse",
+    "patchTicketField",
+    "physioSpalten",
+    "planAnfrageHtml",
+    "podVordRowHtml",
+    "praxisAngabenAus",
+    "praxisKopf",
+    "prefillBookingModal",
+    "proWocheAus",
+    "rechnungDateiname",
+    "refresh",
+    "relDay",
+    "relTime",
+    "reload",
+    "render",
+    "renderBizSwitcher",
+    "renderBoard",
+    "renderBoxes",
+    "renderBusinessesSection",
+    "renderCalEmpChips",
+    "renderCalendar",
+    "renderCampaigns",
+    "renderCatalogBody",
+    "renderChannels",
+    "renderCustomers",
+    "renderDeadlinesTab",
+    "renderDetail",
+    "renderDrawer",
+    "renderEmpStandortList",
+    "renderHome",
+    "renderHoursGrid",
+    "renderItem",
+    "renderKiCosts",
+    "renderMatrixCell",
+    "renderModalBody",
+    "renderOnboardingTab",
+    "renderOtherStandortEmps",
+    "renderOverview",
+    "renderPlan",
+    "renderPreviewOnly",
+    "renderQuotes",
+    "renderRadar",
+    "renderServices",
+    "renderSidebar",
+    "renderStandorte",
+    "renderTab1Stammdaten",
+    "renderTab2Onboarding",
+    "renderTab3BillingAndSales",
+    "renderTab4KiNotes",
+    "renderTable",
+    "renderTeam",
+    "renderTickets",
+    "resetServiceForm",
+    "saveDataSharing",
+    "saveEmpPermissions",
+    "savePlanLabel",
+    "saveQuote",
+    "saveRezept",
+    "saveSpecialDays",
+    "sel",
+    "setStage",
+    "setViewTitle",
+    "showKioskPinModal",
+    "showMyBookingLink",
+    "sortArrow",
+    "storniereZuzahlung",
+    "sync",
+    "syncUnlinkedSaas",
+    "textHashes",
+    "therapeutName",
+    "toggleStandortDay",
+    "tr",
+    "uniq",
+    "updateCustomer",
+    "updateUserBadge",
+    "validateFounderUpdate",
+    "verdrahteIcdDg",
+    "wire",
+    "wireBusinessModal",
+    "zahlartChipsHtml",
+    "zahlartLabel",
+    "zeichneSitzungenLeer",
+    "zeigeFehler",
+    "zeile",
+    "zeilenZusammenfassen"
+   ],
+   "modules": [
+    "abrechnung",
+    "anamnese",
+    "anfragen",
+    "b2b",
+    "b2c",
+    "bkActionArrivedBtn",
+    "bkActionFahrtEndBtn",
+    "bkActionFahrtStartBtn",
+    "bkActionHbCopyBtn",
+    "doctors",
+    "fahrtenbuch",
+    "fbFahrtenExportCsv",
+    "fbFahrtenExportProt",
+    "fbFahrtenExportVerz",
+    "fbFahrtenRefresh",
+    "fbReportRefresh",
+    "fbVehicleAddBtn",
+    "feSaveBtn",
+    "fsAddVehicleBtn",
+    "fsSaveBtn",
+    "fussstatus",
+    "hours",
+    "kunden",
+    "mahnwesen",
+    "notizen",
+    "overview",
+    "patientDetailModal",
+    "podologie-billing",
+    "rechnungen",
+    "rezeptModal",
+    "services",
+    "settings",
+    "statistik",
+    "team",
+    "vehEditSaveBtn",
+    "verordnungen",
+    "vorlagen",
+    "warteliste"
+   ],
+   "gemeinsam": true,
+   "uiPfad": [
+    "ortak yardımcı — 38 modülden çağrılıyor"
+   ]
+  },
+  {
+   "name": "markdown",
+   "kind": "function",
+   "lang": "js",
+   "file": "tools/rechtekonzept.mjs",
+   "start": 71,
+   "end": 91,
+   "lines": 21,
+   "spiegelHinweis": null,
+   "tables": [],
+   "rpcs": [],
+   "writes": [],
+   "endpoints": [],
+   "storage": [],
+   "domIds": [],
+   "domRenderIds": [],
+   "domRender": false,
+   "calls": [
+    "push",
+    "uid",
+    "zelle"
+   ],
+   "calledBy": [
+    "(datei) tools/rechtekonzept.mjs"
+   ],
+   "modules": [],
+   "gemeinsam": false,
+   "uiPfad": []
+  },
+  {
+   "name": "zelle",
+   "kind": "arrow",
+   "lang": "js",
+   "file": "tools/rechtekonzept.mjs",
+   "start": 81,
+   "end": 85,
+   "lines": 5,
+   "spiegelHinweis": null,
+   "tables": [],
+   "rpcs": [],
+   "writes": [],
+   "endpoints": [],
+   "storage": [],
+   "domIds": [],
+   "domRenderIds": [],
+   "domRender": false,
+   "calls": [],
+   "calledBy": [
+    "markdown"
+   ],
+   "modules": [],
+   "gemeinsam": false,
+   "uiPfad": []
+  },
+  {
+   "name": "arg",
+   "kind": "arrow",
+   "lang": "js",
+   "file": "tools/rechtekonzept.mjs",
+   "start": 94,
+   "end": 94,
+   "lines": 1,
+   "spiegelHinweis": null,
+   "tables": [],
+   "rpcs": [],
+   "writes": [],
+   "endpoints": [],
+   "storage": [],
+   "domIds": [],
+   "domRenderIds": [],
+   "domRender": false,
+   "calls": [],
+   "calledBy": [
+    "(datei) api-backend/tools/lizenzen-erzeugen.mjs",
+    "(datei) ops/tools/ingest.mjs",
+    "(datei) tools/browser-probe/v805-fingerziele.mjs",
+    "(datei) tools/rechtekonzept.mjs",
+    "(datei) tools/redesign-geometrie.mjs",
+    "(datei) tools/redesign-kontaktbogen.mjs",
+    "(datei) tools/redesign-smoke.mjs",
+    "(datei) tools/redesign-zustaende.mjs",
+    "aufnehmen",
+    "liste",
+    "main",
+    "norm",
+    "schluessel",
+    "ueberSchluessel",
+    "ueberWert",
+    "vergleiche"
+   ],
+   "modules": [
+    "abrechnung",
+    "anamnese",
+    "anfragen",
+    "b2b",
+    "b2c",
+    "bkActionArrivedBtn",
+    "bkActionFahrtEndBtn",
+    "bkActionFahrtStartBtn",
+    "bkActionHbCopyBtn",
+    "doctors",
+    "fahrtenbuch",
+    "fbFahrtenExportCsv",
+    "fbFahrtenExportProt",
+    "fbFahrtenExportVerz",
+    "fbFahrtenRefresh",
+    "fbReportRefresh",
+    "fbVehicleAddBtn",
+    "feSaveBtn",
+    "fsAddVehicleBtn",
+    "fsSaveBtn",
+    "fussstatus",
+    "hours",
+    "kunden",
+    "mahnwesen",
+    "notizen",
+    "overview",
+    "patientDetailModal",
+    "podologie-billing",
+    "rechnungen",
+    "rezeptModal",
+    "services",
+    "settings",
+    "statistik",
+    "team",
+    "vehEditSaveBtn",
+    "verordnungen",
+    "vorlagen",
+    "warteliste"
+   ],
+   "gemeinsam": true,
+   "uiPfad": [
+    "ortak yardımcı — 38 modülden çağrılıyor"
+   ]
+  },
+  {
    "name": "arg",
    "kind": "arrow",
    "lang": "js",
@@ -437084,6 +437630,7 @@
     "(datei) api-backend/tools/lizenzen-erzeugen.mjs",
     "(datei) ops/tools/ingest.mjs",
     "(datei) tools/browser-probe/v805-fingerziele.mjs",
+    "(datei) tools/rechtekonzept.mjs",
     "(datei) tools/redesign-geometrie.mjs",
     "(datei) tools/redesign-kontaktbogen.mjs",
     "(datei) tools/redesign-smoke.mjs",
@@ -438655,6 +439202,7 @@
     "(datei) api-backend/tools/lizenzen-erzeugen.mjs",
     "(datei) ops/tools/ingest.mjs",
     "(datei) tools/browser-probe/v805-fingerziele.mjs",
+    "(datei) tools/rechtekonzept.mjs",
     "(datei) tools/redesign-geometrie.mjs",
     "(datei) tools/redesign-kontaktbogen.mjs",
     "(datei) tools/redesign-smoke.mjs",
@@ -438919,7 +439467,6 @@
     "openLostModal",
     "openNewTicketModal",
     "openOneTimeCodeModal",
-    "openOwnEventForm",
     "openPasswordResetModal",
     "openPracticeModal",
     "openPriceCatalogModal",
@@ -439128,6 +439675,7 @@
     "(datei) api-backend/tools/lizenzen-erzeugen.mjs",
     "(datei) ops/tools/ingest.mjs",
     "(datei) tools/browser-probe/v805-fingerziele.mjs",
+    "(datei) tools/rechtekonzept.mjs",
     "(datei) tools/redesign-geometrie.mjs",
     "(datei) tools/redesign-kontaktbogen.mjs",
     "(datei) tools/redesign-smoke.mjs",
@@ -439213,6 +439761,7 @@
     "has",
     "log",
     "oeffneDashboard",
+    "parse",
     "push",
     "resolve",
     "ruhe",
@@ -439307,6 +439856,7 @@
     "liste",
     "log",
     "oeffneDashboard",
+    "parse",
     "push",
     "resolve",
     "ruhe",
@@ -439493,7 +440043,6 @@
     "byId",
     "card",
     "cardHtml",
-    "catLabel",
     "confirmDialog",
     "createBookingsFromRequestFactory",
     "createPracticeFromBooking",
@@ -439578,7 +440127,7 @@
     "openTicketDrawer",
     "opt",
     "opts",
-    "ot",
+    "parse",
     "patchTicketField",
     "physioSpalten",
     "planAnfrageHtml",
@@ -439881,6 +440430,7 @@
     "find",
     "get",
     "log",
+    "parse",
     "px",
     "rahmen",
     "read"
@@ -440026,6 +440576,7 @@
    "domRenderIds": [],
    "domRender": false,
    "calls": [
+    "parse",
     "set"
    ],
    "calledBy": [
@@ -440166,6 +440717,7 @@
     "(datei) api-backend/tools/lizenzen-erzeugen.mjs",
     "(datei) ops/tools/ingest.mjs",
     "(datei) tools/browser-probe/v805-fingerziele.mjs",
+    "(datei) tools/rechtekonzept.mjs",
     "(datei) tools/redesign-geometrie.mjs",
     "(datei) tools/redesign-kontaktbogen.mjs",
     "(datei) tools/redesign-smoke.mjs",
@@ -440661,6 +441213,7 @@
     "get",
     "has",
     "norm",
+    "parse",
     "set",
     "ueberSchluessel",
     "ueberWert"
@@ -440748,6 +441301,7 @@
     "error",
     "get",
     "has",
+    "parse",
     "schluessel",
     "set",
     "ueberWert"
@@ -440823,6 +441377,7 @@
     "error",
     "get",
     "has",
+    "parse",
     "schluessel",
     "set",
     "ueberSchluessel"
@@ -441525,6 +442080,7 @@
     "(datei) api-backend/tools/lizenzen-erzeugen.mjs",
     "(datei) ops/tools/ingest.mjs",
     "(datei) tools/browser-probe/v805-fingerziele.mjs",
+    "(datei) tools/rechtekonzept.mjs",
     "(datei) tools/redesign-geometrie.mjs",
     "(datei) tools/redesign-kontaktbogen.mjs",
     "(datei) tools/redesign-smoke.mjs",
@@ -441813,7 +442369,9 @@
    "domIds": [],
    "domRenderIds": [],
    "domRender": false,
-   "calls": [],
+   "calls": [
+    "parse"
+   ],
    "calledBy": [
     "renderSchemaDokumente"
    ],
@@ -441952,6 +442510,7 @@
    "calls": [
     "error",
     "log",
+    "parse",
     "printHelp",
     "renderSchemaDokumente",
     "resolve"
@@ -442295,6 +442854,7 @@
     "kontoZugangSelect",
     "kopfNachziehen",
     "kostentraegerFrischAbleiten",
+    "kreisAus",
     "kuenftigeVersionen",
     "lade",
     "ladeAbrechnungAuswahl",
@@ -444931,7 +445491,9 @@
    "domIds": [],
    "domRenderIds": [],
    "domRender": false,
-   "calls": [],
+   "calls": [
+    "parse"
+   ],
    "calledBy": [
     "(datei) tools/lizenz-race-test.mjs",
     "pollEinmal",
@@ -451384,8 +451946,8 @@
       {
        "name": "createPracticeFromBooking",
        "file": "ops/calendar.js",
-       "start": 254,
-       "end": 300,
+       "start": 189,
+       "end": 235,
        "lines": 47,
        "writes": [
         "ops_customers:insert"
@@ -456234,6 +456796,25 @@
    "aynalar": []
   },
   {
+   "name": "t",
+   "orte": [
+    "api-backend/lib/rechnung-pdf.js:122",
+    "api-backend/lib/rechnung-snapshot.js:15",
+    "api-backend/lib/therapiebericht.js:123",
+    "api-backend/server.js:4135",
+    "dashboard.js:532",
+    "module/anamnese.js:1206",
+    "module/bg-angaben.js:36",
+    "module/branding.js:28",
+    "module/kiosk.js:58",
+    "module/termin-rechtstexte.js:20",
+    "ops/i18n.js:1958",
+    "tools/rechtekonzept.mjs:43",
+    "tools/redesign-shots.mjs:111"
+   ],
+   "aynalar": []
+  },
+  {
    "name": "zeile",
    "orte": [
     "api-backend/lib/therapiebericht.js:420",
@@ -456249,6 +456830,24 @@
     "tools/box-abnahme-mail/smtp-sink.mjs:14",
     "tools/browser-probe/anamnese-ablauf-probe.mjs:31",
     "tools/browser-probe/layout-probe.mjs:52"
+   ],
+   "aynalar": []
+  },
+  {
+   "name": "arg",
+   "orte": [
+    "api-backend/tools/lizenzen-erzeugen.mjs:288",
+    "ops/tools/ingest.mjs:63",
+    "tools/bekci-ajan/gonder-vaka.mjs:104",
+    "tools/browser-probe/v805-fingerziele.mjs:28",
+    "tools/kostentraeger-check.mjs:314",
+    "tools/quellen-waechter.mjs:445",
+    "tools/rechtekonzept.mjs:94",
+    "tools/redesign-geometrie.mjs:24",
+    "tools/redesign-kontaktbogen.mjs:25",
+    "tools/redesign-shots.mjs:33",
+    "tools/redesign-smoke.mjs:33",
+    "tools/redesign-zustaende.mjs:26"
    ],
    "aynalar": []
   },
@@ -456325,24 +456924,6 @@
    "aynalar": []
   },
   {
-   "name": "t",
-   "orte": [
-    "api-backend/lib/rechnung-pdf.js:122",
-    "api-backend/lib/rechnung-snapshot.js:15",
-    "api-backend/lib/therapiebericht.js:123",
-    "api-backend/server.js:4135",
-    "dashboard.js:532",
-    "module/anamnese.js:1206",
-    "module/bg-angaben.js:36",
-    "module/branding.js:28",
-    "module/kiosk.js:58",
-    "module/termin-rechtstexte.js:20",
-    "ops/i18n.js:1958",
-    "tools/redesign-shots.mjs:111"
-   ],
-   "aynalar": []
-  },
-  {
    "name": "wert",
    "orte": [
     "module/anamnese-verlauf.js:154",
@@ -456357,23 +456938,6 @@
     "setup.js:290",
     "tools/browser-probe/icd-dg-probe.mjs:31",
     "tools/browser-probe/redesign-fixture.js:231"
-   ],
-   "aynalar": []
-  },
-  {
-   "name": "arg",
-   "orte": [
-    "api-backend/tools/lizenzen-erzeugen.mjs:288",
-    "ops/tools/ingest.mjs:63",
-    "tools/bekci-ajan/gonder-vaka.mjs:104",
-    "tools/browser-probe/v805-fingerziele.mjs:28",
-    "tools/kostentraeger-check.mjs:314",
-    "tools/quellen-waechter.mjs:445",
-    "tools/redesign-geometrie.mjs:24",
-    "tools/redesign-kontaktbogen.mjs:25",
-    "tools/redesign-shots.mjs:33",
-    "tools/redesign-smoke.mjs:33",
-    "tools/redesign-zustaende.mjs:26"
    ],
    "aynalar": []
   },
@@ -457062,7 +457626,7 @@
   {
    "name": "isMissingTableError",
    "orte": [
-    "ops/calendar.js:59",
+    "ops/calendar.js:21",
     "ops/customers.js:91",
     "ops/quotes.js:20",
     "ops/radar.js:36",
@@ -457830,7 +458394,7 @@
    "orte": [
     "booking-request.js:781",
     "module/termin-picker-karte.js:349",
-    "ops/calendar.js:363"
+    "ops/calendar.js:237"
    ],
    "aynalar": []
   },
@@ -458103,7 +458667,7 @@
   {
    "name": "addDaysIso",
    "orte": [
-    "ops/calendar.js:72",
+    "ops/calendar.js:34",
     "ops/customers.js:116"
    ],
    "aynalar": []
@@ -458862,14 +459426,6 @@
    "aynalar": []
   },
   {
-   "name": "hhmm",
-   "orte": [
-    "module/standort-plan.js:171",
-    "ops/calendar.js:43"
-   ],
-   "aynalar": []
-  },
-  {
    "name": "hhmmZuMinuten",
    "orte": [
     "module/abwesenheit-termine.js:99",
@@ -459275,7 +459831,7 @@
    "name": "mountCalendar",
    "orte": [
     "calendar-widget.js:68",
-    "ops/calendar.js:628"
+    "ops/calendar.js:471"
    ],
    "aynalar": []
   },
@@ -460156,7 +460712,7 @@
   {
    "name": "todayIso",
    "orte": [
-    "ops/calendar.js:68",
+    "ops/calendar.js:30",
     "ops/crm.js:56"
    ],
    "aynalar": []
