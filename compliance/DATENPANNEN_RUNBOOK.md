@@ -464,6 +464,32 @@ Folgende Fragen sind schriftlich zu beantworten und im Incident-Dokument zu erg�
 
 ---
 
+## 11a. Auskunft und Löschung (Art. 15/17 DSGVO) — Ablauf inkl. Support-Tickets (Nachtrag 08.12.2026)
+
+Kein Datenpannen-Fall, steht hier, weil derselbe Personenkreis handelt und die Fristen ähnlich laufen
+(Art. 12 Abs. 3: ein Monat). Quelle: DSGVO-Gesamtaudit B-09 (`legal-reviews/2026-12-08-dsgvo-gesamt.md`).
+
+**Wer fragt?**
+- **Patient*in einer Praxis** → die Praxis ist Verantwortliche. Praxura leitet weiter (AVV) und unterstützt;
+  Export über das Dashboard (`/api/dsgvo/export`, Art. 15/20). Löschen von Behandlungsdokumentation erst nach
+  Ablauf der Aufbewahrung (§ 630f Abs. 3 BGB); die Fristlöschung sperrt über `aufbewahrung_sperre`, ab Migration 0165 (noch nicht live) zusätzlich gegen Löschen aus dem Browser.
+- **Praxisinhaber*in / Mitarbeiter*in (Konto bei Praxura)** → Praxura ist Verantwortlicher.
+  1. Auskunft: Dashboard-Export (Inhaber*in alles, Mitarbeitende nur eigene Zeilen) **plus manuell die
+     Support-Tickets und Plan-Anfragen** aus dem Ops-Projekt (`ops_tickets`, `ops_ticket_messages`; Filter auf
+     Praxis-ID und Absender). Die Tickets sind im Dashboard-Export **nicht** enthalten.
+  2. Löschung: Konto über `POST /api/dsgvo/loeschen` (`api-backend/dsgvo/loeschen.js`, Fall B; Konto wird gebannt,
+     nicht gelöscht; Aufbewahrungspflichtiges bleibt gesperrt). **Tickets manuell** im Ops-Projekt löschen oder
+     anonymisieren, soweit keine Aufbewahrungspflicht greift (ob eine Plan-Anfrage als Geschäftsbrief nach § 257 HGB
+     aufzubewahren ist, ist ungeprüft).
+  3. Antwort mit Datum dokumentieren (Ticket im Ops-Cockpit, Kategorie Datenschutz).
+- **Box („Praxura Lokal“)** → die Praxis ist Verantwortliche und bedient Anfragen selbst; Praxura hat außer
+  Support-Tickets (Relay) keine Daten.
+
+**Offen:** Löschfrist für Support-Tickets ist nicht festgelegt (Vorschlag: 3 Jahre nach Abschluss,
+Regelverjährung § 195 BGB; Entscheidung Inhaber). Bis dahin keine automatische Löschung.
+
+---
+
 ## 12. Kontaktverzeichnis
 
 | Rolle | Person / Organisation | Kontakt |
