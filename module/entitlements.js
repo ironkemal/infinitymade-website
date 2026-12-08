@@ -33,6 +33,15 @@ export function mehrereStandorteErlaubt(istKutu) {
   return stand ? stand.mehrere_standorte === true : istKutu === true;
 }
 
+/**
+ * Zeigt die Oberflaeche die §302-Abrechnung? Server-Wert (S-80), Rueckfall = bisherige Planregel
+ * (aelterer Server ohne Feld oder Stand noch nicht geladen).
+ * @param {boolean} planRegel Ergebnis der bisherigen Plan-Pruefung
+ */
+export function abrechnung302Erlaubt(planRegel) {
+  return stand && typeof stand.abrechnung302 === 'boolean' ? stand.abrechnung302 : planRegel === true;
+}
+
 /** Nur fuer Tests. */
 export function entitlementsZuruecksetzen() {
   stand = null;

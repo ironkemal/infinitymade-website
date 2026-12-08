@@ -22,6 +22,8 @@ export const SAAS_MITARBEITER_LIMITS = Object.freeze({
 
 const MEHRERE_STANDORTE_PLAENE = new Set(['enterprise']);
 const STANDORT_STATUS = new Set(['trial', 'active', 'past_due']);
+/** SaaS-Plaene mit §302-Abrechnung (S-80, Spiegel der frueheren Frontend-Regel has302Access). */
+const ABRECHNUNG_302_PLAENE = new Set(['professional', 'klinik', 'enterprise']);
 
 /**
  * @typedef {object} Lizenz
@@ -48,6 +50,7 @@ const STANDORT_STATUS = new Set(['trial', 'active', 'past_due']);
  * @property {number|null} max_behandler     Behandlergrenze inkl. Inhaber:in (Box-Lizenz); null = keine
  * @property {number|null} max_standorte     null = unbegrenzt
  * @property {boolean} mehrere_standorte
+ * @property {boolean} abrechnung302   Neue §302-Abrechnung erstellen/einreichen (Lesen und Export nie gesperrt)
  * @property {boolean} [ausnahme]   true = Betreiber-Ausnahme wirkt (nur SaaS)
  */
 
@@ -72,6 +75,7 @@ export function entitlementsFuer({ istKutu, plan, planStatus, lizenz = null, ueb
         max_behandler: null,
         max_standorte: null,
         mehrere_standorte: true,
+        abrechnung302: true,
       };
     }
     const standorte = Number.isInteger(lizenz.max_standorte) ? /** @type {number} */ (lizenz.max_standorte) : 1;
@@ -83,6 +87,7 @@ export function entitlementsFuer({ istKutu, plan, planStatus, lizenz = null, ueb
       max_behandler: lizenz.max_behandler,
       max_standorte: standorte,
       mehrere_standorte: standorte > 1,
+      abrechnung302: true,
     };
   }
 
@@ -104,6 +109,9 @@ export function entitlementsFuer({ istKutu, plan, planStatus, lizenz = null, ueb
     max_behandler: null,
     max_standorte: null,
     mehrere_standorte: standortFrei || (MEHRERE_STANDORTE_PLAENE.has(p) && STANDORT_STATUS.has(String(planStatus || ''))),
+    // Nur der Plan entscheidet. canceled/expired/pending sperren NICHT: Restforderungen bleiben 9 Monate nach Planende
+    // abrechenbar (Entscheidung gkv-302, docs/ENTSCHEIDUNG-S68-S80.md); ohne Planende-Datum im Server keine Trennung moeglich.
+    abrechnung302: ABRECHNUNG_302_PLAENE.has(p),
     ausnahme: ausnahme || standortFrei,
   };
 }

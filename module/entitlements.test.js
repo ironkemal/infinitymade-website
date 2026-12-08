@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { entitlementsLaden, entitlements, mehrereStandorteErlaubt, entitlementsZuruecksetzen } from './entitlements.js';
+import { entitlementsLaden, entitlements, mehrereStandorteErlaubt, entitlementsZuruecksetzen, abrechnung302Erlaubt } from './entitlements.js';
 
 const antwort = (/** @type {any} */ body, ok = true) => async () => ({ ok, json: async () => body });
 
@@ -33,4 +33,18 @@ test('standortFehlerText: Lizenzsperren im Klartext, sonst Rueckfalltext', async
   assert.match(standortFehlerText({ message: 'P0001: LIZENZ_GESPERRT' }, 'x'), /keine neuen Standorte/);
   assert.equal(standortFehlerText({ message: 'anderes' }, 'Fallback'), 'Fallback');
   assert.equal(standortFehlerText(null, 'Fallback'), 'Fallback');
+});
+
+test('abrechnung302Erlaubt: Server-Wert gilt, sonst Planregel als Rueckfall', async () => {
+  entitlementsZuruecksetzen();
+  assert.equal(abrechnung302Erlaubt(true), true);
+  assert.equal(abrechnung302Erlaubt(false), false);
+  await entitlementsLaden({ apiBase: '/api', token: 'T', fetchImpl: antwort({ abrechnung302: false }) });
+  assert.equal(abrechnung302Erlaubt(true), false);
+  await entitlementsLaden({ apiBase: '/api', token: 'T', fetchImpl: antwort({ abrechnung302: true }) });
+  assert.equal(abrechnung302Erlaubt(false), true);
+  await entitlementsLaden({ apiBase: '/api', token: 'T', fetchImpl: antwort({ mehrere_standorte: true }) });
+  assert.equal(abrechnung302Erlaubt(true), true);
+  assert.equal(abrechnung302Erlaubt(false), false);
+  entitlementsZuruecksetzen();
 });

@@ -11,7 +11,7 @@
  */
 import { API_BASE, IST_KUTU } from '../supabase-config.js';
 import { readSupabaseAccessToken, SUPPORT_ADRESSE } from './support-kontakt.js?v=20261127sk1';
-import { entitlements } from './entitlements.js?v=20261206e2';
+import { entitlements } from './entitlements.js?v=20261208s80';
 
 export const PLAN_ANFRAGE_PANEL = 'plan-anfrage';
 const NACHRICHT_MAX = 1500;

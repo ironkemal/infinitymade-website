@@ -39,6 +39,7 @@ import wartelisteRouter from './billing/api/warteliste.routes.js';
 import setupRouter from './setup/router.js';
 import mitarbeiterZugangRouter from './routes/mitarbeiter-zugang.js';
 import { createEntitlementsRouter } from './routes/entitlements.js';
+import { createPaket302Gate } from './lib/paket302.js';
 import dsgvoRouter from './routes/dsgvo.js';
 import { createUeberRouter } from './routes/ueber.js';
 import { createDesignRouter } from './routes/design.js';
@@ -646,7 +647,7 @@ if (process.env.SETUP_TOKEN) {
 app.use('/api/ai', createAiRouter({ supabase }));
 
 // § 302 SGB V Sammelabrechnung routes.
-app.use('/api/billing', billingAbrechnungRouter);
+app.use('/api/billing', createPaket302Gate({ supabase }), billingAbrechnungRouter);
 
 // Mahnwesen (dunning) routes.
 app.use('/api/billing', billingMahnwesenRouter);

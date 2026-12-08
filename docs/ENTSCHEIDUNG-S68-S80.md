@@ -68,3 +68,8 @@ Stand: nur Entscheidung, nichts gebaut. Quelle fachlich: Podologie-Rahmenvertrag
 - **Befund guvenlik:** Gate schützt das Paket (Erlös), nicht die Sicherheit: `abrechnung_owner_all` + INSERT für `authenticated` auf `abrechnung`, `abrechnung_zeile`, `belegliste` erlauben Anlegen per PostgREST. Prüfpunkte: INSERT für `anon` auf `abrechnung_zeile`; direkter Storage-Upload.
 - **Bestehende Lücke:** Reaktivierungswand (`dashboard.js:15888`) sperrt gekündigte Inhaber auch von Restforderungen.
 - **Ops-Ausnahme "§302 freigeben":** über `praxis_ueberschreibung`, nur `founder`.
+## Umsetzung S-80, 08.12.2026 (Melih: GO), nach der Entscheidung gkv-302 + guvenlik oben
+- Gebaut: `entitlements.abrechnung302` (SaaS: nur der Plan professional/klinik/enterprise; Box immer), Gate `api-backend/lib/paket302.js` vor den POST-Routen `create`, `create-podologie`, `korrektur`, `upload-signed`, `upload-zaa`, `mark-sent`, `belegliste` (403 `PAKET_302`), `has302Access()` liest den Server-Wert (Rückfall: alte Planregel). Gate ergänzt `nurInhaber`, ersetzt es nicht.
+- Fail-closed bei Lesefehler (503 `PAKET_302_PRUEFUNG`). Ohne/ungültiges Token geht die Anfrage zur Route, die selbst 401/403 antwortet.
+- **Bewusst noch nicht umgesetzt:** Sperre gekündigter Praxen (`canceled`/`expired`/`pending`) nach Leistungsdatum. Ohne Planende-Datum im Server wäre sie ein Verstoß gegen die 9-Monats-Frist, deshalb sperrt der Status heute nicht. `zuzahlungsforderung` und Ops-Ausnahme „§302 freigeben“ offen.
+- Live-Zählung vor dem Bau (aggregiert): alle Praxen mit Abrechnung sind klinik/professional + active, das Gate sperrt heute niemanden mit Bestand.

@@ -1,6 +1,6 @@
 # Lizenz v1 — Schnittstellenvertrag Merkez ↔ Box ↔ Ops
 
-**Stand:** 06.12.2026 · **Status:** Entwurf, wartet auf Abnahme Kemal + Melih · **Grundlage:** Konsey `konsey/tutanak/2026-12-05-musteri-lisans-portal-sunucu.md` (+ Nachtrag SEPA)
+**Stand:** 06.12.2026 · **Status:** Melih hat abgenommen (08.12.2026), Abnahme Kemal offen · **Grundlage:** Konsey `konsey/tutanak/2026-12-05-musteri-lisans-portal-sunucu.md` (+ Nachtrag SEPA)
 
 Eine Seite, damit Merkez (Kemal/Claude) und Box (Melih) unabhängig bauen können. Was hier steht, gilt für beide Seiten; Änderung nur über diese Datei.
 
@@ -68,7 +68,7 @@ Nie gesperrt, in keiner Lage: Lesen, Export, Datenschutz-Auskunft. Die Sperren `
 ## 7. Offen vor Code
 1. ~~Kemal: O-33 + Definition~~ → erledigt 06.12.2026: nur Behandler:innen zählen, Empfang frei.
 2. Paketgrenzen je Paket (Zahlen) — mit der Preisentscheidung.
-3. Melih: Abnahme dieses Vertrags.
+3. Melih: Abnahme dieses Vertrags — **erledigt 08.12.2026**.
 
 ## 8. Stand der Box-Seite (06.12.2026) — was Merkez genau liefern muss
 Geschrieben und lokal getestet (Unit, Race-Test, Browserprobe); **inaktiv, solange `LIZENZ_SCHLUESSEL` in `lizenz-schluessel.js` leer ist** → Box ohne Lizenz = keine Grenze, wie bisher.

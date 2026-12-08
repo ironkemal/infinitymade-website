@@ -13,6 +13,17 @@
 | klinik | 15 | nie (nur per Betreiber-Ausnahme) |
 | enterprise | unbegrenzt | trial, active, past_due |
 
+## §302-Abrechnung neu erstellen/einreichen je Plan (Servergate, S-80)
+
+| Plan | Erlaubt, wenn Status … |
+|---|---|
+| starter | nie |
+| professional | trial, active, past_due, canceled, expired, pending |
+| klinik | trial, active, past_due, canceled, expired, pending |
+| enterprise | trial, active, past_due, canceled, expired, pending |
+
+Lesen, Download und Export bestehender Abrechnungen sind nie gesperrt. Box: immer erlaubt.
+
 ## Box-Pakete (verkauft, Quelle `api-backend/lib/pakete.js`)
 
 | Paket | Behandler:innen (inkl. Inhaber:in, falls sie behandelt) | Standorte |

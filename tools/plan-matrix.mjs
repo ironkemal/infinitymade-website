@@ -25,6 +25,14 @@ export function baueMatrix() {
     const ok = STATUS.filter(s => entitlementsFuer({ istKutu: false, plan: p, planStatus: s }).mehrere_standorte);
     z.push(`| ${p} | ${e.max_mitarbeiter ?? 'unbegrenzt'} | ${ok.length ? ok.join(', ') : 'nie (nur per Betreiber-Ausnahme)'} |`);
   }
+  z.push('', '## §302-Abrechnung neu erstellen/einreichen je Plan (Servergate, S-80)', '');
+  z.push('| Plan | Erlaubt, wenn Status … |');
+  z.push('|---|---|');
+  for (const p of PLAENE) {
+    const ok = STATUS.filter(s => entitlementsFuer({ istKutu: false, plan: p, planStatus: s }).abrechnung302);
+    z.push(`| ${p} | ${ok.length ? ok.join(', ') : 'nie'} |`);
+  }
+  z.push('', 'Lesen, Download und Export bestehender Abrechnungen sind nie gesperrt. Box: immer erlaubt.');
   z.push('', '## Box-Pakete (verkauft, Quelle `api-backend/lib/pakete.js`)', '');
   z.push('| Paket | Behandler:innen (inkl. Inhaber:in, falls sie behandelt) | Standorte |');
   z.push('|---|---|---|');
