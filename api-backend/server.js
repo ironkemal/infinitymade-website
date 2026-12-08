@@ -4003,7 +4003,16 @@ app.get('/api/services/public', async (req, res) => {
 app.get('/api/team/public', async (req, res) => {
   const { owner_id } = req.query;
   if (!owner_id) return res.status(400).json({ error: 'owner_id required' });
+  // owner_id landet im PostgREST-Filter `.or(...)` und die Abfrage läuft mit service_role:
+  // ohne UUID-Prüfung liesse sich der Filter um eigene Bedingungen erweitern und das Team
+  // aller Praxen auslesen (08.12.2026, live bestätigt).
+  if (typeof owner_id !== 'string' || !UUID_RE.test(owner_id)) return res.status(400).json({ error: 'owner_id invalid' });
   try {
+    // Gleiche Bedingung wie /api/services/public (S-78, 0159): nur Praxen, die Online-Termine annehmen.
+    const { data: buchbar, error: buchbarFehler } = await supabase
+      .rpc('services_oeffentlich_buchbar', { p_konto: owner_id });
+    if (buchbarFehler) throw buchbarFehler;
+    if (buchbar !== true) return res.json({ team: [] });
     const { data, error } = await supabase
       .from('profiles')
       .select('id, owner_first_name, owner_last_name, business_name, role, avatar_url, is_active')

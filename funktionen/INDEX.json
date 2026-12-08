@@ -67998,8 +67998,8 @@
    "kind": "function",
    "lang": "js",
    "file": "api-backend/server.js",
-   "start": 4045,
-   "end": 4051,
+   "start": 4054,
+   "end": 4060,
    "lines": 7,
    "spiegelHinweis": null,
    "tables": [
@@ -68025,8 +68025,8 @@
    "kind": "arrow",
    "lang": "js",
    "file": "api-backend/server.js",
-   "start": 4079,
-   "end": 4097,
+   "start": 4088,
+   "end": 4106,
    "lines": 19,
    "spiegelHinweis": null,
    "tables": [
@@ -68107,8 +68107,8 @@
    "kind": "arrow",
    "lang": "js",
    "file": "api-backend/server.js",
-   "start": 4116,
-   "end": 4130,
+   "start": 4125,
+   "end": 4139,
    "lines": 15,
    "spiegelHinweis": null,
    "tables": [],
@@ -68370,8 +68370,8 @@
    "kind": "arrow",
    "lang": "js",
    "file": "api-backend/server.js",
-   "start": 4117,
-   "end": 4130,
+   "start": 4126,
+   "end": 4139,
    "lines": 14,
    "spiegelHinweis": null,
    "tables": [],
@@ -68442,8 +68442,8 @@
    "kind": "function",
    "lang": "js",
    "file": "api-backend/server.js",
-   "start": 4452,
-   "end": 4506,
+   "start": 4461,
+   "end": 4515,
    "lines": 55,
    "spiegelHinweis": null,
    "tables": [
@@ -68471,8 +68471,8 @@
    "kind": "arrow",
    "lang": "js",
    "file": "api-backend/server.js",
-   "start": 4454,
-   "end": 4454,
+   "start": 4463,
+   "end": 4463,
    "lines": 1,
    "spiegelHinweis": null,
    "tables": [],
@@ -452610,7 +452610,7 @@
     "api-backend/lib/rechnung-pdf.js:122",
     "api-backend/lib/rechnung-snapshot.js:15",
     "api-backend/lib/therapiebericht.js:123",
-    "api-backend/server.js:4116",
+    "api-backend/server.js:4125",
     "dashboard.js:529",
     "module/anamnese.js:1206",
     "module/bg-angaben.js:36",
@@ -453927,7 +453927,7 @@
    "name": "https",
    "orte": [
     "api-backend/lib/mail-signatur.js:23",
-    "api-backend/server.js:4117",
+    "api-backend/server.js:4126",
     "module/mail-signatur.js:23"
    ],
    "aynalar": []
@@ -454169,7 +454169,7 @@
   {
    "name": "setzen",
    "orte": [
-    "api-backend/server.js:4454",
+    "api-backend/server.js:4463",
     "module/praxis-standort.js:151",
     "module/rechnung-druck.js:116"
    ],
@@ -456481,7 +456481,7 @@
   {
    "name": "unbekannt",
    "orte": [
-    "api-backend/server.js:4079",
+    "api-backend/server.js:4088",
     "module/startseite-handlungsbedarf.js:74"
    ],
    "aynalar": []
