@@ -49,7 +49,7 @@ test('entitlements: abrechnung302 je Plan und Status', () => {
 });
 
 test('Pfade: nur Erzeugen/Einreichen per POST', () => {
-  for (const p of ['/abrechnung/create', '/abrechnung/create-podologie', '/abrechnung/korrektur', '/abrechnung/abc/upload-signed', '/abrechnung/abc/upload-zaa', '/abrechnung/abc/mark-sent', '/belegliste']) assert.equal(istPaket302Pfad('POST', p), true, p);
+  for (const p of ['/abrechnung/create', '/abrechnung/create-podologie', '/abrechnung/korrektur', '/abrechnung/abc/upload-signed', '/abrechnung/abc/upload-zaa', '/abrechnung/abc/mark-sent', '/belegliste', '/abrechnung/zuzahlungsforderung']) assert.equal(istPaket302Pfad('POST', p), true, p);
   for (const [m, p] of [['GET', '/abrechnung/create'], ['GET', '/abrechnung/abc/dta-bytes'], ['GET', '/abrechnung/abc/artefakte/v/download'], ['GET', '/belegliste/export'], ['POST', '/abrechnung/preflight'], ['POST', '/abrechnung/abc/zahlung'], ['GET', '/belegliste'], ['POST', '/abrechnung/abc/annahme-bestaetigen']]) assert.equal(istPaket302Pfad(m, p), false, `${m} ${p}`);
 });
 

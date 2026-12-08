@@ -21,6 +21,7 @@ const GESPERRTE_POSTS = [
   /^\/abrechnung\/[^/]+\/upload-zaa$/,
   /^\/abrechnung\/[^/]+\/mark-sent$/,
   /^\/belegliste$/,
+  /^\/abrechnung\/zuzahlungsforderung$/,
 ];
 
 /**
