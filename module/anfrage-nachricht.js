@@ -18,6 +18,10 @@ import { ladeSlotsFuerAnfrage } from './anfrage-slots.js?v=20261206k1';
 import { pruefeGenannteZeiten } from './ki-zeitcheck.js?v=20261206k1';
 import { slotLabelAus, baueNachrueckerAnweisung, baueNachrueckerReq, baueMailto } from './nachruecker-ki.js?v=20261207n1';
 
+// DSGVO-Audit B-14 / KI-VO Art. 50 (LEGAL_DECISIONS 24.11.): Kennzeichnung bleibt fest am Entwurf stehen,
+// nicht nur als vorübergehender Hinweis nach dem Einfügen.
+export const KI_MARKE = '✨ KI-Entwurf — bitte vor Versand prüfen';
+
 const KI_VORLAGEN = [
   { id: 'terminvorschlag', label: 'Terminvorschlag', prompt: 'Schlage dem Patienten freundlich passende Termine aus den geprüften freien Terminen vor und bitte um kurze Bestätigung. Gibt es keine geprüften Termine, bitte stattdessen um Rückmeldung zu passenden Zeiten.' },
   { id: 'rueckfrage', label: 'Rückfrage', prompt: 'Bitte den Patienten höflich um eine kurze Rückmeldung bzw. Rückruf zur Klärung offener Details der Anfrage.' },
@@ -183,6 +187,7 @@ export function oeffneAnfrageNachricht({
 
       <p style="font-size:12px;color:var(--text-sub);margin-bottom:6px">${tl.anfragen_nachricht_hint}</p>
       <textarea id="patNachrichtInput" class="form-input" maxlength="2000" style="width:100%;height:150px;resize:vertical" placeholder="Ihre Nachricht an den Patienten…"></textarea>
+      <div id="patNachrichtKiMarke" hidden style="font-size:11px;font-weight:600;color:var(--text-sub);margin-top:4px">${KI_MARKE}</div>
       </div>
       <div id="anfPruefView" hidden>
         <p style="font-size:13px;margin:0 0 8px"><strong>An:</strong> ${escapeHtml(patName)}${pat.email ? ` (${escapeHtml(pat.email)})` : ''}</p>
@@ -238,6 +243,7 @@ export function oeffneAnfrageNachricht({
           });
           if (body && textEl) {
             kiGenutzt = true;
+            document.getElementById('patNachrichtKiMarke')?.removeAttribute('hidden');
             geprueftQuellen.push(anweisung, ...slots.map(s => s.label));
             textEl.value = body.slice(0, 2000);
             textEl.focus();
@@ -445,7 +451,8 @@ export function ergaenzeNachrueckerKi({ candidates = [], slot = null, API, supab
         if (!text) { meldung('KI hat keinen Vorschlag geliefert.', true); return; }
         const vorname = eintrag.leads?.first_name || '';
         ergebnis.hidden = false;
-        ergebnis.innerHTML = '<textarea class="form-input wl-ki-text" rows="5" style="width:100%;font-size:13px"></textarea>'
+        ergebnis.innerHTML = `<div style="font-size:11px;font-weight:600;color:var(--text-sub);margin-bottom:4px">${KI_MARKE}</div>`
+          + '<textarea class="form-input wl-ki-text" rows="5" style="width:100%;font-size:13px"></textarea>'
           + '<div style="display:flex;gap:8px;margin-top:6px;flex-wrap:wrap">'
           + '<a class="btn-secondary btn-sm wl-ki-mail" style="text-decoration:none">✉ Im Mailprogramm öffnen</a>'
           + '<button type="button" class="btn-ghost btn-sm wl-ki-copy">Kopieren</button></div>';

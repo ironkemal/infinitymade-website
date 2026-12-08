@@ -45,13 +45,13 @@ async function lookup(query, rows = [{ id: 'patient-synthetic', vorname: 'Änne'
     patientenNameMuster, supabase,
     app: {
       post: (route, limiter, fn) => { assert.equal(route, '/api/patients/lookup'); assert.equal(limiter, rateLimit); postHandler = fn; },
-      get: (route, limiter, fn) => { assert.equal(route, '/api/patients/lookup'); assert.equal(limiter, rateLimit); getHandler = fn; },
+      get: () => { getHandler = 'registriert'; },
     },
     patientLookupLimiter: rateLimit,
     console: { error() {} },
   });
   assert.equal(typeof postHandler, 'function');
-  assert.equal(typeof getHandler, 'function');
+  assert.equal(getHandler, undefined, 'S-83: kein GET-Weg mit Name/Geburtsdatum in der URL');
   const result = { status: 200 };
   const res = { status(code) { result.status = code; return this; }, json(body) { result.body = body; return this; } };
   await postHandler({ method: 'POST', body: { owner_id: 'praxis-a', geburtsdatum: '1980-02-01', ...query } }, res);

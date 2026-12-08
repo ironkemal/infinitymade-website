@@ -1227,8 +1227,10 @@ app.post('/api/booking/create', publicBookingLimiter, async (req, res) => {
           calendarId: 'primary',
           conferenceDataVersion: 1,
           requestBody: {
-            summary: `${service.title} - ${customerName}`,
-            description: `Kunde: ${customerName}\nE-Mail: ${customerEmail}\nTel: ${customerPhone}`,
+            // DSGVO-Audit B-03 (08.12.2026): an Google (Drittland) gehen weder Patientenname noch
+            // Kontaktdaten noch Leistung (Art. 9, §203 StGB) — nur ein neutraler Titel und die Terminnummer.
+            summary: 'Online-Termin',
+            description: `Praxura-Termin ${booking.id}`,
             start: { dateTime: start_time.toISOString(), timeZone: BUSINESS_TZ },
             end: { dateTime: end_time.toISOString(), timeZone: BUSINESS_TZ },
             conferenceData: {
@@ -3932,7 +3934,7 @@ starteTerminerinnerung({ supabase }); // O-206 Phase A: nur Worker 0, nur Box mi
 // ============================================================================
 
 // POST /api/patients/lookup — public, aggressive rate limit (P5: Name/Geburtsdatum im Body statt GET-URL;
-// GET-Alias bleibt vorerst als Übergangs-Fallback für bereits geöffnete Browser-Tabs).
+// der GET-Alias ist seit S-83 entfernt).
 async function patientenLookupHandler(req, res) {
   const quelle = req.method === 'POST' ? (req.body && typeof req.body === 'object' ? req.body : {}) : (req.query || {});
   const { owner_id, nachname, geburtsdatum, vorname } = quelle;
@@ -3967,7 +3969,7 @@ async function patientenLookupHandler(req, res) {
   }
 }
 app.post('/api/patients/lookup', patientLookupLimiter, patientenLookupHandler);
-app.get('/api/patients/lookup', patientLookupLimiter, patientenLookupHandler);
+// S-83 (DSGVO-Audit 08.12.2026): GET-Übergangsweg aus P5 entfernt — Name/Geburtsdatum nie in der URL.
 
 // GET /api/services/public — public
 app.get('/api/services/public', async (req, res) => {

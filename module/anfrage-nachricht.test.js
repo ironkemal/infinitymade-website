@@ -226,3 +226,13 @@ test('ladeAnfrageKontext: Ort nur bei genau einem Standort, Behandler nur mit em
   assert.deepEqual(await ladeAnfrageKontext({ supabase: mk(null, null, true), req }), { city: '', behandler: '' });
   assert.deepEqual(await ladeAnfrageKontext({ supabase: null, req }), { city: '', behandler: '' });
 });
+
+test('B-14: KI-Kennzeichnung steht fest am Entwurf (Anfrage-Nachricht und Nachrücker)', async () => {
+  const { readFileSync } = await import('node:fs');
+  const src = readFileSync(new URL('./anfrage-nachricht.js', import.meta.url), 'utf8');
+  const { KI_MARKE } = await import('./anfrage-nachricht.js');
+  assert.match(KI_MARKE, /KI-Entwurf/);
+  assert.match(src, /id="patNachrichtKiMarke" hidden[^>]*>\$\{KI_MARKE\}/);
+  assert.match(src, /kiGenutzt = true;\n\s+document\.getElementById\('patNachrichtKiMarke'\)\?\.removeAttribute\('hidden'\);/);
+  assert.match(src, /\$\{KI_MARKE\}<\/div>`\n\s+\+ '<textarea class="form-input wl-ki-text"/);
+});

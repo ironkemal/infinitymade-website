@@ -40,7 +40,7 @@ import { initAnfrageBearbeiten, oeffneAnfrageBearbeiten, oeffneAnfrageAblehnen, 
 import { initTerminModalPicker } from './module/termin-modal-picker.js?v=20261127tpk1';
 import { openBusinessModal } from './module/standort-verwaltung.js?v=20261207sv1';
 import { rendereArbeitszeitenKalender } from './module/arbeitszeiten-kalender.js?v=20261127tpk1';
-import { oeffneAnfrageNachricht, ergaenzeAblehnenKi, ergaenzeNachrueckerKi } from './module/anfrage-nachricht.js?v=20261207a5';
+import { oeffneAnfrageNachricht, ergaenzeAblehnenKi, ergaenzeNachrueckerKi } from './module/anfrage-nachricht.js?v=20261208ki1';
 import { istBerichtOffen, frageBerichtFreigabe } from './module/abrechnung-freigabe.js?v=20260826';
 // §302-Bildschirm: ein Einstieg, eine Auswahlliste fuer alle vier Fachbereiche (archive/rapor/ABRECHNUNG_BILDSCHIRM_PLAN.md Phase 1). fmtEur kommt ab jetzt aus module/geld.js — die lokale Kopie hier ist mit dem alten Assistenten entfallen.
 import { fmtEur } from './module/geld.js?v=20260909';
@@ -13092,7 +13092,6 @@ async function saveRezept() {
       if (!entwurf && warScan && !tb?.podo) {
         const vorgabe = terminVorgabeAusMaske({ prescriptionId: rx.id, patientId: patId });
         window._physioFlow = vorgabe;
-        sessionStorage.setItem('rxPreset', JSON.stringify(vorgabe));
         if (typeof switchPanel === 'function') switchPanel('calendar');
         setTimeout(() => openBookingFromRxPreset(vorgabe), 400);
       }
