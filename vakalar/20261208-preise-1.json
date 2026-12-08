@@ -1,0 +1,41 @@
+{
+  "id": "20261208-preise-1",
+  "bekci": "preise",
+  "olusturma": "2026-12-08T17:40:27.926Z",
+  "durum": "acik",
+  "baslik": "Fiyat: kaybolan kod",
+  "satirlar": [
+    "• kaybolan kod: physiotherapie: Code-Menge weicht ab (nicht nur ein Preis-Update) — fehlt in XML: 21901,21904 · nur in XML: –",
+    "  X0102: 34.71 € · XML ab 2027-01-01",
+    "  X0106: 22.24 € · XML ab 2027-01-01",
+    "  X0107: 26.72 € · XML ab 2027-01-01",
+    "  X0108: 22.24 € · XML ab 2027-01-01",
+    "  X0201: 55.47 € · XML ab 2027-01-01",
+    "  X0202: 73.98 € · XML ab 2027-01-01",
+    "  ⚠ needsReview içinde sprung dışında maddeler var: fehlende_codes",
+    "  ⚠ Ajan çalışmadı."
+  ],
+  "dosyalar": [
+    "api-backend/billing/codes/physio_positions.js"
+  ],
+  "yamaSha256": null,
+  "oneri": "Ajan çalışmadı.",
+  "ek": {
+    "stand": "01-01-27",
+    "erlaubeSprung": [],
+    "artlar": [
+      "fehlende_codes"
+    ],
+    "iz": "fb67f996457ebc9c",
+    "uygulanabilir": false
+  },
+  "mesajId": null,
+  "hatirlatma": 0,
+  "sonHatirlatma": null,
+  "gecmis": [
+    {
+      "zaman": "2026-12-08T17:40:27.926Z",
+      "eylem": "olusturuldu"
+    }
+  ]
+}
