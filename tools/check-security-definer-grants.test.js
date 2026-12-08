@@ -199,9 +199,9 @@ test('8. pruefeDateien ueberspringt 0000_baseline.sql', () => {
   assert.deepEqual(bulgular, []);
 });
 
-test('9. Listenstruktur: AUSNAHMEN (7), PROTECTED (56) und BEKANNTE_ALTLASTEN (6) mit Begruendung', () => {
+test('9. Listenstruktur: AUSNAHMEN (9), PROTECTED (56) und BEKANNTE_ALTLASTEN (6) mit Begruendung', () => {
   // AUSNAHMEN: genau 6 oeffentliche RPCs (get_my_permissions ist seit langem INVOKER)
-  assert.equal(AUSNAHMEN.length, 7);
+  assert.equal(AUSNAHMEN.length, 9);
   const erwarteteAusnahmen = [
     'search_diagnosen',
     'search_heilmittel',

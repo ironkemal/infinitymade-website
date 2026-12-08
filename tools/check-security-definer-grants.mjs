@@ -129,6 +129,14 @@ export const AUSNAHMEN = [
     name: 'team_abwesenheiten',
     grund: 'Kalender-/Ueberblick-RPC (authenticated, 0131, Konsey 24.11.2026): liefert Team-Abwesenheiten im eigenen Mandanten ohne type/reason/note (Art. 9 DSGVO); REVOKE PUBLIC/anon, Mandantenbindung ueber auth.uid() + auth_tenant_id().',
   },
+  {
+    name: 'services_oeffentlich_buchbar',
+    grund: 'RLS-Helfer der Policy services_oeffentlich_lesen (0159, S-78): Policies laufen mit den Rechten des Aufrufers, deshalb EXECUTE fuer anon/authenticated (booking.js liest services anon). Liefert nur ein Boolean (accepts_bookings der Praxis, ohnehin ueber profiles_public sichtbar).',
+  },
+  {
+    name: 'services_konto_mandant',
+    grund: 'RLS-Helfer der Policy services_mandant_lesen (0159, S-78): Mandant eines Kontos fuer Leistungen, die ein Mitarbeiterkonto in owner_id tragen. Nur authenticated, nie anon; gleiche Information wie profiles_public (id, owner_id).',
+  },
   // get_my_permissions entfernt 02.10.2026: live prosecdef=false (INVOKER) —
   // keine DEFINER-Ausnahme mehr noetig (guvenlik, db/SECURITY-DEFINER-EXECUTE.json).
 ];

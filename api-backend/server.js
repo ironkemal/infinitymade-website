@@ -3969,7 +3969,14 @@ app.get('/api/patients/lookup', patientLookupLimiter, patientenLookupHandler);
 app.get('/api/services/public', async (req, res) => {
   const { owner_id } = req.query;
   if (!owner_id) return res.status(400).json({ error: 'owner_id required' });
+  if (typeof owner_id !== 'string' || !UUID_RE.test(owner_id)) return res.status(400).json({ error: 'owner_id invalid' });
   try {
+    // S-78 (0159): dieselbe Bedingung wie die Policy services_oeffentlich_lesen — Leistungen nur,
+    // wenn die Praxis Online-Termine annimmt. Service-Role umgeht RLS, deshalb hier explizit.
+    const { data: buchbar, error: buchbarFehler } = await supabase
+      .rpc('services_oeffentlich_buchbar', { p_konto: owner_id });
+    if (buchbarFehler) throw buchbarFehler;
+    if (buchbar !== true) return res.json({ services: [] });
     const { data, error } = await supabase
       .from('services')
       // Preis faellt hier bewusst weg: einziger Konsument ist die oeffentliche

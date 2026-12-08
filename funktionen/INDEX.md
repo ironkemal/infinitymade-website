@@ -1,9 +1,9 @@
 # Funktionskarte
 
-> Üretim: 2026-12-07 · `node tools/funktionskarte.mjs`
+> Üretim: 2026-12-08 · `node tools/funktionskarte.mjs`
 > **Elle düzenleme.** Script üretir; fonksiyon eklendiğinde "harita güncelle" ile tazelenir.
 
-**6920 fonksiyon** (6789 JS · 104 bash · 27 ps1) · 853 dosya · 43 sidebar modülü
+**6922 fonksiyon** (6791 JS · 104 bash · 27 ps1) · 853 dosya · 43 sidebar modülü
 
 ## Kopya adayları — aynı tabloya yazan, birbirini çağırmayan fonksiyonlar
 
@@ -385,7 +385,7 @@ Bu bir suçlama listesi değil, **inceleme kuyruğu**. Projede bilinçli katmanl
 - `speichereAnstellung()` — [module/anstellung.js:258](module/anstellung.js#L258-L297) · 40 satır · mitarbeiter_anstellung:upsert
 
 **Yol 4 — `mountEhemalige()`** · Ekran: ortak yardımcı — 38 modülden çağrılıyor
-- `mountEhemalige()` — [module/ehemalige-mitarbeiter.js:90](module/ehemalige-mitarbeiter.js#L90-L149) · 60 satır · mitarbeiter_anstellung:delete
+- `mountEhemalige()` — [module/ehemalige-mitarbeiter.js:102](module/ehemalige-mitarbeiter.js#L102-L163) · 62 satır · mitarbeiter_anstellung:delete
 
 ### `patient_consents` — 4 bağımsız yazma yolu
 
@@ -414,7 +414,7 @@ Bu bir suçlama listesi değil, **inceleme kuyruğu**. Projede bilinçli katmanl
 - `loescheAbwesenheit()` — [module/abwesenheit-team.js:67](module/abwesenheit-team.js#L67-L73) · 7 satır · time_offs:delete
 
 **Yol 4 — `mountEhemalige()`** · Ekran: ortak yardımcı — 38 modülden çağrılıyor
-- `mountEhemalige()` — [module/ehemalige-mitarbeiter.js:90](module/ehemalige-mitarbeiter.js#L90-L149) · 60 satır · time_offs:delete
+- `mountEhemalige()` — [module/ehemalige-mitarbeiter.js:102](module/ehemalige-mitarbeiter.js#L102-L163) · 62 satır · time_offs:delete
 
 ### `abrechnung` — 3 bağımsız yazma yolu
 
@@ -659,7 +659,7 @@ Bu bir kopya listesi değil, bir isim çakışması listesi — aynı isim farkl
 - `g` — api-backend/merkez-istemci/lizenz.js:399 · dashboard.js:12693 · dashboard.js:12706 · dashboard.js:12879 · module/heilmittel-zeilen-ui.js:262 · module/rezept-barcode-bestaetigung.js:16 · module/rezept-barcode-dialog.js:6 · module/rezept-in-maske.js:40 · module/rezept-patientenkopf.js:8 · module/verordnung-anlegen.js:32 · module/verordnung-maske.js:460 · module/verordnung-nachweis.js:29
 - `handler` — api/admin/data.js:37 · api/admin/feedbacks.js:8 · api/apify/search.js:10 · api/config.js:6 · api/contact.js:33 · api/demo-booking.js:430 · api/onboarding/check-email.js:13 · api/onboarding/pending.js:13 · api/stripe/create-checkout-session.js:17 · api/stripe/portal-session.js:15 · api/stripe/webhook.js:98 · module/arztangaben-banner.js:104
 - `oeffne` — module/kalender-kontextmenue.js:122 · module/kopf-suche-ansicht.js:122 · module/leiste-flyout.js:64 · module/leistungen-liste.js:259 · module/verordnung-liste.js:446 · tools/browser-probe/v303-emoji.mjs:8 · tools/browser-probe/v402-abschnitte.mjs:8 · tools/browser-probe/v701-rechte.mjs:7 · tools/browser-probe/v702-akte.mjs:7 · tools/browser-probe/v703-abschluss.mjs:29 · tools/browser-probe/widget-probe.mjs:53 · tools/redesign-smoke.mjs:62
-- `t` — api-backend/lib/rechnung-pdf.js:122 · api-backend/lib/rechnung-snapshot.js:15 · api-backend/lib/therapiebericht.js:123 · api-backend/server.js:4108 · dashboard.js:529 · module/anamnese.js:1206 · module/bg-angaben.js:36 · module/branding.js:28 · module/kiosk.js:58 · module/termin-rechtstexte.js:20 · ops/i18n.js:1958 · tools/redesign-shots.mjs:111
+- `t` — api-backend/lib/rechnung-pdf.js:122 · api-backend/lib/rechnung-snapshot.js:15 · api-backend/lib/therapiebericht.js:123 · api-backend/server.js:4116 · dashboard.js:529 · module/anamnese.js:1206 · module/bg-angaben.js:36 · module/branding.js:28 · module/kiosk.js:58 · module/termin-rechtstexte.js:20 · ops/i18n.js:1958 · tools/redesign-shots.mjs:111
 - `arg` — api-backend/tools/lizenzen-erzeugen.mjs:288 · ops/tools/ingest.mjs:63 · tools/bekci-ajan/gonder-vaka.mjs:104 · tools/browser-probe/v805-fingerziele.mjs:28 · tools/kostentraeger-check.mjs:314 · tools/quellen-waechter.mjs:445 · tools/redesign-geometrie.mjs:24 · tools/redesign-kontaktbogen.mjs:25 · tools/redesign-shots.mjs:33 · tools/redesign-smoke.mjs:33 · tools/redesign-zustaende.mjs:26
 - `fmt` — api-backend/setup/router.js:136 · dashboard.js:1129 · dashboard.js:6926 · dashboard.js:8637 · dashboard.js:8893 · dashboard.js:11817 · dashboard.js:16355 · module/kalender-raster.js:76 · module/rechnung-ansicht.js:452 · module/rezeptinfo-geld.js:71 · module/tageszentrale-ansicht.js:542
 - `fmtDate` — api-backend/billing/dta/encoding.js:107 · api-backend/billing/pdf/ausfallrechnung.template.js:24 · api-backend/billing/pdf/begleitzettel.template.js:34 · api-backend/billing/pdf/mahnung.template.js:11 · api-backend/billing/pdf/rechnung.template.js:16 · api-backend/billing/pdf/rezeptvorderseite.template.js:15 · api-backend/billing/pdf/rzg-quittung.template.js:14 · api-backend/billing/pdf/zuzahlungsrechnung.template.js:19 · dashboard.js:990 · ops/app.js:173 · ops/praxen.js:62
@@ -685,7 +685,7 @@ Bu bir kopya listesi değil, bir isim çakışması listesi — aynı isim farkl
 - `laden` — module/kopf-dokumente.js:55 · module/mailversand.js:193 · module/mein-urlaub.js:6 · module/plz.js:40 · module/start-aufgaben.js:351 · module/startseite-handlungsbedarf-karte.js:44 · sosyal/yayinci/yayinci.mjs:265
 - `pruefen` — api-backend/merkez-istemci/lizenz.js:285 · module/anfrage-pruefung.js:71 · module/kvnr.js:111 · module/planung-bruecke.js:36 · module/plz.js:140 · module/termin-konflikte.js:20 · tools/kostentraeger-annahmestellen-laden.mjs:148
 - `schluessel` — api-backend/billing/kostentraeger/lade-plan.js:386 · api-backend/routes/sondertag-mitteilung.js:162 · module/startseite-handlungsbedarf-karte.js:10 · sosyal/yayinci/yayinci.mjs:76 · tools/hero-clip/tts.mjs:41 · tools/redesign-geometrie.mjs:82 · tools/redesign-smoke.mjs:128
-- `tick` — api-backend/dsgvo/fristen.js:220 · api-backend/lib/terminerinnerung-job.js:220 · api-backend/merkez-istemci/ip-abgleich.js:290 · api-backend/merkez-istemci/lizenz.js:393 · api-backend/server.js:3893 · dashboard.js:12084 · sosyal/yayinci/yayinci.mjs:223
+- `tick` — api-backend/dsgvo/fristen.js:220 · api-backend/lib/terminerinnerung-job.js:220 · api-backend/merkez-istemci/ip-abgleich.js:290 · api-backend/merkez-istemci/lizenz.js:393 · api-backend/server.js:3894 · dashboard.js:12084 · sosyal/yayinci/yayinci.mjs:223
 
 ## Shell (onprem/)
 

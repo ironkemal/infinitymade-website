@@ -1,0 +1,87 @@
+// S-78 (0159): /api/services/public liefert Leistungen nur, wenn die Praxis Online-Termine annimmt —
+// dieselbe Bedingung wie die Policy services_oeffentlich_lesen. Synthetische Werte, keine DB.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import vm from 'node:vm';
+
+const source = readFileSync(new URL('../server.js', import.meta.url), 'utf8');
+const start = source.indexOf("app.get('/api/services/public'");
+const end = source.indexOf('// GET /api/team/public', start);
+assert.ok(start >= 0 && end > start);
+const routeSource = source.slice(start, end);
+
+const OWNER = '59000000-0000-4000-8000-00000000000a';
+const ZEILEN = [{ id: 's1', name: 'Synthetische Leistung', duration: 30 }];
+
+/** @param {{ buchbar?: any, rpcFehler?: any }} opt */
+function fixture(opt = {}) {
+  /** @type {any} */
+  let handler;
+  /** @type {any[]} */
+  const rpcAufrufe = [];
+  let tabellenLesen = 0;
+  const kette = {
+    select() { return kette; }, eq() { return kette; }, not() { return kette; },
+    order() { tabellenLesen++; return Promise.resolve({ data: ZEILEN, error: null }); },
+  };
+  const supabase = {
+    rpc: async (/** @type {string} */ name, /** @type {any} */ args) => {
+      rpcAufrufe.push([name, args]);
+      return { data: opt.buchbar ?? null, error: opt.rpcFehler ?? null };
+    },
+    from: () => kette,
+  };
+  vm.runInNewContext(routeSource, {
+    app: { get: (/** @type {any} */ _p, /** @type {any} */ fn) => { handler = fn; } },
+    supabase,
+    UUID_RE: /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i,
+    console: { error() {} },
+  });
+  return {
+    rpcAufrufe,
+    get tabellenLesen() { return tabellenLesen; },
+    async run(/** @type {any} */ query) {
+      const res = { code: 200, body: /** @type {any} */ (undefined),
+        status(/** @type {number} */ c) { this.code = c; return this; },
+        json(/** @type {any} */ b) { this.body = b; return this; } };
+      await handler({ query }, res);
+      return res;
+    },
+  };
+}
+
+test('buchbare Praxis: Leistungen kommen, Pruefung mit owner_id', async () => {
+  const f = fixture({ buchbar: true });
+  const r = await f.run({ owner_id: OWNER });
+  assert.equal(r.code, 200);
+  assert.deepEqual(Array.from(r.body.services), ZEILEN);
+  assert.equal(JSON.stringify(f.rpcAufrufe), JSON.stringify([['services_oeffentlich_buchbar', { p_konto: OWNER }]]));
+});
+
+for (const buchbar of [false, null]) {
+  test(`nicht buchbare Praxis (${buchbar}): leere Liste, services wird nicht gelesen`, async () => {
+    const f = fixture({ buchbar });
+    const r = await f.run({ owner_id: OWNER });
+    assert.equal(r.code, 200);
+    assert.deepEqual(Array.from(r.body.services), []);
+    assert.equal(f.tabellenLesen, 0);
+  });
+}
+
+test('RPC-Fehler: 500, keine Leistungen', async () => {
+  const f = fixture({ rpcFehler: { message: 'synthetisch' } });
+  const r = await f.run({ owner_id: OWNER });
+  assert.equal(r.code, 500);
+  assert.equal(f.tabellenLesen, 0);
+});
+
+for (const owner_id of [undefined, '', 'abc', `${OWNER},owner_id.neq.x`, [OWNER, OWNER]]) {
+  test(`ungueltige owner_id ${JSON.stringify(owner_id)}: 400 ohne DB-Zugriff`, async () => {
+    const f = fixture({ buchbar: true });
+    const r = await f.run({ owner_id });
+    assert.equal(r.code, 400);
+    assert.equal(f.rpcAufrufe.length, 0);
+    assert.equal(f.tabellenLesen, 0);
+  });
+}
