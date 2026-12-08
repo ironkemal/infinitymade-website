@@ -1,6 +1,6 @@
 # Rechtekonzept — Tabelle × Recht × Personenkreis (erzeugt)
 
-**Erzeugt aus** `db/SCHEMA-RLS.sql` (20261208144830 0164_reaktivieren_und_standort_loeschschutz) mit `node tools/rechtekonzept.mjs`. **Nicht von Hand bearbeiten.**
+**Erzeugt aus** `db/SCHEMA-RLS.sql` (20261208205359 0165_dokumentation_630f_schutz) mit `node tools/rechtekonzept.mjs`. **Nicht von Hand bearbeiten.**
 Quelle: DSGVO-Gesamtaudit B-12 (Art. 5 Abs. 2, Art. 32 DSGVO). Maßgeblich ist `db/SCHEMA-RLS.sql`; die Spalte
 „Kreis“ ist eine **Heuristik** über den Policy-Text (Inhaber:in = `auth.uid() = owner_id`; Team = Abgleich über
 `profiles.owner_id`; „Sonderregel“ = im Dump nachlesen). Server (`service_role`) umgeht RLS; dort prüft der Code.
@@ -70,17 +70,18 @@ sofern RLS an ist. Trigger-Sperren schränken zusätzlich ein, unabhängig von d
 | `kostentraeger_annahmestellen` | an | Sonderregel (`kostentraeger_annahmestellen_read_all`, PUBLIC) | — | — | — | — |
 | `kostentraeger_anschriften` | an | Sonderregel (`kostentraeger_anschriften_read_all`, PUBLIC) | — | — | — | — |
 | `krankenkassen` | an | alle der Rolle (`Allow authenticated read`) | — | — | — | — |
-| `leads` | an | Inhaber:in / Team derselben Praxis (`team view leads`) | Inhaber:in / Team derselben Praxis (`team insert leads`) | Inhaber:in / Team derselben Praxis (`team update leads`) | Inhaber:in / Team derselben Praxis (`team delete leads`) | physio_v1_no_truncate (truncate) |
+| `leads` | an | Inhaber:in / Team derselben Praxis (`team view leads`) | Inhaber:in / Team derselben Praxis (`team insert leads`) | Inhaber:in / Team derselben Praxis (`team update leads`) | Inhaber:in / Team derselben Praxis (`team delete leads`) | leads_dokumentation_schutz_trg (delete)<br>physio_v1_no_truncate (truncate) |
 | `mahnungen` | an | Inhaber:in / Team derselben Praxis (`mahnungen_select`, PUBLIC) | Inhaber:in (`mahnungen_insert`, PUBLIC) | Inhaber:in (`mahnungen_update`, PUBLIC) | — | — |
 | `mail_versandprotokoll` | an | Inhaber:in (`mail_versandprotokoll_owner_select`) | — | — | — | — |
 | `messreihen` | an | Inhaber:in / Team derselben Praxis (`messreihen_owner_access`, PUBLIC) | Inhaber:in / Team derselben Praxis (`messreihen_owner_access`, PUBLIC) | Inhaber:in / Team derselben Praxis (`messreihen_owner_access`, PUBLIC) | Inhaber:in / Team derselben Praxis (`messreihen_owner_access`, PUBLIC) | — |
 | `mitarbeiter_anstellung` | an | Inhaber:in (`mitarbeiter_anstellung_select`) | Inhaber:in / Team derselben Praxis (`mitarbeiter_anstellung_insert`) | Inhaber:in / Team derselben Praxis (`mitarbeiter_anstellung_update`) | Inhaber:in (`mitarbeiter_anstellung_delete`) | — |
 | `module_visibility` | an | alle der Rolle (`mv_read_authenticated`) | Sonderregel (`mv_admin_insert`) | Sonderregel (`mv_admin_update`) | Sonderregel (`mv_admin_delete`) | — |
 | `nummernkreise` | an | — | — | — | — | — |
-| `pat_fussbefund` | an | Inhaber:in / Team derselben Praxis (`pat_fussbefund_owner_access`, PUBLIC) | Inhaber:in / Team derselben Praxis (`pat_fussbefund_owner_access`, PUBLIC) | Inhaber:in / Team derselben Praxis (`pat_fussbefund_owner_access`, PUBLIC) | Inhaber:in / Team derselben Praxis (`pat_fussbefund_owner_access`, PUBLIC) | — |
+| `pat_fussbefund` | an | Inhaber:in / Team derselben Praxis (`pat_fussbefund_owner_access`, PUBLIC) | Inhaber:in / Team derselben Praxis (`pat_fussbefund_owner_access`, PUBLIC) | Inhaber:in / Team derselben Praxis (`pat_fussbefund_owner_access`, PUBLIC) | Inhaber:in / Team derselben Praxis (`pat_fussbefund_owner_access`, PUBLIC) | pat_fussbefund_schutz_trg (delete or update) |
 | `patient_consents` | an | Inhaber:in / Team derselben Praxis (`patient_consents_owner_select`, PUBLIC) | Inhaber:in / Team derselben Praxis (`patient_consents_owner_insert`, PUBLIC) | Inhaber:in / Team derselben Praxis (`patient_consents_owner_revoke`, PUBLIC) | — | — |
 | `patient_dokumente` | an | Inhaber:in / Team derselben Praxis (`patient_dokumente_owner_and_team_select`) | Inhaber:in / Team derselben Praxis (`patient_dokumente_owner_and_team_insert`) | Inhaber:in / Team derselben Praxis (`patient_dokumente_owner_and_team_update`) | — | patient_dokumente_unveraenderlich_trg (update) |
-| `patient_notes` | an | Team derselben Praxis (`Employees can view team patient_notes`, PUBLIC)<br>Inhaber:in (`owner_only`, PUBLIC) | Inhaber:in (`owner_only`, PUBLIC) | Inhaber:in (`owner_only`, PUBLIC) | Inhaber:in (`owner_only`, PUBLIC) | — |
+| `patient_notes` | an | Team derselben Praxis (`Employees can view team patient_notes`, PUBLIC)<br>Inhaber:in (`owner_only`, PUBLIC) | Inhaber:in (`owner_only`, PUBLIC) | Inhaber:in (`owner_only`, PUBLIC) | Inhaber:in (`owner_only`, PUBLIC) | patient_notes_schutz_trg (insert or delete or update) |
+| `patient_notes_historie` | an | Inhaber:in / Team derselben Praxis (`patient_notes_historie_lesen`) | — | — | — | — |
 | `patients` | an | Inhaber:in / Team derselben Praxis (`owner sees own patients`, PUBLIC) | Inhaber:in / Team derselben Praxis (`owner sees own patients`, PUBLIC) | Inhaber:in / Team derselben Praxis (`owner sees own patients`, PUBLIC) | Inhaber:in / Team derselben Praxis (`owner sees own patients`, PUBLIC) | — |
 | `pending_signups` | an | — | — | — | — | — |
 | `physio_befunde` | an | Inhaber:in / Team derselben Praxis (`physio_befunde_owner_and_team_select`) | Inhaber:in / Team derselben Praxis (`physio_befunde_owner_and_team_insert`) | Inhaber:in / Team derselben Praxis (`physio_befunde_owner_and_team_update`) | — | physio_befunde_unveraenderlich_trg (update) |
@@ -125,4 +126,4 @@ sofern RLS an ist. Trigger-Sperren schränken zusätzlich ein, unabhängig von d
 | `zuzahlung_guthaben` | an | Inhaber:in / Team derselben Praxis (`Guthaben owner scoping`, PUBLIC) | Inhaber:in / Team derselben Praxis (`Guthaben owner scoping`, PUBLIC) | Inhaber:in / Team derselben Praxis (`Guthaben owner scoping`, PUBLIC) | Inhaber:in / Team derselben Praxis (`Guthaben owner scoping`, PUBLIC) | — |
 | `zuzahlung_korrekturen` | an | Inhaber:in / Team derselben Praxis (`Korrekturen select scoping`, PUBLIC) | Inhaber:in / Team derselben Praxis (`Korrekturen insert scoping`, PUBLIC) | — | — | — |
 
-Tabellen: 115 · Policies: 205
+Tabellen: 116 · Policies: 206

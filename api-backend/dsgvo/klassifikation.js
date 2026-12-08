@@ -68,7 +68,7 @@ export const TABELLEN = [
     table: 'pat_fussbefund',
     kategorie: 'behandlung',
     export: { filter: 'owner_id' },
-    anmerkung: 'Podologischer Fussbefund, Versionierung',
+    anmerkung: 'Podologischer Fussbefund, Versionierung; Client darf weder aendern noch loeschen (0165)',
   },
   {
     table: 'therapieberichte',
@@ -106,7 +106,13 @@ export const TABELLEN = [
     table: 'patient_notes',
     kategorie: 'behandlung',
     export: { filter: 'owner_id' },
-    anmerkung: 'Therapeuten- und Arztnotizen zur Akte',
+    anmerkung: 'Therapeuten- und Arztnotizen zur Akte; Client darf nicht loeschen, jede ueberschriebene Fassung in patient_notes_historie (0165)',
+  },
+  {
+    table: 'patient_notes_historie',
+    kategorie: 'behandlung',
+    export: { filter: 'owner_id' },
+    anmerkung: 'Ueberschriebene Fassungen der Patientennotiz mit Verfasser und Zeitpunkt (§ 630f Abs. 1 S. 2 BGB), nur Trigger schreibt (0165)',
   },
   {
     table: 'ueberweisungen',
@@ -756,6 +762,7 @@ export const LEAD_BEZUEGE = [
   ['zuzahlung_guthaben', 'patient_id'],
   ['zuzahlung_korrekturen', 'patient_id'],
   ['patient_notes', 'lead_id'],
+  ['patient_notes_historie', 'lead_id'],
   ['messreihen', 'lead_id'],
   ['patient_dokumente', 'lead_id'],
   ['physio_befunde', 'lead_id'],

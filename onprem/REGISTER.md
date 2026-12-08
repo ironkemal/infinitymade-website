@@ -7388,3 +7388,14 @@ Yeni madde yok, mevcut maddelerde durum değişikliği yok.
 ## 0153: SaaS-Standortfreigabe und Box-Start
 
 Migration 0153 wurde am 07.12.2026 in SaaS angewandt (Ledger `20261207195613`). Der Installationsschalter wird inaktiv angelegt. In der lokal geprueften Box-Vollkette wurden 152 unveraenderte Migrationen einmal angewandt. Beim zweiten Lauf war keine Migration offen. Box-Lizenzgrenze und Ersteinrichtung bleiben im bisherigen Pfad.
+
+### O-272 — § 630f-Schutz für Behandlungsdokumentation (`0165`, 08.12.2026) **GEÇER, KAYITLA** — ✅ SaaS angewandt 08.12.2026 (Ledger 20261208205359)
+
+| Alan | İçerik |
+|---|---|
+| **Ne** | Client-Sperren (`authenticated`/`anon`): `pat_fussbefund` kein DELETE, kein UPDATE außer dem Abwählen der Vorversion durch die Versionierung; `patient_notes` + Spalte `geaendert_von`, Historie-Tabelle `patient_notes_historie` (DEFINER-Trigger schreibt, Clients lesen), kein DELETE/Umhängen; `leads` mit Dokumentation/Belegen nicht löschbar. DSGVO-Audit B-01/B-02 (S-82). |
+| **Nerede** | `api-backend/db/migrations/0165_dokumentation_630f_schutz.sql` · Test `api-backend/db/tests/0165_dokumentation_630f_schutz.test.sql` |
+| **Tip** | **D** (Schema: Tabelle, Trigger, Policy; SaaS und Box gleich, G7). G1/G2/G3/G8 nicht berührt. |
+| **Kutuda ne olur** | Neues Verhalten wie SaaS. Restore (`pg_restore --single-transaction` als `supabase_admin`, Trigger erst nach den Daten, `restore.sh:631-661`), Backup (`pg_dump -Fc`, `backup.sh:333`), Update (Sicherung vorher, `update.sh:965`), `migrate.js` und `service_role` unberührt. Patientenimport läuft als `authenticated`: INSERT frei, Rückgängig prüft vorher `istSchonBenutzt` (`module/patienten-import.js:630`). |
+| **Çözüm** | Migration im Kettenordner (Box per Image). Nachweis 08.12.2026: `vollkette-pg17.sh` 0000–0165 grün (0165-Test 9 PASS), `vollkette-box.sh` mit echtem `migrate.js` auf `supabase/postgres:17.6.1.136`, 161 Dateien, LEDGER == ORIGINAL, zweiter Lauf 0, Zähler 106/197/178/203/375, 0165-Test auf dem Box-Image 9 PASS. `GRANT SELECT` auf die Historie ausdrücklich (Empfehlung onprem). |
+| **Durum** | 🟡 lokal fertig, ungecommittet bis SaaS-Live-GO (Kopfzeile `-- SaaS: angewandt`, `check-onprem.sh:403-407`; danach Schema-Dumps). Box mit dem nächsten Update. |

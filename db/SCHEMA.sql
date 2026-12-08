@@ -3,20 +3,20 @@
 -- PURPOSE: Catalog definitions for enums, domains, composites, sequences, tables, constraints, and views.
 --
 -- ENVIRONMENT:        saas
--- LAST MIGRATION:     20261208144830 0164_reaktivieren_und_standort_loeschschutz
--- EXPORTED AT:        2026-12-08T14:49:10.000Z
+-- LAST MIGRATION:     20261208205359 0165_dokumentation_630f_schutz
+-- EXPORTED AT:        2026-12-08T20:54:51.638Z
 -- ERZEUGT AM:         2026-12-08
 -- POSTGRESQL VERSION: 17.6
 --
 -- COUNTS SUMMARY (SCOPE: schema-zaehler.js):
---   public_tables:       116
---   table_columns:       1658
+--   public_tables:       117
+--   table_columns:       1671
 --   view_columns:        37
 --   matview_columns:     0
---   rls_policies:        205
---   functions:           189
---   triggers:            208
---   indexes:             397
+--   rls_policies:        206
+--   functions:           193
+--   triggers:            212
+--   indexes:             399
 --   auth_triggers:       1
 --   publication_tables:  2
 --   extensions:          9
@@ -2861,12 +2861,14 @@ CREATE TABLE public.patient_notes (
   status text DEFAULT 'draft'::text,
   created_at timestamp with time zone DEFAULT now(),
   updated_at timestamp with time zone DEFAULT now(),
-  business_id uuid
+  business_id uuid,
+  geaendert_von uuid
 );
 --   FK business_id -> businesses(id)
 --   FK lead_id -> leads(id)
 --   FK owner_id -> auth.users(id)
 ALTER TABLE ONLY public.patient_notes OWNER TO postgres;
+COMMENT ON COLUMN public.patient_notes.geaendert_von IS 'Wer zuletzt geschrieben hat (auth.uid(), vom Trigger patient_notes_schutz gesetzt). Bewusst ohne Fremdschluessel. 0165.';
 
 ALTER TABLE ONLY public.patient_notes
   ADD CONSTRAINT patient_notes_business_id_fkey FOREIGN KEY (business_id) REFERENCES businesses(id) ON DELETE CASCADE;
@@ -2882,6 +2884,42 @@ ALTER TABLE ONLY public.patient_notes
 
 ALTER TABLE ONLY public.patient_notes
   ADD CONSTRAINT patient_notes_pkey PRIMARY KEY (id);
+
+CREATE TABLE public.patient_notes_historie (
+  id uuid DEFAULT gen_random_uuid() NOT NULL,
+  note_id uuid NOT NULL,
+  owner_id uuid NOT NULL,
+  lead_id uuid NOT NULL,
+  doctor_notes text,
+  therapist_notes text,
+  ai_summary text,
+  status text,
+  geaendert_von uuid,
+  geaendert_am timestamp with time zone,
+  ersetzt_von uuid,
+  ersetzt_am timestamp with time zone DEFAULT now() NOT NULL
+);
+--   FK lead_id -> leads(id)
+--   FK note_id -> patient_notes(id)
+--   FK owner_id -> auth.users(id)
+ALTER TABLE ONLY public.patient_notes_historie OWNER TO postgres;
+COMMENT ON TABLE public.patient_notes_historie IS 'Ueberschriebene Fassungen von patient_notes (§ 630f Abs. 1 S. 2 BGB). Nur der Trigger patient_notes_historie_schreiben schreibt; Clients lesen. 0165.';
+COMMENT ON COLUMN public.patient_notes_historie.geaendert_von IS 'Verfasser:in dieser Fassung (patient_notes.geaendert_von zum Zeitpunkt der Fassung).';
+COMMENT ON COLUMN public.patient_notes_historie.geaendert_am IS 'Zeitpunkt dieser Fassung (patient_notes.updated_at).';
+COMMENT ON COLUMN public.patient_notes_historie.ersetzt_von IS 'Wer die Fassung ueberschrieben hat.';
+COMMENT ON COLUMN public.patient_notes_historie.ersetzt_am IS 'Wann die Fassung ueberschrieben wurde.';
+
+ALTER TABLE ONLY public.patient_notes_historie
+  ADD CONSTRAINT patient_notes_historie_lead_id_fkey FOREIGN KEY (lead_id) REFERENCES leads(id) ON DELETE CASCADE;
+
+ALTER TABLE ONLY public.patient_notes_historie
+  ADD CONSTRAINT patient_notes_historie_note_id_fkey FOREIGN KEY (note_id) REFERENCES patient_notes(id) ON DELETE CASCADE;
+
+ALTER TABLE ONLY public.patient_notes_historie
+  ADD CONSTRAINT patient_notes_historie_owner_id_fkey FOREIGN KEY (owner_id) REFERENCES auth.users(id);
+
+ALTER TABLE ONLY public.patient_notes_historie
+  ADD CONSTRAINT patient_notes_historie_pkey PRIMARY KEY (id);
 
 CREATE TABLE public.patients (
   id uuid DEFAULT gen_random_uuid() NOT NULL,

@@ -43853,8 +43853,8 @@
    "kind": "function",
    "lang": "js",
    "file": "api-backend/dsgvo/loeschen.js",
-   "start": 57,
-   "end": 79,
+   "start": 58,
+   "end": 80,
    "lines": 23,
    "spiegelHinweis": null,
    "tables": [],
@@ -43882,8 +43882,8 @@
    "kind": "function",
    "lang": "js",
    "file": "api-backend/dsgvo/loeschen.js",
-   "start": 92,
-   "end": 106,
+   "start": 93,
+   "end": 107,
    "lines": 15,
    "spiegelHinweis": null,
    "tables": [],
@@ -43915,8 +43915,8 @@
    "kind": "function",
    "lang": "js",
    "file": "api-backend/dsgvo/loeschen.js",
-   "start": 113,
-   "end": 841,
+   "start": 114,
+   "end": 842,
    "lines": 729,
    "spiegelHinweis": null,
    "tables": [
@@ -43990,8 +43990,8 @@
    "kind": "function",
    "lang": "js",
    "file": "api-backend/dsgvo/loeschen.js",
-   "start": 316,
-   "end": 336,
+   "start": 317,
+   "end": 337,
    "lines": 21,
    "spiegelHinweis": null,
    "tables": [],
@@ -44018,8 +44018,8 @@
    "kind": "function",
    "lang": "js",
    "file": "api-backend/dsgvo/loeschen.js",
-   "start": 377,
-   "end": 384,
+   "start": 378,
+   "end": 385,
    "lines": 8,
    "spiegelHinweis": null,
    "tables": [],
@@ -44045,8 +44045,8 @@
    "kind": "arrow",
    "lang": "js",
    "file": "api-backend/dsgvo/loeschen.js",
-   "start": 456,
-   "end": 461,
+   "start": 457,
+   "end": 462,
    "lines": 6,
    "spiegelHinweis": null,
    "tables": [],
@@ -44072,8 +44072,8 @@
    "kind": "arrow",
    "lang": "js",
    "file": "api-backend/dsgvo/loeschen.js",
-   "start": 509,
-   "end": 509,
+   "start": 510,
+   "end": 510,
    "lines": 1,
    "spiegelHinweis": null,
    "tables": [],
@@ -44200,8 +44200,8 @@
    "kind": "function",
    "lang": "js",
    "file": "api-backend/dsgvo/loeschen.js",
-   "start": 851,
-   "end": 924,
+   "start": 852,
+   "end": 925,
    "lines": 74,
    "spiegelHinweis": null,
    "tables": [],
@@ -44231,8 +44231,8 @@
    "kind": "function",
    "lang": "js",
    "file": "api-backend/dsgvo/loeschen.js",
-   "start": 889,
-   "end": 904,
+   "start": 890,
+   "end": 905,
    "lines": 16,
    "spiegelHinweis": null,
    "tables": [],
@@ -264483,6 +264483,7 @@
     "(datei) module/kiosk.js",
     "(datei) module/termin-nicht-erschienen.js",
     "(datei) module/verordnung-podo.js",
+    "(datei) tools/check-security-definer-grants.mjs",
     "arg",
     "baueDatenVerzeichnis",
     "createDokumentMailRouter",
@@ -421742,8 +421743,8 @@
    "kind": "function",
    "lang": "js",
    "file": "tools/check-security-definer-grants.mjs",
-   "start": 223,
-   "end": 286,
+   "start": 226,
+   "end": 289,
    "lines": 64,
    "spiegelHinweis": null,
    "tables": [],
@@ -421767,8 +421768,8 @@
    "kind": "function",
    "lang": "js",
    "file": "tools/check-security-definer-grants.mjs",
-   "start": 296,
-   "end": 374,
+   "start": 299,
+   "end": 377,
    "lines": 79,
    "spiegelHinweis": null,
    "tables": [],
@@ -421798,8 +421799,8 @@
    "kind": "function",
    "lang": "js",
    "file": "tools/check-security-definer-grants.mjs",
-   "start": 377,
-   "end": 383,
+   "start": 380,
+   "end": 386,
    "lines": 7,
    "spiegelHinweis": null,
    "tables": [],
@@ -421821,8 +421822,8 @@
    "kind": "function",
    "lang": "js",
    "file": "tools/check-security-definer-grants.mjs",
-   "start": 393,
-   "end": 416,
+   "start": 396,
+   "end": 419,
    "lines": 24,
    "spiegelHinweis": null,
    "tables": [],
@@ -447598,8 +447599,8 @@
       {
        "name": "kontoLoeschenIntern",
        "file": "api-backend/dsgvo/loeschen.js",
-       "start": 113,
-       "end": 841,
+       "start": 114,
+       "end": 842,
        "lines": 729,
        "writes": [
         "profiles:update"
@@ -448594,8 +448595,8 @@
       {
        "name": "kontoLoeschenIntern",
        "file": "api-backend/dsgvo/loeschen.js",
-       "start": 113,
-       "end": 841,
+       "start": 114,
+       "end": 842,
        "lines": 729,
        "writes": [
         "bookings:delete"
@@ -449371,8 +449372,8 @@
       {
        "name": "kontoLoeschenIntern",
        "file": "api-backend/dsgvo/loeschen.js",
-       "start": 113,
-       "end": 841,
+       "start": 114,
+       "end": 842,
        "lines": 729,
        "writes": [
         "leads:delete",
@@ -449778,8 +449779,8 @@
       {
        "name": "kontoLoeschenIntern",
        "file": "api-backend/dsgvo/loeschen.js",
-       "start": 113,
-       "end": 841,
+       "start": 114,
+       "end": 842,
        "lines": 729,
        "writes": [
         "prescriptions:delete"
@@ -450330,8 +450331,8 @@
       {
        "name": "kontoLoeschenIntern",
        "file": "api-backend/dsgvo/loeschen.js",
-       "start": 113,
-       "end": 841,
+       "start": 114,
+       "end": 842,
        "lines": 729,
        "writes": [
         "businesses:update"
@@ -451714,8 +451715,8 @@
       {
        "name": "kontoLoeschenIntern",
        "file": "api-backend/dsgvo/loeschen.js",
-       "start": 113,
-       "end": 841,
+       "start": 114,
+       "end": 842,
        "lines": 729,
        "writes": [
         "employee_business_assignments:delete"
@@ -453287,8 +453288,8 @@
       {
        "name": "kontoLoeschenIntern",
        "file": "api-backend/dsgvo/loeschen.js",
-       "start": 113,
-       "end": 841,
+       "start": 114,
+       "end": 842,
        "lines": 729,
        "writes": [
         "employee_services:delete"
@@ -454061,8 +454062,8 @@
       {
        "name": "kontoLoeschenIntern",
        "file": "api-backend/dsgvo/loeschen.js",
-       "start": 113,
-       "end": 841,
+       "start": 114,
+       "end": 842,
        "lines": 729,
        "writes": [
         "employee_scope_overrides:delete"
@@ -456225,8 +456226,8 @@
       {
        "name": "kontoLoeschenIntern",
        "file": "api-backend/dsgvo/loeschen.js",
-       "start": 113,
-       "end": 841,
+       "start": 114,
+       "end": 842,
        "lines": 729,
        "writes": [
         "prescription_documents:delete"
@@ -456759,7 +456760,7 @@
   {
    "name": "pruefe",
    "orte": [
-    "api-backend/dsgvo/loeschen.js:509",
+    "api-backend/dsgvo/loeschen.js:510",
     "api-backend/tools/lizenzen-erzeugen.mjs:232",
     "tools/box-abnahme-mail/smtp-sink.mjs:13",
     "tools/browser-probe/abwesenheit-rechte-probe.mjs:18",
@@ -457951,7 +457952,7 @@
     "module/patient-dokumente.js:81",
     "tools/check-anon-grants.mjs:29",
     "tools/check-secrets.mjs:257",
-    "tools/check-security-definer-grants.mjs:296"
+    "tools/check-security-definer-grants.mjs:299"
    ],
    "aynalar": []
   },
@@ -460135,7 +460136,7 @@
    "name": "pruefeDateien",
    "orte": [
     "tools/check-anon-grants.mjs:90",
-    "tools/check-security-definer-grants.mjs:393"
+    "tools/check-security-definer-grants.mjs:396"
    ],
    "aynalar": []
   },
@@ -460569,7 +460570,7 @@
    "name": "standardLeseFn",
    "orte": [
     "tools/check-anon-grants.mjs:78",
-    "tools/check-security-definer-grants.mjs:377"
+    "tools/check-security-definer-grants.mjs:380"
    ],
    "aynalar": []
   },

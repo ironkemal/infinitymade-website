@@ -3,20 +3,20 @@
 -- PURPOSE: Catalog definitions for RLS flags, policies, functions, procedures, triggers, indexes, and ACLs.
 --
 -- ENVIRONMENT:        saas
--- LAST MIGRATION:     20261208144830 0164_reaktivieren_und_standort_loeschschutz
--- EXPORTED AT:        2026-12-08T14:49:10.000Z
+-- LAST MIGRATION:     20261208205359 0165_dokumentation_630f_schutz
+-- EXPORTED AT:        2026-12-08T20:54:51.638Z
 -- ERZEUGT AM:         2026-12-08
 -- POSTGRESQL VERSION: 17.6
 --
 -- COUNTS SUMMARY (SCOPE: schema-zaehler.js):
---   public_tables:       116
---   table_columns:       1658
+--   public_tables:       117
+--   table_columns:       1671
 --   view_columns:        37
 --   matview_columns:     0
---   rls_policies:        205
---   functions:           189
---   triggers:            208
---   indexes:             397
+--   rls_policies:        206
+--   functions:           193
+--   triggers:            212
+--   indexes:             399
 --   auth_triggers:       1
 --   publication_tables:  2
 --   extensions:          9
@@ -245,6 +245,8 @@ ALTER TABLE public.patient_consents ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.patient_dokumente ENABLE ROW LEVEL SECURITY;
 -- FORCE ROW LEVEL SECURITY: false
 ALTER TABLE public.patient_notes ENABLE ROW LEVEL SECURITY;
+-- FORCE ROW LEVEL SECURITY: false
+ALTER TABLE public.patient_notes_historie ENABLE ROW LEVEL SECURITY;
 -- FORCE ROW LEVEL SECURITY: false
 ALTER TABLE public.patients ENABLE ROW LEVEL SECURITY;
 -- FORCE ROW LEVEL SECURITY: false
@@ -1373,6 +1375,14 @@ CREATE POLICY owner_only ON public.patient_notes
   FOR ALL
   TO PUBLIC
   USING ((auth.uid() = owner_id));
+
+CREATE POLICY patient_notes_historie_lesen ON public.patient_notes_historie
+  AS PERMISSIVE
+  FOR SELECT
+  TO authenticated
+  USING (((owner_id = auth.uid()) OR (EXISTS ( SELECT 1
+   FROM profiles p
+  WHERE ((p.id = auth.uid()) AND (p.owner_id = patient_notes_historie.owner_id))))));
 
 CREATE POLICY "owner sees own patients" ON public.patients
   AS PERMISSIVE
@@ -5311,6 +5321,33 @@ $function$
 ;
 ALTER FUNCTION public.is_admin() OWNER TO postgres;
 
+CREATE OR REPLACE FUNCTION public.leads_dokumentation_schutz()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+BEGIN
+  IF current_setting('role') NOT IN ('authenticated', 'anon')
+    AND session_user NOT IN ('authenticated', 'anon') THEN
+    RETURN OLD;
+  END IF;
+
+  IF EXISTS (SELECT 1 FROM public.patient_notes WHERE owner_id = OLD.owner_id AND lead_id = OLD.id)
+    OR EXISTS (SELECT 1 FROM public.patient_notes_historie WHERE lead_id = OLD.id)
+    OR EXISTS (SELECT 1 FROM public.pat_fussbefund WHERE lead_id = OLD.id)
+    OR EXISTS (SELECT 1 FROM public.messreihen WHERE lead_id = OLD.id)
+    OR EXISTS (SELECT 1 FROM public.zuzahlung_befreiung WHERE patient_id = OLD.id)
+    OR EXISTS (SELECT 1 FROM public.zuzahlung_guthaben WHERE patient_id = OLD.id)
+    OR EXISTS (SELECT 1 FROM public.prescriptions WHERE patient_id = OLD.id) THEN
+    RAISE EXCEPTION 'PATIENT_HAT_DOKUMENTATION' USING ERRCODE = '42501';
+  END IF;
+  RETURN OLD;
+END;
+$function$
+;
+ALTER FUNCTION public.leads_dokumentation_schutz() OWNER TO postgres;
+
 CREATE OR REPLACE FUNCTION public.messreihe_eingabe_pruefen()
  RETURNS trigger
  LANGUAGE plpgsql
@@ -5779,6 +5816,35 @@ $function$
 ;
 ALTER FUNCTION public.ops_standort_status(p_owner_id uuid, p_standort_id uuid, p_archivieren boolean, p_grund text, p_akteur_id uuid) OWNER TO postgres;
 
+CREATE OR REPLACE FUNCTION public.pat_fussbefund_schutz()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SET search_path TO ''
+AS $function$
+BEGIN
+  IF current_setting('role') NOT IN ('authenticated', 'anon')
+    AND session_user NOT IN ('authenticated', 'anon') THEN
+    IF TG_OP = 'DELETE' THEN RETURN OLD; END IF;
+    RETURN NEW;
+  END IF;
+
+  IF TG_OP = 'DELETE' THEN
+    RAISE EXCEPTION 'DOKUMENTATION_UNLOESCHBAR' USING ERRCODE = '42501';
+  END IF;
+
+  -- Einzige erlaubte Änderung: die Versionierung wählt die Vorversion ab.
+  IF pg_trigger_depth() > 1
+    AND OLD.ist_aktuell AND NOT NEW.ist_aktuell
+    AND (to_jsonb(NEW) - 'ist_aktuell') = (to_jsonb(OLD) - 'ist_aktuell') THEN
+    RETURN NEW;
+  END IF;
+
+  RAISE EXCEPTION 'DOKUMENTATION_UNVERAENDERBAR' USING ERRCODE = '42501';
+END;
+$function$
+;
+ALTER FUNCTION public.pat_fussbefund_schutz() OWNER TO postgres;
+
 CREATE OR REPLACE FUNCTION public.pat_fussbefund_versionieren()
  RETURNS trigger
  LANGUAGE plpgsql
@@ -5927,6 +5993,63 @@ END;
 $function$
 ;
 ALTER FUNCTION public.patient_dokumente_unveraenderlich() OWNER TO postgres;
+
+CREATE OR REPLACE FUNCTION public.patient_notes_historie_schreiben()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+BEGIN
+  INSERT INTO public.patient_notes_historie
+    (note_id, owner_id, lead_id, doctor_notes, therapist_notes, ai_summary, status,
+     geaendert_von, geaendert_am, ersetzt_von, ersetzt_am)
+  VALUES
+    (OLD.id, OLD.owner_id, OLD.lead_id, OLD.doctor_notes, OLD.therapist_notes, OLD.ai_summary, OLD.status,
+     OLD.geaendert_von, OLD.updated_at, auth.uid(), now());
+  RETURN NULL;
+END;
+$function$
+;
+ALTER FUNCTION public.patient_notes_historie_schreiben() OWNER TO postgres;
+
+CREATE OR REPLACE FUNCTION public.patient_notes_schutz()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SET search_path TO ''
+AS $function$
+DECLARE
+  v_client boolean := current_setting('role') IN ('authenticated', 'anon')
+                      OR session_user IN ('authenticated', 'anon');
+BEGIN
+  IF TG_OP = 'DELETE' THEN
+    IF v_client THEN
+      RAISE EXCEPTION 'DOKUMENTATION_UNLOESCHBAR' USING ERRCODE = '42501';
+    END IF;
+    RETURN OLD;
+  END IF;
+
+  IF TG_OP = 'UPDATE' AND v_client
+    AND (NEW.lead_id IS DISTINCT FROM OLD.lead_id OR NEW.owner_id IS DISTINCT FROM OLD.owner_id) THEN
+    RAISE EXCEPTION 'DOKUMENTATION_UNVERAENDERBAR' USING ERRCODE = '42501';
+  END IF;
+
+  -- Nur für Clients: Verfasser und Zeitpunkte setzt die Datenbank, nicht der Browser.
+  -- Serverseitige Wege (Datenübernahme, Wiederherstellung) behalten ihre Werte.
+  IF v_client THEN
+    NEW.geaendert_von := auth.uid();
+    NEW.updated_at := now();
+    IF TG_OP = 'INSERT' THEN
+      NEW.created_at := now();
+    ELSE
+      NEW.created_at := OLD.created_at;
+    END IF;
+  END IF;
+  RETURN NEW;
+END;
+$function$
+;
+ALTER FUNCTION public.patient_notes_schutz() OWNER TO postgres;
 
 CREATE OR REPLACE FUNCTION public.patients_owner_id_unveraenderlich()
  RETURNS trigger
@@ -9617,6 +9740,8 @@ CREATE TRIGGER physio_v1_catalog BEFORE INSERT OR DELETE OR UPDATE OR TRUNCATE O
 
 CREATE TRIGGER physio_v1_catalog BEFORE INSERT OR DELETE OR UPDATE OR TRUNCATE ON krankenkassen FOR EACH STATEMENT EXECUTE FUNCTION physio_v1_catalog_guard();
 
+CREATE TRIGGER leads_dokumentation_schutz_trg BEFORE DELETE ON leads FOR EACH ROW EXECUTE FUNCTION leads_dokumentation_schutz();
+
 CREATE TRIGGER physio_v1_no_truncate BEFORE TRUNCATE ON leads FOR EACH STATEMENT EXECUTE FUNCTION physio_v1_no_truncate();
 
 CREATE TRIGGER physio_v1_source BEFORE INSERT OR DELETE OR UPDATE ON leads FOR EACH ROW EXECUTE FUNCTION physio_v1_tenant_guard();
@@ -9643,6 +9768,8 @@ CREATE TRIGGER trg_zz_messreihen_befund BEFORE INSERT OR UPDATE OF befund_id, ow
 
 CREATE TRIGGER mitarbeiter_anstellung_updated_at BEFORE UPDATE ON mitarbeiter_anstellung FOR EACH ROW EXECUTE FUNCTION touch_updated_at();
 
+CREATE TRIGGER pat_fussbefund_schutz_trg BEFORE DELETE OR UPDATE ON pat_fussbefund FOR EACH ROW EXECUTE FUNCTION pat_fussbefund_schutz();
+
 CREATE TRIGGER pat_fussbefund_versionieren_trg BEFORE INSERT ON pat_fussbefund FOR EACH ROW EXECUTE FUNCTION pat_fussbefund_versionieren();
 
 CREATE TRIGGER trg_patient_consents_immutable BEFORE DELETE OR UPDATE ON patient_consents FOR EACH ROW EXECUTE FUNCTION fn_patient_consents_immutable();
@@ -9656,6 +9783,10 @@ CREATE TRIGGER patient_dokumente_unveraenderlich_trg BEFORE UPDATE ON patient_do
 CREATE TRIGGER trg_set_business_id BEFORE INSERT ON patient_dokumente FOR EACH ROW EXECUTE FUNCTION set_business_id_default();
 
 CREATE TRIGGER trg_zz_patient_dokumente_mandant BEFORE INSERT OR UPDATE OF owner_id, lead_id, formular_id, business_id ON patient_dokumente FOR EACH ROW EXECUTE FUNCTION patient_dokumente_mandant_pruefen();
+
+CREATE TRIGGER patient_notes_historie_trg AFTER UPDATE ON patient_notes FOR EACH ROW WHEN (old.doctor_notes IS DISTINCT FROM new.doctor_notes OR old.therapist_notes IS DISTINCT FROM new.therapist_notes OR old.ai_summary IS DISTINCT FROM new.ai_summary) EXECUTE FUNCTION patient_notes_historie_schreiben();
+
+CREATE TRIGGER patient_notes_schutz_trg BEFORE INSERT OR DELETE OR UPDATE ON patient_notes FOR EACH ROW EXECUTE FUNCTION patient_notes_schutz();
 
 CREATE TRIGGER trg_set_business_id BEFORE INSERT ON patient_notes FOR EACH ROW EXECUTE FUNCTION set_business_id_default();
 
@@ -10446,6 +10577,11 @@ CREATE INDEX idx_patient_notes_lead ON patient_notes USING btree (lead_id);
 
 -- Index patient_notes_pkey ON public.patient_notes is enforced by constraint
 -- DDL: CREATE UNIQUE INDEX patient_notes_pkey ON patient_notes USING btree (id);
+
+CREATE INDEX patient_notes_historie_lead_idx ON patient_notes_historie USING btree (lead_id, ersetzt_am);
+
+-- Index patient_notes_historie_pkey ON public.patient_notes_historie is enforced by constraint
+-- DDL: CREATE UNIQUE INDEX patient_notes_historie_pkey ON patient_notes_historie USING btree (id);
 
 -- Index patients_owner_id_nachname_geburtsdatum_key ON public.patients is enforced by constraint
 -- DDL: CREATE UNIQUE INDEX patients_owner_id_nachname_geburtsdatum_key ON patients USING btree (owner_id, nachname, geburtsdatum);
@@ -13469,6 +13605,8 @@ CREATE INDEX idx_zuzahlung_korrekturen_verordnung ON zuzahlung_korrekturen USING
 -- ACL: type=FUNCTION schema=public object=jsonb(geometry) column=- grantee=PUBLIC privilege=EXECUTE grantor=supabase_admin grantable=NO
 -- ACL: type=FUNCTION schema=public object=jsonb(geometry) column=- grantee=service_role privilege=EXECUTE grantor=supabase_admin grantable=NO
 -- ACL: type=FUNCTION schema=public object=jsonb(geometry) column=- grantee=supabase_admin privilege=EXECUTE grantor=supabase_admin grantable=NO
+-- ACL: type=FUNCTION schema=public object=leads_dokumentation_schutz() column=- grantee=postgres privilege=EXECUTE grantor=postgres grantable=NO
+-- ACL: type=FUNCTION schema=public object=leads_dokumentation_schutz() column=- grantee=service_role privilege=EXECUTE grantor=postgres grantable=NO
 -- ACL: type=FUNCTION schema=public object=lockrow(text, text, text, text, timestamp without time zone) column=- grantee=anon privilege=EXECUTE grantor=supabase_admin grantable=NO
 -- ACL: type=FUNCTION schema=public object=lockrow(text, text, text, text, timestamp without time zone) column=- grantee=authenticated privilege=EXECUTE grantor=supabase_admin grantable=NO
 -- ACL: type=FUNCTION schema=public object=lockrow(text, text, text, text, timestamp without time zone) column=- grantee=postgres privilege=EXECUTE grantor=supabase_admin grantable=NO
@@ -13595,6 +13733,8 @@ CREATE INDEX idx_zuzahlung_korrekturen_verordnung ON zuzahlung_korrekturen USING
 -- ACL: type=FUNCTION schema=public object=overlaps_nd(gidx, gidx) column=- grantee=PUBLIC privilege=EXECUTE grantor=supabase_admin grantable=NO
 -- ACL: type=FUNCTION schema=public object=overlaps_nd(gidx, gidx) column=- grantee=service_role privilege=EXECUTE grantor=supabase_admin grantable=NO
 -- ACL: type=FUNCTION schema=public object=overlaps_nd(gidx, gidx) column=- grantee=supabase_admin privilege=EXECUTE grantor=supabase_admin grantable=NO
+-- ACL: type=FUNCTION schema=public object=pat_fussbefund_schutz() column=- grantee=postgres privilege=EXECUTE grantor=postgres grantable=NO
+-- ACL: type=FUNCTION schema=public object=pat_fussbefund_schutz() column=- grantee=service_role privilege=EXECUTE grantor=postgres grantable=NO
 -- ACL: type=FUNCTION schema=public object=pat_fussbefund_versionieren() column=- grantee=postgres privilege=EXECUTE grantor=postgres grantable=NO
 -- ACL: type=FUNCTION schema=public object=pat_fussbefund_versionieren() column=- grantee=service_role privilege=EXECUTE grantor=postgres grantable=NO
 -- ACL: type=FUNCTION schema=public object=path(geometry) column=- grantee=anon privilege=EXECUTE grantor=supabase_admin grantable=NO
@@ -13611,6 +13751,10 @@ CREATE INDEX idx_zuzahlung_korrekturen_verordnung ON zuzahlung_korrekturen USING
 -- ACL: type=FUNCTION schema=public object=patient_dokumente_mandant_pruefen() column=- grantee=service_role privilege=EXECUTE grantor=postgres grantable=NO
 -- ACL: type=FUNCTION schema=public object=patient_dokumente_unveraenderlich() column=- grantee=postgres privilege=EXECUTE grantor=postgres grantable=NO
 -- ACL: type=FUNCTION schema=public object=patient_dokumente_unveraenderlich() column=- grantee=service_role privilege=EXECUTE grantor=postgres grantable=NO
+-- ACL: type=FUNCTION schema=public object=patient_notes_historie_schreiben() column=- grantee=postgres privilege=EXECUTE grantor=postgres grantable=NO
+-- ACL: type=FUNCTION schema=public object=patient_notes_historie_schreiben() column=- grantee=service_role privilege=EXECUTE grantor=postgres grantable=NO
+-- ACL: type=FUNCTION schema=public object=patient_notes_schutz() column=- grantee=postgres privilege=EXECUTE grantor=postgres grantable=NO
+-- ACL: type=FUNCTION schema=public object=patient_notes_schutz() column=- grantee=service_role privilege=EXECUTE grantor=postgres grantable=NO
 -- ACL: type=FUNCTION schema=public object=patients_owner_id_unveraenderlich() column=- grantee=postgres privilege=EXECUTE grantor=postgres grantable=NO
 -- ACL: type=FUNCTION schema=public object=pending_signup_consume(p_pending_id uuid) column=- grantee=postgres privilege=EXECUTE grantor=postgres grantable=NO
 -- ACL: type=FUNCTION schema=public object=pending_signup_consume(p_pending_id uuid) column=- grantee=service_role privilege=EXECUTE grantor=postgres grantable=NO
@@ -19258,6 +19402,26 @@ CREATE INDEX idx_zuzahlung_korrekturen_verordnung ON zuzahlung_korrekturen USING
 -- ACL: type=TABLE schema=public object=patient_notes column=- grantee=service_role privilege=TRIGGER grantor=postgres grantable=NO
 -- ACL: type=TABLE schema=public object=patient_notes column=- grantee=service_role privilege=TRUNCATE grantor=postgres grantable=NO
 -- ACL: type=TABLE schema=public object=patient_notes column=- grantee=service_role privilege=UPDATE grantor=postgres grantable=NO
+-- ACL: type=TABLE schema=public object=patient_notes_historie column=- grantee=authenticated privilege=MAINTAIN grantor=postgres grantable=NO
+-- ACL: type=TABLE schema=public object=patient_notes_historie column=- grantee=authenticated privilege=REFERENCES grantor=postgres grantable=NO
+-- ACL: type=TABLE schema=public object=patient_notes_historie column=- grantee=authenticated privilege=SELECT grantor=postgres grantable=NO
+-- ACL: type=TABLE schema=public object=patient_notes_historie column=- grantee=authenticated privilege=TRIGGER grantor=postgres grantable=NO
+-- ACL: type=TABLE schema=public object=patient_notes_historie column=- grantee=postgres privilege=DELETE grantor=postgres grantable=NO
+-- ACL: type=TABLE schema=public object=patient_notes_historie column=- grantee=postgres privilege=INSERT grantor=postgres grantable=NO
+-- ACL: type=TABLE schema=public object=patient_notes_historie column=- grantee=postgres privilege=MAINTAIN grantor=postgres grantable=NO
+-- ACL: type=TABLE schema=public object=patient_notes_historie column=- grantee=postgres privilege=REFERENCES grantor=postgres grantable=NO
+-- ACL: type=TABLE schema=public object=patient_notes_historie column=- grantee=postgres privilege=SELECT grantor=postgres grantable=NO
+-- ACL: type=TABLE schema=public object=patient_notes_historie column=- grantee=postgres privilege=TRIGGER grantor=postgres grantable=NO
+-- ACL: type=TABLE schema=public object=patient_notes_historie column=- grantee=postgres privilege=TRUNCATE grantor=postgres grantable=NO
+-- ACL: type=TABLE schema=public object=patient_notes_historie column=- grantee=postgres privilege=UPDATE grantor=postgres grantable=NO
+-- ACL: type=TABLE schema=public object=patient_notes_historie column=- grantee=service_role privilege=DELETE grantor=postgres grantable=NO
+-- ACL: type=TABLE schema=public object=patient_notes_historie column=- grantee=service_role privilege=INSERT grantor=postgres grantable=NO
+-- ACL: type=TABLE schema=public object=patient_notes_historie column=- grantee=service_role privilege=MAINTAIN grantor=postgres grantable=NO
+-- ACL: type=TABLE schema=public object=patient_notes_historie column=- grantee=service_role privilege=REFERENCES grantor=postgres grantable=NO
+-- ACL: type=TABLE schema=public object=patient_notes_historie column=- grantee=service_role privilege=SELECT grantor=postgres grantable=NO
+-- ACL: type=TABLE schema=public object=patient_notes_historie column=- grantee=service_role privilege=TRIGGER grantor=postgres grantable=NO
+-- ACL: type=TABLE schema=public object=patient_notes_historie column=- grantee=service_role privilege=TRUNCATE grantor=postgres grantable=NO
+-- ACL: type=TABLE schema=public object=patient_notes_historie column=- grantee=service_role privilege=UPDATE grantor=postgres grantable=NO
 -- ACL: type=TABLE schema=public object=patients column=- grantee=anon privilege=DELETE grantor=postgres grantable=NO
 -- ACL: type=TABLE schema=public object=patients column=- grantee=anon privilege=INSERT grantor=postgres grantable=NO
 -- ACL: type=TABLE schema=public object=patients column=- grantee=anon privilege=MAINTAIN grantor=postgres grantable=NO
@@ -20584,6 +20748,8 @@ CREATE INDEX idx_zuzahlung_korrekturen_verordnung ON zuzahlung_korrekturen USING
 -- ACL: type=TYPE schema=public object=_patient_dokumente column=- grantee=PUBLIC privilege=USAGE grantor=postgres grantable=NO
 -- ACL: type=TYPE schema=public object=_patient_notes column=- grantee=postgres privilege=USAGE grantor=postgres grantable=NO
 -- ACL: type=TYPE schema=public object=_patient_notes column=- grantee=PUBLIC privilege=USAGE grantor=postgres grantable=NO
+-- ACL: type=TYPE schema=public object=_patient_notes_historie column=- grantee=postgres privilege=USAGE grantor=postgres grantable=NO
+-- ACL: type=TYPE schema=public object=_patient_notes_historie column=- grantee=PUBLIC privilege=USAGE grantor=postgres grantable=NO
 -- ACL: type=TYPE schema=public object=_patients column=- grantee=postgres privilege=USAGE grantor=postgres grantable=NO
 -- ACL: type=TYPE schema=public object=_patients column=- grantee=PUBLIC privilege=USAGE grantor=postgres grantable=NO
 -- ACL: type=TYPE schema=public object=_pending_signups column=- grantee=postgres privilege=USAGE grantor=postgres grantable=NO
@@ -20858,6 +21024,8 @@ CREATE INDEX idx_zuzahlung_korrekturen_verordnung ON zuzahlung_korrekturen USING
 -- ACL: type=TYPE schema=public object=patient_dokumente column=- grantee=PUBLIC privilege=USAGE grantor=postgres grantable=NO
 -- ACL: type=TYPE schema=public object=patient_notes column=- grantee=postgres privilege=USAGE grantor=postgres grantable=NO
 -- ACL: type=TYPE schema=public object=patient_notes column=- grantee=PUBLIC privilege=USAGE grantor=postgres grantable=NO
+-- ACL: type=TYPE schema=public object=patient_notes_historie column=- grantee=postgres privilege=USAGE grantor=postgres grantable=NO
+-- ACL: type=TYPE schema=public object=patient_notes_historie column=- grantee=PUBLIC privilege=USAGE grantor=postgres grantable=NO
 -- ACL: type=TYPE schema=public object=patients column=- grantee=postgres privilege=USAGE grantor=postgres grantable=NO
 -- ACL: type=TYPE schema=public object=patients column=- grantee=PUBLIC privilege=USAGE grantor=postgres grantable=NO
 -- ACL: type=TYPE schema=public object=pending_signups column=- grantee=postgres privilege=USAGE grantor=postgres grantable=NO

@@ -61,9 +61,12 @@ Anhang 2 zum Auftragsverarbeitungsvertrag (AVV) zwischen InfinityMade und den Au
     - Kurzfristige Ausfallmeldungen (`ausfall_melden`, Konsey 29.11.2026, Option B klein — lokal vorbereitet, technisch gesperrt bis RLS-Schließung): ausschließlich über explizite Einzelfreigabe je Standort (`employee_scope_overrides`, keine Gruppenfreigabe, standardmäßig aus), nur für aktive Kollegen an allen deren Standorten, ganztägig mit `type = 'abwesend'` ohne Grund/Freitext, atomar über DB-Funktion (`SECURITY DEFINER`, `SET search_path = ''`, kein `EXECUTE` für `PUBLIC`/`anon`/`authenticated`; `service_role` erst zusammen mit der RLS-Schließungs-Migration freigeschaltet). Minimalprotokoll in `data_access_log` (Zeit, Melder-, Inhaber-, Standort-, Eintrags- und Betroffenen-ID, Aktion, Zieltag; kein Grund, Typ, Name, Freitext, keine IP, kein User-Agent; 12 Monate Rotation, ausschließlich für Nachweis, Wiederholungssperre und Missbrauchsprüfung ohne Auswertung). `gemeldet_von` wird bei Inhaber-Prüfung (`approved_at`), spätestens nach 12 Monaten im täglichen Fristenlauf geleert; Auskunft nach Art. 15 umfasst Melder und Betroffene. Hinweis für Praxen mit Betriebsrat: Einführung der Einzelfreigabe vor Freischaltung ggf. nach § 87 Abs. 1 Nr. 6 BetrVG abstimmen.
   - Patientennotizen (`patient_notes`) sind für Angestellte **lesend** freigegeben, die
     Warteliste (`warteliste`) **lesend und schreibend, aber ohne Löschrecht**
-    (17.09.2026, siehe LEGAL_DECISIONS.md). Die Schranken sind Teil der Zusicherung, nicht
-    Nachlässigkeit: `patient_notes` führt je Patient genau eine Zeile ohne Verfasserspalte,
-    die in place überschrieben wird (§ 630f Abs. 1 S. 2 BGB); Wartelisteneinträge werden
+    (17.09.2026, siehe LEGAL_DECISIONS.md). `patient_notes` führt je Patient eine Zeile. Seit
+    Migration 0165 (DSGVO-Audit B-01/B-02) setzt die Datenbank Verfasser (`geaendert_von`) und
+    Zeitpunkt; jede überschriebene Fassung bleibt mit Verfasser und Zeitpunkt in
+    `patient_notes_historie` erhalten (§ 630f Abs. 1 S. 2 BGB). Aus dem Browser lassen sich weder
+    Notiz noch Fußbefund noch ein Patient mit Dokumentation löschen; die Fristlöschung läuft nur
+    serverseitig (`aufbewahrung_sperre`). Wartelisteneinträge werden
     über `status = 'cancelled'` storniert statt gelöscht (Art. 5 Abs. 1 lit. d)
   - ⚠️ Wo eine Backend-Route mit `service_role` arbeitet, sieht sie RLS nicht — dort steht
     die Rollenprüfung im Code (z. B. `DELETE /api/warteliste/:id`). Neue Routen dieser Art

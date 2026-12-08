@@ -45,6 +45,9 @@ export const PROTECTED = [
   // 0164 (08.12.2026): Reaktivierung mit Mitarbeitergrenze (nur service_role) und Standort-Loeschschutz-Trigger.
   'mitarbeiter_reaktivieren',
   'businesses_loeschschutz',
+  // 0165 (08.12.2026, DSGVO-Audit B-01/B-02): Notiz-Historie schreiben (Trigger) und Patient-Loeschsperre (Trigger).
+  'patient_notes_historie_schreiben',
+  'leads_dokumentation_schutz',
   // 0145 (06.12.2026): Behandler-Merkmal je Konto setzen; Mandant als Argument, nur service_role.
   'behandler_merkmal_setzen',
   'profiles_behandler_grenze',

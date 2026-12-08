@@ -27,6 +27,7 @@ export const KATEGORIE_TABELLEN = {
     'pat_fussbefund',
     'messreihen',
     'patient_notes',
+    'patient_notes_historie',
     'ueberweisungen',
     'therapieberichte',
     'podologie_empfangsnachweise',
