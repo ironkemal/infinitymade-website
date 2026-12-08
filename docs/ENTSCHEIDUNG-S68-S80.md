@@ -1,0 +1,53 @@
+# Entscheidungsvorlage S-68 (Modulrechte) und S-80 (§302-Paketprüfung)
+
+Stand 08.12.2026, vorbereitet für Melih. Nur Entwurf: nichts davon ist gebaut, committet oder live geändert.
+Alle Zahlen sind Zählungen aus der Live-Datenbank (nur lesend, keine Personendaten). Belegt = gelesen/gemessen, vermutet = Schluss daraus.
+
+## S-68: Modulrechte nur Anzeige oder auch in der Datenbank?
+
+### Belegt
+- Modulrechte (`get_my_permissions`, 15 Module) steuern die Oberfläche. Auf der Datenebene prüfen nur Rechnungen und Zahlungen (0121) ein Modulrecht.
+- Alle anderen Tabellen (`leads`, `prescriptions`, `anamnese`, `patient_dokumente`, `bookings`, `abrechnung`) prüfen nur den Mandanten, nicht das Modulrecht.
+- Wirkung: Ein Angestellter ohne z. B. `customers` sieht die Patientenliste nicht in der Oberfläche, kann sie mit eigenem Login per API aber lesen. Nur eigene Praxis, kein Fremdzugriff.
+- Der Text im Dashboard sagt es schon: „Steuert, welche Bereiche Praxura anzeigt. Es ersetzt keine Zugriffsbeschränkung auf Datenebene“ (`dashboard.html:1048`).
+- Live (20 Zuordnungen Mitarbeiter×Standort): 4 haben kein `customers`, `prescriptions`, `anamnese` und `notes` (vermutlich Gruppe „Sekreter“/Empfang), 0 ohne `abrechnung` (0121-Altbestand hat es allen gegeben).
+- Die 4 Empfangskonten brauchen Patientennamen für Kalender und Kopfsuche. Eine harte Sperre von `leads` per `customers` würde sie dort brechen (belegt im Register, Live-Wirkung nicht ausprobiert).
+
+### Optionen
+- **A. Festschreiben: Modulrechte = Anzeige, Datenebene = Praxis.** Aufwand klein, nur Texte. Kein Datenbankeingriff, nichts bricht. Verkaufstexte dürfen keine Zugriffsbeschränkung versprechen. Die Beschäftigten fallen ohnehin unter § 203 Abs. 3 StGB (Register-Bewertung).
+- **B. Datenebene erzwingen.** Policies auf `leads`, `prescriptions`, `anamnese`, `patient_dokumente`, `abrechnung` prüfen das Modulrecht. Aufwand groß: Empfang braucht dann eine eingeschränkte Sicht auf Patienten (nur Name/Telefon, per RPC oder Sicht), Kalender, Kopfsuche und Verordnung müssen umgebaut werden, alle Tests und Live-Proben neu. Konsey und `guvenlik`, `podoloji`, `physio` nötig. Box betroffen (gleiche Policies).
+- **C. Nur `abrechnung` und `prescriptions` (schreibend) härten**, Lesen bleibt. Mittelweg, schützt die Integrität (§302-Läufe, Verordnungen), bricht den Empfang nicht.
+
+### Empfehlung
+A jetzt, C später als eigener Auftrag, B nur wenn ein Kunde Zugriffsbeschränkung verlangt.
+Begründung: kein Mandantenübertritt, kein Veto, Text sagt es schon, Empfang bräuchte sonst einen Umbau.
+
+### Wenn du A wählst, bereite ich vor
+1. Register S-68 auf „akzeptiert“ (Melih, Datum), Begründung wie oben.
+2. Textprüfung (nur lesen, Änderung nur mit deinem Okay): `dashboard.html:1043–1048`, `PLAN_FEATURES` „Mitarbeiter & Rollen“ (`dashboard.js:~388`), Pricing-/Marketingseiten, Chatbot-Daten in `index.html` auf Sätze wie „Rechte schützen Patientendaten“.
+3. Ein Satz in `docs/EINSTELLUNGEN-LANDKARTE.md` und im Handbuch.
+
+## S-80: §302-Paket nur im Frontend
+
+### Belegt
+- `has302Access()` (`dashboard.js:552`) lässt `professional`, `klinik`, `enterprise` zu und blendet das Menü „Abrechnung“ sonst aus. Es prüft nur den Plannamen, nicht den Status (`canceled` zählt als Zugriff).
+- `api-backend/lib/entitlements.js` kennt kein §302-Merkmal. `billing/api/abrechnung.routes.js` prüft kein Paket. Bearbeiten und Einreichen ist für Angestellte schon gesperrt (`nurInhaber`), das ist aber eine Rollenprüfung, keine Paketprüfung.
+- Wirkung: Ein Starter-Inhaber kann die Abrechnungs-Routen mit eigenem Login direkt aufrufen, nur für die eigene Praxis. Ein Lizenz-/Erlösthema, kein Sicherheitsthema.
+- Live: Starter-Praxen 3, alle Status `pending`, 0 mit Abrechnung. Praxen mit Abrechnung: klinik/active 2, professional/active 1. Eine Servergrenze würde heute **keine** bestehende Praxis sperren (belegt).
+- Box: festes Paket, Lizenz noch nicht umgesetzt, die Grenze wäre dort wirkungslos oder müsste über die Lizenz laufen. SaaS wird laut K1 nicht verkauft.
+
+### Optionen
+- **A. Nichts tun, Entscheidung festhalten.** Solange keine Pakete und Preise feststehen, ist die Frontend-Sperre ausreichend (Beta, kein zahlender Kunde).
+- **B. Servergate in der SaaS** (nach Paketentscheidung): neues Merkmal `abrechnung302` in `entitlementsFuer` (`professional/klinik/enterprise` und Status `trial/active/past_due`, Ausnahme per `praxis_ueberschreibung`), eine Middleware vor den `/abrechnung`-, `/prescription/:id/rechnung`-, `/belegliste`-Routen (403 `PAKET_302`), Frontend `has302Access()` aus `/api/entitlements` speisen statt Plan-Hardcode. Box: immer erlaubt, solange keine Lizenz.
+- **C. Wie B, aber Daten nie sperren:** lesen/Export bleibt, nur Neu-Erstellen/Einreichen gesperrt (passt zur Regel „Daten werden nie gesperrt“ in `entitlements.js`).
+
+### Empfehlung
+A jetzt, C vorbereiten und erst nach der Paketentscheidung bauen. Wenn du die Pakete festlegst, ist es ein kleiner Auftrag (ca. 1 Modul, ein Test, ein Plan-Matrix-Eintrag).
+
+### Wenn B/C gebaut wird, Reihenfolge
+1. `entitlements.js`: Merkmal + Tests. 2. Middleware + Routentest (Starter/Professional/canceled/Ausnahme/Box). 3. `/api/entitlements` liefert `abrechnung302`. 4. `has302Access()` darauf umstellen (`dashboard.js` nicht größer machen). 5. `tools/plan-matrix.mjs`, `docs/PLAN-MATRIX.md`. 6. Ausnahme „§302 freigeben“ im Ops-Dialog (nur wenn gewünscht). 7. guvenlik/onprem/gkv-302 prüfen lassen.
+
+## Entscheidung Melih 08.12.2026
+- **S-68: Option A** (Modulrechte = Anzeige, Datenebene = Praxis). C (Härtung `abrechnung`/`prescriptions` beim Schreiben) später, eigener Auftrag.
+- **S-80: Option C** nach der Paketentscheidung. Bis dahin nichts bauen.
+- Übrige Fragen (Pakete, Status, Box, Ops-Ausnahme, Ops-Schreibtest, Textprüfung) zurückgestellt: „Rest später“.
