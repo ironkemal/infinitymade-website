@@ -7455,7 +7455,7 @@
     {
      "name": "createCockpitPraxenRouter",
      "file": "api-backend/routes/cockpit-praxen.js",
-     "start": 300,
+     "start": 329,
      "module": [],
      "uiPfad": []
     },
@@ -9080,7 +9080,7 @@
     {
      "name": "createCockpitPraxenRouter",
      "file": "api-backend/routes/cockpit-praxen.js",
-     "start": 300,
+     "start": 329,
      "module": [],
      "uiPfad": [],
      "ops": [
@@ -9091,6 +9091,26 @@
      "name": "logAccess",
      "file": "api-backend/_lib/access-log.js",
      "start": 109,
+     "module": [],
+     "uiPfad": [],
+     "ops": [
+      "insert"
+     ]
+    },
+    {
+     "name": "markiereErgebnis",
+     "file": "api-backend/routes/cockpit-praxen.js",
+     "start": 316,
+     "module": [],
+     "uiPfad": [],
+     "ops": [
+      "update"
+     ]
+    },
+    {
+     "name": "schreibeProtokoll",
+     "file": "api-backend/routes/cockpit-praxen.js",
+     "start": 304,
      "module": [],
      "uiPfad": [],
      "ops": [
@@ -20534,7 +20554,7 @@
     {
      "name": "createCockpitPraxenRouter",
      "file": "api-backend/routes/cockpit-praxen.js",
-     "start": 300,
+     "start": 329,
      "module": [],
      "uiPfad": [],
      "ops": [
@@ -25656,7 +25676,7 @@
     {
      "name": "createCockpitPraxenRouter",
      "file": "api-backend/routes/cockpit-praxen.js",
-     "start": 300,
+     "start": 329,
      "module": [],
      "uiPfad": [],
      "ops": [
