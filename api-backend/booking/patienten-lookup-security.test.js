@@ -51,7 +51,7 @@ async function lookup(query, rows = [{ id: 'patient-synthetic', vorname: 'Änne'
     console: { error() {} },
   });
   assert.equal(typeof postHandler, 'function');
-  assert.equal(getHandler, undefined, 'S-83: kein GET-Weg mit Name/Geburtsdatum in der URL');
+  assert.equal(getHandler, undefined, 'S-84: kein GET-Weg mit Name/Geburtsdatum in der URL');
   const result = { status: 200 };
   const res = { status(code) { result.status = code; return this; }, json(body) { result.body = body; return this; } };
   await postHandler({ method: 'POST', body: { owner_id: 'praxis-a', geburtsdatum: '1980-02-01', ...query } }, res);

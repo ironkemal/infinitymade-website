@@ -3934,7 +3934,7 @@ starteTerminerinnerung({ supabase }); // O-206 Phase A: nur Worker 0, nur Box mi
 // ============================================================================
 
 // POST /api/patients/lookup — public, aggressive rate limit (P5: Name/Geburtsdatum im Body statt GET-URL;
-// der GET-Alias ist seit S-83 entfernt).
+// der GET-Alias ist seit S-84 entfernt).
 async function patientenLookupHandler(req, res) {
   const quelle = req.method === 'POST' ? (req.body && typeof req.body === 'object' ? req.body : {}) : (req.query || {});
   const { owner_id, nachname, geburtsdatum, vorname } = quelle;
@@ -3969,7 +3969,7 @@ async function patientenLookupHandler(req, res) {
   }
 }
 app.post('/api/patients/lookup', patientLookupLimiter, patientenLookupHandler);
-// S-83 (DSGVO-Audit 08.12.2026): GET-Übergangsweg aus P5 entfernt — Name/Geburtsdatum nie in der URL.
+// S-84 (DSGVO-Audit 08.12.2026): GET-Übergangsweg aus P5 entfernt — Name/Geburtsdatum nie in der URL.
 
 // GET /api/services/public — public
 app.get('/api/services/public', async (req, res) => {
