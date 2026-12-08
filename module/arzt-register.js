@@ -420,24 +420,14 @@ export function renderArztRegister(containerId, suche = '') {
 }
 
 /**
- * Das Panel „Ärzte" einmalig verdrahten: Reiter und Suchfeld.
- *
- * Der Reiter „In der Nähe finden" ist die alte Google-Maps-Akquise. Sie bleibt,
- * steht aber nicht mehr vorn: wer im Alltag auf „Ärzte" klickt, sucht den Arzt,
- * der gerade verordnet hat — nicht einen, den er noch nie gesehen hat.
+ * Das Panel „Ärzte" einmalig verdrahten: Suchfeld des Registers.
+ * Der frühere Reiter „In der Nähe finden" (Google-Maps-Akquise über Apify) ist
+ * seit 08.12.2026 entfernt (DSGVO-Audit B-15, S-83).
  */
 export function mountArztPanel() {
   const panel = document.getElementById('panel-doctors');
   if (!panel || panel.dataset.arztPanelWired === '1') return;
   panel.dataset.arztPanelWired = '1';
-
-  const reiter = panel.querySelectorAll('[data-arzt-tab]');
-  reiter.forEach(btn => btn.addEventListener('click', () => {
-    reiter.forEach(b => b.classList.toggle('active', b === btn));
-    const gewaehlt = btn.dataset.arztTab;
-    document.getElementById('arztTabRegister').hidden = gewaehlt !== 'register';
-    document.getElementById('arztTabSuche').hidden    = gewaehlt !== 'suche';
-  }));
 
   const suche = document.getElementById('arztRegisterSuche');
   suche?.addEventListener('input', () => renderArztRegister('arztRegisterList', suche.value));

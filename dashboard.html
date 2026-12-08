@@ -1154,14 +1154,6 @@
               <button class="btn-ghost-sm" id="b2bConfigBtn"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;margin-right:4px;"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>Konfiguration</button>
             </div>
 
-            <div class="apify-bar" style="margin-bottom:16px;">
-              <span class="apify-label"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;display:inline-block;flex-shrink:0;"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg> Google Maps:</span>
-              <input class="form-input" id="apifyQuery" type="text" placeholder="z.B. Zahnarzt" style="flex:2;" />
-              <input class="form-input" id="apifyCity" type="text" placeholder="Stadt / Region" style="flex:1;" />
-              <input class="form-input" style="width:72px;" id="apifyLimit" type="number" value="20" min="1" max="50" />
-              <button class="btn-primary" id="apifyRunBtn">Suchen</button>
-            </div>
-
             <div class="b2b-layout">
               <div>
                 <div class="filter-bar" style="margin-bottom:12px;">
@@ -2199,14 +2191,6 @@
             </div>
           </div>
 
-          <div class="tabs" style="margin-bottom:16px;display:flex;gap:8px;border-bottom:1px solid var(--border);">
-            <!-- Ohne Inline-Styles: `.tab-btn` / `.tab-btn.active` in dashboard.css
-                 zeichnen den Unterstrich schon. Inline gesetzt würde er die
-                 aktive Regel überstimmen und das Umschalten bliebe unsichtbar. -->
-            <button class="tab-btn active" data-arzt-tab="register">Register</button>
-            <button class="tab-btn" data-arzt-tab="suche">In der Nähe finden</button>
-          </div>
-
           <!-- TAB: Register — die Ärzte, die tatsächlich verordnen -->
           <div id="arztTabRegister">
             <div class="filter-bar" style="margin-bottom:12px;">
@@ -2221,44 +2205,6 @@
             <div id="arztRegisterList"></div>
           </div>
 
-          <!-- TAB: Lead-Suche über Google Maps (B2B-Akquise, unverändert) -->
-          <div id="arztTabSuche" hidden>
-          <div class="apify-bar" style="margin-bottom:12px;">
-            <span class="apify-label">Fachrichtung:</span>
-            <input class="form-input" id="docQuery" type="text" placeholder="z.B. Orthopäde" style="flex:2;" />
-            <input class="form-input" id="docCity" type="text" placeholder="Stadt" style="flex:1;" />
-            <input class="form-input" style="width:72px;" id="docLimit" type="number" value="20" min="1" max="50" />
-            <button class="btn-primary" id="docSearchBtn">Suchen</button>
-          </div>
-          <div class="search-progress-wrap" id="docProgressWrap" hidden>
-            <div class="search-progress-info" id="docProgressInfo">Google Maps wird durchsucht...</div>
-            <div class="search-progress-bar">
-              <div class="search-progress-fill" id="docProgressFill"></div>
-            </div>
-          </div>
-          <div class="filter-bar" style="margin-bottom:12px;">
-            <input class="form-input" id="docFilterInput" type="text" placeholder="In Lead-Datenbank suchen..."
-              style="flex:1;" />
-            <span class="filter-hint" id="docFilterHint"></span>
-          </div>
-          <div class="table-wrap">
-            <table class="data-table" id="docTable">
-              <thead>
-                <tr>
-                  <th>Praxis</th>
-                  <th>Fachrichtung</th>
-                  <th class="sortable" data-sort="city" id="docSortCity">Stadt <span class="sort-icon">↕</span></th>
-                  <th>E-Mail</th>
-                  <th>Telefon</th>
-                  <th>Adresse</th>
-                  <th>Website</th>
-                </tr>
-              </thead>
-              <tbody id="docTableBody"></tbody>
-            </table>
-            <div id="docEmpty" class="table-empty" hidden>Noch keine Ärzte gesucht.</div>
-          </div>
-          </div><!-- /arztTabSuche -->
         </section>
 
         <!-- ===== PANEL: ANAMNESE ===== -->
@@ -6205,7 +6151,7 @@
     </div>
   </div>
 
-  <script type="module" src="dashboard.js?v=20261208dok1"></script>
+  <script type="module" src="dashboard.js?v=20261208b15"></script>
 </body>
 
 </html>

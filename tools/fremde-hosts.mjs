@@ -58,7 +58,6 @@ export const ERLAUBT = {
   'www.praxura.de': { klasse: 'verweis', grund: 'CORS-Ursprung (server.js)' },
   'trustcenter-data.itsg.de': { klasse: 'verweis', grund: 'Herkunftstext der ITSG-Trust-Anchors; Abruf nur offline im CI, nie zur Laufzeit' },
   // ── Backend: Ziele, die auf der Box nie aktiv werden
-  'api.apify.com': { klasse: 'nur-saas', grund: '/api/apify/search antwortet in der Box 404 (istKutu)', env: ['APIFY_TOKEN'] },
   'api.stripe.com': { klasse: 'nur-saas', grund: 'nur mit STRIPE_SECRET_KEY; Box verkauft ohne Stripe', env: ['STRIPE_SECRET_KEY'] },
   'www.googleapis.com': { klasse: 'nur-saas', grund: 'Google-OAuth/Kalender nur mit GOOGLE_* (GOOGLE_KONFIGURIERT); Box ohne Google', env: ['GOOGLE_CLIENT_ID'] },
   'gmail.googleapis.com': { klasse: 'nur-saas', grund: 'Gmail-Versand nur nach Google-OAuth; Box ohne Google', env: ['GOOGLE_CLIENT_ID'] },

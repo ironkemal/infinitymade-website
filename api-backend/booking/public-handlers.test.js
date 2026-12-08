@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
 import { slotParameter } from './slot-parameter.js';
+import { meetErlaubt } from './meet-regel.js';
 import * as guards from './public-guards.js';
 import { requestToken } from './status.js';
 import { escHtml, mailBetreff } from './html-escape.js';
@@ -100,6 +101,7 @@ const ctx = vm.createContext({
   google: { auth: { OAuth2: function() { throw new Error('OAuth2 called'); } } },
   calendar: () => { throw new Error('calendar called'); },
   logAccess: (_supabase, entry) => { logAccessCounter++; lastAuditOwner = entry.ownerId; },
+  meetErlaubt,
   // Für die Auto-Annehmen-Fälle (A4): ohne diese Stubs endete der Weg vor dem Zähler in einem ReferenceError.
   gehoertZurPraxis: async (empId, ownerId) => empId === F.therapist.id && ownerId === F.owner.id,
   leadAusAnfrage: async () => F.lead.id,

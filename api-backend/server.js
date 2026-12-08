@@ -24,6 +24,7 @@ import { anfrageCommit } from './booking/anfrage-commit.js';
 import { escHtml, mailBetreff } from './booking/html-escape.js';
 import { pruefeWidgetAnfrage, pruefeOeffentlichePatientAngaben, baueWidgetNotiz } from './booking/widget-guards.js';
 import { checkHoneypot, validateService, validateOwnerProfile, validateTherapist, validateLead, validatePatient, sitzungszahlGueltig } from './booking/public-guards.js';
+import { meetErlaubt } from './booking/meet-regel.js';
 import { validateAuthenticatedService, validateExistingBookingTherapist } from './booking/auth-guards.js';
 import { serienDaten, isValidCalendarDate, isStrictInteger, kiHinweisFuerSerie } from './booking/series.js';
 import { slotParameter } from './booking/slot-parameter.js';
@@ -815,57 +816,8 @@ app.post('/api/gmail/send', requireAuthAI, async (req, res) => {
   }
 });
 
-app.post('/api/apify/search', requireAuthAI, async (req, res) => {
-  // O-09 (onprem/REGISTER.md): eigene B2B-Lead-Akquise, nicht die Praxis des
-  // Kunden — auf der Box nie erreichbar (gleiches Signal wie /api/config
-  // istKutu). Frontend entfernt den Button ohnehin (module/lead-suche.js).
-  if (istKutu()) return res.status(404).json({ error: 'Not found' });
-  req.body.userId = req.auth.userId; // pin to authenticated user — no body spoofing
-  const { query, limit, userId } = req.body;
-  if (!query || !userId) return res.status(400).json({ error: 'Missing params' });
-  const safeLimit = Math.min(parseInt(limit)||20, 50);
-  const token = process.env.APIFY_TOKEN;
-  if (!token) return res.status(500).json({ error: 'Apify not configured' });
-  try {
-    const weekAgo = new Date(Date.now() - 7*24*60*60*1000).toISOString();
-    const { count: weekCount } = await supabase.from('b2b_contacts')
-      .select('id', { count: 'exact', head: true })
-      .eq('owner_id', userId).eq('source', 'apify').gte('created_at', weekAgo);
-    const WEEKLY_LIMIT = 100;
-    if ((weekCount||0) >= WEEKLY_LIMIT)
-      return res.status(429).json({ success: false, error: `Wöchentliches Limit von ${WEEKLY_LIMIT} erreicht (Reset in 7 Tagen)` });
-    const allowed = Math.min(safeLimit, WEEKLY_LIMIT - (weekCount||0));
-    const apifyRes = await fetchWithTimeout(
-      `https://api.apify.com/v2/acts/compass~crawler-google-places/run-sync-get-dataset-items?token=${token}&timeout=120&memory=512`,
-      { method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ searchStringsArray: [query], maxCrawledPlacesPerSearch: allowed, language: 'de', includeHistogram: false, includeImages: false }) },
-      130000
-    );
-    if (!apifyRes.ok) throw new Error('Apify HTTP ' + apifyRes.status);
-    const items = await apifyRes.json();
-    const contacts = (items||[]).map(p => ({
-      owner_id: userId,
-      company_name: p.title||p.name||'—',
-      contact_name: null,
-      phone: p.phone||p.phoneNumber||null,
-      email: p.email||null,
-      website: p.website||null,
-      status: 'prospect',
-      source: 'apify',
-      notes: [
-        p.categoryName ? `Branche: ${p.categoryName}` : null,
-        p.address?.street ? `Adresse: ${p.address.street}, ${p.address.city||''}` : null,
-        p.totalScore ? `Bewertung: ${p.totalScore} ⭐ (${p.reviewsCount||0} Rezensionen)` : null,
-        p.url ? `Google Maps: ${p.url}` : null
-      ].filter(Boolean).join('\n')||null
-    }));
-    if (contacts.length > 0) await supabase.from('b2b_contacts').insert(contacts);
-    res.json({ success: true, count: contacts.length, remaining: WEEKLY_LIMIT - (weekCount||0) - contacts.length });
-  } catch(e) {
-    console.error('[apify/search]', e.message);
-    res.status(500).json({ success: false, error: e.message });
-  }
-});
+// B-15/S-83 (08.12.2026): /api/apify/search entfernt — Lead-Suche über Apify eingestellt
+// (nie Kundennutzen, Betreiberkosten ohne Rollenprüfung). Ärzte-Register bleibt (module/arzt-register.js).
 
 // Slot-Raster: alle 15 Minuten. Vorher 30 — dadurch fiel nach einem 35-Min-Termin
 // (09:00-09:35) der 09:30-Kandidat aus der Ueberlappungspruefung und der naechste
@@ -1217,7 +1169,7 @@ app.post('/api/booking/create', publicBookingLimiter, async (req, res) => {
     let meetingLink = null;
     const { data: integ } = await supabase.from('calendar_integrations').select('*').eq('user_id', userId).eq('provider', 'google').maybeSingle();
 
-    if (service.is_online_meeting && integ && integ.access_token) {
+    if (meetErlaubt(service) && integ && integ.access_token) {
       const auth = newOAuthClient();
       auth.setCredentials({ access_token: integ.access_token, refresh_token: integ.refresh_token });
       const calendar = google.calendar({ version: 'v3', auth });

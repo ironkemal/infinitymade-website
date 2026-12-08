@@ -17,7 +17,7 @@ function fixture(){
   /** @type {SentMail[]} */
   const sent=[];
   vm.runInNewContext(
-    src.slice(src.indexOf("app.post('/api/gmail/send'"),src.indexOf("app.post('/api/apify/search'")),
+    src.slice(src.indexOf("app.post('/api/gmail/send'"),src.indexOf("// B-15/S-83 (08.12.2026): /api/apify/search entfernt")),
     {
       app:{post:(/** @type {unknown[]} */ ...args)=>{ handler = /** @type {RouteHandler | undefined} */ (args.at(-1)); }},
       requireAuthAI(){},

@@ -41,7 +41,6 @@
     "api/_lib/telemetry.js",
     "api/admin/data.js",
     "api/admin/feedbacks.js",
-    "api/apify/search.js",
     "api/config.js",
     "api/contact.js",
     "api/demo-booking.js",

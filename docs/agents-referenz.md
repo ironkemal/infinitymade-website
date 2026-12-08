@@ -109,7 +109,7 @@ website/                          ← BU DİZİN (Codex burada açılır)
 │   ├── stripe/                    create-checkout-session, portal-session, webhook
 │   ├── onboarding/                pending, check-email
 │   ├── admin/                     data, feedbacks
-│   └── config.js · contact.js · demo-booking.js · dsgvo.js · apify/search.js
+│   └── config.js · contact.js · demo-booking.js · dsgvo.js
 │
 ├── api-backend/                   ★ VPS Express backend (Docker container)
 │   ├── server.js                  doğrudan route + `billing/api/*`/`ai/router.js` alt-router'ları (aşağıya bak)
@@ -266,7 +266,7 @@ ai/router.js | wc -l`). Aile aile:
 | **Attendance** | `POST /attendance/check-in` · `/check-out` · `GET /attendance/today` · `/report` · `PATCH /attendance/:id/note` | `requireAuthAI` |
 | **Public lookup** | `GET /patients/lookup` · `/services/public` · `/team/public` · `/krankenkassen` · `POST /verify-code` | public + rate limit |
 | **Google** | `GET /calendar/google-auth` · `/calendar/google-callback` · `/gmail/connect` · `POST /gmail/send` | karışık |
-| **Diğer** | `GET /health` · `/team` · `POST /apify/search` · `/admin/recover-checkout` | karışık |
+| **Diğer** | `GET /health` · `/team` · `/admin/recover-checkout` | karışık |
 
 > Route eklemeden/değiştirmeden önce **server.js'i grep'le** — bu tablo özettir, kaynak koddur.
 

@@ -935,3 +935,18 @@ Quelle: `compliance/legal-reviews/2026-12-08-dsgvo-gesamt.md` (Team-Datenschutz,
 - **KI-Etikett (KI-VO Art. 50, Umsetzung der Entscheidung vom 24.11.):** „KI-Entwurf — bitte vor Versand prüfen“ steht fest am Entwurf, nicht erst nach dem Einfügen (B-14, Commit `7593ffe9`, lokal).
 - **Google Meet:** Termin an Google nur noch mit „Online-Termin“ und Terminnummer, ohne Name, Kontakt, Leistung (B-03, lokal). Empfehlung legal-de: Meet **nicht** für GKV-Videotherapie anbieten (nur nach den §125-Verträgen gelistete Videodienste; Listung von Meet ungeprüft); für Privat/Selbstzahler nur mit Workspace-AVV der Praxis. Entscheidung Melih/Kemal offen.
 - **Wieder öffnen, wenn:** eine Beta-Praxis echte Patientendaten mit verbundenem Google-Konto nutzt (dann B-03 rot) · Lead-Suche weitergeführt wird (B-15: VVT + Art.-14-Information) · Box mit Support-Relay verkauft wird (B-06).
+
+## 2026-12-08 (abends) — Vorläufige Entscheidungen unter Melih-GO (Audit-Restpunkte)
+Melih hat am 08.12.2026 abends für alle offenen Punkte des Audits GO gegeben, ohne Rückfrage. Die folgenden Punkte sind
+**vorläufig** entschieden (Begründung durch Fachagenten bzw. Audit-Empfehlung); Melih/Kemal können jeden Punkt ändern.
+- **B-15 Lead-Suche (Apify) eingestellt.** Live gab es keinen einzigen Apify-Kontakt bei einer Praxis (`scraper_data`:
+  115 Zeilen, nur zwei Test-/Betreiberkonten, zuletzt 17.11.2026). Weiterführen hätte VVT-Eintrag und Art.-14-Information
+  für jeden gefundenen Kontakt verlangt, dazu S-83 (Läufe auf Betreiberkosten ohne Rollenprüfung, Vercel-Funktion sogar
+  ohne Wochenlimit). Entfernt: Route im Backend, `api/apify/search.js`, beide Suchleisten. Das Ärzte-Register bleibt.
+  Damit entfällt die VVT-/Art.-14-Pflicht; bestehende Zeilen bleiben (keine Löschung ohne eigenen Beschluss).
+- **Notiz = Behandlungsdokumentation** (Empfehlung legal-de): umgesetzt mit `0165` (live 08.12.2026, Ledger
+  20261208205359): Historie, Verfasser, keine Löschung durch Clients, Aufbewahrung 10 Jahre.
+- **Google Meet nicht für Kassenleistungen** (Empfehlung legal-de): Für Leistungen mit `kostentraeger_typ = gkv` (oder alte
+  Leistung mit GKV-Positionsnummer) legt das Backend keinen Meet-Link mehr an (`api-backend/booking/meet-regel.js`).
+  GKV-Videotherapie nur über zertifizierte Dienste nach den § 125-Verträgen. Privat/Selbstzahler/BG wie bisher, dort braucht
+  die Praxis einen Workspace-AVV.

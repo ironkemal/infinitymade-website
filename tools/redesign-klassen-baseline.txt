@@ -1,7 +1,6 @@
 # Klassen aus dashboard.html, die JS abfragt oder setzt (redesign/AUFTRAG.md 4.6).
 # Geprüft von tools/check-redesign-ids.mjs. Nicht von Hand kürzen.
 active
-apify-bar
 brand
 btn-primary
 cal-view-btn
