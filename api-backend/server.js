@@ -4300,10 +4300,10 @@ app.post('/api/booking-request/create', bookingRequestLimiter, async (req, res) 
     if (reqErr) throw reqErr;
     if (!request.created_at) {
       // buchungsanfrage_mit_patient (0153) liefert nur id + patient_id; die Mail braucht den Eingangszeitpunkt.
-      const { data: zeit, error: zeitErr } = await supabase.from('booking_requests')
+      // Die Anfrage ist schon gespeichert: ein Lesefehler darf sie nicht mehr scheitern lassen.
+      const { data: zeit } = await supabase.from('booking_requests')
         .select('created_at').eq('id', request.id).single();
-      if (zeitErr) throw zeitErr;
-      request.created_at = zeit.created_at;
+      request.created_at = zeit?.created_at || new Date().toISOString();
     }
 
     if (!dokCheck.leer && supabase.storage?.from) {

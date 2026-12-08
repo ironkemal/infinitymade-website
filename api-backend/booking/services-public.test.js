@@ -55,7 +55,8 @@ test('buchbare Praxis: Leistungen kommen, Pruefung mit owner_id', async () => {
   const f = fixture({ buchbar: true });
   const r = await f.run({ owner_id: OWNER });
   assert.equal(r.code, 200);
-  assert.deepEqual(Array.from(r.body.services), ZEILEN);
+  // JSON-Vergleich: der Handler läuft in einem vm-Kontext (eigene Object-Prototypen).
+  assert.equal(JSON.stringify(r.body.services), JSON.stringify(ZEILEN));
   assert.equal(JSON.stringify(f.rpcAufrufe), JSON.stringify([['services_oeffentlich_buchbar', { p_konto: OWNER }]]));
 });
 
