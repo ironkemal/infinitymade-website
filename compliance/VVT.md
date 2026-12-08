@@ -8,8 +8,8 @@
 | **Inhaber / DSB** | Yavuz Kemal Demir, ironkemal5@gmail.com |
 | **Adresse** | Industriestraße 33, 53721 Siegburg, Deutschland |
 | **Aufsichtsbehörde** | Landesbeauftragter für Datenschutz NRW |
-| **Letzte Aktualisierung** | 2026-10-21 (Nachtrag Verarbeitung 7, Entwurf) |
-| **Version** | 1.2 + Nachtrag 2026-10-21 |
+| **Letzte Aktualisierung** | 2026-12-08 (Verarbeitungen 9–14 und Sub-Prozessoren nach DSGVO-Gesamtaudit, `legal-reviews/2026-12-08-dsgvo-gesamt.md`) |
+| **Version** | 1.3 |
 
 Yavuz Kemal Demir – InfinityMade tritt **doppelt** in Erscheinung:
 - als **Verantwortlicher** für eigene Geschäftskunden-Daten (B2B-Stammdaten, Login, Abrechnung)
@@ -152,6 +152,76 @@ Yavuz Kemal Demir – InfinityMade tritt **doppelt** in Erscheinung:
 | Löschung | Einsatzplan beim Entfernen des Mitarbeiters automatisch. `time_offs.gemeldet_von`: bei Inhaber-Prüfung, spätestens nach 12 Monaten (`fristen.js`); `data_access_log`: nach 12 Monaten automatisch. Anstellung + Abwesenheiten: empfohlen 31.12. des dritten Kalenderjahres nach dem Austrittsjahr (§§ 195, 199 BGB, Urlaubsabgeltung § 7 Abs. 4 BUrlG; legal-de 01.11.2026), Löschung durch den Inhaber in „Ehemalige Mitarbeiter"; Kontolöschung über `loeschen.js` |
 | Hinweis | Praxura ist kein Lohn- oder Arbeitszeiterfassungssystem; gesetzliche Aufbewahrung erfolgt in der Lohnbuchhaltung der Praxis. Kurzfristige Ausfallmeldungen ersetzen keine Krankmeldung; bei Praxen mit Betriebsrat ggf. § 87 Abs. 1 Nr. 6 BetrVG vor Aktivierung beachten. |
 
+## Verarbeitung 9 — E-Mail-Versand aus der Praxis (im Auftrag, 0118–0121, 0163)
+
+| Feld | Inhalt |
+|---|---|
+| Zweck | Rechnungen, Terminerinnerungen, Sondertag-Hinweise und Antworten auf Terminanfragen per E-Mail an Patient*innen |
+| Betroffene | Patient*innen |
+| Daten | E-Mail-Adresse, Name, Termin-/Rechnungsangaben, Nachrichtentext; Versandprotokoll `mail_versandprotokoll` (Empfänger, Betreff, Zeitpunkt, Prüfwert HMAC) |
+| Rechtsgrundlage (Praxis) | Art. 6 Abs. 1 lit. b DSGVO; Terminerinnerung und Sondertag-Mails nur mit Einwilligung (Art. 6 Abs. 1 lit. a, Einwilligungstext v6) und Praxis-Schalter |
+| Rolle Praxura | Auftragsverarbeiter (SaaS); in der Box keine Rolle |
+| Übermittlungsweg | SMTP-Postfach der Praxis (Zugangsdaten der Praxis) bzw. Gmail-Verbindung der Praxis (opt-in); Systemmails über das Praxura-Mailhosting (siehe Sub-Prozessoren, ⚠️ AVV/Drittland offen) |
+| Löschung | Versandprotokoll nach 30 Tagen (`api-backend/dsgvo/fristen.js`); Inhalte nur im Postfach der Praxis |
+
+## Verarbeitung 10 — KI-Entwurfshilfe für Antworten (im Auftrag)
+
+| Feld | Inhalt |
+|---|---|
+| Zweck | Textentwurf für Antworten auf Terminanfragen und Nachrücker-Vorschläge; die Praxis prüft und versendet selbst |
+| Betroffene | Patient*innen, Anfragende |
+| Daten | Stichwort der Praxis, freie Terminvorschläge; Namen werden vor dem Aufruf maskiert (`api-backend/ai/ki-gateway.js`), Restnamen blockieren den Aufruf |
+| Rechtsgrundlage (Praxis) | Art. 6 Abs. 1 lit. b, Art. 9 Abs. 2 lit. h DSGVO soweit Gesundheitsbezug |
+| Rolle Praxura | Auftragsverarbeiter (SaaS); Box: standardmäßig aus (`AI_MODE=aus`) |
+| Empfänger | Microsoft Azure OpenAI, EU-Region (siehe Sub-Prozessoren) |
+| Kennzeichnung | „KI-Entwurf — bitte vor Versand prüfen“ fest am Entwurf (KI-VO Art. 50) |
+| Protokoll | `ai_audit_log` (Nutzer-ID, Aufgabe, Modell, Tokens, Status, Hash der Anfrage) — keine Prompt-Inhalte |
+
+## Verarbeitung 11 — Anamnese und Unterschrift am Tablet (im Auftrag)
+
+| Feld | Inhalt |
+|---|---|
+| Zweck | Anamnesebogen und Einwilligungen digital erfassen, auch durch Patient*innen am Praxistablet (Kiosk-Modus) |
+| Daten | Gesundheitsangaben, Unterschrift (Bild), Zeitpunkt |
+| Rechtsgrundlage (Praxis) | Art. 9 Abs. 2 lit. h DSGVO, § 630f BGB |
+| Rolle Praxura | Auftragsverarbeiter (SaaS); in der Box keine Rolle |
+| Löschung | Behandlungsdokumentation, 10 Jahre (§ 630f Abs. 3 BGB), Sperre über `aufbewahrung_sperre` |
+| TOM | Kiosk-PIN als Irrtumssperre (TOM 1.6); DSFA R13 |
+
+## Verarbeitung 12 — Patientendokumente und Fotos (im Auftrag)
+
+| Feld | Inhalt |
+|---|---|
+| Zweck | Ablage von Dokumenten und Fotos zur Behandlung (Kamera, Upload), z. B. Befunde, Arztbriefe, Fußfotos |
+| Daten | Dateien mit Gesundheitsbezug, Metadaten (Patient, Zeitpunkt, Ersteller) |
+| Rechtsgrundlage (Praxis) | Art. 9 Abs. 2 lit. h DSGVO, § 630f BGB |
+| Rolle Praxura | Auftragsverarbeiter (SaaS, Supabase Storage); Box: lokale Ablage, keine Rolle |
+| Löschung | 10 Jahre (§ 630f Abs. 3 BGB) |
+
+## Verarbeitung 13 — Fahrtenbuch und Anwesenheit mit Standortabgleich (im Auftrag)
+
+| Feld | Inhalt |
+|---|---|
+| Zweck | Fahrtenbuch für Hausbesuche (§ 147 AO), Kommen/Gehen der Mitarbeitenden, optionaler Standortabgleich beim Check-in |
+| Betroffene | Mitarbeitende der Praxis; bei Hausbesuchen mittelbar Patient*innen (Zieladresse) |
+| Rechtsgrundlage (Praxis) | Art. 6 Abs. 1 lit. b, c DSGVO, § 26 BDSG, § 147 AO |
+| Rolle Praxura | Auftragsverarbeiter (SaaS); in der Box keine Rolle |
+| Hinweis | Textvorschläge für das Praxis-VVT unten („Anwesenheitserfassung mit Standortabgleich“, „Hausbesuchsroute“); Transparenz gegenüber Mitarbeitenden, ggf. § 87 Abs. 1 Nr. 6 BetrVG |
+| Löschung | Fahrtenbuch nach § 147 AO; Anwesenheit nach den Fristen der Praxis |
+
+## Verarbeitung 14 — Support-Tickets und Plan-Anfragen (Verantwortlicher)
+
+| Feld | Inhalt |
+|---|---|
+| Zweck | Support-Anfragen und Anfragen zur Erweiterung des Pakets („Plan erweitern anfragen“) bearbeiten |
+| Rolle Praxura | **Verantwortlicher** (Kommunikation mit Geschäftskunden) |
+| Betroffene | Praxisinhaber*innen und Mitarbeitende, die ein Ticket anlegen |
+| Daten | Name/E-Mail des Kontos, Praxis-ID, Betreff, Text, technische Angaben (App-Version, Ansicht, Browser). **Keine Patientendaten** — Hinweis im Dialog und in `api-backend/routes/support.js`; eine technische Sperre gegen Patientendaten im Freitext gibt es nicht (offen, Audit B-06) |
+| Rechtsgrundlage | Art. 6 Abs. 1 lit. b DSGVO |
+| Weg | SaaS: Backend schreibt in ein separates Supabase-Projekt (Ops); Box: signiertes Relay an Praxura, ohne Verbindung Mail-Rückfall |
+| Empfänger | Praxura-Team (Rollen founder/tech/support/sales im Ops-Cockpit) |
+| Löschung | ⚠️ Frist noch festzulegen (Audit B-09); Auskunft und Löschung nach Art. 15/17 schließen Tickets ein (manuell, siehe `DATENPANNEN_RUNBOOK.md`) |
+
 ## Auftragsverarbeiter / Sub-Prozessoren
 
 | Anbieter | Zweck | Sitz / Region | AVV vorhanden | Drittland |
@@ -163,6 +233,9 @@ Yavuz Kemal Demir – InfinityMade tritt **doppelt** in Erscheinung:
 | Stripe Payments Europe | Zahlungsabwicklung | EU (Irland) | ✅ | (USA via SCC + DPF) |
 | GoDaddy (Mailhosting `praxura.de`) | Transaktions-E-Mails über SMTP (nodemailer) sowie Supabase-Auth-Mails | ⚠️ **offen** | ⚠️ **offen** | ⚠️ **zu prüfen** |
 | Google LLC | OAuth + Calendar (nur opt-in) | DPF-zertifiziert | (Google Workspace DPA) | (USA via DPF) |
+| Supabase Inc. (zweites Projekt „Ops“) | Support-Tickets, Plan-Anfragen (Verarbeitung 14, Praxura als Verantwortlicher) | ⚠️ Region prüfen | ✅ (gleicher Anbietervertrag) | ⚠️ prüfen |
+| Functional Software Inc. (Sentry) | Fehlerüberwachung App und Buchungsseite, Daten vor dem Versand bereinigt | ⚠️ Region prüfen | ⚠️ Nachweis ablegen | (USA, Grundlage prüfen) |
+| Microsoft Azure OpenAI | KI-Entwurfshilfe (Verarbeitung 10), Website-Chatbot | EU-Region | ✅ (wie OCR) | nein (DSE nennt SCC/DPF für Microsoft — angleichen) |
 | TeamViewer Germany GmbH | Verbindungsaufbau Bildschirmfreigabe — **nur** Verarbeitung 7 (Datenübernahme-Paket), nur Verbindungsdaten, Inhalte E2E | DE (Göppingen); Vermittlungsserver nicht auf EU festgelegt | ⚠️ mit Lizenzkauf (DPA Stand 02.02.2026, gilt mit Nutzung) | nur nach Art. 44 ff. (DPA Ziff. 2.13, 3.3) |
 
 > **Korrektur 14.08.2026:** In diesem Verzeichnis stand bis dahin „Resend (geplant) — Transaktions-E-Mails". **Resend wird nicht eingesetzt und ist nicht vorgesehen.** Der Versand läuft über `nodemailer` gegen den SMTP-Server des Mailhostings (`SMTP_HOST`/`SMTP_USER`, siehe `api/contact.js`); belegt in `ONPREM_MIGRATION_PLAYBOOK.md` und `ON_PREMISE_ANALYSE.md`. Ein Verzeichnis, das einen nicht existierenden Auftragsverarbeiter nennt und den tatsächlichen verschweigt, ist nach Art. 30 unvollständig — deshalb korrigiert.

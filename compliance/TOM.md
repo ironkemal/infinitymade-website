@@ -7,8 +7,9 @@ Anhang 2 zum Auftragsverarbeitungsvertrag (AVV) zwischen InfinityMade und den Au
 | | |
 |---|---|
 | Anbieter | InfinityMade |
-| Stand | 2026-11-24, Version 1.4 |
+| Stand | 2026-12-08, Version 1.5 (DSGVO-Gesamtaudit, `legal-reviews/2026-12-08-dsgvo-gesamt.md`) |
 | Geltungsbereich | Alle Verarbeitungen gemäß VVT.md |
+| SaaS / Box | Wo nichts anderes steht, gilt eine Maßnahme für beide Betriebsformen. **[SaaS]** = nur Cloud-Betrieb (Hetzner, Supabase, Vercel, Uptime-Monitoring). **[Box]** = nur „Praxura Lokal“; dort betreibt die Praxis die Box als Verantwortliche, Praxura ist im Dauerbetrieb nicht Auftragsverarbeiter (siehe `AVV-DATENUEBERNAHME.md`, Entwurf). |
 
 ---
 
@@ -20,7 +21,7 @@ Anhang 2 zum Auftragsverarbeitungsvertrag (AVV) zwischen InfinityMade und den Au
 - Keine eigenen Server, kein physischer Zutritt durch InfinityMade-Mitarbeiter
 
 ### 1.2 Zugangskontrolle (Systemzugang)
-- E-Mail/Passwort + Supabase Auth (Passwort-Hash mit bcrypt; Mindestlänge des Passworts wird bei Einrichtung und Änderung geprüft)
+- E-Mail/Passwort + Supabase Auth (Passwort-Hash mit bcrypt; Mindestlänge bei Einrichtung und Änderung geprüft: 12 Zeichen für Inhaber:innen, 8 für Mitarbeitende, `api-backend/lib/passwort-regel.js`; [Box] GoTrue erzwingt serverseitig mindestens 8)
 - **Zwei-Faktor-Authentifizierung:** nicht umgesetzt und rechtlich nicht vorgeschrieben (Entscheidung K-12, 02.10.2026). Ausgleich: Mindestlänge des Passworts (siehe oben) und Rate Limiting auf Login (siehe unten). In der On-Premise-Box gibt es keine Zwei-Faktor-Authentifizierung; die Absicherung des Rechners und der Zugänge liegt dort bei der Praxis als Verantwortliche (Art. 32 DSGVO). Für das SaaS wird vor den ersten realen Patientendaten neu bewertet (siehe DSFA R4).
 - SSH-Zugang zum VPS: nur Public-Key-Auth, root-Login deaktiviert, Port abweichend von 22, `fail2ban` aktiv
 - Service-Role-Keys nur serverseitig (Vercel/VPS Env Vars), niemals im Browser
@@ -82,7 +83,8 @@ Anhang 2 zum Auftragsverarbeitungsvertrag (AVV) zwischen InfinityMade und den Au
 - AI-Aufrufe protokolliert in `ai_audit_log` mit User-ID, Modell, Tokens, Kosten
 
 ### 1.4 Trennungskontrolle
-- Mandantentrennung über `owner_id`/`business_id` Foreign Keys + RLS Policies
+- Mandantentrennung **je Praxis** über `owner_id` + RLS Policies (auf Datenbankebene erzwungen)
+- Trennung mehrerer **Standorte** einer Praxis über `business_id` nur in der Anwendungsschicht, keine RLS-Zusicherung (siehe 1.3); vor dem Einsatz bei Praxen mit mehreren Standorten wird das neu bewertet (DSFA)
 - Separate Storage-Buckets pro Praxis möglich (Pro-Plan-Feature)
 - Logische, nicht physische Trennung — durch Row-Level-Security verifiziert
 
@@ -237,13 +239,20 @@ starten Anmeldung und Dashboard unverändert. Wiederholbare Anleitung:
   Vor dem 14.08.2026 hätte ein Ausfall von `esm.sh` das Dashboard vollständig
   blockiert — es wäre gar nicht erst geladen worden.
 - Status-Monitoring (Uptime Kuma) ab Go-Live
+- Die genannten Snapshots und das CDN gelten nur **[SaaS]**.
+- **[Box]** `onprem/backup.sh`: Sicherung von Datenbank und Dateiablage mit Rotation; jede Sicherung wird vor dem Schreiben auf das Ziel verschlüsselt (Schlüssel nur bei der Praxis). Vor jedem Update läuft eine Sicherung, ohne Sicherung kein Update. `onprem/restore.sh` prüft vor der Wiederherstellung die Schlüssel-Fingerabdrücke.
 
 ### 3.2 Wiederherstellbarkeit
-- Backup-Wiederherstellungs-Drill mindestens 1× pro Jahr dokumentiert
+- Backup-Wiederherstellungs-Drill mindestens 1× pro Jahr dokumentiert — **Stand 12/2026:** [Box] Ende-zu-Ende-Wiederherstellung auf einer echten Box am 12.09.2026 geprüft (onprem O-26); ein Drill-Protokoll mit Datum, Dauer und Ergebnis wird ab dem Pilot je Lauf abgelegt; [SaaS] noch kein Drill dokumentiert.
 - Recovery Time Objective (RTO): ≤ 24 h
 - Recovery Point Objective (RPO): ≤ 24 h (Daily Backup); ≤ 5 Min (PITR Pro-Plan)
 
-### 3.3 Belastbarkeit / DoS-Schutz
+### 3.3 Verschlüsselung
+- Transport: TLS für alle Verbindungen (Browser, API, Datenbank)
+- Patientenfelder zusätzlich feldverschlüsselt im Backend (`DATA_ENCRYPTION_KEY`); ohne diesen Schlüssel sind die Felder auch aus einer vollständigen Sicherung nicht lesbar
+- Ruhende Daten: **[SaaS]** Verschlüsselung der Speicher durch die Anbieter (Supabase, Hetzner); **[Box]** Plattenverschlüsselung (BitLocker/LUKS) liegt bei der Praxis, Praxura empfiehlt sie in der Installationsanleitung (`onprem/KURULUM.md`)
+
+### 3.4 Belastbarkeit / DoS-Schutz
 - Cloudflare/Vercel-CDN absorbiert Layer-7-Angriffe
 - Rate Limiting auf öffentlichen Endpunkten (60/min Slots, 20/min Booking, 5/10min Verify)
 
@@ -256,6 +265,11 @@ starten Anmeldung und Dashboard unverändert. Wiederholbare Anleitung:
 - TLS-Bewertung über `ssllabs.com` mindestens halbjährlich (Ziel: A+)
 - Dependency-Scan via GitHub Dependabot (wöchentlich)
 - Jährliche TOM-Aktualisierung
+- **Stand 12/2026 (ehrlich):** Die Punkte oben sind als Verfahren festgelegt, Nachweise einzelner Durchläufe sind bisher **nicht** abgelegt. Laufend nachweisbar sind: Pre-commit-Prüfungen (Secrets, Rechte von SECURITY-DEFINER-Funktionen, anon-Spaltenrechte, Tabellenregister), automatische Tests je Änderung, Sicherheitsregister mit Befunden und Status, DSGVO-Gesamtaudit vom 08.12.2026. Ab dem Pilot wird je Durchlauf ein kurzer Nachweis in `compliance/` abgelegt.
+
+### 4.1 Änderungs- und Patchmanagement
+- **[SaaS]** Änderungen gehen nach automatischen Tests per Push live (Frontend über Vercel, Backend als Container-Image, Austausch nach ca. 60 Sekunden); eine eigene Staging-Umgebung gibt es nicht. Schemaänderungen nur als nummerierte Migration mit Test in einer Wegwerf-Datenbank.
+- **[Box]** Updates automatisch nachts (`praxura-update.timer`, 02:00–04:00) aus den Kanälen `:beta`/`:stable`; vorher Sicherung, bei fehlender Sicherung kein Update; Migrationen laufen vor dem Start der Anwendung, eine fehlgeschlagene Migration verhindert den Start.
 
 ---
 
@@ -294,7 +308,7 @@ starten Anmeldung und Dashboard unverändert. Wiederholbare Anleitung:
 
 - Erkennung über Sentry + Server-Log-Anomalien (ab Go-Live)
 - Eskalationsweg: Erkennung → interne Bewertung (< 4 h) → Risikoeinstufung → bei Risiko für Betroffene: Meldung an Aufsichtsbehörde **innerhalb 72 h** + Information der Auftraggeber
-- Vorlagen siehe `compliance/DATAPANNE_RUNBOOK.md` ⏳ (vor Go-Live)
+- Vorlagen und Ablauf siehe `compliance/DATENPANNEN_RUNBOOK.md`
 
 ---
 

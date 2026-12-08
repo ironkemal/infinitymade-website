@@ -160,10 +160,14 @@ Folgende Unterauftragsverarbeiter sind zum Zeitpunkt des Vertragsschlusses im Ei
 |---|---|---|---|---|
 | **Supabase Inc.** | Datenbank (PostgreSQL), Authentifizierung, Dateispeicher | EU (Frankfurt, AWS eu-central-1) | nein | — |
 | **Hetzner Online GmbH** | VPS-Hosting für Backend-API und n8n-Workflows | DE (Falkenstein) — ISO 27001 | nein | — |
-| **Microsoft Azure (OpenAI)** | KI-gestützte OCR/Strukturierung von Verordnungen | EU (Sweden Central) — Verarbeitung bei Microsoft Azure in Schweden (EU) | nein | — |
+| **Microsoft Azure (OpenAI)** | KI-gestützte OCR/Strukturierung von Verordnungen (derzeit abgeschaltet), KI-Entwurfshilfe für Antworten (Namen vor dem Aufruf maskiert) | EU (Sweden Central) — Verarbeitung bei Microsoft Azure in Schweden (EU) | nein | — |
 | **Stripe Payments Europe Ltd.** | Zahlungsabwicklung (Abrechnungsdaten des Auftraggebers, keine Patientendaten) | EU (Irland) | (USA, Sub-Prozessoren) | EU-SCC + DPF |
-| **Vercel Inc.** | Frontend-Hosting (statische Dateien, keine Patientendaten) | EU-Edge + USA | (USA) | DPF-zertifiziert |
-| **Google LLC** | OAuth-Authentifizierung + Google Calendar (nur bei opt-in durch Auftraggeber) | USA | ja | Google Workspace DPA + EU-SCC |
+| **Vercel Inc.** | Frontend-Hosting (statische Dateien; API-Aufrufe mit Patientendaten gehen direkt an Backend und Datenbank, nicht über Vercel — vor Unterzeichnung je Funktion prüfen) | EU-Edge + USA | (USA) | DPF-zertifiziert |
+| **Google** (⚠️ Vertragspartner angleichen: Datenschutzerklärung nennt Google Ireland Ltd.) | Nur bei opt-in durch den Auftraggeber: OAuth-Anmeldung, Google Calendar (Online-Termine ohne Patientenname/Kontakt/Leistung, Audit B-03), Gmail-Versand an Patient*innen über das Konto des Auftraggebers | EU/USA | ja | Google Workspace DPA + EU-SCC / DPF |
+| **Mailhosting `praxura.de`** (GoDaddy) | System- und Terminmails | ⚠️ offen | ⚠️ zu prüfen | ⚠️ offen (Audit B-04) |
+| **Functional Software Inc. (Sentry)** | Fehlerüberwachung in App und Buchungsseite; Daten vor dem Versand bereinigt | ⚠️ prüfen | ⚠️ prüfen | ⚠️ Nachweis ablegen (Audit B-04) |
+
+> **Stand 08.12.2026 (DSGVO-Gesamtaudit B-04/B-05):** Liste gegen den Code abgeglichen. Einträge mit ⚠️ sind vor Unterzeichnung zu klären. Support-Tickets und Plan-Anfragen verarbeitet der Auftragnehmer als Verantwortlicher in einem eigenen Projekt (VVT Verarbeitung 14); sie enthalten keine Patientendaten und gehören nicht in diese Liste. Dieser Vertrag gilt für den Cloud-Betrieb (SaaS); für die Box siehe `AVV-DATENUEBERNAHME.md` (Entwurf) und Audit B-06.
 
 Der Auftragnehmer schließt mit jedem Unterauftragsverarbeiter einen Vertrag ab, der diesem die gleichen datenschutzrechtlichen Pflichten auferlegt wie dieser Vertrag dem Auftragnehmer (Art. 28 Abs. 4 DSGVO). Bestehende Vereinbarungen mit Unterauftragsverarbeitern liegen zur Einsicht bereit.
 

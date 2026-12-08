@@ -67,3 +67,23 @@ Diese Prüfung ist zu wiederholen, wenn:
 ---
 
 *Gezeichnet: Yavuz Kemal Demir, InfinityMade, Siegburg — 2026-06-11*
+
+---
+
+## Nachtrag 2026-12-08 — Neuprüfung angestoßen (DSGVO-Gesamtaudit)
+
+Quelle: `compliance/legal-reviews/2026-12-08-dsgvo-gesamt.md` (B-10). Die Prüfung vom 11.06.2026 ist in drei
+Punkten überholt; das Ergebnis oben gilt nur noch unter Vorbehalt.
+
+1. **§ 38 Abs. 1 S. 2 BDSG:** Unterliegt eine Verarbeitung einer Pflicht-DSFA nach Art. 35 DSGVO, ist ein DSB
+   **unabhängig von der Zahl der beschäftigten Personen** zu benennen. Praxura führt eine DSFA (`DSFA.md`, v1.3).
+   Offen ist, ob sie verpflichtend ist (Art. 35 Abs. 1/3, Liste der Aufsichtsbehörde) oder freiwillig geführt
+   wird. → Rechtliche Klärung vor dem ersten zahlenden Kunden (Anwaltsfrage, Ops #387).
+2. **Kriterium 2 (Überwachung):** Seit Juni kamen Anwesenheitserfassung mit Standortabgleich und Fahrtenbuch
+   hinzu (Beschäftigtendaten, im Auftrag der Praxis). Eine systematische Überwachung als Kerntätigkeit von
+   Praxura liegt weiterhin nicht vor; die Bewertung ist mit dieser Begründung neu zu dokumentieren.
+3. **Kriterium 3 (Umfang):** „unter 10 aktive Kunden“ beschreibt den Beta-Stand. Verkauft wird die Box, in deren
+   Dauerbetrieb Praxura weder Verantwortlicher noch Auftragsverarbeiter ist (`AVV-DATENUEBERNAHME.md`, Entwurf);
+   im SaaS bleibt die Rolle Auftragsverarbeiter. Schwelle bei Wachstum erneut prüfen.
+
+**Status:** Neuprüfung offen, Verantwortlich: Inhaber. Bis dahin keine Aussage „kein DSB erforderlich“ nach außen.

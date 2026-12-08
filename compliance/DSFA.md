@@ -7,7 +7,7 @@ Eine DSFA ist erforderlich, weil InfinityMade besondere Kategorien personenbezog
 | | |
 |---|---|
 | Verantwortlicher | InfinityMade |
-| Stand | 2026-10-05, Version 1.2 |
+| Stand | 2026-12-08, Version 1.3 (Addendum R18–R22 nach DSGVO-Gesamtaudit, `legal-reviews/2026-12-08-dsgvo-gesamt.md`) |
 | Bezug | VVT.md Verarbeitung 2 + 3 + 5 |
 
 ---
@@ -63,6 +63,11 @@ Eine SaaS-Plattform für Praxen (Physiotherapie, Heilmittelerbringer) zur:
 | R15 | Ausfall eines fremden CDN macht die Anwendung startunfähig (Verfügbarkeit) | 3 | 3 | 9 | **mitigiert (14.08.2026)** |
 | R16 | Angestellte lesen Verordnungen und Behandlungsdokumentation aller Patient*innen ihrer Praxis, nicht nur der selbst behandelten | 2 | 3 | 6 | **bewertet und akzeptiert (03.09.2026)** — siehe unten |
 | R17 | Direktzugriffe des Dashboards auf die Datenbank erscheinen in keinem Zugriffsprotokoll | 2 | 3 | 6 | **offen** — Umfang in TOM.md §1.3 richtiggestellt, lückenlose Protokollierung erfasst |
+| R18 | Behandlungsdokumentation (Patientennotiz, Fußbefund) lässt sich überschreiben oder endgültig löschen, auch über das Löschen der Patientenakte — Verstoß gegen § 630f BGB, Beweisverlust (§ 630h Abs. 3 BGB) | 3 | 4 | 12 | **offen → Audit B-01/B-02, Migration 0165 (Historie der Notiz, Löschsperre für Client-Rollen)** |
+| R19 | KI-Entwurfshilfe: Patientenbezug gelangt zum KI-Dienst oder ein fehlerhafter Entwurf wird ungeprüft versendet | 2 | 3 | 6 | teilweise mitigiert (Namensmaskierung im Gateway, EU-Region, Kennzeichnung „KI-Entwurf — bitte vor Versand prüfen“ fest am Text, Versand nur durch die Praxis) |
+| R20 | E-Mail mit Gesundheitsbezug an falsche Adresse oder über Mailhosting im Drittland | 3 | 3 | 9 | teilweise mitigiert (Einwilligung für Erinnerungen, Versand über das Postfach der Praxis, Versandprotokoll 30 Tage); **offen:** AVV/Drittland des Praxura-Mailhostings |
+| R21 | Standortabgleich beim Check-in und Fahrtenbuch werden als Verhaltenskontrolle der Mitarbeitenden empfunden oder genutzt | 2 | 3 | 6 | teilweise mitigiert (Standortabgleich nur beim Check-in; Transparenztext legal-de 30.09.2026; § 87 Abs. 1 Nr. 6 BetrVG Hinweis); **offen:** Umfang der Ortung im Fahrtenbuch dokumentieren |
+| R22 | Online-Termin mit Google Meet überträgt Patientenbezug an Google (Drittland) | 2 | 4 | 8 | **mitigiert lokal (Audit B-03):** Titel/Beschreibung ohne Name, Kontakt, Leistung; offen: Entscheidung, Meet nicht für GKV-Videotherapie anzubieten |
 
 Score-Skala: 1-4 niedrig · 5-9 mittel · 10-14 hoch · 15-25 sehr hoch.
 
@@ -76,6 +81,7 @@ Normalfall, und der Physio-Verordnungstopf (`prescriptions`) arbeitet seit jeher
 Gegenrechnung: die vorherige Sperre führte dazu, dass die behandelnde Person ihre eigene
 Behandlung **nicht** dokumentieren konnte — mit Blick auf § 630f Abs. 2 BGB (Zeitnähe)
 und § 630h Abs. 3 BGB (Beweislast) war das das größere Risiko.
+**Stand 08.12.2026:** Seit Ops Standorte je Praxis freigeben kann (`praxis_ueberschreibung`, Phase A), ist der Auslöser „mehrere Standorte“ technisch erreichbar. Bis zur Neubewertung gilt: kein Verkauf an Praxen mit mehreren Standorten ohne RLS-Lösung (Audit B-16).
 **Neubewertung ausgelöst durch:** ersten Kunden mit mehreren Standorten (die
 Standorttrennung ist keine RLS-Zusicherung, siehe TOM.md §1.3), oder wenn die Rolle
 `employee` auch an nicht-klinisches Personal (Empfang) vergeben wird.
