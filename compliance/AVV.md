@@ -160,10 +160,10 @@ Folgende Unterauftragsverarbeiter sind zum Zeitpunkt des Vertragsschlusses im Ei
 |---|---|---|---|---|
 | **Supabase Inc.** | Datenbank (PostgreSQL), Authentifizierung, Dateispeicher | EU (Frankfurt, AWS eu-central-1) | nein | — |
 | **Hetzner Online GmbH** | VPS-Hosting für Backend-API und n8n-Workflows | DE (Falkenstein) — ISO 27001 | nein | — |
-| **Microsoft Azure (OpenAI)** | KI-gestützte OCR/Strukturierung von Verordnungen (derzeit abgeschaltet), KI-Entwurfshilfe für Antworten (Namen vor dem Aufruf maskiert) | EU (Sweden Central) — Verarbeitung bei Microsoft Azure in Schweden (EU) | nein | — |
+| **Microsoft Azure (OpenAI)** | KI-gestützte OCR/Strukturierung von Verordnungen (derzeit abgeschaltet), KI-Entwurfshilfe für Antworten (Namen vor dem Aufruf maskiert) | EU (Sweden Central) — Verarbeitung bei Microsoft Azure in Schweden (EU) | planmäßig nein; Zugriff der US-Mutter im Einzelfall | DPF + EU-SCC (Microsoft-Datenschutznachtrag) |
 | **Stripe Payments Europe Ltd.** | Zahlungsabwicklung (Abrechnungsdaten des Auftraggebers, keine Patientendaten) | EU (Irland) | (USA, Sub-Prozessoren) | EU-SCC + DPF |
 | **Vercel Inc.** | Frontend-Hosting (statische Dateien; API-Aufrufe mit Patientendaten gehen direkt an Backend und Datenbank, nicht über Vercel — vor Unterzeichnung je Funktion prüfen) | EU-Edge + USA | (USA) | DPF-zertifiziert |
-| **Google** (⚠️ Vertragspartner angleichen: Datenschutzerklärung nennt Google Ireland Ltd.) | Nur bei opt-in durch den Auftraggeber: OAuth-Anmeldung, Google Calendar (Online-Termine ohne Patientenname/Kontakt/Leistung, Audit B-03), Gmail-Versand an Patient*innen über das Konto des Auftraggebers | EU/USA | ja | Google Workspace DPA + EU-SCC / DPF |
+| **Google** (Google Ireland Ltd. für Nutzer*innen im EWR; Übermittlung an Google LLC, USA, möglich) | Nur bei opt-in durch den Auftraggeber: OAuth-Anmeldung, Google Calendar (Online-Termine ohne Patientenname/Kontakt/Leistung, Audit B-03), Gmail-Versand an Patient*innen über das Konto des Auftraggebers | EU/USA | ja | Google Workspace DPA + EU-SCC / DPF |
 | **Mailhosting `praxura.de`** (GoDaddy) | System- und Terminmails | ⚠️ offen | ⚠️ zu prüfen | ⚠️ offen (Audit B-04) |
 | **Functional Software Inc. (Sentry)** | Fehlerüberwachung in App und Buchungsseite; Daten vor dem Versand bereinigt | ⚠️ prüfen | ⚠️ prüfen | ⚠️ Nachweis ablegen (Audit B-04) |
 

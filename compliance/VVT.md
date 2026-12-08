@@ -217,7 +217,7 @@ Yavuz Kemal Demir – InfinityMade tritt **doppelt** in Erscheinung:
 | Rolle Praxura | **Verantwortlicher** (Kommunikation mit Geschäftskunden) |
 | Betroffene | Praxisinhaber*innen und Mitarbeitende, die ein Ticket anlegen |
 | Daten | Name/E-Mail des Kontos, Praxis-ID, Betreff, Text, technische Angaben (App-Version, Ansicht, Browser). **Keine Patientendaten** — Hinweis im Dialog und in `api-backend/routes/support.js`; eine technische Sperre gegen Patientendaten im Freitext gibt es nicht (offen, Audit B-06) |
-| Rechtsgrundlage | Art. 6 Abs. 1 lit. b DSGVO |
+| Rechtsgrundlage | Art. 6 Abs. 1 lit. b DSGVO (Praxis als Vertragspartei); für Anfragen von Mitarbeitenden der Praxis Art. 6 Abs. 1 lit. f DSGVO (legal-de 08.12.2026) |
 | Weg | SaaS: Backend schreibt in ein separates Supabase-Projekt (Ops); Box: signiertes Relay an Praxura, ohne Verbindung Mail-Rückfall |
 | Empfänger | Praxura-Team (Rollen founder/tech/support/sales im Ops-Cockpit) |
 | Löschung | ⚠️ Frist noch festzulegen (Audit B-09); Auskunft und Löschung nach Art. 15/17 schließen Tickets ein (manuell, siehe `DATENPANNEN_RUNBOOK.md`) |
@@ -235,7 +235,7 @@ Yavuz Kemal Demir – InfinityMade tritt **doppelt** in Erscheinung:
 | Google LLC | OAuth + Calendar (nur opt-in) | DPF-zertifiziert | (Google Workspace DPA) | (USA via DPF) |
 | Supabase Inc. (zweites Projekt „Ops“) | Support-Tickets, Plan-Anfragen (Verarbeitung 14, Praxura als Verantwortlicher) | ⚠️ Region prüfen | ✅ (gleicher Anbietervertrag) | ⚠️ prüfen |
 | Functional Software Inc. (Sentry) | Fehlerüberwachung App und Buchungsseite, Daten vor dem Versand bereinigt | ⚠️ Region prüfen | ⚠️ Nachweis ablegen | (USA, Grundlage prüfen) |
-| Microsoft Azure OpenAI | KI-Entwurfshilfe (Verarbeitung 10), Website-Chatbot | EU-Region | ✅ (wie OCR) | nein (DSE nennt SCC/DPF für Microsoft — angleichen) |
+| Microsoft Azure OpenAI | KI-Entwurfshilfe (Verarbeitung 10), Website-Chatbot | EU-Region | ✅ (wie OCR) | planmäßig nein; Zugriff der US-Mutter über DPF/SCC (DSE 12/2026) |
 | TeamViewer Germany GmbH | Verbindungsaufbau Bildschirmfreigabe — **nur** Verarbeitung 7 (Datenübernahme-Paket), nur Verbindungsdaten, Inhalte E2E | DE (Göppingen); Vermittlungsserver nicht auf EU festgelegt | ⚠️ mit Lizenzkauf (DPA Stand 02.02.2026, gilt mit Nutzung) | nur nach Art. 44 ff. (DPA Ziff. 2.13, 3.3) |
 
 > **Korrektur 14.08.2026:** In diesem Verzeichnis stand bis dahin „Resend (geplant) — Transaktions-E-Mails". **Resend wird nicht eingesetzt und ist nicht vorgesehen.** Der Versand läuft über `nodemailer` gegen den SMTP-Server des Mailhostings (`SMTP_HOST`/`SMTP_USER`, siehe `api/contact.js`); belegt in `ONPREM_MIGRATION_PLAYBOOK.md` und `ON_PREMISE_ANALYSE.md`. Ein Verzeichnis, das einen nicht existierenden Auftragsverarbeiter nennt und den tatsächlichen verschweigt, ist nach Art. 30 unvollständig — deshalb korrigiert.
