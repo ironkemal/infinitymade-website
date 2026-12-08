@@ -66,9 +66,10 @@
  * einfügen" kann der Client nicht atomar, ein abgebrochener INSERT ließe den
  * Eintrag ohne gültige Version zurück.
  *
- * Gelöscht wird nur ein Eintrag als GANZES (alle seine Versionen). Eine
- * einzelne Version herauszunehmen wäre das Verwischen einer Korrektur; die
- * letzte zu löschen machte still eine ältere wieder gültig.
+ * Gelöscht wird nichts (DSGVO-Audit B-02, Migration 0165): Ein Fußbefund ist
+ * Behandlungsdokumentation (§ 630f BGB, 10 Jahre). Die Datenbank sperrt DELETE
+ * und jedes UPDATE außer dem Abwählen der Vorversion. Korrektur = neue Version;
+ * ein Storno mit Grund folgt (Phase F).
  *
  * Datenlage
  * ─────────
@@ -1013,9 +1014,6 @@ function eintragHtml(e) {
         </div>
         <button type="button" class="btn-sm fbp-btn-open" data-id="${escapeHtml(e.kopf.id)}"
                 title="Befund ansehen" style="padding:3px 7px;">👁</button>
-        <button type="button" class="btn-sm btn-danger fbp-btn-del" data-eintrag="${escapeHtml(e.eintragId)}"
-                title="${mehrere ? `Befund mit allen ${e.versionen.length} Versionen löschen` : 'Löschen'}"
-                style="padding:3px 7px;">✕</button>
       </div>
       ${mehrere ? `
         <button type="button" class="fbp-btn-versionen" data-eintrag="${escapeHtml(e.eintragId)}"
@@ -1092,49 +1090,6 @@ function renderBefundListe() {
       const key = btn.dataset.eintrag;
       if (offeneVersionen.has(key)) offeneVersionen.delete(key);
       else offeneVersionen.add(key);
-      renderBefundListe();
-    });
-  });
-
-  container.querySelectorAll('.fbp-btn-del').forEach(btn => {
-    btn.addEventListener('click', async () => {
-      const eintragId = btn.dataset.eintrag;
-      const zeilen = befundeDesPatienten.filter(r => (r.eintrag_id || r.id) === eintragId);
-      if (!zeilen.length) return;
-
-      // Gelöscht wird der Eintrag als Ganzes. Eine einzelne Version zu
-      // entfernen hiesse, eine Korrektur unkenntlich zu machen; die letzte zu
-      // entfernen machte still eine ältere Fassung wieder gültig.
-      const ok = await ctx.showConfirmModal({
-        title: 'Fußbefund löschen',
-        message: zeilen.length > 1
-          ? `Dieser Befund hat ${zeilen.length} Versionen. Es werden alle ${zeilen.length} gelöscht — der Verlauf ist danach nicht wiederherstellbar.`
-          : 'Möchten Sie diesen Fußbefund wirklich löschen?',
-        confirmText: 'Löschen',
-        cancelText: 'Abbrechen',
-        variant: 'danger',
-      });
-      if (!ok) return;
-
-      const { error } = await ctx.supabase
-        .from('pat_fussbefund').delete().eq('eintrag_id', eintragId);
-      if (error) { ctx.showToast('Fehler beim Löschen: ' + error.message, 'error'); return; }
-
-      ctx.showToast(zeilen.length > 1 ? `${zeilen.length} Versionen gelöscht ✓` : 'Befund gelöscht ✓');
-      offeneVersionen.delete(eintragId);
-      if (zeilen.some(z => z.id === currentId)) {
-        currentId = null;
-        currentEintragId = null;
-        leereBefundFelder();
-      }
-
-      const leadNow = el('fbpPatient')?.value;
-      if (leadNow) {
-        await ladePatientenkontext(leadNow);
-        renderTerminAuswahl();
-        const sel = el('fbpTermin');
-        if (sel) syncDatumsfeld();
-      }
       renderBefundListe();
     });
   });

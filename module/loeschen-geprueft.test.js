@@ -55,6 +55,10 @@ test('loeschFehlerText: Codes', () => {
   assert.match(loeschFehlerText(null), /fehlgeschlagen/);
   assert.match(loeschFehlerText({ code: '42501', message: 'STANDORT_ARCHIVIEREN' }), /Standort wird bereits genutzt/);
   assert.match(loeschFehlerText({ code: '42501', message: 'STANDORT_HAT_DATEN' }), /Daten bleiben erhalten/);
+  // 0165 (DSGVO-Audit B-01/B-02): Behandlungsdokumentation und Patient mit Dokumentation
+  assert.match(loeschFehlerText({ code: '42501', message: 'PATIENT_HAT_DOKUMENTATION' }), /aufbewahrt/);
+  assert.match(loeschFehlerText({ code: '42501', message: 'DOKUMENTATION_UNLOESCHBAR' }), /630f/);
+  assert.match(loeschFehlerText({ code: '42501', message: 'DOKUMENTATION_UNVERAENDERBAR' }), /neue Fassung/);
   assert.match(loeschFehlerText({ code: 'P0001', message: 'Eingereichte Verordnung ist festgeschrieben (GoBD, §302 SGB V). Offen bleiben …' }), /festgeschrieben/);
   assert.equal(loeschFehlerText({ code: '23503', message: 'fk' }, { verwendet: 'Arzt ist noch Patienten zugeordnet.' }), 'Arzt ist noch Patienten zugeordnet.');
 });

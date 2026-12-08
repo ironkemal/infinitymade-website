@@ -23,7 +23,8 @@ export const NICHT_GELOESCHT = 'Nicht gelöscht – keine Berechtigung oder bere
  * Live geprüft 07.12.2026 (db-ustasi): 23503 aus Fremdschlüsseln (z. B.
  * `leads.arzt_id`), `PHYSIO_…` vom Mandanten-Wächter, `STANDORT_ARCHIVIEREN`
  * (42501, Migration 0153), `STANDORT_HAT_DATEN` (42501, Migration 0164: Standort mit
- * Termin-/Patienten-/Rechnungsdaten, auch auf der Box) und die GoBD-Festschreibung eingereichter
+ * Termin-/Patienten-/Rechnungsdaten, auch auf der Box), `PATIENT_HAT_DOKUMENTATION` und
+ * `DOKUMENTATION_UNLOESCHBAR`/`_UNVERAENDERBAR` (42501, Migration 0165, § 630f BGB) und die GoBD-Festschreibung eingereichter
  * Verordnungen (über SET NULL beim Löschen eines Arztes oder einer Befreiung).
  * @param {{ code?: string, message?: string } | null | undefined} error
  * @param {{ verwendet?: string }} [texte]  eigener Satz für „noch verwendet“
@@ -32,6 +33,9 @@ export function loeschFehlerText(error, texte = {}) {
   const code = String(error?.code || '');
   const msg = String(error?.message || '');
   if (msg === 'STANDORT_HAT_DATEN') return 'Dieser Standort hat Termine, Patienten-, Verordnungs- oder Rechnungsdaten und kann nicht gelöscht werden. Die Daten bleiben erhalten.';
+  if (msg === 'PATIENT_HAT_DOKUMENTATION') return 'Zu diesem Patienten gibt es Behandlungsdokumentation oder Belege (z. B. Notizen, Fußbefund, Verordnung). Diese müssen aufbewahrt werden, deshalb kann der Patient nicht gelöscht werden.';
+  if (msg === 'DOKUMENTATION_UNLOESCHBAR') return 'Behandlungsdokumentation muss aufbewahrt werden und kann nicht gelöscht werden (§ 630f BGB). Bitte stattdessen korrigieren — der Verlauf bleibt erhalten.';
+  if (msg === 'DOKUMENTATION_UNVERAENDERBAR') return 'Behandlungsdokumentation kann nicht nachträglich verändert werden. Bitte die Korrektur als neue Fassung speichern.';
   if (msg === 'STANDORT_ARCHIVIEREN') return 'Dieser Standort wird bereits genutzt und kann nicht gelöscht werden.';
   if (msg.includes('festgeschrieben')) return 'Nicht möglich: Eine zugehörige Verordnung ist bereits eingereicht und festgeschrieben.';
   if (code === '23503' && !msg.startsWith('PHYSIO_')) return texte.verwendet || 'Eintrag wird noch verwendet und kann deshalb nicht gelöscht werden.';
