@@ -5,7 +5,7 @@ Die Liste der Dienste selbst steht in `AVV.md` §6 (gegen den Code abgeglichen).
 Vertrag mit dem jeweiligen Anbieter **nachweisbar abgelegt** ist. Verträge selbst liegen im privaten Drive,
 nicht im Repo.
 
-Spalte „abgelegt“: ✅ = Dokument (PDF/Bestätigung mit Datum) liegt vor · ⚠️ = nicht geprüft · ❌ = fehlt.
+Spalte „abgelegt“: ✅ = Dokument (PDF/Bestätigung mit Datum) liegt vor · ⚠️ = nicht geprüft · ❌ = fehlt (nach Prüfung).
 Nichts wird auf ✅ gesetzt, ohne dass jemand das Dokument gesehen hat.
 
 | Anbieter | Rolle | Patientendaten? | AVV/DPA abgelegt | Drittlandgrundlage belegt | Geprüft am / von |
@@ -16,7 +16,7 @@ Nichts wird auf ✅ gesetzt, ohne dass jemand das Dokument gesehen hat.
 | Stripe | Zahlungen | nein | ⚠️ | ⚠️ SCC/DPF | — |
 | Vercel | Frontend-Hosting | nein (je Funktion prüfen) | ⚠️ | ⚠️ DPF | — |
 | Google (opt-in) | Kalender, Gmail, Anmeldung | ja, wenn Praxis verbindet | ⚠️ | ⚠️ DPF | — |
-| GoDaddy (Mailhosting) | System- und Terminmails | ja (Terminmails) | ❌ laut Audit B-04 | ⚠️ DPF | — |
+| GoDaddy (Mailhosting) | System- und Terminmails | ja (Terminmails) | ⚠️ (Audit B-04) | ⚠️ DPF | — |
 | Sentry | Fehlerüberwachung | nein (bereinigt) | ⚠️ | ⚠️ DPF | — |
 
 ## Nächster Schritt (Melih, ohne Kosten)
