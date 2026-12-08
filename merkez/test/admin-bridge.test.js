@@ -618,3 +618,43 @@ test('9. Fail-closed bei fehlerhaftem MERKEZ_ADMIN_ALLOWED_IPS und 401 bei hostE
     db.close();
   }
 });
+
+test('10. POST /boxes/:name/lizenz: setzen, Nummer steigt, validieren, /status zeigt Lizenz, Adminlog', async () => {
+  const keys = genAdminKeys();
+  const s = await starte({
+    jetzt: 1_800_000_000_000,
+    config: { env: { MERKEZ_ADMIN_PUBKEY: keys.pubBase64url } },
+  });
+  const kimlik = { boxId: keys.boxId, privateKey: keys.privateKey };
+  const rufe = (pfad, body) => adminCall(s.basis, pfad, { method: 'POST', body, kimlik, jetzt: s.uhr.ms });
+  try {
+    seedBox(s.db, 'stern-berg-7');
+    const r1 = await rufe('/internal/admin/boxes/stern-berg-7/lizenz', { paket: 'praxis', gueltig_bis: '2027-12-31' });
+    assert.equal(r1.status, 200);
+    assert.equal(r1.json.lizenz.paket, 'praxis');
+    assert.equal(r1.json.lizenz.max_behandler, 5);
+    assert.equal(r1.json.lizenz.lizenz_nr, 1);
+
+    const r2 = await rufe('/internal/admin/boxes/stern-berg-7/lizenz', { max_behandler: 4, stand: 'mahnung' });
+    assert.equal(r2.status, 200);
+    assert.equal(r2.json.lizenz.max_behandler, 4);
+    assert.equal(r2.json.lizenz.stand, 'mahnung');
+    assert.equal(r2.json.lizenz.lizenz_nr, 2);
+
+    assert.equal((await rufe('/internal/admin/boxes/stern-berg-7/lizenz', { paket: 'gold' })).status, 400);
+    assert.equal((await rufe('/internal/admin/boxes/stern-berg-7/lizenz', { gueltig_bis: '31.12.2027' })).status, 400);
+    assert.equal((await rufe('/internal/admin/boxes/stern-berg-7/lizenz', { lizenz_nr: 99 })).status, 400);
+    assert.equal((await rufe('/internal/admin/boxes/stern-berg-7/lizenz', {})).status, 400);
+    assert.equal((await rufe('/internal/admin/boxes/licht-tal-99/lizenz', { paket: 'solo', gueltig_bis: '2027-01-01' })).status, 404);
+
+    const st = await adminCall(s.basis, '/internal/admin/status', { kimlik, jetzt: s.uhr.ms });
+    assert.equal(st.status, 200);
+    assert.equal(st.json.boxes[0].lizenz.lizenz_nr, 2);
+
+    const log = s.db.adminLogLesen().filter((l) => l.aktion === 'lizenz-setzen');
+    assert.equal(log.length, 2);
+    assert.equal(log[0].akteur, 'cockpit:founder@example.test');
+  } finally {
+    await s.stop();
+  }
+});

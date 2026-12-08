@@ -15,16 +15,26 @@
 //   node admin.js ki-abgleich <JJJJ-MM-TT> <azure_tokens> [--abschalten] [--toleranz-prozent=N] [--toleranz-tokens=N]
 //                                          Azure-Tagessumme (UTC-Tag) ↔ Box-Berichte (O-169 Bed. 7). Exit 0 = im Rahmen,
 //                                          2 = über der Toleranz; mit --abschalten dann ki-global aus
+//   node admin.js lizenz-setzen <name> [--paket=solo|praxis|team] [--behandler=N] [--standorte=N]
+//                                [--bis=JJJJ-MM-TT] [--stand=aktiv|mahnung|beendet]
+//                                          Lizenz setzen/ändern (O-33); lizenz_nr steigt. Erstes Setzen: --paket und --bis Pflicht.
+//                                          Ohne --behandler gilt bei Paketwechsel der Paketstandard (lib/pakete.js).
+//   node admin.js lizenz-stand [name]      Lizenz je Box anzeigen
+//   node admin.js lizenz-schluessel-neu <pfad>
+//                                          Ed25519-Lizenzschlüssel erzeugen: privat → <pfad> (0600, nie überschreiben),
+//                                          öffentlich als kid=base64url(SPKI-DER) auf die Konsole (für lizenz-schluessel.js der Box)
 //
 // Klartext-Codes erscheinen EINMAL auf der Konsole; gespeichert wird nur der SHA-256.
 // Jede Aktion landet im nur anhängbaren adminlog (ohne Codes).
 import os from 'node:os';
+import fs from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { generateSetupCode, formatSetupCode, hashCode, FORMAT_KUTU } from '../api-backend/routes/mitarbeiter-zugang-code.js';
 import { oeffneDb } from './db.js';
 import { erstelleCloudflare } from './cloudflare.js';
 import { monatsSchluessel } from './ki-jeton.js';
 import { abgleichen, berichtTokens, utcTag, STANDARD_TOLERANZ } from './ki-abgleich.js';
+import { lizenzEingabePruefen, lizenzSicht, tagesEndeBerlin, schluesselErzeugen } from './lizenz.js';
 
 const TAG = 86400;
 const STANDARD_STILL_TAGE = 14;
@@ -255,8 +265,55 @@ export async function adminBefehl({ db, cloudflare, boxDomain, jetzt = Date.now,
       } else zeilen.push('Im Rahmen.');
       return { text: zeilen.join('\n'), exitCode: erg.ueberschritten ? 2 : 0 };
     }
+    case 'lizenz-setzen': {
+      const box = name && db.boxNachName(name);
+      if (!box) throw new Error('Unbekannte Box: ' + (name || ''));
+      const eingabe = {};
+      for (const o of argv.slice(2)) {
+        const m = /^--(paket|behandler|standorte|bis|stand)=(.+)$/.exec(o);
+        if (!m) throw new Error('Unbekannte Option: ' + o);
+        const [, k, v] = m;
+        if (k === 'paket') eingabe.paket = v;
+        else if (k === 'stand') eingabe.stand = v;
+        else if (k === 'bis') eingabe.gueltig_bis = tagesEndeBerlin(v);
+        else {
+          if (!/^\d{1,4}$/.test(v)) throw new Error(`--${k} muss eine ganze Zahl sein`);
+          eingabe[k === 'behandler' ? 'max_behandler' : 'max_standorte'] = parseInt(v, 10);
+        }
+      }
+      if (!Object.keys(eingabe).length) throw new Error('Nichts zu ändern (--paket, --behandler, --standorte, --bis, --stand)');
+      const l = lizenzEingabePruefen(box, eingabe);
+      const vorher = lizenzSicht(box);
+      let nr;
+      db.tx(() => {
+        nr = db.boxLizenzSetzen(name, l);
+        db.adminLog(akteur, 'lizenz-setzen', name, { vorher, nachher: { ...l, lizenz_nr: nr } }, t);
+      });
+      const bis = new Date(l.gueltig_bis * 1000).toISOString().slice(0, 10);
+      return { text: `Lizenz ${name}: ${l.paket}, ${l.max_behandler} Behandler:innen, ${l.max_standorte} Standort(e), bis ${bis}, Stand ${l.stand}, Nr. ${nr}.\nDie Box übernimmt sie beim nächsten Abruf (nachts oder „Lizenz aktualisieren“).` };
+    }
+    case 'lizenz-stand': {
+      const boxen = name ? [db.boxNachName(name)] : db.boxenListe();
+      if (name && !boxen[0]) throw new Error('Unbekannte Box: ' + name);
+      const zeilen = ['name\tpaket\tbehandler\tstandorte\tgueltig_bis\tstand\tnr\tabgerufen'];
+      for (const b of boxen) {
+        const l = lizenzSicht(b);
+        if (!l) { zeilen.push(`${b.name}\t-\t-\t-\t-\tkeine Lizenz\t-\t-`); continue; }
+        const tag = (s) => (s ? new Date(s * 1000).toISOString().slice(0, 10) : 'nie');
+        zeilen.push(`${b.name}\t${l.paket}\t${l.max_behandler}\t${l.max_standorte}\t${tag(l.gueltig_bis)}\t${l.stand}\t${l.lizenz_nr}\t${tag(l.abgerufen_am)}`);
+      }
+      return { text: zeilen.join('\n') };
+    }
+    case 'lizenz-schluessel-neu': {
+      if (!name) throw new Error('Pfad fehlt (z. B. /etc/praxura-merkez/lizenz-ed25519.pem)');
+      const k = schluesselErzeugen();
+      // 'wx': nie einen vorhandenen Schlüssel überschreiben — ein verlorener Schlüssel macht jede ausgelieferte Box blind.
+      fs.writeFileSync(name, k.privatePem, { mode: 0o600, flag: 'wx' });
+      db.adminLog(akteur, 'lizenz-schluessel-neu', null, { kid: k.kid }, t);
+      return { text: `Privater Lizenzschlüssel: ${name} (0600). Verschlüsselte Offline-Kopie anlegen!\nÖffentlicher Teil für lizenz-schluessel.js (an Melih):\n${k.eintrag}` };
+    }
     default:
-      throw new Error('Befehl: kod-neu | kod-rebind <name> | iptal <name> | adresse-loeschen <name> | liste | ki-an <name> | ki-aus <name> | ki-limit <name> <n|standard> | ki-global an|aus | ki-stand [name] | ki-abgleich <JJJJ-MM-TT> <azure_tokens> [--abschalten]');
+      throw new Error('Befehl: kod-neu | kod-rebind <name> | iptal <name> | adresse-loeschen <name> | liste | ki-an <name> | ki-aus <name> | ki-limit <name> <n|standard> | ki-global an|aus | ki-stand [name] | ki-abgleich <JJJJ-MM-TT> <azure_tokens> [--abschalten] | lizenz-setzen <name> [--paket= --behandler= --standorte= --bis= --stand=] | lizenz-stand [name] | lizenz-schluessel-neu <pfad>');
   }
 }
 

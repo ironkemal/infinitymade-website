@@ -26,6 +26,7 @@ import { NAME_FORMAT } from './namen.js';
 import { entferneV4Praefix, ratenSchluessel } from './ip.js';
 import { monatsSchluessel } from './ki-jeton.js';
 import { berechneKiKostenEur, kiModellPreis } from '../api-backend/ai/ki-preise.js';
+import { lizenzEingabePruefen, lizenzSicht, tagesEndeBerlin } from './lizenz.js';
 
 const TAG_SEK = 86400;
 const RE_AKTEUR = /^[a-zA-Z0-9._:@-]{2,80}$/;
@@ -323,6 +324,7 @@ export function erstelleAdminBridge({
           ip_am: b.ip_am ?? null,
           ki_status: b.ki_status ?? 'aus',
           ki_limit: b.ki_limit ?? null,
+          lizenz: lizenzSicht(b),
           ki_ausgaben_monat: db.kiZaehlen(b.box_id, monat),
           letzte_berichte: {
             days: 7,
@@ -489,6 +491,51 @@ export function erstelleAdminBridge({
       });
     } catch (err) {
       log.error('[merkez:admin-bridge] boxes/ki fehler:', err?.message);
+      return res.status(500).json({ fehler: 'intern' });
+    }
+  });
+
+  // ── POST /boxes/:name/lizenz ───────────────────────────────────────────────
+  // O-33, LIZENZ-VERTRAG.md §5: Ops setzt die Lizenz nur hier (Merkez = Eigentümer). lizenz_nr steigt.
+  // Body (alle optional, erstes Setzen: paket + gueltig_bis): { paket, max_behandler, max_standorte,
+  //   gueltig_bis: 'JJJJ-MM-TT' (Ende des Tages, Europe/Berlin), stand }
+  router.post('/boxes/:name/lizenz', (req, res) => {
+    try {
+      const name = req.params.name;
+      if (typeof name !== 'string' || !NAME_FORMAT.test(name)) return res.status(400).json({ fehler: 'name' });
+      const box = db.boxNachName(name);
+      if (!box) return res.status(404).json({ fehler: 'box_nicht_gefunden' });
+      const body = jsonBody(req);
+      if (!body) return res.status(400).json({ fehler: 'body' });
+      const erlaubt = new Set(['paket', 'max_behandler', 'max_standorte', 'gueltig_bis', 'stand']);
+      const eingabe = {};
+      for (const [k, v] of Object.entries(body)) {
+        if (!erlaubt.has(k)) return res.status(400).json({ fehler: 'feld_unbekannt', feld: k });
+        if (v === undefined || v === null) continue;
+        eingabe[k] = v;
+      }
+      if (!Object.keys(eingabe).length) return res.status(400).json({ fehler: 'body' });
+      let l;
+      try {
+        if (eingabe.gueltig_bis !== undefined) {
+          if (typeof eingabe.gueltig_bis !== 'string') throw new Error('gueltig_bis');
+          eingabe.gueltig_bis = tagesEndeBerlin(eingabe.gueltig_bis);
+        }
+        l = lizenzEingabePruefen(box, eingabe);
+      } catch (e) {
+        return res.status(400).json({ fehler: 'lizenz_ungueltig', detail: e.message });
+      }
+      const t = sek();
+      const vorher = lizenzSicht(box);
+      let nr;
+      db.tx(() => {
+        nr = db.boxLizenzSetzen(name, l);
+        db.adminLog(req.adminAkteur, 'lizenz-setzen', name, { vorher, nachher: { ...l, lizenz_nr: nr }, quelle: 'admin-bridge' }, t);
+      });
+      res.set('Cache-Control', 'no-store');
+      return res.json({ ok: true, name, lizenz: lizenzSicht(db.boxNachName(name)) });
+    } catch (err) {
+      log.error('[merkez:admin-bridge] boxes/lizenz fehler:', err?.message);
       return res.status(500).json({ fehler: 'intern' });
     }
   });

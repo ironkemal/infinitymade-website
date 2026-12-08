@@ -6,6 +6,7 @@
 //   Box          → POST /v1/register {code,name,public_key} mit dem NEUEN Schlüssel signiert (Besitznachweis)
 //   Box          → POST /v1/ip, /v1/caa                      signiert (Kimlik der Box)
 //   Box          → POST /v1/ki/jeton                         signiert (Kimlik der Box, Token-Ausgabe)
+//   Box          → POST /v1/lizenz/erneuern                  signiert (Kimlik der Box, Lizenz-Umschlag, O-33)
 // Es gibt KEINEN HTTP-Admin-Endpunkt — Verwaltung nur per CLI (admin.js).
 import express from 'express';
 import rateLimit from 'express-rate-limit';
@@ -25,6 +26,7 @@ import {
 } from './ki-jeton.js';
 import { pruefeKiBericht, kiBerichtHash, RE_REPORT_ID } from '../api-backend/merkez-istemci/ki-bericht-schema.js';
 import { erstelleAdminBridge } from './admin-bridge.js';
+import { hatLizenz, lizenzDokument, signiereLizenz, ladeLizenzSchluessel } from './lizenz.js';
 
 const RESERVIERUNG_SEK = 600;     // Namensvorschlag gilt 10 min
 const MAX_VORSCHLAEGE = 20;       // pro Code
@@ -46,7 +48,7 @@ function kiZusatz(ki) {
   };
 }
 
-export function erstelleApp({ db, cloudflare, acmedns, config, kiEntra = null, jetzt = Date.now, log = console, env = process.env }) {
+export function erstelleApp({ db, cloudflare, acmedns, config, kiEntra = null, lizenzSchluessel = null, jetzt = Date.now, log = console, env = process.env }) {
   const { boxDomain, acmeDnsUrl, hostErwartet = null, trustProxy = false } = config;
   const accountPraefix = config.accountPraefix || 'https://acme-v02.api.letsencrypt.org/acme/acct/';
   if (!boxDomain) throw new Error('BOX_DOMAIN ist Pflicht');
@@ -78,6 +80,7 @@ export function erstelleApp({ db, cloudflare, acmedns, config, kiEntra = null, j
   // Nur Fehlversuche zählen (Statuscode ≥ 400); Erfolg verbraucht das Kontingent nicht.
   const registerLimit = rateLimit({ ...limitOpt, windowMs: 3_600_000, limit: config.limitRegister ?? 5, skipSuccessfulRequests: true, message: { fehler: 'zu_viele_anfragen' } });
   const signiertLimit = rateLimit({ ...limitOpt, windowMs: 60_000, limit: config.limitSigniert ?? 60, message: { fehler: 'zu_viele_anfragen' } });
+  const lizenzLimit = rateLimit({ ...limitOpt, windowMs: 60_000, limit: config.limitLizenz ?? 30, statusCode: 503, message: { fehler: 'zu_viele_anfragen' } });
   const kiLimit = rateLimit({ ...limitOpt, windowMs: 60_000, limit: config.limitKi ?? 30, statusCode: 503, message: { fehler: 'zu_viele_anfragen' } });
 
   const kiLetztes = new Map(); // box_id -> { fp, exp }
@@ -426,6 +429,38 @@ export function erstelleApp({ db, cloudflare, acmedns, config, kiEntra = null, j
     });
   });
 
+  // ---------------------------------------------------------------- /v1/lizenz/erneuern
+  // LIZENZ-VERTRAG.md §3/§8. Body der Box: nur { lizenz_nr } (zuletzt bekannt) — keine Behandler-Zahl, keine Nutzerdaten.
+  // 200 = Umschlag; 404 = für diese Box keine Lizenz gesetzt; 503 = kein Lizenzschlüssel / interner Fehler.
+  // Unbekannte oder stornierte Box → 401 aus `signiert` (gleiche Antwort wie ungültige Signatur, kein Orakel).
+  // Die Box behält bei jedem Nicht-200 ihre alte Lizenz.
+  app.post('/v1/lizenz/erneuern', lizenzLimit, roh, signiert, (req, res) => {
+    try {
+      const body = jsonBody(req);
+      if (!body) return res.status(400).json({ fehler: 'body' });
+      const bekannt = body.lizenz_nr;
+      if (bekannt !== undefined && bekannt !== null && !(Number.isInteger(bekannt) && bekannt >= 0)) {
+        return res.status(400).json({ fehler: 'lizenz_nr' });
+      }
+      if (!lizenzSchluessel) return res.status(503).json({ fehler: 'lizenz_aus' });
+      const box = req.box;
+      if (!hatLizenz(box)) return res.status(404).json({ fehler: 'keine_lizenz' });
+      if (Number.isInteger(bekannt) && bekannt > box.lizenz_nr) {
+        // Box kennt eine höhere Nummer als Merkez (z. B. Merkez aus altem Backup wiederhergestellt):
+        // sie wird unsere ablehnen. Nur melden — lizenz-setzen hebt die Nummer wieder über ihren Stand.
+        log.error(`[ALARM] lizenz: ${box.name} kennt lizenz_nr ${bekannt}, Merkez nur ${box.lizenz_nr} — lizenz-setzen nötig`);
+      }
+      const t = sek();
+      const umschlag = signiereLizenz(lizenzDokument(box, t), lizenzSchluessel);
+      db.boxLizenzAbgerufen(box.box_id, t);
+      res.set('Cache-Control', 'no-store');
+      return res.json(umschlag);
+    } catch (e) {
+      log.error('[merkez] lizenz intern:', e?.message);
+      return res.status(503).json({ fehler: 'dienst' });
+    }
+  });
+
   // Fehler: zu großer Body → 413, kaputtes Rohformat → 400. Keine Details nach außen.
   // eslint-disable-next-line no-unused-vars
   app.use((err, req, res, next) => {
@@ -471,7 +506,11 @@ export function baueAusEnv(env = process.env) {
     console.warn('[merkez] KI-Jeton-Ausgabe aus (' + ki.grund + ')');
   }
   const kiEntra = ki.gueltig ? erstelleKiEntra({ config: ki }) : null;
-  return { db, cloudflare, acmedns, config: { ...config, ki }, kiEntra, env };
+  // O-33: privater Lizenzschlüssel (PKCS#8-PEM, 0600). Ohne Variable keine Ausstellung (503), Box behält ihren Stand.
+  const lizenzSchluessel = ladeLizenzSchluessel(env.LIZENZ_PRIVKEY_DATEI);
+  if (!lizenzSchluessel) console.warn('[merkez] Lizenzausgabe aus (LIZENZ_PRIVKEY_DATEI fehlt)');
+  else console.log(`[merkez] Lizenzschlüssel geladen (kid ${lizenzSchluessel.kid})`);
+  return { db, cloudflare, acmedns, config: { ...config, ki }, kiEntra, lizenzSchluessel, env };
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

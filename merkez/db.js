@@ -19,7 +19,14 @@ CREATE TABLE IF NOT EXISTS boxes (
   ip_am            INTEGER,
   caa_account      TEXT,
   ki_status        TEXT NOT NULL DEFAULT 'aus' CHECK (ki_status IN ('aus','aktiv')),
-  ki_limit         INTEGER
+  ki_limit         INTEGER,
+  paket            TEXT CHECK (paket IN ('solo','praxis','team')),           -- Lizenz (O-33, LIZENZ-VERTRAG §5)
+  max_behandler    INTEGER CHECK (max_behandler >= 1),
+  max_standorte    INTEGER CHECK (max_standorte >= 1),
+  gueltig_bis      INTEGER,
+  lizenz_stand     TEXT CHECK (lizenz_stand IN ('aktiv','mahnung','beendet')),
+  lizenz_nr        INTEGER,                       -- steigt bei jeder Änderung; NULL = keine Lizenz gesetzt
+  lizenz_abgerufen_am INTEGER                     -- letzte erfolgreiche Ausstellung an die Box
 );
 CREATE TABLE IF NOT EXISTS codes (
   code_hash        TEXT PRIMARY KEY,              -- sha256 hex des normalisierten Codes
@@ -119,6 +126,19 @@ export function oeffneDb(pfad = ':memory:') {
   if (!spalten.has('ki_limit')) {
     db.exec('ALTER TABLE boxes ADD COLUMN ki_limit INTEGER');
   }
+  // O-33 Lizenz: Spalten nachrüsten (idempotent). NULL = für diese Box noch keine Lizenz gesetzt.
+  const lizenzSpalten = [
+    ['paket', "TEXT CHECK (paket IN ('solo','praxis','team'))"],
+    ['max_behandler', 'INTEGER CHECK (max_behandler >= 1)'],
+    ['max_standorte', 'INTEGER CHECK (max_standorte >= 1)'],
+    ['gueltig_bis', 'INTEGER'],
+    ['lizenz_stand', "TEXT CHECK (lizenz_stand IN ('aktiv','mahnung','beendet'))"],
+    ['lizenz_nr', 'INTEGER'],
+    ['lizenz_abgerufen_am', 'INTEGER'],
+  ];
+  for (const [n, typ] of lizenzSpalten) {
+    if (!spalten.has(n)) db.exec(`ALTER TABLE boxes ADD COLUMN ${n} ${typ}`);
+  }
 
   const tx = (fn) => {
     db.exec('BEGIN IMMEDIATE');
@@ -184,7 +204,19 @@ export function oeffneDb(pfad = ':memory:') {
     boxIptal: (name, jetzt) => run("UPDATE boxes SET status='iptal', iptal_am=? WHERE name=? AND status='aktiv'", jetzt, name).changes === 1,
     boxIp: (boxId, ip, jetzt) => { run('UPDATE boxes SET lan_ip=?, ip_am=? WHERE box_id=?', ip, jetzt, boxId); },
     boxCaa: (boxId, accountUri) => { run('UPDATE boxes SET caa_account=? WHERE box_id=?', accountUri, boxId); },
-    boxenListe: () => all('SELECT name, box_id, status, erstellt, iptal_am, lan_ip, ip_am, caa_account, ki_status, ki_limit FROM boxes ORDER BY id'),
+    boxenListe: () => all('SELECT name, box_id, status, erstellt, iptal_am, lan_ip, ip_am, caa_account, ki_status, ki_limit, paket, max_behandler, max_standorte, gueltig_bis, lizenz_stand, lizenz_nr, lizenz_abgerufen_am FROM boxes ORDER BY id'),
+
+    // --- Lizenz (O-33) ---
+    /** Setzt die Lizenz und erhöht lizenz_nr atomar (die Box nimmt nie eine kleinere Nummer an). Gibt die neue Nummer zurück. */
+    boxLizenzSetzen(name, l) {
+      const r = run(
+        'UPDATE boxes SET paket=?, max_behandler=?, max_standorte=?, gueltig_bis=?, lizenz_stand=?, lizenz_nr=COALESCE(lizenz_nr,0)+1 WHERE name=?',
+        l.paket, l.max_behandler, l.max_standorte, l.gueltig_bis, l.stand, name
+      );
+      if (r.changes !== 1) return null;
+      return get('SELECT lizenz_nr FROM boxes WHERE name = ?', name).lizenz_nr;
+    },
+    boxLizenzAbgerufen: (boxId, jetzt) => { run('UPDATE boxes SET lizenz_abgerufen_am=? WHERE box_id=?', jetzt, boxId); },
 
     // --- KI-Jeton & Einstellungen ---
     einstellungLesen: (schluessel) => get('SELECT wert FROM einstellungen WHERE schluessel = ?', schluessel)?.wert ?? null,

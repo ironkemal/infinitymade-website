@@ -7,7 +7,7 @@ Verzeichnisse einzeln) und nicht ins Web (`.vercelignore`).
 
 **Auf der VPS (07.10.2026):** Sparse-Checkout reicht mit `/merkez/` allein NICHT — `server.js`/`admin.js`
 importieren zwei Dateien aus `api-backend/`. Muster (`git sparse-checkout set --no-cone`):
-`/merkez/` · `/api-backend/routes/mitarbeiter-zugang-code.js` · `/api-backend/merkez-istemci/signatur.js` · `/api-backend/merkez-istemci/ki-bericht-schema.js` · `/api-backend/lib/berlin-tag.js` · `/api-backend/ai/ki-config.js` (KI-Jeton, 3b.4) · `/api-backend/ai/ki-preise.js`.
+`/merkez/` · `/api-backend/routes/mitarbeiter-zugang-code.js` · `/api-backend/merkez-istemci/signatur.js` · `/api-backend/merkez-istemci/ki-bericht-schema.js` · `/api-backend/lib/berlin-tag.js` · `/api-backend/ai/ki-config.js` (KI-Jeton, 3b.4) · `/api-backend/ai/ki-preise.js` · `/api-backend/lib/pakete.js` (Lizenz O-33, 08.12.2026 — **fehlt sie, startet Merkez nicht**).
 Kommt ein neuer `../api-backend/`-Import dazu, muss das Muster auf der VPS mitwachsen.
 
 Was es tut: Einrichtungscode → zufälliger Name (`wort-wort-NN`) → DNS-Einträge bei Cloudflare
@@ -37,6 +37,7 @@ Dieselbe Identität gilt später für Postfach-Abruf (Y3) und KI-Jeton (3b.4).
 | `KI_ENDPOINT_TRANSCRIBE`, `KI_REGION_TRANSCRIBE` | optional (O-260): eigene Transkriptions-Ressource; Region dann Pflicht, nie vom Text geerbt. Host muss in `VERIFIED_AZURE_HOSTS` des Box-Images stehen |
 | `KI_MODEL_FAMILY` | optional (O-260): `standard` (gpt-4o/4.1) oder `reasoning` (gpt-5) — geht mit dem Jeton an die Box |
 | `KI_MONATS_LIMIT` | Standard-Kontingent je Box und Berliner Kalendermonat (Standard `600`); je Box übersteuerbar per CLI |
+| `LIZENZ_PRIVKEY_DATEI` | O-33: Pfad zum privaten Ed25519-Lizenzschlüssel (PKCS#8-PEM, Besitzer = Dienstbenutzer, 0600), erzeugt mit `admin.js lizenz-schluessel-neu`. Optional: fehlt sie, antwortet `/v1/lizenz/erneuern` 503 `lizenz_aus` (Box behält ihre Lizenz). Gesetzt, aber unlesbar → Start scheitert |
 | `MERKEZ_ADMIN_PUBKEY`, `MERKEZ_ADMIN_ALLOWED_IPS` | interne Admin-Bridge: Ed25519-Prüfschlüssel (SPKI/Base64URL) und kommagetrennte erlaubte Quell-IPs für signierte Ops-Brückenanfragen |
 
 Der Reverse-Proxy muss Pfad und Query **unverändert** durchreichen (sie sind Teil der Signatur)
@@ -83,6 +84,31 @@ Unit-Datei im Repo (keine Env, Drift).
 Systemd-Vorlagen unter `merkez/systemd/`: `praxura-ki-abgleich.service` (`Type=oneshot`, `EnvironmentFile=/etc/praxura-merkez/abgleich.env`, Härtungsdirektiven, `--abschalten` standardmäßig auskommentiert) und `praxura-ki-abgleich.timer` (`OnCalendar=*-*-* 02:30:00 UTC`, `RandomizedDelaySec=120`, `Persistent=true`).
 Für den SMTP-Versand ist `nodemailer` direkt in `merkez/package.json` enthalten (`cd merkez && npm install`).
 
+## Schnittstelle Lizenz (O-33)
+
+Vertrag: `api-backend/merkez-istemci/LIZENZ-VERTRAG.md`. Merkez ist Eigentümer der Lizenz (Spalten in `boxes`).
+
+`POST /v1/lizenz/erneuern` — signiert, Body nur `{lizenz_nr}` (zuletzt bekannte). Antwort 200: Umschlag
+`{lizenz, sig, kid}` (`lizenz` = base64url der JSON-Bytes, `sig` = Ed25519 über genau diese Bytes);
+`pruefen_bis` = Ausstellung + 30 Tage.
+
+| Status | Bedeutung |
+|---|---|
+| 404 `keine_lizenz` | für diese Box ist noch keine Lizenz gesetzt |
+| 503 `lizenz_aus` / `dienst` / `zu_viele_anfragen` | kein Lizenzschlüssel geladen / interner Fehler / Rate-Limit (30/min) |
+| 401 | Signatur, unbekannte oder stornierte Box (kein Orakel) |
+
+Bei jedem Nicht-200 behält die Box ihre alte Lizenz. Kennt die Box eine höhere `lizenz_nr` als Merkez (z. B. nach
+Wiederherstellung aus altem Backup), gibt es `[ALARM] lizenz` im Log: dann `lizenz-setzen` so oft, bis die Nummer drüber liegt.
+
+Verwaltung (CLI, alles im adminlog; Ops-Brücke: `POST /internal/admin/boxes/:name/lizenz`, `/status` zeigt `lizenz`):
+- `lizenz-schluessel-neu /etc/praxura-merkez/lizenz-ed25519.pem` — einmalig; überschreibt nie. Die letzte Ausgabezeile
+  (`kid=base64url(SPKI-DER)`) kommt in `api-backend/merkez-istemci/lizenz-schluessel.js` der Box. Verschlüsselte Offline-Kopie anlegen.
+- `lizenz-setzen <name> --paket=solo|praxis|team --bis=JJJJ-MM-TT [--behandler=N] [--standorte=N] [--stand=aktiv|mahnung|beendet]`
+  — erstes Setzen braucht `--paket` und `--bis` (Tagesende Europe/Berlin). Ohne `--behandler` gilt bei Paketwechsel der
+  Paketstandard aus `api-backend/lib/pakete.js`. Jede Änderung erhöht `lizenz_nr`.
+- `lizenz-stand [name]` — Paket, Grenzen, Laufzeit, Stand, Nummer, letzter Abruf.
+
 ## Lokal
 
 ```
@@ -120,7 +146,7 @@ services:
 ## Schnittstellen
 
 `POST /v1/vorschlag` (Code) · `POST /v1/register` (mit neuem Schlüssel signiert) ·
-`POST /v1/ip` · `POST /v1/caa` (beide signiert). Kein Admin-Endpunkt — Verwaltung nur per CLI,
+`POST /v1/ip` · `POST /v1/caa` · `POST /v1/ki/jeton` · `POST /v1/lizenz/erneuern` (alle signiert). Kein Admin-Endpunkt — Verwaltung nur per CLI,
 Protokoll im nur anhängbaren `adminlog`. Signaturformat: Kopf von `api-backend/merkez-istemci/signatur.js`.
 
 ## Bekannte Grenzen v1

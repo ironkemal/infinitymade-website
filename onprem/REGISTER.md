@@ -1311,6 +1311,19 @@ kapı unutmaz ama düşünmez.
 > kullanılmasını engellemek ürün işidir (Melih'e iletildi). Sınırda yalnız **yeni Behandler** durur; var olan
 > hesaplar, veri, okuma, export asla kilitlenmez. Sayı kutudan çıkmaz (G4). Arayüz sözleşmesi:
 > `api-backend/merkez-istemci/LIZENZ-VERTRAG.md`. Aşağıdaki tablo 13.09 kaydıdır, tarihçe için kalır.
+>
+> **08.12.2026 — onprem denetimi, Merkez lisans ucu (LIZENZ-VERTRAG §8a, commit öncesi): GEÇER, KAYITLA.**
+> `merkez/lizenz.js` + `POST /v1/lizenz/erneuern` + `boxes` lisans kolonları + `admin.js`/`admin-bridge.js`. G1 temiz
+> (uçta yalnız box kimliği + lizenz_nr, Behandler sayısı kutudan çıkmıyor — G4), G2 temiz (özel anahtar yalnız Merkez,
+> `LIZENZ_PRIVKEY_DATEI`; kutuda public key kod sabiti, env değil — `check-onprem.sh:57`), G7 temiz (SaaS bu uca hiç
+> bağlanmıyor, `box_lizenz_status` yoksa SaaS davranışı değişmez), G8 temiz (yeni uç Merkez'de, Vercel/n8n yok).
+> **Rollout şartları (Merkez VPS, KHS §5b):** (1) `merkez/lizenz.js` `../api-backend/lib/pakete.js`'i import ediyor →
+> VPS sparse-checkout desenine `/api-backend/lib/pakete.js` eklenmeden çekilirse Merkez **hiç açılmaz**
+> (ERR_MODULE_NOT_FOUND; `server.js` lizenz.js'i koşulsuz import ediyor, env yokken bile). `merkez/README.md:10` listesi
+> de güncellenmeli. (2) `admin.js lizenz-schluessel-neu /etc/praxura-merkez/lizenz-ed25519.pem` → sahibi servis
+> kullanıcısı, 0600; şifreli offline kopya. (3) `LIZENZ_PRIVKEY_DATEI` Merkez ana servisinin env dosyasına (ki-abgleich
+> unit'ine değil). (4) `kid=` satırı Melih'e → `lizenz-schluessel.js`, yeni kutu image'ı. (1)-(3) olmadan uç 503
+> `lizenz_aus`, kutu eski lisansını tutar — kırılma yok. Sahip: Kemal (Merkez rollout).
 
 | Alan | İçerik |
 |---|---|

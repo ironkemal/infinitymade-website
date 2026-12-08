@@ -79,7 +79,14 @@ Geschrieben und lokal getestet (Unit, Race-Test, Browserprobe); **inaktiv, solan
 - **`stand` entscheidet über Sperren:** `mahnung` → keine neuen Behandler:innen/Standorte, `beendet` → nur Lesen (Export immer offen). **Diese Sperren schreibt die Box erst, wenn `SPERREN_SCHARF = true` im Code steht** (Mahn-Mail + AGB-Klausel, Konsey). Bis dahin zeigt sie nur einen gelben Hinweis. Ebenfalls zeitgesteuert (Box rechnet selbst): `gueltig_bis` überschritten → nur Lesen; `pruefen_bis` + 14 Tage ohne erfolgreiche Prüfung → wie `mahnung` — beides ebenfalls erst mit `SPERREN_SCHARF`.
 - **Uhr:** die Box rechnet mit `max(Systemzeit, höchste je gesehene Zeit, ausgestellt)`; eine zurückgedrehte Uhr verlängert nichts.
 - **Datei:** `/var/lib/praxura/lizenz/lizenz.json` (eigenes Volume `lizenz`, 0600) plus `zeit.json` (Uhr-Hochwasserstand; eine frisch angenommene Lizenz setzt ihn auf die signierte Ausstellungszeit zurück). Eine beschädigte oder manipulierte Datei wird nicht übernommen und löscht den DB-Stand (`box_lizenz_status`) nie.
-- **Offen:** Merkez-Endpunkt und `boxes`-Spalten (§5, Kemal), Paketgrenzen als Zahlen, Abnahme dieses Vertrags.
+- **Offen:** ~~Merkez-Endpunkt und `boxes`-Spalten~~ (→ §8a), Abnahme dieses Vertrags (Kemal hat am 07.12.2026 mit drei Ergänzungen zugesagt). Paketgrenzen als Zahlen: `api-backend/lib/pakete.js`.
+
+### 8a. Merkez-Seite gebaut (08.12.2026, lokal getestet, noch nicht auf Merkez ausgerollt)
+- `merkez/lizenz.js` (Ausstellung, Signatur), `boxes` + `paket`, `max_behandler`, `max_standorte`, `gueltig_bis`, `lizenz_stand`, `lizenz_nr`, `lizenz_abgerufen_am` (NULL = keine Lizenz).
+- `POST /v1/lizenz/erneuern`: 200 Umschlag · **404 `keine_lizenz`** = für diese Box noch keine Lizenz gesetzt · 503 `lizenz_aus` (kein Schlüssel) / `dienst` / Rate-Limit · **401** auch für unbekannte/stornierte Box (der Signatur-Wächter gibt kein Orakel; §3 sagte dort 404). Box behält bei jedem Nicht-200 ihre Lizenz — für die Box gleich.
+- Immer im Dokument: `max_standorte` (Standard 1). `kid` = `l` + 11 Zeichen base64url(SHA-256(SPKI)) — in `lizenz-schluessel.js` als `kid=…` eintragen, genau wie `admin.js lizenz-schluessel-neu` es ausgibt.
+- Verwaltung: `admin.js lizenz-setzen | lizenz-stand | lizenz-schluessel-neu`, Ops-Brücke `POST /internal/admin/boxes/:name/lizenz`. Ohne `--behandler` gilt bei Paketwechsel der Standard aus `lib/pakete.js`.
+- Test: `merkez/test/lizenz.test.js` prüft die Ausstellung gegen `pruefeUmschlag` der Box (beide Seiten in einem Test).
 
 ## 9. Abgrenzung zur SaaS-Standortsperre (Notiz 07.12.2026 für die Session "Betreiber-Verwaltung")
 

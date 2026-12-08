@@ -55,7 +55,7 @@ export function kiBereit(s, boxName) {
   }
 }
 
-export async function starte({ jetzt, config = {}, ki, kiEntra } = {}) {
+export async function starte({ jetzt, config = {}, ki, kiEntra, lizenzSchluessel = null } = {}) {
   const db = oeffneDb(':memory:');
   const cloudflare = fakeCloudflare();
   const acmedns = fakeAcmeDns();
@@ -84,6 +84,7 @@ export async function starte({ jetzt, config = {}, ki, kiEntra } = {}) {
       ki: wirksameKi,
     },
     kiEntra: wirksamesKiEntra,
+    lizenzSchluessel,
     jetzt: () => uhr.ms,
     log: { error: (...a) => fehlerLog.push(a.join(' ')) },
   });
