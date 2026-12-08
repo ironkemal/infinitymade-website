@@ -130,7 +130,7 @@ import { ladeAbwesenheiten, istAbwesend, abwesenheitsGrund, abwesenheitTypLabel,
 import { abwesenheitKnopfHtml, abwesenheitBereichHtml, bereiteUrlaubReiterVor, loescheAbwesenheit } from './module/abwesenheit-team.js?v=20261201ab1';
 import { zeigeMitarbeiterTag } from './module/mitarbeiter-tagesplan.js?v=20261201ab1';
 import { renderRbacModulZeilen, berechneScopeOverrides, verbindeAusfallMelden } from './module/ausfall-melden.js?v=20261201am1';
-import { renderLeistungenListe, renderGkvKatalog, normalisiereTyp, kostentraegerTyp } from './module/leistungen-liste.js?v=20260903'; import { gkvKatalogKlappe, zeigeLeistungenLadefehler, leistungenAnzahlEinzahl, loescheLeistung } from './module/leistungen-feinschliff.js?v=20261207lo1'; import { loescheGeprueft } from './module/loeschen-geprueft.js?v=20261207lg1';
+import { renderLeistungenListe, renderGkvKatalog, normalisiereTyp, kostentraegerTyp } from './module/leistungen-liste.js?v=20260903'; import { gkvKatalogKlappe, zeigeLeistungenLadefehler, leistungenAnzahlEinzahl, loescheLeistung } from './module/leistungen-feinschliff.js?v=20261207lo1'; import { loescheGeprueft } from './module/loeschen-geprueft.js?v=20261208lg2';
 import { ermittleKostentraegerSpalte, kostentraegerSpalteDa } from './module/kostentraeger-spalte.js?v=20260903';
 import { verdrahteKontextmenue } from './module/kalender-kontextmenue.js?v=20261121f11';
 import { TERMIN_SELECT, RX_JOIN, ladeTerminVollstaendig } from './module/termin-laden.js?v=20261103r';
@@ -13447,7 +13447,7 @@ function wireBusinessModal() {
 async function deleteBusiness(id) {
   const biz = myBusinesses.find(b => b.id === id);
   if (!biz) return;
-  const ok = await showConfirmModal({ title: 'Standort löschen', message: `"${biz.business_name}" wirklich löschen?\n\nAlle zugehörigen Daten (Termine, Leistungen, Rechnungen) werden ebenfalls gelöscht.`, confirmText: 'Endgültig löschen', cancelText: 'Abbrechen', variant: 'danger' });
+  const ok = await showConfirmModal({ title: 'Standort löschen', message: `"${biz.business_name}" wirklich löschen?\n\nNur ein Standort ohne Termine, Patienten, Verordnungen oder Rechnungen kann gelöscht werden. Seine Einstellungen (Leistungen, Zeiten, Räume) werden mitgelöscht.`, confirmText: 'Endgültig löschen', cancelText: 'Abbrechen', variant: 'danger' });
   if (!ok) return;
   if (!(await loescheGeprueft(supabase.from('businesses').delete().eq('id', id), showToast))) return;
   showToast('Gelöscht ✓');

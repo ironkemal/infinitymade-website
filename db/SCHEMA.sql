@@ -3,9 +3,9 @@
 -- PURPOSE: Catalog definitions for enums, domains, composites, sequences, tables, constraints, and views.
 --
 -- ENVIRONMENT:        saas
--- LAST MIGRATION:     20261207224504 0163_mail_versandprotokoll
--- EXPORTED AT:        2026-12-07T21:46:08.883Z
--- ERZEUGT AM:         2026-12-07
+-- LAST MIGRATION:     20261208144830 0164_reaktivieren_und_standort_loeschschutz
+-- EXPORTED AT:        2026-12-08T14:49:10.000Z
+-- ERZEUGT AM:         2026-12-08
 -- POSTGRESQL VERSION: 17.6
 --
 -- COUNTS SUMMARY (SCOPE: schema-zaehler.js):
@@ -14,8 +14,8 @@
 --   view_columns:        37
 --   matview_columns:     0
 --   rls_policies:        205
---   functions:           187
---   triggers:            207
+--   functions:           189
+--   triggers:            208
 --   indexes:             397
 --   auth_triggers:       1
 --   publication_tables:  2

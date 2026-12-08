@@ -54,6 +54,7 @@ test('loeschFehlerText: Codes', () => {
   assert.match(loeschFehlerText({ code: '42501' }), /nicht erlaubt/);
   assert.match(loeschFehlerText(null), /fehlgeschlagen/);
   assert.match(loeschFehlerText({ code: '42501', message: 'STANDORT_ARCHIVIEREN' }), /Standort wird bereits genutzt/);
+  assert.match(loeschFehlerText({ code: '42501', message: 'STANDORT_HAT_DATEN' }), /Daten bleiben erhalten/);
   assert.match(loeschFehlerText({ code: 'P0001', message: 'Eingereichte Verordnung ist festgeschrieben (GoBD, §302 SGB V). Offen bleiben …' }), /festgeschrieben/);
   assert.equal(loeschFehlerText({ code: '23503', message: 'fk' }, { verwendet: 'Arzt ist noch Patienten zugeordnet.' }), 'Arzt ist noch Patienten zugeordnet.');
 });

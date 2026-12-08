@@ -71,6 +71,17 @@ async function fakeFetch(input, init) {
     if (adminFehler) return json({ msg: 'boom', code: 500, error_code: 'unexpected_failure' }, 500);
     return json({ id: url.pathname.split('/').pop(), aud: 'authenticated', role: 'authenticated', email: 'x@test.invalid', app_metadata: {}, user_metadata: {}, created_at: '2026-01-01T00:00:00Z' });
   }
+  if (url.pathname === '/rest/v1/rpc/mitarbeiter_reaktivieren') { // Nachbild von 0164 (Lock entfällt im Einzelprozess)
+    const p = (tabellen.profiles ||= []);
+    const fehler = profilUpdateFehler ? profilUpdateFehler({ is_active: true }) : null;
+    if (fehler) return json({ code: 'P0001', message: fehler, details: null, hint: null }, 400);
+    const aktiv = p.filter((r) => r.owner_id === body.p_owner && r.role === 'employee' && r.is_active !== false && r.id !== body.p_mitarbeiter).length;
+    if (body.p_limit !== null && aktiv >= body.p_limit) return json({ code: 'P0001', message: 'MITARBEITER_LIMIT', details: null, hint: null }, 400);
+    const z = p.find((r) => r.id === body.p_mitarbeiter && r.owner_id === body.p_owner && r.role === 'employee' && r.is_active === false);
+    if (!z) return json({ code: 'P0001', message: 'MITARBEITER_NICHT_REAKTIVIERBAR', details: null, hint: null }, 400);
+    z.is_active = true;
+    return json(null);
+  }
   if (url.pathname.startsWith('/rest/v1/rpc/')) return json(null);
   if (url.pathname.startsWith('/rest/v1/')) {
     const tabelle = url.pathname.slice('/rest/v1/'.length);
@@ -298,6 +309,27 @@ test('reaktivieren: DB-Sperre PLAN_LIMIT → 409 mit Code, keine Entsperrung', a
     assert.equal(r.status, 409);
     assert.equal((await r.json()).code, 'PLAN_LIMIT');
   }));
+  assert.equal(adminAufrufe().length, 0);
+  assert.equal(profil(f.ma).is_active, false);
+});
+
+test('reaktivieren: SaaS-Mitarbeitergrenze wird atomar in der RPC geprüft (409 MITARBEITER_LIMIT), ohne Entsperrung', async () => {
+  const f = neuerFall();
+  profil(f.owner).plan = 'starter'; // Grenze 2
+  profil(f.ma).is_active = false;
+  tabellen.profiles.push(
+    { id: randomUUID(), role: 'employee', owner_id: f.owner, is_active: true },
+    { id: randomUUID(), role: 'employee', owner_id: f.owner, is_active: true },
+  );
+  await stumm(() => mitServer(async (b) => {
+    const r = await post(b, `/team/mitarbeiter/${f.ma}/reaktivieren`, f.tokenOwner);
+    assert.equal(r.status, 409);
+    const j = await r.json();
+    assert.equal(j.code, 'MITARBEITER_LIMIT');
+    assert.match(j.error, /Plan erweitern anfragen/);
+  }));
+  const rpc = aufrufe.find((a) => a.pfad === '/rest/v1/rpc/mitarbeiter_reaktivieren');
+  assert.deepEqual(rpc?.body, { p_owner: f.owner, p_mitarbeiter: f.ma, p_limit: 2 });
   assert.equal(adminAufrufe().length, 0);
   assert.equal(profil(f.ma).is_active, false);
 });

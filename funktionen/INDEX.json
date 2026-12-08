@@ -46571,7 +46571,9 @@
    "domRenderIds": [],
    "domRender": false,
    "calls": [],
-   "calledBy": [],
+   "calledBy": [
+    "(datei) api-backend/routes/mitarbeiter-zugang.js"
+   ],
    "modules": [],
    "gemeinsam": false,
    "uiPfad": []
@@ -219570,9 +219572,9 @@
    "kind": "function",
    "lang": "js",
    "file": "module/loeschen-geprueft.js",
-   "start": 30,
-   "end": 39,
-   "lines": 10,
+   "start": 31,
+   "end": 41,
+   "lines": 11,
    "spiegelHinweis": null,
    "tables": [],
    "rpcs": [],
@@ -219636,8 +219638,8 @@
    "kind": "function",
    "lang": "js",
    "file": "module/loeschen-geprueft.js",
-   "start": 48,
-   "end": 60,
+   "start": 50,
+   "end": 62,
    "lines": 13,
    "spiegelHinweis": null,
    "tables": [],
@@ -418305,8 +418307,8 @@
    "kind": "function",
    "lang": "js",
    "file": "tools/check-security-definer-grants.mjs",
-   "start": 216,
-   "end": 279,
+   "start": 219,
+   "end": 282,
    "lines": 64,
    "spiegelHinweis": null,
    "tables": [],
@@ -418330,8 +418332,8 @@
    "kind": "function",
    "lang": "js",
    "file": "tools/check-security-definer-grants.mjs",
-   "start": 289,
-   "end": 367,
+   "start": 292,
+   "end": 370,
    "lines": 79,
    "spiegelHinweis": null,
    "tables": [],
@@ -418361,8 +418363,8 @@
    "kind": "function",
    "lang": "js",
    "file": "tools/check-security-definer-grants.mjs",
-   "start": 370,
-   "end": 376,
+   "start": 373,
+   "end": 379,
    "lines": 7,
    "spiegelHinweis": null,
    "tables": [],
@@ -418384,8 +418386,8 @@
    "kind": "function",
    "lang": "js",
    "file": "tools/check-security-definer-grants.mjs",
-   "start": 386,
-   "end": 409,
+   "start": 389,
+   "end": 412,
    "lines": 24,
    "spiegelHinweis": null,
    "tables": [],
@@ -453663,7 +453665,7 @@
     "module/patient-dokumente.js:81",
     "tools/check-anon-grants.mjs:29",
     "tools/check-secrets.mjs:257",
-    "tools/check-security-definer-grants.mjs:289"
+    "tools/check-security-definer-grants.mjs:292"
    ],
    "aynalar": []
   },
@@ -455846,7 +455848,7 @@
    "name": "pruefeDateien",
    "orte": [
     "tools/check-anon-grants.mjs:90",
-    "tools/check-security-definer-grants.mjs:386"
+    "tools/check-security-definer-grants.mjs:389"
    ],
    "aynalar": []
   },
@@ -456280,7 +456282,7 @@
    "name": "standardLeseFn",
    "orte": [
     "tools/check-anon-grants.mjs:78",
-    "tools/check-security-definer-grants.mjs:370"
+    "tools/check-security-definer-grants.mjs:373"
    ],
    "aynalar": []
   },

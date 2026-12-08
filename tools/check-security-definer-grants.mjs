@@ -42,6 +42,9 @@ export const PROTECTED = [
   // Konto-Uebernahme. Nur service_role.
   'auth_sitzungen_beenden',
   'mitarbeiter_zuordnen',
+  // 0164 (08.12.2026): Reaktivierung mit Mitarbeitergrenze (nur service_role) und Standort-Loeschschutz-Trigger.
+  'mitarbeiter_reaktivieren',
+  'businesses_loeschschutz',
   // 0145 (06.12.2026): Behandler-Merkmal je Konto setzen; Mandant als Argument, nur service_role.
   'behandler_merkmal_setzen',
   'profiles_behandler_grenze',

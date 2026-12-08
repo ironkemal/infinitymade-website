@@ -14,7 +14,7 @@ import {
   calculateExpiryDate,
 } from './mitarbeiter-zugang-code.js';
 import { pruefePasswort } from '../lib/passwort-regel.js';
-import { entitlementsFuer, neuerBehandlerBlockiert } from '../lib/entitlements.js';
+import { entitlementsFuer, mitarbeiterLimitFuerRpc, neuerBehandlerBlockiert } from '../lib/entitlements.js';
 import { ladeUeberschreibung } from '../lib/praxis-ueberschreibung.js';
 
 const router = express.Router();
@@ -133,7 +133,7 @@ router.post('/team/mitarbeiter', requireAuth, createEmployeeLimiter, async (req,
 
     if (Number.isFinite(lim) && (count ?? 0) >= lim) {
       return res.status(409).json({
-        error: `Plan-Limit erreicht: max. ${lim} Mitarbeiter im ${(callerProfile.plan || 'starter')}-Paket. Bitte upgraden.`
+        error: `Plan-Limit erreicht: max. ${lim} Mitarbeiter im ${(callerProfile.plan || 'starter')}-Paket. Für mehr Mitarbeitende bitte „Plan erweitern anfragen“.`
       });
     }
 
@@ -220,7 +220,7 @@ router.post('/team/mitarbeiter', requireAuth, createEmployeeLimiter, async (req,
             return res.status(409).json({ error: 'Behandler-Limit erreicht: Das Lizenzpaket erlaubt keine weiteren Behandler:innen. Mitarbeitende ohne Behandlung (z. B. Empfang) sind unbegrenzt möglich.', code: 'PLAN_LIMIT' });
           }
           return res.status(409).json({
-            error: `Plan-Limit erreicht: max. ${lim} Mitarbeiter im ${(callerProfile.plan || 'starter')}-Paket. Bitte upgraden.`
+            error: `Plan-Limit erreicht: max. ${lim} Mitarbeiter im ${(callerProfile.plan || 'starter')}-Paket. Für mehr Mitarbeitende bitte „Plan erweitern anfragen“.`
           });
         }
         throw zErr;
@@ -787,18 +787,9 @@ router.post('/team/mitarbeiter/:id/reaktivieren', requireAuth, resetCodeLimiter,
     if (!target) return res.status(404).json({ error: 'Mitarbeiter nicht gefunden.' });
     if (target.is_active !== false) return res.status(409).json({ error: 'Dieses Konto ist bereits aktiv.' });
 
-    // SaaS-Mitarbeitergrenze wie beim Anlegen (Box: keine).
+    // SaaS-Mitarbeitergrenze wie beim Anlegen (Box: keine). Geprüft wird sie atomar in der RPC unten (0164).
     const ent = entitlementsFuer({ istKutu: istKutu(), plan: callerProfile.plan, planStatus: callerProfile.plan_status, ueberschreibung: istKutu() ? null : await ladeUeberschreibung(supabase, ownerId) });
-    const lim = ent.max_mitarbeiter ?? Infinity;
-    if (Number.isFinite(lim)) {
-      const { count, error: cErr } = await supabase.from('profiles')
-        .select('id', { count: 'exact', head: true })
-        .eq('owner_id', ownerId).eq('role', 'employee').not('is_active', 'is', false);
-      if (cErr) return res.status(500).json({ error: 'Mitarbeiteranzahl konnte nicht ermittelt werden.' });
-      if ((count ?? 0) >= lim) {
-        return res.status(409).json({ error: `Plan-Limit erreicht: max. ${lim} Mitarbeiter im ${(callerProfile.plan || 'starter')}-Paket. Bitte upgraden.` });
-      }
-    }
+    const lim = mitarbeiterLimitFuerRpc(ent);
 
     // Behandlergrenze: frueh mit Klartext, die DB-Sperre bleibt das Netz.
     if (target.ist_behandler !== false) {
@@ -815,10 +806,15 @@ router.post('/team/mitarbeiter/:id/reaktivieren', requireAuth, resetCodeLimiter,
       }
     }
 
-    // 1. Profil aktivieren (Trigger prueft die Grenze atomar, Race-sicher)
-    const { error: upErr } = await supabase.from('profiles').update({ is_active: true }).eq('id', targetId);
+    // 1. Profil aktivieren: RPC 0164 prueft die Mitarbeitergrenze unter demselben Lock wie mitarbeiter_zuordnen,
+    //    der Behandler-Trigger (0147) die Lizenzgrenze — beides atomar, Race-sicher.
+    const { error: upErr } = await supabase.rpc('mitarbeiter_reaktivieren', { p_owner: ownerId, p_mitarbeiter: targetId, p_limit: lim });
     if (upErr) {
       const m = String(upErr.message);
+      if (m.includes('MITARBEITER_LIMIT')) {
+        return res.status(409).json({ error: `Plan-Limit erreicht: max. ${lim} Mitarbeiter im ${(callerProfile.plan || 'starter')}-Paket. Für mehr Mitarbeitende bitte „Plan erweitern anfragen“.`, code: 'MITARBEITER_LIMIT' });
+      }
+      if (m.includes('MITARBEITER_NICHT_REAKTIVIERBAR')) return res.status(409).json({ error: 'Dieses Konto ist bereits aktiv.' });
       if (m.includes('PLAN_LIMIT')) return res.status(409).json({ error: BEHANDLER_FEHLER.PLAN_LIMIT[1], code: 'PLAN_LIMIT' });
       if (m.includes('LIZENZ_GESPERRT')) return res.status(409).json({ error: BEHANDLER_FEHLER.LIZENZ_GESPERRT[1], code: 'LIZENZ_GESPERRT' });
       console.error('[mitarbeiter-zugang] Reaktivierung in profiles fehlgeschlagen:', m);

@@ -3056,6 +3056,16 @@ de eklenebilir (taze kutuda `bookings` boş, orada ölçmek daha az müdahaleci)
 > da ops) doğar; 20-200 kutuluk filo için ikinci bir TLS + auth + deploy yüzeyi bugünkü
 > ekiple ödenmeyecek bir borçtur. Karar kullanıcınındır, fiyat etiketi budur.
 
+> **Nachtrag 08.12.2026 (`onprem`, Plan „Pläne extern" A-1, Commit `dca9959e`):** Die Box
+> zeigt `subUpgradeBtn` wieder — jetzt als „Plan erweitern anfragen" (`module/plan-anfrage.js`),
+> nicht als Link nach außen. Die Anfrage läuft als Support-Ticket über das bestehende
+> `POST /support/tickets` (Box: signiertes Relay an Praxura, bei 503 Mail-Rückfall) — kein neuer
+> Host, kein neuer Endpunkt (G8). `subPortalBtn` bleibt in der Box entfernt, der Lizenzhinweis
+> steht daneben (`module/subscription-ui.js:24-28`). Ops gibt Box-Tickets nicht frei, sondern
+> zeigt „Lizenz im Box-Tab anpassen" (Plan = Lizenz, K3). Die Stripe-Checkout-Sperre
+> (`api/_lib/plan-rang.js`) liegt nur in `api/` und ist nicht im Paket. Freitext geht an uns;
+> der Dialog warnt vor Patientendaten (`module/plan-anfrage.js:126`, G1). O-106 bleibt `gelöst`.
+
 ### O-66 — Sihirbazın SMTP ekranı yapısal olarak çalışamaz: GoTrue ayarını env'den okur
 
 | Alan | İçerik |
@@ -7350,3 +7360,14 @@ Yeni madde yok, mevcut maddelerde durum değişikliği yok.
 | **Kutuda ne olur** | Keine neuen Cloud- oder Fremdabhängigkeiten (G1/G2/G3/G8 erfüllt). Auf der Box werden in `auto-approve`/`accept-offer` keine unerreichbaren Storno-Links ausgegeben (stattdessen Telefonhinweis), lokale Praxis-SMTP-Server bleiben mit `requireTLS: true` nutzbar, und das mandantenübergreifende SaaS-Tageskontingent bleibt über `p_saas_limit=false` abgeschaltet. `MAIL_EINGANGSBESTAETIGUNG_AUS` wird in `onprem/docker-compose.yml` (`api.environment`) durchgereicht und in `onprem/.env.template` dokumentiert. |
 | **Çözüm** | (1) `MAIL_EINGANGSBESTAETIGUNG_AUS` in `onprem/docker-compose.yml` und `onprem/.env.template` ergänzt. (2) Einheitliche Zielprüfung in `api-backend/lib/mail.js` (`istInterneAdresse` + `baueSichereSmtpOptionen`). (3) Nach Live-Migrations-GO den Entwurf `db/entwuerfe/mail_versandprotokoll.sql` inkl. RPC nummeriert nach `api-backend/db/migrations/` übernehmen und `api-backend/db/erwartete-zaehler.json` auf frischer PG17-Box-Kette physisch messen (`+1` Tabelle, `+1` Policy, `+1` Funktion, `+1` Trigger, `+6` Indizes). (4) Restfläche O-155 (`approve` und `offer` bei aktivem Box-SMTP) separat im Blick behalten. |
 | **Durum** | 🟡 lokal umgesetzt (Hüküm `GEÇER, KAYITLA`, `onprem` 07.12.2026); Migration, Release und Scharfschaltung von `eingangsbestaetigung_aktiv` (Default `false`, erfordert `legal-de` + Melih-GO) offen. |
+
+### O-271 — Standort mit Daten ist für Client-Rollen nicht mehr löschbar, auch auf der Box (`0164`, 08.12.2026) 🟢 **SaaS live, Box mit nächstem Update**
+
+| Alan | İçerik |
+|---|---|
+| **Ne** | Neuer Trigger `businesses_loeschschutz` (BEFORE DELETE auf `businesses`): `authenticated`/`anon` dürfen keinen Standort löschen, an dem noch Daten aus 14 Tabellen hängen (Termine, Patienten, Verordnungen, Rechnungen, Abrechnung u. a.). Ein leerer Standort (nur Einstellungen) bleibt löschbar. Im selben Bündel: RPC `mitarbeiter_reaktivieren` (nur service_role, Grenze unter Advisory-Lock, auf der Box `p_limit=null`). |
+| **Nerede** | `api-backend/db/migrations/0164_reaktivieren_und_standort_loeschschutz.sql:65,103` · Test `api-backend/db/tests/0164_reaktivieren_und_standort_loeschschutz.test.sql` · einziger Client-Löschweg `dashboard.js:13452` (`deleteBusiness`) · Meldung `module/loeschen-geprueft.js:34` |
+| **Tip** | **D** (Schema: Trigger + RPC, SaaS und Box gleich, G7) |
+| **Kutuda ne olur** | **Verhaltensänderung auf der Box:** Bisher löschte „Standort löschen" per `ON DELETE CASCADE` Rechnungen, Abrechnungen und Verordnungen (Aufbewahrungspflicht). Jetzt Fehler 42501 `STANDORT_HAT_DATEN` mit deutscher Meldung; der Bestätigungstext sagt, dass nur ein Standort ohne Daten löschbar ist. Kein legitimer Box-Weg wird blockiert: DSGVO-Löschung (`api-backend/dsgvo/loeschen.js:505`) läuft als service_role, `migrate.js` als Superuser, TRUNCATE in `tools/lizenz-race-test.mjs:61` löst keine DELETE-Trigger aus. Unter `onprem/` löscht kein Skript einen Standort. Reihenfolge sicher: `migrate` läuft vor `app.listen` (`api-backend/server.js:5161-5204`); ein altes `:stable`-Backend auf neuem Schema bekommt nur strengere Sperren (Expand). |
+| **Çözüm** | Migration im Kettenordner (Box erhält sie per Image). Nachweis 08.12.2026: `vollkette-box.sh` 0000–0164 mit echtem `migrate.js`, 160 Dateien, zweiter Lauf 0, LEDGER == ORIGINAL; Zähler 105/196/174/199/373; Tests 0164 und 0155 je 6 PASS. Im Changelog als Verhaltensänderung nennen; RELEASE-STANDARD bleibt unverändert (Update-Ablauf gleich). |
+| **Durum** | 🟢 SaaS live 08.12.2026 (Melih-GO, Ledger `20261208144830`), Code im Commit „feat(plaene,db): … 0164“ am 08.12.2026 gepusht. Box: kommt mit dem nächsten Image-/Box-Update (migrate.js vor app.listen). |

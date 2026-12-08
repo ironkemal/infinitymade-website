@@ -22,7 +22,8 @@ export const NICHT_GELOESCHT = 'Nicht gelöscht – keine Berechtigung oder bere
  * Fehler beim Löschen → Satz für die Meldung. Rein, damit prüfbar.
  * Live geprüft 07.12.2026 (db-ustasi): 23503 aus Fremdschlüsseln (z. B.
  * `leads.arzt_id`), `PHYSIO_…` vom Mandanten-Wächter, `STANDORT_ARCHIVIEREN`
- * (42501, Migration 0153) und die GoBD-Festschreibung eingereichter
+ * (42501, Migration 0153), `STANDORT_HAT_DATEN` (42501, Migration 0164: Standort mit
+ * Termin-/Patienten-/Rechnungsdaten, auch auf der Box) und die GoBD-Festschreibung eingereichter
  * Verordnungen (über SET NULL beim Löschen eines Arztes oder einer Befreiung).
  * @param {{ code?: string, message?: string } | null | undefined} error
  * @param {{ verwendet?: string }} [texte]  eigener Satz für „noch verwendet“
@@ -30,6 +31,7 @@ export const NICHT_GELOESCHT = 'Nicht gelöscht – keine Berechtigung oder bere
 export function loeschFehlerText(error, texte = {}) {
   const code = String(error?.code || '');
   const msg = String(error?.message || '');
+  if (msg === 'STANDORT_HAT_DATEN') return 'Dieser Standort hat Termine, Patienten-, Verordnungs- oder Rechnungsdaten und kann nicht gelöscht werden. Die Daten bleiben erhalten.';
   if (msg === 'STANDORT_ARCHIVIEREN') return 'Dieser Standort wird bereits genutzt und kann nicht gelöscht werden.';
   if (msg.includes('festgeschrieben')) return 'Nicht möglich: Eine zugehörige Verordnung ist bereits eingereicht und festgeschrieben.';
   if (code === '23503' && !msg.startsWith('PHYSIO_')) return texte.verwendet || 'Eintrag wird noch verwendet und kann deshalb nicht gelöscht werden.';

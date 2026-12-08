@@ -1,8 +1,8 @@
 {
- "erzeugt": "2026-12-07",
+ "erzeugt": "2026-12-08",
  "quellen": {
-  "schema": "db/SCHEMA.sql (Stand 2026-12-07)",
-  "funktionskarte": "funktionen/INDEX.json (erzeugt 2026-12-07)",
+  "schema": "db/SCHEMA.sql (Stand 2026-12-08)",
+  "funktionskarte": "funktionen/INDEX.json (erzeugt 2026-12-08)",
   "register": "db/REGISTER.md"
  },
  "anzahl": 116,
@@ -347,7 +347,7 @@
     "vorlagen",
     "warteliste"
    ],
-   "sqlTreffer": 100,
+   "sqlTreffer": 101,
    "codeStumm": false
   },
   {
@@ -2044,7 +2044,7 @@
     "vorlagen",
     "warteliste"
    ],
-   "sqlTreffer": 59,
+   "sqlTreffer": 60,
    "codeStumm": false
   },
   {
@@ -2144,7 +2144,7 @@
     {
      "name": "schliesse",
      "file": "api-backend/server.js",
-     "start": 3881,
+     "start": 3882,
      "module": [
       "abrechnung",
       "anamnese",
@@ -2330,7 +2330,7 @@
     "api-backend/booking/cancel-request.js"
    ],
    "module": [],
-   "sqlTreffer": 46,
+   "sqlTreffer": 47,
    "codeStumm": false
   },
   {
@@ -3178,7 +3178,7 @@
     {
      "name": "unbekannt",
      "file": "api-backend/server.js",
-     "start": 4071,
+     "start": 4079,
      "module": [
       "abrechnung",
       "anamnese",
@@ -3810,7 +3810,7 @@
     {
      "name": "horizonDays",
      "file": "api-backend/server.js",
-     "start": 1817,
+     "start": 1818,
      "module": [],
      "uiPfad": []
     },
@@ -5746,7 +5746,7 @@
     {
      "name": "unbekannt",
      "file": "api-backend/server.js",
-     "start": 4071,
+     "start": 4079,
      "module": [
       "abrechnung",
       "anamnese",
@@ -6948,7 +6948,7 @@
     "vorlagen",
     "warteliste"
    ],
-   "sqlTreffer": 127,
+   "sqlTreffer": 128,
    "codeStumm": false
   },
   {
@@ -7150,7 +7150,7 @@
     {
      "name": "horizonDays",
      "file": "api-backend/server.js",
-     "start": 1817,
+     "start": 1818,
      "module": [],
      "uiPfad": []
     },
@@ -8021,7 +8021,7 @@
     "vorlagen",
     "warteliste"
    ],
-   "sqlTreffer": 106,
+   "sqlTreffer": 107,
    "codeStumm": false
   },
   {
@@ -8434,7 +8434,7 @@
     {
      "name": "horizonDays",
      "file": "api-backend/server.js",
-     "start": 1817,
+     "start": 1818,
      "module": [],
      "uiPfad": []
     },
@@ -10313,6 +10313,13 @@
      ]
     },
     {
+     "name": "mehrereStandorte",
+     "file": "api-backend/routes/mitarbeiter-zugang.js",
+     "start": 760,
+     "module": [],
+     "uiPfad": []
+    },
+    {
      "name": "mitarbeiterDarfStandort",
      "file": "api-backend/lib/standort-zuordnung.js",
      "start": 14,
@@ -11954,7 +11961,7 @@
     "vorlagen",
     "warteliste"
    ],
-   "sqlTreffer": 54,
+   "sqlTreffer": 55,
    "codeStumm": false
   },
   {
@@ -13132,7 +13139,7 @@
     "vorlagen",
     "warteliste"
    ],
-   "sqlTreffer": 64,
+   "sqlTreffer": 65,
    "codeStumm": false
   },
   {
@@ -16246,7 +16253,7 @@
     "vorlagen",
     "warteliste"
    ],
-   "sqlTreffer": 81,
+   "sqlTreffer": 82,
    "codeStumm": false
   },
   {
@@ -16939,7 +16946,7 @@
     {
      "name": "mountEhemalige",
      "file": "module/ehemalige-mitarbeiter.js",
-     "start": 90,
+     "start": 102,
      "module": [
       "abrechnung",
       "anamnese",
@@ -18208,7 +18215,7 @@
     "module/patient-dokumente.js"
    ],
    "module": [],
-   "sqlTreffer": 47,
+   "sqlTreffer": 48,
    "codeStumm": false
   },
   {
@@ -18539,7 +18546,7 @@
     "vorlagen",
     "warteliste"
    ],
-   "sqlTreffer": 46,
+   "sqlTreffer": 47,
    "codeStumm": false
   },
   {
@@ -18577,7 +18584,7 @@
     {
      "name": "patientenLookupHandler",
      "file": "api-backend/server.js",
-     "start": 3931,
+     "start": 3932,
      "module": [],
      "uiPfad": []
     },
@@ -18861,7 +18868,7 @@
     "vorlagen",
     "warteliste"
    ],
-   "sqlTreffer": 58,
+   "sqlTreffer": 59,
    "codeStumm": false
   },
   {
@@ -24094,7 +24101,7 @@
     "vorlagen",
     "warteliste"
    ],
-   "sqlTreffer": 123,
+   "sqlTreffer": 124,
    "codeStumm": false
   },
   {
@@ -24126,6 +24133,7 @@
     "api-backend/booking/message-mail.test.js",
     "api-backend/booking/offer-handlers.test.js",
     "api-backend/booking/public-guards.test.js",
+    "api-backend/booking/series-inaktive-konten.test.js",
     "api-backend/booking/slot-parameter.test.js",
     "api-backend/dsgvo/artefakt-schutz.test.js",
     "api-backend/dsgvo/klassifikation.js",
@@ -24289,7 +24297,7 @@
     {
      "name": "gehoertZurPraxis",
      "file": "api-backend/server.js",
-     "start": 4037,
+     "start": 4045,
      "module": [],
      "uiPfad": []
     },
@@ -24947,7 +24955,7 @@
     {
      "name": "mountEhemalige",
      "file": "module/ehemalige-mitarbeiter.js",
-     "start": 90,
+     "start": 102,
      "module": [
       "abrechnung",
       "anamnese",
@@ -26400,7 +26408,7 @@
     "vorlagen",
     "warteliste"
    ],
-   "sqlTreffer": 386,
+   "sqlTreffer": 388,
    "codeStumm": false
   },
   {
@@ -26914,7 +26922,7 @@
     {
      "name": "anfrageKorrekturenPruefen",
      "file": "api-backend/server.js",
-     "start": 4444,
+     "start": 4452,
      "module": [],
      "uiPfad": []
     },
@@ -28053,7 +28061,7 @@
     "vorlagen",
     "warteliste"
    ],
-   "sqlTreffer": 52,
+   "sqlTreffer": 53,
    "codeStumm": false
   },
   {
@@ -28748,7 +28756,7 @@
     {
      "name": "horizonDays",
      "file": "api-backend/server.js",
-     "start": 1817,
+     "start": 1818,
      "module": [],
      "uiPfad": []
     },
@@ -29123,7 +29131,7 @@
     {
      "name": "mountEhemalige",
      "file": "module/ehemalige-mitarbeiter.js",
-     "start": 90,
+     "start": 102,
      "module": [
       "abrechnung",
       "anamnese",
@@ -29557,7 +29565,7 @@
     "vorlagen",
     "warteliste"
    ],
-   "sqlTreffer": 45,
+   "sqlTreffer": 46,
    "codeStumm": false
   },
   {
@@ -30348,7 +30356,7 @@
     {
      "name": "horizonDays",
      "file": "api-backend/server.js",
-     "start": 1817,
+     "start": 1818,
      "module": [],
      "uiPfad": []
     },
@@ -31529,7 +31537,7 @@
     "vorlagen",
     "warteliste"
    ],
-   "sqlTreffer": 51,
+   "sqlTreffer": 52,
    "codeStumm": false
   },
   {

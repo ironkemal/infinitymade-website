@@ -3,9 +3,9 @@
 -- PURPOSE: Catalog definitions for RLS flags, policies, functions, procedures, triggers, indexes, and ACLs.
 --
 -- ENVIRONMENT:        saas
--- LAST MIGRATION:     20261207224504 0163_mail_versandprotokoll
--- EXPORTED AT:        2026-12-07T21:46:08.883Z
--- ERZEUGT AM:         2026-12-07
+-- LAST MIGRATION:     20261208144830 0164_reaktivieren_und_standort_loeschschutz
+-- EXPORTED AT:        2026-12-08T14:49:10.000Z
+-- ERZEUGT AM:         2026-12-08
 -- POSTGRESQL VERSION: 17.6
 --
 -- COUNTS SUMMARY (SCOPE: schema-zaehler.js):
@@ -14,8 +14,8 @@
 --   view_columns:        37
 --   matview_columns:     0
 --   rls_policies:        205
---   functions:           187
---   triggers:            207
+--   functions:           189
+--   triggers:            208
 --   indexes:             397
 --   auth_triggers:       1
 --   publication_tables:  2
@@ -3990,6 +3990,41 @@ $function$
 ;
 ALTER FUNCTION public.business_lookup_for_twilio(p_to_number text) OWNER TO postgres;
 
+CREATE OR REPLACE FUNCTION public.businesses_loeschschutz()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+BEGIN
+  IF current_setting('role') NOT IN ('authenticated', 'anon')
+    AND session_user NOT IN ('authenticated', 'anon') THEN
+    RETURN OLD;
+  END IF;
+
+  IF EXISTS (SELECT 1 FROM public.bookings WHERE business_id = OLD.id)
+    OR EXISTS (SELECT 1 FROM public.leads WHERE business_id = OLD.id)
+    OR EXISTS (SELECT 1 FROM public.prescriptions WHERE business_id = OLD.id)
+    OR EXISTS (SELECT 1 FROM public.invoices WHERE business_id = OLD.id)
+    OR EXISTS (SELECT 1 FROM public.abrechnung WHERE business_id = OLD.id)
+    OR EXISTS (SELECT 1 FROM public.ausfallrechnungen WHERE business_id = OLD.id)
+    OR EXISTS (SELECT 1 FROM public.anamnese WHERE business_id = OLD.id)
+    OR EXISTS (SELECT 1 FROM public.patient_notes WHERE business_id = OLD.id)
+    OR EXISTS (SELECT 1 FROM public.patient_dokumente WHERE business_id = OLD.id)
+    OR EXISTS (SELECT 1 FROM public.physio_befunde WHERE business_id = OLD.id)
+    OR EXISTS (SELECT 1 FROM public.fahrten WHERE business_id = OLD.id)
+    OR EXISTS (SELECT 1 FROM public.ueberweisungen WHERE business_id = OLD.id)
+    OR EXISTS (SELECT 1 FROM public.zuzahlung_befreiung WHERE business_id = OLD.id)
+    OR EXISTS (SELECT 1 FROM public.terapeut_zertifikat WHERE business_id = OLD.id) THEN
+    RAISE EXCEPTION 'STANDORT_HAT_DATEN' USING ERRCODE = '42501';
+  END IF;
+  RETURN OLD;
+END;
+$function$
+;
+ALTER FUNCTION public.businesses_loeschschutz() OWNER TO postgres;
+COMMENT ON FUNCTION public.businesses_loeschschutz() IS '0164: Client-Rollen duerfen keinen Standort mit Termin-, Patienten-, Verordnungs-, Rechnungs- oder Abrechnungsdaten loeschen (CASCADE-Schutz, SaaS und Box).';
+
 CREATE OR REPLACE FUNCTION public.businesses_ops_schutz()
  RETURNS trigger
  LANGUAGE plpgsql
@@ -5322,6 +5357,44 @@ END;
 $function$
 ;
 ALTER FUNCTION public.messreihen_befund_mandant_pruefen() OWNER TO postgres;
+
+CREATE OR REPLACE FUNCTION public.mitarbeiter_reaktivieren(p_owner uuid, p_mitarbeiter uuid, p_limit integer)
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+DECLARE
+  n integer;
+BEGIN
+  PERFORM pg_advisory_xact_lock(hashtext('mitarbeiter_' || p_owner::text));
+
+  SELECT count(*) INTO n
+    FROM public.profiles
+   WHERE owner_id = p_owner
+     AND role = 'employee'
+     AND is_active IS NOT FALSE
+     AND id <> p_mitarbeiter;
+
+  IF p_limit IS NOT NULL AND n >= p_limit THEN
+    RAISE EXCEPTION 'MITARBEITER_LIMIT' USING ERRCODE = 'P0001';
+  END IF;
+
+  UPDATE public.profiles
+     SET is_active = true
+   WHERE id = p_mitarbeiter
+     AND owner_id = p_owner
+     AND role = 'employee'
+     AND is_active IS FALSE;   -- nur eigene, gesperrte Konten
+
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'MITARBEITER_NICHT_REAKTIVIERBAR' USING ERRCODE = 'P0001';
+  END IF;
+END;
+$function$
+;
+ALTER FUNCTION public.mitarbeiter_reaktivieren(p_owner uuid, p_mitarbeiter uuid, p_limit integer) OWNER TO postgres;
+COMMENT ON FUNCTION public.mitarbeiter_reaktivieren(p_owner uuid, p_mitarbeiter uuid, p_limit integer) IS '0164: Reaktivierung eines gesperrten Mitarbeiterkontos mit Mitarbeitergrenze unter Advisory-Lock (wie mitarbeiter_zuordnen). Nur service_role.';
 
 CREATE OR REPLACE FUNCTION public.mitarbeiter_zuordnen(p_owner uuid, p_mitarbeiter uuid, p_limit integer)
  RETURNS void
@@ -9468,6 +9541,8 @@ CREATE TRIGGER trg_zz_booking_room BEFORE INSERT OR UPDATE OF room_id, owner_id,
 
 CREATE TRIGGER trg_set_business_id BEFORE INSERT ON breaks FOR EACH ROW EXECUTE FUNCTION set_business_id_default();
 
+CREATE TRIGGER businesses_loeschschutz BEFORE DELETE ON businesses FOR EACH ROW EXECUTE FUNCTION businesses_loeschschutz();
+
 CREATE TRIGGER businesses_ops_schutz BEFORE INSERT OR DELETE OR UPDATE ON businesses FOR EACH ROW EXECUTE FUNCTION businesses_ops_schutz();
 
 CREATE TRIGGER businesses_standort_grenze BEFORE INSERT ON businesses FOR EACH ROW EXECUTE FUNCTION businesses_standort_grenze();
@@ -11200,6 +11275,8 @@ CREATE INDEX idx_zuzahlung_korrekturen_verordnung ON zuzahlung_korrekturen USING
 -- ACL: type=FUNCTION schema=public object=business_lookup_for_inbound(p_whatsapp_phone_number_id text) column=- grantee=service_role privilege=EXECUTE grantor=postgres grantable=NO
 -- ACL: type=FUNCTION schema=public object=business_lookup_for_twilio(p_to_number text) column=- grantee=postgres privilege=EXECUTE grantor=postgres grantable=NO
 -- ACL: type=FUNCTION schema=public object=business_lookup_for_twilio(p_to_number text) column=- grantee=service_role privilege=EXECUTE grantor=postgres grantable=NO
+-- ACL: type=FUNCTION schema=public object=businesses_loeschschutz() column=- grantee=postgres privilege=EXECUTE grantor=postgres grantable=NO
+-- ACL: type=FUNCTION schema=public object=businesses_loeschschutz() column=- grantee=service_role privilege=EXECUTE grantor=postgres grantable=NO
 -- ACL: type=FUNCTION schema=public object=businesses_ops_schutz() column=- grantee=postgres privilege=EXECUTE grantor=postgres grantable=NO
 -- ACL: type=FUNCTION schema=public object=businesses_ops_schutz() column=- grantee=service_role privilege=EXECUTE grantor=postgres grantable=NO
 -- ACL: type=FUNCTION schema=public object=businesses_standort_grenze() column=- grantee=postgres privilege=EXECUTE grantor=postgres grantable=NO
@@ -13429,6 +13506,8 @@ CREATE INDEX idx_zuzahlung_korrekturen_verordnung ON zuzahlung_korrekturen USING
 -- ACL: type=FUNCTION schema=public object=messreihe_eingabe_pruefen() column=- grantee=service_role privilege=EXECUTE grantor=postgres grantable=NO
 -- ACL: type=FUNCTION schema=public object=messreihen_befund_mandant_pruefen() column=- grantee=postgres privilege=EXECUTE grantor=postgres grantable=NO
 -- ACL: type=FUNCTION schema=public object=messreihen_befund_mandant_pruefen() column=- grantee=service_role privilege=EXECUTE grantor=postgres grantable=NO
+-- ACL: type=FUNCTION schema=public object=mitarbeiter_reaktivieren(p_owner uuid, p_mitarbeiter uuid, p_li column=- grantee=postgres privilege=EXECUTE grantor=postgres grantable=NO
+-- ACL: type=FUNCTION schema=public object=mitarbeiter_reaktivieren(p_owner uuid, p_mitarbeiter uuid, p_li column=- grantee=service_role privilege=EXECUTE grantor=postgres grantable=NO
 -- ACL: type=FUNCTION schema=public object=mitarbeiter_zuordnen(p_owner uuid, p_mitarbeiter uuid, p_limit  column=- grantee=postgres privilege=EXECUTE grantor=postgres grantable=NO
 -- ACL: type=FUNCTION schema=public object=mitarbeiter_zuordnen(p_owner uuid, p_mitarbeiter uuid, p_limit  column=- grantee=postgres privilege=EXECUTE grantor=postgres grantable=NO
 -- ACL: type=FUNCTION schema=public object=mitarbeiter_zuordnen(p_owner uuid, p_mitarbeiter uuid, p_limit  column=- grantee=service_role privilege=EXECUTE grantor=postgres grantable=NO

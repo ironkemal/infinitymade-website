@@ -53,6 +53,7 @@ run_t physio_publikation_40001_entkopplung.test.sql
 run_t request_approve_pt409.test.sql
 run_t cancel_booking_request_atomic.test.sql
 run_t mail_versandprotokoll.test.sql
+run_t 0164_reaktivieren_und_standort_loeschschutz.test.sql
 run_t physio-publikation-v1.test.sql
 run_t physio-publikation-v1.test.sql -v physio_keep_fixture=1 -v physio_concurrency=1
 set -e
