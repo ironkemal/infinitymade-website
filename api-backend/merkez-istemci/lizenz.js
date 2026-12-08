@@ -25,10 +25,10 @@ import { publicKeyLesen } from './signatur.js';
 import { merkezFetch } from './merkez-fetch.js';
 import { ladeKimlik } from './kimlik.js';
 import { LIZENZ_SCHLUESSEL, SPERREN_SCHARF } from './lizenz-schluessel.js';
+import { istBoxPaket } from '../lib/pakete.js';
 
 export const TAG = 86400;
 export const TOLERANZ_SEKUNDEN = 14 * TAG;
-const PAKETE = new Set(['solo', 'praxis', 'team']);
 const STAENDE = new Set(['aktiv', 'mahnung', 'beendet']);
 const RE_B64URL = /^[A-Za-z0-9_-]+$/;
 
@@ -88,7 +88,7 @@ export function pruefeUmschlag(umschlag, { schluessel, boxId }) {
   if (!l || typeof l !== 'object') return { ok: false, grund: 'format' };
   if (l.v !== 1) return { ok: false, grund: 'version' };
   if (l.box_id !== boxId) return { ok: false, grund: 'andere_box' };
-  if (!PAKETE.has(l.paket) || !STAENDE.has(l.stand)) return { ok: false, grund: 'inhalt' };
+  if (!istBoxPaket(l.paket) || !STAENDE.has(l.stand)) return { ok: false, grund: 'inhalt' };
   if (!istGanz(l.max_behandler, 1) || !istGanz(l.gueltig_bis) || !istGanz(l.ausgestellt) || !istGanz(l.pruefen_bis) || !istGanz(l.lizenz_nr)) return { ok: false, grund: 'inhalt' };
   if (l.max_standorte !== undefined && !istGanz(l.max_standorte, 1)) return { ok: false, grund: 'inhalt' };
   return { ok: true, lizenz: /** @type {Lizenz} */ (l) };

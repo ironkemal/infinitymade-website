@@ -1,6 +1,6 @@
 # Plan: Pakete und Kunden in Ops steuern (Stand 08.12.2026)
 
-Status: **geplant, nichts gebaut.** Quellen: `konsey/tutanak/2026-12-05-musteri-lisans-portal-sunucu.md`, `docs/PLAN-MATRIX.md`,
+Status 08.12.2026: **A und B geschrieben und lokal getestet (nicht live), C/D warten auf Kemal, F entfällt.** Quellen: `konsey/tutanak/2026-12-05-musteri-lisans-portal-sunucu.md`, `docs/PLAN-MATRIX.md`,
 `api-backend/lib/entitlements.js`, `api-backend/merkez-istemci/LIZENZ-VERTRAG.md`, `ops/boxes.js`, `ops/customers.js`, `api-backend/routes/cockpit-praxen.js`.
 Preisrechnungen gehören nicht in dieses Dokument (Projektregel: Preis nicht festgelegt).
 
@@ -37,3 +37,11 @@ Sofort ohne Kemal baubar: **A (Entwurf), B, F**. C braucht merkez-Daten; D brauc
 2. Zahlen je Paket (`max_behandler`, `max_standorte`) und Verhalten bei 11+ ("individuell").
 3. Darf Ops die Lizenz wirklich selbst vergeben (manuell, nur founder), oder nur Kemal über merkez?
 4. SaaS-Altpakete: abschalten, nur Demo, oder bis 01.03.2027 unverändert lassen?
+
+## 6. Entscheidungen Melih (08.12.2026) und Umsetzungsstand
+1. Paketnamen und Grenzen: aus Webseite und Vertrag übernommen (Solo 1, Praxis 2–5, Team 6–10 Behandler:innen, darüber oder bei mehreren Standorten individuell; Standard 1 Standort). Quelle jetzt `api-backend/lib/pakete.js`; `lizenz.js` prüft gegen sie; `docs/PLAN-MATRIX.md` wird daraus erzeugt.
+2. **Lizenz vergeben/ändern/entziehen dürfen nur Melih und Kemal**, in Ops und über den Merkez (Rolle founder). Gilt für Baustein D; kein anderer Weg (auch nicht Sales).
+3. **SaaS-Altpakete bleiben bis 01.03.2027 unverändert.** Baustein F entfällt, nichts wird ausgeblendet oder abgeschaltet.
+4. A: `api-backend/lib/pakete.js` + Test, Matrix erweitert (lokal getestet, nicht live).
+5. B: `ops/schema-pakete.sql` (Spalte `ops_customer_billing.paket`, additiv, nur bei GO anwenden), `ops/pakete.js`, Auswahlfeld in beiden Kundenformularen (`ops/customers.js`), Drift-Test `tools/ops-pakete.test.js`. Ohne Spalte schreibt das Formular `paket` nur, wenn jemand ein Paket wählt; bis zur Anwendung des SQL also kein Paket wählen.
+6. Offen: C (Lizenz je Box lesen), D (vergeben), E (Erinnerungen) brauchen den Merkez-Endpunkt und den Schlüssel von Kemal.

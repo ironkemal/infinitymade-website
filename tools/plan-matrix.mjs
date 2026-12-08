@@ -5,6 +5,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { entitlementsFuer, SAAS_MITARBEITER_LIMITS } from '../api-backend/lib/entitlements.js';
+import { BOX_PAKETE, INDIVIDUELL_AB_BEHANDLER } from '../api-backend/lib/pakete.js';
 
 const ZIEL = fileURLToPath(new URL('../docs/PLAN-MATRIX.md', import.meta.url));
 const PLAENE = Object.keys(SAAS_MITARBEITER_LIMITS);
@@ -24,6 +25,16 @@ export function baueMatrix() {
     const ok = STATUS.filter(s => entitlementsFuer({ istKutu: false, plan: p, planStatus: s }).mehrere_standorte);
     z.push(`| ${p} | ${e.max_mitarbeiter ?? 'unbegrenzt'} | ${ok.length ? ok.join(', ') : 'nie (nur per Betreiber-Ausnahme)'} |`);
   }
+  z.push('', '## Box-Pakete (verkauft, Quelle `api-backend/lib/pakete.js`)', '');
+  z.push('| Paket | Behandler:innen (inkl. Inhaber:in, falls sie behandelt) | Standorte |');
+  z.push('|---|---|---|');
+  let von = 1;
+  for (const p of Object.values(BOX_PAKETE)) {
+    z.push(`| ${p.name} | ${von === p.max_behandler ? von : `${von}–${p.max_behandler}`} | ${p.max_standorte} |`);
+    von = p.max_behandler + 1;
+  }
+  z.push(`| Individuell | ab ${INDIVIDUELL_AB_BEHANDLER} oder mehrere Standorte | nach Angebot |`);
+  z.push('', 'Gilt nur in der Box. Die Lizenz (`max_behandler`, `max_standorte`) wird vom Merkez signiert; die Tabelle nennt die Standardwerte.');
   z.push('', '## Hinweise', '');
   z.push('- Im SaaS erzwingt die Datenbank die Standort-Grenze zusätzlich für direkte Client-Zugriffe (Trigger `businesses_standort_saas`, Marker `praxura_betrieb`). Serverseitige Wege (Backend, Betreiber-Freigabe) sind davon ausgenommen.');
   z.push('- Die Karten auf der Paket-Seite (`PLAN_FEATURES` in `dashboard.js`) sind Werbetext, keine Berechtigung. Maßgeblich ist diese Matrix.');

@@ -13,6 +13,17 @@
 | klinik | 15 | nie (nur per Betreiber-Ausnahme) |
 | enterprise | unbegrenzt | trial, active, past_due |
 
+## Box-Pakete (verkauft, Quelle `api-backend/lib/pakete.js`)
+
+| Paket | Behandler:innen (inkl. Inhaber:in, falls sie behandelt) | Standorte |
+|---|---|---|
+| Solo | 1 | 1 |
+| Praxis | 2–5 | 1 |
+| Team | 6–10 | 1 |
+| Individuell | ab 11 oder mehrere Standorte | nach Angebot |
+
+Gilt nur in der Box. Die Lizenz (`max_behandler`, `max_standorte`) wird vom Merkez signiert; die Tabelle nennt die Standardwerte.
+
 ## Hinweise
 
 - Im SaaS erzwingt die Datenbank die Standort-Grenze zusätzlich für direkte Client-Zugriffe (Trigger `businesses_standort_saas`, Marker `praxura_betrieb`). Serverseitige Wege (Backend, Betreiber-Freigabe) sind davon ausgenommen.

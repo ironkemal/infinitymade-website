@@ -1,6 +1,7 @@
 // Praxura Cockpit — Kunden 360° (SaaS + On-Prem Boxen, 5A/5B/5C/5D)
 import { sb, $, esc, toast, fail, fmtDate, openModal, confirmDialog, showView, myRole } from './app.js?v=20261204b';
 import { t, onLangChange } from './i18n.js?v=20261204b';
+import { paketOptionen, paketFeld, paketKurzname } from './pakete.js?v=20261208p1';
 import {
   getCustomers,
   getKiUsage,
@@ -402,6 +403,10 @@ function openPracticeModal(existingRow = null, prefillSaas = null) {
             <input id="cb_plan" value="${esc(bil?.plan_label || '')}" placeholder="Pilot / Solo / Praxis / Team">
           </label>
           <label class="fld">
+            <span>Paket</span>
+            <select id="cb_paket">${paketOptionen(bil?.paket, esc)}</select>
+          </label>
+          <label class="fld">
             <span>${esc(t('cust.field.monthlyEur'))}</span>
             <input type="number" step="0.01" id="cb_monthly" value="${esc(bil?.contract_monthly_eur ?? '')}">
           </label>
@@ -456,6 +461,7 @@ function openPracticeModal(existingRow = null, prefillSaas = null) {
               billing_mode: $('#cb_mode').value,
               payment_status: $('#cb_status').value,
               plan_label: $('#cb_plan').value.trim() || null,
+              ...paketFeld($('#cb_paket')?.value),
               contract_monthly_eur: monthlyRaw === '' ? null : Number(monthlyRaw),
             };
             const { error: bilErr } = await sb.from('ops_customer_billing').upsert(bilRow, { onConflict: 'customer_id' });
@@ -1165,6 +1171,10 @@ function renderTab3BillingAndSales(row, role) {
             <input id="db_plan" value="${esc(bil?.plan_label || '')}">
           </label>
           <label class="fld">
+            <span>Paket</span>
+            <select id="db_paket">${paketOptionen(bil?.paket, esc)}</select>
+          </label>
+          <label class="fld">
             <span>${esc(t('cust.field.monthlyEur'))}</span>
             <input type="number" step="0.01" id="db_monthly" value="${esc(bil?.contract_monthly_eur ?? '')}">
           </label>
@@ -1564,6 +1574,7 @@ async function renderDrawer(row) {
       billing_cycle: $('#db_cycle', body).value,
       vat_mode: $('#db_vat', body).value,
       plan_label: $('#db_plan', body).value.trim() || null,
+      ...paketFeld($('#db_paket', body)?.value),
       contract_monthly_eur: monthlyRaw === '' ? null : Number(monthlyRaw),
       setup_fee_eur: setupRaw === '' ? null : Number(setupRaw),
       stripe_customer_id: $('#db_stripe', body).value.trim() || null,
@@ -1728,7 +1739,7 @@ function renderCustomers() {
             : filtered.map((r) => {
                 const avvOk = Boolean(r.crm?.avv_signed || r.saas?.avvAcceptedAt);
                 const certDays = daysUntil(r.crm?.itsg_cert_expires_at);
-                const bilLabel = r.billing?.plan_label || r.saas?.plan || '—';
+                const bilLabel = paketKurzname(r.billing?.paket) || r.billing?.plan_label || r.saas?.plan || '—';
                 const bilStatus = r.billing?.payment_status || r.saas?.planStatus || '';
                 const ki = r.saas?.ki;
                 return `
