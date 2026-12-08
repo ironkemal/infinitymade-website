@@ -199,6 +199,35 @@ export function pruefeAusnahmeEingabe(body) {
 }
 
 /**
+ * Protokollzeile schreiben und ihre ID zurückgeben (für die Ergebnis-Markierung danach).
+ * Der Eintrag entsteht VOR der Änderung (fail-closed), das Ergebnis steht erst danach fest.
+ * @param {any} supabase
+ * @param {Record<string, any>} zeile
+ * @returns {Promise<{ error: any, id: number|null }>}
+ */
+async function schreibeProtokoll(supabase, zeile) {
+  const { data, error } = await supabase.from('data_access_log').insert(zeile).select('id').maybeSingle();
+  return { error, id: data?.id ?? null };
+}
+
+/**
+ * Ergebnis (HTTP-Status) an die Protokollzeile hängen. Best effort: ein Fehler hier blockiert
+ * nichts, die Änderung ist zu diesem Zeitpunkt schon entschieden.
+ * @param {any} supabase
+ * @param {number|null} id
+ * @param {number} status
+ */
+async function markiereErgebnis(supabase, id, status) {
+  if (id == null) return;
+  try {
+    const { error } = await supabase.from('data_access_log').update({ status_code: status }).eq('id', id);
+    if (error) console.error('[cockpit/praxen] log status failed:', error.code || error.message);
+  } catch (err) {
+    console.error('[cockpit/praxen] log status failed:', /** @type {any} */ (err)?.code || /** @type {any} */ (err)?.message);
+  }
+}
+
+/**
  * @param {{ supabase: any, requireCockpitRole: (roles: string[]) => any }} deps
  */
 export function createCockpitPraxenRouter({ supabase, requireCockpitRole }) {
@@ -349,7 +378,7 @@ export function createCockpitPraxenRouter({ supabase, requireCockpitRole }) {
       const nach = { plan: eingabe.plan, plan_status: eingabe.planStatus, trial_ends_at: eingabe.trialEndsAt };
 
       // Protokoll zuerst (fail-closed): ohne Eintrag keine Änderung.
-      const { error: logErr } = await supabase.from('data_access_log').insert({
+      const { error: logErr, id: logId } = await schreibeProtokoll(supabase, {
         owner_id: ownerId,
         method: 'POST',
         path: '/api/cockpit/praxen/:ownerId/plan',
@@ -365,7 +394,8 @@ export function createCockpitPraxenRouter({ supabase, requireCockpitRole }) {
 
       const patch = { plan: eingabe.plan, plan_status: eingabe.planStatus, ...(eingabe.planStatus === 'trial' ? { trial_ends_at: eingabe.trialEndsAt } : {}) };
       const { error: updErr } = await supabase.from('profiles').update(patch).eq('id', ownerId).eq('role', 'owner');
-      if (updErr) throw updErr;
+      if (updErr) { await markiereErgebnis(supabase, logId, 500); throw updErr; }
+      await markiereErgebnis(supabase, logId, 200);
       return res.json({ ok: true, von, nach, stripe_abo: stripeAbo });
     } catch (err) {
       console.error('[cockpit/praxen] plan update failed:', err?.code || err?.message);
@@ -396,7 +426,7 @@ export function createCockpitPraxenRouter({ supabase, requireCockpitRole }) {
 
       const von = alt || null;
       const nach = eingabe.zuruecksetzen ? null : eingabe.zeile;
-      const { error: logErr } = await supabase.from('data_access_log').insert({
+      const { error: logErr, id: logId } = await schreibeProtokoll(supabase, {
         owner_id: ownerId, method: 'PUT', path: '/api/cockpit/praxen/:ownerId/ausnahme',
         resource: 'betreiber_ausnahme', resource_id: ownerId, action: 'update',
         metadata: { ops_member_id: req.cockpitUser?.id || null, ops_rolle: req.cockpitUser?.role || null, von, nach, grund: eingabe.grund },
@@ -410,7 +440,8 @@ export function createCockpitPraxenRouter({ supabase, requireCockpitRole }) {
         ? supabase.from('praxis_ueberschreibung').delete().eq('owner_id', ownerId)
         : supabase.from('praxis_ueberschreibung').upsert({ owner_id: ownerId, ...eingabe.zeile, gesetzt_von: req.cockpitUser?.id || null, gesetzt_am: new Date().toISOString() }, { onConflict: 'owner_id' });
       const { error: wErr } = await q;
-      if (wErr) throw wErr;
+      if (wErr) { await markiereErgebnis(supabase, logId, 500); throw wErr; }
+      await markiereErgebnis(supabase, logId, 200);
       return res.json({ ok: true, von, nach });
     } catch (err) {
       console.error('[cockpit/praxen] ausnahme failed:', err?.code || err?.message);

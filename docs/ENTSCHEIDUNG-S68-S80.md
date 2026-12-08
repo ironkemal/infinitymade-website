@@ -51,3 +51,9 @@ A jetzt, C vorbereiten und erst nach der Paketentscheidung bauen. Wenn du die Pa
 - **S-68: Option A** (Modulrechte = Anzeige, Datenebene = Praxis). C (Härtung `abrechnung`/`prescriptions` beim Schreiben) später, eigener Auftrag.
 - **S-80: Option C** nach der Paketentscheidung. Bis dahin nichts bauen.
 - Übrige Fragen (Pakete, Status, Box, Ops-Ausnahme, Ops-Schreibtest, Textprüfung) zurückgestellt: „Rest später“.
+
+## Nachtrag 08.12.2026: Plan-Status bei `has302Access()` (Prüfung, nichts geändert)
+- Inhaber mit Status `canceled`/`expired` sehen die gesamte App nicht, sondern die Reaktivierungswand (`dashboard.js:15888`). Für Inhaber ist die Menüfrage damit erledigt.
+- Lücke nur für Mitarbeitende: Die Wand prüft den **eigenen** `plan_status` (`currentProfile`), `has302Access()` den Plan des Inhabers ohne Status. Mitarbeitende einer gekündigten Praxis hätten Plan `mitarbeiter`/Status `active` und würden weder gesperrt noch aus dem Abrechnungsmenü genommen.
+- Live heute: 0 Mitarbeitende hängen an einer gekündigten Praxis (aggregiert gezählt). Die Lücke ist theoretisch, kein bestehender Fall.
+- Folgerung: nicht im Frontend flicken. Gehört zu S-80 Option C: Der Server entscheidet anhand von Plan **und** Status des Inhabers; das Frontend liest dann `/api/entitlements`. Bis dahin keine Änderung.

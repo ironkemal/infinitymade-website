@@ -27,8 +27,9 @@ function makeSupabase({ owners = [owner()], employees = [], businesses = [], log
   const updates = [];
   const upserts = [];
   const deletes = [];
+  const logUpdates = [];
   return {
-    log, selects, updates, upserts, deletes,
+    log, selects, updates, upserts, deletes, logUpdates,
     from(table) {
       const f = {};
       let ins = null;
@@ -46,6 +47,11 @@ function makeSupabase({ owners = [owner()], employees = [], businesses = [], log
         order() { return b; },
         limit() { return b; },
         async maybeSingle() {
+          if (table === 'data_access_log' && ins) {
+            if (logFehler) return { data: null, error: { code: 'X' } };
+            log.push({ table, ...ins });
+            return { data: { id: log.length }, error: null };
+          }
           if (table === 'praxis_ueberschreibung') return ausnahmeTabelleFehlt ? { data: null, error: { code: '42P01' } } : { data: ausnahmen.find((a) => a.owner_id === f.owner_id) || null, error: null };
           if (table === 'profiles') return { data: owners.find((o) => o.id === f.id && f.role === 'owner') || null, error: null };
           return { data: null, error: null };
@@ -56,6 +62,7 @@ function makeSupabase({ owners = [owner()], employees = [], businesses = [], log
         if (ups) { upserts.push({ table, row: ups }); return { error: null }; }
         if (del) { deletes.push({ table, filter: { ...f } }); return { error: null }; }
         if (table === 'praxis_ueberschreibung') return ausnahmeTabelleFehlt ? { data: null, error: { code: '42P01' } } : { data: ausnahmen, error: null };
+        if (table === 'data_access_log' && upd) { logUpdates.push({ id: f.id, patch: upd }); return { error: null }; }
         if (upd) { if (updFehler) return { error: { code: 'U' } }; updates.push({ table, patch: upd, filter: { ...f } }); return { error: null }; }
         if (ins) {
           if (logFehler) return { error: { code: 'X' } };
@@ -189,6 +196,16 @@ test('Paket setzen: founder schreibt, Protokoll vorher/nachher mit Grund', async
   assert.equal(sb.log[0].metadata.von.plan, 'starter');
   assert.equal(sb.log[0].metadata.nach.plan, 'professional');
   assert.equal(sb.log[0].metadata.grund, 'Pilotvertrag vereinbart');
+  // Ergebnis wird an die Protokollzeile gehängt (Eintrag entsteht vor der Änderung)
+  assert.deepEqual(sb.logUpdates, [{ id: 1, patch: { status_code: 200 } }]);
+});
+
+test('Paket setzen: schlägt die Änderung fehl, markiert das Protokoll 500 statt Erfolg', async () => {
+  const sb = makeSupabase({ owners: [owner({ stripe_subscription_id: null })], updFehler: true });
+  const r = await call(sb, `/${OWNER}/plan`, 'founder', { method: 'POST', body: gut });
+  assert.equal(r.status, 500);
+  assert.equal(sb.log.length, 1);
+  assert.deepEqual(sb.logUpdates, [{ id: 1, patch: { status_code: 500 } }]);
 });
 
 test('Paket setzen: Stripe-Abo verlangt Bestätigung (409), mit Bestätigung geht es', async () => {
@@ -263,6 +280,7 @@ test('Ausnahme setzen: nur founder, Protokoll vor Upsert, Zurücksetzen löscht'
   assert.equal(sb.upserts[0].row.owner_id, OWNER);
   assert.equal(sb.log[0].resource, 'betreiber_ausnahme');
   assert.equal(sb.log[0].metadata.grund, ausnahmeGut.grund);
+  assert.deepEqual(sb.logUpdates, [{ id: 1, patch: { status_code: 200 } }]);
   const sb2 = makeSupabase();
   const r2 = await call(sb2, `/${OWNER}/ausnahme`, 'founder', { method: 'PUT', body: { zuruecksetzen: true, grund: 'Ausnahme endet' } });
   assert.equal(r2.status, 200);

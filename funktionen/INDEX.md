@@ -3,7 +3,7 @@
 > Üretim: 2026-12-08 · `node tools/funktionskarte.mjs`
 > **Elle düzenleme.** Script üretir; fonksiyon eklendiğinde "harita güncelle" ile tazelenir.
 
-**6959 fonksiyon** (6828 JS · 104 bash · 27 ps1) · 859 dosya · 43 sidebar modülü
+**6957 fonksiyon** (6826 JS · 104 bash · 27 ps1) · 859 dosya · 43 sidebar modülü
 
 ## Kopya adayları — aynı tabloya yazan, birbirini çağırmayan fonksiyonlar
 
@@ -16,7 +16,7 @@ Bu bir suçlama listesi değil, **inceleme kuyruğu**. Projede bilinçli katmanl
 - `kontoLoeschenIntern()` — [api-backend/dsgvo/loeschen.js:113](api-backend/dsgvo/loeschen.js#L113-L841) · 729 satır · profiles:update
 
 **Yol 2 — `createCockpitPraxenRouter()`** · Ekran: _UI yolu çözülemedi_
-- `createCockpitPraxenRouter()` — [api-backend/routes/cockpit-praxen.js:204](api-backend/routes/cockpit-praxen.js#L204-L422) · 219 satır · profiles:update
+- `createCockpitPraxenRouter()` — [api-backend/routes/cockpit-praxen.js:233](api-backend/routes/cockpit-praxen.js#L233-L453) · 221 satır · profiles:update
 - `mountPraxisStandort()` — [module/praxis-standort.js:99](module/praxis-standort.js#L99-L179) · 81 satır · profiles:update
 - `schalter()` — [module/praxis-standort.js:138](module/praxis-standort.js#L138-L149) · 12 satır · profiles:update
 - `setzen()` — [module/praxis-standort.js:151](module/praxis-standort.js#L151-L175) · 25 satır · profiles:update
@@ -448,7 +448,9 @@ Bu bir suçlama listesi değil, **inceleme kuyruğu**. Projede bilinçli katmanl
 - `createAusfallMeldenRouter()` — [api-backend/routes/ausfall-melden.js:103](api-backend/routes/ausfall-melden.js#L103-L466) · 364 satır · data_access_log:insert
 
 **Yol 3 — `createCockpitPraxenRouter()`** · Ekran: _UI yolu çözülemedi_
-- `createCockpitPraxenRouter()` — [api-backend/routes/cockpit-praxen.js:204](api-backend/routes/cockpit-praxen.js#L204-L422) · 219 satır · data_access_log:insert
+- `schreibeProtokoll()` — [api-backend/routes/cockpit-praxen.js:208](api-backend/routes/cockpit-praxen.js#L208-L211) · 4 satır · data_access_log:insert
+- `markiereErgebnis()` — [api-backend/routes/cockpit-praxen.js:220](api-backend/routes/cockpit-praxen.js#L220-L228) · 9 satır · data_access_log:update
+- `createCockpitPraxenRouter()` — [api-backend/routes/cockpit-praxen.js:233](api-backend/routes/cockpit-praxen.js#L233-L453) · 221 satır · data_access_log:insert
 
 ### `employee_services` — 3 bağımsız yazma yolu
 
@@ -609,6 +611,7 @@ fonksiyon id'yi tutuyor ve gövdesinde bir yerde HTML basıyor. İnceleme kuyru�
 - `ops_todos` — 9 ayrı fonksiyon yazıyor
 - `services` — 8 ayrı fonksiyon yazıyor
 - `praxis_aufgaben` — 6 ayrı fonksiyon yazıyor
+- `data_access_log` — 5 ayrı fonksiyon yazıyor
 - `employee_business_assignments` — 5 ayrı fonksiyon yazıyor
 - `time_offs` — 5 ayrı fonksiyon yazıyor
 - `messreihen` — 5 ayrı fonksiyon yazıyor
@@ -617,7 +620,6 @@ fonksiyon id'yi tutuyor ve gövdesinde bir yerde HTML basıyor. İnceleme kuyru�
 - `employee_services` — 4 ayrı fonksiyon yazıyor
 - `patient_dokumente` — 4 ayrı fonksiyon yazıyor
 - `patient_consents` — 4 ayrı fonksiyon yazıyor
-- `mitarbeiter_anstellung` — 4 ayrı fonksiyon yazıyor
 
 ## Bilinçli aynalar — kod içinde beyan edilmiş (kopya DEĞiL)
 
