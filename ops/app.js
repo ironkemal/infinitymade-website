@@ -434,7 +434,7 @@ async function showApp() {
     ['calendar',    './calendar.js?v=20261204b',     'mountCalendar'],
     ['customers',   './customers.js?v=20261207a',    'mountCustomers'],
     ['praxen',      './praxen.js?v=20261207d',       'mountPraxen'],
-    ['tickets',     './tickets.js?v=20261204b',      'mountTickets'],
+    ['tickets',     './tickets.js?v=20261208pa1',      'mountTickets'],
     ['boxes',       './boxes.js?v=20261204b',        'mountBoxes'],
     ['ki-costs',    './ki-costs.js?v=20261204b',     'mountKiCosts'],
     ['radar',       './radar.js?v=20261204b',        'mountRadar'],

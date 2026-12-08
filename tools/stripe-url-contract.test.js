@@ -20,7 +20,7 @@ async function exerciseHandler() {
   const pendingId = 'pending_synthetic';
   const profilePath = flow === 'portal'
     ? '/profiles?id=eq.user_synthetic&select=stripe_customer_id'
-    : '/profiles?id=eq.user_synthetic&select=email,stripe_customer_id';
+    : '/profiles?id=eq.user_synthetic&select=email,stripe_customer_id,plan,plan_status,stripe_subscription_id';
   /**
    * @param {string} url
    * @param {string} method

@@ -7,6 +7,7 @@ import { withServerlessTelemetry } from '../_lib/telemetry.js';
 
 import { getAuthedUser, adminFetch, json } from '../_lib/auth.js';
 import { stripeRequest, priceIdFor, publicBaseUrl } from '../_lib/stripe.js';
+import { bestandsCheckoutErlaubt } from '../_lib/plan-rang.js';
 
 const PUBLIC_URL = publicBaseUrl();
 
@@ -40,12 +41,17 @@ async function handler(req, res) {
 
     const userId = user.id;
 
-    // Load profile to get email + existing stripe_customer_id
+    // Load profile to get email + existing stripe_customer_id (+ Plan/Abo für die Checkout-Regel)
     const { ok: pOk, data: profileRows } = await adminFetch(
-      `/profiles?id=eq.${encodeURIComponent(userId)}&select=email,stripe_customer_id`
+      `/profiles?id=eq.${encodeURIComponent(userId)}&select=email,stripe_customer_id,plan,plan_status,stripe_subscription_id`
     );
     if (!pOk || !profileRows?.[0]) return json(res, 404, { error: 'Profil nicht gefunden.' });
     const profile = profileRows[0];
+
+    // Pläne steuert Praxura: kein Zweitabo, kein höherer Plan im Selbstbedienungs-Checkout
+    // (api/_lib/plan-rang.js). Reaktivierung auf gleichen/niedrigeren Plan bleibt möglich.
+    const regel = bestandsCheckoutErlaubt(profile, planSlug);
+    if (!regel.ok) return json(res, 409, { error: regel.text, code: regel.code });
 
     let customerId = profile.stripe_customer_id || null;
 

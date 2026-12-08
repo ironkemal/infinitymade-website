@@ -2,6 +2,7 @@
 import { sb, state, $, esc, toast, fail, fmtDate, fmtDateTime, openModal, confirmDialog, showView, memberById, myRole } from './app.js?v=20261204b';
 import { t, onLangChange } from './i18n.js?v=20261204b';
 import { cockpitApi } from './cockpit-api.js?v=20261204b';
+import { planAnfrageHtml, bindePlanAnfrage } from './plan-anfrage.js?v=20261208pa1';
 
 const STATUSES = ['neu', 'in_arbeit', 'wartet', 'geloest'];
 const PRIORITIES = ['kritisch', 'hoch', 'normal', 'niedrig'];
@@ -279,6 +280,7 @@ async function openTicketDrawer(ticketId) {
 
       <div class="ck-drawer-body">
         ${!editable ? `<div class="ck-banner ck-banner-info">${esc(t('tkt.readOnlyHint'))}</div>` : ''}
+        ${planAnfrageHtml(tkt, role)}
 
         <div class="ck-drawer-sec">
           <div class="ck-kv-grid">
@@ -416,6 +418,7 @@ async function openTicketDrawer(ticketId) {
   document.body.appendChild(back);
 
   $('#tktDrawerClose', back)?.addEventListener('click', closeTicketDrawer);
+  bindePlanAnfrage(back, tkt, { nachFreigabe: () => openTicketDrawer(tkt.id) });
   back.addEventListener('click', (e) => {
     if (e.target === back) closeTicketDrawer();
   });
