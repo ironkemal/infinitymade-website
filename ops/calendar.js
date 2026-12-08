@@ -1,10 +1,46 @@
 // Praxura Cockpit — Kalender & Website-Termine (Faz 5E)
-import { sb, $, esc, toast, fail, fmtDate, myRole } from './app.js?v=20261204b';
+import { sb, $, esc, toast, fail, fmtDate, myRole, openModal, confirmDialog, state } from './app.js?v=20261204b';
 import { t, getLang, onLangChange } from './i18n.js?v=20261204b';
 import { getDemoBookings } from './cockpit-api.js?v=20261204b';
 import { getStepsForVariant, resolveSetupVariant } from './onboarding-tree.js?v=20261204b';
 
-const CATEGORIES = ['demos', 'trials', 'followups', 'onboarding', 'itsg'];
+const CATEGORIES = ['eigene', 'demos', 'trials', 'followups', 'onboarding', 'itsg'];
+const OWN_KINDS = ['fest', 'option', 'frist'];
+
+// Texte für eigene Termine: bewusst hier statt in i18n.js, damit das Modul allein
+// ausgeliefert werden kann (kein Versionssprung im ganzen Importgraphen).
+const OWN_TEXT = {
+  de: {
+    chip: 'Eigene Termine', add: '+ Termin', newTitle: 'Neuer Termin', editTitle: 'Termin bearbeiten',
+    fTitle: 'Titel', fDate: 'Datum', fFrom: 'Von', fTo: 'Bis', fKind: 'Art', fLoc: 'Ort', fNotes: 'Notiz',
+    'kind.fest': 'Fest', 'kind.option': 'Option', 'kind.frist': 'Frist',
+    cancel: 'Abbrechen', save: 'Speichern', create: 'Anlegen', edit: 'Bearbeiten', del: 'Löschen',
+    delTitle: 'Termin löschen', saved: 'Termin gespeichert', deleted: 'Termin gelöscht',
+    errTitle: 'Titel fehlt', errDate: 'Datum fehlt', errTime: '„Bis“ liegt vor „Von“',
+    schemaMissing: 'Eigene Termine: Tabelle ops_events fehlt noch — ops/schema-events.sql im Ops-Supabase ausführen.',
+  },
+  tr: {
+    chip: 'Kendi randevular', add: '+ Randevu', newTitle: 'Yeni randevu', editTitle: 'Randevuyu düzenle',
+    fTitle: 'Başlık', fDate: 'Tarih', fFrom: 'Başlangıç', fTo: 'Bitiş', fKind: 'Tür', fLoc: 'Yer', fNotes: 'Not',
+    'kind.fest': 'Kesin', 'kind.option': 'Seçenek', 'kind.frist': 'Son tarih',
+    cancel: 'Vazgeç', save: 'Kaydet', create: 'Oluştur', edit: 'Düzenle', del: 'Sil',
+    delTitle: 'Randevuyu sil', saved: 'Randevu kaydedildi', deleted: 'Randevu silindi',
+    errTitle: 'Başlık eksik', errDate: 'Tarih eksik', errTime: 'Bitiş başlangıçtan önce',
+    schemaMissing: 'Kendi randevular: ops_events tablosu yok — ops/schema-events.sql Ops-Supabase\'de çalıştırılmalı.',
+  },
+  en: {
+    chip: 'Own events', add: '+ Event', newTitle: 'New event', editTitle: 'Edit event',
+    fTitle: 'Title', fDate: 'Date', fFrom: 'From', fTo: 'To', fKind: 'Type', fLoc: 'Location', fNotes: 'Note',
+    'kind.fest': 'Fixed', 'kind.option': 'Option', 'kind.frist': 'Deadline',
+    cancel: 'Cancel', save: 'Save', create: 'Create', edit: 'Edit', del: 'Delete',
+    delTitle: 'Delete event', saved: 'Event saved', deleted: 'Event deleted',
+    errTitle: 'Title missing', errDate: 'Date missing', errTime: '"To" is before "From"',
+    schemaMissing: 'Own events: table ops_events missing — run ops/schema-events.sql in the Ops Supabase.',
+  },
+};
+const ot = (key) => (OWN_TEXT[getLang()] || OWN_TEXT.de)[key] ?? OWN_TEXT.de[key] ?? key;
+const catLabel = (cat) => (cat === 'eigene' ? ot('chip') : t('cal.chip.' + cat));
+const hhmm = (v) => (v ? String(v).slice(0, 5) : '');
 const canCreateCustomer = (role = myRole()) => role === 'founder' || role === 'sales' || role === 'tech';
 
 let viewYear = new Date().getUTCFullYear();
@@ -14,8 +50,10 @@ let activeFilters = new Set(CATEGORIES);
 
 let customers = [];
 let bookings = [];
+let ownEvents = [];
 let bookingsApiRes = null;
 let schemaMissing = false;
+let ownSchemaMissing = false;
 let unsubLang = null;
 
 function isMissingTableError(err) {
@@ -67,17 +105,26 @@ async function fetchCalendarData() {
   const futureEnd = addDaysIso(today, 45);
   const to = last > futureEnd ? last : futureEnd;
 
-  const [custRes, demoRes] = await Promise.all([
+  const [custRes, demoRes, ownRes] = await Promise.all([
     sb.from('ops_customers')
       .select('id, display_name, contact_name, contact_email, lifecycle_stage, deployment_mode, setup_variant, trial_ends_at, next_followup_at, billing_start_date, itsg_cert_expires_at, onboarding_flow, demo_booking_id')
       .order('display_name'),
     getDemoBookings(from, to),
+    sb.from('ops_events')
+      .select('id, title, event_date, start_time, end_time, kind, location, notes')
+      .gte('event_date', from)
+      .lte('event_date', to)
+      .order('event_date')
+      .order('start_time', { nullsFirst: true }),
   ]);
 
   schemaMissing = isMissingTableError(custRes.error);
   if (custRes.error && !isMissingTableError(custRes.error)) fail('Kalender Kunden', custRes.error);
 
   customers = custRes.data || [];
+  ownSchemaMissing = isMissingTableError(ownRes.error);
+  if (ownRes.error && !ownSchemaMissing) fail('Kalender eigene Termine', ownRes.error);
+  ownEvents = ownRes.data || [];
   bookingsApiRes = demoRes;
   bookings = demoRes.ok && Array.isArray(demoRes.data?.bookings) ? demoRes.data.bookings : [];
 }
@@ -87,6 +134,24 @@ function buildEvents() {
   const linkedByDemoId = new Map();
   for (const c of customers) {
     if (c.demo_booking_id) linkedByDemoId.set(String(c.demo_booking_id), c);
+  }
+
+  // 0. Eigene Termine (ops_events)
+  for (const e of ownEvents) {
+    const from = hhmm(e.start_time);
+    const to = hhmm(e.end_time);
+    events.push({
+      id: `own:${e.id}`,
+      category: 'eigene',
+      date: String(e.event_date).slice(0, 10),
+      time: from,
+      timeLabel: from && to ? `${from}–${to}` : from,
+      title: e.title,
+      subtitle: e.location || '',
+      message: e.notes || '',
+      kind: OWN_KINDS.includes(e.kind) ? e.kind : 'fest',
+      own: e,
+    });
   }
 
   // 1. Website Demo-Buchungen
@@ -234,6 +299,67 @@ async function createPracticeFromBooking(booking) {
   }
 }
 
+function openOwnEventForm(ev) {
+  const defDate = ev?.event_date || selectedDate || todayIso();
+  const kind = ev?.kind || 'fest';
+  openModal({
+    title: ev ? ot('editTitle') : ot('newTitle'),
+    bodyHTML: `
+      <label class="fld"><span>${esc(ot('fTitle'))}</span>
+        <input id="oe_title" value="${esc(ev?.title || '')}" maxlength="200" required></label>
+      <div class="row-2">
+        <label class="fld"><span>${esc(ot('fDate'))}</span>
+          <input type="date" id="oe_date" value="${esc(String(defDate).slice(0, 10))}" required></label>
+        <label class="fld"><span>${esc(ot('fKind'))}</span>
+          <select id="oe_kind">${OWN_KINDS.map((k) =>
+            `<option value="${k}" ${k === kind ? 'selected' : ''}>${esc(ot('kind.' + k))}</option>`).join('')}</select></label>
+      </div>
+      <div class="row-2">
+        <label class="fld"><span>${esc(ot('fFrom'))}</span>
+          <input type="time" id="oe_from" value="${esc(hhmm(ev?.start_time))}"></label>
+        <label class="fld"><span>${esc(ot('fTo'))}</span>
+          <input type="time" id="oe_to" value="${esc(hhmm(ev?.end_time))}"></label>
+      </div>
+      <label class="fld"><span>${esc(ot('fLoc'))}</span>
+        <input id="oe_loc" value="${esc(ev?.location || '')}" maxlength="300"></label>
+      <label class="fld"><span>${esc(ot('fNotes'))}</span>
+        <textarea id="oe_notes">${esc(ev?.notes || '')}</textarea></label>`,
+    actions: [
+      { label: ot('cancel'), onClick: () => true },
+      { label: ev ? ot('save') : ot('create'), kind: 'primary', onClick: async () => {
+        const title = $('#oe_title').value.trim();
+        const date = $('#oe_date').value;
+        const from = $('#oe_from').value || null;
+        const to = $('#oe_to').value || null;
+        if (!title) { toast(ot('errTitle'), true); return false; }
+        if (!date) { toast(ot('errDate'), true); return false; }
+        if (from && to && to < from) { toast(ot('errTime'), true); return false; }
+        const row = {
+          title,
+          event_date: date,
+          start_time: from,
+          end_time: to,
+          kind: $('#oe_kind').value,
+          location: $('#oe_loc').value.trim() || null,
+          notes: $('#oe_notes').value.trim() || null,
+        };
+        const req = ev
+          ? sb.from('ops_events').update(row).eq('id', ev.id)
+          : sb.from('ops_events').insert({ ...row, created_by: state.me?.id || null });
+        const { error } = await req;
+        if (error) return fail('Termin speichern', error), false;
+        toast(ot('saved'));
+        selectedDate = date;
+        const [y, m] = date.split('-').map(Number);
+        viewYear = y; viewMonth = m - 1;
+        await fetchCalendarData();
+        renderCalendar();
+        return true;
+      } },
+    ],
+  });
+}
+
 function renderCalendar() {
   const root = $('#view-calendar');
   if (!root) return;
@@ -273,6 +399,9 @@ function renderCalendar() {
   if (schemaMissing) {
     banner += `<div class="ck-banner ck-banner-warn">${esc(t('common.schemaPending'))}</div>`;
   }
+  if (ownSchemaMissing) {
+    banner += `<div class="ck-banner ck-banner-warn">${esc(ot('schemaMissing'))}</div>`;
+  }
   if (bookingsApiRes && !bookingsApiRes.ok) {
     const msg = bookingsApiRes.reason === 'NOT_CONFIGURED'
       ? t('common.apiNotConfigured')
@@ -290,6 +419,7 @@ function renderCalendar() {
         <p class="ck-sub">${esc(t('cal.subtitle'))}</p>
       </div>
       <div class="ck-head-actions">
+        ${ownSchemaMissing ? '' : `<button type="button" class="btn btn-primary" id="calAddEventBtn">${esc(ot('add'))}</button>`}
         <button type="button" class="btn btn-ghost" id="calPrevBtn">‹</button>
         <button type="button" class="btn btn-ghost" id="calTodayBtn">${esc(t('cal.today'))}</button>
         <strong class="cal-month-title">${esc(monthTitle(viewYear, viewMonth))}</strong>
@@ -305,7 +435,7 @@ function renderCalendar() {
         const on = activeFilters.has(cat);
         return `
           <button type="button" class="cal-chip cat-${esc(cat)} ${on ? 'is-on' : ''}" data-cal-chip="${esc(cat)}">
-            <span>${esc(t('cal.chip.' + cat))}</span>
+            <span>${esc(catLabel(cat))}</span>
             <span class="ck-badge">${esc(counts[cat])}</span>
           </button>
         `;
@@ -335,9 +465,9 @@ function renderCalendar() {
                 <div class="cal-day-events">
                   ${visibleEvs.map((ev) => `
                     <button type="button"
-                      class="cal-ev-pill cat-${esc(ev.category)}"
+                      class="cal-ev-pill cat-${esc(ev.category)}${ev.kind ? ` kind-${esc(ev.kind)}` : ''}"
                       data-ev-id="${esc(ev.id)}"
-                      title="${esc(ev.title)}">
+                      title="${esc([ev.timeLabel || hhmm(ev.time), ev.title, ev.subtitle].filter(Boolean).join(' · '))}">
                       ${ev.time ? `<span>${esc(ev.time.slice(0, 5))}</span> ` : ''}${esc(ev.title)}
                     </button>
                   `).join('')}
@@ -359,16 +489,20 @@ function renderCalendar() {
           ${agendaEvents.length === 0
             ? `<p class="empty">${esc(t('cal.agendaEmpty'))}</p>`
             : agendaEvents.map((ev) => `
-                <article class="cal-agenda-item cat-${esc(ev.category)}">
+                <article class="cal-agenda-item cat-${esc(ev.category)}${ev.kind ? ` kind-${esc(ev.kind)}` : ''}">
                   <div class="cal-agenda-top">
-                    <span class="ck-badge cal-cat-badge cat-${esc(ev.category)}">${esc(t('cal.chip.' + ev.category))}</span>
-                    <span class="hint">${esc(fmtDate(ev.date))}${ev.time ? ` · ${esc(ev.time.slice(0, 5))}` : ''}</span>
+                    <span class="ck-badge cal-cat-badge cat-${esc(ev.category)}">${esc(catLabel(ev.category))}</span>
+                    ${ev.kind ? `<span class="ck-badge cal-kind-badge kind-${esc(ev.kind)}">${esc(ot('kind.' + ev.kind))}</span>` : ''}
+                    <span class="hint">${esc(fmtDate(ev.date))}${ev.timeLabel || ev.time ? ` · ${esc(ev.timeLabel || ev.time.slice(0, 5))}` : ''}</span>
                   </div>
                   <div class="cal-agenda-title">${esc(ev.title)}</div>
                   ${ev.subtitle ? `<div class="cal-agenda-sub">${esc(ev.subtitle)}</div>` : ''}
                   ${ev.message ? `<div class="cal-agenda-msg">${esc(ev.message)}</div>` : ''}
                   <div class="cal-agenda-actions">
-                    ${ev.category === 'demos' ? (
+                    ${ev.category === 'eigene' ? `
+                      <button type="button" class="btn btn-ghost ck-btn-sm" data-own-edit="${esc(ev.own.id)}">${esc(ot('edit'))}</button>
+                      <button type="button" class="btn btn-ghost ck-btn-sm" data-own-del="${esc(ev.own.id)}">${esc(ot('del'))}</button>
+                    ` : ev.category === 'demos' ? (
                       ev.linkedCustomer
                         ? `<button type="button" class="btn btn-ghost ck-btn-sm" data-open-cust="${esc(ev.linkedCustomer.id)}">✓ ${esc(t('cal.linkedOpen'))}</button>`
                         : (canCreate
@@ -411,6 +545,29 @@ function renderCalendar() {
   });
 
   $('#calRefreshBtn', root)?.addEventListener('click', () => mountCalendar());
+  $('#calAddEventBtn', root)?.addEventListener('click', () => openOwnEventForm(null));
+
+  root.querySelectorAll('[data-own-edit]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const ev = ownEvents.find((x) => String(x.id) === btn.getAttribute('data-own-edit'));
+      if (ev) openOwnEventForm(ev);
+    });
+  });
+
+  root.querySelectorAll('[data-own-del]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const ev = ownEvents.find((x) => String(x.id) === btn.getAttribute('data-own-del'));
+      if (!ev) return;
+      confirmDialog(ot('delTitle'), `${fmtDate(ev.event_date)} · ${ev.title}`, async () => {
+        const { error } = await sb.from('ops_events').delete().eq('id', ev.id);
+        if (error) return fail('Termin löschen', error), false;
+        toast(ot('deleted'));
+        await fetchCalendarData();
+        renderCalendar();
+        return true;
+      });
+    });
+  });
   $('#calClearDateBtn', root)?.addEventListener('click', () => {
     selectedDate = null;
     renderCalendar();

@@ -3,7 +3,7 @@
 > Üretim: 2026-12-08 · `node tools/funktionskarte.mjs`
 > **Elle düzenleme.** Script üretir; fonksiyon eklendiğinde "harita güncelle" ile tazelenir.
 
-**6974 fonksiyon** (6843 JS · 104 bash · 27 ps1) · 861 dosya · 43 sidebar modülü
+**6978 fonksiyon** (6847 JS · 104 bash · 27 ps1) · 861 dosya · 43 sidebar modülü
 
 ## Kopya adayları — aynı tabloya yazan, birbirini çağırmayan fonksiyonlar
 
@@ -355,7 +355,7 @@ Bu bir suçlama listesi değil, **inceleme kuyruğu**. Projede bilinçli katmanl
 - `createCockpitSalesRouter()` — [api-backend/routes/cockpit-sales.js:355](api-backend/routes/cockpit-sales.js#L355-L1211) · 857 satır · ops_customers:update
 
 **Yol 2 — `createPracticeFromBooking()`** · Ekran: ortak yardımcı — 38 modülden çağrılıyor
-- `createPracticeFromBooking()` — [ops/calendar.js:189](ops/calendar.js#L189-L235) · 47 satır · ops_customers:insert
+- `createPracticeFromBooking()` — [ops/calendar.js:254](ops/calendar.js#L254-L300) · 47 satır · ops_customers:insert
 
 **Yol 3 — `openQuoteModal()`** · Ekran: ortak yardımcı — 38 modülden çağrılıyor
 - `updateCustomer()` — [ops/crm.js:125](ops/crm.js#L125-L129) · 5 satır · ops_customers:update

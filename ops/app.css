@@ -2966,6 +2966,7 @@ a { color: var(--blue); }
 .cal-chip.cat-followups.is-on  { border-color: color-mix(in srgb, var(--blue) 55%, transparent); }
 .cal-chip.cat-onboarding.is-on { border-color: color-mix(in srgb, var(--green) 55%, transparent); }
 .cal-chip.cat-itsg.is-on       { border-color: color-mix(in srgb, var(--violet) 55%, transparent); }
+.cal-chip.cat-eigene.is-on     { border-color: color-mix(in srgb, var(--amber) 55%, transparent); }
 
 .cal-layout {
   display: grid;
@@ -3062,6 +3063,10 @@ a { color: var(--blue); }
 .cal-ev-pill.cat-followups  { border-left-color: var(--blue); }
 .cal-ev-pill.cat-onboarding { border-left-color: var(--green); }
 .cal-ev-pill.cat-itsg       { border-left-color: var(--violet-text); }
+.cal-ev-pill.cat-eigene     { border-left-color: var(--amber); }
+/* Option = nur vorgemerkt: gestrichelt + gedämpft; Frist = rot markiert */
+.cal-ev-pill.kind-option     { border-style: dashed; border-left-style: solid; opacity: .72; }
+.cal-ev-pill.kind-frist      { border-left-color: var(--red); font-weight: 600; }
 
 .cal-more {
   font-size: 11px;
@@ -3093,6 +3098,8 @@ a { color: var(--blue); }
 .cal-agenda-item.cat-followups  { border-left-color: var(--blue); }
 .cal-agenda-item.cat-onboarding { border-left-color: var(--green); }
 .cal-agenda-item.cat-itsg       { border-left-color: var(--violet-text); }
+.cal-agenda-item.cat-eigene     { border-left-color: var(--amber); }
+.cal-agenda-item.kind-frist      { border-left-color: var(--red); }
 
 .cal-agenda-top {
   display: flex;
@@ -3106,6 +3113,10 @@ a { color: var(--blue); }
 .cal-cat-badge.cat-followups  { border-color: color-mix(in srgb, var(--blue) 45%, transparent); color: var(--blue-text); }
 .cal-cat-badge.cat-onboarding { border-color: color-mix(in srgb, var(--green) 45%, transparent); color: var(--green-text); }
 .cal-cat-badge.cat-itsg       { border-color: color-mix(in srgb, var(--violet) 45%, transparent); color: var(--violet-text); }
+.cal-cat-badge.cat-eigene     { border-color: color-mix(in srgb, var(--amber) 45%, transparent); color: var(--amber-text); }
+.cal-kind-badge { margin-right: auto; }
+.cal-kind-badge.kind-option   { border-style: dashed; color: var(--text-mute); }
+.cal-kind-badge.kind-frist    { border-color: color-mix(in srgb, var(--red) 45%, transparent); color: var(--red-text); }
 
 .cal-agenda-title {
   font-weight: 600;
