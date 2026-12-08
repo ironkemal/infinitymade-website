@@ -125,6 +125,7 @@ tags: [sitzung, 302, abrechnung, kostentraeger, live-sync, itsg, aze, das, podol
     6. Zahlungseingang auf dem Praxiskonto bestätigen *(bei Absetzung: ZAA-Import + Korrektur `VKZ 04` prüfen)*.
 
 ### Schritt 3.2 — Q1/2027-Nachzügler (`BK`, `IK`, `EK`) & Stichtagsumschaltung `01.01.2027`
+- **Bereits eingepflegt (`08.12.2026`):** `AO05Q127_KE1.txt` (gültig ab `01.01.2027`, `66.305` Bytes, SHA-256 `06b67a2cbb9ac2c2b43609a4566b1ecb1495a149e6bb80a5cc501e78f0189743`, `IDK=UNZ=187`, `VKG=711`, `U+FFFD=0`) in `wissensbank/gemeinsam/kostentraeger/`, `tools/kostentraeger-ausgaben.json`, `tools/kostentraeger-laden.test.js`, `wissensbank/INDEX.md` und `wissensbank/REGISTER.md` (#17) aufgenommen. Diff gegen `AO05Q127_KE0.txt` ausschließlich Namenskürzung bei `107299005` (`DAV AOK Plus Sachsen und Thüringen` → `DAV AOK Plus Sachsen/Thüringen`, `-8` Bytes); rechnerisch geprüft `0` Änderungen am Stichtag `2026-12-08` (Box-Seed `0151` und Live-SaaS bleiben unverändert gültig).
 - **Trigger A — Sobald `BK05Q127_*`, `IK05Q127_*` oder `EK05Q127_*` erscheinen:**
   - [ ] Prüfen mit `node tools/kostentraeger-check.mjs --out=/tmp/praxura-kt-check`.
   - [ ] Byte-exakt nach `wissensbank/gemeinsam/kostentraeger/` laden (`curl --fail`), `sha256` + `IDK=UNZ` + `U+FFFD=0` + `VKG`/`DFU 070`-Diff prüfen.

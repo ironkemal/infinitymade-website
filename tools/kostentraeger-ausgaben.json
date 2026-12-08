@@ -29,6 +29,11 @@
       "gueltigAb": "2027-01-01",
       "not": "Q1/2027 Grundlieferung AOK (07.12.2026, byte-exakt, ISO-8859-1, gemeldet vom RSS-Wächter O-138; 106198626 kubus IT DAV valid_to 2026-12-31, -52 VKG-02-Zeilen dorthin ab 01.01.2027, 0 Auffälligkeiten)."
     },
+    {
+      "datei": "AO05Q127_KE1.txt",
+      "gueltigAb": "2027-01-01",
+      "not": "Q1/2027 Nachlieferung 1 AOK (08.12.2026, byte-exakt, ISO-8859-1, gemeldet vom RSS-Wächter O-138; Diff gegen KE0 nur Namenskürzung bei IK 107299005 ab 01.01.2027; 0 Änderungen am Stichtag vor 2027-01-01, gleiches Datum → KE1 gewinnt gegen KE0)."
+    },
     { "datei": "EK05Q426_KE3.txt", "gueltigAb": "2026-12-01" },
     {
       "datei": "BN050526_KE0.txt",

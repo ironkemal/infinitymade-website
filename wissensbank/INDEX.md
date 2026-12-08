@@ -248,9 +248,9 @@ PDF'leri (Barthel-Index, MMSE, FIM, FRB, Adipositas) — kodumuz bunlara dokunmu
   kodları (IK), adresler, Datenannahmestelle bağlantıları (VKG) ve DFÜ parametreleri.
   Bir spec değil, spec'in (Anhang 03) tarif ettiği **veri dosyasının kendisi**.
   Uzantı `.txt` ama içerik düzyazı değil, ham EDIFACT (`KOTR:02:001:KV`).
-- **Kapsam:** 16 resmî dosya, **her biri ayrı dosya**. 05.09 partisi (7): 22.436 satır · 1.329 KOTR
+- **Kapsam:** 17 resmî dosya, **her biri ayrı dosya**. 05.09 partisi (7): 22.436 satır · 1.329 KOTR
   kaydı · 1.043 tekil IK · 12.133 VKG. 01.10.2026'dan geçerli küme (6): 1.067 kayıt · 1.042 tekil IK ·
-  11.411 VKG (REGISTER W-01); 18.11/03.12 Q4-Nachlieferungen (#12–#15) inkl. `AO05Q426_KE3` + `EK05Q426_KE3`; 07.12 Q1/2027-Vorlauf (#16 `AO05Q127_KE0`, gültig ab 01.01.2027). Segmentler: `IDK` (IK + kasa adı) · `VDT` (geçerlilik) ·
+  11.411 VKG (REGISTER W-01); 18.11/03.12 Q4-Nachlieferungen (#12–#15) inkl. `AO05Q426_KE3` + `EK05Q426_KE3`; 07./08.12 Q1/2027-Vorlauf (#16 `AO05Q127_KE0`, #17 `AO05Q127_KE1`, gültig ab 01.01.2027). Segmentler: `IDK` (IK + kasa adı) · `VDT` (geçerlilik) ·
   `FKT` · `VKG` (hangi IK hangi DAS'a bağlı) · `NAM` · `ANS` (adres) · `ASP` · `UEM` · `DFU`.
 - **Sürüm:** dosya başına ayrı — tek bir sürümü yok
 - **Anzuwenden ab:** 01.04.2026 – 01.10.2026 arası, dosya başına
@@ -279,7 +279,8 @@ PDF'leri (Barthel-Index, MMSE, FIM, FRB, Adipositas) — kodumuz bunlara dokunmu
   | `AO05Q426_KE0.txt` | AOK-Bundesverband | 186 | 764 | 01.10.2026 (ersetzt durch `AO05Q426_KE2` / `KE3`) |
   | `AO05Q426_KE2.txt` | AOK-Bundesverband | 187 | 758 | 01.11.2026 (ersetzt durch `AO05Q426_KE3`) |
   | `AO05Q426_KE3.txt` | AOK-Bundesverband | 187 | 762 | **01.11.2026** ✅ GEÇERLİ (+4 VKG `09` `661400222` bei `108018007` AOK BW für Podologie `71` + `72`/`73`/`74`; Box-Seed `0151`) |
-  | `AO05Q127_KE0.txt` | AOK-Bundesverband | 187 | 711 | **01.01.2027** ⏳ KOMMEND (`106198626` kubus IT DAV `valid_to 31.12.2026`, `-52` VKG `02` dorthin, `+2`/`-1` bei `105998018`; ab 01.01.2027 automatisch aktiv) |
+  | `AO05Q127_KE0.txt` | AOK-Bundesverband | 187 | 711 | 01.01.2027 (ersetzt durch `AO05Q127_KE1`) |
+  | `AO05Q127_KE1.txt` | AOK-Bundesverband | 187 | 711 | **01.01.2027** ⏳ KOMMEND (wie `KE0` + Namenskürzung `107299005`; `106198626` kubus IT DAV `valid_to 31.12.2026`, `-52` VKG `02`; ab 01.01.2027 automatisch aktiv) |
   | `BK05Q426_KE0.txt` | Betriebskrankenkassen | 365 | 3.234 | **01.10.2026** ✅ GEÇERLİ (öncülle içerik aynı) |
   | `IK05Q426_KE0.txt` | Innungskrankenkassen | 207 | 477 | **01.10.2026** ✅ GEÇERLİ |
   | `EK05Q426_KE1.txt` | vdek / Ersatzkassen | 261 | 726 | 01.10.2026 (ersetzt durch `EK05Q426_KE2`) |
