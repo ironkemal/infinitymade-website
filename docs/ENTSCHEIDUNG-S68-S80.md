@@ -57,3 +57,14 @@ A jetzt, C vorbereiten und erst nach der Paketentscheidung bauen. Wenn du die Pa
 - Lücke nur für Mitarbeitende: Die Wand prüft den **eigenen** `plan_status` (`currentProfile`), `has302Access()` den Plan des Inhabers ohne Status. Mitarbeitende einer gekündigten Praxis hätten Plan `mitarbeiter`/Status `active` und würden weder gesperrt noch aus dem Abrechnungsmenü genommen.
 - Live heute: 0 Mitarbeitende hängen an einer gekündigten Praxis (aggregiert gezählt). Die Lücke ist theoretisch, kein bestehender Fall.
 - Folgerung: nicht im Frontend flicken. Gehört zu S-80 Option C: Der Server entscheidet anhand von Plan **und** Status des Inhabers; das Frontend liest dann `/api/entitlements`. Bis dahin keine Änderung.
+
+## Entscheidung S-80 (Agenten gkv-302 + guvenlik, 08.12.2026, Melih: "entscheide selbst")
+Stand: nur Entscheidung, nichts gebaut. Quelle fachlich: Podologie-Rahmenvertrag § 18 Abs. 5/11/12 (9 Monate ab Monatsende); für Physio/Ergo/Logo nicht belegt.
+- **Pakete:** `professional`, `klinik`, `enterprise` bekommen §302 (Produktentscheidung, Preise bleiben offen).
+- **Status:** `trial`, `active`, `past_due` erlauben alles. `canceled`, `expired`, `pending`: keine Abrechnung **neuer** Leistungen.
+- **Sperre nach Leistungsdatum, nicht pauschal:** Erstrechnung, Korrektur/Nachforderung und Widerspruch für Leistungen bis Planende bleiben 9 Monate ab Monatsende möglich. Reines "Lesen ja, Einreichen nein" (Option C) reicht deshalb nicht. Voraussetzung: Planende-/Kündigungsdatum im Server (Quelle offen: Stripe-Ereignis oder Ops; `legal-de` klären).
+- **Box ohne Lizenz:** immer erlaubt (`istKutu` vor jedem DB-Zugriff). Verhalten bei Lizenz `nur_lesen`: Lizenzvertrag entscheidet.
+- **Gate (fail-closed, Plan/Status nur aus `pruefeKontoZugang().tenantId`, nie aus Body/Header):** `POST /abrechnung/create`, `/create-podologie`, `/korrektur`, `/:id/upload-signed`, `/upload-zaa`, `/mark-sent`, `/belegliste`; offen: `zuzahlungsforderung`. Alle GETs, `preflight`, `annahme-bestaetigen`, `zahlung`, `absetzung`, `vkz01-ausnahme`, `ausmustern-wiederholen` bleiben offen. `nurInhaber` ergänzen, nicht ersetzen (sonst Veto).
+- **Befund guvenlik:** Gate schützt das Paket (Erlös), nicht die Sicherheit: `abrechnung_owner_all` + INSERT für `authenticated` auf `abrechnung`, `abrechnung_zeile`, `belegliste` erlauben Anlegen per PostgREST. Prüfpunkte: INSERT für `anon` auf `abrechnung_zeile`; direkter Storage-Upload.
+- **Bestehende Lücke:** Reaktivierungswand (`dashboard.js:15888`) sperrt gekündigte Inhaber auch von Restforderungen.
+- **Ops-Ausnahme "§302 freigeben":** über `praxis_ueberschreibung`, nur `founder`.
