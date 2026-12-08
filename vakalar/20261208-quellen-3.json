@@ -1,0 +1,37 @@
+{
+  "id": "20261208-quellen-3",
+  "bekci": "quellen",
+  "olusturma": "2026-12-08T17:12:02.814Z",
+  "durum": "acik",
+  "baslik": "Kasaların sözleşmeler sayfası",
+  "satirlar": [
+    "• Kaynak: gkv-heilmittel-vertraege (niedrig) · gkv-heilmittel.de Vertragsspiegel (zweites Signal, falls GKV-SV-Seite bricht)",
+    "  + 20261125_Physiotherapie_Vertraege_125_125a_Aenderungsvereinbarung.pdf",
+    "  + 20261125_Physiotherapie_Vertrag_125_Anlage_2.pdf",
+    "  + 20261125_Physiotherapie_Vertrag_125a_Anlage_2.pdf",
+    "  Kaçırılırsa: Nur Zweitsignal."
+  ],
+  "dosyalar": [],
+  "yamaSha256": null,
+  "oneri": "Ajan çalışmadı.",
+  "ek": {
+    "quelleId": "gkv-heilmittel-vertraege",
+    "neu": [
+      "www.gkv-heilmittel.de/media/dokumente/heilmittel_vertraege/vertraege_physiotherapie/20261125_Physiotherapie_Vertraege_125_125a_Aenderungsvereinbarung.pdf",
+      "www.gkv-heilmittel.de/media/dokumente/heilmittel_vertraege/vertraege_physiotherapie/anlagen/20261125_Physiotherapie_Vertrag_125_Anlage_2.pdf",
+      "www.gkv-heilmittel.de/media/dokumente/heilmittel_vertraege/vertraege_physiotherapie/anlagen_blanko_1/20261125_Physiotherapie_Vertrag_125a_Anlage_2.pdf"
+    ],
+    "weg": [],
+    "iz": "a267e723cc28beef",
+    "uygulanabilir": true
+  },
+  "mesajId": null,
+  "hatirlatma": 0,
+  "sonHatirlatma": null,
+  "gecmis": [
+    {
+      "zaman": "2026-12-08T17:12:02.814Z",
+      "eylem": "olusturuldu"
+    }
+  ]
+}

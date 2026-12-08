@@ -1,0 +1,33 @@
+{
+  "id": "20261208-quellen-1",
+  "bekci": "quellen",
+  "olusturma": "2026-12-08T17:12:02.780Z",
+  "durum": "acik",
+  "baslik": "‼️ Fizyoterapi fiyat ve tedavi sözleşmesi",
+  "satirlar": [
+    "• Kaynak: physio-125 (kritisch) · Physio §125 Vertrag + Anlage 1/2/3a/3b/7 + Änderungsvereinbarungen (GKV-SV)",
+    "  + 20261125-physiotherapie-vertrag-125-anlage-2.pdf",
+    "  Kaçırılırsa: Preisfenster in physio_positions.js oder Zertifikatsvoraussetzung veraltet."
+  ],
+  "dosyalar": [],
+  "yamaSha256": null,
+  "oneri": "Ajan çalışmadı.",
+  "ek": {
+    "quelleId": "physio-125",
+    "neu": [
+      "www.gkv-spitzenverband.de/media/dokumente/krankenversicherung/ambulante-leistungen/heilmittel/vertraege-125abs1/physiotherapie/20261125-physiotherapie-vertrag-125-anlage-2.pdf"
+    ],
+    "weg": [],
+    "iz": "27f0836bdee8abe2",
+    "uygulanabilir": true
+  },
+  "mesajId": null,
+  "hatirlatma": 0,
+  "sonHatirlatma": null,
+  "gecmis": [
+    {
+      "zaman": "2026-12-08T17:12:02.780Z",
+      "eylem": "olusturuldu"
+    }
+  ]
+}

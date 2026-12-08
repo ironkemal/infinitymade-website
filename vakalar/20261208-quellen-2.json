@@ -1,0 +1,36 @@
+{
+  "id": "20261208-quellen-2",
+  "bekci": "quellen",
+  "olusturma": "2026-12-08T17:12:02.814Z",
+  "durum": "acik",
+  "baslik": "Fizyoterapi serbest reçete sözleşmesi",
+  "satirlar": [
+    "• Kaynak: physio-125a-blanko (mittel) · Physio §125a Blankoverordnung Vertrag + Anlagen",
+    "  + 20261125-physiotherapie-vertrag-125a-anlage-2.pdf",
+    "  - 20251211-physiotherapie-vertrag-125a-anlage-2-barrierefrei.pdf",
+    "  Kaçırılırsa: Blanko-Preis/Indikation verpasst (Blanko heute im Code nicht aktiv)."
+  ],
+  "dosyalar": [],
+  "yamaSha256": null,
+  "oneri": "Ajan çalışmadı.",
+  "ek": {
+    "quelleId": "physio-125a-blanko",
+    "neu": [
+      "www.gkv-spitzenverband.de/media/dokumente/krankenversicherung/ambulante-leistungen/heilmittel/vertraege-nach-125a/physio/anlagen-blanko-physio/20261125-physiotherapie-vertrag-125a-anlage-2.pdf"
+    ],
+    "weg": [
+      "www.gkv-spitzenverband.de/media/dokumente/krankenversicherung/ambulante-leistungen/heilmittel/vertraege-nach-125a/physio/anlagen-blanko-physio/20251211-physiotherapie-vertrag-125a-anlage-2-barrierefrei.pdf"
+    ],
+    "iz": "5999eee1f6df76e0",
+    "uygulanabilir": true
+  },
+  "mesajId": null,
+  "hatirlatma": 0,
+  "sonHatirlatma": null,
+  "gecmis": [
+    {
+      "zaman": "2026-12-08T17:12:02.814Z",
+      "eylem": "olusturuldu"
+    }
+  ]
+}
