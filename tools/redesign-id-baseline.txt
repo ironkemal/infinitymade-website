@@ -121,14 +121,6 @@ anamVorerkrankungenOther
 anamWuensche
 anamnesePrintArea
 anfragenList
-anwDateFrom
-anwDateTo
-anwEmployeeView
-anwKpiRow
-anwLoadBtn
-anwOwnerView
-anwSidePanel
-anwTableWrap
 app
 arztDetailBody
 arztDetailFax

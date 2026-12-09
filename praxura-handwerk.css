@@ -265,13 +265,14 @@
   margin-top: 8px;
   padding: 14px 0 2px !important;   /* gegen Inline-Padding im Template */
 }
+:root:not([data-design="neu"]) #employeeList .emp-anw { grid-column: 2 / -1; }
 @media (max-width: 1100px) {
   :root:not([data-design="neu"]) #employeeList .emp-card { grid-template-columns: 40px minmax(150px, 1fr) minmax(0, 1fr); }
   :root:not([data-design="neu"]) #employeeList .emp-aktionen { grid-column: 2 / -1; justify-content: flex-start; }
 }
 @media (max-width: 760px) {
   :root:not([data-design="neu"]) #employeeList .emp-card { grid-template-columns: 40px minmax(0, 1fr); }
-  :root:not([data-design="neu"]) #employeeList :is(.emp-link-row, .emp-aktionen) { grid-column: 1 / -1; }
+  :root:not([data-design="neu"]) #employeeList :is(.emp-link-row, .emp-aktionen, .emp-anw) { grid-column: 1 / -1; }
   :root:not([data-design="neu"]) #employeeList .emp-aktionen { justify-content: flex-start; }
 }
 
@@ -284,18 +285,6 @@
   color: var(--text-muted);
   font-size: 13px;
 }
-
-/* Anwesenheit: Kopfzeile mit den Datumsfeldern ruhig ausrichten
-   (Inline-Stile im Markup → !important). */
-:root:not([data-design="neu"]) #anwOwnerView :is(#anwDateFrom, #anwDateTo) {
-  min-height: 34px;
-  padding: 0 10px !important;
-  border: 1px solid var(--hw-linie) !important;
-  border-radius: var(--hw-radius) !important;
-  box-shadow: var(--hw-schatten);
-  font-variant-numeric: tabular-nums;
-}
-:root:not([data-design="neu"]) #anwLoadBtn { padding: 0 14px !important; font-size: 13px !important; }
 
 /* ── Tabellen: Aktionen klein und einheitlich (Regel 2) ────────────────── */
 /* Knöpfe in Tabellenzeilen sind immer „klein“ (28 px), egal welche Klasse

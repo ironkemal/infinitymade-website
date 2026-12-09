@@ -1,7 +1,8 @@
 import { emojisAus } from './module/ohne-emoji.js?v=20261123hw1'; import { verbindeMailSignaturen } from './module/mail-signatur-anbindung.js?v=20261127pf2'; import { ladePraxisLogoHoch, ladeProfilfotoHoch, entferneProfilfoto } from './module/praxis-logo-upload.js?v=20261127pf2'; import { standorteFuerNutzer } from './module/standort-zuordnung.js?v=20261123sz1'; import { einstellungenKategorienAufbauen, einstellungenZeigeAbschnitt } from './module/einstellungen-nav.js?v=20261202notizen1'; import { renderMeinProfil } from './module/mein-profil.js?v=20261127pf2';
 import { oeffneLeistungsRaum, leistungsRaumPayload } from './module/leistungs-raum.js?v=20261103raum';
 import { renderBlankoHinweis } from './module/blanko-hinweis.js?v=20261021a';
-import { planungVerdrahten, raumFelder, sondertagGesperrt, raumAktionsTermin, mountWidgetEinbettung, anstellungFuerUrlaub, urlaubsKennzahlen, arbeitstageImZeitraum, zeigeAnrufliste } from './module/planung-bruecke.js?v=20261209bl3';
+import { planungVerdrahten, raumFelder, sondertagGesperrt, raumAktionsTermin, mountWidgetEinbettung, anstellungFuerUrlaub, zeigeAnstellungImInfo, urlaubsKennzahlen, arbeitstageImZeitraum, zeigeAnrufliste } from './module/planung-bruecke.js?v=20261209team1';
+import { initTeamAnwesenheit, zeigeAnwesenheit, zeigeAnwesenheitsVerlauf } from './module/team-anwesenheit.js?v=20261209team1'; import { anzeigeName, verdrahteTeamKarten, reiterLaedt, setzeNurLesen, pruefeArbeitszeiten } from './module/team-ansicht.js?v=20261209team1'; import { verlassenErlaubt } from './module/anstellung.js?v=20261209team1';
 import { pruefeStartprofil, zeigeStartfehler } from './module/app-start.js';
 import { createPendingGuard, setzeSpeichernText } from './module/rechnung-speichern.js?v=20261010zc';
 import { mountKiEinstellungen } from './module/ki-einstellungen.js?v=20261207k2'; import { mountSystemstatus } from './module/systemstatus.js?v=20261124st1'; import { kanalStatusBehandler } from './module/realtime-status.js?v=20261123rt1';
@@ -770,6 +771,7 @@ const panelVerlauf = erstellePanelVerlauf({ wechslePanel: (id) => switchPanel(id
 async function switchPanel(id) {
   if (id === 'ueberblick') { id = 'overview'; wechsleUeberblickSegment('steuerung'); }
   if (currentProfile?.role === 'employee' && SIDEBAR_TO_MODULE[id] && !hasModuleAccess(SIDEBAR_TO_MODULE[id])) { showToast('Keine Berechtigung für diesen Bereich.', 'error'); return; }
+  if (activePanel === 'team' && id !== 'team' && !(await verlassenErlaubt(showConfirmModal))) return;
   // Aktif panelin grubunu otomatik aç
   const _allItems = getSidebarItems ? getSidebarItems() : [];
   const _activeNavItem = _allItems.find(i => i.id === id);
@@ -8709,14 +8711,14 @@ async function loadTeam() {
   const list = document.getElementById('employeeList');
   if (!list) return;
   list.innerHTML = data.map(m => {
-    const name = (m.role === 'owner' && [m.owner_first_name, m.owner_last_name].filter(Boolean).join(' ')) || m.business_name || m.email?.split('@')[0] || '—';   // Fund 8: Person, nicht Praxisname
+    const name = anzeigeName(m);
     const initial = (name[0] || '?').toUpperCase();
     const avatar = /^https?:\/\//i.test(m.avatar_url || '') ? `<img src="${escapeHtml(m.avatar_url)}" alt="">` : escapeHtml(initial);
     const bookingLink = escapeHtml(buildBookingUrl(m));
     const shortLink = bookingLink.replace(/^https?:\/\/(www\.)?/i, '');
     return `<div class="emp-card" data-emp-id="${m.id}">
       <div class="emp-avatar">${avatar}</div>
-      <div class="emp-ident"><div class="emp-name">${escapeHtml(name)} ${m.id === currentSession.user.id ? t('me') : ''}</div><div class="emp-role">${m.role === 'owner' ? 'Geschäftsführung' : 'Mitarbeiter'}</div></div>
+      <div class="emp-ident" role="button" tabindex="0" aria-label="${escapeHtml(name)} öffnen"><div class="emp-name">${escapeHtml(name)} ${m.id === currentSession.user.id ? t('me') : ''}</div><div class="emp-role">${m.role === 'owner' ? 'Geschäftsführung' : 'Mitarbeiter'}</div></div>
       ${m.id === currentSession.user.id ? '<div class="emp-badge" title="Sie"></div>' : ''}
       <div class="emp-link-row">
         <a class="emp-link-text" href="${bookingLink}" target="_blank" rel="noopener" title="${bookingLink}">${shortLink}</a>
@@ -8726,15 +8728,11 @@ async function loadTeam() {
         ${einrichtungscodeKnopfHtml(m, isOwner)}${behandlerKnopfHtml(m, isOwner)}${kioskPinResetKnopfHtml(m, isOwner)}
         ${abwesenheitKnopfHtml(m.id)}
       </div>
+      ${isOwner && m.id !== currentSession.user.id ? `<div class="emp-anw" data-emp-id="${m.id}" data-emp-name="${escapeHtml(name)}"></div>` : ''}
       ${abwesenheitBereichHtml(m.id)}
     </div>`;
   }).join('');
-  list.querySelectorAll('.emp-card').forEach(card => {
-    card.addEventListener('click', (e) => {
-      if (e.target.closest('.emp-link-row')) return;
-      openEmpDetail(card.dataset.empId);
-    });
-  });
+  verdrahteTeamKarten(list, openEmpDetail);
   list.querySelectorAll('.emp-link-row a, .emp-link-row button').forEach(el => {
     el.addEventListener('click', (e) => e.stopPropagation());
   });
@@ -8775,7 +8773,7 @@ async function loadTeam() {
       const typeVal = card.querySelector('.emp-urlaub-type').value;
       if (!await abwesenheitFreigeben({ supabase, ownerId: getOwnerId(), empId, von: fromVal, bis: toVal, showToast, showConfirmModal })) return;
 
-      const workDays = countWorkDays(fromVal, toVal);
+      const workDays = await countWorkDays(empId, fromVal, toVal);
       const { error } = await supabase.from('time_offs').insert({
         employee_id: empId,
         owner_id: getOwnerId(),
@@ -8785,27 +8783,20 @@ async function loadTeam() {
         note: `${workDays} Arbeitstage`
       });
       if (error) { showToast('Fehler: ' + error.message, 'error'); return; }
-      showToast(`Eingetragen: ${workDays} Arbeitstage`);
+      showToast(workDays ? `Eingetragen: ${workDays} Arbeitstage` : 'Eingetragen. Im Zeitraum liegt kein Arbeitstag dieser Person.');
       card.querySelector('.emp-urlaub-from').value = '';
       card.querySelector('.emp-urlaub-to').value = '';
       loadEmpUrlaubSection(empId, card);
     });
   });
 
-  loadAnwesenheitSidePanel();
+  initTeamAnwesenheit({ supabase, apiBase: API, getToken: async () => (await supabase.auth.getSession()).data.session?.access_token, getOwnerId, getUserId: () => currentSession.user.id, getBusinessId: () => currentBusiness?.id || null, showToast, bestaetigen: showConfirmModal });
+  void zeigeAnwesenheit();
 }
 
-function countWorkDays(fromStr, toStr) {
-  // Çalışma günü = Pazartesi-Cuma; hafta sonlarını sayma
-  let count = 0;
-  const cur = new Date(fromStr + 'T12:00:00');
-  const end = new Date(toStr + 'T12:00:00');
-  while (cur <= end) {
-    const day = cur.getDay();
-    if (day !== 0 && day !== 6) count++;
-    cur.setDate(cur.getDate() + 1);
-  }
-  return count;
+/** Arbeitstage der Person (Verfügbarkeit), wie sie auch der Urlaubssaldo zählt. */
+async function countWorkDays(empId, fromStr, toStr) {
+  return arbeitstageImZeitraum(fromStr, toStr, (await anstellungFuerUrlaub(empId)).arbeitstage);
 }
 
 async function loadEmpUrlaubSection(empId, container) {
@@ -8814,7 +8805,9 @@ async function loadEmpUrlaubSection(empId, container) {
   if (!kpi || !listEl || !darfAbwesenheitSehen(empId)) return;
 
   // Anspruch aus mitarbeiter_anstellung, Arbeitstage aus working_hours: Teilzeit zählt nur ihre Tage (M5).
-  const urlaubBasis = await anstellungFuerUrlaub(empId, container, () => loadEmpUrlaubSection(empId, container));
+  const urlaubBasis = await anstellungFuerUrlaub(empId);
+  if (container.id === 'tab-urlaub' && empId !== detailEmpId) return;
+  if (container.id === 'tab-urlaub') zeigeAnstellungLink(container);
   const { anspruch: jahrestage, arbeitstage } = urlaubBasis;
 
   // Bu yılki time_offs
@@ -8822,12 +8815,11 @@ async function loadEmpUrlaubSection(empId, container) {
   const { data: offs, error: urlaubFehler } = await supabase.from('time_offs')
     .select('id, start_date, end_date, type, note')
     .eq('employee_id', empId)
-    .lte('start_date', `${year}-12-31T23:59:59.999+01:00`)
-    .gte('end_date', `${year}-01-01T00:00:00+01:00`)
+    .gte('end_date', `${year}-01-01T00:00:00+01:00`) // auch Folgejahre: sonst weder sichtbar noch löschbar
     .order('start_date', { ascending: false });
 
   // Die alte Rechnung las Zeitstempel als ungültiges Datum und zählte immer 0 Tage.
-  const saldoVerfuegbar = !urlaubFehler && !urlaubBasis.fehler && urlaubBasis.vorhanden; if (!saldoVerfuegbar) kpi.textContent = urlaubBasis.vorhanden === false && !urlaubBasis.fehler ? 'Noch keine Anstellungsdaten hinterlegt. Bitte Jahresanspruch speichern.' : 'Urlaubssaldo gerade nicht verfügbar. Bitte Arbeitszeiten und Urlaubseinträge prüfen.'; const { verbraucht: urlaubDays, rest: remaining } = saldoVerfuegbar ? urlaubsKennzahlen({ abwesenheiten: offs || [], anspruch: jahrestage, arbeitstage, jahr: year }) : {};
+  const saldoVerfuegbar = !urlaubFehler && !urlaubBasis.fehler && urlaubBasis.vorhanden; if (!saldoVerfuegbar) kpi.textContent = urlaubBasis.vorhanden === false && !urlaubBasis.fehler ? 'Noch keine Anstellungsdaten hinterlegt. Bitte im Reiter „Info“ den Jahresanspruch speichern.' : 'Urlaubssaldo gerade nicht verfügbar. Bitte Arbeitszeiten und Urlaubseinträge prüfen.'; const { verbraucht: urlaubDays, rest: remaining } = saldoVerfuegbar ? urlaubsKennzahlen({ abwesenheiten: offs || [], anspruch: jahrestage, arbeitstage, jahr: year }) : {};
 
   if (saldoVerfuegbar) kpi.innerHTML = `
     <div style="flex:1;background:rgba(34,197,94,0.1);border:1px solid rgba(34,197,94,0.2);border-radius:6px;padding:6px 10px;text-align:center;">
@@ -8863,6 +8855,17 @@ async function loadEmpUrlaubSection(empId, container) {
   }).join('');
 }
 
+/** Verweis aus dem Urlaubsreiter auf die eine Stelle, an der die Anstellung gepflegt wird. */
+function zeigeAnstellungLink(reiter) {
+  if (currentProfile.role !== 'owner' || reiter.querySelector('.emp-anstellung')) return;
+  const knopf = document.createElement('button');
+  knopf.type = 'button';
+  knopf.className = 'btn-ghost btn-sm emp-anstellung';
+  knopf.textContent = 'Anstellung & Urlaubsanspruch ändern (Reiter „Info“)';
+  knopf.onclick = () => document.querySelector('#teamDetailView .tab-btn[data-tab="info"]').click();
+  reiter.prepend(knopf);
+}
+
 async function deleteEmpTimeOff(timeOffId, empId) {
   if (!darfAbwesenheitVerwalten()) return;
   const ok = await showConfirmModal({ title: 'Abwesenheit löschen', message: 'Diesen Abwesenheitszeitraum wirklich löschen?', confirmText: 'Löschen', cancelText: 'Abbrechen', variant: 'danger' });
@@ -8882,7 +8885,7 @@ async function deleteEmpTimeOff(timeOffId, empId) {
 let detailEmpId = null;
 
 function renderEmpAvatar(el, m) {
-  const name = m.business_name || m.email?.split('@')[0] || '?';
+  const name = anzeigeName(m);
   if (/^https?:\/\//i.test(m.avatar_url || '')) {
     el.innerHTML = `<img src="${escapeHtml(m.avatar_url)}" alt="">`;
   } else {
@@ -9130,11 +9133,12 @@ async function saveEmpPermissions(empId) {
   if (assignErr) { console.error('[perm-assign]', assignErr); showToast(t('err_generic'), 'error'); return; }
 
   // 2. Mevcut override'ları sil
-  await supabase
+  const { error: delErr } = await supabase
     .from('employee_scope_overrides')
     .delete()
     .eq('employee_id', empId)
     .eq('business_id', currentBusiness.id);
+  if (delErr) { console.error('[perm-delete]', delErr); showToast(t('err_generic'), 'error'); return; }
 
   // 3. UI'da işaretlenenler grup default'undan farklıysa override yaz
   let groupAccess = {};
@@ -9170,7 +9174,9 @@ function openEmpDetail(empId) {
     if (tab) tab.hidden = true;
   }
 
-  document.getElementById('empDetailName').textContent = m.business_name || m.email?.split('@')[0] || '—';
+  document.getElementById('empDetailName').textContent = anzeigeName(m);
+  if (darfAbwesenheitSehen(empId)) void zeigeAnstellungImInfo(empId, document.querySelector('#tab-info .emp-anstellung-info'));
+  else document.querySelector('#tab-info .emp-anstellung-info').replaceChildren();
   document.getElementById('empDetailRole').textContent = m.role === 'owner' ? 'Geschäftsführung' : 'Mitarbeiter'; // vorher roh „employee“ (Box-Test 22.11.)
   document.getElementById('empDetailEmail').textContent = m.email || '—';
   const anredeSel = document.getElementById('empDetailAnrede');
@@ -9289,6 +9295,7 @@ function openEmpDetail(empId) {
       detail.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
       detail.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
       btn.classList.add('active');
+      if (btn.dataset.tab === 'anwesenheit') zeigeAnwesenheitsVerlauf(empId, document.getElementById('tab-anwesenheit'));
       const tc = document.getElementById('tab-' + btn.dataset.tab);
       if (tc) tc.classList.add('active');
       if (btn.dataset.tab === 'kalender') initEmpCalTab(empId);
@@ -9299,10 +9306,13 @@ function openEmpDetail(empId) {
     });
   });
   bereiteUrlaubReiterVor(detail, empId);
+  const eigeneOderInhaber = currentProfile.role === 'owner' || empId === currentSession.user.id;
+  detail.querySelector('.tab-btn[data-tab="anwesenheit"]').hidden = !eigeneOderInhaber;
   detail.querySelector('.tab-btn[data-tab="info"]')?.classList.add('active');
   document.getElementById('tab-info')?.classList.add('active');
 
-  document.getElementById('empDetailBack').onclick = () => {
+  document.getElementById('empDetailBack').onclick = async () => {
+    if (!(await verlassenErlaubt(showConfirmModal))) return;
     document.getElementById('teamListView').hidden = false;
     document.getElementById('teamDetailView').hidden = true;
     detailEmpId = null;
@@ -9311,7 +9321,7 @@ function openEmpDetail(empId) {
   const isOwn = m.id === currentSession.user.id;
   document.getElementById('empRemoveBtn').hidden = isOwn || currentProfile.role !== 'owner';
   document.getElementById('empRemoveBtn').onclick = async () => {
-    const okRemove = await showConfirmModal({ title: t('btn_remove'), message: `${[m.owner_first_name, m.owner_last_name].filter(Boolean).join(' ') || m.business_name || m.email || 'Diese Person'} entfernen? Der Zugang wird gesperrt. Termine und Patienten bleiben erhalten. Bestehende Termine bitte prüfen und bei Bedarf neu zuordnen.`, confirmText: t('btn_remove'), cancelText: 'Abbrechen', variant: 'danger' });
+    const okRemove = await showConfirmModal({ title: t('btn_remove'), message: `${anzeigeName(m)} entfernen? Der Zugang wird gesperrt. Termine und Patienten bleiben erhalten. Bestehende Termine bitte prüfen und bei Bedarf neu zuordnen.`, confirmText: t('btn_remove'), cancelText: 'Abbrechen', variant: 'danger' });
     if (!okRemove) return;
     try { await mitarbeiterEntfernen(m.id, { token: (await supabase.auth.getSession()).data.session?.access_token }); } catch (e) { showToast(e.message, 'error'); return; }
     showToast('Mitarbeiter:in entfernt.'); await loadTeam(); document.dispatchEvent(new Event('praxura:team-entfernt'));
@@ -9333,7 +9343,7 @@ function openEmpDetail(empId) {
       const toVal = tab.querySelector('.emp-urlaub-to').value;
       const typeVal = tab.querySelector('.emp-urlaub-type').value;
       if (!await abwesenheitFreigeben({ supabase, ownerId: getOwnerId(), empId, von: fromVal, bis: toVal, showToast, showConfirmModal })) return;
-      const workDays = countWorkDays(fromVal, toVal);
+      const workDays = await countWorkDays(empId, fromVal, toVal);
       const { error } = await supabase.from('time_offs').insert({
         employee_id: empId,
         owner_id: getOwnerId(),
@@ -9343,7 +9353,7 @@ function openEmpDetail(empId) {
         note: `${workDays} Arbeitstage`
       });
       if (error) { showToast('Fehler: ' + error.message, 'error'); return; }
-      showToast(`Eingetragen: ${workDays} Arbeitstage`);
+      showToast(workDays ? `Eingetragen: ${workDays} Arbeitstage` : 'Eingetragen. Im Zeitraum liegt kein Arbeitstag dieser Person.');
       tab.querySelector('.emp-urlaub-from').value = '';
       tab.querySelector('.emp-urlaub-to').value = '';
       loadEmpUrlaubSection(empId, tab);
@@ -9389,10 +9399,16 @@ function loadEmpDaySchedule(empId, datum) {
 }
 
 async function loadEmpHours(empId) {
-  const [{ data: hours }, { data: breaks }] = await Promise.all([
+  const raster = document.getElementById('empHoursGrid');
+  const knopf = document.getElementById('empHoursSaveBtn');
+  reiterLaedt(raster, knopf);
+  const [{ data: hours, error: stundenFehler }, { data: breaks, error: pausenFehler }] = await Promise.all([
     supabase.from('working_hours').select('*').eq('user_id', empId),
     supabase.from('breaks').select('*').eq('user_id', empId)
   ]);
+  if (empId !== detailEmpId) return; // inzwischen andere Person geöffnet
+  // Ladefehler nie mit 09–17 überdecken: Speichern würde echte Zeiten überschreiben.
+  if (stundenFehler || pausenFehler) { raster.innerHTML = '<p class="form-hint" role="alert">Arbeitszeiten konnten nicht geladen werden. Bitte den Reiter erneut öffnen.</p>'; return; }
   const empBreaks = breaks || [];
   const dayLabels = DAYS.de;
   const grid = document.getElementById('empHoursGrid');
@@ -9473,26 +9489,33 @@ async function loadEmpHours(empId) {
         is_active: document.getElementById(`ewh-active-${i}`).checked
       });
     }
+    const meldung = pruefeArbeitszeiten(payload, DAYS.de);
+    if (meldung) { showToast(meldung, 'error'); return; }
     const { error } = await supabase.from('working_hours').upsert(payload, { onConflict: 'user_id,day_of_week' });
     if (error) { showToast(t('err_generic'), 'error'); return; }
     showToast(t('alert_hours_saved'));
   };
+  if (saveBtn) saveBtn.disabled = false;
+  setzeNurLesen(document.getElementById('tab-hours'), currentProfile.role === 'owner' || empId === currentSession.user.id);
 }
 
 async function loadEmpServices(empId) {
   const grid = document.getElementById('empServicesGrid');
   if (!grid) return;
+  reiterLaedt(grid);
   let allQ = supabase.from('services').select('id,title,duration_minutes,price,price_config,code,color,required_certificate')
     .or(`owner_id.eq.${getOwnerId()},user_id.eq.${getOwnerId()}`)
     .order('title');
   allQ = bizScope(allQ, 'services');
-  const [{ data: all }, { data: assigned }] = await Promise.all([
+  const [{ data: all, error: alleFehler }, { data: assigned, error: zugewiesenFehler }] = await Promise.all([
     allQ,
     supabase.from('employee_services').select('service_id').eq('employee_id', empId)
   ]);
+  if (empId !== detailEmpId) return;
+  if (alleFehler || zugewiesenFehler) { grid.innerHTML = '<p class="form-hint" role="alert">Leistungen konnten nicht geladen werden. Bitte den Reiter erneut öffnen.</p>'; return; }
   const assignedIds = new Set((assigned || []).map(x => x.service_id));
   const total = (all || []).length;
-  const selectedCount = assignedIds.size;
+  const selectedCount = (all || []).filter(s => assignedIds.has(s.id)).length; // Zuweisungen anderer Standorte nicht mitzählen
 
   grid.innerHTML = `
     <div class="emp-srv-toolbar">
@@ -9526,7 +9549,8 @@ async function loadEmpServices(empId) {
       const row = chk.closest('.emp-srv-row');
       if (row) row.classList.toggle('is-selected', chk.checked);
       if (chk.checked) {
-        await supabase.from('employee_services').insert({ employee_id: empId, service_id: chk.dataset.srv });
+        const { error } = await supabase.from('employee_services').insert({ employee_id: empId, service_id: chk.dataset.srv });
+        if (error) { chk.checked = false; row?.classList.remove('is-selected'); updateCount(); showToast(t('err_generic'), 'error'); return; }
         const srv = (all || []).find(s => s.id === chk.dataset.srv);
         if (srv?.required_certificate) {
           const { data: certs } = await supabase.from('therapist_certificates').select('certificate').eq('profile_id', empId);
@@ -9536,7 +9560,8 @@ async function loadEmpServices(empId) {
           }
         }
       } else {
-        await supabase.from('employee_services').delete().eq('employee_id', empId).eq('service_id', chk.dataset.srv);
+        const { error } = await supabase.from('employee_services').delete().eq('employee_id', empId).eq('service_id', chk.dataset.srv);
+        if (error) { chk.checked = true; row?.classList.add('is-selected'); showToast(t('err_generic'), 'error'); }
       }
       updateCount();
     });
@@ -9551,33 +9576,37 @@ async function loadEmpServices(empId) {
       // Sadece değişenleri DB'ye yaz
       for (const chk of checks) {
         if (chk.checked === toCheck) continue;
+        const { error } = toCheck
+          ? await supabase.from('employee_services').insert({ employee_id: empId, service_id: chk.dataset.srv })
+          : await supabase.from('employee_services').delete().eq('employee_id', empId).eq('service_id', chk.dataset.srv);
+        if (error) { updateCount(); showToast(t('err_generic'), 'error'); return; }
         chk.checked = toCheck;
         chk.closest('.emp-srv-row')?.classList.toggle('is-selected', toCheck);
-        if (toCheck) {
-          await supabase.from('employee_services').insert({ employee_id: empId, service_id: chk.dataset.srv });
-        } else {
-          await supabase.from('employee_services').delete().eq('employee_id', empId).eq('service_id', chk.dataset.srv);
-        }
       }
       updateCount();
       showToast(toCheck ? 'Alle Leistungen zugewiesen ✓' : 'Alle entfernt ✓');
     });
   });
+  setzeNurLesen(document.getElementById('tab-services'), currentProfile.role === 'owner' || empId === currentSession.user.id);
 }
 
 async function loadEmpCertificates(empId) {
   const container = document.getElementById('empCertificatesGrid');
   if (!container) return;
 
-  container.querySelectorAll('input[data-cert]').forEach(cb => cb.checked = false);
+  container.querySelectorAll('input[data-cert]').forEach(cb => { cb.checked = false; cb.disabled = true; });
+  const zertKnopf = document.getElementById('empCertificatesSaveBtn');
+  reiterLaedt(null, zertKnopf);
 
   try {
     const { data, error } = await supabase
       .from('therapist_certificates')
       .select('certificate')
       .eq('profile_id', empId);
+    if (empId !== detailEmpId) return;
 
     if (error) {
+      showToast('Zertifikate konnten nicht geladen werden.', 'error');
       console.error('[loadEmpCertificates] Error fetching certs:', error);
       return;
     }
@@ -9631,7 +9660,10 @@ async function loadEmpCertificates(empId) {
           saveBtn.textContent = 'Zertifikate speichern';
         }
       };
+      saveBtn.disabled = false;
     }
+    // Schreiben darf nur die Praxisleitung (RLS seit 0158).
+    setzeNurLesen(document.getElementById('tab-certificates'), currentProfile.role === 'owner');
   } catch (err) {
     console.error('[loadEmpCertificates] top level error', err);
   }
@@ -16257,149 +16289,6 @@ function podoCtx() {
     services: () => ownerServices,   // Getter — siehe oben
   };
 }
-// ============================================================================
-// ANWESENHEIT (Devam Takibi) — Owner rapor paneli
-// ============================================================================
-async function loadAnwesenheitSidePanel() {
-  const isOwner = currentProfile?.role === 'owner';
-  const empView  = document.getElementById('anwEmployeeView');
-  const ownerView = document.getElementById('anwOwnerView');
-
-  if (!isOwner) {
-    if (empView) empView.style.display = 'block';
-    if (ownerView) ownerView.style.display = 'none';
-    return;
-  }
-
-  if (empView) empView.style.display = 'none';
-  if (ownerView) ownerView.style.display = 'block';
-
-  // Varsayılan tarih aralığı: bu haftanın başı → bugün
-  const dateFrom = document.getElementById('anwDateFrom');
-  const dateTo   = document.getElementById('anwDateTo');
-  if (dateFrom && !dateFrom.value) {
-    const now = new Date();
-    const monday = new Date(now);
-    monday.setDate(now.getDate() - (now.getDay() === 0 ? 6 : now.getDay() - 1));
-    dateFrom.value = toISODate(monday);
-    dateTo.value   = toISODate(now);
-  }
-
-  const loadBtn = document.getElementById('anwLoadBtn');
-  if (loadBtn && !loadBtn.dataset.bound) {
-    loadBtn.dataset.bound = '1';
-    loadBtn.addEventListener('click', () => fetchAnwesenheitReport());
-  }
-
-  fetchAnwesenheitReport();
-}
-
-
-async function fetchAnwesenheitReport() {
-  const tableWrap = document.getElementById('anwTableWrap');
-  const kpiRow    = document.getElementById('anwKpiRow');
-  if (!tableWrap) return;
-
-  const dateFrom = document.getElementById('anwDateFrom')?.value;
-  const dateTo   = document.getElementById('anwDateTo')?.value;
-  const bizId    = currentBusiness?.id || null;
-
-  if (!dateFrom || !dateTo) {
-    tableWrap.innerHTML = '<div style="color:var(--text-muted);font-size:0.88rem;padding:12px 0;">Bitte Zeitraum wählen.</div>';
-    return;
-  }
-
-  tableWrap.innerHTML = '<div style="color:var(--text-muted);font-size:0.88rem;padding:12px 0;">Wird geladen …</div>';
-
-  try {
-    const { data: { session } } = await supabase.auth.getSession();
-    const token = session?.access_token;
-    const params = new URLSearchParams({ date_from: dateFrom, date_to: dateTo });
-    if (bizId) params.append('business_id', bizId);
-
-    const res = await fetch(`${API}/attendance/report?${params}`, {
-      headers: { Authorization: `Bearer ${token}` },
-    });
-    if (!res.ok) throw new Error('Bericht konnte nicht geladen werden: ' + await apiFehlertext(res));
-    const { records } = await res.json();
-
-    if (!records.length) {
-      tableWrap.innerHTML = '<div style="color:var(--text-muted);font-size:0.88rem;padding:20px 0;text-align:center;">Keine Einträge im gewählten Zeitraum.</div>';
-      if (kpiRow) kpiRow.innerHTML = '';
-      return;
-    }
-
-    // KPI hesapla
-    const present   = records.filter(r => r.status === 'present' || r.status === 'late').length;
-    const late      = records.filter(r => r.status === 'late').length;
-    const incomplete= records.filter(r => r.status === 'incomplete').length;
-    const absent    = records.filter(r => r.status === 'absent').length;
-
-    if (kpiRow) {
-      kpiRow.innerHTML = [
-        { label: 'Anwesend', value: present,    color: '#10b981' },
-        { label: 'Verspätet', value: late,       color: '#f59e0b' },
-        { label: 'Unvollständig', value: incomplete, color: '#ef4444' },
-        { label: 'Abwesend', value: absent,      color: '#9ca3af' },
-      ].map(k => `
-        <div class="card" style="flex:1;min-width:90px;padding:14px 16px;text-align:center;">
-          <div style="font-size:1.6rem;font-weight:800;color:${k.color};">${k.value}</div>
-          <div style="font-size:0.75rem;color:var(--text-muted);margin-top:2px;">${k.label}</div>
-        </div>
-      `).join('');
-    }
-
-    // Tablo
-    const statusLabel = { present: '✓ Anwesend', late: '⏰ Verspätet', incomplete: '⚠ Unvollst.', absent: '✗ Abwesend' };
-    const statusColor = { present: '#10b981', late: '#f59e0b', incomplete: '#ef4444', absent: '#9ca3af' };
-
-    tableWrap.innerHTML = `
-      <div style="overflow-x:auto;">
-        <table style="width:100%;border-collapse:collapse;font-size:0.87rem;">
-          <thead>
-            <tr style="border-bottom:2px solid var(--border-color);">
-              <th style="text-align:left;padding:10px 12px;color:var(--text-muted);font-weight:600;">Mitarbeiter</th>
-              <th style="text-align:left;padding:10px 8px;color:var(--text-muted);font-weight:600;">Datum</th>
-              <th style="text-align:center;padding:10px 8px;color:var(--text-muted);font-weight:600;">Ankunft</th>
-              <th style="text-align:center;padding:10px 8px;color:var(--text-muted);font-weight:600;">Abgang</th>
-              <th style="text-align:center;padding:10px 8px;color:var(--text-muted);font-weight:600;">Dauer</th>
-              <th style="text-align:center;padding:10px 8px;color:var(--text-muted);font-weight:600;">Status</th>
-            </tr>
-          </thead>
-          <tbody>
-            ${records.map(r => {
-              const emp = r.profiles;
-              const name = emp ? `${emp.owner_first_name || ''} ${emp.owner_last_name || ''}`.trim() || emp.email : '—';
-              const checkIn  = r.check_in_at  ? new Intl.DateTimeFormat('de-DE', { timeZone: 'Europe/Berlin', hour: '2-digit', minute: '2-digit' }).format(new Date(r.check_in_at)) : '—';
-              const checkOut = r.check_out_at ? new Intl.DateTimeFormat('de-DE', { timeZone: 'Europe/Berlin', hour: '2-digit', minute: '2-digit' }).format(new Date(r.check_out_at)) : '—';
-              const dur = (r.check_in_at && r.check_out_at)
-                ? (() => { const d = new Date(r.check_out_at) - new Date(r.check_in_at); return `${Math.floor(d/3600000)}h ${Math.floor((d%3600000)/60000)}m`; })()
-                : '—';
-              const dateStr = new Intl.DateTimeFormat('de-DE', { weekday: 'short', day: 'numeric', month: 'short' }).format(new Date(r.date + 'T12:00:00Z'));
-              const st = r.status;
-              return `
-                <tr style="border-bottom:1px solid var(--border-color);">
-                  <td style="padding:10px 12px;font-weight:600;">${escapeHtml(name)}${r.business_id ? '' : '<small style="display:block;color:var(--text-muted);font-weight:400;">Ohne Standortzuordnung</small>'}</td>
-                  <td style="padding:10px 8px;color:var(--text-muted);">${dateStr}</td>
-                  <td style="padding:10px 8px;text-align:center;">${checkIn}</td>
-                  <td style="padding:10px 8px;text-align:center;">${checkOut}</td>
-                  <td style="padding:10px 8px;text-align:center;color:var(--text-muted);">${dur}</td>
-                  <td style="padding:10px 8px;text-align:center;">
-                    <span style="color:${statusColor[st]||'#9ca3af'};font-size:0.8rem;font-weight:600;">${statusLabel[st]||st}</span>
-                  </td>
-                </tr>
-              `;
-            }).join('')}
-          </tbody>
-        </table>
-      </div>
-    `;
-  } catch (err) {
-    tableWrap.innerHTML = `<div style="color:#ef4444;font-size:0.88rem;padding:12px 0;">${err.message}</div>`;
-  }
-}
-
-
 // ============================================================================
 // TERMIN-ANFRAGEN PANEL
 // ============================================================================

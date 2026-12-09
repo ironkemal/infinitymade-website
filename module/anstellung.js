@@ -7,6 +7,92 @@
 
 const STANDARD_ARBEITSTAGE = new Set([1, 2, 3, 4, 5]);
 
+/** Vorgabe beim Wechsel auf Vollzeit (keine Praxiseinstellung dafür vorhanden). */
+export const VOLLZEIT = Object.freeze({ wochenstunden: '40', urlaub: '30' });
+
+/** Formulare mit ungespeicherten Änderungen. @type {Set<any>} */
+const offeneFormulare = new Set();
+
+/** Gibt es ein sichtbares Formular mit ungespeicherten Änderungen? */
+export function ungespeichert() {
+  for (const c of offeneFormulare) if (!c.isConnected) offeneFormulare.delete(c);
+  return offeneFormulare.size > 0;
+}
+
+/**
+ * Vor dem Verlassen fragen. true = weitergehen (Änderungen werden verworfen).
+ * @param {(o: any) => Promise<boolean>} bestaetigen
+ */
+export async function verlassenErlaubt(bestaetigen) {
+  if (!ungespeichert()) return true;
+  const ok = await bestaetigen({ title: 'Ungespeicherte Änderungen', message: 'Die Änderungen an Anstellung und Urlaub sind noch nicht gespeichert. Verwerfen?', confirmText: 'Verwerfen', cancelText: 'Weiter bearbeiten', variant: 'danger' });
+  if (ok) offeneFormulare.clear();
+  return ok;
+}
+
+if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+  window.addEventListener('beforeunload', (e) => { if (ungespeichert()) { e.preventDefault(); e.returnValue = ''; } });
+}
+
+/**
+ * Rein: Felder nach dem Wechsel der Beschäftigung. Zurück zum gespeicherten Typ stellt die
+ * gespeicherten Werte wieder her; Vollzeit setzt die Vorgabe; Teilzeit ändert nichts von selbst.
+ * @param {string} neu
+ * @param {{ beschaeftigung: string, wochenstunden: string, urlaub: string }} gespeichert
+ * @param {{ wochenstunden: string, urlaub: string }} jetzt
+ */
+export function felderNachWechsel(neu, gespeichert, jetzt) {
+  if (neu === gespeichert.beschaeftigung) return { wochenstunden: gespeichert.wochenstunden, urlaub: gespeichert.urlaub };
+  return neu === 'vollzeit' ? { ...VOLLZEIT } : { ...jetzt };
+}
+
+/** Rein: anteiliger Anspruch bei Teilzeit (BUrlG §3, auf die 30-Tage-Vorgabe bezogen). @param {number} arbeitstage */
+export function teilzeitAnspruch(arbeitstage) {
+  return Math.round((Number(VOLLZEIT.urlaub) * Math.min(5, arbeitstage)) / 5);
+}
+
+/**
+ * @param {any} container @param {any} beschaeftigungEl @param {any} stundenEl @param {any} urlaubEl
+ * @param {{ verbraucht?: number, arbeitstageProWoche?: number }} deps
+ */
+function beobachteFormular(container, beschaeftigungEl, stundenEl, urlaubEl, deps) {
+  if (typeof beschaeftigungEl.addEventListener !== 'function') return;
+  const gespeichert = { beschaeftigung: beschaeftigungEl.value, wochenstunden: stundenEl.value, urlaub: urlaubEl.value };
+  const offen = container.querySelector('.anst-offen');
+  const vorschau = container.querySelector('.anst-vorschau');
+  offeneFormulare.delete(container);
+
+  const pruefe = () => {
+    const geaendert = beschaeftigungEl.value !== gespeichert.beschaeftigung || stundenEl.value !== gespeichert.wochenstunden || urlaubEl.value !== gespeichert.urlaub;
+    if (geaendert) offeneFormulare.add(container); else offeneFormulare.delete(container);
+    if (offen) offen.hidden = !geaendert;
+    if (!vorschau) return;
+    vorschau.textContent = '';
+    const tage = Number(urlaubEl.value);
+    if (urlaubEl.value !== '' && Number.isFinite(tage) && typeof deps.verbraucht === 'number') {
+      vorschau.append(`Jahresanspruch ${tage} Tage, davon übrig: ${Math.max(0, tage - deps.verbraucht)}${geaendert ? ' (nach dem Speichern)' : ''}. `);
+    }
+    const wochentage = deps.arbeitstageProWoche;
+    if (beschaeftigungEl.value === 'teilzeit' && wochentage && urlaubEl.value !== String(teilzeitAnspruch(wochentage))) {
+      const vorschlag = container.ownerDocument.createElement('button');
+      vorschlag.type = 'button';
+      vorschlag.className = 'btn-ghost btn-sm';
+      vorschlag.textContent = `Vorschlag übernehmen: ${teilzeitAnspruch(wochentage)} Tage (${wochentage} Arbeitstage je Woche)`;
+      vorschlag.onclick = () => { urlaubEl.value = String(teilzeitAnspruch(wochentage)); pruefe(); };
+      vorschau.append(vorschlag);
+    }
+  };
+  beschaeftigungEl.addEventListener('change', () => {
+    const f = felderNachWechsel(beschaeftigungEl.value, gespeichert, { wochenstunden: stundenEl.value, urlaub: urlaubEl.value });
+    stundenEl.value = f.wochenstunden;
+    urlaubEl.value = f.urlaub;
+    pruefe();
+  });
+  stundenEl.addEventListener('input', pruefe);
+  urlaubEl.addEventListener('input', pruefe);
+  pruefe();
+}
+
 /**
  * Escapet HTML-Sonderzeichen.
  * @param {any} s
@@ -363,6 +449,8 @@ export function anstellungHtml(anstellung = {}, { istInhaber = false, idSuffix =
     </div>
     <button type="button" id="${id('SpeichernBtn')}" class="btn-primary anst-speichern" style="height:36px;white-space:nowrap;">Speichern</button>
   </div>
+  <p class="anst-offen" role="status" hidden>Ungespeicherte Änderungen</p>
+  <div class="anst-vorschau form-hint" role="status"></div>
   <div class="form-hint" style="margin-top:8px;font-size:12px;color:var(--text-muted);">Vertragliche Arbeitszeit und Urlaubsanspruch in Tagen pro Kalenderjahr. Praxura ist kein Lohn- oder Arbeitszeiterfassungssystem; gesetzliche Aufbewahrungspflichten erfüllen Sie in Ihrer Lohnbuchhaltung.</div>
 </div>
   `.trim();
@@ -380,6 +468,8 @@ export function anstellungHtml(anstellung = {}, { istInhaber = false, idSuffix =
  * @param {boolean} [deps.istInhaber]
  * @param {(msg: string, typ?: string) => void} [deps.showToast]
  * @param {() => Promise<void>|void} [deps.nachSpeichern]
+ * @param {number} [deps.verbraucht] Urlaubstage dieses Jahres, für die Vorschau
+ * @param {number} [deps.arbeitstageProWoche] aus der Verfügbarkeit, für den Teilzeit-Vorschlag
  */
 export async function mountAnstellung(container, deps = {}) {
   if (!container) return;
@@ -416,6 +506,7 @@ export async function mountAnstellung(container, deps = {}) {
       : null;
 
     if (btn && beschaeftigungEl && stundenEl && urlaubEl) {
+      beobachteFormular(container, beschaeftigungEl, stundenEl, urlaubEl, deps);
       btn.addEventListener('click', async () => {
         btn.disabled = true;
         try {
@@ -434,6 +525,7 @@ export async function mountAnstellung(container, deps = {}) {
           }
 
           showToast('Anstellung gespeichert ✓');
+          offeneFormulare.delete(container);
           try {
             await nachSpeichern();
           } catch {

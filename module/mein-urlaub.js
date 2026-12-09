@@ -1,5 +1,5 @@
 /** Read-only personal employment summary; never accepts another employee's ID. */
-import { ladeAnstellung, ladeArbeitstage, anstellungHtml, urlaubsKennzahlen } from './anstellung.js?v=20261103planung';
+import { ladeAnstellung, ladeArbeitstage, anstellungHtml, urlaubsKennzahlen } from './anstellung.js?v=20261209team1';
 
 export function mountMeinUrlaub(host, { supabase, getProfil, jetzt = () => new Date() }) {
   let generation = 0;

@@ -30,7 +30,7 @@
   </div>
   <div id="bkActionModal"><div class="modal-body"></div></div>
   <script type="module">
-    import { planungVerdrahten, raumFelder, raumAktionsTermin, sondertagGesperrt, anstellungFuerUrlaub, zeigeAnrufliste, mountWidgetEinbettung } from '../../module/planung-bruecke.js';
+    import { planungVerdrahten, raumFelder, raumAktionsTermin, sondertagGesperrt, anstellungFuerUrlaub, zeigeAnstellungImInfo, zeigeAnrufliste, mountWidgetEinbettung } from '../../module/planung-bruecke.js';
     import { serieFreigabe, terminFreigabe } from '../../module/termin-konflikte.js?v=20261201m1';
 
     const ergebnisse = [];
@@ -328,11 +328,12 @@
 
     // Anstellung: Teilzeit rechnet nur ihre Arbeitstage
     const urlaubHost = document.getElementById('anstellungHost');
-    const basis = await anstellungFuerUrlaub('m2', urlaubHost, () => {});
+    await zeigeAnstellungImInfo('m2', urlaubHost);
+    const basis = await anstellungFuerUrlaub('m2');
     await warte(80);
     pruefe('Anspruch kommt aus der Anstellung', basis.anspruch === 24);
     pruefe('Arbeitstage kommen aus der Verfügbarkeit', basis.arbeitstage.size === 2);
-    pruefe('Formular steht über den Kennzahlen', urlaubHost.querySelector('.emp-anstellung')?.nextElementSibling?.className === 'emp-urlaub-kpi');
+    pruefe('Anstellungsformular zeigt den gespeicherten Stand', urlaubHost.querySelector('.anst-beschaeftigung')?.value === 'teilzeit');
 
     // Webseiten-Hinweis statt Einbettungscode
     mountWidgetEinbettung(document.getElementById('linkKarte'));

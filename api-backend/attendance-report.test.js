@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import { anwesenheitStatus } from './lib/anwesenheit-status.js';
 import { mitarbeiterDarfStandort } from './lib/standort-zuordnung.js';
+import { anwesenheitZiel } from './lib/anwesenheit-ziel.js';
 const source = readFileSync(new URL('./server.js', import.meta.url), 'utf8');
 const route = source.slice(source.indexOf("app.get('/api/attendance/report'"), source.indexOf('// PATCH /api/attendance/:id/note'));
 const site = '00000000-0000-4000-8000-000000000001';
@@ -30,13 +31,14 @@ test('Anwesenheit: manipulierte Standortfilter vor DB abweisen',async()=>{
   const r=await run('x),owner_id.neq.x');assert.equal(r.status,400);assert.equal(r.calls,0);
 });
 
-async function runCheckIn(body, siteOwner = 'owner', zuordnungen = [{ employee_id: 'employee', business_id: site }]) {
+async function runCheckIn(body, siteOwner = 'owner', zuordnungen = [{ employee_id: 'employee', business_id: site }], auth = { userId: 'employee' }, profile = []) {
+  const protokoll = [];
   const checkIn = source.slice(source.indexOf("app.post('/api/attendance/check-in'"), source.indexOf('// POST /api/attendance/check-out'));
   let handler, inserted, result;
   let status = 200;
   const queries = [];
   const data = {
-    profiles: [{ id: 'employee', role: 'employee', owner_id: 'owner' }],
+    profiles: [{ id: 'employee', role: 'employee', owner_id: 'owner' }, ...profile],
     businesses: [{ id: site, owner_id: siteOwner, is_default: false }],
     attendance: [],
     employee_business_assignments: zuordnungen,
@@ -72,13 +74,15 @@ async function runCheckIn(body, siteOwner = 'owner', zuordnungen = [{ employee_i
     console,
     anwesenheitStatus,
     mitarbeiterDarfStandort,
+    anwesenheitZiel,
+    anwesenheitProtokoll: (req, action, zielId, st) => protokoll.push([action, zielId, st]),
   });
   const res = {
     status(code) { status = code; return this; },
     json(value) { result = value; return this; },
   };
-  await handler({ auth: { userId: 'employee' }, body }, res);
-  return { status, result, inserted, queries };
+  await handler({ auth, body }, res);
+  return { status, result, inserted, queries, protokoll };
 }
 
 test('Anwesenheit: Check-in ignoriert alte GPS-Eingaben und speichert die Standortzuordnung', async () => {
@@ -122,6 +126,25 @@ test('Anwesenheit: Check-in einer Einzelpraxis ohne Standortzuordnung ist mögli
   assert.equal(result.ok, true);
   assert.equal(inserted.business_id, null);
   assert.equal(queries.some(query => query.table === 'businesses'), false);
+});
+
+const CHEF = '00000000-0000-4000-8000-00000000000a';
+const MA = '00000000-0000-4000-8000-00000000000b';
+const team = [{ id: MA, role: 'employee', owner_id: CHEF, is_active: true }, { id: CHEF, role: 'owner', owner_id: null }];
+const chef = { userId: CHEF, tenantId: CHEF, role: 'owner' };
+
+test('Anwesenheit: Inhaber:in stempelt eine Person der Praxis; Eintrag und Protokoll tragen die Person', async () => {
+  const { status, inserted, protokoll } = await runCheckIn({ employee_id: MA }, 'owner', [], chef, team);
+  assert.equal(status, 200);
+  assert.deepEqual([inserted.employee_id, inserted.owner_id], [MA, CHEF]);
+  assert.deepEqual(protokoll, [['attendance_checkin_fremd', MA, 200]]);
+});
+
+test('Anwesenheit: Mitarbeitende können nicht für andere stempeln, der Versuch wird protokolliert', async () => {
+  const { status, inserted, protokoll } = await runCheckIn({ employee_id: CHEF }, 'owner', [], { userId: MA, tenantId: CHEF, role: 'employee' }, team);
+  assert.equal(status, 403);
+  assert.equal(inserted, undefined);
+  assert.deepEqual(protokoll, [['attendance_checkin_denied', CHEF, 403]]);
 });
 
 test('Anwesenheit: Fehlermeldungen an die App sind deutsch (attendance.js zeigt data.error direkt an)', () => {

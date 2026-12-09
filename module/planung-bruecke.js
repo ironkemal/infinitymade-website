@@ -16,12 +16,12 @@ import { mountRaumStreifen } from './raum-streifen.js?v=20261120raum1';
 import { mountRaumTagesansicht } from './raum-tagesansicht.js?v=20261201m1';
 import { mountWidgetEinbettung } from './widget-einbettung.js';
 import { termineDesStandorts } from './standort-plan-laden.js?v=20261209sr1';
-import { mountAnstellung, ladeAnstellung, ladeArbeitstage, urlaubsKennzahlen, arbeitstageImZeitraum } from './anstellung.js?v=20261103planung';
+import { mountAnstellung, ladeAnstellung, ladeArbeitstage, urlaubsKennzahlen, arbeitstageImZeitraum } from './anstellung.js?v=20261209team1';
 import { setzeGrundSichtbar, setzeAbwesenheitVerwaltung, setzeAbwesenheitAusfall, ABWESENHEIT_AUSFALL } from './abwesenheit.js?v=20261201ab1';
 import { mountStandortPlan } from './standort-plan.js?v=20261104zeit';
 import { mountEhemalige } from './ehemalige-mitarbeiter.js?v=20261209bl3';
 import { mountMitteilung } from './sondertag-mitteilung.js?v=20261109';
-import { mountMeinUrlaub } from './mein-urlaub.js?v=20261103planung2';
+import { mountMeinUrlaub } from './mein-urlaub.js?v=20261209team1';
 import { mountLueckeWarteliste } from './kalender-luecke-warteliste.js?v=20261209lw1';
 import { ladeSondertage, markiereSondertage, markiereSondertagTermine, sondertagEtikett, sondertagArt, ladeBetroffene, betroffeneTermine, anruflisteHtml } from './sondertag.js?v=20261119physio';
 
@@ -91,18 +91,36 @@ function mountStreifen(deps) {
   });
 }
 
-/** Zeichnet die Anstellung im Reiter Urlaub und liefert, was die Urlaubsrechnung braucht. */
-export async function anstellungFuerUrlaub(empId, container, nachSpeichern) {
-  const { supabase, getOwnerId, istInhaber, showToast } = verdrahtet;
-  let host = container.querySelector('.emp-anstellung');
-  if (!host) {
-    host = document.createElement('div');
-    host.className = 'emp-anstellung';
-    container.querySelector('.emp-urlaub-kpi')?.before(host);
-  }
-  mountAnstellung(host, { supabase, ownerId: getOwnerId(), empId, istInhaber: istInhaber(), showToast, nachSpeichern });
+/** Was die Urlaubsrechnung braucht. Bearbeitet wird die Anstellung im Reiter „Info“. */
+export async function anstellungFuerUrlaub(empId) {
+  const { supabase } = verdrahtet;
   const [anstellung, zeiten] = await Promise.all([ladeAnstellung({ supabase, empId }), ladeArbeitstage({ supabase, empId, mitStatus: true })]);
-  return { anspruch: anstellung.urlaub_jahrestage, arbeitstage: zeiten.arbeitstage, vorhanden: anstellung.vorhanden, fehler: anstellung.fehler || zeiten.fehler || !zeiten.vorhanden };
+  return { anspruch: anstellung.urlaub_jahrestage, arbeitstage: zeiten.arbeitstage, vorhanden: anstellung.vorhanden, fehler: anstellung.fehler || zeiten.fehler || !zeiten.vorhanden, anstellungFehler: anstellung.fehler };
+}
+
+/** Anstellung & Urlaubsanspruch im Reiter „Info“ (Inhaber:in bearbeitet, sonst nur Anzeige). */
+export async function zeigeAnstellungImInfo(empId, host, nachSpeichern = () => {}) {
+  if (!host || !verdrahtet) return;
+  const { supabase, getOwnerId, istInhaber, showToast } = verdrahtet;
+  host.dataset.empId = empId;
+  host.innerHTML = '<p class="form-hint" role="status">Anstellung wird geladen …</p>';
+  const jahr = Number(new Intl.DateTimeFormat('de-DE', { timeZone: 'Europe/Berlin', year: 'numeric' }).format(new Date()));
+  const [zeiten, { data, error }] = await Promise.all([
+    ladeArbeitstage({ supabase, empId, mitStatus: true }),
+    supabase.from('time_offs').select('type, start_date, end_date').eq('employee_id', empId)
+      .lte('start_date', `${jahr}-12-31T23:59:59.999+01:00`).gte('end_date', `${jahr}-01-01T00:00:00+01:00`),
+  ]);
+  // Inzwischen eine andere Person geöffnet: deren Aufruf zeichnet.
+  if (host.dataset.empId !== empId) return;
+  // Ein eigenes Kind je Person: ein verspäteter Aufruf schreibt dann ins Leere statt in die falsche Karte.
+  const kind = host.ownerDocument.createElement('div');
+  host.replaceChildren(kind);
+  await mountAnstellung(kind, {
+    supabase, ownerId: getOwnerId(), empId, istInhaber: istInhaber(), showToast,
+    verbraucht: error || zeiten.fehler || !zeiten.vorhanden ? undefined : urlaubsKennzahlen({ abwesenheiten: data || [], arbeitstage: zeiten.arbeitstage, jahr }).verbraucht,
+    arbeitstageProWoche: zeiten.vorhanden ? zeiten.arbeitstage.size : undefined,
+    nachSpeichern: async () => { await nachSpeichern(); await zeigeAnstellungImInfo(empId, host, nachSpeichern); },
+  });
 }
 
 /** Etiketten folgen jedem Neuzeichnen des Kalenders, egal welcher Weg es ausgelöst hat. */

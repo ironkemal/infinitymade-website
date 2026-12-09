@@ -3515,9 +3515,28 @@ textarea {
   height: auto;
 }
 
-#anwOwnerView {
-  margin-bottom: 16px;
-}
+/* Anwesenheit auf der Teamseite (module/team-anwesenheit.js) */
+.anw-selbst { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 12px 16px; margin-bottom: 16px; }
+.anw-titel { margin: 0; font-size: 14px; font-weight: 700; color: var(--text-main); }
+.anw-link { margin-left: auto; font-size: 13px; color: var(--text-muted); }
+.emp-card .emp-anw { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; cursor: default; }
+.anw-marke { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 999px; border: 1px solid var(--border); font-size: 12px; font-weight: 600; color: var(--text-main); }
+.anw-marke::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--text-muted); }
+.anw-marke--anwesend { background: rgba(16, 185, 129, 0.14); border-color: #10b981; }
+.anw-marke--anwesend::before { background: #10b981; }
+.anw-marke--beendet { background: rgba(59, 130, 246, 0.14); border-color: #3b82f6; }
+.anw-marke--beendet::before { background: #3b82f6; }
+.anw-zeiten { font-size: 12.5px; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.anw-knopf { min-width: 64px; }
+.anw-filter { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 12px; font-size: 13px; color: var(--text-muted); }
+.anw-summe { font-size: 13px; color: var(--text-muted); margin: 0 0 8px; }
+.anw-tabelle { overflow-x: auto; }
+.anw-tabelle table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.anw-tabelle th, .anw-tabelle td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+.anw-tabelle th { color: var(--text-muted); font-weight: 600; }
+.anst-offen { margin: 10px 0 0; font-size: 13px; font-weight: 600; color: var(--text-main); }
+.anst-offen::before { content: '● '; color: #f59e0b; }
+.emp-anstellung-info { margin-bottom: 16px; }
 
 /* Expanded leave details must fit even the smallest employee grid column. */
 .emp-card:has(.emp-urlaub-body:not([hidden])) {
@@ -3875,9 +3894,12 @@ textarea {
   display: flex;
   border-bottom: 1px solid var(--border);
   padding: 0 20px;
+  overflow-x: auto; /* schmal: nur die Reiterleiste scrollt, nicht die ganze Karte */
 }
 
 .tab-btn {
+  flex-shrink: 0;
+  white-space: nowrap;
   font-size: 13px;
   font-weight: 600;
   color: var(--text-muted);

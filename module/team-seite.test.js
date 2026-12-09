@@ -1,0 +1,53 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { anzeigeName, pruefeArbeitszeiten } from './team-ansicht.js';
+import { tagesStatus, zeileHtml, verlaufHtml, heuteBerlin, minutenZwischen } from './team-anwesenheit.js';
+import { felderNachWechsel, teilzeitAnspruch } from './anstellung.js';
+
+test('anzeigeName: Inhaber:in zeigt die Person, nicht den Praxisnamen', () => {
+  assert.equal(anzeigeName({ role: 'owner', owner_first_name: 'Kim', owner_last_name: 'Muster', business_name: 'Praxis X' }), 'Kim Muster');
+  assert.equal(anzeigeName({ role: 'employee', business_name: 'Alex Muster', email: 'a@x.de' }), 'Alex Muster');
+  assert.equal(anzeigeName({ role: 'employee', email: 'a@x.de' }), 'a');
+});
+
+test('Arbeitszeiten: Ende muss nach Beginn liegen, freie Tage zählen nicht', () => {
+  const namen = ['So', 'Mo'];
+  const tag = (von, bis, aktiv = true) => [{ day_of_week: 1, start_time: `${von}:00`, end_time: `${bis}:00`, is_active: aktiv }];
+  assert.match(pruefeArbeitszeiten(tag('08:00', '07:00'), namen), /^Mo: Das Ende/);
+  assert.match(pruefeArbeitszeiten(tag('', '17:00'), namen), /eintragen/);
+  assert.equal(pruefeArbeitszeiten(tag('08:00', '17:00'), namen), null);
+  assert.equal(pruefeArbeitszeiten(tag('08:00', '07:00', false), namen), null);
+});
+
+test('Tagesstatus: ein Knopf, der Start → Ende → fertig wechselt', () => {
+  assert.equal(tagesStatus(null).aktion, 'check-in');
+  assert.equal(tagesStatus({ check_in_at: '2026-12-09T07:00:00Z' }).aktion, 'check-out');
+  assert.equal(tagesStatus({ check_in_at: '2026-12-09T07:00:00Z', check_out_at: '2026-12-09T15:00:00Z' }).aktion, null);
+  assert.deepEqual([tagesStatus({ status: 'absent' }).aktion, tagesStatus({ status: 'absent' }).text], [null, 'Abwesend']);
+  assert.equal(tagesStatus({ check_in_at: '2026-12-09T07:00:00Z' }).zeiten, 'seit 08:00');
+});
+
+test('Zeile: Name wird maskiert, Knopf ist beschriftet', () => {
+  const html = zeileHtml({ eintrag: null, empId: 'x', name: '<b>"A' });
+  assert.ok(!html.includes('<b>'));
+  assert.match(html, /aria-label="Arbeitsbeginn für &lt;b&gt;&quot;A"/);
+});
+
+test('Verlauf: Summe nur aus abgeschlossenen Tagen, Berliner Tag', () => {
+  assert.match(verlaufHtml([
+    { date: '2026-12-09', check_in_at: '2026-12-09T07:00:00Z', check_out_at: '2026-12-09T15:30:00Z', status: 'present' },
+    { date: '2026-12-08', check_in_at: '2026-12-08T07:00:00Z', status: 'incomplete' },
+  ]), /2 Einträge · 8 Std\. 30 Min\./);
+  assert.match(verlaufHtml([]), /Keine Einträge/);
+  assert.equal(heuteBerlin(new Date('2026-12-09T23:30:00Z')), '2026-12-10');
+  assert.equal(minutenZwischen(null, null), 0);
+});
+
+test('Anstellung: Vollzeit setzt Vorgaben, zurück stellt den gespeicherten Stand her', () => {
+  const alt = { beschaeftigung: 'teilzeit', wochenstunden: '20', urlaub: '18' };
+  assert.deepEqual(felderNachWechsel('vollzeit', alt, { wochenstunden: '20', urlaub: '18' }), { wochenstunden: '40', urlaub: '30' });
+  assert.deepEqual(felderNachWechsel('teilzeit', alt, { wochenstunden: '40', urlaub: '30' }), { wochenstunden: '20', urlaub: '18' });
+  assert.deepEqual(felderNachWechsel('teilzeit', { ...alt, beschaeftigung: 'vollzeit' }, { wochenstunden: '40', urlaub: '30' }), { wochenstunden: '40', urlaub: '30' });
+  assert.equal(teilzeitAnspruch(3), 18);
+  assert.equal(teilzeitAnspruch(6), 30);
+});

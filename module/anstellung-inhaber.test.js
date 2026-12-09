@@ -48,10 +48,9 @@ async function laden({ offs = [], error = null, basis = {}, sehen = true, verwal
 
 test('Inhaber nutzt Berliner Jahr und Intervallüberlappung statt vollständiger Einschließung', async () => {
   const result = await laden();
-  assert.deepEqual(result.filter, [
-    ['lte', 'start_date', '2026-12-31T23:59:59.999+01:00'],
-    ['gte', 'end_date', '2026-01-01T00:00:00+01:00'],
-  ]);
+  // Keine Obergrenze: Einträge für Folgejahre müssen sichtbar und löschbar bleiben.
+  // Der Saldo wird trotzdem auf das Berliner Jahr begrenzt (urlaubsKennzahlen, nächster Test).
+  assert.deepEqual(result.filter, [['gte', 'end_date', '2026-01-01T00:00:00+01:00']]);
 });
 
 test('Inhaber und Mitarbeiter rechnen Jahresüberhänge und überlappenden Urlaub gleich', async () => {

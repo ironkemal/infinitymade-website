@@ -96,7 +96,7 @@ import { ladeStandortPlan, planErlaubt } from './lib/standort-plan-laden.js';
 import { istAmStandort, standorteFuerTag } from './lib/standort-plan.js';
 import { starteIpAbgleich } from './merkez-istemci/ip-abgleich.js';
 import { starteFristen } from './dsgvo/fristen.js';
-import { starteTerminerinnerung } from './lib/terminerinnerung-job.js'; import { anwesenheitStatus } from './lib/anwesenheit-status.js'; import { mitarbeiterDarfStandort } from './lib/standort-zuordnung.js';
+import { starteTerminerinnerung } from './lib/terminerinnerung-job.js'; import { anwesenheitStatus } from './lib/anwesenheit-status.js'; import { anwesenheitZiel } from './lib/anwesenheit-ziel.js'; import { mitarbeiterDarfStandort } from './lib/standort-zuordnung.js';
 import { POW_FEHLERTEXT, powGeheimnis, powMax, pruefeLoesung, stelleAufgabe, verbraucheLoesung } from './lib/anfrage-pow.js';
 
 dotenv.config();
@@ -3734,18 +3734,34 @@ app.post('/api/kiosk/audit', requireAuthAI, async (req, res) => {
 // Rate limiter — check-in/out: günde birkaç kez yapılır, sıkı tutmaya gerek yok
 const attendanceLimiter = rateLimit({
   windowMs: 60 * 1000,
-  limit: 10,
+  limit: 40,   // die Praxisleitung stempelt morgens das ganze Team
   standardHeaders: 'draft-7',
   legacyHeaders: false,
   message: { error: 'Zu viele Anfragen.' },
 });
 
+// Eintrag für andere (nur Inhaber:in, lib/anwesenheit-ziel.js): wer, für wen, auch wenn abgelehnt.
+function anwesenheitProtokoll(req, action, zielId, status) {
+  const a = req.auth || {};
+  logAccess(supabase, {
+    userId: a.userId || null, ownerId: a.tenantId || a.userId || null, ip: req.ip,
+    userAgent: req.headers['user-agent'], method: req.method, path: req.path,
+    resource: 'attendance', resourceId: typeof zielId === 'string' && UUID_RE.test(zielId) ? zielId : null,
+    action, metadata: { status },
+  });
+}
+
 // POST /api/attendance/check-in
-// Body: { business_id? }. Koordinaten älterer Clients werden ignoriert.
+// Body: { business_id?, employee_id? }. Koordinaten älterer Clients werden ignoriert.
 app.post('/api/attendance/check-in', attendanceLimiter, requireAuthAI, async (req, res) => {
   try {
-    const userId = req.auth.userId;
-    const { business_id = null } = req.body || {};
+    const { business_id = null, employee_id } = req.body || {};
+    const ziel = await anwesenheitZiel(supabase, { auth: req.auth, zielId: employee_id });
+    if ('error' in ziel) {
+      anwesenheitProtokoll(req, 'attendance_checkin_denied', employee_id, ziel.status);
+      return res.status(ziel.status).json({ error: ziel.error });
+    }
+    const userId = ziel.userId;
 
     // Çalışanın owner_id'sini bul
     const { data: profile, error: profErr } = await supabase
@@ -3768,7 +3784,8 @@ app.post('/api/attendance/check-in', attendanceLimiter, requireAuthAI, async (re
       if (bizErr || !biz) return res.status(404).json({ error: 'Standort nicht gefunden' });
       // Mitarbeiter nur an zugeordneten Standorten (lib/standort-zuordnung.js, Box-Test 22.11.2026).
       if (profile.role !== 'owner' && !(await mitarbeiterDarfStandort(supabase, { employeeId: userId, business: biz }))) {
-        return res.status(403).json({ error: 'Diesem Standort sind Sie nicht zugeordnet' });
+        if (ziel.fremd) anwesenheitProtokoll(req, 'attendance_checkin_denied', userId, 403);
+        return res.status(403).json({ error: ziel.fremd ? 'Die Person ist diesem Standort nicht zugeordnet' : 'Diesem Standort sind Sie nicht zugeordnet' });
       }
     }
 
@@ -3814,6 +3831,7 @@ app.post('/api/attendance/check-in', attendanceLimiter, requireAuthAI, async (re
       console.error('[attendance/check-in]', insertErr);
       return res.status(500).json({ error: 'Check-in konnte nicht gespeichert werden' });
     }
+    if (ziel.fremd) anwesenheitProtokoll(req, 'attendance_checkin_fremd', userId, 200);
 
     return res.json({
       ok: true,
@@ -3829,10 +3847,16 @@ app.post('/api/attendance/check-in', attendanceLimiter, requireAuthAI, async (re
 });
 
 // POST /api/attendance/check-out
-// Body: {} — sadece user token yeterli
+// Body: { employee_id? } — Zugehörigkeit über `profiles`, nicht über `attendance.owner_id` (S-88).
 app.post('/api/attendance/check-out', attendanceLimiter, requireAuthAI, async (req, res) => {
   try {
-    const userId = req.auth.userId;
+    const { employee_id } = req.body || {};
+    const ziel = await anwesenheitZiel(supabase, { auth: req.auth, zielId: employee_id });
+    if ('error' in ziel) {
+      anwesenheitProtokoll(req, 'attendance_checkout_denied', employee_id, ziel.status);
+      return res.status(ziel.status).json({ error: ziel.error });
+    }
+    const userId = ziel.userId;
     const today = new Intl.DateTimeFormat('en-CA', { timeZone: BUSINESS_TZ }).format(new Date());
 
     const { data: record, error: findErr } = await supabase
@@ -3854,6 +3878,7 @@ app.post('/api/attendance/check-out', attendanceLimiter, requireAuthAI, async (r
       .eq('id', record.id);
 
     if (updateErr) return res.status(500).json({ error: 'Check-out konnte nicht gespeichert werden' });
+    if (ziel.fremd) anwesenheitProtokoll(req, 'attendance_checkout_fremd', userId, 200);
 
     return res.json({ ok: true, check_out_at: nowTs });
   } catch (err) {
