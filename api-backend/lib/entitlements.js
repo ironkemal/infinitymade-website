@@ -124,16 +124,34 @@ export function mitarbeiterLimitFuerRpc(e) {
   return e.max_mitarbeiter ?? null;
 }
 
+export const VERTRETUNG_JE_JAHR = 2;
+
+/**
+ * Anzeige- und Prüfstand der Vertretung aus box_lizenz_status (0176). Zeit: nie hinter dem Uhr-Hochwasserstand.
+ * @param {{ paket?: string, modus?: string, uhr_stand?: string|null, vertretung_bis?: string|null, vertretung_jahr?: number|null, vertretung_anzahl?: number|null }|null|undefined} zeile
+ * @param {number} [jetztMs]
+ */
+export function vertretungStand(zeile, jetztMs = Date.now()) {
+  const jetzt = Math.max(jetztMs, Date.parse(zeile?.uhr_stand ?? '') || 0);
+  const bisMs = Date.parse(zeile?.vertretung_bis ?? '') || 0;
+  const jahr = Number(new Intl.DateTimeFormat('de-DE', { timeZone: 'Europe/Berlin', year: 'numeric' }).format(jetzt));
+  const genutzt = zeile?.vertretung_jahr === jahr ? Number(zeile?.vertretung_anzahl ?? 0) : 0;
+  const aktiv = bisMs > jetzt;
+  const lizenziert = !!zeile && zeile.paket !== 'vorlaeufig' && (zeile.modus === 'voll' || zeile.modus === 'toleranz');
+  return { aktiv, bis: aktiv ? zeile?.vertretung_bis ?? null : null, genutzt, je_jahr: VERTRETUNG_JE_JAHR, moeglich: lizenziert && !aktiv && genutzt < VERTRETUNG_JE_JAHR };
+}
+
 /**
  * Darf ein weiteres zaehlendes Konto (Behandler:in) angelegt/aktiviert werden?
  * Spiegel der DB-Regel profiles_behandler_grenze (0147) fuer eine fruehe, klare Antwort.
  * Die DB bleibt die Instanz, die wirklich sperrt.
  * @param {object} p
- * @param {{ max_behandler: number, modus: string, paket?: string } | null | undefined} p.zeile  Zeile aus box_lizenz_status; keine = keine Grenze
+ * @param {{ max_behandler: number, modus: string, paket?: string, uhr_stand?: string|null, vertretung_bis?: string|null } | null | undefined} p.zeile  Zeile aus box_lizenz_status; keine = keine Grenze
  * @param {number} p.anzahl                                   aktuell zaehlende Behandler:innen inkl. Inhaber:in
+ * @param {number} [p.jetzt]                                  ms (Tests)
  * @returns {null | { code: 'LIZENZ_GESPERRT' | 'PLAN_LIMIT', text: string }}
  */
-export function neuerBehandlerBlockiert({ zeile, anzahl }) {
+export function neuerBehandlerBlockiert({ zeile, anzahl, jetzt = Date.now() }) {
   if (!zeile) return null;
   if (zeile.modus === 'ohne_neue' || zeile.modus === 'nur_lesen') {
     return {
@@ -141,7 +159,7 @@ export function neuerBehandlerBlockiert({ zeile, anzahl }) {
       text: 'Die Lizenz erlaubt derzeit keine neuen Behandler:innen. Bestehende Konten und alle Daten bleiben unverändert nutzbar. Bitte Lizenz prüfen.',
     };
   }
-  if (anzahl >= zeile.max_behandler) {
+  if (anzahl >= zeile.max_behandler + (vertretungStand(zeile, jetzt).aktiv ? 1 : 0)) {
     return {
       code: 'PLAN_LIMIT',
       // Vorläufige Grenze (noch keine Lizenz abgerufen): es gibt kein Paket, auf das man verweisen könnte.

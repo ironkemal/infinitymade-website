@@ -48,7 +48,8 @@ export function paketAboModell(ent) {
     gueltigBis: vorhanden ? datumDe(z.gueltig_bis) : '—',
     geprueft: vorhanden ? datumZeitDe(z.geprueft_am) : '—',
     hinweis: z?.hinweis ?? null,
-    voll: vorhanden && maxB !== null && genutztB >= maxB,
+    voll: vorhanden && maxB !== null && genutztB >= maxB + (ent?.vertretung?.aktiv ? 1 : 0),
+    vertretung: vorhanden ? (ent?.vertretung ?? null) : null,
   };
 }
 
@@ -85,9 +86,26 @@ export function paketAboHtml(m, { istInhaber }) {
     <div class="settings-info-row"><span class="settings-info-label">Gültig bis</span><span class="settings-info-value">${esc(m.gueltigBis)}</span></div>
     <div class="settings-info-row"><span class="settings-info-label">Zuletzt geprüft</span><span class="settings-info-value">${esc(m.geprueft)}</span></div>
     ${voll}
+    ${vertretungHtml(m.vertretung, istInhaber)}
     <p style="font-size:12px;color:var(--text-muted);margin:12px 0 0;">Als Behandler:in zählt, wer Patient:innen behandelt — einschließlich der Inhaberin bzw. des Inhabers. Empfang und Verwaltung zählen nicht. Ihre Daten bleiben jederzeit les- und exportierbar.</p>
     ${istInhaber ? aktualisierenHtml() : ''}
   </div></div>`;
+}
+
+/** Vertretung: +1 Platz für 14 Tage, höchstens zweimal je Kalenderjahr. */
+function vertretungHtml(/** @type {any} */ v, /** @type {boolean} */ istInhaber) {
+  if (!v) return '';
+  const stand = v.aktiv
+    ? `Aktiv bis ${esc(datumDe(Date.parse(v.bis) / 1000))}: eine Behandler:in zusätzlich möglich.`
+    : 'Für Urlaub oder Krankheit: eine Behandler:in zusätzlich für 14 Tage. Danach erhält dieses Konto keine neuen Termine, solange kein Platz frei ist.';
+  const knopf = istInhaber && v.moeglich
+    ? '<button type="button" class="btn-ghost" id="vertretungBtn" style="min-height:44px;margin-top:8px;">Vertretung freischalten</button>'
+    : '';
+  return `<div style="margin-top:14px;font-size:13px;color:var(--text-muted);">
+    <div style="color:var(--text-main);font-weight:600;">Vertretung</div>
+    <p style="margin:4px 0 0;">${stand} Genutzt: ${Number(v.genutzt)} von ${Number(v.je_jahr)} in diesem Jahr.</p>
+    ${knopf}<span id="vertretungMeldung" role="status" aria-live="polite" style="display:block;"></span>
+  </div>`;
 }
 
 function aktualisierenHtml() {
@@ -144,6 +162,8 @@ export function mountPaketAbo({ istKutu, getEnt, istInhaber, apiBase, getToken, 
       box.hidden = !html;
       const knopf = /** @type {HTMLButtonElement|null} */ (box.querySelector('#lizenzAktualisierenBtn'));
       knopf?.addEventListener('click', () => aktualisieren(knopf));
+      const vertretung = /** @type {HTMLButtonElement|null} */ (box.querySelector('#vertretungBtn'));
+      vertretung?.addEventListener('click', () => freischalten(vertretung));
     }
     if (banner) {
       const b = lizenzBanner(ent, { istInhaber: inhaber });
@@ -152,6 +172,29 @@ export function mountPaketAbo({ istKutu, getEnt, istInhaber, apiBase, getToken, 
       banner.innerHTML = b ? b.html : '';
     }
   };
+
+  /** Zwei Klicks statt Dialog: die Freischaltung verbraucht eine von zwei je Jahr. */
+  async function freischalten(/** @type {HTMLButtonElement} */ knopf) {
+    if (knopf.dataset.sicher !== '1') {
+      knopf.dataset.sicher = '1';
+      knopf.textContent = 'Jetzt 14 Tage freischalten?';
+      return;
+    }
+    knopf.disabled = true;
+    try {
+      const token = await getToken();
+      const r = await fetchImpl(`${apiBase}/lizenz/vertretung`, { method: 'POST', headers: { Authorization: `Bearer ${token}` } });
+      const j = await r.json().catch(() => null);
+      if (r.ok) await neuLaden();
+      zeichne();
+      const m = box?.querySelector('#vertretungMeldung');
+      if (m) m.textContent = r.ok ? 'Vertretung freigeschaltet.' : (j?.error || 'Die Vertretung konnte nicht freigeschaltet werden.');
+    } catch {
+      const m = box?.querySelector('#vertretungMeldung');
+      if (m) m.textContent = 'Keine Verbindung. Bitte erneut versuchen.';
+      knopf.disabled = false;
+    }
+  }
 
   /** @param {HTMLButtonElement} knopf */
   async function aktualisieren(knopf) {

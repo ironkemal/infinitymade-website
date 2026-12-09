@@ -138,3 +138,13 @@ test('ohne Lizenz mit vorläufiger Grenze: kein „ohne Begrenzung", sondern der
   assert.match(html, /Noch nicht abgerufen/);
   assert.doesNotMatch(html, /ohne Begrenzung/);
 });
+
+test('Vertretung: Knopf nur für Inhaber:in und nur wenn möglich; aktiv zeigt das Ende', () => {
+  const v = (o = {}) => ({ aktiv: false, bis: null, genutzt: 0, je_jahr: 2, moeglich: true, ...o });
+  const html = (vertretung, istInhaber = true) => paketAboHtml(paketAboModell(ent({ vertretung })), { istInhaber });
+  assert.match(html(v()), /id="vertretungBtn"/);
+  assert.doesNotMatch(html(v(), false), /id="vertretungBtn"/);
+  assert.doesNotMatch(html(v({ moeglich: false, genutzt: 2 })), /id="vertretungBtn"/);
+  assert.match(html(v({ aktiv: true, bis: '2027-05-20T10:00:00Z', moeglich: false })), /Aktiv bis 20\.05\.2027/);
+  assert.doesNotMatch(html(null), /Vertretung/);
+});

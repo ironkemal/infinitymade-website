@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { entitlementsFuer, mitarbeiterLimitFuerRpc, neuerBehandlerBlockiert, SAAS_MITARBEITER_LIMITS } from './entitlements.js';
+import { entitlementsFuer, mitarbeiterLimitFuerRpc, neuerBehandlerBlockiert, vertretungStand, SAAS_MITARBEITER_LIMITS } from './entitlements.js';
 
 test('SaaS: Mitarbeitergrenze nach Plan wie bisher (starter 2, professional 8, klinik 15)', () => {
   assert.equal(entitlementsFuer({ istKutu: false, plan: 'starter' }).max_mitarbeiter, 2);
@@ -91,4 +91,17 @@ test('Box: Betreiber-Ausnahme wird ignoriert', () => {
   assert.equal(e.max_behandler, 3);
   assert.equal(e.mehrere_standorte, false);
   assert.equal(e.ausnahme, undefined);
+});
+
+test('vertretungStand: +1 nur solange gültig, Uhr-Hochwasserstand schlägt Box-Uhr, 2 je Jahr', () => {
+  const jetzt = Date.parse('2027-05-10T12:00:00Z');
+  const zeile = { paket: 'praxis', modus: 'voll', max_behandler: 3, vertretung_bis: '2027-05-20T00:00:00Z', vertretung_jahr: 2027, vertretung_anzahl: 1 };
+  assert.equal(vertretungStand(zeile, jetzt).aktiv, true);
+  assert.equal(neuerBehandlerBlockiert({ zeile, anzahl: 3, jetzt }), null);
+  assert.equal(neuerBehandlerBlockiert({ zeile, anzahl: 4, jetzt })?.code, 'PLAN_LIMIT');
+  const vorgestellt = { ...zeile, uhr_stand: '2027-06-01T00:00:00Z' };
+  assert.equal(vertretungStand(vorgestellt, jetzt).aktiv, false);
+  assert.equal(vertretungStand(vorgestellt, jetzt).moeglich, true);
+  assert.equal(vertretungStand({ ...vorgestellt, vertretung_anzahl: 2 }, jetzt).moeglich, false);
+  assert.equal(vertretungStand({ ...vorgestellt, paket: 'vorlaeufig' }, jetzt).moeglich, false);
 });

@@ -52,6 +52,7 @@ export const PROTECTED = [
   'zuzahlung_befreiung_historie_schreiben',
   // 0145 (06.12.2026): Behandler-Merkmal je Konto setzen; Mandant als Argument, nur service_role.
   'behandler_merkmal_setzen',
+  'lizenz_jetzt', 'behandler_zahl', 'azubi_setzen', 'vertretung_aktivieren', // 0176 Vertretung/Azubi (nur service_role)
   'profiles_behandler_grenze',
   'bookings_traeger_behandler',
   'businesses_standort_grenze',

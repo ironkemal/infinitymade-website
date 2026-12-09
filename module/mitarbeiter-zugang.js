@@ -338,15 +338,45 @@ export async function behandlerMerkmalSetzen(mitarbeiterId, istBehandler, option
 
 /**
  * Knopf "Behandler:in: Ja/Nein" in der Mitarbeiterkarte (nur die Inhaber:in sieht ihn; Mitarbeitende und eigene Karte).
- * @param {{ id?: string, role?: string, ist_behandler?: boolean | null, business_name?: string }} m
+ * @param {{ id?: string, role?: string, ist_behandler?: boolean | null, business_name?: string, azubi?: boolean | null, azubi_bis?: string | null }} m
  * @param {boolean} istOwner
  */
-export function behandlerKnopfHtml(m, istOwner) {
+export function behandlerKnopfHtml(m, istOwner, ent = null) {
   // Auch die eigene Karte der Inhaber:in: wer nicht behandelt, zählt nicht (0175, gleiche Regeln wie für alle).
   if (!istOwner || !m || (m.role !== 'employee' && m.role !== 'owner')) return '';
   const ja = m.ist_behandler !== false;
   const name = String(m.business_name || '').replace(/"/g, '&quot;');
-  return `<button class="btn-ghost btn-sm emp-behandler" type="button" data-emp-id="${m.id}" data-emp-name="${name}" data-ist="${ja ? '1' : '0'}" title="Zählt für das Lizenzpaket, wenn die Person Patient:innen behandelt">Behandler:in: ${ja ? 'Ja' : 'Nein'}</button>`;
+  return `${azubiKnopfHtml(m, istOwner, ent)}<button class="btn-ghost btn-sm emp-behandler" type="button" data-emp-id="${m.id}" data-emp-name="${name}" data-ist="${ja ? '1' : '0'}" title="Zählt für das Lizenzpaket, wenn die Person Patient:innen behandelt">Behandler:in: ${ja ? 'Ja' : 'Nein'}</button>`;
+}
+
+/**
+ * Azubi-Knopf (0176): nur auf der Box mit Lizenz, nur Mitarbeiterkarten. Nach Ablauf der 90 Tage ohne Merkmal
+ * verschwindet er (keine neue Frist).
+ * @param {{ id?: string, role?: string, business_name?: string, azubi?: boolean|null, azubi_bis?: string|null }} m
+ * @param {boolean} istOwner
+ * @param {{ lizenz?: { vorhanden?: boolean } | null } | null} [ent]
+ */
+export function azubiKnopfHtml(m, istOwner, ent = null) {
+  if (!istOwner || m?.role !== 'employee' || !ent?.lizenz?.vorhanden) return '';
+  const bis = m.azubi_bis ? Date.parse(m.azubi_bis) : null;
+  if (bis !== null && bis <= Date.now()) return '';   // abgelaufen: nichts mehr zu schalten (0176)
+  const name = String(m.business_name || '').replace(/"/g, '&quot;');
+  const stand = m.azubi && bis !== null ? `bis ${new Date(bis).toLocaleDateString('de-DE')}` : 'Nein';
+  return `<button class="btn-ghost btn-sm emp-azubi" type="button" data-emp-id="${m.id}" data-emp-name="${name}" data-azubi="${m.azubi ? '1' : '0'}" title="Azubi oder Praktikant:in: zählt höchstens 90 Tage nicht für das Lizenzpaket">Azubi: ${stand}</button>`;
+}
+
+/** @param {string} id @param {boolean} wert @param {any} [options] */
+export async function azubiSetzen(id, wert, options = {}) {
+  const { token, apiBase, fetchImpl } = resolveOptions(options);
+  if (!token) throw new Error('Keine aktive Sitzung gefunden. Bitte erneut anmelden.');
+  const res = await fetchImpl(`${apiBase}/lizenz/azubi`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+    body: JSON.stringify({ mitarbeiter_id: id, azubi: wert }),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(fehlertextAus(res.status, data, 'Das Azubi-Merkmal konnte nicht geändert werden.'));
+  return data;
 }
 
 /**
@@ -355,6 +385,33 @@ export function behandlerKnopfHtml(m, istOwner) {
  * @param {{ getToken: () => Promise<string|null>, confirm: (opts: any) => Promise<boolean>, toast: (msg: string, type?: string) => void, neuLaden: () => Promise<any> | void }} deps
  */
 export function verdrahteBehandlerKnoepfe(liste, { getToken, confirm, toast, neuLaden }) {
+  liste.querySelectorAll('.emp-azubi').forEach((node) => {
+    const btn = /** @type {HTMLButtonElement} */ (node);
+    btn.addEventListener('click', async (e) => {
+      e.stopPropagation();
+      e.preventDefault();
+      const name = btn.dataset.empName || 'diese Person';
+      const neu = btn.dataset.azubi !== '1';
+      const ok = await confirm({
+        title: 'Azubi-Merkmal ändern',
+        message: neu
+          ? `${name} wird als Azubi bzw. Praktikant:in geführt, darf Termine tragen und zählt höchstens 90 Tage nicht für das Paket. Die Frist beginnt jetzt und lässt sich nicht neu starten. Es ist nur ein Konto gleichzeitig möglich.`
+          : `${name} zählt ab sofort wie alle Behandler:innen. Ist kein Platz frei, wird die Änderung abgelehnt.`,
+        confirmText: 'Ändern',
+      });
+      if (!ok) return;
+      btn.disabled = true;
+      try {
+        await azubiSetzen(String(btn.dataset.empId), neu, { token: await getToken() });
+        toast(neu ? 'Als Azubi eingetragen.' : 'Azubi-Merkmal beendet.');
+        await neuLaden();
+      } catch (err) {
+        toast('Fehler: ' + (err instanceof Error ? err.message : String(err)), 'error');
+      } finally {
+        btn.disabled = false;
+      }
+    });
+  });
   liste.querySelectorAll('.emp-behandler').forEach((node) => {
     const btn = /** @type {HTMLButtonElement} */ (node);
     btn.addEventListener('click', async (e) => {

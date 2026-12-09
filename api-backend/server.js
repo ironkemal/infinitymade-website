@@ -699,7 +699,7 @@ app.use('/api', mitarbeiterZugangRouter);
 // O-33 Schritt 4: Lizenzprüfer (nur Box; ohne eingebauten Lizenzschlüssel inaktiv = keine Grenze, wie bisher).
 const lizenzDienst = erzeugeLizenzDienst({ supabase });
 app.use('/api', createEntitlementsRouter({ supabase, lizenz: () => (istKutu() ? lizenzDienst.fuerEntitlements() : null), lizenzZustand: () => lizenzAnzeige(lizenzDienst.aktiv ? lizenzDienst.zustand() : null) }));
-app.use('/api', createLizenzRouter({ dienst: lizenzDienst }));
+app.use('/api', createLizenzRouter({ dienst: lizenzDienst, supabase }));
 app.use('/api', dsgvoRouter);
 // „Über diese Software" (O-178 / K2b.16): Version, Außenverbindungen, Lizenzen.
 app.use('/api', createUeberRouter({ supabase }));

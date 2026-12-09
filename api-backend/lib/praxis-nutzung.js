@@ -22,6 +22,23 @@ export const zaehltAlsBehandler = (z) => z?.ist_behandler === true && z?.is_acti
 export const zaehltAlsMitarbeiter = (z) => z?.role === 'employee' && z?.is_active !== false;
 
 /**
+ * Zählende Behandler:innen einer Praxis nach der EINEN DB-Regel behandler_zahl() (0176: Azubis in der Frist
+ * zählen nicht). Fehlt die Funktion oder kann der Client keine RPC, gilt die Zählung wie bisher.
+ * @param {any} supabase
+ * @param {string} ownerId
+ * @returns {Promise<{ count: number|null, error: any }>}
+ */
+export async function behandlerZahl(supabase, ownerId) {
+  if (typeof supabase.rpc === 'function') {
+    const r = await supabase.rpc('behandler_zahl', { p_owner: ownerId });
+    if (!r?.error && Number.isInteger(r?.data)) return { count: r.data, error: null };
+  }
+  const { count, error } = await supabase.from('profiles').select('id', { count: 'exact', head: true })
+    .not('is_active', 'is', false).or(`id.eq.${ownerId},owner_id.eq.${ownerId}`).eq('ist_behandler', true);
+  return { count, error };
+}
+
+/**
  * Zählt für eine Praxis per `count: 'exact', head: true` (keine Zeilen, keine Kappung).
  * @param {any} supabase  serverseitiger Client
  * @param {string} ownerId
@@ -33,7 +50,7 @@ export async function zaehleNutzung(supabase, ownerId, { archivFilter = true } =
   const standorte = () => supabase.from('businesses').select('id', { count: 'exact', head: true }).eq('owner_id', ownerId);
   const [mit, beh, std0] = await Promise.all([
     aktiv().eq('owner_id', ownerId).eq('role', 'employee'),
-    aktiv().or(`id.eq.${ownerId},owner_id.eq.${ownerId}`).eq('ist_behandler', true),
+    behandlerZahl(supabase, ownerId),
     archivFilter ? standorte().is('archiviert_am', null) : standorte(),
   ]);
   const std = std0?.error?.code === '42703' ? await standorte() : std0;

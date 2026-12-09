@@ -7,7 +7,7 @@ import { Router } from 'express';
 import rateLimit from 'express-rate-limit';
 import { requireAuth } from '../ai/auth.js';
 import { istKutu } from '../lib/dagitim.js';
-import { entitlementsFuer } from '../lib/entitlements.js';
+import { entitlementsFuer, vertretungStand } from '../lib/entitlements.js';
 import { ladeUeberschreibung } from '../lib/praxis-ueberschreibung.js';
 import { zaehleNutzung } from '../lib/praxis-nutzung.js';
 
@@ -50,11 +50,20 @@ export function createEntitlementsRouter({ supabase, auth = requireAuth, kutu = 
         return res.status(500).json({ error: 'Nutzung konnte nicht ermittelt werden.' });
       }
 
+      // Vertretung (0176): nur Box. Ohne Zeile oder Spalten bleibt das Feld null.
+      let vertretung = null;
+      if (kutu()) {
+        const { data: zeile, error: vErr } = await supabase.from('box_lizenz_status')
+          .select('paket, modus, uhr_stand, vertretung_bis, vertretung_jahr, vertretung_anzahl').maybeSingle();
+        if (!vErr && zeile) vertretung = vertretungStand(zeile);
+      }
+
       res.set('Cache-Control', 'no-store');
       return res.json({
         ...ent,
         nutzung,
         lizenz: kutu() ? lizenzZustand() : null,
+        vertretung,
       });
     } catch (err) {
       console.error('[entitlements] fehlgeschlagen:', /** @type {Error} */ (err)?.message || err);

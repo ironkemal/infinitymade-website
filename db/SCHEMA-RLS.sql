@@ -3,18 +3,18 @@
 -- PURPOSE: Catalog definitions for RLS flags, policies, functions, procedures, triggers, indexes, and ACLs.
 --
 -- ENVIRONMENT:        saas
--- LAST MIGRATION:     20261209210254 0175_behandler_lizenz_luecken
--- EXPORTED AT:        2026-12-09T21:05:00Z
+-- LAST MIGRATION:     0176_vertretung_azubi
+-- EXPORTED AT:        2026-12-09T23:34:16.899Z
 -- ERZEUGT AM:         2026-12-09
 -- POSTGRESQL VERSION: 17.6
 --
 -- COUNTS SUMMARY (SCOPE: schema-zaehler.js):
 --   public_tables:       119
---   table_columns:       1705
+--   table_columns:       1712
 --   view_columns:        38
 --   matview_columns:     0
 --   rls_policies:        205
---   functions:           198
+--   functions:           202
 --   triggers:            282
 --   indexes:             404
 --   auth_triggers:       1
@@ -3447,6 +3447,61 @@ $function$
 ;
 ALTER FUNCTION public.auth_tenant_id() OWNER TO postgres;
 
+CREATE OR REPLACE FUNCTION public.azubi_setzen(p_owner uuid, p_konto uuid, p_wert boolean)
+ RETURNS timestamp with time zone
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+DECLARE
+  k public.profiles%ROWTYPE;
+  jetzt timestamptz := public.lizenz_jetzt();
+  bis timestamptz;
+BEGIN
+  IF p_wert IS NULL OR p_konto = p_owner THEN
+    RAISE EXCEPTION 'KONTO_NICHT_ZUORDENBAR' USING ERRCODE = 'P0001';
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM public.box_lizenz_status) THEN
+    RAISE EXCEPTION 'AZUBI_NICHT_MOEGLICH' USING ERRCODE = 'P0001';
+  END IF;
+
+  PERFORM pg_advisory_xact_lock(hashtext('mitarbeiter_' || p_owner::text));
+
+  SELECT * INTO k FROM public.profiles WHERE id = p_konto AND owner_id = p_owner FOR UPDATE;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'KONTO_NICHT_ZUORDENBAR' USING ERRCODE = 'P0001';
+  END IF;
+
+  IF p_wert THEN
+    bis := COALESCE(k.azubi_bis, jetzt + interval '90 days');   -- nie verlängern
+    IF bis <= jetzt THEN
+      RAISE EXCEPTION 'AZUBI_ABGELAUFEN' USING ERRCODE = 'P0001';
+    END IF;
+    UPDATE public.profiles
+       SET azubi = true,
+           azubi_bis = bis,
+           ist_behandler = true,
+           ist_behandler_geaendert_am = CASE WHEN k.ist_behandler THEN k.ist_behandler_geaendert_am ELSE now() END,
+           vertretung_seit = NULL
+     WHERE id = p_konto;
+  ELSE
+    bis := k.azubi_bis;
+    -- Abgelaufen: Merkmal bleibt als Markierung (Terminsperre über der Grenze), sonst wäre es ein Dauerplatz.
+    IF k.azubi AND k.azubi_bis <= jetzt THEN
+      RAISE EXCEPTION 'AZUBI_ABGELAUFEN' USING ERRCODE = 'P0001';
+    END IF;
+    UPDATE public.profiles SET azubi = false WHERE id = p_konto;  -- zählt ab jetzt: Grenz-Trigger prüft
+  END IF;
+
+  INSERT INTO public.data_access_log (user_id, owner_id, method, path, resource, resource_id, action, metadata)
+  VALUES (p_owner, p_owner, 'RPC', 'azubi_setzen', 'profiles', p_konto::text,
+          CASE WHEN p_wert THEN 'azubi_ja' ELSE 'azubi_nein' END, jsonb_build_object('bis', bis));
+  RETURN bis;
+END;
+$function$
+;
+ALTER FUNCTION public.azubi_setzen(p_owner uuid, p_konto uuid, p_wert boolean) OWNER TO postgres;
+
 CREATE OR REPLACE FUNCTION public.behandler_merkmal_setzen(p_owner uuid, p_konto uuid, p_wert boolean, p_limit integer)
  RETURNS void
  LANGUAGE plpgsql
@@ -3483,14 +3538,10 @@ BEGIN
   END IF;
 
   IF p_wert THEN
-    -- Neue:r Behandler:in: zählt gegen die Grenze (Inhaber:in eingeschlossen, is_active darf NULL sein).
-    SELECT count(*) INTO n
-      FROM public.profiles
-     WHERE (id = p_owner OR owner_id = p_owner)
-       AND ist_behandler
-       AND is_active IS NOT FALSE
-       AND id <> p_konto;
+    -- Neue:r Behandler:in: zählt gegen die Grenze (Inhaber:in eingeschlossen; Azubis in der Frist nicht, 0176).
+    n := public.behandler_zahl(p_owner, p_konto);
 
+    -- p_limit enthält einen laufenden Vertretungsplatz bereits (Backend, routes/mitarbeiter-zugang.js).
     IF p_limit IS NOT NULL AND n >= p_limit THEN
       RAISE EXCEPTION 'PLAN_LIMIT' USING ERRCODE = 'P0001';
     END IF;
@@ -3551,6 +3602,23 @@ END;
 $function$
 ;
 ALTER FUNCTION public.behandler_merkmal_setzen(p_owner uuid, p_konto uuid, p_wert boolean, p_limit integer) OWNER TO postgres;
+
+CREATE OR REPLACE FUNCTION public.behandler_zahl(p_owner uuid, p_ohne uuid DEFAULT NULL::uuid)
+ RETURNS integer
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+  SELECT count(*)::int
+    FROM public.profiles
+   WHERE (id = p_owner OR owner_id = p_owner)
+     AND ist_behandler
+     AND is_active IS NOT FALSE
+     AND NOT COALESCE(azubi AND azubi_bis > public.lizenz_jetzt(), false)
+     AND id IS DISTINCT FROM p_ohne;
+$function$
+;
+ALTER FUNCTION public.behandler_zahl(p_owner uuid, p_ohne uuid) OWNER TO postgres;
 
 CREATE OR REPLACE FUNCTION public.belegliste_storno_pruefen()
  RETURNS trigger
@@ -3851,13 +3919,29 @@ CREATE OR REPLACE FUNCTION public.bookings_traeger_behandler()
  SECURITY DEFINER
  SET search_path TO 'public'
 AS $function$
+DECLARE
+  p public.profiles%ROWTYPE;
+  l public.box_lizenz_status%ROWTYPE;
 BEGIN
   IF TG_OP = 'UPDATE' AND NEW.user_id IS NOT DISTINCT FROM OLD.user_id THEN
     RETURN NEW;
   END IF;
 
-  IF EXISTS (SELECT 1 FROM public.profiles WHERE id = NEW.user_id AND ist_behandler IS FALSE) THEN
+  SELECT * INTO p FROM public.profiles WHERE id = NEW.user_id;
+
+  IF p.ist_behandler IS FALSE THEN
     RAISE EXCEPTION 'TRAEGER_KEIN_BEHANDLER' USING ERRCODE = 'P0001';
+  END IF;
+
+  -- Vertretungskonto oder abgelaufener Azubi, Praxis über der Grenze: keine NEUEN Termine auf diesem Konto.
+  IF p.vertretung_seit IS NOT NULL OR (p.azubi AND p.azubi_bis <= public.lizenz_jetzt()) THEN
+    SELECT * INTO l FROM public.box_lizenz_status;
+    IF FOUND
+       AND public.behandler_zahl(COALESCE(p.owner_id, p.id))
+           > l.max_behandler + COALESCE((l.vertretung_bis > public.lizenz_jetzt())::int, 0) THEN
+      RAISE EXCEPTION 'VERTRETUNG_ABGELAUFEN: Die Vertretungs- bzw. Azubi-Zeit ist abgelaufen. Für dieses Konto sind keine neuen Termine möglich, bis ein Platz im Paket frei ist.'
+        USING ERRCODE = 'P0001';
+    END IF;
   END IF;
 
   RETURN NEW;
@@ -5362,6 +5446,17 @@ END;
 $function$
 ;
 ALTER FUNCTION public.leads_dokumentation_schutz() OWNER TO postgres;
+
+CREATE OR REPLACE FUNCTION public.lizenz_jetzt()
+ RETURNS timestamp with time zone
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+  SELECT GREATEST(now(), (SELECT uhr_stand FROM public.box_lizenz_status));
+$function$
+;
+ALTER FUNCTION public.lizenz_jetzt() OWNER TO postgres;
 
 CREATE OR REPLACE FUNCTION public.mandant_schreibbar()
  RETURNS boolean
@@ -7444,44 +7539,65 @@ CREATE OR REPLACE FUNCTION public.profiles_behandler_grenze()
 AS $function$
 DECLARE
   l public.box_lizenz_status%ROWTYPE;
-  eff uuid;
+  hat_zeile boolean;
+  eff uuid := COALESCE(NEW.owner_id, NEW.id);
+  jetzt timestamptz := public.lizenz_jetzt();
+  schon_aktiv boolean;
   n integer;
 BEGIN
-  -- Nur wer nach der Aenderung als Behandler:in zaehlt, kann die Grenze verletzen.
   IF NOT (NEW.ist_behandler AND NEW.is_active IS NOT FALSE) THEN
     RETURN NEW;
   END IF;
 
-  -- Schon vorher zaehlend und gleiche Praxis: nichts Neues (Namensaenderung, Login usw.).
-  IF TG_OP = 'UPDATE'
-     AND OLD.ist_behandler AND OLD.is_active IS NOT FALSE
-     AND OLD.owner_id IS NOT DISTINCT FROM NEW.owner_id THEN
+  SELECT * INTO l FROM public.box_lizenz_status;
+  hat_zeile := FOUND;
+  schon_aktiv := TG_OP = 'UPDATE' AND OLD.ist_behandler AND OLD.is_active IS NOT FALSE
+                 AND OLD.owner_id IS NOT DISTINCT FROM NEW.owner_id;
+
+  -- Azubi in der Frist: zählt nicht, aber nur eines gleichzeitig und nie an einer gesperrten Lizenz vorbei.
+  IF COALESCE(NEW.azubi AND NEW.azubi_bis > jetzt, false) THEN
+    IF schon_aktiv AND OLD.azubi THEN
+      RETURN NEW;   -- bleibt Azubi (z. B. Frist nach zurückgespieltem Dump wiederhergestellt)
+    END IF;
+    IF hat_zeile AND l.modus IN ('ohne_neue', 'nur_lesen') THEN
+      RAISE EXCEPTION 'LIZENZ_GESPERRT' USING ERRCODE = 'P0001';
+    END IF;
+    PERFORM pg_advisory_xact_lock(hashtext('mitarbeiter_' || eff::text));
+    IF EXISTS (SELECT 1 FROM public.profiles
+                WHERE (id = eff OR owner_id = eff) AND id <> NEW.id
+                  AND ist_behandler AND is_active IS NOT FALSE
+                  AND azubi AND azubi_bis > jetzt) THEN
+      RAISE EXCEPTION 'AZUBI_BELEGT' USING ERRCODE = 'P0001';
+    END IF;
     RETURN NEW;
   END IF;
 
-  SELECT * INTO l FROM public.box_lizenz_status;
-  IF NOT FOUND THEN
-    RETURN NEW;   -- keine Lizenzzeile: keine Grenze
+  -- Schon vorher zählend: nichts Neues. Nur ein früherer Azubi (frisch zählend) läuft weiter unten durch die Grenze.
+  IF schon_aktiv AND NOT COALESCE(OLD.azubi AND OLD.azubi_bis > jetzt, false) THEN
+    RETURN NEW;
+  END IF;
+  -- Frist eines laufenden Azubis nach zurückgespieltem Dump vorgezogen: das Konto bleibt, kein neuer Platz.
+  IF schon_aktiv AND NEW.azubi AND OLD.azubi AND NEW.azubi_bis < OLD.azubi_bis THEN
+    RETURN NEW;
   END IF;
 
-  eff := COALESCE(NEW.owner_id, NEW.id);
+  IF NOT hat_zeile THEN
+    RETURN NEW;
+  END IF;
+
   PERFORM pg_advisory_xact_lock(hashtext('mitarbeiter_' || eff::text));
 
   IF l.modus IN ('ohne_neue', 'nur_lesen') THEN
     RAISE EXCEPTION 'LIZENZ_GESPERRT' USING ERRCODE = 'P0001';
   END IF;
 
-  SELECT count(*) INTO n
-    FROM public.profiles
-   WHERE (id = eff OR owner_id = eff)
-     AND ist_behandler
-     AND is_active IS NOT FALSE
-     AND id <> NEW.id;
+  n := public.behandler_zahl(eff, NEW.id);
 
-  IF n >= l.max_behandler THEN
+  IF n >= l.max_behandler + COALESCE((l.vertretung_bis > jetzt)::int, 0) THEN
     RAISE EXCEPTION 'PLAN_LIMIT' USING ERRCODE = 'P0001';
   END IF;
 
+  NEW.vertretung_seit := CASE WHEN n >= l.max_behandler THEN jetzt END;
   RETURN NEW;
 END;
 $function$
@@ -7529,6 +7645,9 @@ BEGIN
   OR NEW.dta_pro_subscription_item_id IS DISTINCT FROM OLD.dta_pro_subscription_item_id
   OR NEW.ist_behandler                IS DISTINCT FROM OLD.ist_behandler
   OR NEW.ist_behandler_geaendert_am   IS DISTINCT FROM OLD.ist_behandler_geaendert_am
+  OR NEW.azubi                        IS DISTINCT FROM OLD.azubi
+  OR NEW.azubi_bis                    IS DISTINCT FROM OLD.azubi_bis
+  OR NEW.vertretung_seit              IS DISTINCT FROM OLD.vertretung_seit
   THEN
     RAISE EXCEPTION 'Diese Profilfelder können nur serverseitig geändert werden.'
       USING ERRCODE = '42501';
@@ -9590,6 +9709,44 @@ $function$
 ;
 ALTER FUNCTION public.vergebe_verordnungsnummer_rx() OWNER TO postgres;
 
+CREATE OR REPLACE FUNCTION public.vertretung_aktivieren(p_owner uuid)
+ RETURNS timestamp with time zone
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+DECLARE
+  l public.box_lizenz_status%ROWTYPE;
+  jetzt timestamptz := public.lizenz_jetzt();
+  jahr integer;
+  anzahl integer;
+BEGIN
+  SELECT * INTO l FROM public.box_lizenz_status FOR UPDATE;
+  IF NOT FOUND OR l.paket = 'vorlaeufig' OR l.modus NOT IN ('voll', 'toleranz') THEN
+    RAISE EXCEPTION 'VERTRETUNG_NICHT_MOEGLICH' USING ERRCODE = 'P0001';
+  END IF;
+  IF l.vertretung_bis > jetzt THEN
+    RAISE EXCEPTION 'VERTRETUNG_LAEUFT' USING ERRCODE = 'P0001';
+  END IF;
+
+  jahr := extract(year FROM jetzt AT TIME ZONE 'Europe/Berlin')::int;
+  anzahl := CASE WHEN l.vertretung_jahr = jahr THEN l.vertretung_anzahl ELSE 0 END;
+  IF anzahl >= 2 THEN
+    RAISE EXCEPTION 'VERTRETUNG_VERBRAUCHT' USING ERRCODE = 'P0001';
+  END IF;
+
+  UPDATE public.box_lizenz_status
+     SET vertretung_bis = jetzt + interval '14 days', vertretung_jahr = jahr, vertretung_anzahl = anzahl + 1;
+
+  INSERT INTO public.data_access_log (user_id, owner_id, method, path, resource, resource_id, action, metadata)
+  VALUES (p_owner, p_owner, 'RPC', 'vertretung_aktivieren', 'box_lizenz_status', 'box',
+          'vertretung_an', jsonb_build_object('jahr', jahr, 'nummer', anzahl + 1));
+  RETURN jetzt + interval '14 days';
+END;
+$function$
+;
+ALTER FUNCTION public.vertretung_aktivieren(p_owner uuid) OWNER TO postgres;
+
 CREATE OR REPLACE FUNCTION public.warteliste_referenzen_pruefen()
  RETURNS trigger
  LANGUAGE plpgsql
@@ -10224,7 +10381,7 @@ CREATE TRIGGER physio_v1_source BEFORE INSERT OR DELETE OR UPDATE ON profiles FO
 
 CREATE TRIGGER physio_v1_source_statement BEFORE INSERT OR DELETE OR UPDATE ON profiles FOR EACH STATEMENT EXECUTE FUNCTION physio_v1_tenant_statement_guard();
 
-CREATE TRIGGER profiles_behandler_grenze BEFORE INSERT OR UPDATE OF ist_behandler, is_active, owner_id ON profiles FOR EACH ROW EXECUTE FUNCTION profiles_behandler_grenze();
+CREATE TRIGGER profiles_behandler_grenze BEFORE INSERT OR UPDATE OF ist_behandler, is_active, owner_id, azubi, azubi_bis ON profiles FOR EACH ROW EXECUTE FUNCTION profiles_behandler_grenze();
 
 CREATE TRIGGER profiles_privilegierte_spalten_schuetzen BEFORE INSERT OR UPDATE ON profiles FOR EACH ROW EXECUTE FUNCTION profiles_privilegierte_spalten_schuetzen();
 
@@ -11718,8 +11875,12 @@ CREATE INDEX idx_zuzahlung_korrekturen_verordnung ON zuzahlung_korrekturen USING
 -- ACL: type=FUNCTION schema=public object=auth_tenant_id() column=- grantee=postgres privilege=EXECUTE grantor=postgres grantable=NO
 -- ACL: type=FUNCTION schema=public object=auth_tenant_id() column=- grantee=PUBLIC privilege=EXECUTE grantor=postgres grantable=NO
 -- ACL: type=FUNCTION schema=public object=auth_tenant_id() column=- grantee=service_role privilege=EXECUTE grantor=postgres grantable=NO
+-- ACL: type=FUNCTION schema=public object=azubi_setzen(p_owner uuid, p_konto uuid, p_wert boolean) column=- grantee=postgres privilege=EXECUTE grantor=postgres grantable=NO
+-- ACL: type=FUNCTION schema=public object=azubi_setzen(p_owner uuid, p_konto uuid, p_wert boolean) column=- grantee=service_role privilege=EXECUTE grantor=postgres grantable=NO
 -- ACL: type=FUNCTION schema=public object=behandler_merkmal_setzen(p_owner uuid, p_konto uuid, p_wert boo column=- grantee=postgres privilege=EXECUTE grantor=postgres grantable=NO
 -- ACL: type=FUNCTION schema=public object=behandler_merkmal_setzen(p_owner uuid, p_konto uuid, p_wert boo column=- grantee=service_role privilege=EXECUTE grantor=postgres grantable=NO
+-- ACL: type=FUNCTION schema=public object=behandler_zahl(p_owner uuid, p_ohne uuid) column=- grantee=postgres privilege=EXECUTE grantor=postgres grantable=NO
+-- ACL: type=FUNCTION schema=public object=behandler_zahl(p_owner uuid, p_ohne uuid) column=- grantee=service_role privilege=EXECUTE grantor=postgres grantable=NO
 -- ACL: type=FUNCTION schema=public object=belegliste_storno_pruefen() column=- grantee=postgres privilege=EXECUTE grantor=postgres grantable=NO
 -- ACL: type=FUNCTION schema=public object=belegliste_storno_pruefen() column=- grantee=service_role privilege=EXECUTE grantor=postgres grantable=NO
 -- ACL: type=FUNCTION schema=public object=booking_gruppe_raum_nachziehen() column=- grantee=postgres privilege=EXECUTE grantor=postgres grantable=NO
@@ -14013,6 +14174,8 @@ CREATE INDEX idx_zuzahlung_korrekturen_verordnung ON zuzahlung_korrekturen USING
 -- ACL: type=FUNCTION schema=public object=jsonb(geometry) column=- grantee=supabase_admin privilege=EXECUTE grantor=supabase_admin grantable=NO
 -- ACL: type=FUNCTION schema=public object=leads_dokumentation_schutz() column=- grantee=postgres privilege=EXECUTE grantor=postgres grantable=NO
 -- ACL: type=FUNCTION schema=public object=leads_dokumentation_schutz() column=- grantee=service_role privilege=EXECUTE grantor=postgres grantable=NO
+-- ACL: type=FUNCTION schema=public object=lizenz_jetzt() column=- grantee=postgres privilege=EXECUTE grantor=postgres grantable=NO
+-- ACL: type=FUNCTION schema=public object=lizenz_jetzt() column=- grantee=service_role privilege=EXECUTE grantor=postgres grantable=NO
 -- ACL: type=FUNCTION schema=public object=lockrow(text, text, text, text, timestamp without time zone) column=- grantee=anon privilege=EXECUTE grantor=supabase_admin grantable=NO
 -- ACL: type=FUNCTION schema=public object=lockrow(text, text, text, text, timestamp without time zone) column=- grantee=authenticated privilege=EXECUTE grantor=supabase_admin grantable=NO
 -- ACL: type=FUNCTION schema=public object=lockrow(text, text, text, text, timestamp without time zone) column=- grantee=postgres privilege=EXECUTE grantor=supabase_admin grantable=NO
@@ -17529,6 +17692,8 @@ CREATE INDEX idx_zuzahlung_korrekturen_verordnung ON zuzahlung_korrekturen USING
 -- ACL: type=FUNCTION schema=public object=vergebe_patientennummer() column=- grantee=service_role privilege=EXECUTE grantor=postgres grantable=NO
 -- ACL: type=FUNCTION schema=public object=vergebe_verordnungsnummer_rx() column=- grantee=postgres privilege=EXECUTE grantor=postgres grantable=NO
 -- ACL: type=FUNCTION schema=public object=vergebe_verordnungsnummer_rx() column=- grantee=service_role privilege=EXECUTE grantor=postgres grantable=NO
+-- ACL: type=FUNCTION schema=public object=vertretung_aktivieren(p_owner uuid) column=- grantee=postgres privilege=EXECUTE grantor=postgres grantable=NO
+-- ACL: type=FUNCTION schema=public object=vertretung_aktivieren(p_owner uuid) column=- grantee=service_role privilege=EXECUTE grantor=postgres grantable=NO
 -- ACL: type=FUNCTION schema=public object=warteliste_referenzen_pruefen() column=- grantee=postgres privilege=EXECUTE grantor=postgres grantable=NO
 -- ACL: type=FUNCTION schema=public object=warteliste_referenzen_pruefen() column=- grantee=service_role privilege=EXECUTE grantor=postgres grantable=NO
 -- ACL: type=FUNCTION schema=public object=whoami() column=- grantee=anon privilege=EXECUTE grantor=postgres grantable=NO

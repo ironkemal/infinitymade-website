@@ -22,6 +22,16 @@ const ERLAUBT_JS = new Set([
   'api-backend/server.js', 'api-backend/merkez-istemci/lizenz.js', 'api-backend/merkez-istemci/lizenz-schluessel.js',
   'api-backend/lib/entitlements.js', 'api-backend/routes/entitlements.js', 'api-backend/routes/lizenz.js',
   'api-backend/routes/mitarbeiter-zugang.js', 'module/entitlements.js', 'module/paket-abo.js',
+  // 0176: schreibt nur Uhr-Stand und Vertretungs-/Azubi-Zähler im stündlichen Lauf, kein Lese-/Exportpfad.
+  'api-backend/merkez-istemci/lizenz-zaehler.js',
+]);
+
+// 0176: Funktionen ohne Trigger, die box_lizenz_status lesen dürfen. Bedingung (unten geprüft): nur service_role,
+// nie anon/authenticated; Uhr und Zähler lesen nie den Modus. vertretung_aktivieren liest ihn nur, um die
+// Freischaltung abzulehnen (Hinzufügen, nie Lesen).
+const ERLAUBT_SQL = new Map([
+  ['public.lizenz_jetzt', false], ['public.behandler_zahl', false],
+  ['public.azubi_setzen', false], ['public.vertretung_aktivieren', true],
 ]);
 
 test('Lizenzmodus ist nur in der festen Dateiliste bekannt (keine Export-/Daten-/Rechnungsroute)', () => {
@@ -47,8 +57,13 @@ test('SQL: box_lizenz_status nur in Trigger-Funktionen, nie in Policy/View/SELEC
     assert.ok(!/CREATE\s+(OR REPLACE\s+)?VIEW[^;]*box_lizenz_status/i.test(s), f + ': View bezieht Lizenzstatus ein');
     // jede Funktion, die die Tabelle liest, muss ein Trigger sein (RETURNS trigger)
     for (const fn of s.matchAll(/CREATE OR REPLACE FUNCTION\s+([\w.]+)\([^]*?\$function\$([^]*?)\$function\$/g)) {
-      if (!fn[2].includes('box_lizenz_status')) continue;
-      assert.match(fn[0], /RETURNS\s+trigger/i, `${f}: ${fn[1]} liest den Lizenzstatus, ist aber kein Trigger`);
+      if (!fn[2].includes('box_lizenz_status') && !/lizenz_jetzt\(\)/.test(fn[2])) continue;
+      if (/RETURNS\s+trigger/i.test(fn[0]) || fn[1] === 'public.lizenz_jetzt' && !fn[2].includes('box_lizenz_status')) continue;
+      assert.ok(ERLAUBT_SQL.has(fn[1]), `${f}: ${fn[1]} liest den Lizenzstatus, ist aber kein Trigger`);
+      if (!ERLAUBT_SQL.get(fn[1])) assert.ok(!/modus|nur_lesen|ohne_neue/.test(fn[2]), `${f}: ${fn[1]} liest den Lizenzmodus`);
+      const name = fn[1].replace('.', '\\.');
+      assert.match(s, new RegExp(`REVOKE ALL ON FUNCTION ${name}\\([^)]*\\) FROM [^;]*authenticated`), `${f}: ${fn[1]} nicht für Clients gesperrt`);
+      assert.ok(!new RegExp(`GRANT (EXECUTE|ALL)( PRIVILEGES)? ON FUNCTION ${name}\\([^)]*\\) TO [^;]*(anon|authenticated)`).test(s), `${f}: ${fn[1]} für Clients freigegeben`);
     }
   }
 });

@@ -1,4 +1,5 @@
 import express from 'express';
+import { behandlerZahl } from '../lib/praxis-nutzung.js';
 import crypto from 'node:crypto';
 import rateLimit from 'express-rate-limit';
 import { createClient } from '@supabase/supabase-js';
@@ -14,7 +15,7 @@ import {
   calculateExpiryDate,
 } from './mitarbeiter-zugang-code.js';
 import { pruefePasswort } from '../lib/passwort-regel.js';
-import { entitlementsFuer, mitarbeiterLimitFuerRpc, neuerBehandlerBlockiert } from '../lib/entitlements.js';
+import { entitlementsFuer, mitarbeiterLimitFuerRpc, neuerBehandlerBlockiert, vertretungStand } from '../lib/entitlements.js';
 import { ladeUeberschreibung } from '../lib/praxis-ueberschreibung.js';
 
 const router = express.Router();
@@ -141,14 +142,9 @@ router.post('/team/mitarbeiter', requireAuth, createEmployeeLimiter, async (req,
     // Fehlt die Tabelle oder die Zeile (SaaS, Box ohne Lizenz), gibt es keine Grenze.
     if (istBehandler) {
       const { data: lizenzZeile, error: lizenzErr } = await supabase
-        .from('box_lizenz_status').select('max_behandler, modus, paket').maybeSingle();
+        .from('box_lizenz_status').select('max_behandler, modus, paket, uhr_stand, vertretung_bis').maybeSingle();
       if (!lizenzErr && lizenzZeile) {
-        const { count: behandlerAnzahl, error: bErr } = await supabase
-          .from('profiles')
-          .select('id', { count: 'exact', head: true })
-          .or(`id.eq.${ownerId},owner_id.eq.${ownerId}`)
-          .eq('ist_behandler', true)
-          .not('is_active', 'is', false);
+        const { count: behandlerAnzahl, error: bErr } = await behandlerZahl(supabase, ownerId);
         if (bErr) {
           return res.status(500).json({ error: 'Behandleranzahl konnte nicht ermittelt werden.' });
         }
@@ -794,12 +790,9 @@ router.post('/team/mitarbeiter/:id/reaktivieren', requireAuth, resetCodeLimiter,
     // Behandlergrenze: frueh mit Klartext, die DB-Sperre bleibt das Netz.
     if (target.ist_behandler !== false) {
       const { data: lizenzZeile, error: lizenzErr } = await supabase
-        .from('box_lizenz_status').select('max_behandler, modus, paket').maybeSingle();
+        .from('box_lizenz_status').select('max_behandler, modus, paket, uhr_stand, vertretung_bis').maybeSingle();
       if (!lizenzErr && lizenzZeile) {
-        const { count: anzahl, error: bErr } = await supabase.from('profiles')
-          .select('id', { count: 'exact', head: true })
-          .or(`id.eq.${ownerId},owner_id.eq.${ownerId}`)
-          .eq('ist_behandler', true).not('is_active', 'is', false);
+        const { count: anzahl, error: bErr } = await behandlerZahl(supabase, ownerId);
         if (bErr) return res.status(500).json({ error: 'Behandleranzahl konnte nicht ermittelt werden.' });
         const sperre = neuerBehandlerBlockiert({ zeile: lizenzZeile, anzahl: anzahl ?? 0 });
         if (sperre) return res.status(409).json({ error: sperre.text, code: sperre.code });
@@ -811,6 +804,9 @@ router.post('/team/mitarbeiter/:id/reaktivieren', requireAuth, resetCodeLimiter,
     const { error: upErr } = await supabase.rpc('mitarbeiter_reaktivieren', { p_owner: ownerId, p_mitarbeiter: targetId, p_limit: lim });
     if (upErr) {
       const m = String(upErr.message);
+      if (m.includes('AZUBI_BELEGT')) {
+        return res.status(409).json({ error: 'Es gibt bereits ein aktives Azubi-Konto. Bitte dort zuerst das Merkmal beenden.', code: 'AZUBI_BELEGT' });
+      }
       if (m.includes('MITARBEITER_LIMIT')) {
         return res.status(409).json({ error: `Plan-Limit erreicht: max. ${lim} Mitarbeiter im ${(callerProfile.plan || 'starter')}-Paket. Für mehr Mitarbeitende bitte „Plan erweitern anfragen“.`, code: 'MITARBEITER_LIMIT' });
       }
@@ -892,13 +888,14 @@ router.post('/team/mitarbeiter/:id/behandler', requireAuth, resetCodeLimiter, as
     }
 
     // Keine Lizenzzeile (SaaS, Box ohne Lizenz) = keine Grenze.
-    const { data: lizenzZeile } = await supabase.from('box_lizenz_status').select('max_behandler').maybeSingle();
+    const { data: lizenzZeile } = await supabase.from('box_lizenz_status')
+      .select('max_behandler, paket, modus, uhr_stand, vertretung_bis').maybeSingle();
 
     const { error } = await supabase.rpc('behandler_merkmal_setzen', {
       p_owner: ownerId,
       p_konto: targetId,
       p_wert: wert,
-      p_limit: lizenzZeile?.max_behandler ?? null,
+      p_limit: lizenzZeile ? lizenzZeile.max_behandler + (vertretungStand(lizenzZeile).aktiv ? 1 : 0) : null,
     });
 
     if (error) {

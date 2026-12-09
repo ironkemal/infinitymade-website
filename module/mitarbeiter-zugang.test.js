@@ -298,3 +298,16 @@ test('kioskPinResetKnopfHtml: nur Inhaber:in, nur Angestellte, Name escaped', ()
   assert.match(html, /emp-kiosk-pin/);
   assert.match(html, /data-emp-name="A&quot;&lt;b>"/);
 });
+
+test('azubiKnopfHtml: nur mit Lizenz und auf Mitarbeiterkarten; abgelaufene Frist ohne Merkmal verschwindet', async () => {
+  const { azubiKnopfHtml } = await import('./mitarbeiter-zugang.js');
+  const mit = { lizenz: { vorhanden: true } };
+  const m = { id: 'a', role: 'employee', azubi: false, azubi_bis: null };
+  assert.match(azubiKnopfHtml(m, true, mit), /Azubi: Nein/);
+  assert.equal(azubiKnopfHtml(m, false, mit), '');
+  assert.equal(azubiKnopfHtml({ ...m, role: 'owner' }, true, mit), '');
+  assert.equal(azubiKnopfHtml(m, true, { lizenz: { vorhanden: false } }), '');
+  assert.equal(azubiKnopfHtml({ ...m, azubi_bis: '2000-01-01T00:00:00Z' }, true, mit), '');
+  assert.match(azubiKnopfHtml({ ...m, azubi: true, azubi_bis: '2999-01-01T00:00:00Z' }, true, mit), /Azubi: bis /);
+  assert.equal(azubiKnopfHtml({ ...m, azubi: true, azubi_bis: '2000-01-01T00:00:00Z' }, true, mit), '');
+});

@@ -24,6 +24,7 @@
 //
 // Reine Funktionen oben, Dateien/DB/Netz unten mit Einspritzpunkten für Tests.
 
+import { zaehlerAbgleichen } from './lizenz-zaehler.js';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -328,12 +329,13 @@ export function erzeugeLizenzDienst({ supabase = null, env = process.env, jetzt 
       const { data: db, error: e0 } = await supabase.from('box_lizenz_status').select('lizenz_nr').eq('id', true).maybeSingle();
       if (e0) { warn('box_lizenz_status nicht lesbar: ' + (e0.message || e0.code)); return { ok: false, geschrieben: false }; }
       if (db) return { ok: true, geschrieben: false };
-      const { data: profile, error: e1 } = await supabase.from('profiles').select('id, owner_id, is_active').eq('ist_behandler', true);
+      const { data: profile, error: e1 } = await supabase.from('profiles').select('id, owner_id, is_active, azubi, azubi_bis').eq('ist_behandler', true);
       const { data: standorte, error: e2 } = await supabase.from('businesses').select('owner_id');
       if (e1 || e2 || !Array.isArray(profile) || !Array.isArray(standorte)) { warn('Zählung für vorläufige Grenze fehlgeschlagen'); return { ok: false, geschrieben: false }; }
       // Erststart vor Anlage der Inhaber:in: noch niemand zu zählen → nichts einfrieren (sonst Grenze 1 für eine ehrliche Box).
       if (!profile.some((z) => z && z.is_active !== false)) return { ok: true, geschrieben: false };
-      const maxB = hoechsteZahlJePraxis(profile, (z) => z.owner_id || z.id);
+      // Azubis in der Frist zählen nicht (0176).
+      const maxB = Math.max(1, hoechsteZahlJePraxis(profile.filter((z) => !(z?.azubi && Date.parse(z.azubi_bis) > jetzt())), (z) => z.owner_id || z.id));
       const maxS = hoechsteZahlJePraxis(standorte, (z) => z.owner_id);
       const { error } = await supabase.from('box_lizenz_status').upsert({
         id: true, paket: PAKET_VORLAEUFIG, max_behandler: maxB, max_standorte: maxS, modus: 'voll', lizenz_nr: 0,
@@ -353,7 +355,20 @@ export function erzeugeLizenzDienst({ supabase = null, env = process.env, jetzt 
     lokalLaden();
     if (lizenz) await inDbSchreiben();
     else await vorlaeufigSichern();
+    await abgleichen();
     return zustand;
+  }
+
+  /** Uhr-Stand und Vertretungs-/Azubi-Zähler zwischen Datei und DB abgleichen (0176, nur Box). */
+  async function abgleichen() {
+    if (!aufBox || !supabase) return;
+    try {
+      const uhrSek = Math.max(Math.floor(jetzt() / 1000), leseZeit(pfad));
+      if (uhrSek > leseZeit(pfad)) schreibeZeit(pfad, uhrSek);
+      await zaehlerAbgleichen({ supabase, pfad, uhrSek, warn });
+    } catch (e) {
+      warn('Zähler-Abgleich: ' + /** @type {Error} */ (e)?.message);
+    }
   }
 
   /** @returns {Promise<number>} höchste bekannte lizenz_nr (Datei oder DB) */
@@ -430,7 +445,7 @@ export function erzeugeLizenzDienst({ supabase = null, env = process.env, jetzt 
     return { paket: lizenz.paket, max_behandler: lizenz.max_behandler, max_standorte: lizenz.max_standorte ?? 1, stand };
   }
 
-  return { aktiv, aufBox, sperren, pfad, pruefen, erneuern, annehmen, fuerEntitlements, zustand: () => { frisch(); return zustand; }, lokalLaden, vorlaeufigSichern };
+  return { aktiv, aufBox, sperren, pfad, pruefen, erneuern, annehmen, fuerEntitlements, zustand: () => { frisch(); return zustand; }, lokalLaden, vorlaeufigSichern, abgleichen };
 }
 
 // ───────────────────────── Nachtjob ─────────────────────────

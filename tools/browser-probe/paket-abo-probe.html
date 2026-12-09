@@ -10,7 +10,7 @@
   <div id="paketAboLizenz" hidden></div>
 </div>
 <script type="module">
-  import { mountPaketAbo } from '/module/paket-abo.js?v=20261209pa3';
+  import { mountPaketAbo } from '/module/paket-abo.js?v=20261210va1';
   window.aufrufe = [];
   window.antwort = { ok: true, body: { ok: true } };
   const fetchImpl = async (url, opt) => { window.aufrufe.push([url, opt.method]); return { ok: window.antwort.ok, json: async () => window.antwort.body }; };

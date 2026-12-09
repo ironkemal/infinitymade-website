@@ -16,6 +16,7 @@ const zustand = { vorhanden: true, paket: 'praxis', max_behandler: 3, max_stando
 
 async function mitServer(router, fn) {
   const app = express();
+  app.use(express.json());   // wie der globale Parser in server.js
   app.use('/api', router);
   const srv = http.createServer(app);
   await new Promise((r) => srv.listen(0, '127.0.0.1', () => r(undefined)));
@@ -72,4 +73,33 @@ test('Unerwarteter Fehler: 500 ohne Details', async () => {
 
 test('lizenzAnzeige: null bleibt null', () => {
   assert.equal(lizenzAnzeige(null), null);
+});
+
+const sende = (b, weg, body) => fetch(`${b}/lizenz/${weg}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body ?? {}) });
+const KONTO = '11111111-1111-4111-8111-111111111111';
+
+test('Vertretung/Azubi: Inhaber:in ruft die RPC, Zähler werden abgeglichen, Fehler kommen als Klartext', async () => {
+  const rufe = []; let abgleich = 0; let fehler = null;
+  const supabase = { rpc: async (name, args) => { rufe.push([name, args]); return fehler ? { error: { message: fehler } } : { data: '2027-01-01T00:00:00Z', error: null }; } };
+  const dienst = { erneuern: async () => ({}), abgleichen: async () => { abgleich++; } };
+  const router = createLizenzRouter({ dienst, supabase, auth: authAls({ userId: 'o', tenantId: 'o' }), owner: (_q, _s, n) => n(), kutu: () => true });
+  await mitServer(router, async (b) => {
+    assert.equal((await sende(b, 'vertretung')).status, 200);
+    assert.deepEqual(rufe.at(-1), ['vertretung_aktivieren', { p_owner: 'o' }]);
+    assert.equal((await sende(b, 'azubi', { mitarbeiter_id: KONTO, azubi: true })).status, 200);
+    assert.deepEqual(rufe.at(-1), ['azubi_setzen', { p_owner: 'o', p_konto: KONTO, p_wert: true }]);
+    assert.equal((await sende(b, 'azubi', { mitarbeiter_id: 'x', azubi: true })).status, 400);
+    assert.equal(abgleich, 2);
+    fehler = 'VERTRETUNG_VERBRAUCHT';
+    const r = await sende(b, 'vertretung');
+    assert.equal(r.status, 409);
+    assert.equal((await r.json()).code, 'VERTRETUNG_VERBRAUCHT');
+  });
+});
+
+test('Vertretung/Azubi: Mitarbeiter 403, SaaS 404', async () => {
+  const supabase = { rpc: async () => { throw new Error('nicht aufrufen'); } };
+  const bau = (wer, box) => createLizenzRouter({ dienst: {}, supabase, auth: authAls(wer), owner: (_q, _s, n) => n(), kutu: () => box });
+  await mitServer(bau({ userId: 'e', tenantId: 'o' }, true), async (b) => assert.equal((await sende(b, 'vertretung')).status, 403));
+  await mitServer(bau({ userId: 'o', tenantId: 'o' }, false), async (b) => assert.equal((await sende(b, 'vertretung')).status, 404));
 });

@@ -3,18 +3,18 @@
 -- PURPOSE: Catalog definitions for enums, domains, composites, sequences, tables, constraints, and views.
 --
 -- ENVIRONMENT:        saas
--- LAST MIGRATION:     20261209210254 0175_behandler_lizenz_luecken
--- EXPORTED AT:        2026-12-09T21:05:00Z
+-- LAST MIGRATION:     0176_vertretung_azubi
+-- EXPORTED AT:        2026-12-09T23:34:16.899Z
 -- ERZEUGT AM:         2026-12-09
 -- POSTGRESQL VERSION: 17.6
 --
 -- COUNTS SUMMARY (SCOPE: schema-zaehler.js):
 --   public_tables:       119
---   table_columns:       1705
+--   table_columns:       1712
 --   view_columns:        38
 --   matview_columns:     0
 --   rls_policies:        205
---   functions:           198
+--   functions:           202
 --   triggers:            282
 --   indexes:             404
 --   auth_triggers:       1
@@ -1286,7 +1286,11 @@ CREATE TABLE public.box_lizenz_status (
   max_standorte integer DEFAULT 1 NOT NULL,
   modus text DEFAULT 'voll'::text NOT NULL,
   lizenz_nr bigint DEFAULT 0 NOT NULL,
-  aktualisiert_am timestamp with time zone DEFAULT now() NOT NULL
+  aktualisiert_am timestamp with time zone DEFAULT now() NOT NULL,
+  uhr_stand timestamp with time zone,
+  vertretung_bis timestamp with time zone,
+  vertretung_jahr integer,
+  vertretung_anzahl integer DEFAULT 0 NOT NULL
 );
 ALTER TABLE ONLY public.box_lizenz_status OWNER TO postgres;
 COMMENT ON TABLE public.box_lizenz_status IS 'Box-Lizenzstand fuer den DB-Trigger (O-33). Eine Zeile, nur Backend schreibt. Keine Zeile = keine Grenze (Box ohne Lizenz, SaaS).';
@@ -3845,7 +3849,10 @@ CREATE TABLE public.profiles (
   physio_source_revision bigint DEFAULT 0 NOT NULL,
   mail_signatur_einstellungen jsonb DEFAULT '{"vorlagen": [], "standard_id": ""}'::jsonb NOT NULL,
   ist_behandler boolean DEFAULT true NOT NULL,
-  ist_behandler_geaendert_am timestamp with time zone
+  ist_behandler_geaendert_am timestamp with time zone,
+  azubi boolean DEFAULT false NOT NULL,
+  azubi_bis timestamp with time zone,
+  vertretung_seit timestamp with time zone
 );
 --   FK id -> auth.users(id)
 --   FK owner_id -> profiles(id)
@@ -3868,6 +3875,9 @@ COMMENT ON COLUMN public.profiles.fax_mail_muster IS 'Fax-to-Mail Adressmuster m
 COMMENT ON COLUMN public.profiles.mail_signatur_einstellungen IS 'Strukturierte Mail-Fußzeilenvorlagen der Praxis: vorlagen[] und standard_id. Kein HTML; bestehende Owner-Profil-RLS.';
 COMMENT ON COLUMN public.profiles.ist_behandler IS 'Zählt als Behandler:in für das Lizenzlimit (O-33). false = Empfang/Verwaltung. Änderung nur über behandler_merkmal_setzen().';
 COMMENT ON COLUMN public.profiles.ist_behandler_geaendert_am IS 'Zeitpunkt der letzten Änderung von ist_behandler (Cooldown-Anker, 30 Tage).';
+COMMENT ON COLUMN public.profiles.azubi IS 'Azubi/Praktikant:in: zählt bis azubi_bis nicht. Änderung nur über azubi_setzen().';
+COMMENT ON COLUMN public.profiles.azubi_bis IS 'Ende der 90-Tage-Frist. Wird einmal gesetzt und nie verlängert.';
+COMMENT ON COLUMN public.profiles.vertretung_seit IS 'Konto wurde nur durch den Vertretungsplatz zählend (setzt der Grenz-Trigger).';
 
 ALTER TABLE ONLY public.profiles
   ADD CONSTRAINT profiles_anrede_check CHECK (anrede = ANY (ARRAY['Herr'::text, 'Frau'::text, 'Divers'::text]));
