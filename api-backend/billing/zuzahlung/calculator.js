@@ -2,7 +2,8 @@
 //
 // Rule (HeilM-RL + §32 SGB V + §43c SGB V):
 //   - Zuzahlung = 10 % vom Bruttopreis je Heilmitteleinheit
-//   - + Verordnungspauschale: 10,00 € je Verordnung
+//   - + Verordnungspauschale je Verordnung: 10,00 € bis 31.12.2026, 15,00 € ab 01.01.2027
+//     (blattgebuehrFuer(), Stichtag = erster Behandlungstag)
 //   - Pauschale max. = Brutto - prozentuale Zuzahlung (kann nicht negativ werden)
 //   - Versicherte unter 18: keine Zuzahlung
 //   - Versicherte mit gültiger Befreiung (Belastungsgrenze §62 SGB V): keine Zuzahlung
@@ -13,6 +14,70 @@
 
 import { berlinHeute, istStichtag } from '../../lib/berlin-tag.js';
 import { isDtaDecimal } from '../dta/strict-fields.js';
+
+/**
+ * Verordnungsblattgebühr (Pauschale je Verordnung, § 61 Satz 3 SGB V) je Stichtag.
+ * 15 € ab 01.01.2027: GKV-Beitragssatzstabilisierungsgesetz v. 24.07.2026,
+ * BGBl. 2026 I Nr. 228, Art. 1 Nr. 23, Inkrafttreten Art. 8 Abs. 2 (wissensbank W-43),
+ * keine Übergangsregel. Stichtag ist der ERSTE Behandlungstag der Verordnung
+ * (Physio W-39 = 20261125_Physiotherapie_Vertrag_125_Anlage_2.txt Z.62; Podologie-,
+ * Ergo-, SSSST-Vertrag je „erster Behandlungstag“ — gkv-302 09.12.2026), nicht
+ * das Verordnungsdatum. Spiegel im Frontend: module/zuzahlung-rechnen.js (Paritätstest).
+ */
+export const BLATTGEBUEHR_STAFFEL = Object.freeze([
+  Object.freeze({ ab: '0000-01-01', betrag: 10.00 }),
+  Object.freeze({ ab: '2027-01-01', betrag: 15.00 }),
+]);
+
+/**
+ * Kalendertag (JJJJ-MM-TT, Europe/Berlin) aus Date, Zeitstempel, ISO-Tag,
+ * JJJJMMTT oder TT.MM.JJJJ. Unbekannt → null.
+ * @param {unknown} x
+ * @returns {string | null}
+ */
+export function kalendertag(x) {
+  if (x instanceof Date) return Number.isNaN(x.getTime()) ? null : berlinHeute(x);
+  if (typeof x !== 'string') return null;
+  const s = x.trim();
+  if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+  if (/^\d{4}-\d{2}-\d{2}[T ]\d/.test(s)) {
+    const d = new Date(s);
+    return Number.isNaN(d.getTime()) ? s.slice(0, 10) : berlinHeute(d);
+  }
+  let m = /^(\d{4})(\d{2})(\d{2})$/.exec(s);
+  if (m) return `${m[1]}-${m[2]}-${m[3]}`;
+  m = /^(\d{2})\.(\d{2})\.(\d{4})$/.exec(s);
+  if (m) return `${m[3]}-${m[2]}-${m[1]}`;
+  return null;
+}
+
+/**
+ * Frühester Kalendertag einer Liste (Leistungsdaten der Verordnung). Leer → null.
+ * @param {Iterable<unknown>} daten
+ * @returns {string | null}
+ */
+export function ersterBehandlungstagAus(daten) {
+  let erster = null;
+  for (const d of daten || []) {
+    const t = kalendertag(d);
+    if (t && (erster === null || t < erster)) erster = t;
+  }
+  return erster;
+}
+
+/**
+ * Höchstbetrag der Verordnungsblattgebühr für eine Verordnung.
+ * Ohne ersten Behandlungstag (noch nichts erbracht): heute (Berlin) — der erste
+ * Behandlungstag kann nicht in der Vergangenheit liegen.
+ * @param {unknown} [ersterBehandlungstag]
+ * @returns {number}
+ */
+export function blattgebuehrFuer(ersterBehandlungstag) {
+  const tag = kalendertag(ersterBehandlungstag) || berlinHeute();
+  let betrag = BLATTGEBUEHR_STAFFEL[0].betrag;
+  for (const st of BLATTGEBUEHR_STAFFEL) if (st.ab <= tag) betrag = st.betrag;
+  return betrag;
+}
 
 /**
  * @typedef {'verordnung'|'befreiungsausweis'|'unter_18'} Befreiungsgrund
@@ -129,6 +194,7 @@ export function resolvePositionZuzahlung(pos, priceUnit) {
  * @param {PatientFall|null} [opts.patient]     { geburtsdatum, befreit_im_jahr }
  * @param {Date|string|null} [opts.behandlungsende]  Reference date for age check
  * @param {boolean} [opts.verordnung_zuzahlungsfrei=false]  ZuzahlungsKZ ≠ '0' / '3'
+ * @param {unknown} [opts.ersterBehandlungstag]  Stichtag der Verordnungsblattgebühr (blattgebuehrFuer)
  * @returns {PrivatZuzahlungErgebnis|AbrechnungsfallZuzahlungErgebnis}
  */
 export function calcAbrechnungsfallZuzahlung({
@@ -136,6 +202,7 @@ export function calcAbrechnungsfallZuzahlung({
   patient,
   behandlungsende,
   verordnung_zuzahlungsfrei = false,
+  ersterBehandlungstag,
 }) {
   if (patient?.insurance_type === 'privat') {
     return { zuzahlung_eur: 0, befreit: false, grund: 'privat' };
@@ -169,8 +236,9 @@ export function calcAbrechnungsfallZuzahlung({
       pflichtigBrutto = r2(pflichtigBrutto + (+s.preis_eur || 0));
     }
   }
-  // Pauschale 10€ je Verordnung, gedeckelt auf das verbleibende pflichtige Brutto
-  const pauschZuzahlung = Math.max(0, Math.min(10.00, r2(pflichtigBrutto - prozZuzahlung)));
+  // Verordnungsblattgebühr je Verordnung (10 € / ab 2027 15 €, Stichtag erster
+  // Behandlungstag), gedeckelt auf das verbleibende pflichtige Brutto
+  const pauschZuzahlung = Math.max(0, Math.min(blattgebuehrFuer(ersterBehandlungstag), r2(pflichtigBrutto - prozZuzahlung)));
   const gesZuzahlung    = r2(prozZuzahlung + pauschZuzahlung);
   const netto           = r2(brutto - gesZuzahlung);
 
@@ -180,7 +248,7 @@ export function calcAbrechnungsfallZuzahlung({
 /**
  * Zuzahlung je Leistungstag (gkv-302 07.11.2026; Physio/Podo-Vertrag § 8 Abs. 2/4, Anlage 1 TP5 V21 EHE/GZF):
  *   - Alter (18) und Befreiung (§ 62) gelten je LEISTUNGSTAG; 10 % nur fuer Tage mit Zuzahlungspflicht.
- *   - 10-EUR-Pauschale haengt am ersten Behandlungstag der Verordnung: ist der frei, entfaellt sie.
+ *   - Verordnungsblattgebuehr (10 EUR, ab 01.01.2027 15 EUR) haengt am ersten Behandlungstag der Verordnung: ist der frei, entfaellt sie.
  *     (Wortlaut belegt nur "erster Behandlungstag"; dass Alter/§62 dort gelten, ist Auslegung — offene Frage.)
  *   - Alter: Geburtstag selbst zaehlt als 18 (SGB V §32 Abs.2, BGB §§187 Abs.2/188 Abs.2;
  *     archivierte Auszuege wissensbank/gemeinsam/gesetze/, W-29/W-30).
@@ -250,7 +318,7 @@ export function calcAbrechnungsfallZuzahlungProTag({
   const ersterTagBefreiungsgrund = grundAm(ersttag);
   const ersterTagPflichtig = ersterTagBefreiungsgrund === null && !blattgebuehrBereitsErhoben;
   const pflichtigBrutto = r2(tage.filter(t => t.grund === null).reduce((a, t) => a + t.preis_eur, 0));
-  const pauschZuzahlung = ersterTagPflichtig ? Math.max(0, Math.min(10.00, r2(pflichtigBrutto - prozZuzahlung))) : 0;
+  const pauschZuzahlung = ersterTagPflichtig ? Math.max(0, Math.min(blattgebuehrFuer(ersttag), r2(pflichtigBrutto - prozZuzahlung))) : 0;
   const gesZuzahlung = r2(prozZuzahlung + pauschZuzahlung);
   const alleFrei = tage.every(t => t.grund !== null);
   return {

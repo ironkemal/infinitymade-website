@@ -45,7 +45,7 @@ import { istBerichtOffen, frageBerichtFreigabe } from './module/abrechnung-freig
 // §302-Bildschirm: ein Einstieg, eine Auswahlliste fuer alle vier Fachbereiche (archive/rapor/ABRECHNUNG_BILDSCHIRM_PLAN.md Phase 1). fmtEur kommt ab jetzt aus module/geld.js — die lokale Kopie hier ist mit dem alten Assistenten entfallen.
 import { fmtEur } from './module/geld.js?v=20260909';
 import { zeigeAbrechnungAnsicht, wireAbrechnungAnsicht, aktuelleAbrechnungAnsicht } from './module/abrechnung-ansicht.js?v=20261009rs';
-import { initAbrechnungAuswahl, ladeAbrechnungAuswahl } from './module/abrechnung-auswahl.js?v=20261209i1';
+import { initAbrechnungAuswahl, ladeAbrechnungAuswahl } from './module/abrechnung-auswahl.js?v=20261209b415';
 import { initAbrechnungVerlauf, ladeAbrechnungVerlauf } from './module/abrechnung-verlauf.js?v=20261126f9';
 import { initAbrechnungDetail, downloadAbrechnungFile, dasGuideVersandKlick } from './module/abrechnung-detail.js?v=20261206rechnungnetto1';
 import { empfaengerVorabPruefen, pruefeAntwort, renderOwnerCertExpiryBanner, openDasGuideModalController, onDasGuideModalClosed } from './module/abrechnung-empfaenger.js?v=20261206f2'; import { entschluesseleP12UndSigniere, base64ToUint8 } from './module/dta-signatur.js?v=20261126f1';
@@ -57,7 +57,7 @@ import { renderFussbefundArchiv } from './module/fussbefund-archiv.js?v=20261209
 import { renderAusfallSettings } from './module/ausfall-einstellungen.js?v=20260906'; import { renderRechtslinksSettings } from './module/praxis-rechtslinks-einstellungen.js?v=20261202notizen1'; import { renderMitarbeiterAppSettings } from './module/mitarbeiter-app-einstellungen.js?v=20261022';
 import { renderAbrechnungSettings, wireAbrechnungSettings } from './module/abrechnung-einstellungen.js?v=20261201einsttypo1';
 import { renderPreisstufenSettings, stufenAusProfil, ladeLetztePreise } from './module/selbstzahler-stufen.js?v=20261010b';
-import { mountPodologieAbrechnung, setPodVorwahl, getPodVerordnung, ladePodVerordnung } from './module/podologie-abrechnung.js?v=20261209i1'; import { renderZaaUploadResult, renderZaaFehlerTabelle, ladeZaaZeilen, verdrahteZaaBeheben } from './module/zaa-fehler.js?v=20261106'; import { verdrahtePhysioBefund } from './module/physio-befund.js?v=20261209g1';
+import { mountPodologieAbrechnung, setPodVorwahl, getPodVerordnung, ladePodVerordnung } from './module/podologie-abrechnung.js?v=20261209b415'; import { renderZaaUploadResult, renderZaaFehlerTabelle, ladeZaaZeilen, verdrahteZaaBeheben } from './module/zaa-fehler.js?v=20261106'; import { verdrahtePhysioBefund } from './module/physio-befund.js?v=20261209g1';
 import { setzeAkteReiter, verdrahteAkteKopf } from './module/akte-podo.js?v=20261031b'; import { montiereVorgeschichte } from './module/podo-vorgeschichte-form.js?v=20261021y'; import { verdrahteDokumente } from './module/patient-dokumente.js?v=20261130aqua2'; import { montiereAkteAktionen } from './module/akte-aktionen.js?v=20261114v702';
 import { oeffnePodoBehandlungen as oeffnePodoBehandlungenModul, terminIstPodo, terminStartenPodo } from './module/podo-behandlungen-oeffnen.js?v=20261021n';
 import { fahrtZweckUndZiel, fahrtAnzeigeText, fahrtZeilenReferenz } from './module/fahrtenbuch-regeln.js?v=20261014five1';
@@ -77,13 +77,13 @@ import { beginRezeptSpeicherlauf } from './module/rezept-speicher-riegel.js?v=20
 import { zeigeBestaetigungsDialog } from './module/bestaetigungs-dialog.js?v=20261115v703';
 import { installiereModalEscape } from './module/modal-escape.js?v=20261007m3';
 import { belegnummerText } from './module/belegnummer.js?v=20260817';
-import { verordnungenListeLaden, oeffneVerordnungAusSuche } from './module/verordnung-liste.js?v=20261209i1';
-import { zeigeVerordnungDetail, multiHeilmittelTitel } from './module/verordnung-detail.js?v=20261209i1';
+import { verordnungenListeLaden, oeffneVerordnungAusSuche } from './module/verordnung-liste.js?v=20261209b415';
+import { zeigeVerordnungDetail, multiHeilmittelTitel } from './module/verordnung-detail.js?v=20261209b415';
 import { downloadDmrzForInvoice, setzeDmrzKnopf } from './module/rechnung-dmrz.js?v=20261117p24';
 import { renderKontenSettings } from './module/buchungskonten.js?v=20260909'; import { renderDatevSettings, verdrahteDatevExport } from './module/datev-einstellungen.js?v=20261209kst1'; import { renderTerminerinnerungSettings } from './module/terminerinnerung-einstellung.js?v=20261109'; import { renderMailversandSettings } from './module/mailversand.js?v=20261109';
 import { mountRechnungsansicht, renderInvList, openInvView, closeInvView, zeigeRechnungsModus, zeigeInvLadefehler } from './module/rechnung-ansicht.js?v=20261206sf1'; import { mountBrandingExtras } from './module/branding-ui.js?v=20261123sp1'; import { mountEinrichtungRing } from './module/einrichtung-ring.js?v=20261123sp1'; import { payloadFuerUpdate } from './module/rechnung-festschreibung.js?v=20261009rs'; import { rechnungSnapshotsGeprueft, zeigeRechnungsPraxisHinweis } from './module/rechnung-snapshot.js?v=20261123sp1'; import { brandingAus, BRANDING_SPALTEN, terminzettelPraxis as terminzettelPraxisAus } from './module/branding.js?v=20261123sp1'; import { mountStartAufgaben } from './module/start-aufgaben.js?v=20261129ubl1';
 import { starteZahlungseingang, zahlungsartNachRechnungAbfragen } from './module/rechnung-zahlungseingang.js?v=20261014fix1'; import { markiereZuBelegBezahlt } from './module/rechnung-zahlung.js?v=20261010w';
-import { korrekturAusPanel, KORREKTUR_KNOPF } from './module/zuzahlung-korrektur.js?v=20261103b';
+import { korrekturAusPanel, KORREKTUR_KNOPF } from './module/zuzahlung-korrektur.js?v=20261209b415';
 import { fuelleBelegPositionen } from './module/rechnung-druck.js?v=20261206rechnungnetto1';
 import { oeffneBelegDruck, abrechnungsprofilCacheLeeren, fehlendePflichtangaben } from './module/beleg-druck.js?v=20261021zd';
 import { druckenMenueHtml, verdrahteDruckenMenue, oeffneRechnungZurVerordnung, bgSperreBeimSpeichern } from './module/rechnung-zur-verordnung.js?v=20261010zc';
@@ -97,7 +97,7 @@ import { initTaxExemptDropdown, getTaxExemptValue, berechneSteuer, steuerhinweis
 import { behandlungenVerknuepfen, starteRechnungAusVerordnung, istPrivatRezeptart, zahlertypAusRezeptart } from './module/rechnung-bruecke.js?v=20261207rechnungscent1';
 import { oeffneBefreiungsFormular, verdrahteZuzahlungsbefreitCheckbox } from './module/zuzahlung-befreiung.js?v=20261209b02';
 import { zeigeSitzungsSeiten, verdrahteSitzungsUmschalter } from './module/sitzungen-ansicht.js?v=20260919';
-import { findePosition as findeRxPosition, ermittleGeldstand, verdrahteGeldzeile } from './module/rezeptinfo-geld.js?v=20261207rechnungscent1';
+import { findePosition as findeRxPosition, ermittleGeldstand, verdrahteGeldzeile } from './module/rezeptinfo-geld.js?v=20261209b415';
 import { ladePodoPositionen } from './module/podologie-positionen.js?v=20261101u';
 import { setzeAktionsSichtbarkeit, zeichneTerminkarte, zeichnePatientAbzeichen, zeichneAnamnese, rendereNotizen, zeichneVerlauf, standardVerordnung, zeichneSitzungenLeer, zeigeSitzungenArbeit } from './module/termin-panel.js?v=20261209i1';
 import { initKioskMode as mountKiosk, bieteKioskPinEinrichtungAn } from './module/kiosk.js?v=20261209e1';
@@ -2460,7 +2460,7 @@ async function openBookingActionModal(booking, opts = {}) {
           message: `Für ${name || 'diesen Patienten'} ist kein Kassenstatus hinterlegt.
 
 „Privat" erstellt eine Rechnung über die volle Leistung.
-„Gesetzlich" kassiert nur die Zuzahlung (10 % + 10 € Pauschale).
+„Gesetzlich" kassiert nur die Zuzahlung (10 % + Verordnungspauschale).
 
 Dauerhaft hinterlegen lässt sich das in den Patientendaten.`,
           confirmText: 'Privat', cancelText: 'Gesetzlich',
@@ -7729,7 +7729,7 @@ async function autoSeedGkvServices() {
 }
 
 // §125 SGB V Bundesvertrag 2026 — bundeseinheitliche Vergütung (gilt in allen Bundesländern)
-import { GKV_PHYSIO_PREISE_HEUTE } from './module/physio-gkv-preise.js?v=20261209p132';
+import { GKV_PHYSIO_PREISE_HEUTE } from './module/physio-gkv-preise.js?v=20261209p132'; import { blattgebuehrFuer } from './module/zuzahlung-rechnen.js?v=20261209b415';
 const GKV_PRICES = GKV_PHYSIO_PREISE_HEUTE; // Staffel je Preisfenster, Lookup nach heutigem Datum (Ops #132)
 
 // GKV-Vergütungskatalog §125 SGB V — sektöre göre standart hizmetler (GKV-Preise sind bundeseinheitliche Festpreise)
@@ -11958,7 +11958,7 @@ function resetInvEditor() {
   document.getElementById('invLineBody').innerHTML = '';
   leereTerminAuswahl();
   document.getElementById('invEigenPct').value = 10;
-  document.getElementById('invKasse').value = 10;
+  document.getElementById('invKasse').value = blattgebuehrFuer(); // Verordnungspauschale heute: 10 € / ab 01.01.2027 15 € (#415)
   document.getElementById('invNotes').value = '';
   document.getElementById('invPrintBtn').disabled = true;
   const dmrzBtn = document.getElementById('invDmrzBtn');

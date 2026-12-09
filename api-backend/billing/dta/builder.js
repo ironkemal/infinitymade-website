@@ -27,7 +27,7 @@
 // prescriptions[0] fuer die ganze Datei und rechnete die GES-Summen ueber
 // alle Rezepte — mit einer zweiten Karten-IK ergab das still falsche Summen.
 
-import { calcSessionZuzahlung } from '../zuzahlung/calculator.js';
+import { calcSessionZuzahlung, blattgebuehrFuer, ersterBehandlungstagAus } from '../zuzahlung/calculator.js';
 import { assertNichtSoftwareHerstellerIkAlsAbsender } from './software-hersteller-ik.js';
 import {
   buildUNB, buildUNH, buildUNT, buildUNZ,
@@ -396,6 +396,9 @@ export function calcAbrechnungsfallTotals(item, vkz = '01') {
   const effectiveVkz = vkz || item?.vkz || '01';
   const { sessions = [], verordnung = /** @type {Partial<DtaVerordnung>} */ ({}) } = /** @type {Partial<DtaBeleg>} */ (item || {});
   let prozZuzahlung = 0, pauschZuzahlung = 0;
+  // Verordnungsblattgebühr: 10 € / ab 01.01.2027 15 € je ERSTEM Behandlungstag
+  // (§ 61 Satz 3 SGB V i. d. F. BGBl. 2026 I Nr. 228, wissensbank W-43; Ops #415).
+  const blattgebuehr = blattgebuehrFuer(ersterBehandlungstagAus(sessions.map(s => s?.datumLeistung)));
 
   if (effectiveVkz === '03') {
     const kz = String(verordnung.zuzahlungskennzeichen ?? '').trim();
@@ -433,9 +436,9 @@ export function calcAbrechnungsfallTotals(item, vkz = '01') {
     if (verordnung.pauschaleFrei === true || item?.pauschaleFrei === true) {
       pauschZuzahlung = 0.00;
     } else if (explicitPausch !== undefined && explicitPausch !== null && explicitPausch !== '') {
-      pauschZuzahlung = Math.max(0, Math.min(10.00, r2(num(explicitPausch)), r2(pflichtigBrutto - prozZuzahlung)));
+      pauschZuzahlung = Math.max(0, Math.min(blattgebuehr, r2(num(explicitPausch)), r2(pflichtigBrutto - prozZuzahlung)));
     } else {
-      pauschZuzahlung = Math.max(0, Math.min(10.00, r2(pflichtigBrutto - prozZuzahlung)));
+      pauschZuzahlung = Math.max(0, Math.min(blattgebuehr, r2(pflichtigBrutto - prozZuzahlung)));
     }
     pauschZuzahlung = r2(pauschZuzahlung);
 
@@ -484,15 +487,15 @@ export function calcAbrechnungsfallTotals(item, vkz = '01') {
     const explicitPausch = verordnung.pauschZuzahlung ?? item?.pauschZuzahlung;
     // Bei KZ '5' (Wechsel von befreit -> pflichtig während der Behandlung) war der
     // erste Behandlungstag definitionsgemäß zuzahlungsfrei; ohne explizite Vorgabe
-    // fällt daher keine 10-EUR-Verordnungsblattgebühr an (§ 61 S. 3 SGB V).
+    // fällt daher keine Verordnungsblattgebühr an (§ 61 S. 3 SGB V).
     const pauschFrei = verordnung.pauschaleFrei === true || item?.pauschaleFrei === true ||
       (kz === '5' && verordnung.pauschaleFrei === undefined && explicitPausch === undefined);
     if (pauschFrei) {
       pauschZuzahlung = 0.00;
     } else if (explicitPausch !== undefined && explicitPausch !== null && explicitPausch !== '') {
-      pauschZuzahlung = Math.max(0, Math.min(10.00, r2(num(explicitPausch)), r2(pflichtigBrutto - prozZuzahlung)));
+      pauschZuzahlung = Math.max(0, Math.min(blattgebuehr, r2(num(explicitPausch)), r2(pflichtigBrutto - prozZuzahlung)));
     } else {
-      pauschZuzahlung = Math.max(0, Math.min(10.00, r2(pflichtigBrutto - prozZuzahlung)));
+      pauschZuzahlung = Math.max(0, Math.min(blattgebuehr, r2(pflichtigBrutto - prozZuzahlung)));
     }
     pauschZuzahlung = r2(pauschZuzahlung);
   }

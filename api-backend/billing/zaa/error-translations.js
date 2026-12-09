@@ -38,7 +38,7 @@ export const ZAA_ERRORS = Object.freeze({
   // ---- Zuzahlung / Patientenkostenanteil (20x) ----
   '201': { text: 'Zuzahlungskennzeichen falsch',       loesung: 'Befreiung im Patientendokument hinterlegen oder VKZ korrigieren.' },
   '202': { text: 'Befreiung nicht nachgewiesen',       loesung: 'Befreiungsbescheinigung beilegen / Beleg-URL eintragen.' },
-  '203': { text: 'Zuzahlung falsch berechnet',         loesung: '10 % + Pauschale 10 € prüfen — Generator neu rechnen lassen.' },
+  '203': { text: 'Zuzahlung falsch berechnet',         loesung: '10 % + Verordnungspauschale (10 €, ab 01.01.2027 15 €) prüfen — Generator neu rechnen lassen.' },
 
   // ---- Arzt / LANR / BSNR (30x) ----
   '301': { text: 'LANR ungültig',                      loesung: 'Arztstammdaten prüfen — LANR ist 9-stellig.' },

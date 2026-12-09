@@ -199,6 +199,7 @@ function createEditorHarness({
   const patientsPromise = new Promise(resolve => { resolvePatients = resolve; });
 
   const sandbox = {
+    blattgebuehrFuer: () => 10,
     events,
     dom,
     document: {

@@ -54,7 +54,7 @@ import { renderZuzahlungsrechnung } from '../pdf/zuzahlungsrechnung.template.js'
 import { renderRzgQuittung } from '../pdf/rzg-quittung.template.js';
 import { renderRezeptvorderseite } from '../pdf/rezeptvorderseite.template.js';
 import { baueZuBelegZeile, zuDruckDaten, zuBelegVeraltet, baueGegenbeleg, ladeAktivenZuBeleg } from '../zuzahlung/zu-beleg.js';
-import { calcAbrechnungsfallZuzahlung, isUnter18 } from '../zuzahlung/calculator.js';
+import { calcAbrechnungsfallZuzahlung, ersterBehandlungstagAus, isUnter18 } from '../zuzahlung/calculator.js';
 import { resolvePreis } from '../preise/resolver.js';
 import { physioLeistungszeilen } from '../codes/physio-leistungszeilen.js';
 import { ladeErbrachteSitzungen } from '../zuzahlung/erbrachte-sitzungen.js';
@@ -3246,7 +3246,8 @@ router.get('/prescription/:id/zuzahlungsrechnung', async (req, res) => {
       sessions: calcSessions,
       patient: { geburtsdatum: rx.leads?.geburtsdatum, befreit_im_jahr: rx.zuzahlung_befreit },
       behandlungsende: doneSessions.length ? doneSessions[doneSessions.length - 1].done_at : new Date(),
-      // Bewusst rx.zuzahlung_befreit: die 10-€-Verordnungspauschale haengt an
+      ersterBehandlungstag: ersterBehandlungstagAus(doneSessions.map(s => s.done_at)), // Blattgebühr 10/15 € (#415)
+      // Bewusst rx.zuzahlung_befreit: die Verordnungspauschale haengt an
       // der Verordnung, nicht an der einzelnen Position. Der §302-Weg
       // (dta/builder.js) berechnet sie ebenfalls immer, solange das
       // Zuzahlungskennzeichen '3' ist — beide Wege muessen sich hier einig
@@ -3653,6 +3654,7 @@ router.get('/prescription/:id/rechnung', async (req, res) => {
         sessions: calcSessions,
         patient: { geburtsdatum: rx.leads?.geburtsdatum, befreit_im_jahr: rx.zuzahlung_befreit },
         behandlungsende: doneSessions.length ? doneSessions[doneSessions.length - 1].done_at : new Date(),
+        ersterBehandlungstag: ersterBehandlungstagAus(doneSessions.map(s => s.done_at)),
         // wie oben: die Pauschale haengt an der Verordnung, nicht an der Position
         verordnung_zuzahlungsfrei: rx.zuzahlung_befreit
       });
@@ -3824,6 +3826,7 @@ async function podoZuzahlungSoll(rx, tenantId) {
   const totals = calcAbrechnungsfallZuzahlung({
     sessions, patient: { geburtsdatum: rx.leads?.geburtsdatum, befreit_im_jahr: rx.zuzahlung_befreit },
     behandlungsende: letzte ? letzte.done_at : new Date(), verordnung_zuzahlungsfrei: rx.zuzahlung_befreit,
+    ersterBehandlungstag: ersterBehandlungstagAus(erbracht.sitzungen.map(s => s.done_at)),
   });
   if (!Number.isFinite(Number(totals?.gesZuzahlung))) return null;
   // Übernommene VO: im Altsystem schon kassiert (Migration 0086) zählt mit — hier darf nur der Rest kassiert werden.

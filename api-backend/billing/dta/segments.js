@@ -603,7 +603,7 @@ export function buildSLLA_SKZ({
 //   1 Gesamtbetrag Brutto                          (M)
 //   2 Gesamtbetrag gesetzliche Zuzahlung           (K, = 3 + 4)
 //   3 Gesamtbetrag prozentuale Zuzahlung           (K)
-//   4 pauschaler Zuzahlungsbetrag                  (K, 10€ cap)
+//   4 pauschaler Zuzahlungsbetrag                  (K, Blattgebühr-Deckel 10 €/ab 2027 15 €)
 //   5 Pauschale Korrekturabzug                     (K, VKZ 04 only)
 /**
  * @param {SllaBesParams} opts

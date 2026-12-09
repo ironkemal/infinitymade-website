@@ -27,7 +27,7 @@ import { icdFuerDta } from '../utils/icd-code.js';
 import { icdDgPreflightBefund } from '../../ai/validators/icdDgRules.js';
 import { getIcdDgRules } from '../../ai/validators/catalog.js';
 import { behandlungstageJeDatum, TAGESHOECHSTZAHL } from '../utils/behandlungstage.js';
-import { calcSessionZuzahlung } from '../zuzahlung/calculator.js';
+import { calcSessionZuzahlung, blattgebuehrFuer, ersterBehandlungstagAus } from '../zuzahlung/calculator.js';
 import { pruefeAusgabeStruktur } from './output-validator.js';
 import { isValidTwoDecimalPrecision } from './builder.js';
 import { istStichtag } from '../../lib/berlin-tag.js';
@@ -1112,6 +1112,8 @@ export function preflight(input) {
       /** @param {number | string} x @returns {number} */
       const r2 = (x) => Math.round((+x + Number.EPSILON) * 100) / 100;
       const explicitPausch = v?.pauschZuzahlung ?? p?.pauschZuzahlung;
+      // Verordnungsblattgebühr: 10 € / ab 01.01.2027 15 € je ERSTEM Behandlungstag (#415, W-43)
+      const blattgebuehr = blattgebuehrFuer(ersterBehandlungstagAus((p.sessions || []).map(s => s?.datumLeistung)));
 
       if (isVkz03) {
         const pProzZu = r2(pZu);
@@ -1120,9 +1122,9 @@ export function preflight(input) {
         if (v?.pauschaleFrei === true || p?.pauschaleFrei === true) {
           pPauschZu = 0;
         } else if (explicitPausch !== undefined && explicitPausch !== null && explicitPausch !== '') {
-          pPauschZu = Math.max(0, Math.min(10.00, r2(Number(explicitPausch) || 0), r2(pflichtigBrutto - pProzZu)));
+          pPauschZu = Math.max(0, Math.min(blattgebuehr, r2(Number(explicitPausch) || 0), r2(pflichtigBrutto - pProzZu)));
         } else {
-          pPauschZu = Math.max(0, Math.min(10.00, r2(pflichtigBrutto - pProzZu)));
+          pPauschZu = Math.max(0, Math.min(blattgebuehr, r2(pflichtigBrutto - pProzZu)));
         }
         const pGesZu = r2(pProzZu + pPauschZu);
         if (pGesZu <= 0) {
@@ -1148,9 +1150,9 @@ export function preflight(input) {
           if (pauschFrei) {
             pPauschZu = 0;
           } else if (explicitPausch !== undefined && explicitPausch !== null && explicitPausch !== '') {
-            pPauschZu = Math.max(0, Math.min(10.00, r2(Number(explicitPausch) || 0), r2(pflichtigBrutto - pProzZu)));
+            pPauschZu = Math.max(0, Math.min(blattgebuehr, r2(Number(explicitPausch) || 0), r2(pflichtigBrutto - pProzZu)));
           } else {
-            pPauschZu = Math.max(0, Math.min(10.00, r2(pflichtigBrutto - pProzZu)));
+            pPauschZu = Math.max(0, Math.min(blattgebuehr, r2(pflichtigBrutto - pProzZu)));
           }
           pGesZu = r2(pProzZu + pPauschZu);
         }

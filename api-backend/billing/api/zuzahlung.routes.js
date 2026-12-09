@@ -25,7 +25,7 @@
 import express from 'express';
 import { createClient } from '@supabase/supabase-js';
 import { kontoZugangSelect, leseBearerToken, pruefeKontoZugang } from '../../lib/konto-zugang.js';
-import { calcAbrechnungsfallZuzahlung } from '../zuzahlung/calculator.js';
+import { calcAbrechnungsfallZuzahlung, ersterBehandlungstagAus } from '../zuzahlung/calculator.js';
 import { saldoJeRezept } from '../zuzahlung/bezahlt.js';
 import {
   korrekturErlaubt,
@@ -168,7 +168,9 @@ function betragFuerEinheiten({ rx, lead, sector, einheiten }) {
     sessions,
     patient: { geburtsdatum: lead?.geburtsdatum, befreit_im_jahr: rx.zuzahlung_befreit },
     behandlungsende: new Date(),
-    // Wie in abrechnung.routes.js: die 10-€-Pauschale haengt an der Verordnung,
+    // Blattgebühr 10/15 € nach erstem ERBRACHTEN Behandlungstag; nichts erbracht → heute (#415)
+    ersterBehandlungstag: ersterBehandlungstagAus(doneSessions.map(s => s.done_at)),
+    // Wie in abrechnung.routes.js: die Verordnungspauschale haengt an der Verordnung,
     // nicht an der einzelnen Position.
     verordnung_zuzahlungsfrei: !!rx.zuzahlung_befreit,
   })));

@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 import { validateBelegEntry, generateCsvString } from '../belegliste/helper.js';
 import { berlinHeute, berlinTagesgrenzen } from '../../lib/berlin-tag.js';
+import { ersterBehandlungstagAus } from '../zuzahlung/calculator.js';
 import { KONTO_ZUGANG_FELDER, kontoZugangSelect, pruefeKontoZugang } from '../../lib/konto-zugang.js';
 
 // Exercise the actual registered route handlers with an in-memory, owner-scoped
@@ -55,7 +56,7 @@ function fixture(initialRows = [], { employee = false, queryError = null, insert
       return q;
     },
   };
-  vm.runInNewContext(routeSource, { ...ctx, supabase, KONTO_ZUGANG_FELDER, kontoZugangSelect, pruefeKontoZugang, validateBelegEntry, generateCsvString, berlinTagesgrenzen, berlinHeute, Buffer, console: { error() {} }, router: {
+  vm.runInNewContext(routeSource, { ...ctx, supabase, KONTO_ZUGANG_FELDER, kontoZugangSelect, pruefeKontoZugang, validateBelegEntry, generateCsvString, berlinTagesgrenzen, berlinHeute, ersterBehandlungstagAus, Buffer, console: { error() {} }, router: {
     /** @param {string} path @param {any} fn */
     get(path, fn) { handlers['GET ' + path] = fn; },
     /** @param {string} path @param {any} fn */

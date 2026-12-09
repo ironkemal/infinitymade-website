@@ -201,6 +201,17 @@ const faelle = [
       heilmittelIndex: [0, 1, 0, 1, 0, 1],
       tage: ['2026-10-05', '2026-10-08', '2026-10-12', '2026-10-15', '2026-10-19', '2026-10-22'] })],
   },
+  {
+    name: '07_beginn_2027_blattgebuehr_15',
+    // Die Vorprüfung sperrt Leistungsdaten in der Zukunft (S:01005) und nach dem
+    // Rechnungsdatum (S:01006) — dieser Fall wird deshalb erst ab seinem eigenen
+    // Rechnungsdatum erzeugt. Bis dahin deckt blattgebuehr.test.js den BES-Betrag ab.
+    rechnungsdatum: '2027-01-29',
+    hinweis: 'WS, 6× KG ab 04.01.2027: Preisfenster 2027 (X0501 30,47 €) und Verordnungsblattgebühr 15 € (§ 61 S. 3 SGB V neu, Ops #415)',
+    prescriptions: [fall({ pat: patient('Neujahr', 'Jana', '1971-07-07', 'T800000012'),
+      icd10: 'M54.4', diagnosegruppe: 'WS', position: KG, anzahl: 6, ausstellungsdatum: '2026-12-28',
+      tage: ['2027-01-04', '2027-01-07', '2027-01-11', '2027-01-14', '2027-01-18', '2027-01-21'] })],
+  },
 ];
 
 // ── Erzeugen ────────────────────────────────────────────────────────────────
@@ -209,7 +220,10 @@ const faelle = [
 const NUMMER_AB = 100;
 mkdirSync(ausgabe, { recursive: true });
 let fehler = 0;
-faelle.forEach((f, i) => {
+const HEUTE = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Berlin' });
+const aktiv = faelle.filter(f => !f.rechnungsdatum || HEUTE >= f.rechnungsdatum);
+for (const f of faelle) if (!aktiv.includes(f)) console.log(`SKIP ${f.name}: erst ab ${f.rechnungsdatum} erzeugbar (Leistungsdaten in der Zukunft)`);
+aktiv.forEach((f, i) => {
   const das = AZE_MODUS ? DAS.aze : DAS.iqvia;
   try {
     const r = buildDtaFile({
@@ -218,7 +232,7 @@ faelle.forEach((f, i) => {
       davIk: das.ik,
       kassenart: AZE_MODUS ? 'BK' : 'EK',
       rechnung: { sammelRechnungsnummer: `P2026-10-${String(i + 1).padStart(3, '0')}`, einzelRechnungsnummer: '0',
-                  datum: RECHNUNGSDATUM, datennummer: NUMMER_AB + i + 1, rechnungsart: '1' },
+                  datum: f.rechnungsdatum || RECHNUNGSDATUM, datennummer: NUMMER_AB + i + 1, rechnungsart: '1' },
       kind: 'test',
       transfernummer: NUMMER_AB + i + 1,
       vkz: '01',
@@ -246,6 +260,6 @@ faelle.forEach((f, i) => {
 });
 writeFileSync(join(ausgabe, 'LIESMICH.txt'),
   'TA-Validator-Satz Physiotherapie ' + RECHNUNGSDATUM + ' — synthetische Daten, Testindikator 0.\n\n' +
-  faelle.map(f => `${f.name}\n  ${f.hinweis}`).join('\n') + '\n', 'utf8');
-console.log(`\n${faelle.length - fehler}/${faelle.length} Dateien → ${ausgabe}`);
+  aktiv.map(f => `${f.name}\n  ${f.hinweis}`).join('\n') + '\n', 'utf8');
+console.log(`\n${aktiv.length - fehler}/${aktiv.length} Dateien → ${ausgabe}`);
 process.exitCode = fehler ? 1 : 0;

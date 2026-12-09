@@ -21,6 +21,7 @@
 import { createHash } from 'node:crypto';
 import { segmenteTrennen, felderTrennen, pruefeDatenstrom } from './preflight.js';
 import { berlinHeute, istStichtag } from '../../lib/berlin-tag.js';
+import { blattgebuehrFuer, ersterBehandlungstagAus } from '../zuzahlung/calculator.js';
 
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const UTC_Z_TIMESTAMP_REGEX = /^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\.[0-9]+)?Z$/;
@@ -1144,7 +1145,7 @@ export function parseOriginalDtaMessage({
     throw err;
   }
 
-  // 3. Pauschale: nur für KZ '3', '4', '5' zulässig (entweder 0,00 € bei befreitem Ersttag oder Math.min(10, pflichtigBrutto - proz)); bei '0'/'1' kein Anspruch
+  // 3. Pauschale: nur für KZ '3', '4', '5' zulässig (entweder 0,00 € bei befreitem Ersttag oder Math.min(Blattgebühr, pflichtigBrutto - proz)); bei '0'/'1' kein Anspruch
   let pflichtigBrutto = 0;
   for (const s of allSessions) {
     if (s.zuzahlungProPos > 0) {
@@ -1152,7 +1153,9 @@ export function parseOriginalDtaMessage({
     }
   }
   pflichtigBrutto = Math.round(pflichtigBrutto * 100) / 100;
-  const expectedPauschPflichtig = Math.round(Math.min(10, Math.max(0, pflichtigBrutto - originalProzZuzahlung)) * 100) / 100;
+  // Deckel = Verordnungsblattgebühr am ERSTEN Behandlungstag der Original-EHE (10 € / ab 01.01.2027 15 €, #415)
+  const blattgebuehr = blattgebuehrFuer(ersterBehandlungstagAus(allSessions.map(s => s.datumLeistung)));
+  const expectedPauschPflichtig = Math.round(Math.min(blattgebuehr, Math.max(0, pflichtigBrutto - originalProzZuzahlung)) * 100) / 100;
 
   if (origZuzahlungskennzeichen === '3' || origZuzahlungskennzeichen === '4' || origZuzahlungskennzeichen === '5') {
     const pCents = Math.round(originalPauschZuzahlung * 100);

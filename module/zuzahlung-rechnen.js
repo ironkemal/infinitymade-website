@@ -42,6 +42,50 @@
 const r2 = (v) => Math.round((+v + Number.EPSILON) * 100) / 100;
 
 /**
+ * Verordnungsblattgebühr je Stichtag — Spiegel von BLATTGEBUEHR_STAFFEL /
+ * blattgebuehrFuer() in api-backend/billing/zuzahlung/calculator.js (Paritätstest).
+ * § 61 Satz 3 SGB V i. d. F. BGBl. 2026 I Nr. 228 (wissensbank W-43): 15 € ab
+ * 01.01.2027, Stichtag ERSTER Behandlungstag der Verordnung (Ops #415).
+ */
+export const BLATTGEBUEHR_STAFFEL = Object.freeze([
+  Object.freeze({ ab: '0000-01-01', betrag: 10.00 }),
+  Object.freeze({ ab: '2027-01-01', betrag: 15.00 }),
+]);
+
+const BERLIN_TAG = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Berlin', year: 'numeric', month: '2-digit', day: '2-digit' });
+
+/** Kalendertag JJJJ-MM-TT (Europe/Berlin) aus Date / Zeitstempel / ISO-Tag; sonst null. @param {unknown} x */
+export function kalendertag(x) {
+  if (x instanceof Date) return Number.isNaN(x.getTime()) ? null : BERLIN_TAG.format(x);
+  if (typeof x !== 'string') return null;
+  const s = x.trim();
+  if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+  if (/^\d{4}-\d{2}-\d{2}[T ]\d/.test(s)) {
+    const d = new Date(s);
+    return Number.isNaN(d.getTime()) ? s.slice(0, 10) : BERLIN_TAG.format(d);
+  }
+  return null;
+}
+
+/** Frühester Kalendertag einer Liste; leer → null. @param {Iterable<unknown>} daten */
+export function ersterBehandlungstagAus(daten) {
+  let erster = null;
+  for (const d of daten || []) {
+    const t = kalendertag(d);
+    if (t && (erster === null || t < erster)) erster = t;
+  }
+  return erster;
+}
+
+/** Höchstbetrag der Blattgebühr; ohne ersten Behandlungstag gilt heute (Berlin). @param {unknown} [ersterBehandlungstag] */
+export function blattgebuehrFuer(ersterBehandlungstag) {
+  const tag = kalendertag(ersterBehandlungstag) || BERLIN_TAG.format(new Date());
+  let betrag = BLATTGEBUEHR_STAFFEL[0].betrag;
+  for (const st of BLATTGEBUEHR_STAFFEL) if (st.ab <= tag) betrag = st.betrag;
+  return betrag;
+}
+
+/**
  * Welche Einheitenzahl geht in die Rechnung ein?
  *
  * Die Reihenfolge ist die Antwort auf den Abbruch-Fall und bildet den
@@ -71,7 +115,7 @@ export function wirksameEinheiten({ verordnet, erbracht = null, korrektur = null
  * Zuzahlung einer Verordnung.
  *
  * Regel (§ 32 Abs. 2 i. V. m. § 61 SGB V, HeilM-RL):
- *   10 % je Heilmitteleinheit + 10,00 € Verordnungspauschale JE VERORDNUNG.
+ *   10 % je Heilmitteleinheit + Verordnungspauschale JE VERORDNUNG (10,00 €, ab 01.01.2027 15,00 €).
  *
  * Die Pauschale hängt an der Verordnung, nicht an der Sitzung — sie wird beim
  * Abbruch also NICHT anteilig gekürzt. Weniger Sitzungen senken nur den
@@ -95,6 +139,7 @@ export function berechneZuzahlung({
   zuzahlungProEinheit = null,
   positionFrei = false,
   befreit = false,
+  ersterBehandlungstag = null,
 }) {
   const n = Math.max(0, Math.floor(Number(einheiten) || 0));
   const preis = Number(preisProEinheit) || 0;
@@ -109,7 +154,7 @@ export function berechneZuzahlung({
     frei: positionFrei,
   }));
 
-  return berechneZuzahlungAusPosten({ posten, befreit });
+  return berechneZuzahlungAusPosten({ posten, befreit, ersterBehandlungstag });
 }
 
 /**
@@ -131,9 +176,10 @@ export function berechneZuzahlung({
  *        Dreiteilung wie in `resolvePositionZuzahlung` (Position gefunden mit
  *        Betrag · gefunden und frei · gar nicht gefunden).
  * @param {boolean} [opts.befreit]
+ * @param {unknown} [opts.ersterBehandlungstag] Stichtag der Blattgebühr (10 € / ab 2027 15 €)
  * @returns {{brutto:number, prozent:number, pauschale:number, gesamt:number, befreit:boolean}}
  */
-export function berechneZuzahlungAusPosten({ posten, befreit = false }) {
+export function berechneZuzahlungAusPosten({ posten, befreit = false, ersterBehandlungstag = null }) {
   const liste = Array.isArray(posten) ? posten : [];
   const brutto = r2(liste.reduce((s, p) => s + (Number(p?.preis) || 0), 0));
 
@@ -155,12 +201,12 @@ export function berechneZuzahlungAusPosten({ posten, befreit = false }) {
     if (!p?.frei && zu > 0) pflichtigBrutto = r2(pflichtigBrutto + preis);
   }
 
-  // Die 10-€-Pauschale hängt an der Verordnung und an zuzahlungspflichtigen Kosten (§ 61 Satz 3 SGB V; Verträge § 8 Abs. 1: Zuzahlung nur
+  // Die Verordnungspauschale (10 € / ab 01.01.2027 15 €) hängt an der Verordnung und an zuzahlungspflichtigen Kosten (§ 61 Satz 3 SGB V; Verträge § 8 Abs. 1: Zuzahlung nur
   // bis zur Höhe der Kosten der erbrachten Therapie). Eine Verordnung, die NUR aus zuzahlungsfreien Positionen besteht, löst sie nicht aus
   // (gkv-302 11.11.2026). Gedeckelt auf das pflichtige Brutto minus Prozentanteil — wie das Backend. Bei gemischten Verordnungen ist das die
   // vorsichtige Variante (erhebt eher zu wenig als zu viel); eine ausdrückliche Quelle dafür fehlt. Wer das ändert, ändert BEIDE Dateien und
   // fragt vorher `gkv-302` — es ist bares Geld je Verordnung.
-  const pauschale = Math.max(0, Math.min(10.00, r2(pflichtigBrutto - prozent)));
+  const pauschale = Math.max(0, Math.min(blattgebuehrFuer(ersterBehandlungstag), r2(pflichtigBrutto - prozent)));
 
   return { brutto, prozent, pauschale, gesamt: r2(prozent + pauschale), befreit: false };
 }
@@ -229,7 +275,7 @@ export function zuzahlungFuerRezept(rx, position, opt = {}) {
         }
       }
     }
-    const betrag = berechneZuzahlungAusPosten({ posten, befreit: !!rx?.zuzahlung_befreit });
+    const betrag = berechneZuzahlungAusPosten({ posten, befreit: !!rx?.zuzahlung_befreit, ersterBehandlungstag: ersterBehandlungstagAus(sitzungen.map(x => x?.done_at)) });
     return { ...betrag, einheiten, erbracht, verordnet: Number(rx?.anzahl_einheiten) || 0 };
   }
 
@@ -239,6 +285,7 @@ export function zuzahlungFuerRezept(rx, position, opt = {}) {
     zuzahlungProEinheit: position?.zuzahlung ?? null,
     positionFrei: !!(position?.zuzahlung_frei || position?.frei),
     befreit: !!rx?.zuzahlung_befreit,
+    ersterBehandlungstag: ersterBehandlungstagAus(sitzungen.map(x => x?.done_at)),
   });
   return { ...betrag, einheiten, erbracht, verordnet: Number(rx?.anzahl_einheiten) || 0 };
 }
@@ -298,7 +345,7 @@ export function zuzahlungFuerPodoVerordnung(vord, behandlungen, findePosition) {
     }
   }
 
-  const betrag = berechneZuzahlungAusPosten({ posten, befreit: !!vord?.zuzahlung_befreit });
+  const betrag = berechneZuzahlungAusPosten({ posten, befreit: !!vord?.zuzahlung_befreit, ersterBehandlungstag: ersterBehandlungstagAus(behs.map(b => b?.behandlungsdatum)) });
   return { ...betrag, zeilen: [...proCode.values()], unbekannt: [...unbekannt] };
 }
 

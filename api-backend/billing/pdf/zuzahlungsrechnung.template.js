@@ -150,7 +150,7 @@ export function renderZuzahlungsrechnung(opts) {
 
   <div class="totals">
     <div class="row"><span class="label">10 % prozentuale Zuzahlung</span><span class="num">${fmtEur(totals.prozZuzahlung)}</span></div>
-    <div class="row"><span class="label">Verordnungspauschale (10 €)</span><span class="num">${fmtEur(totals.pauschZuzahlung)}</span></div>
+    <div class="row"><span class="label">Verordnungspauschale</span><span class="num">${fmtEur(totals.pauschZuzahlung)}</span></div>
     <div class="row sum"><span>Zu zahlen</span><span class="num">${fmtEur(totals.gesZuzahlung)}</span></div>
   </div>
 

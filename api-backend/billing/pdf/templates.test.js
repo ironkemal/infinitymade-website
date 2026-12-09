@@ -37,7 +37,8 @@ test('shows session table rows', () => {
   assert.ok(/(05|5)\.(05|5)\.2026/.test(zhr), 'session date');
   assert.ok(zhr.includes('KG Einzel'), 'leistung name');
 });
-test('includes Pauschale 10€', () => assert.ok(zhr.includes('Verordnungspauschale (10 €)')));
+// Seit #415 ohne festen Betrag im Label (10 € / ab 01.01.2027 15 €) — der Betrag steht daneben.
+test('includes Verordnungspauschale mit Betrag', () => assert.ok(zhr.includes('Verordnungspauschale') && !zhr.includes('Verordnungspauschale (10 €)')));
 // Der Patient darf auf seinem Beleg weder den Behandlungsbetrag noch den
 // Kassenanteil sehen (Beta-2, 12.08.2026). Beides liesse sich aus der
 // Bruttospalte ablesen — deshalb ist sie weg und bleibt weg.

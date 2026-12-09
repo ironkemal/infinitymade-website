@@ -1006,7 +1006,7 @@
     KMT: { code: '20106', label: 'Klassische Massagetherapie', preis: 21.63, zz: 2.16 },
     WP:  { code: '21501', label: 'Warmpackung', preis: 16.16, zz: 1.62 }
   };
-  const VO_GEBUEHR = 10; // § 32 Abs. 2 SGB V i. V. m. § 61 Satz 3: 10 € je Verordnung
+  const VO_GEBUEHR = new Date().getFullYear() >= 2027 ? 15 : 10; // § 61 Satz 3 SGB V: 10 € je Verordnung, ab 01.01.2027 15 € (BGBl. 2026 I Nr. 228)
 
   /* ── Erfundene Stammdaten ───────────────────────────────────────── */
   const THER = [

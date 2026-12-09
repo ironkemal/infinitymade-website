@@ -31,7 +31,7 @@
  * — wer, wann, alter Wert, neuer Wert, Grund. Das ist Geld und GoBD.
  */
 
-import { korrekturErlaubt } from './zuzahlung-rechnen.js?v=20260920s';
+import { korrekturErlaubt } from './zuzahlung-rechnen.js?v=20261209b415';
 
 const GRUENDE = [
   ['abbruch',                'Behandlung abgebrochen'],
