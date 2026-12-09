@@ -139,7 +139,27 @@
     "ergotherapie/positionsnummer-54108": "2026-12-09",
     "ergotherapie/positionsnummer-54109": "2026-12-09",
     "ergotherapie/positionsnummer-54112": "2026-12-09",
-    "ergotherapie/positionsnummer-54122": "2026-12-09"
+    "ergotherapie/positionsnummer-54122": "2026-12-09",
+    "logopaedie/langfristiger-heilmittelbedarf-sc": "2026-12-10",
+    "logopaedie/langfristiger-heilmittelbedarf-sf": "2026-12-10",
+    "logopaedie/langfristiger-heilmittelbedarf-sp1": "2026-12-10",
+    "logopaedie/langfristiger-heilmittelbedarf-sp2": "2026-12-10",
+    "logopaedie/langfristiger-heilmittelbedarf-sp3": "2026-12-10",
+    "logopaedie/langfristiger-heilmittelbedarf-sp4": "2026-12-10",
+    "logopaedie/langfristiger-heilmittelbedarf-sp5": "2026-12-10",
+    "logopaedie/langfristiger-heilmittelbedarf-sp6": "2026-12-10",
+    "logopaedie/langfristiger-heilmittelbedarf-st1": "2026-12-10",
+    "logopaedie/positionsnummer-33010": "2026-12-10",
+    "logopaedie/positionsnummer-33011": "2026-12-10",
+    "logopaedie/positionsnummer-33102": "2026-12-10",
+    "logopaedie/positionsnummer-33103": "2026-12-10",
+    "logopaedie/positionsnummer-33104": "2026-12-10",
+    "logopaedie/positionsnummer-33122": "2026-12-10",
+    "logopaedie/positionsnummer-33123": "2026-12-10",
+    "logopaedie/positionsnummer-33124": "2026-12-10",
+    "logopaedie/positionsnummer-33220": "2026-12-10",
+    "logopaedie/positionsnummer-33222": "2026-12-10",
+    "logopaedie/positionsnummer-33223": "2026-12-10"
   },
   "quellen_hashes": {
     "regelwerk": "116ae3082a3ed83997319acb53774ac96424d7bc4c763500bf512c88fd6e56a4",
@@ -2689,7 +2709,8 @@
       ],
       "code": "SC",
       "verwandt": [
-        "allgemein/hoechstmengen-heilmittel-diagnosegruppen"
+        "allgemein/hoechstmengen-heilmittel-diagnosegruppen",
+        "logopaedie/langfristiger-heilmittelbedarf-sc"
       ]
     },
     "logopaedie/diagnosegruppe-sf": {
@@ -2713,7 +2734,8 @@
       ],
       "code": "SF",
       "verwandt": [
-        "allgemein/hoechstmengen-heilmittel-diagnosegruppen"
+        "allgemein/hoechstmengen-heilmittel-diagnosegruppen",
+        "logopaedie/langfristiger-heilmittelbedarf-sf"
       ]
     },
     "logopaedie/diagnosegruppe-sp1": {
@@ -2737,7 +2759,8 @@
       ],
       "code": "SP1",
       "verwandt": [
-        "allgemein/hoechstmengen-heilmittel-diagnosegruppen"
+        "allgemein/hoechstmengen-heilmittel-diagnosegruppen",
+        "logopaedie/langfristiger-heilmittelbedarf-sp1"
       ]
     },
     "logopaedie/diagnosegruppe-sp2": {
@@ -2761,7 +2784,8 @@
       ],
       "code": "SP2",
       "verwandt": [
-        "allgemein/hoechstmengen-heilmittel-diagnosegruppen"
+        "allgemein/hoechstmengen-heilmittel-diagnosegruppen",
+        "logopaedie/langfristiger-heilmittelbedarf-sp2"
       ]
     },
     "logopaedie/diagnosegruppe-sp3": {
@@ -2785,7 +2809,8 @@
       ],
       "code": "SP3",
       "verwandt": [
-        "allgemein/hoechstmengen-heilmittel-diagnosegruppen"
+        "allgemein/hoechstmengen-heilmittel-diagnosegruppen",
+        "logopaedie/langfristiger-heilmittelbedarf-sp3"
       ]
     },
     "logopaedie/diagnosegruppe-sp4": {
@@ -2809,7 +2834,8 @@
       ],
       "code": "SP4",
       "verwandt": [
-        "allgemein/hoechstmengen-heilmittel-diagnosegruppen"
+        "allgemein/hoechstmengen-heilmittel-diagnosegruppen",
+        "logopaedie/langfristiger-heilmittelbedarf-sp4"
       ]
     },
     "logopaedie/diagnosegruppe-sp5": {
@@ -2833,7 +2859,8 @@
       ],
       "code": "SP5",
       "verwandt": [
-        "allgemein/hoechstmengen-heilmittel-diagnosegruppen"
+        "allgemein/hoechstmengen-heilmittel-diagnosegruppen",
+        "logopaedie/langfristiger-heilmittelbedarf-sp5"
       ]
     },
     "logopaedie/diagnosegruppe-sp6": {
@@ -2857,7 +2884,8 @@
       ],
       "code": "SP6",
       "verwandt": [
-        "allgemein/hoechstmengen-heilmittel-diagnosegruppen"
+        "allgemein/hoechstmengen-heilmittel-diagnosegruppen",
+        "logopaedie/langfristiger-heilmittelbedarf-sp6"
       ]
     },
     "logopaedie/diagnosegruppe-st1": {
@@ -2881,7 +2909,8 @@
       ],
       "code": "ST1",
       "verwandt": [
-        "allgemein/hoechstmengen-heilmittel-diagnosegruppen"
+        "allgemein/hoechstmengen-heilmittel-diagnosegruppen",
+        "logopaedie/langfristiger-heilmittelbedarf-st1"
       ]
     },
     "logopaedie/diagnosegruppe-st2": {
@@ -3005,6 +3034,429 @@
         "allgemein/hoechstmengen-heilmittel-diagnosegruppen",
         "logopaedie/diagnosegruppe-re2"
       ]
+    },
+    "logopaedie/langfristiger-heilmittelbedarf-sc": {
+      "slug": "logopaedie/langfristiger-heilmittelbedarf-sc",
+      "url": "/daten/logopaedie/langfristiger-heilmittelbedarf-sc.html",
+      "kategorie": "logo",
+      "familie": "lhb",
+      "datenfamilie": "katalog",
+      "prioritaet": 999,
+      "titel": "Langfristiger Heilmittelbedarf SC (Logopädie): ICD-10-Liste",
+      "h1": "Langfristiger Heilmittelbedarf & BVB – Diagnosegruppe SC",
+      "abgleich_am": null,
+      "quellen": [
+        {
+          "herausgeber": "Kassenärztliche Bundesvereinigung (KBV)",
+          "titel": "Diagnoseliste langfristiger Heilmittelbedarf und besonderer Verordnungsbedarf",
+          "stand": "2026-01-01",
+          "gueltig_ab": "2026-01-01",
+          "link": "https://www.kbv.de/documents/praxis/verordnungen/heilmittel/heilmittel-diagnoseliste.pdf"
+        }
+      ],
+      "code": "SC",
+      "verwandt": [
+        "allgemein/hoechstmengen-heilmittel-diagnosegruppen",
+        "logopaedie/diagnosegruppe-sc"
+      ]
+    },
+    "logopaedie/langfristiger-heilmittelbedarf-sf": {
+      "slug": "logopaedie/langfristiger-heilmittelbedarf-sf",
+      "url": "/daten/logopaedie/langfristiger-heilmittelbedarf-sf.html",
+      "kategorie": "logo",
+      "familie": "lhb",
+      "datenfamilie": "katalog",
+      "prioritaet": 999,
+      "titel": "Langfristiger Heilmittelbedarf SF (Logopädie): ICD-10-Liste",
+      "h1": "Langfristiger Heilmittelbedarf & BVB – Diagnosegruppe SF",
+      "abgleich_am": null,
+      "quellen": [
+        {
+          "herausgeber": "Kassenärztliche Bundesvereinigung (KBV)",
+          "titel": "Diagnoseliste langfristiger Heilmittelbedarf und besonderer Verordnungsbedarf",
+          "stand": "2026-01-01",
+          "gueltig_ab": "2026-01-01",
+          "link": "https://www.kbv.de/documents/praxis/verordnungen/heilmittel/heilmittel-diagnoseliste.pdf"
+        }
+      ],
+      "code": "SF",
+      "verwandt": [
+        "allgemein/hoechstmengen-heilmittel-diagnosegruppen",
+        "logopaedie/diagnosegruppe-sf"
+      ]
+    },
+    "logopaedie/langfristiger-heilmittelbedarf-sp1": {
+      "slug": "logopaedie/langfristiger-heilmittelbedarf-sp1",
+      "url": "/daten/logopaedie/langfristiger-heilmittelbedarf-sp1.html",
+      "kategorie": "logo",
+      "familie": "lhb",
+      "datenfamilie": "katalog",
+      "prioritaet": 999,
+      "titel": "Langfristiger Heilmittelbedarf SP1 (Logopädie): ICD-10-Liste",
+      "h1": "Langfristiger Heilmittelbedarf & BVB – Diagnosegruppe SP1",
+      "abgleich_am": null,
+      "quellen": [
+        {
+          "herausgeber": "Kassenärztliche Bundesvereinigung (KBV)",
+          "titel": "Diagnoseliste langfristiger Heilmittelbedarf und besonderer Verordnungsbedarf",
+          "stand": "2026-01-01",
+          "gueltig_ab": "2026-01-01",
+          "link": "https://www.kbv.de/documents/praxis/verordnungen/heilmittel/heilmittel-diagnoseliste.pdf"
+        }
+      ],
+      "code": "SP1",
+      "verwandt": [
+        "allgemein/hoechstmengen-heilmittel-diagnosegruppen",
+        "logopaedie/diagnosegruppe-sp1"
+      ]
+    },
+    "logopaedie/langfristiger-heilmittelbedarf-sp2": {
+      "slug": "logopaedie/langfristiger-heilmittelbedarf-sp2",
+      "url": "/daten/logopaedie/langfristiger-heilmittelbedarf-sp2.html",
+      "kategorie": "logo",
+      "familie": "lhb",
+      "datenfamilie": "katalog",
+      "prioritaet": 999,
+      "titel": "Langfristiger Heilmittelbedarf SP2 (Logopädie): ICD-10-Liste",
+      "h1": "Langfristiger Heilmittelbedarf & BVB – Diagnosegruppe SP2",
+      "abgleich_am": null,
+      "quellen": [
+        {
+          "herausgeber": "Kassenärztliche Bundesvereinigung (KBV)",
+          "titel": "Diagnoseliste langfristiger Heilmittelbedarf und besonderer Verordnungsbedarf",
+          "stand": "2026-01-01",
+          "gueltig_ab": "2026-01-01",
+          "link": "https://www.kbv.de/documents/praxis/verordnungen/heilmittel/heilmittel-diagnoseliste.pdf"
+        }
+      ],
+      "code": "SP2",
+      "verwandt": [
+        "allgemein/hoechstmengen-heilmittel-diagnosegruppen",
+        "logopaedie/diagnosegruppe-sp2"
+      ]
+    },
+    "logopaedie/langfristiger-heilmittelbedarf-sp3": {
+      "slug": "logopaedie/langfristiger-heilmittelbedarf-sp3",
+      "url": "/daten/logopaedie/langfristiger-heilmittelbedarf-sp3.html",
+      "kategorie": "logo",
+      "familie": "lhb",
+      "datenfamilie": "katalog",
+      "prioritaet": 999,
+      "titel": "Langfristiger Heilmittelbedarf SP3 (Logopädie): ICD-10-Liste",
+      "h1": "Langfristiger Heilmittelbedarf & BVB – Diagnosegruppe SP3",
+      "abgleich_am": null,
+      "quellen": [
+        {
+          "herausgeber": "Kassenärztliche Bundesvereinigung (KBV)",
+          "titel": "Diagnoseliste langfristiger Heilmittelbedarf und besonderer Verordnungsbedarf",
+          "stand": "2026-01-01",
+          "gueltig_ab": "2026-01-01",
+          "link": "https://www.kbv.de/documents/praxis/verordnungen/heilmittel/heilmittel-diagnoseliste.pdf"
+        }
+      ],
+      "code": "SP3",
+      "verwandt": [
+        "allgemein/hoechstmengen-heilmittel-diagnosegruppen",
+        "logopaedie/diagnosegruppe-sp3"
+      ]
+    },
+    "logopaedie/langfristiger-heilmittelbedarf-sp4": {
+      "slug": "logopaedie/langfristiger-heilmittelbedarf-sp4",
+      "url": "/daten/logopaedie/langfristiger-heilmittelbedarf-sp4.html",
+      "kategorie": "logo",
+      "familie": "lhb",
+      "datenfamilie": "katalog",
+      "prioritaet": 999,
+      "titel": "Langfristiger Heilmittelbedarf SP4 (Logopädie): ICD-10-Liste",
+      "h1": "Langfristiger Heilmittelbedarf & BVB – Diagnosegruppe SP4",
+      "abgleich_am": null,
+      "quellen": [
+        {
+          "herausgeber": "Kassenärztliche Bundesvereinigung (KBV)",
+          "titel": "Diagnoseliste langfristiger Heilmittelbedarf und besonderer Verordnungsbedarf",
+          "stand": "2026-01-01",
+          "gueltig_ab": "2026-01-01",
+          "link": "https://www.kbv.de/documents/praxis/verordnungen/heilmittel/heilmittel-diagnoseliste.pdf"
+        }
+      ],
+      "code": "SP4",
+      "verwandt": [
+        "allgemein/hoechstmengen-heilmittel-diagnosegruppen",
+        "logopaedie/diagnosegruppe-sp4"
+      ]
+    },
+    "logopaedie/langfristiger-heilmittelbedarf-sp5": {
+      "slug": "logopaedie/langfristiger-heilmittelbedarf-sp5",
+      "url": "/daten/logopaedie/langfristiger-heilmittelbedarf-sp5.html",
+      "kategorie": "logo",
+      "familie": "lhb",
+      "datenfamilie": "katalog",
+      "prioritaet": 999,
+      "titel": "Langfristiger Heilmittelbedarf SP5 (Logopädie): ICD-10-Liste",
+      "h1": "Langfristiger Heilmittelbedarf & BVB – Diagnosegruppe SP5",
+      "abgleich_am": null,
+      "quellen": [
+        {
+          "herausgeber": "Kassenärztliche Bundesvereinigung (KBV)",
+          "titel": "Diagnoseliste langfristiger Heilmittelbedarf und besonderer Verordnungsbedarf",
+          "stand": "2026-01-01",
+          "gueltig_ab": "2026-01-01",
+          "link": "https://www.kbv.de/documents/praxis/verordnungen/heilmittel/heilmittel-diagnoseliste.pdf"
+        }
+      ],
+      "code": "SP5",
+      "verwandt": [
+        "allgemein/hoechstmengen-heilmittel-diagnosegruppen",
+        "logopaedie/diagnosegruppe-sp5"
+      ]
+    },
+    "logopaedie/langfristiger-heilmittelbedarf-sp6": {
+      "slug": "logopaedie/langfristiger-heilmittelbedarf-sp6",
+      "url": "/daten/logopaedie/langfristiger-heilmittelbedarf-sp6.html",
+      "kategorie": "logo",
+      "familie": "lhb",
+      "datenfamilie": "katalog",
+      "prioritaet": 999,
+      "titel": "Langfristiger Heilmittelbedarf SP6 (Logopädie): ICD-10-Liste",
+      "h1": "Langfristiger Heilmittelbedarf & BVB – Diagnosegruppe SP6",
+      "abgleich_am": null,
+      "quellen": [
+        {
+          "herausgeber": "Kassenärztliche Bundesvereinigung (KBV)",
+          "titel": "Diagnoseliste langfristiger Heilmittelbedarf und besonderer Verordnungsbedarf",
+          "stand": "2026-01-01",
+          "gueltig_ab": "2026-01-01",
+          "link": "https://www.kbv.de/documents/praxis/verordnungen/heilmittel/heilmittel-diagnoseliste.pdf"
+        }
+      ],
+      "code": "SP6",
+      "verwandt": [
+        "allgemein/hoechstmengen-heilmittel-diagnosegruppen",
+        "logopaedie/diagnosegruppe-sp6"
+      ]
+    },
+    "logopaedie/langfristiger-heilmittelbedarf-st1": {
+      "slug": "logopaedie/langfristiger-heilmittelbedarf-st1",
+      "url": "/daten/logopaedie/langfristiger-heilmittelbedarf-st1.html",
+      "kategorie": "logo",
+      "familie": "lhb",
+      "datenfamilie": "katalog",
+      "prioritaet": 999,
+      "titel": "Langfristiger Heilmittelbedarf ST1 (Logopädie): ICD-10-Liste",
+      "h1": "Langfristiger Heilmittelbedarf & BVB – Diagnosegruppe ST1",
+      "abgleich_am": null,
+      "quellen": [
+        {
+          "herausgeber": "Kassenärztliche Bundesvereinigung (KBV)",
+          "titel": "Diagnoseliste langfristiger Heilmittelbedarf und besonderer Verordnungsbedarf",
+          "stand": "2026-01-01",
+          "gueltig_ab": "2026-01-01",
+          "link": "https://www.kbv.de/documents/praxis/verordnungen/heilmittel/heilmittel-diagnoseliste.pdf"
+        }
+      ],
+      "code": "ST1",
+      "verwandt": [
+        "allgemein/hoechstmengen-heilmittel-diagnosegruppen",
+        "logopaedie/diagnosegruppe-st1"
+      ]
+    },
+    "logopaedie/positionsnummer-33010": {
+      "slug": "logopaedie/positionsnummer-33010",
+      "url": "/daten/logopaedie/positionsnummer-33010.html",
+      "kategorie": "logo",
+      "familie": "hpnr",
+      "datenfamilie": "hpnr_logo",
+      "prioritaet": 999,
+      "titel": "Positionsnummer 33010 (Logopädie): Erstdiagnostik (60 Min)",
+      "h1": "Positionsnummer 33010 – Erstdiagnostik (60 Min)",
+      "abgleich_am": null,
+      "quellen": [
+        {
+          "volltext": "Vertrag nach § 125 Abs. 1 SGB V über die Versorgung mit Leistungen der Stimm-, Sprech-, Sprach- und Schlucktherapie, Anlage 2: Vergütungsvereinbarung i. d. F. vom 12.02.2026, Abschnitt 6 (Vergütungsliste ab dem 01.07.2026)",
+          "link": null
+        }
+      ],
+      "diagnosegruppen": []
+    },
+    "logopaedie/positionsnummer-33011": {
+      "slug": "logopaedie/positionsnummer-33011",
+      "url": "/daten/logopaedie/positionsnummer-33011.html",
+      "kategorie": "logo",
+      "familie": "hpnr",
+      "datenfamilie": "hpnr_logo",
+      "prioritaet": 999,
+      "titel": "Positionsnummer 33011 (Logopädie): Bedarfsdiagnostik (30 Min)",
+      "h1": "Positionsnummer 33011 – Bedarfsdiagnostik (30 Min)",
+      "abgleich_am": null,
+      "quellen": [
+        {
+          "volltext": "Vertrag nach § 125 Abs. 1 SGB V über die Versorgung mit Leistungen der Stimm-, Sprech-, Sprach- und Schlucktherapie, Anlage 2: Vergütungsvereinbarung i. d. F. vom 12.02.2026, Abschnitt 6 (Vergütungsliste ab dem 01.07.2026)",
+          "link": null
+        }
+      ],
+      "diagnosegruppen": []
+    },
+    "logopaedie/positionsnummer-33102": {
+      "slug": "logopaedie/positionsnummer-33102",
+      "url": "/daten/logopaedie/positionsnummer-33102.html",
+      "kategorie": "logo",
+      "familie": "hpnr",
+      "datenfamilie": "hpnr_logo",
+      "prioritaet": 999,
+      "titel": "Positionsnummer 33102 (Logopädie): Einzeltherapie 30 Min",
+      "h1": "Positionsnummer 33102 – Einzeltherapie 30 Min",
+      "abgleich_am": null,
+      "quellen": [
+        {
+          "volltext": "Vertrag nach § 125 Abs. 1 SGB V über die Versorgung mit Leistungen der Stimm-, Sprech-, Sprach- und Schlucktherapie, Anlage 2: Vergütungsvereinbarung i. d. F. vom 12.02.2026, Abschnitt 6 (Vergütungsliste ab dem 01.07.2026)",
+          "link": null
+        }
+      ],
+      "diagnosegruppen": []
+    },
+    "logopaedie/positionsnummer-33103": {
+      "slug": "logopaedie/positionsnummer-33103",
+      "url": "/daten/logopaedie/positionsnummer-33103.html",
+      "kategorie": "logo",
+      "familie": "hpnr",
+      "datenfamilie": "hpnr_logo",
+      "prioritaet": 999,
+      "titel": "Positionsnummer 33103 (Logopädie): Einzeltherapie 45 Min",
+      "h1": "Positionsnummer 33103 – Einzeltherapie 45 Min",
+      "abgleich_am": null,
+      "quellen": [
+        {
+          "volltext": "Vertrag nach § 125 Abs. 1 SGB V über die Versorgung mit Leistungen der Stimm-, Sprech-, Sprach- und Schlucktherapie, Anlage 2: Vergütungsvereinbarung i. d. F. vom 12.02.2026, Abschnitt 6 (Vergütungsliste ab dem 01.07.2026)",
+          "link": null
+        }
+      ],
+      "diagnosegruppen": []
+    },
+    "logopaedie/positionsnummer-33104": {
+      "slug": "logopaedie/positionsnummer-33104",
+      "url": "/daten/logopaedie/positionsnummer-33104.html",
+      "kategorie": "logo",
+      "familie": "hpnr",
+      "datenfamilie": "hpnr_logo",
+      "prioritaet": 999,
+      "titel": "Positionsnummer 33104 (Logopädie): Einzeltherapie 60 Min",
+      "h1": "Positionsnummer 33104 – Einzeltherapie 60 Min",
+      "abgleich_am": null,
+      "quellen": [
+        {
+          "volltext": "Vertrag nach § 125 Abs. 1 SGB V über die Versorgung mit Leistungen der Stimm-, Sprech-, Sprach- und Schlucktherapie, Anlage 2: Vergütungsvereinbarung i. d. F. vom 12.02.2026, Abschnitt 6 (Vergütungsliste ab dem 01.07.2026)",
+          "link": null
+        }
+      ],
+      "diagnosegruppen": []
+    },
+    "logopaedie/positionsnummer-33122": {
+      "slug": "logopaedie/positionsnummer-33122",
+      "url": "/daten/logopaedie/positionsnummer-33122.html",
+      "kategorie": "logo",
+      "familie": "hpnr",
+      "datenfamilie": "hpnr_logo",
+      "prioritaet": 999,
+      "titel": "Positionsnummer 33122 (Logopädie): Einzeltherapie 30 Min (telemedizinisch)",
+      "h1": "Positionsnummer 33122 – Einzeltherapie 30 Min (telemedizinisch)",
+      "abgleich_am": null,
+      "quellen": [
+        {
+          "volltext": "Vertrag nach § 125 Abs. 1 SGB V über die Versorgung mit Leistungen der Stimm-, Sprech-, Sprach- und Schlucktherapie, Anlage 2: Vergütungsvereinbarung i. d. F. vom 12.02.2026, Abschnitt 6 (Vergütungsliste ab dem 01.07.2026)",
+          "link": null
+        }
+      ],
+      "diagnosegruppen": []
+    },
+    "logopaedie/positionsnummer-33123": {
+      "slug": "logopaedie/positionsnummer-33123",
+      "url": "/daten/logopaedie/positionsnummer-33123.html",
+      "kategorie": "logo",
+      "familie": "hpnr",
+      "datenfamilie": "hpnr_logo",
+      "prioritaet": 999,
+      "titel": "Positionsnummer 33123 (Logopädie): Einzeltherapie 45 Min (telemedizinisch)",
+      "h1": "Positionsnummer 33123 – Einzeltherapie 45 Min (telemedizinisch)",
+      "abgleich_am": null,
+      "quellen": [
+        {
+          "volltext": "Vertrag nach § 125 Abs. 1 SGB V über die Versorgung mit Leistungen der Stimm-, Sprech-, Sprach- und Schlucktherapie, Anlage 2: Vergütungsvereinbarung i. d. F. vom 12.02.2026, Abschnitt 6 (Vergütungsliste ab dem 01.07.2026)",
+          "link": null
+        }
+      ],
+      "diagnosegruppen": []
+    },
+    "logopaedie/positionsnummer-33124": {
+      "slug": "logopaedie/positionsnummer-33124",
+      "url": "/daten/logopaedie/positionsnummer-33124.html",
+      "kategorie": "logo",
+      "familie": "hpnr",
+      "datenfamilie": "hpnr_logo",
+      "prioritaet": 999,
+      "titel": "Positionsnummer 33124 (Logopädie): Einzeltherapie 60 Min (telemedizinisch)",
+      "h1": "Positionsnummer 33124 – Einzeltherapie 60 Min (telemedizinisch)",
+      "abgleich_am": null,
+      "quellen": [
+        {
+          "volltext": "Vertrag nach § 125 Abs. 1 SGB V über die Versorgung mit Leistungen der Stimm-, Sprech-, Sprach- und Schlucktherapie, Anlage 2: Vergütungsvereinbarung i. d. F. vom 12.02.2026, Abschnitt 6 (Vergütungsliste ab dem 01.07.2026)",
+          "link": null
+        }
+      ],
+      "diagnosegruppen": []
+    },
+    "logopaedie/positionsnummer-33220": {
+      "slug": "logopaedie/positionsnummer-33220",
+      "url": "/daten/logopaedie/positionsnummer-33220.html",
+      "kategorie": "logo",
+      "familie": "hpnr",
+      "datenfamilie": "hpnr_logo",
+      "prioritaet": 999,
+      "titel": "Positionsnummer 33220 (Logopädie): Gruppentherapie (2 Patienten) 45 Min",
+      "h1": "Positionsnummer 33220 – Gruppentherapie (2 Patienten) 45 Min",
+      "abgleich_am": null,
+      "quellen": [
+        {
+          "volltext": "Vertrag nach § 125 Abs. 1 SGB V über die Versorgung mit Leistungen der Stimm-, Sprech-, Sprach- und Schlucktherapie, Anlage 2: Vergütungsvereinbarung i. d. F. vom 12.02.2026, Abschnitt 6 (Vergütungsliste ab dem 01.07.2026)",
+          "link": null
+        }
+      ],
+      "diagnosegruppen": []
+    },
+    "logopaedie/positionsnummer-33222": {
+      "slug": "logopaedie/positionsnummer-33222",
+      "url": "/daten/logopaedie/positionsnummer-33222.html",
+      "kategorie": "logo",
+      "familie": "hpnr",
+      "datenfamilie": "hpnr_logo",
+      "prioritaet": 999,
+      "titel": "Positionsnummer 33222 (Logopädie): Gruppentherapie (3-5 Patienten) 45 Min",
+      "h1": "Positionsnummer 33222 – Gruppentherapie (3-5 Patienten) 45 Min",
+      "abgleich_am": null,
+      "quellen": [
+        {
+          "volltext": "Vertrag nach § 125 Abs. 1 SGB V über die Versorgung mit Leistungen der Stimm-, Sprech-, Sprach- und Schlucktherapie, Anlage 2: Vergütungsvereinbarung i. d. F. vom 12.02.2026, Abschnitt 6 (Vergütungsliste ab dem 01.07.2026)",
+          "link": null
+        }
+      ],
+      "diagnosegruppen": []
+    },
+    "logopaedie/positionsnummer-33223": {
+      "slug": "logopaedie/positionsnummer-33223",
+      "url": "/daten/logopaedie/positionsnummer-33223.html",
+      "kategorie": "logo",
+      "familie": "hpnr",
+      "datenfamilie": "hpnr_logo",
+      "prioritaet": 999,
+      "titel": "Positionsnummer 33223 (Logopädie): Gruppentherapie (2 Patienten) 90 Min",
+      "h1": "Positionsnummer 33223 – Gruppentherapie (2 Patienten) 90 Min",
+      "abgleich_am": null,
+      "quellen": [
+        {
+          "volltext": "Vertrag nach § 125 Abs. 1 SGB V über die Versorgung mit Leistungen der Stimm-, Sprech-, Sprach- und Schlucktherapie, Anlage 2: Vergütungsvereinbarung i. d. F. vom 12.02.2026, Abschnitt 6 (Vergütungsliste ab dem 01.07.2026)",
+          "link": null
+        }
+      ],
+      "diagnosegruppen": []
     },
     "allgemein/hoechstmengen-heilmittel-diagnosegruppen": {
       "slug": "allgemein/hoechstmengen-heilmittel-diagnosegruppen",
