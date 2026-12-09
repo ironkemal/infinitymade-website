@@ -32,5 +32,16 @@ Eigene Route (Abrechnungsroute), **nicht** im DSGVO-Sammelexport. Gründe: Der S
 - Sicherung (Art. 32, § 203 StGB, abgeleitet): nur Inhaber:in, Mandant aus Sitzung, Pfadpräfix, `logAccess`, Ratenlimit, `Cache-Control: no-store`, keine dauerhaften Links, kein Mailversand, Zwischendateien sofort löschen; ZIP-Verschlüsselung nicht nötig (TLS). **`.enc.p7m` nicht ins ZIP** (nicht entschlüsselbar, nach Quittung gelöscht).
 - Bedingungen: Banner weist auf den Download innerhalb der 30 Tage hin; spätere Herausgabe nur über Support; `AVV.md:203` („EDIFACT-Rohdateien 90 Tage nach DMRZ-Bestätigung") widerspricht S-31 und ist zu bereinigen.
 
+## Ergebnis gkv-302 09.12.2026 (Anlage 1 TP5 V21 §7.2–7.4, Korrekturverfahren Nr. 4)
+- **Pflicht:** `.dta` unsigniert (`abrechnung.storage_path`) + Zeilen `abrechnung_zeile` (daraus entstehen die URI-Ursprungswerte für VKZ 02/03/04/10).
+- **Kann:** `.p7m` signiert (Nachweis des Gesendeten), Auftragsdatei (`.AUF`, **nur zusammen mit** der `.dta`), `abrechnung_artefakt_version`-Versionen, `zaa_fehler` als CSV. `begleitzettel_path`: im Auftrag bisher nicht erfasst, prüfen.
+- **Nicht:** `.enc.p7m`.
+- Rohe ZAA-Dateien liegen nicht im Bucket (nur `zaa_fehler`, Hash in `zaa_import`).
+- **Dateinamen:** `ESOL0nnn` wiederholt sich (Transfernummer bis 999 je Empfänger-IK) → je Abrechnung ein Unterordner, darin `ab.dateiname` mit `.AUF` daneben.
+- Nicht geprüft: 9-Monats-Frist § 18 Abs. 5 und Pflicht zur Aufbewahrung beider Fassungen in den Quellen.
+
+## Design-Entscheidung (Claude, 09.12.2026): keine neue ZIP-Bibliothek
+Ein kleiner Streaming-ZIP-Schreiber ohne Kompression („stored", ZIP32; CRC32 über `node:zlib` `crc32`) statt Abhängigkeit: keine Lizenz-/Box-Paketfrage, kein Supply-Chain-Risiko, DTA-Dateien sind klein. Grenzen: ≤ 4 GiB und ≤ 65 535 Einträge, darüber Abbruch mit klarer Meldung. Node-Version im Image vor dem Bau prüfen.
+
 ## Offen
-Melih: Ops-Eintrag nicht gewünscht. Noch zu klären: `gkv-302` (welche Artefakte), `guvenlik` (Route-Design), `onprem` (ZIP-Bibliothek).
+Melih: Ops-Eintrag nicht gewünscht. Noch zu klären: `guvenlik` (Route-Design), `onprem` (Box-Verhalten). Danach Bau + Test + Live-Probe.
