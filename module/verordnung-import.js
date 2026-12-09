@@ -502,6 +502,9 @@ export function zeileZuVerordnung(werte, zu, k = {}) {
       if (ersterTag && ausstellungsdatum && ersterTag < ausstellungsdatum) fehler.push('Erster Behandlungstag vor dem Ausstellungsdatum');
       if (!ersterTag) hinweise.push('Ohne „Erster Behandlungstag" — die Beginnfrist prüft Praxura beim Nachtragen der Tage');
       hinweise.push(`Teilweise erbracht (${erbracht}) — Tage danach je Tag mit „Aus Altsystem übernommen" nachtragen`);
+      // Ops #418: ohne nachgetragene Altsystem-Tage kennt Praxura den ersten Behandlungstag nicht —
+      // ab 01.01.2027 hängt daran die Höhe der Verordnungspauschale (10 € / 15 €, § 61 S. 3 SGB V).
+      if (!ersterTag || ersterTag < '2027-01-01') hinweise.push('Verordnungspauschale: Begann die Behandlung 2026, gelten 10 € statt 15 € — dafür müssen die Altsystem-Tage nachgetragen sein');
     }
   }
 

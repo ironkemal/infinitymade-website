@@ -77,6 +77,26 @@ export function ersterBehandlungstagAus(daten) {
   return erster;
 }
 
+/**
+ * Ops #418 (gkv-302 09.12.2026): Übernommene Podologie-Verordnung (Altsystem-Import)
+ * ohne nachgetragene Altsystem-Tage, deren erster Praxura-Tag ab 01.01.2027 liegt —
+ * der echte erste Behandlungstag lag dann evtl. noch 2026 (10 € statt 15 €). Praxura
+ * kennt ihn erst, wenn die Tage mit „Aus Altsystem übernommen" nachgetragen sind.
+ * Erkennungszeichen wie istAltsystemVerordnung() in podologie-abrechnung.js
+ * (Hinweis des Imports) oder ein Altsystem-Zuzahlungsvermerk (Migration 0086).
+ * @param {object} vord @param {Array<{behandlungsdatum?:string, herkunft?:string}>} behs
+ * @param {string|null} ersterTag @param {number} pauschale
+ * @returns {string|null}
+ */
+export function altsystemBlattgebuehrHinweis(vord, behs, ersterTag, pauschale) {
+  const uebernommen = /Aus Altsystem übernommen/.test(String(vord?.hinweise || '')) || vord?.zuzahlung_altsystem_eur != null;
+  if (!uebernommen || !(pauschale > 0) || !ersterTag || ersterTag < '2027-01-01') return null;
+  if ((behs || []).some(b => b?.herkunft === 'altsystem')) return null;
+  const ausst = kalendertag(vord?.ausstellungsdatum);
+  if (ausst && ausst >= '2027-01-01') return null;
+  return 'Aus dem Altsystem übernommen: Begann die Behandlung noch 2026, beträgt die Verordnungspauschale 10 € statt 15 €. Bitte die Tage aus dem Altsystem nachtragen („Aus Altsystem übernommen“), dann rechnet Praxura richtig.';
+}
+
 /** Höchstbetrag der Blattgebühr; ohne ersten Behandlungstag gilt heute (Berlin). @param {unknown} [ersterBehandlungstag] */
 export function blattgebuehrFuer(ersterBehandlungstag) {
   const tag = kalendertag(ersterBehandlungstag) || BERLIN_TAG.format(new Date());
@@ -345,8 +365,10 @@ export function zuzahlungFuerPodoVerordnung(vord, behandlungen, findePosition) {
     }
   }
 
-  const betrag = berechneZuzahlungAusPosten({ posten, befreit: !!vord?.zuzahlung_befreit, ersterBehandlungstag: ersterBehandlungstagAus(behs.map(b => b?.behandlungsdatum)) });
-  return { ...betrag, zeilen: [...proCode.values()], unbekannt: [...unbekannt] };
+  const ersterTag = ersterBehandlungstagAus(behs.map(b => b?.behandlungsdatum));
+  const betrag = berechneZuzahlungAusPosten({ posten, befreit: !!vord?.zuzahlung_befreit, ersterBehandlungstag: ersterTag });
+  const hinweisBlattgebuehr = altsystemBlattgebuehrHinweis(vord, behs, ersterTag, betrag.pauschale);
+  return { ...betrag, zeilen: [...proCode.values()], unbekannt: [...unbekannt], hinweisBlattgebuehr };
 }
 
 /**

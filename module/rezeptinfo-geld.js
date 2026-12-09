@@ -23,7 +23,7 @@
  *
  * | Patient | Betrag | Preisquelle | Knopf tut |
  * |---|---|---|---|
- * | **GKV**    | 10 % je Einheit + 10 € Pauschale (§ 61 SGB V) | GKV-Katalog | kassieren + quittieren |
+ * | **GKV**    | 10 % je Einheit + Pauschale 10 € / ab 2027 15 € (§ 61 SGB V) | GKV-Katalog | kassieren + quittieren |
  * | **Privat** | die volle Leistung | **eigene** Leistungen der Praxis | Rechnungsentwurf öffnen |
  *
  * Die Preisquelle ist kein Detail. Privat wird frei kalkuliert und liegt in der
@@ -62,7 +62,7 @@
  * Betrag, den die gedruckte Quittung ausweist.
  */
 
-import { berechneZuzahlung, wirksameEinheiten, zuzahlungFuerPodoVerordnung, zuzahlungFuerRezept } from './zuzahlung-rechnen.js?v=20261209b415';
+import { berechneZuzahlung, wirksameEinheiten, zuzahlungFuerPodoVerordnung, zuzahlungFuerRezept } from './zuzahlung-rechnen.js?v=20261209a418';
 import { verordnungStatusInfo } from './abrechnungsstatus.js?v=20261117f2';
 import { statusAusTopf } from './verordnung-topf.js?v=20260930c';
 import { preisAusService, offeneBehandlungen, zeilenAusBehandlungen } from './rechnung-bruecke.js?v=20261207rechnungscent1';
@@ -251,7 +251,7 @@ export function ermittleGeldstand({ rx, erbracht = 0, zahler = 'unbekannt', posi
  */
 export async function ladePodoZuzahlung({ sb, ownerId, rx, ladePodoPositionen }) {
   const { data: behs, error } = await sb.from('podologie_behandlungen')
-    .select('behandlungsdatum,hpnr_codes,storniert_am')
+    .select('behandlungsdatum,hpnr_codes,storniert_am,herkunft')
     .eq('owner_id', ownerId).eq('verordnung_id', rx.id).is('storniert_am', null);
   if (error || !behs?.length) return null;
   const tag = (d) => String(d || '').slice(0, 10);
@@ -408,7 +408,8 @@ export function rendereGeldzeile(el, { rx, stand, lead, aufEuro }) {
     + 'font-size:16px;font-weight:700;font-family:inherit;'
     + 'cursor:' + (aktiv ? 'pointer' : 'not-allowed') + ';">€</button>'
     + '</div>'
-    + (stand?.ladefehler ? '<div role="status" style="font-size:14px;color:var(--text-muted);margin-top:6px;">' + escapeHtml(stand.ladefehler.message) + '</div>' : '');
+    + (stand?.ladefehler ? '<div role="status" style="font-size:14px;color:var(--text-muted);margin-top:6px;">' + escapeHtml(stand.ladefehler.message) + '</div>' : '')
+    + (stand?.hinweisBlattgebuehr ? '<div role="status" style="font-size:13px;color:var(--warning-text);margin-top:6px;">' + escapeHtml(stand.hinweisBlattgebuehr) + '</div>' : '');
 
   const knopf = el.querySelector('#bkRxEuroBtn');
   if (knopf) {

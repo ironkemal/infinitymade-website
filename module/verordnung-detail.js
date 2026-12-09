@@ -78,7 +78,7 @@ import { pruefeVerordnung, zaehleBefunde, voAusGespeicherterVerordnung } from '.
 import { regelsatzLaden } from './verordnung-regelsatz-cache.js?v=20261124dg1';
 import { PHYSIO_ABGESCHLOSSEN, PODO_AKTIV } from './verordnung-uebersicht.js?v=20261209i1';
 import { podoPositionsFinder } from './podologie-positionen.js?v=20261101u';
-import { zuzahlungFuerPodoVerordnung } from './zuzahlung-rechnen.js?v=20261209b415';
+import { zuzahlungFuerPodoVerordnung } from './zuzahlung-rechnen.js?v=20261209a418';
 import { einheitenAenderungErlaubt, pruefeNeueMenge, speichereEinheiten, physioKorrekturErlaubt, oeffnePhysioEinheitenDialog } from './verordnung-einheiten.js?v=20261209b415';
 import { ladePodoTermine, terminZaehler, istVergeben, bindeTermin, loeseTermin } from './verordnung-termine.js?v=20261102a';
 import { pruefeTerminVoDatum } from './termin-vo-datum.js?v=20261102a';
@@ -130,7 +130,7 @@ const SELECT_PODO = `
                   versichertennummer, versichertenstatus, krankenkasse,
                   patientennummer ),
   aerzte!arzt_id ( arzt_name, lanr, bsnr, fachrichtung ),
-  podologie_behandlungen ( id, behandlungsdatum, hpnr_codes, lokalisation,
+  podologie_behandlungen ( id, behandlungsdatum, hpnr_codes, herkunft, lokalisation,
                            betrag_gkv, invoice_id, notizen, storniert_am )
 `;
 
@@ -301,6 +301,9 @@ function _summeHtml(summe, esc, ohneZuzahlung = false) {
     ${ohneZuzahlung ? '' : summe.befreit
       ? zeile('Zuzahlung', 'befreit')
       : zeile(`Zuzahlung (${_euro(summe.prozent)} + ${_euro(summe.pauschale)} Pauschale)`, _euro(summe.gesamt))}
+    ${summe.hinweisBlattgebuehr
+      ? `<div role="status" style="font-size:11px;color:var(--warning-text);margin-top:4px;">${esc(summe.hinweisBlattgebuehr)}</div>`
+      : ''}
     ${summe.unbekannt?.length
       ? `<div style="font-size:11px;color:var(--warning,#f59e0b);margin-top:4px;">Ohne Preis im Katalog: ${esc(summe.unbekannt.join(', '))} — die Summe ist unvollständig.</div>`
       : ''}
