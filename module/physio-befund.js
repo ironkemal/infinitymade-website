@@ -225,6 +225,7 @@ async function zeigeUebersicht(host, deps, { ownerId, leadId }) {
         .eq('owner_id', ownerId)
         .eq('lead_id', leadId)
         .in('befund_id', befundIds)
+        .is('storniert_am', null)   // stornierte Messungen zählen nicht (0166)
         .eq('typ', 'VAS');
       if (messRows) {
         for (const r of messRows) {
@@ -397,6 +398,7 @@ async function zeigeLesemodus(host, deps, { ownerId, leadId, befund, juengsterId
       .eq('owner_id', ownerId)
       .eq('lead_id', leadId)
       .eq('befund_id', befund.id)
+      .is('storniert_am', null)   // stornierte Messungen ausblenden (0166)
       .order('gemessen_am', { ascending: true });
     messungen = mRows || [];
   } catch (_) {}
@@ -627,7 +629,8 @@ async function starteFormular(host, deps, { ownerId, leadId, befundart, vorBefun
         .select('*')
         .eq('owner_id', ownerId)
         .eq('lead_id', leadId)
-        .eq('befund_id', vorBefund.id);
+        .eq('befund_id', vorBefund.id)
+        .is('storniert_am', null);   // stornierte Messungen nicht vergleichen (0166)
       vorMessungen = mRows || [];
     } catch (_) {}
 

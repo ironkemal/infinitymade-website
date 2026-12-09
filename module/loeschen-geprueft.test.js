@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { loescheGeprueft, loeschFehlerText, NICHT_GELOESCHT } from './loeschen-geprueft.js';
+import { loescheGeprueft, loeschFehlerText, NICHT_GELOESCHT, aendereMitGrund, NICHT_GEAENDERT } from './loeschen-geprueft.js';
 
 /**
  * Attrappe einer Lösch-Abfrage: `.select('id')` liefert die vorgegebene Antwort.
@@ -59,6 +59,37 @@ test('loeschFehlerText: Codes', () => {
   assert.match(loeschFehlerText({ code: '42501', message: 'PATIENT_HAT_DOKUMENTATION' }), /aufbewahrt/);
   assert.match(loeschFehlerText({ code: '42501', message: 'DOKUMENTATION_UNLOESCHBAR' }), /630f/);
   assert.match(loeschFehlerText({ code: '42501', message: 'DOKUMENTATION_UNVERAENDERBAR' }), /neue Fassung/);
+  // 0166 (DSGVO-Audit B-02b): Beleg aufheben statt löschen, Storno/Aufheben nur mit Grund
+  assert.match(loeschFehlerText({ code: '42501', message: 'BELEG_UNLOESCHBAR' }), /aufheben/);
+  assert.match(loeschFehlerText({ code: '42501', message: 'BELEG_UNVERAENDERBAR' }), /anderen Patienten/);
+  assert.match(loeschFehlerText({ code: '23514', message: 'STORNO_GRUND_FEHLT' }), /Grund/);
+  assert.match(loeschFehlerText({ code: '23514', message: 'AUFHEBUNG_GRUND_FEHLT' }), /Grund/);
   assert.match(loeschFehlerText({ code: 'P0001', message: 'Eingereichte Verordnung ist festgeschrieben (GoBD, §302 SGB V). Offen bleiben …' }), /festgeschrieben/);
   assert.equal(loeschFehlerText({ code: '23503', message: 'fk' }, { verwendet: 'Arzt ist noch Patienten zugeordnet.' }), 'Arzt ist noch Patienten zugeordnet.');
+});
+
+test('aendereMitGrund: Abbruch, zu kurzer Grund, Erfolg, still 0 Zeilen, Fehler', async () => {
+  const lauf = async ({ antwort, ergebnis }) => {
+    const { toasts, showToast } = sammler();
+    let gesendet = null;
+    const ok = await aendereMitGrund({
+      frageGrund: async () => antwort,
+      titel: 'T', text: 'X', erfolg: 'Messung storniert.', showToast,
+      abfrage: (grund) => { gesendet = grund; return abfrage(ergebnis); },
+    });
+    return { ok, toasts, gesendet };
+  };
+  let r = await lauf({ antwort: null, ergebnis: { data: [{ id: 1 }], error: null } });
+  assert.equal(r.ok, false); assert.equal(r.gesendet, null); assert.equal(r.toasts.length, 0);
+  r = await lauf({ antwort: ' x ', ergebnis: { data: [{ id: 1 }], error: null } });
+  assert.equal(r.ok, false); assert.equal(r.gesendet, null); assert.match(String(r.toasts[0][0]), /Grund/);
+  r = await lauf({ antwort: '  Tippfehler  ', ergebnis: { data: [{ id: 1 }], error: null } });
+  assert.equal(r.ok, true); assert.equal(r.gesendet, 'Tippfehler'); assert.equal(r.toasts[0][0], 'Messung storniert.');
+  r = await lauf({ antwort: 'Tippfehler', ergebnis: { data: [], error: null } });
+  assert.equal(r.ok, false); assert.equal(r.toasts[0][0], NICHT_GEAENDERT);
+  const alt = console.error; console.error = () => {};
+  try {
+    r = await lauf({ antwort: 'Tippfehler', ergebnis: { data: null, error: { code: '42501', message: 'DOKUMENTATION_UNVERAENDERBAR' } } });
+  } finally { console.error = alt; }
+  assert.equal(r.ok, false); assert.match(String(r.toasts[0][0]), /neue Fassung/);
 });

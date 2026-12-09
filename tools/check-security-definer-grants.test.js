@@ -218,7 +218,7 @@ test('9. Listenstruktur: AUSNAHMEN (9), PROTECTED (61) und BEKANNTE_ALTLASTEN (6
   }
 
   // 29 bestehende Funktionen + drei interne Raumtrigger aus 0104.
-  assert.equal(PROTECTED.length, 63); // +2 Notiz-Historie/Patient-Loeschsperre 0165 (08.12.2026), +3 SaaS-Standortfreigabe 0153 (07.12.2026), +2 Reaktivieren/Standort-Loeschschutz 0164 (08.12.2026), +1 Standort-Sperre SaaS 0154 (07.12.2026), +2 Behandelt-von-Trigger 0150 (06.12.2026), +1 Standort-Grenze 0149 (06.12.2026), +1 Terminträger-Trigger 0148 (06.12.2026), +1 Behandler-Grenze 0147 (06.12.2026), +1 Ausfall melden 0143 (06.12.2026), +1 Behandler-Merkmal 0145 (06.12.2026), +13 Physio-Publikation 0113 (07.11.2026), +2 Praxisbindung 0140 (01.12.2026)
+  assert.equal(PROTECTED.length, 64); // +1 Befreiungs-Historie 0166 (09.12.2026), +2 Notiz-Historie/Patient-Loeschsperre 0165 (08.12.2026), +3 SaaS-Standortfreigabe 0153 (07.12.2026), +2 Reaktivieren/Standort-Loeschschutz 0164 (08.12.2026), +1 Standort-Sperre SaaS 0154 (07.12.2026), +2 Behandelt-von-Trigger 0150 (06.12.2026), +1 Standort-Grenze 0149 (06.12.2026), +1 Terminträger-Trigger 0148 (06.12.2026), +1 Behandler-Grenze 0147 (06.12.2026), +1 Ausfall melden 0143 (06.12.2026), +1 Behandler-Merkmal 0145 (06.12.2026), +13 Physio-Publikation 0113 (07.11.2026), +2 Praxisbindung 0140 (01.12.2026)
   const erwarteteProtected = [
     'booking_raum_automatisch',
     'booking_leistung_raum_nachpruefen',

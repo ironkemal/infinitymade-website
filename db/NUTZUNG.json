@@ -1,11 +1,11 @@
 {
- "erzeugt": "2026-12-08",
+ "erzeugt": "2026-12-09",
  "quellen": {
-  "schema": "db/SCHEMA.sql (Stand 2026-12-08)",
+  "schema": "db/SCHEMA.sql (Stand 2026-12-09)",
   "funktionskarte": "funktionen/INDEX.json (erzeugt 2026-12-08)",
   "register": "db/REGISTER.md"
  },
- "anzahl": 117,
+ "anzahl": 118,
  "tabellen": [
   {
    "name": "abrechnung",
@@ -405,7 +405,7 @@
     {
      "name": "kontoLoeschenIntern",
      "file": "api-backend/dsgvo/loeschen.js",
-     "start": 113,
+     "start": 114,
      "module": [],
      "uiPfad": []
     },
@@ -2144,7 +2144,7 @@
     {
      "name": "schliesse",
      "file": "api-backend/server.js",
-     "start": 3888,
+     "start": 3840,
      "module": [
       "abrechnung",
       "anamnese",
@@ -2272,7 +2272,7 @@
     {
      "name": "kontoLoeschenIntern",
      "file": "api-backend/dsgvo/loeschen.js",
-     "start": 113,
+     "start": 114,
      "module": [],
      "uiPfad": [],
      "ops": [
@@ -2456,7 +2456,6 @@
     }
    ],
    "dateien": [
-    "api-backend/server.js",
     "dashboard.js"
    ],
    "module": [
@@ -3179,7 +3178,7 @@
     {
      "name": "unbekannt",
      "file": "api-backend/server.js",
-     "start": 4098,
+     "start": 4050,
      "module": [
       "abrechnung",
       "anamnese",
@@ -3708,7 +3707,7 @@
     {
      "name": "getAvailableSlots",
      "file": "api-backend/server.js",
-     "start": 878,
+     "start": 830,
      "module": [],
      "uiPfad": []
     },
@@ -3811,7 +3810,7 @@
     {
      "name": "horizonDays",
      "file": "api-backend/server.js",
-     "start": 1824,
+     "start": 1776,
      "module": [],
      "uiPfad": []
     },
@@ -5747,7 +5746,7 @@
     {
      "name": "unbekannt",
      "file": "api-backend/server.js",
-     "start": 4098,
+     "start": 4050,
      "module": [
       "abrechnung",
       "anamnese",
@@ -6432,7 +6431,7 @@
     {
      "name": "kontoLoeschenIntern",
      "file": "api-backend/dsgvo/loeschen.js",
-     "start": 113,
+     "start": 114,
      "module": [],
      "uiPfad": [],
      "ops": [
@@ -7151,7 +7150,7 @@
     {
      "name": "horizonDays",
      "file": "api-backend/server.js",
-     "start": 1824,
+     "start": 1776,
      "module": [],
      "uiPfad": []
     },
@@ -7484,7 +7483,7 @@
     {
      "name": "getAvailableSlots",
      "file": "api-backend/server.js",
-     "start": 878,
+     "start": 830,
      "module": [],
      "uiPfad": []
     },
@@ -7698,7 +7697,7 @@
     {
      "name": "standort",
      "file": "api-backend/server.js",
-     "start": 1116,
+     "start": 1068,
      "module": [],
      "uiPfad": []
     },
@@ -7827,7 +7826,7 @@
     {
      "name": "kontoLoeschenIntern",
      "file": "api-backend/dsgvo/loeschen.js",
-     "start": 113,
+     "start": 114,
      "module": [],
      "uiPfad": [],
      "ops": [
@@ -8103,7 +8102,7 @@
     {
      "name": "getAvailableSlots",
      "file": "api-backend/server.js",
-     "start": 878,
+     "start": 830,
      "module": [],
      "uiPfad": []
     },
@@ -8490,7 +8489,7 @@
     {
      "name": "horizonDays",
      "file": "api-backend/server.js",
-     "start": 1824,
+     "start": 1776,
      "module": [],
      "uiPfad": []
     },
@@ -10267,7 +10266,7 @@
     {
      "name": "getAvailableSlots",
      "file": "api-backend/server.js",
-     "start": 878,
+     "start": 830,
      "module": [],
      "uiPfad": []
     },
@@ -10531,7 +10530,7 @@
     {
      "name": "kontoLoeschenIntern",
      "file": "api-backend/dsgvo/loeschen.js",
-     "start": 113,
+     "start": 114,
      "module": [],
      "uiPfad": [],
      "ops": [
@@ -10937,7 +10936,7 @@
     {
      "name": "kontoLoeschenIntern",
      "file": "api-backend/dsgvo/loeschen.js",
-     "start": 113,
+     "start": 114,
      "module": [],
      "uiPfad": [],
      "ops": [
@@ -11073,7 +11072,7 @@
     {
      "name": "kontoLoeschenIntern",
      "file": "api-backend/dsgvo/loeschen.js",
-     "start": 113,
+     "start": 114,
      "module": [],
      "uiPfad": [],
      "ops": [
@@ -11311,7 +11310,7 @@
     {
      "name": "kontoLoeschenIntern",
      "file": "api-backend/dsgvo/loeschen.js",
-     "start": 113,
+     "start": 114,
      "module": [],
      "uiPfad": [],
      "ops": [
@@ -12328,7 +12327,7 @@
     {
      "name": "kontoLoeschenIntern",
      "file": "api-backend/dsgvo/loeschen.js",
-     "start": 113,
+     "start": 114,
      "module": [],
      "uiPfad": [],
      "ops": [
@@ -14684,7 +14683,7 @@
     {
      "name": "ladePatienten",
      "file": "module/arzt-register.js",
-     "start": 481,
+     "start": 471,
      "module": [
       "abrechnung",
       "anamnese",
@@ -15720,7 +15719,7 @@
     {
      "name": "pruefeLeadId",
      "file": "api-backend/server.js",
-     "start": 1440,
+     "start": 1392,
      "module": [],
      "uiPfad": []
     },
@@ -16040,7 +16039,7 @@
     {
      "name": "kontoLoeschenIntern",
      "file": "api-backend/dsgvo/loeschen.js",
-     "start": 113,
+     "start": 114,
      "module": [],
      "uiPfad": [],
      "ops": [
@@ -16438,7 +16437,7 @@
   },
   {
    "name": "messreihen",
-   "spalten": 14,
+   "spalten": 17,
    "fkRaus": [
     "physio_befunde",
     "profiles",
@@ -16916,7 +16915,7 @@
     "vorlagen",
     "warteliste"
    ],
-   "sqlTreffer": 45,
+   "sqlTreffer": 46,
    "codeStumm": false
   },
   {
@@ -18637,7 +18636,7 @@
     {
      "name": "patientenLookupHandler",
      "file": "api-backend/server.js",
-     "start": 3938,
+     "start": 3890,
      "module": [],
      "uiPfad": []
     },
@@ -18677,7 +18676,7 @@
     {
      "name": "kontoLoeschenIntern",
      "file": "api-backend/dsgvo/loeschen.js",
-     "start": 113,
+     "start": 114,
      "module": [],
      "uiPfad": []
     }
@@ -20619,7 +20618,7 @@
     {
      "name": "kutuInEinrichtung",
      "file": "api-backend/server.js",
-     "start": 605,
+     "start": 606,
      "module": [],
      "uiPfad": []
     },
@@ -20699,7 +20698,7 @@
     {
      "name": "kontoLoeschenIntern",
      "file": "api-backend/dsgvo/loeschen.js",
-     "start": 113,
+     "start": 114,
      "module": [],
      "uiPfad": [],
      "ops": [
@@ -22656,7 +22655,7 @@
     {
      "name": "ladeZuweisungen",
      "file": "module/arzt-register.js",
-     "start": 463,
+     "start": 453,
      "module": [
       "abrechnung",
       "anamnese",
@@ -23758,7 +23757,7 @@
     {
      "name": "kontoLoeschenIntern",
      "file": "api-backend/dsgvo/loeschen.js",
-     "start": 113,
+     "start": 114,
      "module": [],
      "uiPfad": [],
      "ops": [
@@ -24358,14 +24357,14 @@
     {
      "name": "gehoertZurPraxis",
      "file": "api-backend/server.js",
-     "start": 4064,
+     "start": 4016,
      "module": [],
      "uiPfad": []
     },
     {
      "name": "getAvailableSlots",
      "file": "api-backend/server.js",
-     "start": 878,
+     "start": 830,
      "module": [],
      "uiPfad": []
     },
@@ -25732,7 +25731,7 @@
     {
      "name": "kontoLoeschenIntern",
      "file": "api-backend/dsgvo/loeschen.js",
-     "start": 113,
+     "start": 114,
      "module": [],
      "uiPfad": [],
      "ops": [
@@ -26470,7 +26469,7 @@
     "vorlagen",
     "warteliste"
    ],
-   "sqlTreffer": 389,
+   "sqlTreffer": 390,
    "codeStumm": false
   },
   {
@@ -26831,113 +26830,12 @@
    "warum": "Ergebnisse der Apify-Suche (Google-Maps-Praxen) als Akquiseliste — die Zulieferung für `b2b_contacts`.",
    "seit": "11.05.2026 · `create_scraper_data_table`",
    "ungeklaert": false,
-   "leser": [
-    {
-     "name": "loadDoctors",
-     "file": "module/lead-suche.js",
-     "start": 149,
-     "module": [
-      "abrechnung",
-      "anamnese",
-      "anfragen",
-      "b2b",
-      "b2c",
-      "bkActionArrivedBtn",
-      "bkActionFahrtEndBtn",
-      "bkActionFahrtStartBtn",
-      "bkActionHbCopyBtn",
-      "doctors",
-      "fahrtenbuch",
-      "fbFahrtenExportCsv",
-      "fbFahrtenExportProt",
-      "fbFahrtenExportVerz",
-      "fbFahrtenRefresh",
-      "fbReportRefresh",
-      "fbVehicleAddBtn",
-      "feSaveBtn",
-      "fsAddVehicleBtn",
-      "fsSaveBtn",
-      "fussstatus",
-      "hours",
-      "kunden",
-      "mahnwesen",
-      "notizen",
-      "overview",
-      "patientDetailModal",
-      "podologie-billing",
-      "rechnungen",
-      "rezeptModal",
-      "services",
-      "settings",
-      "statistik",
-      "team",
-      "vehEditSaveBtn",
-      "verordnungen",
-      "vorlagen",
-      "warteliste"
-     ],
-     "uiPfad": [
-      "ortak yardımcı — 38 modülden çağrılıyor"
-     ]
-    }
-   ],
-   "schreiber": [
-    {
-     "name": "initLeadSuche",
-     "file": "module/lead-suche.js",
-     "start": 19,
-     "module": [],
-     "uiPfad": [],
-     "ops": [
-      "insert"
-     ]
-    }
-   ],
-   "dateien": [
-    "module/lead-suche.js"
-   ],
-   "module": [
-    "abrechnung",
-    "anamnese",
-    "anfragen",
-    "b2b",
-    "b2c",
-    "bkActionArrivedBtn",
-    "bkActionFahrtEndBtn",
-    "bkActionFahrtStartBtn",
-    "bkActionHbCopyBtn",
-    "doctors",
-    "fahrtenbuch",
-    "fbFahrtenExportCsv",
-    "fbFahrtenExportProt",
-    "fbFahrtenExportVerz",
-    "fbFahrtenRefresh",
-    "fbReportRefresh",
-    "fbVehicleAddBtn",
-    "feSaveBtn",
-    "fsAddVehicleBtn",
-    "fsSaveBtn",
-    "fussstatus",
-    "hours",
-    "kunden",
-    "mahnwesen",
-    "notizen",
-    "overview",
-    "patientDetailModal",
-    "podologie-billing",
-    "rechnungen",
-    "rezeptModal",
-    "services",
-    "settings",
-    "statistik",
-    "team",
-    "vehEditSaveBtn",
-    "verordnungen",
-    "vorlagen",
-    "warteliste"
-   ],
+   "leser": [],
+   "schreiber": [],
+   "dateien": [],
+   "module": [],
    "sqlTreffer": 42,
-   "codeStumm": false
+   "codeStumm": true
   },
   {
    "name": "services",
@@ -26984,7 +26882,7 @@
     {
      "name": "anfrageKorrekturenPruefen",
      "file": "api-backend/server.js",
-     "start": 4504,
+     "start": 4456,
      "module": [],
      "uiPfad": []
     },
@@ -27060,7 +26958,7 @@
     {
      "name": "leistungen",
      "file": "api-backend/server.js",
-     "start": 3986,
+     "start": 3938,
      "module": [],
      "uiPfad": []
     },
@@ -28845,7 +28743,7 @@
     {
      "name": "horizonDays",
      "file": "api-backend/server.js",
-     "start": 1824,
+     "start": 1776,
      "module": [],
      "uiPfad": []
     },
@@ -30445,7 +30343,7 @@
     {
      "name": "horizonDays",
      "file": "api-backend/server.js",
-     "start": 1824,
+     "start": 1776,
      "module": [],
      "uiPfad": []
     },
@@ -31353,7 +31251,7 @@
   },
   {
    "name": "zuzahlung_befreiung",
-   "spalten": 11,
+   "spalten": 15,
    "fkRaus": [
     "businesses",
     "auth.users",
@@ -31626,8 +31524,35 @@
     "vorlagen",
     "warteliste"
    ],
-   "sqlTreffer": 53,
+   "sqlTreffer": 55,
    "codeStumm": false
+  },
+  {
+   "name": "zuzahlung_befreiung_historie",
+   "spalten": 17,
+   "fkRaus": [
+    "zuzahlung_befreiung",
+    "auth.users",
+    "leads"
+   ],
+   "dsgvoAuskunft": true,
+   "dsgvoLoeschung": false,
+   "dsgvoAnonymisiert": false,
+   "erwaehnt": [
+    "api-backend/dsgvo/klassifikation.js",
+    "api-backend/dsgvo/loeschen.js"
+   ],
+   "register": true,
+   "status": "aktiv",
+   "warum": "`zuzahlung_befreiung` ist ein Beleg und wird überschrieben (eine Zeile je Patient und Jahr). Jede alte Fassung muss mit Verfasser und Zeitpunkt erhalten bleiben (DSGVO-Audit B-02b).",
+   "seit": "09.12.2026 · `0166_messreihen_befreiung_schutz` (SaaS: angewandt 09.12.2026, Ledger 20261209005150)",
+   "ungeklaert": false,
+   "leser": [],
+   "schreiber": [],
+   "dateien": [],
+   "module": [],
+   "sqlTreffer": 29,
+   "codeStumm": true
   },
   {
    "name": "zuzahlung_guthaben",
@@ -31776,6 +31701,11 @@
    "status": "verdächtig"
   },
   {
+   "name": "scraper_data",
+   "sql": 42,
+   "status": "aktiv (Randmodul)"
+  },
+  {
    "name": "spatial_ref_sys",
    "sql": 46,
    "status": "System"
@@ -31799,6 +31729,11 @@
    "name": "zaa_import",
    "sql": 16,
    "status": "geplant — Schema fertig und getestet, Backendpfad hinter Flag (Standard aus)."
+  },
+  {
+   "name": "zuzahlung_befreiung_historie",
+   "sql": 29,
+   "status": "aktiv"
   }
  ],
  "dsgvo": {
@@ -31886,6 +31821,7 @@
    "working_hours",
    "zaa_fehler",
    "zuzahlung_befreiung",
+   "zuzahlung_befreiung_historie",
    "zuzahlung_guthaben",
    "zuzahlung_korrekturen"
   ],

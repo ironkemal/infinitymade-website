@@ -289,7 +289,8 @@ export async function ladeSnapshot(supabase, tenantId, prescriptionId) {
       const messR = await supabase.from('messreihen')
         .select('id, befund_id, typ, koerperteil, wert, einheit, seite, notiz')
         .in('befund_id', physioIds)
-        .eq('owner_id', tenantId);
+        .eq('owner_id', tenantId)
+        .is('storniert_am', null);   // stornierte Messungen nicht in den Bericht (0166)
       if (messR.error) {
         if (!istSchemaFehler(messR.error)) {
           throw messR.error;

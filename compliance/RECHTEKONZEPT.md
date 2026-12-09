@@ -1,6 +1,6 @@
 # Rechtekonzept — Tabelle × Recht × Personenkreis (erzeugt)
 
-**Erzeugt aus** `db/SCHEMA-RLS.sql` (20261208205359 0165_dokumentation_630f_schutz) mit `node tools/rechtekonzept.mjs`. **Nicht von Hand bearbeiten.**
+**Erzeugt aus** `db/SCHEMA-RLS.sql` (20261209005150 0166_messreihen_befreiung_schutz) mit `node tools/rechtekonzept.mjs`. **Nicht von Hand bearbeiten.**
 Quelle: DSGVO-Gesamtaudit B-12 (Art. 5 Abs. 2, Art. 32 DSGVO). Maßgeblich ist `db/SCHEMA-RLS.sql`; die Spalte
 „Kreis“ ist eine **Heuristik** über den Policy-Text (Inhaber:in = `auth.uid() = owner_id`; Team = Abgleich über
 `profiles.owner_id`; „Sonderregel“ = im Dump nachlesen). Server (`service_role`) umgeht RLS; dort prüft der Code.
@@ -73,7 +73,7 @@ sofern RLS an ist. Trigger-Sperren schränken zusätzlich ein, unabhängig von d
 | `leads` | an | Inhaber:in / Team derselben Praxis (`team view leads`) | Inhaber:in / Team derselben Praxis (`team insert leads`) | Inhaber:in / Team derselben Praxis (`team update leads`) | Inhaber:in / Team derselben Praxis (`team delete leads`) | leads_dokumentation_schutz_trg (delete)<br>physio_v1_no_truncate (truncate) |
 | `mahnungen` | an | Inhaber:in / Team derselben Praxis (`mahnungen_select`, PUBLIC) | Inhaber:in (`mahnungen_insert`, PUBLIC) | Inhaber:in (`mahnungen_update`, PUBLIC) | — | — |
 | `mail_versandprotokoll` | an | Inhaber:in (`mail_versandprotokoll_owner_select`) | — | — | — | — |
-| `messreihen` | an | Inhaber:in / Team derselben Praxis (`messreihen_owner_access`, PUBLIC) | Inhaber:in / Team derselben Praxis (`messreihen_owner_access`, PUBLIC) | Inhaber:in / Team derselben Praxis (`messreihen_owner_access`, PUBLIC) | Inhaber:in / Team derselben Praxis (`messreihen_owner_access`, PUBLIC) | — |
+| `messreihen` | an | Inhaber:in / Team derselben Praxis (`messreihen_owner_access`, PUBLIC) | Inhaber:in / Team derselben Praxis (`messreihen_owner_access`, PUBLIC) | Inhaber:in / Team derselben Praxis (`messreihen_owner_access`, PUBLIC) | Inhaber:in / Team derselben Praxis (`messreihen_owner_access`, PUBLIC) | messreihen_schutz_trg (insert or delete or update) |
 | `mitarbeiter_anstellung` | an | Inhaber:in (`mitarbeiter_anstellung_select`) | Inhaber:in / Team derselben Praxis (`mitarbeiter_anstellung_insert`) | Inhaber:in / Team derselben Praxis (`mitarbeiter_anstellung_update`) | Inhaber:in (`mitarbeiter_anstellung_delete`) | — |
 | `module_visibility` | an | alle der Rolle (`mv_read_authenticated`) | Sonderregel (`mv_admin_insert`) | Sonderregel (`mv_admin_update`) | Sonderregel (`mv_admin_delete`) | — |
 | `nummernkreise` | an | — | — | — | — | — |
@@ -122,8 +122,9 @@ sofern RLS an ist. Trigger-Sperren schränken zusätzlich ein, unabhängig von d
 | `working_hours` | an | alle der Rolle (`Public read working hours`, PUBLIC)<br>Inhaber:in (`working_hours_owner_select`, PUBLIC)<br>Inhaber:in / Team derselben Praxis (`working_hours_team_modify`, PUBLIC) | Inhaber:in / Team derselben Praxis (`working_hours_team_modify`, PUBLIC) | Inhaber:in / Team derselben Praxis (`working_hours_team_modify`, PUBLIC) | Inhaber:in / Team derselben Praxis (`working_hours_team_modify`, PUBLIC) | — |
 | `zaa_fehler` | an | Inhaber:in / nur mit Modulrecht (`zaa_fehler_via_abrechnung`) | Inhaber:in / nur mit Modulrecht (`zaa_fehler_via_abrechnung`) | Inhaber:in / nur mit Modulrecht (`zaa_fehler_via_abrechnung`) | Inhaber:in / nur mit Modulrecht (`zaa_fehler_via_abrechnung`) | trg_a_zaa_fehler_clientsperre (insert or delete or update) |
 | `zaa_import` | an | — | — | — | — | — |
-| `zuzahlung_befreiung` | an | Inhaber:in / Team derselben Praxis (`befreiung_owner_all`, PUBLIC) | Inhaber:in / Team derselben Praxis (`befreiung_owner_all`, PUBLIC) | Inhaber:in / Team derselben Praxis (`befreiung_owner_all`, PUBLIC) | Inhaber:in / Team derselben Praxis (`befreiung_owner_all`, PUBLIC) | physio_v1_no_truncate (truncate) |
+| `zuzahlung_befreiung` | an | Inhaber:in / Team derselben Praxis (`befreiung_owner_all`, PUBLIC) | Inhaber:in / Team derselben Praxis (`befreiung_owner_all`, PUBLIC) | Inhaber:in / Team derselben Praxis (`befreiung_owner_all`, PUBLIC) | Inhaber:in / Team derselben Praxis (`befreiung_owner_all`, PUBLIC) | physio_v1_no_truncate (truncate)<br>zuzahlung_befreiung_schutz_trg (insert or delete or update) |
+| `zuzahlung_befreiung_historie` | an | Inhaber:in / Team derselben Praxis (`zuzahlung_befreiung_historie_lesen`) | — | — | — | — |
 | `zuzahlung_guthaben` | an | Inhaber:in / Team derselben Praxis (`Guthaben owner scoping`, PUBLIC) | Inhaber:in / Team derselben Praxis (`Guthaben owner scoping`, PUBLIC) | Inhaber:in / Team derselben Praxis (`Guthaben owner scoping`, PUBLIC) | Inhaber:in / Team derselben Praxis (`Guthaben owner scoping`, PUBLIC) | — |
 | `zuzahlung_korrekturen` | an | Inhaber:in / Team derselben Praxis (`Korrekturen select scoping`, PUBLIC) | Inhaber:in / Team derselben Praxis (`Korrekturen insert scoping`, PUBLIC) | — | — | — |
 
-Tabellen: 116 · Policies: 206
+Tabellen: 117 · Policies: 207

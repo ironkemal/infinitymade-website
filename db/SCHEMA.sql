@@ -3,20 +3,20 @@
 -- PURPOSE: Catalog definitions for enums, domains, composites, sequences, tables, constraints, and views.
 --
 -- ENVIRONMENT:        saas
--- LAST MIGRATION:     20261208205359 0165_dokumentation_630f_schutz
--- EXPORTED AT:        2026-12-08T20:54:51.638Z
--- ERZEUGT AM:         2026-12-08
+-- LAST MIGRATION:     20261209005150 0166_messreihen_befreiung_schutz
+-- EXPORTED AT:        2026-12-09T00:52:17.074Z
+-- ERZEUGT AM:         2026-12-09
 -- POSTGRESQL VERSION: 17.6
 --
 -- COUNTS SUMMARY (SCOPE: schema-zaehler.js):
---   public_tables:       117
---   table_columns:       1671
+--   public_tables:       118
+--   table_columns:       1695
 --   view_columns:        37
 --   matview_columns:     0
---   rls_policies:        206
---   functions:           193
---   triggers:            212
---   indexes:             399
+--   rls_policies:        207
+--   functions:           196
+--   triggers:            215
+--   indexes:             401
 --   auth_triggers:       1
 --   publication_tables:  2
 --   extensions:          9
@@ -2598,7 +2598,10 @@ CREATE TABLE public.messreihen (
   erfasst_von uuid,
   created_at timestamp with time zone DEFAULT now() NOT NULL,
   befund_id uuid,
-  seite text
+  seite text,
+  storniert_am timestamp with time zone,
+  storniert_von uuid,
+  storno_grund text
 );
 --   FK befund_id -> physio_befunde(id)
 --   FK erfasst_von -> profiles(id)
@@ -2606,6 +2609,9 @@ CREATE TABLE public.messreihen (
 --   FK owner_id -> profiles(id)
 --   FK prescription_id -> prescriptions(id)
 ALTER TABLE ONLY public.messreihen OWNER TO postgres;
+COMMENT ON COLUMN public.messreihen.storniert_am IS 'Storno statt Loeschen (§ 630f BGB): Zeitpunkt, von der Datenbank gesetzt. NULL = gueltige Messung. 0166.';
+COMMENT ON COLUMN public.messreihen.storniert_von IS 'Wer storniert hat (auth.uid()), bewusst ohne Fremdschluessel. 0166.';
+COMMENT ON COLUMN public.messreihen.storno_grund IS 'Pflichtangabe beim Storno. 0166.';
 
 ALTER TABLE ONLY public.messreihen
   ADD CONSTRAINT messreihen_befund_id_fkey FOREIGN KEY (befund_id) REFERENCES physio_befunde(id) ON DELETE SET NULL;
@@ -4657,12 +4663,20 @@ CREATE TABLE public.zuzahlung_befreiung (
   created_at timestamp with time zone DEFAULT now(),
   business_id uuid,
   nachweis_art text DEFAULT 'bescheinigung'::text,
-  notiz text
+  notiz text,
+  aufgehoben_am timestamp with time zone,
+  aufgehoben_von uuid,
+  aufgehoben_grund text,
+  geaendert_von uuid
 );
 --   FK business_id -> businesses(id)
 --   FK owner_id -> auth.users(id)
 --   FK patient_id -> leads(id)
 ALTER TABLE ONLY public.zuzahlung_befreiung OWNER TO postgres;
+COMMENT ON COLUMN public.zuzahlung_befreiung.aufgehoben_am IS 'Aufheben statt Loeschen (Beleg, 8 Jahre): Zeitpunkt, von der Datenbank gesetzt. NULL = gueltig. 0166.';
+COMMENT ON COLUMN public.zuzahlung_befreiung.aufgehoben_von IS 'Wer aufgehoben hat (auth.uid()), ohne Fremdschluessel. 0166.';
+COMMENT ON COLUMN public.zuzahlung_befreiung.aufgehoben_grund IS 'Pflichtangabe beim Aufheben. 0166.';
+COMMENT ON COLUMN public.zuzahlung_befreiung.geaendert_von IS 'Wer zuletzt geschrieben hat (auth.uid(), vom Trigger zuzahlung_befreiung_schutz gesetzt), ohne Fremdschluessel. 0166.';
 
 ALTER TABLE ONLY public.zuzahlung_befreiung
   ADD CONSTRAINT zuzahlung_befreiung_business_id_fkey FOREIGN KEY (business_id) REFERENCES businesses(id) ON DELETE CASCADE;
@@ -4678,6 +4692,46 @@ ALTER TABLE ONLY public.zuzahlung_befreiung
 
 ALTER TABLE ONLY public.zuzahlung_befreiung
   ADD CONSTRAINT zuzahlung_befreiung_pkey PRIMARY KEY (id);
+
+CREATE TABLE public.zuzahlung_befreiung_historie (
+  id uuid DEFAULT gen_random_uuid() NOT NULL,
+  befreiung_id bigint NOT NULL,
+  owner_id uuid NOT NULL,
+  patient_id uuid NOT NULL,
+  business_id uuid,
+  jahr integer,
+  befreit_ab date,
+  befreit_bis date,
+  nachweis_art text,
+  notiz text,
+  beleg_url text,
+  aufgehoben_am timestamp with time zone,
+  aufgehoben_von uuid,
+  aufgehoben_grund text,
+  geaendert_von uuid,
+  ersetzt_von uuid,
+  ersetzt_am timestamp with time zone DEFAULT now() NOT NULL
+);
+--   FK befreiung_id -> zuzahlung_befreiung(id)
+--   FK owner_id -> auth.users(id)
+--   FK patient_id -> leads(id)
+ALTER TABLE ONLY public.zuzahlung_befreiung_historie OWNER TO postgres;
+COMMENT ON TABLE public.zuzahlung_befreiung_historie IS 'Ueberschriebene Fassungen von zuzahlung_befreiung (Beleg). Nur der Trigger zuzahlung_befreiung_historie_schreiben schreibt; Clients lesen. 0166.';
+COMMENT ON COLUMN public.zuzahlung_befreiung_historie.geaendert_von IS 'Wer diese Fassung geschrieben hatte.';
+COMMENT ON COLUMN public.zuzahlung_befreiung_historie.ersetzt_von IS 'Wer die Fassung ueberschrieben hat.';
+COMMENT ON COLUMN public.zuzahlung_befreiung_historie.ersetzt_am IS 'Wann die Fassung ueberschrieben wurde.';
+
+ALTER TABLE ONLY public.zuzahlung_befreiung_historie
+  ADD CONSTRAINT zuzahlung_befreiung_historie_befreiung_id_fkey FOREIGN KEY (befreiung_id) REFERENCES zuzahlung_befreiung(id) ON DELETE CASCADE;
+
+ALTER TABLE ONLY public.zuzahlung_befreiung_historie
+  ADD CONSTRAINT zuzahlung_befreiung_historie_owner_id_fkey FOREIGN KEY (owner_id) REFERENCES auth.users(id);
+
+ALTER TABLE ONLY public.zuzahlung_befreiung_historie
+  ADD CONSTRAINT zuzahlung_befreiung_historie_patient_id_fkey FOREIGN KEY (patient_id) REFERENCES leads(id) ON DELETE CASCADE;
+
+ALTER TABLE ONLY public.zuzahlung_befreiung_historie
+  ADD CONSTRAINT zuzahlung_befreiung_historie_pkey PRIMARY KEY (id);
 
 CREATE TABLE public.zuzahlung_guthaben (
   id uuid DEFAULT gen_random_uuid() NOT NULL,

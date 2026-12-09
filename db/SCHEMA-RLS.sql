@@ -3,20 +3,20 @@
 -- PURPOSE: Catalog definitions for RLS flags, policies, functions, procedures, triggers, indexes, and ACLs.
 --
 -- ENVIRONMENT:        saas
--- LAST MIGRATION:     20261208205359 0165_dokumentation_630f_schutz
--- EXPORTED AT:        2026-12-08T20:54:51.638Z
--- ERZEUGT AM:         2026-12-08
+-- LAST MIGRATION:     20261209005150 0166_messreihen_befreiung_schutz
+-- EXPORTED AT:        2026-12-09T00:52:17.074Z
+-- ERZEUGT AM:         2026-12-09
 -- POSTGRESQL VERSION: 17.6
 --
 -- COUNTS SUMMARY (SCOPE: schema-zaehler.js):
---   public_tables:       117
---   table_columns:       1671
+--   public_tables:       118
+--   table_columns:       1695
 --   view_columns:        37
 --   matview_columns:     0
---   rls_policies:        206
---   functions:           193
---   triggers:            212
---   indexes:             399
+--   rls_policies:        207
+--   functions:           196
+--   triggers:            215
+--   indexes:             401
 --   auth_triggers:       1
 --   publication_tables:  2
 --   extensions:          9
@@ -330,6 +330,8 @@ ALTER TABLE public.zaa_fehler ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.zaa_import ENABLE ROW LEVEL SECURITY;
 -- FORCE ROW LEVEL SECURITY: false
 ALTER TABLE public.zuzahlung_befreiung ENABLE ROW LEVEL SECURITY;
+-- FORCE ROW LEVEL SECURITY: false
+ALTER TABLE public.zuzahlung_befreiung_historie ENABLE ROW LEVEL SECURITY;
 -- FORCE ROW LEVEL SECURITY: false
 ALTER TABLE public.zuzahlung_guthaben ENABLE ROW LEVEL SECURITY;
 -- FORCE ROW LEVEL SECURITY: false
@@ -1905,6 +1907,14 @@ CREATE POLICY befreiung_owner_all ON public.zuzahlung_befreiung
   USING (((auth.uid() = owner_id) OR (auth.uid() IN ( SELECT profiles.id
    FROM profiles
   WHERE (profiles.owner_id = zuzahlung_befreiung.owner_id)))));
+
+CREATE POLICY zuzahlung_befreiung_historie_lesen ON public.zuzahlung_befreiung_historie
+  AS PERMISSIVE
+  FOR SELECT
+  TO authenticated
+  USING (((owner_id = auth.uid()) OR (EXISTS ( SELECT 1
+   FROM profiles p
+  WHERE ((p.id = auth.uid()) AND (p.owner_id = zuzahlung_befreiung_historie.owner_id))))));
 
 CREATE POLICY "Guthaben owner scoping" ON public.zuzahlung_guthaben
   AS PERMISSIVE
@@ -5022,6 +5032,7 @@ AS $function$
     SELECT 1
     FROM zuzahlung_befreiung
     WHERE patient_id = p_patient_id
+      AND aufgehoben_am IS NULL
       AND befreit_ab <= p_datum
       AND (befreit_bis IS NULL OR befreit_bis >= p_datum)
   );
@@ -5394,6 +5405,58 @@ END;
 $function$
 ;
 ALTER FUNCTION public.messreihen_befund_mandant_pruefen() OWNER TO postgres;
+
+CREATE OR REPLACE FUNCTION public.messreihen_schutz()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SET search_path TO ''
+AS $function$
+DECLARE
+  v_client boolean := current_setting('role') IN ('authenticated', 'anon')
+                      OR session_user IN ('authenticated', 'anon');
+BEGIN
+  IF NOT v_client THEN
+    IF TG_OP = 'DELETE' THEN RETURN OLD; END IF;
+    RETURN NEW;
+  END IF;
+
+  IF TG_OP = 'DELETE' THEN
+    RAISE EXCEPTION 'DOKUMENTATION_UNLOESCHBAR' USING ERRCODE = '42501';
+  END IF;
+
+  IF TG_OP = 'INSERT' THEN
+    NEW.storniert_am := NULL;
+    NEW.storniert_von := NULL;
+    NEW.storno_grund := NULL;
+    RETURN NEW;
+  END IF;
+
+  -- Fremdschlüssel ON DELETE SET NULL (Verordnung oder Befund gelöscht): nur diese Spalten werden NULL.
+  IF pg_trigger_depth() > 1
+    AND (to_jsonb(NEW) - 'prescription_id' - 'befund_id') = (to_jsonb(OLD) - 'prescription_id' - 'befund_id')
+    AND (NEW.prescription_id IS NULL OR NEW.prescription_id = OLD.prescription_id)
+    AND (NEW.befund_id IS NULL OR NEW.befund_id = OLD.befund_id) THEN
+    RETURN NEW;
+  END IF;
+
+  -- Storno: einmalig, mit Grund, nur die drei Storno-Spalten.
+  IF OLD.storniert_am IS NULL AND NEW.storniert_am IS NOT NULL
+    AND (to_jsonb(NEW) - 'storniert_am' - 'storniert_von' - 'storno_grund')
+      = (to_jsonb(OLD) - 'storniert_am' - 'storniert_von' - 'storno_grund') THEN
+    IF length(btrim(coalesce(NEW.storno_grund, ''))) < 3 THEN
+      RAISE EXCEPTION 'STORNO_GRUND_FEHLT' USING ERRCODE = '23514';
+    END IF;
+    NEW.storniert_am := now();
+    NEW.storniert_von := auth.uid();
+    NEW.storno_grund := btrim(NEW.storno_grund);
+    RETURN NEW;
+  END IF;
+
+  RAISE EXCEPTION 'DOKUMENTATION_UNVERAENDERBAR' USING ERRCODE = '42501';
+END;
+$function$
+;
+ALTER FUNCTION public.messreihen_schutz() OWNER TO postgres;
 
 CREATE OR REPLACE FUNCTION public.mitarbeiter_reaktivieren(p_owner uuid, p_mitarbeiter uuid, p_limit integer)
  RETURNS void
@@ -9537,6 +9600,77 @@ END $function$
 ;
 ALTER FUNCTION public.zaa_fehler_anwenden(p_owner uuid, p_abrechnung uuid, p_expected_updated_at text, p_fehler jsonb, p_gruende jsonb, p_vord_status text, p_datum date, p_sha256 text) OWNER TO postgres;
 
+CREATE OR REPLACE FUNCTION public.zuzahlung_befreiung_historie_schreiben()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+BEGIN
+  INSERT INTO public.zuzahlung_befreiung_historie
+    (befreiung_id, owner_id, patient_id, business_id, jahr, befreit_ab, befreit_bis, nachweis_art, notiz,
+     beleg_url, aufgehoben_am, aufgehoben_von, aufgehoben_grund, geaendert_von, ersetzt_von, ersetzt_am)
+  VALUES
+    (OLD.id, OLD.owner_id, OLD.patient_id, OLD.business_id, OLD.jahr, OLD.befreit_ab, OLD.befreit_bis,
+     OLD.nachweis_art, OLD.notiz, OLD.beleg_url, OLD.aufgehoben_am, OLD.aufgehoben_von, OLD.aufgehoben_grund,
+     OLD.geaendert_von, auth.uid(), now());
+  RETURN NULL;
+END;
+$function$
+;
+ALTER FUNCTION public.zuzahlung_befreiung_historie_schreiben() OWNER TO postgres;
+
+CREATE OR REPLACE FUNCTION public.zuzahlung_befreiung_schutz()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SET search_path TO ''
+AS $function$
+DECLARE
+  v_client boolean := current_setting('role') IN ('authenticated', 'anon')
+                      OR session_user IN ('authenticated', 'anon');
+BEGIN
+  IF NOT v_client THEN
+    IF TG_OP = 'DELETE' THEN RETURN OLD; END IF;
+    RETURN NEW;
+  END IF;
+
+  IF TG_OP = 'DELETE' THEN
+    RAISE EXCEPTION 'BELEG_UNLOESCHBAR' USING ERRCODE = '42501';
+  END IF;
+
+  IF TG_OP = 'UPDATE'
+    AND (NEW.patient_id IS DISTINCT FROM OLD.patient_id OR NEW.owner_id IS DISTINCT FROM OLD.owner_id) THEN
+    RAISE EXCEPTION 'BELEG_UNVERAENDERBAR' USING ERRCODE = '42501';
+  END IF;
+
+  NEW.geaendert_von := auth.uid();
+
+  IF NEW.aufgehoben_am IS NULL THEN
+    -- gültig (neu, korrigiert oder durch erneutes Speichern wieder in Kraft)
+    NEW.aufgehoben_von := NULL;
+    NEW.aufgehoben_grund := NULL;
+  ELSIF TG_OP = 'INSERT' THEN
+    NEW.aufgehoben_am := NULL;
+    NEW.aufgehoben_von := NULL;
+    NEW.aufgehoben_grund := NULL;
+  ELSIF OLD.aufgehoben_am IS NULL THEN
+    IF length(btrim(coalesce(NEW.aufgehoben_grund, ''))) < 3 THEN
+      RAISE EXCEPTION 'AUFHEBUNG_GRUND_FEHLT' USING ERRCODE = '23514';
+    END IF;
+    NEW.aufgehoben_am := now();
+    NEW.aufgehoben_von := auth.uid();
+    NEW.aufgehoben_grund := btrim(NEW.aufgehoben_grund);
+  ELSE
+    -- bereits aufgehoben: Zeitpunkt und Verfasser bleiben
+    NEW.aufgehoben_am := OLD.aufgehoben_am;
+    NEW.aufgehoben_von := OLD.aufgehoben_von;
+  END IF;
+  RETURN NEW;
+END;
+$function$
+;
+ALTER FUNCTION public.zuzahlung_befreiung_schutz() OWNER TO postgres;
+
 -- ----------------------------------------------------------------------------
 -- TRIGGERS
 -- ----------------------------------------------------------------------------
@@ -9764,6 +9898,8 @@ CREATE TRIGGER trg_mail_versandprotokoll_updated_at BEFORE UPDATE ON mail_versan
 
 CREATE TRIGGER messreihen_eingabe_check BEFORE INSERT OR UPDATE OF typ, wert, einheit, koerperteil ON messreihen FOR EACH ROW EXECUTE FUNCTION messreihe_eingabe_pruefen();
 
+CREATE TRIGGER messreihen_schutz_trg BEFORE INSERT OR DELETE OR UPDATE ON messreihen FOR EACH ROW EXECUTE FUNCTION messreihen_schutz();
+
 CREATE TRIGGER trg_zz_messreihen_befund BEFORE INSERT OR UPDATE OF befund_id, owner_id, lead_id ON messreihen FOR EACH ROW EXECUTE FUNCTION messreihen_befund_mandant_pruefen();
 
 CREATE TRIGGER mitarbeiter_anstellung_updated_at BEFORE UPDATE ON mitarbeiter_anstellung FOR EACH ROW EXECUTE FUNCTION touch_updated_at();
@@ -9955,6 +10091,10 @@ CREATE TRIGGER physio_v1_source_statement BEFORE INSERT OR DELETE OR UPDATE ON z
 CREATE TRIGGER trg_befreiung_backfill_prescriptions AFTER INSERT OR DELETE OR UPDATE ON zuzahlung_befreiung FOR EACH ROW EXECUTE FUNCTION fn_befreiung_backfill_prescriptions();
 
 CREATE TRIGGER trg_set_business_id BEFORE INSERT ON zuzahlung_befreiung FOR EACH ROW EXECUTE FUNCTION set_business_id_default();
+
+CREATE TRIGGER zuzahlung_befreiung_historie_trg AFTER UPDATE ON zuzahlung_befreiung FOR EACH ROW WHEN (old.jahr IS DISTINCT FROM new.jahr OR old.befreit_ab IS DISTINCT FROM new.befreit_ab OR old.befreit_bis IS DISTINCT FROM new.befreit_bis OR old.nachweis_art IS DISTINCT FROM new.nachweis_art OR old.notiz IS DISTINCT FROM new.notiz OR old.beleg_url IS DISTINCT FROM new.beleg_url OR old.aufgehoben_am IS DISTINCT FROM new.aufgehoben_am) EXECUTE FUNCTION zuzahlung_befreiung_historie_schreiben();
+
+CREATE TRIGGER zuzahlung_befreiung_schutz_trg BEFORE INSERT OR DELETE OR UPDATE ON zuzahlung_befreiung FOR EACH ROW EXECUTE FUNCTION zuzahlung_befreiung_schutz();
 
 CREATE TRIGGER trg_set_business_id BEFORE INSERT ON zuzahlung_guthaben FOR EACH ROW EXECUTE FUNCTION set_business_id_default();
 
@@ -10904,6 +11044,11 @@ CREATE INDEX idx_zuzahlung_befreiung_business ON zuzahlung_befreiung USING btree
 
 -- Index zuzahlung_befreiung_pkey ON public.zuzahlung_befreiung is enforced by constraint
 -- DDL: CREATE UNIQUE INDEX zuzahlung_befreiung_pkey ON zuzahlung_befreiung USING btree (id);
+
+CREATE INDEX zuzahlung_befreiung_historie_patient_idx ON zuzahlung_befreiung_historie USING btree (patient_id, ersetzt_am);
+
+-- Index zuzahlung_befreiung_historie_pkey ON public.zuzahlung_befreiung_historie is enforced by constraint
+-- DDL: CREATE UNIQUE INDEX zuzahlung_befreiung_historie_pkey ON zuzahlung_befreiung_historie USING btree (id);
 
 CREATE INDEX idx_zuzahlung_guthaben_owner ON zuzahlung_guthaben USING btree (owner_id, created_at DESC);
 
@@ -13644,6 +13789,8 @@ CREATE INDEX idx_zuzahlung_korrekturen_verordnung ON zuzahlung_korrekturen USING
 -- ACL: type=FUNCTION schema=public object=messreihe_eingabe_pruefen() column=- grantee=service_role privilege=EXECUTE grantor=postgres grantable=NO
 -- ACL: type=FUNCTION schema=public object=messreihen_befund_mandant_pruefen() column=- grantee=postgres privilege=EXECUTE grantor=postgres grantable=NO
 -- ACL: type=FUNCTION schema=public object=messreihen_befund_mandant_pruefen() column=- grantee=service_role privilege=EXECUTE grantor=postgres grantable=NO
+-- ACL: type=FUNCTION schema=public object=messreihen_schutz() column=- grantee=postgres privilege=EXECUTE grantor=postgres grantable=NO
+-- ACL: type=FUNCTION schema=public object=messreihen_schutz() column=- grantee=service_role privilege=EXECUTE grantor=postgres grantable=NO
 -- ACL: type=FUNCTION schema=public object=mitarbeiter_reaktivieren(p_owner uuid, p_mitarbeiter uuid, p_li column=- grantee=postgres privilege=EXECUTE grantor=postgres grantable=NO
 -- ACL: type=FUNCTION schema=public object=mitarbeiter_reaktivieren(p_owner uuid, p_mitarbeiter uuid, p_li column=- grantee=service_role privilege=EXECUTE grantor=postgres grantable=NO
 -- ACL: type=FUNCTION schema=public object=mitarbeiter_zuordnen(p_owner uuid, p_mitarbeiter uuid, p_limit  column=- grantee=postgres privilege=EXECUTE grantor=postgres grantable=NO
@@ -17157,6 +17304,10 @@ CREATE INDEX idx_zuzahlung_korrekturen_verordnung ON zuzahlung_korrekturen USING
 -- ACL: type=FUNCTION schema=public object=working_hours_owner_ableiten() column=- grantee=service_role privilege=EXECUTE grantor=postgres grantable=NO
 -- ACL: type=FUNCTION schema=public object=zaa_fehler_anwenden(p_owner uuid, p_abrechnung uuid, p_expected column=- grantee=postgres privilege=EXECUTE grantor=postgres grantable=NO
 -- ACL: type=FUNCTION schema=public object=zaa_fehler_anwenden(p_owner uuid, p_abrechnung uuid, p_expected column=- grantee=service_role privilege=EXECUTE grantor=postgres grantable=NO
+-- ACL: type=FUNCTION schema=public object=zuzahlung_befreiung_historie_schreiben() column=- grantee=postgres privilege=EXECUTE grantor=postgres grantable=NO
+-- ACL: type=FUNCTION schema=public object=zuzahlung_befreiung_historie_schreiben() column=- grantee=service_role privilege=EXECUTE grantor=postgres grantable=NO
+-- ACL: type=FUNCTION schema=public object=zuzahlung_befreiung_schutz() column=- grantee=postgres privilege=EXECUTE grantor=postgres grantable=NO
+-- ACL: type=FUNCTION schema=public object=zuzahlung_befreiung_schutz() column=- grantee=service_role privilege=EXECUTE grantor=postgres grantable=NO
 -- ACL: type=SCHEMA schema=public object=public column=- grantee=anon privilege=USAGE grantor=pg_database_owner grantable=NO
 -- ACL: type=SCHEMA schema=public object=public column=- grantee=authenticated privilege=USAGE grantor=pg_database_owner grantable=NO
 -- ACL: type=SCHEMA schema=public object=public column=- grantee=pg_database_owner privilege=CREATE grantor=pg_database_owner grantable=NO
@@ -20504,6 +20655,26 @@ CREATE INDEX idx_zuzahlung_korrekturen_verordnung ON zuzahlung_korrekturen USING
 -- ACL: type=TABLE schema=public object=zuzahlung_befreiung column=- grantee=service_role privilege=TRIGGER grantor=postgres grantable=NO
 -- ACL: type=TABLE schema=public object=zuzahlung_befreiung column=- grantee=service_role privilege=TRUNCATE grantor=postgres grantable=NO
 -- ACL: type=TABLE schema=public object=zuzahlung_befreiung column=- grantee=service_role privilege=UPDATE grantor=postgres grantable=NO
+-- ACL: type=TABLE schema=public object=zuzahlung_befreiung_historie column=- grantee=authenticated privilege=MAINTAIN grantor=postgres grantable=NO
+-- ACL: type=TABLE schema=public object=zuzahlung_befreiung_historie column=- grantee=authenticated privilege=REFERENCES grantor=postgres grantable=NO
+-- ACL: type=TABLE schema=public object=zuzahlung_befreiung_historie column=- grantee=authenticated privilege=SELECT grantor=postgres grantable=NO
+-- ACL: type=TABLE schema=public object=zuzahlung_befreiung_historie column=- grantee=authenticated privilege=TRIGGER grantor=postgres grantable=NO
+-- ACL: type=TABLE schema=public object=zuzahlung_befreiung_historie column=- grantee=postgres privilege=DELETE grantor=postgres grantable=NO
+-- ACL: type=TABLE schema=public object=zuzahlung_befreiung_historie column=- grantee=postgres privilege=INSERT grantor=postgres grantable=NO
+-- ACL: type=TABLE schema=public object=zuzahlung_befreiung_historie column=- grantee=postgres privilege=MAINTAIN grantor=postgres grantable=NO
+-- ACL: type=TABLE schema=public object=zuzahlung_befreiung_historie column=- grantee=postgres privilege=REFERENCES grantor=postgres grantable=NO
+-- ACL: type=TABLE schema=public object=zuzahlung_befreiung_historie column=- grantee=postgres privilege=SELECT grantor=postgres grantable=NO
+-- ACL: type=TABLE schema=public object=zuzahlung_befreiung_historie column=- grantee=postgres privilege=TRIGGER grantor=postgres grantable=NO
+-- ACL: type=TABLE schema=public object=zuzahlung_befreiung_historie column=- grantee=postgres privilege=TRUNCATE grantor=postgres grantable=NO
+-- ACL: type=TABLE schema=public object=zuzahlung_befreiung_historie column=- grantee=postgres privilege=UPDATE grantor=postgres grantable=NO
+-- ACL: type=TABLE schema=public object=zuzahlung_befreiung_historie column=- grantee=service_role privilege=DELETE grantor=postgres grantable=NO
+-- ACL: type=TABLE schema=public object=zuzahlung_befreiung_historie column=- grantee=service_role privilege=INSERT grantor=postgres grantable=NO
+-- ACL: type=TABLE schema=public object=zuzahlung_befreiung_historie column=- grantee=service_role privilege=MAINTAIN grantor=postgres grantable=NO
+-- ACL: type=TABLE schema=public object=zuzahlung_befreiung_historie column=- grantee=service_role privilege=REFERENCES grantor=postgres grantable=NO
+-- ACL: type=TABLE schema=public object=zuzahlung_befreiung_historie column=- grantee=service_role privilege=SELECT grantor=postgres grantable=NO
+-- ACL: type=TABLE schema=public object=zuzahlung_befreiung_historie column=- grantee=service_role privilege=TRIGGER grantor=postgres grantable=NO
+-- ACL: type=TABLE schema=public object=zuzahlung_befreiung_historie column=- grantee=service_role privilege=TRUNCATE grantor=postgres grantable=NO
+-- ACL: type=TABLE schema=public object=zuzahlung_befreiung_historie column=- grantee=service_role privilege=UPDATE grantor=postgres grantable=NO
 -- ACL: type=TABLE schema=public object=zuzahlung_guthaben column=- grantee=anon privilege=DELETE grantor=postgres grantable=NO
 -- ACL: type=TABLE schema=public object=zuzahlung_guthaben column=- grantee=anon privilege=INSERT grantor=postgres grantable=NO
 -- ACL: type=TABLE schema=public object=zuzahlung_guthaben column=- grantee=anon privilege=MAINTAIN grantor=postgres grantable=NO
@@ -20840,6 +21011,8 @@ CREATE INDEX idx_zuzahlung_korrekturen_verordnung ON zuzahlung_korrekturen USING
 -- ACL: type=TYPE schema=public object=_zaa_import column=- grantee=PUBLIC privilege=USAGE grantor=postgres grantable=NO
 -- ACL: type=TYPE schema=public object=_zuzahlung_befreiung column=- grantee=postgres privilege=USAGE grantor=postgres grantable=NO
 -- ACL: type=TYPE schema=public object=_zuzahlung_befreiung column=- grantee=PUBLIC privilege=USAGE grantor=postgres grantable=NO
+-- ACL: type=TYPE schema=public object=_zuzahlung_befreiung_historie column=- grantee=postgres privilege=USAGE grantor=postgres grantable=NO
+-- ACL: type=TYPE schema=public object=_zuzahlung_befreiung_historie column=- grantee=PUBLIC privilege=USAGE grantor=postgres grantable=NO
 -- ACL: type=TYPE schema=public object=_zuzahlung_guthaben column=- grantee=postgres privilege=USAGE grantor=postgres grantable=NO
 -- ACL: type=TYPE schema=public object=_zuzahlung_guthaben column=- grantee=PUBLIC privilege=USAGE grantor=postgres grantable=NO
 -- ACL: type=TYPE schema=public object=_zuzahlung_korrekturen column=- grantee=postgres privilege=USAGE grantor=postgres grantable=NO
@@ -21116,6 +21289,8 @@ CREATE INDEX idx_zuzahlung_korrekturen_verordnung ON zuzahlung_korrekturen USING
 -- ACL: type=TYPE schema=public object=zaa_import column=- grantee=PUBLIC privilege=USAGE grantor=postgres grantable=NO
 -- ACL: type=TYPE schema=public object=zuzahlung_befreiung column=- grantee=postgres privilege=USAGE grantor=postgres grantable=NO
 -- ACL: type=TYPE schema=public object=zuzahlung_befreiung column=- grantee=PUBLIC privilege=USAGE grantor=postgres grantable=NO
+-- ACL: type=TYPE schema=public object=zuzahlung_befreiung_historie column=- grantee=postgres privilege=USAGE grantor=postgres grantable=NO
+-- ACL: type=TYPE schema=public object=zuzahlung_befreiung_historie column=- grantee=PUBLIC privilege=USAGE grantor=postgres grantable=NO
 -- ACL: type=TYPE schema=public object=zuzahlung_guthaben column=- grantee=postgres privilege=USAGE grantor=postgres grantable=NO
 -- ACL: type=TYPE schema=public object=zuzahlung_guthaben column=- grantee=PUBLIC privilege=USAGE grantor=postgres grantable=NO
 -- ACL: type=TYPE schema=public object=zuzahlung_korrekturen column=- grantee=postgres privilege=USAGE grantor=postgres grantable=NO

@@ -45,6 +45,7 @@
  * befreit markiert hat.
  */
 import { alsISODatum, datumDe } from './datum.js?v=20261001a';
+import { loeschFehlerText, NICHT_GEAENDERT } from './loeschen-geprueft.js?v=20261209b02';
 
 const HEUTE = () => alsISODatum(new Date());
 
@@ -130,6 +131,7 @@ export async function ladeVorjahresBefreiungHinweis(supabase, patientId, heuteIs
     .from('zuzahlung_befreiung')
     .select('id, jahr, befreit_ab, befreit_bis, nachweis_art, notiz, beleg_url')
     .eq('patient_id', patientId)
+    .is('aufgehoben_am', null)   // aufgehobene Befreiungen zählen nicht (0166)
     .in('jahr', [aktuellesJahr - 1, aktuellesJahr, aktuellesJahr + 1]);
   if (error || !Array.isArray(data)) return null;
   return vorjahresBefreiungHinweis(data, heuteIso);
@@ -169,6 +171,7 @@ export async function oeffneBefreiungsFormular({
     .from('zuzahlung_befreiung')
     .select('id, jahr, befreit_ab, befreit_bis, nachweis_art, notiz, beleg_url')
     .eq('patient_id', patientId)
+    .is('aufgehoben_am', null)   // aufgehobene Befreiungen zählen nicht (0166)
     .in('jahr', [aktuellesJahr - 1, aktuellesJahr, aktuellesJahr + 1]);
   if (Array.isArray(zeilenDaten)) alleZeilen = zeilenDaten;
 
@@ -230,16 +233,20 @@ export async function oeffneBefreiungsFormular({
           <label style="display:block;">
             <div style="${label}">Bescheinigung (PDF/Bild, optional)</div>
             <input id="_zbFile" type="file" accept="image/*,application/pdf" style="${feld}">
-            ${row?.beleg_url ? '<div style="font-size:11px;color:var(--text-muted);margin-top:4px;">Ein Beleg ist hinterlegt. Eine neue Datei ersetzt ihn.</div>' : ''}
+            ${row?.beleg_url ? '<div style="font-size:11px;color:var(--text-muted);margin-top:4px;">Ein Beleg ist hinterlegt. Eine neue Datei wird zusätzlich gespeichert, der bisherige Beleg bleibt im Verlauf.</div>' : ''}
           </label>
           <label style="display:block;">
             <div style="${label}">Notiz (optional)</div>
             <input id="_zbNotiz" type="text" value="${esc(notiz)}" placeholder="z. B. Antrag eingereicht am…" style="${feld}">
           </label>
         </div>
+        ${row ? `<label id="_zbGrundZeile" style="display:none;margin-top:12px;">
+          <div style="${label}">Grund der Aufhebung (Pflicht)</div>
+          <input id="_zbGrund" type="text" maxlength="500" placeholder="z. B. Bescheid widerrufen, falsch erfasst" style="${feld}">
+        </label>` : ''}
         <div id="_zbErr" style="color:var(--danger,#f87171);font-size:12px;margin-top:8px;display:none;"></div>
         <div style="display:flex;gap:10px;margin-top:20px;justify-content:flex-end;">
-          ${row ? '<button id="_zbDel" style="padding:8px 14px;border:1px solid var(--danger,#dc2626);border-radius:7px;background:transparent;color:var(--danger,#f87171);cursor:pointer;font-size:13px;margin-right:auto;font-family:inherit;">Löschen</button>' : ''}
+          ${row ? '<button id="_zbDel" style="padding:8px 14px;border:1px solid var(--danger,#dc2626);border-radius:7px;background:transparent;color:var(--danger,#f87171);cursor:pointer;font-size:13px;margin-right:auto;font-family:inherit;">Aufheben</button>' : ''}
           <button id="_zbCancel" style="padding:8px 16px;border:1px solid var(--border);border-radius:7px;background:transparent;color:var(--text-main);cursor:pointer;font-size:13px;font-family:inherit;">Abbrechen</button>
           <button id="_zbSave" style="padding:8px 16px;border:none;border-radius:7px;background:var(--accent,#b1891b);color:#fff;cursor:pointer;font-size:13px;font-weight:600;font-family:inherit;">Speichern</button>
         </div>
@@ -267,7 +274,7 @@ export async function oeffneBefreiungsFormular({
         overlay.querySelector('#_zbBis').value = wechselHinweis.vorschlagBis;
         overlay.querySelector('#_zbArt').value = wechselHinweis.nachweisArt;
         // Wenn aus Dezember heraus für das Folgejahr vorbefüllt wird, nicht versehentlich
-        // die aktive Zeile des laufenden Jahres löschen lassen.
+        // die aktive Zeile des laufenden Jahres aufheben lassen.
         const del = overlay.querySelector('#_zbDel');
         if (del && wechselHinweis.istJahresende) del.style.display = 'none';
         uebernehmenBtn.textContent = `Für ${wechselHinweis.zielJahr} vorbefüllt — jetzt Nachweis prüfen & speichern`;
@@ -278,20 +285,32 @@ export async function oeffneBefreiungsFormular({
 
     const delBtn = overlay.querySelector('#_zbDel');
     if (delBtn) {
+      // Beleg (8 Jahre): nicht löschen, sondern mit Grund aufheben (Migration 0166). Die alte
+      // Fassung bleibt in zuzahlung_befreiung_historie; Zeitpunkt und Verfasser setzt die Datenbank.
+      // Erster Klick zeigt das Grund-Feld, zweiter Klick hebt auf. Erneutes Speichern setzt die
+      // Befreiung wieder in Kraft.
       delBtn.onclick = async () => {
-        const ok = confirm
-          ? await confirm({
-              title: 'Befreiung löschen',
-              message: 'Zuzahlungsbefreiung wirklich löschen? Betroffene Rezepte werden wieder zuzahlungspflichtig.',
-              confirmText: 'Löschen', cancelText: 'Abbrechen', variant: 'danger',
-            })
-          : window.confirm('Zuzahlungsbefreiung wirklich löschen?');
-        if (!ok) return;
+        const zeile = overlay.querySelector('#_zbGrundZeile');
+        const feldGrund = overlay.querySelector('#_zbGrund');
+        if (zeile.style.display === 'none') {
+          zeile.style.display = 'block';
+          delBtn.textContent = 'Aufheben bestätigen';
+          feldGrund.focus();
+          return;
+        }
+        const grund = feldGrund.value.trim();
+        if (grund.length < 3) return zeigeFehler('Bitte einen Grund für die Aufhebung angeben (mindestens 3 Zeichen).');
         delBtn.disabled = true;
-        const { error } = await supabase.from('zuzahlung_befreiung').delete().eq('id', row.id);
-        if (error) { delBtn.disabled = false; return zeigeFehler('Fehler: ' + error.message); }
-        // Kein Nachfassen an den Rezepten nötig: der Trigger rechnet sie neu.
-        toast('Befreiung gelöscht');
+        const { data, error } = await supabase.from('zuzahlung_befreiung')
+          .update({ aufgehoben_am: new Date().toISOString(), aufgehoben_grund: grund.slice(0, 500) })
+          .eq('id', row.id)
+          .select('id');
+        if (error || !data?.length) {
+          delBtn.disabled = false;
+          return zeigeFehler(error ? loeschFehlerText(error) : NICHT_GEAENDERT);
+        }
+        // Kein Nachfassen an den Rezepten nötig: der Trigger rechnet offene Rezepte neu.
+        toast('Befreiung aufgehoben');
         schliessen(true);
       };
     }
@@ -318,10 +337,11 @@ export async function oeffneBefreiungsFormular({
       let belegPfad = row?.beleg_url || null;
       if (file) {
         const ext = (file.name.split('.').pop() || 'pdf').toLowerCase();
-        belegPfad = `${ownerId}/${patientId}/befreiung_${jahrAusAb}.${ext}`;
+        // Eindeutiger Name je Upload: der bisherige Beleg bleibt erhalten, die Historie (0166) zeigt auf ihn.
+        belegPfad = `${ownerId}/${patientId}/befreiung_${jahrAusAb}_${Date.now()}.${ext}`;
         const { error: upErr } = await supabase.storage
           .from('patient-documents')
-          .upload(belegPfad, file, { contentType: file.type || 'application/octet-stream', upsert: true });
+          .upload(belegPfad, file, { contentType: file.type || 'application/octet-stream', upsert: false });
         if (upErr) {
           saveBtn.disabled = false; saveBtn.textContent = 'Speichern';
           return zeigeFehler('Upload-Fehler: ' + upErr.message);
@@ -337,6 +357,9 @@ export async function oeffneBefreiungsFormular({
         nachweis_art: overlay.querySelector('#_zbArt').value,
         notiz: overlay.querySelector('#_zbNotiz').value.trim() || null,
         beleg_url: belegPfad,
+        // Speichern setzt eine aufgehobene Befreiung desselben Jahres wieder in Kraft (0166).
+        aufgehoben_am: null,
+        aufgehoben_grund: null,
       }, {
         // Lebende Bedingung ist UNIQUE (patient_id, jahr) — owner_id gehört
         // NICHT dazu. Stand hier früher „owner_id,patient_id,jahr", warf

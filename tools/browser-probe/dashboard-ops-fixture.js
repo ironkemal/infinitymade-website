@@ -86,8 +86,10 @@ const faqReadContracts = {
   ueberweisungen: [['select', '*', {}], ['eq', 'lead_id', PATIENT], ['order', 'created_at', { ascending: false }]],
   belegliste: [['select', 'beleg_nr, prescription_id, zahlart, amount_eur, created_at', {}],
     ['eq', 'patient_id', PATIENT], ['eq', 'type', 'zuzahlung'], ['order', 'beleg_nr', { ascending: false }]],
-  messreihen: [['select', 'id, typ, koerperteil, wert, einheit, gemessen_am, notiz', {}],
-    ['eq', 'lead_id', PATIENT], ['order', 'gemessen_am', { ascending: true }]],
+  // dashboard.js refreshMessreihen: stornierte Messungen ausgeblendet (0166).
+  messreihen: [['select', 'id, typ, koerperteil, wert, einheit, gemessen_am, notiz, seite', {}],
+    ['eq', 'owner_id', OWNER], ['eq', 'lead_id', PATIENT], ['is', 'storniert_am', null],
+    ['order', 'gemessen_am', { ascending: true }]],
   email_logs: [['select', '*', {}], ['eq', 'owner_id', OWNER],
     ['or', `contact_id.eq.${PATIENT},and(contact_id.is.null,to_email.ilike.${patient.email})`],
     ['order', 'created_at', { ascending: false }]],

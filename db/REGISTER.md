@@ -599,6 +599,7 @@ Trigger-DDL und Funktionskörper vollständig, Zahlen im Dateikopf). `sqlTreffer
 - **Wer:** `saveMessung()`, `refreshMessreihen()` im Dashboard.
 - **Erweiterung 31.10.2026 (`0093_physio_akte_dokumente`):** `befund_id` (optionaler FK auf `physio_befunde`, Trigger `trg_zz_messreihen_befund` prüft Mandant/Patient) und `seite` (`links`, `rechts`, `beidseits` per CHECK `messreihen_seite_check`) für seitengetrennte physiotherapeutische Verlaufsmessungen.
 - **Eingabeprüfung (`0126_messreihen_eingabe`, ✅ live seit 20.11.2026, Sammel-Ledger `20261120212231`):** Trigger `messreihen_eingabe_check` (`messreihe_eingabe_pruefen`) prüft neue/geänderte Messangaben (`VAS` ≤ 10, `ROM` ≤ 360, `kraft`/`MFT` ≤ 5), lässt technische FK-Updates unangetastet (`onprem/REGISTER.md` O-129).
+- **Storno statt Löschen (`0166_messreihen_befreiung_schutz`, DSGVO-Audit B-02b, Ops #391 — SaaS angewandt 09.12.2026, Ledger 20261209005150):** Spalten `storniert_am`/`storniert_von`/`storno_grund`. Trigger `messreihen_schutz`: Clients dürfen nicht löschen (`DOKUMENTATION_UNLOESCHBAR`) und nichts ändern außer einem einmaligen Storno mit Grund (`DOKUMENTATION_UNVERAENDERBAR`, `STORNO_GRUND_FEHLT`); Zeitpunkt und Verfasser setzt die Datenbank. Ausnahme: FK `prescription_id`/`befund_id` ON DELETE SET NULL (nur innerhalb des RI-Triggers). Leser (`refreshMessreihen`, `module/physio-befund.js`, `api-backend/lib/therapiebericht.js`) blenden stornierte Messungen aus; DSGVO-Export enthält sie.
 
 ---
 
@@ -882,6 +883,15 @@ Trigger-DDL und Funktionskörper vollständig, Zahlen im Dateikopf). `sqlTreffer
 - **Seit:** spätestens 18.05.2026 · `v11_billing_a2_tables` (Auto-Flag: `v19_befreiung_auto_flag`)
 - **Status:** aktiv
 - **Wer:** `module/zuzahlung-befreiung.js`, `uploadRxNachweise()`.
+- **Aufheben statt Löschen (`0166_messreihen_befreiung_schutz`, DSGVO-Audit B-02b, Ops #391 — SaaS angewandt 09.12.2026, Ledger 20261209005150):** Beleg (8 Jahre, `klassifikation.js`). Spalten `aufgehoben_am`/`aufgehoben_von`/`aufgehoben_grund`/`geaendert_von`. Trigger `zuzahlung_befreiung_schutz`: Clients dürfen nicht löschen (`BELEG_UNLOESCHBAR`) und nicht umhängen (`BELEG_UNVERAENDERBAR`); Aufheben nur mit Grund (`AUFHEBUNG_GRUND_FEHLT`), Zeitpunkt/Verfasser setzt die Datenbank; erneutes Speichern (upsert) setzt die Befreiung wieder in Kraft. Jede überschriebene Fassung landet in `zuzahlung_befreiung_historie`. `fn_is_patient_befreit` zählt aufgehobene nicht; `trg_befreiung_backfill_prescriptions` rechnet nicht abgerechnete Verordnungen neu. Beleg-Dateien bekommen je Upload einen eigenen Namen (kein Überschreiben).
+
+### `zuzahlung_befreiung_historie`
+- **Warum:** `zuzahlung_befreiung` ist ein Beleg und wird überschrieben (eine Zeile je Patient und Jahr). Jede alte Fassung muss mit Verfasser und Zeitpunkt erhalten bleiben (DSGVO-Audit B-02b).
+- **Seit:** 09.12.2026 · `0166_messreihen_befreiung_schutz` (SaaS: angewandt 09.12.2026, Ledger 20261209005150)
+- **Status:** aktiv
+- **Wer:** Nur der Trigger `zuzahlung_befreiung_historie_trg` (AFTER UPDATE, `SECURITY DEFINER`) schreibt, wenn sich Inhalt oder Aufhebung ändert. Lesen: Inhaber:in und Team derselben Praxis (Policy `zuzahlung_befreiung_historie_lesen`). Clients haben kein INSERT/UPDATE/DELETE/TRUNCATE. `api-backend/dsgvo/klassifikation.js` (Kategorie `beleg`), `api-backend/dsgvo/loeschen.js`. Noch keine Anzeige in der Oberfläche.
+- **Achtung:** FK `befreiung_id → zuzahlung_befreiung` und `patient_id → leads` mit `ON DELETE CASCADE` — Löschen nur serverseitig (Fristlöschung). `geaendert_von`/`ersetzt_von` ohne Fremdschlüssel.
+- **Quelle:** `compliance/legal-reviews/2026-12-08-dsgvo-gesamt.md` (B-02b)
 
 ### `zuzahlung_korrekturen`
 - **Warum:** Der geforderte Zuzahlungsbetrag darf sich ändern (Patient bricht nach 3 von 6 Einheiten ab), aber nicht stillschweigend — es ist Geld und es ist GoBD. Diese Tabelle hält je Änderung fest: wer, wann, alter Wert, neuer Wert, Grund. Eine Spalte an `prescriptions` hätte bei der zweiten Korrektur die erste Begründung überschrieben, also genau das, was hier verhindert werden soll.

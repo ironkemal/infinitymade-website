@@ -81,7 +81,7 @@ export const TABELLEN = [
     table: 'messreihen',
     kategorie: 'behandlung',
     export: { filter: 'owner_id' },
-    anmerkung: 'Verlaufsmessungen Blankoverordnung',
+    anmerkung: 'Verlaufsmessungen Blankoverordnung; Client darf nicht loeschen/aendern, Korrektur per Storno mit Grund (0166)',
   },
   {
     table: 'patient_dokumente',
@@ -224,7 +224,13 @@ export const TABELLEN = [
     table: 'zuzahlung_befreiung',
     kategorie: 'beleg',
     export: { filter: 'owner_id' },
-    anmerkung: 'Befreiungsbescheide/Nachweise der Krankenkasse',
+    anmerkung: 'Befreiungsbescheide/Nachweise der Krankenkasse; Client darf nicht loeschen (Aufheben mit Grund), jede ueberschriebene Fassung in zuzahlung_befreiung_historie (0166)',
+  },
+  {
+    table: 'zuzahlung_befreiung_historie',
+    kategorie: 'beleg',
+    export: { filter: 'owner_id' },
+    anmerkung: 'Ueberschriebene Fassungen der Zuzahlungsbefreiung mit Verfasser und Zeitpunkt, nur Trigger schreibt (0166)',
   },
   {
     table: 'zaa_fehler',
@@ -763,6 +769,7 @@ export const LEAD_BEZUEGE = [
   ['zuzahlung_korrekturen', 'patient_id'],
   ['patient_notes', 'lead_id'],
   ['patient_notes_historie', 'lead_id'],
+  ['zuzahlung_befreiung_historie', 'patient_id'],
   ['messreihen', 'lead_id'],
   ['patient_dokumente', 'lead_id'],
   ['physio_befunde', 'lead_id'],

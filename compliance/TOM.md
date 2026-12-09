@@ -66,7 +66,9 @@ Anhang 2 zum Auftragsverarbeitungsvertrag (AVV) zwischen InfinityMade und den Au
     Zeitpunkt; jede überschriebene Fassung bleibt mit Verfasser und Zeitpunkt in
     `patient_notes_historie` erhalten (§ 630f Abs. 1 S. 2 BGB). Aus dem Browser lassen sich weder
     Notiz noch Fußbefund noch ein Patient mit Dokumentation löschen; die Fristlöschung läuft nur
-    serverseitig (`aufbewahrung_sperre`). Wartelisteneinträge werden
+    serverseitig (`aufbewahrung_sperre`). Seit Migration 0166 (B-02b) gilt das auch für Messreihen
+    (Storno mit Grund statt Löschen) und Zuzahlungsbefreiungen (Aufheben mit Grund, jede alte Fassung
+    in `zuzahlung_befreiung_historie`). Wartelisteneinträge werden
     über `status = 'cancelled'` storniert statt gelöscht (Art. 5 Abs. 1 lit. d)
   - ⚠️ Wo eine Backend-Route mit `service_role` arbeitet, sieht sie RLS nicht — dort steht
     die Rollenprüfung im Code (z. B. `DELETE /api/warteliste/:id`). Neue Routen dieser Art

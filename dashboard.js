@@ -57,7 +57,7 @@ import { renderFussbefundArchiv } from './module/fussbefund-archiv.js?v=20261001
 import { renderAusfallSettings } from './module/ausfall-einstellungen.js?v=20260906'; import { renderRechtslinksSettings } from './module/praxis-rechtslinks-einstellungen.js?v=20261202notizen1'; import { renderMitarbeiterAppSettings } from './module/mitarbeiter-app-einstellungen.js?v=20261022';
 import { renderAbrechnungSettings, wireAbrechnungSettings } from './module/abrechnung-einstellungen.js?v=20261201einsttypo1';
 import { renderPreisstufenSettings, stufenAusProfil, ladeLetztePreise } from './module/selbstzahler-stufen.js?v=20261010b';
-import { mountPodologieAbrechnung, setPodVorwahl, getPodVerordnung, ladePodVerordnung } from './module/podologie-abrechnung.js?v=20261208dok1'; import { renderZaaUploadResult, renderZaaFehlerTabelle, ladeZaaZeilen, verdrahteZaaBeheben } from './module/zaa-fehler.js?v=20261106'; import { verdrahtePhysioBefund } from './module/physio-befund.js?v=20261206bv1';
+import { mountPodologieAbrechnung, setPodVorwahl, getPodVerordnung, ladePodVerordnung } from './module/podologie-abrechnung.js?v=20261208dok1'; import { renderZaaUploadResult, renderZaaFehlerTabelle, ladeZaaZeilen, verdrahteZaaBeheben } from './module/zaa-fehler.js?v=20261106'; import { verdrahtePhysioBefund } from './module/physio-befund.js?v=20261209b02';
 import { setzeAkteReiter, verdrahteAkteKopf } from './module/akte-podo.js?v=20261031b'; import { montiereVorgeschichte } from './module/podo-vorgeschichte-form.js?v=20261021y'; import { verdrahteDokumente } from './module/patient-dokumente.js?v=20261130aqua2'; import { montiereAkteAktionen } from './module/akte-aktionen.js?v=20261114v702';
 import { oeffnePodoBehandlungen as oeffnePodoBehandlungenModul, terminIstPodo, terminStartenPodo } from './module/podo-behandlungen-oeffnen.js?v=20261021n';
 import { fahrtZweckUndZiel, fahrtAnzeigeText, fahrtZeilenReferenz } from './module/fahrtenbuch-regeln.js?v=20261014five1';
@@ -95,7 +95,7 @@ import { zahlartLabel as zahlartLabelBase, zahlartChipsHtml } from './module/zah
 import { aktualisiereLeistungsart, aktualisiereNettoPositionen, rechnungEditorSummen, ergaenzePositionssteuer, mitGesperrtemRechnungseditor, rechnungsartFehler, rechnungspositionenFehler, zeigeEditorBetraege } from './module/rechnung-editor-betraege.js?v=20261207rechnungscent1';
 import { initTaxExemptDropdown, getTaxExemptValue, berechneSteuer, steuerhinweisText, steuerStatusVon, leistungszeitraum, leistungsartVorschlag } from './module/rechnung-steuer.js?v=20261207rechnungscent1';
 import { behandlungenVerknuepfen, starteRechnungAusVerordnung, istPrivatRezeptart, zahlertypAusRezeptart } from './module/rechnung-bruecke.js?v=20261207rechnungscent1';
-import { oeffneBefreiungsFormular, verdrahteZuzahlungsbefreitCheckbox } from './module/zuzahlung-befreiung.js?v=20261123a';
+import { oeffneBefreiungsFormular, verdrahteZuzahlungsbefreitCheckbox } from './module/zuzahlung-befreiung.js?v=20261209b02';
 import { zeigeSitzungsSeiten, verdrahteSitzungsUmschalter } from './module/sitzungen-ansicht.js?v=20260919';
 import { findePosition as findeRxPosition, ermittleGeldstand, verdrahteGeldzeile } from './module/rezeptinfo-geld.js?v=20261207rechnungscent1';
 import { ladePodoPositionen } from './module/podologie-positionen.js?v=20261101u';
@@ -131,7 +131,7 @@ import { ladeAbwesenheiten, istAbwesend, abwesenheitsGrund, abwesenheitTypLabel,
 import { abwesenheitKnopfHtml, abwesenheitBereichHtml, bereiteUrlaubReiterVor, loescheAbwesenheit } from './module/abwesenheit-team.js?v=20261201ab1';
 import { zeigeMitarbeiterTag } from './module/mitarbeiter-tagesplan.js?v=20261201ab1';
 import { renderRbacModulZeilen, berechneScopeOverrides, verbindeAusfallMelden } from './module/ausfall-melden.js?v=20261201am1';
-import { renderLeistungenListe, renderGkvKatalog, normalisiereTyp, kostentraegerTyp } from './module/leistungen-liste.js?v=20260903'; import { gkvKatalogKlappe, zeigeLeistungenLadefehler, leistungenAnzahlEinzahl, loescheLeistung } from './module/leistungen-feinschliff.js?v=20261207lo1'; import { loescheGeprueft } from './module/loeschen-geprueft.js?v=20261208dok1';
+import { renderLeistungenListe, renderGkvKatalog, normalisiereTyp, kostentraegerTyp } from './module/leistungen-liste.js?v=20260903'; import { gkvKatalogKlappe, zeigeLeistungenLadefehler, leistungenAnzahlEinzahl, loescheLeistung } from './module/leistungen-feinschliff.js?v=20261207lo1'; import { loescheGeprueft, aendereMitGrund } from './module/loeschen-geprueft.js?v=20261209b02';
 import { ermittleKostentraegerSpalte, kostentraegerSpalteDa } from './module/kostentraeger-spalte.js?v=20260903';
 import { verdrahteKontextmenue } from './module/kalender-kontextmenue.js?v=20261121f11';
 import { TERMIN_SELECT, RX_JOIN, ladeTerminVollstaendig } from './module/termin-laden.js?v=20261103r';
@@ -2641,7 +2641,7 @@ Dauerhaft hinterlegen lässt sich das in den Patientendaten.`,
       supabase.from('zuzahlung_befreiung')
         .select('befreit_ab,befreit_bis,nachweis_art,notiz')
         .eq('patient_id', leadId)
-        .eq('jahr', new Date().getFullYear())
+        .eq('jahr', new Date().getFullYear()).is('aufgehoben_am', null)
         .maybeSingle()
     ]);
     if (lauf !== bkPanelLauf) return;   // inzwischen anderer Termin: nie dessen Karte mit diesem Patienten füllen
@@ -6686,7 +6686,7 @@ async function loadPatientDetailRezepte(leadId) {
       .order('created_at', { ascending: false }),
     supabase
       .from('zuzahlung_befreiung')
-      .select('id, jahr, befreit_ab, befreit_bis, beleg_url')
+      .select('id, jahr, befreit_ab, befreit_bis, beleg_url, aufgehoben_am')
       .eq('patient_id', leadId)
       .order('jahr', { ascending: false }),
     // Kassenbuch-Belege des Patienten. Die Beleg-Nr. ist die dauerhafte,
@@ -6923,25 +6923,23 @@ async function flipAbrechnungStatus(rxId, newStatus, leadId) {
 
 function renderBefreiungCard(leadId, befreiungen) {
   const currentYear = new Date().getFullYear();
-  const current = befreiungen.find(b => b.jahr === currentYear);
-  const others = befreiungen.filter(b => b.jahr !== currentYear);
+  const current = befreiungen.find(b => b.jahr === currentYear && !b.aufgehoben_am);   // aufgehoben zählt nicht (0166)
+  const others = befreiungen.filter(b => b !== current);
 
   const fmt = (d) => d ? datumDe(d) : '—';
-  // „Ändern" fehlte hier: eine eingetragene Befreiung liess sich nur noch
-  // entfernen und neu anlegen — dabei ging das eingetragene „ab"-Datum
-  // verloren. Beide Knöpfe öffnen dasselbe Formular wie das Termin-Panel.
+  // Beide Knöpfe öffnen dasselbe Formular wie das Termin-Panel. Aufheben (mit Grund,
+  // Beleg bleibt, 0166) geht nur dort; „Entfernen“ (Löschen) gibt es nicht mehr.
   const head = current
     ? `<span class="badge badge-green" style="font-size:13px;">Befreit ${currentYear}</span>
        <span style="font-size:13px;color:var(--text-muted);">ab ${fmt(current.befreit_ab)}${current.befreit_bis ? ' – ' + fmt(current.befreit_bis) : ''}</span>
        ${current.beleg_url ? `<button class="btn-ghost btn-sm bef-view" data-path="${escapeHtml(current.beleg_url)}">📄 Beleg</button>` : ''}
-       <button class="btn-ghost btn-sm bef-edit" data-lead="${escapeHtml(leadId)}" data-id="${current.id}">Ändern</button>
-       <button class="btn-ghost btn-sm bef-remove" data-id="${current.id}" style="color:var(--danger,#b91c1c);">Entfernen</button>`
+       <button class="btn-ghost btn-sm bef-edit" data-lead="${escapeHtml(leadId)}" data-id="${current.id}">Ändern / Aufheben</button>`
     : `<span class="badge badge-gray" style="font-size:13px;">Zuzahlungspflichtig ${currentYear}</span>
        <button class="btn-primary btn-sm bef-add" data-lead="${escapeHtml(leadId)}">+ Befreiungsbescheinigung</button>`;
 
   const history = others.length
     ? `<div style="margin-top:8px;font-size:12px;color:var(--text-muted);">
-        ${others.map(b => `<span>${b.jahr}: befreit ab ${fmt(b.befreit_ab)}${b.beleg_url ? ` · <a href="#" class="bef-view" data-path="${escapeHtml(b.beleg_url)}">Beleg</a>` : ''}</span>`).join(' · ')}
+        ${others.map(b => `<span>${b.jahr}: ${b.aufgehoben_am ? 'aufgehoben' : 'befreit'} ab ${fmt(b.befreit_ab)}${b.beleg_url ? ` · <a href="#" class="bef-view" data-path="${escapeHtml(b.beleg_url)}">Beleg</a>` : ''}</span>`).join(' · ')}
       </div>`
     : '';
 
@@ -6972,15 +6970,6 @@ function wireBefreiungCard(leadId) {
   };
   root.querySelectorAll('.bef-add, .bef-edit').forEach(btn => {
     btn.addEventListener('click', () => oeffnen(btn));
-  });
-  root.querySelectorAll('.bef-remove').forEach(btn => {
-    btn.addEventListener('click', async () => {
-      const ok7402 = await showConfirmModal({ title: 'Befreiung entfernen', message: 'Befreiung für dieses Jahr entfernen?', confirmText: 'Entfernen', cancelText: 'Abbrechen', variant: 'danger' });
-      if (!ok7402) return;
-      if (!(await loescheGeprueft(supabase.from('zuzahlung_befreiung').delete().eq('id', btn.dataset.id), showToast))) return;
-      showToast('Befreiung entfernt.');
-      loadPatientDetailRezepte(leadId);
-    });
   });
   root.querySelectorAll('.bef-view').forEach(btn => {
     btn.addEventListener('click', async (e) => {
@@ -7031,7 +7020,7 @@ async function refreshMessreihen(leadId) {
   const { data, error } = await supabase
     .from('messreihen')
     .select('id, typ, koerperteil, wert, einheit, gemessen_am, notiz, seite')
-    .eq('owner_id', getOwnerId()).eq('lead_id', leadId)
+    .eq('owner_id', getOwnerId()).eq('lead_id', leadId).is('storniert_am', null)   // stornierte Messungen ausblenden (0166)
     .order('gemessen_am', { ascending: true });
 
   if (loading) loading.hidden = true;
@@ -7080,18 +7069,15 @@ async function refreshMessreihen(leadId) {
             <span class="mess-val" style="color:${color};font-weight:700;">${p.wert}</span>
             <span class="mess-unit">${escapeHtml(p.einheit || MESS_UNITS[typ] || '')}</span>
             ${p.notiz ? `<span class="mess-note">${escapeHtml(p.notiz)}</span>` : '<span></span>'}
-            <button class="mess-del-btn" data-id="${p.id}" title="Löschen">✕</button>
+            <button class="mess-del-btn" data-id="${p.id}" title="Stornieren (mit Grund)">✕</button>
           </div>`).join('')}
       </div>`;
     area.appendChild(block);
   }
 
   area.querySelectorAll('.mess-del-btn').forEach(btn => {
-    btn.addEventListener('click', async () => {
-      const ok = await showConfirmModal({ title: 'Messung löschen', message: 'Messung löschen?', confirmText: 'Löschen', cancelText: 'Abbrechen', variant: 'danger' });
-      if (!ok) return;
-      if (!(await loescheGeprueft(supabase.from('messreihen').delete().eq('owner_id', getOwnerId()).eq('id', btn.dataset.id), showToast))) return;
-      refreshMessreihen(leadId);
+    btn.addEventListener('click', async () => {   // § 630f BGB (0166): stornieren mit Grund statt löschen
+      if (await aendereMitGrund({ frageGrund: showInputModal, titel: 'Messung stornieren', text: 'Die Messung wird als storniert markiert und ausgeblendet. Sie bleibt dokumentiert (§ 630f BGB).', abfrage: (grund) => supabase.from('messreihen').update({ storniert_am: new Date().toISOString(), storno_grund: grund }).eq('owner_id', getOwnerId()).eq('id', btn.dataset.id), showToast, erfolg: 'Messung storniert.' })) refreshMessreihen(leadId);
     });
   });
 }

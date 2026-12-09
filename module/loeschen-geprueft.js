@@ -24,7 +24,8 @@ export const NICHT_GELOESCHT = 'Nicht gelöscht – keine Berechtigung oder bere
  * `leads.arzt_id`), `PHYSIO_…` vom Mandanten-Wächter, `STANDORT_ARCHIVIEREN`
  * (42501, Migration 0153), `STANDORT_HAT_DATEN` (42501, Migration 0164: Standort mit
  * Termin-/Patienten-/Rechnungsdaten, auch auf der Box), `PATIENT_HAT_DOKUMENTATION` und
- * `DOKUMENTATION_UNLOESCHBAR`/`_UNVERAENDERBAR` (42501, Migration 0165, § 630f BGB) und die GoBD-Festschreibung eingereichter
+ * `DOKUMENTATION_UNLOESCHBAR`/`_UNVERAENDERBAR` (42501, Migration 0165, § 630f BGB), `BELEG_UNLOESCHBAR`/
+ * `_UNVERAENDERBAR` (42501) sowie `STORNO_GRUND_FEHLT`/`AUFHEBUNG_GRUND_FEHLT` (23514, Migration 0166) und die GoBD-Festschreibung eingereichter
  * Verordnungen (über SET NULL beim Löschen eines Arztes oder einer Befreiung).
  * @param {{ code?: string, message?: string } | null | undefined} error
  * @param {{ verwendet?: string }} [texte]  eigener Satz für „noch verwendet“
@@ -36,6 +37,9 @@ export function loeschFehlerText(error, texte = {}) {
   if (msg === 'PATIENT_HAT_DOKUMENTATION') return 'Zu diesem Patienten gibt es Behandlungsdokumentation oder Belege (z. B. Notizen, Fußbefund, Verordnung). Diese müssen aufbewahrt werden, deshalb kann der Patient nicht gelöscht werden.';
   if (msg === 'DOKUMENTATION_UNLOESCHBAR') return 'Behandlungsdokumentation muss aufbewahrt werden und kann nicht gelöscht werden (§ 630f BGB). Bitte stattdessen korrigieren — der Verlauf bleibt erhalten.';
   if (msg === 'DOKUMENTATION_UNVERAENDERBAR') return 'Behandlungsdokumentation kann nicht nachträglich verändert werden. Bitte die Korrektur als neue Fassung speichern.';
+  if (msg === 'BELEG_UNLOESCHBAR') return 'Belege müssen aufbewahrt werden und können nicht gelöscht werden. Bitte stattdessen mit Grund aufheben — der Verlauf bleibt erhalten.';
+  if (msg === 'BELEG_UNVERAENDERBAR') return 'Ein Beleg kann keinem anderen Patienten oder keiner anderen Praxis zugeordnet werden.';
+  if (msg === 'STORNO_GRUND_FEHLT' || msg === 'AUFHEBUNG_GRUND_FEHLT') return 'Bitte einen Grund angeben (mindestens 3 Zeichen).';
   if (msg === 'STANDORT_ARCHIVIEREN') return 'Dieser Standort wird bereits genutzt und kann nicht gelöscht werden.';
   if (msg.includes('festgeschrieben')) return 'Nicht möglich: Eine zugehörige Verordnung ist bereits eingereicht und festgeschrieben.';
   if (code === '23503' && !msg.startsWith('PHYSIO_')) return texte.verwendet || 'Eintrag wird noch verwendet und kann deshalb nicht gelöscht werden.';
@@ -62,5 +66,43 @@ export async function loescheGeprueft(abfrage, showToast, texte = {}) {
     showToast(NICHT_GELOESCHT, 'error');
     return false;
   }
+  return true;
+}
+
+/** Meldung, wenn RLS still 0 Zeilen geändert hat. */
+export const NICHT_GEAENDERT = 'Nicht geändert – keine Berechtigung oder bereits geändert. Bitte Ansicht neu laden.';
+
+/**
+ * Korrektur mit Pflichtgrund statt Löschen (Migration 0166, z. B. Messung stornieren). Fragt den
+ * Grund, führt das UPDATE aus und liest die Zeile zurück: ohne Zeile keine Erfolgsmeldung, weil RLS
+ * still 0 Zeilen trifft. Den Zeitpunkt und den Verfasser setzt die Datenbank, nicht der Browser.
+ * @param {object} p
+ * @param {(o: object) => Promise<string|null>} p.frageGrund  z. B. showInputModal (null = abgebrochen)
+ * @param {string} p.titel
+ * @param {string} p.text
+ * @param {(grund: string) => any} p.abfrage  baut das UPDATE (noch nicht abgewartet)
+ * @param {(meldung: string, art?: string) => void} p.showToast
+ * @param {string} p.erfolg
+ * @returns {Promise<boolean>}
+ */
+export async function aendereMitGrund({ frageGrund, titel, text, abfrage, showToast, erfolg }) {
+  const roh = await frageGrund({ title: titel, message: text, inputPlaceholder: 'Grund (Pflicht)', confirmText: 'Bestätigen', variant: 'danger' });
+  if (roh == null) return false;
+  const grund = String(roh).trim().slice(0, 500);
+  if (grund.length < 3) {
+    showToast('Bitte einen Grund angeben (mindestens 3 Zeichen).', 'error');
+    return false;
+  }
+  const { data, error } = await abfrage(grund).select('id');
+  if (error) {
+    console.error('[korrektur]', error);
+    showToast(loeschFehlerText(error), 'error');
+    return false;
+  }
+  if (!data?.length) {
+    showToast(NICHT_GEAENDERT, 'error');
+    return false;
+  }
+  showToast(erfolg);
   return true;
 }

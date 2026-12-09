@@ -63,11 +63,14 @@ test('vorjahresBefreiungHinweis: Dezember wenn Folgejahr schon eingetragen -> nu
 
 test('ladeVorjahresBefreiungHinweis: lädt [vorjahr, jahr, folgejahr] in einer Abfrage', async () => {
   let gesehenJahre = null;
+  /** @type {[string, any][]} */
+  const isFilter = [];
   const supabase = {
     from() {
       const q = {
         select() { return q; },
         eq() { return q; },
+        is(k, v) { isFilter.push([k, v]); return q; },
         in(_k, vals) { gesehenJahre = vals; return q; },
         then(resolve) {
           return Promise.resolve({
@@ -81,5 +84,6 @@ test('ladeVorjahresBefreiungHinweis: lädt [vorjahr, jahr, folgejahr] in einer A
   };
   const h = await ladeVorjahresBefreiungHinweis(supabase, 'pat-1', '2027-01-05');
   assert.deepEqual(gesehenJahre, [2026, 2027, 2028]);
+  assert.deepEqual(isFilter, [['aufgehoben_am', null]]);   // aufgehobene zählen nicht (0166)
   assert.equal(h?.zielJahr, 2027);
 });

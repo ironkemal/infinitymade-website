@@ -36,7 +36,7 @@ export const KATEGORIE_TABELLEN = {
     'anamnese_beschwerden',
   ],
   einwilligung: ['patient_consents'],
-  beleg: ['invoices', 'ausfallrechnungen', 'abrechnung', 'abrechnung_zeile', 'abrechnung_uebermittlung', 'zuzahlung_befreiung', 'prescription_session_abrechnungsanspruch'],
+  beleg: ['invoices', 'ausfallrechnungen', 'abrechnung', 'abrechnung_zeile', 'abrechnung_uebermittlung', 'zuzahlung_befreiung', 'zuzahlung_befreiung_historie', 'prescription_session_abrechnungsanspruch'],
   grundaufzeichnung: ['rechnung_zahlungen', 'abrechnung_zahlung', 'belegliste', 'zuzahlung_korrekturen', 'zuzahlung_guthaben', 'booking_status_korrekturen', 'fahrten', 'fahrten_aenderungen', 'vehicles'],
   geschaeftsbrief: ['mahnungen'],
 };

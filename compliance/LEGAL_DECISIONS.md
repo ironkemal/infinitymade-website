@@ -946,6 +946,10 @@ Melih hat am 08.12.2026 abends für alle offenen Punkte des Audits GO gegeben, o
   Damit entfällt die VVT-/Art.-14-Pflicht; bestehende Zeilen bleiben (keine Löschung ohne eigenen Beschluss).
 - **Notiz = Behandlungsdokumentation** (Empfehlung legal-de): umgesetzt mit `0165` (live 08.12.2026, Ledger
   20261208205359): Historie, Verfasser, keine Löschung durch Clients, Aufbewahrung 10 Jahre.
+- **Messreihen und Zuzahlungsbefreiung** (B-02b, Ops #391): umgesetzt mit `0166` (live 09.12.2026, Ledger
+  20261209005150). Messung = Behandlungsdokumentation (10 Jahre): Storno mit Grund statt Löschen. Befreiung = Beleg
+  (8 Jahre): Aufheben mit Grund statt Löschen, jede Fassung in `zuzahlung_befreiung_historie`; abgerechnete Verordnungen
+  bleiben unverändert. Vorläufig, Kemal/Melih kann ändern.
 - **Google Meet nicht für Kassenleistungen** (Empfehlung legal-de): Für Leistungen mit `kostentraeger_typ = gkv` (oder alte
   Leistung mit GKV-Positionsnummer) legt das Backend keinen Meet-Link mehr an (`api-backend/booking/meet-regel.js`).
   GKV-Videotherapie nur über zertifizierte Dienste nach den § 125-Verträgen. Privat/Selbstzahler/BG wie bisher, dort braucht
