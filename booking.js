@@ -122,10 +122,12 @@ async function init() {
   updateSidebar();
 
   const { data: employees } = await supabase.from('profiles_public')
-    .select('id,business_name,owner_first_name,owner_last_name,role')
+    .select('id,business_name,owner_first_name,owner_last_name,role,ist_behandler')
     .or(`id.eq.${state.ownerId},owner_id.eq.${state.ownerId}`);
 
-  let visibleEmps = employees || [];
+  // Empfang/Verwaltung (ist_behandler = false) ist nie buchbar: der Termin würde an der
+  // DB-Sperre 0148 scheitern (O-33). Fehlt die Spalte (alte DB), bleibt jede Person sichtbar.
+  let visibleEmps = (employees || []).filter(e => e.ist_behandler !== false);
 
   // Multi-business: belirli bir business slug ile gelinmişse, sadece
   // o business'a atanmış employee'leri (+ owner) göster

@@ -248,9 +248,11 @@ test('behandlerMerkmalSetzen: Serverfehler wird als Klartext geworfen, ohne Toke
   await assert.rejects(() => behandlerMerkmalSetzen('abc', true, {}), /Sitzung/);
 });
 
-test('behandlerKnopfHtml: nur Inhaber:in und nur Mitarbeiter; fehlendes Merkmal zaehlt als Ja', () => {
+test('behandlerKnopfHtml: nur Inhaber:in sieht ihn, auch auf der eigenen Karte (0175); fehlendes Merkmal zaehlt als Ja', () => {
   assert.equal(behandlerKnopfHtml({ id: 'a', role: 'employee' }, false), '');
-  assert.equal(behandlerKnopfHtml({ id: 'a', role: 'owner' }, true), '');
+  assert.equal(behandlerKnopfHtml({ id: 'a', role: 'owner' }, false), '');
+  assert.match(behandlerKnopfHtml({ id: 'a', role: 'owner' }, true), /Behandler:in: Ja/);
+  assert.equal(behandlerKnopfHtml({ id: 'a', role: 'admin' }, true), '');
   assert.match(behandlerKnopfHtml({ id: 'a', role: 'employee' }, true), /Behandler:in: Ja/);
   assert.match(behandlerKnopfHtml({ id: 'a', role: 'employee', ist_behandler: false }, true), /Behandler:in: Nein/);
 });

@@ -8,7 +8,7 @@
  * Profile und Auth-Konten bleiben (GoBD, Sperrmodell) — gelöscht werden nur diese zwei Tabellen.
  */
 
-import { mitarbeiterReaktivieren, zeigeEinrichtungscode } from './mitarbeiter-zugang.js?v=20261209e1';
+import { mitarbeiterReaktivieren, zeigeEinrichtungscode } from './mitarbeiter-zugang.js?v=20261209bl3';
 
 const DATUM_RE = /^\d{4}-\d{2}-\d{2}$/;
 

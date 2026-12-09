@@ -872,6 +872,7 @@ const BEHANDLER_FEHLER = {
   PLAN_LIMIT: [409, 'Behandler-Limit erreicht: Das Lizenzpaket erlaubt keine weiteren Behandler:innen.'],
   LIZENZ_GESPERRT: [409, 'Die Lizenz erlaubt derzeit keine neuen Behandler:innen. Bitte Lizenz prüfen.'],
   BEHANDLER_COOLDOWN: [409, 'Diese Person hat in den letzten 30 Tagen behandelt. Die Umstellung auf „keine Behandlung“ ist erst nach 30 Tagen ohne Behandlungen oder nach dem Austritt möglich.'],
+  LETZTE_BEHANDLER: [409, 'Die Praxis braucht mindestens eine aktive Behandler:in. Bitte zuerst eine andere Person als Behandler:in führen.'],
   BEHANDLER_TERMINE_OFFEN: [409, 'Es liegen noch künftige Termine auf diesem Konto. Bitte zuerst auf eine:n Behandler:in umhängen oder absagen.'],
 };
 

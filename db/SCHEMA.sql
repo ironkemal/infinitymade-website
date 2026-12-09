@@ -3,15 +3,15 @@
 -- PURPOSE: Catalog definitions for enums, domains, composites, sequences, tables, constraints, and views.
 --
 -- ENVIRONMENT:        saas
--- LAST MIGRATION:     20261209172225 0173_anfrage_pow_verbrauch
--- EXPORTED AT:        2026-12-09T17:23:00.000Z
+-- LAST MIGRATION:     20261209210254 0175_behandler_lizenz_luecken
+-- EXPORTED AT:        2026-12-09T21:05:00Z
 -- ERZEUGT AM:         2026-12-09
 -- POSTGRESQL VERSION: 17.6
 --
 -- COUNTS SUMMARY (SCOPE: schema-zaehler.js):
 --   public_tables:       119
 --   table_columns:       1705
---   view_columns:        37
+--   view_columns:        38
 --   matview_columns:     0
 --   rls_policies:        205
 --   functions:           198
@@ -4946,7 +4946,8 @@ SELECT id,
     owner_id,
     booking_slug,
     avatar_url,
-    anrede
+    anrede,
+    ist_behandler
    FROM profiles
   WHERE NOT (role = 'employee'::text AND is_active IS FALSE);
 ALTER VIEW public.profiles_public OWNER TO postgres;

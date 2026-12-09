@@ -337,12 +337,13 @@ export async function behandlerMerkmalSetzen(mitarbeiterId, istBehandler, option
 }
 
 /**
- * Knopf "Behandler:in: Ja/Nein" in der Mitarbeiterkarte (nur Inhaber:in, nur Mitarbeiter).
+ * Knopf "Behandler:in: Ja/Nein" in der Mitarbeiterkarte (nur die Inhaber:in sieht ihn; Mitarbeitende und eigene Karte).
  * @param {{ id?: string, role?: string, ist_behandler?: boolean | null, business_name?: string }} m
  * @param {boolean} istOwner
  */
 export function behandlerKnopfHtml(m, istOwner) {
-  if (!istOwner || !m || m.role !== 'employee') return '';
+  // Auch die eigene Karte der Inhaber:in: wer nicht behandelt, zählt nicht (0175, gleiche Regeln wie für alle).
+  if (!istOwner || !m || (m.role !== 'employee' && m.role !== 'owner')) return '';
   const ja = m.ist_behandler !== false;
   const name = String(m.business_name || '').replace(/"/g, '&quot;');
   return `<button class="btn-ghost btn-sm emp-behandler" type="button" data-emp-id="${m.id}" data-emp-name="${name}" data-ist="${ja ? '1' : '0'}" title="Zählt für das Lizenzpaket, wenn die Person Patient:innen behandelt">Behandler:in: ${ja ? 'Ja' : 'Nein'}</button>`;

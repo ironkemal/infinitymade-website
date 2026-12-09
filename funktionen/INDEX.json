@@ -83533,8 +83533,8 @@
    "lang": "js",
    "file": "booking.js",
    "start": 68,
-   "end": 187,
-   "lines": 120,
+   "end": 189,
+   "lines": 122,
    "spiegelHinweis": null,
    "tables": [
     "profiles_public",
@@ -83561,6 +83561,7 @@
     "ladeKennung",
     "loadServices",
     "praxisRechtstexteAnbringen",
+    "scheitern",
     "showError",
     "updateSidebar"
    ],
@@ -83588,8 +83589,8 @@
    "kind": "function",
    "lang": "js",
    "file": "booking.js",
-   "start": 189,
-   "end": 242,
+   "start": 191,
+   "end": 244,
    "lines": 54,
    "spiegelHinweis": null,
    "tables": [
@@ -83674,8 +83675,8 @@
    "kind": "function",
    "lang": "js",
    "file": "booking.js",
-   "start": 246,
-   "end": 319,
+   "start": 248,
+   "end": 321,
    "lines": 74,
    "spiegelHinweis": null,
    "tables": [],
@@ -83757,8 +83758,8 @@
    "kind": "function",
    "lang": "js",
    "file": "booking.js",
-   "start": 324,
-   "end": 407,
+   "start": 326,
+   "end": 409,
    "lines": 84,
    "spiegelHinweis": null,
    "tables": [
@@ -83842,8 +83843,8 @@
    "kind": "function",
    "lang": "js",
    "file": "booking.js",
-   "start": 425,
-   "end": 433,
+   "start": 427,
+   "end": 435,
    "lines": 9,
    "spiegelHinweis": null,
    "tables": [],
@@ -83875,8 +83876,8 @@
    "kind": "function",
    "lang": "js",
    "file": "booking.js",
-   "start": 435,
-   "end": 441,
+   "start": 437,
+   "end": 443,
    "lines": 7,
    "spiegelHinweis": null,
    "tables": [],
@@ -126742,7 +126743,8 @@
     "status"
    ],
    "calledBy": [
-    "erstelleApp"
+    "erstelleApp",
+    "init"
    ],
    "modules": [
     "abrechnung",
@@ -236140,8 +236142,8 @@
    "lang": "js",
    "file": "module/mitarbeiter-zugang.js",
    "start": 344,
-   "end": 349,
-   "lines": 6,
+   "end": 350,
+   "lines": 7,
    "spiegelHinweis": null,
    "tables": [],
    "rpcs": [],
@@ -236205,8 +236207,8 @@
    "kind": "function",
    "lang": "js",
    "file": "module/mitarbeiter-zugang.js",
-   "start": 356,
-   "end": 384,
+   "start": 357,
+   "end": 385,
    "lines": 29,
    "spiegelHinweis": null,
    "tables": [],
@@ -236276,8 +236278,8 @@
    "kind": "function",
    "lang": "js",
    "file": "module/mitarbeiter-zugang.js",
-   "start": 393,
-   "end": 405,
+   "start": 394,
+   "end": 406,
    "lines": 13,
    "spiegelHinweis": null,
    "tables": [],
@@ -236346,8 +236348,8 @@
    "kind": "function",
    "lang": "js",
    "file": "module/mitarbeiter-zugang.js",
-   "start": 415,
-   "end": 422,
+   "start": 416,
+   "end": 423,
    "lines": 8,
    "spiegelHinweis": null,
    "tables": [
@@ -236376,8 +236378,8 @@
    "kind": "function",
    "lang": "js",
    "file": "module/mitarbeiter-zugang.js",
-   "start": 431,
-   "end": 443,
+   "start": 432,
+   "end": 444,
    "lines": 13,
    "spiegelHinweis": null,
    "tables": [],
@@ -236446,8 +236448,8 @@
    "kind": "function",
    "lang": "js",
    "file": "module/mitarbeiter-zugang.js",
-   "start": 451,
-   "end": 455,
+   "start": 452,
+   "end": 456,
    "lines": 5,
    "spiegelHinweis": null,
    "tables": [],
@@ -236512,8 +236514,8 @@
    "kind": "function",
    "lang": "js",
    "file": "module/mitarbeiter-zugang.js",
-   "start": 462,
-   "end": 486,
+   "start": 463,
+   "end": 487,
    "lines": 25,
    "spiegelHinweis": null,
    "tables": [],
@@ -463909,8 +463911,8 @@
       {
        "name": "standortZuordnen",
        "file": "module/mitarbeiter-zugang.js",
-       "start": 415,
-       "end": 422,
+       "start": 416,
+       "end": 423,
        "lines": 8,
        "writes": [
         "employee_business_assignments:upsert"
@@ -468637,8 +468639,8 @@
      {
       "name": "loadBookingSlots",
       "file": "booking.js",
-      "start": 246,
-      "end": 319,
+      "start": 248,
+      "end": 321,
       "uiPfad": [
        "ortak yardımcı — 38 modülden çağrılıyor"
       ]
@@ -468648,8 +468650,8 @@
      {
       "name": "ersterFreierTagImMonat",
       "file": "booking.js",
-      "start": 425,
-      "end": 433,
+      "start": 427,
+      "end": 435,
       "uiPfad": []
      }
     ]
@@ -470461,7 +470463,7 @@
    "name": "loadServices",
    "orte": [
     "booking-request.js:567",
-    "booking.js:189",
+    "booking.js:191",
     "dashboard.js:7681"
    ],
    "aynalar": []

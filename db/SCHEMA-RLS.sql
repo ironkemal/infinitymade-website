@@ -3,15 +3,15 @@
 -- PURPOSE: Catalog definitions for RLS flags, policies, functions, procedures, triggers, indexes, and ACLs.
 --
 -- ENVIRONMENT:        saas
--- LAST MIGRATION:     20261209172225 0173_anfrage_pow_verbrauch
--- EXPORTED AT:        2026-12-09T17:23:00.000Z
+-- LAST MIGRATION:     20261209210254 0175_behandler_lizenz_luecken
+-- EXPORTED AT:        2026-12-09T21:05:00Z
 -- ERZEUGT AM:         2026-12-09
 -- POSTGRESQL VERSION: 17.6
 --
 -- COUNTS SUMMARY (SCOPE: schema-zaehler.js):
 --   public_tables:       119
 --   table_columns:       1705
---   view_columns:        37
+--   view_columns:        38
 --   matview_columns:     0
 --   rls_policies:        205
 --   functions:           198
@@ -3455,6 +3455,7 @@ CREATE OR REPLACE FUNCTION public.behandler_merkmal_setzen(p_owner uuid, p_konto
 AS $function$
 DECLARE
   aktuell boolean;
+  konto_aktiv boolean;
   n integer;
   aktiv_30 boolean;
   ausgetreten boolean;
@@ -3465,7 +3466,7 @@ BEGIN
 
   PERFORM pg_advisory_xact_lock(hashtext('mitarbeiter_' || p_owner::text));
 
-  SELECT ist_behandler INTO aktuell
+  SELECT ist_behandler, is_active IS NOT FALSE INTO aktuell, konto_aktiv
     FROM public.profiles
    WHERE id = p_konto
      AND (id = p_owner OR owner_id = p_owner)
@@ -3475,9 +3476,7 @@ BEGIN
     RAISE EXCEPTION 'KONTO_NICHT_ZUORDENBAR' USING ERRCODE = 'P0001';
   END IF;
 
-  IF p_konto = p_owner AND p_wert IS FALSE THEN
-    RAISE EXCEPTION 'OWNER_IMMER_BEHANDLER' USING ERRCODE = 'P0001';
-  END IF;
+  -- 0175: Inhaber:in darf wie alle auf "keine Behandlung" wechseln (Regeln unten gelten auch fuer sie).
 
   IF aktuell IS NOT DISTINCT FROM p_wert THEN
     RETURN;
@@ -3518,6 +3517,16 @@ BEGIN
       IF aktiv_30 THEN
         RAISE EXCEPTION 'BEHANDLER_COOLDOWN' USING ERRCODE = 'P0001';
       END IF;
+    END IF;
+
+    -- 0175: Mindestens eine aktive Behandler:in muss bleiben (Solo-Praxis, Online-Buchung, Doku).
+    IF konto_aktiv AND NOT EXISTS (
+         SELECT 1 FROM public.profiles
+          WHERE (id = p_owner OR owner_id = p_owner)
+            AND ist_behandler
+            AND is_active IS NOT FALSE
+            AND id <> p_konto) THEN
+      RAISE EXCEPTION 'LETZTE_BEHANDLER' USING ERRCODE = 'P0001';
     END IF;
 
     -- Kuenftige Termine auf dem Konto: erst umhaengen (Empfang ist kein Terminträger, 0148).
@@ -6300,18 +6309,35 @@ CREATE OR REPLACE FUNCTION public.physio_befunde_behandler()
  RETURNS trigger
  LANGUAGE plpgsql
  SECURITY DEFINER
- SET search_path TO 'public'
+ SET search_path TO ''
 AS $function$
+DECLARE
+  sitzung uuid := auth.uid();
 BEGIN
   IF NEW.therapeut_id IS NULL THEN
+    IF TG_OP = 'UPDATE' AND OLD.therapeut_id IS NULL THEN
+      RETURN NEW;
+    END IF;
+    IF sitzung IS NOT NULL
+       AND EXISTS (SELECT 1 FROM public.profiles WHERE id = sitzung AND ist_behandler IS FALSE) THEN
+      RAISE EXCEPTION 'BEHANDELT_VON_FEHLT' USING ERRCODE = 'P0001';
+    END IF;
     RETURN NEW;
   END IF;
+
   IF TG_OP = 'UPDATE' AND NEW.therapeut_id IS NOT DISTINCT FROM OLD.therapeut_id THEN
     RETURN NEW;
   END IF;
 
   IF EXISTS (SELECT 1 FROM public.profiles WHERE id = NEW.therapeut_id AND ist_behandler IS FALSE) THEN
     RAISE EXCEPTION 'TRAEGER_KEIN_BEHANDLER' USING ERRCODE = 'P0001';
+  END IF;
+
+  IF NEW.owner_id IS NOT NULL AND NOT EXISTS (
+       SELECT 1 FROM public.profiles
+        WHERE id = NEW.therapeut_id
+          AND (id = NEW.owner_id OR owner_id = NEW.owner_id)) THEN
+    RAISE EXCEPTION 'TRAEGER_FREMD' USING ERRCODE = 'P0001';
   END IF;
 
   RETURN NEW;
@@ -6892,18 +6918,35 @@ CREATE OR REPLACE FUNCTION public.podologie_behandlungen_behandler()
  RETURNS trigger
  LANGUAGE plpgsql
  SECURITY DEFINER
- SET search_path TO 'public'
+ SET search_path TO ''
 AS $function$
+DECLARE
+  sitzung uuid := auth.uid();
 BEGIN
   IF NEW.employee_id IS NULL THEN
+    IF TG_OP = 'UPDATE' AND OLD.employee_id IS NULL THEN
+      RETURN NEW;
+    END IF;
+    IF sitzung IS NOT NULL
+       AND EXISTS (SELECT 1 FROM public.profiles WHERE id = sitzung AND ist_behandler IS FALSE) THEN
+      RAISE EXCEPTION 'BEHANDELT_VON_FEHLT' USING ERRCODE = 'P0001';
+    END IF;
     RETURN NEW;
   END IF;
+
   IF TG_OP = 'UPDATE' AND NEW.employee_id IS NOT DISTINCT FROM OLD.employee_id THEN
     RETURN NEW;
   END IF;
 
   IF EXISTS (SELECT 1 FROM public.profiles WHERE id = NEW.employee_id AND ist_behandler IS FALSE) THEN
     RAISE EXCEPTION 'TRAEGER_KEIN_BEHANDLER' USING ERRCODE = 'P0001';
+  END IF;
+
+  IF NEW.owner_id IS NOT NULL AND NOT EXISTS (
+       SELECT 1 FROM public.profiles
+        WHERE id = NEW.employee_id
+          AND (id = NEW.owner_id OR owner_id = NEW.owner_id)) THEN
+    RAISE EXCEPTION 'TRAEGER_FREMD' USING ERRCODE = 'P0001';
   END IF;
 
   RETURN NEW;
@@ -11302,6 +11345,7 @@ CREATE INDEX idx_zuzahlung_korrekturen_verordnung ON zuzahlung_korrekturen USING
 -- ACL: type=COLUMN schema=public object=profiles column=business_name grantee=anon privilege=SELECT grantor=postgres grantable=NO
 -- ACL: type=COLUMN schema=public object=profiles column=id grantee=anon privilege=SELECT grantor=postgres grantable=NO
 -- ACL: type=COLUMN schema=public object=profiles column=is_active grantee=anon privilege=SELECT grantor=postgres grantable=NO
+-- ACL: type=COLUMN schema=public object=profiles column=ist_behandler grantee=anon privilege=SELECT grantor=postgres grantable=NO
 -- ACL: type=COLUMN schema=public object=profiles column=owner_first_name grantee=anon privilege=SELECT grantor=postgres grantable=NO
 -- ACL: type=COLUMN schema=public object=profiles column=owner_id grantee=anon privilege=SELECT grantor=postgres grantable=NO
 -- ACL: type=COLUMN schema=public object=profiles column=owner_last_name grantee=anon privilege=SELECT grantor=postgres grantable=NO

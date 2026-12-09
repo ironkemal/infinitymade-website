@@ -347,7 +347,7 @@ Bu bir suçlama listesi değil, **inceleme kuyruğu**. Projede bilinçli katmanl
 - `saveEmpPermissions()` — [dashboard.js:9118](dashboard.js#L9118-L9158) · 41 satır · employee_business_assignments:upsert
 
 **Yol 5 — `standortZuordnen()`** · Ekran: _UI yolu çözülemedi_
-- `standortZuordnen()` — [module/mitarbeiter-zugang.js:415](module/mitarbeiter-zugang.js#L415-L422) · 8 satır · employee_business_assignments:upsert
+- `standortZuordnen()` — [module/mitarbeiter-zugang.js:416](module/mitarbeiter-zugang.js#L416-L423) · 8 satır · employee_business_assignments:upsert
 
 ### `ops_customers` — 5 bağımsız yazma yolu
 
@@ -595,7 +595,7 @@ fonksiyon id'yi tutuyor ve gövdesinde bir yerde HTML basıyor. İnceleme kuyru�
 - `#abDetailContent` — 2 yol: [`leere()`](module/abrechnung-detail.js#L178-L184) · [`zeigeAbrechnungDetail()`](module/abrechnung-detail.js#L186-L235)
 - `#bkGroupParticipantsList` — 2 yol: [`loadGroupParticipants()`](dashboard.js#L3633-L3710) · [`renderLocalGroupParticipants()`](dashboard.js#L3712-L3746)
 - `#bkService` — 2 yol: [`populateSrvSelect()`](dashboard.js#L4233-L4243) · [`wechsleLeistungsoptionen()`](module/termin-leistungen.js#L526-L536)
-- `#bkSlotsList` — 2 yol: [`loadBookingSlots()`](booking.js#L246-L319) · [`ersterFreierTagImMonat()`](booking.js#L425-L433)
+- `#bkSlotsList` — 2 yol: [`loadBookingSlots()`](booking.js#L248-L321) · [`ersterFreierTagImMonat()`](booking.js#L427-L435)
 - `#zaaResult` — 2 yol: [`runZaaUpload()`](dashboard.js#L13932-L13979) · [`showZaaErrors()`](dashboard.js#L13989-L14008)
 
 ## En çok yazılan tablolar
