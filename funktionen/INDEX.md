@@ -3,7 +3,7 @@
 > Üretim: 2026-12-09 · `node tools/funktionskarte.mjs`
 > **Elle düzenleme.** Script üretir; fonksiyon eklendiğinde "harita güncelle" ile tazelenir.
 
-**7074 fonksiyon** (6943 JS · 104 bash · 27 ps1) · 875 dosya · 43 sidebar modülü
+**7082 fonksiyon** (6951 JS · 104 bash · 27 ps1) · 877 dosya · 43 sidebar modülü
 
 ## Kopya adayları — aynı tabloya yazan, birbirini çağırmayan fonksiyonlar
 
@@ -632,7 +632,7 @@ Bunları birleştirme — birleştirilecek olsaydı zaten tek dosya olurdu.
 - `dgStamm()` — [api-backend/billing/api/verordnung-status.routes.js:132](api-backend/billing/api/verordnung-status.routes.js#L132-L136) — Spiegel von `dgWurzel()` in `module/verordnung-regeln
 - `empfaengerSnapshot()` — [api-backend/lib/rechnung-snapshot.js:86](api-backend/lib/rechnung-snapshot.js#L86-L107) — Spiegel von module/bg-angaben
 - `extractSpiegelHinweis()` — [tools/funktionskarte-shell.mjs:74](tools/funktionskarte-shell.mjs#L74-L98) — Spiegel von" / "Identisch mit")
-- `fehlendePflichtangaben()` — [api-backend/billing/api/abrechnung.routes.js:476](api-backend/billing/api/abrechnung.routes.js#L476-L482) — Spiegel von module/beleg-druck
+- `fehlendePflichtangaben()` — [api-backend/billing/api/abrechnung.routes.js:478](api-backend/billing/api/abrechnung.routes.js#L478-L484) — Spiegel von module/beleg-druck
 - `fehlendePflichtangaben()` — [module/beleg-druck.js:64](module/beleg-druck.js#L64-L70) — Identisch mit `fehlendePflichtangaben()` im Backend — beim Ändern beide
 - `istEchteUebersetzung()` — [api-backend/billing/zaa/anwenden.js:17](api-backend/billing/zaa/anwenden.js#L17-L20) — identisch mit dem Dateitext (z
 - `kartenIkNormalisieren()` — [module/krankenkasse-suche.js:169](module/krankenkasse-suche.js#L169-L172) — Spiegel von `kartenIkNormalisieren()` in `api-backend/lib/rezept-felder
@@ -668,7 +668,7 @@ Bu bir kopya listesi değil, bir isim çakışması listesi — aynı isim farkl
 - `fmtDate` — api-backend/billing/dta/encoding.js:107 · api-backend/billing/pdf/ausfallrechnung.template.js:24 · api-backend/billing/pdf/begleitzettel.template.js:34 · api-backend/billing/pdf/mahnung.template.js:11 · api-backend/billing/pdf/rechnung.template.js:16 · api-backend/billing/pdf/rezeptvorderseite.template.js:15 · api-backend/billing/pdf/rzg-quittung.template.js:14 · api-backend/billing/pdf/zuzahlungsrechnung.template.js:19 · dashboard.js:993 · ops/app.js:173 · ops/praxen.js:130
 - `handler` — api/admin/data.js:37 · api/admin/feedbacks.js:8 · api/config.js:6 · api/contact.js:33 · api/demo-booking.js:430 · api/onboarding/check-email.js:13 · api/onboarding/pending.js:13 · api/stripe/create-checkout-session.js:18 · api/stripe/portal-session.js:15 · api/stripe/webhook.js:98 · module/arztangaben-banner.js:104
 - `norm` — katalog-suche.js:414 · module/anamnese-beschwerden.js:150 · module/anfrage-bearbeiten.js:212 · module/einstellungen-nav.js:170 · module/patienten-import.js:118 · module/termin-aktionen.js:609 · ops/cmdk.js:60 · ops/tools/regroup.mjs:77 · tools/daten-seiten/pruefen.mjs:41 · tools/pruefstand-zitate.mjs:26 · tools/redesign-smoke.mjs:51
-- `r2` — api-backend/billing/api/abrechnung.routes.js:2761 · api-backend/billing/api/statistik.routes.js:274 · api-backend/billing/api/zuzahlung.routes.js:49 · api-backend/billing/dta/builder.js:138 · api-backend/billing/dta/preflight.js:1113 · api-backend/billing/preise/resolver.js:44 · api-backend/billing/utils/abrechnung-zeilen.js:39 · api-backend/billing/zuzahlung/calculator.js:78 · api-backend/billing/zuzahlung/korrektur.js:17 · module/abrechnung-verlauf.js:128 · module/zuzahlung-rechnen.js:42
+- `r2` — api-backend/billing/api/abrechnung.routes.js:2821 · api-backend/billing/api/statistik.routes.js:274 · api-backend/billing/api/zuzahlung.routes.js:49 · api-backend/billing/dta/builder.js:138 · api-backend/billing/dta/preflight.js:1113 · api-backend/billing/preise/resolver.js:44 · api-backend/billing/utils/abrechnung-zeilen.js:39 · api-backend/billing/zuzahlung/calculator.js:78 · api-backend/billing/zuzahlung/korrektur.js:17 · module/abrechnung-verlauf.js:128 · module/zuzahlung-rechnen.js:42
 - `zeichne` — module/abrechnung-auswahl.js:769 · module/abrechnungsstatus.js:616 · module/anamnese.js:906 · module/einrichtung-ring.js:44 · module/paket-abo.js:138 · module/patienten-einwilligung.js:556 · module/patienten-import.js:394 · module/praxis-standort.js:122 · module/raum-auswahl.js:181 · module/rezeptinfo-geld.js:458 · module/textbausteine.js:191
 - `leer` — api-backend/billing/dta/auftragsdatei.js:67 · api-backend/lib/terminerinnerung-job.js:27 · module/anamnese-beschwerden.js:46 · module/fahrtenbuch-regeln.js:315 · module/fussbefund-archiv.js:200 · module/mitarbeiter-tagesplan.js:17 · module/sitzungsplan.js:114 · module/startseite-handlungsbedarf-karte.js:9 · module/verordnung-pruefung.js:102 · sosyal/yayinci/yayinci.mjs:60
 - `lesen` — cookie-consent.js:101 · module/einstellungen-nav.js:26 · module/mail-signatur-editor.js:24 · module/raum-tagesansicht.js:138 · module/rezept-barcode-scan.js:129 · module/startseite-handlungsbedarf-karte.js:40 · module/startseite-handlungsbedarf-laden.js:123 · tools/box-abnahme-mail/smtp-sink.mjs:26 · tools/browser-probe/p02-rechte.mjs:6 · tools/browser-probe/v303-emoji.mjs:14

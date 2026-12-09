@@ -8,7 +8,7 @@ import { mountKiEinstellungen } from './module/ki-einstellungen.js?v=20261207k2'
 import { runMailDraftInUi, requestKiTask, makeKiUiDependencies, refreshKiControls } from './module/ki-client.js?v=20261207k2';
 import { zeigeKiRueckfrageDialog } from './module/ki-rueckfrage.js?v=20261207k2';
 import { dsgvoVerdrahten } from './module/dsgvo-client.js?v=20261002';
-import { mitarbeiterAnlegen, behandlerAuswahlLesen, zeigeEinrichtungscode, einrichtungscodeKnopfHtml, verdrahteEinrichtungscodeKnoepfe, mitarbeiterEntfernen, behandlerKnopfHtml, verdrahteBehandlerKnoepfe, standortZuordnen, kioskPinResetKnopfHtml, verdrahteKioskPinResetKnoepfe } from './module/mitarbeiter-zugang.js?v=20261209e1'; import { rechteReiterVorbereiten, standortAnlegenOeffnen } from './module/rechte-ohne-standort.js?v=20261123sp1'; import { erstCheckinAnbieten } from './module/erst-checkin.js?v=20261123ec2'; import { entitlementsLaden, entitlements as entitlementsStand, mehrereStandorteErlaubt, standortFehlerText, abrechnung302Erlaubt } from './module/entitlements.js?v=20261208s80';
+import { mitarbeiterAnlegen, behandlerAuswahlLesen, zeigeEinrichtungscode, einrichtungscodeKnopfHtml, verdrahteEinrichtungscodeKnoepfe, mitarbeiterEntfernen, behandlerKnopfHtml, verdrahteBehandlerKnoepfe, standortZuordnen, kioskPinResetKnopfHtml, verdrahteKioskPinResetKnoepfe } from './module/mitarbeiter-zugang.js?v=20261209e1'; import { rechteReiterVorbereiten, standortAnlegenOeffnen } from './module/rechte-ohne-standort.js?v=20261123sp1'; import { erstCheckinAnbieten } from './module/erst-checkin.js?v=20261123ec2'; import { entitlementsLaden, entitlements as entitlementsStand, mehrereStandorteErlaubt, standortFehlerText, abrechnung302Erlaubt } from './module/entitlements.js?v=20261209a7';
 import { DEFAULT_VORLAGE_SEEDS, fehlendeSeedZeilen, seedeVorlagen } from './module/vorlagen-seed.js?v=20260929';
 import { aktiveSitzungszeilen } from './module/sitzung-aktiv.js?v=20260914';
 import { storniereTermin } from './module/termin-storno.js?v=20260908';
@@ -24,7 +24,7 @@ import { NAV_REGISTRY, resolveSector } from './nav-registry.js?v=20261201nav2';
 import { attachPatientSearch } from './patient-suche.js?v=20260906';
 import { verdrahteRezeptPatientenfeld, ladePatientenCache } from './module/rezept-patientenfeld.js?v=20261004m113';
 import { heuteAktualisieren } from './module/termin-heute.js?v=20261004m113';
-import { wireAboButtons } from './module/subscription-ui.js?v=20261208s81'; import { mountPaketAbo } from './module/paket-abo.js?v=20261206pa2'; import { nurLesenAktiv, zeigeNurLesenBanner, nurLesenMeldung, ladeAbrechnungsdateien } from './module/nur-lesen.js?v=20261209nl3';
+import { wireAboButtons } from './module/subscription-ui.js?v=20261209a7'; import { mountPaketAbo } from './module/paket-abo.js?v=20261206pa2'; import { nurLesenAktiv, zeigeNurLesenBanner, nurLesenMeldung, ladeAbrechnungsdateien } from './module/nur-lesen.js?v=20261209nl3';
 import { emit, on } from './module/signal.js?v=20260813';
 import { verdrahtePasswortAendern } from './module/passwort-aendern.js?v=20261206pw2';
 import { podoArztHinweise } from './module/podo-arztangaben.js?v=20261010zc'; import { icdSpeicherHinweise } from './module/verordnung-speichern-hinweise.js?v=20261021f'; import { aktualisiereArztSperreBanner, installiereArztSperreBanner } from './module/arztangaben-banner.js?v=20261010zd'; import { minPasswortLaenge } from './module/passwort-regel.js?v=20261006';

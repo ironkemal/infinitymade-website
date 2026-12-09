@@ -30,6 +30,7 @@ test('Fehler/ohne Token: kein Stand, Vorgabewerte', async () => {
 test('standortFehlerText: Lizenzsperren im Klartext, sonst Rueckfalltext', async () => {
   const { standortFehlerText } = await import('./entitlements.js');
   assert.match(standortFehlerText({ message: 'STANDORT_LIMIT' }, 'x'), /Standort-Limit erreicht/);
+  assert.match(standortFehlerText({ message: 'STANDORT_OPS_FREIGABE_ERFORDERLICH' }, 'x'), /richtet Praxura für Sie ein/);
   assert.match(standortFehlerText({ message: 'P0001: LIZENZ_GESPERRT' }, 'x'), /keine neuen Standorte/);
   assert.equal(standortFehlerText({ message: 'anderes' }, 'Fallback'), 'Fallback');
   assert.equal(standortFehlerText(null, 'Fallback'), 'Fallback');

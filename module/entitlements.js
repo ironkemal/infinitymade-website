@@ -57,5 +57,7 @@ export function standortFehlerText(error, rueckfall) {
   const m = String(error?.message || '');
   if (m.includes('STANDORT_LIMIT')) return 'Standort-Limit erreicht: Ihr Lizenzpaket umfasst keine weiteren Standorte. Bitte Lizenz prüfen.';
   if (m.includes('LIZENZ_GESPERRT')) return 'Die Lizenz erlaubt derzeit keine neuen Standorte. Bitte Lizenz prüfen.';
+  // 0153: Ist die Standortfreigabe aktiv, legt nur Praxura Zusatzstandorte an (Konsey 07.12.2026, Ops #401).
+  if (m.includes('STANDORT_OPS_FREIGABE_ERFORDERLICH')) return 'Weitere Standorte richtet Praxura für Sie ein. Bitte melden Sie sich beim Support.';
   return rueckfall;
 }
