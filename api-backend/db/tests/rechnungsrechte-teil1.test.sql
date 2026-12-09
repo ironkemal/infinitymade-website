@@ -30,7 +30,10 @@ ON CONFLICT (id) DO UPDATE SET role = EXCLUDED.role, owner_id = EXCLUDED.owner_i
 INSERT INTO public.businesses(id, owner_id, business_name) VALUES (pg_temp.id('biz'), pg_temp.id('owner'), 'Synthetic practice');
 INSERT INTO public.employee_groups(id, business_id, name) VALUES (pg_temp.id('grp'), pg_temp.id('biz'), 'Synthetic billing');
 INSERT INTO public.group_scopes(group_id, module, has_access) VALUES (pg_temp.id('grp'), 'abrechnung', true);
-INSERT INTO public.employee_business_assignments(employee_id, business_id, group_id) SELECT pg_temp.id(x), pg_temp.id('biz'), pg_temp.id('grp') FROM unnest(ARRAY['aktiv','inaktiv']) x;
+-- Seit 0130 ordnet der Standort-Trigger aktive Mitarbeitende beim Anlegen des Standorts schon zu
+-- (Standardgruppe). Upsert statt Insert, damit beide in der Abrechnungsgruppe des Tests landen.
+INSERT INTO public.employee_business_assignments(employee_id, business_id, group_id) SELECT pg_temp.id(x), pg_temp.id('biz'), pg_temp.id('grp') FROM unnest(ARRAY['aktiv','inaktiv']) x
+ON CONFLICT (employee_id, business_id) DO UPDATE SET group_id = EXCLUDED.group_id;
 INSERT INTO public.leads(id, owner_id, title) VALUES (pg_temp.id('lead'), pg_temp.id('owner'), 'Synthetic'), (pg_temp.id('f-lead'), pg_temp.id('foreign'), 'Synthetic foreign');
 INSERT INTO public.services(id, owner_id, user_id, title, is_internal) VALUES
   (pg_temp.id('svc'), pg_temp.id('owner'), pg_temp.id('aktiv'), 'Synthetic', true),
