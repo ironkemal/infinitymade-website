@@ -61,7 +61,7 @@ Aufgelöst in der Kör-nokta-Runde: legal-de ändert die Bedingung — ein Empfa
 - Auslöser „Einzelstandort-Kunde bekommt später zweiten Standort“ war nicht abgedeckt (muhalif) → Punkt (5).
 
 ## Uygulama — builder'a
-- [x] Vorlage `compliance/vorlagen/STANDORT-SICHTBARKEIT-ENTSCHEIDUNG.md` — K1 (legal-de-Prüfung offen)
+- [x] Vorlage `compliance/vorlagen/STANDORT-SICHTBARKEIT-ENTSCHEIDUNG.md` — K1 (legal-de geprüft 09.12.2026, sechs Textänderungen eingearbeitet)
 - [x] Einstellungs-Hinweis Kalender + Beschreibung „Aktivitäten“ korrigiert (`dashboard.html`, `dashboard.js`) — K0
 - [x] `compliance/DSFA.md` Pilotausnahme mit Ablauf 30.06.2027 — K0
 - [x] `compliance/LEGAL_DECISIONS.md` Eintrag — K0
