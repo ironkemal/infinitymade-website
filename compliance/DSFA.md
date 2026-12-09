@@ -82,6 +82,8 @@ Gegenrechnung: die vorherige Sperre führte dazu, dass die behandelnde Person ih
 Behandlung **nicht** dokumentieren konnte — mit Blick auf § 630f Abs. 2 BGB (Zeitnähe)
 und § 630h Abs. 3 BGB (Beweislast) war das das größere Risiko.
 **Stand 08.12.2026:** Seit Ops Standorte je Praxis freigeben kann (`praxis_ueberschreibung`, Phase A), ist der Auslöser „mehrere Standorte“ technisch erreichbar. Bis zur Neubewertung gilt: kein Verkauf an Praxen mit mehreren Standorten ohne RLS-Lösung (Audit B-16).
+
+**Neubewertung 09.12.2026 (Konsey, `konsey/tutanak/2026-12-09-lesegrenze-standort.md`):** Standorttrennung bleibt ein Anzeigefilter (gleicher Verantwortlicher, Art. 32 Abs. 4; § 203 Abs. 3 StGB). Die Regel „kein Verkauf an Praxen mit mehreren Standorten ohne RLS-Lösung (B-16)“ **bleibt** — mit einer **Pilotausnahme**: unbezahlter Pilot mit einer Praxis, deren Standorte alle demselben Inhaber gehören, und unterschriebener Vorlage `compliance/vorlagen/STANDORT-SICHTBARKEIT-ENTSCHEIDUNG.md`. Die Ausnahme **endet am 30.06.2027** oder vorher mit dem ersten zahlenden Vertrag dieser Praxis; dann ist B-16 (RLS-Standortgrenze) vor Unterschrift fertig oder neu zu bewerten. Empfangskonten (Rolle `employee`, `ist_behandler = false`) sind **kein** Standort-Auslöser (sie betreffen Rollen, nicht Standorte): Sie sind nur mit der Empfangsregel der Vorlage (Abschnitt 5) zulässig; die Frage „Empfang liest klinische Dokumentation“ (Art. 5 Abs. 1 lit. c) bleibt als eigener Neubewertungspunkt unten bestehen.
 **Neubewertung ausgelöst durch:** ersten Kunden mit mehreren Standorten (die
 Standorttrennung ist keine RLS-Zusicherung, siehe TOM.md §1.3), oder wenn die Rolle
 `employee` auch an nicht-klinisches Personal (Empfang) vergeben wird.

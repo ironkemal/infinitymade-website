@@ -2144,7 +2144,7 @@
     {
      "name": "schliesse",
      "file": "api-backend/server.js",
-     "start": 3934,
+     "start": 3939,
      "module": [
       "abrechnung",
       "anamnese",
@@ -3178,7 +3178,7 @@
     {
      "name": "unbekannt",
      "file": "api-backend/server.js",
-     "start": 4144,
+     "start": 4149,
      "module": [
       "abrechnung",
       "anamnese",
@@ -3708,7 +3708,7 @@
     {
      "name": "getAvailableSlots",
      "file": "api-backend/server.js",
-     "start": 844,
+     "start": 849,
      "module": [],
      "uiPfad": []
     },
@@ -3811,7 +3811,7 @@
     {
      "name": "horizonDays",
      "file": "api-backend/server.js",
-     "start": 1809,
+     "start": 1814,
      "module": [],
      "uiPfad": []
     },
@@ -5747,7 +5747,7 @@
     {
      "name": "unbekannt",
      "file": "api-backend/server.js",
-     "start": 4144,
+     "start": 4149,
      "module": [
       "abrechnung",
       "anamnese",
@@ -7151,7 +7151,7 @@
     {
      "name": "horizonDays",
      "file": "api-backend/server.js",
-     "start": 1809,
+     "start": 1814,
      "module": [],
      "uiPfad": []
     },
@@ -7479,7 +7479,7 @@
     {
      "name": "getAvailableSlots",
      "file": "api-backend/server.js",
-     "start": 844,
+     "start": 849,
      "module": [],
      "uiPfad": []
     },
@@ -7700,7 +7700,7 @@
     {
      "name": "standort",
      "file": "api-backend/server.js",
-     "start": 1101,
+     "start": 1106,
      "module": [],
      "uiPfad": []
     },
@@ -8113,7 +8113,7 @@
     {
      "name": "getAvailableSlots",
      "file": "api-backend/server.js",
-     "start": 844,
+     "start": 849,
      "module": [],
      "uiPfad": []
     },
@@ -8500,7 +8500,7 @@
     {
      "name": "horizonDays",
      "file": "api-backend/server.js",
-     "start": 1809,
+     "start": 1814,
      "module": [],
      "uiPfad": []
     },
@@ -10277,7 +10277,7 @@
     {
      "name": "getAvailableSlots",
      "file": "api-backend/server.js",
-     "start": 844,
+     "start": 849,
      "module": [],
      "uiPfad": []
     },
@@ -15742,7 +15742,7 @@
     {
      "name": "pruefeLeadId",
      "file": "api-backend/server.js",
-     "start": 1425,
+     "start": 1430,
      "module": [],
      "uiPfad": []
     },
@@ -15921,7 +15921,7 @@
     {
      "name": "validateLead",
      "file": "api-backend/booking/public-guards.js",
-     "start": 96,
+     "start": 101,
      "module": [],
      "uiPfad": []
     }
@@ -18712,14 +18712,14 @@
     {
      "name": "patientenLookupHandler",
      "file": "api-backend/server.js",
-     "start": 3984,
+     "start": 3989,
      "module": [],
      "uiPfad": []
     },
     {
      "name": "validatePatient",
      "file": "api-backend/booking/public-guards.js",
-     "start": 109,
+     "start": 114,
      "module": [],
      "uiPfad": []
     }
@@ -20695,7 +20695,7 @@
     {
      "name": "kutuInEinrichtung",
      "file": "api-backend/server.js",
-     "start": 620,
+     "start": 621,
      "module": [],
      "uiPfad": []
     },
@@ -22883,7 +22883,7 @@
     {
      "name": "loadPatRxTable",
      "file": "dashboard.js",
-     "start": 16088,
+     "start": 16084,
      "module": [
       "abrechnung",
       "anamnese",
@@ -24486,14 +24486,14 @@
     {
      "name": "gehoertZurPraxis",
      "file": "api-backend/server.js",
-     "start": 4110,
+     "start": 4115,
      "module": [],
      "uiPfad": []
     },
     {
      "name": "getAvailableSlots",
      "file": "api-backend/server.js",
-     "start": 844,
+     "start": 849,
      "module": [],
      "uiPfad": []
     },
@@ -24801,6 +24801,13 @@
      "name": "ladePraxisBundeslandVkg",
      "file": "api-backend/billing/api/abrechnung.routes.js",
      "start": 217,
+     "module": [],
+     "uiPfad": []
+    },
+    {
+     "name": "ladePraxisStatus",
+     "file": "api-backend/lib/nur-lesen.js",
+     "start": 34,
      "module": [],
      "uiPfad": []
     },
@@ -25240,7 +25247,7 @@
     {
      "name": "nichtGefunden",
      "file": "api-backend/server.js",
-     "start": 3649,
+     "start": 3654,
      "module": [],
      "uiPfad": []
     },
@@ -25682,14 +25689,14 @@
     {
      "name": "validateOwnerProfile",
      "file": "api-backend/booking/public-guards.js",
-     "start": 42,
+     "start": 43,
      "module": [],
      "uiPfad": []
     },
     {
      "name": "validateTherapist",
      "file": "api-backend/booking/public-guards.js",
-     "start": 62,
+     "start": 67,
      "module": [],
      "uiPfad": []
     },
@@ -27028,7 +27035,7 @@
     {
      "name": "anfrageKorrekturenPruefen",
      "file": "api-backend/server.js",
-     "start": 4550,
+     "start": 4555,
      "module": [],
      "uiPfad": []
     },
@@ -27104,7 +27111,7 @@
     {
      "name": "leistungen",
      "file": "api-backend/server.js",
-     "start": 4032,
+     "start": 4037,
      "module": [],
      "uiPfad": []
     },
@@ -27317,7 +27324,7 @@
     {
      "name": "service",
      "file": "api-backend/booking/public-guards.js",
-     "start": 78,
+     "start": 83,
      "module": [],
      "uiPfad": []
     },
@@ -27475,7 +27482,7 @@
     {
      "name": "validateService",
      "file": "api-backend/booking/public-guards.js",
-     "start": 76,
+     "start": 81,
      "module": [],
      "uiPfad": []
     }
@@ -28889,7 +28896,7 @@
     {
      "name": "horizonDays",
      "file": "api-backend/server.js",
-     "start": 1809,
+     "start": 1814,
      "module": [],
      "uiPfad": []
     },
@@ -30492,7 +30499,7 @@
     {
      "name": "horizonDays",
      "file": "api-backend/server.js",
-     "start": 1809,
+     "start": 1814,
      "module": [],
      "uiPfad": []
     },

@@ -12987,7 +12987,7 @@ async function bootBusinessSwitcher() {
 const DATA_SHARING_CATS = [
   { key: 'patients',   label: 'Patienten & Akten',        desc: 'Patientenliste, Notizen, Anamnese, Rezepte, Überweisungen, Warteliste' },
   { key: 'services',   label: 'Leistungen',          desc: 'Angebotene Leistungen und deren Mitarbeiter-Zuordnung' },
-  { key: 'activities', label: 'Aktivitäten',               desc: 'Der „Letzte Aktivitäten"-Verlauf in der Übersicht' },
+  { key: 'activities', label: 'Aktivitäten',               desc: 'Terminlisten in Übersicht und Tagesplan-Druck, „Letzte Aktivitäten"-Verlauf (nicht der Kalender)' },
   { key: 'finance',    label: 'Rechnungen',                desc: 'Patientenrechnungen aller Standorte' },
   { key: 'network',    label: 'Netzwerk (Ärzte & Praxen)', desc: 'Ärzteverzeichnis und B2B-Kontakte' }
 ];

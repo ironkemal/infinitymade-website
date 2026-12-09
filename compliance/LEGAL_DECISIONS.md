@@ -975,6 +975,22 @@ Melih hat am 08.12.2026 abends für alle offenen Punkte des Audits GO gegeben, o
   Dienstpläne, `compliance/AVV.md`): nur fester Titel, Token gehasht/widerrufbar, Hinweis an Behandler:in, nur von der Box.
 - Tutanak: `konsey/tutanak/2026-12-09-partner-api.md`.
 
+## 2026-12-09 — Neubewertung Lesegrenze Standort vor Physio-Pilot P1 (Konsey, Ops #403)
+- Auslöser aus 28.08.2026 eingetreten (erste Praxis mit zwei Standorten, P1, unbezahlt). Ergebnis: **A bleibt** —
+  Standorttrennung ist Anzeigefilter; ein Verantwortlicher, kein Offenbaren (§ 203 Abs. 3 StGB), Zugriffsordnung ist
+  Organisationsentscheidung der Praxis (Art. 32 Abs. 4). Unsere Pflicht: Technik für ihre Entscheidung liefern und
+  ehrlich sagen, was sie sperrt — Texte nie „Daten getrennt“, nur „Ansicht je Standort einschränkbar“ (§ 5 UWG).
+- Praxis hält die Entscheidung auf `compliance/vorlagen/STANDORT-SICHTBARKEIT-ENTSCHEIDUNG.md` fest (vor Start).
+- Eigenes IK für Standort 2 (Partnerfrage #14) ändert nichts (Abrechnungskennzeichen, kein Rechtsträger). Anderer
+  Träger (GmbH, BAG, Partner) → getrennte Konten (Beschluss 17.11.), keine RLS-Frage.
+- Empfangskonto (`employee`, `ist_behandler = false`) ist **kein** Standort-Auslöser: zulässig nur mit Empfangsregel
+  (Termine/Stammdaten, keine Befunde; Kenntnisnahme, Vertraulichkeitsverpflichtung). Die Rollenfrage „Empfang liest
+  klinische Dokumentation“ (Art. 5 Abs. 1 lit. c) bleibt eigener Neubewertungspunkt.
+- `compliance/DSFA.md`: B-16 bleibt, Pilotausnahme bis 30.06.2027 bzw. erster zahlender Vertrag. B (RLS) Pflicht vor
+  Unterschrift bei erstem zahlenden Mehrstandort-Vertrag oder Wunsch nach echter Trennung.
+- Korrektur zu Phase I (unten): Kalender trennt immer nach Standort; der Einstellungs-Hinweis sagte das Gegenteil und
+  ist korrigiert. Tutanak: `konsey/tutanak/2026-12-09-lesegrenze-standort.md`.
+
 ## 2026-12-09 — Phase I (Mehrstandort): Lesegrenze bleibt Anwendungssache, Anzeige-Lücken geschlossen
 - Frage aus dem Plan („Darf Mitarbeiter:in von Standort A Daten von B lesen?“) ist durch die Einträge vom
   28.08.2026, 03.09.2026 und 17.09.2026 beantwortet: gleicher Verantwortlicher, Zugriffsordnung innerhalb der Praxis ist
