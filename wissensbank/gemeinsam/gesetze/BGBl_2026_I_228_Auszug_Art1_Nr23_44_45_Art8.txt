@@ -1,0 +1,70 @@
+Quelle: https://www.recht.bund.de/bgbl/1/2026/228/regelungstext.pdf (Portalseite https://www.recht.bund.de/bgbl/1/2026/228/VO.html), 94 S., MD5 f252561b30765803d32869d68e72f1af, SHA-256 190f7ef61f929f26d84e1d63847181516c04582c8769b94e76f66914599c7b76
+Deckblatt: Bundesgesetzblatt Teil I, 2026 Nr. 228, ausgegeben zu Bonn am 29. Juli 2026 - Gesetz zur Stabilisierung der Beitragssaetze in der gesetzlichen Krankenversicherung (GKV-Beitragssatzstabilisierungsgesetz) vom 24. Juli 2026
+Deterministisch erzeugt: pdftotext -enc UTF-8 -layout, 09.12.2026; Auszug = Zeilen 570-589 (Art. 1 Nr. 23), 1192-1219 (Art. 1 Nr. 44, 45), 2703-2714 (Art. 8) der Volltextausgabe. Keine Autoritaet gegenueber Original (REGISTER W-43).
+Inkrafttreten (Art. 8): Nr. 23 (§ 61) am 01.01.2027 (Abs. 2); Nr. 44/45 nicht in Abs. 2-4 genannt -> Tag nach Verkuendung (Abs. 1) = 30.07.2026.
+
+===== Art. 1 Nr. 23 - § 61 SGB V neu (Volltext Z.570-589, PDF S. 11) =====
+23. § 61 wird durch den folgenden § 61 ersetzt:
+                                                        „§ 61
+
+                                                     Zuzahlungen
+        Zuzahlungen, die Versicherte zu leisten haben, betragen 10 Prozent des Abgabepreises, mindestens jedoch
+     7,50 Euro und höchstens 15 Euro; allerdings jeweils nicht mehr als die Kosten des Mittels; im Fall einer
+     Bestimmung nach § 130b Absatz 1c entspricht die Höhe der Zuzahlung dem nach § 131 Absatz 4 Satz 3
+     Nummer 2a übermittelten Betrag. Als Zuzahlungen zu stationären Maßnahmen und zur außerklinischen
+     Intensivpflege in vollstationären Pflegeeinrichtungen, in Einrichtungen oder Räumlichkeiten im Sinne des
+     § 43a des Elften Buches in Verbindung mit § 71 Absatz 4 des Elften Buches sowie in Wohneinheiten nach
+     § 132l Absatz 5 Nummer 1 werden je Kalendertag 15 Euro erhoben. Bei Heilmitteln, häuslicher Krankenpflege
+     und außerklinischer Intensivpflege an den in § 37c Absatz 2 Satz 1 Nummer 4 genannten Orten beträgt die
+     Zuzahlung 10 Prozent der Kosten sowie 15 Euro je Verordnung. Geleistete Zuzahlungen sind von dem zum
+     Einzug Verpflichteten gegenüber dem Versicherten zu quittieren; ein Vergütungsanspruch besteht hierfür nicht.
+     Erfolgt in der Apotheke auf Grund einer Nichtverfügbarkeit ein Austausch des verordneten Arzneimittels gegen
+     mehrere Packungen mit geringerer Packungsgröße, ist die Zuzahlung nach Satz 1 nur einmalig auf der
+     Grundlage der Packungsgröße zu leisten, die der verordneten Menge entspricht. Dies gilt entsprechend bei
+     der Abgabe einer Teilmenge aus einer Packung.“
+24. § 63 Absatz 3 Satz 2 und 3 wird gestrichen.
+25. § 71 wird wie folgt geändert:
+
+===== Art. 1 Nr. 44, 45 - § 125 Abs. 3 S. 3, § 125a Abs. 2 (Volltext Z.1192-1219, PDF S. 20) =====
+44. § 125 Absatz 3 Satz 3 wird durch den folgenden Satz ersetzt:
+     „§ 71 Absatz 1 bis 3 gilt.“
+45. § 125a Absatz 2 wird durch den folgenden Absatz 2 ersetzt:
+       „(2) In den Verträgen nach Absatz 1 ist insbesondere Folgendes zu regeln:
+     1. Indikationen der Richtlinien des Gemeinsamen Bundesausschusses nach § 92 Absatz 1 Satz 2 Nummer 6,
+        die unter medizinisch-therapeutischen Gesichtspunkten für eine Heilmittelversorgung mit erweiterter
+        Versorgungsverantwortung geeignet sind,
+     2. Möglichkeiten der Heilmittelerbringer, bei der Leistungserbringung von den Vorgaben der Richtlinien des
+        Gemeinsamen Bundesausschusses nach § 92 Absatz 1 Satz 2 Nummer 6 abzuweichen,
+     3. einheitliche Regelungen zur Abrechnung, soweit diese von dem Vertrag nach § 125 Absatz 1 abweichen,
+     4. Möglichkeiten zur Bestimmung der Dauer der einzelnen Behandlungseinheiten durch den Leistungs­
+        erbringer sowie Regelungen zu der daraus resultierenden Preisstruktur,
+     5. Richtwerte zur Versorgungsgestaltung durch die Heilmittelerbringer, die der Spitzenverband Bund der
+        Krankenkassen quartalsweise im Rahmen von § 84 Absatz 7 in Verbindung mit § 84 Absatz 5 zu
+        veröffentlichen hat,
+     6. Maßnahmen zur Vermeidung einer unverhältnismäßigen Mengenausweitung in der Anzahl der
+        Behandlungseinheiten je Versicherten, insbesondere für solche Ausweitungen, die weder morbiditäts­
+        bedingt sind noch auf dem therapeutischen Fortschritt oder Veränderungen des gesetzlichen oder
+        satzungsmäßigen Leistungsumfangs beruhen; diese Maßnahmen können auch Vergütungsabschläge
+        vorsehen, sofern eine durchschnittliche Anzahl an Behandlungseinheiten deutlich überschritten ist, sowie
+     7. Vorgaben zur Information des Arztes durch den Heilmittelerbringer über die erfolgte Behandlung sowie zur
+        Notwendigkeit eines erneuten Arztkontaktes.
+     Eine Pauschale, die mit der Abgeltung einer besonderen Versorgungsverantwortung begründet wird, die über
+     die Analyse des therapeutischen Bedarfs oder die therapeutische Diagnostik hinausgeht, darf nicht in den
+     Verträgen nach Absatz 1 vereinbart werden. Sofern Verträge eine solche Pauschale enthalten und eine
+     Heilmittelversorgung, für die die Pauschale nach den vertraglichen Vereinbarungen abgerechnet werden
+     kann, vor dem 30. Juli 2026 bereits begonnen hat, wird die Pauschale durch die jeweilige Krankenkasse
+     vergütet.“
+
+===== Art. 8 Inkrafttreten (Volltext Z.2703-2714, PDF S. 46) =====
+                                                     Artikel 8
+
+                                                  Inkrafttreten
+  (1) Dieses Gesetz tritt vorbehaltlich der Absätze 2 bis 4 am Tag nach der Verkündung in Kraft.
+   (2) Artikel 1 Nummer 1, 5, 6, 8, 12 Buchstabe b, Nummer 13, 16 Buchstabe b und c, Nummer 18 Buchstabe b,
+Nummer 20 bis 23, 31 Buchstabe a und c, Nummer 32 Buchstabe b und d, Nummer 33 Buchstabe b und c,
+Nummer 34, 37, 38, 43 Buchstabe c, Nummer 47, 48 Buchstabe b, Nummer 62, 64 bis 66, 68 Buchstabe b und
+Nummer 69, Artikel 2 Nummer 1, Artikel 3 Nummer 1, Artikel 5 Nummer 3, Artikel 6 und Artikel 7 Nummer 0a und 1
+treten am 1. Januar 2027 in Kraft.
+   (3) Artikel 1 Nummer 2, 7, 16 Buchstabe a, Nummer 17, 18 Buchstabe a, Nummer 19, 63, 68 Buchstabe a und
+Artikel 7 Nummer 2 treten am 1. Januar 2028 in Kraft.
+  (4) Artikel 2 Nummer 3 tritt am 1. Juli 2028 in Kraft.

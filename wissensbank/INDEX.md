@@ -3,7 +3,7 @@
 > **Bu dosya arşivin tek giriş kapısıdır.** `wissensbank/` altındaki tüm GKV/§302/Heilmittel
 > belgelerinin ne olduğunu, hangi sürümde olduğunu ve ne zaman lazım olacağını listeler.
 >
-> Son güncelleme: 2026-12-09 (+4 Physio-Belege: §125 Anlage 2 ab 01.01.2027 (W-39), §125a Anlage 2 ab 01.01.2027 (W-40), PDF der §125 Anlage 2 2026 (W-41), Anhang 1 zur Anlage 2 (W-42)). Önceki: 2026-12-04 (+7 Ergo-Belge W-32…W-38, ergotherapie/). Önceki: 2026-11-07 (+4 belge: Ergo §125 Hauptvertrag, SSSST §125 Hauptvertrag, SGB V §§ 32/61/62 Auszug, BGB §§ 187/188 Auszug — yeni klasör `gemeinsam/gesetze/`; REGISTER W-27…W-30) · önceki 2026-10-11 (temizlik turu: Kostenträgerdatei durumu 01.10 sonrasına çekildi, Anhang 01'deki GGT atfı, HPNR halef notu, `sitzungen/` notu) · önceki 2026-10-10 · **44 belge kayıtlı** (39 mevcut arşiv kaydı — +Podologie-Vertrag § 125 Lesefassung 21.10.2026 + W-06 depo dışı + W-07 yalnız yerel + W-08/W-09/W-10 DGUV yalnız yerel; yerel olanların ham PDF/TXT'si commit içinde değildir)
+> Son güncelleme: 2026-12-09 (+1 Gesetz: BGBl. 2026 I Nr. 228 GKV-Beitragssatzstabilisierungsgesetz, Auszug § 61 neu / § 125a Abs. 2 / Art. 8 (W-43)) · davor 2026-12-09 (+4 Physio-Belege: §125 Anlage 2 ab 01.01.2027 (W-39), §125a Anlage 2 ab 01.01.2027 (W-40), PDF der §125 Anlage 2 2026 (W-41), Anhang 1 zur Anlage 2 (W-42)). Önceki: 2026-12-04 (+7 Ergo-Belge W-32…W-38, ergotherapie/). Önceki: 2026-11-07 (+4 belge: Ergo §125 Hauptvertrag, SSSST §125 Hauptvertrag, SGB V §§ 32/61/62 Auszug, BGB §§ 187/188 Auszug — yeni klasör `gemeinsam/gesetze/`; REGISTER W-27…W-30) · önceki 2026-10-11 (temizlik turu: Kostenträgerdatei durumu 01.10 sonrasına çekildi, Anhang 01'deki GGT atfı, HPNR halef notu, `sitzungen/` notu) · önceki 2026-10-10 · **44 belge kayıtlı** (39 mevcut arşiv kaydı — +Podologie-Vertrag § 125 Lesefassung 21.10.2026 + W-06 depo dışı + W-07 yalnız yerel + W-08/W-09/W-10 DGUV yalnız yerel; yerel olanların ham PDF/TXT'si commit içinde değildir)
 > (10.10.2026: **DGUV / gesetzliche Unfallversicherung** — Handlungsanleitung Heilmittel (Januar 2026) +
 >  Gebührenverzeichnis Physiotherapie (ab 01.01.2026) + Ergotherapie (ab 01.09.2026). Yeni klasör
 >  `gemeinsam/unfallversicherung-dguv/`. BG fatura dalının (PE-006 B) kaynağı; Podologie üçünde de **geçmiyor**.)
@@ -495,6 +495,13 @@ PDF'leri (Barthel-Index, MMSE, FIM, FRB, Adipositas) — kodumuz bunlara dokunmu
 ### wissensbank/gemeinsam/gesetze/BGB_Auszug_187_188.txt
 - **Ne:** BGB §§ 187, 188 — Fristbeginn/-ende, Lebensalter-Berechnung (REGISTER **W-30**). Depoda.
 - **Anahtar bölümler:** § 187 Abs. 2 S. 2 „Tag der Geburt … mitgerechnet" Z.11-13 · § 188 Abs. 2 Fristende Z.23-27
+
+### wissensbank/gemeinsam/gesetze/BGBl_2026_I_228_Auszug_Art1_Nr23_44_45_Art8.txt
+- **Ne:** GKV-Beitragssatzstabilisierungsgesetz v. 24.07.2026, BGBl. 2026 I Nr. 228 — deterministischer Auszug (REGISTER **W-43**). Depoda; PDF (94 S.) nur lokal.
+- **İçerdiği fiyat/pozisyon numarası var mı:** hayır (nur gesetzliche Beträge: 10 % + 15 € je Verordnung; 7,50/15 € Arzneimittel; 15 €/Tag stationär).
+- **Ne zaman lazım:** Verordnungsblattgebühr ab 01.01.2027 (alle vier Fachbereiche), Ops #415; Blanko-Pauschale § 125a (20524).
+- **Anahtar bölümler:** Art. 1 Nr. 23 § 61 neu Z.7-26 (**S. 3 Heilmittel 10 % + 15 € je Verordnung Z.17-19**) · Art. 1 Nr. 44 § 125 Abs. 3 S. 3 Z.29-30 · Art. 1 Nr. 45 § 125a Abs. 2 Z.31-56 (Pauschalenverbot + Altfälle vor 30.07.2026 Z.51-56) · Art. 8 Inkrafttreten Z.59-70 (Abs. 2: Nr. 20-23 ab 01.01.2027)
+- **Dikkat:** keine Übergangsregel für § 61 — Stichtag „erstmalige Inanspruchnahme“ nur in Physio-Anlage 2 (W-39/W-40).
 
 ### wissensbank/_archiv/20220421_Lesefassung_Anlage_3_Ernaehrungstherapie.txt
 - **Ne:** Anlage 3: notwendige Angaben auf der Heilmittelverordnung und einheitliche Regelungen zur Abrechnung zum Vertrag nach § 125 Absatz 1 SGB V für Ernährungstherapie über die Versorgung mit Leistungen der Ernährungstherapie und deren Vergütung.
