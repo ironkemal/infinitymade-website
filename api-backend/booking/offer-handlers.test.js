@@ -12,6 +12,7 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 import * as status from './status.js';
 import { anfrageCommit } from './anfrage-commit.js';
+import { praxisNurLesen } from '../lib/dagitim.js';
 import { cancelRequestBookings, ladeStornoVorschau } from './cancel-request.js';
 import { createBookingsFromRequestFactory } from './from-request.js';
 import { slotParameter } from './slot-parameter.js';
@@ -74,7 +75,7 @@ function umgebung(anfrage = {}) {
       /** @type {any} */ let neu = null;
       let rueckgabe = false;
       const ausfuehren = () => {
-        if (tabelle === 'profiles') return { data: { id: 'praxis', business_name: 'Testpraxis', email: 'praxis@example.invalid' }, error: null };
+        if (tabelle === 'profiles') return { data: { id: 'praxis', role: 'owner', owner_id: null, is_active: true, plan_status: /** @type {any} */ (db).planStatus ?? 'active', business_name: 'Testpraxis', email: 'praxis@example.invalid' }, error: null };
         if (neu) {
           db.direkteInserts++;
           const zeile = { id: `direkt-${db.direkteInserts}`, ...neu };
@@ -162,6 +163,7 @@ function umgebung(anfrage = {}) {
     requireAuthAI: () => {}, bookingRequestApprovalLimiter: () => {}, bookingRequestLimiter: () => {},
     supabase, cancelRequestBookings, ladeStornoVorschau, createBookingsFromRequest, raumBuchungsFehler,
     gehoertZurPraxis: async () => true,
+    praxisNurLesen,
     anfrageKorrekturenPruefen: async () => ({ aenderungen: { notizen: 'neu' } }),
     // Anlegen vor dem Speichern wäre der Fehler: bei zwei Klicks entstanden zwei Akten.
     // leadAusAnfrage fehlt hier bewusst, ein direkter Aufruf endet mit 500.
@@ -504,4 +506,14 @@ test('Vergangene Tage haben keine freien Zeiten (schützt auch die Annahme)', as
   const gestern = new Date(Date.now() - 2 * TAG).toISOString().slice(0, 10);
   const ergebnis = await /** @type {any} */ (ctx).getAvailableSlots('therapeut', gestern, 30, null);
   assert.equal(ergebnis.slots.length, 0);
+});
+
+test('Gekündigte Praxis (Nur-Lesen): Angebot wird nicht mehr gebucht, keine Akte, kein Termin', async () => {
+  const u = umgebung();
+  assert.equal((await u.anbieten()).statusCode, 200);
+  /** @type {any} */ (u.db).planStatus = 'canceled';
+  const res = await u.annehmen(u.db.links[1]);
+  assert.equal(res.statusCode, 400, JSON.stringify(res.body));
+  assert.equal(u.db.bookings.length, 0);
+  assert.notEqual(u.db.anfrage.status, 'approved');
 });

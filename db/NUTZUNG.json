@@ -347,7 +347,7 @@
     "vorlagen",
     "warteliste"
    ],
-   "sqlTreffer": 101,
+   "sqlTreffer": 90,
    "codeStumm": false
   },
   {
@@ -608,7 +608,7 @@
     "vorlagen",
     "warteliste"
    ],
-   "sqlTreffer": 49,
+   "sqlTreffer": 50,
    "codeStumm": false
   },
   {
@@ -799,7 +799,7 @@
     "vorlagen",
     "warteliste"
    ],
-   "sqlTreffer": 59,
+   "sqlTreffer": 42,
    "codeStumm": false
   },
   {
@@ -823,7 +823,7 @@
    "schreiber": [],
    "dateien": [],
    "module": [],
-   "sqlTreffer": 39,
+   "sqlTreffer": 40,
    "codeStumm": true
   },
   {
@@ -1293,7 +1293,7 @@
     "vorlagen",
     "warteliste"
    ],
-   "sqlTreffer": 63,
+   "sqlTreffer": 64,
    "codeStumm": false
   },
   {
@@ -2044,7 +2044,7 @@
     "vorlagen",
     "warteliste"
    ],
-   "sqlTreffer": 60,
+   "sqlTreffer": 61,
    "codeStumm": false
   },
   {
@@ -2076,7 +2076,7 @@
    "schreiber": [],
    "dateien": [],
    "module": [],
-   "sqlTreffer": 59,
+   "sqlTreffer": 60,
    "codeStumm": true
   },
   {
@@ -2100,7 +2100,7 @@
    "schreiber": [],
    "dateien": [],
    "module": [],
-   "sqlTreffer": 41,
+   "sqlTreffer": 42,
    "codeStumm": true
   },
   {
@@ -2238,7 +2238,7 @@
     "vorlagen",
     "warteliste"
    ],
-   "sqlTreffer": 48,
+   "sqlTreffer": 49,
    "codeStumm": false
   },
   {
@@ -2330,7 +2330,7 @@
     "api-backend/booking/cancel-request.js"
    ],
    "module": [],
-   "sqlTreffer": 47,
+   "sqlTreffer": 48,
    "codeStumm": false
   },
   {
@@ -2498,7 +2498,7 @@
     "vorlagen",
     "warteliste"
    ],
-   "sqlTreffer": 43,
+   "sqlTreffer": 44,
    "codeStumm": false
   },
   {
@@ -2715,7 +2715,7 @@
     "vorlagen",
     "warteliste"
    ],
-   "sqlTreffer": 56,
+   "sqlTreffer": 40,
    "codeStumm": false
   },
   {
@@ -2861,7 +2861,7 @@
     "vorlagen",
     "warteliste"
    ],
-   "sqlTreffer": 45,
+   "sqlTreffer": 46,
    "codeStumm": false
   },
   {
@@ -3048,7 +3048,7 @@
     "vorlagen",
     "warteliste"
    ],
-   "sqlTreffer": 47,
+   "sqlTreffer": 48,
    "codeStumm": false
   },
   {
@@ -3269,7 +3269,7 @@
     "vorlagen",
     "warteliste"
    ],
-   "sqlTreffer": 55,
+   "sqlTreffer": 56,
    "codeStumm": false
   },
   {
@@ -3319,7 +3319,7 @@
     "module/booking-status-korrektur.js"
    ],
    "module": [],
-   "sqlTreffer": 46,
+   "sqlTreffer": 47,
    "codeStumm": false
   },
   {
@@ -6949,7 +6949,7 @@
     "vorlagen",
     "warteliste"
    ],
-   "sqlTreffer": 128,
+   "sqlTreffer": 129,
    "codeStumm": false
   },
   {
@@ -7362,7 +7362,7 @@
     "vorlagen",
     "warteliste"
    ],
-   "sqlTreffer": 46,
+   "sqlTreffer": 47,
    "codeStumm": false
   },
   {
@@ -8087,7 +8087,7 @@
     "vorlagen",
     "warteliste"
    ],
-   "sqlTreffer": 108,
+   "sqlTreffer": 109,
    "codeStumm": false
   },
   {
@@ -8265,7 +8265,7 @@
     "vorlagen",
     "warteliste"
    ],
-   "sqlTreffer": 42,
+   "sqlTreffer": 43,
    "codeStumm": false
   },
   {
@@ -9025,7 +9025,7 @@
     "vorlagen",
     "warteliste"
    ],
-   "sqlTreffer": 46,
+   "sqlTreffer": 47,
    "codeStumm": false
   },
   {
@@ -9195,7 +9195,7 @@
     "dashboard.js"
    ],
    "module": [],
-   "sqlTreffer": 41,
+   "sqlTreffer": 42,
    "codeStumm": false
   },
   {
@@ -10039,7 +10039,7 @@
     "vorlagen",
     "warteliste"
    ],
-   "sqlTreffer": 39,
+   "sqlTreffer": 40,
    "codeStumm": false
   },
   {
@@ -10089,7 +10089,7 @@
    "schreiber": [],
    "dateien": [],
    "module": [],
-   "sqlTreffer": 47,
+   "sqlTreffer": 48,
    "codeStumm": true
   },
   {
@@ -10770,7 +10770,7 @@
     "vorlagen",
     "warteliste"
    ],
-   "sqlTreffer": 61,
+   "sqlTreffer": 62,
    "codeStumm": false
   },
   {
@@ -11001,7 +11001,7 @@
     "vorlagen",
     "warteliste"
    ],
-   "sqlTreffer": 53,
+   "sqlTreffer": 54,
    "codeStumm": false
   },
   {
@@ -11188,7 +11188,7 @@
     "vorlagen",
     "warteliste"
    ],
-   "sqlTreffer": 52,
+   "sqlTreffer": 53,
    "codeStumm": false
   },
   {
@@ -11450,7 +11450,7 @@
     "vorlagen",
     "warteliste"
    ],
-   "sqlTreffer": 49,
+   "sqlTreffer": 50,
    "codeStumm": false
   },
   {
@@ -11844,7 +11844,7 @@
     "vorlagen",
     "warteliste"
    ],
-   "sqlTreffer": 45,
+   "sqlTreffer": 46,
    "codeStumm": false
   },
   {
@@ -12047,7 +12047,7 @@
     "vorlagen",
     "warteliste"
    ],
-   "sqlTreffer": 55,
+   "sqlTreffer": 56,
    "codeStumm": false
   },
   {
@@ -12216,7 +12216,7 @@
     "vorlagen",
     "warteliste"
    ],
-   "sqlTreffer": 44,
+   "sqlTreffer": 45,
    "codeStumm": false
   },
   {
@@ -12390,7 +12390,7 @@
     "vorlagen",
     "warteliste"
    ],
-   "sqlTreffer": 52,
+   "sqlTreffer": 53,
    "codeStumm": false
   },
   {
@@ -13225,7 +13225,7 @@
     "vorlagen",
     "warteliste"
    ],
-   "sqlTreffer": 65,
+   "sqlTreffer": 66,
    "codeStumm": false
   },
   {
@@ -13931,6 +13931,7 @@
     "tools/browser-probe/termin-anfrage-bis-liste-probe.mjs",
     "tools/browser-probe/v212b-suche.mjs",
     "tools/browser-probe/v602-handlungsbedarf.mjs",
+    "tools/check-nur-lesen-trigger.test.js",
     "tools/schema-dokumente.test.js"
    ],
    "register": true,
@@ -16351,7 +16352,7 @@
     "vorlagen",
     "warteliste"
    ],
-   "sqlTreffer": 83,
+   "sqlTreffer": 84,
    "codeStumm": false
   },
   {
@@ -16394,7 +16395,7 @@
     "api-backend/billing/api/zuzahlungsforderung.routes.js"
    ],
    "module": [],
-   "sqlTreffer": 48,
+   "sqlTreffer": 49,
    "codeStumm": false
   },
   {
@@ -16938,7 +16939,7 @@
     "vorlagen",
     "warteliste"
    ],
-   "sqlTreffer": 46,
+   "sqlTreffer": 47,
    "codeStumm": false
   },
   {
@@ -17190,7 +17191,7 @@
     "vorlagen",
     "warteliste"
    ],
-   "sqlTreffer": 42,
+   "sqlTreffer": 43,
    "codeStumm": false
   },
   {
@@ -17327,7 +17328,7 @@
     "vorlagen",
     "warteliste"
    ],
-   "sqlTreffer": 41,
+   "sqlTreffer": 42,
    "codeStumm": false
   },
   {
@@ -17930,7 +17931,7 @@
     "vorlagen",
     "warteliste"
    ],
-   "sqlTreffer": 50,
+   "sqlTreffer": 51,
    "codeStumm": false
   },
   {
@@ -18240,7 +18241,7 @@
     "vorlagen",
     "warteliste"
    ],
-   "sqlTreffer": 48,
+   "sqlTreffer": 49,
    "codeStumm": false
   },
   {
@@ -18313,7 +18314,7 @@
     "module/patient-dokumente.js"
    ],
    "module": [],
-   "sqlTreffer": 48,
+   "sqlTreffer": 49,
    "codeStumm": false
   },
   {
@@ -18644,7 +18645,7 @@
     "vorlagen",
     "warteliste"
    ],
-   "sqlTreffer": 50,
+   "sqlTreffer": 51,
    "codeStumm": false
   },
   {
@@ -18726,10 +18727,11 @@
    "schreiber": [],
    "dateien": [
     "api-backend/booking/public-guards.js",
+    "api-backend/lib/nur-lesen.test.js",
     "api-backend/server.js"
    ],
    "module": [],
-   "sqlTreffer": 51,
+   "sqlTreffer": 52,
    "codeStumm": false
   },
   {
@@ -18995,7 +18997,7 @@
     "vorlagen",
     "warteliste"
    ],
-   "sqlTreffer": 59,
+   "sqlTreffer": 60,
    "codeStumm": false
   },
   {
@@ -20007,7 +20009,7 @@
     "vorlagen",
     "warteliste"
    ],
-   "sqlTreffer": 51,
+   "sqlTreffer": 52,
    "codeStumm": false
   },
   {
@@ -20374,7 +20376,7 @@
     "vorlagen",
     "warteliste"
    ],
-   "sqlTreffer": 41,
+   "sqlTreffer": 42,
    "codeStumm": false
   },
   {
@@ -20459,7 +20461,7 @@
     "module/formular-unterschreiben.js"
    ],
    "module": [],
-   "sqlTreffer": 37,
+   "sqlTreffer": 38,
    "codeStumm": false
   },
   {
@@ -20640,7 +20642,7 @@
    "schreiber": [],
    "dateien": [],
    "module": [],
-   "sqlTreffer": 22,
+   "sqlTreffer": 25,
    "codeStumm": true
   },
   {
@@ -20797,7 +20799,7 @@
     "module/verordnung-nachweis.js"
    ],
    "module": [],
-   "sqlTreffer": 50,
+   "sqlTreffer": 51,
    "codeStumm": false
   },
   {
@@ -21642,7 +21644,7 @@
     "vorlagen",
     "warteliste"
    ],
-   "sqlTreffer": 81,
+   "sqlTreffer": 82,
    "codeStumm": false
   },
   {
@@ -21763,7 +21765,7 @@
     "vorlagen",
     "warteliste"
    ],
-   "sqlTreffer": 40,
+   "sqlTreffer": 41,
    "codeStumm": false
   },
   {
@@ -24278,7 +24280,7 @@
     "vorlagen",
     "warteliste"
    ],
-   "sqlTreffer": 126,
+   "sqlTreffer": 127,
    "codeStumm": false
   },
   {
@@ -24333,6 +24335,7 @@
     "tools/browser-probe/terminerinnerung-probe.html",
     "tools/check-anon-grants.mjs",
     "tools/check-anon-grants.test.js",
+    "tools/check-nur-lesen-trigger.test.js",
     "tools/schema-dokumente.test.js"
    ],
    "register": true,
@@ -26511,6 +26514,7 @@
     "api-backend/dsgvo/loeschen.js",
     "api-backend/fix_db.js",
     "api-backend/lib/gmail-senden.js",
+    "api-backend/lib/nur-lesen.js",
     "api-backend/lib/paket302.js",
     "api-backend/lib/praxis-nutzung.js",
     "api-backend/lib/status.js",
@@ -26640,7 +26644,7 @@
     "api-backend/billing/api/rechnung-zahlung.routes.js"
    ],
    "module": [],
-   "sqlTreffer": 55,
+   "sqlTreffer": 56,
    "codeStumm": false
   },
   {
@@ -26667,7 +26671,7 @@
    "schreiber": [],
    "dateien": [],
    "module": [],
-   "sqlTreffer": 51,
+   "sqlTreffer": 52,
    "codeStumm": true
   },
   {
@@ -26949,7 +26953,7 @@
     "vorlagen",
     "warteliste"
    ],
-   "sqlTreffer": 41,
+   "sqlTreffer": 42,
    "codeStumm": false
   },
   {
@@ -26975,7 +26979,7 @@
    "schreiber": [],
    "dateien": [],
    "module": [],
-   "sqlTreffer": 42,
+   "sqlTreffer": 43,
    "codeStumm": true
   },
   {
@@ -27012,6 +27016,7 @@
     "tools/browser-probe/teamnamen-probe.mjs",
     "tools/browser-probe/v205-leiste.mjs",
     "tools/browser-probe/v402-abschnitte.mjs",
+    "tools/check-nur-lesen-trigger.test.js",
     "tools/redesign-harness.mjs"
    ],
    "register": true,
@@ -27826,7 +27831,7 @@
     "vorlagen",
     "warteliste"
    ],
-   "sqlTreffer": 73,
+   "sqlTreffer": 74,
    "codeStumm": false
   },
   {
@@ -28189,7 +28194,7 @@
     "vorlagen",
     "warteliste"
    ],
-   "sqlTreffer": 53,
+   "sqlTreffer": 54,
    "codeStumm": false
   },
   {
@@ -28745,7 +28750,7 @@
     "vorlagen",
     "warteliste"
    ],
-   "sqlTreffer": 48,
+   "sqlTreffer": 49,
    "codeStumm": false
   },
   {
@@ -29411,7 +29416,7 @@
     "vorlagen",
     "warteliste"
    ],
-   "sqlTreffer": 46,
+   "sqlTreffer": 47,
    "codeStumm": false
   },
   {
@@ -29436,7 +29441,7 @@
    "schreiber": [],
    "dateien": [],
    "module": [],
-   "sqlTreffer": 38,
+   "sqlTreffer": 39,
    "codeStumm": true
   },
   {
@@ -29461,7 +29466,7 @@
    "schreiber": [],
    "dateien": [],
    "module": [],
-   "sqlTreffer": 38,
+   "sqlTreffer": 39,
    "codeStumm": true
   },
   {
@@ -29693,7 +29698,7 @@
     "vorlagen",
     "warteliste"
    ],
-   "sqlTreffer": 46,
+   "sqlTreffer": 47,
    "codeStumm": false
   },
   {
@@ -30017,7 +30022,7 @@
     "vorlagen",
     "warteliste"
    ],
-   "sqlTreffer": 52,
+   "sqlTreffer": 53,
    "codeStumm": false
   },
   {
@@ -30258,7 +30263,7 @@
     "vorlagen",
     "warteliste"
    ],
-   "sqlTreffer": 60,
+   "sqlTreffer": 61,
    "codeStumm": false
   },
   {
@@ -31250,7 +31255,7 @@
     "vorlagen",
     "warteliste"
    ],
-   "sqlTreffer": 53,
+   "sqlTreffer": 54,
    "codeStumm": false
   },
   {
@@ -31366,7 +31371,7 @@
     "vorlagen",
     "warteliste"
    ],
-   "sqlTreffer": 45,
+   "sqlTreffer": 46,
    "codeStumm": false
   },
   {
@@ -31617,7 +31622,7 @@
     "vorlagen",
     "warteliste"
    ],
-   "sqlTreffer": 55,
+   "sqlTreffer": 56,
    "codeStumm": false
   },
   {
@@ -31674,7 +31679,7 @@
     "api-backend/billing/api/zuzahlung.routes.js"
    ],
    "module": [],
-   "sqlTreffer": 45,
+   "sqlTreffer": 46,
    "codeStumm": false
   },
   {
@@ -31705,7 +31710,7 @@
     "api-backend/billing/api/zuzahlung.routes.js"
    ],
    "module": [],
-   "sqlTreffer": 47,
+   "sqlTreffer": 48,
    "codeStumm": false
   }
  ],
@@ -31720,17 +31725,17 @@
   },
   {
    "name": "accommodations",
-   "sql": 39,
+   "sql": 40,
    "status": "fremd"
   },
   {
    "name": "anamnese_beschwerden",
-   "sql": 59,
+   "sql": 60,
    "status": "aktiv"
   },
   {
    "name": "applications",
-   "sql": 41,
+   "sql": 42,
    "status": "fremd"
   },
   {
@@ -31740,7 +31745,7 @@
   },
   {
    "name": "einheiten_korrekturen",
-   "sql": 47,
+   "sql": 48,
    "status": "aktiv (Entwurf; SaaS-Anwendung nach Sammelfreigabe)"
   },
   {
@@ -31780,7 +31785,7 @@
   },
   {
    "name": "praxura_betrieb",
-   "sql": 22,
+   "sql": 25,
    "status": "aktiv (SaaS: eine Zeile `saas`, einmal von Hand gesetzt); in der Box leer und das ist Absicht"
   },
   {
@@ -31790,12 +31795,12 @@
   },
   {
    "name": "referral_drafts",
-   "sql": 51,
+   "sql": 52,
    "status": "verdächtig"
   },
   {
    "name": "scraper_data",
-   "sql": 42,
+   "sql": 43,
    "status": "aktiv (Randmodul)"
   },
   {
@@ -31805,12 +31810,12 @@
   },
   {
    "name": "trip_history",
-   "sql": 38,
+   "sql": 39,
    "status": "fremd"
   },
   {
    "name": "trip_plans",
-   "sql": 38,
+   "sql": 39,
    "status": "fremd"
   },
   {

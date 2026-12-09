@@ -149,6 +149,10 @@ export const AUSNAHMEN = [
     name: 'services_konto_mandant',
     grund: 'RLS-Helfer der Policy services_mandant_lesen (0159, S-78): Mandant eines Kontos fuer Leistungen, die ein Mitarbeiterkonto in owner_id tragen. Nur authenticated, nie anon; gleiche Information wie profiles_public (id, owner_id).',
   },
+  {
+    name: 'mandant_schreibbar',
+    grund: 'Nur-Lesen gekuendigter Praxen (0170): wird vom Invoker-Statement-Trigger nur_lesen_sperre mit den Rechten des Aufrufers ausgewertet, deshalb EXECUTE fuer authenticated, nie anon. Liefert nur ein Boolean ueber die eigene Praxis; ohne SaaS-Marker (Box) immer true.',
+  },
   // get_my_permissions entfernt 02.10.2026: live prosecdef=false (INVOKER) —
   // keine DEFINER-Ausnahme mehr noetig (guvenlik, db/SECURITY-DEFINER-EXECUTE.json).
 ];

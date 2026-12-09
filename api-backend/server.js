@@ -41,6 +41,7 @@ import setupRouter from './setup/router.js';
 import mitarbeiterZugangRouter from './routes/mitarbeiter-zugang.js';
 import { createEntitlementsRouter } from './routes/entitlements.js';
 import { createPaket302Gate } from './lib/paket302.js';
+import { createNurLesenGate } from './lib/nur-lesen.js';
 import dsgvoRouter from './routes/dsgvo.js';
 import { createUeberRouter } from './routes/ueber.js';
 import { createDesignRouter } from './routes/design.js';
@@ -53,7 +54,7 @@ import { createMailSendenRouter } from './routes/mail-senden.js';
 import { createFormularSignierenRouter } from './routes/formular-signieren.js';
 import { createCockpitRouter } from './routes/cockpit.js';
 import { createSupportRouter } from './routes/support.js';
-import { istKutu, appBaseUrl } from './lib/dagitim.js';
+import { istKutu, appBaseUrl, praxisNurLesen } from './lib/dagitim.js';
 import { mailEntwurfStattVersand, entwurfBestaetigt, entwurfAbgelehnt, entwurfGegenangebot, entwurfNachricht } from './lib/mail-entwurf.js';
 import { sendePraxisHinweis, sendePatientTerminBestaetigung, sendeEingangsbestaetigung, stornoSchluesselZusatz } from './lib/system-mails.js';
 import { PHYSIO_POSITIONS } from './billing/codes/physio_positions.js';
@@ -650,6 +651,10 @@ app.use(async (req, res, next) => {
 });
 
 app.use('/api', accessLogger(supabase));
+
+// Nur-Lesen gekündigter Praxen (Melih 08.12.2026, lib/nur-lesen.js): schreibende Anfragen angemeldeter
+// Konten einer gekündigten Praxis enden hier mit 403 PRAXIS_NUR_LESEN. Box: aus.
+app.use('/api', createNurLesenGate({ supabase }));
 
 // Einrichtungsassistent (Faz 2.2) — NUR registriert, wenn SETUP_TOKEN gesetzt
 // ist. Auf SaaS ist diese Variable nie gesetzt (CLAUDE.md ⛔ SET ETME), die
@@ -5186,6 +5191,10 @@ app.post('/api/booking-request/accept-offer', bookingRequestLimiter, async (req,
     const linkUngueltig = 'Dieser Link ist nicht mehr gültig. Bitte melden Sie sich bei der Praxis.';
     if (!tokenMatches(erwartet, token)) return res.status(403).json({ error: linkUngueltig });
     if (bookReq.status !== 'pending') return res.status(409).json({ error: 'Diese Anfrage wurde bereits bearbeitet.' });
+    // Gekündigte Praxis (Nur-Lesen): angebotene Termine werden nicht mehr gebucht.
+    const { data: angebotPraxis, error: angebotPraxisErr } = await supabase.from('profiles').select('plan_status').eq('id', bookReq.owner_id).maybeSingle();
+    if (angebotPraxisErr) return res.status(500).json({ error: 'Interner Serverfehler' });
+    if (praxisNurLesen(angebotPraxis?.plan_status)) return res.status(400).json({ error: 'Diese Praxis nimmt derzeit keine Online-Termine an.' });
     if (!angebotOffen(bookReq)) return res.status(403).json({ error: linkUngueltig });
 
     if (!await gehoertZurPraxis(gewaehlt.employee_id, bookReq.owner_id)) {

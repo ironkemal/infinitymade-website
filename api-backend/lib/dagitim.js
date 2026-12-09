@@ -19,6 +19,15 @@ export const nurKutu = (req, res, next) => (istKutu() ? next() : res.status(404)
 // (setup/router.js), der profiles-Sperrtrigger aus 0053 laesst das durch.
 export const KUTU_OWNER_PLAN = Object.freeze({ plan: 'professional', plan_status: 'active' });
 
+// Nur-Lesen gekündigter Praxen (Melih 08.12.2026, 0170, onprem O-272 Auflage 4): EINE Stelle, die
+// plan_status deutet. Box: nie (Lizenz regelt dort, plan_status pflegt niemand).
+// Gleiche Werte wie public.mandant_schreibbar() in der Datenbank.
+export const NUR_LESEN_PLAN_STATUS = Object.freeze(['canceled', 'expired', 'deleted']);
+/** @param {unknown} planStatus  plan_status der Inhaberin/des Inhabers der Praxis */
+export function praxisNurLesen(planStatus) {
+  return !istKutu() && typeof planStatus === 'string' && NUR_LESEN_PLAN_STATUS.includes(planStatus);
+}
+
 // Basisadresse der Oberflaeche fuer Links, die der Server baut (Mails,
 // OAuth-Redirects) — KHS K2.8, onprem O-150. Box: SITE_URL (compose reicht es
 // an `api` durch). SaaS: keine der beiden Variablen gesetzt → wie bisher

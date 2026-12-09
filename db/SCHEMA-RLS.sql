@@ -3,8 +3,8 @@
 -- PURPOSE: Catalog definitions for RLS flags, policies, functions, procedures, triggers, indexes, and ACLs.
 --
 -- ENVIRONMENT:        saas
--- LAST MIGRATION:     20261209060853 0168_fussbefund_storno
--- EXPORTED AT:        2026-12-09T06:09:05.846Z
+-- LAST MIGRATION:     20261209112917 0170_nur_lesen_gekuendigt
+-- EXPORTED AT:        2026-12-09T11:32:44.651Z
 -- ERZEUGT AM:         2026-12-09
 -- POSTGRESQL VERSION: 17.6
 --
@@ -13,9 +13,9 @@
 --   table_columns:       1703
 --   view_columns:        37
 --   matview_columns:     0
---   rls_policies:        207
---   functions:           196
---   triggers:            215
+--   rls_policies:        206
+--   functions:           198
+--   triggers:            282
 --   indexes:             402
 --   auth_triggers:       1
 --   publication_tables:  2
@@ -62,6 +62,13 @@
   WHERE (p.owner_id = auth.uid()))))))
 --   Policy: "avatars_public_read" ON storage."objects" (cmd: SELECT, permissive: true, roles: [anon, authenticated])
 --     USING: ((bucket_id = 'avatars'::text))
+--   Policy: "nur_lesen_gekuendigt_delete" ON storage."objects" (cmd: DELETE, permissive: false, roles: [authenticated])
+--     USING: (( SELECT mandant_schreibbar() AS mandant_schreibbar))
+--   Policy: "nur_lesen_gekuendigt_insert" ON storage."objects" (cmd: INSERT, permissive: false, roles: [authenticated])
+--     WITH CHECK: (( SELECT mandant_schreibbar() AS mandant_schreibbar))
+--   Policy: "nur_lesen_gekuendigt_update" ON storage."objects" (cmd: UPDATE, permissive: false, roles: [authenticated])
+--     USING: (( SELECT mandant_schreibbar() AS mandant_schreibbar))
+--     WITH CHECK: (( SELECT mandant_schreibbar() AS mandant_schreibbar))
 --   Policy: "patient_documents_owner_all" ON storage."objects" (cmd: ALL, permissive: true, roles: [PUBLIC])
 --     USING: (((bucket_id = 'patient-documents'::text) AND (((auth.uid())::text = (storage.foldername(name))[1]) OR (((storage.foldername(name))[1])::uuid IN ( SELECT profiles.owner_id
    FROM profiles
@@ -341,16 +348,24 @@ ALTER TABLE public.zuzahlung_korrekturen ENABLE ROW LEVEL SECURITY;
 -- ----------------------------------------------------------------------------
 -- ROW LEVEL SECURITY POLICIES
 -- ----------------------------------------------------------------------------
-CREATE POLICY abrechnung_owner_all ON public.abrechnung
+CREATE POLICY abrechnung_lesen ON public.abrechnung
   AS PERMISSIVE
-  FOR ALL
+  FOR SELECT
   TO authenticated
-  USING (((auth.uid() = owner_id) OR ((business_id IS NOT NULL) AND (EXISTS ( SELECT 1
+  USING (((( SELECT auth.uid() AS uid) = owner_id) OR ((business_id IS NOT NULL) AND (EXISTS ( SELECT 1
    FROM profiles p
-  WHERE ((p.id = auth.uid()) AND (p.owner_id = abrechnung.owner_id)))) AND abrechnungszugriff_erlaubt(auth.uid(), business_id))))
-  WITH CHECK (((auth.uid() = owner_id) OR ((business_id IS NOT NULL) AND (EXISTS ( SELECT 1
+  WHERE ((p.id = ( SELECT auth.uid() AS uid)) AND (p.owner_id = abrechnung.owner_id)))) AND abrechnungszugriff_erlaubt(( SELECT auth.uid() AS uid), business_id))));
+
+CREATE POLICY abrechnung_status_heruntergeladen ON public.abrechnung
+  AS PERMISSIVE
+  FOR UPDATE
+  TO authenticated
+  USING (((status = 'erstellt'::text) AND ((( SELECT auth.uid() AS uid) = owner_id) OR ((business_id IS NOT NULL) AND (EXISTS ( SELECT 1
    FROM profiles p
-  WHERE ((p.id = auth.uid()) AND (p.owner_id = abrechnung.owner_id)))) AND abrechnungszugriff_erlaubt(auth.uid(), business_id))));
+  WHERE ((p.id = ( SELECT auth.uid() AS uid)) AND (p.owner_id = abrechnung.owner_id)))) AND abrechnungszugriff_erlaubt(( SELECT auth.uid() AS uid), business_id)))))
+  WITH CHECK (((status = 'heruntergeladen'::text) AND ((( SELECT auth.uid() AS uid) = owner_id) OR ((business_id IS NOT NULL) AND (EXISTS ( SELECT 1
+   FROM profiles p
+  WHERE ((p.id = ( SELECT auth.uid() AS uid)) AND (p.owner_id = abrechnung.owner_id)))) AND abrechnungszugriff_erlaubt(( SELECT auth.uid() AS uid), business_id)))));
 
 CREATE POLICY artefakt_version_owner_select ON public.abrechnung_artefakt_version
   AS PERMISSIVE
@@ -383,14 +398,6 @@ CREATE POLICY "Abrechnungszahlung select scoping" ON public.abrechnung_zahlung
   USING (((auth.uid() = owner_id) OR (EXISTS ( SELECT 1
    FROM abrechnung a
   WHERE ((a.id = abrechnung_zahlung.abrechnung_id) AND (a.owner_id = abrechnung_zahlung.owner_id) AND (a.business_id IS NOT NULL) AND abrechnungszugriff_erlaubt(auth.uid(), a.business_id))))));
-
-CREATE POLICY "Abrechnungszeile insert scoping" ON public.abrechnung_zeile
-  AS PERMISSIVE
-  FOR INSERT
-  TO authenticated
-  WITH CHECK (((auth.uid() = owner_id) OR (EXISTS ( SELECT 1
-   FROM abrechnung a
-  WHERE ((a.id = abrechnung_zeile.abrechnung_id) AND (a.owner_id = abrechnung_zeile.owner_id) AND (a.business_id IS NOT NULL) AND abrechnungszugriff_erlaubt(auth.uid(), a.business_id))))));
 
 CREATE POLICY "Abrechnungszeile select scoping" ON public.abrechnung_zeile
   AS PERMISSIVE
@@ -608,14 +615,6 @@ CREATE POLICY owner_crud_b2b_contacts ON public.b2b_contacts
   WITH CHECK (((auth.uid() = owner_id) OR (EXISTS ( SELECT 1
    FROM profiles
   WHERE ((profiles.id = auth.uid()) AND (profiles.owner_id = b2b_contacts.owner_id))))));
-
-CREATE POLICY "Belegliste insert scoping" ON public.belegliste
-  AS PERMISSIVE
-  FOR INSERT
-  TO PUBLIC
-  WITH CHECK (((auth.uid() = owner_id) OR (auth.uid() IN ( SELECT profiles.id
-   FROM profiles
-  WHERE (profiles.owner_id = belegliste.owner_id)))));
 
 CREATE POLICY "Belegliste select scoping" ON public.belegliste
   AS PERMISSIVE
@@ -5359,6 +5358,25 @@ $function$
 ;
 ALTER FUNCTION public.leads_dokumentation_schutz() OWNER TO postgres;
 
+CREATE OR REPLACE FUNCTION public.mandant_schreibbar()
+ RETURNS boolean
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+  SELECT NOT EXISTS (SELECT 1 FROM public.praxura_betrieb WHERE betrieb = 'saas')
+      OR NOT EXISTS (
+        SELECT 1
+        FROM public.profiles p
+        JOIN public.profiles o ON o.id = COALESCE(p.owner_id, p.id)
+        WHERE p.id = auth.uid()
+          AND o.plan_status IN ('canceled', 'expired', 'deleted')
+      );
+$function$
+;
+ALTER FUNCTION public.mandant_schreibbar() OWNER TO postgres;
+COMMENT ON FUNCTION public.mandant_schreibbar() IS 'Nur-Lesen gekündigter Praxen (0170): false, wenn im SaaS (Marker praxura_betrieb) die Praxis des angemeldeten Kontos canceled/expired/deleted ist. Box und ohne Anmeldung: true. Genutzt von nur_lesen_sperre().';
+
 CREATE OR REPLACE FUNCTION public.messreihe_eingabe_pruefen()
  RETURNS trigger
  LANGUAGE plpgsql
@@ -5749,6 +5767,26 @@ END;
 $function$
 ;
 ALTER FUNCTION public.notify_new_referral_draft() OWNER TO postgres;
+
+CREATE OR REPLACE FUNCTION public.nur_lesen_sperre()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SET search_path TO ''
+AS $function$
+BEGIN
+  IF current_user = 'authenticated' THEN
+    IF NOT public.mandant_schreibbar() THEN
+      RAISE EXCEPTION 'PRAXIS_NUR_LESEN'
+        USING ERRCODE = 'P0001',
+              HINT = 'Die Praxis ist gekündigt. Daten können gelesen und exportiert, aber nicht geändert werden.';
+    END IF;
+  END IF;
+  RETURN NULL;
+END;
+$function$
+;
+ALTER FUNCTION public.nur_lesen_sperre() OWNER TO postgres;
+COMMENT ON FUNCTION public.nur_lesen_sperre() IS 'Nur-Lesen gekündigter Praxen (0170): Statement-Trigger, wirft PRAXIS_NUR_LESEN für authenticated, wenn mandant_schreibbar() false ist.';
 
 CREATE OR REPLACE FUNCTION public.ops_standort_anlegen(p_owner_id uuid, p_freigabe_id uuid, p_name text, p_grund text, p_akteur_id uuid)
  RETURNS jsonb
@@ -8821,11 +8859,14 @@ AS $function$
     JOIN public.profiles o ON o.id = COALESCE(p.owner_id, p.id)
     WHERE p.id = p_konto
       AND o.accepts_bookings IS TRUE
+      AND (NOT EXISTS (SELECT 1 FROM public.praxura_betrieb WHERE betrieb = 'saas')
+           OR o.plan_status IS NULL
+           OR o.plan_status NOT IN ('canceled', 'expired', 'deleted'))
   );
 $function$
 ;
 ALTER FUNCTION public.services_oeffentlich_buchbar(p_konto uuid) OWNER TO postgres;
-COMMENT ON FUNCTION public.services_oeffentlich_buchbar(p_konto uuid) IS 'S-78 (0159): true, wenn die Praxis des Kontos (Inhaber:in ueber COALESCE(owner_id,id)) Online-Termine annimmt. Nur Boolean. Genutzt von der Policy services_oeffentlich_lesen und von /api/services/public.';
+COMMENT ON FUNCTION public.services_oeffentlich_buchbar(p_konto uuid) IS 'S-78 (0159), 0170: true, wenn die Praxis des Kontos (Inhaber:in über COALESCE(owner_id,id)) Online-Termine annimmt und nicht gekündigt ist. Nur Boolean. Genutzt von der Policy services_oeffentlich_lesen, /api/services/public und /api/team/public.';
 
 CREATE OR REPLACE FUNCTION public.set_bookings_business_id_default()
  RETURNS trigger
@@ -9714,6 +9755,8 @@ ALTER FUNCTION public.zuzahlung_befreiung_schutz() OWNER TO postgres;
 -- ----------------------------------------------------------------------------
 CREATE TRIGGER abrechnung_updated_at BEFORE UPDATE ON abrechnung FOR EACH ROW EXECUTE FUNCTION trg_billing_updated_at();
 
+CREATE TRIGGER nur_lesen_sperre BEFORE INSERT OR DELETE OR UPDATE ON abrechnung FOR EACH STATEMENT EXECUTE FUNCTION nur_lesen_sperre();
+
 CREATE TRIGGER physio_v1_header BEFORE INSERT OR DELETE OR UPDATE ON abrechnung FOR EACH ROW EXECUTE FUNCTION physio_v1_guard();
 
 CREATE TRIGGER trg_a_abrechnung_clientrechte BEFORE INSERT OR DELETE OR UPDATE ON abrechnung FOR EACH ROW EXECUTE FUNCTION pruefe_abrechnung_clientrechte();
@@ -9732,6 +9775,8 @@ CREATE TRIGGER physio_v1_registry BEFORE INSERT OR UPDATE ON abrechnung_artefakt
 
 CREATE TRIGGER trg_abrechnung_uebermittlung_festschreibung BEFORE DELETE OR UPDATE ON abrechnung_uebermittlung FOR EACH ROW EXECUTE FUNCTION fn_abrechnung_uebermittlung_festschreibung();
 
+CREATE TRIGGER nur_lesen_sperre BEFORE INSERT OR DELETE OR UPDATE ON abrechnung_zahlung FOR EACH STATEMENT EXECUTE FUNCTION nur_lesen_sperre();
+
 CREATE TRIGGER trg_a_abrechnung_zahlung_clientsperre BEFORE INSERT OR DELETE OR UPDATE ON abrechnung_zahlung FOR EACH ROW EXECUTE FUNCTION sperre_clientschreibzugriff();
 
 CREATE TRIGGER trg_abrechnung_zahlung_status AFTER INSERT ON abrechnung_zahlung FOR EACH ROW EXECUTE FUNCTION fn_abrechnung_zahlung_status();
@@ -9743,6 +9788,10 @@ CREATE TRIGGER physio_v1_line BEFORE INSERT ON abrechnung_zeile FOR EACH ROW EXE
 CREATE TRIGGER trg_a_abrechnung_zeile_clientsperre BEFORE INSERT OR DELETE OR UPDATE ON abrechnung_zeile FOR EACH ROW EXECUTE FUNCTION sperre_clientschreibzugriff();
 
 CREATE TRIGGER trg_abrechnung_zeile_festschreibung BEFORE DELETE OR UPDATE ON abrechnung_zeile FOR EACH ROW EXECUTE FUNCTION fn_abrechnung_zeile_festschreibung();
+
+CREATE TRIGGER nur_lesen_sperre BEFORE INSERT OR DELETE OR UPDATE ON accommodations FOR EACH STATEMENT EXECUTE FUNCTION nur_lesen_sperre();
+
+CREATE TRIGGER nur_lesen_sperre BEFORE INSERT OR DELETE OR UPDATE ON aerzte FOR EACH STATEMENT EXECUTE FUNCTION nur_lesen_sperre();
 
 CREATE TRIGGER physio_v1_no_truncate BEFORE TRUNCATE ON aerzte FOR EACH STATEMENT EXECUTE FUNCTION physio_v1_no_truncate();
 
@@ -9758,6 +9807,8 @@ CREATE TRIGGER anamnese_unveraenderlich_trg BEFORE UPDATE ON anamnese FOR EACH R
 
 CREATE TRIGGER anamnese_versionieren_trg BEFORE INSERT ON anamnese FOR EACH ROW EXECUTE FUNCTION anamnese_versionieren();
 
+CREATE TRIGGER nur_lesen_sperre BEFORE INSERT OR DELETE OR UPDATE ON anamnese FOR EACH STATEMENT EXECUTE FUNCTION nur_lesen_sperre();
+
 CREATE TRIGGER trg_set_business_id BEFORE INSERT ON anamnese FOR EACH ROW EXECUTE FUNCTION set_business_id_default();
 
 CREATE TRIGGER anamnese_beschwerden_delete_gesperrt_trg BEFORE DELETE ON anamnese_beschwerden FOR EACH ROW EXECUTE FUNCTION anamnese_beschwerden_loeschen_gesperrt();
@@ -9766,15 +9817,25 @@ CREATE TRIGGER anamnese_beschwerden_truncate_gesperrt_trg BEFORE TRUNCATE ON ana
 
 CREATE TRIGGER anamnese_beschwerden_unveraenderlich_trg BEFORE UPDATE ON anamnese_beschwerden FOR EACH ROW EXECUTE FUNCTION anamnese_beschwerden_unveraenderlich();
 
+CREATE TRIGGER nur_lesen_sperre BEFORE INSERT OR DELETE OR UPDATE ON anamnese_beschwerden FOR EACH STATEMENT EXECUTE FUNCTION nur_lesen_sperre();
+
 CREATE TRIGGER trg_set_business_id BEFORE INSERT ON anamnese_beschwerden FOR EACH ROW EXECUTE FUNCTION set_business_id_default();
 
 CREATE TRIGGER trg_zz_anamnese_beschwerden_pruefen BEFORE INSERT ON anamnese_beschwerden FOR EACH ROW EXECUTE FUNCTION anamnese_beschwerden_pruefen();
 
+CREATE TRIGGER nur_lesen_sperre BEFORE INSERT OR DELETE OR UPDATE ON applications FOR EACH STATEMENT EXECUTE FUNCTION nur_lesen_sperre();
+
+CREATE TRIGGER nur_lesen_sperre BEFORE INSERT OR DELETE OR UPDATE ON attendance FOR EACH STATEMENT EXECUTE FUNCTION nur_lesen_sperre();
+
 CREATE TRIGGER trg_attendance_updated_at BEFORE UPDATE ON attendance FOR EACH ROW EXECUTE FUNCTION update_attendance_updated_at();
+
+CREATE TRIGGER nur_lesen_sperre BEFORE INSERT OR DELETE OR UPDATE ON ausfallrechnungen FOR EACH STATEMENT EXECUTE FUNCTION nur_lesen_sperre();
 
 CREATE TRIGGER trg_ausfallrechnung_festschreibung BEFORE UPDATE ON ausfallrechnungen FOR EACH ROW EXECUTE FUNCTION ausfallrechnung_festschreibung();
 
 CREATE TRIGGER trg_set_ausfallrechnung_nr BEFORE INSERT ON ausfallrechnungen FOR EACH ROW EXECUTE FUNCTION set_next_ausfallrechnung_nr();
+
+CREATE TRIGGER nur_lesen_sperre BEFORE INSERT OR DELETE OR UPDATE ON b2b_contacts FOR EACH STATEMENT EXECUTE FUNCTION nur_lesen_sperre();
 
 CREATE TRIGGER trg_set_business_id BEFORE INSERT ON b2b_contacts FOR EACH ROW EXECUTE FUNCTION set_business_id_default();
 
@@ -9784,11 +9845,15 @@ CREATE TRIGGER trg_prevent_belegliste_mod BEFORE DELETE OR UPDATE ON belegliste 
 
 CREATE TRIGGER trg_set_beleg_nr BEFORE INSERT ON belegliste FOR EACH ROW WHEN (new.beleg_nr IS NULL OR new.beleg_nr = 0) EXECUTE FUNCTION set_next_beleg_nr();
 
+CREATE TRIGGER nur_lesen_sperre BEFORE INSERT OR DELETE OR UPDATE ON betriebsart_empfaenger FOR EACH STATEMENT EXECUTE FUNCTION nur_lesen_sperre();
+
 CREATE TRIGGER physio_v1_no_truncate BEFORE TRUNCATE ON betriebsart_empfaenger FOR EACH STATEMENT EXECUTE FUNCTION physio_v1_no_truncate();
 
 CREATE TRIGGER physio_v1_source BEFORE INSERT OR DELETE OR UPDATE ON betriebsart_empfaenger FOR EACH ROW EXECUTE FUNCTION physio_v1_tenant_guard();
 
 CREATE TRIGGER physio_v1_source_statement BEFORE INSERT OR DELETE OR UPDATE ON betriebsart_empfaenger FOR EACH STATEMENT EXECUTE FUNCTION physio_v1_tenant_statement_guard();
+
+CREATE TRIGGER nur_lesen_sperre BEFORE INSERT OR DELETE OR UPDATE ON booking_leistungen FOR EACH STATEMENT EXECUTE FUNCTION nur_lesen_sperre();
 
 CREATE TRIGGER trg_booking_hauptleistung AFTER INSERT OR DELETE OR UPDATE ON booking_leistungen FOR EACH ROW EXECUTE FUNCTION sync_booking_hauptleistung();
 
@@ -9799,6 +9864,10 @@ CREATE TRIGGER trg_booking_raum_leistungen AFTER INSERT OR DELETE OR UPDATE ON b
 CREATE TRIGGER booking_requests_archivierten_standort_schuetzen BEFORE INSERT OR UPDATE OF service_id, status ON booking_requests FOR EACH ROW EXECUTE FUNCTION archivierten_standort_schuetzen();
 
 CREATE TRIGGER booking_requests_patient_praxis_pruefen BEFORE INSERT OR UPDATE OF owner_id, patient_id ON booking_requests FOR EACH ROW EXECUTE FUNCTION booking_requests_patient_praxis_pruefen();
+
+CREATE TRIGGER nur_lesen_sperre BEFORE INSERT OR DELETE OR UPDATE ON booking_requests FOR EACH STATEMENT EXECUTE FUNCTION nur_lesen_sperre();
+
+CREATE TRIGGER nur_lesen_sperre BEFORE INSERT OR DELETE OR UPDATE ON booking_status_korrekturen FOR EACH STATEMENT EXECUTE FUNCTION nur_lesen_sperre();
 
 CREATE TRIGGER trg_prevent_booking_status_korrekturen_mod BEFORE DELETE OR UPDATE ON booking_status_korrekturen FOR EACH ROW EXECUTE FUNCTION prevent_booking_status_korrekturen_mod();
 
@@ -9811,6 +9880,8 @@ CREATE TRIGGER bookings_traeger_behandler BEFORE INSERT OR UPDATE OF user_id ON 
 CREATE TRIGGER codex_192_booking_after_cancel AFTER UPDATE OF status ON bookings FOR EACH ROW WHEN (new.status = 'cancelled'::text) EXECUTE FUNCTION codex_192_booking_after_cancel();
 
 CREATE TRIGGER codex_192_booking_before_write BEFORE INSERT OR UPDATE ON bookings FOR EACH ROW EXECUTE FUNCTION codex_192_booking_before_write();
+
+CREATE TRIGGER nur_lesen_sperre BEFORE INSERT OR DELETE OR UPDATE ON bookings FOR EACH STATEMENT EXECUTE FUNCTION nur_lesen_sperre();
 
 CREATE TRIGGER physio_beginn_nach_terminabschluss AFTER UPDATE OF status ON bookings FOR EACH ROW WHEN (new.status = 'completed'::text AND old.status IS DISTINCT FROM new.status) EXECUTE FUNCTION physio_beginn_nach_terminabschluss();
 
@@ -9834,6 +9905,8 @@ CREATE TRIGGER trg_zy_booking_room_auto BEFORE INSERT OR UPDATE OF room_id, serv
 
 CREATE TRIGGER trg_zz_booking_room BEFORE INSERT OR UPDATE OF room_id, owner_id, user_id, business_id ON bookings FOR EACH ROW EXECUTE FUNCTION bookings_room_mandant();
 
+CREATE TRIGGER nur_lesen_sperre BEFORE INSERT OR DELETE OR UPDATE ON breaks FOR EACH STATEMENT EXECUTE FUNCTION nur_lesen_sperre();
+
 CREATE TRIGGER trg_set_business_id BEFORE INSERT ON breaks FOR EACH ROW EXECUTE FUNCTION set_business_id_default();
 
 CREATE TRIGGER businesses_loeschschutz BEFORE DELETE ON businesses FOR EACH ROW EXECUTE FUNCTION businesses_loeschschutz();
@@ -9846,6 +9919,8 @@ CREATE TRIGGER businesses_standort_saas BEFORE INSERT ON businesses FOR EACH ROW
 
 CREATE TRIGGER businesses_updated_at BEFORE UPDATE ON businesses FOR EACH ROW EXECUTE FUNCTION touch_updated_at();
 
+CREATE TRIGGER nur_lesen_sperre BEFORE INSERT OR DELETE OR UPDATE ON businesses FOR EACH STATEMENT EXECUTE FUNCTION nur_lesen_sperre();
+
 CREATE TRIGGER physio_v1_no_truncate BEFORE TRUNCATE ON businesses FOR EACH STATEMENT EXECUTE FUNCTION physio_v1_no_truncate();
 
 CREATE TRIGGER physio_v1_source BEFORE INSERT OR DELETE OR UPDATE ON businesses FOR EACH ROW EXECUTE FUNCTION physio_v1_tenant_guard();
@@ -9854,13 +9929,23 @@ CREATE TRIGGER physio_v1_source_statement BEFORE INSERT OR DELETE OR UPDATE ON b
 
 CREATE TRIGGER trg_seed_default_groups AFTER INSERT ON businesses FOR EACH ROW EXECUTE FUNCTION seed_default_groups_for_business();
 
+CREATE TRIGGER nur_lesen_sperre BEFORE INSERT OR DELETE OR UPDATE ON calendar_integrations FOR EACH STATEMENT EXECUTE FUNCTION nur_lesen_sperre();
+
 CREATE TRIGGER trg_set_business_id BEFORE INSERT ON calendar_integrations FOR EACH ROW EXECUTE FUNCTION set_business_id_default();
 
 CREATE TRIGGER trg_set_business_id BEFORE INSERT ON chatbot_usage FOR EACH ROW EXECUTE FUNCTION set_business_id_default();
 
+CREATE TRIGGER nur_lesen_sperre BEFORE INSERT OR DELETE OR UPDATE ON custom_days FOR EACH STATEMENT EXECUTE FUNCTION nur_lesen_sperre();
+
 CREATE TRIGGER trg_set_business_id BEFORE INSERT ON custom_days FOR EACH ROW EXECUTE FUNCTION set_business_id_default();
 
+CREATE TRIGGER nur_lesen_sperre BEFORE INSERT OR DELETE OR UPDATE ON data_sharing_settings FOR EACH STATEMENT EXECUTE FUNCTION nur_lesen_sperre();
+
+CREATE TRIGGER nur_lesen_sperre BEFORE INSERT OR DELETE OR UPDATE ON document_vorlagen FOR EACH STATEMENT EXECUTE FUNCTION nur_lesen_sperre();
+
 CREATE TRIGGER einheiten_korrekturen_mandant_pruefen BEFORE INSERT ON einheiten_korrekturen FOR EACH ROW EXECUTE FUNCTION einheiten_korrekturen_mandant_pruefen();
+
+CREATE TRIGGER nur_lesen_sperre BEFORE INSERT OR DELETE OR UPDATE ON einheiten_korrekturen FOR EACH STATEMENT EXECUTE FUNCTION nur_lesen_sperre();
 
 CREATE TRIGGER trg_prevent_einheiten_korrekturen_mod BEFORE DELETE OR UPDATE ON einheiten_korrekturen FOR EACH ROW EXECUTE FUNCTION prevent_einheiten_korrekturen_mod();
 
@@ -9872,21 +9957,37 @@ CREATE TRIGGER physio_v1_catalog BEFORE INSERT OR DELETE OR UPDATE OR TRUNCATE O
 
 CREATE TRIGGER employee_business_assignments_archiv_schutz BEFORE INSERT OR UPDATE OF business_id ON employee_business_assignments FOR EACH ROW EXECUTE FUNCTION archivierten_standort_schuetzen();
 
+CREATE TRIGGER nur_lesen_sperre BEFORE INSERT OR DELETE OR UPDATE ON employee_business_assignments FOR EACH STATEMENT EXECUTE FUNCTION nur_lesen_sperre();
+
 CREATE TRIGGER trg_audit_employee_business_assignments AFTER INSERT OR DELETE OR UPDATE ON employee_business_assignments FOR EACH ROW EXECUTE FUNCTION audit_rechte_log();
 
+CREATE TRIGGER nur_lesen_sperre BEFORE INSERT OR DELETE OR UPDATE ON employee_groups FOR EACH STATEMENT EXECUTE FUNCTION nur_lesen_sperre();
+
+CREATE TRIGGER nur_lesen_sperre BEFORE INSERT OR DELETE OR UPDATE ON employee_scope_overrides FOR EACH STATEMENT EXECUTE FUNCTION nur_lesen_sperre();
+
 CREATE TRIGGER trg_audit_employee_scope_overrides AFTER INSERT OR DELETE OR UPDATE ON employee_scope_overrides FOR EACH ROW EXECUTE FUNCTION audit_rechte_log();
+
+CREATE TRIGGER nur_lesen_sperre BEFORE INSERT OR DELETE OR UPDATE ON employee_services FOR EACH STATEMENT EXECUTE FUNCTION nur_lesen_sperre();
 
 CREATE TRIGGER trg_set_business_id BEFORE INSERT ON employee_services FOR EACH ROW EXECUTE FUNCTION set_business_id_default();
 
 CREATE TRIGGER employee_standort_plan_updated_at BEFORE UPDATE ON employee_standort_plan FOR EACH ROW EXECUTE FUNCTION touch_updated_at();
 
+CREATE TRIGGER nur_lesen_sperre BEFORE INSERT OR DELETE OR UPDATE ON employee_standort_plan FOR EACH STATEMENT EXECUTE FUNCTION nur_lesen_sperre();
+
+CREATE TRIGGER nur_lesen_sperre BEFORE INSERT OR DELETE OR UPDATE ON fahrten FOR EACH STATEMENT EXECUTE FUNCTION nur_lesen_sperre();
+
 CREATE TRIGGER trg_fahrten_aenderung_protokollieren AFTER DELETE OR UPDATE ON fahrten FOR EACH ROW EXECUTE FUNCTION fahrten_aenderung_protokollieren();
 
 CREATE TRIGGER trg_set_business_id BEFORE INSERT ON fahrten FOR EACH ROW EXECUTE FUNCTION set_business_id_default();
 
+CREATE TRIGGER nur_lesen_sperre BEFORE INSERT OR DELETE OR UPDATE ON feedbacks FOR EACH STATEMENT EXECUTE FUNCTION nur_lesen_sperre();
+
 CREATE TRIGGER trg_feedback_telegram AFTER INSERT ON feedbacks FOR EACH ROW EXECUTE FUNCTION notify_feedback_telegram();
 
 CREATE TRIGGER trg_set_business_id BEFORE INSERT ON feedbacks FOR EACH ROW EXECUTE FUNCTION set_business_id_default();
+
+CREATE TRIGGER nur_lesen_sperre BEFORE INSERT OR DELETE OR UPDATE ON group_scopes FOR EACH STATEMENT EXECUTE FUNCTION nur_lesen_sperre();
 
 CREATE TRIGGER trg_audit_group_scopes AFTER INSERT OR DELETE OR UPDATE ON group_scopes FOR EACH ROW EXECUTE FUNCTION audit_rechte_log();
 
@@ -9895,6 +9996,8 @@ CREATE TRIGGER physio_v1_catalog BEFORE INSERT OR DELETE OR UPDATE OR TRUNCATE O
 CREATE TRIGGER physio_v1_catalog BEFORE INSERT OR DELETE OR UPDATE OR TRUNCATE ON heilmittel_position FOR EACH STATEMENT EXECUTE FUNCTION physio_v1_catalog_guard();
 
 CREATE TRIGGER physio_v1_catalog BEFORE INSERT OR DELETE OR UPDATE OR TRUNCATE ON heilmittel_tarif FOR EACH STATEMENT EXECUTE FUNCTION physio_v1_catalog_guard();
+
+CREATE TRIGGER nur_lesen_sperre BEFORE INSERT OR DELETE OR UPDATE ON invoices FOR EACH STATEMENT EXECUTE FUNCTION nur_lesen_sperre();
 
 CREATE TRIGGER trg_a_invoices_mandant_fest BEFORE UPDATE OF owner_id ON invoices FOR EACH ROW EXECUTE FUNCTION invoices_mandant_fest();
 
@@ -9914,6 +10017,8 @@ CREATE TRIGGER physio_v1_catalog BEFORE INSERT OR DELETE OR UPDATE OR TRUNCATE O
 
 CREATE TRIGGER leads_dokumentation_schutz_trg BEFORE DELETE ON leads FOR EACH ROW EXECUTE FUNCTION leads_dokumentation_schutz();
 
+CREATE TRIGGER nur_lesen_sperre BEFORE INSERT OR DELETE OR UPDATE ON leads FOR EACH STATEMENT EXECUTE FUNCTION nur_lesen_sperre();
+
 CREATE TRIGGER physio_v1_no_truncate BEFORE TRUNCATE ON leads FOR EACH STATEMENT EXECUTE FUNCTION physio_v1_no_truncate();
 
 CREATE TRIGGER physio_v1_source BEFORE INSERT OR DELETE OR UPDATE ON leads FOR EACH ROW EXECUTE FUNCTION physio_v1_tenant_guard();
@@ -9930,6 +10035,8 @@ CREATE TRIGGER trg_set_business_id BEFORE INSERT ON leads FOR EACH ROW EXECUTE F
 
 CREATE TRIGGER trg_sync_leads_location BEFORE INSERT OR UPDATE OF lat, lng ON leads FOR EACH ROW EXECUTE FUNCTION sync_leads_location();
 
+CREATE TRIGGER nur_lesen_sperre BEFORE INSERT OR DELETE OR UPDATE ON mahnungen FOR EACH STATEMENT EXECUTE FUNCTION nur_lesen_sperre();
+
 CREATE TRIGGER trg_set_mahnung_nr BEFORE INSERT ON mahnungen FOR EACH ROW WHEN (new.mahnung_nr IS NULL OR new.mahnung_nr = 0) EXECUTE FUNCTION set_next_mahnung_nr();
 
 CREATE TRIGGER trg_mail_versandprotokoll_updated_at BEFORE UPDATE ON mail_versandprotokoll FOR EACH ROW EXECUTE FUNCTION set_updated_at();
@@ -9938,15 +10045,27 @@ CREATE TRIGGER messreihen_eingabe_check BEFORE INSERT OR UPDATE OF typ, wert, ei
 
 CREATE TRIGGER messreihen_schutz_trg BEFORE INSERT OR DELETE OR UPDATE ON messreihen FOR EACH ROW EXECUTE FUNCTION messreihen_schutz();
 
+CREATE TRIGGER nur_lesen_sperre BEFORE INSERT OR DELETE OR UPDATE ON messreihen FOR EACH STATEMENT EXECUTE FUNCTION nur_lesen_sperre();
+
 CREATE TRIGGER trg_zz_messreihen_befund BEFORE INSERT OR UPDATE OF befund_id, owner_id, lead_id ON messreihen FOR EACH ROW EXECUTE FUNCTION messreihen_befund_mandant_pruefen();
 
 CREATE TRIGGER mitarbeiter_anstellung_updated_at BEFORE UPDATE ON mitarbeiter_anstellung FOR EACH ROW EXECUTE FUNCTION touch_updated_at();
+
+CREATE TRIGGER nur_lesen_sperre BEFORE INSERT OR DELETE OR UPDATE ON mitarbeiter_anstellung FOR EACH STATEMENT EXECUTE FUNCTION nur_lesen_sperre();
+
+CREATE TRIGGER nur_lesen_sperre BEFORE INSERT OR DELETE OR UPDATE ON module_visibility FOR EACH STATEMENT EXECUTE FUNCTION nur_lesen_sperre();
+
+CREATE TRIGGER nur_lesen_sperre BEFORE INSERT OR DELETE OR UPDATE ON pat_fussbefund FOR EACH STATEMENT EXECUTE FUNCTION nur_lesen_sperre();
 
 CREATE TRIGGER pat_fussbefund_schutz_trg BEFORE INSERT OR DELETE OR UPDATE ON pat_fussbefund FOR EACH ROW EXECUTE FUNCTION pat_fussbefund_schutz();
 
 CREATE TRIGGER pat_fussbefund_versionieren_trg BEFORE INSERT ON pat_fussbefund FOR EACH ROW EXECUTE FUNCTION pat_fussbefund_versionieren();
 
+CREATE TRIGGER nur_lesen_sperre BEFORE INSERT OR DELETE OR UPDATE ON patient_consents FOR EACH STATEMENT EXECUTE FUNCTION nur_lesen_sperre();
+
 CREATE TRIGGER trg_patient_consents_immutable BEFORE DELETE OR UPDATE ON patient_consents FOR EACH ROW EXECUTE FUNCTION fn_patient_consents_immutable();
+
+CREATE TRIGGER nur_lesen_sperre BEFORE INSERT OR DELETE OR UPDATE ON patient_dokumente FOR EACH STATEMENT EXECUTE FUNCTION nur_lesen_sperre();
 
 CREATE TRIGGER patient_dokumente_before_insert_trg BEFORE INSERT ON patient_dokumente FOR EACH ROW EXECUTE FUNCTION patient_dokumente_before_insert();
 
@@ -9958,13 +10077,19 @@ CREATE TRIGGER trg_set_business_id BEFORE INSERT ON patient_dokumente FOR EACH R
 
 CREATE TRIGGER trg_zz_patient_dokumente_mandant BEFORE INSERT OR UPDATE OF owner_id, lead_id, formular_id, business_id ON patient_dokumente FOR EACH ROW EXECUTE FUNCTION patient_dokumente_mandant_pruefen();
 
+CREATE TRIGGER nur_lesen_sperre BEFORE INSERT OR DELETE OR UPDATE ON patient_notes FOR EACH STATEMENT EXECUTE FUNCTION nur_lesen_sperre();
+
 CREATE TRIGGER patient_notes_historie_trg AFTER UPDATE ON patient_notes FOR EACH ROW WHEN (old.doctor_notes IS DISTINCT FROM new.doctor_notes OR old.therapist_notes IS DISTINCT FROM new.therapist_notes OR old.ai_summary IS DISTINCT FROM new.ai_summary) EXECUTE FUNCTION patient_notes_historie_schreiben();
 
 CREATE TRIGGER patient_notes_schutz_trg BEFORE INSERT OR DELETE OR UPDATE ON patient_notes FOR EACH ROW EXECUTE FUNCTION patient_notes_schutz();
 
 CREATE TRIGGER trg_set_business_id BEFORE INSERT ON patient_notes FOR EACH ROW EXECUTE FUNCTION set_business_id_default();
 
+CREATE TRIGGER nur_lesen_sperre BEFORE INSERT OR DELETE OR UPDATE ON patients FOR EACH STATEMENT EXECUTE FUNCTION nur_lesen_sperre();
+
 CREATE TRIGGER patients_owner_id_unveraenderlich BEFORE UPDATE OF owner_id ON patients FOR EACH ROW EXECUTE FUNCTION patients_owner_id_unveraenderlich();
+
+CREATE TRIGGER nur_lesen_sperre BEFORE INSERT OR DELETE OR UPDATE ON physio_befunde FOR EACH STATEMENT EXECUTE FUNCTION nur_lesen_sperre();
 
 CREATE TRIGGER physio_befunde_behandler BEFORE INSERT OR UPDATE OF therapeut_id ON physio_befunde FOR EACH ROW EXECUTE FUNCTION physio_befunde_behandler();
 
@@ -9978,6 +10103,8 @@ CREATE TRIGGER trg_set_business_id BEFORE INSERT ON physio_befunde FOR EACH ROW 
 
 CREATE TRIGGER trg_zz_physio_befunde_mandant BEFORE INSERT OR UPDATE OF owner_id, lead_id, prescription_id, therapeut_id, business_id ON physio_befunde FOR EACH ROW EXECUTE FUNCTION physio_befunde_mandant_pruefen();
 
+CREATE TRIGGER nur_lesen_sperre BEFORE INSERT OR DELETE OR UPDATE ON podologie_behandlungen FOR EACH STATEMENT EXECUTE FUNCTION nur_lesen_sperre();
+
 CREATE TRIGGER podologie_behandlungen_behandler BEFORE INSERT OR UPDATE OF employee_id ON podologie_behandlungen FOR EACH ROW EXECUTE FUNCTION podologie_behandlungen_behandler();
 
 CREATE TRIGGER trg_audit_write_podologie_behandlungen AFTER INSERT OR DELETE OR UPDATE ON podologie_behandlungen FOR EACH ROW EXECUTE FUNCTION audit_write_log();
@@ -9988,15 +10115,21 @@ CREATE TRIGGER trg_podologie_behandlungen_kein_delete BEFORE DELETE ON podologie
 
 CREATE TRIGGER trg_podologie_empfangsnachweise_no_mutation BEFORE DELETE OR UPDATE ON podologie_empfangsnachweise FOR EACH ROW EXECUTE FUNCTION podologie_empfangsnachweise_prevent_mutation();
 
+CREATE TRIGGER nur_lesen_sperre BEFORE INSERT OR DELETE OR UPDATE ON praxis_aufgaben FOR EACH STATEMENT EXECUTE FUNCTION nur_lesen_sperre();
+
 CREATE TRIGGER praxis_aufgaben_updated_at BEFORE UPDATE ON praxis_aufgaben FOR EACH ROW EXECUTE FUNCTION touch_updated_at();
 
 CREATE TRIGGER trg_set_business_id BEFORE INSERT ON praxis_aufgaben FOR EACH ROW EXECUTE FUNCTION set_business_id_default();
+
+CREATE TRIGGER nur_lesen_sperre BEFORE INSERT OR DELETE OR UPDATE ON praxis_formulare FOR EACH STATEMENT EXECUTE FUNCTION nur_lesen_sperre();
 
 CREATE TRIGGER praxis_formulare_pdf_fest_trg BEFORE UPDATE ON praxis_formulare FOR EACH ROW EXECUTE FUNCTION praxis_formulare_pdf_fest();
 
 CREATE TRIGGER trg_set_business_id BEFORE INSERT ON praxis_formulare FOR EACH ROW EXECUTE FUNCTION set_business_id_default();
 
 CREATE TRIGGER praxis_mailversand_updated_at BEFORE UPDATE ON praxis_mailversand FOR EACH ROW EXECUTE FUNCTION set_updated_at();
+
+CREATE TRIGGER nur_lesen_sperre BEFORE INSERT OR DELETE OR UPDATE ON prescription_documents FOR EACH STATEMENT EXECUTE FUNCTION nur_lesen_sperre();
 
 CREATE TRIGGER physio_v1_no_truncate BEFORE TRUNCATE ON prescription_documents FOR EACH STATEMENT EXECUTE FUNCTION physio_v1_no_truncate();
 
@@ -10008,11 +10141,17 @@ CREATE TRIGGER physio_v1_claim BEFORE INSERT OR DELETE OR UPDATE ON prescription
 
 CREATE TRIGGER codex_192_session_booking_guard BEFORE INSERT OR UPDATE OF booking_id, status ON prescription_sessions FOR EACH ROW EXECUTE FUNCTION codex_192_session_booking_guard();
 
+CREATE TRIGGER nur_lesen_sperre BEFORE INSERT OR DELETE OR UPDATE ON prescription_sessions FOR EACH STATEMENT EXECUTE FUNCTION nur_lesen_sperre();
+
 CREATE TRIGGER physio_v1_no_truncate BEFORE TRUNCATE ON prescription_sessions FOR EACH STATEMENT EXECUTE FUNCTION physio_v1_no_truncate();
 
 CREATE TRIGGER physio_v1_source BEFORE INSERT OR DELETE OR UPDATE ON prescription_sessions FOR EACH ROW EXECUTE FUNCTION physio_v1_tenant_guard();
 
 CREATE TRIGGER physio_v1_source_statement BEFORE INSERT OR DELETE OR UPDATE ON prescription_sessions FOR EACH STATEMENT EXECUTE FUNCTION physio_v1_tenant_statement_guard();
+
+CREATE TRIGGER nur_lesen_sperre BEFORE INSERT OR DELETE OR UPDATE ON prescription_validations FOR EACH STATEMENT EXECUTE FUNCTION nur_lesen_sperre();
+
+CREATE TRIGGER nur_lesen_sperre BEFORE INSERT OR DELETE OR UPDATE ON prescriptions FOR EACH STATEMENT EXECUTE FUNCTION nur_lesen_sperre();
 
 CREATE TRIGGER physio_sitzungsplan_nach_bestaetigung AFTER INSERT OR UPDATE OF status ON prescriptions FOR EACH ROW WHEN (new.therapie_bereich = 'physio'::text AND (new.status = ANY (ARRAY['confirmed'::text, 'in_therapy'::text]))) EXECUTE FUNCTION physio_sitzungsplan_nach_bestaetigung();
 
@@ -10054,11 +10193,15 @@ CREATE TRIGGER profiles_updated_at BEFORE UPDATE ON profiles FOR EACH ROW EXECUT
 
 CREATE TRIGGER trg_sync_profiles_clinic_location BEFORE INSERT OR UPDATE OF clinic_lat, clinic_lng ON profiles FOR EACH ROW EXECUTE FUNCTION sync_profiles_clinic_location();
 
+CREATE TRIGGER nur_lesen_sperre BEFORE INSERT OR DELETE OR UPDATE ON rechnung_zahlungen FOR EACH STATEMENT EXECUTE FUNCTION nur_lesen_sperre();
+
 CREATE TRIGGER trg_prevent_rechnung_zahlungen_mod BEFORE DELETE OR UPDATE ON rechnung_zahlungen FOR EACH ROW EXECUTE FUNCTION prevent_rechnung_zahlungen_mod();
 
 CREATE TRIGGER trg_pruefe_rechnung_zahlung_owner BEFORE INSERT ON rechnung_zahlungen FOR EACH ROW EXECUTE FUNCTION pruefe_rechnung_zahlung_owner();
 
 CREATE TRIGGER trg_rechnung_zahlung_storno_referenz BEFORE INSERT ON rechnung_zahlungen FOR EACH ROW EXECUTE FUNCTION rechnung_zahlung_storno_referenz_pruefen();
+
+CREATE TRIGGER nur_lesen_sperre BEFORE INSERT OR DELETE OR UPDATE ON referral_drafts FOR EACH STATEMENT EXECUTE FUNCTION nur_lesen_sperre();
 
 CREATE TRIGGER trg_set_business_id BEFORE INSERT ON referral_drafts FOR EACH ROW EXECUTE FUNCTION set_business_id_default();
 
@@ -10066,11 +10209,17 @@ CREATE TRIGGER trigger_notify_new_referral_draft AFTER INSERT ON referral_drafts
 
 CREATE TRIGGER update_referral_drafts_updated_at BEFORE UPDATE ON referral_drafts FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
 
+CREATE TRIGGER nur_lesen_sperre BEFORE INSERT OR DELETE OR UPDATE ON rooms FOR EACH STATEMENT EXECUTE FUNCTION nur_lesen_sperre();
+
 CREATE TRIGGER rooms_updated_at BEFORE UPDATE ON rooms FOR EACH ROW EXECUTE FUNCTION touch_updated_at();
 
 CREATE TRIGGER trg_set_business_id BEFORE INSERT ON rooms FOR EACH ROW EXECUTE FUNCTION set_business_id_default();
 
+CREATE TRIGGER nur_lesen_sperre BEFORE INSERT OR DELETE OR UPDATE ON scraper_data FOR EACH STATEMENT EXECUTE FUNCTION nur_lesen_sperre();
+
 CREATE TRIGGER trg_set_business_id BEFORE INSERT ON scraper_data FOR EACH ROW EXECUTE FUNCTION set_business_id_default();
+
+CREATE TRIGGER nur_lesen_sperre BEFORE INSERT OR DELETE OR UPDATE ON services FOR EACH STATEMENT EXECUTE FUNCTION nur_lesen_sperre();
 
 CREATE TRIGGER physio_v1_no_truncate BEFORE TRUNCATE ON services FOR EACH STATEMENT EXECUTE FUNCTION physio_v1_no_truncate();
 
@@ -10081,6 +10230,8 @@ CREATE TRIGGER physio_v1_source_statement BEFORE INSERT OR DELETE OR UPDATE ON s
 CREATE TRIGGER services_archivierten_standort_schuetzen BEFORE INSERT OR UPDATE OF business_id ON services FOR EACH ROW EXECUTE FUNCTION archivierten_standort_schuetzen();
 
 CREATE TRIGGER trg_set_business_id BEFORE INSERT ON services FOR EACH ROW EXECUTE FUNCTION set_business_id_default();
+
+CREATE TRIGGER nur_lesen_sperre BEFORE INSERT OR DELETE OR UPDATE ON terapeut_zertifikat FOR EACH STATEMENT EXECUTE FUNCTION nur_lesen_sperre();
 
 CREATE TRIGGER physio_v1_no_truncate BEFORE TRUNCATE ON terapeut_zertifikat FOR EACH STATEMENT EXECUTE FUNCTION physio_v1_no_truncate();
 
@@ -10096,29 +10247,49 @@ CREATE TRIGGER termin_mitteilungen_tagesdeckel BEFORE INSERT ON termin_mitteilun
 
 CREATE TRIGGER therapieberichte_festschreibung BEFORE DELETE OR UPDATE ON therapieberichte FOR EACH ROW EXECUTE FUNCTION therapieberichte_festschreibung();
 
+CREATE TRIGGER nur_lesen_sperre BEFORE INSERT OR DELETE OR UPDATE ON therapist_certificates FOR EACH STATEMENT EXECUTE FUNCTION nur_lesen_sperre();
+
 CREATE TRIGGER physio_v1_no_truncate BEFORE TRUNCATE ON therapist_certificates FOR EACH STATEMENT EXECUTE FUNCTION physio_v1_no_truncate();
 
 CREATE TRIGGER physio_v1_source BEFORE INSERT OR DELETE OR UPDATE ON therapist_certificates FOR EACH ROW EXECUTE FUNCTION physio_v1_tenant_guard();
 
 CREATE TRIGGER physio_v1_source_statement BEFORE INSERT OR DELETE OR UPDATE ON therapist_certificates FOR EACH STATEMENT EXECUTE FUNCTION physio_v1_tenant_statement_guard();
 
+CREATE TRIGGER nur_lesen_sperre BEFORE INSERT OR DELETE OR UPDATE ON time_offs FOR EACH STATEMENT EXECUTE FUNCTION nur_lesen_sperre();
+
 CREATE TRIGGER trg_set_business_id BEFORE INSERT ON time_offs FOR EACH ROW EXECUTE FUNCTION set_business_id_default();
 
+CREATE TRIGGER nur_lesen_sperre BEFORE INSERT OR DELETE OR UPDATE ON trip_history FOR EACH STATEMENT EXECUTE FUNCTION nur_lesen_sperre();
+
+CREATE TRIGGER nur_lesen_sperre BEFORE INSERT OR DELETE OR UPDATE ON trip_plans FOR EACH STATEMENT EXECUTE FUNCTION nur_lesen_sperre();
+
+CREATE TRIGGER nur_lesen_sperre BEFORE INSERT OR DELETE OR UPDATE ON ueberweisungen FOR EACH STATEMENT EXECUTE FUNCTION nur_lesen_sperre();
+
 CREATE TRIGGER trg_set_business_id BEFORE INSERT ON ueberweisungen FOR EACH ROW EXECUTE FUNCTION set_business_id_default();
+
+CREATE TRIGGER nur_lesen_sperre BEFORE INSERT OR DELETE OR UPDATE ON vehicles FOR EACH STATEMENT EXECUTE FUNCTION nur_lesen_sperre();
 
 CREATE TRIGGER set_timestamp_vehicles BEFORE UPDATE ON vehicles FOR EACH ROW EXECUTE FUNCTION set_updated_at_now();
 
 CREATE TRIGGER trg_set_business_id BEFORE INSERT ON vehicles FOR EACH ROW EXECUTE FUNCTION set_business_id_default();
 
+CREATE TRIGGER nur_lesen_sperre BEFORE INSERT OR DELETE OR UPDATE ON warteliste FOR EACH STATEMENT EXECUTE FUNCTION nur_lesen_sperre();
+
 CREATE TRIGGER trg_warteliste_referenzen BEFORE INSERT OR UPDATE OF lead_id, service_id, matched_booking_id, business_id, behandler_id, prescription_id ON warteliste FOR EACH ROW EXECUTE FUNCTION warteliste_referenzen_pruefen();
 
 CREATE TRIGGER trg_warteliste_updated_at BEFORE UPDATE ON warteliste FOR EACH ROW EXECUTE FUNCTION set_warteliste_updated_at();
+
+CREATE TRIGGER nur_lesen_sperre BEFORE INSERT OR DELETE OR UPDATE ON working_hours FOR EACH STATEMENT EXECUTE FUNCTION nur_lesen_sperre();
 
 CREATE TRIGGER trg_set_business_id BEFORE INSERT ON working_hours FOR EACH ROW EXECUTE FUNCTION set_business_id_default();
 
 CREATE TRIGGER trg_working_hours_owner_ableiten BEFORE INSERT OR UPDATE OF user_id, owner_id ON working_hours FOR EACH ROW EXECUTE FUNCTION working_hours_owner_ableiten();
 
+CREATE TRIGGER nur_lesen_sperre BEFORE INSERT OR DELETE OR UPDATE ON zaa_fehler FOR EACH STATEMENT EXECUTE FUNCTION nur_lesen_sperre();
+
 CREATE TRIGGER trg_a_zaa_fehler_clientsperre BEFORE INSERT OR DELETE OR UPDATE ON zaa_fehler FOR EACH ROW EXECUTE FUNCTION sperre_clientschreibzugriff();
+
+CREATE TRIGGER nur_lesen_sperre BEFORE INSERT OR DELETE OR UPDATE ON zuzahlung_befreiung FOR EACH STATEMENT EXECUTE FUNCTION nur_lesen_sperre();
 
 CREATE TRIGGER physio_v1_no_truncate BEFORE TRUNCATE ON zuzahlung_befreiung FOR EACH STATEMENT EXECUTE FUNCTION physio_v1_no_truncate();
 
@@ -10134,9 +10305,13 @@ CREATE TRIGGER zuzahlung_befreiung_historie_trg AFTER UPDATE ON zuzahlung_befrei
 
 CREATE TRIGGER zuzahlung_befreiung_schutz_trg BEFORE INSERT OR DELETE OR UPDATE ON zuzahlung_befreiung FOR EACH ROW EXECUTE FUNCTION zuzahlung_befreiung_schutz();
 
+CREATE TRIGGER nur_lesen_sperre BEFORE INSERT OR DELETE OR UPDATE ON zuzahlung_guthaben FOR EACH STATEMENT EXECUTE FUNCTION nur_lesen_sperre();
+
 CREATE TRIGGER trg_set_business_id BEFORE INSERT ON zuzahlung_guthaben FOR EACH ROW EXECUTE FUNCTION set_business_id_default();
 
 CREATE TRIGGER trg_zuzahlung_guthaben_status BEFORE INSERT OR UPDATE ON zuzahlung_guthaben FOR EACH ROW EXECUTE FUNCTION fn_zuzahlung_guthaben_status();
+
+CREATE TRIGGER nur_lesen_sperre BEFORE INSERT OR DELETE OR UPDATE ON zuzahlung_korrekturen FOR EACH STATEMENT EXECUTE FUNCTION nur_lesen_sperre();
 
 CREATE TRIGGER trg_prevent_zuzahlung_korrekturen_mod BEFORE DELETE OR UPDATE ON zuzahlung_korrekturen FOR EACH ROW EXECUTE FUNCTION prevent_zuzahlung_korrekturen_mod();
 
@@ -11110,6 +11285,7 @@ CREATE INDEX idx_zuzahlung_korrekturen_verordnung ON zuzahlung_korrekturen USING
 -- ACCESS CONTROL LISTS (ACL) & DEFAULT ACLS
 -- ----------------------------------------------------------------------------
 -- Structured documentation rows of all effective and default privileges.
+-- ACL: type=COLUMN schema=public object=abrechnung column=status grantee=authenticated privilege=UPDATE grantor=postgres grantable=NO
 -- ACL: type=COLUMN schema=public object=anamnese_beschwerden column=geprueft_am grantee=authenticated privilege=UPDATE grantor=postgres grantable=NO
 -- ACL: type=COLUMN schema=public object=anamnese_beschwerden column=geprueft_von grantee=authenticated privilege=UPDATE grantor=postgres grantable=NO
 -- ACL: type=COLUMN schema=public object=businesses column=booking_slug grantee=anon privilege=SELECT grantor=postgres grantable=NO
@@ -13822,6 +13998,9 @@ CREATE INDEX idx_zuzahlung_korrekturen_verordnung ON zuzahlung_korrekturen USING
 -- ACL: type=FUNCTION schema=public object=longtransactionsenabled() column=- grantee=PUBLIC privilege=EXECUTE grantor=supabase_admin grantable=NO
 -- ACL: type=FUNCTION schema=public object=longtransactionsenabled() column=- grantee=service_role privilege=EXECUTE grantor=supabase_admin grantable=NO
 -- ACL: type=FUNCTION schema=public object=longtransactionsenabled() column=- grantee=supabase_admin privilege=EXECUTE grantor=supabase_admin grantable=NO
+-- ACL: type=FUNCTION schema=public object=mandant_schreibbar() column=- grantee=authenticated privilege=EXECUTE grantor=postgres grantable=NO
+-- ACL: type=FUNCTION schema=public object=mandant_schreibbar() column=- grantee=postgres privilege=EXECUTE grantor=postgres grantable=NO
+-- ACL: type=FUNCTION schema=public object=mandant_schreibbar() column=- grantee=service_role privilege=EXECUTE grantor=postgres grantable=NO
 -- ACL: type=FUNCTION schema=public object=messreihe_eingabe_pruefen() column=- grantee=anon privilege=EXECUTE grantor=postgres grantable=NO
 -- ACL: type=FUNCTION schema=public object=messreihe_eingabe_pruefen() column=- grantee=authenticated privilege=EXECUTE grantor=postgres grantable=NO
 -- ACL: type=FUNCTION schema=public object=messreihe_eingabe_pruefen() column=- grantee=postgres privilege=EXECUTE grantor=postgres grantable=NO
@@ -13854,6 +14033,8 @@ CREATE INDEX idx_zuzahlung_korrekturen_verordnung ON zuzahlung_korrekturen USING
 -- ACL: type=FUNCTION schema=public object=notify_feedback_telegram() column=- grantee=service_role privilege=EXECUTE grantor=postgres grantable=NO
 -- ACL: type=FUNCTION schema=public object=notify_new_referral_draft() column=- grantee=postgres privilege=EXECUTE grantor=postgres grantable=NO
 -- ACL: type=FUNCTION schema=public object=notify_new_referral_draft() column=- grantee=service_role privilege=EXECUTE grantor=postgres grantable=NO
+-- ACL: type=FUNCTION schema=public object=nur_lesen_sperre() column=- grantee=postgres privilege=EXECUTE grantor=postgres grantable=NO
+-- ACL: type=FUNCTION schema=public object=nur_lesen_sperre() column=- grantee=service_role privilege=EXECUTE grantor=postgres grantable=NO
 -- ACL: type=FUNCTION schema=public object=oid_dist(oid, oid) column=- grantee=anon privilege=EXECUTE grantor=supabase_admin grantable=NO
 -- ACL: type=FUNCTION schema=public object=oid_dist(oid, oid) column=- grantee=authenticated privilege=EXECUTE grantor=supabase_admin grantable=NO
 -- ACL: type=FUNCTION schema=public object=oid_dist(oid, oid) column=- grantee=postgres privilege=EXECUTE grantor=supabase_admin grantable=NO
@@ -17484,22 +17665,8 @@ CREATE INDEX idx_zuzahlung_korrekturen_verordnung ON zuzahlung_korrekturen USING
 -- ACL: type=SEQUENCE schema=public object=zuzahlung_befreiung_id_seq column=- grantee=service_role privilege=SELECT grantor=postgres grantable=NO
 -- ACL: type=SEQUENCE schema=public object=zuzahlung_befreiung_id_seq column=- grantee=service_role privilege=UPDATE grantor=postgres grantable=NO
 -- ACL: type=SEQUENCE schema=public object=zuzahlung_befreiung_id_seq column=- grantee=service_role privilege=USAGE grantor=postgres grantable=NO
--- ACL: type=TABLE schema=public object=abrechnung column=- grantee=anon privilege=DELETE grantor=postgres grantable=NO
--- ACL: type=TABLE schema=public object=abrechnung column=- grantee=anon privilege=INSERT grantor=postgres grantable=NO
--- ACL: type=TABLE schema=public object=abrechnung column=- grantee=anon privilege=MAINTAIN grantor=postgres grantable=NO
--- ACL: type=TABLE schema=public object=abrechnung column=- grantee=anon privilege=REFERENCES grantor=postgres grantable=NO
--- ACL: type=TABLE schema=public object=abrechnung column=- grantee=anon privilege=SELECT grantor=postgres grantable=NO
--- ACL: type=TABLE schema=public object=abrechnung column=- grantee=anon privilege=TRIGGER grantor=postgres grantable=NO
--- ACL: type=TABLE schema=public object=abrechnung column=- grantee=anon privilege=TRUNCATE grantor=postgres grantable=NO
--- ACL: type=TABLE schema=public object=abrechnung column=- grantee=anon privilege=UPDATE grantor=postgres grantable=NO
--- ACL: type=TABLE schema=public object=abrechnung column=- grantee=authenticated privilege=DELETE grantor=postgres grantable=NO
--- ACL: type=TABLE schema=public object=abrechnung column=- grantee=authenticated privilege=INSERT grantor=postgres grantable=NO
 -- ACL: type=TABLE schema=public object=abrechnung column=- grantee=authenticated privilege=MAINTAIN grantor=postgres grantable=NO
--- ACL: type=TABLE schema=public object=abrechnung column=- grantee=authenticated privilege=REFERENCES grantor=postgres grantable=NO
 -- ACL: type=TABLE schema=public object=abrechnung column=- grantee=authenticated privilege=SELECT grantor=postgres grantable=NO
--- ACL: type=TABLE schema=public object=abrechnung column=- grantee=authenticated privilege=TRIGGER grantor=postgres grantable=NO
--- ACL: type=TABLE schema=public object=abrechnung column=- grantee=authenticated privilege=TRUNCATE grantor=postgres grantable=NO
--- ACL: type=TABLE schema=public object=abrechnung column=- grantee=authenticated privilege=UPDATE grantor=postgres grantable=NO
 -- ACL: type=TABLE schema=public object=abrechnung column=- grantee=postgres privilege=DELETE grantor=postgres grantable=NO
 -- ACL: type=TABLE schema=public object=abrechnung column=- grantee=postgres privilege=INSERT grantor=postgres grantable=NO
 -- ACL: type=TABLE schema=public object=abrechnung column=- grantee=postgres privilege=MAINTAIN grantor=postgres grantable=NO
@@ -17605,22 +17772,8 @@ CREATE INDEX idx_zuzahlung_korrekturen_verordnung ON zuzahlung_korrekturen USING
 -- ACL: type=TABLE schema=public object=abrechnung_zahlung column=- grantee=service_role privilege=TRIGGER grantor=postgres grantable=NO
 -- ACL: type=TABLE schema=public object=abrechnung_zahlung column=- grantee=service_role privilege=TRUNCATE grantor=postgres grantable=NO
 -- ACL: type=TABLE schema=public object=abrechnung_zahlung column=- grantee=service_role privilege=UPDATE grantor=postgres grantable=NO
--- ACL: type=TABLE schema=public object=abrechnung_zeile column=- grantee=anon privilege=DELETE grantor=postgres grantable=NO
--- ACL: type=TABLE schema=public object=abrechnung_zeile column=- grantee=anon privilege=INSERT grantor=postgres grantable=NO
--- ACL: type=TABLE schema=public object=abrechnung_zeile column=- grantee=anon privilege=MAINTAIN grantor=postgres grantable=NO
--- ACL: type=TABLE schema=public object=abrechnung_zeile column=- grantee=anon privilege=REFERENCES grantor=postgres grantable=NO
--- ACL: type=TABLE schema=public object=abrechnung_zeile column=- grantee=anon privilege=SELECT grantor=postgres grantable=NO
--- ACL: type=TABLE schema=public object=abrechnung_zeile column=- grantee=anon privilege=TRIGGER grantor=postgres grantable=NO
--- ACL: type=TABLE schema=public object=abrechnung_zeile column=- grantee=anon privilege=TRUNCATE grantor=postgres grantable=NO
--- ACL: type=TABLE schema=public object=abrechnung_zeile column=- grantee=anon privilege=UPDATE grantor=postgres grantable=NO
--- ACL: type=TABLE schema=public object=abrechnung_zeile column=- grantee=authenticated privilege=DELETE grantor=postgres grantable=NO
--- ACL: type=TABLE schema=public object=abrechnung_zeile column=- grantee=authenticated privilege=INSERT grantor=postgres grantable=NO
 -- ACL: type=TABLE schema=public object=abrechnung_zeile column=- grantee=authenticated privilege=MAINTAIN grantor=postgres grantable=NO
--- ACL: type=TABLE schema=public object=abrechnung_zeile column=- grantee=authenticated privilege=REFERENCES grantor=postgres grantable=NO
 -- ACL: type=TABLE schema=public object=abrechnung_zeile column=- grantee=authenticated privilege=SELECT grantor=postgres grantable=NO
--- ACL: type=TABLE schema=public object=abrechnung_zeile column=- grantee=authenticated privilege=TRIGGER grantor=postgres grantable=NO
--- ACL: type=TABLE schema=public object=abrechnung_zeile column=- grantee=authenticated privilege=TRUNCATE grantor=postgres grantable=NO
--- ACL: type=TABLE schema=public object=abrechnung_zeile column=- grantee=authenticated privilege=UPDATE grantor=postgres grantable=NO
 -- ACL: type=TABLE schema=public object=abrechnung_zeile column=- grantee=postgres privilege=DELETE grantor=postgres grantable=NO
 -- ACL: type=TABLE schema=public object=abrechnung_zeile column=- grantee=postgres privilege=INSERT grantor=postgres grantable=NO
 -- ACL: type=TABLE schema=public object=abrechnung_zeile column=- grantee=postgres privilege=MAINTAIN grantor=postgres grantable=NO
@@ -17951,22 +18104,8 @@ CREATE INDEX idx_zuzahlung_korrekturen_verordnung ON zuzahlung_korrekturen USING
 -- ACL: type=TABLE schema=public object=b2b_contacts column=- grantee=service_role privilege=TRIGGER grantor=postgres grantable=NO
 -- ACL: type=TABLE schema=public object=b2b_contacts column=- grantee=service_role privilege=TRUNCATE grantor=postgres grantable=NO
 -- ACL: type=TABLE schema=public object=b2b_contacts column=- grantee=service_role privilege=UPDATE grantor=postgres grantable=NO
--- ACL: type=TABLE schema=public object=belegliste column=- grantee=anon privilege=DELETE grantor=postgres grantable=NO
--- ACL: type=TABLE schema=public object=belegliste column=- grantee=anon privilege=INSERT grantor=postgres grantable=NO
--- ACL: type=TABLE schema=public object=belegliste column=- grantee=anon privilege=MAINTAIN grantor=postgres grantable=NO
--- ACL: type=TABLE schema=public object=belegliste column=- grantee=anon privilege=REFERENCES grantor=postgres grantable=NO
--- ACL: type=TABLE schema=public object=belegliste column=- grantee=anon privilege=SELECT grantor=postgres grantable=NO
--- ACL: type=TABLE schema=public object=belegliste column=- grantee=anon privilege=TRIGGER grantor=postgres grantable=NO
--- ACL: type=TABLE schema=public object=belegliste column=- grantee=anon privilege=TRUNCATE grantor=postgres grantable=NO
--- ACL: type=TABLE schema=public object=belegliste column=- grantee=anon privilege=UPDATE grantor=postgres grantable=NO
--- ACL: type=TABLE schema=public object=belegliste column=- grantee=authenticated privilege=DELETE grantor=postgres grantable=NO
--- ACL: type=TABLE schema=public object=belegliste column=- grantee=authenticated privilege=INSERT grantor=postgres grantable=NO
 -- ACL: type=TABLE schema=public object=belegliste column=- grantee=authenticated privilege=MAINTAIN grantor=postgres grantable=NO
--- ACL: type=TABLE schema=public object=belegliste column=- grantee=authenticated privilege=REFERENCES grantor=postgres grantable=NO
 -- ACL: type=TABLE schema=public object=belegliste column=- grantee=authenticated privilege=SELECT grantor=postgres grantable=NO
--- ACL: type=TABLE schema=public object=belegliste column=- grantee=authenticated privilege=TRIGGER grantor=postgres grantable=NO
--- ACL: type=TABLE schema=public object=belegliste column=- grantee=authenticated privilege=TRUNCATE grantor=postgres grantable=NO
--- ACL: type=TABLE schema=public object=belegliste column=- grantee=authenticated privilege=UPDATE grantor=postgres grantable=NO
 -- ACL: type=TABLE schema=public object=belegliste column=- grantee=postgres privilege=DELETE grantor=postgres grantable=NO
 -- ACL: type=TABLE schema=public object=belegliste column=- grantee=postgres privilege=INSERT grantor=postgres grantable=NO
 -- ACL: type=TABLE schema=public object=belegliste column=- grantee=postgres privilege=MAINTAIN grantor=postgres grantable=NO

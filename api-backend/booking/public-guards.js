@@ -1,3 +1,4 @@
+import { praxisNurLesen } from '../lib/dagitim.js';
 /**
  * @param {unknown} website
  */
@@ -41,7 +42,7 @@ export function getCanonicalOwnerId(service) {
  */
 export async function validateOwnerProfile(supabase, ownerId) {
   if (!ownerId) return { ok: false, status: 400, error: 'Ungültige Praxis' };
-  const { data, error } = await supabase.from('profiles').select('id, role, owner_id, is_active, accepts_bookings, email, business_name').eq('id', ownerId).maybeSingle();
+  const { data, error } = await supabase.from('profiles').select('id, role, owner_id, is_active, accepts_bookings, plan_status, email, business_name').eq('id', ownerId).maybeSingle();
   if (error) return { ok: false, status: 500, error: 'Interner Serverfehler' };
   if (!data || data.role !== 'owner' || data.owner_id != null || data.is_active === false) {
     return { ok: false, status: 400, error: 'Ungültige Praxis' };
@@ -50,6 +51,10 @@ export async function validateOwnerProfile(supabase, ownerId) {
   // Aufruf der öffentlichen Routen kam trotzdem durch. Jetzt auch serverseitig.
   if (data.accepts_bookings === false) {
     return { ok: false, status: 403, error: 'Diese Praxis nimmt derzeit keine Online-Termine an. Bitte rufen Sie die Praxis an.' };
+  }
+  // Gekündigte Praxis (Nur-Lesen, Melih 08.12.2026): keine neuen Termine oder Anfragen. Box: nie.
+  if (praxisNurLesen(data.plan_status)) {
+    return { ok: false, status: 400, error: 'Diese Praxis nimmt derzeit keine Online-Termine an.' };
   }
   return { ok: true, profile: data };
 }

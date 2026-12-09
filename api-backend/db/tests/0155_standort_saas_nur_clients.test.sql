@@ -85,7 +85,8 @@ BEGIN
     INSERT INTO public.businesses(owner_id, business_name) VALUES ('53000000-0000-4000-8000-000000000002', 'E3');
     RAISE EXCEPTION 'FAIL: Enterprise canceled darf nicht';
   EXCEPTION WHEN raise_exception THEN
-    IF SQLERRM <> 'STANDORT_PLAN' THEN RAISE EXCEPTION 'FAIL: falscher Fehler %', SQLERRM; END IF;
+    -- Seit 0170 greift bei gekündigten Praxen zuerst die Nur-Lesen-Sperre.
+    IF SQLERRM NOT IN ('STANDORT_PLAN', 'PRAXIS_NUR_LESEN') THEN RAISE EXCEPTION 'FAIL: falscher Fehler %', SQLERRM; END IF;
   END;
   RAISE NOTICE 'PASS: Enterprise active frei, canceled gesperrt';
 END $$;

@@ -24,7 +24,7 @@ import { NAV_REGISTRY, resolveSector } from './nav-registry.js?v=20261201nav2';
 import { attachPatientSearch } from './patient-suche.js?v=20260906';
 import { verdrahteRezeptPatientenfeld, ladePatientenCache } from './module/rezept-patientenfeld.js?v=20261004m113';
 import { heuteAktualisieren } from './module/termin-heute.js?v=20261004m113';
-import { wireAboButtons } from './module/subscription-ui.js?v=20261208s81'; import { mountPaketAbo } from './module/paket-abo.js?v=20261206pa2';
+import { wireAboButtons } from './module/subscription-ui.js?v=20261208s81'; import { mountPaketAbo } from './module/paket-abo.js?v=20261206pa2'; import { nurLesenAktiv, zeigeNurLesenBanner, nurLesenMeldung } from './module/nur-lesen.js?v=20261209nl1';
 import { emit, on } from './module/signal.js?v=20260813';
 import { verdrahtePasswortAendern } from './module/passwort-aendern.js?v=20261206pw2';
 import { podoArztHinweise } from './module/podo-arztangaben.js?v=20261010zc'; import { icdSpeicherHinweise } from './module/verordnung-speichern-hinweise.js?v=20261021f'; import { aktualisiereArztSperreBanner, installiereArztSperreBanner } from './module/arztangaben-banner.js?v=20261010zd'; import { minPasswortLaenge } from './module/passwort-regel.js?v=20261006';
@@ -941,7 +941,7 @@ function closeModal(id) {
 function showToast(msg, type = 'success', dauerMs = 3500) {
   const d = document.createElement('div');
   d.className = `toast ${type}`;
-  d.textContent = msg;
+  d.textContent = nurLesenMeldung({ message: msg }) || msg;
   document.getElementById('toastContainer').appendChild(d);
   setTimeout(() => d.remove(), dauerMs);
 }
@@ -3340,7 +3340,7 @@ function checkPlanActive() {
   if ((ps === 'canceled' || ps === 'expired') && !IST_KUTU) { // Box: Lizenz statt Abo (C3)
     showConfirmModal({
       title: 'Konto nicht aktiv',
-      message: `Ihr Plan ist ${ps === 'canceled' ? 'gekündigt' : 'abgelaufen'}. Neue Buchungen, Patienten und Abrechnungen sind gesperrt.\n\nBitte erneuern Sie Ihr Abonnement unter Einstellungen › Abonnement.`,
+      message: `Ihr Plan ist ${ps === 'canceled' ? 'gekündigt' : 'abgelaufen'}. Die Praxis ist auf Nur Lesen gestellt: Daten ansehen und exportieren geht, ändern nicht.\n\nZum Reaktivieren: Einstellungen › Abonnement.`,
       confirmText: 'Zu den Einstellungen',
       cancelText: 'Schließen',
       variant: 'danger',
@@ -15653,12 +15653,8 @@ function initDruckeinstellungen() {
       dbg('[boot] skipping owner fetch. role=', currentProfile.role, 'owner_id=', currentProfile.owner_id);
     }
 
-    // Plan enforcement — canceled/expired accounts see a reactivation wall
-    const ps = currentProfile.plan_status;
-    if ((ps === 'canceled' || ps === 'expired') && !IST_KUTU) { // Box: nie Bezahlwand (C3)
-      showPlanWall(currentProfile.plan || 'starter');
-      return;
-    }
+    // Gekündigt/abgelaufen: Nur-Lesen (Daten ansehen/exportieren, nichts ändern), Reaktivieren über das Banner. Box: nie (C3)
+    if (nurLesenAktiv(currentProfile.plan_status, IST_KUTU)) zeigeNurLesenBanner(currentProfile, { istInhaber: currentProfile.role !== 'employee', reaktivieren: () => showPlanWall(currentProfile.plan || 'starter') });
 
     await init();
   } catch (e) {

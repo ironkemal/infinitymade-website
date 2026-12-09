@@ -1,0 +1,89 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createNurLesenGate, nurLesenBetroffen, NUR_LESEN_ANTWORT } from './nur-lesen.js';
+import { praxisNurLesen } from './dagitim.js';
+
+/** Fake: auth.getUser + profiles. */
+function fakeSupabase({ users = {}, profiles = {}, fehler = false } = {}) {
+  return {
+    auth: { getUser: async (/** @type {string} */ t) => (users[t] ? { data: { user: { id: users[t] } }, error: null } : { data: { user: null }, error: { message: 'bad' } }) },
+    from() {
+      let id = null;
+      const q = {
+        select: () => q,
+        eq: (/** @type {string} */ _k, /** @type {string} */ v) => { id = v; return q; },
+        maybeSingle: async () => (fehler ? { data: null, error: { code: 'XX000' } } : { data: profiles[/** @type {string} */ (id)] || null, error: null }),
+      };
+      return q;
+    },
+  };
+}
+
+async function lauf(gate, { method = 'POST', path = '/patients', token = 't1' } = {}) {
+  let status = 200; let body = null; let weiter = false;
+  const res = { status(/** @type {number} */ s) { status = s; return this; }, json(/** @type {any} */ b) { body = b; return this; } };
+  await gate({ method, path, headers: token ? { authorization: `Bearer ${token}` } : {} }, res, () => { weiter = true; });
+  return { status, body, weiter };
+}
+
+const profile = (/** @type {string} */ st) => ({
+  owner1: { id: 'owner1', role: 'owner', owner_id: null, plan_status: st },
+  emp1: { id: 'emp1', role: 'employee', owner_id: 'owner1', plan_status: 'active' },
+});
+const users = { t1: 'owner1', t2: 'emp1' };
+const saas = (/** @type {unknown} */ s) => ['canceled', 'expired', 'deleted'].includes(/** @type {string} */ (s));
+
+test('Pfade: Lesen frei, Schreiben betroffen, Ausnahmen offen', () => {
+  assert.equal(nurLesenBetroffen('GET', '/patients'), false);
+  assert.equal(nurLesenBetroffen('HEAD', '/x'), false);
+  assert.equal(nurLesenBetroffen('POST', '/patients'), true);
+  assert.equal(nurLesenBetroffen('DELETE', '/abrechnung/abc'), true);
+  assert.equal(nurLesenBetroffen('POST', '/support/tickets'), false);
+  assert.equal(nurLesenBetroffen('POST', '/support/tickets/abc/messages'), false);
+  assert.equal(nurLesenBetroffen('POST', '/lizenz/aktualisieren'), false);
+  assert.equal(nurLesenBetroffen('POST', '/cockpit/praxen'), false);
+  assert.equal(nurLesenBetroffen('POST', '/dsgvo/loeschen'), false);
+});
+
+test('praxisNurLesen: nur canceled/expired/deleted, nie auf der Box', () => {
+  // SaaS (nicht Box) ist in der Testumgebung der Normalfall.
+  for (const s of ['canceled', 'expired', 'deleted']) assert.equal(praxisNurLesen(s), true, s);
+  for (const s of ['active', 'trial', 'past_due', 'pending', null, undefined, 3]) assert.equal(praxisNurLesen(s), false, String(s));
+});
+
+test('gekündigte Praxis: Schreiben 403 PRAXIS_NUR_LESEN, Lesen frei', async () => {
+  const gate = createNurLesenGate({ supabase: fakeSupabase({ users, profiles: profile('canceled') }), nurLesen: saas });
+  const r = await lauf(gate);
+  assert.equal(r.status, 403); assert.equal(r.body.code, NUR_LESEN_ANTWORT.code); assert.equal(r.weiter, false);
+  assert.equal((await lauf(gate, { method: 'GET' })).weiter, true);
+  assert.equal((await lauf(gate, { path: '/support/tickets' })).weiter, true);
+});
+
+test('Mitarbeitende zählen nach Status der Inhaber:in', async () => {
+  const gate = createNurLesenGate({ supabase: fakeSupabase({ users, profiles: profile('expired') }), nurLesen: saas });
+  assert.equal((await lauf(gate, { token: 't2' })).status, 403);
+  const aktiv = createNurLesenGate({ supabase: fakeSupabase({ users, profiles: profile('active') }), nurLesen: saas });
+  assert.equal((await lauf(aktiv, { token: 't2' })).weiter, true);
+  assert.equal((await lauf(aktiv)).weiter, true);
+});
+
+test('Lesefehler: fail-closed 503; Ausnahme im Tor: 503', async () => {
+  const gate = createNurLesenGate({ supabase: fakeSupabase({ users, profiles: profile('active'), fehler: true }), nurLesen: saas });
+  const r = await lauf(gate);
+  assert.equal(r.status, 503); assert.equal(r.body.code, 'PRAXIS_STATUS_PRUEFUNG');
+  const kaputt = createNurLesenGate({ supabase: { auth: { getUser: async () => { throw new Error('boom'); } } }, nurLesen: saas });
+  assert.equal((await lauf(kaputt)).status, 503);
+});
+
+test('kein/falscher Token oder unbekanntes Konto: weiter (Route antwortet selbst)', async () => {
+  const gate = createNurLesenGate({ supabase: fakeSupabase({ users, profiles: profile('canceled') }), nurLesen: saas });
+  assert.equal((await lauf(gate, { token: null })).weiter, true);
+  assert.equal((await lauf(gate, { token: 'falsch' })).weiter, true);
+  const leer = createNurLesenGate({ supabase: fakeSupabase({ users, profiles: {} }), nurLesen: saas });
+  assert.equal((await lauf(leer)).weiter, true);
+});
+
+test('Box: Tor aus, keine Datenbankabfrage', async () => {
+  const gate = createNurLesenGate({ supabase: { auth: { getUser: () => { throw new Error('nicht aufrufen'); } } }, nurLesen: () => false });
+  assert.equal((await lauf(gate)).weiter, true);
+});
