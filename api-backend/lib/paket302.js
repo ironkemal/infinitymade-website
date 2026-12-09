@@ -29,7 +29,11 @@ const GESPERRTE_POSTS = [
  * @param {string} pfad
  */
 export function istPaket302Pfad(method, pfad) {
-  return method === 'POST' && GESPERRTE_POSTS.some((re) => re.test(pfad));
+  // Express routet ohne Gross-/Kleinschreibung und ohne Beachtung eines Schrägstrichs am Ende
+  // (case sensitive/strict routing sind aus): /Abrechnung/CREATE und /abrechnung/create/ erreichen
+  // dieselbe Route. Das Gate prüft deshalb den normalisierten Pfad (Audit 09.12.2026).
+  const p = String(pfad).toLowerCase().replace(/\/+$/, '');
+  return String(method).toUpperCase() === 'POST' && GESPERRTE_POSTS.some((re) => re.test(p));
 }
 
 /**

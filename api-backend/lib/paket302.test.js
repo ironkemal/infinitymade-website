@@ -53,6 +53,13 @@ test('Pfade: nur Erzeugen/Einreichen per POST', () => {
   for (const [m, p] of [['GET', '/abrechnung/create'], ['GET', '/abrechnung/abc/dta-bytes'], ['GET', '/abrechnung/abc/artefakte/v/download'], ['GET', '/belegliste/export'], ['POST', '/abrechnung/preflight'], ['POST', '/abrechnung/abc/zahlung'], ['GET', '/belegliste'], ['POST', '/abrechnung/abc/annahme-bestaetigen']]) assert.equal(istPaket302Pfad(m, p), false, `${m} ${p}`);
 });
 
+test('Pfade: Schreibweise (Gross-/Kleinschreibung, Schrägstrich am Ende) umgeht das Gate nicht', () => {
+  for (const p of ['/Abrechnung/create', '/abrechnung/CREATE', '/abrechnung/create/', '/ABRECHNUNG/Create-Podologie', '/abrechnung/ABC/Upload-Signed/', '/Belegliste/', '/abrechnung/zuzahlungsforderung//']) assert.equal(istPaket302Pfad('POST', p), true, p);
+  assert.equal(istPaket302Pfad('post', '/abrechnung/create'), true);
+  for (const p of ['/Belegliste/export', '/abrechnung/Preflight/', '/abrechnung/abc/dta-bytes/']) assert.equal(istPaket302Pfad('POST', p), false, p);
+  assert.equal(istPaket302Pfad('GET', '/Abrechnung/Create'), false);
+});
+
 test('Starter: Erzeugen gesperrt (403 PAKET_302), Lesen frei', async () => {
   const gate = createPaket302Gate({ supabase: fakeSupabase({ users, profiles: profile('starter') }), kutu: () => false });
   const r = await lauf(gate);
@@ -85,6 +92,14 @@ test('Lesefehler der Datenbank: fail-closed 503 statt Durchlassen', async () => 
 test('Box: immer durchgelassen, ohne Datenbankzugriff', async () => {
   const gate = createPaket302Gate({ supabase: { auth: { getUser: () => { throw new Error('nicht aufrufen'); } } }, kutu: () => true });
   assert.equal((await lauf(gate)).weiter, true);
+});
+
+test('Starter: abweichende Schreibweise wird ebenfalls mit 403 PAKET_302 abgewiesen', async () => {
+  const gate = createPaket302Gate({ supabase: fakeSupabase({ users, profiles: profile('starter') }), kutu: () => false });
+  for (const path of ['/Abrechnung/Create', '/abrechnung/create/']) {
+    const r = await lauf(gate, { path });
+    assert.equal(r.status, 403, path); assert.equal(r.body.code, 'PAKET_302');
+  }
 });
 
 test('Kein/falscher Token: weiter (Route antwortet 401), Ausnahme im Gate: 503', async () => {

@@ -51816,8 +51816,8 @@
    "lang": "js",
    "file": "api-backend/lib/paket302.js",
    "start": 31,
-   "end": 33,
-   "lines": 3,
+   "end": 37,
+   "lines": 7,
    "spiegelHinweis": null,
    "tables": [],
    "rpcs": [],
@@ -51840,8 +51840,8 @@
    "kind": "function",
    "lang": "js",
    "file": "api-backend/lib/paket302.js",
-   "start": 40,
-   "end": 72,
+   "start": 44,
+   "end": 76,
    "lines": 33,
    "spiegelHinweis": null,
    "tables": [
@@ -51875,8 +51875,8 @@
    "kind": "function",
    "lang": "js",
    "file": "api-backend/lib/paket302.js",
-   "start": 75,
-   "end": 77,
+   "start": 79,
+   "end": 81,
    "lines": 3,
    "spiegelHinweis": null,
    "tables": [],
@@ -471153,7 +471153,7 @@
    "name": "nichtPruefbar",
    "orte": [
     "api-backend/lib/nur-lesen.js:77",
-    "api-backend/lib/paket302.js:75"
+    "api-backend/lib/paket302.js:79"
    ],
    "aynalar": []
   },
