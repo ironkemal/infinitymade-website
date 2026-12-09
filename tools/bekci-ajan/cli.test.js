@@ -25,6 +25,7 @@ import {
 } from './cli.mjs';
 import { sha256 } from './dogrula.mjs';
 import { yeniVaka, ID_RE } from './vaka.mjs';
+import { raporGerekliMi } from './rapor.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -2038,6 +2039,158 @@ test('51. takip-ekle alt komutu --kok ve --entscheidung ile takip listesini ekle
     assert.equal(takipler[0].quelleId, 'tp5-anlagen');
     assert.equal(takipler[0].is, 'TA1 geçiş kurallarını kontrol et');
     assert.equal(takipler[0].son_tarih, null);
+  } finally {
+    await rm(tempDir, { recursive: true, force: true });
+  }
+});
+
+// 52. raporGerekliMi — yalnız olumsuz/açık durumlarda true döner
+test('52. raporGerekliMi: boşta false; hata/açık vaka/yakın takipte true; 30g takip ve 8g eski hatada false', () => {
+  const simdi = new Date('2026-11-25T12:00:00Z');
+
+  // Boş -> false
+  assert.equal(raporGerekliMi({ olaylar: [], acikVakalar: [], takipler: [], simdi }), false);
+  assert.equal(raporGerekliMi({ simdi }), false);
+
+  // Yalnız olumlu/auto olaylar -> false
+  assert.equal(
+    raporGerekliMi({
+      olaylar: [{ bekci: 'preise', tur: 'auto', ozet: 'Güncellendi', zaman: '2026-11-24T10:00:00Z' }],
+      acikVakalar: [],
+      takipler: [],
+      simdi,
+    }),
+    false
+  );
+
+  // Son 7 günde hata olayı -> true
+  assert.equal(
+    raporGerekliMi({
+      olaylar: [{ bekci: 'preise', tur: 'hata', ozet: 'XML hatası', zaman: '2026-11-24T10:00:00Z' }],
+      acikVakalar: [],
+      takipler: [],
+      simdi,
+    }),
+    true
+  );
+
+  // Son 7 günde takili olayı -> true
+  assert.equal(
+    raporGerekliMi({
+      olaylar: [{ bekci: 'quellen', tur: 'takili', ozet: 'Takıldı', zaman: '2026-11-24T10:00:00Z' }],
+      acikVakalar: [],
+      takipler: [],
+      simdi,
+    }),
+    true
+  );
+
+  // 8 gün önceki hata -> false
+  assert.equal(
+    raporGerekliMi({
+      olaylar: [{ bekci: 'preise', tur: 'hata', ozet: 'Eski hata', zaman: '2026-11-17T12:00:00Z' }],
+      acikVakalar: [],
+      takipler: [],
+      simdi,
+    }),
+    false
+  );
+
+  // Açık vaka -> true
+  assert.equal(
+    raporGerekliMi({
+      olaylar: [],
+      acikVakalar: [{ id: '20261124-preise-1', durum: 'acik' }],
+      takipler: [],
+      simdi,
+    }),
+    true
+  );
+
+  // 30 gün sonraki takip -> false
+  assert.equal(
+    raporGerekliMi({
+      olaylar: [],
+      acikVakalar: [],
+      takipler: [{ quelleId: 'q1', is: 'Uzak kontrol', son_tarih: '2026-12-25', durum: 'acik' }],
+      simdi,
+    }),
+    false
+  );
+
+  // 3 gün sonraki takip -> true
+  assert.equal(
+    raporGerekliMi({
+      olaylar: [],
+      acikVakalar: [],
+      takipler: [{ quelleId: 'q1', is: 'Yakın kontrol', son_tarih: '2026-11-28', durum: 'acik' }],
+      simdi,
+    }),
+    true
+  );
+
+  // Geçmiş tarihli açık takip -> true; kapanmış ise -> false
+  assert.equal(
+    raporGerekliMi({
+      olaylar: [],
+      acikVakalar: [],
+      takipler: [{ quelleId: 'q1', is: 'Geçmiş kontrol', son_tarih: '2026-11-20', durum: 'acik' }],
+      simdi,
+    }),
+    true
+  );
+  assert.equal(
+    raporGerekliMi({
+      olaylar: [],
+      acikVakalar: [],
+      takipler: [{ quelleId: 'q1', is: 'Kapalı kontrol', son_tarih: '2026-11-28', durum: 'kapandi' }],
+      simdi,
+    }),
+    false
+  );
+});
+
+// 53. rapor-gonder — olumsuz bir şey yoksa Telegram göndermez ama eski olayları budar
+test('53. rapor-gonder: olumsuz/açık durum yoksa Telegram göndermez, eski olayları budar', async () => {
+  const tempDir = await mkdtemp(path.join(os.tmpdir(), 'rapor-gonder-bos-test-'));
+
+  try {
+    const { olayEkle, olaylariYukle } = await import('./rapor.mjs');
+    const { cli } = await import('./cli.mjs');
+
+    const simdi = new Date('2026-11-25T12:00:00Z');
+    const eskiTarih = new Date('2026-09-01T12:00:00Z');
+    await olayEkle(tempDir, { bekci: 'preise', tur: 'auto', ozet: 'Sorunsuz auto', simdi });
+    await olayEkle(tempDir, { bekci: 'preise', tur: 'auto', ozet: 'Çok eski olay', simdi: eskiTarih });
+
+    let fetchCagrildi = false;
+    const sahteFetch = async () => {
+      fetchCagrildi = true;
+      return { json: async () => ({ ok: true, result: { message_id: 1 } }) };
+    };
+
+    const loglar = [];
+    const origLog = console.log;
+    console.log = (...args) => loglar.push(args.join(' '));
+    let exitCode = null;
+    try {
+      await cli(['rapor-gonder', `--kok=${tempDir}`, '--hep', '--simdi=2026-11-25T12:00:00Z'], {
+        fetch: sahteFetch,
+        exit: code => {
+          exitCode = code;
+        },
+      });
+    } finally {
+      console.log = origLog;
+    }
+
+    assert.equal(exitCode, 0);
+    assert.equal(fetchCagrildi, false);
+    assert.ok(loglar.some(l => l.includes('Rapor: olumsuz bir şey yok, gönderilmedi')));
+
+    const kalanOlaylar = await olaylariYukle(tempDir);
+    assert.equal(kalanOlaylar.length, 1);
+    assert.equal(kalanOlaylar[0].ozet, 'Sorunsuz auto');
   } finally {
     await rm(tempDir, { recursive: true, force: true });
   }

@@ -2,7 +2,8 @@ name: Bekçi — Wochenbericht an Kemal
 
 # Kemal 25.11.2026: "Was du selbst erledigst, nicht einzeln melden — einmal pro Woche ein Bericht."
 # Liest das Ereignisbuch (rapor/olaylar.jsonl im Zweig bekci-vakalar), schickt EINE Nachricht
-# (Selbst erledigt · offene Entscheidungen · Störungen) und kürzt Ereignisse älter als 60 Tage.
+# nur wenn etwas Negatives/Offenes vorliegt (Störungen · offene Entscheidungen · fällige Aufgaben)
+# und kürzt Ereignisse älter als 60 Tage.
 
 on:
   schedule:

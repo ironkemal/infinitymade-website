@@ -16,7 +16,7 @@ on:
   workflow_call:
     inputs:
       sessiz:
-        description: 'true = Erfolgsmeldungen nicht senden (der Aufrufer meldet selbst, z. B. bekci-ajan.yml)'
+        description: '(veraltet: Erfolgsmeldungen werden nie mehr gesendet)'
         type: boolean
         default: false
     secrets:
@@ -153,30 +153,11 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Telegram — automatische Aktualisierung abgeschlossen
-        if: success() && !inputs.sessiz
-        working-directory: ./api-backend
-        run: |
-          # "live ausgerollt" wäre falsch — der Dispatch startet gerade erst
-          # Test → Image-Build → Smoke-Test → Push; Watchtower zieht danach.
-          MSG=$(printf '✅ GKV-Preise automatisch übernommen, main aktualisiert, Build+Deploy ausgelöst (:beta — :stable erst nach manuellem promote-stable).\n\n%s' "$(cat preise-telegram-message.txt)")
-          curl -sS -o /dev/null -X POST "https://api.telegram.org/bot${{ secrets.tg_token }}/sendMessage" \
-            --data-urlencode "chat_id=${{ secrets.tg_chat }}" \
-            --data-urlencode "text=$MSG"
-
       - name: Telegram — Commit/Push fehlgeschlagen
         if: failure()
         working-directory: ./api-backend
         run: |
           MSG="⚠️ GKV-Preise: preise-check hat eine sichere Änderung gefunden, aber der Commit/Push-Job ist gescheitert (5 Versuche). Bitte Actions-Log prüfen — kein automatischer Commit gelandet."
-          curl -sS -o /dev/null -X POST "https://api.telegram.org/bot${{ secrets.tg_token }}/sendMessage" \
-            --data-urlencode "chat_id=${{ secrets.tg_chat }}" \
-            --data-urlencode "text=$MSG"
-
-      - name: SaaS-Katalog braucht manuellen Sync-Schritt — Erinnerung
-        if: success() && !inputs.sessiz
-        run: |
-          MSG="ℹ️ Erinnerung: die neue Preisrunde ist jetzt in db/migrations/ (für neue Kutu-Installationen) UND in den Codedateien (für die SaaS-Abrechnung selbst, resolvePreis() liest nur die). Die SaaS-Tabelle heilmittel_katalog (nur Anzeige/Auswahl in der UI, KEINE Abrechnungsquelle) bekommt diese Migration NICHT automatisch — DATABASE_URL ist im SaaS-Backend bewusst nicht gesetzt (migrations/README.md). Falls die Anzeige aktualisiert werden soll: node sync_heilmittel_katalog.js (Schreibmodus, mit DB-Zugriff) einmalig von Hand laufen lassen."
           curl -sS -o /dev/null -X POST "https://api.telegram.org/bot${{ secrets.tg_token }}/sendMessage" \
             --data-urlencode "chat_id=${{ secrets.tg_chat }}" \
             --data-urlencode "text=$MSG"

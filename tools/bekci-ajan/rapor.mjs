@@ -239,6 +239,52 @@ export async function takipKapat(kokDizin, { quelleId, is }) {
 }
 
 /**
+ * Haftalık bekçi raporunun Telegram'a gönderilip gönderilmeyeceğini belirler (saf).
+ * Son 7 günde hata/takili olayı, açık vaka veya 14 gün içinde/geçmişte açık takip varsa true döner.
+ *
+ * @param {object} [params]
+ * @param {Array<object>} [params.olaylar=[]]
+ * @param {Array<object>|number} [params.acikVakalar=[]]
+ * @param {Array<object>} [params.takipler=[]]
+ * @param {Date|string} [params.simdi=new Date()]
+ * @returns {boolean}
+ */
+export function raporGerekliMi({ olaylar = [], acikVakalar = [], takipler = [], simdi = new Date() } = {}) {
+  const simdiDate = simdi instanceof Date ? simdi : new Date(simdi);
+  const baslangicDate = new Date(simdiDate.getTime() - 7 * 24 * 60 * 60 * 1000);
+  const simdiGunStr = berlinGunu(simdiDate);
+  const baslangicGunStr = berlinGunu(baslangicDate);
+
+  const olumsuzOlayVar = (Array.isArray(olaylar) ? olaylar : []).some(o => {
+    if (!o || !o.zaman || (o.tur !== 'hata' && o.tur !== 'takili')) return false;
+    const t = new Date(o.zaman);
+    if (Number.isNaN(t.getTime())) return false;
+    const oGun = berlinGunu(t);
+    return oGun >= baslangicGunStr && oGun <= simdiGunStr;
+  });
+  if (olumsuzOlayVar) return true;
+
+  let acikVakaVar = false;
+  if (Array.isArray(acikVakalar)) {
+    acikVakaVar = acikVakalar.some(v => v && (v.durum === 'acik' || v.durum === 'uygulaniyor' || v.durum === undefined));
+  } else if (typeof acikVakalar === 'number') {
+    acikVakaVar = acikVakalar > 0;
+  }
+  if (acikVakaVar) return true;
+
+  const [sy, sm, sd] = simdiGunStr.split('-').map(Number);
+  const bugunUtc = Date.UTC(sy, sm - 1, sd);
+  return (Array.isArray(takipler) ? takipler : []).some(t => {
+    if (!t || t.durum === 'kapandi') return false;
+    if (!t.son_tarih || !/^\d{4}-\d{2}-\d{2}$/.test(t.son_tarih)) return false;
+    const [hy, hm, hd] = t.son_tarih.split('-').map(Number);
+    const hedefUtc = Date.UTC(hy, hm - 1, hd);
+    const farkGun = (hedefUtc - bugunUtc) / (24 * 60 * 60 * 1000);
+    return farkGun <= 14;
+  });
+}
+
+/**
  * Son 7 günde (Europe/Berlin) gerçekleşen olaylara ve takip listesine göre haftalık rapor üretir.
  *
  * @param {object} params

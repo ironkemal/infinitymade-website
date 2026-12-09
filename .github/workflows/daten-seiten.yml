@@ -1,5 +1,7 @@
 name: Daten-Seiten Tagesfreigabe
 
+# Telegram meldet nur Fehler und Stopps (reine Freigabe-Erfolge bleiben stumm).
+
 on:
   schedule:
     # GitHub verwirft geplante Läufe unter Last (03.12.2026: 06:17-Lauf fiel aus,
@@ -127,15 +129,17 @@ jobs:
               process.exit(0);
             }
             const anzahl = lauf.neu.length;
-            const teile = [];
-            if (anzahl > 0) teile.push(`${anzahl} neue ${anzahl === 1 ? "Seite" : "Seiten"}`);
+            const fehler = [];
             if (lauf.gestoppt.length) {
               const familien = new Set(lauf.gestoppt.map(m => String(m).match(/^gestoppt: (\w+)/)?.[1]).filter(Boolean));
-              teile.push(familien.size ? `gestoppt: ${[...familien].join(", ")}` : "Quellenprüfung gestoppt");
+              fehler.push(familien.size ? `gestoppt: ${[...familien].join(", ")}` : "Quellenprüfung gestoppt");
             }
             const indexnow = process.env.INDEXNOW_OUTCOME;
-            if (indexnow === "failure" || (anzahl > 0 && indexnow !== "success")) teile.push("IndexNow fehlgeschlagen");
-            if (teile.length) console.log(`Praxura Daten: ${teile.join(" · ")}.`);
+            if (indexnow === "failure" || (anzahl > 0 && indexnow !== "success")) fehler.push("IndexNow fehlgeschlagen");
+            if (fehler.length) {
+              const teile = anzahl > 0 ? [`${anzahl} neue ${anzahl === 1 ? "Seite" : "Seiten"}`, ...fehler] : fehler;
+              console.log(`Praxura Daten: ${teile.join(" · ")}.`);
+            }
           ')
           [ -n "$TEXT" ] || exit 0
           if [ -z "${TELEGRAM_BOT_TOKEN:-}" ] || [ -z "${TELEGRAM_CHAT_ID:-}" ]; then

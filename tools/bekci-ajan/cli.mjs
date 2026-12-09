@@ -25,6 +25,7 @@ import {
   takipEkle,
   takipYukle,
   haftalikRapor,
+  raporGerekliMi,
   ikinciHataMi,
   eskiOlaylariBuda,
 } from './rapor.mjs';
@@ -1446,24 +1447,28 @@ async function _cliInternal(rawArgs, opts = {}) {
       takipler = [];
     }
 
-    const raporMetni = haftalikRapor({
-      olaylar,
-      acikVakalar,
-      takipler,
-      simdi: simdiDate,
-    });
-
-    try {
-      const tg = new BekciTelegram({
-        token,
-        chatId,
-        userId,
-        ...(opts.fetch ? { fetch: opts.fetch } : {}),
+    if (!raporGerekliMi({ olaylar, acikVakalar, takipler, simdi: simdiDate })) {
+      console.log('Rapor: olumsuz bir şey yok, gönderilmedi');
+    } else {
+      const raporMetni = haftalikRapor({
+        olaylar,
+        acikVakalar,
+        takipler,
+        simdi: simdiDate,
       });
-      await tg.sendeKisa(raporMetni);
-    } catch {
-      console.error('Haftalık rapor gönderilemedi');
-      process.exit(1);
+
+      try {
+        const tg = new BekciTelegram({
+          token,
+          chatId,
+          userId,
+          ...(opts.fetch ? { fetch: opts.fetch } : {}),
+        });
+        await tg.sendeKisa(raporMetni);
+      } catch {
+        console.error('Haftalık rapor gönderilemedi');
+        process.exit(1);
+      }
     }
 
     try {

@@ -66,15 +66,6 @@ jobs:
           path: api-backend/_staging_trust_anchors
           retention-days: 3
 
-      - name: Telegram — Aktualisierung angekündigt
-        if: steps.abrufen.outputs.changed == 'true'
-        working-directory: ./api-backend
-        run: |
-          MSG=$(printf '✅ ITSG Trust-Anchor geprüft, Commit folgt gleich (zweiter Job).\n\n%s' "$(cat trust-anchors-telegram-message.txt)")
-          curl -sS -o /dev/null -X POST "https://api.telegram.org/bot${{ secrets.TELEGRAM_BOT_TOKEN }}/sendMessage" \
-            --data-urlencode "chat_id=${{ secrets.TELEGRAM_CHAT_ID }}" \
-            --data-urlencode "text=$MSG"
-
       - name: Telegram — Manuelle Prüfung nötig (abgelaufene Anker gefunden)
         if: steps.abrufen.outputs.needs_review == 'true'
         working-directory: ./api-backend
@@ -140,14 +131,6 @@ jobs:
           exit 1
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-
-      - name: Telegram — Aktualisierung abgeschlossen
-        if: success()
-        run: |
-          MSG="✅ ITSG-Trust-Anchor-Liste erfolgreich aktualisiert, main committet, Image-Build angestoßen."
-          curl -sS -o /dev/null -X POST "https://api.telegram.org/bot${{ secrets.TELEGRAM_BOT_TOKEN }}/sendMessage" \
-            --data-urlencode "chat_id=${{ secrets.TELEGRAM_CHAT_ID }}" \
-            --data-urlencode "text=$MSG"
 
       - name: Telegram — Commit/Push fehlgeschlagen
         if: failure()

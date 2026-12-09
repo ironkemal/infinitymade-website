@@ -1,7 +1,7 @@
 // Praxura-Veröffentlicher: postet jeden Tag den Inhalt des Tages (sosyal/<jahr>/<MM-TT>.json + Medien).
 // Läuft als Dienst (systemd praxura-sosyal, merkez-VPS) und prüft alle paar Minuten:
 //   ab SENDEZEIT   → heutigen Inhalt auf jede Plattform posten (genau einmal, bis zu 3 Versuche)
-//   ab VORSCHAUZEIT → Vorschau für morgen an Telegram + Warnung, wenn der Vorrat knapp wird
+//   ab VORSCHAUZEIT → Prüfung für morgen + Vorratswarnung (an Telegram nur Fehler/Warnungen)
 //   immer          → Telegram-Befehle lesen: /stopp MM-TT · /freigeben MM-TT · /pause · /weiter · /status
 //                    · /test (Verbindung prüfen) · /jetzt [MM-TT] (Tag sofort posten, z. B. nach Fehlschlag)
 //   START_AB=JJJJ-MM-TT → Tage davor werden nie automatisch gepostet (erster Sendetag)
@@ -105,7 +105,7 @@ export async function poste(key, t, { z, cfg, plattformen, telegram, log }) {
       const r = await plattformen[p](t);
       z.tage[key][p] = { id: r.id, link: r.link || null, zeit: new Date().toISOString() };
       const text = `✅ ${t.tag} auf ${NAMEN[p] || p} veröffentlicht${r.link ? `\n${r.link}` : ''}`;
-      log(text); await telegram.sende(text).catch(e => log(`Telegram: ${e.message}`));
+      log(text);
     } catch (e) {
       const versuche = (st.versuche || 0) + 1;
       z.tage[key][p] = { versuche, fehler: e.message, zeit: new Date().toISOString() };
@@ -203,7 +203,7 @@ async function kennzahlenSammeln({ z, jetzt, kennzahlen, log }) {
 }
 
 /** Sonntags abends: was hat in der Woche (Beiträge mit 7-Tage-Kennzahlen) am besten funktioniert. */
-async function wochenbericht({ z, jetzt, telegram, log }) {
+async function wochenbericht({ z, jetzt, log }) {
   const h = berlin(jetzt), key = `${h.jahr}-${h.tag}`;
   const sonntag = new Date(`${key}T12:00:00Z`).getUTCDay() === 0;
   if (!sonntag || z.wochenbericht?.[key]) return;
@@ -216,7 +216,7 @@ async function wochenbericht({ z, jetzt, telegram, log }) {
   const summe = woche.reduce((s, w) => s + (w.reichweite ?? 0), 0);
   const zeilen = woche.map((w, i) => `${i === 0 ? '🏆' : '·'} ${w.tag} ${w.art === 'video' ? '🎬' : '🖼'} ${kennzahlText(w)}`);
   const text = `📊 Wochenbericht (Beiträge von vor 7–13 Tagen)\nReichweite gesamt ${kurzZahl(summe)}\n\n${zeilen.join('\n')}\n\nBester Hook: ${woche[0].hook.slice(0, 120)}`;
-  log(text); await telegram.sende(text).catch(e => log(`Telegram: ${e.message}`));
+  log(text);
 }
 
 /** Ein Durchlauf. Reine Funktion über den Zustand — testbar ohne Netz. */
@@ -239,11 +239,6 @@ export async function tick(ctx) {
       const t = await laden(m.jahr, m.tag);
       if (!t || t.fehlt.length) {
         await einmal(z, `${mkey}:vorschau-leer`, telegram, `⚠ Für morgen (${m.tag}) gibt es keinen fertigen Inhalt.`, log);
-      } else if (!z.gesperrt.includes(mkey)) {
-        const bild = t.medien.art === 'video' ? t.medien.cover : t.medien.dateien[0];
-        const text = `Morgen ${cfg.sendezeitText} (${m.tag}, ${t.medien.art === 'video' ? 'Video' : 'Post'}):\n${t.hook}\n\nNichts tun = wird gepostet.`;
-        const knopf = [[{ text: '⏸ Nicht posten', befehl: `stopp ${m.tag}` }]];
-        await (existsSync(bild) ? telegram.sendeBild(bild, text, knopf) : telegram.sende(text, knopf)).catch(e => log(`Telegram: ${e.message}`));
       }
       const vorrat = await zaehleVorrat(laden, jetzt, cfg.vorratWarnung + 1);
       if (vorrat < cfg.vorratWarnung) {

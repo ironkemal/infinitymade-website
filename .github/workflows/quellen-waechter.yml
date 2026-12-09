@@ -53,10 +53,15 @@ jobs:
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          BEKCI_AJAN: ${{ vars.BEKCI_AJAN }}
         run: |
           shopt -s nullglob
           fehler=0
           for f in "$RUNNER_TEMP"/qw/msg-*.txt; do
+            if [ "${BEKCI_AJAN:-}" = "an" ] && ! grep -qE 'ABGESTÜRZT|KONFIG-FEHLER:|BLIND:|Seitenumbau\?' "$f"; then
+              printf 'übersprungen (kein Fehler, Bekçi zuständig): %s\n' "${f##*/}"
+              continue
+            fi
             # -o /dev/null: die API-Antwort enthält den Chat-Namen — nicht ins öffentliche Log (S-64)
             if ! curl -sS --fail -o /dev/null -X POST "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage" \
               --data-urlencode "chat_id=${TELEGRAM_CHAT_ID}" \

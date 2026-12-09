@@ -114,24 +114,26 @@ test('Telegram: Text, Knopfdruck und Unbekanntes werden zu Befehlen; nur eigener
   assert.ok(aufrufe.some(a => a.methode === 'answerCallbackQuery' && a.body.callback_query_id === 'cb'));
 });
 
-test('Hilfe mit Knöpfen; Vorschau hat „Nicht posten"-Knopf; /stopp ohne Datum fragt mit Knöpfen', async () => {
+test('Hilfe mit Knöpfen; /stopp ohne Datum fragt mit Knöpfen; keine Vorschau an Telegram', async () => {
   const telegram = tg([{ befehl: 'hilfe' }, { befehl: 'stopp' }]);
   await tick({ z: leer(), cfg, jetzt: new Date('2026-10-21T18:00:00Z'), laden: async (j, t) => inhalt(j, t), telegram,
     plattformen: { instagram: async () => ({ id: 1 }), facebook: async () => ({ id: 2 }) }, log: () => {} });
   assert.equal(telegram.gesendet[0], HILFE);
   assert.ok(telegram.knoepfe[0].flat().some(k => k.befehl === 'status'));
   assert.deepEqual(telegram.knoepfe[1][0].map(k => k.befehl), ['stopp 10-21', 'stopp 10-22']);
-  const vorschau = telegram.gesendet.findIndex(t => t.startsWith('Morgen'));
-  assert.equal(telegram.knoepfe[vorschau][0][0].befehl, 'stopp 10-22');
+  assert.equal(telegram.gesendet.length, 2);
+  assert.ok(!telegram.gesendet.some(t => t.startsWith('Morgen')));
 });
 
-test('postet heute auf jede Plattform genau einmal', async () => {
-  const z = leer(), telegram = tg(); let posts = 0;
+test('postet heute auf jede Plattform genau einmal (Erfolg nur im Log, kein Telegram)', async () => {
+  const z = leer(), telegram = tg(), logs = []; let posts = 0;
   const plattformen = { instagram: async () => ({ id: `i${++posts}` }), facebook: async () => ({ id: `f${++posts}` }) };
-  const ctx = { z, cfg, jetzt: MITTAG, laden: async (j, t) => inhalt(j, t), telegram, plattformen, log: () => {} };
+  const ctx = { z, cfg, jetzt: MITTAG, laden: async (j, t) => inhalt(j, t), telegram, plattformen, log: m => logs.push(m) };
   await tick(ctx); await tick(ctx);
   assert.equal(posts, 2);
   assert.ok(z.tage['2026-10-21'].instagram.id && z.tage['2026-10-21'].facebook.id);
+  assert.equal(telegram.gesendet.length, 0);
+  assert.equal(logs.filter(l => l.startsWith('✅')).length, 2);
 });
 
 test('vor der Sendezeit wird nichts gepostet', async () => {
@@ -194,13 +196,18 @@ test('fehlender Inhalt wird einmal gemeldet, nicht bei jedem Durchlauf', async (
   assert.equal(telegram.gesendet.filter(t => t.includes('keinen Inhalt')).length, 1);
 });
 
-test('abends: Vorschau für morgen + Vorratswarnung', async () => {
+test('abends: keine Vorschau an Telegram, aber Vorratswarnung und Warnung bei fehlendem Inhalt für morgen', async () => {
   const z = leer(), telegram = tg();
   const abend = new Date('2026-10-21T18:00:00Z'); // 20:00 Berlin
   const laden = async (j, t) => (t <= '10-24' ? inhalt(j, t) : null); // nur 3 Tage Vorrat ab morgen
   await tick({ z, cfg, jetzt: abend, laden, telegram, plattformen: { instagram: async () => ({ id: 1 }), facebook: async () => ({ id: 2 }) }, log: () => {} });
-  assert.ok(telegram.gesendet.some(t => t.startsWith('Morgen 12:15 (10-22')));
+  assert.ok(z.vorschau['2026-10-22']);
+  assert.ok(!telegram.gesendet.some(t => t.startsWith('Morgen')));
   assert.ok(telegram.gesendet.some(t => t.includes('Nur noch 3 Tage')));
+
+  const z2 = leer(), telegram2 = tg();
+  await tick({ z: z2, cfg, jetzt: abend, laden: async () => null, telegram: telegram2, plattformen: {}, log: () => {} });
+  assert.ok(telegram2.gesendet.some(t => t.includes('Für morgen (10-22) gibt es keinen fertigen Inhalt')));
 });
 
 test('Datum: Berlin-Zeit, Jahreswechsel und DST', () => {
@@ -238,17 +245,19 @@ test('Kennzahlen werden erst ab Tag 7 geholt, danach nicht erneut', async () => 
   assert.equal(z.tage['2026-10-14'].instagram.kennzahlen.reichweite, 100);
 });
 
-test('Wochenbericht: sonntags abends, einmal, bester Beitrag zuerst', async () => {
-  const z = leer(), telegram = tg();
+test('Wochenbericht: sonntags abends, einmal, bester Beitrag zuerst (nur im Log, kein Telegram)', async () => {
+  const z = leer(), telegram = tg(), logs = [];
   z.tage['2026-10-16'] = { art: 'bild', hook: 'Schwach', instagram: { id: 'a', kennzahlen: { reichweite: 50, gespeichert: 1 } } };
   z.tage['2026-10-17'] = { art: 'video', hook: 'Stark', instagram: { id: 'b', kennzahlen: { reichweite: 1500, gespeichert: 30, aufrufe: 4000 } } };
   const sonntagAbend = new Date('2026-10-25T19:00:00Z'); // 20:00 MEZ
-  const ctx = { z, cfg, jetzt: sonntagAbend, laden: async () => null, telegram, plattformen: {}, log: () => {} };
+  const ctx = { z, cfg, jetzt: sonntagAbend, laden: async () => null, telegram, plattformen: {}, log: m => logs.push(m) };
   await tick(ctx); await tick(ctx);
-  const bericht = telegram.gesendet.filter(t => t.startsWith('📊'));
+  assert.equal(telegram.gesendet.filter(t => t.startsWith('📊')).length, 0);
+  const bericht = logs.filter(t => t.startsWith('📊'));
   assert.equal(bericht.length, 1);
   assert.match(bericht[0], /🏆 10-17 🎬 Reichweite 1,5k/);
   assert.match(bericht[0], /Bester Hook: Stark/);
+  assert.ok(z.wochenbericht['2026-10-25']);
 });
 
 test('Log: Durum → Yayında mit Link, Sonuç → Kennzahlen; fremde Zeilen bleiben', () => {
