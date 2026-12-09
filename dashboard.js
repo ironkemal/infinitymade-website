@@ -1,7 +1,7 @@
 import { emojisAus } from './module/ohne-emoji.js?v=20261123hw1'; import { verbindeMailSignaturen } from './module/mail-signatur-anbindung.js?v=20261127pf2'; import { ladePraxisLogoHoch, ladeProfilfotoHoch, entferneProfilfoto } from './module/praxis-logo-upload.js?v=20261127pf2'; import { standorteFuerNutzer } from './module/standort-zuordnung.js?v=20261123sz1'; import { einstellungenKategorienAufbauen, einstellungenZeigeAbschnitt } from './module/einstellungen-nav.js?v=20261202notizen1'; import { renderMeinProfil } from './module/mein-profil.js?v=20261127pf2';
 import { oeffneLeistungsRaum, leistungsRaumPayload } from './module/leistungs-raum.js?v=20261103raum';
 import { renderBlankoHinweis } from './module/blanko-hinweis.js?v=20261021a';
-import { planungVerdrahten, raumFelder, sondertagGesperrt, raumAktionsTermin, mountWidgetEinbettung, anstellungFuerUrlaub, urlaubsKennzahlen, arbeitstageImZeitraum, zeigeAnrufliste } from './module/planung-bruecke.js?v=20261209e1';
+import { planungVerdrahten, raumFelder, sondertagGesperrt, raumAktionsTermin, mountWidgetEinbettung, anstellungFuerUrlaub, urlaubsKennzahlen, arbeitstageImZeitraum, zeigeAnrufliste } from './module/planung-bruecke.js?v=20261209sr1';
 import { pruefeStartprofil, zeigeStartfehler } from './module/app-start.js';
 import { createPendingGuard, setzeSpeichernText } from './module/rechnung-speichern.js?v=20261010zc';
 import { mountKiEinstellungen } from './module/ki-einstellungen.js?v=20261207k2'; import { mountSystemstatus } from './module/systemstatus.js?v=20261124st1'; import { kanalStatusBehandler } from './module/realtime-status.js?v=20261123rt1';
@@ -121,8 +121,8 @@ import { normalisiereGeschlecht, fuelleGeschlechtSelects } from './module/geschl
 import { DV_SLOT_MIN, DV_SLOT_PX, WV_SLOT_PX, moveVersatzMinuten, zeitPlusMinuten, rasterStunden } from './module/kalender-raster.js?v=20261021p';
 import { blockInhalt } from './module/kalender-block.js?v=20261206kalender1';
 import { teamReihenfolge, renderEmpChips, terminTraegerListe } from './module/kalender-team.js?v=20261206t1';
-import { renderWoche } from './module/kalender-woche.js?v=20261206kalender1';
-import { renderMonat } from './module/kalender-monat.js?v=20261206kalender1';
+import { renderWoche } from './module/kalender-woche.js?v=20261209sr1';
+import { renderMonat } from './module/kalender-monat.js?v=20261209sr1';
 import { verdrahteHeuteButton } from './module/kalender-heute.js?v=20260905b';
 import { alsISODatum as toISODate, alsDatetimeLocal, zeitpunktAusFeld, datumDe } from './module/datum.js?v=20261001a';
 import { terminFarben, mitDeckkraft, LEISTUNG_FARBEN } from './module/kalender-farben.js?v=20260914';
@@ -158,7 +158,7 @@ import { letzterKmStand, startKmFehler, vorbelegeStartKm } from './module/fahrt-
 // von gleicheSitzungenAb() muss diese Bremse respektieren, sonst legt er
 // podologischen Verordnungen ein Sitzungsbuch an, das niemand pflegt.
 import { fuehrtSitzungsbuch } from './module/verordnung-topf.js?v=20260930c'; import { sitzungsWaechterInstallieren, apiFehlertext, MELDUNG_SITZUNG_BEENDET } from './module/api-sitzung.js?v=20261118s1';
-import { mountEinwilligung, openEinwilligungFlow, renderEinwilligungListe } from './module/patienten-einwilligung.js?v=20261207k2'; import { planSpalten, termineDesStandorts } from './module/standort-plan-laden.js?v=20261103planung';
+import { mountEinwilligung, openEinwilligungFlow, renderEinwilligungListe } from './module/patienten-einwilligung.js?v=20261207k2'; import { planSpalten, termineDesStandorts } from './module/standort-plan-laden.js?v=20261209sr1'; import { zeigeStandortHinweis } from './module/kalender-standort-hinweis.js?v=20261209sr1'; import { standortAbfrage, nachStandort } from './module/standort-regel.js?v=20261209sr1';
 import { initArztRegister, wireArztFeld, renderArztRegister, mountArztPanel } from './module/arzt-register.js?v=20261208b15';
 
 const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY); sitzungsWaechterInstallieren({ auth: supabase.auth, apiBase: API_BASE, beiBeendet: () => { showToast(MELDUNG_SITZUNG_BEENDET, 'error'); supabase.auth.signOut({ scope: 'local' }).catch(() => {}).finally(() => setTimeout(() => { location.href = 'login.html'; }, 3000)); } }); // serverseitig beendete Sitzung → neu anmelden statt roher 401 (18.11.)
@@ -1858,7 +1858,7 @@ async function renderDayView(dateStr) {
     .gte('start_time', dStart).lte('start_time', dEnd)
     .neq('status', 'cancelled');
 
-  if (!aktuell()) return; const bookings = termineDesStandorts(geladeneTermine || [], businessId); emps = await planSpalten(supabase, { team: emps, bookings, datum: dateStr, businessId, ownerId }); const empIds = emps.map(e => e.id);
+  if (!aktuell()) return; const bookings = termineDesStandorts(geladeneTermine || [], businessId); zeigeStandortHinweis(geladeneTermine, bookings); emps = await planSpalten(supabase, { team: emps, bookings, datum: dateStr, businessId, ownerId }); const empIds = emps.map(e => e.id);
   if (!aktuell()) return; const abwesenheiten = await ladeAbwesenheiten(supabase, { empIds, vonISO: dStart, bisISO: dEnd });
   if (!aktuell()) return; const { von: DV_VON, bis: DV_BIS } = rasterStunden(bookings); const _grid = timeCol.closest('.day-view-grid'); if (_grid) Object.assign(_grid.dataset, { von: DV_VON, bis: DV_BIS });
   for (let h = DV_VON; h < DV_BIS; h++) {
@@ -13293,11 +13293,7 @@ function getActiveBusinessId() {
 // currentBusiness nicht), hat business_id = NULL. Mit einem harten
 // `.eq('business_id', …)` verschwanden diese Patienten/Termine/Leistungen in dem
 // Moment, in dem der Standort angelegt wurde — ohne Fehlermeldung.
-function bizScope(query, cat) {
-  if (dataSharing[cat]) return query;
-  if (!currentBusiness?.id) return query;
-  return query.or(`business_id.eq.${currentBusiness.id},business_id.is.null`);
-}
+function bizScope(query, cat) { return standortAbfrage(query, currentBusiness?.id, { geteilt: !!dataSharing[cat] }); }  // eine Regel: module/standort-regel.js (#411)
 
 // Load the owner's cross-business sharing policy. Absent row keeps the defaults (all separate).
 async function loadDataSharing() {
@@ -15359,7 +15355,7 @@ async function loadWarteliste() {
     .eq('owner_id', getOwnerId()).eq('status', status).order('priority', { ascending: false }).order('created_at', { ascending: true });
   if (error) { showToast('Fehler beim Laden der Warteliste: ' + error.message, 'error'); return; }
   rendereWarteliste({
-    rows: (entries || []).filter(e => !e.business_id || !currentBusiness?.id || e.business_id === currentBusiness.id), team: teamMembers,   // Phase D: Wünsche anderer Standorte ausblenden
+    rows: nachStandort(entries, currentBusiness?.id, { geteilt: !!dataSharing.patients }), team: teamMembers,   // Phase D + #411: andere Standorte aus, außer „Patienten“ gemeinsam
     status,
     aufEinbuchen: (eintrag) => oeffneWartelisteEinbuchen({ eintrag, supabase, API, escapeHtml, showToast, showHtmlModal, getSession: async () => (await supabase.auth.getSession()).data.session, getOwnerId, getProfile: () => currentProfile, getTeam: () => teamMembers, getServices: () => ownerServices, getBusinessId: () => currentBusiness?.id || null, onFertig: loadWarteliste }),
     aufZurueck: async (id) => {

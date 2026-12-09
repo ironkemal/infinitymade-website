@@ -29,7 +29,7 @@ function setup(phase = 'bookings') {
     tagesAufbau: 0, calendarView: 'day', calEmpFilter: 'all', teamMembers: [{ id: 'e', business_name: 'Test' }], currentBusiness: { id: 'A' },
     formatDateDE: d => d.toISOString().slice(0, 10), toISODate: d => d.toISOString().slice(0, 10),
     getOwnerId: () => 'o', supabase: { from: () => query }, TERMIN_SELECT: 'id',
-    termineDesStandorts: rows => rows, planSpalten: async (_, { team }) => delay('plan', team),
+    termineDesStandorts: rows => rows, zeigeStandortHinweis: () => {}, planSpalten: async (_, { team }) => delay('plan', team),
     ladeAbwesenheiten: async () => delay('absences', []), rasterStunden: () => ({ von: 8, bis: 9 }),
     EMP_COLORS: ['#123456'], moveBooking: null, istAbwesend: () => false,
   });

@@ -28,7 +28,8 @@ import { ladeAbwesenheiten, abwesendeMitarbeiterIds } from './abwesenheit.js?v=2
 import { alsBerlinDatum } from './berlin-datum.js';
 import { anzeigeName } from './kalender-block.js?v=20261206kalender1';
 import { parseNameMitGeburt } from './termin-patient-bezug.js?v=20261202p5';
-import { termineDesStandorts } from './standort-plan-laden.js?v=20261103planung';
+import { termineDesStandorts } from './standort-plan-laden.js?v=20261209sr1';
+import { zeigeStandortHinweis } from './kalender-standort-hinweis.js?v=20261209sr1';
 
 const MONATE_DE = [
   'Januar', 'Februar', 'März', 'April', 'Mai', 'Juni',
@@ -159,6 +160,7 @@ export async function renderMonat({
     .neq('status', 'cancelled');
   if (meins !== laufendeAbfrage) return;
   const bookings = termineDesStandorts(geladeneTermine || [], businessId);
+  zeigeStandortHinweis(geladeneTermine, bookings);  // #372: ausgeblendete Termine nennen
 
   const monatsStart = new Date(year, month, 1);
   const monatsEnd = new Date(year, month + 1, 0, 23, 59, 59);

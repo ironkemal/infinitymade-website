@@ -849,7 +849,7 @@
     {
      "name": "init",
      "file": "dashboard.js",
-     "start": 13324,
+     "start": 13320,
      "module": [],
      "uiPfad": []
     },
@@ -959,7 +959,7 @@
     {
      "name": "neuerBkKanal",
      "file": "dashboard.js",
-     "start": 13373,
+     "start": 13369,
      "module": [],
      "uiPfad": []
     }
@@ -5397,7 +5397,7 @@
     {
      "name": "renderMonat",
      "file": "module/kalender-monat.js",
-     "start": 107,
+     "start": 108,
      "module": [
       "abrechnung",
       "anamnese",
@@ -5541,7 +5541,7 @@
     {
      "name": "renderWoche",
      "file": "module/kalender-woche.js",
-     "start": 151,
+     "start": 152,
      "module": [
       "abrechnung",
       "anamnese",
@@ -9270,7 +9270,7 @@
     {
      "name": "loadDataSharing",
      "file": "dashboard.js",
-     "start": 13303,
+     "start": 13299,
      "module": [],
      "uiPfad": []
     }
@@ -11409,7 +11409,7 @@
     {
      "name": "openBookingFromRxPreset",
      "file": "dashboard.js",
-     "start": 13613,
+     "start": 13609,
      "module": [],
      "uiPfad": []
     }
@@ -11633,7 +11633,7 @@
     {
      "name": "ladeStandortPlan",
      "file": "module/standort-plan-laden.js",
-     "start": 49,
+     "start": 51,
      "module": [
       "abrechnung",
       "anamnese",
@@ -12032,7 +12032,7 @@
     {
      "name": "loadFbFahrten",
      "file": "dashboard.js",
-     "start": 14250,
+     "start": 14246,
      "module": [
       "abrechnung",
       "anamnese",
@@ -13520,7 +13520,7 @@
     {
      "name": "ladeKostentraegerNamen",
      "file": "dashboard.js",
-     "start": 13864,
+     "start": 13860,
      "module": [
       "abrechnung",
       "anamnese",
@@ -13888,7 +13888,7 @@
     {
      "name": "loadKkList",
      "file": "dashboard.js",
-     "start": 13749,
+     "start": 13745,
      "module": [
       "abrechnung",
       "anamnese",
@@ -14446,7 +14446,7 @@
     {
      "name": "initWlPatientAutocomplete",
      "file": "dashboard.js",
-     "start": 15460,
+     "start": 15456,
      "module": [],
      "uiPfad": []
     },
@@ -16149,7 +16149,7 @@
     {
      "name": "initSchnellerfassung",
      "file": "dashboard.js",
-     "start": 15189,
+     "start": 15185,
      "module": [],
      "uiPfad": [],
      "ops": [
@@ -22988,7 +22988,7 @@
     {
      "name": "loadPatRxTable",
      "file": "dashboard.js",
-     "start": 16051,
+     "start": 16047,
      "module": [
       "abrechnung",
       "anamnese",
@@ -23228,7 +23228,7 @@
     {
      "name": "oeffneZaaVerordnung",
      "file": "dashboard.js",
-     "start": 13985,
+     "start": 13981,
      "module": [],
      "uiPfad": []
     },
@@ -24180,7 +24180,7 @@
     {
      "name": "triggerStorno",
      "file": "dashboard.js",
-     "start": 14640,
+     "start": 14636,
      "module": [],
      "uiPfad": [],
      "ops": [
@@ -24948,7 +24948,7 @@
     {
      "name": "loadFahrtenbuchPanel",
      "file": "dashboard.js",
-     "start": 14198,
+     "start": 14194,
      "module": [
       "abrechnung",
       "anamnese",
@@ -24996,7 +24996,7 @@
     {
      "name": "loadFbFahrten",
      "file": "dashboard.js",
-     "start": 14250,
+     "start": 14246,
      "module": [
       "abrechnung",
       "anamnese",
@@ -25044,7 +25044,7 @@
     {
      "name": "loadFbReports",
      "file": "dashboard.js",
-     "start": 14550,
+     "start": 14546,
      "module": [
       "abrechnung",
       "anamnese",
@@ -30081,7 +30081,7 @@
     {
      "name": "loadFbVehicles",
      "file": "dashboard.js",
-     "start": 14393,
+     "start": 14389,
      "module": [
       "abrechnung",
       "anamnese",
@@ -30132,7 +30132,7 @@
     {
      "name": "saveVehicleEditCore",
      "file": "dashboard.js",
-     "start": 14504,
+     "start": 14500,
      "module": [],
      "uiPfad": [],
      "ops": [
@@ -30271,7 +30271,7 @@
     {
      "name": "loadWarteliste",
      "file": "dashboard.js",
-     "start": 15353,
+     "start": 15349,
      "module": [
       "abrechnung",
       "anamnese",
@@ -30369,7 +30369,7 @@
     {
      "name": "initWlModal",
      "file": "dashboard.js",
-     "start": 15494,
+     "start": 15490,
      "module": [],
      "uiPfad": [],
      "ops": [

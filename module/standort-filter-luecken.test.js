@@ -31,3 +31,20 @@ test('Module: Tagesplan-Druck, Überblick-Woche und -Warteliste, Seite Verordnun
   assert.equal((loader.match(/standortId: p\.business_id \?\? null/g) || []).length, 2, 'beide Töpfe liefern standortId');
   assert.equal((loader.match(/versichertennummer, business_id\)/g) || []).length, 2, 'leads.business_id wird mitgeladen');
 });
+
+// Ops #411 (09.12.2026): eine Regel statt drei — alle Aufrufer gehen über standort-regel.js.
+test('#411: bizScope, Kalender und Warteliste nutzen standort-regel.js', () => {
+  assert.match(dash, /function bizScope\(query, cat\) \{ return standortAbfrage\(query, currentBusiness\?\.id, \{ geteilt: !!dataSharing\[cat\] \}\); \}/, 'bizScope delegiert');
+  assert.ok(!/business_id\.eq\.\$\{currentBusiness/.test(dash), 'kein eigener .or()-Filter mehr in dashboard.js');
+  assert.match(dash, /rows: nachStandort\(entries, currentBusiness\?\.id, \{ geteilt: !!dataSharing\.patients \}\)/, 'Warteliste folgt „Patienten“');
+  const plan = lies('./standort-plan-laden.js');
+  assert.match(plan, /export function termineDesStandorts\(termine, businessId\) \{\n  return nachStandort\(termine, businessId\);\n\}/, 'Kalender: gemeinsame Regel, immer gewählter Standort (Konsey #403)');
+});
+
+test('#372: Tag, Woche und Monat melden ausgeblendete Termine', () => {
+  assert.match(dash, /const bookings = termineDesStandorts\(geladeneTermine \|\| \[\], businessId\); zeigeStandortHinweis\(geladeneTermine, bookings\);/, 'Tagesansicht');
+  for (const f of ['./kalender-woche.js', './kalender-monat.js']) {
+    assert.match(lies(f), /const bookings = termineDesStandorts\(geladeneTermine \|\| \[\], businessId\);\n  zeigeStandortHinweis\(geladeneTermine, bookings\);/, f);
+  }
+  assert.match(lies('../dashboard.html'), /<div id="calStandortHinweis" class="form-hint" role="status" hidden/);
+});

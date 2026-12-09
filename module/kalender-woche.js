@@ -38,7 +38,8 @@ import { alsISODatum } from './datum.js?v=20261001a';
 import { aufLangenDruck } from './langer-druck.js?v=20260822';
 import { mitDeckkraft } from './kalender-farben.js?v=20260914';
 import { ladeAbwesenheiten, istAbwesend, abwesendeMitarbeiterIds, abwesenheitsGrund } from './abwesenheit.js?v=20261201ab1';
-import { termineDesStandorts } from './standort-plan-laden.js?v=20261103planung';
+import { termineDesStandorts } from './standort-plan-laden.js?v=20261209sr1';
+import { zeigeStandortHinweis } from './kalender-standort-hinweis.js?v=20261209sr1';
 import { kuerzelAusKatalog } from './heilmittel-kuerzel.js?v=20261103q';
 import { parseNameMitGeburt } from './termin-patient-bezug.js?v=20261202p5';
 
@@ -227,6 +228,7 @@ export async function renderWoche({
     .neq('status', 'cancelled');
   if (meins !== laufendeAbfrage) return;
   const bookings = termineDesStandorts(geladeneTermine || [], businessId);
+  zeigeStandortHinweis(geladeneTermine, bookings);  // #372: ausgeblendete Termine nennen
 
   // Bei genau einem gewählten Mitarbeiter ist die Zuordnung eindeutig und der
   // Doppelklick kann ihn vorbelegen. Bei „Alle" bleibt das Feld in der Maske

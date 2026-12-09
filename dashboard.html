@@ -433,6 +433,8 @@
             <button class="btn-ghost btn-sm" id="calAusfallMeldenBtn" type="button" hidden>Abwesenheit eintragen</button>
           </div>
           <div id="ausfallPruefBanner" hidden style="margin:0 0 12px;"></div>
+          <!-- #372: Kalender zeigt den gewählten Standort; hier steht, wie viele Termine woanders liegen (module/kalender-standort-hinweis.js). -->
+          <div id="calStandortHinweis" class="form-hint" role="status" hidden style="margin:0 0 10px;"></div>
 
           <div class="cal-move-banner" id="calMoveBanner" hidden>
             <span id="calMoveBannerText" data-i18n="move_banner">Zielzeit anklicken, dann den Vorschlag bestätigen.</span>
@@ -6176,7 +6178,7 @@
     </div>
   </div>
 
-  <script type="module" src="dashboard.js?v=20261209kst1"></script>
+  <script type="module" src="dashboard.js?v=20261209sr1"></script>
 </body>
 
 </html>

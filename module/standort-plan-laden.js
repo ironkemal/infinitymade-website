@@ -5,6 +5,7 @@
 // Nach einem Fehler wird nicht erneut angefragt (kein Request je Kalender-Aufbau).
 // Der Plan blendet nur AUS, er fuegt nie Spalten hinzu (Zuordnung bleibt Obergrenze).
 import { istAmStandort } from './standort-plan-regel.js?v=20261104zeit';
+import { nachStandort } from './standort-regel.js?v=20261209sr1';
 
 const SPERRE_FEHLT_MS = 10 * 60 * 1000;
 const SPERRE_FEHLER_MS = 60 * 1000;
@@ -19,14 +20,15 @@ let gesperrtBis = 0;
 
 /**
  * Gespeicherter Terminstandort, unabhängig vom später geänderten Einsatzplan. NULL bleibt praxisweit.
+ * Gemeinsame Regel (standort-regel.js, Ops #411); der Kalender zeigt immer den gewählten
+ * Standort, unabhängig vom Teilen-Schalter (Konsey 09.12.2026 #403) → `geteilt` bleibt aus.
  * @template {StandortTermin} T
  * @param {T[]} termine
  * @param {string | null | undefined} businessId
  * @returns {T[]}
  */
 export function termineDesStandorts(termine, businessId) {
-  if (!businessId) return termine;
-  return termine.filter(t => !t.business_id || t.business_id === businessId);
+  return nachStandort(termine, businessId);
 }
 
 export function _planSperreZuruecksetzen() { gesperrtBis = 0; }

@@ -15,7 +15,7 @@ import { mountRaumVerwaltung } from './raum-verwaltung.js?v=20261120raum1';
 import { mountRaumStreifen } from './raum-streifen.js?v=20261120raum1';
 import { mountRaumTagesansicht } from './raum-tagesansicht.js?v=20261201m1';
 import { mountWidgetEinbettung } from './widget-einbettung.js';
-import { termineDesStandorts } from './standort-plan-laden.js?v=20261103planung';
+import { termineDesStandorts } from './standort-plan-laden.js?v=20261209sr1';
 import { mountAnstellung, ladeAnstellung, ladeArbeitstage, urlaubsKennzahlen, arbeitstageImZeitraum } from './anstellung.js?v=20261103planung';
 import { setzeGrundSichtbar, setzeAbwesenheitVerwaltung, setzeAbwesenheitAusfall, ABWESENHEIT_AUSFALL } from './abwesenheit.js?v=20261201ab1';
 import { mountStandortPlan } from './standort-plan.js?v=20261104zeit';
