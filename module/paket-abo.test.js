@@ -148,3 +148,8 @@ test('Vertretung: Knopf nur für Inhaber:in und nur wenn möglich; aktiv zeigt d
   assert.match(html(v({ aktiv: true, bis: '2027-05-20T10:00:00Z', moeglich: false })), /Aktiv bis 20\.05\.2027/);
   assert.doesNotMatch(html(null), /Vertretung/);
 });
+
+test('ohne Lizenz mit vorläufiger Grenze: zeigt die eingefrorene Behandler-Zahl', () => {
+  const html = paketAboHtml(paketAboModell(ent({ quelle: 'ohne_lizenz', nutzung: { behandler: 3, standorte: 1 }, lizenz: lizenz({ vorhanden: false, hinweis: { stufe: 'gelb', text: 'x' } }) })), { istInhaber: true });
+  assert.match(html, /3 \(vorläufig eingefroren\)/);
+});

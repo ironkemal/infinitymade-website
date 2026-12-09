@@ -71,6 +71,7 @@ export function paketAboHtml(m, { istInhaber }) {
   if (!m.lizenzVorhanden) {
     return `<div class="settings-section" id="settingsLizenzSection">${kopf}<div class="settings-section-body">
       <p style="font-size:14px;color:var(--text-main);margin:0 0 6px;">Für diese Box ist derzeit keine Lizenz hinterlegt.</p>
+      ${m.hinweis?.text ? `<div class="settings-info-row"><span class="settings-info-label">Behandler:innen</span><span class="settings-info-value">${m.behandler.genutzt} (vorläufig eingefroren)</span></div>` : ''}
       <p style="font-size:13px;color:var(--text-muted);margin:0;">${m.hinweis?.text ? esc(m.hinweis.text) : 'Alle Funktionen stehen Ihnen ohne Begrenzung zur Verfügung. Sobald Ihr Paket eingerichtet ist, erscheinen hier Paket, Laufzeit und die Zahl der Behandler:innen.'}</p>
       ${m.pruefungMoeglich && istInhaber ? aktualisierenHtml() : ''}
     </div></div>`;

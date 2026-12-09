@@ -26,6 +26,11 @@ export function wireAboButtons({ istKutu, portalRedirect, anfrageOeffnen = () =>
   const up = document.getElementById('subUpgradeBtn');
   if (istKutu) {
     document.getElementById('subPortalBtn')?.remove();
+    // Box: Paket, Status und Paketinhalt kommen aus dem Cloud-Plan und widersprachen dem Lizenzblock
+    // darüber (Boxtest 09.12.2026). Maßgeblich ist dort nur „Lizenz“ (module/paket-abo.js).
+    for (const id of ['setPlanValue', 'setStatusValue']) document.getElementById(id)?.closest('.settings-info-row')?.remove();
+    document.getElementById('accPlanBadge')?.remove();
+    document.getElementById('settingsPaketSection')?.remove();
     if (up) up.insertAdjacentHTML('afterend', '<span style="font-size:13px;color:var(--text-muted)">Lizenz &amp; Vertrag: läuft direkt über Praxura · kontakt@praxura.de</span>');
   } else {
     document.getElementById('subPortalBtn')?.addEventListener('click', portalRedirect);
