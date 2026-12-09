@@ -25,5 +25,12 @@ Route-Test mit Fake-Storage: fremder Mandant → 403/leer, Pfad mit `..` abgeleh
 ## Entscheidung 09.12.2026 (Melih: „selber überlegen“)
 Eigene Route (Abrechnungsroute), **nicht** im DSGVO-Sammelexport. Gründe: Der Sammelexport ist ein JSON mit Ratenlimit (3/h) und ohne Streaming; DTA-Dateien sind groß und binär. Zweck und Rechtsgrundlage unterscheiden sich (Art. 15 Auskunft vs. Nachforderung/Aufbewahrung § 302). Der Sammelexport verweist weiter auf die Pfade/Hashes; der Banner nennt den Dateidownload.
 
+## Ergebnis legal-de 09.12.2026 (kein Veto, bedingt)
+- Download an die Praxis ist Rückgabe nach Art. 28 Abs. 3 lit. g DSGVO, kein Drittempfang; `compliance/AVV.md:195,208` verspricht „vollständige Kopie vor Sperrung“, heute fehlt die DTA-Seite (Vertragslücke).
+- Keine Verlängerung der 30 Tage nötig: Abrechnungsdateien sind Sperrbestand (8 J., § 147 AO); die Löschkette lässt den Bucket `abrechnungen` aus (`api-backend/dsgvo/loeschen.js:855`, „retained“). Bedingung: signierte `.p7m` bleiben ausgenommen — `guvenlik`/`db-ustasi` bestätigen.
+- Korrektur: Podologie-Rahmenvertrag § 18 Abs. 5 = Ausschlussfrist für Forderungen der Praxis; Beanstandungen/Widerspruch mit „vollständigen rechnungsbegründenden Unterlagen“ = Abs. 11/12. Physio § 18 Abs. 10 (Fassung 04.04.2022, Aktualität nicht geprüft); Ergo/Logo nicht geprüft.
+- Sicherung (Art. 32, § 203 StGB, abgeleitet): nur Inhaber:in, Mandant aus Sitzung, Pfadpräfix, `logAccess`, Ratenlimit, `Cache-Control: no-store`, keine dauerhaften Links, kein Mailversand, Zwischendateien sofort löschen; ZIP-Verschlüsselung nicht nötig (TLS). **`.enc.p7m` nicht ins ZIP** (nicht entschlüsselbar, nach Quittung gelöscht).
+- Bedingungen: Banner weist auf den Download innerhalb der 30 Tage hin; spätere Herausgabe nur über Support; `AVV.md:203` („EDIFACT-Rohdateien 90 Tage nach DMRZ-Bestätigung") widerspricht S-31 und ist zu bereinigen.
+
 ## Offen
-Ob die 30-Tage-Löschung bei vorhandenen §302-Abrechnungen verlängert werden muss (Rechtsfrage, `legal-de`). Melih: Ops-Eintrag nicht gewünscht.
+Melih: Ops-Eintrag nicht gewünscht. Noch zu klären: `gkv-302` (welche Artefakte), `guvenlik` (Route-Design), `onprem` (ZIP-Bibliothek).
