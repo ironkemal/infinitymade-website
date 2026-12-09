@@ -37,6 +37,7 @@ test('Editing first initializes actual patient picker and services before showin
     attachPatientSearch: (input, config) => { picker = config; }, patientMatchesQuery() {}, displayNameWithBirth() {},
     populateWlServices: async () => { servicesLoaded++; }, showToast() {},
     fuelleWartelisteZusatz: async () => {}, teamMembers: [],   // Phase D (module/warteliste-zusatzfelder.js)
+    setzeWartelisteLeistung: (sel, id) => { sel.value = id || ''; },   // 09.12.2026 (module/warteliste-ansicht.js)
   });
   const start = source.indexOf('window.openWlEntry = async function(id)');
   const handler = source.slice(start, source.indexOf('\n};', start) + 3);

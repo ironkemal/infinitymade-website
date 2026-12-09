@@ -1,7 +1,7 @@
 {
  "erzeugt": "2026-12-09",
  "dateien": 869,
- "funktionen": 7046,
+ "funktionen": 7047,
  "module": [
   "abrechnung",
   "anamnese",
@@ -353971,6 +353971,31 @@
    "uiPfad": [
     "ortak yardımcı — 38 modülden çağrılıyor"
    ]
+  },
+  {
+   "name": "setzeWartelisteLeistung",
+   "kind": "function",
+   "lang": "js",
+   "file": "module/warteliste-ansicht.js",
+   "start": 188,
+   "end": 198,
+   "lines": 11,
+   "spiegelHinweis": null,
+   "tables": [],
+   "rpcs": [],
+   "writes": [],
+   "endpoints": [],
+   "storage": [],
+   "domIds": [],
+   "domRenderIds": [],
+   "domRender": false,
+   "calls": [],
+   "calledBy": [
+    "(datei) dashboard.js"
+   ],
+   "modules": [],
+   "gemeinsam": false,
+   "uiPfad": []
   },
   {
    "name": "passtInWunschZeitfenster",

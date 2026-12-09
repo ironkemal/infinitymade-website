@@ -141,7 +141,7 @@ import { offerAusfallrechnung as offerAusfallrechnungModal } from './module/ausf
 import { erstelleNotizenController, oeffneNotizenDokumentation } from './module/patient-notizen.js?v=20261206sf1'; import { renderFormulareSettings } from './module/formular-editor.js?v=20261202notizen1';
 import { erstelleZahlungsjournalLader } from './module/zahlungsjournal-laden.js?v=20261118s1';
 import { wartelisteZeitfensterGueltig } from './module/warteliste-zeitfenster.js?v=20261014a';
-import { rendereWarteliste, wartelisteStatus, setzeWartelisteStatus, fuelleWartelisteZusatz, leseWartelisteZusatz } from './module/warteliste-ansicht.js?v=20261209d1';
+import { rendereWarteliste, wartelisteStatus, setzeWartelisteStatus, fuelleWartelisteZusatz, leseWartelisteZusatz, setzeWartelisteLeistung } from './module/warteliste-ansicht.js?v=20261209w4';
 import { oeffneWartelisteEinbuchen } from './module/warteliste-einbuchen.js?v=20261209w3';
 import {
   BK_PANEL_OFFSET, setzeAktionsKopf, verdrahteAktionsPatientensuche, setzeTerminAuswahlLabel,
@@ -15432,7 +15432,7 @@ window.openWlEntry = async function(id) {
   document.getElementById('wlPatientSearch').value = e.leads
     ? `${e.leads.first_name || ''} ${e.leads.last_name || ''}`.trim() || e.leads.title : '';
   document.getElementById('wlPatientId').value = e.lead_id || '';
-  document.getElementById('wlService').value = e.service_id || '';
+  setzeWartelisteLeistung(document.getElementById('wlService'), e.service_id, e.services?.title);
   document.getElementById('wlTimeFrom').value = e.preferred_time_from?.slice(0,5) || '08:00';
   document.getElementById('wlTimeTo').value = e.preferred_time_to?.slice(0,5) || '18:00';
   document.getElementById('wlPriority').value = e.priority || 1;

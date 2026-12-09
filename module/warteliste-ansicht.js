@@ -176,3 +176,23 @@ export function rendereWarteliste({ rows = [], status = 'waiting', aufZurueck = 
     }
   };
 }
+
+/**
+ * Setzt die Leistung im Warteliste-Formular. Die Auswahlliste zeigt nur Leistungen des Standorts aus der
+ * Kopfzeile; gehört die gespeicherte Leistung zu einem anderen Standort, blieb das Feld leer und beim
+ * Speichern wurde leicht die falsche Standort-Variante gewählt (09.12.2026). Dann als eigene Option ergänzen.
+ * @param {HTMLSelectElement | null} sel
+ * @param {string | null | undefined} serviceId
+ * @param {string | null | undefined} titel
+ */
+export function setzeWartelisteLeistung(sel, serviceId, titel) {
+  if (!sel) return;
+  const id = serviceId ? String(serviceId) : '';
+  if (id && !Array.from(sel.options).some((o) => o.value === id)) {
+    const opt = (sel.ownerDocument || document).createElement('option');
+    opt.value = id;
+    opt.textContent = `${titel || 'Leistung'} (anderer Standort)`;
+    sel.appendChild(opt);
+  }
+  sel.value = id;
+}
