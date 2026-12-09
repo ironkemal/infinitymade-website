@@ -25,7 +25,7 @@
  * nur ein zweiter Ausgang.
  */
 
-import { PHYSIO_POSITIONS } from './billing/codes/physio_positions.js';
+import { PHYSIO_PREISFENSTER } from './billing/codes/physio_positions.js';
 import { PODOLOGIE_PREISFENSTER } from './billing/codes/podologie_positions.js';
 
 const CHECK_ONLY = process.argv.includes('--check');
@@ -61,8 +61,15 @@ const KUERZEL = {
   X1101: 'Schlingentisch',
 };
 
+// Je Preisfenster eigene Zeilen (wie podoRows). Bis 09.12.2026 nur das NEUESTE
+// Fenster: mit dem zweiten Fenster (ab 01.01.2027, Ops #132) hätte der Sync die
+// laufenden 2026er-Zeilen als „überzählig" gelöscht und search_heilmittel()
+// wäre bis Silvester für Physio leer gewesen (fonksiyon-ustasi). Das erste
+// Fenster behält den historischen Schlüssel gueltig_ab '1900-01-01' (so liegen
+// die Zeilen seit 0012 in der DB) — das Upsert setzt dann nur gueltig_bis.
 function physioRows() {
-  return (/** @type {readonly Record<string, any>[]} */ (PHYSIO_POSITIONS)).map((p, i) => ({
+  const fenster = /** @type {ReadonlyArray<{ gueltig_ab: string, gueltig_bis: string, positionen: readonly Record<string, any>[] }>} */ (PHYSIO_PREISFENSTER);
+  return fenster.flatMap((f, fi) => f.positionen.map((p, i) => ({
     code:            p.x,
     bereich:         'physiotherapy',
     label:           p.label,
@@ -72,8 +79,8 @@ function physioRows() {
     preis_eur:       p.preis ?? null,
     zuzahlung_eur:   p.zuzahlung ?? null,
     dauer:           p.dauer || null,
-    gueltig_ab:      p.gueltig_ab  || '1900-01-01',
-    gueltig_bis:     p.gueltig_bis || '9999-12-31',
+    gueltig_ab:      fi === 0 ? '1900-01-01' : f.gueltig_ab,
+    gueltig_bis:     f.gueltig_bis,
     deprecated:      !!p.deprecated,
     ungueltig_ab:    p.ungueltig_ab || null,
     ersetzt_durch:   p.ersetzt_durch || null,
@@ -83,7 +90,7 @@ function physioRows() {
     gruppe:          !!p.gruppe,
     telemed:         !!p.telemed,
     sort:            i,
-  }));
+  })));
 }
 
 function podoRows() {

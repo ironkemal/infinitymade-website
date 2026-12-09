@@ -27,7 +27,7 @@ import { verordnungsartFuer, verordnungsbesonderheitFuer, heilmittelBereichFuer,
 import { validatePhysioAbrechnung } from '../dta/physio-verfahren.js';
 // Preise/Zuzahlung kommen ab Aufgabe 2 ausschliesslich über preise/resolver.js.
 // Aus den Katalogen wird hier nur noch gebraucht, was nichts mit Geld zu tun hat.
-import { resolvePositionsnummer, PHYSIO_POSITIONS } from '../codes/physio_positions.js';
+import { resolvePositionsnummer, PHYSIO_POSITIONS, fensterFuerDatum } from '../codes/physio_positions.js';
 import { podoPositionsnummer } from '../codes/podo_positionsnummer.js';
 import {
   PODOLOGIE_PREISFENSTER,
@@ -2950,7 +2950,12 @@ router.get('/positions', async (req, res) => {
     // immer undefined und die Abrechnungs-Vorschau rechnete stur brutto × 10 %.
     // Zuzahlungsfreie Positionen (null) wurden dem Therapeuten also mit
     // Zuzahlung angezeigt, obwohl die gedruckte Rechnung 0 € auswies.
-    const list = PHYSIO_POSITIONS.map(p => ({
+    // Preisfenster nach Datum (?date=JJJJ-MM-TT, sonst heute Europe/Berlin).
+    // Bis 09.12.2026 immer das NEUESTE Fenster — mit dem Fenster ab 01.01.2027
+    // hätte die Abrechnungs-Vorschau schon im Dezember 2027er-Preise gezeigt.
+    const stichtag = /^\d{4}-\d{2}-\d{2}$/.test(String(req.query?.date || '')) ? String(req.query.date) : berlinHeute();
+    const { fenster } = fensterFuerDatum(stichtag);
+    const list = fenster.positionen.map(p => ({
       x:         p.x,
       label:     p.label,
       kat:       p.kat,
@@ -2961,7 +2966,7 @@ router.get('/positions', async (req, res) => {
       telemed:   !!p.telemed,
     }));
     res.set('Cache-Control', 'private, max-age=3600');
-    return res.json({ ok: true, positions: list });
+    return res.json({ ok: true, positions: list, gueltig_ab: fenster.gueltig_ab, gueltig_bis: fenster.gueltig_bis });
   } catch (e) {
     console.error('[billing/positions]', e);
     return res.status(500).json({ error: e.message });
@@ -3725,7 +3730,10 @@ router.get('/belegliste', async (req, res) => {
  */
 function loeseSitzungenAuf(rx, erbracht, preisBereich) {
   return erbracht.sitzungen.map(s => {
-    const dateStr = s.done_at ? s.done_at.slice(0, 10) : (rx.ausstellungsdatum || new Date().toISOString().slice(0, 10));
+    // Leistungsdatum in Europe/Berlin wie die Kassendatei (berlinHeute oben im Mapper) —
+    // done_at.slice(0,10) ist UTC: eine Sitzung am 01.01. 00:00–01:00 bekäme sonst
+    // auf Beleg/Druck den Preis des Vorjahres, in der Kassendatei den neuen.
+    const dateStr = s.done_at ? berlinHeute(new Date(s.done_at)) : (rx.ausstellungsdatum || berlinHeute());
     const { preis_eur, zuzahlung_eur, position_frei, katalogPosition } = resolvePreis({
       bereich: preisBereich === 'podologie' ? 'podologie' : 'physiotherapie',
       code: s.code,

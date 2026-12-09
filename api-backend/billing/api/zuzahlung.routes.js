@@ -34,6 +34,7 @@ import {
   verrechnungsBetrag,
 } from '../zuzahlung/korrektur.js';
 import { resolvePreis } from '../preise/resolver.js';
+import { berlinHeute } from '../../lib/berlin-tag.js';
 import { legsFuer, abrechnungscodeAusLegs, LEGS_BY_FACHBEREICH } from '../codes/legs.js';
 
 const router = express.Router();
@@ -124,12 +125,12 @@ function betragFuerEinheiten({ rx, lead, sector, einheiten }) {
     .sort((/** @type {any} */ a, /** @type {any} */ b) => (a.done_at || '').localeCompare(b.done_at || ''));
 
   const sessions = Array.from({ length: Math.max(0, einheiten) }, (_, i) => {
-    let dateStr = rx.ausstellungsdatum || new Date().toISOString().slice(0, 10);
+    let dateStr = rx.ausstellungsdatum || berlinHeute();
     let code = rx.heilmittel_position || '';
 
     if (hasItems) {
       if (doneSessions[i]) {
-        dateStr = doneSessions[i].done_at.slice(0, 10);
+        dateStr = berlinHeute(new Date(doneSessions[i].done_at));
         const idx = doneSessions[i].heilmittel_index || 0;
         const it = rx.heilmittel_items[idx];
         if (it) code = it.code || it.position || code;
@@ -145,7 +146,7 @@ function betragFuerEinheiten({ rx, lead, sector, einheiten }) {
         }
       }
     } else {
-      if (doneSessions[i]) dateStr = doneSessions[i].done_at.slice(0, 10);
+      if (doneSessions[i]) dateStr = berlinHeute(new Date(doneSessions[i].done_at));
     }
 
     const { preis_eur, zuzahlung_eur, position_frei } = resolvePreis({

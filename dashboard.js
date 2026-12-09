@@ -114,7 +114,7 @@ import { oeffneMailAngebotModal, istPodoOhneRechnung } from './module/termin-mai
 import { leseDauer, setzeDauer, gelernteDauer, STANDARD_DAUER_MIN, mountTerminDauer, uebernehmeDauerQuelle, dauerQuelle, setzeDauerQuelleZurueck } from './module/termin-dauer.js?v=20260903b';
 import { pruefeFrequenz, pruefeErsttermin } from './module/frequenz-pruefung.js?v=20261026p';
 import { serieFreigabe, terminFreigabe } from './module/termin-konflikte.js?v=20261201m1';
-import { migrierePhysioAltlast, ZERTIFIKAT_PFLICHT, zertifikateMitDeckung, PHYSIO_KATALOG_ERGAENZUNG } from './module/physio-katalog-migration.js?v=20261030k11';
+import { migrierePhysioAltlast, ZERTIFIKAT_PFLICHT, zertifikateMitDeckung, PHYSIO_KATALOG_ERGAENZUNG } from './module/physio-katalog-migration.js?v=20261209p132';
 import { druckeTerminzettel, anredeAusGeschlecht } from './module/termin-druck.js?v=20260816b';
 import { parseNameMitGeburt, findeLeadIdZuTermin, findeLeadIdNachEmail, ladeKommendeTermineDesPatienten } from './module/termin-patient-bezug.js?v=20261202p5'; import { ladeNaechsteTermineJePatient } from './module/naechste-termine.js?v=20261118v914';
 import { normalisiereGeschlecht, fuelleGeschlechtSelects } from './module/geschlecht.js?v=20260816';
@@ -7729,56 +7729,23 @@ async function autoSeedGkvServices() {
 }
 
 // §125 SGB V Bundesvertrag 2026 — bundeseinheitliche Vergütung (gilt in allen Bundesländern)
-const GKV_PRICES = {
-  // Massage
-  'X0102': 33.75, 'X0106': 21.63, 'X0107': 25.98, 'X0108': 21.63,
-  // Lymphdrainage
-  'X0201': 53.94, 'X0202': 71.94, 'X0204': 22.92, 'X0205': 35.97,
-  // Übungsbehandlung (Einzel + Gruppe)
-  'X0301': 13.68, 'X0305': 32.88, 'X0306': 20.43,
-  'X0401':  8.43, 'X0402': 24.00, 'X0405': 16.28,
-  // Krankengymnastik
-  'X0501': 29.63, 'X0521': 29.63, 'X0507': 55.81,
-  'X0601': 13.26, 'X0621': 13.26,
-  'X0902': 33.87, 'X1004': 24.16, 'X1005': 15.97,
-  // KG-Atemtherapie (Muko)
-  'X0702': 88.94, 'X0722': 88.94,
-  // KG-ZNS Kinder (keine Zuzahlung)
-  'X0708': 58.83, 'X0709': 58.83, 'X0728': 58.83, 'X0805': 16.57,
-  // KG-ZNS Erwachsene
-  'X0710': 47.06, 'X0711': 47.06, 'X0712': 47.06, 'X0720': 47.06,
-  // Traktion + Manuelle Therapie
-  'X1104':  8.63,
-  'X1201': 35.59, 'X1221': 35.59,
-  // Elektrotherapie
-  'X1302':  8.43, 'X1303': 18.70, 'X1310': 14.48, 'X1312': 27.61,
-  // Wärmetherapie + Kältetherapie
-  'X1501': 16.16, 'X1517':  7.43, 'X1530': 13.47, 'X1531': 14.66,
-  'X1532': 55.39, 'X1533': 42.84, 'X1534': 11.95,
-  // Bäder
-  'X1714': 27.72, 'X1732': 26.30, 'X1733': 26.30,
-  // Inhalation
-  'X1801': 12.34,
-  // Bericht + Standard-HM-Kombination
-  'X1906': 67.69, 'X2001': 70.45,
-  // Hausbesuch-Zuschläge
-  'X9922': 22.78, 'X9950': 22.78, 'X9951': 13.09,
-};
+import { GKV_PHYSIO_PREISE_HEUTE } from './module/physio-gkv-preise.js?v=20261209p132';
+const GKV_PRICES = GKV_PHYSIO_PREISE_HEUTE; // Staffel je Preisfenster, Lookup nach heutigem Datum (Ops #132)
 
 // GKV-Vergütungskatalog §125 SGB V — sektöre göre standart hizmetler (GKV-Preise sind bundeseinheitliche Festpreise)
 const GKV_LEISTUNGSKATALOG = {
   physiotherapy: [
-    { code: 'X0501', kuerzel: 'KG',    title: 'Krankengymnastik Einzel',                  duration: 25, duration_label: '15–25', price: 29.63, price_min: 29.63, price_max: 29.63, locked: true },
-    { code: 'X1201', kuerzel: 'MT',    title: 'Manuelle Therapie',                        duration: 25, duration_label: '15–25', price: 35.59, price_min: 35.59, price_max: 35.59, locked: true },
-    { code: 'X0201', kuerzel: 'MLD45', title: 'Manuelle Lymphdrainage 45 min',            duration: 45, price: 53.94, price_min: 53.94, price_max: 53.94, locked: true },
-    { code: 'X0202', kuerzel: 'MLD60', title: 'Manuelle Lymphdrainage 60 min',            duration: 60, price: 71.94, price_min: 71.94, price_max: 71.94, locked: true },
-    { code: 'X0507', kuerzel: 'KGG',   title: 'KG-Gerät (bis 3 Pat., parallel)',          duration: 60, price: 55.81, price_min: 55.81, price_max: 55.81, locked: true },
-    { code: 'X0710', kuerzel: 'BOB',   title: 'KG-ZNS Bobath Erwachsene Einzel',         duration: 30, duration_label: '25–35', price: 47.06, price_min: 47.06, price_max: 47.06, locked: true },
-    { code: 'X0711', kuerzel: 'VOJ',   title: 'KG-ZNS Vojta Erwachsene Einzel',          duration: 30, duration_label: '25–35', price: 47.06, price_min: 47.06, price_max: 47.06, locked: true },
-    { code: 'X0712', kuerzel: 'PNF',   title: 'KG-ZNS PNF Einzel',                       duration: 30, duration_label: '25–35', price: 47.06, price_min: 47.06, price_max: 47.06, locked: true },
-    { code: 'X0702', kuerzel: 'Muko',  title: 'KG Atemtherapie (Mukoviszidose) Einzel',  duration: 60, price: 88.94, price_min: 88.94, price_max: 88.94, locked: true },
-    { code: 'X0106', kuerzel: 'KMT',   title: 'Klassische Massagetherapie (KMT)',         duration: 20, duration_label: '15–20', price: 21.63, price_min: 21.63, price_max: 21.63, locked: true }, // bis 26.10.2026 falsch X0102 (= Unterwasserdruckstrahlmassage), s. module/physio-katalog-migration.js
-    { code: 'X1104', kuerzel: 'TRK',   title: 'Traktion',                                 duration: 10, duration_label: '10–20', price: 8.63, price_min: 8.63, price_max: 8.63, locked: true },
+    { code: 'X0501', kuerzel: 'KG',    title: 'Krankengymnastik Einzel',                  duration: 25, duration_label: '15–25', price: 29.63, price_min: 29.63, price_max: 29.63, locked: true, preise: { '2026-01-01': 29.63, '2027-01-01': 30.47 } },
+    { code: 'X1201', kuerzel: 'MT',    title: 'Manuelle Therapie',                        duration: 25, duration_label: '15–25', price: 35.59, price_min: 35.59, price_max: 35.59, locked: true, preise: { '2026-01-01': 35.59, '2027-01-01': 36.60 } },
+    { code: 'X0201', kuerzel: 'MLD45', title: 'Manuelle Lymphdrainage 45 min',            duration: 45, price: 53.94, price_min: 53.94, price_max: 53.94, locked: true, preise: { '2026-01-01': 53.94, '2027-01-01': 55.47 } },
+    { code: 'X0202', kuerzel: 'MLD60', title: 'Manuelle Lymphdrainage 60 min',            duration: 60, price: 71.94, price_min: 71.94, price_max: 71.94, locked: true, preise: { '2026-01-01': 71.94, '2027-01-01': 73.98 } },
+    { code: 'X0507', kuerzel: 'KGG',   title: 'KG-Gerät (bis 3 Pat., parallel)',          duration: 60, price: 55.81, price_min: 55.81, price_max: 55.81, locked: true, preise: { '2026-01-01': 55.81, '2027-01-01': 57.39 } },
+    { code: 'X0710', kuerzel: 'BOB',   title: 'KG-ZNS Bobath Erwachsene Einzel',         duration: 30, duration_label: '25–35', price: 47.06, price_min: 47.06, price_max: 47.06, locked: true, preise: { '2026-01-01': 47.06, '2027-01-01': 48.39 } },
+    { code: 'X0711', kuerzel: 'VOJ',   title: 'KG-ZNS Vojta Erwachsene Einzel',          duration: 30, duration_label: '25–35', price: 47.06, price_min: 47.06, price_max: 47.06, locked: true, preise: { '2026-01-01': 47.06, '2027-01-01': 48.39 } },
+    { code: 'X0712', kuerzel: 'PNF',   title: 'KG-ZNS PNF Einzel',                       duration: 30, duration_label: '25–35', price: 47.06, price_min: 47.06, price_max: 47.06, locked: true, preise: { '2026-01-01': 47.06, '2027-01-01': 48.39 } },
+    { code: 'X0702', kuerzel: 'Muko',  title: 'KG Atemtherapie (Mukoviszidose) Einzel',  duration: 60, price: 88.94, price_min: 88.94, price_max: 88.94, locked: true, preise: { '2026-01-01': 88.94, '2027-01-01': 91.46 } },
+    { code: 'X0106', kuerzel: 'KMT',   title: 'Klassische Massagetherapie (KMT)',         duration: 20, duration_label: '15–20', price: 21.63, price_min: 21.63, price_max: 21.63, locked: true, preise: { '2026-01-01': 21.63, '2027-01-01': 22.24 } }, // bis 26.10.2026 falsch X0102 (= Unterwasserdruckstrahlmassage), s. module/physio-katalog-migration.js
+    { code: 'X1104', kuerzel: 'TRK',   title: 'Traktion',                                 duration: 10, duration_label: '10–20', price: 8.63, price_min: 8.63, price_max: 8.63, locked: true, preise: { '2026-01-01': 8.63, '2027-01-01': 8.87 } },
   ],
   // Podologie: echte Heilmittelpositionsnummern (HPNR), keine Platzhalter.
   //

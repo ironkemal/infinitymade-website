@@ -52,7 +52,7 @@ test('invalid format throws', () => {
 });
 
 test('findPosition by template', () => {
-  const p = findPosition('X0501', '22');
+  const p = findPosition('X0501', '22', '2026-06-01');
   assert.ok(p);
   assert.equal(p.label, 'Allgemeine Krankengymnastik (KG) Einzel');
   assert.equal(p.preis, 29.63);
@@ -60,7 +60,7 @@ test('findPosition by template', () => {
 });
 
 test('findPosition by resolved code', () => {
-  const p = findPosition('20702', '22');
+  const p = findPosition('20702', '22', '2026-06-01');
   assert.ok(p);
   assert.equal(p.label, 'KG-Muko Einzel');
   assert.equal(p.preis, 88.94);
@@ -85,6 +85,21 @@ test('Hausbesuch flag set on X9922/X9950/X9951', () => {
     assert.ok(p);
     assert.equal(p.hausbesuch, true, `${code} should be hausbesuch=true`);
   }
+});
+
+test('Preisfenster 2027: Datum wählt das Fenster, Grenze 31.12./01.01.', () => {
+  assert.equal(findPosition('X0501', '22', '2026-12-31').preis, 29.63);
+  assert.equal(findPosition('X0501', '22', '2027-01-01').preis, 30.47);
+  assert.equal(findPosition('X0501', '22', '2027-01-01').zuzahlung, 3.05);
+  assert.equal(findPosition('21901', '22', '2027-01-01').preis, 11.40);
+  assert.equal(findPosition('X0708', '22', '2027-01-01').zuzahlung, null);
+  assert.equal(findPosition('X0501', '22', '2027-01-01').ausserhalb_preisfenster, false);
+});
+
+test('Ohne Datum gilt das heute gültige Fenster, nicht das neueste', () => {
+  const heute = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Berlin' });
+  const erwartet = heute < '2027-01-01' ? 29.63 : 30.47;
+  assert.equal(findPosition('X0501', '22').preis, erwartet);
 });
 
 console.log(`\n${pass} passed, ${fail} failed`);

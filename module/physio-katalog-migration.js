@@ -120,12 +120,12 @@ export async function migrierePhysioAltlast({ supabase, services, katalog }) {
  * Kürzel E/W/K wie HEILMITTEL_DEFAULTS dort.
  */
 export const PHYSIO_KATALOG_ERGAENZUNG = [
-  { code: 'X0205', kuerzel: 'MLD30', title: 'Manuelle Lymphdrainage 30 min',  duration: 30, price: 35.97 },
-  { code: 'X0204', kuerzel: 'KOMP',  title: 'Kompressionsbandagierung',       duration: null, price: 22.92 },
-  { code: 'X1501', kuerzel: 'W',     title: 'Warmpackung (Fango)',            duration: 30, duration_label: '20–30', price: 16.16 },
-  { code: 'X1517', kuerzel: 'HL',    title: 'Wärmetherapie Heißluft',         duration: 20, duration_label: '10–20', price: 7.43 },
-  { code: 'X1530', kuerzel: 'HR',    title: 'Heiße Rolle',                    duration: 15, duration_label: '10–15', price: 13.47 },
-  { code: 'X1531', kuerzel: 'US',    title: 'Ultraschall-Wärmetherapie',      duration: 20, duration_label: '10–20', price: 14.66 },
-  { code: 'X1534', kuerzel: 'K',     title: 'Kältetherapie',                  duration: 10, duration_label: '5–10',  price: 11.95 },
-  { code: 'X1302', kuerzel: 'E',     title: 'Elektrotherapie',                duration: 20, duration_label: '10–20', price: 8.43 },
+  { code: 'X0205', kuerzel: 'MLD30', title: 'Manuelle Lymphdrainage 30 min',  duration: 30, price: 35.97, preise: { '2026-01-01': 35.97, '2027-01-01': 36.99 } },
+  { code: 'X0204', kuerzel: 'KOMP',  title: 'Kompressionsbandagierung',       duration: null, price: 22.92, preise: { '2026-01-01': 22.92, '2027-01-01': 23.57 } },
+  { code: 'X1501', kuerzel: 'W',     title: 'Warmpackung (Fango)',            duration: 30, duration_label: '20–30', price: 16.16, preise: { '2026-01-01': 16.16, '2027-01-01': 16.62 } },
+  { code: 'X1517', kuerzel: 'HL',    title: 'Wärmetherapie Heißluft',         duration: 20, duration_label: '10–20', price: 7.43, preise: { '2026-01-01': 7.43, '2027-01-01': 7.64 } },
+  { code: 'X1530', kuerzel: 'HR',    title: 'Heiße Rolle',                    duration: 15, duration_label: '10–15', price: 13.47, preise: { '2026-01-01': 13.47, '2027-01-01': 13.85 } },
+  { code: 'X1531', kuerzel: 'US',    title: 'Ultraschall-Wärmetherapie',      duration: 20, duration_label: '10–20', price: 14.66, preise: { '2026-01-01': 14.66, '2027-01-01': 15.07 } },
+  { code: 'X1534', kuerzel: 'K',     title: 'Kältetherapie',                  duration: 10, duration_label: '5–10',  price: 11.95, preise: { '2026-01-01': 11.95, '2027-01-01': 12.29 } },
+  { code: 'X1302', kuerzel: 'E',     title: 'Elektrotherapie',                duration: 20, duration_label: '10–20', price: 8.43, preise: { '2026-01-01': 8.43, '2027-01-01': 8.67 } },
 ].map(e => ({ ...e, price_min: e.price, price_max: e.price, locked: true }));
