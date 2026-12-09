@@ -9,6 +9,8 @@ import {
   standortZuordnen,
   behandlerMerkmalSetzen,
   mitarbeiterReaktivieren,
+  kioskPinZuruecksetzen,
+  kioskPinResetKnopfHtml,
   behandlerKnopfHtml,
   neuerEinrichtungscode,
   mitarbeiterEntfernen,
@@ -275,4 +277,22 @@ test('standortZuordnen: upsert mit Gruppe; ohne IDs nichts; Fehler blockiert nic
   assert.equal(calls[0].opt.onConflict, 'employee_id,business_id');
   assert.equal(await standortZuordnen(db, undefined, 'b2'), false);
   assert.equal(await standortZuordnen({ from: () => { throw new Error('x'); } }, 'e1', 'b2'), false);
+});
+
+// Phase E (09.12.2026): Inhaber:in löscht die Kiosk-PIN einer angestellten Person.
+test('kioskPinZuruecksetzen: POST /kiosk/pin/reset nur mit mitarbeiter_id, nie mit PIN', async () => {
+  /** @type {any} */ let aufruf;
+  const fetchImpl = async (/** @type {string} */ url, /** @type {any} */ opts) => { aufruf = { url, opts }; return { ok: true, status: 200, json: async () => ({ ok: true }) }; };
+  await kioskPinZuruecksetzen('abc', { token: 't', apiBase: 'https://api.test', fetchImpl });
+  assert.equal(aufruf.url, 'https://api.test/kiosk/pin/reset');
+  assert.deepEqual(JSON.parse(aufruf.opts.body), { mitarbeiter_id: 'abc' });
+  await assert.rejects(kioskPinZuruecksetzen('abc', { token: 't', apiBase: 'x', fetchImpl: async () => ({ ok: false, status: 404, json: async () => ({ error: 'Mitarbeiter:in nicht gefunden.' }) }) }));
+});
+
+test('kioskPinResetKnopfHtml: nur Inhaber:in, nur Angestellte, Name escaped', () => {
+  assert.equal(kioskPinResetKnopfHtml({ id: '1', role: 'employee' }, false), '');
+  assert.equal(kioskPinResetKnopfHtml({ id: '1', role: 'owner' }, true), '');
+  const html = kioskPinResetKnopfHtml({ id: '1', role: 'employee', business_name: 'A"<b>' }, true);
+  assert.match(html, /emp-kiosk-pin/);
+  assert.match(html, /data-emp-name="A&quot;&lt;b>"/);
 });

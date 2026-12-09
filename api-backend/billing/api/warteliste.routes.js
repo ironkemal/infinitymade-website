@@ -181,7 +181,8 @@ router.post('/', async (/** @type {import('express').Request} */ req, /** @type 
       .select()
       .single();
 
-    if (error) return res.status(500).json({ error: error.message });
+    // 23514 = Referenzprüfung (Trigger 0120/0167) oder CHECK: Eingabefehler, kein Serverfehler.
+    if (error) return res.status(error.code === '23514' ? 400 : 500).json({ error: error.message });
     return res.status(201).json(data);
   } catch (e) {
     console.error('[warteliste/POST]', e);
@@ -248,7 +249,7 @@ router.patch('/:id', async (/** @type {import('express').Request} */ req, /** @t
     if (nur_wenn_wartend === true) q = q.eq('status', 'waiting');
     const { data, error } = await q.select().maybeSingle();
 
-    if (error) return res.status(500).json({ error: error.message });
+    if (error) return res.status(error.code === '23514' ? 400 : 500).json({ error: error.message });
     if (!data) return res.status(409).json({ error: 'BEREITS_VERMITTELT', hinweis: 'Dieser Eintrag wurde gerade schon vermittelt.' });
     return res.json(data);
   } catch (e) {

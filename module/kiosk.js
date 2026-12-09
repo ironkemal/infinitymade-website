@@ -154,6 +154,16 @@ export function initKioskMode(deps = {}) {
     e.preventDefault();
     schliessePinDialog(setup);
   });
+  // Phase E: vergessene PIN in den Einstellungen zurücksetzen (Server verlangt frische Anmeldung).
+  $('kioskSetupVergessenBtn')?.addEventListener('click', () => {
+    const aktion = _pinAktion;
+    if (!aktion || aktion.speichert) return;
+    aktion.zuruecksetzen = true;
+    $('kioskSetupCurrentPinRow').hidden = true;
+    $('kioskSetupHint').textContent = 'Neue PIN festlegen. Dafür ist eine Anmeldung in den letzten 10 Minuten nötig — sonst bitte erst ab- und wieder anmelden.';
+    $('kioskSetupError').textContent = '';
+    $('kioskSetupPin')?.focus();
+  });
   $('kioskPinSetupForm')?.addEventListener('submit', e => {
     e.preventDefault();
     void handleKioskPinSetup();
@@ -262,6 +272,18 @@ function schliessePinDialog(dialog) {
   if (ausloeser) (ausloeser.isConnected ? ausloeser : $('mainArea'))?.focus({ preventScroll: true });
 }
 
+/**
+ * Welche Route mit welchem Inhalt: Ändern (alte PIN), erstmals setzen, oder Zurücksetzen ohne alte PIN (Phase E,
+ * 09.12.2026) — Letzteres nur aus den Einstellungen und nur mit frischer Anmeldung (Server prüft, guvenlik W-E-KIOSK-1).
+ * @param {{ pinSet?: boolean, zuruecksetzen?: boolean }} aktion
+ * @param {string} pin
+ * @param {string} currentPin
+ */
+export function pinSpeicherAnfrage(aktion, pin, currentPin) {
+  if (aktion?.zuruecksetzen) return { pfad: '/kiosk/pin/reset', body: { pin } };
+  return { pfad: '/kiosk/pin/set', body: aktion?.pinSet ? { pin, currentPin } : { pin } };
+}
+
 async function handleKioskPinSetup() {
   const aktion = _pinAktion;
   if (!aktion?.dialog.open || aktion.speichert) return;
@@ -271,7 +293,7 @@ async function handleKioskPinSetup() {
   const errEl = $('kioskSetupError');
   const setErr = (m) => { if (errEl) errEl.textContent = m; };
 
-  if (aktion.pinSet && !/^\d{4}$/.test(currentPin)) return setErr(t('kiosk_err_current_pin_format'));
+  if (aktion.pinSet && !aktion.zuruecksetzen && !/^\d{4}$/.test(currentPin)) return setErr(t('kiosk_err_current_pin_format'));
   if (!/^\d{4}$/.test(pin)) return setErr(t('kiosk_err_pin_format'));
   if (pin !== confirm2) return setErr(t('kiosk_err_pin_mismatch'));
 
@@ -280,14 +302,15 @@ async function handleKioskPinSetup() {
   aktion.speichert = speichern.disabled = abbrechen.disabled = true;
   try {
     const headers = await authHeaders();
-    const res = await fetch(`${API}/kiosk/pin/set`, {
+    const anfrage = pinSpeicherAnfrage(aktion, pin, currentPin);
+    const res = await fetch(`${API}${anfrage.pfad}`, {
       method: 'POST',
       headers,
       signal: AbortSignal.timeout(15_000),
-      body: JSON.stringify(aktion.pinSet ? { pin, currentPin } : { pin }),
+      body: JSON.stringify(anfrage.body),
     });
     const body = await res.json().catch(() => ({}));
-    if (!res.ok || body?.ok !== true) return setErr(body?.error || t('kiosk_err_pin_save'));
+    if (!res.ok || body?.ok !== true) return setErr(body?.hinweis || body?.error || t('kiosk_err_pin_save'));
   } catch {
     return setErr(t('kiosk_err_pin_save'));
   } finally {

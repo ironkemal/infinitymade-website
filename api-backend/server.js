@@ -65,6 +65,7 @@ import { createSitzungsabschluss } from './booking/sitzung-abschliessen.js';
 import { fetchWithTimeout } from './lib/fetch-with-timeout.js';
 import { sendeUeberGmail } from './lib/gmail-senden.js';
 import { startWarnungen } from './lib/start-pruefungen.js';
+import { anmeldungFrisch, REAUTH_MINUTEN } from './lib/frische-anmeldung.js';
 import { createAiConfig } from './ai/ki-config.js';
 import { pruefeHeilmittelItems } from './lib/heilmittel-items-pruefen.js';
 import { ladeKimlik } from './merkez-istemci/kimlik.js';
@@ -3601,6 +3602,67 @@ app.post('/api/kiosk/pin/verify', kioskPinVerifyLimiter, requireAuthAI, async (r
   } catch (err) {
     console.error('[kiosk/pin/verify]', err.message);
     return res.status(500).json({ ok: false, error: 'PIN-Prüfung fehlgeschlagen.' });
+  }
+});
+
+// POST /api/kiosk/pin/reset — vergessene PIN (Phase E, 09.12.2026; guvenlik W-E-KIOSK-1)
+//   Body { pin }            eigene PIN ohne alte PIN neu setzen — nur mit frischer Anmeldung (amr ≤ REAUTH_MINUTEN),
+//                           in EINEM Schritt (keine Zeitspanne ohne PIN). Nur aus den Einstellungen, nie im Kiosk.
+//   Body { mitarbeiter_id } Inhaber:in LÖSCHT die PIN einer eigenen angestellten Person (setzt nie eine fremde PIN —
+//                           sonst könnte sie unter fremdem Namen arbeiten). Ohne PIN startet und endet kein Kiosk,
+//                           die Person legt nach ihrer Anmeldung eine neue fest. Fremde/unbekannte ID: immer 404.
+const kioskPinResetLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  limit: 5,
+  standardHeaders: 'draft-7',
+  legacyHeaders: false,
+  keyGenerator: (/** @type {any} */ req) => `kiosk-reset|${req.auth?.userId || 'ohne'}`,   // je Person, nicht je IP
+  message: { error: 'Zu viele Versuche. Bitte warten Sie eine Stunde.' },
+});
+app.post('/api/kiosk/pin/reset', requireAuthAI, kioskPinResetLimiter, async (req, res) => {
+  try {
+    const { pin, mitarbeiter_id } = req.body || {};
+    const a = req.auth;
+
+    if (mitarbeiter_id !== undefined) {
+      if (a.role !== 'owner' || a.userId !== a.tenantId) return res.status(403).json({ error: 'Nur für Inhaber' });
+      const nichtGefunden = () => res.status(404).json({ error: 'Mitarbeiter:in nicht gefunden.' });
+      if (typeof mitarbeiter_id !== 'string' || !UUID_RE.test(mitarbeiter_id)) return nichtGefunden();
+      const { data: ziel, error: zErr } = await supabase.from('profiles').select('id')
+        .eq('id', mitarbeiter_id).eq('role', 'employee').eq('owner_id', a.tenantId).maybeSingle();
+      if (zErr) throw zErr;
+      if (!ziel) return nichtGefunden();
+      const { error: dErr } = await supabase.from('kiosk_pins').delete().eq('user_id', ziel.id);
+      if (dErr) throw dErr;
+      const { error: pErr } = await supabase.from('profiles').update({ tablet_kiosk_pin_set: false }).eq('id', ziel.id);
+      if (pErr) console.error('[kiosk/pin/reset] profiles flag:', pErr.message);
+      kioskAudit(req, 'kiosk_pin_reset_mitarbeiter', { ziel: ziel.id });
+      return res.json({ ok: true });
+    }
+
+    if (!anmeldungFrisch(String(req.headers.authorization || '').replace(/^Bearer\s+/i, ''))) {
+      kioskAudit(req, 'kiosk_pin_reset_denied');
+      return res.status(401).json({
+        error: 'REAUTH_NOETIG',
+        hinweis: `Zum Zurücksetzen bitte abmelden, neu anmelden und es innerhalb von ${REAUTH_MINUTEN} Minuten erneut versuchen.`,
+      });
+    }
+    if (!/^\d{4}$/.test(String(pin || ''))) return res.status(400).json({ error: 'Die PIN muss aus genau 4 Ziffern bestehen.' });
+    if (KIOSK_WEAK_PINS.has(String(pin))) {
+      return res.status(400).json({ error: 'PIN zu einfach. Bitte eine weniger vorhersehbare Kombination wählen.' });
+    }
+    const pin_hash = await kioskHashPin(String(pin));
+    const { error: upErr } = await supabase.from('kiosk_pins').upsert({
+      user_id: a.userId, pin_hash, failed_attempts: 0, locked_until: null, updated_at: new Date().toISOString(),
+    }, { onConflict: 'user_id' });
+    if (upErr) throw upErr;
+    const { error: pErr } = await supabase.from('profiles').update({ tablet_kiosk_pin_set: true }).eq('id', a.userId);
+    if (pErr) console.error('[kiosk/pin/reset] profiles flag:', pErr.message);
+    kioskAudit(req, 'kiosk_pin_reset');
+    return res.json({ ok: true });
+  } catch (err) {
+    console.error('[kiosk/pin/reset]', err.message);
+    return res.status(500).json({ error: 'PIN konnte nicht zurückgesetzt werden.' });
   }
 });
 

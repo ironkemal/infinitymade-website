@@ -420,3 +420,67 @@ export async function standortZuordnen(supabase, mitarbeiterId, businessId) {
     return !error;
   } catch { return false; }
 }
+
+/**
+ * Löscht die Kiosk-PIN einer angestellten Person (Phase E, 09.12.2026; Backend: POST /api/kiosk/pin/reset).
+ * Nur löschen, nie eine fremde PIN setzen (guvenlik W-E-KIOSK-1): die Person legt nach ihrer Anmeldung selbst eine neue fest.
+ * @param {string | undefined} mitarbeiterId
+ * @param {any} [options] { token, apiBase, fetchImpl } oder token
+ * @returns {Promise<{ ok: boolean }>}
+ */
+export async function kioskPinZuruecksetzen(mitarbeiterId, options = {}) {
+  if (!mitarbeiterId) throw new Error('Mitarbeiter-ID fehlt.');
+  const { token, apiBase, fetchImpl } = resolveOptions(options);
+  if (!token) throw new Error('Keine aktive Sitzung gefunden. Bitte erneut anmelden.');
+  const res = await fetchImpl(`${apiBase}/kiosk/pin/reset`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+    body: JSON.stringify({ mitarbeiter_id: mitarbeiterId }),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(fehlertextAus(res.status, data, 'Kiosk-PIN konnte nicht zurückgesetzt werden.'));
+  return data;
+}
+
+/**
+ * Knopf „Kiosk-PIN zurücksetzen“ für eine Mitarbeiterkarte (nur Inhaber:in, nur angestellte Personen).
+ * @param {any} m
+ * @param {boolean} istOwner
+ * @returns {string}
+ */
+export function kioskPinResetKnopfHtml(m, istOwner) {
+  if (!istOwner || !m || m.role !== 'employee') return '';
+  const name = String(m.business_name || '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+  return `<button class="btn-ghost btn-sm emp-kiosk-pin" type="button" data-emp-id="${m.id}" data-emp-name="${name}" title="Löscht die Kiosk-PIN dieser Person. Sie legt nach der Anmeldung eine neue fest.">Kiosk-PIN zurücksetzen</button>`;
+}
+
+/**
+ * Verdrahtet die „Kiosk-PIN zurücksetzen“-Knöpfe in der Mitarbeiterliste.
+ * @param {HTMLElement} liste
+ * @param {{ getToken: () => Promise<string|null|undefined>, confirm: (opts: any) => Promise<boolean>, toast: (msg: string, type?: string) => void }} deps
+ */
+export function verdrahteKioskPinResetKnoepfe(liste, { getToken, confirm, toast }) {
+  liste.querySelectorAll('.emp-kiosk-pin').forEach((node) => {
+    const btn = /** @type {HTMLButtonElement} */ (node);
+    btn.addEventListener('click', async (e) => {
+      e.stopPropagation();
+      e.preventDefault();
+      const name = btn.dataset.empName || 'diese Person';
+      const ok = await confirm({
+        title: 'Kiosk-PIN zurücksetzen',
+        message: `Die Kiosk-PIN von ${name} wird gelöscht. Bis ${name} nach der Anmeldung eine neue PIN festlegt, kann dieses Konto den Patientenmodus am Tablet nicht starten.`,
+        confirmText: 'PIN löschen',
+      });
+      if (!ok) return;
+      btn.disabled = true;
+      try {
+        await kioskPinZuruecksetzen(btn.dataset.empId, { token: await getToken() });
+        toast(`Kiosk-PIN von ${name} gelöscht.`, 'success');
+      } catch (err) {
+        toast('Fehler: ' + (err instanceof Error ? err.message : String(err)), 'error');
+      } finally {
+        btn.disabled = false;
+      }
+    });
+  });
+}
