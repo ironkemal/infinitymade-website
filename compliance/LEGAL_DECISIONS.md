@@ -963,3 +963,14 @@ Melih hat am 08.12.2026 abends für alle offenen Punkte des Audits GO gegeben, o
   Supabase-Sicherung. Öffentlicher AVV-Text (`dpa.html`) nennt das jetzt offen (legal-de: nicht streichen, nicht
   versprechen); TOM 3.1/3.2 entsprechend. Arbeitet eine Beta-Praxis mit echten Patientendaten (Ops #379), ist der
   Pro-Tarif vorzuziehen (Melih, Kosten).
+
+## 2026-12-09 — Partner-API zurückgestellt (Konsey, legal-de 🔧 ohne Veto)
+- Keine Partner-API und kein iCal-Feed gebaut. Grund (legal-de): A transportiert Art.-9-Daten (Name, Kontakt, Kasse im
+  Heilmittel-Kontext); Box-Pfad über Merkez machte uns zum Auftragsverarbeiter für diesen Teil (§ 393 SGB V, Y3-Logik
+  05.10.2026); Rolle des Partners (eigener Verantwortlicher oder AV der Praxis) ohne Vertrag offen → Art.-26-Risiko;
+  Rückmeldung von Patientendaten an Partner wäre Offenbarung (§ 203 StGB).
+- Keine öffentliche API-Dokumentation vorab (wäre eine Zusage an Dritte).
+- Beim ersten konkreten Partner: Partner-Nutzungsbedingungen + AVV-Anhang (Y3-Portal-AVV-Vorlage), nur inbound, Anwalt
+  1–3 h (Budget 300–900 €). Ein iCal-Feed „belegt“ wäre Beschäftigtendaten (Verantwortlicher: Praxis, AVV deckt
+  Dienstpläne, `compliance/AVV.md`): nur fester Titel, Token gehasht/widerrufbar, Hinweis an Behandler:in, nur von der Box.
+- Tutanak: `konsey/tutanak/2026-12-09-partner-api.md`.
