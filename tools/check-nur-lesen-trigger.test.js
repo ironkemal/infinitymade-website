@@ -1,4 +1,4 @@
-// Tests für tools/check-nur-lesen-trigger.mjs (0170, onprem O-272). Synthetische SQL-Texte.
+// Tests für tools/check-nur-lesen-trigger.mjs (0170, onprem O-279). Synthetische SQL-Texte.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { pruefe, AUSNAHMEN } from './check-nur-lesen-trigger.mjs';

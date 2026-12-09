@@ -1,7 +1,7 @@
 {
  "erzeugt": "2026-12-09",
  "dateien": 880,
- "funktionen": 7120,
+ "funktionen": 7121,
  "module": [
   "abrechnung",
   "anamnese",
@@ -71963,6 +71963,33 @@
    "uiPfad": []
   },
   {
+   "name": "betriebsmarkerTest",
+   "kind": "function",
+   "lang": "js",
+   "file": "api-backend/setup/pruefungen.js",
+   "start": 125,
+   "end": 140,
+   "lines": 16,
+   "spiegelHinweis": null,
+   "tables": [
+    "praxura_betrieb"
+   ],
+   "rpcs": [],
+   "writes": [],
+   "endpoints": [],
+   "storage": [],
+   "domIds": [],
+   "domRenderIds": [],
+   "domRender": false,
+   "calls": [],
+   "calledBy": [
+    "billigePruefungenLaufen"
+   ],
+   "modules": [],
+   "gemeinsam": false,
+   "uiPfad": []
+  },
+  {
    "name": "tokenGueltig",
    "kind": "function",
    "lang": "js",
@@ -72182,8 +72209,8 @@
    "lang": "js",
    "file": "api-backend/setup/router.js",
    "start": 154,
-   "end": 180,
-   "lines": 27,
+   "end": 181,
+   "lines": 28,
    "spiegelHinweis": null,
    "tables": [
     "praxura_setup"
@@ -72198,6 +72225,7 @@
    "domRenderIds": [],
    "domRender": false,
    "calls": [
+    "betriebsmarkerTest",
     "einfachUebersetzen",
     "rlsNegativTest",
     "schemaZaehlerLesen",
@@ -402455,8 +402483,8 @@
    "lang": "js",
    "file": "setup.js",
    "start": 349,
-   "end": 386,
-   "lines": 38,
+   "end": 387,
+   "lines": 39,
    "spiegelHinweis": null,
    "tables": [],
    "rpcs": [],
@@ -402486,8 +402514,8 @@
    "kind": "function",
    "lang": "js",
    "file": "setup.js",
-   "start": 388,
-   "end": 399,
+   "start": 389,
+   "end": 400,
    "lines": 12,
    "spiegelHinweis": null,
    "tables": [],
@@ -469883,7 +469911,7 @@
    "orte": [
     "api-backend/routes/sondertag-mitteilung.js:97",
     "module/raum-tagesansicht.js:49",
-    "setup.js:388"
+    "setup.js:389"
    ],
    "aynalar": []
   },

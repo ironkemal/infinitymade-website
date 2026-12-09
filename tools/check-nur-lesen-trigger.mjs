@@ -3,7 +3,7 @@
 // Policy beschreiben können (INSERT/UPDATE/DELETE/ALL für authenticated oder PUBLIC), braucht den
 // Statement-Trigger nur_lesen_sperre. Sonst könnte eine gekündigte Praxis dort weiter schreiben.
 //
-// Quellen (onprem O-272, Auflage 5):
+// Quellen (onprem O-279, Auflage 5):
 //  - db/SCHEMA-RLS.sql: SaaS-Stand bis "LAST MIGRATION"
 //  - api-backend/db/migrations/*.sql: neuere Migrationen (für alle Tabellen) und reine Box-Tabellen
 //    (in keiner SCHEMA.sql-Definition) über die ganze Kette
