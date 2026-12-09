@@ -61,6 +61,13 @@ test('neuerBehandlerBlockiert: Grenze erreicht blockiert, darunter frei', () => 
   assert.equal(neuerBehandlerBlockiert({ zeile: { ...zeile, modus: 'toleranz' }, anzahl: 5 })?.code, 'PLAN_LIMIT');
 });
 
+test('neuerBehandlerBlockiert: vorläufige Grenze nennt kein Paket, sondern die fehlende Lizenz', () => {
+  const r = neuerBehandlerBlockiert({ zeile: { max_behandler: 3, modus: 'voll', paket: 'vorlaeufig' }, anzahl: 3 });
+  assert.equal(r?.code, 'PLAN_LIMIT');
+  assert.match(r.text, /noch nicht abgerufen/);
+  assert.doesNotMatch(r.text, /Ihr Paket umfasst/);
+});
+
 test('neuerBehandlerBlockiert: ohne_neue und nur_lesen sperren neue Konten, auch unter der Grenze', () => {
   assert.equal(neuerBehandlerBlockiert({ zeile: { max_behandler: 5, modus: 'ohne_neue' }, anzahl: 1 })?.code, 'LIZENZ_GESPERRT');
   assert.equal(neuerBehandlerBlockiert({ zeile: { max_behandler: 5, modus: 'nur_lesen' }, anzahl: 1 })?.code, 'LIZENZ_GESPERRT');

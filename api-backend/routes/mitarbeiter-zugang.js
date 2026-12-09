@@ -141,7 +141,7 @@ router.post('/team/mitarbeiter', requireAuth, createEmployeeLimiter, async (req,
     // Fehlt die Tabelle oder die Zeile (SaaS, Box ohne Lizenz), gibt es keine Grenze.
     if (istBehandler) {
       const { data: lizenzZeile, error: lizenzErr } = await supabase
-        .from('box_lizenz_status').select('max_behandler, modus').maybeSingle();
+        .from('box_lizenz_status').select('max_behandler, modus, paket').maybeSingle();
       if (!lizenzErr && lizenzZeile) {
         const { count: behandlerAnzahl, error: bErr } = await supabase
           .from('profiles')
@@ -794,7 +794,7 @@ router.post('/team/mitarbeiter/:id/reaktivieren', requireAuth, resetCodeLimiter,
     // Behandlergrenze: frueh mit Klartext, die DB-Sperre bleibt das Netz.
     if (target.ist_behandler !== false) {
       const { data: lizenzZeile, error: lizenzErr } = await supabase
-        .from('box_lizenz_status').select('max_behandler, modus').maybeSingle();
+        .from('box_lizenz_status').select('max_behandler, modus, paket').maybeSingle();
       if (!lizenzErr && lizenzZeile) {
         const { count: anzahl, error: bErr } = await supabase.from('profiles')
           .select('id', { count: 'exact', head: true })

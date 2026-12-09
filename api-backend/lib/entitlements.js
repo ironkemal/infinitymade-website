@@ -129,7 +129,7 @@ export function mitarbeiterLimitFuerRpc(e) {
  * Spiegel der DB-Regel profiles_behandler_grenze (0147) fuer eine fruehe, klare Antwort.
  * Die DB bleibt die Instanz, die wirklich sperrt.
  * @param {object} p
- * @param {{ max_behandler: number, modus: string } | null | undefined} p.zeile  Zeile aus box_lizenz_status; keine = keine Grenze
+ * @param {{ max_behandler: number, modus: string, paket?: string } | null | undefined} p.zeile  Zeile aus box_lizenz_status; keine = keine Grenze
  * @param {number} p.anzahl                                   aktuell zaehlende Behandler:innen inkl. Inhaber:in
  * @returns {null | { code: 'LIZENZ_GESPERRT' | 'PLAN_LIMIT', text: string }}
  */
@@ -144,7 +144,10 @@ export function neuerBehandlerBlockiert({ zeile, anzahl }) {
   if (anzahl >= zeile.max_behandler) {
     return {
       code: 'PLAN_LIMIT',
-      text: `Behandler-Limit erreicht: Ihr Paket umfasst ${zeile.max_behandler} Behandler:innen (Inhaber:in eingeschlossen). Mitarbeitende ohne Behandlung (z. B. Empfang) sind unbegrenzt möglich.`,
+      // Vorläufige Grenze (noch keine Lizenz abgerufen): es gibt kein Paket, auf das man verweisen könnte.
+      text: zeile.paket === 'vorlaeufig'
+        ? `Behandler-Limit erreicht: Die Lizenz wurde noch nicht abgerufen, bis dahin bleibt es bei ${zeile.max_behandler} Behandler:innen. Bitte unter „Paket & Abo“ die Lizenz aktualisieren. Mitarbeitende ohne Behandlung (z. B. Empfang) sind unbegrenzt möglich.`
+        : `Behandler-Limit erreicht: Ihr Paket umfasst ${zeile.max_behandler} Behandler:innen (Inhaber:in eingeschlossen). Mitarbeitende ohne Behandlung (z. B. Empfang) sind unbegrenzt möglich.`,
     };
   }
   return null;
