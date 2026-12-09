@@ -15,9 +15,10 @@ async function zeilen(query) {
  */
 export async function planungLaden(sb, { ownerId, businessId, serviceIds, von, bis, tag, folgetag, empId }) {
   const scope = (/** @type {any} */ query) => businessId ? query.eq('business_id', businessId) : query.is('business_id', null);
-  const team = await zeilen(sb.from('profiles').select('id,owner_first_name,owner_last_name,is_active')
+  const team = await zeilen(sb.from('profiles').select('id,owner_first_name,owner_last_name,is_active,ist_behandler')
     .or('id.eq.' + ownerId + ',owner_id.eq.' + ownerId));
-  const employeeIds = team.filter(p => p.is_active !== false || p.id === ownerId).map(p => p.id);
+  // Empfang/Verwaltung ist kein Terminträger (0148) und wird nicht als Alternative vorgeschlagen (O-33).
+  const employeeIds = team.filter(p => (p.is_active !== false || p.id === ownerId) && p.ist_behandler !== false).map(p => p.id);
   if (!employeeIds.includes(empId)) throw new Error('Person nicht verfügbar');
   const [bookings, raeume, tage, abwesenheiten, zeiten, zertifikate, leistungen, standorte, plan, pausen, zuordnung] = await Promise.all([
     zeilen(sb.from('bookings').select('id,user_id,business_id,room_id,room_automatisch,hausbesuch,status,start_time,end_time,group_parent_id,is_group,group_capacity,service_id,raum_service_ids').eq('owner_id', ownerId).lt('start_time', bis).gt('end_time', von).is('group_parent_id', null)),

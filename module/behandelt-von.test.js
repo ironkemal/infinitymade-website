@@ -50,6 +50,8 @@ test('Lesen: Behandler:in -> id; Empfang ohne Wahl -> fehlt; mit Wahl -> id', ()
 
 test('Fehlertext nur fuer TRAEGER_KEIN_BEHANDLER', () => {
   assert.match(behandeltVonFehlerText({ message: 'TRAEGER_KEIN_BEHANDLER' }, 'x'), /Empfang/);
+  assert.match(behandeltVonFehlerText({ message: 'BEHANDELT_VON_FEHLT' }, 'x'), /behandelnde Person/);
+  assert.match(behandeltVonFehlerText({ message: 'TRAEGER_FREMD' }, 'x'), /nicht zu dieser Praxis/);
   assert.equal(behandeltVonFehlerText({ message: 'anderes' }, 'rueck'), 'rueck');
   assert.equal(behandeltVonFehlerText(null, 'rueck'), 'rueck');
 });

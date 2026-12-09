@@ -62,7 +62,7 @@
 
 import { ladeVorgeschichte } from './podo-vorgeschichte.js?v=20261021v'; import { pauseLage, pauseMeldung } from './podo-unterbrechung.js?v=20261021y'; import { montiereVorgeschichte } from './podo-vorgeschichte-form.js?v=20261021y';
 import { parseIcdList, matchIcdToDg } from '../icd-dg-match.js?v=20261001b';
-import { behandeltVonErmitteln, behandeltVonFeldHtml, behandeltVonLesen, behandeltVonFehlerText, BEHANDELT_VON_PFLICHT_TEXT } from './behandelt-von.js?v=20261206bv1';
+import { behandeltVonErmitteln, behandeltVonFeldHtml, behandeltVonLesen, behandeltVonFehlerText, BEHANDELT_VON_PFLICHT_TEXT } from './behandelt-von.js?v=20261209bl2';
 import { searchHeilmittel, heilmittelOptionsHtml } from '../katalog-suche.js?v=20261001a';
 import { statusBadge as abrStatusBadge, oeffneStatusDialogFuer } from './abrechnungsstatus.js?v=20261117f2';
 import { rechnungButtonHtml } from './rechnung-bruecke.js?v=20261207rechnungscent1';
@@ -1059,7 +1059,10 @@ async function loadPodologieBilling() {
     // Fahrt/Folgetermin; herkunft='altsystem', employee_id NULL (nicht hier behandelt).
     const altsystem = !!document.getElementById('podAltsystem')?.checked;
     // O-33: Empfangskonten müssen eine behandelnde Person wählen; Behandler:innen tragen sich selbst ein.
-    const bvWahl = altsystem ? { id: null, fehlt: false } : behandeltVonLesen(bvEntscheidung(ctx), document.getElementById('podBehandeltVon'));
+    // Altsystem-Nachtrag: Behandler:innen dürfen ohne Person nachtragen (ausgeschiedene Kräfte),
+    // Empfangskonten nicht — sonst wäre „Altsystem" der Umweg um die Lizenz (0156, guvenlik G3).
+    const bvE = bvEntscheidung(ctx);
+    const bvWahl = altsystem && !bvE.brauchtAuswahl ? { id: null, fehlt: false } : behandeltVonLesen(bvE, document.getElementById('podBehandeltVon'));
     if (bvWahl.fehlt) { errEl.textContent = BEHANDELT_VON_PFLICHT_TEXT; errEl.style.display = 'block'; return; }
 
     // ICD-Regeln sicherstellen, BEVOR geprüft wird: _icdMatchesDgRule()
@@ -1256,7 +1259,7 @@ async function loadPodologieBilling() {
       lokalisation: lokal || null,
       notizen: notiz || null,
       therapiezeit_min: therapiezeitFuerSpeichern(podVordMassnahme(vord), document.getElementById('podTherapiezeit')?.value),   // Konsey S0 2b; NULL außerhalb c)
-      employee_id: altsystem ? null : bvWahl.id,   // Ops #252 — wer hat behandelt (O-33: nie ein Empfangskonto)
+      employee_id: bvWahl.id,   // Ops #252 — wer hat behandelt (O-33: nie ein Empfangskonto; Altsystem durch Behandler:in: NULL)
       ...(altsystem ? { herkunft: 'altsystem' } : {}),   // Migration 0086 — nur gesetzt, wenn angekreuzt
     });
     if (error) { errEl.textContent = behandeltVonFehlerText(error, error.message); errEl.style.display = 'block'; return; }

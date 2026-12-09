@@ -71,8 +71,15 @@ export const BEHANDELT_VON_PFLICHT_TEXT = 'Bitte wählen Sie die behandelnde Per
  * @param {string} rueckfall
  */
 export function behandeltVonFehlerText(error, rueckfall) {
-  if (String(error?.message || '').includes('TRAEGER_KEIN_BEHANDLER')) {
+  const m = String(error?.message || '');
+  if (m.includes('TRAEGER_KEIN_BEHANDLER')) {
     return 'Dieses Konto ist als Empfang/Verwaltung geführt und kann nicht als behandelnde Person eingetragen werden. Bitte eine Behandler:in wählen.';
+  }
+  if (m.includes('BEHANDELT_VON_FEHLT')) {
+    return 'Bitte wählen Sie die behandelnde Person. Nachträge ohne Person (z. B. für ausgeschiedene Kräfte) kann nur eine Behandler:in oder die Inhaber:in erfassen.';
+  }
+  if (m.includes('TRAEGER_FREMD')) {
+    return 'Die gewählte Person gehört nicht zu dieser Praxis. Bitte eine Behandler:in der Praxis wählen.';
   }
   return rueckfall;
 }

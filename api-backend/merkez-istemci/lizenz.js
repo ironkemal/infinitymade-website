@@ -15,6 +15,12 @@
 //  - Sperren (ohne_neue / nur_lesen) werden erst geschrieben, wenn SPERREN_SCHARF=true im Code steht
 //    (Konsey-Auflage: erst mit Mahn-Mail + AGB-Klausel). Bis dahin nur Hinweis, Modus bleibt voll.
 //  - Daten werden nie gesperrt: dieses Modul kennt nur "neue Behandler/Standorte".
+//  - Vorläufige Grenze (Umgehungsschutz, O-33 Schritt 3e): Ist der Prüfer eingerichtet, aber weder eine gültige
+//    Lizenzdatei noch eine Zeile in box_lizenz_status da (Erststart vor dem ersten Abruf ODER Datei und Zeile
+//    gelöscht), schreibt die Box eine vorläufige Zeile: Behandler:innen und Standorte eingefroren auf den
+//    heutigen Stand, Modus 'voll'. Löschen bringt also nichts mehr; bestehende Konten arbeiten weiter, gesperrt
+//    ist nur das Hinzufügen. Nur auf der Box (istBox), nie im SaaS (eine Zeile gälte dort für alle Praxen).
+//    Ohne Lizenz wird sofort und dann alle 30 Minuten abgerufen, nicht erst im Nachtfenster.
 //
 // Reine Funktionen oben, Dateien/DB/Netz unten mit Einspritzpunkten für Tests.
 
@@ -26,11 +32,38 @@ import { merkezFetch } from './merkez-fetch.js';
 import { ladeKimlik } from './kimlik.js';
 import { LIZENZ_SCHLUESSEL, SPERREN_SCHARF } from './lizenz-schluessel.js';
 import { istBoxPaket } from '../lib/pakete.js';
+import { istKutu } from '../lib/dagitim.js';
 
 export const TAG = 86400;
 export const TOLERANZ_SEKUNDEN = 14 * TAG;
 const STAENDE = new Set(['aktiv', 'mahnung', 'beendet']);
 const RE_B64URL = /^[A-Za-z0-9_-]+$/;
+/** paket-Wert der vorläufigen Zeile (box_lizenz_status.paket hat keinen CHECK; nur Anzeige/Diagnose). */
+export const PAKET_VORLAEUFIG = 'vorlaeufig';
+/** Hinweis, solange keine Lizenz abgerufen ist (nur Box mit eingerichtetem Prüfer). */
+export const HINWEIS_OHNE_LIZENZ = Object.freeze({
+  stufe: /** @type {'gelb'} */ ('gelb'),
+  text: 'Die Lizenz wurde noch nicht abgerufen. Bis dahin können keine weiteren Behandler:innen oder Standorte angelegt werden. Bitte „Lizenz aktualisieren“ wählen. Ihre Daten sind davon nicht betroffen.',
+});
+
+/**
+ * Höchste Zahl je Praxis (Inhaber:in = Gruppe), mindestens 1. Zählweise wie der DB-Trigger 0147:
+ * Gruppe = COALESCE(owner_id, id), nur aktive (is_active nicht false).
+ * @param {Array<{ id?: string, owner_id?: string|null, is_active?: boolean|null }>} zeilen
+ * @param {(z: any) => string|null|undefined} gruppe
+ * @returns {number}
+ */
+export function hoechsteZahlJePraxis(zeilen, gruppe) {
+  /** @type {Map<string, number>} */
+  const n = new Map();
+  for (const z of Array.isArray(zeilen) ? zeilen : []) {
+    if (!z || z.is_active === false) continue;
+    const g = gruppe(z);
+    if (!g) continue;
+    n.set(g, (n.get(g) || 0) + 1);
+  }
+  return Math.max(1, ...n.values());
+}
 
 /**
  * @typedef {object} Lizenz
@@ -208,10 +241,12 @@ export function schreibeZeit(pfad, sek) { atomar(zeitPfad(pfad), { v: 1, zeit_ma
  * @param {{ log: Function, warn?: Function }} [o.log]
  * @param {string} [o.schluesselText]   Tests; Produktion nutzt die Konstante im Image
  * @param {boolean} [o.sperrenScharf]   Tests; Produktion nutzt die Konstante im Image
+ * @param {() => boolean} [o.istBox]     Box-Erkennung (vorläufige Zeile nur auf der Box); Tests können ersetzen
  */
-export function erzeugeLizenzDienst({ supabase = null, env = process.env, jetzt = Date.now, merkezFetchImpl = merkezFetch, kimlikLader = () => ladeKimlik(), log = console, schluesselText = LIZENZ_SCHLUESSEL, sperrenScharf = SPERREN_SCHARF } = {}) {
+export function erzeugeLizenzDienst({ supabase = null, env = process.env, jetzt = Date.now, merkezFetchImpl = merkezFetch, kimlikLader = () => ladeKimlik(), log = console, schluesselText = LIZENZ_SCHLUESSEL, sperrenScharf = SPERREN_SCHARF, istBox = istKutu } = {}) {
   const schluessel = leseSchluessel(schluesselText);
   const aktiv = schluessel.length > 0;
+  const aufBox = aktiv && istBox() === true;
   const sperren = sperrenScharf === true;
   const pfad = lizenzDatei(env);
   const warn = (/** @type {string} */ m) => { try { (log.warn || log.log)(`[lizenz] ${m}`); } catch { /* Log darf nie werfen */ } };
@@ -219,7 +254,8 @@ export function erzeugeLizenzDienst({ supabase = null, env = process.env, jetzt 
   /** @type {LizenzZustand} */
   const leerZustand = {
     aktiv, vorhanden: false, paket: null, max_behandler: null, max_standorte: null, stand: null, gueltig_bis: null,
-    pruefen_bis: null, lizenz_nr: null, geprueft_am: null, modus: 'voll', grund: null, sperren, uhr_unplausibel: false, hinweis: null,
+    pruefen_bis: null, lizenz_nr: null, geprueft_am: null, modus: 'voll', grund: null, sperren, uhr_unplausibel: false,
+    hinweis: aufBox ? { ...HINWEIS_OHNE_LIZENZ } : null,
   };
   /** @type {LizenzZustand} */
   let zustand = { ...leerZustand };
@@ -281,10 +317,42 @@ export function erzeugeLizenzDienst({ supabase = null, env = process.env, jetzt 
     return { ok: true, geschrieben: true };
   }
 
+  /**
+   * Vorläufige Zeile, wenn weder gültige Lizenz noch DB-Zeile existiert (siehe Kopf). Fasst eine vorhandene
+   * Zeile nie an (insert-if-absent), schreibt nie im SaaS. Lesefehler → nichts schreiben, nächster Lauf versucht es erneut.
+   * @returns {Promise<{ ok: boolean, geschrieben: boolean }>}
+   */
+  async function vorlaeufigSichern() {
+    if (!aufBox || !supabase || lizenz) return { ok: true, geschrieben: false };
+    try {
+      const { data: db, error: e0 } = await supabase.from('box_lizenz_status').select('lizenz_nr').eq('id', true).maybeSingle();
+      if (e0) { warn('box_lizenz_status nicht lesbar: ' + (e0.message || e0.code)); return { ok: false, geschrieben: false }; }
+      if (db) return { ok: true, geschrieben: false };
+      const { data: profile, error: e1 } = await supabase.from('profiles').select('id, owner_id, is_active').eq('ist_behandler', true);
+      const { data: standorte, error: e2 } = await supabase.from('businesses').select('owner_id');
+      if (e1 || e2 || !Array.isArray(profile) || !Array.isArray(standorte)) { warn('Zählung für vorläufige Grenze fehlgeschlagen'); return { ok: false, geschrieben: false }; }
+      // Erststart vor Anlage der Inhaber:in: noch niemand zu zählen → nichts einfrieren (sonst Grenze 1 für eine ehrliche Box).
+      if (!profile.some((z) => z && z.is_active !== false)) return { ok: true, geschrieben: false };
+      const maxB = hoechsteZahlJePraxis(profile, (z) => z.owner_id || z.id);
+      const maxS = hoechsteZahlJePraxis(standorte, (z) => z.owner_id);
+      const { error } = await supabase.from('box_lizenz_status').upsert({
+        id: true, paket: PAKET_VORLAEUFIG, max_behandler: maxB, max_standorte: maxS, modus: 'voll', lizenz_nr: 0,
+        aktualisiert_am: new Date(jetzt()).toISOString(),
+      }, { onConflict: 'id', ignoreDuplicates: true });
+      if (error) { warn('vorläufige Lizenzzeile nicht schreibbar: ' + (error.message || error.code)); return { ok: false, geschrieben: false }; }
+      warn(`Keine Lizenz: vorläufige Grenze gesetzt (Behandler:innen ${maxB}, Standorte ${maxS}) bis zum ersten Abruf`);
+      return { ok: true, geschrieben: true };
+    } catch (e) {
+      warn('vorläufige Grenze: ' + /** @type {Error} */ (e)?.message);
+      return { ok: false, geschrieben: false };
+    }
+  }
+
   /** Lokale Prüfung der abgelegten Lizenz + DB-Stand nachziehen (stündlich, z. B. wenn pruefen_bis verstreicht). */
   async function pruefen() {
     lokalLaden();
-    await inDbSchreiben();
+    if (lizenz) await inDbSchreiben();
+    else await vorlaeufigSichern();
     return zustand;
   }
 
@@ -362,7 +430,7 @@ export function erzeugeLizenzDienst({ supabase = null, env = process.env, jetzt 
     return { paket: lizenz.paket, max_behandler: lizenz.max_behandler, max_standorte: lizenz.max_standorte ?? 1, stand };
   }
 
-  return { aktiv, sperren, pfad, pruefen, erneuern, annehmen, fuerEntitlements, zustand: () => { frisch(); return zustand; }, lokalLaden };
+  return { aktiv, aufBox, sperren, pfad, pruefen, erneuern, annehmen, fuerEntitlements, zustand: () => { frisch(); return zustand; }, lokalLaden, vorlaeufigSichern };
 }
 
 // ───────────────────────── Nachtjob ─────────────────────────
@@ -401,7 +469,10 @@ export function starteLizenzJob({ dienst, env = process.env, jetzt = Date.now, z
       const minuteDesTages = Number(g('hour')) * 60 + Number(g('minute'));
 
       if (jetztMs - letzteLokalpruefung >= 3_600_000) { letzteLokalpruefung = jetztMs; await dienst.pruefen(); }
-      if (erledigtFuer !== heute && minuteDesTages >= slotMinute && jetztMs - letzterVersuch >= SPERRE_NACH_FEHLER_MS) {
+      // Ohne gültige Lizenz (Erststart, gelöschte Datei) nicht bis zum Nachtfenster warten: sofort, dann alle 30 min.
+      const ohneLizenz = dienst.aufBox === true && typeof dienst.zustand === 'function' && dienst.zustand()?.vorhanden === false;
+      const faellig = ohneLizenz || (erledigtFuer !== heute && minuteDesTages >= slotMinute);
+      if (faellig && jetztMs - letzterVersuch >= SPERRE_NACH_FEHLER_MS) {
         letzterVersuch = jetztMs;
         const r = await dienst.erneuern();
         log.log(`[lizenz] Erneuerung: ${r.ok ? 'ok' : 'nicht möglich (' + r.grund + ')'}`);

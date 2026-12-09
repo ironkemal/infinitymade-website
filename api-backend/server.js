@@ -870,10 +870,12 @@ async function getAvailableSlots(userId, date, duration, businessId, buffer = 0,
   let ownerId = userId;
   const { data: profile } = await supabase
     .from('profiles')
-    .select('owner_id')
+    .select('owner_id, ist_behandler')
     .eq('id', userId)
     .single();
   if (!profile) return { slots: [], reason: 'working_hours_inactive' };
+  // O-33: Empfang/Verwaltung ist kein Terminträger (DB-Sperre 0148) → keine freien Zeiten anbieten.
+  if (profile.ist_behandler === false) return { slots: [], reason: 'kein_behandler' };
   if (profile.owner_id) ownerId = profile.owner_id;
 
   // 1.4 Check business closed_days (multi-business açılış günleri)

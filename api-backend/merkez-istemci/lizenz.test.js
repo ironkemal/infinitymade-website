@@ -6,6 +6,7 @@ import os from 'node:os';
 import path from 'node:path';
 import {
   leseSchluessel, pruefeUmschlag, modusBerechnen, hinweisFuer, erzeugeLizenzDienst, starteLizenzJob, schreibeDatei, leseDatei, TAG,
+  hoechsteZahlJePraxis, PAKET_VORLAEUFIG, HINWEIS_OHNE_LIZENZ,
 } from './lizenz.js';
 import { publicKeyAlsBase64url } from './signatur.js';
 import { LIZENZ_SCHLUESSEL } from './lizenz-schluessel.js';
@@ -313,4 +314,141 @@ test('eingebauter Lizenzschlüssel: genau ein Ed25519-Schlüssel, kid passt zum 
   assert.equal(liste[0].key.asymmetricKeyType, 'ed25519');
   const der = liste[0].key.export({ type: 'spki', format: 'der' });
   assert.equal(liste[0].kid, 'l' + crypto.createHash('sha256').update(der).digest('base64url').slice(0, 11));
+});
+
+// ───────── Vorläufige Grenze ohne Lizenz (O-33 Schritt 3e, Umgehung "Datei + Zeile löschen") ─────────
+
+/** Fake mit Tabellen: box_lizenz_status (eine Zeile), profiles, businesses. */
+function fakeDbTabellen({ zeile = null, profile = [], standorte = [], fehler = {} } = {}) {
+  const state = { zeile, upserts: [], optionen: [] };
+  return {
+    state,
+    from(t) {
+      if (t === 'box_lizenz_status') {
+        return {
+          select() { return { eq() { return { maybeSingle: async () => (fehler.lesen ? { data: null, error: { message: 'x' } } : { data: state.zeile, error: null }) }; } }; },
+          upsert: async (z, opt) => {
+            state.upserts.push(z); state.optionen.push(opt);
+            if (!(opt?.ignoreDuplicates && state.zeile)) state.zeile = z;
+            return { error: null };
+          },
+        };
+      }
+      if (t === 'profiles') return { select() { return { eq: async (spalte, wert) => (fehler.profile ? { data: null, error: { message: 'x' } } : { data: profile.filter((p) => p[spalte] === wert), error: null }) }; } };
+      if (t === 'businesses') return { select: async () => ({ data: standorte, error: null }) };
+      throw new Error('unerwartete Tabelle ' + t);
+    },
+  };
+}
+const boxDienst = (o) => erzeugeLizenzDienst({
+  supabase: o.db, env: { LIZENZ_DIR: o.dir || tmp(), MERKEZ_URL: 'https://merkez.example' }, jetzt: () => JETZT * 1000,
+  merkezFetchImpl: async () => { throw new Error('kein Netz'); }, kimlikLader: () => ({ boxId: BOX }), log: { log() {}, warn() {} },
+  schluesselText: o.text, sperrenScharf: false, istBox: () => o.box !== false,
+});
+
+test('hoechsteZahlJePraxis: je Inhaber:in gezählt, inaktive ausgenommen, mindestens 1', () => {
+  const g = (z) => z.owner_id || z.id;
+  assert.equal(hoechsteZahlJePraxis([], g), 1);
+  assert.equal(hoechsteZahlJePraxis([{ id: 'o' }, { id: 'a', owner_id: 'o' }, { id: 'b', owner_id: 'o', is_active: false }, { id: 'c', owner_id: 'o', is_active: null }], g), 3);
+  assert.equal(hoechsteZahlJePraxis([{ id: 'o1' }, { id: 'o2' }, { id: 'x', owner_id: 'o2' }], g), 2, 'höchste Praxis zählt');
+});
+
+test('Ohne Lizenz und ohne DB-Zeile: vorläufige Grenze = heutiger Stand, Modus voll, nur einfügen', async () => {
+  const k = schluesselPaar();
+  const db = fakeDbTabellen({
+    profile: [
+      { id: 'o', owner_id: null, is_active: null, ist_behandler: true },
+      { id: 'a', owner_id: 'o', is_active: true, ist_behandler: true },
+      { id: 'alt', owner_id: 'o', is_active: false, ist_behandler: true },
+      { id: 'empfang', owner_id: 'o', is_active: true, ist_behandler: false },
+    ],
+    standorte: [{ owner_id: 'o' }, { owner_id: 'o' }],
+  });
+  const d = boxDienst({ text: k.text, db });
+  await d.pruefen();
+  assert.equal(db.state.upserts.length, 1);
+  const z = db.state.upserts[0];
+  assert.equal(z.paket, PAKET_VORLAEUFIG);
+  assert.equal(z.max_behandler, 2, 'Inhaberin + aktive Behandlerin; Empfang und ausgeschiedene zählen nicht');
+  assert.equal(z.max_standorte, 2);
+  assert.equal(z.modus, 'voll', 'nie Lesesperre');
+  assert.equal(z.lizenz_nr, 0, 'jede echte Lizenz ist neuer');
+  assert.equal(db.state.optionen[0].ignoreDuplicates, true, 'vorhandene Zeile wird nie überschrieben');
+  assert.deepEqual(d.zustand().hinweis, { ...HINWEIS_OHNE_LIZENZ });
+});
+
+test('Vorhandene DB-Zeile (z. B. alte Lizenz, Datei gelöscht) bleibt unangetastet', async () => {
+  const k = schluesselPaar();
+  const db = fakeDbTabellen({ zeile: { lizenz_nr: 7 } });
+  await boxDienst({ text: k.text, db }).pruefen();
+  assert.equal(db.state.upserts.length, 0);
+});
+
+test('Vorläufige Grenze: nie im SaaS, nie ohne Schlüssel, nie bei Lesefehler', async () => {
+  const k = schluesselPaar();
+  const saas = fakeDbTabellen({ profile: [{ id: 'o', ist_behandler: true }] });
+  const dSaas = boxDienst({ text: k.text, db: saas, box: false });
+  await dSaas.pruefen();
+  assert.equal(saas.state.upserts.length, 0, 'SaaS: eine Zeile gälte für alle Praxen');
+  assert.equal(dSaas.zustand().hinweis, null, 'SaaS zeigt keinen Lizenzhinweis');
+
+  const ohne = fakeDbTabellen({ profile: [{ id: 'o', ist_behandler: true }] });
+  await boxDienst({ text: '', db: ohne }).pruefen();
+  assert.equal(ohne.state.upserts.length, 0, 'ohne eingebauten Schlüssel inaktiv');
+
+  for (const fehler of [{ lesen: true }, { profile: true }]) {
+    const db = fakeDbTabellen({ profile: [{ id: 'o', ist_behandler: true }], fehler });
+    await boxDienst({ text: k.text, db }).pruefen();
+    assert.equal(db.state.upserts.length, 0, 'bei Fehler nichts schreiben: ' + JSON.stringify(fehler));
+  }
+});
+
+test('Echte Lizenz ersetzt die vorläufige Zeile', async () => {
+  const k = schluesselPaar(); const dir = tmp();
+  const db = fakeDbTabellen({ profile: [{ id: 'o', ist_behandler: true }] });
+  const d = boxDienst({ text: k.text, db, dir });
+  await d.pruefen();
+  assert.equal(db.state.zeile.paket, PAKET_VORLAEUFIG);
+  const r = await d.annehmen(umschlag(k.privateKey, { max_behandler: 5 }));
+  assert.equal(r.ok, true);
+  assert.equal(db.state.zeile.paket, 'praxis');
+  assert.equal(db.state.zeile.max_behandler, 5);
+  assert.equal(d.zustand().hinweis, null);
+  await d.pruefen();
+  assert.equal(db.state.zeile.paket, 'praxis', 'stündlicher Lauf schreibt keine vorläufige Zeile mehr');
+});
+
+test('Nachtjob ohne Lizenz: sofort abrufen statt im Nachtfenster, Wiederholung frühestens nach 30 Minuten', async () => {
+  const timer = { setTimeout: () => ({ unref() {} }), setInterval: () => ({ unref() {} }) };
+  const st = { vorhanden: false }; let n = 0;
+  const dienst = { aktiv: true, aufBox: true, pruefen: async () => {}, zustand: () => st, erneuern: async () => { n++; if (n >= 2) { st.vorhanden = true; return { ok: true }; } return { ok: false, grund: 'netz' }; } };
+  const zeit = { t: Date.UTC(2026, 11, 12, 13, 0) };   // 14:00 Berlin, weit vor dem Slot des nächsten Tages
+  const job = starteLizenzJob({ dienst, env: {}, zufall: () => 0.99, timer, log: { log() {} }, jetzt: () => zeit.t });
+  await job.tick();
+  assert.equal(n, 1, 'Erststart: sofort');
+  zeit.t += 10 * 60_000; await job.tick();
+  assert.equal(n, 1, 'nicht öfter als alle 30 Minuten');
+  zeit.t += 25 * 60_000; await job.tick();
+  assert.equal(n, 2, 'zweiter Versuch gelingt');
+  zeit.t += 60 * 60_000; await job.tick();
+  assert.equal(n, 2, 'Lizenz da und heute erneuert → kein weiterer Abruf');
+});
+
+test('Vorläufige Grenze: Erststart ohne aktive Behandler:in friert nichts ein', async () => {
+  const k = schluesselPaar();
+  for (const profile of [[], [{ id: 'x', is_active: false, ist_behandler: true }]]) {
+    const db = fakeDbTabellen({ profile });
+    await boxDienst({ text: k.text, db }).pruefen();
+    assert.equal(db.state.upserts.length, 0, JSON.stringify(profile));
+  }
+});
+
+test('Nachtjob: Sofortabruf ohne Lizenz nur auf der Box', async () => {
+  const timer = { setTimeout: () => ({ unref() {} }), setInterval: () => ({ unref() {} }) };
+  let n = 0;
+  const dienst = { aktiv: true, aufBox: false, pruefen: async () => {}, zustand: () => ({ vorhanden: false }), erneuern: async () => { n++; return { ok: false }; } };
+  // 02:00 Berlin, Slot 04:57 → nur der Sofortabruf könnte jetzt auslösen
+  const job = starteLizenzJob({ dienst, env: {}, zufall: () => 0.99, timer, log: { log() {} }, jetzt: () => Date.UTC(2026, 11, 12, 1, 0) });
+  await job.tick();
+  assert.equal(n, 0);
 });
