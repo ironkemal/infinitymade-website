@@ -142,7 +142,7 @@ import { erstelleNotizenController, oeffneNotizenDokumentation } from './module/
 import { erstelleZahlungsjournalLader } from './module/zahlungsjournal-laden.js?v=20261118s1';
 import { wartelisteZeitfensterGueltig } from './module/warteliste-zeitfenster.js?v=20261014a';
 import { rendereWarteliste, wartelisteStatus, setzeWartelisteStatus, fuelleWartelisteZusatz, leseWartelisteZusatz, setzeWartelisteLeistung } from './module/warteliste-ansicht.js?v=20261209w4';
-import { oeffneWartelisteEinbuchen } from './module/warteliste-einbuchen.js?v=20261209w5';
+import { oeffneWartelisteEinbuchen } from './module/warteliste-einbuchen.js?v=20261209w7';
 import {
   BK_PANEL_OFFSET, setzeAktionsKopf, verdrahteAktionsPatientensuche, setzeTerminAuswahlLabel,
   setzePatientenKarte, waehleVerordnungFuerPanel, rendereVerordnungsNavigation, uebernimmVerordnung,
@@ -15355,7 +15355,7 @@ async function loadWarteliste() {
   const status = wartelisteStatus();
 
   const { data: entries, error } = await supabase.from('warteliste')
-    .select('id, lead_id, service_id, preferred_days, preferred_time_from, preferred_time_to, priority, status, created_at, notified_at, notes, business_id, behandler_id, dauer_min, gueltig_bis, prescription_id, businesses:business_id(business_name), leads:lead_id(id, title, first_name, last_name, phone, email), services:service_id(id, title, business_id)')
+    .select('id, lead_id, service_id, preferred_days, preferred_time_from, preferred_time_to, priority, status, created_at, notified_at, notes, business_id, behandler_id, dauer_min, gueltig_bis, prescription_id, businesses:business_id(business_name), leads:lead_id(id, title, first_name, last_name, phone, email), services:service_id(id, title, business_id, duration_minutes)')
     .eq('owner_id', getOwnerId()).eq('status', status).order('priority', { ascending: false }).order('created_at', { ascending: true });
   if (error) { showToast('Fehler beim Laden der Warteliste: ' + error.message, 'error'); return; }
   rendereWarteliste({

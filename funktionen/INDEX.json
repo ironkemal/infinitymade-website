@@ -355215,8 +355215,8 @@
    "lang": "js",
    "file": "module/warteliste-einbuchen.js",
    "start": 96,
-   "end": 354,
-   "lines": 259,
+   "end": 355,
+   "lines": 260,
    "spiegelHinweis": null,
    "tables": [
     "working_hours",
@@ -355321,8 +355321,8 @@
    "kind": "arrow",
    "lang": "js",
    "file": "module/warteliste-einbuchen.js",
-   "start": 144,
-   "end": 355,
+   "start": 145,
+   "end": 356,
    "lines": 212,
    "spiegelHinweis": null,
    "tables": [
@@ -355423,8 +355423,8 @@
    "kind": "arrow",
    "lang": "js",
    "file": "module/warteliste-einbuchen.js",
-   "start": 210,
-   "end": 241,
+   "start": 211,
+   "end": 242,
    "lines": 32,
    "spiegelHinweis": null,
    "tables": [
@@ -355501,8 +355501,8 @@
    "kind": "arrow",
    "lang": "js",
    "file": "module/warteliste-einbuchen.js",
-   "start": 243,
-   "end": 279,
+   "start": 244,
+   "end": 280,
    "lines": 37,
    "spiegelHinweis": null,
    "tables": [],
@@ -355577,8 +355577,8 @@
    "kind": "arrow",
    "lang": "js",
    "file": "module/warteliste-einbuchen.js",
-   "start": 294,
-   "end": 298,
+   "start": 295,
+   "end": 299,
    "lines": 5,
    "spiegelHinweis": null,
    "tables": [],
@@ -455413,8 +455413,8 @@
        "name": "oeffneWartelisteEinbuchen",
        "file": "module/warteliste-einbuchen.js",
        "start": 96,
-       "end": 354,
-       "lines": 259,
+       "end": 355,
+       "lines": 260,
        "writes": [
         "bookings:insert"
        ],
@@ -455465,8 +455465,8 @@
       {
        "name": "entferneBreite",
        "file": "module/warteliste-einbuchen.js",
-       "start": 144,
-       "end": 355,
+       "start": 145,
+       "end": 356,
        "lines": 212,
        "writes": [
         "bookings:insert"
@@ -463596,7 +463596,7 @@
     "module/anamnese.js:971",
     "module/panel-verlauf.js:69",
     "module/verordnung-pruefung.js:180",
-    "module/warteliste-einbuchen.js:294",
+    "module/warteliste-einbuchen.js:295",
     "sosyal/erzeuge.mjs:35",
     "tools/pruefstand-zitate.mjs:60"
    ],

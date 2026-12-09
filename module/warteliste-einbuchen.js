@@ -114,7 +114,8 @@ export async function oeffneWartelisteEinbuchen(opts) {
   const services = Array.isArray(getServices?.()) ? getServices() : [];
   const service = services.find(s => String(s.id) === String(eintrag.service_id));
   // Phase D: benötigte Dauer aus dem Wunsch vor der Leistungsdauer.
-  const dauerMin = Number(eintrag.dauer_min) || Number(service?.duration_minutes) || 30;
+  // Leistungsdauer aus dem Join zuerst: getServices() kennt Leistungen anderer Standorte nicht (sonst still 30 Min.).
+  const dauerMin = Number(eintrag.dauer_min) || Number(eintrag.services?.duration_minutes) || Number(service?.duration_minutes) || 30;
 
   const l = eintrag.leads || {};
   const patientName = `${l.first_name || ''} ${l.last_name || ''}`.trim() || l.title || 'Patient';

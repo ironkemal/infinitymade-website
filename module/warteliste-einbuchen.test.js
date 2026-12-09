@@ -50,6 +50,13 @@ describe('module/warteliste-einbuchen.js — Leistungsstandort ohne Kopfzeilen-T
     const src = readFileSync(new URL('./warteliste-einbuchen.js', import.meta.url), 'utf8');
     assert.match(src, /if \(!standortWunsch && eintrag\.service_id\) standortWunsch = await leseLeistungsStandort\(supabase, eintrag\.service_id\);/);
     const dash = readFileSync(new URL('../dashboard.js', import.meta.url), 'utf8');
-    assert.match(dash, /services:service_id\(id, title, business_id\)'\)\n\s+\.eq\('owner_id', getOwnerId\(\)\)\.eq\('status', status\)/);
+    assert.match(dash, /services:service_id\(id, title, business_id, duration_minutes\)'\)\n\s+\.eq\('owner_id', getOwnerId\(\)\)\.eq\('status', status\)/);
+  });
+});
+
+describe('module/warteliste-einbuchen.js — Dauer bei Leistung anderer Standorte (09.12.2026)', () => {
+  it('nimmt die Dauer aus dem Join vor getServices()', () => {
+    const src = readFileSync(new URL('./warteliste-einbuchen.js', import.meta.url), 'utf8');
+    assert.match(src, /Number\(eintrag\.dauer_min\) \|\| Number\(eintrag\.services\?\.duration_minutes\) \|\| Number\(service\?\.duration_minutes\) \|\| 30/);
   });
 });
