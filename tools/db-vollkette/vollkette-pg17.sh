@@ -57,6 +57,7 @@ run_t 0164_reaktivieren_und_standort_loeschschutz.test.sql
 run_t 0165_dokumentation_630f_schutz.test.sql
 run_t 0166_messreihen_befreiung_schutz.test.sql
 run_t 0170_nur_lesen_gekuendigt.test.sql
+run_t 0171_bookings_mandant_schreibgrenze.test.sql
 run_t physio-publikation-v1.test.sql
 run_t physio-publikation-v1.test.sql -v physio_keep_fixture=1 -v physio_concurrency=1
 set -e

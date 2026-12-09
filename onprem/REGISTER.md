@@ -7421,3 +7421,14 @@ Migration 0153 wurde am 07.12.2026 in SaaS angewandt (Ledger `20261207195613`). 
   Namen verlassen die Box nie. Zentrale prüft Box-Eingang nur auf Muster (KVNR, markiertes Geburtsdatum).
 - Keine Außenverbindung, kein Schema, keine Env-Var, kein Zeitplan. Kartei nicht lesbar → 503 fail-closed (Meldung
   nennt Mail-Weg, weil Support-App dann ausfällt). guvenlik S-87 (⚠ mit Auflagen, kein Veto).
+
+### O-277 — bookings: Altpolicy ohne Mandantenbezug entfernt (`0171`, Ops #414, 09.12.2026) **GEÇER, KAYITLA**
+
+| Alan | İçerik |
+|---|---|
+| **Ne** | `DROP POLICY "Kullanıcılar kendi aldıkları randevuları görebilir"` (FOR ALL, nur `auth.uid() = user_id`, ohne owner_id-Bezug: jedes Konto konnte Termine in fremde Praxis-Kalender schreiben). Vorher idempotente Nachbefüllung `owner_id` aus dem Mandanten des Trägers für Altzeilen ohne owner_id (SaaS 0 Zeilen). Rechtmäßiger Zugriff bleibt über `bookings_owner_read`. |
+| **Nerede** | `api-backend/db/migrations/0171_bookings_mandant_schreibgrenze.sql` · Test `api-backend/db/tests/0171_bookings_mandant_schreibgrenze.test.sql` (mit Gegenprobe) |
+| **Tip** | **D** (Schema: Policy; SaaS und Box gleich — Altpolicy steht auch in `0000_baseline.sql`). G1/G2/G3/G8 nicht berührt. |
+| **Kutuda ne olur** | Loch schließt sich mit dem nächsten Image. Reihenfolge: Boxen bekommen 0171 vor 0169/0170 (Lücke, `migrate.js` sortiert nach Namen); unkritisch, 0169/0170 fassen keine bookings-Policy an. Nachbefüllung löst bookings-Trigger aus; bricht einer bei einer Altzeile ab, rollt die Migration ganz zurück (kein Halbzustand). |
+| **Çözüm** | Nachweis 09.12.2026: `vollkette-pg17.sh` grün (0171-Test 2 PASS, `rls_policy` 197), `vollkette-box.sh` mit echtem `migrate.js` Lauf 1 ok / Lauf 2 idempotent, Test 2 PASS. Dump nach Rebase auf 0169/0170 per Live-Export erzeugt (Diff = nur diese Policy); Zähler `rls_policy` 197 → 196. Rückweg nur per neuer Migration mit enger Policy (`user_id = auth.uid() AND owner_id = auth_tenant_id()`), nicht die Altpolicy. |
+| **Durum** | ✅ SaaS angewandt 09.12.2026 (Ledger 20261209114548), Live-REST-Test mit zwei QA-Mandanten grün (fremd 403/42501, eigen 201, Verschieben 403); Box mit nächstem Update. (O-273 frei, O-276 reserviert für Worktree `nur-lesen`.) |
