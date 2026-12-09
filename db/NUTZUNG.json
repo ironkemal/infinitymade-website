@@ -4119,7 +4119,7 @@
     {
      "name": "ladePatientenkontext",
      "file": "module/fussbefund.js",
-     "start": 530,
+     "start": 533,
      "module": [
       "abrechnung",
       "anamnese",
@@ -5897,7 +5897,7 @@
     {
      "name": "wendePresetAn",
      "file": "module/fussbefund.js",
-     "start": 1574,
+     "start": 1633,
      "module": [
       "abrechnung",
       "anamnese",
@@ -15388,7 +15388,7 @@
     {
      "name": "mountFussbefund",
      "file": "module/fussbefund.js",
-     "start": 1503,
+     "start": 1562,
      "module": [
       "abrechnung",
       "anamnese",
@@ -17353,7 +17353,7 @@
   },
   {
    "name": "pat_fussbefund",
-   "spalten": 17,
+   "spalten": 20,
    "fkRaus": [
     "bookings",
     "leads",
@@ -17521,7 +17521,7 @@
     {
      "name": "ladePatientenkontext",
      "file": "module/fussbefund.js",
-     "start": 530,
+     "start": 533,
      "module": [
       "abrechnung",
       "anamnese",
@@ -17727,7 +17727,7 @@
     {
      "name": "verdrahteFussbefundKnopf",
      "file": "module/fussbefund.js",
-     "start": 1675,
+     "start": 1734,
      "module": [
       "abrechnung",
       "anamnese",
@@ -17775,9 +17775,60 @@
    ],
    "schreiber": [
     {
+     "name": "befundStornieren",
+     "file": "module/fussbefund.js",
+     "start": 1158,
+     "module": [
+      "abrechnung",
+      "anamnese",
+      "anfragen",
+      "b2b",
+      "b2c",
+      "bkActionArrivedBtn",
+      "bkActionFahrtEndBtn",
+      "bkActionFahrtStartBtn",
+      "bkActionHbCopyBtn",
+      "doctors",
+      "fahrtenbuch",
+      "fbFahrtenExportCsv",
+      "fbFahrtenExportProt",
+      "fbFahrtenExportVerz",
+      "fbFahrtenRefresh",
+      "fbReportRefresh",
+      "fbVehicleAddBtn",
+      "feSaveBtn",
+      "fsAddVehicleBtn",
+      "fsSaveBtn",
+      "fussstatus",
+      "hours",
+      "kunden",
+      "mahnwesen",
+      "notizen",
+      "overview",
+      "patientDetailModal",
+      "podologie-billing",
+      "rechnungen",
+      "rezeptModal",
+      "services",
+      "settings",
+      "statistik",
+      "team",
+      "vehEditSaveBtn",
+      "verordnungen",
+      "vorlagen",
+      "warteliste"
+     ],
+     "uiPfad": [
+      "ortak yardımcı — 38 modülden çağrılıyor"
+     ],
+     "ops": [
+      "update"
+     ]
+    },
+    {
      "name": "speichern",
      "file": "module/fussbefund.js",
-     "start": 793,
+     "start": 803,
      "module": [
       "abrechnung",
       "anamnese",
@@ -24628,7 +24679,7 @@
     {
      "name": "ladeLegende",
      "file": "module/fussbefund.js",
-     "start": 239,
+     "start": 242,
      "module": [
       "abrechnung",
       "anamnese",
@@ -26070,7 +26121,7 @@
     {
      "name": "renderLegendeSettings",
      "file": "module/fussbefund.js",
-     "start": 1759,
+     "start": 1819,
      "module": [],
      "uiPfad": [],
      "ops": [

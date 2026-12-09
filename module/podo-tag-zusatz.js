@@ -113,7 +113,7 @@ export async function ladeLetzterBefund(sb, ownerId, leadId) {
   try {
     const { data } = await sb.from('pat_fussbefund')
       .select('erstellt_am')
-      .eq('owner_id', ownerId).eq('lead_id', leadId).eq('ist_aktuell', true)
+      .eq('owner_id', ownerId).eq('lead_id', leadId).eq('ist_aktuell', true).is('storniert_am', null)
       .order('erstellt_am', { ascending: false }).limit(1).maybeSingle();
     return data?.erstellt_am || null;
   } catch { return null; }

@@ -263,7 +263,7 @@ export async function ladeSnapshot(supabase, tenantId, prescriptionId) {
       : supabase.from('prescription_sessions').select('done_at').eq('prescription_id', rx.id).eq('status', 'done'),
     istPodo && rx.patient_id
       ? supabase.from('pat_fussbefund').select('erstellt_am, wagner_grad, notiz, ist_aktuell')
-          .eq('lead_id', rx.patient_id).eq('owner_id', tenantId).eq('ist_aktuell', true)
+          .eq('lead_id', rx.patient_id).eq('owner_id', tenantId).eq('ist_aktuell', true).is('storniert_am', null)
       : Promise.resolve({ data: [] }),
     !istPodo && rx.patient_id
       ? supabase.from('physio_befunde')

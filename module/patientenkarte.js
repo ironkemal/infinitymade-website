@@ -173,7 +173,7 @@ export async function ladeVerlauf(sb, ownerId, leadId) {
     frag(sb.from('pat_fussbefund')
       .select('id, erstellt_am')
       .eq('owner_id', ownerId).eq('lead_id', leadId)
-      .eq('ist_aktuell', true)
+      .eq('ist_aktuell', true).is('storniert_am', null)   // 0168: Storno ist kein Ereignis
       .order('erstellt_am', { ascending: false }).limit(50)),
   ]);
 

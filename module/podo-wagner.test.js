@@ -35,7 +35,7 @@ test('wagnerRozetHtml: Text, Stufe, leer', () => {
 });
 
 function fakeSb({ vs, befund, wirft }) {
-  const kette = (daten) => { const k = { select: () => k, eq: () => k, not: () => k, order: () => k, limit: () => k,
+  const kette = (daten) => { const k = { select: () => k, eq: () => k, is: () => k, not: () => k, order: () => k, limit: () => k,
     maybeSingle: async () => ({ data: daten }), then: (f) => f({ data: daten }) }; return k; };
   return { from: (t) => { if (wirft) throw new Error('x'); return kette(t === 'prescriptions' ? vs : befund); } };
 }

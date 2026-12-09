@@ -110,16 +110,16 @@ import { behandlungsbeginnFrist, pruefeBehandlungsbeginn } from './heilmittel-fr
 import { zeigeFahrtBeenden, fahrtBeendenHinweisHtml } from './fahrt-beenden.js?v=20261202p5';
 // Reform S4 Paket 2 (Konsey 30.09.2026, 1a/1b): aufklappbarer Fußbefund + Folgetermin-Frage.
 import { FOLGE_FRAGE, fussbefundBoxHtml, ladeLetzterBefund, ladeTagesTermin, folgeAusgangstermin, frageFolgetermin,
-  hatAnamnese, anamneseFehltNotizHtml, frageAnamnese78040, ANAMNESE_78040_FRAGE, kassierAngebot } from './podo-tag-zusatz.js?v=20261115v703';
+  hatAnamnese, anamneseFehltNotizHtml, frageAnamnese78040, ANAMNESE_78040_FRAGE, kassierAngebot } from './podo-tag-zusatz.js?v=20261209f1';
 // V7.03p (Melih 15.11.2026): „Zuzahlung kassieren" in der Folgetermin-Frage — Stand wie die Geldzeile.
 import { ladeKassierstand, ladeZahlerLead } from './rezeptinfo-geld.js?v=20261207rechnungscent1';
-import { ladeAktuelle } from './anamnese-daten.js?v=20261001r';
+import { ladeAktuelle } from './anamnese-daten.js?v=20261209f1';
 import { rozetHtml } from './anamnese-rozet.js?v=20261001r';
 // Konsey S0 2a/2b (30.09.2026): Wagner-Rozet (salt-okunur) + Therapiezeit bei c) Komplexbehandlung.
-import { ladeWagnerRozet } from './podo-wagner.js?v=20261001z';
+import { ladeWagnerRozet } from './podo-wagner.js?v=20261209f1';
 import { therapiezeitFehler, therapiezeitFuerSpeichern, positionAusTherapiezeit, therapiezeitWert } from './podo-therapiezeit-regel.js?v=20261001z';
 import { konsistenzHinweis } from './anamnese-formulare.js?v=20261001r';
-import { mountFussbefund } from './fussbefund.js?v=20261208dok1';
+import { mountFussbefund } from './fussbefund.js?v=20261209f1';
 import { on } from './signal.js?v=20260813';
 import { oeffneFolgetermin } from './termin-folge.js?v=20261021w';
 

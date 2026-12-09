@@ -68,8 +68,11 @@
  *
  * Gelöscht wird nichts (DSGVO-Audit B-02, Migration 0165): Ein Fußbefund ist
  * Behandlungsdokumentation (§ 630f BGB, 10 Jahre). Die Datenbank sperrt DELETE
- * und jedes UPDATE außer dem Abwählen der Vorversion. Korrektur = neue Version;
- * ein Storno mit Grund folgt (Phase F).
+ * und jedes UPDATE außer dem Abwählen der Vorversion. Korrektur = neue Version.
+ * Storno mit Grund (Phase F, Migration 0168): die aktuelle Fassung wird einmalig
+ * als storniert markiert (Zeit/Person setzt die DB), bleibt durchgestrichen im
+ * Verlauf und zählt nirgends mehr als gültiger Befund. Danach kann derselbe
+ * Termin einen neuen Befund bekommen (neuer Eintrag).
  *
  * Datenlage
  * ─────────
@@ -91,9 +94,9 @@
  */
 
 import { resolveSector } from '../nav-registry.js?v=20261201nav2';
-import { ladeAktuelle } from './anamnese-daten.js?v=20261001r';
+import { ladeAktuelle } from './anamnese-daten.js?v=20261209f1';
 import { risikoKopie, risikoZeilen, befundRisikoHinweis } from './anamnese-formulare.js?v=20261001r';
-import { WAGNER_OPTIONEN, WAGNER_TEXT, wagnerWert } from './podo-wagner.js?v=20261001z';
+import { WAGNER_OPTIONEN, WAGNER_TEXT, wagnerWert } from './podo-wagner.js?v=20261209f1';
 import { emit } from './signal.js?v=20260813';
 import { alsBerlinDatum } from './berlin-datum.js';
 
@@ -545,7 +548,8 @@ async function ladePatientenkontext(leadId, lauf = patientenKontext) {
     ctx.supabase
       .from('pat_fussbefund')
       .select('id, erstellt_am, created_at, befund, markierungen, notiz, lead_id, booking_id, ' +
-              'uebernommen_von, eintrag_id, version, ist_aktuell, serie_id, serie_farbe, wagner_grad')
+              'uebernommen_von, eintrag_id, version, ist_aktuell, serie_id, serie_farbe, wagner_grad, ' +
+              'storniert_am, storno_grund')
       .eq('owner_id', lauf.ownerId)
       .eq('lead_id', leadId)
       .order('erstellt_am', { ascending: false })
@@ -562,9 +566,15 @@ async function ladePatientenkontext(leadId, lauf = patientenKontext) {
   return true;
 }
 
-/** Nur gültige Zeilen. Vorversionen sind Geschichte, keine Arbeitsgrundlage. */
+/** Nur gültige Zeilen. Vorversionen und Stornierte sind Geschichte, keine Arbeitsgrundlage. */
 function aktuelle() {
-  return befundeDesPatienten.filter(b => b.ist_aktuell !== false);
+  return befundeDesPatienten.filter(b => b.ist_aktuell !== false && !b.storniert_am);
+}
+
+/** Ist der Eintrag dieser Zeile storniert? (Storniert wird nur die Kopf-Fassung, 0168.) */
+export function eintragStorniert(row, zeilen = befundeDesPatienten) {
+  const key = row?.eintrag_id || row?.id;
+  return !!key && zeilen.some(b => (b.eintrag_id || b.id) === key && !!b.storniert_am);
 }
 
 function befundZuTermin(bookingId) {
@@ -864,7 +874,9 @@ async function speichern() {
       // Nachladen statt Erzwingen: sonst überholte die eine Version die andere.
       const msg = error.code === '23505'
         ? 'Dieser Befund wurde zwischenzeitlich an anderer Stelle gespeichert. Bitte den Termin neu wählen — der aktuelle Stand wird dann geladen.'
-        : 'Fehler beim Speichern: ' + error.message;
+        : /DOKUMENTATION_STORNIERT/.test(error.message || '')
+          ? 'Dieser Befund wurde storniert und kann nicht fortgeschrieben werden. Bitte den Termin neu wählen und einen neuen Befund anlegen.'
+          : 'Fehler beim Speichern: ' + error.message;
       ctx.showToast(msg, 'error');
       return;
     }
@@ -1000,20 +1012,24 @@ function eintragHtml(e) {
   const herkunft = e.kopf.uebernommen_von
     ? ' <span title="Aus dem vorherigen Befund übernommen" style="color:var(--text-muted);">↩</span>'
     : '';
+  const storniert = !!e.kopf.storniert_am;
 
   return `
     <div style="padding:5px 6px;border-radius:6px;${aktiv ? 'background:var(--bg-hover);' : ''}">
       <div style="display:flex;align-items:center;gap:6px;">
         <div class="fbp-btn-open" data-id="${escapeHtml(e.kopf.id)}" role="button" tabindex="0"
              title="Befund ansehen" style="flex:1;min-width:0;cursor:pointer;">
-          <div style="font-size:12.5px;color:var(--text-main);white-space:nowrap;">
+          <div style="font-size:12.5px;color:var(--text-main);white-space:nowrap;${storniert ? 'text-decoration:line-through;color:var(--text-muted);' : ''}">
             ${escapeHtml(formatDate(e.kopf.erstellt_am))}${herkunft}
           </div>
+          ${storniert ? `<div style="font-size:11px;color:var(--warning-text);">Storniert ${escapeHtml(formatDate(e.kopf.storniert_am))}: ${escapeHtml(e.kopf.storno_grund || '')}</div>` : ''}
           <div style="font-size:11.5px;color:var(--text-muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;"
                title="${escapeHtml(kurz)}">${escapeHtml(kurz)}</div>
         </div>
         <button type="button" class="btn-sm fbp-btn-open" data-id="${escapeHtml(e.kopf.id)}"
                 title="Befund ansehen" style="padding:3px 7px;">👁</button>
+        ${storniert ? '' : `<button type="button" class="btn-sm fbp-btn-storno" data-id="${escapeHtml(e.kopf.id)}"
+                title="Falsch erfassten Befund stornieren (bleibt dokumentiert)" style="padding:3px 7px;">Stornieren</button>`}
       </div>
       ${mehrere ? `
         <button type="button" class="fbp-btn-versionen" data-eintrag="${escapeHtml(e.eintragId)}"
@@ -1084,6 +1100,13 @@ function renderBefundListe() {
     });
   });
 
+  container.querySelectorAll('.fbp-btn-storno').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const row = befundeDesPatienten.find(r => r.id === btn.dataset.id);
+      if (row) befundStornieren(row);
+    });
+  });
+
   // Aufklappen ist reine Anzeige — der offene Befund ändert sich dadurch nicht.
   container.querySelectorAll('.fbp-btn-versionen').forEach(btn => {
     btn.addEventListener('click', () => {
@@ -1103,9 +1126,12 @@ function renderBefundListe() {
  * Stand, ohne dass dazwischen etwas verschwindet.
  */
 function oeffneBefund(row) {
-  currentId = row.id;
-  currentEintragId = row.eintrag_id || row.id;
-  uebernommenVon = row.uebernommen_von || null;
+  // Stornierter Eintrag: nur ansehen. Speichern legt einen NEUEN Befund an (0168: keine Fortschreibung).
+  const storniert = eintragStorniert(row);
+  currentId = storniert ? null : row.id;
+  currentEintragId = storniert ? null : (row.eintrag_id || row.id);
+  uebernommenVon = storniert ? null : (row.uebernommen_von || null);
+  if (storniert) ctx.showToast('Stornierter Befund — nur zur Ansicht. Speichern legt einen neuen Befund an.', 'info');
   setzeSerie(row);
   zeigeUebernahme(null);
 
@@ -1122,6 +1148,39 @@ function oeffneBefund(row) {
   }
 
   schreibeBefundFelder(row);
+  renderBefundListe();
+}
+
+/**
+ * Storno mit Grund (Phase F, 0168). Nur die gültige Kopf-Fassung; die DB setzt Zeitpunkt und Person,
+ * lehnt alles andere ab. Der Befund bleibt im Verlauf (durchgestrichen) — § 630f BGB.
+ */
+async function befundStornieren(row) {
+  const deps = ctx;
+  const lauf = geladenerKontext;
+  if (!kontextAktuell(lauf) || !deps.showInputModal) return;
+  const eingabe = await deps.showInputModal({
+    title: 'Fußbefund stornieren',
+    message: `Befund vom ${formatDate(row.erstellt_am)} stornieren. Er bleibt durchgestrichen im Verlauf sichtbar, zählt aber nicht mehr als gültiger Befund. Rückgängig machen lässt sich das nicht.`,
+    inputLabel: 'Grund der Stornierung',
+    inputPlaceholder: 'z. B. beim falschen Patienten erfasst, doppelt angelegt',
+    confirmText: 'Stornieren',
+    variant: 'danger',
+  });
+  if (eingabe === null || eingabe === undefined || eingabe === false) return;
+  const grund = String(eingabe).trim();
+  if (grund.length < 3) { deps.showToast('Ohne Grund lässt sich nicht stornieren — bitte kurz beschreiben, was nicht stimmte.', 'error'); return; }
+  const { error } = await deps.supabase.from('pat_fussbefund')
+    .update({ storno_grund: grund.slice(0, 500) })
+    .eq('id', row.id).eq('ist_aktuell', true).is('storniert_am', null)
+    .select('id').single();
+  if (!kontextAktuell(lauf)) return;
+  if (error) { deps.showToast('Stornieren fehlgeschlagen: ' + error.message, 'error'); return; }
+  deps.showToast('Befund storniert ✓ — bleibt im Verlauf sichtbar');
+  if (currentId === row.id) { currentId = null; currentEintragId = null; uebernommenVon = null; }
+  emit('fussbefund:changed', { leadId: row.lead_id, id: row.id });
+  if (!await ladePatientenkontext(row.lead_id, lauf)) return;
+  renderTerminAuswahl();
   renderBefundListe();
 }
 
@@ -1488,7 +1547,7 @@ function verdrahte(wurzel) {
  * Panel aufbauen. Wird von dashboard.js beim Öffnen des Moduls gerufen.
  *
  * @param {object} deps    supabase, ownerId(), userId(), bizScope(), showToast(),
- *                         showConfirmModal(), displayName(), displayNameWithBirth(),
+ *                         showConfirmModal(), showInputModal(), displayName(), displayNameWithBirth(),
  *                         leadBirthDate(), patientMatchesQuery(), sector(),
  *                         switchPanel(), closePanel()
  * @param {object} [preset] { leadId, bookingId } — Vorwahl aus dem Terminkalender.
@@ -1696,6 +1755,7 @@ export async function verdrahteFussbefundKnopf(deps, booking) {
     .select('id')
     .eq('booking_id', booking.id)
     .eq('ist_aktuell', true)
+    .is('storniert_am', null)   // 0168: stornierte Fassungen zählen nicht
     .maybeSingle();
 
   // Inzwischen ein anderer Termin geöffnet → diese Antwort ist veraltet.

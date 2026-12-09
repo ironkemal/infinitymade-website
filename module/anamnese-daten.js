@@ -103,7 +103,7 @@ export async function ladeAltrisiken(sb, leadId) {
   try {
     const { data } = await sb.from('pat_fussbefund')
       .select('befund,erstellt_am')
-      .eq('lead_id', leadId).eq('ist_aktuell', true)
+      .eq('lead_id', leadId).eq('ist_aktuell', true).is('storniert_am', null)   // 0168
       .order('erstellt_am', { ascending: false }).limit(10);
     const z = (data || []).find((r) => r?.befund?.risiken && typeof r.befund.risiken === 'object'
       && !r.befund.risiken.anamnese_id);

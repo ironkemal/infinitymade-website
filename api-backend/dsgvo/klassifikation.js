@@ -68,7 +68,7 @@ export const TABELLEN = [
     table: 'pat_fussbefund',
     kategorie: 'behandlung',
     export: { filter: 'owner_id' },
-    anmerkung: 'Podologischer Fussbefund, Versionierung; Client darf weder aendern noch loeschen (0165)',
+    anmerkung: 'Podologischer Fussbefund, Versionierung; Client darf weder aendern noch loeschen (0165), Korrektur per Storno mit Grund (0168)',
   },
   {
     table: 'therapieberichte',

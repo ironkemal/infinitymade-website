@@ -7,7 +7,7 @@ function sb(ergebnis, log = []) {
   const k = {
     select: (c) => { log.push(['select', c]); return k; },
     eq: (c, v) => { log.push(['eq', c, v]); return k; },
-    is: (c, v) => { log.push(['is', c, v]); return Promise.resolve(ergebnis); },
+    is: (c, v) => { log.push(['is', c, v]); return Object.assign(Promise.resolve(ergebnis), k); },   // Ende oder Zwischenfilter (0168)
     not: () => k,
     order: (c, o) => { log.push(['order', c, o?.ascending]); return k; },
     limit: (n) => { log.push(['limit', n]); return Object.assign(Promise.resolve(ergebnis), { maybeSingle: async () => ergebnis }); },

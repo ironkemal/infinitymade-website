@@ -37,7 +37,7 @@ import {
 } from './anamnese-formulare.js?v=20261001r';
 import {
   ladeAktuelle, ladeAlleAktuellen, ladeVersionen, speichereNeu, bestaetige, markiereGeprueft, ladeAltrisiken,
-} from './anamnese-daten.js?v=20261001r';
+} from './anamnese-daten.js?v=20261209f1';
 import { rozetHtml } from './anamnese-rozet.js?v=20261001r';
 import {
   datumsGrenzen, pruefeDatum, tagVon, vorlageFuerNeu, mitPraxisWerten, hatPraxisWerte, herkunftText, leisteHtml, standHtml, alleHtml, vergleichHtml,
@@ -55,7 +55,7 @@ import {
 export { ladeFuerTerminkarte } from './anamnese-beschwerden.js?v=20261130aqua2';
 import { attachPatientSearch } from '../patient-suche.js?v=20260906';
 import { verordnungStatusInfo } from './abrechnungsstatus.js?v=20261117f2';
-import { ladeWagnerRozet } from './podo-wagner.js?v=20261001z';
+import { ladeWagnerRozet } from './podo-wagner.js?v=20261209f1';
 
 let d = {};   // Abhängigkeiten aus dashboard.js
 let vorwahl = null;                 // Patient, den ein anderer Bildschirm vorwählt

@@ -3,14 +3,14 @@
 -- PURPOSE: Catalog definitions for enums, domains, composites, sequences, tables, constraints, and views.
 --
 -- ENVIRONMENT:        saas
--- LAST MIGRATION:     20261209054915 0167_warteliste_standort_behandler
--- EXPORTED AT:        2026-12-09T05:49:46.124Z
+-- LAST MIGRATION:     20261209060853 0168_fussbefund_storno
+-- EXPORTED AT:        2026-12-09T06:09:05.846Z
 -- ERZEUGT AM:         2026-12-09
 -- POSTGRESQL VERSION: 17.6
 --
 -- COUNTS SUMMARY (SCOPE: schema-zaehler.js):
 --   public_tables:       118
---   table_columns:       1700
+--   table_columns:       1703
 --   view_columns:        37
 --   matview_columns:     0
 --   rls_policies:        207
@@ -2717,7 +2717,10 @@ CREATE TABLE public.pat_fussbefund (
   ist_aktuell boolean DEFAULT true NOT NULL,
   serie_id uuid NOT NULL,
   serie_farbe text,
-  wagner_grad smallint
+  wagner_grad smallint,
+  storniert_am timestamp with time zone,
+  storniert_von uuid,
+  storno_grund text
 );
 --   FK booking_id -> bookings(id)
 --   FK lead_id -> leads(id)
@@ -2731,6 +2734,9 @@ COMMENT ON COLUMN public.pat_fussbefund.ist_aktuell IS 'Juengste Version des Ein
 COMMENT ON COLUMN public.pat_fussbefund.serie_id IS 'Farbgruppe ueber Termine hinweg. Wird bei der Uebernahme geerbt.';
 COMMENT ON COLUMN public.pat_fussbefund.serie_farbe IS 'Farbe der Serie als KOPIE in der Zeile — wie markierungen die Legende kopieren.';
 COMMENT ON COLUMN public.pat_fussbefund.wagner_grad IS 'Wagner-Grad 0-5 (diabetisches Fusssyndrom). NULL = nicht erhoben.';
+COMMENT ON COLUMN public.pat_fussbefund.storniert_am IS 'Phase F (0168): Zeitpunkt des Stornos (setzt der Trigger). Zeile bleibt als Dokumentation erhalten.';
+COMMENT ON COLUMN public.pat_fussbefund.storniert_von IS 'Phase F (0168): wer storniert hat (auth.uid(), setzt der Trigger).';
+COMMENT ON COLUMN public.pat_fussbefund.storno_grund IS 'Phase F (0168): Pflichtgrund des Stornos, 3–500 Zeichen.';
 
 ALTER TABLE ONLY public.pat_fussbefund
   ADD CONSTRAINT pat_fussbefund_booking_id_fkey FOREIGN KEY (booking_id) REFERENCES bookings(id) ON DELETE SET NULL;
@@ -2740,6 +2746,9 @@ ALTER TABLE ONLY public.pat_fussbefund
 
 ALTER TABLE ONLY public.pat_fussbefund
   ADD CONSTRAINT pat_fussbefund_pkey PRIMARY KEY (id);
+
+ALTER TABLE ONLY public.pat_fussbefund
+  ADD CONSTRAINT pat_fussbefund_storno_check CHECK (storniert_am IS NULL AND storniert_von IS NULL AND storno_grund IS NULL OR storniert_am IS NOT NULL AND storno_grund IS NOT NULL AND char_length(btrim(storno_grund)) >= 3 AND char_length(btrim(storno_grund)) <= 500);
 
 ALTER TABLE ONLY public.pat_fussbefund
   ADD CONSTRAINT pat_fussbefund_uebernommen_von_fkey FOREIGN KEY (uebernommen_von) REFERENCES pat_fussbefund(id) ON DELETE SET NULL;

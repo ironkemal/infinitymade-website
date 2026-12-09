@@ -3,14 +3,14 @@
 -- PURPOSE: Catalog definitions for RLS flags, policies, functions, procedures, triggers, indexes, and ACLs.
 --
 -- ENVIRONMENT:        saas
--- LAST MIGRATION:     20261209054915 0167_warteliste_standort_behandler
--- EXPORTED AT:        2026-12-09T05:49:46.124Z
+-- LAST MIGRATION:     20261209060853 0168_fussbefund_storno
+-- EXPORTED AT:        2026-12-09T06:09:05.846Z
 -- ERZEUGT AM:         2026-12-09
 -- POSTGRESQL VERSION: 17.6
 --
 -- COUNTS SUMMARY (SCOPE: schema-zaehler.js):
 --   public_tables:       118
---   table_columns:       1700
+--   table_columns:       1703
 --   view_columns:        37
 --   matview_columns:     0
 --   rls_policies:        207
@@ -5895,10 +5895,33 @@ BEGIN
     RAISE EXCEPTION 'DOKUMENTATION_UNLOESCHBAR' USING ERRCODE = '42501';
   END IF;
 
-  -- Einzige erlaubte Änderung: die Versionierung wählt die Vorversion ab.
+  -- 0168: Clients legen nie einen schon stornierten Befund an (auch kein fremdes storniert_von).
+  IF TG_OP = 'INSERT' THEN
+    NEW.storniert_am := NULL;
+    NEW.storniert_von := NULL;
+    NEW.storno_grund := NULL;
+    RETURN NEW;
+  END IF;
+
+  -- Versionierung wählt die Vorversion ab — nur, solange sie nicht storniert ist (0168).
   IF pg_trigger_depth() > 1
     AND OLD.ist_aktuell AND NOT NEW.ist_aktuell
     AND (to_jsonb(NEW) - 'ist_aktuell') = (to_jsonb(OLD) - 'ist_aktuell') THEN
+    IF OLD.storniert_am IS NOT NULL THEN
+      RAISE EXCEPTION 'DOKUMENTATION_STORNIERT' USING ERRCODE = '42501';
+    END IF;
+    RETURN NEW;
+  END IF;
+
+  -- 0168: Stornieren der aktuellen Fassung mit Grund. Zeitpunkt und Person setzt der Trigger.
+  IF pg_trigger_depth() = 1
+    AND OLD.ist_aktuell AND OLD.storniert_am IS NULL
+    AND NEW.storno_grund IS NOT NULL
+    AND (to_jsonb(NEW) - ARRAY['storniert_am', 'storniert_von', 'storno_grund'])
+      = (to_jsonb(OLD) - ARRAY['storniert_am', 'storniert_von', 'storno_grund']) THEN
+    NEW.storniert_am := pg_catalog.now();
+    NEW.storniert_von := auth.uid();
+    NEW.storno_grund := pg_catalog.btrim(NEW.storno_grund);
     RETURN NEW;
   END IF;
 
@@ -5907,6 +5930,7 @@ END;
 $function$
 ;
 ALTER FUNCTION public.pat_fussbefund_schutz() OWNER TO postgres;
+COMMENT ON FUNCTION public.pat_fussbefund_schutz() IS '0165 (§ 630f BGB) + 0168: Fußbefund unlöschbar und unveränderbar; erlaubt nur das Abwählen der Vorversion (Versionierung) und einmaliges Stornieren der aktuellen Fassung mit Grund.';
 
 CREATE OR REPLACE FUNCTION public.pat_fussbefund_versionieren()
  RETURNS trigger
@@ -9918,7 +9942,7 @@ CREATE TRIGGER trg_zz_messreihen_befund BEFORE INSERT OR UPDATE OF befund_id, ow
 
 CREATE TRIGGER mitarbeiter_anstellung_updated_at BEFORE UPDATE ON mitarbeiter_anstellung FOR EACH ROW EXECUTE FUNCTION touch_updated_at();
 
-CREATE TRIGGER pat_fussbefund_schutz_trg BEFORE DELETE OR UPDATE ON pat_fussbefund FOR EACH ROW EXECUTE FUNCTION pat_fussbefund_schutz();
+CREATE TRIGGER pat_fussbefund_schutz_trg BEFORE INSERT OR DELETE OR UPDATE ON pat_fussbefund FOR EACH ROW EXECUTE FUNCTION pat_fussbefund_schutz();
 
 CREATE TRIGGER pat_fussbefund_versionieren_trg BEFORE INSERT ON pat_fussbefund FOR EACH ROW EXECUTE FUNCTION pat_fussbefund_versionieren();
 
@@ -10691,7 +10715,7 @@ CREATE INDEX mitarbeiter_anstellung_owner_idx ON mitarbeiter_anstellung USING bt
 -- Index nummernkreise_pkey ON public.nummernkreise is enforced by constraint
 -- DDL: CREATE UNIQUE INDEX nummernkreise_pkey ON nummernkreise USING btree (owner_id, kreis, jahr);
 
-CREATE UNIQUE INDEX pat_fussbefund_booking_aktuell_uidx ON pat_fussbefund USING btree (booking_id) WHERE booking_id IS NOT NULL AND ist_aktuell;
+CREATE UNIQUE INDEX pat_fussbefund_booking_aktuell_uidx ON pat_fussbefund USING btree (booking_id) WHERE booking_id IS NOT NULL AND ist_aktuell AND storniert_am IS NULL;
 
 CREATE UNIQUE INDEX pat_fussbefund_eintrag_aktuell_uidx ON pat_fussbefund USING btree (eintrag_id) WHERE ist_aktuell;
 

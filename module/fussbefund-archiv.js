@@ -109,6 +109,7 @@ export async function renderFussbefundArchiv(deps, leadId, containerId = 'pdFuss
     .select('id, erstellt_am, befund, markierungen, notiz, booking_id, serie_farbe')
     .eq('lead_id', leadId)
     .eq('ist_aktuell', true)
+    .is('storniert_am', null)   // 0168: stornierte Befunde nur im Verlauf des Fußbefund-Moduls
     .order('erstellt_am', { ascending: false });
 
   if (error) {

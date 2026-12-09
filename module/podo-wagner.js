@@ -109,7 +109,7 @@ export async function ladeWagnerRozet(sb, ownerId, leadId, esc) {
     if (!relevant) return '';
     const { data: befund } = await sb.from('pat_fussbefund')
       .select('wagner_grad, erstellt_am')
-      .eq('owner_id', ownerId).eq('lead_id', leadId).eq('ist_aktuell', true)
+      .eq('owner_id', ownerId).eq('lead_id', leadId).eq('ist_aktuell', true).is('storniert_am', null)
       .not('wagner_grad', 'is', null)
       .order('erstellt_am', { ascending: false }).limit(1).maybeSingle();
     const vord = liste.find((v) => wagnerWert(v.wagner_grad) !== null) || null;
