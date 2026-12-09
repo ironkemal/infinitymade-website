@@ -97,6 +97,7 @@ import { istAmStandort, standorteFuerTag } from './lib/standort-plan.js';
 import { starteIpAbgleich } from './merkez-istemci/ip-abgleich.js';
 import { starteFristen } from './dsgvo/fristen.js';
 import { starteTerminerinnerung } from './lib/terminerinnerung-job.js'; import { anwesenheitStatus } from './lib/anwesenheit-status.js'; import { mitarbeiterDarfStandort } from './lib/standort-zuordnung.js';
+import { POW_FEHLERTEXT, powGeheimnis, powMax, pruefeLoesung, stelleAufgabe, verbraucheLoesung } from './lib/anfrage-pow.js';
 
 dotenv.config();
 
@@ -600,6 +601,7 @@ const OEFFENTLICHE_PATIENTEN_PFADE = new Set([
   '/api/booking/get-slots',
   '/api/booking/create',
   '/api/booking-request/create',
+  '/api/booking-request/challenge',
   '/api/booking-request/cancel-preview',
   '/api/booking-request/cancel',
   '/api/booking-request/accept-offer',
@@ -4203,9 +4205,28 @@ app.get('/api/booking-request/praxis', bookingRequestStatusLimiter, async (req, 
   }
 });
 
+// Rechenaufgabe vor der Terminanfrage (Ops #394, guvenlik S-06, Konsey 05.10.: ALTCHA-Art, eigener Server).
+// Geheimnis beim Start: ANFRAGE_POW_SECRET (>= 32 Zeichen, sonst Startabbruch) oder aus dem Service-Schlüssel
+// abgeleitet; Schwierigkeit ANFRAGE_POW_MAX (10 000–1 000 000, Standard 100 000).
+const POW_GEHEIMNIS = powGeheimnis(process.env);
+const POW_MAX = powMax(process.env.ANFRAGE_POW_MAX);
+
+// GET /api/booking-request/challenge — public. Neue Aufgabe je Aufruf, nichts gespeichert.
+app.get('/api/booking-request/challenge', bookingRequestStatusLimiter, (_req, res) => {
+  res.set('Cache-Control', 'no-store');
+  return res.json(stelleAufgabe({ geheimnis: POW_GEHEIMNIS, max: POW_MAX }));
+});
+
 // POST /api/booking-request/create — public (service_role handles auth)
+// Reihenfolge (guvenlik-Auflage 3): Rechenaufgabe prüfen → reine Feldprüfungen → Aufgabe verbrauchen → DB-Arbeit.
+// So kostet ein Tippfehler die Lösung nicht, und vor der Lösung erreicht keine Anfrage die Datenbank.
 app.post('/api/booking-request/create', bookingRequestLimiter, bookingRequestAdresseLimiter, async (req, res) => {
   if (checkHoneypot(req, res)) return;
+  const powPruefung = pruefeLoesung(req.body?.pow, { geheimnis: POW_GEHEIMNIS });
+  if (!powPruefung.ok) {
+    console.warn('[booking-request/create] Rechenaufgabe:', powPruefung.code);
+    return res.status(400).json({ error: POW_FEHLERTEXT[powPruefung.code], code: powPruefung.code });
+  }
   try {
     const {
       owner_id, patient_id, patient,
@@ -4237,10 +4258,6 @@ app.post('/api/booking-request/create', bookingRequestLimiter, bookingRequestAdr
       return res.status(400).json({ error: 'Ungültiger Zahlungstyp' });
     }
 
-    const ownerRes = await validateOwnerProfile(supabase, owner_id);
-    if (!ownerRes.ok) return res.status(ownerRes.status).json({ error: ownerRes.error });
-    const ownerProfile = ownerRes.profile;
-
     // Fuer JEDE anonyme Anfrage, nicht nur fuer das Widget: `source` setzt der Client selbst
     // und ein Skript laesst es weg (guvenlik S-54/S-55 Abnahme 11.10.2026).
     const feldFehler = pruefeOeffentlichePatientAngaben(patient);
@@ -4249,6 +4266,14 @@ app.post('/api/booking-request/create', bookingRequestLimiter, bookingRequestAdr
       const regelFehler = pruefeWidgetAnfrage(req.body);
       if (regelFehler) return res.status(400).json({ error: regelFehler });
     }
+
+    // Erst jetzt zählt die Lösung als verbraucht (einmalig, clusterweit).
+    const verbrauch = await verbraucheLoesung(supabase, powPruefung);
+    if (!verbrauch.ok) return res.status(409).json({ error: POW_FEHLERTEXT[verbrauch.code], code: verbrauch.code });
+
+    const ownerRes = await validateOwnerProfile(supabase, owner_id);
+    if (!ownerRes.ok) return res.status(ownerRes.status).json({ error: ownerRes.error });
+    const ownerProfile = ownerRes.profile;
     // Widget: die Notiz baut der Server aus festen Optionen, ein vom Client geschickter Text
     // wird ignoriert. Kein Wunschdatum — die Praxis legt es beim Bestaetigen fest.
     const notizText = ausWidget ? baueWidgetNotiz(req.body.widget) : (notizen ? String(notizen).substring(0, 500) : null);

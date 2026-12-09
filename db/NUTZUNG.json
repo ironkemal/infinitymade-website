@@ -5,7 +5,7 @@
   "funktionskarte": "funktionen/INDEX.json (erzeugt 2026-12-09)",
   "register": "db/REGISTER.md"
  },
- "anzahl": 118,
+ "anzahl": 119,
  "tabellen": [
   {
    "name": "abrechnung",
@@ -2395,6 +2395,42 @@
    "codeStumm": true
   },
   {
+   "name": "anfrage_pow_verbrauch",
+   "spalten": 2,
+   "fkRaus": [],
+   "dsgvoAuskunft": false,
+   "dsgvoLoeschung": false,
+   "dsgvoAnonymisiert": false,
+   "erwaehnt": [
+    "api-backend/dsgvo/klassifikation.js"
+   ],
+   "register": true,
+   "status": "aktiv",
+   "warum": "Die öffentliche Terminanfrage (Buchungsseite, Widget) verlangt eine gelöste Rechenaufgabe gegen Anfrage-Fluten (Ops #394, S-06). Jede Lösung zählt nur einmal — das muss über alle Node-Prozesse gelten, die Box hat kein Redis.",
+   "seit": "09.12.2026 · `0173_anfrage_pow_verbrauch.sql`",
+   "ungeklaert": false,
+   "leser": [],
+   "schreiber": [
+    {
+     "name": "verbraucheLoesung",
+     "file": "api-backend/lib/anfrage-pow.js",
+     "start": 113,
+     "module": [],
+     "uiPfad": [],
+     "ops": [
+      "delete",
+      "insert"
+     ]
+    }
+   ],
+   "dateien": [
+    "api-backend/lib/anfrage-pow.js"
+   ],
+   "module": [],
+   "sqlTreffer": 22,
+   "codeStumm": false
+  },
+  {
    "name": "applications",
    "spalten": 6,
    "fkRaus": [
@@ -2459,7 +2495,7 @@
     {
      "name": "schliesse",
      "file": "api-backend/server.js",
-     "start": 3939,
+     "start": 3941,
      "module": [
       "abrechnung",
       "anamnese",
@@ -3493,7 +3529,7 @@
     {
      "name": "unbekannt",
      "file": "api-backend/server.js",
-     "start": 4149,
+     "start": 4151,
      "module": [
       "abrechnung",
       "anamnese",
@@ -4023,7 +4059,7 @@
     {
      "name": "getAvailableSlots",
      "file": "api-backend/server.js",
-     "start": 849,
+     "start": 851,
      "module": [],
      "uiPfad": []
     },
@@ -4126,7 +4162,7 @@
     {
      "name": "horizonDays",
      "file": "api-backend/server.js",
-     "start": 1814,
+     "start": 1816,
      "module": [],
      "uiPfad": []
     },
@@ -6062,7 +6098,7 @@
     {
      "name": "unbekannt",
      "file": "api-backend/server.js",
-     "start": 4149,
+     "start": 4151,
      "module": [
       "abrechnung",
       "anamnese",
@@ -7466,7 +7502,7 @@
     {
      "name": "horizonDays",
      "file": "api-backend/server.js",
-     "start": 1814,
+     "start": 1816,
      "module": [],
      "uiPfad": []
     },
@@ -7794,7 +7830,7 @@
     {
      "name": "getAvailableSlots",
      "file": "api-backend/server.js",
-     "start": 849,
+     "start": 851,
      "module": [],
      "uiPfad": []
     },
@@ -8111,7 +8147,7 @@
     {
      "name": "standort",
      "file": "api-backend/server.js",
-     "start": 1106,
+     "start": 1108,
      "module": [],
      "uiPfad": []
     },
@@ -8525,7 +8561,7 @@
     {
      "name": "getAvailableSlots",
      "file": "api-backend/server.js",
-     "start": 849,
+     "start": 851,
      "module": [],
      "uiPfad": []
     },
@@ -8912,7 +8948,7 @@
     {
      "name": "horizonDays",
      "file": "api-backend/server.js",
-     "start": 1814,
+     "start": 1816,
      "module": [],
      "uiPfad": []
     },
@@ -10689,7 +10725,7 @@
     {
      "name": "getAvailableSlots",
      "file": "api-backend/server.js",
-     "start": 849,
+     "start": 851,
      "module": [],
      "uiPfad": []
     },
@@ -16154,7 +16190,7 @@
     {
      "name": "pruefeLeadId",
      "file": "api-backend/server.js",
-     "start": 1430,
+     "start": 1432,
      "module": [],
      "uiPfad": []
     },
@@ -19124,7 +19160,7 @@
     {
      "name": "patientenLookupHandler",
      "file": "api-backend/server.js",
-     "start": 3989,
+     "start": 3991,
      "module": [],
      "uiPfad": []
     },
@@ -21107,7 +21143,7 @@
     {
      "name": "kutuInEinrichtung",
      "file": "api-backend/server.js",
-     "start": 621,
+     "start": 623,
      "module": [],
      "uiPfad": []
     },
@@ -24907,14 +24943,14 @@
     {
      "name": "gehoertZurPraxis",
      "file": "api-backend/server.js",
-     "start": 4115,
+     "start": 4117,
      "module": [],
      "uiPfad": []
     },
     {
      "name": "getAvailableSlots",
      "file": "api-backend/server.js",
-     "start": 849,
+     "start": 851,
      "module": [],
      "uiPfad": []
     },
@@ -25668,7 +25704,7 @@
     {
      "name": "nichtGefunden",
      "file": "api-backend/server.js",
-     "start": 3654,
+     "start": 3656,
      "module": [],
      "uiPfad": []
     },
@@ -27456,7 +27492,7 @@
     {
      "name": "anfrageKorrekturenPruefen",
      "file": "api-backend/server.js",
-     "start": 4555,
+     "start": 4580,
      "module": [],
      "uiPfad": []
     },
@@ -27532,7 +27568,7 @@
     {
      "name": "leistungen",
      "file": "api-backend/server.js",
-     "start": 4037,
+     "start": 4039,
      "module": [],
      "uiPfad": []
     },
@@ -29366,7 +29402,7 @@
     {
      "name": "horizonDays",
      "file": "api-backend/server.js",
-     "start": 1814,
+     "start": 1816,
      "module": [],
      "uiPfad": []
     },
@@ -30977,7 +31013,7 @@
     {
      "name": "horizonDays",
      "file": "api-backend/server.js",
-     "start": 1814,
+     "start": 1816,
      "module": [],
      "uiPfad": []
     },

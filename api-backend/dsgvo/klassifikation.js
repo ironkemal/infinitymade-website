@@ -662,6 +662,7 @@ export const TABELLEN = [
 export const AUSNAHMEN = [
   'accommodations',
   'admin_users',
+  'anfrage_pow_verbrauch',
   'applications',
   'demo_bookings',
   'diagnosegruppen',

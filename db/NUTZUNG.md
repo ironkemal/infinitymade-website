@@ -3,11 +3,11 @@
 > ÜRETİLEN DOSYA — elle düzenleme. `node tools/tabellenkarte.mjs`
 > NİYE açıldıkları: `db/REGISTER.md` · YAPILARI: `db/SCHEMA.sql`
 
-**Erzeugt:** 2026-12-09 · 118 Tabellen · Quelle: db/SCHEMA.sql (Stand 2026-12-09), funktionen/INDEX.json (erzeugt 2026-12-09)
+**Erzeugt:** 2026-12-09 · 119 Tabellen · Quelle: db/SCHEMA.sql (Stand 2026-12-09), funktionen/INDEX.json (erzeugt 2026-12-09)
 
 ## Kayıt durumu
 
-- Register kaydı olan: **118/118**
+- Register kaydı olan: **119/119**
 
 ## Kodda hiç çağrılmayan tablolar
 
@@ -206,6 +206,15 @@ Warum: Erstaufnahme und Vorgeschichte. Eigene Tabelle, weil sie nicht bei jedem 
 16 Spalten · Status: aktiv
 Warum: Physio-Beschwerden (z. B. Knie links, Schulter rechts) einzeln mit eigenen Daten speichern. Eigene Tabelle, weil der verworfene Weg (Liste in `anamnese.felder`) bei jeder Beschwerde die ganze Anamnese kopierte; in der Simulation verschwand so bei gleichzeitigem Speichern eine neue Allergie aus dem gültigen Stand. `anamnese` wird für eine Beschwerde nicht geschrieben.
 
+### `anfrage_pow_verbrauch`
+
+2 Spalten · Status: aktiv
+Warum: Die öffentliche Terminanfrage (Buchungsseite, Widget) verlangt eine gelöste Rechenaufgabe gegen Anfrage-Fluten (Ops #394, S-06). Jede Lösung zählt nur einmal — das muss über alle Node-Prozesse gelten, die Box hat kein Redis.
+
+**Schreibt (1):** `verbraucheLoesung()` [delete/insert] — api-backend/lib/anfrage-pow.js:113
+
+**Dateien:** `api-backend/lib/anfrage-pow.js`
+
 ### `applications`
 
 6 Spalten · Status: fremd
@@ -216,7 +225,7 @@ Warum: Fremdprojekt (Bewerbungen). Nie Teil von Praxura.
 12 Spalten · Status: aktiv
 Warum: Kommen/Gehen der Mitarbeiter (Arbeitszeiterfassung), getrennt von der Sollarbeitszeit in `working_hours`.
 
-**Schreibt (1):** `schliesse()` [update] — api-backend/server.js:3939
+**Schreibt (1):** `schliesse()` [update] — api-backend/server.js:3941
 
 **Liest (2):** `fetchHistory()`, `nochNieEingestempelt()`
 

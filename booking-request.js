@@ -14,6 +14,7 @@ import { API_BASE, IST_KUTU } from './supabase-config.js';
 import { getPublicClient } from './module/public-supabase.js?v=20261009k15';
 import { ladeKennung } from './module/public-owner.js?v=20261102w7';
 import { apiFehlertext, fehlertextAus } from './module/api-sitzung.js?v=20261118s1';
+import { powVorrat, sendeMitPow } from './module/anfrage-pow.js?v=20261209pw1';
 import { praxisRechtstexteAnbringen, NICHT_EINGERICHTET } from './module/termin-rechtstexte.js?v=20261123sp1';
 import { anliegenFuerBereich, zahlungsartenFuer, hausbesuchFrageNoetig, anliegenNotiz, findAnliegen, WUNDE_HINWEIS, heilmittelFrage, behandlungsartFuer, patientenLeistungen } from './module/anfrage-anliegen.js?v=20261130an1';
 import { behandlungsartOptionsHtml, normalisiereFachbereich } from './module/anfrage-behandlungsart.js?v=20261130an1';
@@ -191,10 +192,14 @@ async function apiFetch(path, options = {}) {
       : (body
         ? fehlertextAus(res.status, body, 'Die Anfrage ist fehlgeschlagen. Bitte versuchen Sie es erneut.')
         : await apiFehlertext(res, 'Die Anfrage ist fehlgeschlagen. Bitte versuchen Sie es erneut.'));
-    throw new Error(meldung);
+    // status/code für die Rechenaufgabe (#394): bei POW_* einmal still neu lösen, 404 = alter Server.
+    throw Object.assign(new Error(meldung), { status: res.status, code: typeof body?.code === 'string' ? body.code : undefined });
   }
   return res.json();
 }
+
+// Rechenaufgabe gegen Anfrage-Fluten (Ops #394, guvenlik S-06): beim Öffnen vorrechnen, beim Senden verbrauchen.
+const anfragePow = powVorrat({ holeAufgabe: () => apiFetch('/booking-request/challenge') });
 
 function todayStr() {
   const d = new Date();
@@ -1438,7 +1443,9 @@ async function handleSubmit() {
   };
 
   try {
-    const result = await apiFetch('/booking-request/create', { method: 'POST', body: JSON.stringify(payload) });
+    const result = await sendeMitPow(anfragePow, (pow) => apiFetch('/booking-request/create', {
+      method: 'POST', body: JSON.stringify(pow ? { ...payload, pow } : payload),
+    }));
     showSuccessScreen(!result?.id);
   } catch (err) {
     submitError.textContent = `Fehler beim Senden: ${err.message}. Bitte erneut versuchen.`;
@@ -1794,6 +1801,7 @@ async function init() {
   }
 
   state.owner_id = ownerId;
+  anfragePow.starte();
 
   // Show wizard
   show('progressBar');

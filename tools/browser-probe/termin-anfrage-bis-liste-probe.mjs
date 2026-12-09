@@ -7,6 +7,7 @@ import * as guards from '../../api-backend/booking/public-guards.js';
 import * as widgetGuards from '../../api-backend/booking/widget-guards.js';
 import { patientenNameMuster } from '../../api-backend/booking/patienten-namensabgleich.js';
 import { requestToken } from '../../api-backend/booking/status.js';
+import { POW_FEHLERTEXT, pruefeLoesung, stelleAufgabe } from '../../api-backend/lib/anfrage-pow.js';
 import { API_ANTWORTEN, starteBrowser, starteServer } from '../redesign-harness.mjs';
 
 const praxisId = '10000000-0000-4000-8000-000000000001';
@@ -95,17 +96,22 @@ class Abfrage {
 // registrieren, ohne den vollständigen Express-Server oder seine Integrationen zu starten.
 const quelle = await readFile(new URL('../../api-backend/server.js', import.meta.url), 'utf8');
 const handler = new Map();
+// Rechenaufgabe (#394): echte Aufgabe + echte Prüfung, nur der DB-Verbrauch ist gezählt statt gespeichert.
+const POW_G = 'lokales-synthetisches-pow-geheimnis-0123456789';
+let powVerbraucht = 0;
 const ignorierteMiddleware = () => {};
 const vmKontext = vm.createContext({
   ...guards, ...widgetGuards, patientenNameMuster, requestToken, ANFRAGEN_TAGESDECKEL: 100,
+  POW_GEHEIMNIS: POW_G, POW_FEHLERTEXT, pruefeLoesung,
+  verbraucheLoesung: async () => { powVerbraucht++; return { ok: true }; },
   supabase: { from: tabelle => new Abfrage(tabelle) },
-  bookingRequestLimiter: ignorierteMiddleware, bookingRequestApprovalLimiter: ignorierteMiddleware,
+  bookingRequestLimiter: ignorierteMiddleware, bookingRequestAdresseLimiter: ignorierteMiddleware, bookingRequestApprovalLimiter: ignorierteMiddleware,
   requireAuthAI: ignorierteMiddleware,
   app: {
     post: (pfad, ...kette) => handler.set(`POST ${pfad}`, kette.at(-1)),
     get: (pfad, ...kette) => handler.set(`GET ${pfad}`, kette.at(-1)),
   },
-  console: { error: (...teile) => backendFehler.push(teile.join(' ')) },
+  console: { error: (...teile) => backendFehler.push(teile.join(' ')), warn: (...teile) => backendFehler.push(teile.join(' ')) },
   process: { env: { SUPABASE_SERVICE_ROLE_KEY: 'lokaler-synthetischer-hmac-platzhalter' } },
 });
 const herausnehmen = (anfang, ende) => {
@@ -176,6 +182,9 @@ async function seite(browser, basis, dashboard) {
       if (!dashboard && schluessel === 'GET /api/team/public') {
         assert.deepEqual(query, { owner_id: praxisId });
         return route.fulfill({ json: { team: [{ id: therapeutId, full_name: 'Synthetische Behandlerin' }] } });
+      }
+      if (!dashboard && schluessel === 'GET /api/booking-request/challenge') {
+        return route.fulfill({ json: stelleAufgabe({ geheimnis: POW_G, max: 10_000 }) });
       }
       if (!dashboard && schluessel === 'POST /api/booking/get-slots') {
         assert.deepEqual(request.postDataJSON(), { userId: therapeutId, date: termin.datum, duration: leistung.duration_minutes });
@@ -303,6 +312,7 @@ try {
   assert.equal(daten.patients.length, 1);
   assert.equal(daten.booking_requests.length, 1);
   assert.deepEqual(anfragen.filter(a => a.methode === 'POST').map(a => a.status), [200, 500]);
+  assert.equal(powVerbraucht, 2, 'jede gesendete Anfrage trug eine eigene gültige Rechenaufgabe');
   const listenaufrufe = anfragen.filter(a => a.methode === 'GET');
   assert.ok(listenaufrufe.length >= 3);
   assert.ok(listenaufrufe.every(a => a.status === 200 && a.query.owner_id === praxisId && a.query.status === 'pending'));

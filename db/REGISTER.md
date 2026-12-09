@@ -210,6 +210,14 @@ Trigger-DDL und Funktionskörper vollständig, Zahlen im Dateikopf). `sqlTreffer
 
 ## 2. Termin, Kalender, Buchung
 
+### `anfrage_pow_verbrauch`
+- **Warum:** Die öffentliche Terminanfrage (Buchungsseite, Widget) verlangt eine gelöste Rechenaufgabe gegen Anfrage-Fluten (Ops #394, S-06). Jede Lösung zählt nur einmal — das muss über alle Node-Prozesse gelten, die Box hat kein Redis.
+- **Seit:** 09.12.2026 · `0173_anfrage_pow_verbrauch.sql`
+- **Status:** aktiv
+- **Wer:** nur `api-backend/server.js` → `POST /api/booking-request/create` (Service-Rolle): fügt die Aufgabe ein (Konflikt → 409) und löscht dabei abgelaufene Zeilen.
+- **Achtung:** **Keine RLS-Policy — mit Absicht**, keine Rechte für `anon`/`authenticated`. Inhalt nur SHA-256 der Aufgabe + Ablauf (≤ 15 min).
+- **DSGVO:** kein Personenbezug (keine IP, keine Praxis, kein Name); `klassifikation.js` → `AUSNAHMEN`.
+
 ### `booking_leistungen`
 - **Warum:** Ein Termin trägt in der Podologie fast immer mehr als eine Leistung — „Podologische Behandlung + Eingangsbefundung" ist der Normalfall, nicht die Ausnahme (Beta-1, 31.08.2026: „wenn man es nicht vollstopfen will, kann man auch einfach nur [ein] Pluszeichen drücken … und die Anzahl"). `bookings.service_id` konnte genau eine halten; der Kalenderblock war deshalb systematisch zu kurz und die zweite Leistung fiel aus der Abrechnung.
 - **Seit:** 03.09.2026 · `20260903170448_booking_leistungen` · Ops-Karte 235

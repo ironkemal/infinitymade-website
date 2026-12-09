@@ -11,6 +11,8 @@ import { pruefeWidgetAnfrage, pruefeOeffentlichePatientAngaben, baueWidgetNotiz 
 import { patientenNameMuster } from './patienten-namensabgleich.js';
 import { raumBuchungsFehler, raumNameFuerBuchung } from '../lib/raum-automatik.js';
 import { normalisiereTelefon } from '../lib/telefon.js';
+import { POW_FEHLERTEXT, pruefeLoesung as realPruefeLoesung, stelleAufgabe } from '../lib/anfrage-pow.js';
+import { createHash } from 'node:crypto';
 import { sendePraxisHinweis as realSendePraxisHinweis, sendePatientTerminBestaetigung as realSendePatientTerminBestaetigung, sendeEingangsbestaetigung as realSendeEingangsbestaetigung } from '../lib/system-mails.js';
 
 const serverSrc = fs.readFileSync(new URL('../server.js', import.meta.url), 'utf8');
@@ -19,6 +21,12 @@ const bookingCode = extract("app.post('/api/booking/create'", '// 5. Verify Comp
 const requestCode = extract("app.post('/api/booking-request/create'", '// GET /api/booking-request/list');
 
 let bookingHandler, requestHandler, currentDb, lastAuditOwner;
+// Rechenaufgabe (#394): Standard „gelöst“, einzelne Tests schalten auf die echte Prüfung bzw. „verbraucht“.
+const POW_G = 'synthetisches-geheimnis-fuer-tests-0123456789';
+const POW_OK = () => ({ ok: true, challenge: 'c'.repeat(64), laeuftAb: '2099-01-01T00:00:00.000Z' });
+let powPruefen = POW_OK;
+let powVerbrauchen = async () => ({ ok: true });
+let powVerbrauchZaehler = 0;
 let lastMail = null;
 let slotsCounter = 0, mailCounter = 0, calendarCounter = 0, approvedCounter = 0, logAccessCounter = 0;
 
@@ -79,6 +87,9 @@ const mockSupabase = {
 const ctx = vm.createContext({
   ...guards, slotParameter,
   raumBuchungsFehler, raumNameFuerBuchung, normalisiereTelefon,
+  POW_GEHEIMNIS: POW_G, POW_FEHLERTEXT,
+  pruefeLoesung: (pow, opt) => powPruefen(pow, opt),
+  verbraucheLoesung: async (...a) => { powVerbrauchZaehler++; return powVerbrauchen(...a); },
   requestToken, escHtml, mailBetreff, pruefeWidgetAnfrage, pruefeOeffentlichePatientAngaben, baueWidgetNotiz, patientenNameMuster, ANFRAGEN_TAGESDECKEL: 100,
   app: {
     post(path, ...m) {
@@ -154,6 +165,7 @@ const F = {
 };
 
 function resetDb(overrides = {}) {
+  powPruefen = POW_OK; powVerbrauchen = async () => ({ ok: true }); powVerbrauchZaehler = 0;
   lastMail = null; lastAuditOwner = undefined; slotsCounter = 0; mailCounter = 0; calendarCounter = 0; approvedCounter = 0; logAccessCounter = 0;
   currentDb = {
     tables: {
@@ -564,6 +576,60 @@ describe('Public Booking Handlers Guard & Honeypot Suite', () => {
     await requestHandler({ body: { owner_id: 'O', patient_id: 'P', payment_type: 'selbstzahler', dsgvo_consent: true } }, resReq);
     assert.equal(resReq.statusCode, 500);
     assert.equal(resReq.body?.error, 'Interner Serverfehler');
+    assert.equal(currentDb.writes.length, 0);
+  });
+});
+
+describe('Rechenaufgabe vor der Terminanfrage (#394, S-06)', () => {
+  beforeEach(() => resetDb());
+  const gueltigerKoerper = { owner_id: 'O', patient_id: 'P', payment_type: 'selbstzahler' };
+  const loese = (/** @type {any} */ a) => {
+    for (let n = 0; n <= a.maxnumber; n++) if (createHash('sha256').update(a.salt + n).digest('hex') === a.challenge) return n;
+    throw new Error('keine Lösung');
+  };
+
+  it('ohne Lösung: 400 POW_ERFORDERLICH, keine DB, nichts verbraucht', async () => {
+    powPruefen = realPruefeLoesung;
+    const res = mockRes();
+    await requestHandler({ body: { ...gueltigerKoerper } }, res);
+    assert.equal(res.statusCode, 400);
+    assert.equal(res.body?.code, 'POW_ERFORDERLICH');
+    assert.equal(currentDb.reads, 0);
+    assert.equal(currentDb.writes.length, 0);
+    assert.equal(powVerbrauchZaehler, 0);
+  });
+
+  it('gefälschte Lösung: 400 POW_UNGUELTIG; echte Lösung: wird einmal verbraucht und läuft weiter', async () => {
+    powPruefen = realPruefeLoesung;
+    const a = stelleAufgabe({ geheimnis: POW_G, max: 10_000 });
+    const n = loese(a);
+    const falsch = mockRes();
+    await requestHandler({ body: { ...gueltigerKoerper, pow: { ...a, number: n + 1 } } }, falsch);
+    assert.equal(falsch.statusCode, 400);
+    assert.equal(falsch.body?.code, 'POW_UNGUELTIG');
+    assert.equal(powVerbrauchZaehler, 0);
+    const echt = mockRes();
+    await requestHandler({ body: { ...gueltigerKoerper, pow: Buffer.from(JSON.stringify({ ...a, number: n })).toString('base64') } }, echt);
+    assert.notEqual(echt.body?.code, 'POW_UNGUELTIG');
+    assert.equal(powVerbrauchZaehler, 1);
+    assert.ok(currentDb.reads > 0, 'nach der Lösung arbeitet die Route mit der DB weiter');
+  });
+
+  it('Feldfehler kostet die Lösung nicht (Prüfung vor dem Verbrauch)', async () => {
+    const res = mockRes();
+    await requestHandler({ body: { owner_id: 'O', payment_type: 'selbstzahler', patient: { vorname: 'Erika', nachname: 'Muster', geburtsdatum: '1980-01-01', telefon: 'x'.repeat(200) } } }, res);
+    assert.equal(res.statusCode, 400);
+    assert.equal(powVerbrauchZaehler, 0);
+    assert.equal(currentDb.reads, 0);
+  });
+
+  it('schon verbrauchte Lösung: 409 POW_VERBRAUCHT, keine Praxis-Abfrage, nichts geschrieben', async () => {
+    powVerbrauchen = async () => ({ ok: false, code: 'POW_VERBRAUCHT' });
+    const res = mockRes();
+    await requestHandler({ body: { ...gueltigerKoerper } }, res);
+    assert.equal(res.statusCode, 409);
+    assert.equal(res.body?.code, 'POW_VERBRAUCHT');
+    assert.equal(currentDb.reads, 0);
     assert.equal(currentDb.writes.length, 0);
   });
 });

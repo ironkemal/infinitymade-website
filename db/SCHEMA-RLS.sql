@@ -3,20 +3,20 @@
 -- PURPOSE: Catalog definitions for RLS flags, policies, functions, procedures, triggers, indexes, and ACLs.
 --
 -- ENVIRONMENT:        saas
--- LAST MIGRATION:     20261209114548 0171_bookings_mandant_schreibgrenze
--- EXPORTED AT:        2026-12-09T11:48:22.408Z
+-- LAST MIGRATION:     20261209172225 0173_anfrage_pow_verbrauch
+-- EXPORTED AT:        2026-12-09T17:23:00.000Z
 -- ERZEUGT AM:         2026-12-09
 -- POSTGRESQL VERSION: 17.6
 --
 -- COUNTS SUMMARY (SCOPE: schema-zaehler.js):
---   public_tables:       118
---   table_columns:       1703
+--   public_tables:       119
+--   table_columns:       1705
 --   view_columns:        37
 --   matview_columns:     0
 --   rls_policies:        205
 --   functions:           198
 --   triggers:            282
---   indexes:             402
+--   indexes:             404
 --   auth_triggers:       1
 --   publication_tables:  2
 --   extensions:          9
@@ -132,6 +132,8 @@ ALTER TABLE public.ai_audit_log ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.anamnese ENABLE ROW LEVEL SECURITY;
 -- FORCE ROW LEVEL SECURITY: false
 ALTER TABLE public.anamnese_beschwerden ENABLE ROW LEVEL SECURITY;
+-- FORCE ROW LEVEL SECURITY: false
+ALTER TABLE public.anfrage_pow_verbrauch ENABLE ROW LEVEL SECURITY;
 -- FORCE ROW LEVEL SECURITY: false
 ALTER TABLE public.applications ENABLE ROW LEVEL SECURITY;
 -- FORCE ROW LEVEL SECURITY: false
@@ -10412,6 +10414,11 @@ CREATE INDEX idx_anamnese_beschwerden_lead ON anamnese_beschwerden USING btree (
 
 CREATE INDEX idx_anamnese_beschwerden_patient ON anamnese_beschwerden USING btree (owner_id, lead_id, lfd);
 
+CREATE INDEX anfrage_pow_verbrauch_laeuft_ab_idx ON anfrage_pow_verbrauch USING btree (laeuft_ab);
+
+-- Index anfrage_pow_verbrauch_pkey ON public.anfrage_pow_verbrauch is enforced by constraint
+-- DDL: CREATE UNIQUE INDEX anfrage_pow_verbrauch_pkey ON anfrage_pow_verbrauch USING btree (challenge);
+
 -- Index applications_pkey ON public.applications is enforced by constraint
 -- DDL: CREATE UNIQUE INDEX applications_pkey ON applications USING btree (id);
 
@@ -17962,6 +17969,22 @@ CREATE INDEX idx_zuzahlung_korrekturen_verordnung ON zuzahlung_korrekturen USING
 -- ACL: type=TABLE schema=public object=anamnese_beschwerden column=- grantee=service_role privilege=TRIGGER grantor=postgres grantable=NO
 -- ACL: type=TABLE schema=public object=anamnese_beschwerden column=- grantee=service_role privilege=TRUNCATE grantor=postgres grantable=NO
 -- ACL: type=TABLE schema=public object=anamnese_beschwerden column=- grantee=service_role privilege=UPDATE grantor=postgres grantable=NO
+-- ACL: type=TABLE schema=public object=anfrage_pow_verbrauch column=- grantee=postgres privilege=DELETE grantor=postgres grantable=NO
+-- ACL: type=TABLE schema=public object=anfrage_pow_verbrauch column=- grantee=postgres privilege=INSERT grantor=postgres grantable=NO
+-- ACL: type=TABLE schema=public object=anfrage_pow_verbrauch column=- grantee=postgres privilege=MAINTAIN grantor=postgres grantable=NO
+-- ACL: type=TABLE schema=public object=anfrage_pow_verbrauch column=- grantee=postgres privilege=REFERENCES grantor=postgres grantable=NO
+-- ACL: type=TABLE schema=public object=anfrage_pow_verbrauch column=- grantee=postgres privilege=SELECT grantor=postgres grantable=NO
+-- ACL: type=TABLE schema=public object=anfrage_pow_verbrauch column=- grantee=postgres privilege=TRIGGER grantor=postgres grantable=NO
+-- ACL: type=TABLE schema=public object=anfrage_pow_verbrauch column=- grantee=postgres privilege=TRUNCATE grantor=postgres grantable=NO
+-- ACL: type=TABLE schema=public object=anfrage_pow_verbrauch column=- grantee=postgres privilege=UPDATE grantor=postgres grantable=NO
+-- ACL: type=TABLE schema=public object=anfrage_pow_verbrauch column=- grantee=service_role privilege=DELETE grantor=postgres grantable=NO
+-- ACL: type=TABLE schema=public object=anfrage_pow_verbrauch column=- grantee=service_role privilege=INSERT grantor=postgres grantable=NO
+-- ACL: type=TABLE schema=public object=anfrage_pow_verbrauch column=- grantee=service_role privilege=MAINTAIN grantor=postgres grantable=NO
+-- ACL: type=TABLE schema=public object=anfrage_pow_verbrauch column=- grantee=service_role privilege=REFERENCES grantor=postgres grantable=NO
+-- ACL: type=TABLE schema=public object=anfrage_pow_verbrauch column=- grantee=service_role privilege=SELECT grantor=postgres grantable=NO
+-- ACL: type=TABLE schema=public object=anfrage_pow_verbrauch column=- grantee=service_role privilege=TRIGGER grantor=postgres grantable=NO
+-- ACL: type=TABLE schema=public object=anfrage_pow_verbrauch column=- grantee=service_role privilege=TRUNCATE grantor=postgres grantable=NO
+-- ACL: type=TABLE schema=public object=anfrage_pow_verbrauch column=- grantee=service_role privilege=UPDATE grantor=postgres grantable=NO
 -- ACL: type=TABLE schema=public object=applications column=- grantee=anon privilege=DELETE grantor=postgres grantable=NO
 -- ACL: type=TABLE schema=public object=applications column=- grantee=anon privilege=INSERT grantor=postgres grantable=NO
 -- ACL: type=TABLE schema=public object=applications column=- grantee=anon privilege=MAINTAIN grantor=postgres grantable=NO
@@ -20936,6 +20959,8 @@ CREATE INDEX idx_zuzahlung_korrekturen_verordnung ON zuzahlung_korrekturen USING
 -- ACL: type=TYPE schema=public object=_anamnese column=- grantee=PUBLIC privilege=USAGE grantor=postgres grantable=NO
 -- ACL: type=TYPE schema=public object=_anamnese_beschwerden column=- grantee=postgres privilege=USAGE grantor=postgres grantable=NO
 -- ACL: type=TYPE schema=public object=_anamnese_beschwerden column=- grantee=PUBLIC privilege=USAGE grantor=postgres grantable=NO
+-- ACL: type=TYPE schema=public object=_anfrage_pow_verbrauch column=- grantee=postgres privilege=USAGE grantor=postgres grantable=NO
+-- ACL: type=TYPE schema=public object=_anfrage_pow_verbrauch column=- grantee=PUBLIC privilege=USAGE grantor=postgres grantable=NO
 -- ACL: type=TYPE schema=public object=_applications column=- grantee=postgres privilege=USAGE grantor=postgres grantable=NO
 -- ACL: type=TYPE schema=public object=_applications column=- grantee=PUBLIC privilege=USAGE grantor=postgres grantable=NO
 -- ACL: type=TYPE schema=public object=_attendance column=- grantee=postgres privilege=USAGE grantor=postgres grantable=NO
@@ -21214,6 +21239,8 @@ CREATE INDEX idx_zuzahlung_korrekturen_verordnung ON zuzahlung_korrekturen USING
 -- ACL: type=TYPE schema=public object=anamnese column=- grantee=PUBLIC privilege=USAGE grantor=postgres grantable=NO
 -- ACL: type=TYPE schema=public object=anamnese_beschwerden column=- grantee=postgres privilege=USAGE grantor=postgres grantable=NO
 -- ACL: type=TYPE schema=public object=anamnese_beschwerden column=- grantee=PUBLIC privilege=USAGE grantor=postgres grantable=NO
+-- ACL: type=TYPE schema=public object=anfrage_pow_verbrauch column=- grantee=postgres privilege=USAGE grantor=postgres grantable=NO
+-- ACL: type=TYPE schema=public object=anfrage_pow_verbrauch column=- grantee=PUBLIC privilege=USAGE grantor=postgres grantable=NO
 -- ACL: type=TYPE schema=public object=applications column=- grantee=postgres privilege=USAGE grantor=postgres grantable=NO
 -- ACL: type=TYPE schema=public object=applications column=- grantee=PUBLIC privilege=USAGE grantor=postgres grantable=NO
 -- ACL: type=TYPE schema=public object=attendance column=- grantee=postgres privilege=USAGE grantor=postgres grantable=NO

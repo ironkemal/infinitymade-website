@@ -41,11 +41,16 @@ Abweichungen mit Grund:
     "anmerkung": "optional, höchstens 80 Zeichen",
     "fuerAndere": false
   },
-  "website": ""
+  "website": "",
+  "pow": "<base64 JSON der gelösten Rechenaufgabe>"
 }
 ```
 
 - `website` ist der Honeypot und muss leer sein.
+- `pow` (Pflicht seit Ops #394): Aufgabe von `GET /booking-request/challenge` holen, `number` mit
+  sha256(salt + number) == challenge suchen (`module/anfrage-pow.js`), jede Lösung gilt einmal und höchstens
+  10 Minuten. Fehlt oder ist sie falsch/abgelaufen → `400` mit `code: POW_*`, schon verbraucht → `409`
+  `POW_VERBRAUCHT`; das Widget löst dann einmal still neu.
 - `anliegen` darf nur bei Podologie-Praxen gesetzt sein; `payment_type` muss zum Anliegen passen
   (Liste in `api-backend/booking/widget-guards.js`).
 - `flexibel: true` ersetzt `tage` und `tageszeiten`; sonst sind beide Pflicht (mindestens je ein Eintrag).

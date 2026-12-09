@@ -15,6 +15,7 @@ import {
   formatSlot, splitLocalIso, pollDelay,
 } from './booking-widget.logic.js?v=20261012';
 import { renderTerminDatenschutz } from '../module/einwilligung-texte.js?v=20261030k4';
+import { powVorrat, sendeMitPow } from '../module/anfrage-pow.js?v=20261209pw1';
 
 const NICHT_EINGERICHTET = 'Die Online-Terminvereinbarung dieser Praxis ist noch nicht eingerichtet. Bitte vereinbaren Sie Ihren Termin telefonisch oder direkt in der Praxis.';
 const SESSION_KEY = 'bw:req';
@@ -73,7 +74,10 @@ async function http(base, pfad, { method = 'GET', body, token } = {}) {
     });
     let data = null;
     try { data = await res.json(); } catch { /* leere/ungueltige Antwort */ }
-    if (!res.ok) throw new ApiError(res.status, data?.error || data?.message || 'Anfrage fehlgeschlagen');
+    if (!res.ok) {
+      // code für die Rechenaufgabe (#394): bei POW_* löst das Widget einmal still neu.
+      throw Object.assign(new ApiError(res.status, data?.error || data?.message || 'Anfrage fehlgeschlagen'), { code: data?.code });
+    }
     return data;
   } catch (e) {
     if (e instanceof ApiError) throw e;
@@ -84,9 +88,14 @@ async function http(base, pfad, { method = 'GET', body, token } = {}) {
 }
 
 function createRealApi(base) {
+  // Rechenaufgabe gegen Anfrage-Fluten (Ops #394, guvenlik S-06): beim Laden vorrechnen, beim Senden verbrauchen.
+  const pow = powVorrat({ holeAufgabe: () => http(base, '/booking-request/challenge') });
   return {
     praxis: (ownerId) => http(base, `/booking-request/praxis?owner_id=${encodeURIComponent(ownerId)}`),
-    createRequest: (payload) => http(base, '/booking-request/create', { method: 'POST', body: payload }),
+    powVorbereiten: () => { pow.starte(); },
+    createRequest: (payload) => sendeMitPow(pow, (loesung) => http(base, '/booking-request/create', {
+      method: 'POST', body: loesung ? { ...payload, pow: loesung } : payload,
+    })),
     getStatus: (id, token) => http(base, `/booking-request/status?request_id=${encodeURIComponent(id)}`, { token }),
   };
 }
@@ -551,6 +560,7 @@ async function ladeKonfiguration() {
   const api = createRealApi(base);
   state.api = api;
   state.praxis = await api.praxis(state.ownerId);
+  api.powVorbereiten();
 }
 
 async function start() {

@@ -3,20 +3,20 @@
 -- PURPOSE: Catalog definitions for enums, domains, composites, sequences, tables, constraints, and views.
 --
 -- ENVIRONMENT:        saas
--- LAST MIGRATION:     20261209114548 0171_bookings_mandant_schreibgrenze
--- EXPORTED AT:        2026-12-09T11:48:22.408Z
+-- LAST MIGRATION:     20261209172225 0173_anfrage_pow_verbrauch
+-- EXPORTED AT:        2026-12-09T17:23:00.000Z
 -- ERZEUGT AM:         2026-12-09
 -- POSTGRESQL VERSION: 17.6
 --
 -- COUNTS SUMMARY (SCOPE: schema-zaehler.js):
---   public_tables:       118
---   table_columns:       1703
+--   public_tables:       119
+--   table_columns:       1705
 --   view_columns:        37
 --   matview_columns:     0
 --   rls_policies:        205
 --   functions:           198
 --   triggers:            282
---   indexes:             402
+--   indexes:             404
 --   auth_triggers:       1
 --   publication_tables:  2
 --   extensions:          9
@@ -743,6 +743,19 @@ ALTER TABLE ONLY public.anamnese_beschwerden
 
 ALTER TABLE ONLY public.anamnese_beschwerden
   ADD CONSTRAINT anamnese_beschwerden_pkey PRIMARY KEY (id);
+
+CREATE TABLE public.anfrage_pow_verbrauch (
+  challenge text NOT NULL,
+  laeuft_ab timestamp with time zone NOT NULL
+);
+ALTER TABLE ONLY public.anfrage_pow_verbrauch OWNER TO postgres;
+COMMENT ON TABLE public.anfrage_pow_verbrauch IS 'Verbrauchte Rechenaufgaben der öffentlichen Terminanfrage (Ops #394, S-06). Nur Service-Rolle; RLS ohne Policy mit Absicht. Abgelaufene Zeilen löscht die Route beim Einfügen.';
+
+ALTER TABLE ONLY public.anfrage_pow_verbrauch
+  ADD CONSTRAINT anfrage_pow_verbrauch_challenge_check CHECK (challenge ~ '^[0-9a-f]{64}$'::text);
+
+ALTER TABLE ONLY public.anfrage_pow_verbrauch
+  ADD CONSTRAINT anfrage_pow_verbrauch_pkey PRIMARY KEY (challenge);
 
 CREATE TABLE public.applications (
   id uuid DEFAULT gen_random_uuid() NOT NULL,
