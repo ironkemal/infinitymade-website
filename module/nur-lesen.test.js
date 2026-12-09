@@ -22,3 +22,27 @@ test('Sperrmeldung: erkennt Trigger- und Serverfehler, sonst null', () => {
   assert.equal(nurLesenMeldung(null), null);
   assert.equal(nurLesenMeldung('Fehler: x'), null);
 });
+
+import { ladeAbrechnungsdateien } from './nur-lesen.js';
+test('Banner: ZIP-Knopf nur für Inhaber:in', () => {
+  assert.match(nurLesenBannerHtml({}, { istInhaber: true }), /data-abrechnungsdateien-export/);
+  assert.doesNotMatch(nurLesenBannerHtml({}, { istInhaber: false }), /data-abrechnungsdateien-export/);
+});
+
+test('ladeAbrechnungsdateien: Bearer-Aufruf, Datei-Download, Fehlermeldungen', async () => {
+  const meld = /** @type {string[][]} */ ([]);
+  const aufrufe = /** @type {any[]} */ ([]);
+  const klicks = /** @type {string[]} */ ([]);
+  const doc = { createElement: () => ({ click() { klicks.push(this.download); }, remove() {} }), body: { appendChild() {} } };
+  const url = { createObjectURL: () => 'blob:x', revokeObjectURL() {} };
+  const ok = await ladeAbrechnungsdateien({ apiBase: 'https://api', getToken: async () => 'T', meldung: (t, a) => meld.push([t, a]), doc: /** @type {any} */ (doc), url: /** @type {any} */ (url),
+    fetchImpl: /** @type {any} */ (async (u, o) => { aufrufe.push([u, o.headers.Authorization]); return { ok: true, blob: async () => new Blob(['zip']) }; }) });
+  assert.equal(ok, true);
+  assert.deepEqual(aufrufe[0], ['https://api/api/billing/abrechnungsdateien/export', 'Bearer T']);
+  assert.match(klicks[0], /^abrechnungsdateien-\d{4}-\d{2}-\d{2}\.zip$/);
+  const m429 = /** @type {string[][]} */ ([]);
+  assert.equal(await ladeAbrechnungsdateien({ apiBase: '', getToken: async () => 'T', meldung: (t, a) => m429.push([t, a]), fetchImpl: /** @type {any} */ (async () => ({ ok: false, status: 429, json: async () => ({}) })) }), false);
+  assert.match(m429.at(-1)?.[0] || '', /Zu viele/);
+  const ohne = /** @type {string[][]} */ ([]);
+  assert.equal(await ladeAbrechnungsdateien({ apiBase: '', getToken: async () => null, meldung: (t) => ohne.push([t]) }), false);
+});

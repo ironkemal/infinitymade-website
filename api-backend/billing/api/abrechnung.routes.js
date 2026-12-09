@@ -44,6 +44,8 @@ import { reserviereUndLadeHoch, veroeffentliche, registriereVeroeffentlicht } fr
 import { physioPublikationAktiv, fuehrePhysioPublikationAus } from './physio-publikation-ablauf.js';
 import { pruefeDatenstrom } from '../dta/preflight.js';
 import { listeArtefaktVersionen, ladeArtefaktVersion } from './artefakt-historie.js';
+import { schreibeAbrechnungsdateienExport } from './artefakt-export.js';
+import { createZipStore } from './zip-store.js';
 import { entferneUnsignierteDta, wiederholeAusmusterung, dtaEntfernungAktiv } from './artefakt-ausmustern.js';
 import { zaaRueckmeldungAnwenden } from '../zaa/anwenden.js';
 import { pruefeEmpfaenger } from '../kostentraeger/stichtag-pruefung.js';
@@ -1644,6 +1646,64 @@ router.get('/abrechnung/:id/artefakte/:versionId/download', async (req, res) => 
   } catch (e) {
     console.error('[abrechnung/artefakte/download]', e);
     return res.status(e.status || 500).json({ error: e.message || 'Download fehlgeschlagen', ...(e.code ? { code: e.code } : {}) });
+  }
+});
+
+// Sammel-Download aller Abrechnungsdateien (ZIP) — Rückgabe an die Praxis (Art. 28 Abs. 3 lit. g DSGVO,
+// legal-de 09.12.2026), auch im Nur-Lesen-Modus (GET). Nur Inhaber:in, Mandant aus der Sitzung, höchstens
+// 5 Läufe pro Stunde je Praxis, Zugriff wird protokolliert. Kein Link, kein Mailversand, no-store.
+const DATEIEXPORT_FENSTER_MS = 60 * 60 * 1000;
+const DATEIEXPORT_MAX = 5;
+const DATEIEXPORT_ZEITLIMIT_MS = 3 * 60 * 1000;
+/** @type {Map<string, number[]>} */
+const dateiExportLaeufe = new Map();
+router.get('/abrechnungsdateien/export', async (req, res) => {
+  let begonnen = false;
+  let wer = null;
+  let ergebnis = 'fehler';
+  /** @type {{ abrechnungen?: number, dateien?: number, fehler?: number }} */
+  let zahlen = {};
+  try {
+    wer = await nurInhaber(req, res);
+    if (!wer) return;
+    const jetztMs = Date.now();
+    const frisch = (dateiExportLaeufe.get(wer.tenantId) || []).filter((t) => jetztMs - t < DATEIEXPORT_FENSTER_MS);
+    if (frisch.length >= DATEIEXPORT_MAX) {
+      ergebnis = 'limit';
+      return res.status(429).json({ error: 'Zu viele Downloads. Bitte warten Sie eine Stunde.', code: 'DATEIEXPORT_LIMIT' });
+    }
+    frisch.push(jetztMs);
+    dateiExportLaeufe.set(wer.tenantId, frisch);
+
+    res.setHeader('Content-Type', 'application/zip');
+    res.setHeader('Content-Disposition', `attachment; filename="abrechnungsdateien-${new Date().toISOString().slice(0, 10)}.zip"`);
+    res.setHeader('Cache-Control', 'no-store');
+    let getrennt = false;
+    res.once?.('close', () => { getrennt = true; });
+    const zip = createZipStore(async (chunk) => {
+      begonnen = true;
+      if (getrennt) throw new Error('ZIP_ABGEBROCHEN');
+      if (Date.now() - jetztMs > DATEIEXPORT_ZEITLIMIT_MS) throw new Error('ZIP_ZEITLIMIT');
+      if (!res.write(chunk)) {
+        await new Promise((ok, fehl) => { res.once('drain', ok); res.once('close', () => fehl(new Error('ZIP_ABGEBROCHEN'))); res.once('error', fehl); });
+      }
+    });
+    zahlen = await schreibeAbrechnungsdateienExport({ db: supabase, ownerId: wer.tenantId, zip });
+    await zip.ende();
+    ergebnis = 'ok';
+    return res.end();
+  } catch (e) {
+    console.error('[abrechnungsdateien/export]', e?.code || e?.message || e);
+    ergebnis = String(e?.message || '').startsWith('ZIP_') ? String(e.message).toLowerCase() : 'fehler';
+    if (!begonnen) {
+      res.removeHeader?.('Content-Disposition');
+      return res.status(e.status || 500).json({ error: 'Der Download konnte nicht erstellt werden.', ...(e.code ? { code: e.code } : {}) });
+    }
+    // Mitten im Strom: Verbindung abbrechen, damit kein scheinbar vollständiges, aber unvollständiges ZIP ankommt.
+    return res.destroy(e);
+  } finally {
+    // Jeder Lauf mit Anmeldung wird protokolliert, auch Abbruch, Limit und Fehler (guvenlik 09.12.2026).
+    if (wer) await logAccess(supabase, { userId: wer.userId, ownerId: wer.tenantId, method: 'GET', path: req.path, resource: 'abrechnung', resourceId: null, action: 'dateien_export', ip: req.ip, statusCode: ergebnis === 'ok' ? 200 : (ergebnis === 'limit' ? 429 : 500), metadata: { ergebnis, ...zahlen } });
   }
 });
 

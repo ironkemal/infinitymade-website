@@ -1,6 +1,6 @@
 # Auftrag: Export der §302-Abrechnungsdateien (Storage) — Entwurf 09.12.2026
 
-Status: **geplant**, nichts gebaut. Anlass: Befund beim Nur-Lesen-Modus (0170, `55e9b3b9`).
+Status: **gebaut und lokal getestet (09.12.2026), Live-Probe offen.** Route `GET /api/billing/abrechnungsdateien/export` (statt `/abrechnung/dateien-export`), Modul `api-backend/billing/api/artefakt-export.js`, `zip-store.js`, Knopf im Nur-Lesen-Banner. guvenlik: kein Veto; Fixes eingebaut (Client-Abbruch, Zeitlimit 3 min, Protokoll auch bei Fehler/Limit). Ratenlimit zählt je Worker (5/h, bei 2 Workern effektiv bis 10/h), in-memory. Offen: Live-Probe, `AVV.md:203` bereinigen. Anlass: Befund beim Nur-Lesen-Modus (0170, `55e9b3b9`).
 
 ## Problem
 Der DSGVO-Sammelexport (`GET /api/dsgvo/export`, `api-backend/dsgvo/export.js`) liefert nur Tabellenzeilen (`abrechnung`, `abrechnung_zeile`, `abrechnung_artefakt_version` usw.: Köpfe, Pfade, Hashes). Die DTA-Dateien selbst liegen im Storage-Bucket `abrechnungen` und fehlen. Gekündigte Praxen (Nur-Lesen) können sie nur einzeln in der Abrechnung laden; die Löschung der Praxis ist 30 Tage nach Kündigung geplant. Für die 9-Monats-Frist (Korrektur/Nachforderung, § 18 Abs. 5) braucht die Praxis die Dateien.
