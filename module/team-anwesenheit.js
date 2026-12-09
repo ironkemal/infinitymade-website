@@ -8,17 +8,17 @@
  * darf nur die Inhaber:in stempeln (der Server prüft das, siehe api-backend/lib/anwesenheit-ziel.js).
  */
 
+import { heuteBerlin } from './anfrage-slots.js?v=20261206k1';
+import { fehlertextAus } from './api-sitzung.js?v=20261118s1';
+
+export { heuteBerlin };
+
 const ZONE = 'Europe/Berlin';
 
 const STATUS_TEXT = { present: 'Anwesend', late: 'Verspätet', incomplete: 'Unvollständig', absent: 'Abwesend' };
 
 /** @param {any} s */
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => /** @type {Record<string,string>} */ ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-
-/** Heutiger Tag in Berlin als JJJJ-MM-TT. @param {Date} [jetzt] */
-export function heuteBerlin(jetzt = new Date()) {
-  return new Intl.DateTimeFormat('en-CA', { timeZone: ZONE }).format(jetzt);
-}
 
 /** @param {string | null | undefined} iso */
 export function uhrzeit(iso) {
@@ -50,12 +50,12 @@ export function tagesStatus(eintrag) {
 }
 
 /**
- * Rein: Statusmarke und Knopf einer Zeile.
- * @param {{ eintrag: any, empId: string, name: string }} p
+ * Rein: Statusmarke und Knopf einer Zeile. `bedienbar: false` zeigt nur den Status.
+ * @param {{ eintrag: any, empId: string, name: string, bedienbar?: boolean }} p
  */
-export function zeileHtml({ eintrag, empId, name }) {
+export function zeileHtml({ eintrag, empId, name, bedienbar = true }) {
   const s = tagesStatus(eintrag);
-  const knopf = s.aktion
+  const knopf = s.aktion && bedienbar
     ? `<button type="button" class="btn-sm ${s.aktion === 'check-in' ? 'btn-primary' : 'btn-ghost'} anw-knopf" data-aktion="${s.aktion}" data-emp-id="${esc(empId)}" data-emp-name="${esc(name)}" aria-label="${s.aktion === 'check-in' ? 'Arbeitsbeginn' : 'Arbeitsende'} für ${esc(name)}">${s.aktion === 'check-in' ? 'Start' : 'Ende'}</button>`
     : '';
   return `<span class="anw-marke anw-marke--${s.art}">${s.text}</span><span class="anw-zeiten">${s.zeiten}</span>${knopf}`;
@@ -71,7 +71,7 @@ export function initTeamAnwesenheit(d) { deps = d; }
 async function api(pfad, init = {}) {
   const res = await fetch(`${deps.apiBase}${pfad}`, { ...init, headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${await deps.getToken()}` } });
   const daten = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(daten.error || 'Anwesenheit ist gerade nicht erreichbar.');
+  if (!res.ok) throw new Error(fehlertextAus(res.status, daten, 'Anwesenheit ist gerade nicht erreichbar.'));
   return daten;
 }
 
@@ -105,12 +105,14 @@ export async function zeigeAnwesenheit() {
 
   const antwort = team.status === 'fulfilled' ? /** @type {any} */ (team.value) : { error: true };
   const nachPerson = new Map((antwort.data || []).map((/** @type {any} */ r) => [r.employee_id, r]));
+  // Nur wenn der Server employee_id kennt; ein älterer würde sonst die Inhaber:in selbst stempeln.
+  const fremdErlaubt = selbst.status === 'fulfilled' && selbst.value?.fremd_stempeln === true;
   for (const karte of karten) {
     const empId = karte.dataset.empId || '';
     // Ladefehler ist nicht „nicht gestartet“: dann keinen Knopf anbieten.
     karte.innerHTML = antwort.error
       ? '<span class="anw-zeiten" role="alert">Anwesenheit ist gerade nicht verfügbar.</span>'
-      : zeileHtml({ eintrag: nachPerson.get(empId), empId, name: karte.dataset.empName || 'diese Person' });
+      : zeileHtml({ eintrag: nachPerson.get(empId), empId, name: karte.dataset.empName || 'diese Person', bedienbar: fremdErlaubt });
     verdrahte(karte);
   }
 }

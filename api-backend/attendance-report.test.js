@@ -147,6 +147,16 @@ test('Anwesenheit: Mitarbeitende können nicht für andere stempeln, der Versuch
   assert.deepEqual(protokoll, [['attendance_checkin_denied', CHEF, 403]]);
 });
 
+test('Anwesenheit: /today meldet nur der Inhaber:in, dass sie für andere stempeln kann', async () => {
+  const today = source.slice(source.indexOf("app.get('/api/attendance/today'"), source.indexOf('// GET /api/attendance/report'));
+  const q = { select() { return this; }, eq() { return this; }, maybeSingle: async () => ({ data: null, error: null }) };
+  let handler;
+  vm.runInNewContext(today, { app: { get: (p, a, fn) => { handler = fn; } }, requireAuthAI: () => {}, BUSINESS_TZ: 'Europe/Berlin', supabase: { from: () => q }, darfFremdStempeln: (await import('./lib/anwesenheit-ziel.js')).darfFremdStempeln, Intl, Date });
+  const frage = async (auth) => { let out; await handler({ auth }, { status() { return this; }, json(v) { out = v; return this; } }); return out.fremd_stempeln; };
+  assert.equal(await frage(chef), true);
+  assert.equal(await frage({ userId: MA, tenantId: CHEF, role: 'employee' }), false);
+});
+
 test('Anwesenheit: Fehlermeldungen an die App sind deutsch (attendance.js zeigt data.error direkt an)', () => {
   const block = source.slice(source.indexOf("app.post('/api/attendance/check-in'"), source.indexOf('// ---- Gece 23:55 auto-close'));
   assert.ok(block.length > 1000);

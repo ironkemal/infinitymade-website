@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { anzeigeName, pruefeArbeitszeiten } from './team-ansicht.js';
 import { tagesStatus, zeileHtml, verlaufHtml, heuteBerlin, minutenZwischen } from './team-anwesenheit.js';
 import { felderNachWechsel, teilzeitAnspruch } from './anstellung.js';
@@ -31,6 +32,21 @@ test('Zeile: Name wird maskiert, Knopf ist beschriftet', () => {
   const html = zeileHtml({ eintrag: null, empId: 'x', name: '<b>"A' });
   assert.ok(!html.includes('<b>'));
   assert.match(html, /aria-label="Arbeitsbeginn für &lt;b&gt;&quot;A"/);
+});
+
+test('Zeile: ohne Freigabe des Servers nur Status, kein Knopf', () => {
+  const html = zeileHtml({ eintrag: null, empId: 'x', name: 'A', bedienbar: false });
+  assert.match(html, /Nicht gestartet/);
+  assert.ok(!html.includes('<button'));
+});
+
+test('dashboard.html: Teamseite schließt nicht mehr div, als sie öffnet', () => {
+  // Ein übriges </div> schloss <main> und schob 19 andere Seiten aus dem Hauptbereich.
+  const html = readFileSync(new URL('../dashboard.html', import.meta.url), 'utf8');
+  const von = html.indexOf('<section class="panel" id="panel-team">');
+  const teil = html.slice(von, html.indexOf('</section>', von)).replace(/<!--[\s\S]*?-->/g, '');
+  assert.ok(von > 0);
+  assert.equal((teil.match(/<div\b/g) || []).length, (teil.match(/<\/div>/g) || []).length);
 });
 
 test('Verlauf: Summe nur aus abgeschlossenen Tagen, Berliner Tag', () => {

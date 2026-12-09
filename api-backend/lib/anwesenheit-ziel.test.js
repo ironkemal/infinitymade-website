@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { anwesenheitZiel } from './anwesenheit-ziel.js';
+import { anwesenheitZiel, darfFremdStempeln } from './anwesenheit-ziel.js';
 
 const OWNER = '11111111-1111-4111-8111-111111111111';
 const MA = '22222222-2222-4222-8222-222222222222';
@@ -26,9 +26,16 @@ test('Inhaber:in stempelt ein aktives Konto der eigenen Praxis', async () => {
 });
 
 test('fremde Praxis, entfernt, gelöscht, Inhaberkonto, unbekannt: gleiche 404', async () => {
-  const faelle = [null, { ...aktiv, owner_id: MA }, { ...aktiv, is_active: false }, { ...aktiv, plan_status: 'deleted' }, { ...aktiv, role: 'owner' }];
+  const faelle = [null, { ...aktiv, owner_id: MA }, { ...aktiv, is_active: false }, { ...aktiv, is_active: null }, { ...aktiv, plan_status: 'deleted' }, { ...aktiv, role: 'owner' }, { ...aktiv, id: OWNER }];
   for (const zeile of faelle) assert.equal((await anwesenheitZiel(sb(zeile), { auth: inhaber, zielId: MA })).status, 404);
   assert.equal((await anwesenheitZiel(nieGefragt, { auth: inhaber, zielId: 'x),or(1' })).status, 404);
+});
+
+test('darfFremdStempeln: nur Inhaber:in im eigenen Mandanten', () => {
+  assert.equal(darfFremdStempeln(inhaber), true);
+  assert.equal(darfFremdStempeln({ userId: MA, tenantId: OWNER, role: 'employee' }), false);
+  assert.equal(darfFremdStempeln({ userId: MA, tenantId: OWNER, role: 'owner' }), false);
+  assert.equal(darfFremdStempeln(null), false);
 });
 
 test('Lesefehler ist 500, nicht erlaubt', async () => {

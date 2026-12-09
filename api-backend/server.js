@@ -96,7 +96,7 @@ import { ladeStandortPlan, planErlaubt } from './lib/standort-plan-laden.js';
 import { istAmStandort, standorteFuerTag } from './lib/standort-plan.js';
 import { starteIpAbgleich } from './merkez-istemci/ip-abgleich.js';
 import { starteFristen } from './dsgvo/fristen.js';
-import { starteTerminerinnerung } from './lib/terminerinnerung-job.js'; import { anwesenheitStatus } from './lib/anwesenheit-status.js'; import { anwesenheitZiel } from './lib/anwesenheit-ziel.js'; import { mitarbeiterDarfStandort } from './lib/standort-zuordnung.js';
+import { starteTerminerinnerung } from './lib/terminerinnerung-job.js'; import { anwesenheitStatus } from './lib/anwesenheit-status.js'; import { anwesenheitZiel, darfFremdStempeln } from './lib/anwesenheit-ziel.js'; import { mitarbeiterDarfStandort } from './lib/standort-zuordnung.js';
 import { POW_FEHLERTEXT, powGeheimnis, powMax, pruefeLoesung, stelleAufgabe, verbraucheLoesung } from './lib/anfrage-pow.js';
 
 dotenv.config();
@@ -3901,7 +3901,8 @@ app.get('/api/attendance/today', requireAuthAI, async (req, res) => {
       .maybeSingle();
 
     if (error) return res.status(500).json({ error: 'Abfrage fehlgeschlagen' });
-    return res.json({ today, record: data || null });
+    // fremd_stempeln: die App zeigt Knöpfe für andere nur, wenn dieser Server employee_id kennt.
+    return res.json({ today, record: data || null, fremd_stempeln: darfFremdStempeln(req.auth) });
   } catch (err) {
     return res.status(500).json({ error: 'Serverfehler' });
   }
