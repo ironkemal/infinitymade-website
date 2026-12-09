@@ -3,7 +3,7 @@
 > Üretim: 2026-12-09 · `node tools/funktionskarte.mjs`
 > **Elle düzenleme.** Script üretir; fonksiyon eklendiğinde "harita güncelle" ile tazelenir.
 
-**7065 fonksiyon** (6934 JS · 104 bash · 27 ps1) · 873 dosya · 43 sidebar modülü
+**7066 fonksiyon** (6935 JS · 104 bash · 27 ps1) · 873 dosya · 43 sidebar modülü
 
 ## Kopya adayları — aynı tabloya yazan, birbirini çağırmayan fonksiyonlar
 
@@ -150,8 +150,8 @@ Bu bir suçlama listesi değil, **inceleme kuyruğu**. Projede bilinçli katmanl
 - `loeseTermin()` — [module/verordnung-termine.js:232](module/verordnung-termine.js#L232-L240) · 9 satır · bookings:update
 
 **Yol 15 — `oeffneWartelisteEinbuchen()`** · Ekran: ortak yardımcı — 38 modülden çağrılıyor
-- `oeffneWartelisteEinbuchen()` — [module/warteliste-einbuchen.js:81](module/warteliste-einbuchen.js#L81-L336) · 256 satır · bookings:insert
-- `entferneBreite()` — [module/warteliste-einbuchen.js:126](module/warteliste-einbuchen.js#L126-L337) · 212 satır · bookings:insert
+- `oeffneWartelisteEinbuchen()` — [module/warteliste-einbuchen.js:96](module/warteliste-einbuchen.js#L96-L354) · 259 satır · bookings:insert
+- `entferneBreite()` — [module/warteliste-einbuchen.js:144](module/warteliste-einbuchen.js#L144-L355) · 212 satır · bookings:insert
 
 **Yol 16 — `uebernimmSlot()`** · Ekran: ortak yardımcı — 38 modülden çağrılıyor
 - `uebernimmSlot()` — [module/warteliste-nachruecker.js:295](module/warteliste-nachruecker.js#L295-L342) · 48 satır · bookings:insert
@@ -681,7 +681,7 @@ Bu bir kopya listesi değil, bir isim çakışması listesi — aynı isim farkl
 - `run` — api-backend/ai/tasks/appointment-confirm-draft.js:17 · api-backend/ai/tasks/b2b-draft.js:69 · api-backend/ai/tasks/b2c-draft.js:101 · api-backend/ai/tasks/rezept-normalize.js:136 · api-backend/ai/tasks/rezept-ocr.js:20 · api-backend/ai/tasks/rezept-validate.js:12 · api-backend/ai/tasks/series-scheduler.js:7 · api-backend/ai/tasks/transkribieren.js:15 · merkez/db.js:147
 - `datumDe` — api-backend/lib/mail-entwurf.js:29 · api-backend/lib/system-mails.js:62 · module/ausfall-melden.js:126 · module/datum.js:78 · module/ehemalige-mitarbeiter.js:29 · module/kopf-dokumente.js:36 · module/paket-abo.js:16 · module/standort-plan.js:394
 - `liste` — api-backend/routes/design.js:21 · tools/browser-probe/v805-fingerziele.mjs:29 · tools/pruefstand-zitate.mjs:130 · tools/quellen-waechter.mjs:227 · tools/redesign-geometrie.mjs:25 · tools/redesign-shots.mjs:34 · tools/redesign-smoke.mjs:34 · tools/redesign-zustaende.mjs:27
-- `melde` — api-backend/booking/termin-pruefung.js:62 · module/anamnese.js:471 · module/anamnese.js:971 · module/panel-verlauf.js:69 · module/verordnung-pruefung.js:180 · module/warteliste-einbuchen.js:276 · sosyal/erzeuge.mjs:35 · tools/pruefstand-zitate.mjs:60
+- `melde` — api-backend/booking/termin-pruefung.js:62 · module/anamnese.js:471 · module/anamnese.js:971 · module/panel-verlauf.js:69 · module/verordnung-pruefung.js:180 · module/warteliste-einbuchen.js:294 · sosyal/erzeuge.mjs:35 · tools/pruefstand-zitate.mjs:60
 - `resolveAuth` — api-backend/billing/api/ausfall.routes.js:34 · api-backend/billing/api/mahnwesen.routes.js:30 · api-backend/billing/api/podo-empfangsnachweis.routes.js:15 · api-backend/billing/api/rechnung-zahlung.routes.js:93 · api-backend/billing/api/statistik.routes.js:112 · api-backend/billing/api/verordnung-status.routes.js:54 · api-backend/billing/api/warteliste.routes.js:31 · api-backend/billing/api/zuzahlung.routes.js:55
 - `schluessel` — api-backend/billing/kostentraeger/lade-plan.js:386 · api-backend/routes/sondertag-mitteilung.js:162 · module/anfrage-bearbeiten.js:213 · module/startseite-handlungsbedarf-karte.js:10 · sosyal/yayinci/yayinci.mjs:76 · tools/hero-clip/tts.mjs:41 · tools/redesign-geometrie.mjs:82 · tools/redesign-smoke.mjs:128
 - `zeigeFehler` — module/abrechnung-detail.js:572 · module/abrechnung-detail.js:614 · module/ausfall-melden.js:317 · module/verordnung-einheiten.js:552 · module/zuzahlung-befreiung.js:258 · module/zuzahlung-korrektur.js:208 · ops/praxen.js:281 · widget/booking-widget.js:362

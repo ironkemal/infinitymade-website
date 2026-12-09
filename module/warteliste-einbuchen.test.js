@@ -36,3 +36,20 @@ describe('module/warteliste-einbuchen.js — Standort und leere Liste (09.12.202
     assert.doesNotMatch(src, /businessId: getBusinessId\?\.\(\) \|\| null/);
   });
 });
+
+describe('module/warteliste-einbuchen.js — Leistungsstandort ohne Kopfzeilen-Treffer (09.12.2026)', () => {
+  /** @param {any} antwort */
+  const fakeSb = (antwort) => ({ from: () => ({ select: () => ({ eq: () => ({ maybeSingle: async () => antwort }) }) }) });
+  it('liest den Standort der Leistung aus der DB', async () => {
+    const { leseLeistungsStandort } = await import('./warteliste-einbuchen.js');
+    assert.equal(await leseLeistungsStandort(fakeSb({ data: { business_id: 'nord' } }), 's1'), 'nord');
+    assert.equal(await leseLeistungsStandort(fakeSb({ data: { business_id: null } }), 's1'), null);
+    assert.equal(await leseLeistungsStandort({ from() { throw new Error('x'); } }, 's1'), null);
+  });
+  it('Dialog fällt nur ohne bekannten Standort auf die DB-Abfrage zurück', () => {
+    const src = readFileSync(new URL('./warteliste-einbuchen.js', import.meta.url), 'utf8');
+    assert.match(src, /if \(!standortWunsch && eintrag\.service_id\) standortWunsch = await leseLeistungsStandort\(supabase, eintrag\.service_id\);/);
+    const dash = readFileSync(new URL('../dashboard.js', import.meta.url), 'utf8');
+    assert.match(dash, /services:service_id\(id, title, business_id\)'\)\n\s+\.eq\('owner_id', getOwnerId\(\)\)\.eq\('status', status\)/);
+  });
+});

@@ -61,6 +61,21 @@ export function leerGrundText(reason) {
 }
 
 /**
+ * Standort einer Leistung (services.business_id); null bei standortfreier Leistung oder Lesefehler.
+ * @param {any} supabase
+ * @param {string} serviceId
+ * @returns {Promise<string | null>}
+ */
+export async function leseLeistungsStandort(supabase, serviceId) {
+  try {
+    const { data } = await supabase.from('services').select('business_id').eq('id', serviceId).maybeSingle();
+    return data?.business_id || null;
+  } catch {
+    return null;
+  }
+}
+
+/**
  * Öffnet den 3-Spalten-Einbuchungsdialog für einen Wartelisten-Eintrag.
  * @param {{
  *   eintrag: any,
@@ -117,7 +132,10 @@ export async function oeffneWartelisteEinbuchen(opts) {
   let gewaehlteZeit = null;
   // Standort kommt aus dem Wunsch bzw. der Leistung, nicht aus der Kopfzeile: eine Leistung von
   // Standort A lässt sich an B nicht buchen (Trigger 0134). Ohne beides wählt der Server per Standortplan.
-  const standortWunsch = eintrag.business_id || eintrag.services?.business_id || service?.business_id || null;
+  let standortWunsch = eintrag.business_id || eintrag.services?.business_id || service?.business_id || null;
+  // Die Leistung fehlt in getServices(), wenn sie zu einem anderen Standort als der Kopfzeile gehört. Dann
+  // wählte der Server den Standardstandort und die DB lehnte ab (live belegt 09.12.2026). Standort direkt lesen.
+  if (!standortWunsch && eintrag.service_id) standortWunsch = await leseLeistungsStandort(supabase, eintrag.service_id);
   /** Standort, für den die angezeigten Zeiten gelten (Antwort von get-slots). @type {string | null} */
   let slotStandort = null;
 
