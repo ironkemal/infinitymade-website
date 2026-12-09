@@ -23,6 +23,9 @@
  * erledigt; ihn zu zeigen hiesse, den Bildschirm mit Vergangenheit zu füllen.)
  */
 
+import { zusatzInfo, istAbgelaufen } from './warteliste-zusatzfelder.js?v=20261209d1';
+export { fuelleWartelisteZusatz, leseWartelisteZusatz } from './warteliste-zusatzfelder.js?v=20261209d1';
+
 /** @type {Record<string, string>} */
 const ESC_MAP = {
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
@@ -83,8 +86,9 @@ function zeitfenster(e) {
  * @param {string} [o.status]
  * @param {((id?: string) => Promise<any> | any) | null} [o.aufZurueck]
  * @param {((eintrag: any) => Promise<any> | any) | null} [o.aufEinbuchen]
+ * @param {any[]} [o.team]  für den Namen der gewünschten Behandler:in (Phase D)
  */
-export function rendereWarteliste({ rows = [], status = 'waiting', aufZurueck = null, aufEinbuchen = null } = {}) {
+export function rendereWarteliste({ rows = [], status = 'waiting', aufZurueck = null, aufEinbuchen = null, team = [] } = {}) {
   const tbody = document.getElementById('wlTableBody');
   const leerEl = document.getElementById('wlEmpty');
   const summaryEl = document.getElementById('wlSummary');
@@ -116,7 +120,14 @@ export function rendereWarteliste({ rows = [], status = 'waiting', aufZurueck = 
 
   if (rows.length === 0) { tbody.innerHTML = ''; return; }
 
+  const heute = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Berlin' }).format(new Date());
   tbody.innerHTML = rows.map(e => {
+    // Phase D: Wunsch-Details, Ablauf und „kontaktiert“ unter dem Namen (abgelaufen = markiert, nicht gelöscht).
+    const info = zusatzInfo(e, { team });
+    const abgelaufen = !vermittelt && istAbgelaufen(e, heute);
+    const kontakt = !vermittelt && e.notified_at
+      ? `kontaktiert ${new Date(e.notified_at).toLocaleString('de-DE', { timeZone: 'Europe/Berlin', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}` : '';
+    const unterzeile = [info, kontakt].filter(Boolean).join(' · ');
     const tage = Array.isArray(e.preferred_days) ? (e.preferred_days.join(', ') || 'Egal') : 'Egal';
     // In der vermittelten Ansicht zählt, WANN vermittelt wurde — das Eintragsdatum
     // steht dort nur noch für die Wartezeit davor und ist die schwächere Auskunft.
@@ -132,7 +143,7 @@ export function rendereWarteliste({ rows = [], status = 'waiting', aufZurueck = 
          </div>`;
 
     return `<tr>
-      <td><strong>${escapeHtml(patientName(e))}</strong></td>
+      <td><strong>${escapeHtml(patientName(e))}</strong>${abgelaufen ? ' <span style="font-size:11px;padding:1px 6px;border-radius:6px;background:var(--warning-dim);color:var(--warning-text);">abgelaufen</span>' : ''}${unterzeile ? `<div style="color:var(--text-muted);font-size:12px;">${escapeHtml(unterzeile)}</div>` : ''}</td>
       <td>${escapeHtml(e.services?.title || '—')}</td>
       <td>${escapeHtml(tage)}</td>
       <td>${zeitfenster(e)}</td>

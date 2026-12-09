@@ -1,6 +1,6 @@
 # Rechtekonzept — Tabelle × Recht × Personenkreis (erzeugt)
 
-**Erzeugt aus** `db/SCHEMA-RLS.sql` (20261209005150 0166_messreihen_befreiung_schutz) mit `node tools/rechtekonzept.mjs`. **Nicht von Hand bearbeiten.**
+**Erzeugt aus** `db/SCHEMA-RLS.sql` (20261209054915 0167_warteliste_standort_behandler) mit `node tools/rechtekonzept.mjs`. **Nicht von Hand bearbeiten.**
 Quelle: DSGVO-Gesamtaudit B-12 (Art. 5 Abs. 2, Art. 32 DSGVO). Maßgeblich ist `db/SCHEMA-RLS.sql`; die Spalte
 „Kreis“ ist eine **Heuristik** über den Policy-Text (Inhaber:in = `auth.uid() = owner_id`; Team = Abgleich über
 `profiles.owner_id`; „Sonderregel“ = im Dump nachlesen). Server (`service_role`) umgeht RLS; dort prüft der Code.

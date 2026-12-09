@@ -135,14 +135,14 @@ import { renderLeistungenListe, renderGkvKatalog, normalisiereTyp, kostentraeger
 import { ermittleKostentraegerSpalte, kostentraegerSpalteDa } from './module/kostentraeger-spalte.js?v=20260903';
 import { verdrahteKontextmenue } from './module/kalender-kontextmenue.js?v=20261121f11';
 import { TERMIN_SELECT, RX_JOIN, ladeTerminVollstaendig } from './module/termin-laden.js?v=20261103r';
-import { holeNachruecker, zeigeNachrueckerModal, uebernimmSlot, machtWiederWartend } from './module/warteliste-nachruecker.js?v=20261207k3';
+import { holeNachruecker, zeigeNachrueckerModal, uebernimmSlot, machtWiederWartend, vermerkeKontakt } from './module/warteliste-nachruecker.js?v=20261209d1';
 import { showAbsagegrundModal } from './module/absagegrund-modal.js?v=20261105sperre';
 import { offerAusfallrechnung as offerAusfallrechnungModal } from './module/ausfallrechnung.js?v=20260904';
 import { erstelleNotizenController, oeffneNotizenDokumentation } from './module/patient-notizen.js?v=20261206sf1'; import { renderFormulareSettings } from './module/formular-editor.js?v=20261202notizen1';
 import { erstelleZahlungsjournalLader } from './module/zahlungsjournal-laden.js?v=20261118s1';
 import { wartelisteZeitfensterGueltig } from './module/warteliste-zeitfenster.js?v=20261014a';
-import { rendereWarteliste, wartelisteStatus, setzeWartelisteStatus } from './module/warteliste-ansicht.js?v=20261127tpk1';
-import { oeffneWartelisteEinbuchen } from './module/warteliste-einbuchen.js?v=20261127tpk1';
+import { rendereWarteliste, wartelisteStatus, setzeWartelisteStatus, fuelleWartelisteZusatz, leseWartelisteZusatz } from './module/warteliste-ansicht.js?v=20261209d1';
+import { oeffneWartelisteEinbuchen } from './module/warteliste-einbuchen.js?v=20261209d1';
 import {
   BK_PANEL_OFFSET, setzeAktionsKopf, verdrahteAktionsPatientensuche, setzeTerminAuswahlLabel,
   setzePatientenKarte, waehleVerordnungFuerPanel, rendereVerordnungsNavigation, uebernimmVerordnung,
@@ -6232,7 +6232,7 @@ document.getElementById('bkWlMatchBtn')?.addEventListener('click', async () => {
   try {
     const token = (await supabase.auth.getSession()).data.session?.access_token;
     const { candidates, total } = await holeNachruecker({ apiBase: API, token, bookingId: id });
-    if (total > 0) zeigeNachrueckerModal({ candidates });
+    if (total > 0) zeigeNachrueckerModal({ candidates, aufKontakt: (e) => vermerkeKontakt({ apiBase: API, token, eintragId: e.id }) });
     else showToast('Keine passenden Warteliste-Patienten.', 'info');
   } catch (err) {
     console.error('[bkWlMatchBtn]', err);
@@ -6421,7 +6421,7 @@ async function absageTerminMitGrund(b) {
  */
 async function biteNachrueckerAn(abgesagt, treffer, { nachVergabe = null } = {}) {
   if (!treffer?.total) return;
-  zeigeNachrueckerModal({
+  zeigeNachrueckerModal({ aufKontakt: async (e) => vermerkeKontakt({ apiBase: API, token: (await supabase.auth.getSession()).data.session?.access_token, eintragId: e.id }),
     candidates: treffer.candidates,
     slot: abgesagt,
     uebernehmen: async (eintrag) => {
@@ -15569,11 +15569,11 @@ async function loadWarteliste() {
   const status = wartelisteStatus();
 
   const { data: entries, error } = await supabase.from('warteliste')
-    .select('id, lead_id, service_id, preferred_days, preferred_time_from, preferred_time_to, priority, status, created_at, notified_at, notes, leads:lead_id(id, title, first_name, last_name, phone, email), services:service_id(id, title)')
+    .select('id, lead_id, service_id, preferred_days, preferred_time_from, preferred_time_to, priority, status, created_at, notified_at, notes, business_id, behandler_id, dauer_min, gueltig_bis, prescription_id, businesses:business_id(business_name), leads:lead_id(id, title, first_name, last_name, phone, email), services:service_id(id, title)')
     .eq('owner_id', getOwnerId()).eq('status', status).order('priority', { ascending: false }).order('created_at', { ascending: true });
   if (error) { showToast('Fehler beim Laden der Warteliste: ' + error.message, 'error'); return; }
   rendereWarteliste({
-    rows: entries || [],
+    rows: (entries || []).filter(e => !e.business_id || !currentBusiness?.id || e.business_id === currentBusiness.id), team: teamMembers,   // Phase D: Wünsche anderer Standorte ausblenden
     status,
     aufEinbuchen: (eintrag) => oeffneWartelisteEinbuchen({ eintrag, supabase, API, escapeHtml, showToast, showHtmlModal, getSession: async () => (await supabase.auth.getSession()).data.session, getOwnerId, getProfile: () => currentProfile, getTeam: () => teamMembers, getServices: () => ownerServices, getBusinessId: () => currentBusiness?.id || null, onFertig: loadWarteliste }),
     aufZurueck: async (id) => {
@@ -15622,7 +15622,7 @@ window.openWlEntry = async function(id) {
   document.querySelectorAll('.wlDay').forEach(cb => {
     cb.checked = Array.isArray(e.preferred_days) && e.preferred_days.includes(cb.value);
   });
-  modal.hidden = false;
+  modal.hidden = false; await fuelleWartelisteZusatz({ supabase, ownerId, team: teamMembers, eintrag: e });
 };
 
 async function openNewWlEntry() {
@@ -15639,7 +15639,7 @@ async function openNewWlEntry() {
   document.getElementById('wlPriority').value = '1';
   document.getElementById('wlNotes').value = '';
   document.querySelectorAll('.wlDay').forEach(cb => cb.checked = false);
-  modal.hidden = false;
+  modal.hidden = false; fuelleWartelisteZusatz({ supabase, ownerId: getOwnerId(), team: teamMembers, eintrag: null });
   await initWlPatientAutocomplete();
   await populateWlServices();
 }
@@ -15726,7 +15726,7 @@ function initWlModal() {
       preferred_time_to: document.getElementById('wlTimeTo').value || null,
       priority: parseInt(document.getElementById('wlPriority').value) || 1,
       notes: document.getElementById('wlNotes').value || null,
-      status: 'waiting',
+      status: 'waiting', ...leseWartelisteZusatz(),
     };
     if (!wartelisteZeitfensterGueltig(payload.preferred_time_from, payload.preferred_time_to)) { showToast('Bitte gültiges Zeitfenster wählen: Beginn muss vor Ende liegen.', 'error'); return; }
     const { error } = id

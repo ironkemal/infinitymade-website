@@ -17,9 +17,9 @@ const source = fs.readFileSync(routeUrl, 'utf8')
     '{ auth: { persistSession: false, autoRefreshToken: false }, global: { fetch: globalThis.__wartelisteSyntheticFetch } }');
 
 /**
- * @param {{ employee?: boolean, dbError?: string | null, largeList?: boolean }} [opts]
+ * @param {{ employee?: boolean, dbError?: string | null, largeList?: boolean, extra?: Record<string, any[]> }} [opts]
  */
-async function setup({ employee = false, dbError = null, largeList = false } = {}) {
+async function setup({ employee = false, dbError = null, largeList = false, extra = {} } = {}) {
   /** @type {any[]} */
   const writes = [];
   /** @type {any[]} */
@@ -46,6 +46,7 @@ async function setup({ employee = false, dbError = null, largeList = false } = {
       {id:'entry-b', owner_id:'owner-b', lead_id:'lead-b', status:'waiting'},
     ],
   };
+  for (const [t, zeilen] of Object.entries(extra)) tables[t].push(...zeilen);
   if (largeList) {
     tables.leads = Array.from({ length: 210 }, (_, i) => ({
       id: '00000000-0000-4000-8000-' + String(i).padStart(12, '0'), owner_id: 'owner-a', first_name: 'Synthetic',
@@ -261,4 +262,51 @@ test('PATCH erhält eigene Legacy-Termine und bevorzugt owner_id vor user_id', a
   const before = writes.length;
   assert.equal((await call('patch', '/:id', { matched_booking_id: 'conflicting-booking' })).statusCode, 400);
   assert.equal(writes.length, before);
+});
+
+// ── Phase D (09.12.2026): atomares Vermitteln, Zusatzfelder, Abgleich nach Standort/Behandler:in/Dauer/Ablauf ──
+test('PATCH mit nur_wenn_wartend: schon vermittelter Eintrag gibt 409, wartender wird beansprucht', async () => {
+  const {call} = await setup({ extra: { warteliste: [{id:'schon', owner_id:'owner-a', status:'matched'}] } });
+  const r1 = await call('patch', '/:id', {status:'matched', nur_wenn_wartend:true}, 'valid', 'schon');
+  assert.equal(r1.statusCode, 409); assert.equal(r1.body.error, 'BEREITS_VERMITTELT');
+  const r2 = await call('patch', '/:id', {status:'matched', nur_wenn_wartend:true});
+  assert.equal(r2.statusCode, 200); assert.equal(r2.body.status, 'matched'); assert.ok(r2.body.notified_at);
+});
+
+test('PATCH kontaktiert setzt nur notified_at', async () => {
+  const {call, writes} = await setup();
+  const r = await call('patch', '/:id', {kontaktiert:true});
+  assert.equal(r.statusCode, 200);
+  assert.deepEqual(Object.keys(writes[0].mutation), ['notified_at']);
+});
+
+test('POST/PATCH prüfen Zusatzfelder vor dem Schreiben', async () => {
+  const {call, writes} = await setup();
+  assert.equal((await call('post', '/', {dauer_min: 3})).statusCode, 400);
+  assert.equal((await call('post', '/', {business_id: 'kein-uuid'})).statusCode, 400);
+  assert.equal((await call('patch', '/:id', {gueltig_bis: '31.01.2027'})).statusCode, 400);
+  assert.equal(writes.length, 0);
+  const ok = await call('post', '/', {dauer_min: 40, gueltig_bis: '2027-01-31'});
+  assert.equal(ok.statusCode, 201);
+  assert.equal(writes[0].mutation.dauer_min, 40); assert.equal(writes[0].mutation.gueltig_bis, '2027-01-31');
+});
+
+test('match filtert nach Standort, Behandler:in, Dauer und Ablauf', async () => {
+  const B = '11111111-1111-4111-8111-111111111111', C = '22222222-2222-4222-8222-222222222222';
+  const {call} = await setup({ extra: {
+    bookings: [{id:'frei', owner_id:'owner-a', user_id:'team-a', business_id:B, start_time:'2026-12-08T08:30:00Z', end_time:'2026-12-08T09:00:00Z'}],
+    warteliste: [
+      {id:'passt', owner_id:'owner-a', status:'waiting', business_id:B, behandler_id:'team-a', dauer_min:30, gueltig_bis:'2026-12-08'},
+      {id:'anderer-standort', owner_id:'owner-a', status:'waiting', business_id:C},
+      {id:'andere-person', owner_id:'owner-a', status:'waiting', behandler_id:'owner-a'},
+      {id:'zu-lang', owner_id:'owner-a', status:'waiting', dauer_min:45},
+      {id:'abgelaufen', owner_id:'owner-a', status:'waiting', gueltig_bis:'2026-12-07'},
+    ],
+  } });
+  const r = await call('post', '/match', {booking_id:'frei'});
+  assert.equal(r.statusCode, 200);
+  const ids = r.body.candidates.map((/** @type {any} */ c) => c.id);
+  assert.ok(ids.includes('passt'));
+  for (const nein of ['anderer-standort', 'andere-person', 'zu-lang', 'abgelaufen']) assert.ok(!ids.includes(nein), nein);
+  assert.equal(r.body.booking.weekday, 'Di'); assert.equal(r.body.booking.time, '09:30');
 });

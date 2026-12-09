@@ -150,24 +150,40 @@ test('ohne Wunschleistung bleibt die des abgesagten Termins', async () => {
   assert.equal(supabase.gesehen.payload?.service_id, 'leistung-praxis');
 });
 
-test('der Wartelisten-Eintrag wird auf matched gesetzt', async () => {
+// Phase D (09.12.2026): erst beanspruchen (nur aus „wartend“), dann Termin anlegen, dann verknüpfen.
+test('der Wartelisten-Eintrag wird erst beansprucht, dann mit dem Termin verknüpft', async () => {
   const supabase = fakeSupabase();
-  const mockFetch = fakeFetch([{ body: {} }]);
+  const mockFetch = fakeFetch([{ body: {} }, { body: {} }]);
   await uebernimmSlot({
     supabase, apiBase: '/api', token: 'tok',
     eintrag: EINTRAG, slot: SLOT, ownerId: 'owner-1',
   });
-  const ruf = mockFetch.rufe[0];
-  assert.equal(ruf.url, '/api/warteliste/wl-1');
-  assert.equal(ruf.opts?.method, 'PATCH');
-  assert.deepEqual(JSON.parse(String(ruf.opts?.body)), { status: 'matched', matched_booking_id: 'neu-1' });
+  assert.equal(mockFetch.rufe.length, 2);
+  const [anspruch, verknuepfung] = mockFetch.rufe;
+  assert.equal(anspruch.url, '/api/warteliste/wl-1');
+  assert.equal(anspruch.opts?.method, 'PATCH');
+  assert.deepEqual(JSON.parse(String(anspruch.opts?.body)), { status: 'matched', nur_wenn_wartend: true });
+  assert.deepEqual(JSON.parse(String(verknuepfung.opts?.body)), { matched_booking_id: 'neu-1' });
+});
+
+test('war jemand schneller (409), entsteht kein Termin', async () => {
+  const supabase = fakeSupabase();
+  const mockFetch = fakeFetch([{ ok: false, status: 409 }]);
+  const r = await uebernimmSlot({
+    supabase, apiBase: '/api', token: 'tok',
+    eintrag: EINTRAG, slot: SLOT, ownerId: 'owner-1',
+  });
+  assert.equal(r.ok, false);
+  assert.match(r.error?.message || '', /schon vermittelt/);
+  assert.equal(supabase.gesehen.payload, undefined);
+  assert.equal(mockFetch.rufe.length, 1);
 });
 
 // Ein doppelt angebotener Wartender ist ärgerlich, ein verlorener Termin wäre
 // schlimmer: der Termin bleibt gültig, es gibt nur eine Warnung.
 test('scheitert nur das Abhaken, bleibt der Termin bestehen', async () => {
   const supabase = fakeSupabase();
-  fakeFetch([{ ok: false, status: 403 }]);
+  fakeFetch([{ body: {} }, { ok: false, status: 403 }]);
   const r = await uebernimmSlot({
     supabase, apiBase: '/api', token: 'tok',
     eintrag: EINTRAG, slot: SLOT, ownerId: 'owner-1',
@@ -179,7 +195,7 @@ test('scheitert nur das Abhaken, bleibt der Termin bestehen', async () => {
 
 // Der häufigste echte Fehlschlag: der Platz ist inzwischen wieder belegt
 // (EXCLUDE-Constraint no_overlapping_bookings).
-test('belegter Platz meldet Fehler und hakt nichts ab', async () => {
+test('belegter Platz meldet Fehler und gibt den Eintrag an die Warteliste zurück', async () => {
   const supabase = fakeSupabase({ fehler: { message: 'no_overlapping_bookings' } });
   const mockFetch = fakeFetch([]);
   const r = await uebernimmSlot({
@@ -188,7 +204,8 @@ test('belegter Platz meldet Fehler und hakt nichts ab', async () => {
   });
   assert.equal(r.ok, false);
   assert.match(r.error?.message || '', /no_overlapping_bookings/);
-  assert.equal(mockFetch.rufe.length, 0);
+  assert.equal(mockFetch.rufe.length, 2);
+  assert.deepEqual(JSON.parse(String(mockFetch.rufe[1].opts?.body)), { status: 'waiting', matched_booking_id: null });
 });
 
 test('Wartender ohne hinterlegten Namen bekommt trotzdem einen Termin', async () => {

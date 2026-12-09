@@ -5875,6 +5875,30 @@
             <input class="form-input" id="wlTimeTo" type="time" value="18:00" />
           </div>
         </div>
+        <div class="form-row">
+          <div class="form-group" id="wlStandortGruppe">
+            <label class="form-label" for="wlStandort">Standort</label>
+            <select class="form-select" id="wlStandort"><option value="">— jeder Standort —</option></select>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="wlBehandler">Behandler:in</label>
+            <select class="form-select" id="wlBehandler"><option value="">— egal —</option></select>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label" for="wlDauer">Dauer (Min.)</label>
+            <input class="form-input" id="wlDauer" type="number" min="5" max="480" step="5" placeholder="wie Leistung" />
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="wlGueltigBis">Gültig bis</label>
+            <input class="form-input" id="wlGueltigBis" type="date" />
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="wlVerordnung">Verordnung</label>
+          <select class="form-select" id="wlVerordnung"><option value="">— keine —</option></select>
+        </div>
         <div class="form-group">
           <label class="form-label">Priorität</label>
           <select class="form-select" id="wlPriority">
@@ -6151,7 +6175,7 @@
     </div>
   </div>
 
-  <script type="module" src="dashboard.js?v=20261208b15"></script>
+  <script type="module" src="dashboard.js?v=20261209d1"></script>
 </body>
 
 </html>

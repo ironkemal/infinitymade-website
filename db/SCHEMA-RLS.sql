@@ -3,20 +3,20 @@
 -- PURPOSE: Catalog definitions for RLS flags, policies, functions, procedures, triggers, indexes, and ACLs.
 --
 -- ENVIRONMENT:        saas
--- LAST MIGRATION:     20261209005150 0166_messreihen_befreiung_schutz
--- EXPORTED AT:        2026-12-09T00:52:17.074Z
+-- LAST MIGRATION:     20261209054915 0167_warteliste_standort_behandler
+-- EXPORTED AT:        2026-12-09T05:49:46.124Z
 -- ERZEUGT AM:         2026-12-09
 -- POSTGRESQL VERSION: 17.6
 --
 -- COUNTS SUMMARY (SCOPE: schema-zaehler.js):
 --   public_tables:       118
---   table_columns:       1695
+--   table_columns:       1700
 --   view_columns:        37
 --   matview_columns:     0
 --   rls_policies:        207
 --   functions:           196
 --   triggers:            215
---   indexes:             401
+--   indexes:             402
 --   auth_triggers:       1
 --   publication_tables:  2
 --   extensions:          9
@@ -9507,12 +9507,26 @@ BEGIN
           AND (b.owner_id = NEW.owner_id OR (b.owner_id IS NULL AND b.user_id = NEW.owner_id))) THEN
     RAISE EXCEPTION 'warteliste: Termin gehört nicht zu dieser Praxis' USING ERRCODE = 'check_violation';
   END IF;
+  -- 0167: Standort und Behandler:in müssen zur Praxis der Zeile gehören (FK ignoriert RLS).
+  IF NEW.business_id IS NOT NULL AND NOT EXISTS (
+       SELECT 1 FROM public.businesses b WHERE b.id = NEW.business_id AND b.owner_id = NEW.owner_id) THEN
+    RAISE EXCEPTION 'warteliste: Standort gehört nicht zu dieser Praxis' USING ERRCODE = 'check_violation';
+  END IF;
+  IF NEW.behandler_id IS NOT NULL AND NOT EXISTS (
+       SELECT 1 FROM public.profiles p WHERE p.id = NEW.behandler_id AND (p.id = NEW.owner_id OR p.owner_id = NEW.owner_id)) THEN
+    RAISE EXCEPTION 'warteliste: Behandler:in gehört nicht zu dieser Praxis' USING ERRCODE = 'check_violation';
+  END IF;
+  IF NEW.prescription_id IS NOT NULL AND NOT EXISTS (
+       SELECT 1 FROM public.prescriptions v WHERE v.id = NEW.prescription_id AND v.owner_id = NEW.owner_id
+          AND (NEW.lead_id IS NULL OR v.patient_id IS NULL OR v.patient_id = NEW.lead_id)) THEN
+    RAISE EXCEPTION 'warteliste: Verordnung gehört nicht zu dieser Praxis oder diesem Patienten' USING ERRCODE = 'check_violation';
+  END IF;
   RETURN NEW;
 END;
 $function$
 ;
 ALTER FUNCTION public.warteliste_referenzen_pruefen() OWNER TO postgres;
-COMMENT ON FUNCTION public.warteliste_referenzen_pruefen() IS 'Teil 1 Rechnungsrechte: lead/service/booking der Warteliste müssen zum Mandanten der Zeile gehören (FK ignoriert RLS).';
+COMMENT ON FUNCTION public.warteliste_referenzen_pruefen() IS 'Teil 1 Rechnungsrechte (0120) + Phase D (0167): lead/service/booking/Standort/Behandler:in/Verordnung der Warteliste müssen zum Mandanten der Zeile gehören (FK ignoriert RLS).';
 
 CREATE OR REPLACE FUNCTION public.whoami()
  RETURNS jsonb
@@ -10072,7 +10086,7 @@ CREATE TRIGGER set_timestamp_vehicles BEFORE UPDATE ON vehicles FOR EACH ROW EXE
 
 CREATE TRIGGER trg_set_business_id BEFORE INSERT ON vehicles FOR EACH ROW EXECUTE FUNCTION set_business_id_default();
 
-CREATE TRIGGER trg_warteliste_referenzen BEFORE INSERT OR UPDATE OF lead_id, service_id, matched_booking_id ON warteliste FOR EACH ROW EXECUTE FUNCTION warteliste_referenzen_pruefen();
+CREATE TRIGGER trg_warteliste_referenzen BEFORE INSERT OR UPDATE OF lead_id, service_id, matched_booking_id, business_id, behandler_id, prescription_id ON warteliste FOR EACH ROW EXECUTE FUNCTION warteliste_referenzen_pruefen();
 
 CREATE TRIGGER trg_warteliste_updated_at BEFORE UPDATE ON warteliste FOR EACH ROW EXECUTE FUNCTION set_warteliste_updated_at();
 
@@ -11007,6 +11021,8 @@ CREATE INDEX idx_vehicles_owner_kind ON vehicles USING btree (owner_id, kind);
 -- DDL: CREATE UNIQUE INDEX vehicles_pkey ON vehicles USING btree (id);
 
 CREATE INDEX idx_warteliste_owner ON warteliste USING btree (owner_id);
+
+CREATE INDEX idx_warteliste_owner_business ON warteliste USING btree (owner_id, business_id) WHERE status = 'waiting'::text;
 
 CREATE INDEX idx_warteliste_status ON warteliste USING btree (owner_id, status);
 

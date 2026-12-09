@@ -3,20 +3,20 @@
 -- PURPOSE: Catalog definitions for enums, domains, composites, sequences, tables, constraints, and views.
 --
 -- ENVIRONMENT:        saas
--- LAST MIGRATION:     20261209005150 0166_messreihen_befreiung_schutz
--- EXPORTED AT:        2026-12-09T00:52:17.074Z
+-- LAST MIGRATION:     20261209054915 0167_warteliste_standort_behandler
+-- EXPORTED AT:        2026-12-09T05:49:46.124Z
 -- ERZEUGT AM:         2026-12-09
 -- POSTGRESQL VERSION: 17.6
 --
 -- COUNTS SUMMARY (SCOPE: schema-zaehler.js):
 --   public_tables:       118
---   table_columns:       1695
+--   table_columns:       1700
 --   view_columns:        37
 --   matview_columns:     0
 --   rls_policies:        207
 --   functions:           196
 --   triggers:            215
---   indexes:             401
+--   indexes:             402
 --   auth_triggers:       1
 --   publication_tables:  2
 --   extensions:          9
@@ -4542,13 +4542,35 @@ CREATE TABLE public.warteliste (
   matched_booking_id uuid,
   notified_at timestamp with time zone,
   created_at timestamp with time zone DEFAULT now() NOT NULL,
-  updated_at timestamp with time zone DEFAULT now() NOT NULL
+  updated_at timestamp with time zone DEFAULT now() NOT NULL,
+  business_id uuid,
+  behandler_id uuid,
+  dauer_min smallint,
+  gueltig_bis date,
+  prescription_id uuid
 );
+--   FK behandler_id -> profiles(id)
+--   FK business_id -> businesses(id)
 --   FK lead_id -> leads(id)
 --   FK matched_booking_id -> bookings(id)
 --   FK owner_id -> auth.users(id)
+--   FK prescription_id -> prescriptions(id)
 --   FK service_id -> services(id)
 ALTER TABLE ONLY public.warteliste OWNER TO postgres;
+COMMENT ON COLUMN public.warteliste.business_id IS 'Phase D (0167): gewünschter Standort; NULL = jeder Standort der Praxis.';
+COMMENT ON COLUMN public.warteliste.behandler_id IS 'Phase D (0167): gewünschte:r Behandler:in (profiles.id der Praxis); NULL = egal.';
+COMMENT ON COLUMN public.warteliste.dauer_min IS 'Phase D (0167): benötigte Dauer in Minuten (5–480); NULL = Dauer der Leistung bzw. egal.';
+COMMENT ON COLUMN public.warteliste.gueltig_bis IS 'Phase D (0167): Wunsch gilt bis einschließlich diesem Tag (Europe/Berlin); NULL = ohne Ablauf.';
+COMMENT ON COLUMN public.warteliste.prescription_id IS 'Phase D (0167): zugehörige Verordnung (gleiche Praxis, gleicher Patient); NULL = keine.';
+
+ALTER TABLE ONLY public.warteliste
+  ADD CONSTRAINT warteliste_behandler_id_fkey FOREIGN KEY (behandler_id) REFERENCES profiles(id) ON DELETE SET NULL;
+
+ALTER TABLE ONLY public.warteliste
+  ADD CONSTRAINT warteliste_business_id_fkey FOREIGN KEY (business_id) REFERENCES businesses(id) ON DELETE SET NULL;
+
+ALTER TABLE ONLY public.warteliste
+  ADD CONSTRAINT warteliste_dauer_min_check CHECK (dauer_min IS NULL OR dauer_min >= 5 AND dauer_min <= 480);
 
 ALTER TABLE ONLY public.warteliste
   ADD CONSTRAINT warteliste_lead_id_fkey FOREIGN KEY (lead_id) REFERENCES leads(id) ON DELETE SET NULL;
@@ -4561,6 +4583,9 @@ ALTER TABLE ONLY public.warteliste
 
 ALTER TABLE ONLY public.warteliste
   ADD CONSTRAINT warteliste_pkey PRIMARY KEY (id);
+
+ALTER TABLE ONLY public.warteliste
+  ADD CONSTRAINT warteliste_prescription_id_fkey FOREIGN KEY (prescription_id) REFERENCES prescriptions(id) ON DELETE SET NULL;
 
 ALTER TABLE ONLY public.warteliste
   ADD CONSTRAINT warteliste_priority_check CHECK (priority >= 1 AND priority <= 3);

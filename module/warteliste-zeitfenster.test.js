@@ -19,7 +19,7 @@ test('Actual Warteliste save rejects invalid range before insert and update',asy
  const start=source.indexOf('function initWlModal()'); const fn=source.slice(start,source.indexOf('\n}\n',start)+2);
  for(const entryId of ['', 'entry']) {
  let save,writes=0; const dom={wlAddBtn:{addEventListener(){}},wlDeleteBtn:{addEventListener(){}},wlSaveBtn:{addEventListener:(type,f)=>{save=f;}},wlEntryId:{value:entryId},wlPatientId:{value:'A'},wlService:{value:''},wlTimeFrom:{value:'18:00'},wlTimeTo:{value:'10:00'},wlPriority:{value:'1'},wlNotes:{value:''}};
- const context=vm.createContext({document:{getElementById:id=>dom[id],querySelectorAll:()=>[]},openNewWlEntry(){},getOwnerId:()=> 'owner',showToast(){},wartelisteZeitfensterGueltig:valid,supabase:{from(){writes++;throw Error('Unexpected write');}}});
+ const context=vm.createContext({document:{getElementById:id=>dom[id],querySelectorAll:()=>[]},openNewWlEntry(){},getOwnerId:()=> 'owner',showToast(){},wartelisteZeitfensterGueltig:valid,leseWartelisteZusatz:()=>({}),supabase:{from(){writes++;throw Error('Unexpected write');}}});
  vm.runInContext(fn+'\ninitWlModal();',context); await save(); assert.equal(writes,0);
  }
 });
@@ -36,6 +36,7 @@ test('Editing first initializes actual patient picker and services before showin
     getOwnerId: () => 'owner', supabase: { from: () => query }, bizScope: q => q,
     attachPatientSearch: (input, config) => { picker = config; }, patientMatchesQuery() {}, displayNameWithBirth() {},
     populateWlServices: async () => { servicesLoaded++; }, showToast() {},
+    fuelleWartelisteZusatz: async () => {}, teamMembers: [],   // Phase D (module/warteliste-zusatzfelder.js)
   });
   const start = source.indexOf('window.openWlEntry = async function(id)');
   const handler = source.slice(start, source.indexOf('\n};', start) + 3);

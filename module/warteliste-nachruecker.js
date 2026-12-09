@@ -128,6 +128,36 @@ export async function holeNachruecker({ apiBase, token, bookingId }) {
 // ── 2. Vorschlag zeigen ────────────────────────────────────────────────────
 
 /**
+ * Mail-Entwurf an den Wartenden (Phase D): öffnet das Mailprogramm der Praxis mit Betreff und Text. Nur Datum und
+ * Uhrzeit, keine Leistung, keine Diagnose — der Versand liegt bei der Praxis, Praxura schickt nichts.
+ * @param {string} email
+ * @param {{ start_time?: string } | null} [slot]
+ */
+export function mailEntwurfHref(email, slot = null) {
+  const wann = slot?.start_time
+    ? new Date(slot.start_time).toLocaleString('de-DE', { timeZone: 'Europe/Berlin', weekday: 'long', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) + ' Uhr'
+    : '';
+  const text = wann
+    ? `Guten Tag,\n\nbei uns ist ein Termin frei geworden: ${wann}.\nBitte melden Sie sich kurz, wenn Sie ihn wahrnehmen möchten.\n\nFreundliche Grüße`
+    : 'Guten Tag,\n\nbei uns ist ein Termin frei geworden. Bitte melden Sie sich kurz, wenn Sie Interesse haben.\n\nFreundliche Grüße';
+  return `mailto:${encodeURIComponent(email)}?subject=${encodeURIComponent('Termin frei geworden')}&body=${encodeURIComponent(text)}`;
+}
+
+/**
+ * Vermerkt einen Kontaktversuch (Anruf/Mail) am Eintrag (setzt notified_at), damit die zweite Empfangskraft sieht,
+ * dass schon jemand angerufen hat (physio 09.12.).
+ * @param {{ apiBase: string, token: string | undefined, eintragId: string }} opts
+ */
+export async function vermerkeKontakt({ apiBase, token, eintragId }) {
+  if (!token || !eintragId) return;
+  await fetch(`${apiBase}/warteliste/${encodeURIComponent(eintragId)}`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+    body: JSON.stringify({ kontaktiert: true }),
+  }).catch(() => {});
+}
+
+/**
  * Füllt `#wlMatchList` und öffnet `#wlMatchModal`.
  *
  * Mit `slot` bekommt jede Karte einen Knopf „Diesen Termin geben"; ohne `slot`
@@ -142,9 +172,10 @@ export async function holeNachruecker({ apiBase, token, bookingId }) {
  *   candidates?: WartelisteEintrag[],
  *   slot?: FreiSlot | null,
  *   uebernehmen?: ((eintrag: WartelisteEintrag) => Promise<unknown> | unknown) | null,
+ *   aufKontakt?: ((eintrag: WartelisteEintrag) => Promise<unknown> | unknown) | null,
  * }} [opts]
  */
-export function zeigeNachrueckerModal({ candidates = [], slot = null, uebernehmen = null } = {}) {
+export function zeigeNachrueckerModal({ candidates = [], slot = null, uebernehmen = null, aufKontakt = null } = {}) {
   const listEl = document.getElementById('wlMatchList');
   if (!listEl) return;
 
@@ -164,8 +195,8 @@ export function zeigeNachrueckerModal({ candidates = [], slot = null, uebernehme
     const email = c.leads?.email || '';
 
     const kontakt = [
-      phone && `<a href="tel:${escapeHtml(phone)}" style="color:var(--primary);text-decoration:none;display:inline-flex;align-items:center;gap:6px;font-weight:500;">📞 ${escapeHtml(phone)}</a>`,
-      email && `<a href="mailto:${escapeHtml(email)}" style="color:var(--primary);text-decoration:none;display:inline-flex;align-items:center;gap:6px;font-weight:500;">✉️ ${escapeHtml(email)}</a>`,
+      phone && `<a href="tel:${escapeHtml(phone)}" data-kontakt="${i}" style="color:var(--primary);text-decoration:none;display:inline-flex;align-items:center;gap:6px;font-weight:500;">📞 ${escapeHtml(phone)}</a>`,
+      email && `<a href="${escapeHtml(mailEntwurfHref(email, slot))}" data-kontakt="${i}" title="Mail-Entwurf im eigenen Mailprogramm" style="color:var(--primary);text-decoration:none;display:inline-flex;align-items:center;gap:6px;font-weight:500;">✉️ ${escapeHtml(email)}</a>`,
     ].filter(Boolean);
 
     const kontaktHtml = kontakt.length
@@ -202,6 +233,12 @@ export function zeigeNachrueckerModal({ candidates = [], slot = null, uebernehme
   // `addEventListener` würde sich bei jeder Absage erneut stapeln.
   listEl.onclick = async (e) => {
     const target = e.target instanceof Element ? e.target : null;
+    const kontaktLink = /** @type {HTMLElement | null} */ (target?.closest('[data-kontakt]'));
+    if (kontaktLink && aufKontakt) {
+      const k = candidates[Number(kontaktLink.dataset.kontakt)];
+      if (k) Promise.resolve(aufKontakt(k)).catch(() => {});
+      return;   // Link selbst (tel:/mailto:) läuft normal weiter
+    }
     const btn = /** @type {HTMLButtonElement | null} */ (target?.closest('[data-nachruecker]'));
     if (!btn || !uebernehmen) return;
     const eintrag = candidates[Number(btn.dataset.nachruecker)];
@@ -275,20 +312,26 @@ export async function uebernimmSlot({ supabase, apiBase, token, eintrag, slot, o
   // ohne business_id scheiterte die Vergabe bei jeder Leistung mit Standort.
   if (slot.business_id) payload.business_id = slot.business_id;
 
+  // Phase D (09.12.2026): erst den Eintrag beanspruchen (nur aus „wartend“, serverseitig atomar), dann den Termin
+  // anlegen. Zwei gleichzeitige Übernahmen desselben Wunsches erzeugen so nie zwei Termine. Scheitert der Termin,
+  // wird der Anspruch zurückgegeben.
+  const anspruch = await beanspruche({ apiBase, token, eintragId: eintrag.id });
+  if (!anspruch.ok) return { ok: false, error: { message: anspruch.text } };
+
   const { data, error } = await supabase.from('bookings').insert(payload).select('id').single();
-  if (error) return { ok: false, error };
+  if (error) {
+    await machtWiederWartend({ apiBase, token, eintragId: eintrag.id }).catch(() => {});
+    return { ok: false, error };
+  }
   const bookingId = /** @type {{ id: string }} */ (data).id;
 
-  // Der Termin steht — der Wartelisten-Eintrag darf ihn ab jetzt nicht mehr
-  // suchen. Schlägt nur dieser Schritt fehl, bleibt der Termin trotzdem gültig:
-  // ein doppelt angebotener Wartender ist ärgerlich, ein verlorener Termin wäre
-  // schlimmer. Deshalb kein Rollback, nur eine Warnung nach oben.
+  // Der Termin steht. Schlägt nur die Verknüpfung fehl, bleibt er gültig (der Eintrag ist schon „vermittelt“).
   let warnung = null;
   try {
     const res = await fetch(`${apiBase}/warteliste/${eintrag.id}`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-      body: JSON.stringify({ status: 'matched', matched_booking_id: bookingId }),
+      body: JSON.stringify({ matched_booking_id: bookingId }),
     });
     if (!res.ok) warnung = `HTTP ${res.status}`;
   } catch (e) {
@@ -296,6 +339,27 @@ export async function uebernimmSlot({ supabase, apiBase, token, eintrag, slot, o
   }
 
   return { ok: true, bookingId, warnung };
+}
+
+/**
+ * Beansprucht einen wartenden Eintrag für eine Vermittlung (Phase D). Atomar auf dem Server: nur aus „wartend“;
+ * war jemand schneller, kommt 409 und es darf kein Termin angelegt werden.
+ * @param {{ apiBase: string, token: string, eintragId: string, fetchFn?: typeof fetch }} opts
+ * @returns {Promise<{ ok: true } | { ok: false, text: string }>}
+ */
+export async function beanspruche({ apiBase, token, eintragId, fetchFn = fetch }) {
+  try {
+    const res = await fetchFn(`${apiBase}/warteliste/${encodeURIComponent(eintragId)}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ status: 'matched', nur_wenn_wartend: true }),
+    });
+    if (res.ok) return { ok: true };
+    if (res.status === 409) return { ok: false, text: 'Dieser Eintrag wurde gerade schon vermittelt. Bitte Liste neu laden.' };
+    return { ok: false, text: `Vermitteln nicht möglich (HTTP ${res.status}).` };
+  } catch (e) {
+    return { ok: false, text: 'Vermitteln nicht möglich: ' + (e instanceof Error ? e.message : String(e)) };
+  }
 }
 
 /**

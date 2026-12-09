@@ -13,6 +13,8 @@ import {
   datumIso,
   formatDauer,
 } from './termin-picker-karte.js?v=20261127tpk1';
+import { berlinZuIso } from './anfrage-pruefung.js?v=20261206t1';
+import { beanspruche, machtWiederWartend } from './warteliste-nachruecker.js?v=20261209d1';
 
 /** @type {Record<number, string>} */
 const PRIO_TEXT = { 1: 'Normal', 2: 'Hoch', 3: 'Dringend' };
@@ -84,7 +86,8 @@ export async function oeffneWartelisteEinbuchen(opts) {
 
   const services = Array.isArray(getServices?.()) ? getServices() : [];
   const service = services.find(s => String(s.id) === String(eintrag.service_id));
-  const dauerMin = Number(service?.duration_minutes) || 30;
+  // Phase D: benötigte Dauer aus dem Wunsch vor der Leistungsdauer.
+  const dauerMin = Number(eintrag.dauer_min) || Number(service?.duration_minutes) || 30;
 
   const l = eintrag.leads || {};
   const patientName = `${l.first_name || ''} ${l.last_name || ''}`.trim() || l.title || 'Patient';
@@ -105,8 +108,10 @@ export async function oeffneWartelisteEinbuchen(opts) {
   modalBox?.classList.add('modal--termin-picker');
   const entferneBreite = () => modalBox?.classList.remove('modal--termin-picker');
 
-  const empOptions = team.map((m, idx) =>
-    `<option value="${escapeHtml(String(m.id))}"${idx === 0 ? ' selected' : ''}>${escapeHtml(m.name)}</option>`
+  // Phase D: gewünschte Behandler:in vorwählen, sonst die erste.
+  const vorwahl = team.some(m => String(m.id) === String(eintrag.behandler_id)) ? String(eintrag.behandler_id) : String(team[0]?.id ?? '');
+  const empOptions = team.map((m) =>
+    `<option value="${escapeHtml(String(m.id))}"${String(m.id) === vorwahl ? ' selected' : ''}>${escapeHtml(m.name)}</option>`
   ).join('');
 
   showHtmlModal({
@@ -254,16 +259,18 @@ export async function oeffneWartelisteEinbuchen(opts) {
       if (!empId) { melde('Bitte einen Therapeuten wählen.'); return false; }
       if (!gewaehltesDatum || !gewaehlteZeit) { melde('Bitte Tag und Uhrzeit auswählen.'); return false; }
 
-      const startDate = new Date(`${gewaehltesDatum}T${gewaehlteZeit}:00`);
+      // Phase D: Uhrzeit ist Praxiszeit (Europe/Berlin), nicht die Zeitzone des Browsers.
+      const startIso = berlinZuIso(gewaehltesDatum, gewaehlteZeit);
+      if (!startIso) { melde('Ungültige Uhrzeit.'); return false; }
+      const startDate = new Date(startIso);
       const endDate = new Date(startDate.getTime() + dauerMin * 60000);
-      if (Number.isNaN(startDate.getTime())) { melde('Ungültige Uhrzeit.'); return false; }
 
       try {
         const payload = {
           user_id: empId,
           lead_id: eintrag.lead_id || l.id || null,
           service_id: eintrag.service_id || null,
-          business_id: getBusinessId?.() || null,
+          business_id: eintrag.business_id || getBusinessId?.() || null,
           customer_name: patientName,
           customer_phone: l.phone || null,
           customer_email: l.email || null,
@@ -272,18 +279,24 @@ export async function oeffneWartelisteEinbuchen(opts) {
           status: 'confirmed',
           notes: eintrag.notes ? `Warteliste: ${eintrag.notes}` : 'Über Warteliste eingebucht',
         };
-        const { error: insErr } = await supabase.from('bookings').insert(payload).select('id').single();
-        if (insErr) { melde('Termin konnte nicht angelegt werden: ' + insErr.message); return false; }
-
+        // Phase D: erst den Eintrag beanspruchen (serverseitig atomar, nur aus „wartend“), dann den Termin anlegen.
+        // Zwei Empfangskräfte gleichzeitig: genau eine bucht ein. Scheitert der Termin, geht der Eintrag zurück.
         const session = await getSession?.();
         const token = session?.access_token;
-        if (token) {
-          await fetch(`${API}/warteliste/${encodeURIComponent(eintrag.id)}`, {
-            method: 'PATCH',
-            headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-            body: JSON.stringify({ status: 'matched' }),
-          }).catch(() => {});
+        if (!token) { melde('Sitzung abgelaufen. Bitte neu anmelden.'); return false; }
+        const anspruch = await beanspruche({ apiBase: API, token, eintragId: eintrag.id });
+        if (!anspruch.ok) { melde(anspruch.text); return false; }
+
+        const { data: neu, error: insErr } = await supabase.from('bookings').insert(payload).select('id').single();
+        if (insErr) {
+          await machtWiederWartend({ apiBase: API, token, eintragId: eintrag.id }).catch(() => {});
+          melde('Termin konnte nicht angelegt werden: ' + insErr.message); return false;
         }
+        await fetch(`${API}/warteliste/${encodeURIComponent(eintrag.id)}`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+          body: JSON.stringify({ matched_booking_id: neu?.id }),
+        }).catch(() => {});
 
         entferneBreite();
         showToast(`${patientName} für ${gewaehlteZeit} Uhr eingebucht ✓`, 'success');

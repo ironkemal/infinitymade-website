@@ -12,6 +12,7 @@ import { getCanonicalOwnerId, validateAuthenticatedService } from '../../booking
 import { createClient } from '@supabase/supabase-js';
 import { KONTO_ZUGANG_FELDER, leseBearerToken, pruefeKontoZugang } from '../../lib/konto-zugang.js';
 import { wartelisteZeitfensterGueltig } from '../../booking/warteliste-zeitfenster.js';
+import { passtZumSlot, pruefeZusatzfelder, slotAusTermin } from '../../lib/warteliste-abgleich.js';
 
 const router = express.Router();
 /** @type {import('@supabase/supabase-js').SupabaseClient<any>} */
@@ -99,6 +100,8 @@ router.get('/', async (/** @type {import('express').Request} */ req, /** @type {
     const { tenantId } = auth;
 
     const statusFilter = req.query.status || 'waiting';
+    // Phase D: ?business_id= zeigt Einträge dieses Standorts und solche ohne Standortwunsch.
+    const standort = typeof req.query.business_id === 'string' && /^[0-9a-f-]{36}$/i.test(req.query.business_id) ? req.query.business_id : null;
 
     const { data, error } = await supabase
       .from('warteliste')
@@ -106,7 +109,7 @@ router.get('/', async (/** @type {import('express').Request} */ req, /** @type {
         id, owner_id, lead_id, service_id,
         preferred_days, preferred_time_from, preferred_time_to,
         notes, priority, status, matched_booking_id, notified_at,
-        created_at, updated_at
+        created_at, updated_at, business_id, behandler_id, dauer_min, gueltig_bis, prescription_id
       `)
       .eq('owner_id', tenantId)
       .eq('status', statusFilter)
@@ -114,7 +117,8 @@ router.get('/', async (/** @type {import('express').Request} */ req, /** @type {
       .order('created_at', { ascending: true });
 
     if (error) return res.status(500).json({ error: error.message });
-    return res.json(await hydrateTenantLinks(data || [], tenantId, true));
+    const zeilen = standort ? (data || []).filter((e) => !e.business_id || e.business_id === standort) : (data || []);
+    return res.json(await hydrateTenantLinks(zeilen, tenantId, true));
   } catch (e) {
     console.error('[warteliste/GET]', e);
     return res.status(500).json({ error: (e instanceof Error ? e.message : '') || 'Server error' });
@@ -146,6 +150,8 @@ router.post('/', async (/** @type {import('express').Request} */ req, /** @type 
     if (!wartelisteZeitfensterGueltig(preferred_time_from, preferred_time_to)) {
       return res.status(400).json({ error: 'Ungültiges Zeitfenster. Die Endzeit muss nach der Startzeit liegen.' });
     }
+    const zusatz = pruefeZusatzfelder(req.body);
+    if (!zusatz.ok) return res.status(400).json({ error: zusatz.error });
 
     for (const [field, value] of [['lead_id', lead_id], ['service_id', service_id]]) {
       if (value == null || value === '') continue;
@@ -166,6 +172,7 @@ router.post('/', async (/** @type {import('express').Request} */ req, /** @type 
       notes: notes || null,
       priority: Number(priority) || 1,
       status: 'waiting',
+      ...zusatz.felder,
     };
 
     const { data, error } = await supabase
@@ -193,7 +200,9 @@ router.patch('/:id', async (/** @type {import('express').Request} */ req, /** @t
     if (!auth) return;
     const { tenantId } = auth;
 
-    const { status, matched_booking_id, notes, priority } = req.body || {};
+    const { status, matched_booking_id, notes, priority, nur_wenn_wartend, kontaktiert } = req.body || {};
+    const zusatz = pruefeZusatzfelder(req.body);
+    if (!zusatz.ok) return res.status(400).json({ error: zusatz.error });
 
     const allowedStatuses = ['waiting', 'matched', 'cancelled'];
     if (status && !allowedStatuses.includes(status)) {
@@ -226,20 +235,21 @@ router.patch('/:id', async (/** @type {import('express').Request} */ req, /** @t
     if (matched_booking_id !== undefined)  updates.matched_booking_id  = matched_booking_id;
     if (notes !== undefined)               updates.notes               = notes;
     if (priority !== undefined)            updates.priority             = Number(priority);
+    Object.assign(updates, zusatz.felder);
 
-    if (status === 'matched') {
+    // Phase D: Anruf/Mail aus dem Nachrücker-Dialog vermerkt den Kontakt, damit niemand doppelt anruft.
+    if (status === 'matched' || kontaktiert === true) {
       updates.notified_at = new Date().toISOString();
     }
 
-    const { data, error } = await supabase
-      .from('warteliste')
-      .update(updates)
-      .eq('owner_id', tenantId)
-      .eq('id', req.params.id)
-      .select()
-      .single();
+    // Phase D: Vermitteln „beansprucht“ den Eintrag atomar — nur aus „wartend“. Zwei gleichzeitige Übernahmen
+    // desselben Wunsches: genau eine gewinnt, die andere bekommt 409 und legt keinen Termin an.
+    let q = supabase.from('warteliste').update(updates).eq('owner_id', tenantId).eq('id', req.params.id);
+    if (nur_wenn_wartend === true) q = q.eq('status', 'waiting');
+    const { data, error } = await q.select().maybeSingle();
 
     if (error) return res.status(500).json({ error: error.message });
+    if (!data) return res.status(409).json({ error: 'BEREITS_VERMITTELT', hinweis: 'Dieser Eintrag wurde gerade schon vermittelt.' });
     return res.json(data);
   } catch (e) {
     console.error('[warteliste/PATCH]', e);
@@ -319,31 +329,15 @@ router.post('/match', async (/** @type {import('express').Request} */ req, /** @
     // 1. Fetch the freed booking
     const { data: booking, error: bErr } = await supabase
       .from('bookings')
-      .select('id, owner_id, service_id, start_time, end_time')
+      .select('id, owner_id, service_id, start_time, end_time, user_id, business_id')
       .eq('id', booking_id)
       .single();
 
     if (bErr || !booking) return res.status(404).json({ error: 'Booking not found' });
     if (booking.owner_id !== tenantId) return res.status(403).json({ error: 'Forbidden' });
 
-    // 2. Determine weekday abbreviation (Berlin time, German short names)
-    const bookingDate = new Date(booking.start_time);
-    /** @type {Record<string, string>} */
-    const WEEKDAY_MAP = { Mon: 'Mo', Tue: 'Di', Wed: 'Mi', Thu: 'Do', Fri: 'Fr', Sat: 'Sa', Sun: 'So' };
-    const engDay = new Intl.DateTimeFormat('en-US', {
-      timeZone: 'Europe/Berlin',
-      weekday: 'short',
-    }).format(bookingDate);
-    const germanDay = WEEKDAY_MAP[engDay] || engDay;
-
-    // Time of day in "HH:MM" (Berlin)
-    const bookingTimeParts = new Intl.DateTimeFormat('en-GB', {
-      timeZone: 'Europe/Berlin',
-      hour: '2-digit',
-      minute: '2-digit',
-      hour12: false,
-    }).formatToParts(bookingDate);
-    const bookingTimeStr = `${bookingTimeParts.find(p => p.type === 'hour')?.value}:${bookingTimeParts.find(p => p.type === 'minute')?.value}`;
+    // 2. Freier Termin in Berliner Ortszeit (Wochentag, Uhrzeit, Dauer, Standort, Behandler:in)
+    const slot = slotAusTermin(booking);
 
     // 3. Fetch all 'waiting' entries for this tenant
     const { data: candidates, error: cErr } = await supabase
@@ -351,7 +345,7 @@ router.post('/match', async (/** @type {import('express').Request} */ req, /** @
       .select(`
         id, lead_id, service_id, preferred_days,
         preferred_time_from, preferred_time_to,
-        notes, priority, created_at
+        notes, priority, created_at, business_id, behandler_id, dauer_min, gueltig_bis, prescription_id
       `)
       .eq('owner_id', tenantId)
       .eq('status', 'waiting')
@@ -360,47 +354,16 @@ router.post('/match', async (/** @type {import('express').Request} */ req, /** @
 
     if (cErr) return res.status(500).json({ error: cErr.message });
 
-    // 4. Filter candidates
-    /** @param {string | null | undefined} t */
-    function timeStrToMins(t) {
-      if (!t) return null;
-      const [h, m] = t.split(':').map(Number);
-      return h * 60 + (m || 0);
-    }
-
-    const bookingMins = /** @type {number} */ (timeStrToMins(bookingTimeStr));
-
-    const matched = (candidates || []).filter(entry => {
-      // Service match: if the entry specifies a service, it must match
-      if (entry.service_id && booking.service_id && entry.service_id !== booking.service_id) {
-        return false;
-      }
-
-      // Preferred days match: if the entry has preferences, the booking day must be included
-      if (Array.isArray(entry.preferred_days) && entry.preferred_days.length > 0) {
-        if (!entry.preferred_days.includes(germanDay)) {
-          return false;
-        }
-      }
-
-      // Preferred time window match
-      if (entry.preferred_time_from || entry.preferred_time_to) {
-        const fromMins = timeStrToMins(entry.preferred_time_from);
-        const toMins   = timeStrToMins(entry.preferred_time_to);
-        if (fromMins !== null && bookingMins < fromMins) return false;
-        if (toMins   !== null && bookingMins > toMins)   return false;
-      }
-
-      return true;
-    });
+    // 4. Filter (lib/warteliste-abgleich.js): Leistung, Tag, Uhrzeit, Standort, Behandler:in, Dauer, Ablauf
+    const matched = (candidates || []).filter((entry) => passtZumSlot(entry, slot));
 
     return res.json({
       booking: {
         id: booking.id,
         service_id: booking.service_id,
         start_time: booking.start_time,
-        weekday: germanDay,
-        time: bookingTimeStr,
+        weekday: slot.wochentag,
+        time: slot.zeit,
       },
       candidates: await hydrateTenantLinks(matched, tenantId),
       total: matched.length,

@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 import { wartelisteZeitfensterGueltig as valid } from './warteliste-zeitfenster.js';
 import { wartelisteZeitfensterGueltig as frontend } from '../../module/warteliste-zeitfenster.js';
+import { pruefeZusatzfelder } from '../lib/warteliste-abgleich.js';
 
 test('Warteliste time bounds: backend/frontend parity', () => {
   for (const [from, to, expected] of [
@@ -30,6 +31,7 @@ test('actual POST rejects reversed bounds before insert; allows open bounds', as
     router: { post(/** @type {any} */ _path, /** @type {any} */ callback) { handler = callback; } },
     resolveAuth: async () => ({tenantId: 'QA-OWNER'}),
     supabase: {from: () => chain}, wartelisteZeitfensterGueltig: valid, console,
+    pruefeZusatzfelder,   // Phase D (lib/warteliste-abgleich.js)
   });
   const res = () => ({code: 200, body: /** @type {any} */ (undefined), status(/** @type {number} */ code) { this.code = code; return this; }, json(/** @type {any} */ body) {this.body = body; return this;} });
   for (const [from, to] of [['18:00', '10:00'], ['08:00', '08:00'], ['24:00', null]]) {
