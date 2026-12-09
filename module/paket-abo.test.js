@@ -132,3 +132,9 @@ test('dashboard.js ruft mountPaketAbo wirklich auf (nicht auskommentiert)', asyn
   assert.equal(zeilen.length, 1);
   assert.doesNotMatch(zeilen[0].slice(0, zeilen[0].indexOf('mountPaketAbo({')), /\/\//);
 });
+
+test('ohne Lizenz mit vorläufiger Grenze: kein „ohne Begrenzung", sondern der Hinweis des Servers', () => {
+  const html = paketAboHtml(paketAboModell(ent({ quelle: 'ohne_lizenz', lizenz: lizenz({ vorhanden: false, hinweis: { stufe: 'gelb', text: 'Noch nicht abgerufen. Keine weiteren Behandler:innen.' } }) })), { istInhaber: true });
+  assert.match(html, /Noch nicht abgerufen/);
+  assert.doesNotMatch(html, /ohne Begrenzung/);
+});
