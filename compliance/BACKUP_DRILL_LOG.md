@@ -12,11 +12,13 @@ fehlgeschlagener. Keine Patientendaten, keine Hosts, Pfade oder Schlüssel eintr
 | Datum | Betriebsart | Umgebung | Sicherung von | Verfahren | Dauer | Ergebnis | Geprüft von | Beleg |
 |---|---|---|---|---|---|---|---|---|
 | 12.09.2026 | Box | echte Box (laut O-26) | nicht erfasst | `onprem/restore.sh`: Punkt-Wiederherstellung (geänderte Zeile kam zurück), Abbruchpfad, falscher Datenschlüssel (DEK) → harter Stopp ohne Eingriff in Dienste | nicht erfasst | ✅ bestanden | nicht erfasst | `onprem/REGISTER.md` O-26 (Abschlussnotiz 12.09.2026) |
-| — | SaaS | Supabase-Produktprojekt | — | noch kein Drill | — | ⚠️ **offen** | — | TOM 3.2 |
+| 09.12.2026 | SaaS | Supabase-Produktprojekt | — | Drill **nicht möglich**: Free-Tarif, keine Supabase-Sicherung vorhanden (Management-API `database/backups`: Liste leer, PITR aus; nur lesend geprüft) | — | ❌ **keine Sicherung** | Claude (Gesamtabschluss-GO) | TOM 3.1 |
 
 ## Offene Punkte
-- **SaaS-Drill:** Wiederherstellung aus dem Supabase-Backup bzw. PITR in ein **separates** Projekt, nie in das
-  Produktivprojekt. Braucht GO (Kosten für ein Zusatzprojekt) — Ops-Karte zum Audit B-12.
+- **SaaS-Drill:** Voraussetzung ist der Pro-Tarif (Melih, laufende Kosten). Danach Wiederherstellung über
+  „Restore to new project“ in ein **separates** Projekt, nie in das Produktivprojekt (die In-Place-Wiederherstellung
+  der API überschreibt das Produktivprojekt — nicht verwenden). Prüfung nur per SQL-Zählung im Drill-Projekt, keine
+  Daten auf Arbeitsgeräte; Drill-Projekt danach löschen.
 - **Box:** Dauer beim nächsten Lauf messen; der Lauf vom 12.09.2026 hat sie nicht festgehalten.
 - **Box:** Sicherungsziel per SSH/rsync ist noch nicht gebaut (nur Verzeichnis/Mount), siehe O-26.
 

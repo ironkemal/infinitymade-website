@@ -238,7 +238,10 @@ starten Anmeldung und Dashboard unverändert. Wiederholbare Anleitung:
 ## § 3 Verfügbarkeit & Belastbarkeit (Art. 32 Abs. 1 lit. b/c DSGVO)
 
 ### 3.1 Verfügbarkeit
-- Supabase: integrierte tägliche Backups, Point-in-Time-Recovery (Pro-Plan ab Go-Live)
+- Supabase: tägliche Backups und Point-in-Time-Recovery **erst mit dem Pro-Tarif**. ⚠️ **Ist 09.12.2026:** Die
+  Organisation des Produktprojekts läuft im Free-Tarif — keine Supabase-Sicherung (Management-API: Backup-Liste leer,
+  PITR aus). Upgrade vor dem ersten echten Patientendatensatz bzw. ersten Kunden (Entscheidung Melih, Kosten);
+  bis dahin ist die SaaS-Datenbank **nicht** gesichert. Eine Sicherung per Dump auf ein Arbeitsgerät ist kein Ersatz (PHI).
 - Hetzner VPS: tägliche Snapshots, Aufbewahrung 7 Tage
 - Cloudflare/Vercel CDN für statisches Frontend → globale Edge-Verfügbarkeit
 - **Keine Abhängigkeit von fremden CDN für Programmcode** (§ 2.3): der Ausfall
