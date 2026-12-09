@@ -73,3 +73,18 @@ Stand: nur Entscheidung, nichts gebaut. Quelle fachlich: Podologie-Rahmenvertrag
 - Fail-closed bei Lesefehler (503 `PAKET_302_PRUEFUNG`). Ohne/ungültiges Token geht die Anfrage zur Route, die selbst 401/403 antwortet.
 - **Bewusst noch nicht umgesetzt:** Sperre gekündigter Praxen (`canceled`/`expired`/`pending`) nach Leistungsdatum. Ohne Planende-Datum im Server wäre sie ein Verstoß gegen die 9-Monats-Frist, deshalb sperrt der Status heute nicht. Ops-Ausnahme „§302 freigeben“ offen (nur auf Wunsch).
 - Live-Zählung vor dem Bau (aggregiert): alle Praxen mit Abrechnung sind klinik/professional + active, das Gate sperrt heute niemanden mit Bestand.
+
+## Nachtrag 09.12.2026: Fristen in allen vier Heilmittelverträgen (gkv-302, aus `wissensbank/`)
+Belegt (Vertragstext § 18 der Verträge nach § 125 Abs. 1 SGB V): **9 Kalendermonate** Ausschlussfrist für Forderungen der Praxis (Abs. 5, ab Ende des Leistungsmonats, maßgeblich Rechnungseingang) und **9 Monate** Beanstandung durch die Kasse sowie **9 Monate** Widerspruch der Praxis.
+
+| Bereich | Beanstandung/Widerspruch | Fundstelle | Aktualität |
+|---|---|---|---|
+| Physio | 9 + 9 Monate | § 18 Abs. 5, 10 (Lesefassung 04.04.2022) | keine neuere Lesefassung gefunden; Anlagen 2/7 geändert; Herausgeberseite nicht abrufbar |
+| Ergo | 9 + 9 Monate | § 18 Abs. 5, 10 (Ergänzungsvereinbarung 16.03.2026) | aktuell |
+| Logo (SSSST) | 9 + 9 Monate | § 18 Abs. 5, 10, 11 (bis 02.03.2026) | aktuell |
+| Podo | 9 + 9 Monate | § 18 Abs. 5, 11, 12 (bis 16.06.2025) | am 21.10.2026 geprüft |
+
+Ausnahme in allen vier: unerlaubte Handlung → § 45 SGB I (Logo/Podo zusätzlich öffentlich-rechtliche Erstattung, § 197a SGB V; gesetzliche Verjährung). Vermutet, nicht geprüft: § 45 SGB I = 4 Jahre; ob das GKV-Beitragssatzstabilisierungsgesetz (BGBl. 2026 I Nr. 228) den Physio-Text ändert.
+Aufbewahrung der Verlaufsdokumentation (nicht der Abrechnung): Physio 5 J. (§ 7 Abs. 13), Ergo 4 J. (Abs. 11), Logo 3 J. (Abs. 13), Podo Verweis auf § 630f BGB.
+
+**Folgerung:** Die 8-Jahres-Sperre (§ 147 AO) deckt alle Vertragsfristen ab; eine kürzere Sperre lässt sich nicht ableiten. Längste realistische Kette: 9 Monate Beanstandung + 9 Monate Widerspruch ≈ 18 Monate ab Rechnungseingang; der Widerspruch braucht die „vollständigen rechnungsbegründenden Unterlagen" (Physio, Logo, Podo). Eine gekündigte Praxis braucht in diesem Zeitraum Zugriff auf ihre Abrechnungsdateien. Falls später eine Sperre gekündigter Praxen „nach Leistungsdatum" gebaut wird (Option C, braucht Planende-Datum), sollte sie an das **Datum des Rechnungseingangs** knüpfen, nicht an das Leistungsdatum. Ob Export vor der Löschung genügt, bewertet `legal-de` (Export als ZIP ist seit 09.12.2026 live).
