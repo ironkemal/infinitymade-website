@@ -26,7 +26,7 @@ export function nurLesenBannerHtml(profil, { istInhaber = true } = {}) {
     ? '<button type="button" class="btn-ghost" data-nur-lesen-reaktivieren style="font-size:12px;padding:5px 10px;">Abo reaktivieren</button>'
     : '<span style="color:var(--text-muted);">Bitte wenden Sie sich an die Praxisinhaberin bzw. den Praxisinhaber.</span>';
   return `<div id="nurLesenBanner" role="status" style="position:sticky;top:0;z-index:50;display:flex;gap:12px;flex-wrap:wrap;align-items:center;padding:10px 14px;background:rgba(220,53,53,0.10);border-bottom:1px solid rgba(220,53,53,0.35);font-size:13px;line-height:1.5;color:var(--text-main);">
-    <span><strong>Nur Lesen:</strong> Das Abo dieser Praxis ist beendet. Sie können Ihre Daten ansehen und exportieren, aber nichts mehr ändern.${loeschung}</span>
+    <span><strong>Nur Lesen:</strong> Das Abo dieser Praxis ist beendet. Sie können Ihre Daten ansehen und exportieren, aber nichts mehr ändern.${loeschung} Abrechnungsdateien (§ 302) bitte vorher einzeln in der Abrechnung herunterladen: Sie sind nicht im Sammelexport.</span>
     <a href="#" data-dsgvo-export class="btn-ghost" style="font-size:12px;padding:5px 10px;text-decoration:none;">⬇ Daten exportieren</a>
     ${aktion}
   </div>`;

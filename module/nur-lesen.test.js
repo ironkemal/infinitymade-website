@@ -9,9 +9,9 @@ test('nurLesenAktiv: nur gekündigt/abgelaufen/gelöscht, nie auf der Box', () =
 
 test('Banner: Export immer, Löschdatum wenn geplant, Reaktivieren nur für Inhaber:in', () => {
   const inh = nurLesenBannerHtml({ deletion_scheduled_at: '2026-12-31T00:00:00Z' }, { istInhaber: true });
-  assert.match(inh, /Nur Lesen/); assert.match(inh, /data-dsgvo-export/); assert.match(inh, /data-nur-lesen-reaktivieren/); assert.match(inh, /Dezember 2026|2026/);
+  assert.match(inh, /Nur Lesen/); assert.match(inh, /Abrechnungsdateien/); assert.match(inh, /data-dsgvo-export/); assert.match(inh, /data-nur-lesen-reaktivieren/); assert.match(inh, /Dezember 2026|2026/);
   const ma = nurLesenBannerHtml({}, { istInhaber: false });
-  assert.doesNotMatch(ma, /data-nur-lesen-reaktivieren/); assert.doesNotMatch(ma, /gelöscht/); assert.match(ma, /data-dsgvo-export/);
+  assert.doesNotMatch(ma, /data-nur-lesen-reaktivieren/); assert.match(ma, /Abrechnungsdateien/); assert.doesNotMatch(ma, /gelöscht/); assert.match(ma, /data-dsgvo-export/);
   assert.doesNotMatch(nurLesenBannerHtml({ deletion_scheduled_at: 'kaputt' }), /gelöscht/);
 });
 

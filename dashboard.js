@@ -24,7 +24,7 @@ import { NAV_REGISTRY, resolveSector } from './nav-registry.js?v=20261201nav2';
 import { attachPatientSearch } from './patient-suche.js?v=20260906';
 import { verdrahteRezeptPatientenfeld, ladePatientenCache } from './module/rezept-patientenfeld.js?v=20261004m113';
 import { heuteAktualisieren } from './module/termin-heute.js?v=20261004m113';
-import { wireAboButtons } from './module/subscription-ui.js?v=20261208s81'; import { mountPaketAbo } from './module/paket-abo.js?v=20261206pa2'; import { nurLesenAktiv, zeigeNurLesenBanner, nurLesenMeldung } from './module/nur-lesen.js?v=20261209nl1';
+import { wireAboButtons } from './module/subscription-ui.js?v=20261208s81'; import { mountPaketAbo } from './module/paket-abo.js?v=20261206pa2'; import { nurLesenAktiv, zeigeNurLesenBanner, nurLesenMeldung } from './module/nur-lesen.js?v=20261209nl2';
 import { emit, on } from './module/signal.js?v=20260813';
 import { verdrahtePasswortAendern } from './module/passwort-aendern.js?v=20261206pw2';
 import { podoArztHinweise } from './module/podo-arztangaben.js?v=20261010zc'; import { icdSpeicherHinweise } from './module/verordnung-speichern-hinweise.js?v=20261021f'; import { aktualisiereArztSperreBanner, installiereArztSperreBanner } from './module/arztangaben-banner.js?v=20261010zd'; import { minPasswortLaenge } from './module/passwort-regel.js?v=20261006';
