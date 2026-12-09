@@ -119,7 +119,27 @@
     "physiotherapie/positionsnummer-20902": "2026-12-08",
     "physiotherapie/positionsnummer-21004": "2026-12-08",
     "physiotherapie/positionsnummer-21005": "2026-12-08",
-    "physiotherapie/positionsnummer-21104": "2026-12-08"
+    "physiotherapie/positionsnummer-21104": "2026-12-08",
+    "ergotherapie/langfristiger-heilmittelbedarf-en1": "2026-12-09",
+    "ergotherapie/langfristiger-heilmittelbedarf-en2": "2026-12-09",
+    "ergotherapie/langfristiger-heilmittelbedarf-en3": "2026-12-09",
+    "ergotherapie/langfristiger-heilmittelbedarf-ps1": "2026-12-09",
+    "ergotherapie/langfristiger-heilmittelbedarf-ps2": "2026-12-09",
+    "ergotherapie/langfristiger-heilmittelbedarf-ps3": "2026-12-09",
+    "ergotherapie/langfristiger-heilmittelbedarf-ps4": "2026-12-09",
+    "ergotherapie/langfristiger-heilmittelbedarf-sb1": "2026-12-09",
+    "ergotherapie/langfristiger-heilmittelbedarf-sb2": "2026-12-09",
+    "ergotherapie/langfristiger-heilmittelbedarf-sb3": "2026-12-09",
+    "ergotherapie/positionsnummer-54002": "2026-12-09",
+    "ergotherapie/positionsnummer-54102": "2026-12-09",
+    "ergotherapie/positionsnummer-54103": "2026-12-09",
+    "ergotherapie/positionsnummer-54104": "2026-12-09",
+    "ergotherapie/positionsnummer-54105": "2026-12-09",
+    "ergotherapie/positionsnummer-54107": "2026-12-09",
+    "ergotherapie/positionsnummer-54108": "2026-12-09",
+    "ergotherapie/positionsnummer-54109": "2026-12-09",
+    "ergotherapie/positionsnummer-54112": "2026-12-09",
+    "ergotherapie/positionsnummer-54122": "2026-12-09"
   },
   "quellen_hashes": {
     "regelwerk": "116ae3082a3ed83997319acb53774ac96424d7bc4c763500bf512c88fd6e56a4",
@@ -1919,7 +1939,8 @@
       ],
       "code": "EN1",
       "verwandt": [
-        "allgemein/hoechstmengen-heilmittel-diagnosegruppen"
+        "allgemein/hoechstmengen-heilmittel-diagnosegruppen",
+        "ergotherapie/langfristiger-heilmittelbedarf-en1"
       ]
     },
     "ergotherapie/diagnosegruppe-en2": {
@@ -1943,7 +1964,8 @@
       ],
       "code": "EN2",
       "verwandt": [
-        "allgemein/hoechstmengen-heilmittel-diagnosegruppen"
+        "allgemein/hoechstmengen-heilmittel-diagnosegruppen",
+        "ergotherapie/langfristiger-heilmittelbedarf-en2"
       ]
     },
     "ergotherapie/diagnosegruppe-en3": {
@@ -1967,7 +1989,8 @@
       ],
       "code": "EN3",
       "verwandt": [
-        "allgemein/hoechstmengen-heilmittel-diagnosegruppen"
+        "allgemein/hoechstmengen-heilmittel-diagnosegruppen",
+        "ergotherapie/langfristiger-heilmittelbedarf-en3"
       ]
     },
     "ergotherapie/diagnosegruppe-ps1": {
@@ -1991,7 +2014,8 @@
       ],
       "code": "PS1",
       "verwandt": [
-        "allgemein/hoechstmengen-heilmittel-diagnosegruppen"
+        "allgemein/hoechstmengen-heilmittel-diagnosegruppen",
+        "ergotherapie/langfristiger-heilmittelbedarf-ps1"
       ]
     },
     "ergotherapie/diagnosegruppe-ps2": {
@@ -2015,7 +2039,8 @@
       ],
       "code": "PS2",
       "verwandt": [
-        "allgemein/hoechstmengen-heilmittel-diagnosegruppen"
+        "allgemein/hoechstmengen-heilmittel-diagnosegruppen",
+        "ergotherapie/langfristiger-heilmittelbedarf-ps2"
       ]
     },
     "ergotherapie/diagnosegruppe-ps3": {
@@ -2039,7 +2064,8 @@
       ],
       "code": "PS3",
       "verwandt": [
-        "allgemein/hoechstmengen-heilmittel-diagnosegruppen"
+        "allgemein/hoechstmengen-heilmittel-diagnosegruppen",
+        "ergotherapie/langfristiger-heilmittelbedarf-ps3"
       ]
     },
     "ergotherapie/diagnosegruppe-ps4": {
@@ -2063,7 +2089,8 @@
       ],
       "code": "PS4",
       "verwandt": [
-        "allgemein/hoechstmengen-heilmittel-diagnosegruppen"
+        "allgemein/hoechstmengen-heilmittel-diagnosegruppen",
+        "ergotherapie/langfristiger-heilmittelbedarf-ps4"
       ]
     },
     "ergotherapie/diagnosegruppe-sb1": {
@@ -2087,7 +2114,8 @@
       ],
       "code": "SB1",
       "verwandt": [
-        "allgemein/hoechstmengen-heilmittel-diagnosegruppen"
+        "allgemein/hoechstmengen-heilmittel-diagnosegruppen",
+        "ergotherapie/langfristiger-heilmittelbedarf-sb1"
       ]
     },
     "ergotherapie/diagnosegruppe-sb2": {
@@ -2111,7 +2139,8 @@
       ],
       "code": "SB2",
       "verwandt": [
-        "allgemein/hoechstmengen-heilmittel-diagnosegruppen"
+        "allgemein/hoechstmengen-heilmittel-diagnosegruppen",
+        "ergotherapie/langfristiger-heilmittelbedarf-sb2"
       ]
     },
     "ergotherapie/diagnosegruppe-sb3": {
@@ -2135,8 +2164,439 @@
       ],
       "code": "SB3",
       "verwandt": [
-        "allgemein/hoechstmengen-heilmittel-diagnosegruppen"
+        "allgemein/hoechstmengen-heilmittel-diagnosegruppen",
+        "ergotherapie/langfristiger-heilmittelbedarf-sb3"
       ]
+    },
+    "ergotherapie/langfristiger-heilmittelbedarf-en1": {
+      "slug": "ergotherapie/langfristiger-heilmittelbedarf-en1",
+      "url": "/daten/ergotherapie/langfristiger-heilmittelbedarf-en1.html",
+      "kategorie": "ergo",
+      "familie": "lhb",
+      "datenfamilie": "katalog",
+      "prioritaet": 999,
+      "titel": "Langfristiger Heilmittelbedarf EN1 (Ergotherapie): ICD-10-Liste",
+      "h1": "Langfristiger Heilmittelbedarf & BVB – Diagnosegruppe EN1",
+      "abgleich_am": null,
+      "quellen": [
+        {
+          "herausgeber": "Kassenärztliche Bundesvereinigung (KBV)",
+          "titel": "Diagnoseliste langfristiger Heilmittelbedarf und besonderer Verordnungsbedarf",
+          "stand": "2026-01-01",
+          "gueltig_ab": "2026-01-01",
+          "link": "https://www.kbv.de/documents/praxis/verordnungen/heilmittel/heilmittel-diagnoseliste.pdf"
+        }
+      ],
+      "code": "EN1",
+      "verwandt": [
+        "allgemein/hoechstmengen-heilmittel-diagnosegruppen",
+        "ergotherapie/diagnosegruppe-en1"
+      ]
+    },
+    "ergotherapie/langfristiger-heilmittelbedarf-en2": {
+      "slug": "ergotherapie/langfristiger-heilmittelbedarf-en2",
+      "url": "/daten/ergotherapie/langfristiger-heilmittelbedarf-en2.html",
+      "kategorie": "ergo",
+      "familie": "lhb",
+      "datenfamilie": "katalog",
+      "prioritaet": 999,
+      "titel": "Langfristiger Heilmittelbedarf EN2 (Ergotherapie): ICD-10-Liste",
+      "h1": "Langfristiger Heilmittelbedarf & BVB – Diagnosegruppe EN2",
+      "abgleich_am": null,
+      "quellen": [
+        {
+          "herausgeber": "Kassenärztliche Bundesvereinigung (KBV)",
+          "titel": "Diagnoseliste langfristiger Heilmittelbedarf und besonderer Verordnungsbedarf",
+          "stand": "2026-01-01",
+          "gueltig_ab": "2026-01-01",
+          "link": "https://www.kbv.de/documents/praxis/verordnungen/heilmittel/heilmittel-diagnoseliste.pdf"
+        }
+      ],
+      "code": "EN2",
+      "verwandt": [
+        "allgemein/hoechstmengen-heilmittel-diagnosegruppen",
+        "ergotherapie/diagnosegruppe-en2"
+      ]
+    },
+    "ergotherapie/langfristiger-heilmittelbedarf-en3": {
+      "slug": "ergotherapie/langfristiger-heilmittelbedarf-en3",
+      "url": "/daten/ergotherapie/langfristiger-heilmittelbedarf-en3.html",
+      "kategorie": "ergo",
+      "familie": "lhb",
+      "datenfamilie": "katalog",
+      "prioritaet": 999,
+      "titel": "Langfristiger Heilmittelbedarf EN3 (Ergotherapie): ICD-10-Liste",
+      "h1": "Langfristiger Heilmittelbedarf & BVB – Diagnosegruppe EN3",
+      "abgleich_am": null,
+      "quellen": [
+        {
+          "herausgeber": "Kassenärztliche Bundesvereinigung (KBV)",
+          "titel": "Diagnoseliste langfristiger Heilmittelbedarf und besonderer Verordnungsbedarf",
+          "stand": "2026-01-01",
+          "gueltig_ab": "2026-01-01",
+          "link": "https://www.kbv.de/documents/praxis/verordnungen/heilmittel/heilmittel-diagnoseliste.pdf"
+        }
+      ],
+      "code": "EN3",
+      "verwandt": [
+        "allgemein/hoechstmengen-heilmittel-diagnosegruppen",
+        "ergotherapie/diagnosegruppe-en3"
+      ]
+    },
+    "ergotherapie/langfristiger-heilmittelbedarf-ps1": {
+      "slug": "ergotherapie/langfristiger-heilmittelbedarf-ps1",
+      "url": "/daten/ergotherapie/langfristiger-heilmittelbedarf-ps1.html",
+      "kategorie": "ergo",
+      "familie": "lhb",
+      "datenfamilie": "katalog",
+      "prioritaet": 999,
+      "titel": "Langfristiger Heilmittelbedarf PS1 (Ergotherapie): ICD-10-Liste",
+      "h1": "Langfristiger Heilmittelbedarf & BVB – Diagnosegruppe PS1",
+      "abgleich_am": null,
+      "quellen": [
+        {
+          "herausgeber": "Kassenärztliche Bundesvereinigung (KBV)",
+          "titel": "Diagnoseliste langfristiger Heilmittelbedarf und besonderer Verordnungsbedarf",
+          "stand": "2026-01-01",
+          "gueltig_ab": "2026-01-01",
+          "link": "https://www.kbv.de/documents/praxis/verordnungen/heilmittel/heilmittel-diagnoseliste.pdf"
+        }
+      ],
+      "code": "PS1",
+      "verwandt": [
+        "allgemein/hoechstmengen-heilmittel-diagnosegruppen",
+        "ergotherapie/diagnosegruppe-ps1"
+      ]
+    },
+    "ergotherapie/langfristiger-heilmittelbedarf-ps2": {
+      "slug": "ergotherapie/langfristiger-heilmittelbedarf-ps2",
+      "url": "/daten/ergotherapie/langfristiger-heilmittelbedarf-ps2.html",
+      "kategorie": "ergo",
+      "familie": "lhb",
+      "datenfamilie": "katalog",
+      "prioritaet": 999,
+      "titel": "Langfristiger Heilmittelbedarf PS2 (Ergotherapie): ICD-10-Liste",
+      "h1": "Langfristiger Heilmittelbedarf & BVB – Diagnosegruppe PS2",
+      "abgleich_am": null,
+      "quellen": [
+        {
+          "herausgeber": "Kassenärztliche Bundesvereinigung (KBV)",
+          "titel": "Diagnoseliste langfristiger Heilmittelbedarf und besonderer Verordnungsbedarf",
+          "stand": "2026-01-01",
+          "gueltig_ab": "2026-01-01",
+          "link": "https://www.kbv.de/documents/praxis/verordnungen/heilmittel/heilmittel-diagnoseliste.pdf"
+        }
+      ],
+      "code": "PS2",
+      "verwandt": [
+        "allgemein/hoechstmengen-heilmittel-diagnosegruppen",
+        "ergotherapie/diagnosegruppe-ps2"
+      ]
+    },
+    "ergotherapie/langfristiger-heilmittelbedarf-ps3": {
+      "slug": "ergotherapie/langfristiger-heilmittelbedarf-ps3",
+      "url": "/daten/ergotherapie/langfristiger-heilmittelbedarf-ps3.html",
+      "kategorie": "ergo",
+      "familie": "lhb",
+      "datenfamilie": "katalog",
+      "prioritaet": 999,
+      "titel": "Langfristiger Heilmittelbedarf PS3 (Ergotherapie): ICD-10-Liste",
+      "h1": "Langfristiger Heilmittelbedarf & BVB – Diagnosegruppe PS3",
+      "abgleich_am": null,
+      "quellen": [
+        {
+          "herausgeber": "Kassenärztliche Bundesvereinigung (KBV)",
+          "titel": "Diagnoseliste langfristiger Heilmittelbedarf und besonderer Verordnungsbedarf",
+          "stand": "2026-01-01",
+          "gueltig_ab": "2026-01-01",
+          "link": "https://www.kbv.de/documents/praxis/verordnungen/heilmittel/heilmittel-diagnoseliste.pdf"
+        }
+      ],
+      "code": "PS3",
+      "verwandt": [
+        "allgemein/hoechstmengen-heilmittel-diagnosegruppen",
+        "ergotherapie/diagnosegruppe-ps3"
+      ]
+    },
+    "ergotherapie/langfristiger-heilmittelbedarf-ps4": {
+      "slug": "ergotherapie/langfristiger-heilmittelbedarf-ps4",
+      "url": "/daten/ergotherapie/langfristiger-heilmittelbedarf-ps4.html",
+      "kategorie": "ergo",
+      "familie": "lhb",
+      "datenfamilie": "katalog",
+      "prioritaet": 999,
+      "titel": "Langfristiger Heilmittelbedarf PS4 (Ergotherapie): ICD-10-Liste",
+      "h1": "Langfristiger Heilmittelbedarf & BVB – Diagnosegruppe PS4",
+      "abgleich_am": null,
+      "quellen": [
+        {
+          "herausgeber": "Kassenärztliche Bundesvereinigung (KBV)",
+          "titel": "Diagnoseliste langfristiger Heilmittelbedarf und besonderer Verordnungsbedarf",
+          "stand": "2026-01-01",
+          "gueltig_ab": "2026-01-01",
+          "link": "https://www.kbv.de/documents/praxis/verordnungen/heilmittel/heilmittel-diagnoseliste.pdf"
+        }
+      ],
+      "code": "PS4",
+      "verwandt": [
+        "allgemein/hoechstmengen-heilmittel-diagnosegruppen",
+        "ergotherapie/diagnosegruppe-ps4"
+      ]
+    },
+    "ergotherapie/langfristiger-heilmittelbedarf-sb1": {
+      "slug": "ergotherapie/langfristiger-heilmittelbedarf-sb1",
+      "url": "/daten/ergotherapie/langfristiger-heilmittelbedarf-sb1.html",
+      "kategorie": "ergo",
+      "familie": "lhb",
+      "datenfamilie": "katalog",
+      "prioritaet": 999,
+      "titel": "Langfristiger Heilmittelbedarf SB1 (Ergotherapie): ICD-10-Liste",
+      "h1": "Langfristiger Heilmittelbedarf & BVB – Diagnosegruppe SB1",
+      "abgleich_am": null,
+      "quellen": [
+        {
+          "herausgeber": "Kassenärztliche Bundesvereinigung (KBV)",
+          "titel": "Diagnoseliste langfristiger Heilmittelbedarf und besonderer Verordnungsbedarf",
+          "stand": "2026-01-01",
+          "gueltig_ab": "2026-01-01",
+          "link": "https://www.kbv.de/documents/praxis/verordnungen/heilmittel/heilmittel-diagnoseliste.pdf"
+        }
+      ],
+      "code": "SB1",
+      "verwandt": [
+        "allgemein/hoechstmengen-heilmittel-diagnosegruppen",
+        "ergotherapie/diagnosegruppe-sb1"
+      ]
+    },
+    "ergotherapie/langfristiger-heilmittelbedarf-sb2": {
+      "slug": "ergotherapie/langfristiger-heilmittelbedarf-sb2",
+      "url": "/daten/ergotherapie/langfristiger-heilmittelbedarf-sb2.html",
+      "kategorie": "ergo",
+      "familie": "lhb",
+      "datenfamilie": "katalog",
+      "prioritaet": 999,
+      "titel": "Langfristiger Heilmittelbedarf SB2 (Ergotherapie): ICD-10-Liste",
+      "h1": "Langfristiger Heilmittelbedarf & BVB – Diagnosegruppe SB2",
+      "abgleich_am": null,
+      "quellen": [
+        {
+          "herausgeber": "Kassenärztliche Bundesvereinigung (KBV)",
+          "titel": "Diagnoseliste langfristiger Heilmittelbedarf und besonderer Verordnungsbedarf",
+          "stand": "2026-01-01",
+          "gueltig_ab": "2026-01-01",
+          "link": "https://www.kbv.de/documents/praxis/verordnungen/heilmittel/heilmittel-diagnoseliste.pdf"
+        }
+      ],
+      "code": "SB2",
+      "verwandt": [
+        "allgemein/hoechstmengen-heilmittel-diagnosegruppen",
+        "ergotherapie/diagnosegruppe-sb2"
+      ]
+    },
+    "ergotherapie/langfristiger-heilmittelbedarf-sb3": {
+      "slug": "ergotherapie/langfristiger-heilmittelbedarf-sb3",
+      "url": "/daten/ergotherapie/langfristiger-heilmittelbedarf-sb3.html",
+      "kategorie": "ergo",
+      "familie": "lhb",
+      "datenfamilie": "katalog",
+      "prioritaet": 999,
+      "titel": "Langfristiger Heilmittelbedarf SB3 (Ergotherapie): ICD-10-Liste",
+      "h1": "Langfristiger Heilmittelbedarf & BVB – Diagnosegruppe SB3",
+      "abgleich_am": null,
+      "quellen": [
+        {
+          "herausgeber": "Kassenärztliche Bundesvereinigung (KBV)",
+          "titel": "Diagnoseliste langfristiger Heilmittelbedarf und besonderer Verordnungsbedarf",
+          "stand": "2026-01-01",
+          "gueltig_ab": "2026-01-01",
+          "link": "https://www.kbv.de/documents/praxis/verordnungen/heilmittel/heilmittel-diagnoseliste.pdf"
+        }
+      ],
+      "code": "SB3",
+      "verwandt": [
+        "allgemein/hoechstmengen-heilmittel-diagnosegruppen",
+        "ergotherapie/diagnosegruppe-sb3"
+      ]
+    },
+    "ergotherapie/positionsnummer-54002": {
+      "slug": "ergotherapie/positionsnummer-54002",
+      "url": "/daten/ergotherapie/positionsnummer-54002.html",
+      "kategorie": "ergo",
+      "familie": "hpnr",
+      "datenfamilie": "hpnr_ergo",
+      "prioritaet": 999,
+      "titel": "Positionsnummer 54002 (Ergotherapie): Analyse des ergotherapeutischen Bedarfs",
+      "h1": "Positionsnummer 54002 – Analyse des ergotherapeutischen Bedarfs",
+      "abgleich_am": null,
+      "quellen": [
+        {
+          "volltext": "Vertrag nach § 125 Abs. 1 SGB V über die Versorgung mit Leistungen der Ergotherapie und deren Vergütung, Anlage 2: Vergütungsvereinbarung, festgesetzt durch die Schiedsstelle (1 HE 12-26), Abschnitt A (Vergütungsliste ab dem 01.07.2026)",
+          "link": null
+        }
+      ],
+      "diagnosegruppen": []
+    },
+    "ergotherapie/positionsnummer-54102": {
+      "slug": "ergotherapie/positionsnummer-54102",
+      "url": "/daten/ergotherapie/positionsnummer-54102.html",
+      "kategorie": "ergo",
+      "familie": "hpnr",
+      "datenfamilie": "hpnr_ergo",
+      "prioritaet": 999,
+      "titel": "Positionsnummer 54102 (Ergotherapie): Motorisch-funktionelle Behandlung: Einzelbehandlung (45 Min)",
+      "h1": "Positionsnummer 54102 – Motorisch-funktionelle Behandlung: Einzelbehandlung (45 Min)",
+      "abgleich_am": null,
+      "quellen": [
+        {
+          "volltext": "Vertrag nach § 125 Abs. 1 SGB V über die Versorgung mit Leistungen der Ergotherapie und deren Vergütung, Anlage 2: Vergütungsvereinbarung, festgesetzt durch die Schiedsstelle (1 HE 12-26), Abschnitt A (Vergütungsliste ab dem 01.07.2026)",
+          "link": null
+        }
+      ],
+      "diagnosegruppen": []
+    },
+    "ergotherapie/positionsnummer-54103": {
+      "slug": "ergotherapie/positionsnummer-54103",
+      "url": "/daten/ergotherapie/positionsnummer-54103.html",
+      "kategorie": "ergo",
+      "familie": "hpnr",
+      "datenfamilie": "hpnr_ergo",
+      "prioritaet": 999,
+      "titel": "Positionsnummer 54103 (Ergotherapie): Sensomotorisch-perzeptive Behandlung: Einzelbehandlung (60 Min)",
+      "h1": "Positionsnummer 54103 – Sensomotorisch-perzeptive Behandlung: Einzelbehandlung (60 Min)",
+      "abgleich_am": null,
+      "quellen": [
+        {
+          "volltext": "Vertrag nach § 125 Abs. 1 SGB V über die Versorgung mit Leistungen der Ergotherapie und deren Vergütung, Anlage 2: Vergütungsvereinbarung, festgesetzt durch die Schiedsstelle (1 HE 12-26), Abschnitt A (Vergütungsliste ab dem 01.07.2026)",
+          "link": null
+        }
+      ],
+      "diagnosegruppen": []
+    },
+    "ergotherapie/positionsnummer-54104": {
+      "slug": "ergotherapie/positionsnummer-54104",
+      "url": "/daten/ergotherapie/positionsnummer-54104.html",
+      "kategorie": "ergo",
+      "familie": "hpnr",
+      "datenfamilie": "hpnr_ergo",
+      "prioritaet": 999,
+      "titel": "Positionsnummer 54104 (Ergotherapie): Ergoth. Hirnleistungstraining: Einzelbehandlung (45 Min)",
+      "h1": "Positionsnummer 54104 – Ergoth. Hirnleistungstraining: Einzelbehandlung (45 Min)",
+      "abgleich_am": null,
+      "quellen": [
+        {
+          "volltext": "Vertrag nach § 125 Abs. 1 SGB V über die Versorgung mit Leistungen der Ergotherapie und deren Vergütung, Anlage 2: Vergütungsvereinbarung, festgesetzt durch die Schiedsstelle (1 HE 12-26), Abschnitt A (Vergütungsliste ab dem 01.07.2026)",
+          "link": null
+        }
+      ],
+      "diagnosegruppen": []
+    },
+    "ergotherapie/positionsnummer-54105": {
+      "slug": "ergotherapie/positionsnummer-54105",
+      "url": "/daten/ergotherapie/positionsnummer-54105.html",
+      "kategorie": "ergo",
+      "familie": "hpnr",
+      "datenfamilie": "hpnr_ergo",
+      "prioritaet": 999,
+      "titel": "Positionsnummer 54105 (Ergotherapie): Psychisch-funktionelle Behandlung: Einzelbehandlung (75 Min)",
+      "h1": "Positionsnummer 54105 – Psychisch-funktionelle Behandlung: Einzelbehandlung (75 Min)",
+      "abgleich_am": null,
+      "quellen": [
+        {
+          "volltext": "Vertrag nach § 125 Abs. 1 SGB V über die Versorgung mit Leistungen der Ergotherapie und deren Vergütung, Anlage 2: Vergütungsvereinbarung, festgesetzt durch die Schiedsstelle (1 HE 12-26), Abschnitt A (Vergütungsliste ab dem 01.07.2026)",
+          "link": null
+        }
+      ],
+      "diagnosegruppen": []
+    },
+    "ergotherapie/positionsnummer-54107": {
+      "slug": "ergotherapie/positionsnummer-54107",
+      "url": "/daten/ergotherapie/positionsnummer-54107.html",
+      "kategorie": "ergo",
+      "familie": "hpnr",
+      "datenfamilie": "hpnr_ergo",
+      "prioritaet": 999,
+      "titel": "Positionsnummer 54107 (Ergotherapie): Motorisch-funktionelle Behandlung: Einzelbehandlung Integration (120 Min)",
+      "h1": "Positionsnummer 54107 – Motorisch-funktionelle Behandlung: Einzelbehandlung Integration (120 Min)",
+      "abgleich_am": null,
+      "quellen": [
+        {
+          "volltext": "Vertrag nach § 125 Abs. 1 SGB V über die Versorgung mit Leistungen der Ergotherapie und deren Vergütung, Anlage 2: Vergütungsvereinbarung, festgesetzt durch die Schiedsstelle (1 HE 12-26), Abschnitt A (Vergütungsliste ab dem 01.07.2026)",
+          "link": null
+        }
+      ],
+      "diagnosegruppen": []
+    },
+    "ergotherapie/positionsnummer-54108": {
+      "slug": "ergotherapie/positionsnummer-54108",
+      "url": "/daten/ergotherapie/positionsnummer-54108.html",
+      "kategorie": "ergo",
+      "familie": "hpnr",
+      "datenfamilie": "hpnr_ergo",
+      "prioritaet": 999,
+      "titel": "Positionsnummer 54108 (Ergotherapie): Sensomotorisch-perzeptive Behandlung: Einzelbehandlung Integration (120 Min)",
+      "h1": "Positionsnummer 54108 – Sensomotorisch-perzeptive Behandlung: Einzelbehandlung Integration (120 Min)",
+      "abgleich_am": null,
+      "quellen": [
+        {
+          "volltext": "Vertrag nach § 125 Abs. 1 SGB V über die Versorgung mit Leistungen der Ergotherapie und deren Vergütung, Anlage 2: Vergütungsvereinbarung, festgesetzt durch die Schiedsstelle (1 HE 12-26), Abschnitt A (Vergütungsliste ab dem 01.07.2026)",
+          "link": null
+        }
+      ],
+      "diagnosegruppen": []
+    },
+    "ergotherapie/positionsnummer-54109": {
+      "slug": "ergotherapie/positionsnummer-54109",
+      "url": "/daten/ergotherapie/positionsnummer-54109.html",
+      "kategorie": "ergo",
+      "familie": "hpnr",
+      "datenfamilie": "hpnr_ergo",
+      "prioritaet": 999,
+      "titel": "Positionsnummer 54109 (Ergotherapie): Psychisch-funktionelle Behandlung: Einzelbehandlung Integration (120 Min)",
+      "h1": "Positionsnummer 54109 – Psychisch-funktionelle Behandlung: Einzelbehandlung Integration (120 Min)",
+      "abgleich_am": null,
+      "quellen": [
+        {
+          "volltext": "Vertrag nach § 125 Abs. 1 SGB V über die Versorgung mit Leistungen der Ergotherapie und deren Vergütung, Anlage 2: Vergütungsvereinbarung, festgesetzt durch die Schiedsstelle (1 HE 12-26), Abschnitt A (Vergütungsliste ab dem 01.07.2026)",
+          "link": null
+        }
+      ],
+      "diagnosegruppen": []
+    },
+    "ergotherapie/positionsnummer-54112": {
+      "slug": "ergotherapie/positionsnummer-54112",
+      "url": "/daten/ergotherapie/positionsnummer-54112.html",
+      "kategorie": "ergo",
+      "familie": "hpnr",
+      "datenfamilie": "hpnr_ergo",
+      "prioritaet": 999,
+      "titel": "Positionsnummer 54112 (Ergotherapie): Ergoth. Hirnleistungstraining: Einzelbehandlung Integration (120 Min)",
+      "h1": "Positionsnummer 54112 – Ergoth. Hirnleistungstraining: Einzelbehandlung Integration (120 Min)",
+      "abgleich_am": null,
+      "quellen": [
+        {
+          "volltext": "Vertrag nach § 125 Abs. 1 SGB V über die Versorgung mit Leistungen der Ergotherapie und deren Vergütung, Anlage 2: Vergütungsvereinbarung, festgesetzt durch die Schiedsstelle (1 HE 12-26), Abschnitt A (Vergütungsliste ab dem 01.07.2026)",
+          "link": null
+        }
+      ],
+      "diagnosegruppen": []
+    },
+    "ergotherapie/positionsnummer-54122": {
+      "slug": "ergotherapie/positionsnummer-54122",
+      "url": "/daten/ergotherapie/positionsnummer-54122.html",
+      "kategorie": "ergo",
+      "familie": "hpnr",
+      "datenfamilie": "hpnr_ergo",
+      "prioritaet": 999,
+      "titel": "Positionsnummer 54122 (Ergotherapie): Motorisch-funktionelle Behandlung: Einzelbehandlung (45 Min, telemedizinisch)",
+      "h1": "Positionsnummer 54122 – Motorisch-funktionelle Behandlung: Einzelbehandlung (45 Min, telemedizinisch)",
+      "abgleich_am": null,
+      "quellen": [
+        {
+          "volltext": "Vertrag nach § 125 Abs. 1 SGB V über die Versorgung mit Leistungen der Ergotherapie und deren Vergütung, Anlage 2: Vergütungsvereinbarung, festgesetzt durch die Schiedsstelle (1 HE 12-26), Abschnitt A (Vergütungsliste ab dem 01.07.2026)",
+          "link": null
+        }
+      ],
+      "diagnosegruppen": []
     },
     "logopaedie/diagnosegruppe-re1": {
       "slug": "logopaedie/diagnosegruppe-re1",

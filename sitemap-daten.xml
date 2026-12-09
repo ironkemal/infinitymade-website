@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url><loc>https://praxura.de/daten/index.html</loc><lastmod>2026-12-08</lastmod><priority>0.8</priority></url>
+  <url><loc>https://praxura.de/daten/index.html</loc><lastmod>2026-12-09</lastmod><priority>0.8</priority></url>
   <url><loc>https://praxura.de/daten/podologie/index.html</loc><lastmod>2026-12-06</lastmod><priority>0.7</priority></url>
   <url><loc>https://praxura.de/daten/physiotherapie/index.html</loc><lastmod>2026-12-08</lastmod><priority>0.7</priority></url>
-  <url><loc>https://praxura.de/daten/ergotherapie/index.html</loc><lastmod>2026-12-02</lastmod><priority>0.7</priority></url>
+  <url><loc>https://praxura.de/daten/ergotherapie/index.html</loc><lastmod>2026-12-09</lastmod><priority>0.7</priority></url>
   <url><loc>https://praxura.de/daten/logopaedie/index.html</loc><lastmod>2026-12-06</lastmod><priority>0.7</priority></url>
   <url><loc>https://praxura.de/daten/allgemein/index.html</loc><lastmod>2026-12-06</lastmod><priority>0.7</priority></url>
   <url><loc>https://praxura.de/daten/allgemein/blankoverordnung-physiotherapie-schulter-icd.html</loc><lastmod>2026-12-03</lastmod><priority>0.8</priority></url>
@@ -32,6 +32,26 @@
   <url><loc>https://praxura.de/daten/ergotherapie/diagnosegruppe-sb1.html</loc><lastmod>2026-12-02</lastmod><priority>0.7</priority></url>
   <url><loc>https://praxura.de/daten/ergotherapie/diagnosegruppe-sb2.html</loc><lastmod>2026-12-02</lastmod><priority>0.7</priority></url>
   <url><loc>https://praxura.de/daten/ergotherapie/diagnosegruppe-sb3.html</loc><lastmod>2026-12-02</lastmod><priority>0.7</priority></url>
+  <url><loc>https://praxura.de/daten/ergotherapie/langfristiger-heilmittelbedarf-en1.html</loc><lastmod>2026-12-09</lastmod><priority>0.7</priority></url>
+  <url><loc>https://praxura.de/daten/ergotherapie/langfristiger-heilmittelbedarf-en2.html</loc><lastmod>2026-12-09</lastmod><priority>0.7</priority></url>
+  <url><loc>https://praxura.de/daten/ergotherapie/langfristiger-heilmittelbedarf-en3.html</loc><lastmod>2026-12-09</lastmod><priority>0.7</priority></url>
+  <url><loc>https://praxura.de/daten/ergotherapie/langfristiger-heilmittelbedarf-ps1.html</loc><lastmod>2026-12-09</lastmod><priority>0.7</priority></url>
+  <url><loc>https://praxura.de/daten/ergotherapie/langfristiger-heilmittelbedarf-ps2.html</loc><lastmod>2026-12-09</lastmod><priority>0.7</priority></url>
+  <url><loc>https://praxura.de/daten/ergotherapie/langfristiger-heilmittelbedarf-ps3.html</loc><lastmod>2026-12-09</lastmod><priority>0.7</priority></url>
+  <url><loc>https://praxura.de/daten/ergotherapie/langfristiger-heilmittelbedarf-ps4.html</loc><lastmod>2026-12-09</lastmod><priority>0.7</priority></url>
+  <url><loc>https://praxura.de/daten/ergotherapie/langfristiger-heilmittelbedarf-sb1.html</loc><lastmod>2026-12-09</lastmod><priority>0.7</priority></url>
+  <url><loc>https://praxura.de/daten/ergotherapie/langfristiger-heilmittelbedarf-sb2.html</loc><lastmod>2026-12-09</lastmod><priority>0.7</priority></url>
+  <url><loc>https://praxura.de/daten/ergotherapie/langfristiger-heilmittelbedarf-sb3.html</loc><lastmod>2026-12-09</lastmod><priority>0.7</priority></url>
+  <url><loc>https://praxura.de/daten/ergotherapie/positionsnummer-54002.html</loc><lastmod>2026-12-09</lastmod><priority>0.7</priority></url>
+  <url><loc>https://praxura.de/daten/ergotherapie/positionsnummer-54102.html</loc><lastmod>2026-12-09</lastmod><priority>0.7</priority></url>
+  <url><loc>https://praxura.de/daten/ergotherapie/positionsnummer-54103.html</loc><lastmod>2026-12-09</lastmod><priority>0.7</priority></url>
+  <url><loc>https://praxura.de/daten/ergotherapie/positionsnummer-54104.html</loc><lastmod>2026-12-09</lastmod><priority>0.7</priority></url>
+  <url><loc>https://praxura.de/daten/ergotherapie/positionsnummer-54105.html</loc><lastmod>2026-12-09</lastmod><priority>0.7</priority></url>
+  <url><loc>https://praxura.de/daten/ergotherapie/positionsnummer-54107.html</loc><lastmod>2026-12-09</lastmod><priority>0.7</priority></url>
+  <url><loc>https://praxura.de/daten/ergotherapie/positionsnummer-54108.html</loc><lastmod>2026-12-09</lastmod><priority>0.7</priority></url>
+  <url><loc>https://praxura.de/daten/ergotherapie/positionsnummer-54109.html</loc><lastmod>2026-12-09</lastmod><priority>0.7</priority></url>
+  <url><loc>https://praxura.de/daten/ergotherapie/positionsnummer-54112.html</loc><lastmod>2026-12-09</lastmod><priority>0.7</priority></url>
+  <url><loc>https://praxura.de/daten/ergotherapie/positionsnummer-54122.html</loc><lastmod>2026-12-09</lastmod><priority>0.7</priority></url>
   <url><loc>https://praxura.de/daten/logopaedie/diagnosegruppe-re1.html</loc><lastmod>2026-12-02</lastmod><priority>0.7</priority></url>
   <url><loc>https://praxura.de/daten/logopaedie/diagnosegruppe-re2.html</loc><lastmod>2026-12-02</lastmod><priority>0.7</priority></url>
   <url><loc>https://praxura.de/daten/logopaedie/diagnosegruppe-sc.html</loc><lastmod>2026-12-02</lastmod><priority>0.7</priority></url>
