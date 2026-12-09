@@ -200,7 +200,7 @@ Die Löschung ist nach folgendem Zeitplan durchzuführen:
 |---|---|
 | Patientenstammdaten | Unverzüglich, spätestens 30 Tage nach Vertragsende; soweit zur Zuordnung gesperrter Unterlagen erforderlich, auf diese Angaben beschränkt und mit ihnen gesperrt |
 | Behandlungsdokumentation / Verordnungen | Gesperrt bis Ablauf der Aufbewahrungsfrist (10 Jahre, § 630f Abs. 3 BGB), danach Löschung; frühere Löschung auf Weisung des Auftraggebers |
-| EDIFACT-Rohdateien | 90 Tage nach DMRZ-Bestätigung |
+| Abrechnungsdateien (§ 302, Bucket `abrechnungen`) | Während der Vertragslaufzeit: unsignierte Entwürfe: bei Neuerstellung oder Stornierung. Unsignierte Datei neben der signierten: nach erfolgreicher Signatur. Verschlüsselte Datei: nach Annahme/Quittung durch die Datenannahmestelle. Signierte Datei: gesperrt bis zum Ablauf von 8 Jahren ab 31.12. des Einreichungsjahres (§ 147 Abs. 1 Nr. 4, Abs. 3 AO), danach Löschung, frühere Löschung auf Weisung des Auftraggebers; vor der Sperrung erhält der Auftraggeber sie als ZIP (Dashboard) |
 | Mitarbeiterdaten des Auftraggebers | 30 Tage nach Vertragsende |
 | Server-Logs mit Personenbezug | 14 Tage (automatisch durch Logrotate) |
 | Rechnungs-/Abrechnungsunterlagen | Gesperrt bis Ablauf der Aufbewahrungsfrist (Belege 8 Jahre, § 147 AO, § 14b UStG; Grundaufzeichnungen 10 Jahre), danach Löschung |

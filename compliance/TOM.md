@@ -309,8 +309,10 @@ starten Anmeldung und Dashboard unverändert. Wiederholbare Anleitung:
 | `data_access_log` (Patient-Zugriffe) | 12 Monate | tägl. Cron, hardlöschen |
 | `ai_audit_log` | 24 Monate | monatl. Cron |
 | Patient-Stammdaten | Vertrag + 10 Jahre (Heilberufe) | Soft-Delete + Cron-Hard-Delete nach 10J |
-| Rezept / EDIFACT-Rohdatei | 90 Tage nach DMRZ-Bestätigung | tägl. Cron |
-| Abrechnungs-PDF (Begleitzettel) | 10 Jahre (§ 14 UStG) | manuelle Archivierung |
+| Abrechnungsdateien (§ 302): Entwurf, unsignierte Datei, verschlüsselte Datei | Entwurf bei Neuerstellung/Storno; unsignierte Datei nach Signatur; verschlüsselte Datei nach Annahme/Quittung | Abrechnungslauf (S-31) |
+| Abrechnungsdateien (§ 302): signierte Datei | 8 Jahre ab 31.12. des Einreichungsjahres (§ 147 AO) | gesperrt, danach Löschung |
+| Rezept-Scans behandelter Verordnungen | 10 Jahre (§ 630f Abs. 3 BGB) | gesperrt, danach Löschung (Löschkonzept) |
+| Abrechnungs-PDF (Begleitzettel) | 8 Jahre (§ 14b UStG, § 147 AO) | manuelle Archivierung |
 | Inaktives Kundenkonto | Anonymisierung nach 6 Monaten Inaktivität ab Vertragsende | Quartals-Cron |
 
 ---
