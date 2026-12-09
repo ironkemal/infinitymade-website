@@ -2144,7 +2144,7 @@
     {
      "name": "schliesse",
      "file": "api-backend/server.js",
-     "start": 3914,
+     "start": 3934,
      "module": [
       "abrechnung",
       "anamnese",
@@ -3178,7 +3178,7 @@
     {
      "name": "unbekannt",
      "file": "api-backend/server.js",
-     "start": 4124,
+     "start": 4144,
      "module": [
       "abrechnung",
       "anamnese",
@@ -3708,7 +3708,7 @@
     {
      "name": "getAvailableSlots",
      "file": "api-backend/server.js",
-     "start": 843,
+     "start": 844,
      "module": [],
      "uiPfad": []
     },
@@ -3811,7 +3811,7 @@
     {
      "name": "horizonDays",
      "file": "api-backend/server.js",
-     "start": 1789,
+     "start": 1809,
      "module": [],
      "uiPfad": []
     },
@@ -5747,7 +5747,7 @@
     {
      "name": "unbekannt",
      "file": "api-backend/server.js",
-     "start": 4124,
+     "start": 4144,
      "module": [
       "abrechnung",
       "anamnese",
@@ -6259,7 +6259,7 @@
     {
      "name": "entferneBreite",
      "file": "module/warteliste-einbuchen.js",
-     "start": 109,
+     "start": 126,
      "module": [
       "abrechnung",
       "anamnese",
@@ -6625,7 +6625,7 @@
     {
      "name": "oeffneWartelisteEinbuchen",
      "file": "module/warteliste-einbuchen.js",
-     "start": 69,
+     "start": 81,
      "module": [
       "abrechnung",
       "anamnese",
@@ -7151,7 +7151,7 @@
     {
      "name": "horizonDays",
      "file": "api-backend/server.js",
-     "start": 1789,
+     "start": 1809,
      "module": [],
      "uiPfad": []
     },
@@ -7377,6 +7377,7 @@
    "erwaehnt": [
     "api-backend/attendance-report.test.js",
     "api-backend/billing/api/ausfall-atomar.test.js",
+    "api-backend/booking/slot-parameter.test.js",
     "api-backend/dsgvo/klassifikation.js",
     "api-backend/lib/praxis-nutzung.test.js",
     "api-backend/routes/cockpit-praxen.test.js",
@@ -7478,7 +7479,7 @@
     {
      "name": "getAvailableSlots",
      "file": "api-backend/server.js",
-     "start": 843,
+     "start": 844,
      "module": [],
      "uiPfad": []
     },
@@ -7699,7 +7700,7 @@
     {
      "name": "standort",
      "file": "api-backend/server.js",
-     "start": 1081,
+     "start": 1101,
      "module": [],
      "uiPfad": []
     },
@@ -8112,7 +8113,7 @@
     {
      "name": "getAvailableSlots",
      "file": "api-backend/server.js",
-     "start": 843,
+     "start": 844,
      "module": [],
      "uiPfad": []
     },
@@ -8355,7 +8356,7 @@
     {
      "name": "entferneBreite",
      "file": "module/warteliste-einbuchen.js",
-     "start": 109,
+     "start": 126,
      "module": [
       "abrechnung",
       "anamnese",
@@ -8499,7 +8500,7 @@
     {
      "name": "horizonDays",
      "file": "api-backend/server.js",
-     "start": 1789,
+     "start": 1809,
      "module": [],
      "uiPfad": []
     },
@@ -8520,7 +8521,7 @@
     {
      "name": "ladeMonat",
      "file": "module/warteliste-einbuchen.js",
-     "start": 175,
+     "start": 192,
      "module": [
       "abrechnung",
       "anamnese",
@@ -8760,7 +8761,7 @@
     {
      "name": "oeffneWartelisteEinbuchen",
      "file": "module/warteliste-einbuchen.js",
-     "start": 69,
+     "start": 81,
      "module": [
       "abrechnung",
       "anamnese",
@@ -10276,7 +10277,7 @@
     {
      "name": "getAvailableSlots",
      "file": "api-backend/server.js",
-     "start": 843,
+     "start": 844,
      "module": [],
      "uiPfad": []
     },
@@ -15740,7 +15741,7 @@
     {
      "name": "pruefeLeadId",
      "file": "api-backend/server.js",
-     "start": 1405,
+     "start": 1425,
      "module": [],
      "uiPfad": []
     },
@@ -18710,7 +18711,7 @@
     {
      "name": "patientenLookupHandler",
      "file": "api-backend/server.js",
-     "start": 3964,
+     "start": 3984,
      "module": [],
      "uiPfad": []
     },
@@ -20692,7 +20693,7 @@
     {
      "name": "kutuInEinrichtung",
      "file": "api-backend/server.js",
-     "start": 619,
+     "start": 620,
      "module": [],
      "uiPfad": []
     },
@@ -24482,14 +24483,14 @@
     {
      "name": "gehoertZurPraxis",
      "file": "api-backend/server.js",
-     "start": 4090,
+     "start": 4110,
      "module": [],
      "uiPfad": []
     },
     {
      "name": "getAvailableSlots",
      "file": "api-backend/server.js",
-     "start": 843,
+     "start": 844,
      "module": [],
      "uiPfad": []
     },
@@ -25236,7 +25237,7 @@
     {
      "name": "nichtGefunden",
      "file": "api-backend/server.js",
-     "start": 3629,
+     "start": 3649,
      "module": [],
      "uiPfad": []
     },
@@ -27022,7 +27023,7 @@
     {
      "name": "anfrageKorrekturenPruefen",
      "file": "api-backend/server.js",
-     "start": 4530,
+     "start": 4550,
      "module": [],
      "uiPfad": []
     },
@@ -27098,7 +27099,7 @@
     {
      "name": "leistungen",
      "file": "api-backend/server.js",
-     "start": 4012,
+     "start": 4032,
      "module": [],
      "uiPfad": []
     },
@@ -28883,7 +28884,7 @@
     {
      "name": "horizonDays",
      "file": "api-backend/server.js",
-     "start": 1789,
+     "start": 1809,
      "module": [],
      "uiPfad": []
     },
@@ -30294,7 +30295,7 @@
     {
      "name": "entferneBreite",
      "file": "module/warteliste-einbuchen.js",
-     "start": 109,
+     "start": 126,
      "module": [
       "abrechnung",
       "anamnese",
@@ -30486,7 +30487,7 @@
     {
      "name": "horizonDays",
      "file": "api-backend/server.js",
-     "start": 1789,
+     "start": 1809,
      "module": [],
      "uiPfad": []
     },
@@ -30596,7 +30597,7 @@
     {
      "name": "ladeMonat",
      "file": "module/warteliste-einbuchen.js",
-     "start": 175,
+     "start": 192,
      "module": [
       "abrechnung",
       "anamnese",
@@ -30836,7 +30837,7 @@
     {
      "name": "oeffneWartelisteEinbuchen",
      "file": "module/warteliste-einbuchen.js",
-     "start": 69,
+     "start": 81,
      "module": [
       "abrechnung",
       "anamnese",
