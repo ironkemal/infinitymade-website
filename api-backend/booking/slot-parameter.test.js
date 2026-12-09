@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import { arbeitsfenster, terminPruefen } from './termin-pruefung.js';
 import { slotParameter } from './slot-parameter.js';
+import { istAmStandort, standorteFuerTag } from '../lib/standort-plan.js';
 const source = readFileSync(new URL('../server.js', import.meta.url), 'utf8');
 const routeSource = source.slice(source.indexOf("app.post('/api/booking/get-slots'"), source.indexOf("app.post('/api/booking/create'"));
 function fixture() {
@@ -75,7 +76,7 @@ test('actual slot engine keeps valid numeric/string lookup, buffer and bounded c
   const plan = { ownerId:'synthetic', businessId:null, team:[], bis:Infinity, zeiten:[{ user_id:'synthetic', day_of_week:1, is_active:true, start_time:'09:00', end_time:'10:00' }],
     bookings:[], leistungen:[], raeume:[], tage:[], geschlossen:[], abwesenheiten:[], pausen:[], zuordnung:[], plan:[], zertifikate:[], jetzt:0 };
   const get=vm.runInNewContext(source.slice(start,end)+';getAvailableSlots',{
-    planungLaden:async()=>plan, arbeitsfenster, terminPruefen,
+    planungLaden:async()=>plan, arbeitsfenster, terminPruefen, ladeStandortPlan:async()=>[], standorteFuerTag, istAmStandort,
     berlinLocalToUTC:(/** @type {string} */ date, /** @type {string} */ time)=>new Date(date+'T'+time+':00+02:00'),
     slotParameter,SLOT_STEP_MINUTES:15,supabase,BUSINESS_TZ:'Europe/Berlin',
     berlinDayOfWeek:()=>1,berlinDayBoundsUTC:()=>({start:'2099-06-01T00:00Z',end:'2099-06-01T23:59Z'}),
@@ -91,4 +92,41 @@ test('actual slot engine keeps valid numeric/string lookup, buffer and bounded c
   assert.equal((await get('synthetic','2099-06-01',30,null,0,15,'Chrome1911')).slots.length,3);
   plan.abwesenheiten.push({ employee_id:'synthetic', start_date:'2099-05-30', end_date:'2099-06-01' });
   assert.equal((await get('synthetic','2099-06-01',30,null,0,15,'Chrome1911')).slots.length,0);
+});
+
+test('Standortplan: ohne Standort gilt der geplante, mit fremdem Standort kommt reason standort_plan', async () => {
+  const start=source.indexOf('async function getAvailableSlots(');
+  const end=source.indexOf('// 2. Booking Routes',start);
+  const supabase={from(/** @type {string} */ table){
+    /** @type {any} */
+    const q={}; for(const key of ['select','eq','is','gte','lte','in']) q[key]=()=>q;
+    const liste=table==='businesses'?[{ id:'NORD', closed_days:[] }]:[];
+    const einzel=table==='profiles'?{ owner_id:null }:table==='businesses'?{ id:'MITTE', owner_id:'synthetic', closed_days:[] }:null;
+    q.single=q.maybeSingle=async()=>({data:einzel,error:null});
+    q.then=(/** @type {any} */ resolve,/** @type {any} */ reject)=>Promise.resolve({data:liste,error:null}).then(resolve,reject);
+    return q;
+  }};
+  const planZeilen=[{ employee_id:'synthetic', business_id:'NORD', datum:'2099-06-01', weekday:null }];
+  /** @type {string[]} */
+  const geladen=[];
+  const get=vm.runInNewContext(source.slice(start,end)+';getAvailableSlots',{
+    planungLaden:async(/** @type {any} */ _sb,/** @type {any} */ o)=>{ geladen.push(o.businessId); return { ownerId:'synthetic', businessId:o.businessId, team:[], bis:Infinity,
+      zeiten:[{ user_id:'synthetic', day_of_week:1, is_active:true, start_time:'09:00', end_time:'10:00' }],
+      bookings:[], leistungen:[], raeume:[], tage:[], geschlossen:[], abwesenheiten:[], pausen:[], zuordnung:[], plan:planZeilen, zertifikate:[], jetzt:0 }; },
+    arbeitsfenster, terminPruefen, ladeStandortPlan:async()=>planZeilen, standorteFuerTag, istAmStandort,
+    berlinLocalToUTC:(/** @type {string} */ date, /** @type {string} */ time)=>new Date(date+'T'+time+':00+02:00'),
+    slotParameter,SLOT_STEP_MINUTES:15,supabase,BUSINESS_TZ:'Europe/Berlin',
+    berlinDayOfWeek:()=>1,berlinDayBoundsUTC:()=>({start:'2099-06-01T00:00Z',end:'2099-06-01T23:59Z'}),
+    timeToMins:(/** @type {string} */ t)=>{const[h,m]=t.split(':').map(Number);return h*60+m;},
+    minsToTime:(/** @type {number} */ m)=>`${String(Math.floor(m/60)).padStart(2,'0')}:${String(m%60).padStart(2,'0')}`
+  });
+  const ohne=await get('synthetic','2099-06-01',30,null);
+  assert.equal(geladen[0],'NORD');
+  assert.equal(ohne.businessId,'NORD');
+  assert.equal(ohne.slots.length,3);
+  const fremd=await get('synthetic','2099-06-01',30,'MITTE');
+  assert.equal(geladen[1],'MITTE');
+  assert.equal(fremd.slots.length,0);
+  assert.equal(fremd.reason,'standort_plan');
+  assert.equal(fremd.businessId,'MITTE');
 });

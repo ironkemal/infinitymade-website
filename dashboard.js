@@ -142,7 +142,7 @@ import { erstelleNotizenController, oeffneNotizenDokumentation } from './module/
 import { erstelleZahlungsjournalLader } from './module/zahlungsjournal-laden.js?v=20261118s1';
 import { wartelisteZeitfensterGueltig } from './module/warteliste-zeitfenster.js?v=20261014a';
 import { rendereWarteliste, wartelisteStatus, setzeWartelisteStatus, fuelleWartelisteZusatz, leseWartelisteZusatz } from './module/warteliste-ansicht.js?v=20261209d1';
-import { oeffneWartelisteEinbuchen } from './module/warteliste-einbuchen.js?v=20261209d1';
+import { oeffneWartelisteEinbuchen } from './module/warteliste-einbuchen.js?v=20261209w2';
 import {
   BK_PANEL_OFFSET, setzeAktionsKopf, verdrahteAktionsPatientensuche, setzeTerminAuswahlLabel,
   setzePatientenKarte, waehleVerordnungFuerPanel, rendereVerordnungsNavigation, uebernimmVerordnung,

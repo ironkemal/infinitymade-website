@@ -1,6 +1,7 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { passtInWunschZeitfenster, passtZuWunschTag } from './warteliste-einbuchen.js';
+import { leerGrundText, passtInWunschZeitfenster, passtZuWunschTag } from './warteliste-einbuchen.js';
+import { readFileSync } from 'node:fs';
 
 describe('module/warteliste-einbuchen.js — Wunschfenster-Abgleich', () => {
   it('passtInWunschZeitfenster prüft Grenzen inklusiv und offene Fenster', () => {
@@ -17,5 +18,20 @@ describe('module/warteliste-einbuchen.js — Wunschfenster-Abgleich', () => {
     assert.equal(passtZuWunschTag(2, ['Mo', 'Mi']), false);
     assert.equal(passtZuWunschTag(5, []), true);
     assert.equal(passtZuWunschTag(5, null), true);
+  });
+});
+
+describe('module/warteliste-einbuchen.js — Standort und leere Liste (09.12.2026)', () => {
+  it('leerGrundText nennt den Grund statt nur „keine Lücken“', () => {
+    assert.match(leerGrundText('standort_plan'), /anderen Standort/);
+    assert.match(leerGrundText('working_hours_inactive'), /arbeitet/);
+    assert.match(leerGrundText('custom_day_closed'), /geschlossen/);
+    assert.equal(leerGrundText('unbekannt'), 'Keine freien Lücken an diesem Tag.');
+  });
+  it('Standort kommt aus Eintrag/Leistung, Buchung nutzt den Standort der Zeitliste', () => {
+    const src = readFileSync(new URL('./warteliste-einbuchen.js', import.meta.url), 'utf8');
+    assert.match(src, /businessId: standortWunsch,/);
+    assert.match(src, /business_id: slotStandort \|\| standortWunsch/);
+    assert.doesNotMatch(src, /businessId: getBusinessId\?\.\(\) \|\| null/);
   });
 });

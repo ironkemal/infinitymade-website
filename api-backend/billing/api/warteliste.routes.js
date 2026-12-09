@@ -71,10 +71,10 @@ async function hydrateTenantLinks(entries, tenantId, includeServices = false) {
   for (let offset = 0; offset < serviceIds.length; offset += 100) {
     const ids = serviceIds.slice(offset, offset + 100);
     // Canonical ownership is owner_id ?? user_id, including legacy services.
-    const owned = await supabase.from('services').select('id, title, duration_minutes')
+    const owned = await supabase.from('services').select('id, title, duration_minutes, business_id')
       .eq('owner_id', tenantId).in('id', ids);
     if (owned.error) throw owned.error;
-    const legacy = await supabase.from('services').select('id, title, duration_minutes')
+    const legacy = await supabase.from('services').select('id, title, duration_minutes, business_id')
       .is('owner_id', null).eq('user_id', tenantId).in('id', ids);
     if (legacy.error) throw legacy.error;
     for (const { id, ...service } of [...(owned.data || []), ...(legacy.data || [])]) {

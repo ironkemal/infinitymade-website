@@ -92,6 +92,7 @@ import { abwesendAm, arbeitsfenster, terminPruefen } from './booking/termin-prue
 import { raumFelderFuerTermin } from './lib/raum-zuordnung.js';
 import { raumLeistungenFelder, raumBuchungsFehler, raumNameFuerBuchung } from './lib/raum-automatik.js';
 import { ladeStandortPlan, planErlaubt } from './lib/standort-plan-laden.js';
+import { istAmStandort, standorteFuerTag } from './lib/standort-plan.js';
 import { starteIpAbgleich } from './merkez-istemci/ip-abgleich.js';
 import { starteFristen } from './dsgvo/fristen.js';
 import { starteTerminerinnerung } from './lib/terminerinnerung-job.js'; import { anwesenheitStatus } from './lib/anwesenheit-status.js'; import { mitarbeiterDarfStandort } from './lib/standort-zuordnung.js';
@@ -881,6 +882,20 @@ async function getAvailableSlots(userId, date, duration, businessId, buffer = 0,
       activeBiz = explicitBiz;
     }
   }
+  // Ohne ausdrücklichen Standort gilt zuerst der Standortplan des Tages (z. B. Mo Mitte, Di Nord).
+  // Vorher fiel jeder Tag auf die Standardzuordnung zurück; an Plan-Tagen anderswo blieb die Liste
+  // dann ohne Grund leer (Warteliste/Anfrage, 09.12.2026). Die Zuordnung prüft terminPruefen weiter.
+  if (!activeBiz) {
+    const geplant = standorteFuerTag(await ladeStandortPlan(supabase, { ownerId, employeeIds: [userId] }), userId, date, []);
+    if (geplant.length) {
+      const { data: planBiz } = await supabase
+        .from('businesses')
+        .select('id, closed_days')
+        .eq('owner_id', ownerId)
+        .in('id', geplant);
+      activeBiz = geplant.map(id => (planBiz || []).find(b => b.id === id)).find(Boolean) || null;
+    }
+  }
   if (!activeBiz && profile?.owner_id) {
     // Employee — owner'in altinda employee'nin atandigi business'i bul
     const { data: assigned } = await supabase
@@ -987,7 +1002,11 @@ async function getAvailableSlots(userId, date, duration, businessId, buffer = 0,
       if (!konflikte.length) slots.add(time);
     }
   }
-  return { slots: [...slots].sort() };
+  const businessIdErgebnis = activeBiz?.id || null;
+  if (!slots.size && businessIdErgebnis && !istAmStandort(planung.plan, userId, date, businessIdErgebnis, [businessIdErgebnis])) {
+    return { slots: [], reason: 'standort_plan', businessId: businessIdErgebnis };
+  }
+  return { slots: [...slots].sort(), businessId: businessIdErgebnis };
 }
 
 // 2. Booking Routes (Get Slots & Create)
@@ -1003,10 +1022,11 @@ app.post('/api/booking/get-slots', slotsLookupLimiter, async (req, res) => {
     const parameter = slotParameter({ duration, buffer: req.body.buffer, step: req.body.step === undefined ? SLOT_STEP_MINUTES : req.body.step });
     if (!parameter.ok) return res.status(400).json({ error: 'Ungültige Dauer, Pufferzeit oder Schrittweite.' });
     const result = await getAvailableSlots(userId, date, parameter.duration, businessId, parameter.buffer, parameter.step, serviceId);
+    // businessId = Standort, für den die Zeiten gelten; der Aufrufer bucht mit genau diesem Standort.
     if (result.reason) {
-      return res.json({ slots: [], reason: result.reason });
+      return res.json({ slots: [], reason: result.reason, businessId: result.businessId ?? null });
     }
-    res.json({ slots: result.slots });
+    res.json({ slots: result.slots, businessId: result.businessId ?? null });
   } catch (error) {
     console.error('get-slots error:', error);
     res.status(500).json({ error: 'Interner Serverfehler' });

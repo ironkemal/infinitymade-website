@@ -49,6 +49,18 @@ export function passtZuWunschTag(weekday, preferredDays) {
 }
 
 /**
+ * Text für eine leere Zeitliste, wenn der Server einen Grund meldet (get-slots `reason`).
+ * @param {string} reason
+ * @returns {string}
+ */
+export function leerGrundText(reason) {
+  if (reason === 'standort_plan') return 'An diesem Tag ist die Person laut Standortplan an einem anderen Standort.';
+  if (reason === 'working_hours_inactive') return 'An diesem Tag arbeitet die Person nicht.';
+  if (reason === 'business_closed_day' || reason === 'custom_day_closed') return 'Die Praxis ist an diesem Tag geschlossen.';
+  return 'Keine freien Lücken an diesem Tag.';
+}
+
+/**
  * Öffnet den 3-Spalten-Einbuchungsdialog für einen Wartelisten-Eintrag.
  * @param {{
  *   eintrag: any,
@@ -103,6 +115,11 @@ export async function oeffneWartelisteEinbuchen(opts) {
   let gewaehltesDatum = heuteBerlinIso();
   /** @type {string | null} */
   let gewaehlteZeit = null;
+  // Standort kommt aus dem Wunsch bzw. der Leistung, nicht aus der Kopfzeile: eine Leistung von
+  // Standort A lässt sich an B nicht buchen (Trigger 0134). Ohne beides wählt der Server per Standortplan.
+  const standortWunsch = eintrag.business_id || eintrag.services?.business_id || service?.business_id || null;
+  /** Standort, für den die angezeigten Zeiten gelten (Antwort von get-slots). @type {string | null} */
+  let slotStandort = null;
 
   const modalBox = document.querySelector('#htmlModal .modal');
   modalBox?.classList.add('modal--termin-picker');
@@ -208,13 +225,14 @@ export async function oeffneWartelisteEinbuchen(opts) {
       const ladeSlots = async (iso) => {
         const empId = (/** @type {HTMLSelectElement | null} */ (document.getElementById('wlEinbuchenEmp')))?.value || ownerId;
         karte.setLoading(true);
+        slotStandort = null;
         try {
           const res = await fetch(`${API}/booking/get-slots`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
               userId: empId,
-              businessId: getBusinessId?.() || null,
+              businessId: standortWunsch,
               date: iso,
               duration: dauerMin,
             }),
@@ -224,7 +242,12 @@ export async function oeffneWartelisteEinbuchen(opts) {
             return;
           }
           const json = await res.json().catch(() => ({}));
+          slotStandort = typeof json.businessId === 'string' ? json.businessId : null;
           const raw = Array.isArray(json.slots) ? json.slots : [];
+          if (!raw.length && json.reason) {
+            karte.setSlots([], { emptyText: leerGrundText(json.reason) });
+            return;
+          }
           const hatFenster = Boolean(eintrag.preferred_time_from && eintrag.preferred_time_to);
           const slots = raw.map((t) => {
             const val = String(t);
@@ -270,7 +293,7 @@ export async function oeffneWartelisteEinbuchen(opts) {
           user_id: empId,
           lead_id: eintrag.lead_id || l.id || null,
           service_id: eintrag.service_id || null,
-          business_id: eintrag.business_id || getBusinessId?.() || null,
+          business_id: slotStandort || standortWunsch || getBusinessId?.() || null,
           customer_name: patientName,
           customer_phone: l.phone || null,
           customer_email: l.email || null,
