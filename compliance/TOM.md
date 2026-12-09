@@ -17,7 +17,9 @@ Anhang 2 zum Auftragsverarbeitungsvertrag (AVV) zwischen InfinityMade und den Au
 
 ### 1.1 Zutrittskontrolle (physisch)
 - Hosting Hetzner Online GmbH, Falkenstein/Vogtland — **ISO 27001-zertifiziertes Rechenzentrum**
-- Hosting Supabase, Frankfurt am Main — über AWS eu-central-1, **ISO 27001 + C5 zertifiziert**
+- Hosting Supabase, AWS-Region eu-west-1 (Irland); physische Sicherheit beim Rechenzentrumsbetreiber.
+  (Korrigiert 09.12.2026: vorher „Frankfurt, ISO 27001 + C5“. Ein AWS-Testat ist kein Supabase-Testat;
+  ISO 27001 erst wieder nennen, wenn der Nachweis mit Geltungsbereich eu-west-1 abgelegt ist.)
 - Keine eigenen Server, kein physischer Zutritt durch InfinityMade-Mitarbeiter
 
 ### 1.2 Zugangskontrolle (Systemzugang)

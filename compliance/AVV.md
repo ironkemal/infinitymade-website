@@ -158,7 +158,7 @@ Folgende Unterauftragsverarbeiter sind zum Zeitpunkt des Vertragsschlusses im Ei
 
 | Anbieter | Zweck | Sitz / Verarbeitungsort | Drittlandtransfer | Rechtsgrundlage Transfer |
 |---|---|---|---|---|
-| **Supabase Inc.** | Datenbank (PostgreSQL), Authentifizierung, Dateispeicher | EU (Frankfurt, AWS eu-central-1) | nein | — |
+| **Supabase Inc.** | Datenbank (PostgreSQL), Authentifizierung, Dateispeicher | EU (Irland, AWS eu-west-1) | nein | — |
 | **Hetzner Online GmbH** | VPS-Hosting für Backend-API und n8n-Workflows | DE (Falkenstein) — ISO 27001 | nein | — |
 | **Microsoft Azure (OpenAI)** | KI-gestützte OCR/Strukturierung von Verordnungen (derzeit abgeschaltet), KI-Entwurfshilfe für Antworten (Namen vor dem Aufruf maskiert) | EU (Sweden Central) — Verarbeitung bei Microsoft Azure in Schweden (EU) | planmäßig nein; Zugriff der US-Mutter im Einzelfall | DPF + EU-SCC (Microsoft-Datenschutznachtrag) |
 | **Stripe Payments Europe Ltd.** | Zahlungsabwicklung (Abrechnungsdaten des Auftraggebers, keine Patientendaten) | EU (Irland) | (USA, Sub-Prozessoren) | EU-SCC + DPF |

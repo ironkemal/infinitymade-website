@@ -472,21 +472,26 @@ Kein Datenpannen-Fall, steht hier, weil derselbe Personenkreis handelt und die F
 **Wer fragt?**
 - **Patient*in einer Praxis** → die Praxis ist Verantwortliche. Praxura leitet weiter (AVV) und unterstützt;
   Export über das Dashboard (`/api/dsgvo/export`, Art. 15/20). Löschen von Behandlungsdokumentation erst nach
-  Ablauf der Aufbewahrung (§ 630f Abs. 3 BGB); die Fristlöschung sperrt über `aufbewahrung_sperre`, ab Migration 0165 (noch nicht live) zusätzlich gegen Löschen aus dem Browser.
+  Ablauf der Aufbewahrung (§ 630f Abs. 3 BGB); die Fristlöschung sperrt über `aufbewahrung_sperre`, seit Migration 0165/0166 (live 08./09.12.2026) zusätzlich gegen Löschen aus dem Browser.
 - **Praxisinhaber*in / Mitarbeiter*in (Konto bei Praxura)** → Praxura ist Verantwortlicher.
   1. Auskunft: Dashboard-Export (Inhaber*in alles, Mitarbeitende nur eigene Zeilen) **plus manuell die
      Support-Tickets und Plan-Anfragen** aus dem Ops-Projekt (`ops_tickets`, `ops_ticket_messages`; Filter auf
      Praxis-ID und Absender). Die Tickets sind im Dashboard-Export **nicht** enthalten.
   2. Löschung: Konto über `POST /api/dsgvo/loeschen` (`api-backend/dsgvo/loeschen.js`, Fall B; Konto wird gebannt,
-     nicht gelöscht; Aufbewahrungspflichtiges bleibt gesperrt). **Tickets manuell** im Ops-Projekt löschen oder
-     anonymisieren, soweit keine Aufbewahrungspflicht greift (ob eine Plan-Anfrage als Geschäftsbrief nach § 257 HGB
-     aufzubewahren ist, ist ungeprüft).
+     nicht gelöscht; Aufbewahrungspflichtiges bleibt gesperrt). **Tickets auf Wunsch früher manuell** im Ops-Projekt
+     löschen (Ticket löschen, Nachrichten folgen per CASCADE), außer sie werden für Rechtsansprüche gebraucht.
+     § 257 HGB greift nicht (Praxura ist kein Kaufmann); ein Planwechsel gehört als Bestätigung/Rechnung in
+     Buchhaltung bzw. Stripe, nicht nur ins Ticket (legal-de 09.12.2026).
   3. Antwort mit Datum dokumentieren (Ticket im Ops-Cockpit, Kategorie Datenschutz).
 - **Box („Praxura Lokal“)** → die Praxis ist Verantwortliche und bedient Anfragen selbst; Praxura hat außer
   Support-Tickets (Relay) keine Daten.
 
-**Offen:** Löschfrist für Support-Tickets ist nicht festgelegt (Vorschlag: 3 Jahre nach Abschluss,
-Regelverjährung § 195 BGB; Entscheidung Inhaber). Bis dahin keine automatische Löschung.
+**Löschfrist Support-Tickets (B-09, umgesetzt 09.12.2026):** drei Jahre nach Ende des Kalenderjahres der letzten
+Aktivität (abgeschlossen oder zuletzt bearbeitet, auch letzte Nachricht; §§ 195, 199 BGB). Täglicher Job
+`ops-tickets-fristloeschung` (pg_cron 03:17 UTC, nur Ops-Projekt, `ops/schema-ticket-loeschfrist.sql`).
+Laufender Rechtsstreit: Ticket **vorher exportieren** (JSON aus dem Ops-Cockpit bzw. SQL), sonst keine Ausnahme.
+Monatlich prüfen: `select status, return_message, start_time from cron.job_run_details order by start_time desc limit 5;`
+im Ops-Projekt — Fehler als Ops-Karte. Vorläufig, Kemal/Melih kann ändern.
 
 ---
 

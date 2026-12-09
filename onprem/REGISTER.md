@@ -7402,3 +7402,14 @@ Migration 0153 wurde am 07.12.2026 in SaaS angewandt (Ledger `20261207195613`). 
 | **Durum** | 🟡 lokal fertig, ungecommittet bis SaaS-Live-GO (Kopfzeile `-- SaaS: angewandt`, `check-onprem.sh:403-407`; danach Schema-Dumps). Box mit dem nächsten Update. |
 
 **Nachtrag 09.12.2026 – 0166 (B-02b, Ops #391):** messreihen-Storno, Befreiung-Aufheben + `zuzahlung_befreiung_historie`, `fn_is_patient_befreit` ohne aufgehobene; Box wie 0165 (UI und Leser im selben Image), vollkette-box 163/0 ohne Abweichung, Test 9 PASS, Zähler 108/198/188/211/379; ✅ SaaS angewandt 09.12.2026 (Ledger 20261209005150), Box mit nächstem Update.
+
+### O-274 — Ops-Projekt: pg_cron-Job für die Ticket-Löschfrist (B-09, 09.12.2026) **unkritisch**
+
+| Alan | İçerik |
+|---|---|
+| **Ne** | Täglicher Job `ops-tickets-fristloeschung` (pg_cron 03:17 UTC) ruft `ops_tickets_fristloeschung()` (SECURITY DEFINER, `search_path ''`, kein EXECUTE für Clients) und löscht Support-Tickets 3 Jahre nach Ende des Kalenderjahres der letzten Aktivität; Nachrichten per CASCADE. |
+| **Nerede** | `ops/schema-ticket-loeschfrist.sql` — nur Ops-Projekt `farkaejociddtgqkusvm`, ausgeführt per Management-API. |
+| **Tip** | F (geplanter Job) + G (Zentrale, K3) |
+| **Kutuda ne olur** | Nichts. Ops kommt nie in die Box; das Produkt hat keine Ticket-Tabelle. Box-Tickets landen über das signierte Relay ebenfalls im Ops-Projekt und unterliegen derselben Frist. |
+| **Çözüm** | `unkritisch` — **Ausnahme, kein Vorbild:** Die Regel „pg_cron'a gidilmez“ (O-22: Zeitjobs im Produkt per Prozess-Timer) gilt weiter. Hier ist pg_cron richtig, weil Ops keinen eigenen Server hat und ein Timer auf dem VPS den Ops-Service-Key als neues Secret bräuchte. |
+| **Durum** | 🟢 angewandt 09.12.2026 im Ops-Projekt; Fehler monatlich in `cron.job_run_details` prüfen (Runbook). |

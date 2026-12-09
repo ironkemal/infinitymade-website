@@ -27,7 +27,7 @@ Yavuz Kemal Demir – InfinityMade tritt **doppelt** in Erscheinung:
 | **Rechtsgrundlage** | Art. 6 Abs. 1 lit. b DSGVO (Vertrag); lit. f (berechtigtes Interesse — Produktstats) |
 | **Datenkategorien** | Name, E-Mail, Telefon, Geschäftsname, Adresse, Sektor, IK-Nummer, Stripe-Kunden-ID, IP, Login-Zeitstempel |
 | **Betroffene** | Geschäftsinhaber, Mitarbeiter mit eigenem Login |
-| **Empfänger** | Stripe Payments Europe (EU, AVV), Vercel (DPF-zertifiziert, EU-Region), Supabase Frankfurt; DNS-Hosting: Cloudflare (nur DNS, kein Proxy) — Zuordnung Box-Subdomain ↔ Praxis (K-18, ab K2b.2) |
+| **Empfänger** | Stripe Payments Europe (EU, AVV), Vercel (DPF-zertifiziert, EU-Region), Supabase (EU, Irland); DNS-Hosting: Cloudflare (nur DNS, kein Proxy) — Zuordnung Box-Subdomain ↔ Praxis (K-18, ab K2b.2) |
 | **Drittland-Übermittlung** | Stripe verarbeitet primär in EU; Sub-Prozessoren in USA über SCC |
 | **Speicherdauer** | Vertragslaufzeit + 10 Jahre (§ 147 AO Buchhaltungspflicht) |
 | **Löschkonzept** | Nach Vertragsende: Stammdaten anonymisiert; Buchhaltungsrelevante Daten 10 Jahre archiviert |
@@ -89,7 +89,7 @@ Yavuz Kemal Demir – InfinityMade tritt **doppelt** in Erscheinung:
 | **Datenkategorien** | Patienten-ID, unterschriebener Name, Unterschrift als **Rasterbild (PNG)**, Volltext-Snapshot der Erklärung, Textversion, SHA-256-Prüfsumme, Zeitstempel, erfassender Nutzer, grobe Gerätebezeichnung (Plattform + Bildschirmauflösung), ggf. Widerrufszeitpunkt und -grund |
 | **Ausdrücklich NICHT erhoben** | **IP-Adresse** — bei einer Unterschrift von Angesicht zu Angesicht auf dem Praxis-Tablet ist die IP der Praxisrouter; der Beweiswert ist null, die Erhebung daher ein Verstoß gegen Art. 5 Abs. 1 lit. c (Datenminimierung). Das Muster aus `consent_log` wird bewusst nicht übernommen. — **Signaturdynamik** (Druck, Geschwindigkeit, Strichzeiten): nicht erhoben, damit das Rasterbild kein biometrisches Datum i. S. v. Art. 4 Nr. 14 DSGVO wird |
 | **Betroffene** | Patient*innen der angeschlossenen Praxen |
-| **Empfänger** | Keine externen Empfänger. Speicherung Supabase Frankfurt (Tabelle `patient_consents`, privater Storage-Bucket `patient-documents`) |
+| **Empfänger** | Keine externen Empfänger. Speicherung Supabase (EU, Irland) (Tabelle `patient_consents`, privater Storage-Bucket `patient-documents`) |
 | **Drittland-Übermittlung** | Keine |
 | **Speicherdauer** | 10 Jahre ab Unterschrift (§ 630f Abs. 3 BGB, zusammen mit der Behandlungsdokumentation) |
 | **Löschkonzept** | Löschung vor Fristablauf ist per DB-Trigger `trg_patient_consents_immutable` blockiert; derselbe Trigger verhindert nachträgliche Änderungen am Nachweis. Nach Fristablauf Löschung zusammen mit der Patientenakte |
@@ -226,7 +226,8 @@ Yavuz Kemal Demir – InfinityMade tritt **doppelt** in Erscheinung:
 
 | Anbieter | Zweck | Sitz / Region | AVV vorhanden | Drittland |
 |---|---|---|---|---|
-| Supabase Inc. | Datenbank, Auth, Storage | EU (Frankfurt) | ✅ | nein |
+| Supabase Inc. | Datenbank, Auth, Storage | EU (Irland, eu-west-1) | ✅ | nein |
+| Supabase Inc. (Ops-Projekt, Praxura Verantwortlicher) | Support-Tickets, Kundenverwaltung | EU (Paris, eu-west-3) | ✅ | nein |
 | Microsoft Azure | OCR, KI-Strukturierung Verordnungen | EU (Sweden Central) | ✅ (EU-Region, Unterauftragsverarbeiter gemäß AVV) | nein |
 | Hetzner Online GmbH | VPS für Calendar-API & n8n | DE (Falkenstein) — ISO 27001 | ✅ | nein |
 | Vercel Inc. | Frontend-Hosting | EU + DPF-zertifiziert | ✅ | (USA via DPF) |

@@ -9,7 +9,7 @@ Mevcut 12/12 serverless fonksiyon limitine dokunmaz — burada hiç fonksiyon yo
 ## 1. Supabase projesi (5 dk)
 
 1. [supabase.com/dashboard](https://supabase.com/dashboard) → **New project**
-   - İsim: `praxura-ops` · Region: **Frankfurt (eu-central-1)** · Free plan
+   - İsim: `praxura-ops` · Region: **Paris (eu-west-3)** (tatsächlich angelegt; per Management-API geprüft 08.12.2026 — Frankfurt war Plan, nicht Ist) · Free plan
    - ⚠️ Ürün projesine (`njvuclullotbksskpwgk`) **kurma.** Orada hasta verisi var.
 2. **SQL Editor** → `schema.sql` dosyasının tamamını yapıştır → Run
 3. **Authentication → Providers → Email** → *Confirm email* kapalı olabilir,
