@@ -164,13 +164,22 @@ function makeInMemoryOpsDb({ customers = [], members = {}, tokenUsers = {}, fail
   };
 }
 
-function makeProductDb({ businesses = [], profiles = [] } = {}) {
+function makeProductDb({ businesses = [], profiles = [], leads = [], leadsFehler = false } = {}) {
   return {
     from(table) {
       const filters = {};
+      let mitCount = false;
       const builder = {
-        select() { return builder; },
+        select(_s, opts) { mitCount = Boolean(opts?.count); return builder; },
         eq(col, val) { filters[col] = val; return builder; },
+        order() { return builder; },
+        // B-06/S-87: Namensabgleich liest leads seitenweise.
+        async range(von, bis) {
+          if (table !== 'leads') throw new Error('range nur fuer leads');
+          if (leadsFehler) return { data: null, error: { message: 'kaputt' }, count: null };
+          const hits = leads.filter((r) => Object.entries(filters).every(([k, v]) => r[k] === v));
+          return { data: hits.slice(von, bis + 1), error: null, count: mitCount ? hits.length : null };
+        },
         async maybeSingle() {
           const rows = table === 'profiles' ? profiles : businesses;
           const hit = rows.find((r) => Object.entries(filters).every(([k, v]) => r[k] === v)) || null;
@@ -336,6 +345,7 @@ test('2. Strict is_internal_note = false isolation on SaaS GET /tickets', async 
   );
 
   const router = createSupportRouter({
+    supabase: makeProductDb(),
     opsSupabase: opsDb,
     istKutu: false,
     requireAuthImpl: makeHeaderAuth(),
@@ -375,6 +385,7 @@ test('3. Strict cross-tenant isolation & follow-up reopen', async () => {
   });
 
   const router = createSupportRouter({
+    supabase: makeProductDb(),
     opsSupabase: opsDb,
     istKutu: false,
     requireAuthImpl: makeHeaderAuth(),
@@ -445,6 +456,7 @@ test('4. Staff reply SMTP send vs internal note no-email + sales RBAC 403', asyn
 
   const sentMails = [];
   const router = createSupportRouter({
+    supabase: makeProductDb(),
     opsSupabase: opsDb,
     istKutu: false,
     mailSender: async (mailOpts) => { sentMails.push(mailOpts); },
@@ -503,6 +515,7 @@ test('5. Box Ed25519 signed create/list + 401 on bad sig + internal note hidden'
   const opsDb = makeInMemoryOpsDb();
 
   const router = createSupportRouter({
+    supabase: makeProductDb(),
     opsSupabase: opsDb,
     istKutu: false,
     boxKeyResolver: async (boxId) => {
@@ -588,6 +601,7 @@ test('6. Box local relay mode: 503 offline fallback + signed round-trip when con
 
   // 6a. Ohne SUPPORT_API_URL -> 503 SUPPORT_OFFLINE
   const offlineRouter = createSupportRouter({
+    supabase: makeProductDb(),
     istKutu: true,
     env: {},
     kimlikLoader: () => boxKimlik,
@@ -607,6 +621,7 @@ test('6. Box local relay mode: 503 offline fallback + signed round-trip when con
   // 6b. Mit laufendem Zentralserver -> Ende-zu-Ende signiertes Relay
   const opsDb = makeInMemoryOpsDb();
   const centralRouter = createSupportRouter({
+    supabase: makeProductDb(),
     opsSupabase: opsDb,
     istKutu: false,
     boxKeyResolver: async (boxId) => (boxId === boxKimlik.boxId
@@ -616,6 +631,7 @@ test('6. Box local relay mode: 503 offline fallback + signed round-trip when con
 
   await withServer(centralRouter, async (centralBase) => {
     const relayRouter = createSupportRouter({
+      supabase: makeProductDb(),
       istKutu: true,
       env: { SUPPORT_API_URL: centralBase },
       kimlikLoader: () => boxKimlik,
@@ -724,6 +740,7 @@ test('7. Manual/internal ticket leak prevention on SaaS and Box portals (HIGH #1
   );
 
   const router = createSupportRouter({
+    supabase: makeProductDb(),
     opsSupabase: opsDb,
     istKutu: false,
     requireAuthImpl: makeHeaderAuth(),
@@ -796,6 +813,7 @@ test('8. Box immutable customer_id scoping survives box_name rename (MEDIUM #5)'
   });
 
   const router = createSupportRouter({
+    supabase: makeProductDb(),
     opsSupabase: opsDb,
     istKutu: false,
     boxKeyResolver: async (boxId) => (boxId === box.boxId
@@ -831,6 +849,7 @@ test('9. Orphan ticket cleanup on initial message insert failure (MEDIUM #6)', a
   const opsDb = makeInMemoryOpsDb({ failMessageInsert: true });
 
   const router = createSupportRouter({
+    supabase: makeProductDb(),
     opsSupabase: opsDb,
     istKutu: false,
     requireAuthImpl: makeHeaderAuth(),
@@ -866,6 +885,7 @@ test('10. Production guard rejects http://localhost in resolveSupportApiUrl (MED
   const box = makeBoxIdentity();
 
   const prodRelay = createSupportRouter({
+    supabase: makeProductDb(),
     istKutu: true,
     env: { NODE_ENV: 'production', SUPPORT_API_URL: 'http://127.0.0.1:8089' },
     kimlikLoader: () => box,
@@ -883,6 +903,7 @@ test('10. Production guard rejects http://localhost in resolveSupportApiUrl (MED
   // Rate limiter on /box/* (30 req/min -> 31st returns 429) & POST /tickets (15 req/10min -> 16th returns 429)
   const opsDb = makeInMemoryOpsDb();
   const limitedRouter = createSupportRouter({
+    supabase: makeProductDb(),
     opsSupabase: opsDb,
     istKutu: false,
     requireAuthImpl: makeHeaderAuth(),
@@ -906,5 +927,81 @@ test('10. Production guard rejects http://localhost in resolveSupportApiUrl (MED
       writeStatus = r.status;
     }
     assert.equal(writeStatus, 429);
+  });
+});
+
+test('11. B-06/S-87: Patientendaten werden vor dem Senden zurückgewiesen (SaaS), nur eigene Kartei, fail-closed', async () => {
+  const tenantA = makeId('aaaa', 11);
+  const tenantB = makeId('bbbb', 11);
+  const opsDb = makeInMemoryOpsDb({ customers: [] });
+  const productDb = makeProductDb({
+    leads: [
+      { owner_id: tenantA, first_name: 'Gerda', last_name: 'Kowalski', title: 'Kowalski, Gerda' },
+      { owner_id: tenantB, first_name: 'Fremdina', last_name: 'Andere', title: 'Andere, Fremdina' },
+    ],
+  });
+  const router = createSupportRouter({
+    supabase: productDb, opsSupabase: opsDb, istKutu: false, requireAuthImpl: makeHeaderAuth(), disableRateLimit: true,
+  });
+  const senden = (baseUrl, body) => fetch(`${baseUrl}/api/support/tickets`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'x-test-tenant': tenantA },
+    body: JSON.stringify({ category: 'support', subject: 'Frage', ...body }),
+  });
+
+  await withServer(router, async (baseUrl) => {
+    for (const [body, art] of [
+      [{ body: 'Termin von Gerda Kowalski fehlt' }, 'patientenname'],
+      [{ subject: 'Frau Kowalski', body: 'Termin fehlt' }, 'patientenname'],
+      [{ body: 'Versichertennummer A123456789 wird abgelehnt' }, 'kvnr'],
+      [{ body: 'Patient geb. 01.02.1940 nicht gefunden' }, 'geburtsdatum'],
+    ]) {
+      const res = await senden(baseUrl, body);
+      assert.equal(res.status, 422);
+      const json = await res.json();
+      assert.equal(json.error, 'PATIENTENDATEN_ERKANNT');
+      assert.equal(json.art, art);
+      assert.ok(!JSON.stringify(json).includes('Kowalski') && !JSON.stringify(json).includes('A123456789'));
+    }
+    assert.equal(opsDb.state.ops_tickets.length, 0, 'nichts gesendet');
+
+    // Name aus einer fremden Praxis ist kein Treffer (Abgleich nur mit eigener Kartei, kein Orakel)
+    const fremd = await senden(baseUrl, { body: 'Fremdina Andere ist unsere neue Kollegin' });
+    assert.equal(fremd.status, 201);
+  });
+
+  const kaputt = createSupportRouter({
+    supabase: makeProductDb({ leadsFehler: true }), opsSupabase: opsDb, istKutu: false,
+    requireAuthImpl: makeHeaderAuth(), disableRateLimit: true,
+  });
+  await withServer(kaputt, async (baseUrl) => {
+    const res = await senden(baseUrl, { body: 'Kalender lädt nicht' });
+    assert.equal(res.status, 503);
+    assert.equal((await res.json()).error, 'SUPPORT_PRUEFUNG_NICHT_MOEGLICH');
+  });
+});
+
+test('12. B-06/S-87: Zentrale weist Box-Tickets mit KVNR/Geburtsdatum zurück (ohne Kartei-Abgleich)', async () => {
+  const box = makeBoxIdentity();
+  const opsDb = makeInMemoryOpsDb();
+  const router = createSupportRouter({
+    supabase: null,   // die Zentrale kennt die Kartei der Box nicht und braucht sie hier nicht
+    opsSupabase: opsDb,
+    istKutu: false,
+    boxKeyResolver: async (boxId) => (boxId === box.boxId ? { publicKey: box.publicKeyBase64url, boxName: 'see-12', practiceName: 'Praxis See' } : null),
+  });
+  await withServer(router, async (baseUrl) => {
+    const url = `${baseUrl}/api/support/box/tickets`;
+    for (const [text, art] of [['KVNR B987654321 falsch', 'kvnr'], ['geboren am 1.2.1950', 'geburtsdatum']]) {
+      const body = JSON.stringify({ category: 'box', subject: 'Frage', body: text });
+      const sig = signiereAnfrage({ method: 'POST', url, body, kimlik: box });
+      const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', ...sig.headers }, body });
+      assert.equal(res.status, 422);
+      assert.equal((await res.json()).art, art);
+    }
+    assert.equal(opsDb.state.ops_tickets.length, 0);
+    const ok = JSON.stringify({ category: 'box', subject: 'Frage', body: 'Gerda Kowalski' });   // Name: nur Box prüft
+    const sig = signiereAnfrage({ method: 'POST', url, body: ok, kimlik: box });
+    assert.equal((await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', ...sig.headers }, body: ok })).status, 201);
   });
 });

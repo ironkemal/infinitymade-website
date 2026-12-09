@@ -28,6 +28,7 @@ import {
   NONCE_GUELTIG_SEKUNDEN,
 } from '../merkez-istemci/signatur.js';
 import { ladeKimlik } from '../merkez-istemci/kimlik.js';
+import { findePatientendaten, ladePatientenPhrasen, PHI_HINWEIS } from '../lib/support-phi-sperre.js';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -374,6 +375,35 @@ export function createSupportRouter({
     return jsonFallback(req, res, next);
   };
 
+  /**
+   * B-06/S-87 (09.12.2026): Nichts senden, was erkennbar Patientendaten enthält (lib/support-phi-sperre.js).
+   * Geprüft werden Betreff, Text und die Werte des technischen Kontexts. `mitKartei`: zusätzlich Namensabgleich
+   * mit der Patientenkartei der eigenen Praxis (tenantId nur aus req.auth); nie in der Zentrale für Box-Tickets.
+   * Kartei nicht lesbar → fail-closed (503, nichts gesendet). Kein „trotzdem senden“. Antwort gesendet → true.
+   * @returns {Promise<boolean>}
+   */
+  const phiGesperrt = async (/** @type {any} */ req, /** @type {any} */ res, /** @type {any} */ check, { mitKartei }) => {
+    const texte = [check.subject, check.body, ...Object.values(check.techContext || {})];
+    /** @type {string[]} */
+    let phrasen = [];
+    if (mitKartei) {
+      try {
+        phrasen = await ladePatientenPhrasen(supabase, req.auth?.tenantId);
+      } catch (err) {
+        console.error('[support/phi-sperre] Kartei nicht lesbar:', err?.message || err);
+        res.status(503).json({
+          error: 'SUPPORT_PRUEFUNG_NICHT_MOEGLICH',
+          hinweis: `Die Anfrage konnte nicht geprüft werden und wurde nicht gesendet. Bitte später erneut versuchen oder an ${SUPPORT_FALLBACK_EMAIL} schreiben (ohne Patientendaten).`,
+        });
+        return true;
+      }
+    }
+    const ergebnis = findePatientendaten(texte, phrasen);
+    if (!ergebnis.treffer) return false;
+    res.status(422).json({ error: 'PATIENTENDATEN_ERKANNT', art: ergebnis.art, hinweis: PHI_HINWEIS });
+    return true;
+  };
+
   // ── Box-Relay-Modus (`istKutu === true`) ─────────────────────────────────
   if (isBox) {
     const forwardBox = async (req, res, { method, targetPath, bodyObj }) => {
@@ -420,6 +450,7 @@ export function createSupportRouter({
     router.post('/tickets', ensureJsonBody, authMiddleware, writeLimiter, async (req, res) => {
       const check = validateTicketInput(req.body, { requireSubject: true });
       if (!check.ok) return res.status(400).json({ error: check.error });
+      if (await phiGesperrt(req, res, check, { mitKartei: true })) return;
 
       const meta = await resolvePracticeMeta(supabase, req.auth.userId, req.auth.tenantId);
       const payload = {
@@ -451,6 +482,7 @@ export function createSupportRouter({
 
       const check = validateTicketInput(req.body, { requireSubject: false });
       if (!check.ok) return res.status(400).json({ error: check.error });
+      if (await phiGesperrt(req, res, check, { mitKartei: true })) return;
 
       return forwardBox(req, res, {
         method: 'POST',
@@ -505,6 +537,7 @@ export function createSupportRouter({
 
       const check = validateTicketInput(req.body, { requireSubject: true });
       if (!check.ok) return res.status(400).json({ error: check.error });
+      if (await phiGesperrt(req, res, check, { mitKartei: true })) return;
 
       const { tenantId, userId } = req.auth;
       const meta = await resolvePracticeMeta(supabase, userId, tenantId);
@@ -623,6 +656,7 @@ export function createSupportRouter({
 
       const check = validateTicketInput(req.body, { requireSubject: false });
       if (!check.ok) return res.status(400).json({ error: check.error });
+      if (await phiGesperrt(req, res, check, { mitKartei: true })) return;
 
       const { tenantId, userId } = req.auth;
       const { data: ticket, error: findErr } = await ops
@@ -827,6 +861,7 @@ export function createSupportRouter({
 
       const check = validateTicketInput(req.body, { requireSubject: true });
       if (!check.ok) return res.status(400).json({ error: check.error });
+      if (await phiGesperrt(req, res, check, { mitKartei: false })) return;   // Zentrale: nur Muster, Namen der Box-Kartei kennt sie nicht
 
       const box = req.boxAuth;
       const bodyEmail = typeof req.body?.contactEmail === 'string' && EMAIL_RE.test(req.body.contactEmail.trim())
@@ -941,6 +976,7 @@ export function createSupportRouter({
 
       const check = validateTicketInput(req.body, { requireSubject: false });
       if (!check.ok) return res.status(400).json({ error: check.error });
+      if (await phiGesperrt(req, res, check, { mitKartei: false })) return;   // Zentrale: nur Muster, Namen der Box-Kartei kennt sie nicht
 
       const { boxName, customerId } = req.boxAuth;
       let lookupQuery = ops

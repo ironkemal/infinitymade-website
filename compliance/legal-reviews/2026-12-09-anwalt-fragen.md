@@ -36,8 +36,9 @@ Praxis, Patientendaten verlassen die Praxis nicht; wir liefern Software, Lizenz-
 6. Eigene Mitarbeitende/Freelancer mit Zugriff auf SaaS-Systeme: Muster der Verpflichtung nach § 203 Abs. 4 StGB.
 
 ### C. Box „Praxura Lokal“ (B-06, Verkaufssperre bis geklärt)
-7. Rollen: Software-Lieferant, Lizenz- und Namensdienst (nur B2B-Daten), Support-Relay (Tickets ohne Patientendaten,
-   technisch gesperrt für erkennbare Patientendaten). Ist Praxura hier **kein** Auftragsverarbeiter, solange keine
+7. Rollen: Software-Lieferant, Lizenz- und Namensdienst (nur B2B-Daten), Support-Relay (Tickets ohne Patientendaten:
+   die Software weist KVNR, als Geburtsdatum markiertes Datum sowie Vor- und Nachname aus der Patientenkartei
+   technisch zurück — Schutz gegen Versehen, kein vollständiger Filter; im Übrigen vertraglich ausgeschlossen). Ist Praxura hier **kein** Auftragsverarbeiter, solange keine
    Patientendaten übermittelt werden und Fernwartung nur ohne Datenzugriff (Bildschirmfreigabe mit anwesender Praxis)
    stattfindet? Was muss dazu in Lizenzvertrag/AGB/Support-Bedingungen stehen?
 8. Datenübernahme-Paket (einmalige Sitzung mit Fernzugriff auf Altdaten): Ist der separate AVV-Entwurf ausreichend,

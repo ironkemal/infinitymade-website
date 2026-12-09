@@ -7642,7 +7642,7 @@
     {
      "name": "resolvePracticeMeta",
      "file": "api-backend/routes/support.js",
-     "start": 196,
+     "start": 197,
      "module": [],
      "uiPfad": []
     },
@@ -13896,11 +13896,13 @@
     "api-backend/dsgvo/klassifikation.js",
     "api-backend/lib/patient-per-telefon.test.js",
     "api-backend/lib/rezept-erfassung-routes.test.js",
+    "api-backend/lib/support-phi-sperre.test.js",
     "api-backend/lib/system-mails.test.js",
     "api-backend/lib/therapiebericht.test.js",
     "api-backend/routes/dokument-mail.test.js",
     "api-backend/routes/formular-signieren.test.js",
     "api-backend/routes/sondertag-mitteilung.test.js",
+    "api-backend/routes/support.test.js",
     "module/anamnese-beschwerden.test.js",
     "module/fahrt-abschluss-referenz.test.js",
     "module/kassierstand-v703.test.js",
@@ -14775,6 +14777,13 @@
      "uiPfad": [
       "ortak yardımcı — 38 modülden çağrılıyor"
      ]
+    },
+    {
+     "name": "ladePatientenPhrasen",
+     "file": "api-backend/lib/support-phi-sperre.js",
+     "start": 86,
+     "module": [],
+     "uiPfad": []
     },
     {
      "name": "ladeSnapshot",
@@ -16250,6 +16259,7 @@
     "api-backend/booking/public-guards.js",
     "api-backend/dsgvo/loeschen.js",
     "api-backend/lib/patient-per-telefon.js",
+    "api-backend/lib/support-phi-sperre.js",
     "api-backend/lib/system-mails.js",
     "api-backend/lib/terminerinnerung-job.js",
     "api-backend/lib/therapiebericht.js",
@@ -25408,7 +25418,7 @@
     {
      "name": "resolvePracticeMeta",
      "file": "api-backend/routes/support.js",
-     "start": 196,
+     "start": 197,
      "module": [],
      "uiPfad": []
     },

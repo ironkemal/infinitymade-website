@@ -15,7 +15,7 @@ keine Fernwartung mit Datenzugriff (K10); zentrale Dienste ohne Patientendaten (
 | Software-Aktualisierungen (`ghcr.io`, Docker Hub) | — (wir spielen ein) | Hersteller/Lieferant, nur Abruf | keine (nur Abruf) | `verbindungen.js:44-50`, `onprem/update.sh:285` | Lizenzvertrag/AGB |
 | Namensdienst + Zertifikat (Merkez) | — | Verantwortlicher für B2B-Daten | Box-Kennung (signiert), interne IP, ACME-Konto | `verbindungen.js:59-61,81-84`, `merkez/README.md` | Information nach Art. 13 im Lizenzvertrag |
 | Lizenzdienst (Merkez) | Plan in `profiles` | Verantwortlicher für B2B-Daten | Box-Kennung, Lizenznummer — keine Anzahl Mitarbeitender | `verbindungen.js:66-68`, `merkez-istemci/LIZENZ-VERTRAG.md` §1 | Lizenzvertrag (Entwurf, Abnahme Kemal + Melih offen) |
-| Support-Tickets / Plan-Anfragen | Verantwortlicher (VVT 14) | Verantwortlicher; Box leitet signiert weiter (Relay) | Betreff, Text, technischer Kontext | `verbindungen.js:73-75`, `api-backend/routes/support.js:9-16` | **offen:** Freitext kann Patientendaten enthalten → dann Auftragsverarbeitung + § 203 StGB. Empfehlung: technisch ohne Patientendaten erzwingen |
+| Support-Tickets / Plan-Anfragen | Verantwortlicher (VVT 14) | Verantwortlicher; Box leitet signiert weiter (Relay) | Betreff, Text, technischer Kontext | `verbindungen.js:73-75`, `api-backend/routes/support.js:9-16` | **teilweise (09.12.2026, B-06/S-87, O-275):** Senden wird abgewiesen bei KVNR, markiertem Geburtsdatum sowie Vor-/Nachname bzw. Anrede+Nachname aus der eigenen Kartei (`api-backend/lib/support-phi-sperre.js`; Box gleicht lokal ab, Zentrale prüft Box-Eingang nur auf Muster). Schutz gegen Versehen, kein vollständiger Filter (Diagnosen, Adressen bleiben möglich) → Rest vertraglich; ob das für K10 reicht, klärt der Anwalt (Frage C7) |
 | KI, Modus `aus` (Standard Box) | — | keine Rolle | keine | `verbindungen.js:98` | — |
 | KI, Modus `jeton` (Praxura-KI-Zugang) | Auftragsverarbeiter (Azure als Unterauftragsverarbeiter) | Merkez gibt nur kurzlebigen Schlüssel aus; Inhalte gehen Box → **Azure-Ressource von Praxura** | an Merkez: Nutzungssummen; an Azure: pseudonymisierter Anfragetext | `verbindungen.js:102-108`, K4/K6, `merkez/README.md` (`KI_*`) | **offen:** Verarbeitung in Praxuras Azure-Vertrag spricht für Auftragsverarbeitung → AVV + Unterauftragsverarbeiter Microsoft nötig, sobald aktiviert (heute aus, O-169). Vgl. `LEGAL_DECISIONS.md` 30.10.2026 |
 | KI, Modus `direkt` (eigener Zugang der Praxis) | — | keine Rolle (Praxis ↔ Anbieter) | keine | `verbindungen.js:100-101`, `LEGAL_DECISIONS.md` 24.11.2026 | Vertrag der Praxis mit dem Anbieter |
@@ -27,7 +27,7 @@ keine Fernwartung mit Datenzugriff (K10); zentrale Dienste ohne Patientendaten (
 
 ## Folgen für das Vertragsset der Box (vor erstem Verkauf)
 1. Lizenzvertrag/AGB mit Art.-13-Information zu Namens- und Lizenzdienst (B2B-Daten).
-2. Support-Bedingungen: keine Patientendaten; technische Durchsetzung im Relay (Entscheidung Melih/Kemal).
+2. Support-Bedingungen: keine Patientendaten; technische Sperre gegen Versehen seit 09.12.2026 (B-06, vorläufig, Melih/Kemal kann ändern).
 3. AVV Datenübernahme (Entwurf vorhanden) — nur bei Kauf des Pakets.
 4. AVV KI-Jeton — nur wenn der Modus `jeton` angeboten wird.
 5. TOM Teil Box: in `TOM.md` mit **[Box]** markiert (v1.5); Betrieb und Plattenverschlüsselung liegen bei der Praxis.

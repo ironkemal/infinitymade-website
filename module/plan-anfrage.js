@@ -10,7 +10,7 @@
  * Inhalt: nur Plan, Anzahlen und eine freie Nachricht. Keine Patientendaten (Hinweis im Dialog).
  */
 import { API_BASE, IST_KUTU } from '../supabase-config.js';
-import { readSupabaseAccessToken, SUPPORT_ADRESSE } from './support-kontakt.js?v=20261127sk1';
+import { readSupabaseAccessToken, SUPPORT_ADRESSE, phiMeldung } from './support-kontakt.js?v=20261209phi1';
 import { entitlements } from './entitlements.js?v=20261208s80';
 
 export const PLAN_ANFRAGE_PANEL = 'plan-anfrage';
@@ -90,6 +90,8 @@ export async function sendePlanAnfrage(payload, { apiBase = API_BASE, token = re
       body: JSON.stringify(payload),
     });
     const d = await r.json().catch(() => null);
+    const phiText = phiMeldung(d);   // B-06/S-87: nicht gesendet, kein Mail-Ausweg
+    if (phiText) return { ok: false, offline: false, fehler: phiText };
     if (r.status === 503) return offline;
     if (!r.ok) return { ok: false, offline: false, fehler: r.status === 429 ? 'Zu viele Anfragen. Bitte später erneut versuchen.' : 'Die Anfrage wurde nicht angenommen. Bitte erneut versuchen.' };
     const nr = d?.ticket?.ticket_no;

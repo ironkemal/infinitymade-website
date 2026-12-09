@@ -56,3 +56,11 @@ test('sendePlanAnfrage: offline, Fehler, ohne Token', async () => {
   const ohne = await sendePlanAnfrage({}, { apiBase: '/api', token: null, fetchImpl: mit(200) });
   assert.equal(ohne.ok, false);
 });
+
+test('sendePlanAnfrage: Patientendaten erkannt → nicht gesendet, kein Offline-Ausweg (B-06/S-87)', async () => {
+  const fetchImpl = async () => ({ status: 422, ok: false, json: async () => ({ error: 'PATIENTENDATEN_ERKANNT', art: 'kvnr', hinweis: 'Bitte entfernen.' }) });
+  const r = await sendePlanAnfrage({ subject: 'x', body: 'y' }, { apiBase: 'http://x', token: 't', fetchImpl });
+  assert.equal(r.ok, false);
+  assert.equal(r.offline, false);
+  assert.match(r.fehler, /Versichertennummer/);
+});

@@ -15,6 +15,21 @@ import { API_BASE, IST_KUTU, SUPABASE_URL } from '../supabase-config.js';
 
 export const SUPPORT_ADRESSE = 'support@praxura.de';
 
+/**
+ * Meldung für die Sperre gegen Patientendaten (B-06/S-87, api-backend/lib/support-phi-sperre.js) — oder null.
+ * Rein, damit prüfbar.
+ * @param {any} json  Antwort des Servers
+ * @returns {string|null}
+ */
+export function phiMeldung(json) {
+  if (json?.error === 'PATIENTENDATEN_ERKANNT') {
+    const was = { kvnr: 'eine Versichertennummer', geburtsdatum: 'ein Geburtsdatum', patientenname: 'den Namen einer Patientin oder eines Patienten' }[json.art] || 'Patientendaten';
+    return `Nicht gesendet: Der Text enthält vermutlich ${was}. ` + (json.hinweis || 'Bitte Patientendaten entfernen.');
+  }
+  if (json?.error === 'SUPPORT_PRUEFUNG_NICHT_MOEGLICH') return json.hinweis || 'Die Anfrage konnte nicht geprüft werden und wurde nicht gesendet.';
+  return null;
+}
+
 /** @type {Readonly<Record<string, { label: string, cls: string }>>} */
 const STATUS_META = Object.freeze({
   neu: { label: 'Neu', cls: 'badge-yellow' },
@@ -476,6 +491,10 @@ export function mountSupportKontakt({
       let json = null;
       try { json = await res.json(); } catch { json = null; }
 
+      // B-06/S-87: Patientendaten erkannt bzw. Prüfung nicht möglich → nicht gesendet, kein Mail-Ausweg anbieten.
+      const phiText = phiMeldung(json);
+      if (phiText) { setFormMessage(phiText, true); return; }
+
       if (res.status === 503 || json?.error === 'SUPPORT_OFFLINE') {
         setOfflineMode(true);
         return;
@@ -552,6 +571,11 @@ export function mountSupportKontakt({
         let json = null;
         try { json = await res.json(); } catch { json = null; }
 
+        const phiText = phiMeldung(json);   // B-06/S-87
+        if (phiText) {
+          if (msgEl) { msgEl.textContent = phiText; msgEl.style.color = 'var(--danger, #dc2626)'; }
+          return;
+        }
         if (res.status === 503 || json?.error === 'SUPPORT_OFFLINE') {
           setOfflineMode(true);
           return;

@@ -12,7 +12,7 @@
  * Kontakthinweis statt.
  */
 // @ts-ignore TS2307: tsc löst Import mit ?v=-Query nicht auf (Cache-Busting, siehe CLAUDE.md)
-import { oeffnePlanAnfrageDialog } from './plan-anfrage.js?v=20261208pa2';
+import { oeffnePlanAnfrageDialog } from './plan-anfrage.js?v=20261209phi1';
 /**
  * Seit 08.12.2026 (Melih, Plan „Pläne extern“ A-1): „Upgrade" startet keinen Stripe-Checkout
  * mehr. Pläne schaltet Praxura frei; der Knopf öffnet „Plan erweitern anfragen"

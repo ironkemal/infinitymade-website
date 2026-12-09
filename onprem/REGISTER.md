@@ -7413,3 +7413,11 @@ Migration 0153 wurde am 07.12.2026 in SaaS angewandt (Ledger `20261207195613`). 
 | **Kutuda ne olur** | Nichts. Ops kommt nie in die Box; das Produkt hat keine Ticket-Tabelle. Box-Tickets landen über das signierte Relay ebenfalls im Ops-Projekt und unterliegen derselben Frist. |
 | **Çözüm** | `unkritisch` — **Ausnahme, kein Vorbild:** Die Regel „pg_cron'a gidilmez“ (O-22: Zeitjobs im Produkt per Prozess-Timer) gilt weiter. Hier ist pg_cron richtig, weil Ops keinen eigenen Server hat und ein Timer auf dem VPS den Ops-Service-Key als neues Secret bräuchte. |
 | **Durum** | 🟢 angewandt 09.12.2026 im Ops-Projekt; Fehler monatlich in `cron.job_run_details` prüfen (Runbook). |
+
+### O-275 — Support-PHI-Sperre vor Versand (B-06, 09.12.2026) **unkritisch**
+- `api-backend/lib/support-phi-sperre.js`, eingehängt in alle Schreibwege von `routes/support.js` (SaaS, Box-Relay,
+  Zentral-Eingang `POST /box/tickets` + Nachrichten). Box: Namensabgleich nur lokal gegen `leads` der eigenen Praxis
+  (`owner_id = req.auth.tenantId`, seitenweise bis zur **leeren** Seite — die Box kann `PGRST_DB_MAX_ROWS` senken),
+  Namen verlassen die Box nie. Zentrale prüft Box-Eingang nur auf Muster (KVNR, markiertes Geburtsdatum).
+- Keine Außenverbindung, kein Schema, keine Env-Var, kein Zeitplan. Kartei nicht lesbar → 503 fail-closed (Meldung
+  nennt Mail-Weg, weil Support-App dann ausfällt). guvenlik S-87 (⚠ mit Auflagen, kein Veto).
