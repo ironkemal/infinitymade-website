@@ -70,7 +70,7 @@ async function init() {
   if (!kn) { showError('Unternehmen nicht gefunden.'); return; }
   if (kn.businessId) state.businessId = kn.businessId;
   const { data: prof } = await supabase.from('profiles_public')
-    .select('id,business_name,owner_first_name,owner_last_name,accepts_bookings,role,owner_id')
+    .select('id,business_name,owner_first_name,owner_last_name,accepts_bookings,role,owner_id,ist_behandler')
     .eq('id', kn.employeeId || kn.ownerId).maybeSingle();
   const profile = prof || (kn.businessId ? { id: kn.ownerId, business_name: kn.businessName, role: 'owner', accepts_bookings: true } : null);
   if (profile && kn.businessName) profile.business_name = kn.businessName;
@@ -96,6 +96,12 @@ async function init() {
 
   if (profile.accepts_bookings === false) {
     document.getElementById('empList').innerHTML = '<div class="slots-empty">Dieses Unternehmen nimmt derzeit keine Online-Termine an.<br>Bitte kontaktieren Sie uns telefonisch.</div>';
+    return;
+  }
+
+  // Direktlink auf Empfang/Verwaltung: nicht buchbar, der Termin würde erst beim Speichern scheitern (0148).
+  if (isEmployee && profile.ist_behandler === false) {
+    document.getElementById('empList').innerHTML = '<div class="slots-empty">Bei dieser Person können keine Online-Termine gebucht werden.<br>Bitte kontaktieren Sie uns telefonisch.</div>';
     return;
   }
 
