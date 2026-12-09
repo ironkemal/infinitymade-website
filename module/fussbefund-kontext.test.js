@@ -25,7 +25,8 @@ function fixture({ read = async () => ({ data: [], error: null }), risk = async 
   const context = vm.createContext({ console, structuredClone, document: { getElementById: id => nodes.get(id) || null, querySelectorAll: () => [] },
     ladeAktuelle: (_,id) => risk(id), risikoKopie: row => row ? { patient_id:row.patient_id } : null,
     risikoZeilen: () => [], befundRisikoHinweis: () => '', wagnerWert: v => v === '' || v == null ? null : Number(v),
-    emit() {}, WAGNER_OPTIONEN:[], WAGNER_TEXT:{}, resolveSector: x => x, alsBerlinDatum });
+    emit() {}, WAGNER_OPTIONEN:[], WAGNER_TEXT:{}, resolveSector: x => x, alsBerlinDatum,
+    bausteinKnopfHtml: () => '', verdrahteTextbausteine() {}, hatOffenePlatzhalter: () => false, PLATZHALTER_HINWEIS: '' });
   vm.runInContext(source, context);
   context.testCtx = { supabase:sb, ownerId:()=>'owner',userId:()=>'user',showToast:m=>messages.push(m) };
   vm.runInContext(`ctx=testCtx; globalThis.api={patientGewaehlt,speichern,neuerBefund,

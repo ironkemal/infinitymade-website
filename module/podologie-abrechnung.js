@@ -119,9 +119,10 @@ import { rozetHtml } from './anamnese-rozet.js?v=20261001r';
 import { ladeWagnerRozet } from './podo-wagner.js?v=20261209f1';
 import { therapiezeitFehler, therapiezeitFuerSpeichern, positionAusTherapiezeit, therapiezeitWert } from './podo-therapiezeit-regel.js?v=20261001z';
 import { konsistenzHinweis } from './anamnese-formulare.js?v=20261001r';
-import { mountFussbefund } from './fussbefund.js?v=20261209f1';
+import { mountFussbefund } from './fussbefund.js?v=20261209f2';
 import { on } from './signal.js?v=20260813';
 import { oeffneFolgetermin } from './termin-folge.js?v=20261021w';
+import { bausteinKnopfHtml, verdrahteTextbausteine, hatOffenePlatzhalter, PLATZHALTER_HINWEIS } from './textbausteine.js?v=20261209f2';
 
 /** Wer darf als behandelnde Person eingetragen werden? (O-33: Empfang nie; Behandler:in automatisch sie selbst) */
 function bvEntscheidung(ctx) {
@@ -906,7 +907,7 @@ async function loadPodologieBilling() {
             : `<input type="text" id="podLokalisation" placeholder="z. B. Zehe II rechts" style="width:100%;padding:8px 10px;border-radius:6px;border:1px solid var(--border);background:var(--bg-card-solid,#1f2937);color:var(--text-main);font-size:14px;">`}
         </div>
         <div>
-          <label style="font-size:13px;color:var(--text-muted);display:block;margin-bottom:4px;">${ctx.t('pod_notizen')}</label>
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px;"><label for="podBehNotizen" style="font-size:13px;color:var(--text-muted);">${ctx.t('pod_notizen')}</label>${bausteinKnopfHtml('podBehNotizen', 'podo', 'behandlung')}</div>
           <textarea id="podBehNotizen" rows="2" style="width:100%;padding:8px 10px;border-radius:6px;border:1px solid var(--border);background:var(--bg-card-solid,#1f2937);color:var(--text-main);font-size:14px;resize:vertical;"></textarea>
         </div>
         <div id="podVgWrap"></div>
@@ -1044,6 +1045,7 @@ async function loadPodologieBilling() {
   { const vgVord = findVord(_podState.selectedVordId);
     montiereVorgeschichte({ sb: ctx.supabase, ownerId: ctx.getOwnerId(), leadId: vgVord?.lead_id, nagel: vgVord?.nagel, immer: istAltsystemVerordnung(vgVord), wrap: document.getElementById('podVgWrap') }).catch(() => {}); }
 
+  verdrahteTextbausteine();   // Phase F: Knopf „Textbaustein“ an der Behandlungsnotiz
   document.getElementById('podSaveBehBtn')?.addEventListener('click', async () => {
     const datum   = document.getElementById('podBehDatum').value;
     const checks  = [...document.querySelectorAll('.pod-hpnr-cb:checked')].map(cb => cb.value);
@@ -1244,6 +1246,7 @@ async function loadPodologieBilling() {
       }
     }
 
+    if (hatOffenePlatzhalter(notiz)) ctx.showToast(PLATZHALTER_HINWEIS, 'info');   // Hinweis, keine Sperre (podoloji)
     const { error } = await ctx.supabase.from('podologie_behandlungen').insert({
       owner_id: ctx.getOwnerId(),
       verordnung_id: _podState.selectedVordId,
