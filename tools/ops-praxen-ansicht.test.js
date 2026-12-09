@@ -32,7 +32,22 @@ test('praxen.js schreibt über Paket-, Ausnahme- und Standortendpunkte als found
 
 test('Cache-Version: app.js lädt die aktualisierte Praxisansicht', () => {
   assert.match(app, /i18n-ext\.js\?v=20261207b/);
-  assert.match(app, /praxen\.js\?v=20261209a/);
+  assert.match(app, /praxen\.js\?v=20261209b/);
+});
+
+test('Paket- und Ausnahme-Dialog prüfen den Grund vor dem Senden (keine 400 INVALID_GRUND-Anfrage)', () => {
+  const teile = praxen.split("onClick: async () => {");
+  const paket = teile.find((x) => x.includes("/plan`, { method: 'POST'")) || '';
+  const ausnahme = teile.find((x) => x.includes("/ausnahme`, { method: 'PUT'")) || '';
+  for (const [name, code, feld] of [['Paket', paket, 'prxEGrund'], ['Ausnahme', ausnahme, 'prxXGrund']]) {
+    const pruefung = code.indexOf('grundText.length < 5 || grundText.length > 300');
+    const anfrage = code.indexOf('cockpitFetch(');
+    assert.ok(code.includes(`#${feld}`), name);
+    assert.ok(pruefung >= 0 && pruefung < anfrage, `${name}: Prüfung vor cockpitFetch`);
+    assert.match(code.slice(pruefung, anfrage), /prx\.edit\.badReason[\s\S]*return false/);
+  }
+  assert.match(praxen, /'prx\.edit\.badReason': 'Gib einen Grund mit 5 bis 300 Zeichen ein\.'/);
+  assert.match(praxen, /'prx\.edit\.badReason': 'Enter a reason of 5 to 300 characters\.'/);
 });
 
 test('admin: praxis_detail nur lesend, protokolliert zuerst, ohne Rohwerte sensibler Spalten', () => {

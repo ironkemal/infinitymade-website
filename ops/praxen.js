@@ -26,8 +26,8 @@ const DE = {
   'prx.edit.ueber.keine': 'Mit diesem Paket liegt die Praxis in allen Grenzen.', 'prx.edit.ueber.mitarbeiter': 'Mitarbeiter:innen: {genutzt} genutzt, Grenze {grenze}.',
   'prx.edit.ueber.standorte': 'Aktive Standorte: {genutzt}, erlaubt {grenze}.', 'prx.edit.ueber.ok': 'Verstanden: Bestand bleibt, über der Grenze ist keine Neuanlage möglich (wird protokolliert).',
   'prx.edit.ueber.fehler': 'Vorschau nicht verfügbar.',
-  'prx.edit.warn': 'Achtung: "canceled" und "past_due" können den Zugang der Praxis einschränken.', 'prx.edit.save': 'Speichern',
-  'prx.edit.ok': 'Gespeichert: {plan} / {status}', 'prx.edit.err': 'Nicht gespeichert ({reason})',
+  'prx.edit.warn': 'Achtung: "canceled" stellt die Praxis auf Nur Lesen (Daten sehen und exportieren, nichts ändern); "past_due" kann den Zugang einschränken.', 'prx.edit.save': 'Speichern',
+  'prx.edit.ok': 'Gespeichert: {plan} / {status}', 'prx.edit.err': 'Nicht gespeichert ({reason})', 'prx.edit.badReason': 'Gib einen Grund mit 5 bis 300 Zeichen ein.',
   'prx.ex': 'Ausnahme', 'prx.ex.title': 'Ausnahme: {name}', 'prx.ex.max': 'Mitarbeitergrenze (leer = Plan)', 'prx.ex.unl': 'Mitarbeiter unbegrenzt', 'prx.ex.sites': 'Mehrere Standorte im Tarif erlauben',
   'prx.ex.reset': 'Ausnahme entfernen (zurück zum Plan)', 'prx.ex.active': 'Ausnahme aktiv', 'prx.ex.none': 'keine', 'prx.ex.ok': 'Ausnahme gespeichert', 'prx.ex.removed': 'Ausnahme entfernt',
   'prx.site.add': 'Zusatzstandort anlegen', 'prx.site.addTitle': 'Zusatzstandort für {name} anlegen',
@@ -73,8 +73,8 @@ Object.assign(EN, {
   'prx.edit.ueber.keine': 'With this plan the practice is within all limits.', 'prx.edit.ueber.mitarbeiter': 'Staff: {genutzt} in use, limit {grenze}.',
   'prx.edit.ueber.standorte': 'Active locations: {genutzt}, allowed {grenze}.', 'prx.edit.ueber.ok': 'Understood: existing data stays, nothing new can be added above the limit (logged).',
   'prx.edit.ueber.fehler': 'Preview unavailable.',
-  'prx.edit.warn': 'Note: "canceled" and "past_due" can restrict the practice\'s access.', 'prx.edit.save': 'Save',
-  'prx.edit.ok': 'Saved: {plan} / {status}', 'prx.edit.err': 'Not saved ({reason})',
+  'prx.edit.warn': 'Note: "canceled" makes the practice read-only (view and export data, no changes); "past_due" can restrict access.', 'prx.edit.save': 'Save',
+  'prx.edit.ok': 'Saved: {plan} / {status}', 'prx.edit.err': 'Not saved ({reason})', 'prx.edit.badReason': 'Enter a reason of 5 to 300 characters.',
   'prx.site.add': 'Add a site', 'prx.site.addTitle': 'Add a site for {name}',
   'prx.site.name': 'Site name', 'prx.site.reason': 'Reason (required, no patient data)',
   'prx.site.confirm': 'The site belongs to the same legal entity as the practice.',
@@ -406,6 +406,9 @@ function openEdit() {
     actions: [
       { label: t('common.cancel'), onClick: () => true },
       { label: t('prx.edit.save'), kind: 'primary', onClick: async () => {
+        // Grund vorab prüfen: sonst geht ein Request raus, den der Server mit 400 INVALID_GRUND ablehnt (Konsolenmeldung 09.12.2026).
+        const grundText = $('#prxEGrund').value.trim();
+        if (grundText.length < 5 || grundText.length > 300) { toast(t('prx.edit.badReason'), true); return false; }
         const status = $('#prxEStatus').value;
         const body = {
           plan: $('#prxEPlan').value, plan_status: status, grund: $('#prxEGrund').value.trim(),
@@ -465,6 +468,8 @@ function openAusnahme() {
     actions: [
       { label: t('common.cancel'), onClick: () => true },
       { label: t('prx.edit.save'), kind: 'primary', onClick: async () => {
+        const grundText = $('#prxXGrund').value.trim();
+        if (grundText.length < 5 || grundText.length > 300) { toast(t('prx.edit.badReason'), true); return false; }
         const reset = $('#prxXReset')?.checked === true;
         const maxRaw = $('#prxXMax').value.trim();
         const body = reset
