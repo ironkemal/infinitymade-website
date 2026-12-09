@@ -354182,8 +354182,8 @@
    "lang": "js",
    "file": "module/warteliste-einbuchen.js",
    "start": 81,
-   "end": 333,
-   "lines": 253,
+   "end": 336,
+   "lines": 256,
    "spiegelHinweis": null,
    "tables": [
     "working_hours",
@@ -354288,8 +354288,8 @@
    "lang": "js",
    "file": "module/warteliste-einbuchen.js",
    "start": 126,
-   "end": 334,
-   "lines": 209,
+   "end": 337,
+   "lines": 212,
    "spiegelHinweis": null,
    "tables": [
     "working_hours",
@@ -453952,8 +453952,8 @@
        "name": "oeffneWartelisteEinbuchen",
        "file": "module/warteliste-einbuchen.js",
        "start": 81,
-       "end": 333,
-       "lines": 253,
+       "end": 336,
+       "lines": 256,
        "writes": [
         "bookings:insert"
        ],
@@ -454005,8 +454005,8 @@
        "name": "entferneBreite",
        "file": "module/warteliste-einbuchen.js",
        "start": 126,
-       "end": 334,
-       "lines": 209,
+       "end": 337,
+       "lines": 212,
        "writes": [
         "bookings:insert"
        ],

@@ -32,6 +32,7 @@ describe('module/warteliste-einbuchen.js — Standort und leere Liste (09.12.202
     const src = readFileSync(new URL('./warteliste-einbuchen.js', import.meta.url), 'utf8');
     assert.match(src, /businessId: standortWunsch,/);
     assert.match(src, /business_id: slotStandort \|\| standortWunsch/);
+    assert.match(src, /owner_id: ownerId,/);
     assert.doesNotMatch(src, /businessId: getBusinessId\?\.\(\) \|\| null/);
   });
 });

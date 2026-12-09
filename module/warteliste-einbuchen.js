@@ -290,6 +290,9 @@ export async function oeffneWartelisteEinbuchen(opts) {
 
       try {
         const payload = {
+          // Ohne owner_id vergleicht der Raum-Trigger (0134) den Mandanten der Leistung mit NULL und meldet
+          // „Leistung gehört nicht zu diesem Mandanten oder Standort“ (live reproduziert 09.12.2026).
+          owner_id: ownerId,
           user_id: empId,
           lead_id: eintrag.lead_id || l.id || null,
           service_id: eintrag.service_id || null,

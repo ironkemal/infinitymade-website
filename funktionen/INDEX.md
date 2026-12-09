@@ -150,8 +150,8 @@ Bu bir suçlama listesi değil, **inceleme kuyruğu**. Projede bilinçli katmanl
 - `loeseTermin()` — [module/verordnung-termine.js:232](module/verordnung-termine.js#L232-L240) · 9 satır · bookings:update
 
 **Yol 15 — `oeffneWartelisteEinbuchen()`** · Ekran: ortak yardımcı — 38 modülden çağrılıyor
-- `oeffneWartelisteEinbuchen()` — [module/warteliste-einbuchen.js:81](module/warteliste-einbuchen.js#L81-L333) · 253 satır · bookings:insert
-- `entferneBreite()` — [module/warteliste-einbuchen.js:126](module/warteliste-einbuchen.js#L126-L334) · 209 satır · bookings:insert
+- `oeffneWartelisteEinbuchen()` — [module/warteliste-einbuchen.js:81](module/warteliste-einbuchen.js#L81-L336) · 256 satır · bookings:insert
+- `entferneBreite()` — [module/warteliste-einbuchen.js:126](module/warteliste-einbuchen.js#L126-L337) · 212 satır · bookings:insert
 
 **Yol 16 — `uebernimmSlot()`** · Ekran: ortak yardımcı — 38 modülden çağrılıyor
 - `uebernimmSlot()` — [module/warteliste-nachruecker.js:295](module/warteliste-nachruecker.js#L295-L342) · 48 satır · bookings:insert
