@@ -298,7 +298,7 @@ test('Überblick-Ansicht und Panel-Markup enthalten keine Emojis', () => {
   assert.equal(emojiRe.test(ansicht), false, 'ueberblick-ansicht.js ohne Emojis');
 });
 
-test('N-2 & N-3: Wochenleiste zählt Gruppentermin-Kinder nicht doppelt, Singular/Plural und owner-weit wie Dashboard', () => {
+test('N-2 & N-3: Wochenleiste zählt Gruppentermin-Kinder nicht doppelt, Singular/Plural und Standort wie Dashboard', () => {
   const jetzt = new Date('2026-11-21T10:00:00Z');
   const w = wochenAuslastungAufbereiten([
     { id: 'b1', user_id: 'u1', start_time: '2026-11-24T09:00:00Z', status: 'confirmed', hausbesuch: false, group_parent_id: null },
@@ -313,7 +313,9 @@ test('N-2 & N-3: Wochenleiste zählt Gruppentermin-Kinder nicht doppelt, Singula
   assert.match(ansicht, /t\.anzahl === 1 \? 'Termin' : 'Termine'/, 'Singular/Plural für Termine im Wochen-aria-label');
   assert.match(ansicht, /t\.hausbesuche === 1 \? 'Hausbesuch' : 'Hausbesuche'/, 'Singular/Plural für Hausbesuche');
   assert.match(ansicht, /aria-label="\$\{escStandard\(titel\)\}"/, 'Explizites aria-label an den Wochen-Buttons');
-  assert.doesNotMatch(ansicht, /const wochePromise = scope\(/, 'wochePromise lädt owner-weit ohne bizScope wie Dashboard/Kalender');
+  // Phase I (09.12.2026): N-3 überholt — Kalender filtert nach Standort, „Heutige Termine“ auch; die Woche folgt.
+  assert.match(ansicht, /const wochePromise = scope\(/, 'wochePromise lädt mit bizScope wie „Heutige Termine“/Kalender');
+  assert.match(ansicht, /\.neq\('status', 'cancelled'\), 'activities'\)/, 'Termine unter Kategorie activities');
 });
 
 test('umsatzRetterAufbereiten: erkennt 14-Tage-Unterbrechung (nicht Podologie), fehlende Folgetermine und Folgerezepte', () => {

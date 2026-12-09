@@ -974,3 +974,18 @@ Melih hat am 08.12.2026 abends für alle offenen Punkte des Audits GO gegeben, o
   1–3 h (Budget 300–900 €). Ein iCal-Feed „belegt“ wäre Beschäftigtendaten (Verantwortlicher: Praxis, AVV deckt
   Dienstpläne, `compliance/AVV.md`): nur fester Titel, Token gehasht/widerrufbar, Hinweis an Behandler:in, nur von der Box.
 - Tutanak: `konsey/tutanak/2026-12-09-partner-api.md`.
+
+## 2026-12-09 — Phase I (Mehrstandort): Lesegrenze bleibt Anwendungssache, Anzeige-Lücken geschlossen
+- Frage aus dem Plan („Darf Mitarbeiter:in von Standort A Daten von B lesen?“) ist durch die Einträge vom
+  28.08.2026, 03.09.2026 und 17.09.2026 beantwortet: gleicher Verantwortlicher, Zugriffsordnung innerhalb der Praxis ist
+  dessen Organisationsentscheidung (Art. 32 Abs. 4); unsere Pflicht ist, die Technik für seine Entscheidung zu liefern
+  (Art. 28 Abs. 3 lit. c). Der Auslöser für eine Neubewertung (erster Kunde mit mehreren Standorten) ist nicht
+  eingetreten — Beta, kein zahlender Kunde. Deshalb **keine RLS-Änderung**, kein neuer Konsey.
+- Umgesetzt (Art. 28 Abs. 3 lit. c): Ansichten, die trotz „getrennt“ alle Standorte zeigten, filtern jetzt nach dem
+  aktiven Standort — Startseite „Heutige Termine“, Wochenleiste und Warteliste im Überblick, Tagesplan-Druck,
+  Patientenpost, Patientenauswahl der Rechnung, Schnellerfassung im Termin-Dialog, Konfliktliste, Seite und Tabelle
+  „Verordnungen“. Regel wie bisher: Teilen-Schalter des Inhabers zählt, Zeilen ohne Standort bleiben überall sichtbar.
+- Bewusst offen (Inhaber-Funktionen oder nur Zählwerte): Kopfsuche Verordnungen (nur Inhaber), Anrufliste Sondertag,
+  Zuweisungen je Arzt, Lücken-/Vorschau-/Feiertagszahlen. Kalender und Warteliste-Seite trennen auch bei „gemeinsam“
+  (eigene Helfer `termineDesStandorts`/Wartelistenfilter) — vereinheitlichen, wenn der erste Mehrstandort-Kunde kommt.
+- Neubewertung weiterhin ausgelöst durch: ersten Kunden mit mehreren Standorten, oder Rolle `employee` für Empfang.

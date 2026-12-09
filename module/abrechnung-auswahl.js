@@ -69,7 +69,7 @@ import { offeneEinheiten, vorausgewaehltPodo, frageOffeneEinheiten, gueltigBesta
 import { podoPositionsFinder } from './podologie-positionen.js?v=20261101u';
 import { zuVieleBehandlungenJeTag } from './podo-behandlungstag-regel.js?v=20261003a';
 import { datumDe } from './datum.js?v=20261001a';
-import { standortZuschnitt } from './standort-zuschnitt.js?v=20260828';
+import { standortZuschnitt } from './standort-zuschnitt.js?v=20261209i1';
 import { TOPF, PODO_SELECT, PODO_ARBEITSLISTE_OR, ausTopf, patientAnzeigename } from './verordnung-topf.js?v=20260930c';
 import { initDateieinheit, ladeDateieinheiten, dateieinheitBadge,
          auswahlHinweis } from './podologie-dateieinheit.js?v=20260907';

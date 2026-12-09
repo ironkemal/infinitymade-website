@@ -44,11 +44,12 @@ import { datumDe } from './datum.js?v=20261001a';
  * dieselbe Zusammenführung steht.
  */
 
-import { ladeAktiveVerordnungen } from './verordnung-uebersicht.js?v=20261201m1';
+import { ladeAktiveVerordnungen } from './verordnung-uebersicht.js?v=20261209i1';
+import { zuschnittAufbereitet } from './standort-zuschnitt.js?v=20261209i1';
 import { statusBadgeGross, bereichBadge, BITTE_PRUEFEN_FARBE, oeffneStatusDialogFuer, verordnungStatusInfo } from './abrechnungsstatus.js?v=20261117f2';
 import { leerHtml, fehlerHtml, chipsHtml, sucheHtml, zaehleGruppen, trefferText, balkenHtml, istAltDesign, SYMBOL } from './liste-werkzeug.js?v=20261206lw1';
 import { mitFehlerMelder } from './kopf-dokumente.js?v=20261123p3';
-import { zeigeVerordnungDetail } from './verordnung-detail.js?v=20261201m1';
+import { zeigeVerordnungDetail } from './verordnung-detail.js?v=20261209i1';
 import { maskeHeimschicken, istVeraendert } from './verordnung-maske.js?v=20261130tx1';
 import { on } from './signal.js?v=20260813';
 
@@ -72,6 +73,7 @@ let _hoertZu = false;
  * @param {string} ctx.ownerId
  * @param {(s:string)=>string} ctx.escapeHtml
  * @param {() => void} [ctx.onNeu]  Handler für „+ Neue Verordnung".
+ * @param {() => (string|null)} [ctx.aktiverStandort]  Standort-Id, wenn getrennt gefiltert werden soll (Phase I).
  */
 export async function verordnungenListeLaden(ctx) {
   const { supabase, ownerId, escapeHtml } = ctx;
@@ -128,7 +130,10 @@ export async function verordnungenListeLaden(ctx) {
   // „keine Verordnungen". Derselbe zählende Client wie in der Kopfsuche.
   const alt = istAltDesign();
   const melder = mitFehlerMelder(supabase);
-  const liste = await ladeAktiveVerordnungen(alt ? melder.client : supabase, { ownerId, nurAktive: false });
+  // Phase I: Standort-Zuschnitt wie Podologie-Abrechnung/Fristen (KARARLAR 28.08.: praxisweit, getrennt nur auf Wunsch;
+  // Zeilen ohne Patient/Standort bleiben überall sichtbar).
+  const roh = await ladeAktiveVerordnungen(alt ? melder.client : supabase, { ownerId, nurAktive: false });
+  const liste = zuschnittAufbereitet(roh, ctx.aktiverStandort?.());
 
   const neuLaden = () => verordnungenListeLaden(ctx);
   const ladefehler = melder.fehler();

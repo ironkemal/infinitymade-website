@@ -37,7 +37,7 @@ import {
   suchePasst,
 } from './ueberblick-listen.js?v=20261201m1';
 import { ladeOffeneVerordnungenPaginiert, ladeErsteErbrachteEinheiten, RX_FRISTEN_SELECT_VOLL } from './verordnung-fristen-laden.js?v=20261201m1';
-import { oeffneTagesplanDruckDialog } from './tagesplan-druck.js?v=20261124b';
+import { oeffneTagesplanDruckDialog } from './tagesplan-druck.js?v=20261209i1';
 import { alsBerlinDatum, berlinTagesgrenzen } from './berlin-datum.js';
 import { fmtEur } from './geld.js?v=20260909';
 import { on } from './signal.js?v=20260813';
@@ -1290,6 +1290,7 @@ function verdrahteEinmal() {
         datumIso: state.heuteIso || alsBerlinDatum(new Date()),
         aktuellerUserId: state.userId,
         toast: aktiverKontext.showToast,
+        bizScope: aktiverKontext.bizScope,   // Phase I: nur Termine des aktiven Standorts (Teilen-Schalter)
       });
       return;
     }
@@ -1567,16 +1568,15 @@ export async function ladeUeberblickAnsicht(ctx) {
 
   const scope = (q, cat) => (typeof bizScope === 'function' ? bizScope(q, cat) : q);
 
-  // N-3: Termine owner-weit (cross-business) laden — exakt wie Dashboard-Tagesplan
-  // (`loadScheduleBookings`) und Hauptkalender (Tag/Woche/Monat), damit die
-  // Terminzahlen pro Tag über alle Ansichten übereinstimmen.
-  const wochePromise = supabase
+  // N-3 (Phase I, 09.12.2026 überholt): Termine wie die Liste „Heutige Termine“ mit `bizScope(…, 'activities')` —
+  // bei getrennten Standorten nur der aktive (Zeilen ohne Standort immer), bei „gemeinsam“ owner-weit.
+  const wochePromise = scope(supabase
     .from('bookings')
     .select('id, user_id, start_time, status, hausbesuch, group_parent_id')
     .eq('owner_id', ownerId)
     .gte('start_time', startGrenze)
     .lt('start_time', endGrenze)
-    .neq('status', 'cancelled')
+    .neq('status', 'cancelled'), 'activities')
     .limit(400);
 
   const rxPromise = ladeOffeneVerordnungenPaginiert(supabase, {
@@ -1618,11 +1618,11 @@ export async function ladeUeberblickAnsicht(ctx) {
     : Promise.resolve({ data: [], error: null });
 
   const wartelistePromise = inLeiste('warteliste')
-    ? supabase
+    ? scope(supabase
         .from('warteliste')
         .select('id, lead_id, priority, created_at, leads!lead_id(id, first_name, last_name), services(title)')
         .eq('owner_id', ownerId)
-        .eq('status', 'waiting')
+        .eq('status', 'waiting'), 'patients')   // Phase I: wie die Wartelisten-Seite
         .order('priority', { ascending: false })
         .limit(15)
     : Promise.resolve({ data: [], error: null });

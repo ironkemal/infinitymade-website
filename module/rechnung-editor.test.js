@@ -372,6 +372,7 @@ test('loadInvPatients wirft Fehler wenn Supabase einen Fehler liefert', async ()
   };
   const sandbox = {
     getOwnerId: () => 'test-owner',
+    bizScope: q => q,   // Phase I: Standortfilter (hier ohne Standort)
     supabase: sbMock,
     document: { getElementById: () => ({ innerHTML: '' }) },
     displayNameWithBirth: l => l.first_name,

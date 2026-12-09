@@ -70,3 +70,18 @@ export function standortZuschnitt(zeilen, aktiverStandort) {
     zeigeHerkunft: true,
   };
 }
+
+/**
+ * Dieselbe Regel für bereits aufbereitete Listenzeilen (`ladeAktiveVerordnungen`
+ * liefert `leadId` + `standortId` statt des rohen `leads`-Verbunds) — Seite
+ * „Verordnungen“, Phase I (09.12.2026).
+ * @param {{ leadId?: string|null, standortId?: string|null }[]} zeilen
+ * @param {string|null|undefined} aktiverStandort
+ * @returns {any[]}
+ */
+export function zuschnittAufbereitet(zeilen, aktiverStandort) {
+  const liste = Array.isArray(zeilen) ? zeilen : [];
+  if (!aktiverStandort) return liste;
+  return liste.filter(v =>
+    istPraxisweit({ lead_id: v?.leadId, leads: { business_id: v?.standortId } }) || v.standortId === aktiverStandort);
+}

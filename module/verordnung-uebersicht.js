@@ -287,7 +287,7 @@ export async function ladeAktiveVerordnungen(
     'versichertennummer, krankenkasse_ik, kostentraeger_ik, doctor_lanr, doctor_bsnr, rezeptart, ' +
     // C2 (01.12.2026): Felder, die voAusGespeicherterVerordnung liest — sonst falsche ⚠ in der Liste.
     'diagnose_freitext, ergaenzendes_heilmittel, ergaenzend_einheiten, ' +
-    'leads!patient_id(first_name, last_name, patientennummer, versichertennummer), aerzte!arzt_id(lanr, bsnr)';
+    'leads!patient_id(first_name, last_name, patientennummer, versichertennummer, business_id), aerzte!arzt_id(lanr, bsnr)';
   const voSelect =
     'id, patient_id, patient_name, ausstellungsdatum, diagnosegruppe, icd10, icd10_2, ' +
     'anzahl_einheiten, frequenz, status, abrechnung_status, is_dringend, hausbesuch, rezeptart, ' +
@@ -295,7 +295,7 @@ export async function ladeAktiveVerordnungen(
     'leitsymptomatik, pat_leitsymptomatik, heilmittel, heilmittel_position, behandlungsbeginn, ' +
     'versichertennummer, krankenkasse_ik, kostentraeger_ik, doctor_lanr, doctor_bsnr, ' +
     'diagnose_freitext, ergaenzendes_heilmittel, ergaenzend_einheiten, ' +
-    'leads!patient_id(first_name, last_name, patientennummer, versichertennummer), aerzte!arzt_id(lanr, bsnr)';
+    'leads!patient_id(first_name, last_name, patientennummer, versichertennummer, business_id), aerzte!arzt_id(lanr, bsnr)';
 
   const baueRxAbfrage = () => {
     let q = sb.from('prescriptions')
@@ -434,6 +434,7 @@ export async function ladeAktiveVerordnungen(
       vorname: p.first_name || '',
       patientennummer: pnr ?? null,
       leadId: rx.patient_id || null,
+      standortId: p.business_id ?? null,   // Phase I: Standort-Zuschnitt der Seite (NULL = praxisweit)
       erbracht, verordnet,
       status: rx.status,
       entwurf: rx.status === 'parsed',
@@ -466,6 +467,7 @@ export async function ladeAktiveVerordnungen(
       vorname:  p.first_name || ausName?.vorname  || '',
       patientennummer: pnr ?? null,
       leadId: v.lead_id || null,
+      standortId: p.business_id ?? null,
       erbracht, verordnet,
       status: v.status,
       entwurf: v.bearbeitung_status === 'parsed',

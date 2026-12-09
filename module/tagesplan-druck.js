@@ -240,6 +240,7 @@ export async function oeffneTagesplanDruckDialog({
   praxis = {},
   aktuellerUserId = null,
   toast = () => {},
+  bizScope = null,   // Phase I: Standortfilter des Dashboards (Teilen-Schalter); ohne → owner-weit wie bisher
 } = {}) {
   if (!supabase || !ownerId || typeof document === 'undefined') return;
 
@@ -336,13 +337,15 @@ export async function oeffneTagesplanDruckDialog({
     errEl.style.display = 'none';
 
     try {
-      const { data: rows, error } = await supabase
+      let abfrage = supabase
         .from('bookings')
         .select('id, user_id, start_time, end_time, status, customer_name, customer_phone, hausbesuch, notes, group_parent_id, leads!lead_id(first_name, last_name, phone, handy, street, plz, city), services(title), rooms(name)')
         .eq('owner_id', ownerId)
         .gte('start_time', grenzen.von)
         .lt('start_time', grenzen.bisExklusiv)
-        .neq('status', 'cancelled')
+        .neq('status', 'cancelled');
+      if (typeof bizScope === 'function') abfrage = bizScope(abfrage, 'activities');
+      const { data: rows, error } = await abfrage
         .order('start_time', { ascending: true })
         .limit(300);
 

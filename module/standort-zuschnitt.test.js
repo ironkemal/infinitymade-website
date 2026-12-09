@@ -2,7 +2,7 @@
 // die aus der Liste faellt, zeigt ihre Frist nicht mehr und verbrennt still.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { standortZuschnitt, istPraxisweit } from './standort-zuschnitt.js';
+import { standortZuschnitt, istPraxisweit, zuschnittAufbereitet } from './standort-zuschnitt.js';
 
 const A = 'biz-a', B = 'biz-b';
 /**
@@ -63,4 +63,16 @@ test('leere und kaputte Eingaben werfen nicht', () => {
   assert.deepEqual(standortZuschnitt([], A).zeilen, []);
   assert.deepEqual(standortZuschnitt(/** @type {typeof daten} */ (/** @type {unknown} */ (null)), A).zeilen, []);
   assert.equal(istPraxisweit(/** @type {typeof daten[number]} */ (/** @type {unknown} */ (undefined))), true, 'im Zweifel sichtbar, nicht verschwunden');
+});
+
+test('zuschnittAufbereitet: aufbereitete Zeilen (leadId/standortId) nach derselben Regel', () => {
+  const zeilen = [
+    { id: 'a', leadId: 'p1', standortId: A },
+    { id: 'b', leadId: 'p2', standortId: 'standort-b' },
+    { id: 'c', leadId: 'p3', standortId: null },
+    { id: 'd', leadId: null, standortId: null },
+  ];
+  assert.deepEqual(zuschnittAufbereitet(zeilen, A).map(z => z.id), ['a', 'c', 'd'], 'fremder Standort weg, praxisweit bleibt');
+  assert.equal(zuschnittAufbereitet(zeilen, null).length, 4, 'ohne aktiven Standort (gemeinsam/Einzelpraxis) alles');
+  assert.deepEqual(zuschnittAufbereitet(/** @type {any} */ (null), A), []);
 });
