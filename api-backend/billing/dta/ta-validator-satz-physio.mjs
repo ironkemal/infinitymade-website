@@ -85,10 +85,14 @@ function patient(nachname, vorname, geburtsdatum, kvnr, versichertenstatus = '10
  *   position: string, anzahl: number, tage: string[],
  *   ergaenzend?: string, hausbesuch?: boolean, befreit?: boolean,
  *   ausstellungsdatum?: string, frequenz?: string,
+ *   items?: Array<{ code: string, einheiten: number }>, heilmittelIndex?: number[],
  * }} f
+ * `items` = mehrere vorrangige Heilmittel auf EINER Verordnung (Muster 13, Ops #202);
+ * `heilmittelIndex[i]` sagt, zu welchem Heilmittel die i-te Sitzung gehört — wie
+ * `prescription_sessions.heilmittel_index` im produktiven Mapper.
  */
 function fall({ pat, icd10, diagnosegruppe, position, anzahl, tage, ergaenzend, hausbesuch = false,
-                befreit = false, ausstellungsdatum = '2026-09-28', frequenz = '2' }) {
+                befreit = false, ausstellungsdatum = '2026-09-28', frequenz = '2', items, heilmittelIndex }) {
   const kasse = AZE_MODUS ? KASSE.mhplus : KASSE.tk;
   const rx = {
     heilmittel_position: position,
@@ -101,10 +105,12 @@ function fall({ pat, icd10, diagnosegruppe, position, anzahl, tage, ergaenzend, 
     ausstellungsdatum, diagnosegruppe, icd10,
     zuzahlung_befreit: befreit,
     is_dringend: false,
+    heilmittel_items: items || null,
   };
   const sessions = tage.map((d, i) => ({
     id: `s${i + 1}`,
     done_at: `${d}T08:00:00Z`,
+    heilmittel_index: heilmittelIndex ? heilmittelIndex[i] : 0,
     ergaenzend_erbracht: !!ergaenzend,
     bookings: { hausbesuch },
   }));
@@ -144,6 +150,7 @@ function fall({ pat, icd10, diagnosegruppe, position, anzahl, tage, ergaenzend, 
 }
 
 const KG = 'X0501', MT = 'X1201', HEISSE_ROLLE = 'X1530';
+const KG_UND_MT = [{ code: KG, einheiten: 3 }, { code: MT, einheiten: 3 }];
 
 const faelle = [
   {
@@ -185,6 +192,14 @@ const faelle = [
         icd10: 'M17.1', diagnosegruppe: 'EX', position: MT, anzahl: 6,
         tage: ['2026-10-06', '2026-10-09'] }),
     ],
+  },
+  {
+    name: '06_eine_vo_zwei_heilmittel',
+    hinweis: 'EX, EINE Verordnung mit zwei vorrangigen Heilmitteln: 3× KG (X0501) + 3× MT (X1201), abwechselnd (Ops #202)',
+    prescriptions: [fall({ pat: patient('Zwei', 'Hanna', '1966-04-12', 'T600000010'),
+      icd10: 'M17.1', diagnosegruppe: 'EX', position: KG, anzahl: 6, items: KG_UND_MT,
+      heilmittelIndex: [0, 1, 0, 1, 0, 1],
+      tage: ['2026-10-05', '2026-10-08', '2026-10-12', '2026-10-15', '2026-10-19', '2026-10-22'] })],
   },
 ];
 

@@ -33,8 +33,8 @@ function lauf(skript, args) {
 const faelle = [
   { skript: 'ta-validator-satz.mjs', args: [], erwartet: 8 },
   { skript: 'ta-validator-satz.mjs', args: ['--aze'], erwartet: 7 },
-  { skript: 'ta-validator-satz-physio.mjs', args: [], erwartet: 5 },
-  { skript: 'ta-validator-satz-physio.mjs', args: ['--aze'], erwartet: 5 },
+  { skript: 'ta-validator-satz-physio.mjs', args: [], erwartet: 6 },
+  { skript: 'ta-validator-satz-physio.mjs', args: ['--aze'], erwartet: 6 },
 ];
 
 for (const { skript, args, erwartet } of faelle) {
@@ -49,5 +49,5 @@ for (const { skript, args, erwartet } of faelle) {
 test('Physio-AZE-Satz nummeriert ab TSOL0101 (keine Kollision mit Podologie TSOL0001 …)', () => {
   const r = lauf('ta-validator-satz-physio.mjs', ['--aze']);
   const namen = r.eintraege.filter(n => n.startsWith('TSOL')).map(n => n.slice(0, 8)).sort();
-  assert.deepEqual(namen, ['TSOL0101', 'TSOL0102', 'TSOL0103', 'TSOL0104', 'TSOL0105']);
+  assert.deepEqual(namen, ['TSOL0101', 'TSOL0102', 'TSOL0103', 'TSOL0104', 'TSOL0105', 'TSOL0106']);
 });

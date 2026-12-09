@@ -29119,9 +29119,9 @@
    "kind": "function",
    "lang": "js",
    "file": "api-backend/billing/dta/ta-validator-satz-physio.mjs",
-   "start": 90,
-   "end": 144,
-   "lines": 55,
+   "start": 94,
+   "end": 150,
+   "lines": 57,
    "spiegelHinweis": null,
    "tables": [],
    "rpcs": [],
@@ -465330,7 +465330,7 @@
   {
    "name": "fall",
    "orte": [
-    "api-backend/billing/dta/ta-validator-satz-physio.mjs:90",
+    "api-backend/billing/dta/ta-validator-satz-physio.mjs:94",
     "tools/browser-probe/p02-aktivierung.mjs:10"
    ],
    "aynalar": []
