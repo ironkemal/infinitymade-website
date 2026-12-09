@@ -89,6 +89,7 @@ const ctx = vm.createContext({
   },
   publicBookingLimiter: (req, res, next) => next?.(),
   bookingRequestLimiter: (req, res, next) => next?.(),
+  bookingRequestAdresseLimiter: (req, res, next) => next?.(),
   slotsLookupLimiter: (req, res, next) => next?.(),
   supabase: mockSupabase,
   getAvailableSlots: async () => { slotsCounter++; return { slots: ['10:00'] }; },

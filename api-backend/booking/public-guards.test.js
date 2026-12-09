@@ -104,7 +104,8 @@ describe('validateOwnerProfile', () => {
         { id: 'p_valid', role: 'owner', owner_id: null, is_active: true },
         { id: 'p_staff', role: 'therapist', owner_id: null, is_active: true },
         { id: 'p_child', role: 'owner', owner_id: 'p_parent', is_active: true },
-        { id: 'p_inactive', role: 'owner', owner_id: null, is_active: false }
+        { id: 'p_inactive', role: 'owner', owner_id: null, is_active: false },
+        { id: 'p_offline', role: 'owner', owner_id: null, is_active: true, accepts_bookings: false }
       ]
     };
     const sb = createMockSupabase(fixtures);
@@ -112,6 +113,11 @@ describe('validateOwnerProfile', () => {
     assert.deepEqual(await validateOwnerProfile(sb, null), { ok: false, status: 400, error: 'Ungültige Praxis' });
     assert.deepEqual(await validateOwnerProfile(sb, 'missing'), { ok: false, status: 400, error: 'Ungültige Praxis' });
     assert.deepEqual(await validateOwnerProfile(sb, 'p_staff'), { ok: false, status: 400, error: 'Ungültige Praxis' });
+    // C3: Schalter „Online-Termine aus“ gilt auch serverseitig
+    const offline = await validateOwnerProfile(sb, 'p_offline');
+    assert.equal(offline.ok, false);
+    assert.equal(offline.status, 403);
+    assert.match(offline.error, /keine Online-Termine/);
     assert.deepEqual(await validateOwnerProfile(sb, 'p_child'), { ok: false, status: 400, error: 'Ungültige Praxis' });
     assert.deepEqual(await validateOwnerProfile(sb, 'p_inactive'), { ok: false, status: 400, error: 'Ungültige Praxis' });
 

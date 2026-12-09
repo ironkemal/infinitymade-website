@@ -250,6 +250,18 @@ const bookingRequestStatusLimiter = rateLimit({
 });
 // Pro Praxis und 24 h; schuetzt die Praxis vor Flut durch gesammelte owner_ids (S-55).
 const ANFRAGEN_TAGESDECKEL = 100;
+// Anteil einer Adresse am Tagesdeckel je Praxis (Phase C5, 09.12.2026): eine einzelne IP kann die 100 Anfragen
+// einer Praxis nicht allein aufbrauchen (vorher 10 je 15 Min = bis 960/Tag). Speicher wie die übrigen Limiter
+// (je Prozess, nur im Arbeitsspeicher). PoW/Captcha gegen viele Adressen bleibt offen (S-06).
+const ANFRAGEN_JE_ADRESSE_UND_PRAXIS = 8;
+const bookingRequestAdresseLimiter = rateLimit({
+  windowMs: 24 * 60 * 60 * 1000,
+  limit: ANFRAGEN_JE_ADRESSE_UND_PRAXIS,
+  standardHeaders: 'draft-7',
+  legacyHeaders: false,
+  keyGenerator: (/** @type {any} */ req) => `${req.ip}|${String(req.body?.owner_id || '').slice(0, 64)}`,
+  message: { error: 'Zu viele Anfragen. Bitte rufen Sie die Praxis an.' },
+});
 const bookingRequestApprovalLimiter = rateLimit({
   windowMs: 5 * 60 * 1000,
   max: 30,
@@ -4105,7 +4117,7 @@ app.get('/api/booking-request/praxis', bookingRequestStatusLimiter, async (req, 
 });
 
 // POST /api/booking-request/create — public (service_role handles auth)
-app.post('/api/booking-request/create', bookingRequestLimiter, async (req, res) => {
+app.post('/api/booking-request/create', bookingRequestLimiter, bookingRequestAdresseLimiter, async (req, res) => {
   if (checkHoneypot(req, res)) return;
   try {
     const {

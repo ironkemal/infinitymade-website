@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
-import { zeitwunschAus, ladeAnfragenDaten } from './anfrage-bearbeiten.js';
+import { zeitwunschAus, ladeAnfragenDaten, istDoppelteAnfrage } from './anfrage-bearbeiten.js';
 
 test('Zeitwunsch: nur Zeit-, Dringlichkeits- und Erreichbarkeitszeilen, kein Freitext', () => {
   const notiz = 'Anliegen: Nagelspange — Hausbesuch\nZeit: Mo, Mi · Vormittag (8–12)\nWie bald: In 2 bis 3 Wochen\nSchon da gewesen: ja\nMitteilung: großer Zeh\nErreichbarkeit: ab 16 Uhr';
@@ -53,3 +53,20 @@ test('Anfragen: Netzwerkfehler und Serverfehler unterscheidbar', async () => {
   let gelesen; const c=vm.createContext({currentProfile:{id:'employee',owner_id:'owner'},getOwnerId:()=> 'owner',anfragenCurrentStatus:'pending',anfragenCurrentRequests:[],document:{getElementById:()=>({innerHTML:''})},updateAnfragenBadge(){},supabase:{auth:{}},API:'/api',ladeAnfragenDaten:async q=>{gelesen=q;return [];},renderAnfragenList(){},escapeHtml:String,console});
   vm.runInContext(code,c);await vm.runInContext('loadAnfragen()',c);assert.equal(gelesen.ownerId,'owner');
  });
+
+test('C6: istDoppelteAnfrage – gleiche Akte oder gleicher Name+Geburtsdatum, nur offene, nie sich selbst', () => {
+  const p = (vorname, nachname, geburtsdatum) => ({ vorname, nachname, geburtsdatum });
+  const a = { id: '1', status: 'pending', patient_id: 'x', patients: p('Erika', 'Muster', '1960-01-01') };
+  const b = { id: '2', status: 'pending', patient_id: 'y', patients: p(' erika ', 'MUSTER', '1960-01-01') };
+  const c = { id: '3', status: 'pending', patient_id: 'x', patients: p('Anna', 'Andere', '1970-02-02') };
+  const d = { id: '4', status: 'declined', patient_id: 'z', patients: p('Hans', 'Solo', '1950-03-03') };
+  const e = { id: '5', status: 'pending', patient_id: 'q', patients: p('Hans', 'Solo', '1950-03-03') };
+  const alle = [a, b, c, d, e];
+  assert.equal(istDoppelteAnfrage(a, alle), true);    // Name+Geburtsdatum (b) und gleiche Akte (c)
+  assert.equal(istDoppelteAnfrage(b, alle), true);
+  assert.equal(istDoppelteAnfrage(c, alle), true);
+  assert.equal(istDoppelteAnfrage(e, alle), false);   // d ist nicht offen
+  assert.equal(istDoppelteAnfrage(d, alle), false);
+  assert.equal(istDoppelteAnfrage(a, [a]), false);
+  assert.equal(istDoppelteAnfrage({ id: '9', status: 'pending', patient_id: null, patients: null }, alle), false);
+});

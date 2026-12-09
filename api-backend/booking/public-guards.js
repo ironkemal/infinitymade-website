@@ -41,10 +41,15 @@ export function getCanonicalOwnerId(service) {
  */
 export async function validateOwnerProfile(supabase, ownerId) {
   if (!ownerId) return { ok: false, status: 400, error: 'Ungültige Praxis' };
-  const { data, error } = await supabase.from('profiles').select('id, role, owner_id, is_active, email, business_name').eq('id', ownerId).maybeSingle();
+  const { data, error } = await supabase.from('profiles').select('id, role, owner_id, is_active, accepts_bookings, email, business_name').eq('id', ownerId).maybeSingle();
   if (error) return { ok: false, status: 500, error: 'Interner Serverfehler' };
   if (!data || data.role !== 'owner' || data.owner_id != null || data.is_active === false) {
     return { ok: false, status: 400, error: 'Ungültige Praxis' };
+  }
+  // Phase C3 (09.12.2026): Der Schalter „Online-Termine“ galt nur in der Buchungsseite (booking.js); ein direkter
+  // Aufruf der öffentlichen Routen kam trotzdem durch. Jetzt auch serverseitig.
+  if (data.accepts_bookings === false) {
+    return { ok: false, status: 403, error: 'Diese Praxis nimmt derzeit keine Online-Termine an. Bitte rufen Sie die Praxis an.' };
   }
   return { ok: true, profile: data };
 }

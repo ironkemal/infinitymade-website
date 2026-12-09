@@ -36,11 +36,11 @@ import { attachLeadKartenIk, pruefeLeadKartenIk } from './module/lead-karten-ik.
 import { renderPatientenkarte } from './module/patientenkarte.js?v=20261201m1';
 import { leadGeburtsdatum, leadHausbesuch, leadMetadataZusammenfuehren } from './module/lead-felder.js?v=20260929a';
 import { ermittleSitzungKuerzel, kuerzelAusKatalog } from './module/heilmittel-kuerzel.js?v=20261103q';
-import { initAnfrageBearbeiten, oeffneAnfrageBearbeiten, oeffneAnfrageAblehnen, ladeAnfragenDaten, zeitwunschAus } from './module/anfrage-bearbeiten.js?v=20261207a5';
+import { initAnfrageBearbeiten, oeffneAnfrageBearbeiten, oeffneAnfrageAblehnen, ladeAnfragenDaten, zeitwunschAus, istDoppelteAnfrage } from './module/anfrage-bearbeiten.js?v=20261209c6';
 import { initTerminModalPicker } from './module/termin-modal-picker.js?v=20261127tpk1';
 import { openBusinessModal } from './module/standort-verwaltung.js?v=20261207sv1';
 import { rendereArbeitszeitenKalender } from './module/arbeitszeiten-kalender.js?v=20261127tpk1';
-import { oeffneAnfrageNachricht, ergaenzeAblehnenKi, ergaenzeNachrueckerKi } from './module/anfrage-nachricht.js?v=20261208ki1';
+import { oeffneAnfrageNachricht, ergaenzeAblehnenKi, ergaenzeNachrueckerKi } from './module/anfrage-nachricht.js?v=20261209c6';
 import { istBerichtOffen, frageBerichtFreigabe } from './module/abrechnung-freigabe.js?v=20260826';
 // §302-Bildschirm: ein Einstieg, eine Auswahlliste fuer alle vier Fachbereiche (archive/rapor/ABRECHNUNG_BILDSCHIRM_PLAN.md Phase 1). fmtEur kommt ab jetzt aus module/geld.js — die lokale Kopie hier ist mit dem alten Assistenten entfallen.
 import { fmtEur } from './module/geld.js?v=20260909';
@@ -323,7 +323,7 @@ const T = {
     anfragen_nachricht_hint: 'Geht als E-Mail an den Patienten. Antworten landen direkt in Ihrem Postfach.',
     anfragen_nachricht_leer: 'Bitte eine Nachricht eingeben.',
     anfragen_nachricht_ok: 'Nachricht — Vom Mailserver angenommen ✓',
-    anfragen_alt_offen: 'Vorschläge verschickt, warten auf Antwort',
+    anfragen_alt_offen: 'Vorschläge verschickt, warten auf Antwort', anfragen_doppelt: 'Weitere offene Anfrage derselben Person',
     anfragen_alt_anbieten: 'Alternativtermine anbieten',
     anfragen_alt_hint: 'Höchstens drei auswählen. Der Patient nimmt einen davon per Klick in der E-Mail an.',
     anfragen_alt_leer: 'In den nächsten Tagen ist bei diesem Therapeuten nichts frei.',
@@ -16750,7 +16750,7 @@ function renderAnfragenList(requests) {
         <span>${prefDate}${prefTime ? ' · ' + prefTime : ''}</span>
       </div>
       <div class="anfragen-card-footer">
-        <span class="text-sub" style="font-size:12px">${createdAt}${(req.angebot_offen ?? req.alternativ_angeboten_at) ? ` · <span style="color:var(--warning-text)">${tl.anfragen_alt_offen}</span>` : ''}</span>
+        <span class="text-sub" style="font-size:12px">${createdAt}${istDoppelteAnfrage(req, requests) ? ` · <span style="color:var(--warning-text)">${tl.anfragen_doppelt}</span>` : ''}${(req.angebot_offen ?? req.alternativ_angeboten_at) ? ` · <span style="color:var(--warning-text)">${tl.anfragen_alt_offen}</span>` : ''}</span>
         ${actions}
       </div>
     </div>`;

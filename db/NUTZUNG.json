@@ -2144,7 +2144,7 @@
     {
      "name": "schliesse",
      "file": "api-backend/server.js",
-     "start": 3840,
+     "start": 3852,
      "module": [
       "abrechnung",
       "anamnese",
@@ -3178,7 +3178,7 @@
     {
      "name": "unbekannt",
      "file": "api-backend/server.js",
-     "start": 4050,
+     "start": 4062,
      "module": [
       "abrechnung",
       "anamnese",
@@ -3707,7 +3707,7 @@
     {
      "name": "getAvailableSlots",
      "file": "api-backend/server.js",
-     "start": 830,
+     "start": 842,
      "module": [],
      "uiPfad": []
     },
@@ -3810,7 +3810,7 @@
     {
      "name": "horizonDays",
      "file": "api-backend/server.js",
-     "start": 1776,
+     "start": 1788,
      "module": [],
      "uiPfad": []
     },
@@ -5746,7 +5746,7 @@
     {
      "name": "unbekannt",
      "file": "api-backend/server.js",
-     "start": 4050,
+     "start": 4062,
      "module": [
       "abrechnung",
       "anamnese",
@@ -7150,7 +7150,7 @@
     {
      "name": "horizonDays",
      "file": "api-backend/server.js",
-     "start": 1776,
+     "start": 1788,
      "module": [],
      "uiPfad": []
     },
@@ -7477,7 +7477,7 @@
     {
      "name": "getAvailableSlots",
      "file": "api-backend/server.js",
-     "start": 830,
+     "start": 842,
      "module": [],
      "uiPfad": []
     },
@@ -7691,7 +7691,7 @@
     {
      "name": "standort",
      "file": "api-backend/server.js",
-     "start": 1068,
+     "start": 1080,
      "module": [],
      "uiPfad": []
     },
@@ -8103,7 +8103,7 @@
     {
      "name": "getAvailableSlots",
      "file": "api-backend/server.js",
-     "start": 830,
+     "start": 842,
      "module": [],
      "uiPfad": []
     },
@@ -8394,7 +8394,7 @@
     {
      "name": "entferneModalBreite",
      "file": "module/anfrage-bearbeiten.js",
-     "start": 339,
+     "start": 358,
      "module": [
       "abrechnung",
       "anamnese",
@@ -8490,7 +8490,7 @@
     {
      "name": "horizonDays",
      "file": "api-backend/server.js",
-     "start": 1776,
+     "start": 1788,
      "module": [],
      "uiPfad": []
     },
@@ -8559,7 +8559,7 @@
     {
      "name": "ladeMonatsTage",
      "file": "module/anfrage-bearbeiten.js",
-     "start": 412,
+     "start": 431,
      "module": [
       "abrechnung",
       "anamnese",
@@ -8703,7 +8703,7 @@
     {
      "name": "oeffneAnfrageBearbeiten",
      "file": "module/anfrage-bearbeiten.js",
-     "start": 322,
+     "start": 341,
      "module": [
       "abrechnung",
       "anamnese",
@@ -10267,7 +10267,7 @@
     {
      "name": "getAvailableSlots",
      "file": "api-backend/server.js",
-     "start": 830,
+     "start": 842,
      "module": [],
      "uiPfad": []
     },
@@ -15729,7 +15729,7 @@
     {
      "name": "pruefeLeadId",
      "file": "api-backend/server.js",
-     "start": 1392,
+     "start": 1404,
      "module": [],
      "uiPfad": []
     },
@@ -15908,7 +15908,7 @@
     {
      "name": "validateLead",
      "file": "api-backend/booking/public-guards.js",
-     "start": 91,
+     "start": 96,
      "module": [],
      "uiPfad": []
     }
@@ -18647,14 +18647,14 @@
     {
      "name": "patientenLookupHandler",
      "file": "api-backend/server.js",
-     "start": 3890,
+     "start": 3902,
      "module": [],
      "uiPfad": []
     },
     {
      "name": "validatePatient",
      "file": "api-backend/booking/public-guards.js",
-     "start": 104,
+     "start": 109,
      "module": [],
      "uiPfad": []
     }
@@ -20629,7 +20629,7 @@
     {
      "name": "kutuInEinrichtung",
      "file": "api-backend/server.js",
-     "start": 606,
+     "start": 618,
      "module": [],
      "uiPfad": []
     },
@@ -24369,14 +24369,14 @@
     {
      "name": "gehoertZurPraxis",
      "file": "api-backend/server.js",
-     "start": 4016,
+     "start": 4028,
      "module": [],
      "uiPfad": []
     },
     {
      "name": "getAvailableSlots",
      "file": "api-backend/server.js",
-     "start": 830,
+     "start": 842,
      "module": [],
      "uiPfad": []
     },
@@ -25565,7 +25565,7 @@
     {
      "name": "validateTherapist",
      "file": "api-backend/booking/public-guards.js",
-     "start": 57,
+     "start": 62,
      "module": [],
      "uiPfad": []
     },
@@ -26902,7 +26902,7 @@
     {
      "name": "anfrageKorrekturenPruefen",
      "file": "api-backend/server.js",
-     "start": 4456,
+     "start": 4468,
      "module": [],
      "uiPfad": []
     },
@@ -26978,7 +26978,7 @@
     {
      "name": "leistungen",
      "file": "api-backend/server.js",
-     "start": 3938,
+     "start": 3950,
      "module": [],
      "uiPfad": []
     },
@@ -27191,7 +27191,7 @@
     {
      "name": "service",
      "file": "api-backend/booking/public-guards.js",
-     "start": 73,
+     "start": 78,
      "module": [],
      "uiPfad": []
     },
@@ -27349,7 +27349,7 @@
     {
      "name": "validateService",
      "file": "api-backend/booking/public-guards.js",
-     "start": 71,
+     "start": 76,
      "module": [],
      "uiPfad": []
     }
@@ -28763,7 +28763,7 @@
     {
      "name": "horizonDays",
      "file": "api-backend/server.js",
-     "start": 1776,
+     "start": 1788,
      "module": [],
      "uiPfad": []
     },
@@ -30219,7 +30219,7 @@
     {
      "name": "entferneModalBreite",
      "file": "module/anfrage-bearbeiten.js",
-     "start": 339,
+     "start": 358,
      "module": [
       "abrechnung",
       "anamnese",
@@ -30363,7 +30363,7 @@
     {
      "name": "horizonDays",
      "file": "api-backend/server.js",
-     "start": 1776,
+     "start": 1788,
      "module": [],
      "uiPfad": []
     },
@@ -30521,7 +30521,7 @@
     {
      "name": "ladeMonatsTage",
      "file": "module/anfrage-bearbeiten.js",
-     "start": 412,
+     "start": 431,
      "module": [
       "abrechnung",
       "anamnese",
@@ -30665,7 +30665,7 @@
     {
      "name": "oeffneAnfrageBearbeiten",
      "file": "module/anfrage-bearbeiten.js",
-     "start": 322,
+     "start": 341,
      "module": [
       "abrechnung",
       "anamnese",

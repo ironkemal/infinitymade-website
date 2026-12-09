@@ -200,6 +200,25 @@ function formularHtml(req, team, leistungen) {
  * Zeitwunsch aus der Notiz einer Widget-Anfrage („Zeit: Mo, Mi · Vormittag“, „Wie bald: …“).
  * Das Widget fragt kein Datum; die Praxis muss es hier festlegen und braucht den Wunsch dabei vor Augen.
  */
+/**
+ * Phase C6 (09.12.2026): Hat dieselbe Person noch eine weitere offene Anfrage in der Liste? Gleich = gleiche
+ * Patientenakte oder gleicher Vor-/Nachname + Geburtsdatum (Groß-/Kleinschreibung und Leerraum egal). Nur Hinweis
+ * für die Praxis — nichts wird blockiert, die öffentliche Anfrage verrät nichts (kein Orakel).
+ * @param {{ id: string, status?: string, patient_id?: string|null, patients?: { vorname?: string, nachname?: string, geburtsdatum?: string }|null }} anfrage
+ * @param {Array<typeof anfrage>} alle
+ */
+export function istDoppelteAnfrage(anfrage, alle) {
+  if (anfrage?.status !== 'pending') return false;
+  const norm = (v) => String(v ?? '').toLowerCase().replace(/\s+/g, ' ').trim();
+  const schluessel = (a) => {
+    const p = a?.patients;
+    return p && norm(p.vorname) && norm(p.nachname) && p.geburtsdatum ? `${norm(p.vorname)}|${norm(p.nachname)}|${p.geburtsdatum}` : null;
+  };
+  const k = schluessel(anfrage);
+  return (alle || []).some((b) => b?.id !== anfrage.id && b?.status === 'pending'
+    && ((anfrage.patient_id && b.patient_id === anfrage.patient_id) || (k && schluessel(b) === k)));
+}
+
 export function zeitwunschAus(notizen) {
   return String(notizen || '').split('\n')
     .filter((z) => /^(Zeit|Wie bald|Erreichbarkeit):/.test(z))

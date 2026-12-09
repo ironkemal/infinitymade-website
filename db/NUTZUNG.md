@@ -214,7 +214,7 @@ Warum: Fremdprojekt (Bewerbungen). Nie Teil von Praxura.
 12 Spalten · Status: aktiv
 Warum: Kommen/Gehen der Mitarbeiter (Arbeitszeiterfassung), getrennt von der Sollarbeitszeit in `working_hours`.
 
-**Schreibt (1):** `schliesse()` [update] — api-backend/server.js:3840
+**Schreibt (1):** `schliesse()` [update] — api-backend/server.js:3852
 
 **Liest (2):** `fetchHistory()`, `nochNieEingestempelt()`
 
