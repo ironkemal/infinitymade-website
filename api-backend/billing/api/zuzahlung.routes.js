@@ -107,10 +107,15 @@ async function saldoFuerRezept(tenantId, rxId) {
  * kann kleiner als die Zahl erbrachter Sitzungen sein (abgebrochene Serie) —
  * die ersten `einheiten` erbrachten Sitzungen (nach Datum sortiert) tragen ihr
  * eigenes Datum; fehlen Sitzungsdaten ganz (kein Join oder aeltere Verordnung),
- * faellt jede Einheit wie bisher auf das Ausstellungsdatum zurueck.
- * @param {{ rx: any, lead: any, sector: string, einheiten: number }} p
+ * faellt jede Einheit auf das SPAETERE von Ausstellungsdatum und heute zurueck:
+ * eine noch nicht erbrachte Einheit wird fruehestens heute erbracht, und Preis
+ * und Blattgebuehr haengen am Leistungsdatum (#415). So rechnet auch das
+ * Frontend (GKV_PHYSIO_PREISE_HEUTE, blattgebuehrFuer ohne Datum = heute) —
+ * vorher zeigte die Korrektur-Vorschau bei VO aus Dezember, Behandlung im
+ * Januar, Vorjahrespreise und 10 € statt 15 €.
+ * @param {{ rx: any, lead: any, sector: string, einheiten: number, heute?: string }} p
  */
-function betragFuerEinheiten({ rx, lead, sector, einheiten }) {
+export function betragFuerEinheiten({ rx, lead, sector, einheiten, heute = berlinHeute() }) {
   const bereich = sector === 'podologie' ? 'podologie' : 'physiotherapie';
   const abrechnungscode = (/** @type {Record<string, any>} */ (LEGS_BY_FACHBEREICH))[sector]
     ? abrechnungscodeAusLegs(legsFuer(sector))
@@ -124,8 +129,10 @@ function betragFuerEinheiten({ rx, lead, sector, einheiten }) {
     .filter((/** @type {any} */ s) => s.status === 'done' && s.done_at)
     .sort((/** @type {any} */ a, /** @type {any} */ b) => (a.done_at || '').localeCompare(b.done_at || ''));
 
+  const ausst = String(rx.ausstellungsdatum || '').slice(0, 10);
+  const ohneSitzung = ausst && ausst > heute ? ausst : heute;
   const sessions = Array.from({ length: Math.max(0, einheiten) }, (_, i) => {
-    let dateStr = rx.ausstellungsdatum || berlinHeute();
+    let dateStr = ohneSitzung;
     let code = rx.heilmittel_position || '';
 
     if (hasItems) {
@@ -168,8 +175,8 @@ function betragFuerEinheiten({ rx, lead, sector, einheiten }) {
     sessions,
     patient: { geburtsdatum: lead?.geburtsdatum, befreit_im_jahr: rx.zuzahlung_befreit },
     behandlungsende: new Date(),
-    // Blattgebühr 10/15 € nach erstem ERBRACHTEN Behandlungstag; nichts erbracht → heute (#415)
-    ersterBehandlungstag: ersterBehandlungstagAus(doneSessions.map(s => s.done_at)),
+    // Blattgebühr 10/15 € nach erstem ERBRACHTEN Behandlungstag; nichts erbracht → wie oben (#415)
+    ersterBehandlungstag: ersterBehandlungstagAus(doneSessions.map(s => s.done_at)) || ohneSitzung,
     // Wie in abrechnung.routes.js: die Verordnungspauschale haengt an der Verordnung,
     // nicht an der einzelnen Position.
     verordnung_zuzahlungsfrei: !!rx.zuzahlung_befreit,
