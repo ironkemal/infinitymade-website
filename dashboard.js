@@ -15598,7 +15598,7 @@ function initDruckeinstellungen() {
 
     const { data: profile, error: profErr } = await supabase.from('profiles').select('*').eq('id', session.user.id).single();
     if (profErr) throw new Error('PROFILE_UNAVAILABLE');
-    currentProfile = pruefeStartprofil(profile, session.user.id); await entitlementsLaden({ apiBase: API, token: session.access_token }); // Paket/Grenzen vom Server mountPaketAbo({ istKutu: IST_KUTU, getEnt: entitlementsStand, istInhaber: () => currentProfile?.role === 'owner', apiBase: API, getToken: async () => (await supabase.auth.getSession())?.data?.session?.access_token || null, neuLaden: async () => entitlementsLaden({ apiBase: API, token: (await supabase.auth.getSession())?.data?.session?.access_token }) }); // O-33: Paket & Abo + Lizenz-Banner (nur Box)
+    currentProfile = pruefeStartprofil(profile, session.user.id); await entitlementsLaden({ apiBase: API, token: session.access_token }); mountPaketAbo({ istKutu: IST_KUTU, getEnt: entitlementsStand, istInhaber: () => currentProfile?.role === 'owner', apiBase: API, getToken: async () => (await supabase.auth.getSession())?.data?.session?.access_token || null, neuLaden: async () => entitlementsLaden({ apiBase: API, token: (await supabase.auth.getSession())?.data?.session?.access_token }) }); // O-33: Grenzen vom Server, Paket & Abo + Lizenz-Banner (nur Box)
     refreshKiControls({apiBase: API + '/ai', getToken: async () => (await supabase.auth.getSession())?.data?.session?.access_token || null, isOwner: () => currentProfile?.role === 'owner'});
     // `currentProfile.language` wird nicht mehr angewendet — die Oberflaeche ist deutsch (28.08.2026).
 

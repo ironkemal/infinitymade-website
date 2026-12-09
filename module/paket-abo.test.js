@@ -124,3 +124,11 @@ test('mount: Serverfehler zeigt Klartext, kein neu Laden; Netzfehler fängt', as
   assert.match(f2.meldung.textContent, /nicht erreichbar/);
   assert.equal(f2.knopf.disabled, false);
 });
+
+// 09.12.2026: der Aufruf stand seit cdfbf5bd hinter einem Zeilenkommentar — Ansicht und Banner blieben auf jeder Box leer.
+test('dashboard.js ruft mountPaketAbo wirklich auf (nicht auskommentiert)', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const zeilen = (await readFile(new URL('../dashboard.js', import.meta.url), 'utf8')).split('\n').filter(z => z.includes('mountPaketAbo({'));
+  assert.equal(zeilen.length, 1);
+  assert.doesNotMatch(zeilen[0].slice(0, zeilen[0].indexOf('mountPaketAbo({')), /\/\//);
+});
