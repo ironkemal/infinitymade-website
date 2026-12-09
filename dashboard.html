@@ -3371,6 +3371,11 @@
       </div>
       <div class="modal-body">
         <input type="hidden" id="bk-id" />
+        <!-- #395: passende Wartende für die angeklickte freie Lücke (module/kalender-luecke-warteliste.js). -->
+        <div id="bkLueckeHinweis" class="form-hint" role="status" hidden style="margin:0 0 12px;">
+          <span id="bkLueckeText"></span>
+          <button type="button" class="btn-ghost" id="bkLueckeBtn" style="margin-left:6px;">Anzeigen</button>
+        </div>
         <div class="form-group" id="bkEmployeeGroup">
           <label class="form-label" data-i18n="lbl_manual_emp">Mitarbeiter</label>
           <select class="form-select" id="bkEmployee"></select>
@@ -6178,7 +6183,7 @@
     </div>
   </div>
 
-  <script type="module" src="dashboard.js?v=20261209a7"></script>
+  <script type="module" src="dashboard.js?v=20261209lw1"></script>
 </body>
 
 </html>

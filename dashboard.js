@@ -1,7 +1,7 @@
 import { emojisAus } from './module/ohne-emoji.js?v=20261123hw1'; import { verbindeMailSignaturen } from './module/mail-signatur-anbindung.js?v=20261127pf2'; import { ladePraxisLogoHoch, ladeProfilfotoHoch, entferneProfilfoto } from './module/praxis-logo-upload.js?v=20261127pf2'; import { standorteFuerNutzer } from './module/standort-zuordnung.js?v=20261123sz1'; import { einstellungenKategorienAufbauen, einstellungenZeigeAbschnitt } from './module/einstellungen-nav.js?v=20261202notizen1'; import { renderMeinProfil } from './module/mein-profil.js?v=20261127pf2';
 import { oeffneLeistungsRaum, leistungsRaumPayload } from './module/leistungs-raum.js?v=20261103raum';
 import { renderBlankoHinweis } from './module/blanko-hinweis.js?v=20261021a';
-import { planungVerdrahten, raumFelder, sondertagGesperrt, raumAktionsTermin, mountWidgetEinbettung, anstellungFuerUrlaub, urlaubsKennzahlen, arbeitstageImZeitraum, zeigeAnrufliste } from './module/planung-bruecke.js?v=20261209sr1';
+import { planungVerdrahten, raumFelder, sondertagGesperrt, raumAktionsTermin, mountWidgetEinbettung, anstellungFuerUrlaub, urlaubsKennzahlen, arbeitstageImZeitraum, zeigeAnrufliste } from './module/planung-bruecke.js?v=20261209lw1';
 import { pruefeStartprofil, zeigeStartfehler } from './module/app-start.js';
 import { createPendingGuard, setzeSpeichernText } from './module/rechnung-speichern.js?v=20261010zc';
 import { mountKiEinstellungen } from './module/ki-einstellungen.js?v=20261207k2'; import { mountSystemstatus } from './module/systemstatus.js?v=20261124st1'; import { kanalStatusBehandler } from './module/realtime-status.js?v=20261123rt1';
@@ -1903,7 +1903,7 @@ async function renderDayView(dateStr) {
           }
           await prefillBookingModal(timeStr);
           const bkEmp = document.getElementById('bkEmployee');
-          if (bkEmp) bkEmp.value = emp.id;
+          if (bkEmp) { bkEmp.value = emp.id; bkEmp.dispatchEvent(new Event('change')); }   // #395: Lücke → Wartende
         });
 
         // Drag & Drop for prescription sessions (madde 13)
@@ -2030,7 +2030,7 @@ async function renderWeekView(dateStr) {
       const bkEmp = document.getElementById('bkEmployee');
       // Ohne eindeutigen Mitarbeiter bleibt das Feld leer und die Maske
       // verlangt eine Auswahl (bkSaveBtn prueft).
-      if (bkEmp) bkEmp.value = empId || '';
+      if (bkEmp) { bkEmp.value = empId || ''; bkEmp.dispatchEvent(new Event('change')); }   // #395: Lücke → Wartende
     },
     onSlotKlick: ({ empId, slotEl, ev }) => {
       if (!moveBooking) return;

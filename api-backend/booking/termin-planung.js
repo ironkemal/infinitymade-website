@@ -1,14 +1,20 @@
 import { ladeStandortPlan } from '../lib/standort-plan-laden.js';
 import { terminAlternativen } from './termin-pruefung.js';
 
+/** @param {any} query PostgREST-Abfrage */
 async function zeilen(query) {
   const { data, error } = await query;
   if (error || !Array.isArray(data) || data.length >= 1000) throw new Error('Planungsdaten unvollständig');
   return data;
 }
 
+/**
+ * Lädt alles, was terminPruefen() für einen Tag braucht. Auch genutzt von `/api/warteliste/match` (Lücken-Modus, #395).
+ * @param {any} sb Supabase-Client (Service-Rolle)
+ * @param {{ ownerId: string, businessId: string|null, serviceIds: string[], von: string, bis: string, tag: string, folgetag: string, empId: string }} p
+ */
 export async function planungLaden(sb, { ownerId, businessId, serviceIds, von, bis, tag, folgetag, empId }) {
-  const scope = query => businessId ? query.eq('business_id', businessId) : query.is('business_id', null);
+  const scope = (/** @type {any} */ query) => businessId ? query.eq('business_id', businessId) : query.is('business_id', null);
   const team = await zeilen(sb.from('profiles').select('id,owner_first_name,owner_last_name,is_active')
     .or('id.eq.' + ownerId + ',owner_id.eq.' + ownerId));
   const employeeIds = team.filter(p => p.is_active !== false || p.id === ownerId).map(p => p.id);
@@ -31,9 +37,10 @@ export async function planungLaden(sb, { ownerId, businessId, serviceIds, von, b
     team: team.filter(p => employeeIds.includes(p.id)), geschlossen: standorte[0]?.closed_days || [], jetzt: Date.now(), bis: Date.parse(bis) };
 }
 
+/** @param {{ sb: any, grenzen: (tag: string) => { start: string, end: string } }} deps */
 export function terminPlanungHandler({ sb, grenzen }) {
   const uuid = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
-  return async (req, res) => {
+  return async (/** @type {any} */ req, /** @type {any} */ res) => {
     const { id, empId, roomId, businessId, startIso, dauer, serviceIds = [], ohneRaum } = req.body;
     if (!uuid.test(empId) || [id, roomId, businessId].some(v => v && !uuid.test(v)) ||
         !Number.isInteger(dauer) || dauer < 1 || dauer > 1440 || !Array.isArray(serviceIds) ||

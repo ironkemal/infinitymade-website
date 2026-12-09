@@ -4,7 +4,7 @@
 // POST   /api/warteliste          — add a new waiting-list entry
 // PATCH  /api/warteliste/:id      — update status (matched | cancelled)
 // DELETE /api/warteliste/:id      — remove an entry
-// POST   /api/warteliste/match    — find suitable waiting-list candidates for a freed booking slot
+// POST   /api/warteliste/match    — find suitable waiting-list candidates for a freed booking slot or a free gap (#395)
 
 import express from 'express';
 import { validateLead } from '../../booking/public-guards.js';
@@ -12,7 +12,10 @@ import { getCanonicalOwnerId, validateAuthenticatedService } from '../../booking
 import { createClient } from '@supabase/supabase-js';
 import { KONTO_ZUGANG_FELDER, leseBearerToken, pruefeKontoZugang } from '../../lib/konto-zugang.js';
 import { wartelisteZeitfensterGueltig } from '../../booking/warteliste-zeitfenster.js';
-import { passtZumSlot, pruefeZusatzfelder, slotAusTermin } from '../../lib/warteliste-abgleich.js';
+import { passendFuerLuecke, passtZumSlot, pruefeLuecke, pruefeZusatzfelder, slotAusTermin, warumNichtPassend } from '../../lib/warteliste-abgleich.js';
+import { planungLaden } from '../../booking/termin-planung.js';
+import { terminPruefen } from '../../booking/termin-pruefung.js';
+import { berlinTagesgrenzen } from '../../lib/berlin-tag.js';
 
 const router = express.Router();
 /** @type {import('@supabase/supabase-js').SupabaseClient<any>} */
@@ -317,14 +320,78 @@ router.delete('/:id', async (/** @type {import('express').Request} */ req, /** @
 //
 // Returns a ranked list of candidates (ordered by priority DESC, created_at ASC).
 // Does NOT automatically update status — caller decides which candidate to notify.
+//
+// Lücken-Modus (#395): Body { luecke: { start_time, user_id, business_id? } } — eine freie Stelle im Kalender statt
+// eines Termins. Passend ist, wer die Wunschkriterien erfüllt UND für die benötigte Dauer (Wunsch → Leistung → 30)
+// ab start_time ohne jeden Konflikt der Terminmaske buchbar wäre (Termine, Arbeitszeit, Pause, Abwesenheit,
+// Standortplan, Raum, Zertifikat, Vergangenheit). Jeder Kandidat trägt `benoetigt_min`.
 // ============================================================================
+const KANDIDAT_FELDER = `
+        id, lead_id, service_id, preferred_days,
+        preferred_time_from, preferred_time_to,
+        notes, priority, created_at, business_id, behandler_id, dauer_min, gueltig_bis, prescription_id
+      `;
+
+/**
+ * @param {import('express').Response} res
+ * @param {string} tenantId
+ * @param {unknown} eingabe
+ */
+async function lueckeAbgleichen(res, tenantId, eingabe) {
+  const geprueft = pruefeLuecke(eingabe);
+  if (!geprueft.ok) return res.status(400).json({ error: geprueft.error });
+  const { start, empId, businessId } = geprueft.luecke;
+  const startIso = new Date(start).toISOString();
+  const slot = slotAusTermin({ start_time: startIso, user_id: empId, business_id: businessId });
+
+  const { data: kandidaten, error } = await supabase.from('warteliste').select(KANDIDAT_FELDER)
+    .eq('owner_id', tenantId).eq('status', 'waiting')
+    .order('priority', { ascending: false }).order('created_at', { ascending: true });
+  if (error) return res.status(500).json({ error: error.message });
+
+  /** @type {any[]} */
+  let passend = [];
+  // Erst die billigen Wunschkriterien; nur wer sie erfüllt, braucht Planungsdaten (slot.dauer ist hier null).
+  const vorab = (kandidaten || []).filter((e) => warumNichtPassend(e, slot) === null);
+  if (vorab.length) {
+    const mitLeistung = await hydrateTenantLinks(vorab, tenantId, true);
+    const tag = berlinTagesgrenzen(slot.datum);
+    if (!tag) return res.status(400).json({ error: 'Ungültige Startzeit.' });
+    /** @type {Awaited<ReturnType<typeof planungLaden>>} */
+    let daten;
+    try {
+      daten = await planungLaden(supabase, {
+        ownerId: tenantId, empId, businessId,
+        serviceIds: [...new Set(mitLeistung.filter((e) => e.services).map((e) => e.service_id))],
+        von: tag.von, bis: tag.bisExklusiv, tag: slot.datum, folgetag: slot.datum,
+      });
+    } catch {
+      return res.status(503).json({ error: 'Verfügbarkeit konnte nicht geprüft werden. Bitte erneut versuchen.' });
+    }
+    passend = passendFuerLuecke(mitLeistung, slot, (e, dauer) => {
+      const leistungen = e.services ? daten.leistungen.filter((l) => l.id === e.service_id) : [];
+      return terminPruefen({ ...daten, leistungen, serviceIds: leistungen.map((l) => l.id) }, {
+        start, dauer, empId, roomId: null, id: null,
+        ohneRaum: leistungen.length > 0 && leistungen.every((l) => /** @type {any} */ (l).is_online_meeting),
+      });
+    });
+  }
+  return res.json({
+    booking: null,
+    luecke: { start_time: startIso, user_id: empId, business_id: businessId, weekday: slot.wochentag, time: slot.zeit },
+    candidates: passend,
+    total: passend.length,
+  });
+}
+
 router.post('/match', async (/** @type {import('express').Request} */ req, /** @type {import('express').Response} */ res) => {
   try {
     const auth = await resolveAuth(req, res);
     if (!auth) return;
     const { tenantId } = auth;
 
-    const { booking_id } = req.body || {};
+    const { booking_id, luecke } = req.body || {};
+    if (!booking_id && luecke !== undefined) return await lueckeAbgleichen(res, tenantId, luecke);
     if (!booking_id) return res.status(400).json({ error: 'booking_id is required' });
 
     // 1. Fetch the freed booking
@@ -343,11 +410,7 @@ router.post('/match', async (/** @type {import('express').Request} */ req, /** @
     // 3. Fetch all 'waiting' entries for this tenant
     const { data: candidates, error: cErr } = await supabase
       .from('warteliste')
-      .select(`
-        id, lead_id, service_id, preferred_days,
-        preferred_time_from, preferred_time_to,
-        notes, priority, created_at, business_id, behandler_id, dauer_min, gueltig_bis, prescription_id
-      `)
+      .select(KANDIDAT_FELDER)
       .eq('owner_id', tenantId)
       .eq('status', 'waiting')
       .order('priority', { ascending: false })

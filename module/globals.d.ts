@@ -14,6 +14,7 @@ declare module './datum.js?v=*';
 declare module './kvnr.js?v=*';
 declare module './podo-behandlungstag-regel.js?v=*';
 declare module './standort-plan-regel.js?v=*';
+declare module './standort-regel.js?v=*';
 declare module './verordnung-regeln.js?v=*';
 declare module './api-sitzung.js?v=*';
 declare module './frequenz-pruefung.js?v=*';

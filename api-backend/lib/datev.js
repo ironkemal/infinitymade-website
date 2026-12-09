@@ -69,7 +69,7 @@ export const KONTENRAHMEN = Object.freeze({
  *   datum: string,
  *   belegfeld1: string,
  *   text: string,
- *   kost1: string,
+ *   kost1?: string,
  * }} DatevBuchung
  */
 

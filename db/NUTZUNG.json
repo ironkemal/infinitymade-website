@@ -4078,7 +4078,7 @@
     {
      "name": "holeDaten",
      "file": "module/planung-bruecke.js",
-     "start": 74,
+     "start": 75,
      "module": [
       "abrechnung",
       "anamnese",
@@ -5046,7 +5046,7 @@
     {
      "name": "mountStreifen",
      "file": "module/planung-bruecke.js",
-     "start": 65,
+     "start": 66,
      "module": [],
      "uiPfad": []
     },
@@ -5492,7 +5492,7 @@
     {
      "name": "planungLaden",
      "file": "api-backend/booking/termin-planung.js",
-     "start": 10,
+     "start": 16,
      "module": [],
      "uiPfad": []
     },
@@ -5904,7 +5904,7 @@
     {
      "name": "scope",
      "file": "api-backend/booking/termin-planung.js",
-     "start": 11,
+     "start": 17,
      "module": [
       "abrechnung",
       "anamnese",
@@ -7473,14 +7473,14 @@
     {
      "name": "planungLaden",
      "file": "api-backend/booking/termin-planung.js",
-     "start": 10,
+     "start": 16,
      "module": [],
      "uiPfad": []
     },
     {
      "name": "scope",
      "file": "api-backend/booking/termin-planung.js",
-     "start": 11,
+     "start": 17,
      "module": [
       "abrechnung",
       "anamnese",
@@ -7939,7 +7939,7 @@
     {
      "name": "planungLaden",
      "file": "api-backend/booking/termin-planung.js",
-     "start": 10,
+     "start": 16,
      "module": [],
      "uiPfad": []
     },
@@ -8063,7 +8063,7 @@
     {
      "name": "scope",
      "file": "api-backend/booking/termin-planung.js",
-     "start": 11,
+     "start": 17,
      "module": [
       "abrechnung",
       "anamnese",
@@ -9221,7 +9221,7 @@
     {
      "name": "planungLaden",
      "file": "api-backend/booking/termin-planung.js",
-     "start": 10,
+     "start": 16,
      "module": [],
      "uiPfad": []
     },
@@ -9276,7 +9276,7 @@
     {
      "name": "scope",
      "file": "api-backend/booking/termin-planung.js",
-     "start": 11,
+     "start": 17,
      "module": [
       "abrechnung",
       "anamnese",
@@ -10827,7 +10827,7 @@
     {
      "name": "mountStandortplanReiter",
      "file": "module/planung-bruecke.js",
-     "start": 197,
+     "start": 198,
      "module": [],
      "uiPfad": []
     },
@@ -10882,7 +10882,7 @@
     {
      "name": "planungLaden",
      "file": "api-backend/booking/termin-planung.js",
-     "start": 10,
+     "start": 16,
      "module": [],
      "uiPfad": []
     },
@@ -10896,7 +10896,7 @@
     {
      "name": "scope",
      "file": "api-backend/booking/termin-planung.js",
-     "start": 11,
+     "start": 17,
      "module": [
       "abrechnung",
       "anamnese",
@@ -14610,7 +14610,7 @@
     {
      "name": "hydrateTenantLinks",
      "file": "api-backend/billing/api/warteliste.routes.js",
-     "start": 57,
+     "start": 60,
      "module": [],
      "uiPfad": []
     },
@@ -25778,7 +25778,7 @@
     {
      "name": "planungLaden",
      "file": "api-backend/booking/termin-planung.js",
-     "start": 10,
+     "start": 16,
      "module": [],
      "uiPfad": []
     },
@@ -25958,7 +25958,7 @@
     {
      "name": "resolveAuth",
      "file": "api-backend/billing/api/warteliste.routes.js",
-     "start": 31,
+     "start": 34,
      "module": [],
      "uiPfad": []
     },
@@ -25986,7 +25986,7 @@
     {
      "name": "scope",
      "file": "api-backend/booking/termin-planung.js",
-     "start": 11,
+     "start": 17,
      "module": [
       "abrechnung",
       "anamnese",
@@ -27233,7 +27233,7 @@
     {
      "name": "planungLaden",
      "file": "api-backend/booking/termin-planung.js",
-     "start": 10,
+     "start": 16,
      "module": [],
      "uiPfad": []
     },
@@ -27254,7 +27254,7 @@
     {
      "name": "scope",
      "file": "api-backend/booking/termin-planung.js",
-     "start": 11,
+     "start": 17,
      "module": [
       "abrechnung",
       "anamnese",
@@ -27518,7 +27518,7 @@
     {
      "name": "hydrateTenantLinks",
      "file": "api-backend/billing/api/warteliste.routes.js",
-     "start": 57,
+     "start": 60,
      "module": [],
      "uiPfad": []
     },
@@ -27738,14 +27738,14 @@
     {
      "name": "planungLaden",
      "file": "api-backend/booking/termin-planung.js",
-     "start": 10,
+     "start": 16,
      "module": [],
      "uiPfad": []
     },
     {
      "name": "scope",
      "file": "api-backend/booking/termin-planung.js",
-     "start": 11,
+     "start": 17,
      "module": [
       "abrechnung",
       "anamnese",
@@ -29074,14 +29074,14 @@
     {
      "name": "planungLaden",
      "file": "api-backend/booking/termin-planung.js",
-     "start": 10,
+     "start": 16,
      "module": [],
      "uiPfad": []
     },
     {
      "name": "scope",
      "file": "api-backend/booking/termin-planung.js",
-     "start": 11,
+     "start": 17,
      "module": [
       "abrechnung",
       "anamnese",
@@ -29572,14 +29572,14 @@
     {
      "name": "planungLaden",
      "file": "api-backend/booking/termin-planung.js",
-     "start": 10,
+     "start": 16,
      "module": [],
      "uiPfad": []
     },
     {
      "name": "scope",
      "file": "api-backend/booking/termin-planung.js",
-     "start": 11,
+     "start": 17,
      "module": [
       "abrechnung",
       "anamnese",
@@ -30522,6 +30522,7 @@
     "api-backend/billing/api/warteliste-security.test.js",
     "api-backend/dsgvo/klassifikation.js",
     "api-backend/dsgvo/loeschen.js",
+    "module/kalender-luecke-warteliste.js",
     "module/nav-registry.test.js",
     "module/tageszentrale-ansicht.js",
     "module/tageszentrale-logik.js",
@@ -30630,6 +30631,13 @@
      "uiPfad": [
       "ortak yardımcı — 38 modülden çağrılıyor"
      ]
+    },
+    {
+     "name": "lueckeAbgleichen",
+     "file": "api-backend/billing/api/warteliste.routes.js",
+     "start": 340,
+     "module": [],
+     "uiPfad": []
     },
     {
      "name": "scope",
@@ -31367,7 +31375,7 @@
     {
      "name": "planungLaden",
      "file": "api-backend/booking/termin-planung.js",
-     "start": 10,
+     "start": 16,
      "module": [],
      "uiPfad": []
     },
@@ -31566,7 +31574,7 @@
     {
      "name": "scope",
      "file": "api-backend/booking/termin-planung.js",
-     "start": 11,
+     "start": 17,
      "module": [
       "abrechnung",
       "anamnese",

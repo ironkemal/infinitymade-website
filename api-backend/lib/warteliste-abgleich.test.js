@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { pruefeZusatzfelder, slotAusTermin, warumNichtPassend } from './warteliste-abgleich.js';
+import { benoetigteDauer, passendFuerLuecke, pruefeLuecke, pruefeZusatzfelder, slotAusTermin, warumNichtPassend } from './warteliste-abgleich.js';
 
 const A = '11111111-1111-4111-8111-111111111111';
 const B = '22222222-2222-4222-8222-222222222222';
@@ -48,4 +48,44 @@ test('pruefeZusatzfelder: nur übergebene Felder, leere Werte = null, Grenzen', 
   assert.equal(pruefeZusatzfelder({ dauer_min: 481 }).ok, false);
   assert.equal(pruefeZusatzfelder({ dauer_min: 12.5 }).ok, false);
   assert.equal(pruefeZusatzfelder({ gueltig_bis: '31.01.2027' }).ok, false);
+});
+
+test('benoetigteDauer: eigene Dauer vor Leistungsdauer vor 30 Minuten (wie Einbuchen)', () => {
+  assert.equal(benoetigteDauer({ dauer_min: 45, services: { duration_minutes: 20 } }), 45);
+  assert.equal(benoetigteDauer({ dauer_min: null, services: { duration_minutes: 20 } }), 20);
+  assert.equal(benoetigteDauer({ services: null }), 30);
+  assert.equal(benoetigteDauer({}), 30);
+});
+
+test('pruefeLuecke: Behandler:in Pflicht, Standort optional, Startzeit gültig', () => {
+  assert.deepEqual(pruefeLuecke({ start_time: '2026-12-08T08:30:00Z', user_id: A, business_id: B }),
+    { ok: true, luecke: { start: Date.parse('2026-12-08T08:30:00Z'), empId: A, businessId: B } });
+  assert.equal(pruefeLuecke({ start_time: '2026-12-08T08:30:00Z', user_id: A, business_id: '' }).ok, true);
+  assert.equal(/** @type {any} */ (pruefeLuecke({ start_time: '2026-12-08T08:30:00Z', user_id: A })).luecke.businessId, null);
+  for (const kaputt of [null, 'x', {}, { start_time: '2026-12-08T08:30:00Z' }, { start_time: '2026-12-08T08:30:00Z', user_id: 'kein-uuid' },
+    { start_time: 'morgen', user_id: A }, { start_time: 5, user_id: A }, { start_time: '2026-12-08T08:30:00Z', user_id: A, business_id: 'x' }]) {
+    assert.equal(pruefeLuecke(kaputt).ok, false, JSON.stringify(kaputt));
+  }
+});
+
+test('passendFuerLuecke: Wunschkriterien zuerst, dann Verfügbarkeit für die benötigte Dauer', () => {
+  const slot = slotAusTermin({ start_time: termin.start_time, user_id: A, business_id: B });   // Di 09:30, Lücke
+  /** @type {any[]} */
+  const geprueft = [];
+  // Synthetische Verfügbarkeit: ab 09:30 sind 40 Minuten frei.
+  const pruefe = (/** @type {any} */ e, /** @type {number} */ dauer) => { geprueft.push([e.id, dauer]); return dauer > 40 ? [{ grund: 'belegt' }] : []; };
+  const eintraege = [
+    { id: 'kurz', dauer_min: 30 },
+    { id: 'leistung', services: { duration_minutes: 40 } },
+    { id: 'zu-lang', services: { duration_minutes: 60 } },
+    { id: 'anderer-standort', business_id: A },
+    { id: 'falscher-tag', preferred_days: ['Mo'] },
+    { id: 'ohne-angabe' },
+  ];
+  assert.deepEqual(passendFuerLuecke(eintraege, slot, pruefe).map(e => [e.id, e.benoetigt_min]),
+    [['kurz', 30], ['leistung', 40], ['ohne-angabe', 30]]);
+  // Wer an den Wunschkriterien scheitert, wird gar nicht erst auf Verfügbarkeit geprüft.
+  assert.deepEqual(geprueft.map(([id]) => id), ['kurz', 'leistung', 'zu-lang', 'ohne-angabe']);
+  // Eine Dauer im Slot (z. B. aus einem Termin) zählt im Lücken-Modus nicht: die Prüfung entscheidet.
+  assert.equal(passendFuerLuecke([{ id: 'x', dauer_min: 60 }], { ...slot, dauer: 10 }, () => []).length, 1);
 });

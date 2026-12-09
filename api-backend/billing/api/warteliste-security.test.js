@@ -46,7 +46,7 @@ async function setup({ employee = false, dbError = null, largeList = false, extr
       {id:'entry-b', owner_id:'owner-b', lead_id:'lead-b', status:'waiting'},
     ],
   };
-  for (const [t, zeilen] of Object.entries(extra)) tables[t].push(...zeilen);
+  for (const [t, zeilen] of Object.entries(extra)) (tables[t] ||= []).push(...zeilen);
   if (largeList) {
     tables.leads = Array.from({ length: 210 }, (_, i) => ({
       id: '00000000-0000-4000-8000-' + String(i).padStart(12, '0'), owner_id: 'owner-a', first_name: 'Synthetic',
@@ -78,6 +78,15 @@ async function setup({ employee = false, dbError = null, largeList = false, extr
       if (filter.startsWith('eq.')) return String(row[key]) === filter.slice(3);
       if (filter === 'is.null') return row[key] == null;
       if (filter.startsWith('in.(')) return filter.slice(4, -1).split(',').map(v => v.replaceAll('"','')).includes(row[key]);
+      // Lücken-Modus (#395) lädt Planungsdaten wie /booking/termin-pruefen: Bereichs- und Oder-Filter.
+      const cmp = (/** @type {any} */ x, /** @type {string} */ y) => {
+        const [a, b] = [Date.parse(x), Date.parse(y)];
+        return Number.isFinite(a) && Number.isFinite(b) ? a - b : String(x).localeCompare(y);
+      };
+      for (const [op, ok] of /** @type {[string, (n: number) => boolean][]} */ ([['lt.', n => n < 0], ['lte.', n => n <= 0], ['gt.', n => n > 0], ['gte.', n => n >= 0]])) {
+        if (filter.startsWith(op)) return row[key] != null && ok(cmp(row[key], filter.slice(op.length)));
+      }
+      if (key === 'or') return filter.slice(1, -1).split(',').some(teil => { const [k, o, ...v] = teil.split('.'); return o === 'eq' && String(row[k]) === v.join('.'); });
       assert.fail(`Unhandled SDK filter ${key}=${filter}`);
     }));
     if (method !== 'GET') {
@@ -309,4 +318,74 @@ test('match filtert nach Standort, Behandler:in, Dauer und Ablauf', async () => 
   assert.ok(ids.includes('passt'));
   for (const nein of ['anderer-standort', 'andere-person', 'zu-lang', 'abgelaufen']) assert.ok(!ids.includes(nein), nein);
   assert.equal(r.body.booking.weekday, 'Di'); assert.equal(r.body.booking.time, '09:30');
+});
+
+// ── Lücken-Modus (#395): freie Stelle im Kalender statt abgesagtem Termin ─────────────────────────────────────────
+const EMP = '0aaaaaaa-0000-4000-8000-000000000001';
+const BIZ = '0bbbbbbb-0000-4000-8000-000000000001';
+const BIZ_FREMD = '0bbbbbbb-0000-4000-8000-000000000002';
+// Dienstag 09.02.2027, Berlin = UTC+1. Arbeitszeit 08–18 Uhr, belegt 09:40–10:30.
+const LUECKE = { start_time: '2027-02-09T08:00:00.000Z', user_id: EMP, business_id: BIZ };   // 09:00, 40 Minuten frei
+const planung = {
+  profiles: [{ id: EMP, role: 'employee', owner_id: 'owner-a', is_active: true, plan_status: 'active' }],
+  businesses: [{ id: BIZ, owner_id: 'owner-a', closed_days: [] }, { id: BIZ_FREMD, owner_id: 'owner-b', closed_days: [] }],
+  working_hours: [{ user_id: EMP, day_of_week: 2, start_time: '08:00:00', end_time: '18:00:00', is_active: true }],
+  bookings: [{ id: 'belegt', owner_id: 'owner-a', user_id: EMP, status: 'confirmed', start_time: '2027-02-09T08:40:00Z', end_time: '2027-02-09T09:30:00Z' }],
+  warteliste: [
+    { id: 'w-kurz', owner_id: 'owner-a', status: 'waiting', dauer_min: 30 },
+    { id: 'w-lang', owner_id: 'owner-a', status: 'waiting', dauer_min: 60 },
+    { id: 'w-standort', owner_id: 'owner-a', status: 'waiting', business_id: BIZ_FREMD },
+  ],
+};
+
+test('Lücke: passt nur, wer mit der benötigten Dauer ohne Konflikt hineinpasst', async () => {
+  const { call } = await setup({ extra: planung });
+  const r = await call('post', '/match', { luecke: LUECKE });
+  assert.equal(r.statusCode, 200);
+  const ids = Object.fromEntries(r.body.candidates.map((/** @type {any} */ c) => [c.id, c.benoetigt_min]));
+  // 30 Minuten (eigene Dauer, Leistungsdauer oder Vorgabe) passen in 40 freie Minuten; 45 (Altleistung) und 60 nicht;
+  // ein Wunsch für einen anderen Standort nie.
+  assert.deepEqual(ids, { 'entry-a': 30, forged: 30, conflicting: 30, 'w-kurz': 30 });
+  assert.equal(r.body.total, 4);
+  assert.equal(r.body.booking, null);
+  assert.deepEqual(r.body.luecke, { start_time: LUECKE.start_time, user_id: EMP, business_id: BIZ, weekday: 'Di', time: '09:00' });
+  // Fremde Kontakte bleiben auch hier verborgen.
+  assert.equal(r.body.candidates.find((/** @type {any} */ c) => c.id === 'forged').leads, null);
+  assert.ok(!JSON.stringify(r.body).includes('SECRET'));
+});
+
+test('Lücke: Start in einem belegten Termin oder in der Vergangenheit → niemand', async () => {
+  const { call } = await setup({ extra: planung });
+  for (const start_time of ['2027-02-09T08:45:00.000Z', '2026-01-06T08:00:00.000Z']) {
+    const r = await call('post', '/match', { luecke: { ...LUECKE, start_time } });
+    assert.equal(r.statusCode, 200, start_time);
+    assert.equal(r.body.total, 0, start_time);
+  }
+});
+
+test('Lücke: Mitarbeiter:in sieht dieselbe Praxis', async () => {
+  const { call } = await setup({ employee: true, extra: planung });
+  const r = await call('post', '/match', { luecke: LUECKE });
+  assert.equal(r.statusCode, 200);
+  assert.equal(r.body.total, 4);
+});
+
+test('Lücke: fremder Standort oder fremde Person liefern nichts aus der Praxis', async () => {
+  const { call } = await setup({ extra: planung });
+  for (const luecke of [{ ...LUECKE, business_id: BIZ_FREMD }, { ...LUECKE, user_id: '0ccccccc-0000-4000-8000-000000000001' }]) {
+    const r = await call('post', '/match', { luecke });
+    assert.equal(r.statusCode, 503, JSON.stringify(luecke));
+    assert.equal(r.body.candidates, undefined);
+  }
+});
+
+test('Lücke: ungültige Eingaben → 400 ohne Datenbankzugriff auf die Warteliste', async () => {
+  const { call, reads } = await setup({ extra: planung });
+  for (const luecke of [null, {}, { ...LUECKE, user_id: 'team-a' }, { ...LUECKE, start_time: 'bald' }, { ...LUECKE, business_id: 'x' }]) {
+    const r = await call('post', '/match', { luecke });
+    assert.equal(r.statusCode, 400, JSON.stringify(luecke));
+  }
+  assert.ok(!reads.some(x => x.table === 'warteliste'));
+  // Ohne beides bleibt die alte Meldung.
+  assert.equal((await call('post', '/match', {})).statusCode, 400);
 });

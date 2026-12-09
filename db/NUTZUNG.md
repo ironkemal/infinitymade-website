@@ -1222,7 +1222,7 @@ Warum: Wenn nichts frei ist, soll der Wunsch nicht verlorengehen. Wird beim Frei
 
 **Schreibt (1):** `initWlModal()` [delete/insert/update] — dashboard.js:15490
 
-**Liest (3):** `ladeUeberblickAnsicht()`, `loadWarteliste()`, `scope()`
+**Liest (4):** `ladeUeberblickAnsicht()`, `loadWarteliste()`, `lueckeAbgleichen()`, `scope()`
 
 **Dateien:** `api-backend/billing/api/warteliste.routes.js`, `dashboard.js`, `module/ueberblick-ansicht.js`, `module/warteliste-nachruecker.js`
 

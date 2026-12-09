@@ -22,6 +22,7 @@ import { mountStandortPlan } from './standort-plan.js?v=20261104zeit';
 import { mountEhemalige } from './ehemalige-mitarbeiter.js?v=20261209e1';
 import { mountMitteilung } from './sondertag-mitteilung.js?v=20261109';
 import { mountMeinUrlaub } from './mein-urlaub.js?v=20261103planung2';
+import { mountLueckeWarteliste } from './kalender-luecke-warteliste.js?v=20261209lw1';
 import { ladeSondertage, markiereSondertage, markiereSondertagTermine, sondertagEtikett, sondertagArt, ladeBetroffene, betroffeneTermine, anruflisteHtml } from './sondertag.js?v=20261119physio';
 
 export { raumFelder, sondertagGesperrt, raumAktionsTermin, mountWidgetEinbettung, urlaubsKennzahlen, arbeitstageImZeitraum };
@@ -265,7 +266,7 @@ export function planungVerdrahten(deps) {
     deps.showToast?.(ABWESENHEIT_AUSFALL, 'error');
   });
   // Eine fehlende Stelle im DOM darf den Rest von dashboard.js nicht abbrechen.
-  for (const schritt of [raumAuswahlVerdrahten, mountVerwaltung, mountStreifen, d => mountRaumTagesansicht({ ...d, termineDesStandorts }), mountSondertagAnzeige, mountStandortplanReiter, mountEhemaligeAnzeige, mountMeinUrlaubAnzeige]) {
+  for (const schritt of [raumAuswahlVerdrahten, mountVerwaltung, mountStreifen, d => mountRaumTagesansicht({ ...d, termineDesStandorts }), mountSondertagAnzeige, mountStandortplanReiter, mountEhemaligeAnzeige, mountMeinUrlaubAnzeige, mountLueckeWarteliste]) {
     try {
       schritt(deps);
     } catch (fehler) {
