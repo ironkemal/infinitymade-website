@@ -60,3 +60,27 @@ describe('module/warteliste-einbuchen.js — Dauer bei Leistung anderer Standort
     assert.match(src, /Number\(eintrag\.dauer_min\) \|\| Number\(eintrag\.services\?\.duration_minutes\) \|\| Number\(service\?\.duration_minutes\) \|\| 30/);
   });
 });
+
+describe('module/warteliste-einbuchen.js — Kalender nach Standortplan', () => {
+  it('tageNachStandortPlan blendet Tage an fremdem Standort aus, ohne Planeintrag bleibt der Tag', async () => {
+    const { tageNachStandortPlan } = await import('./warteliste-einbuchen.js');
+    const plan = [
+      { employee_id: 'e1', business_id: 'nord', weekday: 3 }, // Mi Nord
+      { employee_id: 'e1', business_id: 'mitte', weekday: 4 }, // Do Mitte
+    ];
+    const tage = ['2026-12-08', '2026-12-09', '2026-12-10']; // Di, Mi, Do
+    assert.deepEqual(tageNachStandortPlan(tage, plan, 'e1', 'nord'), ['2026-12-08', '2026-12-09']);
+    assert.deepEqual(tageNachStandortPlan(tage, plan, 'e1', null), tage);
+    assert.deepEqual(tageNachStandortPlan(tage, [], 'e1', 'nord'), tage);
+    assert.deepEqual(tageNachStandortPlan(tage, plan, 'e2', 'nord'), tage);
+  });
+});
+
+describe('module/warteliste-einbuchen.js — Praxis-Route (guvenlik S-59)', () => {
+  it('Zeitsuche nutzt die angemeldete Route mit Token, nicht das öffentliche get-slots', () => {
+    const src = readFileSync(new URL('./warteliste-einbuchen.js', import.meta.url), 'utf8');
+    assert.match(src, /\/booking\/get-slots-praxis`/);
+    assert.match(src, /Authorization: `Bearer \$\{token\}`/);
+    assert.doesNotMatch(src, /\/booking\/get-slots`/);
+  });
+});

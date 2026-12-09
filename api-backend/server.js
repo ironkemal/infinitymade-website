@@ -1018,27 +1018,43 @@ async function getAvailableSlots(userId, date, duration, businessId, buffer = 0,
 
 // 2. Booking Routes (Get Slots & Create)
 app.post('/api/booking/termin-pruefen', requireAuthAI, terminPlanungHandler({ sb: supabase, grenzen: berlinDayBoundsUTC }));
-app.post('/api/booking/get-slots', slotsLookupLimiter, async (req, res) => {
-  const { userId, date, duration, businessId, serviceId } = req.body; // date: YYYY-MM-DD
+// Öffentlich (Buchungsseite, anonym): nur Zeiten und allgemeine Gründe. Standort und
+// reason 'standort_plan' bleiben intern, sonst ist der Einsatzplan ablesbar (guvenlik S-59).
+// Praxis (angemeldet, Mandant aus dem Token): zusätzlich businessId und standort_plan.
+const UUID_RE_SLOTS = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
+const slotsHandler = ({ praxis }) => async (req, res) => {
+  const { userId, date, duration, businessId, serviceId } = req.body || {}; // date: YYYY-MM-DD
   if (!userId || !date || !duration) return res.status(400).json({ error: 'Missing params' });
   if (!date || !/^\d{4}-\d{2}-\d{2}$/.test(date)) {
     return res.status(400).json({ error: 'Ungültiges Datumsformat (YYYY-MM-DD erwartet)' });
   }
 
   try {
+    if (praxis) {
+      if (!UUID_RE_SLOTS.test(String(userId)) || [businessId, serviceId].some(v => v && !UUID_RE_SLOTS.test(String(v)))) {
+        return res.status(400).json({ error: 'Ungültige Angaben.' });
+      }
+      const { data: prof } = await supabase.from('profiles').select('owner_id').eq('id', userId).maybeSingle();
+      if (!prof || (prof.owner_id || userId) !== req.auth.tenantId) return res.status(403).json({ error: 'Kein Zugriff.' });
+      res.setHeader('Cache-Control', 'no-store');
+    }
     const parameter = slotParameter({ duration, buffer: req.body.buffer, step: req.body.step === undefined ? SLOT_STEP_MINUTES : req.body.step });
     if (!parameter.ok) return res.status(400).json({ error: 'Ungültige Dauer, Pufferzeit oder Schrittweite.' });
     const result = await getAvailableSlots(userId, date, parameter.duration, businessId, parameter.buffer, parameter.step, serviceId);
-    // businessId = Standort, für den die Zeiten gelten; der Aufrufer bucht mit genau diesem Standort.
-    if (result.reason) {
-      return res.json({ slots: [], reason: result.reason, businessId: result.businessId ?? null });
+    if (!praxis) {
+      if (result.reason && result.reason !== 'standort_plan') return res.json({ slots: [], reason: result.reason });
+      return res.json({ slots: result.slots || [] });
     }
+    // businessId = Standort, für den die Zeiten gelten; die Praxis bucht mit genau diesem Standort.
+    if (result.reason) return res.json({ slots: [], reason: result.reason, businessId: result.businessId ?? null });
     res.json({ slots: result.slots, businessId: result.businessId ?? null });
   } catch (error) {
     console.error('get-slots error:', error);
     res.status(500).json({ error: 'Interner Serverfehler' });
   }
-});
+};
+app.post('/api/booking/get-slots', slotsLookupLimiter, slotsHandler({ praxis: false }));
+app.post('/api/booking/get-slots-praxis', slotsLookupLimiter, requireAuthAI, slotsHandler({ praxis: true }));
 
 app.post('/api/booking/create', publicBookingLimiter, async (req, res) => {
   if (checkHoneypot(req, res)) return;

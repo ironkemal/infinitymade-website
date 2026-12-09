@@ -15,6 +15,8 @@ import {
 } from './termin-picker-karte.js?v=20261127tpk1';
 import { berlinZuIso } from './anfrage-pruefung.js?v=20261206t1';
 import { beanspruche, machtWiederWartend } from './warteliste-nachruecker.js?v=20261209d1';
+import { istAmStandort } from './standort-plan-regel.js?v=20261104zeit';
+import { ladeStandortPlan } from './standort-plan-laden.js?v=20261209sr1';
 
 /** @type {Record<number, string>} */
 const PRIO_TEXT = { 1: 'Normal', 2: 'Hoch', 3: 'Dringend' };
@@ -58,6 +60,20 @@ export function leerGrundText(reason) {
   if (reason === 'working_hours_inactive') return 'An diesem Tag arbeitet die Person nicht.';
   if (reason === 'business_closed_day' || reason === 'custom_day_closed') return 'Die Praxis ist an diesem Tag geschlossen.';
   return 'Keine freien Lücken an diesem Tag.';
+}
+
+/**
+ * Kalendertage, an denen die Person laut Standortplan an einem anderen Standort arbeitet, fallen weg
+ * (gleiche Regel wie get-slots: kein Planeintrag für den Tag = alle Standorte). Ohne Standort bleibt alles.
+ * @param {string[]} tage ISO-Daten
+ * @param {import('./standort-plan-regel.js').StandortPlanZeile[]} plan
+ * @param {string} empId
+ * @param {string | null} standortId
+ * @returns {string[]}
+ */
+export function tageNachStandortPlan(tage, plan, empId, standortId) {
+  if (!standortId || !Array.isArray(plan) || !plan.length) return tage;
+  return tage.filter((iso) => istAmStandort(plan, empId, iso, standortId, [standortId]));
 }
 
 /**
@@ -214,26 +230,30 @@ export async function oeffneWartelisteEinbuchen(opts) {
         const von = `${year}-${String(month0 + 1).padStart(2, '0')}-01`;
         const bis = `${year}-${String(month0 + 1).padStart(2, '0')}-${String(tageImMonat).padStart(2, '0')}`;
         try {
-          const [{ data: wh }, { data: cd }] = await Promise.all([
+          const [{ data: wh }, { data: cd }, plan] = await Promise.all([
             supabase.from('working_hours').select('day_of_week,is_active').eq('user_id', empId),
             supabase.from('custom_days').select('date,type,start_time,end_time').eq('owner_id', ownerId).gte('date', von).lte('date', bis),
+            standortWunsch ? ladeStandortPlan(supabase, { ownerId, employeeIds: [empId] }) : Promise.resolve([]),
           ]);
           const openDow = new Set((wh || []).filter(w => w.is_active).map(w => w.day_of_week));
           const effektiv = openDow.size > 0 ? openDow : new Set([1, 2, 3, 4, 5]);
           const closedSet = new Set((cd || []).filter(c => !c.start_time && !c.end_time && (c.type === 'closed' || c.type === 'holiday')).map(c => c.date));
-          const frei = [];
+          /** @type {string[]} */
+          const kandidaten = [];
           /** @type {Record<string, 'open'>} */
           const marker = {};
           for (let d = 1; d <= tageImMonat; d++) {
             const dt = new Date(year, month0, d);
             const iso = datumIso(dt);
             if (effektiv.has(dt.getDay()) && !closedSet.has(iso)) {
-              frei.push(iso);
+              kandidaten.push(iso);
               if (Array.isArray(eintrag.preferred_days) && eintrag.preferred_days.length && passtZuWunschTag(dt.getDay(), eintrag.preferred_days)) {
                 marker[iso] = 'open';
               }
             }
           }
+          const frei = tageNachStandortPlan(kandidaten, plan, empId, standortWunsch);
+          for (const iso of Object.keys(marker)) if (!frei.includes(iso)) delete marker[iso];
           karte.setAvailableDates(frei);
           karte.setDayMarkers(marker);
         } catch {
@@ -246,9 +266,11 @@ export async function oeffneWartelisteEinbuchen(opts) {
         karte.setLoading(true);
         slotStandort = null;
         try {
-          const res = await fetch(`${API}/booking/get-slots`, {
+          // Angemeldete Praxis-Route: nur sie liefert Standort und Standortplan-Grund (guvenlik S-59).
+          const token = (await getSession?.())?.access_token;
+          const res = await fetch(`${API}/booking/get-slots-praxis`, {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
             body: JSON.stringify({
               userId: empId,
               businessId: standortWunsch,

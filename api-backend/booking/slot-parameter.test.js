@@ -6,23 +6,64 @@ import { arbeitsfenster, terminPruefen } from './termin-pruefung.js';
 import { slotParameter } from './slot-parameter.js';
 import { istAmStandort, standorteFuerTag } from '../lib/standort-plan.js';
 const source = readFileSync(new URL('../server.js', import.meta.url), 'utf8');
-const routeSource = source.slice(source.indexOf("app.post('/api/booking/get-slots'"), source.indexOf("app.post('/api/booking/create'"));
-function fixture() {
-  /** @type {any} */
-  let handler;
+const routeSource = source.slice(source.indexOf('const UUID_RE_SLOTS'), source.indexOf("app.post('/api/booking/create'"));
+const EMP = '11111111-1111-4111-8111-111111111111';
+const OWNER = '22222222-2222-4222-8222-222222222222';
+const BIZ = '33333333-3333-4333-8333-333333333333';
+/** @param {any} [ergebnis] @param {any} [profil] */
+function fixture(ergebnis = { slots: ['09:00', '09:15'] }, profil = { owner_id: OWNER }) {
+  /** @type {Record<string, any>} */
+  const handler = {};
   /** @type {any[][]} */
   const calls = [];
+  const supabase = { from: () => ({ select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: profil }) }) }) }) };
   vm.runInNewContext(routeSource, {
-    app: { post: (/** @type {any} */ _path, /** @type {any} */ _limiter, /** @type {any} */ fn) => { handler = fn; } }, slotsLookupLimiter() {},
+    app: { post: (/** @type {string} */ path, /** @type {any[]} */ ...fns) => { handler[path] = fns[fns.length - 1]; } },
+    slotsLookupLimiter() {}, requireAuthAI() {}, supabase,
     slotParameter, SLOT_STEP_MINUTES: 15, console: { error() {} },
-    getAvailableSlots: async (/** @type {any[]} */ ...args) => { calls.push(args); return { slots: ['09:00', '09:15'] }; }
+    getAvailableSlots: async (/** @type {any[]} */ ...args) => { calls.push(args); return ergebnis; }
   });
-  return { calls, async run(/** @type {any} */ patch) {
-    const res = { code: 200, body: /** @type {any} */ (undefined), status(/** @type {number} */ code) { this.code = code; return this; }, json(/** @type {any} */ body) { this.body = body; return this; } };
-    await handler({ body: { userId: 'synthetic', date: '2099-06-01', duration: 30, ...patch } }, res);
+  /** @param {string} path @param {any} patch @param {any} [auth] */
+  const aufruf = async (path, patch, auth) => {
+    const res = { code: 200, body: /** @type {any} */ (undefined), headers: /** @type {Record<string,string>} */ ({}),
+      setHeader(/** @type {string} */ k, /** @type {string} */ v) { this.headers[k] = v; },
+      status(/** @type {number} */ code) { this.code = code; return this; }, json(/** @type {any} */ body) { this.body = body; return this; } };
+    await handler[path]({ body: { userId: 'synthetic', date: '2099-06-01', duration: 30, ...patch }, auth }, res);
     return res;
-  } };
+  };
+  return { calls,
+    run: (/** @type {any} */ patch) => aufruf('/api/booking/get-slots', patch),
+    praxis: (/** @type {any} */ patch, /** @type {any} */ auth = { tenantId: OWNER }) => aufruf('/api/booking/get-slots-praxis', { userId: EMP, ...patch }, auth),
+  };
 }
+test('S-59: öffentliche Route verschweigt Standort und standort_plan', async () => {
+  const ok = await fixture({ slots: ['09:00'], businessId: BIZ }).run({});
+  assert.deepEqual(JSON.parse(JSON.stringify(ok.body)), { slots: ['09:00'] });
+  const plan = await fixture({ slots: [], reason: 'standort_plan', businessId: BIZ }).run({});
+  assert.deepEqual(JSON.parse(JSON.stringify(plan.body)), { slots: [] });
+  const zu = await fixture({ slots: [], reason: 'working_hours_inactive', businessId: BIZ }).run({});
+  assert.deepEqual(JSON.parse(JSON.stringify(zu.body)), { slots: [], reason: 'working_hours_inactive' });
+});
+test('Praxis-Route: eigener Mandant bekommt Standort und Grund', async () => {
+  const f = fixture({ slots: [], reason: 'standort_plan', businessId: BIZ });
+  const r = await f.praxis({ businessId: BIZ });
+  assert.equal(r.code, 200);
+  assert.deepEqual(JSON.parse(JSON.stringify(r.body)), { slots: [], reason: 'standort_plan', businessId: BIZ });
+  assert.equal(r.headers['Cache-Control'], 'no-store');
+});
+test('Praxis-Route: fremder Mandant 403, Inhaber selbst erlaubt, kaputte IDs 400', async () => {
+  const fremd = fixture();
+  const r = await fremd.praxis({}, { tenantId: '44444444-4444-4444-8444-444444444444' });
+  assert.equal(r.code, 403); assert.equal(fremd.calls.length, 0);
+  const inhaber = fixture({ slots: ['10:00'], businessId: null }, { owner_id: null });
+  assert.equal((await inhaber.praxis({ userId: OWNER })).code, 200);
+  const keinProfil = fixture(undefined, null);
+  assert.equal((await keinProfil.praxis({})).code, 403);
+  for (const patch of [{ userId: 'x' }, { businessId: "x' or 1=1" }, { serviceId: 'abc' }]) {
+    const f = fixture(); const k = await f.praxis(patch);
+    assert.equal(k.code, 400); assert.equal(f.calls.length, 0);
+  }
+});
 for (const patch of [{step:-1},{step:0},{step:'abc'},{step:0.1},{step:'5junk'},{duration:0},{duration:-30},{duration:'abc'},{buffer:-1},{buffer:'junk'}]) {
   test(`public slots rejects ${JSON.stringify(patch)} before engine call`, async () => {
     const f = fixture(); const r = await f.run(patch);
