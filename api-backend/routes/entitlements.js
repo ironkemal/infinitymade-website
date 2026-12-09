@@ -9,6 +9,7 @@ import { requireAuth } from '../ai/auth.js';
 import { istKutu } from '../lib/dagitim.js';
 import { entitlementsFuer } from '../lib/entitlements.js';
 import { ladeUeberschreibung } from '../lib/praxis-ueberschreibung.js';
+import { zaehleNutzung } from '../lib/praxis-nutzung.js';
 
 /**
  * @param {object} o
@@ -40,20 +41,19 @@ export function createEntitlementsRouter({ supabase, auth = requireAuth, kutu = 
 
       const ent = entitlementsFuer({ istKutu: kutu(), plan: owner.plan, planStatus: owner.plan_status, lizenz: lizenz(), ueberschreibung: kutu() ? null : await ladeUeberschreibung(supabase, tenantId) });
 
-      const aktiv = () => supabase.from('profiles').select('id', { count: 'exact', head: true }).not('is_active', 'is', false);
-      const standorte = () => supabase.from('businesses').select('id', { count: 'exact', head: true }).eq('owner_id', tenantId);
-      const [mit, beh, aktiveStandorte] = await Promise.all([
-        aktiv().eq('owner_id', tenantId).eq('role', 'employee'),
-        aktiv().or(`id.eq.${tenantId},owner_id.eq.${tenantId}`).eq('ist_behandler', true),
-        kutu() ? standorte() : standorte().is('archiviert_am', null),
-      ]);
-      const std = aktiveStandorte.error?.code === '42703' ? await standorte() : aktiveStandorte;
-      if (mit.error || beh.error || std.error) return res.status(500).json({ error: 'Nutzung konnte nicht ermittelt werden.' });
+      // Eine Zählregel für Kunde und Betreiber (lib/praxis-nutzung.js, Regel der DB 0147). Box zählt wie ihr
+      // Standort-Trigger alle Standorte, SaaS nur nicht archivierte (0153).
+      let nutzung;
+      try {
+        nutzung = await zaehleNutzung(supabase, tenantId, { archivFilter: !kutu() });
+      } catch {
+        return res.status(500).json({ error: 'Nutzung konnte nicht ermittelt werden.' });
+      }
 
       res.set('Cache-Control', 'no-store');
       return res.json({
         ...ent,
-        nutzung: { mitarbeiter: mit.count ?? 0, behandler: beh.count ?? 0, standorte: std.count ?? 0 },
+        nutzung,
         lizenz: kutu() ? lizenzZustand() : null,
       });
     } catch (err) {

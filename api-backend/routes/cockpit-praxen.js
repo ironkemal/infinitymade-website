@@ -15,6 +15,7 @@
 import express, { Router } from 'express';
 import { entitlementsFuer } from '../lib/entitlements.js';
 import { ladeUeberschreibung } from '../lib/praxis-ueberschreibung.js';
+import { alleSeiten, werteNutzungAus, zaehleNutzung, planUeberschreitung } from '../lib/praxis-nutzung.js';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const LISTE_MAX = 1000;
@@ -44,7 +45,7 @@ function utcDatum(offsetDays) {
 /**
  * Prüft die Eingabe für "Paket setzen". Reine Funktion.
  * @param {any} body
- * @returns {{ ok: true, plan: string, planStatus: string, trialEndsAt: string|null, grund: string, stripeBestaetigt: boolean } | { ok: false, error: string }}
+ * @returns {{ ok: true, plan: string, planStatus: string, trialEndsAt: string|null, grund: string, stripeBestaetigt: boolean, ueberschreitungBestaetigt: boolean } | { ok: false, error: string }}
  */
 export function pruefePaketEingabe(body) {
   const plan = String(body?.plan || '').toLowerCase();
@@ -59,7 +60,11 @@ export function pruefePaketEingabe(body) {
     if (!DATE_RE.test(d) || d < utcDatum(0) || d > utcDatum(90)) return { ok: false, error: 'INVALID_TRIAL_DATE' };
     trialEndsAt = `${d}T23:59:59Z`;
   }
-  return { ok: true, plan, planStatus, trialEndsAt, grund, stripeBestaetigt: body?.stripe_bestaetigt === true };
+  return {
+    ok: true, plan, planStatus, trialEndsAt, grund,
+    stripeBestaetigt: body?.stripe_bestaetigt === true,
+    ueberschreitungBestaetigt: body?.ueberschreitung_bestaetigt === true,
+  };
 }
 
 /** Feste Spalten der Inhaber-Zeile (Whitelist). Werte nur dort, wo unkritisch. */
@@ -143,37 +148,25 @@ export function baueGrenzen(o, nutzung, ueberschreibung = null) {
 }
 
 /**
+ * Nutzung vieler Praxen (Betreiber-Liste) nach der Regel aus lib/praxis-nutzung.js: Inhaber:in zählt als Behandler:in,
+ * `ist_behandler` nur bei true, seitenweise statt `.limit(20000)` (PostgREST kappt still bei 1000).
  * @param {any} supabase
- * @param {string[]} ownerIds
- * @param {boolean} standortverwaltung
- * @returns {Promise<Map<string, { mitarbeiter: number, behandler: number, standorte: number }>>}
+ * @param {Array<{ id: string, ist_behandler?: boolean|null, is_active?: boolean|null }>} inhaber
+ * @param {boolean} standortverwaltung  0153 vorhanden → archivierte Standorte nicht zählen
  */
-async function ladeNutzung(supabase, ownerIds, standortverwaltung) {
-  const map = new Map();
-  for (const id of ownerIds) map.set(id, { mitarbeiter: 0, behandler: 0, standorte: 0 });
-  if (!ownerIds.length) return map;
-
-  let standorte = supabase.from('businesses').select('owner_id').in('owner_id', ownerIds);
-  if (standortverwaltung) standorte = standorte.is('archiviert_am', null);
+async function ladeNutzung(supabase, inhaber, standortverwaltung) {
+  if (!inhaber.length) return new Map();
+  const ids = inhaber.map((o) => o.id);
   const [mit, bus] = await Promise.all([
-    supabase.from('profiles').select('owner_id, is_active, ist_behandler').eq('role', 'employee').in('owner_id', ownerIds).limit(20000),
-    standorte.limit(20000),
+    alleSeiten((von, bis) => supabase.from('profiles').select('id, owner_id, role, is_active, ist_behandler')
+      .eq('role', 'employee').in('owner_id', ids).order('id', { ascending: true }).range(von, bis)),
+    alleSeiten((von, bis) => {
+      let q = supabase.from('businesses').select('id, owner_id').in('owner_id', ids);
+      if (standortverwaltung) q = q.is('archiviert_am', null);
+      return q.order('id', { ascending: true }).range(von, bis);
+    }),
   ]);
-  if (mit.error) throw mit.error;
-  if (bus.error) throw bus.error;
-  for (const r of mit.data || []) {
-    const n = map.get(r.owner_id);
-    if (!n) continue;
-    if (r.is_active !== false) {
-      n.mitarbeiter += 1;
-      if (r.ist_behandler !== false) n.behandler += 1;
-    }
-  }
-  for (const r of bus.data || []) {
-    const n = map.get(r.owner_id);
-    if (n) n.standorte += 1;
-  }
-  return map;
+  return werteNutzungAus(inhaber, mit, bus);
 }
 
 /**
@@ -324,6 +317,24 @@ async function markiereErgebnis(supabase, id, status) {
 }
 
 /**
+ * Downgrade-Vorschau (Phase A5): Nutzung heute gegen die Grenzen des Zielplans (inkl. Ausnahme der Praxis).
+ * @param {any} supabase
+ * @param {string} ownerId
+ * @param {string} plan
+ * @param {string} planStatus
+ */
+async function planVorschau(supabase, ownerId, plan, planStatus) {
+  const standortverwaltung = await ladeStandortverwaltung(supabase);
+  const [nutzung, ueberschreibung] = await Promise.all([
+    zaehleNutzung(supabase, ownerId, { archivFilter: standortverwaltung }),
+    ladeUeberschreibung(supabase, ownerId),
+  ]);
+  const e = entitlementsFuer({ istKutu: false, plan, planStatus, ueberschreibung });
+  const ziel = { max_mitarbeiter: e.max_mitarbeiter, mehrere_standorte: e.mehrere_standorte };
+  return { plan, plan_status: planStatus, nutzung, ziel, ...planUeberschreitung(ziel, nutzung) };
+}
+
+/**
  * @param {{ supabase: any, requireCockpitRole: (roles: string[]) => any }} deps
  */
 export function createCockpitPraxenRouter({ supabase, requireCockpitRole }) {
@@ -335,7 +346,7 @@ export function createCockpitPraxenRouter({ supabase, requireCockpitRole }) {
       if (!supabase) return res.status(503).json({ error: 'COCKPIT_PRODUCT_DB_NOT_CONFIGURED' });
       const { data, error } = await supabase
         .from('profiles')
-        .select('id, business_name, sector, plan, plan_status, trial_ends_at, created_at, is_active')
+        .select('id, business_name, sector, plan, plan_status, trial_ends_at, created_at, is_active, ist_behandler')
         .eq('role', 'owner')
         .order('created_at', { ascending: false })
         .limit(LISTE_MAX);
@@ -344,7 +355,7 @@ export function createCockpitPraxenRouter({ supabase, requireCockpitRole }) {
       const ids = owners.map((o) => o.id);
       const standortverwaltung = await ladeStandortverwaltung(supabase);
       const [nutzung, ausnahmen] = await Promise.all([
-        ladeNutzung(supabase, ids, standortverwaltung),
+        ladeNutzung(supabase, owners, standortverwaltung),
         ladeAlleUeberschreibungen(supabase, ids),
       ]);
       const praxen = owners.map((o) => {
@@ -409,12 +420,12 @@ export function createCockpitPraxenRouter({ supabase, requireCockpitRole }) {
         ? 'id, business_name, sector, is_default, archiviert_am'
         : 'id, business_name, sector, is_default';
       const [nutzung, bus, ausnahme] = await Promise.all([
-        ladeNutzung(supabase, [ownerId], standortverwaltung),
+        zaehleNutzung(supabase, ownerId, { archivFilter: standortverwaltung }),
         supabase.from('businesses').select(standortSpalten).eq('owner_id', ownerId).limit(100),
         ladeUeberschreibung(supabase, ownerId),
       ]);
       if (bus.error) throw bus.error;
-      const n = nutzung.get(ownerId) || { mitarbeiter: 0, behandler: 0, standorte: 0 };
+      const n = nutzung;
 
       return res.json({
         id: o.id,
@@ -458,6 +469,26 @@ export function createCockpitPraxenRouter({ supabase, requireCockpitRole }) {
     (req, res) => aendereOpsStandort(supabase, req, res));
 
   // ── Schritt 3: Paket/Status setzen (nur founder) ────────────────────────────
+  // Downgrade-Vorschau: nur Zahlen der Praxis, keine Praxisdaten → wie die Liste ohne Zugriffsprotokoll.
+  router.get('/:ownerId/plan-vorschau', auth, async (req, res) => {
+    try {
+      if (!supabase) return res.status(503).json({ error: 'COCKPIT_PRODUCT_DB_NOT_CONFIGURED' });
+      const ownerId = String(req.params.ownerId || '');
+      if (!UUID_RE.test(ownerId)) return res.status(400).json({ error: 'INVALID_OWNER_ID' });
+      const plan = String(req.query?.plan || '').toLowerCase();
+      const planStatus = String(req.query?.plan_status || 'active').toLowerCase();
+      if (!PLAENE.has(plan)) return res.status(400).json({ error: 'INVALID_PLAN' });
+      if (!SETZBARE_STATUS.has(planStatus)) return res.status(400).json({ error: 'INVALID_PLAN_STATUS' });
+      const { data: o, error } = await supabase.from('profiles').select('id').eq('id', ownerId).eq('role', 'owner').maybeSingle();
+      if (error) throw error;
+      if (!o) return res.status(404).json({ error: 'TENANT_NOT_FOUND' });
+      return res.json(await planVorschau(supabase, ownerId, plan, planStatus));
+    } catch (err) {
+      console.error('[cockpit/praxen] plan-vorschau failed:', err?.code || err?.message);
+      return res.status(500).json({ error: 'COCKPIT_PRAXEN_VORSCHAU_FAILED' });
+    }
+  });
+
   router.post('/:ownerId/plan', express.json({ limit: '8kb' }), requireCockpitRole(['founder']), async (req, res) => {
     try {
       if (!supabase) return res.status(503).json({ error: 'COCKPIT_PRODUCT_DB_NOT_CONFIGURED' });
@@ -485,6 +516,17 @@ export function createCockpitPraxenRouter({ supabase, requireCockpitRole }) {
         });
       }
 
+      // Downgrade ohne Datenverlust (A5): über der Grenze wird nichts gesperrt oder gelöscht, nur keine Neuanlage.
+      // Damit das nicht unbemerkt passiert, braucht es eine ausdrückliche Bestätigung.
+      const vorschau = await planVorschau(supabase, ownerId, eingabe.plan, eingabe.planStatus);
+      if (vorschau.ueberschreitung && !eingabe.ueberschreitungBestaetigt) {
+        return res.status(409).json({
+          error: 'PLAN_UEBERSCHREITUNG',
+          punkte: vorschau.punkte,
+          hinweis: 'Die Praxis liegt mit dem neuen Plan über einer Grenze. Bestand bleibt erhalten, nur Neuanlage ist gesperrt. Mit ueberschreitung_bestaetigt=true erneut senden.',
+        });
+      }
+
       const von = { plan: alt.plan, plan_status: alt.plan_status, trial_ends_at: alt.trial_ends_at || null };
       const nach = { plan: eingabe.plan, plan_status: eingabe.planStatus, trial_ends_at: eingabe.trialEndsAt };
 
@@ -496,7 +538,7 @@ export function createCockpitPraxenRouter({ supabase, requireCockpitRole }) {
         resource: 'betreiber_paket',
         resource_id: ownerId,
         action: 'update',
-        metadata: { ops_member_id: req.cockpitUser?.id || null, ops_rolle: req.cockpitUser?.role || null, von, nach, grund: eingabe.grund, stripe_abo: stripeAbo },
+        metadata: { ops_member_id: req.cockpitUser?.id || null, ops_rolle: req.cockpitUser?.role || null, von, nach, grund: eingabe.grund, stripe_abo: stripeAbo, ueberschreitung: vorschau.punkte.map((x) => x.art) },
       });
       if (logErr) {
         console.error('[cockpit/praxen] plan log failed:', logErr.code || logErr.message);

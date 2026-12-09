@@ -7377,6 +7377,7 @@
     "api-backend/attendance-report.test.js",
     "api-backend/billing/api/ausfall-atomar.test.js",
     "api-backend/dsgvo/klassifikation.js",
+    "api-backend/lib/praxis-nutzung.test.js",
     "api-backend/routes/cockpit-praxen.test.js",
     "api-backend/routes/cockpit-sales.test.js",
     "api-backend/routes/cockpit.test.js",
@@ -7399,8 +7400,8 @@
    "leser": [
     {
      "name": "aktiv",
-     "file": "api-backend/routes/entitlements.js",
-     "start": 43,
+     "file": "api-backend/lib/praxis-nutzung.js",
+     "start": 32,
      "module": [
       "abrechnung",
       "anamnese",
@@ -7455,14 +7456,7 @@
     {
      "name": "createCockpitPraxenRouter",
      "file": "api-backend/routes/cockpit-praxen.js",
-     "start": 329,
-     "module": [],
-     "uiPfad": []
-    },
-    {
-     "name": "createEntitlementsRouter",
-     "file": "api-backend/routes/entitlements.js",
-     "start": 21,
+     "start": 340,
      "module": [],
      "uiPfad": []
     },
@@ -7552,7 +7546,7 @@
     {
      "name": "ladeNutzung",
      "file": "api-backend/routes/cockpit-praxen.js",
-     "start": 151,
+     "start": 157,
      "module": [],
      "uiPfad": []
     },
@@ -7703,8 +7697,8 @@
     },
     {
      "name": "standorte",
-     "file": "api-backend/routes/entitlements.js",
-     "start": 44,
+     "file": "api-backend/lib/praxis-nutzung.js",
+     "start": 33,
      "module": [
       "abrechnung",
       "anamnese",
@@ -7748,6 +7742,13 @@
      "uiPfad": [
       "ortak yardımcı — 38 modülden çağrılıyor"
      ]
+    },
+    {
+     "name": "zaehleNutzung",
+     "file": "api-backend/lib/praxis-nutzung.js",
+     "start": 31,
+     "module": [],
+     "uiPfad": []
     }
    ],
    "schreiber": [
@@ -8015,12 +8016,12 @@
     "api-backend/billing/api/verordnung-status.routes.js",
     "api-backend/booking/termin-planung.js",
     "api-backend/dsgvo/loeschen.js",
+    "api-backend/lib/praxis-nutzung.js",
     "api-backend/lib/terminerinnerung-job.js",
     "api-backend/routes/ausfall-melden.js",
     "api-backend/routes/cockpit-praxen.js",
     "api-backend/routes/cockpit-sales.js",
     "api-backend/routes/cockpit.js",
-    "api-backend/routes/entitlements.js",
     "api-backend/routes/mitarbeiter-zugang.js",
     "api-backend/routes/support.js",
     "api-backend/server.js",
@@ -9080,7 +9081,7 @@
     {
      "name": "createCockpitPraxenRouter",
      "file": "api-backend/routes/cockpit-praxen.js",
-     "start": 329,
+     "start": 340,
      "module": [],
      "uiPfad": [],
      "ops": [
@@ -9100,7 +9101,7 @@
     {
      "name": "markiereErgebnis",
      "file": "api-backend/routes/cockpit-praxen.js",
-     "start": 316,
+     "start": 309,
      "module": [],
      "uiPfad": [],
      "ops": [
@@ -9110,7 +9111,7 @@
     {
      "name": "schreibeProtokoll",
      "file": "api-backend/routes/cockpit-praxen.js",
-     "start": 304,
+     "start": 297,
      "module": [],
      "uiPfad": [],
      "ops": [
@@ -20525,7 +20526,7 @@
     {
      "name": "ladeAlleUeberschreibungen",
      "file": "api-backend/routes/cockpit-praxen.js",
-     "start": 184,
+     "start": 177,
      "module": [],
      "uiPfad": []
     },
@@ -20541,7 +20542,7 @@
     {
      "name": "createCockpitPraxenRouter",
      "file": "api-backend/routes/cockpit-praxen.js",
-     "start": 329,
+     "start": 340,
      "module": [],
      "uiPfad": [],
      "ops": [
@@ -24200,6 +24201,7 @@
     "api-backend/booking/slot-parameter.test.js",
     "api-backend/dsgvo/artefakt-schutz.test.js",
     "api-backend/dsgvo/klassifikation.js",
+    "api-backend/lib/praxis-nutzung.test.js",
     "api-backend/lib/therapiebericht.test.js",
     "api-backend/routes/cockpit-praxen.test.js",
     "api-backend/routes/cockpit-sales.test.js",
@@ -24234,8 +24236,8 @@
     },
     {
      "name": "aktiv",
-     "file": "api-backend/routes/entitlements.js",
-     "start": 43,
+     "file": "api-backend/lib/praxis-nutzung.js",
+     "start": 32,
      "module": [
       "abrechnung",
       "anamnese",
@@ -24311,7 +24313,7 @@
     {
      "name": "createEntitlementsRouter",
      "file": "api-backend/routes/entitlements.js",
-     "start": 21,
+     "start": 22,
      "module": [],
      "uiPfad": []
     },
@@ -24626,7 +24628,7 @@
     {
      "name": "ladeNutzung",
      "file": "api-backend/routes/cockpit-praxen.js",
-     "start": 151,
+     "start": 157,
      "module": [],
      "uiPfad": []
     },
@@ -25568,6 +25570,13 @@
      "uiPfad": []
     },
     {
+     "name": "zaehleNutzung",
+     "file": "api-backend/lib/praxis-nutzung.js",
+     "start": 31,
+     "module": [],
+     "uiPfad": []
+    },
+    {
      "name": "zeigeVerordnungDetail",
      "file": "module/verordnung-detail.js",
      "start": 1184,
@@ -25670,7 +25679,7 @@
     {
      "name": "createCockpitPraxenRouter",
      "file": "api-backend/routes/cockpit-praxen.js",
-     "start": 329,
+     "start": 340,
      "module": [],
      "uiPfad": [],
      "ops": [
@@ -26382,6 +26391,7 @@
     "api-backend/fix_db.js",
     "api-backend/lib/gmail-senden.js",
     "api-backend/lib/paket302.js",
+    "api-backend/lib/praxis-nutzung.js",
     "api-backend/lib/status.js",
     "api-backend/lib/terminerinnerung-job.js",
     "api-backend/lib/therapiebericht.js",
@@ -27741,7 +27751,7 @@
     {
      "name": "ladeStandortverwaltung",
      "file": "api-backend/routes/cockpit-praxen.js",
-     "start": 216,
+     "start": 209,
      "module": [],
      "uiPfad": []
     }

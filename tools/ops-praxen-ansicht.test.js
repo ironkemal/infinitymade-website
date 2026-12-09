@@ -32,7 +32,7 @@ test('praxen.js schreibt über Paket-, Ausnahme- und Standortendpunkte als found
 
 test('Cache-Version: app.js lädt die aktualisierte Praxisansicht', () => {
   assert.match(app, /i18n-ext\.js\?v=20261207b/);
-  assert.match(app, /praxen\.js\?v=20261207e/);
+  assert.match(app, /praxen\.js\?v=20261209a/);
 });
 
 test('admin: praxis_detail nur lesend, protokolliert zuerst, ohne Rohwerte sensibler Spalten', () => {
@@ -49,4 +49,20 @@ test('admin: praxis_detail nur lesend, protokolliert zuerst, ohne Rohwerte sensi
     assert.equal(treffer.length, gesetzt.length, `${spalte} wird als Rohwert verwendet`);
   }
   assert.match(lies('admin.html'), /admin\.js\?v=20261207a/);
+});
+
+test('A5: Paketdialog zeigt Downgrade-Vorschau und sendet die Bestätigung nur per Häkchen', () => {
+  assert.match(praxen, /\/plan-vorschau`, \{ query: \{ plan: planSel\.value, plan_status: st\.value \} \}/);
+  assert.match(praxen, /ueberschreitung_bestaetigt: \$\('#prxEUeber'\)\?\.checked === true/);
+  assert.match(praxen, /<label id="prxEUeberWrap" hidden>/);
+  for (const k of ['prx.edit.ueber.keine', 'prx.edit.ueber.mitarbeiter', 'prx.edit.ueber.standorte', 'prx.edit.ueber.ok', 'prx.edit.ueber.fehler']) {
+    assert.equal((praxen.match(new RegExp(`'${k.replace(/\./g, '\\.')}':`, 'g')) || []).length, 2, k);   // de + en
+  }
+});
+
+test('A8: Admin-Detail zählt Behandler:innen wie DB 0147 (Inhaber:in zählt, nur ist_behandler === true)', () => {
+  const data = lies('api/admin/data.js');
+  assert.match(data, /e\.ist_behandler === true/);
+  assert.match(data, /row\.ist_behandler === true && row\.is_active !== false/);
+  assert.doesNotMatch(data, /ist_behandler !== false/);
 });

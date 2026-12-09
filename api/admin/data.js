@@ -226,7 +226,7 @@ async function handler(req, res) {
     // (api-backend/routes/cockpit-praxen.js): Bank/Steuer/KIM nur als gesetzt/nicht gesetzt.
     const ownerId = String(req.query?.owner_id || '');
     if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(ownerId)) return json(res, 400, { error: 'owner_id invalid' });
-    const cols = 'id,business_name,sector,plan,plan_status,trial_ends_at,billing_interval,current_period_end,created_at,is_active,avv_accepted_at,agb_accepted_at,deletion_scheduled_at,stripe_subscription_id,has_dta_pro,ik_number,praxis_logo_url,praxis_stempel_path,iban,steuernummer,ust_id,kim_adresse,telematik_id,booking_slug,tablet_kiosk_pin_set,ausfall_enabled,booking_auto_approve,gps_checkin_pruefen';
+    const cols = 'id,business_name,sector,plan,plan_status,trial_ends_at,billing_interval,current_period_end,created_at,is_active,ist_behandler,avv_accepted_at,agb_accepted_at,deletion_scheduled_at,stripe_subscription_id,has_dta_pro,ik_number,praxis_logo_url,praxis_stempel_path,iban,steuernummer,ust_id,kim_adresse,telematik_id,booking_slug,tablet_kiosk_pin_set,ausfall_enabled,booking_auto_approve,gps_checkin_pruefen';
     const o = await adminFetch(`/profiles?select=${cols}&id=eq.${ownerId}&role=eq.owner&limit=1`);
     const row = Array.isArray(o.data) ? o.data[0] : null;
     if (!row) return json(res, 404, { error: 'not found' });
@@ -244,7 +244,9 @@ async function handler(req, res) {
     if (!logged.ok) return json(res, 503, { error: 'access log failed' });
 
     const emp = await adminFetch(`/profiles?select=is_active,ist_behandler&role=eq.employee&owner_id=eq.${ownerId}`);
-    const bus = await adminFetch(`/businesses?select=business_name,sector,is_default&owner_id=eq.${ownerId}`);
+    // archiviert_am: SaaS hat 0153 (live); archivierte zählen nicht. Zählregel wie api-backend/lib/praxis-nutzung.js (DB 0147), dort nicht
+    // importierbar, weil api-backend/ nicht im Vercel-Build ist.
+    const bus = await adminFetch(`/businesses?select=business_name,sector,is_default,archiviert_am&owner_id=eq.${ownerId}`);
     const aktiv = (/** @type {any[]} */ (emp.data || [])).filter(e => e.is_active !== false);
     const set = (/** @type {unknown} */ v) => typeof v === 'string' ? v.trim().length > 0 : v != null;
     return json(res, 200, {
@@ -253,7 +255,11 @@ async function handler(req, res) {
       billing_interval: row.billing_interval, current_period_end: row.current_period_end,
       created_at: row.created_at, aktiv: row.is_active !== false, loeschung_geplant: row.deletion_scheduled_at,
       stripe_abo: set(row.stripe_subscription_id),
-      nutzung: { mitarbeiter: aktiv.length, behandler: aktiv.filter(e => e.ist_behandler !== false).length, standorte: (bus.data || []).length },
+      nutzung: {
+        mitarbeiter: aktiv.length,
+        behandler: aktiv.filter(e => e.ist_behandler === true).length + (row.ist_behandler === true && row.is_active !== false ? 1 : 0),
+        standorte: (/** @type {any[]} */ (bus.data || [])).filter(b => b.archiviert_am == null).length,
+      },
       standorte: (/** @type {any[]} */ (bus.data || [])).map(b => ({ name: b.business_name, sector: b.sector, haupt: b.is_default === true })),
       einrichtung: {
         'IK-Nummer': set(row.ik_number), 'Briefkopf/Logo': set(row.praxis_logo_url), 'Stempel': set(row.praxis_stempel_path),

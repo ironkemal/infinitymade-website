@@ -23,6 +23,9 @@ const DE = {
   'prx.note': 'Bank, Steuer, KIM und Zugangsdaten werden nie als Wert angezeigt, nur ob sie gesetzt sind.',
   'prx.edit': 'Paket ändern', 'prx.edit.title': 'Paket ändern: {name}', 'prx.edit.plan': 'Paket', 'prx.edit.status': 'Status', 'prx.edit.trial': 'Test bis',
   'prx.edit.grund': 'Grund (Pflicht, wird protokolliert, keine Patientendaten)', 'prx.edit.stripe': 'Diese Praxis hat ein Stripe-Abo. Stripe kann die Änderung beim nächsten Ereignis überschreiben. Ich weiß das.',
+  'prx.edit.ueber.keine': 'Mit diesem Paket liegt die Praxis in allen Grenzen.', 'prx.edit.ueber.mitarbeiter': 'Mitarbeiter:innen: {genutzt} genutzt, Grenze {grenze}.',
+  'prx.edit.ueber.standorte': 'Aktive Standorte: {genutzt}, erlaubt {grenze}.', 'prx.edit.ueber.ok': 'Verstanden: Bestand bleibt, über der Grenze ist keine Neuanlage möglich (wird protokolliert).',
+  'prx.edit.ueber.fehler': 'Vorschau nicht verfügbar.',
   'prx.edit.warn': 'Achtung: "canceled" und "past_due" können den Zugang der Praxis einschränken.', 'prx.edit.save': 'Speichern',
   'prx.edit.ok': 'Gespeichert: {plan} / {status}', 'prx.edit.err': 'Nicht gespeichert ({reason})',
   'prx.ex': 'Ausnahme', 'prx.ex.title': 'Ausnahme: {name}', 'prx.ex.max': 'Mitarbeitergrenze (leer = Plan)', 'prx.ex.unl': 'Mitarbeiter unbegrenzt', 'prx.ex.sites': 'Mehrere Standorte im Tarif erlauben',
@@ -67,6 +70,9 @@ Object.assign(EN, {
   'prx.ex.reset': 'Remove exception (back to plan)', 'prx.ex.active': 'Exception active', 'prx.ex.none': 'none', 'prx.ex.ok': 'Exception saved', 'prx.ex.removed': 'Exception removed',
   'prx.edit': 'Change plan', 'prx.edit.title': 'Change plan: {name}', 'prx.edit.plan': 'Plan', 'prx.edit.status': 'Status', 'prx.edit.trial': 'Trial until',
   'prx.edit.grund': 'Reason (required, logged, no patient data)', 'prx.edit.stripe': 'This practice has a Stripe subscription. Stripe may overwrite the change on its next event. I understand.',
+  'prx.edit.ueber.keine': 'With this plan the practice is within all limits.', 'prx.edit.ueber.mitarbeiter': 'Staff: {genutzt} in use, limit {grenze}.',
+  'prx.edit.ueber.standorte': 'Active locations: {genutzt}, allowed {grenze}.', 'prx.edit.ueber.ok': 'Understood: existing data stays, nothing new can be added above the limit (logged).',
+  'prx.edit.ueber.fehler': 'Preview unavailable.',
   'prx.edit.warn': 'Note: "canceled" and "past_due" can restrict the practice\'s access.', 'prx.edit.save': 'Save',
   'prx.edit.ok': 'Saved: {plan} / {status}', 'prx.edit.err': 'Not saved ({reason})',
   'prx.site.add': 'Add a site', 'prx.site.addTitle': 'Add a site for {name}',
@@ -394,6 +400,8 @@ function openEdit() {
       <label id="prxETrialWrap">${esc(t('prx.edit.trial'))} <input type="date" id="prxETrial" min="${inDays(0)}" max="${inDays(90)}" value="${inDays(14)}"></label>
       <label>${esc(t('prx.edit.grund'))} <textarea id="prxEGrund" rows="3" maxlength="300"></textarea></label>
       ${d.paket.stripe_abo ? `<label><input type="checkbox" id="prxEStripe"> ${esc(t('prx.edit.stripe'))}</label>` : ''}
+      <p class="hint" id="prxEVorschau" aria-live="polite"></p>
+      <label id="prxEUeberWrap" hidden><input type="checkbox" id="prxEUeber"> ${esc(t('prx.edit.ueber.ok'))}</label>
       <p class="hint">${esc(t('prx.edit.warn'))}</p></div>`,
     actions: [
       { label: t('common.cancel'), onClick: () => true },
@@ -403,6 +411,7 @@ function openEdit() {
           plan: $('#prxEPlan').value, plan_status: status, grund: $('#prxEGrund').value.trim(),
           ...(status === 'trial' ? { trial_ends_at: $('#prxETrial').value } : {}),
           ...(d.paket.stripe_abo ? { stripe_bestaetigt: $('#prxEStripe')?.checked === true } : {}),
+          ueberschreitung_bestaetigt: $('#prxEUeber')?.checked === true,
         };
         const res = await cockpitFetch(`/api/cockpit/praxen/${encodeURIComponent(state.openId)}/plan`, { method: 'POST', body });
         if (!res.ok) { toast(t('prx.edit.err', { reason: res.data?.hinweis || res.reason || 'error' }), true); return false; }
@@ -417,6 +426,26 @@ function openEdit() {
       const st = body.querySelector('#prxEStatus');
       const upd = () => { wrap.hidden = st.value !== 'trial'; };
       st.addEventListener('change', upd); upd();
+      // Downgrade-Vorschau (A5): zeigt, was über der Grenze läge; Bestätigung nur dann nötig.
+      const planSel = body.querySelector('#prxEPlan');
+      const vorschauEl = body.querySelector('#prxEVorschau');
+      const ueberWrap = body.querySelector('#prxEUeberWrap');
+      let lauf = 0;
+      const vorschau = async () => {
+        const nr = ++lauf;
+        const r = await cockpitFetch(`/api/cockpit/praxen/${encodeURIComponent(d.id)}/plan-vorschau`, { query: { plan: planSel.value, plan_status: st.value } });
+        if (nr !== lauf) return;
+        if (!r.ok) { vorschauEl.textContent = t('prx.edit.ueber.fehler'); ueberWrap.hidden = true; return; }
+        const punkte = Array.isArray(r.data?.punkte) ? r.data.punkte : [];
+        vorschauEl.textContent = punkte.length
+          ? punkte.map((p) => t(`prx.edit.ueber.${p.art === 'standorte' ? 'standorte' : 'mitarbeiter'}`, { genutzt: p.genutzt, grenze: p.grenze })).join(' ')
+          : t('prx.edit.ueber.keine');
+        ueberWrap.hidden = punkte.length === 0;
+        if (!punkte.length) body.querySelector('#prxEUeber').checked = false;
+      };
+      planSel.addEventListener('change', vorschau);
+      st.addEventListener('change', vorschau);
+      vorschau();
     },
   });
 }

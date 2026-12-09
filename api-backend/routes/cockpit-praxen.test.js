@@ -49,8 +49,15 @@ function makeSupabase({
       let upd = null;
       let ups = null;
       let del = false;
+      let kopf = false;
+      let nurAktiv = false;
+      let oder = null;
+      let bereich = null;
       const b = {
-        select(cols) { selects.push({ table, cols }); return b; },
+        select(cols, opts) { selects.push({ table, cols }); if (opts?.head) kopf = true; return b; },
+        not(c, op, v) { if (c === 'is_active' && op === 'is' && v === false) nurAktiv = true; return b; },
+        or(ausdruck) { oder = /id\.eq\.([^,]+),owner_id\.eq\.([^,]+)/.exec(ausdruck)?.[1] || null; return b; },
+        range(von, bis) { bereich = [von, bis]; return b; },
         insert(row) { ins = row; return b; },
         update(p) { upd = p; return b; },
         upsert(r) { ups = r; return b; },
@@ -79,6 +86,25 @@ function makeSupabase({
         then(res, rej) { return run().then(res, rej); },
       };
       async function run() {
+        const r = await run0();
+        if (bereich && Array.isArray(r?.data)) return { ...r, data: r.data.slice(bereich[0], bereich[1] + 1) };
+        return r;
+      }
+      async function run0() {
+        // Kopfzählung (lib/praxis-nutzung.js zaehleNutzung): Regel der DB 0147 nachgebildet.
+        if (kopf) {
+          const aktiv = (z) => !nurAktiv || z.is_active !== false;
+          if (table === 'profiles' && oder) {
+            const n = owners.filter((o) => o.id === oder && o.ist_behandler === true && aktiv(o)).length
+              + employees.filter((e) => e.owner_id === oder && e.ist_behandler === true && aktiv(e)).length;
+            return { count: n, error: null };
+          }
+          if (table === 'profiles') return { count: employees.filter((e) => e.owner_id === f.owner_id && aktiv(e)).length, error: null };
+          if (table === 'businesses') {
+            return { count: businesses.filter((x) => x.owner_id === f.owner_id && (f.archiviert_am !== null || x.archiviert_am == null)).length, error: null };
+          }
+          return { count: 0, error: null };
+        }
         if (ups) { upserts.push({ table, row: ups }); return { error: null }; }
         if (del) { deletes.push({ table, filter: { ...f } }); return { error: null }; }
         if (table === 'praxis_ueberschreibung') return ausnahmeTabelleFehlt ? { data: null, error: { code: '42P01' } } : { data: ausnahmen, error: null };
@@ -466,4 +492,61 @@ test('Standort-RPC meldet stabile Konflikte und sperrt vor Migration oder bei DB
     assert.equal(sb.rpcAufrufe.length, 1);
     assert.deepEqual(sb.log, []);
   }
+});
+
+test('A8: Behandler-Zählung wie DB 0147 — Inhaber:in zählt, ist_behandler NULL/false nicht, inaktive nicht', async () => {
+  const sb = makeSupabase({
+    owners: [owner({ ist_behandler: true })],
+    employees: [
+      { owner_id: OWNER, is_active: true, ist_behandler: true },
+      { owner_id: OWNER, is_active: true, ist_behandler: null },
+      { owner_id: OWNER, is_active: true, ist_behandler: false },
+      { owner_id: OWNER, is_active: false, ist_behandler: true },
+      { owner_id: ANDERER_OWNER, is_active: true, ist_behandler: true },
+    ],
+  });
+  const detail = await call(sb, `/${OWNER}`, 'founder');
+  assert.equal(detail.status, 200);
+  assert.equal(detail.body.grenzen.behandler_genutzt, 2);   // Inhaber:in + 1 Mitarbeiter:in mit true
+  assert.equal(detail.body.grenzen.mitarbeiter_genutzt, 3); // aktive Mitarbeiter:innen, Inhaber:in nicht
+  const liste = await call(sb, '');
+  assert.equal(liste.body.praxen[0].mitarbeiter, 3);
+});
+
+test('A5: Plan-Vorschau zeigt Überschreitung ohne etwas zu ändern', async () => {
+  const sb = makeSupabase({
+    owners: [owner({ plan: 'klinik', stripe_subscription_id: null })],
+    employees: Array.from({ length: 4 }, () => ({ owner_id: OWNER, is_active: true, ist_behandler: true })),
+    standortverwaltung: true,
+    businesses: [
+      { id: STANDORT, owner_id: OWNER, business_name: 'A', is_default: true, archiviert_am: null },
+      { id: FREIGABE, owner_id: OWNER, business_name: 'B', is_default: false, archiviert_am: null },
+    ],
+  });
+  const r = await call(sb, `/${OWNER}/plan-vorschau?plan=starter`, 'support');
+  assert.equal(r.status, 200);
+  assert.equal(r.body.ueberschreitung, true);
+  assert.deepEqual(r.body.punkte.map((p) => [p.art, p.genutzt, p.grenze]), [['mitarbeiter', 4, 2], ['standorte', 2, 1]]);
+  assert.equal(sb.updates.length, 0);
+  assert.equal((await call(sb, `/${OWNER}/plan-vorschau?plan=enterprise`, 'support')).body.ueberschreitung, false);
+  assert.equal((await call(sb, `/${OWNER}/plan-vorschau?plan=gold`, 'support')).status, 400);
+  assert.equal((await call(sb, `/abc/plan-vorschau?plan=starter`, 'support')).status, 400);
+});
+
+test('A5: Planwechsel über die Grenze braucht Bestätigung (409), danach wird gesetzt; Protokoll nennt die Art', async () => {
+  const sb = makeSupabase({
+    owners: [owner({ plan: 'professional', stripe_subscription_id: null })],
+    employees: Array.from({ length: 3 }, () => ({ owner_id: OWNER, is_active: true, ist_behandler: false })),
+  });
+  const body = { plan: 'starter', plan_status: 'active', grund: 'Downgrade auf Wunsch' };
+  const ohne = await call(sb, `/${OWNER}/plan`, 'founder', { method: 'POST', body });
+  assert.equal(ohne.status, 409);
+  assert.equal(ohne.body.error, 'PLAN_UEBERSCHREITUNG');
+  assert.equal(ohne.body.punkte[0].art, 'mitarbeiter');
+  assert.equal(sb.updates.length, 0);
+  assert.equal(sb.log.length, 0);
+  const mit = await call(sb, `/${OWNER}/plan`, 'founder', { method: 'POST', body: { ...body, ueberschreitung_bestaetigt: true } });
+  assert.equal(mit.status, 200);
+  assert.equal(sb.updates.length, 1);
+  assert.deepEqual(sb.log[0].metadata.ueberschreitung, ['mitarbeiter']);
 });
