@@ -290,7 +290,8 @@ for (const status of [503, 401, 200]) test(`r1 echtes Detail: gespeicherte 36,10
   const date = `2027-02-${status === 503 ? '01' : status === 401 ? '02' : '03'}`;
   const result = await verordnungProbe([{ behandlungsdatum: date, hpnr_codes: ['78010'], betrag_gkv: 36.1 }], status);
   assert.equal(result.calls.length, 1);
-  if (status === 200) { assert.match(result.html, /36,10/); assert.match(result.html, /13,61/); }
+  // 3,61 € (10 %) + Verordnungspauschale: erster Behandlungstag 2027 → 15 € (Ops #415), vorher 10 € → 13,61.
+  if (status === 200) { assert.match(result.html, /36,10/); assert.match(result.html, /18,61/); }
   else {
     assert.match(result.html, status === 503 ? /Authentifizierungsdienst/ : /HTTP 401/);
     assert.doesNotMatch(result.html, /0,00\s*€|36,10|13,61|10,00\s*€/);
