@@ -8,6 +8,7 @@ import {
   leseSchluessel, pruefeUmschlag, modusBerechnen, hinweisFuer, erzeugeLizenzDienst, starteLizenzJob, schreibeDatei, leseDatei, TAG,
 } from './lizenz.js';
 import { publicKeyAlsBase64url } from './signatur.js';
+import { LIZENZ_SCHLUESSEL } from './lizenz-schluessel.js';
 
 const JETZT = 1_800_000_000; // Sekunden
 const BOX = 'a'.repeat(32);
@@ -304,4 +305,12 @@ test('St체ndlicher Lauf fasst lizenz.json nie an und schreibt die DB nie r체ckw�
   await d2.pruefen();
   assert.equal(db.state.upserts.length, n);
   assert.equal(db.state.zeile.lizenz_nr, 9);
+});
+
+test('eingebauter Lizenzschl체ssel: genau ein Ed25519-Schl체ssel, kid passt zum Schl체ssel', () => {
+  const liste = leseSchluessel(LIZENZ_SCHLUESSEL);
+  assert.equal(liste.length, 1);
+  assert.equal(liste[0].key.asymmetricKeyType, 'ed25519');
+  const der = liste[0].key.export({ type: 'spki', format: 'der' });
+  assert.equal(liste[0].kid, 'l' + crypto.createHash('sha256').update(der).digest('base64url').slice(0, 11));
 });

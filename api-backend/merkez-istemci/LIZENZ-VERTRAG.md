@@ -71,7 +71,7 @@ Nie gesperrt, in keiner Lage: Lesen, Export, Datenschutz-Auskunft. Die Sperren `
 3. Melih: Abnahme dieses Vertrags — **erledigt 08.12.2026**.
 
 ## 8. Stand der Box-Seite (06.12.2026) — was Merkez genau liefern muss
-Geschrieben und lokal getestet (Unit, Race-Test, Browserprobe); **inaktiv, solange `LIZENZ_SCHLUESSEL` in `lizenz-schluessel.js` leer ist** → Box ohne Lizenz = keine Grenze, wie bisher.
+Geschrieben und lokal getestet (Unit, Race-Test, Browserprobe); **Schlüssel seit 09.12.2026 eingetragen** (`lizenz-schluessel.js`, kid `lYSLJirOFfyv`) → Prüfer aktiv; Box ohne gesetzte Lizenz = weiterhin keine Grenze.
 - **Schlüssel:** Merkez erzeugt das Ed25519-Paar; Melih trägt den öffentlichen Teil als `kid=base64url(SPKI-DER)` in `lizenz-schluessel.js` ein (ein Commit, Image-Update). Privat nur auf Merkez.
 - **Umschlag:** `lizenz` = base64url der JSON-Bytes, `sig` = base64url Ed25519 genau über diese Bytes, `kid`. Die Box prüft: Signatur, `v=1`, `box_id` = eigene Box, `paket` ∈ solo/praxis/team, `stand` ∈ aktiv/mahnung/beendet, `max_behandler` ≥ 1 (ganzzahlig), `gueltig_bis`/`ausgestellt`/`pruefen_bis`/`lizenz_nr` ganzzahlig, optional `max_standorte` ≥ 1 (fehlt = 1). Fehlt etwas oder passt etwas nicht → Lizenz wird verworfen, die alte bleibt.
 - **`lizenz_nr`:** muss bei jeder Änderung steigen; gleiche Nummer wird angenommen (erneute Ausstellung), kleinere nie (verglichen mit Datei **und** DB-Stand).
