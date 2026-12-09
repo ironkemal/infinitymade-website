@@ -253,9 +253,10 @@ starten Anmeldung und Dashboard unverändert. Wiederholbare Anleitung:
 - **[Box]** `onprem/backup.sh`: Sicherung von Datenbank und Dateiablage mit Rotation; jede Sicherung wird vor dem Schreiben auf das Ziel verschlüsselt (Schlüssel nur bei der Praxis). Vor jedem Update läuft eine Sicherung, ohne Sicherung kein Update. `onprem/restore.sh` prüft vor der Wiederherstellung die Schlüssel-Fingerabdrücke.
 
 ### 3.2 Wiederherstellbarkeit
-- Backup-Wiederherstellungs-Drill mindestens 1× pro Jahr dokumentiert — **Stand 12/2026:** [Box] Ende-zu-Ende-Wiederherstellung auf einer echten Box am 12.09.2026 geprüft (onprem O-26); ein Drill-Protokoll mit Datum, Dauer und Ergebnis wird ab dem Pilot je Lauf abgelegt; [SaaS] noch kein Drill dokumentiert.
+- Backup-Wiederherstellungs-Drill mindestens 1× pro Jahr dokumentiert — **Stand 12/2026:** [Box] Ende-zu-Ende-Wiederherstellung auf einer echten Box am 12.09.2026 geprüft (onprem O-26); ein Drill-Protokoll mit Datum, Dauer und Ergebnis wird ab dem Pilot je Lauf abgelegt; [SaaS] Drill am 09.12.2026 nicht möglich — keine Supabase-Sicherung vorhanden (Free-Tarif, siehe 3.1 und `BACKUP_DRILL_LOG.md`).
 - Recovery Time Objective (RTO): ≤ 24 h
-- Recovery Point Objective (RPO): ≤ 24 h (Daily Backup); ≤ 5 Min (PITR Pro-Plan)
+- Recovery Point Objective (RPO): [Box] ≤ 24 h (nächtliche Sicherung). [SaaS] **derzeit nicht erreichbar** (keine
+  Sicherung, siehe 3.1); Ziel nach Pro-Tarif ≤ 24 h (tägliches Backup), ≤ 5 Min mit PITR (Zusatzoption).
 
 ### 3.3 Verschlüsselung
 - Transport: TLS für alle Verbindungen (Browser, API, Datenbank)

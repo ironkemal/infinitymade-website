@@ -954,3 +954,12 @@ Melih hat am 08.12.2026 abends für alle offenen Punkte des Audits GO gegeben, o
   Leistung mit GKV-Positionsnummer) legt das Backend keinen Meet-Link mehr an (`api-backend/booking/meet-regel.js`).
   GKV-Videotherapie nur über zertifizierte Dienste nach den § 125-Verträgen. Privat/Selbstzahler/BG wie bisher, dort braucht
   die Praxis einen Workspace-AVV.
+- **Support ohne Patientendaten** (B-06, Ops #386, guvenlik S-87, onprem O-275): Senden wird technisch abgewiesen bei KVNR,
+  markiertem Geburtsdatum sowie Vor-/Nachname bzw. Anrede+Nachname aus der eigenen Kartei
+  (`api-backend/lib/support-phi-sperre.js`). Schutz gegen Versehen, kein vollständiger Filter; der Rest bleibt
+  vertraglich ausgeschlossen. Ob das für die Rolle „kein Auftragsverarbeiter“ der Box (K10) reicht, klärt der Anwalt
+  (Fragenkatalog C7). Vorläufig, Kemal/Melih kann ändern.
+- **Keine Sicherung der Cloud-Datenbank** (B-12, 09.12.2026): Produkt-Organisation im Free-Tarif, keine
+  Supabase-Sicherung. Öffentlicher AVV-Text (`dpa.html`) nennt das jetzt offen (legal-de: nicht streichen, nicht
+  versprechen); TOM 3.1/3.2 entsprechend. Arbeitet eine Beta-Praxis mit echten Patientendaten (Ops #379), ist der
+  Pro-Tarif vorzuziehen (Melih, Kosten).
