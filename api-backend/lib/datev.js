@@ -38,6 +38,7 @@ export const KONTENRAHMEN = Object.freeze({
  *   kontenrahmen: 'SKR03' | 'SKR04',
  *   geldkonten: { kasse: string, bank: string },
  *   erloeskonten: Record<string, string>,
+ *   kostenstellen: Record<string, string>,
  * }} DatevEinstellungen
  *
  * @typedef {{
@@ -57,6 +58,7 @@ export const KONTENRAHMEN = Object.freeze({
  *   betrag_eur: number | string,
  *   datum: string,
  *   einzel_rechnungsnummer?: string | null,
+ *   business_id?: string | null,
  * }} DatevGkvInput
  *
  * @typedef {{
@@ -67,11 +69,26 @@ export const KONTENRAHMEN = Object.freeze({
  *   datum: string,
  *   belegfeld1: string,
  *   text: string,
+ *   kost1: string,
  * }} DatevBuchung
  */
 
 /** @param {unknown} w @param {number} max */
 const ziffern = (w, max) => { const s = String(w ?? '').replace(/\D/g, ''); return s.length && s.length <= max ? s : ''; };
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/**
+ * Kostenstelle KOST1 (Buchungsstapel Feld #37): DATEV-Ausdruck ^(["][\w ]{0,36}["])$
+ * (W-13, Formatbeschreibung „Buchungsstapel", abgerufen 22.10.2026). \w hier bewusst
+ * nur ASCII — die Datei ist ISO-8859-1 und der Steuerberater legt die Länge im
+ * KOST-Programm fest. Ungültig → leer (nie raten).
+ * @param {unknown} w
+ */
+export function kostenstelle(w) {
+  const s = String(w ?? '').trim();
+  return /^[A-Za-z0-9_ ]{1,36}$/.test(s) ? s : '';
+}
 
 /**
  * profiles.datev_einstellungen → vollständiges Objekt mit Vorschlagswerten.
@@ -97,6 +114,10 @@ export function normalisiereEinstellungen(raw) {
     kontenrahmen,
     geldkonten: { kasse: konto(g.kasse, basis.geldkonten.kasse), bank: konto(g.bank, basis.geldkonten.bank) },
     erloeskonten: Object.fromEntries(Object.entries(basis.erloeskonten).map(([k, v]) => [k, konto(e[k], v)])),
+    // Standort (businesses.id) → Kostenstelle (Ops #410, P1-Zusage). Ohne Eintrag bleibt KOST1 leer.
+    kostenstellen: Object.fromEntries(Object.entries(
+      r.kostenstellen && typeof r.kostenstellen === 'object' ? /** @type {Record<string, unknown>} */ (r.kostenstellen) : {},
+    ).filter(([k]) => UUID.test(k)).map(([k, v]) => [k.toLowerCase(), kostenstelle(v)]).filter(([, v]) => v)),
   };
 }
 
@@ -142,35 +163,45 @@ const datumBerlin = (iso) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europ
  * @param {DatevBelegInput[]} [q.belege]        belegliste-Zeilen (id, beleg_nr, type, zahlart, amount_eur, created_at, invoice_id, storno_von)
  * @param {Map<string, string>} [q.invoiceTypen]  invoice_id → invoice_type
  * @param {Map<string, string>} [q.invoiceNr]     invoice_id → invoice_number
- * @param {Map<string, { type?: string, invoice_id?: string | null }>} [q.originale]     belegliste.id → {type, invoice_id} (für Storno-Zeilen)
- * @param {DatevGkvInput[]} [q.gkv]           abrechnung_zahlung-Zeilen (art, betrag_eur, datum, einzel_rechnungsnummer)
+ * @param {Map<string, { type?: string, invoice_id?: string | null, prescription_id?: string | null }>} [q.originale]     belegliste.id → {type, invoice_id, prescription_id} (für Storno-Zeilen)
+ * @param {DatevGkvInput[]} [q.gkv]           abrechnung_zahlung-Zeilen (art, betrag_eur, datum, einzel_rechnungsnummer, business_id)
+ * @param {Map<string, string | null>} [q.invoiceStandort]  invoice_id → invoices.business_id
+ * @param {Map<string, string | null>} [q.rezeptStandort]   prescription_id → prescriptions.business_id
  * @param {DatevEinstellungen} e              normalisierte Einstellungen
  * @returns {DatevBuchung[]}
  */
-export function buchungenAus({ belege = [], invoiceTypen = new Map(), invoiceNr = new Map(), originale = new Map(), gkv = [] }, e) {
+export function buchungenAus({ belege = [], invoiceTypen = new Map(), invoiceNr = new Map(), originale = new Map(), gkv = [], invoiceStandort = new Map(), rezeptStandort = new Map() }, e) {
   /** @type {DatevBuchung[]} */
   const out = [];
-  /** @param {number | string} betrag @param {string} konto @param {string} gegenkonto @param {string} datum @param {string} belegfeld1 @param {string} text */
-  const push = (betrag, konto, gegenkonto, datum, belegfeld1, text) => {
+  const kst = e.kostenstellen || {};
+  // Standort nur aus belegten Verweisen (Rechnung, sonst Verordnung). Ohne Verweis
+  // (z. B. Verkauf) oder ohne Zuordnung bleibt KOST1 leer — nie raten.
+  /** @param {string | null | undefined} biz */
+  const kostVon = (biz) => (biz && kst[String(biz).toLowerCase()]) || '';
+  /** @param {number | string} betrag @param {string} konto @param {string} gegenkonto @param {string} datum @param {string} belegfeld1 @param {string} text @param {string} [kost1] */
+  const push = (betrag, konto, gegenkonto, datum, belegfeld1, text, kost1 = '') => {
     const cent = Math.round(Number(betrag) * 100);
     if (!cent) return;
-    out.push({ betrag: Math.abs(cent) / 100, sh: cent > 0 ? 'S' : 'H', konto, gegenkonto, datum, belegfeld1, text });
+    out.push({ betrag: Math.abs(cent) / 100, sh: cent > 0 ? 'S' : 'H', konto, gegenkonto, datum, belegfeld1, text, kost1 });
   };
 
   for (const b of belege) {
     const geld = b.zahlart === 'bar' || !b.zahlart ? e.geldkonten.kasse : e.geldkonten.bank;
     let type = b.type;
     let invoiceId = b.invoice_id;
+    let rezeptId = b.prescription_id || null;
     if (type === 'storno') {
       const o = b.storno_von ? originale.get(b.storno_von) : null;
       // Rezept-Saldo-Storno ohne Verweis (storno_von NULL) betrifft die Zuzahlung.
       type = o?.type || (b.prescription_id ? 'zuzahlung' : 'rechnung');
       invoiceId = invoiceId || o?.invoice_id || null;
+      rezeptId = rezeptId || o?.prescription_id || null;
     }
+    const kost1 = kostVon((invoiceId && invoiceStandort.get(invoiceId)) || (rezeptId && rezeptStandort.get(rezeptId)) || null);
     const schluessel = erloesSchluessel(type, invoiceId ? invoiceTypen.get(invoiceId) : null);
     const nr = invoiceId && invoiceNr.get(invoiceId);
     const text = `${BELEG_ART[b.type] || b.type}${b.type === 'storno' ? ' ' + (BELEG_ART[type] || type) : ''} Beleg ${b.beleg_nr}${nr ? ' ' + nr : ''}`;
-    push(b.amount_eur, geld, e.erloeskonten[schluessel], datumBerlin(b.created_at), String(b.beleg_nr), text);
+    push(b.amount_eur, geld, e.erloeskonten[schluessel], datumBerlin(b.created_at), String(b.beleg_nr), text, kost1);
   }
 
   /** @type {Record<string, string>} */
@@ -179,7 +210,7 @@ export function buchungenAus({ belege = [], invoiceTypen = new Map(), invoiceNr 
     if (z.art === 'abschreibung') continue;
     const label = gkvLabels[z.art] || 'GKV';
     push(z.betrag_eur, e.geldkonten.bank, e.erloeskonten.gkv, String(z.datum).slice(0, 10),
-      String(z.einzel_rechnungsnummer || ''), `${label}${z.einzel_rechnungsnummer ? ' RE ' + z.einzel_rechnungsnummer : ''}`);
+      String(z.einzel_rechnungsnummer || ''), `${label}${z.einzel_rechnungsnummer ? ' RE ' + z.einzel_rechnungsnummer : ''}`, kostVon(z.business_id));
   }
 
   return out.sort((a, b) => a.datum.localeCompare(b.datum) || a.belegfeld1.localeCompare(b.belegfeld1));
@@ -357,6 +388,9 @@ export function alsLatin1(text) {
 /** @param {number} n */
 const zahl = (n) => n.toFixed(2).replace('.', ',');
 
+/** Spaltenindex KOST1 (Feld #37 → Index 36), aus den Musterüberschriften statt abgezählt. */
+const KOST1_INDEX = EXTF_SPALTEN.indexOf('KOST1 - Kostenstelle');
+
 /**
  * Buchungen → EXTF-Datei (Buffer, ISO-8859-1, CRLF). Wirft {status:400} bei einem
  * Zeitraum über die WJ-Grenze (Belegdatum ist TTMM, das Jahr kommt aus dem
@@ -402,6 +436,7 @@ export function erzeugeExtfCsv(buchungen, { einstellungen: e, von, bis, erzeugtA
     f[9] = b.datum.slice(8, 10) + b.datum.slice(5, 7);  // #10 Belegdatum TTMM
     f[10] = q(belegfeld(b.belegfeld1));            // #11 Belegfeld 1
     f[13] = q(String(b.text || '').slice(0, 60));  // #14 Buchungstext
+    if (b.kost1) f[KOST1_INDEX] = q(kostenstelle(b.kost1));  // #37 KOST1 Kostenstelle (Standort)
     zeilen.push(f.join(';'));
   }
   return alsLatin1(zeilen.join('\r\n') + '\r\n');

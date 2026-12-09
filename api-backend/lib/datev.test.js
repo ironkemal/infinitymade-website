@@ -5,7 +5,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
   normalisiereEinstellungen, fehlendeAngaben, buchungenAus, erzeugeExtfCsv,
-  wirtschaftsjahr, belegfeld, EXTF_SPALTEN,
+  wirtschaftsjahr, belegfeld, kostenstelle, EXTF_SPALTEN,
 } from './datev.js';
 
 const E = normalisiereEinstellungen({ beraternummer: '1234567', mandantennummer: '10001' });
@@ -48,6 +48,64 @@ test('Buchungen: Belegliste + GKV, Storno als Haben auf dem Konto des Originals,
   assert.equal(storno.konto, '1200');
   assert.ok(!/Muster|Erika/.test(JSON.stringify(b)));
   assert.equal(b.filter(x => x.text.startsWith('GKV')).map(x => x.sh).join(), 'S,H');
+});
+
+// Ops #410 (P1-Zusage): Standort als Kostenstelle KOST1, zwei Standorte + ohne Zuordnung.
+const S1 = '11111111-1111-4111-8111-111111111111';
+const S2 = '22222222-2222-4222-8222-222222222222';
+const S3 = '33333333-3333-4333-8333-333333333333';
+
+test('Kostenstellen: nur UUID-Schlüssel, nur DATEV-Zeichen, max. 36, ungültig fällt weg', () => {
+  const e = normalisiereEinstellungen({ kostenstellen: { [S1]: ' 100 ', [S2.toUpperCase()]: 'Nord_2', [S3]: 'ä-1', kaputt: '1', ['44444444-4444-4444-8444-444444444444']: 'x'.repeat(37) } });
+  assert.deepEqual(e.kostenstellen, { [S1]: '100', [S2]: 'Nord_2' });
+  assert.deepEqual(normalisiereEinstellungen({}).kostenstellen, {});
+  assert.deepEqual(normalisiereEinstellungen({ kostenstellen: 'x' }).kostenstellen, {});
+  assert.equal(kostenstelle('Standort 1'), 'Standort 1');
+  assert.equal(kostenstelle('a;b'), '');
+});
+
+test('Kostenstellen: Rechnung, Verordnung, Storno, GKV je Standort; ohne Verweis oder Zuordnung leer', () => {
+  const e = normalisiereEinstellungen({ beraternummer: '1234567', mandantennummer: '1', kostenstellen: { [S1]: '100', [S2]: '200' } });
+  const b = buchungenAus({
+    belege: [
+      { id: 'a', beleg_nr: 1, type: 'zuzahlung', zahlart: 'bar', amount_eur: 10, created_at: '2026-04-01T10:00:00Z', prescription_id: 'p1' },
+      { id: 'b', beleg_nr: 2, type: 'rechnung', zahlart: 'bar', amount_eur: 80, created_at: '2026-04-02T10:00:00Z', invoice_id: 'i2' },
+      { id: 'c', beleg_nr: 3, type: 'storno', zahlart: 'bar', amount_eur: -10, created_at: '2026-04-03T10:00:00Z', storno_von: 'a' },
+      { id: 'd', beleg_nr: 4, type: 'barverkauf', zahlart: 'bar', amount_eur: 5, created_at: '2026-04-04T10:00:00Z' },
+      { id: 'e', beleg_nr: 5, type: 'zuzahlung', zahlart: 'bar', amount_eur: 10, created_at: '2026-04-05T10:00:00Z', prescription_id: 'p3' },
+      { id: 'f', beleg_nr: 6, type: 'zuzahlung', zahlart: 'bar', amount_eur: 10, created_at: '2026-04-06T10:00:00Z', prescription_id: 'p0' },
+    ],
+    originale: new Map([['a', { type: 'zuzahlung', invoice_id: null, prescription_id: 'p1' }]]),
+    invoiceStandort: new Map([['i2', S2]]),
+    rezeptStandort: new Map([['p1', S1], ['p3', S3], ['p0', null]]),
+    gkv: [
+      { art: 'zahlung', betrag_eur: 500, datum: '2026-04-10', einzel_rechnungsnummer: 'A.1', business_id: S2 },
+      { art: 'zahlung', betrag_eur: 300, datum: '2026-04-11', einzel_rechnungsnummer: 'A.2', business_id: null },
+    ],
+  }, e);
+  /** @param {string} nr */
+  const k = (nr) => b.find(x => x.belegfeld1 === nr)?.kost1;
+  assert.equal(k('1'), '100', 'Zuzahlung → Standort der Verordnung');
+  assert.equal(k('2'), '200', 'Rechnung → Standort der Rechnung');
+  assert.equal(k('3'), '100', 'Storno → Standort des Originals');
+  assert.equal(k('4'), '', 'Verkauf ohne Verweis → leer');
+  assert.equal(k('5'), '', 'Standort ohne Kostenstelle → leer');
+  assert.equal(k('6'), '', 'Verordnung ohne Standort → leer');
+  assert.equal(k('A.1'), '200');
+  assert.equal(k('A.2'), '');
+  const ohne = buchungenAus({ belege: [{ beleg_nr: 1, type: 'zuzahlung', amount_eur: 1, created_at: '2026-04-01T10:00:00Z', prescription_id: 'p1' }], rezeptStandort: new Map([['p1', S1]]) }, E);
+  assert.equal(ohne[0].kost1, '', 'ohne eingetragene Kostenstellen nie gefüllt');
+});
+
+test('EXTF: KOST1 steht in Feld #37, leer bleibt leer', () => {
+  assert.equal(EXTF_SPALTEN.indexOf('KOST1 - Kostenstelle'), 36);
+  const zeile = (/** @type {string} */ kost1) => erzeugeExtfCsv(
+    [{ betrag: 1, sh: 'S', konto: '1000', gegenkonto: '8100', datum: '2026-04-09', belegfeld1: '1', text: 'x', kost1 }],
+    { einstellungen: E, von: '2026-04-01', bis: '2026-04-30' }).toString('latin1').split('\r\n')[2].split(';');
+  const mit = zeile('Nord 1');
+  assert.equal(mit.length, 125);
+  assert.equal(mit[36], '"Nord 1"');
+  assert.equal(zeile('')[36], '');
 });
 
 test('Wirtschaftsjahr und Belegfeld', () => {

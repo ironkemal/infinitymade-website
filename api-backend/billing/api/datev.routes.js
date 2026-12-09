@@ -42,7 +42,7 @@ export function createDatevRouter({ supabase }) {
           .eq('owner_id', tenantId).gte('created_at', von.von).lt('created_at', bis.bisExklusiv)
           .order('beleg_nr', { ascending: true }),
         supabase.from('abrechnung_zahlung')
-          .select('art, betrag_eur, datum, einzel_rechnungsnummer')
+          .select('art, betrag_eur, datum, einzel_rechnungsnummer, business_id')
           .eq('owner_id', tenantId).gte('datum', from).lte('datum', to),
       ]);
       if (belegR.error) throw belegR.error;
@@ -54,7 +54,7 @@ export function createDatevRouter({ supabase }) {
       const originalIds = [...new Set(belege.filter(b => b.storno_von).map(b => b.storno_von))];
       const originale = new Map();
       if (originalIds.length) {
-        const { data, error } = await supabase.from('belegliste').select('id, type, invoice_id')
+        const { data, error } = await supabase.from('belegliste').select('id, type, invoice_id, prescription_id')
           .eq('owner_id', tenantId).in('id', originalIds);
         if (error) throw error;
         for (const o of data || []) originale.set(o.id, o);
@@ -62,14 +62,27 @@ export function createDatevRouter({ supabase }) {
       const invoiceIds = [...new Set([...belege.map(b => b.invoice_id), ...[...originale.values()].map(o => o.invoice_id)].filter(Boolean))];
       const invoiceTypen = new Map();
       const invoiceNr = new Map();
+      const invoiceStandort = new Map();
       if (invoiceIds.length) {
-        const { data, error } = await supabase.from('invoices').select('id, invoice_type, invoice_number')
+        const { data, error } = await supabase.from('invoices').select('id, invoice_type, invoice_number, business_id')
           .eq('owner_id', tenantId).in('id', invoiceIds);
         if (error) throw error;
-        for (const i of data || []) { invoiceTypen.set(i.id, i.invoice_type); invoiceNr.set(i.id, i.invoice_number); }
+        for (const i of data || []) { invoiceTypen.set(i.id, i.invoice_type); invoiceNr.set(i.id, i.invoice_number); invoiceStandort.set(i.id, i.business_id); }
       }
 
-      const buchungen = buchungenAus({ belege, invoiceTypen, invoiceNr, originale, gkv: gkvR.data || [] }, e);
+      // Standort als Kostenstelle (Ops #410): nur nötig, wenn die Praxis Kostenstellen eingetragen hat.
+      const rezeptStandort = new Map();
+      const rezeptIds = Object.keys(e.kostenstellen).length
+        ? [...new Set([...belege.map(b => b.prescription_id), ...[...originale.values()].map(o => o.prescription_id)].filter(Boolean))]
+        : [];
+      if (rezeptIds.length) {
+        const { data, error } = await supabase.from('prescriptions').select('id, business_id')
+          .eq('owner_id', tenantId).in('id', rezeptIds);
+        if (error) throw error;
+        for (const r of data || []) rezeptStandort.set(r.id, r.business_id);
+      }
+
+      const buchungen = buchungenAus({ belege, invoiceTypen, invoiceNr, originale, gkv: gkvR.data || [], invoiceStandort, rezeptStandort }, e);
       const csv = erzeugeExtfCsv(buchungen, { einstellungen: e, von: from, bis: to, erzeugtAm: new Date() });
       const name = `EXTF_Buchungsstapel_${from}_${to}.csv`;
       res.setHeader('Content-Type', 'text/csv; charset=windows-1252');

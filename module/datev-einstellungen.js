@@ -8,6 +8,10 @@
  *
  * Kontenvorschläge sind KEINE Steuerberatung (§ 5 StBerG): der Text sagt das, und
  * die Felder zeigen den Vorschlag nur als Platzhalter.
+ *
+ * Kostenstelle je Standort (Ops #410, P1-Zusage 30.10.2026): `kostenstellen` =
+ * { businesses.id: KOST1 }. Das Backend setzt KOST1 aus dem Standort der Rechnung
+ * bzw. Verordnung; ohne Eintrag bleibt das Feld leer.
  */
 import { API_BASE } from '../supabase-config.js';
 
@@ -32,11 +36,15 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => (/** @type {Record<s
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
 })[c] ?? c));
 
+/** DATEV KOST1 (Buchungsstapel #37): Buchstaben, Ziffern, _ und Leerzeichen, max. 36. */
+export const KOST1_MUSTER = /^[A-Za-z0-9_ ]{0,36}$/;
+
 /**
  * Formularwerte → gespeichertes Objekt (leere Felder fallen weg = Vorschlag gilt).
  * @param {(name: string) => any} get
+ * @param {string[]} [standortIds]  businesses.id der Praxis (Feldname 'k_' + id)
  */
-export function ausFormular(get) {
+export function ausFormular(get, standortIds = []) {
   /** @param {any} w */
   const nur = (w) => String(w ?? '').replace(/\D/g, '');
   /** @type {{ beraternummer: string, mandantennummer: string, wj_beginn?: string, sachkontenlaenge: number, kontenrahmen: string, geldkonten: Record<string, string>, erloeskonten: Record<string, string> }} */
@@ -51,7 +59,34 @@ export function ausFormular(get) {
   };
   for (const g of [obj.geldkonten, obj.erloeskonten]) for (const k of Object.keys(g)) if (!g[k]) delete g[k];
   if (!obj.wj_beginn) delete obj.wj_beginn;
+  /** @type {Record<string, string>} */
+  const kst = {};
+  for (const id of standortIds) { const w = String(get('k_' + id) ?? '').trim(); if (w) kst[id] = w; }
+  if (Object.keys(kst).length) /** @type {any} */ (obj).kostenstellen = kst;
   return obj;
+}
+
+/**
+ * Kostenstellen-Block: ein Feld je Standort. Ohne Standorte (Einzelpraxis) leer.
+ * @param {{ id: string, business_name?: string | null, archiviert_am?: string | null }[]} standorte
+ * @param {Record<string, string>} [werte]
+ */
+export function kostenstellenHtml(standorte, werte = {}) {
+  if (!standorte.length) return '';
+  return `
+    <div class="form-label" style="font-size:12px;margin-bottom:6px;">Kostenstelle je Standort (KOST1)</div>
+    <p class="form-hint" style="margin-bottom:8px;">
+      Optional. Steht dann bei jeder Buchung, deren Rechnung oder Verordnung zu diesem Standort gehört
+      (Buchungen ohne Standort bleiben ohne Kostenstelle). Nummer und Länge legt Ihr Steuerberater fest;
+      erlaubt sind Buchstaben, Ziffern, Unterstrich und Leerzeichen, höchstens 36 Zeichen.
+    </p>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-bottom:12px;">
+      ${standorte.map(b => `
+      <label style="font-size:12px;color:var(--text-muted);display:block;">${esc(b.business_name || 'Standort')}${b.archiviert_am ? ' (archiviert)' : ''}
+        <input class="form-input" data-datev="k_${esc(b.id)}" value="${esc(werte[b.id] ?? '')}" placeholder="z. B. 100" maxlength="36"
+               style="display:block;width:100%;margin-top:2px;">
+      </label>`).join('')}
+    </div>`;
 }
 
 /** @param {{ profile?: { role?: string } | null, ownerId: () => string, supabase: any, showToast: (msg: string, type?: string) => void }} deps */
@@ -63,7 +98,12 @@ export async function renderDatevSettings(deps) {
   if (!zeigen) return;
 
   const ownerId = deps.ownerId();
-  const { data } = await deps.supabase.from('profiles').select('datev_einstellungen').eq('id', ownerId).maybeSingle();
+  const [{ data }, standortR] = await Promise.all([
+    deps.supabase.from('profiles').select('datev_einstellungen').eq('id', ownerId).maybeSingle(),
+    deps.supabase.from('businesses').select('id, business_name, archiviert_am').eq('owner_id', ownerId).order('business_name'),
+  ]);
+  /** @type {{ id: string, business_name?: string | null, archiviert_am?: string | null }[]} */
+  const standorte = standortR?.data || [];
   const d = data?.datev_einstellungen || {};
   const skr = d.kontenrahmen === 'SKR04' ? 'SKR04' : 'SKR03';
   const v = VORSCHLAG[skr];
@@ -101,12 +141,17 @@ export async function renderDatevSettings(deps) {
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-bottom:12px;">
       ${ERLOES.map(([k, l]) => feld('e_' + k, l, d.erloeskonten?.[k], v.erloes, 'inputmode="numeric"')).join('')}
     </div>
+    ${kostenstellenHtml(standorte, d.kostenstellen || {})}
     <button class="btn-primary" type="button" data-datev-speichern>Speichern</button>`;
 
   section.querySelector('[data-datev-speichern]')?.addEventListener('click', async () => {
     /** @param {string} n */
     const get = (n) => (/** @type {HTMLInputElement | HTMLSelectElement | null} */ (section.querySelector(`[data-datev="${n}"]`)))?.value;
-    const wert = ausFormular(get);
+    const wert = ausFormular(get, standorte.map(b => b.id));
+    if (Object.values(/** @type {any} */ (wert).kostenstellen || {}).some(k => !KOST1_MUSTER.test(String(k)))) {
+      deps.showToast('Kostenstelle bitte nur mit Buchstaben, Ziffern, _ oder Leerzeichen (höchstens 36 Zeichen).', 'error');
+      return;
+    }
     if (wert.wj_beginn && !/^(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(wert.wj_beginn)) {
       deps.showToast('Beginn des Wirtschaftsjahres bitte als MM-TT, z. B. 01-01.', 'error');
       return;
