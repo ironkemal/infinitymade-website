@@ -39,6 +39,7 @@ import {
   standardVerordnungId,
 } from './physio-befund-logik.js?v=20261101b';
 import { alsBerlinDatum } from './berlin-datum.js';
+import { zeichneKoerperkarte } from './koerperkarte.js?v=20261209g1';
 import { behandeltVonErmitteln, behandeltVonFeldHtml, behandeltVonLesen, behandeltVonFehlerText, BEHANDELT_VON_PFLICHT_TEXT } from './behandelt-von.js?v=20261206bv1';
 
 /**
@@ -749,6 +750,7 @@ function renderFormular(host, deps, { ownerId, leadId, state, verordnungen, sele
           <h4 style="margin:0 0 4px 0;font-size:15px;font-weight:600;color:var(--text-main);">2. Regionen & Befund (Mehrfachauswahl)</h4>
           <span style="font-size:12px;color:var(--text-muted);">Wählen Sie mindestens eine betroffene Region für Schmerz, ROM und Kraft.</span>
         </div>
+        <div id="pdKoerperkarteHost" style="margin-bottom:12px;"></div>
         <div id="pdRegionenChipsHost" style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px;"></div>
         <div id="pdRegionenKartenHost" style="display:flex;flex-direction:column;gap:12px;"></div>
       </div>
@@ -1067,9 +1069,25 @@ function zeigeWiederholenDialog(host, deps, { ownerId, leadId, befundId, messZei
 /**
  * Zeichnet die Regionen-Auswahlchips und deren Detailkarten.
  */
+/** Neue Region im Befund-Zustand — gleiche Form für Chip und Körperkarte (Phase G). */
+function neueRegionState(reg, seite) {
+  return {
+    seite: reg.seitig ? (seite || 'rechts') : null,
+    nrs: { aktuell: null, ruhe: null, belastung: null, nacht: null },
+    charakter: [],
+    rom: {},
+    kraft: {},
+    tests: {},
+  };
+}
+
 function zeichneRegionenBereich(host, state) {
   const chipsHost = host.querySelector('#pdRegionenChipsHost');
   const kartenHost = host.querySelector('#pdRegionenKartenHost');
+  zeichneKoerperkarte(host.querySelector('#pdKoerperkarteHost'), state, REGIONEN, neueRegionState, () => {
+    zeichneRegionenBereich(host, state);
+    zeichneZieleVorschlaege(host, state);
+  });
 
   chipsHost.innerHTML = '';
   for (const reg of REGIONEN) {
@@ -1088,14 +1106,7 @@ function zeichneRegionenBereich(host, state) {
       if (state.regionen[reg.id]) {
         delete state.regionen[reg.id];
       } else {
-        state.regionen[reg.id] = {
-          seite: reg.seitig ? 'rechts' : null,
-          nrs: { aktuell: null, ruhe: null, belastung: null, nacht: null },
-          charakter: [],
-          rom: {},
-          kraft: {},
-          tests: {},
-        };
+        state.regionen[reg.id] = neueRegionState(reg, null);
       }
       zeichneRegionenBereich(host, state);
       zeichneZieleVorschlaege(host, state);
