@@ -111,3 +111,30 @@ export async function rlsNegativTest({ adminClient, supabaseUrl, anonKey, ownerU
   }
   return ergebnis;
 }
+
+/**
+ * Betriebsmarker (0154): Auf der Box muss `public.praxura_betrieb` LEER sein. Eine Zeile 'saas' schaltet
+ * die SaaS-Sperren scharf (Nur-Lesen gekündigter Praxen 0170, Standortgrenze 0155): würde sie per
+ * Dump-Restore oder Umzug auf eine Box gelangen, wäre eine dort als 'canceled' geführte Praxis
+ * schreibgeschützt (onprem-Hinweis 09.12.2026, LIZENZ-VERTRAG "Gefahr 1").
+ *
+ * @param {object} opt
+ * @param {{ from: (t: string) => any }} opt.adminClient  service_role
+ * @returns {Promise<{ status: 'ok' | 'kirmizi' | 'atlandi', neden?: string }>}
+ */
+export async function betriebsmarkerTest({ adminClient }) {
+  try {
+    const { data, error } = await adminClient.from('praxura_betrieb').select('betrieb');
+    if (error) {
+      // Tabelle fehlt (Schema älter als 0154): keine Sperre möglich, nichts zu prüfen.
+      if (/does not exist|schema cache|42P01|PGRST205/i.test(`${error.code ?? ''} ${error.message ?? ''}`)) return { status: 'ok' };
+      return { status: 'atlandi', neden: `Marker nicht lesbar: ${error.message}` };
+    }
+    if (Array.isArray(data) && data.length > 0) {
+      return { status: 'kirmizi', neden: 'praxura_betrieb ist nicht leer: SaaS-Sperren (Nur-Lesen, Standortgrenze) wären auf dieser Box scharf. Zeile entfernen (DELETE FROM praxura_betrieb).' };
+    }
+    return { status: 'ok' };
+  } catch (err) {
+    return { status: 'atlandi', neden: err instanceof Error ? err.message : String(err) };
+  }
+}

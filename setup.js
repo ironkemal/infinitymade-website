@@ -373,8 +373,9 @@ async function zuPruefungenUndAbschluss() {
   pruefZeileZeichnen('pruefRowSchema', billigePruefungen.schema);
   pruefZeileZeichnen('pruefRowRls', billigePruefungen.rls);
   pruefZeileZeichnen('pruefRowDek', billigePruefungen.sifreleme);
+  pruefZeileZeichnen('pruefRowMarker', billigePruefungen.marker);
 
-  const rotVorhanden = [billigePruefungen.schema, billigePruefungen.rls, billigePruefungen.sifreleme]
+  const rotVorhanden = [billigePruefungen.schema, billigePruefungen.rls, billigePruefungen.sifreleme, billigePruefungen.marker]
     .some((e) => e?.status === 'kirmizi');
 
   pruefAckBox.hidden = !rotVorhanden;

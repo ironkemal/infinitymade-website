@@ -87,3 +87,20 @@ test('Box: Tor aus, keine Datenbankabfrage', async () => {
   const gate = createNurLesenGate({ supabase: { auth: { getUser: () => { throw new Error('nicht aufrufen'); } } }, nurLesen: () => false });
   assert.equal((await lauf(gate)).weiter, true);
 });
+
+import fs from 'node:fs';
+import { NUR_LESEN_PLAN_STATUS } from './dagitim.js';
+
+test('Statusliste: Datenbank (0170), Server (dagitim.js) und Oberfläche (module/nur-lesen.js) stimmen überein', () => {
+  const sortiert = (/** @type {string[]} */ a) => [...a].sort().join(',');
+  const liste = (/** @type {string} */ text, /** @type {RegExp} */ re) => [...text.matchAll(re)].map((m) => [...m[1].matchAll(/'([a-z_]+)'/g)].map((x) => x[1]));
+  const sql = fs.readFileSync(new URL('../db/migrations/0170_nur_lesen_gekuendigt.sql', import.meta.url), 'utf8');
+  const sqlListen = liste(sql, /plan_status (?:NOT )?IN \(([^)]*)\)/g);
+  assert.ok(sqlListen.length >= 2, 'beide Stellen in 0170 gefunden');
+  const modul = fs.readFileSync(new URL('../../module/nur-lesen.js', import.meta.url), 'utf8');
+  const modulListe = liste(modul, /NUR_LESEN_STATUS = \[([^\]]*)\]/g)[0];
+  assert.ok(modulListe && modulListe.length > 0, 'Liste im Modul gefunden');
+  const soll = sortiert([...NUR_LESEN_PLAN_STATUS]);
+  for (const l of sqlListen) assert.equal(sortiert(l), soll, 'SQL');
+  assert.equal(sortiert(modulListe), soll, 'Modul');
+});

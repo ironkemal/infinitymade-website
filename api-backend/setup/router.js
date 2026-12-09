@@ -29,7 +29,7 @@ import express from 'express';
 import crypto from 'crypto';
 import { createClient } from '@supabase/supabase-js';
 import { schemaZaehlerLesen } from './selbstpruefung.js';
-import { rlsNegativTest, verschluesselungsTest } from './pruefungen.js';
+import { rlsNegativTest, verschluesselungsTest, betriebsmarkerTest } from './pruefungen.js';
 import { KUTU_OWNER_PLAN } from '../lib/dagitim.js';
 import { brandingFelderPruefen } from './branding-felder.js';
 import { pruefePasswort } from '../lib/passwort-regel.js';
@@ -162,8 +162,9 @@ async function billigePruefungenLaufen(ownerUserId) {
     })
   );
   const sifreleme = einfachUebersetzen(verschluesselungsTest());
+  const marker = einfachUebersetzen(await betriebsmarkerTest({ adminClient: supabase }));
 
-  const ergebnis = { schema, rls, sifreleme, gemessen_am: new Date().toISOString() };
+  const ergebnis = { schema, rls, sifreleme, marker, gemessen_am: new Date().toISOString() };
 
   // Read-modify-write: `schritte` ist EIN jsonb-Feld, PostgREST kennt kein
   // jsonb-Merge im UPDATE selbst — ein blindes .update({schritte:{...}}) wuerde
