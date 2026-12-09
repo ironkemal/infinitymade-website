@@ -5,7 +5,7 @@
 > biri diğerinin yerine geçmez.
 >
 > Sahibi: `wissensbank` ajanı · Elle bakımlı · Tetikleyici: **"bilgi bankası güncelle"**
-> İlk kurulum: 05.09.2026 · Son güncelleme: 02.12.2026 (**W-17 Physio §125 Hauptvertrag yeniden doğrulandı** — yayıncıda hâlâ Stand 04.04.2022, yeni URL, SHA aynı; eksik TXT yeniden üretildi; §8 Zuzahlung satırları; açık madde W-A17 mükerrer PDF.) · Önceki: 24.11.2026 (**ICD-10-GM 2027 YOK** — BfArM üç yıllık döngüye geçti, 2026 sürümü muhtemelen 31.12.2028'e kadar geçerli; §1 satırı, Z-08, W-A02, envanter ve Z-18 notu düzeltildi, hiçbir şey indirilmedi.)
+> İlk kurulum: 05.09.2026 · Son güncelleme: 09.12.2026 (**Physio Anlage 2 ab 01.01.2027 girdi** — **W-39** §125 Anlage 2 Lesefassung ab 01.01.2027 · **W-40** §125a Anlage 2 ab 01.01.2027 · **W-41** §125 Anlage 2 Fassung 2026 (ilk tam kart, PDF eklendi) · **W-42** Anhang 1 zur Anlage 2; W-23 → bis 31.12.2026; açık maddeler **W-A18** Verordnungsblattgebühr 15 € · **W-A19** zincir/atıf halkaları.) · Önceki: 02.12.2026 (**W-17 Physio §125 Hauptvertrag yeniden doğrulandı** — yayıncıda hâlâ Stand 04.04.2022, yeni URL, SHA aynı; eksik TXT yeniden üretildi; §8 Zuzahlung satırları; açık madde W-A17 mükerrer PDF.) · Önceki: 24.11.2026 (**ICD-10-GM 2027 YOK** — BfArM üç yıllık döngüye geçti, 2026 sürümü muhtemelen 31.12.2028'e kadar geçerli; §1 satırı, Z-08, W-A02, envanter ve Z-18 notu düzeltildi, hiçbir şey indirilmedi.)
 > Önceki: 07.11.2026 (**Zuzahlung Ergo/Logo kaynakları girdi** — kartlar **W-27** Ergo §125 Hauptvertrag · **W-28** SSSST §125 Hauptvertrag · **W-29** SGB V §§ 32/61/62 · **W-30** BGB §§ 187/188; zincir **Z-21**, açık madde **W-A16**. Yeni klasör `gemeinsam/gesetze/` (Gesetzestext = amtliches Werk, Auszug-TXT im Repo). Yan bulgu: Ergo Anlage 2 Stand 01.06.2024 yayıncıda „Ältere Dokumente“ → DÜŞMÜŞ. ⚠️ „Bir bakışta“ sayıları W-17…W-30 ile tazelenmedi.)
 > Önceki: 30.10.2026 (**W-14/W-15/W-16 Physio Anlage 7 (iki Fassung) + Anlage 1 girdi**, zincir **Z-20**, açık madde **W-A15**; yayıncıdan `curl`, SHA `gkv-302` kopyasıyla birebir, yalnız yerel. Anlage 1'in daha yeni sürümü yok.)
 > Önceki: 22.10.2026 (**W-13 DATEV-Format (EXTF Buchungsstapel V13, Header 700) girdi** — yayıncının API yanıtı + Musterdaten `curl` ile, yalnız yerel `gemeinsam/datev-format/`; açık madde W-A14.)
@@ -120,6 +120,7 @@ indir" değil, **zincirin tamamını yürümektir** (§2).
 |---|---|---|---|
 | **01.10.2026** | Kostenträgerdatei **Q4/2026** yürürlüğe girer: `AO05Q426_KE0` · `BK05Q426_KE0` · `IK05Q426_KE0` · `EK05Q426_KE1` GEÇERLİ olur; `AO05Q326_KE3` · `BK05Q326_KE1` · `IK05Q326_KE1` · `EK05Q226_KE0` · `EK05Q426_KE0` DÜŞER (son gün 30.09.2026). `BN050526` + `LK05Q226` geçerli kalır. ✅ 4 dosya **30.09.2026'da indirildi** (byte-exact). ~~⛔ DB yüklemesi yapılmadı~~ → 01.10.2026 ~01:10 yüklendi | Z-09 → W-01 → `kostentraeger` + `kostentraeger_annahmestellen` | ✅ **KAPANDI** — 01.10.2026 ~01:10 yüklendi (W-01 madde 9-11); madde 6 de kapandı (11.10.2026 işlendi, kanıt `db/REGISTER.md` → `kostentraeger_annahmestellen` „Abschluss ZEITFEHLER") |
 | **her çeyrek başı** (01.01 / 01.04 / 01.07 / 01.10) | Kostenträgerdatei güncellenir; yayın **en geç çeyrek başından 4 hafta önce** (Anhang 03 §2, satır 185-187). Yani kontrol günü: **03.03 · 03.06 · 03.09 · 03.12** | Z-09 | 🔁 tekrar eden, **elle** — W-01'deki kontrol yordamı |
+| **01.01.2027** | **Physio Anlage 2 (§ 125 + § 125a) Lesefassung ab 01.01.2027** yürürlüğe girer: 56 X-Positionen neue Preise; X-Platzhalter durch ausgeschriebene 1/2/6/8-Nummern ersetzt (inhaltlich gleich); LEGS 2900511 entfällt; **Verordnungsblattgebühr 15 € statt 10 €** (Tag der erstmaligen Inanspruchnahme); § 125a: **20524 Versorgungspauschale entfällt**. 21901/21904 unverändert. Fassung 2026 gilt für Behandlungen bis 31.12.2026 | **Z-03** → W-39 · W-40 → `physio_positions.js` `PHYSIO_PREISFENSTER` (neues Fenster, K-A1-Doppelprüfung) · `zuzahlung/calculator.js` + `dta/builder.js` + `dta/preflight.js` (10.00-Deckel) · `daten/physiotherapie/*.html` | ⏳ Quelle archiviert 09.12.2026; Code: Hauptsitzung/`builder` · **W-A18** · **W-A19** |
 | **01.01.2027** | HPNR-Verzeichnis 2026 penceresi kapanır, 2027 sürümü gelir | Z-05 → `podologie_positions.js`, `physio_positions.js` | ⏳ hazırlık yok |
 | ~~**01.01.2027**~~ → **voraussichtlich 01.01.2029** | ~~ICD-10-GM 2027 yürürlüğe girer~~ — **2027 sürümü YAYIMLANMAYACAK.** BfArM ICD-10-GM'yi üç yıllık döngüye aldı; **ICD-10-GM 2026 voraussichtlich bis Ende 2028 gilt** (kaynak: BfArM „Kodiersysteme Aktuell" 28.01.2025, *ICD-10-GM: Umstellung des Vorschlagsverfahrens auf dreijährigen Turnus* (https://www.bfarm.de/DE/Kodiersysteme/News/ICD-10-GM_Umstellung_des_Vorschlagsverfahrens_auf_dreijaehrigen_Turnus.html): „In den Jahren 2026 und 2027 soll … kein Vorschlagsverfahren durchgeführt werden. Die Version ICD-10-GM 2026 soll dann voraussichtlich bis Ende 2028 weiter gelten."). 24.11.2026 kontrolü: BfArM Downloads sayfasında `version2027` ICD dosyası yok (OPS 2027 + Alpha-ID-SE 2027 var), `…/icd-10-gm/version2027/icd10gm2027syst-meta_zip.html` → HTTP 404; Kodiersysteme-News'te ICD-10-GM 2027 Vorab-/Endfassung haberi yok (2026'da Vorab 24.07.2025, final 18.09.2025 idi). ⚠️ Kalan risk: BfArM „unterjährige Fehlerkorrekturen" (Corrigenda) yayımlayabilir ve „grundlegend veränderte Sachlage"da kararı yeniden değerlendirebilir — ikisi de yalnız newsletter'dan duyurulur | **Z-08** (2026 dosyası GEÇERLİ kalır, 01.01.2027'de iş YOK) · **Z-18** (T/N kontrolü 01.01.2027'de gerekmez) | 🔁 **yıllık elle kontrol, sahibi `wissensbank`:** her yıl Eylül sonu BfArM Kodiersysteme-News + Downloads'ta `icd-10-gm/version20NN` bakılır (sonraki: **30.09.2027** — 2028 için istisna var mı; **30.09.2028** — ICD-10-GM 2029 Vorabfassung beklenir). W-A02 bu tarihe kaydı. (24.11.2026 düzeltildi — 11.10.2026'daki „2027 yürürlüğe girer" satırı yanlış varsayımdı) |
 | **01.01.2027** (kontrol günü; HPNR turuyla birlikte) | DGUV yayınları **elle** kontrol edilir: Handlungsanleitung yeni Ausgabe (son: Januar 2026) · Physio-Gebührenverzeichnis (son üç sürüm 01.05.2025 / 01.08.2025 / 01.01.2026) · Ergo-Gebührenverzeichnis (01.09.2025 / 01.09.2026). İkisi de „gilt bis zum Abschluss einer neuen Vereinbarung" — bitiş tarihi **yok**, yenisi habersiz gelir | **Z-19** → W-08 · W-09 · W-10 (bugün koda sayı beslemiyor) | 🔁 **elle**, sahibi `wissensbank` — W-A13 |
@@ -210,13 +211,20 @@ belgede yok" sonucuna varır.
 
 ### Z-03 · Physiotherapie fiyatları
 ```
-wissensbank/physiotherapie/20251201_Physiotherapie_Vertrag_125_Anlage_2_barrierefrei.pdf/.txt
-  → api-backend/billing/codes/physio_positions.js   (ab 01.01.2026, bundeseinheitlich)
+wissensbank/physiotherapie/20251201_Physiotherapie_Vertrag_125_Anlage_2_barrierefrei.pdf/.txt   (W-41, Behandlungen 01.01.–31.12.2026)
+wissensbank/physiotherapie/20261125_Physiotherapie_Vertrag_125_Anlage_2.pdf/.txt/.raw.txt       (W-39, Behandlungen ab 01.01.2027 — GELECEK)
+wissensbank/physiotherapie/20261125_Physiotherapie_Vertrag_125a_Anlage_2.pdf/.txt/.raw.txt      (W-40, Blanko 20522–20557 ab 01.01.2027 — heute nicht im Code)
+  → api-backend/billing/codes/physio_positions.js   PHYSIO_PREISFENSTER: Fenster 2026-01-01 (bis 2026-12-31) + Fenster 2027-01-01 (noch nicht eingetragen)
+  → api-backend/billing/zuzahlung/calculator.js · dta/builder.js · dta/preflight.js   (Verordnungsblattgebühr: Deckel 10.00 → ab 2027 15 €, W-A18)
   → sync_heilmittel_katalog.js                       → DB heilmittel_katalog
   ↔ preise_pruefen.mjs                               (GKV XML ile çapraz doğrulama)
 ```
-Not: PDF pozisyonları baştaki `X` yer tutucusuyla listeliyor; ilk hane
+Not: 2026 PDF pozisyonları baştaki `X` yer tutucusuyla listeliyor; ilk hane
 Leistungserbringergruppe'ye göre değişiyor (2 = Physiotherapeut, bizim varsayılan).
+**Ab 2027 (W-39) schreibt die Anlage die Nummern aus** (`10102/20102/60102/80102` …), die
+Zuordnung 1/2/6/8 ist unverändert (W-39 Z.50-57). Deterministischer Abgleich 09.12.2026:
+gleiche 56 X-Positionen + 21901/21904, Bezeichnungen und Regelbehandlungszeiten identisch
+(nur redaktionell: „X2001" → „Diese Leistung", Umbenennungshinweise X9933/X9934 entfallen).
 Bu kural kod dosyasının başında yazılı — **belgeden koda taşınan yorumun örneği.**
 
 ### Z-04 · Podologie fiyatları
@@ -764,7 +772,10 @@ yeniden araştırılıyor demektir.
 
 | Dosya | Sürüm / Stand | Durum | Besler |
 |---|---|---|---|
-| `20251201_Physiotherapie_Vertrag_125_Anlage_2_barrierefrei` | Lesefassung, ab 01.01.2026 | ✅ GEÇERLİ | Z-03 |
+| `20251201_Physiotherapie_Vertrag_125_Anlage_2_barrierefrei` (PDF seit 09.12.2026 lokal) | Lesefassung, ab 01.01.2026 | ✅ GEÇERLİ **bis 31.12.2026** (Behandlungsdatum), danach DÜŞMÜŞ — Halef W-39 | Z-03 · **kart W-41** |
+| `20261125_Physiotherapie_Vertrag_125_Anlage_2` — ⚠️ yalnız yerel | Lesefassung gültig ab 01.01.2027 | ⏳ GELECEK (ab 01.01.2027) | Z-03 · **kart W-39** |
+| `20261125_Physiotherapie_Vertrag_125a_Anlage_2` — ⚠️ yalnız yerel | Lesefassung gültig ab 01.01.2027 | ⏳ GELECEK (ab 01.01.2027); Vorgänger W-23 | Z-03 · **kart W-40** |
+| `20251211_Physiotherapie_Vertrag_125_Anhang_1_zur_Anlage_2_barrierefrei` — ⚠️ yalnız yerel | Muster Versichertenbestätigung 21901/21904 | ✅ GEÇERLİ (von W-39 B (10) weiter referenziert) | **kart W-42** |
 | `wissensbank/podologie/20250617_Podologie_Anlage_2` | i.d.F. 01.07.2025 | ✅ GEÇERLİ | Z-04 |
 | `wissensbank/podologie/20250617_Podologie_Anlage_1c_Leistungsbeschreibung` | i.d.F. 01.07.2025 | ✅ GEÇERLİ | podoloji akışı |
 | `wissensbank/podologie/20250617_Podologie_Anlage_3_Lesefassung` | i.d.F. 16.06.2025 | ✅ GEÇERLİ | podoloji akışı · **Z-11** · Z-14 (g2) · **Z-16** (lit. e) · **Z-17** (lit. c/p/q) |
@@ -1950,6 +1961,12 @@ W-16 hâlâ MLD için „mind. 170 Std." (Z.408) ve MT, KG-Gerät, KG-ZNS için 
 
 ---
 
+### W-A18 · Verordnungsblattgebühr ab 01.01.2027: 15 € statt 10 € — `offen`, Frist **31.12.2026**
+**Quelle:** W-39 Z.62-66 und W-40 Z.39-43 (beide Lesefassung gültig ab 01.01.2027, GKV-SV): „Für den verordnungsbezogenen Zuzahlungsbetrag (Verordnungsblattgebühr) nach § 61 Satz 3 SGB V ist der Tag der erstmaligen Inanspruchnahme der verordneten Leistung maßgeblich. Ab dem 01.01.2027 beträgt die Zuzahlung 15 Euro je Verordnung sowie 10% der Kosten". **Gesetzesgrundlage im Archiv fehlt:** W-29 (SGB V, Stand G v. 06.10.2026) Z.61 und gesetze-im-internet.de `__61.html` (geprüft 09.12.2026) nennen noch „10 Euro je Verordnung" — die Änderung mit Wirkung 01.01.2027 ist dort noch nicht eingearbeitet. Sekundärquellen (AOK „Was ändert sich 2027 im Heilmittelbereich", Fachpresse) nennen das GKV-Beitragssatzstabilisierungsgesetz; **BGBl-Fundstelle unverifiziert**. **Code:** Deckel `10.00` hart in `api-backend/billing/zuzahlung/calculator.js:173,253`, `billing/dta/builder.js:436-495`, `billing/dta/preflight.js:1123-1153` — gilt für alle vier Fachbereiche, nicht nur Physio. **Sahipler:** `gkv-302` (Stichtag „erstmalige Inanspruchnahme": VO mit erstem Termin 2026 und Folgeterminen 2027 → 10 €; gilt die Regel auch für Podo/Ergo/Logo-Verträge ohne neue Anlage?) · `builder` (datumsabhängiger Deckel, Tests) · `wissensbank` (BGBl-Original des Änderungsgesetzes beschaffen, W-29 nachziehen). Bis zur BGBl-Prüfung ist die Vertragsanlage die einzige Primärquelle im Archiv.
+
+### W-A19 · Physio Anlage 2 — weitere Kettenglieder zum 01.01.2027 — `offen`
+(1) **§ 125a 20524** „Versorgungsbezogene Pauschale je Blankoverordnung" steht in W-23 (2026, Z.59 + Teil B 3. Z.294), fehlt in W-40 (2027) komplett, auch in Teil B (3). `git grep 20524` im Code: leer → heute kein Code-Bruch; Blanko-Physio-Preise sind nicht im Code. Ob Altfälle (Blanko-VO 2026, Behandlung 2027) 20524 noch abrechnen dürfen, sagt W-40 nicht (AOK-Meldung „Versorgungsbezogene Pauschalen entfallen für neue Fälle" = Sekundärquelle) → `gkv-302`, vor Blanko-Physio-Freigabe. (2) **LEGS 2900511** („Sonstige therapeutische Heilperson") ist in W-39 nicht mehr gelistet (W-41 Z.12 hatte ihn) → `legs.js` prüfen (`builder`, vor 01.01.2027). (3) **Kaputte Quellenzeile** `api-backend/billing/codes/physio_positions.js:2` „Source: handbücher/20251201_…pdf" — Pfad existiert nicht; richtig `wissensbank/physiotherapie/…` → `builder` mit dem Preisfenster-Commit. (4) **Öffentliche GEO-Seiten** `daten/physiotherapie/*.html` + `daten/index.html` zitieren die 2026-Fassung als Quelle (Link gkv-heilmittel.de) — ab 01.01.2027 veraltet → Eigentümer `tools/daten-seiten` (`freigabe.json`, `regelwerk-meta.json`), Frist 01.01.2027. (5) `tools/quellen-waechter.json` kennt die zwei 20261125-PDFs nicht (`bekannt`-Liste) — Wächter meldet sie zu Recht als neu; Eintrag erst nach Codeübernahme (`builder`). (6) **Alte TXT W-41** (Repo-getrackt) hat verschobene Spalten: Z.359 steht `X1906` neben dem Hausbesuch-Preis — **Preise nie aus dieser TXT lesen**, nur aus PDF bzw. `-raw`; Neuerzeugung würde Zeilenverweise brechen (`legs.js:34` → Z.12, SPEC-RULES Z.2255/2357, REGISTER Z-20) und bleibt deshalb aus.
+
 ## 5. Kayıt formatı
 
 Yeni bir kaynak girdiğinde ajanın §3 giriş protokolüyle açtığı kart:
@@ -2063,7 +2080,7 @@ Bilinmeyen alana **"belirtilmemiş"** yazılır, tahmin edilmez.
 - **Yayıncı:** GKV-Spitzenverband und Vertragspartner Physiotherapie.
 - **Sürüm / Stand:** Lesefassung gültig ab 01.01.2026 (Kopf des deterministisch extrahierten Originals).
 - **Anzuwenden ab:** 01.01.2026 · **Düşer:** offen, bis Ablösung; historischer Leistungszeitpunkt bleibt maßgebend.
-- **Durum:** GEÇERLİ laut aktueller Herausgeberliste, geprüft07.11.2026; keine pauschale Freigabe der Software.
+- **Durum:** GEÇERLİ **bis 31.12.2026** (Behandlungsdatum). 09.12.2026: Herausgeber listet Nachfolger „Lesefassung, gültig ab 01.01.2027“ → **W-40**; ab 01.01.2027 DÜŞMÜŞ (nicht löschen, Absetzungs-Einspruch für 2026er Leistungen). Keine pauschale Freigabe der Software.
 - **Neyi besler:** Original → TXT/INDEX → geplante Vertragsprüfung `api-backend/billing/dta/preflight.js`, `billing/preise/resolver.js`, `billing/codes/physio_positions.js`; derzeit keine neuen Laufzeitdaten/DB-Zeilen aus dieser Beschaffung.
 - **Tazelik kontrolü:** https://www.gkv-spitzenverband.de/krankenversicherung/ambulante_leistungen/heilmittel/125_physio/125_physiotherapie.jsp · manuell vor fachlicher Freigabe und Preisfensterwechsel; Eigentümer wissensbank.
 - **Yeniden dağıtım:** şüpheli — Veröffentlichung auf Herausgeberseite ist keine nachgewiesene Weiterverbreitungslizenz; PDF durch `*.pdf`, genau dieser TXT-Pfad durch `.gitignore` geschützt; `.vercelignore` schließt `wissensbank/` vollständig aus. Rechtsklärung vor Weiterverbreitung: legal-de.
@@ -2149,6 +2166,7 @@ Bilinmeyen alana **"belirtilmemiş"** yazılır, tahmin edilmez.
 - **Anzuwenden ab:** jeweilige Gesetzesfassung · **Düşer:** bei Gesetzesänderung von §§ 32/61/62.
 - **Durum:** GEÇERLİ.
 - **Neyi besler:** **Z-21** (alle vier Fachbereiche; Podologie über W-11 ebenso).
+- **⚠️ 09.12.2026:** § 61 S. 3 „10 Euro je Verordnung“ (Auszug Z.61) gilt laut W-39/W-40 nur bis 31.12.2026; ab 01.01.2027 15 € — Änderungsgesetz noch nicht im Auszug, siehe **W-A18**.
 - **Tazelik kontrolü:** https://www.gesetze-im-internet.de/sgb_5/__61.html / `__62.html` / `__32.html` Wortlaut gegen Auszug diffen; elle, `wissensbank`, jedes Januar (Gesetzesänderungen meist zum 01.01).
 - **Yeniden dağıtım:** serbest — Gesetzestext ist amtliches Werk (§ 5 Abs. 1 UrhG). Auszug-TXT darf ins Repo; PDF bleibt wegen Größe/`*.pdf` lokal.
 - **Yedek:** Auszug ja (Git); PDF nein. SHA-256 PDF `757d6a4a42658a496068c0785eee9b5615d3121854d09876fbbb3e17720fedd1`.
@@ -2273,3 +2291,64 @@ Bilinmeyen alana **"belirtilmemiş"** yazılır, tahmin edilmez.
 - **Yeniden dağıtım:** şüpheli — GKV Lesefassung, W-A07; PDF `*.pdf`, TXT exakter Pfad in `.gitignore`; `.vercelignore` → `wissensbank/`.
 - **Yedek:** Git nein; per URL wiederbeschaffbar. SHA-256 PDF `1069adbe78908a6db1f0a503f65c99d64f30b31f3bf2af95400c98fa433694a6`.
 - **Format:** TXT + INDEX-Bölümkarte; keine md, keine Tabellenübernahme, **keine Preise in Code/Text übertragen** (Kural 2).
+
+---
+
+## Physiotherapie Anlage 2 ab 01.01.2027 — Quellen 09.12.2026
+
+### W-39 · Physiotherapie §125 Abs. 1 · Anlage 2 Vergütungsvereinbarung — Lesefassung gültig ab 01.01.2027
+- **Dosya:** `wissensbank/physiotherapie/20261125_Physiotherapie_Vertrag_125_Anlage_2.pdf` + `.txt` (`-layout`) + `.raw.txt` (`-raw`); TXT mit 3-zeiligem Quellenkopf, Zeilennummern inkl. Kopf. Alles nur lokal.
+- **Herkunft:** https://www.gkv-spitzenverband.de/media/dokumente/krankenversicherung/ambulante-leistungen/heilmittel/vertraege-125abs1/physiotherapie/20261125-physiotherapie-vertrag-125-anlage-2.pdf · Listenseite https://www.gkv-spitzenverband.de/krankenversicherung/125-physiotherapie-36869.html (alte `…/125_physio/125_physiotherapie.jsp` leitet dorthin um), Linktext „Anlage 2 -Vergütungsvereinbarung (Lesefassung, gültig ab 01.01.2027)“, 195 KB · **İndirme:** 09.12.2026 (`curl`, HTTP 200, 194.658 B) · **İndiren:** `wissensbank` ajanı.
+- **Yayıncı:** GKV-Spitzenverband und Vertragspartner Physiotherapie (PDF-Metadaten: Titel „Anlage 2 ab 01.01.2027“, erstellt 07.12.2026, Version 026).
+- **Sürüm / Stand:** Kopf Z.4-6 „Lesefassung gültig ab 01.01.2027“; LEGS 2100501/2200501/2700511/2800511 (Z.22). 10 Seiten. Kein Schiedsspruch- oder Änderungsvereinbarungs-Hinweis im Dokument; Herausgeber listet keine eigene Änderungsvereinbarung 2026 (jüngste: 17.12.2025).
+- **Anzuwenden ab:** Behandlungen ab 01.01.2027 (Z.66, B (6) Z.535) · **Düşer:** açık uçlu; kündbar mit 3 Monaten, frühestens zum 31.12.2027 (B (7) Z.539-542), gilt nach Kündigung fort bis Neuanlage (B (9) Z.547).
+- **Durum:** GELECEK bis 31.12.2026, dann GEÇERLİ. Vorgänger **W-41** (2026) → ab 01.01.2027 DÜŞMÜŞ.
+- **Bölümler:** A. Vergütungsliste Z.29 · LE-Gruppen-Schlüssel Z.32-47 · Positionsnummern 1/2/6/8 Z.50-57 · **Zuzahlung 15 €/VO + 10 %** Z.62-66 · Preisliste Z.69-458 (Spalten „Preis in Euro“ + „Zuzahlung in Euro“, je Position 4 Nummern) · 21901/21904 Z.467-478 (Überschrift „ab dem 01.01.2026“ — unverändert 11,40) · B. Abrechnung Z.482 · (3) keine Zuzahlung Übermittlung/Bericht/21901/21904 Z.505-508 · (4)/(5) Hausbesuch · (6) Geltung Z.535 · (7) Laufzeit Z.539 · (10) Hebammen-Koppelung 21901/21904 Z.550-571.
+- **Fark 2026 → 2027 (deterministisch, `tools`-freies Python-Skript auf `-raw`, 09.12.2026):** gleiche 58 Einträge (56 X-Positionen + 21901/21904); Bezeichnungen und Regelbehandlungszeiten identisch; Zuzahlungsspalte = 10 % gerundet bei allen Positionen; Positionen ohne Zuzahlung unverändert (X0708/X0728/X0709/X0805/X9701/X1906/21901/21904). Neu: ausgeschriebene Nummern statt X, Verordnungsblattgebühr-Satz, LEGS 2900511 entfällt. Preis-Token-Multiset `-raw` = `-layout` (108 Token, SHA-gleich). Stichproben gegen GKV-Heilmittelpreisstammdatei Stand 01-01-27 (Angaben der Hauptsitzung): X0501, X1201, X0102, X9701, X2001 stimmen mit der PDF überein — **das ist kein Ersatz für die K-A1-Doppelprüfung**.
+- **Neyi besler:** Z-03 → `api-backend/billing/codes/physio_positions.js` `PHYSIO_PREISFENSTER` (neues Fenster `gueltig_ab 2027-01-01`, altes Fenster `gueltig_bis 2026-12-31`, `PREISSTAND` → `01-01-27`) → `sync_heilmittel_katalog.js` → DB `heilmittel_katalog`; ↔ `preise_pruefen.mjs` (GKV-XML als zweite Quelle). Verordnungsblattgebühr → W-A18. **Heute nichts davon eingetragen** (Auftrag: Hauptsitzung mit Doppelprüfung).
+- **Tazelik kontrolü:** Listenseite oben, Abschnitt „Vereinbarungen nach § 125 SGB V“ → Linktext „Anlage 2 … gültig ab“ ≠ 01.01.2027 oder neuer Eintrag unter „Änderungsvereinbarungen“. Elle, `wissensbank`, jedes Jahr Oktober–Dezember (frühester Kündigungstermin 31.12.2027) + GKV-Preisdatei-Lauf (`preise-check.yml`) als automatisches Frühsignal.
+- **Yeniden dağıtım:** şüpheli — GKV Lesefassung (W-A07). PDF `*.pdf`; beide TXT exakter Pfad in `.gitignore`; `.vercelignore` → `wissensbank/`.
+- **Yedek:** Git nein; per URL wiederbeschaffbar. SHA-256 PDF `804a720b3c2d3ed7ca4d2627f41a18e16a38e39648740f28caa5c85bd5842510`. TXT 575 Z. (`-layout`), 676 Z. (`-raw`).
+- **Format:** TXT (`-layout` zum Lesen, `-raw` für Preise — `-layout` hält hier die Spalten, aber bei W-41 nicht) + INDEX-Bölümkarte. Keine md, keine csv: der Code (`physio_positions.js`) ist schon der Tabellenträger, ein drittes Zwischenformat wäre eine weitere Stelle, die veralten kann.
+
+### W-40 · Physiotherapie §125a (Blankoverordnung) · Anlage 2 Vergütungsvereinbarung — Lesefassung gültig ab 01.01.2027
+- **Dosya:** `wissensbank/physiotherapie/20261125_Physiotherapie_Vertrag_125a_Anlage_2.pdf` + `.txt` (`-layout`) + `.raw.txt`; Quellenkopf 3 Z. Nur lokal.
+- **Herkunft:** https://www.gkv-spitzenverband.de/media/dokumente/krankenversicherung/ambulante-leistungen/heilmittel/vertraege-nach-125a/physio/anlagen-blanko-physio/20261125-physiotherapie-vertrag-125a-anlage-2.pdf · Listenseite wie W-39, Abschnitt „Vereinbarungen nach § 125a SGB V (Blankoverordnung)“, Linktext „Anlage 2: Vergütungsvereinbarung (Lesefassung, gültig ab 01.01.2027)“ · **İndirme:** 09.12.2026 (`curl`, HTTP 200, 122.692 B) · **İndiren:** `wissensbank` ajanı.
+- **Yayıncı:** GKV-Spitzenverband und Vertragspartner Physiotherapie.
+- **Sürüm / Stand:** Kopf Z.4-6 „zum Vertrag nach § 125a SGB V für Physiotherapie i. d. F. vom 01.11.2024 — Lesefassung gültig ab 01.01.2027“; LEGS 2200502. 6 Seiten.
+- **Anzuwenden ab:** Behandlungen ab 01.01.2027 mit Blanko-Kriterien (B 6.) · **Düşer:** açık uçlu; keine eigene Kündigungsklausel; B 7.: Preise folgen prozentual jeder Anpassung der §125-Anlage 2 (W-39).
+- **Durum:** GELECEK bis 31.12.2026. Vorgänger **W-23** → ab 01.01.2027 DÜŞMÜŞ.
+- **Bölümler:** A. Vergütungsliste Z.30 · **Zuzahlung 15 €/VO** Z.39-43 · Preisliste 20522–20557 Z.45-204 · B. Abrechnung Z.207 · 3. keine Zuzahlung 20553/20557 Z.231 · 6. Geltung · 7. Kopplung an § 125.
+- **Fark 2026 → 2027:** **20524 Versorgungsbezogene Pauschale entfällt** (W-23 Z.59 + Teil B 3. Z.294), sonst gleiche Positionen 20522–20557, Bezeichnungen/Regelbehandlungszeiten identisch; Überschrift jetzt korrekt „§ 125a Absatz 1“. Preis-Token `-raw` = `-layout` (68 Token).
+- **Neyi besler:** heute nichts im Code (`git grep 2052[2-9]` nur DTA-Verfahrenslogik, keine Preise). Künftig Blanko-Physio-Preise. Offene Auslegung 20524 → W-A19 (1).
+- **Tazelik kontrolü:** wie W-39, Abschnitt § 125a. Elle, `wissensbank`, zusammen mit W-39.
+- **Yeniden dağıtım:** şüpheli — W-A07; PDF `*.pdf`, TXT exakter Pfad in `.gitignore`; `.vercelignore` → `wissensbank/`.
+- **Yedek:** Git nein; per URL. SHA-256 PDF `466913caafd1a492aae2056b1c72c7172bf728c2614bc64f6c2af8dcb9c9b1ae`. TXT 281 Z. / raw 246 Z.
+- **Format:** wie W-39.
+
+### W-41 · Physiotherapie §125 Abs. 1 · Anlage 2 Vergütungsvereinbarung — Lesefassung gültig ab 01.01.2026
+- **Dosya:** `wissensbank/physiotherapie/20251201_Physiotherapie_Vertrag_125_Anlage_2_barrierefrei.txt` (Repo-getrackt, ohne Quellenkopf, Herkunft der Erzeugung unbekannt) + **PDF seit 09.12.2026** `…/20251201_Physiotherapie_Vertrag_125_Anlage_2_barrierefrei.pdf` (nur lokal).
+- **Herkunft:** https://www.gkv-spitzenverband.de/media/dokumente/krankenversicherung/ambulante-leistungen/heilmittel/vertraege-125abs1/physiotherapie/20251201-physiotherapie-vertrag-125-anlage-2-barrierefrei.pdf (Herausgeber listet sie 09.12.2026 noch unter „Vereinbarungen nach § 125“, Linktext „… Lesefassung, gültig ab 01.01.2026“) · zweite Adresse (laut `daten/`-Seiten) gkv-heilmittel.de `…/vertraege_physiotherapie/anlagen/20251201_Physiotherapie_Vertrag_125_Anlage_2_barrierefrei.pdf` (nicht geprüft) · **İndirme PDF:** 09.12.2026 (`curl`, HTTP 200, 213.453 B) · **İndiren:** `wissensbank` ajanı.
+- **Yayıncı:** GKV-Spitzenverband und Vertragspartner Physiotherapie.
+- **Sürüm / Stand:** Kopf „Lesefassung gültig ab 01.01.2026“; LEGS inkl. 2900511. 10 Seiten.
+- **Anzuwenden ab:** Behandlungen ab 01.01.2026 · **Düşer:** **31.12.2026** (letzter Behandlungstag; Nachfolger W-39). Kündbar war frühestens zum 31.12.2026 (B (7)).
+- **Durum:** GEÇERLİ bis 31.12.2026, danach DÜŞMÜŞ — bleibt liegen (Absetzungs-Einspruch, Korrekturverfahren für 2026er Leistungen).
+- **Neyi besler:** Z-03 → `physio_positions.js` `PHYSIO_POSITIONS_2026` (Fenster `2026-01-01`, heute `gueltig_bis 9999-12-31` → muss auf `2026-12-31`); `legs.js:34` (Z.12); SPEC-RULES Z.2255/2357; `daten/physiotherapie/*.html`.
+- **Prüfung 09.12.2026:** Preis-Token-Multiset der Repo-TXT = frische `-layout`/`-raw`-Extraktion aus dem PDF (SHA `5c4d917aa0ce…`) → TXT stammt aus genau diesem PDF. Aber: **Spalten in der Repo-TXT verschoben** (W-A19 (6)) — Preise nur aus PDF/`-raw`.
+- **Tazelik kontrolü:** abgeschlossen (Nachfolger da). Nach 01.01.2027 prüfen, ob Herausgeber sie nach „Ältere Dokumente“ verschiebt (URL ändert sich dann).
+- **Yeniden dağıtım:** şüpheli — W-A07. **Die TXT ist im Gegensatz zu W-23/W-39 git-getrackt** (vor diesem Sicil entstanden); ob sie aus dem Repo muss: `legal-de` (offen über W-A07, nicht hier entschieden). PDF `*.pdf`.
+- **Yedek:** TXT ja (Git); PDF nein. SHA-256 PDF `46121fd4d1d48b354494102af92ed4247ff27b2e7ea51fc575e8f60b48f165e3`.
+- **Format:** TXT bleibt unverändert (Zeilenverweise); keine weitere Ableitung.
+
+### W-42 · Physiotherapie §125 · Anhang 1 zur Anlage 2 — Muster Versichertenbestätigung 21901/21904
+- **Dosya:** `wissensbank/physiotherapie/20251211_Physiotherapie_Vertrag_125_Anhang_1_zur_Anlage_2_barrierefrei.pdf` + `.txt` (`-layout`, Quellenkopf 3 Z.). Nur lokal.
+- **Herkunft:** https://www.gkv-spitzenverband.de/media/dokumente/krankenversicherung/ambulante-leistungen/heilmittel/vertraege-125abs1/physiotherapie/20251211-physiotherapie-vertrag-125-anhang-1-zur-anlage-2-barrierefrei.pdf · Linktext „Anhang 1 zur Anlage 2“ (72 KB) · **İndirme:** 09.12.2026 (`curl`, HTTP 200, 71.553 B) · **İndiren:** `wissensbank` ajanı.
+- **Yayıncı:** GKV-Spitzenverband und Vertragspartner Physiotherapie.
+- **Sürüm / Stand:** belirtilmemiş (Dateiname 20251211; Fußzeile LEGS noch inkl. 2900511). 1 Seite.
+- **Anzuwenden ab:** belirtilmemiş (mit Anlage 2 2026 eingeführt) · **Düşer:** açık uçlu — W-39 B (10) Z.550ff verweist 2027 weiter auf „Anhang 1 zur Anlage 2“.
+- **Durum:** GEÇERLİ.
+- **Neyi besler:** Pflichtbeilage für die Abrechnung 21901/21904 (Felder: Krankenkasse, Name, geb., Kostenträgerkennung, Versicherten-Nr., IK LE, Positionsnummer/Datum/Unterschrift). Heute kein Code.
+- **Tazelik kontrolü:** mit W-39.
+- **Yeniden dağıtım:** şüpheli — W-A07; TXT exakter Pfad in `.gitignore`.
+- **Yedek:** Git nein. SHA-256 PDF `63a0c07a1154c6e60a3de67179c57c3cae56915122395f81c9b62e285889c8c6`.
+- **Format:** TXT genügt (ein Formular).

@@ -3,7 +3,7 @@
 > **Bu dosya arşivin tek giriş kapısıdır.** `wissensbank/` altındaki tüm GKV/§302/Heilmittel
 > belgelerinin ne olduğunu, hangi sürümde olduğunu ve ne zaman lazım olacağını listeler.
 >
-> Son güncelleme: 2026-12-04 (+7 Ergo-Belge W-32…W-38, ergotherapie/). Önceki: 2026-11-07 (+4 belge: Ergo §125 Hauptvertrag, SSSST §125 Hauptvertrag, SGB V §§ 32/61/62 Auszug, BGB §§ 187/188 Auszug — yeni klasör `gemeinsam/gesetze/`; REGISTER W-27…W-30) · önceki 2026-10-11 (temizlik turu: Kostenträgerdatei durumu 01.10 sonrasına çekildi, Anhang 01'deki GGT atfı, HPNR halef notu, `sitzungen/` notu) · önceki 2026-10-10 · **44 belge kayıtlı** (39 mevcut arşiv kaydı — +Podologie-Vertrag § 125 Lesefassung 21.10.2026 + W-06 depo dışı + W-07 yalnız yerel + W-08/W-09/W-10 DGUV yalnız yerel; yerel olanların ham PDF/TXT'si commit içinde değildir)
+> Son güncelleme: 2026-12-09 (+4 Physio-Belege: §125 Anlage 2 ab 01.01.2027 (W-39), §125a Anlage 2 ab 01.01.2027 (W-40), PDF der §125 Anlage 2 2026 (W-41), Anhang 1 zur Anlage 2 (W-42)). Önceki: 2026-12-04 (+7 Ergo-Belge W-32…W-38, ergotherapie/). Önceki: 2026-11-07 (+4 belge: Ergo §125 Hauptvertrag, SSSST §125 Hauptvertrag, SGB V §§ 32/61/62 Auszug, BGB §§ 187/188 Auszug — yeni klasör `gemeinsam/gesetze/`; REGISTER W-27…W-30) · önceki 2026-10-11 (temizlik turu: Kostenträgerdatei durumu 01.10 sonrasına çekildi, Anhang 01'deki GGT atfı, HPNR halef notu, `sitzungen/` notu) · önceki 2026-10-10 · **44 belge kayıtlı** (39 mevcut arşiv kaydı — +Podologie-Vertrag § 125 Lesefassung 21.10.2026 + W-06 depo dışı + W-07 yalnız yerel + W-08/W-09/W-10 DGUV yalnız yerel; yerel olanların ham PDF/TXT'si commit içinde değildir)
 > (10.10.2026: **DGUV / gesetzliche Unfallversicherung** — Handlungsanleitung Heilmittel (Januar 2026) +
 >  Gebührenverzeichnis Physiotherapie (ab 01.01.2026) + Ergotherapie (ab 01.09.2026). Yeni klasör
 >  `gemeinsam/unfallversicherung-dguv/`. BG fatura dalının (PE-006 B) kaynağı; Podologie üçünde de **geçmiyor**.)
@@ -418,6 +418,24 @@ PDF'leri (Barthel-Index, MMSE, FIM, FRB, Adipositas) — kodumuz bunlara dokunmu
   - Z.356-374 X9922 HB Kurzzeit-/Verhinderungs-/Tagespflege + betreutes Wohnen · X1906 Bericht auf schriftliche Anforderung („Kreuz nicht ausreichend")
   - Z.387-435 Teil B: (1) nur verordnete Leistungen · (3) keine Zuzahlung X9701/X1906/21901/21904 · (4) HB-Pauschalen · (5) HB nicht kombinierbar, 1×/Tag, Praxissitz=Ort ausgeschlossen, Bestätigung auf VO
   - Ergänzt07.11.2026: Physio-Rahmenvertrag §125 + Anlage3a/3b lokal vorhanden, siehe W-17..W-19 und Einträge unten.
+  - **09.12.2026:** PDF-Original daneben (`.pdf`, nur lokal, REGISTER **W-41**). ⚠️ Spalten dieser TXT verschoben (z. B. Z.359 `X1906` neben Hausbesuch-Preis) → Preise nur aus PDF/`pdftotext -raw`. **Gilt nur für Behandlungen bis 31.12.2026** — ab 01.01.2027 → nächster Eintrag.
+
+### wissensbank/physiotherapie/20261125_Physiotherapie_Vertrag_125_Anlage_2.txt (+ `.raw.txt`)
+- **Ne:** Anlage 2 Vergütungsvereinbarung zum Vertrag nach § 125 Abs. 1 SGB V Physiotherapie (REGISTER **W-39**). ⚠️ PDF + beide TXT nur lokal. Zeilennummern inkl. 3-zeiligem Quellenkopf (`.txt` = `-layout`).
+- **Sürüm:** Lesefassung gültig ab 01.01.2027 · **Geçerlilik:** Behandlungen ab 01.01.2027 → bis dahin GELECEK.
+- **İçerdiği fiyat/pozisyon numarası var mı:** evet — ausgeschriebene Nummern 1xxxx/2xxxx/6xxxx/8xxxx (kein X mehr) + 21901/21904. Preise nur deterministisch übernehmen (K-A1).
+- **Ne zaman lazım:** Physio-Preisfenster 2027, Verordnungsblattgebühr ab 2027, Hausbesuch-/Bericht-Regeln 2027.
+- **Anahtar bölümler:** Kopf Z.4-6 · LEGS Z.22 (ohne 2900511) · LE-Gruppen Z.32-47 · Nummernlogik 1/2/6/8 Z.50-57 · **Zuzahlung 15 €/VO + 10 %, Stichtag erstmalige Inanspruchnahme Z.62-66** · Vergütungsliste Z.69-458 · 21901/21904 Z.467-478 · Teil B Z.482: (3) zuzahlungsfrei Z.505-508 · (6) Geltung Z.535 · (7) Laufzeit/Kündigung frühestens 31.12.2027 Z.539 · (10) Hebammen-Koppelung Z.550-571.
+
+### wissensbank/physiotherapie/20261125_Physiotherapie_Vertrag_125a_Anlage_2.txt (+ `.raw.txt`)
+- **Ne:** Anlage 2 Vergütungsvereinbarung zum Vertrag nach § 125a SGB V Physiotherapie (Blanko) (REGISTER **W-40**). ⚠️ Nur lokal. Zeilennummern inkl. Quellenkopf.
+- **Sürüm:** Lesefassung gültig ab 01.01.2027 (Vertrag i. d. F. 01.11.2024) · **Geçerlilik:** ab 01.01.2027 → GELECEK.
+- **İçerdiği fiyat/pozisyon numarası var mı:** evet — 20522–20557, **ohne 20524** (entfällt ggü. 2026).
+- **Anahtar bölümler:** Kopf Z.4-6 · LEGS 2200502 · Zuzahlung 15 €/VO Z.39-43 · Vergütungsliste Z.45-204 · Teil B Z.207 (3. zuzahlungsfrei Z.231; 7. Kopplung an § 125-Preise).
+
+### wissensbank/physiotherapie/20251211_Physiotherapie_Vertrag_125_Anhang_1_zur_Anlage_2_barrierefrei.txt
+- **Ne:** Muster Versichertenbestätigung für 21901/21904 (REGISTER **W-42**), Pflichtbeilage laut Anlage 2 B (10). ⚠️ Nur lokal. 1 Seite.
+- **İçerdiği fiyat/pozisyon numarası var mı:** nur Positionsnummern 21901/21904, keine Preise.
 
 ### wissensbank/physiotherapie/20260320_Physiotherapie_Vertrag_125_Anlage_7.txt
 - **Ne:** Physio Vertrag § 125 Anlage 7 Weiterbildung, Fassung 13.04.2026 (kart W-14). ⚠️ Yalnız yerel. Satır no başlıkla birlikte.
@@ -973,7 +991,7 @@ PDF'leri (Barthel-Index, MMSE, FIM, FRB, Adipositas) — kodumuz bunlara dokunmu
 
 ### wissensbank/physiotherapie/20251211_Physiotherapie_Vertrag_125a_Anlage_2_barrierefrei.txt
 - **Ne:** Physiotherapie §125a Anlage 2 Vergütung (REGISTER W-23). Original-PDF und TXT ausschließlich lokal.
-- **Sürüm:** Lesefassung gültig ab 01.01.2026 · **Anzuwenden ab:** 01.01.2026.
+- **Sürüm:** Lesefassung gültig ab 01.01.2026 · **Anzuwenden ab:** 01.01.2026 · **gilt bis 31.12.2026**, Nachfolger `20261125_Physiotherapie_Vertrag_125a_Anlage_2` (W-40).
 - **Anahtar bölümler:** LEGS Z.33–36; Preise Z.40ff; Abrechnungsbedingungen TeilB; keine JS/DB-Übernahme erfolgt.
 - **Okuma:** TXT zuerst; jede fachliche Aussage gegen Original/PDF-Seite/Version absichern. Zahlen deterministisch, nicht durch KI transkribieren.
 
