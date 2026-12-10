@@ -18,6 +18,8 @@ const DE = {
   'pbx.col.praxis': 'Praxis', 'pbx.col.box': 'Box', 'pbx.col.paket': 'Paket', 'pbx.col.plaetze': 'Behandler-Plätze',
   'pbx.col.standorte': 'Standorte', 'pbx.col.bis': 'Gültig bis', 'pbx.col.abruf': 'Von der Box abgerufen',
   'pbx.none': 'keine Lizenz', 'pbx.never': 'noch nie', 'pbx.iptal': 'gekündigt', 'pbx.empty': 'Keine Box gefunden.',
+  'pbx.zeigeIptal': 'Gekündigte anzeigen ({n})', 'pbx.verbergeIptal': 'Gekündigte ausblenden',
+  'pbx.ohnePraxis': 'Praxisname fehlt bei {n} Box(en): unter Kunden → Kunde bearbeiten → „Box-Name“ den Box-Namen eintragen.',
   'pbx.err': 'Boxen konnten nicht geladen werden ({reason}).', 'pbx.notConfigured': 'Merkez-Verbindung ist auf dem Server nicht eingerichtet.',
   'pbx.edit': 'Plätze freigeben: {name}',
   'pbx.hint': 'Die Box übernimmt die Änderung beim nächsten Abruf: nachts, sofort über „Lizenz aktualisieren“ in der Box, ohne Lizenz alle 30 Minuten.',
@@ -35,6 +37,8 @@ const EN = {
   'pbx.col.praxis': 'Practice', 'pbx.col.box': 'Box', 'pbx.col.paket': 'Package', 'pbx.col.plaetze': 'Practitioner seats',
   'pbx.col.standorte': 'Locations', 'pbx.col.bis': 'Valid until', 'pbx.col.abruf': 'Fetched by box',
   'pbx.none': 'no licence', 'pbx.never': 'never', 'pbx.iptal': 'cancelled', 'pbx.empty': 'No box found.',
+  'pbx.zeigeIptal': 'Show cancelled ({n})', 'pbx.verbergeIptal': 'Hide cancelled',
+  'pbx.ohnePraxis': 'Practice name missing for {n} box(es): enter the box name under Customers → edit customer → “Box name”.',
   'pbx.err': 'Boxes could not be loaded ({reason}).', 'pbx.notConfigured': 'Merkez bridge is not configured on the server.',
   'pbx.edit': 'Release seats: {name}',
   'pbx.hint': 'The box applies the change on its next fetch: nightly, immediately via “Update licence” on the box, every 30 minutes without a licence.',
@@ -52,6 +56,8 @@ const TR = {
   'pbx.sub': 'Bir box pratiğinin kaç terapist (sahibi dahil) ve şube ekleyebileceğini buradan verirsin. Resepsiyon hesapları serbest.',
   'pbx.col.praxis': 'Pratik', 'pbx.col.plaetze': 'Terapist kontenjanı', 'pbx.col.standorte': 'Şubeler', 'pbx.col.bis': 'Geçerlilik',
   'pbx.col.abruf': 'Box en son aldı', 'pbx.none': 'lisans yok', 'pbx.never': 'hiç', 'pbx.iptal': 'iptal', 'pbx.empty': 'Box bulunamadı.',
+  'pbx.zeigeIptal': 'İptal edilenleri göster ({n})', 'pbx.verbergeIptal': 'İptal edilenleri gizle',
+  'pbx.ohnePraxis': '{n} box için pratik adı yok: Müşteriler → müşteriyi düzenle → „Kutu Adı“ alanına box adını yaz.',
   'pbx.edit': 'Kontenjan ver: {name}', 'pbx.f.plaetze': 'Terapist kontenjanı (sahibi dahil)', 'pbx.f.standorte': 'Şubeler',
   'pbx.f.bis': 'Geçerlilik', 'pbx.save': 'Kaydet', 'pbx.cancel': 'Vazgeç',
   'pbx.ok': 'Kaydedildi: {n} terapist kontenjanı. Box bir sonraki alımda uygular.',
@@ -59,6 +65,7 @@ const TR = {
 extendDict('de', DE); extendDict('en', EN); extendDict('tr', TR);
 
 let boxState = { res: null, kunden: new Map() };
+let zeigeGekuendigte = false;   // gekündigte Boxen (status iptal) erst auf Klick
 
 /** Unix-Sekunden → JJJJ-MM-TT in Europe/Berlin (Merkez speichert „gültig bis“ als Tagesende Berlin). */
 export function datumBerlin(sek) {
@@ -127,8 +134,11 @@ export function renderBoxPraxen(suche = '') {
     return `<section class="ck-panel" id="pbxPanel">${kopf}<div class="ck-banner ck-banner-info">${esc(msg)}</div></section>`;
   }
   const q = String(suche || '').trim().toLowerCase();
-  const zeilen = boxPraxenZeilen(res.data?.boxes, boxState.kunden)
+  const alle = boxPraxenZeilen(res.data?.boxes, boxState.kunden)
     .filter((z) => !q || z.name.toLowerCase().includes(q) || z.praxis.toLowerCase().includes(q));
+  const anzahlGekuendigt = alle.filter((z) => z.status === 'iptal').length;
+  const zeilen = zeigeGekuendigte ? alle : alle.filter((z) => z.status !== 'iptal');
+  const ohnePraxis = alle.filter((z) => z.status !== 'iptal' && !z.praxis).length;
   const founder = myRole() === 'founder';
   const zelle = (z) => {
     const l = z.lizenz;
@@ -146,11 +156,15 @@ export function renderBoxPraxen(suche = '') {
       <th>${esc(t('pbx.col.praxis'))}</th><th>${esc(t('pbx.col.box'))}</th><th>${esc(t('pbx.col.paket'))}</th><th>${esc(t('pbx.col.plaetze'))}</th>
       <th>${esc(t('pbx.col.standorte'))}</th><th>${esc(t('pbx.col.bis'))}</th><th>${esc(t('pbx.col.abruf'))}</th></tr></thead><tbody>
       ${zeilen.length ? zeilen.map(zelle).join('') : `<tr><td colspan="7" class="empty">${esc(t('pbx.empty'))}</td></tr>`}
-    </tbody></table></div></section>`;
+    </tbody></table></div>
+    ${ohnePraxis ? `<p class="hint">${esc(t('pbx.ohnePraxis', { n: ohnePraxis }))}</p>` : ''}
+    ${anzahlGekuendigt ? `<button type="button" class="btn btn-ghost" id="pbxIptalToggle">${esc(zeigeGekuendigte ? t('pbx.verbergeIptal') : t('pbx.zeigeIptal', { n: anzahlGekuendigt }))}</button>` : ''}
+    </section>`;
 }
 
-/** Klick/Enter auf eine Box-Zeile öffnet die Freigabe (nur founder). */
+/** Klick/Enter auf eine Box-Zeile öffnet die Freigabe (nur founder); Schalter blendet gekündigte Boxen ein/aus. */
 export function bindBoxPraxen(root, nachSpeichern) {
+  $('#pbxIptalToggle', root)?.addEventListener('click', () => { zeigeGekuendigte = !zeigeGekuendigte; nachSpeichern?.(); });
   root.querySelectorAll('tr[data-pbx-box]').forEach((tr) => {
     const oeffnen = () => openLizenz(tr.getAttribute('data-pbx-box'), nachSpeichern);
     tr.addEventListener('click', oeffnen);

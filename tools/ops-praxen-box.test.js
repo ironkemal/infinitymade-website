@@ -65,6 +65,15 @@ test('boxPraxenZeilen: Praxisname über box_name, gekündigte Boxen zuletzt', ()
   assert.deepEqual(mod.boxPraxenZeilen(null, kunden), []);
 });
 
+test('Gekündigte Boxen standardmäßig ausgeblendet, Schalter blendet ein; Hinweis bei fehlendem Praxisnamen', () => {
+  assert.match(quelle, /let zeigeGekuendigte = false;/);
+  assert.match(quelle, /const zeilen = zeigeGekuendigte \? alle : alle\.filter\(\(z\) => z\.status !== 'iptal'\);/);
+  assert.match(quelle, /\$\('#pbxIptalToggle', root\)\?\.addEventListener\('click'/);
+  for (const k of ['pbx.zeigeIptal', 'pbx.verbergeIptal', 'pbx.ohnePraxis']) {
+    assert.equal((quelle.match(new RegExp(`'${k.replace(/\./g, '\\.')}':`, 'g')) || []).length, 3, k);   // de + en + tr
+  }
+});
+
 test('Schreiben nur als founder über die Cockpit-Lizenzroute, Lesen nur founder/tech', () => {
   assert.equal((quelle.match(/method:\s*'POST'/g) || []).length, 1);
   assert.match(quelle, /\/api\/cockpit\/merkez\/boxes\/\$\{encodeURIComponent\(name\)\}\/lizenz`, \{ method: 'POST'/);
