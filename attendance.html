@@ -202,6 +202,14 @@
     }
     @keyframes spin { to { transform: rotate(360deg); } }
 
+    .att-hint {
+      width: 100%;
+      margin: 0;
+      font-size: 0.85rem;
+      color: var(--text-muted, #6b7280);
+      text-align: center;
+    }
+    .att-hint[hidden] { display: none; }
     .att-select {
       width: 100%;
       padding: 12px 14px;
@@ -226,6 +234,7 @@
 
       <!-- İşyeri seçimi (birden fazla lokasyon varsa) -->
       <select id="bizSelect" class="att-select" aria-label="Standort" style="display:none;"></select>
+      <p id="bizHint" class="att-hint" hidden>Bitte zuerst den Standort wählen. Danach ist „Einchecken“ möglich.</p>
 
       <!-- Durum kartı -->
       <div class="att-status-card">
@@ -274,6 +283,6 @@
     </div>
   </div>
 
-  <script type="module" src="/attendance.js?v=20261123sz1"></script>
+  <script type="module" src="/attendance.js?v=20261210team1"></script>
 </body>
 </html>

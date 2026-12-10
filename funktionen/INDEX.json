@@ -1,7 +1,7 @@
 {
  "erzeugt": "2026-12-10",
  "dateien": 886,
- "funktionen": 7188,
+ "funktionen": 7189,
  "module": [
   "abrechnung",
   "anamnese",
@@ -43331,7 +43331,7 @@
     "seedeVorlagen",
     "speichereBeschwerde",
     "startPanelAusUrl",
-    "synchronisiereAusUrl",
+    "synchronisiere",
     "terminPruefen",
     "video"
    ],
@@ -47821,7 +47821,7 @@
     "switchPanel",
     "syncAnamTextarea",
     "syncServices",
-    "synchronisiereAusUrl",
+    "synchronisiere",
     "tabloInserts",
     "tag",
     "tageImZeitraum",
@@ -148238,7 +148238,7 @@
     "fixtureBauen",
     "modusName",
     "speichereEintraege",
-    "synchronisiereAusUrl",
+    "synchronisiere",
     "szenarioKInnen",
     "szenarioKKInnen",
     "zeile",
@@ -155036,7 +155036,7 @@
     "seedeVorlagen",
     "speichereBeschwerde",
     "startPanelAusUrl",
-    "synchronisiereAusUrl",
+    "synchronisiere",
     "terminPruefen",
     "video"
    ],
@@ -158141,7 +158141,7 @@
     "seedeVorlagen",
     "speichereBeschwerde",
     "startPanelAusUrl",
-    "synchronisiereAusUrl",
+    "synchronisiere",
     "terminPruefen",
     "video"
    ],
@@ -240956,7 +240956,7 @@
    "calledBy": [
     "erstellePanelVerlauf",
     "merkePanel",
-    "synchronisiereAusUrl"
+    "synchronisiere"
    ],
    "modules": [
     "abrechnung",
@@ -241009,8 +241009,8 @@
    "lang": "js",
    "file": "module/panel-verlauf.js",
    "start": 57,
-   "end": 219,
-   "lines": 163,
+   "end": 228,
+   "lines": 172,
    "spiegelHinweis": null,
    "tables": [],
    "rpcs": [],
@@ -241027,6 +241027,7 @@
     "melde",
     "panelAusHash",
     "push",
+    "synchronisiere",
     "synchronisiereAusUrl",
     "urlFuerPanel",
     "vorherigesPanel"
@@ -241043,8 +241044,8 @@
    "kind": "arrow",
    "lang": "js",
    "file": "module/panel-verlauf.js",
-   "start": 69,
-   "end": 73,
+   "start": 71,
+   "end": 75,
    "lines": 5,
    "spiegelHinweis": null,
    "tables": [],
@@ -241074,7 +241075,7 @@
     "seedeVorlagen",
     "speichereBeschwerde",
     "startPanelAusUrl",
-    "synchronisiereAusUrl",
+    "synchronisiere",
     "terminPruefen",
     "video"
    ],
@@ -241128,8 +241129,8 @@
    "kind": "arrow",
    "lang": "js",
    "file": "module/panel-verlauf.js",
-   "start": 75,
-   "end": 99,
+   "start": 77,
+   "end": 101,
    "lines": 25,
    "spiegelHinweis": null,
    "tables": [],
@@ -241198,9 +241199,9 @@
    "kind": "arrow",
    "lang": "js",
    "file": "module/panel-verlauf.js",
-   "start": 101,
-   "end": 144,
-   "lines": 44,
+   "start": 103,
+   "end": 111,
+   "lines": 9,
    "spiegelHinweis": null,
    "tables": [],
    "rpcs": [],
@@ -241211,11 +241212,8 @@
    "domRenderIds": [],
    "domRender": false,
    "calls": [
-    "abgelehnt",
-    "melde",
     "panelAusHash",
-    "push",
-    "urlFuerPanel"
+    "synchronisiere"
    ],
    "calledBy": [
     "erstellePanelVerlauf",
@@ -241268,12 +241266,87 @@
    ]
   },
   {
+   "name": "synchronisiere",
+   "kind": "arrow",
+   "lang": "js",
+   "file": "module/panel-verlauf.js",
+   "start": 112,
+   "end": 153,
+   "lines": 42,
+   "spiegelHinweis": null,
+   "tables": [],
+   "rpcs": [],
+   "writes": [],
+   "endpoints": [],
+   "storage": [],
+   "domIds": [],
+   "domRenderIds": [],
+   "domRender": false,
+   "calls": [
+    "abgelehnt",
+    "melde",
+    "push",
+    "urlFuerPanel"
+   ],
+   "calledBy": [
+    "(datei) tools/kostentraeger-kutu-seed.mjs",
+    "erstellePanelVerlauf",
+    "main",
+    "query",
+    "synchronisiereAusUrl"
+   ],
+   "modules": [
+    "abrechnung",
+    "anamnese",
+    "anfragen",
+    "b2b",
+    "b2c",
+    "bkActionArrivedBtn",
+    "bkActionFahrtEndBtn",
+    "bkActionFahrtStartBtn",
+    "bkActionHbCopyBtn",
+    "doctors",
+    "fahrtenbuch",
+    "fbFahrtenExportCsv",
+    "fbFahrtenExportProt",
+    "fbFahrtenExportVerz",
+    "fbFahrtenRefresh",
+    "fbReportRefresh",
+    "fbVehicleAddBtn",
+    "feSaveBtn",
+    "fsAddVehicleBtn",
+    "fsSaveBtn",
+    "fussstatus",
+    "hours",
+    "kunden",
+    "mahnwesen",
+    "notizen",
+    "overview",
+    "patientDetailModal",
+    "podologie-billing",
+    "rechnungen",
+    "rezeptModal",
+    "services",
+    "settings",
+    "statistik",
+    "team",
+    "vehEditSaveBtn",
+    "verordnungen",
+    "vorlagen",
+    "warteliste"
+   ],
+   "gemeinsam": true,
+   "uiPfad": [
+    "ortak yardımcı — 38 modülden çağrılıyor"
+   ]
+  },
+  {
    "name": "verdrahte",
    "kind": "arrow",
    "lang": "js",
    "file": "module/panel-verlauf.js",
-   "start": 146,
-   "end": 152,
+   "start": 155,
+   "end": 161,
    "lines": 7,
    "spiegelHinweis": null,
    "tables": [],
@@ -241342,8 +241415,8 @@
    "kind": "arrow",
    "lang": "js",
    "file": "module/panel-verlauf.js",
-   "start": 149,
-   "end": 149,
+   "start": 158,
+   "end": 158,
    "lines": 1,
    "spiegelHinweis": null,
    "tables": [],
@@ -241367,8 +241440,8 @@
    "kind": "arrow",
    "lang": "js",
    "file": "module/panel-verlauf.js",
-   "start": 154,
-   "end": 170,
+   "start": 163,
+   "end": 179,
    "lines": 17,
    "spiegelHinweis": null,
    "tables": [],
@@ -241395,8 +241468,8 @@
    "kind": "arrow",
    "lang": "js",
    "file": "module/panel-verlauf.js",
-   "start": 172,
-   "end": 176,
+   "start": 181,
+   "end": 185,
    "lines": 5,
    "spiegelHinweis": null,
    "tables": [],
@@ -241463,8 +241536,8 @@
    "kind": "arrow",
    "lang": "js",
    "file": "module/panel-verlauf.js",
-   "start": 178,
-   "end": 201,
+   "start": 187,
+   "end": 210,
    "lines": 24,
    "spiegelHinweis": null,
    "tables": [],
@@ -241489,8 +241562,8 @@
    "kind": "arrow",
    "lang": "js",
    "file": "module/panel-verlauf.js",
-   "start": 180,
-   "end": 201,
+   "start": 189,
+   "end": 210,
    "lines": 22,
    "spiegelHinweis": null,
    "tables": [],
@@ -241561,8 +241634,8 @@
    "kind": "arrow",
    "lang": "js",
    "file": "module/panel-verlauf.js",
-   "start": 203,
-   "end": 207,
+   "start": 212,
+   "end": 216,
    "lines": 5,
    "spiegelHinweis": null,
    "tables": [],
@@ -359689,7 +359762,7 @@
     "seedeVorlagen",
     "speichereBeschwerde",
     "startPanelAusUrl",
-    "synchronisiereAusUrl",
+    "synchronisiere",
     "terminPruefen",
     "video"
    ],
@@ -364548,7 +364621,7 @@
     "seedeVorlagen",
     "speichereBeschwerde",
     "startPanelAusUrl",
-    "synchronisiereAusUrl",
+    "synchronisiere",
     "terminPruefen",
     "video"
    ],
@@ -406599,7 +406672,7 @@
     "seedeVorlagen",
     "speichereBeschwerde",
     "startPanelAusUrl",
-    "synchronisiereAusUrl",
+    "synchronisiere",
     "terminPruefen",
     "video"
    ],
@@ -447539,8 +447612,10 @@
    ],
    "calledBy": [
     "(datei) tools/kostentraeger-kutu-seed.mjs",
+    "erstellePanelVerlauf",
     "main",
-    "query"
+    "query",
+    "synchronisiereAusUrl"
    ],
    "modules": [
     "abrechnung",
@@ -451117,7 +451192,7 @@
     "seedeVorlagen",
     "speichereBeschwerde",
     "startPanelAusUrl",
-    "synchronisiereAusUrl",
+    "synchronisiere",
     "terminPruefen",
     "video"
    ],
@@ -472684,7 +472759,7 @@
     "api-backend/booking/termin-pruefung.js:62",
     "module/anamnese.js:471",
     "module/anamnese.js:971",
-    "module/panel-verlauf.js:69",
+    "module/panel-verlauf.js:71",
     "module/verordnung-pruefung.js:180",
     "module/warteliste-einbuchen.js:317",
     "sosyal/erzeuge.mjs:35",
@@ -474129,7 +474204,7 @@
    "name": "verdrahte",
    "orte": [
     "module/fussbefund.js:1434",
-    "module/panel-verlauf.js:146",
+    "module/panel-verlauf.js:155",
     "module/team-anwesenheit.js:143"
    ],
    "aynalar": []
@@ -474887,7 +474962,7 @@
   {
    "name": "geheZurueck",
    "orte": [
-    "module/panel-verlauf.js:180",
+    "module/panel-verlauf.js:189",
     "module/zurueck-navigation.js:369"
    ],
    "aynalar": []
@@ -476229,6 +476304,14 @@
    "orte": [
     "module/ueberblick-ansicht.js:1209",
     "module/verordnung-liste.js:407"
+   ],
+   "aynalar": []
+  },
+  {
+   "name": "synchronisiere",
+   "orte": [
+    "module/panel-verlauf.js:112",
+    "tools/kostentraeger-annahmestellen-laden.mjs:372"
    ],
    "aynalar": []
   },

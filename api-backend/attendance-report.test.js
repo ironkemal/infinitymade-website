@@ -6,7 +6,7 @@ import { anwesenheitStatus } from './lib/anwesenheit-status.js';
 import { mitarbeiterDarfStandort } from './lib/standort-zuordnung.js';
 import { anwesenheitZiel } from './lib/anwesenheit-ziel.js';
 const source = readFileSync(new URL('./server.js', import.meta.url), 'utf8');
-const route = source.slice(source.indexOf("app.get('/api/attendance/report'"), source.indexOf('// PATCH /api/attendance/:id/note'));
+const route = source.slice(source.indexOf("app.get('/api/attendance/report'"), source.indexOf('// POST /api/attendance/korrektur'));
 const site = '00000000-0000-4000-8000-000000000001';
 async function run(business_id = site) {
   let handler, status = 200, result, calls = 0;

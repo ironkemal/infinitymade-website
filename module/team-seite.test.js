@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { anzeigeName, pruefeArbeitszeiten } from './team-ansicht.js';
-import { tagesStatus, zeileHtml, verlaufHtml, heuteBerlin, minutenZwischen } from './team-anwesenheit.js';
+import { tagesStatus, zeileHtml, verlaufHtml, heuteBerlin, minutenZwischen, nettoMinuten, summenJePerson, berichtCsv } from './team-anwesenheit.js';
 import { felderNachWechsel, teilzeitAnspruch } from './anstellung.js';
 
 test('anzeigeName: Inhaber:in zeigt die Person, nicht den Praxisnamen', () => {
@@ -20,10 +20,15 @@ test('Arbeitszeiten: Ende muss nach Beginn liegen, freie Tage zählen nicht', ()
   assert.equal(pruefeArbeitszeiten(tag('08:00', '07:00', false), namen), null);
 });
 
-test('Tagesstatus: ein Knopf, der Start → Ende → fertig wechselt', () => {
+test('Tagesstatus: ein Knopf, der Start → Ende → Weiter (nach Pause) wechselt', () => {
   assert.equal(tagesStatus(null).aktion, 'check-in');
   assert.equal(tagesStatus({ check_in_at: '2026-12-09T07:00:00Z' }).aktion, 'check-out');
-  assert.equal(tagesStatus({ check_in_at: '2026-12-09T07:00:00Z', check_out_at: '2026-12-09T15:00:00Z' }).aktion, null);
+  assert.equal(tagesStatus({ check_in_at: '2026-12-09T07:00:00Z', check_out_at: '2026-12-09T15:00:00Z' }).aktion, 'check-in');
+  assert.equal(tagesStatus({ check_in_at: '2026-12-09T07:00:00Z', check_out_at: '2026-12-09T15:00:00Z', pause_minuten: 45 }).zeiten, '08:00 – 16:00 · Pause 45 Min.');
+  const weiter = zeileHtml({ eintrag: { check_in_at: '2026-12-09T07:00:00Z', check_out_at: '2026-12-09T15:00:00Z' }, empId: 'x', name: 'A' });
+  assert.match(weiter, /data-weiter="1"/);
+  assert.match(weiter, />Weiter</);
+  assert.match(weiter, /aria-label="Weiterarbeiten für A"/);
   assert.deepEqual([tagesStatus({ status: 'absent' }).aktion, tagesStatus({ status: 'absent' }).text], [null, 'Abwesend']);
   assert.equal(tagesStatus({ check_in_at: '2026-12-09T07:00:00Z' }).zeiten, 'seit 08:00');
 });
@@ -49,11 +54,16 @@ test('dashboard.html: Teamseite schließt nicht mehr div, als sie öffnet', () =
   assert.equal((teil.match(/<div\b/g) || []).length, (teil.match(/<\/div>/g) || []).length);
 });
 
-test('Verlauf: Summe nur aus abgeschlossenen Tagen, Berliner Tag', () => {
-  assert.match(verlaufHtml([
-    { date: '2026-12-09', check_in_at: '2026-12-09T07:00:00Z', check_out_at: '2026-12-09T15:30:00Z', status: 'present' },
+test('Verlauf: Summe nur aus abgeschlossenen Tagen, Pausen abgezogen, Berliner Tag', () => {
+  const html = verlaufHtml([
+    { date: '2026-12-09', check_in_at: '2026-12-09T07:00:00Z', check_out_at: '2026-12-09T15:30:00Z', status: 'present', pause_minuten: 30 },
     { date: '2026-12-08', check_in_at: '2026-12-08T07:00:00Z', status: 'incomplete' },
-  ]), /2 Einträge · 8 Std\. 30 Min\./);
+  ]);
+  assert.match(html, /2 Einträge · 8 Std\. 00 Min\. Arbeitszeit/);
+  assert.match(html, /30 Min\./);
+  assert.ok(!html.includes('Korrigieren'));
+  assert.match(verlaufHtml([{ date: '2026-12-09', status: 'present', note: '[Korrektur 10.12.2026: vorher …; Grund: <x>]' }], { korrigierbar: true }), /data-datum="2026-12-09">Korrigieren<.*korrigiert|korrigiert[\s\S]*Korrigieren/);
+  assert.ok(!verlaufHtml([{ date: '2026-12-09', status: 'present', note: 'Grund: <x>' }]).includes('<x>'));
   assert.match(verlaufHtml([]), /Keine Einträge/);
   assert.equal(heuteBerlin(new Date('2026-12-09T23:30:00Z')), '2026-12-10');
   assert.equal(minutenZwischen(null, null), 0);
@@ -66,4 +76,18 @@ test('Anstellung: Vollzeit setzt Vorgaben, zurück stellt den gespeicherten Stan
   assert.deepEqual(felderNachWechsel('teilzeit', { ...alt, beschaeftigung: 'vollzeit' }, { wochenstunden: '40', urlaub: '30' }), { wochenstunden: '40', urlaub: '30' });
   assert.equal(teilzeitAnspruch(3), 18);
   assert.equal(teilzeitAnspruch(6), 30);
+});
+
+test('Teambericht: Summe je Person und CSV mit Pause und Formelschutz', () => {
+  const zeilen = [
+    { name: 'Anna', date: '2026-12-09', check_in_at: '2026-12-09T07:00:00Z', check_out_at: '2026-12-09T15:00:00Z', pause_minuten: 60, status: 'present' },
+    { name: 'Anna', date: '2026-12-08', check_in_at: '2026-12-08T07:00:00Z', check_out_at: null, status: 'incomplete' },
+    { name: '=Bert', date: '2026-12-09', check_in_at: '2026-12-09T08:00:00Z', check_out_at: '2026-12-09T12:00:00Z', status: 'late' },
+  ];
+  assert.equal(nettoMinuten(zeilen[0]), 420);
+  assert.deepEqual(summenJePerson(zeilen), [{ name: '=Bert', tage: 1, minuten: 240 }, { name: 'Anna', tage: 2, minuten: 420 }]);
+  const csv = berichtCsv(zeilen).split('\r\n');
+  assert.equal(csv[0], '"Person";"Datum";"Beginn";"Ende";"Pause (Min.)";"Arbeitszeit (Min.)";"Status"');
+  assert.equal(csv[1], '"Anna";"2026-12-09";"08:00";"16:00";"60";"420";"Anwesend"');
+  assert.equal(csv[3].split(';')[0], `"'=Bert"`);
 });

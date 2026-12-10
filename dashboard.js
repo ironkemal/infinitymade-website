@@ -2,7 +2,7 @@ import { emojisAus } from './module/ohne-emoji.js?v=20261123hw1'; import { verbi
 import { oeffneLeistungsRaum, leistungsRaumPayload } from './module/leistungs-raum.js?v=20261103raum';
 import { renderBlankoHinweis } from './module/blanko-hinweis.js?v=20261021a';
 import { planungVerdrahten, raumFelder, sondertagGesperrt, raumAktionsTermin, mountWidgetEinbettung, anstellungFuerUrlaub, zeigeAnstellungImInfo, urlaubsKennzahlen, arbeitstageImZeitraum, zeigeAnrufliste } from './module/planung-bruecke.js?v=20261210va1';
-import { initTeamAnwesenheit, zeigeAnwesenheit, zeigeAnwesenheitsVerlauf } from './module/team-anwesenheit.js?v=20261209team2'; import { anzeigeName, verdrahteTeamKarten, reiterLaedt, setzeNurLesen, pruefeArbeitszeiten } from './module/team-ansicht.js?v=20261209team1'; import { verlassenErlaubt } from './module/anstellung.js?v=20261209team1';
+import { initTeamAnwesenheit, zeigeAnwesenheit, zeigeAnwesenheitsVerlauf } from './module/team-anwesenheit.js?v=20261210team1'; import { anzeigeName, verdrahteTeamKarten, reiterLaedt, setzeNurLesen, pruefeArbeitszeiten } from './module/team-ansicht.js?v=20261209team1'; import { verlassenErlaubt } from './module/anstellung.js?v=20261209team1'; import { zuordnungSpeichern, ZUORDNUNG_FEHLER } from './module/leistung-zuordnung.js?v=20261210team1';
 import { pruefeStartprofil, zeigeStartfehler } from './module/app-start.js';
 import { createPendingGuard, setzeSpeichernText } from './module/rechnung-speichern.js?v=20261010zc';
 import { mountKiEinstellungen } from './module/ki-einstellungen.js?v=20261207k2'; import { mountSystemstatus } from './module/systemstatus.js?v=20261124st1'; import { kanalStatusBehandler } from './module/realtime-status.js?v=20261123rt1';
@@ -50,7 +50,7 @@ import { initAbrechnungAuswahl, ladeAbrechnungAuswahl } from './module/abrechnun
 import { initAbrechnungVerlauf, ladeAbrechnungVerlauf } from './module/abrechnung-verlauf.js?v=20261126f9';
 import { initAbrechnungDetail, downloadAbrechnungFile, dasGuideVersandKlick } from './module/abrechnung-detail.js?v=20261206rechnungnetto1';
 import { empfaengerVorabPruefen, pruefeAntwort, renderOwnerCertExpiryBanner, openDasGuideModalController, onDasGuideModalClosed } from './module/abrechnung-empfaenger.js?v=20261206f2'; import { entschluesseleP12UndSigniere, base64ToUint8 } from './module/dta-signatur.js?v=20261126f1';
-import { renderPatientenliste, patientPasstZurSuche } from './module/patientenliste.js?v=20261207sf1'; import { pruefePatientPflicht, patientKontaktFehler, normalisiereTelefon } from './module/patient-pflichtfelder.js?v=20261206t1'; import { dbg } from './module/debug-log.js?v=20261117f10'; import { ladeUeberblickAnsicht, fokussiereUeberblickBereich, wechsleUeberblickSegment } from './module/ueberblick-ansicht.js?v=20261209i1'; import { aktivitaetZeileHtml } from './module/aktivitaet-zeile.js?v=20261119start1'; import { rezKpiAuswerten, anfrageLeistungText } from './module/ueberblick-listen.js?v=20261201m1'; import { ladeOffeneVerordnungenPaginiert, ladeErsteErbrachteEinheiten, RX_FRISTEN_SELECT_KPI } from './module/verordnung-fristen-laden.js?v=20261201m1'; import { erstelleLaufWaechter, tagVerschiebenDatum } from './module/tageszentrale-logik.js?v=20261201m1'; import { berechneRasterScrollTop, scrollRasterSichtbar, verdrahteRasterSlot } from './module/tageszentrale-raster.js?v=20261201m1'; import { erstellePanelVerlauf } from './module/panel-verlauf.js?v=20261130zn1'; import { mountZurueckNavigation } from './module/zurueck-navigation.js?v=20261130zn1'; import { anfrageDokumentZeileHtml, oeffneAnfrageDokument } from './module/anfrage-dokument-ui.js?v=20261130an1';
+import { renderPatientenliste, patientPasstZurSuche } from './module/patientenliste.js?v=20261207sf1'; import { pruefePatientPflicht, patientKontaktFehler, normalisiereTelefon } from './module/patient-pflichtfelder.js?v=20261206t1'; import { dbg } from './module/debug-log.js?v=20261117f10'; import { ladeUeberblickAnsicht, fokussiereUeberblickBereich, wechsleUeberblickSegment } from './module/ueberblick-ansicht.js?v=20261209i1'; import { aktivitaetZeileHtml } from './module/aktivitaet-zeile.js?v=20261119start1'; import { rezKpiAuswerten, anfrageLeistungText } from './module/ueberblick-listen.js?v=20261201m1'; import { ladeOffeneVerordnungenPaginiert, ladeErsteErbrachteEinheiten, RX_FRISTEN_SELECT_KPI } from './module/verordnung-fristen-laden.js?v=20261201m1'; import { erstelleLaufWaechter, tagVerschiebenDatum } from './module/tageszentrale-logik.js?v=20261201m1'; import { berechneRasterScrollTop, scrollRasterSichtbar, verdrahteRasterSlot } from './module/tageszentrale-raster.js?v=20261201m1'; import { erstellePanelVerlauf } from './module/panel-verlauf.js?v=20261210team1'; import { mountZurueckNavigation } from './module/zurueck-navigation.js?v=20261130zn1'; import { anfrageDokumentZeileHtml, oeffneAnfrageDokument } from './module/anfrage-dokument-ui.js?v=20261130an1';
 import { verdrahteIcdDg, icdMehrAlsEinKodeJeFeld } from './module/icd-dg-verdrahtung.js?v=20261003m18';
 import { ladeStatusJePatient, oeffneStatusDialogFuer, verordnungStatusInfo } from './module/abrechnungsstatus.js?v=20261117f2';
 import { mountFussbefund, renderLegendeSettings, verdrahteFussbefundKnopf, oeffneFussbefundFuerTermin, oeffneFussbefundEintrag } from './module/fussbefund.js?v=20261209f2';
@@ -61,7 +61,7 @@ import { renderPreisstufenSettings, stufenAusProfil, ladeLetztePreise } from './
 import { mountPodologieAbrechnung, setPodVorwahl, getPodVerordnung, ladePodVerordnung } from './module/podologie-abrechnung.js?v=20261209bl2'; import { renderZaaUploadResult, renderZaaFehlerTabelle, ladeZaaZeilen, verdrahteZaaBeheben } from './module/zaa-fehler.js?v=20261106'; import { verdrahtePhysioBefund } from './module/physio-befund.js?v=20261209bl2';
 import { setzeAkteReiter, verdrahteAkteKopf } from './module/akte-podo.js?v=20261031b'; import { montiereVorgeschichte } from './module/podo-vorgeschichte-form.js?v=20261021y'; import { verdrahteDokumente } from './module/patient-dokumente.js?v=20261130aqua2'; import { montiereAkteAktionen } from './module/akte-aktionen.js?v=20261114v702';
 import { oeffnePodoBehandlungen as oeffnePodoBehandlungenModul, terminIstPodo, terminStartenPodo } from './module/podo-behandlungen-oeffnen.js?v=20261021n';
-import { fahrtZweckUndZiel, fahrtAnzeigeText, fahrtZeilenReferenz } from './module/fahrtenbuch-regeln.js?v=20261014five1';
+import { fahrtZweckUndZiel, fahrtAnzeigeText, fahrtZeilenReferenz } from './module/fahrtenbuch-regeln.js?v=20261210team1';
 import { exportFahrtenbuchCsv, exportAenderungsprotokollCsv, exportPatientenverzeichnisCsv } from './module/fahrtenbuch-export.js?v=20261014five1';
 import { fahrtEndOeffnen, fahrtEndAktuell, fahrtEndAbschluss, leadIdFuerFahrt } from './module/fahrt-beenden.js?v=20261202p5';
 import { mountVerordnungPodo, heilmittelKatalogVorschlaege, heilmittelAuswahlUebernehmen } from './module/verordnung-podo.js?v=20261117p33';
@@ -7971,7 +7971,7 @@ function toggleGkvEmpCheckboxes(disabled) {
     cb.disabled = disabled;
     cb.checked = disabled ? true : cb.checked;
     cb.closest('.emp-checkbox-item').style.opacity = disabled ? '0.5' : '1';
-  });
+  }); if (currentProfile.role !== 'owner') setzeNurLesen(document.getElementById('gkvEmpAll').closest('.form-group'), false); // S-89
 }
 
 document.getElementById('gkvEmpAll').addEventListener('change', e => {
@@ -8026,15 +8026,14 @@ document.getElementById('gkvFormSave').addEventListener('click', async () => {
   if (serviceId) {
     const { error } = await supabase.from('services').update(payload).eq('id', serviceId);
     if (error) { showToast(t('err_generic'), 'error'); return; }
-    await supabase.from('employee_services').delete().eq('service_id', serviceId);
-    if (empIds.length) await supabase.from('employee_services').insert(empIds.map(id => ({ employee_id: id, service_id: serviceId })));
+    if (!(await zuordnungSpeichern(supabase, { serviceId: serviceId, empIds, istInhaber: currentProfile.role === 'owner' })).ok) { showToast(ZUORDNUNG_FEHLER, 'error'); return; }
   } else {
     const ownerId = getOwnerId();
     const insertPayload = { owner_id: ownerId, user_id: currentSession.user.id, ...payload };
     if (currentBusiness?.id) insertPayload.business_id = currentBusiness.id;
     const { data: srv, error } = await supabase.from('services').insert(insertPayload).select().single();
     if (error) { showToast(t('err_generic'), 'error'); return; }
-    if (empIds.length) await supabase.from('employee_services').insert(empIds.map(id => ({ employee_id: id, service_id: srv.id })));
+    if (!(await zuordnungSpeichern(supabase, { serviceId: srv.id, empIds, istInhaber: currentProfile.role === 'owner', neu: true })).ok) { showToast(ZUORDNUNG_FEHLER, 'error'); return; }
   }
 
   showToast(t('saved'));
@@ -8178,7 +8177,7 @@ function toggleEmpCheckboxes(disabled) {
     cb.disabled = disabled;
     cb.checked = disabled ? true : cb.checked;
     cb.closest('.emp-checkbox-item').style.opacity = disabled ? '0.5' : '1';
-  });
+  }); if (currentProfile.role !== 'owner') setzeNurLesen(document.getElementById('srvEmpAll').closest('.form-group'), false); // S-89
 }
 
 function renderSrvEmpCheckboxes() {
@@ -8244,10 +8243,7 @@ document.getElementById('srvSaveBtn').addEventListener('click', async () => {
     const editId = document.getElementById('srvEditId').value;
     const { error } = await supabase.from('services').update(payload).eq('id', editId);
     if (error) { console.error('[srvSave] update error:', error); showToast(t('err_generic'), 'error'); return; }
-    await supabase.from('employee_services').delete().eq('service_id', editId);
-    if (empIds.length) {
-      await supabase.from('employee_services').insert(empIds.map(id => ({ employee_id: id, service_id: editId })));
-    }
+    if (!(await zuordnungSpeichern(supabase, { serviceId: editId, empIds, istInhaber: currentProfile.role === 'owner' })).ok) { showToast(ZUORDNUNG_FEHLER, 'error'); return; }
     showToast(t('saved'));
   } else {
     const ownerId = getOwnerId();
@@ -8256,9 +8252,7 @@ document.getElementById('srvSaveBtn').addEventListener('click', async () => {
     if (currentBusiness?.id) insertPayload.business_id = currentBusiness.id;
     const { data: srv, error } = await supabase.from('services').insert(insertPayload).select().single();
     if (error) { console.error('[srvSave] insert error:', error); showToast(t('err_generic'), 'error'); return; }
-    if (empIds.length) {
-      await supabase.from('employee_services').insert(empIds.map(id => ({ employee_id: id, service_id: srv.id })));
-    }
+    if (!(await zuordnungSpeichern(supabase, { serviceId: srv.id, empIds, istInhaber: currentProfile.role === 'owner', neu: true })).ok) { showToast(ZUORDNUNG_FEHLER, 'error'); return; }
     showToast(t('saved'));
   }
   document.getElementById('srvTitle').value = '';
@@ -8469,6 +8463,7 @@ document.getElementById('hoursSaveBtn').addEventListener('click', async () => {
       is_active: document.getElementById(`wh-active-${i}`).checked
     });
   }
+  const meldungWh = pruefeArbeitszeiten(payload, DAYS.de); if (meldungWh) { showToast(meldungWh, 'error'); return; } // gleiche Regel wie Team → Verfügbarkeit
   const { error } = await supabase.from('working_hours').upsert(payload, { onConflict: 'user_id,day_of_week' });
   if (error) { showToast(t('err_generic'), 'error'); return; }
   showToast(t('alert_hours_saved')); document.getElementById('hoursGrid').dataset.vorschlag = '';
@@ -8790,7 +8785,7 @@ async function loadTeam() {
     });
   });
 
-  initTeamAnwesenheit({ supabase, apiBase: API, getToken: async () => (await supabase.auth.getSession()).data.session?.access_token, getOwnerId, getUserId: () => currentSession.user.id, getBusinessId: () => currentBusiness?.id || null, showToast, bestaetigen: showConfirmModal });
+  initTeamAnwesenheit({ supabase, apiBase: API, getToken: async () => (await supabase.auth.getSession()).data.session?.access_token, getOwnerId, getUserId: () => currentSession.user.id, getBusinessId: () => currentBusiness?.id || null, showToast, bestaetigen: showConfirmModal, istInhaber: () => currentProfile?.role === 'owner', dialog: showHtmlModal });
   void zeigeAnwesenheit();
 }
 

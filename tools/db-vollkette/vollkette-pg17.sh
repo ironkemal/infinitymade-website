@@ -49,6 +49,7 @@ run_t 0152_praxis_ueberschreibung.test.sql
 run_t 0155_standort_saas_nur_clients.test.sql
 run_t 0158_zertifikat_schreibrechte_inhaber.test.sql
 run_t 0159_services_leseregel.test.sql
+run_t 0177_anwesenheit_leistung_schreibrechte.test.sql
 run_t physio_publikation_40001_entkopplung.test.sql
 run_t request_approve_pt409.test.sql
 run_t cancel_booking_request_atomic.test.sql

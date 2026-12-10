@@ -42,6 +42,7 @@ import mitarbeiterZugangRouter from './routes/mitarbeiter-zugang.js';
 import { createEntitlementsRouter } from './routes/entitlements.js';
 import { createPaket302Gate } from './lib/paket302.js';
 import { createNurLesenGate } from './lib/nur-lesen.js';
+import { berlinOffsetMin, berlinLocalToUTC, berlinHeute } from './lib/berlin-tag.js';
 import dsgvoRouter from './routes/dsgvo.js';
 import { createUeberRouter } from './routes/ueber.js';
 import { createDesignRouter } from './routes/design.js';
@@ -96,7 +97,8 @@ import { ladeStandortPlan, planErlaubt } from './lib/standort-plan-laden.js';
 import { istAmStandort, standorteFuerTag } from './lib/standort-plan.js';
 import { starteIpAbgleich } from './merkez-istemci/ip-abgleich.js';
 import { starteFristen } from './dsgvo/fristen.js';
-import { starteTerminerinnerung } from './lib/terminerinnerung-job.js'; import { anwesenheitStatus } from './lib/anwesenheit-status.js'; import { anwesenheitZiel, darfFremdStempeln } from './lib/anwesenheit-ziel.js'; import { mitarbeiterDarfStandort } from './lib/standort-zuordnung.js';
+import { starteTerminerinnerung } from './lib/terminerinnerung-job.js'; import { anwesenheitStatus } from './lib/anwesenheit-status.js'; import { anwesenheitZiel, darfFremdStempeln } from './lib/anwesenheit-ziel.js';
+import { korrekturPruefen, korrekturNotiz, pauseNachFortsetzen } from './lib/anwesenheit-korrektur.js'; import { mitarbeiterDarfStandort } from './lib/standort-zuordnung.js';
 import { POW_FEHLERTEXT, powGeheimnis, powMax, pruefeLoesung, stelleAufgabe, verbraucheLoesung } from './lib/anfrage-pow.js';
 
 dotenv.config();
@@ -380,15 +382,7 @@ function minsToTime(m) {
 
 // Returns Berlin offset (in minutes east of UTC) for a given UTC instant.
 // e.g. summer = 120 (CEST = UTC+2), winter = 60 (CET = UTC+1).
-function berlinOffsetMin(utcDate) {
-  const part = new Intl.DateTimeFormat('en-US', { timeZone: BUSINESS_TZ, timeZoneName: 'shortOffset' })
-    .formatToParts(utcDate).find(p => p.type === 'timeZoneName').value; // "GMT+2"
-  const m = part.match(/GMT([+-]?\d+)(?::(\d+))?/);
-  if (!m) return 60;
-  const h = parseInt(m[1], 10);
-  const mm = m[2] ? parseInt(m[2], 10) : 0;
-  return h * 60 + Math.sign(h || 1) * mm;
-}
+// berlinOffsetMin → lib/berlin-tag.js (10.12.2026, mit berlinLocalToUTC für die Anwesenheitskorrektur).
 
 // Convert a UTC Date to minutes-since-midnight in Berlin local time (0..1439).
 function utcToBerlinMinutes(utcDate) {
@@ -416,17 +410,7 @@ function berlinDayBoundsUTC(dateStr) {
   return { start: new Date(startMs).toISOString(), end: new Date(endMs).toISOString() };
 }
 
-// Convert a Berlin local "YYYY-MM-DD HH:MM" pair to a UTC Date.
-function berlinLocalToUTC(dateStr, timeStr) {
-  const probe = new Date(`${dateStr}T12:00:00Z`);
-  const offsetMin = berlinOffsetMin(probe);
-  // Postgres liefert `time` als HH:MM:SS. Unverändert angehängt wurde daraus
-  // „10:00:00:00Z" → Invalid Date → 500 beim Bestätigen einer Terminanfrage,
-  // deren Uhrzeit der Inhaber nicht angefasst hat (canli-test 20.10.2026).
-  const hhmm = String(timeStr ?? '').slice(0, 5);
-  const naiveMs = new Date(`${dateStr}T${hhmm}:00Z`).getTime();
-  return new Date(naiveMs - offsetMin * 60000);
-}
+// berlinLocalToUTC → lib/berlin-tag.js
 
 function addDays(dateStr, days) {
   const d = new Date(dateStr + 'T12:00:00Z');
@@ -3741,13 +3725,13 @@ const attendanceLimiter = rateLimit({
 });
 
 // Eintrag für andere (nur Inhaber:in, lib/anwesenheit-ziel.js): wer, für wen, auch wenn abgelehnt.
-function anwesenheitProtokoll(req, action, zielId, status) {
+function anwesenheitProtokoll(req, action, zielId, status, extra = {}) {
   const a = req.auth || {};
   logAccess(supabase, {
     userId: a.userId || null, ownerId: a.tenantId || a.userId || null, ip: req.ip,
     userAgent: req.headers['user-agent'], method: req.method, path: req.path,
     resource: 'attendance', resourceId: typeof zielId === 'string' && UUID_RE.test(zielId) ? zielId : null,
-    action, metadata: { status },
+    action, metadata: { status, ...extra },
   });
 }
 
@@ -3796,11 +3780,23 @@ app.post('/api/attendance/check-in', attendanceLimiter, requireAuthAI, async (re
     // Daha önce bugün check-in var mı?
     const { data: existing } = await supabase
       .from('attendance')
-      .select('id, check_in_at')
+      .select('id, check_in_at, check_out_at, pause_minuten, status')
       .eq('employee_id', userId)
       .eq('date', today)
       .maybeSingle();
 
+    // Weiterarbeiten nach einer Pause (10.12.2026): ausgecheckter Tag wird wieder geöffnet,
+    // die Zeit seit dem Auschecken zählt als Pause (lib/anwesenheit-korrektur.js).
+    if (existing?.check_in_at && existing.check_out_at) {
+      const pause_minuten = pauseNachFortsetzen(existing, nowTs);
+      const { error: weiterErr } = await supabase
+        .from('attendance')
+        .update({ check_out_at: null, pause_minuten })
+        .eq('id', existing.id);
+      if (weiterErr) return res.status(500).json({ error: 'Check-in konnte nicht gespeichert werden' });
+      if (ziel.fremd) anwesenheitProtokoll(req, 'attendance_checkin_fremd', userId, 200, { weiter: true });
+      return res.json({ ok: true, check_in_at: existing.check_in_at, status: existing.status, pause_minuten, fortgesetzt: true, gps_checked: false });
+    }
     if (existing) {
       return res.status(409).json({ error: 'Heute bereits eingecheckt', check_in_at: existing.check_in_at });
     }
@@ -3895,7 +3891,7 @@ app.get('/api/attendance/today', requireAuthAI, async (req, res) => {
 
     const { data, error } = await supabase
       .from('attendance')
-      .select('id, check_in_at, check_out_at, check_in_valid, status')
+      .select('id, check_in_at, check_out_at, check_in_valid, status, pause_minuten')
       .eq('employee_id', userId)
       .eq('date', today)
       .maybeSingle();
@@ -3924,8 +3920,8 @@ app.get('/api/attendance/report', requireAuthAI, async (req, res) => {
     let query = supabase
       .from('attendance')
       .select(`
-        id, date, business_id, check_in_at, check_out_at, check_in_valid, status, note,
-        profiles!employee_id (id, owner_first_name, owner_last_name, email, avatar_url)
+        id, employee_id, date, business_id, check_in_at, check_out_at, check_in_valid, status, note, pause_minuten,
+        profiles!employee_id (id, owner_first_name, owner_last_name, email, avatar_url, role, business_name)
       `)
       .eq('owner_id', userId)
       .gte('date', date_from)
@@ -3941,6 +3937,59 @@ app.get('/api/attendance/report', requireAuthAI, async (req, res) => {
     return res.json({ records: data || [] });
   } catch (err) {
     console.error('[attendance/report]', err);
+    return res.status(500).json({ error: 'Serverfehler' });
+  }
+});
+
+// POST /api/attendance/korrektur — Praxisleitung trägt einen Tag nach oder korrigiert ihn.
+// Body: { employee_id?, date, beginn 'HH:MM', ende?, pause_minuten?, grund } (lib/anwesenheit-korrektur.js).
+// Alter Stand + Grund landen in attendance.note, Zeiten im Zugriffsprotokoll (Grund nicht: kann Gesundheitsangaben enthalten).
+app.post('/api/attendance/korrektur', attendanceLimiter, requireAuthAI, async (req, res) => {
+  try {
+    const { employee_id } = req.body || {};
+    if (!darfFremdStempeln(req.auth)) {
+      anwesenheitProtokoll(req, 'attendance_korrektur_denied', employee_id, 403);
+      return res.status(403).json({ error: 'Nur die Praxisleitung kann Anwesenheit korrigieren' });
+    }
+    const ziel = await anwesenheitZiel(supabase, { auth: req.auth, zielId: employee_id });
+    if ('error' in ziel) {
+      anwesenheitProtokoll(req, 'attendance_korrektur_denied', employee_id, ziel.status);
+      return res.status(ziel.status).json({ error: ziel.error });
+    }
+    const k = korrekturPruefen(req.body);
+    if (!k.ok) return res.status(400).json({ error: k.error });
+
+    const { data: vorher, error: findErr } = await supabase
+      .from('attendance')
+      .select('id, owner_id, check_in_at, check_out_at, pause_minuten, status, note')
+      .eq('employee_id', ziel.userId)
+      .eq('date', k.date)
+      .maybeSingle();
+    if (findErr) return res.status(500).json({ error: 'Eintrag konnte nicht gelesen werden' });
+    if (vorher && vorher.owner_id !== req.auth.userId) return res.status(404).json({ error: 'Eintrag nicht gefunden' });
+
+    const felder = {
+      check_in_at: k.check_in_at,
+      check_out_at: k.check_out_at,
+      pause_minuten: k.pause_minuten,
+      status: vorher?.status === 'late' ? 'late' : 'present',
+      note: korrekturNotiz({ alteNotiz: vorher?.note, vorher, grund: k.grund }),
+    };
+    const { error: schreibErr } = vorher
+      ? await supabase.from('attendance').update(felder).eq('id', vorher.id)
+      : await supabase.from('attendance').insert({ ...felder, employee_id: ziel.userId, owner_id: req.auth.userId, date: k.date, business_id: null });
+    if (schreibErr) {
+      console.error('[attendance/korrektur]', schreibErr);
+      return res.status(500).json({ error: 'Korrektur konnte nicht gespeichert werden' });
+    }
+    anwesenheitProtokoll(req, vorher ? 'attendance_korrektur' : 'attendance_nachtrag', ziel.userId, 200, {
+      datum: k.date,
+      vorher: vorher ? { beginn: vorher.check_in_at, ende: vorher.check_out_at, pause: vorher.pause_minuten || 0 } : null,
+      nachher: { beginn: k.check_in_at, ende: k.check_out_at, pause: k.pause_minuten },
+    });
+    return res.json({ ok: true, nachgetragen: !vorher });
+  } catch (err) {
+    console.error('[attendance/korrektur] unexpected:', err);
     return res.status(500).json({ error: 'Serverfehler' });
   }
 });

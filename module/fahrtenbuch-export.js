@@ -14,7 +14,7 @@
 import {
   fahrtenbuchCsv, aenderungsprotokollCsv, patientenverzeichnisCsv,
   csvHerunterladen, PATIENTENVERZEICHNIS_HINWEIS
-} from './fahrtenbuch-regeln.js?v=20261014five1';
+} from './fahrtenbuch-regeln.js?v=20261210team1';
 
 const SEITE = 1000; // PostgREST liefert höchstens 1000 Zeilen je Anfrage
 

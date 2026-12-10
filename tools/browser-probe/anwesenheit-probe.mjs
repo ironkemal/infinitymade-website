@@ -125,6 +125,7 @@ try {
       const button = page.locator('#btnCheckIn');
       const select = page.locator('#bizSelect');
       assert.equal(await select.inputValue(), '');
+      assert.equal(await page.locator('#bizHint').isVisible(), true, `${width}px: kein Hinweis, warum „Einchecken“ gesperrt ist (T14)`);
       if (await button.isEnabled()) {
         await button.click();
         await trace.checkInStarted;
@@ -139,6 +140,7 @@ try {
     const button = page.locator('#btnCheckIn');
     const select = page.locator('#bizSelect');
     await select.selectOption('location-a');
+    assert.equal(await page.locator('#bizHint').isVisible(), false, 'Standort-Hinweis bleibt nach der Auswahl stehen');
     await button.click();
     await trace.checkInStarted;
     assert.deepEqual(trace.bodies, [{ business_id: 'location-a' }]);

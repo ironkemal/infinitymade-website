@@ -62,6 +62,8 @@ export function erstellePanelVerlauf({
 }) {
   let ausVerlauf = false;
   let verdrahtet = false;
+  /** Laufende Synchronisierung: Zurück löst `popstate` UND `hashchange` aus, die zweite darf keine zweite Rückfrage öffnen. */
+  let laufend = null;
   const verlaufStack = [getAktiv() || 'overview'];
   let verlaufIndex = 0;
   const zuhoerer = new Set();
@@ -101,7 +103,18 @@ export function erstellePanelVerlauf({
   const synchronisiereAusUrl = async () => {
     if (!win?.location) return 'overview';
     const ziel = panelAusHash(win.location.hash, { existiert });
+    if (laufend && laufend.ziel === ziel) return laufend.ergebnis;
+    const eintrag = { ziel, ergebnis: null };
+    laufend = eintrag;
+    eintrag.ergebnis = synchronisiere(ziel).finally(() => { if (laufend === eintrag) laufend = null; });
+    return eintrag.ergebnis;
+  };
+  const synchronisiere = async (ziel) => {
     const stateIdx = win.history?.state?.pxIdx;
+    const vorherIndex = verlaufIndex;
+    const neuerEintrag = !(typeof stateIdx === 'number' && stateIdx >= 0 && stateIdx < verlaufStack.length && verlaufStack[stateIdx] === ziel)
+      && !(verlaufIndex > 0 && verlaufStack[verlaufIndex - 1] === ziel)
+      && !(verlaufIndex + 1 < verlaufStack.length && verlaufStack[verlaufIndex + 1] === ziel);
     if (typeof stateIdx === 'number' && stateIdx >= 0 && stateIdx < verlaufStack.length && verlaufStack[stateIdx] === ziel) {
       verlaufIndex = stateIdx;
     } else if (verlaufIndex > 0 && verlaufStack[verlaufIndex - 1] === ziel) {
@@ -119,6 +132,21 @@ export function erstellePanelVerlauf({
       await wechslePanel(ziel);
     } finally {
       ausVerlauf = false;
+    }
+    // Wechsel abgelehnt (Rückfrage „Ungespeicherte Änderungen“ abgebrochen, keine Berechtigung):
+    // Adresse zurück auf das sichtbare Panel, sonst zeigt die Leiste eine andere Seite.
+    const aktiv = getAktiv();
+    if (aktiv !== ziel && win.history) {
+      if (neuerEintrag) {
+        verlaufStack[verlaufIndex] = aktiv;
+        win.history.replaceState?.({ panel: aktiv, pxIdx: verlaufIndex }, '', urlFuerPanel(aktiv, win.location));
+      } else if (vorherIndex !== verlaufIndex && typeof win.history.go === 'function') {
+        const schritt = vorherIndex - verlaufIndex;
+        verlaufIndex = vorherIndex;
+        win.history.go(schritt);
+      }
+      melde();
+      return aktiv;
     }
     melde();
     return ziel;

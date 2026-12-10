@@ -27,6 +27,7 @@ const spinOut     = $('spinOut');
 const btnCheckInLabel  = $('btnCheckInLabel');
 const btnCheckOutLabel = $('btnCheckOutLabel');
 const bizSelect   = $('bizSelect');
+const bizHint     = $('bizHint');
 const historyCard = $('historyCard');
 const historyList = $('historyList');
 
@@ -49,12 +50,21 @@ function formatShortDate(isoDate) {
   return new Intl.DateTimeFormat('de-DE', { timeZone: BERLIN_TZ, weekday: 'short', day: 'numeric', month: 'short' }).format(new Date(isoDate + 'T12:00:00Z'));
 }
 
-function formatDuration(checkIn, checkOut) {
+// Pausen (Weiterarbeiten nach dem Auschecken, Korrektur der Praxisleitung) zählen nicht als Arbeitszeit.
+function formatDuration(checkIn, checkOut, pauseMinuten = 0) {
   if (!checkIn || !checkOut) return '';
-  const diffMs = new Date(checkOut) - new Date(checkIn);
+  const diffMs = Math.max(0, new Date(checkOut) - new Date(checkIn) - (pauseMinuten || 0) * 60000);
   const h = Math.floor(diffMs / 3600000);
   const m = Math.floor((diffMs % 3600000) / 60000);
-  return `${h}h ${m}m gearbeitet`;
+  return `${h}h ${m}m gearbeitet${pauseMinuten > 0 ? ` · Pause ${pauseMinuten} Min.` : ''}`;
+}
+
+// Einchecken geht ohne Eintrag oder nach dem Auschecken (dann Weiterarbeiten nach einer Pause).
+function eincheckenMoeglich() {
+  return todayRecord === null || !!(todayRecord?.check_in_at && todayRecord?.check_out_at);
+}
+function einLabel() {
+  return todayRecord?.check_out_at ? '↓ Weiterarbeiten' : '↓ Einchecken';
 }
 
 function greeting() {
@@ -72,8 +82,10 @@ function showMsg(text, type = 'success') {
 
 function setLoading(btn, spin, label, text, isLoading) {
   btn.disabled = isLoading || (btn === btnCheckIn && (
-    todayRecord !== null || bizSelect.disabled || (standortAuswahlNoetig && !selectedBizId)
+    !eincheckenMoeglich() || bizSelect.disabled || (standortAuswahlNoetig && !selectedBizId)
   ));
+  // T14: sagen, warum „Einchecken“ gesperrt ist, statt den Knopf stumm grau zu lassen.
+  if (btn === btnCheckIn) bizHint.hidden = !(standortAuswahlNoetig && !selectedBizId && eincheckenMoeglich());
   spin.style.display = isLoading ? 'block' : 'none';
   label.textContent = isLoading ? '…' : text;
 }
@@ -102,7 +114,7 @@ async function fetchHistory() {
 
   const { data, error } = await supabase
     .from('attendance')
-    .select('date, check_in_at, check_out_at, status')
+    .select('date, check_in_at, check_out_at, status, pause_minuten')
     .eq('employee_id', currentUser.id)
     .gte('date', dateFrom)
     .lte('date', dateTo)
@@ -134,7 +146,7 @@ function renderStatus(record) {
   attTimes.style.display = 'none';
   btnCheckIn.style.display = 'block';
   btnCheckOut.style.display = 'none';
-  setLoading(btnCheckIn, spinIn, btnCheckInLabel, '↓ Einchecken', false);
+  setLoading(btnCheckIn, spinIn, btnCheckInLabel, einLabel(), false);
   btnCheckOut.disabled = false;
 
   if (!record) {
@@ -147,13 +159,17 @@ function renderStatus(record) {
   attTimes.style.display = 'flex';
   attCheckIn.textContent = formatTime(record.check_in_at);
   attCheckOut.textContent = formatTime(record.check_out_at);
-  attDuration.textContent = record.check_out_at ? formatDuration(record.check_in_at, record.check_out_at) : '';
+  attDuration.textContent = record.check_out_at
+    ? formatDuration(record.check_in_at, record.check_out_at, record.pause_minuten)
+    : (record.pause_minuten > 0 ? `Pause bisher ${record.pause_minuten} Min.` : '');
 
   if (record.check_out_at) {
     attBadge.classList.add('done');
     attBadgeIcon.textContent = '✓';
     attBadgeText.textContent = 'Arbeitstag abgeschlossen';
-    btnCheckIn.style.display = 'none';
+    // Weiterarbeiten nach einer Pause: gleicher Tag, die Zeit dazwischen zählt als Pause.
+    btnCheckIn.style.display = 'block';
+    setLoading(btnCheckIn, spinIn, btnCheckInLabel, einLabel(), false);
     btnCheckOut.style.display = 'none';
     return;
   }
@@ -188,7 +204,7 @@ function renderHistory(records) {
       ? `${formatTime(r.check_in_at)} – ${r.check_out_at ? formatTime(r.check_out_at) : '—'}`
       : '—';
 
-    const dur = formatDuration(r.check_in_at, r.check_out_at);
+    const dur = formatDuration(r.check_in_at, r.check_out_at, r.pause_minuten);
 
     return `
       <div class="att-history-row">
@@ -205,7 +221,7 @@ function renderHistory(records) {
 btnCheckIn.addEventListener('click', async () => {
   if (btnCheckIn.disabled) return;
   bizSelect.disabled = true;
-  setLoading(btnCheckIn, spinIn, btnCheckInLabel, '↓ Einchecken', true);
+  setLoading(btnCheckIn, spinIn, btnCheckInLabel, einLabel(), true);
 
   try {
     const headers = await authHeaders();
@@ -232,7 +248,7 @@ btnCheckIn.addEventListener('click', async () => {
     showMsg(err.message, 'error');
   } finally {
     bizSelect.disabled = false;
-    setLoading(btnCheckIn, spinIn, btnCheckInLabel, '↓ Einchecken', false);
+    setLoading(btnCheckIn, spinIn, btnCheckInLabel, einLabel(), false);
   }
 });
 
@@ -268,7 +284,7 @@ btnCheckOut.addEventListener('click', async () => {
 bizSelect.addEventListener('change', () => {
   if (bizSelect.disabled) return;
   selectedBizId = bizSelect.value || null;
-  setLoading(btnCheckIn, spinIn, btnCheckInLabel, '↓ Einchecken', false);
+  setLoading(btnCheckIn, spinIn, btnCheckInLabel, einLabel(), false);
 });
 
 // ---- Init ----

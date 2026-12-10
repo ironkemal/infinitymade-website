@@ -101,7 +101,7 @@ export function fahrtAnzeigeText(row) {
  * @param {*} val
  * @returns {string}
  */
-function csvZelle(val) {
+export function csvZelle(val) {
   if (val === null || val === undefined) {
     return '""';
   }

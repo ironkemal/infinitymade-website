@@ -1,15 +1,19 @@
 /**
  * team-anwesenheit.js — Anwesenheit auf der Seite „Team“ (09.12.2026).
  *
- * Drei Stellen, eine Quelle (`attendance`):
+ * Vier Stellen, eine Quelle (`attendance`):
  *   oben „Meine Anwesenheit“ (eigener Tag) · je Teamkarte der Tag der anderen (nur Inhaber:in)
- *   · Reiter „Anwesenheit“ im Detail (Verlauf einer Person).
- * Geschrieben wird ausschließlich über /api/attendance/check-in|check-out; fremde Personen
+ *   · Reiter „Anwesenheit“ im Detail (Verlauf einer Person, Korrektur durch die Inhaber:in)
+ *   · „Anwesenheitsbericht Team“ unter der Liste (nur Inhaber:in, mit CSV).
+ * Geschrieben wird ausschließlich über /api/attendance/check-in|check-out|korrektur; fremde Personen
  * darf nur die Inhaber:in stempeln (der Server prüft das, siehe api-backend/lib/anwesenheit-ziel.js).
+ * Nach dem Auschecken geht „Weiter“: die Zeit dazwischen zählt als Pause (10.12.2026).
  */
 
 import { heuteBerlin } from './anfrage-slots.js?v=20261206k1';
 import { fehlertextAus } from './api-sitzung.js?v=20261118s1';
+import { anzeigeName } from './team-ansicht.js?v=20261209team1';
+import { csvZelle, csvHerunterladen } from './fahrtenbuch-regeln.js?v=20261210team1';
 
 export { heuteBerlin };
 
@@ -31,6 +35,15 @@ export function minutenZwischen(von, bis) {
   return Math.max(0, Math.floor((Date.parse(bis) - Date.parse(von)) / 60000));
 }
 
+/** Arbeitszeit eines Tages: Ende − Beginn − Pause. @param {{ check_in_at?: string|null, check_out_at?: string|null, pause_minuten?: number|null }} z */
+export function nettoMinuten(z) {
+  if (!z?.check_in_at || !z?.check_out_at) return 0;
+  return Math.max(0, minutenZwischen(z.check_in_at, z.check_out_at) - (Number(z.pause_minuten) || 0));
+}
+
+/** @param {number|null|undefined} p */
+const pauseText = (p) => (p && p > 0 ? ` · Pause ${p} Min.` : '');
+
 /** @param {number} minuten */
 export function dauerText(minuten) {
   return `${Math.floor(minuten / 60)} Std. ${String(minuten % 60).padStart(2, '0')} Min.`;
@@ -38,15 +51,16 @@ export function dauerText(minuten) {
 
 /**
  * Rein: Was zeigt eine Zeile, und welcher Schritt ist als nächster möglich?
- * @param {{ check_in_at?: string|null, check_out_at?: string|null, status?: string } | null | undefined} eintrag
+ * Nach „Beendet“ geht „Weiter“ (gleicher Tag, die Zeit dazwischen wird Pause).
+ * @param {{ check_in_at?: string|null, check_out_at?: string|null, status?: string, pause_minuten?: number|null } | null | undefined} eintrag
  * @returns {{ art: 'offen'|'anwesend'|'beendet', text: string, zeiten: string, aktion: 'check-in'|'check-out'|null }}
  */
 export function tagesStatus(eintrag) {
   if (!eintrag) return { art: 'offen', text: 'Nicht gestartet', zeiten: '', aktion: 'check-in' };
   // Ein Tag ohne Beginn (z. B. als abwesend vermerkt): der Server lässt keinen zweiten Eintrag zu.
   if (!eintrag.check_in_at) return { art: 'offen', text: STATUS_TEXT[/** @type {'absent'} */ (eintrag.status)] || 'Kein Beginn', zeiten: '', aktion: null };
-  if (eintrag.check_out_at) return { art: 'beendet', text: 'Beendet', zeiten: `${uhrzeit(eintrag.check_in_at)} – ${uhrzeit(eintrag.check_out_at)}`, aktion: null };
-  return { art: 'anwesend', text: eintrag.status === 'late' ? 'Anwesend (verspätet)' : 'Anwesend', zeiten: `seit ${uhrzeit(eintrag.check_in_at)}`, aktion: 'check-out' };
+  if (eintrag.check_out_at) return { art: 'beendet', text: 'Beendet', zeiten: `${uhrzeit(eintrag.check_in_at)} – ${uhrzeit(eintrag.check_out_at)}${pauseText(eintrag.pause_minuten)}`, aktion: 'check-in' };
+  return { art: 'anwesend', text: eintrag.status === 'late' ? 'Anwesend (verspätet)' : 'Anwesend', zeiten: `seit ${uhrzeit(eintrag.check_in_at)}${pauseText(eintrag.pause_minuten)}`, aktion: 'check-out' };
 }
 
 /**
@@ -55,8 +69,10 @@ export function tagesStatus(eintrag) {
  */
 export function zeileHtml({ eintrag, empId, name, bedienbar = true }) {
   const s = tagesStatus(eintrag);
+  const weiter = s.art === 'beendet';
+  const was = s.aktion === 'check-out' ? 'Arbeitsende' : weiter ? 'Weiterarbeiten' : 'Arbeitsbeginn';
   const knopf = s.aktion && bedienbar
-    ? `<button type="button" class="btn-sm ${s.aktion === 'check-in' ? 'btn-primary' : 'btn-ghost'} anw-knopf" data-aktion="${s.aktion}" data-emp-id="${esc(empId)}" data-emp-name="${esc(name)}" aria-label="${s.aktion === 'check-in' ? 'Arbeitsbeginn' : 'Arbeitsende'} für ${esc(name)}">${s.aktion === 'check-in' ? 'Start' : 'Ende'}</button>`
+    ? `<button type="button" class="btn-sm ${s.aktion === 'check-in' && !weiter ? 'btn-primary' : 'btn-ghost'} anw-knopf" data-aktion="${s.aktion}"${weiter ? ' data-weiter="1"' : ''} data-emp-id="${esc(empId)}" data-emp-name="${esc(name)}" aria-label="${was} für ${esc(name)}">${s.aktion === 'check-out' ? 'Ende' : weiter ? 'Weiter' : 'Start'}</button>`
     : '';
   return `<span class="anw-marke anw-marke--${s.art}">${s.text}</span><span class="anw-zeiten">${s.zeiten}</span>${knopf}`;
 }
@@ -64,7 +80,7 @@ export function zeileHtml({ eintrag, empId, name, bedienbar = true }) {
 /** @type {any} */
 let deps = null;
 
-/** @param {any} d { supabase, apiBase, getToken, getOwnerId, getUserId, istInhaber, getBusinessId, showToast, bestaetigen } */
+/** @param {any} d { supabase, apiBase, getToken, getOwnerId, getUserId, istInhaber, getBusinessId, showToast, bestaetigen, dialog } */
 export function initTeamAnwesenheit(d) { deps = d; }
 
 /** @param {string} pfad @param {RequestInit} [init] */
@@ -90,7 +106,7 @@ export async function zeigeAnwesenheit() {
   const [selbst, team] = await Promise.allSettled([
     api('/attendance/today'),
     karten.length
-      ? deps.supabase.from('attendance').select('employee_id, check_in_at, check_out_at, status').eq('owner_id', deps.getOwnerId()).eq('date', heuteBerlin())
+      ? deps.supabase.from('attendance').select('employee_id, check_in_at, check_out_at, status, pause_minuten').eq('owner_id', deps.getOwnerId()).eq('date', heuteBerlin())
       : Promise.resolve({ data: [] }),
   ]);
   if (lauf !== stand) return;
@@ -115,6 +131,7 @@ export async function zeigeAnwesenheit() {
       : zeileHtml({ eintrag: nachPerson.get(empId), empId, name: karte.dataset.empName || 'diese Person', bedienbar: fremdErlaubt });
     verdrahte(karte);
   }
+  if (deps.istInhaber?.()) berichtEinrichten();
 }
 
 /** @param {string} inhalt */
@@ -128,14 +145,15 @@ function verdrahte(wurzel) {
     const knopf = /** @type {HTMLButtonElement} */ (node);
     knopf.addEventListener('click', async (ereignis) => {
       ereignis.stopPropagation();
-      const { aktion, empId, empName } = knopf.dataset;
+      const { aktion, empId, empName, weiter } = knopf.dataset;
       const fremd = empId !== deps.getUserId();
       const beginn = aktion === 'check-in';
+      const was = !beginn ? 'Arbeitsende' : weiter ? 'Weiterarbeiten' : 'Arbeitsbeginn';
       // Rückfrage, wo ein Fehlklick nicht zurückzunehmen ist: Arbeitsende, und jeder Eintrag für andere.
       if (!beginn || fremd) {
         const ok = await deps.bestaetigen({
-          title: beginn ? 'Arbeitsbeginn eintragen' : 'Arbeitsende eintragen',
-          message: `${beginn ? 'Arbeitsbeginn' : 'Arbeitsende'} ${fremd ? `für ${empName} ` : ''}jetzt (${uhrzeit(new Date().toISOString())} Uhr) speichern? Der Eintrag lässt sich hier nicht mehr ändern.`,
+          title: `${was} eintragen`,
+          message: `${was} ${fremd ? `für ${empName} ` : ''}jetzt (${uhrzeit(new Date().toISOString())} Uhr) speichern?${weiter ? ' Die Zeit seit dem Arbeitsende zählt als Pause.' : ''} Korrigieren kann danach nur die Praxisleitung.`,
           confirmText: 'Speichern',
         });
         if (!ok) return;
@@ -146,7 +164,7 @@ function verdrahte(wurzel) {
           method: 'POST',
           body: JSON.stringify({ ...(beginn ? { business_id: deps.getBusinessId() } : {}), ...(fremd ? { employee_id: empId } : {}) }),
         });
-        deps.showToast(beginn ? 'Arbeitsbeginn gespeichert ✓' : 'Arbeitsende gespeichert ✓');
+        deps.showToast(`${was} gespeichert ✓`);
       } catch (e) {
         deps.showToast(e instanceof Error ? e.message : String(e), 'error');
       }
@@ -155,48 +173,195 @@ function verdrahte(wurzel) {
   });
 }
 
+/** @param {string} d */
+const datumText = (d) => new Intl.DateTimeFormat('de-DE', { timeZone: ZONE, weekday: 'short', day: '2-digit', month: '2-digit', year: 'numeric' }).format(new Date(`${d}T12:00:00Z`));
+
 /**
- * Verlauf einer Person im Detailreiter.
+ * Verlauf einer Person im Detailreiter. Die Inhaber:in kann jeden Tag korrigieren oder nachtragen.
  * @param {string} empId @param {HTMLElement | null} host
  */
 export function zeigeAnwesenheitsVerlauf(empId, host) {
   if (!deps || !host) return;
   const heute = heuteBerlin();
+  const korrigierbar = !!deps.istInhaber?.();
   host.dataset.empId = empId;
   host.innerHTML = `
     <div class="anw-filter">
       <label>Von <input type="date" class="form-input anw-von" value="${heute.slice(0, 8)}01"></label>
       <label>Bis <input type="date" class="form-input anw-bis" value="${heute}"></label>
+      ${korrigierbar ? '<button type="button" class="btn-sm btn-ghost anw-nachtragen">Tag nachtragen</button>' : ''}
     </div>
     <div class="anw-verlauf" role="status" aria-live="polite"></div>`;
   const von = /** @type {HTMLInputElement} */ (host.querySelector('.anw-von'));
   const bis = /** @type {HTMLInputElement} */ (host.querySelector('.anw-bis'));
   const ziel = /** @type {HTMLElement} */ (host.querySelector('.anw-verlauf'));
+  /** @type {any[]} */
+  let zeilen = [];
   let lauf = 0;
   const laden = async () => {
     const eigener = ++lauf;
     if (!von.value || !bis.value || von.value > bis.value) { ziel.textContent = 'Bitte einen gültigen Zeitraum wählen.'; return; }
     ziel.textContent = 'Anwesenheit wird geladen …';
     // RLS: Inhaber:in liest das Team (owner_read_team), Mitarbeitende nur sich selbst (employee_read_own).
-    const { data, error } = await deps.supabase.from('attendance').select('date, check_in_at, check_out_at, status')
+    const { data, error } = await deps.supabase.from('attendance').select('date, check_in_at, check_out_at, status, pause_minuten, note')
       .eq('employee_id', empId).gte('date', von.value).lte('date', bis.value).order('date', { ascending: false });
     if (eigener !== lauf || host.dataset.empId !== empId) return;
     if (error) { ziel.textContent = 'Anwesenheit konnte nicht geladen werden.'; return; }
-    ziel.innerHTML = verlaufHtml(data || []);
+    zeilen = data || [];
+    ziel.innerHTML = verlaufHtml(zeilen, { korrigierbar });
   };
+  const name = () => document.getElementById('empDetailName')?.textContent?.trim() || 'diese Person';
+  ziel.addEventListener('click', (e) => {
+    const knopf = /** @type {HTMLElement | null} */ (/** @type {HTMLElement} */ (e.target).closest('.anw-korrigieren'));
+    if (!knopf) return;
+    const eintrag = zeilen.find((z) => z.date === knopf.dataset.datum);
+    korrekturDialog({ empId, name: name(), datum: knopf.dataset.datum || heute, eintrag, danach: laden });
+  });
+  host.querySelector('.anw-nachtragen')?.addEventListener('click', () => korrekturDialog({ empId, name: name(), datum: heute, eintrag: null, danach: laden }));
   von.addEventListener('change', laden);
   bis.addEventListener('change', laden);
   void laden();
 }
 
-/** Rein. @param {Array<{date:string, check_in_at?:string|null, check_out_at?:string|null, status:string}>} zeilen */
-export function verlaufHtml(zeilen) {
+/** @param {string|null|undefined} iso */
+const feldZeit = (iso) => (iso ? uhrzeit(iso) : '');
+
+/**
+ * Dialog „Anwesenheit korrigieren“ (nur Inhaber:in). Der Server prüft Rolle, Mandant und Zeiten.
+ * @param {{ empId: string, name: string, datum: string, eintrag: any, danach: () => any }} p
+ */
+function korrekturDialog({ empId, name, datum, eintrag, danach }) {
+  const heute = heuteBerlin();
+  deps.dialog({
+    title: eintrag ? 'Anwesenheit korrigieren' : 'Tag nachtragen',
+    confirmText: 'Speichern',
+    html: `<div class="anw-korrektur">
+      <p class="form-hint">${esc(name)}. Der bisherige Stand und der Grund werden im Eintrag vermerkt.</p>
+      <label class="form-label">Datum <input type="date" class="form-input" id="anwKorDatum" value="${esc(datum)}" max="${heute}" ${eintrag ? 'disabled' : ''}></label>
+      <div class="anw-korrektur-zeiten">
+        <label class="form-label">Beginn <input type="time" class="form-input" id="anwKorBeginn" value="${esc(feldZeit(eintrag?.check_in_at))}" required></label>
+        <label class="form-label">Ende <input type="time" class="form-input" id="anwKorEnde" value="${esc(feldZeit(eintrag?.check_out_at))}"></label>
+        <label class="form-label">Pause (Min.) <input type="number" class="form-input" id="anwKorPause" min="0" step="5" value="${Number(eintrag?.pause_minuten) || 0}"></label>
+      </div>
+      <label class="form-label">Grund <input type="text" class="form-input" id="anwKorGrund" maxlength="200" placeholder="z. B. Arbeitsende vergessen" required></label>
+      <p class="form-hint anw-korrektur-fehler" role="alert" hidden></p>
+    </div>`,
+    onConfirm: async () => {
+      const wert = (/** @type {string} */ id) => /** @type {HTMLInputElement} */ (document.getElementById(id))?.value ?? '';
+      const fehler = /** @type {HTMLElement} */ (document.querySelector('.anw-korrektur-fehler'));
+      try {
+        await api('/attendance/korrektur', {
+          method: 'POST',
+          body: JSON.stringify({
+            ...(empId !== deps.getUserId() ? { employee_id: empId } : {}),
+            date: wert('anwKorDatum'), beginn: wert('anwKorBeginn'), ende: wert('anwKorEnde') || null,
+            pause_minuten: Number(wert('anwKorPause') || 0), grund: wert('anwKorGrund'),
+          }),
+        });
+      } catch (e) {
+        // Dialog bleibt offen, damit die Eingaben nicht verloren gehen.
+        if (fehler) { fehler.textContent = e instanceof Error ? e.message : String(e); fehler.hidden = false; }
+        return false;
+      }
+      deps.showToast(eintrag ? 'Anwesenheit korrigiert ✓' : 'Tag nachgetragen ✓');
+      await danach();
+      void zeigeAnwesenheit();
+      return true;
+    },
+  });
+}
+
+/**
+ * Rein. Tabelle Verlauf/Bericht. Arbeitszeit = Ende − Beginn − Pause; offene Tage zählen nicht.
+ * @param {Array<{date:string, check_in_at?:string|null, check_out_at?:string|null, status:string, pause_minuten?:number|null, note?:string|null, name?:string}>} zeilen
+ * @param {{ korrigierbar?: boolean, mitPerson?: boolean }} [o]
+ */
+export function verlaufHtml(zeilen, { korrigierbar = false, mitPerson = false } = {}) {
   if (!zeilen.length) return '<p class="form-hint">Keine Einträge im gewählten Zeitraum.</p>';
-  const summe = zeilen.reduce((n, z) => n + minutenZwischen(z.check_in_at, z.check_out_at), 0);
-  const datum = (/** @type {string} */ d) => new Intl.DateTimeFormat('de-DE', { timeZone: ZONE, weekday: 'short', day: '2-digit', month: '2-digit', year: 'numeric' }).format(new Date(`${d}T12:00:00Z`));
-  return `<p class="anw-summe">${zeilen.length} ${zeilen.length === 1 ? 'Eintrag' : 'Einträge'} · ${dauerText(summe)} (nur abgeschlossene Tage, ohne Pausenabzug)</p>
-    <div class="anw-tabelle"><table><thead><tr><th>Datum</th><th>Beginn</th><th>Ende</th><th>Dauer</th><th>Status</th></tr></thead><tbody>${zeilen.map((z) => `<tr>
-      <td>${datum(z.date)}</td><td>${uhrzeit(z.check_in_at)}</td><td>${uhrzeit(z.check_out_at)}</td>
-      <td>${z.check_in_at && z.check_out_at ? dauerText(minutenZwischen(z.check_in_at, z.check_out_at)) : '—'}</td>
-      <td>${STATUS_TEXT[/** @type {'present'} */ (z.status)] || esc(z.status)}</td></tr>`).join('')}</tbody></table></div>`;
+  const summe = zeilen.reduce((n, z) => n + nettoMinuten(z), 0);
+  const korrigiert = (/** @type {any} */ z) => (z.note && z.note.includes('[Korrektur') ? ` <span class="anw-korrigiert" title="${esc(z.note)}">korrigiert</span>` : '');
+  return `<p class="anw-summe">${zeilen.length} ${zeilen.length === 1 ? 'Eintrag' : 'Einträge'} · ${dauerText(summe)} Arbeitszeit (abgeschlossene Tage, Pausen abgezogen)</p>
+    <div class="anw-tabelle"><table><thead><tr>${mitPerson ? '<th>Person</th>' : ''}<th>Datum</th><th>Beginn</th><th>Ende</th><th>Pause</th><th>Arbeitszeit</th><th>Status</th>${korrigierbar ? '<th aria-label="Aktion"></th>' : ''}</tr></thead><tbody>${zeilen.map((z) => `<tr>
+      ${mitPerson ? `<td>${esc(z.name)}</td>` : ''}<td>${datumText(z.date)}</td><td>${uhrzeit(z.check_in_at)}</td><td>${uhrzeit(z.check_out_at)}</td>
+      <td>${z.pause_minuten ? `${z.pause_minuten} Min.` : '—'}</td>
+      <td>${z.check_in_at && z.check_out_at ? dauerText(nettoMinuten(z)) : '—'}</td>
+      <td>${STATUS_TEXT[/** @type {'present'} */ (z.status)] || esc(z.status)}${korrigiert(z)}</td>${korrigierbar ? `<td><button type="button" class="btn-sm btn-ghost anw-korrigieren" data-datum="${esc(z.date)}">Korrigieren</button></td>` : ''}</tr>`).join('')}</tbody></table></div>`;
+}
+
+/**
+ * Rein. Summe je Person für den Teambericht.
+ * @param {Array<{ name: string, check_in_at?: string|null, check_out_at?: string|null, pause_minuten?: number|null }>} zeilen
+ */
+export function summenJePerson(zeilen) {
+  /** @type {Map<string, { name: string, tage: number, minuten: number }>} */
+  const je = new Map();
+  for (const z of zeilen) {
+    const s = je.get(z.name) || { name: z.name, tage: 0, minuten: 0 };
+    s.tage += 1;
+    s.minuten += nettoMinuten(z);
+    je.set(z.name, s);
+  }
+  return [...je.values()].sort((a, b) => a.name.localeCompare(b.name, 'de'));
+}
+
+/**
+ * Rein. CSV für die Lohnabrechnung (Semikolon, deutsche Excel-Einstellung).
+ * @param {Array<{ name: string, date: string, check_in_at?: string|null, check_out_at?: string|null, pause_minuten?: number|null, status: string }>} zeilen
+ */
+export function berichtCsv(zeilen) {
+  const kopf = ['Person', 'Datum', 'Beginn', 'Ende', 'Pause (Min.)', 'Arbeitszeit (Min.)', 'Status'];
+  const zeile = (/** @type {any} */ z) => [z.name, z.date, z.check_in_at ? uhrzeit(z.check_in_at) : '', z.check_out_at ? uhrzeit(z.check_out_at) : '',
+    Number(z.pause_minuten) || 0, z.check_in_at && z.check_out_at ? nettoMinuten(z) : '', STATUS_TEXT[/** @type {'present'} */ (z.status)] || z.status];
+  return [kopf, ...zeilen.map(zeile)].map((r) => r.map(csvZelle).join(';')).join('\r\n');
+}
+
+/** Teambericht unter der Liste (nur Inhaber:in): Zeitraum, Summe je Person, Tabelle, CSV. */
+function berichtEinrichten() {
+  const host = /** @type {HTMLDetailsElement | null} */ (document.getElementById('anwTeamBericht'));
+  if (!host) return;
+  host.hidden = false;
+  if (host.dataset.bereit) return;
+  host.dataset.bereit = '1';
+  const heute = heuteBerlin();
+  const inhalt = /** @type {HTMLElement} */ (host.querySelector('.anw-bericht-inhalt'));
+  inhalt.innerHTML = `
+    <div class="anw-filter">
+      <label>Von <input type="date" class="form-input anw-von" value="${heute.slice(0, 8)}01"></label>
+      <label>Bis <input type="date" class="form-input anw-bis" value="${heute}"></label>
+      <button type="button" class="btn-sm btn-ghost anw-csv" disabled>Als CSV</button>
+    </div>
+    <div class="anw-bericht-ergebnis" role="status" aria-live="polite"></div>`;
+  const von = /** @type {HTMLInputElement} */ (inhalt.querySelector('.anw-von'));
+  const bis = /** @type {HTMLInputElement} */ (inhalt.querySelector('.anw-bis'));
+  const csv = /** @type {HTMLButtonElement} */ (inhalt.querySelector('.anw-csv'));
+  const ziel = /** @type {HTMLElement} */ (inhalt.querySelector('.anw-bericht-ergebnis'));
+  /** @type {any[]} */
+  let zeilen = [];
+  let lauf = 0;
+  const laden = async () => {
+    const eigener = ++lauf;
+    csv.disabled = true;
+    if (!von.value || !bis.value || von.value > bis.value) { ziel.textContent = 'Bitte einen gültigen Zeitraum wählen.'; return; }
+    ziel.textContent = 'Bericht wird geladen …';
+    try {
+      const p = new URLSearchParams({ date_from: von.value, date_to: bis.value });
+      const biz = deps.getBusinessId();
+      if (biz) p.append('business_id', biz);
+      const { records } = await api(`/attendance/report?${p}`);
+      if (eigener !== lauf) return;
+      zeilen = (records || []).map((/** @type {any} */ r) => ({ ...r, name: anzeigeName(r.profiles) }));
+      const summen = summenJePerson(zeilen);
+      ziel.innerHTML = (summen.length ? `<ul class="anw-personen">${summen.map((x) => `<li><strong>${esc(x.name)}</strong> · ${x.tage} ${x.tage === 1 ? 'Tag' : 'Tage'} · ${dauerText(x.minuten)}</li>`).join('')}</ul>` : '')
+        + verlaufHtml(zeilen, { mitPerson: true });
+      csv.disabled = !zeilen.length;
+    } catch (e) {
+      if (eigener !== lauf) return;
+      ziel.textContent = e instanceof Error ? e.message : String(e);
+    }
+  };
+  csv.addEventListener('click', () => csvHerunterladen(berichtCsv(zeilen), `anwesenheit_${von.value}_bis_${bis.value}.csv`));
+  von.addEventListener('change', laden);
+  bis.addEventListener('change', laden);
+  // Erst beim Aufklappen laden: die Teamseite selbst braucht den Bericht nicht.
+  host.addEventListener('toggle', () => { if (host.open && !zeilen.length && !lauf) void laden(); });
 }

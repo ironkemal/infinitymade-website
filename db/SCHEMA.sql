@@ -3,17 +3,17 @@
 -- PURPOSE: Catalog definitions for enums, domains, composites, sequences, tables, constraints, and views.
 --
 -- ENVIRONMENT:        saas
--- LAST MIGRATION:     0176_vertretung_azubi
+-- LAST MIGRATION:     0177_anwesenheit_leistung_schreibrechte
 -- EXPORTED AT:        2026-12-09T23:34:16.899Z
 -- ERZEUGT AM:         2026-12-09
 -- POSTGRESQL VERSION: 17.6
 --
 -- COUNTS SUMMARY (SCOPE: schema-zaehler.js):
 --   public_tables:       119
---   table_columns:       1712
+--   table_columns:       1713
 --   view_columns:        38
 --   matview_columns:     0
---   rls_policies:        205
+--   rls_policies:        203
 --   functions:           202
 --   triggers:            282
 --   indexes:             404
@@ -786,12 +786,14 @@ CREATE TABLE public.attendance (
   status text DEFAULT 'present'::text NOT NULL,
   note text,
   created_at timestamp with time zone DEFAULT now() NOT NULL,
-  updated_at timestamp with time zone DEFAULT now() NOT NULL
+  updated_at timestamp with time zone DEFAULT now() NOT NULL,
+  pause_minuten integer DEFAULT 0 NOT NULL
 );
 --   FK business_id -> businesses(id)
 --   FK employee_id -> profiles(id)
 --   FK owner_id -> profiles(id)
 ALTER TABLE ONLY public.attendance OWNER TO postgres;
+COMMENT ON COLUMN public.attendance.pause_minuten IS 'Pausen in Minuten (Weiterarbeiten nach dem Auschecken, Korrektur der Praxisleitung). Arbeitszeit = Ende − Beginn − Pause.';
 COMMENT ON COLUMN public.attendance.check_in_valid IS 'true = im 150-m-Umkreis, false = ausserhalb, NULL = nicht geprueft (Schalter aus, kein Standort, keine Praxiskoordinate).';
 
 ALTER TABLE ONLY public.attendance
@@ -799,6 +801,9 @@ ALTER TABLE ONLY public.attendance
 
 ALTER TABLE ONLY public.attendance
   ADD CONSTRAINT attendance_employee_id_date_key UNIQUE (employee_id, date);
+
+ALTER TABLE ONLY public.attendance
+  ADD CONSTRAINT attendance_pause_minuten_check CHECK (pause_minuten >= 0 AND pause_minuten <= 1440);
 
 ALTER TABLE ONLY public.attendance
   ADD CONSTRAINT attendance_employee_id_fkey FOREIGN KEY (employee_id) REFERENCES profiles(id) ON DELETE CASCADE;

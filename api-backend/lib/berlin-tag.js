@@ -86,3 +86,35 @@ export function berlinMonatsgrenzen(jetzt = new Date()) {
   const ende = berlinTagesgrenzen(`${folgejahr}-${folgemonat}-01`);
   return start && ende ? { monat, von: start.von, bisExklusiv: ende.von } : null;
 }
+
+/**
+ * Abstand Berlin–UTC in Minuten zu einem Zeitpunkt (60 im Winter, 120 im Sommer).
+ * Aus server.js hierher verschoben (10.12.2026), damit die Anwesenheitskorrektur dieselbe Rechnung nutzt.
+ * @param {Date} utcDate
+ */
+export function berlinOffsetMin(utcDate) {
+  const part = new Intl.DateTimeFormat('en-US', { timeZone: 'Europe/Berlin', timeZoneName: 'shortOffset' })
+    .formatToParts(utcDate).find(p => p.type === 'timeZoneName')?.value || ''; // "GMT+2"
+  const m = part.match(/GMT([+-]?\d+)(?::(\d+))?/);
+  if (!m) return 60;
+  const h = parseInt(m[1], 10);
+  const mm = m[2] ? parseInt(m[2], 10) : 0;
+  return h * 60 + Math.sign(h || 1) * mm;
+}
+
+/**
+ * Berliner Ortszeit "YYYY-MM-DD" + "HH:MM[:SS]" → UTC-Date. Der Abstand wird mittags gemessen:
+ * am Tag der Zeitumstellung liegen Zeiten vor 03:00 eine Stunde daneben (Praxiszeiten nicht betroffen).
+ * @param {string} dateStr
+ * @param {string} timeStr
+ */
+export function berlinLocalToUTC(dateStr, timeStr) {
+  const probe = new Date(`${dateStr}T12:00:00Z`);
+  const offsetMin = berlinOffsetMin(probe);
+  // Postgres liefert `time` als HH:MM:SS. Unverändert angehängt wurde daraus
+  // „10:00:00:00Z" → Invalid Date → 500 beim Bestätigen einer Terminanfrage,
+  // deren Uhrzeit der Inhaber nicht angefasst hat (canli-test 20.10.2026).
+  const hhmm = String(timeStr ?? '').slice(0, 5);
+  const naiveMs = new Date(`${dateStr}T${hhmm}:00Z`).getTime();
+  return new Date(naiveMs - offsetMin * 60000);
+}
