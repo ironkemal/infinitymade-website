@@ -259,6 +259,11 @@ export function attachAutocomplete(inputEl, cfg) {
     // Das Feld ist inzwischen verschwunden oder unsichtbar (Panelwechsel):
     // nichts öffnen, das Body-Dropdown bliebe sonst verwaist stehen.
     if (!inputEl.isConnected || inputEl.offsetParent === null) { dropdown.style.display = 'none'; return; }
+    // Vorschläge nur für das Feld, in dem man gerade ist. Programmatisches Befüllen
+    // (Entwurf öffnen, ICD/DG-Automatik) löst `input` ohne Fokus aus; ohne Fokus
+    // kommt aber nie ein `blur`, und die Liste blieb über der Maske stehen —
+    // auch nach dem Schließen (Live-Gesamttest 10.12.2026, B-05).
+    if (inputEl.ownerDocument?.activeElement !== inputEl) { dropdown.style.display = 'none'; return; }
     // Leere Liste heisst normalerweise "nichts gefunden", da genügt Zuklappen.
     // Wurde aber gefiltert (strict), muss dastehen WARUM — ein wortlos leeres
     // Dropdown liest sich wie ein kaputtes Suchfeld.

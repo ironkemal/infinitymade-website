@@ -63,7 +63,7 @@
 import { ladeVorgeschichte } from './podo-vorgeschichte.js?v=20261021v'; import { pauseLage, pauseMeldung } from './podo-unterbrechung.js?v=20261021y'; import { montiereVorgeschichte } from './podo-vorgeschichte-form.js?v=20261021y';
 import { parseIcdList, matchIcdToDg } from '../icd-dg-match.js?v=20261001b';
 import { behandeltVonErmitteln, behandeltVonFeldHtml, behandeltVonLesen, behandeltVonFehlerText, BEHANDELT_VON_PFLICHT_TEXT } from './behandelt-von.js?v=20261209bl2';
-import { searchHeilmittel, heilmittelOptionsHtml } from '../katalog-suche.js?v=20261001a';
+import { searchHeilmittel, heilmittelOptionsHtml } from '../katalog-suche.js?v=20261210b05';
 import { statusBadge as abrStatusBadge, oeffneStatusDialogFuer } from './abrechnungsstatus.js?v=20261117f2';
 import { rechnungButtonHtml } from './rechnung-bruecke.js?v=20261207rechnungscent1';
 import { bgKostenzusageHinweis } from './bg-angaben.js?v=20261010zc';

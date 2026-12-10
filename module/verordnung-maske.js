@@ -46,7 +46,7 @@ import { verordnungFuerBackend, verordnungFuerAendern } from './verordnung-an-ba
 import { entferneBarcodeBestaetigung, pruefeBarcodeBestaetigung, mountBarcodeBestaetigung } from './rezept-barcode-bestaetigung.js?v=20261130tx1';
 import { pruefeNeueMenge } from './verordnung-einheiten.js?v=20261209b415';
 import { kartenIkNormalisieren, tazeleIkHinweis } from './krankenkasse-suche.js?v=20261003e';
-import { hinweisFuerGespeichertenKode } from '../katalog-suche.js?v=20261001a';
+import { hinweisFuerGespeichertenKode } from '../katalog-suche.js?v=20261210b05';
 import { aktualisiereArztSperreBanner } from './arztangaben-banner.js?v=20261010zd';
 import { rezeptartFuerSpeichern, vorauswahlAusPatient, istKasse } from './rezeptart.js?v=20261006a';
 import { setzeArt, setzeSperre, verdrahteLeiste } from './rezeptart-umschalter.js?v=20261010zd';

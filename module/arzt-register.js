@@ -279,6 +279,7 @@ export function oeffneArztSchnellanlage(opt = {}) {
       okBtn.onclick = null; abBtn.onclick = null;
       if (zuBtn) zuBtn.onclick = null;
       nameF.onkeydown = bsnrF.onkeydown = lanrF.onkeydown = fachF.onkeydown = null;
+      nameF.oninput = bsnrF.oninput = lanrF.oninput = fachF.oninput = null;
       document.removeEventListener('keydown', globalEsc);
       ctx.closeModal('arztQuickModal');
       resolve(wert);
@@ -322,6 +323,9 @@ export function oeffneArztSchnellanlage(opt = {}) {
       if (e.key === 'Escape') { e.preventDefault(); schliessen(null); }
     };
     nameF.onkeydown = bsnrF.onkeydown = lanrF.onkeydown = fachF.onkeydown = taste;
+    // Die Meldung gilt dem alten Wert: wer korrigiert, soll sie nicht weiter lesen
+    // (Live-Gesamttest 10.12.2026, B-05). Speichern prüft danach neu.
+    nameF.oninput = bsnrF.oninput = lanrF.oninput = fachF.oninput = () => { fehler.hidden = true; fehler.textContent = ''; };
     okBtn.onclick = speichern;
     abBtn.onclick = () => schliessen(null);
     if (zuBtn) zuBtn.onclick = () => schliessen(null);
