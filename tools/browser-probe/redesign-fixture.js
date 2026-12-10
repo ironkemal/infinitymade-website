@@ -251,7 +251,7 @@ class Abfrage {
     // Test-Haken für Einzelfälle (z. B. nur ein Topf scheitert): eine Probe setzt
     // `window.__rsAntwort = (abfrage) => antwort | undefined`. Ohne Haken unverändert.
     const ersatz = typeof globalThis.__rsAntwort === 'function'
-      ? globalThis.__rsAntwort({ tabelle: this.tabelle, roh: [...this.roh], schreib: this.schreib?.[0] || null })
+      ? globalThis.__rsAntwort({ tabelle: this.tabelle, roh: [...this.roh], schreib: this.schreib?.[0] || null, daten: this.schreib?.[1] })
       : undefined;
     if (ersatz) return ersatz;
     if (this.schreib) {

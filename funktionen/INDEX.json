@@ -1,6 +1,6 @@
 {
  "erzeugt": "2026-12-10",
- "dateien": 888,
+ "dateien": 889,
  "funktionen": 7209,
  "module": [
   "abrechnung",
@@ -47267,6 +47267,7 @@
     "(datei) tools/browser-probe/billing-loader-503-probe.mjs",
     "(datei) tools/browser-probe/branding-probe.mjs",
     "(datei) tools/browser-probe/dashboard-ops-fixture.js",
+    "(datei) tools/browser-probe/doppelklick-probe.mjs",
     "(datei) tools/browser-probe/kalender-tag-antwort.mjs",
     "(datei) tools/browser-probe/katalog-auswahl-probe.mjs",
     "(datei) tools/browser-probe/ki-probe.mjs",
@@ -73740,6 +73741,7 @@
     "(datei) tools/browser-probe/billing-loader-503-probe.mjs",
     "(datei) tools/browser-probe/branding-probe.mjs",
     "(datei) tools/browser-probe/buchung-daten-probe.mjs",
+    "(datei) tools/browser-probe/doppelklick-probe.mjs",
     "(datei) tools/browser-probe/einstellungen-nav-probe.mjs",
     "(datei) tools/browser-probe/html-escape-probe.mjs",
     "(datei) tools/browser-probe/icd-dg-probe.mjs",
@@ -106718,6 +106720,7 @@
     "(datei) tools/browser-probe/billing-loader-503-probe.mjs",
     "(datei) tools/browser-probe/branding-probe.mjs",
     "(datei) tools/browser-probe/buchung-daten-probe.mjs",
+    "(datei) tools/browser-probe/doppelklick-probe.mjs",
     "(datei) tools/browser-probe/html-escape-probe.mjs",
     "(datei) tools/browser-probe/icd-dg-probe.mjs",
     "(datei) tools/browser-probe/kalender-name-390-probe.mjs",
@@ -273757,6 +273760,7 @@
     "(datei) module/leistung-zuordnung.js",
     "(datei) module/termin-nicht-erschienen.js",
     "(datei) module/verordnung-podo.js",
+    "(datei) tools/browser-probe/doppelklick-probe.mjs",
     "(datei) tools/check-security-definer-grants.mjs",
     "arg",
     "baueDatenVerzeichnis",
@@ -385491,6 +385495,7 @@
     "(datei) tools/browser-probe/billing-loader-503-probe.mjs",
     "(datei) tools/browser-probe/branding-probe.mjs",
     "(datei) tools/browser-probe/buchung-daten-probe.mjs",
+    "(datei) tools/browser-probe/doppelklick-probe.mjs",
     "(datei) tools/browser-probe/html-escape-probe.mjs",
     "(datei) tools/browser-probe/icd-dg-probe.mjs",
     "(datei) tools/browser-probe/kalender-name-390-probe.mjs",
@@ -407269,6 +407274,7 @@
     "(datei) tools/browser-probe/billing-loader-503-probe.mjs",
     "(datei) tools/browser-probe/branding-probe.mjs",
     "(datei) tools/browser-probe/buchung-daten-probe.mjs",
+    "(datei) tools/browser-probe/doppelklick-probe.mjs",
     "(datei) tools/browser-probe/html-escape-probe.mjs",
     "(datei) tools/browser-probe/icd-dg-probe.mjs",
     "(datei) tools/browser-probe/kalender-name-390-probe.mjs",
@@ -411269,6 +411275,7 @@
     "(datei) tools/browser-probe/billing-loader-503-probe.mjs",
     "(datei) tools/browser-probe/branding-probe.mjs",
     "(datei) tools/browser-probe/buchung-daten-probe.mjs",
+    "(datei) tools/browser-probe/doppelklick-probe.mjs",
     "(datei) tools/browser-probe/einstellungen-nav-probe.mjs",
     "(datei) tools/browser-probe/html-escape-probe.mjs",
     "(datei) tools/browser-probe/icd-dg-probe.mjs",
@@ -455639,6 +455646,7 @@
     "(datei) tools/bekci-ajan/belge-indir.mjs",
     "(datei) tools/bekci-ajan/dogrula.mjs",
     "(datei) tools/bekci-ajan/rapor.mjs",
+    "(datei) tools/browser-probe/doppelklick-probe.mjs",
     "(datei) tools/browser-probe/raum-automatik-probe.mjs",
     "(datei) tools/browser-probe/v205-leiste.mjs",
     "(datei) tools/icd10-seed.mjs",
@@ -456381,6 +456389,7 @@
    "calledBy": [
     "(datei) tools/browser-probe/anfrage-maske-probe.mjs",
     "(datei) tools/browser-probe/anfrage-serie-probe.mjs",
+    "(datei) tools/browser-probe/doppelklick-probe.mjs",
     "(datei) tools/browser-probe/einstellungen-nav-probe.mjs",
     "(datei) tools/browser-probe/html-escape-probe.mjs",
     "(datei) tools/browser-probe/kalender-name-390-probe.mjs",
@@ -456493,6 +456502,7 @@
    "calledBy": [
     "(datei) tools/browser-probe/anfrage-maske-probe.mjs",
     "(datei) tools/browser-probe/anfrage-serie-probe.mjs",
+    "(datei) tools/browser-probe/doppelklick-probe.mjs",
     "(datei) tools/browser-probe/einstellungen-nav-probe.mjs",
     "(datei) tools/browser-probe/html-escape-probe.mjs",
     "(datei) tools/browser-probe/kalender-name-390-probe.mjs",
@@ -456613,6 +456623,7 @@
     "text"
    ],
    "calledBy": [
+    "(datei) tools/browser-probe/doppelklick-probe.mjs",
     "(datei) tools/browser-probe/html-escape-probe.mjs",
     "(datei) tools/browser-probe/kalender-name-390-probe.mjs",
     "(datei) tools/browser-probe/kiosk-pin-einstellungen-probe.mjs",
@@ -456705,6 +456716,7 @@
    "domRender": false,
    "calls": [],
    "calledBy": [
+    "(datei) tools/browser-probe/doppelklick-probe.mjs",
     "(datei) tools/browser-probe/html-escape-probe.mjs",
     "(datei) tools/browser-probe/kalender-name-390-probe.mjs",
     "(datei) tools/browser-probe/teamnamen-probe.mjs",
@@ -456828,6 +456840,7 @@
     "switchPanel"
    ],
    "calledBy": [
+    "(datei) tools/browser-probe/doppelklick-probe.mjs",
     "(datei) tools/browser-probe/html-escape-probe.mjs",
     "(datei) tools/browser-probe/kalender-name-390-probe.mjs",
     "(datei) tools/browser-probe/kiosk-pin-einstellungen-probe.mjs",

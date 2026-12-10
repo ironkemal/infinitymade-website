@@ -8200,8 +8200,8 @@ document.getElementById('srvCancelBtn').addEventListener('click', () => {
   document.getElementById('addServiceForm').hidden = true;
 });
 
-document.getElementById('srvSaveBtn').addEventListener('click', async () => {
-  const title = document.getElementById('srvTitle').value.trim();
+const srvSaveGuard = createPendingGuard(() => document.getElementById('srvSaveBtn'), e => showToast(e.message || t('err_generic'), 'error')); // B-03: Doppelklick legt sonst zweimal an
+document.getElementById('srvSaveBtn').addEventListener('click', () => srvSaveGuard(async () => { const title = document.getElementById('srvTitle').value.trim();
   if (!title) { showToast(t('err_generic'), 'error'); return; }
   const empIds = [...document.querySelectorAll('input[name="srv_emp"]:checked')].map(cb => cb.value);
   const mode = document.getElementById('addServiceForm').dataset.mode;
@@ -8256,9 +8256,9 @@ document.getElementById('srvSaveBtn').addEventListener('click', async () => {
     showToast(t('saved'));
   }
   document.getElementById('srvTitle').value = '';
-  await loadServices();
   document.getElementById('addServiceForm').hidden = true;
-});
+  await loadServices();
+}));
 
 let hoursEmpId = null;
 
