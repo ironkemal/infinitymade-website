@@ -425069,8 +425069,8 @@
    "kind": "function",
    "lang": "js",
    "file": "tools/browser-probe/html-escape-probe.mjs",
-   "start": 25,
-   "end": 30,
+   "start": 26,
+   "end": 31,
    "lines": 6,
    "spiegelHinweis": null,
    "tables": [],
@@ -426457,8 +426457,8 @@
    "kind": "arrow",
    "lang": "js",
    "file": "tools/browser-probe/katalog-fokus-probe.mjs",
-   "start": 11,
-   "end": 13,
+   "start": 12,
+   "end": 14,
    "lines": 3,
    "spiegelHinweis": null,
    "tables": [],
@@ -426639,7 +426639,10 @@
     "(datei) tools/browser-probe/anfrage-maske-probe.mjs",
     "(datei) tools/browser-probe/anfrage-serie-probe.mjs",
     "(datei) tools/browser-probe/buchung-daten-probe.mjs",
+    "(datei) tools/browser-probe/doppelklick-probe.mjs",
+    "(datei) tools/browser-probe/html-escape-probe.mjs",
     "(datei) tools/browser-probe/kalender-name-390-probe.mjs",
+    "(datei) tools/browser-probe/katalog-fokus-probe.mjs",
     "(datei) tools/browser-probe/kiosk-pin-einstellungen-probe.mjs",
     "(datei) tools/browser-probe/teamnamen-probe.mjs",
     "(datei) tools/browser-probe/tz-button-kontrast-probe.mjs",
@@ -426854,7 +426857,10 @@
    "calledBy": [
     "(datei) tools/browser-probe/abwesenheit-rechte-probe.mjs",
     "(datei) tools/browser-probe/buchung-daten-probe.mjs",
+    "(datei) tools/browser-probe/doppelklick-probe.mjs",
+    "(datei) tools/browser-probe/html-escape-probe.mjs",
     "(datei) tools/browser-probe/kalender-name-390-probe.mjs",
+    "(datei) tools/browser-probe/katalog-fokus-probe.mjs",
     "(datei) tools/browser-probe/kiosk-pin-einstellungen-probe.mjs",
     "(datei) tools/browser-probe/teamnamen-probe.mjs",
     "(datei) tools/browser-probe/tz-button-kontrast-probe.mjs",
@@ -475351,7 +475357,7 @@
   {
    "name": "messe",
    "orte": [
-    "tools/browser-probe/html-escape-probe.mjs:25",
+    "tools/browser-probe/html-escape-probe.mjs:26",
     "tools/browser-probe/kalender-name-390-probe.mjs:12",
     "tools/browser-probe/tz-button-kontrast-probe.mjs:14",
     "tools/browser-probe/widget-probe.mjs:239",
@@ -477795,7 +477801,7 @@
    "name": "offen",
    "orte": [
     "module/einrichtung-ring.js:58",
-    "tools/browser-probe/katalog-fokus-probe.mjs:11"
+    "tools/browser-probe/katalog-fokus-probe.mjs:12"
    ],
    "aynalar": []
   },

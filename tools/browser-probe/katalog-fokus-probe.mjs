@@ -5,6 +5,7 @@
  *  Fall A: per Code befüllt → keine Liste. Fall B: getippt → Liste offen, nach Verstecken des Dialogs zu.
  *  Eine JSON-Zeile; Exit 1 bei Abweichung. Aufruf: node tools/browser-probe/katalog-fokus-probe.mjs [--wurzel PFAD] */
 import { oeffneDashboard, starteBrowser, starteServer, ruhe } from '../redesign-harness.mjs';
+import { konsoleBeobachten, konsoleAuswerten } from './konsole.mjs';
 process.env.REDESIGN_PORT ||= '18549';
 const wi = process.argv.indexOf('--wurzel');
 const server = await starteServer(wi > 0 ? { wurzel: process.argv[wi + 1] } : {}); const browser = await starteBrowser();
@@ -12,6 +13,7 @@ const offen = (page) => page.evaluate(() => [...document.querySelectorAll('.icd1
 
 const erg = {}; let fehler = 0;
 const { kontext, page } = await oeffneDashboard(browser, { basis: server.basis, theme: 'hell', szenario: 'voll', breite: 1188, rolle: 'owner' });
+const konsole = konsoleBeobachten(page);
 try {
   await ruhe(page, 400);
   await page.evaluate(async () => {
@@ -38,4 +40,5 @@ try {
 } finally { await kontext.close().catch(() => {}); }
 await browser.close(); await server.stop?.();
 console.log(JSON.stringify({ probe: 'katalog-fokus', fehler, erg }));
-process.exit(fehler ? 1 : 0);
+const sauber = konsoleAuswerten(konsole, 'katalog-fokus');
+process.exit(fehler || !sauber ? 1 : 0);

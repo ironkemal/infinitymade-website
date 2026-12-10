@@ -6,6 +6,7 @@
  *  kein eingeschleustes Element im DOM, kein onerror ausgeführt, Nutzlast als Text sichtbar.
  *  Eine JSON-Zeile; Exit 1 bei Treffer. Aufruf: node tools/browser-probe/html-escape-probe.mjs [--wurzel PFAD] */
 import { oeffneDashboard, starteBrowser, starteServer, ruhe, wechsle } from '../redesign-harness.mjs';
+import { konsoleBeobachten, konsoleAuswerten } from './konsole.mjs';
 process.env.REDESIGN_PORT ||= '18541';
 const wi = process.argv.indexOf('--wurzel');
 const server = await starteServer(wi > 0 ? { wurzel: process.argv[wi + 1] } : {}); const browser = await starteBrowser();
@@ -32,6 +33,7 @@ function messe(selektor) {
 const erg = {}; let fehler = 0;
 const { kontext, page } = await oeffneDashboard(browser, { basis: server.basis, theme: 'hell', szenario: 'voll', breite: 1280, rolle: 'owner',
   fixtureAnpassen: (f) => { if (!f.includes(ANKER)) throw new Error('Fixture-Anker fehlt'); return f.replace(ANKER, ANKER + einschub); } });
+const konsole = konsoleBeobachten(page);
 try {
   for (const [panel, selektor] of [['b2b', '#b2bTableBody'], ['b2c', '#b2cTableBody'], ['hours', '#specialDaysList']]) {
     if (!(await wechsle(page, panel))) { erg[panel] = 'panel nicht erreichbar'; fehler++; continue; }
@@ -43,4 +45,5 @@ try {
 } finally { await kontext.close().catch(() => {}); }
 await browser.close(); await server.stop?.();
 console.log(JSON.stringify({ probe: 'html-escape', fehler, erg }));
-process.exit(fehler ? 1 : 0);
+const sauber = konsoleAuswerten(konsole, 'html-escape');
+process.exit(fehler || !sauber ? 1 : 0);
