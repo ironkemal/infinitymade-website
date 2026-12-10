@@ -146,7 +146,7 @@ export function renderBoxPraxen(suche = '') {
     const anklick = founder && z.status !== 'iptal';
     return `<tr${anklick ? ` data-pbx-box="${esc(z.name)}" tabindex="0" style="cursor:pointer"` : ''}>
       <td>${esc(z.praxis || '—')}${iptal}</td><td><code>${esc(z.name)}</code></td>
-      <td>${l ? esc(l.paket) : `<span class="ck-badge sev-info">${esc(t('pbx.none'))}</span>`}</td>
+      <td>${l ? esc(l.paket) : `<span class="ck-badge sev-info">${esc(t('pbx.none'))}</span>`}${l && l.stand && l.stand !== 'aktiv' ? ` <span class="ck-badge sev-warn">${esc(l.stand)}</span>` : ''}</td>
       <td>${l ? `<strong>${esc(l.max_behandler)}</strong>` : '—'}</td><td>${l ? esc(l.max_standorte) : '—'}</td>
       <td>${l ? esc(anzeigeDatum(l.gueltig_bis)) : '—'}</td>
       <td>${l ? esc(l.abgerufen_am ? anzeigeDatum(l.abgerufen_am) : t('pbx.never')) : '—'}</td></tr>`;

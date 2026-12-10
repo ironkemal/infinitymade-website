@@ -86,11 +86,18 @@ test('Schreiben nur als founder über die Cockpit-Lizenzroute, Lesen nur founder
 });
 
 test('praxen.js bindet den Abschnitt ein und lädt parallel; Ausnahme-Dialog hat +1', () => {
-  assert.match(praxen, /from '\.\/praxen-box\.js\?v=20261210c'/);
+  assert.match(praxen, /from '\.\/praxen-box\.js\?v=20261210d'/);
   assert.match(praxen, /\$\{renderBoxPraxen\(state\.q\)\}/);
   assert.match(praxen, /bindBoxPraxen\(root, render\)/);
   assert.match(praxen, /Promise\.all\(\[cockpitFetch\('\/api\/cockpit\/praxen'\), ladeBoxPraxen\(\)\]\)/);
   assert.match(praxen, /id="prxXPlus"/);
+  // Unbegrenzt + leeres Feld: +1 gesperrt (sonst würde aus „unbegrenzt“ eine Grenze von 1); Basis mindestens die Nutzung.
+  assert.match(praxen, /plus\.disabled = grenze == null && feld\.value\.trim\(\) === ''/);
+  assert.match(praxen, /if \(!Number\.isFinite\(jetzt\) && grenze == null\) return;/);
+  assert.match(praxen, /Math\.max\(grenze, genutzt\)/);
+  assert.equal((praxen.match(/'prx\.ex\.plusUnl':/g) || []).length, 3);
+  // Lizenzstand ≠ aktiv sichtbar in der Box-Tabelle
+  assert.match(quelle, /l\.stand !== 'aktiv'/);
   for (const k of ['pbx.title', 'pbx.edit', 'pbx.ok', 'pbx.weniger', 'pbx.bad.plaetze']) {
     assert.equal((quelle.match(new RegExp(`'${k.replace(/\./g, '\\.')}':`, 'g')) || []).length >= 2, true, k);
   }

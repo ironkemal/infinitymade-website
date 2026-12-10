@@ -3,10 +3,10 @@
 import { $, esc, toast, openModal, myRole } from './app.js?v=20261204b';
 import { t, onLangChange, extendDict } from './i18n.js?v=20261204b';
 import { cockpitFetch } from './cockpit-api.js?v=20261204b';
-import { ladeBoxPraxen, renderBoxPraxen, bindBoxPraxen } from './praxen-box.js?v=20261210c';
+import { ladeBoxPraxen, renderBoxPraxen, bindBoxPraxen } from './praxen-box.js?v=20261210d';
 
 const DE = {
-  'prx.saasTitle': 'SaaS-Praxen', 'prx.ex.plus': '+1 Mitarbeiter:in', 'prx.title': 'Praxen', 'prx.subtitle': 'Paket, Nutzung und Einrichtung je Praxis. Detailabrufe werden protokolliert.',
+  'prx.saasTitle': 'SaaS-Praxen', 'prx.ex.plus': '+1 Mitarbeiter:in', 'prx.ex.plusUnl': 'Erhöht die Grenze um eine Person. Bei „unbegrenzt“ zuerst eine Zahl eintragen.', 'prx.title': 'Praxen', 'prx.subtitle': 'Paket, Nutzung und Einrichtung je Praxis. Detailabrufe werden protokolliert.',
   'prx.search': 'Praxis suchen …', 'prx.all': 'Alle', 'prx.f.fach': 'Fachbereich', 'prx.f.plan': 'Paket', 'prx.f.status': 'Status',
   'prx.col.name': 'Praxis', 'prx.col.fach': 'Fachbereich', 'prx.col.plan': 'Paket', 'prx.col.status': 'Status', 'prx.col.staff': 'Mitarbeitende', 'prx.col.sites': 'Standorte', 'prx.col.trial': 'Test bis',
   'prx.empty': 'Keine Praxis gefunden.', 'prx.truncated': 'Liste abgeschnitten (max. 1000).', 'prx.count': '{n} Praxen',
@@ -54,7 +54,7 @@ const DE = {
   'prx.fach.interdisziplinaer': 'Interdisziplinär', 'prx.fach.unbekannt': 'Unbekannt',
 };
 const EN = {
-  'prx.saasTitle': 'SaaS practices', 'prx.ex.plus': '+1 staff', 'prx.title': 'Practices', 'prx.subtitle': 'Plan, usage and setup status by practice. Detail views are logged.',
+  'prx.saasTitle': 'SaaS practices', 'prx.ex.plus': '+1 staff', 'prx.ex.plusUnl': 'Raises the limit by one person. If unlimited, enter a number first.', 'prx.title': 'Practices', 'prx.subtitle': 'Plan, usage and setup status by practice. Detail views are logged.',
   'prx.search': 'Search practice …', 'prx.all': 'All', 'prx.f.fach': 'Specialty', 'prx.f.plan': 'Plan', 'prx.f.status': 'Status',
   'prx.col.name': 'Practice', 'prx.col.fach': 'Specialty', 'prx.col.plan': 'Plan', 'prx.col.status': 'Status', 'prx.col.staff': 'Staff', 'prx.col.sites': 'Sites', 'prx.col.trial': 'Trial until',
   'prx.empty': 'No practice found.', 'prx.truncated': 'List truncated (max. 1000).', 'prx.count': '{n} practices',
@@ -97,7 +97,7 @@ Object.assign(EN, {
   'prx.site.err.generic': 'The change failed. Check the site and try again.',
 });
 const TR = {
-  ...EN, 'prx.saasTitle': 'SaaS pratikleri', 'prx.ex.plus': '+1 çalışan', 'prx.title': 'Pratikler', 'prx.subtitle': 'Muayenehaneye göre paket, kullanım ve kurulum durumu. Ayrıntı görüntülemeleri kaydedilir.',
+  ...EN, 'prx.saasTitle': 'SaaS pratikleri', 'prx.ex.plus': '+1 çalışan', 'prx.ex.plusUnl': 'Sınırı bir kişi artırır. Sınırsızsa önce bir sayı gir.', 'prx.title': 'Pratikler', 'prx.subtitle': 'Muayenehaneye göre paket, kullanım ve kurulum durumu. Ayrıntı görüntülemeleri kaydedilir.',
   'prx.empty': 'Pratik bulunamadı.', 'prx.yes': 'Evet', 'prx.no': 'Hayır',
   'prx.sec.sites': 'Şubeler', 'prx.k.main': 'Ana şube', 'prx.ex.sites': 'Pakette birden fazla şubeye izin ver',
   'prx.site.add': 'Ek şube oluştur', 'prx.site.addTitle': '{name} için ek şube oluştur',
@@ -465,17 +465,26 @@ function openAusnahme() {
     bodyHTML: `<div style="display:grid;gap:10px">
       <div><label for="prxXMax">${esc(t('prx.ex.max'))}</label>
         <div style="display:flex;gap:6px;align-items:center;margin-top:4px"><input type="number" id="prxXMax" min="0" max="1000" value="${a.max_mitarbeiter ?? ''}">
-        <button type="button" class="btn" id="prxXPlus">${esc(t('prx.ex.plus'))}</button></div></div>
+        <button type="button" class="btn" id="prxXPlus" title="${esc(t('prx.ex.plusUnl'))}">${esc(t('prx.ex.plus'))}</button></div></div>
       <label><input type="checkbox" id="prxXUnl"${a.mitarbeiter_unbegrenzt ? ' checked' : ''}> ${esc(t('prx.ex.unl'))}</label>
       <label><input type="checkbox" id="prxXSites"${a.mehrere_standorte ? ' checked' : ''}> ${esc(t('prx.ex.sites'))}</label>
       <label>${esc(t('prx.edit.grund'))} <textarea id="prxXGrund" rows="3" maxlength="300"></textarea></label>
       ${d.ausnahme ? `<label><input type="checkbox" id="prxXReset"> ${esc(t('prx.ex.reset'))}</label>` : ''}</div>`,
     onOpen: (body) => {
-      // +1 ausgehend von der heute geltenden Grenze (Ausnahme oder Plan), nicht von einem leeren Feld.
-      $('#prxXPlus', body)?.addEventListener('click', () => {
-        const feld = $('#prxXMax', body);
+      // +1 ausgehend von der Zahl im Feld, sonst von der heute geltenden Grenze — mindestens von der Nutzung,
+      // damit wirklich eine Person mehr dazukommen kann. Unbegrenzt und Feld leer: Knopf gesperrt, sonst würde
+      // aus „unbegrenzt“ still eine Grenze von 1.
+      const feld = $('#prxXMax', body);
+      const plus = $('#prxXPlus', body);
+      const grenze = Number.isFinite(d.grenzen?.max_mitarbeiter) ? d.grenzen.max_mitarbeiter : null;
+      const genutzt = Number.isFinite(d.grenzen?.mitarbeiter_genutzt) ? d.grenzen.mitarbeiter_genutzt : 0;
+      const sperren = () => { plus.disabled = grenze == null && feld.value.trim() === ''; };
+      sperren();
+      feld.addEventListener('input', sperren);
+      plus.addEventListener('click', () => {
         const jetzt = Number.parseInt(feld.value, 10);
-        const basis = Number.isFinite(jetzt) ? jetzt : (Number.isFinite(d.grenzen?.max_mitarbeiter) ? d.grenzen.max_mitarbeiter : 0);
+        if (!Number.isFinite(jetzt) && grenze == null) return;
+        const basis = Number.isFinite(jetzt) ? jetzt : Math.max(grenze, genutzt);
         feld.value = String(Math.min(1000, basis + 1));
         $('#prxXUnl', body).checked = false;
       });
