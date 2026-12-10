@@ -109,7 +109,9 @@ try {
   await setzeBereich('podo', 'DF');
   // Seit 0418566 (29.09.2026) oeffnet katalog-suche.js keine Liste an einem unsichtbaren Feld — Modal sichtbar machen.
   $('rezeptModal').hidden = false;
-  // focus() bleibt hier ohne Tastatur wirkungslos — das Ereignis direkt senden.
+  // focus() feuert hier ohne Fensterfokus kein Ereignis — das Ereignis direkt senden. focus() trotzdem
+  // zuerst: seit B-05 (10.12.2026) zeigt katalog-suche.js die Liste nur, wenn das Feld wirklich aktiv ist.
+  $('rzHm').focus();
   $('rzHm').dispatchEvent(new Event('focus'));
   await warte(400);
   const zeilen = [...document.querySelectorAll('.icd10-dropdown-item')].map(e => e.textContent.replace(/\s+/g, ' ').trim());
