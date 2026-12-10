@@ -28,7 +28,8 @@ await page.route('**/*',async route=>{
 let result;
 try {
   await page.goto('http://localhost:8081/tools/browser-probe/rezept-barcode-probe.html');
-  await page.waitForFunction(()=>window.m3Probe?.complete,null,{timeout:60000});
+  // 54 PDFs im Kaltstart: auf ausgelastetem Rechner 44–102 s gemessen (10.12.2026), 60 s riss sporadisch.
+  await page.waitForFunction(()=>window.m3Probe?.complete,null,{timeout:180000});
   result=await page.evaluate(()=>window.m3Probe.results);
 } finally {await browser.close();}
 for(const row of result) console.log(`${row.pass?'PASS':'FAIL'} ${row.name || row.file || row.error}`);

@@ -12,6 +12,9 @@ try {
   for (const breite of [390, 1280]) {
     const page = await browser.newPage({ viewport: { width: breite, height: 1000 } });
     const konsole = konsoleBeobachten(page);
+    // Seit 07.12. (134826bf) zieht anfrage-bearbeiten.js über mail-entwurf.js supabase-config.js nach,
+    // das beim Laden /api/config holt. Ohne Antwort bricht der ganze Modulgraph ab (APP_CONFIGURATION_UNAVAILABLE).
+    await page.route('**/api/config', (route) => route.fulfill({ json: { supabaseUrl: 'https://s.invalid', supabaseAnonKey: 'synthetisch', apiBase: '/api', istKutu: false, telemetryEnabled: false } }));
     await page.goto(server.basis + '/tools/browser-probe/anfrage-maske-probe.html');
     await page.waitForFunction(() => window.bereit);
     console.log(`Breite ${breite}`);
