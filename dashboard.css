@@ -9364,7 +9364,7 @@ button.anam-rozet-ungeprueft:hover { color: var(--text-main); border-color: var(
   color: var(--text-main) !important;
 }
 
-.serie-pruefen { width: min(94vw, 36rem); max-height: 85vh; overflow: auto; background: var(--bg-card-solid); color: var(--text-main); border: 1px solid var(--border); border-radius: 12px; padding: 1rem; }
+.serie-pruefen { margin: auto; /* globaler Reset * { margin: 0 } hebt sonst die Dialog-Zentrierung auf (B-04) */ width: min(94vw, 36rem); max-height: 85vh; overflow: auto; background: var(--bg-card-solid); color: var(--text-main); border: 1px solid var(--border); border-radius: 12px; padding: 1rem; }
 .serie-pruefen::backdrop { background: rgb(0 0 0 / .55); }
 .serie-pruefen fieldset { margin: .75rem 0; border: 1px solid var(--border); border-radius: 8px; }
 .serie-pruefen label, #bkKonflikte button { display: inline-block; margin: .25rem; }

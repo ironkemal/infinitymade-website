@@ -80,7 +80,7 @@ function dialogOeffnen(doc, angaben, betrieb) {
     dlg = doc.createElement('dialog');
     dlg.id = 'datenschutzhinweise';
     dlg.setAttribute('aria-labelledby', 'datenschutzhinweise-titel');
-    dlg.style.cssText = 'max-width:42rem;width:calc(100% - 2rem);max-height:85vh;border:none;border-radius:12px;padding:1.5rem;line-height:1.5;font-size:0.92rem;color:#222;background:#fff;';
+    dlg.style.cssText = 'margin:auto;max-width:42rem;width:calc(100% - 2rem);max-height:85vh;border:none;border-radius:12px;padding:1.5rem;line-height:1.5;font-size:0.92rem;color:#222;background:#fff;';
     const h = doc.createElement('h2');
     h.id = 'datenschutzhinweise-titel';
     h.style.cssText = 'font-size:1.15rem;margin:0 0 1rem;';
