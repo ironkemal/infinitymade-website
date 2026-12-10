@@ -1775,7 +1775,16 @@ function zeichneMassnahmenChips(host, state) {
 
 // M-15 / V-06 (Live-Gesamttest 10.12.2026): die Fehlerbox steht oben, das Pflichtfeld oft weit
 // unten — ohne Hilfe musste man es suchen. Fehlertext → Feld, erstes vorhandenes Ziel gewinnt.
+// Neutest 10.12.: beim leeren Erstbefund ist „Region“ der erste Fehler — darum auch Region,
+// Datum und der Schmerzwert genau der Region, die der Text nennt (Anzeigename → id, „OSG/Fuß“ → OSG).
+/** @type {Array<[RegExp, string[] | ((treffer: RegExpExecArray) => string[])]>} */
 const FEHLER_FELD = [
+  [/Region muss erfasst/, ['#pdRegionenChipsHost button', '#pdRegionenChipsHost']],
+  [/Befunddatum/, ['#pdInpDatum']],
+  [/NRS aktuell\) für Region (.+?) ist Pflicht/, (t) => {
+    const reg = REGIONEN.find(r => r.label === t[1]);
+    return reg ? [`.btn-nrs-akt-${reg.id}`] : [];
+  }],
   [/Behandlungsziel/, ['.inp-ziel-text', '#pdZieleInputsHost']],
   [/Verlauf Pflicht/, ['#pdVerlaufChipsHost button', '#pdVerlaufChipsHost']],
   [/Folge-Verordnung/, ['#pdFolgeVoChipsHost button', '#pdFolgeVoChipsHost']],
@@ -1788,11 +1797,14 @@ const FEHLER_FELD = [
  * @returns {HTMLElement | null}
  */
 export function fehlerFeld(host, fehler) {
-  const treffer = FEHLER_FELD.find(([muster]) => muster.test(fehler || ''));
-  if (!treffer) return null;
-  for (const sel of treffer[1]) {
-    const el = /** @type {HTMLElement | null} */ (host.querySelector(sel));
-    if (el) return el;
+  for (const [muster, ziel] of FEHLER_FELD) {
+    const t = muster.exec(fehler || '');
+    if (!t) continue;
+    for (const sel of typeof ziel === 'function' ? ziel(t) : ziel) {
+      const el = /** @type {HTMLElement | null} */ (host.querySelector(sel));
+      if (el) return el;
+    }
+    return null;
   }
   return null;
 }

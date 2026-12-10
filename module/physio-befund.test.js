@@ -157,4 +157,15 @@ describe('fehlerFeld (Sprung zum Pflichtfeld)', () => {
     assert.deepEqual(fehlerFeld(h, 'Beim Abschlussbefund ist die Empfehlung für eine Folge-Verordnung Pflicht (ja/nein).'), { sel: '#pdFolgeVoChipsHost button' });
     assert.equal(fehlerFeld(h, 'ROM-Wert für Knie (flex, links) muss zwischen 0° und 360° liegen.'), null);
   });
+  // Neutest 10.12.: beim leeren Erstbefund ist „Region“ der ERSTE Fehler — der sprang nirgends hin.
+  it('Region, Datum und Schmerz der richtigen Region haben ein Ziel', () => {
+    const h = /** @type {any} */ (host({ '#pdRegionenChipsHost button': '1', '#pdInpDatum': '1',
+      '.btn-nrs-akt-Knie': '1', '.btn-nrs-akt-OSG': '1' }));
+    assert.deepEqual(fehlerFeld(h, 'Mindestens eine Region muss erfasst werden.'), { sel: '#pdRegionenChipsHost button' });
+    assert.deepEqual(fehlerFeld(h, 'Befunddatum ist ein Pflichtfeld (Format JJJJ-MM-TT).'), { sel: '#pdInpDatum' });
+    assert.deepEqual(fehlerFeld(h, 'Schmerz (NRS aktuell) für Region Knie ist Pflicht (ganzzahlig 0–10).'), { sel: '.btn-nrs-akt-Knie' });
+    // Anzeigename ≠ id: „OSG/Fuß“ gehört zur Region OSG.
+    assert.deepEqual(fehlerFeld(h, 'Schmerz (NRS aktuell) für Region OSG/Fuß ist Pflicht (ganzzahlig 0–10).'), { sel: '.btn-nrs-akt-OSG' });
+    assert.equal(fehlerFeld(h, 'Schmerz (NRS aktuell) für Region Unbekannt ist Pflicht (ganzzahlig 0–10).'), null);
+  });
 });
