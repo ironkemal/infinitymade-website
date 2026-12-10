@@ -2668,7 +2668,7 @@ app.post('/api/rezept/confirm', requireAuthAI, async (req, res) => {
     } catch (e) { return res.status(400).json({ error: e.message }); }
 
     const itemsPruefung = pruefeHeilmittelItems(rezept.heilmittel_items, {
-      therapie_bereich: rezept.therapiebereich
+      therapie_bereich: rezept.therapiebereich, einzelEinheiten: rezept.anzahl_einheiten
     });
     if (!itemsPruefung.ok) {
       return res.status(422).json({ error: itemsPruefung.error });
@@ -2931,7 +2931,7 @@ app.patch('/api/rezept/:id', requireAuthAI, async (req, res) => {
     let patchItemsFelder = {};
     if (rezept.heilmittel_items !== undefined) {
       const itemsPruefung = pruefeHeilmittelItems(rezept.heilmittel_items, {
-        therapie_bereich: rezept.therapiebereich || bestehend.therapie_bereich
+        therapie_bereich: rezept.therapiebereich || bestehend.therapie_bereich, einzelEinheiten: rezept.anzahl_einheiten
       });
       if (!itemsPruefung.ok) {
         return res.status(422).json({ error: itemsPruefung.error });

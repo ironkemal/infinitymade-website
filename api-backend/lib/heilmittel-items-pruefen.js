@@ -33,10 +33,19 @@ export function normalizeBereich(bereich) {
 
 /**
  * @param {unknown} items
- * @param {{ therapie_bereich?: unknown }} [opts]
+ * @param {{ therapie_bereich?: unknown, einzelEinheiten?: unknown }} [opts]
+ *   einzelEinheiten: `anzahl_einheiten` der Verordnung. Gilt nur, wenn keine Zeilen mit
+ *   Einheiten kommen (ein Heilmittel) — dann dieselbe Grenze 1..60 wie je Zeile unten.
+ *   Live-Gesamttest 10.12.2026 (B-06): einzeilig wurden 136 und 6136 still gespeichert,
+ *   mehrzeilig kam für dieselbe Zahl 422.
  */
-export function pruefeHeilmittelItems(items, { therapie_bereich } = {}) {
+export function pruefeHeilmittelItems(items, { therapie_bereich, einzelEinheiten } = {}) {
+  const n = Number(einzelEinheiten);
+  const einzelFehler = einzelEinheiten === null || einzelEinheiten === undefined || einzelEinheiten === ''
+    || (Number.isInteger(n) && n >= 1 && n <= 60) ? null
+    : { ok: false, status: 422, error: 'Ungültige Anzahl der Behandlungseinheiten: ganze Zahl zwischen 1 und 60 erwartet.' };
   if (items === null || items === undefined) {
+    if (einzelFehler) return einzelFehler;
     return { ok: true, items: null, summeEinheiten: null };
   }
 
@@ -49,6 +58,7 @@ export function pruefeHeilmittelItems(items, { therapie_bereich } = {}) {
   }
 
   if (items.length === 0) {
+    if (einzelFehler) return einzelFehler;
     return { ok: true, items: null, summeEinheiten: null };
   }
 
@@ -56,6 +66,7 @@ export function pruefeHeilmittelItems(items, { therapie_bereich } = {}) {
   // Wenn Einträge Strings sind oder Objekte, bei denen KEIN Eintrag einheiten hat
   const hatEinheiten = items.some(it => it && typeof it === 'object' && it.einheiten != null && String(it.einheiten).trim() !== '');
   if (!hatEinheiten) {
+    if (einzelFehler) return einzelFehler;
     return { ok: true, items, summeEinheiten: null, isLegacy: true };
   }
 

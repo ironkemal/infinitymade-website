@@ -141,3 +141,21 @@ test('Zu lange Bezeichnung (>80 Zeichen) wird mit 422 abgewiesen', () => {
   assert.equal(r.status, 422);
   assert.match(r.error, /maximal 80 Zeichen/);
 });
+
+test('Einzelmenge ohne Zeilen: dieselbe Grenze 1..60 wie je Zeile (B-06, Gesamttest 10.12.2026)', () => {
+  for (const wert of [136, 6136, 0, -1, 2.5, 'abc']) {
+    const r = pruefeHeilmittelItems(null, { therapie_bereich: 'physio', einzelEinheiten: wert });
+    assert.equal(r.ok, false, `Wert ${wert} muss abgewiesen werden`);
+    assert.equal(r.status, 422);
+    assert.match(r.error, /zwischen 1 und 60/);
+  }
+  assert.equal(pruefeHeilmittelItems([], { einzelEinheiten: 61 }).ok, false);
+  assert.equal(pruefeHeilmittelItems(['Hornhautabtragung'], { therapie_bereich: 'podo', einzelEinheiten: 99 }).ok, false);
+  for (const wert of [1, 6, 60, '6', null, undefined, '']) {
+    assert.equal(pruefeHeilmittelItems(null, { therapie_bereich: 'physio', einzelEinheiten: wert }).ok, true, `Wert ${wert} ist erlaubt`);
+  }
+  // Mit Zeilen zählt die Summe der Zeilen, nicht die Einzelmenge.
+  const mehr = pruefeHeilmittelItems([{ code: 'X0501', einheiten: 6 }, { code: 'X1501', einheiten: 6 }], { therapie_bereich: 'physio', einzelEinheiten: 136 });
+  assert.equal(mehr.ok, true);
+  assert.equal(mehr.summeEinheiten, 12);
+});
