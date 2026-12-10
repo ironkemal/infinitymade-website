@@ -12,12 +12,16 @@
 /** Berlin-Ortszeit (YYYY-MM-DD, HH:MM) -> ISO-Zeitpunkt in UTC, unabhängig von der Browser-Zeitzone. */
 export function berlinZuIso(datum, zeit) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(datum || '') || !/^\d{2}:\d{2}/.test(zeit || '')) return null;
+  // Beim Tippen liefert datetime-local kurz Jahre wie "0002"; Intl gibt das Jahr dann ohne
+  // führende Nullen aus und Date.parse unten scheitert (RangeError, Gesamttest 10.12. B-02).
+  if (Number(datum.slice(0, 4)) < 1900) return null;
   const alsUtc = Date.parse(`${datum}T${zeit.slice(0, 5)}:00Z`);
   if (!Number.isFinite(alsUtc)) return null;
   const teile = new Intl.DateTimeFormat('en-GB', {
     timeZone: 'Europe/Berlin', hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit',
   }).formatToParts(new Date(alsUtc)).reduce((o, t) => ({ ...o, [t.type]: t.value }), /** @type {Record<string,string>} */ ({}));
   const berlinAlsUtc = Date.parse(`${teile.year}-${teile.month}-${teile.day}T${teile.hour}:${teile.minute}:00Z`);
+  if (!Number.isFinite(berlinAlsUtc)) return null;
   return new Date(alsUtc - (berlinAlsUtc - alsUtc)).toISOString();
 }
 

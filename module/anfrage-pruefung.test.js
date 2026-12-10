@@ -10,6 +10,14 @@ test('berlinZuIso: Winter +1 h, Sommer +2 h, unabhängig von Browser-Zeitzone', 
   assert.equal(berlinZuIso('2026-12-08', ''), null);
 });
 
+test('berlinZuIso: Teildatum beim Tippen (Jahr 0002) wirft nicht (B-02, Gesamttest 10.12.)', () => {
+  // datetime-local liefert beim Tippen des Jahres kurz "0002-12-10T10:00".
+  assert.doesNotThrow(() => berlinZuIso('0002-12-10', '10:00'));
+  assert.equal(berlinZuIso('0002-12-10', '10:00'), null);
+  assert.equal(berlinZuIso('0999-12-10', '10:00'), null);
+  assert.equal(berlinZuIso('1900-01-01', '10:00'), '1900-01-01T09:00:00.000Z');
+});
+
 test('pruefAnzeige: frei, Hinweis (buchbar) und Sperre unterscheiden sich', () => {
   assert.equal(pruefAnzeige({ konflikte: [] }).art, 'frei');
   const h = pruefAnzeige({ konflikte: [{ grund: 'Zertifikatsnachweis fehlt (MLD).', sperre: false }] });

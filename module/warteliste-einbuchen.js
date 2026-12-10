@@ -13,7 +13,7 @@ import {
   datumIso,
   formatDauer,
 } from './termin-picker-karte.js?v=20261127tpk1';
-import { berlinZuIso } from './anfrage-pruefung.js?v=20261206t1';
+import { berlinZuIso } from './anfrage-pruefung.js?v=20261210b02';
 import { beanspruche, machtWiederWartend } from './warteliste-nachruecker.js?v=20261209d1';
 import { istAmStandort } from './standort-plan-regel.js?v=20261104zeit';
 import { ladeStandortPlan } from './standort-plan-laden.js?v=20261209sr1';

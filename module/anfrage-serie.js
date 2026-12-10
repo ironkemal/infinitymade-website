@@ -6,7 +6,7 @@
 'use strict';
 
 import { schlageFolgetermine, wunschTageAus, proWocheAus, tageszeitAus, zeitwunschHinweis } from './serien-vorschlag.js?v=20261206t1';
-import { pruefeZeitpunkt, FARBE } from './anfrage-pruefung.js?v=20261206t1';
+import { pruefeZeitpunkt, FARBE } from './anfrage-pruefung.js?v=20261210b02';
 
 const TAGE = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
 export const wochentagKurz = (/** @type {string} */ iso) => TAGE[new Date(iso + 'T12:00:00Z').getUTCDay()];

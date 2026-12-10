@@ -19,7 +19,7 @@
  * die Kalenderklicks in dashboard.js setzen die Person und lösen `change` aus.
  */
 import { zeigeNachrueckerModal, uebernimmSlot, vermerkeKontakt } from './warteliste-nachruecker.js?v=20261209d1';
-import { berlinZuIso } from './anfrage-pruefung.js?v=20261206t1';
+import { berlinZuIso } from './anfrage-pruefung.js?v=20261210b02';
 import { emit } from './signal.js?v=20260813';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
