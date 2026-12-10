@@ -302,6 +302,28 @@ test('Production POST und PATCH validieren heilmittel_items und berechnen anzahl
 });
 
 
+// B-06 (Live-Gesamttest 10.12.2026): 136 Einheiten kamen durch — einmal mit heilmittel_items null
+// (Maske, Tester-Fall: anzahl 136 / vorrangig 6), einmal ganz ohne heilmittel_items (API-Zweig).
+test('Production POST und PATCH lehnen Einheiten außerhalb 1–60 ohne Schreiben ab (B-06)', async () => {
+  const vorhanden = { existing: { id: 'synthetic-rx', owner_id: 'synthetic-tenant', status: 'parsed' } };
+  /** @param {Record<string, any>} rezept */
+  const mit = (rezept) => { const b = body(); return { ...b, parsed: { ...b.parsed, rezept: { ...b.parsed.rezept, ...rezept } } }; };
+  for (const [methode, rezept] of /** @type {const} */ ([
+    ['patch', { anzahl_einheiten: 136 }],
+    ['patch', { anzahl_einheiten: 136, vorrangig_einheiten: 6, heilmittel_items: null }],
+    ['post', { anzahl_einheiten: 136 }],
+  ])) {
+    const f = fixture(vorhanden);
+    const res = await f.invoke(methode, mit(rezept));
+    assert.equal(res.statusCode, 422, `${methode} ${JSON.stringify(rezept)}`);
+    assert.match(res.body.error, /1 und 60/);
+    assert.equal(f.writes.filter(q => q.table === 'prescriptions').length, 0);
+  }
+  const ok = fixture(vorhanden);
+  assert.equal((await ok.invoke('patch', mit({ anzahl_einheiten: 6 }))).statusCode, 200);
+  assert.equal(ok.writes.find(q => q.table === 'prescriptions')?.value.anzahl_einheiten, 6);
+});
+
 test('Production confirm/PATCH persist explicit discharge states and preserve omitted pair', async () => {
   for (const method of /** @type {const} */ (['post', 'patch'])) {
     for (const pair of /** @type {Array<Record<string, any>>} */ ([{}, { entlassmanagement: null, entlassungsdatum: null },

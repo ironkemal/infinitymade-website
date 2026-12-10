@@ -2942,6 +2942,11 @@ app.patch('/api/rezept/:id', requireAuthAI, async (req, res) => {
         vorrangig_einheiten: (finalItems && finalItems[0]?.einheiten) ?? rezept.vorrangig_einheiten ?? null,
         ...(itemsPruefung.summeEinheiten !== null ? { anzahl_einheiten: itemsPruefung.summeEinheiten } : {})
       };
+    } else {
+      // B-06 (Live-Gesamttest 10.12.2026): ohne heilmittel_items schrieb dieser Zweig
+      // anzahl_einheiten ungeprüft (136 kam durch). Dieselbe Grenze 1–60 wie oben.
+      const nurEinheiten = pruefeHeilmittelItems(null, { einzelEinheiten: rezept.anzahl_einheiten });
+      if (!nurEinheiten.ok) return res.status(422).json({ error: nurEinheiten.error });
     }
 
     const entwurf = !!proceed_anyway || !validation.ok || !!validation.warnings?.length;
