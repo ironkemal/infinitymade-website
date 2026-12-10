@@ -3,9 +3,10 @@
 import { $, esc, toast, openModal, myRole } from './app.js?v=20261204b';
 import { t, onLangChange, extendDict } from './i18n.js?v=20261204b';
 import { cockpitFetch } from './cockpit-api.js?v=20261204b';
+import { ladeBoxPraxen, renderBoxPraxen, bindBoxPraxen } from './praxen-box.js?v=20261210c';
 
 const DE = {
-  'prx.title': 'Praxen', 'prx.subtitle': 'Paket, Nutzung und Einrichtung je Praxis. Detailabrufe werden protokolliert.',
+  'prx.saasTitle': 'SaaS-Praxen', 'prx.ex.plus': '+1 Mitarbeiter:in', 'prx.title': 'Praxen', 'prx.subtitle': 'Paket, Nutzung und Einrichtung je Praxis. Detailabrufe werden protokolliert.',
   'prx.search': 'Praxis suchen …', 'prx.all': 'Alle', 'prx.f.fach': 'Fachbereich', 'prx.f.plan': 'Paket', 'prx.f.status': 'Status',
   'prx.col.name': 'Praxis', 'prx.col.fach': 'Fachbereich', 'prx.col.plan': 'Paket', 'prx.col.status': 'Status', 'prx.col.staff': 'Mitarbeitende', 'prx.col.sites': 'Standorte', 'prx.col.trial': 'Test bis',
   'prx.empty': 'Keine Praxis gefunden.', 'prx.truncated': 'Liste abgeschnitten (max. 1000).', 'prx.count': '{n} Praxen',
@@ -53,7 +54,7 @@ const DE = {
   'prx.fach.interdisziplinaer': 'Interdisziplinär', 'prx.fach.unbekannt': 'Unbekannt',
 };
 const EN = {
-  'prx.title': 'Practices', 'prx.subtitle': 'Plan, usage and setup status by practice. Detail views are logged.',
+  'prx.saasTitle': 'SaaS practices', 'prx.ex.plus': '+1 staff', 'prx.title': 'Practices', 'prx.subtitle': 'Plan, usage and setup status by practice. Detail views are logged.',
   'prx.search': 'Search practice …', 'prx.all': 'All', 'prx.f.fach': 'Specialty', 'prx.f.plan': 'Plan', 'prx.f.status': 'Status',
   'prx.col.name': 'Practice', 'prx.col.fach': 'Specialty', 'prx.col.plan': 'Plan', 'prx.col.status': 'Status', 'prx.col.staff': 'Staff', 'prx.col.sites': 'Sites', 'prx.col.trial': 'Trial until',
   'prx.empty': 'No practice found.', 'prx.truncated': 'List truncated (max. 1000).', 'prx.count': '{n} practices',
@@ -96,7 +97,7 @@ Object.assign(EN, {
   'prx.site.err.generic': 'The change failed. Check the site and try again.',
 });
 const TR = {
-  ...EN, 'prx.title': 'Pratikler', 'prx.subtitle': 'Muayenehaneye göre paket, kullanım ve kurulum durumu. Ayrıntı görüntülemeleri kaydedilir.',
+  ...EN, 'prx.saasTitle': 'SaaS pratikleri', 'prx.ex.plus': '+1 çalışan', 'prx.title': 'Pratikler', 'prx.subtitle': 'Muayenehaneye göre paket, kullanım ve kurulum durumu. Ayrıntı görüntülemeleri kaydedilir.',
   'prx.empty': 'Pratik bulunamadı.', 'prx.yes': 'Evet', 'prx.no': 'Hayır',
   'prx.sec.sites': 'Şubeler', 'prx.k.main': 'Ana şube', 'prx.ex.sites': 'Pakette birden fazla şubeye izin ver',
   'prx.site.add': 'Ek şube oluştur', 'prx.site.addTitle': '{name} için ek şube oluştur',
@@ -239,7 +240,8 @@ function render() {
       <label>${esc(t('prx.f.plan'))} <select id="prxPlan">${opts(uniq('plan'), state.plan)}</select></label>
       <label>${esc(t('prx.f.status'))} <select id="prxStatus">${opts(uniq('plan_status'), state.status)}</select></label>
     </div>
-    <section class="ck-panel"><div class="ck-table-wrap" style="overflow:auto"><table class="ck-table"><thead><tr>
+    ${renderBoxPraxen(state.q)}
+    <section class="ck-panel"><div class="ck-panel-head"><h3>${esc(t('prx.saasTitle'))}</h3></div><div class="ck-table-wrap" style="overflow:auto"><table class="ck-table"><thead><tr>
       <th>${esc(t('prx.col.name'))}</th><th>${esc(t('prx.col.fach'))}</th><th>${esc(t('prx.col.plan'))}</th><th>${esc(t('prx.col.status'))}</th>
       <th>${esc(t('prx.col.staff'))}</th><th>${esc(t('prx.col.sites'))}</th><th>${esc(t('prx.col.trial'))}</th></tr></thead><tbody>
       ${rows.length ? rows.map((p) => `<tr data-id="${esc(p.id)}" tabindex="0" style="cursor:pointer"${p.id === state.openId ? ' class="is-active"' : ''}>
@@ -259,6 +261,7 @@ function render() {
     tr.addEventListener('click', open);
     tr.addEventListener('keydown', (e) => { if (e.key === 'Enter') open(); });
   });
+  bindBoxPraxen(root, render);
   $('#prxEdit', root)?.addEventListener('click', () => openEdit());
   $('#prxEx', root)?.addEventListener('click', () => openAusnahme());
   $('#prxSiteAdd', root)?.addEventListener('click', () => openStandortAnlage());
@@ -460,11 +463,23 @@ function openAusnahme() {
   openModal({
     title: t('prx.ex.title', { name: d.name }),
     bodyHTML: `<div style="display:grid;gap:10px">
-      <label>${esc(t('prx.ex.max'))} <input type="number" id="prxXMax" min="0" max="1000" value="${a.max_mitarbeiter ?? ''}"></label>
+      <div><label for="prxXMax">${esc(t('prx.ex.max'))}</label>
+        <div style="display:flex;gap:6px;align-items:center;margin-top:4px"><input type="number" id="prxXMax" min="0" max="1000" value="${a.max_mitarbeiter ?? ''}">
+        <button type="button" class="btn" id="prxXPlus">${esc(t('prx.ex.plus'))}</button></div></div>
       <label><input type="checkbox" id="prxXUnl"${a.mitarbeiter_unbegrenzt ? ' checked' : ''}> ${esc(t('prx.ex.unl'))}</label>
       <label><input type="checkbox" id="prxXSites"${a.mehrere_standorte ? ' checked' : ''}> ${esc(t('prx.ex.sites'))}</label>
       <label>${esc(t('prx.edit.grund'))} <textarea id="prxXGrund" rows="3" maxlength="300"></textarea></label>
       ${d.ausnahme ? `<label><input type="checkbox" id="prxXReset"> ${esc(t('prx.ex.reset'))}</label>` : ''}</div>`,
+    onOpen: (body) => {
+      // +1 ausgehend von der heute geltenden Grenze (Ausnahme oder Plan), nicht von einem leeren Feld.
+      $('#prxXPlus', body)?.addEventListener('click', () => {
+        const feld = $('#prxXMax', body);
+        const jetzt = Number.parseInt(feld.value, 10);
+        const basis = Number.isFinite(jetzt) ? jetzt : (Number.isFinite(d.grenzen?.max_mitarbeiter) ? d.grenzen.max_mitarbeiter : 0);
+        feld.value = String(Math.min(1000, basis + 1));
+        $('#prxXUnl', body).checked = false;
+      });
+    },
     actions: [
       { label: t('common.cancel'), onClick: () => true },
       { label: t('prx.edit.save'), kind: 'primary', onClick: async () => {
@@ -501,6 +516,7 @@ export async function mountPraxen() {
   }
   const root = $('#view-praxen');
   if (root && !state.res) root.innerHTML = `<p class="empty">${esc(t('auth.loading'))}</p>`;
-  state.res = await cockpitFetch('/api/cockpit/praxen');
+  const [res] = await Promise.all([cockpitFetch('/api/cockpit/praxen'), ladeBoxPraxen()]);
+  state.res = res;
   render();
 }

@@ -377,3 +377,157 @@ test('Negativtests: ungültiger/Traversal-:name -> 400 INVALID_BOX_NAME; Upstrea
     assert.equal(rTimeout.json.error, 'MERKEZ_UPSTREAM_TIMEOUT');
   });
 });
+
+test('Lizenz: nur Founder; nur bekannte Felder mit passendem Typ, sonst 400 ohne Upstream-Aufruf', async () => {
+  const ops = makeOpsSupabase();
+  const requireRole = (roles) => requireCockpitRole(roles, { getOpsSupabase: () => ops });
+  const keys = genEd25519Pair();
+
+  /** @type {any[]} */
+  const upstreamBodies = [];
+  const router = createCockpitMerkezRouter({
+    requireCockpitRole: requireRole,
+    env: {
+      NODE_ENV: 'test',
+      MERKEZ_ADMIN_URL: 'http://127.0.0.1:8788',
+      MERKEZ_ADMIN_PRIVKEY: keys.privBase64url,
+    },
+    fetchImpl: async (_url, init) => {
+      upstreamBodies.push(JSON.parse(String(init?.body ?? '{}')));
+      return new Response(JSON.stringify({ ok: true }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+    },
+  });
+
+  await withExpressApp('/api/cockpit/merkez', router, async (base) => {
+    const pfad = '/boxes/sonne-tal-42/lizenz';
+    assert.equal((await reqJson(base, pfad, { method: 'POST', body: { max_behandler: 10 } })).status, 401);
+    for (const tok of ['tok-tech', 'tok-support', 'tok-sales']) {
+      assert.equal((await reqJson(base, pfad, { method: 'POST', token: tok, body: { max_behandler: 10 } })).status, 403);
+    }
+    assert.equal(upstreamBodies.length, 0);
+
+    const schlecht = [
+      {},
+      { grund: 'x' },
+      { max_behandler: '10' },
+      { max_behandler: 2.5 },
+      { gueltig_bis: '31.12.2027' },
+      { paket: 'Team' },
+      { max_behandler: 10, box_id: 'c'.repeat(32) },
+    ];
+    for (const body of schlecht) {
+      const r = await reqJson(base, pfad, { method: 'POST', token: 'tok-founder', body });
+      assert.equal(r.status, 400, JSON.stringify(body));
+      assert.equal(r.json.error, 'INVALID_LIZENZ_PAYLOAD');
+    }
+    const rName = await reqJson(base, '/boxes/BAD_NAME/lizenz', { method: 'POST', token: 'tok-founder', body: { max_behandler: 10 } });
+    assert.equal(rName.status, 400);
+    assert.equal(rName.json.error, 'INVALID_BOX_NAME');
+    assert.equal(upstreamBodies.length, 0);
+
+    const ok = await reqJson(base, pfad, {
+      method: 'POST',
+      token: 'tok-founder',
+      body: { paket: 'team', max_behandler: 11, max_standorte: 1, gueltig_bis: '2027-12-31', stand: 'aktiv', notiz: undefined },
+    });
+    assert.equal(ok.status, 200);
+    assert.deepEqual(upstreamBodies, [{ paket: 'team', max_behandler: 11, max_standorte: 1, gueltig_bis: '2027-12-31', stand: 'aktiv' }]);
+  });
+
+  const ohneBridge = createCockpitMerkezRouter({ requireCockpitRole: requireRole, env: { NODE_ENV: 'test' }, fetchImpl: async () => { throw new Error('darf nicht aufgerufen werden'); } });
+  await withExpressApp('/api/cockpit/merkez', ohneBridge, async (base) => {
+    const r = await reqJson(base, '/boxes/sonne-tal-42/lizenz', { method: 'POST', token: 'tok-founder', body: { max_behandler: 10 } });
+    assert.equal(r.status, 503);
+    assert.equal(r.json.error, 'MERKEZ_BRIDGE_NOT_CONFIGURED');
+  });
+});
+
+test('Lizenz Round-Trip: Founder setzt Plätze über Cockpit, echter Merkez signiert neu, /status zeigt sie, Adminlog mit Akteur', async () => {
+  const keys = genEd25519Pair();
+  const db = oeffneDb(':memory:');
+  const nowMs = Date.now();
+  const nowSek = Math.floor(nowMs / 1000);
+  db.boxNeu({
+    boxId: 'd'.repeat(32),
+    publicKey: 'pk-box-2',
+    name: 'tal-see-3',
+    acmeUser: 'u2',
+    acmeSubdomain: 'sub2',
+    acmeFulldomain: 'sub2.auth.acme.example.org',
+    jetzt: nowSek - 86400,
+  });
+
+  const merkezApp = erstelleApp({
+    db,
+    cloudflare: fakeCloudflare(),
+    acmedns: fakeAcmeDns(),
+    config: {
+      boxDomain: 'box.example.org',
+      acmeDnsUrl: 'https://acme.example.org',
+      trustProxy: 1,
+      env: { MERKEZ_ADMIN_PUBKEY: keys.pubBase64url },
+    },
+    jetzt: () => nowMs,
+  });
+  const merkezServer = await new Promise((ok) => {
+    const s = merkezApp.listen(0, '127.0.0.1', () => ok(s));
+  });
+  const merkezAddr = /** @type {import('node:net').AddressInfo} */ (merkezServer.address());
+
+  const cockpitRouter = createCockpitRouter({
+    supabase: null,
+    opsSupabase: makeOpsSupabase(),
+    merkezEnv: {
+      NODE_ENV: 'test',
+      MERKEZ_ADMIN_URL: `http://127.0.0.1:${merkezAddr.port}`,
+      MERKEZ_ADMIN_PRIVKEY: keys.privBase64url,
+    },
+  });
+
+  try {
+    await withExpressApp('/api/cockpit', cockpitRouter, async (base) => {
+      const vorher = await reqJson(base, '/merkez/status', { token: 'tok-tech' });
+      assert.equal(vorher.json.boxes[0].lizenz, null);
+
+      // Erstes Setzen: 10 Plätze (Paket team), Laufzeit bis Ende 2027
+      const r1 = await reqJson(base, '/merkez/boxes/tal-see-3/lizenz', {
+        method: 'POST',
+        token: 'tok-founder',
+        body: { paket: 'team', max_behandler: 10, gueltig_bis: '2027-12-31' },
+      });
+      assert.equal(r1.status, 200);
+      assert.equal(r1.json.lizenz.max_behandler, 10);
+      const nr1 = r1.json.lizenz.lizenz_nr;
+
+      // +1 Platz: nur max_behandler, Rest bleibt
+      const r2 = await reqJson(base, '/merkez/boxes/tal-see-3/lizenz', {
+        method: 'POST',
+        token: 'tok-founder',
+        body: { max_behandler: 11 },
+      });
+      assert.equal(r2.status, 200);
+      assert.equal(r2.json.lizenz.max_behandler, 11);
+      assert.equal(r2.json.lizenz.paket, 'team');
+      assert.ok(r2.json.lizenz.lizenz_nr > nr1, 'lizenz_nr steigt');
+
+      // Merkez prüft fachlich: 0 Plätze -> 400, nichts geändert
+      const r3 = await reqJson(base, '/merkez/boxes/tal-see-3/lizenz', {
+        method: 'POST',
+        token: 'tok-founder',
+        body: { max_behandler: 0 },
+      });
+      assert.equal(r3.status, 400);
+
+      const nachher = await reqJson(base, '/merkez/status', { token: 'tok-tech' });
+      assert.equal(nachher.json.boxes[0].lizenz.max_behandler, 11);
+
+      const logs = db.adminLogLesen().filter((l) => l.aktion === 'lizenz-setzen');
+      assert.equal(logs.length, 2);
+      assert.ok(logs.every((l) => l.akteur === 'cockpit:founder@example.test'));
+    });
+  } finally {
+    merkezServer.closeAllConnections?.();
+    await new Promise((ok) => merkezServer.close(() => ok()));
+    db.close();
+  }
+});

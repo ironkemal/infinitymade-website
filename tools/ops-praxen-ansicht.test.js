@@ -32,7 +32,7 @@ test('praxen.js schreibt über Paket-, Ausnahme- und Standortendpunkte als found
 
 test('Cache-Version: app.js lädt die aktualisierte Praxisansicht', () => {
   assert.match(app, /i18n-ext\.js\?v=20261207b/);
-  assert.match(app, /praxen\.js\?v=20261209b/);
+  assert.match(app, /praxen\.js\?v=20261210c/);
 });
 
 test('Paket- und Ausnahme-Dialog prüfen den Grund vor dem Senden (keine 400 INVALID_GRUND-Anfrage)', () => {

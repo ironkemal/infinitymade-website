@@ -248,5 +248,54 @@ export function createCockpitMerkezRouter({
     });
   });
 
+  // ── POST /api/cockpit/merkez/boxes/:name/lizenz (Founder ONLY) ─────────────
+  // Betreiber gibt Behandler-Plätze/Standorte/Laufzeit einer Box frei (O-33, LIZENZ-VERTRAG.md §5).
+  // Nur bekannte Felder mit passendem Typ werden weitergereicht; die fachliche Prüfung
+  // (Paket, Grenzen, Datum) macht Merkez selbst (lizenzEingabePruefen) und antwortet 400.
+  router.post('/boxes/:name/lizenz', authFounder, (req, res) => {
+    const name = req.params.name;
+    if (typeof name !== 'string' || !RE_BOX_NAME.test(name)) {
+      return res.status(400).json({ error: 'INVALID_BOX_NAME' });
+    }
+    const payload = lizenzPayload(req.body);
+    if (!payload) {
+      return res.status(400).json({ error: 'INVALID_LIZENZ_PAYLOAD' });
+    }
+    return forwardToMerkez(req, res, {
+      method: 'POST',
+      upstreamPath: `/boxes/${encodeURIComponent(name)}/lizenz`,
+      body: payload,
+    });
+  });
+
   return router;
+}
+
+const LIZENZ_FELDER = Object.freeze({
+  paket: (v) => typeof v === 'string' && /^[a-z]{1,16}$/.test(v),
+  max_behandler: (v) => Number.isInteger(v),
+  max_standorte: (v) => Number.isInteger(v),
+  gueltig_bis: (v) => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v),
+  stand: (v) => typeof v === 'string' && /^[a-z]{1,16}$/.test(v),
+});
+
+/**
+ * Lizenz-Body für Merkez: nur bekannte Felder, jedes mit passendem Typ, mindestens eins.
+ * Unbekanntes Feld oder falscher Typ → null (400 ohne Upstream-Aufruf).
+ *
+ * @param {unknown} body
+ * @returns {Record<string, string | number> | null}
+ */
+export function lizenzPayload(body) {
+  if (!body || typeof body !== 'object' || Array.isArray(body)) return null;
+  /** @type {Record<string, string | number>} */
+  const out = {};
+  for (const [k, v] of Object.entries(body)) {
+    const pruefen = Object.hasOwn(LIZENZ_FELDER, k) ? LIZENZ_FELDER[/** @type {keyof typeof LIZENZ_FELDER} */ (k)] : null;
+    if (!pruefen) return null;
+    if (v === undefined || v === null) continue;
+    if (!pruefen(v)) return null;
+    out[k] = /** @type {string | number} */ (v);
+  }
+  return Object.keys(out).length ? out : null;
 }
