@@ -239,7 +239,12 @@ async function durchFormular(page, person) {
   await page.locator('#step3Next').click();
   await page.locator('#patVorname').fill(person.vorname);
   await page.locator('#patNachname').fill(person.nachname);
-  await page.locator('#patGeburt').fill(person.geburtsdatum);
+  { // seit 10.12.2026 drei Felder TT/MM/JJJJ (module/datum-dreiteilig.js)
+    const [j, m, t] = person.geburtsdatum.split('-');
+    await page.locator('#patGeburt-tag').fill(t);
+    await page.locator('#patGeburt-monat').fill(m);
+    await page.locator('#patGeburt-jahr').fill(j);
+  }
   await page.locator('#patTelefon').fill('0151 2345678'); // seit 10.12.2026: E-Mail oder Telefon Pflicht
   await page.locator('#step5Next').click();
   await page.locator('#notizen').fill(person.notiz);

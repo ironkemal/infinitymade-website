@@ -19,6 +19,7 @@ import { praxisRechtstexteAnbringen, NICHT_EINGERICHTET } from './module/termin-
 import { anliegenFuerBereich, zahlungsartenFuer, hausbesuchFrageNoetig, anliegenNotiz, findAnliegen, WUNDE_HINWEIS, heilmittelFrage, behandlungsartFuer, patientenLeistungen } from './module/anfrage-anliegen.js?v=20261130an1';
 import { behandlungsartOptionsHtml, normalisiereFachbereich } from './module/anfrage-behandlungsart.js?v=20261130an1';
 import { leistungInfo, leistungenFiltern, SUCHE_AB } from './module/leistung-info.js?v=20261210li1';
+import { macheDreiteilig, datumHinweis } from './module/datum-dreiteilig.js?v=20261210pd2';
 
 // ─── Constants ──────────────────────────────────────────────────────────────
 
@@ -49,6 +50,8 @@ const state = {
   hausbesuch_adresse: '',
   hb_auf_rezept: null,     // 'ja' | 'nein' | 'unklar' | null (freiwillige Frage)
   service_id: null,
+  // Patient:in kennt die Leistung nicht (z. B. Verordnung): Praxis legt sie beim Bestätigen fest.
+  leistungOffen: false,
   /** @type {any[]} öffentliche Leistungen ohne Filter (für die Suche) */
   leistungenAlle: [],
   service: null,
@@ -341,6 +344,9 @@ function initStep0() {
   });
 
   document.getElementById('step0Next').addEventListener('click', nextStep);
+  const lookupGeburt = /** @type {HTMLInputElement} */ (document.getElementById('lookupGeburt'));
+  lookupGeburt.max = heuteIso();
+  macheDreiteilig(lookupGeburt);
 }
 
 async function lookupExistingPatient() {
@@ -361,7 +367,7 @@ async function lookupExistingPatient() {
     return false;
   }
   if (!geburt) {
-    fieldError('lookupGeburt', 'lookupGeburtError', 'Bitte Geburtsdatum eingeben.');
+    fieldError('lookupGeburt', 'lookupGeburtError', datumHinweis(/** @type {HTMLInputElement} */ (document.getElementById('lookupGeburt'))) || 'Bitte Geburtsdatum eingeben.');
     return false;
   }
   if (!vornameWrap.hidden && !vorname) {
@@ -606,6 +612,10 @@ function zeichneLeistungen() {
     grid.appendChild(leer);
   }
 
+  // GKV/BG haben eine Verordnung: „Praxis wählt“ zuerst, sonst am Ende (Melih 10.12.2026, Vorschlag 1).
+  const offenZuerst = state.payment_type === 'gkv' || state.payment_type === 'bg';
+  if (offenZuerst) grid.appendChild(offeneLeistungKarte(grid));
+
   liste.forEach((svc) => {
     const info = leistungInfo(svc);
     const gewaehlt = svc.id === state.service_id;
@@ -631,6 +641,7 @@ function zeichneLeistungen() {
       btn.setAttribute('aria-pressed', 'true');
       state.service_id = svc.id;
       state.service = svc;
+      state.leistungOffen = false;
       clearFieldError('serviceError');
       showSessionPicker();
     });
@@ -661,6 +672,41 @@ function zeichneLeistungen() {
     }
     grid.appendChild(karte);
   });
+  if (!offenZuerst) grid.appendChild(offeneLeistungKarte(grid));
+}
+
+/**
+ * Karte „Weiß ich nicht, die Praxis wählt“. Die Anfrage geht ohne service_id raus; das
+ * Dashboard zeigt „— keine Leistung —“ und die Praxis wählt beim Bestätigen
+ * (module/anfrage-bearbeiten.js). Automatisch angenommen wird so eine Anfrage nie (server.js).
+ * @param {HTMLElement} grid
+ */
+function offeneLeistungKarte(grid) {
+  const karte = document.createElement('div');
+  karte.className = 'br-leistung br-leistung-offen' + (state.leistungOffen ? ' selected' : '');
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.className = 'br-select-card' + (state.leistungOffen ? ' selected' : '');
+  btn.dataset.id = 'offen';
+  btn.setAttribute('aria-pressed', state.leistungOffen ? 'true' : 'false');
+  btn.innerHTML = `
+    <span class="card-title">Weiß ich nicht, die Praxis wählt</span>
+    <span class="card-desc">Zum Beispiel, wenn Sie eine Verordnung haben. Die Praxis legt die passende Leistung fest.</span>
+  `;
+  btn.addEventListener('click', () => {
+    grid.querySelectorAll('.br-leistung, .br-select-card').forEach((c) => c.classList.remove('selected'));
+    grid.querySelectorAll('.br-select-card').forEach((c) => c.setAttribute('aria-pressed', 'false'));
+    karte.classList.add('selected');
+    btn.classList.add('selected');
+    btn.setAttribute('aria-pressed', 'true');
+    state.service_id = null;
+    state.service = null;
+    state.leistungOffen = true;
+    clearFieldError('serviceError');
+    showSessionPicker();
+  });
+  karte.appendChild(btn);
+  return karte;
 }
 
 async function loadServices() {
@@ -675,7 +721,7 @@ async function loadServices() {
     // Podologie: Patient wählt keine GKV-Positionen (podoloji 09.10.2026, module/anfrage-anliegen.js).
     const services = state.anliegenAktiv ? patientenLeistungen(alle, state.anliegen) : alle;
     state.leistungDurchPraxis = state.anliegenAktiv && !services.length;
-    if (state.leistungDurchPraxis) { state.service_id = null; state.service = null; }
+    if (state.leistungDurchPraxis) { state.service_id = null; state.service = null; state.leistungOffen = false; }
 
     grid.innerHTML = '';
     if (state.leistungDurchPraxis || !services.length) {
@@ -735,7 +781,7 @@ function showSessionPicker() {
 }
 
 function validateStep2() {
-  if (!state.service_id && !state.leistungDurchPraxis) {
+  if (!state.service_id && !state.leistungDurchPraxis && !state.leistungOffen) {
     document.getElementById('serviceError').textContent = 'Bitte eine Leistung auswählen.';
     document.getElementById('serviceError').style.display = 'block';
     return false;
@@ -1364,7 +1410,9 @@ function validateStep4() {
 // ─── Step 5: Patientendaten ─────────────────────────────────────────────────
 
 function initStep5() {
-  document.getElementById('patGeburt').max = heuteIso();
+  const patGeburt = /** @type {HTMLInputElement} */ (document.getElementById('patGeburt'));
+  patGeburt.max = heuteIso();
+  macheDreiteilig(patGeburt);
   document.getElementById('step5Back').addEventListener('click', prevStep);
   document.getElementById('step5Next').addEventListener('click', nextStep);
 }
@@ -1385,7 +1433,7 @@ function validateStep5() {
   if (!nname) { fieldError('patNachname', 'patNachnameError', 'Bitte Nachname eingeben.'); ok = false; }
 
   const geb = document.getElementById('patGeburt').value;
-  if (!geb) { fieldError('patGeburt', 'patGeburtError', 'Bitte Geburtsdatum eingeben.'); ok = false; }
+  if (!geb) { fieldError('patGeburt', 'patGeburtError', datumHinweis(/** @type {HTMLInputElement} */ (document.getElementById('patGeburt'))) || 'Bitte Geburtsdatum eingeben.'); ok = false; }
   // Gleiche Grenze wie der Server (widget-guards.js): nicht vor 1900, nicht in der Zukunft.
   else if (geb < '1900-01-01' || geb > heuteIso()) { fieldError('patGeburt', 'patGeburtError', 'Bitte prüfen Sie das Geburtsdatum.'); ok = false; }
 
@@ -1447,7 +1495,7 @@ function buildSummary() {
     { label: 'Patient', value: state.isNewPatient ? (state.patient.vorname ? `${state.patient.vorname} ${state.patient.nachname}` : 'Neuer Patient') : (state.patient_display || 'Bestehender Patient') },
     ...(state.anliegenAktiv && state.anliegen ? [{ label: 'Anliegen', value: findAnliegen(state.anliegen).titel + (state.hausbesuch ? ' (Hausbesuch)' : '') }] : []),
     { label: 'Zahlungsart', value: payLabels[state.payment_type] || state.payment_type },
-    { label: 'Leistung', value: state.service ? state.service.name : '–' },
+    { label: 'Leistung', value: state.service ? state.service.name : (state.leistungOffen ? 'Wählt die Praxis' : '–') },
     { label: 'Sitzungen', value: (state.payment_type === 'gkv' || state.payment_type === 'bg') ? (state.verordnung_sitzungen || state.bg_anzahl || '–') : state.session_count },
     { label: 'Bevorzugte Tage', value: formatWunschTageText() },
     ...(state.preferred_urgency ? [{ label: 'Wie bald', value: state.preferred_urgency }] : []),
@@ -1792,9 +1840,11 @@ function onStepEnter(logicalStep) {
       // Load services if not yet loaded — Podologie jedes Mal (Liste hängt vom Anliegen ab)
       if (state.anliegenAktiv || !document.getElementById('servicesGrid').children.length) {
         loadServices();
+      } else if (state.leistungenAlle.length) {
+        zeichneLeistungen(); // Zahlungsart kann sich geändert haben: Position der Karte „Praxis wählt“
       }
       // Update session picker max based on payment type
-      if (state.service_id) showSessionPicker();
+      if (state.service_id || state.leistungOffen) showSessionPicker();
       break;
     case 3:
       loadTeam();

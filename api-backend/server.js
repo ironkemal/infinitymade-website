@@ -4532,7 +4532,8 @@ app.post('/api/booking-request/create', bookingRequestLimiter, bookingRequestAdr
     // kommt vom Client — ein Skript laesst es weg und landet hier. Der Schutz gilt nur gegen das
     // ehrliche Widget; Auto-Annehmen ist heute bei keiner Praxis aktiv.
     // Ohne Datum und Uhrzeit kein Auto-Annehmen: from-request.js legte den Termin sonst auf „jetzt“.
-    if (!ausWidget && preferred_date && preferred_time && autoConfig?.booking_auto_approve && autoTypes.includes(payment_type)
+    // Ohne Leistung („Weiß ich nicht, die Praxis wählt“, 10.12.2026) auch nicht: der Termin hätte keine Leistung.
+    if (!ausWidget && service_id && preferred_date && preferred_time && autoConfig?.booking_auto_approve && autoTypes.includes(payment_type)
         && employee_id && await gehoertZurPraxis(employee_id, owner_id)) {
       const { data: pat } = resolvedPatientId
         ? await supabase.from('patients').select('email, vorname, nachname, geburtsdatum, telefon').eq('id', resolvedPatientId).maybeSingle()

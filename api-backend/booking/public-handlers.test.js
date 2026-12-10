@@ -403,9 +403,21 @@ describe('Public Booking Handlers Guard & Honeypot Suite', () => {
   it('Auto-Annehmen: Selbstzahler mit Freigabe erreicht weiterhin den Annahmeweg (Gegenprobe)', async () => {
     const owner = { ...F.owner, booking_auto_approve: true, booking_auto_approve_types: ['selbstzahler'] };
     resetDb({ tables: { profiles: [owner, F.therapist] } });
-    await requestHandler({ body: { owner_id: 'O', patient_id: 'P', payment_type: 'selbstzahler', employee_id: 'T',
+    await requestHandler({ body: { owner_id: 'O', patient_id: 'P', payment_type: 'selbstzahler', employee_id: 'T', service_id: 'S',
       preferred_date: '2030-01-07', preferred_time: '10:00', dsgvo_consent: true } }, mockRes());
     assert.equal(approvedCounter, 1);
+  });
+
+  // 10.12.2026: „Weiß ich nicht, die Praxis wählt“ schickt keine Leistung; ein Termin ohne Leistung
+  // darf nicht automatisch entstehen, die Anfrage bleibt offen.
+  it('Auto-Annehmen: ohne Leistung bleibt die Anfrage offen', async () => {
+    const owner = { ...F.owner, booking_auto_approve: true, booking_auto_approve_types: ['selbstzahler'] };
+    resetDb({ tables: { profiles: [owner, F.therapist] } });
+    const res = mockRes();
+    await requestHandler({ body: { owner_id: 'O', patient_id: 'P', payment_type: 'selbstzahler', employee_id: 'T',
+      preferred_date: '2030-01-07', preferred_time: '10:00', dsgvo_consent: true } }, res);
+    assert.equal(approvedCounter, 0);
+    assert.ok(res.statusCode < 300, `Anfrage angenommen (Status ${res.statusCode})`);
   });
 
   // Befund C4 (01.12.2026): „kein-email“ in der Kartei — die Online-Buchung prüfte das Format nicht.

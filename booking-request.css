@@ -1838,3 +1838,25 @@ body.br-page .br-kontakt-hinweis { margin: 4px 0 14px; font-size: 14.5px; line-h
 @media (prefers-reduced-motion: reduce) {
   body.br-page .br-leistung-mehr svg { transition: none; }
 }
+
+/* „Weiß ich nicht, die Praxis wählt“ (10.12.2026): gestrichelt, damit sie nicht wie eine Leistung wirkt */
+body.br-page .br-leistung-offen:not(.selected) { border-style: dashed; }
+
+/* Geburtsdatum als TT . MM . JJJJ (module/datum-dreiteilig.js) */
+body.br-page .br-datum3 { display: flex; align-items: center; gap: 6px; }
+body.br-page .br-field .br-datum3 input.br-datum3-feld {
+  width: 4.2em;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+}
+body.br-page .br-field .br-datum3 input.br-datum3-jahr { width: 5.6em; }
+body.br-page .br-datum3-trenner { color: var(--text-muted); font-size: 1.1rem; line-height: 1; }
+
+/* Fehlerfelder: roter Rahmen statt roter Schrift (10.12.2026). design/oeffentlich.css färbt `.error`
+   als Meldungstext rot, und die body.br-page-Rahmenregel überdeckte `.br-field input.error`. */
+/* :not()-Kette nur für die Spezifität gegen design/oeffentlich.css ([data-design="neu"]). */
+body.br-page .br-field :is(input, select, textarea).error:not([type="checkbox"]):not([type="radio"]):not([type="range"]) {
+  border-color: var(--error);
+  color: var(--text);
+}

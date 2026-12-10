@@ -12,7 +12,7 @@
   <meta name="theme-color" content="#F4F6F9" />
   <link rel="stylesheet" href="fonts/system-fonts.css" />
   <link rel="stylesheet" href="design/oeffentlich.css?v=20261126p6" />
-  <link rel="stylesheet" href="booking-request.css?v=20261210li1" />
+  <link rel="stylesheet" href="booking-request.css?v=20261210pd3" />
 </head>
 <body class="br-page">
 
@@ -120,7 +120,7 @@
             </div>
             <div class="br-field">
               <label for="lookupGeburt">Geburtsdatum <span class="req">*</span></label>
-              <input type="date" id="lookupGeburt" />
+              <input type="date" id="lookupGeburt" min="1900-01-01" />
               <span class="br-field-error" id="lookupGeburtError"></span>
             </div>
             <div class="br-field" id="lookupVornameWrap" hidden>
@@ -717,7 +717,7 @@
 
 </div><!-- /#app -->
 
-<script type="module" src="booking-request.js?v=20261210li1"></script>
+<script type="module" src="booking-request.js?v=20261210pd2"></script>
 <script type="module">
   import { getPublicClient } from './module/public-supabase.js?v=20261009k15';
   import { attachDiagnoseSearch, searchHeilmittel, heilmittelOptionsHtml } from './katalog-suche.js?v=20261210b05';

@@ -56,14 +56,27 @@ try {
     page.on('pageerror', (e) => fehler.push(`${breite}: ${e.message}`));
     page.on('console', (m) => { if (m.type() === 'error') fehler.push(`${breite} Konsole: ${m.text().slice(0, 200)}`); });
     await page.goto(`${server.basis}/booking-request.html?business=${praxisId}`);
+    // Bestandspatient: Suche mit TT/MM/JJJJ, unvollständiges Datum -> Hinweis, kein Serveraufruf
+    await page.locator('#toggleExisting').click();
+    await page.locator('#lookupNachname').fill('Probe');
+    await page.locator('#lookupGeburt-tag').fill('07');
+    await page.locator('#lookupGeburt-jahr').fill('1958');
+    await page.locator('#step0Next').click();
+    assert.match(await page.locator('#lookupGeburtError').textContent(), /vollständig/);
+    assert.equal(await page.locator('label[for="lookupGeburt-tag"]').count(), 1, 'Label zeigt auf das Tagfeld');
+    if (bildOrdner) await page.locator('#existingPatientForm').screenshot({ path: join(bildOrdner, `suche-geburt-${breite}.png`) });
     await page.getByRole('button', { name: 'Neuer Patient', exact: true }).click();
     await page.locator('#step0Next').click();
     await page.locator('#pay-selbst').click();
     await page.locator('#step1Next').click();
 
-    const karten = page.locator('#servicesGrid .br-leistung');
+    const karten = page.locator('#servicesGrid .br-leistung:not(.br-leistung-offen)');
+    const titelSel = '#servicesGrid .br-leistung:not(.br-leistung-offen) .card-title';
     await karten.first().waitFor();
-    const titel = await page.locator('#servicesGrid .card-title').allTextContents();
+    const titel = await page.locator(titelSel).allTextContents();
+    // „Weiß ich nicht, die Praxis wählt“: bei Selbstzahler als letzte Karte (GKV/BG: erste)
+    const offen = page.locator('#servicesGrid .br-leistung-offen');
+    assert.equal(await page.locator('#servicesGrid > .br-leistung').last().getAttribute('class'), 'br-leistung br-leistung-offen');
     assert.equal(new Set(titel).size, titel.length, 'keine doppelten Leistungen');
     assert.equal(titel.length, TITEL.length);
     assert.ok(await page.locator('#leistungSucheWrap').isVisible(), 'Suche sichtbar ab 6 Leistungen');
@@ -87,17 +100,23 @@ try {
     // Auswahl, dann Suche: gewählte Leistung bleibt sichtbar
     await karten.filter({ hasText: 'Manuelle Therapie' }).locator('.br-select-card').click();
     await page.locator('#leistungSuche').fill('wärme');
-    const gefiltert = await page.locator('#servicesGrid .card-title').allTextContents();
+    const gefiltert = await page.locator(titelSel).allTextContents();
     assert.deepEqual(gefiltert, ['Manuelle Therapie', 'Heiße Rolle', 'Warmpackung (Fango)'], 'Auswahl + Treffer');
     assert.match(await page.locator('#leistungTreffer').textContent(), /2 von 11 Leistungen/);
     await page.locator('#leistungSuche').fill('Lymphe');
-    assert.ok((await page.locator('#servicesGrid .card-title').allTextContents()).includes('Manuelle Lymphdrainage 45 min'));
+    assert.ok((await page.locator(titelSel).allTextContents()).includes('Manuelle Lymphdrainage 45 min'));
     await page.locator('#leistungSuche').fill('zahnarzt');
     assert.match(await page.locator('.br-leistung-leer').textContent(), /Keine Leistung zu „zahnarzt“/);
     if (bildOrdner) await page.screenshot({ path: join(bildOrdner, `leistung-leer-${breite}.png`) });
+    assert.ok(await offen.isVisible(), 'Praxis-wählt-Karte auch bei leerer Suche');
     await page.getByRole('button', { name: 'Suche zurücksetzen' }).click();
-    assert.equal(await page.locator('#servicesGrid .card-title').count(), TITEL.length);
+    assert.equal(await page.locator(titelSel).count(), TITEL.length);
     assert.equal(await page.locator('#servicesGrid .br-leistung.selected .card-title').textContent(), 'Manuelle Therapie');
+    await offen.locator('.br-select-card').click();
+    assert.equal(await page.locator('#servicesGrid .br-leistung.selected').count(), 1);
+    assert.equal(await offen.locator('.br-select-card').getAttribute('aria-pressed'), 'true');
+    assert.ok(await page.locator('#sessionPicker').isVisible(), 'Sitzungszahl auch ohne Leistung');
+    if (bildOrdner) await offen.screenshot({ path: join(bildOrdner, `leistung-offen-${breite}.png`) });
 
     // Weiter bis zum Datenschritt
     await page.locator('#step2Next').click();
@@ -109,15 +128,36 @@ try {
     await page.locator('#patVorname').waitFor();
     await page.locator('#patVorname').fill('Synthetisch');
     await page.locator('#patNachname').fill('Probe');
-    await page.locator('#patGeburt').fill('2099-01-01');
+    // Geburtsdatum als TT/MM/JJJJ (Vorschlag 4): leer, unmöglich, Zukunft, dann richtig
+    assert.equal(await page.locator('#patGeburt').getAttribute('type'), 'hidden');
     await page.locator('#step5Next').click();
-    assert.match(await page.locator('#patGeburtError').textContent(), /Geburtsdatum/);
+    assert.match(await page.locator('#patGeburtError').textContent(), /Bitte Geburtsdatum eingeben/);
+    assert.equal(await page.locator('#patGeburt-tag').evaluate((e) => e.classList.contains('error')), true, 'Fehlerrahmen gespiegelt');
+    await page.locator('#patGeburt-tag').pressSequentially('31021958');
+    assert.equal(await page.locator('#patGeburt-monat').inputValue(), '02', 'springt nach 2 Ziffern weiter');
+    assert.equal(await page.locator('#patGeburt-jahr').inputValue(), '1958');
+    await page.locator('#step5Next').click();
+    assert.match(await page.locator('#patGeburtError').textContent(), /gibt es nicht/);
+    await page.locator('#patGeburt-tag').fill('01');
+    await page.locator('#patGeburt-monat').fill('01');
+    await page.locator('#patGeburt-jahr').fill('2099');
+    await page.locator('#step5Next').click();
+    assert.match(await page.locator('#patGeburtError').textContent(), /prüfen Sie das Geburtsdatum/);
     assert.match(await page.locator('#patTelefonError').textContent(), /E-Mail oder Telefon/);
     if (bildOrdner) await page.screenshot({ path: join(bildOrdner, `daten-fehler-${breite}.png`), fullPage: true });
-    await page.locator('#patGeburt').fill('1990-02-03');
+    await page.locator('#patGeburt-tag').fill('');
+    await page.locator('#patGeburt-tag').pressSequentially('3');
+    await page.locator('#patGeburt-monat').focus(); // blur füllt auf „03“
+    assert.equal(await page.locator('#patGeburt-tag').inputValue(), '03');
+    await page.locator('#patGeburt-monat').fill('02');
+    await page.locator('#patGeburt-jahr').fill('1990');
+    assert.equal(await page.locator('#patGeburt').inputValue(), '1990-02-03');
+    assert.equal((await page.locator('#patGeburtError').textContent()).trim(), '', 'Fehler verschwindet nach Korrektur');
     await page.locator('#patTelefon').fill('0151 2345678');
+    if (bildOrdner) await page.locator('#patGeburt-tag').locator('xpath=ancestor::div[contains(@class,"br-field")][1]').screenshot({ path: join(bildOrdner, `geburt-${breite}.png`) });
     await page.locator('#step5Next').click();
     await page.locator('#patVorname').waitFor({ state: 'hidden' });
+    assert.match(await page.locator('#summaryRows').textContent(), /Wählt die Praxis/);
 
     // Querformat-Check: nichts läuft seitlich aus
     const ueberlauf = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
