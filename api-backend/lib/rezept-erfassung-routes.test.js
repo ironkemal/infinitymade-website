@@ -317,7 +317,11 @@ test('Production POST und PATCH lehnen Einheiten außerhalb 1–60 ohne Schreibe
     const res = await f.invoke(methode, mit(rezept));
     assert.equal(res.statusCode, 422, `${methode} ${JSON.stringify(rezept)}`);
     assert.match(res.body.error, /1 und 60/);
-    assert.equal(f.writes.filter(q => q.table === 'prescriptions').length, 0);
+    // Neutest 10.12.: abgelehnt heißt GAR nichts geschrieben — auch kein neuer Patient
+    // (body() sagt patient_neu) und kein Arzt im Register. Sonst legt jeder Speicherversuch
+    // nach der 422 einen weiteren Patienten an.
+    assert.deepEqual(f.writes.map(q => `${q.operation} ${q.table}`), [], `${methode} ${JSON.stringify(rezept)}`);
+    assert.equal(f.doctors.length, 0, `${methode}: Arzt vor der Prüfung angelegt`);
   }
   const ok = fixture(vorhanden);
   assert.equal((await ok.invoke('patch', mit({ anzahl_einheiten: 6 }))).statusCode, 200);

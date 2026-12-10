@@ -2535,6 +2535,24 @@ app.post('/api/rezept/confirm', requireAuthAI, async (req, res) => {
     try { entlassFelder = entlassFelderAusRezept(rezept); }
     catch (e) { return res.status(422).json({ code: e.code, error: e.message, field: 'entlassmanagement' }); }
 
+    // Reine Eingabeprüfungen VOR jedem Schreiben (Neutest Live-Gesamttest 10.12.2026):
+    // vorher standen sie hinter Patientenanlage und Arzt-Register. Eine 422 (z. B. 136
+    // Einheiten) hinterließ so einen angelegten Patienten — und weil die Maske danach
+    // weiter „Neuer Patient" meldet, legte jeder neue Versuch einen weiteren an.
+    let artFelder;
+    let bgFelder;
+    try {
+      artFelder = artFelderAusRezept(rezept, { neu: true });
+      bgFelder = bgFelderAusRezept(rezept, { art: artFelder.rezeptart, explicitArt: false });   // nur bei BG
+    } catch (e) { return res.status(400).json({ error: e.message }); }
+
+    const itemsPruefung = pruefeHeilmittelItems(rezept.heilmittel_items, {
+      therapie_bereich: rezept.therapiebereich, einzelEinheiten: rezept.anzahl_einheiten
+    });
+    if (!itemsPruefung.ok) {
+      return res.status(422).json({ error: itemsPruefung.error });
+    }
+
     // --- Patient: erst die Wahl der Maske, dann erst raten ---
     let patientId = null;
     const dob = patient.geburtsdatum || null;
@@ -2660,19 +2678,6 @@ app.post('/api/rezept/confirm', requireAuthAI, async (req, res) => {
     // Auflösung braucht — siehe dortigen Dateikopf. ---
     const kostentraegerIk = await kostentraegerIkAufloesen(supabase, patient);
     const heilmittelPosition = heilmittelPositionAufloesen(rezept);
-    let artFelder;
-    let bgFelder;
-    try {
-      artFelder = artFelderAusRezept(rezept, { neu: true });
-      bgFelder = bgFelderAusRezept(rezept, { art: artFelder.rezeptart, explicitArt: false });   // nur bei BG
-    } catch (e) { return res.status(400).json({ error: e.message }); }
-
-    const itemsPruefung = pruefeHeilmittelItems(rezept.heilmittel_items, {
-      therapie_bereich: rezept.therapiebereich, einzelEinheiten: rezept.anzahl_einheiten
-    });
-    if (!itemsPruefung.ok) {
-      return res.status(422).json({ error: itemsPruefung.error });
-    }
     const finalItems = itemsPruefung.items;
     const finalAnzahl = itemsPruefung.summeEinheiten ?? (rezept.anzahl_einheiten ?? null);
     const finalVorrangig = (finalItems && finalItems[0]?.einheiten) ?? rezept.vorrangig_einheiten ?? null;
@@ -2868,17 +2873,6 @@ app.patch('/api/rezept/:id', requireAuthAI, async (req, res) => {
       patientId = eigener.id;
     }
 
-    // --- Arzt ins Register übernehmen — derselbe Weg wie beim Anlegen ---
-    const arztResult = await resolveOrCreateArzt(supabase, tenantId, {
-      name:         arzt.name,
-      lanr:         arzt.lanr,
-      bsnr:         arzt.bsnr,
-      adresse:      arzt.adresse,
-      fachrichtung: arzt.fachrichtung,
-      praxis_name:  arzt.praxis_name
-    }, { quelle: computed?.erfassung ? 'import' : 'ocr' });
-    const arztId = arztResult.id;
-
     // --- Re-validate mit den (möglicherweise editierten) Feldern ---
     const rezeptForValidator = {
       icd10: rezept.icd10,
@@ -2948,6 +2942,18 @@ app.patch('/api/rezept/:id', requireAuthAI, async (req, res) => {
       const nurEinheiten = pruefeHeilmittelItems(null, { einzelEinheiten: rezept.anzahl_einheiten });
       if (!nurEinheiten.ok) return res.status(422).json({ error: nurEinheiten.error });
     }
+
+    // --- Arzt ins Register übernehmen — derselbe Weg wie beim Anlegen. Erst hier, nach
+    // allen Prüfungen: eine abgelehnte Änderung legt keinen Arzt mehr an (Neutest 10.12.2026). ---
+    const arztResult = await resolveOrCreateArzt(supabase, tenantId, {
+      name:         arzt.name,
+      lanr:         arzt.lanr,
+      bsnr:         arzt.bsnr,
+      adresse:      arzt.adresse,
+      fachrichtung: arzt.fachrichtung,
+      praxis_name:  arzt.praxis_name
+    }, { quelle: computed?.erfassung ? 'import' : 'ocr' });
+    const arztId = arztResult.id;
 
     const entwurf = !!proceed_anyway || !validation.ok || !!validation.warnings?.length;
     const status = entwurf ? 'parsed' : (bestehend.status === 'parsed' ? 'confirmed' : bestehend.status);
