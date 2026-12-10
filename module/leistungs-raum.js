@@ -1,5 +1,8 @@
 /** Benötigte Raumausstattung: gemeinsamer Editor für freie und GKV-Leistungen. */
 import { raumDetails } from './raum-details.js';
+// Beschreibung für Patient:innen hängt am selben Formular-Lebenszyklus (legal-de 10.12.2026).
+// @ts-ignore TS2307: tsc löst Import mit ?v=-Query nicht auf (Cache-Busting, siehe CLAUDE.md)
+import { oeffneLeistungsBeschreibung, leistungsBeschreibungFelder } from './leistung-beschreibung.js?v=20261210li1';
 const editoren = new WeakMap();
 const esc = (/** @type {any} */ text) => String(text ?? '').replace(/[&<>"']/g, c => /** @type {string} */ (({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' })[c]));
 
@@ -19,10 +22,11 @@ export function anforderungenHtml(optionen, erforderlich) {
 }
 
 /**
- * @param {{ form: HTMLElement | null | undefined, supabase: any, ownerId: string, anforderungen?: string[] }} p
+ * @param {{ form: HTMLElement | null | undefined, supabase: any, ownerId: string, anforderungen?: string[], beschreibung?: string | null }} p
  */
-export function oeffneLeistungsRaum({ form, supabase, ownerId, anforderungen = [] }) {
+export function oeffneLeistungsRaum({ form, supabase, ownerId, anforderungen = [], beschreibung = null }) {
   if (!form) return;
+  oeffneLeistungsBeschreibung(form, beschreibung);
   /** @type {{ verfuegbar: boolean, fehler: boolean, bereit?: Promise<void> }} */
   const state = { verfuegbar: false, fehler: false };
   editoren.set(form, state);
@@ -72,8 +76,17 @@ export function oeffneLeistungsRaum({ form, supabase, ownerId, anforderungen = [
   })();
 }
 
-/** @param {HTMLElement} form */
+/**
+ * Zusatzfelder der Leistung: Raumausstattung und Beschreibung für Patient:innen.
+ * @param {HTMLElement} form
+ */
 export async function leistungsRaumPayload(form) {
+  const r = await raumPayload(form);
+  return r.ok ? { ...r, felder: { ...r.felder, ...leistungsBeschreibungFelder(form) } } : r;
+}
+
+/** @param {HTMLElement} form */
+async function raumPayload(form) {
   const state = editoren.get(form);
   if (!state) return { ok: true, felder: {} };
   await state.bereit;

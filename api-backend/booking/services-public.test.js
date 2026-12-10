@@ -4,6 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
+import { leistungenEinmalig } from '../lib/leistungen-einmalig.js';
 
 const source = readFileSync(new URL('../server.js', import.meta.url), 'utf8');
 const start = source.indexOf("app.get('/api/services/public'");
@@ -14,7 +15,7 @@ const routeSource = source.slice(start, end);
 const OWNER = '59000000-0000-4000-8000-00000000000a';
 const ZEILEN = [{ id: 's1', name: 'Synthetische Leistung', duration: 30 }];
 
-/** @param {{ buchbar?: any, rpcFehler?: any }} opt */
+/** @param {{ buchbar?: any, rpcFehler?: any, zeilen?: any[] }} opt */
 function fixture(opt = {}) {
   /** @type {any} */
   let handler;
@@ -23,7 +24,7 @@ function fixture(opt = {}) {
   let tabellenLesen = 0;
   const kette = {
     select() { return kette; }, eq() { return kette; }, not() { return kette; },
-    order() { tabellenLesen++; return Promise.resolve({ data: ZEILEN, error: null }); },
+    order() { tabellenLesen++; return Promise.resolve({ data: opt.zeilen ?? ZEILEN, error: null }); },
   };
   const supabase = {
     rpc: async (/** @type {string} */ name, /** @type {any} */ args) => {
@@ -35,6 +36,7 @@ function fixture(opt = {}) {
   vm.runInNewContext(routeSource, {
     app: { get: (/** @type {any} */ _p, /** @type {any} */ fn) => { handler = fn; } },
     supabase,
+    leistungenEinmalig,
     UUID_RE: /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i,
     console: { error() {} },
   });
@@ -86,3 +88,11 @@ for (const owner_id of [undefined, '', 'abc', `${OWNER},owner_id.neq.x`, [OWNER,
     assert.equal(f.tabellenLesen, 0);
   });
 }
+
+test('zwei Standorte mit derselben Leistung: die Liste zeigt sie einmal (10.12.2026)', async () => {
+  const zeile = (id, standort) => ({ id, name: 'Elektrotherapie', duration: 20, gkv_position_nr: 'X1302', kostentraeger_typ: null, description: null, standort: { archiviert_am: null }, _s: standort });
+  const f = fixture({ buchbar: true, zeilen: [zeile('a', 1), zeile('b', 2), { id: 'c', name: 'Heiße Rolle', duration: 15, standort: { archiviert_am: null } }] });
+  const res = await f.run({ owner_id: OWNER });
+  assert.equal(res.code, 200);
+  assert.deepEqual(res.body.services.map((/** @type {any} */ s) => s.id), ['a', 'c']);
+});

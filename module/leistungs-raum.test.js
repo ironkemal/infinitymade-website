@@ -4,7 +4,8 @@ import { ausstattungsOptionen, anforderungenHtml, oeffneLeistungsRaum, leistungs
 
 function formFixture(checks = []) {
   const feld = { innerHTML:'', parentNode:{}, querySelector: () => ({ addEventListener() {} }), querySelectorAll: () => [] };
-  return { feld, querySelector: () => feld, querySelectorAll: () => checks };
+  // Beschreibungsfeld (leistung-beschreibung.js) gibt es im Stub nicht.
+  return { feld, querySelector: (/** @type {string} */ sel) => (String(sel).includes('leistung-beschreibung') ? null : feld), querySelectorAll: () => checks };
 }
 function dbFixture(error, raeume = []) {
   return { from(table) { return { select() { return { eq() { return table === 'services' ? { limit:async () => ({error}) } : Promise.resolve({data:raeume,error:null}); } }; } }; } };
@@ -44,4 +45,9 @@ test('Verspätete alte Editorantwort überschreibt neu geöffneten Editor nicht'
   assert.equal((await oldPayload).ok,false);
   assert.match(form.feld.innerHTML,/Neu/);
   assert.doesNotMatch(form.feld.innerHTML,/Alt/);
+});
+
+test('Payload enthält die Beschreibung für Patient:innen, wenn das Feld da ist (10.12.2026)', async () => {
+  const form = /** @type {any} */ ({ querySelector: (/** @type {string} */ sel) => (sel === '.leistung-beschreibung textarea' ? { value: ' Handtuch mitbringen. ' } : null), querySelectorAll: () => [] });
+  assert.deepEqual(await leistungsRaumPayload(form), { ok: true, felder: { description: 'Handtuch mitbringen.' } });
 });

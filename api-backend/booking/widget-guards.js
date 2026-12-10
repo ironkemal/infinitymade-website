@@ -151,6 +151,21 @@ export function baueWidgetNotiz(w) {
  * Gibt `null` oder eine Fehlermeldung zurueck. Ohne `patient` (Bestandspatient) nichts zu pruefen.
  * @param {any} patient
  */
+/**
+ * Neue Person ohne Telefon und E-Mail: die Praxis könnte nicht antworten (Melih 10.12.2026).
+ * Das Widget verlangt das schon im Client (widget/booking-widget.logic.js validateContact),
+ * das Anfrageformular seit 10.12.2026 auch. Bekannte Person (patient_id) ist ausgenommen.
+ * @param {any} patient
+ * @param {unknown} patientId
+ * @returns {string|null}
+ */
+export function pruefeKontaktNeuePerson(patient, patientId) {
+  if (patientId || !patient || typeof patient !== 'object') return null;
+  const hat = (/** @type {unknown} */ w) => typeof w === 'string' && w.trim() !== '';
+  return hat(patient.email) || hat(patient.telefon) ? null : 'Bitte geben Sie E-Mail oder Telefon an, damit die Praxis Sie erreicht.';
+}
+
+/** @param {any} patient */
 export function pruefeOeffentlichePatientAngaben(patient) {
   if (!patient || typeof patient !== 'object') return null;
   for (const feld of ['vorname', 'nachname']) {

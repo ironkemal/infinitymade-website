@@ -12,7 +12,7 @@
   <meta name="theme-color" content="#F4F6F9" />
   <link rel="stylesheet" href="fonts/system-fonts.css" />
   <link rel="stylesheet" href="design/oeffentlich.css?v=20261126p6" />
-  <link rel="stylesheet" href="booking-request.css?v=20261130an1" />
+  <link rel="stylesheet" href="booking-request.css?v=20261210li1" />
 </head>
 <body class="br-page">
 
@@ -224,6 +224,14 @@
           <h2>Welche Leistung benötigen Sie?</h2>
           <p>Wählen Sie die gewünschte Behandlung aus.</p>
         </div>
+
+        <!-- Suche über Name und Kurzinfo (module/leistung-info.js), erscheint ab 6 Leistungen -->
+        <div class="br-leistung-suche" id="leistungSucheWrap" hidden>
+          <label for="leistungSuche" class="br-sr-only">Leistung suchen</label>
+          <svg class="br-leistung-suche-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+          <input type="search" id="leistungSuche" placeholder="Suchen, z. B. Massage oder Rücken" autocomplete="off" enterkeyhint="search" />
+        </div>
+        <p class="br-leistung-treffer" id="leistungTreffer" aria-live="polite"></p>
 
         <div id="servicesLoading" class="br-slots-loading">
           <div class="spinner dark"></div> Leistungen werden geladen…
@@ -627,12 +635,13 @@
           </div>
           <div class="br-field">
             <label for="patGeburt">Geburtsdatum <span class="req">*</span></label>
-            <input type="date" id="patGeburt" autocomplete="bday" />
+            <input type="date" id="patGeburt" autocomplete="bday" min="1900-01-01" />
             <span class="br-field-error" id="patGeburtError"></span>
           </div>
+          <p class="br-kontakt-hinweis" id="kontaktHinweis">Damit die Praxis Sie erreicht, brauchen wir Ihre E-Mail oder Telefonnummer, gern auch beides.</p>
           <div class="br-field">
-            <label for="patEmail">E-Mail <span style="font-weight:400;color:var(--text-muted)">(optional)</span></label>
-            <input type="email" id="patEmail" placeholder="max@beispiel.de" autocomplete="email" />
+            <label for="patEmail">E-Mail</label>
+            <input type="email" id="patEmail" placeholder="max@beispiel.de" autocomplete="email" aria-describedby="kontaktHinweis" />
             <span class="br-field-error" id="patEmailError"></span>
             <div class="br-info-box" style="margin-top:0.5rem;">
               <span class="info-icon" aria-hidden="true">
@@ -642,8 +651,9 @@
             </div>
           </div>
           <div class="br-field">
-            <label for="patTelefon">Telefon <span style="font-weight:400;color:var(--text-muted)">(optional)</span></label>
-            <input type="tel" id="patTelefon" placeholder="+49 151 12345678" autocomplete="tel" />
+            <label for="patTelefon">Telefon</label>
+            <input type="tel" id="patTelefon" placeholder="+49 151 12345678" autocomplete="tel" inputmode="tel" aria-describedby="kontaktHinweis" />
+            <span class="br-field-error" id="patTelefonError"></span>
           </div>
         </div>
 
@@ -707,7 +717,7 @@
 
 </div><!-- /#app -->
 
-<script type="module" src="booking-request.js?v=20261210b04"></script>
+<script type="module" src="booking-request.js?v=20261210li1"></script>
 <script type="module">
   import { getPublicClient } from './module/public-supabase.js?v=20261009k15';
   import { attachDiagnoseSearch, searchHeilmittel, heilmittelOptionsHtml } from './katalog-suche.js?v=20261210b05';

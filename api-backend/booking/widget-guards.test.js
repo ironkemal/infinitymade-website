@@ -101,3 +101,13 @@ test('C4 öffentliche Patientenangaben: Geburtsdatum muss gültig, ab 1900 und n
     assert.equal(pruefeAngabenC4({ ...ok, geburtsdatum: geb }), null, String(geb));
   }
 });
+
+import { pruefeKontaktNeuePerson } from './widget-guards.js';
+test('Kontakt: neue Person braucht Telefon oder E-Mail (10.12.2026)', () => {
+  assert.notEqual(pruefeKontaktNeuePerson({ vorname: 'A', nachname: 'B' }, null), null);
+  assert.notEqual(pruefeKontaktNeuePerson({ vorname: 'A', email: '  ', telefon: '' }, null), null);
+  assert.equal(pruefeKontaktNeuePerson({ email: 'a@example.test' }, null), null);
+  assert.equal(pruefeKontaktNeuePerson({ telefon: '0151 1234567' }, null), null);
+  assert.equal(pruefeKontaktNeuePerson({ vorname: 'A' }, 'patient-1'), null, 'bekannte Person ausgenommen');
+  assert.equal(pruefeKontaktNeuePerson(undefined, null), null, 'ohne Personendaten entscheidet die übrige Prüfung');
+});

@@ -18,6 +18,7 @@ import { powVorrat, sendeMitPow } from './module/anfrage-pow.js?v=20261209pw1';
 import { praxisRechtstexteAnbringen, NICHT_EINGERICHTET } from './module/termin-rechtstexte.js?v=20261210b04';
 import { anliegenFuerBereich, zahlungsartenFuer, hausbesuchFrageNoetig, anliegenNotiz, findAnliegen, WUNDE_HINWEIS, heilmittelFrage, behandlungsartFuer, patientenLeistungen } from './module/anfrage-anliegen.js?v=20261130an1';
 import { behandlungsartOptionsHtml, normalisiereFachbereich } from './module/anfrage-behandlungsart.js?v=20261130an1';
+import { leistungInfo, leistungenFiltern, SUCHE_AB } from './module/leistung-info.js?v=20261210li1';
 
 // ─── Constants ──────────────────────────────────────────────────────────────
 
@@ -48,6 +49,8 @@ const state = {
   hausbesuch_adresse: '',
   hb_auf_rezept: null,     // 'ja' | 'nein' | 'unklar' | null (freiwillige Frage)
   service_id: null,
+  /** @type {any[]} öffentliche Leistungen ohne Filter (für die Suche) */
+  leistungenAlle: [],
   service: null,
   session_count: 1,
   employee_id: null,
@@ -564,6 +567,102 @@ function initStep2() {
   });
 }
 
+/** Suchfeld über der Leistungsliste: ab SUCHE_AB Einträgen sichtbar, Listener nur einmal. */
+function richteLeistungSucheEin(anzahl) {
+  const wrap = document.getElementById('leistungSucheWrap');
+  const feld = /** @type {HTMLInputElement} */ (document.getElementById('leistungSuche'));
+  wrap.hidden = anzahl < SUCHE_AB;
+  if (wrap.hidden) feld.value = '';
+  if (feld.dataset.verdrahtet) return;
+  feld.dataset.verdrahtet = '1';
+  feld.addEventListener('input', () => zeichneLeistungen());
+  feld.addEventListener('keydown', (e) => { if (e.key === 'Enter') e.preventDefault(); });
+}
+
+const CHEVRON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
+
+/** Zeichnet die (gefilterte) Leistungsliste. Die gewählte Leistung bleibt immer sichtbar. */
+function zeichneLeistungen() {
+  const grid = document.getElementById('servicesGrid');
+  const treffer = document.getElementById('leistungTreffer');
+  const alle = state.leistungenAlle || [];
+  const suche = /** @type {HTMLInputElement} */ (document.getElementById('leistungSuche')).value.trim();
+  const gefiltert = leistungenFiltern(alle, suche);
+  const liste = state.service_id && !gefiltert.some((s) => s.id === state.service_id)
+    ? [...alle.filter((s) => s.id === state.service_id), ...gefiltert] : gefiltert;
+
+  treffer.textContent = suche ? (gefiltert.length ? `${gefiltert.length} von ${alle.length} Leistungen` : '') : '';
+  grid.innerHTML = '';
+  if (!gefiltert.length && suche) {
+    const leer = document.createElement('div');
+    leer.className = 'br-leistung-leer';
+    leer.innerHTML = `<p>Keine Leistung zu „${escHtml(suche)}“ gefunden.</p><button type="button" class="btn-ghost">Suche zurücksetzen</button>`;
+    leer.querySelector('button').addEventListener('click', () => {
+      const feld = /** @type {HTMLInputElement} */ (document.getElementById('leistungSuche'));
+      feld.value = '';
+      zeichneLeistungen();
+      feld.focus();
+    });
+    grid.appendChild(leer);
+  }
+
+  liste.forEach((svc) => {
+    const info = leistungInfo(svc);
+    const gewaehlt = svc.id === state.service_id;
+    const karte = document.createElement('div');
+    karte.className = 'br-leistung' + (gewaehlt ? ' selected' : '');
+
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'br-select-card' + (gewaehlt ? ' selected' : '');
+    btn.dataset.id = svc.id;
+    btn.setAttribute('aria-pressed', gewaehlt ? 'true' : 'false');
+    // Beta-Rückmeldung 31.08.2026: Preis und Dauer gehören nicht in die Patientenansicht.
+    // svc.duration bleibt im Datensatz, die Zeitsuche braucht sie.
+    btn.innerHTML = `
+      <span class="card-title">${escHtml(svc.name || 'Leistung')}</span>
+      ${info ? `<span class="card-desc">${escHtml(info.kurz)}</span>` : ''}
+    `;
+    btn.addEventListener('click', () => {
+      grid.querySelectorAll('.br-leistung, .br-select-card').forEach((c) => c.classList.remove('selected'));
+      grid.querySelectorAll('.br-select-card').forEach((c) => c.setAttribute('aria-pressed', 'false'));
+      karte.classList.add('selected');
+      btn.classList.add('selected');
+      btn.setAttribute('aria-pressed', 'true');
+      state.service_id = svc.id;
+      state.service = svc;
+      clearFieldError('serviceError');
+      showSessionPicker();
+    });
+    karte.appendChild(btn);
+
+    if (info && (info.details.length || info.hinweis)) {
+      karte.classList.add('hat-mehr');
+      const detailId = `leistungDetails-${svc.id}`;
+      const mehr = document.createElement('button');
+      mehr.type = 'button';
+      mehr.className = 'br-leistung-mehr';
+      mehr.setAttribute('aria-expanded', 'false');
+      mehr.setAttribute('aria-controls', detailId);
+      mehr.innerHTML = `<span>Mehr erfahren</span>${CHEVRON}`;
+      const details = document.createElement('div');
+      details.className = 'br-leistung-details';
+      details.id = detailId;
+      details.hidden = true;
+      details.innerHTML = info.details.map((t) => `<p>${escHtml(t)}</p>`).join('')
+        + (info.hinweis ? `<p class="br-leistung-hinweis">${escHtml(info.hinweis)}</p>` : '');
+      mehr.addEventListener('click', () => {
+        const offen = mehr.getAttribute('aria-expanded') === 'true';
+        mehr.setAttribute('aria-expanded', offen ? 'false' : 'true');
+        mehr.querySelector('span').textContent = offen ? 'Mehr erfahren' : 'Weniger anzeigen';
+        details.hidden = offen;
+      });
+      karte.append(mehr, details);
+    }
+    grid.appendChild(karte);
+  });
+}
+
 async function loadServices() {
   const grid = document.getElementById('servicesGrid');
   const loading = document.getElementById('servicesLoading');
@@ -579,6 +678,10 @@ async function loadServices() {
     if (state.leistungDurchPraxis) { state.service_id = null; state.service = null; }
 
     grid.innerHTML = '';
+    if (state.leistungDurchPraxis || !services.length) {
+      document.getElementById('leistungSucheWrap').hidden = true;
+      document.getElementById('leistungTreffer').textContent = '';
+    }
     if (state.leistungDurchPraxis) {
       grid.innerHTML = '<p style="color:var(--text-muted); font-size:0.9rem;">Die passende Leistung legt die Praxis bei der Bestätigung fest. Sie können einfach weitergehen.</p>';
       grid.style.display = 'block';
@@ -596,31 +699,9 @@ async function loadServices() {
       return;
     }
 
-    services.forEach(svc => {
-      const btn = document.createElement('button');
-      btn.className = 'br-select-card' + (svc.id === state.service_id ? ' selected' : '');
-      btn.dataset.id = svc.id;
-
-      // Beta-Rueckmeldung 31.08.2026: Preis und Behandlungsdauer gehoeren nicht in die
-      // Patientenansicht. svc.duration bleibt im Datensatz — sie wird weiter unten fuer
-      // die Slot-Abfrage gebraucht, aber nicht mehr angezeigt.
-      btn.innerHTML = `
-        <span class="card-title">${escHtml(svc.name || 'Leistung')}</span>
-        <span class="card-desc">${escHtml(svc.description || '')}</span>
-      `;
-
-      btn.addEventListener('click', () => {
-        grid.querySelectorAll('.br-select-card').forEach(c => c.classList.remove('selected'));
-        btn.classList.add('selected');
-        state.service_id = svc.id;
-        state.service = svc;
-        clearFieldError('serviceError');
-        showSessionPicker();
-      });
-
-      grid.appendChild(btn);
-    });
-
+    state.leistungenAlle = services;
+    richteLeistungSucheEin(services.length);
+    zeichneLeistungen();
     grid.style.display = 'grid';
     show(grid);
     hide(loading);
@@ -1283,8 +1364,15 @@ function validateStep4() {
 // ─── Step 5: Patientendaten ─────────────────────────────────────────────────
 
 function initStep5() {
+  document.getElementById('patGeburt').max = heuteIso();
   document.getElementById('step5Back').addEventListener('click', prevStep);
   document.getElementById('step5Next').addEventListener('click', nextStep);
+}
+
+/** Heutiges Datum (Ortszeit) als JJJJ-MM-TT. */
+function heuteIso() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 
 function validateStep5() {
@@ -1298,10 +1386,18 @@ function validateStep5() {
 
   const geb = document.getElementById('patGeburt').value;
   if (!geb) { fieldError('patGeburt', 'patGeburtError', 'Bitte Geburtsdatum eingeben.'); ok = false; }
+  // Gleiche Grenze wie der Server (widget-guards.js): nicht vor 1900, nicht in der Zukunft.
+  else if (geb < '1900-01-01' || geb > heuteIso()) { fieldError('patGeburt', 'patGeburtError', 'Bitte prüfen Sie das Geburtsdatum.'); ok = false; }
 
   const email = document.getElementById('patEmail').value.trim();
   if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     fieldError('patEmail', 'patEmailError', 'Bitte gültige E-Mail-Adresse eingeben.');
+    ok = false;
+  }
+  // Ohne E-Mail und Telefon kann die Praxis nicht antworten (Server prüft dasselbe, 10.12.2026).
+  if (!email && !document.getElementById('patTelefon').value.trim()) {
+    fieldError('patTelefon', 'patTelefonError', 'Bitte geben Sie E-Mail oder Telefon an.');
+    document.getElementById('patEmail').classList.add('error');
     ok = false;
   }
 

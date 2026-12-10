@@ -7,7 +7,7 @@ import { meetErlaubt } from './meet-regel.js';
 import * as guards from './public-guards.js';
 import { requestToken } from './status.js';
 import { escHtml, mailBetreff } from './html-escape.js';
-import { pruefeWidgetAnfrage, pruefeOeffentlichePatientAngaben, baueWidgetNotiz } from './widget-guards.js';
+import { pruefeWidgetAnfrage, pruefeOeffentlichePatientAngaben, pruefeKontaktNeuePerson, baueWidgetNotiz } from './widget-guards.js';
 import { patientenNameMuster } from './patienten-namensabgleich.js';
 import { raumBuchungsFehler, raumNameFuerBuchung } from '../lib/raum-automatik.js';
 import { normalisiereTelefon } from '../lib/telefon.js';
@@ -90,7 +90,7 @@ const ctx = vm.createContext({
   POW_GEHEIMNIS: POW_G, POW_FEHLERTEXT,
   pruefeLoesung: (pow, opt) => powPruefen(pow, opt),
   verbraucheLoesung: async (...a) => { powVerbrauchZaehler++; return powVerbrauchen(...a); },
-  requestToken, escHtml, mailBetreff, pruefeWidgetAnfrage, pruefeOeffentlichePatientAngaben, baueWidgetNotiz, patientenNameMuster, ANFRAGEN_TAGESDECKEL: 100,
+  requestToken, escHtml, mailBetreff, pruefeWidgetAnfrage, pruefeOeffentlichePatientAngaben, pruefeKontaktNeuePerson, baueWidgetNotiz, patientenNameMuster, ANFRAGEN_TAGESDECKEL: 100,
   app: {
     post(path, ...m) {
       const fn = m[m.length - 1];
@@ -444,7 +444,7 @@ describe('Public Booking Handlers Guard & Honeypot Suite', () => {
   });
 
   it('Neupatient: Archivkonflikt oder veralteter RPC-Cache führt zu keinem getrennten Insert', async () => {
-    const body = { owner_id: 'O', payment_type: 'selbstzahler', patient: { vorname: 'QA', nachname: 'Muster', geburtsdatum: '1980-02-03' } };
+    const body = { owner_id: 'O', payment_type: 'selbstzahler', patient: { vorname: 'QA', nachname: 'Muster', geburtsdatum: '1980-02-03', telefon: '0151 2345678' } };
     for (const [rpcError, status] of [
       [{ code: '42501', message: 'STANDORT_ARCHIVIERT' }, 409],
       [{ code: 'PGRST202' }, 503],

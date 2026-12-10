@@ -22,7 +22,8 @@ import { cancelRequestBookings, ladeStornoVorschau } from './booking/cancel-requ
 import { requestToken, tokenMatches, toPublicStatus, angebotToken, angebotOffen } from './booking/status.js';
 import { anfrageCommit } from './booking/anfrage-commit.js';
 import { escHtml, mailBetreff } from './booking/html-escape.js';
-import { pruefeWidgetAnfrage, pruefeOeffentlichePatientAngaben, baueWidgetNotiz } from './booking/widget-guards.js';
+import { leistungenEinmalig } from './lib/leistungen-einmalig.js';
+import { pruefeWidgetAnfrage, pruefeOeffentlichePatientAngaben, pruefeKontaktNeuePerson, baueWidgetNotiz } from './booking/widget-guards.js';
 import { checkHoneypot, validateService, validateOwnerProfile, validateTherapist, validateLead, validatePatient, sitzungszahlGueltig } from './booking/public-guards.js';
 import { meetErlaubt } from './booking/meet-regel.js';
 import { validateAuthenticatedService, validateExistingBookingTherapist } from './booking/auth-guards.js';
@@ -4164,9 +4165,10 @@ app.get('/api/services/public', async (req, res) => {
     const mitStandort = await leistungen(`${spalten},standort:businesses!services_business_id_fkey(archiviert_am)`);
     const { data, error } = mitStandort.error?.code === '42703' ? await leistungen(spalten) : mitStandort;
     if (error) throw error;
-    const services = (data || [])
+    // Gleiche Leistung je Standort nur einmal zeigen (lib/leistungen-einmalig.js, 10.12.2026).
+    const services = leistungenEinmalig((data || [])
       .filter(({ standort }) => !standort?.archiviert_am)
-      .map(({ standort, ...leistung }) => leistung);
+      .map(({ standort, ...leistung }) => leistung));
     return res.json({ services });
   } catch (e) {
     console.error('[services/public]', e.message);
@@ -4374,6 +4376,8 @@ app.post('/api/booking-request/create', bookingRequestLimiter, bookingRequestAdr
     // und ein Skript laesst es weg (guvenlik S-54/S-55 Abnahme 11.10.2026).
     const feldFehler = pruefeOeffentlichePatientAngaben(patient);
     if (feldFehler) return res.status(400).json({ error: feldFehler });
+    const kontaktFehler = pruefeKontaktNeuePerson(patient, patient_id);
+    if (kontaktFehler) return res.status(400).json({ error: kontaktFehler });
     if (ausWidget) {
       const regelFehler = pruefeWidgetAnfrage(req.body);
       if (regelFehler) return res.status(400).json({ error: regelFehler });
