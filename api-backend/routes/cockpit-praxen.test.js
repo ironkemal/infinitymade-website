@@ -146,7 +146,9 @@ async function call(supabase, path, rolle = 'support', { method = 'GET', body, a
     },
   }));
   const srv = http.createServer(app);
-  await new Promise((r) => srv.listen(0, r));
+  // An 127.0.0.1 binden: ohne Adresse lauscht der Server auf ::, und hält ein anderer Prozess denselben Port
+  // auf 127.0.0.1, antwortet dieser (Flake 09.12.2026: "Client sent an HTTP request to an HTTPS server").
+  await new Promise((r) => srv.listen(0, '127.0.0.1', r));
   try {
     const res = await fetch(`http://127.0.0.1:${srv.address().port}/praxen${path}`, {
       method,

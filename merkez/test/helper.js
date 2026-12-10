@@ -22,7 +22,8 @@ export function fakeAcmeDns() {
     async registrieren() {
       a.anzahl++;
       const sub = crypto.randomUUID();
-      return { username: 'u' + a.anzahl, password: 'p' + a.anzahl, subdomain: sub, fulldomain: `${sub}.auth.acme.example.org` };
+      // Langes, eindeutiges Passwort: "p1" stand zufällig in Base64-Schlüsseln der DB-Ausgabe (Flake „Vollablauf“, 09.12.2026).
+      return { username: 'u' + a.anzahl, password: `acme-testpasswort-${a.anzahl}-nicht-speichern`, subdomain: sub, fulldomain: `${sub}.auth.acme.example.org` };
     },
   };
   return a;
