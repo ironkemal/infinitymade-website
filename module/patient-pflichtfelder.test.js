@@ -23,6 +23,13 @@ test('leeres und heutiges Geburtsdatum', () => {
   assert.equal(pruefePatientPflicht({ geburtsdatum: '2026-11-17', versicherungsart: 'gkv', praxis: true, heute }), null);
 });
 
+// M-02 (Live-Gesamttest 10.12.2026): 31.02. → Datumsfeld leer, aber validity.badInput.
+test('ungültig getipptes Geburtsdatum meldet „kein gültiges Datum“ statt „erforderlich“', () => {
+  const m = pruefePatientPflicht({ geburtsdatum: '', ungueltig: true, versicherungsart: 'gkv', praxis: true, heute });
+  assert.match(String(m), /kein gültiges Datum/);
+  assert.doesNotMatch(String(m), /erforderlich/);
+});
+
 // P1-7 Nachtrag (17.11.2026): Schnellerfassung nahm 2030 als Geburtsdatum an.
 test('Schnellerfassung prüft ein angegebenes Geburtsdatum', async () => {
   const { readFileSync } = await import('node:fs');

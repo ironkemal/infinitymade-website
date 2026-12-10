@@ -509,7 +509,8 @@
                   <th></th>
                 </tr>
               </thead>
-              <tbody id="leadTableBody"></tbody>
+              <!-- M-01 (Live-Gesamttest 10.12.2026): bis loadLeads() fertig ist, sah die leere Tabelle wie „keine Patienten“ aus. Das erste Rendern ersetzt die Zeile. -->
+              <tbody id="leadTableBody" aria-busy="true"><tr><td colspan="10" class="table-empty">Patienten werden geladen …</td></tr></tbody>
             </table>
             <div id="leadEmpty" class="table-empty" hidden data-i18n="leads_empty">Noch keine Leads.</div>
           </div>
@@ -2162,6 +2163,10 @@
             <div>
               <h2 data-i18n="nav_doctors">Ärzte</h2>
               <p class="panel-sub" data-i18n="doctors_sub">Verordnende Ärzte und ihre Zuweisungen</p>
+            </div>
+            <!-- V-01 (Live-Gesamttest 10.12.2026): Anlegen ging nur über „+“ in der Verordnung. -->
+            <div class="panel-actions">
+              <button type="button" class="btn-primary" id="arztRegisterNeuBtn">+ Arzt anlegen</button>
             </div>
           </div>
 
@@ -6155,7 +6160,7 @@
     </div>
   </div>
 
-  <script type="module" src="dashboard.js?v=20261210b05"></script>
+  <script type="module" src="dashboard.js?v=20261210m1"></script>
 </body>
 
 </html>

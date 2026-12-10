@@ -43,6 +43,7 @@ export function renderPatientenliste(ctx) {
   const tbody = document.getElementById('leadTableBody');
   const emptyEl = document.getElementById('leadEmpty');
   if (!tbody) return;
+  tbody.removeAttribute('aria-busy');   // Ladezeile aus dashboard.html (M-01) wird gleich ersetzt
 
   const { rows: alle, meta, statusJePatient, filter, suche, businesses } = ctx.daten();
   const { displayName, geburtsdatum, passtZurSuche, escapeHtml, icons } = ctx.helfer;

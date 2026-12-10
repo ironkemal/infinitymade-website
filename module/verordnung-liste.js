@@ -178,7 +178,8 @@ export async function verordnungenListeLaden(ctx) {
   else sucheMontieren(tbody);
 
   tbody.querySelectorAll('.vord-row').forEach(row => {
-    const auf = () => oeffne({ supabase, escapeHtml, quelle: row.dataset.quelle, id: row.dataset.vordId, rolle: ctx.rolle, apiBase: ctx.apiBase });
+    const auf = () => Promise.resolve(oeffne({ supabase, escapeHtml, quelle: row.dataset.quelle, id: row.dataset.vordId, rolle: ctx.rolle, apiBase: ctx.apiBase }))
+      .then(detailInsBild);
     row.addEventListener('click', auf);
     // Tastatur: Zeile ist fokussierbar (tabindex im Alt-Design), Enter/Leertaste öffnet.
     row.addEventListener('keydown', (e) => {
@@ -447,6 +448,19 @@ function pruefTitel(pruefung) {
   return ['Bitte prüfen:', ...zeilen, '', 'Zum Öffnen und Korrigieren klicken.'].join('\n');
 }
 
+/**
+ * M-12 (Live-Gesamttest 10.12.2026): unter der Liste öffnete das Detail oft außerhalb des
+ * Bildschirms. Nur nach einem Klick — das Neuladen über Realtime darf die Seite nicht verschieben.
+ * Steht das Detail schon sichtbar daneben (Raster ab 1280 px), passiert nichts.
+ */
+function detailInsBild() {
+  const el = document.getElementById('vordDetailPanel');
+  if (!el || el.hidden) return;
+  const oben = el.getBoundingClientRect().top;
+  if (oben >= 0 && oben < window.innerHeight * 0.6) return;
+  el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
 /** Eine Verordnung in der unteren Hälfte aufschlagen. */
 function oeffne({ supabase, escapeHtml, quelle, id, rolle, apiBase }) {
   _auswahl = { quelle, id };
@@ -475,7 +489,7 @@ function oeffne({ supabase, escapeHtml, quelle, id, rolle, apiBase }) {
  */
 export function oeffneVerordnungAusSuche({ supabase, escapeHtml, quelle, id, rolle, apiBase }) {
   if (!['physio', 'podologie'].includes(quelle) || !id || istVeraendert()) return false;
-  oeffne({ supabase, escapeHtml, quelle, id, rolle, apiBase });
+  Promise.resolve(oeffne({ supabase, escapeHtml, quelle, id, rolle, apiBase })).then(detailInsBild);
   return true;
 }
 

@@ -3,7 +3,7 @@
 > Üretim: 2026-12-10 · `node tools/funktionskarte.mjs`
 > **Elle düzenleme.** Script üretir; fonksiyon eklendiğinde "harita güncelle" ile tazelenir.
 
-**7198 fonksiyon** (7067 JS · 104 bash · 27 ps1) · 888 dosya · 43 sidebar modülü
+**7200 fonksiyon** (7069 JS · 104 bash · 27 ps1) · 888 dosya · 43 sidebar modülü
 
 ## Kopya adayları — aynı tabloya yazan, birbirini çağırmayan fonksiyonlar
 
@@ -582,9 +582,9 @@ Bu bir suçlama listesi değil, **inceleme kuyruğu**. Projede bilinçli katmanl
 - `saveMessung()` — [dashboard.js:7136](dashboard.js#L7136-L7170) · 35 satır · messreihen:insert
 
 **Yol 2 — `renderFormular()`** · Ekran: ortak yardımcı — 38 modülden çağrılıyor
-- `renderFormular()` — [module/physio-befund.js:676](module/physio-befund.js#L676-L1022) · 347 satır · messreihen:insert
-- `speichern()` — [module/physio-befund.js:920](module/physio-befund.js#L920-L1018) · 99 satır · messreihen:insert
-- `zeigeWiederholenDialog()` — [module/physio-befund.js:1027](module/physio-befund.js#L1027-L1067) · 41 satır · messreihen:insert
+- `renderFormular()` — [module/physio-befund.js:676](module/physio-befund.js#L676-L1024) · 349 satır · messreihen:insert
+- `speichern()` — [module/physio-befund.js:920](module/physio-befund.js#L920-L1020) · 101 satır · messreihen:insert
+- `zeigeWiederholenDialog()` — [module/physio-befund.js:1029](module/physio-befund.js#L1029-L1069) · 41 satır · messreihen:insert
 
 ## Çift render adayları — aynı DOM id'ye HTML basan, birbirini çağırmayan fonksiyonlar
 
@@ -657,7 +657,7 @@ Bu bir kopya listesi değil, bir isim çakışması listesi — aynı isim farkl
 - `zeile` — api-backend/lib/therapiebericht.js:421 · module/anamnese-beschwerden-ansicht.js:23 · module/anamnese-verlauf.js:158 · module/branding-ui.js:39 · module/fax-deckblatt.js:54 · module/rechnung-druck.js:34 · module/team-anwesenheit.js:360 · module/verordnung-detail.js:293 · module/verordnung-detail.js:431 · module/verordnung-detail.js:499 · module/verordnung-pruefen-knopf.js:122 · tools/box-abnahme-mail/smtp-sink.mjs:14 · tools/browser-probe/anamnese-ablauf-probe.mjs:31 · tools/browser-probe/layout-probe.mjs:52
 - `feld` — module/abrechnung-auswahl.js:985 · module/anamnese-beschwerden-ansicht.js:85 · module/datev-einstellungen.js:111 · module/fussbefund.js:312 · module/kalender-luecke-warteliste.js:99 · module/mailversand.js:301 · module/mein-profil.js:89 · module/rezeptinfo-geld.js:385 · module/team-anwesenheit.js:257 · module/termin-konflikte.js:3 · module/warteliste-zusatzfelder.js:79 · tools/quellen-waechter.mjs:121 · tools/tabellenkarte.mjs:191
 - `lauf` — api-backend/lib/status.js:119 · module/verordnung-detail.js:1055 · module/verordnung-podo.js:1151 · sosyal/erzeuge.mjs:68 · tools/browser-probe/anamnese-ablauf-probe.mjs:237 · tools/browser-probe/v205-leiste.mjs:20 · tools/browser-probe/v209b-dokumente.mjs:14 · tools/browser-probe/v212b-suche.mjs:8 · tools/browser-probe/v505-kalender.mjs:13 · tools/browser-probe/v602-handlungsbedarf.mjs:8 · tools/browser-probe/v6b03-geld.mjs:7 · tools/kostentraeger-check.mjs:247 · tools/quellen-waechter.mjs:233
-- `oeffne` — module/kalender-kontextmenue.js:122 · module/kopf-suche-ansicht.js:122 · module/leiste-flyout.js:64 · module/leistungen-liste.js:259 · module/textbausteine.js:167 · module/verordnung-liste.js:451 · tools/browser-probe/v303-emoji.mjs:8 · tools/browser-probe/v402-abschnitte.mjs:8 · tools/browser-probe/v701-rechte.mjs:7 · tools/browser-probe/v702-akte.mjs:7 · tools/browser-probe/v703-abschluss.mjs:29 · tools/browser-probe/widget-probe.mjs:53 · tools/redesign-smoke.mjs:62
+- `oeffne` — module/kalender-kontextmenue.js:122 · module/kopf-suche-ansicht.js:122 · module/leiste-flyout.js:64 · module/leistungen-liste.js:259 · module/textbausteine.js:167 · module/verordnung-liste.js:465 · tools/browser-probe/v303-emoji.mjs:8 · tools/browser-probe/v402-abschnitte.mjs:8 · tools/browser-probe/v701-rechte.mjs:7 · tools/browser-probe/v702-akte.mjs:7 · tools/browser-probe/v703-abschluss.mjs:29 · tools/browser-probe/widget-probe.mjs:53 · tools/redesign-smoke.mjs:62
 - `t` — api-backend/lib/rechnung-pdf.js:122 · api-backend/lib/rechnung-snapshot.js:15 · api-backend/lib/therapiebericht.js:123 · api-backend/server.js:4294 · dashboard.js:533 · module/anamnese.js:1206 · module/bg-angaben.js:36 · module/branding.js:28 · module/kiosk.js:58 · module/termin-rechtstexte.js:20 · ops/i18n.js:1958 · tools/rechtekonzept.mjs:43 · tools/redesign-shots.mjs:111
 - `wert` — module/anamnese-verlauf.js:154 · module/anfrage-bearbeiten.js:230 · module/anfrage-serie.js:40 · module/fahrtenbuch-regeln.js:307 · module/hausbesuch-route.js:33 · module/mail-entwurf.js:131 · module/mailversand.js:338 · module/plan-anfrage.js:164 · module/team-anwesenheit.js:294 · module/verordnung-pruefen-knopf.js:44 · setup.js:290 · tools/browser-probe/icd-dg-probe.mjs:31 · tools/browser-probe/redesign-fixture.js:231
 - `arg` — api-backend/tools/lizenzen-erzeugen.mjs:288 · ops/tools/ingest.mjs:63 · tools/bekci-ajan/gonder-vaka.mjs:104 · tools/browser-probe/v805-fingerziele.mjs:28 · tools/kostentraeger-check.mjs:314 · tools/quellen-waechter.mjs:445 · tools/rechtekonzept.mjs:94 · tools/redesign-geometrie.mjs:24 · tools/redesign-kontaktbogen.mjs:25 · tools/redesign-shots.mjs:33 · tools/redesign-smoke.mjs:33 · tools/redesign-zustaende.mjs:26

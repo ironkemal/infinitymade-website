@@ -13,6 +13,7 @@ import {
   schrittWert,
   naechsterTestWert,
   befundListenZeile,
+  fehlerFeld,
 } from './physio-befund.js';
 
 describe('1. schrittWert (ROM-5-Grad-Stepper)', () => {
@@ -138,5 +139,22 @@ describe('4. escapeHtml', () => {
     assert.equal(escapeHtml("Tom & Jerry's"), 'Tom &amp; Jerry&#39;s');
     assert.equal(escapeHtml(null), '');
     assert.equal(escapeHtml(undefined), '');
+  });
+});
+
+// M-15 / V-06 (Live-Gesamttest 10.12.2026)
+describe('fehlerFeld (Sprung zum Pflichtfeld)', () => {
+  /** @param {Record<string, string>} vorhanden */
+  const host = (vorhanden) => ({ querySelector: (/** @type {string} */ sel) => (vorhanden[sel] ? { sel } : null) });
+  it('Erstbefund ohne Ziel → erstes Zielfeld, sonst der Zielbereich', () => {
+    const f = 'Beim Erstbefund muss mindestens ein Behandlungsziel mit Text formuliert werden.';
+    assert.deepEqual(fehlerFeld(/** @type {any} */ (host({ '.inp-ziel-text': '1', '#pdZieleInputsHost': '1' })), f), { sel: '.inp-ziel-text' });
+    assert.deepEqual(fehlerFeld(/** @type {any} */ (host({ '#pdZieleInputsHost': '1' })), f), { sel: '#pdZieleInputsHost' });
+  });
+  it('Verlauf und Folge-VO haben ein Ziel, ROM-Fehler nicht', () => {
+    const h = /** @type {any} */ (host({ '#pdVerlaufChipsHost button': '1', '#pdFolgeVoChipsHost button': '1' }));
+    assert.deepEqual(fehlerFeld(h, 'Beim Zwischen- und Abschlussbefund ist der Verlauf Pflicht (besser/gleich/schlechter).'), { sel: '#pdVerlaufChipsHost button' });
+    assert.deepEqual(fehlerFeld(h, 'Beim Abschlussbefund ist die Empfehlung für eine Folge-Verordnung Pflicht (ja/nein).'), { sel: '#pdFolgeVoChipsHost button' });
+    assert.equal(fehlerFeld(h, 'ROM-Wert für Knie (flex, links) muss zwischen 0° und 360° liegen.'), null);
   });
 });

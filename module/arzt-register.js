@@ -435,6 +435,13 @@ export function mountArztPanel() {
 
   const suche = document.getElementById('arztRegisterSuche');
   suche?.addEventListener('input', () => renderArztRegister('arztRegisterList', suche.value));
+  // V-01 (Live-Gesamttest 10.12.2026): derselbe Dialog wie das „+" in der Verordnung. Wer erst
+  // gesucht und nichts gefunden hat, findet den gesuchten Namen schon eingetragen.
+  // Das Register zeichnet resolveArzt() danach selbst neu (loadAerzte → zeichneArztRegister).
+  document.getElementById('arztRegisterNeuBtn')?.addEventListener('click', () => {
+    const q = suche?.value.trim() || '';
+    oeffneArztSchnellanlage({ vorbelegung: /\d/.test(q) ? {} : { name: q } });
+  });
 }
 
 // ───────────────────────────────────────────────────────────────────────────

@@ -931,7 +931,9 @@ function renderFormular(host, deps, { ownerId, leadId, state, verordnungen, sele
         fehlerListe.appendChild(li);
       }
       fehlerBox.style.display = 'block';
-      fehlerBox.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      const feld = fehlerFeld(host, pruefung.fehler[0]);   // M-15: Box oben, Feld oft weit unten
+      if (feld) { feld.scrollIntoView({ behavior: 'smooth', block: 'center' }); feld.focus?.({ preventScroll: true }); }
+      else fehlerBox.scrollIntoView({ behavior: 'smooth', block: 'start' });
       deps.showToast(pruefung.fehler[0], 'error');
       return;
     }
@@ -1769,6 +1771,30 @@ function zeichneMassnahmenChips(host, state) {
 
     massHost.appendChild(btn);
   }
+}
+
+// M-15 / V-06 (Live-Gesamttest 10.12.2026): die Fehlerbox steht oben, das Pflichtfeld oft weit
+// unten — ohne Hilfe musste man es suchen. Fehlertext → Feld, erstes vorhandenes Ziel gewinnt.
+const FEHLER_FELD = [
+  [/Behandlungsziel/, ['.inp-ziel-text', '#pdZieleInputsHost']],
+  [/Verlauf Pflicht/, ['#pdVerlaufChipsHost button', '#pdVerlaufChipsHost']],
+  [/Folge-Verordnung/, ['#pdFolgeVoChipsHost button', '#pdFolgeVoChipsHost']],
+];
+
+/**
+ * Feld zum ersten Befund-Fehler, sonst null (dann bleibt es bei der Fehlerbox).
+ * @param {ParentNode} host
+ * @param {string | undefined} fehler
+ * @returns {HTMLElement | null}
+ */
+export function fehlerFeld(host, fehler) {
+  const treffer = FEHLER_FELD.find(([muster]) => muster.test(fehler || ''));
+  if (!treffer) return null;
+  for (const sel of treffer[1]) {
+    const el = /** @type {HTMLElement | null} */ (host.querySelector(sel));
+    if (el) return el;
+  }
+  return null;
 }
 
 /**

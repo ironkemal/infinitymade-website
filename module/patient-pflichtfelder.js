@@ -12,10 +12,12 @@ import { validateBirthDate, validateContact } from '../widget/booking-widget.log
  * @param {string|null|undefined} p.versicherungsart  'gkv' | 'privat' | leer
  * @param {boolean} p.praxis           Heilmittel-Praxis (nur dort ist die Versicherungsart sichtbar)
  * @param {Date} [p.heute]
+ * @param {boolean} [p.ungueltig]      `validity.badInput` des Datumsfelds: etwas getippt, aber kein Datum (z. B. 31.02.)
  * @returns {string|null} Fehlermeldung oder null
  */
-export function pruefePatientPflicht({ geburtsdatum, versicherungsart, praxis, heute = new Date() }) {
-  if (!geburtsdatum) return 'Geburtsdatum ist erforderlich.';
+export function pruefePatientPflicht({ geburtsdatum, versicherungsart, praxis, heute = new Date(), ungueltig = false }) {
+  // M-02 (Live-Gesamttest 10.12.2026): 31.02. liefert value '' — „erforderlich“ war irreführend.
+  if (!geburtsdatum) return ungueltig ? 'Das Geburtsdatum ist unvollständig oder kein gültiges Datum (z. B. 31.02.). Bitte prüfen.' : 'Geburtsdatum ist erforderlich.';
   const fehler = validateBirthDate(geburtsdatum, heute);
   if (fehler) {
     if (geburtsdatum > '1900-01-01' && /Zukunft/.test(fehler)) return 'Das Geburtsdatum darf nicht in der Zukunft liegen.';
