@@ -2,7 +2,7 @@ import { emojisAus } from './module/ohne-emoji.js?v=20261123hw1'; import { verbi
 import { oeffneLeistungsRaum, leistungsRaumPayload } from './module/leistungs-raum.js?v=20261103raum';
 import { renderBlankoHinweis } from './module/blanko-hinweis.js?v=20261021a';
 import { planungVerdrahten, raumFelder, sondertagGesperrt, raumAktionsTermin, mountWidgetEinbettung, anstellungFuerUrlaub, zeigeAnstellungImInfo, urlaubsKennzahlen, arbeitstageImZeitraum, zeigeAnrufliste } from './module/planung-bruecke.js?v=20261210va1';
-import { initTeamAnwesenheit, zeigeAnwesenheit, zeigeAnwesenheitsVerlauf } from './module/team-anwesenheit.js?v=20261210team2'; import { anzeigeName, verdrahteTeamKarten, reiterLaedt, setzeNurLesen, pruefeArbeitszeiten } from './module/team-ansicht.js?v=20261209team1'; import { verlassenErlaubt } from './module/anstellung.js?v=20261209team1'; import { zuordnungSpeichern, ZUORDNUNG_FEHLER } from './module/leistung-zuordnung.js?v=20261210team1';
+import { initTeamAnwesenheit, zeigeAnwesenheit, zeigeAnwesenheitsVerlauf } from './module/team-anwesenheit.js?v=20261210team3'; import { anzeigeName, verdrahteTeamKarten, reiterLaedt, setzeNurLesen, pruefeArbeitszeiten } from './module/team-ansicht.js?v=20261209team1'; import { verlassenErlaubt } from './module/anstellung.js?v=20261209team1'; import { zuordnungSpeichern, ZUORDNUNG_FEHLER } from './module/leistung-zuordnung.js?v=20261210team1';
 import { pruefeStartprofil, zeigeStartfehler } from './module/app-start.js';
 import { createPendingGuard, setzeSpeichernText } from './module/rechnung-speichern.js?v=20261010zc';
 import { mountKiEinstellungen } from './module/ki-einstellungen.js?v=20261207k2'; import { mountSystemstatus } from './module/systemstatus.js?v=20261124st1'; import { kanalStatusBehandler } from './module/realtime-status.js?v=20261123rt1';
@@ -8785,7 +8785,7 @@ async function loadTeam() {
     });
   });
 
-  initTeamAnwesenheit({ supabase, apiBase: API, getToken: async () => (await supabase.auth.getSession()).data.session?.access_token, getOwnerId, getUserId: () => currentSession.user.id, getBusinessId: () => currentBusiness?.id || null, showToast, bestaetigen: showConfirmModal, istInhaber: () => currentProfile?.role === 'owner', dialog: showHtmlModal });
+  initTeamAnwesenheit({ supabase, apiBase: API, getToken: async () => (await supabase.auth.getSession()).data.session?.access_token, getOwnerId, getUserId: () => currentSession.user.id, getBusinessId: () => currentBusiness?.id || null, getStandort: () => ({ name: currentBusiness?.business_name || null, anzahl: myBusinesses.length }), showToast, bestaetigen: showConfirmModal, istInhaber: () => currentProfile?.role === 'owner', dialog: showHtmlModal });
   void zeigeAnwesenheit();
 }
 

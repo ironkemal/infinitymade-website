@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { anzeigeName, pruefeArbeitszeiten } from './team-ansicht.js';
-import { tagesStatus, zeileHtml, verlaufHtml, heuteBerlin, minutenZwischen, nettoMinuten, summenJePerson, berichtCsv, vorhandenHinweis } from './team-anwesenheit.js';
+import { tagesStatus, zeileHtml, verlaufHtml, heuteBerlin, minutenZwischen, nettoMinuten, summenJePerson, berichtCsv, vorhandenHinweis, berichtStandortText } from './team-anwesenheit.js';
 import { felderNachWechsel, teilzeitAnspruch } from './anstellung.js';
 
 test('anzeigeName: Inhaber:in zeigt die Person, nicht den Praxisnamen', () => {
@@ -92,6 +92,24 @@ test('Teambericht: Summe je Person und CSV mit Pause und Formelschutz', () => {
   assert.equal(csv[3].split(';')[0], `"'=Bert"`);
 });
 
+test('Teambericht: gleiche Namen zweier Personen werden nicht zusammengezählt', () => {
+  const tag = { date: '2026-12-09', check_in_at: '2026-12-09T07:00:00Z', check_out_at: '2026-12-09T09:00:00Z', status: 'present' };
+  const summen = summenJePerson([{ ...tag, name: 'Anna', employee_id: 'a1' }, { ...tag, name: 'Anna', employee_id: 'a2' }, { ...tag, name: 'Anna', employee_id: 'a1' }]);
+  assert.deepEqual(summen.map((s) => [s.name, s.tage, s.minuten]).sort((x, y) => x[1] - y[1]), [['Anna', 1, 120], ['Anna', 2, 240]]);
+});
+
+test('Teambericht: Standortsatz sagt, ob nur der gewählte Standort oder alle zählen', () => {
+  assert.equal(berichtStandortText('Nord', false), 'Nur Standort „Nord“, dazu Tage ohne Standort.');
+  assert.equal(berichtStandortText(null, false), 'Nur Standort „aktuell gewählt“, dazu Tage ohne Standort.');
+  assert.equal(berichtStandortText('Nord', true), 'Alle Standorte.');
+});
+
+test('Teambericht: ohne Häkchen wie bisher mit business_id, mit Häkchen ohne (Quelltext)', () => {
+  const quelle = readFileSync(new URL('./team-anwesenheit.js', import.meta.url), 'utf8');
+  assert.match(quelle, /if \(biz && !alle\) p\.append\('business_id', biz\)/);
+  assert.match(quelle, /standort\.anzahl > 1 && !!deps\.getBusinessId\(\)/);
+});
+
 test('Tag nachtragen: vorhandener Eintrag wird mit Zeiten und Pause angezeigt statt blind überschrieben', () => {
   assert.equal(vorhandenHinweis(null), '');
   assert.equal(vorhandenHinweis({ check_in_at: null }), '');
@@ -103,4 +121,13 @@ test('Tag nachtragen: vorhandener Eintrag wird mit Zeiten und Pause angezeigt st
 test('attendance.html: nach „Weiterarbeiten“ keine Meldung „Erfolgreich eingecheckt“', () => {
   const js = readFileSync(new URL('../attendance.js', import.meta.url), 'utf8');
   assert.match(js, /data\.fortgesetzt \? '✓ Weiterarbeiten gespeichert\./);
+});
+
+test('attendance.html: Verlauf nach Berliner Tag und nach dem Einchecken neu geladen', () => {
+  const js = readFileSync(new URL('../attendance.js', import.meta.url), 'utf8');
+  const verlauf = js.slice(js.indexOf('async function fetchHistory'), js.indexOf('async function fetchBusinesses'));
+  assert.doesNotMatch(verlauf, /new Date\(\)\.toISOString\(\)\.slice\(0, 10\)/);
+  assert.match(verlauf, /timeZone: BERLIN_TZ/);
+  const einchecken = js.slice(js.indexOf("btnCheckIn.addEventListener('click'"), js.indexOf("btnCheckOut.addEventListener('click'"));
+  assert.match(einchecken, /renderHistory\(await fetchHistory\(\)\.catch\(\(\) => \[\]\)\)/);
 });

@@ -106,11 +106,12 @@ async function fetchToday() {
 
 async function fetchHistory() {
   const headers = await authHeaders();
-  // Son 7 günün employee-bazlı kaydını doğrudan Supabase'den çek
-  const from = new Date();
-  from.setDate(from.getDate() - 7);
+  // Son 7 günün employee-bazlı kaydını doğrudan Supabase'den çek.
+  // Berliner Kalendertag statt UTC: zwischen 0 und 1/2 Uhr fehlte sonst der heutige Tag (Nachprüfung 10.12.2026).
+  const dateTo = new Intl.DateTimeFormat('en-CA', { timeZone: BERLIN_TZ }).format(new Date());
+  const from = new Date(`${dateTo}T12:00:00Z`);
+  from.setUTCDate(from.getUTCDate() - 7);
   const dateFrom = from.toISOString().slice(0, 10);
-  const dateTo = new Date().toISOString().slice(0, 10);
 
   const { data, error } = await supabase
     .from('attendance')
@@ -244,6 +245,8 @@ btnCheckIn.addEventListener('click', async () => {
     // Durumu yenile
     const { record } = await fetchToday();
     renderStatus(record);
+    // Verlauf auch hier: nach „Weiterarbeiten“ stand dort sonst noch das alte Arbeitsende.
+    renderHistory(await fetchHistory().catch(() => [])); // Fehler hier überdeckt nicht die Erfolgsmeldung
   } catch (err) {
     showMsg(err.message, 'error');
   } finally {

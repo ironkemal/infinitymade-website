@@ -80,7 +80,7 @@ export function zeileHtml({ eintrag, empId, name, bedienbar = true }) {
 /** @type {any} */
 let deps = null;
 
-/** @param {any} d { supabase, apiBase, getToken, getOwnerId, getUserId, istInhaber, getBusinessId, showToast, bestaetigen, dialog } */
+/** @param {any} d { supabase, apiBase, getToken, getOwnerId, getUserId, istInhaber, getBusinessId, getStandort?: () => ({ name, anzahl }), showToast, bestaetigen, dialog } */
 export function initTeamAnwesenheit(d) { deps = d; }
 
 /** @param {string} pfad @param {RequestInit} [init] */
@@ -336,17 +336,19 @@ export function verlaufHtml(zeilen, { korrigierbar = false, mitPerson = false } 
 }
 
 /**
- * Rein. Summe je Person für den Teambericht.
- * @param {Array<{ name: string, check_in_at?: string|null, check_out_at?: string|null, pause_minuten?: number|null }>} zeilen
+ * Rein. Summe je Person für den Teambericht. Gruppiert nach `employee_id`: zwei Personen mit
+ * gleichem Namen werden nicht zusammengezählt.
+ * @param {Array<{ name: string, employee_id?: string, check_in_at?: string|null, check_out_at?: string|null, pause_minuten?: number|null }>} zeilen
  */
 export function summenJePerson(zeilen) {
   /** @type {Map<string, { name: string, tage: number, minuten: number }>} */
   const je = new Map();
   for (const z of zeilen) {
-    const s = je.get(z.name) || { name: z.name, tage: 0, minuten: 0 };
+    const schluessel = z.employee_id || z.name;
+    const s = je.get(schluessel) || { name: z.name, tage: 0, minuten: 0 };
     s.tage += 1;
     s.minuten += nettoMinuten(z);
-    je.set(z.name, s);
+    je.set(schluessel, s);
   }
   return [...je.values()].sort((a, b) => a.name.localeCompare(b.name, 'de'));
 }
@@ -362,6 +364,16 @@ export function berichtCsv(zeilen) {
   return [kopf, ...zeilen.map(zeile)].map((r) => r.map(csvZelle).join(';')).join('\r\n');
 }
 
+/**
+ * Rein. Welche Standorte der Teambericht zeigt. Ohne Häkchen gilt wie bisher der gewählte Standort
+ * (dazu Tage ohne Standort, z. B. nachgetragene); der Satz macht das sichtbar, damit eine CSV für die
+ * Lohnabrechnung nicht unbemerkt Tage an anderen Standorten auslässt (Nachprüfung 10.12.2026).
+ * @param {string | null | undefined} name @param {boolean} alle
+ */
+export function berichtStandortText(name, alle) {
+  return alle ? 'Alle Standorte.' : `Nur Standort „${name || 'aktuell gewählt'}“, dazu Tage ohne Standort.`;
+}
+
 /** Teambericht unter der Liste (nur Inhaber:in): Zeitraum, Summe je Person, Tabelle, CSV. */
 function berichtEinrichten() {
   const host = /** @type {HTMLDetailsElement | null} */ (document.getElementById('anwTeamBericht'));
@@ -370,16 +382,23 @@ function berichtEinrichten() {
   if (host.dataset.bereit) return;
   host.dataset.bereit = '1';
   const heute = heuteBerlin();
+  const standort = deps.getStandort?.() || { name: null, anzahl: 0 };
+  // Wahl nur, wenn es mehrere Standorte gibt und einer gewählt ist; sonst zeigt der Bericht ohnehin alles.
+  const mehrere = standort.anzahl > 1 && !!deps.getBusinessId();
   const inhalt = /** @type {HTMLElement} */ (host.querySelector('.anw-bericht-inhalt'));
   inhalt.innerHTML = `
     <div class="anw-filter">
       <label>Von <input type="date" class="form-input anw-von" value="${heute.slice(0, 8)}01"></label>
       <label>Bis <input type="date" class="form-input anw-bis" value="${heute}"></label>
+      ${mehrere ? '<label class="anw-alle"><input type="checkbox" class="anw-alle-standorte"> Alle Standorte</label>' : ''}
       <button type="button" class="btn-sm btn-ghost anw-csv" disabled>Als CSV</button>
     </div>
+    ${mehrere ? '<p class="form-hint anw-standort-hinweis"></p>' : ''}
     <div class="anw-bericht-ergebnis" role="status" aria-live="polite"></div>`;
   const von = /** @type {HTMLInputElement} */ (inhalt.querySelector('.anw-von'));
   const bis = /** @type {HTMLInputElement} */ (inhalt.querySelector('.anw-bis'));
+  const alleEl = /** @type {HTMLInputElement | null} */ (inhalt.querySelector('.anw-alle-standorte'));
+  const standortHinweis = /** @type {HTMLElement | null} */ (inhalt.querySelector('.anw-standort-hinweis'));
   const csv = /** @type {HTMLButtonElement} */ (inhalt.querySelector('.anw-csv'));
   const ziel = /** @type {HTMLElement} */ (inhalt.querySelector('.anw-bericht-ergebnis'));
   /** @type {any[]} */
@@ -388,12 +407,14 @@ function berichtEinrichten() {
   const laden = async () => {
     const eigener = ++lauf;
     csv.disabled = true;
+    const alle = !!alleEl?.checked;
+    if (standortHinweis) standortHinweis.textContent = berichtStandortText(standort.name, alle);
     if (!von.value || !bis.value || von.value > bis.value) { ziel.textContent = 'Bitte einen gültigen Zeitraum wählen.'; return; }
     ziel.textContent = 'Bericht wird geladen …';
     try {
       const p = new URLSearchParams({ date_from: von.value, date_to: bis.value });
       const biz = deps.getBusinessId();
-      if (biz) p.append('business_id', biz);
+      if (biz && !alle) p.append('business_id', biz);
       const { records } = await api(`/attendance/report?${p}`);
       if (eigener !== lauf) return;
       zeilen = (records || []).map((/** @type {any} */ r) => ({ ...r, name: anzeigeName(r.profiles) }));
@@ -407,9 +428,10 @@ function berichtEinrichten() {
     }
   };
   berichtNeu = () => { if (lauf) void laden(); };
-  csv.addEventListener('click', () => csvHerunterladen(berichtCsv(zeilen), `anwesenheit_${von.value}_bis_${bis.value}.csv`));
+  csv.addEventListener('click', () => csvHerunterladen(berichtCsv(zeilen), `anwesenheit_${von.value}_bis_${bis.value}${alleEl?.checked ? '_alle_standorte' : ''}.csv`));
   von.addEventListener('change', laden);
   bis.addEventListener('change', laden);
+  alleEl?.addEventListener('change', laden);
   // Erst beim Aufklappen laden: die Teamseite selbst braucht den Bericht nicht.
   host.addEventListener('toggle', () => { if (host.open && !zeilen.length && !lauf) void laden(); });
 }
