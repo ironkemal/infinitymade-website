@@ -8508,8 +8508,8 @@ function renderSpecialDaysList() {
     return `
     <div class="special-day-item">
       <span class="sd-date">${datumDe(d.date)}</span>
-      <span class="sd-badge ${d.type}">${d.type === 'closed' ? 'Geschlossen' : d.type === 'holiday' ? 'Feiertag' : 'Sondertermin'}${timeRange}</span>
-      <span class="sd-note">${d.note || ''}</span>
+      <span class="sd-badge ${escapeHtml(d.type)}">${d.type === 'closed' ? 'Geschlossen' : d.type === 'holiday' ? 'Feiertag' : 'Sondertermin'}${timeRange}</span>
+      <span class="sd-note">${escapeHtml(d.note)}</span>
       <button onclick="deleteSpecialDay('${d.id}')">×</button>
     </div>
   `;
@@ -9683,10 +9683,10 @@ function renderB2B() {
   emptyEl.hidden = true;
   tbody.innerHTML = rows.map(r => `
     <tr>
-      <td>${r.company_name || '—'}</td>
-      <td>${r.contact_name || '—'}</td>
-      <td>${r.phone || '—'}</td>
-      <td><span class="badge ${b2bStatusBadge(r.status)}">${r.status || '—'}</span></td>
+      <td>${escapeHtml(r.company_name) || '—'}</td>
+      <td>${escapeHtml(r.contact_name) || '—'}</td>
+      <td>${escapeHtml(r.phone) || '—'}</td>
+      <td><span class="badge ${b2bStatusBadge(r.status)}">${({ prospect: 'Interessent', contacted: 'Kontaktiert', partner: 'Partner', inactive: 'Inaktiv' })[r.status] || escapeHtml(r.status) || '—'}</span></td>
       <td>
         <button class="btn-icon" data-b2b-id="${r.id}" data-action="edit">✏️</button>
         <button class="btn-icon" data-b2b-id="${r.id}" data-action="delete" style="color:var(--danger,#ef4444);">🗑️</button>
@@ -9700,7 +9700,7 @@ function renderB2B() {
   });
   tbody.querySelectorAll('[data-action="delete"]').forEach(btn => {
     btn.addEventListener('click', async () => {
-      const okLead = await showConfirmModal({ title: 'Lead löschen', message: 'Lead wirklich löschen?', confirmText: 'Löschen', cancelText: 'Abbrechen', variant: 'danger' });
+      const okLead = await showConfirmModal({ title: 'Kontakt löschen', message: `„${b2bCache.find(x => x.id === btn.dataset.b2bId)?.company_name || 'Kontakt'}“ wirklich löschen?`, confirmText: 'Löschen', cancelText: 'Abbrechen', variant: 'danger' });
       if (!okLead) return;
       if (!(await loescheGeprueft(supabase.from('b2b_contacts').delete().eq('id', btn.dataset.b2bId), showToast))) return;
       b2bCache = b2bCache.filter(x => x.id !== btn.dataset.b2bId);
@@ -9772,9 +9772,9 @@ function renderB2C() {
   emptyEl.hidden = true;
   tbody.innerHTML = rows.map(r => `
     <tr>
-      <td>${r.title || '—'}</td>
-      <td>${r.email || '—'}</td>
-      <td>${r.phone || '—'}</td>
+      <td>${escapeHtml(r.title) || '—'}</td>
+      <td>${escapeHtml(r.email) || '—'}</td>
+      <td>${escapeHtml(r.phone) || '—'}</td>
       <td><span class="badge ${({ won: 'badge-green', lost: 'badge-red', contacted: 'badge-blue', booked: 'badge-yellow' })[r.status] || 'badge-gray'}">${leadStatusLabel(r.status)}</span></td>
       <td><button class="btn-icon" data-b2c-id="${r.id}" data-action="mail">✉</button></td>
     </tr>`).join('');
@@ -11850,15 +11850,15 @@ async function loadFeedbacks() {
     const date = datumDe(f.created_at);
     return `<div class="feedback-item">
       <div class="feedback-header">
-        <span class="feedback-title">${f.title}</span>
+        <span class="feedback-title">${escapeHtml(f.title)}</span>
         <div class="feedback-badges">
           <span class="badge ${statusColors[st] || 'badge-gray'}">${st}</span>
           <span class="badge ${priorityColors[pr] || 'badge-gray'}">${pr}</span>
         </div>
       </div>
-      <div class="feedback-meta">${f.type} · ${date}</div>
-      <div class="feedback-desc">${f.description || ''}</div>
-      ${f.admin_notes ? `<div class="feedback-admin-note"><strong>Admin:</strong> ${f.admin_notes}</div>` : ''}
+      <div class="feedback-meta">${escapeHtml(f.type)} · ${date}</div>
+      <div class="feedback-desc">${escapeHtml(f.description)}</div>
+      ${f.admin_notes ? `<div class="feedback-admin-note"><strong>Admin:</strong> ${escapeHtml(f.admin_notes)}</div>` : ''}
     </div>`;
   }).join('');
 }

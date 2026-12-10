@@ -425055,8 +425055,8 @@
    "kind": "function",
    "lang": "js",
    "file": "tools/browser-probe/html-escape-probe.mjs",
-   "start": 27,
-   "end": 32,
+   "start": 25,
+   "end": 30,
    "lines": 6,
    "spiegelHinweis": null,
    "tables": [],
@@ -475247,7 +475247,7 @@
   {
    "name": "messe",
    "orte": [
-    "tools/browser-probe/html-escape-probe.mjs:27",
+    "tools/browser-probe/html-escape-probe.mjs:25",
     "tools/browser-probe/kalender-name-390-probe.mjs:12",
     "tools/browser-probe/tz-button-kontrast-probe.mjs:14",
     "tools/browser-probe/widget-probe.mjs:239",
