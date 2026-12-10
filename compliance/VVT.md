@@ -259,6 +259,10 @@ Alle Sub-Prozessoren sind im AVV (DPA.html) aufgeführt; Änderungen werden 30 T
 > freigeschaltet ist (`Permissions-Policy` für `/dashboard.html`/`/attendance.html`,
 > Sicherheitsregister A-19, Kemals Freigabe offen). Technik seit 30.09.2026 bereit
 > (Migration 0047, `api-backend/lib/gps-checkin.js`).
+>
+> **Stand 10.12.2026: gegenstandslos.** Der GPS-Check-in wurde am 20.11.2026 abgelöst (`55fccc22`).
+> Der Server setzt `check_in_valid` seitdem immer `null`, die App fragt keinen Standort mehr ab.
+> `gps-checkin.js` und `module/praxis-standort.js` wurden am 10.12.2026 gelöscht.
 
 „Anwesenheitserfassung: Standortabgleich zum Zeitpunkt des Check-ins; gespeichert wird
 ausschließlich das Ergebnis (innerhalb/außerhalb 150 m), keine Koordinaten. Funktion

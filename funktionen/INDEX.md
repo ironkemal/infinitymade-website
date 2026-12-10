@@ -3,7 +3,7 @@
 > Üretim: 2026-12-10 · `node tools/funktionskarte.mjs`
 > **Elle düzenleme.** Script üretir; fonksiyon eklendiğinde "harita güncelle" ile tazelenir.
 
-**7210 fonksiyon** (7079 JS · 104 bash · 27 ps1) · 890 dosya · 43 sidebar modülü
+**7198 fonksiyon** (7067 JS · 104 bash · 27 ps1) · 888 dosya · 43 sidebar modülü
 
 ## Kopya adayları — aynı tabloya yazan, birbirini çağırmayan fonksiyonlar
 
@@ -20,9 +20,6 @@ Bu bir suçlama listesi değil, **inceleme kuyruğu**. Projede bilinçli katmanl
 
 **Yol 3 — `createCockpitPraxenRouter()`** · Ekran: _UI yolu çözülemedi_
 - `createCockpitPraxenRouter()` — [api-backend/routes/cockpit-praxen.js:340](api-backend/routes/cockpit-praxen.js#L340-L606) · 267 satır · profiles:update
-- `mountPraxisStandort()` — [module/praxis-standort.js:99](module/praxis-standort.js#L99-L179) · 81 satır · profiles:update
-- `schalter()` — [module/praxis-standort.js:138](module/praxis-standort.js#L138-L149) · 12 satır · profiles:update
-- `setzen()` — [module/praxis-standort.js:151](module/praxis-standort.js#L151-L175) · 25 satır · profiles:update
 
 **Yol 4 — `createCockpitSalesRouter()`** · Ekran: _UI yolu çözülemedi_
 - `createCockpitSalesRouter()` — [api-backend/routes/cockpit-sales.js:355](api-backend/routes/cockpit-sales.js#L355-L1211) · 857 satır · profiles:upsert, profiles:update
@@ -235,7 +232,7 @@ Bu bir suçlama listesi değil, **inceleme kuyruğu**. Projede bilinçli katmanl
 **Yol 11 — `betragNullsetzen()`** · Ekran: ortak yardımcı — 38 modülden çağrılıyor
 - `betragNullsetzen()` — [module/zuzahlung-befreiung.js:432](module/zuzahlung-befreiung.js#L432-L443) · 12 satır · prescriptions:update
 
-### `businesses` — 8 bağımsız yazma yolu
+### `businesses` — 7 bağımsız yazma yolu
 
 **Yol 1 — `kontoLoeschenIntern()`** · Ekran: _UI yolu çözülemedi_
 - `kontoLoeschenIntern()` — [api-backend/dsgvo/loeschen.js:114](api-backend/dsgvo/loeschen.js#L114-L842) · 729 satır · businesses:update
@@ -255,11 +252,7 @@ Bu bir suçlama listesi değil, **inceleme kuyruğu**. Projede bilinçli katmanl
 **Yol 6 — `deleteBusiness()`** · Ekran: _UI yolu çözülemedi_
 - `deleteBusiness()` — [dashboard.js:13210](dashboard.js#L13210-L13226) · 17 satır · businesses:delete
 
-**Yol 7 — `mountPraxisStandort()`** · Ekran: _UI yolu çözülemedi_
-- `mountPraxisStandort()` — [module/praxis-standort.js:99](module/praxis-standort.js#L99-L179) · 81 satır · businesses:update
-- `setzen()` — [module/praxis-standort.js:151](module/praxis-standort.js#L151-L175) · 25 satır · businesses:update
-
-**Yol 8 — `bindBusiness()`** · Ekran: _UI yolu çözülemedi_
+**Yol 7 — `bindBusiness()`** · Ekran: _UI yolu çözülemedi_
 - `bindBusiness()` — [onboarding.js:406](onboarding.js#L406-L468) · 63 satır · businesses:update, businesses:insert
 
 ### `document_vorlagen` — 7 bağımsız yazma yolu
@@ -606,16 +599,16 @@ fonksiyon id'yi tutuyor ve gövdesinde bir yerde HTML basıyor. İnceleme kuyru�
 
 ## En çok yazılan tablolar
 
-- `profiles` — 38 ayrı fonksiyon yazıyor
+- `profiles` — 35 ayrı fonksiyon yazıyor
 - `bookings` — 21 ayrı fonksiyon yazıyor
 - `prescriptions` — 15 ayrı fonksiyon yazıyor
 - `leads` — 13 ayrı fonksiyon yazıyor
 - `ops_customers` — 12 ayrı fonksiyon yazıyor
 - `prescription_sessions` — 10 ayrı fonksiyon yazıyor
-- `businesses` — 9 ayrı fonksiyon yazıyor
 - `document_vorlagen` — 9 ayrı fonksiyon yazıyor
 - `ops_todos` — 9 ayrı fonksiyon yazıyor
 - `services` — 8 ayrı fonksiyon yazıyor
+- `businesses` — 7 ayrı fonksiyon yazıyor
 - `praxis_aufgaben` — 6 ayrı fonksiyon yazıyor
 - `data_access_log` — 5 ayrı fonksiyon yazıyor
 - `employee_services` — 5 ayrı fonksiyon yazıyor
@@ -675,12 +668,12 @@ Bu bir kopya listesi değil, bir isim çakışması listesi — aynı isim farkl
 - `handler` — api/admin/data.js:37 · api/admin/feedbacks.js:8 · api/config.js:6 · api/contact.js:33 · api/demo-booking.js:430 · api/onboarding/check-email.js:13 · api/onboarding/pending.js:13 · api/stripe/create-checkout-session.js:18 · api/stripe/portal-session.js:15 · api/stripe/webhook.js:98 · module/arztangaben-banner.js:104
 - `norm` — katalog-suche.js:419 · module/anamnese-beschwerden.js:150 · module/anfrage-bearbeiten.js:212 · module/einstellungen-nav.js:170 · module/patienten-import.js:118 · module/termin-aktionen.js:609 · ops/cmdk.js:60 · ops/tools/regroup.mjs:77 · tools/daten-seiten/pruefen.mjs:41 · tools/pruefstand-zitate.mjs:26 · tools/redesign-smoke.mjs:51
 - `r2` — api-backend/billing/api/abrechnung.routes.js:2821 · api-backend/billing/api/statistik.routes.js:274 · api-backend/billing/api/zuzahlung.routes.js:49 · api-backend/billing/dta/builder.js:138 · api-backend/billing/dta/preflight.js:1113 · api-backend/billing/preise/resolver.js:44 · api-backend/billing/utils/abrechnung-zeilen.js:39 · api-backend/billing/zuzahlung/calculator.js:143 · api-backend/billing/zuzahlung/korrektur.js:17 · module/abrechnung-verlauf.js:128 · module/zuzahlung-rechnen.js:42
-- `zeichne` — module/abrechnung-auswahl.js:769 · module/abrechnungsstatus.js:616 · module/anamnese.js:906 · module/einrichtung-ring.js:44 · module/paket-abo.js:157 · module/patienten-einwilligung.js:556 · module/patienten-import.js:394 · module/praxis-standort.js:122 · module/raum-auswahl.js:181 · module/rezeptinfo-geld.js:459 · module/textbausteine.js:191
 - `leer` — api-backend/billing/dta/auftragsdatei.js:67 · api-backend/lib/terminerinnerung-job.js:27 · module/anamnese-beschwerden.js:46 · module/fahrtenbuch-regeln.js:315 · module/fussbefund-archiv.js:200 · module/mitarbeiter-tagesplan.js:17 · module/sitzungsplan.js:114 · module/startseite-handlungsbedarf-karte.js:9 · module/verordnung-pruefung.js:102 · sosyal/yayinci/yayinci.mjs:60
 - `lesen` — cookie-consent.js:101 · module/einstellungen-nav.js:26 · module/mail-signatur-editor.js:24 · module/raum-tagesansicht.js:138 · module/rezept-barcode-scan.js:129 · module/startseite-handlungsbedarf-karte.js:40 · module/startseite-handlungsbedarf-laden.js:123 · tools/box-abnahme-mail/smtp-sink.mjs:26 · tools/browser-probe/p02-rechte.mjs:6 · tools/browser-probe/v303-emoji.mjs:14
 - `onEsc` — dashboard.js:5757 · module/abwesenheit-termine.js:404 · module/ausfall-melden.js:264 · module/rechnung-leistung-picker.js:48 · module/tagesplan-druck.js:311 · module/verordnung-einheiten.js:304 · module/verordnung-einheiten.js:402 · module/verordnung-einheiten.js:596 · module/zuzahlung-befreiung.js:264 · module/zuzahlung-korrektur.js:214
 - `sichtbar` — module/einstellungen-nav.js:24 · module/kopf-profil.js:34 · module/planung-bruecke.js:222 · tools/browser-probe/abwesenheit-rechte-probe.mjs:112 · tools/browser-probe/anamnese-ablauf-probe.mjs:162 · tools/browser-probe/einstellungen-nav-probe.mjs:10 · tools/browser-probe/v703-abschluss.mjs:42 · tools/browser-probe/v805-fingerziele.mjs:43 · tools/browser-probe/widget-probe.mjs:50 · tools/redesign-geometrie.mjs:35
 - `speichern` — api-backend/booking/anfrage-commit.js:32 · cookie-consent.js:120 · module/arzt-register.js:295 · module/fax-einstellungen.js:112 · module/fussbefund.js:804 · module/mailversand.js:340 · module/physio-befund.js:920 · module/praxis-rechtslinks-einstellungen.js:102 · module/standort-plan.js:606 · module/verordnung-detail.js:962
+- `zeichne` — module/abrechnung-auswahl.js:769 · module/abrechnungsstatus.js:616 · module/anamnese.js:906 · module/einrichtung-ring.js:44 · module/paket-abo.js:157 · module/patienten-einwilligung.js:556 · module/patienten-import.js:394 · module/raum-auswahl.js:181 · module/rezeptinfo-geld.js:459 · module/textbausteine.js:191
 - `zeige` — module/anamnese.js:799 · module/anfragen-auto-annahme.js:41 · module/app-installieren.js:65 · module/icd-dg-verdrahtung.js:177 · module/kopf-menue.js:51 · module/mail-entwurf.js:71 · module/plan-anfrage.js:162 · module/termin-konflikte.js:47 · tools/browser-probe/abwesenheit-rechte-probe.mjs:79 · tools/kostentraeger-check.mjs:157
 - `cleanup` — dashboard.js:5662 · dashboard.js:5750 · dashboard.js:16321 · merkez/test/dev-server.js:84 · module/absagegrund-modal.js:87 · module/bestaetigungs-dialog.js:49 · module/formular-editor.js:564 · module/formular-unterschreiben.js:206 · module/formular-unterschreiben.js:384
 - `el` — module/arzt-register.js:253 · module/fussbefund.js:237 · module/mailversand.js:59 · module/mein-profil.js:36 · module/patient-notizen.js:16 · module/rechnung-editor-betraege.js:68 · module/termin-aktionsleiste.js:49 · module/termin-panel.js:39 · module/verordnung-maske.js:767

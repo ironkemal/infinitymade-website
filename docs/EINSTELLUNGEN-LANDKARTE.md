@@ -90,7 +90,7 @@ Fachbereich-Spalte: „alle" = alle vier (Physio/Ergo/Logo/Podologie), „Praxis
 | Datenauskunft (Export), Konto löschen | Datenschutz (`:3205`) | Backend `GET /dsgvo/export`, `POST /dsgvo/loeschen` (`api-backend/routes/dsgvo.js:53,98`) | alle | Löschung **Server: nur Inhaber** (`:108`) | Auth-Nutzer werden nicht gelöscht, sondern gesperrt (Projektregel) |
 | Konto/Plan, Paket | Paket & Abo (`:3254,3275`) | `profiles.plan`, `plan_status`, Stripe-Spalten: nur serverseitig änderbar (Trigger `profiles_privilegierte_spalten_schuetzen`, `RLS:6847-6900`) | alle | Abschnitt für Mitarbeiter ausgeblendet (`dashboard.js:10181`) | Änderung nur über Stripe-Portal/Backend |
 | Systemstatus | System (`:3289`) | keine (Anzeige, `module/systemstatus.js`) | nur Box + Inhaber (Kommentar `:3286`) | — | — |
-| Praxisstandort (GPS-Check-in) | Anwesenheit im Team-Panel (`module/praxis-standort.js:99-110`), nicht in Einstellungen | `profiles.clinic_lat`, `clinic_lng`, `gps_checkin_pruefen` (`:143,159`); zusätzlich `businesses.clinic_lat/lng` (`:163`); Geocoding schreibt `profiles.clinic_geocoded_at` (`dashboard.js:4480`) | alle | UI: Inhaberansicht (`#anwOwnerView`) | **Doppelt:** Koordinaten in beiden Tabellen |
+| Praxisstandort (GPS-Check-in) | **Entfernt:** GPS-Check-in am 20.11.2026 abgelöst (`55fccc22`), Modul `module/praxis-standort.js` am 10.12.2026 gelöscht. Keine Oberfläche mehr; der Server setzt `check_in_valid` immer `null`. Bisher: | `profiles.clinic_lat`, `clinic_lng`, `gps_checkin_pruefen` (`:143,159`); zusätzlich `businesses.clinic_lat/lng` (`:163`); Geocoding schreibt `profiles.clinic_geocoded_at` (`dashboard.js:4480`) | alle | UI: Inhaberansicht (`#anwOwnerView`) | **Doppelt:** Koordinaten in beiden Tabellen |
 
 ### Doppelte Spalten (profiles vs. businesses)
 
@@ -100,7 +100,7 @@ Fachbereich-Spalte: „alle" = alle vier (Physio/Ergo/Logo/Podologie), „Praxis
 | `ik_number` | `:3669` | `:1335` | `profiles` via `ikSaveBtn`; `businesses` nur Einrichtung (`server.js:3341`); dazu `terapeut_zertifikat.ik_nummer` | Drei Quellen; Abgleich nur beim Speichern über `ikSaveBtn` |
 | `sector` | `:3634` | `:1325` | `businesses` kopiert `profiles` beim Anlegen (`dashboard.js:13456`) | Kein Pfad gefunden, der beide nachzieht (VERMUTET) |
 | `ausfall_*` (6 Spalten) | `:3697-3702` | `:1342-1347` | nur `profiles` (`ausfall-einstellungen.js:102`) | `businesses`-Satz ungenutzt (Grep ohne Schreibstelle) |
-| `clinic_lat/lng/geocoded_at` | `:3680-3683` | `:1336-1338` | beide (`praxis-standort.js:159,163`) | Lesequelle unterschiedlich |
+| `clinic_lat/lng/geocoded_at` | `:3680-3683` | `:1336-1338` | keiner mehr (Schreiber `praxis-standort.js` am 10.12.2026 entfernt) | Lesequelle unterschiedlich |
 | `plz` / `zip` | `:3670` / `:3662` | nur `zip` | beide gleich (`dashboard.js:11174`) | `plz` ist Altlast (Kommentar `dashboard.js:11174`) |
 | `city`, `phone`, `street`, `house_number` | ja | ja | beide, getrennte Formulare | Inhalt kann auseinanderlaufen (VERMUTET) |
 
