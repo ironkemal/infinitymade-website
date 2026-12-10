@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { anzeigeName, pruefeArbeitszeiten } from './team-ansicht.js';
-import { tagesStatus, zeileHtml, verlaufHtml, heuteBerlin, minutenZwischen, nettoMinuten, summenJePerson, berichtCsv } from './team-anwesenheit.js';
+import { tagesStatus, zeileHtml, verlaufHtml, heuteBerlin, minutenZwischen, nettoMinuten, summenJePerson, berichtCsv, vorhandenHinweis } from './team-anwesenheit.js';
 import { felderNachWechsel, teilzeitAnspruch } from './anstellung.js';
 
 test('anzeigeName: Inhaber:in zeigt die Person, nicht den Praxisnamen', () => {
@@ -90,4 +90,17 @@ test('Teambericht: Summe je Person und CSV mit Pause und Formelschutz', () => {
   assert.equal(csv[0], '"Person";"Datum";"Beginn";"Ende";"Pause (Min.)";"Arbeitszeit (Min.)";"Status"');
   assert.equal(csv[1], '"Anna";"2026-12-09";"08:00";"16:00";"60";"420";"Anwesend"');
   assert.equal(csv[3].split(';')[0], `"'=Bert"`);
+});
+
+test('Tag nachtragen: vorhandener Eintrag wird mit Zeiten und Pause angezeigt statt blind überschrieben', () => {
+  assert.equal(vorhandenHinweis(null), '');
+  assert.equal(vorhandenHinweis({ check_in_at: null }), '');
+  assert.equal(vorhandenHinweis({ check_in_at: '2026-12-07T07:10:00Z', check_out_at: '2026-12-07T14:40:00Z', pause_minuten: 30 }),
+    'Für diesen Tag gibt es schon einen Eintrag (08:10–15:40 · Pause 30 Min.). Speichern korrigiert ihn, der bisherige Stand wird vermerkt.');
+  assert.match(vorhandenHinweis({ check_in_at: '2026-12-10T07:00:00Z', check_out_at: null }), /\(08:00–offen\)/);
+});
+
+test('attendance.html: nach „Weiterarbeiten“ keine Meldung „Erfolgreich eingecheckt“', () => {
+  const js = readFileSync(new URL('../attendance.js', import.meta.url), 'utf8');
+  assert.match(js, /data\.fortgesetzt \? '✓ Weiterarbeiten gespeichert\./);
 });

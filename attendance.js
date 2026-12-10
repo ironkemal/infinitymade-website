@@ -238,7 +238,7 @@ btnCheckIn.addEventListener('click', async () => {
     } else if (!res.ok) {
       throw new Error(data.error || 'Check-in fehlgeschlagen');
     } else {
-      showMsg('✓ Erfolgreich eingecheckt!', 'success');
+      showMsg(data.fortgesetzt ? '✓ Weiterarbeiten gespeichert. Die Zeit seit dem Auschecken zählt als Pause.' : '✓ Erfolgreich eingecheckt!', 'success');
     }
 
     // Durumu yenile

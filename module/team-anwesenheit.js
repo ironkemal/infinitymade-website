@@ -92,6 +92,8 @@ async function api(pfad, init = {}) {
 }
 
 let stand = 0;
+/** Lädt den Teambericht neu, falls er schon geladen war (nach Stempeln/Korrektur). @type {null | (() => void)} */
+let berichtNeu = null;
 
 /** Füllt die Leiste oben und die Statusfelder der Teamkarten. */
 export async function zeigeAnwesenheit() {
@@ -165,6 +167,7 @@ function verdrahte(wurzel) {
           body: JSON.stringify({ ...(beginn ? { business_id: deps.getBusinessId() } : {}), ...(fremd ? { employee_id: empId } : {}) }),
         });
         deps.showToast(`${was} gespeichert ✓`);
+        berichtNeu?.();
       } catch (e) {
         deps.showToast(e instanceof Error ? e.message : String(e), 'error');
       }
@@ -211,13 +214,21 @@ export function zeigeAnwesenheitsVerlauf(empId, host) {
     ziel.innerHTML = verlaufHtml(zeilen, { korrigierbar });
   };
   const name = () => document.getElementById('empDetailName')?.textContent?.trim() || 'diese Person';
+  // „Tag nachtragen“ auf einen Tag, den es schon gibt: vorhandenen Stand zeigen statt blind überschreiben.
+  const finde = async (/** @type {string} */ datum) => {
+    const geladen = zeilen.find((z) => z.date === datum);
+    if (geladen) return geladen;
+    const { data } = await deps.supabase.from('attendance').select('date, check_in_at, check_out_at, status, pause_minuten, note')
+      .eq('employee_id', empId).eq('date', datum).maybeSingle();
+    return data || null;
+  };
   ziel.addEventListener('click', (e) => {
     const knopf = /** @type {HTMLElement | null} */ (/** @type {HTMLElement} */ (e.target).closest('.anw-korrigieren'));
     if (!knopf) return;
     const eintrag = zeilen.find((z) => z.date === knopf.dataset.datum);
     korrekturDialog({ empId, name: name(), datum: knopf.dataset.datum || heute, eintrag, danach: laden });
   });
-  host.querySelector('.anw-nachtragen')?.addEventListener('click', () => korrekturDialog({ empId, name: name(), datum: heute, eintrag: null, danach: laden }));
+  host.querySelector('.anw-nachtragen')?.addEventListener('click', () => korrekturDialog({ empId, name: name(), datum: heute, eintrag: null, danach: laden, finde }));
   von.addEventListener('change', laden);
   bis.addEventListener('change', laden);
   void laden();
@@ -227,16 +238,49 @@ export function zeigeAnwesenheitsVerlauf(empId, host) {
 const feldZeit = (iso) => (iso ? uhrzeit(iso) : '');
 
 /**
- * Dialog „Anwesenheit korrigieren“ (nur Inhaber:in). Der Server prüft Rolle, Mandant und Zeiten.
- * @param {{ empId: string, name: string, datum: string, eintrag: any, danach: () => any }} p
+ * Rein. Hinweis, wenn „Tag nachtragen“ auf einen Tag zeigt, der schon einen Eintrag hat.
+ * @param {{ check_in_at?: string|null, check_out_at?: string|null, pause_minuten?: number|null } | null | undefined} e
  */
-function korrekturDialog({ empId, name, datum, eintrag, danach }) {
+export function vorhandenHinweis(e) {
+  if (!e?.check_in_at) return '';
+  return `Für diesen Tag gibt es schon einen Eintrag (${uhrzeit(e.check_in_at)}–${e.check_out_at ? uhrzeit(e.check_out_at) : 'offen'}${pauseText(e.pause_minuten)}). Speichern korrigiert ihn, der bisherige Stand wird vermerkt.`;
+}
+
+/**
+ * Dialog „Anwesenheit korrigieren“ (nur Inhaber:in). Der Server prüft Rolle, Mandant und Zeiten.
+ * Beim Nachtragen (`finde` gesetzt) wird ein schon vorhandener Tag erkannt und mit seinem Stand vorbelegt.
+ * @param {{ empId: string, name: string, datum: string, eintrag: any, danach: () => any, finde?: (datum: string) => Promise<any> }} p
+ */
+function korrekturDialog({ empId, name, datum, eintrag, danach, finde }) {
   const heute = heuteBerlin();
+  /** @param {string} id */
+  const feld = (id) => /** @type {HTMLInputElement | null} */ (document.getElementById(id));
   deps.dialog({
     title: eintrag ? 'Anwesenheit korrigieren' : 'Tag nachtragen',
     confirmText: 'Speichern',
+    afterRender: finde ? () => {
+      const datumFeld = feld('anwKorDatum');
+      const hinweis = /** @type {HTMLElement | null} */ (document.querySelector('.anw-korrektur-vorhanden'));
+      let vorbelegt = false;
+      const pruefe = async () => {
+        const d = datumFeld?.value || '';
+        const e = d ? await finde(d).catch(() => null) : null;
+        if (!datumFeld || datumFeld.value !== d || !hinweis) return; // inzwischen anderes Datum gewählt
+        const text = vorhandenHinweis(e);
+        if (text || vorbelegt) {
+          /** @type {Array<[string, string]>} */ ([['anwKorBeginn', feldZeit(e?.check_in_at)], ['anwKorEnde', feldZeit(e?.check_out_at)], ['anwKorPause', String(Number(e?.pause_minuten) || 0)]])
+            .forEach(([id, wert]) => { const f = feld(id); if (f) f.value = wert; });
+        }
+        vorbelegt = !!text;
+        hinweis.textContent = text;
+        hinweis.hidden = !text;
+      };
+      datumFeld?.addEventListener('change', () => { void pruefe(); });
+      void pruefe();
+    } : null,
     html: `<div class="anw-korrektur">
-      <p class="form-hint">${esc(name)}. Der bisherige Stand und der Grund werden im Eintrag vermerkt.</p>
+      <p class="form-hint">${esc(name)}. ${eintrag ? 'Der bisherige Stand und der Grund werden im Eintrag vermerkt.' : 'Der Grund wird im Eintrag vermerkt.'}</p>
+      <p class="form-hint anw-korrektur-vorhanden" role="status" hidden></p>
       <label class="form-label">Datum <input type="date" class="form-input" id="anwKorDatum" value="${esc(datum)}" max="${heute}" ${eintrag ? 'disabled' : ''}></label>
       <div class="anw-korrektur-zeiten">
         <label class="form-label">Beginn <input type="time" class="form-input" id="anwKorBeginn" value="${esc(feldZeit(eintrag?.check_in_at))}" required></label>
@@ -249,8 +293,10 @@ function korrekturDialog({ empId, name, datum, eintrag, danach }) {
     onConfirm: async () => {
       const wert = (/** @type {string} */ id) => /** @type {HTMLInputElement} */ (document.getElementById(id))?.value ?? '';
       const fehler = /** @type {HTMLElement} */ (document.querySelector('.anw-korrektur-fehler'));
+      /** @type {any} */
+      let antwort;
       try {
-        await api('/attendance/korrektur', {
+        antwort = await api('/attendance/korrektur', {
           method: 'POST',
           body: JSON.stringify({
             ...(empId !== deps.getUserId() ? { employee_id: empId } : {}),
@@ -263,9 +309,10 @@ function korrekturDialog({ empId, name, datum, eintrag, danach }) {
         if (fehler) { fehler.textContent = e instanceof Error ? e.message : String(e); fehler.hidden = false; }
         return false;
       }
-      deps.showToast(eintrag ? 'Anwesenheit korrigiert ✓' : 'Tag nachgetragen ✓');
+      deps.showToast(antwort?.nachgetragen ? 'Tag nachgetragen ✓' : 'Anwesenheit korrigiert ✓');
       await danach();
       void zeigeAnwesenheit();
+      berichtNeu?.();
       return true;
     },
   });
@@ -359,6 +406,7 @@ function berichtEinrichten() {
       ziel.textContent = e instanceof Error ? e.message : String(e);
     }
   };
+  berichtNeu = () => { if (lauf) void laden(); };
   csv.addEventListener('click', () => csvHerunterladen(berichtCsv(zeilen), `anwesenheit_${von.value}_bis_${bis.value}.csv`));
   von.addEventListener('change', laden);
   bis.addEventListener('change', laden);

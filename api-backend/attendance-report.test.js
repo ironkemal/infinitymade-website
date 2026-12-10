@@ -163,3 +163,12 @@ test('Anwesenheit: Fehlermeldungen an die App sind deutsch (attendance.js zeigt 
   const fremd = [...block.matchAll(/error: '([^']*)'/g)].map(m => m[1]).filter(t => /[ıİğĞşŞ]|bulunamad|zorunlu|yapıldı|kaydedilemedi|sorgulanamad|hatası|Güncellenecek/.test(t));
   assert.deepEqual(fremd, []);
 });
+
+test('Anwesenheit 23:55-Abschluss: schließt offene Tage mit Status present und late (10.12.2026)', () => {
+  const start = source.indexOf('// ---- Gece 23:55 auto-close');
+  const block = source.slice(start, source.indexOf('setInterval(tick', start));
+  assert.ok(start > 0 && block.length > 200);
+  assert.ok(block.includes(".update({ status: 'incomplete' })"));
+  assert.match(block, /\.is\('check_out_at', null\)\s*\.in\('status', \['present', 'late'\]\)\)/);
+  assert.doesNotMatch(block, /\.eq\('status', 'present'\)/);
+});

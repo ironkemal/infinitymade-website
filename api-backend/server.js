@@ -4032,7 +4032,9 @@ app.patch('/api/attendance/:id/note', requireAuthAI, async (req, res) => {
 // 05.10.2026 (Kutu, KUTU_DEVIR D3-5): (a) PM2 `-i 2` iki kopya çalıştırıyordu → yalnız
 // NODE_APP_INSTANCE 0 (PM2 yoksa değişken yok → tek süreç, çalışır). (b) Kutu PC'si 23:55'te
 // kapalı/uykudaysa iş hiç koşmuyordu → gün değişince (açılışta dahil) önceki günlerin
-// açık kayıtları da kapatılır. Güncelleme idempotent (yalnız status='present').
+// açık kayıtları da kapatılır. Güncelleme idempotent (yalnız status 'present'/'late').
+// 10.12.2026: Auch verspätet begonnene offene Tage ('late') werden geschlossen; vorher blieben sie
+// ewig offen. 'late' geht dabei verloren, wird aber bei einer Korrektur aus dem Arbeitsfenster neu berechnet.
 (function scheduleAttendanceAutoClose() {
   if (process.env.NODE_APP_INSTANCE && process.env.NODE_APP_INSTANCE !== '0') return;
   let nachgeholtFuer = null; // Berlin-Tag, für den vergangene Tage zuletzt geschlossen wurden
@@ -4043,7 +4045,7 @@ app.patch('/api/attendance/:id/note', requireAuthAI, async (req, res) => {
       .update({ status: 'incomplete' })
       .not('check_in_at', 'is', null)
       .is('check_out_at', null)
-      .eq('status', 'present'));
+      .in('status', ['present', 'late']));
     if (error) { console.error('[attendance auto-close]', label, error); return false; }
     console.log(`[attendance auto-close] ${label} incomplete records closed`);
     return true;
