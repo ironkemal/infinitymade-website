@@ -72123,8 +72123,8 @@
    "kind": "function",
    "lang": "js",
    "file": "api-backend/server.js",
-   "start": 4034,
-   "end": 4044,
+   "start": 4040,
+   "end": 4050,
    "lines": 11,
    "spiegelHinweis": null,
    "tables": [
@@ -72206,8 +72206,8 @@
    "kind": "function",
    "lang": "js",
    "file": "api-backend/server.js",
-   "start": 4046,
-   "end": 4060,
+   "start": 4052,
+   "end": 4066,
    "lines": 15,
    "spiegelHinweis": null,
    "tables": [],
@@ -72236,8 +72236,8 @@
    "kind": "function",
    "lang": "js",
    "file": "api-backend/server.js",
-   "start": 4084,
-   "end": 4116,
+   "start": 4090,
+   "end": 4122,
    "lines": 33,
    "spiegelHinweis": null,
    "tables": [
@@ -72266,8 +72266,8 @@
    "kind": "arrow",
    "lang": "js",
    "file": "api-backend/server.js",
-   "start": 4132,
-   "end": 4146,
+   "start": 4138,
+   "end": 4152,
    "lines": 15,
    "spiegelHinweis": null,
    "tables": [
@@ -72291,8 +72291,8 @@
    "kind": "function",
    "lang": "js",
    "file": "api-backend/server.js",
-   "start": 4210,
-   "end": 4216,
+   "start": 4216,
+   "end": 4222,
    "lines": 7,
    "spiegelHinweis": null,
    "tables": [
@@ -72318,8 +72318,8 @@
    "kind": "arrow",
    "lang": "js",
    "file": "api-backend/server.js",
-   "start": 4244,
-   "end": 4262,
+   "start": 4250,
+   "end": 4268,
    "lines": 19,
    "spiegelHinweis": null,
    "tables": [
@@ -72400,8 +72400,8 @@
    "kind": "arrow",
    "lang": "js",
    "file": "api-backend/server.js",
-   "start": 4281,
-   "end": 4295,
+   "start": 4287,
+   "end": 4301,
    "lines": 15,
    "spiegelHinweis": null,
    "tables": [],
@@ -72673,8 +72673,8 @@
    "kind": "arrow",
    "lang": "js",
    "file": "api-backend/server.js",
-   "start": 4282,
-   "end": 4295,
+   "start": 4288,
+   "end": 4301,
    "lines": 14,
    "spiegelHinweis": null,
    "tables": [],
@@ -72745,8 +72745,8 @@
    "kind": "function",
    "lang": "js",
    "file": "api-backend/server.js",
-   "start": 4673,
-   "end": 4727,
+   "start": 4679,
+   "end": 4733,
    "lines": 55,
    "spiegelHinweis": null,
    "tables": [
@@ -72775,8 +72775,8 @@
    "kind": "arrow",
    "lang": "js",
    "file": "api-backend/server.js",
-   "start": 4675,
-   "end": 4675,
+   "start": 4681,
+   "end": 4681,
    "lines": 1,
    "spiegelHinweis": null,
    "tables": [],
@@ -472363,7 +472363,7 @@
     "api-backend/lib/rechnung-pdf.js:122",
     "api-backend/lib/rechnung-snapshot.js:15",
     "api-backend/lib/therapiebericht.js:123",
-    "api-backend/server.js:4281",
+    "api-backend/server.js:4287",
     "dashboard.js:533",
     "module/anamnese.js:1206",
     "module/bg-angaben.js:36",
@@ -472869,7 +472869,7 @@
     "api-backend/lib/terminerinnerung-job.js:220",
     "api-backend/merkez-istemci/ip-abgleich.js:290",
     "api-backend/merkez-istemci/lizenz.js:476",
-    "api-backend/server.js:4046",
+    "api-backend/server.js:4052",
     "dashboard.js:11889",
     "sosyal/yayinci/yayinci.mjs:223"
    ],
@@ -473523,7 +473523,7 @@
   {
    "name": "schliesse",
    "orte": [
-    "api-backend/server.js:4034",
+    "api-backend/server.js:4040",
     "module/kalender-kontextmenue.js:94",
     "module/kopf-menue.js:53",
     "module/textbausteine.js:157"
@@ -473826,7 +473826,7 @@
    "name": "https",
    "orte": [
     "api-backend/lib/mail-signatur.js:23",
-    "api-backend/server.js:4282",
+    "api-backend/server.js:4288",
     "module/mail-signatur.js:23"
    ],
    "aynalar": []
@@ -474077,7 +474077,7 @@
   {
    "name": "setzen",
    "orte": [
-    "api-backend/server.js:4675",
+    "api-backend/server.js:4681",
     "module/praxis-standort.js:151",
     "module/rechnung-druck.js:116"
    ],
@@ -476430,7 +476430,7 @@
   {
    "name": "unbekannt",
    "orte": [
-    "api-backend/server.js:4244",
+    "api-backend/server.js:4250",
     "module/startseite-handlungsbedarf.js:74"
    ],
    "aynalar": []

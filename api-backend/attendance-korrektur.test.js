@@ -19,8 +19,8 @@ const profile = [
   { id: FREMD, role: 'employee', owner_id: 'anderer-inhaber', is_active: true, plan_status: 'active' },
 ];
 
-function datenbank(attendance) {
-  const daten = { profiles: profile, attendance, working_hours: [] };
+function datenbank(attendance, zeiten = []) {
+  const daten = { profiles: profile, attendance, working_hours: zeiten };
   const schreib = [];
   return {
     schreib,
@@ -51,9 +51,9 @@ function datenbank(attendance) {
   };
 }
 
-async function rufe(start, ende, methode, { auth, body, attendance = [] }) {
+async function rufe(start, ende, methode, { auth, body, attendance = [], zeiten = [] }) {
   const block = source.slice(source.indexOf(start), source.indexOf(ende));
-  const db = datenbank(attendance);
+  const db = datenbank(attendance, zeiten);
   const protokoll = [];
   let handler;
   vm.runInNewContext(block, {
@@ -137,4 +137,14 @@ test('Weiterarbeiten: offener Tag bleibt 409', async () => {
   const r = await checkIn({ auth: { userId: MA, tenantId: CHEF, role: 'employee' }, body: {}, attendance: [alt] });
   assert.equal(r.status, 409);
   assert.equal(r.schreib.length, 0);
+});
+
+test('Korrektur: Status kommt aus dem Arbeitsfenster und dem korrigierten Beginn (nicht vom alten Stand)', async () => {
+  const wt = new Date(`${gestern}T12:00:00Z`).getUTCDay();
+  const zeiten = [{ user_id: MA, day_of_week: wt, is_active: true, start_time: '08:00:00', end_time: '16:00:00' }];
+  const alt = { id: 'a1', employee_id: MA, owner_id: CHEF, date: gestern, check_in_at: `${gestern}T09:30:00.000Z`, check_out_at: null, pause_minuten: 0, status: 'late', note: null };
+  const frueh = await korrektur({ auth: chef, body: { ...body, beginn: '07:55' }, attendance: [alt], zeiten });
+  assert.equal(frueh.schreib[0][2].status, 'present');
+  const spaet = await korrektur({ auth: chef, body: { ...body, beginn: '08:30' }, attendance: [{ ...alt, status: 'present' }], zeiten });
+  assert.equal(spaet.schreib[0][2].status, 'late');
 });

@@ -3968,11 +3968,17 @@ app.post('/api/attendance/korrektur', attendanceLimiter, requireAuthAI, async (r
     if (findErr) return res.status(500).json({ error: 'Eintrag konnte nicht gelesen werden' });
     if (vorher && vorher.owner_id !== req.auth.userId) return res.status(404).json({ error: 'Eintrag nicht gefunden' });
 
+    // Status wie beim Einchecken aus dem eigenen Arbeitsfenster, jetzt mit dem korrigierten Beginn
+    // (lib/anwesenheit-status.js). Fehler beim Lesen → 'present', lieber kein falscher Verspätungsvermerk.
+    const { data: zeiten } = await supabase
+      .from('working_hours')
+      .select('user_id, day_of_week, start_time, end_time, is_active')
+      .in('user_id', [...new Set([ziel.userId, req.auth.userId])]);
     const felder = {
       check_in_at: k.check_in_at,
       check_out_at: k.check_out_at,
       pause_minuten: k.pause_minuten,
-      status: vorher?.status === 'late' ? 'late' : 'present',
+      status: anwesenheitStatus({ zeiten: zeiten || [], empId: ziel.userId, ownerId: req.auth.userId, jetzt: new Date(k.check_in_at) }),
       note: korrekturNotiz({ alteNotiz: vorher?.note, vorher, grund: k.grund }),
     };
     const { error: schreibErr } = vorher
