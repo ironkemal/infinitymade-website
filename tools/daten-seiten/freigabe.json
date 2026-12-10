@@ -159,7 +159,27 @@
     "logopaedie/positionsnummer-33124": "2026-12-10",
     "logopaedie/positionsnummer-33220": "2026-12-10",
     "logopaedie/positionsnummer-33222": "2026-12-10",
-    "logopaedie/positionsnummer-33223": "2026-12-10"
+    "logopaedie/positionsnummer-33223": "2026-12-10",
+    "physiotherapie/massnahme-bewegungstherapie": "2026-12-11",
+    "physiotherapie/massnahme-elektrotherapie": "2026-12-11",
+    "physiotherapie/massnahme-inhalationstherapie": "2026-12-11",
+    "physiotherapie/massnahme-kohlensaeurebaeder": "2026-12-11",
+    "physiotherapie/massnahme-massagetherapie": "2026-12-11",
+    "physiotherapie/massnahme-standardisierte-heilmittelkombination": "2026-12-11",
+    "physiotherapie/massnahme-thermotherapie": "2026-12-11",
+    "physiotherapie/massnahme-traktionsbehandlung": "2026-12-11",
+    "ergotherapie/positionsnummer-54123": "2026-12-11",
+    "ergotherapie/positionsnummer-54124": "2026-12-11",
+    "ergotherapie/positionsnummer-54125": "2026-12-11",
+    "ergotherapie/positionsnummer-54127": "2026-12-11",
+    "ergotherapie/positionsnummer-54128": "2026-12-11",
+    "ergotherapie/positionsnummer-54129": "2026-12-11",
+    "ergotherapie/positionsnummer-54132": "2026-12-11",
+    "ergotherapie/positionsnummer-54205": "2026-12-11",
+    "ergotherapie/positionsnummer-54206": "2026-12-11",
+    "ergotherapie/positionsnummer-54207": "2026-12-11",
+    "ergotherapie/positionsnummer-54208": "2026-12-11",
+    "ergotherapie/positionsnummer-54209": "2026-12-11"
   },
   "quellen_hashes": {
     "regelwerk": "116ae3082a3ed83997319acb53774ac96424d7bc4c763500bf512c88fd6e56a4",
@@ -1958,6 +1978,166 @@
         "physiotherapie/diagnosegruppe-zn"
       ]
     },
+    "physiotherapie/massnahme-bewegungstherapie": {
+      "slug": "physiotherapie/massnahme-bewegungstherapie",
+      "url": "/daten/physiotherapie/massnahme-bewegungstherapie.html",
+      "kategorie": "physio",
+      "familie": "massnahme",
+      "datenfamilie": "massnahme",
+      "prioritaet": 999,
+      "titel": "Bewegungstherapie (Krankengymnastik, Manuelle Therapie & Übungsbehandlung) (Physiotherapie, § 19 HeilM-RL)",
+      "h1": "Bewegungstherapie (Krankengymnastik, Manuelle Therapie & Übungsbehandlung) – § 19 HeilM-RL",
+      "abgleich_am": "2026-12-06",
+      "quellen": [
+        {
+          "herausgeber": "Gemeinsamer Bundesausschuss (G-BA)",
+          "titel": "Heilmittel-Richtlinie (HeilM-RL), Erster Teil: Maßnahmen der Heilmitteltherapie",
+          "stand": "2025-05-15",
+          "gueltig_ab": "2025-08-05",
+          "link": "https://www.g-ba.de/richtlinien/12/"
+        }
+      ]
+    },
+    "physiotherapie/massnahme-elektrotherapie": {
+      "slug": "physiotherapie/massnahme-elektrotherapie",
+      "url": "/daten/physiotherapie/massnahme-elektrotherapie.html",
+      "kategorie": "physio",
+      "familie": "massnahme",
+      "datenfamilie": "massnahme",
+      "prioritaet": 999,
+      "titel": "Maßnahmen der Elektrotherapie (Physiotherapie, § 21 HeilM-RL)",
+      "h1": "Maßnahmen der Elektrotherapie – § 21 HeilM-RL",
+      "abgleich_am": "2026-12-06",
+      "quellen": [
+        {
+          "herausgeber": "Gemeinsamer Bundesausschuss (G-BA)",
+          "titel": "Heilmittel-Richtlinie (HeilM-RL), Erster Teil: Maßnahmen der Heilmitteltherapie",
+          "stand": "2025-05-15",
+          "gueltig_ab": "2025-08-05",
+          "link": "https://www.g-ba.de/richtlinien/12/"
+        }
+      ]
+    },
+    "physiotherapie/massnahme-inhalationstherapie": {
+      "slug": "physiotherapie/massnahme-inhalationstherapie",
+      "url": "/daten/physiotherapie/massnahme-inhalationstherapie.html",
+      "kategorie": "physio",
+      "familie": "massnahme",
+      "datenfamilie": "massnahme",
+      "prioritaet": 999,
+      "titel": "Inhalationstherapie (Physiotherapie, § 23 HeilM-RL)",
+      "h1": "Inhalationstherapie – § 23 HeilM-RL",
+      "abgleich_am": "2026-12-06",
+      "quellen": [
+        {
+          "herausgeber": "Gemeinsamer Bundesausschuss (G-BA)",
+          "titel": "Heilmittel-Richtlinie (HeilM-RL), Erster Teil: Maßnahmen der Heilmitteltherapie",
+          "stand": "2025-05-15",
+          "gueltig_ab": "2025-08-05",
+          "link": "https://www.g-ba.de/richtlinien/12/"
+        }
+      ]
+    },
+    "physiotherapie/massnahme-kohlensaeurebaeder": {
+      "slug": "physiotherapie/massnahme-kohlensaeurebaeder",
+      "url": "/daten/physiotherapie/massnahme-kohlensaeurebaeder.html",
+      "kategorie": "physio",
+      "familie": "massnahme",
+      "datenfamilie": "massnahme",
+      "prioritaet": 999,
+      "titel": "Kohlensäurebäder und Kohlensäuregasbäder (Physiotherapie, § 22 HeilM-RL)",
+      "h1": "Kohlensäurebäder und Kohlensäuregasbäder – § 22 HeilM-RL",
+      "abgleich_am": "2026-12-06",
+      "quellen": [
+        {
+          "herausgeber": "Gemeinsamer Bundesausschuss (G-BA)",
+          "titel": "Heilmittel-Richtlinie (HeilM-RL), Erster Teil: Maßnahmen der Heilmitteltherapie",
+          "stand": "2025-05-15",
+          "gueltig_ab": "2025-08-05",
+          "link": "https://www.g-ba.de/richtlinien/12/"
+        }
+      ]
+    },
+    "physiotherapie/massnahme-massagetherapie": {
+      "slug": "physiotherapie/massnahme-massagetherapie",
+      "url": "/daten/physiotherapie/massnahme-massagetherapie.html",
+      "kategorie": "physio",
+      "familie": "massnahme",
+      "datenfamilie": "massnahme",
+      "prioritaet": 999,
+      "titel": "Massagetherapie (inkl. Manuelle Lymphdrainage) (Physiotherapie, § 18 HeilM-RL)",
+      "h1": "Massagetherapie (inkl. Manuelle Lymphdrainage) – § 18 HeilM-RL",
+      "abgleich_am": "2026-12-06",
+      "quellen": [
+        {
+          "herausgeber": "Gemeinsamer Bundesausschuss (G-BA)",
+          "titel": "Heilmittel-Richtlinie (HeilM-RL), Erster Teil: Maßnahmen der Heilmitteltherapie",
+          "stand": "2025-05-15",
+          "gueltig_ab": "2025-08-05",
+          "link": "https://www.g-ba.de/richtlinien/12/"
+        }
+      ]
+    },
+    "physiotherapie/massnahme-standardisierte-heilmittelkombination": {
+      "slug": "physiotherapie/massnahme-standardisierte-heilmittelkombination",
+      "url": "/daten/physiotherapie/massnahme-standardisierte-heilmittelkombination.html",
+      "kategorie": "physio",
+      "familie": "massnahme",
+      "datenfamilie": "massnahme",
+      "prioritaet": 999,
+      "titel": "Standardisierte Heilmittelkombination (Physiotherapie, § 25 (i. V. m. § 12 Abs. 4–6) HeilM-RL)",
+      "h1": "Standardisierte Heilmittelkombination – § 25 (i. V. m. § 12 Abs. 4–6) HeilM-RL",
+      "abgleich_am": "2026-12-06",
+      "quellen": [
+        {
+          "herausgeber": "Gemeinsamer Bundesausschuss (G-BA)",
+          "titel": "Heilmittel-Richtlinie (HeilM-RL), Erster Teil: Maßnahmen der Heilmitteltherapie",
+          "stand": "2025-05-15",
+          "gueltig_ab": "2025-08-05",
+          "link": "https://www.g-ba.de/richtlinien/12/"
+        }
+      ]
+    },
+    "physiotherapie/massnahme-thermotherapie": {
+      "slug": "physiotherapie/massnahme-thermotherapie",
+      "url": "/daten/physiotherapie/massnahme-thermotherapie.html",
+      "kategorie": "physio",
+      "familie": "massnahme",
+      "datenfamilie": "massnahme",
+      "prioritaet": 999,
+      "titel": "Thermotherapie (Wärme- oder Kältetherapie) (Physiotherapie, § 24 HeilM-RL)",
+      "h1": "Thermotherapie (Wärme- oder Kältetherapie) – § 24 HeilM-RL",
+      "abgleich_am": "2026-12-06",
+      "quellen": [
+        {
+          "herausgeber": "Gemeinsamer Bundesausschuss (G-BA)",
+          "titel": "Heilmittel-Richtlinie (HeilM-RL), Erster Teil: Maßnahmen der Heilmitteltherapie",
+          "stand": "2025-05-15",
+          "gueltig_ab": "2025-08-05",
+          "link": "https://www.g-ba.de/richtlinien/12/"
+        }
+      ]
+    },
+    "physiotherapie/massnahme-traktionsbehandlung": {
+      "slug": "physiotherapie/massnahme-traktionsbehandlung",
+      "url": "/daten/physiotherapie/massnahme-traktionsbehandlung.html",
+      "kategorie": "physio",
+      "familie": "massnahme",
+      "datenfamilie": "massnahme",
+      "prioritaet": 999,
+      "titel": "Traktionsbehandlung (Physiotherapie, § 20 HeilM-RL)",
+      "h1": "Traktionsbehandlung – § 20 HeilM-RL",
+      "abgleich_am": "2026-12-06",
+      "quellen": [
+        {
+          "herausgeber": "Gemeinsamer Bundesausschuss (G-BA)",
+          "titel": "Heilmittel-Richtlinie (HeilM-RL), Erster Teil: Maßnahmen der Heilmitteltherapie",
+          "stand": "2025-05-15",
+          "gueltig_ab": "2025-08-05",
+          "link": "https://www.g-ba.de/richtlinien/12/"
+        }
+      ]
+    },
     "ergotherapie/diagnosegruppe-en1": {
       "slug": "ergotherapie/diagnosegruppe-en1",
       "url": "/daten/ergotherapie/diagnosegruppe-en1.html",
@@ -2629,6 +2809,222 @@
       "prioritaet": 999,
       "titel": "Positionsnummer 54122 (Ergotherapie): Motorisch-funktionelle Behandlung: Einzelbehandlung (45 Min, telemedizinisch)",
       "h1": "Positionsnummer 54122 – Motorisch-funktionelle Behandlung: Einzelbehandlung (45 Min, telemedizinisch)",
+      "abgleich_am": null,
+      "quellen": [
+        {
+          "volltext": "Vertrag nach § 125 Abs. 1 SGB V über die Versorgung mit Leistungen der Ergotherapie und deren Vergütung, Anlage 2: Vergütungsvereinbarung, festgesetzt durch die Schiedsstelle (1 HE 12-26), Abschnitt A (Vergütungsliste ab dem 01.07.2026)",
+          "link": null
+        }
+      ],
+      "diagnosegruppen": []
+    },
+    "ergotherapie/positionsnummer-54123": {
+      "slug": "ergotherapie/positionsnummer-54123",
+      "url": "/daten/ergotherapie/positionsnummer-54123.html",
+      "kategorie": "ergo",
+      "familie": "hpnr",
+      "datenfamilie": "hpnr_ergo",
+      "prioritaet": 999,
+      "titel": "Positionsnummer 54123 (Ergotherapie): Sensomotorisch-perzeptive Behandlung: Einzelbehandlung (60 Min, telemedizinisch)",
+      "h1": "Positionsnummer 54123 – Sensomotorisch-perzeptive Behandlung: Einzelbehandlung (60 Min, telemedizinisch)",
+      "abgleich_am": null,
+      "quellen": [
+        {
+          "volltext": "Vertrag nach § 125 Abs. 1 SGB V über die Versorgung mit Leistungen der Ergotherapie und deren Vergütung, Anlage 2: Vergütungsvereinbarung, festgesetzt durch die Schiedsstelle (1 HE 12-26), Abschnitt A (Vergütungsliste ab dem 01.07.2026)",
+          "link": null
+        }
+      ],
+      "diagnosegruppen": []
+    },
+    "ergotherapie/positionsnummer-54124": {
+      "slug": "ergotherapie/positionsnummer-54124",
+      "url": "/daten/ergotherapie/positionsnummer-54124.html",
+      "kategorie": "ergo",
+      "familie": "hpnr",
+      "datenfamilie": "hpnr_ergo",
+      "prioritaet": 999,
+      "titel": "Positionsnummer 54124 (Ergotherapie): Ergoth. Hirnleistungstraining: Einzelbehandlung (45 Min, telemedizinisch)",
+      "h1": "Positionsnummer 54124 – Ergoth. Hirnleistungstraining: Einzelbehandlung (45 Min, telemedizinisch)",
+      "abgleich_am": null,
+      "quellen": [
+        {
+          "volltext": "Vertrag nach § 125 Abs. 1 SGB V über die Versorgung mit Leistungen der Ergotherapie und deren Vergütung, Anlage 2: Vergütungsvereinbarung, festgesetzt durch die Schiedsstelle (1 HE 12-26), Abschnitt A (Vergütungsliste ab dem 01.07.2026)",
+          "link": null
+        }
+      ],
+      "diagnosegruppen": []
+    },
+    "ergotherapie/positionsnummer-54125": {
+      "slug": "ergotherapie/positionsnummer-54125",
+      "url": "/daten/ergotherapie/positionsnummer-54125.html",
+      "kategorie": "ergo",
+      "familie": "hpnr",
+      "datenfamilie": "hpnr_ergo",
+      "prioritaet": 999,
+      "titel": "Positionsnummer 54125 (Ergotherapie): Psychisch-funktionelle Behandlung: Einzelbehandlung (75 Min, telemedizinisch)",
+      "h1": "Positionsnummer 54125 – Psychisch-funktionelle Behandlung: Einzelbehandlung (75 Min, telemedizinisch)",
+      "abgleich_am": null,
+      "quellen": [
+        {
+          "volltext": "Vertrag nach § 125 Abs. 1 SGB V über die Versorgung mit Leistungen der Ergotherapie und deren Vergütung, Anlage 2: Vergütungsvereinbarung, festgesetzt durch die Schiedsstelle (1 HE 12-26), Abschnitt A (Vergütungsliste ab dem 01.07.2026)",
+          "link": null
+        }
+      ],
+      "diagnosegruppen": []
+    },
+    "ergotherapie/positionsnummer-54127": {
+      "slug": "ergotherapie/positionsnummer-54127",
+      "url": "/daten/ergotherapie/positionsnummer-54127.html",
+      "kategorie": "ergo",
+      "familie": "hpnr",
+      "datenfamilie": "hpnr_ergo",
+      "prioritaet": 999,
+      "titel": "Positionsnummer 54127 (Ergotherapie): Motorisch-funktionelle Behandlung: Einzelbehandlung Integration (120 Min, telemedizinisch)",
+      "h1": "Positionsnummer 54127 – Motorisch-funktionelle Behandlung: Einzelbehandlung Integration (120 Min, telemedizinisch)",
+      "abgleich_am": null,
+      "quellen": [
+        {
+          "volltext": "Vertrag nach § 125 Abs. 1 SGB V über die Versorgung mit Leistungen der Ergotherapie und deren Vergütung, Anlage 2: Vergütungsvereinbarung, festgesetzt durch die Schiedsstelle (1 HE 12-26), Abschnitt A (Vergütungsliste ab dem 01.07.2026)",
+          "link": null
+        }
+      ],
+      "diagnosegruppen": []
+    },
+    "ergotherapie/positionsnummer-54128": {
+      "slug": "ergotherapie/positionsnummer-54128",
+      "url": "/daten/ergotherapie/positionsnummer-54128.html",
+      "kategorie": "ergo",
+      "familie": "hpnr",
+      "datenfamilie": "hpnr_ergo",
+      "prioritaet": 999,
+      "titel": "Positionsnummer 54128 (Ergotherapie): Sensomotorisch-perzeptive Behandlung: Einzelbehandlung Integration (120 Min, telemedizinisch)",
+      "h1": "Positionsnummer 54128 – Sensomotorisch-perzeptive Behandlung: Einzelbehandlung Integration (120 Min, telemedizinisch)",
+      "abgleich_am": null,
+      "quellen": [
+        {
+          "volltext": "Vertrag nach § 125 Abs. 1 SGB V über die Versorgung mit Leistungen der Ergotherapie und deren Vergütung, Anlage 2: Vergütungsvereinbarung, festgesetzt durch die Schiedsstelle (1 HE 12-26), Abschnitt A (Vergütungsliste ab dem 01.07.2026)",
+          "link": null
+        }
+      ],
+      "diagnosegruppen": []
+    },
+    "ergotherapie/positionsnummer-54129": {
+      "slug": "ergotherapie/positionsnummer-54129",
+      "url": "/daten/ergotherapie/positionsnummer-54129.html",
+      "kategorie": "ergo",
+      "familie": "hpnr",
+      "datenfamilie": "hpnr_ergo",
+      "prioritaet": 999,
+      "titel": "Positionsnummer 54129 (Ergotherapie): Psychisch-funktionelle Behandlung: Einzelbehandlung Integration (120 Min, telemedizinisch)",
+      "h1": "Positionsnummer 54129 – Psychisch-funktionelle Behandlung: Einzelbehandlung Integration (120 Min, telemedizinisch)",
+      "abgleich_am": null,
+      "quellen": [
+        {
+          "volltext": "Vertrag nach § 125 Abs. 1 SGB V über die Versorgung mit Leistungen der Ergotherapie und deren Vergütung, Anlage 2: Vergütungsvereinbarung, festgesetzt durch die Schiedsstelle (1 HE 12-26), Abschnitt A (Vergütungsliste ab dem 01.07.2026)",
+          "link": null
+        }
+      ],
+      "diagnosegruppen": []
+    },
+    "ergotherapie/positionsnummer-54132": {
+      "slug": "ergotherapie/positionsnummer-54132",
+      "url": "/daten/ergotherapie/positionsnummer-54132.html",
+      "kategorie": "ergo",
+      "familie": "hpnr",
+      "datenfamilie": "hpnr_ergo",
+      "prioritaet": 999,
+      "titel": "Positionsnummer 54132 (Ergotherapie): Ergoth. Hirnleistungstraining: Einzelbehandlung Integration (120 Min, telemedizinisch)",
+      "h1": "Positionsnummer 54132 – Ergoth. Hirnleistungstraining: Einzelbehandlung Integration (120 Min, telemedizinisch)",
+      "abgleich_am": null,
+      "quellen": [
+        {
+          "volltext": "Vertrag nach § 125 Abs. 1 SGB V über die Versorgung mit Leistungen der Ergotherapie und deren Vergütung, Anlage 2: Vergütungsvereinbarung, festgesetzt durch die Schiedsstelle (1 HE 12-26), Abschnitt A (Vergütungsliste ab dem 01.07.2026)",
+          "link": null
+        }
+      ],
+      "diagnosegruppen": []
+    },
+    "ergotherapie/positionsnummer-54205": {
+      "slug": "ergotherapie/positionsnummer-54205",
+      "url": "/daten/ergotherapie/positionsnummer-54205.html",
+      "kategorie": "ergo",
+      "familie": "hpnr",
+      "datenfamilie": "hpnr_ergo",
+      "prioritaet": 999,
+      "titel": "Positionsnummer 54205 (Ergotherapie): Motorisch-funktionelle Behandlung: Parallelbehandlung (2 Patienten) 45 Min",
+      "h1": "Positionsnummer 54205 – Motorisch-funktionelle Behandlung: Parallelbehandlung (2 Patienten) 45 Min",
+      "abgleich_am": null,
+      "quellen": [
+        {
+          "volltext": "Vertrag nach § 125 Abs. 1 SGB V über die Versorgung mit Leistungen der Ergotherapie und deren Vergütung, Anlage 2: Vergütungsvereinbarung, festgesetzt durch die Schiedsstelle (1 HE 12-26), Abschnitt A (Vergütungsliste ab dem 01.07.2026)",
+          "link": null
+        }
+      ],
+      "diagnosegruppen": []
+    },
+    "ergotherapie/positionsnummer-54206": {
+      "slug": "ergotherapie/positionsnummer-54206",
+      "url": "/daten/ergotherapie/positionsnummer-54206.html",
+      "kategorie": "ergo",
+      "familie": "hpnr",
+      "datenfamilie": "hpnr_ergo",
+      "prioritaet": 999,
+      "titel": "Positionsnummer 54206 (Ergotherapie): Sensomotorisch-perzeptive Behandlung: Parallelbehandlung (2 Patienten) 60 Min",
+      "h1": "Positionsnummer 54206 – Sensomotorisch-perzeptive Behandlung: Parallelbehandlung (2 Patienten) 60 Min",
+      "abgleich_am": null,
+      "quellen": [
+        {
+          "volltext": "Vertrag nach § 125 Abs. 1 SGB V über die Versorgung mit Leistungen der Ergotherapie und deren Vergütung, Anlage 2: Vergütungsvereinbarung, festgesetzt durch die Schiedsstelle (1 HE 12-26), Abschnitt A (Vergütungsliste ab dem 01.07.2026)",
+          "link": null
+        }
+      ],
+      "diagnosegruppen": []
+    },
+    "ergotherapie/positionsnummer-54207": {
+      "slug": "ergotherapie/positionsnummer-54207",
+      "url": "/daten/ergotherapie/positionsnummer-54207.html",
+      "kategorie": "ergo",
+      "familie": "hpnr",
+      "datenfamilie": "hpnr_ergo",
+      "prioritaet": 999,
+      "titel": "Positionsnummer 54207 (Ergotherapie): Ergoth. Hirnleistungstraining: Parallelbehandlung (2 Patienten) 45 Min",
+      "h1": "Positionsnummer 54207 – Ergoth. Hirnleistungstraining: Parallelbehandlung (2 Patienten) 45 Min",
+      "abgleich_am": null,
+      "quellen": [
+        {
+          "volltext": "Vertrag nach § 125 Abs. 1 SGB V über die Versorgung mit Leistungen der Ergotherapie und deren Vergütung, Anlage 2: Vergütungsvereinbarung, festgesetzt durch die Schiedsstelle (1 HE 12-26), Abschnitt A (Vergütungsliste ab dem 01.07.2026)",
+          "link": null
+        }
+      ],
+      "diagnosegruppen": []
+    },
+    "ergotherapie/positionsnummer-54208": {
+      "slug": "ergotherapie/positionsnummer-54208",
+      "url": "/daten/ergotherapie/positionsnummer-54208.html",
+      "kategorie": "ergo",
+      "familie": "hpnr",
+      "datenfamilie": "hpnr_ergo",
+      "prioritaet": 999,
+      "titel": "Positionsnummer 54208 (Ergotherapie): Psychisch-funktionelle Behandlung: Parallelbehandlung (2 Patienten) 75 Min",
+      "h1": "Positionsnummer 54208 – Psychisch-funktionelle Behandlung: Parallelbehandlung (2 Patienten) 75 Min",
+      "abgleich_am": null,
+      "quellen": [
+        {
+          "volltext": "Vertrag nach § 125 Abs. 1 SGB V über die Versorgung mit Leistungen der Ergotherapie und deren Vergütung, Anlage 2: Vergütungsvereinbarung, festgesetzt durch die Schiedsstelle (1 HE 12-26), Abschnitt A (Vergütungsliste ab dem 01.07.2026)",
+          "link": null
+        }
+      ],
+      "diagnosegruppen": []
+    },
+    "ergotherapie/positionsnummer-54209": {
+      "slug": "ergotherapie/positionsnummer-54209",
+      "url": "/daten/ergotherapie/positionsnummer-54209.html",
+      "kategorie": "ergo",
+      "familie": "hpnr",
+      "datenfamilie": "hpnr_ergo",
+      "prioritaet": 999,
+      "titel": "Positionsnummer 54209 (Ergotherapie): Motorisch-funktionelle Behandlung: Gruppenbehandlung (3-6 Patienten) 45 Min",
+      "h1": "Positionsnummer 54209 – Motorisch-funktionelle Behandlung: Gruppenbehandlung (3-6 Patienten) 45 Min",
       "abgleich_am": null,
       "quellen": [
         {
