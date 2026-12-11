@@ -3869,7 +3869,7 @@ app.post('/api/attendance/check-out', attendanceLimiter, requireAuthAI, async (r
 
     const { data: record, error: findErr } = await supabase
       .from('attendance')
-      .select('id, check_in_at, check_out_at')
+      .select('id, owner_id, check_in_at, check_out_at, status')
       .eq('employee_id', userId)
       .eq('date', today)
       .maybeSingle();
@@ -3879,10 +3879,22 @@ app.post('/api/attendance/check-out', attendanceLimiter, requireAuthAI, async (r
     if (record.check_out_at) return res.status(409).json({ error: 'Bereits ausgecheckt', check_out_at: record.check_out_at });
 
     const nowTs = new Date().toISOString();
+    const felder = { check_out_at: nowTs };
+    // Nach dem 23:55-Abschluss ('incomplete') noch ausgecheckt: der Tag ist vollständig. Status wie beim
+    // Einchecken aus dem Arbeitsfenster und dem Beginn (lib/anwesenheit-status.js), sonst bliebe
+    // „Unvollständig“ stehen (Nachprüfung 10.12.2026). Fehler beim Lesen der Zeiten → 'present'.
+    if (record.status === 'incomplete' && record.check_in_at) {
+      const inhaberId = record.owner_id || userId;
+      const { data: zeiten } = await supabase
+        .from('working_hours')
+        .select('user_id, day_of_week, start_time, end_time, is_active')
+        .in('user_id', [...new Set([userId, inhaberId])]);
+      felder.status = anwesenheitStatus({ zeiten: zeiten || [], empId: userId, ownerId: inhaberId, jetzt: new Date(record.check_in_at) });
+    }
 
     const { error: updateErr } = await supabase
       .from('attendance')
-      .update({ check_out_at: nowTs })
+      .update(felder)
       .eq('id', record.id);
 
     if (updateErr) return res.status(500).json({ error: 'Check-out konnte nicht gespeichert werden' });
@@ -4046,7 +4058,8 @@ app.patch('/api/attendance/:id/note', requireAuthAI, async (req, res) => {
 // kapalı/uykudaysa iş hiç koşmuyordu → gün değişince (açılışta dahil) önceki günlerin
 // açık kayıtları da kapatılır. Güncelleme idempotent (yalnız status 'present'/'late').
 // 10.12.2026: Auch verspätet begonnene offene Tage ('late') werden geschlossen; vorher blieben sie
-// ewig offen. 'late' geht dabei verloren, wird aber bei einer Korrektur aus dem Arbeitsfenster neu berechnet.
+// ewig offen. 'late' geht dabei verloren, wird aber bei einer Korrektur oder einem späten Auschecken
+// (POST /api/attendance/check-out) aus dem Arbeitsfenster neu berechnet.
 (function scheduleAttendanceAutoClose() {
   if (process.env.NODE_APP_INSTANCE && process.env.NODE_APP_INSTANCE !== '0') return;
   let nachgeholtFuer = null; // Berlin-Tag, für den vergangene Tage zuletzt geschlossen wurden

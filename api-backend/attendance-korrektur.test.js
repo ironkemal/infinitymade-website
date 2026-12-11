@@ -6,7 +6,7 @@ import { anwesenheitZiel, darfFremdStempeln } from './lib/anwesenheit-ziel.js';
 import { korrekturPruefen, korrekturNotiz, pauseNachFortsetzen } from './lib/anwesenheit-korrektur.js';
 import { anwesenheitStatus } from './lib/anwesenheit-status.js';
 import { mitarbeiterDarfStandort } from './lib/standort-zuordnung.js';
-import { berlinHeute } from './lib/berlin-tag.js';
+import { berlinHeute, berlinLocalToUTC } from './lib/berlin-tag.js';
 
 const source = readFileSync(new URL('./server.js', import.meta.url), 'utf8');
 const CHEF = '00000000-0000-4000-8000-00000000000a';
@@ -69,6 +69,7 @@ async function rufe(start, ende, methode, { auth, body, attendance = [], zeiten 
 }
 const korrektur = (o) => rufe("app.post('/api/attendance/korrektur'", '// PATCH /api/attendance/:id/note', 'post', o);
 const checkIn = (o) => rufe("app.post('/api/attendance/check-in'", '// POST /api/attendance/check-out', 'post', o);
+const checkOut = (o) => rufe("app.post('/api/attendance/check-out'", '// GET /api/attendance/today', 'post', o);
 
 const gestern = (() => { const d = new Date(`${berlinHeute()}T12:00:00Z`); d.setUTCDate(d.getUTCDate() - 1); return d.toISOString().slice(0, 10); })();
 const body = { employee_id: MA, date: gestern, beginn: '08:00', ende: '16:00', pause_minuten: 30, grund: 'Ende vergessen' };
@@ -147,4 +148,31 @@ test('Korrektur: Status kommt aus dem Arbeitsfenster und dem korrigierten Beginn
   assert.equal(frueh.schreib[0][2].status, 'present');
   const spaet = await korrektur({ auth: chef, body: { ...body, beginn: '08:30' }, attendance: [{ ...alt, status: 'present' }], zeiten });
   assert.equal(spaet.schreib[0][2].status, 'late');
+});
+
+test('Auschecken nach dem 23:55-Abschluss: Status kommt neu aus dem Arbeitsfenster statt „Unvollständig“', async () => {
+  const heute = berlinHeute();
+  const wt = new Date(`${heute}T12:00:00Z`).getUTCDay();
+  const zeiten = [{ user_id: MA, day_of_week: wt, is_active: true, start_time: '08:00:00', end_time: '16:00:00' }];
+  const ma = { userId: MA, tenantId: CHEF, role: 'employee' };
+  const zeile = (beginn) => ({ id: 'n1', employee_id: MA, owner_id: CHEF, date: heute, check_in_at: berlinLocalToUTC(heute, beginn).toISOString(), check_out_at: null, status: 'incomplete' });
+  const puenktlich = await checkOut({ auth: ma, body: {}, attendance: [zeile('07:50')], zeiten });
+  assert.equal(puenktlich.status, 200);
+  const [art, , felder, filter] = puenktlich.schreib[0];
+  assert.deepEqual([art, filter.id, felder.status], ['update', 'n1', 'present']);
+  assert.ok(felder.check_out_at);
+  const spaet = await checkOut({ auth: ma, body: {}, attendance: [zeile('08:30')], zeiten });
+  assert.equal(spaet.schreib[0][2].status, 'late');
+  // Die Inhaber:in stempelt für die Person: gleiche Regel.
+  const fremd = await checkOut({ auth: chef, body: { employee_id: MA }, attendance: [zeile('07:50')], zeiten });
+  assert.equal(fremd.schreib[0][2].status, 'present');
+});
+
+test('Auschecken eines normalen Tages ändert den Status nicht', async () => {
+  const heute = berlinHeute();
+  for (const status of ['present', 'late']) {
+    const r = await checkOut({ auth: { userId: MA, tenantId: CHEF, role: 'employee' }, body: {}, attendance: [{ id: 'n2', employee_id: MA, owner_id: CHEF, date: heute, check_in_at: new Date().toISOString(), check_out_at: null, status }] });
+    assert.equal(r.status, 200);
+    assert.deepEqual(Object.keys(r.schreib[0][2]), ['check_out_at']);
+  }
 });
