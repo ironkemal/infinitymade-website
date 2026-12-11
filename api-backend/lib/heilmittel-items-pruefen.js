@@ -31,6 +31,8 @@ export function normalizeBereich(bereich) {
   return b;
 }
 
+const EINZEL_FEHLER = 'Ungültige Anzahl der Behandlungseinheiten: ganze Zahl zwischen 1 und 60 erwartet.';
+
 /**
  * @param {unknown} items
  * @param {{ therapie_bereich?: unknown, einzelEinheiten?: unknown }} [opts]
@@ -41,11 +43,12 @@ export function normalizeBereich(bereich) {
  */
 export function pruefeHeilmittelItems(items, { therapie_bereich, einzelEinheiten } = {}) {
   const n = Number(einzelEinheiten);
-  const einzelFehler = einzelEinheiten === null || einzelEinheiten === undefined || einzelEinheiten === ''
-    || (Number.isInteger(n) && n >= 1 && n <= 60) ? null
-    : { ok: false, status: 422, error: 'Ungültige Anzahl der Behandlungseinheiten: ganze Zahl zwischen 1 und 60 erwartet.' };
+  // Boolean statt fertigem Fehlerobjekt: die Rückgaben bleiben Objektliterale, sonst verliert
+  // die abgeleitete Ergebnis-Union `status`/`items`/… (Typecheck, 11.12.2026).
+  const einzelFehler = !(einzelEinheiten === null || einzelEinheiten === undefined || einzelEinheiten === ''
+    || (Number.isInteger(n) && n >= 1 && n <= 60));
   if (items === null || items === undefined) {
-    if (einzelFehler) return einzelFehler;
+    if (einzelFehler) return { ok: false, status: 422, error: EINZEL_FEHLER };
     return { ok: true, items: null, summeEinheiten: null };
   }
 
@@ -58,7 +61,7 @@ export function pruefeHeilmittelItems(items, { therapie_bereich, einzelEinheiten
   }
 
   if (items.length === 0) {
-    if (einzelFehler) return einzelFehler;
+    if (einzelFehler) return { ok: false, status: 422, error: EINZEL_FEHLER };
     return { ok: true, items: null, summeEinheiten: null };
   }
 
@@ -66,7 +69,7 @@ export function pruefeHeilmittelItems(items, { therapie_bereich, einzelEinheiten
   // Wenn Einträge Strings sind oder Objekte, bei denen KEIN Eintrag einheiten hat
   const hatEinheiten = items.some(it => it && typeof it === 'object' && it.einheiten != null && String(it.einheiten).trim() !== '');
   if (!hatEinheiten) {
-    if (einzelFehler) return einzelFehler;
+    if (einzelFehler) return { ok: false, status: 422, error: EINZEL_FEHLER };
     return { ok: true, items, summeEinheiten: null, isLegacy: true };
   }
 

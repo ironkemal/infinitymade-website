@@ -325,7 +325,7 @@ test('Production POST und PATCH lehnen Einheiten außerhalb 1–60 ohne Schreibe
   }
   const ok = fixture(vorhanden);
   assert.equal((await ok.invoke('patch', mit({ anzahl_einheiten: 6 }))).statusCode, 200);
-  assert.equal(ok.writes.find(q => q.table === 'prescriptions')?.value.anzahl_einheiten, 6);
+  assert.equal(ok.writes.find(q => q.table === 'prescriptions')?.value?.anzahl_einheiten, 6);
 });
 
 test('Production confirm/PATCH persist explicit discharge states and preserve omitted pair', async () => {
