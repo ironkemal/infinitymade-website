@@ -3,14 +3,14 @@
 -- PURPOSE: Catalog definitions for RLS flags, policies, functions, procedures, triggers, indexes, and ACLs.
 --
 -- ENVIRONMENT:        saas
--- LAST MIGRATION:     0177_anwesenheit_leistung_schreibrechte
--- EXPORTED AT:        2026-12-09T23:34:16.899Z
--- ERZEUGT AM:         2026-12-09
+-- LAST MIGRATION:     0178_leistung_online_buchbar
+-- EXPORTED AT:        2026-12-11T21:28:59Z
+-- ERZEUGT AM:         2026-12-11
 -- POSTGRESQL VERSION: 17.6
 --
 -- COUNTS SUMMARY (SCOPE: schema-zaehler.js):
 --   public_tables:       119
---   table_columns:       1713
+--   table_columns:       1714
 --   view_columns:        38
 --   matview_columns:     0
 --   rls_policies:        203
@@ -963,12 +963,12 @@ CREATE POLICY employee_services_mandant ON public.employee_services
    FROM profiles e
   WHERE ((e.id = employee_services.employee_id) AND (COALESCE(e.owner_id, e.id) = auth_tenant_id())))) AND (EXISTS ( SELECT 1
    FROM services s
-  WHERE ((s.id = employee_services.service_id) AND (COALESCE(s.owner_id, s.user_id) = auth_tenant_id())))) AND ((auth_tenant_id() = ( SELECT auth.uid() AS uid)) OR (employee_services.employee_id = ( SELECT auth.uid() AS uid)))))
+  WHERE ((s.id = employee_services.service_id) AND (COALESCE(s.owner_id, s.user_id) = auth_tenant_id())))) AND ((auth_tenant_id() = ( SELECT auth.uid() AS uid)) OR (employee_id = ( SELECT auth.uid() AS uid)))))
   WITH CHECK (((EXISTS ( SELECT 1
    FROM profiles e
   WHERE ((e.id = employee_services.employee_id) AND (COALESCE(e.owner_id, e.id) = auth_tenant_id())))) AND (EXISTS ( SELECT 1
    FROM services s
-  WHERE ((s.id = employee_services.service_id) AND (COALESCE(s.owner_id, s.user_id) = auth_tenant_id())))) AND ((auth_tenant_id() = ( SELECT auth.uid() AS uid)) OR (employee_services.employee_id = ( SELECT auth.uid() AS uid)))));
+  WHERE ((s.id = employee_services.service_id) AND (COALESCE(s.owner_id, s.user_id) = auth_tenant_id())))) AND ((auth_tenant_id() = ( SELECT auth.uid() AS uid)) OR (employee_id = ( SELECT auth.uid() AS uid)))));
 
 CREATE POLICY "Public read employee services" ON public.employee_services
   AS PERMISSIVE

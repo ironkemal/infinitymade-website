@@ -4175,13 +4175,19 @@ app.get('/api/services/public', async (req, res) => {
       .not('is_internal', 'is', true)
       .order('title');
     const spalten = 'id, name:title, description, duration:duration_minutes, gkv_position_nr, kostentraeger_typ';
-    const mitStandort = await leistungen(`${spalten},standort:businesses!services_business_id_fkey(archiviert_am)`);
-    const { data, error } = mitStandort.error?.code === '42703' ? await leistungen(spalten) : mitStandort;
+    const standortJoin = 'standort:businesses!services_business_id_fkey(archiviert_am)';
+    // online_buchbar (0178) und Standort-Join können auf einer älteren DB fehlen (42703):
+    // dann ohne die fehlende Spalte weiter, nie mit 500 (onprem 11.12.2026, B1).
+    let ergebnis = await leistungen(`${spalten},online_buchbar,${standortJoin}`);
+    if (ergebnis.error?.code === '42703') ergebnis = await leistungen(`${spalten},${standortJoin}`);
+    if (ergebnis.error?.code === '42703') ergebnis = await leistungen(spalten);
+    const { data, error } = ergebnis;
     if (error) throw error;
     // Gleiche Leistung je Standort nur einmal zeigen (lib/leistungen-einmalig.js, 10.12.2026).
+    // online_buchbar=false: Praxis hat die Leistung aus der Online-Anfrage genommen (0178).
     const services = leistungenEinmalig((data || [])
-      .filter(({ standort }) => !standort?.archiviert_am)
-      .map(({ standort, ...leistung }) => leistung));
+      .filter(({ standort, online_buchbar }) => !standort?.archiviert_am && online_buchbar !== false)
+      .map(({ standort, online_buchbar, ...leistung }) => leistung));
     return res.json({ services });
   } catch (e) {
     console.error('[services/public]', e.message);

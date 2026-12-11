@@ -174,6 +174,19 @@ describe('validateService', () => {
     assert.deepEqual(ohneArchiv.queries.map(q => q.cols), ['*,standort:businesses!services_business_id_fkey(archiviert_am)', '*']);
   });
 
+  it('rejects services the practice took out of online booking (0178), keeps NULL/missing column bookable', async () => {
+    const sb = createMockSupabase({ services: [
+      { id: 's_aus', owner_id: 'own_1', online_buchbar: false },
+      { id: 's_an', owner_id: 'own_1', online_buchbar: true },
+      { id: 's_alt', owner_id: 'own_1' },
+    ] });
+    const aus = await validateService(sb, 's_aus', 'own_1');
+    assert.equal(aus.ok, false);
+    assert.equal(aus.status, 400);
+    assert.equal((await validateService(sb, 's_an', 'own_1')).ok, true);
+    assert.equal((await validateService(sb, 's_alt', 'own_1')).ok, true);
+  });
+
   it('rejects internal services, owner mismatches, DB errors and asserts selects', async () => {
     const fixtures = {
       services: [

@@ -782,8 +782,11 @@ function showSessionPicker() {
 
 function validateStep2() {
   if (!state.service_id && !state.leistungDurchPraxis && !state.leistungOffen) {
-    document.getElementById('serviceError').textContent = 'Bitte eine Leistung auswählen.';
-    document.getElementById('serviceError').style.display = 'block';
+    const fehler = document.getElementById('serviceError');
+    fehler.textContent = 'Bitte eine Leistung auswählen oder „Weiß ich nicht, die Praxis wählt“.';
+    fehler.style.display = 'block';
+    // Meldung steht unter der Liste; mit der festen Weiter-Leiste (Handy) wäre sie sonst außer Sicht.
+    fehler.scrollIntoView({ block: 'center', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
     return false;
   }
   return true;

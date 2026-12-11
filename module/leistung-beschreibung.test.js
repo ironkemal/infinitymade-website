@@ -18,3 +18,15 @@ test('Speicherwert: Text getrimmt, leer = null, ohne Feld kein Eintrag', () => {
   assert.deepEqual(leistungsBeschreibungFelder(form(null)), {});
   assert.equal(leistungsBeschreibungFelder(form('x'.repeat(900))).description.length, BESCHREIBUNG_MAX);
 });
+
+test('Spaltenprüfung online_buchbar: Netzfehler wird neu versucht, Erfolg gemerkt (0178)', async () => {
+  const { onlineSpalteVorhanden } = await import('./leistung-beschreibung.js');
+  let aufrufe = 0;
+  /** @param {any} antwort */
+  const sb = (antwort) => ({ from: () => ({ select: () => ({ limit: async () => { aufrufe++; return antwort; } }) }) });
+  assert.equal(await onlineSpalteVorhanden(null), false, 'ohne Client kein Schalter');
+  assert.equal(await onlineSpalteVorhanden(sb({ error: { code: '500' } })), false);
+  assert.equal(await onlineSpalteVorhanden(sb({ data: [], error: null })), true, 'nach Fehler neu gefragt');
+  assert.equal(await onlineSpalteVorhanden(sb({ error: { code: '42703' } })), true, 'Ergebnis bleibt gemerkt');
+  assert.equal(aufrufe, 2);
+});

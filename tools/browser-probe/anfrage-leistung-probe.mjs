@@ -73,6 +73,23 @@ try {
     const karten = page.locator('#servicesGrid .br-leistung:not(.br-leistung-offen)');
     const titelSel = '#servicesGrid .br-leistung:not(.br-leistung-offen) .card-title';
     await karten.first().waitFor();
+    // Vorschlag 5: Handy-Leiste klebt unten, Fehler ohne Auswahl scrollt ins Bild
+    const nav = page.locator('#step-2 .br-nav');
+    const navPos = await nav.evaluate((e) => getComputedStyle(e).position);
+    assert.equal(navPos, breite < 720 ? 'sticky' : 'static', `Navigation ${breite}px`);
+    if (breite < 720) {
+      await page.waitForTimeout(400); // Einblend-Animation des Schritts (translateY 8px) abwarten
+      const box = await nav.boundingBox();
+      const vh = page.viewportSize().height;
+      assert.ok(box && box.y + box.height <= vh + 1 && box.y > vh - 140, `Weiter-Leiste unten sichtbar (${JSON.stringify(box)}/${vh})`);
+    }
+    await page.locator('#step2Next').click();
+    await page.waitForTimeout(500);
+    const fehlerBox = await page.locator('#serviceError').boundingBox();
+    assert.ok(fehlerBox && fehlerBox.y >= 0 && fehlerBox.y < page.viewportSize().height, 'Fehlermeldung im Bild');
+    assert.match(await page.locator('#serviceError').textContent(), /Praxis wählt/);
+    if (bildOrdner) await page.screenshot({ path: join(bildOrdner, `leistung-ohne-auswahl-${breite}.png`) });
+    await page.evaluate(() => window.scrollTo(0, 0));
     const titel = await page.locator(titelSel).allTextContents();
     // „Weiß ich nicht, die Praxis wählt“: bei Selbstzahler als letzte Karte (GKV/BG: erste)
     const offen = page.locator('#servicesGrid .br-leistung-offen');

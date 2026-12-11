@@ -3,14 +3,14 @@
 -- PURPOSE: Catalog definitions for enums, domains, composites, sequences, tables, constraints, and views.
 --
 -- ENVIRONMENT:        saas
--- LAST MIGRATION:     0177_anwesenheit_leistung_schreibrechte
--- EXPORTED AT:        2026-12-09T23:34:16.899Z
--- ERZEUGT AM:         2026-12-09
+-- LAST MIGRATION:     0178_leistung_online_buchbar
+-- EXPORTED AT:        2026-12-11T21:28:59Z
+-- ERZEUGT AM:         2026-12-11
 -- POSTGRESQL VERSION: 17.6
 --
 -- COUNTS SUMMARY (SCOPE: schema-zaehler.js):
 --   public_tables:       119
---   table_columns:       1713
+--   table_columns:       1714
 --   view_columns:        38
 --   matview_columns:     0
 --   rls_policies:        203
@@ -793,8 +793,8 @@ CREATE TABLE public.attendance (
 --   FK employee_id -> profiles(id)
 --   FK owner_id -> profiles(id)
 ALTER TABLE ONLY public.attendance OWNER TO postgres;
-COMMENT ON COLUMN public.attendance.pause_minuten IS 'Pausen in Minuten (Weiterarbeiten nach dem Auschecken, Korrektur der Praxisleitung). Arbeitszeit = Ende − Beginn − Pause.';
 COMMENT ON COLUMN public.attendance.check_in_valid IS 'true = im 150-m-Umkreis, false = ausserhalb, NULL = nicht geprueft (Schalter aus, kein Standort, keine Praxiskoordinate).';
+COMMENT ON COLUMN public.attendance.pause_minuten IS 'Pausen in Minuten (Weiterarbeiten nach dem Auschecken, Korrektur der Praxisleitung). Arbeitszeit = Ende − Beginn − Pause.';
 
 ALTER TABLE ONLY public.attendance
   ADD CONSTRAINT attendance_business_id_fkey FOREIGN KEY (business_id) REFERENCES businesses(id) ON DELETE SET NULL;
@@ -803,13 +803,13 @@ ALTER TABLE ONLY public.attendance
   ADD CONSTRAINT attendance_employee_id_date_key UNIQUE (employee_id, date);
 
 ALTER TABLE ONLY public.attendance
-  ADD CONSTRAINT attendance_pause_minuten_check CHECK (pause_minuten >= 0 AND pause_minuten <= 1440);
-
-ALTER TABLE ONLY public.attendance
   ADD CONSTRAINT attendance_employee_id_fkey FOREIGN KEY (employee_id) REFERENCES profiles(id) ON DELETE CASCADE;
 
 ALTER TABLE ONLY public.attendance
   ADD CONSTRAINT attendance_owner_id_fkey FOREIGN KEY (owner_id) REFERENCES profiles(id) ON DELETE CASCADE;
+
+ALTER TABLE ONLY public.attendance
+  ADD CONSTRAINT attendance_pause_minuten_check CHECK (pause_minuten >= 0 AND pause_minuten <= 1440);
 
 ALTER TABLE ONLY public.attendance
   ADD CONSTRAINT attendance_pkey PRIMARY KEY (id);
@@ -4123,7 +4123,8 @@ CREATE TABLE public.services (
   required_certificate text,
   gkv_position_nr text,
   kostentraeger_typ text,
-  raum_ausstattung text[] DEFAULT '{}'::text[] NOT NULL
+  raum_ausstattung text[] DEFAULT '{}'::text[] NOT NULL,
+  online_buchbar boolean DEFAULT true NOT NULL
 );
 --   FK business_id -> businesses(id)
 --   FK owner_id -> auth.users(id)
@@ -4131,6 +4132,7 @@ CREATE TABLE public.services (
 ALTER TABLE ONLY public.services OWNER TO postgres;
 COMMENT ON COLUMN public.services.is_internal IS 'Internal admin-only services (e.g. Blanko PD, Mehraufwand). Hidden from customer-facing pickers; visible in Dienstleistungen for tariff editing.';
 COMMENT ON COLUMN public.services.gkv_position_nr IS 'Positionsnummer aus §125 SGB V Bundesvertrag (z.B. X0501=KG, X1201=MT). Links to heilmittel_tarif.';
+COMMENT ON COLUMN public.services.online_buchbar IS 'false = nicht in der öffentlichen Terminanfrage (/api/services/public) und dort nicht anfragbar';
 
 ALTER TABLE ONLY public.services
   ADD CONSTRAINT services_business_id_fkey FOREIGN KEY (business_id) REFERENCES businesses(id) ON DELETE CASCADE;

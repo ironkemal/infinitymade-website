@@ -1,8 +1,8 @@
 {
- "erzeugt": "2026-12-10",
+ "erzeugt": "2026-12-11",
  "quellen": {
-  "schema": "db/SCHEMA.sql (Stand 2026-12-09)",
-  "funktionskarte": "funktionen/INDEX.json (erzeugt 2026-12-10)",
+  "schema": "db/SCHEMA.sql (Stand 2026-12-11)",
+  "funktionskarte": "funktionen/INDEX.json (erzeugt 2026-12-11)",
   "register": "db/REGISTER.md"
  },
  "anzahl": 119,
@@ -2696,7 +2696,7 @@
     {
      "name": "schliesse",
      "file": "api-backend/server.js",
-     "start": 4042,
+     "start": 4054,
      "module": [
       "abrechnung",
       "anamnese",
@@ -3731,7 +3731,7 @@
     {
      "name": "unbekannt",
      "file": "api-backend/server.js",
-     "start": 4252,
+     "start": 4265,
      "module": [
       "abrechnung",
       "anamnese",
@@ -4261,7 +4261,7 @@
     {
      "name": "getAvailableSlots",
      "file": "api-backend/server.js",
-     "start": 835,
+     "start": 836,
      "module": [],
      "uiPfad": []
     },
@@ -4364,7 +4364,7 @@
     {
      "name": "horizonDays",
      "file": "api-backend/server.js",
-     "start": 1818,
+     "start": 1819,
      "module": [],
      "uiPfad": []
     },
@@ -6300,7 +6300,7 @@
     {
      "name": "unbekannt",
      "file": "api-backend/server.js",
-     "start": 4252,
+     "start": 4265,
      "module": [
       "abrechnung",
       "anamnese",
@@ -7817,7 +7817,7 @@
     {
      "name": "horizonDays",
      "file": "api-backend/server.js",
-     "start": 1818,
+     "start": 1819,
      "module": [],
      "uiPfad": []
     },
@@ -8098,7 +8098,7 @@
     {
      "name": "fetchBusinesses",
      "file": "attendance.js",
-     "start": 127,
+     "start": 128,
      "module": [],
      "uiPfad": []
     },
@@ -8112,7 +8112,7 @@
     {
      "name": "getAvailableSlots",
      "file": "api-backend/server.js",
-     "start": 835,
+     "start": 836,
      "module": [],
      "uiPfad": []
     },
@@ -8429,7 +8429,7 @@
     {
      "name": "standort",
      "file": "api-backend/server.js",
-     "start": 1110,
+     "start": 1111,
      "module": [],
      "uiPfad": []
     },
@@ -8587,67 +8587,6 @@
      "uiPfad": [],
      "ops": [
       "insert"
-     ]
-    },
-    {
-     "name": "mountPraxisStandort",
-     "file": "module/praxis-standort.js",
-     "start": 99,
-     "module": [],
-     "uiPfad": [],
-     "ops": [
-      "update"
-     ]
-    },
-    {
-     "name": "setzen",
-     "file": "module/praxis-standort.js",
-     "start": 151,
-     "module": [
-      "abrechnung",
-      "anamnese",
-      "anfragen",
-      "b2b",
-      "b2c",
-      "bkActionArrivedBtn",
-      "bkActionFahrtEndBtn",
-      "bkActionFahrtStartBtn",
-      "bkActionHbCopyBtn",
-      "doctors",
-      "fahrtenbuch",
-      "fbFahrtenExportCsv",
-      "fbFahrtenExportProt",
-      "fbFahrtenExportVerz",
-      "fbFahrtenRefresh",
-      "fbReportRefresh",
-      "fbVehicleAddBtn",
-      "feSaveBtn",
-      "fsAddVehicleBtn",
-      "fsSaveBtn",
-      "fussstatus",
-      "hours",
-      "kunden",
-      "mahnwesen",
-      "notizen",
-      "overview",
-      "patientDetailModal",
-      "podologie-billing",
-      "rechnungen",
-      "rezeptModal",
-      "services",
-      "settings",
-      "statistik",
-      "team",
-      "vehEditSaveBtn",
-      "verordnungen",
-      "vorlagen",
-      "warteliste"
-     ],
-     "uiPfad": [
-      "ortak yardımcı — 38 modülden çağrılıyor"
-     ],
-     "ops": [
-      "update"
      ]
     },
     {
@@ -8809,7 +8748,7 @@
     {
      "name": "getAvailableSlots",
      "file": "api-backend/server.js",
-     "start": 835,
+     "start": 836,
      "module": [],
      "uiPfad": []
     },
@@ -9155,7 +9094,7 @@
     {
      "name": "horizonDays",
      "file": "api-backend/server.js",
-     "start": 1818,
+     "start": 1819,
      "module": [],
      "uiPfad": []
     },
@@ -10932,7 +10871,7 @@
     {
      "name": "getAvailableSlots",
      "file": "api-backend/server.js",
-     "start": 835,
+     "start": 836,
      "module": [],
      "uiPfad": []
     },
@@ -11750,7 +11689,7 @@
     "vorlagen",
     "warteliste"
    ],
-   "sqlTreffer": 52,
+   "sqlTreffer": 50,
    "codeStumm": false
   },
   {
@@ -14878,7 +14817,7 @@
     {
      "name": "ladePatienten",
      "file": "module/arzt-register.js",
-     "start": 475,
+     "start": 482,
      "module": [
       "abrechnung",
       "anamnese",
@@ -15569,6 +15508,54 @@
      "uiPfad": []
     },
     {
+     "name": "mountArztPanel",
+     "file": "module/arzt-register.js",
+     "start": 431,
+     "module": [
+      "abrechnung",
+      "anamnese",
+      "anfragen",
+      "b2b",
+      "b2c",
+      "bkActionArrivedBtn",
+      "bkActionFahrtEndBtn",
+      "bkActionFahrtStartBtn",
+      "bkActionHbCopyBtn",
+      "doctors",
+      "fahrtenbuch",
+      "fbFahrtenExportCsv",
+      "fbFahrtenExportProt",
+      "fbFahrtenExportVerz",
+      "fbFahrtenRefresh",
+      "fbReportRefresh",
+      "fbVehicleAddBtn",
+      "feSaveBtn",
+      "fsAddVehicleBtn",
+      "fsSaveBtn",
+      "fussstatus",
+      "hours",
+      "kunden",
+      "mahnwesen",
+      "notizen",
+      "overview",
+      "patientDetailModal",
+      "podologie-billing",
+      "rechnungen",
+      "rezeptModal",
+      "services",
+      "settings",
+      "statistik",
+      "team",
+      "vehEditSaveBtn",
+      "verordnungen",
+      "vorlagen",
+      "warteliste"
+     ],
+     "uiPfad": [
+      "ortak yardımcı — 38 modülden çağrılıyor"
+     ]
+    },
+    {
      "name": "mountFussbefund",
      "file": "module/fussbefund.js",
      "start": 1565,
@@ -15921,7 +15908,7 @@
     {
      "name": "pruefeLeadId",
      "file": "api-backend/server.js",
-     "start": 1434,
+     "start": 1435,
      "module": [],
      "uiPfad": []
     },
@@ -17024,7 +17011,7 @@
     {
      "name": "zeigeWiederholenDialog",
      "file": "module/physio-befund.js",
-     "start": 1027,
+     "start": 1029,
      "module": [
       "abrechnung",
       "anamnese",
@@ -18850,7 +18837,7 @@
     {
      "name": "patientenLookupHandler",
      "file": "api-backend/server.js",
-     "start": 4092,
+     "start": 4104,
      "module": [],
      "uiPfad": []
     },
@@ -20845,7 +20832,7 @@
     {
      "name": "kutuInEinrichtung",
      "file": "api-backend/server.js",
-     "start": 607,
+     "start": 608,
      "module": [],
      "uiPfad": []
     },
@@ -22938,7 +22925,7 @@
     {
      "name": "ladeZuweisungen",
      "file": "module/arzt-register.js",
-     "start": 457,
+     "start": 464,
      "module": [
       "abrechnung",
       "anamnese",
@@ -23090,6 +23077,54 @@
      "name": "loadRxSessionsPanel",
      "file": "dashboard.js",
      "start": 4927,
+     "module": [
+      "abrechnung",
+      "anamnese",
+      "anfragen",
+      "b2b",
+      "b2c",
+      "bkActionArrivedBtn",
+      "bkActionFahrtEndBtn",
+      "bkActionFahrtStartBtn",
+      "bkActionHbCopyBtn",
+      "doctors",
+      "fahrtenbuch",
+      "fbFahrtenExportCsv",
+      "fbFahrtenExportProt",
+      "fbFahrtenExportVerz",
+      "fbFahrtenRefresh",
+      "fbReportRefresh",
+      "fbVehicleAddBtn",
+      "feSaveBtn",
+      "fsAddVehicleBtn",
+      "fsSaveBtn",
+      "fussstatus",
+      "hours",
+      "kunden",
+      "mahnwesen",
+      "notizen",
+      "overview",
+      "patientDetailModal",
+      "podologie-billing",
+      "rechnungen",
+      "rezeptModal",
+      "services",
+      "settings",
+      "statistik",
+      "team",
+      "vehEditSaveBtn",
+      "verordnungen",
+      "vorlagen",
+      "warteliste"
+     ],
+     "uiPfad": [
+      "ortak yardımcı — 38 modülden çağrılıyor"
+     ]
+    },
+    {
+     "name": "mountArztPanel",
+     "file": "module/arzt-register.js",
+     "start": 431,
      "module": [
       "abrechnung",
       "anamnese",
@@ -24695,7 +24730,7 @@
     {
      "name": "fetchBusinesses",
      "file": "attendance.js",
-     "start": 127,
+     "start": 128,
      "module": [],
      "uiPfad": []
     },
@@ -24709,21 +24744,14 @@
     {
      "name": "gehoertZurPraxis",
      "file": "api-backend/server.js",
-     "start": 4218,
+     "start": 4231,
      "module": [],
      "uiPfad": []
     },
     {
      "name": "getAvailableSlots",
      "file": "api-backend/server.js",
-     "start": 835,
-     "module": [],
-     "uiPfad": []
-    },
-    {
-     "name": "gpsSchalterLesen",
-     "file": "module/praxis-standort.js",
-     "start": 33,
+     "start": 836,
      "module": [],
      "uiPfad": []
     },
@@ -24747,54 +24775,6 @@
      "start": 168,
      "module": [],
      "uiPfad": []
-    },
-    {
-     "name": "lade",
-     "file": "module/praxis-standort.js",
-     "start": 129,
-     "module": [
-      "abrechnung",
-      "anamnese",
-      "anfragen",
-      "b2b",
-      "b2c",
-      "bkActionArrivedBtn",
-      "bkActionFahrtEndBtn",
-      "bkActionFahrtStartBtn",
-      "bkActionHbCopyBtn",
-      "doctors",
-      "fahrtenbuch",
-      "fbFahrtenExportCsv",
-      "fbFahrtenExportProt",
-      "fbFahrtenExportVerz",
-      "fbFahrtenRefresh",
-      "fbReportRefresh",
-      "fbVehicleAddBtn",
-      "feSaveBtn",
-      "fsAddVehicleBtn",
-      "fsSaveBtn",
-      "fussstatus",
-      "hours",
-      "kunden",
-      "mahnwesen",
-      "notizen",
-      "overview",
-      "patientDetailModal",
-      "podologie-billing",
-      "rechnungen",
-      "rezeptModal",
-      "services",
-      "settings",
-      "statistik",
-      "team",
-      "vehEditSaveBtn",
-      "verordnungen",
-      "vorlagen",
-      "warteliste"
-     ],
-     "uiPfad": [
-      "ortak yardımcı — 38 modülden çağrılıyor"
-     ]
     },
     {
      "name": "ladeAbwesenheitenUndTeam",
@@ -25470,7 +25450,7 @@
     {
      "name": "nichtGefunden",
      "file": "api-backend/server.js",
-     "start": 3658,
+     "start": 3670,
      "module": [],
      "uiPfad": []
     },
@@ -25850,7 +25830,7 @@
     {
      "name": "slotsHandler",
      "file": "api-backend/server.js",
-     "start": 1011,
+     "start": 1012,
      "module": [],
      "uiPfad": []
     },
@@ -26238,16 +26218,6 @@
      ]
     },
     {
-     "name": "mountPraxisStandort",
-     "file": "module/praxis-standort.js",
-     "start": 99,
-     "module": [],
-     "uiPfad": [],
-     "ops": [
-      "update"
-     ]
-    },
-    {
      "name": "nur",
      "file": "module/datev-einstellungen.js",
      "start": 49,
@@ -26446,67 +26416,6 @@
      "start": 283,
      "module": [],
      "uiPfad": [],
-     "ops": [
-      "update"
-     ]
-    },
-    {
-     "name": "schalter",
-     "file": "module/praxis-standort.js",
-     "start": 138,
-     "module": [],
-     "uiPfad": [],
-     "ops": [
-      "update"
-     ]
-    },
-    {
-     "name": "setzen",
-     "file": "module/praxis-standort.js",
-     "start": 151,
-     "module": [
-      "abrechnung",
-      "anamnese",
-      "anfragen",
-      "b2b",
-      "b2c",
-      "bkActionArrivedBtn",
-      "bkActionFahrtEndBtn",
-      "bkActionFahrtStartBtn",
-      "bkActionHbCopyBtn",
-      "doctors",
-      "fahrtenbuch",
-      "fbFahrtenExportCsv",
-      "fbFahrtenExportProt",
-      "fbFahrtenExportVerz",
-      "fbFahrtenRefresh",
-      "fbReportRefresh",
-      "fbVehicleAddBtn",
-      "feSaveBtn",
-      "fsAddVehicleBtn",
-      "fsSaveBtn",
-      "fussstatus",
-      "hours",
-      "kunden",
-      "mahnwesen",
-      "notizen",
-      "overview",
-      "patientDetailModal",
-      "podologie-billing",
-      "rechnungen",
-      "rezeptModal",
-      "services",
-      "settings",
-      "statistik",
-      "team",
-      "vehEditSaveBtn",
-      "verordnungen",
-      "vorlagen",
-      "warteliste"
-     ],
-     "uiPfad": [
-      "ortak yardımcı — 38 modülden çağrılıyor"
-     ],
      "ops": [
       "update"
      ]
@@ -27054,7 +26963,7 @@
     {
      "name": "oeffneLeistungsRaum",
      "file": "module/leistungs-raum.js",
-     "start": 24,
+     "start": 27,
      "module": [
       "abrechnung",
       "anamnese",
@@ -27281,7 +27190,7 @@
   },
   {
    "name": "services",
-   "spalten": 20,
+   "spalten": 21,
    "fkRaus": [
     "businesses",
     "auth.users"
@@ -27326,7 +27235,7 @@
     {
      "name": "anfrageKorrekturenPruefen",
      "file": "api-backend/server.js",
-     "start": 4681,
+     "start": 4696,
      "module": [],
      "uiPfad": []
     },
@@ -27402,7 +27311,7 @@
     {
      "name": "leistungen",
      "file": "api-backend/server.js",
-     "start": 4140,
+     "start": 4152,
      "module": [],
      "uiPfad": []
     },
@@ -27519,7 +27428,7 @@
     {
      "name": "oeffneLeistungsRaum",
      "file": "module/leistungs-raum.js",
-     "start": 24,
+     "start": 27,
      "module": [
       "abrechnung",
       "anamnese",
@@ -28050,6 +27959,7 @@
     "module/anfrage-bearbeiten.js",
     "module/kostentraeger-spalte.js",
     "module/kostentraeger-spalte.test.js",
+    "module/leistung-beschreibung.js",
     "module/leistungen-feinschliff.js",
     "module/leistungs-raum.js",
     "module/physio-katalog-migration.js",
@@ -29072,7 +28982,7 @@
     {
      "name": "horizonDays",
      "file": "api-backend/server.js",
-     "start": 1818,
+     "start": 1819,
      "module": [],
      "uiPfad": []
     },
@@ -30650,7 +30560,7 @@
     {
      "name": "horizonDays",
      "file": "api-backend/server.js",
-     "start": 1818,
+     "start": 1819,
      "module": [],
      "uiPfad": []
     },

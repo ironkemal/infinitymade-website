@@ -85,6 +85,9 @@ export async function validateService(supabase, serviceId, expectedOwnerId = nul
   const { data, error } = mitStandort.error?.code === '42703' ? await service('*') : mitStandort;
   if (error) return { ok: false, status: 500, error: 'Interner Serverfehler' };
   if (!data || data.is_internal === true) return { ok: false, status: 400, error: 'Service nicht verfügbar' };
+  // 0178: von der Praxis aus der Online-Anfrage genommen. Nur `=== false`: fehlt die Spalte
+  // (ältere DB), ist der Wert undefined und die Leistung bleibt buchbar (onprem B2).
+  if (data.online_buchbar === false) return { ok: false, status: 400, error: 'Service nicht verfügbar' };
   const canonicalOwnerId = getCanonicalOwnerId(data);
   if (!canonicalOwnerId || (expectedOwnerId && canonicalOwnerId !== expectedOwnerId)) {
     return { ok: false, status: 400, error: 'Service not found' };
