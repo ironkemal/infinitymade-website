@@ -2480,3 +2480,15 @@ Negative Schrittweite als mögliche Endlosschleife im Quellcode bestätigt; Rout
 - [x] Standortwechsel hin/zurück (Profil-Speichern blockiert, nur Browserspeicher).
 - [x] Daten nie gesperrt: Patientenliste lädt, CSV-Export **200** `text/csv`.
 - [ ] Nicht geprüft: DSGVO-Export-Erfolg (429 nach 3/Std, gewollt, `routes/dsgvo.js`), Behandelt-von bei Empfangszugang (kein Konto), Box-Lizenzansicht (Prüfer ohne Schlüssel absichtlich aus; Testbox Januar).
+
+### Live-Gesamttest Physio: Fixes B-01–B-06 + Vorschläge, Endprüfung — TEST-Physio QA (Inhaber) — Live 11.12.2026 (Claude: Hashvergleich, Supabase-REST/API, Harness-Browser; Live-UI wegen Vercel-Checkpoint nicht geklickt) — GEÇTİ
+**Kapılar:** 28/28 Frontend-Dateien live = `HEAD` (SHA-256) · Backend `/api/ueber` = letzter Backend-Commit · `npm test` frontend 3634/0, backend 2856/0, tools 817/0, merkez 141/0 · `npm run probe` „ALLE PROBEN OK“ · Bericht: `wissensbank/sitzungen/2026-12-10_live-gesamttest-physio-b01-b06-und-endpruefung.md`.
+- [x] B-06 live: PATCH 136, 136/6 (`heilmittel_items: null`), 0 → 422. Zeile vorher gesichert und danach unverändert.
+- [x] Verordnung anlegen live: bestehender Patient + 136 → 422. „Neuer Patient“ + 136, 136 je Position, doppelte Position → 422. Patienten-, Ärzte- und Verordnungszahl unverändert, kein Testpatient angelegt.
+- [x] B-01 XSS (Zuweiser, Patientenpost, Sondertag): als Text, kein `onerror` (Probe `html-escape`).
+- [x] B-03 Leistung Doppelklick → 1 Insert (Probe `doppelklick`).
+- [x] B-05 Vorschlagsliste nur für das fokussierte Feld (Probe `katalog-fokus`).
+- [x] B-02 Teildatum → `null`, keine Ausnahme · B-04 Dialog mittig (388/388 px).
+- [x] V-01 „+ Arzt anlegen“ übernimmt den Suchnamen, bei LANR-Suche nicht · M-07 Mo–So · M-08 hell und dunkel lesbar · M-02 31.02. → „ungültiges Datum“, leer → „erforderlich“ · M-12 Detail 4284 → 60 px · M-01 Ladezeile `aria-busy`.
+- [x] V-06 Befund: leer → Regions-Taste, Knie ohne NRS → NRS-Tasten Knie, ohne Ziel → Zielfeld. Feld jeweils im Bild. 0 Seitenfehler.
+- [ ] Nicht geprüft: Durchklicken auf app.praxura.de selbst (Vercel-Checkpoint, nicht umgehen) · vom Tester ungeprüfte Bereiche 11, 13, 14, 17–26, 28, 29.
