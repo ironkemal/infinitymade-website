@@ -80,5 +80,7 @@ max(Grenze, Nutzung). Bei unbegrenztem Plan und leerem Feld gesperrt.
   zurücksetzen).
 - Testbox-Status `schema: warnung, zaehler: abweichung` — welcher Zähler, steht nur im Box-Log
   (`[migrate] Zaehler-Selbstcheck`); nicht von O-282.
+- Erledigt 11.12. abends: WSL-Testbox `hafer-turm-9` bekam in Ops die Lizenz team · 10 · 1 Standort · bis
+  11.12.2027 (zuletzt online 30.11.; übernimmt sie beim nächsten Start mit dem neuen Image).
 - Box-Namen in Ops-Kunden: bewusst nicht eingetragen (keine Kundendatensätze; beide aktiven Boxen sind
   interne Testboxen).
