@@ -179,7 +179,27 @@
     "ergotherapie/positionsnummer-54206": "2026-12-11",
     "ergotherapie/positionsnummer-54207": "2026-12-11",
     "ergotherapie/positionsnummer-54208": "2026-12-11",
-    "ergotherapie/positionsnummer-54209": "2026-12-11"
+    "ergotherapie/positionsnummer-54209": "2026-12-11",
+    "physiotherapie/positionsnummer-21201": "2026-12-12",
+    "physiotherapie/positionsnummer-21221": "2026-12-12",
+    "physiotherapie/positionsnummer-21302": "2026-12-12",
+    "physiotherapie/positionsnummer-21303": "2026-12-12",
+    "physiotherapie/positionsnummer-21310": "2026-12-12",
+    "physiotherapie/positionsnummer-21312": "2026-12-12",
+    "physiotherapie/positionsnummer-21501": "2026-12-12",
+    "physiotherapie/positionsnummer-21517": "2026-12-12",
+    "physiotherapie/positionsnummer-21530": "2026-12-12",
+    "physiotherapie/positionsnummer-21531": "2026-12-12",
+    "physiotherapie/positionsnummer-21532": "2026-12-12",
+    "physiotherapie/positionsnummer-21533": "2026-12-12",
+    "physiotherapie/positionsnummer-21534": "2026-12-12",
+    "physiotherapie/positionsnummer-21714": "2026-12-12",
+    "physiotherapie/positionsnummer-21732": "2026-12-12",
+    "physiotherapie/positionsnummer-21733": "2026-12-12",
+    "physiotherapie/positionsnummer-21801": "2026-12-12",
+    "physiotherapie/positionsnummer-21901": "2026-12-12",
+    "physiotherapie/positionsnummer-21904": "2026-12-12",
+    "physiotherapie/positionsnummer-21906": "2026-12-12"
   },
   "quellen_hashes": {
     "regelwerk": "116ae3082a3ed83997319acb53774ac96424d7bc4c763500bf512c88fd6e56a4",
@@ -1949,6 +1969,366 @@
       "prioritaet": 999,
       "titel": "Positionsnummer 21104 (Physiotherapie): Traktionsbehandlung mit Gerät",
       "h1": "Positionsnummer 21104 – Traktionsbehandlung mit Gerät",
+      "abgleich_am": null,
+      "quellen": [
+        {
+          "volltext": "Vertrag nach § 125 Abs. 1 SGB V über die Versorgung mit Leistungen der Physiotherapie und deren Vergütung, Anlage 2: Vergütungsvereinbarung, Lesefassung gültig ab 01.01.2026, Abschnitt A (Vergütungsliste für Behandlungen ab 01.01.2026)",
+          "link": "https://www.gkv-heilmittel.de/media/dokumente/heilmittel_vertraege/vertraege_physiotherapie/anlagen/20251201_Physiotherapie_Vertrag_125_Anlage_2_barrierefrei.pdf"
+        }
+      ],
+      "diagnosegruppen": []
+    },
+    "physiotherapie/positionsnummer-21201": {
+      "slug": "physiotherapie/positionsnummer-21201",
+      "url": "/daten/physiotherapie/positionsnummer-21201.html",
+      "kategorie": "physio",
+      "familie": "hpnr",
+      "datenfamilie": "hpnr_physio",
+      "prioritaet": 999,
+      "titel": "Positionsnummer 21201 (Physiotherapie): Manuelle Therapie Einzel",
+      "h1": "Positionsnummer 21201 – Manuelle Therapie Einzel",
+      "abgleich_am": null,
+      "quellen": [
+        {
+          "volltext": "Vertrag nach § 125 Abs. 1 SGB V über die Versorgung mit Leistungen der Physiotherapie und deren Vergütung, Anlage 2: Vergütungsvereinbarung, Lesefassung gültig ab 01.01.2026, Abschnitt A (Vergütungsliste für Behandlungen ab 01.01.2026)",
+          "link": "https://www.gkv-heilmittel.de/media/dokumente/heilmittel_vertraege/vertraege_physiotherapie/anlagen/20251201_Physiotherapie_Vertrag_125_Anlage_2_barrierefrei.pdf"
+        }
+      ],
+      "diagnosegruppen": []
+    },
+    "physiotherapie/positionsnummer-21221": {
+      "slug": "physiotherapie/positionsnummer-21221",
+      "url": "/daten/physiotherapie/positionsnummer-21221.html",
+      "kategorie": "physio",
+      "familie": "hpnr",
+      "datenfamilie": "hpnr_physio",
+      "prioritaet": 999,
+      "titel": "Positionsnummer 21221 (Physiotherapie): Manuelle Therapie telemedizinisch",
+      "h1": "Positionsnummer 21221 – Manuelle Therapie telemedizinisch",
+      "abgleich_am": null,
+      "quellen": [
+        {
+          "volltext": "Vertrag nach § 125 Abs. 1 SGB V über die Versorgung mit Leistungen der Physiotherapie und deren Vergütung, Anlage 2: Vergütungsvereinbarung, Lesefassung gültig ab 01.01.2026, Abschnitt A (Vergütungsliste für Behandlungen ab 01.01.2026)",
+          "link": "https://www.gkv-heilmittel.de/media/dokumente/heilmittel_vertraege/vertraege_physiotherapie/anlagen/20251201_Physiotherapie_Vertrag_125_Anlage_2_barrierefrei.pdf"
+        }
+      ],
+      "diagnosegruppen": []
+    },
+    "physiotherapie/positionsnummer-21302": {
+      "slug": "physiotherapie/positionsnummer-21302",
+      "url": "/daten/physiotherapie/positionsnummer-21302.html",
+      "kategorie": "physio",
+      "familie": "hpnr",
+      "datenfamilie": "hpnr_physio",
+      "prioritaet": 999,
+      "titel": "Positionsnummer 21302 (Physiotherapie): Elektrotherapie Einzel",
+      "h1": "Positionsnummer 21302 – Elektrotherapie Einzel",
+      "abgleich_am": null,
+      "quellen": [
+        {
+          "volltext": "Vertrag nach § 125 Abs. 1 SGB V über die Versorgung mit Leistungen der Physiotherapie und deren Vergütung, Anlage 2: Vergütungsvereinbarung, Lesefassung gültig ab 01.01.2026, Abschnitt A (Vergütungsliste für Behandlungen ab 01.01.2026)",
+          "link": "https://www.gkv-heilmittel.de/media/dokumente/heilmittel_vertraege/vertraege_physiotherapie/anlagen/20251201_Physiotherapie_Vertrag_125_Anlage_2_barrierefrei.pdf"
+        }
+      ],
+      "diagnosegruppen": []
+    },
+    "physiotherapie/positionsnummer-21303": {
+      "slug": "physiotherapie/positionsnummer-21303",
+      "url": "/daten/physiotherapie/positionsnummer-21303.html",
+      "kategorie": "physio",
+      "familie": "hpnr",
+      "datenfamilie": "hpnr_physio",
+      "prioritaet": 999,
+      "titel": "Positionsnummer 21303 (Physiotherapie): Elektrostimulation bei Paresen",
+      "h1": "Positionsnummer 21303 – Elektrostimulation bei Paresen",
+      "abgleich_am": null,
+      "quellen": [
+        {
+          "volltext": "Vertrag nach § 125 Abs. 1 SGB V über die Versorgung mit Leistungen der Physiotherapie und deren Vergütung, Anlage 2: Vergütungsvereinbarung, Lesefassung gültig ab 01.01.2026, Abschnitt A (Vergütungsliste für Behandlungen ab 01.01.2026)",
+          "link": "https://www.gkv-heilmittel.de/media/dokumente/heilmittel_vertraege/vertraege_physiotherapie/anlagen/20251201_Physiotherapie_Vertrag_125_Anlage_2_barrierefrei.pdf"
+        }
+      ],
+      "diagnosegruppen": []
+    },
+    "physiotherapie/positionsnummer-21310": {
+      "slug": "physiotherapie/positionsnummer-21310",
+      "url": "/daten/physiotherapie/positionsnummer-21310.html",
+      "kategorie": "physio",
+      "familie": "hpnr",
+      "datenfamilie": "hpnr_physio",
+      "prioritaet": 999,
+      "titel": "Positionsnummer 21310 (Physiotherapie): Hydroelektrisches Teilbad (Zwei-/Vierzellenbad)",
+      "h1": "Positionsnummer 21310 – Hydroelektrisches Teilbad (Zwei-/Vierzellenbad)",
+      "abgleich_am": null,
+      "quellen": [
+        {
+          "volltext": "Vertrag nach § 125 Abs. 1 SGB V über die Versorgung mit Leistungen der Physiotherapie und deren Vergütung, Anlage 2: Vergütungsvereinbarung, Lesefassung gültig ab 01.01.2026, Abschnitt A (Vergütungsliste für Behandlungen ab 01.01.2026)",
+          "link": "https://www.gkv-heilmittel.de/media/dokumente/heilmittel_vertraege/vertraege_physiotherapie/anlagen/20251201_Physiotherapie_Vertrag_125_Anlage_2_barrierefrei.pdf"
+        }
+      ],
+      "diagnosegruppen": []
+    },
+    "physiotherapie/positionsnummer-21312": {
+      "slug": "physiotherapie/positionsnummer-21312",
+      "url": "/daten/physiotherapie/positionsnummer-21312.html",
+      "kategorie": "physio",
+      "familie": "hpnr",
+      "datenfamilie": "hpnr_physio",
+      "prioritaet": 999,
+      "titel": "Positionsnummer 21312 (Physiotherapie): Hydroelektrisches Vollbad (Stangerbad)",
+      "h1": "Positionsnummer 21312 – Hydroelektrisches Vollbad (Stangerbad)",
+      "abgleich_am": null,
+      "quellen": [
+        {
+          "volltext": "Vertrag nach § 125 Abs. 1 SGB V über die Versorgung mit Leistungen der Physiotherapie und deren Vergütung, Anlage 2: Vergütungsvereinbarung, Lesefassung gültig ab 01.01.2026, Abschnitt A (Vergütungsliste für Behandlungen ab 01.01.2026)",
+          "link": "https://www.gkv-heilmittel.de/media/dokumente/heilmittel_vertraege/vertraege_physiotherapie/anlagen/20251201_Physiotherapie_Vertrag_125_Anlage_2_barrierefrei.pdf"
+        }
+      ],
+      "diagnosegruppen": []
+    },
+    "physiotherapie/positionsnummer-21501": {
+      "slug": "physiotherapie/positionsnummer-21501",
+      "url": "/daten/physiotherapie/positionsnummer-21501.html",
+      "kategorie": "physio",
+      "familie": "hpnr",
+      "datenfamilie": "hpnr_physio",
+      "prioritaet": 999,
+      "titel": "Positionsnummer 21501 (Physiotherapie): Warmpackung",
+      "h1": "Positionsnummer 21501 – Warmpackung",
+      "abgleich_am": null,
+      "quellen": [
+        {
+          "volltext": "Vertrag nach § 125 Abs. 1 SGB V über die Versorgung mit Leistungen der Physiotherapie und deren Vergütung, Anlage 2: Vergütungsvereinbarung, Lesefassung gültig ab 01.01.2026, Abschnitt A (Vergütungsliste für Behandlungen ab 01.01.2026)",
+          "link": "https://www.gkv-heilmittel.de/media/dokumente/heilmittel_vertraege/vertraege_physiotherapie/anlagen/20251201_Physiotherapie_Vertrag_125_Anlage_2_barrierefrei.pdf"
+        }
+      ],
+      "diagnosegruppen": []
+    },
+    "physiotherapie/positionsnummer-21517": {
+      "slug": "physiotherapie/positionsnummer-21517",
+      "url": "/daten/physiotherapie/positionsnummer-21517.html",
+      "kategorie": "physio",
+      "familie": "hpnr",
+      "datenfamilie": "hpnr_physio",
+      "prioritaet": 999,
+      "titel": "Positionsnummer 21517 (Physiotherapie): Wärmetherapie Heißluft",
+      "h1": "Positionsnummer 21517 – Wärmetherapie Heißluft",
+      "abgleich_am": null,
+      "quellen": [
+        {
+          "volltext": "Vertrag nach § 125 Abs. 1 SGB V über die Versorgung mit Leistungen der Physiotherapie und deren Vergütung, Anlage 2: Vergütungsvereinbarung, Lesefassung gültig ab 01.01.2026, Abschnitt A (Vergütungsliste für Behandlungen ab 01.01.2026)",
+          "link": "https://www.gkv-heilmittel.de/media/dokumente/heilmittel_vertraege/vertraege_physiotherapie/anlagen/20251201_Physiotherapie_Vertrag_125_Anlage_2_barrierefrei.pdf"
+        }
+      ],
+      "diagnosegruppen": []
+    },
+    "physiotherapie/positionsnummer-21530": {
+      "slug": "physiotherapie/positionsnummer-21530",
+      "url": "/daten/physiotherapie/positionsnummer-21530.html",
+      "kategorie": "physio",
+      "familie": "hpnr",
+      "datenfamilie": "hpnr_physio",
+      "prioritaet": 999,
+      "titel": "Positionsnummer 21530 (Physiotherapie): Heiße Rolle",
+      "h1": "Positionsnummer 21530 – Heiße Rolle",
+      "abgleich_am": null,
+      "quellen": [
+        {
+          "volltext": "Vertrag nach § 125 Abs. 1 SGB V über die Versorgung mit Leistungen der Physiotherapie und deren Vergütung, Anlage 2: Vergütungsvereinbarung, Lesefassung gültig ab 01.01.2026, Abschnitt A (Vergütungsliste für Behandlungen ab 01.01.2026)",
+          "link": "https://www.gkv-heilmittel.de/media/dokumente/heilmittel_vertraege/vertraege_physiotherapie/anlagen/20251201_Physiotherapie_Vertrag_125_Anlage_2_barrierefrei.pdf"
+        }
+      ],
+      "diagnosegruppen": []
+    },
+    "physiotherapie/positionsnummer-21531": {
+      "slug": "physiotherapie/positionsnummer-21531",
+      "url": "/daten/physiotherapie/positionsnummer-21531.html",
+      "kategorie": "physio",
+      "familie": "hpnr",
+      "datenfamilie": "hpnr_physio",
+      "prioritaet": 999,
+      "titel": "Positionsnummer 21531 (Physiotherapie): Ultraschall-Wärmetherapie",
+      "h1": "Positionsnummer 21531 – Ultraschall-Wärmetherapie",
+      "abgleich_am": null,
+      "quellen": [
+        {
+          "volltext": "Vertrag nach § 125 Abs. 1 SGB V über die Versorgung mit Leistungen der Physiotherapie und deren Vergütung, Anlage 2: Vergütungsvereinbarung, Lesefassung gültig ab 01.01.2026, Abschnitt A (Vergütungsliste für Behandlungen ab 01.01.2026)",
+          "link": "https://www.gkv-heilmittel.de/media/dokumente/heilmittel_vertraege/vertraege_physiotherapie/anlagen/20251201_Physiotherapie_Vertrag_125_Anlage_2_barrierefrei.pdf"
+        }
+      ],
+      "diagnosegruppen": []
+    },
+    "physiotherapie/positionsnummer-21532": {
+      "slug": "physiotherapie/positionsnummer-21532",
+      "url": "/daten/physiotherapie/positionsnummer-21532.html",
+      "kategorie": "physio",
+      "familie": "hpnr",
+      "datenfamilie": "hpnr_physio",
+      "prioritaet": 999,
+      "titel": "Positionsnummer 21532 (Physiotherapie): Peloid-Vollbad",
+      "h1": "Positionsnummer 21532 – Peloid-Vollbad",
+      "abgleich_am": null,
+      "quellen": [
+        {
+          "volltext": "Vertrag nach § 125 Abs. 1 SGB V über die Versorgung mit Leistungen der Physiotherapie und deren Vergütung, Anlage 2: Vergütungsvereinbarung, Lesefassung gültig ab 01.01.2026, Abschnitt A (Vergütungsliste für Behandlungen ab 01.01.2026)",
+          "link": "https://www.gkv-heilmittel.de/media/dokumente/heilmittel_vertraege/vertraege_physiotherapie/anlagen/20251201_Physiotherapie_Vertrag_125_Anlage_2_barrierefrei.pdf"
+        }
+      ],
+      "diagnosegruppen": []
+    },
+    "physiotherapie/positionsnummer-21533": {
+      "slug": "physiotherapie/positionsnummer-21533",
+      "url": "/daten/physiotherapie/positionsnummer-21533.html",
+      "kategorie": "physio",
+      "familie": "hpnr",
+      "datenfamilie": "hpnr_physio",
+      "prioritaet": 999,
+      "titel": "Positionsnummer 21533 (Physiotherapie): Peloid-Teilbad",
+      "h1": "Positionsnummer 21533 – Peloid-Teilbad",
+      "abgleich_am": null,
+      "quellen": [
+        {
+          "volltext": "Vertrag nach § 125 Abs. 1 SGB V über die Versorgung mit Leistungen der Physiotherapie und deren Vergütung, Anlage 2: Vergütungsvereinbarung, Lesefassung gültig ab 01.01.2026, Abschnitt A (Vergütungsliste für Behandlungen ab 01.01.2026)",
+          "link": "https://www.gkv-heilmittel.de/media/dokumente/heilmittel_vertraege/vertraege_physiotherapie/anlagen/20251201_Physiotherapie_Vertrag_125_Anlage_2_barrierefrei.pdf"
+        }
+      ],
+      "diagnosegruppen": []
+    },
+    "physiotherapie/positionsnummer-21534": {
+      "slug": "physiotherapie/positionsnummer-21534",
+      "url": "/daten/physiotherapie/positionsnummer-21534.html",
+      "kategorie": "physio",
+      "familie": "hpnr",
+      "datenfamilie": "hpnr_physio",
+      "prioritaet": 999,
+      "titel": "Positionsnummer 21534 (Physiotherapie): Kältetherapie",
+      "h1": "Positionsnummer 21534 – Kältetherapie",
+      "abgleich_am": null,
+      "quellen": [
+        {
+          "volltext": "Vertrag nach § 125 Abs. 1 SGB V über die Versorgung mit Leistungen der Physiotherapie und deren Vergütung, Anlage 2: Vergütungsvereinbarung, Lesefassung gültig ab 01.01.2026, Abschnitt A (Vergütungsliste für Behandlungen ab 01.01.2026)",
+          "link": "https://www.gkv-heilmittel.de/media/dokumente/heilmittel_vertraege/vertraege_physiotherapie/anlagen/20251201_Physiotherapie_Vertrag_125_Anlage_2_barrierefrei.pdf"
+        }
+      ],
+      "diagnosegruppen": []
+    },
+    "physiotherapie/positionsnummer-21714": {
+      "slug": "physiotherapie/positionsnummer-21714",
+      "url": "/daten/physiotherapie/positionsnummer-21714.html",
+      "kategorie": "physio",
+      "familie": "hpnr",
+      "datenfamilie": "hpnr_physio",
+      "prioritaet": 999,
+      "titel": "Positionsnummer 21714 (Physiotherapie): Kohlensäurebad",
+      "h1": "Positionsnummer 21714 – Kohlensäurebad",
+      "abgleich_am": null,
+      "quellen": [
+        {
+          "volltext": "Vertrag nach § 125 Abs. 1 SGB V über die Versorgung mit Leistungen der Physiotherapie und deren Vergütung, Anlage 2: Vergütungsvereinbarung, Lesefassung gültig ab 01.01.2026, Abschnitt A (Vergütungsliste für Behandlungen ab 01.01.2026)",
+          "link": "https://www.gkv-heilmittel.de/media/dokumente/heilmittel_vertraege/vertraege_physiotherapie/anlagen/20251201_Physiotherapie_Vertrag_125_Anlage_2_barrierefrei.pdf"
+        }
+      ],
+      "diagnosegruppen": []
+    },
+    "physiotherapie/positionsnummer-21732": {
+      "slug": "physiotherapie/positionsnummer-21732",
+      "url": "/daten/physiotherapie/positionsnummer-21732.html",
+      "kategorie": "physio",
+      "familie": "hpnr",
+      "datenfamilie": "hpnr_physio",
+      "prioritaet": 999,
+      "titel": "Positionsnummer 21732 (Physiotherapie): CO2-Trockenbad Voll-/Dreiviertel-/Halbbad",
+      "h1": "Positionsnummer 21732 – CO2-Trockenbad Voll-/Dreiviertel-/Halbbad",
+      "abgleich_am": null,
+      "quellen": [
+        {
+          "volltext": "Vertrag nach § 125 Abs. 1 SGB V über die Versorgung mit Leistungen der Physiotherapie und deren Vergütung, Anlage 2: Vergütungsvereinbarung, Lesefassung gültig ab 01.01.2026, Abschnitt A (Vergütungsliste für Behandlungen ab 01.01.2026)",
+          "link": "https://www.gkv-heilmittel.de/media/dokumente/heilmittel_vertraege/vertraege_physiotherapie/anlagen/20251201_Physiotherapie_Vertrag_125_Anlage_2_barrierefrei.pdf"
+        }
+      ],
+      "diagnosegruppen": []
+    },
+    "physiotherapie/positionsnummer-21733": {
+      "slug": "physiotherapie/positionsnummer-21733",
+      "url": "/daten/physiotherapie/positionsnummer-21733.html",
+      "kategorie": "physio",
+      "familie": "hpnr",
+      "datenfamilie": "hpnr_physio",
+      "prioritaet": 999,
+      "titel": "Positionsnummer 21733 (Physiotherapie): CO2-Trockenbad Teilbad",
+      "h1": "Positionsnummer 21733 – CO2-Trockenbad Teilbad",
+      "abgleich_am": null,
+      "quellen": [
+        {
+          "volltext": "Vertrag nach § 125 Abs. 1 SGB V über die Versorgung mit Leistungen der Physiotherapie und deren Vergütung, Anlage 2: Vergütungsvereinbarung, Lesefassung gültig ab 01.01.2026, Abschnitt A (Vergütungsliste für Behandlungen ab 01.01.2026)",
+          "link": "https://www.gkv-heilmittel.de/media/dokumente/heilmittel_vertraege/vertraege_physiotherapie/anlagen/20251201_Physiotherapie_Vertrag_125_Anlage_2_barrierefrei.pdf"
+        }
+      ],
+      "diagnosegruppen": []
+    },
+    "physiotherapie/positionsnummer-21801": {
+      "slug": "physiotherapie/positionsnummer-21801",
+      "url": "/daten/physiotherapie/positionsnummer-21801.html",
+      "kategorie": "physio",
+      "familie": "hpnr",
+      "datenfamilie": "hpnr_physio",
+      "prioritaet": 999,
+      "titel": "Positionsnummer 21801 (Physiotherapie): Inhalationstherapie",
+      "h1": "Positionsnummer 21801 – Inhalationstherapie",
+      "abgleich_am": null,
+      "quellen": [
+        {
+          "volltext": "Vertrag nach § 125 Abs. 1 SGB V über die Versorgung mit Leistungen der Physiotherapie und deren Vergütung, Anlage 2: Vergütungsvereinbarung, Lesefassung gültig ab 01.01.2026, Abschnitt A (Vergütungsliste für Behandlungen ab 01.01.2026)",
+          "link": "https://www.gkv-heilmittel.de/media/dokumente/heilmittel_vertraege/vertraege_physiotherapie/anlagen/20251201_Physiotherapie_Vertrag_125_Anlage_2_barrierefrei.pdf"
+        }
+      ],
+      "diagnosegruppen": []
+    },
+    "physiotherapie/positionsnummer-21901": {
+      "slug": "physiotherapie/positionsnummer-21901",
+      "url": "/daten/physiotherapie/positionsnummer-21901.html",
+      "kategorie": "physio",
+      "familie": "hpnr",
+      "datenfamilie": "hpnr_physio",
+      "prioritaet": 999,
+      "titel": "Positionsnummer 21901 (Physiotherapie): Geburtsvorbereitung Gruppe",
+      "h1": "Positionsnummer 21901 – Geburtsvorbereitung Gruppe",
+      "abgleich_am": null,
+      "quellen": [
+        {
+          "volltext": "Vertrag nach § 125 Abs. 1 SGB V über die Versorgung mit Leistungen der Physiotherapie und deren Vergütung, Anlage 2: Vergütungsvereinbarung, Lesefassung gültig ab 01.01.2026, Abschnitt A (Vergütungsliste für Behandlungen ab 01.01.2026)",
+          "link": "https://www.gkv-heilmittel.de/media/dokumente/heilmittel_vertraege/vertraege_physiotherapie/anlagen/20251201_Physiotherapie_Vertrag_125_Anlage_2_barrierefrei.pdf"
+        }
+      ],
+      "diagnosegruppen": []
+    },
+    "physiotherapie/positionsnummer-21904": {
+      "slug": "physiotherapie/positionsnummer-21904",
+      "url": "/daten/physiotherapie/positionsnummer-21904.html",
+      "kategorie": "physio",
+      "familie": "hpnr",
+      "datenfamilie": "hpnr_physio",
+      "prioritaet": 999,
+      "titel": "Positionsnummer 21904 (Physiotherapie): Rückbildungsgymnastik Gruppe",
+      "h1": "Positionsnummer 21904 – Rückbildungsgymnastik Gruppe",
+      "abgleich_am": null,
+      "quellen": [
+        {
+          "volltext": "Vertrag nach § 125 Abs. 1 SGB V über die Versorgung mit Leistungen der Physiotherapie und deren Vergütung, Anlage 2: Vergütungsvereinbarung, Lesefassung gültig ab 01.01.2026, Abschnitt A (Vergütungsliste für Behandlungen ab 01.01.2026)",
+          "link": "https://www.gkv-heilmittel.de/media/dokumente/heilmittel_vertraege/vertraege_physiotherapie/anlagen/20251201_Physiotherapie_Vertrag_125_Anlage_2_barrierefrei.pdf"
+        }
+      ],
+      "diagnosegruppen": []
+    },
+    "physiotherapie/positionsnummer-21906": {
+      "slug": "physiotherapie/positionsnummer-21906",
+      "url": "/daten/physiotherapie/positionsnummer-21906.html",
+      "kategorie": "physio",
+      "familie": "hpnr",
+      "datenfamilie": "hpnr_physio",
+      "prioritaet": 999,
+      "titel": "Positionsnummer 21906 (Physiotherapie): Physiotherapeutischer Bericht (auf Anforderung)",
+      "h1": "Positionsnummer 21906 – Physiotherapeutischer Bericht (auf Anforderung)",
       "abgleich_am": null,
       "quellen": [
         {
