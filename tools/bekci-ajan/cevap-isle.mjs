@@ -349,6 +349,15 @@ async function cli() {
     });
 
     console.log(`${sonuc.islenen} cevap işlendi, ${sonuc.dispatch.length} dispatch`);
+    // Teşhis (11.12.2026): offset 25.11'den beri 0 — düğme basışları başka bir dinleyiciye mi gidiyor?
+    // Sır yok: yalnız bot adı, webhook var/yok ve bekleyen güncelleme sayısı.
+    try {
+      const ben = await tg.api('getMe', {});
+      const wh = await tg.api('getWebhookInfo', {});
+      console.log(`bot=@${ben?.username} webhook=${wh?.url ? 'VAR' : 'yok'} bekleyen=${wh?.pending_update_count ?? '?'}`);
+    } catch (e) {
+      console.log(`teşhis alınamadı: ${String(e?.message || e).replace(/bot\d+:[\w-]+/g, 'bot***')}`);
+    }
     if (sonuc.hataSayisi > 0) {
       process.exit(1);
     }
