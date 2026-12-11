@@ -18,7 +18,7 @@ import { powVorrat, sendeMitPow } from './module/anfrage-pow.js?v=20261209pw1';
 import { praxisRechtstexteAnbringen, NICHT_EINGERICHTET } from './module/termin-rechtstexte.js?v=20261210b04';
 import { anliegenFuerBereich, zahlungsartenFuer, hausbesuchFrageNoetig, anliegenNotiz, findAnliegen, WUNDE_HINWEIS, heilmittelFrage, behandlungsartFuer, patientenLeistungen } from './module/anfrage-anliegen.js?v=20261130an1';
 import { behandlungsartOptionsHtml, normalisiereFachbereich } from './module/anfrage-behandlungsart.js?v=20261130an1';
-import { leistungInfo, leistungenFiltern, SUCHE_AB } from './module/leistung-info.js?v=20261210li1';
+import { leistungInfo, leistungenFiltern, leistungenGruppieren, SUCHE_AB } from './module/leistung-info.js?v=20261211gr1';
 import { macheDreiteilig, datumHinweis } from './module/datum-dreiteilig.js?v=20261210pd2';
 
 // ─── Constants ──────────────────────────────────────────────────────────────
@@ -616,7 +616,10 @@ function zeichneLeistungen() {
   const offenZuerst = state.payment_type === 'gkv' || state.payment_type === 'bg';
   if (offenZuerst) grid.appendChild(offeneLeistungKarte(grid));
 
-  liste.forEach((svc) => {
+  // Ab 10 Leistungen mit Zwischenüberschriften (Vorschlag 3, 11.12.2026); beim Suchen flach.
+  const gruppen = suche ? null : leistungenGruppieren(liste);
+  /** @param {any} svc */
+  const zeichneKarte = (svc) => {
     const info = leistungInfo(svc);
     const gewaehlt = svc.id === state.service_id;
     const karte = document.createElement('div');
@@ -671,7 +674,18 @@ function zeichneLeistungen() {
       karte.append(mehr, details);
     }
     grid.appendChild(karte);
-  });
+  };
+  if (gruppen) {
+    for (const g of gruppen) {
+      const kopf = document.createElement('h3');
+      kopf.className = 'br-leistung-gruppe';
+      kopf.textContent = g.titel;
+      grid.appendChild(kopf);
+      g.leistungen.forEach(zeichneKarte);
+    }
+  } else {
+    liste.forEach(zeichneKarte);
+  }
   if (!offenZuerst) grid.appendChild(offeneLeistungKarte(grid));
 }
 

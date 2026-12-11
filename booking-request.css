@@ -1877,3 +1877,15 @@ body.br-page .br-field :is(input, select, textarea).error:not([type="checkbox"])
   }
   body.br-page .br-nav .btn-primary { flex: 1 1 auto; justify-content: center; }
 }
+
+/* Zwischenüberschriften ab 10 Leistungen (11.12.2026, Vorschlag 3) */
+body.br-page .br-leistung-gruppe {
+  margin: 20px 0 2px;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+body.br-page .br-leistung-gruppe:first-child { margin-top: 0; }
+body.br-page .br-leistung-gruppe ~ .br-leistung-offen:last-child { margin-top: 14px; }

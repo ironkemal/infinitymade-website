@@ -2,7 +2,7 @@
 import { raumDetails } from './raum-details.js';
 // Beschreibung für Patient:innen hängt am selben Formular-Lebenszyklus (legal-de 10.12.2026).
 // @ts-ignore TS2307: tsc löst Import mit ?v=-Query nicht auf (Cache-Busting, siehe CLAUDE.md)
-import { oeffneLeistungsBeschreibung, leistungsBeschreibungFelder, leistungsOnlineFelder } from './leistung-beschreibung.js?v=20261211ob1';
+import { oeffneLeistungsBeschreibung, leistungsBeschreibungFelder, leistungsOnlineFelder } from './leistung-beschreibung.js?v=20261211gr1';
 const editoren = new WeakMap();
 const esc = (/** @type {any} */ text) => String(text ?? '').replace(/[&<>"']/g, c => /** @type {string} */ (({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' })[c]));
 

@@ -142,3 +142,49 @@ export function leistungenFiltern(leistungen, suche) {
 
 /** Ab so vielen Leistungen erscheint das Suchfeld. */
 export const SUCHE_AB = 6;
+
+/** Ab so vielen Leistungen gruppiert die Auswahl mit Zwischenüberschriften (Melih 11.12.2026, Vorschlag 3). */
+export const GRUPPEN_AB = 10;
+
+/**
+ * Gruppen in Anzeigereihenfolge; die erste passende gewinnt (Ausnahme: Massage, siehe leistungGruppe). Was nirgends passt, landet unter
+ * „Weitere Leistungen“ (am Ende). Nur Namen, keine Abrechnungslogik.
+ */
+const GRUPPEN = [
+  { titel: 'Fußbehandlung', r: /p[a-z]{1,3}ologisch|nagel|spange|passgenauigkeit|hornhaut|huehnerauge|fue?ss|eingangsbefund/ },
+  { titel: 'Krankengymnastik', r: /krankengymnastik|^kg\b|\bkg\b|physiotherapie|bobath|vojta|\bpnf\b|atemtherapie|geraet|\bktg\b|rueckenschule|kraeftigung|\bzns\b|bewegungstherapie|uebungsbehandlung/ },
+  { titel: 'Manuelle Therapie', r: /manuelle therapie|^mt\b/ },
+  { titel: 'Massage und Lymphdrainage', r: /massage|lymph|\bmld\b|kompressionsbandag|bindegewebs|\bkmt\b/ },
+  { titel: 'Wärme und Kälte', r: /waerme|fango|warmpackung|moor|heisse rolle|heissluft|rotlicht|kaelte|kryo|\beis\b/ },
+  { titel: 'Strom, Ultraschall und Geräte', r: /elektro|reizstrom|\btens\b|ultraschall|traktion|extension|stosswelle|ionto/ },
+];
+const WEITERE = 'Weitere Leistungen';
+
+/**
+ * Gruppenname einer Leistung.
+ * @param {{ name?: string|null }} leistung
+ */
+export function leistungGruppe(leistung) {
+  const n = normalisiere(leistung?.name);
+  // Massage zuerst prüfen, sonst landet „Fußreflexzonenmassage“ bei der Fußbehandlung.
+  const massage = GRUPPEN.find((g) => g.titel === 'Massage und Lymphdrainage');
+  if (massage?.r.test(n)) return massage.titel;
+  return GRUPPEN.find((g) => g.r.test(n))?.titel || WEITERE;
+}
+
+/**
+ * Leistungen in Gruppen (Reihenfolge wie GRUPPEN, „Weitere Leistungen“ zuletzt, innerhalb einer
+ * Gruppe unverändert). null, wenn sich Gruppen nicht lohnen: unter GRUPPEN_AB Leistungen oder
+ * alles in einer Gruppe.
+ * @template {{ name?: string|null }} T
+ * @param {T[]} leistungen
+ * @returns {{ titel: string, leistungen: T[] }[] | null}
+ */
+export function leistungenGruppieren(leistungen) {
+  if (!Array.isArray(leistungen) || leistungen.length < GRUPPEN_AB) return null;
+  /** @type {Map<string, T[]>} */
+  const nachGruppe = new Map([...GRUPPEN.map((g) => g.titel), WEITERE].map((t) => [t, []]));
+  for (const l of leistungen) /** @type {T[]} */ (nachGruppe.get(leistungGruppe(l))).push(l);
+  const gruppen = [...nachGruppe].filter(([, l]) => l.length).map(([titel, l]) => ({ titel, leistungen: l }));
+  return gruppen.length >= 2 ? gruppen : null;
+}

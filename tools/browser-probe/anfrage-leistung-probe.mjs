@@ -97,6 +97,9 @@ try {
     assert.equal(new Set(titel).size, titel.length, 'keine doppelten Leistungen');
     assert.equal(titel.length, TITEL.length);
     assert.ok(await page.locator('#leistungSucheWrap').isVisible(), 'Suche sichtbar ab 6 Leistungen');
+    // Vorschlag 3: ab 10 Leistungen Zwischenüberschriften, beim Suchen flach
+    const koepfe = await page.locator('#servicesGrid .br-leistung-gruppe').allTextContents();
+    assert.ok(koepfe.length >= 2 && koepfe[0] === 'Krankengymnastik', `Gruppen: ${koepfe.join(', ')}`);
     const pnfKarte = karten.filter({ hasText: 'Bobath' });
     assert.match(await pnfKarte.locator('.card-desc').textContent(), /Bobath-Konzept/);
     const zuschlag = karten.filter({ hasText: 'Hausbesuchszuschlag' });
@@ -120,6 +123,7 @@ try {
     const gefiltert = await page.locator(titelSel).allTextContents();
     assert.deepEqual(gefiltert, ['Manuelle Therapie', 'Heiße Rolle', 'Warmpackung (Fango)'], 'Auswahl + Treffer');
     assert.match(await page.locator('#leistungTreffer').textContent(), /2 von 11 Leistungen/);
+    assert.equal(await page.locator('#servicesGrid .br-leistung-gruppe').count(), 0, 'Suche: keine Überschriften');
     await page.locator('#leistungSuche').fill('Lymphe');
     assert.ok((await page.locator(titelSel).allTextContents()).includes('Manuelle Lymphdrainage 45 min'));
     await page.locator('#leistungSuche').fill('zahnarzt');

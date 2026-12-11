@@ -74,3 +74,21 @@ test('keine Fehltreffer: zusammengesetzte Namen bekommen keinen fremden Text (le
 test('Hinweis nennt: keine medizinische Beratung', () => {
   assert.match(ALLGEMEIN_HINWEIS, /keine medizinische Beratung/);
 });
+
+test('Gruppen: ab 10 Leistungen, Reihenfolge fest, Massage vor Fuß, sonst null (11.12.2026)', async () => {
+  const { leistungenGruppieren, leistungGruppe, GRUPPEN_AB } = await import('./leistung-info.js');
+  const n = (/** @type {string} */ name) => ({ name });
+  assert.equal(leistungGruppe(n('Fußreflexzonenmassage')), 'Massage und Lymphdrainage');
+  assert.equal(leistungGruppe(n('Podologische Komplexbehandlung (beide Füße)')), 'Fußbehandlung');
+  assert.equal(leistungGruppe(n('KG-ZNS PNF Einzel')), 'Krankengymnastik');
+  assert.equal(leistungGruppe(n('Gutschein')), 'Weitere Leistungen');
+  const liste = ['Warmpackung (Fango)', 'Krankengymnastik Einzel', 'Hausbesuch', 'Manuelle Lymphdrainage 45 min', 'Elektrotherapie',
+    'Manuelle Therapie', 'KG-Gerät', 'Heiße Rolle', 'Massage Einzel', 'Vojta'].map(n);
+  assert.equal(liste.length, GRUPPEN_AB);
+  const g = leistungenGruppieren(liste);
+  assert.deepEqual(g?.map((x) => x.titel), ['Krankengymnastik', 'Manuelle Therapie', 'Massage und Lymphdrainage', 'Wärme und Kälte', 'Strom, Ultraschall und Geräte', 'Weitere Leistungen']);
+  assert.deepEqual(g?.[0].leistungen.map((x) => x.name), ['Krankengymnastik Einzel', 'KG-Gerät', 'Vojta'], 'Reihenfolge innerhalb bleibt');
+  assert.equal(g?.flatMap((x) => x.leistungen).length, liste.length, 'nichts geht verloren');
+  assert.equal(leistungenGruppieren(liste.slice(0, 9)), null, 'unter 10: flach');
+  assert.equal(leistungenGruppieren(Array.from({ length: 12 }, (_, i) => n(`Nagelbearbeitung ${i}`))), null, 'nur eine Gruppe: flach');
+});
