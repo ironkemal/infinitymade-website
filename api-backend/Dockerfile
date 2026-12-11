@@ -86,10 +86,13 @@ HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
 # Volumes die Rechte für Benutzer app erben (O-161, K2b.5 — verhindert EACCES in kayit.js).
 # Caddy läuft als root und liest acmedns.json problemlos; Dateirechte in kayit.js
 # bleiben 0600 für Benutzer app (O-161, onprem-Bedingung 10).
+# lizenz (O-33): fehlte bis 10.12.2026 → Mountpunkt root, „Lizenz aktualisieren“ EACCES/500.
+# Ein schon angelegtes, leeres root-Volume übernimmt die Rechte beim nächsten Update (Docker-Copy-up).
+# Prüfung: tools/onprem-volume-rechte.test.js (jedes beschreibbare api-Volume muss hier stehen).
 RUN addgroup -S app && adduser -S app -G app && chown -R app:app /app \
-  && mkdir -p /var/lib/praxura/kimlik /var/lib/praxura/acmedns /var/lib/praxura/ki-freigaben \
+  && mkdir -p /var/lib/praxura/kimlik /var/lib/praxura/acmedns /var/lib/praxura/ki-freigaben /var/lib/praxura/lizenz \
   && chown -R app:app /var/lib/praxura \
-  && chmod 700 /var/lib/praxura/kimlik /var/lib/praxura/acmedns /var/lib/praxura/ki-freigaben
+  && chmod 700 /var/lib/praxura/kimlik /var/lib/praxura/acmedns /var/lib/praxura/ki-freigaben /var/lib/praxura/lizenz
 USER app
 
 # O-179 (08.10.2026): start.mjs statt pm2-runtime — pm2 (AGPL-3.0) ruft täglich
