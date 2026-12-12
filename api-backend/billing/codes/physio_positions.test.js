@@ -87,19 +87,31 @@ test('Hausbesuch flag set on X9922/X9950/X9951', () => {
   }
 });
 
+/**
+ * findPosition mit Treffer-Pflicht: ein fehlender Treffer scheitert hier mit dem Code statt mit einem TypeError.
+ * @param {string} code
+ * @param {string} abrechnungscode
+ * @param {string | null} [dateStr]
+ */
+function pos(code, abrechnungscode, dateStr = null) {
+  const p = findPosition(code, abrechnungscode, dateStr);
+  assert.ok(p, `${code} nicht gefunden`);
+  return p;
+}
+
 test('Preisfenster 2027: Datum wählt das Fenster, Grenze 31.12./01.01.', () => {
-  assert.equal(findPosition('X0501', '22', '2026-12-31').preis, 29.63);
-  assert.equal(findPosition('X0501', '22', '2027-01-01').preis, 30.47);
-  assert.equal(findPosition('X0501', '22', '2027-01-01').zuzahlung, 3.05);
-  assert.equal(findPosition('21901', '22', '2027-01-01').preis, 11.40);
-  assert.equal(findPosition('X0708', '22', '2027-01-01').zuzahlung, null);
-  assert.equal(findPosition('X0501', '22', '2027-01-01').ausserhalb_preisfenster, false);
+  assert.equal(pos('X0501', '22', '2026-12-31').preis, 29.63);
+  assert.equal(pos('X0501', '22', '2027-01-01').preis, 30.47);
+  assert.equal(pos('X0501', '22', '2027-01-01').zuzahlung, 3.05);
+  assert.equal(pos('21901', '22', '2027-01-01').preis, 11.40);
+  assert.equal(pos('X0708', '22', '2027-01-01').zuzahlung, null);
+  assert.equal(pos('X0501', '22', '2027-01-01').ausserhalb_preisfenster, false);
 });
 
 test('Ohne Datum gilt das heute gültige Fenster, nicht das neueste', () => {
   const heute = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Berlin' });
   const erwartet = heute < '2027-01-01' ? 29.63 : 30.47;
-  assert.equal(findPosition('X0501', '22').preis, erwartet);
+  assert.equal(pos('X0501', '22').preis, erwartet);
 });
 
 console.log(`\n${pass} passed, ${fail} failed`);

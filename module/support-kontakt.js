@@ -23,7 +23,7 @@ export const SUPPORT_ADRESSE = 'support@praxura.de';
  */
 export function phiMeldung(json) {
   if (json?.error === 'PATIENTENDATEN_ERKANNT') {
-    const was = { kvnr: 'eine Versichertennummer', geburtsdatum: 'ein Geburtsdatum', patientenname: 'den Namen einer Patientin oder eines Patienten' }[json.art] || 'Patientendaten';
+    const was = /** @type {Record<string, string>} */ ({ kvnr: 'eine Versichertennummer', geburtsdatum: 'ein Geburtsdatum', patientenname: 'den Namen einer Patientin oder eines Patienten' })[json.art] || 'Patientendaten';
     return `Nicht gesendet: Der Text enthält vermutlich ${was}. ` + (json.hinweis || 'Bitte Patientendaten entfernen.');
   }
   if (json?.error === 'SUPPORT_PRUEFUNG_NICHT_MOEGLICH') return json.hinweis || 'Die Anfrage konnte nicht geprüft werden und wurde nicht gesendet.';

@@ -18,7 +18,7 @@
  * Erste Verwendung: module/planung-bruecke.js (`planungVerdrahten`). Auslöser: `change` an #bkEmployee/#bkStart —
  * die Kalenderklicks in dashboard.js setzen die Person und lösen `change` aus.
  */
-import { zeigeNachrueckerModal, uebernimmSlot, vermerkeKontakt } from './warteliste-nachruecker.js?v=20261209d1';
+import { zeigeNachrueckerModal, uebernimmSlot, vermerkeKontakt } from './warteliste-nachruecker.js?v=20261212tc1';
 import { berlinZuIso } from './anfrage-pruefung.js?v=20261210b02';
 import { emit } from './signal.js?v=20260813';
 

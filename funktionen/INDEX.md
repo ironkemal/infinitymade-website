@@ -1,6 +1,6 @@
 # Funktionskarte
 
-> Üretim: 2026-12-11 · `node tools/funktionskarte.mjs`
+> Üretim: 2026-12-12 · `node tools/funktionskarte.mjs`
 > **Elle düzenleme.** Script üretir; fonksiyon eklendiğinde "harita güncelle" ile tazelenir.
 
 **7232 fonksiyon** (7101 JS · 104 bash · 27 ps1) · 893 dosya · 43 sidebar modülü
@@ -154,7 +154,7 @@ Bu bir suçlama listesi değil, **inceleme kuyruğu**. Projede bilinçli katmanl
 - `entferneBreite()` — [module/warteliste-einbuchen.js:161](module/warteliste-einbuchen.js#L161-L378) · 218 satır · bookings:insert
 
 **Yol 16 — `uebernimmSlot()`** · Ekran: ortak yardımcı — 38 modülden çağrılıyor
-- `uebernimmSlot()` — [module/warteliste-nachruecker.js:295](module/warteliste-nachruecker.js#L295-L342) · 48 satır · bookings:insert
+- `uebernimmSlot()` — [module/warteliste-nachruecker.js:295](module/warteliste-nachruecker.js#L295-L347) · 53 satır · bookings:insert
 
 ### `leads` — 11 bağımsız yazma yolu
 

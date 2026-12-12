@@ -176,7 +176,7 @@ export function betragFuerEinheiten({ rx, lead, sector, einheiten, heute = berli
     patient: { geburtsdatum: lead?.geburtsdatum, befreit_im_jahr: rx.zuzahlung_befreit },
     behandlungsende: new Date(),
     // Blattgebühr 10/15 € nach erstem ERBRACHTEN Behandlungstag; nichts erbracht → wie oben (#415)
-    ersterBehandlungstag: ersterBehandlungstagAus(doneSessions.map(s => s.done_at)) || ohneSitzung,
+    ersterBehandlungstag: ersterBehandlungstagAus(doneSessions.map((/** @type {any} */ s) => s.done_at)) || ohneSitzung,
     // Wie in abrechnung.routes.js: die Verordnungspauschale haengt an der Verordnung,
     // nicht an der einzelnen Position.
     verordnung_zuzahlungsfrei: !!rx.zuzahlung_befreit,

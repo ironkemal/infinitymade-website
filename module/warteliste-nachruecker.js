@@ -131,7 +131,7 @@ export async function holeNachruecker({ apiBase, token, bookingId }) {
  * Mail-Entwurf an den Wartenden (Phase D): öffnet das Mailprogramm der Praxis mit Betreff und Text. Nur Datum und
  * Uhrzeit, keine Leistung, keine Diagnose — der Versand liegt bei der Praxis, Praxura schickt nichts.
  * @param {string} email
- * @param {{ start_time?: string } | null} [slot]
+ * @param {{ start_time?: string | null } | null} [slot]
  */
 export function mailEntwurfHref(email, slot = null) {
   const wann = slot?.start_time
@@ -293,6 +293,11 @@ export function zeigeNachrueckerModal({ candidates = [], slot = null, uebernehme
  * @returns {Promise<{ ok: boolean, bookingId?: string, warnung?: string | null, error?: { message?: string } }>}
  */
 export async function uebernimmSlot({ supabase, apiBase, token, eintrag, slot, ownerId }) {
+  // Ohne id gibt es nichts zu beanspruchen: sonst ginge die Anfrage an /warteliste/undefined und der Termin entstünde
+  // trotzdem (Typecheck-Fund Ops #421).
+  const eintragId = eintrag.id;
+  if (!eintragId) return { ok: false, error: { message: 'Wartelisten-Eintrag ohne ID.' } };
+
   /** @type {Record<string, unknown>} */
   const payload = {
     owner_id: ownerId,
@@ -315,12 +320,12 @@ export async function uebernimmSlot({ supabase, apiBase, token, eintrag, slot, o
   // Phase D (09.12.2026): erst den Eintrag beanspruchen (nur aus „wartend“, serverseitig atomar), dann den Termin
   // anlegen. Zwei gleichzeitige Übernahmen desselben Wunsches erzeugen so nie zwei Termine. Scheitert der Termin,
   // wird der Anspruch zurückgegeben.
-  const anspruch = await beanspruche({ apiBase, token, eintragId: eintrag.id });
+  const anspruch = await beanspruche({ apiBase, token, eintragId });
   if (!anspruch.ok) return { ok: false, error: { message: anspruch.text } };
 
   const { data, error } = await supabase.from('bookings').insert(payload).select('id').single();
   if (error) {
-    await machtWiederWartend({ apiBase, token, eintragId: eintrag.id }).catch(() => {});
+    await machtWiederWartend({ apiBase, token, eintragId }).catch(() => {});
     return { ok: false, error };
   }
   const bookingId = /** @type {{ id: string }} */ (data).id;
@@ -328,7 +333,7 @@ export async function uebernimmSlot({ supabase, apiBase, token, eintrag, slot, o
   // Der Termin steht. Schlägt nur die Verknüpfung fehl, bleibt er gültig (der Eintrag ist schon „vermittelt“).
   let warnung = null;
   try {
-    const res = await fetch(`${apiBase}/warteliste/${eintrag.id}`, {
+    const res = await fetch(`${apiBase}/warteliste/${encodeURIComponent(eintragId)}`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
       body: JSON.stringify({ matched_booking_id: bookingId }),

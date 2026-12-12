@@ -10,7 +10,7 @@
  * Inhalt: nur Plan, Anzahlen und eine freie Nachricht. Keine Patientendaten (Hinweis im Dialog).
  */
 import { API_BASE, IST_KUTU } from '../supabase-config.js';
-import { readSupabaseAccessToken, SUPPORT_ADRESSE, phiMeldung } from './support-kontakt.js?v=20261209phi1';
+import { readSupabaseAccessToken, SUPPORT_ADRESSE, phiMeldung } from './support-kontakt.js?v=20261212tc1';
 import { entitlements } from './entitlements.js?v=20261209a7';
 
 export const PLAN_ANFRAGE_PANEL = 'plan-anfrage';

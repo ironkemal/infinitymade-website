@@ -26,6 +26,7 @@ declare module '../widget/booking-widget.logic.js?v=*';
 declare module './liste-werkzeug.js?v=*';
 declare module './mitarbeiter-zugang.js?v=*';
 declare module './kopf-dokumente.js?v=*';
+declare module './warteliste-zusatzfelder.js?v=*';
 
 // Sentry kommt per CDN-Loader ins Fenster, nicht als npm-Paket.
 interface Window {

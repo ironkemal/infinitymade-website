@@ -1,5 +1,5 @@
 {
- "erzeugt": "2026-12-11",
+ "erzeugt": "2026-12-12",
  "dateien": 893,
  "funktionen": 7232,
  "module": [
@@ -367638,8 +367638,8 @@
    "lang": "js",
    "file": "module/warteliste-nachruecker.js",
    "start": 295,
-   "end": 342,
-   "lines": 48,
+   "end": 347,
+   "lines": 53,
    "spiegelHinweis": null,
    "tables": [
     "bookings"
@@ -367649,7 +367649,7 @@
     "bookings:insert"
    ],
    "endpoints": [
-    "${apiBase}/warteliste/${eintrag.id}"
+    "${apiBase}/warteliste/${encodeURIComponent(eintragId)}"
    ],
    "storage": [],
    "domIds": [],
@@ -367715,8 +367715,8 @@
    "kind": "function",
    "lang": "js",
    "file": "module/warteliste-nachruecker.js",
-   "start": 350,
-   "end": 363,
+   "start": 355,
+   "end": 368,
    "lines": 14,
    "spiegelHinweis": null,
    "tables": [],
@@ -367783,8 +367783,8 @@
    "kind": "function",
    "lang": "js",
    "file": "module/warteliste-nachruecker.js",
-   "start": 387,
-   "end": 395,
+   "start": 392,
+   "end": 400,
    "lines": 9,
    "spiegelHinweis": null,
    "tables": [],
@@ -468990,8 +468990,8 @@
        "name": "uebernimmSlot",
        "file": "module/warteliste-nachruecker.js",
        "start": 295,
-       "end": 342,
-       "lines": 48,
+       "end": 347,
+       "lines": 53,
        "writes": [
         "bookings:insert"
        ],

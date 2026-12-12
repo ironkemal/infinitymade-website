@@ -179,6 +179,22 @@ test('war jemand schneller (409), entsteht kein Termin', async () => {
   assert.equal(mockFetch.rufe.length, 1);
 });
 
+// Typecheck-Fund (Ops #421, 12.12.2026): ohne id ging die Anfrage an /api/warteliste/undefined, danach entstand
+// trotzdem ein Termin. Ohne id gibt es nichts zu beanspruchen, also auch keinen Termin.
+test('Eintrag ohne id: keine Anfrage, kein Termin', async () => {
+  const supabase = fakeSupabase();
+  const mockFetch = fakeFetch([{ body: {} }, { body: {} }]);
+  const { id: _ohneId, ...ohneId } = EINTRAG;
+  const r = await uebernimmSlot({
+    supabase, apiBase: '/api', token: 'tok',
+    eintrag: ohneId, slot: SLOT, ownerId: 'owner-1',
+  });
+  assert.equal(r.ok, false);
+  assert.match(r.error?.message || '', /ohne ID/);
+  assert.equal(mockFetch.rufe.length, 0);
+  assert.equal(supabase.gesehen.payload, undefined);
+});
+
 // Ein doppelt angebotener Wartender ist ärgerlich, ein verlorener Termin wäre
 // schlimmer: der Termin bleibt gültig, es gibt nur eine Warnung.
 test('scheitert nur das Abhaken, bleibt der Termin bestehen', async () => {
