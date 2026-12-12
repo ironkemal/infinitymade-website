@@ -7,6 +7,15 @@
 npm run typecheck
 ```
 
+## Pre-commit kapısı (12.12.2026, Ops #421)
+
+`tools/check-typecheck.sh` her commit'te `.githooks/pre-commit` içinden koşar (yalnız
+.js/.mjs/.cjs/.d.ts/jsconfig.json/package.json değişikliği staged ise, ~5 sn). Çalışma ağacını
+değil **staged** durumu denetler: index geçici klasöre kopyalanır, `node_modules` bağlanır.
+Paralel oturumların commit'lenmemiş yarım işi kapıyı etkilemez. `node_modules` eksikse uyarıp
+atlar. Bilinçli istisna: `SKIP_TYPECHECK_GATE=1 git commit ...` — hata bu commit'ten gelmiyorsa
+Ops kartı açılır. Neden: 09.12. commit'leri 14 hatayı günlerce fark edilmeden `main`'e taşıdı.
+
 ## Ne değişiyor, ne değişmiyor
 
 **Değişmiyor:** dosya uzantıları (`.js` kalıyor) · tarayıcıya giden kod (birebir
