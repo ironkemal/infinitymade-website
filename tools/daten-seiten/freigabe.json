@@ -199,7 +199,27 @@
     "physiotherapie/positionsnummer-21801": "2026-12-12",
     "physiotherapie/positionsnummer-21901": "2026-12-12",
     "physiotherapie/positionsnummer-21904": "2026-12-12",
-    "physiotherapie/positionsnummer-21906": "2026-12-12"
+    "physiotherapie/positionsnummer-21906": "2026-12-12",
+    "ergotherapie/positionsnummer-54210": "2026-12-13",
+    "ergotherapie/positionsnummer-54211": "2026-12-13",
+    "ergotherapie/positionsnummer-54212": "2026-12-13",
+    "ergotherapie/positionsnummer-54225": "2026-12-13",
+    "ergotherapie/positionsnummer-54226": "2026-12-13",
+    "ergotherapie/positionsnummer-54227": "2026-12-13",
+    "ergotherapie/positionsnummer-54228": "2026-12-13",
+    "ergotherapie/positionsnummer-54229": "2026-12-13",
+    "ergotherapie/positionsnummer-54230": "2026-12-13",
+    "ergotherapie/positionsnummer-54231": "2026-12-13",
+    "ergotherapie/positionsnummer-54232": "2026-12-13",
+    "ergotherapie/positionsnummer-54301": "2026-12-13",
+    "ergotherapie/positionsnummer-59702": "2026-12-13",
+    "ergotherapie/positionsnummer-59932": "2026-12-13",
+    "ergotherapie/positionsnummer-59952": "2026-12-13",
+    "ergotherapie/positionsnummer-59953": "2026-12-13",
+    "ergotherapie/massnahme-hirnleistungstraining": "2026-12-13",
+    "ergotherapie/massnahme-motorisch-funktionelle-behandlung": "2026-12-13",
+    "ergotherapie/massnahme-psychisch-funktionelle-behandlung": "2026-12-13",
+    "ergotherapie/massnahme-sensomotorisch-perzeptive-behandlung": "2026-12-13"
   },
   "quellen_hashes": {
     "regelwerk": "116ae3082a3ed83997319acb53774ac96424d7bc4c763500bf512c88fd6e56a4",
@@ -3393,6 +3413,374 @@
         }
       ],
       "diagnosegruppen": []
+    },
+    "ergotherapie/positionsnummer-54210": {
+      "slug": "ergotherapie/positionsnummer-54210",
+      "url": "/daten/ergotherapie/positionsnummer-54210.html",
+      "kategorie": "ergo",
+      "familie": "hpnr",
+      "datenfamilie": "hpnr_ergo",
+      "prioritaet": 999,
+      "titel": "Positionsnummer 54210 (Ergotherapie): Sensomotorisch-perzeptive Behandlung: Gruppenbehandlung (3-6 Patienten) 60 Min",
+      "h1": "Positionsnummer 54210 – Sensomotorisch-perzeptive Behandlung: Gruppenbehandlung (3-6 Patienten) 60 Min",
+      "abgleich_am": null,
+      "quellen": [
+        {
+          "volltext": "Vertrag nach § 125 Abs. 1 SGB V über die Versorgung mit Leistungen der Ergotherapie und deren Vergütung, Anlage 2: Vergütungsvereinbarung, festgesetzt durch die Schiedsstelle (1 HE 12-26), Abschnitt A (Vergütungsliste ab dem 01.07.2026)",
+          "link": null
+        }
+      ],
+      "diagnosegruppen": []
+    },
+    "ergotherapie/positionsnummer-54211": {
+      "slug": "ergotherapie/positionsnummer-54211",
+      "url": "/daten/ergotherapie/positionsnummer-54211.html",
+      "kategorie": "ergo",
+      "familie": "hpnr",
+      "datenfamilie": "hpnr_ergo",
+      "prioritaet": 999,
+      "titel": "Positionsnummer 54211 (Ergotherapie): Ergoth. Hirnleistungstraining: Gruppenbehandlung (3-6 Patienten) 60 Min",
+      "h1": "Positionsnummer 54211 – Ergoth. Hirnleistungstraining: Gruppenbehandlung (3-6 Patienten) 60 Min",
+      "abgleich_am": null,
+      "quellen": [
+        {
+          "volltext": "Vertrag nach § 125 Abs. 1 SGB V über die Versorgung mit Leistungen der Ergotherapie und deren Vergütung, Anlage 2: Vergütungsvereinbarung, festgesetzt durch die Schiedsstelle (1 HE 12-26), Abschnitt A (Vergütungsliste ab dem 01.07.2026)",
+          "link": null
+        }
+      ],
+      "diagnosegruppen": []
+    },
+    "ergotherapie/positionsnummer-54212": {
+      "slug": "ergotherapie/positionsnummer-54212",
+      "url": "/daten/ergotherapie/positionsnummer-54212.html",
+      "kategorie": "ergo",
+      "familie": "hpnr",
+      "datenfamilie": "hpnr_ergo",
+      "prioritaet": 999,
+      "titel": "Positionsnummer 54212 (Ergotherapie): Psychisch-funktionelle Behandlung: Gruppenbehandlung (3-6 Patienten) 105 Min",
+      "h1": "Positionsnummer 54212 – Psychisch-funktionelle Behandlung: Gruppenbehandlung (3-6 Patienten) 105 Min",
+      "abgleich_am": null,
+      "quellen": [
+        {
+          "volltext": "Vertrag nach § 125 Abs. 1 SGB V über die Versorgung mit Leistungen der Ergotherapie und deren Vergütung, Anlage 2: Vergütungsvereinbarung, festgesetzt durch die Schiedsstelle (1 HE 12-26), Abschnitt A (Vergütungsliste ab dem 01.07.2026)",
+          "link": null
+        }
+      ],
+      "diagnosegruppen": []
+    },
+    "ergotherapie/positionsnummer-54225": {
+      "slug": "ergotherapie/positionsnummer-54225",
+      "url": "/daten/ergotherapie/positionsnummer-54225.html",
+      "kategorie": "ergo",
+      "familie": "hpnr",
+      "datenfamilie": "hpnr_ergo",
+      "prioritaet": 999,
+      "titel": "Positionsnummer 54225 (Ergotherapie): Motorisch-funktionelle Behandlung: Parallelbehandlung (2 Patienten) 45 Min (telemedizinisch)",
+      "h1": "Positionsnummer 54225 – Motorisch-funktionelle Behandlung: Parallelbehandlung (2 Patienten) 45 Min (telemedizinisch)",
+      "abgleich_am": null,
+      "quellen": [
+        {
+          "volltext": "Vertrag nach § 125 Abs. 1 SGB V über die Versorgung mit Leistungen der Ergotherapie und deren Vergütung, Anlage 2: Vergütungsvereinbarung, festgesetzt durch die Schiedsstelle (1 HE 12-26), Abschnitt A (Vergütungsliste ab dem 01.07.2026)",
+          "link": null
+        }
+      ],
+      "diagnosegruppen": []
+    },
+    "ergotherapie/positionsnummer-54226": {
+      "slug": "ergotherapie/positionsnummer-54226",
+      "url": "/daten/ergotherapie/positionsnummer-54226.html",
+      "kategorie": "ergo",
+      "familie": "hpnr",
+      "datenfamilie": "hpnr_ergo",
+      "prioritaet": 999,
+      "titel": "Positionsnummer 54226 (Ergotherapie): Sensomotorisch-perzeptive Behandlung: Parallelbehandlung (2 Patienten) 60 Min (telemedizinisch)",
+      "h1": "Positionsnummer 54226 – Sensomotorisch-perzeptive Behandlung: Parallelbehandlung (2 Patienten) 60 Min (telemedizinisch)",
+      "abgleich_am": null,
+      "quellen": [
+        {
+          "volltext": "Vertrag nach § 125 Abs. 1 SGB V über die Versorgung mit Leistungen der Ergotherapie und deren Vergütung, Anlage 2: Vergütungsvereinbarung, festgesetzt durch die Schiedsstelle (1 HE 12-26), Abschnitt A (Vergütungsliste ab dem 01.07.2026)",
+          "link": null
+        }
+      ],
+      "diagnosegruppen": []
+    },
+    "ergotherapie/positionsnummer-54227": {
+      "slug": "ergotherapie/positionsnummer-54227",
+      "url": "/daten/ergotherapie/positionsnummer-54227.html",
+      "kategorie": "ergo",
+      "familie": "hpnr",
+      "datenfamilie": "hpnr_ergo",
+      "prioritaet": 999,
+      "titel": "Positionsnummer 54227 (Ergotherapie): Ergoth. Hirnleistungstraining: Parallelbehandlung (2 Patienten) 45 Min (telemedizinisch)",
+      "h1": "Positionsnummer 54227 – Ergoth. Hirnleistungstraining: Parallelbehandlung (2 Patienten) 45 Min (telemedizinisch)",
+      "abgleich_am": null,
+      "quellen": [
+        {
+          "volltext": "Vertrag nach § 125 Abs. 1 SGB V über die Versorgung mit Leistungen der Ergotherapie und deren Vergütung, Anlage 2: Vergütungsvereinbarung, festgesetzt durch die Schiedsstelle (1 HE 12-26), Abschnitt A (Vergütungsliste ab dem 01.07.2026)",
+          "link": null
+        }
+      ],
+      "diagnosegruppen": []
+    },
+    "ergotherapie/positionsnummer-54228": {
+      "slug": "ergotherapie/positionsnummer-54228",
+      "url": "/daten/ergotherapie/positionsnummer-54228.html",
+      "kategorie": "ergo",
+      "familie": "hpnr",
+      "datenfamilie": "hpnr_ergo",
+      "prioritaet": 999,
+      "titel": "Positionsnummer 54228 (Ergotherapie): Psychisch-funktionelle Behandlung: Parallelbehandlung (2 Patienten) 75 Min (telemedizinisch)",
+      "h1": "Positionsnummer 54228 – Psychisch-funktionelle Behandlung: Parallelbehandlung (2 Patienten) 75 Min (telemedizinisch)",
+      "abgleich_am": null,
+      "quellen": [
+        {
+          "volltext": "Vertrag nach § 125 Abs. 1 SGB V über die Versorgung mit Leistungen der Ergotherapie und deren Vergütung, Anlage 2: Vergütungsvereinbarung, festgesetzt durch die Schiedsstelle (1 HE 12-26), Abschnitt A (Vergütungsliste ab dem 01.07.2026)",
+          "link": null
+        }
+      ],
+      "diagnosegruppen": []
+    },
+    "ergotherapie/positionsnummer-54229": {
+      "slug": "ergotherapie/positionsnummer-54229",
+      "url": "/daten/ergotherapie/positionsnummer-54229.html",
+      "kategorie": "ergo",
+      "familie": "hpnr",
+      "datenfamilie": "hpnr_ergo",
+      "prioritaet": 999,
+      "titel": "Positionsnummer 54229 (Ergotherapie): Motorisch-funktionelle Behandlung: Gruppenbehandlung (3-6 Patienten) 45 Min (telemedizinisch)",
+      "h1": "Positionsnummer 54229 – Motorisch-funktionelle Behandlung: Gruppenbehandlung (3-6 Patienten) 45 Min (telemedizinisch)",
+      "abgleich_am": null,
+      "quellen": [
+        {
+          "volltext": "Vertrag nach § 125 Abs. 1 SGB V über die Versorgung mit Leistungen der Ergotherapie und deren Vergütung, Anlage 2: Vergütungsvereinbarung, festgesetzt durch die Schiedsstelle (1 HE 12-26), Abschnitt A (Vergütungsliste ab dem 01.07.2026)",
+          "link": null
+        }
+      ],
+      "diagnosegruppen": []
+    },
+    "ergotherapie/positionsnummer-54230": {
+      "slug": "ergotherapie/positionsnummer-54230",
+      "url": "/daten/ergotherapie/positionsnummer-54230.html",
+      "kategorie": "ergo",
+      "familie": "hpnr",
+      "datenfamilie": "hpnr_ergo",
+      "prioritaet": 999,
+      "titel": "Positionsnummer 54230 (Ergotherapie): Sensomotorisch-perzeptive Behandlung: Gruppenbehandlung (3-6 Patienten) 60 Min (telemedizinisch)",
+      "h1": "Positionsnummer 54230 – Sensomotorisch-perzeptive Behandlung: Gruppenbehandlung (3-6 Patienten) 60 Min (telemedizinisch)",
+      "abgleich_am": null,
+      "quellen": [
+        {
+          "volltext": "Vertrag nach § 125 Abs. 1 SGB V über die Versorgung mit Leistungen der Ergotherapie und deren Vergütung, Anlage 2: Vergütungsvereinbarung, festgesetzt durch die Schiedsstelle (1 HE 12-26), Abschnitt A (Vergütungsliste ab dem 01.07.2026)",
+          "link": null
+        }
+      ],
+      "diagnosegruppen": []
+    },
+    "ergotherapie/positionsnummer-54231": {
+      "slug": "ergotherapie/positionsnummer-54231",
+      "url": "/daten/ergotherapie/positionsnummer-54231.html",
+      "kategorie": "ergo",
+      "familie": "hpnr",
+      "datenfamilie": "hpnr_ergo",
+      "prioritaet": 999,
+      "titel": "Positionsnummer 54231 (Ergotherapie): Ergoth. Hirnleistungstraining: Gruppenbehandlung (3-6 Patienten) 60 Min (telemedizinisch)",
+      "h1": "Positionsnummer 54231 – Ergoth. Hirnleistungstraining: Gruppenbehandlung (3-6 Patienten) 60 Min (telemedizinisch)",
+      "abgleich_am": null,
+      "quellen": [
+        {
+          "volltext": "Vertrag nach § 125 Abs. 1 SGB V über die Versorgung mit Leistungen der Ergotherapie und deren Vergütung, Anlage 2: Vergütungsvereinbarung, festgesetzt durch die Schiedsstelle (1 HE 12-26), Abschnitt A (Vergütungsliste ab dem 01.07.2026)",
+          "link": null
+        }
+      ],
+      "diagnosegruppen": []
+    },
+    "ergotherapie/positionsnummer-54232": {
+      "slug": "ergotherapie/positionsnummer-54232",
+      "url": "/daten/ergotherapie/positionsnummer-54232.html",
+      "kategorie": "ergo",
+      "familie": "hpnr",
+      "datenfamilie": "hpnr_ergo",
+      "prioritaet": 999,
+      "titel": "Positionsnummer 54232 (Ergotherapie): Psychisch-funktionelle Behandlung: Gruppenbehandlung (3-6 Patienten) 105 Min (telemedizinisch)",
+      "h1": "Positionsnummer 54232 – Psychisch-funktionelle Behandlung: Gruppenbehandlung (3-6 Patienten) 105 Min (telemedizinisch)",
+      "abgleich_am": null,
+      "quellen": [
+        {
+          "volltext": "Vertrag nach § 125 Abs. 1 SGB V über die Versorgung mit Leistungen der Ergotherapie und deren Vergütung, Anlage 2: Vergütungsvereinbarung, festgesetzt durch die Schiedsstelle (1 HE 12-26), Abschnitt A (Vergütungsliste ab dem 01.07.2026)",
+          "link": null
+        }
+      ],
+      "diagnosegruppen": []
+    },
+    "ergotherapie/positionsnummer-54301": {
+      "slug": "ergotherapie/positionsnummer-54301",
+      "url": "/daten/ergotherapie/positionsnummer-54301.html",
+      "kategorie": "ergo",
+      "familie": "hpnr",
+      "datenfamilie": "hpnr_ergo",
+      "prioritaet": 999,
+      "titel": "Positionsnummer 54301 (Ergotherapie): Thermische Anwendung (Wärme oder Kälte)",
+      "h1": "Positionsnummer 54301 – Thermische Anwendung (Wärme oder Kälte)",
+      "abgleich_am": null,
+      "quellen": [
+        {
+          "volltext": "Vertrag nach § 125 Abs. 1 SGB V über die Versorgung mit Leistungen der Ergotherapie und deren Vergütung, Anlage 2: Vergütungsvereinbarung, festgesetzt durch die Schiedsstelle (1 HE 12-26), Abschnitt A (Vergütungsliste ab dem 01.07.2026)",
+          "link": null
+        }
+      ],
+      "diagnosegruppen": []
+    },
+    "ergotherapie/positionsnummer-59702": {
+      "slug": "ergotherapie/positionsnummer-59702",
+      "url": "/daten/ergotherapie/positionsnummer-59702.html",
+      "kategorie": "ergo",
+      "familie": "hpnr",
+      "datenfamilie": "hpnr_ergo",
+      "prioritaet": 999,
+      "titel": "Positionsnummer 59702 (Ergotherapie): Übermittlungsgebühr für Mitteilung/Bericht an Verordnende",
+      "h1": "Positionsnummer 59702 – Übermittlungsgebühr für Mitteilung/Bericht an Verordnende",
+      "abgleich_am": null,
+      "quellen": [
+        {
+          "volltext": "Vertrag nach § 125 Abs. 1 SGB V über die Versorgung mit Leistungen der Ergotherapie und deren Vergütung, Anlage 2: Vergütungsvereinbarung, festgesetzt durch die Schiedsstelle (1 HE 12-26), Abschnitt A (Vergütungsliste ab dem 01.07.2026)",
+          "link": null
+        }
+      ],
+      "diagnosegruppen": []
+    },
+    "ergotherapie/positionsnummer-59932": {
+      "slug": "ergotherapie/positionsnummer-59932",
+      "url": "/daten/ergotherapie/positionsnummer-59932.html",
+      "kategorie": "ergo",
+      "familie": "hpnr",
+      "datenfamilie": "hpnr_ergo",
+      "prioritaet": 999,
+      "titel": "Positionsnummer 59932 (Ergotherapie): Mehraufwand Beratung zur Integration in das häusliche/soziale Umfeld",
+      "h1": "Positionsnummer 59932 – Mehraufwand Beratung zur Integration in das häusliche/soziale Umfeld",
+      "abgleich_am": null,
+      "quellen": [
+        {
+          "volltext": "Vertrag nach § 125 Abs. 1 SGB V über die Versorgung mit Leistungen der Ergotherapie und deren Vergütung, Anlage 2: Vergütungsvereinbarung, festgesetzt durch die Schiedsstelle (1 HE 12-26), Abschnitt A (Vergütungsliste ab dem 01.07.2026)",
+          "link": null
+        }
+      ],
+      "diagnosegruppen": []
+    },
+    "ergotherapie/positionsnummer-59952": {
+      "slug": "ergotherapie/positionsnummer-59952",
+      "url": "/daten/ergotherapie/positionsnummer-59952.html",
+      "kategorie": "ergo",
+      "familie": "hpnr",
+      "datenfamilie": "hpnr_ergo",
+      "prioritaet": 999,
+      "titel": "Positionsnummer 59952 (Ergotherapie): Hausbesuch inkl. Wegegeld (Einsatzpauschale)",
+      "h1": "Positionsnummer 59952 – Hausbesuch inkl. Wegegeld (Einsatzpauschale)",
+      "abgleich_am": null,
+      "quellen": [
+        {
+          "volltext": "Vertrag nach § 125 Abs. 1 SGB V über die Versorgung mit Leistungen der Ergotherapie und deren Vergütung, Anlage 2: Vergütungsvereinbarung, festgesetzt durch die Schiedsstelle (1 HE 12-26), Abschnitt A (Vergütungsliste ab dem 01.07.2026)",
+          "link": null
+        }
+      ],
+      "diagnosegruppen": []
+    },
+    "ergotherapie/positionsnummer-59953": {
+      "slug": "ergotherapie/positionsnummer-59953",
+      "url": "/daten/ergotherapie/positionsnummer-59953.html",
+      "kategorie": "ergo",
+      "familie": "hpnr",
+      "datenfamilie": "hpnr_ergo",
+      "prioritaet": 999,
+      "titel": "Positionsnummer 59953 (Ergotherapie): Hausbesuch in sozialer Einrichtung/Gemeinschaft inkl. Wegegeld (Einsatzpauschale)",
+      "h1": "Positionsnummer 59953 – Hausbesuch in sozialer Einrichtung/Gemeinschaft inkl. Wegegeld (Einsatzpauschale)",
+      "abgleich_am": null,
+      "quellen": [
+        {
+          "volltext": "Vertrag nach § 125 Abs. 1 SGB V über die Versorgung mit Leistungen der Ergotherapie und deren Vergütung, Anlage 2: Vergütungsvereinbarung, festgesetzt durch die Schiedsstelle (1 HE 12-26), Abschnitt A (Vergütungsliste ab dem 01.07.2026)",
+          "link": null
+        }
+      ],
+      "diagnosegruppen": []
+    },
+    "ergotherapie/massnahme-hirnleistungstraining": {
+      "slug": "ergotherapie/massnahme-hirnleistungstraining",
+      "url": "/daten/ergotherapie/massnahme-hirnleistungstraining.html",
+      "kategorie": "ergo",
+      "familie": "massnahme",
+      "datenfamilie": "massnahme",
+      "prioritaet": 999,
+      "titel": "Hirnleistungstraining / neuropsychologisch orientierte Behandlung (Ergotherapie, § 38 (i. V. m. § 35) HeilM-RL)",
+      "h1": "Hirnleistungstraining / neuropsychologisch orientierte Behandlung – § 38 (i. V. m. § 35) HeilM-RL",
+      "abgleich_am": "2026-12-06",
+      "quellen": [
+        {
+          "herausgeber": "Gemeinsamer Bundesausschuss (G-BA)",
+          "titel": "Heilmittel-Richtlinie (HeilM-RL), Erster Teil: Maßnahmen der Heilmitteltherapie",
+          "stand": "2025-05-15",
+          "gueltig_ab": "2025-08-05",
+          "link": "https://www.g-ba.de/richtlinien/12/"
+        }
+      ]
+    },
+    "ergotherapie/massnahme-motorisch-funktionelle-behandlung": {
+      "slug": "ergotherapie/massnahme-motorisch-funktionelle-behandlung",
+      "url": "/daten/ergotherapie/massnahme-motorisch-funktionelle-behandlung.html",
+      "kategorie": "ergo",
+      "familie": "massnahme",
+      "datenfamilie": "massnahme",
+      "prioritaet": 999,
+      "titel": "Motorisch-funktionelle Behandlung (Ergotherapie, § 36 (i. V. m. § 35) HeilM-RL)",
+      "h1": "Motorisch-funktionelle Behandlung – § 36 (i. V. m. § 35) HeilM-RL",
+      "abgleich_am": "2026-12-06",
+      "quellen": [
+        {
+          "herausgeber": "Gemeinsamer Bundesausschuss (G-BA)",
+          "titel": "Heilmittel-Richtlinie (HeilM-RL), Erster Teil: Maßnahmen der Heilmitteltherapie",
+          "stand": "2025-05-15",
+          "gueltig_ab": "2025-08-05",
+          "link": "https://www.g-ba.de/richtlinien/12/"
+        }
+      ]
+    },
+    "ergotherapie/massnahme-psychisch-funktionelle-behandlung": {
+      "slug": "ergotherapie/massnahme-psychisch-funktionelle-behandlung",
+      "url": "/daten/ergotherapie/massnahme-psychisch-funktionelle-behandlung.html",
+      "kategorie": "ergo",
+      "familie": "massnahme",
+      "datenfamilie": "massnahme",
+      "prioritaet": 999,
+      "titel": "Psychisch-funktionelle Behandlung (Ergotherapie, § 39 (i. V. m. § 35) HeilM-RL)",
+      "h1": "Psychisch-funktionelle Behandlung – § 39 (i. V. m. § 35) HeilM-RL",
+      "abgleich_am": "2026-12-06",
+      "quellen": [
+        {
+          "herausgeber": "Gemeinsamer Bundesausschuss (G-BA)",
+          "titel": "Heilmittel-Richtlinie (HeilM-RL), Erster Teil: Maßnahmen der Heilmitteltherapie",
+          "stand": "2025-05-15",
+          "gueltig_ab": "2025-08-05",
+          "link": "https://www.g-ba.de/richtlinien/12/"
+        }
+      ]
+    },
+    "ergotherapie/massnahme-sensomotorisch-perzeptive-behandlung": {
+      "slug": "ergotherapie/massnahme-sensomotorisch-perzeptive-behandlung",
+      "url": "/daten/ergotherapie/massnahme-sensomotorisch-perzeptive-behandlung.html",
+      "kategorie": "ergo",
+      "familie": "massnahme",
+      "datenfamilie": "massnahme",
+      "prioritaet": 999,
+      "titel": "Sensomotorisch-perzeptive Behandlung (Ergotherapie, § 37 (i. V. m. § 35) HeilM-RL)",
+      "h1": "Sensomotorisch-perzeptive Behandlung – § 37 (i. V. m. § 35) HeilM-RL",
+      "abgleich_am": "2026-12-06",
+      "quellen": [
+        {
+          "herausgeber": "Gemeinsamer Bundesausschuss (G-BA)",
+          "titel": "Heilmittel-Richtlinie (HeilM-RL), Erster Teil: Maßnahmen der Heilmitteltherapie",
+          "stand": "2025-05-15",
+          "gueltig_ab": "2025-08-05",
+          "link": "https://www.g-ba.de/richtlinien/12/"
+        }
+      ]
     },
     "logopaedie/diagnosegruppe-re1": {
       "slug": "logopaedie/diagnosegruppe-re1",
