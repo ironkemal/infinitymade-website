@@ -3,8 +3,8 @@
 -- PURPOSE: Catalog definitions for RLS flags, policies, functions, procedures, triggers, indexes, and ACLs.
 --
 -- ENVIRONMENT:        saas
--- LAST MIGRATION:     20261213203234 0179_paket2b_storno_und_zahlung
--- EXPORTED AT:        2026-12-13T20:32:49.119Z
+-- LAST MIGRATION:     20261213215410 0180_rechnung_abschluss_e6
+-- EXPORTED AT:        2026-12-13
 -- ERZEUGT AM:         2026-12-13
 -- POSTGRESQL VERSION: 17.6
 --
@@ -14,7 +14,7 @@
 --   view_columns:        38
 --   matview_columns:     0
 --   rls_policies:        203
---   functions:           204
+--   functions:           205
 --   triggers:            282
 --   indexes:             404
 --   auth_triggers:       1
@@ -8455,6 +8455,50 @@ $function$
 ;
 ALTER FUNCTION public.raum_ausstattung_gueltig(punkte text[]) OWNER TO postgres;
 
+CREATE OR REPLACE FUNCTION public.rechnung_abschliessen(p_invoice_id uuid, p_owner_id uuid, p_user_id uuid)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SET search_path TO 'public'
+AS $function$
+DECLARE
+  v_inv   public.invoices%ROWTYPE;
+  v_nr    text;
+  v_datum date;
+BEGIN
+  SELECT * INTO v_inv FROM public.invoices WHERE id = p_invoice_id FOR UPDATE;
+
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Rechnung nicht gefunden.' USING ERRCODE = 'no_data_found';
+  END IF;
+
+  IF v_inv.owner_id <> p_owner_id THEN
+    RAISE EXCEPTION 'Die Rechnung gehoert einem anderen Inhaber.' USING ERRCODE = '42501';
+  END IF;
+
+  IF v_inv.invoice_type = 'zuzahlung' OR v_inv.storno_von IS NOT NULL THEN
+    RAISE EXCEPTION 'Zuzahlungs- und Storno-Belege werden nicht ueber „Abschliessen“ festgeschrieben.'
+      USING ERRCODE = 'check_violation';
+  END IF;
+
+  IF COALESCE(v_inv.status, 'draft') <> 'draft' THEN
+    RAISE EXCEPTION 'Nur Entwuerfe koennen abgeschlossen werden.' USING ERRCODE = 'check_violation';
+  END IF;
+
+  -- Snapshot-Pflicht, Nummer und Ausstellungsdatum setzt der Trigger set_invoice_nummer.
+  UPDATE public.invoices
+     SET status         = 'sent',
+         payment_status = COALESCE(payment_status, 'pending')
+   WHERE id = p_invoice_id
+  RETURNING invoice_number, issued_at INTO v_nr, v_datum;
+
+  RETURN jsonb_build_object('id', p_invoice_id, 'invoice_number', v_nr, 'issued_at', v_datum,
+                            'abgeschlossen_von', p_user_id);
+END;
+$function$
+;
+ALTER FUNCTION public.rechnung_abschliessen(p_invoice_id uuid, p_owner_id uuid, p_user_id uuid) OWNER TO postgres;
+COMMENT ON FUNCTION public.rechnung_abschliessen(p_invoice_id uuid, p_owner_id uuid, p_user_id uuid) IS '0180 (#419 B-08/B-10): Entwurf -> sent atomar; Trigger set_invoice_nummer vergibt Nummer (E6) und Ausstellungsdatum und prueft die Snapshots. Nur service_role (Route POST /api/billing/rechnungen/:id/abschliessen).';
+
 CREATE OR REPLACE FUNCTION public.rechnung_stornieren(p_invoice_id uuid, p_owner_id uuid, p_created_by uuid, p_grund text DEFAULT NULL::text)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -8716,6 +8760,17 @@ BEGIN
   IF v_ausbuchen AND v_rx_id IS NOT NULL THEN
     RAISE EXCEPTION 'Diese Rechnung haengt an einem Rezept — den Restbetrag ueber die Zuzahlungskorrektur reduzieren, nicht hier.'
       USING ERRCODE = 'check_violation';
+  END IF;
+
+  -- 3b. 0180 (E1, K-c): Ein Entwurf wird mit der ersten Zahlung abgeschlossen — VOR dem Journalbeleg,
+  --     damit dessen Text die (erst jetzt vergebene) Rechnungsnummer trägt. Trigger set_invoice_nummer
+  --     prüft die Snapshots und setzt Nummer + Ausstellungsdatum; schlägt das fehl, wird nichts gebucht.
+  IF COALESCE(v_inv.status, 'draft') = 'draft' THEN
+    UPDATE public.invoices
+       SET status         = 'sent',
+           payment_status = COALESCE(payment_status, 'pending')
+     WHERE id = p_invoice_id
+    RETURNING status, invoice_number INTO v_inv.status, v_inv.invoice_number;
   END IF;
 
   -- 4. Beleg im Journal zuerst anlegen, damit rechnung_zahlungen.beleg_id direkt verweist (0179).
@@ -9464,8 +9519,18 @@ CREATE OR REPLACE FUNCTION public.set_invoice_nummer()
  SET search_path TO 'public'
 AS $function$
 DECLARE v_jahr int; v_nr bigint; v_orig record;
+  -- 0180 (E6, Melih 13.12.2026): Privat-/Selbstzahler-/BG-Entwürfe tragen keine Nummer. gkv/NULL wie bisher
+  -- (DMRZ-Export setzt dort eine Nummer voraus, module/rechnung-dmrz.js:189).
+  v_e6     boolean := COALESCE(NEW.invoice_type, '') IN ('privat', 'selbstzahler', 'bg');
+  v_client boolean := current_setting('role', true) IN ('authenticated', 'anon');
 BEGIN
   IF TG_OP = 'INSERT' THEN
+    -- 0180 (guvenlik K-0180): Der Browser legt nur Entwürfe an; Nummer und Datum vergibt immer die DB.
+    IF v_client AND COALESCE(NEW.status, 'draft') <> 'draft' THEN
+      RAISE EXCEPTION 'Rechnungen werden als Entwurf angelegt und ueber „Abschliessen“ festgeschrieben.'
+        USING ERRCODE = '42501';
+    END IF;
+
     IF NEW.invoice_type = 'zuzahlung' THEN
       -- 0078: ZU — Nummer und Datum immer vom Trigger, nie vom Aufrufer
       IF NEW.prescription_id IS NULL THEN
@@ -9511,12 +9576,79 @@ BEGIN
       NEW.rechnung_nr := NULL;
     END IF;
 
+    -- 0180 (guvenlik K-0180): Nummer nie vom Browser — sonst wäre sie am Nummernkreis vorbei frei wählbar.
+    IF v_client THEN
+      NEW.rechnung_nr    := NULL;
+      NEW.invoice_number := NULL;
+      -- Review 13.12.: Jahr/Kreis nie aus einem Client-Datum (sonst z. B. INV-2030-0001 wählbar).
+      NEW.issued_at      := (now() AT TIME ZONE 'Europe/Berlin')::date;
+    END IF;
+
+    -- 0180 (E6): Entwurf ohne Nummer — Client-Werte werden verworfen, die Nummer kommt beim Abschluss.
+    IF v_e6 AND NEW.storno_von IS NULL AND COALESCE(NEW.status, 'draft') = 'draft' THEN
+      NEW.rechnung_nr    := NULL;
+      NEW.invoice_number := NULL;
+      RETURN NEW;
+    END IF;
+
     IF NEW.rechnung_nr IS NULL THEN
       v_jahr := COALESCE(EXTRACT(YEAR FROM NEW.issued_at)::int, EXTRACT(YEAR FROM now())::int);
       v_nr   := naechste_nummer(NEW.owner_id, 'rechnung', v_jahr);
       NEW.rechnung_nr    := v_nr;
       NEW.invoice_number := 'INV-' || v_jahr || '-' || lpad(v_nr::text, 4, '0');
     END IF;
+    RETURN NEW;
+  END IF;
+
+  -- 0180: Übergang Entwurf -> festgeschrieben (Knopf, erste Zahlung, Altpfade im Browser — alle Wege).
+  IF COALESCE(OLD.status, 'draft') = 'draft' THEN
+    IF COALESCE(NEW.status, 'draft') = 'draft' THEN
+      -- Entwurf bleibt Entwurf: Nummer nie vom Client. Wechselt der Typ weg von E6, Nummer wie beim INSERT.
+      NEW.rechnung_nr    := OLD.rechnung_nr;
+      NEW.invoice_number := OLD.invoice_number;
+      IF OLD.rechnung_nr IS NULL AND NOT v_e6 AND COALESCE(NEW.invoice_type, '') <> 'zuzahlung' THEN
+        v_jahr := COALESCE(EXTRACT(YEAR FROM NEW.issued_at)::int, EXTRACT(YEAR FROM now())::int);
+        v_nr   := naechste_nummer(NEW.owner_id, 'rechnung', v_jahr);
+        NEW.rechnung_nr    := v_nr;
+        NEW.invoice_number := 'INV-' || v_jahr || '-' || lpad(v_nr::text, 4, '0');
+      END IF;
+      RETURN NEW;
+    END IF;
+
+    IF COALESCE(NEW.invoice_type, '') <> 'zuzahlung' AND NEW.status NOT IN ('sent', 'paid') THEN
+      -- draft -> cancelled o. ä.: keine Nummer vergeben, keine vom Client übernehmen.
+      NEW.rechnung_nr    := OLD.rechnung_nr;
+      NEW.invoice_number := OLD.invoice_number;
+      RETURN NEW;
+    END IF;
+
+    IF COALESCE(NEW.invoice_type, '') <> 'zuzahlung' THEN
+      -- Snapshot-Pflicht beim Verlassen des Entwurfs (0075 kündigte sie an, gebaut wurde sie nie;
+      -- db-ustasi/guvenlik/onprem 13.12.2026: gehört in den Trigger, sonst umgehen Altclients sie).
+      IF jsonb_typeof(NEW.aussteller_snapshot) IS DISTINCT FROM 'object'
+         OR jsonb_typeof(NEW.empfaenger_snapshot) IS DISTINCT FROM 'object' THEN
+        RAISE EXCEPTION 'Rechnung kann nicht abgeschlossen werden: Praxis- oder Empfaengerangaben sind nicht eingefroren. Bitte die Rechnung oeffnen und erneut speichern.'
+          USING ERRCODE = 'check_violation';
+      END IF;
+      -- legal-de 13.12.2026: Ausstellungsdatum = Tag des Abschlusses (Europe/Berlin).
+      NEW.issued_at := (now() AT TIME ZONE 'Europe/Berlin')::date;
+      IF OLD.rechnung_nr IS NULL THEN
+        v_jahr := EXTRACT(YEAR FROM NEW.issued_at)::int;
+        v_nr   := naechste_nummer(NEW.owner_id, 'rechnung', v_jahr);
+        NEW.rechnung_nr    := v_nr;
+        NEW.invoice_number := 'INV-' || v_jahr || '-' || lpad(v_nr::text, 4, '0');
+      ELSE
+        NEW.rechnung_nr    := OLD.rechnung_nr;
+        NEW.invoice_number := OLD.invoice_number;
+      END IF;
+      RETURN NEW;
+    END IF;
+  END IF;
+
+  -- Review 13.12.: Der Browser setzt nie eine Nummer, auch nicht dort, wo OLD keine hat (z. B. E6-Entwurf -> cancelled).
+  IF v_client THEN
+    NEW.rechnung_nr    := OLD.rechnung_nr;
+    NEW.invoice_number := OLD.invoice_number;
     RETURN NEW;
   END IF;
 
@@ -15181,6 +15313,8 @@ CREATE INDEX idx_zuzahlung_korrekturen_verordnung ON zuzahlung_korrekturen USING
 -- ACL: type=FUNCTION schema=public object=raum_ausstattung_gueltig(punkte text[]) column=- grantee=authenticated privilege=EXECUTE grantor=postgres grantable=NO
 -- ACL: type=FUNCTION schema=public object=raum_ausstattung_gueltig(punkte text[]) column=- grantee=postgres privilege=EXECUTE grantor=postgres grantable=NO
 -- ACL: type=FUNCTION schema=public object=raum_ausstattung_gueltig(punkte text[]) column=- grantee=service_role privilege=EXECUTE grantor=postgres grantable=NO
+-- ACL: type=FUNCTION schema=public object=rechnung_abschliessen(p_invoice_id uuid, p_owner_id uuid, p_use column=- grantee=postgres privilege=EXECUTE grantor=postgres grantable=NO
+-- ACL: type=FUNCTION schema=public object=rechnung_abschliessen(p_invoice_id uuid, p_owner_id uuid, p_use column=- grantee=service_role privilege=EXECUTE grantor=postgres grantable=NO
 -- ACL: type=FUNCTION schema=public object=rechnung_stornieren(p_invoice_id uuid, p_owner_id uuid, p_creat column=- grantee=postgres privilege=EXECUTE grantor=postgres grantable=NO
 -- ACL: type=FUNCTION schema=public object=rechnung_stornieren(p_invoice_id uuid, p_owner_id uuid, p_creat column=- grantee=service_role privilege=EXECUTE grantor=postgres grantable=NO
 -- ACL: type=FUNCTION schema=public object=rechnung_zahlung_buchen(p_invoice_id uuid, p_owner_id uuid, p_c column=- grantee=postgres privilege=EXECUTE grantor=postgres grantable=NO

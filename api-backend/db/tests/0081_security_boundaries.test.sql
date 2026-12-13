@@ -49,9 +49,9 @@ INSERT INTO public.bookings(id,owner_id,user_id,customer_name,start_time,end_tim
 (pg_temp.id('booking'),pg_temp.id('owner'),pg_temp.id('allowed'),'Synthetic team','2026-12-01 10:00Z','2026-12-01 10:30Z'),
 (pg_temp.id('legacy-booking'),NULL,pg_temp.id('owner'),'Synthetic legacy','2026-12-02 10:00Z','2026-12-02 10:30Z'),
 (pg_temp.id('foreign-booking'),pg_temp.id('foreign'),pg_temp.id('owner'),'Synthetic foreign','2026-12-03 10:00Z','2026-12-03 10:30Z');
-INSERT INTO public.invoices(id,owner_id,business_id,patient_name,total_patient,status)
+INSERT INTO public.invoices(id,owner_id,business_id,patient_name,total_patient,status,aussteller_snapshot,empfaenger_snapshot)
 SELECT pg_temp.id(x),pg_temp.id('owner'), CASE x WHEN 'invoice-null' THEN NULL WHEN 'invoice-foreign-business' THEN pg_temp.id('foreign-business') ELSE pg_temp.id('business') END,
-'Synthetic invoice',100,'draft'
+'Synthetic invoice',100,'draft','{"name":"Synthetic"}','{"name":"Synthetic"}'
 FROM unnest(ARRAY['invoice','invoice-null','invoice-foreign-business']) x;
 INSERT INTO public.invoices(id,owner_id,business_id,patient_name,total_patient,status) VALUES
 (pg_temp.id('foreign-invoice'),pg_temp.id('foreign'),pg_temp.id('foreign-business'),'Synthetic foreign invoice',100,'draft');

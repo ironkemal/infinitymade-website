@@ -1,6 +1,5 @@
 -- 0180_rechnung_abschluss_e6.sql — Ops #419 B-08/B-10, Phase 1: Abschluss atomar + Nummer erst beim Abschluss
--- SaaS: ausstehend (Freigabe erforderlich). Entwurf 13.12.2026; nach Melih-GO live anwenden, dann nach
---       api-backend/db/migrations/ verschieben, Kopfzeile auf „angewandt TT.MM.JJJJ“, SCHEMA*.sql + erwartete-zaehler.json.
+-- SaaS: angewandt 13.12.2026 (Management-API, Melih-GO; Ledger 20261213215410). Verifiziert: set_invoice_nummer + rechnung_zahlung_buchen auf 0180-Stand, rechnung_abschliessen EXECUTE nur service_role, Probelauf (Rollback) Entwurf ohne Nr. -> Abschluss INV-JJJJ-nnnn + heutiges Datum.
 --
 -- Melih 13.12.2026 (verbindlich): E1 Knopf „Abschließen“ + erste Zahlung schließt einen Entwurf in derselben
 -- Transaktion ab · E6 INV-Nummer erst beim Abschließen, bestehende Entwürfe behalten ihre Nummer.
