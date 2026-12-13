@@ -209,19 +209,49 @@ test('frageZahlungsstatus: Verordnung ohne Zuzahlungsfall → Signal für den Le
   assert.equal(updates.length, 0);
 });
 
-test('F-01 / K-2 (#419): schliesseRechnungAb prüft Snapshots und schaltet draft -> sent/pending', async () => {
+test('F-01 / K-2 (#419): schliesseRechnungAb prüft Snapshots vorab und schliesst über die Backend-Route ab (0180, kein Client-UPDATE)', async () => {
   const { schliesseRechnungAb } = await import('./rechnung-zahlung.js');
-  const ohneSnap = zahlungsSb({ rechnung: { status: 'draft', aussteller_snapshot: null, empfaenger_snapshot: null } });
-  const rSperre = await schliesseRechnungAb(ohneSnap.sb, 'inv-1');
-  assert.equal(rSperre.ok, false);
-  assert.match(rSperre.meldung || '', /eingefroren/);
-  assert.equal(ohneSnap.updates.length, 0);
+  const opts = { apiBasis: 'https://api.invalid/api/', token: async () => 'tok-a' };
+  const origFetch = globalThis.fetch;
+  /** @type {Array<{ url: string, method?: string, auth: string | null }>} */
+  const reqs = [];
+  globalThis.fetch = async (url, init = {}) => {
+    reqs.push({ url: String(url), method: init.method, auth: new Headers(init.headers).get('authorization') });
+    return new Response(JSON.stringify({ id: 'inv-1', invoice_number: 'INV-2026-0042', issued_at: '2026-12-13' }), { status: 200, headers: { 'content-type': 'application/json' } });
+  };
+  try {
+    const ohneSnap = zahlungsSb({ rechnung: { status: 'draft', aussteller_snapshot: null, empfaenger_snapshot: null } });
+    const rSperre = await schliesseRechnungAb(ohneSnap.sb, 'inv-1', opts);
+    assert.equal(rSperre.ok, false);
+    assert.match(rSperre.meldung || '', /eingefroren/);
+    assert.equal(reqs.length, 0, 'ohne Snapshot kein Serveraufruf');
 
-  const mitSnap = zahlungsSb({ rechnung: { status: 'draft', aussteller_snapshot: { v: 1 }, empfaenger_snapshot: { v: 1 } } });
-  const rOk = await schliesseRechnungAb(mitSnap.sb, 'inv-1');
-  assert.equal(rOk.ok, true);
-  assert.equal(mitSnap.updates.length, 1);
-  assert.deepEqual(mitSnap.updates[0].werte, { status: 'sent', payment_status: 'pending' });
+    const mitSnap = zahlungsSb({ rechnung: { status: 'draft', aussteller_snapshot: { v: 1 }, empfaenger_snapshot: { v: 1 } } });
+    const rOk = await schliesseRechnungAb(mitSnap.sb, 'inv-1', opts);
+    assert.equal(rOk.ok, true);
+    assert.equal(rOk.daten.invoice_number, 'INV-2026-0042');
+    assert.equal(mitSnap.updates.length, 0, 'Abschluss nie mehr per Client-UPDATE (Nummer + Datum vergibt die DB)');
+    assert.equal(reqs.length, 1);
+    assert.equal(reqs[0].url, 'https://api.invalid/api/billing/rechnungen/inv-1/abschliessen');
+    assert.equal(reqs[0].method, 'POST');
+    assert.equal(reqs[0].auth, 'Bearer tok-a');
+  } finally {
+    globalThis.fetch = origFetch;
+  }
+});
+
+test('F-01 (#419): schliesseRechnungAb meldet Serverfehler mit dessen Text', async () => {
+  const { schliesseRechnungAb } = await import('./rechnung-zahlung.js');
+  const origFetch = globalThis.fetch;
+  globalThis.fetch = async () => new Response(JSON.stringify({ error: 'Nur Entwürfe können abgeschlossen werden.' }), { status: 409, headers: { 'content-type': 'application/json' } });
+  try {
+    const sb = zahlungsSb({ rechnung: { status: 'draft', aussteller_snapshot: { v: 1 }, empfaenger_snapshot: { v: 1 } } });
+    const r = await schliesseRechnungAb(sb.sb, 'inv-1', { apiBasis: 'https://api.invalid/api', token: async () => 'tok' });
+    assert.equal(r.ok, false);
+    assert.equal(r.meldung, 'Nur Entwürfe können abgeschlossen werden.');
+  } finally {
+    globalThis.fetch = origFetch;
+  }
 });
 
 test('K-1 & K-3 (#419): storniereRechnung und storniereRechnungszahlung rufen die Backend-Storno-Routen auf', async () => {

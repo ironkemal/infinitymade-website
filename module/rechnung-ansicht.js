@@ -31,7 +31,7 @@ import { typKennzeichen } from './rechnung-summen.js?v=20261118s1';
 import { ladeStempelDataUrl } from './stempel.js?v=20261123sp1';
 import { belegDruckUrl } from './beleg-druck.js?v=20261021zd';
 import { mountRechnungMail, merkeRechnungFuerMail } from './rechnung-mail.js?v=20261207a5';
-import { schliesseRechnungAb, storniereRechnung } from './rechnung-zahlung.js?v=20261213p2b';
+import { schliesseRechnungAb, storniereRechnung } from './rechnung-zahlung.js?v=20261213e6';
 import { leerHtml, fehlerHtml, chipsHtml, sucheHtml, trefferText, istAltDesign } from './liste-werkzeug.js?v=20261206lw1';
 import { suchePasst } from './ueberblick-listen.js?v=20261201m1';
 
@@ -433,7 +433,12 @@ export async function openInvView(invoiceId) {
   if (footerEl) footerEl.textContent = currentProfile.invoice_footer_text || '';
 
   // Meta (top-right)
-  document.getElementById('invvNumber').textContent = inv.invoice_number || '—';
+  // #419 B-08/B-10 (legal-de 13.12.2026): Ein Entwurf ist keine Rechnung — Aufdruck und keine Nummer (E6).
+  const istEntwurfDruck = (inv.status || 'draft') === 'draft';
+  const entwurfEl = document.getElementById('invvEntwurfHinweis');
+  if (entwurfEl) entwurfEl.hidden = !istEntwurfDruck;
+  document.getElementById('invvNumber').textContent = inv.invoice_number
+    || (istEntwurfDruck ? 'wird beim Abschluss vergeben' : '—');
   document.getElementById('invvDate').textContent = datumDe(inv.issued_at || inv.created_at);
   const statusMap = { draft: 'Entwurf', sent: 'Gesendet', paid: 'Bezahlt', cancelled: 'Storniert' };
   const istGegenbeleg = Boolean(inv.storno_von);
@@ -591,24 +596,31 @@ export async function openInvView(invoiceId) {
     finBtn.hidden = !istEntwurf;
     finBtn.disabled = false;
     finBtn.onclick = istEntwurf ? async () => {
-      const ok = typeof globalThis.confirm === 'function'
-        ? globalThis.confirm('Rechnung jetzt abschließen? Danach ist sie festgeschrieben (GoBD) und kann versendet oder bezahlt werden.')
-        : true;
-      if (!ok) return;
+      const ok = await d.bestaetige?.({
+        title: 'Rechnung abschließen?',
+        message: 'Die Rechnung erhält jetzt ihre Rechnungsnummer und das heutige Datum. Danach ist sie festgeschrieben (GoBD): nicht mehr änderbar, nur noch stornierbar.',
+        confirmText: 'Abschließen',
+      });
+      if (ok !== true) return;
       finBtn.disabled = true;
-      const erg = await schliesseRechnungAb(d.supabase, inv.id);
+      const erg = await schliesseRechnungAb(d.supabase, inv.id, { apiBasis: d.apiBasis, token: d.token });
       if (!erg.ok) {
         finBtn.disabled = false;
         d.showToast?.(erg.meldung || 'Rechnung konnte nicht abgeschlossen werden.', 'error');
         return;
       }
-      d.showToast?.('Rechnung abgeschlossen ✓', 'success');
+      if (erg.daten?.invoice_number) inv.invoice_number = erg.daten.invoice_number;
+      if (erg.daten?.issued_at) inv.issued_at = erg.daten.issued_at;
+      d.showToast?.(`Rechnung ${inv.invoice_number || ''} abgeschlossen ✓`.replace('  ', ' '), 'success');
       inv.status = 'sent';
       inv.payment_status = inv.payment_status || 'pending';
       finBtn.hidden = true;
       if (editBtn) editBtn.hidden = true;
       merkeRechnungFuerMail(inv);
       await d.neuLaden?.();
+      // Review 13.12.: Ansicht frisch aus der Liste neu zeichnen (Nummer, Datum, Status, ENTWURF-Stempel weg,
+      // Zahlung/Storno sichtbar) — sonst druckt „Drucken“ direkt danach den alten Entwurfsstand.
+      await openInvView(inv.id);
     } : null;
   }
 

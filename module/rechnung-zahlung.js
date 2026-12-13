@@ -95,24 +95,37 @@ export async function markiereRechnungBezahlt(supabase, invoiceId, method) {
 }
 
 /**
- * Schreibt einen Rechnungsentwurf GoBD-konform fest (draft -> sent, F-01 / K-2, Konsey 13.12.2026).
- * Prüft vorab die Snapshot-Pflicht (0080), danach greift automatisch die 0075-Festschreibung.
+ * Schreibt einen Rechnungsentwurf GoBD-konform fest (draft -> sent, F-01 / K-2, Konsey 13.12.2026;
+ * #419 B-08/B-10, 0180: über POST /billing/rechnungen/:id/abschliessen). Die DB vergibt dabei Nummer
+ * und Ausstellungsdatum und prüft die Snapshots; danach greift die 0075-Festschreibung.
  *
  * @param {any} supabase
  * @param {string} invoiceId
- * @returns {Promise<{ ok: boolean, meldung: string | null }>}
+ * @param {{ apiBasis?: string, token?: () => Promise<string | undefined> }} [opts]
+ * @returns {Promise<{ ok: boolean, daten?: { id?: string, invoice_number?: string | null, issued_at?: string | null }, meldung: string | null }>}
  */
-export async function schliesseRechnungAb(supabase, invoiceId) {
+export async function schliesseRechnungAb(supabase, invoiceId, opts = {}) {
+  // Vorwarnung im Browser (spart einen Serverweg); verbindlich prüft der Trigger set_invoice_nummer (0180).
   const sperre = await snapshotSperreVorZahlung(supabase, invoiceId);
   if (sperre) return { ok: false, meldung: sperre };
+  const apiBasis = String(opts.apiBasis || '').replace(/\/+$/, '');
+  if (!apiBasis) return { ok: false, meldung: 'Backend-Adresse fehlt.' };
   try {
-    const { error } = await supabase.from('invoices').update({
-      status: 'sent',
-      payment_status: 'pending',
-    }).eq('id', invoiceId).eq('status', 'draft');
-    return error ? { ok: false, meldung: error.message || null } : { ok: true, meldung: null };
+    const jwt = typeof opts.token === 'function'
+      ? await opts.token()
+      : (await supabase?.auth?.getSession?.())?.data?.session?.access_token;
+    if (!jwt) return { ok: false, meldung: 'Anmeldung abgelaufen — bitte neu anmelden.' };
+    // 0180 (#419 B-08/B-10): Abschluss nur noch über das Backend — Nummer (E6) und Ausstellungsdatum vergibt die DB.
+    const res = await fetch(`${apiBasis}/billing/rechnungen/${encodeURIComponent(invoiceId)}/abschliessen`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + jwt },
+      body: '{}',
+    });
+    const daten = await res.json().catch(() => ({}));
+    if (!res.ok) return { ok: false, meldung: daten?.error || `Abschluss fehlgeschlagen (${res.status})` };
+    return { ok: true, daten, meldung: null };
   } catch (err) {
-    return { ok: false, meldung: /** @type {any} */ (err)?.message || null };
+    return { ok: false, meldung: /** @type {any} */ (err)?.message || 'Netzwerkfehler beim Abschließen.' };
   }
 }
 

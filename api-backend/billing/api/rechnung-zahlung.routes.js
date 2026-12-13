@@ -336,21 +336,49 @@ router.post('/rechnungen/:id/zahlung', async (/** @type {import('express').Reque
       return res.status(status).json({ error: error.message });
     }
 
-    // K-2 (#419, Konsey 13.12.2026): Eine teilbezahlte Rechnung darf nach GoBD
-    // nicht im Status 'draft' bleiben (Trigger 0075 erlaubt draft -> sent).
-    if (data?.payment_status === 'partial' && (inv.status || 'draft') === 'draft') {
-      const { error: sentErr } = await supabase
-        .from('invoices')
-        .update({ status: 'sent' })
-        .eq('id', inv.id)
-        .eq('owner_id', inv.owner_id)
-        .eq('status', 'draft');
-      if (sentErr) console.warn('[rechnungen/zahlung] draft->sent:', sentErr.message);
-    }
-
+    // 0180: Den Abschluss eines Entwurfs (Nummer, Datum, Snapshots) erledigt rechnung_zahlung_buchen atomar.
     return res.status(201).json(data);
   } catch (e) {
     console.error('[rechnungen/zahlung]', e);
+    return res.status(500).json({ error: (e instanceof Error ? e.message : '') || 'Server error' });
+  }
+});
+
+/**
+ * POST /api/billing/rechnungen/:id/abschliessen
+ * #419 B-08/B-10 (Melih 13.12.2026, 0180): Entwurf -> sent atomar über rechnung_abschliessen().
+ * Nummer (E6), Ausstellungsdatum und Snapshot-Pflicht setzt der Trigger set_invoice_nummer.
+ * owner_id und user_id stammen nur aus der Anmeldung/Rechnung, nie aus dem Body (guvenlik K-0180).
+ */
+router.post('/rechnungen/:id/abschliessen', async (/** @type {import('express').Request} */ req, /** @type {import('express').Response} */ res) => {
+  try {
+    const auth = await resolveAuth(req, res);
+    if (!auth) return;
+    const inv = await rechnungFuer(req, res, auth);
+    if (!inv) return;
+
+    if (inv.invoice_type === 'zuzahlung' || inv.storno_von) {
+      return res.status(409).json({ error: 'Zuzahlungs- und Storno-Belege werden nicht über „Abschließen“ festgeschrieben.' });
+    }
+    if ((inv.status || 'draft') !== 'draft') {
+      return res.status(409).json({ error: 'Nur Entwürfe können abgeschlossen werden.' });
+    }
+
+    const { data, error } = await supabase.rpc('rechnung_abschliessen', {
+      p_invoice_id: inv.id,
+      p_owner_id: inv.owner_id,
+      p_user_id: auth.user.id,
+    });
+
+    if (error) {
+      const status = STATUS_FUER[error.code || ''] || 500;
+      if (status === 500) console.error('[rechnungen/abschliessen] rpc:', error);
+      return res.status(status).json({ error: error.message });
+    }
+
+    return res.status(200).json(data);
+  } catch (e) {
+    console.error('[rechnungen/abschliessen]', e);
     return res.status(500).json({ error: (e instanceof Error ? e.message : '') || 'Server error' });
   }
 });

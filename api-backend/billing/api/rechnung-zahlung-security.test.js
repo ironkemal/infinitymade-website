@@ -58,6 +58,10 @@ globalThis.fetch = async (input, options = {}) => {
     if (state.rpcError) return reply(state.rpcError, 400);
     return reply(state.rpcResponse || { storno_id: 's-1', storno_beleg_nr: 5, payment_status: 'pending', gebucht_eur: 0, offen_eur: 100 });
   }
+  if (url.pathname.endsWith('/rpc/rechnung_abschliessen')) {
+    if (state.rpcError) return reply(state.rpcError, 400);
+    return reply(state.rpcResponse || { id: 'invoice-1', invoice_number: 'INV-2026-0042', issued_at: '2026-12-13' });
+  }
   if (url.pathname.endsWith('/rpc/rechnung_stornieren')) {
     if (state.rpcError) return reply(state.rpcError, 400);
     return reply(state.rpcResponse || { original_id: 'invoice-1', gegenbeleg_id: 'inv-storno-1', gegenbeleg_nummer: 'INV-2026-0099', storno_am: '2026-12-13', stornierte_zahlungen: 0 });
@@ -190,14 +194,11 @@ for (const role of ['owner', 'employee']) {
   });
 }
 
-test('K-2 (#419): Teilzahlung auf Entwurf schreibt invoices.status automatisch auf sent fest', async () => {
+test('K-2 (#419, 0180): Teilzahlung auf Entwurf — Abschluss macht die RPC atomar, kein zweites PATCH aus der Route', async () => {
   const res = await request('POST', { role: 'owner', invoiceStatus: 'draft', rpcResponse: { zahlung_id: 'z-1', payment_status: 'partial' } }, { eingegangener_betrag: 32.5, restbetrag_modus: 'offen_lassen' });
   assert.equal(res.status, 201);
-  const invPatch = calls.find(c => c.method === 'PATCH' && c.path.endsWith('/invoices'));
-  assert.ok(invPatch, 'PATCH /invoices für draft->sent erwartet');
-  assert.deepEqual(invPatch.body, { status: 'sent' });
-  assert.equal(invPatch.query.get('owner_id'), `eq.${owner}`);
-  assert.equal(invPatch.query.get('status'), 'eq.draft');
+  assert.equal(calls.some(c => c.method === 'PATCH' && c.path.endsWith('/invoices')), false);
+  assert.ok(calls.some(c => c.path.endsWith('/rpc/rechnung_zahlung_buchen')));
 });
 
 const VALID_ZAHLUNG_ID = '11111111-2222-3333-4444-555555555555';
@@ -265,4 +266,38 @@ test('K-1 (#419): Rechnungsstorno ruft rechnung_stornieren auf und liefert 201',
   const rpc = calls.find(c => c.path.endsWith('/rpc/rechnung_stornieren'));
   assert.ok(rpc);
   assert.deepEqual(rpc.body, { p_invoice_id: 'invoice-1', p_owner_id: owner, p_created_by: employee, p_grund: 'Falscher Empfänger' });
+});
+
+test('B-08/B-10 (#419, 0180): Abschließen prüft Modulrecht (403), fremde Rechnung (404) und Status/Typ (409) vor der RPC', async () => {
+  for (const [ov, status] of /** @type {Array<[Record<string, any>, number]>} */ ([
+    [{ role: 'employee', permissions: [] }, 403],
+    [{ role: 'owner', foreignInvoice: true }, 404],
+    [{ role: 'owner', invoiceStatus: 'sent' }, 409],
+    [{ role: 'owner', invoiceStatus: 'draft', invoiceType: 'zuzahlung' }, 409],
+    [{ role: 'owner', invoiceStatus: 'draft', stornoVon: 'orig-1' }, 409],
+  ])) {
+    const res = await postRoute('/rechnungen/invoice-1/abschliessen', ov);
+    assert.equal(res.status, status, JSON.stringify(ov));
+    assert.equal(calls.some(c => c.path.endsWith('/rpc/rechnung_abschliessen')), false);
+  }
+});
+
+test('B-08/B-10 (#419, 0180): Abschließen ruft rechnung_abschliessen mit Mandant/Nutzer aus der Anmeldung, nie aus dem Body', async () => {
+  const res = await postRoute('/rechnungen/invoice-1/abschliessen',
+    { role: 'employee', permissions: [{ module: 'abrechnung', has_access: true }], invoiceStatus: 'draft' },
+    { p_owner_id: 'attacker', p_user_id: 'attacker', owner_id: 'attacker' });
+  assert.equal(res.status, 200, await res.clone().text());
+  assert.deepEqual(await res.json(), { id: 'invoice-1', invoice_number: 'INV-2026-0042', issued_at: '2026-12-13' });
+  const rpc = calls.find(c => c.path.endsWith('/rpc/rechnung_abschliessen'));
+  assert.ok(rpc);
+  assert.deepEqual(rpc.body, { p_invoice_id: 'invoice-1', p_owner_id: owner, p_user_id: employee });
+});
+
+test('B-08/B-10 (#419, 0180): Abschließen mappt fehlende Snapshots (23514) auf 409 mit DB-Meldung', async () => {
+  const res = await postRoute('/rechnungen/invoice-1/abschliessen', {
+    role: 'owner', invoiceStatus: 'draft',
+    rpcError: { code: '23514', message: 'Rechnung kann nicht abgeschlossen werden: Praxis- oder Empfaengerangaben sind nicht eingefroren.' },
+  });
+  assert.equal(res.status, 409);
+  assert.match((await res.json()).error, /nicht eingefroren/);
 });

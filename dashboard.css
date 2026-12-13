@@ -6758,6 +6758,18 @@ textarea {
   margin-bottom: 6px;
 }
 
+/* #419 B-08/B-10 (legal-de 13.12.2026): Entwurfsdruck ist keine Rechnung. */
+.invoice-print-entwurf {
+  display: inline-block;
+  margin-bottom: 6px;
+  padding: 2px 8px;
+  border: 2px solid var(--danger);
+  color: var(--danger);
+  font-weight: 800;
+  letter-spacing: 0.5px;
+}
+.invoice-print-entwurf[hidden] { display: none; }
+
 .invoice-print-recipient {
   border: 1px dashed #d1d5db;
   padding: 14px 16px;
