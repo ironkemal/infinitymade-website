@@ -5,6 +5,7 @@
 
 import { FREQUENZ_OPTIONEN, DIAGNOSEGRUPPEN } from './catalogs/rezept-optionen.js';
 import { createRequire } from 'node:module';
+import { validateSchwaerzungen } from './ki-vorschau.js';
 
 const require = createRequire(import.meta.url);
 /** @typedef {Error & { code?: string, status?: number }} SchemaError */
@@ -121,7 +122,7 @@ function checkUnknownKeys(obj, allowedKeys, path = '') {
  * @param {{ mode: string, allowFreeText: boolean }} ctx
  */
 function validateDraftPayload(payload, { mode, allowFreeText }) {
-  checkUnknownKeys(payload, ['intent', 'contacts', 'owner_info', 'slots', 'ki_confirmation']);
+  checkUnknownKeys(payload, ['intent', 'contacts', 'owner_info', 'slots', 'ki_vorschau']);
 
   if (!payload.intent || typeof payload.intent !== 'string' || !payload.intent.trim()) {
     throw createSchemaError('intent ist erforderlich und muss ein nicht-leerer String sein');
@@ -226,7 +227,7 @@ function validateDraftPayload(payload, { mode, allowFreeText }) {
  * @param {Record<string, unknown>} payload
  */
 function validateAppointmentConfirmPayload(payload) {
-  checkUnknownKeys(payload, ['patient', 'slots', 'service', 'owner_info', 'ki_confirmation']);
+  checkUnknownKeys(payload, ['patient', 'slots', 'service', 'owner_info', 'ki_vorschau']);
 
   if (!Array.isArray(payload.slots) || payload.slots.length === 0) {
     throw createSchemaError('slots muss ein nicht-leeres Array sein');
@@ -599,6 +600,21 @@ export function validateTaskPayload(task, rawPayload, options = {}) {
       if (typeof ch.action !== 'string' || !['maskieren', 'kein_name'].includes(ch.action)) {
         throw createSchemaError(`Ungültige Aktion in ki_confirmation.choices[${i}]: ${String(ch.action)}`);
       }
+    }
+  }
+
+  // Validate reserved ki_vorschau if present
+  if (payload.ki_vorschau !== undefined) {
+    if (!payload.ki_vorschau || typeof payload.ki_vorschau !== 'object' || Array.isArray(payload.ki_vorschau)) {
+      throw createSchemaError('ki_vorschau muss ein Objekt sein');
+    }
+    const vorschau = /** @type {Record<string, unknown>} */ (payload.ki_vorschau);
+    checkUnknownKeys(vorschau, ['kennung', 'schwaerzungen'], 'ki_vorschau');
+    if (vorschau.kennung !== undefined && (typeof vorschau.kennung !== 'string' || vorschau.kennung.length > 200)) {
+      throw createSchemaError('ki_vorschau.kennung ist ungültig');
+    }
+    if (vorschau.schwaerzungen !== undefined) {
+      validateSchwaerzungen(vorschau.schwaerzungen);
     }
   }
 

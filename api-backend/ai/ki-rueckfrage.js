@@ -15,12 +15,13 @@ const MAX_SEEN_FILES = 1000; // Cap file count
 
 /**
  * @param {unknown} payload
+ * @param {{ stripKeys?: string[] }} [opts]
  * @returns {string}
  */
-export function computePayloadFingerprint(payload) {
+export function computePayloadFingerprint(payload, { stripKeys = ['ki_confirmation', 'ki_vorschau'] } = {}) {
   if (!payload || typeof payload !== 'object') return '';
   const clone = { .../** @type {Record<string, unknown>} */ (payload) };
-  delete clone.ki_confirmation;
+  for (const key of stripKeys) delete clone[key];
 
   /**
    * @param {unknown} obj

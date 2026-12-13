@@ -34,6 +34,22 @@ export const KNOWN_AI_CODES = Object.freeze({
     status: 503,
     message: 'E-Mail-Assistent ist deaktiviert'
   },
+  AI_TASK_GESPERRT: {
+    status: 503,
+    message: 'Diese KI-Aufgabe hat der Praxisinhaber ausgeschaltet'
+  },
+  KI_VORSCHAU_ERFORDERLICH: {
+    status: 409,
+    message: 'Bitte prüfen Sie zuerst die maskierte Vorschau vor der KI-Übertragung'
+  },
+  KI_VORSCHAU_UNAVAILABLE: {
+    status: 503,
+    message: 'Vorschau-Prüfung ist derzeit nicht verfügbar'
+  },
+  KI_REST_BLOCKIERT: {
+    status: 403,
+    message: 'Text enthält Angaben, die nicht übertragen werden dürfen'
+  },
   KI_SCHEMA: {
     status: 400,
     message: 'Nutzlast entspricht nicht dem Schema'

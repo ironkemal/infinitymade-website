@@ -29,7 +29,7 @@ const ALLOWED_AUDIT_MODELS = new Set([
   'gpt-4o-transcribe',
   'gpt-4o-mini-transcribe',
 ]);
-const ALLOWED_AUDIT_STATUSES = new Set(['ok', 'success', 'error', 'blocked', 'rueckfrage']);
+const ALLOWED_AUDIT_STATUSES = new Set(['ok', 'success', 'error', 'blocked', 'rueckfrage', 'vorschau']);
 const EXTENDED_AUDIT_SELECT = 'task, prompt_tokens, completion_tokens, total_tokens, reasoning_tokens, audio_seconds';
 const LEGACY_AUDIT_SELECT = 'task, prompt_tokens, completion_tokens, total_tokens';
 

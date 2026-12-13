@@ -32,6 +32,7 @@ import { createOwnerDecisionStore } from './ki-einwilligung.js';
 import { getAufgabenSperreStore, aufgabeErlaubt } from './ki-aufgaben-sperre.js';
 import { loadTenantDictionary } from './ki-woerterbuch.js';
 import { createConfirmationService } from './ki-rueckfrage.js';
+import { createVorschauService, validateSchwaerzungen, baueVorschauAnbieterInfo } from './ki-vorschau.js';
 import { createJetonClient } from './ki-jeton.js';
 import { makeUsageAggregateSupplier, makeDefaultUsageAggregateSupplier, getAiSupabaseClient } from './audit.js';
 
@@ -83,10 +84,20 @@ import {
 } from './pii-mask.js';
 
 const MAIL_TASKS = new Set([
+  'mail-assist',
   'b2c-draft',
   'b2b-draft',
   'appointment-confirm-draft',
   'transkribieren'
+]);
+
+// B1 Pflichtvorschau: alle Mail-KI-Aufgaben außer dem Sprachdiktat (`transkribieren`),
+// das nach Produktentscheidung als ausdrückliche Ausnahme ohne Vorschau erhalten bleibt.
+export const VORSCHAU_PFLICHT_TASKS = new Set([
+  'mail-assist',
+  'b2c-draft',
+  'b2b-draft',
+  'appointment-confirm-draft'
 ]);
 
 /**
@@ -96,7 +107,8 @@ const MAIL_TASKS = new Set([
  *   code?: string,
  *   challengeId?: string,
  *   expiresAt?: number,
- *   candidates?: unknown[]
+ *   candidates?: unknown[],
+ *   vorschau?: ReturnType<ReturnType<typeof createVorschauService>['erzeugeVorschau']>
  * }} GatewayError
  * @typedef {{
  *   valid?: boolean,
@@ -120,7 +132,7 @@ const MAIL_TASKS = new Set([
  * @typedef {{
  *   configProvider?: () => (GatewayConfig | Promise<GatewayConfig>),
  *   config?: GatewayConfig,
- *   ownerDecision?: { enabled?: boolean },
+ *   ownerDecision?: { enabled?: boolean, informationVersion?: string | null, version?: string | null, decidedAt?: string | null },
  *   ownerDecisionStore?: import('./ki-einwilligung.js').OwnerDecisionStore,
  *   transcribeTransport?: (opts: Record<string, unknown>) => Promise<GatewayTransportResult>,
  *   transport?: (opts: Record<string, unknown>) => Promise<GatewayTransportResult>,
@@ -128,7 +140,8 @@ const MAIL_TASKS = new Set([
  *   supabase?: import('@supabase/supabase-js').SupabaseClient | null,
  *   dictionary?: string[],
  *   loadDictionary?: (auth: GatewayAuth) => Promise<string[]>,
- *   confirmationService?: ReturnType<typeof createConfirmationService>
+ *   confirmationService?: ReturnType<typeof createConfirmationService>,
+ *   vorschauService?: ReturnType<typeof createVorschauService>
  * }} GatewayDependencies
  * @typedef {{
  *   userId?: string | null,
@@ -166,14 +179,28 @@ const MAIL_TASKS = new Set([
  *   image_base64?: string,
  *   userFeedback?: string | null,
  *   preferences?: { sameEmployee?: string | boolean, preferredEmployee?: string | null, timeOfDay?: string, notes?: string | null },
- *   ki_confirmation?: import('./ki-rueckfrage.js').KiConfirmationInput
+ *   ki_confirmation?: import('./ki-rueckfrage.js').KiConfirmationInput,
+ *   ki_vorschau?: import('./ki-vorschau.js').KiVorschauInput,
+ *   text?: string,
+ *   betreff?: string | null,
+ *   anweisung?: string | null,
+ *   aktion?: string
  * }} GatewayPayload
  */
 
 /** @type {ReturnType<typeof createConfirmationService> | null} */
 let _defaultConfirmationService = null;
+/** @type {ReturnType<typeof createVorschauService> | null} */
+let _defaultVorschauService = null;
 /** @type {ReturnType<typeof createOwnerDecisionStore> | null} */
 let _defaultOwnerDecisionStore = null;
+
+function getDefaultVorschauService() {
+  if (!_defaultVorschauService) {
+    _defaultVorschauService = createVorschauService();
+  }
+  return _defaultVorschauService;
+}
 
 async function getConfirmationService() {
   if (_defaultConfirmationService) return _defaultConfirmationService;
@@ -396,7 +423,7 @@ export async function executeKiTask({
   if (!Array.isArray(dictionary) || dictionary.some(value => typeof value !== 'string')) throw createGatewayError('Wörterbuch ungültig', 503, 'KI_WOERTERBUCH_FEHLER');
 
   // 5. Structured entities extraction & local transforms
-  const nonce = crypto.randomBytes(16).toString('hex');
+  const normalizedDictionary = [...new Set(dictionary)].sort();
   /** @type {import('./pii-mask.js').PiiEntity[]} */
   const explicitEntities = [];
 
@@ -420,12 +447,25 @@ export async function executeKiTask({
     if (payload.owner_info.sender_name) {
       explicitEntities.push({ value: payload.owner_info.sender_name, type: 'NAME' });
     }
+    if (payload.owner_info.behandler) {
+      explicitEntities.push({ value: payload.owner_info.behandler, type: 'NAME' });
+    }
     if (payload.owner_info.phone) {
       explicitEntities.push({ value: payload.owner_info.phone, type: 'PHONE' });
     }
   }
 
   const sanitizedPayload = { ...payload };
+
+  // Vor der Maskierung kürzen, damit kein Platzhalter ⟦...⟧ später mitten durchgeschnitten wird (guvenlik K-MAIL-KI-B).
+  if (Array.isArray(sanitizedPayload.contacts)) {
+    sanitizedPayload.contacts = sanitizedPayload.contacts.map((c) => {
+      if (c && typeof c === 'object' && typeof c.notes === 'string' && c.notes.length > 120) {
+        return { ...c, notes: c.notes.slice(0, 120) };
+      }
+      return c;
+    });
+  }
 
   if (task === 'series-scheduler') {
     if (Array.isArray(payload.employees)) {
@@ -450,167 +490,341 @@ export async function executeKiTask({
     delete sanitizedPayload.rezept.arzt;
   }
 
+  // Validate buildMessages / validateOutput before preview or masking
+  if (typeof buildMessages !== 'function') {
+    throw createGatewayError('buildMessages-Funktion erforderlich', 500);
+  }
+  const buildMessagesFn = buildMessages;
+  if (typeof validateOutput !== 'function') {
+    throw createGatewayError('validateOutput-Funktion erforderlich für striktes Schema', 500);
+  }
+
   /** @type {string[]} */
   const vertrauteListe = (Array.isArray(vertrauteTexte) ? vertrauteTexte : []).slice(0, 20).filter(t => typeof t === 'string' && t.length >= 3 && t.length <= 600);
 
-  // 6. B-Freetext residual scanning & Rückfrage
-  let confirmationService = dependencies.confirmationService;
-  /** @type {Array<{ type?: string, art?: string, text?: string, ausschnitt?: string }>} */
-  const rawCandidates = [];
+  /**
+   * Field-aware transform runs before task-specific prompt construction.
+   * @param {unknown} obj
+   * @param {import('./pii-mask.js').MaskingContext} ctx
+   * @param {string} [keyPath='']
+   * @returns {unknown}
+   */
+  function maskPayloadValues(obj, ctx, keyPath = '') {
+    if (obj === null || typeof obj !== 'object') {
+      if (typeof obj === 'string') {
+        const currentKey = keyPath.split('.').pop() || '';
+        const typedKeys = ['recurrence', 'sameEmployee', 'timeOfDay', 'genderFilterApplied', 'sector', 'frequenz', 'diagnosegruppe', 'heilmittel', 'ergaenzendes_heilmittel', 'therapiebereich', 'x', 'label', 'anrede', 'aktion'];
+        if (typedKeys.includes(currentKey)) return obj;
+        if (task === 'series-scheduler' && (['date', 'time', 'shiftedFromDate'].includes(currentKey) || keyPath.startsWith('targetDates[') || keyPath.startsWith('emptyDates['))) return obj;
+        if (currentKey === 'preferredEmployee' || currentKey === 'employeeId' || (currentKey === 'id' && keyPath.includes('employees'))) return ctx.allocate('EMP', obj);
+        const freeTextKeys = ['intent', 'notes', 'extra_context', 'userFeedback', 'heilmittel_feld_text', 'text', 'betreff', 'anweisung'];
+        if (!freeTextKeys.includes(currentKey)) return ctx.allocate(currentKey === 'id' ? 'ID' : ['name', 'contact_name', 'first_name', 'last_name', 'employeeName', 'sender_name', 'behandler'].includes(currentKey) ? 'NAME' : 'VALUE', obj);
 
-  const maskingContext = createMaskingContext({
-    entities: explicitEntities,
-    mandantNamen: dictionary,
-    nonce,
-    preserveAppointments: true
-  });
-
-  try {
-    // Scan freetext fields whenever freetext is allowed: this scan is what makes jeton freetext safe
-    if (allowFreeText) {
-      /** @type {string[]} */
-      const textsToScan = [];
-      if (payload.intent) textsToScan.push(payload.intent);
-      if (typeof payload.rezept?.heilmittel_feld_text === 'string' && payload.rezept.heilmittel_feld_text) textsToScan.push(payload.rezept.heilmittel_feld_text);
-      if (payload.preferences?.notes) textsToScan.push(payload.preferences.notes);
-      if (payload.userFeedback) textsToScan.push(payload.userFeedback);
-      if (payload.owner_info?.extra_context) textsToScan.push(payload.owner_info.extra_context);
-      if (Array.isArray(payload.contacts)) {
-        payload.contacts.forEach(c => { if (c.notes) textsToScan.push(c.notes); });
+        // For remaining arbitrary text (like notes, feedback, extra_context, intent), use regular maskPII
+        return maskPII(obj, { ctx, ignoreProtected: true }).masked;
       }
+      return obj;
+    }
+    if (Array.isArray(obj)) {
+      return obj.map((v, i) => maskPayloadValues(v, ctx, `${keyPath}[${i}]`));
+    }
+    const rec = /** @type {Record<string, unknown>} */ (obj);
+    /** @type {Record<string, unknown>} */
+    const result = {};
+    for (const k of Object.keys(rec)) {
+      if (k === 'ki_confirmation' || k === 'ki_vorschau') continue;
+      result[k] = maskPayloadValues(rec[k], ctx, keyPath ? `${keyPath}.${k}` : k);
+    }
+    return result;
+  }
 
-      for (const txt of textsToScan) {
-        const maskedProbe = maskPII(txt, { ctx: maskingContext });
-        if (maskedProbe.befunde && maskedProbe.befunde.length > 0) {
-          rawCandidates.push(...maskedProbe.befunde);
+  /** @returns {string[]} */
+  function collectTextsToScan() {
+    /** @type {string[]} */
+    const textsToScan = [];
+    if (payload.intent) textsToScan.push(payload.intent);
+    if (typeof payload.text === 'string' && payload.text) textsToScan.push(payload.text);
+    if (typeof payload.betreff === 'string' && payload.betreff) textsToScan.push(payload.betreff);
+    if (typeof payload.anweisung === 'string' && payload.anweisung) textsToScan.push(payload.anweisung);
+    if (typeof payload.rezept?.heilmittel_feld_text === 'string' && payload.rezept.heilmittel_feld_text) textsToScan.push(payload.rezept.heilmittel_feld_text);
+    if (payload.preferences?.notes) textsToScan.push(payload.preferences.notes);
+    if (payload.userFeedback) textsToScan.push(payload.userFeedback);
+    if (payload.owner_info?.extra_context) textsToScan.push(payload.owner_info.extra_context);
+    if (Array.isArray(sanitizedPayload.contacts)) {
+      sanitizedPayload.contacts.forEach(c => { if (c && typeof c.notes === 'string' && c.notes) textsToScan.push(c.notes); });
+    }
+    return textsToScan;
+  }
+
+  /**
+   * Baut deterministisch maskierte Nachrichten für eine gegebene Nonce.
+   * @param {string} useNonce
+   * @param {string[]} schwaerzungen
+   * @param {boolean} autoMaskReste
+   */
+  function bereiteMaskierung(useNonce, schwaerzungen, autoMaskReste) {
+    /** @type {import('./pii-mask.js').PiiEntity[]} */
+    const combinedEntities = [
+      ...explicitEntities,
+      ...schwaerzungen.map(value => ({ value, type: 'SCHWAERZUNG' }))
+    ];
+    const ctx = createMaskingContext({
+      entities: combinedEntities,
+      mandantNamen: normalizedDictionary,
+      nonce: useNonce,
+      preserveAppointments: true
+    });
+    /** @type {Array<{ type?: string, art?: string, text?: string, ausschnitt?: string }>} */
+    const rawCandidates = [];
+
+    try {
+      if (allowFreeText) {
+        const textsToScan = collectTextsToScan();
+        for (const txt of textsToScan) {
+          const maskedProbe = maskPII(txt, { ctx });
+          if (maskedProbe.befunde && maskedProbe.befunde.length > 0) {
+            rawCandidates.push(...maskedProbe.befunde);
+          }
         }
       }
-    }
-
-    if (rawCandidates.some(candidate => candidate.art === 'QUASI_REIDENTIFIKATION')) throw createGatewayError('Reidentifizierbare Angaben sind gesperrt', 403, 'KI_REST_BLOCKIERT');
-    const distinctCandidates = [...new Map(rawCandidates.map(c => [(c.text || c.ausschnitt) + ':' + (c.type || c.art), c])).values()];
-    /** @type {string[]} */
-    const acceptedNonNames = [];
-    const freetextCandidates = distinctCandidates.map((c, i) => ({
-      id: `c_${i + 1}`,
-      text: c.text || c.ausschnitt || '',
-      type: c.type || c.art || 'UNKNOWN'
-    }));
-
-    if (freetextCandidates.length > 0) {
-      if (!confirmationService) confirmationService = await getConfirmationService();
-      // If confirmation is missing, throw 409 KI_RUECKFRAGE challenge
-      if (!payload.ki_confirmation) {
-        const challenge = confirmationService.createChallenge({
-          task,
-          userId: auth.userId,
-          tenantId: auth.tenantId,
-          payload,
-          candidates: freetextCandidates
-        });
-
-        const err = createGatewayError('Rückfrage zu unmaskiertem Freitext erforderlich', 409, 'KI_RUECKFRAGE');
-        err.challengeId = challenge.challengeId;
-        err.expiresAt = challenge.expiresAt;
-        err.candidates = challenge.candidates;
-        throw err;
+      if (rawCandidates.some(candidate => candidate.art === 'QUASI_REIDENTIFIKATION')) {
+        throw createGatewayError('Reidentifizierbare Angaben sind gesperrt', 403, 'KI_REST_BLOCKIERT');
+      }
+      if (autoMaskReste && rawCandidates.length > 0) {
+        // Bei Pflichtvorschau gibt es kein "Kein Name": alle erkannten Resttreffer werden exakt als SCHWAERZUNG maskiert.
+        const extraRest = [...new Set(
+          rawCandidates
+            .map(c => String(c.text || c.ausschnitt || '').trim())
+            .filter(t => t.length >= 2)
+        )].sort((a, b) => (b.length - a.length) || (a < b ? -1 : a > b ? 1 : 0));
+        for (const textVal of extraRest) {
+          ctx.entities.push({ value: textVal, type: 'SCHWAERZUNG' });
+        }
       }
 
-      // Verify confirmation
-      const verification = confirmationService.verifyConfirmation({
+      if (autoMaskReste) {
+        // Frischer Kontext mit allen Entities (inkl. Resttreffer), damit die Platzhalter-Indizes
+        // zwischen Vorschau (Schritt 1) und Freigabe (Schritt 2) bei gleicher Nonce exakt identisch sind.
+        const finalEntities = [...ctx.entities];
+        ctx.clear();
+        const finalCtx = createMaskingContext({
+          entities: finalEntities,
+          mandantNamen: normalizedDictionary,
+          nonce: useNonce,
+          preserveAppointments: true
+        });
+        try {
+          const maskedPayload = /** @type {GatewayPayload} */ (maskPayloadValues(sanitizedPayload, finalCtx));
+          const rawMessages = buildMessagesFn(maskedPayload, { nonce: useNonce });
+          if (!Array.isArray(rawMessages) || rawMessages.length < 1 || rawMessages.length > 20 || rawMessages.some(message => !message || !['system', 'user', 'assistant'].includes(message.role) || typeof message.content !== 'string' || message.content.length > 100_000 || Object.keys(message).some(key => !['role', 'content'].includes(key)))) {
+            throw createGatewayError('Ungültiger oder nicht-textueller KI-Auftrag', 400, 'KI_SCHEMA');
+          }
+          const { messages: maskedMessages } = maskMessages(rawMessages, { ctx: finalCtx });
+          return { ctx: finalCtx, maskedMessages, rawCandidates };
+        } catch (err) {
+          finalCtx.clear();
+          throw err;
+        }
+      }
+
+      return { ctx, maskedMessages: /** @type {Array<{ role: string, content: string }>} */ ([]), rawCandidates };
+    } catch (err) {
+      ctx.clear();
+      throw err;
+    }
+  }
+
+  /**
+   * Vergleicht Einwilligung & Anbieter/Region gegen den Vorschau-Stand (auch bei 401/429-Retry).
+   * @param {any} a @param {any} b
+   */
+  function einwilligungUnveraendert(a, b) {
+    return (a?.informationVersion || null) === (b?.informationVersion || null) &&
+      (a?.version || null) === (b?.version || null) &&
+      (a?.decidedAt || null) === (b?.decidedAt || null);
+  }
+
+  /**
+   * @param {import('./ki-vorschau.js').VorschauAnbieterInfo} a
+   * @param {import('./ki-vorschau.js').VorschauAnbieterInfo} b
+   */
+  function anbieterUnveraendert(a, b) {
+    return a.modus === b.modus &&
+      a.name === b.name &&
+      (a.region || null) === (b.region || null) &&
+      Boolean(a.eigener) === Boolean(b.eigener);
+  }
+
+  // 6. Pflichtvorschau (B1) für Mail-KI-Aufgaben ODER bestehende B-Freetext Rückfrage für übrige Aufgaben
+  const istVorschauPflicht = VORSCHAU_PFLICHT_TASKS.has(task);
+  let nonce = crypto.randomBytes(16).toString('hex');
+  /** @type {import('./pii-mask.js').MaskingContext | null} */
+  let maskingContext = null;
+  /** @type {Array<{ role: string, content: string }>} */
+  let maskedMessages = [];
+  /** @type {string[]} */
+  const acceptedNonNames = [];
+  /** @type {{ sig: string, expiresAt: number, anbieter: import('./ki-vorschau.js').VorschauAnbieterInfo } | null} */
+  let gepruefteVorschau = null;
+  /** @type {ReturnType<typeof createVorschauService> | null} */
+  let vorschauService = null;
+  /** @type {string[]} */
+  let vorschauSchwaerzungen = [];
+
+  /**
+   * Prüft die zusammengebauten, maskierten Nachrichten abschließend auf Rest-PII / feldübergreifende Quasi-Reidentifikation.
+   * @param {Array<{ role: string, content: string }>} msgs
+   */
+  function pruefeFinalScan(msgs) {
+    let scanText = msgs.map(m => m.content).join('\n');
+    // Feste, im Code geschriebene Vorlagentexte (nie Nutzerdaten) lösen sonst Fuzzy-Namenstreffer aus,
+    // sobald ein Wörterbuchname einem deutschen Wort ähnelt (z. B. "dieser" ~ "Dieter").
+    for (const benign of [...acceptedNonNames, ...vertrauteListe]) scanText = scanText.split(benign).join(' ');
+    const finalScan = scanneReste(scanText, normalizedDictionary);
+    if (finalScan.length > 0) {
+      throw createGatewayError('Unmaskierte sensible Daten vor Transport blockiert', 403, 'KI_REST_BLOCKIERT');
+    }
+  }
+
+  /**
+   * @param {GatewayConfig} [useCfg]
+   * @param {any} [useDecision]
+   * @returns {never}
+   */
+  function wirfFrischeVorschau(useCfg = cfg, useDecision = ownerDecision) {
+    const svc = /** @type {ReturnType<typeof createVorschauService>} */ (vorschauService);
+    const freshNonce = crypto.randomBytes(16).toString('hex');
+    const prep = bereiteMaskierung(freshNonce, vorschauSchwaerzungen, true);
+    try {
+      // Auch vor der Vorschau-Erzeugung (Schritt 1) feldübergreifend scannen: verhindert tote 409-Kennungen bei 403-Resttreffern.
+      pruefeFinalScan(prep.maskedMessages);
+      const vorschau = svc.erzeugeVorschau({
+        task,
+        userId: auth.userId,
+        tenantId: auth.tenantId,
+        nonce: freshNonce,
+        payload,
+        schwaerzungen: vorschauSchwaerzungen,
+        messages: prep.maskedMessages,
+        chatOptions,
+        cfg: useCfg,
+        einwilligung: useDecision
+      });
+      const err = createGatewayError('Bitte prüfen Sie zuerst die maskierte Vorschau vor der KI-Übertragung', 409, 'KI_VORSCHAU_ERFORDERLICH');
+      err.vorschau = vorschau;
+      throw err;
+    } finally {
+      prep.ctx.clear();
+    }
+  }
+
+  try {
+    if (istVorschauPflicht) {
+      if (payload.ki_confirmation !== undefined) {
+        throw createGatewayError('ki_confirmation ist bei Mail-KI nicht zulässig', 400, 'KI_SCHEMA');
+      }
+      vorschauSchwaerzungen = validateSchwaerzungen(payload.ki_vorschau?.schwaerzungen);
+      vorschauService = dependencies.vorschauService || getDefaultVorschauService();
+
+      const mitgesandteKennung = payload.ki_vorschau?.kennung;
+      const parsedKennung = mitgesandteKennung ? vorschauService.parseKennung(mitgesandteKennung) : /** @type {const} */ ({ valid: false });
+      if (!parsedKennung.valid) {
+        wirfFrischeVorschau();
+      }
+
+      // Re-Maskierung mit der Nonce aus der syntaktisch gültigen Kennung (2-Worker- & Restart-fest)
+      nonce = parsedKennung.nonce;
+      const rePrep = bereiteMaskierung(nonce, vorschauSchwaerzungen, true);
+      maskingContext = rePrep.ctx;
+      maskedMessages = rePrep.maskedMessages;
+
+      const sigCheck = vorschauService.pruefeSignatur({
+        kennung: /** @type {string} */ (mitgesandteKennung),
         task,
         userId: auth.userId,
         tenantId: auth.tenantId,
         payload,
-        kiConfirmation: payload.ki_confirmation,
-        currentCandidates: freetextCandidates
+        schwaerzungen: vorschauSchwaerzungen,
+        messages: maskedMessages,
+        chatOptions,
+        cfg,
+        einwilligung: ownerDecision
       });
 
-      if (!verification.valid || !verification.choices) {
-        throw createGatewayError('Ungültige Rückfrage-Bestätigung', 409, verification.code || 'KI_RUECKFRAGE_INVALID');
+      if (!sigCheck.valid) {
+        maskingContext.clear();
+        maskingContext = null;
+        wirfFrischeVorschau();
       }
+      gepruefteVorschau = { sig: sigCheck.sig, expiresAt: sigCheck.expiresAt, anbieter: sigCheck.anbieter };
+    } else {
+      let confirmationService = dependencies.confirmationService;
+      const probe = bereiteMaskierung(nonce, [], false);
+      maskingContext = probe.ctx;
+      const rawCandidates = probe.rawCandidates;
 
-      // Apply choices: if 'maskieren', allocate explicit token
-      for (const choice of verification.choices) {
-        const candidate = freetextCandidates.find(c => c.id === choice.id);
-        if (choice.action === 'kein_name') {
-          if (candidate?.type !== 'FUZZY_NAME_REST') throw createGatewayError('Sensible Daten müssen maskiert werden', 409, 'KI_CHOICES_INVALID');
-          acceptedNonNames.push(candidate.text);
+      const distinctCandidates = [...new Map(rawCandidates.map(c => [(c.text || c.ausschnitt) + ':' + (c.type || c.art), c])).values()];
+      const freetextCandidates = distinctCandidates.map((c, i) => ({
+        id: `c_${i + 1}`,
+        text: c.text || c.ausschnitt || '',
+        type: c.type || c.art || 'UNKNOWN'
+      }));
+
+      if (freetextCandidates.length > 0) {
+        if (!confirmationService) confirmationService = await getConfirmationService();
+        if (!payload.ki_confirmation) {
+          const challenge = confirmationService.createChallenge({
+            task,
+            userId: auth.userId,
+            tenantId: auth.tenantId,
+            payload,
+            candidates: freetextCandidates
+          });
+
+          const err = createGatewayError('Rückfrage zu unmaskiertem Freitext erforderlich', 409, 'KI_RUECKFRAGE');
+          err.challengeId = challenge.challengeId;
+          err.expiresAt = challenge.expiresAt;
+          err.candidates = challenge.candidates;
+          throw err;
         }
-        if (choice.action === 'maskieren') {
-          const matchingCand = freetextCandidates.find(c => c.id === choice.id);
-          if (matchingCand && matchingCand.text) {
-             maskingContext.entities.push({ value: matchingCand.text, type: 'NAME' });
+
+        const verification = confirmationService.verifyConfirmation({
+          task,
+          userId: auth.userId,
+          tenantId: auth.tenantId,
+          payload,
+          kiConfirmation: payload.ki_confirmation,
+          currentCandidates: freetextCandidates
+        });
+
+        if (!verification.valid || !verification.choices) {
+          throw createGatewayError('Ungültige Rückfrage-Bestätigung', 409, verification.code || 'KI_RUECKFRAGE_INVALID');
+        }
+
+        for (const choice of verification.choices) {
+          const candidate = freetextCandidates.find(c => c.id === choice.id);
+          if (choice.action === 'kein_name') {
+            if (candidate?.type !== 'FUZZY_NAME_REST') throw createGatewayError('Sensible Daten müssen maskiert werden', 409, 'KI_CHOICES_INVALID');
+            acceptedNonNames.push(candidate.text);
+          }
+          if (choice.action === 'maskieren') {
+            const matchingCand = freetextCandidates.find(c => c.id === choice.id);
+            if (matchingCand && matchingCand.text) {
+              maskingContext.entities.push({ value: matchingCand.text, type: 'NAME' });
+            }
           }
         }
       }
+
+      const maskedPayload = /** @type {GatewayPayload} */ (maskPayloadValues(sanitizedPayload, maskingContext));
+      const rawMessages = buildMessages(maskedPayload, { nonce });
+      if (!Array.isArray(rawMessages) || rawMessages.length < 1 || rawMessages.length > 20 || rawMessages.some(message => !message || !['system', 'user', 'assistant'].includes(message.role) || typeof message.content !== 'string' || message.content.length > 100_000 || Object.keys(message).some(key => !['role', 'content'].includes(key)))) throw createGatewayError('Ungültiger oder nicht-textueller KI-Auftrag', 400, 'KI_SCHEMA');
+      ({ messages: maskedMessages } = maskMessages(rawMessages, { ctx: maskingContext }));
     }
-
-    /**
-     * Field-aware transform runs before task-specific prompt construction.
-     * @param {unknown} obj
-     * @param {import('./pii-mask.js').MaskingContext} ctx
-     * @param {string} [keyPath='']
-     * @returns {unknown}
-     */
-    function maskPayloadValues(obj, ctx, keyPath = '') {
-      if (obj === null || typeof obj !== 'object') {
-        if (typeof obj === 'string') {
-          const currentKey = keyPath.split('.').pop() || '';
-          const typedKeys = ['recurrence', 'sameEmployee', 'timeOfDay', 'genderFilterApplied', 'sector', 'frequenz', 'diagnosegruppe', 'heilmittel', 'ergaenzendes_heilmittel', 'therapiebereich', 'x', 'label', 'anrede'];
-          if (typedKeys.includes(currentKey)) return obj;
-          if (task === 'series-scheduler' && (['date', 'time', 'shiftedFromDate'].includes(currentKey) || keyPath.startsWith('targetDates[') || keyPath.startsWith('emptyDates['))) return obj;
-          if (currentKey === 'preferredEmployee' || currentKey === 'employeeId' || (currentKey === 'id' && keyPath.includes('employees'))) return ctx.allocate('EMP', obj);
-          const freeTextKeys = ['intent', 'notes', 'extra_context', 'userFeedback', 'heilmittel_feld_text'];
-          if (!freeTextKeys.includes(currentKey)) return ctx.allocate(currentKey === 'id' ? 'ID' : ['name', 'contact_name', 'first_name', 'last_name', 'employeeName', 'sender_name'].includes(currentKey) ? 'NAME' : 'VALUE', obj);
-
-          // For remaining arbitrary text (like notes, feedback, extra_context, intent), use regular maskPII
-          return maskPII(obj, { ctx, ignoreProtected: true }).masked;
-        }
-        return obj;
-      }
-      if (Array.isArray(obj)) {
-        return obj.map((v, i) => maskPayloadValues(v, ctx, `${keyPath}[${i}]`));
-      }
-      const rec = /** @type {Record<string, unknown>} */ (obj);
-      /** @type {Record<string, unknown>} */
-      const result = {};
-      for (const k of Object.keys(rec)) {
-        if (k === 'ki_confirmation') continue;
-        result[k] = maskPayloadValues(rec[k], ctx, keyPath ? `${keyPath}.${k}` : k);
-      }
-      return result;
-    }
-
-    const maskedPayload = /** @type {GatewayPayload} */ (maskPayloadValues(sanitizedPayload, maskingContext));
-
-    // 7. Build prompt & mask messages
-    if (typeof buildMessages !== 'function') {
-      throw createGatewayError('buildMessages-Funktion erforderlich', 500);
-    }
-
-    // validateOutput callback output schema required for every task
-    if (typeof validateOutput !== 'function') {
-      throw createGatewayError('validateOutput-Funktion erforderlich für striktes Schema', 500);
-    }
-
-    // Note: realToOpaqueEmployeeMap is no longer needed since EMPs are masked directly via maskPayloadValues.
-    const rawMessages = buildMessages(maskedPayload, { nonce });
-    if (!Array.isArray(rawMessages) || rawMessages.length < 1 || rawMessages.length > 20 || rawMessages.some(message => !message || !['system', 'user', 'assistant'].includes(message.role) || typeof message.content !== 'string' || message.content.length > 100_000 || Object.keys(message).some(key => !['role', 'content'].includes(key)))) throw createGatewayError('Ungültiger oder nicht-textueller KI-Auftrag', 400, 'KI_SCHEMA');
-
-    const { messages: maskedMessages } = maskMessages(rawMessages, { ctx: maskingContext });
 
     // 8. Transport execution
     // Rerun final output/rest scanner immediately before transport
-    const combinedPromptText = maskedMessages.map(m => m.content).join('\n');
-    let scanText = combinedPromptText;
-    // Feste, im Code geschriebene Vorlagentexte (nie Nutzerdaten) lösen sonst Fuzzy-Namenstreffer aus,
-    // sobald ein Wörterbuchname einem deutschen Wort ähnelt (z. B. "dieser" ~ "Dieter").
-    for (const benign of [...acceptedNonNames, ...vertrauteListe]) scanText = scanText.split(benign).join(' ');
-    const finalScan = scanneReste(scanText, dictionary);
-    if (finalScan.length > 0) {
-      throw createGatewayError('Interner Fehler: Unmaskierte sensible Daten vor Transport blockiert', 500, 'KI_REST_BLOCKIERT');
-    }
+    pruefeFinalScan(maskedMessages);
 
     // Re-check owner opt-in and operator config immediately before external transport
     let freshDecision = dependencies.ownerDecision;
@@ -628,10 +842,36 @@ export async function executeKiTask({
       throw createGatewayError('KI-Dienst wurde während der Ausführung deaktiviert', 503, 'AI_MODE_AUS');
     }
 
-    if (!dependencies.ownerDecision) { const lastOwner = await (dependencies.ownerDecisionStore || getOwnerDecisionStore()).read(auth.tenantId); if (lastOwner?.enabled !== true) throw createGatewayError('Einwilligung widerrufen', 503, 'AI_OWNER_OPTIN_REQUIRED'); }
+    if (!dependencies.ownerDecision) {
+      const lastOwner = await (dependencies.ownerDecisionStore || getOwnerDecisionStore()).read(auth.tenantId);
+      if (lastOwner?.enabled !== true) throw createGatewayError('Einwilligung widerrufen', 503, 'AI_OWNER_OPTIN_REQUIRED');
+      freshDecision = lastOwner;
+    }
     await pruefeAufgabeFrei(task, auth, dependencies);
+
+    if (istVorschauPflicht && gepruefteVorschau && vorschauService) {
+      const freshAnbieter = baueVorschauAnbieterInfo(freshCfg);
+      if (!einwilligungUnveraendert(freshDecision, ownerDecision) || !anbieterUnveraendert(freshAnbieter, gepruefteVorschau.anbieter)) {
+        maskingContext.clear();
+        maskingContext = null;
+        wirfFrischeVorschau(freshCfg, freshDecision);
+      }
+      // Atomare Einmalmarkierung (O_EXCL) erst unmittelbar vor dem Transport, nach allen Prüfungen
+      const verbrauch = vorschauService.verbraucheEinmalig({
+        sig: gepruefteVorschau.sig,
+        expiresAt: gepruefteVorschau.expiresAt
+      });
+      if (!verbrauch.consumed) {
+        maskingContext.clear();
+        maskingContext = null;
+        wirfFrischeVorschau(freshCfg, freshDecision);
+      }
+    }
+
     const transport = dependencies.transport || /** @type {(opts: Record<string, unknown>) => Promise<GatewayTransportResult>} */ (/** @type {unknown} */ (chat));
     const injectedJetonClient = freshCfg.mode === 'jeton' ? (dependencies.jetonClient || getTenantJetonClient(auth.tenantId, dependencies.supabase, dependencies.configProvider || (() => dependencies.config || createAiConfig()))) : undefined;
+    const expectedAnbieter = gepruefteVorschau?.anbieter || null;
+    const expectedExpiresAt = gepruefteVorschau?.expiresAt || 0;
     const transportOptions = {
       ...chatOptions,
       messages: maskedMessages,
@@ -640,9 +880,17 @@ export async function executeKiTask({
       beforeSend: async () => {
         const currentConfig = /** @type {GatewayConfig | undefined} */ (await (dependencies.configProvider?.() || dependencies.config || createAiConfig()));
         const currentOwner = dependencies.ownerDecision || await (dependencies.ownerDecisionStore || getOwnerDecisionStore()).read(auth.tenantId);
-        if (currentOwner?.enabled !== true) throw createGatewayError('Einwilligung widerrufen', 503, 'AI_OWNER_OPTIN_REQUIRED');
+        if (currentOwner?.enabled !== true || (istVorschauPflicht && expectedAnbieter && !einwilligungUnveraendert(currentOwner, ownerDecision))) {
+          throw createGatewayError('Einwilligung widerrufen oder geändert', 503, 'AI_OWNER_OPTIN_REQUIRED');
+        }
         await pruefeAufgabeFrei(task, auth, dependencies);
         if (currentConfig?.valid !== true || currentConfig.mode !== cfg.mode || currentConfig.activationReady !== true || (MAIL_TASKS.has(task) && currentConfig.mailReady !== true) || (allowFreeText && currentConfig.allowFreeText !== true)) throw createGatewayError('KI-Dienst wurde deaktiviert', 503, 'AI_MODE_AUS');
+        if (istVorschauPflicht && expectedAnbieter && !anbieterUnveraendert(baueVorschauAnbieterInfo(currentConfig), expectedAnbieter)) {
+          throw createGatewayError('KI-Konfiguration wurde während der Ausführung geändert', 503, 'AI_MODE_AUS');
+        }
+        if (istVorschauPflicht && expectedExpiresAt > 0 && Date.now() > expectedExpiresAt) {
+          throw createGatewayError('Vorschau-Freigabe ist abgelaufen', 503, 'KI_VORSCHAU_UNAVAILABLE');
+        }
         return true;
       }
     };
@@ -669,7 +917,7 @@ export async function executeKiTask({
     }
 
     // Output PII scan before restore
-    const outputScan = scanOutputPII(JSON.stringify(parsedOutput), maskingContext.map, { dictionary });
+    const outputScan = scanOutputPII(JSON.stringify(parsedOutput), maskingContext.map, { dictionary: normalizedDictionary });
     if (!outputScan.safe) {
       throw createGatewayError('KI-Antwort enthält unzulässige Daten', 502, 'KI_ANTWORT_UNGUELTIG');
     }
@@ -700,6 +948,6 @@ export async function executeKiTask({
     };
   } finally {
     // Map clear finally on success and errors
-    maskingContext.clear();
+    maskingContext?.clear();
   }
 }

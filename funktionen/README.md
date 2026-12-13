@@ -117,6 +117,12 @@ Harita bir fonksiyonun *ne* olduğunu tutar, *niye* yazıldığını/değiştiri
 Builder/oturumlar yazdıktan sonra bildirir (CLAUDE.md → "sor **ve** bildir"); kısa kayıt buraya.
 En yeni üstte. Satır numarası yazılmaz — harita onu tutar.
 
+### 13.12.2026 · Mail-KI Pflichtvorschau vor Jeton/Transport (Teil B1, `api-backend/ai/`, `api-backend/lib/`)
+- Neu `api-backend/lib/phi-encrypt.js`: `deriveSubkey(domain, dek)`. Niye: einheitliche, fail-closed HMAC-Subkey-Ableitung aus streng 64-Hex `DATA_ENCRYPTION_KEY` (503 statt Zufalls-Fallback). Nerede: `lib/mail-protokoll.js` (`mailProtokollSubkey`) und `ai/ki-vorschau.js`.
+- Neu `api-backend/ai/ki-vorschau.js`: `createVorschauService`, `validateSchwaerzungen`, `baueVorschauAnbieterInfo` (+ Hinweiskonstanten). Niye: serverseitige, 2-Worker-/Neustart-sichere Freigabekennung (HMAC-SHA256 + `timingSafeEqual` + atomarer `O_EXCL`-Einmalmarker `.vorschau-<sig>.consumed` in `ki_freigaben`) für die Mail-KI-Pflichtvorschau inkl. manueller Nachschwärzungen (max. 30). Nerede: `ai/ki-gateway.js`.
+- Geändert `api-backend/ai/ki-gateway.js`, `ki-schema.js`, `ki-rueckfrage.js`, `ki-privacy.js`, `audit.js`, `pii-mask.js`, `tasks/b2c-draft.js`, `tasks/b2b-draft.js`, `router.js`: Mail-Aufgaben (`b2c-draft`, `b2b-draft`, `appointment-confirm-draft`) erzwingen `409 KI_VORSCHAU_ERFORDERLICH` (`Cache-Control: no-store`, `status: 'vorschau'`) vor Jeton und Transport, lehnen `ki_confirmation` hart ab, blockieren `QUASI_REIDENTIFIKATION` und `finalScan`-Treffer mit `403 KI_REST_BLOCKIERT`, kürzen `contacts[].notes` vor der Maskierung, ergänzen `owner_info.behandler`, vereinheitlichen `/_healthstate` & `/_config` inkl. `aufgabenStore` und begrenzen `POST /:task` über `taskLimiter` (45/min je Mandant+Nutzer). Diktat (`transkribieren`) bleibt ausdrückliche Ausnahme ohne Vorschau.
+- Status: lokal umgesetzt und getestet im Worktree `mail-ki-b` (`AI_MAIL_READY=0` Standard), noch nicht gepusht.
+
 ### 06.12.2026 · Ergotherapie-Positionsnummern: Preisdatei als Datenseiten-Quelle (`api-backend/billing/codes/ergo_positions.js`, Commit `2a76cdc6`)
 - Niye: GEO-Datenseiten `praxura.de/daten/ergotherapie/positionsnummer-*` (38 Seiten). Zweites Bein: `preise_pruefen.mjs` gegen die GKV-Heilmittelpreisstammdatei (XML Stand 01-07-26: 38/38 gleich).
 - Neu: `ERGO_PREISSTAND`, `ERGO_PREISFENSTER` (Anlage 2, Schiedsstelle 1 HE 12-26, ab 01.07.2026), `ERGO_POSITIONS`, `ERGO_POSITION_COUNT`; 40 ZL-Positionen, davon Schienen X4405/X4406 ohne Festpreis (`preis: null`, keine Datenseite). Gleiche Form wie `logo_positions.js`.

@@ -16,6 +16,29 @@ import { createCipheriv, createDecipheriv, randomBytes, createHmac } from 'node:
 
 const IV_LEN  = 12;   // GCM nonce length (recommended)
 const TAG_LEN = 16;   // GCM auth-tag length
+const HEX64_RE = /^[0-9a-f]{64}$/i;
+
+/**
+ * Leitet einen zweckgebundenen 32-Byte-HMAC-Subkey aus DATA_ENCRYPTION_KEY ab.
+ * Strenge 64-Hex-Prüfung (fail-closed 503, kein Zufallsschlüssel-Fallback).
+ *
+ * @param {string} domain eindeutiger Verwendungszweck (z. B. 'praxura:ki-vorschau:v1')
+ * @param {string | undefined} [dek]
+ * @returns {Buffer}
+ */
+export function deriveSubkey(domain, dek = process.env.DATA_ENCRYPTION_KEY) {
+  if (typeof domain !== 'string' || !domain.trim()) {
+    throw Object.assign(new Error('Schlüssel-Domain fehlt.'), { status: 500, code: 'SCHLUESSEL_DOMAIN_FEHLT' });
+  }
+  const k = String(dek || '').trim();
+  if (!HEX64_RE.test(k)) {
+    throw Object.assign(new Error('Verschlüsselungsschlüssel (DATA_ENCRYPTION_KEY) nicht verfügbar.'), {
+      status: 503,
+      code: 'SCHLUESSEL_FEHLT',
+    });
+  }
+  return createHmac('sha256', Buffer.from(k, 'hex')).update(domain).digest();
+}
 
 /** @type {Buffer | null} */
 let _key = null;

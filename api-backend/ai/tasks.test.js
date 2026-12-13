@@ -1,6 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import {createVorschauService} from './ki-vorschau.js';
 import {run as appointment} from './tasks/appointment-confirm-draft.js';
 import {run as series} from './tasks/series-scheduler.js';
 import {run as b2c} from './tasks/b2c-draft.js';
@@ -10,8 +13,25 @@ import {run as normalize} from './tasks/rezept-normalize.js';
 import {run as ocr} from './tasks/rezept-ocr.js';
 const id='11111111-1111-4111-8111-111111111111';
 const cfg={mode:'jeton',valid:true,activationReady:true,mailReady:true,allowFreeText:false};
+const TEST_SECRET=Buffer.alloc(32,0x24);
+const VORSCHAU_DIR=fs.mkdtempSync(path.join(os.tmpdir(),'praxura-tasks-b1-'));
+test.after(()=>fs.rmSync(VORSCHAU_DIR,{recursive:true,force:true}));
+const vorschauService=createVorschauService({secret:TEST_SECRET,directory:VORSCHAU_DIR});
 /** @param {(opts: Record<string, any>) => Promise<Record<string, any>>} transport @param {Record<string, any>} [config] */
-function context(transport,config=cfg) {return {tenantId:id,userId:id,role:'owner',dependencies:{config,ownerDecision:{enabled:true},dictionary:/** @type {string[]} */ ([]),transport}};}
+function context(transport,config=cfg) {return {tenantId:id,userId:id,role:'owner',dependencies:{config,ownerDecision:{enabled:true},dictionary:/** @type {string[]} */ ([]),vorschauService,transport}};}
+/**
+ * Führt Mail-KI-Tasks sauber über die zweistufige B1-Pflichtvorschau aus.
+ * @template T
+ * @param {(p: any, c: any) => Promise<T>} fn @param {Record<string, any>} payload @param {any} ctx @returns {Promise<T>}
+ */
+async function mitVorschau(fn,payload,ctx){
+ try{return await fn(payload,ctx);}catch(/** @type {any} */ err){
+  if(err?.code==='KI_VORSCHAU_ERFORDERLICH'&&err?.vorschau?.kennung){
+   return fn({...payload,ki_vorschau:{kennung:err.vorschau.kennung}},ctx);
+  }
+  throw err;
+ }
+}
 /** @param {unknown} output */
 const response=output=>({content:JSON.stringify(output),model:'gpt-4o-mini',deployment:'local-test',usage:{prompt_tokens:2,completion_tokens:3,total_tokens:5},latency_ms:1});
 const appPayload={patient:{name:'Müller, Zoë',email:'zoe@example.invalid'},service:{title:'Manuelle Therapie'},slots:[{date:'2026-10-09',time:'09:30',employeeName:'Frau Schmitt'},{date:'2026-10-12',time:'11:00',employeeName:'Frau Schmitt'}],owner_info:{business_name:'Praxis Muster',sender_name:'Max Test',city:'Berlin'}};
@@ -22,7 +42,7 @@ test('Only gateway imports provider driver; deterministic validator stays model-
 test('Jeton appointment draft masks real fields before prompt then restores exact local values',async()=>{
  /** @type {any} */
  let providerPayload;
- const result=await appointment(appPayload,context(async options=>{
+ const result=await mitVorschau(appointment,appPayload,context(async options=>{
   const raw=options.messages.find((/** @type {{ role: string, content: string }} */ m)=>m.role==='user').content;providerPayload=JSON.parse(raw);
   for(const secret of ['Müller','Zoë','zoe@example.invalid','2026-10-09','2026-10-12','09:30','11:00','Frau Schmitt','Manuelle Therapie','Praxis Muster','Berlin']) assert.ok(!raw.includes(secret),secret);
   return response({to_name:providerPayload.patient.name,to_email:providerPayload.patient.email,subject:providerPayload.service.title,body:providerPayload.slots.map((/** @type {{ date: string, time: string, employeeName: string }} */ s)=>`${s.date} ${s.time} ${s.employeeName}`).join('; ')});
@@ -31,7 +51,7 @@ test('Jeton appointment draft masks real fields before prompt then restores exac
  assert.equal(result.draft.body,'2026-10-09 09:30 Frau Schmitt; 2026-10-12 11:00 Frau Schmitt');assert.equal(result._meta.usage?.total_tokens,5);
 });
 test('Appointment output unknown field and forged placeholder both fail before restore',async()=>{
- for(const output of [{to_name:null,to_email:null,subject:'Termine',body:'Hallo',unknown:'x'},{to_name:null,to_email:null,subject:'Termine',body:'⟦SLOT_0⟧'}]) await assert.rejects(appointment(appPayload,context(async()=>response(output))),{code:'KI_ANTWORT_UNGUELTIG'});
+ for(const output of [{to_name:null,to_email:null,subject:'Termine',body:'Hallo',unknown:'x'},{to_name:null,to_email:null,subject:'Termine',body:'⟦SLOT_0⟧'}]) await assert.rejects(mitVorschau(appointment,appPayload,context(async()=>response(output))),{code:'KI_ANTWORT_UNGUELTIG'});
 });
 test('Appointment validates original fields and mailReady rather than dummy sanitized values',async()=>{
  let calls=0;const transport=async()=>{calls++;return response({});};
@@ -61,7 +81,7 @@ test('OCR remains closed with no transport regardless of valid synthetic payload
 test('Explicit direct mail drafts mask recipient then restore exact values and usage',async()=>{
  for(const run of [b2c,b2b]) {
   const payload={intent:'Bitte einen freundlichen Entwurf erstellen.',contacts:[{id:'contact-1',name:'Zoë Mustermann',email:'zoe@example.invalid'}],owner_info:{business_name:'Musterpraxis'}};
-  const res=await run(payload,context(async opts=>{const prompt=opts.messages.find((/** @type {{ role: string, content: string }} */ m)=>m.role==='user').content;assert.ok(!prompt.includes('Zoë Mustermann'));assert.ok(!prompt.includes('zoe@example.invalid'));const name=prompt.match(/name="([^"]+)"/)[1],email=prompt.match(/email="([^"]+)"/)[1];return response({to_name:name,to_email:email,subject:'Termin',body:`Guten Tag ${name}, vielen Dank.`});},{...cfg,mode:'direkt',allowFreeText:true}));
+  const res=await mitVorschau(run,payload,context(async opts=>{const prompt=opts.messages.find((/** @type {{ role: string, content: string }} */ m)=>m.role==='user').content;assert.ok(!prompt.includes('Zoë Mustermann'));assert.ok(!prompt.includes('zoe@example.invalid'));const name=prompt.match(/name="([^"]+)"/)[1],email=prompt.match(/email="([^"]+)"/)[1];return response({to_name:name,to_email:email,subject:'Termin',body:`Guten Tag ${name}, vielen Dank.`});},{...cfg,mode:'direkt',allowFreeText:true}));
   assert.equal(res.draft.to_name,'Zoë Mustermann');assert.equal(res.draft.to_email,'zoe@example.invalid');assert.equal(res._meta.usage?.total_tokens,5);
  }
 });
@@ -88,7 +108,7 @@ const anfrageBasis={intent:'Antworte auf die Terminanfrage.',contacts:[{id:'c1',
 
 test('b2c-draft: geprüfte Slots erreichen den Prompt im Klartext, Name bleibt maskiert',async()=>{
  let prompt='';let sys='';
- const res=await b2c({...anfrageBasis,slots:[{label:'Dienstag, 08.12., 09:30 Uhr'},{label:'Donnerstag, 10.12., 10:00 Uhr'}]},context(async opts=>{
+ const res=await mitVorschau(b2c,{...anfrageBasis,slots:[{label:'Dienstag, 08.12., 09:30 Uhr'},{label:'Donnerstag, 10.12., 10:00 Uhr'}]},context(async opts=>{
   prompt=userPrompt(opts);sys=systemPrompt(opts);return response({to_name:null,to_email:null,subject:'Termin',body:'Wir bieten Dienstag, 08.12., 09:30 Uhr an.'});
  },direktCfg));
  assert.match(prompt,/Geprüfte freie Termine:/);
@@ -101,7 +121,7 @@ test('b2c-draft: geprüfte Slots erreichen den Prompt im Klartext, Name bleibt m
 
 test('b2c-draft: leere Slot-Liste verbietet konkrete Zeiten und verlangt Rückmeldung',async()=>{
  let prompt='';let sys='';
- await b2c({...anfrageBasis,slots:[]},context(async opts=>{prompt=userPrompt(opts);sys=systemPrompt(opts);return response({to_name:null,to_email:null,subject:'Termin',body:'Bitte melden Sie sich.'});},direktCfg));
+ await mitVorschau(b2c,{...anfrageBasis,slots:[]},context(async opts=>{prompt=userPrompt(opts);sys=systemPrompt(opts);return response({to_name:null,to_email:null,subject:'Termin',body:'Bitte melden Sie sich.'});},direktCfg));
  assert.match(sys,/keine geprüften freien Termine vor/);
  assert.match(sys,/keinen konkreten Tag/);
  assert.ok(!prompt.includes('Geprüfte freie Termine'));
@@ -109,7 +129,7 @@ test('b2c-draft: leere Slot-Liste verbietet konkrete Zeiten und verlangt Rückme
 
 test('b2c-draft: ohne slots (freier Mail-Assistent) keine Terminregel im Prompt',async()=>{
  let prompt='';let sys='';
- await b2c(anfrageBasis,context(async opts=>{prompt=userPrompt(opts);sys=systemPrompt(opts);return response({to_name:null,to_email:null,subject:'Hallo',body:'Text'});},direktCfg));
+ await mitVorschau(b2c,anfrageBasis,context(async opts=>{prompt=userPrompt(opts);sys=systemPrompt(opts);return response({to_name:null,to_email:null,subject:'Hallo',body:'Text'});},direktCfg));
  assert.ok(!prompt.includes('Geprüfte freie Termine'));
  assert.ok(!sys.includes('Terminregel'));
 });
@@ -130,7 +150,7 @@ test('b2c-draft: Wörterbuchname ähnlich zu Vorlagenwort ("Dieter" ~ "dieser") 
  let gesendet=false;
  const ctx=context(async()=>{gesendet=true;return response({to_name:null,to_email:null,subject:'Termin',body:'Bitte melden Sie sich.'});},direktCfg);
  ctx.dependencies.dictionary=['Dieter'];
- await b2c({...anfrageBasis,slots:[{label:'Dienstag, 08.12., 09:30 Uhr'}]},ctx);
+ await mitVorschau(b2c,{...anfrageBasis,slots:[{label:'Dienstag, 08.12., 09:30 Uhr'}]},ctx);
  assert.ok(gesendet);
 });
 
@@ -142,7 +162,7 @@ test('b2c-draft: Slot-Label mit Namensvariante statt Wochentag wird abgewiesen (
 
 test('b2c-draft: Ort und Behandler erscheinen maskiert/als Zeile im Prompt, Namen nur als Platzhalter',async()=>{
  let prompt='';
- await b2c({...anfrageBasis,owner_info:{business_name:'Musterpraxis',city:'Siegburg',behandler:'Erika Beispiel'}},context(async opts=>{prompt=userPrompt(opts);return response({to_name:null,to_email:null,subject:'x',body:'y'});},direktCfg));
+ await mitVorschau(b2c,{...anfrageBasis,owner_info:{business_name:'Musterpraxis',city:'Siegburg',behandler:'Erika Beispiel'}},context(async opts=>{prompt=userPrompt(opts);return response({to_name:null,to_email:null,subject:'x',body:'y'});},direktCfg));
  assert.match(prompt,/Behandler: /);
  assert.ok(!prompt.includes('Erika Beispiel'));
 });

@@ -49,7 +49,7 @@ function vertrauteTexte(slots) {
 function buildUserMessage({ intent, contacts = [], owner_info = {}, slots }) {
   const contactsBlock = Array.isArray(contacts) && contacts.length
     ? `Verfügbare Kunden (max. 30):\n${contacts.slice(0, 30).map(c =>
-        `- id=${c.id} name="${c.name || c.contact_name || ''}" email="${c.email || ''}" notizen="${(c.notes || '').slice(0, 120)}"`
+        `- id=${c.id} name="${c.name || c.contact_name || ''}" email="${c.email || ''}" notizen="${c.notes || ''}"`
       ).join('\n')}`
     : 'Keine Kundenliste mitgegeben.';
 

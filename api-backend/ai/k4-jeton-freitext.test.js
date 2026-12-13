@@ -4,18 +4,24 @@
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import { createAiConfig } from './ki-config.js';
 import { createJetonClient } from './ki-jeton.js';
 import { createFakeOwnerDecisionStore } from './ki-einwilligung.js';
+import { createVorschauService } from './ki-vorschau.js';
 import { chat } from './azureClient.js';
 import { run as b2cDraft } from './tasks/b2c-draft.js';
 
 const HOST = 'test-swedencentral.cognitiveservices.azure.com';
 const TENANT = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
 const ENV = { AI_MODE: 'jeton', AI_PROVIDER: '', AI_ACTIVATION_READY: '1', AI_MAIL_READY: '1', AI_ALLOW_FREETEXT: '1' };
+const TEST_SECRET = Buffer.alloc(32, 0x42);
 
 /** @param {Record<string, string>} [env] */
 function aufbau(env = ENV) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'praxura-k4-'));
   const config = createAiConfig(env, { allowedHosts: [HOST] });
   /** @type {Array<{ pfad: string, body: unknown }>} */
   const zentrum = [];
@@ -42,47 +48,75 @@ function aufbau(env = ENV) {
   /** @type {import('./ki-gateway.js').GatewayContext} */
   const context = { auth: { userId: TENANT, tenantId: TENANT, role: 'owner' }, dependencies: {
     config, jetonClient, dictionary: [], ownerDecisionStore: createFakeOwnerDecisionStore({ defaultEnabled: true }),
+    vorschauService: createVorschauService({ secret: TEST_SECRET, directory: dir }),
     confirmationService: /** @type {import('./ki-gateway.js').GatewayDependencies['confirmationService']} */ (/** @type {unknown} */ ({ createChallenge: () => ({ challengeId: 'x', expiresAt: 1, candidates: [] }) })),
     transport: (/** @type {Record<string, any>} */ opts) => chat({ ...opts, fetchImpl })
   } };
-  return { zentrum, azure, context };
+  return { zentrum, azure, context, cleanup: () => fs.rmSync(dir, { recursive: true, force: true }) };
 }
 
 test('Jeton vom Zentrum, Azure bekommt nur Maskiertes, das Zentrum sieht keinen Inhalt', async () => {
-  const { zentrum, azure, context } = aufbau();
-  const res = await b2cDraft({
-    intent: 'Bitte Zoë Mustermann wegen ihrer Knieschmerzen einen neuen Termin anbieten.',
-    contacts: [{ id: 'c1', name: 'Zoë Mustermann', email: 'zoe@example.invalid', phone: '0171 1234567' }],
-    owner_info: { business_name: 'Musterpraxis' }
-  }, context);
-  assert.equal(res.draft.subject, 'Termin');
+  const { zentrum, azure, context, cleanup } = aufbau();
+  try {
+    const payload = {
+      intent: 'Bitte Zoë Mustermann wegen ihrer Knieschmerzen einen neuen Termin anbieten.',
+      contacts: [{ id: 'c1', name: 'Zoë Mustermann', email: 'zoe@example.invalid', phone: '0171 1234567' }],
+      owner_info: { business_name: 'Musterpraxis' }
+    };
+    /** @type {any} */
+    let vorschau;
+    try {
+      await b2cDraft(payload, context);
+      assert.fail('Schritt 1 muss 409 KI_VORSCHAU_ERFORDERLICH werfen');
+    } catch (/** @type {any} */ err) {
+      assert.equal(err.code, 'KI_VORSCHAU_ERFORDERLICH');
+      assert.equal(err.status, 409);
+      vorschau = err.vorschau;
+    }
+    assert.equal(zentrum.length, 0, 'vor Freigabe kein Jeton-Aufruf');
+    assert.equal(azure.length, 0, 'vor Freigabe kein Azure-Aufruf');
 
-  assert.equal(azure.length, 1);
-  assert.equal(new URL(azure[0].url).hostname, HOST);
-  assert.equal(azure[0].headers.Authorization, 'Bearer kurzzeit-jeton-1234');
-  assert.equal(azure[0].headers['api-key'], undefined);
-  assert.equal(azure[0].body.store, false);
-  const prompt = JSON.stringify(azure[0].body.messages);
-  for (const klartext of ['Mustermann', 'Zoë', 'zoe@example.invalid', '1234567', 'Musterpraxis']) {
-    assert.ok(!prompt.includes(klartext), `${klartext} darf nicht zu Azure`);
-  }
+    const res = await b2cDraft({ ...payload, ki_vorschau: { kennung: vorschau.kennung } }, context);
+    assert.equal(res.draft.subject, 'Termin');
 
-  assert.equal(zentrum.length, 1);
-  assert.equal(zentrum[0].pfad, '/v1/ki/jeton');
-  const anZentrum = JSON.stringify(zentrum[0].body);
-  for (const inhalt of ['Knieschmerzen', 'Mustermann', 'intent', 'messages']) {
-    assert.ok(!anZentrum.includes(inhalt), `${inhalt} darf nicht zum Zentrum`);
+    assert.equal(azure.length, 1);
+    assert.equal(new URL(azure[0].url).hostname, HOST);
+    assert.equal(azure[0].headers.Authorization, 'Bearer kurzzeit-jeton-1234');
+    assert.equal(azure[0].headers['api-key'], undefined);
+    assert.equal(azure[0].body.store, false);
+    const prompt = JSON.stringify(azure[0].body.messages);
+    for (const klartext of ['Mustermann', 'Zoë', 'zoe@example.invalid', '1234567', 'Musterpraxis']) {
+      assert.ok(!prompt.includes(klartext), `${klartext} darf nicht zu Azure`);
+    }
+
+    assert.equal(zentrum.length, 1);
+    assert.equal(zentrum[0].pfad, '/v1/ki/jeton');
+    const anZentrum = JSON.stringify(zentrum[0].body);
+    for (const inhalt of ['Knieschmerzen', 'Mustermann', 'intent', 'messages']) {
+      assert.ok(!anZentrum.includes(inhalt), `${inhalt} darf nicht zum Zentrum`);
+    }
+  } finally {
+    cleanup();
   }
 });
 
-test('Unbekannte Ziffernfolge im Freitext: 409 Rückfrage vor Jeton und Azure', async () => {
-  const { zentrum, azure, context } = aufbau();
-  await assert.rejects(
-    b2cDraft({ intent: 'Bitte Rückruf unter 987654321 veranlassen.' }, context),
-    { code: 'KI_RUECKFRAGE', status: 409 }
-  );
-  assert.equal(zentrum.length, 0);
-  assert.equal(azure.length, 0);
+test('Unbekannte Ziffernfolge im Freitext: 409 Pflichtvorschau vor Jeton und Azure (Ziffernfolge maskiert)', async () => {
+  const { zentrum, azure, context, cleanup } = aufbau();
+  try {
+    await assert.rejects(
+      b2cDraft({ intent: 'Bitte Rückruf unter 987654321 veranlassen.' }, context),
+      (/** @type {any} */ err) => {
+        assert.equal(err.code, 'KI_VORSCHAU_ERFORDERLICH');
+        assert.equal(err.status, 409);
+        assert.ok(!JSON.stringify(err.vorschau.nachrichten).includes('987654321'));
+        return true;
+      }
+    );
+    assert.equal(zentrum.length, 0);
+    assert.equal(azure.length, 0);
+  } finally {
+    cleanup();
+  }
 });
 
 test('Ohne AI_ALLOW_FREETEXT bleibt der Mail-Entwurf zu, kein Jeton, kein Azure', async () => {

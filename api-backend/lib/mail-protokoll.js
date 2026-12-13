@@ -4,10 +4,11 @@
 // - Niemals E-Mail-Adresse, Betreff oder Text im Klartext.
 // - Subkey wird deterministisch aus DATA_ENCRYPTION_KEY abgeleitet (streng 64 Hex-Zeichen, sonst 503).
 import crypto from 'node:crypto';
+import { deriveSubkey } from './phi-encrypt.js';
 
-const HEX64_RE = /^[0-9a-f]{64}$/i;
 export const IDEMPOTENZ_RE = /^[A-Za-z0-9:._-]{8,128}$/;
 export const FEHLER_CODE_RE = /^[A-Za-z0-9_]{1,64}$/;
+const HEX64_RE = /^[0-9a-f]{64}$/i;
 export const PRUEFWERT_TTL_TAGE = 14;
 
 /**
@@ -16,16 +17,7 @@ export const PRUEFWERT_TTL_TAGE = 14;
  * @returns {Buffer}
  */
 export function mailProtokollSubkey(dek = process.env.DATA_ENCRYPTION_KEY) {
-  const k = String(dek || '').trim();
-  if (!HEX64_RE.test(k)) {
-    throw Object.assign(new Error('Verschlüsselungsschlüssel (DATA_ENCRYPTION_KEY) nicht verfügbar.'), {
-      status: 503,
-      code: 'SCHLUESSEL_FEHLT',
-    });
-  }
-  return crypto.createHmac('sha256', Buffer.from(k, 'hex'))
-    .update('praxura:mail-protokoll:v1')
-    .digest();
+  return deriveSubkey('praxura:mail-protokoll:v1', dek);
 }
 
 /**

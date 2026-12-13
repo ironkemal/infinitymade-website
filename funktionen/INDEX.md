@@ -1,9 +1,9 @@
 # Funktionskarte
 
-> Üretim: 2026-12-12 · `node tools/funktionskarte.mjs`
+> Üretim: 2026-12-13 · `node tools/funktionskarte.mjs`
 > **Elle düzenleme.** Script üretir; fonksiyon eklendiğinde "harita güncelle" ile tazelenir.
 
-**7232 fonksiyon** (7101 JS · 104 bash · 27 ps1) · 893 dosya · 43 sidebar modülü
+**7256 fonksiyon** (7125 JS · 104 bash · 27 ps1) · 894 dosya · 43 sidebar modülü
 
 ## Kopya adayları — aynı tabloya yazan, birbirini çağırmayan fonksiyonlar
 
@@ -570,10 +570,10 @@ Bu bir suçlama listesi değil, **inceleme kuyruğu**. Projede bilinçli katmanl
 ### `mail_versandprotokoll` — 2 bağımsız yazma yolu
 
 **Yol 1 — `reserviereMailVersand()`** · Ekran: _UI yolu çözülemedi_
-- `reserviereMailVersand()` — [api-backend/lib/mail-protokoll.js:116](api-backend/lib/mail-protokoll.js#L116-L163) · 48 satır · mail_versandprotokoll:insert
+- `reserviereMailVersand()` — [api-backend/lib/mail-protokoll.js:108](api-backend/lib/mail-protokoll.js#L108-L155) · 48 satır · mail_versandprotokoll:insert
 
 **Yol 2 — `schliesseMailVersandAb()`** · Ekran: _UI yolu çözülemedi_
-- `schliesseMailVersandAb()` — [api-backend/lib/mail-protokoll.js:170](api-backend/lib/mail-protokoll.js#L170-L184) · 15 satır · mail_versandprotokoll:update
+- `schliesseMailVersandAb()` — [api-backend/lib/mail-protokoll.js:162](api-backend/lib/mail-protokoll.js#L162-L176) · 15 satır · mail_versandprotokoll:update
 
 ### `messreihen` — 2 bağımsız yazma yolu
 

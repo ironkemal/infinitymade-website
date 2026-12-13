@@ -20,7 +20,7 @@ import { createAiConfig, healthSummary, EU_DATA_BOUNDARY_REGIONS, VERIFIED_AZURE
 import { chat as azureChat } from './azureClient.js';
 import { CURRENT_EINWILLIGUNG_VERSION } from './ki-einwilligung.js';
 import { getOwnerDecisionStore, invalidateTenantJeton } from './ki-gateway.js';
-import { getAufgabenSperreStore, aufgabenListe } from './ki-aufgaben-sperre.js';
+import { getAufgabenSperreStore, aufgabenListe, aufgabeErlaubt } from './ki-aufgaben-sperre.js';
 
 
 import { run as b2cDraft } from './tasks/b2c-draft.js';
@@ -82,6 +82,32 @@ function validChallenge(err) {
 }
 
 /**
+ * Validiert ein 409 KI_VORSCHAU_ERFORDERLICH-Objekt gegen feste Ausgabegrenzen (ohne Map/Host/Deployment).
+ * @param {unknown} err
+ * @returns {boolean}
+ */
+function validVorschau(err) {
+  if (!err || typeof err !== 'object') return false;
+  const v = /** @type {{ vorschau?: any }} */ (err).vorschau;
+  if (!v || typeof v !== 'object') return false;
+  const now = Date.now();
+  if (typeof v.kennung !== 'string' || !/^[0-9a-f]{64}\.[1-9][0-9]{0,15}\.[0-9a-f]{32}$/.test(v.kennung)) return false;
+  if (typeof v.expiresAt !== 'number' || !Number.isSafeInteger(v.expiresAt) || v.expiresAt <= now || v.expiresAt > now + 300000) return false;
+  if (Number(v.kennung.split('.')[1]) !== v.expiresAt) return false;
+  if (!Array.isArray(v.nachrichten) || v.nachrichten.length < 1 || v.nachrichten.length > 20) return false;
+  if (!v.nachrichten.every((/** @type {any} */ m) => m && typeof m === 'object' && ['system', 'user', 'assistant'].includes(m.role) && typeof m.content === 'string' && m.content.length <= 100_000)) return false;
+  if (!Array.isArray(v.schwaerzungen) || v.schwaerzungen.length > 30 || !v.schwaerzungen.every((/** @type {unknown} */ s) => typeof s === 'string' && s.length <= 200)) return false;
+  if (!v.anbieter || typeof v.anbieter !== 'object') return false;
+  if (typeof v.anbieter.name !== 'string' || v.anbieter.name.length < 1 || v.anbieter.name.length > 160) return false;
+  if (!['direkt', 'jeton'].includes(v.anbieter.modus)) return false;
+  if (v.anbieter.region !== null && v.anbieter.region !== undefined && (typeof v.anbieter.region !== 'string' || v.anbieter.region.length > 160)) return false;
+  if (v.anbieter.modellHinweis !== null && v.anbieter.modellHinweis !== undefined && (typeof v.anbieter.modellHinweis !== 'string' || v.anbieter.modellHinweis.length > 400)) return false;
+  if (typeof v.hinweis !== 'string' || v.hinweis.length < 1 || v.hinweis.length > 600) return false;
+  if (v.abbruchHinweis !== undefined && (typeof v.abbruchHinweis !== 'string' || v.abbruchHinweis.length > 300)) return false;
+  return true;
+}
+
+/**
  * @typedef {import('./ki-einwilligung.js').OwnerDecisionStore} RouterOwnerDecisionStore
  * @typedef {(payload: any, context?: any) => Promise<Record<string, any>>} RouterTaskHandler
  */
@@ -128,7 +154,7 @@ function utcMonthBounds(month) {
  * @param {Array<Record<string, unknown>>} rows
  * @param {boolean} extendedColumnsAvailable
  */
-function aggregateNutzungRows(rows, extendedColumnsAvailable) {
+export function aggregateNutzungRows(rows, extendedColumnsAvailable) {
   let totalCalls = 0;
   let okCalls = 0;
   let errorCalls = 0;
@@ -144,13 +170,15 @@ function aggregateNutzungRows(rows, extendedColumnsAvailable) {
 
   for (const row of rows) {
     if (!row || typeof row !== 'object') continue;
+    const status = String(row.status || 'ok');
+    // Pflichtvorschauen lösen keinen externen KI-Aufruf aus und zählen weder als Nutzung noch als Fehler.
+    if (status === 'vorschau') continue;
     if (row.dry_run === true) {
       dryRunCalls += 1;
       continue;
     }
 
     totalCalls += 1;
-    const status = String(row.status || 'ok');
     if (status === 'error' || status === 'blocked') {
       errorCalls += 1;
     } else if (status === 'ok' || status === 'success') {
@@ -210,7 +238,8 @@ function aggregateNutzungRows(rows, extendedColumnsAvailable) {
  * @param {import('express').RequestHandler} [options.authMiddleware] auth middleware
  * @param {import('@supabase/supabase-js').SupabaseClient | null} [options.supabase] supabase client
  * @param {(tenantId: string) => void} [options.invalidateJeton] jeton invalidator
- * @param {import('express').RequestHandler | null} [options.rateLimiter] optional rate limiter
+ * @param {import('express').RequestHandler | null} [options.rateLimiter] optional rate limiter (transkribieren)
+ * @param {import('express').RequestHandler | null} [options.taskLimiter] optional rate limiter (POST /:task)
  * @param {ReturnType<typeof import('./ki-aufgaben-sperre.js').createAufgabenSperreStore>} [options.aufgabenStore] KI-Aufgaben-Sperre (Phase 7b)
  * @param {import('express').RequestHandler | null} [options.einstellungLimiter] Limit für PATCH /_config und /_aufgaben
  * @param {(opts: Record<string, unknown>) => Promise<unknown>} [options.pingTransport] Transport für POST /_verbindungstest (Tests)
@@ -225,11 +254,48 @@ export function createAiRouter({
   supabase = null,
   invalidateJeton = invalidateTenantJeton,
   rateLimiter = null,
+  taskLimiter = null,
   aufgabenStore = getAufgabenSperreStore(),
   einstellungLimiter = null,
   pingTransport = azureChat
 } = {}) {
   const router = express.Router();
+  /**
+   * Berechnet effektive KI-Verfügbarkeit inkl. Praxissperren (fail-closed) für /_healthstate und /_config.
+   * @param {string} tenantId
+   */
+  async function berechneStatus(tenantId) {
+    const decision = await store.read(tenantId);
+    const cfg = typeof configProvider === 'function' ? configProvider() : createAiConfig();
+    const sperre = await aufgabenStore.read(tenantId);
+
+    const operatorReady = cfg.activationReady === true;
+    const mailReady = cfg.mailReady === true;
+    const ownerActive = decision.enabled === true;
+    const effectiveActive = cfg.valid === true && ['direkt', 'jeton'].includes(cfg.mode) && operatorReady && ownerActive;
+    const transcribeConfigured = cfg.mode === 'direkt' ? Boolean(cfg.transcribeDeployment) : true;
+    const mailErlaubt = aufgabeErlaubt('b2c-draft', sperre);
+    const diktatErlaubt = aufgabeErlaubt('transkribieren', sperre);
+    const diktatVerfuegbar = effectiveActive && mailReady && transcribeConfigured && diktatErlaubt;
+
+    const capabilities = {
+      freeText: effectiveActive && cfg.allowFreeText === true,
+      mailDraft: effectiveActive && mailReady && cfg.allowFreeText === true && mailErlaubt,
+      appointmentDraft: effectiveActive && mailReady && mailErlaubt
+    };
+
+    return {
+      decision,
+      cfg,
+      sperre,
+      operatorReady,
+      mailReady,
+      ownerActive,
+      effectiveActive,
+      diktatVerfuegbar,
+      capabilities
+    };
+  }
   // Gemeinsames Limit für die Einstellungs-Routen PATCH /_config und /_aufgaben (guvenlik 23.11.2026: /_config hatte keins)
   const einstLimiter = einstellungLimiter || rateLimit({
     windowMs: 60 * 1000, limit: 30, standardHeaders: 'draft-7', legacyHeaders: false,
@@ -256,28 +322,17 @@ export function createAiRouter({
     }
   });
 
-  // GET /_healthstate: employee-safe read
+  // GET /_healthstate: employee-safe read (berücksichtigt Praxissperren fail-closed)
   router.get('/_healthstate', authMiddleware, async (/** @type {import('express').Request} */ req, /** @type {import('express').Response} */ res) => {
     try {
-      const decision = await store.read(/** @type {string} */ (req.auth?.tenantId));
-      const cfg = typeof configProvider === 'function' ? configProvider() : createAiConfig();
-
-      const operatorReady = cfg.activationReady === true;
-      const ownerActive = decision.enabled === true;
-      const effectiveActive = cfg.valid === true && ['direkt','jeton'].includes(cfg.mode) && operatorReady && ownerActive;
-      const transcribeConfigured = cfg.mode === 'direkt' ? Boolean(cfg.transcribeDeployment) : true;
-      const diktatVerfuegbar = effectiveActive && cfg.mailReady === true && transcribeConfigured;
+      const { cfg, effectiveActive, diktatVerfuegbar, capabilities } = await berechneStatus(/** @type {string} */ (req.auth?.tenantId));
 
       res.json({
         ok: true,
         active: effectiveActive,
-        mode: ['aus','direkt','jeton'].includes(cfg.mode) ? cfg.mode : 'aus',
+        mode: ['aus', 'direkt', 'jeton'].includes(cfg.mode) ? cfg.mode : 'aus',
         diktat_verfuegbar: diktatVerfuegbar,
-        capabilities: {
-          freeText: effectiveActive && cfg.allowFreeText === true,
-          mailDraft: effectiveActive && cfg.mailReady === true && cfg.allowFreeText === true,
-          appointmentDraft: effectiveActive && cfg.mailReady === true
-        }
+        capabilities
       });
     } catch {
       res.json({ ok: false, active: false, mode: 'aus' });
@@ -294,18 +349,20 @@ export function createAiRouter({
     }
 
     try {
-      const decision = await store.read(/** @type {string} */ (req.auth.tenantId));
-      const cfg = typeof configProvider === 'function' ? configProvider() : createAiConfig();
-
-      const operatorReady = cfg.activationReady === true;
-      const mailReady = cfg.mailReady === true;
-      const ownerActive = decision.enabled === true;
-      const effectiveActive = cfg.valid === true && ['direkt','jeton'].includes(cfg.mode) && operatorReady && ownerActive;
-      const transcribeConfigured = cfg.mode === 'direkt' ? Boolean(cfg.transcribeDeployment) : true;
-      const diktatVerfuegbar = effectiveActive && mailReady && transcribeConfigured;
+      const {
+        decision,
+        cfg,
+        sperre,
+        operatorReady,
+        mailReady,
+        ownerActive,
+        effectiveActive,
+        diktatVerfuegbar,
+        capabilities
+      } = await berechneStatus(/** @type {string} */ (req.auth.tenantId));
 
       let disabledReason = null;
-      if (cfg.valid !== true || !['direkt','jeton'].includes(cfg.mode)) {
+      if (cfg.valid !== true || !['direkt', 'jeton'].includes(cfg.mode)) {
         disabledReason = 'KI-Dienst ist im System deaktiviert oder ungültig konfiguriert';
       } else if (!operatorReady) {
         disabledReason = 'Betreiberfreigabe fehlt';
@@ -313,15 +370,9 @@ export function createAiRouter({
         disabledReason = 'Freischaltung durch den Praxisinhaber fehlt';
       }
 
-      const capabilities = {
-        freeText: effectiveActive && cfg.allowFreeText === true,
-        mailDraft: effectiveActive && mailReady && cfg.allowFreeText === true,
-        appointmentDraft: effectiveActive && mailReady
-      };
-
       res.json({
         success: true,
-        mode: ['aus','direkt','jeton'].includes(cfg.mode) ? cfg.mode : 'aus',
+        mode: ['aus', 'direkt', 'jeton'].includes(cfg.mode) ? cfg.mode : 'aus',
         operatorReady,
         ownerActive,
         mailReady,
@@ -332,7 +383,7 @@ export function createAiRouter({
         // Phase 7b KI-Stufe 1: nur lesende Anzeige von Anbieter + Region (kein Host, kein Schlüssel; guvenlik/legal-de 23.11.2026)
         anbieter: anbieterAnzeige(cfg),
         // Aufgaben einzeln an/aus (ki-aufgaben-sperre.js): Sperre frisch gelesen, kaputt = alles gesperrt
-        aufgaben: aufgabenListe(await aufgabenStore.read(/** @type {string} */ (req.auth.tenantId))),
+        aufgaben: aufgabenListe(sperre),
         optIn: {
           enabled: Boolean(decision.enabled),
           informationVersion: decision.informationVersion || null,
@@ -574,7 +625,12 @@ export function createAiRouter({
       tenantId: req.auth?.tenantId,
       userId: req.auth?.userId,
       role: req.auth?.role,
-      dependencies: { supabase: supabase || getAiSupabaseClient(), configProvider }
+      dependencies: {
+        supabase: supabase || getAiSupabaseClient(),
+        configProvider,
+        ownerDecisionStore: store,
+        aufgabenSperreStore: aufgabenStore
+      }
     };
 
     try {
@@ -650,8 +706,21 @@ export function createAiRouter({
     }
   });
 
-  // POST /:task: dispatch to task with server-auth context
-  router.post('/:task', authMiddleware, async (/** @type {import('express').Request} */ req, /** @type {import('express').Response} */ res) => {
+  const defaultTaskLimiter = rateLimit({
+    windowMs: 60 * 1000,
+    limit: 45,
+    standardHeaders: 'draft-7',
+    legacyHeaders: false,
+    keyGenerator: (/** @type {import('express').Request} */ req) => {
+      if (req.auth?.tenantId && req.auth?.userId) return `${req.auth.tenantId}:${req.auth.userId}`;
+      return String(req.ip || 'unknown').replace(/^::ffff:/, '');
+    },
+    message: { success: false, code: 'AI_RATE_LIMIT_EXCEEDED', error: 'Zu viele KI-Anfragen. Bitte warten Sie eine Minute.' }
+  });
+  const aiTaskLimiter = taskLimiter || defaultTaskLimiter;
+
+  // POST /:task: dispatch to task with server-auth context & shared rate limit
+  router.post('/:task', authMiddleware, aiTaskLimiter, async (/** @type {import('express').Request} */ req, /** @type {import('express').Response} */ res) => {
     const task = String(req.params.task);
     const handler = Object.hasOwn(tasks, task) ? tasks[task] : null;
     if (!handler) {
@@ -672,7 +741,12 @@ export function createAiRouter({
       tenantId: req.auth?.tenantId,
       userId: req.auth?.userId,
       role: req.auth?.role,
-      dependencies: { supabase: supabase || getAiSupabaseClient() }
+      dependencies: {
+        supabase: supabase || getAiSupabaseClient(),
+        configProvider,
+        ownerDecisionStore: store,
+        aufgabenSperreStore: aufgabenStore
+      }
     };
 
     try {
@@ -683,9 +757,40 @@ export function createAiRouter({
 
       res.json({ success: true, ...result });
     } catch (err) {
-      const errObj = /** @type {{ code?: string, challengeId?: unknown, expiresAt?: unknown, candidates?: Array<{ id?: unknown, text?: unknown, type?: unknown }> }} */ (
+      const errObj = /** @type {{ code?: string, challengeId?: unknown, expiresAt?: unknown, candidates?: Array<{ id?: unknown, text?: unknown, type?: unknown }>, vorschau?: any }} */ (
         err && typeof err === 'object' ? err : {}
       );
+      if (errObj.code === 'KI_VORSCHAU_ERFORDERLICH' && validVorschau(err)) {
+        status = 'vorschau';
+        errorMsg = 'KI_VORSCHAU_ERFORDERLICH';
+        meta = { dry_run: true };
+        const v = errObj.vorschau;
+        res.header('Cache-Control', 'no-store');
+        return res.status(409).json({
+          success: false,
+          code: 'KI_VORSCHAU_ERFORDERLICH',
+          error: 'Bitte prüfen Sie zuerst die maskierte Vorschau vor der KI-Übertragung',
+          vorschau: {
+            kennung: v.kennung,
+            expiresAt: v.expiresAt,
+            nachrichten: v.nachrichten.map((/** @type {{ role: string, content: string }} */ m) => ({
+              role: m.role,
+              content: m.content
+            })),
+            schwaerzungen: v.schwaerzungen,
+            anbieter: {
+              name: v.anbieter.name,
+              region: v.anbieter.region || null,
+              euRegion: Boolean(v.anbieter.euRegion),
+              modus: v.anbieter.modus,
+              ...(v.anbieter.eigener ? { eigener: true } : {}),
+              ...(v.anbieter.modellHinweis ? { modellHinweis: v.anbieter.modellHinweis } : {})
+            },
+            hinweis: v.hinweis,
+            abbruchHinweis: v.abbruchHinweis || 'Bei Abbruch werden keine Daten an den KI-Dienst übertragen.'
+          }
+        });
+      }
       if (errObj.code === 'KI_RUECKFRAGE' && validChallenge(err)) {
         status = 'rueckfrage';
         errorMsg = 'KI_RUECKFRAGE';

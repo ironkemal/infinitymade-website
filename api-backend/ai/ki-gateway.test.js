@@ -7,6 +7,7 @@ import { executeKiTask } from './ki-gateway.js';
 import { createFakeOwnerDecisionStore } from './ki-einwilligung.js';
 import { createAiConfig } from './ki-config.js';
 import { createConfirmationService } from './ki-rueckfrage.js';
+import { createVorschauService } from './ki-vorschau.js';
 import os from 'node:os';
 import path from 'node:path';
 import fs from 'node:fs';
@@ -18,6 +19,28 @@ import fs from 'node:fs';
 const POSIX_RECHTE_FEHLEN = process.platform === 'win32' && 'Windows: keine POSIX-Dateirechte';
 const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'ki-test-'));
 const confirmationService = createConfirmationService({ secret: Buffer.alloc(32, 7), directory: tempDir });
+const vorschauService = createVorschauService({ secret: Buffer.alloc(32, 9), directory: tempDir });
+test.after(() => fs.rmSync(tempDir, { recursive: true, force: true }));
+
+/**
+ * Führt Mail-KI-Aufrufe in Gateway-Tests über die echte zweistufige B1-Pflichtvorschau aus.
+ * @param {any} params
+ */
+async function executeMitVorschau(params) {
+  const deps = { vorschauService, ...params.dependencies };
+  const p = { ...params, dependencies: deps };
+  try {
+    return await executeKiTask(p);
+  } catch (/** @type {any} */ err) {
+    if (err?.code === 'KI_VORSCHAU_ERFORDERLICH' && err?.vorschau?.kennung) {
+      return executeKiTask({
+        ...p,
+        payload: { ...p.payload, ki_vorschau: { kennung: err.vorschau.kennung } }
+      });
+    }
+    throw err;
+  }
+}
 
 
 const TENANT_1 = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
@@ -256,18 +279,22 @@ test('jeton mode without AI_ALLOW_FREETEXT refuses B-freetext with 403 KI_FREITE
   );
 });
 
-for (const mode of ['direkt', 'jeton']) test(`${mode} mode triggers 409 KI_RUECKFRAGE challenge on unconfirmed residual PII in freetext`, { skip: POSIX_RECHTE_FEHLEN }, async () => {
+for (const mode of ['direkt', 'jeton']) test(`${mode} mode triggers 409 KI_RUECKFRAGE challenge on unconfirmed residual PII in freetext (non-mail task)`, { skip: POSIX_RECHTE_FEHLEN }, async () => {
   const cfg = makeReadyConfig(mode);
   const ownerStore = createFakeOwnerDecisionStore({ defaultEnabled: true });
 
   await assert.rejects(
     async () => executeKiTask({
-      task: 'b2c-draft',
-      payload: {
-        intent: 'Bitte Rückruf unter 987654321 veranlassen.'
-      },
+      task: 'series-scheduler',
+      payload: /** @type {any} */ ({
+        count: 1,
+        targetDates: ['2026-10-15'],
+        candidates: [{ date: '2026-10-15', time: '10:00', employeeId: 'emp-1' }],
+        employees: [{ id: 'emp-1', name: 'Therapeut Hans' }],
+        userFeedback: 'Bitte Rückruf unter 987654321 veranlassen.'
+      }),
       context: { auth: makeValidAuth() },
-      buildMessages: (p) => [{ role: 'user', content: /** @type {string} */ (p.intent) }],
+      buildMessages: (p) => [{ role: 'user', content: String(p.userFeedback || '') }],
       validateOutput: () => true,
       dependencies: { dictionary: [],
         config: { ...cfg, allowFreeText: true },
@@ -339,7 +366,7 @@ test('end-to-end task execution: masking, transport, output validation, values-o
       confirmationService
     }
   };
-  const result = await executeKiTask(taskParams);
+  const result = await executeMitVorschau(taskParams);
 
   // 1. Assert cleartext name was NOT sent to transport
   assert.ok(sentMessages);
@@ -372,7 +399,7 @@ test('output scan fails closed with 502 KI_ANTWORT_UNGUELTIG if model leaks clea
   });
 
   await assert.rejects(
-    async () => executeKiTask({
+    async () => executeMitVorschau({
       task: 'appointment-confirm-draft',
       payload: {
         slots: [{ date: '2026-10-15', time: '14:00' }],
@@ -419,19 +446,19 @@ test('parallel tasks from different tenants have isolated nonces and maps', asyn
   };
 
   await Promise.all([
-    executeKiTask({
+    executeMitVorschau({
       task: 'appointment-confirm-draft',
       payload: { slots: [{ date: '2026-10-15', time: '10:00' }], patient: { name: 'Hans' } },
       context: { auth: makeValidAuth(TENANT_1) },
-      buildMessages: (p) => [{ role: 'user', content: `Name: ${p.patient?.name}` }],
+      buildMessages: (/** @type {any} */ p) => [{ role: 'user', content: `Name: ${p.patient?.name}` }],
       validateOutput: () => true,
       dependencies: { dictionary: [], config: cfg, ownerDecisionStore: ownerStore, transport: captureTransport }
     }),
-    executeKiTask({
+    executeMitVorschau({
       task: 'appointment-confirm-draft',
       payload: { slots: [{ date: '2026-10-15', time: '11:00' }], patient: { name: 'Peter' } },
       context: { auth: makeValidAuth(TENANT_2) },
-      buildMessages: (p) => [{ role: 'user', content: `Name: ${p.patient?.name}` }],
+      buildMessages: (/** @type {any} */ p) => [{ role: 'user', content: `Name: ${p.patient?.name}` }],
       validateOutput: () => true,
       dependencies: { dictionary: [], config: cfg, ownerDecisionStore: ownerStore, transport: captureTransport }
     })
@@ -446,7 +473,8 @@ test('confirmation flow: ki_confirmation resolves challenge and executes task', 
   const ownerStore = createFakeOwnerDecisionStore({ defaultEnabled: true });
 
   const payloadInitial = {
-    intent: 'Bitte Rückruf unter 987654321 veranlassen.'
+    rezept: { heilmittel_feld_text: 'Bitte Rückruf unter 987654321 veranlassen.' },
+    heilmittel_positionen: []
   };
 
   // 1. First call fails with 409 KI_RUECKFRAGE and gives challenge
@@ -454,10 +482,10 @@ test('confirmation flow: ki_confirmation resolves challenge and executes task', 
   let candidateId = null;
   try {
     await executeKiTask({
-      task: 'b2c-draft',
+      task: 'rezept-normalize',
       payload: payloadInitial,
       context: { auth: makeValidAuth() },
-      buildMessages: (p) => [{ role: 'user', content: /** @type {string} */ (p.intent) }],
+      buildMessages: (p) => [{ role: 'user', content: /** @type {string} */ (p.rezept?.heilmittel_feld_text || '') }],
       validateOutput: () => true,
       dependencies: { dictionary: [],
         config: { ...cfg, allowFreeText: true },
@@ -486,10 +514,8 @@ test('confirmation flow: ki_confirmation resolves challenge and executes task', 
 
   /** @param {Record<string, any>} opts */
   const mockTransport = async (opts) => {
-    // Find the placeholder for "Erika Musterfrau" from the masked prompt
     const content = opts.messages[0].content;
-    const match = content.match(/⟦NAME_[a-f0-9]{32}_\d+⟧/);
-    const placeholder = match ? match[0] : '⟦NAME_fake_1⟧';
+    assert.ok(!content.includes('987654321'), 'Ziffernfolge muss nach Bestätigung maskiert sein');
     return {
       content: JSON.stringify({
         subject: 'Bestätigt'
@@ -502,13 +528,11 @@ test('confirmation flow: ki_confirmation resolves challenge and executes task', 
     };
   };
 
-
-
   const res = await executeKiTask({
-    task: 'b2c-draft',
+    task: 'rezept-normalize',
     payload: payloadConfirmed,
     context: { auth: makeValidAuth() },
-    buildMessages: (p) => [{ role: 'user', content: /** @type {string} */ (p.intent) }],
+    buildMessages: (p) => [{ role: 'user', content: /** @type {string} */ (p.rezept?.heilmittel_feld_text || '') }],
     validateOutput: () => true,
     dependencies: { dictionary: [],
         config: { ...cfg, allowFreeText: true },
@@ -602,7 +626,7 @@ test('handles JSON quotes, newlines, and unicode safely in values', async () => 
     latency_ms: 50
   });
 
-  const res = await executeKiTask({
+  const res = await executeMitVorschau({
     task: 'appointment-confirm-draft',
     payload: {
       slots: [{ date: '2026-10-15', time: '10:00' }]
@@ -668,7 +692,7 @@ test('adversarial: type shifting - array instead of string for patient.name is r
   );
 });
 
-test('adversarial: freetext with unapproved PII triggers KI_RUECKFRAGE before transport', { skip: POSIX_RECHTE_FEHLEN }, async () => {
+test('adversarial: mail freetext with unapproved PII auto-masks and enforces KI_VORSCHAU_ERFORDERLICH before transport', { skip: POSIX_RECHTE_FEHLEN }, async () => {
   const cfg = makeReadyConfig();
   const ownerStore = createFakeOwnerDecisionStore({ defaultEnabled: true });
 
@@ -682,14 +706,15 @@ test('adversarial: freetext with unapproved PII triggers KI_RUECKFRAGE before tr
       dependencies: { dictionary: [],
         config: { ...cfg, allowFreeText: true },
         ownerDecisionStore: ownerStore,
-        confirmationService
+        vorschauService
       }
     }),
     (/** @type {unknown} */ err) => {
-      const e = asGatewayErr(err);
-      assert.equal(e.code, 'KI_RUECKFRAGE');
+      const e = /** @type {any} */ (err);
+      assert.equal(e.code, 'KI_VORSCHAU_ERFORDERLICH');
       assert.equal(e.status, 409);
-      assert.ok(e.candidates?.some((c) => c.text === '987654321'));
+      const vorschauJson = JSON.stringify(e.vorschau?.nachrichten || []);
+      assert.ok(!vorschauJson.includes('987654321'), 'Ziffernfolge muss in der Vorschau automatisch maskiert sein');
       return true;
     }
   );
@@ -732,7 +757,7 @@ function syntheticAppointment(overrides = {}) {
     }, context: { auth: makeValidAuth() },
     buildMessages: (/** @type {any} */ p) => [{ role: 'user', content: JSON.stringify(p) }],
     validateOutput: (/** @type {any} */ p) => Object.keys(p).length === 1 && p.ok === true,
-    dependencies: { dictionary: [], config: makeReadyConfig(), ownerDecision: { enabled: true }, transport: async () => ({ content: '{"ok":true}' }) },
+    dependencies: { dictionary: [], config: makeReadyConfig(), ownerDecision: { enabled: true }, vorschauService, transport: async () => ({ content: '{"ok":true}' }) },
     ...overrides
   };
 }
@@ -746,21 +771,21 @@ test('every private appointment leaf opaque before prompt; original payload unch
     assert.equal(jetonClient, undefined, 'direct mode never initializes Jeton');
     return { content: '{"ok":true}' };
   };
-  await executeKiTask(/** @type {any} */ (params));
+  await executeMitVorschau(/** @type {any} */ (params));
   assert.equal(JSON.stringify(params.payload), original);
 });
 
 test('operator revoked during dictionary await blocks transport', async () => {
-  const params = syntheticAppointment(); let cfg = makeReadyConfig(); let calls = 0;
-  params.dependencies = { configProvider: () => cfg, ownerDecision: { enabled: true }, loadDictionary: async () => { cfg = { ...cfg, activationReady: false }; return []; }, transport: async () => { calls++; return { content: '{"ok":true}' }; } };
-  await assert.rejects(executeKiTask(/** @type {any} */ (params)), (/** @type {unknown} */ e) => asGatewayErr(e).code === 'AI_MODE_AUS');
+  const params = syntheticAppointment(); let cfg = makeReadyConfig(); let calls = 0; let dictCalls = 0;
+  params.dependencies = { configProvider: () => cfg, ownerDecision: { enabled: true }, vorschauService, loadDictionary: async () => { if (++dictCalls === 2) cfg = { ...cfg, activationReady: false }; return []; }, transport: async () => { calls++; return { content: '{"ok":true}' }; } };
+  await assert.rejects(executeMitVorschau(/** @type {any} */ (params)), (/** @type {unknown} */ e) => asGatewayErr(e).code === 'AI_MODE_AUS');
   assert.equal(calls, 0);
 });
 
 test('owner revoked during asynchronous operator refresh blocks transport', async () => {
   const params = syntheticAppointment(); let enabled = true; let configs = 0; let calls = 0;
-  params.dependencies = { dictionary: [], configProvider: async () => { if (++configs === 2) enabled = false; return makeReadyConfig(); }, ownerDecisionStore: { read: async () => ({ enabled }) }, transport: async () => { calls++; return { content: '{"ok":true}' }; } };
-  await assert.rejects(executeKiTask(/** @type {any} */ (params)), (/** @type {unknown} */ e) => asGatewayErr(e).code === 'AI_OWNER_OPTIN_REQUIRED');
+  params.dependencies = { dictionary: [], configProvider: async () => { if (++configs === 2) enabled = false; return makeReadyConfig(); }, ownerDecisionStore: { read: async () => ({ enabled }) }, vorschauService, transport: async () => { calls++; return { content: '{"ok":true}' }; } };
+  await assert.rejects(executeMitVorschau(/** @type {any} */ (params)), (/** @type {unknown} */ e) => asGatewayErr(e).code === 'AI_OWNER_OPTIN_REQUIRED');
   assert.equal(calls, 0);
 });
 
@@ -769,14 +794,14 @@ test('output validation cannot whitelist invented token through mutable map', as
   const forged = '⟦VALUE_ffffffffffffffffffffffffffffffff_999⟧';
   params.dependencies.transport = async () => ({ content: JSON.stringify({ ok: forged }) });
   params.validateOutput = (/** @type {any} */ _out, /** @type {{ maskMap: Record<string, string> }} */ { maskMap }) => { assert.ok(Object.isFrozen(maskMap)); assert.throws(() => { maskMap[forged] = 'Secret'; }, TypeError); return true; };
-  await assert.rejects(executeKiTask(/** @type {any} */ (params)), (/** @type {unknown} */ e) => asGatewayErr(e).code === 'KI_ANTWORT_UNGUELTIG');
+  await assert.rejects(executeMitVorschau(/** @type {any} */ (params)), (/** @type {unknown} */ e) => asGatewayErr(e).code === 'KI_ANTWORT_UNGUELTIG');
 });
 
 test('output raw email, address, dictionary name and malformed or token keys blocked', async () => {
   for (const output of [{ ok: 'private@example.test' }, { ok: '53721 Siegburg' }, { ok: 'Private Patient' }, { ok: '⟦broken' }, { '⟦VALUE_ffffffffffffffffffffffffffffffff_1⟧': true }]) {
     const params = syntheticAppointment(); params.validateOutput = () => true;
     params.dependencies.transport = async () => ({ content: JSON.stringify(output) });
-    await assert.rejects(executeKiTask(/** @type {any} */ (params)), (/** @type {unknown} */ e) => asGatewayErr(e).code === 'KI_ANTWORT_UNGUELTIG');
+    await assert.rejects(executeMitVorschau(/** @type {any} */ (params)), (/** @type {unknown} */ e) => asGatewayErr(e).code === 'KI_ANTWORT_UNGUELTIG');
   }
 });
 
@@ -807,7 +832,7 @@ test('actual driver rechecks owner and operator after asynchronous token acquisi
   for (const revoked of ['owner', 'operator']) {
     const params = syntheticAppointment(); let enabled = true; let cfg = makeReadyConfig('jeton'); let providerCalls = 0; let tokenCalls = 0;
     params.dependencies = {
-      dictionary: [], configProvider: () => cfg,
+      dictionary: [], configProvider: () => cfg, vorschauService,
       ownerDecisionStore: { read: async () => ({ enabled }) },
       jetonClient: { getToken: async () => {
         tokenCalls++; await Promise.resolve();
@@ -816,7 +841,7 @@ test('actual driver rechecks owner and operator after asynchronous token acquisi
       } }
     };
     params.chatOptions = { fetchImpl: async () => { providerCalls++; throw new Error('Synthetic provider must not be called after revocation'); } };
-    await assert.rejects(executeKiTask(/** @type {any} */ (params)), (/** @type {unknown} */ e) => asGatewayErr(e).code === (revoked === 'owner' ? 'AI_OWNER_OPTIN_REQUIRED' : 'AI_MODE_AUS'));
+    await assert.rejects(executeMitVorschau(/** @type {any} */ (params)), (/** @type {unknown} */ e) => asGatewayErr(e).code === (revoked === 'owner' ? 'AI_OWNER_OPTIN_REQUIRED' : 'AI_MODE_AUS'));
     assert.equal(tokenCalls, 1); assert.equal(providerCalls, 0);
   }
 });

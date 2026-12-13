@@ -828,7 +828,7 @@ export function entitiesFromContacts(contacts = []) {
     if (!c || typeof c !== 'object') continue;
     const fullName = c.name || c.contact_name ||
       [c.first_name, c.last_name].filter(Boolean).join(' ').trim();
-    if (fullName && fullName.length > 2) out.push({ value: fullName, type: 'NAME' });
+    if (fullName && fullName.length >= 2) out.push({ value: fullName, type: 'NAME' });
     if (c.email) out.push({ value: String(c.email).trim(), type: 'EMAIL' });
     if (c.phone) out.push({ value: String(c.phone).trim(), type: 'PHONE' });
     if (c.geburtsdatum) out.push({ value: String(c.geburtsdatum).trim(), type: 'DOB' });
