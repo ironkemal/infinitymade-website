@@ -141,3 +141,13 @@ Detay: `.claude/skills/konsey/SKILL.md`
 - **Stufe 2 (Frontend-Umstellung auf `team_abwesenheiten()` → `:stable`-Soak → `db/entwuerfe/0132_time_offs_rls_schliessen.sql`):**
   Ersetzt `time_offs_mandant` durch `time_offs_owner_all` + `time_offs_self_select`.
 - **Nach Live-Apply (Melih GO):** Dateien in `api-backend/db/migrations/` überführen, `erwartete-zaehler.json` (`0131`: `fonksiyon +2, trigger +3, rls_policy +0`), `db/SCHEMA.sql`, `db/SCHEMA-RLS.sql`, `db/REGISTER.md` und `compliance/TOM.md` im selben Commit aktualisieren.
+
+---
+
+### 2026-12-13 — Ops #419 Paket 2: Rechnungs-Festschreibung/GoBD-Storno (K-1/K-2/K-3/F-01) & Inhaber-Sitzungsabschluss (C-01)
+**Koltuklar:** `legal-de`, `guvenlik`, `db-ustasi`, `physio` · **On-Prem:** G8 sauber (nur DB + Express + Browser)
+
+**KARAR (bağlayıcı):**
+- **K-2 / F-01 (sofort schemafrei in Paket 2A):** Rechnungsentwürfe (`draft`) erhalten einen expliziten **„✓ Abschließen“**-Knopf (`status='sent', payment_status='pending'` nach Snapshot-Prüfung); bei Teilzahlung auf `draft` wird `invoices.status` unmittelbar auf `'sent'` festgeschrieben (Trigger `0075` erlaubt `draft → sent` bereits heute und sperrt ab `sent` automatisch Inhalt/Snapshots/Löschung; `rechnungsStatus()` zeigt „Teilweise bezahlt“/„Offen“, Restzahlungs- & Mail-Knopf werden aktiv).
+- **C-01 (sofort schemafrei in Paket 2A):** `role='owner'` darf Termine eigener Mitarbeitender abschließen und No-Show/Korrektur bedienen (RPC `sitzung_abschliessen` `0128` und RLS prüfen bereits `owner_id = auth_tenant_id()`; alle `0128`-Wächter `ZUKUNFT`/`FAHRT`/`GRUPPE`/`PODO` bleiben unverändert aktiv).
+- **K-1 / K-3 (Paket 2B — nach Live-SQL-GO als Migration `0179+`):** Kein `DELETE`, keine Aufweichung der `0075`-Sperre. Rechnungsstorno (`sent`/`paid`) zwingend über GoBD-Gegenbeleg (`storno_von` für alle Rechnungstypen öffnen + Original `status='cancelled'`, `storno_grund`, `storno_am`, max. 1 Storno je Original, kein Storno eines Stornos); Zahlungsstorno zwingend über neue atomare `service_role`-RPC `rechnung_zahlung_stornieren` (synchronisiert `rechnung_zahlungen`, `belegliste`, `invoices.payment_status`/`status`/`paid_at` und ggf. `prescriptions.zuzahlung_kassiert_*`).

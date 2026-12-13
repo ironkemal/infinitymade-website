@@ -20,7 +20,8 @@ globalThis.fetch = async (input, options = {}) => {
   const headers = new Headers(options.headers);
   const authorization = headers.get('authorization');
   const body = options.body ? JSON.parse(String(options.body)) : null;
-  calls.push({ path: url.pathname, query: url.searchParams, authorization, body });
+  const method = String(options.method || 'GET').toUpperCase();
+  calls.push({ method, path: url.pathname, query: url.searchParams, authorization, body });
   if (url.pathname === '/auth/v1/user') return reply({ id: state.role === 'owner' ? owner : employee });
   if (url.pathname.endsWith('/profiles')) {
     const id = url.searchParams.get('id')?.slice(3);
@@ -29,8 +30,9 @@ globalThis.fetch = async (input, options = {}) => {
       is_active: Object.hasOwn(state, 'active') ? state.active : true });
   }
   if (url.pathname.endsWith('/invoices')) {
+    if (method === 'PATCH') return reply([]);
     if (state.foreignInvoice && url.searchParams.get('owner_id') === `eq.${owner}`) return reply(null);
-    return reply({ id: 'invoice-1', owner_id: state.foreignInvoice ? 'foreign-owner' : owner, business_id: state.nullBusiness ? null : business, total_patient: 100, status: 'offen' });
+    return reply({ id: 'invoice-1', owner_id: state.foreignInvoice ? 'foreign-owner' : owner, business_id: state.nullBusiness ? null : business, total_patient: 100, status: state.invoiceStatus || 'offen' });
   }
   if (url.pathname.endsWith('/businesses')) return reply(state.foreignBusiness ? null : { id: business, owner_id: owner });
   if (url.pathname.endsWith('/rpc/get_my_permissions')) {
@@ -38,7 +40,7 @@ globalThis.fetch = async (input, options = {}) => {
     return reply(Object.hasOwn(state, 'permissions') ? state.permissions : [{ module: 'abrechnung', has_access: false }]);
   }
   if (url.pathname.endsWith('/rechnung_zahlungen')) return reply([]);
-  if (url.pathname.endsWith('/rpc/rechnung_zahlung_buchen')) return reply({ ok: true, id: 'payment-1' });
+  if (url.pathname.endsWith('/rpc/rechnung_zahlung_buchen')) return reply(state.rpcResponse || { ok: true, id: 'payment-1' });
   throw new Error(`Unexpected SDK request: ${url}`);
 };
 process.env.SUPABASE_URL = 'https://payment-security.invalid';
@@ -166,3 +168,13 @@ for (const role of ['owner', 'employee']) {
     assert.equal(calls.some(c => c.path.endsWith('/rpc/rechnung_zahlung_buchen')), false);
   });
 }
+
+test('K-2 (#419): Teilzahlung auf Entwurf schreibt invoices.status automatisch auf sent fest', async () => {
+  const res = await request('POST', { role: 'owner', invoiceStatus: 'draft', rpcResponse: { zahlung_id: 'z-1', payment_status: 'partial' } }, { eingegangener_betrag: 32.5, restbetrag_modus: 'offen_lassen' });
+  assert.equal(res.status, 201);
+  const invPatch = calls.find(c => c.method === 'PATCH' && c.path.endsWith('/invoices'));
+  assert.ok(invPatch, 'PATCH /invoices für draft->sent erwartet');
+  assert.deepEqual(invPatch.body, { status: 'sent' });
+  assert.equal(invPatch.query.get('owner_id'), `eq.${owner}`);
+  assert.equal(invPatch.query.get('status'), 'eq.draft');
+});

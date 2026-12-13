@@ -323,6 +323,18 @@ router.post('/rechnungen/:id/zahlung', async (/** @type {import('express').Reque
       return res.status(status).json({ error: error.message });
     }
 
+    // K-2 (#419, Konsey 13.12.2026): Eine teilbezahlte Rechnung darf nach GoBD
+    // nicht im Status 'draft' bleiben (Trigger 0075 erlaubt draft -> sent).
+    if (data?.payment_status === 'partial' && (inv.status || 'draft') === 'draft') {
+      const { error: sentErr } = await supabase
+        .from('invoices')
+        .update({ status: 'sent' })
+        .eq('id', inv.id)
+        .eq('owner_id', inv.owner_id)
+        .eq('status', 'draft');
+      if (sentErr) console.warn('[rechnungen/zahlung] draft->sent:', sentErr.message);
+    }
+
     return res.status(201).json(data);
   } catch (e) {
     console.error('[rechnungen/zahlung]', e);

@@ -2819,7 +2819,8 @@ app.patch('/api/rezept/:id', requireAuthAI, async (req, res) => {
       parsed,
       patient_id: gewaehlterPatient = null,
       proceed_anyway = false,
-      proceed_reason = null
+      proceed_reason = null,
+      expected_updated_at = null
     } = req.body || {};
     if (!parsed) return res.status(400).json({ error: 'parsed required' });
 
@@ -2833,12 +2834,27 @@ app.patch('/api/rezept/:id', requireAuthAI, async (req, res) => {
     // --- Requirement 2 zuerst: existiert die Zeile, gehört sie diesem Mandanten? ---
     const { data: bestehend, error: findErr } = await supabase
       .from('prescriptions')
-      .select('id, owner_id, status, computed, abrechnung_status, belegnummer, rezeptart, bg_traeger_name, bg_traeger_anschrift, bg_unfalltag, bg_aktenzeichen, bg_kostenzusage_datum, bg_kostenzusage_zeichen, bg_einverstaendnis_am')
+      .select('id, owner_id, status, updated_at, computed, abrechnung_status, belegnummer, rezeptart, bg_traeger_name, bg_traeger_anschrift, bg_unfalltag, bg_aktenzeichen, bg_kostenzusage_datum, bg_kostenzusage_zeichen, bg_einverstaendnis_am')
       .eq('id', id)
       .maybeSingle();
     if (findErr) return res.status(500).json({ error: findErr.message });
     if (!bestehend) return res.status(404).json({ error: 'Verordnung nicht gefunden' });
     if (bestehend.owner_id !== tenantId) return res.status(403).json({ error: 'Kein Zugriff' });
+    // K-4 (#419): Optimistic Locking gegen stille Überschreibung aus parallelen Tabs.
+    if (expected_updated_at && bestehend.updated_at) {
+      const tSoll = Date.parse(String(expected_updated_at));
+      const tIst = Date.parse(String(bestehend.updated_at));
+      const abweichend = (Number.isFinite(tSoll) && Number.isFinite(tIst))
+        ? tSoll !== tIst
+        : String(expected_updated_at) !== String(bestehend.updated_at);
+      if (abweichend) {
+        return res.status(409).json({
+          code: 'KONFLIKT_VERALTET',
+          error: 'Diese Verordnung wurde zwischenzeitlich in einem anderen Tab geändert. Bitte neu laden und erneut prüfen.',
+          updated_at: bestehend.updated_at,
+        });
+      }
+    }
     let computed;
     try { computed = computedMitErfassung(null, req.body?.erfassung, bestehend.computed); }
     catch (e) { return res.status(400).json({ error: e.message }); }
@@ -3008,6 +3024,7 @@ app.patch('/api/rezept/:id', requireAuthAI, async (req, res) => {
       blockers_overridden: proceed_anyway ? (validation.blockers || null) : null,
       proceed_anyway: !!proceed_anyway,
       total_bonuses_eur: validation.computed?.total_bonuses_eur ?? null,
+      updated_at: new Date().toISOString(),
     };
 
     // `.select('id')` ist der Fehlernachweis (Requirement 2): ein UPDATE ohne
@@ -3045,6 +3062,7 @@ app.patch('/api/rezept/:id', requireAuthAI, async (req, res) => {
       patient_id: patientId,
       arzt_id: arztId,
       status,
+      updated_at: patch.updated_at,
       validation
     });
   } catch (err) {

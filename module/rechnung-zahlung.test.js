@@ -43,7 +43,17 @@ function zahlungsSb({ rechnung, rx = null, updateFehler = null }) {
   const sb = {
     from: (tab) => ({
       select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: tab === 'invoices' ? rechnung : rx, error: null }) }) }),
-      update: (werte) => ({ eq: async () => { updates.push({ tab, werte }); return { error: tab === 'invoices' ? updateFehler : null }; } }),
+      update: (werte) => {
+        let recorded = false;
+        const q = {
+          eq: () => q,
+          then: (res, rej) => {
+            if (!recorded) { recorded = true; updates.push({ tab, werte }); }
+            return Promise.resolve({ error: tab === 'invoices' ? updateFehler : null }).then(res, rej);
+          },
+        };
+        return q;
+      },
     }),
   };
   return { sb, updates };
@@ -197,4 +207,19 @@ test('frageZahlungsstatus: Verordnung ohne Zuzahlungsfall → Signal für den Le
   const { sb, updates } = zahlungsSb({ rechnung: { status: 'draft', aussteller_snapshot: { v: 1 }, empfaenger_snapshot: { v: 1 } } });
   assert.equal(await frageZahlungsstatus('inv-1', { supabase: sb, prescriptionId: null }), 'ohne_zuzahlungsfall');
   assert.equal(updates.length, 0);
+});
+
+test('F-01 / K-2 (#419): schliesseRechnungAb prüft Snapshots und schaltet draft -> sent/pending', async () => {
+  const { schliesseRechnungAb } = await import('./rechnung-zahlung.js');
+  const ohneSnap = zahlungsSb({ rechnung: { status: 'draft', aussteller_snapshot: null, empfaenger_snapshot: null } });
+  const rSperre = await schliesseRechnungAb(ohneSnap.sb, 'inv-1');
+  assert.equal(rSperre.ok, false);
+  assert.match(rSperre.meldung || '', /eingefroren/);
+  assert.equal(ohneSnap.updates.length, 0);
+
+  const mitSnap = zahlungsSb({ rechnung: { status: 'draft', aussteller_snapshot: { v: 1 }, empfaenger_snapshot: { v: 1 } } });
+  const rOk = await schliesseRechnungAb(mitSnap.sb, 'inv-1');
+  assert.equal(rOk.ok, true);
+  assert.equal(mitSnap.updates.length, 1);
+  assert.deepEqual(mitSnap.updates[0].werte, { status: 'sent', payment_status: 'pending' });
 });

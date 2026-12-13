@@ -95,6 +95,28 @@ export async function markiereRechnungBezahlt(supabase, invoiceId, method) {
 }
 
 /**
+ * Schreibt einen Rechnungsentwurf GoBD-konform fest (draft -> sent, F-01 / K-2, Konsey 13.12.2026).
+ * Prüft vorab die Snapshot-Pflicht (0080), danach greift automatisch die 0075-Festschreibung.
+ *
+ * @param {any} supabase
+ * @param {string} invoiceId
+ * @returns {Promise<{ ok: boolean, meldung: string | null }>}
+ */
+export async function schliesseRechnungAb(supabase, invoiceId) {
+  const sperre = await snapshotSperreVorZahlung(supabase, invoiceId);
+  if (sperre) return { ok: false, meldung: sperre };
+  try {
+    const { error } = await supabase.from('invoices').update({
+      status: 'sent',
+      payment_status: 'pending',
+    }).eq('id', invoiceId).eq('status', 'draft');
+    return error ? { ok: false, meldung: error.message || null } : { ok: true, meldung: null };
+  } catch (err) {
+    return { ok: false, meldung: /** @type {any} */ (err)?.message || null };
+  }
+}
+
+/**
  * Darf dieser Entwurf bezahlt werden? Ab 0080 verlässt eine Rechnung den Entwurf nur mit beiden Snapshots.
  * VOR dem Kassieren prüfen — sonst entsteht ein Kassenbeleg, und die Rechnung bleibt danach Entwurf.
  * Altbelege (status ≠ draft) sind frei (0080 prüft nur den Übergang). Lesefehler → nicht blockieren:

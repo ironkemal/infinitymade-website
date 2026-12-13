@@ -31,6 +31,7 @@ import { typKennzeichen } from './rechnung-summen.js?v=20261118s1';
 import { ladeStempelDataUrl } from './stempel.js?v=20261123sp1';
 import { belegDruckUrl } from './beleg-druck.js?v=20261021zd';
 import { mountRechnungMail, merkeRechnungFuerMail } from './rechnung-mail.js?v=20261207a5';
+import { schliesseRechnungAb } from './rechnung-zahlung.js?v=20261213p2a';
 import { leerHtml, fehlerHtml, chipsHtml, sucheHtml, trefferText, istAltDesign } from './liste-werkzeug.js?v=20261206lw1';
 import { suchePasst } from './ueberblick-listen.js?v=20261201m1';
 
@@ -577,6 +578,36 @@ export async function openInvView(invoiceId) {
   document.getElementById('invvFooterTax').textContent = tax || '—';
 
   setzeDmrzKnopf(document.getElementById('invvDmrzBtn'), inv);
+  // F-01 / K-2 (#419, Konsey 13.12.2026): Entwürfe direkt abschließbar (draft -> sent);
+  // festgeschriebene Rechnungen sind nicht mehr editierbar (GoBD 0075).
+  const istEntwurf = (inv.status || 'draft') === 'draft';
+  const editBtn = document.getElementById('invvEditBtn');
+  if (editBtn) editBtn.hidden = !istEntwurf;
+  const finBtn = /** @type {HTMLButtonElement | null} */ (document.getElementById('invvFinalizeBtn'));
+  if (finBtn) {
+    finBtn.hidden = !istEntwurf;
+    finBtn.disabled = false;
+    finBtn.onclick = istEntwurf ? async () => {
+      const ok = typeof globalThis.confirm === 'function'
+        ? globalThis.confirm('Rechnung jetzt abschließen? Danach ist sie festgeschrieben (GoBD) und kann versendet oder bezahlt werden.')
+        : true;
+      if (!ok) return;
+      finBtn.disabled = true;
+      const erg = await schliesseRechnungAb(d.supabase, inv.id);
+      if (!erg.ok) {
+        finBtn.disabled = false;
+        d.showToast?.(erg.meldung || 'Rechnung konnte nicht abgeschlossen werden.', 'error');
+        return;
+      }
+      d.showToast?.('Rechnung abgeschlossen ✓', 'success');
+      inv.status = 'sent';
+      inv.payment_status = inv.payment_status || 'pending';
+      finBtn.hidden = true;
+      if (editBtn) editBtn.hidden = true;
+      merkeRechnungFuerMail(inv);
+      await d.neuLaden?.();
+    } : null;
+  }
   d.merkeRechnung(inv.id);
   merkeRechnungFuerMail(inv);
   zeigeRechnungsModus('ansicht');

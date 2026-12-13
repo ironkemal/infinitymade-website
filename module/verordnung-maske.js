@@ -42,7 +42,7 @@
 
 import { loescheMarkierungen } from './verordnung-feldmarker.js?v=20261121null1';
 import { podoVerordnungsfelder, podoMaskeNachziehen, podoFelderBereitstellen } from './verordnung-podo.js?v=20261117p33';
-import { verordnungFuerBackend, verordnungFuerAendern } from './verordnung-an-backend.js?v=20261109a';
+import { verordnungFuerBackend, verordnungFuerAendern } from './verordnung-an-backend.js?v=20261213p2a';
 import { entferneBarcodeBestaetigung, pruefeBarcodeBestaetigung, mountBarcodeBestaetigung } from './rezept-barcode-bestaetigung.js?v=20261130tx1';
 import { pruefeNeueMenge } from './verordnung-einheiten.js?v=20261209b415';
 import { kartenIkNormalisieren, tazeleIkHinweis } from './krankenkasse-suche.js?v=20261003e';
@@ -214,6 +214,7 @@ export async function maskeEinbetten({ host, rx }) {
     hatItems: Array.isArray(rx.heilmittel_items) && rx.heilmittel_items.length > 0,
     belegnummer: rx.belegnummer || null,
     abrechnungStatus: rx.abrechnung_status || null,
+    updatedAt: rx.updated_at || null,
     // Wie viele Einheiten schon geleistet sind — der Riegel gegen „weniger
     // verordnet als erbracht" (siehe `pruefeNeueMenge`).
     erbracht: erbrachteEinheiten(rx),
@@ -912,6 +913,7 @@ export async function schreibeVerordnung(supabase, v) {
       hatItems: Array.isArray(nutzlast.heilmittel_items) && nutzlast.heilmittel_items.length > 0,
       belegnummer: null,
       abrechnungStatus: json.status || 'parsed',
+      updatedAt: json.updated_at || null,
       erbracht: 0,
       anzahl: nutzlast.anzahl_einheiten ?? null,
       riegel: null,
@@ -927,9 +929,11 @@ export async function schreibeVerordnung(supabase, v) {
   // dem Browser nach Supabase, geschuetzt allein durch die Zeilensicherheit.
   const rumpf = verordnungFuerAendern({
     nutzlast, patientFelder: patientkopfAusMaske(), overridden: !!v.overridden,
+    expectedUpdatedAt: _bearbeitung?.updatedAt || null,
   });
   if (erfassung) rumpf.erfassung = erfassung;
   const json = await sendeAnServer(supabase, { methode: 'PATCH', pfad: `/rezept/${editId}`, rumpf });
+  if (json?.updated_at) _bearbeitung.updatedAt = json.updated_at;
   _bearbeitung.anzahl = nutzlast.anzahl_einheiten;
   _bearbeitung.items = nutzlast.heilmittel_items || null;
   // Gespeichert heisst: die Maske und die Datenbank sagen wieder dasselbe —

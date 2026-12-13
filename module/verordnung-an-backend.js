@@ -187,13 +187,16 @@ export function verordnungFuerBackend({ nutzlast, patientFelder = {}, patientNeu
  * @param {object} a.nutzlast    Ausgabe von `nutzlastAusMaske()`
  * @param {Object<string,string>} a.patientFelder  die `rzPat*`-Werte der Maske
  * @param {boolean} [a.overridden]  ueber Warnungen hinweg gespeichert
+ * @param {string|null} [a.expectedUpdatedAt]  K-4 Optimistic Locking (`prescriptions.updated_at`)
  * @returns {object} Rumpf, wie ihn der Server erwartet
  */
-export function verordnungFuerAendern({ nutzlast, patientFelder = {}, overridden = false } = {}) {
+export function verordnungFuerAendern({ nutzlast, patientFelder = {}, overridden = false, expectedUpdatedAt = null } = {}) {
   const n = nutzlast || {};
-  return {
+  const rumpf = {
     patient_id: n.patient_id || null,
     proceed_anyway: !!overridden,
     parsed: geparstAusMaske({ nutzlast: n, patientFelder }),
   };
+  if (expectedUpdatedAt) rumpf.expected_updated_at = expectedUpdatedAt;
+  return rumpf;
 }

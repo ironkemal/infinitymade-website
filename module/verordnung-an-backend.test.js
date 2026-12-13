@@ -244,3 +244,10 @@ test('Entlassmerkmal: Paar nur wenn die Maske es fuehrt; Fehlen laesst Spalten u
   const ungeprueft = verordnungFuerAendern({ nutzlast: { ...NUTZLAST, entlassmanagement: null, entlassungsdatum: null }, patientFelder: {} });
   assert.equal(ungeprueft.parsed.rezept.entlassmanagement, null);
 });
+
+test('K-4 (#419): expected_updated_at nur im PATCH-Rumpf wenn übergeben', () => {
+  const ohne = verordnungFuerAendern({ nutzlast: NUTZLAST, patientFelder: {} });
+  assert.equal('expected_updated_at' in ohne, false);
+  const mit = verordnungFuerAendern({ nutzlast: NUTZLAST, patientFelder: {}, expectedUpdatedAt: '2026-12-13T10:00:00Z' });
+  assert.equal(mit.expected_updated_at, '2026-12-13T10:00:00Z');
+});

@@ -109,3 +109,9 @@ test('Abschnitte ohne ID haben jetzt eine (Mitarbeiter-Regel hängt daran)', () 
   const abschnitt = html.slice(von, bis);
   for (const id of ['setPwCurrent', 'setPw', 'pwChangeBtn']) assert.equal(abschnitt.split(`id="${id}"`).length - 1, 1, `${id} im Passwort-Abschnitt`);
 });
+
+test('Q-01 / K-6 (#419): einstellungenDirtyZuruecksetzen existiert als Export für Dirty-Reset nach Speichern', async () => {
+  const mod = await import('./einstellungen-nav.js');
+  assert.equal(typeof mod.einstellungenDirtyZuruecksetzen, 'function');
+  assert.doesNotThrow(() => mod.einstellungenDirtyZuruecksetzen());
+});

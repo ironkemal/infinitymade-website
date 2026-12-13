@@ -237,7 +237,21 @@ export function einstellungenKategorienAufbauen(o = {}) {
     inhalt.before(layout); layout.append(nav, inhalt); inhalt.before(leer);
     inhalt.classList.add('einst-filter-aktiv');
     let gemerkt = null; try { gemerkt = globalThis.localStorage?.getItem(SPEICHER) || null; } catch { /* privater Modus */ }
-    kat = { istOwner: o.istOwner || (() => true), doc, inhalt, liste, auswahl, suche, leer, aktiv: bereichAusHash(globalThis.location?.hash) || bereichNormal(gemerkt), signatur: '', geplant: false };
+    kat = { istOwner: o.istOwner || (() => true), confirm: o.confirm || null, doc, inhalt, liste, auswahl, suche, leer, aktiv: bereichAusHash(globalThis.location?.hash) || bereichNormal(gemerkt), signatur: '', geplant: false, dirty: false };
+    // Q-01 / K-6 (#419): ungespeicherte Änderungen im aktiven Einstellungsbereich erkennen
+    const markiereDirty = (e) => {
+      const t = e.target;
+      if (!kat || !t || t === suche || t === auswahl || t.closest?.('[data-ignore-dirty]')) return;
+      if (t.closest?.(`.settings-group[data-einst="${kat.aktiv}"]`)) kat.dirty = true;
+    };
+    inhalt.addEventListener('input', markiereDirty);
+    inhalt.addEventListener('change', markiereDirty);
+    inhalt.addEventListener('submit', () => { if (kat) kat.dirty = false; });
+    inhalt.addEventListener('click', (e) => {
+      const b = e.target?.closest?.('button');
+      if (!kat || !b || !b.closest?.(`.settings-group[data-einst="${kat.aktiv}"]`)) return;
+      if (b.type === 'submit' || b.hasAttribute('data-einst-save') || /speichern|übernehmen|aktualisieren/i.test(b.textContent || '')) kat.dirty = false;
+    });
     liste.addEventListener('click', (e) => { const b = e.target.closest('[data-bereich]'); if (b) zeigeBereich(b.dataset.bereich, { fokus: true }); });
     auswahl.addEventListener('change', () => zeigeBereich(auswahl.value));
     suche.addEventListener('input', () => { kat.signatur = ''; anwenden(); });
@@ -331,15 +345,29 @@ function anwenden() {
   }).flat());
 }
 
-/** @param {string} slug @param {{ fokus?: boolean }} [o] */
+/** @param {string} slug @param {{ fokus?: boolean, erzwingen?: boolean }} [o] */
 function zeigeBereich(slug, o = {}) {
   if (!kat) return;
+  if (!o.erzwingen && kat.dirty && slug && slug !== kat.aktiv) {
+    const bestaetigen = kat.confirm || globalThis.confirm;
+    const ok = typeof bestaetigen === 'function'
+      ? bestaetigen('Sie haben ungespeicherte Änderungen in diesem Bereich. Trotzdem wechseln?')
+      : true;
+    if (!ok) {
+      if (kat.auswahl) kat.auswahl.value = kat.aktiv || '';
+      return;
+    }
+  }
+  kat.dirty = false;
   kat.aktiv = slug; kat.suche.value = ''; kat.signatur = '';
   try { globalThis.localStorage?.setItem(SPEICHER, slug); } catch { /* privater Modus */ }
   try { if (globalThis.location && globalThis.history && globalThis.location.hash !== HASH + slug) globalThis.history.replaceState(null, '', HASH + slug); } catch { /* file:// o. ä. */ }
   anwenden();
   if (o.fokus) kat.inhalt.querySelector(`.settings-group[data-einst="${slug}"] .settings-section:not([data-einst-aus]) .settings-section-title`)?.scrollIntoView?.({ block: 'nearest' });
 }
+
+/** Setzt den Dirty-Status nach erfolgreichem Speichern zurück (Q-01 / K-6). */
+export function einstellungenDirtyZuruecksetzen() { if (kat) kat.dirty = false; }
 
 /** Für gehZuEinstellung (dashboard.js): Bereich des Abschnitts öffnen, bevor gescrollt wird. @param {string} id */
 export function einstellungenZeigeAbschnitt(id) {

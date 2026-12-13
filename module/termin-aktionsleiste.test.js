@@ -105,3 +105,11 @@ test('F-11 abschlussErlaubtImPanel: Physio nur offen; Podologie erlaubt auch com
   assert.equal(abschlussErlaubtImPanel({ status: 'cancelled' }, { isOwn: true, podologie: true }), false);
   assert.equal(abschlussErlaubtImPanel(null, { isOwn: true }), false);
 });
+
+test('C-01 (#419, Konsey 13.12.2026): Inhaber (isOwner: true) darf Mitarbeitertermine abschließen, Mitarbeiter nicht', () => {
+  assert.equal(abschlussErlaubtImPanel({ status: 'confirmed' }, { isOwn: false, isOwner: true, podologie: false }), true);
+  assert.equal(abschlussErlaubtImPanel({ status: 'confirmed' }, { isOwn: false, isOwner: false, podologie: false }), false);
+  assert.equal(abschlussErlaubtImPanel({ status: 'completed' }, { isOwn: false, isOwner: true, podologie: false }), false);
+  assert.equal(abschlussErlaubtImPanel({ status: 'completed' }, { isOwn: false, isOwner: true, podologie: true }), true);
+  assert.equal(abschlussErlaubtImPanel({ status: 'no_show' }, { isOwn: false, isOwner: true, podologie: false }), false);
+});

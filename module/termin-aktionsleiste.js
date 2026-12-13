@@ -59,8 +59,9 @@ export function abschlussSperrgrund(termin, jetzt = Date.now()) {
 
 /**
  * Darf der Button „Sitzung abschließen“ / „Behandlung dokumentieren“ im
- * Termin-Detailpanel angezeigt werden (F-11)?
- * - Nur bei eigenen Terminen.
+ * Termin-Detailpanel angezeigt werden (F-11, erweitert C-01 / Konsey 13.12.2026)?
+ * - Bei eigenen Terminen ODER für den Praxisinhaber (`isOwner: true`) innerhalb
+ *   desselben Mandanten (`sitzung_abschliessen` 0128 prüft `owner_id`).
  * - Physio/Standard: nur bei offenen Terminen (`status === 'confirmed'` oder leer);
  *   bereits erledigte (`completed`), nicht erschienene (`no_show`) oder abgesagte
  *   (`cancelled`) Termine zeigen keinen Abschluss-Button.
@@ -69,11 +70,11 @@ export function abschlussSperrgrund(termin, jetzt = Date.now()) {
  *   (nur `no_show`/`cancelled` gesperrt).
  *
  * @param {{status?: string|null}|null|undefined} termin
- * @param {{isOwn?: boolean, podologie?: boolean}} [opts]
+ * @param {{isOwn?: boolean, isOwner?: boolean, podologie?: boolean}} [opts]
  * @returns {boolean}
  */
-export function abschlussErlaubtImPanel(termin, { isOwn = true, podologie = false } = {}) {
-  if (!isOwn || !termin) return false;
+export function abschlussErlaubtImPanel(termin, { isOwn = true, isOwner = false, podologie = false } = {}) {
+  if ((!isOwn && !isOwner) || !termin) return false;
   const status = termin.status || 'confirmed';
   if (podologie) return status === 'confirmed' || status === 'completed';
   return status === 'confirmed';
