@@ -399,11 +399,17 @@ export function zuDruckDaten(row) {
  * von der aktuellen Berechnung abweicht.
  *
  * @param {Partial<ZuBelegRow> | null | undefined} row
- * @param {{ printSessions?: ZuSessionItemInput[], totals?: { gesZuzahlung?: number | string | null } }} [opts]
+ * `nurBetrag` (Physio/Ergo, Ops #419): der Beleg deckt die ganze Verordnung. Jede erledigte Sitzung ändert
+ * die IDs, nicht die Schuld — sonst entstünde je Termin ein Storno samt neuer Nummer.
+ *
+ * @param {{ printSessions?: ZuSessionItemInput[], totals?: { gesZuzahlung?: number | string | null }, nurBetrag?: boolean }} [opts]
  * @returns {boolean}
  */
-export function zuBelegVeraltet(row, { printSessions = [], totals = {} } = {}) {
+export function zuBelegVeraltet(row, { printSessions = [], totals = {}, nurBetrag = false } = {}) {
   if (!row) return true;
+  if (nurBetrag) {
+    return Math.round(Number(row.kassenzuzahlung ?? row.total_patient ?? 0) * 100) !== Math.round(Number(totals?.gesZuzahlung || 0) * 100);
+  }
 
   const rowSessionIds = (row.line_items || [])
     .map((l) => l.session_id)

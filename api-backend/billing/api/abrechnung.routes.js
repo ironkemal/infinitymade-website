@@ -54,10 +54,10 @@ import { renderZuzahlungsrechnung } from '../pdf/zuzahlungsrechnung.template.js'
 import { renderRzgQuittung } from '../pdf/rzg-quittung.template.js';
 import { renderRezeptvorderseite } from '../pdf/rezeptvorderseite.template.js';
 import { baueZuBelegZeile, zuDruckDaten, zuBelegVeraltet, baueGegenbeleg, ladeAktivenZuBeleg } from '../zuzahlung/zu-beleg.js';
-import { calcAbrechnungsfallZuzahlung, ersterBehandlungstagAus, isUnter18 } from '../zuzahlung/calculator.js';
+import { isUnter18 } from '../zuzahlung/calculator.js';
 import { resolvePreis } from '../preise/resolver.js';
 import { physioLeistungszeilen } from '../codes/physio-leistungszeilen.js';
-import { ladeErbrachteSitzungen } from '../zuzahlung/erbrachte-sitzungen.js';
+import { SOLL_SITZUNGSFELDER, ermittleZuzahlungSoll, ladeVerordnungFuerSoll } from '../zuzahlung/verordnung-soll.js';
 import { validateBelegEntry, generateCsvString } from '../belegliste/helper.js';
 import {
   istEinreichbar, einreichbarFilterAbrechnungStatus,
@@ -3197,7 +3197,7 @@ router.get('/prescription/:id/zuzahlungsrechnung', async (req, res) => {
         *,
         leads:patient_id (first_name, last_name, geburtsdatum, versichertennummer, krankenkasse, street, plz, city),
         aerzte:arzt_id (arzt_name),
-        prescription_sessions (id, session_number, status, done_at, heilmittel_index, ergaenzend_erbracht, bookings:booking_id (hausbesuch))
+        prescription_sessions (${SOLL_SITZUNGSFELDER})
       `)
       .eq('id', req.params.id)
       .single();
@@ -3205,66 +3205,26 @@ router.get('/prescription/:id/zuzahlungsrechnung', async (req, res) => {
     if (rxErr || !rx) return res.status(404).send('Rezept nicht gefunden');
     if (rx.owner_id !== tenantId) return res.status(403).send('Kein Zugriff');
 
-    // ---- Map Sessions & Calculate Totals ----
-    // Preis + Zuzahlung über denselben Auflöser wie der §302-Weg, damit
-    // gedruckte Rechnung und Kassendatei nicht auseinanderlaufen. JEDE Sitzung
-    // an ihrem EIGENEN Leistungsdatum (nicht rx.ausstellungsdatum) — Anlage 2
-    // § 3 Abs. 2 Podologie / Anlage 2 Teil A Physio: massgeblich ist das Datum
-    // der Behandlung. Bis 13.09.2026 wurde einmalig ueber das Ausstellungs-
-    // datum aufgeloest und der eine Einheitspreis auf alle Sitzungen angewandt
-    // — bei einem Fensterwechsel waehrend einer laufenden Serie widersprach das
-    // der DTA, die schon immer pro Sitzung auflöst (gkv-302, O-97).
-    // Sortiert: `behandlungsende` unten braucht die chronologisch LETZTE
-    // Sitzung, nicht nur die zuletzt aus der DB gelesene (fonksiyon-ustasi-Fund,
-    // O-101, 14.09.2026).
-    // Podologie: podologie_behandlungen × HPNR (canli-test T31, 10.10.2026) — siehe erbrachte-sitzungen.js.
-    let erbracht;
-    try { erbracht = await ladeErbrachteSitzungen({ supabase, rx, tenantId }); }
-    catch (e) { return res.status(500).send('Behandlungen konnten nicht geladen werden'); }
-    const doneSessions = erbracht.sitzungen;
-    const preisBereich = erbracht.podo ? 'podologie' : tenantSector;
-
-    const resolvedSessions = loeseSitzungenAuf(rx, erbracht, preisBereich);
-    // position_frei haengt an der Position/dem Abrechnungscode UND am Preis-
-    // fenster (ein Code kann in einem Fenster frei sein, im naechsten nicht —
-    // O-101-Nachtrag, gkv-302-Fund 14.09.2026) — deshalb PRO SITZUNG, nicht
-    // von der ersten Sitzung auf alle uebertragen. Verordnungsweite Befreiung
-    // (rx.zuzahlung_befreit) bleibt global, wie es die 10-€-Pauschale unten
-    // ohnehin voraussetzt.
+    // ---- Soll ----
+    // Dieselbe Funktion wie Anzeige und Kasse (Ops #419). Physio/Ergo: volle Menge ab dem ersten Termin,
+    // noch nicht erbrachte Zeilen tragen `geplant`. JEDE Leistung an ihrem EIGENEN Leistungsdatum (O-97);
+    // `position_frei` gilt je Zeile (O-101), die Befreiung der Verordnung global.
+    let zuSoll;
+    try { zuSoll = await ermittleZuzahlungSoll({ supabase, rx, tenantId, sector: tenantSector }); }
+    catch (e) { console.error('[zuzahlungsrechnung/soll]', e?.code || e?.name || 'Fehler'); return res.status(e?.status || 500).type('text/plain').send(e?.status ? e.message : 'Behandlungen konnten nicht geladen werden'); }
+    if (zuSoll.volleMenge && zuSoll.unbekannt) return res.status(422).type('text/plain').send(PREIS_FEHLT);
+    const doneSessions = zuSoll.erbracht.sitzungen.filter(s => !s.geplant);
+    const resolvedSessions = zuSoll.zeilen;
     const zuzahlungBefreitVerordnung = !!rx.zuzahlung_befreit;
-
-    const calcSessions = resolvedSessions.map(({ preis_eur, zuzahlung_eur, position_frei }) => {
-      const frei = zuzahlungBefreitVerordnung || position_frei;
-      return {
-        preis_eur,
-        zuzahlung_eur_position: frei ? 0 : zuzahlung_eur,
-        position_frei: frei,
-      };
-    });
-
-    const totals = calcAbrechnungsfallZuzahlung({
-      sessions: calcSessions,
-      patient: { geburtsdatum: rx.leads?.geburtsdatum, befreit_im_jahr: rx.zuzahlung_befreit },
-      behandlungsende: doneSessions.length ? doneSessions[doneSessions.length - 1].done_at : new Date(),
-      ersterBehandlungstag: ersterBehandlungstagAus(doneSessions.map(s => s.done_at)), // Blattgebühr 10/15 € (#415)
-      // Bewusst rx.zuzahlung_befreit: die Verordnungspauschale haengt an
-      // der Verordnung, nicht an der einzelnen Position. Der §302-Weg
-      // (dta/builder.js) berechnet sie ebenfalls immer, solange das
-      // Zuzahlungskennzeichen '3' ist — beide Wege muessen sich hier einig
-      // sein, sonst weicht die Rechnung von dem ab, was die Kasse abzieht.
-      // Der haeufigste Fall (KG-ZNS Kinder) ist ohnehin abgedeckt: der
-      // Calculator setzt fuer Patienten unter 18 alles auf 0.
-      // ⚠️ Ob eine ausschliesslich zuzahlungsfreie Verordnung die Pauschale
-      // ausloest, gehoert von gkv-302 geprueft — siehe PREISE-ANALYSE.md.
-      verordnung_zuzahlungsfrei: rx.zuzahlung_befreit
-    });
+    const totals = sollFuerBeleg(zuSoll);
     // Über 250 € keine Kleinbetragsrechnung mehr → Steuernummer/USt-IdNr. Pflicht (§ 14 Abs. 4 UStG).
     { const fehlendGross = fehlendePflichtangaben(praxisProfil, { betrag: totals?.gesZuzahlung });
       if (fehlendGross.length > 0) { res.set('Content-Type', 'text/html; charset=utf-8'); return res.status(400).send(pflichtangabenHinweisHtml(fehlendGross)); } }
 
     const printSessions = resolvedSessions.map(({ session: s, preis_eur, zuzahlung_eur, position_frei, label }) => ({
       session_id: s.id,
-      datum: s.done_at,
+      datum: s.geplant ? null : s.done_at,   // noch nicht erbracht: kein Leistungsdatum behaupten
+      ...(s.geplant ? { geplant: true } : {}),
       position: s.code,
       bezeichnung: label || rx.heilmittel || bereichTexte(tenantSector).leistung,
       brutto: preis_eur,
@@ -3295,7 +3255,16 @@ router.get('/prescription/:id/zuzahlungsrechnung', async (req, res) => {
     // 0078: ZU ist ein festgeschriebener invoices-Beleg (GoBD § 147 Abs. 1 Nr. 4 AO, legal-de 10.10.2026,
     // wissensbank/SPEC-RULES.md „Zuzahlungsaufforderung (ZU) = VKZ-03-Urbeleg" für § 43c SGB V).
     // Wenn noch keine 'done'-Sitzungen vorliegen -> Vorschau wie bisher, aber Nummer "Vorschau — noch nicht ausgestellt", NICHTS speichern.
-    if (doneSessions.length === 0) {
+    // Physio/Ergo: schon kassiert (fällig am ersten Behandlungstag, also VOR der Sitzung) -> echter Beleg.
+    // Maßgeblich ist das Kassenbuch: `zuzahlung_kassiert_am` setzt der Browser schon vor der Buchung.
+    let vorabKassiert = false;
+    if (doneSessions.length === 0 && zuSoll.volleMenge && rx.zuzahlung_kassiert_am && zuSoll.soll > 0) {
+      const { data: belege, error: belegErr } = await supabase.from('belegliste').select('amount_eur')
+        .eq('owner_id', tenantId).eq('prescription_id', rx.id).in('type', ['zuzahlung', 'storno']);
+      if (belegErr) return res.status(500).type('text/plain').send('Kassenbuch konnte nicht geladen werden');
+      vorabKassiert = Math.round((belege || []).reduce((sum, b) => sum + Number(b.amount_eur || 0), 0) * 100) > 0;
+    }
+    if (doneSessions.length === 0 && !vorabKassiert) {
       const html = renderZuzahlungsrechnung({
         praxis: praxisDruck,
         patient: patientDruck,
@@ -3381,7 +3350,7 @@ router.get('/prescription/:id/zuzahlungsrechnung', async (req, res) => {
       }
     } else {
       // Vorhanden: prüfen ob veraltet und nicht bezahlt
-      const veraltet = zuBelegVeraltet(aktiveZu, { printSessions, totals });
+      const veraltet = zuBelegVeraltet(aktiveZu, { printSessions, totals, nurBetrag: zuSoll.volleMenge });
       const istBezahlt = aktiveZu.payment_status === 'paid' || aktiveZu.status === 'paid';
 
       if (veraltet && !istBezahlt) {
@@ -3567,7 +3536,7 @@ router.get('/prescription/:id/rechnung', async (req, res) => {
         *,
         leads:patient_id (first_name, last_name, geburtsdatum, versichertennummer, krankenkasse, street, plz, city, patientennummer),
         aerzte:arzt_id (arzt_name),
-        prescription_sessions (id, session_number, status, done_at, heilmittel_index, ergaenzend_erbracht, bookings:booking_id (hausbesuch))
+        prescription_sessions (${SOLL_SITZUNGSFELDER})
       `)
       .eq('id', req.params.id)
       .single();
@@ -3576,21 +3545,6 @@ router.get('/prescription/:id/rechnung', async (req, res) => {
     if (rx.owner_id !== tenantId) return res.status(403).send('Kein Zugriff');
 
     // ---- Shared data ----
-    // Gleicher zentraler Auflöser wie Zuzahlungsrechnung und §302-Weg, JE
-    // Sitzung an ihrem eigenen Leistungsdatum (O-97, 13.09.2026 — siehe
-    // Zuzahlungsrechnung oben für die volle Begründung).
-    // Sortiert — siehe Zuzahlungsrechnung oben (O-101, fonksiyon-ustasi-Fund).
-    // Podologie: podologie_behandlungen × HPNR (canli-test T31, 10.10.2026) — siehe erbrachte-sitzungen.js.
-    let erbracht;
-    try { erbracht = await ladeErbrachteSitzungen({ supabase, rx, tenantId }); }
-    catch (e) { return res.status(500).send('Behandlungen konnten nicht geladen werden'); }
-    const doneSessions = erbracht.sitzungen;
-    const preisBereich = erbracht.podo ? 'podologie' : tenantSector;
-    const resolvedSessions = loeseSitzungenAuf(rx, erbracht, preisBereich);
-    // Pro Sitzung, nicht von der ersten auf alle uebertragen — O-101-Nachtrag,
-    // gleiche Begruendung wie in der Zuzahlungsrechnung oben.
-    const zuzahlungBefreitVerordnung = !!rx.zuzahlung_befreit;
-
     const praxisData = {
       ...praxisKopf(praxisProfil, { ersatzEmail: tenantId === user.id ? user.email : '' }),
       steuernummer: praxisProfil.steuernummer || '',
@@ -3642,24 +3596,17 @@ router.get('/prescription/:id/rechnung', async (req, res) => {
       });
 
     } else if (type === 'rzg_quittung') {
-      const calcSessions = resolvedSessions.map(({ preis_eur, zuzahlung_eur, position_frei }) => {
-        const frei = zuzahlungBefreitVerordnung || position_frei;
-        return {
-          preis_eur,
-          zuzahlung_eur_position: frei ? 0 : zuzahlung_eur,
-          position_frei: frei,
-        };
-      });
-      const totals = calcAbrechnungsfallZuzahlung({
-        sessions: calcSessions,
-        patient: { geburtsdatum: rx.leads?.geburtsdatum, befreit_im_jahr: rx.zuzahlung_befreit },
-        behandlungsende: doneSessions.length ? doneSessions[doneSessions.length - 1].done_at : new Date(),
-        ersterBehandlungstag: ersterBehandlungstagAus(doneSessions.map(s => s.done_at)),
-        // wie oben: die Pauschale haengt an der Verordnung, nicht an der Position
-        verordnung_zuzahlungsfrei: rx.zuzahlung_befreit
-      });
+      // Gleiches Soll wie Zuzahlungsrechnung, Anzeige und Kasse (Ops #419). Nur hier: die Vorderseite braucht keines.
+      let zuSoll;
+      try { zuSoll = await ermittleZuzahlungSoll({ supabase, rx, tenantId, sector: tenantSector }); }
+      catch (e) { console.error('[rechnung/print/soll]', e?.code || e?.name || 'Fehler'); return res.status(e?.status || 500).type('text/plain').send(e?.status ? e.message : 'Behandlungen konnten nicht geladen werden'); }
+      const resolvedSessions = zuSoll.zeilen;
+      const zuzahlungBefreitVerordnung = !!rx.zuzahlung_befreit;
+      if (zuSoll.volleMenge && zuSoll.unbekannt) return res.status(422).type('text/plain').send(PREIS_FEHLT);
+      const totals = sollFuerBeleg(zuSoll);
       const printSessions = resolvedSessions.map(({ session: s, zuzahlung_eur, position_frei, label }) => ({
-        datum: s.done_at,
+        datum: s.geplant ? null : s.done_at,
+        geplant: !!s.geplant,
         position: s.code,
         bezeichnung: label || rx.heilmittel || bereichTexte(tenantSector).leistung,
         zuzahlung: (zuzahlungBefreitVerordnung || position_frei) ? 0 : zuzahlung_eur
@@ -3785,52 +3732,23 @@ router.get('/belegliste', async (req, res) => {
 });
 
 // POST /api/billing/belegliste - Insert a transaction record
-/**
- * Erbrachte Sitzungen → Preis + Zuzahlung je Sitzung an ihrem EIGENEN
- * Leistungsdatum (O-97). Vorher zweimal wörtlich in den Routen dieser Datei;
- * seit 21.10.2026 zusätzlich von der Soll-Prüfung beim Kassieren genutzt.
- */
-function loeseSitzungenAuf(rx, erbracht, preisBereich) {
-  return erbracht.sitzungen.map(s => {
-    // Leistungsdatum in Europe/Berlin wie die Kassendatei (berlinHeute oben im Mapper) —
-    // done_at.slice(0,10) ist UTC: eine Sitzung am 01.01. 00:00–01:00 bekäme sonst
-    // auf Beleg/Druck den Preis des Vorjahres, in der Kassendatei den neuen.
-    const dateStr = s.done_at ? berlinHeute(new Date(s.done_at)) : (rx.ausstellungsdatum || berlinHeute());
-    const { preis_eur, zuzahlung_eur, position_frei, katalogPosition } = resolvePreis({
-      bereich: preisBereich === 'podologie' ? 'podologie' : 'physiotherapie',
-      code: s.code,
-      datum: dateStr,
-      verordnungsdatum: rx.ausstellungsdatum || null,
-      abrechnungscode: abrechnungscodeFuer(preisBereich),
-    });
-    // Podologie: Bezeichnung je HPNR aus dem Katalog, nicht das Heilmittel der Verordnung (canli-test 10.10.2026).
-    return { session: s, preis_eur, zuzahlung_eur, position_frei, label: erbracht.podo ? (katalogPosition?.label || '') : (s.art && s.art !== 'vorrangig' ? (katalogPosition?.label || '') : '') };
-  });
-}
+const PREIS_FEHLT = 'Für eine Leistung dieser Verordnung steht kein Vertragspreis im Katalog. '
+  + 'Bitte Positionsnummer in der Verordnung prüfen oder den Betrag über „Zuzahlung korrigieren“ festlegen.';
 
 /**
- * Gesetzliche Zuzahlung einer PODOLOGIE-Verordnung auf die bisher erbrachten
- * Behandlungen (Podologie-Vertrag § 8 Abs. 1: höchstens auf die erbrachte
- * Therapie; gkv-302 21.10.2026). Gleiche Rechnung wie die Zuzahlungsrechnung.
- * @returns {Promise<?number>} Euro, oder null wenn nicht podologisch / nicht ermittelbar
+ * Summen für den gedruckten Beleg: Soll plus ein Satz zur Grundlage (nur Physio/Ergo, solange offen ist,
+ * ob die Serie zu Ende geht) und bereits geleistete Zahlungen.
  */
-async function podoZuzahlungSoll(rx, tenantId) {
-  if (rx?.therapie_bereich !== 'podo') return null;
-  const erbracht = await ladeErbrachteSitzungen({ supabase, rx, tenantId });
-  if (!erbracht.podo) return null;
-  const befreit = !!rx.zuzahlung_befreit;
-  const sessions = loeseSitzungenAuf(rx, erbracht, 'podologie').map(({ preis_eur, zuzahlung_eur, position_frei }) => ({
-    preis_eur, zuzahlung_eur_position: (befreit || position_frei) ? 0 : zuzahlung_eur, position_frei: befreit || position_frei,
-  }));
-  const letzte = erbracht.sitzungen[erbracht.sitzungen.length - 1];
-  const totals = calcAbrechnungsfallZuzahlung({
-    sessions, patient: { geburtsdatum: rx.leads?.geburtsdatum, befreit_im_jahr: rx.zuzahlung_befreit },
-    behandlungsende: letzte ? letzte.done_at : new Date(), verordnung_zuzahlungsfrei: rx.zuzahlung_befreit,
-    ersterBehandlungstag: ersterBehandlungstagAus(erbracht.sitzungen.map(s => s.done_at)),
-  });
-  if (!Number.isFinite(Number(totals?.gesZuzahlung))) return null;
-  // Übernommene VO: im Altsystem schon kassiert (Migration 0086) zählt mit — hier darf nur der Rest kassiert werden.
-  return Math.max(0, Number(totals.gesZuzahlung) - (Number(rx.zuzahlung_altsystem_eur) || 0));
+function sollFuerBeleg(zuSoll) {
+  const { totals, quelle, einheiten, volleMenge, abzug, forderung } = zuSoll;
+  if (!volleMenge) return totals;
+  const pauschale = Number(totals.pauschZuzahlung || 0).toFixed(2).replace('.', ',');
+  return {
+    ...totals,
+    ...(quelle === 'verordnet' && totals.gesZuzahlung > 0
+      ? { grundlage: `Fällig am 1. Behandlungstag für die verordnete Menge: ${einheiten} ${einheiten === 1 ? 'Einheit' : 'Einheiten'} + ${pauschale} € Verordnungspauschale.` } : {}),
+    ...(abzug > 0 ? { bereitsGezahlt: abzug, offen: forderung } : {}),
+  };
 }
 
 router.post('/belegliste', async (req, res) => {
@@ -3913,22 +3831,37 @@ router.post('/belegliste', async (req, res) => {
       return res.status(400).json({ error: validation.error });
     }
 
-    // Podologie: nie mehr kassieren als die Zuzahlung der ERBRACHTEN Behandlungen
-    // (Vertrag § 8 Abs. 1). Vorher übernahm diese Route den Betrag ungeprüft vom
-    // Browser — die alte Terminzeile buchte so die ganze VO (canli-test 20.10.2026).
+    // Nie mehr kassieren als die Zuzahlung der Verordnung: Podologie = erbrachte Behandlungen (Vertrag § 8
+    // Abs. 1), Physio/Ergo = verordnete Menge bzw. Erbrachtes nach Abbruch (Ops #419). Vorher übernahm diese
+    // Route den Betrag ungeprüft vom Browser (canli-test 20.10.2026). Lässt sich das Soll nicht ermitteln,
+    // wird NICHT gebucht — das Kassenbuch ist unveränderlich.
     if (type === 'zuzahlung' && prescription_id) {
-      const { data: rxSoll } = await supabase.from('prescriptions')
-        .select('id, owner_id, therapie_bereich, zuzahlung_befreit, zuzahlung_altsystem_eur, ausstellungsdatum, leads:patient_id (geburtsdatum)')
-        .eq('id', prescription_id).eq('owner_id', tenantId).maybeSingle();
-      let soll = null;
-      try { soll = rxSoll ? await podoZuzahlungSoll(rxSoll, tenantId) : null; } catch { soll = null; }
-      if (soll != null) {
-        const { data: bisher } = await supabase.from('belegliste').select('amount_eur')
-          .eq('owner_id', tenantId).eq('prescription_id', prescription_id).in('type', ['zuzahlung', 'storno']);
-        const ist = (bisher || []).reduce((s, r) => s + Number(r.amount_eur || 0), 0);
-        if (Math.round((ist + Number(amount_eur)) * 100) > Math.round(soll * 100)) {
-          return res.status(422).json({ error: `Mehr als die Zuzahlung der erbrachten Behandlungen (${soll.toFixed(2).replace('.', ',')} €, bereits kassiert ${ist.toFixed(2).replace('.', ',')} €). Bitte Betrag prüfen.` });
+      let zuSoll = null;
+      let ist = 0;
+      try {
+        const rxSoll = await ladeVerordnungFuerSoll(supabase, prescription_id, tenantId);
+        if (!rxSoll) return res.status(404).json({ error: 'Verordnung nicht gefunden.' });
+        if (['podo', 'physio', 'ergo'].includes(rxSoll.therapie_bereich) || !rxSoll.therapie_bereich) {
+          const { data: inhaber, error: inhaberErr } = await supabase.from('profiles').select('sector').eq('id', tenantId).maybeSingle();
+          if (inhaberErr) throw inhaberErr;
+          zuSoll = await ermittleZuzahlungSoll({ supabase, rx: rxSoll, tenantId, sector: inhaber?.sector || null });
         }
+        const { data: bisher, error: bisherErr } = await supabase.from('belegliste').select('amount_eur')
+          .eq('owner_id', tenantId).eq('prescription_id', prescription_id).in('type', ['zuzahlung', 'storno']);
+        if (bisherErr) throw bisherErr;
+        ist = (bisher || []).reduce((s, r) => s + Number(r.amount_eur || 0), 0);
+      } catch (e) {
+        console.error('[belegliste/post/soll]', e?.code || e?.name || 'Fehler');
+        return e?.status === 422
+          ? res.status(422).json({ error: e.message })
+          : res.status(503).json({ error: 'Die Zuzahlung konnte gerade nicht geprüft werden. Es wurde nichts gebucht, bitte erneut versuchen.' });
+      }
+      // Ohne Vertragspreis im Katalog (z. B. Ergotherapie) gibt es nichts zu vergleichen; Logopädie hat keine
+      // belegte Fälligkeitsregel. Beides bleibt wie bisher ohne Obergrenze.
+      const pruefbar = zuSoll && (zuSoll.erbracht.podo || (zuSoll.volleMenge && !zuSoll.unbekannt));
+      if (pruefbar && Math.round((ist + Number(amount_eur)) * 100) > Math.round(zuSoll.forderung * 100)) {
+        const wovon = zuSoll.quelle === 'verordnet' ? 'dieser Verordnung' : 'der erbrachten Behandlungen';
+        return res.status(422).json({ error: `Mehr als die Zuzahlung ${wovon} (${zuSoll.forderung.toFixed(2).replace('.', ',')} €, bereits kassiert ${ist.toFixed(2).replace('.', ',')} €). Bitte Betrag prüfen.` });
       }
     }
 

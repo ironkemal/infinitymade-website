@@ -78,8 +78,8 @@ import { pruefeVerordnung, zaehleBefunde, voAusGespeicherterVerordnung } from '.
 import { regelsatzLaden } from './verordnung-regelsatz-cache.js?v=20261124dg1';
 import { PHYSIO_ABGESCHLOSSEN, PODO_AKTIV } from './verordnung-uebersicht.js?v=20261209i1';
 import { podoPositionsFinder } from './podologie-positionen.js?v=20261101u';
-import { zuzahlungFuerPodoVerordnung } from './zuzahlung-rechnen.js?v=20261209a418';
-import { einheitenAenderungErlaubt, pruefeNeueMenge, speichereEinheiten, physioKorrekturErlaubt, oeffnePhysioEinheitenDialog } from './verordnung-einheiten.js?v=20261209b415';
+import { zuzahlungFuerPodoVerordnung } from './zuzahlung-rechnen.js?v=20261214b1';
+import { einheitenAenderungErlaubt, pruefeNeueMenge, speichereEinheiten, physioKorrekturErlaubt, oeffnePhysioEinheitenDialog } from './verordnung-einheiten.js?v=20261214b1';
 import { ladePodoTermine, terminZaehler, istVergeben, bindeTermin, loeseTermin } from './verordnung-termine.js?v=20261102a';
 import { pruefeTerminVoDatum } from './termin-vo-datum.js?v=20261102a';
 import { emit } from './signal.js?v=20260813';

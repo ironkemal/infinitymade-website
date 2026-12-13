@@ -29,9 +29,9 @@ const fmtDate = (d) => {
  * @param {{ nachname?: string, vorname?: string, strasse?: string, plz?: string, ort?: string, geburtsdatum?: Date | string, kvnr?: string }} [opts.patient]
  * @param {{ ausstellungsdatum?: Date | string, krankenkasse?: string, arzt?: string }} [opts.verordnung]
  * @param {{ nummer?: string, datum?: Date | string, faelligkeit?: Date | string | null }} [opts.rechnung]
- * @param {Array<{ datum?: Date | string | null, position?: string, bezeichnung?: string, zuzahlung?: number | string | null }>} [opts.sessions]
+ * @param {Array<{ datum?: Date | string | null, position?: string, bezeichnung?: string, zuzahlung?: number | string | null, geplant?: boolean }>} [opts.sessions]
  *                                    (brutto wird bewusst nicht gedruckt, s.u.)
- * @param {{ prozZuzahlung?: number | string | null, pauschZuzahlung?: number | string | null, gesZuzahlung?: number | string | null }} [opts.totals]
+ * @param {{ prozZuzahlung?: number | string | null, pauschZuzahlung?: number | string | null, gesZuzahlung?: number | string | null, anpassung?: number, grundlage?: string, bereitsGezahlt?: number, offen?: number }} [opts.totals]
  *                                    (totals.brutto wird bewusst nicht gedruckt)
  * @param {string} [opts.bankverbindung]
  * @param {string} [opts.logoUrl]
@@ -57,7 +57,7 @@ export function renderZuzahlungsrechnung(opts) {
   // nur der geschuldete Betrag ist Pflichtangabe (§ 14 Abs. 4 Nr. 7 UStG).
   const sessionRows = sessions.map(s => `
     <tr>
-      <td>${fmtDate(s.datum)}</td>
+      <td>${s.geplant ? 'verordnet' : fmtDate(s.datum)}</td>
       <td>${escapeHtml(s.position || '')}</td>
       <td>${escapeHtml(s.bezeichnung || '')}</td>
       <td class="num">${fmtEur(s.zuzahlung)}</td>
@@ -151,7 +151,11 @@ export function renderZuzahlungsrechnung(opts) {
   <div class="totals">
     <div class="row"><span class="label">10 % prozentuale Zuzahlung</span><span class="num">${fmtEur(totals.prozZuzahlung)}</span></div>
     <div class="row"><span class="label">Verordnungspauschale</span><span class="num">${fmtEur(totals.pauschZuzahlung)}</span></div>
+    ${totals.anpassung ? `<div class="row"><span class="label">Korrektur</span><span class="num">${fmtEur(totals.anpassung)}</span></div>` : ''}
     <div class="row sum"><span>Zu zahlen</span><span class="num">${fmtEur(totals.gesZuzahlung)}</span></div>
+    ${totals.bereitsGezahlt ? `<div class="row"><span class="label">davon bereits gezahlt</span><span class="num">${fmtEur(totals.bereitsGezahlt)}</span></div>
+    <div class="row"><span class="label">noch offen</span><span class="num">${fmtEur(totals.offen)}</span></div>` : ''}
+    ${totals.grundlage ? `<div class="label" style="font-size:8.5pt;margin-top:1mm;">${escapeHtml(totals.grundlage)}</div>` : ''}
   </div>
 
   <p class="hinweis">

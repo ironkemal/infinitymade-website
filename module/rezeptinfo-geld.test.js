@@ -354,3 +354,95 @@ test('rendereGeldzeile: Podologie zeigt den Podo-Status, nicht die Physio-Spalte
   assert.ok(!el.innerHTML.includes('Bestätigt'), el.innerHTML);
   assert.ok(el.innerHTML.includes('In Behandlung') || el.innerHTML.includes('Aktiv'), el.innerHTML);
 });
+
+// ── Physio/Ergo: voller Betrag ab dem ersten Termin (Ops #419, M-18) ───────
+const { ermittleZuzahlungSoll } = await import('../api-backend/billing/zuzahlung/verordnung-soll.js');
+const { istVolleMenge, ladeZuzahlungSoll, grundlageText } = await import('./rezeptinfo-geld.js');
+const leereDb = { from: () => { const q = new Proxy({}, { get: (_t, n) => (n === 'then' ? (ok) => Promise.resolve({ data: [], error: null }).then(ok) : () => q) }); return q; } };
+
+test('Physio: Vorab-Anzeige und Server nennen nach jeder Sitzung denselben Betrag', async () => {
+  const katalog = [{ code: 'X0501', price: 29.63 }, { code: 'X1201', price: 35.59 }];
+  const tag = (i) => `2026-12-0${5 + i}T09:00:00Z`;
+  for (const basis of [{ anzahl_einheiten: 3 }, { anzahl_einheiten: 4, heilmittel_items: [{ code: 'X0501', einheiten: 2 }, { code: 'X1201', einheiten: 2 }] }]) {
+    for (let n = 0; n <= basis.anzahl_einheiten; n++) {
+      const rx = { id: 'rx', therapie_bereich: 'physio', heilmittel_position: 'X0501', ausstellungsdatum: '2026-12-01', leads: { geburtsdatum: '1980-01-01' }, ...basis,
+        prescription_sessions: Array.from({ length: n }, (_, i) => ({ id: `s${i}`, status: 'done', done_at: tag(i), heilmittel_index: basis.heilmittel_items && i > 1 ? 1 : 0 })) };
+      const vorne = ermittleGeldstand({ rx, erbracht: n, zahler: 'gkv', position: findePosition(rx, { katalog }), katalog });
+      const hinten = await ermittleZuzahlungSoll({ supabase: leereDb, rx, tenantId: 't', sector: 'physiotherapy', heute: '2026-12-14' });
+      assert.equal(vorne.gesamt, hinten.forderung, `${basis.anzahl_einheiten} verordnet, ${n} erbracht`);
+      assert.equal(vorne.einheiten, hinten.einheiten);
+    }
+  }
+});
+
+test('istVolleMenge: Positivliste, Praxis-Fachbereich nur ohne Angabe an der Verordnung', () => {
+  assert.equal(istVolleMenge({ therapie_bereich: 'physio' }), true);
+  assert.equal(istVolleMenge({ therapie_bereich: 'ergo' }), true);
+  assert.equal(istVolleMenge({}, 'physiotherapy'), true);
+  for (const b of ['podo', 'stimme', 'ernaehrung']) assert.equal(istVolleMenge({ therapie_bereich: b }, 'physiotherapy'), false, b);
+  assert.equal(istVolleMenge({}, 'logopaedie'), false);
+});
+
+test('Serverwert: bis er da ist, wird gezeigt, aber nicht kassiert; danach mit Grundlage', () => {
+  const rx = { therapie_bereich: 'physio', anzahl_einheiten: 3 };
+  const vorab = euroZustand(rx, { zahler: 'gkv', gesamt: 18.88, vorlaeufig: true }, {});
+  assert.equal(vorab.aktion, 'keine');
+  assert.match(vorab.text, /18,88/);
+  assert.notEqual(euroZustand({ zuzahlung_kassiert_am: 'x' }, { zahler: 'gkv', gesamt: 18.88, kassiert: 10, vorlaeufig: true }, {}).aktion, 'kassieren');
+  assert.doesNotMatch(euroZustand({ zuzahlung_kassiert_am: 'x' }, { zahler: 'gkv', gesamt: 18.88, kassiert: 24.5, vorlaeufig: true }, {}).titel, /zu viel/);
+
+  const soll = { quelle: 'verordnet', einheiten: 3, soll: 18.88, abzug: 0, forderung: 18.88, guthaben: 0, brutto: 88.89, prozent: 8.88, pauschale: 10, befreit: false, unbekannt: false };
+  const st = ermittleGeldstand({ rx, erbracht: 1, zahler: 'gkv', soll });
+  assert.match(grundlageText(st), /^fällig am 1\. Behandlungstag, 3 Einheiten \+ 10,00/);
+  const zz = euroZustand(rx, st, {});
+  assert.equal(zz.aktion, 'kassieren');
+  assert.match(zz.titel, /3 Einheiten \+ 10,00/);
+});
+
+test('Abbruch mit gutgeschriebenem Guthaben fordert keinen Storno zusätzlich', () => {
+  const rx = { zuzahlung_kassiert_am: '2026-12-07' };
+  const gut = euroZustand(rx, { zahler: 'gkv', gesamt: 12.96, kassiert: 18.88, guthaben: 5.92 }, {});
+  assert.match(gut.titel, /5,92.*Guthaben/);
+  assert.doesNotMatch(gut.titel, /stornieren/);
+  assert.match(euroZustand(rx, { zahler: 'gkv', gesamt: 12.96, kassiert: 18.88, guthaben: 0 }, {}).titel, /stornieren/);
+});
+
+test('ladeZuzahlungSoll: Fehler kommt als Ladefehler zurück und sperrt das Kassieren', async () => {
+  const sb = { auth: { getSession: async () => ({ data: { session: { access_token: 'synthetisch' } } }) } };
+  const echt = globalThis.fetch;
+  try {
+    globalThis.fetch = async (url, o) => { assert.equal(url, '/api/billing/zuzahlung/soll/rx'); assert.equal(o.headers.Authorization, 'Bearer synthetisch'); return { ok: true, json: async () => ({ forderung: 18.88 }) }; };
+    assert.equal((await ladeZuzahlungSoll({ sb, apiBase: '/api', rxId: 'rx' })).forderung, 18.88);
+    globalThis.fetch = async () => ({ ok: false, json: async () => ({ error: 'über Menge' }) });
+    assert.equal((await ladeZuzahlungSoll({ sb, apiBase: '/api', rxId: 'rx' })).ladefehler.message, 'über Menge');
+    globalThis.fetch = async () => { throw new Error('offline'); };
+    assert.equal((await ladeZuzahlungSoll({ sb, apiBase: '/api', rxId: 'rx' })).ladefehler.message, 'offline');
+  } finally { globalThis.fetch = echt; }
+});
+
+test('Geldzeile Physio: kassiert genau den Serverbetrag, vorher gesperrt, bei Serverfehler gar nicht', async () => {
+  const { verdrahteGeldzeile } = await import('./rezeptinfo-geld.js');
+  const rx = { id: 'rx', patient_id: 'p', rezeptart: 'kassen', therapie_bereich: 'physio', heilmittel_position: 'X0501', anzahl_einheiten: 3 };
+  const lauf = async (antwort) => {
+    const knopf = {}; const gebucht = []; let fertig;
+    const soll = new Promise(r => { fertig = r; });
+    const el = { isConnected: true, innerHTML: '', querySelector: () => knopf };
+    verdrahteGeldzeile({ el, rx, erbracht: 1, deps: {
+      sb: { from: leereDb.from }, ownerId: 'o', sector: 'physiotherapy', katalog: [{ code: 'X0501', price: 29.63 }],
+      ladeSoll: () => soll, kassieren: async (a) => { gebucht.push(a.betragEur); return true; }, nachKassieren: async () => {},
+    } });
+    assert.equal(knopf.disabled, true);
+    assert.match(el.innerHTML, /18,88/);
+    fertig(antwort);
+    await new Promise(r => setTimeout(r, 5));
+    if (!knopf.disabled) await knopf.onclick();
+    return { knopf, gebucht, html: el.innerHTML };
+  };
+  const mitHausbesuch = await lauf({ quelle: 'verordnet', einheiten: 3, soll: 24.5, abzug: 0, forderung: 24.5, guthaben: 0, brutto: 145, prozent: 14.5, pauschale: 10, befreit: false, unbekannt: false });
+  assert.deepEqual(mitHausbesuch.gebucht, [24.5]);
+  assert.match(mitHausbesuch.html, /fällig am 1\. Behandlungstag, 3 Einheiten/);
+  const kaputt = await lauf({ ladefehler: { message: 'gerade nicht ermittelbar' } });
+  assert.equal(kaputt.knopf.disabled, true);
+  assert.deepEqual(kaputt.gebucht, []);
+  assert.match(kaputt.html, /gerade nicht ermittelbar/);
+});

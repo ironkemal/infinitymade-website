@@ -33,6 +33,7 @@ import {
   folgenDerKorrektur,
   verrechnungsBetrag,
 } from '../zuzahlung/korrektur.js';
+import { ermittleZuzahlungSoll, ladeVerordnungFuerSoll } from '../zuzahlung/verordnung-soll.js';
 import { resolvePreis } from '../preise/resolver.js';
 import { berlinHeute } from '../../lib/berlin-tag.js';
 import { legsFuer, abrechnungscodeAusLegs, LEGS_BY_FACHBEREICH } from '../codes/legs.js';
@@ -184,6 +185,36 @@ export function betragFuerEinheiten({ rx, lead, sector, einheiten, heute = berli
 
   return { betrag: r2(totals.gesZuzahlung ?? 0), preisProEinheit: sessions[0]?.preis_eur ?? 0 };
 }
+
+// ---------------------------------------------------------------------------
+// GET /zuzahlung/soll/:id — was diese Verordnung an Zuzahlung schuldet (Ops #419)
+// ---------------------------------------------------------------------------
+// Dieselbe Funktion, gegen die POST /belegliste die Buchung prüft und aus der der Beleg entsteht. Das
+// Terminpanel fragt sie ab, statt Hausbesuch, ergänzendes Heilmittel und Korrekturen nachzurechnen.
+router.get('/zuzahlung/soll/:id', async (/** @type {import('express').Request} */ req, /** @type {import('express').Response} */ res) => {
+  try {
+    const auth = await resolveAuth(req, res);
+    if (!auth) return;
+    const id = String(req.params.id || '');
+    if (!/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(id)) return res.status(400).json({ error: 'Ungültige Verordnung.' });
+
+    const rx = await ladeVerordnungFuerSoll(supabase, id, auth.tenantId);
+    if (!rx) return res.status(404).json({ error: 'Verordnung nicht gefunden.' });
+    const sector = auth.profile.role === 'employee' ? await sectorFuer(auth.tenantId, null) : await sectorFuer(auth.tenantId, auth.profile.sector);
+    const s = await ermittleZuzahlungSoll({ supabase, rx, tenantId: auth.tenantId, sector });
+    return res.json({
+      quelle: s.quelle, einheiten: s.einheiten, unbekannt: s.unbekannt,
+      soll: s.soll, abzug: s.abzug, forderung: s.forderung, guthaben: s.guthaben,
+      brutto: s.totals.brutto, prozent: s.totals.prozZuzahlung, pauschale: s.totals.pauschZuzahlung,
+      befreit: !!s.totals.befreiungsgrund,
+    });
+  } catch (e) {
+    const fachlich = /** @type {{ status?: number, message?: string }} */ (e);
+    if (fachlich?.status === 422) return res.status(422).json({ error: fachlich.message });
+    console.error('[zuzahlung/soll]', e instanceof Error ? e.name : 'Fehler');
+    return res.status(500).json({ error: 'Die Zuzahlung konnte nicht ermittelt werden.' });
+  }
+});
 
 // ---------------------------------------------------------------------------
 // POST /zuzahlung/korrektur

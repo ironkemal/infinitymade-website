@@ -24,7 +24,7 @@ const fmtDate = (d) => {
  * @param {{ nachname?: string|null, vorname?: string|null, kvnr?: string|null }} [opts.patient]
  * @param {{ ausstellungsdatum?: string|Date|null, krankenkasse?: string|null }} [opts.verordnung]
  * @param {{ nummer?: string|null, datum?: string|Date|null }} [opts.rechnung]
- * @param {Array<{ datum?: string|Date|null, position?: string|null, bezeichnung?: string|null, zuzahlung?: number|null }>} [opts.sessions]
+ * @param {Array<{ datum?: string|Date|null, position?: string|null, bezeichnung?: string|null, zuzahlung?: number|null, geplant?: boolean }>} [opts.sessions]
  * @param {{ gesZuzahlung?: number|string|null }} [opts.totals]
  * @param {string|null} [opts.logoUrl]
  * @param {string|null} [opts.invoiceFooterText]
@@ -56,7 +56,7 @@ export function renderRzgQuittung(opts) {
 
   const sessionRows = sessions.map(s => `
     <tr>
-      <td>${fmtDate(s.datum)}</td>
+      <td>${s.geplant ? 'verordnet' : fmtDate(s.datum)}</td>
       <td>${escapeHtml(s.position || '')}</td>
       <td>${escapeHtml(s.bezeichnung || '')}</td>
       <td class="num">${fmtEur(s.zuzahlung)}</td>

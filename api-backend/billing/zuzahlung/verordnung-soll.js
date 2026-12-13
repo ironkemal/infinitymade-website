@@ -1,0 +1,288 @@
+// Zuzahlungs-Soll einer Verordnung — EINE Quelle für Anzeige, Kasse und Beleg (Ops #419, M-18).
+//
+// Vorher galt überall die Podologie-Regel „nur Erbrachtes". Bei 3 × KG stand erst 18,88 € da, nach der
+// ersten Sitzung 12,96 €: wer richtig kassiert hatte, las „5,92 € zu viel, Beleg stornieren".
+//
+// Regel je Fachbereich (gkv-302, 13.12.2026):
+//   • Physio (Vertrag § 8 Abs. 4) und Ergo (§ 8 Abs. 3): fällig am ersten Behandlungstag, voller Betrag der
+//     Verordnung — bis ein Abbruch feststeht. Danach nur Erbrachtes.
+//   • Podologie (§ 8 Abs. 1) und Logopädie (keine Fälligkeitsregel belegt): nur Erbrachtes.
+//   Positivliste, nicht „alles außer Podologie".
+//
+// Rangfolge der Quellen (Physio/Ergo):
+//   1. `abrechnung_zeile` einer festgeschriebenen Abrechnung — das hat die Kasse abgezogen (ohne VKZ 03,
+//      die fordert eine nicht gezahlte Zuzahlung nach).
+//   2. neueste Zeile in `zuzahlung_korrekturen` — ein Mensch hat hingesehen. NICHT `prescriptions.zuzahlung_eur`.
+//   3. Live-Berechnung.
+// Die Zuzahlungsrechnung ist Beleg, keine Quelle. Guthaben-Verrechnung und Altsystem-Betrag sind ZAHLUNGEN:
+// sie mindern die Forderung, nicht das Soll.
+
+import { berlinHeute } from '../../lib/berlin-tag.js';
+import { verordnungFestschreiben } from '../api/betriebsart.js';
+import { physioLeistungszeilen } from '../codes/physio-leistungszeilen.js';
+import { LEGS_BY_FACHBEREICH, abrechnungscodeAusLegs, legsFuer } from '../codes/legs.js';
+import { resolvePreis } from '../preise/resolver.js';
+import { calcAbrechnungsfallZuzahlung, ersterBehandlungstagAus } from './calculator.js';
+import { ladeErbrachteSitzungen } from './erbrachte-sitzungen.js';
+
+/** Fachbereiche mit voller Zuzahlung ab dem ersten Termin. */
+const VOLLE_MENGE = new Set(['physio', 'ergo']);
+
+/** @type {Record<string, string>} */
+const BEREICH_AUS_SEKTOR = { physiotherapy: 'physio', ergotherapie: 'ergo', podologie: 'podo' };
+
+/** Spalten für `ladeVerordnungFuerSoll`; die Druckwege lesen dieselben Sitzungsfelder mit `*`. */
+export const SOLL_SITZUNGSFELDER = 'id, session_number, status, done_at, heilmittel_index, ergaenzend_erbracht, '
+  + 'bookings:booking_id (hausbesuch, start_time, status)';
+
+const SOLL_FELDER = 'id, owner_id, status, therapie_bereich, zuzahlung_befreit, zuzahlung_altsystem_eur, ausstellungsdatum, '
+  + 'heilmittel, heilmittel_position, heilmittel_items, anzahl_einheiten, vorrangig_einheiten, doppelbehandlung, '
+  + 'ergaenzend_position, ergaenzend_einheiten, hausbesuch, hausbesuch_ort, abrechnung_status, abrechnung_status_manuell_am, '
+  + `leads:patient_id (geburtsdatum), prescription_sessions (${SOLL_SITZUNGSFELDER})`;
+
+/** @param {unknown} v */
+const r2 = (v) => Math.round((Number(v) + Number.EPSILON) * 100) / 100;
+
+/** @param {{ message?: string } | null | undefined} error @param {string} wo */
+function wirf(error, wo) {
+  if (error) throw new Error(`${wo}: ${error.message || 'unbekannter Fehler'}`);
+}
+
+/**
+ * @param {{ therapie_bereich?: string | null } | null | undefined} rx
+ * @param {string | null} [sector]  Fachbereich der Praxis, falls die Verordnung keinen trägt (Altbestand)
+ */
+export function sollBereich(rx, sector = null) {
+  return rx?.therapie_bereich || BEREICH_AUS_SEKTOR[String(sector || '')] || '';
+}
+
+/** Gilt für diese Verordnung der volle Betrag ab dem ersten Termin? @param {any} rx @param {string | null} [sector] */
+export function volleMengeAbErstemTermin(rx, sector = null) {
+  return VOLLE_MENGE.has(sollBereich(rx, sector));
+}
+
+/**
+ * @param {import('@supabase/supabase-js').SupabaseClient<any>} supabase
+ * @param {string} id @param {string} tenantId
+ * @returns {Promise<any | null>} null = gibt es bei diesem Mandanten nicht
+ */
+export async function ladeVerordnungFuerSoll(supabase, id, tenantId) {
+  const { data, error } = await supabase.from('prescriptions').select(SOLL_FELDER)
+    .eq('id', id).eq('owner_id', tenantId).maybeSingle();
+  wirf(error, 'Verordnung');
+  return data || null;
+}
+
+/** Abrechnungscode (Leistungserbringergruppe) des Fachbereichs der Praxis. @param {string | null | undefined} sector */
+function abrechnungscode(sector) {
+  const s = String(sector || '');
+  return abrechnungscodeAusLegs(legsFuer(Object.hasOwn(LEGS_BY_FACHBEREICH, s) ? s : 'physiotherapy'));
+}
+
+/**
+ * Preis + Zuzahlung je Leistungszeile an ihrem eigenen Leistungsdatum (O-97).
+ * @param {any} rx
+ * @param {{ podo: boolean, sitzungen: Array<any> }} erbracht
+ * @param {string | null | undefined} preisBereich  'podologie' oder der Fachbereich der Praxis
+ */
+export function loeseSitzungenAuf(rx, erbracht, preisBereich) {
+  return erbracht.sitzungen.map((s) => {
+    // Leistungsdatum in Europe/Berlin wie die Kassendatei — done_at.slice(0,10) ist UTC: eine Sitzung am
+    // 01.01. 00:00–01:00 bekäme sonst auf dem Beleg den Preis des Vorjahres, in der Kassendatei den neuen.
+    const datum = s.done_at ? berlinHeute(new Date(s.done_at)) : (rx.ausstellungsdatum || berlinHeute());
+    const { preis_eur, zuzahlung_eur, position_frei, katalogPosition } = resolvePreis({
+      bereich: preisBereich === 'podologie' ? 'podologie' : 'physiotherapie',
+      code: s.code,
+      datum,
+      verordnungsdatum: rx.ausstellungsdatum || null,
+      abrechnungscode: abrechnungscode(preisBereich),
+    });
+    const katalogText = /** @type {{ label?: string } | null} */ (katalogPosition)?.label || '';
+    // Podologie: Bezeichnung je HPNR aus dem Katalog, nicht das Heilmittel der Verordnung (canli-test 10.10.2026).
+    const label = erbracht.podo || (s.art && s.art !== 'vorrangig') ? katalogText : '';
+    return { session: s, preis_eur, zuzahlung_eur, position_frei, label, gefunden: !!katalogPosition };
+  });
+}
+
+/** @param {any} rx @returns {Array<{ einheiten: number, jeSitzung: number }>} */
+function verordnetePosten(rx) {
+  const items = Array.isArray(rx?.heilmittel_items) ? rx.heilmittel_items : [];
+  if (items.some((/** @type {any} */ it) => it && typeof it === 'object' && it.einheiten != null)) {
+    return items.map((/** @type {any} */ it) => ({ einheiten: Number(it?.einheiten) || 0, jeSitzung: it?.doppelbehandlung ? 2 : 1 }));
+  }
+  return [{ einheiten: Number(rx?.vorrangig_einheiten) || Number(rx?.anzahl_einheiten) || 0, jeSitzung: rx?.doppelbehandlung ? 2 : 1 }];
+}
+
+/**
+ * Erbrachte Sitzungen plus die noch ausstehenden bis zur verordneten Menge.
+ *
+ * Datum der ausstehenden: gebuchter Termin → Termindatum; ohne Termin → erster Behandlungstag, nie „heute",
+ * solange einer bekannt ist (gkv-302: sonst wanderte der Betrag über den Jahreswechsel mit dem Kalender).
+ * Hausbesuch: wie der Termin sagt; ohne Termin wie die Verordnung.
+ *
+ * @param {any} rx @param {string} heute JJJJ-MM-TT
+ * @returns {{ sitzungen: any[], erbrachteEinheiten: number, verordneteEinheiten: number }}
+ */
+export function mitAusstehendenSitzungen(rx, heute) {
+  const alle = rx?.prescription_sessions || [];
+  const erbracht = alle.filter((/** @type {any} */ s) => s.status === 'done')
+    .sort((/** @type {any} */ a, /** @type {any} */ b) => (a.done_at || '').localeCompare(b.done_at || ''));
+  const termine = alle.filter((/** @type {any} */ s) => s.status === 'planned' && s.bookings?.start_time
+      && !['cancelled', 'no_show'].includes(s.bookings.status))
+    .sort((/** @type {any} */ a, /** @type {any} */ b) => a.bookings.start_time.localeCompare(b.bookings.start_time));
+
+  const posten = verordnetePosten(rx);
+  const rest = posten.map(p => p.einheiten);
+  /** @param {number} i */
+  const verbrauche = (i) => { const n = Math.min(posten[i].jeSitzung, rest[i]); rest[i] -= n; return n; };
+  let erbrachteEinheiten = 0;
+  for (const s of erbracht) {
+    const i = posten.length > 1 ? Number(s.heilmittel_index ?? 0) : 0;
+    if (rest[i] > 0) erbrachteEinheiten += verbrauche(i);   // ungültiger Index/Übermenge: physioLeistungszeilen meldet es
+  }
+  const verordneteEinheiten = posten.reduce((sum, p) => sum + p.einheiten, 0);
+
+  const ersterTag = ersterBehandlungstagAus(erbracht.map((/** @type {any} */ s) => s.done_at))
+    || ersterBehandlungstagAus(termine.map((/** @type {any} */ s) => s.bookings.start_time)) || heute;
+  let ergaenzendRest = rx?.ergaenzend_position
+    ? (Number(rx.ergaenzend_einheiten) || verordneteEinheiten) - erbracht.filter((/** @type {any} */ s) => s.ergaenzend_erbracht).length
+    : 0;
+
+  /** @type {any[]} */
+  const ausstehend = [];
+  /** @param {number} index @param {string} datum @param {boolean} hausbesuch */
+  const ergaenze = (index, datum, hausbesuch) => {
+    verbrauche(index);
+    ausstehend.push({
+      id: `geplant:${ausstehend.length + 1}`, done_at: datum, heilmittel_index: index, geplant: true,
+      ergaenzend_erbracht: ergaenzendRest-- > 0, bookings: { hausbesuch },
+    });
+  };
+  for (const t of termine) {
+    const i = posten.length > 1 ? Number(t.heilmittel_index ?? 0) : 0;
+    if (rest[i] > 0) ergaenze(i, t.bookings.start_time, !!t.bookings.hausbesuch);
+  }
+  for (let i = 0; i < posten.length; i++) while (rest[i] > 0) ergaenze(i, ersterTag, !!rx?.hausbesuch);
+
+  return { sitzungen: [...erbracht, ...ausstehend], erbrachteEinheiten, verordneteEinheiten };
+}
+
+/**
+ * Steht fest, dass die Serie nicht weitergeht? Dann zählt nur Erbrachtes.
+ * Kein Abbruch: abgelaufene Gültigkeit, Pause, Absage, automatisches „bereit" (gkv-302 13.12.2026).
+ * @param {any} rx @param {string | null} korrekturGrund @param {boolean} unvollstaendig
+ */
+function istAbgebrochen(rx, korrekturGrund, unvollstaendig) {
+  if (korrekturGrund === 'abbruch' || rx?.status === 'cancelled') return true;
+  const st = rx?.abrechnung_status;
+  if (st && st !== 'bereit') return true;                                          // steckt in einer Abrechnung
+  return st === 'bereit' && !!rx?.abrechnung_status_manuell_am && unvollstaendig;  // von Hand vorzeitig freigegeben
+}
+
+/**
+ * @param {import('@supabase/supabase-js').SupabaseClient<any>} supabase
+ * @param {string} rxId @param {string} tenantId
+ */
+async function ladeVorrangquellen(supabase, rxId, tenantId) {
+  const [zeilen, korrekturen, guthaben] = await Promise.all([
+    supabase.from('abrechnung_zeile')
+      .select('zuzahlung_eur, created_at, abrechnung:abrechnung_id (betriebsart, verarbeitungskennzeichen, status)')
+      .eq('owner_id', tenantId).eq('prescription_id', rxId).order('created_at', { ascending: false }),
+    supabase.from('zuzahlung_korrekturen')
+      .select('alt_betrag_eur, neu_betrag_eur, grund_code, erfasst_am')
+      .eq('owner_id', tenantId).eq('prescription_id', rxId).order('erfasst_am', { ascending: false }),
+    supabase.from('zuzahlung_guthaben').select('betrag_eur')
+      .eq('owner_id', tenantId).eq('quelle_prescription_id', rxId),
+  ]);
+  wirf(zeilen.error, 'Abrechnungszeilen');
+  wirf(korrekturen.error, 'Zuzahlungskorrekturen');
+  wirf(guthaben.error, 'Guthaben');
+
+  const zeile = (zeilen.data || []).find((/** @type {any} */ z) => verordnungFestschreiben(z.abrechnung?.betriebsart)
+    && z.abrechnung.verarbeitungskennzeichen !== '03' && !['verworfen', 'rejected'].includes(z.abrechnung.status));
+  const korr = korrekturen.data || [];
+  const verrechnet = korr.filter((/** @type {any} */ k) => k.grund_code === 'guthaben_verrechnung')
+    .reduce((/** @type {number} */ s, /** @type {any} */ k) => s + Math.max(0, Number(k.alt_betrag_eur || 0) - Number(k.neu_betrag_eur || 0)), 0);
+  return {
+    zeile: zeile || null,
+    korrektur: korr.find((/** @type {any} */ k) => k.grund_code !== 'guthaben_verrechnung') || null,
+    verrechnet: r2(verrechnet),
+    guthaben: r2((guthaben.data || []).reduce((/** @type {number} */ s, /** @type {any} */ g) => s + Number(g.betrag_eur || 0), 0)),
+  };
+}
+
+/**
+ * @typedef {object} ZuzahlungSoll
+ * @property {'abrechnung'|'korrektur'|'verordnet'|'erbracht'} quelle
+ * @property {boolean} volleMenge    Fachbereich mit vollem Betrag ab dem ersten Termin
+ * @property {number} soll           Zuzahlung dieser Verordnung
+ * @property {number} abzug          Altsystem + verrechnetes Guthaben (schon gezahlt)
+ * @property {number} forderung      soll − abzug: höchstens so viel darf die Kasse buchen
+ * @property {number} guthaben       aus dieser Verordnung entstandenes Guthaben
+ * @property {number} einheiten
+ * @property {boolean} unbekannt     eine Position steht nicht im Katalog — der Live-Betrag trägt nicht
+ * @property {{ podo: boolean, sitzungen: any[] }} erbracht
+ * @property {ReturnType<typeof loeseSitzungenAuf>} zeilen
+ * @property {any} totals            wie calcAbrechnungsfallZuzahlung, gesZuzahlung = soll
+ */
+
+/**
+ * @param {{ supabase: import('@supabase/supabase-js').SupabaseClient<any>, rx: any, tenantId: string, sector?: string | null, heute?: string }} p
+ *   rx: `ladeVerordnungFuerSoll` oder `*` mit `prescription_sessions(SOLL_SITZUNGSFELDER)` und `leads(geburtsdatum)`
+ * @returns {Promise<ZuzahlungSoll>}
+ */
+export async function ermittleZuzahlungSoll({ supabase, rx, tenantId, sector = null, heute = berlinHeute() }) {
+  const volleMenge = volleMengeAbErstemTermin(rx, sector);
+  const vorrang = volleMenge
+    ? await ladeVorrangquellen(supabase, rx.id, tenantId)
+    : { zeile: null, korrektur: null, verrechnet: 0, guthaben: 0 };
+
+  let erbracht = await ladeErbrachteSitzungen({ supabase, rx, tenantId });
+  let einheiten = erbracht.sitzungen.length;
+  let voll = false;
+  if (volleMenge) {
+    const plan = mitAusstehendenSitzungen(rx, heute);
+    const unvollstaendig = plan.erbrachteEinheiten < plan.verordneteEinheiten;
+    voll = !vorrang.zeile && !istAbgebrochen(rx, vorrang.korrektur?.grund_code || null, unvollstaendig);
+    einheiten = voll ? plan.verordneteEinheiten : plan.erbrachteEinheiten;
+    if (voll && unvollstaendig) {
+      /** @type {any[]} */
+      const sitzungen = [];
+      for (const z of physioLeistungszeilen(rx, plan.sitzungen)) {
+        for (let i = 0; i < z.anzahl; i++) {
+          sitzungen.push({ id: i ? `${z.id}:${i + 1}` : z.id, done_at: z.done_at, code: z.code, art: z.art,
+            ...(/** @type {any} */ (z.session).geplant ? { geplant: true } : {}) });
+        }
+      }
+      erbracht = { podo: false, sitzungen };
+    }
+  }
+
+  const zeilen = loeseSitzungenAuf(rx, erbracht, erbracht.podo ? 'podologie' : sector);
+  const befreit = !!rx.zuzahlung_befreit;
+  const geleistet = erbracht.sitzungen.filter(s => !(/** @type {any} */ (s)).geplant);
+  const letzte = geleistet[geleistet.length - 1] || erbracht.sitzungen[0];
+  const live = /** @type {any} */ (calcAbrechnungsfallZuzahlung({
+    sessions: zeilen.map(({ preis_eur, zuzahlung_eur, position_frei }) => ({
+      preis_eur, zuzahlung_eur_position: (befreit || position_frei) ? 0 : zuzahlung_eur, position_frei: befreit || position_frei,
+    })),
+    patient: { geburtsdatum: rx.leads?.geburtsdatum, befreit_im_jahr: rx.zuzahlung_befreit },
+    behandlungsende: letzte?.done_at || new Date(),
+    ersterBehandlungstag: ersterBehandlungstagAus(erbracht.sitzungen.map(s => s.done_at)), // Blattgebühr 10/15 € (#415)
+    // Die Pauschale hängt an der Verordnung, nicht an der Position — wie dta/builder.js.
+    verordnung_zuzahlungsfrei: rx.zuzahlung_befreit,
+  }));
+
+  const fest = vorrang.zeile ? vorrang.zeile.zuzahlung_eur : vorrang.korrektur?.neu_betrag_eur;
+  // Befreit oder unter 18 schlägt eine ältere Korrektur, nicht aber das, was die Kasse schon abgezogen hat.
+  const gilt = fest != null && (vorrang.zeile || !live.befreiungsgrund);
+  const soll = r2(gilt ? fest : live.gesZuzahlung);
+  const abzug = r2((Number(rx.zuzahlung_altsystem_eur) || 0) + vorrang.verrechnet);
+  return {
+    quelle: gilt ? (vorrang.zeile ? 'abrechnung' : 'korrektur') : voll ? 'verordnet' : 'erbracht',
+    volleMenge, soll, abzug, forderung: Math.max(0, r2(soll - abzug)), guthaben: vorrang.guthaben, einheiten,
+    unbekannt: !gilt && !live.befreiungsgrund && zeilen.some(z => !z.gefunden),
+    erbracht, zeilen,
+    totals: { ...live, gesZuzahlung: soll, ...(gilt && soll !== live.gesZuzahlung ? { anpassung: r2(soll - live.gesZuzahlung) } : {}) },
+  };
+}

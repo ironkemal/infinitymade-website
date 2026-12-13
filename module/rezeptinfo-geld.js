@@ -62,7 +62,7 @@
  * Betrag, den die gedruckte Quittung ausweist.
  */
 
-import { berechneZuzahlung, wirksameEinheiten, zuzahlungFuerPodoVerordnung, zuzahlungFuerRezept } from './zuzahlung-rechnen.js?v=20261209a418';
+import { berechneZuzahlung, wirksameEinheiten, zuzahlungFuerPodoVerordnung, zuzahlungFuerRezept } from './zuzahlung-rechnen.js?v=20261214b1';
 import { verordnungStatusInfo } from './abrechnungsstatus.js?v=20261117f2';
 import { statusAusTopf } from './verordnung-topf.js?v=20260930c';
 import { preisAusService, offeneBehandlungen, zeilenAusBehandlungen } from './rechnung-bruecke.js?v=20261207rechnungscent1';
@@ -144,6 +144,32 @@ export function findePosition(rx, { podoKarte = null, katalog = [] } = {}) {
 export const preisAusLeistung = preisAusService;
 
 /**
+ * Physio und Ergo: die Zuzahlung ist am ersten Behandlungstag für die ganze Verordnung fällig
+ * (Verträge § 8 Abs. 4 bzw. Abs. 3). Positivliste wie billing/zuzahlung/verordnung-soll.js.
+ */
+export function istVolleMenge(rx, sector = null) {
+  const bereich = rx?.therapie_bereich || { physiotherapy: 'physio', ergotherapie: 'ergo' }[sector];
+  return bereich === 'physio' || bereich === 'ergo';
+}
+
+/**
+ * Das verbindliche Soll vom Server — dieselbe Funktion, gegen die er die Buchung prüft und aus der
+ * der Beleg entsteht. Wirft nie: ein Fehler kommt als `{ladefehler}` zurück, dann wird nicht kassiert.
+ */
+export async function ladeZuzahlungSoll({ sb, apiBase, rxId }) {
+  try {
+    const { data: { session } } = await sb.auth.getSession();
+    const res = await fetch(`${apiBase}/billing/zuzahlung/soll/${encodeURIComponent(rxId)}`, {
+      headers: { Authorization: `Bearer ${session?.access_token || ''}` } });
+    const body = await res.json().catch(() => null);
+    if (!res.ok || !Number.isFinite(body?.forderung)) throw new Error(body?.error || 'Die Zuzahlung konnte nicht geladen werden.');
+    return body;
+  } catch (e) {
+    return { ladefehler: { message: e?.message || 'Die Zuzahlung konnte nicht geladen werden.' } };
+  }
+}
+
+/**
  * Privatbetrag: die erbrachten Sitzungen, bewertet mit dem Preis der Leistung,
  * die am jeweiligen Termin hing — also mit dem EIGENEN Preis der Praxis.
  *
@@ -199,10 +225,12 @@ export async function ladePodoPrivatSumme({ sb, ownerId, rx, services = [], kata
  * @param {'gkv'|'privat'|'unbekannt'} args.zahler
  * @param {object|null} [args.position] GKV-Katalogposition (findePosition)
  * @param {object|null} [args.privat]   Privatsumme (ladePrivatSumme)
+ * @param {object|null} [args.soll]     Serverwert (ladeZuzahlungSoll), nur Physio/Ergo
+ * @param {string|null} [args.sector]   Fachbereich der Praxis, falls die Verordnung keinen trägt
  * @returns {{zahler:string, brutto:number, gesamt:number, befreit:boolean,
  *           einheiten:number, unbekannt:boolean, offenePreise:number}}
  */
-export function ermittleGeldstand({ rx, erbracht = 0, zahler = 'unbekannt', position = null, privat = null, podo = null, katalog = [], podoKarte = null, opt = {} }) {
+export function ermittleGeldstand({ rx, erbracht = 0, zahler = 'unbekannt', position = null, privat = null, podo = null, katalog = [], podoKarte = null, opt = {}, soll = null, sector = null }) {
   const einheiten = wirksameEinheiten({ verordnet: rx?.anzahl_einheiten, erbracht });
 
   if (zahler === 'privat') {
@@ -224,6 +252,12 @@ export function ermittleGeldstand({ rx, erbracht = 0, zahler = 'unbekannt', posi
              offenePreise: 0, ausBehandlungen: true };
   }
 
+  if (soll && !soll.ladefehler) {
+    return { zahler, einheiten: soll.einheiten, brutto: soll.brutto, prozent: soll.prozent, pauschale: soll.pauschale,
+             befreit: soll.befreit, gesamtSoll: soll.soll, gesamt: soll.forderung, abzug: soll.abzug, guthaben: soll.guthaben,
+             quelle: soll.quelle, unbekannt: soll.unbekannt, offenePreise: 0 };
+  }
+
   const resolvePos = (code) => {
     if (typeof opt?.findePosition === 'function') return opt.findePosition(code);
     return findePosition(code, { podoKarte, katalog });
@@ -234,6 +268,7 @@ export function ermittleGeldstand({ rx, erbracht = 0, zahler = 'unbekannt', posi
   const betrag = zuzahlungFuerRezept(rx, position, {
     erbracht,
     findePosition: resolvePos,
+    volleMenge: istVolleMenge(rx, sector),
   });
 
   const unbekannt = hasItems
@@ -324,13 +359,19 @@ export function euroZustand(rx, stand, lead) {
     // Betrag aus dem Kassenbuch, nicht der gerechnete Sollwert: weichen beide ab
     // (z. B. vor dem 21.10.2026 die ganze VO kassiert), muss das sichtbar sein —
     // zu viel Kassiertes ist zu erstatten (Podologie-Vertrag § 8 Abs. 4).
-    const ist = stand.kassiert, abw = ist != null && !stand.unbekannt && Math.abs(ist - stand.gesamt) > 0.005;
+    const ist = stand.kassiert, abw = ist != null && !stand.unbekannt && !stand.vorlaeufig && Math.abs(ist - stand.gesamt) > 0.005;
     // Rest offen (weitere Behandlungen nach dem ersten Kassieren): den Rest kassieren — der
     // Server lässt höchstens Soll − schon kassiert zu (belegliste POST, Vertrag § 8 Abs. 1).
     if (abw && ist < stand.gesamt) {
       const rest = Math.round((stand.gesamt - ist) * 100) / 100;
       return { ton: 'offen', text: `Rest ${fmt(rest)}`, label: 'Zuzahlung', aktion: 'kassieren', betrag: rest,
                titel: `Kassiert ${fmt(ist)}, fällig ${fmt(stand.gesamt)} — ${fmt(rest)} nachkassieren und quittieren` };
+    }
+    // Nach Abbruch als Guthaben gutgeschrieben: nicht zusätzlich stornieren lassen, sonst wird doppelt erstattet.
+    const zuViel = abw ? Math.round((ist - stand.gesamt) * 100) / 100 : 0;
+    if (zuViel > 0 && (stand.guthaben || 0) + 0.005 >= zuViel) {
+      return { ton: 'bezahlt', text: fmt(ist), label: 'Zuzahlung', aktion: 'beleg',
+               titel: `Kassiert ${fmt(ist)}, fällig ${fmt(stand.gesamt)} — ${fmt(zuViel)} sind als Guthaben gutgeschrieben. Beleg öffnen` };
     }
     // Zu viel kassiert: Erstattung GoBD-sauber über Storno des Belegs + neues Kassieren des richtigen Betrags.
     return { ton: 'bezahlt', text: stand.ladefehler && ist == null ? '—' : fmt(ist ?? stand.gesamt), label: 'Zuzahlung', aktion: 'beleg',
@@ -345,9 +386,21 @@ export function euroZustand(rx, stand, lead) {
     return { ton: 'unbekannt', text: fmt(0), label: 'Zuzahlung', aktion: 'keine',
              titel: 'Für diese Verordnung fällt keine Zuzahlung an' };
   }
+  // Physio/Ergo, Serverwert noch unterwegs: zeigen ja, kassieren nein — Hausbesuch, ergänzendes Heilmittel
+  // und Korrekturen kennt nur der Server.
+  if (stand.vorlaeufig) {
+    return { ton: 'offen', text: fmt(stand.gesamt), label: 'Zuzahlung', aktion: 'keine', titel: 'Betrag wird geprüft …' };
+  }
   return { ton: 'offen', text: fmt(stand.gesamt), label: 'Zuzahlung', aktion: 'kassieren',
            titel: `${fmt(stand.gesamt)} kassieren und quittieren`
+                + (stand.quelle === 'verordnet' ? ` — ${grundlageText(stand)}` : '')
+                + (stand.abzug > 0 ? ` (${fmt(stand.gesamtSoll)} abzüglich ${fmt(stand.abzug)} bereits gezahlt)` : '')
                 + (stand.altsystem > 0 ? ` (fällig ${fmt(stand.gesamtSoll)} abzüglich ${fmt(stand.altsystem)} im Altsystem kassiert)` : '') };
+}
+
+/** „fällig am 1. Behandlungstag, 3 Einheiten + 10,00 €“ — woraus der volle Betrag besteht. */
+export function grundlageText(stand) {
+  return `fällig am 1. Behandlungstag, ${stand.einheiten} ${stand.einheiten === 1 ? 'Einheit' : 'Einheiten'} + ${fmt(stand.pauschale)}`;
 }
 
 const TON_FARBE = {
@@ -408,6 +461,8 @@ export function rendereGeldzeile(el, { rx, stand, lead, aufEuro }) {
     + 'font-size:16px;font-weight:700;font-family:inherit;'
     + 'cursor:' + (aktiv ? 'pointer' : 'not-allowed') + ';">€</button>'
     + '</div>'
+    + (stand?.quelle === 'verordnet' && stand.gesamt > 0 && !rx?.zuzahlung_kassiert_am
+        ? '<div style="font-size:12px;color:var(--text-muted);margin-top:4px;">' + escapeHtml(grundlageText(stand)) + '</div>' : '')
     + (stand?.ladefehler ? '<div role="status" style="font-size:14px;color:var(--text-muted);margin-top:6px;">' + escapeHtml(stand.ladefehler.message) + '</div>' : '')
     + (stand?.hinweisBlattgebuehr ? '<div role="status" style="font-size:13px;color:var(--warning-text);margin-top:6px;">' + escapeHtml(stand.hinweisBlattgebuehr) + '</div>' : '');
 
@@ -446,7 +501,7 @@ export function verdrahteGeldzeile({ el, rx, booking, erbracht, deps }) {
   const {
     sb, ownerId, sector, katalog = [], patientName = '',
     ladePodoPositionen: ladePodo, kassieren, belegOeffnen, rechnungAusVerordnung, services = [],
-    rechnungsEditorFuerPatient, frage, panelSchliessen, nachKassieren,
+    rechnungsEditorFuerPatient, frage, panelSchliessen, nachKassieren, ladeSoll = null,
   } = deps;
 
   let lead = null;
@@ -495,7 +550,7 @@ export function verdrahteGeldzeile({ el, rx, booking, erbracht, deps }) {
       return rechnungsEditorFuerPatient(rx.patient_id || booking?.lead_id || '');
     }
 
-    if (aktion !== 'kassieren' || stand.unbekannt || stand.ladefehler) return;
+    if (aktion !== 'kassieren' || stand.unbekannt || stand.ladefehler || stand.vorlaeufig) return;
     const ok = await kassieren({
       rxId: rx.id,
       patientId: rx.patient_id || booking?.lead_id || null,
@@ -507,10 +562,11 @@ export function verdrahteGeldzeile({ el, rx, booking, erbracht, deps }) {
   }
 
   daten.position = findePosition(rx, { katalog });
+  daten.vorlaeufig = !!ladeSoll && istVolleMenge(rx, sector);
   zeichne();
 
   (async () => {
-    await ladeGeldDaten({ sb, ownerId, rx, sector, katalog, services, ladePodoPositionen }, daten);
+    await ladeGeldDaten({ sb, ownerId, rx, sector, katalog, services, ladePodoPositionen, ladeSoll }, daten);
     zeichne();
   })().catch(e => console.error('[verdrahteGeldzeile]', e));
 
@@ -540,9 +596,10 @@ function tagesweiseGeteilt(ladePodo) {
  * @returns {{stand:object, standGkv:object, standPrivat:object}}  `stand` = der des Zahlers
  */
 export function bildeGeldstand({ rx, erbracht = 0, lead = null, sector, katalog = [], daten = {} }) {
-  const { position = null, privat = null, podo = null, rechnung = null, kassiert = null, ladefehler = null } = daten;
+  const { position = null, privat = null, podo = null, rechnung = null, kassiert = null, ladefehler = null, soll = null, vorlaeufig = false } = daten;
   const zahler = zahlerTyp(lead, rx);
-  const standGkv = ermittleGeldstand({ rx, erbracht, zahler: 'gkv', position, podo, katalog });
+  const standGkv = ermittleGeldstand({ rx, erbracht, zahler: 'gkv', position, podo, katalog, soll, sector });
+  standGkv.vorlaeufig = vorlaeufig;
   // Podologie ohne dokumentierte Behandlung: der Betrag ist nur eine Schätzung über die Einheiten.
   standGkv.geschaetzt = sector === 'podologie' && !podo;
   standGkv.ladefehler = podo?.ladefehler || ladefehler;
@@ -566,7 +623,7 @@ export function bildeGeldstand({ rx, erbracht = 0, lead = null, sector, katalog 
  *
  * @returns {Promise<object>} `daten`
  */
-export async function ladeGeldDaten({ sb, ownerId, rx, sector, katalog = [], services = [], ladePodoPositionen, nurGkv = false }, daten = {}) {
+export async function ladeGeldDaten({ sb, ownerId, rx, sector, katalog = [], services = [], ladePodoPositionen, ladeSoll = null, nurGkv = false }, daten = {}) {
   if (!nurGkv) {
     daten.privat = sector === 'podologie'
       // services darf eine Funktion sein: direkt nach dem Laden sind die Leistungen der Praxis noch nicht da (canli-test P2).
@@ -577,6 +634,11 @@ export async function ladeGeldDaten({ sb, ownerId, rx, sector, katalog = [], ser
   if (rx?.zuzahlung_kassiert_am && rx?.id) {   // Kassenbuch-Saldo (Zuzahlung + Storno negativ)
     const { data: belege } = await sb.from('belegliste').select('amount_eur').eq('owner_id', ownerId).eq('prescription_id', rx.id);
     if (belege?.length) daten.kassiert = Math.round(belege.reduce((s, b) => s + (Number(b.amount_eur) || 0), 0) * 100) / 100;
+  }
+  if (ladeSoll && rx?.id && istVolleMenge(rx, sector)) {
+    daten.soll = await ladeSoll(rx.id);
+    daten.ladefehler = daten.soll?.ladefehler || null;
+    daten.vorlaeufig = false;
   }
   if (sector === 'podologie' && ladePodoPositionen) {
     const karte = await ladePodoPositionen(rx.ausstellungsdatum).catch(() => null);

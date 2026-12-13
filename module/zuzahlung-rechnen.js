@@ -251,12 +251,16 @@ export function berechneZuzahlungAusPosten({ posten, befreit = false, ersterBeha
 export function zuzahlungFuerRezept(rx, position, opt = {}) {
   const sitzungen = (rx?.prescription_sessions || []).filter(s => s?.status === 'done');
   const erbracht = Number.isFinite(opt.erbracht) ? opt.erbracht : (Number.isFinite(rx?.erbracht) ? rx.erbracht : sitzungen.length);
-  const einheiten = wirksameEinheiten({ verordnet: rx?.anzahl_einheiten, erbracht });
+  // Physio/Ergo: voller Betrag ab dem ersten Termin (Verträge § 8; Ops #419) — die Menge bleibt die verordnete,
+  // nur der Stichtag der Blattgebühr kommt weiter aus den erbrachten Sitzungen. Verbindlich rechnet der Server
+  // (billing/zuzahlung/verordnung-soll.js); hier entsteht die Anzeige, bis seine Antwort da ist.
+  const gezaehlt = opt.volleMenge ? 0 : erbracht;
+  const einheiten = wirksameEinheiten({ verordnet: rx?.anzahl_einheiten, erbracht: gezaehlt });
   const hasItems = Array.isArray(rx?.heilmittel_items) && rx.heilmittel_items.length > 1;
 
   if (hasItems && typeof opt.findePosition === 'function') {
     const posten = [];
-    if (erbracht > 0 && sitzungen.length > 0) {
+    if (gezaehlt > 0 && sitzungen.length > 0) {
       for (const s of sitzungen) {
         const idx = s.heilmittel_index ?? 0;
         const it = rx.heilmittel_items[idx] || rx.heilmittel_items[0];
@@ -267,8 +271,8 @@ export function zuzahlungFuerRezept(rx, position, opt = {}) {
           frei: !!(p?.zuzahlung_frei || p?.frei),
         });
       }
-    } else if (erbracht > 0) {
-      let remaining = erbracht;
+    } else if (gezaehlt > 0) {
+      let remaining = gezaehlt;
       for (const it of rx.heilmittel_items) {
         const count = Math.min(remaining, it.einheiten || 0);
         const p = opt.findePosition(it?.code || rx.heilmittel_position);

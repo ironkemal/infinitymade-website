@@ -382,3 +382,11 @@ test('ladeAktivenZuBeleg: filtert Gegenbeleg, Storno und Mandant', async () => {
     'is:storno_von:', 'neq:status:cancelled', 'eq:owner_id:o1', 'maybeSingle',
   ]);
 });
+
+test('zuBelegVeraltet nurBetrag: erledigte Sitzung stellt nicht neu aus, geänderter Betrag schon (Ops #419)', () => {
+  const row = { kassenzuzahlung: 18.88, line_items: [{ session_id: 'geplant:1' }, { session_id: 'geplant:2' }] };
+  const printSessions = [{ session_id: 's1' }, { session_id: 'geplant:1' }];
+  assert.equal(zuBelegVeraltet(/** @type {any} */ (row), { printSessions, totals: { gesZuzahlung: 18.88 } }), true);
+  assert.equal(zuBelegVeraltet(/** @type {any} */ (row), { printSessions, totals: { gesZuzahlung: 18.88 }, nurBetrag: true }), false);
+  assert.equal(zuBelegVeraltet(/** @type {any} */ (row), { printSessions, totals: { gesZuzahlung: 12.96 }, nurBetrag: true }), true);
+});

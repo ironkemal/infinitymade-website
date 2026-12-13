@@ -4,7 +4,6 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 import { validateBelegEntry, generateCsvString } from '../belegliste/helper.js';
 import { berlinHeute, berlinTagesgrenzen } from '../../lib/berlin-tag.js';
-import { ersterBehandlungstagAus } from '../zuzahlung/calculator.js';
 import { KONTO_ZUGANG_FELDER, kontoZugangSelect, pruefeKontoZugang } from '../../lib/konto-zugang.js';
 
 // Exercise the actual registered route handlers with an in-memory, owner-scoped
@@ -56,7 +55,7 @@ function fixture(initialRows = [], { employee = false, queryError = null, insert
       return q;
     },
   };
-  vm.runInNewContext(routeSource, { ...ctx, supabase, KONTO_ZUGANG_FELDER, kontoZugangSelect, pruefeKontoZugang, validateBelegEntry, generateCsvString, berlinTagesgrenzen, berlinHeute, ersterBehandlungstagAus, Buffer, console: { error() {} }, router: {
+  vm.runInNewContext(routeSource, { ...ctx, supabase, KONTO_ZUGANG_FELDER, kontoZugangSelect, pruefeKontoZugang, validateBelegEntry, generateCsvString, berlinTagesgrenzen, berlinHeute, Buffer, console: { error() {} }, router: {
     /** @param {string} path @param {any} fn */
     get(path, fn) { handlers['GET ' + path] = fn; },
     /** @param {string} path @param {any} fn */
@@ -251,33 +250,58 @@ test('GET: durch Rezept-Saldo-Storno ausgeglichene Zuzahlung gilt als storniert,
   assert.deepEqual(flag, { z1: true, s1: false, z2: false, z3: false });
 });
 
+/** Soll-Funktion als Attrappe; gerechnet wird in zuzahlung/verordnung-soll.test.js. @param {Record<string, any>} soll */
+const mitSoll = (soll) => ({
+  ladeVerordnungFuerSoll: async (/** @type {any} */ sb, /** @type {string} */ id, /** @type {string} */ owner) =>
+    (await sb.from('prescriptions').select('*').eq('id', id).eq('owner_id', owner).maybeSingle()).data,
+  ermittleZuzahlungSoll: async () => ({ erbracht: { podo: false }, volleMenge: false, unbekannt: false, quelle: 'erbracht', ...soll }),
+});
+/** @param {any} f @param {string} rxId @param {number} betrag */
+const kassiere = (f, rxId, betrag) => f.call('POST /belegliste', { body: { type: 'zuzahlung', amount_eur: betrag, zahlart: 'bar', prescription_id: rxId, patient_id: 'p' } });
+
 test('Podologie: Kassieren über die Zuzahlung der erbrachten Behandlungen wird abgelehnt (gkv-302, 21.10.2026)', async () => {
-  const ctx = {
-    ladeErbrachteSitzungen: async () => ({ podo: true, sitzungen: [{ id: 's1', code: '78010', done_at: '2026-10-10' }] }),
-    resolvePreis: () => ({ preis_eur: 30, zuzahlung_eur: 3, position_frei: false }),
-    abrechnungscodeFuer: () => '71',
-    calcAbrechnungsfallZuzahlung: () => ({ gesZuzahlung: 18.47 }),
-  };
+  const ctx = mitSoll({ erbracht: { podo: true }, forderung: 18.47 });
   const rx = { id: 'rx-podo', owner_id: 'owner', therapie_bereich: 'podo', zuzahlung_befreit: false };
-  const zuviel = fixture([rx], { ctx });
-  const r1 = await zuviel.call('POST /belegliste', { body: { type: 'zuzahlung', amount_eur: 31.66, zahlart: 'bar', prescription_id: 'rx-podo', patient_id: 'p' } });
+  const r1 = await kassiere(fixture([rx], { ctx }), 'rx-podo', 31.66);
   assert.equal(r1.status, 422);
-  assert.match(r1.output.error, /18,47/);
-  const passt = fixture([rx], { ctx });
-  const r2 = await passt.call('POST /belegliste', { body: { type: 'zuzahlung', amount_eur: 18.47, zahlart: 'bar', prescription_id: 'rx-podo', patient_id: 'p' } });
-  assert.equal(r2.status, 201);
+  assert.match(r1.output.error, /erbrachten Behandlungen \(18,47/);
+  assert.equal((await kassiere(fixture([rx], { ctx }), 'rx-podo', 18.47)).status, 201);
 });
 
-test('Podologie: im Altsystem kassierte Zuzahlung (Vermerk, 0086) wird vom Soll abgezogen', async () => {
-  const ctx = {
-    ladeErbrachteSitzungen: async () => ({ podo: true, sitzungen: [{ id: 's1', code: '78010', done_at: '2026-10-10' }] }),
-    resolvePreis: () => ({ preis_eur: 30, zuzahlung_eur: 3, position_frei: false }),
-    abrechnungscodeFuer: () => '71',
-    calcAbrechnungsfallZuzahlung: () => ({ gesZuzahlung: 18.47 }),
-  };
-  const rx = { id: 'rx-alt', owner_id: 'owner', therapie_bereich: 'podo', zuzahlung_befreit: false, zuzahlung_altsystem_eur: 10 };
-  const zuviel = fixture([rx], { ctx });
-  assert.equal((await zuviel.call('POST /belegliste', { body: { type: 'zuzahlung', amount_eur: 9, zahlart: 'bar', prescription_id: 'rx-alt', patient_id: 'p' } })).status, 422);
-  const rest = fixture([rx], { ctx });
-  assert.equal((await rest.call('POST /belegliste', { body: { type: 'zuzahlung', amount_eur: 8.47, zahlart: 'bar', prescription_id: 'rx-alt', patient_id: 'p' } })).status, 201);
+test('Physio: voller Betrag geht, zweites Kassieren wird abgelehnt (Ops #419)', async () => {
+  const rx = { id: 'rx-kg', owner_id: 'owner', therapie_bereich: 'physio' };
+  const f = fixture([rx], { ctx: mitSoll({ volleMenge: true, quelle: 'verordnet', forderung: 18.88 }) });
+  assert.equal((await kassiere(f, 'rx-kg', 18.89)).status, 422);
+  assert.equal((await kassiere(f, 'rx-kg', 18.88)).status, 201);
+  const doppelt = await kassiere(f, 'rx-kg', 18.88);
+  assert.equal(doppelt.status, 422);
+  assert.match(doppelt.output.error, /dieser Verordnung \(18,88 €, bereits kassiert 18,88 €\)/);
+  assert.equal(f.rows.filter(r => r.type === 'zuzahlung').length, 1);
+});
+
+test('Physio: nach Abbruch gilt nur das Erbrachte, nach Teilzahlung nur der Rest', async () => {
+  const rx = { id: 'rx-kg', owner_id: 'owner', therapie_bereich: 'physio' };
+  const ctx = mitSoll({ volleMenge: true, quelle: 'korrektur', forderung: 12.96 });
+  assert.equal((await kassiere(fixture([rx], { ctx }), 'rx-kg', 18.88)).status, 422);
+  const teil = fixture([rx, payment({ prescription_id: 'rx-kg', amount_eur: 10 })], { ctx });
+  assert.equal((await kassiere(teil, 'rx-kg', 2.97)).status, 422);
+  assert.equal((await kassiere(teil, 'rx-kg', 2.96)).status, 201);
+});
+
+test('Soll nicht ermittelbar: nichts wird gebucht; fremde Verordnung 404', async () => {
+  const rx = { id: 'rx-kg', owner_id: 'owner', therapie_bereich: 'physio' };
+  const kaputt = fixture([rx], { ctx: { ...mitSoll({}), ermittleZuzahlungSoll: async () => { throw new Error('db weg'); } } });
+  assert.equal((await kassiere(kaputt, 'rx-kg', 5)).status, 503);
+  const fachlich = fixture([rx], { ctx: { ...mitSoll({}), ermittleZuzahlungSoll: async () => { throw Object.assign(new Error('über Menge'), { status: 422 }); } } });
+  assert.equal((await kassiere(fachlich, 'rx-kg', 5)).status, 422);
+  const fremd = fixture([{ ...rx, owner_id: 'other' }], { ctx: mitSoll({}) });
+  assert.equal((await kassiere(fremd, 'rx-kg', 5)).status, 404);
+  for (const f of [kaputt, fachlich, fremd]) assert.equal(f.rows.length, 1);
+});
+
+test('ohne Vertragspreis und in der Logopädie keine Obergrenze (wie bisher)', async () => {
+  const ergo = { id: 'rx-e', owner_id: 'owner', therapie_bereich: 'ergo' };
+  assert.equal((await kassiere(fixture([ergo], { ctx: mitSoll({ volleMenge: true, unbekannt: true, forderung: 0 }) }), 'rx-e', 20)).status, 201);
+  const logo = { id: 'rx-l', owner_id: 'owner', therapie_bereich: 'stimme' };
+  assert.equal((await kassiere(fixture([logo], { ctx: mitSoll({ forderung: 0 }) }), 'rx-l', 20)).status, 201);
 });
