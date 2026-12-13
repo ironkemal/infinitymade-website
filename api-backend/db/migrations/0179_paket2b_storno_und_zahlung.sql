@@ -1,5 +1,5 @@
 -- 0179_paket2b_storno_und_zahlung.sql — Ops #419 Paket 2B (Konsey 13.12.2026)
--- SaaS: ausstehend (wartet auf Live-SQL-GO; danach Umzug nach api-backend/db/migrations/0179_paket2b_storno_und_zahlung.sql und Zähler-Update fonksiyon 194->196).
+-- SaaS: angewandt 13.12.2026 (Management-API, Melih-GO; Ledger 20261213203234). Verifiziert: rechnung_zahlungen.beleg_id, leads.ausfallvereinbarung_am, invoices_storno_von_nicht_selbst, rechnung_zahlung_stornieren + rechnung_stornieren (EXECUTE nur service_role).
 --
 -- WAS:
 --   1. rechnung_zahlungen.beleg_id (nullable FK -> belegliste(id), Direktverweis ab 0179 bei art='zahlung').
@@ -25,7 +25,7 @@
 --
 -- ZAEHLER: fonksiyon +2 (rechnung_zahlung_stornieren, rechnung_stornieren); alle übrigen 9 Zähler unverändert
 --          (CREATE OR REPLACE bestehender Funktionen, nullable Spalte/FK und CHECK zählen nicht).
--- LIVE-STATUS: lokal vorbereitet, noch NICHT auf SaaS angewandt (wartet auf separates Live-SQL-GO).
+-- LIVE-STATUS: am 13.12.2026 auf SaaS angewandt (Ledger 20261213203234) und verifiziert.
 
 -- ── 1. Direktverweis Zahlung -> Belegliste ──────────────────────────────────
 ALTER TABLE public.rechnung_zahlungen

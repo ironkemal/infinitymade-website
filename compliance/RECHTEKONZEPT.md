@@ -1,6 +1,6 @@
 # Rechtekonzept — Tabelle × Recht × Personenkreis (erzeugt)
 
-**Erzeugt aus** `db/SCHEMA-RLS.sql` (20261209114548 0171_bookings_mandant_schreibgrenze) mit `node tools/rechtekonzept.mjs`. **Nicht von Hand bearbeiten.**
+**Erzeugt aus** `db/SCHEMA-RLS.sql` (20261213203234 0179_paket2b_storno_und_zahlung) mit `node tools/rechtekonzept.mjs`. **Nicht von Hand bearbeiten.**
 Quelle: DSGVO-Gesamtaudit B-12 (Art. 5 Abs. 2, Art. 32 DSGVO). Maßgeblich ist `db/SCHEMA-RLS.sql`; die Spalte
 „Kreis“ ist eine **Heuristik** über den Policy-Text (Inhaber:in = `auth.uid() = owner_id`; Team = Abgleich über
 `profiles.owner_id`; „Sonderregel“ = im Dump nachlesen). Server (`service_role`) umgeht RLS; dort prüft der Code.
@@ -21,8 +21,9 @@ sofern RLS an ist. Trigger-Sperren schränken zusätzlich ein, unabhängig von d
 | `ai_audit_log` | an | Sonderregel (`ai_audit_select_own`, PUBLIC) | — | — | — | — |
 | `anamnese` | an | Inhaber:in / Team derselben Praxis (`anamnese_owner_and_team_select`, PUBLIC) | Inhaber:in / Team derselben Praxis (`anamnese_owner_and_team_insert`, PUBLIC) | Inhaber:in / Team derselben Praxis (`anamnese_owner_and_team_update`, PUBLIC) | Inhaber:in / Team derselben Praxis (`anamnese_owner_and_team_delete`, PUBLIC) | anamnese_unveraenderlich_trg (update)<br>nur_lesen_sperre (insert or delete or update) |
 | `anamnese_beschwerden` | an | Inhaber:in / Team derselben Praxis (`anamnese_beschwerden_owner_and_team_select`) | Inhaber:in / Team derselben Praxis (`anamnese_beschwerden_owner_and_team_insert`) | Inhaber:in / Team derselben Praxis (`anamnese_beschwerden_owner_and_team_update`) | — | anamnese_beschwerden_unveraenderlich_trg (update)<br>nur_lesen_sperre (insert or delete or update) |
+| `anfrage_pow_verbrauch` | an | — | — | — | — | — |
 | `applications` | an | Sonderregel (`Users can read own applications`, PUBLIC) | Sonderregel (`Users can insert own applications`, PUBLIC) | — | — | nur_lesen_sperre (insert or delete or update) |
-| `attendance` | an | Sonderregel (`employee_read_own`, PUBLIC)<br>Inhaber:in (`owner_read_team`, PUBLIC) | Sonderregel (`employee_insert_own`, PUBLIC) | Sonderregel (`employee_update_own`, PUBLIC)<br>Inhaber:in (`owner_update_team`, PUBLIC) | — | nur_lesen_sperre (insert or delete or update) |
+| `attendance` | an | Sonderregel (`employee_read_own`, PUBLIC)<br>Inhaber:in (`owner_read_team`, PUBLIC) | — | Inhaber:in (`owner_update_team`, PUBLIC) | — | nur_lesen_sperre (insert or delete or update) |
 | `aufbewahrung_sperre` | an | — | — | — | — | — |
 | `ausfallrechnungen` | an | Inhaber:in / Team derselben Praxis (`ausfallrechnungen_select`, PUBLIC) | Inhaber:in (`ausfallrechnungen_insert`, PUBLIC)<br>Team derselben Praxis (`Employees can insert team ausfallrechnungen`, PUBLIC) | Inhaber:in (`ausfallrechnungen_update`, PUBLIC) | — | nur_lesen_sperre (insert or delete or update)<br>trg_ausfallrechnung_festschreibung (update) |
 | `b2b_contacts` | an | Inhaber:in / Team derselben Praxis (`owner_crud_b2b_contacts`, PUBLIC) | Inhaber:in / Team derselben Praxis (`owner_crud_b2b_contacts`, PUBLIC) | Inhaber:in / Team derselben Praxis (`owner_crud_b2b_contacts`, PUBLIC) | Inhaber:in / Team derselben Praxis (`owner_crud_b2b_contacts`, PUBLIC) | nur_lesen_sperre (insert or delete or update) |
@@ -127,4 +128,4 @@ sofern RLS an ist. Trigger-Sperren schränken zusätzlich ein, unabhängig von d
 | `zuzahlung_guthaben` | an | Inhaber:in / Team derselben Praxis (`Guthaben owner scoping`, PUBLIC) | Inhaber:in / Team derselben Praxis (`Guthaben owner scoping`, PUBLIC) | Inhaber:in / Team derselben Praxis (`Guthaben owner scoping`, PUBLIC) | Inhaber:in / Team derselben Praxis (`Guthaben owner scoping`, PUBLIC) | nur_lesen_sperre (insert or delete or update) |
 | `zuzahlung_korrekturen` | an | Inhaber:in / Team derselben Praxis (`Korrekturen select scoping`, PUBLIC) | Inhaber:in / Team derselben Praxis (`Korrekturen insert scoping`, PUBLIC) | — | — | nur_lesen_sperre (insert or delete or update) |
 
-Tabellen: 117 · Policies: 205
+Tabellen: 118 · Policies: 203

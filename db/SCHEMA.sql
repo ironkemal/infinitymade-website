@@ -3,18 +3,18 @@
 -- PURPOSE: Catalog definitions for enums, domains, composites, sequences, tables, constraints, and views.
 --
 -- ENVIRONMENT:        saas
--- LAST MIGRATION:     0178_leistung_online_buchbar
--- EXPORTED AT:        2026-12-11T21:28:59Z
--- ERZEUGT AM:         2026-12-11
+-- LAST MIGRATION:     20261213203234 0179_paket2b_storno_und_zahlung
+-- EXPORTED AT:        2026-12-13T20:32:49.119Z
+-- ERZEUGT AM:         2026-12-13
 -- POSTGRESQL VERSION: 17.6
 --
 -- COUNTS SUMMARY (SCOPE: schema-zaehler.js):
 --   public_tables:       119
---   table_columns:       1714
+--   table_columns:       1715
 --   view_columns:        38
 --   matview_columns:     0
 --   rls_policies:        203
---   functions:           202
+--   functions:           204
 --   triggers:            282
 --   indexes:             404
 --   auth_triggers:       1
@@ -2208,7 +2208,7 @@ COMMENT ON COLUMN public.invoices.steuerhinweis_text IS 'Wortlaut des gedruckten
 COMMENT ON COLUMN public.invoices.steuernummer_snapshot IS 'Steuernummer der Praxis zum Zeitpunkt der Rechnungsstellung (Snapshot, § 14 Abs. 4 Nr. 2 UStG).';
 COMMENT ON COLUMN public.invoices.aussteller_snapshot IS 'Praxis (Aussteller) wie gedruckt, eingefroren beim Entwurfsspeichern: name, inhaber, strasse, plzOrt, telefon, email, ik, bank{name,iban,bic}. Ab status<>draft gesperrt (invoice_festschreibung, 0075). § 147 Abs. 2 Nr. 1 AO, § 14 Abs. 4 Nr. 1 UStG.';
 COMMENT ON COLUMN public.invoices.empfaenger_snapshot IS 'Rechnungsempfänger wie gedruckt (Patient: name, strasse, plzOrt, geburtsdatum, krankenkasse, versichertennummer; BG: art=bg, empfaenger[], bezug[]). Kein IBAN, keine Diagnose. Ab status<>draft gesperrt (0075).';
-COMMENT ON COLUMN public.invoices.storno_von IS 'Nur ZU (0078): diese Zeile ist der Gegenbeleg (Storno) zur ZU storno_von — eigene ZU-Nummer, negative Beträge, status sent. Das Original steht danach auf cancelled. Je Original höchstens ein Gegenbeleg.';
+COMMENT ON COLUMN public.invoices.storno_von IS 'Gegenbeleg (Storno, 0078 ZU + 0179 alle Rechnungstypen): diese Zeile hebt die Original-Rechnung storno_von auf — eigene fortlaufende Nummer, negative Betraege, status sent. Das Original steht danach auf cancelled. Je Original hoechstens ein Gegenbeleg.';
 
 ALTER TABLE ONLY public.invoices
   ADD CONSTRAINT invoices_business_id_fkey FOREIGN KEY (business_id) REFERENCES businesses(id) ON DELETE CASCADE;
@@ -2254,7 +2254,7 @@ ALTER TABLE ONLY public.invoices
   ADD CONSTRAINT invoices_storno_von_fkey FOREIGN KEY (storno_von) REFERENCES invoices(id);
 
 ALTER TABLE ONLY public.invoices
-  ADD CONSTRAINT invoices_storno_von_nur_zuzahlung CHECK (storno_von IS NULL OR invoice_type = 'zuzahlung'::text AND storno_von <> id);
+  ADD CONSTRAINT invoices_storno_von_nicht_selbst CHECK (storno_von IS NULL OR storno_von <> id);
 
 ALTER TABLE ONLY public.invoices
   ADD CONSTRAINT invoices_verordnung_id_fkey FOREIGN KEY (verordnung_id) REFERENCES prescriptions(id) ON DELETE SET NULL;
@@ -3956,17 +3956,23 @@ CREATE TABLE public.rechnung_zahlungen (
   storniert_zeile_id uuid,
   bemerkung text,
   created_at timestamp with time zone DEFAULT timezone('utc'::text, now()) NOT NULL,
-  created_by uuid
+  created_by uuid,
+  beleg_id uuid
 );
+--   FK beleg_id -> belegliste(id)
 --   FK created_by -> profiles(id)
 --   FK invoice_id -> invoices(id)
 --   FK owner_id -> profiles(id)
 --   FK storniert_zeile_id -> rechnung_zahlungen(id)
 ALTER TABLE ONLY public.rechnung_zahlungen OWNER TO postgres;
 COMMENT ON TABLE public.rechnung_zahlungen IS 'Append-only Zahlungshistorie zu invoices (Privatrechnung). Der beglichene Betrag ist sum(betrag_eur), nicht invoices.payment_status - der ist nur Cache. UPDATE/DELETE per Trigger gesperrt (GoBD).';
+COMMENT ON COLUMN public.rechnung_zahlungen.beleg_id IS 'Optionaler Direktverweis auf die zugehoerige belegliste-Zeile (ab 0179 bei art=zahlung gesetzt; NULL bei Ausbuchung, Storno oder Altbestand).';
 
 ALTER TABLE ONLY public.rechnung_zahlungen
   ADD CONSTRAINT rechnung_zahlungen_art_check CHECK (art = ANY (ARRAY['zahlung'::text, 'ausbuchung'::text, 'storno'::text]));
+
+ALTER TABLE ONLY public.rechnung_zahlungen
+  ADD CONSTRAINT rechnung_zahlungen_beleg_id_fkey FOREIGN KEY (beleg_id) REFERENCES belegliste(id);
 
 ALTER TABLE ONLY public.rechnung_zahlungen
   ADD CONSTRAINT rechnung_zahlungen_created_by_fkey FOREIGN KEY (created_by) REFERENCES profiles(id) ON DELETE SET NULL;
