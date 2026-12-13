@@ -2,8 +2,8 @@
 titel: §302-Abrechnung — Live-SaaS-Abgleich (07.12.2026) & Durchführungsplan Phase 2–3
 typ: sitzungsnotiz
 angelegt: 2026-12-07
-aktualisiert: 2026-12-07
-quelle: Amtliche Kostenträgerdateien Q4/2026 (AO05Q426_KE3, BK05Q426_KE0, IK05Q426_KE0, EK05Q426_KE3, BN050526_KE0, LK05Q226_KE0) + Q1/2027 kommend (AO05Q127_KE0) + Box-Seed 0151 + Live-SaaS-Synchronisation
+aktualisiert: 2026-12-13
+quelle: Amtliche Kostenträgerdateien Q4/2026 (AO05Q426_KE3, BK05Q426_KE0, IK05Q426_KE0, EK05Q426_KE3, BN050526_KE0, LK05Q226_KE0) + Q1/2027 kommend (AO05Q127_KE0, AO05Q127_KE1) + Box-Seed 0151 + Live-SaaS-Synchronisation + Vollaudit 08./13.12.2026
 tags: [sitzung, 302, abrechnung, kostentraeger, live-sync, itsg, aze, das, podologie, plan, wiederaufnahme]
 ---
 
@@ -15,9 +15,9 @@ tags: [sitzung, 302, abrechnung, kostentraeger, live-sync, itsg, aze, das, podol
 
 ## 0. Kurzüberblick: Phasen, Status & Zeitbedarf
 
-| Phase | Inhalt | Status (07.12.2026) | Aktive Arbeitszeit | Externe Wartezeit (Kalender) |
+| Phase | Inhalt | Status (13.12.2026) | Aktive Arbeitszeit | Externe Wartezeit (Kalender) |
 |---|---|---|---|---|
-| **Phase 1** | Live-SaaS-Sync, Wissensbank, Q1/2027-Check, AZE/ITSG-Tests & Push | ✅ **abgeschlossen & gepusht** (`e998d2ae`, `0e4edba8`, `e6f14a12`) | 0 Min. offen | — |
+| **Phase 1** | Live-SaaS-Sync, Wissensbank, `AO05Q127_KE1`, Podologie-§302-Vollaudit & Push | ✅ **abgeschlossen & geprüft** (Phase 1 + `KE1` gepusht `e998d2ae`..`9c93784d`; Vollaudit + `13.12.`-Nachprüfung lokal verifiziert) | 0 Min. offen | — |
 | **Phase 2** | **2.1** 3 DAS-Rückfragen (IQVIA, BITMARCK, AOK) · **2.2** ITSG-Antrag `590537440.p10` + POSTIDENT → `.p7c`/`.p12` · **2.3** Echter signierter/verschlüsselter AZE-`03/03`-Test (`TSOL0001`) | ⏳ **offen** (externe Tore bei Melih) | **~45–60 Min.** *(Melih ~35–45 Min., Agent ~10–15 Min.)* | **~1–2 Wochen** *(ITSG-Ausstellung `.p7c` nach POSTIDENT; 2.1 läuft parallel)* |
 | **Phase 3** | **3.1** Podologie-Pilotpraxis Ende-zu-Ende bis Zahlungseingang · **3.2** Q1/2027-Nachzügler (`BK`/`IK`/`EK`) & Stichtagsumschaltung `01.01.2027` · **3.3** `01.02.2027` TP5 V22/V10 *(Auto-Switch)* | ⏳ **offen** (termin- & praxisgebunden) | **~1,5–2,5 Std.** *(Pilot ~1–2 Std., Q1/2027-Sync ~20–30 Min., optionaler Jan.-Test ~15 Min.)* | **~4–5 Wochen** ab Pilotstart *(1–2 Wo. Praxis-ITSG + bis 21 Kalendertage GKV-Zahlungsfrist)* |
 
@@ -52,7 +52,20 @@ tags: [sitzung, 302, abrechnung, kostentraeger, live-sync, itsg, aze, das, podol
      - **ITSG Trust-Anchors** (`api-backend/billing/dta/trust-anchors/meta.json` + heutiger CI-Lauf `itsg-trust-anchor-check.yml`, `2026-12-07 19:03 UTC`): `Keine Änderung` (alle `65` Anker aktuell). Alle relevanten DAS-Empfängerzertifikate — u. a. AZE (`107436557`), IQVIA (`661430035`, `661430046`, …), BITMARCK (`104027544`, `109900019`, `109905003`, `102109128`, `104593971`), DDG (`660510336`) und AOK-Anker — gültig bis **`31.12.2027`**.
      - **Test-Suites Phase 2/3 (alle grün, `0` Fehler):** `tp5-version.test.js` + `dta-signatur.test.js` + `abrechnung-stand*.test.js` + `software-hersteller-ik.test.js` (`12/12`), `signed-upload.test.js` + `artefakt-routes.test.js` (`22/22`), `itsg-trust-anchor.test.js` (`7/7`).
      - **Trust-Anchor-Frische-Simulation (`pruefeTrustAnchorFrische`):** Ein älteres ITSG-Sub-CA-Zertifikat läuft am **`05.01.2027 23:59:59Z`** ab. Simulation für `07.12.2026`, `25.12.2026` und `06.01.2027` bestätigt **`ok: true`** (kein Betriebsstopp; Nachfolge-CAs bis `2029`/`2031`/`2033` liegen bereits vor), ab `07.12.2026` erscheint aber die 30-Tage-Vorwarnung im Serverlog bis zum regulären ITSG-Annahmelisten-Update im Januar 2027.
-   - Auf `origin/main` gepusht (Phase 1): `e998d2ae` (`db/REGISTER.md`, `onprem/REGISTER.md`), `0e4edba8` (Wissensbank), `e6f14a12` (`fortschritte/2026-12-07.md`).
+   - Auf `origin/main` gepusht (Phase 1): `e998d2ae` (`db/REGISTER.md`, `onprem/REGISTER.md`), `0e4edba8` (Wissensbank), `e6f14a12` (`fortschritte/2026-12-07.md`), `25ef12d5`/`4cea2886` (Phase-2/3-Vorab-Audit), `9c93784d` (`AO05Q127_KE1.txt`).
+5. **Tiefen-Vollaudit Podologie-§302 (`08.12.2026`) & Nachprüfung auf Tages-HEAD (`13.12.2026` — `0` Bugs gefunden):**
+   - **Gesamte §302-/Podologie-/Kostenträger-/ITSG-/DTA-Testsuite (`13.12.2026` auf `HEAD`, mit `--import ./tools/test-browser-config.mjs`):** **`1.406` Tests (`1.405` bestanden, `0` Fehler, `1` übersprungen)** *(am `08.12.` `1.337/1.337` vor den Zuzahlungs-/ZIP-Export-Commits)*; zusätzlich `api-backend/db/migrate.test.js`: **`24/24` bestanden (`0` Fehler)**.
+   - **Statische & On-Prem-Gates (`13.12.2026`):** `npm run typecheck` (`0` Fehler), `node tools/check-select-spalten.mjs` (Exit `0`), `bash tools/check-onprem.sh` (Exit `0`).
+   - **Transitives 3-Hop-Routing-, Zertifikats-, DFU-E-Mail- & `VKG 09`-Vollaudit über alle GKV-Kassen × 16 Bundesländer (`10.720` Routen, `08.12.2026`):**
+     - `api-backend/lib/rezept-felder.js` (`kostentraegerEndzieleAufloesen`, `MAX_VERWEIS_SPRUENGE = 3`) löst alle realen 2-Hop-`VKG 01`-Ketten (30 Kassen, u. a. AOK Rhein-Neckar-Odenwald `107018414 → 107018425 → 108018007`) sauber auf.
+     - **`664/664` aktive Kassenketten (`08.12.2026`)** und **`663/663` (`01.01.2027`)** über alle 16 Bundesländer fehlerfrei: **`0` fehlende Podologie-DAS**, **`0` fehlende ITSG-Trust-Anchor-Zertifikate**, **`0` fehlende `dfu_email`**, **`0` fehlende `VKG 09`**, **`0` fehlende Papier-Anschriften**, **`0` veraltete `106198626`-Treffer (`kubus IT`) ab `01.01.2027`**.
+     - Die `6` inaktiven Alt-Einträge (`104101146`, `104401161`, `104501264`, `104801234`, `104901291`, `104901315`) sind historische `IKK Nordrhein`-Regionalverweise auf `104001441`, die laut amtlicher `IK05Q426_KE0.txt` Zeile 1011 zum `30.09.2026` beendet ist (`VDT+19950801+20260930`) — kein Softwarefehler.
+   - **Podologie-Preise, `15 €` Blattgebühr (`01.01.2027`), V21→V22 (`01.02.2027`) & `03/03`-E2E (`13.12.2026`):**
+     - Alle **`10/10` Podologie-Positionsnummern** (`78010`, `78020`, `78030`, `78040`, `78100`, `78510`, `78520`, `78610`, `79933`, `79934`) über `2026-12-13`, `2027-01-05`, `2027-02-05` und `2027-07-01` lückenlos auflösbar (`78020 = 51,92 €`, `10 % Zuzahlung = 5,19 €`).
+     - `buildDtaFile()` + `verschluesseleFuerEmpfaenger()` (AZE `107436557`, `65` Trust-Anchors) + `aktualisiereAuftragsdateiFuerVerschluesselung()` frisch geprüft: `2026-12-13` → `SLGA:21:0:0` / `SLLA:21:0:0` (`GES+00+36,73+51,92+15,19`), `2027-01-05` → `21:0:0` (`GES+00+31,73+51,92+20,19`, neue `15 €` Blattgebühr aktiv), `2027-02-05` → `SLGA:22:0:0` / `SLLA:22:0:0` (`GES+00+31,73+51,92+20,19`), jeweils gültige `TSOL0001` (`1.372` verschlüsselte Bytes) + 348-Byte-`.AUF` mit Flags `0303` (Positionen 207–210).
+   - **Tages-Checks `13.12.2026` (RSS & ITSG):**
+     - `node tools/kostentraeger-check.mjs`: `Nichts Neues — keine Nachricht.` (`BK05Q127`, `IK05Q127`, `EK05Q127` und `AO05Q127_KE2` noch nicht veröffentlicht).
+     - Live-Abgleich `https://trustcenter-data.itsg.de/dale/annahme-rsa4096.key` (`141.629` Bytes, SHA-256 `a2e9ce1ff4905b93a0d5718369730edec0f91a401e3bad95f3541edb2a54e587`): **`65/65` Zertifikate identisch** (`0` neu, `0` entfernt).
 
 ---
 
@@ -132,7 +145,7 @@ tags: [sitzung, 302, abrechnung, kostentraeger, live-sync, itsg, aze, das, podol
   - [ ] Eintragen in `tools/kostentraeger-ausgaben.json` (`gueltigAb: "2027-01-01"`), `tools/kostentraeger-laden.test.js`, `wissensbank/INDEX.md`, `wissensbank/REGISTER.md`.
   - [ ] Deterministischen Box-Seed (`0152+`) auf disposable Postgres 16 via `tools/kostentraeger-kutu-seed.mjs` erzeugen (`--tmpfs /var/lib/postgresql/data -c fsync=off -c synchronous_commit=off`), `api-backend/db/erwartete-zaehler.json`, `db/REGISTER.md`, `onprem/REGISTER.md` aktualisieren.
   - [ ] Volltest: Kostenträger-Unit-Tests (`106+`), `api-backend/db/migrate.test.js` (`24`), Postgres-16-Integrationstest `tools/kostentraeger-kutu-seed.integration.test.js` (`6/6` inkl. Trigger & 2. Lauf `degisiklik: false`), CI-Bekçi-Dry-Run (`karar: sessiz`).
-- **Trigger B — Am/ab `01.01.2027` (Aktivierung `AO05Q127_KE0` + alle Q1/2027-Dateien):**
+- **Trigger B — Am/ab `01.01.2027` (Aktivierung `AO05Q127_KE1` + alle Q1/2027-Dateien):**
   - [ ] Postgres-16 Box-Seed (`stichtag = 2027-01-01`) erzeugen + 2× `dogrula()` + Tests + Push (nach GO).
   - [ ] Nach Live-Write-GO: Live-SaaS-Sync (`synchronisiere({ write: true })` gegen `njvuclullotbksskpwgk` via `SUPABASE_ACCESS_TOKEN` In-Memory-PostgREST oder Host mit `api-backend/.env`) + 2. Dry-Run (`0` Reständerungen) → deaktiviert u. a. `106198626` (kubus IT DAV) ab `01.01.2027` sauber und schaltet alle Q1/2027-Dateien scharf.
 - **Release-Regel (`R6`):**
