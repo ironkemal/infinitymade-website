@@ -31,6 +31,7 @@ import { run as rezeptNormalize } from './tasks/rezept-normalize.js';
 import { run as rezeptOcr } from './tasks/rezept-ocr.js';
 import { run as rezeptValidate } from './tasks/rezept-validate.js';
 import { run as transkribieren } from './tasks/transkribieren.js';
+import { run as mailAssist } from './tasks/mail-assist.js';
 
 /**
  * Anbieter/Region für die Einstellungen (nur lesend). Bewusst ohne Endpunkt-Host oder Deployment-Namen.
@@ -57,7 +58,8 @@ export const TASKS = Object.freeze({
   'rezept-normalize': rezeptNormalize,
   'rezept-ocr': rezeptOcr,
   'rezept-validate': rezeptValidate,
-  'transkribieren': transkribieren
+  'transkribieren': transkribieren,
+  'mail-assist': mailAssist
 });
 
 const CHALLENGE_TYPES = new Set(['NAME','UNKNOWN','ANREDE_REST','ZIFFERNFOLGE','EMAIL_REST','PLZ_REST','QUASI_REIDENTIFIKATION','FUZZY_NAME_REST']);
@@ -275,14 +277,34 @@ export function createAiRouter({
     const effectiveActive = cfg.valid === true && ['direkt', 'jeton'].includes(cfg.mode) && operatorReady && ownerActive;
     const transcribeConfigured = cfg.mode === 'direkt' ? Boolean(cfg.transcribeDeployment) : true;
     const mailErlaubt = aufgabeErlaubt('b2c-draft', sperre);
+    const mailAssistErlaubt = aufgabeErlaubt('mail-assist', sperre);
     const diktatErlaubt = aufgabeErlaubt('transkribieren', sperre);
     const diktatVerfuegbar = effectiveActive && mailReady && transcribeConfigured && diktatErlaubt;
 
     const capabilities = {
       freeText: effectiveActive && cfg.allowFreeText === true,
       mailDraft: effectiveActive && mailReady && cfg.allowFreeText === true && mailErlaubt,
+      mailAssist: effectiveActive && mailReady && cfg.allowFreeText === true && mailAssistErlaubt,
       appointmentDraft: effectiveActive && mailReady && mailErlaubt
     };
+
+    const neuzustimmungErforderlich = !ownerActive && (decision.reason === 'INVALID_VERSION' || decision.reason === 'INVALID_INFO_VERSION');
+    let mailDisabledReason = null;
+    if (!capabilities.mailAssist) {
+      if (cfg.valid !== true || !['direkt', 'jeton'].includes(cfg.mode)) {
+        mailDisabledReason = 'KI-Unterstützung ist im System deaktiviert.';
+      } else if (!operatorReady) {
+        mailDisabledReason = 'KI-Unterstützung ist betreiber­seitig noch nicht freigegeben.';
+      } else if (neuzustimmungErforderlich) {
+        mailDisabledReason = 'KI-Hinweise wurden aktualisiert — Praxisleitung muss einmal neu zustimmen.';
+      } else if (!ownerActive) {
+        mailDisabledReason = 'KI-Unterstützung ist in den Praxiseinstellungen noch nicht freigeschaltet.';
+      } else if (!mailReady || cfg.allowFreeText !== true) {
+        mailDisabledReason = 'E-Mail-KI ist aktuell noch nicht freigeschaltet.';
+      } else if (!mailAssistErlaubt) {
+        mailDisabledReason = 'E-Mail-KI wurde in den Praxiseinstellungen ausgeschaltet.';
+      }
+    }
 
     return {
       decision,
@@ -291,9 +313,11 @@ export function createAiRouter({
       operatorReady,
       mailReady,
       ownerActive,
+      neuzustimmungErforderlich,
       effectiveActive,
       diktatVerfuegbar,
-      capabilities
+      capabilities,
+      mailDisabledReason
     };
   }
   // Gemeinsames Limit für die Einstellungs-Routen PATCH /_config und /_aufgaben (guvenlik 23.11.2026: /_config hatte keins)
@@ -325,13 +349,15 @@ export function createAiRouter({
   // GET /_healthstate: employee-safe read (berücksichtigt Praxissperren fail-closed)
   router.get('/_healthstate', authMiddleware, async (/** @type {import('express').Request} */ req, /** @type {import('express').Response} */ res) => {
     try {
-      const { cfg, effectiveActive, diktatVerfuegbar, capabilities } = await berechneStatus(/** @type {string} */ (req.auth?.tenantId));
+      const { cfg, effectiveActive, diktatVerfuegbar, capabilities, mailDisabledReason, neuzustimmungErforderlich } = await berechneStatus(/** @type {string} */ (req.auth?.tenantId));
 
       res.json({
         ok: true,
         active: effectiveActive,
         mode: ['aus', 'direkt', 'jeton'].includes(cfg.mode) ? cfg.mode : 'aus',
         diktat_verfuegbar: diktatVerfuegbar,
+        neuzustimmungErforderlich,
+        mailDisabledReason,
         capabilities
       });
     } catch {
@@ -356,9 +382,11 @@ export function createAiRouter({
         operatorReady,
         mailReady,
         ownerActive,
+        neuzustimmungErforderlich,
         effectiveActive,
         diktatVerfuegbar,
-        capabilities
+        capabilities,
+        mailDisabledReason
       } = await berechneStatus(/** @type {string} */ (req.auth.tenantId));
 
       let disabledReason = null;
@@ -366,6 +394,8 @@ export function createAiRouter({
         disabledReason = 'KI-Dienst ist im System deaktiviert oder ungültig konfiguriert';
       } else if (!operatorReady) {
         disabledReason = 'Betreiberfreigabe fehlt';
+      } else if (neuzustimmungErforderlich) {
+        disabledReason = 'Die KI-Hinweise wurden aktualisiert — bitte einmal neu zustimmen';
       } else if (!ownerActive) {
         disabledReason = 'Freischaltung durch den Praxisinhaber fehlt';
       }
@@ -375,11 +405,13 @@ export function createAiRouter({
         mode: ['aus', 'direkt', 'jeton'].includes(cfg.mode) ? cfg.mode : 'aus',
         operatorReady,
         ownerActive,
+        neuzustimmungErforderlich,
         mailReady,
         active: effectiveActive,
         diktat_verfuegbar: diktatVerfuegbar,
         capabilities,
         disabledReason,
+        mailDisabledReason,
         // Phase 7b KI-Stufe 1: nur lesende Anzeige von Anbieter + Region (kein Host, kein Schlüssel; guvenlik/legal-de 23.11.2026)
         anbieter: anbieterAnzeige(cfg),
         // Aufgaben einzeln an/aus (ki-aufgaben-sperre.js): Sperre frisch gelesen, kaputt = alles gesperrt

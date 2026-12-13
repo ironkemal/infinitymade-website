@@ -117,6 +117,70 @@ function checkUnknownKeys(obj, allowedKeys, path = '') {
 }
 
 /**
+ * Prüft geprüfte freie Termine (max. 9 Einträge, streng formatiertes Label).
+ * @param {unknown} slots
+ */
+function validateSlotLabels(slots) {
+  if (slots === undefined) return;
+  if (!Array.isArray(slots)) throw createSchemaError('slots muss ein Array sein');
+  if (slots.length > 9) throw createSchemaError('slots überschreitet Maximalgröße von 9');
+  for (let i = 0; i < slots.length; i++) {
+    const rawS = slots[i];
+    if (!rawS || typeof rawS !== 'object' || Array.isArray(rawS)) throw createSchemaError(`slots[${i}] muss ein Objekt sein`);
+    const slot = /** @type {Record<string, unknown>} */ (rawS);
+    checkUnknownKeys(slot, ['label'], `slots[${i}]`);
+    if (typeof slot.label !== 'string' || !RE_SLOT_LABEL.test(slot.label)) {
+      throw createSchemaError(`slots[${i}].label muss das Format "Dienstag, 08.12., 09:30 Uhr" haben`);
+    }
+  }
+}
+
+/**
+ * Validiert Nutzlast für `mail-assist` (Teil B3, O-284).
+ * Erlaubt ausschließlich aktion, text, betreff, anweisung, slots und ki_vorschau —
+ * niemals contacts, recipients, notes, system_prompt oder ki_confirmation.
+ * @param {Record<string, unknown>} payload
+ * @param {{ allowFreeText: boolean }} ctx
+ */
+function validateMailAssistPayload(payload, { allowFreeText }) {
+  checkUnknownKeys(payload, ['aktion', 'text', 'betreff', 'anweisung', 'slots', 'ki_vorschau']);
+
+  if (!allowFreeText) {
+    throw createSchemaError('Freitext ist ohne Betreiber-Freigabe (AI_ALLOW_FREETEXT=1) gesperrt', 'KI_FREITEXT_GESPERRT', 403);
+  }
+
+  const aktion = payload.aktion;
+  if (typeof aktion !== 'string' || !['schreiben', 'verbessern', 'kuerzen', 'zusammenfassen'].includes(aktion)) {
+    throw createSchemaError('aktion muss schreiben, verbessern, kuerzen oder zusammenfassen sein');
+  }
+
+  if (payload.text !== undefined) {
+    if (typeof payload.text !== 'string') throw createSchemaError('text muss ein String sein');
+    if (payload.text.length > 5000) throw createSchemaError('text überschreitet Maximallänge von 5000 Zeichen');
+  }
+  if (payload.betreff !== undefined) {
+    if (typeof payload.betreff !== 'string') throw createSchemaError('betreff muss ein String sein');
+    if (payload.betreff.length > 200) throw createSchemaError('betreff überschreitet Maximallänge von 200 Zeichen');
+  }
+  if (payload.anweisung !== undefined) {
+    if (typeof payload.anweisung !== 'string') throw createSchemaError('anweisung muss ein String sein');
+    if (payload.anweisung.length > 500) throw createSchemaError('anweisung überschreitet Maximallänge von 500 Zeichen');
+  }
+
+  const hatText = typeof payload.text === 'string' && payload.text.trim().length > 0;
+  const hatAnweisung = typeof payload.anweisung === 'string' && payload.anweisung.trim().length > 0;
+  if (aktion === 'schreiben') {
+    if (!hatAnweisung && !hatText) {
+      throw createSchemaError('Für schreiben ist eine Anweisung oder ein Entwurfstext erforderlich');
+    }
+  } else if (!hatText) {
+    throw createSchemaError(`Für ${aktion} ist ein nicht-leerer text erforderlich`);
+  }
+
+  validateSlotLabels(payload.slots);
+}
+
+/**
  * Validates payload for b2c-draft and b2b-draft.
  * @param {Record<string, unknown>} payload
  * @param {{ mode: string, allowFreeText: boolean }} ctx
@@ -172,19 +236,7 @@ function validateDraftPayload(payload, { mode, allowFreeText }) {
 
   // Geprüfte freie Termine (Client hat sie gegen den Kalender geladen). `label` bleibt im Prompt
   // im Klartext, darum streng formatiert: "Dienstag, 08.12., 09:30 Uhr" — kein Freitext möglich.
-  if (payload.slots !== undefined) {
-    if (!Array.isArray(payload.slots)) throw createSchemaError('slots muss ein Array sein');
-    if (payload.slots.length > 9) throw createSchemaError('slots überschreitet Maximalgröße von 9');
-    for (let i = 0; i < payload.slots.length; i++) {
-      const rawS = payload.slots[i];
-      if (!rawS || typeof rawS !== 'object' || Array.isArray(rawS)) throw createSchemaError(`slots[${i}] muss ein Objekt sein`);
-      const slot = /** @type {Record<string, unknown>} */ (rawS);
-      checkUnknownKeys(slot, ['label'], `slots[${i}]`);
-      if (typeof slot.label !== 'string' || !RE_SLOT_LABEL.test(slot.label)) {
-        throw createSchemaError(`slots[${i}].label muss das Format "Dienstag, 08.12., 09:30 Uhr" haben`);
-      }
-    }
-  }
+  validateSlotLabels(payload.slots);
 
   if (payload.owner_info !== undefined) {
     if (!payload.owner_info || typeof payload.owner_info !== 'object' || Array.isArray(payload.owner_info)) {
@@ -622,6 +674,10 @@ export function validateTaskPayload(task, rawPayload, options = {}) {
     case 'b2c-draft':
     case 'b2b-draft':
       validateDraftPayload(payload, { mode, allowFreeText });
+      break;
+
+    case 'mail-assist':
+      validateMailAssistPayload(payload, { allowFreeText });
       break;
 
     case 'appointment-confirm-draft':

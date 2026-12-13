@@ -16,9 +16,9 @@ const RE_UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 
 /** Gruppen, wie die Praxis sie sieht. Nur Aufgaben, die über executeKiTask ein Modell rufen. */
 export const AUFGABEN_GRUPPEN = Object.freeze({
-  mail: Object.freeze({ label: 'E-Mail-Entwürfe (Patienten, Partner, Terminbestätigung)', aufgaben: Object.freeze(['b2c-draft', 'b2b-draft', 'appointment-confirm-draft']) }),
+  mail: Object.freeze({ label: 'E-Mail-Entwürfe & Mail-Assistent (mit Pflichtvorschau)', aufgaben: Object.freeze(['b2c-draft', 'b2b-draft', 'appointment-confirm-draft', 'mail-assist']) }),
   serie: Object.freeze({ label: 'Serientermine vorschlagen', aufgaben: Object.freeze(['series-scheduler']) }),
-  diktat: Object.freeze({ label: 'Sprachdiktat', aufgaben: Object.freeze(['transkribieren']) }),
+  diktat: Object.freeze({ label: 'Sprachdiktat (Ausnahme ohne vorherige Text-Vorschau)', aufgaben: Object.freeze(['transkribieren']) }),
   rezept: Object.freeze({ label: 'Verordnung aufbereiten (KI)', aufgaben: Object.freeze(['rezept-normalize', 'rezept-ocr']) }),
 });
 

@@ -1,5 +1,5 @@
-import { getKiConfig, updateOwnerOptIn, setzeKiAufgaben, testeKiVerbindung, verbindungstestText, CURRENT_EINWILLIGUNG_VERSION, refreshKiControls } from './ki-client.js?v=20261207k2';
-import { mountKiNutzung } from './ki-nutzung.js?v=20261127kn1';
+import { getKiConfig, updateOwnerOptIn, setzeKiAufgaben, testeKiVerbindung, verbindungstestText, CURRENT_EINWILLIGUNG_VERSION, refreshKiControls } from './ki-client.js?v=20261213b3';
+import { mountKiNutzung } from './ki-nutzung.js?v=20261213b3';
 
 /** @param {unknown} t */
 const escapeText = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c] || c));
@@ -95,6 +95,12 @@ export async function mountKiEinstellungen(container, deps = {}) {
           </div>
         </div>
 
+        ${cfg.neuzustimmungErforderlich ? `
+        <div id="kiNeuzustimmungHinweis" role="status" style="padding:10px 12px;background:var(--warning-dim,rgba(217,119,6,0.12));border:1px solid var(--warning,#d97706);border-radius:8px;font-size:12.5px;color:var(--text-main);line-height:1.5;">
+          <strong>Aktualisierte KI-Hinweise (${CURRENT_EINWILLIGUNG_VERSION}):</strong>
+          Bitte bestätigen Sie die KI-Freischaltung unten einmal neu. Bis zur erneuten Zustimmung pausieren alle KI-Funktionen (einschließlich Sprachdiktat und Serientermine); alle manuellen und regelbasierten Praxisfunktionen laufen unverändert weiter.
+        </div>` : ''}
+
         ${!isEffective ? `
         <!-- Box-Test 22.11.2026: Grund und „was ohne KI weiter geht“ sichtbar machen (vorher nur ○ Deaktiviert). -->
         <div id="kiAusHinweis" style="padding:10px 12px;background:var(--bg-card-solid);border:1px solid var(--border);border-radius:8px;font-size:12.5px;color:var(--text-main);line-height:1.5;">
@@ -143,12 +149,13 @@ export async function mountKiEinstellungen(container, deps = {}) {
           </label>`).join('')}
         </div>` : ''}
 
-        <!-- Datenschutzhinweis -->
+        <!-- Datenschutzhinweis (differenziert nach Text-Pflichtvorschau vs. Diktat-Ausnahme, legal-de) -->
         <div style="padding:10px 12px;background:var(--bg-card-solid);border:1px solid var(--border);border-radius:8px;font-size:12px;color:var(--text-muted);line-height:1.5;">
-          <strong style="color:var(--text-main);">Datenschutz &amp; Vertraulichkeit:</strong>
-          Die Datenübermittlung erfolgt pseudonymisiert direkt an den jeweiligen Schnittstellen-Anbieter.
-          Es existiert <strong>keine Garantie vollständiger Anonymität</strong> und <strong>kein zentrales Relay</strong>.
-          KI-Vorschläge sind Entwürfe — bitte vor Verwendung prüfen. Manuelle Praxisfunktionen bleiben unabhängig nutzbar. Ihre Freischaltung ersetzt keine technische Freigabe. Die regelbasierte Rezeptprüfung nutzt keine KI. Bildübertragung zur KI ist gesperrt.
+          <strong style="color:var(--text-main);">Datenschutz, Pflichtvorschau &amp; Diktat-Ausnahme:</strong>
+          Bei E-Mail-KI-Funktionen werden erkannte personenbezogene Angaben vorab pseudonymisiert (maskiert); vor jeder Übertragung zeigt Praxura eine <strong>verpflichtende Vorschau</strong> mit Möglichkeit zur manuellen Nachschwärzung.
+          <strong>Ausdrückliche Ausnahme — Sprachdiktat:</strong> Das Sprachdiktat überträgt Sprache ohne vorherige Text-Vorschau und ohne Textmaskierung direkt an Microsoft Azure (EU, Schweden); bitte beim Diktieren keine Patientennamen, Diagnosen oder sensiblen Personendaten nennen.
+          Es besteht <strong>keine Garantie vollständiger Anonymität</strong> und <strong>kein zentrales Relay</strong>.
+          KI-Ausgaben sind stets Entwürfe — bitte vor dem Versand prüfen. Manuelle Praxisfunktionen bleiben unabhängig nutzbar. Ihre Freischaltung ersetzt keine technische Freigabe. Die regelbasierte Rezeptprüfung nutzt keine KI. Bildübertragung zur KI ist gesperrt.
         </div>
         ${isOwner ? '<div id="kiNutzungMount"></div>' : ''}
       </div>

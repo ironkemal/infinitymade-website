@@ -9,10 +9,11 @@
  */
 'use strict';
 
-import { zeitwunschAus } from './anfrage-bearbeiten.js?v=20261209c6';
+import { zeitwunschAus } from './anfrage-bearbeiten.js?v=20261213b3';
 import { mailStatusText } from './mail-entwurf.js?v=20261207a5';
-import { requestKiTask, createKiSourceGuard } from './ki-client.js?v=20261207k2';
-import { zeigeKiRueckfrageDialog } from './ki-rueckfrage.js?v=20261207k2';
+import { requestKiTask, createKiSourceGuard } from './ki-client.js?v=20261213b3';
+import { zeigeKiRueckfrageDialog } from './ki-rueckfrage.js?v=20261213b3';
+import { mountMailKi, MAIL_KI_ENTWURF_HINWEIS } from './mail-ki.js?v=20261213b3';
 import { bereinigeKiNachricht, baueMailVorschau } from './ki-text.js?v=20261206k1';
 import { ladeSlotsFuerAnfrage } from './anfrage-slots.js?v=20261206k1';
 import { pruefeGenannteZeiten } from './ki-zeitcheck.js?v=20261206k1';
@@ -20,7 +21,7 @@ import { slotLabelAus, baueNachrueckerAnweisung, baueNachrueckerReq, baueMailto 
 
 // DSGVO-Audit B-14 / KI-VO Art. 50 (LEGAL_DECISIONS 24.11.): Kennzeichnung bleibt fest am Entwurf stehen,
 // nicht nur als vorübergehender Hinweis nach dem Einfügen.
-export const KI_MARKE = '✨ KI-Entwurf — bitte vor Versand prüfen';
+export const KI_MARKE = MAIL_KI_ENTWURF_HINWEIS;
 
 const KI_VORLAGEN = [
   { id: 'terminvorschlag', label: 'Terminvorschlag', prompt: 'Schlage dem Patienten freundlich passende Termine aus den geprüften freien Terminen vor und bitte um kurze Bestätigung. Gibt es keine geprüften Termine, bitte stattdessen um Rückmeldung zu passenden Zeiten.' },
@@ -171,19 +172,7 @@ export function oeffneAnfrageNachricht({
         ${wunsch ? `<div style="margin-top:4px">${escapeHtml(wunsch).replace(/\n/g, ' · ')}</div>` : ''}
       </div>
 
-      <div class="anf-ki-box" style="padding:10px 12px;border:1px solid var(--border);border-radius:10px;background:var(--bg-card-solid,var(--bg-hover,rgba(0,0,0,.03)));margin-bottom:12px">
-        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;flex-wrap:wrap">
-          <span style="font-size:12px;font-weight:600;color:var(--text-main)">✨ KI-Entwurfshilfe</span>
-          <div style="display:flex;gap:6px;flex-wrap:wrap">
-            ${KI_VORLAGEN.map(v => `<button type="button" class="btn-ghost btn-sm anf-ki-preset" data-prompt="${escapeHtml(v.prompt)}" style="font-size:11px;padding:3px 8px">${escapeHtml(v.label)}</button>`).join('')}
-          </div>
-        </div>
-        <div style="display:flex;gap:8px;align-items:center">
-          <input type="text" id="patNachrichtKiPrompt" class="form-input" placeholder="Stichwort für KI, z. B. Rückfrage zur Leistung…" style="flex:1;font-size:13px" maxlength="300" />
-          <button type="button" id="patNachrichtKiBtn" class="btn-secondary btn-sm" style="white-space:nowrap">✨ Mit KI erstellen</button>
-        </div>
-        <div id="patNachrichtKiHinweis" hidden style="margin-top:6px;font-size:12px;color:var(--text-muted)"></div>
-      </div>
+      <div id="anfMailKiHost"></div>
 
       <p style="font-size:12px;color:var(--text-sub);margin-bottom:6px">${tl.anfragen_nachricht_hint}</p>
       <textarea id="patNachrichtInput" class="form-input" maxlength="2000" style="width:100%;height:150px;resize:vertical" placeholder="Ihre Nachricht an den Patienten…"></textarea>
@@ -198,87 +187,34 @@ export function oeffneAnfrageNachricht({
       </div>
     `,
     afterRender: () => {
-      const promptInput = document.getElementById('patNachrichtKiPrompt');
-      const kiBtn = document.getElementById('patNachrichtKiBtn');
-      const hinweisEl = document.getElementById('patNachrichtKiHinweis');
-      const textEl = document.getElementById('patNachrichtInput');
-
-      const zeigeHinweis = (msg, istFehler = false) => {
-        if (!hinweisEl) return;
-        hinweisEl.textContent = msg;
-        hinweisEl.style.color = istFehler ? 'var(--danger, #b91c1c)' : 'var(--text-muted)';
-        hinweisEl.hidden = !msg;
-      };
+      const textEl = /** @type {HTMLTextAreaElement | null} */ (document.getElementById('patNachrichtInput'));
+      const kiHost = document.getElementById('anfMailKiHost');
+      if (!textEl || !kiHost) return;
 
       // Freie Termine einmal pro Dialog laden (beim ersten KI-Klick), nie blockierend.
       /** @type {Promise<Array<{ label: string }>> | null} */
       let slotsPromise = null;
       const holeSlots = () => (slotsPromise ||= ladeSlotsFuerAnfrage({ req, API }).catch(() => []));
-      let kontextPromise = null;
-      const holeKontext = () => (kontextPromise ||= ladeAnfrageKontext({ supabase, req }));
 
-      async function kiEntwurfLaden(overridePrompt) {
-        if (!kiBtn) return;
-        const anweisung = (overridePrompt ?? promptInput?.value ?? '').trim();
-        const aktuellerText = textEl?.value?.trim() || '';
-        const guard = createKiSourceGuard([promptInput, textEl].filter(Boolean));
-        kiBtn.disabled = true;
-        const altLabel = kiBtn.textContent;
-        kiBtn.textContent = 'Entwurf läuft…';
-        zeigeHinweis('');
-        try {
+      mountMailKi({
+        hostEl: kiHost,
+        textEl,
+        aktionen: ['schreiben', 'verbessern', 'kuerzen', 'zusammenfassen'],
+        contextId: `anfrage-nachricht:${requestId}`,
+        apiBase: `${API}/ai`,
+        getToken: async () => (await supabase.auth.getSession())?.data?.session?.access_token || null,
+        isOwner: () => currentProfile?.role === 'owner',
+        getRole: () => currentProfile?.role || 'employee',
+        getKontext: async () => {
           const slots = await holeSlots();
-          const kontext = await holeKontext();
-          const body = await erstelleAnfrageKiEntwurf({
-            requestId,
-            req,
-            anweisung,
-            aktuellerText,
-            slots,
-            kontext,
-            currentProfile,
-            apiBase: `${API}/ai`,
-            getToken: async () => (await supabase.auth.getSession())?.data?.session?.access_token || null,
-            isSourceEdited: guard.isSourceEdited,
-          });
-          if (body && textEl) {
-            kiGenutzt = true;
-            document.getElementById('patNachrichtKiMarke')?.removeAttribute('hidden');
-            geprueftQuellen.push(anweisung, ...slots.map(s => s.label));
-            textEl.value = body.slice(0, 2000);
-            textEl.focus();
-            zeigeHinweis(slots.length
-              ? `Entwurf eingefügt (${slots.length} geprüfte freie Termine, Stand ${new Date().toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })} Uhr) — bitte vor dem Senden prüfen.`
-              : 'Entwurf eingefügt (keine freien Termine geprüft, der Text nennt keine Zeiten) — bitte vor dem Senden prüfen.');
-          } else {
-            zeigeHinweis('KI hat keinen Entwurf geliefert.', true);
-          }
-        } catch (e) {
-          if (e?.canceled) {
-            zeigeHinweis('KI-Entwurf abgebrochen.');
-          } else if (e?.code === 'AI_MODE_AUS' || e?.code === 'AI_MAIL_NOT_READY') {
-            zeigeHinweis('KI ist aktuell nicht aktiv. Status prüfen unter Einstellungen → KI-Assistent.', true);
-          } else if (e?.kiClientError === true && typeof e.message === 'string') {
-            zeigeHinweis(e.message, true);
-          } else {
-            zeigeHinweis('KI-Entwurf konnte nicht erstellt werden.', true);
-          }
-        } finally {
-          guard.dispose();
-          kiBtn.disabled = false;
-          kiBtn.textContent = altLabel;
-        }
-      }
-
-      kiBtn?.addEventListener('click', () => kiEntwurfLaden());
-      promptInput?.addEventListener('keydown', (ev) => {
-        if (ev.key === 'Enter') { ev.preventDefault(); kiEntwurfLaden(); }
-      });
-      document.querySelectorAll('.anf-ki-preset').forEach(btn => {
-        btn.addEventListener('click', () => {
-          if (promptInput) promptInput.value = btn.dataset.prompt || '';
-          kiEntwurfLaden(btn.dataset.prompt || '');
-        });
+          geprueftQuellen.push(...slots.map(s => s.label));
+          return { slots };
+        },
+        transformText: (s) => bereinigeKiNachricht(s).slice(0, 2000),
+        onApply: () => {
+          kiGenutzt = true;
+          document.getElementById('patNachrichtKiMarke')?.removeAttribute('hidden');
+        },
       });
     },
     onConfirm: async () => {

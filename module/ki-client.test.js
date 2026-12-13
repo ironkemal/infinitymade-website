@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {getKiConfig,updateOwnerOptIn,requestKiTask,createKiSourceGuard,validateKiChallenge,refreshKiControls} from './ki-client.js';
-const state={effective:true,mode:'direkt',mailReady:true,capabilities:{freeText:true,mailDraft:true,appointmentDraft:true}};
-const wire={success:true,active:true,mode:'direkt',operatorReady:true,ownerActive:true,mailReady:true,capabilities:state.capabilities,optIn:{informationVersion:'2026-10-30-v1',decidedAt:'2026-10-08T12:00:00Z'}};
+import {getKiConfig,updateOwnerOptIn,requestKiTask,createKiSourceGuard,validateKiChallenge,validateKiVorschau,CURRENT_EINWILLIGUNG_VERSION,refreshKiControls} from './ki-client.js';
+const state={effective:true,mode:'direkt',mailReady:true,capabilities:{freeText:true,mailDraft:true,mailAssist:true,appointmentDraft:true}};
+const wire={success:true,active:true,mode:'direkt',operatorReady:true,ownerActive:true,mailReady:true,capabilities:state.capabilities,optIn:{informationVersion:CURRENT_EINWILLIGUNG_VERSION,decidedAt:'2026-10-08T12:00:00Z'}};
 const response=(data,status=200)=>({ok:status>=200&&status<300,status,json:async()=>data});
 const challenge=()=>{const expiresAt=Date.now()+60000;return {challengeId:'a'.repeat(64)+'.'+expiresAt,expiresAt,candidates:[{id:'p1',text:'Synthetic Müller',type:'PERSON'}]};};
 function taskDeps(overrides={}) {return {getKiConfig:async()=>state,getToken:async()=>'synthetic',fetchImpl:async()=>response({success:true,draft:{subject:'Synthetic'}}),...overrides};}
@@ -13,7 +13,7 @@ test('nested owner metadata and explicit capabilities',async()=>{const cfg=await
 test('employee reads minimal healthstate',async()=>{let url;const cfg=await getKiConfig({isOwner:()=>false,getToken:async()=>'synthetic',fetchImpl:async u=>{url=u;return response({ok:true,active:true,mode:'direkt',capabilities:state.capabilities});}});assert.match(url,/_healthstate$/);assert.equal(cfg.effective,true);});
 test('network and HTTP errors never expose arbitrary text',async()=>{for(const fetchImpl of [async()=>{throw Error('PHI_SENTINEL');},async()=>response({error:'PHI_SENTINEL'},403)]){const cfg=await getKiConfig({getToken:async()=>'synthetic',fetchImpl});assert.equal(cfg.effective,false);assert.ok(!JSON.stringify(cfg).includes('PHI_SENTINEL'));}});
 for(const options of [{enabled:'false'},{enabled:true,tenantId:'foreign'},{enabled:true,informationVersion:'old'}]) test(`invalid owner payload rejected before network ${JSON.stringify(options)}`,async()=>{let n=0;await assert.rejects(()=>updateOwnerOptIn(options,{getToken:async()=>'synthetic',fetchImpl:async()=>{n++;}}));assert.equal(n,0);});
-test('owner false rejected and valid request sends only exact fields',async()=>{await assert.rejects(()=>updateOwnerOptIn({enabled:true},{isOwner:()=>false}));let sent;await updateOwnerOptIn({enabled:false},{getToken:async()=>'synthetic',fetchImpl:async(u,o)=>{sent=JSON.parse(o.body);return response({success:true});}});assert.deepEqual(sent,{enabled:false,informationVersion:'2026-10-30-v1'});});
+test('owner false rejected and valid request sends only exact fields',async()=>{await assert.rejects(()=>updateOwnerOptIn({enabled:true},{isOwner:()=>false}));let sent;await updateOwnerOptIn({enabled:false},{getToken:async()=>'synthetic',fetchImpl:async(u,o)=>{sent=JSON.parse(o.body);return response({success:true});}});assert.deepEqual(sent,{enabled:false,informationVersion:CURRENT_EINWILLIGUNG_VERSION});});
 test('unknown task and tenant input rejected with no fetch',async()=>{for(const [task,payload] of [['../config',{}],['b2c-draft',{tenantId:'other'}]]){let n=0;await assert.rejects(()=>requestKiTask(task,payload,taskDeps({fetchImpl:async()=>{n++;}})));assert.equal(n,0);}});
 test('mail requires explicit freeText capability',async()=>{let n=0;await assert.rejects(()=>requestKiTask('b2c-draft',{},taskDeps({getKiConfig:async()=>({...state,capabilities:{mailDraft:true}}),fetchImpl:async()=>{n++;}})));assert.equal(n,0);});
 test('appointment requires mail readiness even with active KI',async()=>{let n=0;await assert.rejects(()=>requestKiTask('appointment-confirm-draft',{},taskDeps({getKiConfig:async()=>({...state,mailReady:false}),fetchImpl:async()=>{n++;}})));assert.equal(n,0);});
@@ -105,3 +105,69 @@ test('late refresh cannot re-enable controls after newer disabled result',async(
 test('ungültige Modellantwort (502) wird genau einmal wiederholt',async()=>{let n=0;const d=await requestKiTask('b2c-draft',{},taskDeps({fetchImpl:async()=>{n++;return n===1?response({success:false,code:'KI_ANTWORT_UNGUELTIG'},502):response({success:true,draft:{subject:'ok'}});}}));assert.equal(n,2);assert.equal(d.draft.subject,'ok');});
 test('zweite ungültige Antwort wird nicht erneut wiederholt',async()=>{let n=0;await assert.rejects(()=>requestKiTask('b2c-draft',{},taskDeps({fetchImpl:async()=>{n++;return response({success:false,code:'KI_ANTWORT_UNGUELTIG'},502);}})),{code:'KI_TASK_FAILED'});assert.equal(n,2);});
 test('andere Fehler (503) werden nicht wiederholt',async()=>{let n=0;await assert.rejects(()=>requestKiTask('b2c-draft',{},taskDeps({fetchImpl:async()=>{n++;return response({success:false,code:'AI_UNAVAILABLE'},503);}})));assert.equal(n,1);});
+
+test('B3 Pflichtvorschau: 409 KI_VORSCHAU_ERFORDERLICH mit Nachschwärzungs-Re-Preview, Bestätigung und Abbruch', async () => {
+  const makeVorschau = (schwaerzungen = []) => {
+    const expiresAt = Date.now() + 120000;
+    return {
+      kennung: `${'a'.repeat(64)}.${expiresAt}.${'b'.repeat(32)}`,
+      expiresAt,
+      nachrichten: [{ role: 'user', content: schwaerzungen.length ? 'Maskiert ⟦SCHWAERZUNG_1⟧' : 'Entwurfstext' }],
+      schwaerzungen,
+      anbieter: { name: 'Microsoft Azure OpenAI', region: 'germanywestcentral', modus: 'direkt' },
+      hinweis: 'Keine Garantie vollständiger Anonymität.'
+    };
+  };
+  assert.equal(validateKiVorschau(makeVorschau()), true);
+
+  // 1. Re-Preview mit Schwärzung -> Bestätigung -> Erfolg
+  /** @type {any[]} */
+  const sentBodies = [];
+  let dialogCalls = 0;
+  const res = await requestKiTask('mail-assist', { aktion: 'verbessern', text: 'Hallo Welt' }, taskDeps({
+    fetchImpl: async (_u, opts) => {
+      const body = JSON.parse(opts.body);
+      sentBodies.push(body);
+      if (sentBodies.length === 1) return response({ success: false, code: 'KI_VORSCHAU_ERFORDERLICH', vorschau: makeVorschau([]) }, 409);
+      if (sentBodies.length === 2) return response({ success: false, code: 'KI_VORSCHAU_ERFORDERLICH', vorschau: makeVorschau(['Geheimwort']) }, 409);
+      return response({ success: true, aktion: 'verbessern', betreff: 'Hinweis', text: 'Verbessert' }, 200);
+    },
+    zeigeKiVorschauDialog: async (v) => {
+      dialogCalls++;
+      if (dialogCalls === 1) return { action: 'repreview', schwaerzungen: ['Geheimwort'] };
+      return { action: 'confirm', kennung: v.kennung, schwaerzungen: v.schwaerzungen };
+    }
+  }));
+  assert.equal(res.text, 'Verbessert');
+  assert.equal(dialogCalls, 2);
+  assert.deepEqual(sentBodies[1].ki_vorschau, { schwaerzungen: ['Geheimwort'] });
+  assert.ok(sentBodies[2].ki_vorschau.kennung);
+  assert.deepEqual(sentBodies[2].ki_vorschau.schwaerzungen, ['Geheimwort']);
+
+  // 2. Abbruch im Vorschau-Dialog -> kein weiterer API-Aufruf, canceled: true
+  let callsCancel = 0;
+  await assert.rejects(
+    () => requestKiTask('mail-assist', { aktion: 'verbessern', text: 'Hallo' }, taskDeps({
+      fetchImpl: async () => { callsCancel++; return response({ success: false, code: 'KI_VORSCHAU_ERFORDERLICH', vorschau: makeVorschau([]) }, 409); },
+      zeigeKiVorschauDialog: async () => null
+    })),
+    (err) => err.code === 'KI_VORSCHAU_ABGEBROCHEN' && err.canceled === true
+  );
+  assert.equal(callsCancel, 1);
+
+  // 3. ki_vorschau darf nicht vom Aufrufer direkt eingeschleust werden
+  await assert.rejects(
+    () => requestKiTask('mail-assist', { aktion: 'verbessern', text: 'Hallo', ki_vorschau: { kennung: 'fake' } }, taskDeps()),
+    { code: 'KI_PAYLOAD_INVALID' }
+  );
+});
+
+test('B3 getKiConfig meldet neuzustimmungErforderlich klar', async () => {
+  const cfg = await getKiConfig({
+    getToken: async () => 'synthetic',
+    fetchImpl: async () => response({ ...wire, active: false, ownerActive: false, neuzustimmungErforderlich: true })
+  });
+  assert.equal(cfg.effective, false);
+  assert.equal(cfg.neuzustimmungErforderlich, true);
+  assert.equal(cfg.disabledReason, 'KI_NEUZUSTIMMUNG_ERFORDERLICH');
+});

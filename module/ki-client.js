@@ -1,19 +1,21 @@
 /** Local authenticated KI client. Default off; server capabilities remain authoritative. */
-import { attachDiktatToMailInputs } from './diktat.js?v=20261203d1';
-export { attachDiktatToMailInputs };
-export const CURRENT_EINWILLIGUNG_VERSION = '2026-10-30-v1';
-const TASKS = new Set(['b2c-draft', 'b2b-draft', 'appointment-confirm-draft', 'series-rank', 'series_meta']);
-const MAIL = new Set(['b2c-draft', 'b2b-draft']);
+import { attachDiktatToMailInputs } from './diktat.js?v=20261213b3';
+import { zeigeKiVorschauDialog, schliesseKiVorschauDialog } from './ki-vorschau-dialog.js?v=20261213b3';
+export { attachDiktatToMailInputs, zeigeKiVorschauDialog, schliesseKiVorschauDialog };
+export const CURRENT_EINWILLIGUNG_VERSION = '2026-12-13-v2';
+const TASKS = new Set(['b2c-draft', 'b2b-draft', 'appointment-confirm-draft', 'mail-assist', 'series-rank', 'series_meta']);
+const MAIL = new Set(['b2c-draft', 'b2b-draft', 'mail-assist']);
 const DEFAULT_AI_BASE = '/api/ai';
 const fail = (code, message, status = 400) => Object.assign(new Error(message), { code, status, kiClientError:true });
-const offline = () => ({ effective:false, mode:'aus', operatorReady:false, ownerActive:false, mailReady:false, freeText:false, diktat_verfuegbar:false,
-  capabilities:{mailDraft:false,appointmentDraft:false,freeText:false}, disabledReason:'KI_DEAKTIVIERT',
+const offline = () => ({ effective:false, mode:'aus', operatorReady:false, ownerActive:false, neuzustimmungErforderlich:false, mailReady:false, freeText:false, diktat_verfuegbar:false,
+  capabilities:{mailDraft:false,mailAssist:false,appointmentDraft:false,freeText:false}, disabledReason:'KI_DEAKTIVIERT',
   disabledReasonText:'KI-Unterstützung ist deaktiviert oder derzeit nicht erreichbar.', informationVersion:null, decidedAt:null });
 
 // Only our own constant messages reach the UI, never server/provider error text.
-function mailDisabledReason({mode, effective, operatorReady, ownerActive, mailReady, capabilities}, employee) {
+function mailDisabledReason({mode, effective, operatorReady, ownerActive, neuzustimmungErforderlich, mailReady, capabilities}, employee) {
   if (mode === 'aus') return ['KI_DEAKTIVIERT', 'KI-Dienst ist ausgeschaltet oder nicht eingerichtet. Bitte technische Freigabe prüfen lassen.'];
   if (!employee && !operatorReady) return ['KI_BETREIBER_FREIGABE_FEHLT', 'Technische KI-Freigabe fehlt. Bitte Praxisadministrator kontaktieren.'];
+  if (neuzustimmungErforderlich) return ['KI_NEUZUSTIMMUNG_ERFORDERLICH', 'Die KI-Hinweise wurden aktualisiert — bitte unter Einstellungen → KI-Unterstützung einmal neu zustimmen.'];
   if (!employee && !ownerActive) return ['KI_EINWILLIGUNG_FEHLT', 'KI-Freischaltung fehlt. Der Praxisinhaber kann sie unter Einstellungen → KI-Unterstützung erteilen.'];
   if (!effective) return ['KI_NICHT_BEREIT', 'KI-Dienst ist derzeit nicht bereit. Manuelles Schreiben bleibt verfügbar.'];
   if (!mailReady) return ['KI_MAIL_NICHT_FREIGEGEBEN', 'KI-Mail-Assistent ist technisch noch nicht freigegeben. Eine Gmail-Verbindung allein genügt nicht.'];
@@ -40,9 +42,11 @@ export async function getKiConfig(deps = {}) {
     const capabilities = {
       freeText:effective && data.capabilities?.freeText === true,
       mailDraft:effective && data.capabilities?.freeText === true && data.capabilities?.mailDraft === true,
+      mailAssist:effective && data.capabilities?.freeText === true && (data.capabilities?.mailAssist === true || data.capabilities?.mailDraft === true),
       appointmentDraft:effective && data.capabilities?.appointmentDraft === true
     };
     const config = { ...offline(), mode,effective,operatorReady:data.operatorReady === true,ownerActive:data.ownerActive === true,
+      neuzustimmungErforderlich:data.neuzustimmungErforderlich === true,
       mailReady:data.mailReady === true || (employee && capabilities.appointmentDraft),freeText:capabilities.freeText,capabilities,
       diktat_verfuegbar,
       aufgaben: Array.isArray(data.aufgaben) ? data.aufgaben.filter(a => a && /^[a-z]{2,20}$/.test(a.id) && typeof a.label === 'string').slice(0, 10).map(a => ({ id: a.id, label: a.label.slice(0, 80), gesperrt: a.gesperrt === true })) : [],
@@ -143,16 +147,31 @@ export function createKiSourceGuard(elements = [], getValue = () => elements.map
     dispose:()=>{for(const el of elements) {el?.removeEventListener('input',mark);el?.removeEventListener('change',mark);}} };
 }
 
+export function validateKiVorschau(value, now = Date.now()) {
+  if (!value || typeof value !== 'object') return false;
+  if (typeof value.kennung !== 'string' || !/^[0-9a-f]{64}\.[1-9][0-9]{0,15}\.[0-9a-f]{32}$/.test(value.kennung)) return false;
+  // +60 s Puffer gegen harmlose Browser-/Server-Uhrabweichung (Server bleibt allein maßgeblich).
+  if (typeof value.expiresAt !== 'number' || !Number.isSafeInteger(value.expiresAt) || value.expiresAt <= now - 30000 || value.expiresAt > now + 360000) return false;
+  if (Number(value.kennung.split('.')[1]) !== value.expiresAt) return false;
+  if (!Array.isArray(value.nachrichten) || value.nachrichten.length < 1 || value.nachrichten.length > 20) return false;
+  if (!value.nachrichten.every(m => m && typeof m === 'object' && ['system','user','assistant'].includes(m.role) && typeof m.content === 'string' && m.content.length <= 100000)) return false;
+  if (!value.anbieter || typeof value.anbieter !== 'object' || typeof value.anbieter.name !== 'string' || !['direkt','jeton'].includes(value.anbieter.modus)) return false;
+  if (typeof value.hinweis !== 'string' || value.hinweis.length < 1 || value.hinweis.length > 600) return false;
+  return true;
+}
+
 export async function requestKiTask(task, payload, deps = {}) {
   if (!TASKS.has(task)) throw fail('KI_TASK_INVALID','Unbekannte KI-Aktion.');
-  if (!payload || typeof payload !== 'object' || Array.isArray(payload) || Object.keys(payload).some(k=>['tenantId','tenant_id','ki_confirmation'].includes(k)))
+  if (!payload || typeof payload !== 'object' || Array.isArray(payload) || Object.keys(payload).some(k=>['tenantId','tenant_id','ki_confirmation','ki_vorschau'].includes(k)))
     throw fail('KI_PAYLOAD_INVALID','Ungültige KI-Eingabe.');
   const snapshot = JSON.parse(JSON.stringify(payload));
   const fingerprint = JSON.stringify(payload);
   const edited = () => deps.isSourceEdited?.() === true || JSON.stringify(payload) !== fingerprint;
   const cfg = await (deps.getKiConfig || getKiConfig)(deps);
   if (cfg.effective !== true || !['direkt','jeton'].includes(cfg.mode)) throw fail('AI_MODE_AUS','KI-Unterstützung ist deaktiviert. Manuelle Funktionen bleiben verfügbar.',503);
-  if (MAIL.has(task) && !(cfg.capabilities?.freeText === true && cfg.capabilities?.mailDraft === true))
+  if (task === 'mail-assist' && !(cfg.capabilities?.freeText === true && (cfg.capabilities?.mailAssist === true || cfg.capabilities?.mailDraft === true)))
+    throw fail('AI_MAIL_NOT_READY','E-Mail-Assistent ist derzeit deaktiviert.',503);
+  if (MAIL.has(task) && task !== 'mail-assist' && !(cfg.capabilities?.freeText === true && cfg.capabilities?.mailDraft === true))
     throw fail('AI_MAIL_NOT_READY','E-Mail-Assistent ist derzeit deaktiviert.',503);
   if (task === 'appointment-confirm-draft' && !(cfg.capabilities?.appointmentDraft === true && cfg.mailReady === true))
     throw fail('AI_MAIL_NOT_READY','Termin-E-Mail-Assistent ist derzeit deaktiviert.',503);
@@ -164,16 +183,72 @@ export async function requestKiTask(task, payload, deps = {}) {
     return fetchImpl(`${deps.apiBase || DEFAULT_AI_BASE}/${task}`, {method:'POST',headers:{'Content-Type':'application/json',Authorization:`Bearer ${token}`},body:JSON.stringify(body)});
   };
   const decode = async res => {try {return await res.json();} catch {return {};}};
-  const success = (res,data) => { if (!res.ok || data.success !== true) throw fail('KI_TASK_FAILED','KI-Verarbeitung fehlgeschlagen. Bitte manuell fortfahren.',res.status || 503);return data; };
+  const success = (res,data) => {
+    if (!res.ok || data.success !== true) {
+      if (res.status === 403 && data.code === 'KI_REST_BLOCKIERT') {
+        throw fail('KI_REST_BLOCKIERT','Sensible Angaben konnten nicht vollständig maskiert werden — Vorgang blockiert. Bitte manuell formulieren.',403);
+      }
+      if (res.status === 429) {
+        throw fail('AI_RATE_LIMIT_EXCEEDED','Zu viele KI-Anfragen in kurzer Zeit. Bitte einen Moment warten.',429);
+      }
+      throw fail('KI_TASK_FAILED','KI-Verarbeitung fehlgeschlagen. Bitte manuell fortfahren.',res.status || 503);
+    }
+    return data;
+  };
   let res;
   try {res = await post(snapshot);} catch (err) {if (err.kiClientError === true) throw err;throw fail('KI_NETWORK_ERROR','KI-Dienst derzeit nicht erreichbar.',503);}
   let data = await decode(res);
-  // Einmal wiederholen, wenn die Modellantwort das Schema verfehlt (selten, ohne Nebenwirkung).
+  // Einmal wiederholen, wenn die Modellantwort das Schema verfehlt (nur für Nicht-Vorschau-Schritt 1 ohne verbrauchte Einmal-Kennung).
   if (res.status === 502 && data.code === 'KI_ANTWORT_UNGUELTIG') {
     try {res = await post(snapshot);} catch (err) {if (err.kiClientError === true) throw err;throw fail('KI_NETWORK_ERROR','KI-Dienst derzeit nicht erreichbar.',503);}
     data = await decode(res);
   }
   if (res.ok) return success(res,data);
+
+  // Teil B1/B3: Serverseitige Pflichtvorschau (409 KI_VORSCHAU_ERFORDERLICH) inkl. Nachschwärzungs-Schleife
+  if (res.status === 409 && data.code === 'KI_VORSCHAU_ERFORDERLICH') {
+    const zeigeVorschau = typeof deps.zeigeKiVorschauDialog === 'function' ? deps.zeigeKiVorschauDialog : zeigeKiVorschauDialog;
+    let aktuell = data.vorschau;
+    for (let runde = 0; runde < 8; runde++) {
+      if (!validateKiVorschau(aktuell)) {
+        schliesseKiVorschauDialog(deps.document);
+        throw fail('KI_VORSCHAU_UNGUELTIG','Vorschau ist ungültig oder abgelaufen. Bitte Aktion neu starten.',409);
+      }
+      if (edited()) {
+        schliesseKiVorschauDialog(deps.document);
+        throw fail('KI_SOURCE_EDITED','Eingabe wurde geändert. Bitte Aktion neu starten.');
+      }
+      const entscheidung = await zeigeVorschau(aktuell, { ...deps, isSourceEdited: edited });
+      if (!entscheidung) {
+        schliesseKiVorschauDialog(deps.document);
+        throw Object.assign(fail('KI_VORSCHAU_ABGEBROCHEN','Vorgang abgebrochen. Es wurden keine Daten an den KI-Dienst übertragen.'), { canceled: true });
+      }
+      const schwaerzungen = Array.isArray(entscheidung.schwaerzungen) ? entscheidung.schwaerzungen : [];
+      const naechsterBody = entscheidung.action === 'repreview'
+        ? { ...snapshot, ki_vorschau: { schwaerzungen } }
+        : { ...snapshot, ki_vorschau: { kennung: entscheidung.kennung, ...(schwaerzungen.length ? { schwaerzungen } : {}) } };
+
+      try { res = await post(naechsterBody); } catch (err) {
+        schliesseKiVorschauDialog(deps.document);
+        if (err.kiClientError === true) throw err;
+        throw fail('KI_NETWORK_ERROR','KI-Dienst derzeit nicht erreichbar.',503);
+      }
+      data = await decode(res);
+      if (res.ok) {
+        schliesseKiVorschauDialog(deps.document);
+        return success(res, data);
+      }
+      if (res.status === 409 && data.code === 'KI_VORSCHAU_ERFORDERLICH' && data.vorschau) {
+        aktuell = data.vorschau;
+        continue;
+      }
+      schliesseKiVorschauDialog(deps.document);
+      return success(res, data);
+    }
+    schliesseKiVorschauDialog(deps.document);
+    throw fail('KI_RETRY_LIMIT','Vorschau konnte nicht bestätigt werden. Bitte Aktion neu starten.',409);
+  }
+
   if (res.status !== 409 || data.code !== 'KI_RUECKFRAGE') return success(res,data);
   const challenge = data.challenge || data;
   if (!validateKiChallenge(challenge)) throw fail('KI_CHALLENGE_INVALID','Rückfrage ist ungültig oder abgelaufen.');

@@ -43,6 +43,7 @@ import { starteSerieAuswahl } from './anfrage-serie.js?v=20261206t3';
 import { tageszeitAus, zeitwunschHinweis } from './serien-vorschlag.js?v=20261206t1';
 import { erstelleTerminPickerKarte, heuteBerlinIso, parseDatumIso, datumIso, formatDauer } from './termin-picker-karte.js?v=20261127tpk1';
 import { mailStatusText } from './mail-entwurf.js?v=20261207a5';
+import { mountMailKi } from './mail-ki.js?v=20261213b3';
 
 /** @type {object|null} Von `initAnfrageBearbeiten` gesetzter Zugang zur Dashboard-Umgebung. */
 let ctx = null;
@@ -725,6 +726,7 @@ export async function oeffneAnfrageAblehnen({ requestId, req, tl, afterRender })
     confirmText: tl.anfragen_absage_senden,
     html: `
       <label style="display:block;font-size:13px;color:var(--text-sub);margin-bottom:6px">${tl.anfragen_decline_reason}</label>
+      <div id="declineMailKiHost"></div>
       <textarea id="declineReasonInput" class="form-input" style="width:100%;height:70px;resize:vertical"></textarea>
       ${hatEmail ? `
         <label class="anfragen-alt-toggle" style="display:flex;align-items:center;gap:8px;margin-top:16px;font-size:14px;color:var(--text-main);cursor:pointer">
@@ -737,6 +739,21 @@ export async function oeffneAnfrageAblehnen({ requestId, req, tl, afterRender })
         : `<p style="margin-top:14px;font-size:12px;color:var(--text-sub)">${tl.anfragen_alt_keine_mail}</p>`}
     `,
     afterRender: () => {
+      const reasonEl = /** @type {HTMLTextAreaElement | null} */ (document.getElementById('declineReasonInput'));
+      const kiHost = document.getElementById('declineMailKiHost');
+      if (reasonEl && kiHost) {
+        const prof = getProfile?.();
+        mountMailKi({
+          hostEl: kiHost,
+          textEl: reasonEl,
+          aktionen: ['verbessern', 'kuerzen'],
+          contextId: `decline:${requestId}`,
+          apiBase: `${API}/ai`,
+          getToken: async () => (await getSession?.())?.access_token || null,
+          isOwner: () => prof?.role === 'owner',
+          getRole: () => prof?.role || 'employee',
+        });
+      }
       afterRender?.();
       const cb = document.getElementById('altAnbietenCb');
       const wrap = document.getElementById('altSlotsWrap');

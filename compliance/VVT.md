@@ -177,6 +177,14 @@ Yavuz Kemal Demir – InfinityMade tritt **doppelt** in Erscheinung:
 | Kennzeichnung | „KI-Entwurf — bitte vor Versand prüfen“ fest am Entwurf (KI-VO Art. 50) |
 | Protokoll | `ai_audit_log` (Nutzer-ID, Aufgabe, Modell, Tokens, Status, Hash der Anfrage) — keine Prompt-Inhalte |
 
+### Entwurfsergänzung (Stand 13.12.2026 — vor Scharfschaltung `AI_MAIL_READY=1`, Teil B)
+
+| Feld | Inhalt (Entwurf — noch nicht scharfgeschaltet, `AI_MAIL_READY=0`) |
+|---|---|
+| Erweiterung Mail-KI (`mail-assist`) | Organisatorische Textunterstützung (`schreiben`, `verbessern`, `kuerzen`, `zusammenfassen`) in Compose-Dialog, Anfrage-Nachricht und Ablehnungs-/Angebotsbegründung; keine Kontakte/Empfänger im Payload; MDR-Grenze (keine Diagnosen/Therapieempfehlungen); automatische Maskierung (inkl. `patients`-Wörterbuch, ICD-10, GKV/PKV) + verpflichtende Vorschau (`409 KI_VORSCHAU_ERFORDERLICH`) mit manueller Nachschwärzung vor jeder Übertragung; Ergebnis-Banner „KI-Entwurf — bitte vor dem Versand prüfen.“ |
+| Ausdrückliche Ausnahme: Sprachdiktat (`transkribieren`) | Sprachdiktat überträgt Audio ohne vorherige Text-Vorschau und ohne Textmaskierung direkt an Microsoft Azure (EU, Schweden) hinter den K4-Freigaben (`AI_MODE`, `AI_ACTIVATION_READY`, `AI_MAIL_READY`, Inhaber-Opt-in `2026-12-13-v2`, Aufgabengruppe `diktat`). Permanenter Hinweis (nicht über `localStorage` unterdrückbar): keine Patientennamen, Diagnosen oder sensiblen Personendaten diktieren; keine Speicherung der Audiodatei bei Praxura. |
+| Status | Technisch im Worktree umgesetzt (`AI_MAIL_READY=0` Default); Freigabe und Übernahme in produktive AVV/Kundenunterlagen (`dpa.html`) erst nach separater Prüfung und Freischaltung. |
+
 ## Verarbeitung 11 — Anamnese und Unterschrift am Tablet (im Auftrag)
 
 | Feld | Inhalt |

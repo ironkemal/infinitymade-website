@@ -198,7 +198,8 @@ export const KNOWN_AI_TASKS = Object.freeze(new Set([
   'series-scheduler',
   'b2b-draft',
   'rezept-normalize',
-  'transkribieren'
+  'transkribieren',
+  'mail-assist'
 ]));
 
 /**

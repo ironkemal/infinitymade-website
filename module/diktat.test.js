@@ -9,10 +9,10 @@ import {
   MIME_CANDIDATES
 } from './diktat.js';
 
-test('DIKTAT_LEGAL_NOTICE matches exact required German text', () => {
+test('DIKTAT_LEGAL_NOTICE matches exact required German text (B3 Diktat-Ausnahme, legal-de)', () => {
   assert.equal(
     DIKTAT_LEGAL_NOTICE,
-    'Ihre Sprache wird zur Umschrift an Microsoft Azure (EU, Schweden) gesendet und von Praxura nicht gespeichert – bitte nur diktieren, was zur Dokumentation nötig ist.'
+    'Ausnahme ohne vorherige Text-Vorschau: Ihre Sprache wird zur Umschrift direkt an Microsoft Azure (EU, Schweden) übertragen und von Praxura nicht gespeichert. Bitte keine Patientennamen, Diagnosen oder sensiblen Personendaten diktieren.'
   );
 });
 
@@ -159,7 +159,7 @@ function makeMiniDom() {
   return { doc, root, textarea };
 }
 
-test('Befund D: DSGVO-Hinweis bleibt beim ersten Diktat sichtbar und wird erst beim Schließen gemerkt', async () => {
+test('B3 legal-de: Diktat-Ausnahmehinweis erscheint bei jedem Aufnahmestart und wird nicht dauerhaft per localStorage unterdrückt', async () => {
   const { textarea } = makeMiniDom();
   const store = new Map();
   const storage = { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, String(v)) };
@@ -189,18 +189,20 @@ test('Befund D: DSGVO-Hinweis bleibt beim ersten Diktat sichtbar und wird erst b
     assert.equal(notice.hidden, true, 'vor dem ersten Diktat verborgen');
 
     await ctrl.start();
-    assert.equal(notice.hidden, false, 'DSGVO-Hinweis muss beim ersten Diktat sichtbar bleiben');
-    assert.equal(storage.getItem('praxura_diktat_hinweis_gesehen'), null, 'erst nach bewusstem Schließen merken');
+    assert.equal(notice.hidden, false, 'DSGVO-Ausnahmehinweis muss beim Diktat sichtbar sein');
+    assert.equal(storage.getItem('praxura_diktat_hinweis_gesehen'), null, 'nicht dauerhaft in localStorage merken');
 
     ctrl.cancel();
     const closeBtn = notice.querySelector('.diktat-notice-close');
     closeBtn.dispatchEvent({ type: 'click', stopPropagation() {} });
     assert.equal(notice.hidden, true);
-    assert.equal(storage.getItem('praxura_diktat_hinweis_gesehen'), '1');
+    assert.equal(storage.getItem('praxura_diktat_hinweis_gesehen'), null, 'Schließen darf nicht dauerhaft speichern');
 
     await ctrl.start();
-    assert.equal(notice.hidden, true, 'nach Bestätigung nicht erneut einblenden');
+    assert.equal(notice.hidden, false, 'beim nächsten Aufnahmestart erneut sichtbar');
     ctrl.cancel();
+    const btn = wrapper.children.find(c => c.classList.contains('diktat-controls'))?.children.find(c => c.classList.contains('diktat-btn'));
+    assert.ok(btn?.title?.includes('Ausnahme ohne Text-Vorschau'), 'resetToIdle muss den Diktat-Ausnahmehinweis am Button erhalten');
     ctrl.dispose();
   } finally {
     if (origNav) Object.defineProperty(globalThis, 'navigator', origNav);

@@ -5,8 +5,8 @@
 // Ablauf: MediaRecorder -> POST /api/ai/transkribieren -> Azure Audio -> Plain text in Textarea.
 */
 
-export const DIKTAT_LEGAL_NOTICE = 'Ihre Sprache wird zur Umschrift an Microsoft Azure (EU, Schweden) gesendet und von Praxura nicht gespeichert – bitte nur diktieren, was zur Dokumentation nötig ist.';
-const NOTICE_KEY = 'praxura_diktat_hinweis_gesehen';
+export const DIKTAT_LEGAL_NOTICE = 'Ausnahme ohne vorherige Text-Vorschau: Ihre Sprache wird zur Umschrift direkt an Microsoft Azure (EU, Schweden) übertragen und von Praxura nicht gespeichert. Bitte keine Patientennamen, Diagnosen oder sensiblen Personendaten diktieren.';
+const DIKTAT_BUTTON_HINWEIS = 'Sprachdiktat starten (Ausnahme ohne Text-Vorschau, Audio direkt an Azure EU — keine Namen oder Diagnosen diktieren)';
 
 export const MIME_CANDIDATES = Object.freeze([
   'audio/webm;codecs=opus',
@@ -108,7 +108,6 @@ export function attachDiktat(textarea, options = {}) {
   if (!doc) return null;
 
   const diktatVerfuegbar = options.diktat_verfuegbar !== false;
-  const storage = options.localStorageImpl || globalThis.localStorage;
   const getToken = options.getToken || (async () => null);
   const apiBase = options.apiBase || '/api/ai';
 
@@ -149,20 +148,20 @@ export function attachDiktat(textarea, options = {}) {
   statusOverlay.appendChild(levelWrap);
   statusOverlay.appendChild(statusText);
 
-  // 44x44 Button
+  // 44x44 Button (dauerhafter Hinweis auf Diktat-Ausnahme per title & aria-label, legal-de)
   const btn = doc.createElement('button');
   btn.type = 'button';
   btn.className = 'diktat-btn';
-  btn.setAttribute('aria-label', 'Diktat starten');
-  btn.title = 'Diktat starten';
+  btn.setAttribute('aria-label', DIKTAT_BUTTON_HINWEIS);
+  btn.title = DIKTAT_BUTTON_HINWEIS;
   btn.innerHTML = MIC_SVG;
 
-  // DSGVO-Hinweis (einmalig)
+  // DSGVO-Hinweis (bei jedem Aufnahmestart sichtbar, nicht dauerhaft über localStorage unterdrückbar)
   const notice = doc.createElement('div');
   notice.className = 'diktat-notice';
   notice.setAttribute('role', 'note');
   notice.hidden = true;
-  notice.innerHTML = `<span class="diktat-notice-text">${DIKTAT_LEGAL_NOTICE}</span><button type="button" class="diktat-notice-close" aria-label="Hinweis schließen">×</button>`;
+  notice.innerHTML = `<span class="diktat-notice-text">${DIKTAT_LEGAL_NOTICE}</span><button type="button" class="diktat-notice-close" aria-label="Hinweis für jetzt ausblenden">×</button>`;
 
   controls.appendChild(statusOverlay);
   controls.appendChild(btn);
@@ -171,7 +170,6 @@ export function attachDiktat(textarea, options = {}) {
 
   const closeNotice = () => {
     notice.hidden = true;
-    try { storage?.setItem(NOTICE_KEY, '1'); } catch {}
   };
 
   notice.querySelector('.diktat-notice-close')?.addEventListener('click', (e) => {
@@ -218,8 +216,8 @@ export function attachDiktat(textarea, options = {}) {
     isCancelled = false;
     btn.disabled = false;
     btn.classList.remove('is-recording', 'is-processing');
-    btn.setAttribute('aria-label', 'Diktat starten');
-    btn.title = 'Diktat starten';
+    btn.setAttribute('aria-label', DIKTAT_BUTTON_HINWEIS);
+    btn.title = DIKTAT_BUTTON_HINWEIS;
     btn.innerHTML = MIC_SVG;
     statusOverlay.hidden = true;
     statusText.textContent = '';
@@ -270,12 +268,8 @@ export function attachDiktat(textarea, options = {}) {
   async function startRecording() {
     if (isRecording || isProcessing) return;
 
-    // Einmaligen DSGVO-Hinweis anzeigen — erst beim bewussten Schließen (×) als gesehen merken.
-    let noticeSeen = false;
-    try { noticeSeen = storage?.getItem(NOTICE_KEY) === '1'; } catch {}
-    if (!noticeSeen) {
-      notice.hidden = false;
-    }
+    // Diktat-Ausnahmehinweis bei jedem Aufnahmestart einblenden (kein dauerhaftes Unterdrücken per localStorage).
+    notice.hidden = false;
 
     try {
       stream = await globalThis.navigator.mediaDevices.getUserMedia({ audio: true });
@@ -438,7 +432,8 @@ export function attachDiktat(textarea, options = {}) {
           toast.remove();
           btn.disabled = false;
           btn.classList.remove('is-unavailable');
-          btn.title = 'Diktat starten';
+          btn.setAttribute('aria-label', DIKTAT_BUTTON_HINWEIS);
+          btn.title = DIKTAT_BUTTON_HINWEIS;
         }, 3000);
       }
     };

@@ -62,7 +62,7 @@ function createEinwilligungError(message, code, status) {
   return err;
 }
 
-export const CURRENT_EINWILLIGUNG_VERSION = '2026-10-30-v1';
+export const CURRENT_EINWILLIGUNG_VERSION = '2026-12-13-v2';
 const RE_UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 function getDefaultDirectory() {
