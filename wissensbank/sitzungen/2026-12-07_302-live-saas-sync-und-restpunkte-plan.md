@@ -66,6 +66,11 @@ tags: [sitzung, 302, abrechnung, kostentraeger, live-sync, itsg, aze, das, podol
    - **Tages-Checks `13.12.2026` (RSS & ITSG):**
      - `node tools/kostentraeger-check.mjs`: `Nichts Neues — keine Nachricht.` (`BK05Q127`, `IK05Q127`, `EK05Q127` und `AO05Q127_KE2` noch nicht veröffentlicht).
      - Live-Abgleich `https://trustcenter-data.itsg.de/dale/annahme-rsa4096.key` (`141.629` Bytes, SHA-256 `a2e9ce1ff4905b93a0d5718369730edec0f91a401e3bad95f3541edb2a54e587`): **`65/65` Zertifikate identisch** (`0` neu, `0` entfernt).
+   - **Trockenläufe Phase 2.3 / 3.1 / 3.2 / 3.3 (`13.12.2026` — alle technisch machbaren Vorabprüfungen grün):**
+     - **Playwright-Browser-Probes (Podologie & Abrechnung, gegen lokalen `dev_server.cjs`):** `podo-maske-probe.mjs` (`32/32`), `podo-einheiten-probe.mjs` (`29/29`), `icd-dg-probe.mjs` (`15/15`), `abrechnung-probe.mjs` (100 %, `0` Konsolenfehler), `abrechnung-verlauf-layout-probe.mjs` (`12/12` Viewports `360–1440 px`, `0` Konsolenfehler).
+     - **Pilotpraxis-Kette & TA-Validatorsatz:** `module/abrechnung-detail.js` + `module/abrechnung-empfaenger.js` (`openDasGuideModalController`) + `begleitzettel.template.js` (`renderBegleitzettelBundle`/`renderUmschlagListe`) vollständig geprüft (`03/03`-Versand, `annahme-bestaetigen` → 21-Tage-Frist, ZAA-Import, `VKZ 04`-Korrektur & getrennte `VKZ 01`-Ausnahme); `node api-backend/billing/dta/ta-validator-satz.mjs` erzeugt **`8/8`** Normaldateien + **`7/7`** `--aze`-Dateien fehlerfrei.
+     - **`01.01.2027`-Stichtagssimulation (`synchronisiere()` In-Memory mit `AO05Q127_KE1.txt`):** `kostentraeger` `0` neu / `185` aktualisiert / `0` gelöscht (`106198626` kubus IT DAV planmäßig beendet `valid_to = 2026-12-31`, `36` aktive `dfu_email` inkl. `661430046`, `109905003`, `102109128`, `107299005` intakt); `kostentraeger_annahmestellen` `+2` neu (`105998018`), `~709` aktualisiert, `53` beendet (`valid_to = 2026-12-31`, kein DELETE); `kostentraeger_anschriften` `+0` neu / `~319` aktualisiert / `0` beendet; 2. Dry-Run am `01.01.2027` **`0` Reständerungen (100 % idempotent)**.
+     - **Release-Check `R6`:** Aktuelle `VERSION` ist `0.7.1` → nächster manueller Release mindestens **`0.8.0`** (`MINOR`).
 
 ---
 
