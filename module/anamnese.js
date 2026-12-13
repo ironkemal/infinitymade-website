@@ -1223,7 +1223,7 @@ async function ladeRxKontext(patientId, nr) {
   if (!patientId || !d.isPraxisSector(d.getSector())) { box.style.display = 'none'; return; }
   const { data: rx } = await d.supabase.from('prescriptions')
     .select('id, rezept_typ, status, heilmittel, icd10, diagnosegruppe, anzahl_einheiten, frequenz, ausstellungsdatum, gueltig_bis, hausbesuch, is_dringend, prescription_sessions(status)')
-    .eq('patient_id', patientId).in('status', ['parsed', 'confirmed', 'in_therapy'])
+    .eq('patient_id', patientId).in('status', ['confirmed', 'in_therapy'])
     .order('created_at', { ascending: false }).limit(1).maybeSingle();
   if (nr !== ladeNr) return;
   if (!rx) { box.style.display = 'none'; return; }

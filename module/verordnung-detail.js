@@ -827,7 +827,12 @@ function _nichtAufDemPapier(rx, esc, quelle, opt = {}) {
       _feld('Quelle', rx.quelle, esc),
       _feld('Angelegt am', _datum(rx.created_at), esc),
       _feld('Abrechnungsstatus', rx.abrechnung_status, esc),
-    ], esc)}`;
+    ], esc)}
+    ${_block('Therapiebericht', [
+      _feld('Angefordert', _jaNein(rx.bericht_angefordert), esc),
+      _feld('Status', BERICHT_LABEL[rx.bericht_status] || rx.bericht_status, esc)
+    ], esc)}
+    <div data-therapiebericht style="margin-top:8px;"></div>`;
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════

@@ -3146,6 +3146,14 @@ app.post('/api/arzt/resolve', requireAuthAI, async (req, res) => {
         code: 'ARZT_NAME_ANDERE_LANR'
       });
     }
+    if (!result.id && result.konflikt === 'lanr_anderer_name') {
+      const bestehendName = result.bestehend?.arzt_name || 'einem anderen Arzt';
+      return res.status(409).json({
+        error: `Diese LANR ist bereits für „${bestehendName}“ gespeichert. Bitte LANR prüfen oder den bestehenden Arzt bearbeiten.`,
+        code: 'ARZT_LANR_EXISTIERT',
+        arzt: result.bestehend || null
+      });
+    }
     if (!result.id) {
       return res.status(500).json({ error: 'Arzt konnte nicht angelegt werden' });
     }

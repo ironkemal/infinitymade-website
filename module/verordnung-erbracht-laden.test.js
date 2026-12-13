@@ -45,3 +45,22 @@ test('Erste erbrachte Einheit: keine Kandidaten -> keine Abfrage; Fehler -> leer
   const kaputt = createClient('https://test.invalid', 'k', { auth: { persistSession: false }, global: { fetch: async () => new Response('{"message":"x"}', { status: 500 }) } });
   assert.equal((await ladeErsteErbrachteEinheiten(kaputt, [{ id: 'RX-P', ausstellungsdatum: '2026-11-03' }])).size, 0);
 });
+
+test('M-24 (#419): erledigte Sitzung ohne done_at (Fallback created_at) & Teilfehler in Podologie werfen Physio nicht weg', async () => {
+  const teilKaputt = createClient('https://test.invalid', 'k', {
+    auth: { persistSession: false },
+    global: {
+      fetch: async (/** @type {any} */ url) => {
+        const u = new URL(url);
+        if (u.pathname.endsWith('prescription_sessions')) {
+          return new Response(JSON.stringify([{ prescription_id: 'RX-1', done_at: null, created_at: '2026-12-02T09:30:00Z' }]), {
+            headers: { 'Content-Type': 'application/json' },
+          });
+        }
+        return new Response('{"message":"podo-fehler"}', { status: 500 });
+      },
+    },
+  });
+  const karte = await ladeErsteErbrachteEinheiten(teilKaputt, [{ id: 'RX-1', ausstellungsdatum: '2026-11-30', therapie_bereich: 'physio' }]);
+  assert.equal(karte.get('RX-1'), '2026-12-02');
+});

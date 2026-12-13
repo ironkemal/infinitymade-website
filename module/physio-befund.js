@@ -37,7 +37,7 @@ import {
   leseMesswerte,
   uebernehmeVonVorbefund,
   standardVerordnungId,
-} from './physio-befund-logik.js?v=20261101b';
+} from './physio-befund-logik.js?v=20261213p2c';
 import { alsBerlinDatum } from './berlin-datum.js';
 import { zeichneKoerperkarte } from './koerperkarte.js?v=20261209g1';
 import { behandeltVonErmitteln, behandeltVonFeldHtml, behandeltVonLesen, behandeltVonFehlerText, BEHANDELT_VON_PFLICHT_TEXT } from './behandelt-von.js?v=20261209bl2';

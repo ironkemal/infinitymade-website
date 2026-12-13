@@ -795,6 +795,18 @@ test('standardVerordnungId: ohne laufende VO nie die stornierte', () => {
   assert.equal(standardVerordnungId([]), null);
 });
 
+test('M-19 (#419): standardVerordnungId schlaegt Entwurf (parsed) nie als aktive VO vor', () => {
+  assert.equal(standardVerordnungId([
+    { id: 'entwurf', status: 'parsed' },
+    { id: 'aktiv', status: 'confirmed' },
+  ]), 'aktiv');
+  assert.equal(standardVerordnungId([
+    { id: 'entwurf', status: 'parsed' },
+    { id: 'fertig', status: 'completed' },
+  ]), 'fertig');
+  assert.equal(standardVerordnungId([{ id: 'entwurf', status: 'parsed' }]), null);
+});
+
 test('neuerBefundZustand: Datum ist der Berliner Kalendertag', (t) => {
   t.mock.timers.enable({ apis: ['Date'], now: Date.parse('2026-11-01T23:30:00Z') });
   assert.equal(neuerBefundZustand({}).datum, '2026-11-02');

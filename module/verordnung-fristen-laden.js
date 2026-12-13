@@ -90,12 +90,19 @@ export async function ladeErsteErbrachteEinheiten(supabase, rezepte) {
     for (let i = 0; i < ids.length; i += 100) {
       const teil = ids.slice(i, i + 100);
       const [s, p] = await Promise.all([
-        supabase.from('prescription_sessions').select('prescription_id, done_at').in('prescription_id', teil).in('status', ['done', 'completed']).not('done_at', 'is', null).order('done_at', { ascending: true }).limit(5000),
+        supabase.from('prescription_sessions').select('prescription_id, done_at, created_at').in('prescription_id', teil).in('status', ['done', 'completed']).order('done_at', { ascending: true }).limit(5000),
         supabase.from('podologie_behandlungen').select('verordnung_id, behandlungsdatum').in('verordnung_id', teil).is('storniert_am', null).order('behandlungsdatum', { ascending: true }).limit(5000),
       ]);
-      if (s.error || p.error) return new Map();
-      for (const z of s.data || []) merke(z.prescription_id, z.done_at ? BERLIN_TAG.format(new Date(z.done_at)) : null);
-      for (const z of p.data || []) merke(z.verordnung_id, z.behandlungsdatum ? String(z.behandlungsdatum).slice(0, 10) : null);
+      if (s.error && p.error) return new Map();
+      if (!s.error) {
+        for (const z of s.data || []) {
+          const ts = z.done_at || z.created_at;
+          merke(z.prescription_id, ts ? BERLIN_TAG.format(new Date(ts)) : null);
+        }
+      }
+      if (!p.error) {
+        for (const z of p.data || []) merke(z.verordnung_id, z.behandlungsdatum ? String(z.behandlungsdatum).slice(0, 10) : null);
+      }
     }
   } catch { return new Map(); }
   return erste;

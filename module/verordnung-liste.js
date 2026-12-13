@@ -49,7 +49,7 @@ import { zuschnittAufbereitet } from './standort-zuschnitt.js?v=20261209i1';
 import { statusBadgeGross, bereichBadge, BITTE_PRUEFEN_FARBE, oeffneStatusDialogFuer, verordnungStatusInfo } from './abrechnungsstatus.js?v=20261117f2';
 import { leerHtml, fehlerHtml, chipsHtml, sucheHtml, zaehleGruppen, trefferText, balkenHtml, istAltDesign, SYMBOL } from './liste-werkzeug.js?v=20261206lw1';
 import { mitFehlerMelder } from './kopf-dokumente.js?v=20261123p3';
-import { zeigeVerordnungDetail } from './verordnung-detail.js?v=20261209a418';
+import { zeigeVerordnungDetail } from './verordnung-detail.js?v=20261213p2c';
 import { maskeHeimschicken, istVeraendert } from './verordnung-maske.js?v=20261213p2a';
 import { on } from './signal.js?v=20260813';
 

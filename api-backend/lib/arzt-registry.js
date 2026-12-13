@@ -79,7 +79,7 @@ function clean(v) {
  * @param {string}  ownerId   Mandant (profiles.owner_id-Wurzel)
  * @param {ArztInput}  [input]
  * @param {{ businessId?: string | null, quelle?: string | null }} [opts]
- * @returns {Promise<{id: string|null, created: boolean, enriched: string[], matchedBy: 'lanr'|'name'|null, konflikt?: 'name_andere_lanr'}>}
+ * @returns {Promise<{id: string|null, created: boolean, enriched: string[], matchedBy: 'lanr'|'name'|null, konflikt?: 'name_andere_lanr'|'lanr_anderer_name', bestehend?: { id: string, arzt_name: string, lanr: string | null }}>}
  */
 export async function resolveOrCreateArzt(supabase, ownerId, input = {}, opts = {}) {
   /** @type {{id: string|null, created: boolean, enriched: string[], matchedBy: 'lanr'|'name'|null}} */
@@ -138,6 +138,22 @@ export async function resolveOrCreateArzt(supabase, ownerId, input = {}, opts = 
 
   // ---- 2. Vorhandenen Datensatz anreichern ------------------------------
   if (existing) {
+    // B-15 (#419): Bei manuellem Anlegen (quelle === 'manuell') darf eine bereits vergebene
+    // LANR den bestehenden Arzt nicht still umbenennen. Bei OCR/Scan gewinnt weiter die LANR.
+    const istManuell = opts.quelle === 'manuell';
+    const altName = typeof existing.arzt_name === 'string' ? existing.arzt_name.trim() : '';
+    const neuName = typeof incoming.arzt_name === 'string' ? incoming.arzt_name.trim() : '';
+    if (matchedBy === 'lanr' && istManuell && altName && neuName && altName.toLowerCase() !== neuName.toLowerCase()) {
+      return {
+        id: null,
+        created: false,
+        enriched: [],
+        matchedBy: 'lanr',
+        konflikt: 'lanr_anderer_name',
+        bestehend: { id: existing.id, arzt_name: altName, lanr: existing.lanr || lanr },
+      };
+    }
+
     /** @type {Record<string, unknown>} */
     const patch = {};
 

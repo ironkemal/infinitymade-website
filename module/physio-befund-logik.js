@@ -28,13 +28,14 @@ import {
 } from './physio-befund-katalog.js';
 
 /**
- * Vorauswahl der Verordnung: die juengste laufende, sonst die juengste nicht
- * stornierte. Erwartet die Liste absteigend nach created_at.
+ * Vorauswahl der Verordnung: die juengste laufende/bestaetigte, sonst die juengste
+ * weder stornierte noch im Entwurf ('parsed'). Erwartet die Liste absteigend nach created_at.
  */
 export function standardVerordnungId(verordnungen) {
   const liste = verordnungen || [];
-  const laufend = liste.find((v) => ['parsed', 'confirmed', 'in_therapy'].includes(v.status));
-  const treffer = laufend || liste.find((v) => v.status !== 'cancelled');
+  // M-19 (#419): Entwurf-VOs ('parsed') nie automatisch als aktive Verordnung vorbelegen.
+  const laufend = liste.find((v) => ['confirmed', 'in_therapy'].includes(v.status));
+  const treffer = laufend || liste.find((v) => v.status !== 'cancelled' && v.status !== 'parsed');
   return treffer ? treffer.id : null;
 }
 

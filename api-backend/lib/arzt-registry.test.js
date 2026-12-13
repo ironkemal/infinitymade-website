@@ -265,5 +265,21 @@ await test('[Alt-Index] neue LANR, Name gehört Arzt mit anderer LANR → Konfli
   assert.equal(db._store.length, 1);
 });
 
+await test('B-15 (#419): manuelles Anlegen mit vorhandener LANR und anderem Namen → Konflikt statt stiller Umbenennung', async () => {
+  const db = makeStub([{ id: 'a', owner_id: OWNER, arzt_name: 'Dr. Alt', lanr: '123456601' }]);
+  const r = await resolveOrCreateArzt(db, OWNER, { name: 'Dr. Neu', lanr: '123456601' }, { quelle: 'manuell' });
+  assert.equal(r.id, null);
+  assert.equal(r.konflikt, 'lanr_anderer_name');
+  assert.equal(r.bestehend?.arzt_name, 'Dr. Alt');
+  assert.equal(db._store[0].arzt_name, 'Dr. Alt', 'bestehender Arzt darf nicht umbenannt werden');
+});
+
+await test('B-15 (#419): OCR-Quelle mit vorhandener LANR darf Namensänderung weiter übernehmen', async () => {
+  const db = makeStub([{ id: 'a', owner_id: OWNER, arzt_name: 'Dr. Alt', lanr: '123456601' }]);
+  const r = await resolveOrCreateArzt(db, OWNER, { name: 'Dr. Neu', lanr: '123456601' }, { quelle: 'ocr' });
+  assert.equal(r.id, 'a');
+  assert.equal(db._store[0].arzt_name, 'Dr. Neu');
+});
+
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);
