@@ -117,6 +117,72 @@ export async function schliesseRechnungAb(supabase, invoiceId) {
 }
 
 /**
+ * K-1 (#419, Konsey 13.12.2026): Festgeschriebene Rechnung (sent/paid, kein ZU/Gegenbeleg)
+ * über das Backend GoBD-konform stornieren (erzeugt Gegenbeleg + storniert offene Zahlungen atomar).
+ *
+ * @param {any} supabase
+ * @param {string} invoiceId
+ * @param {{ grund?: string | null, apiBasis?: string, token?: () => Promise<string | undefined> }} [opts]
+ * @returns {Promise<{ ok: boolean, daten?: any, meldung: ?string }>}
+ */
+export async function storniereRechnung(supabase, invoiceId, opts = {}) {
+  if (!invoiceId) return { ok: false, meldung: 'Rechnungs-ID fehlt.' };
+  const apiBasis = String(opts.apiBasis || '').replace(/\/+$/, '');
+  if (!apiBasis) return { ok: false, meldung: 'Backend-Adresse fehlt.' };
+  try {
+    const jwt = typeof opts.token === 'function'
+      ? await opts.token()
+      : (await supabase?.auth?.getSession?.())?.data?.session?.access_token;
+    if (!jwt) return { ok: false, meldung: 'Anmeldung abgelaufen — bitte neu anmelden.' };
+    const res = await fetch(`${apiBasis}/billing/rechnungen/${encodeURIComponent(invoiceId)}/storno`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + jwt },
+      body: JSON.stringify({ grund: opts.grund || null }),
+    });
+    const daten = await res.json().catch(() => ({}));
+    if (!res.ok) return { ok: false, meldung: daten?.error || `Storno fehlgeschlagen (${res.status})` };
+    return { ok: true, daten, meldung: null };
+  } catch (err) {
+    return { ok: false, meldung: /** @type {any} */ (err)?.message || 'Netzwerkfehler beim Stornieren.' };
+  }
+}
+
+/**
+ * K-3 (#419, Konsey 13.12.2026): Einzelne Zahlungs-/Ausbuchungszeile einer Rechnung
+ * atomar über das Backend stornieren (rechnung_zahlungen + belegliste + invoices + ggf. Rezept).
+ *
+ * @param {any} supabase
+ * @param {string} invoiceId
+ * @param {string} zahlungId
+ * @param {{ grund?: string | null, apiBasis?: string, token?: () => Promise<string | undefined> }} [opts]
+ * @returns {Promise<{ ok: boolean, daten?: any, meldung: ?string }>}
+ */
+export async function storniereRechnungszahlung(supabase, invoiceId, zahlungId, opts = {}) {
+  if (!invoiceId || !zahlungId) return { ok: false, meldung: 'Rechnungs- oder Zahlungs-ID fehlt.' };
+  const apiBasis = String(opts.apiBasis || '').replace(/\/+$/, '');
+  if (!apiBasis) return { ok: false, meldung: 'Backend-Adresse fehlt.' };
+  try {
+    const jwt = typeof opts.token === 'function'
+      ? await opts.token()
+      : (await supabase?.auth?.getSession?.())?.data?.session?.access_token;
+    if (!jwt) return { ok: false, meldung: 'Anmeldung abgelaufen — bitte neu anmelden.' };
+    const res = await fetch(
+      `${apiBasis}/billing/rechnungen/${encodeURIComponent(invoiceId)}/zahlungen/${encodeURIComponent(zahlungId)}/storno`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + jwt },
+        body: JSON.stringify({ grund: opts.grund || null }),
+      },
+    );
+    const daten = await res.json().catch(() => ({}));
+    if (!res.ok) return { ok: false, meldung: daten?.error || `Zahlungsstorno fehlgeschlagen (${res.status})` };
+    return { ok: true, daten, meldung: null };
+  } catch (err) {
+    return { ok: false, meldung: /** @type {any} */ (err)?.message || 'Netzwerkfehler beim Zahlungsstorno.' };
+  }
+}
+
+/**
  * Darf dieser Entwurf bezahlt werden? Ab 0080 verlässt eine Rechnung den Entwurf nur mit beiden Snapshots.
  * VOR dem Kassieren prüfen — sonst entsteht ein Kassenbeleg, und die Rechnung bleibt danach Entwurf.
  * Altbelege (status ≠ draft) sind frei (0080 prüft nur den Übergang). Lesefehler → nicht blockieren:

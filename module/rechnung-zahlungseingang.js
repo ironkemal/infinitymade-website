@@ -46,7 +46,7 @@ import {
   aktiveKonten, kontoAnzeige, istZahlungskategorie,
   AUSBUCHUNGSKONTO_STANDARD,
 } from './buchungskonten.js?v=20260909';
-import { frageZahlungsstatus } from './rechnung-zahlung.js?v=20261213p2a';
+import { frageZahlungsstatus } from './rechnung-zahlung.js?v=20261213p2b';
 import { alsISODatum } from './datum.js?v=20261001a';
 
 /**
@@ -301,6 +301,7 @@ export async function starteZahlungseingang({ invoiceId, apiBasis, token, profil
   return oeffneZahlungseingang({
     rechnung: { ...stand.rechnung, id: invoiceId },
     bereitsGebucht: stand.bereits_gebucht || 0,
+    zahlungen: Array.isArray(stand.zahlungen) ? stand.zahlungen : [],
     // Vom Server, bereits korrekt auf den Tenant aufgelöst (Angestellte haben
     // keinen eigenen Kontenrahmen, ihrer wäre sonst leer/falsch — Ops #271,
     // 08.09.2026, gefunden bei der Bestandsaufnahme zu #271).
@@ -329,7 +330,7 @@ export async function starteZahlungseingang({ invoiceId, apiBasis, token, profil
  */
 export function oeffneZahlungseingang(opts) {
   const {
-    rechnung, bereitsGebucht = 0, konten: kontenVomServer, profile, apiBasis, token, showToast,
+    rechnung, bereitsGebucht = 0, zahlungen = [], konten: kontenVomServer, profile, apiBasis, token, showToast,
   } = opts;
 
   const konten = Array.isArray(kontenVomServer) ? kontenVomServer : aktiveKonten(profile);
@@ -386,6 +387,32 @@ export function oeffneZahlungseingang(opts) {
     const ausbuchungskontoOptionen = konten
       .map(k => `<option value="${esc(k.code)}">${esc(kontoAnzeige(k))}</option>`).join('');
 
+    // K-3 (#419): Bisherige Buchungen mit atomarem Storno-Knopf je aktiver Zahlung/Ausbuchung.
+    const stornierteIds = new Set(
+      zahlungen.filter((/** @type {any} */ z) => z?.storniert_zeile_id).map((/** @type {any} */ z) => z.storniert_zeile_id),
+    );
+    const buchungenHtml = zahlungen.length
+      ? `<div style="border:1px solid var(--border);border-radius:8px;padding:10px 12px;margin-bottom:16px;">
+          <div style="font-size:12px;font-weight:600;margin-bottom:6px;">Bisherige Buchungen</div>
+          <div style="display:grid;gap:6px;">
+            ${zahlungen.map((/** @type {any} */ z) => {
+              const artText = z.art === 'storno' ? 'Storno' : (z.art === 'ausbuchung' ? 'Ausbuchung' : 'Zahlung');
+              const stornierbar = z.art !== 'storno' && !stornierteIds.has(z.id) && rechnung?.status !== 'cancelled';
+              const datum = z.zahlungsdatum ? String(z.zahlungsdatum).split('-').reverse().join('.') : '';
+              return `<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px;padding:4px 0;border-top:1px solid var(--border);">
+                <div>
+                  <span style="font-weight:600;">${esc(eur(Number(z.betrag_eur) || 0))}</span>
+                  <span style="color:var(--text-muted);"> · ${esc(artText)}${datum ? ' · ' + esc(datum) : ''}${z.gegenkonto_label ? ' · ' + esc(z.gegenkonto_label) : ''}</span>
+                  ${stornierteIds.has(z.id) ? '<span style="color:var(--text-muted);"> (storniert)</span>' : ''}
+                </div>
+                ${stornierbar ? `<button type="button" class="btn-ghost _zeStornoBtn" data-zahlung-id="${esc(z.id)}" style="padding:2px 8px;font-size:11px;color:var(--danger,#dc2626);">Stornieren</button>` : ''}
+              </div>`;
+            }).join('')}
+          </div>
+        </div>`
+      : '';
+    const vollBezahlt = offen <= 0;
+
     overlay.innerHTML = `
       <div role="dialog" aria-modal="true" aria-labelledby="_zeTitle"
         style="background:var(--bg-card-solid);border:1px solid var(--border);border-radius:12px;
@@ -406,18 +433,20 @@ export function oeffneZahlungseingang(opts) {
             <span style="font-weight:700;">${esc(eur(offen))}</span></div>
         </div>
 
+        ${buchungenHtml}
+
         <div style="display:grid;gap:12px;">
-          <label style="display:block;">
+          <label style="display:${vollBezahlt ? 'none' : 'block'};">
             <div style="${label}">Eingegangener Betrag</div>
             <input id="_zeBetrag" type="number" min="0" step="0.01" value="${offen.toFixed(2)}" style="${feld}">
           </label>
 
-          <label style="display:block;">
+          <label style="display:${vollBezahlt ? 'none' : 'block'};">
             <div style="${label}">Zahlungsdatum</div>
             <input id="_zeDatum" type="date" value="${alsISODatum(new Date())}" style="${feld}">
           </label>
 
-          <label style="display:block;">
+          <label style="display:${vollBezahlt ? 'none' : 'block'};">
             <div style="${label}">Zahlungsart</div>
             <select id="_zeKonto" style="${feld}">${zahlungskontoOptionen}</select>
           </label>
@@ -444,8 +473,8 @@ export function oeffneZahlungseingang(opts) {
           <div id="_zeFehler" style="display:none;font-size:12px;color:var(--danger,#dc2626);"></div>
 
           <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:4px;">
-            <button type="button" id="_zeAbbrechen" class="btn-ghost">Abbrechen</button>
-            <button type="button" id="_zeBuchen" class="btn-primary">Buchen</button>
+            <button type="button" id="_zeAbbrechen" class="btn-ghost">${vollBezahlt ? 'Schließen' : 'Abbrechen'}</button>
+            <button type="button" id="_zeBuchen" class="btn-primary" style="display:${vollBezahlt ? 'none' : ''};">Buchen</button>
           </div>
         </div>
       </div>`;
@@ -586,6 +615,46 @@ export function oeffneZahlungseingang(opts) {
         if (dialogZustand === 'submitting') return;
         schliessen(false);
       }
+    });
+
+    // K-3 (#419): Zahlung direkt aus dem Dialog atomar stornieren.
+    overlay.querySelectorAll('._zeStornoBtn').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        if (dialogZustand !== 'idle') return;
+        const zahlungId = btn.getAttribute('data-zahlung-id');
+        if (!zahlungId) return;
+        const ok = typeof globalThis.confirm === 'function'
+          ? globalThis.confirm('Diese Zahlungsbuchung stornieren? Belegjournal und Rechnungsstatus werden atomar korrigiert.')
+          : true;
+        if (!ok) return;
+        dialogZustand = 'submitting';
+        overlay.dataset.submitting = 'true';
+        /** @type {HTMLButtonElement} */ (btn).disabled = true;
+        try {
+          const jwt = await token();
+          const res = await fetch(
+            `${apiBasis}/billing/rechnungen/${encodeURIComponent(rechnungId)}/zahlungen/${encodeURIComponent(zahlungId)}/storno`,
+            {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + jwt },
+              body: JSON.stringify({}),
+            },
+          );
+          const daten = await res.json().catch(() => ({}));
+          if (!res.ok) throw new Error(daten.error || `Storno fehlgeschlagen (${res.status})`);
+          const beleg = daten.storno_beleg_nr ? ` · Storno-Beleg ${String(daten.storno_beleg_nr).padStart(6, '0')}` : '';
+          showToast?.(`Zahlung storniert${beleg} ✓`, 'success');
+          dialogZustand = 'idle';
+          delete overlay.dataset.submitting;
+          schliessen(true);
+        } catch (err) {
+          dialogZustand = 'idle';
+          delete overlay.dataset.submitting;
+          /** @type {HTMLButtonElement} */ (btn).disabled = false;
+          fehlerEl.textContent = /** @type {any} */ (err)?.message || 'Zahlung konnte nicht storniert werden.';
+          fehlerEl.style.display = '';
+        }
+      });
     });
 
     buchenBtn?.addEventListener('click', async () => {

@@ -46,3 +46,15 @@ export function leadMetadataZusammenfuehren(bestehend, formAnteil, entferne = []
   }
   return Object.keys(out).length ? out : null;
 }
+
+/**
+ * B-02 (#419): Normalisiert das Unterschriftsdatum der Ausfallvereinbarung (`leads.ausfallvereinbarung_am`).
+ * Akzeptiert gültige ISO-Daten (JJJJ-MM-TT); Leerstring oder ungültige Werte -> null.
+ * @param {unknown} wert
+ * @returns {string|null}
+ */
+export function normalisiereAusfallvereinbarungDatum(wert) {
+  if (typeof wert !== 'string') return null;
+  const s = wert.trim();
+  return /^\d{4}-\d{2}-\d{2}$/.test(s) ? s : null;
+}

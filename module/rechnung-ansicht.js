@@ -31,7 +31,7 @@ import { typKennzeichen } from './rechnung-summen.js?v=20261118s1';
 import { ladeStempelDataUrl } from './stempel.js?v=20261123sp1';
 import { belegDruckUrl } from './beleg-druck.js?v=20261021zd';
 import { mountRechnungMail, merkeRechnungFuerMail } from './rechnung-mail.js?v=20261207a5';
-import { schliesseRechnungAb } from './rechnung-zahlung.js?v=20261213p2a';
+import { schliesseRechnungAb, storniereRechnung } from './rechnung-zahlung.js?v=20261213p2b';
 import { leerHtml, fehlerHtml, chipsHtml, sucheHtml, trefferText, istAltDesign } from './liste-werkzeug.js?v=20261206lw1';
 import { suchePasst } from './ueberblick-listen.js?v=20261201m1';
 
@@ -604,6 +604,53 @@ export async function openInvView(invoiceId) {
       inv.payment_status = inv.payment_status || 'pending';
       finBtn.hidden = true;
       if (editBtn) editBtn.hidden = true;
+      merkeRechnungFuerMail(inv);
+      await d.neuLaden?.();
+    } : null;
+  }
+
+  // K-1 & K-3 (#419, Konsey 13.12.2026): Festgeschriebene Rechnungen (sent/paid, kein ZU/Gegenbeleg)
+  // erhalten Zugang zu Zahlungen/Zahlungsstorno sowie GoBD-Rechnungsstorno mit Gegenbeleg.
+  const kannStornieren = ['sent', 'paid'].includes(inv.status) && !inv.storno_von && inv.invoice_type !== 'zuzahlung';
+  const payBtn = /** @type {HTMLButtonElement | null} */ (document.getElementById('invvPaymentsBtn'));
+  if (payBtn) {
+    payBtn.hidden = !(kannStornieren && typeof d.starteZahlungseingang === 'function');
+    payBtn.onclick = kannStornieren && typeof d.starteZahlungseingang === 'function' ? async () => {
+      const geaendert = await d.starteZahlungseingang({
+        invoiceId: inv.id,
+        apiBasis: d.apiBasis,
+        token: d.token,
+        profile: d.profile?.(),
+        showToast: d.showToast,
+      });
+      if (geaendert) await d.neuLaden?.();
+    } : null;
+  }
+  const stornoBtn = /** @type {HTMLButtonElement | null} */ (document.getElementById('invvStornoBtn'));
+  if (stornoBtn) {
+    stornoBtn.hidden = !kannStornieren;
+    stornoBtn.disabled = false;
+    stornoBtn.onclick = kannStornieren ? async () => {
+      const hinweis = inv.status === 'paid' || inv.payment_status === 'partial'
+        ? `Rechnung ${inv.invoice_number || ''} stornieren? Vorhandene Zahlungen werden atomar gegengebucht und ein GoBD-Gegenbeleg erstellt.`
+        : `Rechnung ${inv.invoice_number || ''} stornieren? Es wird ein GoBD-Gegenbeleg erstellt.`;
+      const ok = typeof globalThis.confirm === 'function' ? globalThis.confirm(hinweis) : true;
+      if (!ok) return;
+      const grund = typeof globalThis.prompt === 'function'
+        ? (globalThis.prompt('Stornogrund (optional):', '') ?? null)
+        : null;
+      stornoBtn.disabled = true;
+      const erg = await storniereRechnung(d.supabase, inv.id, { grund, apiBasis: d.apiBasis, token: d.token });
+      if (!erg.ok) {
+        stornoBtn.disabled = false;
+        d.showToast?.(erg.meldung || 'Rechnung konnte nicht storniert werden.', 'error');
+        return;
+      }
+      const nr = erg.daten?.gegenbeleg_nummer ? ` · Gegenbeleg ${erg.daten.gegenbeleg_nummer}` : '';
+      d.showToast?.(`Rechnung storniert${nr} ✓`, 'success');
+      inv.status = 'cancelled';
+      stornoBtn.hidden = true;
+      if (payBtn) payBtn.hidden = true;
       merkeRechnungFuerMail(inv);
       await d.neuLaden?.();
     } : null;

@@ -33,7 +33,7 @@
 import { geschlechtLabel } from './geschlecht.js?v=20260816';
 import { zeigeVerordnungsUebersicht } from './verordnung-uebersicht.js?v=20261209i1';
 import { mountBehandlungsbestaetigung } from './behandlungsbestaetigung.js?v=20260930x';
-import { leadGeburtsdatum, leadHausbesuch } from './lead-felder.js?v=20260929a';
+import { leadGeburtsdatum, leadHausbesuch } from './lead-felder.js?v=20261213p2b';
 import { datumDe } from './datum.js?v=20261001a';
 
 const DE = (iso) => {

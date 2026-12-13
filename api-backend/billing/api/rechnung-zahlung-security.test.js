@@ -32,7 +32,15 @@ globalThis.fetch = async (input, options = {}) => {
   if (url.pathname.endsWith('/invoices')) {
     if (method === 'PATCH') return reply([]);
     if (state.foreignInvoice && url.searchParams.get('owner_id') === `eq.${owner}`) return reply(null);
-    return reply({ id: 'invoice-1', owner_id: state.foreignInvoice ? 'foreign-owner' : owner, business_id: state.nullBusiness ? null : business, total_patient: 100, status: state.invoiceStatus || 'offen' });
+    return reply({
+      id: 'invoice-1',
+      owner_id: state.foreignInvoice ? 'foreign-owner' : owner,
+      business_id: state.nullBusiness ? null : business,
+      total_patient: 100,
+      status: state.invoiceStatus || 'offen',
+      invoice_type: state.invoiceType ?? 'privat',
+      storno_von: state.stornoVon ?? null,
+    });
   }
   if (url.pathname.endsWith('/businesses')) return reply(state.foreignBusiness ? null : { id: business, owner_id: owner });
   if (url.pathname.endsWith('/rpc/get_my_permissions')) {
@@ -41,6 +49,14 @@ globalThis.fetch = async (input, options = {}) => {
   }
   if (url.pathname.endsWith('/rechnung_zahlungen')) return reply([]);
   if (url.pathname.endsWith('/rpc/rechnung_zahlung_buchen')) return reply(state.rpcResponse || { ok: true, id: 'payment-1' });
+  if (url.pathname.endsWith('/rpc/rechnung_zahlung_stornieren')) {
+    if (state.rpcError) return reply(state.rpcError, 400);
+    return reply(state.rpcResponse || { storno_id: 's-1', storno_beleg_nr: 5, payment_status: 'pending', gebucht_eur: 0, offen_eur: 100 });
+  }
+  if (url.pathname.endsWith('/rpc/rechnung_stornieren')) {
+    if (state.rpcError) return reply(state.rpcError, 400);
+    return reply(state.rpcResponse || { original_id: 'invoice-1', gegenbeleg_id: 'inv-storno-1', gegenbeleg_nummer: 'INV-2026-0099', storno_am: '2026-12-13', stornierte_zahlungen: 0 });
+  }
   throw new Error(`Unexpected SDK request: ${url}`);
 };
 process.env.SUPABASE_URL = 'https://payment-security.invalid';
@@ -177,4 +193,61 @@ test('K-2 (#419): Teilzahlung auf Entwurf schreibt invoices.status automatisch a
   assert.deepEqual(invPatch.body, { status: 'sent' });
   assert.equal(invPatch.query.get('owner_id'), `eq.${owner}`);
   assert.equal(invPatch.query.get('status'), 'eq.draft');
+});
+
+const VALID_ZAHLUNG_ID = '11111111-2222-3333-4444-555555555555';
+
+/** @param {string} path @param {Record<string, any>} [overrides] @param {Record<string, any>} [body] */
+async function postRoute(path, overrides = {}, body = {}) {
+  state = { role: 'owner', invoiceStatus: 'sent', ...overrides };
+  calls.length = 0;
+  return realFetch(`${base}${path}`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${state.token || 'synthetic-user-token'}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+}
+
+test('K-3 (#419): Zahlungsstorno prüft Modulrecht (403 ohne abrechnung)', async () => {
+  const res = await postRoute(`/rechnungen/invoice-1/zahlungen/${VALID_ZAHLUNG_ID}/storno`, { role: 'employee', permissions: [] });
+  assert.equal(res.status, 403);
+  assert.equal(calls.some(c => c.path.endsWith('/rpc/rechnung_zahlung_stornieren')), false);
+});
+
+test('K-3 (#419): Zahlungsstorno lehnt ungültige UUID mit 400 ab', async () => {
+  const res = await postRoute('/rechnungen/invoice-1/zahlungen/keine-uuid/storno', { role: 'owner' });
+  assert.equal(res.status, 400);
+  assert.equal(calls.some(c => c.path.endsWith('/rpc/rechnung_zahlung_stornieren')), false);
+});
+
+test('K-3 (#419): Zahlungsstorno ruft rechnung_zahlung_stornieren auf und liefert 201', async () => {
+  const res = await postRoute(`/rechnungen/invoice-1/zahlungen/${VALID_ZAHLUNG_ID}/storno`, { role: 'owner' }, { grund: '  Doppelbuchung  ' });
+  assert.equal(res.status, 201);
+  const rpc = calls.find(c => c.path.endsWith('/rpc/rechnung_zahlung_stornieren'));
+  assert.ok(rpc);
+  assert.deepEqual(rpc.body, { p_zahlung_id: VALID_ZAHLUNG_ID, p_owner_id: owner, p_created_by: owner, p_grund: 'Doppelbuchung' });
+});
+
+test('K-3 (#419): Doppelstorno (SQLSTATE 23505) wird als HTTP 409 gemappt', async () => {
+  const res = await postRoute(`/rechnungen/invoice-1/zahlungen/${VALID_ZAHLUNG_ID}/storno`, {
+    role: 'owner',
+    rpcError: { code: '23505', message: 'Diese Zahlung wurde bereits storniert.' },
+  });
+  assert.equal(res.status, 409);
+});
+
+test('K-1 (#419): Rechnungsstorno prüft Modulrecht (403) sowie Draft/ZU/Gegenbeleg (409)', async () => {
+  assert.equal((await postRoute('/rechnungen/invoice-1/storno', { role: 'employee', permissions: [] })).status, 403);
+  assert.equal((await postRoute('/rechnungen/invoice-1/storno', { role: 'owner', invoiceStatus: 'draft' })).status, 409);
+  assert.equal((await postRoute('/rechnungen/invoice-1/storno', { role: 'owner', invoiceStatus: 'sent', invoiceType: 'zuzahlung' })).status, 409);
+  assert.equal((await postRoute('/rechnungen/invoice-1/storno', { role: 'owner', invoiceStatus: 'sent', stornoVon: 'orig-1' })).status, 409);
+  assert.equal(calls.some(c => c.path.endsWith('/rpc/rechnung_stornieren')), false);
+});
+
+test('K-1 (#419): Rechnungsstorno ruft rechnung_stornieren auf und liefert 201', async () => {
+  const res = await postRoute('/rechnungen/invoice-1/storno', { role: 'employee', permissions: [{ module: 'abrechnung', has_access: true }], invoiceStatus: 'paid' }, { grund: 'Falscher Empfänger' });
+  assert.equal(res.status, 201);
+  const rpc = calls.find(c => c.path.endsWith('/rpc/rechnung_stornieren'));
+  assert.ok(rpc);
+  assert.deepEqual(rpc.body, { p_invoice_id: 'invoice-1', p_owner_id: owner, p_created_by: employee, p_grund: 'Falscher Empfänger' });
 });

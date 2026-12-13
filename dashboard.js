@@ -35,7 +35,7 @@ import { attachPlzOrt } from './module/plz.js?v=20260814';
 import { attachKrankenkasseSuche, verwerfeKassenCache, kartenIkHinweise, kasseAbrechnungsbereit, kartenIkNormalisieren, tazeleIkHinweis } from './module/krankenkasse-suche.js?v=20261003e';
 import { attachLeadKartenIk, pruefeLeadKartenIk } from './module/lead-karten-ik.js?v=20261003e';
 import { renderPatientenkarte } from './module/patientenkarte.js?v=20261209i1';
-import { leadGeburtsdatum, leadHausbesuch, leadMetadataZusammenfuehren } from './module/lead-felder.js?v=20260929a';
+import { leadGeburtsdatum, leadHausbesuch, leadMetadataZusammenfuehren, normalisiereAusfallvereinbarungDatum } from './module/lead-felder.js?v=20261213p2b';
 import { ermittleSitzungKuerzel, kuerzelAusKatalog } from './module/heilmittel-kuerzel.js?v=20261103q';
 import { initAnfrageBearbeiten, oeffneAnfrageBearbeiten, oeffneAnfrageAblehnen, ladeAnfragenDaten, zeitwunschAus, istDoppelteAnfrage } from './module/anfrage-bearbeiten.js?v=20261213b3';
 import { initTerminModalPicker } from './module/termin-modal-picker.js?v=20261127tpk1';
@@ -82,8 +82,8 @@ import { verordnungenListeLaden, oeffneVerordnungAusSuche } from './module/veror
 import { zeigeVerordnungDetail, multiHeilmittelTitel } from './module/verordnung-detail.js?v=20261209a418';
 import { downloadDmrzForInvoice, setzeDmrzKnopf } from './module/rechnung-dmrz.js?v=20261117p24';
 import { renderKontenSettings } from './module/buchungskonten.js?v=20260909'; import { renderDatevSettings, verdrahteDatevExport } from './module/datev-einstellungen.js?v=20261209kst1'; import { renderTerminerinnerungSettings } from './module/terminerinnerung-einstellung.js?v=20261109'; import { renderMailversandSettings } from './module/mailversand.js?v=20261109';
-import { mountRechnungsansicht, renderInvList, openInvView, closeInvView, zeigeRechnungsModus, zeigeInvLadefehler } from './module/rechnung-ansicht.js?v=20261213p2a'; import { mountBrandingExtras } from './module/branding-ui.js?v=20261123sp1'; import { mountEinrichtungRing } from './module/einrichtung-ring.js?v=20261123sp1'; import { payloadFuerUpdate } from './module/rechnung-festschreibung.js?v=20261009rs'; import { rechnungSnapshotsGeprueft, zeigeRechnungsPraxisHinweis } from './module/rechnung-snapshot.js?v=20261123sp1'; import { brandingAus, BRANDING_SPALTEN, terminzettelPraxis as terminzettelPraxisAus } from './module/branding.js?v=20261123sp1'; import { mountStartAufgaben } from './module/start-aufgaben.js?v=20261129ubl1';
-import { starteZahlungseingang, zahlungsartNachRechnungAbfragen } from './module/rechnung-zahlungseingang.js?v=20261014fix1'; import { markiereZuBelegBezahlt } from './module/rechnung-zahlung.js?v=20261213p2a';
+import { mountRechnungsansicht, renderInvList, openInvView, closeInvView, zeigeRechnungsModus, zeigeInvLadefehler } from './module/rechnung-ansicht.js?v=20261213p2b'; import { mountBrandingExtras } from './module/branding-ui.js?v=20261123sp1'; import { mountEinrichtungRing } from './module/einrichtung-ring.js?v=20261123sp1'; import { payloadFuerUpdate } from './module/rechnung-festschreibung.js?v=20261009rs'; import { rechnungSnapshotsGeprueft, zeigeRechnungsPraxisHinweis } from './module/rechnung-snapshot.js?v=20261123sp1'; import { brandingAus, BRANDING_SPALTEN, terminzettelPraxis as terminzettelPraxisAus } from './module/branding.js?v=20261123sp1'; import { mountStartAufgaben } from './module/start-aufgaben.js?v=20261129ubl1';
+import { starteZahlungseingang, zahlungsartNachRechnungAbfragen } from './module/rechnung-zahlungseingang.js?v=20261213p2b'; import { markiereZuBelegBezahlt } from './module/rechnung-zahlung.js?v=20261213p2b';
 import { korrekturAusPanel, KORREKTUR_KNOPF } from './module/zuzahlung-korrektur.js?v=20261209b415';
 import { fuelleBelegPositionen } from './module/rechnung-druck.js?v=20261206rechnungnetto1';
 import { oeffneBelegDruck, abrechnungsprofilCacheLeeren, fehlendePflichtangaben } from './module/beleg-druck.js?v=20261021zd';
@@ -7397,7 +7397,7 @@ async function openLeadModal(lead) {
   document.getElementById('leadModalTitle').textContent = lead ? t('lead_modal_edit') : t('lead_modal_new');
 
   const md = lead?.metadata || {};
-  document.getElementById('lead-geburtsdatum').value = leadGeburtsdatum(lead) || '';
+  document.getElementById('lead-geburtsdatum').value = leadGeburtsdatum(lead) || ''; const afEl = document.getElementById('lead-ausfallvereinbarung-am'); if (afEl) afEl.value = lead?.ausfallvereinbarung_am || '';
 
   const sector = getSector();
   const sectorFieldsEl = document.getElementById('lead-sector-fields');
@@ -7413,7 +7413,7 @@ async function openLeadModal(lead) {
     // physioRow (Krankenkasse) only shown if GKV is selected — toggled by radio listener
     physioRow2.style.display = 'grid';
     if (arztRow) arztRow.style.display = 'grid';
-    hausbesuchRow.style.display = 'grid';
+    hausbesuchRow.style.display = 'grid'; const afRow = document.getElementById('lead-ausfallvereinbarung-row'); if (afRow) afRow.style.display = 'grid';
 
     // Kassenauswahl: eigenes Dropdown statt <datalist> (im Haus untersagt),
     // Reihenfolge nach Häufigkeit in DIESER Praxis → module/krankenkasse-suche.js
@@ -7613,7 +7613,7 @@ document.getElementById('leadSaveBtn').addEventListener('click', () => leadSaveG
     city: city || null,
     notes: document.getElementById('lead-notes').value.trim() || null,
     geburtsdatum,
-    ...(isPraxisSector(sector) ? { hausbesuch } : {}),
+    ...(isPraxisSector(sector) ? { hausbesuch, ausfallvereinbarung_am: normalisiereAusfallvereinbarungDatum(document.getElementById('lead-ausfallvereinbarung-am')?.value) } : {}),
     metadata,
     krankenkasse: document.getElementById('lead-krankenkasse').value || null,
     krankenkasse_ik: kartenIkNormalisieren(document.getElementById('lead-krankenkasseIk')?.value), // Karten-IK; ungültig → null (CHECK)

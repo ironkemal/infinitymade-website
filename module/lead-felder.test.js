@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { leadGeburtsdatum, leadHausbesuch, leadMetadataZusammenfuehren } from './lead-felder.js';
+import { leadGeburtsdatum, leadHausbesuch, leadMetadataZusammenfuehren, normalisiereAusfallvereinbarungDatum } from './lead-felder.js';
 
 test('Geburtsdatum: Spalte gewinnt, sonst metadata, sonst null', () => {
   assert.equal(leadGeburtsdatum({ geburtsdatum: '1980-01-02', metadata: { geburtsdatum: '1990-01-01' } }), '1980-01-02');
@@ -30,4 +30,12 @@ test('Merge: leeres Ergebnis wird null, Eingabe wird nicht veraendert', () => {
   assert.deepEqual(alt, { geburtsdatum: '1990-01-01' });
   assert.equal(leadMetadataZusammenfuehren(null, {}), null);
   assert.deepEqual(leadMetadataZusammenfuehren(null, { a: 1 }), { a: 1 });
+});
+
+test('B-02 (#419): normalisiereAusfallvereinbarungDatum akzeptiert nur JJJJ-MM-TT', () => {
+  assert.equal(normalisiereAusfallvereinbarungDatum('2026-12-13'), '2026-12-13');
+  assert.equal(normalisiereAusfallvereinbarungDatum(' 2026-08-10 '), '2026-08-10');
+  assert.equal(normalisiereAusfallvereinbarungDatum(''), null);
+  assert.equal(normalisiereAusfallvereinbarungDatum('13.12.2026'), null);
+  assert.equal(normalisiereAusfallvereinbarungDatum(null), null);
 });

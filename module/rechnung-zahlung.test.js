@@ -223,3 +223,31 @@ test('F-01 / K-2 (#419): schliesseRechnungAb prüft Snapshots und schaltet draft
   assert.equal(mitSnap.updates.length, 1);
   assert.deepEqual(mitSnap.updates[0].werte, { status: 'sent', payment_status: 'pending' });
 });
+
+test('K-1 & K-3 (#419): storniereRechnung und storniereRechnungszahlung rufen die Backend-Storno-Routen auf', async () => {
+  const { storniereRechnung, storniereRechnungszahlung } = await import('./rechnung-zahlung.js');
+  const origFetch = globalThis.fetch;
+  /** @type {Array<{ url: string, method?: string, auth: string | null, body: any }>} */
+  const reqs = [];
+  globalThis.fetch = async (url, init = {}) => {
+    const h = new Headers(init.headers);
+    reqs.push({ url: String(url), method: init.method, auth: h.get('authorization'), body: init.body ? JSON.parse(String(init.body)) : null });
+    return new Response(JSON.stringify({ gegenbeleg_nummer: 'INV-2026-0099', storno_id: 's-1' }), { status: 201, headers: { 'content-type': 'application/json' } });
+  };
+  try {
+    const r1 = await storniereRechnung(null, 'inv-1', { grund: 'Tippfehler', apiBasis: 'https://api.invalid/api', token: async () => 'tok-1' });
+    assert.equal(r1.ok, true);
+    assert.equal(r1.daten.gegenbeleg_nummer, 'INV-2026-0099');
+    assert.equal(reqs[0].url, 'https://api.invalid/api/billing/rechnungen/inv-1/storno');
+    assert.equal(reqs[0].auth, 'Bearer tok-1');
+    assert.deepEqual(reqs[0].body, { grund: 'Tippfehler' });
+
+    const r2 = await storniereRechnungszahlung(null, 'inv-1', 'z-1', { grund: 'Doppelt', apiBasis: 'https://api.invalid/api', token: async () => 'tok-2' });
+    assert.equal(r2.ok, true);
+    assert.equal(reqs[1].url, 'https://api.invalid/api/billing/rechnungen/inv-1/zahlungen/z-1/storno');
+    assert.equal(reqs[1].auth, 'Bearer tok-2');
+    assert.deepEqual(reqs[1].body, { grund: 'Doppelt' });
+  } finally {
+    globalThis.fetch = origFetch;
+  }
+});

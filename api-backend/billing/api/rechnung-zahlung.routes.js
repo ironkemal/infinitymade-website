@@ -82,9 +82,22 @@ const ZAHLART_JE_KATEGORIE = {
  */
 const STATUS_FUER = {
   '42501': 403,           // fremder Mandant
+  '23505': 409,           // unique_violation — bereits storniert
   '23514': 409,           // check_violation — Überzahlung, storniert, alles gebucht
-  'P0002': 404,           // no_data_found — Rechnung weg
+  'P0002': 404,           // no_data_found — Rechnung oder Zahlung weg
 };
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/**
+ * @param {unknown} wert
+ * @returns {string | null}
+ */
+function normalisiereGrund(wert) {
+  if (typeof wert !== 'string') return null;
+  const g = wert.trim().slice(0, 300);
+  return g || null;
+}
 
 /**
  * @param {import('express').Request} req
@@ -126,7 +139,7 @@ async function rechnungFuer(req, res, auth) {
 
   const { data: inv, error } = await supabase
     .from('invoices')
-    .select('id, owner_id, business_id, total_patient, status, payment_status, invoice_number, patient_name, prescription_id, verordnung_id')
+    .select('id, owner_id, business_id, total_patient, status, payment_status, invoice_number, patient_name, prescription_id, verordnung_id, invoice_type, storno_von')
     .eq('id', req.params.id)
     .eq('owner_id', auth.tenantId)
     .maybeSingle();
@@ -213,7 +226,7 @@ router.get('/rechnungen/:id/zahlungen', async (/** @type {import('express').Requ
 
     const { data: zeilen, error: zErr } = await supabase
       .from('rechnung_zahlungen')
-      .select('id, art, betrag_eur, zahlungsdatum, gegenkonto_code, gegenkonto_label, bemerkung, created_at')
+      .select('id, art, betrag_eur, zahlungsdatum, gegenkonto_code, gegenkonto_label, bemerkung, storniert_zeile_id, created_at')
       .eq('invoice_id', inv.id)
       .order('created_at', { ascending: true });
     if (zErr) return res.status(500).json({ error: 'rechnung_zahlungen: ' + zErr.message });
@@ -338,6 +351,83 @@ router.post('/rechnungen/:id/zahlung', async (/** @type {import('express').Reque
     return res.status(201).json(data);
   } catch (e) {
     console.error('[rechnungen/zahlung]', e);
+    return res.status(500).json({ error: (e instanceof Error ? e.message : '') || 'Server error' });
+  }
+});
+
+/**
+ * POST /api/billing/rechnungen/:id/zahlungen/:zahlungId/storno
+ * K-3 (#419, Konsey 13.12.2026): Atomares Zahlungsstorno über rechnung_zahlung_stornieren().
+ */
+router.post('/rechnungen/:id/zahlungen/:zahlungId/storno', async (/** @type {import('express').Request} */ req, /** @type {import('express').Response} */ res) => {
+  try {
+    const auth = await resolveAuth(req, res);
+    if (!auth) return;
+    const inv = await rechnungFuer(req, res, auth);
+    if (!inv) return;
+
+    const zahlungId = String(req.params.zahlungId || '').trim();
+    if (!UUID_RE.test(zahlungId)) {
+      return res.status(400).json({ error: 'Ungültige Zahlungs-ID.' });
+    }
+
+    const { data, error } = await supabase.rpc('rechnung_zahlung_stornieren', {
+      p_zahlung_id: zahlungId,
+      p_owner_id: inv.owner_id,
+      p_created_by: auth.user.id,
+      p_grund: normalisiereGrund(req.body?.grund),
+    });
+
+    if (error) {
+      const status = STATUS_FUER[error.code || ''] || 500;
+      if (status === 500) console.error('[rechnungen/zahlung/storno] rpc:', error);
+      return res.status(status).json({ error: error.message });
+    }
+
+    return res.status(201).json(data);
+  } catch (e) {
+    console.error('[rechnungen/zahlung/storno]', e);
+    return res.status(500).json({ error: (e instanceof Error ? e.message : '') || 'Server error' });
+  }
+});
+
+/**
+ * POST /api/billing/rechnungen/:id/storno
+ * K-1 (#419, Konsey 13.12.2026): GoBD-Rechnungsstorno mit Gegenbeleg über rechnung_stornieren().
+ */
+router.post('/rechnungen/:id/storno', async (/** @type {import('express').Request} */ req, /** @type {import('express').Response} */ res) => {
+  try {
+    const auth = await resolveAuth(req, res);
+    if (!auth) return;
+    const inv = await rechnungFuer(req, res, auth);
+    if (!inv) return;
+
+    if (inv.invoice_type === 'zuzahlung') {
+      return res.status(409).json({ error: 'Zuzahlungsbelege werden über den Zuzahlungs-Storno storniert.' });
+    }
+    if (inv.storno_von) {
+      return res.status(409).json({ error: 'Ein Storno-Beleg kann nicht erneut storniert werden.' });
+    }
+    if ((inv.status || 'draft') === 'draft') {
+      return res.status(409).json({ error: 'Entwürfe können nicht storniert werden — bitte bearbeiten oder verwerfen.' });
+    }
+
+    const { data, error } = await supabase.rpc('rechnung_stornieren', {
+      p_invoice_id: inv.id,
+      p_owner_id: inv.owner_id,
+      p_created_by: auth.user.id,
+      p_grund: normalisiereGrund(req.body?.grund),
+    });
+
+    if (error) {
+      const status = STATUS_FUER[error.code || ''] || 500;
+      if (status === 500) console.error('[rechnungen/storno] rpc:', error);
+      return res.status(status).json({ error: error.message });
+    }
+
+    return res.status(201).json(data);
+  } catch (e) {
+    console.error('[rechnungen/storno]', e);
     return res.status(500).json({ error: (e instanceof Error ? e.message : '') || 'Server error' });
   }
 });

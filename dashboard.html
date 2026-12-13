@@ -1366,6 +1366,8 @@
             <div class="no-print" style="display:flex;gap:8px;margin-top:16px;flex-wrap:wrap;">
               <button class="btn-primary" id="invvPrintBtn"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;display:inline-block;flex-shrink:0;"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg> Drucken</button>
               <button class="btn-primary" id="invvFinalizeBtn" type="button" hidden title="Rechnung GoBD-konform festschreiben (ermöglicht E-Mail-Versand und Zahlung)">✓ Abschließen</button>
+              <button class="btn-ghost" id="invvPaymentsBtn" type="button" hidden title="Zahlungseingänge anzeigen, erfassen oder stornieren">Zahlungen</button>
+              <button class="btn-ghost" id="invvStornoBtn" type="button" hidden style="color:var(--danger,#dc2626);" title="GoBD-Gegenbeleg erstellen und Rechnung stornieren">Stornieren</button>
               <button class="btn-ghost" id="invvMailBtn" type="button"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;margin-right:4px;"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/></svg>Per E-Mail senden</button>
               <button class="btn-ghost" id="invvEditBtn"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;margin-right:4px;"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/></svg>Bearbeiten</button>
               <button class="btn-ghost" id="invvDmrzBtn"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;display:inline-block;flex-shrink:0;"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg> DMRZ XML</button>
@@ -4864,6 +4866,15 @@
               </div>
             </div>
           </div>
+          <div class="form-row" id="lead-ausfallvereinbarung-row" style="display:none;">
+            <div class="form-group">
+              <label class="form-label" for="lead-ausfallvereinbarung-am">Ausfallvereinbarung unterschrieben am</label>
+              <input class="form-input" id="lead-ausfallvereinbarung-am" type="date" min="1900-01-01" />
+              <div style="font-size:12px; color:var(--text-muted); margin-top:4px;">
+                Ohne Datum erscheint bei einer Ausfallrechnung ein Warnhinweis.
+              </div>
+            </div>
+          </div>
         </div>
 
         <div class="form-group">
@@ -6161,7 +6172,7 @@
     </div>
   </div>
 
-  <script type="module" src="dashboard.js?v=20261213b07n"></script>
+  <script type="module" src="dashboard.js?v=20261213p2b"></script>
 </body>
 
 </html>
