@@ -6,6 +6,7 @@
 //
 // Guarantees:
 // - Exact minimal columns queried: leads (first_name, last_name, title),
+//   patients (vorname, nachname),
 //   profiles (owner_first_name, owner_last_name), aerzte (arzt_name, praxis_name).
 // - Strict tenant filter (owner_id === auth.tenantId, id === auth.tenantId).
 // - Role verification (owner or employee only).
@@ -107,6 +108,15 @@ export async function loadTenantDictionary(supabase, auth) {
     if (l.last_name) addTerm(l.last_name);
     if (l.title) addTerm(l.title);
     if (l.first_name && l.last_name) addTerm(`${l.first_name} ${l.last_name}`);
+  }
+
+  // 1b. Patients table (vorname, nachname) — minimal columns, strictly filtered by owner_id, fail-closed (B2, O-283)
+  const patients = await readAll('patients', 'vorname, nachname', 'owner_id', 20_000);
+
+  for (const p of patients) {
+    if (p.vorname) addTerm(p.vorname);
+    if (p.nachname) addTerm(p.nachname);
+    if (p.vorname && p.nachname) addTerm(`${p.vorname} ${p.nachname}`);
   }
 
   // 2. Profiles (Owner and Employees) — minimal columns

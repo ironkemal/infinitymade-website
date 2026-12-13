@@ -117,6 +117,11 @@ Harita bir fonksiyonun *ne* olduğunu tutar, *niye* yazıldığını/değiştiri
 Builder/oturumlar yazdıktan sonra bildirir (CLAUDE.md → "sor **ve** bildir"); kısa kayıt buraya.
 En yeni üstte. Satır numarası yazılmaz — harita onu tutar.
 
+### 13.12.2026 · Bessere PII-Erkennung & `patients`-Wörterbuch (Teil B2, `api-backend/ai/`)
+- Erweitert `api-backend/ai/ki-woerterbuch.js`: `loadTenantDictionary` lädt zusätzlich `patients(vorname, nachname)` (streng `owner_id`, `.order('id')`, `maxRows = 20_000`, fail-closed `503`, nur RAM).
+- Erweitert `api-backend/ai/pii-mask.js` + `ki-gateway.js`: O(1)-Namensindex (`buildNameIndex`, am Kontext gecacht) und mathematisch exakter Prefix/Suffix-2-Index in `scanneReste` für 20.000+ Namen; FP-Fixes für `"Falls Sie"` (`GENITIV_KEIN_NAME`) und `"Kunde/Kunden"` (`ALLTAGSWORT_KEIN_FUZZY_REST` nur bei `dist === 1`, exakter Patient `"Kunde"` bleibt geschützt); ReDoS-freie Begrüßungs-, Selbstvorstellungs- und Signatur-Muster (`istGueltigerPersonenname`, schützt `"Ihr Praxisteam"`); Option `maskDiagnoseUndKasse` (bei Mail-KI aktiv) für ICD-10-Codes und GKV/PKV-Krankenkassen.
+- Status: lokal umgesetzt und mit Korpus-, Held-out-, 100-Mail-Fehlalarm- und 20.000-Namen-Benchmark geprüft im Worktree `mail-ki-b`, noch nicht gepusht.
+
 ### 13.12.2026 · Mail-KI Pflichtvorschau vor Jeton/Transport (Teil B1, `api-backend/ai/`, `api-backend/lib/`)
 - Neu `api-backend/lib/phi-encrypt.js`: `deriveSubkey(domain, dek)`. Niye: einheitliche, fail-closed HMAC-Subkey-Ableitung aus streng 64-Hex `DATA_ENCRYPTION_KEY` (503 statt Zufalls-Fallback). Nerede: `lib/mail-protokoll.js` (`mailProtokollSubkey`) und `ai/ki-vorschau.js`.
 - Neu `api-backend/ai/ki-vorschau.js`: `createVorschauService`, `validateSchwaerzungen`, `baueVorschauAnbieterInfo` (+ Hinweiskonstanten). Niye: serverseitige, 2-Worker-/Neustart-sichere Freigabekennung (HMAC-SHA256 + `timingSafeEqual` + atomarer `O_EXCL`-Einmalmarker `.vorschau-<sig>.consumed` in `ki_freigaben`) für die Mail-KI-Pflichtvorschau inkl. manueller Nachschwärzungen (max. 30). Nerede: `ai/ki-gateway.js`.

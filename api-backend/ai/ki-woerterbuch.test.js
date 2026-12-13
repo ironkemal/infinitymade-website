@@ -36,6 +36,7 @@ function asDictError(err) {
 /**
  * @param {{
  *   leads?: Array<Record<string, unknown>>,
+ *   patients?: Array<Record<string, unknown>>,
  *   profiles?: Array<Record<string, unknown>>,
  *   ownerProfile?: Record<string, unknown> | null,
  *   aerzte?: Array<Record<string, unknown>>,
@@ -43,7 +44,7 @@ function asDictError(err) {
  * }} [options={}]
  * @returns {MockSupabaseClient}
  */
-function createMockSupabase({ leads = [], profiles = [], ownerProfile = null, aerzte = [], failTable = null } = {}) {
+function createMockSupabase({ leads = [], patients = [], profiles = [], ownerProfile = null, aerzte = [], failTable = null } = {}) {
   /** @type {MockCall[]} */
   const calls = [];
 
@@ -99,6 +100,9 @@ function createMockSupabase({ leads = [], profiles = [], ownerProfile = null, ae
           if (table === 'leads') {
             return resolve({ data: leads.slice(from, to + 1), error: null });
           }
+          if (table === 'patients') {
+            return resolve({ data: patients.slice(from, to + 1), error: null });
+          }
           if (table === 'profiles') {
             if (call.isSingle) {
               return resolve({ data: ownerProfile, error: null });
@@ -120,6 +124,7 @@ function createMockSupabase({ leads = [], profiles = [], ownerProfile = null, ae
 test('asserts exact minimal columns and strict tenant filters', async () => {
   const mockDb = createMockSupabase({
     leads: [{ first_name: 'Max', last_name: 'Mustermann', title: 'Prof.' }],
+    patients: [{ vorname: 'Sabine', nachname: 'Keller' }],
     ownerProfile: { owner_first_name: 'Erika', owner_last_name: 'Praxisinhaber' },
     profiles: [{ owner_first_name: 'Hans', owner_last_name: 'Therapeut' }],
     aerzte: [{ arzt_name: 'Dr. Kroll', praxis_name: 'Orthopädie Siegburg' }]
@@ -133,6 +138,13 @@ test('asserts exact minimal columns and strict tenant filters', async () => {
   assert.equal(leadsCall.selected, 'first_name, last_name, title');
   assert.equal(leadsCall.eqField, 'owner_id');
   assert.equal(leadsCall.eqValue, VALID_TENANT_ID);
+
+  const patientsCall = mockDb.calls.find(c => c.table === 'patients');
+  assert.ok(patientsCall);
+  assert.equal(patientsCall.selected, 'vorname, nachname');
+  assert.equal(patientsCall.eqField, 'owner_id');
+  assert.equal(patientsCall.eqValue, VALID_TENANT_ID);
+  assert.deepEqual(patientsCall.order, ['id', true]);
 
   const ownerCall = mockDb.calls.find(c => c.table === 'profiles' && c.isSingle);
   assert.ok(ownerCall);
@@ -154,6 +166,8 @@ test('asserts exact minimal columns and strict tenant filters', async () => {
 
   // Assert dictionary terms parsed
   assert.ok(dict.includes('Mustermann'));
+  assert.ok(dict.includes('Sabine Keller'));
+  assert.ok(dict.includes('Keller'));
   assert.ok(dict.includes('Erika'));
   assert.ok(dict.includes('Kroll'));
   assert.ok(dict.includes('Orthopädie'));
@@ -242,6 +256,31 @@ test('every paged query has a fixed order so no name is skipped between pages', 
   const db = createMockSupabase({ leads, ownerProfile: { owner_first_name: 'Owner' } });
   await loadTenantDictionary(db, VALID_AUTH);
   const paged = db.calls.filter(call => call.range !== null);
-  assert.ok(paged.length >= 4);
+  assert.ok(paged.length >= 5);
   for (const call of paged) assert.deepEqual(call.order, ['id', true], `unsortierte Seite: ${call.table}`);
+});
+
+test('B2 patients table fails closed on error and enforces 20_000 truncation limit', async () => {
+  const failDb = createMockSupabase({ failTable: 'patients', ownerProfile: { owner_first_name: 'Owner' } });
+  await assert.rejects(
+    async () => loadTenantDictionary(failDb, VALID_AUTH),
+    (rawErr) => {
+      const err = asDictError(rawErr);
+      assert.equal(err.code, 'KI_WOERTERBUCH_FEHLER');
+      assert.equal(err.status, 503);
+      return true;
+    }
+  );
+
+  const hugePatients = Array.from({ length: 20_000 }, (_, i) => ({ vorname: `Vorname${i}`, nachname: `Nachname${i}` }));
+  const limitDb = createMockSupabase({ patients: hugePatients, ownerProfile: { owner_first_name: 'Owner' } });
+  await assert.rejects(
+    async () => loadTenantDictionary(limitDb, VALID_AUTH),
+    (rawErr) => {
+      const err = asDictError(rawErr);
+      assert.equal(err.code, 'KI_WOERTERBUCH_FEHLER');
+      assert.equal(err.status, 503);
+      return true;
+    }
+  );
 });

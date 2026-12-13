@@ -572,7 +572,8 @@ export async function executeKiTask({
       entities: combinedEntities,
       mandantNamen: normalizedDictionary,
       nonce: useNonce,
-      preserveAppointments: true
+      preserveAppointments: true,
+      maskDiagnoseUndKasse: VORSCHAU_PFLICHT_TASKS.has(task)
     });
     /** @type {Array<{ type?: string, art?: string, text?: string, ausschnitt?: string }>} */
     const rawCandidates = [];
@@ -611,7 +612,8 @@ export async function executeKiTask({
           entities: finalEntities,
           mandantNamen: normalizedDictionary,
           nonce: useNonce,
-          preserveAppointments: true
+          preserveAppointments: true,
+          maskDiagnoseUndKasse: VORSCHAU_PFLICHT_TASKS.has(task)
         });
         try {
           const maskedPayload = /** @type {GatewayPayload} */ (maskPayloadValues(sanitizedPayload, finalCtx));
@@ -917,7 +919,10 @@ export async function executeKiTask({
     }
 
     // Output PII scan before restore
-    const outputScan = scanOutputPII(JSON.stringify(parsedOutput), maskingContext.map, { dictionary: normalizedDictionary });
+    const outputScan = scanOutputPII(JSON.stringify(parsedOutput), maskingContext.map, {
+      dictionary: normalizedDictionary,
+      nameIndex: maskingContext.getNameIndex ? maskingContext.getNameIndex() : null
+    });
     if (!outputScan.safe) {
       throw createGatewayError('KI-Antwort enthält unzulässige Daten', 502, 'KI_ANTWORT_UNGUELTIG');
     }

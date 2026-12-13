@@ -45,6 +45,101 @@ const KALENDER_WORTE = new Set([
   'heute', 'dr', 'prof', 'familie'
 ]);
 
+// German words ending in -s that open a sentence/clause without being a genitive name ("Falls Sie …").
+const GENITIV_KEIN_NAME = new Set([
+  'aus', 'als', 'bis', 'dies', 'das', 'falls', 'alles', 'etwas', 'nichts', 'uns', 'es', 'was',
+  'ins', 'ans', 'ums', 'aufs', 'fürs', 'fuers', 'übers', 'uebers', 'unters', 'vors',
+  'eines', 'jedes', 'manches', 'welches', 'solches', 'meins', 'deins', 'seins', 'ihres', 'unseres',
+  'anders', 'besonders', 'bereits', 'damals', 'deshalb', 'ebenfalls', 'gleichfalls',
+  'jedenfalls', 'keinesfalls', 'notfalls', 'spätestens', 'spaetestens', 'frühestens', 'fruehestens',
+  'mindestens', 'höchstens', 'hoechstens', 'meistens', 'übrigens', 'uebrigens',
+  'mittels', 'namens', 'seitens', 'mangels', 'angesichts', 'zwecks', 'abseits', 'unterwegs',
+  'rings', 'links', 'rechts', 'nachts', 'morgens', 'mittags', 'abends', 'tags', 'werktags',
+  'montags', 'dienstags', 'mittwochs', 'donnerstags', 'freitags', 'samstags', 'sonntags',
+  'teils', 'anfangs', 'eingangs', 'erstmals', 'nochmals', 'mehrmals', 'oftmals',
+  'niemals', 'jemals', 'stets', 'durchaus', 'hinaus', 'voraus', 'heraus', 'indes'
+]);
+
+const GENITIV_FOLGE_PRONOMEN = new Set([
+  'sie', 'ihr', 'ihre', 'ihnen', 'ihrer', 'ihrem', 'ihren', 'wir', 'uns', 'es'
+]);
+
+// Words that are never personal names in greetings, self-introductions, or generic practice signatures.
+const KEIN_PERSONENNAME_WORT = new Set([
+  'team', 'praxisteam', 'praxis', 'physiotherapie', 'podologie', 'ergotherapie', 'logopädie', 'logopaedie',
+  'empfang', 'empfangsteam', 'rezeption', 'verwaltung', 'praxisverwaltung', 'sekretariat', 'praxisleitung',
+  'behandlungsteam', 'therapieteam', 'therapiezentrum', 'gesundheitszentrum', 'fachpraxis', 'heilmittelpraxis',
+  'podologiepraxis', 'physiotherapiepraxis', 'ergotherapiepraxis', 'logopädiepraxis', 'logopaediepraxis',
+  'kundenservice', 'service', 'support', 'ihr', 'ihre', 'ihren', 'ihrem', 'ihrer', 'euer', 'eure', 'unser', 'unsere',
+  'das', 'die', 'der', 'den', 'dem', 'des', 'ein', 'eine', 'einen', 'einem', 'einer',
+  'damen', 'herren', 'zusammen', 'alle', 'miteinander',
+  'patient', 'patientin', 'patienten', 'patientinnen', 'kunde', 'kundin', 'kunden', 'kundinnen',
+  'neupatient', 'neupatientin', 'privatpatient', 'privatpatientin', 'kassenpatient', 'kassenpatientin',
+  'kollegen', 'kolleginnen', 'kollege', 'kollegin',
+  'herr', 'herrn', 'frau', 'fräulein', 'fraeulein', 'dr', 'prof', 'familie',
+  'sehr', 'geehrte', 'geehrter', 'geehrtes', 'guten', 'hallo', 'viele', 'liebe', 'lieber', 'liebes', 'beste', 'mit',
+  'montag', 'dienstag', 'mittwoch', 'donnerstag', 'freitag', 'samstag', 'sonnabend', 'sonntag',
+  'morgen', 'heute', 'gestern', 'termin', 'termine', 'rezept', 'anfrage', 'rückruf', 'rueckruf',
+  'absage', 'zusage', 'hinweis', 'antwort', 'nachricht', 'urlaub', 'krank', 'verhindert', 'abwesend',
+  'krankenhaus', 'arbeit', 'hause', 'unterwegs', 'leider', 'gerne', 'bereits', 'wieder', 'noch', 'auch',
+  'hier', 'dort', 'schon', 'wichtig', 'dringend', 'danke', 'vielen', 'bitte', 'grüße', 'gruesse', 'gruß', 'gruss',
+  'ich', 'wir', 'sie', 'es', 'mein', 'meine', 'unsere', 'falls', 'sofern', 'wegen'
+]);
+
+// Ordinary German/practice words that must not trigger a 1-edit FUZZY_NAME_REST (exact matches dist===0 still trigger!).
+const ALLTAGSWORT_KEIN_FUZZY_REST = new Set([
+  'kunde', 'kunden', 'kundin', 'kundinnen', 'termin', 'termine', 'termins', 'terminen',
+  'praxis', 'praxen', 'rezept', 'rezepte', 'rezepts', 'rezepten',
+  'patient', 'patienten', 'patientin', 'patientinnen',
+  'behandlung', 'behandlungen', 'therapie', 'therapien', 'kontakt', 'kontakte',
+  'nachricht', 'nachrichten', 'anfrage', 'anfragen', 'rechnung', 'rechnungen',
+  'leistung', 'leistungen', 'absage', 'absagen', 'zusage', 'zusagen', 'hinweis', 'hinweise',
+  'grüße', 'gruesse', 'grüßen', 'gruessen', 'freundlichen', 'freundliche', 'freundlicher',
+  'geehrte', 'geehrter', 'geehrtes', 'bitte', 'bitten', 'danke', 'danken', 'vielen', 'viele',
+  'dieser', 'diese', 'dieses', 'diesem', 'diesen', 'ihren', 'ihrer', 'ihrem', 'ihres',
+  'unser', 'unsere', 'unseren', 'unserer', 'unserem', 'unseres',
+  'montag', 'dienstag', 'mittwoch', 'donnerstag', 'freitag', 'samstag', 'sonntag',
+  'morgen', 'heute', 'gestern', 'woche', 'wochen', 'monat', 'monate', 'stunde', 'stunden',
+  'minute', 'minuten', 'frage', 'fragen', 'antwort', 'antworten', 'telefon', 'nummer', 'nummern',
+  'adresse', 'datum', 'uhrzeit', 'befund', 'befunde', 'bericht', 'berichte', 'kasse', 'kassen',
+  'privat', 'versichert', 'verordnung', 'verordnungen', 'einheiten', 'unterlagen', 'mitbringen',
+  'bestätigt', 'bestaetigt', 'bestätigen', 'bestaetigen', 'verschoben', 'verschieben',
+  'abgesagt', 'vereinbart', 'vereinbaren', 'verfügbar', 'verfuegbar', 'möglich', 'moeglich',
+  'gerne', 'leider', 'liebe', 'lieber', 'beste', 'besten', 'herzlich', 'herzliche', 'herzlichen',
+  'schöne', 'schoene', 'schönen', 'schoenen', 'guten', 'hallo', 'falls', 'sofern', 'weiter',
+  'weitere', 'weiterhin', 'nochmals', 'bereits', 'einen', 'einem', 'einer', 'eines',
+  'keine', 'keinen', 'keiner', 'keinem', 'können', 'koennen', 'möchten', 'moechten',
+  'würden', 'wuerden', 'sollten', 'haben', 'werden', 'wurde', 'wurden', 'wünsche', 'wuensche',
+  'kosten', 'zeiten', 'räume', 'raeume', 'karten', 'karte', 'kinder', 'eltern',
+  'pflege', 'hilfe', 'mittel', 'stelle', 'stellen', 'daten', 'schutz', 'brief', 'email'
+]);
+
+const NAME_WORT_RE = /^\p{Lu}[\p{Ll}\p{M}]+(?:-\p{Lu}[\p{Ll}\p{M}]+)?$/u;
+
+/**
+ * Extrahiert ReDoS-frei den gültigen Personennamen-Präfix aus einer Begrüßungs-/Signatur-Phrase.
+ * Stoppt vor dem ersten Stoppwort (z. B. "Mehmet Demirci Patient" -> "Mehmet Demirci"),
+ * und verwirft generische Praxis-Signaturen ("Ihr Praxisteam" -> null).
+ * @param {string} phrase
+ * @param {number} [minWords=1]
+ * @returns {string | null}
+ */
+function extrahierePersonennamePraefix(phrase, minWords = 1) {
+  const words = phrase.trim().split(/[ \t]+/).filter(Boolean);
+  /** @type {string[]} */
+  const kept = [];
+  for (const w of words) {
+    if (kept.length >= 3) break;
+    if (!NAME_WORT_RE.test(w)) break;
+    const low = w.toLowerCase();
+    if (KEIN_PERSONENNAME_WORT.has(low)) break;
+    if (w.includes('-') && w.split('-').some(part => KEIN_PERSONENNAME_WORT.has(part.toLowerCase()))) break;
+    kept.push(w);
+  }
+  if (kept.length < minWords) return null;
+  return kept.join(' ');
+}
+
 /**
  * @typedef {{ value: string, type: string }} PiiEntity
  * @typedef {{ start: number, end: number, type: string, isExplicit?: boolean, isContextual?: boolean }} PiiSpan
@@ -59,8 +154,15 @@ const KALENDER_WORTE = new Set([
  *   dictionary?: string[],
  *   preserveAppointments?: boolean,
  *   strengeDaten?: boolean,
- *   ignoreProtected?: boolean
+ *   ignoreProtected?: boolean,
+ *   maskDiagnoseUndKasse?: boolean
  * }} MaskOptions
+ * @typedef {{
+ *   exactTwoLetter: Set<string>,
+ *   lowerSet: Set<string>,
+ *   maxTokens: number,
+ *   specialVariants: string[]
+ * }} NameIndex
  * @typedef {{
  *   allocate: (type: string, original: string) => string,
  *   map: Record<string, string>,
@@ -71,7 +173,9 @@ const KALENDER_WORTE = new Set([
  *   entities: PiiEntity[],
  *   mandantNamen: string[],
  *   dictionary: string[],
- *   preserveAppointments: boolean
+ *   preserveAppointments: boolean,
+ *   maskDiagnoseUndKasse: boolean,
+ *   getNameIndex?: () => NameIndex
  * }} MaskingContext
  */
 
@@ -118,15 +222,17 @@ function erkennungsSicht(text) {
  *   namen: string[],
  *   preserveAppointments: boolean,
  *   strengeDaten: boolean,
- *   ignoreProtected: boolean
+ *   ignoreProtected: boolean,
+ *   maskDiagnoseUndKasse?: boolean,
+ *   nameIndex?: NameIndex | null
  * }} opts
  * @returns {string}
  */
-function maskiereText(text, { allocate, map, entities, namen, preserveAppointments, strengeDaten, ignoreProtected }) {
+function maskiereText(text, { allocate, map, entities, namen, preserveAppointments, strengeDaten, ignoreProtected, maskDiagnoseUndKasse = false, nameIndex = null }) {
   const { sicht, zurueck } = erkennungsSicht(text);
-  const protectedSpans = ignoreProtected ? [] : findProtectedSpans(sicht);
+  const protectedSpans = ignoreProtected ? [] : findProtectedSpans(sicht, { protectDiagnoseUndKasse: !maskDiagnoseUndKasse });
   for (const key of Object.keys(map)) { let at = sicht.indexOf(key); while (at >= 0) { protectedSpans.push({ start: at, end: at + key.length, trusted: true }); at = sicht.indexOf(key, at + key.length); } }
-  const rawSpans = findPiiSpans(sicht, entities, namen, preserveAppointments, map, strengeDaten);
+  const rawSpans = findPiiSpans(sicht, entities, namen, preserveAppointments, map, strengeDaten, maskDiagnoseUndKasse, nameIndex);
   let masked = '';
   let cursor = 0;
   for (const span of resolveSpans(rawSpans, protectedSpans).map(zurueck)) {
@@ -242,12 +348,52 @@ function buildNameVariants(namesList) {
   return Array.from(new Set(variants)).filter(v => v.length >= 2).sort((a, b) => b.length - a.length);
 }
 
+const SIMPLE_NAME_VARIANT_RE = /^[\p{L}\p{M}\p{N}]+(?:[\s-]+[\p{L}\p{M}\p{N}]+)*$/u;
+
+/**
+ * Baut einen O(1)-Lookup-Index für große Mandanten-Wörterbücher (20.000+ Namen inkl. NFC/NFD-Umlauten ohne Regex-Schleife).
+ * @param {ReadonlyArray<unknown>} namesList
+ * @returns {NameIndex}
+ */
+function buildNameIndex(namesList) {
+  /** @type {Set<string>} */
+  const exactTwoLetter = new Set();
+  /** @type {Set<string>} */
+  const lowerSet = new Set();
+  /** @type {string[]} */
+  const specialVariants = [];
+  let maxTokens = 1;
+
+  for (const variant of buildNameVariants(namesList)) {
+    const nfc = variant.normalize('NFC');
+    if (nfc.length === 2) {
+      if (/^[A-ZÄÖÜ][a-zäöüß]$/.test(nfc) && !KURZWORT_KEIN_NAME.has(nfc.toLowerCase())) {
+        exactTwoLetter.add(nfc);
+        exactTwoLetter.add(nfc.normalize('NFD'));
+      }
+      continue;
+    }
+    if (SIMPLE_NAME_VARIANT_RE.test(variant)) {
+      const normalized = variant.replace(/\s+/g, ' ').toLowerCase();
+      const tokCount = normalized.split(/[\s-]+/).length;
+      if (tokCount <= 4) {
+        lowerSet.add(normalized);
+        if (tokCount > maxTokens) maxTokens = tokCount;
+        continue;
+      }
+    }
+    specialVariants.push(variant);
+  }
+  return { exactTwoLetter, lowerSet, maxTokens, specialVariants };
+}
+
 // Protected clinical terms that must never be masked
 /**
  * @param {string} text
+ * @param {{ protectDiagnoseUndKasse?: boolean }} [opts]
  * @returns {ProtectedSpan[]}
  */
-function findProtectedSpans(text) {
+function findProtectedSpans(text, { protectDiagnoseUndKasse = true } = {}) {
   /** @type {ProtectedSpan[]} */
   const spans = [];
   const protectedPatterns = [
@@ -256,11 +402,11 @@ function findProtectedSpans(text) {
     /\bMFK[-\s]*(?:I{1,3}|IV|V|[1-5])\b/gi,
     /\b(?:Hallux(?:\s+valgus)?|Clavus(?:\s+neurovasculare)?|Hyperkeratosen|Nagelmykose|Unguis\s+incarnatus|Onychogrypose|Rhagaden|Polyneuropathie|pAVK|VHF|DFS)\b/gi,
     /\bDiabetes(?:\s+mellitus(?:\s+Typ\s+[12])?)?\b/gi,
-    /\b[A-Z]\d{2}(?:\.\d{1,2}[A-Z*]?)?\b/g, // ICD-Codes
+    ...(protectDiagnoseUndKasse ? [/\b[A-Z]\d{2}(?:\.\d{1,2}[A-Z*]?)?\b/g] : []), // ICD-Codes (in Mail-KI nicht geschützt)
     /\b(?:Marcumar|Eliquis|Phenprocoumon|Copoline|Ringerlösung|Alginat|Propolisbalsam)\b/gi,
     /\b(?:INR(?:\s+aktuell)?\s+\d+(?:[.,]\d+)?|Quick\s+\d+%)\b/gi,
     /\b(?:Ross\s+Fraser|nach\s+Fontaine)\b/gi,
-    /\b(?:AOK(?:\s+Rheinland(?:\/Hamburg)?)?|Barmer|Techniker(?:\s+Krankenkasse)?|DAK|IKK|TK|BKK)\b/gi
+    ...(protectDiagnoseUndKasse ? [/\b(?:AOK(?:\s+Rheinland(?:\/Hamburg)?)?|Barmer|Techniker(?:\s+Krankenkasse)?|DAK|IKK|TK|BKK)\b/gi] : [])
   ];
 
   for (const re of protectedPatterns) {
@@ -280,9 +426,11 @@ function findProtectedSpans(text) {
  * @param {boolean} [preserveAppointments=true]
  * @param {Record<string, string> | null} [map=null]
  * @param {boolean} [strengeDaten=false]
+ * @param {boolean} [maskDiagnoseUndKasse=false]
+ * @param {NameIndex | null} [precomputedNameIndex=null]
  * @returns {PiiSpan[]}
  */
-function findPiiSpans(text, entities = [], mandantNamen = [], preserveAppointments = true, map = null, strengeDaten = false) {
+function findPiiSpans(text, entities = [], mandantNamen = [], preserveAppointments = true, map = null, strengeDaten = false, maskDiagnoseUndKasse = false, precomputedNameIndex = null) {
   /** @type {PiiSpan[]} */
   const spans = [];
   const currentYear = new Date().getFullYear();
@@ -393,24 +541,59 @@ function findPiiSpans(text, entities = [], mandantNamen = [], preserveAppointmen
     });
   }
 
-  // 10. Known names from entities + dictionary / mandantNamen
-  const allNames = [
+  // 10. Known names from entities + dictionary / mandantNamen (O(1) token lookup, skaliert auf 20.000+ Namen)
+  const nameIdx = precomputedNameIndex || buildNameIndex([
     ...entities.filter(e => e && e.type === 'NAME').map(e => e.value),
     ...mandantNamen
-  ];
-  for (const variant of buildNameVariants(allNames)) {
-    const isCommon = COMMON_WORD_SURNAMES.has(variant.toLowerCase());
+  ]);
+  if (nameIdx.exactTwoLetter.size > 0 || nameIdx.lowerSet.size > 0) {
+    /** @type {Array<{ raw: string, start: number, end: number }>} */
+    const tokens = [];
+    const tokRe = /[\p{L}\p{M}\p{N}]+/gu;
+    let tm;
+    while ((tm = tokRe.exec(text)) !== null) {
+      tokens.push({ raw: tm[0], start: tm.index, end: tm.index + tm[0].length });
+    }
+    const maxK = Math.min(4, nameIdx.maxTokens);
+    for (let i = 0; i < tokens.length; i++) {
+      // 10a. Exact 2-letter names ("Li", "Wu", auch NFD)
+      if (nameIdx.exactTwoLetter.has(tokens[i].raw)) {
+        spans.push({ start: tokens[i].start, end: tokens[i].end, type: 'NAME', isExplicit: true });
+      }
+      // 10b. 1..maxK adjacent tokens separated only by whitespace/hyphen
+      for (let k = 1; k <= maxK && i + k <= tokens.length; k++) {
+        let validSep = true;
+        for (let j = i; j < i + k - 1; j++) {
+          const between = text.slice(tokens[j].end, tokens[j + 1].start);
+          if (!/^[\s-]+$/.test(between)) { validSep = false; break; }
+        }
+        if (!validSep) break;
+        const start = tokens[i].start;
+        const end = tokens[i + k - 1].end;
+        const rawSlice = text.slice(start, end);
+        const normLower = rawSlice.replace(/\s+/g, ' ').toLowerCase();
+        if (!nameIdx.lowerSet.has(normLower)) continue;
+        if (COMMON_WORD_SURNAMES.has(normLower.normalize('NFC'))) {
+          const isUpper = /^[A-ZÄÖÜ]/.test(rawSlice.normalize('NFC'));
+          const prefix = text.slice(Math.max(0, start - 20), start);
+          const hasAnrede = /\b(?:herr|herrn|frau|fräulein|dr|med|prof|dres)\b[.\s]*$/i.test(prefix);
+          // Sloppy typing: "koch hat abgesagt." — a lower-case common-word surname opening a sentence is a name.
+          const satzAnfang = /(?:^|[.!?\n])\s*$/.test(text.slice(0, start));
+          if (!(isUpper || hasAnrede || satzAnfang)) continue;
+        }
+        spans.push({ start, end, type: 'NAME', isExplicit: true });
+      }
+    }
+  }
+  for (const variant of nameIdx.specialVariants) {
+    const isCommon = COMMON_WORD_SURNAMES.has(variant.normalize('NFC').toLowerCase());
     const escaped = variant.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    // Two-letter names ("Li", "Wu") match only in their exact capitalisation and never as an ordinary short word.
-    const isShort = variant.length === 2;
-    if (isShort && (!/^[A-ZÄÖÜ][a-zäöüß]$/.test(variant) || KURZWORT_KEIN_NAME.has(variant.toLowerCase()))) continue;
-    const varRe = new RegExp(`(?<=^|[^\\p{L}\\p{N}])${escaped}(?=[^\\p{L}\\p{N}]|$)`, isShort ? 'gu' : 'gui');
+    const varRe = new RegExp(`(?<=^|[^\\p{L}\\p{M}\\p{N}])${escaped}(?=[^\\p{L}\\p{M}\\p{N}]|$)`, 'gui');
     add(varRe, null, (m) => {
       if (isCommon) {
         const isUpper = /^[A-ZÄÖÜ]/.test(m[0]);
         const prefix = text.slice(Math.max(0, m.index - 20), m.index);
         const hasAnrede = /\b(?:herr|herrn|frau|fräulein|dr|med|prof|dres)\b[.\s]*$/i.test(prefix);
-        // Sloppy typing: "koch hat abgesagt." — a lower-case common-word surname opening a sentence is a name.
         const satzAnfang = /(?:^|[.!?\n])\s*$/.test(text.slice(0, m.index));
         return (isUpper || hasAnrede || satzAnfang) ? { start: m.index, end: m.index + m[0].length, type: 'NAME', isExplicit: true } : null;
       }
@@ -452,18 +635,69 @@ function findPiiSpans(text, entities = [], mandantNamen = [], preserveAppointmen
     return { start: idx, end: idx + fName.length, type: 'NAME', isContextual: true };
   });
 
-  // Genitiv-Name ohne Artikel
+  // Genitiv-Name ohne Artikel (ohne Funktionswörter wie "Falls Sie", "Bereits am", "Montags Vormittag")
   add(/(?<=^|[.!?]\s+|[;:,]\s+)([A-ZÄÖÜ][a-zäöüß]+)s\s+([A-ZÄÖÜ][a-zäöüß]+)/gu, null, (m) => {
     const genName = m[1] + 's';
-    if (['aus', 'als', 'bis', 'dies', 'das'].includes(genName.toLowerCase())) return null;
+    if (GENITIV_KEIN_NAME.has(genName.toLowerCase())) return null;
+    if (GENITIV_FOLGE_PRONOMEN.has(m[2].toLowerCase())) return null;
     return { start: m.index, end: m.index + genName.length, type: 'NAME', isContextual: true };
   });
+
+  // 11b. Selbstvorstellungen, Grußformel-Signaturen und persönliche Anreden (B2, ReDoS-frei, strikt einzeilig [ \t]+)
+  // Schneidet gültigen Namenspräfix vor Stoppwörtern ab; schützt generische Praxis-Signaturen ("Ihr Praxisteam", "Empfangsteam").
+  add(/\b(?:[Ii]ch[ \t]+(?:heiße|heisse)|[Mm]ein[ \t]+[Nn]ame[ \t]+ist|[Hh]ier[ \t]+(?:spricht|schreibt)|[Ee]s[ \t]+schreibt)[ \t]+(?:(?:Herr|Frau|Dr\.?(?:[ \t]+med\.?)?|Prof\.?)[ \t]+)?(\p{Lu}[\p{Ll}\p{M}]+(?:-\p{Lu}[\p{Ll}\p{M}]+)?(?:[ \t]+\p{Lu}[\p{Ll}\p{M}]+(?:-\p{Lu}[\p{Ll}\p{M}]+)?){0,2})/gu, null, (m) => {
+    const kept = extrahierePersonennamePraefix(m[1], 1);
+    if (!kept) return null;
+    const idx = m.index + m[0].indexOf(m[1]);
+    return { start: idx, end: idx + kept.length, type: 'NAME', isContextual: true };
+  });
+
+  add(/\b[Ii]ch[ \t]+bin[ \t]+(?:(?:Herr|Frau|Dr\.?(?:[ \t]+med\.?)?|Prof\.?)[ \t]+)?(\p{Lu}[\p{Ll}\p{M}]+(?:-\p{Lu}[\p{Ll}\p{M}]+)?[ \t]+\p{Lu}[\p{Ll}\p{M}]+(?:-\p{Lu}[\p{Ll}\p{M}]+)?(?:[ \t]+\p{Lu}[\p{Ll}\p{M}]+(?:-\p{Lu}[\p{Ll}\p{M}]+)?)?)/gu, null, (m) => {
+    const kept = extrahierePersonennamePraefix(m[1], 2);
+    if (!kept) return null;
+    const idx = m.index + m[0].indexOf(m[1]);
+    return { start: idx, end: idx + kept.length, type: 'NAME', isContextual: true };
+  });
+
+  add(/(?:Mit[ \t]+freundlichen[ \t]+(?:Grüßen|Gruessen)|Freundliche[ \t]+(?:Grüße|Gruesse)|Viele[ \t]+(?:Grüße|Gruesse)|Liebe[ \t]+(?:Grüße|Gruesse)|Herzliche[ \t]+(?:Grüße|Gruesse)|Beste[ \t]+(?:Grüße|Gruesse)|Schöne[ \t]+(?:Grüße|Gruesse)|Schoene[ \t]+(?:Grüße|Gruesse)|Freundlichen[ \t]+(?:Gruß|Gruss)|Mit[ \t]+besten[ \t]+(?:Grüßen|Gruessen)|Mit[ \t]+herzlichen[ \t]+(?:Grüßen|Gruessen)|Mit[ \t]+lieben[ \t]+(?:Grüßen|Gruessen)|Danke[ \t]+und[ \t]+(?:Grüße|Gruesse)|Vielen[ \t]+Dank[ \t]+und[ \t]+(?:Grüße|Gruesse)|\bLG|\bVG|\bMFG|\bMfG|\bGrüße|\bGruesse|\bGruß|\bGruss)[,!]?[ \t]*(?:\r?\n[ \t]*){1,2}(?:(?:Herr|Frau|Dr\.?(?:[ \t]+med\.?)?|Prof\.?)[ \t]+)?(\p{Lu}[\p{Ll}\p{M}]+(?:-\p{Lu}[\p{Ll}\p{M}]+)?(?:[ \t]+\p{Lu}[\p{Ll}\p{M}]+(?:-\p{Lu}[\p{Ll}\p{M}]+)?){0,2})(?=[ \t]*(?:\r?\n|$|[,;()]))/gu, null, (m) => {
+    const kept = extrahierePersonennamePraefix(m[1], 1);
+    if (!kept) return null;
+    const idx = m.index + m[0].indexOf(m[1]);
+    return { start: idx, end: idx + kept.length, type: 'NAME', isContextual: true };
+  });
+
+  add(/(?:^|\n)[ \t]*(?:Hallo|Hi|Guten[ \t]+(?:Tag|Morgen|Abend)|Liebe[rn]?|Moin)[ \t]+(\p{Lu}[\p{Ll}\p{M}]+(?:-\p{Lu}[\p{Ll}\p{M}]+)?(?:[ \t]+\p{Lu}[\p{Ll}\p{M}]+(?:-\p{Lu}[\p{Ll}\p{M}]+)?)?)(?=[ \t]*[,!])/gu, null, (m) => {
+    const kept = extrahierePersonennamePraefix(m[1], 1);
+    if (!kept) return null;
+    const idx = m.index + m[0].indexOf(m[1]);
+    return { start: idx, end: idx + kept.length, type: 'NAME', isContextual: true };
+  });
+
+  // 11c. ICD-10-Codes (inkl. Kapitel U: U07.1, U09.9, U50.x, U80.0 und doppelter Zusatzkennzeichen) und Krankenkassen (GKV + PKV)
+  if (maskDiagnoseUndKasse) {
+    // ICD-10-GM mit Dezimalstelle (z. B. M54.5, E11.90G, L60.0 G R, U07.1)
+    add(/\b[A-Z]\d{2}\.\d{1,2}(?:[ \t]*[GLRBVZA]){0,2}\b/g, 'ICD');
+    // 3-stellige ICD-10-GM-Codes mit explizitem Diagnose-/ICD-Kontext (z. B. "ICD-10: I10", "ICD-10: U07", "Diagnose M54 G")
+    add(/\b(?:ICD(?:-?10)?(?:-GM)?|Diagnose|Diagnosen|Befund|V\.?\s?a\.?|Z\.?\s?n\.?)[ \t]*:?[ \t]*([A-Z]\d{2}(?:[ \t]*[GLRBVZA]){0,2})\b/gi, null, (m) => {
+      const code = m[1];
+      if (!/^[A-Z]\d{2}(?:[ \t]*[GLRBVZA]){0,2}$/.test(code)) return null;
+      const idx = m.index + m[0].lastIndexOf(code);
+      return { start: idx, end: idx + code.length, type: 'ICD' };
+    });
+
+    // GKV + PKV (ausgeschriebene Namen, case-insensitive)
+    add(/\b(?:AOK(?:\s+(?:Rheinland\/Hamburg|Rheinland-Pfalz\/Saarland|Baden-Württemberg|Bremen\/Bremerhaven|Sachsen-Anhalt|Niedersachsen|NordWest|Nordost|Bayern|Hessen|Plus|Rheinland|Die\s+Gesundheitskasse))?|Barmer(?:\s+GEK)?|Techniker\s+Krankenkasse|DAK-Gesundheit|IKK\s+(?:classic|gesund\s+plus|Südwest|Brandenburg\s+und\s+Berlin)|Knappschaft(?:-Bahn-See)?|Viactiv|Pronova\s+BKK|Audi\s+BKK|Bahn-BKK|Mobil\s+Krankenkasse|BIG\s+direkt\s+gesund|Bergische\s+Krankenkasse|Heimat\s+Krankenkasse|Handelskrankenkasse|Hanseatische\s+Krankenkasse|Siemens-Betriebskrankenkasse|Debeka|Allianz(?:\s+Private\s+Krankenversicherung)?|Signal\s+Iduna|Barmenia|HUK-COBURG|Continentale|Hallesche|Gothaer|Generali|HanseMerkur|Landeskrankenhilfe|Süddeutsche\s+Krankenversicherung|Universa|Nürnberger\s+Krankenversicherung|Postbeamtenkrankenkasse|Beihilfe|Heilfürsorge|Berufsgenossenschaft|Unfallkasse)\b/gi, 'INSURER');
+
+    // GKV + PKV (Kurzkürzel, streng case-sensitive gegen Treffer auf normale Kleinwörter)
+    add(/\b(?:TK|DAK|IKK|BKK(?:\s+(?:VBU|Mobil|mkk|Firmus|ProVita|Linde|Gildemeister|VerbundPlus|24))?|KKH|hkk|HEK|SBK|SVLFG|DKV|AXA|HUK|LVM|LKH|SDK|ARAG|PBeaKK|KVB|VBG|BGW|BG\s+Bau)\b/g, 'INSURER');
+  }
 
   // Locality only with explicit identity/ residence context, never arbitrary capitalized nouns.
   add(/\b(?:aus|in|wohnhaft\s+in|Wohnort\s*:)\s+([A-ZÄÖÜ][\p{L}]+(?:-[A-ZÄÖÜ][\p{L}]+)*)/gu, null, (m) => {
     const prefix = text.slice(Math.max(0, m.index - 100), m.index);
     if (/^(?:aus|in)\s/.test(m[0]) && !/(?:\bDr\.|\b(?:Herr|Herrn|Frau|Hausarzt|Hausärztin|Facharzt|Fachärztin|Patient|Patientin|Bewohner|Bewohnerin|Ehefrau|Ehemann|wohnt|Wohnung|Hausbesuch|Adresse|Anschrift)\b|(?:[Ss]tr\.?|[Ss]tra(?:ß|ss)e|weg|platz|allee|gasse|ring)\s+\d)/.test(prefix)) return null;
     const location = m[1];
+    if (/^(?:Ihr|Ihre|Ihrer|Ihrem|Ihren|Unser|Unsere|Unserer|Unserem|Unseren|Der|Die|Das|Den|Dem|Ein|Eine|Einer|Einem|Einen)$/i.test(location)) return null;
     return { start: m.index + m[0].lastIndexOf(location), end: m.index + m[0].length, type: 'LOCATION' };
   });
 
@@ -576,23 +810,55 @@ export function scanneReste(maskedText, mandantNamen = []) {
   }
 
   const tokens = clean.split(/[^\p{L}\p{N}]+/u).filter(t => t.length >= 5);
-  const nameParts = [];
+  /** @type {Set<string>} */
+  const exactNameParts = new Set();
+  /** @type {Map<string, string[]>} */
+  const byPrefix2 = new Map();
+  /** @type {Map<string, string[]>} */
+  const bySuffix2 = new Map();
+
   for (const n of mandantNamen) {
     if (!n) continue;
     for (const p of n.split(/[\s\-_/.]+/)) {
-      if (p.length >= 5 && !NAME_STOP_WORDS.has(p.toLowerCase())) {
-        nameParts.push(p.toLowerCase());
+      const low = p.toLowerCase();
+      if (low.length >= 5 && !NAME_STOP_WORDS.has(low) && !exactNameParts.has(low)) {
+        exactNameParts.add(low);
+        const p2 = low.slice(0, 2);
+        const s2 = low.slice(-2);
+        let pArr = byPrefix2.get(p2);
+        if (!pArr) { pArr = []; byPrefix2.set(p2, pArr); }
+        pArr.push(low);
+        let sArr = bySuffix2.get(s2);
+        if (!sArr) { sArr = []; bySuffix2.set(s2, sArr); }
+        sArr.push(low);
       }
     }
   }
 
   for (const tok of tokens) {
     const tokLower = tok.toLowerCase();
-    for (const np of nameParts) {
-      if (levenshteinDist(tokLower, np) <= 1) {
-        befunde.push({ art: 'FUZZY_NAME_REST', text: tok, ausschnitt: maskSnippet(tok) });
-        break;
+    // Exakter Mandantenname (dist === 0) wird IMMER gemeldet (auch wenn er wie "Kunde" im Alltag vorkommt).
+    if (exactNameParts.has(tokLower)) {
+      befunde.push({ art: 'FUZZY_NAME_REST', text: tok, ausschnitt: maskSnippet(tok) });
+      continue;
+    }
+    // Unscharfe 1-Edit-Treffer (dist === 1) werden auf normalem Praxisvokabular ("Kunden", "dieser", "Termine") nicht ausgelöst.
+    if (ALLTAGSWORT_KEIN_FUZZY_REST.has(tokLower)) continue;
+    // Mathematisch exakte Reduktion für len >= 5 und Levenshtein <= 1:
+    // Mindestens die ersten 2 ODER die letzten 2 Zeichen müssen identisch sein.
+    const candidatesP = byPrefix2.get(tokLower.slice(0, 2)) || [];
+    const candidatesS = bySuffix2.get(tokLower.slice(-2)) || [];
+    let matched = false;
+    for (let i = 0; i < candidatesP.length; i++) {
+      if (levenshteinDist(tokLower, candidatesP[i]) <= 1) { matched = true; break; }
+    }
+    if (!matched) {
+      for (let i = 0; i < candidatesS.length; i++) {
+        if (levenshteinDist(tokLower, candidatesS[i]) <= 1) { matched = true; break; }
       }
+    }
+    if (matched) {
+      befunde.push({ art: 'FUZZY_NAME_REST', text: tok, ausschnitt: maskSnippet(tok) });
     }
   }
 
@@ -653,10 +919,10 @@ export function unmaskValues(val, unmaskFn) {
 /**
  * @param {string} text
  * @param {Map<string, string> | Record<string, string>} [knownMap=new Map()]
- * @param {{ dictionary?: string[] }} [opts={}]
+ * @param {{ dictionary?: string[], nameIndex?: NameIndex | null }} [opts={}]
  * @returns {{ safe: boolean, violations: string[] }}
  */
-export function scanOutputPII(text, knownMap = new Map(), { dictionary = [] } = {}) {
+export function scanOutputPII(text, knownMap = new Map(), { dictionary = [], nameIndex = null } = {}) {
   /** @type {string[]} */
   const violations = [];
   if (typeof text !== 'string') return { safe: true, violations };
@@ -668,11 +934,60 @@ export function scanOutputPII(text, knownMap = new Map(), { dictionary = [] } = 
   const clean = text.replace(/⟦[^⟧\r\n]*⟧|<<[^>\r\n]*>>/g, ' ');
   if (/\b[A-Za-z]\d{9}\b/.test(clean)) violations.push('KVNR');
   if (/[⟦⟧]|<<|>>/.test(clean)) violations.push('MALFORMED_PLACEHOLDER');
-  if (findPiiSpans(clean, [], dictionary, true).length > 0 || scanneReste(clean, dictionary).length > 0) violations.push('RAW_PII');
-  for (const value of [...dictionary, ...entries.map(([, value]) => value)]) {
+  if (findPiiSpans(clean, [], dictionary, true, null, false, false, nameIndex).length > 0 || scanneReste(clean, dictionary).length > 0) violations.push('RAW_PII');
+
+  // O(1)-Lookup für einfache Wörterbuchwerte (skaliert auf 20.000+ Namen) + Regex-Fallback für Sonderzeichenwerte (E-Mail, Telefon etc.)
+  /** @type {Set<string>} */
+  const simpleKnownLower = new Set();
+  /** @type {string[]} */
+  const specialKnown = [];
+  let maxKnownToks = 1;
+  for (const value of [...dictionary, ...entries.map(([, v]) => v)]) {
     if (typeof value !== 'string' || value.length < 2) continue;
+    if (SIMPLE_NAME_VARIANT_RE.test(value)) {
+      const norm = value.replace(/\s+/g, ' ').toLowerCase();
+      const tc = norm.split(/[\s-]+/).length;
+      if (tc <= 4) {
+        simpleKnownLower.add(norm);
+        simpleKnownLower.add(norm.normalize('NFC'));
+        simpleKnownLower.add(norm.normalize('NFD'));
+        if (tc > maxKnownToks) maxKnownToks = tc;
+        continue;
+      }
+    }
+    specialKnown.push(value);
+  }
+  if (simpleKnownLower.size > 0) {
+    /** @type {Array<{ start: number, end: number }>} */
+    const cleanToks = [];
+    const tokRe = /[\p{L}\p{M}\p{N}]+/gu;
+    let m;
+    while ((m = tokRe.exec(clean)) !== null) {
+      cleanToks.push({ start: m.index, end: m.index + m[0].length });
+    }
+    let hitKnown = false;
+    for (let i = 0; i < cleanToks.length && !hitKnown; i++) {
+      for (let k = 1; k <= maxKnownToks && i + k <= cleanToks.length; k++) {
+        let validSep = true;
+        for (let j = i; j < i + k - 1; j++) {
+          if (!/^[\s-]+$/.test(clean.slice(cleanToks[j].end, cleanToks[j + 1].start))) { validSep = false; break; }
+        }
+        if (!validSep) break;
+        const sliceLower = clean.slice(cleanToks[i].start, cleanToks[i + k - 1].end).replace(/\s+/g, ' ').toLowerCase();
+        if (simpleKnownLower.has(sliceLower)) {
+          violations.push('RAW_KNOWN_VALUE');
+          hitKnown = true;
+          break;
+        }
+      }
+    }
+  }
+  for (const value of specialKnown) {
     const escape = value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    if (new RegExp('(?<![\\p{L}\\p{N}])' + escape + '(?![\\p{L}\\p{N}])', 'iu').test(clean)) violations.push('RAW_KNOWN_VALUE');
+    if (new RegExp('(?<![\\p{L}\\p{M}\\p{N}])' + escape + '(?![\\p{L}\\p{M}\\p{N}])', 'iu').test(clean)) {
+      violations.push('RAW_KNOWN_VALUE');
+      break;
+    }
   }
   return { safe: violations.length === 0, violations: [...new Set(violations)] };
 }
@@ -705,10 +1020,34 @@ export function createMaskingContext(opts = {}) {
     return placeholder;
   };
 
+  const entities = opts.entities || [];
+  const mandantNamen = opts.mandantNamen || [];
+  const dictionary = opts.dictionary || [];
+  const maskDiagnoseUndKasse = opts.maskDiagnoseUndKasse === true;
+
+  /** @type {NameIndex | null} */
+  let cachedNameIndex = null;
+  let cachedEntityCount = -1;
+  let cachedDictCount = -1;
+  const getNameIndex = () => {
+    const curDict = mandantNamen.length + dictionary.length;
+    if (!cachedNameIndex || cachedEntityCount !== entities.length || cachedDictCount !== curDict) {
+      cachedNameIndex = buildNameIndex([
+        ...entities.filter(e => e && e.type === 'NAME').map(e => e.value),
+        ...mandantNamen,
+        ...dictionary
+      ]);
+      cachedEntityCount = entities.length;
+      cachedDictCount = curDict;
+    }
+    return cachedNameIndex;
+  };
+
   const clear = () => {
     for (const key in sharedMap) delete sharedMap[key];
     for (const key in sharedReverse) delete sharedReverse[key];
     for (const key in counters) delete counters[key];
+    cachedNameIndex = null;
   };
 
   /** @param {string} s */
@@ -731,7 +1070,7 @@ export function createMaskingContext(opts = {}) {
     return out;
   };
 
-  return { allocate, map: sharedMap, nonce, clear, unmask, unmaskStreng: unmaskStrengFn, entities: opts.entities || [], mandantNamen: opts.mandantNamen || [], dictionary: opts.dictionary || [], preserveAppointments: opts.preserveAppointments !== false };
+  return { allocate, map: sharedMap, nonce, clear, unmask, unmaskStreng: unmaskStrengFn, entities, mandantNamen, dictionary, preserveAppointments: opts.preserveAppointments !== false, maskDiagnoseUndKasse, getNameIndex };
 }
 
 /**
@@ -741,12 +1080,14 @@ export function createMaskingContext(opts = {}) {
 export function maskPII(text, opts = {}) {
   const ctx = opts.ctx || createMaskingContext(opts);
   const { allocate, map, nonce, unmask, unmaskStreng, entities, mandantNamen, dictionary, preserveAppointments } = ctx;
+  const maskDiagnoseUndKasse = opts.maskDiagnoseUndKasse !== undefined ? !!opts.maskDiagnoseUndKasse : !!ctx.maskDiagnoseUndKasse;
   if (typeof text !== 'string' || !text) {
     return { masked: text || '', map, unmask, unmaskStreng, nonce, befunde: /** @type {ResteBefund[]} */ ([]) };
   }
 
   const allMandantNamen = [...mandantNamen, ...dictionary];
-  const masked = maskiereText(text, { allocate, map, entities, namen: allMandantNamen, preserveAppointments, strengeDaten: opts.strengeDaten !== false, ignoreProtected: !!opts.ignoreProtected });
+  const nameIndex = ctx.getNameIndex ? ctx.getNameIndex() : null;
+  const masked = maskiereText(text, { allocate, map, entities, namen: allMandantNamen, preserveAppointments, strengeDaten: opts.strengeDaten !== false, ignoreProtected: !!opts.ignoreProtected, maskDiagnoseUndKasse, nameIndex });
 
   const allNames = [
     ...entities.filter(e => e && e.type === 'NAME').map(e => e.value),
@@ -765,17 +1106,19 @@ export function maskPII(text, opts = {}) {
 export function maskMessages(messages, opts = {}) {
   const ctx = opts.ctx || createMaskingContext(opts);
   const { allocate, map: sharedMap, nonce, unmask, unmaskStreng, entities, mandantNamen, dictionary, preserveAppointments } = ctx;
+  const maskDiagnoseUndKasse = opts.maskDiagnoseUndKasse !== undefined ? !!opts.maskDiagnoseUndKasse : !!ctx.maskDiagnoseUndKasse;
   if (!Array.isArray(messages)) {
     return { messages, map: sharedMap, unmask, unmaskStreng, nonce, befunde: /** @type {ResteBefund[]} */ ([]) };
   }
 
   const allMandantNamen = [...mandantNamen, ...dictionary];
+  const nameIndex = ctx.getNameIndex ? ctx.getNameIndex() : null;
 
   /** @param {string} text */
   const maskOneText = (text) => {
     if (typeof text !== 'string' || !text) return text;
     // Structured prompt pass: recent past dates stay (see vergangenesDatum).
-    return maskiereText(text, { allocate, map: sharedMap, entities, namen: allMandantNamen, preserveAppointments, strengeDaten: false, ignoreProtected: false });
+    return maskiereText(text, { allocate, map: sharedMap, entities, namen: allMandantNamen, preserveAppointments, strengeDaten: false, ignoreProtected: false, maskDiagnoseUndKasse, nameIndex });
   };
 
   const maskedMessages = /** @type {T} */ (messages.map(m => {

@@ -410,6 +410,108 @@ test('documented residual risk: an unknown name without any context still passes
   assert.equal(sicht('Bitte Termin für Mehmet Demirci verschieben.'), 'Bitte Termin für Mehmet Demirci verschieben.');
 });
 
+console.log('B2 Maskierung - FP-Fixes, Begrüßung/Signatur, ICD-10 & Krankenkassen');
+
+test('B2 FP-Fix: "Falls Sie", "Bereits am", "Montags Vormittag" werden nicht als Genitiv-Name maskiert; echte Genitiv-Namen schon', () => {
+  for (const satz of [
+    'Falls Sie Fragen haben, melden Sie sich gerne.',
+    'Falls Ihre Verordnung abläuft, bringen Sie bitte eine neue mit.',
+    'Bereits am Montag können wir starten.',
+    'Ebenfalls Ihre Versichertenkarte bitte bereithalten.',
+    'Montags Vormittag haben wir noch freie Plätze.'
+  ]) {
+    assert.equal(sicht(satz), satz, `Falsch-Positiv bei: ${satz}`);
+  }
+  assert.equal(sicht('Müllers Termin wurde auf Dienstag verschoben.'), '[NAME] Termin wurde auf Dienstag verschoben.');
+});
+
+test('B2 FP-Fix: "Kunden" löst kein FUZZY_NAME_REST gegen Patient "Kunde" aus, aber echter Patient "Kunde" wird maskiert', () => {
+  const dict = ['Kunde', 'Dieter'];
+  const normal = 'Für unsere Kunden bieten wir flexible Termine an dieser Stelle.';
+  const resNormal = maskPII(normal, { mandantNamen: dict, maskDiagnoseUndKasse: true });
+  assert.equal(resNormal.masked, normal);
+  assert.deepEqual(scanneReste(resNormal.masked, dict), []);
+
+  // Echter Patient namens "Kunde" muss weiterhin zuverlässig maskiert werden (guvenlik-Auflage)
+  const mitPatient = 'Bitte Termin für Kunde und Herr Kunde bestätigen.';
+  const resPat = maskPII(mitPatient, { mandantNamen: dict, maskDiagnoseUndKasse: true });
+  assert.ok(!resPat.masked.includes('Kunde'), 'Echter Patient "Kunde" muss maskiert werden');
+  assert.equal(resPat.unmask(resPat.masked), mitPatient);
+  // Und falls "Kunde" unmasked im Restscan auftaucht (dist === 0), meldet scanneReste weiterhin!
+  assert.ok(scanneReste('Rückruf für Kunde bitte.', dict).some(f => f.art === 'FUZZY_NAME_REST'));
+});
+
+test('B2 Begrüßungen, Selbstvorstellungen und E-Mail-Signaturen werden maskiert, Praxisteam-Signaturen bleiben erhalten', () => {
+  assert.equal(
+    sicht('Hallo, ich bin Mehmet Demirci und möchte meinen Termin verschieben.'),
+    'Hallo, ich bin [NAME] und möchte meinen Termin verschieben.'
+  );
+  assert.equal(
+    sicht('Guten Tag, mein Name ist Sabine Weber.'),
+    'Guten Tag, mein Name ist [NAME].'
+  );
+  assert.equal(
+    sicht('Hallo, ich heiße Ali Kaya.'),
+    'Hallo, ich heiße [NAME].'
+  );
+  assert.equal(
+    sicht('Hallo Sabine, vielen Dank für Ihre Nachricht.'),
+    'Hallo [NAME], vielen Dank für Ihre Nachricht.'
+  );
+  assert.equal(
+    sicht('Vielen Dank für die Rückmeldung.\nViele Grüße\nSabine Weber'),
+    'Vielen Dank für die Rückmeldung.\nViele Grüße\n[NAME]'
+  );
+  assert.equal(
+    sicht('Bitte um kurzen Rückruf.\nMit freundlichen Grüßen,\nMehmet Demirci'),
+    'Bitte um kurzen Rückruf.\nMit freundlichen Grüßen,\n[NAME]'
+  );
+  // B2 Review-Regressionen (#1, #2, #4, #6, #7): Zeilenumbruch + Stoppwort hinter Name, NFD, U-Codes, Praxis-Signaturen ohne Pronomen
+  assert.equal(
+    sicht('Hallo, ich heiße Anna Müller\nLiebe Grüße'),
+    'Hallo, ich heiße [NAME]\nLiebe Grüße'
+  );
+  assert.equal(
+    sicht('Ich bin Mehmet Demirci Patient in Ihrer Praxis.'),
+    'Ich bin [NAME] Patient in Ihrer Praxis.'
+  );
+  assert.equal(
+    sicht('Viele Grüße\nSabine Weber\nPraxis'),
+    'Viele Grüße\n[NAME]\nPraxis'
+  );
+  assert.equal(
+    sicht('Viele Gruesse\n\nSabine Weber'),
+    'Viele Gruesse\n\n[NAME]'
+  );
+
+  // Generische Praxis-/Modell-Signaturen (auch ohne Pronomen) dürfen NICHT maskiert oder von scanOutputPII blockiert werden
+  for (const generisch of [
+    'Ihr Termin ist bestätigt.\n\nMit freundlichen Grüßen\nIhr Praxisteam',
+    'Wir freuen uns auf Sie.\nViele Grüße\nDas Team der Praxis',
+    'Termin bestätigt.\nViele Grüße\nEmpfangsteam',
+    'Rückmeldung erfolgt.\nMit freundlichen Grüßen\nPraxisleitung',
+    'Guten Tag zusammen, wir sind ab Montag wieder erreichbar.',
+    'Hallo Praxisteam, wann haben Sie geöffnet?',
+    'Liebe Damen und Herren, bitte senden Sie das Formular.'
+  ]) {
+    assert.equal(sicht(generisch), generisch, `Darf nicht maskiert werden: ${generisch}`);
+    assert.equal(scanOutputPII(generisch).safe, true, `scanOutputPII darf generische Signatur nicht blockieren: ${generisch}`);
+  }
+});
+
+test('B2 ICD-10-Codes (inkl. U-Kapitel & Doppelzusatz) und GKV/PKV-Krankenkassen werden im Mail-Modus maskiert', () => {
+  const mailText = 'Diagnose M54.5, U07.1, U09.9, L60.0 G R und E11.90G (ICD-10: I10, ICD-10: U80), versichert bei der AOK Rheinland/Hamburg, zuvor Barmer, TK, DAK-Gesundheit, IKK classic, BKK VBU, KKH, Knappschaft, SVLFG sowie privat Debeka, Allianz Private Krankenversicherung, DKV, Signal Iduna, AXA, Barmenia, HUK-COBURG und Beihilfe.';
+  const res = maskPII(mailText, { maskDiagnoseUndKasse: true });
+  for (const sensibel of ['M54.5', 'U07.1', 'U09.9', 'L60.0 G R', 'E11.90G', 'I10', 'U80', 'AOK', 'Barmer', 'TK', 'DAK-Gesundheit', 'IKK classic', 'BKK VBU', 'KKH', 'Knappschaft', 'SVLFG', 'Debeka', 'Allianz', 'DKV', 'Signal Iduna', 'AXA', 'Barmenia', 'HUK-COBURG', 'Beihilfe']) {
+    assert.ok(!res.masked.includes(sensibel), `${sensibel} muss im Mail-Modus maskiert sein`);
+  }
+  assert.equal(res.unmask(res.masked), mailText);
+
+  // Ohne maskDiagnoseUndKasse (klinischer Pfad z. B. rezept-normalize): geschützt
+  const klinik = 'Wagner 2 an D1 links, Diabetes Typ 2, ICD E11.74, AOK Rheinland.';
+  assert.equal(maskPII(klinik).masked, klinik);
+});
+
 
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail > 0 ? 1 : 0);
