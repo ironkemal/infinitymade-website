@@ -16,6 +16,10 @@ Paralel oturumların commit'lenmemiş yarım işi kapıyı etkilemez. `node_modu
 atlar. Bilinçli istisna: `SKIP_TYPECHECK_GATE=1 git commit ...` — hata bu commit'ten gelmiyorsa
 Ops kartı açılır. Neden: 09.12. commit'leri 14 hatayı günlerce fark edilmeden `main`'e taşıdı.
 
+## CI kapısı (13.12.2026)
+
+`.github/workflows/typecheck.yml` aynı `npm run typecheck` denetimini GitHub Actions üzerinde her `main` push ve PR'da (`contents: read`, `--ignore-scripts`) çalıştırır; yerel hook olmadan gelen veya atlanan commit'lerin `main`'de tip hatası bırakmasını engeller.
+
 ## Ne değişiyor, ne değişmiyor
 
 **Değişmiyor:** dosya uzantıları (`.js` kalıyor) · tarayıcıya giden kod (birebir

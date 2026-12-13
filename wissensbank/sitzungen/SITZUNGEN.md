@@ -9,6 +9,8 @@ tags: [sitzung, uebersicht]
 
 **Bei „Was ist noch offen?“:** [[2026-11-11_offene-punkte-wiederaufnahme]] zuerst lesen, dann neuere Belege und führende Restmatrix abgleichen. Enthält Restpunkte, Zuständigkeiten, externe Mitwirkung und Rückstellungen.
 
+Aktuelle Ergänzung (13.12., CI-Typecheck-Gate A1 & `db/entwuerfe/`-Statuskarte A3): `.github/workflows/typecheck.yml` (`contents: read`, Node 22, `npm ci --ignore-scripts && npm run typecheck` auf `main` & PRs, ergänzt in `TYPECHECK.md`) schließt die CI-Lücke aus Ops #421; `db/entwuerfe/README.md` klassifiziert alle 9 Entwürfe per `db-ustasi`-Abgleich gegen `0100–0178` (8 erledigt in `0112–0115`/`0120–0121`/`0160`, einzig offen: `0133_time_offs_rls_schliessen.sql` → `0179+` nach Konsey-Auflagen). Phase A2 (`N8N_WEBHOOK_URL`) auf Wunsch übersprungen.
+
 Aktuelle Ergänzung (10./11.12., Online-Terminanfrage Leistungsauswahl): [[2026-12-11_terminanfrage-leistungsauswahl-patientenfreundlich]] — Leistungen nicht mehr doppelt, Kurzinfo + „Mehr erfahren“ (legal-de/HWG), Suche, Gruppen ab 10, „Weiß ich nicht, die Praxis wählt“, Geburtsdatum TT/MM/JJJJ, Kontaktpflicht, Migration `0178` `services.online_buchbar` mit Schalter, feste Weiter-Leiste mobil · live `ca15d3e2`…`a42725f2`, live mit QA-Praxen geprüft.
 
 Aktuelle Ergänzung (11.12., Recherche Physio-Software GitHub/Netz): [[2026-12-11_recherche-physio-software-github]] — keine gepflegte Open-Source-Physio-Software zum Übernehmen (Frifisio tot, OpenEMR US/GPL, wger AGPL + CC-BY-SA je Übung); Abstand der Großen: KI-Doku (buchnerFLOW Sprachnotiz → Bericht) und Heimübungsprogramme (Physitrack, Wibbi); Vorschläge ohne Bau.
