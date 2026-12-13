@@ -94,19 +94,34 @@ function einmalJeSitzung(links = []) {
 }
 
 /**
+ * Sperrgrund für „Nicht erschienen“ bei Zukunftsterminen (C-02, #419):
+ * analog zu `abschlussSperrgrund` in `module/termin-aktionsleiste.js` erst ab
+ * Terminbeginn zulässig, damit vorab keine No-Shows oder Ausfallrechnungen entstehen.
+ *
+ * @param {string|null|undefined} startTime
+ * @param {number} [jetzt]
+ * @returns {string}
+ */
+export function nichtErschienenSperrgrund(startTime, jetzt = Date.now()) {
+  return Date.parse(startTime || '') > jetzt ? 'Termin liegt in der Zukunft' : '';
+}
+
+/**
  * Termin als „Patient nicht erschienen" festschreiben und seine Einheiten
  * freigeben.
  *
  * @param {{supabase:object}} ctx
- * @param {{id:string}} booking
- * @param {{grund?:string, fortschritt?:Function}} opts
+ * @param {{id:string, start_time?:string}} booking
+ * @param {{grund?:string, fortschritt?:Function, jetzt?:number}} opts
  * @returns {Promise<{freigegeben:number, rezepte:string[], rueckfahrkarte:boolean}>}
  */
 export async function markiereNichtErschienen(ctx, booking, opts = {}) {
   const { supabase } = ctx || {};
-  const { grund = '', fortschritt = pruefeVerordnungsfortschritt } = opts;
+  const { grund = '', fortschritt = pruefeVerordnungsfortschritt, jetzt = Date.now() } = opts;
   if (!supabase) throw new Error('Datenbankzugang fehlt.');
   if (!booking?.id) throw new Error('Termin fehlt.');
+  const sperrgrund = nichtErschienenSperrgrund(booking.start_time, jetzt);
+  if (sperrgrund) throw new Error(sperrgrund);
 
   // 1. Welche Sitzungszeilen hängen an diesem Termin? Physio/Ergo/Logo führen
   //    hier ihr Einheiten-Hauptbuch; die Podologie zählt über

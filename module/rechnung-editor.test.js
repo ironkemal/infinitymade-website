@@ -3,7 +3,7 @@ import { setzeDmrzKnopf } from './rechnung-dmrz.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createClient } from '@supabase/supabase-js';
-import { aggregateInvLines, terminAuswahlLaden, leererEditorZustand, terminLeistungen, terminBeschriftung, preisAusService, pruefeZuzahlungsBezug } from './rechnung-editor.js';
+import { aggregateInvLines, terminAuswahlLaden, leererEditorZustand, terminLeistungen, terminBeschriftung, terminCheckboxenHtml, gewaehlteTerminpositionen, preisAusService, pruefeZuzahlungsBezug } from './rechnung-editor.js';
 import { berechneSteuer, leistungszeitraum } from './rechnung-steuer.js';
 
 test('Speichern und erneutes Zusammenfassen erhalten Steuer, Leistungsdatum und Herkunft', () => {
@@ -447,4 +447,45 @@ test('GKV-Entwurf prüft Befreiung, Kassierstempel und hinterlegtes Soll in Cent
   assert.match(await pruefen({ zuzahlung_eur: '12.29' }, 12.30), /weicht/);
   assert.equal(await pruefen({ zuzahlung_eur: '12.30' }, 12.2999999999), null);
   assert.equal(await pruefen({ zuzahlung_eur: null }, 12), null);
+});
+
+test('B-01 (#419): Verordnungs-Termine sind als verordnung_gebunden markiert, gesperrt und nicht als Selbstzahler übernehmbar', async () => {
+  const sb = createClient('https://test.invalid', 'test-key', { auth: { persistSession: false }, global: {
+    fetch: async url => {
+      const u = new URL(url);
+      if (u.pathname.endsWith('/prescription_sessions')) {
+        return new Response(JSON.stringify([{ booking_id: 'b-vo-physio' }]));
+      }
+      if (u.pathname.endsWith('/leads')) return new Response(JSON.stringify({}));
+      if (u.pathname.endsWith('/bookings')) {
+        return new Response(JSON.stringify([
+          { id: 'b-vo-physio', status: 'completed', start_time: '2026-12-02T10:00:00Z', services: { title: 'KG', price: 29.63 } },
+          { id: 'b-vo-podo', status: 'completed', start_time: '2026-12-03T10:00:00Z', verordnung_id: 'v-1', services: { title: 'Podo', price: 51.92 } },
+          { id: 'b-frei', status: 'completed', start_time: '2026-12-04T10:00:00Z', services: { title: 'Massage', price: 65 } },
+        ]));
+      }
+      return new Response('[]');
+    },
+  } });
+  const termine = await terminAuswahlLaden(sb, { ownerId: 'praxis', leadId: 'patient' });
+  const nachId = Object.fromEntries(termine.map(t => [t.id, t]));
+  assert.equal(nachId['b-vo-physio'].verordnung_gebunden, true);
+  assert.equal(nachId['b-vo-podo'].verordnung_gebunden, true);
+  assert.equal(nachId['b-frei'].verordnung_gebunden, undefined);
+
+  const html = terminCheckboxenHtml(termine, {
+    escapeHtml: s => String(s),
+    formatEur: n => `${Number(n).toFixed(2)} €`,
+  });
+  assert.match(html, /id="invchk-b-vo-physio"[^>]*disabled/);
+  assert.match(html, /id="invchk-b-vo-podo"[^>]*disabled/);
+  assert.match(html, /gehört zu Verordnung/);
+  assert.doesNotMatch(html, /id="invchk-b-frei"[^>]*disabled/);
+
+  // Defense-in-Depth: selbst wenn alle Checkboxen im Container angehakt wären, bleiben VO-Termine ausgeschlossen
+  const fakeContainer = {
+    querySelectorAll: () => termine.map(t => ({ dataset: { bid: t.id } })),
+  };
+  const pos = gewaehlteTerminpositionen(fakeContainer, termine, [], 'selbstzahler', {});
+  assert.deepEqual(pos.map(p => p.title), ['Massage']);
 });

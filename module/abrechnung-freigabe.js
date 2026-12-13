@@ -66,10 +66,20 @@ export function istBerichtOffen(rx) {
  *   missingCert: boolean,
  *   missingCertName: string,
  *   missingCertDate: string,
+ *   missingEntlassmanagement: boolean,
  *   isReportMissing: boolean,
  * }}
  */
 export function checkPrescriptionCompliance(rx, therapistCertsMap) {
+  // I-01 (#419, gkv-302): Spiegelt PHYSIO_ENTLASSMERKMAL_UNGEKLAERT aus
+  // api-backend/billing/dta/physio-verfahren.js:94. Greift nur bei Physio-GKV
+  // (nicht Podologie) und nur wenn `entlassmanagement` explizit `null` ist
+  // (nicht `undefined`, damit Altbestand ohne Spalte 0112 unberührt bleibt).
+  const istPodo = rx?.therapie_bereich === 'podo' || rx?.therapie_bereich === 'podologie';
+  const missingEntlassmanagement = !istPodo
+    && Object.hasOwn(rx || {}, 'entlassmanagement')
+    && rx.entlassmanagement === null;
+
   const issues = {
     has14DayGap: false,
     gapDays: 0,
@@ -77,6 +87,7 @@ export function checkPrescriptionCompliance(rx, therapistCertsMap) {
     missingCert: false,
     missingCertName: '',
     missingCertDate: '',
+    missingEntlassmanagement,
     isReportMissing: istBerichtOffen(rx),
   };
 
@@ -131,7 +142,7 @@ export function checkPrescriptionCompliance(rx, therapistCertsMap) {
  * @returns {boolean}
  */
 export function istHarterRiegel(issues) {
-  return !!(issues && (issues.missingCert || issues.has14DayGap));
+  return !!(issues && (issues.missingCert || issues.has14DayGap || issues.missingEntlassmanagement));
 }
 
 const esc = (/** @type {any} */ s) => String(s ?? '').replace(/[&<>"]/g, c => /** @type {string} */ (

@@ -49,8 +49,8 @@ export async function terminAuswahlLaden(sb, { ownerId, leadId }) {
     .eq('id', patientId)
     .maybeSingle();
 
-  const BOOKING_SELECT = 'id,start_time,end_time,status,customer_name,service_id, services(title,price,duration_minutes,price_config), booking_leistungen(anzahl,sort_order,services(title,price,duration_minutes,price_config))';
-  const BOOKING_SELECT_ALT = 'id,lead_id,start_time,end_time,status,customer_name,customer_phone,customer_phone_normalized,customer_email,service_id, services(title,price,duration_minutes,price_config), booking_leistungen(anzahl,sort_order,services(title,price,duration_minutes,price_config))';
+  const BOOKING_SELECT = 'id,start_time,end_time,status,customer_name,service_id,verordnung_id, services(title,price,duration_minutes,price_config), booking_leistungen(anzahl,sort_order,services(title,price,duration_minutes,price_config))';
+  const BOOKING_SELECT_ALT = 'id,lead_id,start_time,end_time,status,customer_name,customer_phone,customer_phone_normalized,customer_email,service_id,verordnung_id, services(title,price,duration_minutes,price_config), booking_leistungen(anzahl,sort_order,services(title,price,duration_minutes,price_config))';
 
   // `booking_leistungen` seit Ops 235: ein Termin trägt mehrere Leistungen.
   // Ohne diesen Join las die Rechnungsmaske nur `service_id` — also die
@@ -106,10 +106,15 @@ export async function terminAuswahlLaden(sb, { ownerId, leadId }) {
     }
   }
 
-  // Dedupe just in case linkedIds overlapped with lead_id or legacy matches
+  // Dedupe just in case linkedIds overlapped with lead_id or legacy matches.
+  // B-01 (#419): Termine, die über prescription_sessions oder bookings.verordnung_id
+  // an einer Verordnung hängen, werden als verordnung_gebunden markiert, damit sie
+  // im Selbstzahler-Editor nicht doppelt abgerechnet werden können.
+  const linkedIdSet = new Set(linkedIds);
   const seen = new Set();
   return [...(directData || []), ...legacyMatches]
     .filter(b => (seen.has(b.id) ? false : (seen.add(b.id), true)))
+    .map(b => ((linkedIdSet.has(b.id) || Boolean(b.verordnung_id)) ? { ...b, verordnung_gebunden: true } : b))
     .sort((a, b) => String(b.start_time || '').localeCompare(String(a.start_time || '')));
 }
 
@@ -189,6 +194,35 @@ export function terminBeschriftung(booking, { escapeHtml, formatEur }) {
   return `${escapeHtml(dt)} — <strong>${escapeHtml(namen || 'Leistung')}</strong>`
     + (dauer > 0 ? ` (${dauer} Min)` : '')
     + (summe > 0 ? ` — ${escapeHtml(formatEur(summe))}` : '');
+}
+
+/**
+ * Rendert die Checkbox-Liste für die Einzeltermin-Auswahl im Rechnungseditor.
+ * Verordnungsgebundene Termine (B-01, #419) sind gesperrt und klar markiert,
+ * um Doppelabrechnungen zwischen Kassen-/Verordnungsweg und Selbstzahlerrechnung
+ * auszuschließen.
+ *
+ * @param {Array<Record<string, any>>} bookings
+ * @param {{ escapeHtml: Function, formatEur: Function }} deps
+ * @returns {string}
+ */
+export function terminCheckboxenHtml(bookings, { escapeHtml, formatEur }) {
+  return (bookings || []).map((b) => {
+    const gesperrt = Boolean(b?.verordnung_gebunden || b?.verordnung_id);
+    const id = escapeHtml(String(b?.id ?? ''));
+    const text = terminBeschriftung(b, { escapeHtml, formatEur });
+    const hinweis = gesperrt
+      ? ' <span style="color:var(--text-muted);font-size:12px;">· gehört zu Verordnung</span>'
+      : '';
+    const stil = gesperrt
+      ? 'display:flex;align-items:center;gap:8px;font-size:13px;padding:3px 0;opacity:0.6;cursor:not-allowed;'
+      : 'display:flex;align-items:center;gap:8px;font-size:13px;padding:3px 0;cursor:pointer;';
+    const attr = gesperrt ? ' disabled aria-disabled="true" title="Gehört zu einer Verordnung — Abrechnung über Verordnungsblock"' : '';
+    return `<label style="${stil}">
+      <input type="checkbox" id="invchk-${id}" data-bid="${id}"${attr} />
+      <span>${text}${hinweis}</span>
+    </label>`;
+  }).join('');
 }
 
 /**
@@ -423,7 +457,8 @@ export async function pruefeZuzahlungsBezug({ supabase, rezeptId, invoiceType, b
 /** Markierte Einzeltermine mit dem Preis der gewählten Rechnungsart übernehmen. */
 export function gewaehlteTerminpositionen(container, termine, leistungen, typ, gkvPreise) {
   const gewaehlt = Array.from(container.querySelectorAll('input[type="checkbox"]:checked'))
-    .map(cb => termine.find(b => b.id === cb.dataset.bid)).filter(Boolean);
+    .map(cb => termine.find(b => b.id === cb.dataset.bid))
+    .filter(b => b && !b.verordnung_gebunden && !b.verordnung_id);
   return gewaehlt.flatMap(terminLeistungen).map(zeile => {
     const leistung = leistungen.find(s => s.title === zeile.title);
     const tarif = typ === 'gkv' && leistung?.gkv_position_nr && gkvPreise?.[leistung.gkv_position_nr];

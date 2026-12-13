@@ -23,6 +23,7 @@ function fixture({
   authBody = { id: userId },
   profileStatus = 200,
   prescriptions = [],
+  noShowBookings = [],
 } = {}) {
   const calls = [];
   const violations = [];
@@ -63,7 +64,10 @@ function fixture({
     }
     calls.push({ kind: 'business', table, method, url });
     const data = table === 'prescriptions' && url.searchParams.get('select').startsWith('id,zuzahlung_eur,')
-      ? prescriptions : [];
+      ? prescriptions
+      : (table === 'bookings' && url.searchParams.get('select') === 'id,status'
+        ? noShowBookings
+        : []);
     return reply(data);
   };
   return { calls, violations, fetch };
@@ -182,8 +186,22 @@ test('B01 R-06: Statistik-Rollengrenze am echten Router und Supabase-SDK', async
       assert.deepEqual(Object.keys(month), ['monat', 'umsatz', 'bezahlt', 'offen']);
       assert.match(month.monat, /^\d{4}-\d{2}$/);
     }
-    assertCalls(f, ['auth', 'profile', ...Array(11).fill('business')]);
-    assertTenantFilters(f, 11);
+    assertCalls(f, ['auth', 'profile', ...Array(10).fill('business')]);
+    assertTenantFilters(f, 10);
+  });
+
+  await t.test('K-01 (#419): No-Show-Statistik zählt echte bookings (VO + Selbstzahler) statt leerer prescription_sessions', async () => {
+    const { response, f } = await invoke({
+      noShowBookings: [
+        { id: 'b1', status: 'completed' },
+        { id: 'b2', status: 'completed' },
+        { id: 'b3', status: 'completed' },
+        { id: 'b4', status: 'no_show' },
+      ],
+    });
+    assert.equal(response.statusCode, 200);
+    assert.deepEqual(response.body.no_show, { count: 1, rate: 25 });
+    assertTenantFilters(f, 10);
   });
 
   await t.test('Owner: nachgeladene Zahlungseingänge bleiben auf Tenant und Rezept begrenzt', async () => {
@@ -194,7 +212,7 @@ test('B01 R-06: Statistik-Rollengrenze am echten Router und Supabase-SDK', async
     assert.deepEqual(Object.keys(response.body), ownerKeys);
     assert.equal(response.body.offene_zuzahlungen, 1);
     assert.equal(response.body.offene_zuzahlungen_summe, 25);
-    assertTenantFilters(f, 12);
+    assertTenantFilters(f, 11);
     const payments = f.calls.filter(c => c.table === 'belegliste' && c.url.searchParams.has('prescription_id'));
     assert.equal(payments.length, 1);
     assert.equal(payments[0].url.searchParams.get('prescription_id'), `in.(${prescriptionId})`);

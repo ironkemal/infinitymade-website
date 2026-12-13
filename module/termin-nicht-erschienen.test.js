@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 
 import {
   markiereNichtErschienen,
+  nichtErschienenSperrgrund,
   rebindeNoShowSitzungen,
   baueSessionLinks,
   rueckfahrkarteRxId,
@@ -305,4 +306,19 @@ test('rueckfahrkarteRxId: kein no_show -> kein Rueckfall', () => {
 test('rueckfahrkarteRxId: keine Rueckfahrkarte -> null statt Absturz', () => {
   assert.equal(rueckfahrkarteRxId({ status: 'no_show' }, null), null);
   assert.equal(rueckfahrkarteRxId({ status: 'no_show', no_show_session_links: [] }, null), null);
+});
+
+test('C-02 (#419): Zukunftstermin darf nicht als nicht erschienen markiert werden', async () => {
+  const jetzt = Date.parse('2026-12-13T12:00:00Z');
+  assert.equal(nichtErschienenSperrgrund('2026-12-15T10:00:00Z', jetzt), 'Termin liegt in der Zukunft');
+  assert.equal(nichtErschienenSperrgrund('2026-12-13T12:00:00Z', jetzt), '');
+  assert.equal(nichtErschienenSperrgrund('2026-12-10T10:00:00Z', jetzt), '');
+
+  let dbBeruehrt = false;
+  const supabase = { from: () => { dbBeruehrt = true; throw new Error('darf nicht aufgerufen werden'); } };
+  await assert.rejects(
+    () => markiereNichtErschienen({ supabase }, { id: 'b-fut', start_time: '2026-12-15T10:00:00Z' }, { jetzt }),
+    /Termin liegt in der Zukunft/,
+  );
+  assert.equal(dbBeruehrt, false);
 });

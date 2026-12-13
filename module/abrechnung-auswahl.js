@@ -63,7 +63,7 @@ import { kasseAbrechnungsbereit } from './krankenkasse-suche.js?v=20261003e';
 // Gleiche ?v-Zeichenfolge wie dashboard.js — sonst zweite Modulinstanz, `aktuell` spaltet sich.
 import { zeigeAbrechnungAnsicht } from './abrechnung-ansicht.js?v=20261009rs';
 import { checkPrescriptionCompliance, istHarterRiegel, istBerichtOffen,
-         frageBerichtFreigabe } from './abrechnung-freigabe.js?v=20260826';
+         frageBerichtFreigabe } from './abrechnung-freigabe.js?v=20261213f419';
 import { zuzahlungFuerRezept, zuzahlungFuerPodoVerordnung } from './zuzahlung-rechnen.js?v=20261209a418';
 import { offeneEinheiten, vorausgewaehltPodo, frageOffeneEinheiten, gueltigBestaetigteIds, grundDaten } from './offene-einheiten.js?v=20261001e';
 import { podoPositionsFinder } from './podologie-positionen.js?v=20261101u';
@@ -498,34 +498,48 @@ export function _auswahlZustand() { return _st; }
  * Patientennummer des Podologie-Wegs) und verschiedene Statusachsen
  * (`abrechnung_status='bereit'` gegen `PODO_ARBEITSLISTE_OR`).
  */
-export async function ladeAbrechnungAuswahl() {
+export async function ladeAbrechnungAuswahl({ behalteProtokoll = false } = {}) {
   const ownerId = ctx?.getOwnerId?.();
   const ziel = document.getElementById('abAuswahlContent');
   if (!ownerId || !ziel) return;
+  // I-01 (#419): Veraltetes Fehlerprotokoll beim regulären Neuladen nach
+  // Verordnungskorrektur verwerfen; nur der interne Reload direkt am Ende von
+  // `_erstelleAusgewaehlte()` behält es bei.
+  if (!behalteProtokoll) _st.protokollHtml = '';
 
   ziel.innerHTML = `<div style="color:var(--text-muted);font-size:13px;padding:12px 0;">Lade…</div>`;
 
-  const [physioRes, podoRes, certsRes] = await Promise.all([
-    ctx.supabase.from('prescriptions')
-      .select(`
+  const PHYSIO_BASE_SELECT = `
         id, patient_id, kostentraeger_ik, krankenkasse_ik, heilmittel, heilmittel_position, heilmittel_items, anzahl_einheiten,
         zuzahlung_eur, zuzahlung_befreit, ausstellungsdatum, icd10, is_blanko, is_lhb_bvb,
-        bericht_angefordert, bericht_status, belegnummer,
+        bericht_angefordert, bericht_status, belegnummer, therapie_bereich,
         diagnosegruppe, frequenz, leitsymptomatik, arzt_id, doctor_lanr, doctor_bsnr,
         leads:patient_id(first_name,last_name,geburtsdatum,versichertenstatus,krankenkasse,versichertennummer,patientennummer),
         prescription_sessions (
           id, session_number, status, done_at, heilmittel_index,
           bookings:booking_id ( id, user_id, service_id, services:service_id (id, required_certificate) )
         )
-      `)
+      `;
+  const ladePhysio = async () => {
+    const mitEntlass = await ctx.supabase.from('prescriptions')
+      .select(`entlassmanagement, ${PHYSIO_BASE_SELECT}`)
       .eq('owner_id', ownerId)
       .eq('abrechnung_status', 'bereit')
       .neq('status', 'parsed')
-      // ⚠️ Podologie ausgeschlossen — sie läuft über den podologischen Mapper.
-      // `.or()` statt `.neq()`: Altbestand führt `therapie_bereich = NULL`,
-      // und `<> 'podo'` liesse NULL-Zeilen in SQL aus dem Ergebnis fallen.
       .or('therapie_bereich.is.null,therapie_bereich.neq.podo')
-      .order('ausstellungsdatum', { ascending: true }),
+      .order('ausstellungsdatum', { ascending: true });
+    if (!mitEntlass.error || mitEntlass.error.code !== '42703') return mitEntlass;
+    return ctx.supabase.from('prescriptions')
+      .select(PHYSIO_BASE_SELECT)
+      .eq('owner_id', ownerId)
+      .eq('abrechnung_status', 'bereit')
+      .neq('status', 'parsed')
+      .or('therapie_bereich.is.null,therapie_bereich.neq.podo')
+      .order('ausstellungsdatum', { ascending: true });
+  };
+
+  const [physioRes, podoRes, certsRes] = await Promise.all([
+    ladePhysio(),
 
     ctx.supabase.from(TOPF)
       .select(PODO_SELECT)
@@ -736,8 +750,9 @@ function _findePhysioPosition(code, positionen) {
 function _physioHinweise(issues, rx, lead = {}, zz = null) {
   const out = [];
   if (issues.isReportMissing) out.push({ art: 'warn', text: `Therapiebericht ausstehend (${rx.bericht_status || 'offen'}) — Abrechnen ist möglich, die Entscheidung wird protokolliert.` });
-  if (issues.missingCert)     out.push({ art: 'stop', text: `Qualifikation fehlt: '${issues.missingCertName}' für die Sitzung am ${issues.missingCertDate}.` });
-  if (issues.has14DayGap)     out.push({ art: 'stop', text: `Behandlungsunterbrechung über 14 Tage (${issues.gapDays} Tage, ${issues.gapDates}).` });
+  if (issues.missingCert)              out.push({ art: 'stop', text: `Qualifikation fehlt: '${issues.missingCertName}' für die Sitzung am ${issues.missingCertDate}.` });
+  if (issues.has14DayGap)              out.push({ art: 'stop', text: `Behandlungsunterbrechung über 14 Tage (${issues.gapDays} Tage, ${issues.gapDates}).` });
+  if (issues.missingEntlassmanagement) out.push({ art: 'stop', text: 'Entlassmanagement nicht geprüft — bitte in der Verordnung mit Ja oder Nein bestätigen.' });
   // Server lehnt alle drei unbedingt ab (mapPrescriptionToDtaShape) — deshalb 'stop', nicht 'warn'.
   if (!rx.heilmittel_position) out.push({ art: 'stop', text: 'Keine Heilmittelposition (X-Code) zugewiesen — der Server lehnt diese Verordnung beim Erstellen ab.' });
   if (!rx.patient_id || !lead.last_name) out.push({ art: 'stop', text: 'Kein Patient aus der Kartei verknüpft — der Name für die Abrechnung wird immer aus der Patientenakte übernommen. Bitte die Verordnung einem Patienten zuordnen.' });
@@ -1343,7 +1358,7 @@ async function _erstelleGruppen(keys, knopf) {
   // die Meldung dank `_st.protokollHtml` (siehe schreibe() oben) trotzdem stehen.
   if (ok > 0) {
     await ctx.nachErstellung?.();
-    await ladeAbrechnungAuswahl();
+    await ladeAbrechnungAuswahl({ behalteProtokoll: true });
     if (ansichtNachErstellung(ok, fehler)) zeigeAbrechnungAnsicht(ansichtNachErstellung(ok, fehler));
   }
 }

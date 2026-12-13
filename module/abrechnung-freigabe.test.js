@@ -101,3 +101,21 @@ test('isReportMissing spiegelt istBerichtOffen', () => {
     checkPrescriptionCompliance({ bericht_angefordert: true, bericht_status: 'offen', prescription_sessions: [] }, null).isReportMissing,
     true);
 });
+
+test('I-01 (#419): ungeprüftes Entlassmanagement (null) ist bei Physio harter Riegel, nicht bei Podologie oder Altbestand', () => {
+  const physioNull = checkPrescriptionCompliance({ therapie_bereich: 'physio', entlassmanagement: null, prescription_sessions: [] }, null);
+  assert.equal(physioNull.missingEntlassmanagement, true);
+  assert.equal(istHarterRiegel(physioNull), true);
+
+  const physioNein = checkPrescriptionCompliance({ therapie_bereich: 'physio', entlassmanagement: false, prescription_sessions: [] }, null);
+  assert.equal(physioNein.missingEntlassmanagement, false);
+  assert.equal(istHarterRiegel(physioNein), false);
+
+  const podoNull = checkPrescriptionCompliance({ therapie_bereich: 'podo', entlassmanagement: null, prescription_sessions: [] }, null);
+  assert.equal(podoNull.missingEntlassmanagement, false);
+  assert.equal(istHarterRiegel(podoNull), false);
+
+  const altOhneSpalte = checkPrescriptionCompliance({ prescription_sessions: [] }, null);
+  assert.equal(altOhneSpalte.missingEntlassmanagement, false);
+  assert.equal(istHarterRiegel(altOhneSpalte), false);
+});

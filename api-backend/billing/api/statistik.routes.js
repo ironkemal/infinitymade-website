@@ -219,13 +219,16 @@ router.get('/statistik', async (/** @type {import('express').Request} */ req, /*
         .gt('zuzahlung_eur', 0)
         .eq('zuzahlung_befreit', false),
 
-      // 6. No-show sessions in the period
+      // 6. No-show & abgeschlossene Termine im Zeitraum direkt aus `bookings` (K-01, #419):
+      //    Seit 14.09.2026 (`termin-nicht-erschienen.js`) stehen No-Shows ausschließlich
+      //    auf `bookings.status = 'no_show'` (VO-Einheiten werden auf `'planned'` freigegeben),
+      //    und Selbstzahler-Termine haben keine `prescription_sessions`.
       supabase
-        .from('prescription_sessions')
-        .select('id, prescriptions!inner(owner_id)')
-        .eq('prescriptions.owner_id', tenantId)
-        .eq('status', 'no_show')
-        .gte('created_at', cutoffIso),
+        .from('bookings')
+        .select('id, status')
+        .eq('owner_id', tenantId)
+        .in('status', ['completed', 'no_show'])
+        .gte('start_time', cutoffIso),
 
       // 7. Mahnung conversion
       //    sent_at statt created_at: die Tabelle mahnungen hat kein created_at
@@ -416,16 +419,10 @@ router.get('/statistik', async (/** @type {import('express').Request} */ req, /*
       : 0;
 
     // ── 6. No-show rate ───────────────────────────────────────────────────────
-    const noShowRows = noShowResult.error ? [] : (noShowResult.data || []);
-    const noShowCount = noShowRows.length;
-    // Total sessions (done + no_show) for the same period
-    const { count: totalSessionsPeriod } = await supabase
-      .from('prescription_sessions')
-      .select('id', { count: 'exact', head: true })
-      .eq('prescriptions.owner_id', tenantId) // Note: may not work with head:true + join, so use noShow+done
-      .in('status', ['done', 'no_show'])
-      .gte('created_at', cutoffIso);
-    const totalForRate = (totalSessionsPeriod || 0) + noShowCount;
+    const noShowBookingRows = noShowResult.error ? [] : (noShowResult.data || []);
+    const noShowCount = noShowBookingRows.filter(b => b.status === 'no_show').length;
+    const completedCount = noShowBookingRows.filter(b => b.status === 'completed').length;
+    const totalForRate = completedCount + noShowCount;
     const noShowRate = totalForRate > 0 ? Math.round((noShowCount / totalForRate) * 100) : 0;
 
     // ── 7. Mahnung conversion ─────────────────────────────────────────────────
