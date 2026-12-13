@@ -1,5 +1,5 @@
 import { scanneRezeptLokal, zaehleBarcode } from './rezept-barcode-scan.js?v=20261130tx1';
-import { uebernehmeRezeptInMaske } from './rezept-in-maske.js?v=20261130tx1';
+import { uebernehmeRezeptInMaske } from './rezept-in-maske.js?v=20261214b1';
 import { entferneBarcodeBestaetigung } from './rezept-barcode-bestaetigung.js?v=20261130tx1';
 
 export function initBarcodeDialog(deps) {
@@ -34,8 +34,12 @@ export function initBarcodeDialog(deps) {
   async function uebernehmen(result, token, scanController) {
     if(result.quelle==='barcode') zaehleBarcode('barcode_ok');
     handoff=token;deps.schliessen();
-    await uebernehmeRezeptInMaske(result,{oeffneMaske:()=>deps.maske(null),patienten:deps.patienten,
+    const befund=await uebernehmeRezeptInMaske(result,{oeffneMaske:()=>deps.maske(null),patienten:deps.patienten,
       istAktuell:()=>token===epoch && !scanController.signal.aborted && !g('rezeptModal')?.hidden});
+    // B-16: der Anwender bleibt bei seiner angefangenen Verordnung — der Scan darf nicht wortlos verschwinden.
+    if(befund?.status==='maske-belegt') {
+      chooser();deps.wahl?.();error('Der Scan wurde nicht übernommen: Eine andere Verordnung hat ungespeicherte Änderungen. Bitte erst speichern, dann erneut scannen.');
+    }
   }
   // Liest alle ~0,5 s still den Rahmenausschnitt. Kein Treffer = kein Fehlertext, nur weiter suchen.
   async function liveTick(camToken) {

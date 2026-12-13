@@ -11,6 +11,7 @@
 declare module '*?v=*';
 declare module './heilmittel-kuerzel.js?v=*';
 declare module './datum.js?v=*';
+declare module './oberste-ebene.js?v=*';
 declare module './kvnr.js?v=*';
 declare module './podo-behandlungstag-regel.js?v=*';
 declare module './standort-plan-regel.js?v=*';

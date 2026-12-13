@@ -39,6 +39,7 @@ import {
   standardVerordnungId,
 } from './physio-befund-logik.js?v=20261213p2c';
 import { alsBerlinDatum } from './berlin-datum.js';
+import { darfVerwerfen } from './verwerfen-schutz.js?v=20261214b1';
 import { zeichneKoerperkarte } from './koerperkarte.js?v=20261209g1';
 import { behandeltVonErmitteln, behandeltVonFeldHtml, behandeltVonLesen, behandeltVonFehlerText, BEHANDELT_VON_PFLICHT_TEXT } from './behandelt-von.js?v=20261209bl2';
 
@@ -144,6 +145,34 @@ export function befundListenZeile(befund) {
   };
 }
 
+/** Text der Rückfrage; stimmt auch, wenn nur die Messwerte noch fehlen. */
+export const BEFUND_UNGESPEICHERT = 'Der Befund mit seinen Messwerten';
+
+/**
+ * Das gerade offene Formular (es gibt genau einen Befund-Reiter). B-16: Reiterwechsel, Esc und X
+ * verwarfen es ohne Rückfrage.
+ * @type {{ leadId: string, aktuellerLead: () => string|null, geaendert: () => boolean, host: HTMLElement }|null}
+ */
+let offenesFormular = null;
+
+/** Steht in der geöffneten Akte ein Befund mit ungespeicherten Eingaben? */
+export function befundUngespeichert() {
+  const f = offenesFormular;
+  return !!f && f.host.isConnected && f.aktuellerLead() === f.leadId && f.geaendert();
+}
+
+/** Nach „Verwerfen“: das Formular darf beim nächsten Öffnen nicht wieder dastehen. */
+export function verwerfeBefund() {
+  if (offenesFormular) offenesFormular.host.innerHTML = '';
+  offenesFormular = null;
+}
+
+/** „VO 1.12.2026 · Krankengymnastik“ — dieselbe Schreibweise im Formular und in der Leseansicht. */
+export function verordnungText(v) {
+  const datum = v?.ausstellungsdatum ? new Date(v.ausstellungsdatum).toLocaleDateString('de-DE') : '';
+  return `${datum ? `VO ${datum} · ` : ''}${v?.heilmittel || v?.diagnosegruppe || 'Verordnung'}`;
+}
+
 /** Merkt sich die letzte leadId modulweit zur Erkennung von Patientenwechseln. */
 let letzteLeadId = null;
 
@@ -160,6 +189,7 @@ let letzteLeadId = null;
  * @param {Function} [deps.getTherapeutName] Name des Therapeuten
  * @param {Function} [deps.istBehandler] ist_behandler des angemeldeten Kontos (O-33)
  * @param {Function} [deps.behandlerListe] Team der Praxis (O-33)
+ * @param {Function} [deps.frage] Rückfrage-Dialog (`showConfirmModal`)
  * @param {Document} [doc=document] DOM-Wurzel
  */
 export function verdrahtePhysioBefund(deps, doc = document) {
@@ -180,6 +210,9 @@ export function verdrahtePhysioBefund(deps, doc = document) {
       return;
     }
 
+    // Zurück auf dem Reiter: ein angefangener Befund bleibt stehen, statt neu gezeichnet zu werden.
+    if (befundUngespeichert() && offenesFormular?.leadId === leadId) return;
+
     // Bei Lead-Wechsel Host leeren und neu laden
     if (letzteLeadId !== leadId) {
       letzteLeadId = leadId;
@@ -198,6 +231,7 @@ export function verdrahtePhysioBefund(deps, doc = document) {
  * Laedt alle aktuellen Befunde des Patienten und rendert die Listenansicht.
  */
 async function zeigeUebersicht(host, deps, { ownerId, leadId }) {
+  offenesFormular = null;
   host.innerHTML = `
     <div style="padding:24px;text-align:center;color:var(--text-muted);font-size:14px;">
       <div class="spinner-sm" style="display:inline-block;vertical-align:middle;margin-right:8px;"></div>
@@ -404,6 +438,17 @@ async function zeigeLesemodus(host, deps, { ownerId, leadId, befund, juengsterId
     messungen = mRows || [];
   } catch (_) {}
 
+  // M-33: Datum und Heilmittel statt der technischen Kennung.
+  let verordnung = null;
+  if (befund.prescription_id) {
+    try {
+      const { data } = await deps.supabase.from('prescriptions')
+        .select('id, ausstellungsdatum, heilmittel, diagnosegruppe')
+        .eq('owner_id', ownerId).eq('id', befund.prescription_id).maybeSingle();
+      verordnung = data || null;
+    } catch (_) {}
+  }
+
   const info = befundListenZeile(befund);
   const daten = befund.daten || {};
   const bericht = daten.bericht || {};
@@ -437,7 +482,7 @@ async function zeigeLesemodus(host, deps, { ownerId, leadId, befund, juengsterId
       </div>
       <div style="font-size:13px;color:var(--text-muted);display:flex;flex-wrap:wrap;gap:16px;">
         <span>Regionen: <strong style="color:var(--text-main);">${escapeHtml(info.regionenStr || 'Keine')}</strong></span>
-        ${befund.prescription_id ? `<span>Verordnung verknüpft: <code style="font-size:12px;">${escapeHtml(befund.prescription_id.slice(0, 8))}...</code></span>` : '<span>Keine Verordnung verknüpft</span>'}
+        ${befund.prescription_id ? `<span>Verordnung: <strong style="color:var(--text-main);">${escapeHtml(verordnung ? verordnungText(verordnung) : 'verknüpft')}</strong></span>` : '<span>Keine Verordnung verknüpft</span>'}
       </div>
     </div>
 
@@ -735,9 +780,7 @@ function renderFormular(host, deps, { ownerId, leadId, state, verordnungen, sele
               <option value="">-- Keine Verordnung zuordnen --</option>
               ${verordnungen.map(v => {
                 const sel = v.id === prescriptionId ? 'selected' : '';
-                const dStr = v.ausstellungsdatum ? new Date(v.ausstellungsdatum).toLocaleDateString('de-DE') : '';
-                const label = `${dStr ? 'VO ' + escapeHtml(dStr) + ' · ' : ''}${escapeHtml(v.heilmittel || v.diagnosegruppe || 'Verordnung')}`;
-                return `<option value="${escapeHtml(v.id)}" ${sel}>${label}</option>`;
+                return `<option value="${escapeHtml(v.id)}" ${sel}>${escapeHtml(verordnungText(v))}</option>`;
               }).join('')}
             </select>
           </div>
@@ -909,8 +952,18 @@ function renderFormular(host, deps, { ownerId, leadId, state, verordnungen, sele
   zeichneMassnahmenChips(host, state);
   zeichneVerlaufChips(host, state);
 
+  // Vergleichsstand erst nach dem Zeichnen: die Bausteine ergänzen dabei leere Vorgaben im Zustand.
+  const stand = () => JSON.stringify([state, prescriptionId, host.querySelector('#pdInpTherapeut')?.value ?? null]);
+  const anfang = stand();
+  offenesFormular = {
+    leadId, host,
+    aktuellerLead: () => (typeof deps.getLeadId === 'function' ? deps.getLeadId() : deps.getLeadId),
+    geaendert: () => stand() !== anfang,
+  };
+
   // Abbruch
-  const abbrechen = () => {
+  const abbrechen = async () => {
+    if (stand() !== anfang && !await darfVerwerfen(deps.frage, BEFUND_UNGESPEICHERT)) return;
     zeigeUebersicht(host, deps, { ownerId, leadId });
   };
   host.querySelector('#btnFormAbbrechen').addEventListener('click', abbrechen);

@@ -49,8 +49,9 @@ import { zuschnittAufbereitet } from './standort-zuschnitt.js?v=20261209i1';
 import { statusBadgeGross, bereichBadge, BITTE_PRUEFEN_FARBE, oeffneStatusDialogFuer, verordnungStatusInfo } from './abrechnungsstatus.js?v=20261117f2';
 import { leerHtml, fehlerHtml, chipsHtml, sucheHtml, zaehleGruppen, trefferText, balkenHtml, istAltDesign, SYMBOL } from './liste-werkzeug.js?v=20261206lw1';
 import { mitFehlerMelder } from './kopf-dokumente.js?v=20261123p3';
-import { zeigeVerordnungDetail } from './verordnung-detail.js?v=20261213p2c';
-import { maskeHeimschicken, istVeraendert } from './verordnung-maske.js?v=20261213p2a';
+import { zeigeVerordnungDetail } from './verordnung-detail.js?v=20261214b1';
+import { maskeHeimschicken, istVeraendert } from './verordnung-maske.js?v=20261214b1';
+import { darfVerwerfen } from './verwerfen-schutz.js?v=20261214b1';
 import { on } from './signal.js?v=20260813';
 
 const SPALTEN = 7;
@@ -73,6 +74,7 @@ let _hoertZu = false;
  * @param {string} ctx.ownerId
  * @param {(s:string)=>string} ctx.escapeHtml
  * @param {() => void} [ctx.onNeu]  Handler für „+ Neue Verordnung".
+ * @param {(o:object) => Promise<any>} [ctx.frage]  Rückfrage-Dialog (`showConfirmModal`).
  * @param {() => (string|null)} [ctx.aktiverStandort]  Standort-Id, wenn getrennt gefiltert werden soll (Phase I).
  */
 export async function verordnungenListeLaden(ctx) {
@@ -122,7 +124,7 @@ export async function verordnungenListeLaden(ctx) {
   const zu = document.getElementById('vordDetailClose');
   if (zu && !zu.dataset.verdrahtet) {
     zu.dataset.verdrahtet = '1';
-    zu.addEventListener('click', () => auswahlAufheben(escapeHtml));
+    zu.addEventListener('click', async () => { if (await darfMaskeVerlassen(ctx.frage)) auswahlAufheben(escapeHtml); });
   }
 
   // Ladefehler sichtbar machen (Seiten-Feinschliff 06.12.2026): Der gemeinsame
@@ -178,8 +180,11 @@ export async function verordnungenListeLaden(ctx) {
   else sucheMontieren(tbody);
 
   tbody.querySelectorAll('.vord-row').forEach(row => {
-    const auf = () => Promise.resolve(oeffne({ supabase, escapeHtml, quelle: row.dataset.quelle, id: row.dataset.vordId, rolle: ctx.rolle, apiBase: ctx.apiBase }))
-      .then(detailInsBild);
+    const auf = async () => {
+      if (!await darfMaskeVerlassen(ctx.frage)) return;
+      await oeffne({ supabase, escapeHtml, quelle: row.dataset.quelle, id: row.dataset.vordId, rolle: ctx.rolle, apiBase: ctx.apiBase });
+      detailInsBild();
+    };
     row.addEventListener('click', auf);
     // Tastatur: Zeile ist fokussierbar (tabindex im Alt-Design), Enter/Leertaste öffnet.
     row.addEventListener('keydown', (e) => {
@@ -491,6 +496,11 @@ export function oeffneVerordnungAusSuche({ supabase, escapeHtml, quelle, id, rol
   if (!['physio', 'podologie'].includes(quelle) || !id || istVeraendert()) return false;
   Promise.resolve(oeffne({ supabase, escapeHtml, quelle, id, rolle, apiBase })).then(detailInsBild);
   return true;
+}
+
+/** B-16: ein Klick auf eine andere Zeile verwarf die angefangene Änderung ohne Rückfrage. */
+async function darfMaskeVerlassen(frage) {
+  return !istVeraendert() || await darfVerwerfen(frage, 'Die Änderung an der geöffneten Verordnung');
 }
 
 function auswahlAufheben(esc) {

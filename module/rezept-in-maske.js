@@ -31,7 +31,7 @@
  * spaeter und mit Rueckfrage (module/verordnung-patient-abgleich.js).
  */
 
-import { fuelleMuster13, setzeScanHerkunft, setzePatientNeu } from './verordnung-maske.js?v=20261213p2a';
+import { fuelleMuster13, setzeScanHerkunft, setzePatientNeu } from './verordnung-maske.js?v=20261214b1';
 import {
   ocrAlsVerordnung, ocrAlsPatientkopf, ocrAlsPatientensuche, patientAbgleichAusOcr,
 } from './verordnung-aus-ocr.js?v=20260930c';
@@ -79,7 +79,8 @@ export function zeigePatientBefund(status, lead) {
  * @param {object} payload  Antwort von `/rezept/upload`
  *                          (`{ parsed, storage_path, ocr_confidence, dataUri }`)
  * @param {object} deps
- * @param {() => Promise<void>} deps.oeffneMaske  `openRezeptModal(null, null)`
+ * @param {() => Promise<void|false>} deps.oeffneMaske  `openRezeptModal(null, null)`; false = Anwender
+ *                              bleibt bei der offenen Verordnung (ungespeicherte Eingaben)
  * @param {() => Array}         deps.patienten    geladene Patienten der Praxis
  * @returns {Promise<{status:string, kandidaten:Array}>} der Patientenbefund
  */
@@ -88,7 +89,8 @@ export async function uebernehmeRezeptInMaske(payload, deps = {}) {
   const lokalerScan = payload?.quelle === 'lokaltext';
 
   // 1. Maske aufmachen — setzt alle Felder zurueck und laedt die Listen.
-  await deps.oeffneMaske?.();
+  //    `false`: in der Maske steht noch eine FREMDE, angefangene Verordnung — nicht überschreiben (B-16).
+  if (await deps.oeffneMaske?.() === false) return { status: 'maske-belegt', kandidaten: [] };
   // Catalogue/patient loading can outlive a closed mask or a newer scan.
   if(deps.istAktuell && !deps.istAktuell()) return {status:'abgebrochen',kandidaten:[]};
 

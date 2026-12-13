@@ -169,3 +169,10 @@ describe('fehlerFeld (Sprung zum Pflichtfeld)', () => {
     assert.equal(fehlerFeld(h, 'Schmerz (NRS aktuell) für Region Unbekannt ist Pflicht (ganzzahlig 0–10).'), null);
   });
 });
+
+test('M-33: Verordnung steht mit Datum und Heilmittel da, nie als Kennung', async () => {
+  const { verordnungText } = await import('./physio-befund.js');
+  assert.equal(verordnungText({ id: 'ab21646d', ausstellungsdatum: '2026-12-01', heilmittel: 'Krankengymnastik' }), 'VO 1.12.2026 · Krankengymnastik');
+  assert.equal(verordnungText({ diagnosegruppe: 'WS' }), 'WS');
+  assert.equal(verordnungText(null), 'Verordnung');
+});

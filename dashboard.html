@@ -4186,6 +4186,8 @@
     .m13-cbx{ position:absolute; opacity:0; width:0; height:0; pointer-events:none; }
     .m13-cbx:checked + .m13-chk::after{ content:"X"; }
     .m13-chk.on::after{ content:"X"; }
+    /* Tastatur (M-30): Fokusrahmen für beide Kästchenarten, das native Feld ist unsichtbar. */
+    .m13-chk:focus-visible, .m13-cbx:focus-visible + .m13-chk{ outline:2px solid #1d4ed8; outline-offset:2px; }
 
     .m13-sec{ margin-top:14px; }
     /* ICD-Feld bekommt den Löwenanteil: aus der Auswahl landet "E11.74 – Diabetes
@@ -6173,7 +6175,7 @@
     </div>
   </div>
 
-  <script type="module" src="dashboard.js?v=20261213e6"></script>
+  <script type="module" src="dashboard.js?v=20261214b1"></script>
 </body>
 
 </html>

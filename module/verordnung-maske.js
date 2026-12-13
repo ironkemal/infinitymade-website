@@ -315,6 +315,8 @@ export async function maskeEinbetten({ host, rx }) {
     const merken = () => { if (_bearbeitung) _bearbeitung.veraendert = true; };
     wrap.addEventListener('input', merken, true);
     wrap.addEventListener('change', merken, true);
+    // Die Papierkästchen sind keine Felder und melden weder `input` noch `change` (B-16).
+    wrap.addEventListener('click', (e) => { if (/** @type {Element} */ (e.target)?.closest?.('.m13-chk[data-th], .m13-chk[data-hb]')) merken(); }, true);
   }
   const quelle = rx.computed?.erfassung?.quelle;
   if (quelle === 'barcode' || quelle === 'barcode+korrigiert') {

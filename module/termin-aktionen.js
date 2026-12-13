@@ -35,7 +35,7 @@
 export const BK_PANEL_OFFSET = '456px';
 
 import { RX_FELDER, RX_JOIN } from './termin-laden.js?v=20261103r';
-import { fuelleMuster13 } from './verordnung-maske.js?v=20261213p2a';
+import { fuelleMuster13 } from './verordnung-maske.js?v=20261214b1';
 import { parseNameMitGeburt } from './termin-patient-bezug.js?v=20261202p5';
 import { datumDe } from './datum.js?v=20261001a';
 import { sitzungenProWoche, verteileWochentage } from './frequenz-pruefung.js?v=20261026p';
@@ -429,7 +429,8 @@ export async function uebernimmVerordnung(rx, deps) {
 
   // Erst die Maske (sie setzt alle Felder zurück und lädt den Patienten),
   // danach die Vorlage darüberschreiben — die Reihenfolge ist entscheidend.
-  await oeffneRezeptMaske(null, rx.patient_id || null);
+  // `false`: dort steht noch eine andere, ungespeicherte Verordnung — nicht überschreiben (B-16).
+  if (await oeffneRezeptMaske(null, rx.patient_id || null) === false) return;
 
   // Die Feldabbildung selbst steht seit dem 06.09.2026 in
   // module/verordnung-maske.js — dieselbe Abbildung braucht auch die
