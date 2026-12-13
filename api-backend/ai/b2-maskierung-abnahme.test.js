@@ -198,6 +198,7 @@ test('B2 Performance-Benchmark: 20.000 echte Umlaut-Mandantennamen (inkl. NFD & 
   dict20k[19_999] = 'Tuğba Öztürk';
 
   const t0 = performance.now();
+  const cpu0 = process.cpuUsage();
   const ctx = createMaskingContext({ mandantNamen: dict20k, maskDiagnoseUndKasse: true });
   const sampleMails = Array.from({ length: 10 }, (_, idx) => (
     idx === 0
@@ -231,9 +232,12 @@ test('B2 Performance-Benchmark: 20.000 echte Umlaut-Mandantennamen (inkl. NFD & 
   const outLeak = scanOutputPII('Rückmeldung für Tuğba Öztürk', new Map(), { dictionary: dict20k, nameIndex });
   assert.equal(outLeak.safe, false);
 
+  const cpuDiff = process.cpuUsage(cpu0);
+  const cpuMs = (cpuDiff.user + cpuDiff.system) / 1000;
   const elapsedMs = performance.now() - t0;
   ctx.clear();
 
-  // Isoliert ~0,8 s; Grenze 8 s verhindert Flakiness unter paralleler CI-/Backend-Testlast (ohne O(1)-Index > 60 s).
-  assert.ok(elapsedMs < 8000, `20.000-Umlaut-Namen-Benchmark zu langsam: ${Math.round(elapsedMs)} ms`);
+  // Isoliert ~0,8 s CPU-Zeit; CPU-Budget 5 s erkennt O(N)-Regressionen (> 60 s) zuverlässig ohne Wall-Clock-Flakes unter Parallellast.
+  assert.ok(cpuMs < 5000, `20.000-Umlaut-Namen-Benchmark CPU-Zeit zu hoch: ${Math.round(cpuMs)} ms (wall: ${Math.round(elapsedMs)} ms)`);
+  assert.ok(elapsedMs < 20000, `20.000-Umlaut-Namen-Benchmark Wall-Clock zu hoch: ${Math.round(elapsedMs)} ms`);
 });
