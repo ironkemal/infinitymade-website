@@ -489,3 +489,66 @@ test('B-01 (#419): Verordnungs-Termine sind als verordnung_gebunden markiert, ge
   const pos = gewaehlteTerminpositionen(fakeContainer, termine, [], 'selbstzahler', {});
   assert.deepEqual(pos.map(p => p.title), ['Massage']);
 });
+
+/* ── B-07 Nachtrag (gkv-302, 13.12.2026): Nichterscheinen + Ladefehler ───── */
+
+function sbTermine({ sitzungen = [], termine = [], sitzungsFehler = false } = {}) {
+  return createClient('https://test.invalid', 'test-key', { auth: { persistSession: false }, global: {
+    fetch: async url => {
+      const u = new URL(url);
+      if (u.pathname.endsWith('/prescription_sessions')) {
+        if (sitzungsFehler) return new Response(JSON.stringify({ message: 'kaputt' }), { status: 500 });
+        return new Response(JSON.stringify(sitzungen));
+      }
+      if (u.pathname.endsWith('/leads')) return new Response(JSON.stringify({}));
+      if (u.pathname.endsWith('/bookings') && u.searchParams.get('lead_id') === 'is.null') return new Response('[]');
+      if (u.pathname.endsWith('/bookings')) return new Response(JSON.stringify(termine));
+      return new Response('[]');
+    },
+  } });
+}
+
+test('B-07: nicht erschienene Termine sind keine Behandlung — gesperrt, markiert, nie übernommen', async () => {
+  // Beim Nichterscheinen werden die Sitzungen der Verordnung freigegeben (no_show_session_links):
+  // ohne eigene Sperre stünde der Termin danach als Privatbehandlung in der Liste.
+  const sb = sbTermine({ termine: [
+    { id: 'b-noshow', status: 'no_show', start_time: '2026-12-03T10:00:00Z', services: { title: 'KG', price: 29.63 } },
+    { id: 'b-merker', status: 'confirmed', no_show: true, start_time: '2026-12-02T10:00:00Z', services: { title: 'KG', price: 29.63 } },
+    { id: 'b-frei', status: 'completed', start_time: '2026-12-01T10:00:00Z', services: { title: 'Massage', price: 65 } },
+  ] });
+  const termine = await terminAuswahlLaden(sb, { ownerId: 'praxis', leadId: 'patient' });
+  const nachId = Object.fromEntries(termine.map(t => [t.id, t]));
+  assert.equal(nachId['b-noshow'].nicht_erschienen, true);
+  assert.equal(nachId['b-merker'].nicht_erschienen, true);
+  assert.equal(nachId['b-frei'].nicht_erschienen, undefined);
+
+  const html = terminCheckboxenHtml(termine, { escapeHtml: s => String(s), formatEur: n => `${n} €` });
+  assert.match(html, /id="invchk-b-noshow"[^>]*disabled/);
+  assert.match(html, /id="invchk-b-merker"[^>]*disabled/);
+  assert.match(html, /nicht erschienen/);
+  assert.doesNotMatch(html, /id="invchk-b-frei"[^>]*disabled/);
+
+  const alle = { querySelectorAll: () => termine.map(t => ({ dataset: { bid: t.id } })) };
+  assert.deepEqual(gewaehlteTerminpositionen(alle, termine, [], 'selbstzahler', {}).map(p => p.title), ['Massage']);
+});
+
+test('B-07: die Terminabfragen lesen no_show mit', async () => {
+  const selects = [];
+  const sb = createClient('https://test.invalid', 'test-key', { auth: { persistSession: false }, global: {
+    fetch: async url => {
+      const u = new URL(url);
+      if (u.pathname.endsWith('/bookings')) selects.push(u.searchParams.get('select') || '');
+      return new Response(JSON.stringify(u.pathname.endsWith('/leads') ? { title: 'X' } : []));
+    },
+  } });
+  await terminAuswahlLaden(sb, { ownerId: 'praxis', leadId: 'patient' });
+  assert.equal(selects.length, 2);
+  for (const sel of selects) assert.match(sel, /no_show/);
+});
+
+test('B-07: Fehler beim Laden der Verordnungs-Sitzungen → keine Termine statt ungeprüfter Liste', async () => {
+  const sb = sbTermine({ sitzungsFehler: true, termine: [
+    { id: 'b-vo', status: 'completed', start_time: '2026-12-02T10:00:00Z', services: { title: 'KG', price: 29.63 } },
+  ] });
+  assert.deepEqual(await terminAuswahlLaden(sb, { ownerId: 'praxis', leadId: 'patient' }), []);
+});

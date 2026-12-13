@@ -6,7 +6,7 @@
  */
 
 import { istKasse } from './rezeptart.js?v=20261006a';
-import { verordnungenZuruecksetzen } from './rechnung-verordnung.js?v=20261207rechnungscent1';
+import { verordnungenZuruecksetzen } from './rechnung-verordnung.js?v=20261213b07n';
 import { rechnungspositionenFehler } from './rechnung-editor-betraege.js?v=20261207rechnungscent1';
 import { zeilenSteuerVon } from './rechnung-steuer.js?v=20261207rechnungscent1';
 import { preisAusService } from './rechnung-bruecke.js?v=20261207rechnungscent1';
@@ -33,11 +33,14 @@ export async function terminAuswahlLaden(sb, { ownerId, leadId }) {
   if (!patientId) return [];
 
   // 1. Bookings linked through prescription_sessions for this patient
-  const { data: linkedRows } = await sb
+  // B-07: ohne diese Auskunft keine Liste — ungeprüft angeboten wären
+  // Verordnungs-Termine wieder als Selbstzahler wählbar (Doppelabrechnung).
+  const { data: linkedRows, error: linkedErr } = await sb
     .from('prescription_sessions')
     .select('booking_id, prescriptions!inner(patient_id)')
     .eq('prescriptions.patient_id', patientId)
     .not('booking_id', 'is', null);
+  if (linkedErr) { console.error('[bookings:verordnung]', linkedErr); return []; }
   const linkedIds = (linkedRows || []).map(r => r.booking_id).filter(Boolean);
 
   // 2. Bookings matched by lead_id / prescription_sessions (UUID-only) plus legacy
@@ -49,8 +52,8 @@ export async function terminAuswahlLaden(sb, { ownerId, leadId }) {
     .eq('id', patientId)
     .maybeSingle();
 
-  const BOOKING_SELECT = 'id,start_time,end_time,status,customer_name,service_id,verordnung_id, services(title,price,duration_minutes,price_config), booking_leistungen(anzahl,sort_order,services(title,price,duration_minutes,price_config))';
-  const BOOKING_SELECT_ALT = 'id,lead_id,start_time,end_time,status,customer_name,customer_phone,customer_phone_normalized,customer_email,service_id,verordnung_id, services(title,price,duration_minutes,price_config), booking_leistungen(anzahl,sort_order,services(title,price,duration_minutes,price_config))';
+  const BOOKING_SELECT = 'id,start_time,end_time,status,no_show,customer_name,service_id,verordnung_id, services(title,price,duration_minutes,price_config), booking_leistungen(anzahl,sort_order,services(title,price,duration_minutes,price_config))';
+  const BOOKING_SELECT_ALT = 'id,lead_id,start_time,end_time,status,no_show,customer_name,customer_phone,customer_phone_normalized,customer_email,service_id,verordnung_id, services(title,price,duration_minutes,price_config), booking_leistungen(anzahl,sort_order,services(title,price,duration_minutes,price_config))';
 
   // `booking_leistungen` seit Ops 235: ein Termin trägt mehrere Leistungen.
   // Ohne diesen Join las die Rechnungsmaske nur `service_id` — also die
@@ -115,6 +118,10 @@ export async function terminAuswahlLaden(sb, { ownerId, leadId }) {
   return [...(directData || []), ...legacyMatches]
     .filter(b => (seen.has(b.id) ? false : (seen.add(b.id), true)))
     .map(b => ((linkedIdSet.has(b.id) || Boolean(b.verordnung_id)) ? { ...b, verordnung_gebunden: true } : b))
+    // B-07 (gkv-302): Nicht erschienen ist keine Behandlung; ein Ausfall läuft nur
+    // über ausfallrechnungen. Die Sitzungen werden dabei freigegeben
+    // (no_show_session_links) — ohne diese Marke stünde der Termin als Privatbehandlung da.
+    .map(b => ((b.status === 'no_show' || b.no_show === true) ? { ...b, nicht_erschienen: true } : b))
     .sort((a, b) => String(b.start_time || '').localeCompare(String(a.start_time || '')));
 }
 
@@ -208,16 +215,18 @@ export function terminBeschriftung(booking, { escapeHtml, formatEur }) {
  */
 export function terminCheckboxenHtml(bookings, { escapeHtml, formatEur }) {
   return (bookings || []).map((b) => {
-    const gesperrt = Boolean(b?.verordnung_gebunden || b?.verordnung_id);
+    const vo = Boolean(b?.verordnung_gebunden || b?.verordnung_id);
+    const gesperrt = vo || Boolean(b?.nicht_erschienen);
     const id = escapeHtml(String(b?.id ?? ''));
     const text = terminBeschriftung(b, { escapeHtml, formatEur });
     const hinweis = gesperrt
-      ? ' <span style="color:var(--text-muted);font-size:12px;">· gehört zu Verordnung</span>'
+      ? ` <span style="color:var(--text-muted);font-size:12px;">· ${vo ? 'gehört zu Verordnung' : 'nicht erschienen'}</span>`
       : '';
     const stil = gesperrt
       ? 'display:flex;align-items:center;gap:8px;font-size:13px;padding:3px 0;opacity:0.6;cursor:not-allowed;'
       : 'display:flex;align-items:center;gap:8px;font-size:13px;padding:3px 0;cursor:pointer;';
-    const attr = gesperrt ? ' disabled aria-disabled="true" title="Gehört zu einer Verordnung — Abrechnung über Verordnungsblock"' : '';
+    const titel = vo ? 'Gehört zu einer Verordnung — Abrechnung über Verordnungsblock' : 'Nicht erschienen — keine Behandlung, Ausfall nur über Ausfallrechnung';
+    const attr = gesperrt ? ` disabled aria-disabled="true" title="${titel}"` : '';
     return `<label style="${stil}">
       <input type="checkbox" id="invchk-${id}" data-bid="${id}"${attr} />
       <span>${text}${hinweis}</span>
@@ -458,7 +467,7 @@ export async function pruefeZuzahlungsBezug({ supabase, rezeptId, invoiceType, b
 export function gewaehlteTerminpositionen(container, termine, leistungen, typ, gkvPreise) {
   const gewaehlt = Array.from(container.querySelectorAll('input[type="checkbox"]:checked'))
     .map(cb => termine.find(b => b.id === cb.dataset.bid))
-    .filter(b => b && !b.verordnung_gebunden && !b.verordnung_id);
+    .filter(b => b && !b.verordnung_gebunden && !b.verordnung_id && !b.nicht_erschienen);
   return gewaehlt.flatMap(terminLeistungen).map(zeile => {
     const leistung = leistungen.find(s => s.title === zeile.title);
     const tarif = typ === 'gkv' && leistung?.gkv_position_nr && gkvPreise?.[leistung.gkv_position_nr];
