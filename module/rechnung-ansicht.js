@@ -436,13 +436,16 @@ export async function openInvView(invoiceId) {
   document.getElementById('invvNumber').textContent = inv.invoice_number || '—';
   document.getElementById('invvDate').textContent = datumDe(inv.issued_at || inv.created_at);
   const statusMap = { draft: 'Entwurf', sent: 'Gesendet', paid: 'Bezahlt', cancelled: 'Storniert' };
+  const istGegenbeleg = Boolean(inv.storno_von);
   const zahlung = document.getElementById('invvPaymentTerms');
-  if (zahlung) zahlung.textContent = inv.status === 'paid' || inv.payment_status === 'paid'
-    ? (inv.paid_at ? 'Bezahlt am ' + new Date(inv.paid_at).toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'Europe/Berlin' }) : 'Bezahlt · Zahldatum nicht hinterlegt')
-    : 'Zahlbar binnen 14 Tagen ohne Abzug unter Angabe der Rechnungsnummer.';
+  if (zahlung) zahlung.textContent = istGegenbeleg
+    ? 'Stornobeleg — kein Zahlungsziel. Hebt die zugehörige Originalrechnung auf.'
+    : (inv.status === 'paid' || inv.payment_status === 'paid'
+      ? (inv.paid_at ? 'Bezahlt am ' + new Date(inv.paid_at).toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'Europe/Berlin' }) : 'Bezahlt · Zahldatum nicht hinterlegt')
+      : 'Zahlbar binnen 14 Tagen ohne Abzug unter Angabe der Rechnungsnummer.');
   if (!inv.invoice_type && !rezeptId) d.showToast('Belegart nicht hinterlegt; kein Rezept zugeordnet. Angezeigt werden gespeicherte Rechnungswerte.', 'warning');
   if (!aus.strasse || /^\d+\w*$/.test(aus.strasse.trim())) d.showToast('Praxisanschrift unvollständig: Straße in Einstellungen ergänzen; ausgestellten Beleg prüfen.', 'warning');
-  document.getElementById('invvStatus').textContent = (statusMap[inv.status] || inv.status || '—')
+  document.getElementById('invvStatus').textContent = (istGegenbeleg ? 'Stornobeleg' : (statusMap[inv.status] || inv.status || '—'))
     + (inv.aussteller_snapshot ? '' : ' · Altbeleg ohne Snapshot');
 
   // Leistungszeitraum (§ 14 Abs. 4 Nr. 6 UStG). Zuerst das eingefrorene Feld
@@ -636,9 +639,12 @@ export async function openInvView(invoiceId) {
         : `Rechnung ${inv.invoice_number || ''} stornieren? Es wird ein GoBD-Gegenbeleg erstellt.`;
       const ok = typeof globalThis.confirm === 'function' ? globalThis.confirm(hinweis) : true;
       if (!ok) return;
-      const grund = typeof globalThis.prompt === 'function'
-        ? (globalThis.prompt('Stornogrund (optional):', '') ?? null)
-        : null;
+      let grund = null;
+      if (typeof globalThis.prompt === 'function') {
+        const eingabe = globalThis.prompt('Stornogrund (optional):', '');
+        if (eingabe === null) return;
+        grund = eingabe.trim() || null;
+      }
       stornoBtn.disabled = true;
       const erg = await storniereRechnung(d.supabase, inv.id, { grund, apiBasis: d.apiBasis, token: d.token });
       if (!erg.ok) {

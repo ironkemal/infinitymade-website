@@ -371,6 +371,20 @@ router.post('/rechnungen/:id/zahlungen/:zahlungId/storno', async (/** @type {imp
       return res.status(400).json({ error: 'Ungültige Zahlungs-ID.' });
     }
 
+    const { data: zeile, error: zeileErr } = await supabase
+      .from('rechnung_zahlungen')
+      .select('id')
+      .eq('id', zahlungId)
+      .eq('invoice_id', inv.id)
+      .eq('owner_id', inv.owner_id)
+      .maybeSingle();
+    if (zeileErr) {
+      return res.status(500).json({ error: 'rechnung_zahlungen: ' + zeileErr.message });
+    }
+    if (!zeile) {
+      return res.status(404).json({ error: 'Zahlungsbuchung gehört nicht zu dieser Rechnung.' });
+    }
+
     const { data, error } = await supabase.rpc('rechnung_zahlung_stornieren', {
       p_zahlung_id: zahlungId,
       p_owner_id: inv.owner_id,

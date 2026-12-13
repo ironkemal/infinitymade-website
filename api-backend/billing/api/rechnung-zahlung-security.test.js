@@ -47,7 +47,12 @@ globalThis.fetch = async (input, options = {}) => {
     if (state.permissionError) return reply({ message: 'Unavailable', code: 'XX000' }, 500);
     return reply(Object.hasOwn(state, 'permissions') ? state.permissions : [{ module: 'abrechnung', has_access: false }]);
   }
-  if (url.pathname.endsWith('/rechnung_zahlungen')) return reply([]);
+  if (url.pathname.endsWith('/rechnung_zahlungen')) {
+    if (url.searchParams.has('id')) {
+      return reply(state.foreignPayment ? null : { id: url.searchParams.get('id')?.slice(3) });
+    }
+    return reply([]);
+  }
   if (url.pathname.endsWith('/rpc/rechnung_zahlung_buchen')) return reply(state.rpcResponse || { ok: true, id: 'payment-1' });
   if (url.pathname.endsWith('/rpc/rechnung_zahlung_stornieren')) {
     if (state.rpcError) return reply(state.rpcError, 400);
@@ -217,6 +222,16 @@ test('K-3 (#419): Zahlungsstorno prüft Modulrecht (403 ohne abrechnung)', async
 test('K-3 (#419): Zahlungsstorno lehnt ungültige UUID mit 400 ab', async () => {
   const res = await postRoute('/rechnungen/invoice-1/zahlungen/keine-uuid/storno', { role: 'owner' });
   assert.equal(res.status, 400);
+  assert.equal(calls.some(c => c.path.endsWith('/rpc/rechnung_zahlung_stornieren')), false);
+});
+
+test('K-3 (#419): Zahlungsstorno lehnt Zahlung einer anderen Rechnung mit 404 ab', async () => {
+  const res = await postRoute(`/rechnungen/invoice-1/zahlungen/${VALID_ZAHLUNG_ID}/storno`, { role: 'owner', foreignPayment: true });
+  assert.equal(res.status, 404);
+  const check = calls.find(c => c.method === 'GET' && c.path.endsWith('/rechnung_zahlungen'));
+  assert.ok(check, 'Vorabprüfung auf rechnung_zahlungen erwartet');
+  assert.equal(check.query.get('invoice_id'), 'eq.invoice-1');
+  assert.equal(check.query.get('owner_id'), `eq.${owner}`);
   assert.equal(calls.some(c => c.path.endsWith('/rpc/rechnung_zahlung_stornieren')), false);
 });
 
