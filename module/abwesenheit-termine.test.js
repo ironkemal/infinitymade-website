@@ -144,3 +144,26 @@ test('Kalender-Abwesenheitsdialog: setzt expliziten Typ statt still Urlaub', () 
   assert.match(html, /id="leaveType"/);
   assert.match(js, /getElementById\('leaveType'\)\?\.value/);
 });
+
+test('M-25: Vertreter ohne Pflichtzertifikat werden gekennzeichnet und nachgereiht, nicht gesperrt', () => {
+  const mldTermin = {
+    ...TERMIN,
+    service_id: 'svc-mld',
+    services: { required_certificate: 'MLD' },
+  };
+  const ergebnis = findeFreieVertreter({
+    termin: mldTermin,
+    team: [
+      { id: 'u-krank', name: 'Anna Ausfall' },
+      { id: 'u-ohne', name: 'Anton OhneZert' },
+      { id: 'u-mit', name: 'Zara MitMLD' },
+    ],
+    zertifikate: [{ profile_id: 'u-mit', certificate: 'MLD' }],
+    abwesenderId: 'u-krank',
+  });
+  assert.deepEqual(ergebnis.map(x => x.id), ['u-mit', 'u-ohne'], 'Zertifizierte Vertreter zuerst');
+  assert.equal(ergebnis[0].fehltZertifikat, false);
+  assert.equal(ergebnis[0].fehlendesZertifikat, null);
+  assert.equal(ergebnis[1].fehltZertifikat, true, 'Ohne Zertifikat wird gewarnt, nicht entfernt');
+  assert.equal(ergebnis[1].fehlendesZertifikat, 'MLD');
+});

@@ -21,7 +21,7 @@
  */
 
 import { berlinTagesgrenzen, alsBerlinDatum } from './berlin-datum.js';
-import { istAbwesend, ladeAbwesenheiten } from './abwesenheit.js?v=20261201ab1';
+import { istAbwesend, ladeAbwesenheiten } from './abwesenheit.js?v=20261214e1';
 import { imZeitfenster } from './standort-plan-regel.js?v=20261104zeit';
 import { emit } from './signal.js?v=20260813';
 
@@ -114,7 +114,7 @@ function hhmmZuMinuten(wert) {
  *  - Leistungs-Abgleich über `employee_services`
  *
  * @param {object} p
- * @param {{ start_time: string, end_time?: string|null, service_id?: string|null, business_id?: string|null }} p.termin
+ * @param {{ start_time: string, end_time?: string|null, service_id?: string|null, business_id?: string|null, required_certificate?: string|null, services?: { required_certificate?: string|null }|null }} p.termin
  * @param {Array<{ id: string, name: string, role?: string|null }>} p.team
  * @param {Array<{ employee_id: string, service_id: string }>} [p.employeeServices]
  * @param {Array<{ user_id: string, day_of_week: number, start_time: string, end_time: string, is_active?: boolean|null }>} [p.workingHours]
@@ -122,8 +122,10 @@ function hhmmZuMinuten(wert) {
  * @param {Array<{ employee_id: string, start_date: string, end_date: string }>} [p.abwesenheiten]
  * @param {Array<{ employee_id: string, business_id: string }>} [p.employeeBusinesses]
  * @param {Array<import('./standort-plan-regel.js').StandortPlanZeile>} [p.standortPlan]
+ * @param {Array<{ profile_id: string, certificate: string }>} [p.zertifikate]
+ * @param {string|null} [p.benoetigtesZertifikat]
  * @param {string} p.abwesenderId
- * @returns {Array<{ id: string, name: string, passtLeistung: boolean }>}
+ * @returns {Array<{ id: string, name: string, passtLeistung: boolean, fehltZertifikat: boolean, fehlendesZertifikat: string|null }>}
  */
 export function findeFreieVertreter({
   termin,
@@ -134,12 +136,15 @@ export function findeFreieVertreter({
   abwesenheiten = [],
   employeeBusinesses = [],
   standortPlan = [],
+  zertifikate = [],
+  benoetigtesZertifikat = null,
   abwesenderId,
 }) {
   if (!termin?.start_time) return [];
   const tagIso = alsBerlinDatum(termin.start_time);
   const terminSlot = berlinWochentagUndMinuten(termin.start_time, termin.end_time);
   const standortId = termin.business_id ? String(termin.business_id) : '';
+  const pflichtZertifikat = benoetigtesZertifikat || termin.required_certificate || termin.services?.required_certificate || null;
 
   const serviceMap = new Map();
   for (const es of employeeServices || []) {
@@ -215,14 +220,23 @@ export function findeFreieVertreter({
     const passtLeistung = !hatServicePflege || !leistungen || leistungen.has(String(termin.service_id));
     if (hatServicePflege && leistungen && !passtLeistung) continue;
 
+    // M-25: Regel qualifikationFehlt (api-backend/booking/termin-pruefung.js:27) — warnen, nicht sperren.
+    const fehltZertifikat = Boolean(
+      pflichtZertifikat
+      && !(zertifikate || []).some(c => String(c?.profile_id) === String(m.id) && c?.certificate === pflichtZertifikat)
+    );
+
     kandidaten.push({
       id: m.id,
       name: String(m.name || 'Kolleg:in').trim(),
       passtLeistung: hatServicePflege ? !!leistungen?.has(String(termin.service_id)) : true,
+      fehltZertifikat,
+      fehlendesZertifikat: fehltZertifikat ? pflichtZertifikat : null,
     });
   }
 
   return kandidaten.sort((a, b) => {
+    if (a.fehltZertifikat !== b.fehltZertifikat) return a.fehltZertifikat ? 1 : -1;
     if (a.passtLeistung !== b.passtLeistung) return a.passtLeistung ? -1 : 1;
     return a.name.localeCompare(b.name, 'de-DE');
   });
@@ -327,7 +341,7 @@ export async function oeffneAbwesenheitAssistent({
   const [betrRes, alleRes, teamRes] = await Promise.all([
     supabase
       .from('bookings')
-      .select('id, user_id, business_id, service_id, start_time, end_time, status, customer_name, customer_phone, leads!lead_id(first_name, last_name, phone, handy), services(title)')
+      .select('id, user_id, business_id, service_id, start_time, end_time, status, customer_name, customer_phone, leads!lead_id(first_name, last_name, phone, handy), services(title, required_certificate)')
       .eq('owner_id', ownerId)
       .eq('user_id', empId)
       .in('status', ['confirmed', 'pending'])
@@ -362,21 +376,23 @@ export async function oeffneAbwesenheitAssistent({
     .map(p => ({ id: p.id, role: p.role || null, name: String(p.business_name || p.email || 'Kolleg:in').trim() }));
   const teamIds = team.map(m => m.id);
 
-  const [svcRes, whRes, ebRes, spRes, alleAbwesenheiten] = teamIds.length
+  const [svcRes, whRes, ebRes, spRes, certRes, alleAbwesenheiten] = teamIds.length
     ? await Promise.all([
         supabase.from('employee_services').select('employee_id, service_id').in('employee_id', teamIds),
         supabase.from('working_hours').select('user_id, day_of_week, start_time, end_time, is_active').in('user_id', teamIds),
         Promise.resolve(supabase.from('employee_business_assignments').select('employee_id, business_id').in('employee_id', teamIds)).catch(() => ({ data: [] })),
         Promise.resolve(supabase.from('employee_standort_plan').select('employee_id, business_id, weekday, datum, gueltig_ab, von, bis').in('employee_id', teamIds)).catch(() => ({ data: [] })),
+        Promise.resolve(supabase.from('therapist_certificates').select('profile_id, certificate').in('profile_id', teamIds)).catch(() => ({ data: [] })),
         ladeAbwesenheiten(supabase, { empIds: teamIds, vonISO: start.von, bisISO: ende.bisExklusiv }).catch(() => []),
       ])
-    : [{ data: [] }, { data: [] }, { data: [] }, { data: [] }, []];
+    : [{ data: [] }, { data: [] }, { data: [] }, { data: [] }, { data: [] }, []];
 
   const alleTermine = Array.isArray(alleRes.data) ? [...alleRes.data] : [];
   const empServices = Array.isArray(svcRes?.data) ? svcRes.data : [];
   const workingHours = Array.isArray(whRes?.data) ? whRes.data : [];
   const employeeBusinesses = Array.isArray(ebRes?.data) ? ebRes.data : [];
   const standortPlan = Array.isArray(spRes?.data) ? spRes.data : [];
+  const zertifikate = Array.isArray(certRes?.data) ? certRes.data : [];
   const therapeutName = team.find(m => String(m.id) === String(empId))?.name || '';
 
   const eintraege = betroffene.map((b) => {
@@ -431,14 +447,17 @@ export async function oeffneAbwesenheitAssistent({
         abwesenheiten: alleAbwesenheiten,
         employeeBusinesses,
         standortPlan,
+        zertifikate,
         abwesenderId: empId,
       });
 
+      const erstesOhneZert = freie[0]?.fehltZertifikat ? freie[0].fehlendesZertifikat : '';
       const vertreterHtml = freie.length
-        ? `<select data-abw-sel="${idx}" style="padding:5px 8px;border:1px solid var(--border);border-radius:6px;background:var(--bg-input,var(--bg-card));color:var(--text-main);font-size:12px;max-width:170px;">
-            ${freie.map(f => `<option value="${esc(f.id)}">${esc(f.name)}</option>`).join('')}
+        ? `<select data-abw-sel="${idx}" style="padding:5px 8px;border:1px solid var(--border);border-radius:6px;background:var(--bg-input,var(--bg-card));color:var(--text-main);font-size:12px;max-width:220px;">
+            ${freie.map(f => `<option value="${esc(f.id)}" data-fehlt-cert="${esc(f.fehlendesZertifikat || '')}">${esc(f.name)}${f.fehltZertifikat ? ` (ohne ${esc(f.fehlendesZertifikat)}-Zertifikat)` : ''}</option>`).join('')}
           </select>
-          <button type="button" data-abw-move="${idx}" class="btn-secondary" style="padding:5px 10px;font-size:12px;white-space:nowrap;">Übertragen</button>`
+          <button type="button" data-abw-move="${idx}" class="btn-secondary" style="padding:5px 10px;font-size:12px;white-space:nowrap;">Übertragen</button>
+          <div data-abw-cert-warn="${idx}" style="width:100%;font-size:11px;color:var(--warning,#d97706);${erstesOhneZert ? '' : 'display:none;'}">${erstesOhneZert ? `Hinweis: Zertifikatsnachweis fehlt (${esc(erstesOhneZert)}) — Übertragung bleibt möglich.` : ''}</div>`
         : `<span style="font-size:12px;color:var(--text-muted);">Kein freier Vertreter</span>`;
 
       return `
@@ -494,6 +513,18 @@ export async function oeffneAbwesenheitAssistent({
       win.document.write(html);
       win.document.close();
     };
+
+    overlay.querySelectorAll('[data-abw-sel]').forEach((sel) => {
+      sel.addEventListener('change', () => {
+        const idx = sel.getAttribute('data-abw-sel');
+        const warn = overlay.querySelector(`[data-abw-cert-warn="${idx}"]`);
+        if (!warn) return;
+        const opt = sel.selectedOptions?.[0];
+        const cert = opt?.dataset?.fehltCert || '';
+        warn.textContent = cert ? `Hinweis: Zertifikatsnachweis fehlt (${cert}) — Übertragung bleibt möglich.` : '';
+        warn.style.display = cert ? '' : 'none';
+      });
+    });
 
     overlay.querySelectorAll('[data-abw-move]').forEach((btn) => {
       btn.addEventListener('click', async () => {

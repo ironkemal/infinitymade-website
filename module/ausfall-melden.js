@@ -14,7 +14,7 @@
  *     Absage, kein Vertretungsvorschlag für Nicht-Inhaber.
  *   - Null Emojis, Dark-Mode-Variablen (--bg-card-solid, --text-main, --border).
  */
-import { erstelleAnruflisteHtml } from './abwesenheit-termine.js?v=20261201ab1';
+import { erstelleAnruflisteHtml } from './abwesenheit-termine.js?v=20261214e1';
 import { emit } from './signal.js?v=20260813';
 
 /**
