@@ -320,6 +320,19 @@ function _summeHtml(summe, esc, ohneZuzahlung = false) {
  * Podologie: eine Zeile je `podologie_behandlungen` mit ihren HPNR-Positionen.
  * Physio: die erledigten Sitzungen.
  */
+// F3 (14.12.2026): Anzeige-Nummer einer Sitzung = Platz nach Termindatum; Sitzungen ohne Termin
+// folgen in Anlegereihenfolge. Gilt für „Termine“ und „Verschreibung“ gleich. `session_number`
+// bleibt gespeichert und zählt weiter für Überzähligkeit und Abrechnung.
+function _nummernNachDatum(sitzungen) {
+  const zeit = s => Date.parse(s.bookings?.start_time) || Infinity;
+  const geordnet = sitzungen.slice().sort((a, b) => (a.session_number || 0) - (b.session_number || 0));
+  const vergeben = geordnet.filter(s => s.booking_id).sort((a, b) => zeit(a) - zeit(b));
+  const unvergeben = geordnet.filter(s => !s.booking_id);
+  const nr = new Map();
+  [...vergeben, ...unvergeben].forEach((s, i) => nr.set(s, i + 1));
+  return { vergeben, unvergeben, nr };
+}
+
 function _verschreibung(rx, esc, quelle, summe, katalog) {
   if (quelle === 'podologie') {
     const behs = (Array.isArray(rx.podologie_behandlungen) ? rx.podologie_behandlungen : [])
@@ -353,9 +366,10 @@ function _verschreibung(rx, esc, quelle, summe, katalog) {
     return _spaltenKasten('Verschreibung', zeilen + _summeHtml(summe, esc, ohneZuzahlung), esc);
   }
 
+  const { nr } = _nummernNachDatum(aktiveSitzungszeilen(Array.isArray(rx.prescription_sessions) ? rx.prescription_sessions : []));
   const sitzungen = (Array.isArray(rx.prescription_sessions) ? rx.prescription_sessions : [])
     .filter(s => s.status === 'done' || s.status === 'completed')
-    .sort((a, b) => (a.session_number || 0) - (b.session_number || 0));
+    .sort((a, b) => (nr.get(a) ?? a.session_number ?? 0) - (nr.get(b) ?? b.session_number ?? 0));
   if (!sitzungen.length) return _spaltenKasten('Verschreibung', _LEER('Noch keine erbrachte Sitzung.', esc), esc);
 
   const zeilen = sitzungen.map(s => {
@@ -364,7 +378,7 @@ function _verschreibung(rx, esc, quelle, summe, katalog) {
     const kuerzel = it ? kuerzelAusKatalog(it, katalog) : (rx.heilmittel_position || rx.heilmittel ? kuerzelAusKatalog(rx.heilmittel_position || rx.heilmittel, katalog) : '');
     const kZusatz = kuerzel ? ` · ${kuerzel}` : '';
     return `<div style="display:flex;justify-content:space-between;gap:8px;padding:5px 0;border-top:1px solid var(--border);">
-      <span style="font-size:12px;color:var(--text-main);">${s.session_number ? `${s.session_number}. Sitzung` : 'Sitzung'}${kZusatz}</span>
+      <span style="font-size:12px;color:var(--text-main);">${(nr.get(s) ?? s.session_number) ? `${nr.get(s) ?? s.session_number}. Sitzung` : 'Sitzung'}${kZusatz}</span>
       <span style="font-size:11px;color:var(--text-muted);white-space:nowrap;">${esc(s.bookings?.start_time ? _datum(s.bookings.start_time) : '—')}</span>
     </div>`;
   }).join('');
@@ -493,9 +507,7 @@ function _termine(rx, esc, quelle, termine, katalog = null) {
   if (!sitzungen.length) return _spaltenKasten('Termine', _LEER(rx.status === 'parsed' ? 'Entwurf. Erst nach Bestätigung werden die Sitzungen angelegt.' : 'Keine Sitzungszeilen angelegt.', esc), esc);
 
   // F3 (14.12.2026): Liste und Nummer folgen dem Termindatum, nicht der Anlegereihenfolge.
-  const zeit = s => Date.parse(s.bookings?.start_time) || Infinity;
-  const vergeben = sitzungen.filter(s => s.booking_id).sort((a, b) => zeit(a) - zeit(b));
-  const unvergeben = sitzungen.filter(s => !s.booking_id);
+  const { vergeben, unvergeben, nr: nummer } = _nummernNachDatum(sitzungen);
 
   const multiItems = Array.isArray(rx.heilmittel_items) && rx.heilmittel_items.length > 1 ? rx.heilmittel_items : null;
 
@@ -552,8 +564,8 @@ function _termine(rx, esc, quelle, termine, katalog = null) {
       <div><span style="font-size:18px;font-weight:700;color:${unvergeben.length ? 'var(--warning,#f59e0b)' : 'var(--text-main)'};">${unvergeben.length}</span>
            <span style="font-size:11px;color:var(--text-muted);"> unvergeben</span></div>
     </div>
-    ${vergeben.length ? `<div style="border-top:1px solid var(--border);padding-top:4px;">${vergeben.map((s, i) => zeile(s, true, i + 1)).join('')}</div>` : ''}
-    ${unvergeben.length ? `<div style="border-top:1px solid var(--border);padding-top:4px;margin-top:4px;">${unvergeben.map((s, i) => zeile(s, false, vergeben.length + i + 1)).join('')}</div>` : ''}`;
+    ${vergeben.length ? `<div style="border-top:1px solid var(--border);padding-top:4px;">${vergeben.map(s => zeile(s, true, nummer.get(s))).join('')}</div>` : ''}
+    ${unvergeben.length ? `<div style="border-top:1px solid var(--border);padding-top:4px;margin-top:4px;">${unvergeben.map(s => zeile(s, false, nummer.get(s))).join('')}</div>` : ''}`;
 
   return _spaltenKasten('Termine', inhalt, esc);
 }

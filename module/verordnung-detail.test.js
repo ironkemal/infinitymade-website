@@ -354,3 +354,16 @@ test('Physio: vergebene Termine nach Datum, Nummer nach Datum', () => {
   const reihe = [...html.matchAll(/>(\d)\.<\/span>[\s\S]*?(\d{2}\.\d{2}\.\d{2}|ohne Termin)/g)].map(m => m[1] + ' ' + m[2]);
   assert.deepEqual(reihe, ['1 29.12.26', '2 05.01.27', '3 19.01.27', '4 ohne Termin']);
 });
+
+// F3-Nachtrag: die Spalte „Verschreibung“ (erbrachte Sitzungen) nummeriert wie die Spalte „Termine“,
+// sonst trägt derselbe umdatierte Termin in einer Ansicht zwei Nummern.
+test('Physio: erbrachte Sitzungen tragen dieselbe Datumsnummer wie die Terminliste', () => {
+  const rx = { ...PHYSIO, prescription_sessions: [
+    { id: 'a', session_number: 1, status: 'done', booking_id: 'b1', bookings: { start_time: '2026-12-29T09:00:00Z' } },
+    { id: 'b', session_number: 2, status: 'done', booking_id: 'b2', bookings: { start_time: '2027-01-19T09:00:00Z' } },
+    { id: 'c', session_number: 3, status: 'done', booking_id: 'b3', bookings: { start_time: '2027-01-05T09:00:00Z' } },
+  ] };
+  const html = verordnungDetailHtml(rx, { escapeHtml: esc, quelle: 'physio' });
+  const reihe = [...html.matchAll(/(\d)\. Sitzung[\s\S]*?(\d{2}\.\d{2}\.\d{4}|\d{2}\.\d{2}\.\d{2})/g)].map(m => m[1] + ' ' + m[2].slice(0, 5));
+  assert.deepEqual(reihe, ['1 29.12', '2 05.01', '3 19.01']);
+});
