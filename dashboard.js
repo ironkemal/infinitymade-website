@@ -1,7 +1,7 @@
 import { emojisAus } from './module/ohne-emoji.js?v=20261123hw1'; import { verbindeMailSignaturen } from './module/mail-signatur-anbindung.js?v=20261127pf2'; import { ladePraxisLogoHoch, ladeProfilfotoHoch, entferneProfilfoto } from './module/praxis-logo-upload.js?v=20261127pf2'; import { standorteFuerNutzer } from './module/standort-zuordnung.js?v=20261123sz1'; import { einstellungenKategorienAufbauen, einstellungenZeigeAbschnitt } from './module/einstellungen-nav.js?v=20261213p2a'; import { renderMeinProfil } from './module/mein-profil.js?v=20261127pf2';
 import { oeffneLeistungsRaum, leistungsRaumPayload } from './module/leistungs-raum.js?v=20261211gr1';
 import { renderBlankoHinweis } from './module/blanko-hinweis.js?v=20261021a';
-import { planungVerdrahten, raumFelder, sondertagGesperrt, raumAktionsTermin, mountWidgetEinbettung, anstellungFuerUrlaub, zeigeAnstellungImInfo, urlaubsKennzahlen, arbeitstageImZeitraum, zeigeAnrufliste } from './module/planung-bruecke.js?v=20261210va1';
+import { planungVerdrahten, raumFelder, sondertagGesperrt, raumAktionsTermin, mountWidgetEinbettung, anstellungFuerUrlaub, zeigeAnstellungImInfo, urlaubsKennzahlen, arbeitstageImZeitraum, zeigeAnrufliste } from './module/planung-bruecke.js?v=20261214g1';
 import { initTeamAnwesenheit, zeigeAnwesenheit, zeigeAnwesenheitsVerlauf } from './module/team-anwesenheit.js?v=20261210team3'; import { anzeigeName, verdrahteTeamKarten, reiterLaedt, setzeNurLesen, pruefeArbeitszeiten } from './module/team-ansicht.js?v=20261209team1'; import { verlassenErlaubt } from './module/anstellung.js?v=20261209team1'; import { zuordnungSpeichern, ZUORDNUNG_FEHLER } from './module/leistung-zuordnung.js?v=20261210team1';
 import { pruefeStartprofil, zeigeStartfehler } from './module/app-start.js';
 import { createPendingGuard, setzeSpeichernText } from './module/rechnung-speichern.js?v=20261010zc';
@@ -115,7 +115,7 @@ import { zeichnePodoEinheiten, bindePodoAnTermin, meldePodoSerienBindung } from 
 import { oeffneMailAngebotModal, istPodoOhneRechnung } from './module/termin-mail-angebot.js?v=20260929a';
 import { leseDauer, setzeDauer, gelernteDauer, STANDARD_DAUER_MIN, mountTerminDauer, uebernehmeDauerQuelle, dauerQuelle, setzeDauerQuelleZurueck } from './module/termin-dauer.js?v=20260903b';
 import { pruefeFrequenz, pruefeErsttermin } from './module/frequenz-pruefung.js?v=20261026p';
-import { serieFreigabe, terminFreigabe } from './module/termin-konflikte.js?v=20261201m1';
+import { serieFreigabe, terminFreigabe } from './module/termin-konflikte.js?v=20261214g1';
 import { migrierePhysioAltlast, ZERTIFIKAT_PFLICHT, zertifikateMitDeckung, PHYSIO_KATALOG_ERGAENZUNG } from './module/physio-katalog-migration.js?v=20261209p132';
 import { druckeTerminzettel, anredeAusGeschlecht } from './module/termin-druck.js?v=20260816b';
 import { parseNameMitGeburt, findeLeadIdZuTermin, findeLeadIdNachEmail, ladeKommendeTermineDesPatienten } from './module/termin-patient-bezug.js?v=20261202p5'; import { ladeNaechsteTermineJePatient } from './module/naechste-termine.js?v=20261118v914';

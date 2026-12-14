@@ -111,6 +111,28 @@ export async function terminFreigabe(dauer, raumWahl) {
   } catch (e) { deps.showToast(e.message, 'error'); return false; }
 }
 
+// F2 (14.12.2026): Ersatz für einen übersprungenen Serientermin, im Rhythmus der Serie hinter dem
+// letzten Termin. Täglich → nächster Tag; sonst je Wochentag der letzte Termin plus Serienabstand
+// (kleinster Abstand gleicher Wochentage, ohne Wiederholung eine Woche). Nur ein Vorschlag.
+/** @param {string[]} daten `YYYY-MM-DD` aller Zeilen im Dialog @returns {string|null} */
+export function ersatzDatum(daten) {
+  const tage = daten.filter(d => /^\d{4}-\d{2}-\d{2}$/.test(d)).map(d => Date.parse(d + 'T00:00:00Z') / 864e5)
+    .filter(Number.isFinite).sort((a, b) => a - b);
+  if (!tage.length) return null;
+  const letzter = tage[tage.length - 1];
+  const iso = n => new Date(n * 864e5).toISOString().slice(0, 10);
+  if (tage.length > 1 && tage.every((t, i) => !i || t - tage[i - 1] === 1)) return iso(letzter + 1);
+  const jeTag = new Map();
+  let abstand = Infinity;
+  for (const t of tage) {
+    const vorher = jeTag.get(t % 7);
+    if (vorher !== undefined && t > vorher) abstand = Math.min(abstand, t - vorher);
+    jeTag.set(t % 7, t);
+  }
+  if (!Number.isFinite(abstand)) abstand = 7;
+  return iso(Math.min(...[...jeTag.values()].map(t => t + abstand).filter(t => t > letzter)));
+}
+
 // Das Speichern wartet auf die durchgesehene Liste. Kein Datum wird still übersprungen.
 export async function serieFreigabe(slots, dauer, raumWahl) {
   const basis = { ...maske(raumWahl), dauer };
@@ -153,20 +175,48 @@ export async function serieFreigabe(slots, dauer, raumWahl) {
     } catch { if (lauf === z.version) z.status.textContent = 'Prüfung fehlgeschlagen. Zeit ändern oder Datum überspringen.'; }
     gueltig();
   }
-  for (const slot of slots) {
-    const row = document.createElement('fieldset'), legend = document.createElement('legend'); legend.textContent = /^\d{4}-\d{2}-\d{2}$/.test(slot.date) ? slot.date.split('-').reverse().join('.') : slot.date;
+  const datumText = d => /^\d{4}-\d{2}-\d{2}$/.test(d) ? d.split('-').reverse().join('.') : d;
+  function neueZeile(slot, ersatzFuer) {
+    const row = document.createElement('fieldset'), legend = document.createElement('legend');
+    legend.textContent = datumText(slot.date) + (ersatzFuer ? ' · Ersatz für ' + datumText(ersatzFuer) : '');
     const input = document.createElement('input'); input.type = 'datetime-local'; input.className = 'form-input';
     input.value = slot.date + 'T' + slot.time; input.setAttribute('aria-label','Datum und Uhrzeit');
     const skip = document.createElement('input'); skip.type = 'checkbox';
     const label = document.createElement('label'); label.append(skip, ' Überspringen');
     const status = document.createElement('p'); status.setAttribute('aria-live','polite');
     const vorschlag = document.createElement('button'); vorschlag.type = 'button'; vorschlag.className = 'btn-ghost'; vorschlag.hidden = true;
-    const z = { input, empId: slot.employeeId, roomId: basis.roomId, skip, status, vorschlag, version: 0, frei: false };
-    row.append(legend,input,status,vorschlag,label); liste.append(row); zeilen.push(z);
-    input.addEventListener('change', () => pruefeZeile(z)); skip.addEventListener('change', gueltig);
+    const ersatz = document.createElement('button'); ersatz.type = 'button'; ersatz.className = 'btn-ghost'; ersatz.hidden = true;
+    const z = { row, input, empId: slot.employeeId, roomId: basis.roomId, skip, status, vorschlag, version: 0, frei: false, ersatzZeile: null };
+    row.append(legend,input,status,vorschlag,label,ersatz); liste.append(row); zeilen.push(z);
+    input.addEventListener('change', () => pruefeZeile(z));
+    // F2: Überspringen kostet sonst eine Einheit. Der Ersatz wird angeboten, nicht still angehängt.
+    const entferneErsatz = e => {
+      if (!e) return;
+      entferneErsatz(e.ersatzZeile);
+      e.version++; e.row.remove(); zeilen.splice(zeilen.indexOf(e), 1);
+    };
+    skip.addEventListener('change', () => {
+      const datum = skip.checked && !z.ersatzZeile ? ersatzDatum(zeilen.map(w => w.input.value.slice(0,10))) : null;
+      ersatz.hidden = !datum;
+      if (datum) {
+        ersatz.textContent = 'Ersatztermin am ' + datumText(datum) + ' hinten anhängen';
+        ersatz.onclick = () => {
+          ersatz.hidden = true;
+          z.ersatzZeile = neueZeile({ date: datum, time: z.input.value.slice(11,16), employeeId: z.empId }, z.input.value.slice(0,10));
+          z.ersatzZeile.roomId = z.roomId;
+          pruefeZeile(z.ersatzZeile);
+        };
+      }
+      if (!skip.checked) { entferneErsatz(z.ersatzZeile); z.ersatzZeile = null; }
+      gueltig();
+    });
+    return z;
   }
+  for (const slot of slots) neueZeile(slot);
   // Höchstens drei gleichzeitige Prüfungen, auch bei einer 52er-Serie.
-  async function lade(ab) { for (let i = ab; i < zeilen.length && dialog.open; i += 3) await pruefeZeile(zeilen[i]); }
+  // Feste Liste: angehängte oder entfernte Ersatzzeilen verschieben sonst die Indizes.
+  const erste = [...zeilen];
+  async function lade(ab) { for (let i = ab; i < erste.length && dialog.open; i += 3) if (zeilen.includes(erste[i])) await pruefeZeile(erste[i]); }
   for (let i = 0; i < 3; i++) void lade(i);
   return new Promise(resolve => {
     let wahl = null;
