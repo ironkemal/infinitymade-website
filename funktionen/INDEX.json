@@ -116628,6 +116628,7 @@
     "bizScope",
     "error",
     "getOwnerId",
+    "ladeAlleSeiten",
     "renderInvList",
     "zeigeInvLadefehler",
     "zeigeOffenePosten"
@@ -153270,6 +153271,7 @@
     "findeLeadIdZuTermin",
     "jeDatei",
     "ladeAbrechnungVerlauf",
+    "loadRechnungen",
     "nurZiffern"
    ],
    "modules": [
@@ -350380,6 +350382,7 @@
     "findeLeadIdZuTermin",
     "jeDatei",
     "ladeAbrechnungVerlauf",
+    "loadRechnungen",
     "nurZiffern"
    ],
    "modules": [
@@ -466055,6 +466058,7 @@
     "findeLeadIdZuTermin",
     "jeDatei",
     "ladeAbrechnungVerlauf",
+    "loadRechnungen",
     "nurZiffern"
    ],
    "modules": [

@@ -34,6 +34,7 @@
 import { fmtEur } from './geld.js?v=20260909';
 import { aggregierterDateiStatus, dateiStatusBadge, dateiStatusInfo, istVerworfen } from './abrechnung-status.js?v=20260920b';
 import { emit } from './signal.js?v=20260813';
+import { ladeAlleSeiten } from './alle-seiten.js?v=20261214jz1';
 
 // ─── Reines Sortieren (ohne DOM — hier liegen die Tests) ────────────────────
 
@@ -187,20 +188,24 @@ export async function ladeAbrechnungVerlauf() {
   if (tbody.dataset.geladen === '1') tbody.style.opacity = '0.45';
   else tbody.innerHTML = `<tr><td colspan="${SPALTEN}" style="text-align:center;padding:20px;color:var(--text-muted)">Lädt…</td></tr>`;
 
-  const [dateiRes, zeilenRes, zahlungRes] = await Promise.all([
-    ctx.supabase.from('abrechnung')
-      .select('id, kostentraeger_ik, dateiname, rechnungsnummer, verwerfungsgrund, total_eur, zuzahlung_total, prescription_count, rejected_count, status, storage_path, auftragsdatei_path, begleitzettel_path, signed_storage_path, signed_sha256, signed_at, encrypted_storage_path, encrypted_sha256, verschluesselt_am, verschluesselung_hinweis, zaa_uploaded_at, paid_at, created_at, betriebsart')
-      .eq('owner_id', ownerId)
-      .order('created_at', { ascending: false })
-      .limit(50),
-    // Nur die Summanden, nicht die ganzen Zeilen: die Detailansicht holt sie
-    // ohnehin je Datei über den Server (GET /abrechnung/:id/zeilen).
-    ctx.supabase.from('abrechnung_zeile')
-      .select('abrechnung_id, netto_eur, absetzung_eur')
-      .eq('owner_id', ownerId),
-    ctx.supabase.from('abrechnung_zahlung')
-      .select('abrechnung_id, betrag_eur')
-      .eq('owner_id', ownerId),
+  const dateiRes = await ctx.supabase.from('abrechnung')
+    .select('id, kostentraeger_ik, dateiname, rechnungsnummer, verwerfungsgrund, total_eur, zuzahlung_total, prescription_count, rejected_count, status, storage_path, auftragsdatei_path, begleitzettel_path, signed_storage_path, signed_sha256, signed_at, encrypted_storage_path, encrypted_sha256, verschluesselt_am, verschluesselung_hinweis, zaa_uploaded_at, paid_at, created_at, betriebsart')
+    .eq('owner_id', ownerId)
+    .order('created_at', { ascending: false })
+    .limit(50);
+  // Nur die Summanden, nicht die ganzen Zeilen: die Detailansicht holt sie
+  // ohnehin je Datei über den Server (GET /abrechnung/:id/zeilen). Nur für die
+  // angezeigten Dateien und seitenweise: ungefiltert endete die Antwort still nach
+  // 1000 Zeilen, Soll/Bezahlt/Offen älterer Dateien stimmten dann nicht.
+  const ids = (dateiRes.data || []).map((/** @type {any} */ a) => a.id);
+  /** @param {string} tabelle @param {string} spalten */
+  const jeDatei = (tabelle, spalten) => ids.length
+    ? ladeAlleSeiten((von, bis) => ctx.supabase.from(tabelle).select(spalten)
+      .eq('owner_id', ownerId).in('abrechnung_id', ids).order('id', { ascending: true }).range(von, bis))
+    : Promise.resolve({ data: [], error: null });
+  const [zeilenRes, zahlungRes] = await Promise.all([
+    jeDatei('abrechnung_zeile', 'abrechnung_id, netto_eur, absetzung_eur'),
+    jeDatei('abrechnung_zahlung', 'abrechnung_id, betrag_eur'),
   ]);
 
   if (dateiRes.error)   console.error('[abrechnung-verlauf/dateien]', dateiRes.error);
