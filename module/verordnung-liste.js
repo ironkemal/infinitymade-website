@@ -49,7 +49,7 @@ import { zuschnittAufbereitet } from './standort-zuschnitt.js?v=20261209i1';
 import { statusBadgeGross, bereichBadge, BITTE_PRUEFEN_FARBE, oeffneStatusDialogFuer, verordnungStatusInfo } from './abrechnungsstatus.js?v=20261214c1';
 import { leerHtml, fehlerHtml, chipsHtml, sucheHtml, zaehleGruppen, trefferText, balkenHtml, istAltDesign, SYMBOL } from './liste-werkzeug.js?v=20261206lw1';
 import { mitFehlerMelder } from './kopf-dokumente.js?v=20261123p3';
-import { zeigeVerordnungDetail } from './verordnung-detail.js?v=20261214c1';
+import { zeigeVerordnungDetail, verwerfeVerordnungDetailLauf } from './verordnung-detail.js?v=20261214e1';
 import { maskeHeimschicken, istVeraendert } from './verordnung-maske.js?v=20261214c1';
 import { darfVerwerfen } from './verwerfen-schutz.js?v=20261214b1';
 import { on } from './signal.js?v=20260813';
@@ -508,6 +508,7 @@ function auswahlAufheben(esc) {
   markiere(null);
   const titel = document.getElementById('vordDetailName');
   const inhalt = document.getElementById('vordDetailContent');
+  verwerfeVerordnungDetailLauf(inhalt);
   // Die Maske steht in diesem Bereich — sie muss RAUS, bevor `innerHTML` ihn
   // leert, sonst ist das einzige Exemplar weg (siehe verordnung-maske.js).
   if (inhalt?.querySelector('#rzMaskeWrap')) maskeHeimschicken();

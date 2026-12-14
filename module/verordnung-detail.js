@@ -1192,17 +1192,36 @@ function _verdrahteSitzungsHeilmittelTausch(inhalt, { supabase, rx, ctx }) {
   });
 }
 
+const _detailLauf = new WeakMap();
+
+/** Laufende Detail-Ladevorgänge für diesen Container als veraltet markieren (F5). */
+export function verwerfeVerordnungDetailLauf(inhalt) {
+  if (!inhalt || typeof inhalt !== 'object') return;
+  _detailLauf.set(inhalt, (_detailLauf.get(inhalt) || 0) + 1);
+}
+
+/** Rettet die eingebettete Muster-13-Maske, bevor `innerHTML` den Container leert. */
+function retteMaske(inhalt) {
+  if (inhalt && typeof inhalt.querySelector === 'function' && inhalt.querySelector('#rzMaskeWrap')) {
+    maskeHeimschicken();
+  }
+}
+
 export async function zeigeVerordnungDetail(ctx) {
   const { supabase, panel, titel, inhalt, escapeHtml } = ctx;
   const quelle = ctx.quelle === 'podologie' ? 'podologie' : 'physio';
   const id = ctx.verordnungId || ctx.rxId;
   if (!inhalt || !id) return null;
 
+  const lauf = (_detailLauf.get(inhalt) || 0) + 1;
+  _detailLauf.set(inhalt, lauf);
+  const istVeraltet = () => _detailLauf.get(inhalt) !== lauf;
+
   // ⚠️ ZUERST, vor jedem Schreiben an `inhalt.innerHTML`: steht die
   // Muster-13-Maske gerade in diesem Bereich, würde `innerHTML` sie samt
   // Verdrahtung LÖSCHEN — und es gibt nur dieses eine Exemplar. Sie geht
   // deshalb erst nach Hause und wird unten neu eingehängt.
-  if (inhalt.querySelector('#rzMaskeWrap')) maskeHeimschicken();
+  retteMaske(inhalt);
 
   if (panel) panel.hidden = false;
   // Erstes Öffnen: "Lade…", weil noch nichts dasteht. Ein Refresh derselben
@@ -1214,6 +1233,7 @@ export async function zeigeVerordnungDetail(ctx) {
   if (inhalt.dataset.geladen === '1') {
     inhalt.style.opacity = '0.45';
   } else {
+    retteMaske(inhalt);
     inhalt.innerHTML = '<span style="color:var(--text-muted);">Lade…</span>';
   }
 
@@ -1234,13 +1254,16 @@ export async function zeigeVerordnungDetail(ctx) {
       .eq('id', id);
     if (quelle === 'podologie') q = q.eq('therapie_bereich', 'podo');
     const { data: rxRoh, error } = await q.maybeSingle();
+    if (istVeraltet()) return null;
     // Stornierte Behandlungen hier EINMAL herausfiltern — danach sehen alle
     // Leseorte weiter unten (Positionsliste, Summen, Einheitenzähler,
     // Nachweis) schon den bereinigten Stand.
     const rx = (quelle === 'podologie' && rxRoh) ? ohneStornierte(ausTopf(rxRoh)) : rxRoh;
 
     if (error || !rx) {
+      if (istVeraltet()) return null;
       console.error('[zeigeVerordnungDetail]', error);
+      retteMaske(inhalt);
       inhalt.innerHTML = '<span style="color:var(--danger,#ef4444);">Verordnung konnte nicht geladen werden.</span>';
       inhalt.style.opacity = '';
       delete inhalt.dataset.geladen;
@@ -1257,6 +1280,7 @@ export async function zeigeVerordnungDetail(ctx) {
     let pruefung = null;
     if (istAktiv) {
       const regelsatz = await regelsatzLaden(supabase, quelle === 'podologie' ? 'podologie' : rx.therapie_bereich);
+      if (istVeraltet()) return null;
       if (regelsatz) {
         const ergebnis = pruefeVerordnung(voAusGespeicherterVerordnung(rx), regelsatz);
         pruefung = { bittePruefen: !ergebnis.sauber, anzahl: zaehleBefunde(ergebnis) };
@@ -1267,7 +1291,6 @@ export async function zeigeVerordnungDetail(ctx) {
     const name = [p.first_name, p.last_name].filter(Boolean).join(' ')
       || (quelle === 'podologie' ? (rx.patient_name || '') : '')
       || '—';
-    if (titel) titel.textContent = name;
 
     // Summe und Zuzahlung — nur im Podologie-Topf, und zwar aus DEM Katalog, aus
     // dem auch die Kassendatei ihre Beträge nimmt (module/podologie-positionen.js
@@ -1289,8 +1312,10 @@ export async function zeigeVerordnungDetail(ctx) {
       } catch (e) {
         console.warn('[zeigeVerordnungDetail] Termine:', e.message);
       }
+      if (istVeraltet()) return null;
       try {
         const finde = await podoPositionsFinder(supabase, behs);
+        if (istVeraltet()) return null;
         summe = zuzahlungFuerPodoVerordnung(rx, behs, finde);
         summe.ladefehler = finde.ladefehler;
         for (const b of behs) {
@@ -1310,15 +1335,20 @@ export async function zeigeVerordnungDetail(ctx) {
     if (!rolle && supabase) {
       try {
         const { data: authData } = await supabase.auth.getUser();
+        if (istVeraltet()) return null;
         if (authData?.user) {
           const { data: prof } = await supabase.from('profiles').select('role').eq('id', authData.user.id).maybeSingle();
+          if (istVeraltet()) return null;
           rolle = prof?.role;
         }
       } catch (_) {}
     }
+    if (istVeraltet()) return null;
     ctx.rolle = rolle;
+    if (titel) titel.textContent = name;
 
     const bearbeitbar = ctx.bearbeitbar === true;
+    retteMaske(inhalt);
     inhalt.innerHTML = verordnungDetailHtml(rx, {
       escapeHtml, quelle, summe, termine, pruefung, bearbeitbar,
       leadId: p.id || ctx.leadId || '',
@@ -1346,9 +1376,11 @@ export async function zeigeVerordnungDetail(ctx) {
         rx: { ...(rxRoh || rx), podologie_behandlungen: rx.podologie_behandlungen,
               prescription_sessions: rx.prescription_sessions },
       });
+      if (istVeraltet()) return null;
       if (eingehaengt) {
         try { await pruefeMaske(supabase, 'muster13'); }
         catch (e) { console.warn('[zeigeVerordnungDetail] Prüfung:', e?.message); }
+        if (istVeraltet()) return null;
       }
     }
 
@@ -1365,8 +1397,10 @@ export async function zeigeVerordnungDetail(ctx) {
     }
     return rx;
   } catch (e) {
+    if (istVeraltet()) return null;
     console.error('[zeigeVerordnungDetail]', e);
     const esc = escapeHtml || (s => String(s));
+    retteMaske(inhalt);
     inhalt.innerHTML = '<span style="color:var(--danger,#ef4444);">Verordnung konnte nicht geladen werden — '
       + esc(e?.message || 'unbekannter Fehler') + '</span>';
     inhalt.style.opacity = '';
