@@ -390,3 +390,40 @@ test('zuBelegVeraltet nurBetrag: erledigte Sitzung stellt nicht neu aus, geände
   assert.equal(zuBelegVeraltet(/** @type {any} */ (row), { printSessions, totals: { gesZuzahlung: 18.88 }, nurBetrag: true }), false);
   assert.equal(zuBelegVeraltet(/** @type {any} */ (row), { printSessions, totals: { gesZuzahlung: 12.96 }, nurBetrag: true }), true);
 });
+
+test('F7: bezahlte ZU druckt Zahlungsvermerk statt Überweisungsaufforderung', async () => {
+  const { renderZuzahlungsrechnung } = await import('../pdf/zuzahlungsrechnung.template.js');
+  const bezahltDaten = zuDruckDaten({
+    invoice_number: 'ZU-2026-0001',
+    issued_at: '2026-12-14',
+    status: 'paid',
+    payment_status: 'paid',
+    paid_at: '2026-12-14T10:00:00Z',
+    payment_method: 'bar',
+    kassenzuzahlung: 27.76,
+    total_patient: 27.76,
+    aussteller_snapshot: { name: 'Praxis Test', zu: { bankverbindung: 'IBAN DE00' } },
+    empfaenger_snapshot: { name: 'Paula Test', zu: { totals: { prozZuzahlung: 17.76, pauschZuzahlung: 10, gesZuzahlung: 27.76 } } },
+  });
+  const htmlPaid = renderZuzahlungsrechnung(/** @type {any} */ (bezahltDaten));
+  assert.match(htmlPaid, /bereits bezahlt/i);
+  assert.match(htmlPaid, /bitte nicht erneut überweisen/i);
+  assert.match(htmlPaid, /Bar/);
+  assert.doesNotMatch(htmlPaid, /Bitte überweisen Sie den Betrag bis zum/);
+  assert.doesNotMatch(htmlPaid, /<span>Zu zahlen<\/span>/);
+
+  const offenDaten = zuDruckDaten({
+    invoice_number: 'ZU-2026-0002',
+    issued_at: '2026-12-14',
+    status: 'sent',
+    payment_status: 'pending',
+    kassenzuzahlung: 27.76,
+    total_patient: 27.76,
+    aussteller_snapshot: { name: 'Praxis Test', zu: { bankverbindung: 'IBAN DE00' } },
+    empfaenger_snapshot: { name: 'Paula Test', zu: { totals: { prozZuzahlung: 17.76, pauschZuzahlung: 10, gesZuzahlung: 27.76 } } },
+  });
+  const htmlOpen = renderZuzahlungsrechnung(/** @type {any} */ (offenDaten));
+  assert.match(htmlOpen, /Bitte überweisen Sie den Betrag bis zum/);
+  assert.match(htmlOpen, /<span>Zu zahlen<\/span>/);
+  assert.doesNotMatch(htmlOpen, /bitte nicht erneut überweisen/i);
+});

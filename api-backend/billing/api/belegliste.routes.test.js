@@ -2,7 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
-import { validateBelegEntry, generateCsvString } from '../belegliste/helper.js';
+import { validateBelegEntry, generateCsvString, stornierteZuzahlungIdsAusHistorie, offeneZuzahlungsBelege } from '../belegliste/helper.js';
+import { ladeAktivenZuBeleg, zuBelegStatusFuerSaldo } from '../zuzahlung/zu-beleg.js';
 import { berlinHeute, berlinTagesgrenzen } from '../../lib/berlin-tag.js';
 import { KONTO_ZUGANG_FELDER, kontoZugangSelect, pruefeKontoZugang } from '../../lib/konto-zugang.js';
 
@@ -12,14 +13,17 @@ const source = fs.readFileSync(new URL('./abrechnung.routes.js', import.meta.url
 const routeSource = source.slice(source.indexOf("router.get('/belegliste',"), source.indexOf('// POST /api/billing/abrechnung/preflight'));
 /**
  * @param {any[]} [initialRows]
- * @param {{ employee?: boolean, queryError?: any, insertError?: any, ctx?: Record<string, any> }} [opts]
+ * @param {{ employee?: boolean, queryError?: any, insertError?: any, ctx?: Record<string, any>, invoices?: any[], prescriptions?: any[] }} [opts]
  */
-function fixture(initialRows = [], { employee = false, queryError = null, insertError = null, ctx = {} } = {}) {
+function fixture(initialRows = [], { employee = false, queryError = null, insertError = null, ctx = {}, invoices = [], prescriptions = [] } = {}) {
   const rows = structuredClone(initialRows);
+  const invRows = structuredClone(invoices);
+  const rxRows = structuredClone(prescriptions);
   /** @type {Record<string, any>} */
   const handlers = {};
   /** @type {any[]} */
   const calls = [];
+  const tableRows = (/** @type {string} */ table) => (table === 'invoices' ? invRows : table === 'prescriptions' ? rxRows : rows);
   const supabase = {
     auth: { getUser: async () => ({ data: { user: { id: employee ? 'employee' : 'owner' } } }) },
     /** @param {string} table */
@@ -28,10 +32,16 @@ function fixture(initialRows = [], { employee = false, queryError = null, insert
       const filters = [];
       /** @type {any} */
       let insertion;
+      /** @type {any} */
+      let updatePatch = null;
       const q = {
         select() { return q; },
         /** @param {string} k @param {any} v */
         eq(k, v) { filters.push((/** @type {any} */ r) => r[k] === v); return q; },
+        /** @param {string} k @param {any} v */
+        neq(k, v) { filters.push((/** @type {any} */ r) => r[k] !== v); return q; },
+        /** @param {string} k @param {any} v */
+        is(k, v) { filters.push((/** @type {any} */ r) => (r[k] ?? null) === v); return q; },
         /** @param {string} k @param {any[]} v */
         in(k, v) { filters.push((/** @type {any} */ r) => v.includes(r[k])); return q; },
         /** @param {string} k @param {string} v */
@@ -41,7 +51,13 @@ function fixture(initialRows = [], { employee = false, queryError = null, insert
         order() { return q; },
         /** @param {any} v */
         insert(v) { insertion = v; return q; },
-        async maybeSingle() { return { data: rows.find(r => filters.every(f => f(r))) || null, error: queryError }; },
+        /** @param {any} v */
+        update(v) { updatePatch = v; return q; },
+        async maybeSingle() {
+          const list = tableRows(table);
+          const found = list.find((/** @type {any} */ r) => filters.every(f => f(r))) || (table === 'prescriptions' ? rows.find((/** @type {any} */ r) => filters.every(f => f(r))) : null) || null;
+          return { data: found, error: queryError };
+        },
         async single() {
           if (table === 'profiles') return { data: { id: employee ? 'employee' : 'owner', role: employee ? 'employee' : 'owner', owner_id: employee ? 'owner' : null, is_active: true, plan_status: 'active' } };
           if (insertError) return { data: null, error: insertError };
@@ -50,12 +66,20 @@ function fixture(initialRows = [], { employee = false, queryError = null, insert
           return { data: row };
         },
         /** @param {any} resolve @param {any} [reject] */
-        then(resolve, reject) { return Promise.resolve({ data: rows.filter(r => filters.every(f => f(r))), error: queryError }).then(resolve, reject); },
+        then(resolve, reject) {
+          const list = tableRows(table);
+          if (updatePatch) {
+            const matched = list.filter((/** @type {any} */ r) => filters.every(f => f(r)));
+            for (const m of matched) Object.assign(m, updatePatch);
+            return Promise.resolve({ data: matched, error: queryError }).then(resolve, reject);
+          }
+          return Promise.resolve({ data: list.filter((/** @type {any} */ r) => filters.every(f => f(r))), error: queryError }).then(resolve, reject);
+        },
       };
       return q;
     },
   };
-  vm.runInNewContext(routeSource, { ...ctx, supabase, KONTO_ZUGANG_FELDER, kontoZugangSelect, pruefeKontoZugang, validateBelegEntry, generateCsvString, berlinTagesgrenzen, berlinHeute, Buffer, console: { error() {} }, router: {
+  vm.runInNewContext(routeSource, { ...ctx, supabase, KONTO_ZUGANG_FELDER, kontoZugangSelect, pruefeKontoZugang, validateBelegEntry, generateCsvString, stornierteZuzahlungIdsAusHistorie, offeneZuzahlungsBelege, ladeAktivenZuBeleg, zuBelegStatusFuerSaldo, berlinTagesgrenzen, berlinHeute, Buffer, console: { error() {} }, router: {
     /** @param {string} path @param {any} fn */
     get(path, fn) { handlers['GET ' + path] = fn; },
     /** @param {string} path @param {any} fn */
@@ -63,6 +87,8 @@ function fixture(initialRows = [], { employee = false, queryError = null, insert
   } });
   return {
     rows,
+    invRows,
+    rxRows,
     calls,
     /**
      * @param {string} key
@@ -304,4 +330,55 @@ test('ohne Vertragspreis und in der Logopädie keine Obergrenze (wie bisher)', a
   assert.equal((await kassiere(fixture([ergo], { ctx: mitSoll({ volleMenge: true, unbekannt: true, forderung: 0 }) }), 'rx-e', 20)).status, 201);
   const logo = { id: 'rx-l', owner_id: 'owner', therapie_bereich: 'stimme' };
   assert.equal((await kassiere(fixture([logo], { ctx: mitSoll({ forderung: 0 }) }), 'rx-l', 20)).status, 201);
+});
+
+test('F8+F9: kassieren → ZU bezahlt → Storno setzt ZU wieder auf offen & schreibt storno_von → erneut kassieren (EC) setzt ZU wieder auf bezahlt und lässt Altbeleg storniert', async () => {
+  const rx = { id: 'rx-f8', owner_id: 'owner', therapie_bereich: 'physio', zuzahlung_kassiert_am: '2026-12-14T10:00:00Z', zuzahlung_zahlart: 'bar' };
+  const zu = { id: 'zu-1', owner_id: 'owner', prescription_id: 'rx-f8', invoice_type: 'zuzahlung', status: 'paid', payment_status: 'paid', paid_at: '2026-12-14T10:00:00Z', payment_method: 'bar', kassenzuzahlung: 27.76, total_patient: 27.76, storno_von: null };
+  const f = fixture(
+    [payment({ id: 'b5', beleg_nr: 5, prescription_id: 'rx-f8', amount_eur: 27.76, zahlart: 'bar' })],
+    { ctx: mitSoll({ volleMenge: true, quelle: 'verordnet', forderung: 27.76 }), invoices: [zu], prescriptions: [rx] },
+  );
+
+  // 1. Storno aus Terminpanel (nur prescription_id, kein original_id)
+  const st = await f.call('POST /belegliste', { body: { type: 'storno', prescription_id: 'rx-f8', amount_eur: -27.76, storno_reason: 'Falsche Zahlart' } });
+  assert.equal(st.status, 201);
+  assert.equal(st.output.storno_von, 'b5', 'F9: Einzeloriginal muss in storno_von verknüpft werden');
+  assert.equal(f.invRows[0].status, 'sent', 'F8: ZU-Rechnung muss wieder offen (sent) sein');
+  assert.equal(f.invRows[0].payment_status, 'pending', 'F8: payment_status muss wieder pending sein');
+  assert.equal(f.invRows[0].paid_at, null);
+  assert.equal(f.invRows[0].payment_method, null);
+  assert.equal(f.rxRows[0].zuzahlung_kassiert_am, null);
+
+  // 2. Erneut kassieren mit EC
+  const k2 = await f.call('POST /belegliste', { body: { type: 'zuzahlung', amount_eur: 27.76, zahlart: 'ec', prescription_id: 'rx-f8', patient_id: 'patient' } });
+  assert.equal(k2.status, 201);
+  assert.equal(f.invRows[0].status, 'paid', 'F8: nach erneutem Kassieren wieder bezahlt');
+  assert.equal(f.invRows[0].payment_status, 'paid');
+  assert.equal(f.invRows[0].payment_method, 'karte');
+
+  // 3. GET /belegliste: alter Beleg b5 bleibt storniert, neuer Beleg nicht
+  const list = await f.call('GET /belegliste');
+  const byId = Object.fromEntries(list.output.map((/** @type {any} */ r) => [r.id, r.bereits_storniert]));
+  assert.equal(byId.b5, true, 'F9: bereits stornierter Beleg b5 darf kein Storno mehr anbieten');
+  assert.equal(byId[k2.output.id], false, 'neuer EC-Beleg bleibt stornierbar');
+
+  // 4. Zweiter Rezeptstorno (EC) scheitert NICHT an altem Bar-Beleg
+  const st2 = await f.call('POST /belegliste', { body: { type: 'storno', prescription_id: 'rx-f8', amount_eur: -27.76, storno_reason: 'Test' } });
+  assert.equal(st2.status, 201);
+  assert.equal(st2.output.zahlart, 'ec');
+  assert.equal(st2.output.storno_von, k2.output.id);
+  assert.equal(f.invRows[0].status, 'sent');
+});
+
+test('F9 Altbestand: Storno ohne storno_von bleibt auch nach erneutem Kassieren wirksam', async () => {
+  const f = fixture([
+    payment({ id: 'alt-5', beleg_nr: 5, prescription_id: 'rx-alt', amount_eur: 27.76, zahlart: 'bar' }),
+    { id: 'alt-6', owner_id: 'owner', beleg_nr: 6, type: 'storno', amount_eur: -27.76, zahlart: 'bar', storno_von: null, prescription_id: 'rx-alt', reference_text: 'STORNO Zuzahlung', created_at: '2026-12-14T10:05:00Z' },
+    payment({ id: 'neu-7', beleg_nr: 7, prescription_id: 'rx-alt', amount_eur: 27.76, zahlart: 'ec' }),
+  ]);
+  const list = await f.call('GET /belegliste');
+  const byId = Object.fromEntries(list.output.map((/** @type {any} */ r) => [r.id, r.bereits_storniert]));
+  assert.equal(byId['alt-5'], true, 'Altbeleg vor Null-Durchgang bleibt storniert');
+  assert.equal(byId['neu-7'], false, 'Neuer Beleg nach Null-Durchgang ist offen');
 });

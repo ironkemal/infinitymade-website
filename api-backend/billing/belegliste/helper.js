@@ -132,3 +132,55 @@ export function generateCsvString(rows) {
 
   return csv;
 }
+
+/**
+ * Ermittelt alle Zuzahlungs-Beleg-IDs, die bereits storniert wurden:
+ * 1. direkt über `storno_von` eines Storno-Belegs,
+ * 2. im Altbestand (Rezept-Saldo-Storno mit `storno_von IS NULL`): sobald ein Storno
+ *    den laufenden Saldo eines Rezepts in Belegnummern-Reihenfolge auf <= 0 drückt,
+ *    gelten alle bis dahin gebuchten Zuzahlungen dieses Rezepts als ausgeglichen —
+ *    auch wenn später erneut kassiert wird (F9).
+ *
+ * @param {Array<{ id?: string | null, beleg_nr?: number | string | null, prescription_id?: string | null, type?: string | null, amount_eur?: number | string | null, storno_von?: string | null }>} rows
+ * @returns {Set<string>}
+ */
+export function stornierteZuzahlungIdsAusHistorie(rows) {
+  const storniert = new Set();
+  /** @type {Map<string, Array<{ id?: string | null, beleg_nr?: number | string | null, type?: string | null, amount_eur?: number | string | null, storno_von?: string | null }>>} */
+  const jeRezept = new Map();
+  for (const r of rows || []) {
+    if (r?.type === 'storno' && r.storno_von) storniert.add(r.storno_von);
+    if (!r?.prescription_id || (r.type !== 'zuzahlung' && r.type !== 'storno')) continue;
+    let list = jeRezept.get(r.prescription_id);
+    if (!list) { list = []; jeRezept.set(r.prescription_id, list); }
+    list.push(r);
+  }
+  for (const list of jeRezept.values()) {
+    const sortiert = [...list].sort((a, b) => Number(a.beleg_nr || 0) - Number(b.beleg_nr || 0));
+    let saldoCent = 0;
+    /** @type {string[]} */
+    const bisherigeZuzahlungen = [];
+    for (const r of sortiert) {
+      saldoCent += Math.round(Number(r.amount_eur || 0) * 100);
+      if (r.type === 'zuzahlung' && r.id) {
+        bisherigeZuzahlungen.push(r.id);
+      } else if (r.type === 'storno' && !r.storno_von && saldoCent <= 0) {
+        for (const id of bisherigeZuzahlungen) storniert.add(id);
+        bisherigeZuzahlungen.length = 0;
+      }
+    }
+  }
+  return storniert;
+}
+
+/**
+ * Liefert die noch offenen (nicht stornierten) Zuzahlungsbelege eines Rezepts.
+ *
+ * @template {{ id?: string | null, beleg_nr?: number | string | null, prescription_id?: string | null, type?: string | null, amount_eur?: number | string | null, storno_von?: string | null }} T
+ * @param {T[]} rows
+ * @returns {T[]}
+ */
+export function offeneZuzahlungsBelege(rows) {
+  const storniert = stornierteZuzahlungIdsAusHistorie(rows);
+  return (rows || []).filter(r => r?.type === 'zuzahlung' && (!r.id || !storniert.has(r.id)));
+}

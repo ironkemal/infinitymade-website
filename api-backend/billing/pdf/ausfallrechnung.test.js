@@ -159,5 +159,27 @@ test('Uhrzeit und Datum stammen aus derselben Zeitzone', () => {
   assert.ok(/11\.7\.2026, 00:30 Uhr/.test(res));
 });
 
+test('F10: bezahlte Ausfallrechnung druckt Zahlungsvermerk statt Zu zahlen / Bitte überweisen', () => {
+  const paid = renderAusfallrechnung({
+    rechnung: { nummer: 'AF-0002', datum: '2026-12-14', faelligkeit: '2026-12-28' },
+    termin: { datum: '2026-12-03T09:00:00Z' },
+    amount_eur: 25,
+    zahlung: { bezahlt: true, am: '2026-12-14T11:00:00Z' },
+  });
+  assert.ok(/bereits bezahlt/i.test(paid));
+  assert.ok(/bitte nicht erneut überweisen/i.test(paid));
+  assert.ok(!paid.includes('Bitte überweisen Sie den Betrag bis zum'));
+  assert.ok(!paid.includes('<span>Zu zahlen</span>'));
+
+  const open = renderAusfallrechnung({
+    rechnung: { nummer: 'AF-0003', datum: '2026-12-14', faelligkeit: '2026-12-28' },
+    termin: { datum: '2026-12-03T09:00:00Z' },
+    amount_eur: 25,
+  });
+  assert.ok(open.includes('Bitte überweisen Sie den Betrag bis zum'));
+  assert.ok(open.includes('<span>Zu zahlen</span>'));
+  assert.ok(!/bitte nicht erneut überweisen/i.test(open));
+});
+
 console.log(`\n${pass} passed, ${fail} failed`);
 if (fail > 0) process.exit(1);

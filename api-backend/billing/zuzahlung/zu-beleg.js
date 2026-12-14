@@ -112,7 +112,7 @@ import { ausstellerSnapshot } from '../../lib/rechnung-snapshot.js';
  *     patient?: ZuPatientDruckInput | null,
  *     verordnung?: Record<string, unknown>,
  *     sessions?: ZuSessionItemInput[],
- *     totals?: { gesZuzahlung?: number | string | null },
+ *     totals?: { prozZuzahlung?: number | string | null, pauschZuzahlung?: number | string | null, gesZuzahlung?: number | string | null },
  *   },
  * }} ZuEmpfaengerSnapshot
  *
@@ -390,7 +390,39 @@ export function zuDruckDaten(row) {
     logoUrl: ausZu.logoUrl || '',
     invoiceFooterText: ausZu.invoiceFooterText || '',
     hinweisText: ausZu.hinweisText ?? null,
+    zahlung: (row.payment_status === 'paid' || row.status === 'paid')
+      ? { bezahlt: true, am: row.paid_at || null, art: row.payment_method || null }
+      : null,
   };
+}
+
+/**
+ * Berechnet die notwendige Status-Aktualisierung eines aktiven ZU-Belegs anhand
+ * des aktuellen Netto-Zuzahlungssaldos im Kassenbuch (F8).
+ * Nur Status-/Zahlungsfelder werden verändert (mit `invoice_festschreibung` vereinbar).
+ *
+ * @param {Partial<ZuBelegRow> | null | undefined} zu
+ * @param {number} saldoCent
+ * @param {{ zahlart?: string | null, bezahltAm?: string | null }} [opts]
+ * @returns {{ status: string, payment_status: string, paid_at: string | null, payment_method: string | null } | null}
+ */
+export function zuBelegStatusFuerSaldo(zu, saldoCent, { zahlart = null, bezahltAm = null } = {}) {
+  if (!zu || zu.status === 'cancelled' || zu.storno_von) return null;
+  const gesamtCent = Math.round(Number(zu.kassenzuzahlung ?? zu.total_patient ?? 0) * 100);
+  if (saldoCent <= 0) {
+    if (zu.status === 'sent' && zu.payment_status === 'pending' && !zu.paid_at && !zu.payment_method) return null;
+    return { status: 'sent', payment_status: 'pending', paid_at: null, payment_method: null };
+  }
+  if (gesamtCent > 0 && saldoCent < gesamtCent) {
+    if (zu.status === 'sent' && zu.payment_status === 'partial' && !zu.paid_at) return null;
+    return { status: 'sent', payment_status: 'partial', paid_at: null, payment_method: null };
+  }
+  if (gesamtCent > 0 && saldoCent >= gesamtCent) {
+    const pm = (zahlart && ZAHLART_ZU_PAYMENT_METHOD[zahlart]) || zu.payment_method || null;
+    if (zu.status === 'paid' && zu.payment_status === 'paid' && zu.payment_method === pm) return null;
+    return { status: 'paid', payment_status: 'paid', paid_at: bezahltAm || zu.paid_at || new Date().toISOString(), payment_method: pm };
+  }
+  return null;
 }
 
 /**

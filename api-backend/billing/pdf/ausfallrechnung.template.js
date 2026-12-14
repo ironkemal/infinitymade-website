@@ -53,14 +53,20 @@ const REASON_LABELS = {
  * @param {string} [opts.invoiceFooterText]
  * @param {string} [opts.logoUrl]
  * @param {{ zahlungsziel_tage?: number | string | null, fusszeile?: string | null, hinweis?: string | null, betreff?: string | null }} [opts.vorlage]
+ * @param {{ bezahlt?: boolean, am?: Date | string | null } | null} [opts.zahlung]
  */
 export function renderAusfallrechnung(opts) {
   const {
     praxis = {}, patient = {}, rechnung = {}, termin = {},
     amount_eur = 0, bankverbindung = '',
     hinweisText = null, invoiceFooterText = '', logoUrl = '',
-    vorlage = {},
+    vorlage = {}, zahlung = null,
   } = opts;
+
+  const istBezahlt = Boolean(zahlung?.bezahlt);
+  const zahlungText = istBezahlt
+    ? `Bezahlt${zahlung?.am ? ' am ' + fmtDate(zahlung.am) : ''}`
+    : '';
 
   const reasonLabel = REASON_LABELS[termin.reason || 'no_show'] || REASON_LABELS.no_show;
 
@@ -111,6 +117,7 @@ export function renderAusfallrechnung(opts) {
   .totals .row.sum { border-top: 2px solid #7a3a0a; margin-top: 2mm; padding-top: 3mm; font-weight: 700; font-size: 12pt; }
   .totals .num { font-variant-numeric: tabular-nums; }
   .hinweis { background: #fff8e6; border: 1px solid #f4d56b; border-radius: 3pt; padding: 4mm; margin: 8mm 0; font-size: 9pt; }
+  .bezahlt-vermerk { background: #ecfdf5; border: 1px solid #6ee7b7; border-radius: 3pt; padding: 3.5mm 4mm; margin: 6mm 0 4mm; font-size: 9.5pt; color: #065f46; }
   .ust { font-size: 9pt; color: #444; margin: 4mm 0; }
   footer { margin-top: 14mm; padding-top: 4mm; border-top: 1px solid #dfd0c4; font-size: 8pt; color: #666; display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6mm; }
   @media print { body { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }
@@ -145,7 +152,9 @@ export function renderAusfallrechnung(opts) {
       <dl class="invoice-meta">
         <dt>Rechnungsnummer</dt><dd>${escapeHtml(rechnung.nummer || '')}</dd>
         <dt>Rechnungsdatum</dt><dd>${fmtDate(rechnung.datum)}</dd>
-        <dt>Fällig am</dt><dd>${fmtDate(faelligkeit)}</dd>
+        ${istBezahlt
+          ? `<dt>Zahlungsstatus</dt><dd>${escapeHtml(zahlungText)}</dd>`
+          : `<dt>Fällig am</dt><dd>${fmtDate(faelligkeit)}</dd>`}
         <dt>Termin am</dt><dd>${fmtDate(termin.datum)}${termin.datum ? ', ' + fmtTime(termin.datum) + ' Uhr' : ''}</dd>
       </dl>
     </div>
@@ -171,8 +180,12 @@ export function renderAusfallrechnung(opts) {
   </table>
 
   <div class="totals">
-    <div class="row sum"><span>Zu zahlen</span><span class="num">${fmtEur(amount_eur)}</span></div>
+    <div class="row sum"><span>${istBezahlt ? 'Gesamtbetrag (bereits bezahlt)' : 'Zu zahlen'}</span><span class="num">${fmtEur(amount_eur)}</span></div>
   </div>
+
+  ${istBezahlt ? `<p class="bezahlt-vermerk">
+    <strong>Zahlungsvermerk:</strong> ${escapeHtml(zahlungText)} — Betrag bereits erhalten, bitte nicht erneut überweisen.
+  </p>` : ''}
 
   <p class="ust">
     Das Ausfallhonorar ist Schadensersatz und unterliegt nicht der Umsatzsteuer
@@ -196,10 +209,12 @@ export function renderAusfallrechnung(opts) {
       ${escapeHtml(bankverbindung)}
     </div>
     <div>
-      <strong>Zahlungsweise</strong><br>
+      ${istBezahlt
+        ? `<strong>Zahlungsstatus</strong><br>${escapeHtml(zahlungText)}.<br>Bitte nicht erneut überweisen.`
+        : `<strong>Zahlungsweise</strong><br>
       Bitte überweisen Sie den Betrag bis zum
       <strong>${fmtDate(faelligkeit)}</strong> unter Angabe der
-      Rechnungsnummer <strong>${escapeHtml(rechnung.nummer || '')}</strong>.
+      Rechnungsnummer <strong>${escapeHtml(rechnung.nummer || '')}</strong>.`}
     </div>`}
   </footer>
 

@@ -23,6 +23,14 @@ const fmtDate = (d) => {
   return dt.toLocaleDateString('de-DE');
 };
 
+/** @type {Record<string, string>} */
+const ZAHLUNG_ART_LABEL = {
+  bar: 'Bar', cash: 'Bar',
+  ec: 'EC-Karte', karte: 'EC-Karte', card: 'EC-Karte',
+  ueberweisung: 'Überweisung', transfer: 'Überweisung',
+  paypal: 'PayPal', sonstiges: 'Sonstiges',
+};
+
 /**
  * @param {object} opts
  * @param {{ name?: string, strasse?: string, plz_ort?: string, telefon?: string, ik?: string, steuernummer?: string, ust_id?: string, email?: string }} [opts.praxis]
@@ -37,13 +45,21 @@ const fmtDate = (d) => {
  * @param {string} [opts.logoUrl]
  * @param {string} [opts.invoiceFooterText]
  * @param {string | null} [opts.hinweisText]
+ * @param {{ bezahlt?: boolean, am?: Date | string | null, art?: string | null } | null} [opts.zahlung]
  */
 export function renderZuzahlungsrechnung(opts) {
   const {
     praxis = {}, patient = {}, verordnung = {}, rechnung = {},
     sessions = [], totals = {}, bankverbindung = '',
     logoUrl = '', invoiceFooterText = '', hinweisText = null,
+    zahlung = null,
   } = opts;
+
+  const istBezahlt = Boolean(zahlung?.bezahlt);
+  const zahlungArt = zahlung?.art ? (ZAHLUNG_ART_LABEL[String(zahlung.art).toLowerCase()] || String(zahlung.art)) : '';
+  const zahlungText = istBezahlt
+    ? `Bezahlt${zahlung?.am ? ' am ' + fmtDate(zahlung.am) : ''}${zahlungArt ? ' (' + zahlungArt + ')' : ''}`
+    : '';
 
   const hinweisContent = hinweisText
     ? escapeHtml(hinweisText)
@@ -93,6 +109,7 @@ export function renderZuzahlungsrechnung(opts) {
   .totals .label { color: #444; }
   .totals .num { font-variant-numeric: tabular-nums; }
   .hinweis { background: #fff8e6; border: 1px solid #f4d56b; border-radius: 3pt; padding: 4mm; margin: 8mm 0; font-size: 9pt; }
+  .bezahlt-vermerk { background: #ecfdf5; border: 1px solid #6ee7b7; border-radius: 3pt; padding: 3.5mm 4mm; margin: 6mm 0 4mm; font-size: 9.5pt; color: #065f46; }
   footer { margin-top: 14mm; padding-top: 4mm; border-top: 1px solid #cdd5df; font-size: 8pt; color: #666; display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6mm; }
   @media print { body { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }
 </style>
@@ -126,7 +143,9 @@ export function renderZuzahlungsrechnung(opts) {
       <dl class="invoice-meta">
         <dt>Rechnungsnummer</dt><dd>${escapeHtml(rechnung.nummer || '')}</dd>
         <dt>Rechnungsdatum</dt><dd>${fmtDate(rechnung.datum)}</dd>
-        <dt>Fällig am</dt><dd>${fmtDate(rechnung.faelligkeit)}</dd>
+        ${istBezahlt
+          ? `<dt>Zahlungsstatus</dt><dd>${escapeHtml(zahlungText)}</dd>`
+          : `<dt>Fällig am</dt><dd>${fmtDate(rechnung.faelligkeit)}</dd>`}
         <dt>Patient KVNR</dt><dd>${escapeHtml(patient.kvnr || '')}</dd>
         <dt>Krankenkasse</dt><dd>${escapeHtml(verordnung.krankenkasse || '')}</dd>
         <dt>Verordnung vom</dt><dd>${fmtDate(verordnung.ausstellungsdatum)}</dd>
@@ -152,11 +171,15 @@ export function renderZuzahlungsrechnung(opts) {
     <div class="row"><span class="label">10 % prozentuale Zuzahlung</span><span class="num">${fmtEur(totals.prozZuzahlung)}</span></div>
     <div class="row"><span class="label">Verordnungspauschale</span><span class="num">${fmtEur(totals.pauschZuzahlung)}</span></div>
     ${totals.anpassung ? `<div class="row"><span class="label">Korrektur</span><span class="num">${fmtEur(totals.anpassung)}</span></div>` : ''}
-    <div class="row sum"><span>Zu zahlen</span><span class="num">${fmtEur(totals.gesZuzahlung)}</span></div>
-    ${totals.bereitsGezahlt ? `<div class="row"><span class="label">davon bereits gezahlt</span><span class="num">${fmtEur(totals.bereitsGezahlt)}</span></div>
+    <div class="row sum"><span>${istBezahlt ? 'Gesamtbetrag (bereits bezahlt)' : 'Zu zahlen'}</span><span class="num">${fmtEur(totals.gesZuzahlung)}</span></div>
+    ${!istBezahlt && totals.bereitsGezahlt ? `<div class="row"><span class="label">davon bereits gezahlt</span><span class="num">${fmtEur(totals.bereitsGezahlt)}</span></div>
     <div class="row"><span class="label">noch offen</span><span class="num">${fmtEur(totals.offen)}</span></div>` : ''}
     ${totals.grundlage ? `<div class="label" style="font-size:8.5pt;margin-top:1mm;">${escapeHtml(totals.grundlage)}</div>` : ''}
   </div>
+
+  ${istBezahlt ? `<p class="bezahlt-vermerk">
+    <strong>Zahlungsvermerk:</strong> ${escapeHtml(zahlungText)} — Betrag bereits erhalten, bitte nicht erneut überweisen.
+  </p>` : ''}
 
   <p class="hinweis">
     <strong>Hinweis:</strong> ${hinweisContent}
@@ -177,10 +200,12 @@ export function renderZuzahlungsrechnung(opts) {
       ${escapeHtml(bankverbindung).replace(/\n/g, '<br>')}
     </div>` : ''}
     <div>
-      <strong>Zahlungsweise</strong><br>
+      ${istBezahlt
+        ? `<strong>Zahlungsstatus</strong><br>${escapeHtml(zahlungText)}.<br>Bitte nicht erneut überweisen.`
+        : `<strong>Zahlungsweise</strong><br>
       Bitte überweisen Sie den Betrag bis zum
       <strong>${fmtDate(rechnung.faelligkeit)}</strong> unter Angabe der
-      Rechnungsnummer <strong>${escapeHtml(rechnung.nummer || '')}</strong>.
+      Rechnungsnummer <strong>${escapeHtml(rechnung.nummer || '')}</strong>.`}
     </div>`}
   </footer>
 

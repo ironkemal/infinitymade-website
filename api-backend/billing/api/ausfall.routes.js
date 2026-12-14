@@ -128,6 +128,7 @@ function renderInvoiceHtml({ praxisProfile, userEmail, row, business, standort =
     logoUrl: praxisProfile.praxis_logo_url || '',
     invoiceFooterText: praxisProfile.invoice_footer_text || '',
     vorlage: vorlage || {},
+    zahlung: row.status === 'bezahlt' ? { bezahlt: true, am: row.bezahlt_at || null } : null,
   });
 }
 

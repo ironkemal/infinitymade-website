@@ -53,12 +53,12 @@ import { logAccess } from '../../_lib/access-log.js';
 import { renderZuzahlungsrechnung } from '../pdf/zuzahlungsrechnung.template.js';
 import { renderRzgQuittung } from '../pdf/rzg-quittung.template.js';
 import { renderRezeptvorderseite } from '../pdf/rezeptvorderseite.template.js';
-import { baueZuBelegZeile, zuDruckDaten, zuBelegVeraltet, baueGegenbeleg, ladeAktivenZuBeleg } from '../zuzahlung/zu-beleg.js';
+import { baueZuBelegZeile, zuDruckDaten, zuBelegVeraltet, baueGegenbeleg, ladeAktivenZuBeleg, zuBelegStatusFuerSaldo } from '../zuzahlung/zu-beleg.js';
 import { isUnter18 } from '../zuzahlung/calculator.js';
 import { resolvePreis } from '../preise/resolver.js';
 import { physioLeistungszeilen } from '../codes/physio-leistungszeilen.js';
 import { SOLL_SITZUNGSFELDER, ermittleZuzahlungSoll, ladeVerordnungFuerSoll } from '../zuzahlung/verordnung-soll.js';
-import { validateBelegEntry, generateCsvString } from '../belegliste/helper.js';
+import { validateBelegEntry, generateCsvString, stornierteZuzahlungIdsAusHistorie, offeneZuzahlungsBelege } from '../belegliste/helper.js';
 import {
   istEinreichbar, einreichbarFilterAbrechnungStatus,
   statusAusAbrechnungStatus, abrechnungStatusAusStatus,
@@ -3740,25 +3740,21 @@ router.get('/belegliste', async (req, res) => {
       if (m) storniertNr.add(Number(m[1]));
     }
 
-    // Rezept-Saldo-Storno bindet sich an kein einzelnes Original (storno_von NULL): ist der
-    // Zuzahlungs-Saldo des Rezepts ausgeglichen, gilt dessen Zuzahlung ebenfalls als storniert.
+    // Rezept-Saldo-Storno bindet sich im Altbestand an kein einzelnes Original (storno_von NULL):
+    // Verfolgt die Historie je Rezept in Belegnummern-Reihenfolge, damit nach erneutem Kassieren
+    // bereits ausgeglichene Altbelege als storniert markiert bleiben (F9).
     const { data: saldoRows, error: saldoErr } = await supabase
       .from('belegliste')
-      .select('prescription_id, amount_eur, type')
+      .select('id, beleg_nr, prescription_id, amount_eur, type, storno_von')
       .eq('owner_id', tenantId)
       .in('type', ['zuzahlung', 'storno']);
     if (saldoErr) throw saldoErr;
-    const saldoCent = new Map();
-    for (const x of saldoRows || []) {
-      if (!x.prescription_id) continue;
-      saldoCent.set(x.prescription_id, (saldoCent.get(x.prescription_id) || 0) + Math.round(Number(x.amount_eur) * 100));
-    }
+    for (const id of stornierteZuzahlungIdsAusHistorie(saldoRows || [])) storniertIds.add(id);
 
     return res.json((rows || []).map(r => ({
       ...r,
       bereits_storniert: r.type !== 'storno' && (
-        storniertIds.has(r.id) || storniertNr.has(Number(r.beleg_nr))
-        || (r.type === 'zuzahlung' && !!r.prescription_id && (saldoCent.get(r.prescription_id) ?? 1) <= 0)),
+        storniertIds.has(r.id) || storniertNr.has(Number(r.beleg_nr))),
     })));
   } catch (e) {
     console.error('[belegliste/get]', e);
@@ -3838,7 +3834,7 @@ router.post('/belegliste', async (req, res) => {
         // Alter Rezept-Button storniert den offenen Journalsaldo. Rückwärts-
         // kompatibel bleiben, aber Saldo und Buchungsbezüge serverseitig prüfen.
         const { data: belege, error: belegErr } = await supabase.from('belegliste')
-          .select('amount_eur, zahlart, patient_id, abrechnung_id, invoice_id')
+          .select('id, beleg_nr, type, amount_eur, zahlart, patient_id, abrechnung_id, invoice_id, storno_von')
           .eq('owner_id', tenantId).eq('prescription_id', prescription_id)
           .in('type', ['zuzahlung', 'storno']);
         if (belegErr) throw belegErr;
@@ -3847,12 +3843,18 @@ router.post('/belegliste', async (req, res) => {
         if (!Number.isSafeInteger(saldo) || saldo <= 0 || !Number.isFinite(Number(amount_eur)) || Math.abs(Number(amount_eur) * 100 + saldo) > 0.000001) {
           return res.status(409).json({ error: 'Zahlungssaldo hat sich geändert oder ist bereits ausgeglichen. Bitte neu laden.' });
         }
+        const offene = offeneZuzahlungsBelege(rows);
+        const basis = offene.length > 0 ? offene : rows;
         for (const field of ['zahlart', 'patient_id', 'abrechnung_id', 'invoice_id']) {
-          const values = new Set(rows.map(r => r[field] ?? null));
+          const values = new Set(basis.map(r => r[field] ?? null));
           if (values.size !== 1) return res.status(409).json({ error: 'Mehrere Zahlarten oder Buchungsbezüge. Bitte Originalbelege einzeln im Zahlungsjournal stornieren.' });
         }
         amount_eur = -saldo / 100;
-        ({ patient_id, abrechnung_id, invoice_id, zahlart } = rows[0]);
+        ({ patient_id, abrechnung_id, invoice_id, zahlart } = basis[0]);
+        // F9: Eindeutiges Einzeloriginal verknüpfen, damit erneutes Kassieren den alten Beleg nicht wieder freigibt.
+        if (offene.length === 1 && offene[0].id && Math.round(Number(offene[0].amount_eur) * 100) === saldo) {
+          storno_von = offene[0].id;
+        }
       } else {
         return res.status(400).json({ error: 'Zum Stornieren wird ein Originalbeleg benötigt. Bitte Zahlungsjournal neu laden.' });
       }
@@ -3925,6 +3927,40 @@ router.post('/belegliste', async (req, res) => {
         return res.status(409).json({ error: 'Dieser Beleg wurde bereits storniert oder der Storno passt nicht zum Zahlungsstand. Bitte Zahlungsjournal neu laden.' });
       }
       throw insErr;
+    }
+
+    // F8: Aktiven ZU-Beleg und (bei Storno auf Saldo 0) Rezeptstatus nachziehen.
+    // Schlägt ein Nachzug fehl, ist die Kassenbuchzeile bereits GoBD-fest; Fehler loggen, nicht zurückrollen.
+    if (prescription_id && (type === 'storno' || type === 'zuzahlung')) {
+      try {
+        const { data: rxBelege, error: rxBelegErr } = await supabase.from('belegliste')
+          .select('amount_eur')
+          .eq('owner_id', tenantId).eq('prescription_id', prescription_id)
+          .in('type', ['zuzahlung', 'storno']);
+        if (!rxBelegErr) {
+          const netCent = Math.round((rxBelege || []).reduce((sum, r) => sum + Number(r.amount_eur || 0), 0) * 100);
+          const { data: aktiveZu, error: zuErr } = await ladeAktivenZuBeleg(supabase, { prescriptionId: prescription_id, tenantId });
+          if (!zuErr && aktiveZu) {
+            const patch = zuBelegStatusFuerSaldo(aktiveZu, netCent, { zahlart: newRow.zahlart, bezahltAm: newRow.created_at });
+            if (patch) {
+              const { error: zuUpdErr } = await supabase.from('invoices')
+                .update(patch)
+                .eq('id', aktiveZu.id)
+                .eq('owner_id', tenantId);
+              if (zuUpdErr) console.error('[belegliste/post/zu-sync]', zuUpdErr);
+            }
+          }
+          if (type === 'storno' && netCent <= 0) {
+            const { error: rxUpdErr } = await supabase.from('prescriptions')
+              .update({ zuzahlung_kassiert_am: null, zuzahlung_kassiert_von: null, zuzahlung_zahlart: null })
+              .eq('id', prescription_id)
+              .eq('owner_id', tenantId);
+            if (rxUpdErr) console.error('[belegliste/post/rx-sync]', rxUpdErr);
+          }
+        }
+      } catch (syncErr) {
+        console.error('[belegliste/post/sync]', syncErr);
+      }
     }
 
     return res.status(201).json(newRow);
