@@ -72,3 +72,28 @@ test('Kassieren im Kern gesperrt, BEVOR die Verordnung als kassiert markiert wir
   const kern = d.slice(d.indexOf('async function kassiereZuzahlung('));
   assert.ok(kern.indexOf('zuzahlungExtern()') > 0 && kern.indexOf('zuzahlungExtern()') < kern.indexOf('zuzahlung_kassiert_am: new Date()'));
 });
+
+// F16 Rest (Abnahme 14.12.2026): drei Anzeigen sprachen im Extern-Modus noch von Praxura-Abrechnung.
+test('F16: Terminkarte zeigt im Kopf den Extern-Status, nicht „Bereit zur Abrechnung“', () => {
+  const d = readFileSync(new URL('../dashboard.js', import.meta.url), 'utf8');
+  const block = d.slice(d.indexOf("getElementById('bkRxStatusBadge')"), d.indexOf('statusBadge.textContent'));
+  assert.match(block, /verordnungStatusInfo\('physio', anzeigeStatus\(rx, rx\.status\)\)/);
+  assert.match(d, /escapeHtml\(statusLabel\(anzeigeStatus\(rx, rx\.status\)\)\)/);   // Patientenakte, Kopf der Verordnung
+  assert.doesNotMatch(d, /statusLabel\(rx\.status\)/);
+});
+
+test('F16: gelbe Zeile „Zuzahlung offen · Kassieren“ entfällt bei „Zuzahlung extern“', () => {
+  const d = readFileSync(new URL('../dashboard.js', import.meta.url), 'utf8');
+  const block = d.slice(d.indexOf("getElementById('bkRxZuzahlungWarn')"), d.indexOf("rzgWarnEl.hidden = false"));
+  assert.match(block, /if \(befreit \|\| \(betrag != null && \(bezahlt \|\| !zuzahlungExtern\(\)\)\)\)/);
+});
+
+test('F16: Hinweis „Je Kasse entsteht eine eigene Datei“ nur ohne Extern-Modus', () => {
+  const h = readFileSync(new URL('../dashboard.html', import.meta.url), 'utf8');
+  assert.match(h, /<p id="abAuswahlHinweis"[^>]*>\s*Je Kasse entsteht/);
+  const a = readFileSync(new URL('./abrechnung-auswahl.js', import.meta.url), 'utf8');
+  const lade = a.slice(a.indexOf('export async function ladeAbrechnungAuswahl'));
+  const setzen = lade.indexOf("getElementById('abAuswahlHinweis')");
+  assert.ok(setzen > 0 && setzen < lade.indexOf('if (kasseExtern()) { await zeigeExternAbrechnung'));
+  assert.match(lade.slice(setzen, setzen + 120), /hidden = kasseExtern\(\)/);
+});

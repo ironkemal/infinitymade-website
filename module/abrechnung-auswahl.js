@@ -510,6 +510,7 @@ export async function ladeAbrechnungAuswahl({ behalteProtokoll = false } = {}) {
   if (!behalteProtokoll) _st.protokollHtml = '';
 
   // Kassenabrechnung in THEORG o. ä. (0181): statt der §302-Auswahl die Liste zum Markieren.
+  const hinweis = document.getElementById('abAuswahlHinweis'); if (hinweis) hinweis.hidden = kasseExtern();   // F16: kein „Je Kasse entsteht eine eigene Datei“
   if (kasseExtern()) { await zeigeExternAbrechnung(ziel, ctx); return; }
 
   ziel.innerHTML = `<div style="color:var(--text-muted);font-size:13px;padding:12px 0;">Lade…</div>`;
