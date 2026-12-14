@@ -78,7 +78,7 @@
     const antwort = (table) => ({ data: table === 'abrechnung' ? DATEIEN : [], error: null });
     const kette = (table) => {
       const p = Promise.resolve(antwort(table));
-      const k = { select: () => k, eq: () => k, order: () => k, limit: () => k,
+      const k = { select: () => k, eq: () => k, in: () => k, range: () => k, order: () => k, limit: () => k,
                   then: (a, b) => p.then(a, b) };
       return k;
     };
