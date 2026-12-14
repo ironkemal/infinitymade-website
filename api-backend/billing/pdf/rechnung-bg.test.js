@@ -33,8 +33,12 @@ test('BG-Rechnung ohne bg-Daten fällt auf das alte Verhalten zurück (Patient a
   assert.match(h, /Anna Muster/);
 });
 
-test('Privatrechnung bleibt unverändert', () => {
+test('Privatrechnung bleibt unverändert und nutzt einheitlichen § 4 Nr. 14a UStG Wortlaut (M-32)', () => {
   const h = renderRechnung({ ...basis, type: 'rechnung_privat' });
   assert.match(h, /Krankenkasse/);
   assert.doesNotMatch(h, /Unfalltag/);
+  assert.match(h, /Gemäß § 4 Nr\. 14a UStG sind diese Leistungen von der Umsatzsteuer befreit\./);
+  assert.doesNotMatch(h, /gem\. § 4 Nr\. 14 UStG/);
+  const ohne = renderRechnung({ ...basis, type: 'rechnung_privat', steuerhinweis: '' });
+  assert.doesNotMatch(ohne, /<p class="mwst-hinweis">/);
 });

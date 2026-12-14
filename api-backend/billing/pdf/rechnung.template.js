@@ -38,6 +38,8 @@ const TYPE_TITLES = {
   rechnung_bg:           'Rechnung – Berufsgenossenschaft',
 };
 
+const STEUERHINWEIS_STANDARD = 'Gemäß § 4 Nr. 14a UStG sind diese Leistungen von der Umsatzsteuer befreit.';
+
 /**
  * @param {object} opts
  * @param {string} [opts.type]          One of the rechnung_* keys above
@@ -52,6 +54,7 @@ const TYPE_TITLES = {
  * @param {string} [opts.invoiceFooterText]
  * @param {string | null} [opts.betreff]         Optional, from vorlage content_json.betreff
  * @param {string} [opts.bereichTitel]    Fachbereichs-Bezeichnung für rechnung_privat
+ * @param {string | null} [opts.steuerhinweis]  M-32: Einheitlicher Steuerhinweis (Standard § 4 Nr. 14a UStG; leerer String blendet aus)
  */
 export function renderRechnung(opts) {
   const {
@@ -60,6 +63,7 @@ export function renderRechnung(opts) {
     sessions = [], totals = {}, bankverbindung = '',
     logoUrl = '', invoiceFooterText = '', betreff = null,
     bereichTitel = 'Heilmittelleistungen',
+    steuerhinweis = STEUERHINWEIS_STANDARD,
   } = opts;
 
   const title = TYPE_TITLES[type] || `Rechnung – ${bereichTitel}`;
@@ -181,7 +185,7 @@ export function renderRechnung(opts) {
     <div class="row"><span class="label">Nettobetrag</span><span class="num">${fmtEur(totals.netto ?? totals.brutto)}</span></div>
     <div class="row sum"><span>Gesamtbetrag</span><span class="num">${fmtEur(totals.gesamt ?? totals.brutto)}</span></div>
   </div>
-  <p class="mwst-hinweis">Umsatzsteuerfreie Leistung gem. § 4 Nr. 14 UStG.</p>
+  ${steuerhinweis ? `<p class="mwst-hinweis">${escapeHtml(steuerhinweis)}</p>` : ''}
 
   ${betreff ? `<div class="betreff-box"><strong>Betreff:</strong> ${escapeHtml(betreff)}</div>` : ''}
 

@@ -588,7 +588,9 @@ export async function openInvView(invoiceId) {
     stNr ? 'Steuernr.: ' + stNr : '',
     ustId ? 'USt-IdNr.: ' + ustId : ''
   ].filter(Boolean).join('\n');
-  document.getElementById('invvFooterTax').textContent = tax || '—';
+  const taxEl = document.getElementById('invvFooterTax');
+  taxEl.textContent = tax;
+  if (taxEl.parentElement) taxEl.parentElement.style.display = tax ? '' : 'none';
 
   setzeDmrzKnopf(document.getElementById('invvDmrzBtn'), inv);
   // F-01 / K-2 (#419, Konsey 13.12.2026): Entwürfe direkt abschließbar (draft -> sent);

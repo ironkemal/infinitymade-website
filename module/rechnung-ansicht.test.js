@@ -207,3 +207,14 @@ test('rechnungsSummen: mit offenen Posten zählt der Rest, Zuzahlungsrechnungen 
   ], new Date('2026-12-14T10:00:00Z'), new Map([['a', 60]]));
   assert.deepEqual([s.offen, s.offenBetrag, s.teilbezahlt], [1, 60, 1]);
 });
+
+test('M-32: fehlende Steuernummer/USt-IdNr. blendet Steuer-Block aus statt STEUER — zu drucken', async () => {
+  const nodes = new Map();
+  global.document = { getElementById: id => { if (!nodes.has(id)) nodes.set(id, { textContent:'', innerHTML:'', hidden:false, style:{}, parentElement:{style:{}}, removeAttribute(){}, addEventListener(){} }); return nodes.get(id); } };
+  const inv = { id:'inv-m32', patient_id:'patient', invoice_type:'privat', status:'sent', issued_at:'2026-12-14', created_at:'2026-12-14', line_items:[], empfaenger_snapshot:{art:'patient',name:'Test Person'}, aussteller_snapshot:{name:'Praxis QA',strasse:'Weg 1',plzOrt:'12345 Ort',bank:{}}, steuernummer_snapshot: null, ust_id_snapshot: null };
+  const q = { select(){return this;}, eq(){return this;}, maybeSingle:async()=>({data:null}) };
+  mountRechnungsansicht({ liste:()=>[inv], profile:()=>({ steuernummer: '', ust_id: '' }), escapeHtml:s=>s, supabase:{from:()=>q}, leistungszeitraum:()=>({}), fuelleBelegPositionen(){}, merkeRechnung(){}, showToast(){} });
+  await openInvView('inv-m32');
+  assert.equal(nodes.get('invvFooterTax').textContent, '');
+  assert.equal(nodes.get('invvFooterTax').parentElement.style.display, 'none');
+});
