@@ -133,6 +133,27 @@ test('EXTF: Zeitraum über das Wirtschaftsjahr wird abgelehnt', () => {
   assert.throws(() => erzeugeExtfCsv([], { einstellungen: E, von: '2026-12-01', bis: '2027-01-31' }), (/** @param {unknown} e */ e) => (/** @type {{ status?: number }} */ (e))?.status === 400);
 });
 
+test('Schritt 8 (0183): Erstattung wird als Haben-Buchung auf Bank/Erlös der Rechnung exportiert', () => {
+  const e = normalisiereEinstellungen({ beraternummer: '1234567', mandantennummer: '10001', erloeskonten: { privat: '8102' } });
+  const b = buchungenAus({
+    belege: [
+      { id: 'e1', beleg_nr: 12, type: 'erstattung', zahlart: 'ueberweisung', amount_eur: -40, created_at: '2026-04-14T10:00:00Z', invoice_id: 'i1' },
+    ],
+    invoiceTypen: new Map([['i1', 'privat']]),
+    invoiceNr: new Map([['i1', 'INV-2026-0042']]),
+  }, e);
+  assert.equal(b.length, 1);
+  assert.equal(b[0].sh, 'H');
+  assert.equal(b[0].betrag, 40);
+  assert.equal(b[0].konto, '1200');
+  assert.equal(b[0].gegenkonto, '8102');
+  assert.equal(b[0].belegfeld1, '12');
+  assert.match(b[0].text, /^Erstattung/);
+  assert.match(b[0].text, /INV-2026-0042/);
+  const csv = erzeugeExtfCsv(b, { einstellungen: e, von: '2026-04-01', bis: '2026-04-30' }).toString('latin1');
+  assert.match(csv, /40,00;"H";"EUR";;;;1200;8102;;1404;"12";;;"Erstattung/);
+});
+
 test('Spaltenüberschriften = Zeile 2 der offiziellen DATEV-Musterdatei (falls lokal vorhanden)', (t) => {
   const hier = path.dirname(fileURLToPath(import.meta.url));
   const muster = path.join(hier, '..', '..', 'wissensbank', 'gemeinsam', 'datev-format', 'Musterdaten_EXTF_Buchungsstapel.csv');

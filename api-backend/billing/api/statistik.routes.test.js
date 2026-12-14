@@ -301,6 +301,11 @@ test('Zusatz 9.3b: Storno-Klassifizierung nach Originalbeleg (kein negatives bez
   assert.equal(istForderungsBeleg({ type: 'storno', storno_von: null, invoice_id: null, prescription_id: 'rx-1' }, origMap), true);
   assert.equal(istForderungsBeleg({ type: 'storno', storno_von: null, invoice_id: null, prescription_id: null }, origMap), true);
 
+  // Erstattung folgt ebenfalls dem Originaltyp / invoice_id (Rechnungserstattung drückt Zuzahlungs-bezahlt nicht)
+  assert.equal(istForderungsBeleg({ type: 'erstattung', storno_von: 'orig-rec', invoice_id: 'inv-1' }, origMap), false);
+  assert.equal(istForderungsBeleg({ type: 'erstattung', storno_von: null, invoice_id: 'inv-1' }, origMap), false);
+  assert.equal(istForderungsBeleg({ type: 'erstattung', storno_von: 'orig-zuz', invoice_id: null }, origMap), true);
+
   // End-to-End am Router: Rechnungs-Storno (im Zeitraum + außerhalb des Fensters) drückt bezahlt NICHT ins Negative
   const nowIso = new Date().toISOString();
   const belege = [

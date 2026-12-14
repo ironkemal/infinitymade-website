@@ -434,6 +434,82 @@ router.post('/rechnungen/:id/zahlungen/:zahlungId/storno', async (/** @type {imp
 });
 
 /**
+ * POST /api/billing/rechnungen/:id/zahlungen/:zahlungId/erstatten
+ * Phase 2 (#419 Schritt 8, 0183): Erstattung als eigene Buchungsart (getrennt von Fehlbuchungs-Storno).
+ * Hoechstens gezahlter Betrag, Grund Pflicht, atomar ueber rechnung_zahlung_erstatten().
+ */
+router.post('/rechnungen/:id/zahlungen/:zahlungId/erstatten', async (/** @type {import('express').Request} */ req, /** @type {import('express').Response} */ res) => {
+  try {
+    const auth = await resolveAuth(req, res);
+    if (!auth) return;
+    const inv = await rechnungFuer(req, res, auth);
+    if (!inv) return;
+
+    const zahlungId = String(req.params.zahlungId || '').trim();
+    if (!UUID_RE.test(zahlungId)) {
+      return res.status(400).json({ error: 'Ungültige Zahlungs-ID.' });
+    }
+
+    const { betrag_eur, erstattungsdatum, gegenkonto_code, grund } = req.body || {};
+    const betrag = Number(betrag_eur);
+    if (!Number.isFinite(betrag) || betrag <= 0) {
+      return res.status(400).json({ error: 'Der Erstattungsbetrag muss über 0 € liegen.' });
+    }
+    const grundNorm = normalisiereGrund(grund);
+    if (!grundNorm) {
+      return res.status(400).json({ error: 'Bitte einen Grund für die Erstattung angeben.' });
+    }
+    if (erstattungsdatum && !/^\d{4}-\d{2}-\d{2}$/.test(erstattungsdatum)) {
+      return res.status(400).json({ error: 'Erstattungsdatum muss im Format JJJJ-MM-TT kommen.' });
+    }
+
+    const konten = await kontenFuer(auth);
+    const gegenkonto = snapshotFuer(konten, gegenkonto_code);
+    if (!gegenkonto) {
+      return res.status(400).json({ error: 'Unbekanntes Gegenkonto.' });
+    }
+    const zahlart = ZAHLART_JE_KATEGORIE[gegenkonto.kategorie] || 'sonstiges';
+
+    const { data: zeile, error: zeileErr } = await supabase
+      .from('rechnung_zahlungen')
+      .select('id')
+      .eq('id', zahlungId)
+      .eq('invoice_id', inv.id)
+      .eq('owner_id', inv.owner_id)
+      .maybeSingle();
+    if (zeileErr) {
+      return res.status(500).json({ error: 'rechnung_zahlungen: ' + zeileErr.message });
+    }
+    if (!zeile) {
+      return res.status(404).json({ error: 'Zahlungsbuchung gehört nicht zu dieser Rechnung.' });
+    }
+
+    const { data, error } = await supabase.rpc('rechnung_zahlung_erstatten', {
+      p_zahlung_id: zahlungId,
+      p_owner_id: inv.owner_id,
+      p_created_by: auth.user.id,
+      p_betrag_eur: betrag,
+      p_erstattungsdatum: erstattungsdatum || null,
+      p_gegenkonto_code: gegenkonto.code,
+      p_gegenkonto_label: gegenkonto.label,
+      p_grund: grundNorm,
+      p_zahlart: zahlart,
+    });
+
+    if (error) {
+      const status = STATUS_FUER[error.code || ''] || 500;
+      if (status === 500) console.error('[rechnungen/zahlung/erstatten] rpc:', error);
+      return res.status(status).json({ error: error.message });
+    }
+
+    return res.status(201).json(data);
+  } catch (e) {
+    console.error('[rechnungen/zahlung/erstatten]', e);
+    return res.status(500).json({ error: (e instanceof Error ? e.message : '') || 'Server error' });
+  }
+});
+
+/**
  * POST /api/billing/rechnungen/:id/storno
  * K-1 (#419, Konsey 13.12.2026): GoBD-Rechnungsstorno mit Gegenbeleg über rechnung_stornieren().
  */

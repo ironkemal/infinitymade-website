@@ -85,8 +85,8 @@ const FORDERUNGS_BASIS_TYPEN = new Set(['zuzahlung', 'ausfall']);
 export function istForderungsBeleg(b, originalTypById = new Map()) {
   if (!b || !b.type) return false;
   if (FORDERUNGS_BASIS_TYPEN.has(b.type)) return true;
-  if (b.type !== 'storno') return false;
-  if (b.storno_von) {
+  if (b.type !== 'storno' && b.type !== 'erstattung') return false;
+  if (b.type === 'storno' && b.storno_von) {
     const origTyp = originalTypById.get(String(b.storno_von));
     if (origTyp) return FORDERUNGS_BASIS_TYPEN.has(origTyp);
   }

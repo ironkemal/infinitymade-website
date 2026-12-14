@@ -58,6 +58,10 @@ globalThis.fetch = async (input, options = {}) => {
     if (state.rpcError) return reply(state.rpcError, 400);
     return reply(state.rpcResponse || { storno_id: 's-1', storno_beleg_nr: 5, payment_status: 'pending', gebucht_eur: 0, offen_eur: 100 });
   }
+  if (url.pathname.endsWith('/rpc/rechnung_zahlung_erstatten')) {
+    if (state.rpcError) return reply(state.rpcError, 400);
+    return reply(state.rpcResponse || { erstattung_id: 'e-1', beleg_id: 'b-1', beleg_nr: 6, payment_status: 'partial', gebucht_eur: 60, offen_eur: 40 });
+  }
   if (url.pathname.endsWith('/rpc/rechnung_abschliessen')) {
     if (state.rpcError) return reply(state.rpcError, 400);
     return reply(state.rpcResponse || { id: 'invoice-1', invoice_number: 'INV-2026-0042', issued_at: '2026-12-13' });
@@ -300,4 +304,37 @@ test('B-08/B-10 (#419, 0180): Abschließen mappt fehlende Snapshots (23514) auf 
   });
   assert.equal(res.status, 409);
   assert.match((await res.json()).error, /nicht eingefroren/);
+});
+
+test('Schritt 8 (0183): Erstattung prüft Modulrecht (403), UUID/Grund/Betrag (400) und fremde Zahlung (404)', async () => {
+  assert.equal((await postRoute(`/rechnungen/invoice-1/zahlungen/${VALID_ZAHLUNG_ID}/erstatten`, { role: 'employee', permissions: [] }, { betrag_eur: 40, gegenkonto_code: '1200', grund: 'Kulanz' })).status, 403);
+  assert.equal((await postRoute('/rechnungen/invoice-1/zahlungen/keine-uuid/erstatten', { role: 'owner' }, { betrag_eur: 40, gegenkonto_code: '1200', grund: 'Kulanz' })).status, 400);
+  assert.equal((await postRoute(`/rechnungen/invoice-1/zahlungen/${VALID_ZAHLUNG_ID}/erstatten`, { role: 'owner' }, { betrag_eur: 40, gegenkonto_code: '1200', grund: '   ' })).status, 400);
+  assert.equal((await postRoute(`/rechnungen/invoice-1/zahlungen/${VALID_ZAHLUNG_ID}/erstatten`, { role: 'owner' }, { betrag_eur: 0, gegenkonto_code: '1200', grund: 'Kulanz' })).status, 400);
+  assert.equal((await postRoute(`/rechnungen/invoice-1/zahlungen/${VALID_ZAHLUNG_ID}/erstatten`, { role: 'owner', foreignPayment: true }, { betrag_eur: 40, gegenkonto_code: '1200', grund: 'Kulanz' })).status, 404);
+  assert.equal(calls.some(c => c.path.endsWith('/rpc/rechnung_zahlung_erstatten')), false);
+});
+
+test('Schritt 8 (0183): Erstattung ruft rechnung_zahlung_erstatten auf (201) und mappt 23514 auf 409', async () => {
+  const res = await postRoute(`/rechnungen/invoice-1/zahlungen/${VALID_ZAHLUNG_ID}/erstatten`,
+    { role: 'employee', permissions: [{ module: 'abrechnung', has_access: true }] },
+    { betrag_eur: 40, erstattungsdatum: '2026-12-14', gegenkonto_code: '1200', grund: '  Terminausfall  ' });
+  assert.equal(res.status, 201, await res.clone().text());
+  const rpc = calls.find(c => c.path.endsWith('/rpc/rechnung_zahlung_erstatten'));
+  assert.ok(rpc);
+  assert.equal(rpc.body.p_zahlung_id, VALID_ZAHLUNG_ID);
+  assert.equal(rpc.body.p_owner_id, owner);
+  assert.equal(rpc.body.p_created_by, employee);
+  assert.equal(rpc.body.p_betrag_eur, 40);
+  assert.equal(rpc.body.p_erstattungsdatum, '2026-12-14');
+  assert.equal(rpc.body.p_gegenkonto_code, '1200');
+  assert.equal(rpc.body.p_grund, 'Terminausfall');
+  assert.equal(rpc.body.p_zahlart, 'ueberweisung');
+
+  const conflict = await postRoute(`/rechnungen/invoice-1/zahlungen/${VALID_ZAHLUNG_ID}/erstatten`, {
+    role: 'owner',
+    rpcError: { code: '23514', message: 'Erstattungsbetrag ueberschreitet den verbleibenden Zahlungsbetrag.' },
+  }, { betrag_eur: 999, gegenkonto_code: '1200', grund: 'Zu hoch' });
+  assert.equal(conflict.status, 409);
+  assert.match((await conflict.json()).error, /verbleibenden Zahlungsbetrag/);
 });

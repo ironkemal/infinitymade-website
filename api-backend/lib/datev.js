@@ -135,7 +135,7 @@ export function fehlendeAngaben(e) {
 }
 
 /** @type {Record<string, string>} */
-const BELEG_ART = { zuzahlung: 'Zuzahlung', rechnung: 'Rechnung', ausfall: 'Ausfallhonorar', barverkauf: 'Verkauf', storno: 'Storno' };
+const BELEG_ART = { zuzahlung: 'Zuzahlung', rechnung: 'Rechnung', ausfall: 'Ausfallhonorar', barverkauf: 'Verkauf', storno: 'Storno', erstattung: 'Erstattung' };
 
 /**
  * Belegliste-Typ (+ Rechnungsart) → Erlöskonto-Schlüssel.
@@ -196,6 +196,8 @@ export function buchungenAus({ belege = [], invoiceTypen = new Map(), invoiceNr 
       type = o?.type || (b.prescription_id ? 'zuzahlung' : 'rechnung');
       invoiceId = invoiceId || o?.invoice_id || null;
       rezeptId = rezeptId || o?.prescription_id || null;
+    } else if (type === 'erstattung') {
+      type = rezeptId ? 'zuzahlung' : 'rechnung';
     }
     const kost1 = kostVon((invoiceId && invoiceStandort.get(invoiceId)) || (rezeptId && rezeptStandort.get(rezeptId)) || null);
     const schluessel = erloesSchluessel(type, invoiceId ? invoiceTypen.get(invoiceId) : null);
