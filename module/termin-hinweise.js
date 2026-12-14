@@ -15,6 +15,8 @@
  *    lieber, als falsch zu sein.
  */
 
+import { zuzahlungExtern } from './extern-betrieb.js?v=20261214c1';
+
 const KEINE_VO_NOETIG = new Set(['privat', 'selbstzahler', 'bg']);
 
 /**
@@ -31,7 +33,7 @@ export function terminHinweise(b) {
   if (kassenleistung && !b.verordnung_id && !rx && !KEINE_VO_NOETIG.has(String(b.rezeptart || '').toLowerCase())) {
     out.push({ key: 'ohne-vo', text: 'Ohne VO', titel: 'Kassenleistung ohne zugeordnete Verordnung' });
   }
-  if (rx && !rx.zuzahlung_befreit && !rx.zuzahlung_kassiert_am && !KEINE_VO_NOETIG.has(String(rx.rezeptart || '').toLowerCase())) {
+  if (rx && !zuzahlungExtern() && !rx.zuzahlung_befreit && !rx.zuzahlung_kassiert_am && !KEINE_VO_NOETIG.has(String(rx.rezeptart || '').toLowerCase())) {
     out.push({ key: 'zuzahlung', text: 'Zuzahlung offen', titel: 'Zuzahlung dieser Verordnung noch nicht kassiert' });
   }
   return out;

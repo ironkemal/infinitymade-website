@@ -3,7 +3,7 @@
  *
  * Quelle ist der vorhandene Endpunkt GET {API}/billing/statistik?monate=1 (seit V6.B01 nur Inhaber, 403 NUR_INHABER).
  * Bewusst kein eigener Router und kein Port von rettung/…/lib/startseite/*: fonksiyon-ustasi 14.11.2026 — die Regeln
- * stehen schon in billing/zuzahlung/bezahlt.js (offen/bezahlt) und billing/api/statistik.routes.js (Kassenbuch);
+ * stehen schon in billing/offene-posten/offene-posten.js (offen) und billing/api/statistik.routes.js (Kassenbuch);
  * eine zweite Rechnung wäre eine dritte Kopie. Diese Datei rechnet nichts nach, sie liest nur aus.
  *
  * F-02 (21.11.2026): „Kassiert“ zeigt alle Zahlungseingänge laut Zahlungsjournal
@@ -26,10 +26,23 @@ export function geldAuswerten(json) {
     monat: typeof monat?.monat === 'string' ? monat.monat : null,
     kassiert: zahl(monat?.umsatz),
     zuzahlungen: { anzahl: anzahl(json.offene_zuzahlungen), summe: zahl(json.offene_zuzahlungen_summe) },
+    rechnungen: { anzahl: anzahl(json.offene_rechnungen), summe: zahl(json.offene_rechnungen_summe) },
     ausfall: { anzahl: anzahl(json.ausfallrechnungen?.offen), summe: zahl(json.ausfallrechnungen?.offen_summe) },
     offenGesamt: zahl(json.offen_gesamt_summe),
+    zuzahlungExtern: json.zuzahlung_extern === true,
     mahnungenOffen: anzahl(json.mahnungen?.offen),
   };
+}
+
+/**
+ * Setzt die offenen Beträge aus GET /billing/offene-posten ein (gleiche Quelle, frischer als die Auswertung).
+ * @param {any} geld Ergebnis von geldAuswerten @param {any} posten Antwort der Route
+ */
+export function mitOffenenPosten(geld, posten) {
+  const s = posten?.summen;
+  if (!geld || !s?.gesamt) return geld;
+  const teil = (z) => ({ anzahl: anzahl(z?.anzahl), summe: zahl(z?.summe) });
+  return { ...geld, zuzahlungen: teil(s.zuzahlung), rechnungen: teil(s.rechnung), ausfall: teil(s.ausfall), offenGesamt: zahl(s.gesamt.summe), zuzahlungExtern: posten.zuzahlung_extern === true };
 }
 
 /**
@@ -77,8 +90,10 @@ export function geldHtml(zustand) {
   const mahn = d.mahnungenOffen === null ? '–' : String(d.mahnungenOffen);
   return `<div class="px-geld">
     <div class="px-geld-haupt"><span class="lbl">Kassiert${monat ? ` im ${esc(monat)}` : ' diesen Monat'}</span><span class="zahl">${esc(betrag(d.kassiert))}</span></div>
-    ${offenZeile('Zuzahlungen offen', d.zuzahlungen)}
+    ${offenZeile('Rechnungen offen', d.rechnungen)}
+    ${d.zuzahlungExtern ? '' : offenZeile('Zuzahlungen offen', d.zuzahlungen)}
     ${offenZeile('Ausfallrechnungen offen', d.ausfall)}
+    <div class="px-geld-zeile"><span class="lbl">Offen gesamt</span><span class="zahl">${esc(betrag(d.offenGesamt))}</span></div>
     <div class="px-geld-zeile"><span class="lbl">Mahnungen offen</span><span class="zahl">${esc(mahn)}</span></div>
     <p class="px-geld-fuss">Kassiert = alle Zahlungseingänge laut Zahlungsjournal (Belegliste), Stornos abgezogen. Kassenzahlungen und „bereit zur Abrechnung“ stehen unter §302-Abrechnung.</p>
   </div>`;

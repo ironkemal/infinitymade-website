@@ -66,9 +66,10 @@
  * über `module/zuzahlung-korrektur.js`.
  */
 
+import { anzeigeStatus } from './extern-betrieb.js?v=20261214c1';
 import { istKasse } from './rezeptart.js?v=20261006a';
 import { belegnummerText } from './belegnummer.js?v=20260817';
-import { statusBadgeGross, bereichBadge, BITTE_PRUEFEN_FARBE, oeffneStatusDialogFuer } from './abrechnungsstatus.js?v=20261117f2';
+import { statusBadgeGross, bereichBadge, BITTE_PRUEFEN_FARBE, oeffneStatusDialogFuer } from './abrechnungsstatus.js?v=20261214c1';
 // Ops-Kart #269 (05.09.2026): dasselbe Urteil wie in den Listen/Karten
 // (module/verordnung-uebersicht.js), hier auf die eine geöffnete Zeile
 // angewandt — „gleiches Urteil, wo auch immer geklickt wird" (siehe
@@ -76,10 +77,10 @@ import { statusBadgeGross, bereichBadge, BITTE_PRUEFEN_FARBE, oeffneStatusDialog
 // übernommen statt einer dritten eigenen „ist das noch aktiv"-Liste.
 import { pruefeVerordnung, zaehleBefunde, voAusGespeicherterVerordnung } from './verordnung-pruefung.js?v=20261124dg1';
 import { regelsatzLaden } from './verordnung-regelsatz-cache.js?v=20261124dg1';
-import { PHYSIO_ABGESCHLOSSEN, PODO_AKTIV } from './verordnung-uebersicht.js?v=20261209i1';
+import { PHYSIO_ABGESCHLOSSEN, PODO_AKTIV } from './verordnung-uebersicht.js?v=20261214c1';
 import { podoPositionsFinder } from './podologie-positionen.js?v=20261101u';
-import { zuzahlungFuerPodoVerordnung } from './zuzahlung-rechnen.js?v=20261214b1';
-import { einheitenAenderungErlaubt, pruefeNeueMenge, speichereEinheiten, physioKorrekturErlaubt, oeffnePhysioEinheitenDialog } from './verordnung-einheiten.js?v=20261214b1';
+import { zuzahlungFuerPodoVerordnung } from './zuzahlung-rechnen.js?v=20261214c1';
+import { einheitenAenderungErlaubt, pruefeNeueMenge, speichereEinheiten, physioKorrekturErlaubt, oeffnePhysioEinheitenDialog } from './verordnung-einheiten.js?v=20261214c1';
 import { ladePodoTermine, terminZaehler, istVergeben, bindeTermin, loeseTermin } from './verordnung-termine.js?v=20261102a';
 import { pruefeTerminVoDatum } from './termin-vo-datum.js?v=20261102a';
 import { emit } from './signal.js?v=20260813';
@@ -90,7 +91,7 @@ import { ausTopf } from './verordnung-topf.js?v=20260930c';
 // Die untere Hälfte zeigt seit dem 06.09.2026 nicht mehr Text, sondern die
 // Muster-13-Maske selbst — dasselbe Formular wie „+ Neue Verordnung", nur
 // gefüllt und änderbar. Umzug und Riegel: module/verordnung-maske.js.
-import { maskeEinbetten, maskeHeimschicken } from './verordnung-maske.js?v=20261214b1';
+import { maskeEinbetten, maskeHeimschicken } from './verordnung-maske.js?v=20261214c1';
 import { pruefeMaske } from './verordnung-pruefen-knopf.js?v=20261021f';
 import { aktiveSitzungszeilen } from './sitzung-aktiv.js?v=20260914';
 import { terminZielToplam } from './sitzung-abgleich.js?v=20261103q';
@@ -633,7 +634,8 @@ function _felderPhysio(rx, esc, opt = {}) {
     ${_block('Erfassung', [
       _feld('Quelle', rx.quelle, esc),
       _feld('Angelegt am', _datum(rx.created_at), esc),
-      _feld('Abrechnungsstatus', rx.abrechnung_status, esc)
+      _feld('Abrechnungsstatus', rx.abrechnung_status, esc),
+      _feld('Extern abgerechnet am', _datum(rx.extern_abgerechnet_am), esc)
     ], esc)}
   `;
 }
@@ -827,6 +829,7 @@ function _nichtAufDemPapier(rx, esc, quelle, opt = {}) {
       _feld('Quelle', rx.quelle, esc),
       _feld('Angelegt am', _datum(rx.created_at), esc),
       _feld('Abrechnungsstatus', rx.abrechnung_status, esc),
+      _feld('Extern abgerechnet am', _datum(rx.extern_abgerechnet_am), esc),
     ], esc)}
     ${_block('Therapiebericht', [
       _feld('Angefordert', _jaNein(rx.bericht_angefordert), esc),
@@ -886,10 +889,10 @@ export function verordnungDetailHtml(rx, opt = {}) {
       <span style="font-size:15px;font-weight:700;color:var(--text-main);">${esc(name)}</span>
       ${nummer ? `<span title="${esc(nummerHerkunft)}" style="font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13px;font-weight:700;padding:2px 9px;border-radius:10px;border:1px solid var(--border);background:var(--bg-card-solid,#1f2937);color:var(--text-main);">${esc(nummer)}</span>` : ''}
       ${bereichBadge(quelle, { gross: true })}
-      ${rx.status === 'parsed' || rx.bearbeitung_status === 'parsed' ? statusBadgeGross('physio', 'parsed') : quelle === 'podologie'
+      ${rx.status === 'parsed' || rx.bearbeitung_status === 'parsed' ? statusBadgeGross('physio', 'parsed') : quelle === 'podologie' && !rx.extern_abgerechnet_am
         ? `<button type="button" data-status-btn data-vord-id="${esc(rx.id)}" title="Abrechnungsstatus ändern"
              style="background:none;border:0;padding:0;cursor:pointer;">${statusBadgeGross(quelle, rx.status)}</button>`
-        : statusBadgeGross(quelle, rx.status)}
+        : statusBadgeGross(quelle, anzeigeStatus(rx, rx.status))}
       ${kalemSayaclariHtml}
       ${_manuellHinweis(rx, esc)}
     </div>

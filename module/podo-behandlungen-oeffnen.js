@@ -121,7 +121,7 @@ export async function oeffnePodoBehandlungen(leadId, opt = {}, deps = {}) {
     .select('id, abrechnung_status, ausstellungsdatum')
     .eq('owner_id', ownerId).eq('patient_id', leadId)
     .eq('therapie_bereich', 'podo')
-    .or('abrechnung_status.is.null,abrechnung_status.eq.bereit')
+    .or('abrechnung_status.is.null,abrechnung_status.eq.bereit').is('extern_abgerechnet_am', null)
     .order('ausstellungsdatum', { ascending: false }).limit(mehrdeutigFragen ? 2 : 1);
   if (!vords?.length) {
     showToast('Für diesen Patienten ist keine laufende Podologie-Verordnung angelegt.', 'warning');

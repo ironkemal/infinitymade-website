@@ -31,7 +31,7 @@
  * — wer, wann, alter Wert, neuer Wert, Grund. Das ist Geld und GoBD.
  */
 
-import { korrekturErlaubt } from './zuzahlung-rechnen.js?v=20261214b1';
+import { korrekturErlaubt } from './zuzahlung-rechnen.js?v=20261214c1';
 
 const GRUENDE = [
   ['abbruch',                'Behandlung abgebrochen'],
@@ -84,7 +84,7 @@ export async function oeffneZuzahlungKorrektur({
 
   const { data: rx } = await supabase
     .from('prescriptions')
-    .select('id, anzahl_einheiten, zuzahlung_eur, zuzahlung_befreit, abrechnung_status, '
+    .select('id, anzahl_einheiten, zuzahlung_eur, zuzahlung_befreit, abrechnung_status, extern_abgerechnet_am, '
       + 'belegnummer, heilmittel_items, prescription_sessions(id, status, heilmittel_index)')
     .eq('id', prescriptionId)
     .maybeSingle();

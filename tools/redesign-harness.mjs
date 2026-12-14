@@ -48,6 +48,9 @@ export const API_ANTWORTEN = {
     offene_zuzahlungen: 4, offene_zuzahlungen_summe: 60, offen_gesamt_summe: 102, offen_ausserhalb_fenster: 0,
     ausfallrechnungen: { offen: 1, offen_summe: 42, bezahlt: 0 }, mahnungen: { gesamt: 2, bezahlt: 0, offen: 2 },
   }),
+  // Ops #419: ohne offene Posten; den gemischten Bestand prüft offene-posten-probe.mjs.
+  '/api/billing/offene-posten': { posten: [], summen: { gesamt: { anzahl: 0, summe: 0 }, rechnung: { anzahl: 0, summe: 0 }, ausfall: { anzahl: 0, summe: 0 }, zuzahlung: { anzahl: 0, summe: 0 } },
+    ungeklaert: 0, zuzahlung_extern: false, nur_eigene_standorte: false, mehrere_standorte: false },
 };
 
 /** Panels in der Reihenfolge von redesign/STATUS.md. */

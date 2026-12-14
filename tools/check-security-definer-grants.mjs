@@ -77,6 +77,9 @@ export const PROTECTED = [
   // 0078 (10.10.2026, db-ustasi): Nummern-Trigger der invoices, zieht naechste_nummer() (seit 0002 ohne
   // EXECUTE fuer authenticated) -> muss DEFINER bleiben; seit 0078 per CREATE OR REPLACE in der Kette, drei REVOKEs.
   'set_invoice_nummer',
+  // 0181 (14.12.2026): Trigger auf rechnung_zahlungen, seit der Baseline DEFINER ohne EXECUTE fuer anon/authenticated,
+  // jetzt per CREATE OR REPLACE in der Kette (Rechte bleiben dabei erhalten; live geprueft).
+  'pruefe_rechnung_zahlung_owner',
   // 0104: interne Raumzuordnungs-Trigger, keine direkt aufrufbaren RPCs.
   'booking_raum_automatisch',
   'booking_leistung_raum_nachpruefen',

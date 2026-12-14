@@ -429,6 +429,7 @@ export function korrekturErlaubt(rx) {
         + 'eine Änderung läuft über das Korrekturverfahren.',
     };
   }
+  if (rx.extern_abgerechnet_am) return { erlaubt: false, grund: 'Diese Verordnung ist als extern abgerechnet markiert.' };
   const st = rx.abrechnung_status;
   if (st && st !== 'bereit') {
     return {

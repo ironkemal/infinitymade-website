@@ -59,12 +59,14 @@
  */
 
 import { fmtEur } from './geld.js?v=20260909';
+import { kasseExtern, ohneExternAbgerechnete } from './extern-betrieb.js?v=20261214c1';
+import { zeigeExternAbrechnung } from './extern-abgerechnet.js?v=20261214c1';
 import { kasseAbrechnungsbereit } from './krankenkasse-suche.js?v=20261003e';
 // Gleiche ?v-Zeichenfolge wie dashboard.js — sonst zweite Modulinstanz, `aktuell` spaltet sich.
 import { zeigeAbrechnungAnsicht } from './abrechnung-ansicht.js?v=20261009rs';
 import { checkPrescriptionCompliance, istHarterRiegel, istBerichtOffen,
          frageBerichtFreigabe } from './abrechnung-freigabe.js?v=20261213f419';
-import { zuzahlungFuerRezept, zuzahlungFuerPodoVerordnung } from './zuzahlung-rechnen.js?v=20261214b1';
+import { zuzahlungFuerRezept, zuzahlungFuerPodoVerordnung } from './zuzahlung-rechnen.js?v=20261214c1';
 import { offeneEinheiten, vorausgewaehltPodo, frageOffeneEinheiten, gueltigBestaetigteIds, grundDaten } from './offene-einheiten.js?v=20261001e';
 import { podoPositionsFinder } from './podologie-positionen.js?v=20261101u';
 import { zuVieleBehandlungenJeTag } from './podo-behandlungstag-regel.js?v=20261003a';
@@ -507,6 +509,9 @@ export async function ladeAbrechnungAuswahl({ behalteProtokoll = false } = {}) {
   // `_erstelleAusgewaehlte()` behält es bei.
   if (!behalteProtokoll) _st.protokollHtml = '';
 
+  // Kassenabrechnung in THEORG o. ä. (0181): statt der §302-Auswahl die Liste zum Markieren.
+  if (kasseExtern()) { await zeigeExternAbrechnung(ziel, ctx); return; }
+
   ziel.innerHTML = `<div style="color:var(--text-muted);font-size:13px;padding:12px 0;">Lade…</div>`;
 
   const PHYSIO_BASE_SELECT = `
@@ -521,16 +526,16 @@ export async function ladeAbrechnungAuswahl({ behalteProtokoll = false } = {}) {
         )
       `;
   const ladePhysio = async () => {
-    const mitEntlass = await ctx.supabase.from('prescriptions')
-      .select(`entlassmanagement, ${PHYSIO_BASE_SELECT}`)
+    const mitEntlass = await ohneExternAbgerechnete(ctx.supabase.from('prescriptions')
+      .select(`entlassmanagement, ${PHYSIO_BASE_SELECT}`))
       .eq('owner_id', ownerId)
       .eq('abrechnung_status', 'bereit')
       .neq('status', 'parsed')
       .or('therapie_bereich.is.null,therapie_bereich.neq.podo')
       .order('ausstellungsdatum', { ascending: true });
     if (!mitEntlass.error || mitEntlass.error.code !== '42703') return mitEntlass;
-    return ctx.supabase.from('prescriptions')
-      .select(PHYSIO_BASE_SELECT)
+    return ohneExternAbgerechnete(ctx.supabase.from('prescriptions')
+      .select(PHYSIO_BASE_SELECT))
       .eq('owner_id', ownerId)
       .eq('abrechnung_status', 'bereit')
       .neq('status', 'parsed')
@@ -541,8 +546,8 @@ export async function ladeAbrechnungAuswahl({ behalteProtokoll = false } = {}) {
   const [physioRes, podoRes, certsRes] = await Promise.all([
     ladePhysio(),
 
-    ctx.supabase.from(TOPF)
-      .select(PODO_SELECT)
+    ohneExternAbgerechnete(ctx.supabase.from(TOPF)
+      .select(PODO_SELECT))
       .eq('owner_id', ownerId)
       .eq('therapie_bereich', 'podo')
       .or(PODO_ARBEITSLISTE_OR)

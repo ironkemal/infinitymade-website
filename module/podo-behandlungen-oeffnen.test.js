@@ -18,6 +18,7 @@ function fakeDeps({ vords = [], confirmResult = true, dokumentiert = false } = {
         select() { return this; },
         eq() { return this; },
         or() { return this; },
+        is(k, v) { assert.deepEqual([k, v], ['extern_abgerechnet_am', null]); return this; },
         order() { return this; },
         limit(n) { calls.sbLimit.push(n); return Promise.resolve({ data: vords.slice(0, n) }); },
       };

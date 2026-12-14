@@ -7,10 +7,12 @@ const otherOwnerId = '00000000-0000-4000-8000-000000000002';
 const prescriptionId = '00000000-0000-4000-8000-000000000003';
 const ownerKeys = [
   'monatlich', 'patienten', 'sitzungen', 'abrechnung',
-  'offene_zuzahlungen', 'offene_zuzahlungen_summe', 'offen_gesamt_summe',
+  'offene_zuzahlungen', 'offene_zuzahlungen_summe', 'offene_rechnungen', 'offene_rechnungen_summe', 'offen_gesamt_summe',
+  'zuzahlungen_ungeklaert', 'zuzahlung_extern',
   'offen_ausserhalb_fenster', 'ausfallrechnungen', 'no_show', 'mahnungen',
   'therapeuten', 'aerzte',
 ];
+const GRUND_TABELLEN = ['profiles', 'belegliste', 'leads', 'prescription_sessions', 'abrechnung', 'prescriptions', 'mahnungen', 'bookings', 'ausfallrechnungen', 'invoices'];
 const deniedBody = { error: 'Nur für Praxisinhaber verfügbar', code: 'NUR_INHABER' };
 
 // Nur synthetische Werte im isolierten node:test-Prozess, kein dotenv/Server.
@@ -22,7 +24,8 @@ function fixture({
   authStatus = 200,
   authBody = { id: userId },
   profileStatus = 200,
-  prescriptions = [],
+  offen = {},
+  offenKaputt = null,
   noShowBookings = [],
 } = {}) {
   const calls = [];
@@ -54,8 +57,14 @@ function fixture({
     const table = url.pathname.slice('/rest/v1/'.length);
     if (!url.pathname.startsWith('/rest/v1/') || ![
       'profiles', 'belegliste', 'leads', 'prescription_sessions', 'abrechnung',
-      'prescriptions', 'mahnungen', 'bookings', 'ausfallrechnungen',
+      'prescriptions', 'mahnungen', 'bookings', 'ausfallrechnungen', 'invoices', 'rechnung_zahlungen',
+      'abrechnung_zeile', 'zuzahlung_korrekturen', 'zuzahlung_guthaben',
     ].includes(table)) return reject('Unerwarteter synthetischer Endpoint');
+    if (table === 'profiles' && !url.searchParams.get('select').startsWith('id,')) {
+      // Einstellungen des Inhabers für die offenen Posten: nach der Rollenprüfung, deshalb Fachabfrage.
+      calls.push({ kind: 'business', table, method, url });
+      return reply({ sector: 'physiotherapy', kassenabrechnung_extern: false, zuzahlung_kasse: 'praxura' });
+    }
     if (table === 'profiles') {
       calls.push({ kind: 'profile', url });
       assert.equal(url.searchParams.get('select'), 'id,role,owner_id,is_active,plan_status');
@@ -63,12 +72,11 @@ function fixture({
       return reply(profileStatus === 200 ? profile : { message: 'Synthetic profile failure', code: '42501' }, profileStatus);
     }
     calls.push({ kind: 'business', table, method, url });
-    const data = table === 'prescriptions' && url.searchParams.get('select').startsWith('id,zuzahlung_eur,')
-      ? prescriptions
-      : (table === 'bookings' && url.searchParams.get('select') === 'id,status'
-        ? noShowBookings
-        : []);
-    return reply(data);
+    if (offenKaputt && table === offenKaputt) return reply({ message: 'Synthetic failure', code: 'XX000' }, 400);
+    if (table === 'bookings' && url.searchParams.get('select') === 'id,status') return reply(noShowBookings);
+    // Offene Posten laden seitenweise (offset), die übrigen Abfragen nicht.
+    if (url.searchParams.has('offset')) return reply(url.searchParams.get('offset') === '0' ? offen[table] || [] : []);
+    return reply([]);
   };
   return { calls, violations, fetch };
 }
@@ -78,11 +86,11 @@ function assertCalls(f, expected) {
   assert.deepEqual(f.calls.map(c => c.kind), expected);
 }
 
-function assertTenantFilters(f, expectedCount) {
+function assertTenantFilters(f, tables) {
   const business = f.calls.filter(c => c.kind === 'business');
-  assert.equal(business.length, expectedCount);
+  assert.deepEqual([...new Set(business.map(c => c.table))].sort(), [...tables].sort());
   for (const { table, url } of business) {
-    const column = table === 'prescription_sessions' ? 'prescriptions.owner_id' : 'owner_id';
+    const column = { prescription_sessions: 'prescriptions.owner_id', profiles: 'id' }[table] || 'owner_id';
     assert.equal(url.searchParams.get(column), `eq.${userId}`, `Tenantfilter für ${table}`);
   }
 }
@@ -186,8 +194,8 @@ test('B01 R-06: Statistik-Rollengrenze am echten Router und Supabase-SDK', async
       assert.deepEqual(Object.keys(month), ['monat', 'umsatz', 'bezahlt', 'offen']);
       assert.match(month.monat, /^\d{4}-\d{2}$/);
     }
-    assertCalls(f, ['auth', 'profile', ...Array(10).fill('business')]);
-    assertTenantFilters(f, 10);
+    assert.deepEqual(f.calls.slice(0, 2).map(c => c.kind), ['auth', 'profile'], 'Rollenprüfung vor jeder Fachabfrage');
+    assertTenantFilters(f, GRUND_TABELLEN);
   });
 
   await t.test('K-01 (#419): No-Show-Statistik zählt echte bookings (VO + Selbstzahler) statt leerer prescription_sessions', async () => {
@@ -201,22 +209,41 @@ test('B01 R-06: Statistik-Rollengrenze am echten Router und Supabase-SDK', async
     });
     assert.equal(response.statusCode, 200);
     assert.deepEqual(response.body.no_show, { count: 1, rate: 25 });
-    assertTenantFilters(f, 10);
+    assertTenantFilters(f, GRUND_TABELLEN);
   });
 
-  await t.test('Owner: nachgeladene Zahlungseingänge bleiben auf Tenant und Rezept begrenzt', async () => {
-    const { response, f } = await invoke({ prescriptions: [{
-      id: prescriptionId, zuzahlung_eur: 25, ausstellungsdatum: '2020-01-01', zuzahlung_kassiert_am: null,
-    }] });
+  await t.test('#419 Schritt 5: offene Posten aus der gemeinsamen Quelle, alte Ausfallrechnung inklusive', async () => {
+    const offen = {
+      prescriptions: [{
+        id: prescriptionId, therapie_bereich: 'physio', rezeptart: 'kassen', heilmittel_position: 'X0501', anzahl_einheiten: 3,
+        ausstellungsdatum: '2026-12-01', zuzahlung_befreit: false, zuzahlung_eur: null, zuzahlung_kassiert_am: null, leads: { geburtsdatum: '1980-01-01' },
+        prescription_sessions: [{ id: 's1', status: 'done', done_at: '2026-12-07T09:00:00Z', heilmittel_index: 0, bookings: null }],
+      }],
+      invoices: [{ id: 'inv-1', invoice_type: 'selbstzahler', status: 'sent', payment_status: 'partial', total_patient: 100, issued_at: '2026-12-02' }],
+      rechnung_zahlungen: [{ id: 'z1', invoice_id: 'inv-1', betrag_eur: 40 }],
+      ausfallrechnungen: [{ id: 'af-1', rechnung_nr: 1, amount_eur: 35, created_at: '2020-01-10T10:00:00Z' }],
+    };
+    const { response, f } = await invoke({ offen });
     assert.equal(response.statusCode, 200);
     assert.deepEqual(Object.keys(response.body), ownerKeys);
-    assert.equal(response.body.offene_zuzahlungen, 1);
-    assert.equal(response.body.offene_zuzahlungen_summe, 25);
-    assertTenantFilters(f, 11);
+    const b = response.body;
+    assert.deepEqual([b.offene_zuzahlungen, b.offene_zuzahlungen_summe], [1, 18.88]);
+    assert.deepEqual([b.offene_rechnungen, b.offene_rechnungen_summe], [1, 60]);
+    assert.deepEqual([b.ausfallrechnungen.offen, b.ausfallrechnungen.offen_summe], [1, 35]);
+    assert.equal(b.offen_gesamt_summe, 113.88);
+    assert.equal(Math.round((b.offen_ausserhalb_fenster + b.monatlich.reduce((s, m) => s + m.offen, 0)) * 100), 11388, 'Balken + davor = Gesamtsumme');
     const payments = f.calls.filter(c => c.table === 'belegliste' && c.url.searchParams.has('prescription_id'));
-    assert.equal(payments.length, 1);
     assert.equal(payments[0].url.searchParams.get('prescription_id'), `in.(${prescriptionId})`);
     assert.equal(payments[0].url.searchParams.get('type'), 'in.(zuzahlung,storno)');
+    assertTenantFilters(f, [...GRUND_TABELLEN, 'rechnung_zahlungen', 'abrechnung_zeile', 'zuzahlung_korrekturen', 'zuzahlung_guthaben']);
+  });
+
+  await t.test('#419 Schritt 5: offene Posten nicht lesbar → null statt 0 €, übrige Zahlen bleiben', async () => {
+    const { response } = await invoke({ offenKaputt: 'invoices' });
+    assert.equal(response.statusCode, 200);
+    for (const k of ['offene_zuzahlungen', 'offene_zuzahlungen_summe', 'offene_rechnungen', 'offen_gesamt_summe', 'offen_ausserhalb_fenster']) assert.equal(response.body[k], null, k);
+    assert.equal(response.body.ausfallrechnungen.offen, null);
+    assert.ok(response.body.monatlich.every(m => m.offen === null && m.umsatz === 0));
   });
 });
 

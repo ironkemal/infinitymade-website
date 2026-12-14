@@ -15,7 +15,7 @@
 > **Neue Tabelle → Eintrag in `REGISTER.md`, im selben Commit.** Der pre-commit-Hook
 > (`tools/check-tabellen-register.sh`) bricht sonst ab. Gepflegt vom Agenten `db-ustasi`.
 
-**Exportstand:** `2026-12-13`, SaaS-Supabase nach `20261213215410 0180_rechnung_abschluss_e6` (13.12.2026; davor `0179_paket2b_storno_und_zahlung` bis `0170_nur_lesen_gekuendigt`). Gemessen wurden 119 Tabellen, 205 Funktionen, 282 Trigger, 203 RLS-Policies, 404 Indizes und 1715 Tabellenspalten. Export mit `tools/schema-export-katalog.sql` und `tools/schema-dokumente.mjs`. Freigaben und Tabellenhistorie stehen in `REGISTER.md`. Migration `0110` bleibt Box-only.
+**Exportstand:** `2026-12-14`, SaaS-Supabase nach `20261214090550 0181_kassenabrechnung_extern` (14.12.2026; davor `0180_rechnung_abschluss_e6` bis `0170_nur_lesen_gekuendigt`). Gemessen wurden 119 Tabellen, 205 Funktionen, 282 Trigger, 203 RLS-Policies, 404 Indizes und 1719 Tabellenspalten. Export mit `tools/schema-export-katalog.sql` und `tools/schema-dokumente.mjs`. Freigaben und Tabellenhistorie stehen in `REGISTER.md`. Migration `0110` bleibt Box-only.
 **Projekt:** Supabase `njvuclullotbksskpwgk` (Produkt).
 Das Ops-Dashboard liegt in einem **anderen** Projekt (`farkaejociddtgqkusvm`) — nicht verwechseln.
 

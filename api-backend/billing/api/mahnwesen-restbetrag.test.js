@@ -14,9 +14,10 @@ globalThis.fetch = async (input, options = {}) => {
   scenario.requests.push({ table, url, method: options.method || 'GET' });
   let data;
   if (url.pathname === '/auth/v1/user') data = { id: 'owner-test', email: 'owner@example.test' };
-  else if (table === 'profiles') data = { id: 'owner-test', role: scenario.role || 'owner', business_name: 'Testpraxis' };
+  else if (table === 'profiles') data = { id: 'owner-test', role: scenario.role || 'owner', business_name: 'Testpraxis',
+    kassenabrechnung_extern: false, zuzahlung_kasse: scenario.zuzahlungKasse ?? 'praxura' };
   else if (table === 'prescriptions') {
-    if (scenario.list) return new Response('[]', { headers: { 'Content-Type': 'application/json' } });
+    if (scenario.list) return new Response(JSON.stringify(scenario.rxListe || []), { headers: { 'Content-Type': 'application/json' } });
     scenario.rxReads++;
     if (scenario.rxReads === 2 && scenario.freshError) return responseError('fresh read unavailable');
     data = { ...scenario.rx, ...(scenario.rxReads > 1 ? scenario.fresh : {}) };
@@ -169,4 +170,11 @@ test('Offene-Liste nutzt gespeicherte Fälligkeit und schließt Altbeleg/noch ni
   ] });
   assert.equal(result.status, 200);
   assert.deepEqual(result.body.map((/** @type {any} */ row) => row.id), ['overdue']);
+});
+test('Zuzahlung extern: offene Zuzahlungen fehlen in der Mahnliste, Ausfallrechnungen bleiben', async () => {
+  const ausfall = [{ id: 'overdue', created_at: '2020-01-01', faellig_am: '2020-02-01', amount_eur: 45, rechnung_nr: 7 }];
+  const rxListe = [{ id: '12345678-rx-test', owner_id: 'owner-test', zuzahlung_eur: 20, created_at: '2020-01-01', ausstellungsdatum: '2020-01-01', leads: {} }];
+  const ids = async (/** @type {string} */ zuzahlungKasse) => (await create({ list: true, ausfall, rxListe, zuzahlungKasse })).body.map((/** @type {any} */ r) => r.id);
+  assert.deepEqual((await ids('praxura')).sort(), ['12345678-rx-test', 'overdue']);
+  assert.deepEqual(await ids('extern'), ['overdue']);
 });

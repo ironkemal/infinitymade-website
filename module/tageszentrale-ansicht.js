@@ -23,8 +23,8 @@ import {
   lueckenFiltern,
   zeitleisteZusammenfuehren,
 } from './tageszentrale-logik.js?v=20261201m1';
-import { addiereTageIso } from './ueberblick-listen.js?v=20261201m1';
-import { ladeGeld, monatText } from './startseite-geld.js?v=20261121f02';
+import { addiereTageIso } from './ueberblick-listen.js?v=20261214c1';
+import { ladeGeld, mitOffenenPosten, monatText } from './startseite-geld.js?v=20261214c1';
 import { wendeRasterScrollAn } from './tageszentrale-raster.js?v=20261201m1';
 import { fmtEur } from './geld.js?v=20260909';
 import { on } from './signal.js?v=20260813';
@@ -188,6 +188,8 @@ export function montiereTageszentrale(k) {
   };
 
   let geldCtrl = null;
+  /** @type {any} */
+  let offenePosten = null;
   let geldGeladen = false;
   let letzterTerminLauf = 0;
 
@@ -280,7 +282,7 @@ export function montiereTageszentrale(k) {
     geldCtrl = new AbortController();
     const erg = await ladeGeld({ supabase: k.supabase, apiBase, signal: geldCtrl.signal });
     if (erg.status === 'abgebrochen') return;
-    state.geld = erg;
+    state.geld = erg.status === 'ok' ? { ...erg, daten: mitOffenenPosten(erg.daten, offenePosten) } : erg;
     renderGeld();
   };
 
@@ -556,13 +558,13 @@ export function montiereTageszentrale(k) {
         </button>
         <button type="button" class="tz-pulse-cell" data-tz-panel="rechnungen">
           <span class="tz-pulse-lbl">Zuzahlung</span>
-          <span class="tz-pulse-val">${esc(fmt(d.zuzahlungen?.summe ?? null))}</span>
-          <span class="tz-pulse-sub">${d.zuzahlungen?.anzahl ?? '–'} offen</span>
+          <span class="tz-pulse-val">${esc(d.zuzahlungExtern ? '–' : fmt(d.zuzahlungen?.summe ?? null))}</span>
+          <span class="tz-pulse-sub">${d.zuzahlungExtern ? 'anderes System' : `${d.zuzahlungen?.anzahl ?? '–'} offen`}</span>
         </button>
         <button type="button" class="tz-pulse-cell" data-tz-panel="rechnungen">
           <span class="tz-pulse-lbl">Offen gesamt</span>
           <span class="tz-pulse-val">${esc(fmt(d.offenGesamt))}</span>
-          <span class="tz-pulse-sub">${d.mahnungenOffen ? `${d.mahnungenOffen} Mahnung${d.mahnungenOffen === 1 ? '' : 'en'}` : 'Belegliste'}</span>
+          <span class="tz-pulse-sub">${d.mahnungenOffen ? `${d.mahnungenOffen} Mahnung${d.mahnungenOffen === 1 ? '' : 'en'}` : 'Rechnungen, Zuzahlungen, Ausfall'}</span>
         </button>
       </div>
     `;
@@ -734,6 +736,14 @@ export function montiereTageszentrale(k) {
     renderPlan();
   };
   document.addEventListener('praxura:uebersicht', onUebersicht);
+  /** Letzte Summen der Überblick-Kachel: gelten auch, wenn die Auswertung erst danach eintrifft. */
+  const onOffenePosten = (ev) => {
+    offenePosten = /** @type {CustomEvent} */ (ev).detail;
+    if (state.geld?.status !== 'ok') return;
+    state.geld = { ...state.geld, daten: mitOffenenPosten(state.geld.daten, offenePosten) };
+    renderGeld();
+  };
+  document.addEventListener('praxura:offene-posten', onOffenePosten);
   document.addEventListener('praxura:ueberblick-scope', onScope);
 
   const tickTimer = setInterval(() => {
@@ -749,6 +759,7 @@ export function montiereTageszentrale(k) {
     document.removeEventListener('keydown', onKeyDown);
     document.removeEventListener('click', onDocClick);
     document.removeEventListener('praxura:uebersicht', onUebersicht);
+    document.removeEventListener('praxura:offene-posten', onOffenePosten);
     document.removeEventListener('praxura:ueberblick-scope', onScope);
     offVo();
     offBk();

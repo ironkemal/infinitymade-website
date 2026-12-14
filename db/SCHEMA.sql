@@ -3,14 +3,14 @@
 -- PURPOSE: Catalog definitions for enums, domains, composites, sequences, tables, constraints, and views.
 --
 -- ENVIRONMENT:        saas
--- LAST MIGRATION:     20261213215410 0180_rechnung_abschluss_e6
--- EXPORTED AT:        2026-12-13
--- ERZEUGT AM:         2026-12-13
+-- LAST MIGRATION:     20261214090550 0181_kassenabrechnung_extern
+-- EXPORTED AT:        2026-12-14
+-- ERZEUGT AM:         2026-12-14
 -- POSTGRESQL VERSION: 17.6
 --
 -- COUNTS SUMMARY (SCOPE: schema-zaehler.js):
 --   public_tables:       119
---   table_columns:       1715
+--   table_columns:       1719
 --   view_columns:        38
 --   matview_columns:     0
 --   rls_policies:        203
@@ -3628,13 +3628,16 @@ CREATE TABLE public.prescriptions (
   hausbesuch_ort text,
   doppelbehandlung boolean DEFAULT false NOT NULL,
   entlassmanagement boolean,
-  entlassungsdatum date
+  entlassungsdatum date,
+  extern_abgerechnet_am date,
+  extern_abgerechnet_von uuid
 );
 --   FK abrechnung_id -> abrechnung(id)
 --   FK abrechnung_status_manuell_von -> auth.users(id)
 --   FK arzt_id -> aerzte(id)
 --   FK business_id -> businesses(id)
 --   FK confirmed_by -> auth.users(id)
+--   FK extern_abgerechnet_von -> auth.users(id)
 --   FK kostentraeger_ik -> kostentraeger(ik)
 --   FK owner_id -> auth.users(id)
 --   FK patient_id -> leads(id)
@@ -3668,6 +3671,8 @@ COMMENT ON COLUMN public.prescriptions.hausbesuch_ort IS 'Ort des Hausbesuchs al
 COMMENT ON COLUMN public.prescriptions.doppelbehandlung IS 'Doppelbehandlung ausdrücklich verordnet (HeilM-RL §12 Abs. 8): eine Sitzung = zwei Einheiten, DTA eine EHE mit Anzahl 2. Nicht für ergänzende Heilmittel.';
 COMMENT ON COLUMN public.prescriptions.entlassmanagement IS 'Bestaetigtes Entlassmanagement: NULL ungeprueft, false ausdruecklich nein, true ja. Kein stiller Standardwert. Ab belegnummer festgeschrieben (0112).';
 COMMENT ON COLUMN public.prescriptions.entlassungsdatum IS 'Bestaetigtes Entlassungsdatum; genau bei entlassmanagement=true erforderlich. Fristen prueft die versionierte Fachlogik. Ab belegnummer festgeschrieben (0112).';
+COMMENT ON COLUMN public.prescriptions.extern_abgerechnet_am IS 'In einem anderen System (z. B. THEORG) mit der Kasse abgerechnet am. Setzt nur POST /api/billing/extern-abgerechnet (Inhaber); umkehrbar.';
+COMMENT ON COLUMN public.prescriptions.extern_abgerechnet_von IS 'Wer die externe Abrechnung markiert hat.';
 
 ALTER TABLE ONLY public.prescriptions
   ADD CONSTRAINT prescriptions_abrechnung_id_fkey FOREIGN KEY (abrechnung_id) REFERENCES abrechnung(id) ON DELETE SET NULL;
@@ -3704,6 +3709,12 @@ ALTER TABLE ONLY public.prescriptions
 
 ALTER TABLE ONLY public.prescriptions
   ADD CONSTRAINT prescriptions_ergaenzend_position_format CHECK (ergaenzend_position IS NULL OR ergaenzend_position ~ '^[X0-9][0-9]{4}$'::text);
+
+ALTER TABLE ONLY public.prescriptions
+  ADD CONSTRAINT prescriptions_extern_abgerechnet_check CHECK (extern_abgerechnet_am IS NULL AND extern_abgerechnet_von IS NULL OR extern_abgerechnet_am IS NOT NULL AND abrechnung_id IS NULL AND belegnummer IS NULL);
+
+ALTER TABLE ONLY public.prescriptions
+  ADD CONSTRAINT prescriptions_extern_abgerechnet_von_fkey FOREIGN KEY (extern_abgerechnet_von) REFERENCES auth.users(id) ON DELETE SET NULL;
 
 ALTER TABLE ONLY public.prescriptions
   ADD CONSTRAINT prescriptions_hausbesuch_ort_check CHECK (hausbesuch_ort IS NULL OR (hausbesuch_ort = ANY (ARRAY['haeuslich'::text, 'soziale_einrichtung'::text, 'tagespflege_kurzzeit_betreut'::text])));
@@ -3857,7 +3868,9 @@ CREATE TABLE public.profiles (
   ist_behandler_geaendert_am timestamp with time zone,
   azubi boolean DEFAULT false NOT NULL,
   azubi_bis timestamp with time zone,
-  vertretung_seit timestamp with time zone
+  vertretung_seit timestamp with time zone,
+  kassenabrechnung_extern boolean DEFAULT false NOT NULL,
+  zuzahlung_kasse text DEFAULT 'praxura'::text NOT NULL
 );
 --   FK id -> auth.users(id)
 --   FK owner_id -> profiles(id)
@@ -3883,6 +3896,8 @@ COMMENT ON COLUMN public.profiles.ist_behandler_geaendert_am IS 'Zeitpunkt der l
 COMMENT ON COLUMN public.profiles.azubi IS 'Azubi/Praktikant:in: zählt bis azubi_bis nicht. Änderung nur über azubi_setzen().';
 COMMENT ON COLUMN public.profiles.azubi_bis IS 'Ende der 90-Tage-Frist. Wird einmal gesetzt und nie verlängert.';
 COMMENT ON COLUMN public.profiles.vertretung_seit IS 'Konto wurde nur durch den Vertretungsplatz zählend (setzt der Grenz-Trigger).';
+COMMENT ON COLUMN public.profiles.kassenabrechnung_extern IS 'Praxiseinstellung (nur Inhaberzeile zaehlt): Kassenabrechnung laeuft in einem anderen System (z. B. THEORG); Praxura erzeugt keine §302-Dateien, auch keine Testdateien.';
+COMMENT ON COLUMN public.profiles.zuzahlung_kasse IS 'Praxiseinstellung (nur Inhaberzeile zaehlt): wo Zuzahlungen kassiert werden — praxura oder extern.';
 
 ALTER TABLE ONLY public.profiles
   ADD CONSTRAINT profiles_anrede_check CHECK (anrede = ANY (ARRAY['Herr'::text, 'Frau'::text, 'Divers'::text]));
@@ -3943,6 +3958,9 @@ ALTER TABLE ONLY public.profiles
 
 ALTER TABLE ONLY public.profiles
   ADD CONSTRAINT profiles_sector_check CHECK (sector IS NULL OR (sector = ANY (ARRAY['barber'::text, 'beauty'::text, 'nails'::text, 'tattoo'::text, 'spa'::text, 'gym'::text, 'massage'::text, 'physiotherapy'::text, 'praxis'::text, 'other'::text, 'podologie'::text, 'logopaedie'::text, 'ergotherapie'::text])));
+
+ALTER TABLE ONLY public.profiles
+  ADD CONSTRAINT profiles_zuzahlung_kasse_check CHECK (zuzahlung_kasse = ANY (ARRAY['praxura'::text, 'extern'::text]));
 
 CREATE TABLE public.rechnung_zahlungen (
   id uuid DEFAULT gen_random_uuid() NOT NULL,

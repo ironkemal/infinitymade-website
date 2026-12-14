@@ -166,3 +166,33 @@ export function offerAusfallrechnung({ supabase, apiBase, booking, reason, confi
     };
   });
 }
+
+/**
+ * Setzt den Status einer Ausfallrechnung; „bezahlt“ bucht serverseitig den Beleg (nur Inhaber).
+ * Ohne `zahlart` bliebe die Belegzeile für das Kassenbuch unsichtbar — beim Bezahlen immer mitgeben.
+ *
+ * @param {{ apiBase: string, token: string, id: string, status: 'bezahlt'|'storniert'|'abgeschrieben', zahlart?: string }} p
+ */
+export async function setzeAusfallStatus({ apiBase, token, id, status, zahlart }) {
+  const res = await fetch(`${apiBase}/billing/ausfall/${id}/status`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+    body: JSON.stringify(zahlart ? { status, zahlart } : { status }),
+  });
+  if (res.ok) return;
+  const text = await res.text();
+  let meldung = text;
+  try { meldung = JSON.parse(text).error || text; } catch { /* kein JSON: Rohtext zeigen */ }
+  throw new Error(meldung);
+}
+
+/** Öffnet die fertige Ausfallrechnung im Druckfenster. @param {{ apiBase: string, token: string, id: string }} p @returns {Promise<boolean>} false = Popup blockiert */
+export async function druckeAusfallrechnung({ apiBase, token, id }) {
+  const res = await fetch(`${apiBase}/billing/ausfall/${id}/print`, { headers: { Authorization: `Bearer ${token}` } });
+  if (!res.ok) throw new Error(await res.text());
+  const html = await res.text();
+  const w = window.open('', '_blank');
+  if (!w) return false;
+  w.document.write(html); w.document.close(); w.onload = () => w.print();
+  return true;
+}

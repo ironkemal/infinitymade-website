@@ -9447,3 +9447,22 @@ button.anam-rozet-ungeprueft:hover { color: var(--text-main); border-color: var(
     display: none;
   }
 }
+
+/* Offene Posten (module/offene-posten.js): am Handy Karten statt Tabelle, sonst liegen Betrag und Knopf außerhalb. */
+@media (max-width: 640px) {
+  .data-table.op-tabelle { min-width: 0; }
+  .op-tabelle thead { display: none; }
+  .op-tabelle tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 2px 12px;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+  }
+  .op-tabelle tbody tr:last-child { border-bottom: 0; }
+  .data-table.op-tabelle td { display: block; padding: 0; border: 0; }
+  .op-tabelle td:nth-child(1) { font-weight: 600; }
+  .op-tabelle td:nth-child(4) { grid-area: 1 / 2; }
+  .op-tabelle td:nth-child(5) { grid-column: 2; grid-row: 2 / span 2; align-self: end; }
+  .op-tabelle td:nth-child(5) button { min-height: 44px; }
+}

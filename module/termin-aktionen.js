@@ -34,8 +34,8 @@
 // Beide Werte gehören zusammen; wird einer geändert, muss der andere mit.
 export const BK_PANEL_OFFSET = '456px';
 
-import { RX_FELDER, RX_JOIN } from './termin-laden.js?v=20261103r';
-import { fuelleMuster13 } from './verordnung-maske.js?v=20261214b1';
+import { RX_FELDER, RX_JOIN } from './termin-laden.js?v=20261214c1';
+import { fuelleMuster13 } from './verordnung-maske.js?v=20261214c1';
 import { parseNameMitGeburt } from './termin-patient-bezug.js?v=20261202p5';
 import { datumDe } from './datum.js?v=20261001a';
 import { sitzungenProWoche, verteileWochentage } from './frequenz-pruefung.js?v=20261026p';

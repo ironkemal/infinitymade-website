@@ -1,8 +1,8 @@
 {
- "erzeugt": "2026-12-13",
+ "erzeugt": "2026-12-14",
  "quellen": {
-  "schema": "db/SCHEMA.sql (Stand 2026-12-13)",
-  "funktionskarte": "funktionen/INDEX.json (erzeugt 2026-12-13)",
+  "schema": "db/SCHEMA.sql (Stand 2026-12-14)",
+  "funktionskarte": "funktionen/INDEX.json (erzeugt 2026-12-14)",
   "register": "db/REGISTER.md"
  },
  "anzahl": 119,
@@ -34,6 +34,7 @@
     "api-backend/billing/api/verordnung-status.routes.js",
     "api-backend/billing/api/verworfen.test.js",
     "api-backend/billing/api/zuzahlungsforderung.routes.test.js",
+    "api-backend/billing/utils/extern-betrieb.test.js",
     "api-backend/billing/zuzahlung/verordnung-soll.js",
     "api-backend/billing/zuzahlung/verordnung-soll.test.js",
     "api-backend/dsgvo/klassifikation.js",
@@ -942,8 +943,10 @@
    "dsgvoAnonymisiert": false,
    "erwaehnt": [
     "api-backend/billing/api/podo-empfangsnachweis-gates.harness.mjs",
+    "api-backend/billing/api/statistik.routes.test.js",
     "api-backend/billing/api/zuzahlungsforderung.routes.test.js",
     "api-backend/billing/kostentraeger/stichtag-pruefung.test.js",
+    "api-backend/billing/offene-posten/offene-posten.test.js",
     "api-backend/billing/zuzahlung/verordnung-soll.test.js",
     "api-backend/dsgvo/klassifikation.js",
     "api-backend/dsgvo/loeschen.js"
@@ -1010,6 +1013,13 @@
      ]
     },
     {
+     "name": "ladeVorrangquellen",
+     "file": "api-backend/billing/zuzahlung/verordnung-soll.js",
+     "start": 186,
+     "module": [],
+     "uiPfad": []
+    },
+    {
      "name": "loadPodologieBilling",
      "file": "module/podologie-abrechnung.js",
      "start": 519,
@@ -1074,6 +1084,7 @@
     "api-backend/billing/api/abrechnung.routes.js",
     "api-backend/billing/api/verordnung-status.routes.js",
     "api-backend/billing/api/zuzahlungsforderung.routes.js",
+    "api-backend/billing/offene-posten/offene-posten.js",
     "api-backend/billing/zuzahlung/verordnung-soll.js",
     "module/abrechnung-verlauf.js",
     "module/podologie-abrechnung.js"
@@ -2861,6 +2872,7 @@
     "api-backend/billing/api/ausfall-atomar.test.js",
     "api-backend/billing/api/mahnwesen-restbetrag.test.js",
     "api-backend/billing/api/statistik.routes.test.js",
+    "api-backend/billing/offene-posten/offene-posten.test.js",
     "api-backend/dsgvo/klassifikation.js",
     "api-backend/dsgvo/loeschen.js",
     "tools/browser-probe/physio-ablauf-fixture.mjs"
@@ -2884,6 +2896,7 @@
     "api-backend/billing/api/ausfall.routes.js",
     "api-backend/billing/api/mahnwesen.routes.js",
     "api-backend/billing/api/statistik.routes.js",
+    "api-backend/billing/offene-posten/offene-posten.js",
     "api-backend/booking/cancel-request.js"
    ],
    "module": [],
@@ -3078,6 +3091,7 @@
     "api-backend/billing/api/mahnwesen-restbetrag.test.js",
     "api-backend/billing/api/statistik.routes.test.js",
     "api-backend/billing/api/zuzahlungsforderung.routes.test.js",
+    "api-backend/billing/offene-posten/offene-posten.test.js",
     "api-backend/dsgvo/klassifikation.js",
     "api-backend/dsgvo/loeschen.js",
     "module/kassierstand-v703.test.js",
@@ -3111,7 +3125,7 @@
     {
      "name": "ladeGeldDaten",
      "file": "module/rezeptinfo-geld.js",
-     "start": 569,
+     "start": 626,
      "module": [
       "abrechnung",
       "anamnese",
@@ -3207,7 +3221,7 @@
     {
      "name": "saldoFuerRezept",
      "file": "api-backend/billing/api/zuzahlung.routes.js",
-     "start": 88,
+     "start": 89,
      "module": [],
      "uiPfad": []
     },
@@ -3229,9 +3243,12 @@
     "api-backend/billing/api/statistik.routes.js",
     "api-backend/billing/api/zuzahlung.routes.js",
     "api-backend/billing/api/zuzahlungsforderung.routes.js",
+    "api-backend/billing/offene-posten/offene-posten.js",
+    "api-backend/billing/utils/extern-betrieb.test.js",
     "api-backend/lib/paket302.test.js",
     "dashboard.js",
-    "module/rezeptinfo-geld.js"
+    "module/rezeptinfo-geld.js",
+    "tools/browser-probe/offene-posten-probe.mjs"
    ],
    "module": [
     "abrechnung",
@@ -8634,6 +8651,7 @@
    ],
    "dateien": [
     "api-backend/billing/api/ausfall.routes.js",
+    "api-backend/billing/api/offene-posten.routes.js",
     "api-backend/billing/api/rechnung-zahlung-security.test.js",
     "api-backend/billing/api/rechnung-zahlung.routes.js",
     "api-backend/billing/api/verordnung-status.routes.js",
@@ -12658,6 +12676,8 @@
    "dsgvoLoeschung": false,
    "dsgvoAnonymisiert": false,
    "erwaehnt": [
+    "api-backend/billing/api/statistik.routes.test.js",
+    "api-backend/billing/offene-posten/offene-posten.test.js",
     "api-backend/dsgvo/klassifikation.js",
     "api-backend/dsgvo/loeschen.js",
     "api-backend/routes/dokument-mail.test.js",
@@ -12701,7 +12721,7 @@
     {
      "name": "ladeAktivenZuBeleg",
      "file": "api-backend/billing/zuzahlung/zu-beleg.js",
-     "start": 463,
+     "start": 469,
      "module": [],
      "uiPfad": []
     },
@@ -13272,6 +13292,7 @@
     "api-backend/billing/api/datev.routes.js",
     "api-backend/billing/api/rechnung-zahlung-security.test.js",
     "api-backend/billing/api/rechnung-zahlung.routes.js",
+    "api-backend/billing/offene-posten/offene-posten.js",
     "api-backend/billing/zuzahlung/zu-beleg.js",
     "api-backend/routes/dokument-mail.js",
     "api-backend/server.js",
@@ -13280,7 +13301,6 @@
     "module/rechnung-zahlung.js",
     "module/rechnung-zur-verordnung.js",
     "module/selbstzahler-stufen.js",
-    "module/ueberblick-ansicht.js",
     "module/verordnung-maske.js"
    ],
    "module": [
@@ -15147,7 +15167,7 @@
     {
      "name": "ladeZahlerLead",
      "file": "module/rezeptinfo-geld.js",
-     "start": 595,
+     "start": 657,
      "module": [
       "abrechnung",
       "anamnese",
@@ -19388,6 +19408,7 @@
     "api-backend/billing/api/podo-empfangsnachweis-gates.harness.mjs",
     "api-backend/billing/api/podo-empfangsnachweis.routes.test.js",
     "api-backend/billing/zuzahlung/erbrachte-sitzungen.test.js",
+    "api-backend/billing/zuzahlung/verordnung-soll.js",
     "api-backend/dsgvo/klassifikation.js",
     "api-backend/dsgvo/loeschen.js",
     "module/behandlungsbeginn.test.js",
@@ -19666,7 +19687,7 @@
     {
      "name": "ladePodoZuzahlung",
      "file": "module/rezeptinfo-geld.js",
-     "start": 252,
+     "start": 287,
      "module": [
       "abrechnung",
       "anamnese",
@@ -20295,6 +20316,7 @@
    ],
    "dateien": [
     "api-backend/billing/api/abrechnung.routes.js",
+    "api-backend/billing/api/extern-abgerechnet.routes.js",
     "api-backend/billing/api/podo-empfangsnachweis.routes.js",
     "api-backend/billing/api/verordnung-status.routes.js",
     "api-backend/billing/zuzahlung/erbrachte-sitzungen.js",
@@ -21331,7 +21353,7 @@
     {
      "name": "ladePrivatSumme",
      "file": "module/rezeptinfo-geld.js",
-     "start": 156,
+     "start": 182,
      "module": [
       "abrechnung",
       "anamnese",
@@ -22131,7 +22153,7 @@
   },
   {
    "name": "prescriptions",
-   "spalten": 98,
+   "spalten": 100,
    "fkRaus": [
     "abrechnung",
     "auth.users",
@@ -22154,8 +22176,10 @@
     "api-backend/billing/dta/preflight.js",
     "api-backend/billing/dta/zuzahlungsforderung-ursprung.test.js",
     "api-backend/billing/kostentraeger/stichtag-pruefung.test.js",
+    "api-backend/billing/offene-posten/offene-posten.test.js",
     "api-backend/billing/utils/kostentraeger-frisch.test.js",
     "api-backend/billing/zaa/anwenden.test.js",
+    "api-backend/dsgvo/artefakt-schutz.test.js",
     "api-backend/dsgvo/klassifikation.js",
     "api-backend/lib/rezept-erfassung-routes.test.js",
     "api-backend/lib/therapiebericht.test.js",
@@ -22194,7 +22218,7 @@
     {
      "name": "aufEuro",
      "file": "module/rezeptinfo-geld.js",
-     "start": 466,
+     "start": 521,
      "module": [
       "abrechnung",
       "anamnese",
@@ -23147,6 +23171,13 @@
      ]
     },
     {
+     "name": "ladeVerordnungFuerSoll",
+     "file": "api-backend/billing/zuzahlung/verordnung-soll.js",
+     "start": 69,
+     "module": [],
+     "uiPfad": []
+    },
+    {
      "name": "ladeWagnerRozet",
      "file": "module/podo-wagner.js",
      "start": 95,
@@ -23918,7 +23949,7 @@
     {
      "name": "verdrahteGeldzeile",
      "file": "module/rezeptinfo-geld.js",
-     "start": 445,
+     "start": 500,
      "module": [
       "abrechnung",
       "anamnese",
@@ -24702,11 +24733,13 @@
     "api-backend/billing/api/abrechnung.routes.js",
     "api-backend/billing/api/belegliste.routes.test.js",
     "api-backend/billing/api/datev.routes.js",
+    "api-backend/billing/api/extern-abgerechnet.routes.js",
     "api-backend/billing/api/mahnwesen.routes.js",
     "api-backend/billing/api/statistik.routes.js",
     "api-backend/billing/api/verordnung-status.routes.js",
     "api-backend/billing/api/zuzahlung.routes.js",
     "api-backend/billing/api/zuzahlungsforderung.routes.js",
+    "api-backend/billing/offene-posten/offene-posten.js",
     "api-backend/billing/utils/kostentraeger-frisch.js",
     "api-backend/billing/zaa/anwenden.js",
     "api-backend/billing/zuzahlung/verordnung-soll.js",
@@ -24721,6 +24754,7 @@
     "module/arzt-register.js",
     "module/booking-status-korrektur.js",
     "module/ergaenzend-mitbuchen.js",
+    "module/extern-abgerechnet.js",
     "module/frequenz-pruefung.js",
     "module/frequenz-pruefung.test.js",
     "module/patientenkarte.js",
@@ -24796,12 +24830,12 @@
     "vorlagen",
     "warteliste"
    ],
-   "sqlTreffer": 128,
+   "sqlTreffer": 130,
    "codeStumm": false
   },
   {
    "name": "profiles",
-   "spalten": 98,
+   "spalten": 100,
    "fkRaus": [
     "auth.users",
     "profiles"
@@ -24823,6 +24857,8 @@
     "api-backend/billing/api/statistik.routes.test.js",
     "api-backend/billing/api/zuzahlungsforderung.routes.test.js",
     "api-backend/billing/kostentraeger/stichtag-pruefung.test.js",
+    "api-backend/billing/offene-posten/offene-posten.test.js",
+    "api-backend/billing/offene-posten/testbestand.js",
     "api-backend/billing/statistik/therapeuten.test.js",
     "api-backend/booking/approve-handler.test.js",
     "api-backend/booking/mail-status.test.js",
@@ -26029,7 +26065,7 @@
     {
      "name": "resolveAuth",
      "file": "api-backend/billing/api/zuzahlung.routes.js",
-     "start": 55,
+     "start": 56,
      "module": [],
      "uiPfad": []
     },
@@ -26098,7 +26134,7 @@
     {
      "name": "sectorFuer",
      "file": "api-backend/billing/api/zuzahlung.routes.js",
-     "start": 77,
+     "start": 78,
      "module": [],
      "uiPfad": []
     },
@@ -26992,7 +27028,9 @@
     "api-backend/billing/api/warteliste.routes.js",
     "api-backend/billing/api/zuzahlung.routes.js",
     "api-backend/billing/api/zuzahlungsforderung.routes.js",
+    "api-backend/billing/offene-posten/offene-posten.js",
     "api-backend/billing/statistik/therapeuten.js",
+    "api-backend/billing/utils/extern-betrieb.js",
     "api-backend/booking/auth-guards.js",
     "api-backend/booking/cancel-request.js",
     "api-backend/booking/public-guards.js",
@@ -27046,6 +27084,7 @@
     "module/buchungskonten.js",
     "module/datev-einstellungen.js",
     "module/ehemalige-mitarbeiter.js",
+    "module/extern-abgerechnet.js",
     "module/fahrtenbuch-export.js",
     "module/fax-einstellungen.js",
     "module/fussbefund.js",
@@ -27102,7 +27141,7 @@
     "vorlagen",
     "warteliste"
    ],
-   "sqlTreffer": 403,
+   "sqlTreffer": 406,
    "codeStumm": false
   },
   {
@@ -27118,6 +27157,8 @@
    "dsgvoLoeschung": false,
    "dsgvoAnonymisiert": false,
    "erwaehnt": [
+    "api-backend/billing/api/statistik.routes.test.js",
+    "api-backend/billing/offene-posten/offene-posten.test.js",
     "api-backend/dsgvo/klassifikation.js",
     "api-backend/dsgvo/loeschen.js"
    ],
@@ -27130,7 +27171,8 @@
    "schreiber": [],
    "dateien": [
     "api-backend/billing/api/rechnung-zahlung-security.test.js",
-    "api-backend/billing/api/rechnung-zahlung.routes.js"
+    "api-backend/billing/api/rechnung-zahlung.routes.js",
+    "api-backend/billing/offene-posten/offene-posten.js"
    ],
    "module": [],
    "sqlTreffer": 63,
@@ -32023,6 +32065,7 @@
    "dsgvoLoeschung": false,
    "dsgvoAnonymisiert": false,
    "erwaehnt": [
+    "api-backend/billing/api/statistik.routes.test.js",
     "api-backend/billing/zuzahlung/verordnung-soll.test.js",
     "api-backend/dsgvo/klassifikation.js",
     "api-backend/dsgvo/loeschen.js"
@@ -32032,7 +32075,15 @@
    "warum": "Hat der Patient im Voraus für 6 Einheiten gezahlt und bricht nach 3 ab, liegt Geld zuviel in der Praxis. Statt es auszuzahlen, soll es auf die nächste Verordnung angerechnet werden. Das Guthaben gehört dem Patienten, nicht der Verordnung — deshalb eigene Tabelle mit `patient_id` und nicht eine Spalte am Rezept.",
    "seit": "01.09.2026 · `20260831120000_zuzahlung_korrektur`",
    "ungeklaert": false,
-   "leser": [],
+   "leser": [
+    {
+     "name": "ladeVorrangquellen",
+     "file": "api-backend/billing/zuzahlung/verordnung-soll.js",
+     "start": 186,
+     "module": [],
+     "uiPfad": []
+    }
+   ],
    "schreiber": [],
    "dateien": [
     "api-backend/billing/api/zuzahlung.routes.js",
@@ -32056,6 +32107,8 @@
    "dsgvoLoeschung": false,
    "dsgvoAnonymisiert": false,
    "erwaehnt": [
+    "api-backend/billing/api/statistik.routes.test.js",
+    "api-backend/billing/offene-posten/offene-posten.test.js",
     "api-backend/billing/zuzahlung/verordnung-soll.test.js",
     "api-backend/dsgvo/klassifikation.js",
     "api-backend/dsgvo/loeschen.js"
@@ -32065,7 +32118,15 @@
    "warum": "Der geforderte Zuzahlungsbetrag darf sich ändern (Patient bricht nach 3 von 6 Einheiten ab), aber nicht stillschweigend — es ist Geld und es ist GoBD. Diese Tabelle hält je Änderung fest: wer, wann, alter Wert, neuer Wert, Grund. Eine Spalte an `prescriptions` hätte bei der zweiten Korrektur die erste Begründung überschrieben, also genau das, was hier verhindert werden soll.",
    "seit": "01.09.2026 · `20260831120000_zuzahlung_korrektur`",
    "ungeklaert": false,
-   "leser": [],
+   "leser": [
+    {
+     "name": "ladeVorrangquellen",
+     "file": "api-backend/billing/zuzahlung/verordnung-soll.js",
+     "start": 186,
+     "module": [],
+     "uiPfad": []
+    }
+   ],
    "schreiber": [],
    "dateien": [
     "api-backend/billing/api/zuzahlung.routes.js",

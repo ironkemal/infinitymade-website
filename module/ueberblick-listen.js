@@ -5,7 +5,7 @@
 import { datumDe } from './datum.js?v=20261001a';
 import { behandlungsbeginnFrist, BEHANDLUNGSBEGINN_TAGE } from './heilmittel-fristen.js?v=20261121f01';
 import { alsBerlinDatum } from './berlin-datum.js';
-import { rxGeschlossen } from './termin-verordnung.js?v=20261123p3';
+import { rxGeschlossen } from './termin-verordnung.js?v=20261214c1';
 
 /**
  * Legacy-Helfer (Fund 8, QA TEST-Physio 17.11.2026):
@@ -568,33 +568,29 @@ export function aufgabenAufbereiten(aufgaben, heuteIso) {
 }
 
 /**
- * Bereitet offene gesendete Rechnungen (`invoices`) für Inhaber auf.
- * @param {Array<Record<string, any>>} rechnungen
- * @param {string} heuteIso
+ * Bereitet die offenen Posten (GET /billing/offene-posten) für den Überblick auf. Summe und Restbeträge
+ * kommen fertig vom Server, damit Kachel, Liste und Auswertung dieselbe Zahl zeigen (Ops #419).
+ * @param {{ posten?: Array<Record<string, any>>, summen?: { gesamt?: { summe?: number } } }} daten
  */
-export function rechnungenAufbereiten(rechnungen, heuteIso) {
-  let summeEur = 0;
+export function offenePostenAufbereiten(daten) {
   let ueberfaelligAnzahl = 0;
-  const liste = (rechnungen || []).map(r => {
-    const betrag = Number(r?.brutto_gesamt ?? r?.total_patient ?? 0) || 0;
-    summeEur += betrag;
-    const datumIso = r?.issued_at ? String(r.issued_at).slice(0, 10) : '';
-    const tageOffen = datumIso ? (tageDifferenzIso(datumIso, heuteIso) ?? 0) : 0;
+  const liste = (daten?.posten || []).map(r => {
+    const tageOffen = Number(r?.tage) || 0;
     const ueberfaellig = tageOffen > 14;
     if (ueberfaellig) ueberfaelligAnzahl += 1;
     return {
-      id: r?.id || null,
-      leadId: r?.lead_id || null,
-      nummer: String(r?.invoice_number || '').trim() || 'Rechnung',
-      patientName: String(r?.patient_name || '').trim() || 'Ohne Namen',
-      betrag,
-      datumDe: datumIso ? datumMitJahr(datumIso) : '—',
+      id: r?.art === 'rechnung' ? r.id : null,   // nur Rechnungen lassen sich direkt öffnen
+      leadId: r?.patient_id || null,
+      nummer: [r?.bezeichnung, r?.nummer].filter(Boolean).join(' ') || 'Rechnung',
+      patientName: String(r?.patient || '').trim() || 'Ohne Namen',
+      betrag: Number(r?.betrag) || 0,
+      datumDe: r?.datum ? datumMitJahr(r.datum) : '—',
       tageOffen,
       ueberfaellig,
-      offenLabel: tageOffen <= 0 ? 'Heute gestellt' : `Offen seit ${tageOffen} T.`,
+      offenLabel: tageOffen <= 0 ? 'Seit heute offen' : `Offen seit ${tageOffen} T.`,
     };
   });
-  return { liste, summeEur, ueberfaelligAnzahl };
+  return { liste, summeEur: Number(daten?.summen?.gesamt?.summe) || 0, ueberfaelligAnzahl };
 }
 
 /**

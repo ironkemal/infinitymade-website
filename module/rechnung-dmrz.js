@@ -17,6 +17,8 @@
  *    eigentliche DTA-Datei nie versendet hat.
  */
 
+import { kasseExtern, TEXT_KASSE_EXTERN } from './extern-betrieb.js?v=20261214c1';
+
 function xmlEscape(s) {
   return String(s == null ? '' : s)
     .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
@@ -108,6 +110,7 @@ ${invoice.notes ? tag('Notizen', invoice.notes) : ''}
  */
 export async function downloadDmrzForInvoice(deps) {
   const { supabase, invoiceId, getOwnerId, profile, showToast, showConfirmModal } = deps;
+  if (kasseExtern()) { showToast(TEXT_KASSE_EXTERN, 'warning'); return; }
   const invId = invoiceId();
   if (!invId) { showToast('Bitte zuerst die Rechnung speichern.', 'error'); return; }
 
@@ -188,6 +191,6 @@ export async function downloadDmrzForInvoice(deps) {
 /** @param {HTMLButtonElement|null|any} knopf @param {any} inv */
 export function setzeDmrzKnopf(knopf, inv) {
   if (!knopf) return;
-  knopf.disabled = !inv?.prescription_id || ['privat', 'selbstzahler', 'bg'].includes(inv?.invoice_type);
-  knopf.title = knopf.disabled ? 'DMRZ XML nur für Rechnungen mit exportierbarer GKV-Verordnung.' : 'DMRZ XML herunterladen';
+  knopf.disabled = kasseExtern() || !inv?.prescription_id || ['privat', 'selbstzahler', 'bg'].includes(inv?.invoice_type);
+  knopf.title = kasseExtern() ? TEXT_KASSE_EXTERN : knopf.disabled ? 'DMRZ XML nur für Rechnungen mit exportierbarer GKV-Verordnung.' : 'DMRZ XML herunterladen';
 }

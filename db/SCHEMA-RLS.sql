@@ -3,14 +3,14 @@
 -- PURPOSE: Catalog definitions for RLS flags, policies, functions, procedures, triggers, indexes, and ACLs.
 --
 -- ENVIRONMENT:        saas
--- LAST MIGRATION:     20261213215410 0180_rechnung_abschluss_e6
--- EXPORTED AT:        2026-12-13
--- ERZEUGT AM:         2026-12-13
+-- LAST MIGRATION:     20261214090550 0181_kassenabrechnung_extern
+-- EXPORTED AT:        2026-12-14
+-- ERZEUGT AM:         2026-12-14
 -- POSTGRESQL VERSION: 17.6
 --
 -- COUNTS SUMMARY (SCOPE: schema-zaehler.js):
 --   public_tables:       119
---   table_columns:       1715
+--   table_columns:       1719
 --   view_columns:        38
 --   matview_columns:     0
 --   rls_policies:        203
@@ -7384,7 +7384,8 @@ CREATE OR REPLACE FUNCTION public.prescriptions_festschreibung()
  SET search_path TO 'public'
 AS $function$
 begin
-  if old.belegnummer is null then
+  -- 0181: auch im anderen System abgerechnete Verordnungen sind festgeschrieben, bis der Inhaber die Markierung zuruecknimmt.
+  if old.belegnummer is null and old.extern_abgerechnet_am is null then
     return new;
   end if;
 
@@ -7433,6 +7434,9 @@ begin
   or new.entlassmanagement    is distinct from old.entlassmanagement
   or new.entlassungsdatum     is distinct from old.entlassungsdatum
   then
+    if old.belegnummer is null then
+      raise exception 'Diese Verordnung ist als extern abgerechnet markiert. Zum Aendern zuerst die Markierung zuruecknehmen.';
+    end if;
     raise exception 'Eingereichte Verordnung ist festgeschrieben (GoBD, §302 SGB V). Offen bleiben nur status/absetzung_*/storno_*/zuzahlung_kassiert_* und die Anonymisierung.';
   end if;
 
@@ -8291,7 +8295,7 @@ DECLARE
   v_alt_gesperrt boolean;
 BEGIN
   IF TG_OP = 'DELETE' THEN
-    IF OLD.abrechnung_id IS NOT NULL OR OLD.belegnummer IS NOT NULL
+    IF OLD.abrechnung_id IS NOT NULL OR OLD.belegnummer IS NOT NULL OR OLD.extern_abgerechnet_am IS NOT NULL
        OR (OLD.abrechnung_status IS NOT NULL AND OLD.abrechnung_status <> 'bereit') THEN
       RAISE EXCEPTION 'prescriptions: abgerechnete Verordnungen koennen nicht geloescht werden (GoBD)' USING ERRCODE = '42501';
     END IF;
@@ -8303,12 +8307,18 @@ BEGIN
     IF NEW.abrechnung_id IS NOT NULL OR NEW.belegnummer IS NOT NULL OR NEW.absetzung_betrag IS NOT NULL
        OR NEW.absetzung_grund IS NOT NULL OR NEW.absetzung_am IS NOT NULL OR NEW.storno_grund IS NOT NULL
        OR NEW.storno_am IS NOT NULL OR NEW.zuzahlung_kassiert_eur IS NOT NULL
+       OR NEW.extern_abgerechnet_am IS NOT NULL OR NEW.extern_abgerechnet_von IS NOT NULL
        OR NEW.status = 'billed'
        OR (NEW.abrechnung_status IS NOT NULL AND NEW.abrechnung_status <> 'bereit')
        OR NEW.bg_traeger_name IS NOT NULL OR NEW.bg_traeger_anschrift IS NOT NULL OR NEW.bg_unfalltag IS NOT NULL
        OR NEW.bg_aktenzeichen IS NOT NULL OR NEW.bg_kostenzusage_datum IS NOT NULL OR NEW.bg_kostenzusage_zeichen IS NOT NULL
        OR NEW.bg_einverstaendnis_am IS NOT NULL OR NEW.bg_einverstaendnis_version IS NOT NULL THEN
       RAISE EXCEPTION 'prescriptions: Abrechnungs- und BG-Felder nur ueber das Backend' USING ERRCODE = '42501';
+    END IF;
+    -- 0181: wie beim UPDATE unten, sonst kaeme der Kassiert-Vermerk ueber eine neue Verordnung herein (guvenlik 14.12.2026).
+    IF NEW.zuzahlung_kassiert_am IS NOT NULL AND COALESCE(NEW.rezeptart, 'kassen') = 'kassen'
+       AND COALESCE((SELECT p.zuzahlung_kasse FROM public.profiles p WHERE p.id = NEW.owner_id), 'extern') <> 'praxura' THEN
+      RAISE EXCEPTION 'prescriptions: Zuzahlungen werden laut Praxiseinstellung im anderen System kassiert' USING ERRCODE = '42501';
     END IF;
     RETURN NEW;
   END IF;
@@ -8322,9 +8332,18 @@ BEGIN
      OR NEW.storno_grund IS DISTINCT FROM OLD.storno_grund
      OR NEW.storno_am IS DISTINCT FROM OLD.storno_am
      OR NEW.zuzahlung_kassiert_eur IS DISTINCT FROM OLD.zuzahlung_kassiert_eur
+     OR NEW.extern_abgerechnet_am IS DISTINCT FROM OLD.extern_abgerechnet_am
+     OR NEW.extern_abgerechnet_von IS DISTINCT FROM OLD.extern_abgerechnet_von
      OR NEW.owner_id IS DISTINCT FROM OLD.owner_id
      OR NEW.business_id IS DISTINCT FROM OLD.business_id THEN
     RAISE EXCEPTION 'prescriptions: Abrechnungs-, Storno- und Mandantenfelder nur ueber das Backend' USING ERRCODE = '42501';
+  END IF;
+  -- 0181: Zuzahlung extern kassiert -> der Browser setzt keinen neuen Kassiert-Vermerk (Zuruecksetzen bleibt frei).
+  -- Nicht lesbare Praxiseinstellung zaehlt als gesperrt.
+  IF NEW.zuzahlung_kassiert_am IS NOT NULL AND NEW.zuzahlung_kassiert_am IS DISTINCT FROM OLD.zuzahlung_kassiert_am
+     AND COALESCE(NEW.rezeptart, 'kassen') = 'kassen'
+     AND COALESCE((SELECT p.zuzahlung_kasse FROM public.profiles p WHERE p.id = OLD.owner_id), 'extern') <> 'praxura' THEN
+    RAISE EXCEPTION 'prescriptions: Zuzahlungen werden laut Praxiseinstellung im anderen System kassiert' USING ERRCODE = '42501';
   END IF;
   -- KHS M2: Verordnungsart und BG-Angaben (Rechnungsempfaenger) nur ueber das Backend, das die Sperre bei festgeschriebener Rechnung kennt.
   IF NEW.rezeptart IS DISTINCT FROM OLD.rezeptart
@@ -8362,11 +8381,23 @@ CREATE OR REPLACE FUNCTION public.pruefe_rechnung_zahlung_owner()
 AS $function$
 DECLARE
   v_owner uuid;
+  v_typ   text;
+  v_rx    uuid;
 BEGIN
-  SELECT owner_id INTO v_owner FROM public.invoices WHERE id = NEW.invoice_id;
+  SELECT owner_id, invoice_type, COALESCE(prescription_id, verordnung_id) INTO v_owner, v_typ, v_rx
+    FROM public.invoices WHERE id = NEW.invoice_id;
   IF v_owner IS NOT NULL AND v_owner <> NEW.owner_id THEN
     RAISE EXCEPTION 'Die Rechnung gehoert einem anderen Inhaber.'
       USING ERRCODE = '42501';
+  END IF;
+  -- 0181: Zuzahlungen kassiert laut Praxiseinstellung das andere System. Storno (Betrag < 0) bleibt moeglich,
+  -- Privat-, Selbstzahler- und BG-Rechnungen sind nicht betroffen.
+  IF NEW.art = 'zahlung' AND NEW.betrag_eur > 0
+     AND COALESCE(v_typ, 'gkv') NOT IN ('privat', 'selbstzahler', 'bg')
+     AND (v_typ = 'zuzahlung' OR v_rx IS NOT NULL)
+     AND COALESCE((SELECT p.zuzahlung_kasse FROM public.profiles p WHERE p.id = NEW.owner_id), 'extern') <> 'praxura' THEN
+    RAISE EXCEPTION 'Zuzahlungen werden laut Praxiseinstellung im anderen System kassiert. Es wurde nichts gebucht.'
+      USING ERRCODE = 'check_violation';
   END IF;
   RETURN NEW;
 END;

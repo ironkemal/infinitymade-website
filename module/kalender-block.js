@@ -100,7 +100,7 @@ export function blockInhalt(b, kinder = [], { ICON = {}, escapeHtml, katalog = [
     : '';
   const dg = rx?.diagnosegruppe || '';
   const zaehler = (sess?.session_number && rx?.anzahl_einheiten) ? `${sess.session_number}/${rx.anzahl_einheiten}` : '';
-  const bereit = rx?.abrechnung_status === 'bereit' ? '<span class="kb-bereit" title="Abrechnungsbereit">●</span>' : '';
+  const bereit = rx?.abrechnung_status === 'bereit' && !rx.extern_abgerechnet_am ? '<span class="kb-bereit" title="Abrechnungsbereit">●</span>' : '';
   const rest = [therapiezeitEtikett(b.services?.code, katalog), dg].filter(Boolean).map(esc).join(' · ');
   const nichtDa = b.status === 'no_show' ? ' kb-nicht-erschienen' : '';
   // Kurze Termine (≤ 20 Min) zeigen nur Zeile 1 (.dv-booking-block--compact

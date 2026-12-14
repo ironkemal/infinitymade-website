@@ -44,7 +44,7 @@ import { loescheMarkierungen } from './verordnung-feldmarker.js?v=20261121null1'
 import { podoVerordnungsfelder, podoMaskeNachziehen, podoFelderBereitstellen } from './verordnung-podo.js?v=20261117p33';
 import { verordnungFuerBackend, verordnungFuerAendern } from './verordnung-an-backend.js?v=20261213p2a';
 import { entferneBarcodeBestaetigung, pruefeBarcodeBestaetigung, mountBarcodeBestaetigung } from './rezept-barcode-bestaetigung.js?v=20261130tx1';
-import { pruefeNeueMenge } from './verordnung-einheiten.js?v=20261214b1';
+import { pruefeNeueMenge } from './verordnung-einheiten.js?v=20261214c1';
 import { kartenIkNormalisieren, tazeleIkHinweis } from './krankenkasse-suche.js?v=20261003e';
 import { hinweisFuerGespeichertenKode } from '../katalog-suche.js?v=20261210b05';
 import { aktualisiereArztSperreBanner } from './arztangaben-banner.js?v=20261010zd';
@@ -401,6 +401,7 @@ export function schreibRiegel(rx) {
     return `Diese Verordnung wurde bereits an die Kasse übermittelt (Beleg ${rx.belegnummer}) — `
          + 'ihre Angaben sind festgeschrieben.';
   }
+  if (rx.extern_abgerechnet_am) return 'Diese Verordnung ist als extern abgerechnet markiert — sie lässt sich nicht mehr ändern.';
   if (EINGEREICHT.includes(rx.abrechnung_status)) {
     return `Diese Verordnung steht auf „${rx.abrechnung_status}" — sie lässt sich nicht mehr ändern.`;
   }

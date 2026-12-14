@@ -62,8 +62,9 @@
  * Betrag, den die gedruckte Quittung ausweist.
  */
 
-import { berechneZuzahlung, wirksameEinheiten, zuzahlungFuerPodoVerordnung, zuzahlungFuerRezept } from './zuzahlung-rechnen.js?v=20261214b1';
-import { verordnungStatusInfo } from './abrechnungsstatus.js?v=20261117f2';
+import { berechneZuzahlung, wirksameEinheiten, zuzahlungFuerPodoVerordnung, zuzahlungFuerRezept } from './zuzahlung-rechnen.js?v=20261214c1';
+import { anzeigeStatus, zuzahlungExtern, TEXT_ZUZAHLUNG_EXTERN } from './extern-betrieb.js?v=20261214c1';
+import { verordnungStatusInfo } from './abrechnungsstatus.js?v=20261214c1';
 import { statusAusTopf } from './verordnung-topf.js?v=20260930c';
 import { preisAusService, offeneBehandlungen, zeilenAusBehandlungen } from './rechnung-bruecke.js?v=20261207rechnungscent1';
 import { ladeRechnungZurVerordnung } from './rechnung-zur-verordnung.js?v=20261010zc';
@@ -355,6 +356,14 @@ export function euroZustand(rx, stand, lead) {
     return { ton: 'befreit', text: 'befreit', label: 'Zuzahlung', aktion: 'beleg',
              titel: 'Zuzahlungsbefreit — Beleg öffnen' };
   }
+  // 0181: woanders kassiert — hier weder kassieren noch Beleg. Was Praxura früher kassiert hat, bleibt sichtbar.
+  if (zuzahlungExtern() && !(stand.kassiert > 0)) {
+    return { ton: 'bezahlt', text: 'extern', label: 'Zuzahlung', aktion: 'keine', titel: TEXT_ZUZAHLUNG_EXTERN };
+  }
+  if (zuzahlungExtern()) {
+    return { ton: 'bezahlt', text: fmt(stand.kassiert), label: 'Zuzahlung', aktion: 'keine',
+             titel: `Vor der Umstellung in Praxura kassiert: ${fmt(stand.kassiert)}. ${TEXT_ZUZAHLUNG_EXTERN}` };
+  }
   if (rx.zuzahlung_kassiert_am) {
     // Betrag aus dem Kassenbuch, nicht der gerechnete Sollwert: weichen beide ab
     // (z. B. vor dem 21.10.2026 die ganze VO kassiert), muss das sichtbar sein —
@@ -426,8 +435,8 @@ export function rendereGeldzeile(el, { rx, stand, lead, aufEuro }) {
   // Podologie hat ihre eigene Statusachse (abrechnung_status); `status` ist die Physio-Spalte
   // und blieb bei Podo-VOs auf „Bestätigt — Serie noch nicht begonnen" (canli-test 21.10.2026).
   const st = rx?.therapie_bereich === 'podo'
-    ? verordnungStatusInfo('podologie', statusAusTopf(rx?.abrechnung_status))
-    : verordnungStatusInfo('physio', rx?.status);
+    ? verordnungStatusInfo('podologie', anzeigeStatus(rx, statusAusTopf(rx?.abrechnung_status)))
+    : verordnungStatusInfo('physio', anzeigeStatus(rx, rx?.status));
   const aktiv = zz.aktion !== 'keine';
 
   // Beim Privatpatienten sind Summe und Forderung dieselbe Zahl — sie zweimal

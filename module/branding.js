@@ -23,7 +23,8 @@ export const STEMPEL_PFAD_RE = /^[0-9a-f-]{36}\/stempel\.(png|jpg)$/;
  */
 export const BRANDING_SPALTEN = 'business_name,praxis_inhaber,owner_first_name,owner_last_name,street,house_number,plz,zip,city,'
   + 'phone,whatsapp_number,email,ik_number,praxis_logo_url,praxis_stempel_path,invoice_footer_text,iban,bic,bank_name,'
-  + 'steuernummer,ust_id,tax_exempt_note';
+  + 'steuernummer,ust_id,tax_exempt_note,'
+  + 'kassenabrechnung_extern,zuzahlung_kasse';   // 0181: Parallelbetrieb, module/extern-betrieb.js
 
 const t = (/** @type {any} */ w) => String(w ?? '').trim();
 

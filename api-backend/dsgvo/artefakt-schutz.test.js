@@ -10,6 +10,7 @@ function buildSupabaseMock({
   registryThrows = false,
   storageListImpl = null,
   storageRemoveImpl = null,
+  zeilen = {},
 } = {}) {
   const calls = {
     rpc: [],
@@ -48,6 +49,8 @@ function buildSupabaseMock({
           return this;
         },
         order: function () { return this; },
+        in: function () { return this; },
+        upsert: async () => ({ data: null, error: null }),
         not: function (col, op, val) {
           this._not = { col, op, val };
           return this;
@@ -94,7 +97,7 @@ function buildSupabaseMock({
             calls.stripeReads.push({ filters: { ...this._filters } });
             resolve({ data: { stripe_subscription_id: null, stripe_customer_id: null }, error: null });
           } else {
-            resolve({ data: [], error: null });
+            resolve({ data: zeilen[table] || [], error: null });
           }
         },
       };
@@ -120,6 +123,19 @@ function buildSupabaseMock({
 }
 
 describe('DSGVO K4 Artefakt-Schutz', () => {
+  it('extern abgerechnete Verordnung gilt als behandelt und bleibt (0181, guvenlik-Auflage)', async () => {
+    const { client, calls } = buildSupabaseMock({
+      registryPages: [{ data: [], error: null, count: 0 }],
+      zeilen: { prescriptions: [
+        { id: 'vo-extern', status: 'issued', extern_abgerechnet_am: '2026-12-14' },
+        { id: 'vo-leer', status: 'issued', extern_abgerechnet_am: null },
+      ] },
+    });
+    await kontoLoeschen(client, { ownerId: 'own-extern', ownerEmail: 'test@example.com' });
+    const geloescht = calls.deletes.filter((d) => d.table === 'prescriptions');
+    assert.deepEqual(geloescht, [{ table: 'prescriptions', col: 'id', val: ['vo-leer'] }]);
+  });
+
   describe('Freeze RPC pre-condition', () => {
     it('aborts without destructive calls when freeze RPC returns error', async () => {
       const ownerId = 'own-freeze-err';

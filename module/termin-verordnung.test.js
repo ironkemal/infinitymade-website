@@ -297,6 +297,7 @@ function erstelleSbMock({ bookingVerordnungId = null, rxs = [], gebundeneRx = nu
                   not() {
                     const kette = {
                       or() { return kette; },
+                      is(k, v) { assert.deepEqual([k, v], ['extern_abgerechnet_am', null]); return kette; },
                       order() {
                         return {
                           async limit() {

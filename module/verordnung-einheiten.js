@@ -49,7 +49,7 @@
  */
 
 import { emit } from './signal.js?v=20260813';
-import { oeffneZuzahlungKorrektur } from './zuzahlung-korrektur.js?v=20261214b1';
+import { oeffneZuzahlungKorrektur } from './zuzahlung-korrektur.js?v=20261214c1';
 
 const ABGESCHLOSSEN = ['abgerechnet', 'archiviert', 'storniert'];
 
@@ -118,6 +118,7 @@ export function physioKorrekturErlaubt(rx, rolle) {
       grund: 'Einheiten-Korrektur ist nur für Physiotherapie und Ergotherapie vorgesehen.',
     };
   }
+  if (rx.extern_abgerechnet_am) return { erlaubt: false, grund: 'Diese Verordnung ist als extern abgerechnet markiert.' };
   if (ABGESCHLOSSEN.includes(rx.status) || ABGESCHLOSSEN.includes(rx.abrechnung_status)) {
     const st = rx.status || rx.abrechnung_status;
     return {

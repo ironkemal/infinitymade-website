@@ -63,6 +63,7 @@ run_t 0173_anfrage_pow_verbrauch.test.sql
 run_t 0175_behandler_lizenz_luecken.test.sql
 run_t 0176_vertretung_azubi.test.sql
 run_t 0180_rechnung_abschluss.test.sql
+run_t 0181_kassenabrechnung_extern.test.sql
 run_t physio-publikation-v1.test.sql
 run_t physio-publikation-v1.test.sql -v physio_keep_fixture=1 -v physio_concurrency=1
 set -e

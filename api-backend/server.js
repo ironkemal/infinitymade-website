@@ -42,6 +42,9 @@ import setupRouter from './setup/router.js';
 import mitarbeiterZugangRouter from './routes/mitarbeiter-zugang.js';
 import { createEntitlementsRouter } from './routes/entitlements.js';
 import { createPaket302Gate } from './lib/paket302.js';
+import { createExternGate } from './billing/utils/extern-betrieb.js';
+import { createExternAbgerechnetRouter } from './billing/api/extern-abgerechnet.routes.js';
+import { createOffenePostenRouter } from './billing/api/offene-posten.routes.js';
 import { createNurLesenGate } from './lib/nur-lesen.js';
 import { berlinOffsetMin, berlinLocalToUTC, berlinHeute } from './lib/berlin-tag.js';
 import dsgvoRouter from './routes/dsgvo.js';
@@ -654,7 +657,10 @@ if (process.env.SETUP_TOKEN) {
 app.use('/api/ai', createAiRouter({ supabase }));
 
 // § 302 SGB V Sammelabrechnung routes.
-app.use('/api/billing', createPaket302Gate({ supabase }), billingAbrechnungRouter);
+// createExternGate: Kassenabrechnung/Zuzahlung laut Praxiseinstellung in THEORG o. ä. (0181) — muss vor ALLEN /api/billing-Routern stehen.
+app.use('/api/billing', createPaket302Gate({ supabase }), createExternGate({ supabase }), billingAbrechnungRouter);
+app.use('/api/billing', createExternAbgerechnetRouter({ supabase }));
+app.use('/api/billing', createOffenePostenRouter({ supabase }));
 
 // Mahnwesen (dunning) routes.
 app.use('/api/billing', billingMahnwesenRouter);

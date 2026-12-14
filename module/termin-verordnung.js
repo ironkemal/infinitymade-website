@@ -28,7 +28,7 @@ import { pruefeTerminVoDatum } from './termin-vo-datum.js?v=20261102a';
 import { alsBerlinDatum } from './berlin-datum.js';
 import { kuerzelAusKatalog, formatMultiHeilmittelTitel } from './heilmittel-kuerzel.js?v=20261103q';
 import { ausTopf, statusAusTopf, PODO_ARBEITSLISTE_OR } from './verordnung-topf.js?v=20260930c';
-import { RX_FELDER } from './termin-laden.js?v=20261103r';
+import { RX_FELDER } from './termin-laden.js?v=20261214c1';
 import { gleicheSitzungenAb, terminZielToplam } from './sitzung-abgleich.js?v=20261103q';
 
 const TERMIN_SITZUNGSFELDER = 'id,session_number,heilmittel_index,status,booking_id';
@@ -493,6 +493,7 @@ const ABR_GESCHLOSSEN = new Set(['abgerechnet', 'storniert', 'archiviert']);
  */
 export function rxGeschlossen(rx) {
   if (!rx) return null;
+  if (rx.extern_abgerechnet_am) return 'extern abgerechnet';   // 0181, THEORG o. ä.
   if (RX_GESCHLOSSEN[rx.status]) return RX_GESCHLOSSEN[rx.status];
   const abr = statusAusTopf(rx.abrechnung_status);
   return ABR_GESCHLOSSEN.has(abr) ? abr : null;
@@ -514,6 +515,7 @@ export async function ladeTerminVerordnungen(sb, { leadId, vordId = null } = {})
     .select(felder)
     .eq('patient_id', leadId)
     .not('status', 'in', '("parsed","completed","billed","cancelled")')
+    .is('extern_abgerechnet_am', null)
     .or(PODO_ARBEITSLISTE_OR)   // eingereichte/stornierte nach abrechnung_status auch raus
     .order('created_at', { ascending: false })
     .limit(5);

@@ -16,7 +16,7 @@ import {
   anfrageLeistungText,
   wartelisteAufbereiten,
   aufgabenAufbereiten,
-  rechnungenAufbereiten,
+  offenePostenAufbereiten,
   geburtstageAufbereiten,
   abwesenheitenAufbereiten,
   abwesenheitKachelAuswerten,
@@ -180,7 +180,7 @@ test('F-01 rezKpiAuswerten: Dashboard und Überblick liefern identische Zahlen i
   assert.equal(leer.active.length, 0);
 });
 
-test('anfragenAufbereiten, wartelisteAufbereiten, aufgabenAufbereiten, rechnungenAufbereiten', () => {
+test('anfragenAufbereiten, wartelisteAufbereiten, aufgabenAufbereiten, offenePostenAufbereiten', () => {
   const heute = '2026-11-19';
   const anf = anfragenAufbereiten([
     { id: 'a1', preferred_date: '2026-11-24', preferred_time: '10:00:00', payment_type: 'gkv', behandlungsart: 'KG', created_at: '2026-11-18T10:00:00Z', patients: { vorname: 'Lea', nachname: 'Koch' } },
@@ -204,11 +204,16 @@ test('anfragenAufbereiten, wartelisteAufbereiten, aufgabenAufbereiten, rechnunge
   assert.equal(aufg[0].ueberfaellig, true);
   assert.equal(aufg[0].faelligLabel, '2 T. überfällig');
 
-  const rech = rechnungenAufbereiten([
-    { id: 'r1', invoice_number: 'RE-2026-0142', patient_name: 'Max Muster', issued_at: '2026-11-01', brutto_gesamt: 310.5 },
-    { id: 'r2', invoice_number: 'RE-2026-0150', patient_name: 'Lisa Klein', issued_at: '2026-11-15', brutto_gesamt: 89.5 },
-  ], heute);
+  const rech = offenePostenAufbereiten({
+    posten: [
+      { art: 'rechnung', id: 'r1', bezeichnung: 'Privatrechnung', nummer: 'RE-2026-0142', patient: 'Muster, Max', patient_id: 'l1', datum: '2026-11-01', tage: 18, betrag: 310.5 },
+      { art: 'zuzahlung', id: 'rx1', bezeichnung: 'Zuzahlung', nummer: null, patient: 'Klein, Lisa', patient_id: 'l2', datum: '2026-11-15', tage: 4, betrag: 89.5 },
+    ],
+    summen: { gesamt: { anzahl: 2, summe: 400 } },
+  });
   assert.equal(rech.summeEur, 400);
+  assert.deepEqual(rech.liste.map(r => [r.id, r.nummer, r.leadId]), [['r1', 'Privatrechnung RE-2026-0142', 'l1'], [null, 'Zuzahlung', 'l2']]);
+  assert.deepEqual(offenePostenAufbereiten({}), { liste: [], summeEur: 0, ueberfaelligAnzahl: 0 });
   assert.equal(rech.ueberfaelligAnzahl, 1);
   assert.equal(rech.liste[0].ueberfaellig, true);
 });

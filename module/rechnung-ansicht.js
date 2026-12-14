@@ -25,15 +25,15 @@ import { datumDe } from './datum.js?v=20261001a';
  */
 
 import { bgEmpfaengerBlock, bgAusZeile, mitKassenfeldern } from './bg-angaben.js?v=20261010zc';
-import { brandingAus, ausstellerSnapshot } from './branding.js?v=20261123sp1';
-import { setzeDmrzKnopf } from './rechnung-dmrz.js?v=20261117p24';
+import { brandingAus, ausstellerSnapshot } from './branding.js?v=20261214c1';
+import { setzeDmrzKnopf } from './rechnung-dmrz.js?v=20261214c1';
 import { typKennzeichen } from './rechnung-summen.js?v=20261118s1';
 import { ladeStempelDataUrl } from './stempel.js?v=20261123sp1';
 import { belegDruckUrl } from './beleg-druck.js?v=20261021zd';
 import { mountRechnungMail, merkeRechnungFuerMail } from './rechnung-mail.js?v=20261207a5';
 import { schliesseRechnungAb, storniereRechnung } from './rechnung-zahlung.js?v=20261213e6';
 import { leerHtml, fehlerHtml, chipsHtml, sucheHtml, trefferText, istAltDesign } from './liste-werkzeug.js?v=20261206lw1';
-import { suchePasst } from './ueberblick-listen.js?v=20261201m1';
+import { suchePasst } from './ueberblick-listen.js?v=20261214c1';
 
 let d = null;
 
@@ -46,18 +46,19 @@ export function mountRechnungsansicht(deps) {
 /**
  * Die Regel allein — ohne DOM, damit sie prüfbar bleibt.
  * @param {'liste'|'editor'|'ansicht'} modus
- * @returns {{invListWrap:boolean, invEditor:boolean, invView:boolean, invNewBtn:boolean}} .hidden-Werte
+ * @returns {{invListWrap:boolean, offenePosten:boolean, invEditor:boolean, invView:boolean, invNewBtn:boolean}} .hidden-Werte
  */
 export function rechnungsModus(modus) {
   return {
     invListWrap: modus !== 'liste',
+    offenePosten: modus !== 'liste',
     invEditor:   modus !== 'editor',
     invView:     modus !== 'ansicht',
     invNewBtn:   modus !== 'liste',
   };
 }
 
-/** Wendet rechnungsModus() auf die vier DOM-Elemente an. */
+/** Wendet rechnungsModus() auf die DOM-Elemente an. */
 export function zeigeRechnungsModus(modus) {
   const hidden = rechnungsModus(modus);
   for (const id in hidden) {
@@ -110,20 +111,24 @@ export function rechnungsStatus(inv) {
 
 /**
  * Kennzahlen über der Liste. „Offen" = ausgestellt und nicht (voll) bezahlt;
- * bei „teilweise bezahlt" kennt die Rechnung den Restbetrag nicht (die Zahlung
- * steht im Journal) — sie zählt mit vollem Betrag und wird getrennt genannt.
+ * der Restbetrag kommt aus den offenen Posten (`reste`, Ops #419). Solange die nicht
+ * geladen sind, zählt eine teilweise bezahlte Rechnung mit vollem Betrag.
+ * Zuzahlungsrechnungen zu einer Verordnung stehen nicht in `reste`: der Betrag gehört
+ * zur Verordnung und wird unter „Offene Posten" als Zuzahlung gezählt.
  *
  * @param {Array<object>} liste
  * @param {Date} [jetzt]
+ * @param {Map<string, number>|null} [reste]
  */
-export function rechnungsSummen(liste, jetzt = new Date()) {
+export function rechnungsSummen(liste, jetzt = new Date(), reste = null) {
   const cent = (v) => Math.round((Number(v) || 0) * 100);
   const monat = `${jetzt.getFullYear()}-${String(jetzt.getMonth() + 1).padStart(2, '0')}`;
   let offenCent = 0, offen = 0, teil = 0, bezahltCent = 0, bezahlt = 0, entwuerfe = 0;
   for (const inv of liste || []) {
     const s = rechnungsStatus(inv);
     if (s.key === 'offen' || s.key === 'teilbezahlt') {
-      offenCent += cent(inv.total_patient);
+      if (reste && !reste.has(inv.id)) continue;
+      offenCent += cent(reste ? reste.get(inv.id) : inv.total_patient);
       offen++;
       if (s.key === 'teilbezahlt') teil++;
     } else if (s.key === 'bezahlt' && String(inv.paid_at || '').slice(0, 7) === monat) {
@@ -197,12 +202,12 @@ function invFilterAnwenden() {
 }
 
 function summenHtml(liste) {
-  const s = rechnungsSummen(liste);
+  const s = rechnungsSummen(liste, new Date(), d.offeneReste?.() ?? null);
   const eur = (n) => d.formatEur(n);
   const zusatzOffen = s.offen
     ? `${s.offen} ${s.offen === 1 ? 'Rechnung' : 'Rechnungen'}${s.teilbezahlt ? ` · ${s.teilbezahlt} teilweise bezahlt` : ''}`
     : 'Nichts offen';
-  return `<div class="hw-summe"><span class="hw-summe-label">Offen</span><span class="hw-summe-wert">${eur(s.offenBetrag)}</span><span class="hw-summe-zusatz">${zusatzOffen}</span></div>`
+  return `<div class="hw-summe"><span class="hw-summe-label">Rechnungen offen</span><span class="hw-summe-wert">${eur(s.offenBetrag)}</span><span class="hw-summe-zusatz">${zusatzOffen}</span></div>`
     + `<div class="hw-summe"><span class="hw-summe-label">Bezahlt diesen Monat</span><span class="hw-summe-wert">${eur(s.bezahltMonat)}</span><span class="hw-summe-zusatz">${s.bezahlt} ${s.bezahlt === 1 ? 'Rechnung' : 'Rechnungen'}</span></div>`
     + `<div class="hw-summe"><span class="hw-summe-label">Entwürfe</span><span class="hw-summe-wert">${s.entwuerfe}</span><span class="hw-summe-zusatz">${s.entwuerfe ? 'noch nicht ausgestellt' : 'keine'}</span></div>`;
 }

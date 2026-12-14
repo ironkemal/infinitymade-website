@@ -64,7 +64,7 @@ import { ladeVorgeschichte } from './podo-vorgeschichte.js?v=20261021v'; import 
 import { parseIcdList, matchIcdToDg } from '../icd-dg-match.js?v=20261001b';
 import { behandeltVonErmitteln, behandeltVonFeldHtml, behandeltVonLesen, behandeltVonFehlerText, BEHANDELT_VON_PFLICHT_TEXT } from './behandelt-von.js?v=20261209bl2';
 import { searchHeilmittel, heilmittelOptionsHtml } from '../katalog-suche.js?v=20261210b05';
-import { statusBadge as abrStatusBadge, oeffneStatusDialogFuer } from './abrechnungsstatus.js?v=20261117f2';
+import { statusBadge as abrStatusBadge, oeffneStatusDialogFuer } from './abrechnungsstatus.js?v=20261214c1';
 import { rechnungButtonHtml } from './rechnung-bruecke.js?v=20261207rechnungscent1';
 import { bgKostenzusageHinweis } from './bg-angaben.js?v=20261010zc';
 import { belegnummerRosette } from './belegnummer.js?v=20260817';
@@ -85,6 +85,7 @@ import { darf78040, darf78100, darfErstbefundungNagel,
   from './eingangsbefundung-regel.js?v=20261003a';
 // Seit 04.09.2026 gibt es EINEN Verordnungstopf (`prescriptions`). Diese Datei
 // behaelt ihren podologischen Wortschatz; uebersetzt wird an der Grenze.
+import { ohneExternAbgerechnete } from './extern-betrieb.js?v=20261214c1';
 import { TOPF, PODO_SELECT, PODO_ARBEITSLISTE_OR, PODO_ABGERECHNET_OR, ausTopf, inTopf, statusInTopf, statusAusTopf, patientAnzeigename }
   from './verordnung-topf.js?v=20260930c';
 import { behandlungGesperrt } from './podo-arztangaben.js?v=20261010zc';
@@ -112,7 +113,7 @@ import { zeigeFahrtBeenden, fahrtBeendenHinweisHtml } from './fahrt-beenden.js?v
 import { FOLGE_FRAGE, fussbefundBoxHtml, ladeLetzterBefund, ladeTagesTermin, folgeAusgangstermin, frageFolgetermin,
   hatAnamnese, anamneseFehltNotizHtml, frageAnamnese78040, ANAMNESE_78040_FRAGE, kassierAngebot } from './podo-tag-zusatz.js?v=20261209f1';
 // V7.03p (Melih 15.11.2026): „Zuzahlung kassieren" in der Folgetermin-Frage — Stand wie die Geldzeile.
-import { ladeKassierstand, ladeZahlerLead } from './rezeptinfo-geld.js?v=20261214b1';
+import { ladeKassierstand, ladeZahlerLead } from './rezeptinfo-geld.js?v=20261214c1';
 import { ladeAktuelle } from './anamnese-daten.js?v=20261209f1';
 import { rozetHtml } from './anamnese-rozet.js?v=20261001r';
 // Konsey S0 2a/2b (30.09.2026): Wagner-Rozet (salt-okunur) + Therapiezeit bei c) Komplexbehandlung.
@@ -547,9 +548,9 @@ async function loadPodologieBilling() {
   // demselben owner_id) auch die physiotherapeutischen. Live bestaetigt: eine
   // Zeile ohne therapie_bereich trug „Krankengymnastik am Gerät" unter einem
   // Podologie-Mandanten — eindeutig kein Podologie-Fall, gehoert nicht hierher.
-  const { data: rohZeilen, error } = await ctx.supabase
+  const { data: rohZeilen, error } = await ohneExternAbgerechnete(ctx.supabase
     .from(TOPF)
-    .select(PODO_SELECT)
+    .select(PODO_SELECT))
     .eq('owner_id', ownerId)
     .eq('therapie_bereich', 'podo')
     .or(PODO_ARBEITSLISTE_OR)

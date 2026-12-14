@@ -44,13 +44,13 @@ import { datumDe } from './datum.js?v=20261001a';
  * dieselbe Zusammenführung steht.
  */
 
-import { ladeAktiveVerordnungen } from './verordnung-uebersicht.js?v=20261209i1';
+import { ladeAktiveVerordnungen } from './verordnung-uebersicht.js?v=20261214c1';
 import { zuschnittAufbereitet } from './standort-zuschnitt.js?v=20261209i1';
-import { statusBadgeGross, bereichBadge, BITTE_PRUEFEN_FARBE, oeffneStatusDialogFuer, verordnungStatusInfo } from './abrechnungsstatus.js?v=20261117f2';
+import { statusBadgeGross, bereichBadge, BITTE_PRUEFEN_FARBE, oeffneStatusDialogFuer, verordnungStatusInfo } from './abrechnungsstatus.js?v=20261214c1';
 import { leerHtml, fehlerHtml, chipsHtml, sucheHtml, zaehleGruppen, trefferText, balkenHtml, istAltDesign, SYMBOL } from './liste-werkzeug.js?v=20261206lw1';
 import { mitFehlerMelder } from './kopf-dokumente.js?v=20261123p3';
-import { zeigeVerordnungDetail } from './verordnung-detail.js?v=20261214b1';
-import { maskeHeimschicken, istVeraendert } from './verordnung-maske.js?v=20261214b1';
+import { zeigeVerordnungDetail } from './verordnung-detail.js?v=20261214c1';
+import { maskeHeimschicken, istVeraendert } from './verordnung-maske.js?v=20261214c1';
 import { darfVerwerfen } from './verwerfen-schutz.js?v=20261214b1';
 import { on } from './signal.js?v=20260813';
 
@@ -247,7 +247,7 @@ function zeileHtml(v, esc) {
     <td style="white-space:nowrap;">${nummer}</td>
     <td>${bereichBadge(v.quelle)}</td>
     <td style="text-align:center;white-space:nowrap;color:var(--text-muted);">${zaehler}</td>
-    <td>${v.entwurf ? statusBadgeGross('physio', 'parsed') : v.quelle === 'podologie'
+    <td>${v.entwurf ? statusBadgeGross('physio', 'parsed') : v.quelle === 'podologie' && v.status !== 'extern_abgerechnet'
       ? `<button type="button" class="vord-status-btn" data-vord-id="${esc(v.id)}" title="Abrechnungsstatus ändern"
            style="background:none;border:0;padding:0;cursor:pointer;">${statusBadgeGross(v.quelle, v.status)}</button>`
       : statusBadgeGross(v.quelle, v.status)}</td>
@@ -272,7 +272,7 @@ function zeileHtmlAlt(v, esc) {
     ? `<span class="vord-pruefen-name">${SYMBOL.warnung}${esc(v.nachname || '—')}</span>`
     : esc(v.nachname || '—');
   const pille = statusPille(v);
-  const status = v.entwurf || v.quelle !== 'podologie'
+  const status = v.entwurf || v.quelle !== 'podologie' || v.status === 'extern_abgerechnet'
     ? pille
     : `<button type="button" class="vord-status-btn hw-pille-knopf" data-vord-id="${esc(v.id)}" title="Abrechnungsstatus ändern">${pille}</button>`;
   const klassen = ['vord-row', gewaehlt ? 'vord-row-gewaehlt' : '', bittePruefen ? 'vord-row-pruefen' : ''].filter(Boolean).join(' ');

@@ -18,12 +18,13 @@
 // sie mindern die Forderung, nicht das Soll.
 
 import { berlinHeute } from '../../lib/berlin-tag.js';
+import { alleSeiten } from '../../lib/praxis-nutzung.js';
 import { verordnungFestschreiben } from '../api/betriebsart.js';
 import { physioLeistungszeilen } from '../codes/physio-leistungszeilen.js';
 import { LEGS_BY_FACHBEREICH, abrechnungscodeAusLegs, legsFuer } from '../codes/legs.js';
 import { resolvePreis } from '../preise/resolver.js';
 import { calcAbrechnungsfallZuzahlung, ersterBehandlungstagAus } from './calculator.js';
-import { ladeErbrachteSitzungen } from './erbrachte-sitzungen.js';
+import { erbrachteAusSitzungen, flacheBehandlungen, ladeErbrachteSitzungen } from './erbrachte-sitzungen.js';
 
 /** Fachbereiche mit voller Zuzahlung ab dem ersten Termin. */
 const VOLLE_MENGE = new Set(['physio', 'ergo']);
@@ -35,9 +36,9 @@ const BEREICH_AUS_SEKTOR = { physiotherapy: 'physio', ergotherapie: 'ergo', podo
 export const SOLL_SITZUNGSFELDER = 'id, session_number, status, done_at, heilmittel_index, ergaenzend_erbracht, '
   + 'bookings:booking_id (hausbesuch, start_time, status)';
 
-const SOLL_FELDER = 'id, owner_id, status, therapie_bereich, zuzahlung_befreit, zuzahlung_altsystem_eur, ausstellungsdatum, '
+export const SOLL_FELDER = 'id, owner_id, status, therapie_bereich, zuzahlung_befreit, zuzahlung_altsystem_eur, ausstellungsdatum, '
   + 'heilmittel, heilmittel_position, heilmittel_items, anzahl_einheiten, vorrangig_einheiten, doppelbehandlung, '
-  + 'ergaenzend_position, ergaenzend_einheiten, hausbesuch, hausbesuch_ort, abrechnung_status, abrechnung_status_manuell_am, '
+  + 'ergaenzend_position, ergaenzend_einheiten, hausbesuch, hausbesuch_ort, abrechnung_status, abrechnung_status_manuell_am, extern_abgerechnet_am, '
   + `leads:patient_id (geburtsdatum), prescription_sessions (${SOLL_SITZUNGSFELDER})`;
 
 /** @param {unknown} v */
@@ -176,6 +177,7 @@ function istAbgebrochen(rx, korrekturGrund, unvollstaendig) {
   if (korrekturGrund === 'abbruch' || rx?.status === 'cancelled') return true;
   const st = rx?.abrechnung_status;
   if (st && st !== 'bereit') return true;                                          // steckt in einer Abrechnung
+  if (rx?.extern_abgerechnet_am) return unvollstaendig;                            // extern abgerechnet = beendet (0181)
   return st === 'bereit' && !!rx?.abrechnung_status_manuell_am && unvollstaendig;  // von Hand vorzeitig freigegeben
 }
 
@@ -197,17 +199,23 @@ async function ladeVorrangquellen(supabase, rxId, tenantId) {
   wirf(zeilen.error, 'Abrechnungszeilen');
   wirf(korrekturen.error, 'Zuzahlungskorrekturen');
   wirf(guthaben.error, 'Guthaben');
+  return ordneVorrangquellen(zeilen.data || [], korrekturen.data || [], guthaben.data || []);
+}
 
-  const zeile = (zeilen.data || []).find((/** @type {any} */ z) => verordnungFestschreiben(z.abrechnung?.betriebsart)
+/**
+ * Welche gespeicherte Quelle gilt? Rein; `zeilen` und `korr` neueste zuerst.
+ * @param {any[]} zeilen @param {any[]} korr @param {any[]} guthaben
+ */
+function ordneVorrangquellen(zeilen, korr, guthaben) {
+  const zeile = zeilen.find((/** @type {any} */ z) => verordnungFestschreiben(z.abrechnung?.betriebsart)
     && z.abrechnung.verarbeitungskennzeichen !== '03' && !['verworfen', 'rejected'].includes(z.abrechnung.status));
-  const korr = korrekturen.data || [];
   const verrechnet = korr.filter((/** @type {any} */ k) => k.grund_code === 'guthaben_verrechnung')
     .reduce((/** @type {number} */ s, /** @type {any} */ k) => s + Math.max(0, Number(k.alt_betrag_eur || 0) - Number(k.neu_betrag_eur || 0)), 0);
   return {
     zeile: zeile || null,
     korrektur: korr.find((/** @type {any} */ k) => k.grund_code !== 'guthaben_verrechnung') || null,
     verrechnet: r2(verrechnet),
-    guthaben: r2((guthaben.data || []).reduce((/** @type {number} */ s, /** @type {any} */ g) => s + Number(g.betrag_eur || 0), 0)),
+    guthaben: r2(guthaben.reduce((/** @type {number} */ s, /** @type {any} */ g) => s + Number(g.betrag_eur || 0), 0)),
   };
 }
 
@@ -232,12 +240,79 @@ async function ladeVorrangquellen(supabase, rxId, tenantId) {
  * @returns {Promise<ZuzahlungSoll>}
  */
 export async function ermittleZuzahlungSoll({ supabase, rx, tenantId, sector = null, heute = berlinHeute() }) {
-  const volleMenge = volleMengeAbErstemTermin(rx, sector);
-  const vorrang = volleMenge
+  const vorrang = volleMengeAbErstemTermin(rx, sector)
     ? await ladeVorrangquellen(supabase, rx.id, tenantId)
-    : { zeile: null, korrektur: null, verrechnet: 0, guthaben: 0 };
+    : OHNE_VORRANG;
+  return berechneZuzahlungSoll({ rx, vorrang, erbracht: await ladeErbrachteSitzungen({ supabase, rx, tenantId }), sector, heute });
+}
 
-  let erbracht = await ladeErbrachteSitzungen({ supabase, rx, tenantId });
+/**
+ * Das Soll vieler Verordnungen mit wenigen Abfragen (offene Posten, Auswertung). Dieselbe Rechnung wie
+ * `ermittleZuzahlungSoll`; eine nicht berechenbare Verordnung liefert `null` statt die ganze Liste zu kippen.
+ *
+ * @param {{ supabase: import('@supabase/supabase-js').SupabaseClient<any>, rxs: any[], tenantId: string, sector?: string | null, heute?: string }} p
+ *   rxs: Zeilen mit `SOLL_FELDER`
+ * @returns {Promise<Map<string, ZuzahlungSoll | null>>}
+ */
+export async function ermittleZuzahlungSollStapel({ supabase, rxs, tenantId, sector = null, heute = berlinHeute() }) {
+  /** @param {string} tabelle @param {string} felder @param {string} spalte @param {string[]} ids @param {boolean} [ohneStorno] */
+  const gesammelt = async (tabelle, felder, spalte, ids, ohneStorno = false) => {
+    /** @type {Map<string, any[]>} */
+    const map = new Map();
+    for (let i = 0; i < ids.length; i += 100) {
+      const teil = ids.slice(i, i + 100);
+      const daten = await alleSeiten((von, bis) => {
+        let q = supabase.from(tabelle).select(felder).eq('owner_id', tenantId).in(spalte, teil);
+        if (ohneStorno) q = q.is('storniert_am', null);
+        return q.order('id', { ascending: true }).range(von, bis);
+      });
+      for (const z of daten) {
+        const liste = map.get(z[spalte]);
+        if (liste) liste.push(z); else map.set(z[spalte], [z]);
+      }
+    }
+    return map;
+  };
+  const vorrangIds = rxs.filter((r) => volleMengeAbErstemTermin(r, sector)).map((r) => r.id);
+  const podoIds = rxs.filter((r) => r.therapie_bereich === 'podo').map((r) => r.id);
+  const [zeilen, korrekturen, guthaben, behandlungen] = await Promise.all([
+    gesammelt('abrechnung_zeile', 'id, prescription_id, zuzahlung_eur, created_at, abrechnung:abrechnung_id (betriebsart, verarbeitungskennzeichen, status)', 'prescription_id', vorrangIds),
+    gesammelt('zuzahlung_korrekturen', 'id, prescription_id, alt_betrag_eur, neu_betrag_eur, grund_code, erfasst_am', 'prescription_id', vorrangIds),
+    gesammelt('zuzahlung_guthaben', 'id, quelle_prescription_id, betrag_eur', 'quelle_prescription_id', vorrangIds),
+    gesammelt('podologie_behandlungen', 'id, verordnung_id, behandlungsdatum, hpnr_codes', 'verordnung_id', podoIds, true),
+  ]);
+  /** @param {any[] | undefined} liste @param {string} feld */
+  const neuesteZuerst = (liste, feld) => [...(liste || [])].sort((a, b) => String(b[feld] || '').localeCompare(String(a[feld] || '')));
+
+  /** @type {Map<string, ZuzahlungSoll | null>} */
+  const ergebnis = new Map();
+  for (const rx of rxs) {
+    try {
+      const vorrang = volleMengeAbErstemTermin(rx, sector)
+        ? ordneVorrangquellen(neuesteZuerst(zeilen.get(rx.id), 'created_at'), neuesteZuerst(korrekturen.get(rx.id), 'erfasst_am'), guthaben.get(rx.id) || [])
+        : OHNE_VORRANG;
+      const erbracht = rx.therapie_bereich === 'podo'
+        ? { podo: true, sitzungen: flacheBehandlungen(behandlungen.get(rx.id)) }
+        : erbrachteAusSitzungen(rx);
+      ergebnis.set(rx.id, berechneZuzahlungSoll({ rx, vorrang, erbracht, sector, heute }));
+    } catch (e) {
+      // Nur fachliche Widersprüche in EINER Verordnung (422). Programmfehler sollen laut scheitern.
+      if (/** @type {any} */ (e)?.status !== 422) throw e;
+      ergebnis.set(rx.id, null);
+    }
+  }
+  return ergebnis;
+}
+
+const OHNE_VORRANG = { zeile: null, korrektur: null, verrechnet: 0, guthaben: 0 };
+
+/**
+ * Die Rechnung selbst: rein, ohne Datenbank.
+ * @param {{ rx: any, vorrang: ReturnType<typeof ordneVorrangquellen>, erbracht: { podo: boolean, sitzungen: any[] }, sector: string | null, heute: string }} p
+ * @returns {ZuzahlungSoll}
+ */
+function berechneZuzahlungSoll({ rx, vorrang, erbracht, sector, heute }) {
+  const volleMenge = volleMengeAbErstemTermin(rx, sector);
   let einheiten = erbracht.sitzungen.length;
   let voll = false;
   if (volleMenge) {

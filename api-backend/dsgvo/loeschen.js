@@ -281,7 +281,7 @@ async function kontoLoeschenIntern(supabase, { ownerId, ownerEmail, vorgangId, s
   }
 
   // ── 2. Behandelt-Regel fuer prescriptions (db-ustasi) ───────────────────────
-  // VO ist behandelt wenn belegnummer, abrechnung_id oder abrechnung_status gesetzt ist,
+  // VO ist behandelt wenn belegnummer, abrechnung_id, abrechnung_status oder extern_abgerechnet_am gesetzt ist,
   // oder Relationen auf Behandlungen/Sitzungen/Rechnungen existieren.
   const behandelteVoIds = new Set();
   const unbehandelteVoIds = new Set();
@@ -289,7 +289,7 @@ async function kontoLoeschenIntern(supabase, { ownerId, ownerEmail, vorgangId, s
   try {
     const { data: vos, error: voErr } = await supabase
       .from('prescriptions')
-      .select('id, belegnummer, abrechnung_id, abrechnung_status, zuzahlung_kassiert_am, zuzahlung_kassiert_eur, status')
+      .select('id, belegnummer, abrechnung_id, abrechnung_status, extern_abgerechnet_am, zuzahlung_kassiert_am, zuzahlung_kassiert_eur, status')
       .eq('owner_id', ownerId);
 
     if (voErr) throw voErr;
@@ -298,7 +298,7 @@ async function kontoLoeschenIntern(supabase, { ownerId, ownerEmail, vorgangId, s
     const kandidaten = [];
     for (const vo of vos || []) {
       // Kassierte Zuzahlung = Beleg; in_therapy/completed/billed = Behandlung begonnen/abgerechnet.
-      if (vo.belegnummer || vo.abrechnung_id || vo.abrechnung_status
+      if (vo.belegnummer || vo.abrechnung_id || vo.abrechnung_status || vo.extern_abgerechnet_am
         || vo.zuzahlung_kassiert_am || Number(vo.zuzahlung_kassiert_eur || 0) > 0
         || ['in_therapy', 'completed', 'billed'].includes(vo.status)) {
         behandelteVoIds.add(vo.id);

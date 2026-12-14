@@ -5,7 +5,7 @@
 import express from 'express';
 import { createClient } from '@supabase/supabase-js';
 import { KONTO_ZUGANG_FELDER, leseBearerToken, pruefeKontoZugang } from '../../lib/konto-zugang.js';
-import { istZuzahlungBezahlt, saldoJeRezept } from '../zuzahlung/bezahlt.js';
+import { ladeOffenePosten, offeneSummen } from '../offene-posten/offene-posten.js';
 import { loadTherapeutenStatistik } from '../statistik/therapeuten.js';
 import { heilmittelSchluessel } from '../statistik/heilmittel-schluessel.js';
 import { berlinHeute, berlinMonatsgrenzen, berlinTagesgrenzen } from '../../lib/berlin-tag.js';
@@ -163,14 +163,18 @@ router.get('/statistik', async (/** @type {import('express').Request} */ req, /*
       startOfLastMonth,
     } = statistikMonatsfenster(monate);
 
-    // Zehn Abfragen parallel. Die Zahlungseingänge laufen bewusst danach,
-    // weil sie auf die Rezept-IDs aus Abfrage 5 eingegrenzt werden.
+    // Offene Posten kommen aus der EINEN gemeinsamen Quelle (Ops #419, Schritt 5): dieselbe Summe wie Liste und
+    // Überblick. Lassen sie sich nicht lesen, sind die Felder null („–“) — nie 0 € und nie eine Teilsumme.
+    const offenPromise = ladeOffenePosten({ supabase, tenantId }).catch((e) => {
+      console.error('[statistik/offene-posten]', e?.code || e?.name || 'Fehler');
+      return null;
+    });
+
     const [
       belegResult,
       leadsResult,
       sessionsResult,
       abrechnungResult,
-      offeneRxResult,
       noShowResult,
       mahnungenResult,
       therapeuten,
@@ -208,17 +212,6 @@ router.get('/statistik', async (/** @type {import('express').Request} */ req, /*
         .eq('owner_id', tenantId)
         .gte('created_at', cutoffIso),
 
-      // 5. Rezepte mit Zuzahlungspflicht. Ob sie offen sind, entscheidet der
-      //    Kassenbuch-Saldo (Abfrage 9) — nicht abrechnung_id. Der frühere
-      //    Filter `abrechnung_id IS NULL` bedeutete "noch nicht bei der Kasse
-      //    eingereicht" und hatte mit der Patientenzahlung nichts zu tun.
-      supabase
-        .from('prescriptions')
-        .select('id, zuzahlung_eur, ausstellungsdatum, zuzahlung_kassiert_am')
-        .eq('owner_id', tenantId)
-        .gt('zuzahlung_eur', 0)
-        .eq('zuzahlung_befreit', false),
-
       // 6. No-show & abgeschlossene Termine im Zeitraum direkt aus `bookings` (K-01, #419):
       //    Seit 14.09.2026 (`termin-nicht-erschienen.js`) stehen No-Shows ausschließlich
       //    auf `bookings.status = 'no_show'` (VO-Einheiten werden auf `'planned'` freigegeben),
@@ -243,11 +236,12 @@ router.get('/statistik', async (/** @type {import('express').Request} */ req, /*
       // 8. Termine je Therapeut, ohne Blocker; Abfragefehler nicht verschlucken.
       loadTherapeutenStatistik(supabase, tenantId, cutoffIso),
 
-      // 9. Ausfallrechnungen im Zeitraum — offen vs. bezahlt
+      // 9. Bezahlte Ausfallrechnungen im Zeitraum (offene kommen aus ladeOffenePosten, ohne Zeitfenster)
       supabase
         .from('ausfallrechnungen')
-        .select('amount_eur, status, created_at')
+        .select('id')
         .eq('owner_id', tenantId)
+        .eq('status', 'bezahlt')
         .gte('created_at', cutoffIso),
 
       // 11. Überweisende Ärzte — seit 04.09.2026 EIN Fetch für beide Zweige:
@@ -269,7 +263,6 @@ router.get('/statistik', async (/** @type {import('express').Request} */ req, /*
     if (belegResult.error) return res.status(500).json({ error: 'belegliste: ' + belegResult.error.message });
     if (leadsResult.error) return res.status(500).json({ error: 'leads: ' + leadsResult.error.message });
     if (abrechnungResult.error) return res.status(500).json({ error: 'abrechnung: ' + abrechnungResult.error.message });
-    if (offeneRxResult.error) return res.status(500).json({ error: 'prescriptions: ' + offeneRxResult.error.message });
     // Sessions query may fail if table doesn't exist yet — treat as empty
     const sessionRows = sessionsResult.error ? [] : (sessionsResult.data || []);
 
@@ -281,11 +274,9 @@ router.get('/statistik', async (/** @type {import('express').Request} */ req, /*
     // billing/belegliste/helper.js), die Summe rechnet sie also von selbst raus.
     //
     // Zwei getrennte Reihen:
-    //   umsatz  = alles (auch Barverkäufe) — die bisherige Bedeutung, unverändert
-    //   bezahlt = nur Forderungen (Zuzahlung, Ausfall, deren Stornos) — das ist
-    //             die Reihe, die im Diagramm gegen "offen" gestellt wird.
-    //             Ein Barverkauf hat mit offenen Forderungen nichts zu tun und
-    //             würde den Vergleich verfälschen.
+    //   umsatz  = alle Zahlungseingänge, auch Privat-/Selbstzahlerrechnungen. Das Diagramm zeigt sie als „Bezahlt“,
+    //             weil „Offen“ seit 14.12.2026 ebenfalls Rechnungen enthält.
+    //   bezahlt = nur Zuzahlung und Ausfall samt Stornos (Bedeutung unverändert).
     const belege = belegResult.data || [];
     /** @type {Map<string, string>} */
     const originalTypById = new Map();
@@ -324,55 +315,19 @@ router.get('/statistik', async (/** @type {import('express').Request} */ req, /*
     }
 
     // ── 1b. Offen je Monat ───────────────────────────────────────────────────
-    // Regel steht in zuzahlung/bezahlt.js — dieselbe wie im Mahnwesen.
-    //
-    // Zahlungseingänge bewusst OHNE Datumsfilter: eine Zuzahlung kann lange nach
-    // Ausstellung des Rezepts eingehen. Dafür auf genau die Rezepte eingegrenzt,
-    // um die es hier geht — vorher lief die Abfrage über das gesamte Kassenbuch
-    // des Mandanten. Greift dort ein Zeilenlimit, fehlen Zahlungen still und die
-    // betroffenen Rezepte gelten fälschlich als offen; genau das soll diese
-    // Auswertung ja verhindern. In Blöcken, damit die URL nicht überläuft.
-    const offeneRxIds = (offeneRxResult.data || []).map(rx => rx.id);
-    const zahlungen = [];
-    for (let i = 0; i < offeneRxIds.length; i += 200) {
-      const block = offeneRxIds.slice(i, i + 200);
-      const { data, error } = await supabase
-        .from('belegliste')
-        .select('prescription_id, amount_eur')
-        .eq('owner_id', tenantId)
-        .in('type', ['zuzahlung', 'storno'])
-        .in('prescription_id', block);
-      if (error) return res.status(500).json({ error: 'belegliste: ' + error.message });
-      zahlungen.push(...(data || []));
-    }
-    const saldoByRx = saldoJeRezept(zahlungen);
-
-    const offeneRx = (offeneRxResult.data || []).filter(rx => !istZuzahlungBezahlt({
-      zuzahlungEur: rx.zuzahlung_eur,
-      kassiertAm: rx.zuzahlung_kassiert_am,
-      saldo: saldoByRx.get(rx.id) || 0,
-    }));
-
+    const offen = await offenPromise;
     /** @type {Record<string, number>} */
     const offenByMonth = {};
-    for (const rx of offeneRx) {
-      if (!rx.ausstellungsdatum) continue; // ohne Datum keinem Monat zuzuordnen
-      const key = String(rx.ausstellungsdatum).slice(0, 7);
-      offenByMonth[key] = (offenByMonth[key] || 0) + Number(rx.zuzahlung_eur || 0);
-    }
-    // Unbezahlte Ausfallrechnungen zählen ebenfalls als offener Betrag.
-    const ausfallRows = ausfallResult.error ? [] : (ausfallResult.data || []);
-    for (const a of ausfallRows) {
-      if (a.status !== 'offen') continue;
-      const key = berlinMonatKey(a.created_at);
-      offenByMonth[key] = (offenByMonth[key] || 0) + Number(a.amount_eur || 0);
+    for (const p of offen?.posten || []) {
+      const key = String(p.datum || '').slice(0, 7);
+      if (key) offenByMonth[key] = (offenByMonth[key] || 0) + p.betrag;
     }
 
     const monatlich = monateListe.map((key) => ({
       monat: key,
       umsatz: r2(umsatzByMonth[key]),    // alle Belegarten — Bedeutung wie bisher
-      bezahlt: r2(bezahltByMonth[key]),  // nur Forderungen, gehört zu `offen`
-      offen: r2(offenByMonth[key]),
+      bezahlt: r2(bezahltByMonth[key]),  // nur Zuzahlung + Ausfall, ohne Rechnungen (Bedeutung wie bisher)
+      offen: offen ? r2(offenByMonth[key]) : null,
     }));
 
     // ── 2. Patient stats ─────────────────────────────────────────────────────
@@ -395,24 +350,11 @@ router.get('/statistik', async (/** @type {import('express').Request} */ req, /*
       .filter(a => a.status === 'accepted')
       .reduce((sum, a) => sum + Number(a.total_eur || 0), 0);
 
-    // ── 5. Offene Zuzahlungen ────────────────────────────────────────────────
-    // Rückwärtskompatibel: offene_zuzahlungen bleibt eine Anzahl. Die Summe
-    // kommt zusätzlich, weil "17 offene Rezepte" ohne Betrag wenig aussagt.
-    const offene_zuzahlungen = offeneRx.length;
-    const offene_zuzahlungen_summe = r2(offeneRx.reduce((s, rx) => s + Number(rx.zuzahlung_eur || 0), 0));
-    const offeneAusfall = ausfallRows.filter(a => a.status === 'offen');
-    const offene_ausfall_summe = r2(offeneAusfall.reduce((s, a) => s + Number(a.amount_eur || 0), 0));
-    // Gesamtsumme aller offenen Forderungen — Zuzahlungen und Ausfallrechnungen.
-    //
-    // Achtung: das ist NICHT die Summe der gelben Balken. Das Diagramm zeigt nur
-    // die letzten `monate` Monate, die Kachel dagegen alles Offene, auch ältere
-    // Forderungen. Die Kachel absichtlich so: eine Praxis will wissen, wie viel
-    // Geld insgesamt aussteht, nicht wie viel davon zufällig ins Fenster fällt.
-    // Damit die Oberfläche die Lücke benennen kann statt sie zu verschweigen,
-    // kommt der ausserhalb liegende Anteil separat mit.
-    const offen_gesamt_summe = r2(offene_zuzahlungen_summe + offene_ausfall_summe);
+    // ── 5. Offene Posten ─────────────────────────────────────────────────────
+    // `offen_gesamt_summe` umfasst alles Offene, auch älter als das Diagramm; der Anteil davor kommt separat mit.
+    const summen = offen ? offeneSummen(offen.posten) : null;
     const fensterStart = monatlich.length ? monatlich[0].monat : null;
-    const offen_ausserhalb_fenster = fensterStart
+    const offen_ausserhalb_fenster = !offen ? null : fensterStart
       ? r2(Object.entries(offenByMonth)
           .filter(([key]) => key < fensterStart)
           .reduce((s, [, betrag]) => s + betrag, 0))
@@ -526,16 +468,20 @@ router.get('/statistik', async (/** @type {import('express').Request} */ req, /*
         abgelehnt: abr_abgelehnt,
         summe_akzeptiert: Math.round(summe_akzeptiert * 100) / 100,
       },
-      offene_zuzahlungen,
-      offene_zuzahlungen_summe,
-      offen_gesamt_summe,
+      offene_zuzahlungen: summen?.zuzahlung.anzahl ?? null,
+      offene_zuzahlungen_summe: summen?.zuzahlung.summe ?? null,
+      offene_rechnungen: summen?.rechnung.anzahl ?? null,
+      offene_rechnungen_summe: summen?.rechnung.summe ?? null,
+      offen_gesamt_summe: summen?.gesamt.summe ?? null,
+      zuzahlungen_ungeklaert: offen?.ungeklaert.length ?? null,
+      zuzahlung_extern: offen?.zuzahlungExtern ?? null,
       // Anteil von offen_gesamt_summe, der älter ist als das Diagramm-Fenster und
       // deshalb in keinem gelben Balken auftaucht.
       offen_ausserhalb_fenster,
       ausfallrechnungen: {
-        offen: offeneAusfall.length,
-        offen_summe: offene_ausfall_summe,
-        bezahlt: ausfallRows.filter(a => a.status === 'bezahlt').length,
+        offen: summen?.ausfall.anzahl ?? null,
+        offen_summe: summen?.ausfall.summe ?? null,
+        bezahlt: ausfallResult.error ? null : (ausfallResult.data || []).length,
       },
       no_show: { count: noShowCount, rate: noShowRate },
       mahnungen: { gesamt: mahnGesamt, bezahlt: mahnBezahlt, offen: mahnOffen },

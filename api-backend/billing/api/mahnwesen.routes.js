@@ -10,6 +10,7 @@ import { kontoZugangSelect, leseBearerToken, pruefeKontoZugang } from '../../lib
 import { renderMahnung } from '../pdf/mahnung.template.js';
 import { praxisKopf } from '../../lib/rechnung-snapshot.js';
 import { istZuzahlungBezahlt, saldoJeRezept } from '../zuzahlung/bezahlt.js';
+import { ladeExternBetrieb } from '../utils/extern-betrieb.js';
 import { pruefeStufe, LEVEL_DAYS } from '../mahnwesen/stufe.js';
 import { gespeicherteAusfallFaelligkeit, ausfallIstFaellig } from '../ausfall/faelligkeit.js';
 
@@ -73,7 +74,7 @@ router.get('/mahnwesen/offene', async (/** @type {import('express').Request} */ 
     const { tenantId } = auth;
 
     // 1. Fetch prescriptions with unpaid Zuzahlung that have been billed
-    const { data: rxRows, error: rxErr } = await supabase
+    const { data: rxAlle, error: rxErr } = await supabase
       .from('prescriptions')
       .select(`
         id, owner_id, patient_id, zuzahlung_eur, zuzahlung_befreit,
@@ -86,6 +87,9 @@ router.get('/mahnwesen/offene', async (/** @type {import('express').Request} */ 
       .not('abrechnung_id', 'is', null);
 
     if (rxErr) return res.status(500).json({ error: rxErr.message });
+    // Zuzahlung extern kassiert (0181): Praxura kennt die Zahlungen nicht und mahnt sie nicht. Ausfallrechnungen bleiben.
+    const { zuzahlung: zuzahlungExtern } = await ladeExternBetrieb(supabase, tenantId);
+    const rxRows = zuzahlungExtern ? [] : rxAlle;
 
     // Kein frueher Ausstieg mehr, wenn es keine offenen Rezepte gibt — sonst
     // blieben die Ausfallrechnungen weiter unsichtbar.

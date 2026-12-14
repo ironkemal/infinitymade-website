@@ -1,4 +1,5 @@
 import { datumDe } from './datum.js?v=20261001a';
+import { anzeigeStatus, ohneExternAbgerechnete } from './extern-betrieb.js?v=20261214c1';
 /**
  * verordnung-uebersicht.js — die aktiven Verordnungen eines Patienten,
  * nebeneinander, jede mit eigenem Sitzungszähler.
@@ -69,7 +70,7 @@ import { datumDe } from './datum.js?v=20261001a';
 'use strict';
 
 import { belegnummerRosette, belegnummerText } from './belegnummer.js?v=20260817';
-import { bereichFarbe, bereichBadge, BITTE_PRUEFEN_FARBE } from './abrechnungsstatus.js?v=20261117f2';
+import { bereichFarbe, bereichBadge, BITTE_PRUEFEN_FARBE } from './abrechnungsstatus.js?v=20261214c1';
 // Seit 04.09.2026 EIN Verordnungstopf (`prescriptions`). `ausTopf()` übersetzt
 // eine Zeile davon in genau den podologischen Wortschatz, den `ausPodo()`
 // unten schon immer erwartet hat (lead_id, behandlungseinheiten,
@@ -284,13 +285,13 @@ export async function ladeAktiveVerordnungen(
     'belegnummer, verordnungsnummer, prescription_sessions(id, status), ' +
     'therapie_bereich, icd10_2, leitsymptomatik, pat_leitsymptomatik, ' +
     'heilmittel_position, heilmittel_items, behandlungsbeginn, ' +
-    'versichertennummer, krankenkasse_ik, kostentraeger_ik, doctor_lanr, doctor_bsnr, rezeptart, ' +
+    'versichertennummer, krankenkasse_ik, kostentraeger_ik, doctor_lanr, doctor_bsnr, rezeptart, extern_abgerechnet_am, ' +
     // C2 (01.12.2026): Felder, die voAusGespeicherterVerordnung liest — sonst falsche ⚠ in der Liste.
     'diagnose_freitext, ergaenzendes_heilmittel, ergaenzend_einheiten, ' +
     'leads!patient_id(first_name, last_name, patientennummer, versichertennummer, business_id), aerzte!arzt_id(lanr, bsnr)';
   const voSelect =
     'id, patient_id, patient_name, ausstellungsdatum, diagnosegruppe, icd10, icd10_2, ' +
-    'anzahl_einheiten, frequenz, status, abrechnung_status, is_dringend, hausbesuch, rezeptart, ' +
+    'anzahl_einheiten, frequenz, status, abrechnung_status, is_dringend, hausbesuch, rezeptart, extern_abgerechnet_am, ' +
     'behandlungsanlass, heilmittel_items, belegnummer, verordnungsnummer, ' +
     'leitsymptomatik, pat_leitsymptomatik, heilmittel, heilmittel_position, behandlungsbeginn, ' +
     'versichertennummer, krankenkasse_ik, kostentraeger_ik, doctor_lanr, doctor_bsnr, ' +
@@ -311,7 +312,7 @@ export async function ladeAktiveVerordnungen(
     // zeigt auch Abgerechnetes — dort ist gerade der Statuswechsel die
     // Information, und eine Verordnung, die nach der Abrechnung aus der Liste
     // verschwindet, sieht aus wie ein Datenverlust.
-    if (nurAktive) q = q.not('status', 'in', `(${PHYSIO_ABGESCHLOSSEN.map(s => `"${s}"`).join(',')})`);
+    if (nurAktive) q = ohneExternAbgerechnete(q).not('status', 'in', `(${PHYSIO_ABGESCHLOSSEN.map(s => `"${s}"`).join(',')})`);
     return q;
   };
 
@@ -436,7 +437,7 @@ export async function ladeAktiveVerordnungen(
       leadId: rx.patient_id || null,
       standortId: p.business_id ?? null,   // Phase I: Standort-Zuschnitt der Seite (NULL = praxisweit)
       erbracht, verordnet,
-      status: rx.status,
+      status: anzeigeStatus(rx, rx.status),
       entwurf: rx.status === 'parsed',
       rezeptart: rx.rezeptart || null,
       dringend: !!rx.is_dringend,
@@ -469,7 +470,7 @@ export async function ladeAktiveVerordnungen(
       leadId: v.lead_id || null,
       standortId: p.business_id ?? null,
       erbracht, verordnet,
-      status: v.status,
+      status: anzeigeStatus(v, v.status),
       entwurf: v.bearbeitung_status === 'parsed',
       rezeptart: v.rezeptart || null,
       dringend: !!v.dringend,

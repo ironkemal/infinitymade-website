@@ -48,7 +48,7 @@ test('zeigeRechnungsModus("ansicht") setzt .hidden an allen vier Elementen', () 
     }),
   };
   zeigeRechnungsModus('ansicht');
-  assert.deepEqual(gesetzt, { invListWrap: true, invEditor: true, invView: false, invNewBtn: true });
+  assert.deepEqual(gesetzt, { invListWrap: true, offenePosten: true, invEditor: true, invView: false, invNewBtn: true });
 });
 
 test('zeigeRechnungsModus uebersteht ein fehlendes Element (kein Wurf)', () => {
@@ -176,4 +176,12 @@ test('renderInvList (Alt-Design): eine Status-Pille je Zeile, Nummer escaped, ZU
   assert.ok(innerHTML.includes('data-id="p-1" title="Zahlungseingang verbuchen"'));
   assert.ok(!innerHTML.includes('data-id="p-2" title="Zahlungseingang verbuchen"'), 'Bezahlt: kein Zahlungsknopf');
   assert.doesNotMatch(innerHTML, /Gesendet/);
+});
+
+test('rechnungsSummen: mit offenen Posten zählt der Rest, Zuzahlungsrechnungen zählen dort (Ops #419)', () => {
+  const s = rechnungsSummen([
+    { id: 'a', status: 'sent', payment_status: 'partial', total_patient: 100 },
+    { id: 'zu', invoice_type: 'zuzahlung', status: 'sent', payment_status: 'pending', total_patient: 18.88 },
+  ], new Date('2026-12-14T10:00:00Z'), new Map([['a', 60]]));
+  assert.deepEqual([s.offen, s.offenBetrag, s.teilbezahlt], [1, 60, 1]);
 });

@@ -30,7 +30,7 @@
 
 'use strict';
 
-import { statusBadge } from './abrechnungsstatus.js?v=20261117f2';
+import { statusBadge } from './abrechnungsstatus.js?v=20261214c1';
 import { datumDe } from './datum.js?v=20261001a';
 
 /**

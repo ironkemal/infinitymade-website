@@ -56,6 +56,15 @@ export async function ladeErbrachteSitzungen({ supabase, rx, tenantId }) {
     if (error) throw error;
     return { podo: true, sitzungen: flacheBehandlungen(data) };
   }
+  return erbrachteAusSitzungen(rx);
+}
+
+/**
+ * Physio/Ergo/Logo: erbrachte Leistungszeilen aus den mitgeladenen Sitzungen (rein, ohne DB).
+ * @param {ErbrachteSitzungenRx} rx
+ * @returns {{ podo: false, sitzungen: Array<{ id: string, done_at: string|null, code: string, art: 'vorrangig'|'ergaenzend'|'hausbesuch' }> }}
+ */
+export function erbrachteAusSitzungen(rx) {
   // Physio/Ergo/Logo: dieselben Zeilen wie der §302-Mapper (ergänzend, Hausbesuch,
   // Doppelbehandlung) — billing/codes/physio-leistungszeilen.js. Anzahl 2 wird hier
   // zu zwei Zeilen, weil die Druckwege je Zeile einen Einzelpreis rechnen.

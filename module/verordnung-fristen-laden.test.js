@@ -18,6 +18,7 @@ function baueMockSupabase(alleZeilen, { fehlerAbSeite = null } = {}) {
         eq(k, v) { state.filters.push(['eq', k, v]); return q; },
         not(k, op, v) { state.filters.push(['not', k, op, v]); return q; },
         or(expr) { state.orFilter = expr; return q; },
+        is(k, v) { state.filters.push(['is', k, v]); return q; },
         order() { return q; },
         gt(k, v) { if (k === 'id') state.gtId = v; return q; },
         limit(n) { state.limit = n; return q; },
@@ -65,6 +66,7 @@ test('ladeOffeneVerordnungenPaginiert: liest mehr als 200 Zeilen über mehrere S
     sb.aufrufe[0].filters.find(f => f[0] === 'not'),
     ['not', 'status', 'in', '(completed,billed,cancelled)']
   );
+  assert.deepEqual(sb.aufrufe[0].filters.find(f => f[0] === 'is'), ['is', 'extern_abgerechnet_am', null]);
   assert.equal(sb.aufrufe[0].gtId, null);
   assert.equal(sb.aufrufe[1].gtId, 'rx-0100');
   assert.equal(sb.aufrufe[2].gtId, 'rx-0200');

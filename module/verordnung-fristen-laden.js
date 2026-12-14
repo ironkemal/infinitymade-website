@@ -44,6 +44,7 @@ export async function ladeOffeneVerordnungenPaginiert(
       .select(select)
       .eq('owner_id', ownerId)
       .not('status', 'in', '(completed,billed,cancelled)')
+      .is('extern_abgerechnet_am', null)   // 0181: in THEORG o. ä. abgerechnet = keine offene Frist mehr
       .order('id', { ascending: true })
       .limit(seitenGroesse);
     if (typeof bizScope === 'function') q = bizScope(q, 'patients');

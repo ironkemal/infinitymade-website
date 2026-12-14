@@ -1,10 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { geldAuswerten, ladeGeld, geldHtml, monatText } from './startseite-geld.js';
+import { geldAuswerten, mitOffenenPosten, ladeGeld, geldHtml, monatText } from './startseite-geld.js';
 
 const ANTWORT = {
   monatlich: [{ monat: '2026-10', umsatz: 900, bezahlt: 120, offen: 0 }, { monat: '2026-11', umsatz: 500, bezahlt: 84.5, offen: 30 }],
-  offene_zuzahlungen: 3, offene_zuzahlungen_summe: 30, offen_gesamt_summe: 72,
+  offene_zuzahlungen: 3, offene_zuzahlungen_summe: 30, offene_rechnungen: 2, offene_rechnungen_summe: 160, offen_gesamt_summe: 232, zuzahlung_extern: false,
   ausfallrechnungen: { offen: 1, offen_summe: 42, bezahlt: 2 },
   mahnungen: { gesamt: 4, bezahlt: 1, offen: 3 },
   aerzte: [{ arzt_name: 'darf nicht auftauchen' }],
@@ -15,7 +15,7 @@ const antwort = (status, body) => async () => ({ ok: status < 400, status, json:
 test('geldAuswerten liest alle Zahlungen laut Zahlungsjournal (umsatz), letzter Monat = laufender', () => {
   assert.deepEqual(geldAuswerten(ANTWORT), {
     monat: '2026-11', kassiert: 500,
-    zuzahlungen: { anzahl: 3, summe: 30 }, ausfall: { anzahl: 1, summe: 42 }, offenGesamt: 72, mahnungenOffen: 3,
+    zuzahlungen: { anzahl: 3, summe: 30 }, rechnungen: { anzahl: 2, summe: 160 }, ausfall: { anzahl: 1, summe: 42 }, offenGesamt: 232, zuzahlungExtern: false, mahnungenOffen: 3,
   });
 });
 
@@ -69,6 +69,9 @@ test('geldHtml: laden, fehler (mit Erneut), ok ohne Arztdaten und ohne „Umsatz
   assert.match(ok, /500,00 €/);
   assert.match(ok, /3 · 30,00 €/);
   assert.match(ok, /1 · 42,00 €/);
+  assert.match(ok, /2 · 160,00 €/);
+  assert.match(ok, /Offen gesamt<\/span><span class="zahl">232,00 €/);
+  assert.doesNotMatch(geldHtml({ status: 'ok', daten: geldAuswerten({ ...ANTWORT, zuzahlung_extern: true }) }), /Zuzahlungen offen/);
   assert.doesNotMatch(ok, /Umsatz|darf nicht/);
 });
 
@@ -84,4 +87,12 @@ test('monatText', () => {
   assert.equal(monatText('2025-12', jetzt), 'Dezember 2025');
   assert.equal(monatText('2026-13', jetzt), '');
   assert.equal(monatText(null, jetzt), '');
+});
+
+test('mitOffenenPosten: Startseite übernimmt die Summen der Kachel, ohne Antwort bleibt alles (Ops #419)', () => {
+  const geld = geldAuswerten(ANTWORT);
+  const neu = mitOffenenPosten(geld, { summen: { gesamt: { anzahl: 2, summe: 78.88 }, rechnung: { anzahl: 1, summe: 60 }, ausfall: { anzahl: 0, summe: 0 }, zuzahlung: { anzahl: 1, summe: 18.88 } }, zuzahlung_extern: false });
+  assert.deepEqual([neu.offenGesamt, neu.rechnungen, neu.kassiert], [78.88, { anzahl: 1, summe: 60 }, geld.kassiert]);
+  assert.equal(mitOffenenPosten(geld, null), geld);
+  assert.equal(mitOffenenPosten(null, {}), null);
 });

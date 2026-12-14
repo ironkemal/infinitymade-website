@@ -222,6 +222,13 @@ const PHYSIO_STATUS = [
   },
 ];
 
+/** Kein Wert der Datenbank: `anzeigeStatus()` (extern-betrieb.js) setzt ihn bei `extern_abgerechnet_am` (0181). */
+const EXTERN_STATUS = {
+  key: 'extern_abgerechnet', label: 'Extern abgerechnet', kurz: 'Extern abgerechnet',
+  farbe: 'var(--text-muted)', bg: 'var(--bg-card)',
+  hilfe: 'In THEORG / einem anderen System abgerechnet. Praxura rechnet diese Verordnung nicht ab. Zurücknehmen: Abrechnung, solange die Kassenabrechnung dort läuft.',
+};
+
 const PHYSIO_BY_KEY = new Map(PHYSIO_STATUS.map(s => [s.key, s]));
 
 /**
@@ -235,6 +242,7 @@ const PHYSIO_BY_KEY = new Map(PHYSIO_STATUS.map(s => [s.key, s]));
  */
 export function verordnungStatusInfo(quelle, status) {
   if (!status) return null;
+  if (status === EXTERN_STATUS.key) return EXTERN_STATUS;
   const tabelle = quelle === 'podologie' ? BY_KEY : PHYSIO_BY_KEY;
   return tabelle.get(status)
       // Ein unbekannter Wert wird gezeigt, wie er in der Spalte steht. Ihn auf
@@ -410,7 +418,7 @@ export async function ladeStatusJePatient(supabase, ownerId) {
   // Bereichen dieselbe; nur der Statuswechsel aus der Liste ist serverseitig podologisch.
   const { data, error } = await supabase
     .from(TOPF)
-    .select('id, patient_id, abrechnung_status, therapie_bereich, status')
+    .select('id, patient_id, abrechnung_status, extern_abgerechnet_am, therapie_bereich, status')
     .eq('owner_id', ownerId)
     .not('patient_id', 'is', null);
 
@@ -424,6 +432,7 @@ export async function ladeStatusJePatient(supabase, ownerId) {
     const row = ausTopf(roh);
     // Physio: eine stornierte Verordnung steht in `status`, nicht in `abrechnung_status`.
     if (roh.status === 'cancelled' && roh.abrechnung_status == null) row.status = 'storniert';
+    if (roh.extern_abgerechnet_am) row.status = 'abgerechnet';   // 0181: extern abgerechnet, keine offene Arbeit
     if (!gruppen.has(row.lead_id)) gruppen.set(row.lead_id, []);
     gruppen.get(row.lead_id).push(row);
   }
@@ -434,7 +443,7 @@ export async function ladeStatusJePatient(supabase, ownerId) {
       // Für die Änderung aus der Liste heraus: DIESE Verordnung ist gemeint.
       // Nur podologisch — PATCH /billing/verordnung/:id/abrechnungsstatus weist
       // andere Bereiche mit 400 ab, dort bleibt das Etikett reine Anzeige.
-      verordnungId: massgebend?.therapie_bereich === 'podo' ? (massgebend?.id ?? null) : null,
+      verordnungId: massgebend?.therapie_bereich === 'podo' && !massgebend?.extern_abgerechnet_am ? (massgebend?.id ?? null) : null,
       anzahl: rows.length,
       // „offen" = macht noch Arbeit. Archiviert und storniert zählen nicht mit.
       offen:  rows.filter(r => !['archiviert', 'storniert'].includes(r.status)).length,

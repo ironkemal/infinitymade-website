@@ -23,7 +23,7 @@
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
   <meta http-equiv="Pragma" content="no-cache" />
   <meta http-equiv="Expires" content="0" />
-  <link rel="stylesheet" href="dashboard.css?v=20261213e6" />
+  <link rel="stylesheet" href="dashboard.css?v=20261214c1" />
   <link rel="stylesheet" href="dashboard-feinschliff.css?v=20261206kalender1" />
   <link rel="stylesheet" href="praxura-design.css?v=20261114v805" />
   <link rel="stylesheet" href="design/shell.css?v=20261202notizen1">
@@ -1503,6 +1503,8 @@
             </div>
           </div>
 
+          <div class="card" id="offenePosten" style="margin-bottom:16px;"><div id="offenePostenInhalt"></div></div>
+
           <div class="table-wrap" id="invListWrap">
             <table class="data-table">
               <thead>
@@ -1785,7 +1787,7 @@
           <div class="card" style="margin-top:20px;background:var(--bg-card);border:1px solid var(--border);">
             <div style="padding:14px 16px 0;">
               <h3 style="margin:0;font-size:15px;">Ausfallrechnungen</h3>
-              <p style="margin:4px 0 10px;font-size:12px;color:var(--text-muted);">Ausfallhonorare bei No-Show / kurzfristiger Absage (aktivierbar pro Standort unter Geschäfte)</p>
+              <p style="margin:4px 0 10px;font-size:12px;color:var(--text-muted);">Ausfallhonorare bei No-Show / kurzfristiger Absage (aktivierbar in den Einstellungen unter „Ausfallgebühr“)</p>
             </div>
             <div class="table-wrap">
               <table class="data-table">
@@ -1917,9 +1919,9 @@
               <div id="statAbrSumme" style="font-size:11px;color:var(--px-ok,#15803d);margin-top:4px;"></div>
             </div>
             <div class="card" style="background:var(--bg-card);border:1px solid var(--border);text-align:center;padding:20px;">
-              <div style="font-size:11px;color:var(--text-muted);margin-bottom:6px;">Offene Zuzahlungen</div>
+              <div style="font-size:11px;color:var(--text-muted);margin-bottom:6px;" title="Rechnungen, Zuzahlungen und Ausfallrechnungen aller Standorte, abzüglich Teilzahlungen">Offene Posten</div>
               <div id="statOffeneZuz" style="font-size:30px;font-weight:700;color:var(--warning-text);">—</div>
-              <div id="statOffeneZuzSub" style="font-size:11px;color:var(--text-muted);margin-top:4px;">unbezahlte Rezepte</div>
+              <div id="statOffeneZuzSub" style="font-size:11px;color:var(--text-muted);margin-top:4px;"></div>
             </div>
             <div class="card" style="background:var(--bg-card);border:1px solid var(--border);text-align:center;padding:20px;">
               <div style="font-size:11px;color:var(--text-muted);margin-bottom:6px;">Nichterschienen</div>
@@ -1935,7 +1937,7 @@
 
           <!-- Bar chart -->
           <div class="card" style="background:var(--bg-card);border:1px solid var(--border);">
-            <div style="font-weight:600;font-size:14px;margin-bottom:16px;color:var(--text-main);">Zuzahlungen und Ausfallhonorare · bezahlt / offen</div>
+            <div style="font-weight:600;font-size:14px;margin-bottom:16px;color:var(--text-main);">Zahlungseingänge und offene Posten je Monat</div>
             <div id="statBarChart" style="display:flex;align-items:flex-end;gap:8px;height:160px;padding-bottom:4px;border-bottom:1px solid var(--border);">
               <div style="color:var(--text-muted);font-size:13px;">Lade…</div>
             </div>
@@ -2956,6 +2958,7 @@
                   <div id="certStatus" style="margin-top:12px;font-size:13px;color:var(--text-muted);">Noch kein ITSG-Zertifikat hinterlegt.</div>
                   <div class="form-hint" style="margin-top:8px;">Das ITSG/Dakota-Zertifikat (.p12) wird beim Erstellen einer Abrechnung im Browser eingelesen und signiert die DTA-Datei lokal — der private Schlüssel verlässt Ihren Rechner nicht.</div>
                   <div id="betriebsartMount"></div>
+                  <div id="externBetriebMount" hidden></div>
                 </div>
               </div>
 

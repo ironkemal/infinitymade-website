@@ -9,7 +9,7 @@
 // Lizenztexte der Server-Komponente (routes/ueber.js — Begründung dort).
 
 import { SUPPORT_ADRESSE } from './support-kontakt.js';
-import { httpsUrl } from './branding.js?v=20261123sp1';
+import { httpsUrl } from './branding.js?v=20261214c1';
 
 export const HERSTELLER = Object.freeze({
   name: 'Yavuz Kemal Demir',

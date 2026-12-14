@@ -52,7 +52,7 @@ import { istVergeben, ladePodoTermine, bindeTermin, podoBelegung } from './veror
 import { zeigeSitzungenArbeit, setzeSitzungenKopf } from './termin-panel.js?v=20261209i1';
 import { zeigeSitzungsSeiten, verdrahteSitzungsUmschalter } from './sitzungen-ansicht.js?v=20260919';
 import { serienAnzahl, serienKnopfText } from './serien-termine.js?v=20261119serie';
-import { rxGeschlossen } from './termin-verordnung.js?v=20261123p3';
+import { rxGeschlossen } from './termin-verordnung.js?v=20261214c1';
 
 /** Klartext der Befundpositionen — dieselben Namen wie im Sitzungsplan. */
 const BEFUND_NAME = Object.freeze({
@@ -404,7 +404,7 @@ async function ladeVerordnung(sb, { ownerId, leadId, vordId }) {
   // nur `booking?.hausbesuch`, und eine Verordnung "Hausbesuch: ja" wurde bei
   // der Serienverteilung ignoriert, sobald der Ausgangstermin keiner war.
   const spalten = 'id, heilmittel, heilmittel_feld_text, heilmittel_position, diagnosegruppe, '
-                + 'anzahl_einheiten, ausstellungsdatum, patient_id, therapie_bereich, frequenz, hausbesuch, status, abrechnung_status';
+                + 'anzahl_einheiten, ausstellungsdatum, patient_id, therapie_bereich, frequenz, hausbesuch, status, abrechnung_status, extern_abgerechnet_am';
   if (vordId) {
     const { data } = await sb.from('prescriptions').select(spalten)
       .eq('id', vordId).eq('owner_id', ownerId).eq('therapie_bereich', 'podo').maybeSingle();
@@ -413,7 +413,7 @@ async function ladeVerordnung(sb, { ownerId, leadId, vordId }) {
   if (!leadId) return null;
   const { data } = await sb.from('prescriptions').select(spalten)
     .eq('owner_id', ownerId).eq('patient_id', leadId).eq('therapie_bereich', 'podo')
-    .or('abrechnung_status.is.null,abrechnung_status.eq.bereit')
+    .or('abrechnung_status.is.null,abrechnung_status.eq.bereit').is('extern_abgerechnet_am', null)
     .not('status', 'in', '("cancelled")')
     .order('ausstellungsdatum', { ascending: false, nullsFirst: false })
     .limit(1);

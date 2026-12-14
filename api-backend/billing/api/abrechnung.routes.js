@@ -64,6 +64,7 @@ import {
   statusAusAbrechnungStatus, abrechnungStatusAusStatus,
 } from '../utils/einreichbar.js';
 import { zeilenAusDta, betraegeFuerVerordnung } from '../utils/abrechnung-zeilen.js';
+import { externAbgerechnetKonflikt } from '../utils/extern-betrieb.js';
 import { ikFehltAntwort } from '../utils/ik-fehlt.js';
 import { kartenIkFehler } from '../utils/karten-ik.js';
 import { kostentraegerFrischAbleiten, kostentraegerIkZurueckschreiben, kostentraegerGeaendertAntwort } from '../utils/kostentraeger-frisch.js';
@@ -976,6 +977,29 @@ async function physioPublikationV1Create({ req, res, userId, tenantId, profile, 
   });
 }
 
+/**
+ * Die Datei liegt, aber keine Verordnung ließ sich verknüpfen: den eigenen, unveröffentlichten Entwurf verwerfen.
+ * Nummern bleiben verbraucht und erklärbar (0033). Scheitert das Aufräumen, sagt die Meldung es.
+ * @param {{ ownerId: string, abrechnungId: string, verzeichnis: string, pfade: Array<string | null | undefined> }} p
+ */
+async function verwirfOhneVerordnungen({ ownerId, abrechnungId, verzeichnis, pfade }) {
+  let verworfen = false;
+  try {
+    const { data: vorher, error } = await supabase.from('abrechnung').select(ABRECHNUNG_VERSION_FELDER)
+      .eq('id', abrechnungId).eq('owner_id', ownerId).maybeSingle();
+    if (error) throw error;
+    ({ verworfen } = await bereinigeUnveroeffentlichtenEntwurf({
+      db: supabase, vorher, pfade: /** @type {string[]} */ (pfade.filter(Boolean)), verzeichnis, grund: 'VERORDNUNG_ANSPRUCH_KONFLIKT',
+    }));
+  } catch (e) { console.error('[abrechnung] Entwurf nach fehlender Verknüpfung nicht verworfen:', e?.code || e?.message); }
+  return {
+    code: 'VERORDNUNG_ANSPRUCH_KONFLIKT',
+    error: 'Die Verordnungen wurden inzwischen geändert (z. B. als extern abgerechnet markiert). '
+      + (verworfen ? 'Der Entwurf wurde verworfen und nicht eingereicht.' : 'Bitte den angelegten Entwurf NICHT einreichen.')
+      + ' Bitte die Liste neu laden.',
+  };
+}
+
 router.post('/abrechnung/create', async (req, res) => {
   try {
     // ---- auth ----
@@ -1104,7 +1128,7 @@ router.post('/abrechnung/create', async (req, res) => {
         hausbesuch_ort, doppelbehandlung, ergaenzend_position, ergaenzend_einheiten, vorrangig_einheiten,
         doctor_lanr, doctor_bsnr, leitsymptomatik, pat_leitsymptomatik,
         zuzahlung_eur, zuzahlung_befreit,
-        status, abrechnung_status, therapie_bereich, rezeptart,
+        status, abrechnung_status, extern_abgerechnet_am, therapie_bereich, rezeptart,
         bericht_angefordert,
         bericht_status,
         leads:patient_id (first_name, last_name, geburtsdatum, versichertennummer, versichertenstatus, krankenkasse, patientennummer, street, plz, city),
@@ -1129,6 +1153,8 @@ router.post('/abrechnung/create', async (req, res) => {
     if (rxRows.some(r => r.status === 'parsed')) {
       return res.status(409).json({ code: 'VERORDNUNG_ENTWURF', error: 'Entwürfe können nicht abgerechnet werden. Bitte Verordnung ergänzen, erneut prüfen und speichern.' });
     }
+    const externKonflikt = externAbgerechnetKonflikt(rxRows);
+    if (externKonflikt) return res.status(409).json(externKonflikt);
     // Die Physio-Reservierung braucht die Zertifikatzeile. Entwürfe bleiben schreibfrei.
     if (ikAusProfil) {
       await supabase.from('terapeut_zertifikat').upsert({
@@ -1401,7 +1427,23 @@ router.post('/abrechnung/create', async (req, res) => {
     });
     if (upBeg.error) console.warn('[abrechnung] begleitzettel upload failed:', upBeg.error.message);
 
-    // ---- update abrechnung paths + flip prescriptions ----
+    // ---- Verordnungen verknüpfen, DANN veröffentlichen ----
+    // Ein UPDATE für alle: scheitert eine Zeile (z. B. CHECK „extern abgerechnet“, 0181), ist keine verknüpft. Bis
+    // 14.12.2026 stand das nach der Veröffentlichung und der Fehler nur im Log — die Datei blieb ohne Verordnungen
+    // stehen, dieselben Verordnungen blieben offen (guvenlik + onprem: Doppelabrechnung).
+    const { error: upRxErr } = await supabase.from('prescriptions').update({
+      abrechnung_id:     ab.id,
+      abrechnung_status: 'in_abrechnung',
+      status:            'billed',
+    }).in('id', prescriptionIds).eq('owner_id', tenantId);
+    if (upRxErr) {
+      console.error('[abrechnung] prescription link failed:', upRxErr.code || 'Fehler');
+      return res.status(409).json(await verwirfOhneVerordnungen({
+        ownerId: tenantId, abrechnungId: ab.id, verzeichnis: `${tenantId}/${datePath}/${ab.id}`,
+        pfade: [dtaPath, auftrag.pfad, upBeg.error ? null : begleitPath],
+      }));
+    }
+
     await supabase.from('abrechnung').update({
       storage_path:       dtaPath,
       begleitzettel_path: upBeg.error ? null : begleitPath,
@@ -1418,13 +1460,6 @@ router.post('/abrechnung/create', async (req, res) => {
         { pfad: upBeg.error ? null : begleitPath, role: 'begleit', sha256: sha256Hex(Buffer.from(begleitHtml, 'utf8')) },
       ],
     });
-
-    const { error: upRxErr } = await supabase.from('prescriptions').update({
-      abrechnung_id:     ab.id,
-      abrechnung_status: 'in_abrechnung',
-      status:            'billed',
-    }).in('id', prescriptionIds);
-    if (upRxErr) console.warn('[abrechnung] prescription link failed:', upRxErr.message);
 
     // Belegnummer einfrieren. Ab hier liegt sie bei der Kasse und darf sich nie
     // wieder aendern (Anlage 1 TP5 V21, Kap. 7.3) — sonst laesst sich eine
@@ -4460,6 +4495,8 @@ router.post('/abrechnung/create-podologie', async (req, res) => {
     if (vordsRoh.some(v => v.status === 'parsed')) {
       return res.status(409).json({ code: 'VERORDNUNG_ENTWURF', error: 'Entwürfe können nicht abgerechnet werden. Bitte Verordnung ergänzen, erneut prüfen und speichern.' });
     }
+    const externKonflikt = externAbgerechnetKonflikt(vordsRoh);
+    if (externKonflikt) return res.status(409).json(externKonflikt);
     const vords = vordsRoh.map(v => ({ ...v, status: statusAusAbrechnungStatus(v.abrechnung_status) }));
 
     // §302 SGB V gilt nur für Leistungen zulasten der GKV. Frühzeitige Prüfung
@@ -5272,6 +5309,8 @@ router.post('/abrechnung/korrektur', async (req, res) => {
     if ((rxRows || []).length !== rxIds.length) {
       return res.status(404).json({ error: 'Nicht alle Verordnungen zu den gewählten Belegen gefunden.' });
     }
+    const externKonflikt = externAbgerechnetKonflikt(rxRows);
+    if (externKonflikt) return res.status(409).json(externKonflikt);
     const rxById = new Map(rxRows.map(r => [r.id, r]));
 
     let behByVord = {};
@@ -5461,6 +5500,23 @@ router.post('/abrechnung/korrektur', async (req, res) => {
       .upload(begleitPath, Buffer.from(begleitHtml, 'utf8'), { contentType: 'text/html; charset=utf-8', upsert: true });
     if (upBeg.error) console.warn('[abrechnung/korrektur] begleitzettel upload failed:', upBeg.error.message);
 
+    // ---- Arbeitsachse umhängen ----
+    // `prescriptions.abrechnung_id` heisst „in welcher Datei liegt die Zeile
+    // GERADE" — das ist ab jetzt die Korrekturdatei. Die alte Zeile bleibt in
+    // `abrechnung_zeile` stehen (Geschichtsachse) und wird nur als
+    // „nachgereicht" markiert; gelöscht wird nichts (GoBD).
+    const { error: rxUpdErr } = await supabase.from('prescriptions').update({
+      abrechnung_id:     ab.id,
+      abrechnung_status: istPodo ? abrechnungStatusAusStatus('abgerechnet') : 'in_abrechnung',
+    }).in('id', rxIds).eq('owner_id', tenantId);
+    if (rxUpdErr) {
+      console.error('[abrechnung/korrektur] Verordnungen umhaengen fehlgeschlagen', rxUpdErr.code || 'Fehler');
+      return res.status(409).json(await verwirfOhneVerordnungen({
+        ownerId: tenantId, abrechnungId: ab.id, verzeichnis: `${tenantId}/${datePath}/${ab.id}`,
+        pfade: [dtaPath, auftrag.pfad, upBeg.error ? null : begleitPath],
+      }));
+    }
+
     await supabase.from('abrechnung').update({
       storage_path: dtaPath, begleitzettel_path: upBeg.error ? null : begleitPath,
       auftragsdatei_path:   auftrag.pfad,
@@ -5476,17 +5532,6 @@ router.post('/abrechnung/korrektur', async (req, res) => {
         { pfad: upBeg.error ? null : begleitPath, role: 'begleit', sha256: sha256Hex(Buffer.from(begleitHtml, 'utf8')) },
       ],
     });
-
-    // ---- Arbeitsachse umhängen ----
-    // `prescriptions.abrechnung_id` heisst „in welcher Datei liegt die Zeile
-    // GERADE" — das ist ab jetzt die Korrekturdatei. Die alte Zeile bleibt in
-    // `abrechnung_zeile` stehen (Geschichtsachse) und wird nur als
-    // „nachgereicht" markiert; gelöscht wird nichts (GoBD).
-    const { error: rxUpdErr } = await supabase.from('prescriptions').update({
-      abrechnung_id:     ab.id,
-      abrechnung_status: istPodo ? abrechnungStatusAusStatus('abgerechnet') : 'in_abrechnung',
-    }).in('id', rxIds).eq('owner_id', tenantId);
-    if (rxUpdErr) console.error('[abrechnung/korrektur] Verordnungen umhaengen fehlgeschlagen', rxUpdErr);
 
     const { error: altErr } = await supabase.from('abrechnung_zeile')
       .update({ status: 'nachgereicht' })

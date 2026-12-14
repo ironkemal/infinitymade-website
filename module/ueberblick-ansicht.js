@@ -29,17 +29,18 @@ import {
   anfragenAufbereiten,
   wartelisteAufbereiten,
   aufgabenAufbereiten,
-  rechnungenAufbereiten,
+  offenePostenAufbereiten,
   geburtstageAufbereiten,
   abwesenheitenAufbereiten,
   abwesenheitKachelAuswerten,
   nichtErscheinerAufbereiten,
   suchePasst,
-} from './ueberblick-listen.js?v=20261201m1';
-import { ladeOffeneVerordnungenPaginiert, ladeErsteErbrachteEinheiten, RX_FRISTEN_SELECT_VOLL } from './verordnung-fristen-laden.js?v=20261213p2c';
+} from './ueberblick-listen.js?v=20261214c1';
+import { ladeOffeneVerordnungenPaginiert, ladeErsteErbrachteEinheiten, RX_FRISTEN_SELECT_VOLL } from './verordnung-fristen-laden.js?v=20261214c1';
 import { oeffneTagesplanDruckDialog } from './tagesplan-druck.js?v=20261209i1';
 import { alsBerlinDatum, berlinTagesgrenzen } from './berlin-datum.js';
 import { fmtEur } from './geld.js?v=20260909';
+import { ladeOffenePosten } from './offene-posten.js?v=20261214c1';
 import { on } from './signal.js?v=20260813';
 
 const escStandard = (s) =>
@@ -375,7 +376,7 @@ function renderMetricBar() {
     ? (state.rechnungenFehler
       ? 'Nicht verfügbar'
       : state.rechnungen.liste.length === 0
-        ? 'Keine offenen Rechnungen'
+        ? 'Nichts offen'
         : `${state.rechnungen.liste.length} offen${state.rechnungen.ueberfaelligAnzahl > 0 ? ` · ${state.rechnungen.ueberfaelligAnzahl} > 14 T.` : ''}`)
     : (state.noShowsFehler ? 'Nicht verfügbar' : noShows.length > 0 ? 'Nachfassen empfohlen' : 'Keine Ausfälle');
   const m4Focus = zeigtFinanz ? 'rechnungen' : 'noshows';
@@ -789,7 +790,7 @@ function renderVorgaenge() {
     anfragen: { label: 'Termin-Anfragen', n: anfSuche.length, panel: 'anfragen', linkText: 'Alle Anfragen' },
     warteliste: { label: 'Warteliste', n: wlSuche.length, panel: 'warteliste', linkText: 'Zur Warteliste' },
     aufgaben: { label: 'Aufgaben', n: aufgSuche.length, panel: 'overview', linkText: 'Zum Dashboard' },
-    rechnungen: { label: 'Offene Rechnungen', n: rechSuche.length, panel: 'rechnungen', linkText: 'Alle Rechnungen' },
+    rechnungen: { label: 'Offene Posten', n: rechSuche.length, panel: 'rechnungen', linkText: 'Alle offenen Posten' },
   };
 
   tabsEl.innerHTML = verfuegbar.map(id => {
@@ -906,9 +907,9 @@ function renderVorgaenge() {
   }
 
   if (aktiv === 'rechnungen') {
-    if (state.rechnungenFehler) { listEl.innerHTML = leerHtml('Offene Rechnungen konnten nicht geladen werden.'); return; }
+    if (state.rechnungenFehler) { listEl.innerHTML = leerHtml('Offene Posten konnten nicht geladen werden.'); return; }
     if (!rechSuche.length) {
-      listEl.innerHTML = leerHtml(state.suche.trim() ? 'Keine Rechnungen passend zur Suche.' : 'Keine offenen Rechnungen.');
+      listEl.innerHTML = leerHtml(state.suche.trim() ? 'Keine offenen Posten passend zur Suche.' : 'Nichts offen.');
       return;
     }
     listEl.innerHTML = rechSuche.slice(0, 6).map(r => `
@@ -1639,19 +1640,8 @@ export async function ladeUeberblickAnsicht(ctx) {
   );
 
   const rechnungenPromise = (state.istOwner && inLeiste('rechnungen'))
-    ? scope(
-        supabase
-          .from('invoices')
-          .select('id, invoice_number, patient_name, lead_id, status, payment_status, issued_at, brutto_gesamt, total_patient')
-          .eq('owner_id', ownerId)
-          .eq('status', 'sent')
-          .neq('payment_status', 'paid')
-          .is('storno_von', null)
-          .order('issued_at', { ascending: true })
-          .limit(40),
-        'finance'
-      )
-    : Promise.resolve({ data: [], error: null });
+    ? ladeOffenePosten({ supabase, apiBase: ctx.apiBase })
+    : Promise.resolve({ status: 'ok', daten: {} });
 
   const [wocheRes, rxRes, gebRes, noShowRes, abwRes, anfRes, wlRes, aufgRes, rechRes] = await Promise.allSettled([
     wochePromise,
@@ -1758,8 +1748,10 @@ export async function ladeUeberblickAnsicht(ctx) {
     state.aufgabenFehler = true;
   }
 
-  if (rechRes.status === 'fulfilled' && !rechRes.value?.error) {
-    state.rechnungen = rechnungenAufbereiten(rechRes.value?.data || [], heuteIso);
+  if (rechRes.status === 'fulfilled' && rechRes.value.status === 'ok') {
+    state.rechnungen = offenePostenAufbereiten(rechRes.value.daten);
+    // „Offen gesamt“ steht auf derselben Seite (tageszentrale-ansicht.js): dieselben Summen weitergeben, nicht neu laden.
+    if (state.istOwner) document.dispatchEvent(new CustomEvent('praxura:offene-posten', { detail: rechRes.value.daten }));
     state.rechnungenFehler = false;
   } else {
     state.rechnungen = { liste: [], summeEur: 0, ueberfaelligAnzahl: 0 };

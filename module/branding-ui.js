@@ -10,7 +10,7 @@
  * Verdrahtung: `mountBrandingExtras(ctx)` einmal aus dashboard.js. Gezeichnet wird, sobald
  * der Abschnitt sichtbar wird (IntersectionObserver) und nach jeder Änderung.
  */
-import { brandingAus, brandingLuecken } from './branding.js?v=20261123sp1';
+import { brandingAus, brandingLuecken } from './branding.js?v=20261214c1';
 import { stempelHochladen, stempelEntfernen, ladeStempelDataUrl } from './stempel.js?v=20261123sp1';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
