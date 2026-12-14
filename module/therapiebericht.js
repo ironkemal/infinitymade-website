@@ -24,6 +24,7 @@ import { API_BASE } from '../supabase-config.js';
 import { mailtoLink } from './mail-entwurf.js?v=20261207a5';
 import { einrichtenLinkHtml } from './mailversand.js?v=20261109';
 import { druckeFaxDeckblatt } from './fax-deckblatt.js?v=20261031a';
+import { darfVerwerfen } from './verwerfen-schutz.js?v=20261214b1';
 
 'use strict';
 
@@ -84,7 +85,7 @@ async function api(supabase, pfad, { method = 'GET', body } = {}) {
 /**
  * Block an der Verordnung: Knopf + Liste der versandten Berichte.
  * @param {HTMLElement} el
- * @param {{supabase:object, rxId:string, arztId?:string|null}} deps
+ * @param {{supabase:object, rxId:string, arztId?:string|null, frage?:any}} deps
  */
 export async function mountTherapiebericht(el, deps) {
   if (!el || !deps?.rxId) return;
@@ -131,10 +132,19 @@ async function zeichneListe(host, deps) {
 }
 
 /**
+ * F12 (14.12.2026): Esc, ✕ und Klick daneben fragen vor dem Verwerfen. Ohne Rückfrage-Dialog
+ * (Aufrufer ohne `frage`) bleibt es beim Schließen wie bisher.
+ * @param {{ geaendert: () => boolean, frage: any, zu: () => void }} o
+ */
+export async function schliesseMitRueckfrage({ geaendert, frage, zu }) {
+  if (!geaendert() || typeof frage !== 'function' || await darfVerwerfen(frage, 'Der Therapiebericht')) zu();
+}
+
+/**
  * Der Dialog. Eigenes Overlay (Klassen aus dashboard.css), damit dashboard.html
  * nicht wächst und der Dialog überall aufgehen kann, wo eine Verordnung steht.
  */
-export async function oeffneBerichtDialog({ supabase, rxId, arztId = null, nachher = null }) {
+export async function oeffneBerichtDialog({ supabase, rxId, arztId = null, nachher = null, frage = null }) {
   let arzt = null;
   if (arztId) {
     const { data } = await supabase.from('aerzte').select('arzt_name, email, fax, telefon').eq('id', arztId).maybeSingle();
@@ -183,11 +193,23 @@ export async function oeffneBerichtDialog({ supabase, rxId, arztId = null, nachh
     </div>`;
   document.body.appendChild(ov);
 
+  // Nach dem Ergebnis sind die Felder weg (zeigeErgebnis) — dann gibt es nichts mehr zu verlieren.
+  const stand = () => {
+    const f = ['[data-tb-art]', '[data-tb-verlauf]', '[data-tb-empf]', '[data-tb-mail]'].map(s => ov.querySelector(s));
+    return f[1] ? JSON.stringify([...f.map(x => x?.value), ov.querySelector('[data-tb-code][aria-pressed="true"]')?.dataset.tbCode]) : null;
+  };
+  const anfang = stand();
+  let fragt = false;
   const zu = () => { ov.remove(); document.removeEventListener('keydown', esc_); };
-  const esc_ = (e) => { if (e.key === 'Escape') zu(); };
+  const versucheZu = async () => {
+    if (fragt) return;
+    fragt = true;
+    try { await schliesseMitRueckfrage({ geaendert: () => stand() !== null && stand() !== anfang, frage, zu }); } finally { fragt = false; }
+  };
+  const esc_ = (e) => { if (e.key === 'Escape' && !fragt) versucheZu(); };
   document.addEventListener('keydown', esc_);
-  ov.querySelector('[data-tb-zu]').onclick = zu;
-  ov.addEventListener('click', (e) => { if (e.target === ov) zu(); });
+  ov.querySelector('[data-tb-zu]').onclick = versucheZu;
+  ov.addEventListener('click', (e) => { if (e.target === ov) versucheZu(); });
 
   let code = null;
   ov.querySelector('[data-tb-chips]').onclick = (e) => {

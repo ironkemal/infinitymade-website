@@ -49,7 +49,7 @@ import { zuschnittAufbereitet } from './standort-zuschnitt.js?v=20261209i1';
 import { statusBadgeGross, bereichBadge, BITTE_PRUEFEN_FARBE, oeffneStatusDialogFuer, verordnungStatusInfo } from './abrechnungsstatus.js?v=20261214c1';
 import { leerHtml, fehlerHtml, chipsHtml, sucheHtml, zaehleGruppen, trefferText, balkenHtml, istAltDesign, SYMBOL } from './liste-werkzeug.js?v=20261206lw1';
 import { mitFehlerMelder } from './kopf-dokumente.js?v=20261123p3';
-import { zeigeVerordnungDetail, verwerfeVerordnungDetailLauf } from './verordnung-detail.js?v=20261214g2';
+import { zeigeVerordnungDetail, verwerfeVerordnungDetailLauf } from './verordnung-detail.js?v=20261214g6';
 import { maskeHeimschicken, istVeraendert } from './verordnung-maske.js?v=20261214c1';
 import { darfVerwerfen } from './verwerfen-schutz.js?v=20261214b1';
 import { on } from './signal.js?v=20260813';
@@ -115,7 +115,7 @@ export async function verordnungenListeLaden(ctx) {
       // hätte man seine Eingabe ohne eigenes Zutun verloren.
       if (istVeraendert()) return;
       if (_auswahl && document.getElementById('vordDetailContent')?.isConnected) {
-        oeffne({ supabase: ctx.supabase, escapeHtml: ctx.escapeHtml, quelle: _auswahl.quelle, id: _auswahl.id, rolle: ctx.rolle, apiBase: ctx.apiBase });
+        oeffne({ supabase: ctx.supabase, escapeHtml: ctx.escapeHtml, quelle: _auswahl.quelle, id: _auswahl.id, rolle: ctx.rolle, apiBase: ctx.apiBase, frage: ctx.frage });
       }
     });
   }
@@ -182,7 +182,7 @@ export async function verordnungenListeLaden(ctx) {
   tbody.querySelectorAll('.vord-row').forEach(row => {
     const auf = async () => {
       if (!await darfMaskeVerlassen(ctx.frage)) return;
-      await oeffne({ supabase, escapeHtml, quelle: row.dataset.quelle, id: row.dataset.vordId, rolle: ctx.rolle, apiBase: ctx.apiBase });
+      await oeffne({ supabase, escapeHtml, quelle: row.dataset.quelle, id: row.dataset.vordId, rolle: ctx.rolle, apiBase: ctx.apiBase, frage: ctx.frage });
       detailInsBild();
     };
     row.addEventListener('click', auf);
@@ -467,7 +467,7 @@ function detailInsBild() {
 }
 
 /** Eine Verordnung in der unteren Hälfte aufschlagen. */
-function oeffne({ supabase, escapeHtml, quelle, id, rolle, apiBase }) {
+function oeffne({ supabase, escapeHtml, quelle, id, rolle, apiBase, frage = null }) {
   _auswahl = { quelle, id };
   markiere(_auswahl);
   return zeigeVerordnungDetail({
@@ -479,6 +479,7 @@ function oeffne({ supabase, escapeHtml, quelle, id, rolle, apiBase }) {
     escapeHtml,
     rolle,
     apiBase,
+    frage,   // F12: Rückfrage im Therapiebericht
     // Nur hier: die untere Hälfte trägt die Muster-13-Maske selbst, gefüllt
     // und änderbar (Kemal, 06.09.2026). In der Patientenakte bleibt es bei
     // der Leseansicht — es gibt nur EIN Exemplar der Maske.
