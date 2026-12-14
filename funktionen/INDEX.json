@@ -1,7 +1,7 @@
 {
  "erzeugt": "2026-12-14",
- "dateien": 914,
- "funktionen": 7475,
+ "dateien": 915,
+ "funktionen": 7478,
  "module": [
   "abrechnung",
   "anamnese",
@@ -3857,6 +3857,7 @@
     "loadSettings",
     "loadTherapeutenStatistik",
     "loadTicketMessages",
+    "mahnungenZu",
     "mandantLauf",
     "markiereBefunde",
     "merke",
@@ -5194,6 +5195,7 @@
     "loadSettings",
     "loadTherapeutenStatistik",
     "loadTicketMessages",
+    "mahnungenZu",
     "mandantLauf",
     "markiereBefunde",
     "merke",
@@ -12994,6 +12996,7 @@
     "loadVorlagenPanel",
     "loescheEintrag",
     "logCall",
+    "mahnungenZu",
     "main",
     "makeUsageAggregateSupplier",
     "mandantLauf",
@@ -14107,6 +14110,7 @@
     "loadVorlagenPanel",
     "loescheEintrag",
     "logCall",
+    "mahnungenZu",
     "main",
     "makeUsageAggregateSupplier",
     "mandantLauf",
@@ -22839,9 +22843,9 @@
    "kind": "function",
    "lang": "js",
    "file": "api-backend/billing/api/datev.routes.js",
-   "start": 14,
-   "end": 100,
-   "lines": 87,
+   "start": 15,
+   "end": 89,
+   "lines": 75,
    "spiegelHinweis": null,
    "tables": [
     "profiles",
@@ -22859,12 +22863,14 @@
    "domRender": false,
    "calls": [
     "all",
+    "alleSeiten",
     "berlinTagesgrenzen",
     "buchungenAus",
     "error",
     "erzeugeExtfCsv",
     "fehlendeAngaben",
     "get",
+    "inBloecken",
     "json",
     "normalisiereEinstellungen",
     "set",
@@ -23286,7 +23292,8 @@
    "calledBy": [
     "alleSeiten",
     "alleZeilen",
-    "inBloecken"
+    "inBloecken",
+    "ladeAlleSeiten"
    ],
    "modules": [
     "abrechnung",
@@ -23338,8 +23345,8 @@
    "kind": "function",
    "lang": "js",
    "file": "api-backend/billing/api/mahnwesen.routes.js",
-   "start": 31,
-   "end": 49,
+   "start": 32,
+   "end": 50,
    "lines": 19,
    "spiegelHinweis": null,
    "tables": [
@@ -23378,8 +23385,8 @@
    "kind": "function",
    "lang": "js",
    "file": "api-backend/billing/api/mahnwesen.routes.js",
-   "start": 57,
-   "end": 61,
+   "start": 58,
+   "end": 62,
    "lines": 5,
    "spiegelHinweis": null,
    "tables": [],
@@ -23452,6 +23459,35 @@
    "uiPfad": [
     "ortak yardımcı — 38 modülden çağrılıyor"
    ]
+  },
+  {
+   "name": "mahnungenZu",
+   "kind": "arrow",
+   "lang": "js",
+   "file": "api-backend/billing/api/mahnwesen.routes.js",
+   "start": 147,
+   "end": 167,
+   "lines": 21,
+   "spiegelHinweis": null,
+   "tables": [
+    "mahnungen"
+   ],
+   "rpcs": [],
+   "writes": [],
+   "endpoints": [],
+   "storage": [],
+   "domIds": [],
+   "domRenderIds": [],
+   "domRender": false,
+   "calls": [
+    "has",
+    "inBloecken",
+    "set"
+   ],
+   "calledBy": [],
+   "modules": [],
+   "gemeinsam": false,
+   "uiPfad": []
   },
   {
    "name": "createOffenePostenRouter",
@@ -30621,6 +30657,7 @@
     "init",
     "initBarcodeDialog",
     "istRelevant",
+    "jeDatei",
     "kiJeton",
     "knoepfeVerdrahten",
     "konsoleAuswerten",
@@ -53567,8 +53604,8 @@
    "lang": "js",
    "file": "api-backend/lib/datev.js",
    "start": 77,
-   "end": 446,
-   "lines": 370,
+   "end": 455,
+   "lines": 379,
    "spiegelHinweis": null,
    "tables": [],
    "rpcs": [],
@@ -53755,8 +53792,8 @@
    "kind": "arrow",
    "lang": "js",
    "file": "api-backend/lib/datev.js",
-   "start": 155,
-   "end": 158,
+   "start": 158,
+   "end": 161,
    "lines": 4,
    "spiegelHinweis": null,
    "tables": [],
@@ -53830,9 +53867,9 @@
    "kind": "function",
    "lang": "js",
    "file": "api-backend/lib/datev.js",
-   "start": 173,
-   "end": 219,
-   "lines": 47,
+   "start": 176,
+   "end": 228,
+   "lines": 53,
    "spiegelHinweis": null,
    "tables": [],
    "rpcs": [],
@@ -53863,8 +53900,8 @@
    "kind": "arrow",
    "lang": "js",
    "file": "api-backend/lib/datev.js",
-   "start": 180,
-   "end": 181,
+   "start": 183,
+   "end": 184,
    "lines": 2,
    "spiegelHinweis": null,
    "tables": [],
@@ -53889,8 +53926,8 @@
    "kind": "arrow",
    "lang": "js",
    "file": "api-backend/lib/datev.js",
-   "start": 182,
-   "end": 186,
+   "start": 185,
+   "end": 189,
    "lines": 5,
    "spiegelHinweis": null,
    "tables": [],
@@ -54758,8 +54795,8 @@
    "kind": "arrow",
    "lang": "js",
    "file": "api-backend/lib/datev.js",
-   "start": 357,
-   "end": 358,
+   "start": 366,
+   "end": 367,
    "lines": 2,
    "spiegelHinweis": null,
    "tables": [],
@@ -54829,8 +54866,8 @@
    "kind": "arrow",
    "lang": "js",
    "file": "api-backend/lib/datev.js",
-   "start": 359,
-   "end": 362,
+   "start": 368,
+   "end": 371,
    "lines": 4,
    "spiegelHinweis": null,
    "tables": [],
@@ -54855,8 +54892,8 @@
    "kind": "function",
    "lang": "js",
    "file": "api-backend/lib/datev.js",
-   "start": 366,
-   "end": 372,
+   "start": 375,
+   "end": 381,
    "lines": 7,
    "spiegelHinweis": null,
    "tables": [],
@@ -54881,8 +54918,8 @@
    "kind": "function",
    "lang": "js",
    "file": "api-backend/lib/datev.js",
-   "start": 378,
-   "end": 380,
+   "start": 387,
+   "end": 389,
    "lines": 3,
    "spiegelHinweis": null,
    "tables": [],
@@ -54907,8 +54944,8 @@
    "kind": "function",
    "lang": "js",
    "file": "api-backend/lib/datev.js",
-   "start": 386,
-   "end": 388,
+   "start": 395,
+   "end": 397,
    "lines": 3,
    "spiegelHinweis": null,
    "tables": [],
@@ -54933,8 +54970,8 @@
    "kind": "arrow",
    "lang": "js",
    "file": "api-backend/lib/datev.js",
-   "start": 391,
-   "end": 397,
+   "start": 400,
+   "end": 406,
    "lines": 7,
    "spiegelHinweis": null,
    "tables": [],
@@ -55009,8 +55046,8 @@
    "kind": "function",
    "lang": "js",
    "file": "api-backend/lib/datev.js",
-   "start": 404,
-   "end": 445,
+   "start": 413,
+   "end": 454,
    "lines": 42,
    "spiegelHinweis": null,
    "tables": [],
@@ -60477,7 +60514,9 @@
    ],
    "calledBy": [
     "(datei) api-backend/billing/api/abrechnung.routes.js",
+    "(datei) api-backend/billing/api/mahnwesen.routes.js",
     "alleZeilen",
+    "createDatevRouter",
     "createExternAbgerechnetRouter",
     "inBloecken",
     "ladeNutzung",
@@ -60555,9 +60594,12 @@
     "push"
    ],
    "calledBy": [
+    "(datei) api-backend/billing/api/mahnwesen.routes.js",
+    "createDatevRouter",
     "ermittleZuzahlungSollStapel",
     "gesammelt",
-    "ladeOffenePosten"
+    "ladeOffenePosten",
+    "mahnungenZu"
    ],
    "modules": [
     "abrechnung",
@@ -84677,6 +84719,7 @@
     "loadSettings",
     "loadTherapeutenStatistik",
     "loadTicketMessages",
+    "mahnungenZu",
     "mandantLauf",
     "markiereBefunde",
     "merke",
@@ -112531,6 +112574,7 @@
     "loadSettings",
     "loadTherapeutenStatistik",
     "loadTicketMessages",
+    "mahnungenZu",
     "mandantLauf",
     "markiereBefunde",
     "merke",
@@ -116584,6 +116628,7 @@
     "bizScope",
     "error",
     "getOwnerId",
+    "ladeAlleSeiten",
     "renderInvList",
     "zeigeInvLadefehler",
     "zeigeOffenePosten"
@@ -131756,6 +131801,7 @@
     "inArbeitszeit",
     "inBloecken",
     "initTerminModalPicker",
+    "jeDatei",
     "kassierAngebotFuer",
     "ladeAbrechnungAuswahl",
     "ladeAbrechnungVerlauf",
@@ -139661,6 +139707,7 @@
     "fmtEur"
    ],
    "calledBy": [
+    "jeDatei",
     "ladeAbrechnungVerlauf",
     "zeichne"
    ],
@@ -146437,8 +146484,8 @@
    "kind": "function",
    "lang": "js",
    "file": "module/abrechnung-verlauf.js",
-   "start": 64,
-   "end": 69,
+   "start": 65,
+   "end": 70,
    "lines": 6,
    "spiegelHinweis": null,
    "tables": [],
@@ -146503,8 +146550,8 @@
    "kind": "arrow",
    "lang": "js",
    "file": "module/abrechnung-verlauf.js",
-   "start": 71,
-   "end": 83,
+   "start": 72,
+   "end": 84,
    "lines": 13,
    "spiegelHinweis": null,
    "tables": [],
@@ -146578,8 +146625,8 @@
    "kind": "arrow",
    "lang": "js",
    "file": "module/abrechnung-verlauf.js",
-   "start": 72,
-   "end": 83,
+   "start": 73,
+   "end": 84,
    "lines": 12,
    "spiegelHinweis": null,
    "tables": [],
@@ -146655,8 +146702,8 @@
    "kind": "function",
    "lang": "js",
    "file": "module/abrechnung-verlauf.js",
-   "start": 87,
-   "end": 115,
+   "start": 88,
+   "end": 116,
    "lines": 29,
    "spiegelHinweis": null,
    "tables": [],
@@ -146726,8 +146773,8 @@
    "kind": "function",
    "lang": "js",
    "file": "module/abrechnung-verlauf.js",
-   "start": 127,
-   "end": 158,
+   "start": 128,
+   "end": 159,
    "lines": 32,
    "spiegelHinweis": null,
    "tables": [],
@@ -146747,6 +146794,7 @@
     "set"
    ],
    "calledBy": [
+    "jeDatei",
     "ladeAbrechnungVerlauf"
    ],
    "modules": [
@@ -146799,8 +146847,8 @@
    "kind": "arrow",
    "lang": "js",
    "file": "module/abrechnung-verlauf.js",
-   "start": 128,
-   "end": 135,
+   "start": 129,
+   "end": 136,
    "lines": 8,
    "spiegelHinweis": null,
    "tables": [],
@@ -146894,8 +146942,8 @@
    "kind": "function",
    "lang": "js",
    "file": "module/abrechnung-verlauf.js",
-   "start": 173,
-   "end": 173,
+   "start": 174,
+   "end": 174,
    "lines": 1,
    "spiegelHinweis": null,
    "tables": [],
@@ -146960,8 +147008,8 @@
    "kind": "function",
    "lang": "js",
    "file": "module/abrechnung-verlauf.js",
-   "start": 176,
-   "end": 176,
+   "start": 177,
+   "end": 177,
    "lines": 1,
    "spiegelHinweis": null,
    "tables": [],
@@ -146983,8 +147031,8 @@
    "kind": "function",
    "lang": "js",
    "file": "module/abrechnung-verlauf.js",
-   "start": 179,
-   "end": 179,
+   "start": 180,
+   "end": 180,
    "lines": 1,
    "spiegelHinweis": null,
    "tables": [],
@@ -147006,14 +147054,12 @@
    "kind": "function",
    "lang": "js",
    "file": "module/abrechnung-verlauf.js",
-   "start": 181,
-   "end": 225,
-   "lines": 45,
+   "start": 182,
+   "end": 230,
+   "lines": 49,
    "spiegelHinweis": null,
    "tables": [
-    "abrechnung",
-    "abrechnung_zeile",
-    "abrechnung_zahlung"
+    "abrechnung"
    ],
    "rpcs": [],
    "writes": [],
@@ -147032,7 +147078,10 @@
     "_verdrahteEinmal",
     "all",
     "error",
+    "jeDatei",
+    "ladeAlleSeiten",
     "reichereAn",
+    "resolve",
     "zeichneVerlauf"
    ],
    "calledBy": [
@@ -147084,12 +147133,86 @@
    ]
   },
   {
+   "name": "jeDatei",
+   "kind": "arrow",
+   "lang": "js",
+   "file": "module/abrechnung-verlauf.js",
+   "start": 202,
+   "end": 227,
+   "lines": 26,
+   "spiegelHinweis": null,
+   "tables": [],
+   "rpcs": [],
+   "writes": [],
+   "endpoints": [],
+   "storage": [],
+   "domIds": [],
+   "domRenderIds": [],
+   "domRender": false,
+   "calls": [
+    "_einstiegAktualisieren",
+    "_verdrahteEinmal",
+    "all",
+    "error",
+    "ladeAlleSeiten",
+    "reichereAn",
+    "resolve"
+   ],
+   "calledBy": [
+    "ladeAbrechnungVerlauf"
+   ],
+   "modules": [
+    "abrechnung",
+    "anamnese",
+    "anfragen",
+    "b2b",
+    "b2c",
+    "bkActionArrivedBtn",
+    "bkActionFahrtEndBtn",
+    "bkActionFahrtStartBtn",
+    "bkActionHbCopyBtn",
+    "doctors",
+    "fahrtenbuch",
+    "fbFahrtenExportCsv",
+    "fbFahrtenExportProt",
+    "fbFahrtenExportVerz",
+    "fbFahrtenRefresh",
+    "fbReportRefresh",
+    "fbVehicleAddBtn",
+    "feSaveBtn",
+    "fsAddVehicleBtn",
+    "fsSaveBtn",
+    "fussstatus",
+    "hours",
+    "kunden",
+    "mahnwesen",
+    "notizen",
+    "overview",
+    "patientDetailModal",
+    "podologie-billing",
+    "rechnungen",
+    "rezeptModal",
+    "services",
+    "settings",
+    "statistik",
+    "team",
+    "vehEditSaveBtn",
+    "verordnungen",
+    "vorlagen",
+    "warteliste"
+   ],
+   "gemeinsam": true,
+   "uiPfad": [
+    "ortak yardımcı — 38 modülden çağrılıyor"
+   ]
+  },
+  {
    "name": "zeichneVerlauf",
    "kind": "function",
    "lang": "js",
    "file": "module/abrechnung-verlauf.js",
-   "start": 227,
-   "end": 284,
+   "start": 232,
+   "end": 289,
    "lines": 58,
    "spiegelHinweis": null,
    "tables": [],
@@ -147170,8 +147293,8 @@
    "kind": "function",
    "lang": "js",
    "file": "module/abrechnung-verlauf.js",
-   "start": 287,
-   "end": 291,
+   "start": 292,
+   "end": 296,
    "lines": 5,
    "spiegelHinweis": null,
    "tables": [],
@@ -147238,8 +147361,8 @@
    "kind": "function",
    "lang": "js",
    "file": "module/abrechnung-verlauf.js",
-   "start": 300,
-   "end": 322,
+   "start": 305,
+   "end": 327,
    "lines": 23,
    "spiegelHinweis": null,
    "tables": [],
@@ -147307,8 +147430,8 @@
    "kind": "function",
    "lang": "js",
    "file": "module/abrechnung-verlauf.js",
-   "start": 324,
-   "end": 328,
+   "start": 329,
+   "end": 333,
    "lines": 5,
    "spiegelHinweis": null,
    "tables": [],
@@ -147325,6 +147448,7 @@
     "verlaufZusammenfassung"
    ],
    "calledBy": [
+    "jeDatei",
     "ladeAbrechnungVerlauf",
     "zeichne"
    ],
@@ -147378,8 +147502,8 @@
    "kind": "function",
    "lang": "js",
    "file": "module/abrechnung-verlauf.js",
-   "start": 337,
-   "end": 360,
+   "start": 342,
+   "end": 365,
    "lines": 24,
    "spiegelHinweis": null,
    "tables": [],
@@ -147396,6 +147520,7 @@
     "zeichneVerlauf"
    ],
    "calledBy": [
+    "jeDatei",
     "ladeAbrechnungVerlauf"
    ],
    "modules": [
@@ -147448,8 +147573,8 @@
    "kind": "function",
    "lang": "js",
    "file": "module/abrechnung-verlauf.js",
-   "start": 362,
-   "end": 368,
+   "start": 367,
+   "end": 373,
    "lines": 7,
    "spiegelHinweis": null,
    "tables": [],
@@ -147514,8 +147639,8 @@
    "kind": "function",
    "lang": "js",
    "file": "module/abrechnung-verlauf.js",
-   "start": 375,
-   "end": 379,
+   "start": 380,
+   "end": 384,
    "lines": 5,
    "spiegelHinweis": null,
    "tables": [],
@@ -153074,6 +153199,80 @@
    ],
    "calledBy": [
     "loadActivityFeed"
+   ],
+   "modules": [
+    "abrechnung",
+    "anamnese",
+    "anfragen",
+    "b2b",
+    "b2c",
+    "bkActionArrivedBtn",
+    "bkActionFahrtEndBtn",
+    "bkActionFahrtStartBtn",
+    "bkActionHbCopyBtn",
+    "doctors",
+    "fahrtenbuch",
+    "fbFahrtenExportCsv",
+    "fbFahrtenExportProt",
+    "fbFahrtenExportVerz",
+    "fbFahrtenRefresh",
+    "fbReportRefresh",
+    "fbVehicleAddBtn",
+    "feSaveBtn",
+    "fsAddVehicleBtn",
+    "fsSaveBtn",
+    "fussstatus",
+    "hours",
+    "kunden",
+    "mahnwesen",
+    "notizen",
+    "overview",
+    "patientDetailModal",
+    "podologie-billing",
+    "rechnungen",
+    "rezeptModal",
+    "services",
+    "settings",
+    "statistik",
+    "team",
+    "vehEditSaveBtn",
+    "verordnungen",
+    "vorlagen",
+    "warteliste"
+   ],
+   "gemeinsam": true,
+   "uiPfad": [
+    "ortak yardımcı — 38 modülden çağrılıyor"
+   ]
+  },
+  {
+   "name": "ladeAlleSeiten",
+   "kind": "function",
+   "lang": "js",
+   "file": "module/alle-seiten.js",
+   "start": 14,
+   "end": 24,
+   "lines": 11,
+   "spiegelHinweis": null,
+   "tables": [],
+   "rpcs": [],
+   "writes": [],
+   "endpoints": [],
+   "storage": [],
+   "domIds": [],
+   "domRenderIds": [],
+   "domRender": false,
+   "calls": [
+    "baue",
+    "push"
+   ],
+   "calledBy": [
+    "findeLeadIdNachEmail",
+    "findeLeadIdZuTermin",
+    "jeDatei",
+    "ladeAbrechnungVerlauf",
+    "loadRechnungen",
+    "nurZiffern"
    ],
    "modules": [
     "abrechnung",
@@ -303731,6 +303930,7 @@
     "init",
     "initBarcodeDialog",
     "istRelevant",
+    "jeDatei",
     "kiJeton",
     "knoepfeVerdrahten",
     "konsoleAuswerten",
@@ -307238,6 +307438,7 @@
     "loadSettings",
     "loadTherapeutenStatistik",
     "loadTicketMessages",
+    "mahnungenZu",
     "mandantLauf",
     "markiereBefunde",
     "merke",
@@ -350179,6 +350380,9 @@
    "calledBy": [
     "findeLeadIdNachEmail",
     "findeLeadIdZuTermin",
+    "jeDatei",
+    "ladeAbrechnungVerlauf",
+    "loadRechnungen",
     "nurZiffern"
    ],
    "modules": [
@@ -425437,7 +425641,9 @@
     "isDirectExecution",
     "isle",
     "istDirektAusgefuehrt",
+    "jeDatei",
     "kioskScrypt",
+    "ladeAbrechnungVerlauf",
     "ladeAktiveVerordnungen",
     "ladeMonat",
     "ladePodoTermine",
@@ -465850,6 +466056,9 @@
    "calledBy": [
     "findeLeadIdNachEmail",
     "findeLeadIdZuTermin",
+    "jeDatei",
+    "ladeAbrechnungVerlauf",
+    "loadRechnungen",
     "nurZiffern"
    ],
    "modules": [
@@ -496194,7 +496403,7 @@
     "api-backend/billing/zuzahlung/calculator.js:143",
     "api-backend/billing/zuzahlung/korrektur.js:17",
     "api-backend/billing/zuzahlung/verordnung-soll.js:45",
-    "module/abrechnung-verlauf.js:128",
+    "module/abrechnung-verlauf.js:129",
     "module/zuzahlung-rechnen.js:42"
    ],
    "aynalar": []
@@ -496488,7 +496697,7 @@
    "name": "resolveAuth",
    "orte": [
     "api-backend/billing/api/ausfall.routes.js:34",
-    "api-backend/billing/api/mahnwesen.routes.js:31",
+    "api-backend/billing/api/mahnwesen.routes.js:32",
     "api-backend/billing/api/podo-empfangsnachweis.routes.js:15",
     "api-backend/billing/api/rechnung-zahlung.routes.js:106",
     "api-backend/billing/api/statistik.routes.js:127",
@@ -496812,7 +497021,7 @@
   {
    "name": "zahl",
    "orte": [
-    "api-backend/lib/datev.js:391",
+    "api-backend/lib/datev.js:400",
     "module/frequenz-pruefung.js:150",
     "module/rechnung-summen.js:14",
     "module/rezept-in-maske.js:234",
@@ -496825,7 +497034,7 @@
    "name": "addDays",
    "orte": [
     "api-backend/ai/validators/fristen.js:33",
-    "api-backend/billing/api/mahnwesen.routes.js:57",
+    "api-backend/billing/api/mahnwesen.routes.js:58",
     "api-backend/billing/zuzahlung/zu-beleg.js:165",
     "api-backend/server.js:419",
     "ops/crm.js:60"
@@ -497229,7 +497438,7 @@
    "name": "num",
    "orte": [
     "api-backend/billing/dta/builder.js:136",
-    "module/abrechnung-verlauf.js:72",
+    "module/abrechnung-verlauf.js:73",
     "ops/crm.js:185",
     "ops/growth.js:30"
    ],
@@ -497268,7 +497477,7 @@
   {
    "name": "q",
    "orte": [
-    "api-backend/lib/datev.js:357",
+    "api-backend/lib/datev.js:366",
     "booking-request.js:110",
     "module/anamnese-daten.js:19",
     "tools/browser-probe/render-probe.mjs:18"
@@ -497669,6 +497878,15 @@
    "aynalar": []
   },
   {
+   "name": "ladeAlleSeiten",
+   "orte": [
+    "module/alle-seiten.js:14",
+    "module/termin-patient-bezug.js:65",
+    "tools/daten-seiten/quellen.mjs:2336"
+   ],
+   "aynalar": []
+  },
+  {
    "name": "leerHtml",
    "orte": [
     "module/abrechnung-detail.js:484",
@@ -498050,7 +498268,7 @@
    "name": "_einstiegAktualisieren",
    "orte": [
     "module/abrechnung-auswahl.js:1076",
-    "module/abrechnung-verlauf.js:324"
+    "module/abrechnung-verlauf.js:329"
    ],
    "aynalar": []
   },
@@ -498461,7 +498679,7 @@
   {
    "name": "datumBerlin",
    "orte": [
-    "api-backend/lib/datev.js:155",
+    "api-backend/lib/datev.js:158",
     "ops/praxen-box.js:71"
    ],
    "aynalar": []
@@ -499042,7 +499260,7 @@
   {
    "name": "istUeberfaellig",
    "orte": [
-    "module/abrechnung-verlauf.js:287",
+    "module/abrechnung-verlauf.js:292",
     "module/start-aufgaben.js:33"
    ],
    "aynalar": []
@@ -499158,14 +499376,6 @@
    "orte": [
     "module/abwesenheit.js:92",
     "tools/browser-probe/kalender-tag-antwort.mjs:37"
-   ],
-   "aynalar": []
-  },
-  {
-   "name": "ladeAlleSeiten",
-   "orte": [
-    "module/termin-patient-bezug.js:65",
-    "tools/daten-seiten/quellen.mjs:2336"
    ],
    "aynalar": []
   },
@@ -500294,7 +500504,7 @@
   {
    "name": "txt",
    "orte": [
-    "module/abrechnung-verlauf.js:71",
+    "module/abrechnung-verlauf.js:72",
     "module/verordnung-maske.js:772"
    ],
    "aynalar": []
@@ -500526,7 +500736,7 @@
   {
    "name": "zeichneVerlauf",
    "orte": [
-    "module/abrechnung-verlauf.js:227",
+    "module/abrechnung-verlauf.js:232",
     "module/termin-panel.js:279"
    ],
    "aynalar": []

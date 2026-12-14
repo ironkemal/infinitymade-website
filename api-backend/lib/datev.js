@@ -147,9 +147,12 @@ export function erloesSchluessel(type, invoiceType) {
   if (type === 'zuzahlung') return 'zuzahlung';
   if (type === 'ausfall') return 'ausfall';
   if (type === 'barverkauf') return 'verkauf';
-  if (type === 'rechnung') return invoiceType && ['privat', 'selbstzahler', 'bg'].includes(invoiceType) ? invoiceType : 'privat';
+  if (type === 'rechnung') return invoiceType && RECHNUNGSARTEN.includes(invoiceType) ? invoiceType : 'privat';
   return 'privat';
 }
+
+/** Rechnungsarten mit eigenem Erlöskonto. */
+const RECHNUNGSARTEN = ['privat', 'selbstzahler', 'bg'];
 
 /** @param {string | number | Date} iso */
 const datumBerlin = (iso) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Berlin', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(iso));
@@ -199,10 +202,16 @@ export function buchungenAus({ belege = [], invoiceTypen = new Map(), invoiceNr 
     } else if (type === 'erstattung') {
       type = rezeptId ? 'zuzahlung' : 'rechnung';
     }
+    // `rechnung_zahlung_buchen` legt jede Zahlung mit Verordnung als 'zuzahlung' an, auch die einer
+    // Privat-, Selbstzahler- oder BG-Rechnung. Die Rechnungsart entscheidet über das Erlöskonto.
+    const rechnungsart = invoiceId ? invoiceTypen.get(invoiceId) : null;
+    if (type === 'zuzahlung' && rechnungsart && RECHNUNGSARTEN.includes(rechnungsart)) type = 'rechnung';
     const kost1 = kostVon((invoiceId && invoiceStandort.get(invoiceId)) || (rezeptId && rezeptStandort.get(rezeptId)) || null);
-    const schluessel = erloesSchluessel(type, invoiceId ? invoiceTypen.get(invoiceId) : null);
+    const schluessel = erloesSchluessel(type, rechnungsart);
     const nr = invoiceId && invoiceNr.get(invoiceId);
-    const text = `${BELEG_ART[b.type] || b.type}${b.type === 'storno' ? ' ' + (BELEG_ART[type] || type) : ''} Beleg ${b.beleg_nr}${nr ? ' ' + nr : ''}`;
+    const art = BELEG_ART[type] || type;
+    const bezeichnung = b.type === 'storno' ? `Storno ${art}` : b.type === 'erstattung' ? BELEG_ART.erstattung : art;
+    const text = `${bezeichnung} Beleg ${b.beleg_nr}${nr ? ' ' + nr : ''}`;
     push(b.amount_eur, geld, e.erloeskonten[schluessel], datumBerlin(b.created_at), String(b.beleg_nr), text, kost1);
   }
 

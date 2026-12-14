@@ -187,7 +187,7 @@ export function renderExternSettings(deps) {
   ziel.innerHTML = `
     <div style="margin-top:18px;padding-top:16px;border-top:1px solid var(--border);">
       ${wahl('setKasseExtern', 'Kassenabrechnung', 'Bei „THEORG / anderes System“ erstellt Praxura keine Kassenabrechnung, auch keine Testabrechnung. Privatrechnungen sind nicht betroffen.', prof?.kassenabrechnung_extern === true)}
-      ${wahl('setZuzahlungKasse', 'Zuzahlung kassieren', 'Nur an einer Stelle kassieren, sonst zahlt der Patient doppelt. Wird in Praxura kassiert und in THEORG abgerechnet: Betrag und Zahldatum vor der Abrechnung in THEORG als bezahlt eintragen. Weicht der Betrag ab, bitte klären.', prof?.zuzahlung_kasse === 'extern')}
+      ${wahl('setZuzahlungKasse', 'Zuzahlung kassieren', 'Nur an einer Stelle kassieren, sonst zahlt der Patient doppelt. Wird in Praxura kassiert und in THEORG abgerechnet: Betrag und Zahldatum vor der Abrechnung in THEORG als bezahlt eintragen. Weicht der Betrag ab, bitte klären. Bei „THEORG / anderes System“ bleiben Einzug, Quittung und Zahlungsaufforderung der Zuzahlung Aufgabe der Praxis im anderen System.', prof?.zuzahlung_kasse === 'extern')}
       <button class="btn-primary" type="button" data-extern-speichern>Speichern</button>
     </div>`;
   ziel.querySelector('[data-extern-speichern]')?.addEventListener('click', (ev) => speichere(deps, /** @type {HTMLButtonElement} */ (ev.currentTarget)));

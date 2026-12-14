@@ -86,7 +86,8 @@ function fixture(initialRows = [], { employee = false, queryError = null, insert
           const s = sortierung;
           if (s) treffer.sort((/** @type {any} */ a, /** @type {any} */ b) => (s.auf ? 1 : -1) * (Number(a[s.k]) - Number(b[s.k])));
           // PostgREST kappt jede Antwort still bei 1000 Zeilen.
-          return Promise.resolve({ data: treffer.slice(start, Math.min(ende, start + 1000)), error: queryError }).then(resolve, reject);
+          const fehler = typeof queryError === 'function' ? queryError(table, start) : queryError;
+          return Promise.resolve({ data: fehler ? null : treffer.slice(start, Math.min(ende, start + 1000)), error: fehler }).then(resolve, reject);
         },
       };
       return q;
@@ -434,3 +435,67 @@ test('Erstattung (0183): erneut kassieren geht, danach storniert der Rezept-Knop
   assert.equal(st.status, 201, JSON.stringify(st.output));
   assert.equal(st.output.storno_von, neu.output.id);
 });
+
+// Unabhängige Prüfung des Blätterns (Zahlungsjournal-Abschluss 14.12.): Grenzen, Filter, Summen, Lesefehler auf Seite 2.
+/** @param {number} n @param {(i: number) => Record<string, any>} [extra] */
+const vieleBelege = (n, extra = () => ({})) => Array.from({ length: n }, (_, i) => payment({ id: 'v' + (i + 1), beleg_nr: i + 1, amount_eur: (i % 7) + 0.5, prescription_id: 'rx' + (i + 1), ...extra(i) }));
+/** @param {Buffer} buf @returns {string[][]} Datenzeilen ohne sep- und Kopfzeile */
+const csvZeilen = (buf) => buf.toString('latin1').trim().split(/\r?\n/).slice(2).map(z => z.split(';').map(f => f.replace(/^"|"$/g, '')));
+/** @param {number[]} betraege */
+const cent = (betraege) => betraege.reduce((s, b) => s + Math.round(b * 100), 0);
+
+test('Journal und CSV bei genau 0, 1000 und 1001 Belegen', async () => {
+  for (const n of [0, 1000, 1001]) {
+    const f = fixture(vieleBelege(n));
+    const journal = await f.call('GET /belegliste');
+    assert.equal(journal.status, 200);
+    assert.equal(journal.output.length, n, `${n} im Journal`);
+    const csv = await f.call('GET /belegliste/export');
+    assert.equal(csv.status, 200);
+    assert.equal(csvZeilen(csv.output).length, n, `${n} in der CSV`);
+  }
+});
+
+test('Filter Art, Zahlart und Zeitraum über mehr als 1000 Belege: Journal = CSV = Datenbank', async () => {
+  // 3000 Belege über zwei Berliner Tage, Zahlart und Art wechseln.
+  const alle = vieleBelege(3000, i => ({
+    zahlart: i % 2 ? 'ec' : 'bar',
+    type: i % 3 ? 'zuzahlung' : 'barverkauf',
+    created_at: i < 1700 ? '2026-10-15T09:00:00Z' : '2026-10-16T09:00:00Z',
+  }));
+  /** @type {Array<[Record<string, string>, (r: any) => boolean]>} */
+  const faelle = [
+    [{}, () => true],
+    [{ zahlart: 'bar' }, r => r.zahlart === 'bar'],
+    [{ type: 'barverkauf' }, r => r.type === 'barverkauf'],
+    [{ from: '2026-10-15', to: '2026-10-15' }, r => r.created_at.startsWith('2026-10-15')],
+    [{ zahlart: 'ec', type: 'zuzahlung', from: '2026-10-16', to: '2026-10-16' }, r => r.zahlart === 'ec' && r.type === 'zuzahlung' && r.created_at.startsWith('2026-10-16')],
+  ];
+  for (const [query, passt] of faelle) {
+    const f = fixture(alle);
+    const erwartet = alle.filter(passt);
+    const journal = (await f.call('GET /belegliste', { query })).output;
+    const csv = csvZeilen((await f.call('GET /belegliste/export', { query })).output);
+    const was = JSON.stringify(query);
+    assert.ok(erwartet.length > 0, was);
+    assert.equal(journal.length, erwartet.length, 'Journal ' + was);
+    assert.equal(csv.length, erwartet.length, 'CSV ' + was);
+    assert.equal(cent(journal.map((/** @type {any} */ r) => r.amount_eur)), cent(erwartet.map(r => r.amount_eur)), 'Summe Journal ' + was);
+    assert.equal(cent(csv.map(z => Number(z[5].replace(',', '.')))), cent(erwartet.map(r => r.amount_eur)), 'Summe CSV ' + was);
+    assert.deepEqual(csv.map(z => Number(z[0])), erwartet.map(r => r.beleg_nr), 'CSV aufsteigend, jeder Beleg genau einmal ' + was);
+  }
+});
+
+for (const key of ['GET /belegliste', 'GET /belegliste/export']) {
+  test(key + ': Lesefehler erst auf Seite 2 gibt 500 statt einer halben Liste', async () => {
+    let getroffen = false;
+    const f = fixture(vieleBelege(1500), { queryError: (/** @type {string} */ _t, /** @type {number} */ start) => {
+      if (start !== 1000) return null;
+      getroffen = true;
+      return { message: 'synthetic read failure' };
+    } });
+    const r = await f.call(key);
+    assert.ok(getroffen, 'Seite 2 wurde wirklich gelesen');
+    assert.equal(r.status, 500);
+  });
+}

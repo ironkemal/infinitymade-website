@@ -7,6 +7,7 @@ import express from 'express';
 import { requireAuth, requireOwner } from '../../ai/auth.js';
 import { berlinTagesgrenzen } from '../../lib/berlin-tag.js';
 import { normalisiereEinstellungen, fehlendeAngaben, buchungenAus, erzeugeExtfCsv } from '../../lib/datev.js';
+import { alleSeiten, inBloecken } from '../../lib/praxis-nutzung.js';
 
 const ISO_TAG = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -36,38 +37,30 @@ export function createDatevRouter({ supabase }) {
         return res.status(409).json({ error: `DATEV-Angaben fehlen: ${fehlt.join(', ')}. Bitte unter Einstellungen → DATEV-Export eintragen.`, code: 'DATEV_ANGABEN_FEHLEN' });
       }
 
-      const [belegR, gkvR] = await Promise.all([
-        supabase.from('belegliste')
+      // Seitenweise (PostgREST endet still nach 1000 Zeilen); ein Lesefehler wirft: nie eine Teildatei.
+      const [belege, gkv] = await Promise.all([
+        alleSeiten((a, z) => supabase.from('belegliste')
           .select('id, beleg_nr, type, zahlart, amount_eur, created_at, invoice_id, prescription_id, storno_von')
           .eq('owner_id', tenantId).gte('created_at', von.von).lt('created_at', bis.bisExklusiv)
-          .order('beleg_nr', { ascending: true }),
-        supabase.from('abrechnung_zahlung')
+          .order('beleg_nr', { ascending: true }).range(a, z)),
+        alleSeiten((a, z) => supabase.from('abrechnung_zahlung')
           .select('art, betrag_eur, datum, einzel_rechnungsnummer, business_id')
-          .eq('owner_id', tenantId).gte('datum', from).lte('datum', to),
+          .eq('owner_id', tenantId).gte('datum', from).lte('datum', to)
+          .order('id', { ascending: true }).range(a, z)),
       ]);
-      if (belegR.error) throw belegR.error;
-      if (gkvR.error) throw gkvR.error;
-      /** @type {any[]} */
-      const belege = belegR.data || [];
 
       // Storno-Originale können vor dem Zeitraum liegen — einzeln nachladen.
       const originalIds = [...new Set(belege.filter(b => b.storno_von).map(b => b.storno_von))];
       const originale = new Map();
-      if (originalIds.length) {
-        const { data, error } = await supabase.from('belegliste').select('id, type, invoice_id, prescription_id')
-          .eq('owner_id', tenantId).in('id', originalIds);
-        if (error) throw error;
-        for (const o of data || []) originale.set(o.id, o);
-      }
+      for (const o of await inBloecken(originalIds, (teil, a, z) => supabase.from('belegliste').select('id, type, invoice_id, prescription_id')
+        .eq('owner_id', tenantId).in('id', teil).order('id', { ascending: true }).range(a, z))) originale.set(o.id, o);
       const invoiceIds = [...new Set([...belege.map(b => b.invoice_id), ...[...originale.values()].map(o => o.invoice_id)].filter(Boolean))];
       const invoiceTypen = new Map();
       const invoiceNr = new Map();
       const invoiceStandort = new Map();
-      if (invoiceIds.length) {
-        const { data, error } = await supabase.from('invoices').select('id, invoice_type, invoice_number, business_id')
-          .eq('owner_id', tenantId).in('id', invoiceIds);
-        if (error) throw error;
-        for (const i of data || []) { invoiceTypen.set(i.id, i.invoice_type); invoiceNr.set(i.id, i.invoice_number); invoiceStandort.set(i.id, i.business_id); }
+      for (const i of await inBloecken(invoiceIds, (teil, a, z) => supabase.from('invoices').select('id, invoice_type, invoice_number, business_id')
+        .eq('owner_id', tenantId).in('id', teil).order('id', { ascending: true }).range(a, z))) {
+        invoiceTypen.set(i.id, i.invoice_type); invoiceNr.set(i.id, i.invoice_number); invoiceStandort.set(i.id, i.business_id);
       }
 
       // Standort als Kostenstelle (Ops #410): nur nötig, wenn die Praxis Kostenstellen eingetragen hat.
@@ -75,14 +68,10 @@ export function createDatevRouter({ supabase }) {
       const rezeptIds = Object.keys(e.kostenstellen).length
         ? [...new Set([...belege.map(b => b.prescription_id), ...[...originale.values()].map(o => o.prescription_id)].filter(Boolean))]
         : [];
-      if (rezeptIds.length) {
-        const { data, error } = await supabase.from('prescriptions').select('id, business_id')
-          .eq('owner_id', tenantId).in('id', rezeptIds);
-        if (error) throw error;
-        for (const r of data || []) rezeptStandort.set(r.id, r.business_id);
-      }
+      for (const r of await inBloecken(rezeptIds, (teil, a, z) => supabase.from('prescriptions').select('id, business_id')
+        .eq('owner_id', tenantId).in('id', teil).order('id', { ascending: true }).range(a, z))) rezeptStandort.set(r.id, r.business_id);
 
-      const buchungen = buchungenAus({ belege, invoiceTypen, invoiceNr, originale, gkv: gkvR.data || [], invoiceStandort, rezeptStandort }, e);
+      const buchungen = buchungenAus({ belege, invoiceTypen, invoiceNr, originale, gkv, invoiceStandort, rezeptStandort }, e);
       const csv = erzeugeExtfCsv(buchungen, { einstellungen: e, von: from, bis: to, erzeugtAm: new Date() });
       const name = `EXTF_Buchungsstapel_${from}_${to}.csv`;
       res.setHeader('Content-Type', 'text/csv; charset=windows-1252');

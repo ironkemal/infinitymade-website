@@ -154,6 +154,36 @@ test('Schritt 8 (0183): Erstattung wird als Haben-Buchung auf Bank/Erlös der Re
   assert.match(csv, /40,00;"H";"EUR";;;;1200;8102;;1404;"12";;;"Erstattung/);
 });
 
+test('Privat-, Selbstzahler- und BG-Rechnung mit Verordnung: Konto und Text der Rechnungsart, nicht Zuzahlung', () => {
+  const e = normalisiereEinstellungen({ erloeskonten: { zuzahlung: '8101', privat: '8102', selbstzahler: '8103', bg: '8104' } });
+  const b = buchungenAus({
+    belege: [
+      // rechnung_zahlung_buchen schreibt bei jeder Rechnung mit Verordnung type='zuzahlung'.
+      { id: 'p', beleg_nr: 1, type: 'zuzahlung', zahlart: 'bar', amount_eur: 80, created_at: '2026-04-14T10:00:00Z', invoice_id: 'ip', prescription_id: 'rx' },
+      { id: 's', beleg_nr: 2, type: 'zuzahlung', zahlart: 'bar', amount_eur: 30, created_at: '2026-04-14T10:00:00Z', invoice_id: 'is', prescription_id: 'rx' },
+      { id: 'g', beleg_nr: 3, type: 'zuzahlung', zahlart: 'bar', amount_eur: 40, created_at: '2026-04-14T10:00:00Z', invoice_id: 'ib', prescription_id: 'rx' },
+      { id: 'e', beleg_nr: 4, type: 'erstattung', zahlart: 'bar', amount_eur: -20, created_at: '2026-04-14T10:00:00Z', invoice_id: 'ip', prescription_id: 'rx' },
+      { id: 'x', beleg_nr: 5, type: 'storno', zahlart: 'bar', amount_eur: -30, created_at: '2026-04-14T10:00:00Z', invoice_id: 'is', prescription_id: 'rx', storno_von: 's' },
+      // Echte Zuzahlungen: mit Zuzahlungsrechnung und ohne Rechnung.
+      { id: 'z', beleg_nr: 6, type: 'zuzahlung', zahlart: 'bar', amount_eur: 10, created_at: '2026-04-14T10:00:00Z', invoice_id: 'iz', prescription_id: 'rx' },
+      { id: 'o', beleg_nr: 7, type: 'zuzahlung', zahlart: 'bar', amount_eur: 10, created_at: '2026-04-14T10:00:00Z', prescription_id: 'rx' },
+      { id: 'ez', beleg_nr: 8, type: 'erstattung', zahlart: 'bar', amount_eur: -10, created_at: '2026-04-14T10:00:00Z', invoice_id: 'iz', prescription_id: 'rx' },
+    ],
+    originale: new Map([['s', { type: 'zuzahlung', invoice_id: 'is', prescription_id: 'rx' }]]),
+    invoiceTypen: new Map([['ip', 'privat'], ['is', 'selbstzahler'], ['ib', 'bg'], ['iz', 'zuzahlung']]),
+  }, e);
+  assert.deepEqual(b.map(x => [x.belegfeld1, x.gegenkonto, x.sh, x.text]), [
+    ['1', '8102', 'S', 'Rechnung Beleg 1'],
+    ['2', '8103', 'S', 'Rechnung Beleg 2'],
+    ['3', '8104', 'S', 'Rechnung Beleg 3'],
+    ['4', '8102', 'H', 'Erstattung Beleg 4'],
+    ['5', '8103', 'H', 'Storno Rechnung Beleg 5'],
+    ['6', '8101', 'S', 'Zuzahlung Beleg 6'],
+    ['7', '8101', 'S', 'Zuzahlung Beleg 7'],
+    ['8', '8101', 'H', 'Erstattung Beleg 8'],
+  ]);
+});
+
 test('Spaltenüberschriften = Zeile 2 der offiziellen DATEV-Musterdatei (falls lokal vorhanden)', (t) => {
   const hier = path.dirname(fileURLToPath(import.meta.url));
   const muster = path.join(hier, '..', '..', 'wissensbank', 'gemeinsam', 'datev-format', 'Musterdaten_EXTF_Buchungsstapel.csv');
