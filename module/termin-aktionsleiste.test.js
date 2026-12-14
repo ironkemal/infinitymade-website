@@ -39,10 +39,14 @@ test('Aktionsleiste: genau die sechs Zellen + Menue-Knopf, keine weiteren Knoepf
   for (const id of SICHTBARE_AKTIONEN) assert.ok(html.includes(`id="${id}"`), id);
 });
 
-test('Menue: Absagen, Terminzettel, Adresse kopieren, Fussbefund — und nur diese', () => {
+test('Menue: Abschluss zuruecknehmen, Absagen, Terminzettel, Adresse kopieren, Fussbefund — und nur diese', () => {
   const menue = block('bkAktionsMenue');
   const ids = [...menue.matchAll(/<button\b[^>]*\bid="([^"]+)"/g)].map(m => m[1]);
   assert.deepEqual(ids, MENUE_AKTIONEN);
+});
+
+test('Abschluss zuruecknehmen startet versteckt', () => {
+  assert.match(html, /id="bkActionZurueckBtn"[^>]*\shidden\b[^>]*>Abschluss zurücknehmen</);
 });
 
 test('Absagen heisst Absagen; ein dauerhaftes Loeschen gibt es nicht', () => {

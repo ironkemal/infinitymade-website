@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createSitzungsabschluss } from './sitzung-abschliessen.js';
+import { createSitzungsabschluss, createSitzungsruecknahme } from './sitzung-abschliessen.js';
 
 const TERMIN_ID = '11111111-1111-4111-8111-111111111111';
 const TENANT_ID = '22222222-2222-4222-8222-222222222222';
@@ -71,5 +71,54 @@ test('Chrome1911 übersetzt fachliche RPC-Ablehnungen und gibt interne Fehler ne
     const r = await rufeAuf(handler);
     assert.equal(r.status, status);
     assert.ok(r.body.error.includes(text));
+  }
+});
+
+const RUECK = { zurueckgenommen: true, selber_tag: true, kassiert_eur: 0, notiz_bleibt: false, verordnungen: [] };
+
+test('#419 Rücknahme: ungültige Angaben und fehlende Anmeldung erreichen die Datenbank nicht', async () => {
+  const handler = createSitzungsruecknahme({ clientFuerToken: () => { throw new Error('darf nicht laufen'); } });
+  assert.equal((await rufeAuf(handler, { params: { id: 'x' } })).status, 400);
+  assert.equal((await rufeAuf(handler, { body: { startzeit: 'x' } })).status, 400);
+  assert.equal((await rufeAuf(handler, { body: { startzeit: START, grund: 1 } })).status, 400);
+  assert.equal((await rufeAuf(handler, { body: { startzeit: START, nurPruefen: 'ja' } })).status, 400);
+  assert.equal((await rufeAuf(handler, { headers: {} })).status, 401);
+});
+
+test('#419 Rücknahme: ruft die Datenbank mit dem Nutzer-JWT, Prüfen und Schreiben getrennt', async () => {
+  /** @type {any[]} */
+  const aufrufe = [];
+  const handler = createSitzungsruecknahme({ clientFuerToken: token => ({ async rpc(/** @type {string} */ name, /** @type {any} */ args) {
+    aufrufe.push([token, name, args]);
+    return { data: { ...RUECK, zurueckgenommen: !args.p_nur_pruefen }, error: null };
+  } }) });
+  assert.equal((await rufeAuf(handler, { body: { startzeit: START, nurPruefen: true } })).body.zurueckgenommen, false);
+  assert.equal((await rufeAuf(handler, { body: { startzeit: START, grund: 'Fehlklick' } })).body.zurueckgenommen, true);
+  assert.deepEqual(aufrufe, [
+    ['test-jwt', 'sitzung_zuruecknehmen', { p_booking_id: TERMIN_ID, p_startzeit: START, p_grund: null, p_nur_pruefen: true }],
+    ['test-jwt', 'sitzung_zuruecknehmen', { p_booking_id: TERMIN_ID, p_startzeit: START, p_grund: 'Fehlklick', p_nur_pruefen: false }],
+  ]);
+});
+
+test('#419 Rücknahme: übersetzt Sperren und Konflikte, interne Fehler bleiben neutral', async () => {
+  for (const [code, message, status, text] of /** @type {Array<[string, string, number, string]>} */ ([
+    ['PT403', 'NUR_INHABER', 403, 'Praxisleitung'], ['PT409', 'RECHNUNG', 409, 'Rechnung stornieren'],
+    ['PT409', 'ABGERECHNET', 409, 'abgerechnet'], ['PT409', 'EXTERN', 409, 'Markierung'], ['PT409', 'GRUND', 400, 'Grund'],
+    ['55000', 'PHYSIO_CLAIMED_SESSION_FROZEN', 409, 'abgerechnet'], ['PT409', 'PHYSIO_SOURCE_OWNER_BUSY', 409, 'Sekunden'],
+    ['23P01', 'conflicting key value violates exclusion constraint', 409, 'belegt'], ['42501', 'STANDORT_ARCHIVIERT', 409, 'archiviert'],
+    ['P0001', 'PRAXIS_NUR_LESEN', 403, 'Nur Lesen'], ['PGRST202', 'interne Diagnose', 503, 'nicht bestätigt'],
+  ])) {
+    const handler = createSitzungsruecknahme({ clientFuerToken: () => ({ rpc: async () => ({ error: { code, message } }) }) });
+    const r = await rufeAuf(handler);
+    assert.equal(r.status, status, message);
+    assert.ok(r.body.error.includes(text), message);
+    assert.ok(!r.body.error.includes('interne Diagnose'));
+  }
+});
+
+test('#419 Rücknahme: unklare Antwort gilt nicht als Erfolg', async () => {
+  for (const data of [null, {}, { ...RUECK, zurueckgenommen: false }]) {
+    const handler = createSitzungsruecknahme({ clientFuerToken: () => ({ rpc: async () => ({ data, error: null }) }) });
+    assert.equal((await rufeAuf(handler)).status, 503);
   }
 });

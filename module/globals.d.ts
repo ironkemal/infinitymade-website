@@ -22,6 +22,7 @@ declare module './standort-regel.js?v=*';
 declare module './verordnung-regeln.js?v=*';
 declare module './api-sitzung.js?v=*';
 declare module './frequenz-pruefung.js?v=*';
+declare module './heilmittel-fristen.js?v=*';
 declare module './abwesenheit-termine.js?v=*';
 declare module './praxis-code.js?v=*';
 declare module './signal.js?v=*';

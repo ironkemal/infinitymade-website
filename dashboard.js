@@ -66,8 +66,8 @@ import { exportFahrtenbuchCsv, exportAenderungsprotokollCsv, exportPatientenverz
 import { fahrtEndOeffnen, fahrtEndAktuell, fahrtEndAbschluss, leadIdFuerFahrt } from './module/fahrt-beenden.js?v=20261202p5';
 import { mountVerordnungPodo, heilmittelKatalogVorschlaege, heilmittelAuswahlUebernehmen } from './module/verordnung-podo.js?v=20261117p33';
 import { verordnungPatientenAbgleich } from './module/verordnung-patient-abgleich.js?v=20261003e'; import { oeffnePatientenImport } from './module/patienten-import.js?v=20261103s'; import { oeffneVerordnungImport } from './module/verordnung-import.js?v=20261214b1';
-import { korrigiereNoShow, kalenderNeuLaden } from './module/booking-status-korrektur.js?v=20261201m1';
-import { markiereNichtErschienen, ausgefalleneEinheiten, rueckfahrkarteRxId, nichtErschienenSperrgrund } from './module/termin-nicht-erschienen.js?v=20261213f419';
+import { korrigiereNoShow, kalenderNeuLaden } from './module/booking-status-korrektur.js?v=20261214d1';
+import { markiereNichtErschienen, ausgefalleneEinheiten, rueckfahrkarteRxId, nichtErschienenSperrgrund } from './module/termin-nicht-erschienen.js?v=20261214d1';
 import { montiereVerordnungPruefen, pruefeMaske } from './module/verordnung-pruefen-knopf.js?v=20261021f';
 // Die Muster-13-Maske gibt es genau EINMAL. Sie wohnt im Rezept-Modal und zieht in die untere Hälfte der Seite „Verordnungen" um, wenn dort eine gespeicherte Verordnung aufgeschlagen wird (module/verordnung-maske.js).
 import { setzeMaskeBruecke, maskeHeimschicken, pruefeAenderungErlaubt, schreibeVerordnung, pruefeSertHeilmittelFehler, istPatientNeu, scanHerkunft, nurIcdKode, istVeraendert, vorauswahlArtAusPatient, bgHinweiseAusMaske, maskeIstKasse }
@@ -89,8 +89,8 @@ import { korrekturAusPanel, KORREKTUR_KNOPF } from './module/zuzahlung-korrektur
 import { fuelleBelegPositionen } from './module/rechnung-druck.js?v=20261206rechnungnetto1';
 import { oeffneBelegDruck, abrechnungsprofilCacheLeeren, fehlendePflichtangaben } from './module/beleg-druck.js?v=20261021zd';
 import { druckenMenueHtml, verdrahteDruckenMenue, oeffneRechnungZurVerordnung, bgSperreBeimSpeichern } from './module/rechnung-zur-verordnung.js?v=20261010zc';
-import { leereTerminAuswahl, baueLeistungszeile, verdrahteRechnungspositionen, aggregateInvLines, terminAuswahlLaden, leererEditorZustand, gewaehlteTerminpositionen, zeigeRechnungsQuellen, terminBeschriftung, terminCheckboxenHtml, pruefeZuzahlungsBezug } from './module/rechnung-editor.js?v=20261213b07n';
-import { verordnungenLaden, verordnungenRendern, verordnungAuswahl, verordnungAuswahlLeeren, verordnungVormerken } from './module/rechnung-verordnung.js?v=20261213b07n';
+import { leereTerminAuswahl, baueLeistungszeile, verdrahteRechnungspositionen, aggregateInvLines, terminAuswahlLaden, leererEditorZustand, gewaehlteTerminpositionen, zeigeRechnungsQuellen, terminBeschriftung, terminCheckboxenHtml, pruefeZuzahlungsBezug } from './module/rechnung-editor.js?v=20261214d1';
+import { verordnungenLaden, verordnungenRendern, verordnungAuswahl, verordnungAuswahlLeeren, verordnungVormerken } from './module/rechnung-verordnung.js?v=20261214d1';
 import { waehleLeistung } from './module/rechnung-leistung-picker.js?v=20260815b';
 import { katalogNachladen, leistungsOptionen } from './module/leistungskatalog.js?v=20261119physio';
 import { zahlartLabel as zahlartLabelBase, zahlartChipsHtml } from './module/zahlarten.js?v=20260910';
@@ -135,7 +135,7 @@ import { zeigeMitarbeiterTag } from './module/mitarbeiter-tagesplan.js?v=2026120
 import { renderRbacModulZeilen, berechneScopeOverrides, verbindeAusfallMelden } from './module/ausfall-melden.js?v=20261201am1';
 import { renderLeistungenListe, renderGkvKatalog, normalisiereTyp, kostentraegerTyp } from './module/leistungen-liste.js?v=20260903'; import { gkvKatalogKlappe, zeigeLeistungenLadefehler, leistungenAnzahlEinzahl, loescheLeistung } from './module/leistungen-feinschliff.js?v=20261207lo1'; import { loescheGeprueft, aendereMitGrund } from './module/loeschen-geprueft.js?v=20261209b02';
 import { ermittleKostentraegerSpalte, kostentraegerSpalteDa } from './module/kostentraeger-spalte.js?v=20260903';
-import { verdrahteKontextmenue } from './module/kalender-kontextmenue.js?v=20261121f11';
+import { verdrahteKontextmenue } from './module/kalender-kontextmenue.js?v=20261214d1';
 import { TERMIN_SELECT, RX_JOIN, ladeTerminVollstaendig } from './module/termin-laden.js?v=20261214c1';
 import { holeNachruecker, zeigeNachrueckerModal, uebernimmSlot, machtWiederWartend, vermerkeKontakt } from './module/warteliste-nachruecker.js?v=20261212tc1';
 import { showAbsagegrundModal } from './module/absagegrund-modal.js?v=20261210m08';
@@ -150,7 +150,7 @@ import {
   setzePatientenKarte, waehleVerordnungFuerPanel, rendereVerordnungsNavigation, uebernimmVerordnung,
   verteileOffeneSitzungen, zeichneRezeptFortschritt, uebernimmSerienfrequenzAusRx, setFreqValue,
 } from './module/termin-aktionen.js?v=20261214b1';
-import { verdrahteAktionsleiste, zeigeAbschlussAktion, abschlussSperrgrund, abschlussErlaubtImPanel } from './module/termin-aktionsleiste.js?v=20261213p2a'; import { leadStatusLabel } from './module/lead-status.js?v=20261001m';
+import { zeigeRuecknahme } from './module/sitzung-zuruecknehmen.js?v=20261214d1'; import { verdrahteAktionsleiste, zeigeAbschlussAktion, abschlussSperrgrund, abschlussErlaubtImPanel } from './module/termin-aktionsleiste.js?v=20261214d1'; import { leadStatusLabel } from './module/lead-status.js?v=20261001m';
 import { gleicheSitzungenAb, terminZielToplam } from './module/sitzung-abgleich.js?v=20261103q';
 import { bindeSitzungenAnTermin } from './module/sitzung-bindung.js?v=20261103q';
 import { letzterKmStand, startKmFehler, vorbelegeStartKm } from './module/fahrt-km.js?v=20261021m'; import { terminHinweiseHtml } from './module/termin-hinweise.js?v=20261214c1'; import { serienDaten, serienAnzahl, serienKnopfText, anzahlHinweisText, verdrahteSerienStarttag } from './module/serien-termine.js?v=20261119serie'; const resetSerienStarttag = verdrahteSerienStarttag();
@@ -2934,7 +2934,7 @@ async function renderBkActionFahrtState(booking, isOwn) {
   const doneGroup = document.getElementById('bkActionDoneGroup');
 
   const istPodo = terminIstPodo(booking, getSector());
-  zeigeAbschlussAktion(booking, istPodo);
+  zeigeAbschlussAktion(booking, istPodo); zeigeRuecknahme(booking, { userId: currentSession.user.id, isOwner: currentProfile?.role === 'owner', podologie: istPodo });
   hbInfo.hidden = true;
   fahrtStartGroup.hidden = true;
   arrivedGroup.hidden = true;
@@ -3006,9 +3006,9 @@ async function renderBkActionFahrtState(booking, isOwn) {
     // Termin gestartet (S3.13: vorher 'in_progress', vom DB-CHECK abgelehnt)
     startTerminGroup.hidden = true;
     fahrtEndGroup.hidden = false;
-  } else if (s === 'fahrt_completed') {
-    startTerminGroup.hidden = true;
-    doneGroup.hidden = false;
+  } else if (s === 'fahrt_completed') {   // nach „Abschluss zurücknehmen" ist die Fahrt fertig, die Sitzung aber wieder offen
+    startTerminGroup.hidden = istPodo || !abschlussErlaubtImPanel(booking, { isOwn, isOwner: currentProfile?.role === 'owner' });
+    doneGroup.hidden = !startTerminGroup.hidden;
   }
 }
 
@@ -6276,7 +6276,7 @@ document.getElementById('bkActionKorrekturBtn').addEventListener('click', async 
 
 // Aktionsleiste (Konsey 30.09.2026): „Verordnung", „Folgetermin", Menue „Weitere Aktionen" — module/termin-aktionsleiste.js. folgeDeps auch fuer die Tagesbehandlung (podoCtx).
 const folgeDeps = { supabase, ownerId: getOwnerId, prefillBookingModal, populateSrvSelect, updateBkDuration, selectVerordnung, zeigeVerordnungenFuerTermin, rendereVeroKarten, resetVerordnungFelder, oeffneAnlegenWahl, closeModal, escapeHtml, getServices: () => servicesCache };
-verdrahteAktionsleiste({ getBooking: () => bkActionBookingCache, getLeadId: () => bkActionLeadCache?.id || bkActionBookingCache?.lead_id || null, oeffneAnlegenWahl, toast: showToast, folge: folgeDeps });
+verdrahteAktionsleiste({ getBooking: () => bkActionBookingCache, getLeadId: () => bkActionLeadCache?.id || bkActionBookingCache?.lead_id || null, oeffneAnlegenWahl, toast: showToast, folge: folgeDeps, ruecknahme: { apiBase: API, supabase, showToast, showConfirmModal, showInputModal, formatEur, schliessePanel: closeBkActionPanel } });
 
 document.getElementById('bkActionEditBtn')?.addEventListener('click', () => {
   if (bkActionBookingCache) openBookingModal(bkActionBookingCache);

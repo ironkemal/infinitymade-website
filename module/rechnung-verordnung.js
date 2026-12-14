@@ -40,7 +40,7 @@
 
 import { belegnummerText } from './belegnummer.js?v=20260817';
 import { ausTopf } from './verordnung-topf.js?v=20260930c';
-import { terminLeistungen } from './rechnung-editor.js?v=20261213b07n';
+import { terminLeistungen } from './rechnung-editor.js?v=20261214d1';
 import { rechnungsTitel } from './rechnung-anzeige.js?v=20261006q';
 import { privatpreisFuer, istPrivatRezeptart, zahlertypAusRezeptart } from './rechnung-bruecke.js?v=20261207rechnungscent1';
 
@@ -300,7 +300,8 @@ export async function verordnungenLaden(sb, { ownerId, leadId, sector, katalogPo
       }
 
       const betrag = zeilen.reduce((s, z) => s + (z.quantity || 1) * (z.unit_price || 0), 0);
-      return { id: s.id, datum: s.done_at, betrag, hinweis, zeilen };
+      // Sitzungs-ID je Position: daran erkennt die Rücknahme (0182) auch Sammelrechnungen.
+      return { id: s.id, datum: s.done_at, betrag, hinweis, zeilen: zeilen.map(z => ({ ...z, sitzung_ids: [s.id] })) };
     });
 
     const gesamt = behandlungen.reduce((s, b) => s + b.betrag, 0);

@@ -285,8 +285,35 @@ try {
   await kalendertag(page, '2026-10-20T11:30:00+02:00');
   await terminkarte(page, '10:40').click();
   await page.locator('#bkActionStartBtn').waitFor({ state: 'hidden' });
+
+  // „Abschluss zurücknehmen" (Ops #419, B-18): ersetzt „Absagen", fragt einmal nach, danach wieder abschließbar.
+  const vorRuecknahme = behandlungsdaten(await snapshot(page));
+  await page.locator('#bkActionMehrBtn').click();
+  assert.equal(await page.locator('#bkActionDeleteBtn').isVisible(), false, '„Absagen" wirkt am erledigten Termin nicht und ist weg');
+  await page.locator('#bkActionZurueckBtn').click();
+  await page.locator('#confirmModalText', { hasText: '18,88 €' }).waitFor();
+  if (process.env.PROBE_BILD) await page.waitForTimeout(600), await page.screenshot({ path: process.env.PROBE_BILD });
+  await page.locator('#confirmModalCancel').click();
+  assert.deepEqual(behandlungsdaten(await snapshot(page)), vorRuecknahme, 'Abbrechen ändert nichts');
+  await page.locator('#bkActionMehrBtn').click();
+  await page.locator('#bkActionZurueckBtn').click();
+  await page.locator('#confirmModalText', { hasText: '18,88 €' }).waitFor();
+  await page.locator('#confirmModalOk').click();
+  await page.locator('#bkActionModal').waitFor({ state: 'hidden' });
+  await fortschrittPruefen(page, rxId, 0);
+  await kalendertag(page, '2026-10-20T11:30:00+02:00');
+  await terminkarte(page, '10:40').click();
+  await page.locator('#bkActionStartBtn').waitFor();
+  await page.locator('#bkActionMehrBtn').click();
+  assert.equal(await page.locator('#bkActionZurueckBtn').isVisible(), false);
+  assert.equal(await page.locator('#bkActionDeleteBtn').isVisible(), true);
+  await page.locator('#bkActionMehrBtn').click();
+  await sitzungAbschliessen(page, erster.id, 200);
+  await page.locator('#bkActionModal').waitFor({ state: 'hidden' });
+  assert.deepEqual(behandlungsdaten(await snapshot(page)), vorRuecknahme, 'Erneuter Abschluss: gleicher Stand wie einmal abgeschlossen');
+  console.log('OK Abschluss zurückgenommen, Fortschritt 0/6, erneut abgeschlossen mit gleichem Stand');
   const weg = `POST /api/booking/${erster.id}/sitzung-abschliessen`;
-  assert.deepEqual(protokoll.abschluesse, [{ weg, status: 503 }, { weg, status: 200 }]);
+  assert.deepEqual(protokoll.abschluesse, [{ weg, status: 503 }, { weg, status: 200 }, { weg, status: 200 }]);
   assert.deepEqual(protokoll.httpfehler, [{ weg, status: 503 }], 'Unerwartete HTTP-Fehler');
   assert.deepEqual((await snapshot(page)).errors, []);
   assert.deepEqual(protokoll.blockiert, []);

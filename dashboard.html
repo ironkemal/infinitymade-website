@@ -5366,6 +5366,9 @@
                Ausfallrechnung/Warteliste werden angeboten). Ein dauerhaftes Loeschen
                gibt es bewusst NICHT (GoBD). -->
           <div id="bkAktionsMenue" class="bk-akt-menue" role="menu" hidden>
+            <!-- Nur am erledigten Termin, dort an Stelle von „Absagen" (module/sitzung-zuruecknehmen.js). -->
+            <button class="btn-ghost bk-akt-btn" id="bkActionZurueckBtn" type="button" role="menuitem" hidden
+                    title="Sitzung wieder öffnen, zum Beispiel nach einem Fehlklick">Abschluss zurücknehmen</button>
             <button class="btn-ghost bk-akt-btn" id="bkActionDeleteBtn" type="button" role="menuitem"
                     title="Termin absagen (mit Grund) — der Termin bleibt als abgesagt gespeichert">Absagen</button>
             <!-- Terminzettel A5: alle kommenden Termine dieses Patienten zum
@@ -6178,7 +6181,7 @@
     </div>
   </div>
 
-  <script type="module" src="dashboard.js?v=20261214s1"></script>
+  <script type="module" src="dashboard.js?v=20261214d1"></script>
 </body>
 
 </html>

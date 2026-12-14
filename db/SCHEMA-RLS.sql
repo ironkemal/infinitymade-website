@@ -3,7 +3,7 @@
 -- PURPOSE: Catalog definitions for RLS flags, policies, functions, procedures, triggers, indexes, and ACLs.
 --
 -- ENVIRONMENT:        saas
--- LAST MIGRATION:     20261214090550 0181_kassenabrechnung_extern
+-- LAST MIGRATION:     20261214095311 0182_sitzung_zuruecknehmen
 -- EXPORTED AT:        2026-12-14
 -- ERZEUGT AM:         2026-12-14
 -- POSTGRESQL VERSION: 17.6
@@ -14,7 +14,7 @@
 --   view_columns:        38
 --   matview_columns:     0
 --   rls_policies:        203
---   functions:           205
+--   functions:           207
 --   triggers:            282
 --   indexes:             404
 --   auth_triggers:       1
@@ -3738,7 +3738,8 @@ BEGIN
     RETURN NEW;
   END IF;
   -- Ein bereits stattgefundener Termin darf seine damalige Raumbelegung behalten.
-  IF TG_OP = 'UPDATE' AND OLD.status = 'confirmed' AND NEW.status = 'completed'
+  -- 0182: ebenso der Rückweg (Abschluss zurücknehmen); ein erledigter Termin belegt seinen Raum ohnehin weiter.
+  IF TG_OP = 'UPDATE' AND ((OLD.status = 'confirmed' AND NEW.status = 'completed') OR (OLD.status = 'completed' AND NEW.status = 'confirmed'))
      AND (NEW.owner_id, NEW.business_id, NEW.user_id, NEW.room_id, NEW.room_automatisch, NEW.hausbesuch,
           NEW.service_id, NEW.raum_service_ids, NEW.start_time, NEW.end_time, NEW.group_parent_id)
          IS NOT DISTINCT FROM
@@ -9798,6 +9799,9 @@ DECLARE
   soll_status text;
   soll_abrechnung text;
   soll_beginn date;
+  notiz text := nullif(btrim(coalesce(p_notiz,'')),'');
+  zeitpunkt text := to_char(statement_timestamp() AT TIME ZONE 'Europe/Berlin','DD.MM.YYYY HH24:MI');
+  ergaenzt boolean := false;
 BEGIN
   IF mandant IS NULL OR auth.uid() IS NULL THEN
     RAISE EXCEPTION USING ERRCODE='PT401', MESSAGE='ANMELDUNG';
@@ -9832,8 +9836,18 @@ BEGIN
     END IF;
     IF rx.status IN ('billed','cancelled') THEN CONTINUE; END IF;
 
+    -- 0182 (§ 630f BGB, legal-de): eine vorhandene Notiz wird nie überschrieben, nur mit Zeitpunkt ergänzt.
+    ergaenzt := ergaenzt OR (notiz IS NOT NULL AND EXISTS (SELECT FROM public.prescription_sessions s
+      WHERE s.booking_id=termin.id AND s.prescription_id=rx.id AND s.status='planned'
+        AND btrim(coalesce(s.notes,''))<>'' AND s.notes<>notiz AND NOT starts_with(s.notes, notiz || E'\n')));
     UPDATE public.prescription_sessions SET status='done', done_at=termin.start_time,
-      notes=coalesce(nullif(p_notiz,''),notes)
+      notes = CASE
+        WHEN btrim(coalesce(notes,''))='' THEN coalesce(notiz,notes)
+        WHEN notes ~ E'(^|\n)Abschluss zurückgenommen [0-9.: ]+$' THEN
+          notes || E'\nErneut abgeschlossen ' || zeitpunkt
+            || CASE WHEN notiz IS NULL OR starts_with(notes, notiz || E'\n') THEN '' ELSE ': ' || notiz END
+        WHEN notiz IS NULL OR notes=notiz OR starts_with(notes, notiz || E'\n') THEN notes
+        ELSE notes || E'\nErgänzung ' || zeitpunkt || ': ' || notiz END
       WHERE booking_id=termin.id AND prescription_id=rx.id AND status='planned';
     IF EXISTS (SELECT FROM public.prescription_sessions WHERE booking_id=termin.id AND prescription_id=rx.id AND status<>'done') THEN
       RAISE EXCEPTION USING ERRCODE='PT409', MESSAGE='STATUS';
@@ -9874,11 +9888,187 @@ BEGIN
       WHERE id=termin.id;
     IF NOT FOUND THEN RAISE EXCEPTION USING ERRCODE='PT409', MESSAGE='TERMIN_GEAENDERT'; END IF;
   END IF;
+  -- Verfasser der Ergänzung festhalten (legal-de): die Notiz selbst trägt nur den Zeitpunkt.
+  IF ergaenzt THEN
+    INSERT INTO public.booking_status_korrekturen(owner_id,booking_id,alter_status,neuer_status,grund,geaendert_von)
+      VALUES (mandant,termin.id,termin.status,'completed','Sitzungsnotiz beim Abschluss ergänzt',auth.uid());
+  END IF;
   RETURN verarbeitet;
 END;
 $function$
 ;
 ALTER FUNCTION public.sitzung_abschliessen(p_booking_id uuid, p_startzeit timestamp with time zone, p_notiz text) OWNER TO postgres;
+
+CREATE OR REPLACE FUNCTION public.sitzung_ruecknahme_sperre(p_booking_id uuid)
+ RETURNS text
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+DECLARE
+  mandant uuid := public.auth_tenant_id();
+  sitzungen uuid[];
+  rx_ids uuid[];
+BEGIN
+  IF mandant IS NULL OR auth.uid() IS NULL THEN
+    RAISE EXCEPTION USING ERRCODE='PT401', MESSAGE='ANMELDUNG';
+  END IF;
+  PERFORM 1 FROM public.bookings WHERE id=p_booking_id AND owner_id=mandant;
+  IF NOT FOUND THEN RAISE EXCEPTION USING ERRCODE='PT404', MESSAGE='TERMIN_FEHLT'; END IF;
+
+  SELECT array_agg(id), array_agg(DISTINCT prescription_id) INTO sitzungen, rx_ids
+    FROM public.prescription_sessions WHERE booking_id=p_booking_id AND status='done';
+  IF sitzungen IS NULL THEN RETURN NULL; END IF;
+
+  IF EXISTS (SELECT FROM unnest(rx_ids) r(id) WHERE NOT EXISTS (
+       SELECT FROM public.prescriptions rx WHERE rx.id=r.id AND rx.owner_id=mandant)) THEN
+    RETURN 'VERORDNUNG_FEHLT';
+  END IF;
+  IF EXISTS (SELECT FROM public.prescriptions WHERE id=ANY(rx_ids) AND extern_abgerechnet_am IS NOT NULL) THEN
+    RETURN 'EXTERN';
+  END IF;
+  IF EXISTS (SELECT FROM public.prescriptions WHERE id=ANY(rx_ids)
+       AND (belegnummer IS NOT NULL OR abrechnung_id IS NOT NULL OR status IN ('billed','cancelled')
+            OR coalesce(abrechnung_status,'bereit') <> 'bereit'))
+     OR EXISTS (SELECT FROM public.prescription_session_abrechnungsanspruch WHERE prescription_session_id=ANY(sitzungen)) THEN
+    RETURN 'ABGERECHNET';
+  END IF;
+
+  -- Entwürfe mitsperren: ein gleichzeitiger Rechnungsabschluss ist danach entweder sichtbar oder wartet.
+  PERFORM 1 FROM public.invoices WHERE owner_id=mandant
+    AND (prescription_id=ANY(rx_ids) OR verordnung_id=ANY(rx_ids)
+      OR EXISTS (SELECT FROM jsonb_array_elements(CASE WHEN jsonb_typeof(line_items)='array' THEN line_items ELSE '[]'::jsonb END) z
+           WHERE jsonb_typeof(z->'sitzung_ids')='array' AND z->'sitzung_ids' ?| sitzungen::text[])) ORDER BY id FOR SHARE;
+  -- Zuzahlungsrechnungen sperren nicht: die Zuzahlung ist ab dem ersten Termin für die ganze Verordnung fällig.
+  IF EXISTS (SELECT FROM public.invoices i WHERE i.owner_id=mandant
+       AND i.status IN ('sent','paid') AND i.storno_von IS NULL AND i.invoice_type IS DISTINCT FROM 'zuzahlung'
+       AND (i.prescription_id=ANY(rx_ids) OR i.verordnung_id=ANY(rx_ids)
+         OR EXISTS (SELECT FROM jsonb_array_elements(CASE WHEN jsonb_typeof(i.line_items)='array' THEN i.line_items ELSE '[]'::jsonb END) z
+              WHERE jsonb_typeof(z->'sitzung_ids')='array' AND z->'sitzung_ids' ?| sitzungen::text[]))) THEN
+    RETURN 'RECHNUNG';
+  END IF;
+  RETURN NULL;
+END;
+$function$
+;
+ALTER FUNCTION public.sitzung_ruecknahme_sperre(p_booking_id uuid) OWNER TO postgres;
+COMMENT ON FUNCTION public.sitzung_ruecknahme_sperre(p_booking_id uuid) IS 'Darf eine erbrachte Einheit dieses Termins wieder frei werden? NULL = ja, sonst ABGERECHNET, EXTERN, RECHNUNG oder VERORDNUNG_FEHLT. Nur für den eigenen Mandanten.';
+
+CREATE OR REPLACE FUNCTION public.sitzung_zuruecknehmen(p_booking_id uuid, p_startzeit timestamp with time zone, p_grund text DEFAULT NULL::text, p_nur_pruefen boolean DEFAULT true)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SET search_path TO ''
+AS $function$
+DECLARE
+  mandant uuid := public.auth_tenant_id();
+  termin public.bookings%ROWTYPE;
+  rx public.prescriptions%ROWTYPE;
+  rx_ids uuid[];
+  rx_id uuid;
+  sperre text;
+  grund text := left(nullif(btrim(coalesce(p_grund,'')),''),500);
+  tag date;
+  heute date := (statement_timestamp() AT TIME ZONE 'Europe/Berlin')::date;
+  uebrig date;
+  naechster date;
+  verordnungen jsonb := '[]';
+  kassiert numeric;
+  notiz boolean;
+  entwurf boolean;
+  nur_pruefen boolean := coalesce(p_nur_pruefen,true);   -- NULL schreibt nie (guvenlik)
+  zeitpunkt text := to_char(statement_timestamp() AT TIME ZONE 'Europe/Berlin','DD.MM.YYYY HH24:MI');
+BEGIN
+  IF mandant IS NULL OR auth.uid() IS NULL THEN
+    RAISE EXCEPTION USING ERRCODE='PT401', MESSAGE='ANMELDUNG';
+  END IF;
+  SELECT * INTO termin FROM public.bookings WHERE id=p_booking_id AND owner_id=mandant FOR UPDATE;
+  IF NOT FOUND THEN RAISE EXCEPTION USING ERRCODE='PT404', MESSAGE='TERMIN_FEHLT'; END IF;
+  IF termin.start_time IS DISTINCT FROM p_startzeit OR p_startzeit IS NULL THEN
+    RAISE EXCEPTION USING ERRCODE='PT409', MESSAGE='TERMIN_GEAENDERT';
+  END IF;
+  IF termin.status IS DISTINCT FROM 'completed' OR termin.no_show THEN
+    RAISE EXCEPTION USING ERRCODE='PT409', MESSAGE='NICHT_ABGESCHLOSSEN';
+  END IF;
+  IF termin.is_group AND termin.group_parent_id IS NULL THEN RAISE EXCEPTION USING ERRCODE='PT409', MESSAGE='GRUPPE'; END IF;
+  IF termin.verordnung_id IS NOT NULL THEN RAISE EXCEPTION USING ERRCODE='PT409', MESSAGE='PODO'; END IF;
+
+  -- Bedienregel (E2), keine Mandantengrenze: Teammitglieder dürfen Termine per RLS ohnehin schreiben.
+  tag := (termin.start_time AT TIME ZONE 'Europe/Berlin')::date;
+  IF auth.uid() <> mandant AND (termin.user_id IS DISTINCT FROM auth.uid() OR tag <> heute) THEN
+    RAISE EXCEPTION USING ERRCODE='PT403', MESSAGE='NUR_INHABER';
+  END IF;
+
+  PERFORM id FROM public.prescription_sessions WHERE booking_id=termin.id ORDER BY id FOR UPDATE;
+  SELECT array_agg(DISTINCT prescription_id ORDER BY prescription_id), coalesce(bool_or(btrim(coalesce(notes,''))<>''),false)
+    INTO rx_ids, notiz FROM public.prescription_sessions WHERE booking_id=termin.id AND status='done';
+  IF rx_ids IS NULL THEN RAISE EXCEPTION USING ERRCODE='PT409', MESSAGE='KEINE_SITZUNG'; END IF;
+  PERFORM id FROM public.prescriptions WHERE id=ANY(rx_ids) AND owner_id=mandant ORDER BY id FOR UPDATE;
+  IF EXISTS (SELECT FROM public.prescriptions WHERE id=ANY(rx_ids) AND therapie_bereich='podo') THEN
+    RAISE EXCEPTION USING ERRCODE='PT409', MESSAGE='PODO';
+  END IF;
+  -- Erst nach den Zeilensperren prüfen, damit keine Abrechnung dazwischenkommt.
+  sperre := public.sitzung_ruecknahme_sperre(termin.id);
+  IF sperre IS NOT NULL THEN RAISE EXCEPTION USING ERRCODE='PT409', MESSAGE=sperre; END IF;
+
+  SELECT coalesce(sum(amount_eur),0) INTO kassiert FROM public.belegliste
+    WHERE owner_id=mandant AND prescription_id=ANY(rx_ids) AND type IN ('zuzahlung','storno');
+
+  -- Offener Rechnungsentwurf: nur Hinweis. RLS gilt, also sieht ihn nur, wer Rechnungen sehen darf.
+  SELECT EXISTS (SELECT FROM public.invoices i WHERE i.owner_id=mandant AND i.status='draft' AND i.invoice_type IS DISTINCT FROM 'zuzahlung'
+    AND (i.prescription_id=ANY(rx_ids) OR i.verordnung_id=ANY(rx_ids)
+      OR EXISTS (SELECT FROM jsonb_array_elements(CASE WHEN jsonb_typeof(i.line_items)='array' THEN i.line_items ELSE '[]'::jsonb END) z
+           JOIN public.prescription_sessions s ON s.booking_id=termin.id AND s.status='done'
+           WHERE jsonb_typeof(z->'sitzung_ids')='array' AND z->'sitzung_ids' ? s.id::text))) INTO entwurf;
+
+  IF NOT nur_pruefen THEN
+    IF tag <> heute AND length(coalesce(grund,'')) < 3 THEN
+      RAISE EXCEPTION USING ERRCODE='PT409', MESSAGE='GRUND';
+    END IF;
+    UPDATE public.prescription_sessions SET status='planned', done_at=NULL, ergaenzend_erbracht=false,
+      notes=CASE WHEN btrim(coalesce(notes,''))='' THEN notes ELSE notes || E'\nAbschluss zurückgenommen ' || zeitpunkt END
+      WHERE booking_id=termin.id AND status='done';
+    IF NOT FOUND THEN RAISE EXCEPTION USING ERRCODE='PT409', MESSAGE='KEINE_SITZUNG'; END IF;
+  END IF;
+
+  FOREACH rx_id IN ARRAY rx_ids LOOP
+    SELECT * INTO STRICT rx FROM public.prescriptions WHERE id=rx_id;
+    SELECT min((done_at AT TIME ZONE 'Europe/Berlin')::date) INTO uebrig FROM public.prescription_sessions
+      WHERE prescription_id=rx.id AND status='done' AND booking_id IS DISTINCT FROM termin.id;
+    SELECT min((b.start_time AT TIME ZONE 'Europe/Berlin')::date) INTO naechster
+      FROM public.prescription_sessions s JOIN public.bookings b ON b.id=s.booking_id
+      WHERE s.prescription_id=rx.id AND s.status='planned' AND b.id<>termin.id AND b.status='confirmed' AND b.start_time>=statement_timestamp();
+    verordnungen := verordnungen || jsonb_build_object('id',rx.id,'ausstellungsdatum',rx.ausstellungsdatum,
+      'is_dringend',coalesce(rx.is_dringend,false),
+      'erste_sitzung',rx.behandlungsbeginn IS NOT DISTINCT FROM tag AND (uebrig IS NULL OR uebrig>tag),
+      'naechster_beginn',coalesce(uebrig,naechster,heute));
+    CONTINUE WHEN nur_pruefen;
+
+    -- Beginn nur anfassen, wenn er von diesem Tag stammt; „bereit“ nur, wenn kein Mensch es gesetzt hat.
+    UPDATE public.prescriptions SET
+      behandlungsbeginn=CASE WHEN therapie_bereich='physio' AND behandlungsbeginn=tag THEN uebrig ELSE behandlungsbeginn END,
+      status=CASE WHEN rx.status IN ('in_therapy','completed') THEN
+        CASE WHEN EXISTS (SELECT FROM public.prescription_sessions s WHERE s.prescription_id=rx.id AND s.status='done')
+          THEN 'in_therapy' ELSE 'confirmed' END ELSE rx.status END,
+      abrechnung_status=CASE WHEN rx.abrechnung_status='bereit' AND rx.abrechnung_status_manuell_am IS NULL THEN NULL ELSE rx.abrechnung_status END
+      WHERE id=rx.id;
+    IF NOT FOUND THEN RAISE EXCEPTION USING ERRCODE='PT409', MESSAGE='VERORDNUNG_FEHLT'; END IF;
+  END LOOP;
+
+  IF NOT nur_pruefen THEN
+    UPDATE public.bookings SET status='confirmed',
+      fahrt_status=CASE WHEN fahrt_status='fahrt_return_pending' THEN 'fahrt_arrived' ELSE fahrt_status END
+      WHERE id=termin.id;
+    IF NOT FOUND THEN RAISE EXCEPTION USING ERRCODE='PT409', MESSAGE='TERMIN_GEAENDERT'; END IF;
+    INSERT INTO public.booking_status_korrekturen(owner_id,booking_id,alter_status,neuer_status,grund,geaendert_von)
+      VALUES (mandant,termin.id,'completed','confirmed','Abschluss zurückgenommen: ' || coalesce(grund,'am selben Tag'),auth.uid());
+  END IF;
+  RETURN jsonb_build_object('zurueckgenommen',NOT nur_pruefen,'selber_tag',tag=heute,'kassiert_eur',kassiert,
+    'notiz_bleibt',notiz,'rechnung_entwurf',entwurf,'verordnungen',verordnungen);
+END;
+$function$
+;
+ALTER FUNCTION public.sitzung_zuruecknehmen(p_booking_id uuid, p_startzeit timestamp with time zone, p_grund text, p_nur_pruefen boolean) OWNER TO postgres;
+COMMENT ON FUNCTION public.sitzung_zuruecknehmen(p_booking_id uuid, p_startzeit timestamp with time zone, p_grund text, p_nur_pruefen boolean) IS 'Gegenstück zu sitzung_abschliessen: Termin wieder offen, Einheit geplant, Protokoll in booking_status_korrekturen. Mitarbeiter nur eigene Termine am selben Tag, Inhaber bis zur Abrechnung. p_nur_pruefen liefert nur die Angaben für die Rückfrage.';
 
 CREATE OR REPLACE FUNCTION public.sperre_clientschreibzugriff()
  RETURNS trigger
@@ -15434,6 +15624,10 @@ CREATE INDEX idx_zuzahlung_korrekturen_verordnung ON zuzahlung_korrekturen USING
 -- ACL: type=FUNCTION schema=public object=sitzung_abschliessen(p_booking_id uuid, p_startzeit timestamp w column=- grantee=authenticated privilege=EXECUTE grantor=postgres grantable=NO
 -- ACL: type=FUNCTION schema=public object=sitzung_abschliessen(p_booking_id uuid, p_startzeit timestamp w column=- grantee=postgres privilege=EXECUTE grantor=postgres grantable=NO
 -- ACL: type=FUNCTION schema=public object=sitzung_abschliessen(p_booking_id uuid, p_startzeit timestamp w column=- grantee=service_role privilege=EXECUTE grantor=postgres grantable=NO
+-- ACL: type=FUNCTION schema=public object=sitzung_ruecknahme_sperre(p_booking_id uuid) column=- grantee=authenticated privilege=EXECUTE grantor=postgres grantable=NO
+-- ACL: type=FUNCTION schema=public object=sitzung_ruecknahme_sperre(p_booking_id uuid) column=- grantee=postgres privilege=EXECUTE grantor=postgres grantable=NO
+-- ACL: type=FUNCTION schema=public object=sitzung_zuruecknehmen(p_booking_id uuid, p_startzeit timestamp  column=- grantee=authenticated privilege=EXECUTE grantor=postgres grantable=NO
+-- ACL: type=FUNCTION schema=public object=sitzung_zuruecknehmen(p_booking_id uuid, p_startzeit timestamp  column=- grantee=postgres privilege=EXECUTE grantor=postgres grantable=NO
 -- ACL: type=FUNCTION schema=public object=sperre_clientschreibzugriff() column=- grantee=postgres privilege=EXECUTE grantor=postgres grantable=NO
 -- ACL: type=FUNCTION schema=public object=sperre_clientschreibzugriff() column=- grantee=service_role privilege=EXECUTE grantor=postgres grantable=NO
 -- ACL: type=FUNCTION schema=public object=spheroid_in(cstring) column=- grantee=anon privilege=EXECUTE grantor=supabase_admin grantable=NO

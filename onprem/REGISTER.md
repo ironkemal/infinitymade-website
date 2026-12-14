@@ -7534,3 +7534,15 @@ Migration 0153 wurde am 07.12.2026 in SaaS angewandt (Ledger `20261207195613`). 
 | **Kutuda ne olur** | Migration kommt mit dem Image, `migrate.js` wendet sie beim Start an; beide Schalter stehen auf aus, ohne Umschalten ändert sich nichts. Backend liest die neuen Spalten sofort: Migration muss vor dem neuen Code da sein (auf der Box durch `migrate.js` vor dem Start erfüllt, SaaS von Hand vor dem Push). |
 | **Çözüm** | `vollkette-pg17.sh` und `vollkette-box.sh` am 14.12.2026 grün: 178 Dateien, zweiter Lauf 0 angewandt, Zähler ohne Abweichung (`bis_version 0181`), Ledger gleich Original. |
 | **Durum** | **Live SaaS 14.12.2026** (`0181_kassenabrechnung_extern`, Ledger `20261214090550`), Funktionen per md5 gleich der Datei, kein Bestandswert geändert. Boxen erhalten die Migration mit dem nächsten Image; Vorgaben = heutiges Verhalten. |
+
+### O-287 — Migration 0182 (Ops #419, Restplan Schritt 6): „Abschluss zurücknehmen“ (14.12.2026) **GEÇER, KAYITLA**
+
+| Alan | İçerik |
+|---|---|
+| **Ne** | Zwei neue RPCs (`sitzung_zuruecknehmen`, `sitzung_ruecknahme_sperre`), Vollersatz von `sitzung_abschliessen` und `booking_raum_automatisch` mit gleichen Signaturen, neue Route `POST /api/booking/:id/sitzung-zuruecknehmen`. |
+| **Nerede** | `api-backend/db/migrations/0182_sitzung_zuruecknehmen.sql`, `api-backend/booking/sitzung-abschliessen.js`, `api-backend/server.js`, `module/sitzung-zuruecknehmen.js`, `module/termin-nicht-erschienen.js`. |
+| **Tip** | **D** (Şema). Keine neue Env-Variable, kein Außenaufruf, kein Zeitjob, keine feste Adresse (G8 sauber). |
+| **Kutuda ne olur** | Migration kommt mit dem Image, `migrate.js` wendet sie vor dem Start an. Altes Frontend läuft mit neuer Datenbank unverändert weiter. Neues Frontend ohne 0182 sperrt „Nicht erschienen“ an erbrachten Einheiten (gewollt: Lesefehler sperrt), deshalb Migration immer vor dem Code. |
+| **Çözüm** | `vollkette-pg17.sh` und `vollkette-box.sh` am 14.12.2026 grün: 179 Dateien, zweiter Lauf 0 angewandt, fonksiyon 197→199 (`bis_version 0182`), Ledger gleich Original. |
+| **Durum** | **Live SaaS 14.12.2026** (`0182_sitzung_zuruecknehmen`, Ledger `20261214095311`), alle vier Funktionen per md5 gleich der Datei, kein Bestandswert geändert. Boxen erhalten die Migration mit dem nächsten Image. |
+

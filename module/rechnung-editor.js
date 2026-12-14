@@ -6,7 +6,7 @@
  */
 
 import { istKasse } from './rezeptart.js?v=20261006a';
-import { verordnungenZuruecksetzen } from './rechnung-verordnung.js?v=20261213b07n';
+import { verordnungenZuruecksetzen } from './rechnung-verordnung.js?v=20261214d1';
 import { rechnungspositionenFehler } from './rechnung-editor-betraege.js?v=20261207rechnungscent1';
 import { zeilenSteuerVon } from './rechnung-steuer.js?v=20261207rechnungscent1';
 import { preisAusService } from './rechnung-bruecke.js?v=20261207rechnungscent1';
@@ -397,6 +397,7 @@ export function verdrahteRechnungspositionen(tbody, getLines, katalog, gkvPreise
 /**
  * Summiert Mengen nur für identische Positionen. Steuer, Leistungsdatum und
  * Herkunft bleiben für den gespeicherten Beleg und den Ausdruck erhalten.
+ * `sitzung_ids` trennt nicht, sondern wird je Position gesammelt.
  *
  * Umzug aus dashboard.js — wird von rechnung-druck.js als übergebene
  * Abhängigkeit genutzt und muss daher exportiert sein.
@@ -407,14 +408,16 @@ export function verdrahteRechnungspositionen(tbody, getLines, katalog, gkvPreise
 export function aggregateInvLines(lines) {
   const groups = new Map();
   for (const l of lines || []) {
-    const { quantity, ...position } = l;
+    const { quantity, sitzung_ids: ids, ...position } = l;
     position.title = (position.title || '').trim();
     position.unit_price = parseFloat(position.unit_price) || 0;
     const key = JSON.stringify(Object.keys(position).sort().map(k => [k, position[k]]));
     if (!groups.has(key)) {
       groups.set(key, { ...position, quantity: 0 });
     }
-    groups.get(key).quantity += parseFloat(quantity) || 1;
+    const gruppe = groups.get(key);
+    gruppe.quantity += parseFloat(quantity) || 1;
+    if (Array.isArray(ids) && ids.length) gruppe.sitzung_ids = [...new Set([...(gruppe.sitzung_ids || []), ...ids])];
   }
   return Array.from(groups.values());
 }

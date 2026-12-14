@@ -50,3 +50,66 @@ export function createSitzungsabschluss({ clientFuerToken }) {
     }
   };
 }
+
+/** Ablehnungen der Rücknahme: [HTTP-Status, Text]. Schlüssel ist die Meldung der Datenbank oder der SQLSTATE. */
+const RUECKNAHME_MELDUNGEN = new Map(/** @type {Array<[string, [number, string]]>} */ ([
+  ['ANMELDUNG', [401, 'Bitte erneut anmelden.']],
+  ['TERMIN_FEHLT', [404, 'Termin nicht gefunden oder keine Berechtigung.']],
+  ['NUR_INHABER', [403, 'Nur eigene Termine am selben Tag lassen sich selbst zurücknehmen. Bitte die Praxisleitung fragen.']],
+  ['TERMIN_GEAENDERT', [409, 'Der Termin wurde geändert. Bitte neu öffnen und prüfen.']],
+  ['NICHT_ABGESCHLOSSEN', [409, 'Dieser Termin ist nicht mehr abgeschlossen. Bitte neu laden.']],
+  ['PODO', [409, 'Podologische Behandlungen bitte in der Tagesdokumentation stornieren.']],
+  ['GRUPPE', [409, 'Bitte den Abschluss am Termin des jeweiligen Gruppenteilnehmers zurücknehmen.']],
+  ['KEINE_SITZUNG', [409, 'Zu diesem Termin ist keine erbrachte Einheit gespeichert.']],
+  ['VERORDNUNG_FEHLT', [409, 'Die verknüpfte Verordnung konnte nicht geprüft werden.']],
+  ['GRUND', [400, 'Bitte einen Grund mit mindestens 3 Zeichen angeben.']],
+  ['ABGERECHNET', [409, 'Die Verordnung ist bereits abgerechnet oder in Abrechnung. Der Abschluss lässt sich nicht mehr zurücknehmen.']],
+  ['PHYSIO_CLAIMED_SESSION_FROZEN', [409, 'Die Verordnung ist bereits abgerechnet oder in Abrechnung. Der Abschluss lässt sich nicht mehr zurücknehmen.']],
+  ['EXTERN', [409, 'Die Verordnung ist als extern abgerechnet markiert. Bitte zuerst die Markierung zurücknehmen.']],
+  ['RECHNUNG', [409, 'Zu dieser Verordnung gibt es eine abgeschlossene Rechnung. Bitte zuerst die Rechnung stornieren.']],
+  ['PRAXIS_NUR_LESEN', [403, 'Die Praxis ist auf „Nur Lesen“ gestellt. Es wurde nichts geändert.']],
+  ['STANDORT_ARCHIVIERT', [409, 'Der Standort dieses Termins ist archiviert. Der Abschluss lässt sich nicht zurücknehmen.']],
+  ['PHYSIO_SOURCE_OWNER_BUSY', [409, 'Gerade läuft ein anderer Vorgang. Bitte in einigen Sekunden erneut versuchen.']],
+  ['PHYSIO_SOURCE_OWNER_CHANGED', [409, 'Gerade läuft ein anderer Vorgang. Bitte in einigen Sekunden erneut versuchen.']],
+  ['23P01', [409, 'Die Zeit ist inzwischen mit einem anderen Termin belegt. Bitte zuerst den anderen Termin verschieben.']],
+  ['40P01', [409, 'Gerade läuft ein anderer Vorgang. Bitte in einigen Sekunden erneut versuchen.']],
+  ['55P03', [409, 'Gerade läuft ein anderer Vorgang. Bitte in einigen Sekunden erneut versuchen.']],
+]));
+
+/**
+ * Gegenstück zum Abschluss (Ops #419, B-18): Rechte, Sperren und Schreiben liegen in `sitzung_zuruecknehmen` (0182).
+ * `nurPruefen: true` liefert nur die Angaben für die Rückfrage und schreibt nichts.
+ * @param {{ clientFuerToken: (token: string) => any }} deps
+ * @returns {import('express').RequestHandler}
+ */
+export function createSitzungsruecknahme({ clientFuerToken }) {
+  return async (req, res) => {
+    const id = req.params.id;
+    const { startzeit, grund, nurPruefen } = req.body || {};
+    if (!UUID.test(id) || typeof startzeit !== 'string' || !Number.isFinite(Date.parse(startzeit))
+        || (grund != null && typeof grund !== 'string') || (nurPruefen != null && typeof nurPruefen !== 'boolean')) {
+      return res.status(400).json({ error: 'Ungültige Angaben zur Rücknahme.' });
+    }
+    const { tenantId, userId } = req.auth || {};
+    const authHeader = req.headers.authorization;
+    const token = typeof authHeader === 'string' && authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
+    if (!tenantId || !userId || !token) return res.status(401).json({ error: 'Bitte erneut anmelden.' });
+
+    try {
+      const { data, error } = await clientFuerToken(token).rpc('sitzung_zuruecknehmen', {
+        p_booking_id: id, p_startzeit: startzeit, p_grund: grund || null, p_nur_pruefen: nurPruefen === true,
+      });
+      if (error) {
+        const bekannt = RUECKNAHME_MELDUNGEN.get(error.message) || RUECKNAHME_MELDUNGEN.get(error.code);
+        if (bekannt) return res.status(bekannt[0]).json({ error: bekannt[1] });
+        throw error;
+      }
+      if (!data || data.zurueckgenommen !== (nurPruefen !== true)) throw new Error('RUECKNAHME_UNBESTAETIGT');
+      return res.json(data);
+    } catch (error) {
+      const err = /** @type {any} */ (error);
+      console.warn('[sitzungsruecknahme]', err?.code || err?.name || 'FEHLER');
+      return res.status(503).json({ error: 'Die Rücknahme konnte nicht bestätigt werden. Bitte den Termin neu öffnen und prüfen.' });
+    }
+  };
+}

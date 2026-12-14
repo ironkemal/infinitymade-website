@@ -8,7 +8,8 @@
  * starten / Fahrt beenden, der eine Primärknopf, steht in seiner eigenen
  * Gruppe), Verordnung, Patientenakte, Folgetermin, Verschieben, Nicht
  * erschienen. Alles Seltene und Zerstörende steht hinter „Weitere Aktionen …":
- * Absagen, Terminzettel, Adresse kopieren, Fußbefund.
+ * Absagen (am erledigten Termin stattdessen „Abschluss zurücknehmen"),
+ * Terminzettel, Adresse kopieren, Fußbefund.
  *
  * Die Knöpfe behalten ihre alten ids — die bestehende Verdrahtung in
  * dashboard.js (Termin starten, Nicht erschienen, Ausfallrechnung, „Doch
@@ -21,6 +22,7 @@
  */
 
 import { oeffneFolgetermin } from './termin-folge.js?v=20261021w';
+import { nimmAbschlussZurueck } from './sitzung-zuruecknehmen.js?v=20261214d1';
 
 /** Die sechs sichtbaren Handlungen — der Kapitest prüft genau diese Liste gegen dashboard.html. */
 export const SICHTBARE_AKTIONEN = [
@@ -29,7 +31,7 @@ export const SICHTBARE_AKTIONEN = [
 
 /** Was hinter „Weitere Aktionen …" steckt. */
 export const MENUE_AKTIONEN = [
-  'bkActionDeleteBtn', 'bkActionTerminzettelBtn', 'bkActionHbCopyBtn', 'bkActionFussbefundBtn',
+  'bkActionZurueckBtn', 'bkActionDeleteBtn', 'bkActionTerminzettelBtn', 'bkActionHbCopyBtn', 'bkActionFussbefundBtn',
 ];
 
 /**
@@ -124,6 +126,7 @@ function oeffneMenue() {
  * @param {function} deps.oeffneAnlegenWahl (leadId)
  * @param {function} deps.toast
  * @param {object}   deps.folge           Zugriffe für `oeffneFolgetermin` (siehe dort)
+ * @param {object}   deps.ruecknahme      Zugriffe für `nimmAbschlussZurueck` (module/sitzung-zuruecknehmen.js)
  */
 export function verdrahteAktionsleiste(deps) {
   const { getBooking, getLeadId, toast } = deps;
@@ -161,6 +164,8 @@ export function verdrahteAktionsleiste(deps) {
       toast?.('Folgetermin konnte nicht vorbelegt werden.', 'error');
     }
   });
+
+  el('bkActionZurueckBtn')?.addEventListener('click', () => nimmAbschlussZurueck(deps.ruecknahme, getBooking()));
 
   el('bkActionMehrBtn')?.addEventListener('click', () => {
     const menue = el('bkAktionsMenue');

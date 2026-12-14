@@ -67,7 +67,7 @@ import { heilmittelPositionAufloesen, kostentraegerIkAufloesen, kartenIkNormalis
 import { validiereBarcodeErfassung, computedMitErfassung } from './lib/rezept-erfassung.js';
 import { statusAusAbrechnungStatus } from './billing/utils/einreichbar.js';
 import { requireAuth as requireAuthAI } from './ai/auth.js';
-import { createSitzungsabschluss } from './booking/sitzung-abschliessen.js';
+import { createSitzungsabschluss, createSitzungsruecknahme } from './booking/sitzung-abschliessen.js';
 import { fetchWithTimeout } from './lib/fetch-with-timeout.js';
 import { sendeUeberGmail } from './lib/gmail-senden.js';
 import { startWarnungen } from './lib/start-pruefungen.js';
@@ -713,12 +713,13 @@ if (!istKutu()) {
 // Hybrides Support-Ticket-System (SaaS zentral, Box per signiertem Relay).
 app.use('/api/support', createSupportRouter({ supabase }));
 
-app.post('/api/booking/:id/sitzung-abschliessen', requireAuthAI, createSitzungsabschluss({
-  clientFuerToken: token => createClient(supabaseUrl, supabaseKey, {
-    auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
-    global: { headers: { Authorization: `Bearer ${token}` } },
-  }),
-}));
+// Beide mit dem Nutzer-JWT: RLS und auth.uid() gelten in der Datenbankfunktion.
+const clientFuerToken = (/** @type {string} */ token) => createClient(supabaseUrl, supabaseKey, {
+  auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+  global: { headers: { Authorization: `Bearer ${token}` } },
+});
+app.post('/api/booking/:id/sitzung-abschliessen', requireAuthAI, createSitzungsabschluss({ clientFuerToken }));
+app.post('/api/booking/:id/sitzung-zuruecknehmen', requireAuthAI, createSitzungsruecknahme({ clientFuerToken }));
 
 // 1. Google OAuth Routes
 app.get('/api/calendar/google-auth', requireAuthAI, (req, res) => {

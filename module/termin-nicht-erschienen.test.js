@@ -19,8 +19,8 @@ import {
  * Die Kette ist `then`-faehig, damit `await` an jeder Stelle endet, an der der
  * echte PostgREST-Client auch endet.
  */
-function doppel({ sitzungen = [], links = [], linksLeseFehler = null, linksSchreibFehler = null } = {}) {
-  const log = { termin: [], freigabe: [], rueckfahrkarte: [], gebunden: [] };
+function doppel({ sitzungen = [], links = [], linksLeseFehler = null, linksSchreibFehler = null, sperre = { data: null, error: null } } = {}) {
+  const log = { sperre: [], termin: [], freigabe: [], rueckfahrkarte: [], gebunden: [] };
   const zeilen = sitzungen.map(s => ({ ...s }));
 
   function kette(tabelle, art, patch) {
@@ -71,6 +71,7 @@ function doppel({ sitzungen = [], links = [], linksLeseFehler = null, linksSchre
     log,
     zeilen,
     supabase: {
+      rpc: async (name, args) => { log.sperre.push([name, args]); return sperre; },
       from: (tabelle) => ({
         select: () => kette(tabelle, 'select'),
         update: (patch) => kette(tabelle, 'update', patch),
@@ -321,4 +322,25 @@ test('C-02 (#419): Zukunftstermin darf nicht als nicht erschienen markiert werde
     /Termin liegt in der Zukunft/,
   );
   assert.equal(dbBeruehrt, false);
+});
+
+// --- Erbrachte Einheit: dieselbe Sperre wie „Abschluss zurücknehmen" (Ops #419, 0182) ---
+
+test('erbrachte Einheit einer abgerechneten Verordnung wird nicht freigegeben, nichts wird geschrieben', async () => {
+  for (const sperre of [{ data: 'ABGERECHNET', error: null }, { data: null, error: { code: 'PGRST202', message: 'x' } }]) {
+    const d = doppel({ sitzungen: [{ id: 's1', booking_id: 'b1', prescription_id: 'rx1', status: 'done' }], sperre });
+    await assert.rejects(markiereNichtErschienen({ supabase: d.supabase }, { id: 'b1' }, { fortschritt: KEIN_FORTSCHRITT }));
+    assert.deepEqual([d.log.termin, d.log.freigabe, d.zeilen[0].status], [[], [], 'done']);
+    assert.deepEqual(d.log.sperre, [['sitzung_ruecknahme_sperre', { p_booking_id: 'b1' }]]);
+  }
+});
+
+test('geplante Einheit fragt die Sperre nicht ab; freie erbrachte Einheit wird freigegeben', async () => {
+  const geplant = doppel({ sitzungen: [{ id: 's1', booking_id: 'b1', prescription_id: 'rx1', status: 'planned' }] });
+  await markiereNichtErschienen({ supabase: geplant.supabase }, { id: 'b1' }, { fortschritt: KEIN_FORTSCHRITT });
+  assert.equal(geplant.log.sperre.length, 0);
+  const erbracht = doppel({ sitzungen: [{ id: 's1', booking_id: 'b1', prescription_id: 'rx1', status: 'done' }] });
+  const { freigegeben } = await markiereNichtErschienen({ supabase: erbracht.supabase }, { id: 'b1' }, { fortschritt: KEIN_FORTSCHRITT });
+  assert.equal(freigegeben, 1);
+  assert.equal(erbracht.zeilen[0].status, 'planned');
 });

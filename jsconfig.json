@@ -28,6 +28,8 @@
     "supabase-config.js",
     "module/extern-abgerechnet.js",
     "module/extern-betrieb.js",
+    "module/sitzung-zuruecknehmen.js",
+    "module/sitzung-zuruecknehmen.test.js",
     "module/globals.d.ts",
     "module/leistungen-feinschliff.js",
     "module/leistungen-feinschliff.test.js",

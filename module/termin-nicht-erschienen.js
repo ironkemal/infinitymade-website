@@ -1,4 +1,5 @@
 import { emit } from './signal.js?v=20260813';
+import { pruefeRuecknahmeSperre } from './sitzung-zuruecknehmen.js?v=20261214d1';
 import { pruefeVerordnungsfortschritt } from './sitzungsfortschritt.js?v=20261201m1';
 
 /**
@@ -141,6 +142,9 @@ export async function markiereNichtErschienen(ctx, booking, opts = {}) {
     .neq('status', 'cancelled');
   if (leseErr) throw leseErr;
   const zeilen = gefunden || [];
+  // Eine erbrachte Einheit wird nur frei, wenn sie noch nicht abgerechnet ist — dieselbe Sperre wie
+  // „Abschluss zurücknehmen" (Ops #419, 0182). Vor jedem Schreiben; Lesefehler sperren.
+  if (zeilen.some(z => z.status === 'done')) await pruefeRuecknahmeSperre(supabase, booking.id);
 
   // 2. Rückfahrkarte vorbereiten: bestehende Einträge lesen (angehängt wird,
   //    nie überschrieben — ein Termin kann mehrfach durch die Korrektur und

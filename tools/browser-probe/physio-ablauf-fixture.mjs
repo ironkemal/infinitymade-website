@@ -271,6 +271,23 @@ function installPhysioFixture(test, { tables, Query, templateService, templatePa
       }
       return reply(200, { prescriptionIds: [test.prescriptionId] });
     }
+    // Nur das Nötige für den Klickweg; Regeln und Sperren prüft der SQL-Test zu 0182.
+    const [, zurueckId] = /^\/api\/booking\/([^/]+)\/sitzung-zuruecknehmen$/.exec(path) || [];
+    if (method === 'POST' && zurueckId) {
+      const ziel = state.bookings.find((item) => item.id === zurueckId);
+      const session = state.sessions.find((item) => item.booking_id === zurueckId && item.status === 'done');
+      if (ziel?.status !== 'completed' || !session || body?.startzeit !== ziel.start_time) return reject(path);
+      const antwort = { zurueckgenommen: body.nurPruefen !== true, selber_tag: true, kassiert_eur: 18.88, notiz_bleibt: true,
+        verordnungen: [{ id: test.prescriptionId, ausstellungsdatum: state.prescriptions[0].ausstellungsdatum, is_dringend: false,
+          erste_sitzung: true, naechster_beginn: '2026-10-20' }] };
+      if (!antwort.zurueckgenommen) return reply(200, antwort);
+      Object.assign(session, { status: 'planned', done_at: null });
+      ziel.status = 'confirmed';
+      Object.assign(state.prescriptions[0], { status: 'confirmed', behandlungsbeginn: null });
+      event('booking.reopen', { id: zurueckId, sessionId: session.id });
+      refreshTables();
+      return reply(200, antwort);
+    }
     return null;
   }
 

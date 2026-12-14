@@ -22,6 +22,14 @@ test('Speichern und erneutes Zusammenfassen erhalten Steuer, Leistungsdatum und 
   assert.deepEqual(leistungszeitraum(gespeichert), { von: '2026-12-01', bis: '2026-12-02', gleich: false });
 });
 
+test('#419: Sitzungs-IDs werden je Position gesammelt, trennen gleiche Positionen nicht und bleiben stabil', () => {
+  const z = { title: 'KG', unit_price: 20, quantity: 1 };
+  const einmal = aggregateInvLines([{ ...z, sitzung_ids: ['s1'] }, { ...z, sitzung_ids: ['s2'] }, { ...z, sitzung_ids: ['s1'] }, z]);
+  assert.deepEqual(einmal, [{ title: 'KG', unit_price: 20, quantity: 4, sitzung_ids: ['s1', 's2'] }]);
+  assert.deepEqual(aggregateInvLines(einmal), einmal);
+  assert.deepEqual(aggregateInvLines([z]), [z]);
+});
+
 // Pinnt die Auslassung, die den Versichertentyp-Leck verursacht hat
 // (Ops-Meldung, 09.09.2026): nach einer Privatrechnung blieb
 // invPatientInsuranceType stehen, weil resetInvEditor() es nicht zurücksetzte.

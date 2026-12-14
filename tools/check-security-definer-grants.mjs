@@ -157,6 +157,10 @@ export const AUSNAHMEN = [
     name: 'mandant_schreibbar',
     grund: 'Nur-Lesen gekuendigter Praxen (0170): wird vom Invoker-Statement-Trigger nur_lesen_sperre mit den Rechten des Aufrufers ausgewertet, deshalb EXECUTE fuer authenticated, nie anon. Liefert nur ein Boolean ueber die eigene Praxis; ohne SaaS-Marker (Box) immer true.',
   },
+  {
+    name: 'sitzung_ruecknahme_sperre',
+    grund: 'Sperrauskunft fuer „Abschluss zuruecknehmen“ und „Nicht erschienen“ (0182, Ops #419): Therapeuten duerfen Rechnungen und Abrechnungsansprueche per RLS nicht lesen. Nur authenticated, nie anon; Termin nur im eigenen Mandanten (auth_tenant_id()), liefert nur einen Sperrcode, keine Betraege oder Rechnungsdaten.',
+  },
   // get_my_permissions entfernt 02.10.2026: live prosecdef=false (INVOKER) —
   // keine DEFINER-Ausnahme mehr noetig (guvenlik, db/SECURITY-DEFINER-EXECUTE.json).
 ];
