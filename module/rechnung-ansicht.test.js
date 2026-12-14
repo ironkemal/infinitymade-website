@@ -95,7 +95,7 @@ test('P2-1: bezahlter Beleg ohne Frist, Bankblock leer ausgeblendet, IK nur Prax
   const nodes = new Map();
   global.document = { getElementById: id => { if (!nodes.has(id)) nodes.set(id, { textContent:'', innerHTML:'', hidden:false, style:{}, parentElement:{style:{}},removeAttribute(){},addEventListener(){} }); return nodes.get(id); } };
   const inv = { id:'inv', patient_id:'patient', invoice_type:'privat', status:'paid', issued_at:'2026-01-03', empfaenger_snapshot:{art:'patient',name:'Test Person',geburtsdatum:'1950-01-03'}, paid_at:'2026-11-17T16:00:00Z', created_at:'2026-11-17', line_items:[], aussteller_snapshot:{name:'Testpraxis',strasse:'Weg 1',plzOrt:'12345 Ort',ik:'123456789',bank:{}} };
-  const q = { select(){return this;},eq(){return this;},maybeSingle:async()=>({data:null}) };
+  const q = { select(){return this;},eq(){return this;},in(){return this;},maybeSingle:async()=>({data:null}) };
   mountRechnungsansicht({liste:()=>[inv],profile:()=>({}),escapeHtml:s=>s,supabase:{from:()=>q},leistungszeitraum:()=>({}),fuelleBelegPositionen(){},merkeRechnung(){},showToast(){}});
   await openInvView('inv');
   assert.equal(nodes.get('invvDate').textContent,'03.01.2026');
@@ -122,7 +122,7 @@ test('Ansicht: Status kommt aus rechnungsStatus() wie in der Liste, nie „Gesen
     const nodes = new Map();
     global.document = { getElementById: id => { if (!nodes.has(id)) nodes.set(id, { textContent:'', innerHTML:'', hidden:false, style:{}, parentElement:{style:{}},removeAttribute(){},addEventListener(){} }); return nodes.get(id); } };
     const inv = { id:'inv', patient_id:'patient', invoice_type:'selbstzahler', issued_at:'2026-12-14', created_at:'2026-12-14', line_items:[], empfaenger_snapshot:{art:'patient',name:'Test Person'}, aussteller_snapshot:{name:'Testpraxis',strasse:'Weg 1',plzOrt:'12345 Ort',bank:{}}, ...teil };
-    const q = { select(){return this;},eq(){return this;},maybeSingle:async()=>({data:null}) };
+    const q = { select(){return this;},eq(){return this;},in(){return this;},maybeSingle:async()=>({data:null}) };
     mountRechnungsansicht({liste:()=>[inv],profile:()=>({}),escapeHtml:s=>s,supabase:{from:()=>q},leistungszeitraum:()=>({}),fuelleBelegPositionen(){},merkeRechnung(){},showToast(){}});
     await openInvView('inv');
     assert.equal(nodes.get('invvStatus').textContent, erwartet, JSON.stringify(teil));
@@ -212,7 +212,7 @@ test('M-32: fehlende Steuernummer/USt-IdNr. blendet Steuer-Block aus statt STEUE
   const nodes = new Map();
   global.document = { getElementById: id => { if (!nodes.has(id)) nodes.set(id, { textContent:'', innerHTML:'', hidden:false, style:{}, parentElement:{style:{}}, removeAttribute(){}, addEventListener(){} }); return nodes.get(id); } };
   const inv = { id:'inv-m32', patient_id:'patient', invoice_type:'privat', status:'sent', issued_at:'2026-12-14', created_at:'2026-12-14', line_items:[], empfaenger_snapshot:{art:'patient',name:'Test Person'}, aussteller_snapshot:{name:'Praxis QA',strasse:'Weg 1',plzOrt:'12345 Ort',bank:{}}, steuernummer_snapshot: null, ust_id_snapshot: null };
-  const q = { select(){return this;}, eq(){return this;}, maybeSingle:async()=>({data:null}) };
+  const q = { select(){return this;}, eq(){return this;},in(){return this;}, maybeSingle:async()=>({data:null}) };
   mountRechnungsansicht({ liste:()=>[inv], profile:()=>({ steuernummer: '', ust_id: '' }), escapeHtml:s=>s, supabase:{from:()=>q}, leistungszeitraum:()=>({}), fuelleBelegPositionen(){}, merkeRechnung(){}, showToast(){} });
   await openInvView('inv-m32');
   assert.equal(nodes.get('invvFooterTax').textContent, '');
@@ -222,7 +222,7 @@ test('M-32: fehlende Steuernummer/USt-IdNr. blendet Steuer-Block aus statt STEUE
 test('Schritt 8: Storno nur bei Saldo 0, § 14c-Hinweis + Pflichtgrund, Als neuen Entwurf kopieren, Altentwurf-Hinweis', async () => {
   const nodes = new Map();
   global.document = { getElementById: id => { if (!nodes.has(id)) nodes.set(id, { textContent:'', innerHTML:'', hidden:false, disabled:false, style:{}, parentElement:{style:{}}, removeAttribute(){}, addEventListener(){} }); return nodes.get(id); } };
-  const q = { select(){return this;}, eq(){return this;}, maybeSingle:async()=>({data:null}) };
+  const q = { select(){return this;}, eq(){return this;},in(){return this;}, maybeSingle:async()=>({data:null}) };
   const origFetch = globalThis.fetch;
   const fetchCalls = [];
   globalThis.fetch = async (url, init = {}) => {

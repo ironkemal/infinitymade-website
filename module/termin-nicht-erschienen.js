@@ -1,5 +1,5 @@
 import { emit } from './signal.js?v=20260813';
-import { pruefeRuecknahmeSperre } from './sitzung-zuruecknehmen.js?v=20261214d1';
+import { pruefeRuecknahmeSperre } from './sitzung-zuruecknehmen.js?v=20261214n1';
 import { pruefeVerordnungsfortschritt } from './sitzungsfortschritt.js?v=20261201m1';
 
 /**

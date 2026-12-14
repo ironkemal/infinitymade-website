@@ -104,6 +104,9 @@ console.log('\nleistungszeitraum');
   pruefe('über den Monatswechsel', leistungszeitraum([
     { leistungsdatum: '2026-08-03' }, { leistungsdatum: '2026-07-15' },
   ]), { von: '2026-07-15', bis: '2026-08-03', gleich: false });
+  pruefe('gesammelte Behandlungstage je Position', leistungszeitraum([
+    { leistungsdaten: ['2026-12-08', '2026-12-01'] }, { leistungsdatum: '2026-12-03' },
+  ]), { von: '2026-12-01', bis: '2026-12-08', gleich: false });
   pruefe('ohne Daten', leistungszeitraum([{}]), { von: null, bis: null, gleich: true });
 }
 

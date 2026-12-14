@@ -5,11 +5,12 @@
  * Hier landen die Teile, die beim Live-Test vom 15.08.2026 aufgefallen sind.
  */
 
+import { alsBerlinDatum } from './berlin-datum.js';
 import { istKasse } from './rezeptart.js?v=20261006a';
-import { verordnungenZuruecksetzen } from './rechnung-verordnung.js?v=20261214f1';
-import { rechnungspositionenFehler } from './rechnung-editor-betraege.js?v=20261214f1';
-import { zeilenSteuerVon } from './rechnung-steuer.js?v=20261207rechnungscent1';
-import { preisAusService } from './rechnung-bruecke.js?v=20261207rechnungscent1';
+import { verordnungenZuruecksetzen } from './rechnung-verordnung.js?v=20261214n1';
+import { rechnungspositionenFehler } from './rechnung-editor-betraege.js?v=20261214n1';
+import { zeilenSteuerVon } from './rechnung-steuer.js?v=20261214n1';
+import { preisAusService } from './rechnung-bruecke.js?v=20261214n1';
 
 /**
  * Lädt die Termine eines Patienten für die Einzeltermin-Auswahl (Selbstzahler).
@@ -397,7 +398,7 @@ export function verdrahteRechnungspositionen(tbody, getLines, katalog, gkvPreise
 /**
  * Summiert Mengen nur für identische Positionen. Steuer, Leistungsdatum und
  * Herkunft bleiben für den gespeicherten Beleg und den Ausdruck erhalten.
- * `sitzung_ids` trennt nicht, sondern wird je Position gesammelt.
+ * `sitzung_ids` und `leistungsdaten` (Behandlungstage) trennen nicht, sondern werden je Position gesammelt.
  *
  * Umzug aus dashboard.js — wird von rechnung-druck.js als übergebene
  * Abhängigkeit genutzt und muss daher exportiert sein.
@@ -408,7 +409,7 @@ export function verdrahteRechnungspositionen(tbody, getLines, katalog, gkvPreise
 export function aggregateInvLines(lines) {
   const groups = new Map();
   for (const l of lines || []) {
-    const { quantity, sitzung_ids: ids, ...position } = l;
+    const { quantity, sitzung_ids: ids, leistungsdaten: tage, ...position } = l;
     position.title = (position.title || '').trim();
     position.unit_price = parseFloat(position.unit_price) || 0;
     const key = JSON.stringify(Object.keys(position).sort().map(k => [k, position[k]]));
@@ -418,6 +419,7 @@ export function aggregateInvLines(lines) {
     const gruppe = groups.get(key);
     gruppe.quantity += parseFloat(quantity) || 1;
     if (Array.isArray(ids) && ids.length) gruppe.sitzung_ids = [...new Set([...(gruppe.sitzung_ids || []), ...ids])];
+    if (Array.isArray(tage) && tage.length) gruppe.leistungsdaten = [...new Set([...(gruppe.leistungsdaten || []), ...tage])].sort();
   }
   return Array.from(groups.values());
 }
@@ -471,7 +473,8 @@ export function gewaehlteTerminpositionen(container, termine, leistungen, typ, g
   const gewaehlt = Array.from(container.querySelectorAll('input[type="checkbox"]:checked'))
     .map(cb => termine.find(b => b.id === cb.dataset.bid))
     .filter(b => b && !b.verordnung_gebunden && !b.verordnung_id && !b.nicht_erschienen);
-  return gewaehlt.flatMap(terminLeistungen).map(zeile => {
+  // Behandlungstag je Position: daraus entsteht der Leistungszeitraum der Rechnung (§ 14 Abs. 4 Nr. 6 UStG).
+  return gewaehlt.flatMap(b => terminLeistungen(b).map(z => (b.start_time ? { ...z, leistungsdaten: [alsBerlinDatum(b.start_time)] } : z))).map(zeile => {
     const leistung = leistungen.find(s => s.title === zeile.title);
     const tarif = typ === 'gkv' && leistung?.gkv_position_nr && gkvPreise?.[leistung.gkv_position_nr];
     return { ...zeile, unit_price: tarif || zeile.unit_price };

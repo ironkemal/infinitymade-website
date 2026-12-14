@@ -18,6 +18,13 @@ test('Sichtbar nur am erledigten Termin: eigener von heute oder Inhaber, nie Pod
   assert.equal(ruecknahmeSichtbar(null, ich), false);
 });
 
+test('Ohne verknüpfte Verordnungseinheit gibt es nichts zurückzunehmen: kein Knopf, der nur scheitern kann', () => {
+  const chef = { userId: 'chef', isOwner: true, heute: '2026-12-14' };
+  assert.equal(ruecknahmeSichtbar({ ...T, prescription_sessions: [] }, chef), false);
+  assert.equal(ruecknahmeSichtbar({ ...T, prescription_sessions: [{ id: 's1' }] }, chef), true);
+  assert.equal(ruecknahmeSichtbar(T, chef), true, 'Join nicht geladen: anzeigen, die Datenbank entscheidet');
+});
+
 test('Sichtbar: Tagesgrenze gilt in Berliner Zeit', () => {
   const spaet = { ...T, start_time: '2026-12-13T23:30:00.000Z' };   // 14.12. 00:30 in Berlin
   assert.equal(ruecknahmeSichtbar(spaet, { userId: 'ich', heute: '2026-12-14' }), true);

@@ -66,7 +66,7 @@ import { berechneZuzahlung, wirksameEinheiten, zuzahlungFuerPodoVerordnung, zuza
 import { anzeigeStatus, zuzahlungExtern, TEXT_ZUZAHLUNG_EXTERN } from './extern-betrieb.js?v=20261214c1';
 import { verordnungStatusInfo } from './abrechnungsstatus.js?v=20261214c1';
 import { statusAusTopf } from './verordnung-topf.js?v=20260930c';
-import { preisAusService, offeneBehandlungen, zeilenAusBehandlungen } from './rechnung-bruecke.js?v=20261207rechnungscent1';
+import { preisAusService, offeneBehandlungen, zeilenAusBehandlungen } from './rechnung-bruecke.js?v=20261214n1';
 import { ladeRechnungZurVerordnung } from './rechnung-zur-verordnung.js?v=20261010zc';
 
 const fmt = (n) => new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR' }).format(n || 0);

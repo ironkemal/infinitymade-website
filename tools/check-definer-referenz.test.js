@@ -10,11 +10,14 @@ import { AUSNAHMEN } from './check-security-definer-grants.mjs';
 
 const ref = JSON.parse(readFileSync(new URL('../db/SECURITY-DEFINER-EXECUTE.json', import.meta.url), 'utf8'));
 
-// Werden in RLS-Policies aufgerufen und laufen dort als anon/authenticated —
+// Werden in RLS-Policies oder in Invoker-Triggern aufgerufen und laufen dort als anon/authenticated —
 // ohne EXECUTE würde jede Policy, die sie nutzt, mit 42501 scheitern.
 const RLS_HELFER = new Map([
   ['auth_tenant_id', 'Mandanten-Auflösung COALESCE(owner_id, id) in den Team-Policies; liefert nur den eigenen Mandanten.'],
   ['is_admin', 'Admin-Prüfung in Policies; liefert nur ein Boolean für den Aufrufer selbst.'],
+  // guvenlik, 14.12.2026
+  ['physio_storage_readable', 'Storage-Policy 0115 (RESTRICTIVE); Boolean nur für veröffentlichte Dateien der eigenen Praxis.'],
+  ['physio_v1_is_protocol_header', 'Invoker-Trigger physio_v1_guard (0113); nur Boolean je UUID, bewusst ohne Mandantenfilter, damit die Sperre auch bei fremden Köpfen greift.'],
 ]);
 // Gehören zu einer Extension, nicht zu uns (PostGIS).
 const EXTENSION = new Map([

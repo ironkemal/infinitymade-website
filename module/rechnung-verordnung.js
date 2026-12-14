@@ -38,11 +38,12 @@
  *          verordnungAuswahlLeeren
  */
 
+import { alsBerlinDatum } from './berlin-datum.js';
 import { belegnummerText } from './belegnummer.js?v=20260817';
 import { ausTopf } from './verordnung-topf.js?v=20260930c';
-import { terminLeistungen } from './rechnung-editor.js?v=20261214f1';
+import { terminLeistungen } from './rechnung-editor.js?v=20261214n1';
 import { rechnungsTitel } from './rechnung-anzeige.js?v=20261006q';
-import { privatpreisFuer, istPrivatRezeptart, zahlertypAusRezeptart } from './rechnung-bruecke.js?v=20261207rechnungscent1';
+import { privatpreisFuer, istPrivatRezeptart, zahlertypAusRezeptart } from './rechnung-bruecke.js?v=20261214n1';
 
 // ─── Modulzustand (wird bei jedem verordnungenRendern zurückgesetzt) ──────────
 let _liste = [];    // normalisierte Verordnungsliste aus verordnungenLaden
@@ -300,8 +301,9 @@ export async function verordnungenLaden(sb, { ownerId, leadId, sector, katalogPo
       }
 
       const betrag = zeilen.reduce((s, z) => s + (z.quantity || 1) * (z.unit_price || 0), 0);
+      const tag = s.done_at ? { leistungsdaten: [alsBerlinDatum(s.done_at)] } : {};   // ergibt den Leistungszeitraum
       // Sitzungs-ID je Position: daran erkennt die Rücknahme (0182) auch Sammelrechnungen.
-      return { id: s.id, datum: s.done_at, betrag, hinweis, zeilen: zeilen.map(z => ({ ...z, sitzung_ids: [s.id] })) };
+      return { id: s.id, datum: s.done_at, betrag, hinweis, zeilen: zeilen.map(z => ({ ...z, sitzung_ids: [s.id], ...tag })) };
     });
 
     const gesamt = behandlungen.reduce((s, b) => s + b.betrag, 0);

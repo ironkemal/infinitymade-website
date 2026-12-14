@@ -31,11 +31,13 @@ export async function pruefeRuecknahmeSperre(supabase, bookingId) {
 
 /**
  * Wer sieht den Menüpunkt? Therapeut: eigener Termin, heute. Inhaber: immer. Die Datenbank prüft erneut.
- * @param {{status?: string|null, start_time?: string, user_id?: string}|null|undefined} termin
+ * Ohne verknüpfte Verordnungseinheit (Selbstzahler) gibt es nichts zurückzunehmen; fehlt der Join, entscheidet die Datenbank.
+ * @param {{status?: string|null, start_time?: string, user_id?: string, prescription_sessions?: Array<any>|null}|null|undefined} termin
  * @param {{userId?: string|null, isOwner?: boolean, podologie?: boolean, heute?: string}} opts
  */
 export function ruecknahmeSichtbar(termin, { userId, isOwner = false, podologie = false, heute = alsBerlinDatum(new Date()) } = {}) {
   if (!termin || podologie || termin.status !== 'completed') return false;
+  if (Array.isArray(termin.prescription_sessions) && !termin.prescription_sessions.length) return false;
   if (isOwner) return true;
   return Boolean(userId) && termin.user_id === userId && Boolean(termin.start_time)
     && alsBerlinDatum(termin.start_time) === heute;

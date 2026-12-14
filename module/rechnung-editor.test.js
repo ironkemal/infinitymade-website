@@ -26,6 +26,9 @@ test('#419: Sitzungs-IDs werden je Position gesammelt, trennen gleiche Positione
   const z = { title: 'KG', unit_price: 20, quantity: 1 };
   const einmal = aggregateInvLines([{ ...z, sitzung_ids: ['s1'] }, { ...z, sitzung_ids: ['s2'] }, { ...z, sitzung_ids: ['s1'] }, z]);
   assert.deepEqual(einmal, [{ title: 'KG', unit_price: 20, quantity: 4, sitzung_ids: ['s1', 's2'] }]);
+  const tage = aggregateInvLines([{ ...z, leistungsdaten: ['2026-12-01'] }, { ...z, leistungsdaten: ['2026-12-08'] }]);
+  assert.deepEqual(tage, [{ title: 'KG', unit_price: 20, quantity: 2, leistungsdaten: ['2026-12-01', '2026-12-08'] }], 'Behandlungstage trennen die Position nicht');
+  assert.deepEqual(leistungszeitraum(tage), { von: '2026-12-01', bis: '2026-12-08', gleich: false });
   assert.deepEqual(aggregateInvLines(einmal), einmal);
   assert.deepEqual(aggregateInvLines([z]), [z]);
 });
@@ -538,6 +541,12 @@ test('B-07: nicht erschienene Termine sind keine Behandlung — gesperrt, markie
 
   const alle = { querySelectorAll: () => termine.map(t => ({ dataset: { bid: t.id } })) };
   assert.deepEqual(gewaehlteTerminpositionen(alle, termine, [], 'selbstzahler', {}).map(p => p.title), ['Massage']);
+});
+
+test('Termine geben ihren Behandlungstag (Berliner Zeit) an die Position weiter, § 14 Abs. 4 Nr. 6 UStG', () => {
+  const termine = [{ id: 'a', start_time: '2026-12-13T23:30:00.000Z', services: { title: 'Massage', price: 40 } }];
+  const [zeile] = gewaehlteTerminpositionen({ querySelectorAll: () => [{ dataset: { bid: 'a' } }] }, termine, [], 'selbstzahler', {});
+  assert.deepEqual(zeile.leistungsdaten, ['2026-12-14']);
 });
 
 test('B-07: die Terminabfragen lesen no_show mit', async () => {

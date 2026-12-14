@@ -412,10 +412,10 @@ export async function openInvView(invoiceId) {
     // Buchungstermine für den Leistungszeitraum-Fallback gibt es nur für den
     // Physio-Weg (prescription_sessions) — Podologie führt Termine über
     // bookings.verordnung_id / podologie_behandlungen, eine andere Abfrage,
-    // hier bewusst nicht mitgezogen.
+    // hier bewusst nicht mitgezogen. Nur erbrachte Sitzungen: geplante Termine gehören in keinen Leistungszeitraum.
     inv.prescription_id
       ? d.supabase.from('prescription_sessions')
-        .select('bookings ( start_time )').eq('prescription_id', inv.prescription_id)
+        .select('bookings ( start_time )').eq('prescription_id', inv.prescription_id).in('status', ['done', 'completed'])
       : Promise.resolve({ data: null })
   ]);
   const rx = prescriptionRes.data;

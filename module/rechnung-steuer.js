@@ -263,7 +263,8 @@ export function steuerhinweisText(profile, tax_summary) {
  * @returns {{von:string|null, bis:string|null, gleich:boolean}}
  */
 export function leistungszeitraum(lines) {
-  const daten = (lines || []).map(l => l.leistungsdatum).filter(Boolean).sort();
+  // `leistungsdaten`: mehrere Behandlungstage in einer Position (Physio, Selbstzahler).
+  const daten = (lines || []).flatMap(l => [l.leistungsdatum, ...(l.leistungsdaten || [])]).filter(Boolean).sort();
   if (!daten.length) return { von: null, bis: null, gleich: true };
   const von = daten[0], bis = daten[daten.length - 1];
   return { von, bis, gleich: von === bis };
