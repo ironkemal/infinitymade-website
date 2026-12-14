@@ -1005,3 +1005,10 @@ Melih hat am 08.12.2026 abends für alle offenen Punkte des Audits GO gegeben, o
   Zuweisungen je Arzt, Lücken-/Vorschau-/Feiertagszahlen. Kalender und Warteliste-Seite trennen auch bei „gemeinsam“
   (eigene Helfer `termineDesStandorts`/Wartelistenfilter) — vereinheitlichen, wenn der erste Mehrstandort-Kunde kommt.
 - Neubewertung weiterhin ausgelöst durch: ersten Kunden mit mehreren Standorten, oder Rolle `employee` für Empfang.
+
+## 2026-12-14 — Alt-Entwürfe aus 0180: Rechnungsnummer aus 2026, Ausstellungsdatum 2027 (legal-de, kein Veto)
+- Sachverhalt: Seit Migration 0180 bekommen Privat-, Selbstzahler- und BG-Rechnungen ihre Nummer erst beim Abschluss. Entwürfe von vor 0180 tragen schon eine Nummer (rund 30 live). Wird so ein Entwurf erst 2027 abgeschlossen, behält er `INV-2026-…`, das Ausstellungsdatum ist aber der Tag des Abschlusses (2027).
+- Ergebnis: **zulässig.** § 14 Abs. 4 S. 1 Nr. 4 UStG verlangt eine einmalig vergebene Nummer aus einer oder mehreren Zahlenreihen. Das Jahres-Präfix ist frei gewählt; dass es zum Jahr des Ausstellungsdatums (Nr. 3) passen muss, steht nirgends. Die Nummer ist eindeutig und wird nie geändert (§ 146 Abs. 4 AO). Eine Rechnungspflicht besteht nach § 14 Abs. 2 S. 2 UStG ohnehin nicht, weil Heilbehandlungen nach § 4 Nr. 14 UStG steuerfrei sind (Wortlaut am 14.12.2026 geprüft). Passt zum Eintrag vom 10.10.2026 (Lücken zulässig).
+- Entscheidung: **so lassen, nicht neu nummerieren.** Entwürfe lassen sich drucken und übergeben (Eintrag vom 09.10.2026); eine neue Nummer hieße zwei Nummern für denselben Beleg, das schadet der Nachvollziehbarkeit nach GoBD. Entwürfe echter Praxen schließt Praxura nicht selbst ab (Art. 28 Abs. 3 lit. a DSGVO), nur eigene Test- und QA-Konten. Der Fall läuft mit dem Altbestand aus.
+- Kosten 0 €. Offen: § 34a UStDV (Kleinunternehmer) nicht neu geprüft; in die Steuerberater-Durchsicht aufnehmen (≈0,5 h).
+

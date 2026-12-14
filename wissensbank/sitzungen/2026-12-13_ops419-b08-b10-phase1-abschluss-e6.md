@@ -62,6 +62,6 @@ Phase 2/3 laufen laut Restplan (`Claude outputs/2026-12-13-physio-restplan/plan.
   - ✅ 14.12. behoben mit **0184** (Ledger `20261214144310`): Browser kann keinen Entwurf mit `storno_von` mehr einfügen und `storno_von` nicht mehr ändern (42501). Im Rotlauf vor 0184 nachgewiesen.
   - ❎ 14.12. kein Fehler: `invoice_festschreibung` (0078/0179) lehnt jeden Wechsel zu `zuzahlung` ab (23514), für jede Rolle. Als Regression im 0184-Test (F2).
   - Latent, bewusst offen: Nicht-Entwurf-INSERT durch `service_role` ohne Snapshot-Prüfung (heute kein Weg ohne Snapshots; eine Sperre könnte Server-Wege wie GKV/0181 brechen).
-  - Frage an legal-de: Alt-Entwurf mit Nummer aus 2026, abgeschlossen 2027 → `INV-2026-…` mit Datum 2027. Laut legal-de 10.10. sind Lücken zulässig und die Nummer muss eindeutig sein; das Jahr in der Nummer ist kein Pflichtbezug. Bitte bestätigen lassen.
+  - ✅ 14.12. legal-de: Alt-Entwurf mit Nummer aus 2026, abgeschlossen 2027 → `INV-2026-…` mit Datum 2027 ist **zulässig**, nicht neu nummerieren (`compliance/LEGAL_DECISIONS.md`, 2026-12-14). In die Steuerberater-Durchsicht aufnehmen.
   - ❎ 14.12. kein toter Code: `markiereRechnungBezahlt` wird für ZU-Belege dreimal intern aufgerufen (`module/rechnung-zahlung.js`). Nicht entfernen.
 - Box: 0180 kommt mit dem nächsten Image über `migrate.js`.
