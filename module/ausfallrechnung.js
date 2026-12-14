@@ -109,8 +109,9 @@ export function offerAusfallrechnung({ supabase, apiBase, booking, reason, confi
       }
     });
 
+    let erstellt = false;
     const done = (created) => { overlay.remove(); resolve(created); };
-    overlay.onclick = e => { if (e.target === overlay) done(false); };
+    overlay.onclick = e => { if (e.target === overlay) done(erstellt); };
     overlay.querySelector('#_afSkip').onclick = () => done(false);
     // Wird auf true gesetzt, sobald der Server gesperrt hat und der Praxisinhaber
     // bewusst übersteuern will. Der Server protokolliert das dann in notes.
@@ -147,16 +148,33 @@ export function offerAusfallrechnung({ supabase, apiBase, booking, reason, confi
           throw new Error(msg);
         }
         const html = await res.text();
-        const w = window.open('', '_blank');
-        if (w) {
-          w.document.write(html);
-          w.document.close();
-          w.onload = () => w.print();
-        } else {
-          showToast?.(tx.popupBlockiert, 'error');
-        }
+        erstellt = true;
         showToast?.(tx.erstellt);
-        done(true);
+        // M-23: kein ungefragtes Druckfenster — im selben Dialog fragen, damit der
+        // Druckaufruf direkt im Klick-Handler läuft (und nicht im Popup-Blocker hängt).
+        overlay.innerHTML = `
+          <div style="background:var(--bg-card-solid,#1e293b);color:var(--text-main,#e2e8f0);border-radius:12px;max-width:420px;width:100%;padding:22px;box-shadow:0 20px 50px rgba(0,0,0,.4);">
+            <div style="font-size:15px;font-weight:700;margin-bottom:6px;">Ausfallrechnung erstellt</div>
+            <div style="font-size:13px;color:var(--text-muted,#94a3b8);margin-bottom:18px;">
+              Die Ausfallrechnung wurde gespeichert. Jetzt drucken?
+            </div>
+            <div style="display:flex;gap:8px;justify-content:flex-end;">
+              <button type="button" id="_afPrintSkip" class="btn-secondary">Später</button>
+              <button type="button" id="_afPrintNow" class="btn-primary">Jetzt drucken</button>
+            </div>
+          </div>`;
+        overlay.querySelector('#_afPrintSkip').onclick = () => done(true);
+        overlay.querySelector('#_afPrintNow').onclick = () => {
+          const w = window.open('', '_blank');
+          if (w) {
+            w.document.write(html);
+            w.document.close();
+            w.onload = () => w.print();
+          } else {
+            showToast?.(tx.popupBlockiert, 'error');
+          }
+          done(true);
+        };
       } catch (e) {
         errEl.textContent = 'Fehler: ' + e.message;
         errEl.style.display = '';
