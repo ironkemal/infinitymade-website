@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url><loc>https://praxura.de/daten/index.html</loc><lastmod>2026-12-13</lastmod><priority>0.8</priority></url>
+  <url><loc>https://praxura.de/daten/index.html</loc><lastmod>2026-12-14</lastmod><priority>0.8</priority></url>
   <url><loc>https://praxura.de/daten/podologie/index.html</loc><lastmod>2026-12-06</lastmod><priority>0.7</priority></url>
-  <url><loc>https://praxura.de/daten/physiotherapie/index.html</loc><lastmod>2026-12-12</lastmod><priority>0.7</priority></url>
+  <url><loc>https://praxura.de/daten/physiotherapie/index.html</loc><lastmod>2026-12-14</lastmod><priority>0.7</priority></url>
   <url><loc>https://praxura.de/daten/ergotherapie/index.html</loc><lastmod>2026-12-13</lastmod><priority>0.7</priority></url>
-  <url><loc>https://praxura.de/daten/logopaedie/index.html</loc><lastmod>2026-12-10</lastmod><priority>0.7</priority></url>
+  <url><loc>https://praxura.de/daten/logopaedie/index.html</loc><lastmod>2026-12-14</lastmod><priority>0.7</priority></url>
   <url><loc>https://praxura.de/daten/allgemein/index.html</loc><lastmod>2026-12-06</lastmod><priority>0.7</priority></url>
   <url><loc>https://praxura.de/daten/allgemein/blankoverordnung-physiotherapie-schulter-icd.html</loc><lastmod>2026-12-03</lastmod><priority>0.8</priority></url>
   <url><loc>https://praxura.de/daten/allgemein/heilmittel-telemedizin.html</loc><lastmod>2026-12-06</lastmod><priority>0.7</priority></url>
@@ -46,6 +46,7 @@
   <url><loc>https://praxura.de/daten/ergotherapie/massnahme-motorisch-funktionelle-behandlung.html</loc><lastmod>2026-12-06</lastmod><priority>0.7</priority></url>
   <url><loc>https://praxura.de/daten/ergotherapie/massnahme-psychisch-funktionelle-behandlung.html</loc><lastmod>2026-12-06</lastmod><priority>0.7</priority></url>
   <url><loc>https://praxura.de/daten/ergotherapie/massnahme-sensomotorisch-perzeptive-behandlung.html</loc><lastmod>2026-12-06</lastmod><priority>0.7</priority></url>
+  <url><loc>https://praxura.de/daten/ergotherapie/massnahme-therapieergaenzende-massnahmen.html</loc><lastmod>2026-12-06</lastmod><priority>0.7</priority></url>
   <url><loc>https://praxura.de/daten/ergotherapie/positionsnummer-54002.html</loc><lastmod>2026-12-09</lastmod><priority>0.7</priority></url>
   <url><loc>https://praxura.de/daten/ergotherapie/positionsnummer-54102.html</loc><lastmod>2026-12-09</lastmod><priority>0.7</priority></url>
   <url><loc>https://praxura.de/daten/ergotherapie/positionsnummer-54103.html</loc><lastmod>2026-12-09</lastmod><priority>0.7</priority></url>
@@ -109,6 +110,10 @@
   <url><loc>https://praxura.de/daten/logopaedie/langfristiger-heilmittelbedarf-sp5.html</loc><lastmod>2026-12-10</lastmod><priority>0.7</priority></url>
   <url><loc>https://praxura.de/daten/logopaedie/langfristiger-heilmittelbedarf-sp6.html</loc><lastmod>2026-12-10</lastmod><priority>0.7</priority></url>
   <url><loc>https://praxura.de/daten/logopaedie/langfristiger-heilmittelbedarf-st1.html</loc><lastmod>2026-12-10</lastmod><priority>0.7</priority></url>
+  <url><loc>https://praxura.de/daten/logopaedie/massnahme-schlucktherapie.html</loc><lastmod>2026-12-06</lastmod><priority>0.7</priority></url>
+  <url><loc>https://praxura.de/daten/logopaedie/massnahme-sprachtherapie.html</loc><lastmod>2026-12-06</lastmod><priority>0.7</priority></url>
+  <url><loc>https://praxura.de/daten/logopaedie/massnahme-sprechtherapie.html</loc><lastmod>2026-12-06</lastmod><priority>0.7</priority></url>
+  <url><loc>https://praxura.de/daten/logopaedie/massnahme-stimmtherapie.html</loc><lastmod>2026-12-06</lastmod><priority>0.7</priority></url>
   <url><loc>https://praxura.de/daten/logopaedie/positionsnummer-33010.html</loc><lastmod>2026-12-10</lastmod><priority>0.7</priority></url>
   <url><loc>https://praxura.de/daten/logopaedie/positionsnummer-33011.html</loc><lastmod>2026-12-10</lastmod><priority>0.7</priority></url>
   <url><loc>https://praxura.de/daten/logopaedie/positionsnummer-33102.html</loc><lastmod>2026-12-10</lastmod><priority>0.7</priority></url>
@@ -120,6 +125,15 @@
   <url><loc>https://praxura.de/daten/logopaedie/positionsnummer-33220.html</loc><lastmod>2026-12-10</lastmod><priority>0.7</priority></url>
   <url><loc>https://praxura.de/daten/logopaedie/positionsnummer-33222.html</loc><lastmod>2026-12-10</lastmod><priority>0.7</priority></url>
   <url><loc>https://praxura.de/daten/logopaedie/positionsnummer-33223.html</loc><lastmod>2026-12-10</lastmod><priority>0.7</priority></url>
+  <url><loc>https://praxura.de/daten/logopaedie/positionsnummer-33224.html</loc><lastmod>2026-12-14</lastmod><priority>0.7</priority></url>
+  <url><loc>https://praxura.de/daten/logopaedie/positionsnummer-33240.html</loc><lastmod>2026-12-14</lastmod><priority>0.7</priority></url>
+  <url><loc>https://praxura.de/daten/logopaedie/positionsnummer-33242.html</loc><lastmod>2026-12-14</lastmod><priority>0.7</priority></url>
+  <url><loc>https://praxura.de/daten/logopaedie/positionsnummer-33243.html</loc><lastmod>2026-12-14</lastmod><priority>0.7</priority></url>
+  <url><loc>https://praxura.de/daten/logopaedie/positionsnummer-33244.html</loc><lastmod>2026-12-14</lastmod><priority>0.7</priority></url>
+  <url><loc>https://praxura.de/daten/logopaedie/positionsnummer-33302.html</loc><lastmod>2026-12-14</lastmod><priority>0.7</priority></url>
+  <url><loc>https://praxura.de/daten/logopaedie/positionsnummer-33303.html</loc><lastmod>2026-12-14</lastmod><priority>0.7</priority></url>
+  <url><loc>https://praxura.de/daten/logopaedie/positionsnummer-39901.html</loc><lastmod>2026-12-14</lastmod><priority>0.7</priority></url>
+  <url><loc>https://praxura.de/daten/logopaedie/telemedizin.html</loc><lastmod>2026-12-06</lastmod><priority>0.7</priority></url>
   <url><loc>https://praxura.de/daten/physiotherapie/diagnosegruppe-at.html</loc><lastmod>2026-12-02</lastmod><priority>0.7</priority></url>
   <url><loc>https://praxura.de/daten/physiotherapie/diagnosegruppe-cs.html</loc><lastmod>2026-12-02</lastmod><priority>0.7</priority></url>
   <url><loc>https://praxura.de/daten/physiotherapie/diagnosegruppe-ex.html</loc><lastmod>2026-12-02</lastmod><priority>0.7</priority></url>
@@ -206,6 +220,12 @@
   <url><loc>https://praxura.de/daten/physiotherapie/positionsnummer-21901.html</loc><lastmod>2026-12-12</lastmod><priority>0.7</priority></url>
   <url><loc>https://praxura.de/daten/physiotherapie/positionsnummer-21904.html</loc><lastmod>2026-12-12</lastmod><priority>0.7</priority></url>
   <url><loc>https://praxura.de/daten/physiotherapie/positionsnummer-21906.html</loc><lastmod>2026-12-12</lastmod><priority>0.7</priority></url>
+  <url><loc>https://praxura.de/daten/physiotherapie/positionsnummer-22001.html</loc><lastmod>2026-12-14</lastmod><priority>0.7</priority></url>
+  <url><loc>https://praxura.de/daten/physiotherapie/positionsnummer-29701.html</loc><lastmod>2026-12-14</lastmod><priority>0.7</priority></url>
+  <url><loc>https://praxura.de/daten/physiotherapie/positionsnummer-29922.html</loc><lastmod>2026-12-14</lastmod><priority>0.7</priority></url>
+  <url><loc>https://praxura.de/daten/physiotherapie/positionsnummer-29950.html</loc><lastmod>2026-12-14</lastmod><priority>0.7</priority></url>
+  <url><loc>https://praxura.de/daten/physiotherapie/positionsnummer-29951.html</loc><lastmod>2026-12-14</lastmod><priority>0.7</priority></url>
+  <url><loc>https://praxura.de/daten/physiotherapie/telemedizin.html</loc><lastmod>2026-12-06</lastmod><priority>0.7</priority></url>
   <url><loc>https://praxura.de/daten/podologie/diagnosegruppe-df.html</loc><lastmod>2026-12-02</lastmod><priority>0.7</priority></url>
   <url><loc>https://praxura.de/daten/podologie/diagnosegruppe-nf.html</loc><lastmod>2026-12-02</lastmod><priority>0.7</priority></url>
   <url><loc>https://praxura.de/daten/podologie/diagnosegruppe-qf.html</loc><lastmod>2026-12-02</lastmod><priority>0.7</priority></url>

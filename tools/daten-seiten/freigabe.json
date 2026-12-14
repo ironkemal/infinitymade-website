@@ -219,7 +219,27 @@
     "ergotherapie/massnahme-hirnleistungstraining": "2026-12-13",
     "ergotherapie/massnahme-motorisch-funktionelle-behandlung": "2026-12-13",
     "ergotherapie/massnahme-psychisch-funktionelle-behandlung": "2026-12-13",
-    "ergotherapie/massnahme-sensomotorisch-perzeptive-behandlung": "2026-12-13"
+    "ergotherapie/massnahme-sensomotorisch-perzeptive-behandlung": "2026-12-13",
+    "logopaedie/positionsnummer-33224": "2026-12-14",
+    "logopaedie/positionsnummer-33240": "2026-12-14",
+    "logopaedie/positionsnummer-33242": "2026-12-14",
+    "logopaedie/positionsnummer-33243": "2026-12-14",
+    "logopaedie/positionsnummer-33244": "2026-12-14",
+    "logopaedie/positionsnummer-33302": "2026-12-14",
+    "logopaedie/positionsnummer-33303": "2026-12-14",
+    "logopaedie/positionsnummer-39901": "2026-12-14",
+    "logopaedie/massnahme-schlucktherapie": "2026-12-14",
+    "logopaedie/massnahme-sprachtherapie": "2026-12-14",
+    "logopaedie/massnahme-sprechtherapie": "2026-12-14",
+    "logopaedie/massnahme-stimmtherapie": "2026-12-14",
+    "logopaedie/telemedizin": "2026-12-14",
+    "physiotherapie/positionsnummer-22001": "2026-12-14",
+    "physiotherapie/positionsnummer-29701": "2026-12-14",
+    "physiotherapie/positionsnummer-29922": "2026-12-14",
+    "physiotherapie/positionsnummer-29950": "2026-12-14",
+    "physiotherapie/positionsnummer-29951": "2026-12-14",
+    "physiotherapie/telemedizin": "2026-12-14",
+    "ergotherapie/massnahme-therapieergaenzende-massnahmen": "2026-12-14"
   },
   "quellen_hashes": {
     "regelwerk": "116ae3082a3ed83997319acb53774ac96424d7bc4c763500bf512c88fd6e56a4",
@@ -2358,6 +2378,96 @@
       ],
       "diagnosegruppen": []
     },
+    "physiotherapie/positionsnummer-22001": {
+      "slug": "physiotherapie/positionsnummer-22001",
+      "url": "/daten/physiotherapie/positionsnummer-22001.html",
+      "kategorie": "physio",
+      "familie": "hpnr",
+      "datenfamilie": "hpnr_physio",
+      "prioritaet": 999,
+      "titel": "Positionsnummer 22001 (Physiotherapie): D1 Standardisierte Heilmittelkombination",
+      "h1": "Positionsnummer 22001 – D1 Standardisierte Heilmittelkombination",
+      "abgleich_am": null,
+      "quellen": [
+        {
+          "volltext": "Vertrag nach § 125 Abs. 1 SGB V über die Versorgung mit Leistungen der Physiotherapie und deren Vergütung, Anlage 2: Vergütungsvereinbarung, Lesefassung gültig ab 01.01.2026, Abschnitt A (Vergütungsliste für Behandlungen ab 01.01.2026)",
+          "link": "https://www.gkv-heilmittel.de/media/dokumente/heilmittel_vertraege/vertraege_physiotherapie/anlagen/20251201_Physiotherapie_Vertrag_125_Anlage_2_barrierefrei.pdf"
+        }
+      ],
+      "diagnosegruppen": []
+    },
+    "physiotherapie/positionsnummer-29701": {
+      "slug": "physiotherapie/positionsnummer-29701",
+      "url": "/daten/physiotherapie/positionsnummer-29701.html",
+      "kategorie": "physio",
+      "familie": "hpnr",
+      "datenfamilie": "hpnr_physio",
+      "prioritaet": 999,
+      "titel": "Positionsnummer 29701 (Physiotherapie): Übermittlungsgebühr Bericht",
+      "h1": "Positionsnummer 29701 – Übermittlungsgebühr Bericht",
+      "abgleich_am": null,
+      "quellen": [
+        {
+          "volltext": "Vertrag nach § 125 Abs. 1 SGB V über die Versorgung mit Leistungen der Physiotherapie und deren Vergütung, Anlage 2: Vergütungsvereinbarung, Lesefassung gültig ab 01.01.2026, Abschnitt A (Vergütungsliste für Behandlungen ab 01.01.2026)",
+          "link": "https://www.gkv-heilmittel.de/media/dokumente/heilmittel_vertraege/vertraege_physiotherapie/anlagen/20251201_Physiotherapie_Vertrag_125_Anlage_2_barrierefrei.pdf"
+        }
+      ],
+      "diagnosegruppen": []
+    },
+    "physiotherapie/positionsnummer-29922": {
+      "slug": "physiotherapie/positionsnummer-29922",
+      "url": "/daten/physiotherapie/positionsnummer-29922.html",
+      "kategorie": "physio",
+      "familie": "hpnr",
+      "datenfamilie": "hpnr_physio",
+      "prioritaet": 999,
+      "titel": "Positionsnummer 29922 (Physiotherapie): Hausbesuch Kurzzeit-/Verhinderungs-/Tagespflege",
+      "h1": "Positionsnummer 29922 – Hausbesuch Kurzzeit-/Verhinderungs-/Tagespflege",
+      "abgleich_am": null,
+      "quellen": [
+        {
+          "volltext": "Vertrag nach § 125 Abs. 1 SGB V über die Versorgung mit Leistungen der Physiotherapie und deren Vergütung, Anlage 2: Vergütungsvereinbarung, Lesefassung gültig ab 01.01.2026, Abschnitt A (Vergütungsliste für Behandlungen ab 01.01.2026)",
+          "link": "https://www.gkv-heilmittel.de/media/dokumente/heilmittel_vertraege/vertraege_physiotherapie/anlagen/20251201_Physiotherapie_Vertrag_125_Anlage_2_barrierefrei.pdf"
+        }
+      ],
+      "diagnosegruppen": []
+    },
+    "physiotherapie/positionsnummer-29950": {
+      "slug": "physiotherapie/positionsnummer-29950",
+      "url": "/daten/physiotherapie/positionsnummer-29950.html",
+      "kategorie": "physio",
+      "familie": "hpnr",
+      "datenfamilie": "hpnr_physio",
+      "prioritaet": 999,
+      "titel": "Positionsnummer 29950 (Physiotherapie): Hausbesuch inkl. Wegegeld (Einsatzpauschale)",
+      "h1": "Positionsnummer 29950 – Hausbesuch inkl. Wegegeld (Einsatzpauschale)",
+      "abgleich_am": null,
+      "quellen": [
+        {
+          "volltext": "Vertrag nach § 125 Abs. 1 SGB V über die Versorgung mit Leistungen der Physiotherapie und deren Vergütung, Anlage 2: Vergütungsvereinbarung, Lesefassung gültig ab 01.01.2026, Abschnitt A (Vergütungsliste für Behandlungen ab 01.01.2026)",
+          "link": "https://www.gkv-heilmittel.de/media/dokumente/heilmittel_vertraege/vertraege_physiotherapie/anlagen/20251201_Physiotherapie_Vertrag_125_Anlage_2_barrierefrei.pdf"
+        }
+      ],
+      "diagnosegruppen": []
+    },
+    "physiotherapie/positionsnummer-29951": {
+      "slug": "physiotherapie/positionsnummer-29951",
+      "url": "/daten/physiotherapie/positionsnummer-29951.html",
+      "kategorie": "physio",
+      "familie": "hpnr",
+      "datenfamilie": "hpnr_physio",
+      "prioritaet": 999,
+      "titel": "Positionsnummer 29951 (Physiotherapie): Hausbesuch soziale Einrichtung inkl. Wegegeld",
+      "h1": "Positionsnummer 29951 – Hausbesuch soziale Einrichtung inkl. Wegegeld",
+      "abgleich_am": null,
+      "quellen": [
+        {
+          "volltext": "Vertrag nach § 125 Abs. 1 SGB V über die Versorgung mit Leistungen der Physiotherapie und deren Vergütung, Anlage 2: Vergütungsvereinbarung, Lesefassung gültig ab 01.01.2026, Abschnitt A (Vergütungsliste für Behandlungen ab 01.01.2026)",
+          "link": "https://www.gkv-heilmittel.de/media/dokumente/heilmittel_vertraege/vertraege_physiotherapie/anlagen/20251201_Physiotherapie_Vertrag_125_Anlage_2_barrierefrei.pdf"
+        }
+      ],
+      "diagnosegruppen": []
+    },
     "physiotherapie/massnahme-bewegungstherapie": {
       "slug": "physiotherapie/massnahme-bewegungstherapie",
       "url": "/daten/physiotherapie/massnahme-bewegungstherapie.html",
@@ -2516,6 +2626,43 @@
           "gueltig_ab": "2025-08-05",
           "link": "https://www.g-ba.de/richtlinien/12/"
         }
+      ]
+    },
+    "physiotherapie/telemedizin": {
+      "slug": "physiotherapie/telemedizin",
+      "url": "/daten/physiotherapie/telemedizin.html",
+      "kategorie": "physio",
+      "familie": "telemedizin",
+      "datenfamilie": "telemedizin",
+      "prioritaet": 999,
+      "titel": "Telemedizin in der Physiotherapie: Positionen & Vertragsgrundsätze",
+      "h1": "Telemedizinische Leistungen (Videotherapie) in der Physiotherapie",
+      "abgleich_am": "2026-12-06",
+      "quellen": [
+        {
+          "herausgeber": "Gemeinsamer Bundesausschuss (G-BA)",
+          "titel": "Heilmittel-Richtlinie (HeilM-RL)",
+          "stand": "2025-05-15",
+          "gueltig_ab": "2025-08-05",
+          "link": "https://www.g-ba.de/richtlinien/12/"
+        },
+        {
+          "volltext": "Vertrag nach § 125 Abs. 1 SGB V über die Versorgung mit Leistungen der Physiotherapie und deren Vergütung (GKV-Spitzenverband und Physiotherapie-Verbände), Lesefassung nach der Ergänzungsvereinbarung vom 04.04.2022",
+          "link": "https://www.gkv-spitzenverband.de/media/dokumente/krankenversicherung/ambulante-leistungen/heilmittel/vertraege-125abs1/physiotherapie/20220331-vertrag-lesefassung-stand-04-04-2022-telemedizinische-leistungen-physiotherapie.pdf"
+        },
+        {
+          "volltext": "Vertrag nach § 125 Abs. 1 SGB V über die Versorgung mit Leistungen der Physiotherapie und deren Vergütung, Anlage 2: Vergütungsvereinbarung, Lesefassung gültig ab 01.01.2026, Abschnitt A (Vergütungsliste für Behandlungen ab 01.01.2026)",
+          "link": "https://www.gkv-heilmittel.de/media/dokumente/heilmittel_vertraege/vertraege_physiotherapie/anlagen/20251201_Physiotherapie_Vertrag_125_Anlage_2_barrierefrei.pdf"
+        }
+      ],
+      "verwandt": [
+        "allgemein/heilmittel-telemedizin",
+        "physiotherapie/positionsnummer-20521",
+        "physiotherapie/positionsnummer-20621",
+        "physiotherapie/positionsnummer-20720",
+        "physiotherapie/positionsnummer-20722",
+        "physiotherapie/positionsnummer-20728",
+        "physiotherapie/positionsnummer-21221"
       ]
     },
     "ergotherapie/diagnosegruppe-en1": {
@@ -3782,6 +3929,26 @@
         }
       ]
     },
+    "ergotherapie/massnahme-therapieergaenzende-massnahmen": {
+      "slug": "ergotherapie/massnahme-therapieergaenzende-massnahmen",
+      "url": "/daten/ergotherapie/massnahme-therapieergaenzende-massnahmen.html",
+      "kategorie": "ergo",
+      "familie": "massnahme",
+      "datenfamilie": "massnahme",
+      "prioritaet": 999,
+      "titel": "Therapieergänzende Maßnahmen (Thermotherapie & temporäre Schienen) (Ergotherapie, § 40 HeilM-RL)",
+      "h1": "Therapieergänzende Maßnahmen (Thermotherapie & temporäre Schienen) – § 40 HeilM-RL",
+      "abgleich_am": "2026-12-06",
+      "quellen": [
+        {
+          "herausgeber": "Gemeinsamer Bundesausschuss (G-BA)",
+          "titel": "Heilmittel-Richtlinie (HeilM-RL), Erster Teil: Maßnahmen der Heilmitteltherapie",
+          "stand": "2025-05-15",
+          "gueltig_ab": "2025-08-05",
+          "link": "https://www.g-ba.de/richtlinien/12/"
+        }
+      ]
+    },
     "logopaedie/diagnosegruppe-re1": {
       "slug": "logopaedie/diagnosegruppe-re1",
       "url": "/daten/logopaedie/diagnosegruppe-re1.html",
@@ -4602,6 +4769,264 @@
       ],
       "diagnosegruppen": []
     },
+    "logopaedie/positionsnummer-33224": {
+      "slug": "logopaedie/positionsnummer-33224",
+      "url": "/daten/logopaedie/positionsnummer-33224.html",
+      "kategorie": "logo",
+      "familie": "hpnr",
+      "datenfamilie": "hpnr_logo",
+      "prioritaet": 999,
+      "titel": "Positionsnummer 33224 (Logopädie): Gruppentherapie (3-5 Patienten) 90 Min",
+      "h1": "Positionsnummer 33224 – Gruppentherapie (3-5 Patienten) 90 Min",
+      "abgleich_am": null,
+      "quellen": [
+        {
+          "volltext": "Vertrag nach § 125 Abs. 1 SGB V über die Versorgung mit Leistungen der Stimm-, Sprech-, Sprach- und Schlucktherapie, Anlage 2: Vergütungsvereinbarung i. d. F. vom 12.02.2026, Abschnitt 6 (Vergütungsliste ab dem 01.07.2026)",
+          "link": null
+        }
+      ],
+      "diagnosegruppen": []
+    },
+    "logopaedie/positionsnummer-33240": {
+      "slug": "logopaedie/positionsnummer-33240",
+      "url": "/daten/logopaedie/positionsnummer-33240.html",
+      "kategorie": "logo",
+      "familie": "hpnr",
+      "datenfamilie": "hpnr_logo",
+      "prioritaet": 999,
+      "titel": "Positionsnummer 33240 (Logopädie): Gruppentherapie (2 Patienten) 45 Min (telemedizinisch)",
+      "h1": "Positionsnummer 33240 – Gruppentherapie (2 Patienten) 45 Min (telemedizinisch)",
+      "abgleich_am": null,
+      "quellen": [
+        {
+          "volltext": "Vertrag nach § 125 Abs. 1 SGB V über die Versorgung mit Leistungen der Stimm-, Sprech-, Sprach- und Schlucktherapie, Anlage 2: Vergütungsvereinbarung i. d. F. vom 12.02.2026, Abschnitt 6 (Vergütungsliste ab dem 01.07.2026)",
+          "link": null
+        }
+      ],
+      "diagnosegruppen": []
+    },
+    "logopaedie/positionsnummer-33242": {
+      "slug": "logopaedie/positionsnummer-33242",
+      "url": "/daten/logopaedie/positionsnummer-33242.html",
+      "kategorie": "logo",
+      "familie": "hpnr",
+      "datenfamilie": "hpnr_logo",
+      "prioritaet": 999,
+      "titel": "Positionsnummer 33242 (Logopädie): Gruppentherapie (3-5 Patienten) 45 Min (telemedizinisch)",
+      "h1": "Positionsnummer 33242 – Gruppentherapie (3-5 Patienten) 45 Min (telemedizinisch)",
+      "abgleich_am": null,
+      "quellen": [
+        {
+          "volltext": "Vertrag nach § 125 Abs. 1 SGB V über die Versorgung mit Leistungen der Stimm-, Sprech-, Sprach- und Schlucktherapie, Anlage 2: Vergütungsvereinbarung i. d. F. vom 12.02.2026, Abschnitt 6 (Vergütungsliste ab dem 01.07.2026)",
+          "link": null
+        }
+      ],
+      "diagnosegruppen": []
+    },
+    "logopaedie/positionsnummer-33243": {
+      "slug": "logopaedie/positionsnummer-33243",
+      "url": "/daten/logopaedie/positionsnummer-33243.html",
+      "kategorie": "logo",
+      "familie": "hpnr",
+      "datenfamilie": "hpnr_logo",
+      "prioritaet": 999,
+      "titel": "Positionsnummer 33243 (Logopädie): Gruppentherapie (2 Patienten) 90 Min (telemedizinisch)",
+      "h1": "Positionsnummer 33243 – Gruppentherapie (2 Patienten) 90 Min (telemedizinisch)",
+      "abgleich_am": null,
+      "quellen": [
+        {
+          "volltext": "Vertrag nach § 125 Abs. 1 SGB V über die Versorgung mit Leistungen der Stimm-, Sprech-, Sprach- und Schlucktherapie, Anlage 2: Vergütungsvereinbarung i. d. F. vom 12.02.2026, Abschnitt 6 (Vergütungsliste ab dem 01.07.2026)",
+          "link": null
+        }
+      ],
+      "diagnosegruppen": []
+    },
+    "logopaedie/positionsnummer-33244": {
+      "slug": "logopaedie/positionsnummer-33244",
+      "url": "/daten/logopaedie/positionsnummer-33244.html",
+      "kategorie": "logo",
+      "familie": "hpnr",
+      "datenfamilie": "hpnr_logo",
+      "prioritaet": 999,
+      "titel": "Positionsnummer 33244 (Logopädie): Gruppentherapie (3-5 Patienten) 90 Min (telemedizinisch)",
+      "h1": "Positionsnummer 33244 – Gruppentherapie (3-5 Patienten) 90 Min (telemedizinisch)",
+      "abgleich_am": null,
+      "quellen": [
+        {
+          "volltext": "Vertrag nach § 125 Abs. 1 SGB V über die Versorgung mit Leistungen der Stimm-, Sprech-, Sprach- und Schlucktherapie, Anlage 2: Vergütungsvereinbarung i. d. F. vom 12.02.2026, Abschnitt 6 (Vergütungsliste ab dem 01.07.2026)",
+          "link": null
+        }
+      ],
+      "diagnosegruppen": []
+    },
+    "logopaedie/positionsnummer-33302": {
+      "slug": "logopaedie/positionsnummer-33302",
+      "url": "/daten/logopaedie/positionsnummer-33302.html",
+      "kategorie": "logo",
+      "familie": "hpnr",
+      "datenfamilie": "hpnr_logo",
+      "prioritaet": 999,
+      "titel": "Positionsnummer 33302 (Logopädie): Bericht an verordnende Ärztin/Arzt (Anhang A)",
+      "h1": "Positionsnummer 33302 – Bericht an verordnende Ärztin/Arzt (Anhang A)",
+      "abgleich_am": null,
+      "quellen": [
+        {
+          "volltext": "Vertrag nach § 125 Abs. 1 SGB V über die Versorgung mit Leistungen der Stimm-, Sprech-, Sprach- und Schlucktherapie, Anlage 2: Vergütungsvereinbarung i. d. F. vom 12.02.2026, Abschnitt 6 (Vergütungsliste ab dem 01.07.2026)",
+          "link": null
+        }
+      ],
+      "diagnosegruppen": []
+    },
+    "logopaedie/positionsnummer-33303": {
+      "slug": "logopaedie/positionsnummer-33303",
+      "url": "/daten/logopaedie/positionsnummer-33303.html",
+      "kategorie": "logo",
+      "familie": "hpnr",
+      "datenfamilie": "hpnr_logo",
+      "prioritaet": 999,
+      "titel": "Positionsnummer 33303 (Logopädie): Bericht auf besondere Anforderung (Anhang C)",
+      "h1": "Positionsnummer 33303 – Bericht auf besondere Anforderung (Anhang C)",
+      "abgleich_am": null,
+      "quellen": [
+        {
+          "volltext": "Vertrag nach § 125 Abs. 1 SGB V über die Versorgung mit Leistungen der Stimm-, Sprech-, Sprach- und Schlucktherapie, Anlage 2: Vergütungsvereinbarung i. d. F. vom 12.02.2026, Abschnitt 6 (Vergütungsliste ab dem 01.07.2026)",
+          "link": null
+        }
+      ],
+      "diagnosegruppen": []
+    },
+    "logopaedie/positionsnummer-39901": {
+      "slug": "logopaedie/positionsnummer-39901",
+      "url": "/daten/logopaedie/positionsnummer-39901.html",
+      "kategorie": "logo",
+      "familie": "hpnr",
+      "datenfamilie": "hpnr_logo",
+      "prioritaet": 999,
+      "titel": "Positionsnummer 39901 (Logopädie): Hausbesuch (Einsatzpauschale inkl. Wegegeld)",
+      "h1": "Positionsnummer 39901 – Hausbesuch (Einsatzpauschale inkl. Wegegeld)",
+      "abgleich_am": null,
+      "quellen": [
+        {
+          "volltext": "Vertrag nach § 125 Abs. 1 SGB V über die Versorgung mit Leistungen der Stimm-, Sprech-, Sprach- und Schlucktherapie, Anlage 2: Vergütungsvereinbarung i. d. F. vom 12.02.2026, Abschnitt 6 (Vergütungsliste ab dem 01.07.2026)",
+          "link": null
+        }
+      ],
+      "diagnosegruppen": []
+    },
+    "logopaedie/massnahme-schlucktherapie": {
+      "slug": "logopaedie/massnahme-schlucktherapie",
+      "url": "/daten/logopaedie/massnahme-schlucktherapie.html",
+      "kategorie": "logo",
+      "familie": "massnahme",
+      "datenfamilie": "massnahme",
+      "prioritaet": 999,
+      "titel": "Schlucktherapie (Logopädie, § 33a (i. V. m. § 30) HeilM-RL)",
+      "h1": "Schlucktherapie – § 33a (i. V. m. § 30) HeilM-RL",
+      "abgleich_am": "2026-12-06",
+      "quellen": [
+        {
+          "herausgeber": "Gemeinsamer Bundesausschuss (G-BA)",
+          "titel": "Heilmittel-Richtlinie (HeilM-RL), Erster Teil: Maßnahmen der Heilmitteltherapie",
+          "stand": "2025-05-15",
+          "gueltig_ab": "2025-08-05",
+          "link": "https://www.g-ba.de/richtlinien/12/"
+        }
+      ]
+    },
+    "logopaedie/massnahme-sprachtherapie": {
+      "slug": "logopaedie/massnahme-sprachtherapie",
+      "url": "/daten/logopaedie/massnahme-sprachtherapie.html",
+      "kategorie": "logo",
+      "familie": "massnahme",
+      "datenfamilie": "massnahme",
+      "prioritaet": 999,
+      "titel": "Sprachtherapie (Logopädie, § 33 (i. V. m. § 30) HeilM-RL)",
+      "h1": "Sprachtherapie – § 33 (i. V. m. § 30) HeilM-RL",
+      "abgleich_am": "2026-12-06",
+      "quellen": [
+        {
+          "herausgeber": "Gemeinsamer Bundesausschuss (G-BA)",
+          "titel": "Heilmittel-Richtlinie (HeilM-RL), Erster Teil: Maßnahmen der Heilmitteltherapie",
+          "stand": "2025-05-15",
+          "gueltig_ab": "2025-08-05",
+          "link": "https://www.g-ba.de/richtlinien/12/"
+        }
+      ]
+    },
+    "logopaedie/massnahme-sprechtherapie": {
+      "slug": "logopaedie/massnahme-sprechtherapie",
+      "url": "/daten/logopaedie/massnahme-sprechtherapie.html",
+      "kategorie": "logo",
+      "familie": "massnahme",
+      "datenfamilie": "massnahme",
+      "prioritaet": 999,
+      "titel": "Sprechtherapie (Logopädie, § 32 (i. V. m. § 30) HeilM-RL)",
+      "h1": "Sprechtherapie – § 32 (i. V. m. § 30) HeilM-RL",
+      "abgleich_am": "2026-12-06",
+      "quellen": [
+        {
+          "herausgeber": "Gemeinsamer Bundesausschuss (G-BA)",
+          "titel": "Heilmittel-Richtlinie (HeilM-RL), Erster Teil: Maßnahmen der Heilmitteltherapie",
+          "stand": "2025-05-15",
+          "gueltig_ab": "2025-08-05",
+          "link": "https://www.g-ba.de/richtlinien/12/"
+        }
+      ]
+    },
+    "logopaedie/massnahme-stimmtherapie": {
+      "slug": "logopaedie/massnahme-stimmtherapie",
+      "url": "/daten/logopaedie/massnahme-stimmtherapie.html",
+      "kategorie": "logo",
+      "familie": "massnahme",
+      "datenfamilie": "massnahme",
+      "prioritaet": 999,
+      "titel": "Stimmtherapie (Logopädie, § 31 (i. V. m. § 30) HeilM-RL)",
+      "h1": "Stimmtherapie – § 31 (i. V. m. § 30) HeilM-RL",
+      "abgleich_am": "2026-12-06",
+      "quellen": [
+        {
+          "herausgeber": "Gemeinsamer Bundesausschuss (G-BA)",
+          "titel": "Heilmittel-Richtlinie (HeilM-RL), Erster Teil: Maßnahmen der Heilmitteltherapie",
+          "stand": "2025-05-15",
+          "gueltig_ab": "2025-08-05",
+          "link": "https://www.g-ba.de/richtlinien/12/"
+        }
+      ]
+    },
+    "logopaedie/telemedizin": {
+      "slug": "logopaedie/telemedizin",
+      "url": "/daten/logopaedie/telemedizin.html",
+      "kategorie": "logo",
+      "familie": "telemedizin",
+      "datenfamilie": "telemedizin",
+      "prioritaet": 999,
+      "titel": "Telemedizin in der Logopädie: Positionen & HeilM-RL-Rahmen",
+      "h1": "Telemedizinische Leistungen (Video) in der Logopädie",
+      "abgleich_am": "2026-12-06",
+      "quellen": [
+        {
+          "herausgeber": "Gemeinsamer Bundesausschuss (G-BA)",
+          "titel": "Heilmittel-Richtlinie (HeilM-RL)",
+          "stand": "2025-05-15",
+          "gueltig_ab": "2025-08-05",
+          "link": "https://www.g-ba.de/richtlinien/12/"
+        },
+        {
+          "volltext": "Vertrag nach § 125 Abs. 1 SGB V über die Versorgung mit Leistungen der Stimm-, Sprech-, Sprach- und Schlucktherapie, Anlage 2: Vergütungsvereinbarung i. d. F. vom 12.02.2026, Abschnitt 6 (Vergütungsliste ab dem 01.07.2026)",
+          "link": null
+        }
+      ],
+      "verwandt": [
+        "allgemein/heilmittel-telemedizin",
+        "logopaedie/positionsnummer-33122",
+        "logopaedie/positionsnummer-33123",
+        "logopaedie/positionsnummer-33124",
+        "logopaedie/positionsnummer-33240",
+        "logopaedie/positionsnummer-33242",
+        "logopaedie/positionsnummer-33243",
+        "logopaedie/positionsnummer-33244"
+      ]
+    },
     "allgemein/hoechstmengen-heilmittel-diagnosegruppen": {
       "slug": "allgemein/hoechstmengen-heilmittel-diagnosegruppen",
       "url": "/daten/allgemein/hoechstmengen-heilmittel-diagnosegruppen.html",
@@ -4954,6 +5379,10 @@
           "gueltig_ab": "2025-08-05",
           "link": "https://www.g-ba.de/richtlinien/12/"
         }
+      ],
+      "verwandt": [
+        "logopaedie/telemedizin",
+        "physiotherapie/telemedizin"
       ]
     }
   }
