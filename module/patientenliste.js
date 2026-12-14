@@ -89,9 +89,9 @@ export function renderPatientenliste(ctx) {
 
   tbody.innerHTML = rows.map(r => {
     const m = meta[r.id] || {};   // Schlüssel = Patienten-ID (Befund A1, 01.12.2026)
-    const bkCount = m.bookings?.length || 0;
+    const bkCount = sitzungenBisher(m.bookings);
     const bd = geburtsdatum(r);
-    const sessionLabel = bkCount > 0 ? `Sitzung ${bkCount + 1}` : ''; // war „Seans“ (türkisch) — Oberfläche nur Deutsch
+    const sessionLabel = bkCount > 0 ? `${bkCount} ${bkCount === 1 ? 'Sitzung' : 'Sitzungen'}` : ''; // F11: wahrgenommene Termine, nicht „alle + 1“
     const standort = bizNameById.get(r.business_id) || '—';
     const insBadge = r.insurance_type
       ? `<span style="font-size:10px;font-weight:600;padding:1px 5px;border-radius:8px;margin-left:5px;${r.insurance_type === 'gkv'
@@ -120,7 +120,7 @@ export function renderPatientenliste(ctx) {
       <td>${escapeHtml(r.plz || '—')}</td>
       <td>${escapeHtml(r.city || '—')}</td>
       ${multiBiz ? `<td>${escapeHtml(standort)}</td>` : ''}
-      <td>${sessionLabel ? `<span class="badge badge-blue" title="${bkCount} ${bkCount === 1 ? 'Termin' : 'Termine'} erfasst">${sessionLabel}</span> ` : ''}${statusZelle}</td>
+      <td>${sessionLabel ? `<span class="badge badge-blue" title="${bkCount} ${bkCount === 1 ? 'Termin' : 'Termine'} wahrgenommen">${sessionLabel}</span> ` : ''}${statusZelle}</td>
       <td><button class="btn-icon" data-lead-id="${r.id}" data-action="edit" title="Bearbeiten"
             style="display:inline-flex;align-items:center;justify-content:center;"><span class="svg-icon"
             style="width:14px;height:14px;display:inline-flex;">${icons.edit}</span></button></td>
@@ -166,6 +166,15 @@ async function naechsteTermineEintragen(tbody, alle, lader) {
     const start = _naechsteCache.karte?.get(el.dataset.lead);
     el.textContent = start ? `Nächster Termin ${fmt.format(new Date(start))}` : '';
   }
+}
+
+/**
+ * F11 (14.12.2026): wahrgenommene Termine bis jetzt — ohne künftige, abgesagte, nicht erschienene.
+ * @param {{ start_time?: string, status?: string }[] | undefined} termine @param {Date} [jetzt]
+ */
+export function sitzungenBisher(termine, jetzt = new Date()) {
+  return (termine || []).filter(t => (t.status === 'completed' || t.status === 'confirmed')
+    && Date.parse(String(t.start_time)) <= jetzt.getTime()).length;
 }
 
 /**
