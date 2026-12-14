@@ -66,6 +66,7 @@ import {
 import { zeilenAusDta, betraegeFuerVerordnung } from '../utils/abrechnung-zeilen.js';
 import { externAbgerechnetKonflikt } from '../utils/extern-betrieb.js';
 import { SALDO_BELEGARTEN } from '../zuzahlung/bezahlt.js';
+import { alleSeiten } from '../../lib/praxis-nutzung.js';
 import { ikFehltAntwort } from '../utils/ik-fehlt.js';
 import { kartenIkFehler } from '../utils/karten-ik.js';
 import { kostentraegerFrischAbleiten, kostentraegerIkZurueckschreiben, kostentraegerGeaendertAntwort } from '../utils/kostentraeger-frisch.js';
@@ -3699,60 +3700,60 @@ router.get('/belegliste', async (req, res) => {
 
     // ---- Query building ----
     const { from, to, type, zahlart } = req.query || {};
-    let query = supabase
-      .from('belegliste')
-      .select('id, owner_id, beleg_nr, type, zahlart, amount_eur, patient_id, prescription_id, abrechnung_id, reference_text, storno_reason, created_at, created_by')
-      .eq('owner_id', tenantId)
-      .order('beleg_nr', { ascending: false });
-
-    if (type && type !== 'all') {
-      query = query.eq('type', type);
-    }
-    // Zahlart-Filter (Ops #271, 08.09.2026): seit belegliste ein Belegjournal
-    // ist (jede Zahlart, nicht nur bar), holt dieser Filter die Barzahlungen
-    // wieder einzeln heraus.
-    if (zahlart && zahlart !== 'all') {
-      query = query.eq('zahlart', zahlart);
-    }
     const fromDay = from ? berlinTagesgrenzen(from) : null;
     const toDay = to ? berlinTagesgrenzen(to) : null;
     if ((from && !fromDay) || (to && !toDay) || (fromDay && toDay && from > to)) {
       return res.status(400).json({ error: 'Ungültiger Zeitraum. Bitte echte Kalendertage (JJJJ-MM-TT) und von ≤ bis angeben.' });
     }
-    if (fromDay) query = query.gte('created_at', fromDay.von);
-    if (toDay) query = query.lt('created_at', toDay.bisExklusiv);
-
-    const { data: rows, error: qErr } = await query;
-    if (qErr) throw qErr;
+    // Aufsteigend laden: Eine Zahlung, die währenddessen gebucht wird, hängt hinten an und verschiebt
+    // keine Seite (sonst stünde ein Beleg doppelt im Journal). Anzeige: neueste zuerst.
+    const journal = alleSeiten((von, bis) => {
+      let query = supabase
+        .from('belegliste')
+        .select('id, owner_id, beleg_nr, type, zahlart, amount_eur, patient_id, prescription_id, abrechnung_id, reference_text, storno_reason, created_at, created_by')
+        .eq('owner_id', tenantId)
+        .order('beleg_nr', { ascending: true });
+      if (type && type !== 'all') query = query.eq('type', type);
+      // Zahlart-Filter (Ops #271, 08.09.2026): seit belegliste ein Belegjournal
+      // ist (jede Zahlart, nicht nur bar), holt dieser Filter die Barzahlungen
+      // wieder einzeln heraus.
+      if (zahlart && zahlart !== 'all') query = query.eq('zahlart', zahlart);
+      if (fromDay) query = query.gte('created_at', fromDay.von);
+      if (toDay) query = query.lt('created_at', toDay.bisExklusiv);
+      return query.range(von, bis);
+    });
 
     // "Bereits storniert" unabhaengig vom Filter: Storno-Zeilen des Mandanten, per storno_von
     // oder (Altbestand ohne Verweis) per Belegnummer im Referenztext.
-    const { data: stornos, error: sErr } = await supabase
+    const stornoZeilen = alleSeiten((von, bis) => supabase
       .from('belegliste')
       .select('storno_von, reference_text')
       .eq('owner_id', tenantId)
-      .eq('type', 'storno');
-    if (sErr) throw sErr;
-    const storniertIds = new Set();
+      .eq('type', 'storno')
+      .order('beleg_nr', { ascending: true })
+      .range(von, bis));
+
+    // Rezept-Saldo-Storno bindet sich im Altbestand an kein einzelnes Original (storno_von NULL):
+    // Verfolgt die Historie je Rezept in Belegnummern-Reihenfolge, damit nach erneutem Kassieren
+    // bereits ausgeglichene Altbelege als storniert markiert bleiben (F9).
+    const saldoZeilen = alleSeiten((von, bis) => supabase
+      .from('belegliste')
+      .select('id, beleg_nr, prescription_id, amount_eur, type, storno_von')
+      .eq('owner_id', tenantId)
+      .in('type', SALDO_BELEGARTEN)
+      .order('beleg_nr', { ascending: true })
+      .range(von, bis));
+
+    const [rows, stornos, saldoRows] = await Promise.all([journal, stornoZeilen, saldoZeilen]);
+    const storniertIds = new Set(stornierteZuzahlungIdsAusHistorie(saldoRows));
     const storniertNr = new Set();
-    for (const s of stornos || []) {
+    for (const s of stornos) {
       if (s.storno_von) storniertIds.add(s.storno_von);
       const m = typeof s.reference_text === 'string' ? /^STORNO für Beleg-Nr: ([1-9]\d{0,14}) \(/.exec(s.reference_text) : null;
       if (m) storniertNr.add(Number(m[1]));
     }
 
-    // Rezept-Saldo-Storno bindet sich im Altbestand an kein einzelnes Original (storno_von NULL):
-    // Verfolgt die Historie je Rezept in Belegnummern-Reihenfolge, damit nach erneutem Kassieren
-    // bereits ausgeglichene Altbelege als storniert markiert bleiben (F9).
-    const { data: saldoRows, error: saldoErr } = await supabase
-      .from('belegliste')
-      .select('id, beleg_nr, prescription_id, amount_eur, type, storno_von')
-      .eq('owner_id', tenantId)
-      .in('type', SALDO_BELEGARTEN);
-    if (saldoErr) throw saldoErr;
-    for (const id of stornierteZuzahlungIdsAusHistorie(saldoRows || [])) storniertIds.add(id);
-
-    return res.json((rows || []).map(r => ({
+    return res.json(rows.reverse().map(r => ({
       ...r,
       bereits_storniert: r.type !== 'storno' && (
         storniertIds.has(r.id) || storniertNr.has(Number(r.beleg_nr))),
@@ -3995,32 +3996,27 @@ router.get('/belegliste/export', async (req, res) => {
 
     // ---- Query building ----
     const { from, to, type, zahlart } = req.query || {};
-    let query = supabase
-      .from('belegliste')
-      .select('beleg_nr, created_at, type, zahlart, amount_eur, reference_text')
-      .eq('owner_id', tenantId)
-      .order('beleg_nr', { ascending: true }); // GoBD chronological order
-
-    if (type && type !== 'all') {
-      query = query.eq('type', type);
-    }
-    // Ohne diesen Filter zeigte der Export mehr als der Bildschirm: wer auf
-    // "Bar" filtert und exportiert, muss auch nur Bar-Belege bekommen —
-    // sonst weicht das Finanzamt-CSV von dem ab, was gerade auf dem Schirm
-    // stand (§146 AO Kassensturzfähigkeit).
-    if (zahlart && zahlart !== 'all') {
-      query = query.eq('zahlart', zahlart);
-    }
     const fromDay = from ? berlinTagesgrenzen(from) : null;
     const toDay = to ? berlinTagesgrenzen(to) : null;
     if ((from && !fromDay) || (to && !toDay) || (fromDay && toDay && from > to)) {
       return res.status(400).json({ error: 'Ungültiger Zeitraum. Bitte echte Kalendertage (JJJJ-MM-TT) und von ≤ bis angeben.' });
     }
-    if (fromDay) query = query.gte('created_at', fromDay.von);
-    if (toDay) query = query.lt('created_at', toDay.bisExklusiv);
-
-    const { data: rows, error: qErr } = await query;
-    if (qErr) throw qErr;
+    const rows = await alleSeiten((von, bis) => {
+      let query = supabase
+        .from('belegliste')
+        .select('beleg_nr, created_at, type, zahlart, amount_eur, reference_text')
+        .eq('owner_id', tenantId)
+        .order('beleg_nr', { ascending: true }); // GoBD chronological order
+      if (type && type !== 'all') query = query.eq('type', type);
+      // Ohne diesen Filter zeigte der Export mehr als der Bildschirm: wer auf
+      // "Bar" filtert und exportiert, muss auch nur Bar-Belege bekommen —
+      // sonst weicht das Finanzamt-CSV von dem ab, was gerade auf dem Schirm
+      // stand (§146 AO Kassensturzfähigkeit).
+      if (zahlart && zahlart !== 'all') query = query.eq('zahlart', zahlart);
+      if (fromDay) query = query.gte('created_at', fromDay.von);
+      if (toDay) query = query.lt('created_at', toDay.bisExklusiv);
+      return query.range(von, bis);
+    });
 
     const csvContent = generateCsvString(rows);
     const buffer = Buffer.from(csvContent, 'latin1');

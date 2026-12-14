@@ -5,6 +5,7 @@ import vm from 'node:vm';
 import { validateBelegEntry, generateCsvString, stornierteZuzahlungIdsAusHistorie, offeneZuzahlungsBelege } from '../belegliste/helper.js';
 import { ladeAktivenZuBeleg, zuBelegStatusFuerSaldo } from '../zuzahlung/zu-beleg.js';
 import { SALDO_BELEGARTEN } from '../zuzahlung/bezahlt.js';
+import { alleSeiten } from '../../lib/praxis-nutzung.js';
 import { berlinHeute, berlinTagesgrenzen } from '../../lib/berlin-tag.js';
 import { KONTO_ZUGANG_FELDER, kontoZugangSelect, pruefeKontoZugang } from '../../lib/konto-zugang.js';
 
@@ -35,6 +36,10 @@ function fixture(initialRows = [], { employee = false, queryError = null, insert
       let insertion;
       /** @type {any} */
       let updatePatch = null;
+      /** @type {{ k: string, auf: boolean } | null} */
+      let sortierung = null;
+      let start = 0;
+      let ende = Infinity;
       const q = {
         select() { return q; },
         /** @param {string} k @param {any} v */
@@ -49,7 +54,10 @@ function fixture(initialRows = [], { employee = false, queryError = null, insert
         gte(k, v) { calls.push(['gte', k, v]); filters.push((/** @type {any} */ r) => Date.parse(r[k]) >= Date.parse(v)); return q; },
         /** @param {string} k @param {string} v */
         lt(k, v) { calls.push(['lt', k, v]); filters.push((/** @type {any} */ r) => Date.parse(r[k]) < Date.parse(v)); return q; },
-        order() { return q; },
+        /** @param {string} k @param {{ ascending?: boolean }} [o] */
+        order(k, o) { sortierung = { k, auf: o?.ascending !== false }; return q; },
+        /** @param {number} von @param {number} bis */
+        range(von, bis) { start = von; ende = bis + 1; return q; },
         /** @param {any} v */
         insert(v) { insertion = v; return q; },
         /** @param {any} v */
@@ -74,13 +82,17 @@ function fixture(initialRows = [], { employee = false, queryError = null, insert
             for (const m of matched) Object.assign(m, updatePatch);
             return Promise.resolve({ data: matched, error: queryError }).then(resolve, reject);
           }
-          return Promise.resolve({ data: list.filter((/** @type {any} */ r) => filters.every(f => f(r))), error: queryError }).then(resolve, reject);
+          const treffer = list.filter((/** @type {any} */ r) => filters.every(f => f(r)));
+          const s = sortierung;
+          if (s) treffer.sort((/** @type {any} */ a, /** @type {any} */ b) => (s.auf ? 1 : -1) * (Number(a[s.k]) - Number(b[s.k])));
+          // PostgREST kappt jede Antwort still bei 1000 Zeilen.
+          return Promise.resolve({ data: treffer.slice(start, Math.min(ende, start + 1000)), error: queryError }).then(resolve, reject);
         },
       };
       return q;
     },
   };
-  vm.runInNewContext(routeSource, { ...ctx, supabase, KONTO_ZUGANG_FELDER, kontoZugangSelect, pruefeKontoZugang, validateBelegEntry, generateCsvString, stornierteZuzahlungIdsAusHistorie, offeneZuzahlungsBelege, SALDO_BELEGARTEN, ladeAktivenZuBeleg, zuBelegStatusFuerSaldo, berlinTagesgrenzen, berlinHeute, Buffer, console: { error() {} }, router: {
+  vm.runInNewContext(routeSource, { ...ctx, supabase, KONTO_ZUGANG_FELDER, kontoZugangSelect, pruefeKontoZugang, validateBelegEntry, generateCsvString, stornierteZuzahlungIdsAusHistorie, offeneZuzahlungsBelege, SALDO_BELEGARTEN, alleSeiten, ladeAktivenZuBeleg, zuBelegStatusFuerSaldo, berlinTagesgrenzen, berlinHeute, Buffer, console: { error() {} }, router: {
     /** @param {string} path @param {any} fn */
     get(path, fn) { handlers['GET ' + path] = fn; },
     /** @param {string} path @param {any} fn */
@@ -180,15 +192,15 @@ for (const key of ['GET /belegliste', 'GET /belegliste/export']) {
   test(key + ': Berliner Tagesfilter enthält frühe Zahlung und letzte Mikrosekunde, schließt Folgetag aus', async () => {
     const f = fixture([
       payment({ amount_eur: 11, created_at: '2026-10-15T22:30:00Z' }),
-      payment({ amount_eur: 22, created_at: '2026-10-16T21:59:59.999999Z' }),
-      payment({ amount_eur: 33, created_at: '2026-10-16T22:00:00Z' }),
+      payment({ beleg_nr: 2, amount_eur: 22, created_at: '2026-10-16T21:59:59.999999Z' }),
+      payment({ beleg_nr: 3, amount_eur: 33, created_at: '2026-10-16T22:00:00Z' }),
     ]);
     const result = await f.call(key, { query: { from: '2026-10-16', to: '2026-10-16' } });
     assert.equal(result.status, 200);
     if (key.endsWith('export')) {
       const csv = result.output.toString('latin1');
       assert.match(csv, /11,00/); assert.match(csv, /22,00/); assert.doesNotMatch(csv, /33,00/);
-    } else assert.deepEqual(result.output.map((/** @type {any} */ r) => r.amount_eur), [11, 22]);
+    } else assert.deepEqual(result.output.map((/** @type {any} */ r) => r.amount_eur), [22, 11], 'neueste zuerst');
   });
   test(key + ': DST23/25h und offene Grenzen verwenden dieselben halb offenen Intervalle', async () => {
     for (const [day, start, end, hours] of /** @type {Array<[string, string, string, number]>} */ ([
@@ -211,6 +223,32 @@ for (const key of ['GET /belegliste', 'GET /belegliste/export']) {
     for (const query of [{ from: '2026-02-30' }, { to: '2026-13-01' }, { from: ['2026-10-16'] }, { from: '2026-10-17', to: '2026-10-16' }]) {
       assert.equal((await fixture().call(key, { query })).status, 400);
     }
+  });
+}
+
+test('Journal und CSV liefern mehr als 1000 Belege vollständig, auch Storno und Saldo jenseits der ersten Seite', async () => {
+  const belege = Array.from({ length: 2500 }, (_, i) => payment({ id: 'b' + (i + 1), beleg_nr: i + 1, amount_eur: 1, prescription_id: 'rx' + (i + 1) }));
+  // 1100 Stornos: der letzte (Beleg 1100) liegt hinter der ersten Storno-Seite.
+  const stornos = Array.from({ length: 1100 }, (_, i) => payment({ id: 's' + (i + 1), beleg_nr: 2501 + i, type: 'storno', amount_eur: -1, prescription_id: 'rx' + (i + 1), storno_von: 'b' + (i + 1) }));
+  // Altbestand ohne Verweis: nur über die Saldo-Historie erkennbar, Beleg 2400 liegt auf Seite 3.
+  stornos.push(payment({ id: 'alt', beleg_nr: 3601, type: 'storno', amount_eur: -1, prescription_id: 'rx2400', storno_von: null }));
+  const f = fixture([...belege, ...stornos]);
+  const journal = await f.call('GET /belegliste');
+  assert.equal(journal.status, 200);
+  assert.equal(journal.output.length, 3601);
+  assert.equal(new Set(journal.output.map((/** @type {any} */ r) => r.id)).size, 3601, 'kein Beleg doppelt');
+  assert.deepEqual([journal.output[0].beleg_nr, journal.output.at(-1).beleg_nr], [3601, 1], 'neueste zuerst');
+  const storniert = (/** @type {string} */ id) => journal.output.find((/** @type {any} */ r) => r.id === id).bereits_storniert;
+  assert.deepEqual([storniert('b1'), storniert('b1100'), storniert('b1101'), storniert('b2400')], [true, true, false, true]);
+  const csv = (await f.call('GET /belegliste/export')).output.toString('latin1').trim().split(/\r?\n/);
+  assert.equal(csv.length, 3603, 'sep-Zeile, Kopfzeile und alle Belege');
+  assert.match(csv.at(-1), /3601/);
+});
+
+for (const key of ['GET /belegliste', 'GET /belegliste/export']) {
+  test(key + ': Lesefehler liefert 500, nie ein unvollständiges Journal', async () => {
+    const f = fixture([payment()], { queryError: { message: 'synthetic read failure' } });
+    assert.equal((await f.call(key)).status, 500);
   });
 }
 
