@@ -7,7 +7,7 @@ tags: [sitzung, ops-419, physio, offene-punkte, zahlungsjournal, datev, tests, m
 
 # Physio-Gesamtstand 13./14.12.2026
 
-> **Einstieg bei „Was ist bei der Physio offen?“.** Stand **14.12.2026, 20:25 Uhr**; vier Chats arbeiten noch, vor dem Weiterbauen also `git log origin/main` und Abschnitt 5 prüfen.
+> **Einstieg bei „Was ist bei der Physio offen?“.** Stand **14.12.2026, 20:30 Uhr**; vier Chats arbeiten noch, vor dem Weiterbauen also `git log origin/main` und Abschnitt 5 prüfen.
 > Keine echten Kundendaten, keine Secrets. Alle Beträge stammen aus dem QA-Konto mit erfundenen Patienten.
 > Tagesprotokolle: `fortschritte/2026-12-13.md`, `fortschritte/2026-12-14.md`. Startliste: `Physio/LAUNCH-P1.md`.
 > Vorgänger: [[2026-12-14_physio-restplan-releases-b-e-abnahme]], [[2026-12-13_ops419-b08-b10-phase1-abschluss-e6]], [[2026-12-13_ops419-abschluss-und-offene-aufgaben]].
@@ -17,7 +17,7 @@ tags: [sitzung, ops-419, physio, offene-punkte, zahlungsjournal, datev, tests, m
 ## 1. Kurzfassung
 
 - **Live:** alles bis `fcf14926`, Oberfläche `v=20261214n1`, Migrationen bis `0184`.
-- **Lokal:** Zahlungsjournal samt DATEV, Mahnliste und Rechnungsliste (8 Commits). **In Arbeit:** Migration `0185`, DATEV-Erlöskonto.
+- **Lokal:** Zahlungsjournal samt DATEV, Mahnliste und Rechnungsliste und DATEV-Erlöskonto (9 Commits, `00ab7a12`…`bb44d846`). **In Arbeit:** Migration `0185`.
 - **Urteil `qa-realitaetscheck` (14.12., nach Release E):** Start nur mit Auflagen. Es fehlen Rollen Empfang/Therapeut, echtes Handy 390 px, Testbox.
 
 ## 2. Die sieben Chats der Physio-Kette
@@ -109,20 +109,20 @@ Rollen Empfang und Therapeut im Browser (im QA-Konto ist **kein Empfang-Konto ak
 | DATEV-Export | Buchungen fehlen beim Steuerberater | lokal `462b8301` |
 | Mahnliste | bezahlte Verordnungen gelten als offen, **falsche Mahnung** möglich | lokal `bdbbbcbd` |
 | Rechnungsliste, Abrechnungsverlauf | Einträge fehlen | lokal `7adc17d3` |
-| Mahnliste: offene Ausfallrechnungen | nur theoretisch | in Arbeit bei Physio 3 |
+| Mahnliste: offene Ausfallrechnungen | nur theoretisch | offen (gesichert in `refs/sicherung/datev-mahnliste-doppelt`) |
 
 - **Bausteine:** Backend `alleSeiten` und `inBloecken` (`api-backend/lib/praxis-nutzung.js`), Frontend `ladeAlleSeiten` (`module/alle-seiten.js`, lokal).
 - **Regeln daraus:** aufsteigend nach einer eindeutigen Spalte blättern (`beleg_nr`), sonst verschiebt eine neue Buchung die Seiten. Lange ID-Listen in Blöcke teilen. Bei einem Lesefehler abbrechen, nie eine Teilliste oder Teildatei liefern.
 - **Geprüft (lokal):** 0, 1000, 1001 und 3000 Belege, alle Filter, Summe Journal = CSV = Datenbank, Fehler auf Seite 2 ergibt 500.
 - **Hinweistext „Zuzahlung extern“:** `legal-de` ohne Veto, ein Satz zu § 43c und § 61 SGB V ergänzt (`8ab4b1b0`, lokal).
-- **Nur bei Chat 3, in Arbeit:** Zahlungen zu Privat-, Selbstzahler- und BG-Rechnungen **mit Verordnung** landeten im DATEV-Export auf dem Zuzahlungskonto (`api-backend/lib/datev.js`).
+- **DATEV-Erlöskonto (`bb44d846`, lokal):** Zahlungen zu Privat-, Selbstzahler- und BG-Rechnungen **mit Verordnung** landeten im DATEV-Export auf dem Zuzahlungskonto. Jetzt entscheidet die Rechnungsart (`api-backend/lib/datev.js`).
 
-## 5. Was gerade läuft (14.12., 20:25)
+## 5. Was gerade läuft (14.12., 20:30)
 
 | Chat | Arbeitsstand | Nächster Schritt |
 |---|---|---|
-| Physio 3 | `00ab7a12` lokal auf `main`; DATEV-Erlöskonto, DATEV-Blättern und Mahnliste nicht committet | **Doppelarbeit** mit dem Journal-Chat. Vorschlag: Physio 3 committet seinen Stand (Mahnliste und Erlöskonto können mehr) |
-| Zahlungsjournal abschließen | 7 Commits `462b8301`…`a8b26dbd` auf `00ab7a12` (`~/praxura-worktrees/journal-abschluss`) | verwirft danach `462b8301` und `bdbbbcbd`, setzt den Rest auf den Commit von Physio 3, dann Push-GO. **Die Commit-Nummern ändern sich dadurch** |
+| Physio 3 | `bb44d846` fertig und getestet (`~/praxura-worktrees/datev-konto`), sitzt auf allen Commits des Journal-Chats; Zusammenführung mit `main` konfliktfrei geprobt | fragt Melih nach Zusammenführung und Push-GO |
+| Zahlungsjournal abschließen | 7 Commits `462b8301`…`a8b26dbd` fertig, in `bb44d846` enthalten | nach dem Push Übergabe an den Gesamttest |
 | Physio 4 | `0185` geschrieben und lokal getestet (`~/praxura-worktrees/nicht-erschienen-0185`, Sicherung `refs/sicherung/physio4-0185`) | Review, dann GO: **erst Migration, dann Push** |
 | Gesamttest | Teil B läuft, Ergebnisse lokal in `Claude outputs/2026-12-14-gesamttest/ergebnis.md` | testet Journal, DATEV und `0185`, sobald sie live sind |
 
