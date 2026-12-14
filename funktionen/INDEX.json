@@ -22839,9 +22839,9 @@
    "kind": "function",
    "lang": "js",
    "file": "api-backend/billing/api/datev.routes.js",
-   "start": 14,
-   "end": 100,
-   "lines": 87,
+   "start": 15,
+   "end": 89,
+   "lines": 75,
    "spiegelHinweis": null,
    "tables": [
     "profiles",
@@ -22859,12 +22859,14 @@
    "domRender": false,
    "calls": [
     "all",
+    "alleSeiten",
     "berlinTagesgrenzen",
     "buchungenAus",
     "error",
     "erzeugeExtfCsv",
     "fehlendeAngaben",
     "get",
+    "inBloecken",
     "json",
     "normalisiereEinstellungen",
     "set",
@@ -60478,6 +60480,7 @@
    "calledBy": [
     "(datei) api-backend/billing/api/abrechnung.routes.js",
     "alleZeilen",
+    "createDatevRouter",
     "createExternAbgerechnetRouter",
     "inBloecken",
     "ladeNutzung",
@@ -60555,6 +60558,7 @@
     "push"
    ],
    "calledBy": [
+    "createDatevRouter",
     "ermittleZuzahlungSollStapel",
     "gesammelt",
     "ladeOffenePosten"
