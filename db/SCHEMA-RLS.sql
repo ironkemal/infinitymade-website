@@ -3,7 +3,7 @@
 -- PURPOSE: Catalog definitions for RLS flags, policies, functions, procedures, triggers, indexes, and ACLs.
 --
 -- ENVIRONMENT:        saas
--- LAST MIGRATION:     20261214114502 0183_erstattung_und_storno_saldo_null
+-- LAST MIGRATION:     20261214144310 0184_invoice_client_grenzen
 -- EXPORTED AT:        2026-12-14
 -- ERZEUGT AM:         2026-12-14
 -- POSTGRESQL VERSION: 17.6
@@ -14,8 +14,8 @@
 --   view_columns:        38
 --   matview_columns:     0
 --   rls_policies:        203
---   functions:           208
---   triggers:            282
+--   functions:           209
+--   triggers:            283
 --   indexes:             404
 --   auth_triggers:       1
 --   publication_tables:  2
@@ -5319,6 +5319,33 @@ END;
 $function$
 ;
 ALTER FUNCTION public.handle_new_user() OWNER TO postgres;
+
+CREATE OR REPLACE FUNCTION public.invoice_client_grenzen()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SET search_path TO ''
+AS $function$
+BEGIN
+  IF current_user NOT IN ('authenticated', 'anon') THEN
+    RETURN NEW;
+  END IF;
+
+  IF TG_OP = 'INSERT' THEN
+    IF NEW.storno_von IS NOT NULL THEN
+      RAISE EXCEPTION 'invoices: Storno-Belege entstehen nur ueber „Stornieren“' USING ERRCODE = '42501';
+    END IF;
+    RETURN NEW;
+  END IF;
+
+  IF NEW.storno_von IS DISTINCT FROM OLD.storno_von THEN
+    RAISE EXCEPTION 'invoices: Storno-Bezug kann nicht geaendert werden' USING ERRCODE = '42501';
+  END IF;
+  RETURN NEW;
+END;
+$function$
+;
+ALTER FUNCTION public.invoice_client_grenzen() OWNER TO postgres;
+COMMENT ON FUNCTION public.invoice_client_grenzen() IS '0184: Browser-Rollen legen keine Gegenbelege an und aendern storno_von nicht. Test: db/tests/0184_invoice_client_grenzen.test.sql.';
 
 CREATE OR REPLACE FUNCTION public.invoice_festschreibung()
  RETURNS trigger
@@ -11174,6 +11201,8 @@ CREATE TRIGGER nur_lesen_sperre BEFORE INSERT OR DELETE OR UPDATE ON invoices FO
 
 CREATE TRIGGER trg_a_invoices_mandant_fest BEFORE UPDATE OF owner_id ON invoices FOR EACH ROW EXECUTE FUNCTION invoices_mandant_fest();
 
+CREATE TRIGGER trg_invoice_client_grenzen BEFORE INSERT OR UPDATE ON invoices FOR EACH ROW EXECUTE FUNCTION invoice_client_grenzen();
+
 CREATE TRIGGER trg_invoice_festschreibung BEFORE DELETE OR UPDATE ON invoices FOR EACH ROW EXECUTE FUNCTION invoice_festschreibung();
 
 CREATE TRIGGER trg_invoice_nummer BEFORE INSERT OR UPDATE ON invoices FOR EACH ROW EXECUTE FUNCTION set_invoice_nummer();
@@ -15110,6 +15139,8 @@ CREATE INDEX idx_zuzahlung_korrekturen_verordnung ON zuzahlung_korrekturen USING
 -- ACL: type=FUNCTION schema=public object=interval_dist(interval, interval) column=- grantee=PUBLIC privilege=EXECUTE grantor=supabase_admin grantable=NO
 -- ACL: type=FUNCTION schema=public object=interval_dist(interval, interval) column=- grantee=service_role privilege=EXECUTE grantor=supabase_admin grantable=NO
 -- ACL: type=FUNCTION schema=public object=interval_dist(interval, interval) column=- grantee=supabase_admin privilege=EXECUTE grantor=supabase_admin grantable=NO
+-- ACL: type=FUNCTION schema=public object=invoice_client_grenzen() column=- grantee=postgres privilege=EXECUTE grantor=postgres grantable=NO
+-- ACL: type=FUNCTION schema=public object=invoice_client_grenzen() column=- grantee=service_role privilege=EXECUTE grantor=postgres grantable=NO
 -- ACL: type=FUNCTION schema=public object=invoice_festschreibung() column=- grantee=postgres privilege=EXECUTE grantor=postgres grantable=NO
 -- ACL: type=FUNCTION schema=public object=invoice_festschreibung() column=- grantee=service_role privilege=EXECUTE grantor=postgres grantable=NO
 -- ACL: type=FUNCTION schema=public object=invoices_mandant_fest() column=- grantee=postgres privilege=EXECUTE grantor=postgres grantable=NO

@@ -59,9 +59,9 @@ Phase 2/3 laufen laut Restplan (`Claude outputs/2026-12-13-physio-restplan/plan.
 - Phase 2 (Erstattung) und Phase 3 (Storno nur bei Saldo 0, §14c-Hinweis, Kopie als Entwurf): Restplan Schritt 8.
 - Steuerberater-Durchsicht (~0,5 h) zu Storno/Erstattung offen.
 - Abschluss-Review 13.12. (cavecrew-reviewer, 0 kritisch) — Folgepunkte für die Storno-Migration in Schritt 8 (eigene Datei, 0180 bleibt unverändert):
-  - Browser kann einen Entwurf mit `storno_von` einfügen; er verbraucht eine INV-Nummer und ist nie abschließbar (Lücke im Kreis). Bestand schon seit 0179. Fix: Client-INSERT mit `storno_von` ablehnen.
-  - Entwurf mit Typwechsel auf `zuzahlung` und ohne Nummer bekäme keine Nummer (kein normaler Weg dorthin). Fix: Nummer auch hier vergeben oder Typwechsel auf ZU im Entwurf sperren.
-  - Latent: Nicht-Entwurf-INSERT durch `service_role` ohne Snapshot-Prüfung (heute kein Weg ohne Snapshots).
+  - ✅ 14.12. behoben mit **0184** (Ledger `20261214144310`): Browser kann keinen Entwurf mit `storno_von` mehr einfügen und `storno_von` nicht mehr ändern (42501). Im Rotlauf vor 0184 nachgewiesen.
+  - ❎ 14.12. kein Fehler: `invoice_festschreibung` (0078/0179) lehnt jeden Wechsel zu `zuzahlung` ab (23514), für jede Rolle. Als Regression im 0184-Test (F2).
+  - Latent, bewusst offen: Nicht-Entwurf-INSERT durch `service_role` ohne Snapshot-Prüfung (heute kein Weg ohne Snapshots; eine Sperre könnte Server-Wege wie GKV/0181 brechen).
   - Frage an legal-de: Alt-Entwurf mit Nummer aus 2026, abgeschlossen 2027 → `INV-2026-…` mit Datum 2027. Laut legal-de 10.10. sind Lücken zulässig und die Nummer muss eindeutig sein; das Jahr in der Nummer ist kein Pflichtbezug. Bitte bestätigen lassen.
-  - `markiereRechnungBezahlt` schreibt noch direkt `status='paid'` aus dem Browser (läuft durch den Trigger, aber ohne Ledger-Zeile). Prüfen, ob noch Aufrufer bestehen, sonst entfernen.
+  - ❎ 14.12. kein toter Code: `markiereRechnungBezahlt` wird für ZU-Belege dreimal intern aufgerufen (`module/rechnung-zahlung.js`). Nicht entfernen.
 - Box: 0180 kommt mit dem nächsten Image über `migrate.js`.
