@@ -99,7 +99,7 @@ import { initTaxExemptDropdown, getTaxExemptValue, berechneSteuer, steuerhinweis
 import { behandlungenVerknuepfen, starteRechnungAusVerordnung, istPrivatRezeptart, zahlertypAusRezeptart } from './module/rechnung-bruecke.js?v=20261214n1';
 import { oeffneBefreiungsFormular, verdrahteZuzahlungsbefreitCheckbox } from './module/zuzahlung-befreiung.js?v=20261209b02';
 import { zeigeSitzungsSeiten, verdrahteSitzungsUmschalter } from './module/sitzungen-ansicht.js?v=20260919';
-import { findePosition as findeRxPosition, ermittleGeldstand, ladeZuzahlungSoll, verdrahteGeldzeile } from './module/rezeptinfo-geld.js?v=20261214t1';
+import { findePosition as findeRxPosition, ermittleGeldstand, zahlerTyp, ladeZuzahlungSoll, verdrahteGeldzeile } from './module/rezeptinfo-geld.js?v=20261214t1';
 import { ladePodoPositionen } from './module/podologie-positionen.js?v=20261101u';
 import { setzeAktionsSichtbarkeit, zeichneTerminkarte, zeichnePatientAbzeichen, zeichneAnamnese, rendereNotizen, zeichneVerlauf, standardVerordnung, zeichneSitzungenLeer, zeigeSitzungenArbeit } from './module/termin-panel.js?v=20261209i1';
 import { initKioskMode as mountKiosk, bieteKioskPinEinrichtungAn } from './module/kiosk.js?v=20261213b3';
@@ -2480,7 +2480,7 @@ Dauerhaft hinterlegen lässt sich das in den Patientendaten.`,
         },
       },
     });
-    bkGeldNeuZeichnen = (lead) => geldZeile.patientGesetzt(lead);
+    bkGeldNeuZeichnen = (lead) => { geldZeile.patientGesetzt(lead); if (!rx.zuzahlung_kassiert_am && zahlerTyp(lead, rx) === 'privat') document.getElementById('bkRxZuzahlungWarn').hidden = true; };
     const verordnungEl = document.getElementById('bkRxVerordnung');
     if (verordnungEl) {
       const hm = multiHeilmittelTitel(rx, GKV_LEISTUNGSKATALOG); const isMulti = Array.isArray(rx.heilmittel_items) && rx.heilmittel_items.length > 1;
@@ -2523,11 +2523,11 @@ Dauerhaft hinterlegen lässt sich das in den Patientendaten.`,
         rx, erbracht: current, zahler: 'gkv', sector: getSector(),
         position: findeRxPosition(rx, { katalog: GKV_LEISTUNGSKATALOG[getSector()] || [] }),
       });
-      const befreit = !!rx.zuzahlung_befreit, bezahlt = !!rx.zuzahlung_kassiert_am, podoRx = rx.therapie_bereich === 'podo';
+      const befreit = !!rx.zuzahlung_befreit, bezahlt = !!rx.zuzahlung_kassiert_am, podoRx = rx.therapie_bereich === 'podo', ohneZuzahlung = !bezahlt && zahlerTyp(leadVorgabe, rx) === 'privat';   // Privat/Selbstzahler/BG: Rechnung statt Zuzahlung; schon Gebuchtes bleibt stornierbar
       // Podologie: Zuzahlung nur auf ERBRACHTE Behandlungen (Podologie-Vertrag § 8 Abs. 1; gkv-302 21.10.2026). Offen kassiert allein die Geldzeile (ladePodoZuzahlung) — diese Zeile rechnete die ganze VO und buchte zu viel. Kassiert: Betrag vom Beleg.
       const betrag = podoRx ? (bezahlt ? Number(rx.zuzahlung_kassiert_eur ?? gerechnet.gesamt ?? 0) : null) : rx.zuzahlung_eur != null ? Number(rx.zuzahlung_eur) : (gerechnet.unbekannt ? null : gerechnet.gesamt);
 
-      if (befreit || (betrag != null && (bezahlt || !zuzahlungExtern()))) {   // F16: bei „Zuzahlung extern“ kein „offen · Kassieren“
+      if (!ohneZuzahlung && (befreit || (betrag != null && (bezahlt || !zuzahlungExtern())))) {   // F16: bei „Zuzahlung extern“ kein „offen · Kassieren“
         rzgWarnEl.hidden = false;
         rzgWarnEl.dataset.rxId = rx.id;
         rzgWarnEl.dataset.betrag = String(betrag ?? 0);
@@ -6267,9 +6267,9 @@ document.getElementById('bkWlMatchBtn')?.addEventListener('click', async () => {
 document.getElementById('bkActionStartBtn').addEventListener('click', handleTerminStarten);
 document.getElementById('bkActionNoShowBtn').addEventListener('click', handlePatientNichtErschienen);
 document.getElementById('bkActionAusfallBtn').addEventListener('click', handleDirectAusfallrechnung);
-document.getElementById('bkActionKorrekturBtn').addEventListener('click', async (e) => {
+document.getElementById('bkActionKorrekturBtn').addEventListener('click', async ({ currentTarget: knopf }) => {   // sofort festhalten: nach dem await ist e.currentTarget null
   if (bkActionBookingCache && await korrigiereNoShow({ supabase, showToast }, bkActionBookingCache)) {
-    e.currentTarget.hidden = true;
+    knopf.hidden = true;
     await kalenderNeuLaden({ calendar: null, activePanel, loadTodayBookings, renderCalendarView });
   }
 });

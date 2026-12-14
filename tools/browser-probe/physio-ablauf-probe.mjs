@@ -331,11 +331,26 @@ try {
   await terminkarte(page, '10:00').click();
   await page.locator('#bkActionKorrekturBtn').click();
   await page.getByText('Status korrigiert ✓', { exact: true }).waitFor();
+  await page.locator('#bkActionKorrekturBtn').waitFor({ state: 'hidden' });
+  await page.waitForTimeout(500);
+  assert.deepEqual(protokoll.browserfehler, [], 'kein Konsolenfehler nach „Doch behandelt"');
   stand = await snapshot(page);
   const korrigiert = stand.bookings.find(b => b.id === dritter.id);
   assert.deepEqual([korrigiert.status, korrigiert.no_show], ['completed', false]);
   assert.deepEqual([stand.sessions.find(s => s.id === dritteSitzung.id)].map(s => [s.booking_id, s.status]), [[dritter.id, 'done']]);
   console.log('OK Nicht erschienen gibt die Einheit frei, „Doch behandelt" holt sie zurück');
+
+  // „Zuzahlung offen · Kassieren" nur beim Kassenpatienten; privat kommt die Rechnung.
+  for (const [rezeptart, versicherung, sichtbar] of [['kassen', 'gkv', true], ['privat', 'gkv', false], ['bg', 'gkv', false], [null, 'privat', false], ['kassen', 'gkv', true]]) {
+    await page.evaluate(([art, vers]) => window.__physioTest.setzeZahler(art, vers), [rezeptart, versicherung]);
+    await kalendertag(page, '2026-11-03T11:30:00+01:00');
+    await terminkarte(page, '10:00').click();
+    await page.locator('#bkRxInfoCard').waitFor({ state: 'visible' });
+    await page.waitForTimeout(500);   // Patient kommt nach der Verordnung
+    assert.equal(await page.locator('#bkRxZuzahlungWarn').isVisible(), sichtbar, `Zuzahlungszeile bei ${rezeptart}/${versicherung}`);
+    await page.locator('#bkActionModal').getByRole('button', { name: '✕' }).first().click();
+  }
+  console.log('OK „Zuzahlung offen" nur beim Kassenpatienten');
 
   const weg = `POST /api/booking/${erster.id}/sitzung-abschliessen`;
   assert.deepEqual(protokoll.abschluesse, [{ weg, status: 503 }, { weg, status: 200 }, { weg, status: 200 }]);

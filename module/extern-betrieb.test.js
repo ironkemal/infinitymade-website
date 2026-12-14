@@ -85,7 +85,7 @@ test('F16: Terminkarte zeigt im Kopf den Extern-Status, nicht „Bereit zur Abre
 test('F16: gelbe Zeile „Zuzahlung offen · Kassieren“ entfällt bei „Zuzahlung extern“', () => {
   const d = readFileSync(new URL('../dashboard.js', import.meta.url), 'utf8');
   const block = d.slice(d.indexOf("getElementById('bkRxZuzahlungWarn')"), d.indexOf("rzgWarnEl.hidden = false"));
-  assert.match(block, /if \(befreit \|\| \(betrag != null && \(bezahlt \|\| !zuzahlungExtern\(\)\)\)\)/);
+  assert.match(block, /if \(!ohneZuzahlung && \(befreit \|\| \(betrag != null && \(bezahlt \|\| !zuzahlungExtern\(\)\)\)\)\)/);
 });
 
 test('F16: Hinweis „Je Kasse entsteht eine eigene Datei“ nur ohne Extern-Modus', () => {

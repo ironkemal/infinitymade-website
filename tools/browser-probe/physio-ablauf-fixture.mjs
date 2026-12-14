@@ -76,7 +76,8 @@ function installPhysioFixture(test, { tables, Query, templateService, templatePa
     tables.bookings = state.bookings.map((row) => ({
       ...row, leads: patient, services: service,
       booking_leistungen: state.bookingServices.filter((item) => item.booking_id === row.id),
-      prescription_sessions: state.sessions.filter((item) => item.booking_id === row.id),
+      prescription_sessions: state.sessions.filter((item) => item.booking_id === row.id)
+        .map((item) => ({ ...item, prescriptions: state.prescriptions.find((rx) => rx.id === item.prescription_id) || null })),
     }));
     tables.prescription_sessions = state.sessions.map((row) => ({
       ...row, bookings: state.bookings.find((booking) => booking.id === row.booking_id) || null,
@@ -106,7 +107,7 @@ function installPhysioFixture(test, { tables, Query, templateService, templatePa
     return originalNot.call(this, column, operator, kg ? [test.serviceId] : value);
   };
   const originalRead = Query.prototype.lauf;
-  Query.prototype.lauf = function () {
+  Query.prototype.lauf = async function () {
     const tab = this.tabelle;
     if (!this.schreib) {
       if (tab === 'services' && tables.services.length === 1) {
@@ -123,6 +124,8 @@ function installPhysioFixture(test, { tables, Query, templateService, templatePa
       return { data: null, error: { code: 'FIXTURE_REQUIRED', message: `Unbekannte Lesetabelle ${tab}` } };
     }
 
+    // Wie im echten Netz: die Antwort kommt nie im selben Tick. Sonst bleibt z. B. ein verfallenes e.currentTarget unbemerkt.
+    await new Promise((fertig) => setTimeout(fertig));
     const [action, data] = this.schreib;
     const rows = Array.isArray(data) ? data : [data];
     const matching = (row) => this.filter.length > 0 && this.filter.every((predicate) => predicate(row));
@@ -302,7 +305,13 @@ function installPhysioFixture(test, { tables, Query, templateService, templatePa
     return null;
   }
 
-  window.__physioTest = { snapshot: () => structuredClone(state), api };
+  /** Wer zahlt: Art an der Verordnung und Versicherung am Patienten, für die Anzeige im Termin. */
+  const setzeZahler = (rezeptart, versicherung) => {
+    for (const rx of state.prescriptions) rx.rezeptart = rezeptart;
+    for (const lead of tables.leads) if (lead.id === test.patientId) lead.insurance_type = versicherung;
+    refreshTables();
+  };
+  window.__physioTest = { snapshot: () => structuredClone(state), api, setzeZahler };
 
   const diagnosis = {
     kind: 'icd', code: test.icd, titel: 'Synthetische Rückenschmerzen', bereich: 'physiotherapy', terminal: true, in_sector: true,
