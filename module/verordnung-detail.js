@@ -492,12 +492,14 @@ function _termine(rx, esc, quelle, termine, katalog = null) {
     .sort((a, b) => (a.session_number || 0) - (b.session_number || 0));
   if (!sitzungen.length) return _spaltenKasten('Termine', _LEER(rx.status === 'parsed' ? 'Entwurf. Erst nach Bestätigung werden die Sitzungen angelegt.' : 'Keine Sitzungszeilen angelegt.', esc), esc);
 
-  const vergeben = sitzungen.filter(s => s.booking_id);
+  // F3 (14.12.2026): Liste und Nummer folgen dem Termindatum, nicht der Anlegereihenfolge.
+  const zeit = s => Date.parse(s.bookings?.start_time) || Infinity;
+  const vergeben = sitzungen.filter(s => s.booking_id).sort((a, b) => zeit(a) - zeit(b));
   const unvergeben = sitzungen.filter(s => !s.booking_id);
 
   const multiItems = Array.isArray(rx.heilmittel_items) && rx.heilmittel_items.length > 1 ? rx.heilmittel_items : null;
 
-  const zeile = (s, mitDatum) => {
+  const zeile = (s, mitDatum, nr) => {
     const itIdx = s.heilmittel_index ?? 0;
     const it = multiItems ? multiItems[itIdx] : (Array.isArray(rx.heilmittel_items) ? rx.heilmittel_items[itIdx] : null);
     const itName = it ? kuerzelAusKatalog(it, katalog) : (rx.heilmittel_position || rx.heilmittel ? kuerzelAusKatalog(rx.heilmittel_position || rx.heilmittel, katalog) : '');
@@ -536,7 +538,7 @@ function _termine(rx, esc, quelle, termine, katalog = null) {
 
     return `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:4px 0;">
       <div style="display:flex;align-items:center;gap:6px;">
-        <span style="font-size:12px;color:var(--text-main);font-weight:600;">${s.session_number ? `${s.session_number}.` : '·'}</span>
+        <span style="font-size:12px;color:var(--text-main);font-weight:600;">${nr}.</span>
         ${hmWidget}
       </div>
       ${datumOderWarnung}
@@ -550,8 +552,8 @@ function _termine(rx, esc, quelle, termine, katalog = null) {
       <div><span style="font-size:18px;font-weight:700;color:${unvergeben.length ? 'var(--warning,#f59e0b)' : 'var(--text-main)'};">${unvergeben.length}</span>
            <span style="font-size:11px;color:var(--text-muted);"> unvergeben</span></div>
     </div>
-    ${vergeben.length ? `<div style="border-top:1px solid var(--border);padding-top:4px;">${vergeben.map(s => zeile(s, true)).join('')}</div>` : ''}
-    ${unvergeben.length ? `<div style="border-top:1px solid var(--border);padding-top:4px;margin-top:4px;">${unvergeben.map(s => zeile(s, false)).join('')}</div>` : ''}`;
+    ${vergeben.length ? `<div style="border-top:1px solid var(--border);padding-top:4px;">${vergeben.map((s, i) => zeile(s, true, i + 1)).join('')}</div>` : ''}
+    ${unvergeben.length ? `<div style="border-top:1px solid var(--border);padding-top:4px;margin-top:4px;">${unvergeben.map((s, i) => zeile(s, false, vergeben.length + i + 1)).join('')}</div>` : ''}`;
 
   return _spaltenKasten('Termine', inhalt, esc);
 }

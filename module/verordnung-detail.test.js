@@ -340,3 +340,17 @@ test('Sitzung satırı heilmittel_index: Sitzung 7 (Index 1, MT) zeigt MT als K�
   assert.match(html, /<option value="1" selected>MT<\/option>/);
 });
 
+
+// F3 (Abnahme 14.12.2026): ein umdatierter Serientermin behielt seinen Platz (29.12., 19.01., 05.01.)
+// und die Sitzungsnummer 2. Liste und Ausdruck folgen dem Datum, die Nummer auch.
+test('Physio: vergebene Termine nach Datum, Nummer nach Datum', () => {
+  const rx = { ...PHYSIO, prescription_sessions: [
+    { id: 'a', session_number: 1, status: 'planned', booking_id: 'b1', bookings: { start_time: '2026-12-29T09:00:00Z' } },
+    { id: 'b', session_number: 2, status: 'planned', booking_id: 'b2', bookings: { start_time: '2027-01-19T09:00:00Z' } },
+    { id: 'c', session_number: 3, status: 'planned', booking_id: 'b3', bookings: { start_time: '2027-01-05T09:00:00Z' } },
+    { id: 'd', session_number: 4, status: 'planned', booking_id: null },
+  ] };
+  const html = verordnungDetailHtml(rx, { escapeHtml: esc, quelle: 'physio' });
+  const reihe = [...html.matchAll(/>(\d)\.<\/span>[\s\S]*?(\d{2}\.\d{2}\.\d{2}|ohne Termin)/g)].map(m => m[1] + ' ' + m[2]);
+  assert.deepEqual(reihe, ['1 29.12.26', '2 05.01.27', '3 19.01.27', '4 ohne Termin']);
+});

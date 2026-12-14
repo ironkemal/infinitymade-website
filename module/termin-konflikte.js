@@ -222,7 +222,9 @@ export async function serieFreigabe(slots, dauer, raumWahl) {
     let wahl = null;
     abbrechen.onclick = () => dialog.close();
     speichern.onclick = () => {
-      wahl = zeilen.filter(z => !z.skip.checked).map(z => ({ date: z.input.value.slice(0,10), time: z.input.value.slice(11,16), employeeId: z.empId, roomId: z.roomId }));
+      // F3: nach Datum, denn die Sitzungsnummern werden in dieser Reihenfolge vergeben.
+      wahl = zeilen.filter(z => !z.skip.checked).map(z => ({ date: z.input.value.slice(0,10), time: z.input.value.slice(11,16), employeeId: z.empId, roomId: z.roomId }))
+        .sort((x, y) => (x.date + x.time).localeCompare(y.date + y.time));
       dialog.close();
     };
     dialog.addEventListener('close', () => { dialog.remove(); resolve(wahl); }, {once:true});

@@ -9,7 +9,7 @@
  */
 import { raeumeDesStandorts, raumAuswahl } from './raum-plan.js?v=20261120raum1';
 import { alsBerlinDatum } from './berlin-datum.js';
-import { mountTerminKonflikte } from './termin-konflikte.js?v=20261214g1';
+import { mountTerminKonflikte } from './termin-konflikte.js?v=20261214g2';
 import { ladeSondertage, warnungFuerTag } from './sondertag.js?v=20261119physio';
 
 const RAUM_SPALTEN = 'id,owner_id,business_id,name,plaetze,aktiv,sort';
