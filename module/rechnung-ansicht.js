@@ -445,7 +445,6 @@ export async function openInvView(invoiceId) {
   document.getElementById('invvNumber').textContent = inv.invoice_number
     || (istEntwurfDruck ? 'wird beim Abschluss vergeben' : '—');
   document.getElementById('invvDate').textContent = datumDe(inv.issued_at || inv.created_at);
-  const statusMap = { draft: 'Entwurf', sent: 'Gesendet', paid: 'Bezahlt', cancelled: 'Storniert' };
   const istGegenbeleg = Boolean(inv.storno_von);
   const zahlung = document.getElementById('invvPaymentTerms');
   if (zahlung) zahlung.textContent = istGegenbeleg
@@ -455,7 +454,8 @@ export async function openInvView(invoiceId) {
       : 'Zahlbar binnen 14 Tagen ohne Abzug unter Angabe der Rechnungsnummer.');
   if (!inv.invoice_type && !rezeptId) d.showToast('Belegart nicht hinterlegt; kein Rezept zugeordnet. Angezeigt werden gespeicherte Rechnungswerte.', 'warning');
   if (!aus.strasse || /^\d+\w*$/.test(aus.strasse.trim())) d.showToast('Praxisanschrift unvollständig: Straße in Einstellungen ergänzen; ausgestellten Beleg prüfen.', 'warning');
-  document.getElementById('invvStatus').textContent = (istGegenbeleg ? 'Stornobeleg' : (statusMap[inv.status] || inv.status || '—'))
+  // Dieselbe Regel wie die Liste (Klicktest 14.12.2026): „sent" heißt abgeschlossen, nicht versendet.
+  document.getElementById('invvStatus').textContent = (istGegenbeleg ? 'Stornobeleg' : rechnungsStatus(inv).label)
     + (inv.aussteller_snapshot ? '' : ' · Altbeleg ohne Snapshot');
 
   // Leistungszeitraum (§ 14 Abs. 4 Nr. 6 UStG). Zuerst das eingefrorene Feld

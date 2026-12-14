@@ -107,6 +107,28 @@ test('P2-1: bezahlter Beleg ohne Frist, Bankblock leer ausgeblendet, IK nur Prax
 });
 
 
+// Klicktest 14.12.2026 (#419, E6): Die Ansicht zeigte nach „Abschließen" „Status: Gesendet",
+// die Liste „Offen" — die Rechnung war aber nie versendet. Ansicht und Liste nutzen dieselbe Regel.
+test('Ansicht: Status kommt aus rechnungsStatus() wie in der Liste, nie „Gesendet"', async () => {
+  const faelle = [
+    [{ status: 'sent', payment_status: 'pending', total_patient: 12.5 }, 'Offen'],
+    [{ status: 'sent', payment_status: 'partial', total_patient: 12.5 }, 'Teilweise bezahlt'],
+    [{ status: 'sent', payment_status: 'paid', total_patient: 12.5 }, 'Bezahlt'],
+    [{ status: 'draft', payment_status: 'pending', total_patient: 12.5 }, 'Entwurf'],
+    [{ status: 'cancelled', payment_status: 'pending', total_patient: 12.5 }, 'Storniert'],
+    [{ status: 'sent', payment_status: 'pending', total_patient: -12.5, storno_von: 'orig' }, 'Stornobeleg'],
+  ];
+  for (const [teil, erwartet] of faelle) {
+    const nodes = new Map();
+    global.document = { getElementById: id => { if (!nodes.has(id)) nodes.set(id, { textContent:'', innerHTML:'', hidden:false, style:{}, parentElement:{style:{}},removeAttribute(){},addEventListener(){} }); return nodes.get(id); } };
+    const inv = { id:'inv', patient_id:'patient', invoice_type:'selbstzahler', issued_at:'2026-12-14', created_at:'2026-12-14', line_items:[], empfaenger_snapshot:{art:'patient',name:'Test Person'}, aussteller_snapshot:{name:'Testpraxis',strasse:'Weg 1',plzOrt:'12345 Ort',bank:{}}, ...teil };
+    const q = { select(){return this;},eq(){return this;},maybeSingle:async()=>({data:null}) };
+    mountRechnungsansicht({liste:()=>[inv],profile:()=>({}),escapeHtml:s=>s,supabase:{from:()=>q},leistungszeitraum:()=>({}),fuelleBelegPositionen(){},merkeRechnung(){},showToast(){}});
+    await openInvView('inv');
+    assert.equal(nodes.get('invvStatus').textContent, erwartet, JSON.stringify(teil));
+  }
+});
+
 // Seiten-Feinschliff 06.12.2026: EIN Status je Rechnung statt zwei Pillen.
 test('rechnungsStatus: ein Zustand aus Beleg- und Zahlstatus', () => {
   assert.equal(rechnungsStatus({ status: 'draft', payment_status: 'pending' }).key, 'entwurf');

@@ -290444,6 +290444,7 @@
    "calls": [],
    "calledBy": [
     "cent",
+    "openInvView",
     "rechnungsSummen",
     "renderInvListAlt"
    ],
@@ -291459,6 +291460,7 @@
     "merkeRechnungFuerMail",
     "mitKassenfeldern",
     "push",
+    "rechnungsStatus",
     "resolve",
     "schliesseRechnungAb",
     "setzeDmrzKnopf",
