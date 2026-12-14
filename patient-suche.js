@@ -217,6 +217,7 @@ export function attachPatientSearch(inputEl, cfg = {}) {
     else if (e.key === 'ArrowUp')   { e.preventDefault(); setActive(Math.max(activeIndex - 1, 0)); }
     else if (e.key === 'Enter')     { if (activeIndex >= 0) { e.preventDefault(); pick(els[activeIndex]); } }
     else if (e.key === 'Escape')    { e.stopPropagation(); close(); }   // don't also close the modal
+    else if (e.key === 'Tab')       close();   // F1 (14.12.2026): sonst verdeckt die Liste das nächste Feld
   });
 
   list.addEventListener('mousedown', (e) => {

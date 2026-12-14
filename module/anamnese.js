@@ -53,7 +53,7 @@ import {
 } from './anamnese-beschwerden-ansicht.js?v=20261130aqua2';
 
 export { ladeFuerTerminkarte } from './anamnese-beschwerden.js?v=20261130aqua2';
-import { attachPatientSearch } from '../patient-suche.js?v=20260906';
+import { attachPatientSearch } from '../patient-suche.js?v=20261214g7';
 import { verordnungStatusInfo } from './abrechnungsstatus.js?v=20261214c1';
 import { ladeWagnerRozet } from './podo-wagner.js?v=20261209f1';
 
