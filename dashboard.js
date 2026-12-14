@@ -122,7 +122,7 @@ import { parseNameMitGeburt, findeLeadIdZuTermin, findeLeadIdNachEmail, ladeKomm
 import { normalisiereGeschlecht, fuelleGeschlechtSelects } from './module/geschlecht.js?v=20260816';
 import { DV_SLOT_MIN, DV_SLOT_PX, WV_SLOT_PX, moveVersatzMinuten, zeitPlusMinuten, rasterStunden } from './module/kalender-raster.js?v=20261021p';
 import { blockInhalt } from './module/kalender-block.js?v=20261214c1';
-import { teamReihenfolge, renderEmpChips, terminTraegerListe } from './module/kalender-team.js?v=20261206t1';
+import { teamReihenfolge, renderEmpChips, terminTraegerListe } from './module/kalender-team.js?v=20261214e1';
 import { renderWoche } from './module/kalender-woche.js?v=20261209sr1';
 import { renderMonat } from './module/kalender-monat.js?v=20261209sr1';
 import { verdrahteHeuteButton } from './module/kalender-heute.js?v=20260905b';
@@ -1328,7 +1328,7 @@ async function loadScheduleBookings(date) {
 
     const header = document.createElement('div');
     header.className = 'dv-col-header';
-    header.textContent = emp.business_name || emp.email?.split('@')[0] || '—';
+    header.textContent = anzeigeName(emp);
     col.appendChild(header);
 
     const slotWrap = document.createElement('div');
@@ -1884,7 +1884,7 @@ async function renderDayView(dateStr) {
     col.className = 'dv-col';
     const header = document.createElement('div');
     header.className = 'dv-col-header';
-    header.textContent = emp.business_name || emp.email?.split('@')[0] || '—';
+    header.textContent = anzeigeName(emp);
     col.appendChild(header);
 
     const slotWrap = document.createElement('div');
@@ -4220,7 +4220,7 @@ function populateEmpSelects(selectedId = null) {
     const el = document.getElementById(id);
     if (!el) return;
     el.innerHTML = (id === 'bkEmployee' ? terminTraegerListe(teamMembers, selectedId) : teamMembers).map(m =>
-      `<option value="${m.id}" ${m.id === selectedId ? 'selected' : ''}>${escapeHtml(m.business_name || m.email?.split('@')[0])}</option>`
+      `<option value="${m.id}" ${m.id === selectedId ? 'selected' : ''}>${escapeHtml(anzeigeName(m))}</option>`
     ).join('');
   });
 
@@ -6307,7 +6307,7 @@ document.getElementById('bkActionTerminzettelBtn')?.addEventListener('click', as
   if (!termine?.length) { showToast('Keine kommenden Termine zum Drucken.', 'warning'); return; }
 
   const therapeutName = (userId) =>
-    teamMembers.find(m => m.id === userId)?.business_name || '';
+    anzeigeName(teamMembers.find(m => m.id === userId));
 
   const ok = druckeTerminzettel({
     ...terminzettelPraxis(),
@@ -8684,7 +8684,7 @@ async function loadTeam() {
     data = [{
       id: currentSession.user.id,
       email: currentSession.user.email,
-      business_name: currentProfile.business_name || currentSession.user.email.split('@')[0],
+      business_name: currentProfile.business_name || currentSession.user.email.split('@')[0], owner_first_name: currentProfile.owner_first_name, owner_last_name: currentProfile.owner_last_name,
       role: currentProfile.role,
     }];
   }
@@ -10101,9 +10101,9 @@ async function loadSettings() {
     sectorEl.textContent = SECTOR_LABELS[sector] || sector || '—';
   }
   const set = (id, v) => { const el = document.getElementById(id); if (el) el.value = v || ''; };
-  set('setStreet', currentProfile.street);
-  set('setPlz', currentProfile.zip || currentProfile.plz); // zip kanonisch, plz Altlast (09.10.2026)
-  set('setCity', currentProfile.city);
+  set('setStreet', brandingAus(currentProfile).strasse);
+  set('setPlz', brandingAus(currentProfile).plz); // zip kanonisch, plz Altlast (09.10.2026)
+  set('setCity', brandingAus(currentProfile).ort);
   set('setPhone', currentProfile.phone);
   set('setBankName', currentProfile.bank_name);
   set('setIban', currentProfile.iban);
@@ -10462,12 +10462,11 @@ function escHTML(s) {
 
 function getVorlagenSampleHtml(v, editMode = false) {
   const cj = (typeof v.content_json === 'object' && v.content_json) ? v.content_json : {};
-  const praxisName = (typeof currentProfile !== 'undefined' && currentProfile?.business_name) || 'Muster-Praxis GmbH';
-  const logoUrl = (typeof currentProfile !== 'undefined' && currentProfile?.praxis_logo_url) || '';
+  const pb = brandingAus(typeof ownerProfile !== 'undefined' && ownerProfile ? ownerProfile : (typeof currentProfile !== 'undefined' ? currentProfile : null));
+  const praxisName = pb.name || 'Muster-Praxis GmbH';
+  const logoUrl = pb.logoUrl || '';
   const hinweis = cj.hinweis || '';
-  // Ops #68/#114: echte Praxis-Branding-Fußzeile statt erfundener Musteradresse.
-  const zentraleFusszeile = (typeof currentProfile !== 'undefined' && currentProfile?.invoice_footer_text) || '';
-  const fusszeile = cj.fusszeile || zentraleFusszeile || `${praxisName} · Musterstr. 1 · 10115 Berlin`;
+  const fusszeile = cj.fusszeile || pb.fusszeile || [praxisName, pb.strasse || 'Musterstraße 1', pb.plzOrt || '10115 Berlin'].filter(Boolean).join(' · ');
   const betreff = cj.betreff || '';
   const zahlungsziel = cj.zahlungsziel_tage || 14;
 
@@ -10562,7 +10561,7 @@ ${editMode ? `<div class="vl-hint">✏ Markierte Felder anklicken und Text direk
   <div class="praxis">
     <strong>${escHTML(praxisName)}</strong><br>
     ${v.vorlage_type === 'rezeptvorderseite' ? `<div style="margin-top: 2px;">${E('praxis_zusatz', cj.praxis_zusatz, 'Fachbereich eingeben…')}</div>` : ''}
-    Musterstraße 1<br>10115 Berlin<br>Tel.: 030 123 456<br>IK: 123456789
+    ${escHTML(pb.strasse || 'Musterstraße 1')}<br>${escHTML(pb.plzOrt || '10115 Berlin')}<br>Tel.: ${escHTML(pb.telefon || '030 123 456')}<br>IK: ${escHTML(pb.ik || '123456789')}
   </div></div>
   <div style="text-align:right">
     <h1>${escHTML(title)}</h1>
@@ -11112,7 +11111,7 @@ document.getElementById('profileSaveBtn').addEventListener('click', async () => 
   const patch = {
     business_name: biz,
     language: 'de',
-    street: v('setStreet') || null,
+    street: v('setStreet') || null, house_number: null,
     plz: v('setPlz') || null, zip: v('setPlz') || null,   // beide Spalten gleich halten (RPC/Art.-13-Text lesen zip)
     city: v('setCity') || null,
     phone: v('setPhone') || null   // KIM/Telematik-ID speichert nur „TI“ (tiSaveBtn), IK nur „Kassenabrechnung“ (ikSaveBtn) — Phase 7b F3
@@ -13360,9 +13359,9 @@ async function init() {
     await renderSidebar(); await loadTeam(); emojisAus(); // Kemal 23.11.: keine Emojis, beide Designs (redesign/HANDWERK-LOGIK.md)
     if (await import('./module/design-entscheidung.js?v=20261111p2b').then(m => m.setzeDesign({ wunsch: window.__pxDesignWunsch, vorschau: DESIGN_VORSCHAU, apiBase: API, token: async () => (await supabase.auth.getSession()).data.session?.access_token, aktuell: async () => (await supabase.auth.getSession()).data.session?.user?.id })).catch(() => 'alt') === 'neu') {
       const ansichtKontext = { uid: () => currentSession?.user?.id, rolle: () => currentProfile?.role, scope: () => [currentSession?.user?.id, currentProfile?.role, getOwnerId(), currentBusiness?.id].join(':') };
-      startansicht = (await import('./module/startseite-ansicht.js?v=20261123p3')).montiereStartansicht({ ...ansichtKontext, sektor: getSector, api: () => API, springe: switchPanel, akte: id => window.openPatientDetail?.(id), neuLaden: loadTodayBookings, anfragenLaden: () => loadAnfragen('pending'), behandler: () => teamMembers.map(m => ({ id: m.id, name: m.business_name || m.full_name || (m.email || '').split('@')[0] })), hb: { supabase, ownerId: () => getOwnerId(), businessId: () => currentBusiness?.id ?? null, patientsGemeinsam: () => dataSharing.patients === true } });
+      startansicht = (await import('./module/startseite-ansicht.js?v=20261123p3')).montiereStartansicht({ ...ansichtKontext, sektor: getSector, api: () => API, springe: switchPanel, akte: id => window.openPatientDetail?.(id), neuLaden: loadTodayBookings, anfragenLaden: () => loadAnfragen('pending'), behandler: () => teamMembers.map(m => ({ id: m.id, name: anzeigeName(m) })), hb: { supabase, ownerId: () => getOwnerId(), businessId: () => currentBusiness?.id ?? null, patientsGemeinsam: () => dataSharing.patients === true } });
       (await import('./module/anamnese-abschnitte.js?v=20261114v402')).montiereAnamneseAbschnitte(ansichtKontext); try { (await import('./module/shell-ansicht.js?v=20261209i1')).montiereShellansicht({ ...ansichtKontext, name: () => [currentProfile?.owner_first_name, currentProfile?.owner_last_name].filter(Boolean).join(' ') || currentProfile?.business_name || '', suche: { ensureLeadsCache, patientMatchesQuery, displayNameWithBirth, oeffnePatient: id => window.openPatientDetail?.(id), dokumente: { kontext: () => ({ supabase, rolle: currentProfile?.role, uid: currentSession?.user?.id, ownerId: getOwnerId(), businessId: currentBusiness?.id ?? null, patientsGemeinsam: dataSharing.patients === true, financeGemeinsam: dataSharing.finance === true }), ladeRechnungen: loadRechnungen, oeffneRechnung: id => { switchPanel('rechnungen'); return openInvView(id); }, oeffneVerordnung: (quelle, id) => { switchPanel('verordnungen'); const ok = oeffneVerordnungAusSuche({ supabase, escapeHtml, quelle, id, rolle: currentProfile?.role, apiBase: API }); if (!ok) showToast('Die offene Verordnung hat ungespeicherte Änderungen. Bitte erst speichern oder verwerfen.', 'info'); return ok; } } } }); } catch (e) { console.error('[init] shell', e); }
-    } else { startansicht = (await import('./module/tageszentrale-ansicht.js?v=20261214c1')).montiereTageszentrale({ supabase, api: () => API, getOwnerId, getUserId: () => currentSession?.user?.id || null, istOwner: () => currentProfile?.role === 'owner', getName: () => [currentProfile?.owner_first_name, currentProfile?.owner_last_name].filter(Boolean).join(' ') || currentProfile?.business_name || '', getTeam: () => teamMembers.map(m => ({ id: m.id, name: m.business_name || m.full_name || (m.email || '').split('@')[0] })), bizScope, showToast, oeffneTerminNeu: (s) => prefillBookingModal(s || null), oeffneTerminAktion: (b) => openBookingActionModal(b), oeffnePatient: (id) => window.openPatientDetail?.(id), oeffnePatientNeu: () => openLeadModal(null), oeffneRezeptNeu: () => openRezeptModal(null, null), oeffneVerordnung: (quelle, id) => { switchPanel('verordnungen'); if (!oeffneVerordnungAusSuche({ supabase, escapeHtml, quelle, id, rolle: currentProfile?.role, apiBase: API })) showToast('Die offene Verordnung hat ungespeicherte Änderungen. Bitte erst speichern oder verwerfen.', 'info'); }, oeffneAnfrage: async (id) => { await switchPanel('anfragen'); if (id) setTimeout(() => showAnfrageDetail(id), 220); }, oeffneWarteliste: async (id) => { await switchPanel('warteliste'); if (id) setTimeout(() => window.openWlEntry?.(id), 180); }, oeffneUeberblickFristen: () => { fokussiereUeberblickBereich('deadlines', { fristTab: 'alle' }); }, wechslePanel: switchPanel, oeffneKalenderTag: async (tagIso) => { dayViewDate = new Date(`${tagIso}T12:00:00`); await switchPanel('calendar'); setCalendarView('day'); /* await: switchPanel setzt sonst danach 'week' (Live-Test 23.11.) */ } }); }
+    } else { startansicht = (await import('./module/tageszentrale-ansicht.js?v=20261214c1')).montiereTageszentrale({ supabase, api: () => API, getOwnerId, getUserId: () => currentSession?.user?.id || null, istOwner: () => currentProfile?.role === 'owner', getName: () => [currentProfile?.owner_first_name, currentProfile?.owner_last_name].filter(Boolean).join(' ') || currentProfile?.business_name || '', getTeam: () => teamMembers.map(m => ({ id: m.id, name: anzeigeName(m) })), bizScope, showToast, oeffneTerminNeu: (s) => prefillBookingModal(s || null), oeffneTerminAktion: (b) => openBookingActionModal(b), oeffnePatient: (id) => window.openPatientDetail?.(id), oeffnePatientNeu: () => openLeadModal(null), oeffneRezeptNeu: () => openRezeptModal(null, null), oeffneVerordnung: (quelle, id) => { switchPanel('verordnungen'); if (!oeffneVerordnungAusSuche({ supabase, escapeHtml, quelle, id, rolle: currentProfile?.role, apiBase: API })) showToast('Die offene Verordnung hat ungespeicherte Änderungen. Bitte erst speichern oder verwerfen.', 'info'); }, oeffneAnfrage: async (id) => { await switchPanel('anfragen'); if (id) setTimeout(() => showAnfrageDetail(id), 220); }, oeffneWarteliste: async (id) => { await switchPanel('warteliste'); if (id) setTimeout(() => window.openWlEntry?.(id), 180); }, oeffneUeberblickFristen: () => { fokussiereUeberblickBereich('deadlines', { fristTab: 'alle' }); }, wechslePanel: switchPanel, oeffneKalenderTag: async (tagIso) => { dayViewDate = new Date(`${tagIso}T12:00:00`); await switchPanel('calendar'); setCalendarView('day'); /* await: switchPanel setzt sonst danach 'week' (Live-Test 23.11.) */ } }); }
     await renderOverview(); loadUeberblick().catch(() => {});
     try { await renderGapsForDate(scheduleDate); dbg('[init] gapsForDate ok'); } catch (e) { console.error('[init] renderGapsForDate error', e); }
     setupScheduleNav();

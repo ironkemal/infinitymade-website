@@ -50,10 +50,13 @@ function mitarbeiterMapAus(mitarbeiter) {
   return new Map();
 }
 
+import { anzeigeName } from './team-ansicht.js?v=20261209team1';
+
 function mitarbeiterName(emp) {
   if (!emp) return "";
   if (typeof emp === "string") return emp;
-  return emp.business_name || emp.name || (emp.email ? emp.email.split("@")[0] : "") || "";
+  const n = anzeigeName(emp);
+  return (n && n !== '—' ? n : '') || emp.name || "";
 }
 
 /**

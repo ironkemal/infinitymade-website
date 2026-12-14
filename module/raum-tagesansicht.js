@@ -17,7 +17,7 @@ import { TERMIN_SELECT } from './termin-laden.js?v=20261214c1';
 export const RAUM_TAGES_SELECT = `${TERMIN_SELECT},room_id`;
 import { raeumeDesStandorts } from './raum-plan.js?v=20261120raum1';
 import { ladeRaumliste } from './raum-auswahl.js?v=20261201m1';
-import { mitarbeiterKuerzel } from './raum-streifen.js?v=20261120raum1';
+import { mitarbeiterKuerzel } from './raum-streifen.js?v=20261214e1';
 
 export const OHNE_RAUM_ID = '__ohne_raum__';
 

@@ -9,7 +9,7 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { teamReihenfolge, terminTraegerListe } from './kalender-team.js';
+import { teamReihenfolge, terminTraegerListe, renderEmpChips } from './kalender-team.js';
 
 const ids = (arr) => arr.map(m => m.id).join(',');
 
@@ -56,4 +56,31 @@ test('terminTraegerListe: ohne jede Behandler:in bleibt die volle Liste (nie lee
   const m = [{ id: 'e', ist_behandler: false }];
   assert.equal(ids(terminTraegerListe(m)), 'e');
   assert.equal(ids(terminTraegerListe([])), '');
+});
+
+test('M-34: renderEmpChips zeigt beim Inhaber den Personennamen statt Praxisnamen (anzeigeName)', () => {
+  const prevDoc = globalThis.document;
+  const texte = [];
+  globalThis.document = {
+    createDocumentFragment: () => ({ appendChild(el) { texte.push(el._text); } }),
+    createElement: () => ({ className: '', style: {}, _text: '', appendChild(n) { if (typeof n === 'string') this._text += n; }, addEventListener() {} }),
+    createTextNode: (t) => String(t),
+  };
+  try {
+    const container = { innerHTML: '', appendChild() {}, replaceChildren() {} };
+    renderEmpChips({
+      container,
+      members: [
+        { id: 'o1', role: 'owner', owner_first_name: 'TEST-Inhaber', owner_last_name: 'QA', business_name: 'TEST-Physio QA' },
+        { id: 'e1', role: 'employee', business_name: 'Anna Therapeut' },
+      ],
+      activeId: 'all',
+      colors: ['#111', '#222'],
+      allLabel: 'Alle',
+      onPick: () => {},
+    });
+    assert.deepEqual(texte, ['Alle', 'TEST-Inhaber QA', 'Anna Therapeut']);
+  } finally {
+    globalThis.document = prevDoc;
+  }
 });

@@ -22,6 +22,7 @@
 
 import { berlinTagesgrenzen, alsBerlinDatum } from './berlin-datum.js';
 import { istAbwesend, ladeAbwesenheiten } from './abwesenheit.js?v=20261214e1';
+import { anzeigeName } from './team-ansicht.js?v=20261209team1';
 import { imZeitfenster } from './standort-plan-regel.js?v=20261104zeit';
 import { emit } from './signal.js?v=20260813';
 
@@ -360,7 +361,7 @@ export async function oeffneAbwesenheitAssistent({
       .limit(600),
     supabase
       .from('profiles')
-      .select('id, business_name, email, is_active, role')
+      .select('id, business_name, owner_first_name, owner_last_name, email, is_active, role')
       .or(`id.eq.${ownerId},owner_id.eq.${ownerId}`),
   ]);
 
@@ -373,7 +374,7 @@ export async function oeffneAbwesenheitAssistent({
 
   const team = (Array.isArray(teamRes.data) ? teamRes.data : [])
     .filter(p => p && p.is_active !== false)
-    .map(p => ({ id: p.id, role: p.role || null, name: String(p.business_name || p.email || 'Kolleg:in').trim() }));
+    .map(p => ({ id: p.id, role: p.role || null, name: anzeigeName(p) !== '—' ? anzeigeName(p) : 'Kolleg:in' }));
   const teamIds = team.map(m => m.id);
 
   const [svcRes, whRes, ebRes, spRes, certRes, alleAbwesenheiten] = teamIds.length

@@ -23,6 +23,8 @@
  * Konsey 2026-08-13: neuer Code kommt in ein eigenes Modul.
  */
 
+import { anzeigeName } from './team-ansicht.js?v=20261209team1';
+
 /**
  * Teamliste fuer Kalenderspalten: ohne Doppelte, eigener Zugang zuerst.
  *
@@ -68,7 +70,7 @@ export function terminTraegerListe(members, selectedId = null) {
  *
  * @param {Object}   o
  * @param {HTMLElement|null} o.container  Zielelement; fehlt es, passiert nichts.
- * @param {Array<{id: string, business_name?: string, email?: string}>} o.members Teamliste (bereits in Anzeigereihenfolge).
+ * @param {Array<{id: string, role?: string, owner_first_name?: string|null, owner_last_name?: string|null, business_name?: string, email?: string}>} o.members Teamliste (bereits in Anzeigereihenfolge).
  * @param {string}   o.activeId           Aktiver Filter — 'all' oder eine user_id.
  * @param {string[]} o.colors             Farbpalette, wird zyklisch vergeben.
  * @param {string}   o.allLabel           Beschriftung des "Alle"-Chips.
@@ -80,7 +82,7 @@ export function renderEmpChips({ container, members, activeId, colors, allLabel,
   (members || []).forEach((emp, idx) => {
     chips.push({
       id: emp.id,
-      name: emp.business_name || emp.email?.split('@')[0] || '—',
+      name: anzeigeName(emp),
       color: colors[idx % colors.length],
     });
   });
