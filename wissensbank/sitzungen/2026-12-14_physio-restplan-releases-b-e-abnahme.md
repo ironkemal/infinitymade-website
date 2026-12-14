@@ -8,6 +8,7 @@ tags: [sitzung, ops-419, physio, zuzahlung, theorg, offene-posten, ruecknahme, e
 # Physio-Restplan: Releases B–E und QA-Abnahme (14.12.2026)
 
 > Einstieg für Folgesitzungen zum Physio-Pilot (Stufe 1). Keine echten Kundendaten, keine Secrets.
+> **Neuer Gesamtstand (Release F, `0184`, Zahlungsjournal, Tests):** [[2026-12-14_ops-419_physio-gesamtstand-chats-tests-journal]].
 > Ausführlich: `fortschritte/2026-12-14.md`. Stand für den Start: `Physio/LAUNCH-P1.md`.
 
 ## Was live ist
