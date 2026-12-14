@@ -3,7 +3,7 @@
 -- PURPOSE: Catalog definitions for enums, domains, composites, sequences, tables, constraints, and views.
 --
 -- ENVIRONMENT:        saas
--- LAST MIGRATION:     20261214095311 0182_sitzung_zuruecknehmen
+-- LAST MIGRATION:     20261214114502 0183_erstattung_und_storno_saldo_null
 -- EXPORTED AT:        2026-12-14
 -- ERZEUGT AM:         2026-12-14
 -- POSTGRESQL VERSION: 17.6
@@ -14,7 +14,7 @@
 --   view_columns:        38
 --   matview_columns:     0
 --   rls_policies:        203
---   functions:           207
+--   functions:           208
 --   triggers:            282
 --   indexes:             404
 --   auth_triggers:       1
@@ -998,7 +998,7 @@ ALTER TABLE ONLY public.belegliste
   ADD CONSTRAINT belegliste_storno_von_nur_storno CHECK (storno_von IS NULL OR type = 'storno'::text);
 
 ALTER TABLE ONLY public.belegliste
-  ADD CONSTRAINT belegliste_type_check CHECK (type = ANY (ARRAY['zuzahlung'::text, 'barverkauf'::text, 'storno'::text, 'ausfall'::text, 'rechnung'::text]));
+  ADD CONSTRAINT belegliste_type_check CHECK (type = ANY (ARRAY['zuzahlung'::text, 'barverkauf'::text, 'storno'::text, 'ausfall'::text, 'rechnung'::text, 'erstattung'::text]));
 
 ALTER TABLE ONLY public.belegliste
   ADD CONSTRAINT belegliste_zahlart_check CHECK (zahlart IS NULL OR (zahlart = ANY (ARRAY['bar'::text, 'ec'::text, 'ueberweisung'::text, 'sonstiges'::text, 'paypal'::text])));
@@ -3987,7 +3987,7 @@ COMMENT ON TABLE public.rechnung_zahlungen IS 'Append-only Zahlungshistorie zu i
 COMMENT ON COLUMN public.rechnung_zahlungen.beleg_id IS 'Optionaler Direktverweis auf die zugehoerige belegliste-Zeile (ab 0179 bei art=zahlung gesetzt; NULL bei Ausbuchung, Storno oder Altbestand).';
 
 ALTER TABLE ONLY public.rechnung_zahlungen
-  ADD CONSTRAINT rechnung_zahlungen_art_check CHECK (art = ANY (ARRAY['zahlung'::text, 'ausbuchung'::text, 'storno'::text]));
+  ADD CONSTRAINT rechnung_zahlungen_art_check CHECK (art = ANY (ARRAY['zahlung'::text, 'ausbuchung'::text, 'storno'::text, 'erstattung'::text]));
 
 ALTER TABLE ONLY public.rechnung_zahlungen
   ADD CONSTRAINT rechnung_zahlungen_beleg_id_fkey FOREIGN KEY (beleg_id) REFERENCES belegliste(id);
@@ -4008,10 +4008,10 @@ ALTER TABLE ONLY public.rechnung_zahlungen
   ADD CONSTRAINT rechnung_zahlungen_storniert_zeile_id_fkey FOREIGN KEY (storniert_zeile_id) REFERENCES rechnung_zahlungen(id);
 
 ALTER TABLE ONLY public.rechnung_zahlungen
-  ADD CONSTRAINT rechnung_zahlungen_storno_bezug CHECK ((art = 'storno'::text) = (storniert_zeile_id IS NOT NULL));
+  ADD CONSTRAINT rechnung_zahlungen_storno_bezug CHECK ((art = ANY (ARRAY['storno'::text, 'erstattung'::text])) = (storniert_zeile_id IS NOT NULL));
 
 ALTER TABLE ONLY public.rechnung_zahlungen
-  ADD CONSTRAINT rechnung_zahlungen_vorzeichen CHECK (art = 'storno'::text AND betrag_eur < 0::numeric OR art <> 'storno'::text AND betrag_eur > 0::numeric);
+  ADD CONSTRAINT rechnung_zahlungen_vorzeichen CHECK ((art = ANY (ARRAY['storno'::text, 'erstattung'::text])) AND betrag_eur < 0::numeric OR (art <> ALL (ARRAY['storno'::text, 'erstattung'::text])) AND betrag_eur > 0::numeric);
 
 CREATE TABLE public.referral_drafts (
   id uuid DEFAULT gen_random_uuid() NOT NULL,

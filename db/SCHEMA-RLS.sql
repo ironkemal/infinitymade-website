@@ -3,7 +3,7 @@
 -- PURPOSE: Catalog definitions for RLS flags, policies, functions, procedures, triggers, indexes, and ACLs.
 --
 -- ENVIRONMENT:        saas
--- LAST MIGRATION:     20261214095311 0182_sitzung_zuruecknehmen
+-- LAST MIGRATION:     20261214114502 0183_erstattung_und_storno_saldo_null
 -- EXPORTED AT:        2026-12-14
 -- ERZEUGT AM:         2026-12-14
 -- POSTGRESQL VERSION: 17.6
@@ -14,7 +14,7 @@
 --   view_columns:        38
 --   matview_columns:     0
 --   rls_policies:        203
---   functions:           207
+--   functions:           208
 --   triggers:            282
 --   indexes:             404
 --   auth_triggers:       1
@@ -3621,6 +3621,25 @@ DECLARE
   v_oowner uuid;
   v_saldo numeric;
 BEGIN
+  IF NEW.type = 'erstattung' THEN
+    IF NEW.amount_eur >= 0 THEN
+      RAISE EXCEPTION 'Erstattungsbelege muessen einen negativen Betrag haben.' USING ERRCODE = '23514';
+    END IF;
+    IF NEW.storno_von IS NOT NULL THEN
+      RAISE EXCEPTION 'Erstattungsbelege duerfen kein storno_von setzen.' USING ERRCODE = '23514';
+    END IF;
+    IF NEW.prescription_id IS NOT NULL THEN
+      PERFORM pg_advisory_xact_lock(hashtextextended(NEW.prescription_id::text, 0));
+      SELECT coalesce(sum(amount_eur), 0) INTO v_saldo FROM public.belegliste
+       WHERE owner_id = NEW.owner_id AND prescription_id = NEW.prescription_id
+         AND type IN ('zuzahlung', 'storno', 'erstattung');
+      IF v_saldo + NEW.amount_eur < 0 THEN
+        RAISE EXCEPTION 'Erstattung uebersteigt den gezahlten Betrag des Rezepts.' USING ERRCODE = '23514';
+      END IF;
+    END IF;
+    RETURN NEW;
+  END IF;
+
   IF NEW.type <> 'storno' THEN
     RETURN NEW;
   END IF;
@@ -3629,13 +3648,13 @@ BEGIN
   IF NEW.storno_von IS NULL AND NEW.reference_text ~ '^STORNO für Beleg-Nr: [1-9][0-9]{0,14} \(' THEN
     v_nr := substring(NEW.reference_text from '^STORNO für Beleg-Nr: ([1-9][0-9]{0,14}) \(')::bigint;
     SELECT id INTO NEW.storno_von FROM public.belegliste
-     WHERE owner_id = NEW.owner_id AND beleg_nr = v_nr AND type <> 'storno';
+     WHERE owner_id = NEW.owner_id AND beleg_nr = v_nr AND type NOT IN ('storno', 'erstattung');
   END IF;
 
   IF NEW.storno_von IS NOT NULL THEN
     SELECT owner_id, type, beleg_nr, amount_eur INTO v_oowner, v_otype, v_onr, v_oamount
       FROM public.belegliste WHERE id = NEW.storno_von FOR UPDATE;
-    IF NOT FOUND OR v_oowner <> NEW.owner_id OR v_otype = 'storno' THEN
+    IF NOT FOUND OR v_oowner <> NEW.owner_id OR v_otype IN ('storno', 'erstattung') THEN
       RAISE EXCEPTION 'Storno verweist auf keinen stornierbaren Originalbeleg dieser Praxis.' USING ERRCODE = '23514';
     END IF;
     IF NEW.amount_eur <> -v_oamount THEN
@@ -3657,7 +3676,7 @@ BEGIN
     PERFORM pg_advisory_xact_lock(hashtextextended(NEW.prescription_id::text, 0));
     SELECT coalesce(sum(amount_eur), 0) INTO v_saldo FROM public.belegliste
      WHERE owner_id = NEW.owner_id AND prescription_id = NEW.prescription_id
-       AND type IN ('zuzahlung', 'storno');
+       AND type IN ('zuzahlung', 'storno', 'erstattung');
     IF v_saldo + NEW.amount_eur < 0 THEN
       RAISE EXCEPTION 'Storno uebersteigt den gezahlten Betrag des Rezepts.' USING ERRCODE = '23514';
     END IF;
@@ -8493,9 +8512,11 @@ CREATE OR REPLACE FUNCTION public.rechnung_abschliessen(p_invoice_id uuid, p_own
  SET search_path TO 'public'
 AS $function$
 DECLARE
-  v_inv   public.invoices%ROWTYPE;
-  v_nr    text;
-  v_datum date;
+  v_inv          public.invoices%ROWTYPE;
+  v_nr           text;
+  v_datum        date;
+  v_sitzung_ids  uuid[];
+  v_erbracht_cnt int;
 BEGIN
   SELECT * INTO v_inv FROM public.invoices WHERE id = p_invoice_id FOR UPDATE;
 
@@ -8514,6 +8535,32 @@ BEGIN
 
   IF COALESCE(v_inv.status, 'draft') <> 'draft' THEN
     RAISE EXCEPTION 'Nur Entwuerfe koennen abgeschlossen werden.' USING ERRCODE = 'check_violation';
+  END IF;
+
+  -- 0183 (Fund Schritt 6): Sitzungen im Entwurf muessen noch erbracht sein.
+  SELECT array_agg(DISTINCT (sid_text)::uuid)
+    INTO v_sitzung_ids
+    FROM jsonb_array_elements(
+      CASE WHEN jsonb_typeof(v_inv.line_items) = 'array' THEN v_inv.line_items ELSE '[]'::jsonb END
+    ) AS item,
+    LATERAL jsonb_array_elements_text(
+      CASE WHEN jsonb_typeof(item->'sitzung_ids') = 'array' THEN item->'sitzung_ids' ELSE '[]'::jsonb END
+    ) AS sid_text
+   WHERE sid_text ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$';
+
+  IF v_sitzung_ids IS NOT NULL AND array_length(v_sitzung_ids, 1) > 0 THEN
+    SELECT count(*)
+      INTO v_erbracht_cnt
+      FROM public.prescription_sessions ps
+      JOIN public.prescriptions p ON p.id = ps.prescription_id
+     WHERE ps.id = ANY(v_sitzung_ids)
+       AND p.owner_id = p_owner_id
+       AND ps.status IN ('done', 'completed');
+
+    IF v_erbracht_cnt < array_length(v_sitzung_ids, 1) THEN
+      RAISE EXCEPTION 'Rechnung kann nicht abgeschlossen werden: mindestens eine aufgefuehrte Sitzung wurde zurueckgenommen oder ist nicht abgeschlossen. Bitte den Entwurf bearbeiten und die Positionen aktualisieren.'
+        USING ERRCODE = 'check_violation';
+    END IF;
   END IF;
 
   -- Snapshot-Pflicht, Nummer und Ausstellungsdatum setzt der Trigger set_invoice_nummer.
@@ -8538,8 +8585,8 @@ CREATE OR REPLACE FUNCTION public.rechnung_stornieren(p_invoice_id uuid, p_owner
 AS $function$
 DECLARE
   v_inv                 public.invoices%ROWTYPE;
-  v_z                   record;
-  v_stornierte_zahl     int := 0;
+  v_saldo               numeric(10,2);
+  v_hat_ledger          boolean;
   v_grund               text;
   v_neg_items           jsonb;
   v_neg_tax             jsonb;
@@ -8550,7 +8597,7 @@ DECLARE
 BEGIN
   v_grund := NULLIF(btrim(COALESCE(p_grund, '')), '');
 
-  -- 1. Originalrechnung sperren und prüfen.
+  -- 1. Originalrechnung sperren und pruefen.
   SELECT *
     INTO v_inv
     FROM public.invoices
@@ -8585,25 +8632,18 @@ BEGIN
     RAISE EXCEPTION 'Diese Rechnung wurde bereits storniert.' USING ERRCODE = 'unique_violation';
   END IF;
 
-  -- 2. Vorhandene, noch un-stornierte Zahlungen/Ausbuchungen atomar gegenbuchen.
-  FOR v_z IN
-    SELECT z.id
-      FROM public.rechnung_zahlungen z
-     WHERE z.invoice_id = v_inv.id
-       AND z.art IN ('zahlung', 'ausbuchung')
-       AND NOT EXISTS (
-         SELECT 1 FROM public.rechnung_zahlungen s WHERE s.storniert_zeile_id = z.id
-       )
-     ORDER BY z.created_at ASC
-  LOOP
-    PERFORM public.rechnung_zahlung_stornieren(
-      v_z.id,
-      p_owner_id,
-      p_created_by,
-      COALESCE(v_grund, 'Rechnungsstorno ' || COALESCE(v_inv.invoice_number, ''))
-    );
-    v_stornierte_zahl := v_stornierte_zahl + 1;
-  END LOOP;
+  -- 2. Phase 3 (0183, Melih 13.12.2026): Rechnungsstorno nur bei Zahlungssaldo 0.
+  --    Zahlungen werden nicht mehr still mit-storniert (Trennung Fehlbuchung vs. Erstattung).
+  SELECT COALESCE(sum(betrag_eur), 0)::numeric(10,2), count(*) > 0
+    INTO v_saldo, v_hat_ledger
+    FROM public.rechnung_zahlungen
+   WHERE invoice_id = v_inv.id;
+
+  IF v_saldo <> 0
+     OR (NOT v_hat_ledger AND (v_inv.payment_status = 'paid' OR v_inv.status = 'paid')) THEN
+    RAISE EXCEPTION 'Erst Zahlungen stornieren oder erstatten'
+      USING ERRCODE = 'check_violation';
+  END IF;
 
   -- 3. Positionen und Steueraufstellung negieren.
   SELECT COALESCE(jsonb_agg(
@@ -8682,7 +8722,7 @@ BEGIN
   )
   RETURNING id, invoice_number, issued_at INTO v_gegen_id, v_gegen_nr, v_gegen_datum;
 
-  -- 5. Original auf 'cancelled' setzen (Gegenbeleg existiert bereits -> Trigger erlaubt es).
+  -- 5. Original auf 'cancelled' setzen.
   UPDATE public.invoices
      SET status       = 'cancelled',
          storno_grund = v_grund,
@@ -8694,7 +8734,7 @@ BEGIN
     'gegenbeleg_id',        v_gegen_id,
     'gegenbeleg_nummer',    v_gegen_nr,
     'storno_am',            v_gegen_datum,
-    'stornierte_zahlungen', v_stornierte_zahl
+    'stornierte_zahlungen', 0
   );
 END;
 $function$
@@ -8719,10 +8759,12 @@ DECLARE
   v_beleg_nr      bigint := NULL;
   v_status        text;
   v_rx            record;
+  v_sitzung_ids   uuid[];
+  v_erbracht_cnt  int;
 BEGIN
   -- 1. Rechnung sperren.
   SELECT id, owner_id, status, payment_status, total_patient,
-         patient_id, invoice_number, storno_von,
+         patient_id, invoice_number, storno_von, line_items,
          COALESCE(prescription_id, verordnung_id) AS rezept_id
     INTO v_inv
     FROM public.invoices
@@ -8794,10 +8836,33 @@ BEGIN
       USING ERRCODE = 'check_violation';
   END IF;
 
-  -- 3b. 0180 (E1, K-c): Ein Entwurf wird mit der ersten Zahlung abgeschlossen — VOR dem Journalbeleg,
-  --     damit dessen Text die (erst jetzt vergebene) Rechnungsnummer trägt. Trigger set_invoice_nummer
-  --     prüft die Snapshots und setzt Nummer + Ausstellungsdatum; schlägt das fehl, wird nichts gebucht.
+  -- 3b. 0180 + 0183: Ein Entwurf wird mit der ersten Zahlung abgeschlossen — zuerst Sitzungspruefung.
   IF COALESCE(v_inv.status, 'draft') = 'draft' THEN
+    SELECT array_agg(DISTINCT (sid_text)::uuid)
+      INTO v_sitzung_ids
+      FROM jsonb_array_elements(
+        CASE WHEN jsonb_typeof(v_inv.line_items) = 'array' THEN v_inv.line_items ELSE '[]'::jsonb END
+      ) AS item,
+      LATERAL jsonb_array_elements_text(
+        CASE WHEN jsonb_typeof(item->'sitzung_ids') = 'array' THEN item->'sitzung_ids' ELSE '[]'::jsonb END
+      ) AS sid_text
+     WHERE sid_text ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$';
+
+    IF v_sitzung_ids IS NOT NULL AND array_length(v_sitzung_ids, 1) > 0 THEN
+      SELECT count(*)
+        INTO v_erbracht_cnt
+        FROM public.prescription_sessions ps
+        JOIN public.prescriptions p ON p.id = ps.prescription_id
+       WHERE ps.id = ANY(v_sitzung_ids)
+         AND p.owner_id = p_owner_id
+         AND ps.status IN ('done', 'completed');
+
+      IF v_erbracht_cnt < array_length(v_sitzung_ids, 1) THEN
+        RAISE EXCEPTION 'Rechnung kann nicht abgeschlossen werden: mindestens eine aufgefuehrte Sitzung wurde zurueckgenommen oder ist nicht abgeschlossen. Bitte den Entwurf bearbeiten und die Positionen aktualisieren.'
+          USING ERRCODE = 'check_violation';
+      END IF;
+    END IF;
+
     UPDATE public.invoices
        SET status         = 'sent',
            payment_status = COALESCE(payment_status, 'pending')
@@ -8862,7 +8927,7 @@ BEGIN
     END IF;
   END IF;
 
-  -- 8. Cache auf der Rechnung. K-2 (0179): Teilzahlung aus Entwurf schreibt auf 'sent' fest.
+  -- 8. Cache auf der Rechnung.
   v_status := CASE WHEN v_rest = 0 OR v_ausbuchen THEN 'paid' ELSE 'partial' END;
 
   UPDATE public.invoices
@@ -8883,6 +8948,179 @@ $function$
 ;
 ALTER FUNCTION public.rechnung_zahlung_buchen(p_invoice_id uuid, p_owner_id uuid, p_created_by uuid, p_betrag_eur numeric, p_zahlungsdatum date, p_gegenkonto_code text, p_gegenkonto_label text, p_restbetrag_modus text, p_ausbuchungskonto_code text, p_ausbuchungskonto_label text, p_bemerkung text, p_zahlart text) OWNER TO postgres;
 
+CREATE OR REPLACE FUNCTION public.rechnung_zahlung_erstatten(p_zahlung_id uuid, p_owner_id uuid, p_created_by uuid, p_betrag_eur numeric, p_erstattungsdatum date, p_gegenkonto_code text, p_gegenkonto_label text, p_grund text, p_zahlart text)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SET search_path TO 'public'
+AS $function$
+DECLARE
+  v_z                 record;
+  v_inv               record;
+  v_grund             text;
+  v_bereits_erstattet numeric(10,2);
+  v_rest_erstattbar   numeric(10,2);
+  v_beleg_id          uuid;
+  v_beleg_nr          bigint;
+  v_erstattung_id     uuid;
+  v_gebucht_neu       numeric(10,2);
+  v_offen_neu         numeric(10,2);
+  v_pay_status        text;
+BEGIN
+  v_grund := NULLIF(btrim(COALESCE(p_grund, '')), '');
+  IF v_grund IS NULL THEN
+    RAISE EXCEPTION 'Bitte einen Grund fuer die Erstattung angeben.'
+      USING ERRCODE = 'check_violation';
+  END IF;
+
+  IF p_betrag_eur IS NULL OR p_betrag_eur <= 0 THEN
+    RAISE EXCEPTION 'Der Erstattungsbetrag muss ueber 0 EUR liegen.'
+      USING ERRCODE = 'check_violation';
+  END IF;
+
+  IF p_zahlart IS NULL OR p_zahlart NOT IN ('bar','ec','ueberweisung','paypal','sonstiges') THEN
+    RAISE EXCEPTION 'Unbekannte oder fehlende Zahlart.' USING ERRCODE = 'check_violation';
+  END IF;
+
+  -- 1. Zahlungszeile sperren und pruefen.
+  SELECT *
+    INTO v_z
+    FROM public.rechnung_zahlungen
+   WHERE id = p_zahlung_id
+     FOR UPDATE;
+
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Zahlungsbuchung nicht gefunden.' USING ERRCODE = 'no_data_found';
+  END IF;
+
+  IF v_z.owner_id <> p_owner_id THEN
+    RAISE EXCEPTION 'Die Zahlungsbuchung gehoert einem anderen Inhaber.' USING ERRCODE = '42501';
+  END IF;
+
+  IF v_z.art <> 'zahlung' THEN
+    RAISE EXCEPTION 'Nur echte Zahlungseingaenge koennen erstattet werden.'
+      USING ERRCODE = 'check_violation';
+  END IF;
+
+  -- 2. Rechnung sperren und pruefen.
+  SELECT id, owner_id, status, payment_status, total_patient,
+         patient_id, invoice_number, storno_von,
+         COALESCE(prescription_id, verordnung_id) AS rezept_id
+    INTO v_inv
+    FROM public.invoices
+   WHERE id = v_z.invoice_id
+     FOR UPDATE;
+
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Rechnung nicht gefunden.' USING ERRCODE = 'no_data_found';
+  END IF;
+
+  IF v_inv.owner_id <> p_owner_id THEN
+    RAISE EXCEPTION 'Die Rechnung gehoert einem anderen Inhaber.' USING ERRCODE = '42501';
+  END IF;
+
+  IF v_inv.status = 'cancelled' THEN
+    RAISE EXCEPTION 'Auf eine bereits stornierte Rechnung kann nicht erstattet werden.'
+      USING ERRCODE = 'check_violation';
+  END IF;
+
+  IF v_inv.storno_von IS NOT NULL THEN
+    RAISE EXCEPTION 'Auf einen Storno-Beleg kann nicht erstattet werden.'
+      USING ERRCODE = 'check_violation';
+  END IF;
+
+  -- 3. Bereits storniert?
+  IF EXISTS (
+    SELECT 1 FROM public.rechnung_zahlungen
+     WHERE storniert_zeile_id = v_z.id AND art = 'storno'
+  ) THEN
+    RAISE EXCEPTION 'Diese Zahlung wurde bereits storniert und kann nicht erstattet werden.'
+      USING ERRCODE = 'unique_violation';
+  END IF;
+
+  -- 4. Hoechstens der gezahlte Betrag (abzueglich frueherer Teilerstattungen).
+  SELECT COALESCE(sum(-betrag_eur), 0)::numeric(10,2)
+    INTO v_bereits_erstattet
+    FROM public.rechnung_zahlungen
+   WHERE storniert_zeile_id = v_z.id
+     AND art = 'erstattung';
+
+  v_rest_erstattbar := (v_z.betrag_eur - v_bereits_erstattet)::numeric(10,2);
+  IF v_rest_erstattbar <= 0 THEN
+    RAISE EXCEPTION 'Diese Zahlung wurde bereits vollstaendig erstattet.'
+      USING ERRCODE = 'check_violation';
+  END IF;
+
+  IF p_betrag_eur > v_rest_erstattbar THEN
+    RAISE EXCEPTION 'Erstattung uebersteigt den gezahlten Betrag (maximal % EUR erstattbar).',
+      to_char(v_rest_erstattbar, 'FM999999990.00')
+      USING ERRCODE = 'check_violation';
+  END IF;
+
+  -- 5. Kassenbuch-/Journalbeleg mit echtem Geldabfluss (type='erstattung', negativer Betrag).
+  INSERT INTO public.belegliste
+    (owner_id, type, amount_eur, patient_id, prescription_id, invoice_id,
+     reference_text, zahlart, storno_reason, created_by)
+  VALUES
+    (p_owner_id, 'erstattung', -p_betrag_eur,
+     v_inv.patient_id, v_inv.rezept_id, v_inv.id,
+     'Erstattung Rechnung ' || COALESCE(v_inv.invoice_number, '') || ' (' || v_grund || ')',
+     p_zahlart, v_grund, p_created_by)
+  RETURNING id, beleg_nr INTO v_beleg_id, v_beleg_nr;
+
+  -- 6. Erstattungszeile in rechnung_zahlungen.
+  INSERT INTO public.rechnung_zahlungen
+    (owner_id, invoice_id, art, betrag_eur, zahlungsdatum,
+     gegenkonto_code, gegenkonto_label, bemerkung, storniert_zeile_id, beleg_id, created_by)
+  VALUES
+    (p_owner_id, v_inv.id, 'erstattung', -p_betrag_eur,
+     COALESCE(p_erstattungsdatum, (now() AT TIME ZONE 'Europe/Berlin')::date),
+     p_gegenkonto_code, p_gegenkonto_label, v_grund, v_z.id, v_beleg_id, p_created_by)
+  RETURNING id INTO v_erstattung_id;
+
+  -- 7. Neuen Zahlungsstand aus Ledger berechnen.
+  SELECT COALESCE(sum(betrag_eur), 0)::numeric(10,2)
+    INTO v_gebucht_neu
+    FROM public.rechnung_zahlungen
+   WHERE invoice_id = v_inv.id;
+
+  v_offen_neu := GREATEST(0, (COALESCE(v_inv.total_patient, 0) - v_gebucht_neu)::numeric(10,2));
+  v_pay_status := CASE
+    WHEN v_gebucht_neu <= 0 THEN 'pending'
+    WHEN v_gebucht_neu >= COALESCE(v_inv.total_patient, 0) THEN 'paid'
+    ELSE 'partial'
+  END;
+
+  UPDATE public.invoices
+     SET payment_status = v_pay_status,
+         status         = CASE WHEN v_pay_status = 'paid' THEN 'paid' WHEN status = 'paid' THEN 'sent' ELSE status END,
+         paid_at        = CASE WHEN v_pay_status = 'paid' THEN COALESCE(paid_at, now()) ELSE NULL END,
+         payment_method = CASE WHEN v_gebucht_neu <= 0 THEN NULL ELSE payment_method END
+   WHERE id = v_inv.id;
+
+  IF v_inv.rezept_id IS NOT NULL AND v_pay_status <> 'paid' THEN
+    UPDATE public.prescriptions
+       SET zuzahlung_kassiert_am  = NULL,
+           zuzahlung_kassiert_von = NULL,
+           zuzahlung_kassiert_eur = NULL,
+           zuzahlung_zahlart      = NULL
+     WHERE id = v_inv.rezept_id
+       AND owner_id = p_owner_id
+       AND zuzahlung_kassiert_am IS NOT NULL;
+  END IF;
+
+  RETURN jsonb_build_object(
+    'erstattung_id',  v_erstattung_id,
+    'beleg_nr',       v_beleg_nr,
+    'payment_status', v_pay_status,
+    'gebucht_eur',    v_gebucht_neu,
+    'offen_eur',      v_offen_neu
+  );
+END;
+$function$
+;
+ALTER FUNCTION public.rechnung_zahlung_erstatten(p_zahlung_id uuid, p_owner_id uuid, p_created_by uuid, p_betrag_eur numeric, p_erstattungsdatum date, p_gegenkonto_code text, p_gegenkonto_label text, p_grund text, p_zahlart text) OWNER TO postgres;
+COMMENT ON FUNCTION public.rechnung_zahlung_erstatten(p_zahlung_id uuid, p_owner_id uuid, p_created_by uuid, p_betrag_eur numeric, p_erstattungsdatum date, p_gegenkonto_code text, p_gegenkonto_label text, p_grund text, p_zahlart text) IS '0183 (#419 Schritt 8): Erstattung als eigene Buchungsart (getrennt von Fehlbuchungs-Storno). Bucht atomar belegliste (type=erstattung) + rechnung_zahlungen (art=erstattung), hoechstens gezahlter Betrag, Grund Pflicht. Nur service_role.';
+
 CREATE OR REPLACE FUNCTION public.rechnung_zahlung_stornieren(p_zahlung_id uuid, p_owner_id uuid, p_created_by uuid, p_grund text DEFAULT NULL::text)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -8901,7 +9139,7 @@ DECLARE
 BEGIN
   v_grund := NULLIF(btrim(COALESCE(p_grund, '')), '');
 
-  -- 1. Zahlungszeile sperren und prüfen.
+  -- 1. Zahlungszeile sperren und pruefen.
   SELECT *
     INTO v_z
     FROM public.rechnung_zahlungen
@@ -8916,12 +9154,12 @@ BEGIN
     RAISE EXCEPTION 'Die Zahlungsbuchung gehoert einem anderen Inhaber.' USING ERRCODE = '42501';
   END IF;
 
-  IF v_z.art = 'storno' THEN
-    RAISE EXCEPTION 'Eine Storno-Buchung kann nicht erneut storniert werden.'
+  IF v_z.art IN ('storno', 'erstattung') THEN
+    RAISE EXCEPTION 'Storno- oder Erstattungsbuchungen koennen nicht storniert werden.'
       USING ERRCODE = 'check_violation';
   END IF;
 
-  -- 2. Rechnung sperren und prüfen.
+  -- 2. Rechnung sperren und pruefen.
   SELECT id, owner_id, status, payment_status, total_patient,
          patient_id, invoice_number,
          COALESCE(prescription_id, verordnung_id) AS rezept_id
@@ -8943,12 +9181,16 @@ BEGIN
       USING ERRCODE = 'check_violation';
   END IF;
 
-  -- 3. Doppelstorno abweisen.
-  IF EXISTS (SELECT 1 FROM public.rechnung_zahlungen WHERE storniert_zeile_id = v_z.id) THEN
+  -- 3. Doppelstorno oder Konflikt mit Erstattung abweisen.
+  IF EXISTS (SELECT 1 FROM public.rechnung_zahlungen WHERE storniert_zeile_id = v_z.id AND art = 'storno') THEN
     RAISE EXCEPTION 'Diese Zahlung wurde bereits storniert.' USING ERRCODE = 'unique_violation';
   END IF;
+  IF EXISTS (SELECT 1 FROM public.rechnung_zahlungen WHERE storniert_zeile_id = v_z.id AND art = 'erstattung') THEN
+    RAISE EXCEPTION 'Auf diese Zahlung wurde bereits erstattet — bitte den Restbetrag ebenfalls erstatten.'
+      USING ERRCODE = 'check_violation';
+  END IF;
 
-  -- 4. Gegenbuchung im Zahlungsjournal (Trigger 0120 prüft Betrag/Mandant/Rechnung).
+  -- 4. Gegenbuchung im Zahlungsjournal.
   INSERT INTO public.rechnung_zahlungen
     (owner_id, invoice_id, art, betrag_eur, zahlungsdatum,
      gegenkonto_code, gegenkonto_label, bemerkung, storniert_zeile_id, created_by)
@@ -8970,7 +9212,6 @@ BEGIN
          AND owner_id = p_owner_id
          FOR UPDATE;
     ELSE
-      -- Altbestand vor 0179 ohne beleg_id: jüngster zeitlich nächster offener Beleg gleicher Rechnung & Betrag.
       SELECT b.id, b.beleg_nr, b.amount_eur, b.patient_id, b.prescription_id, b.invoice_id, b.zahlart
         INTO v_beleg
         FROM public.belegliste b
@@ -9013,7 +9254,6 @@ BEGIN
     ELSE 'partial'
   END;
 
-  -- 7. Rechnungscache synchronisieren (nie zurück auf 'draft').
   UPDATE public.invoices
      SET payment_status = v_pay_status,
          status         = CASE WHEN v_pay_status = 'paid' THEN 'paid' WHEN status = 'paid' THEN 'sent' ELSE status END,
@@ -9021,7 +9261,6 @@ BEGIN
          payment_method = CASE WHEN v_gebucht_neu <= 0 THEN NULL ELSE payment_method END
    WHERE id = v_inv.id;
 
-  -- 8. Rezept-Kassiervermerk zurücksetzen, falls nicht mehr voll bezahlt.
   IF v_inv.rezept_id IS NOT NULL AND v_pay_status <> 'paid' THEN
     UPDATE public.prescriptions
        SET zuzahlung_kassiert_am  = NULL,
@@ -9051,18 +9290,68 @@ CREATE OR REPLACE FUNCTION public.rechnung_zahlung_storno_referenz_pruefen()
  SECURITY DEFINER
  SET search_path TO 'pg_catalog', 'public'
 AS $function$
-DECLARE o public.rechnung_zahlungen%ROWTYPE;
+DECLARE
+  o public.rechnung_zahlungen%ROWTYPE;
+  v_bereits_erstattet numeric(10,2);
 BEGIN
-  IF NEW.art IS DISTINCT FROM 'storno' OR NEW.storniert_zeile_id IS NULL THEN RETURN NEW; END IF;
-  SELECT * INTO o FROM public.rechnung_zahlungen WHERE id = NEW.storniert_zeile_id;
+  IF NEW.art NOT IN ('storno', 'erstattung') OR NEW.storniert_zeile_id IS NULL THEN
+    RETURN NEW;
+  END IF;
+
+  SELECT * INTO o FROM public.rechnung_zahlungen WHERE id = NEW.storniert_zeile_id FOR UPDATE;
+
+  IF NEW.art = 'storno' THEN
+    IF NOT FOUND
+       OR o.owner_id   IS DISTINCT FROM NEW.owner_id
+       OR o.invoice_id IS DISTINCT FROM NEW.invoice_id
+       OR o.art IN ('storno', 'erstattung')
+       OR NEW.betrag_eur <> -o.betrag_eur THEN
+      RAISE EXCEPTION 'rechnung_zahlungen: Ein Storno hebt genau eine Zahlung derselben Rechnung vollständig auf'
+        USING ERRCODE = 'check_violation';
+    END IF;
+    IF EXISTS (
+      SELECT 1 FROM public.rechnung_zahlungen e
+       WHERE e.storniert_zeile_id = o.id AND e.art = 'erstattung'
+    ) THEN
+      RAISE EXCEPTION 'rechnung_zahlungen: Eine bereits erstattete Zahlung kann nicht als Fehlbuchung storniert werden'
+        USING ERRCODE = 'check_violation';
+    END IF;
+    RETURN NEW;
+  END IF;
+
+  -- art = 'erstattung'
   IF NOT FOUND
      OR o.owner_id   IS DISTINCT FROM NEW.owner_id
      OR o.invoice_id IS DISTINCT FROM NEW.invoice_id
-     OR o.art = 'storno'
-     OR NEW.betrag_eur <> -o.betrag_eur THEN
-    RAISE EXCEPTION 'rechnung_zahlungen: Ein Storno hebt genau eine Zahlung derselben Rechnung vollständig auf'
+     OR o.art IS DISTINCT FROM 'zahlung' THEN
+    RAISE EXCEPTION 'rechnung_zahlungen: Erstattung erfordert eine echte Zahlungsbuchung derselben Rechnung'
       USING ERRCODE = 'check_violation';
   END IF;
+
+  IF NULLIF(btrim(COALESCE(NEW.bemerkung, '')), '') IS NULL THEN
+    RAISE EXCEPTION 'rechnung_zahlungen: Erstattung erfordert einen Grund (bemerkung)'
+      USING ERRCODE = 'check_violation';
+  END IF;
+
+  IF EXISTS (
+    SELECT 1 FROM public.rechnung_zahlungen s
+     WHERE s.storniert_zeile_id = o.id AND s.art = 'storno'
+  ) THEN
+    RAISE EXCEPTION 'rechnung_zahlungen: Eine stornierte Zahlung kann nicht erstattet werden'
+      USING ERRCODE = 'check_violation';
+  END IF;
+
+  SELECT COALESCE(sum(-betrag_eur), 0)::numeric(10,2)
+    INTO v_bereits_erstattet
+    FROM public.rechnung_zahlungen
+   WHERE storniert_zeile_id = o.id
+     AND art = 'erstattung';
+
+  IF (-NEW.betrag_eur) > (o.betrag_eur - v_bereits_erstattet) THEN
+    RAISE EXCEPTION 'rechnung_zahlungen: Erstattung uebersteigt den gezahlten Betrag'
+      USING ERRCODE = 'check_violation';
+  END IF;
+
   RETURN NEW;
 END;
 $function$
@@ -11982,7 +12271,7 @@ CREATE INDEX idx_rechnung_zahlungen_invoice ON rechnung_zahlungen USING btree (i
 
 CREATE INDEX idx_rechnung_zahlungen_owner_datum ON rechnung_zahlungen USING btree (owner_id, zahlungsdatum);
 
-CREATE UNIQUE INDEX idx_rechnung_zahlungen_storno_einmalig ON rechnung_zahlungen USING btree (storniert_zeile_id) WHERE storniert_zeile_id IS NOT NULL;
+CREATE UNIQUE INDEX idx_rechnung_zahlungen_storno_einmalig ON rechnung_zahlungen USING btree (storniert_zeile_id) WHERE storniert_zeile_id IS NOT NULL AND art = 'storno'::text;
 
 -- Index rechnung_zahlungen_pkey ON public.rechnung_zahlungen is enforced by constraint
 -- DDL: CREATE UNIQUE INDEX rechnung_zahlungen_pkey ON rechnung_zahlungen USING btree (id);
@@ -15540,6 +15829,8 @@ CREATE INDEX idx_zuzahlung_korrekturen_verordnung ON zuzahlung_korrekturen USING
 -- ACL: type=FUNCTION schema=public object=rechnung_stornieren(p_invoice_id uuid, p_owner_id uuid, p_creat column=- grantee=service_role privilege=EXECUTE grantor=postgres grantable=NO
 -- ACL: type=FUNCTION schema=public object=rechnung_zahlung_buchen(p_invoice_id uuid, p_owner_id uuid, p_c column=- grantee=postgres privilege=EXECUTE grantor=postgres grantable=NO
 -- ACL: type=FUNCTION schema=public object=rechnung_zahlung_buchen(p_invoice_id uuid, p_owner_id uuid, p_c column=- grantee=service_role privilege=EXECUTE grantor=postgres grantable=NO
+-- ACL: type=FUNCTION schema=public object=rechnung_zahlung_erstatten(p_zahlung_id uuid, p_owner_id uuid,  column=- grantee=postgres privilege=EXECUTE grantor=postgres grantable=NO
+-- ACL: type=FUNCTION schema=public object=rechnung_zahlung_erstatten(p_zahlung_id uuid, p_owner_id uuid,  column=- grantee=service_role privilege=EXECUTE grantor=postgres grantable=NO
 -- ACL: type=FUNCTION schema=public object=rechnung_zahlung_stornieren(p_zahlung_id uuid, p_owner_id uuid, column=- grantee=postgres privilege=EXECUTE grantor=postgres grantable=NO
 -- ACL: type=FUNCTION schema=public object=rechnung_zahlung_stornieren(p_zahlung_id uuid, p_owner_id uuid, column=- grantee=service_role privilege=EXECUTE grantor=postgres grantable=NO
 -- ACL: type=FUNCTION schema=public object=rechnung_zahlung_storno_referenz_pruefen() column=- grantee=postgres privilege=EXECUTE grantor=postgres grantable=NO
