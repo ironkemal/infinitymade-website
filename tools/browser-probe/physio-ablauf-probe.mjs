@@ -14,6 +14,8 @@ const startAntworten = {
   'GET /api/attendance/report': API_ANTWORTEN['/api/attendance/report'],
   'GET /api/billing/statistik': API_ANTWORTEN['/api/billing/statistik']({ szenario: 'leer' }),
   'GET /api/ai/_config': { success: true, mode: 'aus', active: false, capabilities: {} },
+  'GET /api/ai/_healthstate': { ok: true, active: false, mode: 'aus', diktat_verfuegbar: false, capabilities: {} },
+  'GET /api/attendance/today': { today: '2026-10-19', record: null, fremd_stempeln: false },
   'GET /api/ausfall-melden/offen': { eintraege: [] },
   'GET /api/billing/positions': { positions: [{ x: 'X0501', kat: 'Therapie', label: 'Krankengymnastik', preis: 30 }] },
   'GET /api/booking-request/list': { requests: [] },

@@ -362,8 +362,8 @@
       );
 
       pruef(
-        'B · aria-label "Diktat starten"',
-        bBtn1 && bBtn1.getAttribute('aria-label') === 'Diktat starten'
+        'B · aria-label nennt Diktat und trägt den Dauerhinweis',
+        bBtn1 && bBtn1.getAttribute('aria-label') === 'Sprachdiktat starten (Ausnahme ohne Text-Vorschau, Audio direkt an Azure EU — keine Namen oder Diagnosen diktieren)'
       );
 
       // Test 2: diktat_verfuegbar: false → düğme yok
@@ -414,7 +414,7 @@
       bWrap1.style.width = '';
 
       // Test 5: Gizlilik notu metni AYNEN beklenen cümle ile eşleşir
-      const expectedLegalNotice = 'Ihre Sprache wird zur Umschrift an Microsoft Azure (EU, Schweden) gesendet und von Praxura nicht gespeichert – bitte nur diktieren, was zur Dokumentation nötig ist.';
+      const expectedLegalNotice = 'Ausnahme ohne vorherige Text-Vorschau: Ihre Sprache wird zur Umschrift direkt an Microsoft Azure (EU, Schweden) übertragen und von Praxura nicht gespeichert. Bitte keine Patientennamen, Diagnosen oder sensiblen Personendaten diktieren.';
       pruef(
         'B · DIKTAT_LEGAL_NOTICE metni AYNEN eşleşir',
         DIKTAT_LEGAL_NOTICE === expectedLegalNotice

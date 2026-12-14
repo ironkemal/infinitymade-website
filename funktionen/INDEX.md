@@ -1,6 +1,6 @@
 # Funktionskarte
 
-> Üretim: 2026-12-13 · `node tools/funktionskarte.mjs`
+> Üretim: 2026-12-14 · `node tools/funktionskarte.mjs`
 > **Elle düzenleme.** Script üretir; fonksiyon eklendiğinde "harita güncelle" ile tazelenir.
 
 **7352 fonksiyon** (7221 JS · 104 bash · 27 ps1) · 904 dosya · 43 sidebar modülü

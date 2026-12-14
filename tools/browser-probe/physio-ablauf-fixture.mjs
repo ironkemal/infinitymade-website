@@ -230,7 +230,11 @@ function installPhysioFixture(test, { tables, Query, templateService, templatePa
       return reply(200, { created, conflicts: [], count: created.length });
     }
     if (method === 'POST' && path === '/api/warteliste/match') {
-      return bookingBelongs(body?.booking_id) ? reply(200, { candidates: [], total: 0 }) : reject(path);
+      // Zwei Aufrufer: Nachrücker zum abgesagten Termin, Wartende zur freien Lücke (kalender-luecke-warteliste.js).
+      const luecke = body?.luecke;
+      const gueltig = bookingBelongs(body?.booking_id)
+        || (luecke?.user_id === test.ownerId && Number.isFinite(Date.parse(luecke.start_time)));
+      return gueltig ? reply(200, { candidates: [], total: 0 }) : reject(path);
     }
 
     const [, bookingId, close] = /^\/api\/booking\/([^/]+)(\/sitzung-abschliessen)?$/.exec(path) || [];
