@@ -275,17 +275,18 @@ test('verdrahteSerienStarttag: automatische Tage folgen Start und Frequenz, Hand
   assert.deepEqual(boxen.filter(b => b.checked).map(b => b.value), ['3']);
   els.bkSeriesRecurrence.value = '2x pro Woche';
   hoerer.bkSeriesRecurrencechange[0]();
-  assert.deepEqual(boxen.filter(b => b.checked).map(b => b.value), ['2', '3']);
+  // F4 (14.12.2026): vorher Di/Mi, Mi/Do und Mo/Di (zyklisch verschoben). Jetzt größter Abstand mit Starttag.
+  assert.deepEqual(boxen.filter(b => b.checked).map(b => b.value), ['1', '3']);
   els.bkStart.value = '2026-10-22T09:00';
   hoerer.bkStartinput[0]();
-  assert.deepEqual(boxen.filter(b => b.checked).map(b => b.value), ['3', '4']);
+  assert.deepEqual(boxen.filter(b => b.checked).map(b => b.value), ['1', '4']);
   hoerer.bkSeriesWeekdayschange[0]({ isTrusted: true });   // Hand
   boxen.forEach(b => { b.checked = b.value === '5'; });
   els.bkStart.value = '2026-10-27T09:00';
   hoerer.bkStartchange[0]();
   assert.deepEqual(boxen.filter(b => b.checked).map(b => b.value), ['5']);
   reset();
-  assert.deepEqual(boxen.filter(b => b.checked).map(b => b.value), ['1', '2']);
+  assert.deepEqual(boxen.filter(b => b.checked).map(b => b.value), ['2', '5']);
 });
 
 test('verdrahteSerienStarttag: Serie schlägt 6 vor und erhält eine eingegebene Anzahl', async () => {

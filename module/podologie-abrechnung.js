@@ -122,7 +122,7 @@ import { therapiezeitFehler, therapiezeitFuerSpeichern, positionAusTherapiezeit,
 import { konsistenzHinweis } from './anamnese-formulare.js?v=20261001r';
 import { mountFussbefund } from './fussbefund.js?v=20261209f2';
 import { on } from './signal.js?v=20260813';
-import { oeffneFolgetermin } from './termin-folge.js?v=20261021w';
+import { oeffneFolgetermin } from './termin-folge.js?v=20261214g3';
 import { bausteinKnopfHtml, verdrahteTextbausteine, hatOffenePlatzhalter, PLATZHALTER_HINWEIS } from './textbausteine.js?v=20261209f2';
 
 /** Wer darf als behandelnde Person eingetragen werden? (O-33: Empfang nie; Behandler:in automatisch sie selbst) */

@@ -193,21 +193,24 @@ export function verteileWochentage(startTag, anzahl) {
   const n = Math.max(1, Math.min(5, Number(anzahl) || 1));
   // Ein Wochenend-Starttag wird auf Montag gezogen: Serien über das Wochenende
   // zu verteilen ergibt in einer Praxis keinen Sinn.
-  const startIdx = Math.max(0, woche.indexOf(startTag === 0 || startTag === 6 ? 1 : startTag));
-  if (n === 1) return [woche[startIdx]];
-
-  const gewaehlt = new Set();
-  const schritt = (woche.length - 1) / (n - 1);
-  for (let i = 0; i < n; i++) {
-    const idx = Math.round(startIdx + i * schritt) % woche.length;
-    gewaehlt.add(woche[idx]);
-  }
-  // Rundung kann zwei Termine auf denselben Tag legen; dann von vorne auffüllen.
-  for (const tag of woche) {
-    if (gewaehlt.size >= n) break;
-    gewaehlt.add(tag);
-  }
-  return [...gewaehlt].sort((a, b) => a - b);
+  const start = woche.includes(startTag) ? startTag : 1;
+  // F4 (14.12.2026): vorher zyklisch über Mo–Fr verschoben, 2×/Woche ab Di ergab Mo+Di.
+  // Jetzt: alle Auswahlen mit dem Starttag, Abstände im 7-Tage-Kreis; gewinnt der größte
+  // kleinste Abstand, dann der nächstgrößere, dann der längste Abstand nach dem Starttag.
+  let best = null, bestKey = null;
+  const wahl = (ab, rest, mit) => {
+    if (!rest) {
+      const tage = [...mit].sort((a, b) => a - b);
+      const abst = tage.map((t, i) => (tage[(i + 1) % tage.length] - t + 7) % 7 || 7);
+      const key = [...abst].sort((a, b) => a - b).concat(abst[tage.indexOf(start)]);
+      const i = bestKey ? key.findIndex((k, j) => k !== bestKey[j]) : 0;
+      if (!bestKey || (i >= 0 && key[i] > bestKey[i])) { best = tage; bestKey = key; }
+      return;
+    }
+    for (let i = ab; i < woche.length; i++) if (woche[i] !== start) wahl(i + 1, rest - 1, [...mit, woche[i]]);
+  };
+  wahl(0, n - 1, [start]);
+  return best;
 }
 
 /** Werktage (Mo–Fr) zwischen zwei Tagen, ohne Vorzeichen. */

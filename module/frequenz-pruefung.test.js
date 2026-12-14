@@ -515,3 +515,21 @@ test('Podologie UI1: keine Frequenzwarnung, aber 12-Wochen-Hinweis', async () =>
   const weit = await pruefeFrequenz({ supabase: doppelPodo([podoBooking('b1', '2026-05-04T09:00:00Z')]), rx, neuesDatum: new Date('2026-08-10T09:00:00Z'), ownerId: 'owner-1' });
   assert.equal(weit.befund?.urteil, 'unterbrechung');
 });
+
+// F4 (Abnahme 14.12.2026): 2×/Woche ab Dienstag ergab Mo+Di — der Starttag wurde zyklisch
+// über Mo–Fr verschoben. Die Vorbelegung folgt jetzt dem Starttag mit möglichst großem Abstand.
+test('zwei Termine pro Woche folgen dem Starttag', () => {
+  assert.deepEqual(verteileWochentage(2, 2), [2, 5]); // Di → Di/Fr
+  assert.deepEqual(verteileWochentage(4, 2), [1, 4]); // Do → Mo/Do
+  assert.deepEqual(verteileWochentage(5, 2), [2, 5]); // Fr → Di/Fr
+});
+
+test('der Starttag ist immer dabei, keine zwei Tage direkt nacheinander bei 2×/Woche', () => {
+  for (const start of [1, 2, 3, 4, 5]) {
+    const tage = verteileWochentage(start, 2);
+    assert.ok(tage.includes(start), `start=${start} → ${tage}`);
+    const [a, b] = tage;
+    assert.ok(Math.min(b - a, 7 - (b - a)) >= 2, `start=${start} → ${tage}`);
+  }
+  for (const n of [3, 4]) for (const start of [1, 2, 3, 4, 5]) assert.ok(verteileWochentage(start, n).includes(start), `start=${start} n=${n}`);
+});

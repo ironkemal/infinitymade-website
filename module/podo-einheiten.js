@@ -51,7 +51,7 @@ import { positionVon } from './podo-geplant.js?v=20261010zc';
 import { istVergeben, ladePodoTermine, bindeTermin, podoBelegung } from './verordnung-termine.js?v=20261102a';
 import { zeigeSitzungenArbeit, setzeSitzungenKopf } from './termin-panel.js?v=20261209i1';
 import { zeigeSitzungsSeiten, verdrahteSitzungsUmschalter } from './sitzungen-ansicht.js?v=20260919';
-import { serienAnzahl, serienKnopfText } from './serien-termine.js?v=20261119serie';
+import { serienAnzahl, serienKnopfText } from './serien-termine.js?v=20261214g3';
 import { rxGeschlossen } from './termin-verordnung.js?v=20261214e1';
 
 /** Klartext der Befundpositionen — dieselben Namen wie im Sitzungsplan. */
