@@ -14,19 +14,19 @@ globalThis.fetch = async (input, options = {}) => {
   scenario.requests.push({ table, method: options.method || 'GET', body });
   let data;
   if (url.pathname === '/auth/v1/user') data = { id: 'owner-test', email: 'owner@example.test' };
-  else if (table === 'profiles') data = { id: 'owner-test', role: scenario.role || 'owner', business_name: 'Testpraxis', ausfall_enabled: true };
+  else if (table === 'profiles') data = { id: 'owner-test', role: scenario.role || 'owner', business_name: 'Testpraxis', ausfall_enabled: true, ausfall_hinweis: scenario.hinweis ?? null };
   else if (table === 'ausfall_status_buchen') {
     if (scenario.rpcError) return new Response(JSON.stringify(scenario.rpcError), { status: 400, headers: { 'Content-Type': 'application/json' } });
     data = null;
   } else if (table === 'document_vorlagen') data = { content_json: { zahlungsziel_tage: scenario.days ?? 30 } };
   else if (table === 'businesses') data = [];
-  else if (table === 'bookings') data = { id: 'booking-test', owner_id: 'owner-test', start_time: '2026-01-01T12:00:00Z', status: 'no_show', customer_name: 'Test Patient' };
+  else if (table === 'bookings') data = { id: 'booking-test', owner_id: 'owner-test', start_time: '2026-01-01T12:00:00Z', status: 'no_show', customer_name: 'Test Patient', leads: scenario.leads ?? null };
   else if (table === 'ausfallrechnungen' && options.method === 'POST') {
     scenario.insert = body;
     data = { ...body, id: 'af-test', rechnung_nr: 1 };
   } else if (table === 'ausfallrechnungen') data = url.searchParams.has('booking_id') ? [] : {
     id: 'af-test', owner_id: 'owner-test', rechnung_nr: 1, amount_eur: 30,
-    created_at: '2026-01-01T12:00:00Z', faellig_am: scenario.legacy ? null : '2026-01-31',
+    created_at: '2026-01-01T12:00:00Z', faellig_am: scenario.legacy ? null : '2026-01-31', ...scenario.row,
   };
   else throw new Error('Unerwartete Abfrage: ' + url);
   return new Response(JSON.stringify(data), { headers: { 'Content-Type': 'application/json' } });
@@ -106,4 +106,27 @@ test('Altbeleg zeigt festen Ersatzwert mit explizitem Nachweishinweis', async ()
   assert.match(result.body, /15\.1\.2026/);
   assert.match(result.body, /nicht nachgewiesen/);
   assert.match(result.body, /keine Grundlage für automatische Mahnungen/);
+});
+
+test('Rechnung beruft sich nur auf eine hinterlegte Ausfallvereinbarung', async () => {
+  const lead = { id: 1, first_name: 'Test', last_name: 'Patient' };
+  const body = { bookingId: 'booking-test', amountEur: 30, reason: 'no_show' };
+  const ohne = await call('/ausfall/create', body, { leads: { ...lead, ausfallvereinbarung_am: null } });
+  assert.equal(ohne.status, 200);
+  assert.doesNotMatch(ohne.body, /Ausfallvereinbarung/);
+  const mit = await call('/ausfall/create', body, { leads: { ...lead, ausfallvereinbarung_am: '2025-11-01' } });
+  assert.match(mit.body, /am 01\.11\.2025 getroffenen Ausfallvereinbarung/);
+  const spaeter = await call('/ausfall/create', body, { leads: { ...lead, ausfallvereinbarung_am: '2026-02-01' } });
+  assert.doesNotMatch(spaeter.body, /Ausfallvereinbarung/);
+  assert.match(spaeter.insert.notes, /erst nach dem Termin unterschrieben/);
+});
+test('Nachdruck: eingefrorener Text bleibt, älterer Beleg druckt wie bisher', async () => {
+  const neu = await call('/ausfall/:id/print', {}, {
+    hinweis: 'Später geänderter Praxistext',
+    row: { aussteller_snapshot: { name: 'Testpraxis', ausfalltext: { hinweis: 'Text beim Anlegen', unterzeile: 'Ausfallhonorar' } } },
+  });
+  assert.match(neu.body, /Text beim Anlegen/);
+  assert.doesNotMatch(neu.body, /Später geänderter|Ausfallvereinbarung/);
+  const alt = await call('/ausfall/:id/print', {}, { row: { aussteller_snapshot: { name: 'Testpraxis' } } });
+  assert.match(alt.body, /Gemäß der mit Ihnen getroffenen Ausfallvereinbarung/);
 });

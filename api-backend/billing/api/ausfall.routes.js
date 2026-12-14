@@ -15,7 +15,7 @@ import { renderAusfallrechnung } from '../pdf/ausfallrechnung.template.js';
 import { pruefeAusfallFrist, uebersteuerungsNotiz } from '../ausfall/frist.js';
 import { standortFuerName, standortFuerZuordnung } from '../ausfall/standort.js';
 import { ZAHLARTEN } from '../belegliste/helper.js';
-import { ausfallAusstellerSnapshot, ausfallEmpfaengerSnapshot } from '../ausfall/snapshot.js';
+import { ausfallAusstellerSnapshot, ausfallEmpfaengerSnapshot, ausfallRechnungstext, vereinbarungGiltFuerTermin } from '../ausfall/snapshot.js';
 import { ausfallFaelligAm, gespeicherteAusfallFaelligkeit } from '../ausfall/faelligkeit.js';
 
 const router = express.Router();
@@ -124,7 +124,9 @@ function renderInvoiceHtml({ praxisProfile, userEmail, row, business, standort =
     },
     amount_eur: Number(row.amount_eur),
     bankverbindung,
-    hinweisText: [altHinweis, praxisProfile?.ausfall_hinweis || business?.ausfall_hinweis].filter(Boolean).join(' ') || null,
+    // Eingefroren beim Anlegen; ältere Belege ohne ausfalltext drucken ihren bisherigen Text weiter.
+    unterzeile: snap.ausfalltext?.unterzeile || null,
+    hinweisText: snap.ausfalltext?.hinweis || [altHinweis, praxisProfile?.ausfall_hinweis || business?.ausfall_hinweis].filter(Boolean).join(' ') || null,
     logoUrl: praxisProfile.praxis_logo_url || '',
     invoiceFooterText: praxisProfile.invoice_footer_text || '',
     vorlage: vorlage || {},
@@ -270,6 +272,9 @@ router.post('/ausfall/create', async (/** @type {import('express').Request} */ r
       booking.leads && !booking.leads.ausfallvereinbarung_am
         ? 'Hinweis: keine unterschriebene Ausfallvereinbarung hinterlegt.'
         : null,
+      booking.leads?.ausfallvereinbarung_am && !vereinbarungGiltFuerTermin(booking.leads.ausfallvereinbarung_am, booking.start_time)
+        ? 'Hinweis: Ausfallvereinbarung erst nach dem Termin unterschrieben.'
+        : null,
     ].filter(Boolean);
 
     const praxisProfile = await loadPraxisProfile(profile, tenantId);
@@ -282,7 +287,14 @@ router.post('/ausfall/create', async (/** @type {import('express').Request} */ r
       .insert({
         created_at: createdAt,
         faellig_am: ausfallFaelligAm(createdAt, vorlageJson.zahlungsziel_tage),
-        aussteller_snapshot: ausfallAusstellerSnapshot(praxisProfile, { standort: standortName, userEmail }),
+        aussteller_snapshot: {
+          ...ausfallAusstellerSnapshot(praxisProfile, { standort: standortName, userEmail }),
+          ausfalltext: ausfallRechnungstext({
+            vereinbarungAm: booking.leads?.ausfallvereinbarung_am,
+            terminAm: booking.start_time,
+            eigenerHinweis: praxisProfile?.ausfall_hinweis || business?.ausfall_hinweis || vorlageJson.hinweis,
+          }),
+        },
         empfaenger_snapshot: ausfallEmpfaengerSnapshot(patient),
         owner_id: tenantId,
         business_id: business?.id || booking.business_id || null,

@@ -36,3 +36,37 @@ export function ausfallEmpfaengerSnapshot(patient) {
     geburtsdatum: p.geburtsdatum ? String(p.geburtsdatum).slice(0, 10) : null,
   };
 }
+
+/**
+ * Ist die Ausfallvereinbarung spätestens am Termintag (Berliner Datum) unterschrieben? Eine spätere trägt
+ * den Termin nicht.
+ * @param {string | null | undefined} vereinbarungAm
+ * @param {string | Date | null | undefined} terminAm
+ */
+export function vereinbarungGiltFuerTermin(vereinbarungAm, terminAm) {
+  if (!vereinbarungAm || !terminAm) return false;
+  const tag = new Date(terminAm).toLocaleDateString('sv-SE', { timeZone: 'Europe/Berlin' });
+  return String(vereinbarungAm).slice(0, 10) <= tag;
+}
+
+/**
+ * Hinweis und Unterzeile der Ausfallrechnung, fertig zum Einfrieren in aussteller_snapshot.ausfalltext.
+ * Auf eine Vereinbarung beruft sich der Text nur, wenn sie hinterlegt ist und den Termin trägt
+ * (Wortlaut legal-de 14.12.2026). Ein eigener Praxistext hat Vorrang.
+ * @param {{ vereinbarungAm?: string | null, terminAm?: string | Date | null, eigenerHinweis?: string | null }} p
+ */
+export function ausfallRechnungstext({ vereinbarungAm = null, terminAm = null, eigenerHinweis = null }) {
+  const datum = vereinbarungGiltFuerTermin(vereinbarungAm, terminAm)
+    ? String(vereinbarungAm).slice(0, 10).split('-').reverse().join('.')
+    : null;
+  return {
+    unterzeile: datum ? `Ausfallhonorar gemäß Ausfallvereinbarung vom ${datum}` : 'Ausfallhonorar',
+    hinweis: eigenerHinweis || (datum
+      ? 'Der reservierte Termin wurde nicht wahrgenommen bzw. nicht fristgerecht abgesagt. ' +
+        `Gemäß der mit Ihnen am ${datum} getroffenen Ausfallvereinbarung stellen wir Ihnen hierfür ein Ausfallhonorar in Rechnung. ` +
+        'Es handelt sich um Schadensersatz — eine Erstattung durch die Krankenkasse ist nicht möglich.'
+      : 'Der reservierte Termin wurde nicht wahrgenommen bzw. kurzfristig abgesagt. ' +
+        'Hierfür stellen wir Ihnen ein Ausfallhonorar in Rechnung. ' +
+        'Eine Erstattung durch die Krankenkasse ist nicht möglich.'),
+  };
+}

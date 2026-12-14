@@ -2,9 +2,10 @@
 //
 // Legal framing: Ausfallhonorar is Schadensersatz (not a medical service),
 // therefore umsatzsteuerfrei and NOT billable to the Krankenkasse. It is only
-// enforceable if the patient signed an Ausfallvereinbarung beforehand — the
-// invoice must reference that agreement, never the word "Behandlung" as the
-// billed item.
+// enforceable if the patient signed an Ausfallvereinbarung beforehand. The
+// caller passes the text frozen at creation (ausfallRechnungstext); it names
+// the agreement only when one was on record. The billed item is never called
+// "Behandlung". The defaults below only serve older invoices without it.
 //
 // Print flow identical to zuzahlungsrechnung.template.js: browser print-to-PDF.
 
@@ -50,6 +51,7 @@ const REASON_LABELS = {
  * @param {number} [opts.amount_eur]
  * @param {string} [opts.bankverbindung]
  * @param {string | null} [opts.hinweisText]        custom clause text (businesses.ausfall_hinweis)
+ * @param {string | null} [opts.unterzeile]         line below the heading, frozen at creation
  * @param {string} [opts.invoiceFooterText]
  * @param {string} [opts.logoUrl]
  * @param {{ zahlungsziel_tage?: number | string | null, fusszeile?: string | null, hinweis?: string | null, betreff?: string | null }} [opts.vorlage]
@@ -59,7 +61,7 @@ export function renderAusfallrechnung(opts) {
   const {
     praxis = {}, patient = {}, rechnung = {}, termin = {},
     amount_eur = 0, bankverbindung = '',
-    hinweisText = null, invoiceFooterText = '', logoUrl = '',
+    hinweisText = null, unterzeile = null, invoiceFooterText = '', logoUrl = '',
     vorlage = {}, zahlung = null,
   } = opts;
 
@@ -136,7 +138,7 @@ export function renderAusfallrechnung(opts) {
     </div>
     <div style="text-align:right">
       <h1>${vorlage?.betreff ? escapeHtml(vorlage.betreff) : 'Ausfallrechnung'}</h1>
-      <div style="font-size:9pt;color:#666;">Ausfallhonorar gemäß Ausfallvereinbarung</div>
+      <div style="font-size:9pt;color:#666;">${escapeHtml(unterzeile || 'Ausfallhonorar gemäß Ausfallvereinbarung')}</div>
     </div>
   </header>
 
