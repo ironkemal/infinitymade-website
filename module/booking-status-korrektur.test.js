@@ -101,7 +101,7 @@ test('unbeschränkte Korrektur schreibt Status + Korrekturzeile', async () => {
   const booking = { id: 'b1', owner_id: 'o1', status: 'no_show' };
   const ok = await korrigiereNoShow({ supabase, showToast: t.fn }, booking);
   assert.equal(ok, true);
-  assert.equal(geschrieben.bookings[0].status, 'completed');
+  assert.deepEqual(geschrieben.bookings[0], { status: 'completed', no_show: false });
   assert.equal(geschrieben.sessions[0].status, 'done');
   assert.equal(geschrieben.korrekturen[0].alter_status, 'no_show');
   assert.equal(geschrieben.korrekturen[0].neuer_status, 'completed');

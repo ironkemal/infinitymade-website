@@ -3,7 +3,7 @@
 -- PURPOSE: Catalog definitions for RLS flags, policies, functions, procedures, triggers, indexes, and ACLs.
 --
 -- ENVIRONMENT:        saas
--- LAST MIGRATION:     20261214144310 0184_invoice_client_grenzen
+-- LAST MIGRATION:     20261214195747 0185_nicht_erschienen_atomar
 -- EXPORTED AT:        2026-12-14
 -- ERZEUGT AM:         2026-12-14
 -- POSTGRESQL VERSION: 17.6
@@ -14,7 +14,7 @@
 --   view_columns:        38
 --   matview_columns:     0
 --   rls_policies:        203
---   functions:           209
+--   functions:           210
 --   triggers:            283
 --   indexes:             404
 --   auth_triggers:       1
@@ -645,9 +645,11 @@ CREATE POLICY "Booking-Korrekturen insert scoping" ON public.booking_status_korr
   AS PERMISSIVE
   FOR INSERT
   TO PUBLIC
-  WITH CHECK (((auth.uid() = owner_id) OR (auth.uid() IN ( SELECT profiles.id
+  WITH CHECK (((geaendert_von = auth.uid()) AND ((auth.uid() = owner_id) OR (auth.uid() IN ( SELECT profiles.id
    FROM profiles
-  WHERE (profiles.owner_id = booking_status_korrekturen.owner_id)))));
+  WHERE (profiles.owner_id = booking_status_korrekturen.owner_id)))) AND (EXISTS ( SELECT 1
+   FROM bookings b
+  WHERE ((b.id = booking_status_korrekturen.booking_id) AND (b.owner_id = booking_status_korrekturen.owner_id))))));
 
 CREATE POLICY "Booking-Korrekturen select scoping" ON public.booking_status_korrekturen
   AS PERMISSIVE
@@ -10327,7 +10329,7 @@ BEGIN
   IF sperre IS NOT NULL THEN RAISE EXCEPTION USING ERRCODE='PT409', MESSAGE=sperre; END IF;
 
   SELECT coalesce(sum(amount_eur),0) INTO kassiert FROM public.belegliste
-    WHERE owner_id=mandant AND prescription_id=ANY(rx_ids) AND type IN ('zuzahlung','storno');
+    WHERE owner_id=mandant AND prescription_id=ANY(rx_ids) AND type IN ('zuzahlung','storno','erstattung');
 
   -- Offener Rechnungsentwurf: nur Hinweis. RLS gilt, also sieht ihn nur, wer Rechnungen sehen darf.
   SELECT EXISTS (SELECT FROM public.invoices i WHERE i.owner_id=mandant AND i.status='draft' AND i.invoice_type IS DISTINCT FROM 'zuzahlung'
@@ -10512,6 +10514,72 @@ END;
 $function$
 ;
 ALTER FUNCTION public.termin_mitteilungen_tagesdeckel() OWNER TO postgres;
+
+CREATE OR REPLACE FUNCTION public.termin_nicht_erschienen(p_booking_id uuid, p_startzeit timestamp with time zone, p_grund text DEFAULT NULL::text)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SET search_path TO ''
+AS $function$
+DECLARE
+  mandant uuid := public.auth_tenant_id();
+  termin public.bookings%ROWTYPE;
+  grund text := nullif(btrim(coalesce(p_grund,'')),'');
+  links jsonb;
+  erbracht uuid[];
+  rx_ids uuid[];
+  sperre text;
+  anzahl integer;
+BEGIN
+  IF mandant IS NULL OR auth.uid() IS NULL THEN
+    RAISE EXCEPTION USING ERRCODE='PT401', MESSAGE='ANMELDUNG';
+  END IF;
+  SELECT * INTO termin FROM public.bookings WHERE id=p_booking_id AND owner_id=mandant FOR UPDATE;
+  IF NOT FOUND THEN RAISE EXCEPTION USING ERRCODE='PT404', MESSAGE='TERMIN_FEHLT'; END IF;
+  IF termin.start_time IS DISTINCT FROM p_startzeit OR p_startzeit IS NULL THEN
+    RAISE EXCEPTION USING ERRCODE='PT409', MESSAGE='TERMIN_GEAENDERT';
+  END IF;
+  IF termin.start_time > statement_timestamp() THEN RAISE EXCEPTION USING ERRCODE='PT409', MESSAGE='ZUKUNFT'; END IF;
+  -- Der Knopf steht nur an offenen Terminen. Hat jemand inzwischen abgeschlossen, führt der Weg über die Rücknahme (E2).
+  IF termin.status='completed' THEN RAISE EXCEPTION USING ERRCODE='PT409', MESSAGE='ABGESCHLOSSEN'; END IF;
+  IF termin.status IN ('cancelled','no_show') THEN RAISE EXCEPTION USING ERRCODE='PT409', MESSAGE='TERMIN_GEAENDERT'; END IF;
+
+  -- Gleiche Sperrreihenfolge wie sitzung_abschliessen: Termin, Einheiten, Verordnungen.
+  PERFORM id FROM public.prescription_sessions WHERE booking_id=termin.id ORDER BY id FOR UPDATE;
+  -- Eine abgesagte Einheit bleibt abgesagt.
+  SELECT coalesce(jsonb_agg(jsonb_build_object('session_id',id,'prescription_id',prescription_id,
+           'session_number',session_number,'heilmittel_index',heilmittel_index) ORDER BY session_number,id),'[]'::jsonb),
+         array_agg(DISTINCT prescription_id), array_agg(DISTINCT prescription_id) FILTER (WHERE status='done')
+    INTO links, rx_ids, erbracht FROM public.prescription_sessions WHERE booking_id=termin.id AND status<>'cancelled';
+
+  -- Altbestand: erbrachte Einheit an einem offenen Termin. Erst nach den Zeilensperren prüfen.
+  IF erbracht IS NOT NULL THEN
+    PERFORM id FROM public.prescriptions WHERE id=ANY(erbracht) AND owner_id=mandant ORDER BY id FOR UPDATE;
+    sperre := public.sitzung_ruecknahme_sperre(termin.id);
+    IF sperre IS NOT NULL THEN RAISE EXCEPTION USING ERRCODE='PT409', MESSAGE=sperre; END IF;
+  END IF;
+
+  -- Rückfahrkarte für „Status korrigieren“ (0016) anhängen, nie überschreiben.
+  UPDATE public.bookings SET status='no_show', no_show=true, no_show_noted_at=statement_timestamp(),
+    cancellation_reason=coalesce(grund,cancellation_reason),
+    no_show_session_links=(CASE WHEN jsonb_typeof(no_show_session_links)='array' THEN no_show_session_links ELSE '[]'::jsonb END) || links
+    WHERE id=termin.id;
+  IF NOT FOUND THEN RAISE EXCEPTION USING ERRCODE='PT409', MESSAGE='TERMIN_GEAENDERT'; END IF;
+  -- ergaenzend_erbracht bleibt stehen: zählt nur an erbrachten Einheiten, und „Doch behandelt“ stellt es nicht wieder her.
+  UPDATE public.prescription_sessions SET booking_id=NULL, status='planned', done_at=NULL
+    WHERE booking_id=termin.id AND status<>'cancelled';
+  GET DIAGNOSTICS anzahl = ROW_COUNT;
+  IF anzahl <> jsonb_array_length(links) THEN RAISE EXCEPTION USING ERRCODE='PT409', MESSAGE='TERMIN_GEAENDERT'; END IF;
+  IF erbracht IS NOT NULL THEN
+    INSERT INTO public.booking_status_korrekturen(owner_id,booking_id,alter_status,neuer_status,grund,geaendert_von)
+      VALUES (mandant,termin.id,coalesce(termin.status,'confirmed'),'no_show','Nicht erschienen: erbrachte Einheit freigegeben',auth.uid());
+  END IF;
+
+  RETURN jsonb_build_object('freigegeben',anzahl,'verordnungen',to_jsonb(coalesce(rx_ids,'{}'::uuid[])));
+END;
+$function$
+;
+ALTER FUNCTION public.termin_nicht_erschienen(p_booking_id uuid, p_startzeit timestamp with time zone, p_grund text) OWNER TO postgres;
+COMMENT ON FUNCTION public.termin_nicht_erschienen(p_booking_id uuid, p_startzeit timestamp with time zone, p_grund text) IS 'Offenen Termin als nicht erschienen festschreiben und seine Einheiten freigeben, alles in einer Transaktion. Die Zuordnung bleibt in bookings.no_show_session_links. Liefert Anzahl und Verordnungen.';
 
 CREATE OR REPLACE FUNCTION public.termine_je_patient(p_owner_id uuid, p_lead_ids uuid[], p_business_id uuid DEFAULT NULL::uuid)
  RETURNS TABLE(lead_id uuid, booking_id uuid, start_time timestamp with time zone, status text, via_telefon boolean)
@@ -12495,6 +12563,13 @@ CREATE INDEX idx_zuzahlung_korrekturen_verordnung ON zuzahlung_korrekturen USING
 -- ACL: type=COLUMN schema=public object=abrechnung column=status grantee=authenticated privilege=UPDATE grantor=postgres grantable=NO
 -- ACL: type=COLUMN schema=public object=anamnese_beschwerden column=geprueft_am grantee=authenticated privilege=UPDATE grantor=postgres grantable=NO
 -- ACL: type=COLUMN schema=public object=anamnese_beschwerden column=geprueft_von grantee=authenticated privilege=UPDATE grantor=postgres grantable=NO
+-- ACL: type=COLUMN schema=public object=booking_status_korrekturen column=alter_status grantee=authenticated privilege=INSERT grantor=postgres grantable=NO
+-- ACL: type=COLUMN schema=public object=booking_status_korrekturen column=booking_id grantee=authenticated privilege=INSERT grantor=postgres grantable=NO
+-- ACL: type=COLUMN schema=public object=booking_status_korrekturen column=business_id grantee=authenticated privilege=INSERT grantor=postgres grantable=NO
+-- ACL: type=COLUMN schema=public object=booking_status_korrekturen column=geaendert_von grantee=authenticated privilege=INSERT grantor=postgres grantable=NO
+-- ACL: type=COLUMN schema=public object=booking_status_korrekturen column=grund grantee=authenticated privilege=INSERT grantor=postgres grantable=NO
+-- ACL: type=COLUMN schema=public object=booking_status_korrekturen column=neuer_status grantee=authenticated privilege=INSERT grantor=postgres grantable=NO
+-- ACL: type=COLUMN schema=public object=booking_status_korrekturen column=owner_id grantee=authenticated privilege=INSERT grantor=postgres grantable=NO
 -- ACL: type=COLUMN schema=public object=businesses column=booking_slug grantee=anon privilege=SELECT grantor=postgres grantable=NO
 -- ACL: type=COLUMN schema=public object=businesses column=business_name grantee=anon privilege=SELECT grantor=postgres grantable=NO
 -- ACL: type=COLUMN schema=public object=businesses column=closed_days grantee=anon privilege=SELECT grantor=postgres grantable=NO
@@ -18641,6 +18716,8 @@ CREATE INDEX idx_zuzahlung_korrekturen_verordnung ON zuzahlung_korrekturen USING
 -- ACL: type=FUNCTION schema=public object=team_abwesenheiten(p_von timestamp with time zone, p_bis timest column=- grantee=service_role privilege=EXECUTE grantor=postgres grantable=NO
 -- ACL: type=FUNCTION schema=public object=termin_mitteilungen_tagesdeckel() column=- grantee=postgres privilege=EXECUTE grantor=postgres grantable=NO
 -- ACL: type=FUNCTION schema=public object=termin_mitteilungen_tagesdeckel() column=- grantee=service_role privilege=EXECUTE grantor=postgres grantable=NO
+-- ACL: type=FUNCTION schema=public object=termin_nicht_erschienen(p_booking_id uuid, p_startzeit timestam column=- grantee=authenticated privilege=EXECUTE grantor=postgres grantable=NO
+-- ACL: type=FUNCTION schema=public object=termin_nicht_erschienen(p_booking_id uuid, p_startzeit timestam column=- grantee=postgres privilege=EXECUTE grantor=postgres grantable=NO
 -- ACL: type=FUNCTION schema=public object=termine_je_patient(p_owner_id uuid, p_lead_ids uuid[], p_busine column=- grantee=authenticated privilege=EXECUTE grantor=postgres grantable=NO
 -- ACL: type=FUNCTION schema=public object=termine_je_patient(p_owner_id uuid, p_lead_ids uuid[], p_busine column=- grantee=postgres privilege=EXECUTE grantor=postgres grantable=NO
 -- ACL: type=FUNCTION schema=public object=termine_je_patient(p_owner_id uuid, p_lead_ids uuid[], p_busine column=- grantee=service_role privilege=EXECUTE grantor=postgres grantable=NO
@@ -19465,7 +19542,6 @@ CREATE INDEX idx_zuzahlung_korrekturen_verordnung ON zuzahlung_korrekturen USING
 -- ACL: type=TABLE schema=public object=booking_requests column=- grantee=service_role privilege=TRUNCATE grantor=postgres grantable=NO
 -- ACL: type=TABLE schema=public object=booking_requests column=- grantee=service_role privilege=UPDATE grantor=postgres grantable=NO
 -- ACL: type=TABLE schema=public object=booking_status_korrekturen column=- grantee=anon privilege=DELETE grantor=postgres grantable=NO
--- ACL: type=TABLE schema=public object=booking_status_korrekturen column=- grantee=anon privilege=INSERT grantor=postgres grantable=NO
 -- ACL: type=TABLE schema=public object=booking_status_korrekturen column=- grantee=anon privilege=MAINTAIN grantor=postgres grantable=NO
 -- ACL: type=TABLE schema=public object=booking_status_korrekturen column=- grantee=anon privilege=REFERENCES grantor=postgres grantable=NO
 -- ACL: type=TABLE schema=public object=booking_status_korrekturen column=- grantee=anon privilege=SELECT grantor=postgres grantable=NO
@@ -19473,7 +19549,6 @@ CREATE INDEX idx_zuzahlung_korrekturen_verordnung ON zuzahlung_korrekturen USING
 -- ACL: type=TABLE schema=public object=booking_status_korrekturen column=- grantee=anon privilege=TRUNCATE grantor=postgres grantable=NO
 -- ACL: type=TABLE schema=public object=booking_status_korrekturen column=- grantee=anon privilege=UPDATE grantor=postgres grantable=NO
 -- ACL: type=TABLE schema=public object=booking_status_korrekturen column=- grantee=authenticated privilege=DELETE grantor=postgres grantable=NO
--- ACL: type=TABLE schema=public object=booking_status_korrekturen column=- grantee=authenticated privilege=INSERT grantor=postgres grantable=NO
 -- ACL: type=TABLE schema=public object=booking_status_korrekturen column=- grantee=authenticated privilege=MAINTAIN grantor=postgres grantable=NO
 -- ACL: type=TABLE schema=public object=booking_status_korrekturen column=- grantee=authenticated privilege=REFERENCES grantor=postgres grantable=NO
 -- ACL: type=TABLE schema=public object=booking_status_korrekturen column=- grantee=authenticated privilege=SELECT grantor=postgres grantable=NO

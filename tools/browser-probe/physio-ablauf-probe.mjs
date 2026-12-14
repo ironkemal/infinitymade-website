@@ -18,6 +18,7 @@ const startAntworten = {
   'GET /api/ai/_healthstate': { ok: true, active: false, mode: 'aus', diktat_verfuegbar: false, capabilities: {} },
   'GET /api/attendance/today': { today: '2026-10-19', record: null, fremd_stempeln: false },
   'GET /api/ausfall-melden/offen': { eintraege: [] },
+  [`GET /api/billing/zuzahlung/soll/${PHYSIO_TEST.prescriptionId}`]: { forderung: 0 },
   'GET /api/billing/positions': { positions: [{ x: 'X0501', kat: 'Therapie', label: 'Krankengymnastik', preis: 30 }] },
   'GET /api/booking-request/list': { requests: [] },
   'GET /api/entitlements': { mehrere_standorte: false },
@@ -312,6 +313,30 @@ try {
   await page.locator('#bkActionModal').waitFor({ state: 'hidden' });
   assert.deepEqual(behandlungsdaten(await snapshot(page)), vorRuecknahme, 'Erneuter Abschluss: gleicher Stand wie einmal abgeschlossen');
   console.log('OK Abschluss zurückgenommen, Fortschritt 0/6, erneut abgeschlossen mit gleichem Stand');
+
+  // „Nicht erschienen" (0185) und zurück mit „Doch behandelt": Einheit frei, dann wieder erbracht, keine Ausfallmarke mehr.
+  const dritter = (await snapshot(page)).bookings.find(b => b.start_time.startsWith('2026-11-03'));
+  const dritteSitzung = (await snapshot(page)).sessions.find(s => s.booking_id === dritter.id);
+  await kalendertag(page, '2026-11-03T11:30:00+01:00');
+  await terminkarte(page, '10:00').click();
+  await page.locator('#bkActionNoShowBtn').click();
+  await page.locator('#_absageSelect').waitFor();
+  await page.locator('#_absageConfirm').click();
+  await page.getByText('Patient nicht erschienen — 1 Einheit(en) wieder frei.', { exact: true }).waitFor();
+  stand = await snapshot(page);
+  assert.equal(stand.bookings.find(b => b.id === dritter.id).status, 'no_show');
+  assert.ok(!stand.sessions.find(s => s.id === dritteSitzung.id).booking_id, 'Einheit ist wieder frei');
+  await fortschrittPruefen(page, rxId, 1);
+  await kalendertag(page, '2026-11-03T11:30:00+01:00');
+  await terminkarte(page, '10:00').click();
+  await page.locator('#bkActionKorrekturBtn').click();
+  await page.getByText('Status korrigiert ✓', { exact: true }).waitFor();
+  stand = await snapshot(page);
+  const korrigiert = stand.bookings.find(b => b.id === dritter.id);
+  assert.deepEqual([korrigiert.status, korrigiert.no_show], ['completed', false]);
+  assert.deepEqual([stand.sessions.find(s => s.id === dritteSitzung.id)].map(s => [s.booking_id, s.status]), [[dritter.id, 'done']]);
+  console.log('OK Nicht erschienen gibt die Einheit frei, „Doch behandelt" holt sie zurück');
+
   const weg = `POST /api/booking/${erster.id}/sitzung-abschliessen`;
   assert.deepEqual(protokoll.abschluesse, [{ weg, status: 503 }, { weg, status: 200 }, { weg, status: 200 }]);
   assert.deepEqual(protokoll.httpfehler, [{ weg, status: 503 }], 'Unerwartete HTTP-Fehler');

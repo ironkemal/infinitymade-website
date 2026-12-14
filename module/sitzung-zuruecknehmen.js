@@ -11,24 +11,6 @@ import { alsBerlinDatum } from './berlin-datum.js';
  * Die Podologie hat ihren eigenen Rückweg (module/podo-storno.js).
  */
 
-/** Text je Sperrgrund aus `sitzung_ruecknahme_sperre` — für „Nicht erschienen" an einer erbrachten Einheit. */
-export const SPERR_TEXTE = {
-  ABGERECHNET: 'Die Verordnung ist bereits abgerechnet oder in Abrechnung. Die erbrachte Einheit lässt sich nicht mehr freigeben.',
-  EXTERN: 'Die Verordnung ist als extern abgerechnet markiert. Bitte zuerst die Markierung zurücknehmen.',
-  RECHNUNG: 'Zu dieser Verordnung gibt es eine abgeschlossene Rechnung. Bitte zuerst die Rechnung stornieren.',
-};
-
-/**
- * Wirft, wenn eine erbrachte Einheit dieses Termins nicht mehr frei werden darf. Lesefehler sperren.
- * @param {any} supabase
- * @param {string} bookingId
- */
-export async function pruefeRuecknahmeSperre(supabase, bookingId) {
-  const { data, error } = await supabase.rpc('sitzung_ruecknahme_sperre', { p_booking_id: bookingId });
-  if (error) throw new Error('Der Abrechnungsstand konnte nicht geprüft werden. Es wurde nichts geändert.');
-  if (data) throw new Error(SPERR_TEXTE[/** @type {keyof typeof SPERR_TEXTE} */ (data)] || 'Die verknüpfte Verordnung konnte nicht geprüft werden.');
-}
-
 /**
  * Wer sieht den Menüpunkt? Therapeut: eigener Termin, heute. Inhaber: immer. Die Datenbank prüft erneut.
  * Ohne verknüpfte Verordnungseinheit (Selbstzahler) gibt es nichts zurückzunehmen; fehlt der Join, entscheidet die Datenbank.

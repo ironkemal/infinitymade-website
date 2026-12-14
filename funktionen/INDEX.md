@@ -3,7 +3,7 @@
 > Üretim: 2026-12-14 · `node tools/funktionskarte.mjs`
 > **Elle düzenleme.** Script üretir; fonksiyon eklendiğinde "harita güncelle" ile tazelenir.
 
-**7478 fonksiyon** (7347 JS · 104 bash · 27 ps1) · 915 dosya · 43 sidebar modülü
+**7476 fonksiyon** (7345 JS · 104 bash · 27 ps1) · 915 dosya · 43 sidebar modülü
 
 ## Kopya adayları — aynı tabloya yazan, birbirini çağırmayan fonksiyonlar
 
@@ -144,9 +144,8 @@ Bu bir suçlama listesi değil, **inceleme kuyruğu**. Projede bilinçli katmanl
 - `oeffneAbwesenheitAssistent()` — [module/abwesenheit-termine.js:328](module/abwesenheit-termine.js#L328-L599) · 272 satır · bookings:update
 - `render()` — [module/abwesenheit-termine.js:424](module/abwesenheit-termine.js#L424-L594) · 171 satır · bookings:update
 
-**Yol 12 — `markiereNichtErschienen()`** · Ekran: _UI yolu çözülemedi_
-- `korrigiereNoShow()` — [module/booking-status-korrektur.js:94](module/booking-status-korrektur.js#L94-L151) · 58 satır · bookings:update
-- `markiereNichtErschienen()` — [module/termin-nicht-erschienen.js:119](module/termin-nicht-erschienen.js#L119-L217) · 99 satır · bookings:update
+**Yol 12 — `korrigiereNoShow()`** · Ekran: _UI yolu çözülemedi_
+- `korrigiereNoShow()` — [module/booking-status-korrektur.js:94](module/booking-status-korrektur.js#L94-L153) · 60 satır · bookings:update
 
 **Yol 13 — `bindeTermin()`** · Ekran: ortak yardımcı — 38 modülden çağrılıyor
 - `bindeTermin()` — [module/verordnung-termine.js:196](module/verordnung-termine.js#L196-L229) · 34 satır · bookings:update
@@ -297,10 +296,9 @@ Bu bir suçlama listesi değil, **inceleme kuyruğu**. Projede bilinçli katmanl
 - `linkBookingsToPrescriptionSessions()` — [dashboard.js:5939](dashboard.js#L5939-L6033) · 95 satır · prescription_sessions:update, prescription_sessions:insert
 - `gleicheSitzungenAb()` — [module/sitzung-abgleich.js:176](module/sitzung-abgleich.js#L176-L267) · 92 satır · prescription_sessions:upsert
 
-**Yol 3 — `markiereNichtErschienen()`** · Ekran: _UI yolu çözülemedi_
-- `korrigiereNoShow()` — [module/booking-status-korrektur.js:94](module/booking-status-korrektur.js#L94-L151) · 58 satır · prescription_sessions:update
-- `markiereNichtErschienen()` — [module/termin-nicht-erschienen.js:119](module/termin-nicht-erschienen.js#L119-L217) · 99 satır · prescription_sessions:update
-- `rebindeNoShowSitzungen()` — [module/termin-nicht-erschienen.js:302](module/termin-nicht-erschienen.js#L302-L338) · 37 satır · prescription_sessions:update
+**Yol 3 — `korrigiereNoShow()`** · Ekran: _UI yolu çözülemedi_
+- `korrigiereNoShow()` — [module/booking-status-korrektur.js:94](module/booking-status-korrektur.js#L94-L153) · 60 satır · prescription_sessions:update
+- `rebindeNoShowSitzungen()` — [module/termin-nicht-erschienen.js:229](module/termin-nicht-erschienen.js#L229-L265) · 37 satır · prescription_sessions:update
 
 **Yol 4 — `bucheErgaenzendMit()`** · Ekran: _UI yolu çözülemedi_
 - `bucheErgaenzendMit()` — [module/ergaenzend-mitbuchen.js:35](module/ergaenzend-mitbuchen.js#L35-L52) · 18 satır · prescription_sessions:update
@@ -605,11 +603,11 @@ fonksiyon id'yi tutuyor ve gövdesinde bir yerde HTML basıyor. İnceleme kuyru�
 ## En çok yazılan tablolar
 
 - `profiles` — 38 ayrı fonksiyon yazıyor
-- `bookings` — 21 ayrı fonksiyon yazıyor
+- `bookings` — 20 ayrı fonksiyon yazıyor
 - `prescriptions` — 16 ayrı fonksiyon yazıyor
 - `leads` — 13 ayrı fonksiyon yazıyor
 - `ops_customers` — 12 ayrı fonksiyon yazıyor
-- `prescription_sessions` — 10 ayrı fonksiyon yazıyor
+- `prescription_sessions` — 9 ayrı fonksiyon yazıyor
 - `document_vorlagen` — 9 ayrı fonksiyon yazıyor
 - `ops_todos` — 9 ayrı fonksiyon yazıyor
 - `services` — 8 ayrı fonksiyon yazıyor

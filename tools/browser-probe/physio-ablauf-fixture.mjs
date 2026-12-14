@@ -157,6 +157,17 @@ function installPhysioFixture(test, { tables, Query, templateService, templatePa
         && Date.parse(data.end_time) > Date.parse(data.start_time)) {
       const appointments = state.bookings.filter(matching);
       if (appointments.length === 1 && appointments[0].status === 'confirmed') result = [Object.assign(appointments[0], data)];
+    } else if (tab === 'prescriptions' && action === 'update' && Object.keys(data).length === 1
+        && (data.status === 'in_therapy' || data.behandlungsbeginn)) {
+      // Verordnungsfortschritt nach „Nicht erschienen" und „Doch behandelt".
+      result = state.prescriptions.filter(matching).map((row) => Object.assign(row, data));
+    } else if (tab === 'bookings' && action === 'update' && data.status === 'completed' && data.no_show === false && Object.keys(data).length === 2) {
+      result = state.bookings.filter((row) => matching(row) && row.status === 'no_show').map((row) => Object.assign(row, data));
+    } else if (tab === 'prescription_sessions' && action === 'update' && data.status === 'done' && data.done_at) {
+      result = state.sessions.filter(matching).map((row) => Object.assign(row, data));
+    } else if (tab === 'booking_status_korrekturen' && action === 'insert' && rows.length === 1
+        && data.geaendert_von === test.ownerId && bookingBelongs(data.booking_id)) {
+      result = [{ ...data }];
     }
 
     if (!result) {
@@ -312,6 +323,18 @@ function installPhysioFixture(test, { tables, Query, templateService, templatePa
       if (name === 'search_diagnosen') {
         const candidates = args.p_kind === 'dg' ? [group] : args.p_kind === 'icd' ? [diagnosis] : [group, diagnosis];
         return ok(candidates.filter(({ code, titel }) => matches(args.p_q, `${code} ${titel}`)));
+      }
+      // Nur das Nötige für den Klickweg; Regeln und Sperren prüft der SQL-Test zu 0185.
+      if (name === 'termin_nicht_erschienen') {
+        const ziel = state.bookings.find((item) => item.id === args.p_booking_id);
+        if (ziel?.status !== 'confirmed' || ziel.start_time !== args.p_startzeit) return { data: null, error: { code: 'PT409', message: 'TERMIN_GEAENDERT' } };
+        const frei = state.sessions.filter((item) => item.booking_id === ziel.id);
+        Object.assign(ziel, { status: 'no_show', no_show: true, cancellation_reason: args.p_grund,
+          no_show_session_links: frei.map((item) => ({ session_id: item.id, prescription_id: item.prescription_id })) });
+        for (const item of frei) Object.assign(item, { booking_id: null, status: 'planned' });
+        event('booking.noshow', { id: ziel.id });
+        refreshTables();
+        return ok({ freigegeben: frei.length, verordnungen: [test.prescriptionId] });
       }
       if (knownReadRpcs.has(name)) return baseRpc(name, args);
       bad(`Unbekannter RPC ${name}`);

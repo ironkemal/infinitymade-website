@@ -1,7 +1,7 @@
 {
  "erzeugt": "2026-12-14",
  "dateien": 915,
- "funktionen": 7478,
+ "funktionen": 7476,
  "module": [
   "abrechnung",
   "anamnese",
@@ -13502,6 +13502,7 @@
     "mandantLauf",
     "mapPrescriptionToDtaShape",
     "markiereBefunde",
+    "markiereNichtErschienen",
     "massgebendeVerordnung",
     "merke",
     "mitFehlerMelder",
@@ -22240,10 +22241,10 @@
     "ladeTermineJePatient",
     "loadBookingSlots",
     "loadModulePermissions",
+    "markiereNichtErschienen",
     "nurZiffern",
     "physioRpc",
     "platzAktion",
-    "pruefeRuecknahmeSperre",
     "rechteAbfrage",
     "registriereVeroeffentlicht",
     "renderBookingCalendar",
@@ -55616,6 +55617,7 @@
     "mandantLauf",
     "mapPrescriptionToDtaShape",
     "markiereBefunde",
+    "markiereNichtErschienen",
     "massgebendeVerordnung",
     "merke",
     "mitFehlerMelder",
@@ -70299,7 +70301,6 @@
     "loadVisibilityMatrix",
     "lokalLaden",
     "main",
-    "markiereNichtErschienen",
     "maskeEinbetten",
     "migratePodologieLegacyServices",
     "migrierePhysioAltlast",
@@ -93788,7 +93789,6 @@
     "ladeHandlungsbedarfInput",
     "ladePraxisAngabenMitStandort",
     "laden",
-    "markiereNichtErschienen",
     "montiereStartansicht",
     "mountMailSignaturen",
     "mountRaumTagesansicht",
@@ -131516,6 +131516,7 @@
     "mandantLauf",
     "mapPrescriptionToDtaShape",
     "markiereBefunde",
+    "markiereNichtErschienen",
     "massgebendeVerordnung",
     "merke",
     "mitFehlerMelder",
@@ -186468,8 +186469,8 @@
    "lang": "js",
    "file": "module/booking-status-korrektur.js",
    "start": 94,
-   "end": 151,
-   "lines": 58,
+   "end": 153,
+   "lines": 60,
    "spiegelHinweis": null,
    "tables": [
     "bookings",
@@ -186511,8 +186512,8 @@
    "kind": "function",
    "lang": "js",
    "file": "module/booking-status-korrektur.js",
-   "start": 159,
-   "end": 163,
+   "start": 161,
+   "end": 165,
    "lines": 5,
    "spiegelHinweis": null,
    "tables": [],
@@ -189591,6 +189592,7 @@
     "mandantLauf",
     "mapPrescriptionToDtaShape",
     "markiereBefunde",
+    "markiereNichtErschienen",
     "massgebendeVerordnung",
     "merke",
     "mitFehlerMelder",
@@ -196380,7 +196382,6 @@
     "ladeHandlungsbedarfInput",
     "ladePraxisAngabenMitStandort",
     "laden",
-    "markiereNichtErschienen",
     "montiereStartansicht",
     "mountMailSignaturen",
     "mountRaumTagesansicht",
@@ -206378,7 +206379,6 @@
     "markiereErgebnis",
     "markiereErledigt",
     "markiereGeprueft",
-    "markiereNichtErschienen",
     "markiereRechnungBezahlt",
     "maybeOfferAppointmentConfirmEmail",
     "meldeVerbindungsfehler",
@@ -245846,7 +245846,6 @@
     "ladeHandlungsbedarfInput",
     "ladePraxisAngabenMitStandort",
     "laden",
-    "markiereNichtErschienen",
     "montiereStartansicht",
     "mountMailSignaturen",
     "mountRaumTagesansicht",
@@ -246220,7 +246219,6 @@
     "markiereErgebnis",
     "markiereErledigt",
     "markiereGeprueft",
-    "markiereNichtErschienen",
     "markiereRechnungBezahlt",
     "maybeOfferAppointmentConfirmEmail",
     "meldeVerbindungsfehler",
@@ -289427,7 +289425,6 @@
     "ladeHandlungsbedarfInput",
     "ladePraxisAngabenMitStandort",
     "laden",
-    "markiereNichtErschienen",
     "montiereStartansicht",
     "mountMailSignaturen",
     "mountRaumTagesansicht",
@@ -289514,7 +289511,6 @@
     "(datei) api-backend/sync_heilmittel_katalog.js",
     "(datei) module/kiosk.js",
     "(datei) module/leistung-zuordnung.js",
-    "(datei) module/termin-nicht-erschienen.js",
     "(datei) module/verordnung-podo.js",
     "(datei) tools/browser-probe/doppelklick-probe.mjs",
     "(datei) tools/check-security-definer-grants.mjs",
@@ -305034,7 +305030,6 @@
     "ladeHandlungsbedarfInput",
     "ladePraxisAngabenMitStandort",
     "laden",
-    "markiereNichtErschienen",
     "montiereStartansicht",
     "mountMailSignaturen",
     "mountRaumTagesansicht",
@@ -315138,41 +315133,12 @@
    "uiPfad": []
   },
   {
-   "name": "pruefeRuecknahmeSperre",
-   "kind": "function",
-   "lang": "js",
-   "file": "module/sitzung-zuruecknehmen.js",
-   "start": 26,
-   "end": 30,
-   "lines": 5,
-   "spiegelHinweis": null,
-   "tables": [],
-   "rpcs": [
-    "sitzung_ruecknahme_sperre"
-   ],
-   "writes": [],
-   "endpoints": [],
-   "storage": [],
-   "domIds": [],
-   "domRenderIds": [],
-   "domRender": false,
-   "calls": [
-    "rpc"
-   ],
-   "calledBy": [
-    "markiereNichtErschienen"
-   ],
-   "modules": [],
-   "gemeinsam": false,
-   "uiPfad": []
-  },
-  {
    "name": "ruecknahmeSichtbar",
    "kind": "function",
    "lang": "js",
    "file": "module/sitzung-zuruecknehmen.js",
-   "start": 38,
-   "end": 44,
+   "start": 20,
+   "end": 26,
    "lines": 7,
    "spiegelHinweis": null,
    "tables": [],
@@ -315239,8 +315205,8 @@
    "kind": "function",
    "lang": "js",
    "file": "module/sitzung-zuruecknehmen.js",
-   "start": 51,
-   "end": 56,
+   "start": 33,
+   "end": 38,
    "lines": 6,
    "spiegelHinweis": null,
    "tables": [],
@@ -315310,8 +315276,8 @@
    "kind": "function",
    "lang": "js",
    "file": "module/sitzung-zuruecknehmen.js",
-   "start": 63,
-   "end": 77,
+   "start": 45,
+   "end": 59,
    "lines": 15,
    "spiegelHinweis": null,
    "tables": [],
@@ -315339,8 +315305,8 @@
    "kind": "function",
    "lang": "js",
    "file": "module/sitzung-zuruecknehmen.js",
-   "start": 87,
-   "end": 135,
+   "start": 69,
+   "end": 117,
    "lines": 49,
    "spiegelHinweis": null,
    "tables": [],
@@ -315374,8 +315340,8 @@
    "kind": "arrow",
    "lang": "js",
    "file": "module/sitzung-zuruecknehmen.js",
-   "start": 91,
-   "end": 102,
+   "start": 73,
+   "end": 84,
    "lines": 12,
    "spiegelHinweis": null,
    "tables": [],
@@ -328887,7 +328853,6 @@
     "ladeHandlungsbedarfInput",
     "ladePraxisAngabenMitStandort",
     "laden",
-    "markiereNichtErschienen",
     "montiereStartansicht",
     "mountMailSignaturen",
     "mountRaumTagesansicht",
@@ -330085,7 +330050,6 @@
     "ladeHandlungsbedarfInput",
     "ladePraxisAngabenMitStandort",
     "laden",
-    "markiereNichtErschienen",
     "montiereStartansicht",
     "mountMailSignaturen",
     "mountRaumTagesansicht",
@@ -348520,37 +348484,12 @@
    "uiPfad": []
   },
   {
-   "name": "baueSessionLinks",
-   "kind": "function",
-   "lang": "js",
-   "file": "module/termin-nicht-erschienen.js",
-   "start": 73,
-   "end": 82,
-   "lines": 10,
-   "spiegelHinweis": null,
-   "tables": [],
-   "rpcs": [],
-   "writes": [],
-   "endpoints": [],
-   "storage": [],
-   "domIds": [],
-   "domRenderIds": [],
-   "domRender": false,
-   "calls": [],
-   "calledBy": [
-    "markiereNichtErschienen"
-   ],
-   "modules": [],
-   "gemeinsam": false,
-   "uiPfad": []
-  },
-  {
    "name": "einmalJeSitzung",
    "kind": "function",
    "lang": "js",
    "file": "module/termin-nicht-erschienen.js",
-   "start": 85,
-   "end": 95,
+   "start": 82,
+   "end": 92,
    "lines": 11,
    "spiegelHinweis": null,
    "tables": [],
@@ -348620,8 +348559,8 @@
    "kind": "function",
    "lang": "js",
    "file": "module/termin-nicht-erschienen.js",
-   "start": 106,
-   "end": 108,
+   "start": 103,
+   "end": 105,
    "lines": 3,
    "spiegelHinweis": null,
    "tables": [],
@@ -348689,33 +348628,26 @@
    "kind": "function",
    "lang": "js",
    "file": "module/termin-nicht-erschienen.js",
-   "start": 119,
-   "end": 217,
-   "lines": 99,
+   "start": 116,
+   "end": 144,
+   "lines": 29,
    "spiegelHinweis": null,
-   "tables": [
-    "prescription_sessions",
-    "bookings"
+   "tables": [],
+   "rpcs": [
+    "termin_nicht_erschienen"
    ],
-   "rpcs": [],
-   "writes": [
-    "bookings:update",
-    "prescription_sessions:update"
-   ],
+   "writes": [],
    "endpoints": [],
    "storage": [],
    "domIds": [],
    "domRenderIds": [],
    "domRender": false,
    "calls": [
-    "baueSessionLinks",
     "emit",
     "error",
-    "lesen",
+    "get",
     "nichtErschienenSperrgrund",
-    "pruefeRuecknahmeSperre",
-    "update",
-    "warn"
+    "rpc"
    ],
    "calledBy": [
     "(datei) module/termin-nicht-erschienen.js",
@@ -348731,8 +348663,8 @@
    "kind": "function",
    "lang": "js",
    "file": "module/termin-nicht-erschienen.js",
-   "start": 235,
-   "end": 240,
+   "start": 162,
+   "end": 167,
    "lines": 6,
    "spiegelHinweis": null,
    "tables": [],
@@ -348797,8 +348729,8 @@
    "kind": "function",
    "lang": "js",
    "file": "module/termin-nicht-erschienen.js",
-   "start": 268,
-   "end": 288,
+   "start": 195,
+   "end": 215,
    "lines": 21,
    "spiegelHinweis": null,
    "tables": [
@@ -348869,8 +348801,8 @@
    "kind": "function",
    "lang": "js",
    "file": "module/termin-nicht-erschienen.js",
-   "start": 302,
-   "end": 338,
+   "start": 229,
+   "end": 265,
    "lines": 37,
    "spiegelHinweis": null,
    "tables": [
@@ -435850,7 +435782,6 @@
     "ladeHandlungsbedarfInput",
     "ladePraxisAngabenMitStandort",
     "laden",
-    "markiereNichtErschienen",
     "montiereStartansicht",
     "mountMailSignaturen",
     "mountRaumTagesansicht",
@@ -449441,7 +449372,6 @@
     "ladeHandlungsbedarfInput",
     "ladePraxisAngabenMitStandort",
     "laden",
-    "markiereNichtErschienen",
     "montiereStartansicht",
     "mountMailSignaturen",
     "mountRaumTagesansicht",
@@ -450241,8 +450171,8 @@
    "lang": "js",
    "file": "tools/browser-probe/physio-ablauf-fixture.mjs",
    "start": 26,
-   "end": 322,
-   "lines": 297,
+   "end": 345,
+   "lines": 320,
    "spiegelHinweis": null,
    "tables": [],
    "rpcs": [],
@@ -450263,6 +450193,7 @@
     "has",
     "hasOwn",
     "matches",
+    "matching",
     "ok",
     "parse",
     "push",
@@ -450449,7 +450380,8 @@
    ],
    "calledBy": [
     "api",
-    "installPhysioFixture"
+    "installPhysioFixture",
+    "matches"
    ],
    "modules": [
     "abrechnung",
@@ -450590,7 +450522,8 @@
    "calledBy": [
     "api",
     "doctorById",
-    "installPhysioFixture"
+    "installPhysioFixture",
+    "matches"
    ],
    "modules": [
     "abrechnung",
@@ -450880,7 +450813,8 @@
     "uid"
    ],
    "calledBy": [
-    "(datei) api-backend/ai/pii-mask.js"
+    "(datei) api-backend/ai/pii-mask.js",
+    "installPhysioFixture"
    ],
    "modules": [],
    "gemeinsam": false,
@@ -450891,8 +450825,8 @@
    "kind": "arrow",
    "lang": "js",
    "file": "tools/browser-probe/physio-ablauf-fixture.mjs",
-   "start": 172,
-   "end": 176,
+   "start": 183,
+   "end": 187,
    "lines": 5,
    "spiegelHinweis": null,
    "tables": [],
@@ -450962,8 +450896,8 @@
    "kind": "function",
    "lang": "js",
    "file": "tools/browser-probe/physio-ablauf-fixture.mjs",
-   "start": 173,
-   "end": 176,
+   "start": 184,
+   "end": 187,
    "lines": 4,
    "spiegelHinweis": null,
    "tables": [],
@@ -451054,8 +450988,8 @@
    "kind": "function",
    "lang": "js",
    "file": "tools/browser-probe/physio-ablauf-fixture.mjs",
-   "start": 178,
-   "end": 292,
+   "start": 189,
+   "end": 303,
    "lines": 115,
    "spiegelHinweis": null,
    "tables": [],
@@ -451151,9 +451085,9 @@
    "kind": "arrow",
    "lang": "js",
    "file": "tools/browser-probe/physio-ablauf-fixture.mjs",
-   "start": 302,
-   "end": 321,
-   "lines": 20,
+   "start": 313,
+   "end": 344,
+   "lines": 32,
    "spiegelHinweis": null,
    "tables": [],
    "rpcs": [],
@@ -451165,8 +451099,11 @@
    "domRender": false,
    "calls": [
     "bad",
+    "event",
+    "find",
     "has",
-    "ok"
+    "ok",
+    "refreshTables"
    ],
    "calledBy": [
     "(datei) module/rezept-patientenfeld.js",
@@ -451233,8 +451170,8 @@
    "kind": "arrow",
    "lang": "js",
    "file": "tools/browser-probe/physio-ablauf-probe.mjs",
-   "start": 30,
-   "end": 98,
+   "start": 31,
+   "end": 99,
    "lines": 69,
    "spiegelHinweis": null,
    "tables": [],
@@ -451321,8 +451258,8 @@
    "kind": "function",
    "lang": "js",
    "file": "tools/browser-probe/physio-ablauf-probe.mjs",
-   "start": 33,
-   "end": 98,
+   "start": 34,
+   "end": 99,
    "lines": 66,
    "spiegelHinweis": null,
    "tables": [],
@@ -451399,8 +451336,8 @@
    "kind": "function",
    "lang": "js",
    "file": "tools/browser-probe/physio-ablauf-probe.mjs",
-   "start": 100,
-   "end": 129,
+   "start": 101,
+   "end": 130,
    "lines": 30,
    "spiegelHinweis": null,
    "tables": [],
@@ -451432,8 +451369,8 @@
    "kind": "function",
    "lang": "js",
    "file": "tools/browser-probe/physio-ablauf-probe.mjs",
-   "start": 131,
-   "end": 137,
+   "start": 132,
+   "end": 138,
    "lines": 7,
    "spiegelHinweis": null,
    "tables": [],
@@ -451460,8 +451397,8 @@
    "kind": "function",
    "lang": "js",
    "file": "tools/browser-probe/physio-ablauf-probe.mjs",
-   "start": 139,
-   "end": 174,
+   "start": 140,
+   "end": 175,
    "lines": 36,
    "spiegelHinweis": null,
    "tables": [],
@@ -451495,8 +451432,8 @@
    "kind": "function",
    "lang": "js",
    "file": "tools/browser-probe/physio-ablauf-probe.mjs",
-   "start": 176,
-   "end": 181,
+   "start": 177,
+   "end": 182,
    "lines": 6,
    "spiegelHinweis": null,
    "tables": [],
@@ -451569,8 +451506,8 @@
    "kind": "function",
    "lang": "js",
    "file": "tools/browser-probe/physio-ablauf-probe.mjs",
-   "start": 183,
-   "end": 185,
+   "start": 184,
+   "end": 186,
    "lines": 3,
    "spiegelHinweis": null,
    "tables": [],
@@ -451596,8 +451533,8 @@
    "kind": "function",
    "lang": "js",
    "file": "tools/browser-probe/physio-ablauf-probe.mjs",
-   "start": 187,
-   "end": 197,
+   "start": 188,
+   "end": 198,
    "lines": 11,
    "spiegelHinweis": null,
    "tables": [],
@@ -451627,8 +451564,8 @@
    "kind": "function",
    "lang": "js",
    "file": "tools/browser-probe/physio-ablauf-probe.mjs",
-   "start": 199,
-   "end": 209,
+   "start": 200,
+   "end": 210,
    "lines": 11,
    "spiegelHinweis": null,
    "tables": [],
@@ -451657,8 +451594,8 @@
    "kind": "function",
    "lang": "js",
    "file": "tools/browser-probe/physio-ablauf-probe.mjs",
-   "start": 211,
-   "end": 233,
+   "start": 212,
+   "end": 234,
    "lines": 23,
    "spiegelHinweis": null,
    "tables": [],
@@ -451689,8 +451626,8 @@
    "kind": "arrow",
    "lang": "js",
    "file": "tools/browser-probe/physio-ablauf-probe.mjs",
-   "start": 214,
-   "end": 232,
+   "start": 215,
+   "end": 233,
    "lines": 19,
    "spiegelHinweis": null,
    "tables": [],
@@ -451764,8 +451701,8 @@
    "kind": "function",
    "lang": "js",
    "file": "tools/browser-probe/physio-ablauf-probe.mjs",
-   "start": 220,
-   "end": 232,
+   "start": 221,
+   "end": 233,
    "lines": 13,
    "spiegelHinweis": null,
    "tables": [],
@@ -451834,9 +451771,9 @@
    "kind": "arrow",
    "lang": "js",
    "file": "tools/browser-probe/physio-ablauf-probe.mjs",
-   "start": 235,
-   "end": 322,
-   "lines": 88,
+   "start": 236,
+   "end": 347,
+   "lines": 112,
    "spiegelHinweis": null,
    "tables": [],
    "rpcs": [],
@@ -455549,7 +455486,6 @@
     "ladeHandlungsbedarfInput",
     "ladePraxisAngabenMitStandort",
     "laden",
-    "markiereNichtErschienen",
     "montiereStartansicht",
     "mountMailSignaturen",
     "mountRaumTagesansicht",
@@ -469076,6 +469012,7 @@
     "mapPrescriptionToDtaShape",
     "markiere",
     "matchIcdToDg",
+    "matches",
     "matching",
     "maybeOfferAppointmentConfirmEmail",
     "melde",
@@ -488704,26 +488641,14 @@
      ]
     },
     {
-     "leitfunktion": "markiereNichtErschienen",
+     "leitfunktion": "korrigiereNoShow",
      "funktionen": [
       {
        "name": "korrigiereNoShow",
        "file": "module/booking-status-korrektur.js",
        "start": 94,
-       "end": 151,
-       "lines": 58,
-       "writes": [
-        "bookings:update"
-       ],
-       "modules": [],
-       "uiPfad": []
-      },
-      {
-       "name": "markiereNichtErschienen",
-       "file": "module/termin-nicht-erschienen.js",
-       "start": 119,
-       "end": 217,
-       "lines": 99,
+       "end": 153,
+       "lines": 60,
        "writes": [
         "bookings:update"
        ],
@@ -490768,26 +490693,14 @@
      ]
     },
     {
-     "leitfunktion": "markiereNichtErschienen",
+     "leitfunktion": "korrigiereNoShow",
      "funktionen": [
       {
        "name": "korrigiereNoShow",
        "file": "module/booking-status-korrektur.js",
        "start": 94,
-       "end": 151,
-       "lines": 58,
-       "writes": [
-        "prescription_sessions:update"
-       ],
-       "modules": [],
-       "uiPfad": []
-      },
-      {
-       "name": "markiereNichtErschienen",
-       "file": "module/termin-nicht-erschienen.js",
-       "start": 119,
-       "end": 217,
-       "lines": 99,
+       "end": 153,
+       "lines": 60,
        "writes": [
         "prescription_sessions:update"
        ],
@@ -490797,8 +490710,8 @@
       {
        "name": "rebindeNoShowSitzungen",
        "file": "module/termin-nicht-erschienen.js",
-       "start": 302,
-       "end": 338,
+       "start": 229,
+       "end": 265,
        "lines": 37,
        "writes": [
         "prescription_sessions:update"
@@ -496858,7 +496771,7 @@
     "module/therapiebericht.js:71",
     "ops/tools/ingest.mjs:76",
     "ops/tools/regroup.mjs:58",
-    "tools/browser-probe/physio-ablauf-fixture.mjs:178"
+    "tools/browser-probe/physio-ablauf-fixture.mjs:189"
    ],
    "aynalar": []
   },
@@ -497864,7 +497777,7 @@
    "orte": [
     "api-backend/billing/zuzahlung/calculator.js:38",
     "module/zuzahlung-rechnen.js:58",
-    "tools/browser-probe/physio-ablauf-probe.mjs:176"
+    "tools/browser-probe/physio-ablauf-probe.mjs:177"
    ],
    "aynalar": []
   },
@@ -498017,7 +497930,7 @@
    "orte": [
     "api-backend/lib/rezept-felder.js:379",
     "tools/browser-probe/dashboard-ops-fixture.js:106",
-    "tools/browser-probe/physio-ablauf-fixture.mjs:173"
+    "tools/browser-probe/physio-ablauf-fixture.mjs:184"
    ],
    "aynalar": []
   },
@@ -498043,7 +497956,7 @@
    "name": "ruf",
    "orte": [
     "module/extern-abgerechnet.js:26",
-    "module/sitzung-zuruecknehmen.js:91",
+    "module/sitzung-zuruecknehmen.js:73",
     "module/zuzahlung-korrektur.js:102"
    ],
    "aynalar": []
@@ -498125,7 +498038,7 @@
    "orte": [
     "module/rezept-barcode-bestaetigung.js:111",
     "module/rezept-speicher-riegel.js:26",
-    "tools/browser-probe/physio-ablauf-probe.mjs:30"
+    "tools/browser-probe/physio-ablauf-probe.mjs:31"
    ],
    "aynalar": []
   },
@@ -499831,7 +499744,7 @@
    "name": "passt",
    "orte": [
     "katalog-suche.js:598",
-    "tools/browser-probe/physio-ablauf-probe.mjs:214"
+    "tools/browser-probe/physio-ablauf-probe.mjs:215"
    ],
    "aynalar": []
   },

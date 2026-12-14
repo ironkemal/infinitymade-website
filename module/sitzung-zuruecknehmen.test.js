@@ -2,7 +2,7 @@
 // „Abschluss zurücknehmen" (Ops #419, B-18): Sichtbarkeit, Rückfrage, Ablauf. Sperren und Rechte prüft 0182 in SQL.
 import { test, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { ruecknahmeSichtbar, rueckfrage, nimmAbschlussZurueck, pruefeRuecknahmeSperre } from './sitzung-zuruecknehmen.js';
+import { ruecknahmeSichtbar, rueckfrage, nimmAbschlussZurueck } from './sitzung-zuruecknehmen.js';
 
 const formatEur = (/** @type {number} */ n) => `${n.toFixed(2).replace('.', ',')} €`;
 const T = { id: 't1', status: 'completed', start_time: '2026-12-14T09:00:00.000Z', user_id: 'ich' };
@@ -124,12 +124,4 @@ test('Doppelklick löst nur einen Vorgang aus', async () => {
   const [a, b] = await Promise.all([nimmAbschlussZurueck(ctx, { ...T }), nimmAbschlussZurueck(ctx, { ...T })]);
   assert.deepEqual([a, b], [true, false]);
   assert.equal(log.koerper.length, 2);
-});
-
-test('Sperrauskunft: frei, gesperrt, unbekannter Code und Lesefehler', async () => {
-  const db = (/** @type {any} */ antwort) => ({ rpc: async () => antwort });
-  await pruefeRuecknahmeSperre(db({ data: null, error: null }), 't1');
-  await assert.rejects(pruefeRuecknahmeSperre(db({ data: 'RECHNUNG', error: null }), 't1'), /Rechnung stornieren/);
-  await assert.rejects(pruefeRuecknahmeSperre(db({ data: 'NEU', error: null }), 't1'), /nicht geprüft/);
-  await assert.rejects(pruefeRuecknahmeSperre(db({ data: null, error: { code: 'PGRST202' } }), 't1'), /nichts geändert/);
 });

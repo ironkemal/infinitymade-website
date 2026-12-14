@@ -1,6 +1,6 @@
 import { statusAusTopf } from './verordnung-topf.js?v=20260930c';
 import { emit } from './signal.js?v=20260813';
-import { rebindeNoShowSitzungen } from './termin-nicht-erschienen.js?v=20261214n1';
+import { rebindeNoShowSitzungen } from './termin-nicht-erschienen.js?v=20261214p1';
 
 /**
  * booking-status-korrektur.js — nachträgliche bookings.status-Korrektur
@@ -112,7 +112,7 @@ export async function korrigiereNoShow(ctx, booking) {
   const neuerStatus = 'completed';
 
   const { error: bkErr } = await supabase.from('bookings')
-    .update({ status: neuerStatus }).eq('id', booking.id);
+    .update({ status: neuerStatus, no_show: false }).eq('id', booking.id); // Marke weg, sonst gilt der Termin weiter als Ausfall
   if (bkErr) { showToast('Fehler: ' + bkErr.message, 'error'); return false; }
 
   // Physio/Ergo/Logo: die Sitzungszeile zieht mit, sonst zaehlt die
@@ -145,8 +145,10 @@ export async function korrigiereNoShow(ctx, booking) {
   if (logErr) console.error('[korrigiereNoShow] Korrekturprotokoll fehlgeschlagen', logErr);
 
   booking.status = neuerStatus;
+  booking.no_show = false;
   emit('bookings:changed', { id: booking.id });
-  showToast('Status korrigiert ✓', 'success');
+  if (logErr) showToast('Status korrigiert, aber der Eintrag im Korrekturprotokoll fehlt. Bitte melden.', 'warning');
+  else showToast('Status korrigiert ✓', 'success');
   return true;
 }
 
