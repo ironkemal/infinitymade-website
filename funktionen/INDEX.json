@@ -1,7 +1,7 @@
 {
  "erzeugt": "2026-12-14",
  "dateien": 914,
- "funktionen": 7448,
+ "funktionen": 7450,
  "module": [
   "abrechnung",
   "anamnese",
@@ -84107,6 +84107,7 @@
     "beZiele",
     "begrenzeFeld",
     "berechneAnamneseFortschritt",
+    "berechneJournalSummen",
     "berechneRasterScrollTop",
     "berechneRenderScale",
     "bewerte",
@@ -184385,6 +184386,7 @@
    ],
    "calledBy": [
     "anfragenAufbereiten",
+    "berechneJournalSummen",
     "berlinHeute",
     "berlinTag",
     "erstelleZahlungsjournalLader",
@@ -201610,6 +201612,7 @@
     "createHandlungsbedarfKarte",
     "createOffenePostenRouter",
     "ctxFor",
+    "erstelleZahlungsjournalLader",
     "exportAenderungsprotokollCsv",
     "exportFahrtenbuchCsv",
     "exportPatientenverzeichnisCsv",
@@ -261171,6 +261174,7 @@
     "createHandlungsbedarfKarte",
     "createOffenePostenRouter",
     "ctxFor",
+    "erstelleZahlungsjournalLader",
     "exportAenderungsprotokollCsv",
     "exportFahrtenbuchCsv",
     "exportPatientenverzeichnisCsv",
@@ -275353,6 +275357,7 @@
     "createHandlungsbedarfKarte",
     "createOffenePostenRouter",
     "ctxFor",
+    "erstelleZahlungsjournalLader",
     "exportAenderungsprotokollCsv",
     "exportFahrtenbuchCsv",
     "exportPatientenverzeichnisCsv",
@@ -385213,13 +385218,66 @@
    ]
   },
   {
+   "name": "berechneJournalSummen",
+   "kind": "function",
+   "lang": "js",
+   "file": "module/zahlungsjournal-laden.js",
+   "start": 13,
+   "end": 43,
+   "lines": 31,
+   "spiegelHinweis": null,
+   "tables": [],
+   "rpcs": [],
+   "writes": [],
+   "endpoints": [],
+   "storage": [],
+   "domIds": [],
+   "domRenderIds": [],
+   "domRender": false,
+   "calls": [
+    "alsBerlinDatum",
+    "round"
+   ],
+   "calledBy": [
+    "erstelleZahlungsjournalLader"
+   ],
+   "modules": [],
+   "gemeinsam": false,
+   "uiPfad": []
+  },
+  {
+   "name": "fmtTagDe",
+   "kind": "function",
+   "lang": "js",
+   "file": "module/zahlungsjournal-laden.js",
+   "start": 46,
+   "end": 49,
+   "lines": 4,
+   "spiegelHinweis": null,
+   "tables": [],
+   "rpcs": [],
+   "writes": [],
+   "endpoints": [],
+   "storage": [],
+   "domIds": [],
+   "domRenderIds": [],
+   "domRender": false,
+   "calls": [],
+   "calledBy": [
+    "erstelleZahlungsjournalLader"
+   ],
+   "modules": [],
+   "gemeinsam": false,
+   "uiPfad": []
+  },
+  {
    "name": "erstelleZahlungsjournalLader",
    "kind": "function",
    "lang": "js",
    "file": "module/zahlungsjournal-laden.js",
-   "start": 22,
-   "end": 113,
-   "lines": 92,
+   "start": 66,
+   "end": 191,
+   "lines": 126,
    "spiegelHinweis": null,
    "tables": [],
    "rpcs": [],
@@ -385232,15 +385290,21 @@
     "blFilterFrom",
     "blFilterTo",
     "blFilterType",
-    "blFilterZahlart"
+    "blFilterZahlart",
+    "blSummary"
    ],
-   "domRenderIds": [],
-   "domRender": false,
+   "domRenderIds": [
+    "blSummary"
+   ],
+   "domRender": true,
    "calls": [
     "alsBerlinDatum",
+    "berechneJournalSummen",
     "escapeHtml",
     "fehlertextAus",
     "fmtEur",
+    "fmtTagDe",
+    "heute",
     "json",
     "showToast",
     "triggerStorno",

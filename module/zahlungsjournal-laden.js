@@ -5,6 +5,50 @@ import { fehlertextAus } from './api-sitzung.js?v=20261118s1';
 const BELEGART = { zuzahlung: 'Zuzahlung', barverkauf: 'Barverkauf', storno: 'Storno', ausfall: 'Ausfallhonorar', rechnung: 'Rechnung' };
 
 /**
+ * Berechnet Tagessumme (heute bzw. Einzeltag) und Zeitraum-Saldo centgenau (V-12).
+ *
+ * @param {Array<{ amount_eur?: number | string | null, created_at?: string | null, zahlart?: string | null }>} rows
+ * @param {string} heuteIso  YYYY-MM-DD (Europe/Berlin)
+ */
+export function berechneJournalSummen(rows, heuteIso) {
+  let gesamtCent = 0;
+  let heuteCent = 0;
+  let heuteAnzahl = 0;
+  /** @type {Record<string, number>} */
+  const nachZahlartCent = {};
+  /** @type {Record<string, number>} */
+  const heuteZahlartCent = {};
+
+  for (const r of rows || []) {
+    const cent = Math.round(Number(r?.amount_eur || 0) * 100);
+    if (!Number.isFinite(cent)) continue;
+    gesamtCent += cent;
+    const z = r?.zahlart || 'sonstiges';
+    nachZahlartCent[z] = (nachZahlartCent[z] || 0) + cent;
+    const tag = r?.created_at ? alsBerlinDatum(r.created_at) : '';
+    if (tag && tag === heuteIso) {
+      heuteCent += cent;
+      heuteAnzahl++;
+      heuteZahlartCent[z] = (heuteZahlartCent[z] || 0) + cent;
+    }
+  }
+  return {
+    anzahl: (rows || []).length,
+    gesamtEur: gesamtCent / 100,
+    heuteAnzahl,
+    heuteEur: heuteCent / 100,
+    nachZahlartEur: Object.fromEntries(Object.entries(nachZahlartCent).map(([k, v]) => [k, v / 100])),
+    heuteZahlartEur: Object.fromEntries(Object.entries(heuteZahlartCent).map(([k, v]) => [k, v / 100])),
+  };
+}
+
+/** @param {string} iso */
+function fmtTagDe(iso) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso || ''));
+  return m ? `${m[3]}.${m[2]}.${m[1]}` : String(iso || '');
+}
+
+/**
  * Latest filter request owns the rendered journal; stale responses never append.
  * @param {object} deps
  * @param {Document | any} deps.document
@@ -69,11 +113,44 @@ return async function loadBelegliste() {
     const rows = await res.json();
     if (request !== generation) return;
 
+    const summaryEl = document.getElementById('blSummary');
+    const heuteIso = alsBerlinDatum(new Date());
     if (!rows || !rows.length) {
       empty.hidden = false;
+      if (summaryEl) { summaryEl.innerHTML = ''; summaryEl.hidden = true; }
       return;
     }
     empty.hidden = true;
+
+    if (summaryEl) {
+      const s = berechneJournalSummen(rows, heuteIso);
+      const einzeltag = from && from === to;
+      const tagesWert = einzeltag ? s.gesamtEur : s.heuteEur;
+      const tagesAnzahl = einzeltag ? s.anzahl : s.heuteAnzahl;
+      const tagesLabel = einzeltag ? `Tagessumme (${fmtTagDe(from)})` : `Tagessumme heute (${fmtTagDe(heuteIso)})`;
+      const tagesZahlarten = Object.entries(einzeltag ? s.nachZahlartEur : s.heuteZahlartEur)
+        .filter(([, v]) => Math.abs(v) > 0.001)
+        .map(([k, v]) => `${escapeHtml(zahlartLabel(k))}: ${fmtEur(v)}`)
+        .join(' · ');
+      const gesamtZahlarten = Object.entries(s.nachZahlartEur)
+        .filter(([, v]) => Math.abs(v) > 0.001)
+        .map(([k, v]) => `${escapeHtml(zahlartLabel(k))}: ${fmtEur(v)}`)
+        .join(' · ');
+      const tagesFarbe = tagesWert < 0 ? 'var(--danger)' : 'var(--success)';
+      const gesamtFarbe = s.gesamtEur < 0 ? 'var(--danger)' : 'var(--text-main)';
+      summaryEl.innerHTML = `
+        <div>
+          <div style="font-size:11px;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.03em;">${escapeHtml(tagesLabel)}</div>
+          <div style="font-size:18px;font-weight:700;font-variant-numeric:tabular-nums;color:${tagesFarbe};">${fmtEur(tagesWert)} <span style="font-size:12px;font-weight:500;color:var(--text-muted);">(${tagesAnzahl} ${tagesAnzahl === 1 ? 'Beleg' : 'Belege'})</span></div>
+          ${tagesZahlarten ? `<div style="font-size:11.5px;color:var(--text-muted);margin-top:2px;">${tagesZahlarten}</div>` : ''}
+        </div>
+        ${einzeltag ? '' : `<div style="text-align:right;">
+          <div style="font-size:11px;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.03em;">Saldo Auswahl (${s.anzahl} ${s.anzahl === 1 ? 'Beleg' : 'Belege'})</div>
+          <div style="font-size:18px;font-weight:700;font-variant-numeric:tabular-nums;color:${gesamtFarbe};">${fmtEur(s.gesamtEur)}</div>
+          ${gesamtZahlarten ? `<div style="font-size:11.5px;color:var(--text-muted);margin-top:2px;">${gesamtZahlarten}</div>` : ''}
+        </div>`}`;
+      summaryEl.hidden = false;
+    }
 
     rows.forEach((/** @type {any} */ r) => {
       const dateStr = new Date(r.created_at).toLocaleString('de-DE', { timeZone: 'Europe/Berlin' });

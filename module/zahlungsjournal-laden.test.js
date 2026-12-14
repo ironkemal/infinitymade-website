@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
-import { erstelleZahlungsjournalLader } from './zahlungsjournal-laden.js';
+import { erstelleZahlungsjournalLader, berechneJournalSummen } from './zahlungsjournal-laden.js';
 function fixture() {
  const rows=[],requests=[],toasts=[];
  const body={set innerHTML(v){rows.length=0},appendChild(row){rows.push(row)},querySelectorAll(){return []}};
@@ -94,4 +94,33 @@ test('P2-6/18.11.: CSV lädt per Header-Token mit Zeitraum herunter, nie ?token=
   const fehler=await lauf(401);
   assert.equal(fehler.links.length,0);assert.ok(fehler.toasts.some(t=>/CSV-Export: Ihre Anmeldung/.test(t[0])&&t[1]==='error'));
   assert.ok(!fehler.toasts.some(t=>/[{}]/.test(t[0])),'kein rohes JSON');
+});
+
+test('V-12: berechneJournalSummen ermittelt Tagessumme (Berlin) und Zeitraum-Saldo centgenau', async () => {
+  const s = berechneJournalSummen([
+    { amount_eur: 27.76, zahlart: 'bar', created_at: '2026-12-14T09:00:00Z' },
+    { amount_eur: -27.76, zahlart: 'bar', created_at: '2026-12-14T09:05:00Z' },
+    { amount_eur: 27.76, zahlart: 'ec', created_at: '2026-12-14T09:10:00Z' },
+    { amount_eur: 25.00, zahlart: 'ueberweisung', created_at: '2026-12-13T15:00:00Z' },
+  ], '2026-12-14');
+  assert.equal(s.anzahl, 4);
+  assert.equal(s.gesamtEur, 52.76);
+  assert.equal(s.heuteAnzahl, 3);
+  assert.equal(s.heuteEur, 27.76);
+  assert.equal(s.heuteZahlartEur.bar, 0);
+  assert.equal(s.heuteZahlartEur.ec, 27.76);
+
+  const f = fixture();
+  f.dom.blSummary = { innerHTML: '', hidden: true };
+  f.dom.blFilterFrom.value = '2026-12-14';
+  f.dom.blFilterTo.value = '2026-12-14';
+  const loadP = f.load();
+  await tick();
+  f.requests[0].resolve(response([
+    { ...row('zuzahlung', 1), amount_eur: 27.76, zahlart: 'ec', created_at: '2026-12-14T10:00:00Z' },
+  ]));
+  await loadP;
+  assert.equal(f.dom.blSummary.hidden, false);
+  assert.match(f.dom.blSummary.innerHTML, /Tagessumme \(14\.12\.2026\)/);
+  assert.match(f.dom.blSummary.innerHTML, /27\.76/);
 });
