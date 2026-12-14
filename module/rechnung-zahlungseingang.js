@@ -319,6 +319,19 @@ export async function zahlungsartNachRechnungAbfragen({
  *
  * @returns {Promise<boolean>} true, wenn gebucht wurde
  */
+/**
+ * F13 (14.12.2026): Kopf des Zahlungsdialogs. Ein Entwurf hat noch keine Nummer — dann kein führender
+ * „· “, und ein Hinweis, dass die Buchung ihn abschließt (Teilzahlung auf Entwurf: abschließen + buchen).
+ * @param {{ invoice_number?: string|null, patient_name?: string|null, status?: string|null } | null | undefined} rechnung
+ */
+export function kopfZeilen(rechnung) {
+  const entwurf = rechnung?.status === 'draft' || !rechnung?.invoice_number;
+  return {
+    unterzeile: [rechnung?.invoice_number || (entwurf ? 'Entwurf' : ''), rechnung?.patient_name].filter(Boolean).join(' · '),
+    entwurfHinweis: entwurf ? 'Die Buchung schließt den Entwurf ab: Die Rechnung erhält ihre Rechnungsnummer und ist danach nicht mehr änderbar.' : '',
+  };
+}
+
 export async function starteZahlungseingang({ invoiceId, apiBasis, token, profile, showToast }) {
   let stand;
   // Ops #293: kein Timeout hing hier hängen lassen, wenn das Backend nicht
@@ -466,6 +479,7 @@ export function oeffneZahlungseingang(opts) {
         </div>`
       : '';
     const vollBezahlt = offen <= 0;
+    const kopf = kopfZeilen(rechnung);
 
     overlay.innerHTML = `
       <div role="dialog" aria-modal="true" aria-labelledby="_zeTitle"
@@ -474,8 +488,9 @@ export function oeffneZahlungseingang(opts) {
                max-height:90vh;overflow-y:auto;">
         <div id="_zeTitle" style="font-size:15px;font-weight:700;margin-bottom:2px;">Zahlungseingang verbuchen</div>
         <div style="font-size:12px;color:var(--text-muted);margin-bottom:16px;">
-          ${esc(rechnung?.invoice_number || '')} · ${esc(rechnung?.patient_name || '')}
+          ${esc(kopf.unterzeile)}
         </div>
+        ${kopf.entwurfHinweis ? `<p style="font-size:12px;margin:-8px 0 14px;padding:8px 10px;border:1px solid var(--warning);border-radius:8px;background:var(--warning-dim);color:var(--warning-text);">${esc(kopf.entwurfHinweis)}</p>` : ''}
 
         <div style="background:var(--bg-input,var(--bg-card));border:1px solid var(--border);
                     border-radius:8px;padding:10px 12px;margin-bottom:16px;">

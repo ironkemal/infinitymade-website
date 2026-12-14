@@ -7,6 +7,7 @@ import {
   ausbuchungUeberKorrektur,
   planeZahlung,
   berechneZahlungsBuchungen,
+  kopfZeilen,
 } from './rechnung-zahlungseingang.js';
 
 const basis = { rechnungsbetrag: 100, gegenkontoCode: '1200' };
@@ -189,4 +190,20 @@ test('Schritt 8 (0183): berechneZahlungsBuchungen trennt Fehlbuchung und Teil-/V
   assert.equal(storniert[0].istStorniert, true);
   assert.equal(storniert[0].kannFehlbuchungStornieren, false);
   assert.equal(storniert[0].kannErstatten, false);
+});
+
+// F13 (Abnahme 14.12.2026): nach „Rechnung erstellen“ öffnete der Zahlungsdialog zum Entwurf ohne
+// Hinweis, dass die Buchung ihn festschreibt; ohne Nummer begann die Unterzeile mit „· “.
+test('kopfZeilen: Entwurf ohne Nummer — kein führender Punkt, Hinweis aufs Festschreiben', () => {
+  const k = kopfZeilen({ invoice_number: null, patient_name: 'Karl Privat', status: 'draft' });
+  assert.equal(k.unterzeile, 'Entwurf · Karl Privat');
+  assert.match(k.entwurfHinweis, /Buchung schließt den Entwurf ab/);
+  assert.match(k.entwurfHinweis, /Rechnungsnummer/);
+});
+
+test('kopfZeilen: abgeschlossene Rechnung wie bisher, ohne Hinweis', () => {
+  const k = kopfZeilen({ invoice_number: 'INV-2026-0010', patient_name: 'Karl Privat', status: 'sent' });
+  assert.equal(k.unterzeile, 'INV-2026-0010 · Karl Privat');
+  assert.equal(k.entwurfHinweis, '');
+  assert.equal(kopfZeilen({ invoice_number: 'INV-1', patient_name: '' }).unterzeile, 'INV-1');
 });
