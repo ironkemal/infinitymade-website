@@ -133,6 +133,13 @@ export function ersatzDatum(daten) {
   return iso(Math.min(...[...jeTag.values()].map(t => t + abstand).filter(t => t > letzter)));
 }
 
+// F6 (14.12.2026): wie beim Einzeltermin sperren nur harte Konflikte; reine Hinweise (z. B. Vergangenheit)
+// gibt die Zeile nach „Trotzdem eintragen“ frei.
+/** @param {{ sperre?: boolean }[]} konflikte */
+export function zeilenStand(konflikte) {
+  return { frei: !konflikte.length, hinweis: konflikte.length > 0 && !konflikte.some(k => k.sperre) };
+}
+
 // Das Speichern wartet auf die durchgesehene Liste. Kein Datum wird still übersprungen.
 export async function serieFreigabe(slots, dauer, raumWahl) {
   const basis = { ...maske(raumWahl), dauer };
@@ -149,18 +156,19 @@ export async function serieFreigabe(slots, dauer, raumWahl) {
     const doppelt = aktiv.some((z,i) => aktiv.slice(i+1).some(w =>
       (z.empId === w.empId || z.roomId && z.roomId === w.roomId)
       && Math.abs(Date.parse(z.input.value) - Date.parse(w.input.value)) < dauer * 60000));
-    speichern.disabled = !aktiv.length || aktiv.some(z => !z.frei) || doppelt;
+    speichern.disabled = !aktiv.length || aktiv.some(z => !z.frei && !(z.hinweis && z.trotz.checked)) || doppelt;
     speichern.title = doppelt ? 'Zwei Serientermine überschneiden sich.' : '';
   };
   async function pruefeZeile(z) {
     const lauf = ++z.version;
-    z.frei = false; gueltig();
+    z.frei = false; z.hinweis = false; z.trotz.checked = false; z.trotzLabel.hidden = true; gueltig();
     z.status.textContent = 'Wird geprüft …'; z.vorschlag.hidden = true;
     try {
       const t = { ...basis, empId: z.empId, roomId: z.roomId, startIso: new Date(z.input.value).toISOString() };
       const { konflikte, vorschlaege } = await pruefen(t);
       if (lauf !== z.version || !dialog.open) return;
-      z.frei = !konflikte.length;
+      ({ frei: z.frei, hinweis: z.hinweis } = zeilenStand(konflikte));
+      z.trotzLabel.hidden = !z.hinweis;
       z.status.textContent = z.frei ? 'Frei' : konflikte.map(k => k.grund).join(' ');
       const v = vorschlaege.find(a => a.startIso) || vorschlaege[0];
       if (v) {
@@ -186,8 +194,11 @@ export async function serieFreigabe(slots, dauer, raumWahl) {
     const status = document.createElement('p'); status.setAttribute('aria-live','polite');
     const vorschlag = document.createElement('button'); vorschlag.type = 'button'; vorschlag.className = 'btn-ghost'; vorschlag.hidden = true;
     const ersatz = document.createElement('button'); ersatz.type = 'button'; ersatz.className = 'btn-ghost'; ersatz.hidden = true;
-    const z = { row, input, empId: slot.employeeId, roomId: basis.roomId, skip, status, vorschlag, version: 0, frei: false, ersatzZeile: null };
-    row.append(legend,input,status,vorschlag,label,ersatz); liste.append(row); zeilen.push(z);
+    const trotz = document.createElement('input'); trotz.type = 'checkbox';
+    const trotzLabel = document.createElement('label'); trotzLabel.append(trotz, ' Trotzdem eintragen'); trotzLabel.hidden = true;
+    const z = { row, input, empId: slot.employeeId, roomId: basis.roomId, skip, status, vorschlag, version: 0, frei: false, hinweis: false, trotz, trotzLabel, ersatzZeile: null };
+    row.append(legend,input,status,vorschlag,trotzLabel,label,ersatz); liste.append(row); zeilen.push(z);
+    trotz.addEventListener('change', gueltig);
     input.addEventListener('change', () => pruefeZeile(z));
     // F2: Überspringen kostet sonst eine Einheit. Der Ersatz wird angeboten, nicht still angehängt.
     const entferneErsatz = e => {

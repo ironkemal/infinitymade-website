@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { ersatzDatum } from './termin-konflikte.js';
+import { ersatzDatum, zeilenStand } from './termin-konflikte.js';
 
 // F2 (Abnahme 14.12.2026): „Überspringen“ im Serien-Prüfdialog ergab eine Einheit weniger.
 // Der Ersatztermin folgt dem Rhythmus der Serie, hinter dem letzten Termin.
@@ -34,4 +34,12 @@ test('Reihenfolge der Zeilen und schon angehängte Ersatztermine zählen mit', (
 test('ungültige Eingaben ergeben kein Datum', () => {
   assert.equal(ersatzDatum([]), null);
   assert.equal(ersatzDatum(['kaputt']), null);
+});
+
+// F6 (Abnahme 14.12.2026): eine Serie mit Terminen in der Vergangenheit war gesperrt, der Einzeltermin
+// nur gewarnt. Reine Hinweise (keine Sperre) gibt die Zeile nach „Trotzdem eintragen“ frei.
+test('zeilenStand: frei, nur Hinweis oder gesperrt', () => {
+  assert.deepEqual(zeilenStand([]), { frei: true, hinweis: false });
+  assert.deepEqual(zeilenStand([{ grund: 'Termin liegt in der Vergangenheit.', sperre: false }]), { frei: false, hinweis: true });
+  assert.deepEqual(zeilenStand([{ grund: 'Praxis geschlossen.', sperre: true }, { grund: 'Termin liegt in der Vergangenheit.', sperre: false }]), { frei: false, hinweis: false });
 });

@@ -1,7 +1,7 @@
 {
  "erzeugt": "2026-12-14",
  "dateien": 914,
- "funktionen": 7469,
+ "funktionen": 7470,
  "module": [
   "abrechnung",
   "anamnese",
@@ -345178,13 +345178,80 @@
    ]
   },
   {
+   "name": "zeilenStand",
+   "kind": "function",
+   "lang": "js",
+   "file": "module/termin-konflikte.js",
+   "start": 139,
+   "end": 141,
+   "lines": 3,
+   "spiegelHinweis": null,
+   "tables": [],
+   "rpcs": [],
+   "writes": [],
+   "endpoints": [],
+   "storage": [],
+   "domIds": [],
+   "domRenderIds": [],
+   "domRender": false,
+   "calls": [],
+   "calledBy": [
+    "pruefeZeile",
+    "serieFreigabe"
+   ],
+   "modules": [
+    "abrechnung",
+    "anamnese",
+    "anfragen",
+    "b2b",
+    "b2c",
+    "bkActionArrivedBtn",
+    "bkActionFahrtEndBtn",
+    "bkActionFahrtStartBtn",
+    "bkActionHbCopyBtn",
+    "doctors",
+    "fahrtenbuch",
+    "fbFahrtenExportCsv",
+    "fbFahrtenExportProt",
+    "fbFahrtenExportVerz",
+    "fbFahrtenRefresh",
+    "fbReportRefresh",
+    "fbVehicleAddBtn",
+    "feSaveBtn",
+    "fsAddVehicleBtn",
+    "fsSaveBtn",
+    "fussstatus",
+    "hours",
+    "kunden",
+    "mahnwesen",
+    "notizen",
+    "overview",
+    "patientDetailModal",
+    "podologie-billing",
+    "rechnungen",
+    "rezeptModal",
+    "services",
+    "settings",
+    "statistik",
+    "team",
+    "vehEditSaveBtn",
+    "verordnungen",
+    "vorlagen",
+    "warteliste"
+   ],
+   "gemeinsam": true,
+   "uiPfad": [
+    "ortak yardımcı — 38 modülden çağrılıyor"
+   ]
+  },
+  {
    "name": "serieFreigabe",
    "kind": "function",
    "lang": "js",
    "file": "module/termin-konflikte.js",
-   "start": 137,
-   "end": 232,
-   "lines": 96,
+   "start": 144,
+   "end": 243,
+   "lines": 100,
    "spiegelHinweis": null,
    "tables": [],
    "rpcs": [],
@@ -345209,7 +345276,8 @@
     "pruefeZeile",
     "pruefen",
     "push",
-    "resolve"
+    "resolve",
+    "zeilenStand"
    ],
    "calledBy": [
     "(datei) dashboard.js"
@@ -345223,8 +345291,8 @@
    "kind": "arrow",
    "lang": "js",
    "file": "module/termin-konflikte.js",
-   "start": 147,
-   "end": 154,
+   "start": 154,
+   "end": 161,
    "lines": 8,
    "spiegelHinweis": null,
    "tables": [],
@@ -345293,9 +345361,9 @@
    "kind": "function",
    "lang": "js",
    "file": "module/termin-konflikte.js",
-   "start": 155,
-   "end": 177,
-   "lines": 23,
+   "start": 162,
+   "end": 185,
+   "lines": 24,
    "spiegelHinweis": null,
    "tables": [],
    "rpcs": [],
@@ -345309,7 +345377,8 @@
     "find",
     "gueltig",
     "lokal",
-    "pruefen"
+    "pruefen",
+    "zeilenStand"
    ],
    "calledBy": [
     "lade",
@@ -345367,8 +345436,8 @@
    "kind": "arrow",
    "lang": "js",
    "file": "module/termin-konflikte.js",
-   "start": 178,
-   "end": 178,
+   "start": 186,
+   "end": 186,
    "lines": 1,
    "spiegelHinweis": null,
    "tables": [],
@@ -345435,9 +345504,9 @@
    "kind": "function",
    "lang": "js",
    "file": "module/termin-konflikte.js",
-   "start": 179,
-   "end": 214,
-   "lines": 36,
+   "start": 187,
+   "end": 225,
+   "lines": 39,
    "spiegelHinweis": null,
    "tables": [],
    "rpcs": [],
@@ -345510,8 +345579,8 @@
    "kind": "arrow",
    "lang": "js",
    "file": "module/termin-konflikte.js",
-   "start": 193,
-   "end": 197,
+   "start": 204,
+   "end": 208,
    "lines": 5,
    "spiegelHinweis": null,
    "tables": [],
@@ -345577,8 +345646,8 @@
    "kind": "function",
    "lang": "js",
    "file": "module/termin-konflikte.js",
-   "start": 219,
-   "end": 219,
+   "start": 230,
+   "end": 230,
    "lines": 1,
    "spiegelHinweis": null,
    "tables": [],
@@ -496615,7 +496684,7 @@
    "orte": [
     "module/abrechnung-artefakte.js:83",
     "module/patient-termine.js:244",
-    "module/termin-konflikte.js:219",
+    "module/termin-konflikte.js:230",
     "tools/browser-probe/v301-bausteine.mjs:89",
     "tools/daten-seiten/quellen.mjs:2303"
    ],
@@ -498152,7 +498221,7 @@
    "name": "datumText",
    "orte": [
     "module/team-anwesenheit.js:180",
-    "module/termin-konflikte.js:178"
+    "module/termin-konflikte.js:186"
    ],
    "aynalar": []
   },
@@ -499094,7 +499163,7 @@
   {
    "name": "neueZeile",
    "orte": [
-    "module/termin-konflikte.js:179",
+    "module/termin-konflikte.js:187",
     "module/termin-leistungen.js:54"
    ],
    "aynalar": []
@@ -499406,7 +499475,7 @@
   {
    "name": "pruefeZeile",
    "orte": [
-    "module/termin-konflikte.js:155",
+    "module/termin-konflikte.js:162",
     "module/verordnung-uebersicht.js:405"
    ],
    "aynalar": []
