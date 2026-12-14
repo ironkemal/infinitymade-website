@@ -84,7 +84,7 @@ import { zeigeVerordnungDetail, multiHeilmittelTitel } from './module/verordnung
 import { downloadDmrzForInvoice, setzeDmrzKnopf } from './module/rechnung-dmrz.js?v=20261214c1';
 import { renderKontenSettings } from './module/buchungskonten.js?v=20260909'; import { renderDatevSettings, verdrahteDatevExport } from './module/datev-einstellungen.js?v=20261209kst1'; import { renderTerminerinnerungSettings } from './module/terminerinnerung-einstellung.js?v=20261109'; import { renderMailversandSettings } from './module/mailversand.js?v=20261109';
 import { mountRechnungsansicht, renderInvList, openInvView, closeInvView, zeigeRechnungsModus, zeigeInvLadefehler } from './module/rechnung-ansicht.js?v=20261214e1'; import { mountBrandingExtras } from './module/branding-ui.js?v=20261123sp1'; import { mountEinrichtungRing } from './module/einrichtung-ring.js?v=20261123sp1'; import { payloadFuerUpdate } from './module/rechnung-festschreibung.js?v=20261009rs'; import { rechnungSnapshotsGeprueft, zeigeRechnungsPraxisHinweis } from './module/rechnung-snapshot.js?v=20261123sp1'; import { brandingAus, BRANDING_SPALTEN, terminzettelPraxis as terminzettelPraxisAus } from './module/branding.js?v=20261214c1'; import { mountStartAufgaben } from './module/start-aufgaben.js?v=20261129ubl1';
-import { starteZahlungseingang, zahlungsartNachRechnungAbfragen } from './module/rechnung-zahlungseingang.js?v=20261213e6'; import { markiereZuBelegBezahlt } from './module/rechnung-zahlung.js?v=20261213e6';
+import { starteZahlungseingang, zahlungsartNachRechnungAbfragen } from './module/rechnung-zahlungseingang.js?v=20261214e1'; import { markiereZuBelegBezahlt } from './module/rechnung-zahlung.js?v=20261214e1';
 import { korrekturAusPanel, KORREKTUR_KNOPF } from './module/zuzahlung-korrektur.js?v=20261214c1';
 import { fuelleBelegPositionen } from './module/rechnung-druck.js?v=20261206rechnungnetto1';
 import { oeffneBelegDruck, abrechnungsprofilCacheLeeren, fehlendePflichtangaben } from './module/beleg-druck.js?v=20261021zd';
@@ -11995,7 +11995,7 @@ function resetInvEditor() {
   updateInvForInsuranceType(true);
 }
 
-async function openInvEditor(invoiceId) {
+async function openInvEditor(invoiceId, { alsKopie = false } = {}) {
   const session = (openInvEditor._session = (openInvEditor._session || 0) + 1); resetInvEditor(); zeigeRechnungsModus('liste');
   try {
     await Promise.all([loadInvPatients(), ensureLeistungskatalog()]);
@@ -12006,9 +12006,9 @@ async function openInvEditor(invoiceId) {
       invPatientId = inv.patient_id; invPrescriptionId = inv.prescription_id || null; invVerordnungId = inv.verordnung_id || null;
       document.getElementById('invPatientSelect').value = inv.patient_id || ''; invLines = (inv.line_items || []).map(l => ({ ...l }));
       document.getElementById('invEigenPct').value = inv.eigenanteil_pct || 0; document.getElementById('invKasse').value = inv.kassenzuzahlung || 0;
-      document.getElementById('invNotes').value = inv.notes || ''; document.getElementById('invPrintBtn').disabled = false;
-      const dmrzBtn = document.getElementById('invDmrzBtn'); setzeDmrzKnopf(dmrzBtn, inv);
-      window._currentInvoiceId = inv.id; setzeSpeichernText(document.getElementById('invSaveBtn'), true);
+      document.getElementById('invNotes').value = inv.notes || ''; document.getElementById('invPrintBtn').disabled = alsKopie;
+      const dmrzBtn = document.getElementById('invDmrzBtn'); setzeDmrzKnopf(dmrzBtn, alsKopie ? null : inv);
+      window._currentInvoiceId = alsKopie ? null : inv.id; setzeSpeichernText(document.getElementById('invSaveBtn'), !alsKopie);
       invPatientInsuranceType = inv.invoice_type || (inv.prescriptions
         ? (istPrivatRezeptart(inv.prescriptions.rezeptart) ? zahlertypAusRezeptart(inv.prescriptions.rezeptart) : 'gkv') : null);
       updateInvForInsuranceType(); renderInvLines();
@@ -13333,7 +13333,7 @@ async function init() {
       escapeHtml, formatEur, showToast, bestaetige: showConfirmModal,
       starteZahlungseingang, fuelleBelegPositionen, aggregateInvLines, leistungszeitraum,
       neuLaden: () => loadRechnungen(), offeneReste: offeneRechnungsReste,
-      merkeRechnung: (id) => { window._currentInvoiceId = id; },
+      merkeRechnung: (id) => { window._currentInvoiceId = id; }, frageGrund: showInputModal, alsEntwurfKopieren: (id) => openInvEditor(id, { alsKopie: true }),
     });
     montiereOffenePosten({ supabase, apiBase: API, token: async () => (await supabase.auth.getSession()).data.session?.access_token, profile: () => ownerProfile || currentProfile,
       istInhaber: () => currentProfile?.role === 'owner', showToast, starteZahlungseingang, kassiereZuzahlung, kassiereAusfall, neuLaden: () => loadRechnungen(), nachLaden: () => renderInvList() });

@@ -64,6 +64,19 @@ test('Bereits stornierter Originalbeleg bekommt keinen Storno-Knopf', async () =
   assert.ok(!f.rows[2].innerHTML.includes('bl-storno-btn'));
 });
 
+test('Schritt 8 (0183): Erstattung zeigt Badge „Erstattung“, Grund und keinen Storno-Knopf', async () => {
+  const f = fixture();
+  const current = f.load();
+  await tick();
+  f.requests[0].resolve(response([
+    { ...row('erstattung', 4), id: 'e1', amount_eur: -40, storno_reason: 'Kulanz', bereits_storniert: false },
+  ]));
+  await current;
+  assert.ok(f.rows[0].innerHTML.includes('Erstattung'));
+  assert.ok(f.rows[0].innerHTML.includes('Kulanz'));
+  assert.ok(!f.rows[0].innerHTML.includes('bl-storno-btn'));
+});
+
 test('P2-6: erstes Öffnen setzt laufenden Berlin-Monat; Nutzerfilter bleiben erhalten',async()=>{
   const f=fixture(); const loading=f.load();await tick();
   const heute=new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Berlin'}).format(new Date());

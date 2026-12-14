@@ -46,7 +46,7 @@ import {
   aktiveKonten, kontoAnzeige, istZahlungskategorie,
   AUSBUCHUNGSKONTO_STANDARD,
 } from './buchungskonten.js?v=20260909';
-import { frageZahlungsstatus } from './rechnung-zahlung.js?v=20261213e6';
+import { frageZahlungsstatus } from './rechnung-zahlung.js?v=20261214e1';
 import { alsISODatum } from './datum.js?v=20261001a';
 
 /**
@@ -116,6 +116,49 @@ const euro = (c) => Math.round(c) / 100;
 /** Was ist auf dieser Rechnung noch offen? */
 export function offenerBetrag({ rechnungsbetrag, bereitsGebucht = 0 }) {
   return euro(cent(rechnungsbetrag) - cent(bereitsGebucht));
+}
+
+/**
+ * Schritt 8 (#419, 0183): Wertet Ledger-Zeilen für die Anzeige aus und trennt
+ * Fehlbuchung-Storno (`art='storno'`) sauber von echter Rückzahlung (`art='erstattung'`).
+ *
+ * @param {Array<{ id?: string, art?: string, betrag_eur?: number | string, storniert_zeile_id?: string | null, zahlungsdatum?: string | null, gegenkonto_code?: string | null, gegenkonto_label?: string | null, bemerkung?: string | null }>} zahlungen
+ * @param {string | null | undefined} [rechnungStatus]
+ */
+export function berechneZahlungsBuchungen(zahlungen, rechnungStatus = null) {
+  const liste = Array.isArray(zahlungen) ? zahlungen : [];
+  const stornierteIds = new Set(
+    liste.filter(z => z?.art === 'storno' && z?.storniert_zeile_id).map(z => z.storniert_zeile_id),
+  );
+  /** @type {Map<string, number>} */
+  const erstattetCentJeId = new Map();
+  for (const z of liste) {
+    if (z?.art === 'erstattung' && z?.storniert_zeile_id) {
+      const prev = erstattetCentJeId.get(z.storniert_zeile_id) || 0;
+      erstattetCentJeId.set(z.storniert_zeile_id, prev + Math.abs(cent(z.betrag_eur)));
+    }
+  }
+  const aktiv = rechnungStatus !== 'cancelled';
+  return liste.map(z => {
+    const art = z?.art || 'zahlung';
+    const artText = art === 'storno'
+      ? 'Storno (Fehlbuchung)'
+      : (art === 'erstattung' ? 'Erstattung' : (art === 'ausbuchung' ? 'Ausbuchung' : 'Zahlung'));
+    const istStorniert = Boolean(z?.id && stornierteIds.has(z.id));
+    const erstattetC = (z?.id && erstattetCentJeId.get(z.id)) || 0;
+    const betragC = cent(z?.betrag_eur);
+    const erstattbarC = art === 'zahlung' && !istStorniert ? Math.max(0, betragC - erstattetC) : 0;
+    return {
+      ...z,
+      art,
+      artText,
+      istStorniert,
+      erstattetEur: euro(erstattetC),
+      erstattbarEur: euro(erstattbarC),
+      kannFehlbuchungStornieren: aktiv && (art === 'zahlung' || art === 'ausbuchung') && !istStorniert && erstattetC === 0,
+      kannErstatten: aktiv && art === 'zahlung' && !istStorniert && erstattbarC > 0,
+    };
+  });
 }
 
 /**
@@ -387,28 +430,39 @@ export function oeffneZahlungseingang(opts) {
     const ausbuchungskontoOptionen = konten
       .map(k => `<option value="${esc(k.code)}">${esc(kontoAnzeige(k))}</option>`).join('');
 
-    // K-3 (#419): Bisherige Buchungen mit atomarem Storno-Knopf je aktiver Zahlung/Ausbuchung.
-    const stornierteIds = new Set(
-      zahlungen.filter((/** @type {any} */ z) => z?.storniert_zeile_id).map((/** @type {any} */ z) => z.storniert_zeile_id),
-    );
-    const buchungenHtml = zahlungen.length
+    // K-3 & Schritt 8 (#419, 0183): Bisherige Buchungen mit getrennten Aktionen für
+    // Fehlbuchung (Storno) und echte Rückzahlung (Erstattung).
+    const buchungen = berechneZahlungsBuchungen(zahlungen, rechnung?.status);
+    const buchungenHtml = buchungen.length
       ? `<div style="border:1px solid var(--border);border-radius:8px;padding:10px 12px;margin-bottom:16px;">
           <div style="font-size:12px;font-weight:600;margin-bottom:6px;">Bisherige Buchungen</div>
           <div style="display:grid;gap:6px;">
-            ${zahlungen.map((/** @type {any} */ z) => {
-              const artText = z.art === 'storno' ? 'Storno' : (z.art === 'ausbuchung' ? 'Ausbuchung' : 'Zahlung');
-              const stornierbar = z.art !== 'storno' && !stornierteIds.has(z.id) && rechnung?.status !== 'cancelled';
+            ${buchungen.map(z => {
               const datum = z.zahlungsdatum ? String(z.zahlungsdatum).split('-').reverse().join('.') : '';
-              return `<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px;padding:4px 0;border-top:1px solid var(--border);">
-                <div>
-                  <span style="font-weight:600;">${esc(eur(Number(z.betrag_eur) || 0))}</span>
-                  <span style="color:var(--text-muted);"> · ${esc(artText)}${datum ? ' · ' + esc(datum) : ''}${z.gegenkonto_label ? ' · ' + esc(z.gegenkonto_label) : ''}</span>
-                  ${stornierteIds.has(z.id) ? '<span style="color:var(--text-muted);"> (storniert)</span>' : ''}
+              const negativ = Number(z.betrag_eur) < 0;
+              const statusHinweis = z.istStorniert
+                ? '<span style="color:var(--text-muted);"> (storniert)</span>'
+                : (z.erstattetEur > 0
+                  ? `<span style="color:var(--text-muted);"> (${z.erstattbarEur <= 0 ? 'vollständig erstattet' : 'erstattet: ' + esc(eur(z.erstattetEur))})</span>`
+                  : '');
+              const grundZeile = (z.art === 'storno' || z.art === 'erstattung') && z.bemerkung
+                ? `<div style="font-size:11px;color:var(--text-muted);margin-top:2px;">Grund: ${esc(z.bemerkung)}</div>`
+                : '';
+              return `<div style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px;font-size:12px;padding:6px 0;border-top:1px solid var(--border);">
+                <div style="min-width:0;">
+                  <span style="font-weight:600;color:${negativ ? 'var(--danger,#dc2626)' : 'inherit'};">${esc(eur(Number(z.betrag_eur) || 0))}</span>
+                  <span style="color:var(--text-muted);"> · ${esc(z.artText)}${datum ? ' · ' + esc(datum) : ''}${z.gegenkonto_label ? ' · ' + esc(z.gegenkonto_label) : ''}</span>
+                  ${statusHinweis}
+                  ${grundZeile}
                 </div>
-                ${stornierbar ? `<button type="button" class="btn-ghost _zeStornoBtn" data-zahlung-id="${esc(z.id)}" style="padding:2px 8px;font-size:11px;color:var(--danger,#dc2626);">Stornieren</button>` : ''}
+                <div style="display:flex;gap:4px;flex-shrink:0;">
+                  ${z.kannErstatten ? `<button type="button" class="btn-ghost _zeErstattenBtn" data-zahlung-id="${esc(z.id)}" data-max="${z.erstattbarEur.toFixed(2)}" data-konto="${esc(z.gegenkonto_code || '')}" style="padding:2px 8px;font-size:11px;" title="Echte Rückzahlung an den Patienten buchen">Erstatten</button>` : ''}
+                  ${z.kannFehlbuchungStornieren ? `<button type="button" class="btn-ghost _zeStornoBtn" data-zahlung-id="${esc(z.id)}" style="padding:2px 8px;font-size:11px;color:var(--danger,#dc2626);" title="Fehlbuchung per GoBD-Gegenbuchung stornieren">Fehlbuchung</button>` : ''}
+                </div>
               </div>`;
             }).join('')}
           </div>
+          <div id="_zeAktionBox" hidden style="margin-top:10px;padding:10px 12px;border:1px solid var(--border);border-radius:8px;background:var(--bg-input,var(--bg-card));"></div>
         </div>`
       : '';
     const vollBezahlt = offen <= 0;
@@ -617,43 +671,172 @@ export function oeffneZahlungseingang(opts) {
       }
     });
 
-    // K-3 (#419): Zahlung direkt aus dem Dialog atomar stornieren.
+    // K-3 & Schritt 8 (#419, 0183): App-Inline-Formulare für Fehlbuchung (Storno) und Erstattung (kein window.confirm).
+    const aktionBox = $('_zeAktionBox');
+    function leereAktionBox() {
+      if (!aktionBox) return;
+      aktionBox.hidden = true;
+      aktionBox.innerHTML = '';
+    }
+
     overlay.querySelectorAll('._zeStornoBtn').forEach(btn => {
-      btn.addEventListener('click', async () => {
-        if (dialogZustand !== 'idle') return;
+      btn.addEventListener('click', () => {
+        if (dialogZustand !== 'idle' || !aktionBox) return;
         const zahlungId = btn.getAttribute('data-zahlung-id');
         if (!zahlungId) return;
-        const ok = typeof globalThis.confirm === 'function'
-          ? globalThis.confirm('Diese Zahlungsbuchung stornieren? Belegjournal und Rechnungsstatus werden atomar korrigiert.')
-          : true;
-        if (!ok) return;
-        dialogZustand = 'submitting';
-        overlay.dataset.submitting = 'true';
-        /** @type {HTMLButtonElement} */ (btn).disabled = true;
-        try {
-          const jwt = await token();
-          const res = await fetch(
-            `${apiBasis}/billing/rechnungen/${encodeURIComponent(rechnungId)}/zahlungen/${encodeURIComponent(zahlungId)}/storno`,
-            {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + jwt },
-              body: JSON.stringify({}),
-            },
-          );
-          const daten = await res.json().catch(() => ({}));
-          if (!res.ok) throw new Error(daten.error || `Storno fehlgeschlagen (${res.status})`);
-          const beleg = daten.storno_beleg_nr ? ` · Storno-Beleg ${String(daten.storno_beleg_nr).padStart(6, '0')}` : '';
-          showToast?.(`Zahlung storniert${beleg} ✓`, 'success');
-          dialogZustand = 'idle';
-          delete overlay.dataset.submitting;
-          schliessen(true);
-        } catch (err) {
-          dialogZustand = 'idle';
-          delete overlay.dataset.submitting;
-          /** @type {HTMLButtonElement} */ (btn).disabled = false;
-          fehlerEl.textContent = /** @type {any} */ (err)?.message || 'Zahlung konnte nicht storniert werden.';
-          fehlerEl.style.display = '';
+        fehlerEl.style.display = 'none';
+        aktionBox.hidden = false;
+        aktionBox.innerHTML = `
+          <div style="font-size:12px;font-weight:600;margin-bottom:4px;color:var(--danger,#dc2626);">Fehlbuchung stornieren</div>
+          <div style="font-size:11.5px;color:var(--text-muted);margin-bottom:8px;">
+            Nur für irrtümlich gebuchte Zahlungen. Für echte Rückzahlungen an den Patienten bitte „Erstatten“ nutzen. Belegjournal und Rechnungsstatus werden atomar korrigiert.
+          </div>
+          <label style="display:block;margin-bottom:8px;">
+            <div style="${label}">Grund (optional)</div>
+            <input id="_zeStornoGrund" type="text" placeholder="z. B. Doppelbuchung, falsche Rechnung" style="${feld}">
+          </label>
+          <div style="display:flex;gap:8px;justify-content:flex-end;">
+            <button type="button" id="_zeAktionCancel" class="btn-ghost" style="font-size:12px;">Abbrechen</button>
+            <button type="button" id="_zeAktionConfirm" class="btn-danger" style="font-size:12px;">Fehlbuchung stornieren</button>
+          </div>`;
+        aktionBox.querySelector('#_zeAktionCancel')?.addEventListener('click', leereAktionBox);
+        aktionBox.querySelector('#_zeAktionConfirm')?.addEventListener('click', async () => {
+          if (dialogZustand !== 'idle') return;
+          const grund = String(/** @type {HTMLInputElement | null} */ (aktionBox.querySelector('#_zeStornoGrund'))?.value || '').trim() || null;
+          dialogZustand = 'submitting';
+          overlay.dataset.submitting = 'true';
+          const confirmBtn = /** @type {HTMLButtonElement | null} */ (aktionBox.querySelector('#_zeAktionConfirm'));
+          if (confirmBtn) { confirmBtn.disabled = true; confirmBtn.textContent = '…'; }
+          try {
+            const jwt = await token();
+            const res = await fetch(
+              `${apiBasis}/billing/rechnungen/${encodeURIComponent(rechnungId)}/zahlungen/${encodeURIComponent(zahlungId)}/storno`,
+              {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + jwt },
+                body: JSON.stringify({ grund }),
+              },
+            );
+            const daten = await res.json().catch(() => ({}));
+            if (!res.ok) throw new Error(daten.error || `Storno fehlgeschlagen (${res.status})`);
+            const beleg = daten.storno_beleg_nr ? ` · Storno-Beleg ${String(daten.storno_beleg_nr).padStart(6, '0')}` : '';
+            showToast?.(`Fehlbuchung storniert${beleg} ✓`, 'success');
+            dialogZustand = 'idle';
+            delete overlay.dataset.submitting;
+            schliessen(true);
+          } catch (err) {
+            dialogZustand = 'idle';
+            delete overlay.dataset.submitting;
+            if (confirmBtn) { confirmBtn.disabled = false; confirmBtn.textContent = 'Fehlbuchung stornieren'; }
+            fehlerEl.textContent = /** @type {any} */ (err)?.message || 'Zahlung konnte nicht storniert werden.';
+            fehlerEl.style.display = '';
+          }
+        });
+      });
+    });
+
+    overlay.querySelectorAll('._zeErstattenBtn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        if (dialogZustand !== 'idle' || !aktionBox) return;
+        const zahlungId = btn.getAttribute('data-zahlung-id');
+        const maxEur = Number(btn.getAttribute('data-max') || 0);
+        const origKonto = btn.getAttribute('data-konto') || '';
+        if (!zahlungId || !(maxEur > 0)) return;
+        fehlerEl.style.display = 'none';
+        aktionBox.hidden = false;
+        aktionBox.innerHTML = `
+          <div style="font-size:12px;font-weight:600;margin-bottom:4px;">Erstattung buchen (Rückzahlung)</div>
+          <div style="font-size:11.5px;color:var(--text-muted);margin-bottom:8px;">
+            Höchstens der noch nicht erstattete Zahlungsbetrag (${esc(eur(maxEur))}). Es entsteht ein negativer Beleg im Zahlungsjournal.
+          </div>
+          <div style="display:grid;gap:8px;">
+            <label style="display:block;">
+              <div style="${label}">Erstattungsbetrag (€)</div>
+              <input id="_zeErstBetrag" type="number" min="0.01" max="${maxEur.toFixed(2)}" step="0.01" value="${maxEur.toFixed(2)}" style="${feld}">
+            </label>
+            <label style="display:block;">
+              <div style="${label}">Erstattungsdatum</div>
+              <input id="_zeErstDatum" type="date" value="${alsISODatum(new Date())}" style="${feld}">
+            </label>
+            <label style="display:block;">
+              <div style="${label}">Erstattungskonto</div>
+              <select id="_zeErstKonto" style="${feld}">${zahlungskontoOptionen}</select>
+            </label>
+            <label style="display:block;">
+              <div style="${label}">Grund (Pflicht)</div>
+              <input id="_zeErstGrund" type="text" placeholder="z. B. Überzahlung, Kulanz, Terminausfall" style="${feld}">
+            </label>
+          </div>
+          <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:10px;">
+            <button type="button" id="_zeAktionCancel" class="btn-ghost" style="font-size:12px;">Abbrechen</button>
+            <button type="button" id="_zeAktionConfirm" class="btn-primary" style="font-size:12px;">Erstattung buchen</button>
+          </div>`;
+        const erstKontoEl = /** @type {HTMLSelectElement | null} */ (aktionBox.querySelector('#_zeErstKonto'));
+        if (erstKontoEl && origKonto && [...erstKontoEl.options].some(o => o.value === origKonto)) {
+          erstKontoEl.value = origKonto;
         }
+        aktionBox.querySelector('#_zeAktionCancel')?.addEventListener('click', leereAktionBox);
+        aktionBox.querySelector('#_zeAktionConfirm')?.addEventListener('click', async () => {
+          if (dialogZustand !== 'idle') return;
+          const betragWert = Number(/** @type {HTMLInputElement | null} */ (aktionBox.querySelector('#_zeErstBetrag'))?.value);
+          const datumWert = String(/** @type {HTMLInputElement | null} */ (aktionBox.querySelector('#_zeErstDatum'))?.value || '').trim() || null;
+          const kontoWert = String(erstKontoEl?.value || '');
+          const grundWert = String(/** @type {HTMLInputElement | null} */ (aktionBox.querySelector('#_zeErstGrund'))?.value || '').trim();
+          if (!Number.isFinite(betragWert) || cent(betragWert) <= 0) {
+            fehlerEl.textContent = 'Der Erstattungsbetrag muss über 0 € liegen.';
+            fehlerEl.style.display = '';
+            return;
+          }
+          if (cent(betragWert) > cent(maxEur)) {
+            fehlerEl.textContent = `Höchstens ${eur(maxEur)} erstattbar.`;
+            fehlerEl.style.display = '';
+            return;
+          }
+          if (!grundWert) {
+            fehlerEl.textContent = 'Bitte einen Grund für die Erstattung angeben.';
+            fehlerEl.style.display = '';
+            return;
+          }
+          if (!kontoWert) {
+            fehlerEl.textContent = 'Bitte ein Erstattungskonto auswählen.';
+            fehlerEl.style.display = '';
+            return;
+          }
+          fehlerEl.style.display = 'none';
+          dialogZustand = 'submitting';
+          overlay.dataset.submitting = 'true';
+          const confirmBtn = /** @type {HTMLButtonElement | null} */ (aktionBox.querySelector('#_zeAktionConfirm'));
+          if (confirmBtn) { confirmBtn.disabled = true; confirmBtn.textContent = '…'; }
+          try {
+            const jwt = await token();
+            const res = await fetch(
+              `${apiBasis}/billing/rechnungen/${encodeURIComponent(rechnungId)}/zahlungen/${encodeURIComponent(zahlungId)}/erstatten`,
+              {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + jwt },
+                body: JSON.stringify({
+                  betrag_eur: euro(cent(betragWert)),
+                  erstattungsdatum: datumWert,
+                  gegenkonto_code: kontoWert,
+                  grund: grundWert,
+                }),
+              },
+            );
+            const daten = await res.json().catch(() => ({}));
+            if (!res.ok) throw new Error(daten.error || `Erstattung fehlgeschlagen (${res.status})`);
+            const beleg = daten.beleg_nr ? ` · Beleg ${String(daten.beleg_nr).padStart(6, '0')}` : '';
+            showToast?.(`Erstattung gebucht${beleg} ✓`, 'success');
+            dialogZustand = 'idle';
+            delete overlay.dataset.submitting;
+            schliessen(true);
+          } catch (err) {
+            dialogZustand = 'idle';
+            delete overlay.dataset.submitting;
+            if (confirmBtn) { confirmBtn.disabled = false; confirmBtn.textContent = 'Erstattung buchen'; }
+            fehlerEl.textContent = /** @type {any} */ (err)?.message || 'Erstattung konnte nicht gebucht werden.';
+            fehlerEl.style.display = '';
+          }
+        });
       });
     });
 

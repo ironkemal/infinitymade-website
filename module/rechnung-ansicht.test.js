@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { rechnungsModus, zeigeRechnungsModus, renderRezeptBadges, mountRechnungsansicht, renderInvList, openInvView, rechnungsStatus, rechnungsSummen } from './rechnung-ansicht.js';
+import { rechnungsModus, zeigeRechnungsModus, renderRezeptBadges, mountRechnungsansicht, renderInvList, openInvView, rechnungsStatus, rechnungsSummen, PARAGRAPH_14C_HINWEIS } from './rechnung-ansicht.js';
 
 // Regressionstest für Bug 1 (Ops-Meldung, 09.09.2026): "Rechnung speichern
 // schliesst den Editor nicht — es wirkt, als wäre nichts passiert." Die Regel
@@ -217,4 +217,74 @@ test('M-32: fehlende Steuernummer/USt-IdNr. blendet Steuer-Block aus statt STEUE
   await openInvView('inv-m32');
   assert.equal(nodes.get('invvFooterTax').textContent, '');
   assert.equal(nodes.get('invvFooterTax').parentElement.style.display, 'none');
+});
+
+test('Schritt 8: Storno nur bei Saldo 0, § 14c-Hinweis + Pflichtgrund, Als neuen Entwurf kopieren, Altentwurf-Hinweis', async () => {
+  const nodes = new Map();
+  global.document = { getElementById: id => { if (!nodes.has(id)) nodes.set(id, { textContent:'', innerHTML:'', hidden:false, disabled:false, style:{}, parentElement:{style:{}}, removeAttribute(){}, addEventListener(){} }); return nodes.get(id); } };
+  const q = { select(){return this;}, eq(){return this;}, maybeSingle:async()=>({data:null}) };
+  const origFetch = globalThis.fetch;
+  const fetchCalls = [];
+  globalThis.fetch = async (url, init = {}) => {
+    fetchCalls.push({ url: String(url), body: init.body ? JSON.parse(String(init.body)) : null });
+    return new Response(JSON.stringify({ gegenbeleg_nummer: 'INV-2026-0199' }), { status: 201, headers: { 'content-type': 'application/json' } });
+  };
+  try {
+    const basis = { patient_id:'p1', invoice_type:'privat', invoice_number:'INV-2026-0010', issued_at:'2026-12-14', created_at:'2026-12-14', line_items:[], empfaenger_snapshot:{art:'patient',name:'Test Person'}, aussteller_snapshot:{name:'Praxis QA',strasse:'Weg 1',plzOrt:'12345 Ort',bank:{}} };
+    const invPaid = { ...basis, id:'inv-paid', status:'paid', payment_status:'paid' };
+    const invOpen = { ...basis, id:'inv-open', status:'sent', payment_status:'pending' };
+    const invAltDraft = { ...basis, id:'inv-draft', status:'draft', payment_status:'pending', prescription_id:'rx-1', line_items:[{ title:'KG', quantity:1 }] };
+
+    const bestaetigt = [];
+    const gefragt = [];
+    const kopiert = [];
+    const toasts = [];
+    let zahlungenGeoeffnet = 0;
+
+    mountRechnungsansicht({
+      liste: () => [invPaid, invOpen, invAltDraft],
+      profile: () => ({}),
+      escapeHtml: s => s,
+      supabase: { from: () => q },
+      apiBasis: 'https://api.invalid/api',
+      token: async () => 'tok-1',
+      leistungszeitraum: () => ({}),
+      fuelleBelegPositionen() {},
+      merkeRechnung() {},
+      neuLaden: async () => {},
+      showToast: (m, t) => toasts.push([m, t]),
+      bestaetige: async (opts) => { bestaetigt.push(opts); return false; },
+      frageGrund: async (opts) => { gefragt.push(opts); return 'Falscher Empfänger'; },
+      starteZahlungseingang: async () => { zahlungenGeoeffnet++; return false; },
+      alsEntwurfKopieren: (id) => kopiert.push(id),
+    });
+
+    // 1. Bezahlte Rechnung: Storno verweist auf „Erst Zahlungen stornieren oder erstatten“, kein Server-Storno
+    await openInvView('inv-paid');
+    assert.equal(nodes.get('invvCopyDraftBtn').hidden, false);
+    nodes.get('invvCopyDraftBtn').onclick();
+    assert.deepEqual(kopiert, ['inv-paid']);
+    await nodes.get('invvStornoBtn').onclick();
+    assert.match(bestaetigt[0].message, /Erst Zahlungen stornieren oder erstatten/);
+    assert.equal(fetchCalls.length, 0);
+    assert.equal(zahlungenGeoeffnet, 0);
+
+    // 2. Offene Rechnung (Saldo 0): § 14c-Hinweis im Pflichtgrund-Dialog + Server-Storno
+    await openInvView('inv-open');
+    await nodes.get('invvStornoBtn').onclick();
+    assert.equal(gefragt.length, 1);
+    assert.ok(gefragt[0].message.includes(PARAGRAPH_14C_HINWEIS));
+    assert.equal(fetchCalls.length, 1);
+    assert.equal(fetchCalls[0].url, 'https://api.invalid/api/billing/rechnungen/inv-open/storno');
+    assert.deepEqual(fetchCalls[0].body, { grund: 'Falscher Empfänger' });
+
+    // 3. Altentwurf ohne sitzung_ids: Hinweis im Abschluss-Dialog, kein Kopieren-Knopf
+    await openInvView('inv-draft');
+    assert.equal(nodes.get('invvCopyDraftBtn').hidden, true);
+    await nodes.get('invvFinalizeBtn').onclick();
+    assert.match(bestaetigt[1].message, /ältere Entwurf enthält keine Sitzungsverknüpfung/);
+    assert.equal(toasts.some(t => t[1] === 'error'), false);
+  } finally {
+    globalThis.fetch = origFetch;
+  }
 });

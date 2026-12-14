@@ -6,6 +6,7 @@ import {
   erzeugtKassenbuchBeleg,
   ausbuchungUeberKorrektur,
   planeZahlung,
+  berechneZahlungsBuchungen,
 } from './rechnung-zahlungseingang.js';
 
 const basis = { rechnungsbetrag: 100, gegenkontoCode: '1200' };
@@ -150,4 +151,42 @@ test('planeZahlung: Teilzahlung auf rezeptgebundener Rechnung bleibt erlaubt, nu
 test('planeZahlung: krumme Betraege ergeben keine Rundungsreste', () => {
   const p = planeZahlung({ rechnungsbetrag: 33.33, gegenkontoCode: '1200', eingegangen: 11.11 });
   assert.equal(p.restbetrag, 22.22);
+});
+
+test('Schritt 8 (0183): berechneZahlungsBuchungen trennt Fehlbuchung und Teil-/Vollerstattung sauber', () => {
+  const offen = berechneZahlungsBuchungen([
+    { id: 'z1', art: 'zahlung', betrag_eur: 100 },
+  ], 'paid');
+  assert.equal(offen[0].kannFehlbuchungStornieren, true);
+  assert.equal(offen[0].kannErstatten, true);
+  assert.equal(offen[0].erstattbarEur, 100);
+
+  const teil = berechneZahlungsBuchungen([
+    { id: 'z1', art: 'zahlung', betrag_eur: 100 },
+    { id: 'e1', art: 'erstattung', betrag_eur: -40, storniert_zeile_id: 'z1', bemerkung: 'Kulanz' },
+  ], 'partial');
+  assert.equal(teil[0].istStorniert, false, 'Erstattung markiert Zahlung nicht als Fehlbuchung-storniert');
+  assert.equal(teil[0].kannFehlbuchungStornieren, false, 'Bereits erstattete Zahlung nicht mehr als Fehlbuchung stornierbar');
+  assert.equal(teil[0].kannErstatten, true);
+  assert.equal(teil[0].erstattetEur, 40);
+  assert.equal(teil[0].erstattbarEur, 60);
+  assert.equal(teil[1].artText, 'Erstattung');
+  assert.equal(teil[1].kannFehlbuchungStornieren, false);
+  assert.equal(teil[1].kannErstatten, false);
+
+  const voll = berechneZahlungsBuchungen([
+    { id: 'z1', art: 'zahlung', betrag_eur: 100 },
+    { id: 'e1', art: 'erstattung', betrag_eur: -40, storniert_zeile_id: 'z1' },
+    { id: 'e2', art: 'erstattung', betrag_eur: -60, storniert_zeile_id: 'z1' },
+  ], 'sent');
+  assert.equal(voll[0].erstattbarEur, 0);
+  assert.equal(voll[0].kannErstatten, false);
+
+  const storniert = berechneZahlungsBuchungen([
+    { id: 'z1', art: 'zahlung', betrag_eur: 100 },
+    { id: 's1', art: 'storno', betrag_eur: -100, storniert_zeile_id: 'z1' },
+  ], 'sent');
+  assert.equal(storniert[0].istStorniert, true);
+  assert.equal(storniert[0].kannFehlbuchungStornieren, false);
+  assert.equal(storniert[0].kannErstatten, false);
 });

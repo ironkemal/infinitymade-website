@@ -2,7 +2,7 @@ import { alsBerlinDatum } from './berlin-datum.js';
 import { fehlertextAus } from './api-sitzung.js?v=20261118s1';
 /** Anzeige der Belegart (belegliste.type, CHECK in db/SCHEMA.sql) — vorher stand „zuzahlung" roh da (canli-test 20.10.2026). */
 /** @type {Record<string, string>} */
-const BELEGART = { zuzahlung: 'Zuzahlung', barverkauf: 'Barverkauf', storno: 'Storno', ausfall: 'Ausfallhonorar', rechnung: 'Rechnung' };
+const BELEGART = { zuzahlung: 'Zuzahlung', barverkauf: 'Barverkauf', storno: 'Storno', erstattung: 'Erstattung', ausfall: 'Ausfallhonorar', rechnung: 'Rechnung' };
 
 /**
  * Berechnet Tagessumme (heute bzw. Einzeltag) und Zeitraum-Saldo centgenau (V-12).
@@ -159,7 +159,7 @@ return async function loadBelegliste() {
       const tr = document.createElement('tr');
       tr.style.borderBottom = '1px solid var(--border)';
 
-      const stornoBtn = r.type !== 'storno' && !r.bereits_storniert
+      const stornoBtn = r.type !== 'storno' && r.type !== 'erstattung' && !r.bereits_storniert
         ? `<button class="btn-ghost btn-sm bl-storno-btn" data-id="${escapeHtml(r.id || '')}" data-nr="${r.beleg_nr}" data-val="${r.amount_eur}" data-rx="${r.prescription_id || ''}" data-pat="${r.patient_id || ''}" data-ref="${escapeHtml(r.reference_text || '')}">Storno</button>`
         : '';
 
@@ -170,7 +170,7 @@ return async function loadBelegliste() {
         <td style="color:var(--text-muted);">${r.zahlart ? escapeHtml(zahlartLabel(r.zahlart)) : '—'}</td>
         <td style="color:${color};font-weight:600;text-align:right;">${fmtEur(r.amount_eur)}</td>
         <td style="color:var(--text-main);">${escapeHtml(r.reference_text || '')}</td>
-        <td style="color:var(--text-muted);font-size:12px;">${escapeHtml(r.storno_reason || (r.type === 'storno' ? '—' : ''))}</td>
+        <td style="color:var(--text-muted);font-size:12px;">${escapeHtml(r.storno_reason || (r.type === 'storno' || r.type === 'erstattung' ? '—' : ''))}</td>
         <td style="color:var(--text-muted);">${r.created_by ? (r.created_by === getUserId() ? 'Sie' : 'Benutzer ' + String(r.created_by).slice(0, 8)) : 'System'}</td>
         <td>${stornoBtn}</td>
       `;

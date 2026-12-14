@@ -196,6 +196,70 @@ export async function storniereRechnungszahlung(supabase, invoiceId, zahlungId, 
 }
 
 /**
+ * Schritt 8 (#419, 0183): Echte Rückzahlung (Erstattung) zu einer Zahlungsbuchung einer Rechnung
+ * atomar über das Backend buchen — getrennt von Fehlbuchung/Storno, mit Pflichtgrund.
+ *
+ * @param {any} supabase
+ * @param {string} invoiceId
+ * @param {string} zahlungId
+ * @param {{ betrag_eur: number, erstattungsdatum?: string | null, gegenkonto_code: string, grund: string, apiBasis?: string, token?: () => Promise<string | undefined> }} opts
+ * @returns {Promise<{ ok: boolean, daten?: any, meldung: ?string }>}
+ */
+export async function erstatteRechnungszahlung(supabase, invoiceId, zahlungId, opts) {
+  if (!invoiceId || !zahlungId) return { ok: false, meldung: 'Rechnungs- oder Zahlungs-ID fehlt.' };
+  const betrag = Number(opts?.betrag_eur);
+  if (!Number.isFinite(betrag) || betrag <= 0) {
+    return { ok: false, meldung: 'Der Erstattungsbetrag muss über 0 € liegen.' };
+  }
+  const grund = String(opts?.grund || '').trim();
+  if (!grund) return { ok: false, meldung: 'Bitte einen Grund für die Erstattung angeben.' };
+  if (!opts?.gegenkonto_code) return { ok: false, meldung: 'Bitte ein Erstattungskonto auswählen.' };
+  const apiBasis = String(opts?.apiBasis || '').replace(/\/+$/, '');
+  if (!apiBasis) return { ok: false, meldung: 'Backend-Adresse fehlt.' };
+  try {
+    const jwt = typeof opts.token === 'function'
+      ? await opts.token()
+      : (await supabase?.auth?.getSession?.())?.data?.session?.access_token;
+    if (!jwt) return { ok: false, meldung: 'Anmeldung abgelaufen — bitte neu anmelden.' };
+    const res = await fetch(
+      `${apiBasis}/billing/rechnungen/${encodeURIComponent(invoiceId)}/zahlungen/${encodeURIComponent(zahlungId)}/erstatten`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + jwt },
+        body: JSON.stringify({
+          betrag_eur: betrag,
+          erstattungsdatum: opts.erstattungsdatum || null,
+          gegenkonto_code: opts.gegenkonto_code,
+          grund,
+        }),
+      },
+    );
+    const daten = await res.json().catch(() => ({}));
+    if (!res.ok) return { ok: false, meldung: daten?.error || `Erstattung fehlgeschlagen (${res.status})` };
+    return { ok: true, daten, meldung: null };
+  } catch (err) {
+    return { ok: false, meldung: /** @type {any} */ (err)?.message || 'Netzwerkfehler bei der Erstattung.' };
+  }
+}
+
+/**
+ * Fund Schritt 6 (Melih 14.12.2026): Erkennt ältere Verordnungs-Entwürfe ohne `sitzung_ids`
+ * in den Positionen, die serverseitig nicht gegen Sitzungs-Rücknahmen geprüft werden können.
+ *
+ * @param {{ status?: string | null, prescription_id?: string | null, verordnung_id?: string | null, line_items?: Array<any> | null } | null | undefined} inv
+ * @returns {boolean}
+ */
+export function istAltentwurfOhneSitzungen(inv) {
+  if (!inv || (inv.status || 'draft') !== 'draft') return false;
+  const items = Array.isArray(inv.line_items) ? inv.line_items : [];
+  if (!items.length) return false;
+  const hatVerordnungsbezug = Boolean(inv.prescription_id || inv.verordnung_id)
+    || items.some(l => Boolean(l?.prescription_id || l?.verordnung_id));
+  if (!hatVerordnungsbezug) return false;
+  return !items.some(l => Array.isArray(l?.sitzung_ids) && l.sitzung_ids.length > 0);
+}
+
+/**
  * Darf dieser Entwurf bezahlt werden? Ab 0080 verlässt eine Rechnung den Entwurf nur mit beiden Snapshots.
  * VOR dem Kassieren prüfen — sonst entsteht ein Kassenbeleg, und die Rechnung bleibt danach Entwurf.
  * Altbelege (status ≠ draft) sind frei (0080 prüft nur den Übergang). Lesefehler → nicht blockieren:

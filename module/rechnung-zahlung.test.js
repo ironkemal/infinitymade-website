@@ -281,3 +281,37 @@ test('K-1 & K-3 (#419): storniereRechnung und storniereRechnungszahlung rufen di
     globalThis.fetch = origFetch;
   }
 });
+
+test('Schritt 8 (0183): erstatteRechnungszahlung prüft Eingaben und ruft POST .../erstatten auf', async () => {
+  const { erstatteRechnungszahlung, istAltentwurfOhneSitzungen } = await import('./rechnung-zahlung.js');
+  const origFetch = globalThis.fetch;
+  /** @type {Array<{ url: string, auth: string | null, body: any }>} */
+  const reqs = [];
+  globalThis.fetch = async (url, init = {}) => {
+    const h = new Headers(init.headers);
+    reqs.push({ url: String(url), auth: h.get('authorization'), body: init.body ? JSON.parse(String(init.body)) : null });
+    return new Response(JSON.stringify({ erstattung_id: 'e-1', beleg_nr: 17 }), { status: 201, headers: { 'content-type': 'application/json' } });
+  };
+  try {
+    assert.equal((await erstatteRechnungszahlung(null, 'inv-1', 'z-1', { betrag_eur: 0, gegenkonto_code: '1200', grund: 'Kulanz', apiBasis: 'https://api.invalid/api', token: async () => 't' })).ok, false);
+    assert.equal((await erstatteRechnungszahlung(null, 'inv-1', 'z-1', { betrag_eur: 25, gegenkonto_code: '1200', grund: '  ', apiBasis: 'https://api.invalid/api', token: async () => 't' })).ok, false);
+    assert.equal(reqs.length, 0);
+
+    const ok = await erstatteRechnungszahlung(null, 'inv-1', 'z-1', {
+      betrag_eur: 25, erstattungsdatum: '2026-12-14', gegenkonto_code: '1200', grund: '  Kulanz  ',
+      apiBasis: 'https://api.invalid/api', token: async () => 'tok-e',
+    });
+    assert.equal(ok.ok, true);
+    assert.equal(ok.daten.beleg_nr, 17);
+    assert.equal(reqs[0].url, 'https://api.invalid/api/billing/rechnungen/inv-1/zahlungen/z-1/erstatten');
+    assert.equal(reqs[0].auth, 'Bearer tok-e');
+    assert.deepEqual(reqs[0].body, { betrag_eur: 25, erstattungsdatum: '2026-12-14', gegenkonto_code: '1200', grund: 'Kulanz' });
+
+    assert.equal(istAltentwurfOhneSitzungen({ status: 'draft', prescription_id: 'rx-1', line_items: [{ title: 'KG', quantity: 1 }] }), true);
+    assert.equal(istAltentwurfOhneSitzungen({ status: 'draft', prescription_id: 'rx-1', line_items: [{ title: 'KG', quantity: 1, sitzung_ids: ['s-1'] }] }), false);
+    assert.equal(istAltentwurfOhneSitzungen({ status: 'draft', line_items: [{ title: 'Selbstzahler', quantity: 1 }] }), false);
+    assert.equal(istAltentwurfOhneSitzungen({ status: 'sent', prescription_id: 'rx-1', line_items: [{ title: 'KG', quantity: 1 }] }), false);
+  } finally {
+    globalThis.fetch = origFetch;
+  }
+});

@@ -31,7 +31,13 @@ import { typKennzeichen } from './rechnung-summen.js?v=20261118s1';
 import { ladeStempelDataUrl } from './stempel.js?v=20261123sp1';
 import { belegDruckUrl } from './beleg-druck.js?v=20261021zd';
 import { mountRechnungMail, merkeRechnungFuerMail } from './rechnung-mail.js?v=20261207a5';
-import { schliesseRechnungAb, storniereRechnung } from './rechnung-zahlung.js?v=20261213e6';
+import { schliesseRechnungAb, storniereRechnung, istAltentwurfOhneSitzungen } from './rechnung-zahlung.js?v=20261214e1';
+
+/** Pflichthinweis im Storno-Dialog (Schritt 8, Selbstprüfung legal-de: § 14c UStG / GoBD). */
+export const PARAGRAPH_14C_HINWEIS =
+  'Hinweis (§ 14c UStG): Falls die Originalrechnung dem Empfänger bereits zugestellt wurde, '
+  + 'senden Sie bitte auch den Stornobeleg zu — sonst kann ein unberechtigter Steuerausweis '
+  + 'oder eine offene Forderung beim Empfänger bestehen bleiben.';
 import { leerHtml, fehlerHtml, chipsHtml, sucheHtml, trefferText, istAltDesign } from './liste-werkzeug.js?v=20261206lw1';
 import { suchePasst } from './ueberblick-listen.js?v=20261214c1';
 
@@ -603,9 +609,12 @@ export async function openInvView(invoiceId) {
     finBtn.hidden = !istEntwurf;
     finBtn.disabled = false;
     finBtn.onclick = istEntwurf ? async () => {
+      const altHinweis = istAltentwurfOhneSitzungen(inv)
+        ? '\n\nHinweis: Dieser ältere Entwurf enthält keine Sitzungsverknüpfung — bitte vor dem Abschließen prüfen, ob alle Leistungen tatsächlich erbracht wurden.'
+        : '';
       const ok = await d.bestaetige?.({
         title: 'Rechnung abschließen?',
-        message: 'Die Rechnung erhält jetzt ihre Rechnungsnummer und das heutige Datum. Danach ist sie festgeschrieben (GoBD): nicht mehr änderbar, nur noch stornierbar.',
+        message: 'Die Rechnung erhält jetzt ihre Rechnungsnummer und das heutige Datum. Danach ist sie festgeschrieben (GoBD): nicht mehr änderbar, nur noch stornierbar.' + altHinweis,
         confirmText: 'Abschließen',
       });
       if (ok !== true) return;
@@ -631,38 +640,64 @@ export async function openInvView(invoiceId) {
     } : null;
   }
 
-  // K-1 & K-3 (#419, Konsey 13.12.2026): Festgeschriebene Rechnungen (sent/paid, kein ZU/Gegenbeleg)
-  // erhalten Zugang zu Zahlungen/Zahlungsstorno sowie GoBD-Rechnungsstorno mit Gegenbeleg.
+  // K-1 & K-3 & Schritt 8 (#419, 0183): Festgeschriebene Rechnungen (sent/paid, kein ZU/Gegenbeleg)
+  // erhalten Zugang zu Zahlungen/Erstattung/Fehlbuchung sowie GoBD-Rechnungsstorno nur bei Saldo 0.
   const kannStornieren = ['sent', 'paid'].includes(inv.status) && !inv.storno_von && inv.invoice_type !== 'zuzahlung';
+  const oeffneZahlungen = async () => {
+    if (typeof d.starteZahlungseingang !== 'function') return;
+    const geaendert = await d.starteZahlungseingang({
+      invoiceId: inv.id,
+      apiBasis: d.apiBasis,
+      token: d.token,
+      profile: d.profile?.(),
+      showToast: d.showToast,
+    });
+    if (geaendert) {
+      await d.neuLaden?.();
+      await openInvView(inv.id);
+    }
+  };
   const payBtn = /** @type {HTMLButtonElement | null} */ (document.getElementById('invvPaymentsBtn'));
   if (payBtn) {
     payBtn.hidden = !(kannStornieren && typeof d.starteZahlungseingang === 'function');
-    payBtn.onclick = kannStornieren && typeof d.starteZahlungseingang === 'function' ? async () => {
-      const geaendert = await d.starteZahlungseingang({
-        invoiceId: inv.id,
-        apiBasis: d.apiBasis,
-        token: d.token,
-        profile: d.profile?.(),
-        showToast: d.showToast,
-      });
-      if (geaendert) await d.neuLaden?.();
-    } : null;
+    payBtn.onclick = kannStornieren && typeof d.starteZahlungseingang === 'function' ? oeffneZahlungen : null;
   }
   const stornoBtn = /** @type {HTMLButtonElement | null} */ (document.getElementById('invvStornoBtn'));
   if (stornoBtn) {
     stornoBtn.hidden = !kannStornieren;
     stornoBtn.disabled = false;
     stornoBtn.onclick = kannStornieren ? async () => {
-      const hinweis = inv.status === 'paid' || inv.payment_status === 'partial'
-        ? `Rechnung ${inv.invoice_number || ''} stornieren? Vorhandene Zahlungen werden atomar gegengebucht und ein GoBD-Gegenbeleg erstellt.`
-        : `Rechnung ${inv.invoice_number || ''} stornieren? Es wird ein GoBD-Gegenbeleg erstellt.`;
-      const ok = typeof globalThis.confirm === 'function' ? globalThis.confirm(hinweis) : true;
-      if (!ok) return;
-      let grund = null;
-      if (typeof globalThis.prompt === 'function') {
-        const eingabe = globalThis.prompt('Stornogrund (optional):', '');
-        if (eingabe === null) return;
-        grund = eingabe.trim() || null;
+      const hatZahlungen = inv.status === 'paid' || inv.payment_status === 'paid' || inv.payment_status === 'partial';
+      if (hatZahlungen) {
+        const zuZahlungen = await d.bestaetige?.({
+          title: 'Storno erst bei Zahlungssaldo 0',
+          message: 'Erst Zahlungen stornieren oder erstatten.\n\nAuf dieser Rechnung sind noch Zahlungen verbucht. Bitte stornieren (Fehlbuchung) oder erstatten Sie diese zuerst über „Zahlungen“, bevor Sie die Rechnung stornieren.',
+          confirmText: typeof d.starteZahlungseingang === 'function' ? 'Zahlungen öffnen' : 'Verstanden',
+          cancelText: 'Schließen',
+        });
+        if (zuZahlungen === true && typeof d.starteZahlungseingang === 'function') {
+          await oeffneZahlungen();
+        }
+        return;
+      }
+      if (typeof d.frageGrund !== 'function') {
+        d.showToast?.('Storno-Dialog nicht verfügbar — bitte Seite neu laden.', 'error');
+        return;
+      }
+      const roh = await d.frageGrund({
+        title: `Rechnung ${inv.invoice_number || ''} stornieren?`.replace('  ', ' '),
+        message: 'Es wird ein unveränderlicher GoBD-Gegenbeleg mit eigener Rechnungsnummer erstellt.\n\n'
+          + PARAGRAPH_14C_HINWEIS
+          + '\n\nBitte geben Sie den Stornogrund an (Pflicht):',
+        inputPlaceholder: 'Stornogrund (Pflicht, mind. 3 Zeichen)',
+        confirmText: 'Gegenbeleg erstellen',
+        variant: 'danger',
+      });
+      if (roh == null) return;
+      const grund = String(roh).trim().slice(0, 500);
+      if (grund.length < 3) {
+        d.showToast?.('Bitte einen Stornogrund angeben (mindestens 3 Zeichen).', 'error');
+        return;
       }
       stornoBtn.disabled = true;
       const erg = await storniereRechnung(d.supabase, inv.id, { grund, apiBasis: d.apiBasis, token: d.token });
@@ -678,7 +713,18 @@ export async function openInvView(invoiceId) {
       if (payBtn) payBtn.hidden = true;
       merkeRechnungFuerMail(inv);
       await d.neuLaden?.();
+      await openInvView(inv.id);
     } : null;
+  }
+  // Schritt 8 (#419 Phase 3): „Als neuen Entwurf kopieren“ für abgeschlossene oder stornierte Rechnungen.
+  const kannKopieren = ['sent', 'paid', 'cancelled'].includes(inv.status)
+    && !inv.storno_von
+    && inv.invoice_type !== 'zuzahlung'
+    && typeof d.alsEntwurfKopieren === 'function';
+  const copyBtn = /** @type {HTMLButtonElement | null} */ (document.getElementById('invvCopyDraftBtn'));
+  if (copyBtn) {
+    copyBtn.hidden = !kannKopieren;
+    copyBtn.onclick = kannKopieren ? () => d.alsEntwurfKopieren(inv.id) : null;
   }
   d.merkeRechnung(inv.id);
   merkeRechnungFuerMail(inv);
