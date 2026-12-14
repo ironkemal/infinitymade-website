@@ -26,7 +26,7 @@ import { datumDe } from './datum.js?v=20261001a';
 
 import { bgEmpfaengerBlock, bgAusZeile, mitKassenfeldern } from './bg-angaben.js?v=20261010zc';
 import { brandingAus, ausstellerSnapshot } from './branding.js?v=20261214c1';
-import { setzeDmrzKnopf } from './rechnung-dmrz.js?v=20261214c1';
+import { setzeDmrzKnopf, dmrzKennungZeigen } from './rechnung-dmrz.js?v=20261214t1';
 import { typKennzeichen } from './rechnung-summen.js?v=20261214f1';
 import { ladeStempelDataUrl } from './stempel.js?v=20261123sp1';
 import { belegDruckUrl } from './beleg-druck.js?v=20261021zd';
@@ -82,8 +82,8 @@ export function renderRezeptBadges(inv) {
   const dmrzBadge = rx.dmrz_exported_at
     ? `<span class="badge badge-green" title="DMRZ exportiert am ${new Date(rx.dmrz_exported_at).toLocaleString('de-DE')}">DMRZ ✓</span>`
     : `<span class="badge badge-gray" title="Noch nicht exportiert">DMRZ offen</span>`;
-  // ZU-Beleg ist kein DMRZ-Export-Gegenstand — dort nur der Rezepttyp.
-  return `<div style="display:flex;gap:4px;flex-wrap:wrap;">${typBadge}${inv.invoice_type === 'zuzahlung' ? '' : dmrzBadge}</div>`;
+  // Nur wo der DMRZ-Export möglich ist (nicht ZU, Privat/Selbstzahler/BG, Gegenbeleg) — sonst nur der Rezepttyp.
+  return `<div style="display:flex;gap:4px;flex-wrap:wrap;">${typBadge}${dmrzKennungZeigen(inv) ? dmrzBadge : ''}</div>`;
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════
@@ -301,7 +301,7 @@ function rezeptKennungen(inv) {
   if (!rx) return '<span class="hw-leise" title="Kein verknüpftes Rezept">—</span>';
   const esc = d.escapeHtml;
   const typ = { standard: 'Standard', blanko: 'Blanko', lhb_bvb: 'LHB' }[rx.rezept_typ] || rx.rezept_typ || '';
-  const dmrz = inv.invoice_type === 'zuzahlung' ? ''
+  const dmrz = !dmrzKennungZeigen(inv) ? ''
     : (rx.dmrz_exported_at
       ? `<span class="hw-kennung" title="DMRZ exportiert am ${esc(new Date(rx.dmrz_exported_at).toLocaleString('de-DE'))}">DMRZ exportiert</span>`
       : '<span class="hw-kennung" title="Noch nicht an das DMRZ exportiert">DMRZ offen</span>');

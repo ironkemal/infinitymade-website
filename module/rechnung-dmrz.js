@@ -188,9 +188,22 @@ export async function downloadDmrzForInvoice(deps) {
   }
 }
 
+/** Rechnungsarten ohne DMRZ-Export (keine GKV-Verordnung). */
+const DMRZ_GESPERRT = ['privat', 'selbstzahler', 'bg'];
+
+/**
+ * Soll die Liste „DMRZ offen/exportiert“ zeigen? Nur wo der Export überhaupt möglich ist —
+ * nicht bei Privat/Selbstzahler/BG, ZU-Belegen und Gegenbelegen (Gesamttest 14.12.2026).
+ * @param {{invoice_type?: string|null, storno_von?: string|null, total_patient?: number|string|null}|null|undefined} inv
+ */
+export function dmrzKennungZeigen(inv) {
+  return ![...DMRZ_GESPERRT, 'zuzahlung'].includes(inv?.invoice_type ?? '')
+    && !inv?.storno_von && !(Number(inv?.total_patient) < 0);
+}
+
 /** @param {HTMLButtonElement|null|any} knopf @param {any} inv */
 export function setzeDmrzKnopf(knopf, inv) {
   if (!knopf) return;
-  knopf.disabled = kasseExtern() || !inv?.prescription_id || ['privat', 'selbstzahler', 'bg'].includes(inv?.invoice_type);
+  knopf.disabled = kasseExtern() || !inv?.prescription_id || DMRZ_GESPERRT.includes(inv?.invoice_type);
   knopf.title = kasseExtern() ? TEXT_KASSE_EXTERN : knopf.disabled ? 'DMRZ XML nur für Rechnungen mit exportierbarer GKV-Verordnung.' : 'DMRZ XML herunterladen';
 }

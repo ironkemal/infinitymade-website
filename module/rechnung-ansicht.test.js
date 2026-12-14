@@ -299,3 +299,35 @@ test('F16 (Abnahme 14.12.2026): Storno-Beleg/Gegenbeleg bietet keinen „Zahlung
   assert.equal(zahlungsknopfZeigen({ status: 'sent', payment_status: 'paid', invoice_type: 'privat', total_patient: 65 }), false);
   assert.equal(zahlungsknopfZeigen({ status: 'sent', payment_status: 'pending', invoice_type: 'zuzahlung', total_patient: 28.21 }), false);
 });
+
+// Gesamttest 14.12.2026: „DMRZ offen“ stand an Privatrechnungen und Gegenbelegen, obwohl der
+// DMRZ-Export dort gesperrt ist (setzeDmrzKnopf). Kennung nur, wo der Export möglich ist.
+test('renderRezeptBadges: DMRZ-Kennung nur bei exportierbarer Rechnung', () => {
+  mountRechnungsansicht({ escapeHtml: (s) => s });
+  const rx = { rezept_typ: 'standard', dmrz_exported_at: null };
+  for (const invoice_type of ['privat', 'selbstzahler', 'bg', 'zuzahlung']) {
+    assert.doesNotMatch(renderRezeptBadges({ invoice_type, prescriptions: rx }), /DMRZ/, invoice_type);
+  }
+  assert.doesNotMatch(renderRezeptBadges({ invoice_type: 'gkv', storno_von: 'orig', total_patient: -10, prescriptions: rx }), /DMRZ/, 'Gegenbeleg');
+  assert.match(renderRezeptBadges({ invoice_type: 'gkv', prescriptions: rx }), /DMRZ offen/);
+});
+
+test('renderInvList: Privatrechnung ohne „DMRZ offen“, GKV-Rechnung mit', () => {
+  let innerHTML = '';
+  global.document = {
+    getElementById: (id) => {
+      if (id === 'invListBody') return { set innerHTML(val) { innerHTML = val; }, get innerHTML() { return innerHTML; }, querySelectorAll: () => [] };
+      if (id === 'invListEmpty') return { hidden: true };
+      return null;
+    }
+  };
+  mountRechnungsansicht({
+    escapeHtml: (s) => s,
+    formatEur: (n) => `${n} €`,
+    liste: () => [
+      { id: 'p-1', invoice_number: 'INV-2026-0001', invoice_type: 'privat', status: 'sent', payment_status: 'pending', total_patient: 10, prescriptions: { rezept_typ: 'standard' } },
+    ],
+  });
+  renderInvList();
+  assert.doesNotMatch(innerHTML, /DMRZ/);
+});
