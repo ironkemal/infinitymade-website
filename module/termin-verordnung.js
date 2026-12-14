@@ -93,6 +93,24 @@ function anlegenKnopf(onAnlegen, leer) {
  * `sb`/`ownerId` (Aufrufer reicht sie nicht) läuft nur der bisherige,
  * synchrone Zweig.
  */
+/**
+ * Zähler-Text auf einer VO-Karte in der Terminmaske (V-09):
+ * Zeigt „N geplant · M erbracht“, sobald Termine verplant sind, statt verwirrend „0/3“.
+ *
+ * @param {{ erbracht: number, geplant: number, verordnet: number }} stand
+ * @returns {string}
+ */
+export function veroZaehlerText({ erbracht = 0, geplant = 0, verordnet = 0 }) {
+  const done = Math.max(0, Number(erbracht) || 0);
+  const planned = Math.max(0, Number(geplant) || 0);
+  const total = Math.max(0, Number(verordnet) || 0);
+  if (planned > 0) {
+    const basis = `${planned} geplant · ${done} erbracht`;
+    return total > 0 && done + planned < total ? `${basis} (${total} ges.)` : basis;
+  }
+  return `${done}/${total}`;
+}
+
 export function rendereVeroKarten({ container, rxs, onSelect, onAnlegen = null, escapeHtml, sb = null, ownerId = null, leadId = null, katalog = null, entwuerfe = [], onEntwurfOeffnen = null }) {
   if (!container) return;
   container.innerHTML = '';
@@ -145,7 +163,9 @@ export function rendereVeroKarten({ container, rxs, onSelect, onAnlegen = null, 
     // Podologie: `sessions` ist strukturell leer (kein Hauptbuch) — der Platz
     // wird unten asynchron nachgefüllt, statt hier fälschlich 0 zu behaupten.
     const done = istPodo ? 0 : sessions.filter(s => s.status === 'done' || s.status === 'completed').length;
+    const planned = istPodo ? 0 : sessions.filter(s => !!s.booking_id && s.status !== 'done' && s.status !== 'completed' && s.status !== 'cancelled').length;
     const total = rx.anzahl_einheiten || sessions.length || 0;
+    const zaehlerText = veroZaehlerText({ erbracht: done, geplant: planned, verordnet: total });
     const issued = rx.ausstellungsdatum
       ? new Date(rx.ausstellungsdatum).toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' })
       : '—';
@@ -165,7 +185,7 @@ export function rendereVeroKarten({ container, rxs, onSelect, onAnlegen = null, 
     card.innerHTML = `
       <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:4px;">
         <div style="font-size:13px;font-weight:600;color:var(--text-main);">${escapeHtml(hmTitel)}${geschlossen ? ` <span data-vero-geschlossen style="font-size:10px;font-weight:600;color:var(--text-muted);border:1px solid var(--border);padding:0 6px;border-radius:8px;">${geschlossen}</span>` : ''}</div>
-        <span data-vero-zaehler="${escapeHtml(rx.id)}" style="font-size:11px;font-weight:700;color:var(--accent,#b1891b);background:rgba(177,137,27,0.12);padding:1px 7px;border-radius:10px;">${done}/${total}</span>
+        <span data-vero-zaehler="${escapeHtml(rx.id)}" style="font-size:11px;font-weight:700;color:var(--accent,#b1891b);background:rgba(177,137,27,0.12);padding:1px 7px;border-radius:10px;white-space:nowrap;">${escapeHtml(zaehlerText)}</span>
       </div>
       <div style="font-size:11px;color:var(--text-muted);">${escapeHtml(diag)} · ${escapeHtml(issued)}${freq}</div>${geschlossen ? '<div style="font-size:11px;color:var(--text-muted);margin-top:4px;">Termin gehört zu dieser Verordnung — für neue Behandlungen andere aktive Verordnung wählen.</div>' : ''}`;
     if (geschlossen) {
@@ -181,8 +201,9 @@ export function rendereVeroKarten({ container, rxs, onSelect, onAnlegen = null, 
       // Erbrachte (dokumentierte) Einheiten wie die Akte — nicht vergebene Termine (gkv-302, 10.10.2026).
       Promise.all([ladePodoTermine(sb, { ownerId, vordId: rx.id, leadId }), ladeVerordnungsBehandlungen(sb, { ownerId, vordId: rx.id })]).then(([{ vergeben }, behs]) => {
         const { verordnet, erbracht } = podoBelegung(ausTopf(rx).behandlungseinheiten, vergeben, behs, alsBerlinDatum);
+        const geplant = Math.max(0, (vergeben?.length || 0) - erbracht);
         const badge = card.querySelector('[data-vero-zaehler]');
-        if (badge) badge.textContent = `${erbracht}/${verordnet ?? total}`;
+        if (badge) badge.textContent = veroZaehlerText({ erbracht, geplant, verordnet: verordnet ?? total });
       }).catch(e => console.error('[rendereVeroKarten] Podo-Zaehler:', e));
     }
   });

@@ -6,7 +6,7 @@
 // jemand auch nur die Notiz aenderte. Diese Tests halten beide Richtungen fest.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { setzeRezeptartInMaske, rezeptartAusMaske, waehleVerordnung, zeigeVerordnungenFuerTermin, ladeTerminVerordnungen, resetVerordnungFelder, aktualisiereBindungBeimSpeichern, rxGeschlossen, rendereVeroKarten } from './termin-verordnung.js';
+import { setzeRezeptartInMaske, rezeptartAusMaske, waehleVerordnung, zeigeVerordnungenFuerTermin, ladeTerminVerordnungen, resetVerordnungFelder, aktualisiereBindungBeimSpeichern, rxGeschlossen, rendereVeroKarten, veroZaehlerText } from './termin-verordnung.js';
 
 /** Minimales DOM: nur das eine versteckte Feld, an dem alles haengt. */
 function mitFeld(startwert = '') {
@@ -771,5 +771,39 @@ test('rendereVeroKarten: Entwurf zeigt „Entwurf vorhanden“ statt „keine ak
     const html = kinder.map(k => k.innerHTML || k.textContent || '').join(' ');
     assert.match(html, /Entwurf vorhanden/);
     assert.doesNotMatch(html, /keine aktive Verordnung/);
+  } finally { globalThis.document = doc; }
+});
+
+test('V-09: VO-Karte zeigt „3 geplant · 0 erbracht“ statt „0/3“, wenn Sitzungen verplant sind', () => {
+  assert.equal(veroZaehlerText({ erbracht: 0, geplant: 3, verordnet: 3 }), '3 geplant · 0 erbracht');
+  assert.equal(veroZaehlerText({ erbracht: 1, geplant: 2, verordnet: 6 }), '2 geplant · 1 erbracht (6 ges.)');
+  assert.equal(veroZaehlerText({ erbracht: 2, geplant: 0, verordnet: 6 }), '2/6');
+
+  const kinder = [];
+  const container = { innerHTML: '', appendChild: (k) => kinder.push(k) };
+  const doc = globalThis.document;
+  globalThis.document = {
+    createElement: () => ({
+      dataset: {}, style: {}, addEventListener() {}, appendChild() {},
+      set innerHTML(v) { this._h = v; }, get innerHTML() { return this._h || ''; },
+    }),
+  };
+  try {
+    rendereVeroKarten({
+      container,
+      rxs: [{
+        id: 'rx-v09', therapie_bereich: 'physio', anzahl_einheiten: 3, heilmittel: 'KG',
+        ausstellungsdatum: '2026-12-01',
+        prescription_sessions: [
+          { id: 's1', status: 'planned', booking_id: 'b1' },
+          { id: 's2', status: 'planned', booking_id: 'b2' },
+          { id: 's3', status: 'planned', booking_id: 'b3' },
+        ],
+      }],
+      onSelect: () => {},
+      escapeHtml: String,
+    });
+    assert.match(kinder[0].innerHTML, /3 geplant · 0 erbracht/);
+    assert.doesNotMatch(kinder[0].innerHTML, />0\/3</);
   } finally { globalThis.document = doc; }
 });
