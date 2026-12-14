@@ -1549,7 +1549,7 @@
     {
      "name": "oeffneBerichtDialog",
      "file": "module/therapiebericht.js",
-     "start": 137,
+     "start": 147,
      "module": [
       "abrechnung",
       "anamnese",
@@ -4172,7 +4172,7 @@
     {
      "name": "_terminBearbeiten",
      "file": "module/verordnung-detail.js",
-     "start": 1038,
+     "start": 1040,
      "module": [
       "abrechnung",
       "anamnese",
@@ -16185,7 +16185,7 @@
     {
      "name": "openInvView",
      "file": "module/rechnung-ansicht.js",
-     "start": 377,
+     "start": 389,
      "module": [
       "abrechnung",
       "anamnese",
@@ -21754,7 +21754,7 @@
     {
      "name": "openInvView",
      "file": "module/rechnung-ansicht.js",
-     "start": 377,
+     "start": 389,
      "module": [
       "abrechnung",
       "anamnese",
@@ -21809,7 +21809,7 @@
     {
      "name": "pruefeFrequenz",
      "file": "module/frequenz-pruefung.js",
-     "start": 274,
+     "start": 277,
      "module": [],
      "uiPfad": []
     },
@@ -21935,7 +21935,7 @@
     {
      "name": "_verdrahteSitzungsHeilmittelTausch",
      "file": "module/verordnung-detail.js",
-     "start": 1123,
+     "start": 1125,
      "module": [
       "abrechnung",
       "anamnese",
@@ -23108,7 +23108,7 @@
     {
      "name": "ladePhysio",
      "file": "module/abrechnung-auswahl.js",
-     "start": 528,
+     "start": 529,
      "module": [
       "abrechnung",
       "anamnese",
@@ -23973,7 +23973,7 @@
     {
      "name": "openInvView",
      "file": "module/rechnung-ansicht.js",
-     "start": 377,
+     "start": 389,
      "module": [
       "abrechnung",
       "anamnese",
@@ -24076,7 +24076,7 @@
     {
      "name": "pruefeErsttermin",
      "file": "module/frequenz-pruefung.js",
-     "start": 378,
+     "start": 381,
      "module": [],
      "uiPfad": []
     },
@@ -24550,7 +24550,7 @@
     {
      "name": "zeigeVerordnungDetail",
      "file": "module/verordnung-detail.js",
-     "start": 1210,
+     "start": 1212,
      "module": [
       "abrechnung",
       "anamnese",
@@ -26753,7 +26753,7 @@
     {
      "name": "zeigeVerordnungDetail",
      "file": "module/verordnung-detail.js",
-     "start": 1210,
+     "start": 1212,
      "module": [
       "abrechnung",
       "anamnese",
@@ -29586,7 +29586,7 @@
     {
      "name": "zeichneListe",
      "file": "module/therapiebericht.js",
-     "start": 98,
+     "start": 99,
      "module": [
       "abrechnung",
       "anamnese",
