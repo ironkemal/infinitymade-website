@@ -382,6 +382,13 @@ export function euroZustand(rx, stand, lead) {
       return { ton: 'bezahlt', text: fmt(ist), label: 'Zuzahlung', aktion: 'beleg',
                titel: `Kassiert ${fmt(ist)}, fällig ${fmt(stand.gesamt)} — ${fmt(zuViel)} sind als Guthaben gutgeschrieben. Beleg öffnen` };
     }
+    // Extern abgerechnet (0181): zählt wie ein Abschluss, fällig ist nur das Erbrachte — was die externe
+    // Abrechnung wirklich enthielt, weiß Praxura nicht. Abgleich statt Storno-Anweisung (gkv-302, 14.12.2026).
+    if (zuViel > 0 && rx.extern_abgerechnet_am) {
+      return { ton: 'bezahlt', text: fmt(ist), label: 'Zuzahlung', aktion: 'beleg',
+               titel: `Verordnung extern abgerechnet. Kassiert ${fmt(ist)}, nach Praxura-Stand fällig ${fmt(stand.gesamt)}. `
+                    + 'Mit der Zuzahlung im abrechnenden System abgleichen; eine Differenz über Storno im Zahlungsjournal erstatten.' };
+    }
     // Zu viel kassiert: Erstattung GoBD-sauber über Storno des Belegs + neues Kassieren des richtigen Betrags.
     return { ton: 'bezahlt', text: stand.ladefehler && ist == null ? '—' : fmt(ist ?? stand.gesamt), label: 'Zuzahlung', aktion: 'beleg',
              titel: abw ? `Kassiert ${fmt(ist)}, fällig ${fmt(stand.gesamt)} — ${fmt(Math.round((ist - stand.gesamt) * 100) / 100)} zu viel: Beleg im Zahlungsjournal stornieren (Betrag zurückgeben) und ${fmt(stand.gesamt)} neu kassieren`

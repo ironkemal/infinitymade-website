@@ -446,3 +446,20 @@ test('Geldzeile Physio: kassiert genau den Serverbetrag, vorher gesperrt, bei Se
   assert.deepEqual(kaputt.gebucht, []);
   assert.match(kaputt.html, /gerade nicht ermittelbar/);
 });
+
+// Gesamttest 14.12.2026 + gkv-302: Extern abgerechnete VO zählt wie ein Abschluss (nur Erbrachtes).
+// Praxura kennt die externe Abrechnung aber nicht — statt „stornieren und neu kassieren“ ein
+// Abgleich-Hinweis, der beide Beträge nennt (eine Überzahlung bleibt sichtbar).
+test('euroZustand: extern abgerechnete VO — Abgleich statt Storno-Anweisung', () => {
+  const rx = { zuzahlung_kassiert_am: '2026-12-14', extern_abgerechnet_am: '2026-12-14' };
+  const z = euroZustand(rx, { zahler: 'gkv', gesamt: 15.92, kassiert: 27.76 }, {});
+  assert.equal(z.aktion, 'beleg');
+  assert.match(z.titel, /extern abgerechnet/i);
+  assert.match(z.titel, /27,76/);
+  assert.match(z.titel, /15,92/);
+  assert.match(z.titel, /abgleichen/);
+  assert.doesNotMatch(z.titel, /neu kassieren/);
+  // Ohne Markierung bleibt der bisherige Rat.
+  const ohne = euroZustand({ zuzahlung_kassiert_am: '2026-12-14' }, { zahler: 'gkv', gesamt: 15.92, kassiert: 27.76 }, {});
+  assert.match(ohne.titel, /zu viel.*stornieren.*neu kassieren/);
+});
