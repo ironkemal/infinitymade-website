@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
+import { anzeigeName } from './team-ansicht.js';
 
 const dashboard = readFileSync(new URL('../dashboard.js', import.meta.url), 'utf8');
 const start = dashboard.indexOf('async function renderDayView(');
@@ -31,7 +32,7 @@ function setup(phase = 'bookings') {
     getOwnerId: () => 'o', supabase: { from: () => query }, TERMIN_SELECT: 'id',
     termineDesStandorts: rows => rows, zeigeStandortHinweis: () => {}, planSpalten: async (_, { team }) => delay('plan', team),
     ladeAbwesenheiten: async () => delay('absences', []), rasterStunden: () => ({ von: 8, bis: 9 }),
-    EMP_COLORS: ['#123456'], moveBooking: null, istAbwesend: () => false,
+    EMP_COLORS: ['#123456'], moveBooking: null, istAbwesend: () => false, anzeigeName,
   });
   const render = vm.runInContext(`${source}\nrenderDayView`, context);
   return { context, render, waiting, release, elements,
