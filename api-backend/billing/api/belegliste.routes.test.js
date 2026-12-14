@@ -15,9 +15,9 @@ const source = fs.readFileSync(new URL('./abrechnung.routes.js', import.meta.url
 const routeSource = source.slice(source.indexOf("router.get('/belegliste',"), source.indexOf('// POST /api/billing/abrechnung/preflight'));
 /**
  * @param {any[]} [initialRows]
- * @param {{ employee?: boolean, queryError?: any, insertError?: any, ctx?: Record<string, any>, invoices?: any[], prescriptions?: any[] }} [opts]
+ * @param {{ employee?: boolean, queryError?: any, insertError?: any, ctx?: Record<string, any>, invoices?: any[], prescriptions?: any[], rpcError?: any }} [opts]
  */
-function fixture(initialRows = [], { employee = false, queryError = null, insertError = null, ctx = {}, invoices = [], prescriptions = [] } = {}) {
+function fixture(initialRows = [], { employee = false, queryError = null, insertError = null, ctx = {}, invoices = [], prescriptions = [], rpcError = null } = {}) {
   const rows = structuredClone(initialRows);
   const invRows = structuredClone(invoices);
   const rxRows = structuredClone(prescriptions);
@@ -91,6 +91,21 @@ function fixture(initialRows = [], { employee = false, queryError = null, insert
         },
       };
       return q;
+    },
+    // 0186 zuzahlung_beleg_buchen: wie die DB — Saldo zum Buchungszeitpunkt gegen den geprüften Stand.
+    /** @param {string} name @param {any} args */
+    async rpc(name, args) {
+      calls.push(['rpc', name, args]);
+      if (rpcError) return { data: null, error: rpcError };
+      if (name !== 'zuzahlung_beleg_buchen') return { data: null, error: { code: 'PGRST202', message: 'unbekannt' } };
+      const saldo = rows.filter((/** @type {any} */ r) => r.owner_id === args.p_owner_id && r.prescription_id === args.p_prescription_id
+        && SALDO_BELEGARTEN.includes(r.type)).reduce((/** @type {number} */ sum, /** @type {any} */ r) => sum + Number(r.amount_eur || 0), 0);
+      if (Math.round(saldo * 100) !== Math.round(args.p_ist_erwartet * 100)) return { data: null, error: { code: 'PT409', message: 'ZUZAHLUNG_STAND_GEAENDERT' } };
+      const row = { id: 'new-' + rows.length, beleg_nr: rows.length + 1, created_at: '2026-10-16T10:00:00Z', owner_id: args.p_owner_id, type: 'zuzahlung',
+        amount_eur: args.p_betrag, patient_id: args.p_patient_id, prescription_id: args.p_prescription_id, abrechnung_id: args.p_abrechnung_id,
+        invoice_id: args.p_invoice_id, storno_von: null, reference_text: args.p_reference_text, created_by: args.p_created_by, zahlart: args.p_zahlart, storno_reason: null };
+      rows.push(row);
+      return { data: row, error: null };
     },
   };
   vm.runInNewContext(routeSource, { ...ctx, supabase, KONTO_ZUGANG_FELDER, kontoZugangSelect, pruefeKontoZugang, validateBelegEntry, generateCsvString, stornierteZuzahlungIdsAusHistorie, offeneZuzahlungsBelege, SALDO_BELEGARTEN, alleSeiten, ladeAktivenZuBeleg, zuBelegStatusFuerSaldo, berlinTagesgrenzen, berlinHeute, Buffer, console: { error() {} }, router: {
@@ -499,3 +514,26 @@ for (const key of ['GET /belegliste', 'GET /belegliste/export']) {
     assert.equal(r.status, 500);
   });
 }
+
+// Gesamttest 14.12.2026 (0186): zwei gleichzeitige Kassierungen derselben Zuzahlung buchten beide.
+test('Zuzahlung mit Verordnung: gleichzeitige Kassierung bucht nur einmal (PT409 → 409)', async () => {
+  const rx = { id: 'rx-kg', owner_id: 'owner', therapie_bereich: 'physio' };
+  const f = fixture([rx], { ctx: mitSoll({ volleMenge: true, quelle: 'verordnet', forderung: 18.88 }) });
+  const [a, b] = await Promise.all([kassiere(f, 'rx-kg', 18.88), kassiere(f, 'rx-kg', 18.88)]);
+  assert.deepEqual([a.status, b.status].sort(), [201, 409]);
+  const abgelehnt = a.status === 409 ? a : b;
+  assert.match(abgelehnt.output.error, /gerade.*gebucht|neu laden/i);
+  assert.equal(f.rows.filter(r => r.type === 'zuzahlung').length, 1);
+  const rpc = f.calls.filter(c => c[0] === 'rpc');
+  assert.equal(rpc.length, 2);
+  assert.equal(rpc[0][2].p_ist_erwartet, 0);
+  assert.equal(rpc[0][2].p_owner_id, 'owner');
+});
+
+test('Zuzahlung mit Verordnung: fehlende DB-Funktion → 503, kein Rückfall-Insert', async () => {
+  const rx = { id: 'rx-kg', owner_id: 'owner', therapie_bereich: 'physio' };
+  const f = fixture([rx], { ctx: mitSoll({ volleMenge: true, quelle: 'verordnet', forderung: 18.88 }), rpcError: { code: 'PGRST202', message: 'Could not find the function' } });
+  const r = await kassiere(f, 'rx-kg', 18.88);
+  assert.equal(r.status, 503);
+  assert.equal(f.rows.filter(x => x.type === 'zuzahlung').length, 0);
+});

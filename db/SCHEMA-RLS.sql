@@ -3,7 +3,8 @@
 -- PURPOSE: Catalog definitions for RLS flags, policies, functions, procedures, triggers, indexes, and ACLs.
 --
 -- ENVIRONMENT:        saas
--- LAST MIGRATION:     20261214195747 0185_nicht_erschienen_atomar
+-- LAST MIGRATION:     20261214205518 0186_zuzahlung_beleg_sperre
+-- FORTGESCHRIEBEN:    0186 gezielt aus PG17-Kette (Katalog bis 0185 exportiert, 0186 live angewandt 14.12.2026)
 -- EXPORTED AT:        2026-12-14
 -- ERZEUGT AM:         2026-12-14
 -- POSTGRESQL VERSION: 17.6
@@ -14,7 +15,7 @@
 --   view_columns:        38
 --   matview_columns:     0
 --   rls_policies:        203
---   functions:           210
+--   functions:           211
 --   triggers:            283
 --   indexes:             404
 --   auth_triggers:       1
@@ -3623,6 +3624,14 @@ DECLARE
   v_oowner uuid;
   v_saldo numeric;
 BEGIN
+  -- 0186: Zuzahlungsbelege je Verordnung nacheinander (Route, zuzahlung_beleg_buchen, rechnung_zahlung_buchen).
+  IF NEW.type = 'zuzahlung' THEN
+    IF NEW.prescription_id IS NOT NULL THEN
+      PERFORM pg_advisory_xact_lock(hashtextextended(NEW.prescription_id::text, 0));
+    END IF;
+    RETURN NEW;
+  END IF;
+
   IF NEW.type = 'erstattung' THEN
     IF NEW.amount_eur >= 0 THEN
       RAISE EXCEPTION 'Erstattungsbelege muessen einen negativen Betrag haben.' USING ERRCODE = '23514';
@@ -11017,6 +11026,58 @@ END;
 $function$
 ;
 ALTER FUNCTION public.zuzahlung_befreiung_schutz() OWNER TO postgres;
+
+CREATE OR REPLACE FUNCTION public.zuzahlung_beleg_buchen(p_owner_id uuid, p_prescription_id uuid, p_betrag numeric, p_ist_erwartet numeric, p_patient_id uuid, p_abrechnung_id uuid, p_invoice_id uuid, p_reference_text text, p_created_by uuid, p_zahlart text)
+ RETURNS belegliste
+ LANGUAGE plpgsql
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+DECLARE
+  v_saldo numeric;
+  v_row public.belegliste;
+BEGIN
+  IF p_owner_id IS NULL OR p_prescription_id IS NULL OR p_betrag IS NULL OR p_betrag <= 0 OR p_ist_erwartet IS NULL THEN
+    RAISE EXCEPTION 'ZUZAHLUNG_EINGABE_UNGUELTIG' USING ERRCODE = '22023';
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM public.prescriptions WHERE id = p_prescription_id AND owner_id = p_owner_id) THEN
+    RAISE EXCEPTION 'Die Verordnung gehoert einem anderen Inhaber.' USING ERRCODE = '42501';
+  END IF;
+  -- service_role umgeht RLS: Bezüge nur aus derselben Praxis.
+  IF p_patient_id IS NOT NULL AND NOT EXISTS (SELECT 1 FROM public.leads WHERE id = p_patient_id AND owner_id = p_owner_id) THEN
+    RAISE EXCEPTION 'Der Patient gehoert einem anderen Inhaber.' USING ERRCODE = '42501';
+  END IF;
+  IF p_abrechnung_id IS NOT NULL AND NOT EXISTS (SELECT 1 FROM public.abrechnung WHERE id = p_abrechnung_id AND owner_id = p_owner_id) THEN
+    RAISE EXCEPTION 'Die Abrechnung gehoert einem anderen Inhaber.' USING ERRCODE = '42501';
+  END IF;
+  -- Sperr-Reihenfolge wie rechnung_zahlung_buchen/_erstatten (0183): Rechnung, dann Verordnung, dann Nummernkreis.
+  IF p_invoice_id IS NOT NULL THEN
+    PERFORM 1 FROM public.invoices WHERE id = p_invoice_id AND owner_id = p_owner_id FOR UPDATE;
+    IF NOT FOUND THEN
+      RAISE EXCEPTION 'Die Rechnung gehoert einem anderen Inhaber.' USING ERRCODE = '42501';
+    END IF;
+  END IF;
+
+  PERFORM pg_advisory_xact_lock(hashtextextended(p_prescription_id::text, 0));
+  SELECT coalesce(sum(amount_eur), 0) INTO v_saldo FROM public.belegliste
+   WHERE owner_id = p_owner_id AND prescription_id = p_prescription_id
+     AND type IN ('zuzahlung', 'storno', 'erstattung');
+  IF round(v_saldo, 2) <> round(p_ist_erwartet, 2) THEN
+    RAISE EXCEPTION 'ZUZAHLUNG_STAND_GEAENDERT' USING ERRCODE = 'PT409';
+  END IF;
+
+  INSERT INTO public.belegliste
+    (owner_id, type, amount_eur, patient_id, prescription_id, abrechnung_id, invoice_id,
+     reference_text, created_by, zahlart)
+  VALUES
+    (p_owner_id, 'zuzahlung', p_betrag, p_patient_id, p_prescription_id, p_abrechnung_id, p_invoice_id,
+     p_reference_text, p_created_by, p_zahlart)
+  RETURNING * INTO v_row;
+  RETURN v_row;
+END;
+$function$
+;
+ALTER FUNCTION public.zuzahlung_beleg_buchen(p_owner_id uuid, p_prescription_id uuid, p_betrag numeric, p_ist_erwartet numeric, p_patient_id uuid, p_abrechnung_id uuid, p_invoice_id uuid, p_reference_text text, p_created_by uuid, p_zahlart text) OWNER TO postgres;
+COMMENT ON FUNCTION public.zuzahlung_beleg_buchen(p_owner_id uuid, p_prescription_id uuid, p_betrag numeric, p_ist_erwartet numeric, p_patient_id uuid, p_abrechnung_id uuid, p_invoice_id uuid, p_reference_text text, p_created_by uuid, p_zahlart text) IS 'Zuzahlungsbeleg atomar buchen: Sperre je Verordnung, Saldo gegen den geprüften Stand, sonst PT409 ZUZAHLUNG_STAND_GEAENDERT. Nur Backend (0186).';
 
 -- ----------------------------------------------------------------------------
 -- TRIGGERS
@@ -18836,6 +18897,8 @@ CREATE INDEX idx_zuzahlung_korrekturen_verordnung ON zuzahlung_korrekturen USING
 -- ACL: type=FUNCTION schema=public object=zuzahlung_befreiung_historie_schreiben() column=- grantee=service_role privilege=EXECUTE grantor=postgres grantable=NO
 -- ACL: type=FUNCTION schema=public object=zuzahlung_befreiung_schutz() column=- grantee=postgres privilege=EXECUTE grantor=postgres grantable=NO
 -- ACL: type=FUNCTION schema=public object=zuzahlung_befreiung_schutz() column=- grantee=service_role privilege=EXECUTE grantor=postgres grantable=NO
+-- ACL: type=FUNCTION schema=public object=zuzahlung_beleg_buchen(p_owner_id uuid, p_prescription_id uuid, column=- grantee=postgres privilege=EXECUTE grantor=postgres grantable=NO
+-- ACL: type=FUNCTION schema=public object=zuzahlung_beleg_buchen(p_owner_id uuid, p_prescription_id uuid, column=- grantee=service_role privilege=EXECUTE grantor=postgres grantable=NO
 -- ACL: type=SCHEMA schema=public object=public column=- grantee=anon privilege=USAGE grantor=pg_database_owner grantable=NO
 -- ACL: type=SCHEMA schema=public object=public column=- grantee=authenticated privilege=USAGE grantor=pg_database_owner grantable=NO
 -- ACL: type=SCHEMA schema=public object=public column=- grantee=pg_database_owner privilege=CREATE grantor=pg_database_owner grantable=NO

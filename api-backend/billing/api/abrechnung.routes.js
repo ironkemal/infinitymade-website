@@ -3874,6 +3874,8 @@ router.post('/belegliste', async (req, res) => {
     // Abs. 1), Physio/Ergo = verordnete Menge bzw. Erbrachtes nach Abbruch (Ops #419). Vorher übernahm diese
     // Route den Betrag ungeprüft vom Browser (canli-test 20.10.2026). Lässt sich das Soll nicht ermitteln,
     // wird NICHT gebucht — das Kassenbuch ist unveränderlich.
+    /** Geprüfter Kassenbuch-Saldo der Verordnung — die DB bucht nur, wenn er beim Buchen noch stimmt (0186). */
+    let istGeprueft = null;
     if (type === 'zuzahlung' && prescription_id) {
       let zuSoll = null;
       let ist = 0;
@@ -3889,6 +3891,7 @@ router.post('/belegliste', async (req, res) => {
           .eq('owner_id', tenantId).eq('prescription_id', prescription_id).in('type', SALDO_BELEGARTEN);
         if (bisherErr) throw bisherErr;
         ist = (bisher || []).reduce((s, r) => s + Number(r.amount_eur || 0), 0);
+        istGeprueft = Math.round(ist * 100) / 100;
       } catch (e) {
         console.error('[belegliste/post/soll]', e?.code || e?.name || 'Fehler');
         return e?.status === 422
@@ -3905,30 +3908,60 @@ router.post('/belegliste', async (req, res) => {
     }
 
     // ---- Database Insert ----
-    const { data: newRow, error: insErr } = await supabase
-      .from('belegliste')
-      .insert({
-        owner_id: tenantId,
-        type,
-        amount_eur: Number(amount_eur),
-        patient_id: patient_id || null,
-        prescription_id: prescription_id || null,
-        abrechnung_id: abrechnung_id || null,
-        invoice_id: invoice_id || null,
-        storno_von: storno_von || null,
-        reference_text: reference_text || null,
-        created_by: u.user.id,
-        zahlart: zahlart || null,
-        storno_reason: (type === 'storno' ? (storno_reason || null) : null)
-      })
-      .select()
-      .single();
-    if (insErr) {
-      // Migration 0084: belegliste_storno_von_einmal (23505) / belegliste_storno_pruefen (23514)
-      if (type === 'storno' && (insErr.code === '23505' || insErr.code === '23514')) {
-        return res.status(409).json({ error: 'Dieser Beleg wurde bereits storniert oder der Storno passt nicht zum Zahlungsstand. Bitte Zahlungsjournal neu laden.' });
+    // Zuzahlung mit Verordnung atomar (0186): Sperre je Verordnung, Saldo muss noch dem geprüften entsprechen —
+    // sonst hat gleichzeitig jemand gebucht (zwei Fenster, Nachkassieren). Kein Rückfall auf den einfachen
+    // Insert: der würde die Obergrenze wieder umgehen (onprem 14.12.2026).
+    /** @type {any} */
+    let newRow;
+    if (type === 'zuzahlung' && prescription_id) {
+      const { data: zuRow, error: zuErr } = await supabase.rpc('zuzahlung_beleg_buchen', {
+        p_owner_id: tenantId,
+        p_prescription_id: prescription_id,
+        p_betrag: Number(amount_eur),
+        p_ist_erwartet: istGeprueft ?? 0,
+        p_patient_id: patient_id || null,
+        p_abrechnung_id: abrechnung_id || null,
+        p_invoice_id: invoice_id || null,
+        p_reference_text: reference_text || null,
+        p_created_by: u.user.id,
+        p_zahlart: zahlart || null,
+      });
+      if (zuErr) {
+        if (zuErr.code === 'PT409') {
+          return res.status(409).json({ code: 'ZUZAHLUNG_STAND_GEAENDERT', error: 'Für diese Verordnung wurde gerade eine Zuzahlung gebucht. Bitte neu laden und den offenen Betrag prüfen.' });
+        }
+        if (zuErr.code === '42501') return res.status(404).json({ error: 'Verordnung nicht gefunden.' });
+        console.error('[belegliste/post/zuzahlung]', zuErr.code || 'Fehler');
+        return res.status(503).json({ error: 'Die Zuzahlung konnte gerade nicht gebucht werden. Es wurde nichts gebucht, bitte erneut versuchen.' });
       }
-      throw insErr;
+      newRow = zuRow;
+    } else {
+      const { data: eingefuegt, error: insErr } = await supabase
+        .from('belegliste')
+        .insert({
+          owner_id: tenantId,
+          type,
+          amount_eur: Number(amount_eur),
+          patient_id: patient_id || null,
+          prescription_id: prescription_id || null,
+          abrechnung_id: abrechnung_id || null,
+          invoice_id: invoice_id || null,
+          storno_von: storno_von || null,
+          reference_text: reference_text || null,
+          created_by: u.user.id,
+          zahlart: zahlart || null,
+          storno_reason: (type === 'storno' ? (storno_reason || null) : null)
+        })
+        .select()
+        .single();
+      if (insErr) {
+        // Migration 0084: belegliste_storno_von_einmal (23505) / belegliste_storno_pruefen (23514)
+        if (type === 'storno' && (insErr.code === '23505' || insErr.code === '23514')) {
+          return res.status(409).json({ error: 'Dieser Beleg wurde bereits storniert oder der Storno passt nicht zum Zahlungsstand. Bitte Zahlungsjournal neu laden.' });
+        }
+        throw insErr;
+      }
+      newRow = eingefuegt;
     }
 
     // F8: Aktiven ZU-Beleg und (bei Storno auf Saldo 0) Rezeptstatus nachziehen.
