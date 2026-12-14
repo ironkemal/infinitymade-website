@@ -1,7 +1,7 @@
 {
  "erzeugt": "2026-12-14",
  "dateien": 914,
- "funktionen": 7475,
+ "funktionen": 7476,
  "module": [
   "abrechnung",
   "anamnese",
@@ -3857,6 +3857,7 @@
     "loadSettings",
     "loadTherapeutenStatistik",
     "loadTicketMessages",
+    "mahnungenZu",
     "mandantLauf",
     "markiereBefunde",
     "merke",
@@ -5194,6 +5195,7 @@
     "loadSettings",
     "loadTherapeutenStatistik",
     "loadTicketMessages",
+    "mahnungenZu",
     "mandantLauf",
     "markiereBefunde",
     "merke",
@@ -12994,6 +12996,7 @@
     "loadVorlagenPanel",
     "loescheEintrag",
     "logCall",
+    "mahnungenZu",
     "main",
     "makeUsageAggregateSupplier",
     "mandantLauf",
@@ -14107,6 +14110,7 @@
     "loadVorlagenPanel",
     "loescheEintrag",
     "logCall",
+    "mahnungenZu",
     "main",
     "makeUsageAggregateSupplier",
     "mandantLauf",
@@ -23340,8 +23344,8 @@
    "kind": "function",
    "lang": "js",
    "file": "api-backend/billing/api/mahnwesen.routes.js",
-   "start": 31,
-   "end": 49,
+   "start": 32,
+   "end": 50,
    "lines": 19,
    "spiegelHinweis": null,
    "tables": [
@@ -23380,8 +23384,8 @@
    "kind": "function",
    "lang": "js",
    "file": "api-backend/billing/api/mahnwesen.routes.js",
-   "start": 57,
-   "end": 61,
+   "start": 58,
+   "end": 62,
    "lines": 5,
    "spiegelHinweis": null,
    "tables": [],
@@ -23454,6 +23458,35 @@
    "uiPfad": [
     "ortak yardımcı — 38 modülden çağrılıyor"
    ]
+  },
+  {
+   "name": "mahnungenZu",
+   "kind": "arrow",
+   "lang": "js",
+   "file": "api-backend/billing/api/mahnwesen.routes.js",
+   "start": 147,
+   "end": 167,
+   "lines": 21,
+   "spiegelHinweis": null,
+   "tables": [
+    "mahnungen"
+   ],
+   "rpcs": [],
+   "writes": [],
+   "endpoints": [],
+   "storage": [],
+   "domIds": [],
+   "domRenderIds": [],
+   "domRender": false,
+   "calls": [
+    "has",
+    "inBloecken",
+    "set"
+   ],
+   "calledBy": [],
+   "modules": [],
+   "gemeinsam": false,
+   "uiPfad": []
   },
   {
    "name": "createOffenePostenRouter",
@@ -60479,6 +60512,7 @@
    ],
    "calledBy": [
     "(datei) api-backend/billing/api/abrechnung.routes.js",
+    "(datei) api-backend/billing/api/mahnwesen.routes.js",
     "alleZeilen",
     "createDatevRouter",
     "createExternAbgerechnetRouter",
@@ -60558,10 +60592,12 @@
     "push"
    ],
    "calledBy": [
+    "(datei) api-backend/billing/api/mahnwesen.routes.js",
     "createDatevRouter",
     "ermittleZuzahlungSollStapel",
     "gesammelt",
-    "ladeOffenePosten"
+    "ladeOffenePosten",
+    "mahnungenZu"
    ],
    "modules": [
     "abrechnung",
@@ -84681,6 +84717,7 @@
     "loadSettings",
     "loadTherapeutenStatistik",
     "loadTicketMessages",
+    "mahnungenZu",
     "mandantLauf",
     "markiereBefunde",
     "merke",
@@ -112535,6 +112572,7 @@
     "loadSettings",
     "loadTherapeutenStatistik",
     "loadTicketMessages",
+    "mahnungenZu",
     "mandantLauf",
     "markiereBefunde",
     "merke",
@@ -307242,6 +307280,7 @@
     "loadSettings",
     "loadTherapeutenStatistik",
     "loadTicketMessages",
+    "mahnungenZu",
     "mandantLauf",
     "markiereBefunde",
     "merke",
@@ -496492,7 +496531,7 @@
    "name": "resolveAuth",
    "orte": [
     "api-backend/billing/api/ausfall.routes.js:34",
-    "api-backend/billing/api/mahnwesen.routes.js:31",
+    "api-backend/billing/api/mahnwesen.routes.js:32",
     "api-backend/billing/api/podo-empfangsnachweis.routes.js:15",
     "api-backend/billing/api/rechnung-zahlung.routes.js:106",
     "api-backend/billing/api/statistik.routes.js:127",
@@ -496829,7 +496868,7 @@
    "name": "addDays",
    "orte": [
     "api-backend/ai/validators/fristen.js:33",
-    "api-backend/billing/api/mahnwesen.routes.js:57",
+    "api-backend/billing/api/mahnwesen.routes.js:58",
     "api-backend/billing/zuzahlung/zu-beleg.js:165",
     "api-backend/server.js:419",
     "ops/crm.js:60"

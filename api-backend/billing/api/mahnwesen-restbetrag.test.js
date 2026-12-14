@@ -12,12 +12,15 @@ globalThis.fetch = async (input, options = {}) => {
   assert.equal(url.hostname, 'mahnwesen.test', 'Kein echter Backend-Zugriff erlaubt');
   const table = url.pathname.split('/').at(-1);
   scenario.requests.push({ table, url, method: options.method || 'GET' });
+  // Die Route blättert (offset/limit); Listen wie PostgREST seitenweise ausliefern.
+  const off = Number(url.searchParams.get('offset') || 0);
+  const seite = (/** @type {any} */ d) => (Array.isArray(d) ? d.slice(off, off + Number(url.searchParams.get('limit') || 1000)) : d);
   let data;
   if (url.pathname === '/auth/v1/user') data = { id: 'owner-test', email: 'owner@example.test' };
   else if (table === 'profiles') data = { id: 'owner-test', role: scenario.role || 'owner', business_name: 'Testpraxis',
     kassenabrechnung_extern: false, zuzahlung_kasse: scenario.zuzahlungKasse ?? 'praxura' };
   else if (table === 'prescriptions') {
-    if (scenario.list) return new Response(JSON.stringify(scenario.rxListe || []), { headers: { 'Content-Type': 'application/json' } });
+    if (scenario.list) return new Response(JSON.stringify(seite(scenario.rxListe || [])), { headers: { 'Content-Type': 'application/json' } });
     scenario.rxReads++;
     if (scenario.rxReads === 2 && scenario.freshError) return responseError('fresh read unavailable');
     data = { ...scenario.rx, ...(scenario.rxReads > 1 ? scenario.fresh : {}) };
@@ -35,7 +38,7 @@ globalThis.fetch = async (input, options = {}) => {
     if (scenario.historyError) return responseError('history unavailable');
     data = scenario.history || [];
   } else throw new Error('Unerwartete Testabfrage: ' + url);
-  return new Response(JSON.stringify(data), { headers: { 'Content-Type': 'application/json' } });
+  return new Response(JSON.stringify(seite(data)), { headers: { 'Content-Type': 'application/json' } });
 };
 /** @param {string} message */
 function responseError(message) {

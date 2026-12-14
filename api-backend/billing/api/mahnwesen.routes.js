@@ -13,6 +13,7 @@ import { SALDO_BELEGARTEN, istZuzahlungBezahlt, saldoJeRezept } from '../zuzahlu
 import { ladeExternBetrieb } from '../utils/extern-betrieb.js';
 import { pruefeStufe, LEVEL_DAYS } from '../mahnwesen/stufe.js';
 import { gespeicherteAusfallFaelligkeit, ausfallIstFaellig } from '../ausfall/faelligkeit.js';
+import { alleSeiten, inBloecken } from '../../lib/praxis-nutzung.js';
 
 const router = express.Router();
 /** @type {import('@supabase/supabase-js').SupabaseClient<any>} */
@@ -73,8 +74,10 @@ router.get('/mahnwesen/offene', async (/** @type {import('express').Request} */ 
     if (!auth) return;
     const { tenantId } = auth;
 
-    // 1. Fetch prescriptions with unpaid Zuzahlung that have been billed
-    const { data: rxAlle, error: rxErr } = await supabase
+    // 1. Fetch prescriptions with unpaid Zuzahlung that have been billed.
+    //    Alle Lesungen hier seitenweise bzw. in ID-Blöcken (PostgREST endet still nach
+    //    1000 Zeilen, lange IN-Listen scheitern an der URL); ein Lesefehler wirft.
+    const rxAlle = await alleSeiten((a, z) => supabase
       .from('prescriptions')
       .select(`
         id, owner_id, patient_id, zuzahlung_eur, zuzahlung_befreit,
@@ -84,9 +87,8 @@ router.get('/mahnwesen/offene', async (/** @type {import('express').Request} */ 
       .eq('owner_id', tenantId)
       .gt('zuzahlung_eur', 0)
       .eq('zuzahlung_befreit', false)
-      .not('abrechnung_id', 'is', null);
-
-    if (rxErr) return res.status(500).json({ error: rxErr.message });
+      .not('abrechnung_id', 'is', null)
+      .order('id', { ascending: true }).range(a, z));
     // Zuzahlung extern kassiert (0181): Praxura kennt die Zahlungen nicht und mahnt sie nicht. Ausfallrechnungen bleiben.
     const { zuzahlung: zuzahlungExtern } = await ladeExternBetrieb(supabase, tenantId);
     const rxRows = zuzahlungExtern ? [] : rxAlle;
@@ -101,18 +103,13 @@ router.get('/mahnwesen/offene', async (/** @type {import('express').Request} */ 
     //    Ein Fehler bei dieser Abfrage darf NICHT durchrutschen: ohne Belege
     //    saehe jedes Rezept unbezahlt aus und alle Patienten bekaemen eine
     //    Mahnung.
-    /** @type {any[]} */
-    let paidEntries = [];
-    if (rxIds.length > 0) {
-      const { data, error: belegErr } = await supabase
-        .from('belegliste')
-        .select('prescription_id, amount_eur')
-        .eq('owner_id', tenantId)
-        .in('type', SALDO_BELEGARTEN)
-        .in('prescription_id', rxIds);
-      if (belegErr) return res.status(500).json({ error: 'belegliste: ' + belegErr.message });
-      paidEntries = data || [];
-    }
+    const paidEntries = await inBloecken(rxIds, (teil, a, z) => supabase
+      .from('belegliste')
+      .select('id, prescription_id, amount_eur')
+      .eq('owner_id', tenantId)
+      .in('type', SALDO_BELEGARTEN)
+      .in('prescription_id', teil)
+      .order('id', { ascending: true }).range(a, z));
 
     const saldoByRx = saldoJeRezept(paidEntries);
     const paidRxIds = new Set(
@@ -142,27 +139,18 @@ router.get('/mahnwesen/offene', async (/** @type {import('express').Request} */ 
 
     // 4. Bisherige Mahnungen zu beiden Forderungsarten
     const afIds = afFaellig.map(a => a.id);
-    /** @type {any[]} */
-    let mahnungen = [];
-    if (rxIds.length > 0 || afIds.length > 0) {
-      const filter = [
-        rxIds.length ? `prescription_id.in.(${rxIds.join(',')})` : null,
-        afIds.length ? `ausfallrechnung_id.in.(${afIds.join(',')})` : null,
-      ].filter(Boolean).join(',');
-      const { data } = await supabase
-        .from('mahnungen')
-        // id muss mit: das Frontend hängt daran die Knöpfe "Bezahlt" und
-        // "Abschreiben" (data-mw). Ohne id war das undefined und beide
-        // Knöpfe liefen ins Leere.
-        .select('id, prescription_id, ausfallrechnung_id, level, status, sent_at')
-        .eq('owner_id', tenantId)
-        .or(filter)
-        // sent_at, nicht created_at: die Tabelle mahnungen hat kein created_at
-        // (database_v28_mahnwesen.sql). Die Sortierung lief bisher ins Leere und
-        // die Mahnstufe wurde deshalb nie angezeigt.
-        .order('sent_at', { ascending: false });
-      mahnungen = data || [];
-    }
+    // id muss mit: das Frontend hängt daran die Knöpfe "Bezahlt" und "Abschreiben" (data-mw).
+    // sent_at, nicht created_at: die Tabelle mahnungen hat kein created_at (database_v28_mahnwesen.sql).
+    // Neueste zuerst; jede Quelle liegt in genau einem Block, also bleibt die erste Zeile je Quelle die letzte Mahnung.
+    // Ein Lesefehler wirft: ohne Historie zeigte die Liste jede Mahnstufe als „keine“.
+    /** @param {'prescription_id' | 'ausfallrechnung_id'} spalte @param {string[]} ids */
+    const mahnungenZu = (spalte, ids) => inBloecken(ids, (teil, a, z) => supabase
+      .from('mahnungen')
+      .select('id, prescription_id, ausfallrechnung_id, level, status, sent_at')
+      .eq('owner_id', tenantId)
+      .in(spalte, teil)
+      .order('sent_at', { ascending: false }).order('id', { ascending: true }).range(a, z));
+    const mahnungen = [...await mahnungenZu('prescription_id', rxIds), ...await mahnungenZu('ausfallrechnung_id', afIds)];
 
     // Build a map: Quellen-ID → letzte Mahnung
     const latestMahnung = new Map();
