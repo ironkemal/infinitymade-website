@@ -1,6 +1,27 @@
 # Physio-Launch P1 — kritischer Pfad
 
-> Stand 19.11.2026. Ziel: P1 arbeitet vor Eröffnung des zweiten Standorts (Ende Dez / Anfang
+## Stand 14.12.2026: Software für Stufe 1
+
+Physio-Restplan (13.12.) Releases A–E live, Migrationen `0180`–`0183` live, alles auf `main`:
+Rechnungsabschluss mit Nummer erst beim Abschluss · Rückfrage statt stillem Datenverlust ·
+Physio-Zuzahlung ab Termin 1 (Vertrag § 8) · Schalter „Kassenabrechnung extern“ / „Zuzahlung extern“
+für den Parallelbetrieb mit THEORG · eine Offene-Posten-Liste · Sitzungsabschluss zurücknehmen ·
+Erstattung, Storno nur bei Saldo 0, Zahlungsvermerk auf bezahlten Belegen.
+
+QA-Abnahme (Belege in `fortschritte/2026-12-14.md`): Wege 1–6 und 8–12 als **Inhaber** bestanden,
+Weg 4 und F5 nach Fix erneut bestanden. Urteil `qa-realitaetscheck`: **Start nur mit Auflagen.**
+
+Vor dem ersten Praxistag noch offen (Software):
+1. Rollen **Empfang** und **Therapeut** einmal durchklicken (Wege 1–9, Rechte) — Melih meldet an.
+2. **Echtes Handy 390 px**: Therapeutenweg (Termin, Notiz, Abschluss) und Buchungsseite — Melih.
+3. **Testbox** auf den aktuellen Stand bringen, Migrationen `0180`–`0183` und Selbstcheck prüfen,
+   dann Box-Abnahme inkl. M3 (zwei Standorte) — kein SSH aus den Claude-Sitzungen.
+4. In der Praxis „Kassenabrechnung extern“ einschalten; „Zuzahlung extern“ nach Partnerfrage #12.
+
+Bewusst nach dem Start: M-20, M-28 (Mahnstufen), Kosmetik (Restplan „Bewusst nach dem Start“) und
+die niedrigen Funde F2–F4, F11–F13, F16.
+
+> Stand 19.11.2026 (Rest dieser Datei, nicht nachgeführt). Ziel: P1 arbeitet vor Eröffnung des zweiten Standorts (Ende Dez / Anfang
 > Jan) im Alltag mit Praxura. Depo public → kein Kundenname, keine Stadt, kein Preis.
 > Detailplan und Kemal-Entscheidungen: `PILOT-PLAN.md` (nicht hier wiederholt).
 
