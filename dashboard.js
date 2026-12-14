@@ -11914,7 +11914,7 @@ async function loadRechnungen() {
     .select('*, rx1:prescriptions!invoices_prescription_id_fkey ( rezept_typ, rezeptart, status, dmrz_exported_at, heilmittel ), rx2:prescriptions!invoices_verordnung_id_fkey ( rezept_typ, rezeptart, status, dmrz_exported_at, heilmittel )')
     .eq('owner_id', ownerId).order('created_at', { ascending: false }).order('id', { ascending: true }), 'finance').range(von, bis));
   if (error) { console.error('[invoices]', error); zeigeInvLadefehler(); return null; } // V2.09b: null = Fehler, Suche nutzt nie den alten Cache
-  invListCache = (data || []).map(inv => ({ ...inv, prescriptions: inv.rx1 || inv.rx2 || null }));
+  invListCache = [...new Map((data || []).map(inv => [inv.id, { ...inv, prescriptions: inv.rx1 || inv.rx2 || null }])).values()]; // je id einmal: neue Rechnung zwischen zwei Seiten verschiebt den Offset
   renderInvList(); zeigeOffenePosten(); return invListCache;
 }
 

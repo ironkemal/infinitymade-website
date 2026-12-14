@@ -212,7 +212,9 @@ router.get('/mahnwesen/offene', async (/** @type {import('express').Request} */ 
     return res.json(result);
   } catch (e) {
     console.error('[mahnwesen/offene]', e);
-    return res.status(500).json({ error: (e instanceof Error ? e.message : '') || 'Server error' });
+    // Lesefehler aus alleSeiten/inBloecken sind PostgREST-Objekte, kein Error.
+    const meldung = e && typeof e === 'object' && 'message' in e ? String(e.message) : '';
+    return res.status(500).json({ error: meldung || 'Server error' });
   }
 });
 
