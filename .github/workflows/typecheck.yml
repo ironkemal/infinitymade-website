@@ -42,9 +42,16 @@ jobs:
         with:
           node-version: '22'
           cache: 'npm'
+          cache-dependency-path: |
+            package-lock.json
+            api-backend/package-lock.json
 
       - name: Abhängigkeiten installieren
         run: npm ci --no-audit --no-fund --ignore-scripts
+
+      # jsconfig.json prüft auch api-backend/; dessen Pakete (pkijs, pg, …) stehen in einer eigenen Sperrdatei.
+      - name: Abhängigkeiten des Backends installieren
+        run: npm ci --prefix api-backend --no-audit --no-fund --ignore-scripts
 
       - name: Typecheck ausführen
         run: npm run typecheck
