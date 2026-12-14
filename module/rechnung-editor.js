@@ -6,8 +6,8 @@
  */
 
 import { istKasse } from './rezeptart.js?v=20261006a';
-import { verordnungenZuruecksetzen } from './rechnung-verordnung.js?v=20261214d1';
-import { rechnungspositionenFehler } from './rechnung-editor-betraege.js?v=20261207rechnungscent1';
+import { verordnungenZuruecksetzen } from './rechnung-verordnung.js?v=20261214f1';
+import { rechnungspositionenFehler } from './rechnung-editor-betraege.js?v=20261214f1';
 import { zeilenSteuerVon } from './rechnung-steuer.js?v=20261207rechnungscent1';
 import { preisAusService } from './rechnung-bruecke.js?v=20261207rechnungscent1';
 

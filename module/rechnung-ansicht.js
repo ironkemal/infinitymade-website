@@ -27,7 +27,7 @@ import { datumDe } from './datum.js?v=20261001a';
 import { bgEmpfaengerBlock, bgAusZeile, mitKassenfeldern } from './bg-angaben.js?v=20261010zc';
 import { brandingAus, ausstellerSnapshot } from './branding.js?v=20261214c1';
 import { setzeDmrzKnopf } from './rechnung-dmrz.js?v=20261214c1';
-import { typKennzeichen } from './rechnung-summen.js?v=20261118s1';
+import { typKennzeichen } from './rechnung-summen.js?v=20261214f1';
 import { ladeStempelDataUrl } from './stempel.js?v=20261123sp1';
 import { belegDruckUrl } from './beleg-druck.js?v=20261021zd';
 import { mountRechnungMail, merkeRechnungFuerMail } from './rechnung-mail.js?v=20261207a5';
@@ -91,6 +91,19 @@ export function renderRezeptBadges(inv) {
    Summenleiste, Suche und Status-Chips. Vorbild Stripe/Lexware „Offene
    Posten": oben, was offen ist; darunter die Liste, nach Status filterbar.
    ═══════════════════════════════════════════════════════════════════════════ */
+
+/**
+ * „Zahlung“-Knopf in der Rechnungsliste: nur für ausgestellte, nicht bezahlte Forderungen.
+ * Keine Zuzahlungsbelege (eigener Kassierweg), keine Entwürfe/Stornierten und keine
+ * Gegenbelege (`storno_von` oder negativer Betrag) — F16, Abnahme 14.12.2026.
+ * @param {{status?:string|null, payment_status?:string|null, invoice_type?:string|null, storno_von?:string|null, total_patient?:number|string|null}} inv
+ * @returns {boolean}
+ */
+export function zahlungsknopfZeigen(inv) {
+  const st = inv?.status || 'draft';
+  if (inv?.invoice_type === 'zuzahlung' || st === 'cancelled' || st === 'draft' || inv?.payment_status === 'paid') return false;
+  return !inv?.storno_von && !(Number(inv?.total_patient) < 0);
+}
 
 /**
  * Ein abgeleiteter Zustand aus Belegstatus (`status`) und Zahlstatus
@@ -265,9 +278,8 @@ function renderInvListAlt(tbody, empty, liste) {
     const s = rechnungsStatus(inv);
     const nr = inv.invoice_number || '—';
     const typ = inv.invoice_type ? `<span class="hw-kennung">${esc(typKennzeichen(inv.invoice_type))}</span>` : '';
-    // Unverändert die alte Regel für den Knopf (nicht aus dem Anzeigestatus abgeleitet).
-    const st = inv.status || 'draft';
-    const zahlung = (inv.invoice_type !== 'zuzahlung' && st !== 'cancelled' && st !== 'draft' && inv.payment_status !== 'paid')
+    // Regel für den Knopf: zahlungsknopfZeigen (nicht aus dem Anzeigestatus abgeleitet).
+    const zahlung = zahlungsknopfZeigen(inv)
       ? `<button class="btn-ghost-sm inv-pay-btn" data-id="${esc(inv.id)}" title="Zahlungseingang verbuchen">Zahlung</button>`
       : '';
     return `<tr data-status="${s.key}" data-suche="${esc(`${nr} ${inv.patient_name || ''}`)}">
@@ -335,7 +347,7 @@ export function renderInvList() {
       <td><span class="badge ${statusCls[st] || 'badge-gray'}">${statusMap[st] || st}</span>${payBadge}</td>
       <td>${renderRezeptBadges(inv)}</td>
       <td><button class="btn-ghost-sm inv-view-btn" data-id="${inv.id}">Ansehen</button>${
-        (inv.invoice_type !== 'zuzahlung' && st !== 'cancelled' && st !== 'draft' && inv.payment_status !== 'paid')
+        zahlungsknopfZeigen(inv)
           ? `<button class="btn-ghost-sm inv-pay-btn" data-id="${inv.id}" title="Zahlungseingang verbuchen">Zahlung</button>`
           : ''}</td>
     </tr>`;

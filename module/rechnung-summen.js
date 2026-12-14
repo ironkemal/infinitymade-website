@@ -12,6 +12,8 @@ const OHNE_ZUZAHLUNG = ['privat', 'selbstzahler', 'bg'];
 const TYP_KENNZEICHEN_MAP = { gkv: 'GKV', bg: 'BG', selbstzahler: 'Selbstzahler', zuzahlung: 'Zuzahlung' };
 /** @param {any} w */
 const zahl = (w) => { const n = parseFloat(w); return Number.isFinite(n) ? n : 0; };
+/** @param {number} v */
+const cent = (v) => Math.sign(v) * Math.round((Math.abs(v) + Number.EPSILON) * 100) / 100;
 
 /**
  * @typedef {Object} RechnungsZeile
@@ -34,9 +36,13 @@ export function rechnungsSummen(zeilen, invoiceType, eigenPctEingabe, kasseEinga
   // Patient ohne Verordnung/Leistung zeigte "Zu zahlen 10,00 €" aus den Standardfeldern 10 % + 10 €).
   const zuzahlungAktiv = !ohne && mitRezept && (zeilen || []).length > 0;
   const eigenPct = zuzahlungAktiv ? zahl(eigenPctEingabe) : 0;
-  const eigenEur = sub * (eigenPct / 100);
-  const kasse = zuzahlungAktiv ? zahl(kasseEingabe) : 0;
-  return { sub, eigenPct, eigenEur, kasse, total: ohne ? sub : eigenEur + kasse, zuzahlungAktiv };
+  // Prozentuale Zuzahlung je Einheit auf Cent runden, dann mal Anzahl — wie Kasse/DTA
+  // (api-backend/billing/dta/builder.js: sessionZu × anzahl) und ZU-Rechnung. Vorher 10 % der
+  // Gesamtsumme: 6 × 29,63 € ergab 17,78 statt 17,76 € (Abnahme 14.12.2026).
+  const eigenEur = cent((zeilen || []).reduce((/** @type {number} */ s, /** @type {RechnungsZeile} */ l) =>
+    s + (l.quantity || 1) * cent((l.unit_price || 0) * (eigenPct / 100)), 0));
+  const kasse = zuzahlungAktiv ? cent(zahl(kasseEingabe)) : 0;
+  return { sub, eigenPct, eigenEur, kasse, total: ohne ? sub : cent(eigenEur + kasse), zuzahlungAktiv };
 }
 
 /**

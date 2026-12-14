@@ -288,3 +288,14 @@ test('Schritt 8: Storno nur bei Saldo 0, § 14c-Hinweis + Pflichtgrund, Als neue
     globalThis.fetch = origFetch;
   }
 });
+
+test('F16 (Abnahme 14.12.2026): Storno-Beleg/Gegenbeleg bietet keinen „Zahlung“-Knopf an', async () => {
+  const { zahlungsknopfZeigen } = await import('./rechnung-ansicht.js');
+  assert.equal(zahlungsknopfZeigen({ status: 'sent', payment_status: 'pending', invoice_type: 'privat', total_patient: 65 }), true);
+  assert.equal(zahlungsknopfZeigen({ status: 'sent', payment_status: 'pending', invoice_type: 'privat', total_patient: -35.59, storno_von: 'x' }), false);
+  assert.equal(zahlungsknopfZeigen({ status: 'sent', payment_status: 'pending', invoice_type: 'privat', total_patient: -10 }), false);
+  assert.equal(zahlungsknopfZeigen({ status: 'cancelled', payment_status: 'pending', invoice_type: 'privat', total_patient: 65 }), false);
+  assert.equal(zahlungsknopfZeigen({ status: 'draft', payment_status: 'pending', invoice_type: 'privat', total_patient: 65 }), false);
+  assert.equal(zahlungsknopfZeigen({ status: 'sent', payment_status: 'paid', invoice_type: 'privat', total_patient: 65 }), false);
+  assert.equal(zahlungsknopfZeigen({ status: 'sent', payment_status: 'pending', invoice_type: 'zuzahlung', total_patient: 28.21 }), false);
+});

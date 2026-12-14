@@ -1,4 +1,4 @@
-import { rechnungsSummen, summenAnzeige } from './rechnung-summen.js?v=20261118s1';
+import { rechnungsSummen, summenAnzeige } from './rechnung-summen.js?v=20261214f1';
 import { berechneSteuer, editorLeistungsartVorschlag, mountLeistungsart, steuerStatusVon, zeilenSteuerVon } from './rechnung-steuer.js?v=20261207rechnungscent1';
 
 const abrechnungsarten = ['gkv', 'privat', 'selbstzahler', 'bg', 'zuzahlung'];

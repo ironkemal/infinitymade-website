@@ -64,3 +64,19 @@ test('Kennzeichen der Rechnungsliste', () => {
   assert.equal(typKennzeichen('privat'), 'Privat');
   assert.equal(typKennzeichen('irgendwas'), 'Privat');
 });
+
+test('GKV: Eigenanteil je Einheit auf Cent gerundet wie Kasse und ZU-Rechnung (Abnahme 14.12.2026: 27,78 statt 27,76 €)', () => {
+  const r = rechnungsSummen([{ quantity: 6, unit_price: 29.63 }], 'gkv', '10', '10');
+  assert.equal(r.eigenEur, 17.76);
+  assert.equal(r.total, 27.76);
+  const gemischt = rechnungsSummen([{ quantity: 1, unit_price: 29.63 }, { quantity: 5, unit_price: 30.47 }], 'gkv', '10', '10');
+  assert.equal(gemischt.eigenEur, 18.21);
+  assert.equal(gemischt.total, 28.21);
+});
+
+test('GKV: Rundung vorzeichenrichtig, Kassenbetrag auf Cent', () => {
+  const r = rechnungsSummen([{ quantity: 1, unit_price: -0.05 }], 'gkv', '10', '10.004');
+  assert.equal(r.eigenEur, -0.01);
+  assert.equal(r.kasse, 10);
+  assert.equal(r.total, 9.99);
+});

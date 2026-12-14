@@ -767,6 +767,7 @@ export function oeffneZahlungseingang(opts) {
               <input id="_zeErstGrund" type="text" placeholder="z. B. Überzahlung, Kulanz, Terminausfall" style="${feld}">
             </label>
           </div>
+          <div id="_zeErstFehler" role="alert" hidden style="margin-top:8px;font-size:12px;color:var(--danger,#c0392b);"></div>
           <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:10px;">
             <button type="button" id="_zeAktionCancel" class="btn-ghost" style="font-size:12px;">Abbrechen</button>
             <button type="button" id="_zeAktionConfirm" class="btn-primary" style="font-size:12px;">Erstattung buchen</button>
@@ -775,6 +776,13 @@ export function oeffneZahlungseingang(opts) {
         if (erstKontoEl && origKonto && [...erstKontoEl.options].some(o => o.value === origKonto)) {
           erstKontoEl.value = origKonto;
         }
+        // Abnahme 14.12.2026: Prüfmeldungen direkt am Erstattungsformular statt unten am Dialog.
+        /** @param {string} text @param {string} feldId */
+        const erstFehler = (text, feldId) => {
+          const el = /** @type {HTMLElement | null} */ (aktionBox.querySelector('#_zeErstFehler'));
+          if (el) { el.textContent = text; el.hidden = false; }
+          /** @type {HTMLElement | null} */ (aktionBox.querySelector('#' + feldId))?.focus();
+        };
         aktionBox.querySelector('#_zeAktionCancel')?.addEventListener('click', leereAktionBox);
         aktionBox.querySelector('#_zeAktionConfirm')?.addEventListener('click', async () => {
           if (dialogZustand !== 'idle') return;
@@ -783,25 +791,22 @@ export function oeffneZahlungseingang(opts) {
           const kontoWert = String(erstKontoEl?.value || '');
           const grundWert = String(/** @type {HTMLInputElement | null} */ (aktionBox.querySelector('#_zeErstGrund'))?.value || '').trim();
           if (!Number.isFinite(betragWert) || cent(betragWert) <= 0) {
-            fehlerEl.textContent = 'Der Erstattungsbetrag muss über 0 € liegen.';
-            fehlerEl.style.display = '';
+            erstFehler('Der Erstattungsbetrag muss über 0 € liegen.', '_zeErstBetrag');
             return;
           }
           if (cent(betragWert) > cent(maxEur)) {
-            fehlerEl.textContent = `Höchstens ${eur(maxEur)} erstattbar.`;
-            fehlerEl.style.display = '';
+            erstFehler(`Höchstens ${eur(maxEur)} erstattbar.`, '_zeErstBetrag');
             return;
           }
           if (!grundWert) {
-            fehlerEl.textContent = 'Bitte einen Grund für die Erstattung angeben.';
-            fehlerEl.style.display = '';
+            erstFehler('Bitte einen Grund für die Erstattung angeben.', '_zeErstGrund');
             return;
           }
           if (!kontoWert) {
-            fehlerEl.textContent = 'Bitte ein Erstattungskonto auswählen.';
-            fehlerEl.style.display = '';
+            erstFehler('Bitte ein Erstattungskonto auswählen.', '_zeErstKonto');
             return;
           }
+          /** @type {HTMLElement | null} */ (aktionBox.querySelector('#_zeErstFehler'))?.setAttribute('hidden', '');
           fehlerEl.style.display = 'none';
           dialogZustand = 'submitting';
           overlay.dataset.submitting = 'true';
@@ -833,8 +838,7 @@ export function oeffneZahlungseingang(opts) {
             dialogZustand = 'idle';
             delete overlay.dataset.submitting;
             if (confirmBtn) { confirmBtn.disabled = false; confirmBtn.textContent = 'Erstattung buchen'; }
-            fehlerEl.textContent = /** @type {any} */ (err)?.message || 'Erstattung konnte nicht gebucht werden.';
-            fehlerEl.style.display = '';
+            erstFehler(/** @type {any} */ (err)?.message || 'Erstattung konnte nicht gebucht werden.', '_zeErstBetrag');
           }
         });
       });
