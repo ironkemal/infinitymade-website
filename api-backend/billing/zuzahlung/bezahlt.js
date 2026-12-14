@@ -23,7 +23,7 @@
  * @param {number} opts.zuzahlungEur  Geforderter Betrag laut Rezept
  * @param {string|null} opts.kassiertAm  prescriptions.zuzahlung_kassiert_am
  * @param {number} opts.saldo  Summe aller Kassenbuch-Belege zu diesem Rezept
- *                             (zuzahlung positiv, storno negativ)
+ *                             (zuzahlung positiv, storno und erstattung negativ)
  * @returns {boolean}
  */
 export function istZuzahlungBezahlt({ zuzahlungEur, kassiertAm, saldo }) {
@@ -42,6 +42,12 @@ export function istZuzahlungBezahlt({ zuzahlungEur, kassiertAm, saldo }) {
   // Kein Beleg vorhanden → Altbestand über den Vermerk am Rezept.
   return !!kassiertAm;
 }
+
+/**
+ * Belegarten, die zusammen den Zuzahlungs-Saldo eines Rezepts ergeben. Genau dieselbe Liste prüft die Datenbank
+ * (`belegliste_storno_pruefen`, 0183). Ohne `erstattung` gilt zurückgezahltes Geld weiter als bezahlt.
+ */
+export const SALDO_BELEGARTEN = ['zuzahlung', 'storno', 'erstattung'];
 
 /**
  * Baut aus Kassenbuch-Zeilen die Saldo-Zuordnung Rezept-ID → Betrag.

@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 import { validateBelegEntry, generateCsvString, stornierteZuzahlungIdsAusHistorie, offeneZuzahlungsBelege } from '../belegliste/helper.js';
 import { ladeAktivenZuBeleg, zuBelegStatusFuerSaldo } from '../zuzahlung/zu-beleg.js';
+import { SALDO_BELEGARTEN } from '../zuzahlung/bezahlt.js';
 import { berlinHeute, berlinTagesgrenzen } from '../../lib/berlin-tag.js';
 import { KONTO_ZUGANG_FELDER, kontoZugangSelect, pruefeKontoZugang } from '../../lib/konto-zugang.js';
 
@@ -79,7 +80,7 @@ function fixture(initialRows = [], { employee = false, queryError = null, insert
       return q;
     },
   };
-  vm.runInNewContext(routeSource, { ...ctx, supabase, KONTO_ZUGANG_FELDER, kontoZugangSelect, pruefeKontoZugang, validateBelegEntry, generateCsvString, stornierteZuzahlungIdsAusHistorie, offeneZuzahlungsBelege, ladeAktivenZuBeleg, zuBelegStatusFuerSaldo, berlinTagesgrenzen, berlinHeute, Buffer, console: { error() {} }, router: {
+  vm.runInNewContext(routeSource, { ...ctx, supabase, KONTO_ZUGANG_FELDER, kontoZugangSelect, pruefeKontoZugang, validateBelegEntry, generateCsvString, stornierteZuzahlungIdsAusHistorie, offeneZuzahlungsBelege, SALDO_BELEGARTEN, ladeAktivenZuBeleg, zuBelegStatusFuerSaldo, berlinTagesgrenzen, berlinHeute, Buffer, console: { error() {} }, router: {
     /** @param {string} path @param {any} fn */
     get(path, fn) { handlers['GET ' + path] = fn; },
     /** @param {string} path @param {any} fn */
@@ -381,4 +382,17 @@ test('F9 Altbestand: Storno ohne storno_von bleibt auch nach erneutem Kassieren 
   const byId = Object.fromEntries(list.output.map((/** @type {any} */ r) => [r.id, r.bereits_storniert]));
   assert.equal(byId['alt-5'], true, 'Altbeleg vor Null-Durchgang bleibt storniert');
   assert.equal(byId['neu-7'], false, 'Neuer Beleg nach Null-Durchgang ist offen');
+});
+
+test('Erstattung (0183): erneut kassieren geht, danach storniert der Rezept-Knopf nur den neuen Beleg', async () => {
+  const f = fixture([
+    payment({ id: 'z1', beleg_nr: 1, prescription_id: 'rx-e', amount_eur: 18.88, invoice_id: 'zu-e' }),
+    { id: 'e1', owner_id: 'owner', beleg_nr: 2, type: 'erstattung', amount_eur: -18.88, zahlart: 'bar', prescription_id: 'rx-e', invoice_id: 'zu-e', reference_text: 'Erstattung', created_at: '2026-12-14T10:00:00Z' },
+  ], { ctx: mitSoll({ volleMenge: true, quelle: 'verordnet', forderung: 18.88 }), prescriptions: [{ id: 'rx-e', owner_id: 'owner', therapie_bereich: 'physio' }] });
+  const neu = await kassiere(f, 'rx-e', 18.88);
+  assert.equal(neu.status, 201, JSON.stringify(neu.output));
+  assert.notEqual((await kassiere(f, 'rx-e', 1)).status, 201, 'mehr als das Soll bleibt gesperrt');
+  const st = await f.call('POST /belegliste', { body: { type: 'storno', prescription_id: 'rx-e', amount_eur: -18.88, storno_reason: 'Test' } });
+  assert.equal(st.status, 201, JSON.stringify(st.output));
+  assert.equal(st.output.storno_von, neu.output.id);
 });

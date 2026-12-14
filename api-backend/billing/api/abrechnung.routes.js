@@ -65,6 +65,7 @@ import {
 } from '../utils/einreichbar.js';
 import { zeilenAusDta, betraegeFuerVerordnung } from '../utils/abrechnung-zeilen.js';
 import { externAbgerechnetKonflikt } from '../utils/extern-betrieb.js';
+import { SALDO_BELEGARTEN } from '../zuzahlung/bezahlt.js';
 import { ikFehltAntwort } from '../utils/ik-fehlt.js';
 import { kartenIkFehler } from '../utils/karten-ik.js';
 import { kostentraegerFrischAbleiten, kostentraegerIkZurueckschreiben, kostentraegerGeaendertAntwort } from '../utils/kostentraeger-frisch.js';
@@ -3295,7 +3296,7 @@ router.get('/prescription/:id/zuzahlungsrechnung', async (req, res) => {
     let vorabKassiert = false;
     if (doneSessions.length === 0 && zuSoll.volleMenge && rx.zuzahlung_kassiert_am && zuSoll.soll > 0) {
       const { data: belege, error: belegErr } = await supabase.from('belegliste').select('amount_eur')
-        .eq('owner_id', tenantId).eq('prescription_id', rx.id).in('type', ['zuzahlung', 'storno']);
+        .eq('owner_id', tenantId).eq('prescription_id', rx.id).in('type', SALDO_BELEGARTEN);
       if (belegErr) return res.status(500).type('text/plain').send('Kassenbuch konnte nicht geladen werden');
       vorabKassiert = Math.round((belege || []).reduce((sum, b) => sum + Number(b.amount_eur || 0), 0) * 100) > 0;
     }
@@ -3747,7 +3748,7 @@ router.get('/belegliste', async (req, res) => {
       .from('belegliste')
       .select('id, beleg_nr, prescription_id, amount_eur, type, storno_von')
       .eq('owner_id', tenantId)
-      .in('type', ['zuzahlung', 'storno']);
+      .in('type', SALDO_BELEGARTEN);
     if (saldoErr) throw saldoErr;
     for (const id of stornierteZuzahlungIdsAusHistorie(saldoRows || [])) storniertIds.add(id);
 
@@ -3836,7 +3837,7 @@ router.post('/belegliste', async (req, res) => {
         const { data: belege, error: belegErr } = await supabase.from('belegliste')
           .select('id, beleg_nr, type, amount_eur, zahlart, patient_id, abrechnung_id, invoice_id, storno_von')
           .eq('owner_id', tenantId).eq('prescription_id', prescription_id)
-          .in('type', ['zuzahlung', 'storno']);
+          .in('type', SALDO_BELEGARTEN);
         if (belegErr) throw belegErr;
         const rows = belege || [];
         const saldo = Math.round(rows.reduce((sum, r) => sum + Number(r.amount_eur), 0) * 100);
@@ -3884,7 +3885,7 @@ router.post('/belegliste', async (req, res) => {
           zuSoll = await ermittleZuzahlungSoll({ supabase, rx: rxSoll, tenantId, sector: inhaber?.sector || null });
         }
         const { data: bisher, error: bisherErr } = await supabase.from('belegliste').select('amount_eur')
-          .eq('owner_id', tenantId).eq('prescription_id', prescription_id).in('type', ['zuzahlung', 'storno']);
+          .eq('owner_id', tenantId).eq('prescription_id', prescription_id).in('type', SALDO_BELEGARTEN);
         if (bisherErr) throw bisherErr;
         ist = (bisher || []).reduce((s, r) => s + Number(r.amount_eur || 0), 0);
       } catch (e) {
@@ -3936,7 +3937,7 @@ router.post('/belegliste', async (req, res) => {
         const { data: rxBelege, error: rxBelegErr } = await supabase.from('belegliste')
           .select('amount_eur')
           .eq('owner_id', tenantId).eq('prescription_id', prescription_id)
-          .in('type', ['zuzahlung', 'storno']);
+          .in('type', SALDO_BELEGARTEN);
         if (!rxBelegErr) {
           const netCent = Math.round((rxBelege || []).reduce((sum, r) => sum + Number(r.amount_eur || 0), 0) * 100);
           const { data: aktiveZu, error: zuErr } = await ladeAktivenZuBeleg(supabase, { prescriptionId: prescription_id, tenantId });

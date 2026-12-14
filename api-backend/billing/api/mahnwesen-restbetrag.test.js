@@ -24,7 +24,7 @@ globalThis.fetch = async (input, options = {}) => {
   } else if (table === 'belegliste') {
     assert.equal(url.searchParams.get('owner_id'), 'eq.owner-test');
     assert.equal(url.searchParams.get('prescription_id'), 'in.(12345678-rx-test)');
-    assert.equal(url.searchParams.get('type'), 'in.(zuzahlung,storno)');
+    assert.equal(url.searchParams.get('type'), 'in.(zuzahlung,storno,erstattung)');
     if (scenario.ledgerError) return responseError('ledger unavailable');
     data = scenario.belege;
   } else if (table === 'ausfallrechnungen') data = scenario.ausfall;

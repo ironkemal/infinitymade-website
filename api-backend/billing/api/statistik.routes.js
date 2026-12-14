@@ -8,6 +8,7 @@ import { KONTO_ZUGANG_FELDER, leseBearerToken, pruefeKontoZugang } from '../../l
 import { ladeOffenePosten, offeneSummen } from '../offene-posten/offene-posten.js';
 import { loadTherapeutenStatistik } from '../statistik/therapeuten.js';
 import { heilmittelSchluessel } from '../statistik/heilmittel-schluessel.js';
+import { alleSeiten } from '../../lib/praxis-nutzung.js';
 import { berlinHeute, berlinMonatsgrenzen, berlinTagesgrenzen } from '../../lib/berlin-tag.js';
 
 /**
@@ -95,6 +96,20 @@ export function istForderungsBeleg(b, originalTypById = new Map()) {
   return true;
 }
 
+/**
+ * Alle Zeilen einer Auswertungsabfrage. Eine einfache Abfrage endet still bei 1000 Zeilen, die Summen wären dann zu
+ * klein, ohne dass es jemand merkt. Lesefehler kommen wie gewohnt als `error` zurück.
+ * @param {() => any} baue  Abfrage ohne Sortierung und Bereich
+ * @returns {Promise<{ data: any[], error: any }>}
+ */
+async function alleZeilen(baue) {
+  try {
+    return { data: await alleSeiten((von, bis) => baue().order('id', { ascending: true }).range(von, bis)), error: null };
+  } catch (error) {
+    return { data: [], error };
+  }
+}
+
 const router = express.Router();
 /** @type {import('@supabase/supabase-js').SupabaseClient<any>} */
 const supabase = createClient(
@@ -173,6 +188,7 @@ router.get('/statistik', async (/** @type {import('express').Request} */ req, /*
     const [
       belegResult,
       leadsResult,
+      neueLeadsResult,
       sessionsResult,
       abrechnungResult,
       noShowResult,
@@ -185,64 +201,69 @@ router.get('/statistik', async (/** @type {import('express').Request} */ req, /*
       //    Forderungen (Zuzahlung + Ausfall) gegen Offenes stellt — ein
       //    Barverkauf gehört nicht in diesen Vergleich, wohl aber in den
       //    Gesamtumsatz.
-      supabase
+      alleZeilen(() => supabase
         .from('belegliste')
         .select('id, created_at, amount_eur, type, prescription_id, invoice_id, storno_von')
         .eq('owner_id', tenantId)
-        .gte('created_at', cutoffIso),
+        .gte('created_at', cutoffIso)),
 
-      // 2. Patient stats from leads
+      // 2. Patienten: nur gezählt, es kommt keine Zeile über die Leitung
       supabase
         .from('leads')
-        .select('id, created_at', { count: 'exact' })
+        .select('id', { count: 'exact', head: true })
         .eq('owner_id', tenantId),
+      supabase
+        .from('leads')
+        .select('id', { count: 'exact', head: true })
+        .eq('owner_id', tenantId)
+        .gte('created_at', startOfThisMonth),
 
       // 3. Session stats — sessions done this month + last month
-      supabase
+      alleZeilen(() => supabase
         .from('prescription_sessions')
-        .select('done_at, status, prescriptions!inner(owner_id)')
+        .select('id, done_at, status, prescriptions!inner(owner_id)')
         .eq('prescriptions.owner_id', tenantId)
         .eq('status', 'done')
-        .gte('done_at', startOfLastMonth),
+        .gte('done_at', startOfLastMonth)),
 
       // 4. Abrechnung stats
-      supabase
+      alleZeilen(() => supabase
         .from('abrechnung')
         .select('id, status, total_eur, created_at')
         .eq('owner_id', tenantId)
-        .gte('created_at', cutoffIso),
+        .gte('created_at', cutoffIso)),
 
       // 6. No-show & abgeschlossene Termine im Zeitraum direkt aus `bookings` (K-01, #419):
       //    Seit 14.09.2026 (`termin-nicht-erschienen.js`) stehen No-Shows ausschließlich
       //    auf `bookings.status = 'no_show'` (VO-Einheiten werden auf `'planned'` freigegeben),
       //    und Selbstzahler-Termine haben keine `prescription_sessions`.
-      supabase
+      alleZeilen(() => supabase
         .from('bookings')
         .select('id, status')
         .eq('owner_id', tenantId)
         .in('status', ['completed', 'no_show'])
-        .gte('start_time', cutoffIso),
+        .gte('start_time', cutoffIso)),
 
       // 7. Mahnung conversion
       //    sent_at statt created_at: die Tabelle mahnungen hat kein created_at
       //    (database_v28_mahnwesen.sql). Die Abfrage lief bisher in einen Fehler
       //    und die Mahnungs-Kennzahlen standen deshalb immer auf 0.
-      supabase
+      alleZeilen(() => supabase
         .from('mahnungen')
         .select('id, status, sent_at')
         .eq('owner_id', tenantId)
-        .gte('sent_at', cutoffIso),
+        .gte('sent_at', cutoffIso)),
 
       // 8. Termine je Therapeut, ohne Blocker; Abfragefehler nicht verschlucken.
       loadTherapeutenStatistik(supabase, tenantId, cutoffIso),
 
       // 9. Bezahlte Ausfallrechnungen im Zeitraum (offene kommen aus ladeOffenePosten, ohne Zeitfenster)
-      supabase
+      alleZeilen(() => supabase
         .from('ausfallrechnungen')
         .select('id')
         .eq('owner_id', tenantId)
         .eq('status', 'bezahlt')
-        .gte('created_at', cutoffIso),
+        .gte('created_at', cutoffIso)),
 
       // 11. Überweisende Ärzte — seit 04.09.2026 EIN Fetch für beide Zweige:
       //     Physio/Ergo/Logo UND Podologie stehen in `prescriptions`. Vorher
@@ -251,17 +272,18 @@ router.get('/statistik', async (/** @type {import('express').Request} */ req, /*
       //     wäre das eine Doppelzählung: dieselbe podologische Zeile hätte in
       //     beiden Pools gestanden. `therapie_bereich` entscheidet unten in
       //     der Auswertung, welches Feld die Heilmittel trägt.
-      supabase
+      alleZeilen(() => supabase
         .from('prescriptions')
-        .select('arzt_id, patient_id, patient_name, heilmittel, heilmittel_items, heilmittel_position, diagnosegruppe, ausstellungsdatum, therapie_bereich, aerzte:arzt_id(id, arzt_name, lanr, fachrichtung, telefon, email)')
+        .select('id, arzt_id, patient_id, patient_name, heilmittel, heilmittel_items, heilmittel_position, diagnosegruppe, ausstellungsdatum, therapie_bereich, aerzte:arzt_id(id, arzt_name, lanr, fachrichtung, telefon, email)')
         .eq('owner_id', tenantId)
         .not('arzt_id', 'is', null)
-        .gte('ausstellungsdatum', cutoffDate),
+        .gte('ausstellungsdatum', cutoffDate)),
     ]);
 
     // Check for fatal errors
     if (belegResult.error) return res.status(500).json({ error: 'belegliste: ' + belegResult.error.message });
-    if (leadsResult.error) return res.status(500).json({ error: 'leads: ' + leadsResult.error.message });
+    const leadsFehler = leadsResult.error || neueLeadsResult.error;
+    if (leadsFehler) return res.status(500).json({ error: 'leads: ' + leadsFehler.message });
     if (abrechnungResult.error) return res.status(500).json({ error: 'abrechnung: ' + abrechnungResult.error.message });
     // Sessions query may fail if table doesn't exist yet — treat as empty
     const sessionRows = sessionsResult.error ? [] : (sessionsResult.data || []);
@@ -331,9 +353,8 @@ router.get('/statistik', async (/** @type {import('express').Request} */ req, /*
     }));
 
     // ── 2. Patient stats ─────────────────────────────────────────────────────
-    const allLeads = leadsResult.data || [];
-    const gesamt = leadsResult.count ?? allLeads.length;
-    const neu_diesen_monat = allLeads.filter(l => l.created_at >= startOfThisMonth).length;
+    const gesamt = leadsResult.count ?? 0;
+    const neu_diesen_monat = neueLeadsResult.count ?? 0;
 
     // ── 3. Session stats ─────────────────────────────────────────────────────
     const sitzungen_diesen_monat = sessionRows.filter(s => s.done_at >= startOfThisMonth).length;

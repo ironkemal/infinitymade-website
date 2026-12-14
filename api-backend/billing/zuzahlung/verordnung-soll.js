@@ -18,7 +18,7 @@
 // sie mindern die Forderung, nicht das Soll.
 
 import { berlinHeute } from '../../lib/berlin-tag.js';
-import { alleSeiten } from '../../lib/praxis-nutzung.js';
+import { inBloecken } from '../../lib/praxis-nutzung.js';
 import { verordnungFestschreiben } from '../api/betriebsart.js';
 import { physioLeistungszeilen } from '../codes/physio-leistungszeilen.js';
 import { LEGS_BY_FACHBEREICH, abrechnungscodeAusLegs, legsFuer } from '../codes/legs.js';
@@ -259,17 +259,14 @@ export async function ermittleZuzahlungSollStapel({ supabase, rxs, tenantId, sec
   const gesammelt = async (tabelle, felder, spalte, ids, ohneStorno = false) => {
     /** @type {Map<string, any[]>} */
     const map = new Map();
-    for (let i = 0; i < ids.length; i += 100) {
-      const teil = ids.slice(i, i + 100);
-      const daten = await alleSeiten((von, bis) => {
-        let q = supabase.from(tabelle).select(felder).eq('owner_id', tenantId).in(spalte, teil);
-        if (ohneStorno) q = q.is('storniert_am', null);
-        return q.order('id', { ascending: true }).range(von, bis);
-      });
-      for (const z of daten) {
-        const liste = map.get(z[spalte]);
-        if (liste) liste.push(z); else map.set(z[spalte], [z]);
-      }
+    const daten = await inBloecken(ids, (teil, von, bis) => {
+      let q = supabase.from(tabelle).select(felder).eq('owner_id', tenantId).in(spalte, teil);
+      if (ohneStorno) q = q.is('storniert_am', null);
+      return q.order('id', { ascending: true }).range(von, bis);
+    });
+    for (const z of daten) {
+      const liste = map.get(z[spalte]);
+      if (liste) liste.push(z); else map.set(z[spalte], [z]);
     }
     return map;
   };

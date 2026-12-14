@@ -15,10 +15,10 @@
 //   Nicht berechenbare Zuzahlungen werden gezählt (`ungeklaert`), nie als 0 € ausgegeben.
 
 import { berlinHeute } from '../../lib/berlin-tag.js';
-import { alleSeiten } from '../../lib/praxis-nutzung.js';
+import { alleSeiten, inBloecken } from '../../lib/praxis-nutzung.js';
 import { ladeExternBetrieb } from '../utils/extern-betrieb.js';
 import { verordnungFestschreiben } from '../api/betriebsart.js';
-import { istZuzahlungBezahlt, saldoJeRezept } from '../zuzahlung/bezahlt.js';
+import { SALDO_BELEGARTEN, istZuzahlungBezahlt, saldoJeRezept } from '../zuzahlung/bezahlt.js';
 import { SOLL_FELDER, ermittleZuzahlungSollStapel } from '../zuzahlung/verordnung-soll.js';
 
 const RX_FELDER = `${SOLL_FELDER}, patient_id, business_id, rezeptart, patient_name, zuzahlung_kassiert_am, name:patient_id (first_name, last_name)`;
@@ -61,20 +61,6 @@ const name = (p, ersatz) => [p?.last_name, p?.first_name].filter(Boolean).join('
 /** @param {string | null} typ */
 function rechnungsBezeichnung(typ) {
   return ({ privat: 'Privatrechnung', selbstzahler: 'Selbstzahlerrechnung', bg: 'BG-Rechnung', gkv: 'Zuzahlungsrechnung', zuzahlung: 'Zuzahlungsrechnung' })[String(typ)] || 'Rechnung';
-}
-
-/**
- * @param {string[]} ids @param {(teil: string[], von: number, bis: number) => any} baue
- * @returns {Promise<any[]>}
- */
-async function inBloecken(ids, baue) {
-  /** @type {any[]} */
-  const alle = [];
-  for (let i = 0; i < ids.length; i += 100) {
-    const teil = ids.slice(i, i + 100);
-    alle.push(...await alleSeiten((von, bis) => baue(teil, von, bis)));
-  }
-  return alle;
 }
 
 /**
@@ -153,7 +139,7 @@ export async function ladeOffenePosten({ supabase, tenantId, heute = berlinHeute
   const [sollJeRx, belege, kassenforderungen] = await Promise.all([
     ermittleZuzahlungSollStapel({ supabase, rxs: kandidaten, tenantId, sector: inhaber.data?.sector || null, heute }),
     inBloecken(ids, (teil, von, bis) => supabase.from('belegliste').select('id, prescription_id, amount_eur')
-      .eq('owner_id', tenantId).in('type', ['zuzahlung', 'storno']).in('prescription_id', teil).order('id', { ascending: true }).range(von, bis)),
+      .eq('owner_id', tenantId).in('type', SALDO_BELEGARTEN).in('prescription_id', teil).order('id', { ascending: true }).range(von, bis)),
     inBloecken(ids, (teil, von, bis) => supabase.from('abrechnung_zeile').select('id, prescription_id, abrechnung:abrechnung_id!inner (total_eur, status, betriebsart)')
       .eq('owner_id', tenantId).eq('abrechnung.verarbeitungskennzeichen', '03').in('prescription_id', teil).order('id', { ascending: true }).range(von, bis)),
   ]);

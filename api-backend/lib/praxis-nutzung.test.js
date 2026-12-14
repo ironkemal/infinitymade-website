@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { alleSeiten, planUeberschreitung, werteNutzungAus, zaehleNutzung, zaehltAlsBehandler } from './praxis-nutzung.js';
+import { alleSeiten, inBloecken, planUeberschreitung, werteNutzungAus, zaehleNutzung, zaehltAlsBehandler } from './praxis-nutzung.js';
 
 test('zaehltAlsBehandler: nur ist_behandler === true und nicht inaktiv (DB 0147)', () => {
   assert.equal(zaehltAlsBehandler({ ist_behandler: true, is_active: null }), true);
@@ -89,4 +89,19 @@ test('zaehleNutzung: drei Kopfzählungen mit Regel 0147; Archivfilter fällt ohn
   assert.ok(!box.abfragen.some((q) => q.filter.some((f) => f[0] === 'is')));
 
   await assert.rejects(zaehleNutzung(kopfDb({ counts: {}, fehler: 'profiles' }), 'o1'), (e) => e.code === 'E');
+});
+
+test('inBloecken: alle Zeilen in Reihenfolge der IDs, höchstens vier Blöcke zugleich, Lesefehler bricht ab', async () => {
+  const ids = Array.from({ length: 950 }, (_, i) => `id${i}`);
+  let laufend = 0; let spitze = 0;
+  const baue = async (teil, von, bis) => {
+    laufend += 1; spitze = Math.max(spitze, laufend);
+    await new Promise((r) => { setTimeout(r, teil[0] === 'id0' ? 12 : 1); }); // erster Block wird als letzter fertig
+    laufend -= 1;
+    return { data: teil.slice(von, bis + 1).map((id) => ({ id })), error: null };
+  };
+  assert.deepEqual((await inBloecken(ids, baue)).map((z) => z.id), ids);
+  assert.ok(spitze > 1 && spitze <= 4, `gleichzeitig: ${spitze}`);
+  assert.deepEqual(await inBloecken([], baue), []);
+  await assert.rejects(inBloecken(ids, async (teil, von) => (teil[0] === 'id300' ? { data: null, error: { code: 'E' } } : { data: von ? [] : teil, error: null })), (e) => e.code === 'E');
 });

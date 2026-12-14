@@ -76,6 +76,32 @@ export async function alleSeiten(baue) {
   throw new Error('NUTZUNG_ZU_GROSS');
 }
 
+const BLOCK = 100;
+/** So viele Blöcke einer Tabelle laufen gleichzeitig: genug gegen die Wartezeit, wenig genug für die Datenbank. */
+const PARALLEL = 4;
+
+/**
+ * Liest zu vielen IDs alle Zeilen, in Blöcken (URL-Länge) und seitenweise. Reihenfolge wie `ids`.
+ * Wirft beim ersten Lesefehler: nie eine Teilmenge.
+ * @param {string[]} ids @param {(teil: string[], von: number, bis: number) => any} baue
+ * @returns {Promise<any[]>}
+ */
+export async function inBloecken(ids, baue) {
+  /** @type {string[][]} */
+  const bloecke = [];
+  for (let i = 0; i < ids.length; i += BLOCK) bloecke.push(ids.slice(i, i + BLOCK));
+  /** @type {any[][]} */
+  const teile = new Array(bloecke.length);
+  let naechster = 0;
+  await Promise.all(Array.from({ length: Math.min(PARALLEL, bloecke.length) }, async () => {
+    while (naechster < bloecke.length) {
+      const i = naechster++;
+      teile[i] = await alleSeiten((von, bis) => baue(bloecke[i], von, bis));
+    }
+  }));
+  return teile.flat();
+}
+
 /**
  * Reine Auswertung für viele Praxen auf einmal (Betreiber-Liste). Gleiche Regel wie zaehleNutzung.
  * @param {Array<{ id: string, ist_behandler?: boolean|null, is_active?: boolean|null }>} inhaber

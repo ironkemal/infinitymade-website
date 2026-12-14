@@ -1,7 +1,7 @@
 // Tor „Kassenabrechnung / Zuzahlung extern“ (0181). In-Memory, kein Netz.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { createExternGate, externAbgerechnetKonflikt, sperrenFuer } from './extern-betrieb.js';
 
 const A = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
@@ -138,4 +138,47 @@ test('/create und /korrektur: erst verknüpfen, dann veröffentlichen; Fehler ve
     assert.ok(verknuepft > 0 && verknuepft < veroeffentlicht, start);
     assert.match(teil.slice(verknuepft, verknuepft + 400), /status\(409\)\.json\(await verwirfOhneVerordnungen/);
   }
+});
+
+// Bewusst ohne Sperre, mit Grund. Eine neue Schreibroute lässt den Test scheitern, bis sie hier ODER in der Pfadliste steht.
+const FREI = /** @type {Record<string, string>} */ ({
+  'POST /abrechnung/annahmestellen': 'nur lesend: Annahmestellen bestimmen',
+  'POST /abrechnung/preflight': 'nur lesend: Prüfung ohne Datei',
+  'POST /abrechnung/:id/artefakte/:versionId/ausmustern-wiederholen': 'räumt alte Dateien auf',
+  'POST /abrechnung/:id/upload-zaa': 'hält Kassenantwort zu Altläufen fest',
+  'POST /abrechnung/:id/mark-sent': 'hält Versand zu Altläufen fest',
+  'POST /abrechnung/:id/annahme-bestaetigen': 'hält Annahme zu Altläufen fest',
+  'POST /abrechnung/:id/zahlung': 'hält Zahlung der Kasse zu Altläufen fest',
+  'PATCH /abrechnung/zeile/:id/absetzung': 'hält Absetzung zu Altläufen fest',
+  'PATCH /prescription/:id/position': 'Stammdaten der Verordnung',
+  'PATCH /verordnung/:id/abrechnungsstatus': 'nur offen/bereit, erzeugt keine Datei',
+  'POST /extern-abgerechnet': 'die Markierung selbst',
+  'POST /podologie/behandlungen/:id/empfangsnachweis': 'Dokumentation der Behandlung',
+  'POST /ausfall/create': 'Ausfallrechnung, keine Zuzahlung', 'PATCH /ausfall/:id/status': 'Ausfallrechnung, keine Zuzahlung',
+  'PATCH /mahnwesen/:id/status': 'Stand einer vorhandenen Mahnung, bucht nichts',
+  'POST /rechnungen/:id/zahlung': 'Zuzahlungsrechnungen sperrt die Datenbank (pruefe_rechnung_zahlung_owner)',
+  'POST /rechnungen/:id/abschliessen': 'nur Privat, Selbstzahler, BG',
+  'POST /rechnungen/:id/zahlungen/:zahlungId/storno': 'Rückabwicklung bleibt möglich',
+  'POST /rechnungen/:id/zahlungen/:zahlungId/erstatten': 'Rückzahlung bleibt möglich',
+  'POST /rechnungen/:id/storno': 'Rückabwicklung bleibt möglich',
+});
+
+test('jede Schreibroute der Abrechnung ist gesperrt oder ausdrücklich frei', () => {
+  const ordner = new URL('../api/', import.meta.url);
+  /** @type {string[]} */
+  const routen = [];
+  for (const datei of readdirSync(ordner)) {
+    if (!datei.endsWith('.routes.js') || datei === 'warteliste.routes.js') continue; // Warteliste hängt an /api/warteliste
+    for (const m of readFileSync(new URL(datei, ordner), 'utf8').matchAll(/router\.(post|put|patch|delete)\(\s*(['"`])(.+?)\2/g)) {
+      routen.push(`${m[1].toUpperCase()} ${m[3]}`);
+    }
+  }
+  assert.ok(routen.length > 25, 'Routen gefunden');
+  const gesperrt = (/** @type {string} */ r) => {
+    const [method, pfad] = r.split(' ');
+    const path = pfad.replace(/:[A-Za-z]+/g, 'x');
+    return [{}, { type: 'zuzahlung' }, { prescriptionId: 'x' }].some((body) => sperrenFuer({ method, path, body, query: {} }).length > 0);
+  };
+  assert.deepEqual(routen.filter((r) => !gesperrt(r) && !FREI[r]), [], 'Neue Route: in REGELN (extern-betrieb.js) sperren oder hier mit Grund freigeben');
+  assert.deepEqual(Object.keys(FREI).filter((r) => !routen.includes(r) || gesperrt(r)), [], 'Freigabe ohne Route oder mit Sperre');
 });

@@ -9,7 +9,7 @@ import { createClient } from '@supabase/supabase-js';
 import { kontoZugangSelect, leseBearerToken, pruefeKontoZugang } from '../../lib/konto-zugang.js';
 import { renderMahnung } from '../pdf/mahnung.template.js';
 import { praxisKopf } from '../../lib/rechnung-snapshot.js';
-import { istZuzahlungBezahlt, saldoJeRezept } from '../zuzahlung/bezahlt.js';
+import { SALDO_BELEGARTEN, istZuzahlungBezahlt, saldoJeRezept } from '../zuzahlung/bezahlt.js';
 import { ladeExternBetrieb } from '../utils/extern-betrieb.js';
 import { pruefeStufe, LEVEL_DAYS } from '../mahnwesen/stufe.js';
 import { gespeicherteAusfallFaelligkeit, ausfallIstFaellig } from '../ausfall/faelligkeit.js';
@@ -108,7 +108,7 @@ router.get('/mahnwesen/offene', async (/** @type {import('express').Request} */ 
         .from('belegliste')
         .select('prescription_id, amount_eur')
         .eq('owner_id', tenantId)
-        .in('type', ['zuzahlung', 'storno'])
+        .in('type', SALDO_BELEGARTEN)
         .in('prescription_id', rxIds);
       if (belegErr) return res.status(500).json({ error: 'belegliste: ' + belegErr.message });
       paidEntries = data || [];
@@ -362,7 +362,7 @@ router.post('/mahnwesen/create', async (/** @type {import('express').Request} */
         .from('belegliste')
         .select('prescription_id, amount_eur')
         .eq('owner_id', tenantId)
-        .in('type', ['zuzahlung', 'storno'])
+        .in('type', SALDO_BELEGARTEN)
         .in('prescription_id', [rx.id]);
       if (belegErr) return res.status(500).json({ error: 'belegliste: ' + belegErr.message });
       const saldo = saldoJeRezept(belege || []).get(rx.id) || 0;

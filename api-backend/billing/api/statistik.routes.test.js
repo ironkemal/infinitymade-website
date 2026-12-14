@@ -27,6 +27,7 @@ function fixture({
   offen = {},
   offenKaputt = null,
   noShowBookings = [],
+  tabelle = {},
 } = {}) {
   const calls = [];
   const violations = [];
@@ -73,10 +74,11 @@ function fixture({
     }
     calls.push({ kind: 'business', table, method, url });
     if (offenKaputt && table === offenKaputt) return reply({ message: 'Synthetic failure', code: 'XX000' }, 400);
-    if (table === 'bookings' && url.searchParams.get('select') === 'id,status') return reply(noShowBookings);
-    // Offene Posten laden seitenweise (offset), die übrigen Abfragen nicht.
-    if (url.searchParams.has('offset')) return reply(url.searchParams.get('offset') === '0' ? offen[table] || [] : []);
-    return reply([]);
+    if (method === 'HEAD') return reply(null);
+    // Wie PostgREST: höchstens 1000 Zeilen je Antwort, ohne Hinweis. Wer nicht blättert, bekommt zu wenig.
+    const zeilen = table === 'bookings' && url.searchParams.get('select') === 'id,status' ? noShowBookings : (tabelle[table] || offen[table] || []);
+    const ab = Number(url.searchParams.get('offset') || 0);
+    return reply(zeilen.slice(ab, ab + 1000));
   };
   return { calls, violations, fetch };
 }
@@ -234,8 +236,29 @@ test('B01 R-06: Statistik-Rollengrenze am echten Router und Supabase-SDK', async
     assert.equal(Math.round((b.offen_ausserhalb_fenster + b.monatlich.reduce((s, m) => s + m.offen, 0)) * 100), 11388, 'Balken + davor = Gesamtsumme');
     const payments = f.calls.filter(c => c.table === 'belegliste' && c.url.searchParams.has('prescription_id'));
     assert.equal(payments[0].url.searchParams.get('prescription_id'), `in.(${prescriptionId})`);
-    assert.equal(payments[0].url.searchParams.get('type'), 'in.(zuzahlung,storno)');
+    assert.equal(payments[0].url.searchParams.get('type'), 'in.(zuzahlung,storno,erstattung)');
     assertTenantFilters(f, [...GRUND_TABELLEN, 'rechnung_zahlungen', 'abrechnung_zeile', 'zuzahlung_korrekturen', 'zuzahlung_guthaben']);
+  });
+
+  await t.test('mehr als 1000 Zeilen: Umsatz, Termine und Verordnungen zählen vollständig', async () => {
+    const jetzt = new Date().toISOString();
+    const viele = (n, baue) => Array.from({ length: n }, (_, i) => baue(i));
+    const { response } = await invoke({
+      noShowBookings: viele(2500, (i) => ({ id: `b${i}`, status: i < 500 ? 'no_show' : 'completed' })),
+      tabelle: {
+        belegliste: viele(1500, (i) => ({ id: `k${i}`, created_at: jetzt, amount_eur: 10, type: 'zuzahlung', prescription_id: 'x' })),
+        prescription_sessions: viele(1200, (i) => ({ id: `s${i}`, done_at: jetzt, status: 'done' })),
+        abrechnung: viele(1100, (i) => ({ id: `a${i}`, status: 'accepted', total_eur: 1, created_at: jetzt })),
+        mahnungen: viele(1001, (i) => ({ id: `m${i}`, status: 'bezahlt', sent_at: jetzt })),
+      },
+    });
+    const b = response.body;
+    assert.equal(response.statusCode, 200);
+    assert.deepEqual([b.monatlich.at(-1).umsatz, b.monatlich.at(-1).bezahlt], [15000, 15000]);
+    assert.equal(b.sitzungen.diesen_monat, 1200);
+    assert.deepEqual([b.abrechnung.gesamt, b.abrechnung.summe_akzeptiert], [1100, 1100]);
+    assert.deepEqual(b.no_show, { count: 500, rate: 20 });
+    assert.equal(b.mahnungen.gesamt, 1001);
   });
 
   await t.test('#419 Schritt 5: offene Posten nicht lesbar → null statt 0 €, übrige Zahlen bleiben', async () => {
@@ -327,7 +350,7 @@ test('Zusatz 9.3b: Storno-Klassifizierung nach Originalbeleg (kein negatives bez
       lookedUpOldStorno = true;
       return reply([{ id: 'b-old-rec', type: 'rechnung' }]);
     }
-    if (table === 'belegliste' && url.searchParams.has('created_at')) return reply(belege);
+    if (table === 'belegliste' && url.searchParams.has('created_at')) return reply(url.searchParams.get('offset') === '0' ? belege : []);
     return reply([]);
   });
   const { default: router } = await import('./statistik.routes.js');

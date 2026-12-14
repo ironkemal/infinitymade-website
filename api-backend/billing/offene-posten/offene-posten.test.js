@@ -133,3 +133,12 @@ test('Route: Lesefehler = 500 statt Teilsumme', async () => {
   assert.equal(status, 500);
   assert.equal(body.posten, undefined);
 });
+
+test('erstattete Zuzahlung ist wieder offen, Teilerstattung nur mit dem erstatteten Teil', async () => {
+  for (const [zurueck, offen] of [[18.88, 18.88], [5, 5]]) {
+    const t = /** @type {any} */ (bestand());
+    t.belegliste.push({ id: 'e1', owner_id: 'o', type: 'erstattung', prescription_id: ID(103), amount_eur: -zurueck });
+    const { posten } = await ladeOffenePosten({ supabase: db(t), tenantId: 'o', heute: HEUTE });
+    assert.equal(posten.find((p) => p.id === ID(103))?.betrag, offen);
+  }
+});

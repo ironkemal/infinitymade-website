@@ -5857,7 +5857,7 @@ async function storniereZuzahlung({ rxId, patientId, patientName, betragEur }) {
   const betrag = Number(betragEur);
 
   // Wieviel liegt für dieses Rezept überhaupt im Kassenbuch? Zuzahlungen positiv,
-  // frühere Stornos negativ. Ohne diese Prüfung würde für Rezepte, die vor
+  // Stornos und Erstattungen negativ. Ohne diese Prüfung würde für Rezepte, die vor
   // August 2026 über den alten Panel-Knopf kassiert wurden (Vermerk gesetzt,
   // aber kein Beleg angelegt), eine Gegenbuchung ohne Original entstehen — das
   // Kassenbuch ginge ins Minus und die Monatszahlen wären zu niedrig.
@@ -5865,7 +5865,7 @@ async function storniereZuzahlung({ rxId, patientId, patientName, betragEur }) {
     .from('belegliste')
     .select('amount_eur')
     .eq('prescription_id', rxId)
-    .in('type', ['zuzahlung', 'storno']);
+    .in('type', ['zuzahlung', 'storno', 'erstattung']);
   if (belegErr) { showToast('Fehler: ' + belegErr.message, 'error'); return false; }
   const saldo = (belege || []).reduce((s, b) => s + Number(b.amount_eur || 0), 0);
 

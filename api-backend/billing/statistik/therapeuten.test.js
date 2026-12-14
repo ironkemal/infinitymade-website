@@ -163,9 +163,10 @@ test('Statistik-Endpoint liefert Therapeuten und meldet deren Abfragefehler mit 
   let fail = false;
   t.mock.method(console, 'error', () => {});
   t.mock.method(globalThis, 'fetch', /** @param {RequestInfo | URL} input @param {RequestInit} [init] */ async (input, init) => {
-    assert.equal(init?.method, 'GET');
+    assert.ok(['GET', 'HEAD'].includes(String(init?.method)));
     const url = new URL(String(input));
     assert.equal(url.hostname, 'statistik.invalid');
+    if (init?.method === 'HEAD') return new Response(null, { headers: { 'Content-Range': '*/0' } });
     const table = url.pathname.split('/').at(-1);
     /** @type {unknown} */
     let data = [];
@@ -174,7 +175,7 @@ test('Statistik-Endpoint liefert Therapeuten und meldet deren Abfragefehler mit 
       ? [profile()] : { id: tenant, role: 'owner', owner_id: null };
     else if (table === 'bookings') {
       if (fail) return new Response(JSON.stringify({ message: 'Testfehler', code: '42703' }), { status: 400 });
-      data = [booking('1'), booking('block', { services: { is_internal: true } })];
+      data = url.searchParams.get('offset') === '0' ? [booking('1'), booking('block', { services: { is_internal: true } })] : [];
     }
     return new Response(JSON.stringify(data), { headers: { 'Content-Type': 'application/json' } });
   });
