@@ -9,6 +9,7 @@ import { ladeOffenePosten, offeneSummen } from '../offene-posten/offene-posten.j
 import { loadTherapeutenStatistik } from '../statistik/therapeuten.js';
 import { heilmittelSchluessel } from '../statistik/heilmittel-schluessel.js';
 import { alleSeiten } from '../../lib/praxis-nutzung.js';
+import { belegArtFuerAnzeige, rechnungsartRechnungen } from '../../lib/beleg-art.js';
 import { berlinHeute, berlinMonatsgrenzen, berlinTagesgrenzen } from '../../lib/berlin-tag.js';
 
 /**
@@ -81,10 +82,14 @@ const FORDERUNGS_BASIS_TYPEN = new Set(['zuzahlung', 'ausfall']);
  *
  * @param {{ type?: string | null, storno_von?: string | null, prescription_id?: string | null, invoice_id?: string | null }} b
  * @param {Map<string, string>} [originalTypById]
+ * @param {Set<string>} [rechnungsartIds]  Rechnungen privat/selbstzahler/bg: deren Belege sind nie Forderung (F-J1)
  * @returns {boolean}
  */
-export function istForderungsBeleg(b, originalTypById = new Map()) {
+export function istForderungsBeleg(b, originalTypById = new Map(), rechnungsartIds = new Set()) {
   if (!b || !b.type) return false;
+  // Zahlung/Storno/Erstattung zu einer Privat-, Selbstzahler- oder BG-Rechnung ist Umsatz, keine Zuzahlung,
+  // auch wenn rechnung_zahlung_buchen sie mit Verordnung als 'zuzahlung' gespeichert hat (F-J1, 14.12.2026).
+  if (b.invoice_id && rechnungsartIds.has(String(b.invoice_id))) return false;
   if (FORDERUNGS_BASIS_TYPEN.has(b.type)) return true;
   if (b.type !== 'storno' && b.type !== 'erstattung') return false;
   if (b.type === 'storno' && b.storno_von) {
@@ -302,8 +307,11 @@ router.get('/statistik', async (/** @type {import('express').Request} */ req, /*
     const belege = belegResult.data || [];
     /** @type {Map<string, string>} */
     const originalTypById = new Map();
+    /** @type {Map<string, string>} Beleg-ID → Rechnung, für Storno-Originale */
+    const originalRechnung = new Map();
     for (const b of belege) {
       if (b?.id && b?.type) originalTypById.set(String(b.id), String(b.type));
+      if (b?.id && b?.invoice_id) originalRechnung.set(String(b.id), String(b.invoice_id));
     }
     const fehlendeStornoZiele = [...new Set(
       belege
@@ -314,13 +322,28 @@ router.get('/statistik', async (/** @type {import('express').Request} */ req, /*
       const block = fehlendeStornoZiele.slice(i, i + 200);
       const { data, error } = await supabase
         .from('belegliste')
-        .select('id, type')
+        .select('id, type, invoice_id')
         .eq('owner_id', tenantId)
         .in('id', block);
       if (error) return res.status(500).json({ error: 'belegliste: ' + error.message });
       for (const orig of (data || [])) {
-        if (orig?.id && orig?.type) originalTypById.set(String(orig.id), String(orig.type));
+        if (orig?.id && orig?.type) {
+          originalTypById.set(String(orig.id), String(orig.type));
+          if (orig.invoice_id) originalRechnung.set(String(orig.id), String(orig.invoice_id));
+        }
       }
+    }
+    /** @type {Set<string>} */
+    let rechnungsartIds;
+    try {
+      rechnungsartIds = await rechnungsartRechnungen(supabase, tenantId, [...belege.map(b => b?.invoice_id), ...originalRechnung.values()]);
+    } catch (e) {
+      return res.status(500).json({ error: 'invoices: ' + (/** @type {any} */ (e)?.message || 'Lesefehler') });
+    }
+    // Storno eines Originals zu einer solchen Rechnung folgt dessen angezeigter Art.
+    for (const [id, inv] of originalRechnung) {
+      const typ = originalTypById.get(id);
+      if (typ) originalTypById.set(id, belegArtFuerAnzeige(typ, rechnungsartIds.has(inv) ? 'privat' : null));
     }
 
     /** @type {Record<string, number>} */
@@ -331,7 +354,7 @@ router.get('/statistik', async (/** @type {import('express').Request} */ req, /*
       const key = berlinMonatKey(b.created_at); // "2026-04" in Europe/Berlin
       const betrag = Number(b.amount_eur || 0);
       umsatzByMonth[key] = (umsatzByMonth[key] || 0) + betrag;
-      if (istForderungsBeleg(b, originalTypById)) {
+      if (istForderungsBeleg(b, originalTypById, rechnungsartIds)) {
         bezahltByMonth[key] = (bezahltByMonth[key] || 0) + betrag;
       }
     }

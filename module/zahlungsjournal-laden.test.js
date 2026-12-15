@@ -137,3 +137,11 @@ test('V-12: berechneJournalSummen ermittelt Tagessumme (Berlin) und Zeitraum-Sal
   assert.match(f.dom.blSummary.innerHTML, /Tagessumme \(14\.12\.2026\)/);
   assert.match(f.dom.blSummary.innerHTML, /27\.76/);
 });
+test('F-J1: Rechnungszahlung mit Verordnung zeigt die Art aus anzeige_art, Storno-Knopf nach gespeichertem Typ',async()=>{
+ const f=fixture();const p=f.load();await tick();
+ f.requests[0].resolve(response([{...row('zuzahlung',2),anzeige_art:'rechnung'},{...row('zuzahlung',1),anzeige_art:'zuzahlung'}]));await p;
+ assert.equal(f.rows.length,2);
+ assert.ok(f.rows[0].innerHTML.includes('>Rechnung<'));assert.ok(!f.rows[0].innerHTML.includes('>Zuzahlung<'));
+ assert.ok(f.rows[1].innerHTML.includes('>Zuzahlung<'));
+ assert.ok(f.rows[0].innerHTML.includes('Storno'));
+});

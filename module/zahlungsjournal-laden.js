@@ -166,7 +166,7 @@ return async function loadBelegliste() {
       tr.innerHTML = `
         <td style="font-family:monospace;font-weight:600;color:var(--text-main);">${String(r.beleg_nr).padStart(6, '0')}</td>
         <td style="color:var(--text-main);">${dateStr}</td>
-        <td><span class="badge" style="background:var(--border);color:var(--text-main);">${escapeHtml(BELEGART[r.type] || r.type)}</span></td>
+        <td><span class="badge" style="background:var(--border);color:var(--text-main);">${escapeHtml(BELEGART[r.anzeige_art || r.type] || r.anzeige_art || r.type)}</span></td>
         <td style="color:var(--text-muted);">${r.zahlart ? escapeHtml(zahlartLabel(r.zahlart)) : '—'}</td>
         <td style="color:${color};font-weight:600;text-align:right;">${fmtEur(r.amount_eur)}</td>
         <td style="color:var(--text-main);">${escapeHtml(r.reference_text || '')}</td>

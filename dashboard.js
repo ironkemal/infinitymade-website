@@ -141,7 +141,7 @@ import { holeNachruecker, zeigeNachrueckerModal, uebernimmSlot, machtWiederWarte
 import { showAbsagegrundModal } from './module/absagegrund-modal.js?v=20261210m08';
 import { offerAusfallrechnung as offerAusfallrechnungModal, setzeAusfallStatus, druckeAusfallrechnung } from './module/ausfallrechnung.js?v=20261214e1'; import { montiereOffenePosten, offeneTeileText, zeigeOffenePosten, offeneRechnungsReste } from './module/offene-posten.js?v=20261214c1';
 import { erstelleNotizenController, oeffneNotizenDokumentation } from './module/patient-notizen.js?v=20261206sf1'; import { renderFormulareSettings } from './module/formular-editor.js?v=20261202notizen1';
-import { erstelleZahlungsjournalLader } from './module/zahlungsjournal-laden.js?v=20261214e1';
+import { erstelleZahlungsjournalLader } from './module/zahlungsjournal-laden.js?v=20261214t2';
 import { wartelisteZeitfensterGueltig } from './module/warteliste-zeitfenster.js?v=20261014a';
 import { rendereWarteliste, wartelisteStatus, setzeWartelisteStatus, fuelleWartelisteZusatz, leseWartelisteZusatz, setzeWartelisteLeistung } from './module/warteliste-ansicht.js?v=20261209w4';
 import { oeffneWartelisteEinbuchen } from './module/warteliste-einbuchen.js?v=20261209w8';

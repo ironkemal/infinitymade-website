@@ -20,6 +20,8 @@
 // Keine Patientennamen im Buchungstext (§ 203 StGB, db-ustasi 22.10.2026):
 // Beleg-/Rechnungsnummer und Art reichen dem Steuerberater zur Zuordnung.
 
+import { RECHNUNGSARTEN, belegArtFuerAnzeige } from './beleg-art.js';
+
 export const KONTENRAHMEN = Object.freeze({
   // VORSCHLÄGE, keine Steuerberatung (§ 5 StBerG): steuerfreie Heilbehandlung
   // (§ 4 Nr. 14 UStG) und die Standard-Geldkonten. Der Steuerberater legt fest.
@@ -151,8 +153,6 @@ export function erloesSchluessel(type, invoiceType) {
   return 'privat';
 }
 
-/** Rechnungsarten mit eigenem Erlöskonto. */
-const RECHNUNGSARTEN = ['privat', 'selbstzahler', 'bg'];
 
 /** @param {string | number | Date} iso */
 const datumBerlin = (iso) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Berlin', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(iso));
@@ -205,7 +205,7 @@ export function buchungenAus({ belege = [], invoiceTypen = new Map(), invoiceNr 
     // `rechnung_zahlung_buchen` legt jede Zahlung mit Verordnung als 'zuzahlung' an, auch die einer
     // Privat-, Selbstzahler- oder BG-Rechnung. Die Rechnungsart entscheidet über das Erlöskonto.
     const rechnungsart = invoiceId ? invoiceTypen.get(invoiceId) : null;
-    if (type === 'zuzahlung' && rechnungsart && RECHNUNGSARTEN.includes(rechnungsart)) type = 'rechnung';
+    type = belegArtFuerAnzeige(type, rechnungsart);
     const kost1 = kostVon((invoiceId && invoiceStandort.get(invoiceId)) || (rezeptId && rezeptStandort.get(rezeptId)) || null);
     const schluessel = erloesSchluessel(type, rechnungsart);
     const nr = invoiceId && invoiceNr.get(invoiceId);

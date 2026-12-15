@@ -6,6 +6,7 @@ import { validateBelegEntry, generateCsvString, stornierteZuzahlungIdsAusHistori
 import { ladeAktivenZuBeleg, zuBelegStatusFuerSaldo } from '../zuzahlung/zu-beleg.js';
 import { SALDO_BELEGARTEN } from '../zuzahlung/bezahlt.js';
 import { alleSeiten } from '../../lib/praxis-nutzung.js';
+import { belegArtFuerAnzeige, rechnungsartRechnungen } from '../../lib/beleg-art.js';
 import { berlinHeute, berlinTagesgrenzen } from '../../lib/berlin-tag.js';
 import { KONTO_ZUGANG_FELDER, kontoZugangSelect, pruefeKontoZugang } from '../../lib/konto-zugang.js';
 
@@ -108,7 +109,7 @@ function fixture(initialRows = [], { employee = false, queryError = null, insert
       return { data: row, error: null };
     },
   };
-  vm.runInNewContext(routeSource, { ...ctx, supabase, KONTO_ZUGANG_FELDER, kontoZugangSelect, pruefeKontoZugang, validateBelegEntry, generateCsvString, stornierteZuzahlungIdsAusHistorie, offeneZuzahlungsBelege, SALDO_BELEGARTEN, alleSeiten, ladeAktivenZuBeleg, zuBelegStatusFuerSaldo, berlinTagesgrenzen, berlinHeute, Buffer, console: { error() {} }, router: {
+  vm.runInNewContext(routeSource, { ...ctx, supabase, KONTO_ZUGANG_FELDER, kontoZugangSelect, pruefeKontoZugang, validateBelegEntry, generateCsvString, stornierteZuzahlungIdsAusHistorie, offeneZuzahlungsBelege, SALDO_BELEGARTEN, alleSeiten, ladeAktivenZuBeleg, zuBelegStatusFuerSaldo, belegArtFuerAnzeige, rechnungsartRechnungen, berlinTagesgrenzen, berlinHeute, Buffer, console: { error() {} }, router: {
     /** @param {string} path @param {any} fn */
     get(path, fn) { handlers['GET ' + path] = fn; },
     /** @param {string} path @param {any} fn */
@@ -536,4 +537,37 @@ test('Zuzahlung mit Verordnung: fehlende DB-Funktion → 503, kein Rückfall-Ins
   const r = await kassiere(f, 'rx-kg', 18.88);
   assert.equal(r.status, 503);
   assert.equal(f.rows.filter(x => x.type === 'zuzahlung').length, 0);
+});
+
+// Gesamttest 14.12.2026 (F-J1): Zahlung auf Privat-/Selbstzahler-/BG-Rechnung mit Verordnung ist gespeichert als
+// type='zuzahlung' (rechnung_zahlung_buchen). Journal, Filter und CSV zeigen sie als Rechnung.
+test('Journal/CSV: Rechnungszahlung mit Verordnung erscheint als Rechnung, Filter trennt nach Rechnungsart', async () => {
+  const belege = [
+    payment({ id: 'zu', beleg_nr: 1, amount_eur: 10, invoice_id: null }),
+    payment({ id: 'priv', beleg_nr: 2, amount_eur: 20, invoice_id: 'inv-privat' }),
+    payment({ id: 'zurech', beleg_nr: 3, amount_eur: 5, invoice_id: 'inv-zuzahlung' }),
+    payment({ id: 'fremd', beleg_nr: 4, amount_eur: 7, invoice_id: 'inv-fremd' }),
+    payment({ id: 'rech', beleg_nr: 5, type: 'rechnung', amount_eur: 30, prescription_id: null, invoice_id: 'inv-sz' }),
+  ];
+  const invoices = [
+    { id: 'inv-privat', owner_id: 'owner', invoice_type: 'privat' },
+    { id: 'inv-zuzahlung', owner_id: 'owner', invoice_type: 'zuzahlung' },
+    { id: 'inv-fremd', owner_id: 'other', invoice_type: 'privat' },
+    { id: 'inv-sz', owner_id: 'owner', invoice_type: 'selbstzahler' },
+  ];
+  const f = fixture(belege, { invoices });
+  const alle = await f.call('GET /belegliste');
+  const art = Object.fromEntries(alle.output.map((/** @type {any} */ r) => [r.id, r.anzeige_art]));
+  assert.deepEqual(art, { zu: 'zuzahlung', priv: 'rechnung', zurech: 'zuzahlung', fremd: 'zuzahlung', rech: 'rechnung' });
+  assert.equal(alle.output.find((/** @type {any} */ r) => r.id === 'priv').type, 'zuzahlung', 'gespeicherter Typ bleibt');
+  const zu = await f.call('GET /belegliste', { query: { type: 'zuzahlung' } });
+  assert.deepEqual(zu.output.map((/** @type {any} */ r) => r.id).sort(), ['fremd', 'zu', 'zurech']);
+  const rech = await f.call('GET /belegliste', { query: { type: 'rechnung' } });
+  assert.deepEqual(rech.output.map((/** @type {any} */ r) => r.id).sort(), ['priv', 'rech']);
+  const csv = (await f.call('GET /belegliste/export', { query: { type: 'rechnung' } })).output.toString('latin1');
+  assert.match(csv, /"000002";[^\r\n]*;"rechnung";/);
+  assert.doesNotMatch(csv, /"000001";/);
+  const csvAlle = (await f.call('GET /belegliste/export')).output.toString('latin1');
+  assert.match(csvAlle, /"000001";[^\r\n]*;"zuzahlung";/);
+  assert.match(csvAlle, /"000002";[^\r\n]*;"rechnung";/);
 });

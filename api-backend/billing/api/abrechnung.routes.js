@@ -67,6 +67,7 @@ import { zeilenAusDta, betraegeFuerVerordnung } from '../utils/abrechnung-zeilen
 import { externAbgerechnetKonflikt } from '../utils/extern-betrieb.js';
 import { SALDO_BELEGARTEN } from '../zuzahlung/bezahlt.js';
 import { alleSeiten } from '../../lib/praxis-nutzung.js';
+import { belegArtFuerAnzeige, rechnungsartRechnungen } from '../../lib/beleg-art.js';
 import { ikFehltAntwort } from '../utils/ik-fehlt.js';
 import { kartenIkFehler } from '../utils/karten-ik.js';
 import { kostentraegerFrischAbleiten, kostentraegerIkZurueckschreiben, kostentraegerGeaendertAntwort } from '../utils/kostentraeger-frisch.js';
@@ -3710,10 +3711,12 @@ router.get('/belegliste', async (req, res) => {
     const journal = alleSeiten((von, bis) => {
       let query = supabase
         .from('belegliste')
-        .select('id, owner_id, beleg_nr, type, zahlart, amount_eur, patient_id, prescription_id, abrechnung_id, reference_text, storno_reason, created_at, created_by')
+        .select('id, owner_id, beleg_nr, type, zahlart, amount_eur, patient_id, prescription_id, abrechnung_id, invoice_id, reference_text, storno_reason, created_at, created_by')
         .eq('owner_id', tenantId)
         .order('beleg_nr', { ascending: true });
-      if (type && type !== 'all') query = query.eq('type', type);
+      // Zuzahlung/Rechnung nach angezeigter Art filtern (F-J1): beide Typen laden, unten nach Rechnungsart trennen.
+      if (ART_NACH_RECHNUNG.includes(type)) query = query.in('type', ART_NACH_RECHNUNG);
+      else if (type && type !== 'all') query = query.eq('type', type);
       // Zahlart-Filter (Ops #271, 08.09.2026): seit belegliste ein Belegjournal
       // ist (jede Zahlart, nicht nur bar), holt dieser Filter die Barzahlungen
       // wieder einzeln heraus.
@@ -3753,7 +3756,8 @@ router.get('/belegliste', async (req, res) => {
       if (m) storniertNr.add(Number(m[1]));
     }
 
-    return res.json(rows.reverse().map(r => ({
+    const anzeige = await mitAnzeigeArt(rows, tenantId, type);
+    return res.json(anzeige.reverse().map(r => ({
       ...r,
       bereits_storniert: r.type !== 'storno' && (
         storniertIds.has(r.id) || storniertNr.has(Number(r.beleg_nr))),
@@ -4005,6 +4009,21 @@ router.post('/belegliste', async (req, res) => {
   }
 });
 
+/** Typfilter, die nach der Rechnungsart getrennt werden (F-J1). */
+const ART_NACH_RECHNUNG = ['zuzahlung', 'rechnung'];
+/**
+ * Hängt `anzeige_art` an (Rechnungszahlung mit Verordnung → 'rechnung', siehe lib/beleg-art.js) und filtert bei
+ * Typfilter Zuzahlung/Rechnung nach dieser Art. Gespeicherter `type` bleibt unverändert.
+ * @param {any[]} rows @param {string} tenantId @param {any} type
+ * @returns {Promise<any[]>}
+ */
+async function mitAnzeigeArt(rows, tenantId, type) {
+  const ids = rows.filter(r => r.type === 'zuzahlung' && r.invoice_id).map(r => r.invoice_id);
+  const rechnungen = await rechnungsartRechnungen(supabase, tenantId, ids);
+  const mitArt = rows.map(r => ({ ...r, anzeige_art: belegArtFuerAnzeige(r.type, r.invoice_id && rechnungen.has(String(r.invoice_id)) ? 'privat' : null) }));
+  return ART_NACH_RECHNUNG.includes(type) ? mitArt.filter(r => r.anzeige_art === type) : mitArt;
+}
+
 // GET /api/billing/belegliste/export - German Excel-safe GoBD CSV download
 router.get('/belegliste/export', async (req, res) => {
   try {
@@ -4037,10 +4056,11 @@ router.get('/belegliste/export', async (req, res) => {
     const rows = await alleSeiten((von, bis) => {
       let query = supabase
         .from('belegliste')
-        .select('beleg_nr, created_at, type, zahlart, amount_eur, reference_text')
+        .select('beleg_nr, created_at, type, zahlart, amount_eur, reference_text, invoice_id')
         .eq('owner_id', tenantId)
         .order('beleg_nr', { ascending: true }); // GoBD chronological order
-      if (type && type !== 'all') query = query.eq('type', type);
+      if (ART_NACH_RECHNUNG.includes(type)) query = query.in('type', ART_NACH_RECHNUNG);
+      else if (type && type !== 'all') query = query.eq('type', type);
       // Ohne diesen Filter zeigte der Export mehr als der Bildschirm: wer auf
       // "Bar" filtert und exportiert, muss auch nur Bar-Belege bekommen —
       // sonst weicht das Finanzamt-CSV von dem ab, was gerade auf dem Schirm
@@ -4051,7 +4071,8 @@ router.get('/belegliste/export', async (req, res) => {
       return query.range(von, bis);
     });
 
-    const csvContent = generateCsvString(rows);
+    // CSV zeigt dieselbe Art wie der Bildschirm (F-J1).
+    const csvContent = generateCsvString((await mitAnzeigeArt(rows, tenantId, type)).map(r => ({ ...r, type: r.anzeige_art })));
     const buffer = Buffer.from(csvContent, 'latin1');
 
     res.setHeader('Content-Type', 'text/csv; charset=ISO-8859-1');

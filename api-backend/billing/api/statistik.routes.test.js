@@ -329,6 +329,15 @@ test('Zusatz 9.3b: Storno-Klassifizierung nach Originalbeleg (kein negatives bez
   assert.equal(istForderungsBeleg({ type: 'erstattung', storno_von: null, invoice_id: 'inv-1' }, origMap), false);
   assert.equal(istForderungsBeleg({ type: 'erstattung', storno_von: 'orig-zuz', invoice_id: null }, origMap), true);
 
+  // F-J1 (14.12.2026): Zahlung/Storno/Erstattung zu Privat-/Selbstzahler-/BG-Rechnung mit Verordnung ist keine Zuzahlung,
+  // auch wenn sie als 'zuzahlung' gespeichert ist; echte Zuzahlung ohne solche Rechnung bleibt Forderung.
+  const rechnungsart = new Set(['inv-privat']);
+  assert.equal(istForderungsBeleg({ type: 'zuzahlung', prescription_id: 'rx', invoice_id: 'inv-privat' }, origMap, rechnungsart), false);
+  assert.equal(istForderungsBeleg({ type: 'erstattung', prescription_id: 'rx', invoice_id: 'inv-privat' }, origMap, rechnungsart), false);
+  assert.equal(istForderungsBeleg({ type: 'storno', storno_von: 'orig-zuz', prescription_id: 'rx', invoice_id: 'inv-privat' }, origMap, rechnungsart), false);
+  assert.equal(istForderungsBeleg({ type: 'zuzahlung', prescription_id: 'rx', invoice_id: 'inv-zuzahlung' }, origMap, rechnungsart), true);
+  assert.equal(istForderungsBeleg({ type: 'zuzahlung', prescription_id: 'rx', invoice_id: null }, origMap, rechnungsart), true);
+
   // End-to-End am Router: Rechnungs-Storno (im Zeitraum + außerhalb des Fensters) drückt bezahlt NICHT ins Negative
   const nowIso = new Date().toISOString();
   const belege = [
@@ -344,7 +353,7 @@ test('Zusatz 9.3b: Storno-Klassifizierung nach Originalbeleg (kein negatives bez
     if (url.pathname === '/auth/v1/user') return reply({ id: userId });
     const table = url.pathname.slice('/rest/v1/'.length);
     if (table === 'profiles') return reply({ id: userId, role: 'owner', owner_id: null });
-    if (table === 'belegliste' && url.searchParams.get('select') === 'id,type') {
+    if (table === 'belegliste' && url.searchParams.get('select') === 'id,type,invoice_id') {
       assert.equal(url.searchParams.get('owner_id'), `eq.${userId}`);
       assert.equal(url.searchParams.get('id'), 'in.(b-old-rec)');
       lookedUpOldStorno = true;
