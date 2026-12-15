@@ -239,7 +239,8 @@
     "physiotherapie/positionsnummer-29950": "2026-12-14",
     "physiotherapie/positionsnummer-29951": "2026-12-14",
     "physiotherapie/telemedizin": "2026-12-14",
-    "ergotherapie/massnahme-therapieergaenzende-massnahmen": "2026-12-14"
+    "ergotherapie/massnahme-therapieergaenzende-massnahmen": "2026-12-14",
+    "ergotherapie/telemedizin": "2026-12-15"
   },
   "quellen_hashes": {
     "regelwerk": "116ae3082a3ed83997319acb53774ac96424d7bc4c763500bf512c88fd6e56a4",
@@ -3949,6 +3950,49 @@
         }
       ]
     },
+    "ergotherapie/telemedizin": {
+      "slug": "ergotherapie/telemedizin",
+      "url": "/daten/ergotherapie/telemedizin.html",
+      "kategorie": "ergo",
+      "familie": "telemedizin",
+      "datenfamilie": "telemedizin",
+      "prioritaet": 999,
+      "titel": "Telemedizin in der Ergotherapie: Positionen & HeilM-RL-Rahmen",
+      "h1": "Telemedizinische Leistungen (Video) in der Ergotherapie",
+      "abgleich_am": "2026-12-06",
+      "quellen": [
+        {
+          "herausgeber": "Gemeinsamer Bundesausschuss (G-BA)",
+          "titel": "Heilmittel-Richtlinie (HeilM-RL)",
+          "stand": "2025-05-15",
+          "gueltig_ab": "2025-08-05",
+          "link": "https://www.g-ba.de/richtlinien/12/"
+        },
+        {
+          "volltext": "Vertrag nach § 125 Abs. 1 SGB V über die Versorgung mit Leistungen der Ergotherapie und deren Vergütung, Anlage 2: Vergütungsvereinbarung, festgesetzt durch die Schiedsstelle (1 HE 12-26), Abschnitt A (Vergütungsliste ab dem 01.07.2026)",
+          "link": null
+        }
+      ],
+      "verwandt": [
+        "allgemein/heilmittel-telemedizin",
+        "ergotherapie/positionsnummer-54122",
+        "ergotherapie/positionsnummer-54123",
+        "ergotherapie/positionsnummer-54124",
+        "ergotherapie/positionsnummer-54125",
+        "ergotherapie/positionsnummer-54127",
+        "ergotherapie/positionsnummer-54128",
+        "ergotherapie/positionsnummer-54129",
+        "ergotherapie/positionsnummer-54132",
+        "ergotherapie/positionsnummer-54225",
+        "ergotherapie/positionsnummer-54226",
+        "ergotherapie/positionsnummer-54227",
+        "ergotherapie/positionsnummer-54228",
+        "ergotherapie/positionsnummer-54229",
+        "ergotherapie/positionsnummer-54230",
+        "ergotherapie/positionsnummer-54231",
+        "ergotherapie/positionsnummer-54232"
+      ]
+    },
     "logopaedie/diagnosegruppe-re1": {
       "slug": "logopaedie/diagnosegruppe-re1",
       "url": "/daten/logopaedie/diagnosegruppe-re1.html",
@@ -5381,6 +5425,7 @@
         }
       ],
       "verwandt": [
+        "ergotherapie/telemedizin",
         "logopaedie/telemedizin",
         "physiotherapie/telemedizin"
       ]
