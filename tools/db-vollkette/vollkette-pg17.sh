@@ -69,6 +69,7 @@ run_t 0183_erstattung_und_storno_saldo_null.test.sql
 run_t 0184_invoice_client_grenzen.test.sql
 run_t 0185_nicht_erschienen_atomar.test.sql
 run_t 0186_zuzahlung_beleg_sperre.test.sql
+run_t 0187_rechnungszahlung_belegtyp.test.sql
 run_t physio-publikation-v1.test.sql
 run_t physio-publikation-v1.test.sql -v physio_keep_fixture=1 -v physio_concurrency=1
 set -e

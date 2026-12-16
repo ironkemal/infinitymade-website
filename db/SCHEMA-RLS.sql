@@ -3,8 +3,8 @@
 -- PURPOSE: Catalog definitions for RLS flags, policies, functions, procedures, triggers, indexes, and ACLs.
 --
 -- ENVIRONMENT:        saas
--- LAST MIGRATION:     20261214205518 0186_zuzahlung_beleg_sperre
--- FORTGESCHRIEBEN:    0186 gezielt aus PG17-Kette (Katalog bis 0185 exportiert, 0186 live angewandt 14.12.2026)
+-- LAST MIGRATION:     20261216124451 0187_rechnungszahlung_belegtyp
+-- FORTGESCHRIEBEN:    0186/0187 gezielt aus PG17-Kette (Katalog bis 0185 exportiert, 0186 live 14.12.2026, 0187 live 16.12.2026)
 -- EXPORTED AT:        2026-12-14
 -- ERZEUGT AM:         2026-12-14
 -- POSTGRESQL VERSION: 17.6
@@ -8799,10 +8799,11 @@ DECLARE
   v_rx            record;
   v_sitzung_ids   uuid[];
   v_erbracht_cnt  int;
+  v_ist_zz        boolean;
 BEGIN
   -- 1. Rechnung sperren.
   SELECT id, owner_id, status, payment_status, total_patient,
-         patient_id, invoice_number, storno_von, line_items,
+         patient_id, invoice_number, storno_von, line_items, invoice_type,
          COALESCE(prescription_id, verordnung_id) AS rezept_id
     INTO v_inv
     FROM public.invoices
@@ -8837,6 +8838,10 @@ BEGIN
   END IF;
 
   v_rx_id := v_inv.rezept_id;
+  -- 0187: Zuzahlung nur mit Verordnung UND ohne eigene Rechnungsart (Regel wie api-backend/lib/beleg-art.js).
+  -- Privat-, Selbstzahler- und BG-Zahlungen sind 'rechnung' ohne prescription_id: sie zaehlen nie in den
+  -- Zuzahlungs-Saldo der Verordnung (SALDO_BELEGARTEN, Trigger) und setzen keinen Kassiervermerk.
+  v_ist_zz := v_rx_id IS NOT NULL AND COALESCE(v_inv.invoice_type, '') NOT IN ('privat', 'selbstzahler', 'bg');
 
   -- 2. Was liegt schon im Ledger? sum() ist die Wahrheit, nicht payment_status.
   SELECT COALESCE(sum(betrag_eur), 0)::numeric(10,2)
@@ -8914,8 +8919,8 @@ BEGIN
      reference_text, zahlart, created_by)
   VALUES
     (p_owner_id,
-     CASE WHEN v_rx_id IS NOT NULL THEN 'zuzahlung' ELSE 'rechnung' END,
-     p_betrag_eur, v_inv.patient_id, v_rx_id, p_invoice_id,
+     CASE WHEN v_ist_zz THEN 'zuzahlung' ELSE 'rechnung' END,
+     p_betrag_eur, v_inv.patient_id, CASE WHEN v_ist_zz THEN v_rx_id END, p_invoice_id,
      'Zahlungseingang Rechnung ' || COALESCE(v_inv.invoice_number, ''),
      p_zahlart, p_created_by)
   RETURNING id, beleg_nr INTO v_beleg_id, v_beleg_nr;
@@ -8944,8 +8949,8 @@ BEGIN
     RETURNING id INTO v_ausbuchung_id;
   END IF;
 
-  -- 7. Rezeptvermerk.
-  IF v_rx_id IS NOT NULL AND v_rest = 0 THEN
+  -- 7. Rezeptvermerk (0187: nur fuer Zuzahlungen, nie fuer Privat-/Selbstzahler-/BG-Rechnungen).
+  IF v_ist_zz AND v_rest = 0 THEN
     SELECT id, zuzahlung_eur, zuzahlung_befreit, zuzahlung_kassiert_am
       INTO v_rx
       FROM public.prescriptions
@@ -9003,6 +9008,8 @@ DECLARE
   v_gebucht_neu       numeric(10,2);
   v_offen_neu         numeric(10,2);
   v_pay_status        text;
+  v_rx_beleg          uuid;
+  v_orig_rx           uuid;
 BEGIN
   v_grund := NULLIF(btrim(COALESCE(p_grund, '')), '');
   IF v_grund IS NULL THEN
@@ -9041,7 +9048,7 @@ BEGIN
 
   -- 2. Rechnung sperren und pruefen.
   SELECT id, owner_id, status, payment_status, total_patient,
-         patient_id, invoice_number, storno_von,
+         patient_id, invoice_number, storno_von, invoice_type,
          COALESCE(prescription_id, verordnung_id) AS rezept_id
     INTO v_inv
     FROM public.invoices
@@ -9094,13 +9101,26 @@ BEGIN
       USING ERRCODE = 'check_violation';
   END IF;
 
+  -- 4b. 0187: Verordnungsbezug wie der Originalbeleg der Zahlung. So bleibt der Saldo je Verordnung stimmig:
+  -- neue Privat-/Selbstzahler-/BG-Zahlungen tragen keine prescription_id, Altbelege 'zuzahlung' behalten sie.
+  -- Ohne Originalbeleg gilt die Regel nach Rechnungsart wie in rechnung_zahlung_buchen.
+  v_rx_beleg := CASE WHEN COALESCE(v_inv.invoice_type, '') NOT IN ('privat', 'selbstzahler', 'bg') THEN v_inv.rezept_id END;
+  IF v_z.beleg_id IS NOT NULL THEN
+    SELECT prescription_id INTO v_orig_rx
+      FROM public.belegliste
+     WHERE id = v_z.beleg_id AND owner_id = p_owner_id;
+    IF FOUND THEN
+      v_rx_beleg := v_orig_rx;
+    END IF;
+  END IF;
+
   -- 5. Kassenbuch-/Journalbeleg mit echtem Geldabfluss (type='erstattung', negativer Betrag).
   INSERT INTO public.belegliste
     (owner_id, type, amount_eur, patient_id, prescription_id, invoice_id,
      reference_text, zahlart, storno_reason, created_by)
   VALUES
     (p_owner_id, 'erstattung', -p_betrag_eur,
-     v_inv.patient_id, v_inv.rezept_id, v_inv.id,
+     v_inv.patient_id, v_rx_beleg, v_inv.id,
      'Erstattung Rechnung ' || COALESCE(v_inv.invoice_number, '') || ' (' || v_grund || ')',
      p_zahlart, v_grund, p_created_by)
   RETURNING id, beleg_nr INTO v_beleg_id, v_beleg_nr;
@@ -9135,7 +9155,8 @@ BEGIN
          payment_method = CASE WHEN v_gebucht_neu <= 0 THEN NULL ELSE payment_method END
    WHERE id = v_inv.id;
 
-  IF v_inv.rezept_id IS NOT NULL AND v_pay_status <> 'paid' THEN
+  -- 0187: Kassiervermerk nur bei Zuzahlungsrechnungen zuruecknehmen; ein Privat-Storno loescht ihn nie.
+  IF v_inv.rezept_id IS NOT NULL AND COALESCE(v_inv.invoice_type, '') NOT IN ('privat', 'selbstzahler', 'bg') AND v_pay_status <> 'paid' THEN
     UPDATE public.prescriptions
        SET zuzahlung_kassiert_am  = NULL,
            zuzahlung_kassiert_von = NULL,
@@ -9199,7 +9220,7 @@ BEGIN
 
   -- 2. Rechnung sperren und pruefen.
   SELECT id, owner_id, status, payment_status, total_patient,
-         patient_id, invoice_number,
+         patient_id, invoice_number, invoice_type,
          COALESCE(prescription_id, verordnung_id) AS rezept_id
     INTO v_inv
     FROM public.invoices
@@ -9299,7 +9320,8 @@ BEGIN
          payment_method = CASE WHEN v_gebucht_neu <= 0 THEN NULL ELSE payment_method END
    WHERE id = v_inv.id;
 
-  IF v_inv.rezept_id IS NOT NULL AND v_pay_status <> 'paid' THEN
+  -- 0187: Kassiervermerk nur bei Zuzahlungsrechnungen zuruecknehmen; ein Privat-Storno loescht ihn nie.
+  IF v_inv.rezept_id IS NOT NULL AND COALESCE(v_inv.invoice_type, '') NOT IN ('privat', 'selbstzahler', 'bg') AND v_pay_status <> 'paid' THEN
     UPDATE public.prescriptions
        SET zuzahlung_kassiert_am  = NULL,
            zuzahlung_kassiert_von = NULL,
