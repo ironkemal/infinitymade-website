@@ -533,6 +533,7 @@ const FAMILIEN_UEBERSCHRIFTEN = Object.freeze({
   nicht_verordnungsfaehig: 'Nicht verordnungsfähige Heilmittel (Anlage 1 HeilM-RL)',
   vergleich: 'Bereichsübergreifende Übersichten',
   blanko: 'Blankoverordnung',
+  blanko_ergo: 'Blankoverordnung Ergotherapie (§ 125a SGB V)',
   schluessel: '§ 302 SGB V – Schlüsselverzeichnisse (Anlage 3 TP5)',
   telemedizin: 'Telemedizinische Leistungen (Videotherapie)',
 });

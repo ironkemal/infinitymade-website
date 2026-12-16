@@ -762,6 +762,136 @@ function erstelleFixtureRohdaten() {
         },
       },
     },
+    blankoErgo: {
+      _meta: {
+        abgleich_am: '2026-12-06',
+        quelle: 'Heilmittel-Richtlinie (HeilM-RL)',
+        stand: '2025-05-15',
+        gueltig_ab: '2025-08-05',
+        link: 'https://www.g-ba.de/richtlinien/12/',
+      },
+      uebersicht: {
+        slug: 'ergotherapie/blankoverordnung',
+        titel: 'Blankoverordnung Ergotherapie (§ 125a SGB V): Übersicht & Ampelsystem',
+        h1: 'Blankoverordnung in der Ergotherapie (§ 125a SGB V)',
+        beschreibung: 'Blankoverordnung Ergotherapie (i. d. F. vom 01.04.2024): Diagnosegruppen SB1, PS3, PS4 und Ampelsystem.',
+        tldr: 'Blankoverordnung Ergotherapie i. d. F. vom 01.04.2024 (Schiedsspruch 2 HE 27-23 vom 14.12.2023) für SB1, PS3 und PS4. Die Vergütung regelt Anlage 2 zum Vertrag nach § 125a SGB V Ergotherapie (Kurzfassung).',
+        punkte: [
+          {
+            thema: 'Diagnosegruppen',
+            inhalt: 'Gilt nur für SB1, PS3 und PS4 (Kurzfassung).',
+            fundstelle: '§ 2 Abs. 1 Vertrag § 125a SGB V Ergotherapie; Anlage 1 Abschnitt B',
+            quelle_zeilen: 'A1:54-126',
+          },
+        ],
+        hinweise_listen: [
+          {
+            titel: 'Hinweise (Kurzfassung)',
+            eintraege: ['Laut FAK Nr. 1 (Fassung vom 29.07.2025, nicht normativ) ist keine gesonderte Zusatzqualifikation nötig.'],
+          },
+        ],
+        faq: [
+          { frage: 'Für welche Gruppen?', antwort: 'SB1, PS3 und PS4 nach Anlage 1 Abschnitt B (Kurzfassung).' },
+          { frage: 'Wie lange gültig?', antwort: 'Maximal 16 Wochen nach § 2 Abs. 2 Vertrag § 125a SGB V (Kurzfassung).' },
+          { frage: 'Was regelt die Vergütung?', antwort: 'Die Vergütung regelt Anlage 2 zum Vertrag nach § 125a SGB V Ergotherapie.' },
+        ],
+      },
+      diagnosegruppen: {
+        SB1: {
+          code: 'SB1',
+          slug: 'ergotherapie/blankoverordnung-sb1',
+          titel: 'Blankoverordnung Ergotherapie SB1: Heilmittel & Ampelsystem',
+          h1: 'Blankoverordnung Ergotherapie – Diagnosegruppe SB1',
+          beschreibung: 'Blankoverordnung Ergotherapie SB1 (Kurzfassung).',
+          tldr: 'SB1 laut Vertrag i. d. F. vom 01.04.2024 (Schiedsspruch 2 HE 27-23). Die Vergütung regelt Anlage 2 zum Vertrag nach § 125a SGB V Ergotherapie (Kurzfassung).',
+          eckdaten: [
+            {
+              merkmal: 'Vergütung',
+              angabe: 'Die Vergütung regelt Anlage 2 zum Vertrag nach § 125a SGB V Ergotherapie.',
+              fundstelle: '§ 1 Abs. 4 Buchst. b Vertrag § 125a SGB V Ergotherapie',
+            },
+          ],
+          ampel_phasen: [
+            {
+              phase: 'Phase grün',
+              schwelle: '0 – 128 ZI',
+              wirkung: 'Keine Maßnahme (Kurzfassung).',
+              fundstelle: 'Anlage 1 Abschnitt C Nr. 1.1 und 1.4',
+            },
+          ],
+          listen: [
+            { titel: 'Beispiele (nicht abschließend)', eintraege: ['Degenerative Gelenkerkrankungen (Anlage 1 Abschnitt B)'] },
+          ],
+          faq: [
+            { frage: 'Ampel?', antwort: '0–128 ZI grün nach Anlage 1 Abschnitt C Nr. 1.4 (Kurzfassung).' },
+            { frage: 'Heilmittel?', antwort: 'Motorisch-funktionelle Behandlung nach Anlage 1 Abschnitt B (Kurzfassung).' },
+            { frage: 'Vergütung?', antwort: 'Die Vergütung regelt Anlage 2 zum Vertrag nach § 125a SGB V Ergotherapie.' },
+          ],
+        },
+        PS3: {
+          code: 'PS3',
+          slug: 'ergotherapie/blankoverordnung-ps3',
+          titel: 'Blankoverordnung Ergotherapie PS3: Heilmittel & Ampelsystem',
+          h1: 'Blankoverordnung Ergotherapie – Diagnosegruppe PS3',
+          beschreibung: 'Blankoverordnung Ergotherapie PS3 (Kurzfassung).',
+          tldr: 'PS3 laut Vertrag i. d. F. vom 01.04.2024 (Schiedsspruch 2 HE 27-23). Die Vergütung regelt Anlage 2 zum Vertrag nach § 125a SGB V Ergotherapie (Kurzfassung).',
+          eckdaten: [
+            {
+              merkmal: 'Vergütung',
+              angabe: 'Die Vergütung regelt Anlage 2 zum Vertrag nach § 125a SGB V Ergotherapie.',
+              fundstelle: '§ 1 Abs. 4 Buchst. b Vertrag § 125a SGB V Ergotherapie',
+            },
+          ],
+          ampel_phasen: [
+            {
+              phase: 'Phase grün',
+              schwelle: '0 – 176 ZI',
+              wirkung: 'Keine Maßnahme (Kurzfassung).',
+              fundstelle: 'Anlage 1 Abschnitt C Nr. 1.1 und 1.4',
+            },
+          ],
+          listen: [
+            { titel: 'Beispiele (nicht abschließend)', eintraege: ['Depressive Störungen (Anlage 1 Abschnitt B)'] },
+          ],
+          faq: [
+            { frage: 'Ampel?', antwort: '0–176 ZI grün nach Anlage 1 Abschnitt C Nr. 1.4 (Kurzfassung).' },
+            { frage: 'Heilmittel?', antwort: 'Psychisch-funktionelle Behandlung nach Anlage 1 Abschnitt B (Kurzfassung).' },
+            { frage: 'Vergütung?', antwort: 'Die Vergütung regelt Anlage 2 zum Vertrag nach § 125a SGB V Ergotherapie.' },
+          ],
+        },
+        PS4: {
+          code: 'PS4',
+          slug: 'ergotherapie/blankoverordnung-ps4',
+          titel: 'Blankoverordnung Ergotherapie PS4: Heilmittel & Ampelsystem',
+          h1: 'Blankoverordnung Ergotherapie – Diagnosegruppe PS4',
+          beschreibung: 'Blankoverordnung Ergotherapie PS4 (Kurzfassung).',
+          tldr: 'PS4 laut Vertrag i. d. F. vom 01.04.2024 (Schiedsspruch 2 HE 27-23). Die Vergütung regelt Anlage 2 zum Vertrag nach § 125a SGB V Ergotherapie (Kurzfassung).',
+          eckdaten: [
+            {
+              merkmal: 'Vergütung',
+              angabe: 'Die Vergütung regelt Anlage 2 zum Vertrag nach § 125a SGB V Ergotherapie.',
+              fundstelle: '§ 1 Abs. 4 Buchst. b Vertrag § 125a SGB V Ergotherapie',
+            },
+          ],
+          ampel_phasen: [
+            {
+              phase: 'Phase grün',
+              schwelle: '0 – 176 ZI',
+              wirkung: 'Keine Maßnahme (Kurzfassung).',
+              fundstelle: 'Anlage 1 Abschnitt C Nr. 1.1 und 1.4',
+            },
+          ],
+          listen: [
+            { titel: 'Beispiele (nicht abschließend)', eintraege: ['Morbus Alzheimer (Anlage 1 Abschnitt B)'] },
+          ],
+          faq: [
+            { frage: 'Ampel?', antwort: '0–176 ZI grün nach Anlage 1 Abschnitt C Nr. 1.4 (Kurzfassung).' },
+            { frage: 'Heilmittel?', antwort: 'Hirnleistungstraining nach Anlage 1 Abschnitt B (Kurzfassung).' },
+            { frage: 'Vergütung?', antwort: 'Die Vergütung regelt Anlage 2 zum Vertrag nach § 125a SGB V Ergotherapie.' },
+          ],
+        },
+      },
+    },
   };
 }
 
@@ -1236,6 +1366,7 @@ test('Render: alle Seitenfamilien erfüllen rechtliche Pflichten, Preise, Zuzahl
     [...familien].sort(),
     [
       'blanko',
+      'blanko_ergo',
       'diagnosegruppe',
       'hpnr',
       'lhb',
@@ -1386,6 +1517,7 @@ test('End-to-End: Manifest-Bremse, --quellen-bestaetigen, fehlende Quelldateien 
     const massnahmenPfad = join(tmp, 'heilmrl-massnahmen.json');
     const heilmrlAllgemeinPfad = join(tmp, 'heilmrl-allgemein.json');
     const telePfad = join(tmp, 'telemedizin.json');
+    const blankoErgoPfad = join(tmp, 'blanko-ergo.json');
     const regelPfad = join(tmp, 'regelwerk-meta.json');
     const icdPfad = join(tmp, 'icd10gm2026syst_kodes.txt');
 
@@ -1423,6 +1555,7 @@ export const ERGO_PREISFENSTER = ${JSON.stringify(roh.ergo.ERGO_PREISFENSTER)};
     writeFileSync(massnahmenPfad, JSON.stringify(roh.massnahmen), 'utf8');
     writeFileSync(heilmrlAllgemeinPfad, JSON.stringify(roh.heilmrlAllgemein), 'utf8');
     writeFileSync(telePfad, JSON.stringify(roh.telemedizin), 'utf8');
+    writeFileSync(blankoErgoPfad, JSON.stringify(roh.blankoErgo), 'utf8');
     writeFileSync(
       regelPfad,
       readFileSync(standardQuellenPfade().regelwerk, 'utf8'),
@@ -1466,6 +1599,7 @@ export const ERGO_PREISFENSTER = ${JSON.stringify(roh.ergo.ERGO_PREISFENSTER)};
         massnahmen: massnahmenPfad,
         heilmrlAllgemein: heilmrlAllgemeinPfad,
         telemedizin: telePfad,
+        blankoErgo: blankoErgoPfad,
         regelwerk: regelPfad,
         icd10: icdPfad,
       },
@@ -1563,6 +1697,7 @@ export const ERGO_PREISFENSTER = ${JSON.stringify(roh.ergo.ERGO_PREISFENSTER)};
     assert.ok(laufRegelDefekt.lauf.gestoppt.some(m => m.includes('gestoppt: massnahme')));
     assert.ok(laufRegelDefekt.lauf.gestoppt.some(m => m.includes('gestoppt: heilmrl_allgemein')));
     assert.ok(laufRegelDefekt.lauf.gestoppt.some(m => m.includes('gestoppt: telemedizin')));
+    assert.ok(laufRegelDefekt.lauf.gestoppt.some(m => m.includes('gestoppt: blanko_ergo')));
     assert.equal(readFileSync(dfHtmlPfad, 'utf8'), dfHtmlUrsprung);
   } finally {
     rmSync(tmp, { recursive: true, force: true });
@@ -1590,6 +1725,7 @@ test('Fehlende diagnosegruppen-geprueft.json im Erstlauf wirft keinen Fehler und
         massnahmen: join(tmp, 'nicht-vorhanden-massnahmen.json'),
         heilmrlAllgemein: join(tmp, 'nicht-vorhanden-heilmrl-allgemein.json'),
         telemedizin: join(tmp, 'nicht-vorhanden-telemedizin.json'),
+        blankoErgo: join(tmp, 'nicht-vorhanden-blanko-ergo.json'),
         regelwerk: regelPfad,
         icd10: join(tmp, 'nicht-vorhanden-icd.txt'),
       },
@@ -2155,6 +2291,199 @@ test('Bremse: Hash-Stopp für telemedizin stoppt telemedizin-Familie isoliert un
       gespeicherteHashes: lauf1.neueHashes,
     });
     assert.ok(stopFehlt.gestoppteFamilien.has('telemedizin'));
+  } finally {
+    rmSync(tmp, { recursive: true, force: true });
+  }
+});
+
+test('Blankoverordnung-Ergotherapie-Familie: 4 Seiten, Fundstellen, kein € und keine 5xxxx-Nummer, interne quelle_zeilen ausgeblendet & Stopp', async () => {
+  const { rohdaten, seiten } = await ladeAlleSeiten({ heute: '2026-12-06' });
+  const blankoErgoSeiten = seiten.filter(s => s.familie === 'blanko_ergo');
+  assert.equal(blankoErgoSeiten.length, 4, `Genau 4 blanko_ergo-Seiten erwartet, erhalten: ${blankoErgoSeiten.length}`);
+  assert.deepEqual(
+    blankoErgoSeiten.map(s => s.slug).sort(),
+    [
+      'ergotherapie/blankoverordnung',
+      'ergotherapie/blankoverordnung-ps3',
+      'ergotherapie/blankoverordnung-ps4',
+      'ergotherapie/blankoverordnung-sb1',
+    ]
+  );
+
+  // regelwerk-meta.json darf im volltext der neuen Quellen kein "Stand TT.MM.JJJJ" enthalten
+  for (const key of ['blanko_ergo_vertrag', 'blanko_ergo_anlage1', 'blanko_ergo_anlage3', 'blanko_ergo_fak']) {
+    const volltext = rohdaten.regelwerk?.quellen?.[key]?.volltext || '';
+    assert.ok(volltext.length > 0, `${key} muss in regelwerk-meta.json gepflegt sein`);
+    assert.equal(/Stand\s+\d{2}\.\d{2}\.\d{4}/.test(volltext), false, `${key} volltext darf kein „Stand TT.MM.JJJJ“ enthalten`);
+  }
+
+  const alleMap = new Map(seiten.map(s => [s.slug, s]));
+  for (const s of blankoErgoSeiten) {
+    assert.equal(s.kategorie, 'ergo');
+    assert.equal(s.datenfamilie, 'blanko_ergo');
+    assert.ok(Array.isArray(s.faq) && s.faq.length >= 3 && s.faq.length <= 5, `FAQ-Anzahl außerhalb 3-5 auf ${s.slug}`);
+    assert.ok(s.tabellen.length >= 2, `Mindestens 2 Tabellen erwartet auf ${s.slug}`);
+
+    for (const tab of s.tabellen) {
+      assert.ok(tab.zeilen.length > 0, `Leere Tabelle auf ${s.slug}`);
+      for (const zeile of tab.zeilen) {
+        const fundstelle = zeile[zeile.length - 1] || '';
+        assert.ok(
+          fundstelle.includes('§') || fundstelle.includes('Anlage ') || fundstelle.includes('FAK'),
+          `Fundstelle fehlt in Zeile auf ${s.slug}: ${zeile[0]}`
+        );
+      }
+    }
+
+    const html = renderSeite(s, { freigegebeneMap: alleMap });
+    pruefeHtmlPflichten(html, {
+      erwartetUrl: s.url,
+      istPreisseite: false,
+      istIcdSeite: false,
+      ctaTyp: 'sanft',
+    });
+    assert.ok(html.includes('Kurzfassung'), `Kurzfassung-Kennzeichnung fehlt auf ${s.slug}`);
+    assert.ok(html.includes('01.04.2024'), `Fassung/Geltungsbeginn 01.04.2024 fehlt auf ${s.slug}`);
+    assert.ok(html.includes('2 HE 27-23'), `Schiedsspruch 2 HE 27-23 fehlt auf ${s.slug}`);
+    assert.ok(
+      html.includes('Die Vergütung regelt Anlage 2 zum Vertrag nach § 125a SGB V Ergotherapie'),
+      `Pflichtsatz zur Vergütung fehlt auf ${s.slug}`
+    );
+    assert.equal(html.includes('€'), false, `Keine Preisangabe (€) auf ${s.slug} erlaubt`);
+    assert.doesNotMatch(html, /\b5\d{4}\b/, `Keine 5-stellige Positionsnummer beginnend mit 5 auf ${s.slug} erlaubt`);
+    assert.equal(html.includes('quelle_zeilen'), false, `Interne quelle_zeilen dürfen nicht auf ${s.slug} erscheinen`);
+    assert.equal(html.includes('A1:16-18'), false, `Interne Zeilenangabe darf nicht auf ${s.slug} erscheinen`);
+    assert.equal(html.includes('V:26-28'), false, `Interne Zeilenangabe darf nicht auf ${s.slug} erscheinen`);
+  }
+
+  // Fachliche Schwellenwerte und Verknüpfungen prüfen
+  const uebHtml = renderSeite(alleMap.get('ergotherapie/blankoverordnung'), { freigegebeneMap: alleMap });
+  assert.ok(uebHtml.includes('BLANKOVERORDNUNG'));
+  assert.ok(uebHtml.includes('16 Wochen'));
+  assert.ok(uebHtml.includes('0 – 128 ZI'));
+  assert.ok(uebHtml.includes('0 – 176 ZI'));
+  assert.ok(uebHtml.includes('/daten/ergotherapie/blankoverordnung-sb1.html'));
+  assert.ok(uebHtml.includes('/daten/ergotherapie/blankoverordnung-ps3.html'));
+  assert.ok(uebHtml.includes('/daten/ergotherapie/blankoverordnung-ps4.html'));
+  assert.ok(uebHtml.includes('/daten/ergotherapie/diagnosegruppe-sb1.html'));
+
+  const sb1Html = renderSeite(alleMap.get('ergotherapie/blankoverordnung-sb1'), { freigegebeneMap: alleMap });
+  assert.ok(sb1Html.includes('0 – 128 ZI'));
+  assert.ok(sb1Html.includes('129 – 176 ZI'));
+  assert.ok(sb1Html.includes('ab 177 ZI'));
+  assert.ok(sb1Html.includes('nicht abschließend'));
+  assert.ok(sb1Html.includes('Thermische Anwendungen'));
+  assert.ok(sb1Html.includes('/daten/ergotherapie/blankoverordnung.html'));
+  assert.ok(sb1Html.includes('/daten/ergotherapie/diagnosegruppe-sb1.html'));
+
+  const ps3Html = renderSeite(alleMap.get('ergotherapie/blankoverordnung-ps3'), { freigegebeneMap: alleMap });
+  assert.ok(ps3Html.includes('0 – 176 ZI'));
+  assert.ok(ps3Html.includes('177 – 200 ZI'));
+  assert.ok(ps3Html.includes('ab 201 ZI'));
+  assert.ok(ps3Html.includes('nicht abschließend'));
+  assert.ok(ps3Html.includes('/daten/ergotherapie/diagnosegruppe-ps3.html'));
+
+  const ps4Html = renderSeite(alleMap.get('ergotherapie/blankoverordnung-ps4'), { freigegebeneMap: alleMap });
+  assert.ok(ps4Html.includes('0 – 176 ZI'));
+  assert.ok(ps4Html.includes('177 – 200 ZI'));
+  assert.ok(ps4Html.includes('ab 201 ZI'));
+  assert.ok(ps4Html.includes('nicht abschließend'));
+  assert.ok(ps4Html.includes('Morbus Alzheimer'));
+  assert.ok(ps4Html.includes('/daten/ergotherapie/diagnosegruppe-ps4.html'));
+
+  // Familie über gestoppteFamilien abschaltbar (bestehende Familie blanko bleibt aktiv)
+  const ohneBlankoErgo = erzeugeSeitenModelle(rohdaten, {
+    heute: '2026-12-06',
+    gestoppteFamilien: new Set(['blanko_ergo']),
+  });
+  assert.equal(ohneBlankoErgo.some(s => s.datenfamilie === 'blanko_ergo'), false);
+  assert.ok(ohneBlankoErgo.some(s => s.familie === 'blanko'));
+  assert.ok(ohneBlankoErgo.some(s => s.familie === 'diagnosegruppe'));
+});
+
+test('Bremse & End-to-End mit eigenen pfaden: Hash-Stopp für blanko_ergo stoppt blanko_ergo isoliert', async () => {
+  const tmp = mkdtempSync(join(tmpdir(), 'praxura-blanko-ergo-bremse-'));
+  try {
+    const datenDir = join(tmp, 'daten');
+    mkdirSync(datenDir, { recursive: true });
+    const blankoErgoPfad = join(tmp, 'blanko-ergo.json');
+    const regelPfad = join(tmp, 'regelwerk-meta.json');
+    const roh = erstelleFixtureRohdaten();
+    writeFileSync(blankoErgoPfad, JSON.stringify(roh.blankoErgo), 'utf8');
+    writeFileSync(regelPfad, readFileSync(standardQuellenPfade().regelwerk, 'utf8'), 'utf8');
+
+    const pfade = { blankoErgo: blankoErgoPfad, regelwerk: regelPfad };
+    const lauf1 = pruefeQuellenHashes({ rootDir: tmp, rohdaten: {}, pfade, gespeicherteHashes: {} });
+    assert.equal(lauf1.gestoppteFamilien.size, 0);
+    assert.ok(lauf1.neueHashes.blanko_ergo);
+
+    // End-to-End-Lauf mit eigenen pfaden (nur blankoErgo + regelwerk)
+    const planPfad = join(tmp, 'plan.json');
+    const freigabePfad = join(tmp, 'freigabe.json');
+    const sitemapPfad = join(tmp, 'sitemap-daten.xml');
+    const laufPfad = join(tmp, '_lauf.json');
+    writeFileSync(
+      planPfad,
+      JSON.stringify({ start: '2026-12-06', genel_pro_tag: 0, bereich_pro_tag: 4, rotation: ['ergo'], auffuellen: false }),
+      'utf8'
+    );
+    writeFileSync(freigabePfad, JSON.stringify({ freigegeben: {} }), 'utf8');
+
+    const e2eLauf = await fuehreLaufAus({
+      rootDir: tmp,
+      heute: '2026-12-06',
+      pfade,
+      planPfad,
+      freigabePfad,
+      datenDir,
+      sitemapPfad,
+      laufPfad,
+    });
+    assert.equal(e2eLauf.lauf.neu.length, 4);
+    assert.equal(e2eLauf.lauf.gestoppt.some(m => m.includes('blanko_ergo')), false);
+    for (const datei of ['blankoverordnung.html', 'blankoverordnung-sb1.html', 'blankoverordnung-ps3.html', 'blankoverordnung-ps4.html']) {
+      assert.ok(existsSync(join(datenDir, 'ergotherapie', datei)), `Erwartete HTML fehlt: ${datei}`);
+    }
+    const uebHtmlPfad = join(datenDir, 'ergotherapie', 'blankoverordnung.html');
+    const uebHtmlUrsprung = readFileSync(uebHtmlPfad, 'utf8');
+    const sitemap = readFileSync(sitemapPfad, 'utf8');
+    assert.ok(sitemap.includes('/daten/ergotherapie/blankoverordnung.html'));
+
+    // Änderung an blanko-ergo.json -> blanko_ergo stoppt im E2E-Lauf und bewahrt HTML
+    writeFileSync(blankoErgoPfad, JSON.stringify({ ...roh.blankoErgo, geaendert: true }), 'utf8');
+    const e2eStop = await fuehreLaufAus({
+      rootDir: tmp,
+      heute: '2026-12-07',
+      pfade,
+      planPfad,
+      freigabePfad,
+      datenDir,
+      sitemapPfad,
+      laufPfad,
+    });
+    assert.ok(e2eStop.lauf.gestoppt.some(m => m.includes('gestoppt: blanko_ergo')));
+    assert.equal(readFileSync(uebHtmlPfad, 'utf8'), uebHtmlUrsprung);
+
+    // Isolierte Hash-Prüfung: Änderung an blanko-ergo.json -> blanko_ergo stoppt isoliert
+    const stopAend = pruefeQuellenHashes({
+      rootDir: tmp,
+      rohdaten: {},
+      pfade,
+      gespeicherteHashes: lauf1.neueHashes,
+    });
+    assert.ok(stopAend.gestoppteFamilien.has('blanko_ergo'));
+    assert.equal(stopAend.gestoppteFamilien.has('blanko'), false);
+    assert.ok(stopAend.meldungen.some(m => m.includes('gestoppt: blanko_ergo')));
+
+    // Fehlende blanko-ergo.json -> blanko_ergo stoppt
+    rmSync(blankoErgoPfad);
+    const stopFehlt = pruefeQuellenHashes({
+      rootDir: tmp,
+      rohdaten: {},
+      pfade,
+      gespeicherteHashes: lauf1.neueHashes,
+    });
+    assert.ok(stopFehlt.gestoppteFamilien.has('blanko_ergo'));
   } finally {
     rmSync(tmp, { recursive: true, force: true });
   }

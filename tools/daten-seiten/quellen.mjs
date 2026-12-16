@@ -71,6 +71,7 @@ export const FAMILIEN_RANG = Object.freeze({
   vergleich: 1,
   lhb: 2,
   blanko: 2,
+  blanko_ergo: 2,
   hpnr: 3,
   schluessel: 3,
   massnahme: 4,
@@ -1976,6 +1977,209 @@ export function baueTelemedizinSeiten(daten, regelwerk = {}, positionen = {}, { 
   return seiten;
 }
 
+function quelleneintraegeBlankoErgo(meta, regelwerk) {
+  const quellenCfg = regelwerk?.quellen || {};
+  const schluessel = [
+    ['blanko_ergo_vertrag', 'Vertrag nach § 125a SGB V über die Heilmittelversorgung mit erweiterter Versorgungsverantwortung in der Ergotherapie und deren Vergütung i. d. F. vom 01.04.2024 (gemäß Schiedsspruch 2 HE 27-23 vom 14.12.2023)'],
+    ['blanko_ergo_anlage1', 'Anlage 1 (Indikationsspezifische Anlage für die Diagnosegruppen PS3, PS4 und SB1) zum Vertrag nach § 125a SGB V für Ergotherapie i. d. F. vom 01.04.2024'],
+    ['blanko_ergo_anlage3', 'Anlage 3 (Notwendige Angaben auf der Heilmittelverordnung mit erweiterter Versorgungsverantwortung) zum Vertrag nach § 125a SGB V für Ergotherapie i. d. F. vom 01.04.2024'],
+    ['blanko_ergo_fak', 'Fragen-Antworten-Katalog zum Vertrag nach § 125a SGB V in der Ergotherapie (Fassung vom 29.07.2025; nicht normativ, Vorrang hat der Vertrag)'],
+  ];
+  const liste = schluessel.map(([key, fallbackTitel]) => {
+    const q = quellenCfg[key];
+    if (q && q.volltext) {
+      return { volltext: q.volltext, link: q.link || null };
+    }
+    return {
+      herausgeber: 'GKV-Spitzenverband, BED und DVE',
+      titel: fallbackTitel,
+      stand: null,
+      gueltig_ab: null,
+      link: null,
+    };
+  });
+  const heilmrl = quellenCfg.heilmrl ? { ...quellenCfg.heilmrl } : quelleneintragHeilMRL(meta);
+  liste.push(heilmrl);
+  return liste;
+}
+
+/**
+ * Erzeugt die 4 Datenseiten der Familie `blanko_ergo` (Übersicht + SB1, PS3, PS4).
+ * Interne `quelle_zeilen`-Felder werden nicht in die Seitenmodelle übernommen.
+ *
+ * @param {any} daten
+ * @param {any} [regelwerk={}]
+ * @returns {any[]}
+ */
+export function baueBlankoErgoSeiten(daten, regelwerk = {}) {
+  if (!daten || typeof daten !== 'object') return [];
+  const meta = daten._meta || {};
+  const abgleichAm = meta.abgleich_am || null;
+  const bereichInfo = BEREICHE.ergo;
+  const quellen = quelleneintraegeBlankoErgo(meta, regelwerk);
+
+  const bereinigeListen = satz =>
+    Array.isArray(satz)
+      ? satz
+          .filter(l => l && l.titel && Array.isArray(l.eintraege) && l.eintraege.length > 0)
+          .map(l => ({
+            titel: String(l.titel).trim(),
+            eintraege: l.eintraege.map(e => String(e || '').trim()).filter(Boolean),
+          }))
+      : [];
+
+  const bereinigeFaq = satz =>
+    Array.isArray(satz)
+      ? satz
+          .filter(f => f && f.frage && f.antwort)
+          .map(f => ({
+            frage: String(f.frage).trim(),
+            antwort: String(f.antwort).trim(),
+          }))
+      : [];
+
+  const seiten = [];
+  const gruppenEintraege =
+    daten.diagnosegruppen && typeof daten.diagnosegruppen === 'object'
+      ? Object.values(daten.diagnosegruppen).filter(g => g && g.slug && g.code)
+      : [];
+  const gruppenSlugs = gruppenEintraege.map(g => String(g.slug).trim());
+
+  // 1. Übersichtsseite (ergotherapie/blankoverordnung)
+  const ueb = daten.uebersicht;
+  if (ueb && typeof ueb === 'object') {
+    const slug = String(ueb.slug || '').trim();
+    const titel = String(ueb.titel || '').trim();
+    const h1 = String(ueb.h1 || titel).trim();
+    const tldr = String(ueb.tldr || '').trim();
+    const regelnZeilen = Array.isArray(ueb.punkte)
+      ? ueb.punkte
+          .filter(p => p && p.thema && p.inhalt && p.fundstelle)
+          .map(p => [String(p.thema).trim(), String(p.inhalt).trim(), String(p.fundstelle).trim()])
+      : [];
+
+    if (slug && titel && tldr && regelnZeilen.length > 0) {
+      const tabellen = [
+        {
+          caption: String(ueb.tabelle_caption || titel).trim(),
+          kopf: ['Regelungsbereich', 'Regelung laut Vertrag, Anlagen und HeilM-RL (Kurzfassung)', 'Fundstelle'],
+          zeilen: regelnZeilen,
+          schluessel_wert: true,
+          ...(ueb.tabelle_hinweis ? { hinweis: String(ueb.tabelle_hinweis).trim() } : {}),
+        },
+      ];
+      if (ueb.ampel_tabelle && Array.isArray(ueb.ampel_tabelle.zeilen) && ueb.ampel_tabelle.zeilen.length > 0) {
+        tabellen.push({
+          caption: String(ueb.ampel_tabelle.caption || 'Ampelsystem der Blankoverordnung Ergotherapie').trim(),
+          kopf: (ueb.ampel_tabelle.kopf || []).map(k => String(k).trim()),
+          zeilen: ueb.ampel_tabelle.zeilen.map(z => z.map(w => String(w).trim())),
+          schluessel_wert: true,
+          ...(ueb.ampel_tabelle.hinweis ? { hinweis: String(ueb.ampel_tabelle.hinweis).trim() } : {}),
+        });
+      }
+
+      const verwandt = [
+        ...gruppenSlugs,
+        ...gruppenEintraege.map(g => `${bereichInfo.ordner}/diagnosegruppe-${normalisiereCode(g.code)}`),
+      ];
+
+      seiten.push({
+        slug,
+        url: `/daten/${slug}.html`,
+        kategorie: bereichInfo.schluessel,
+        familie: 'blanko_ergo',
+        datenfamilie: 'blanko_ergo',
+        titel,
+        h1,
+        beschreibung: kuerzeBeschreibung(ueb.beschreibung || tldr),
+        tldr,
+        tabellen,
+        listen: bereinigeListen(ueb.hinweise_listen),
+        faq: bereinigeFaq(ueb.faq),
+        quellen: quellen.map(q => ({ ...q })),
+        abgleich_am: abgleichAm,
+        verwandt,
+        cta_typ: bereichInfo.cta_typ,
+      });
+    }
+  }
+
+  // 2. Diagnosegruppenseiten (SB1, PS3, PS4)
+  const uebersichtSlug = ueb?.slug ? String(ueb.slug).trim() : null;
+  for (const g of gruppenEintraege) {
+    const code = String(g.code).trim();
+    const slug = String(g.slug).trim();
+    const titel = String(g.titel || '').trim();
+    const h1 = String(g.h1 || titel).trim();
+    const tldr = String(g.tldr || '').trim();
+    const eckdatenZeilen = Array.isArray(g.eckdaten)
+      ? g.eckdaten
+          .filter(e => e && e.merkmal && e.angabe && e.fundstelle)
+          .map(e => [String(e.merkmal).trim(), String(e.angabe).trim(), String(e.fundstelle).trim()])
+      : [];
+    const ampelZeilen = Array.isArray(g.ampel_phasen)
+      ? g.ampel_phasen
+          .filter(a => a && a.phase && a.schwelle && a.wirkung && a.fundstelle)
+          .map(a => [
+            String(a.phase).trim(),
+            String(a.schwelle).trim(),
+            String(a.wirkung).trim(),
+            String(a.fundstelle).trim(),
+          ])
+      : [];
+
+    if (!slug || !titel || !tldr || (eckdatenZeilen.length === 0 && ampelZeilen.length === 0)) continue;
+
+    const tabellen = [];
+    if (eckdatenZeilen.length > 0) {
+      tabellen.push({
+        caption: String(g.eckdaten_caption || `Eckdaten Blankoverordnung ${code}`).trim(),
+        kopf: ['Merkmal', 'Angabe (Kurzfassung)', 'Fundstelle'],
+        zeilen: eckdatenZeilen,
+        schluessel_wert: true,
+        ...(g.eckdaten_hinweis ? { hinweis: String(g.eckdaten_hinweis).trim() } : {}),
+      });
+    }
+    if (ampelZeilen.length > 0) {
+      tabellen.push({
+        caption: String(g.ampel_caption || `Ampelsystem für ${code}`).trim(),
+        kopf: ['Ampelphase', 'Zeitintervalle (à 15 Min.)', 'Wirkung & Bedingung (Kurzfassung)', 'Fundstelle'],
+        zeilen: ampelZeilen,
+        schluessel_wert: true,
+        ...(g.ampel_hinweis ? { hinweis: String(g.ampel_hinweis).trim() } : {}),
+      });
+    }
+
+    const verwandt = [
+      ...(uebersichtSlug ? [uebersichtSlug] : []),
+      `${bereichInfo.ordner}/diagnosegruppe-${normalisiereCode(code)}`,
+      ...gruppenSlugs.filter(s => s !== slug),
+    ];
+
+    seiten.push({
+      slug,
+      url: `/daten/${slug}.html`,
+      kategorie: bereichInfo.schluessel,
+      familie: 'blanko_ergo',
+      datenfamilie: 'blanko_ergo',
+      code,
+      titel,
+      h1,
+      beschreibung: kuerzeBeschreibung(g.beschreibung || tldr),
+      tldr,
+      tabellen,
+      listen: bereinigeListen(g.listen),
+      faq: bereinigeFaq(g.faq),
+      quellen: quellen.map(q => ({ ...q })),
+      abgleich_am: abgleichAm,
+      verwandt,
+      cta_typ: bereichInfo.cta_typ,
+    });
+  }
+
+  return seiten;
+}
+
 /**
  * Verknüpft verwandte Seiten bidirektional (Diagnosegruppe <-> LHB <-> HPNR <-> Vergleich/Blanko).
  * Veraltete HPNR-Einträge werden nicht aus Diagnosegruppen heraus verlinkt.
@@ -2084,6 +2288,7 @@ function extrahiereFensterZeilen(fensterListe) {
  * @param {any} [rohdaten.massnahmen]
  * @param {any} [rohdaten.heilmrlAllgemein]
  * @param {any} [rohdaten.telemedizin]
+ * @param {any} [rohdaten.blankoErgo]
  * @param {any} [rohdaten.regelwerk]
  * @param {Record<string, string> | Map<string, string> | null} [rohdaten.icd10Titel]
  * @param {{ heute: string, gestoppteFamilien?: Set<string> }} optionen
@@ -2212,6 +2417,12 @@ export function erzeugeSeitenModelle(rohdaten, { heute, gestoppteFamilien = new 
     seiten.push(...baueTelemedizinSeiten(telemedizin, regelwerk, { physio, ergo, logo }, { heute }));
   }
 
+  // 10. Blankoverordnung Ergotherapie (§ 125a SGB V: Übersicht + SB1, PS3, PS4)
+  const blankoErgo = rohdaten?.blankoErgo || null;
+  if (blankoErgo && !gestoppteFamilien.has('blanko_ergo')) {
+    seiten.push(...baueBlankoErgoSeiten(blankoErgo, regelwerk));
+  }
+
   // Stabile Sortierung: Bereich -> Familie (DG -> LHB -> HPNR) -> Priorität -> Slug
   seiten.sort((a, b) => {
     const bA = BEREICH_REIHENFOLGE.indexOf(a.kategorie);
@@ -2245,6 +2456,7 @@ export function standardQuellenPfade(rootDir = STANDARD_ROOT) {
     massnahmen: join(rootDir, 'tools', 'daten-seiten', 'daten', 'heilmrl-massnahmen.json'),
     heilmrlAllgemein: join(rootDir, 'tools', 'daten-seiten', 'daten', 'heilmrl-allgemein.json'),
     telemedizin: join(rootDir, 'tools', 'daten-seiten', 'daten', 'telemedizin.json'),
+    blankoErgo: join(rootDir, 'tools', 'daten-seiten', 'daten', 'blanko-ergo.json'),
     regelwerk: join(rootDir, 'tools', 'daten-seiten', 'daten', 'regelwerk-meta.json'),
     icd10: join(rootDir, 'wissensbank/gemeinsam/icd-10-gm/Klassifikationsdateien/icd10gm2026syst_kodes.txt'),
   };
@@ -2321,11 +2533,12 @@ export async function ladeRohdaten({ rootDir = STANDARD_ROOT, pfade = null } = {
   const massnahmen = await lade('massnahmen', leseJson);
   const heilmrlAllgemein = await lade('heilmrlAllgemein', leseJson);
   const telemedizin = await lade('telemedizin', leseJson);
+  const blankoErgo = await lade('blankoErgo', leseJson);
   const gesuchteIcds = Object.keys(regelwerk?.blanko_icd_korrekturen || {});
   const icd10Titel = await lade('icd10', datei => ladeIcd10TitelSelektiv(datei, gesuchteIcds));
 
   return {
-    rohdaten: { diagnosegruppen, katalog, podologie, physio, logo, ergo, anlage3, massnahmen, heilmrlAllgemein, telemedizin, regelwerk, icd10Titel, unlesbareQuellen },
+    rohdaten: { diagnosegruppen, katalog, podologie, physio, logo, ergo, anlage3, massnahmen, heilmrlAllgemein, telemedizin, blankoErgo, regelwerk, icd10Titel, unlesbareQuellen },
     pfade: quellen,
   };
 }

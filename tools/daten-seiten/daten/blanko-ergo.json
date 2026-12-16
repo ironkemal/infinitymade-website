@@ -1,0 +1,601 @@
+{
+  "_meta": {
+    "abgleich_am": "2026-12-06",
+    "quelle": "Heilmittel-Richtlinie (HeilM-RL)",
+    "stand": "2025-05-15",
+    "gueltig_ab": "2025-08-05",
+    "link": "https://www.g-ba.de/richtlinien/12/",
+    "quelldateien": [
+      "wissensbank/ergotherapie/20240215_Ergo_Vertrag_nach_125a_SGB_V_bf.txt",
+      "wissensbank/ergotherapie/20240215_Ergo_125a_Anlage_1_Indikationsspezifische_Anlage_bf.txt",
+      "wissensbank/ergotherapie/20240215_Ergo_125a_Anlage_3_bf.txt",
+      "wissensbank/ergotherapie/20250725_FAK_Vertrag_125a_Ergotherapie_bf.txt",
+      "wissensbank/gemeinsam/heilmittel-richtlinie/HeilM-RL_2025-05-15_iK-2025-08-05.txt"
+    ]
+  },
+  "uebersicht": {
+    "slug": "ergotherapie/blankoverordnung",
+    "titel": "Blankoverordnung Ergotherapie (§ 125a SGB V): Übersicht & Ampelsystem",
+    "h1": "Blankoverordnung in der Ergotherapie (§ 125a SGB V)",
+    "beschreibung": "Blankoverordnung Ergotherapie (i. d. F. vom 01.04.2024): Diagnosegruppen SB1, PS3, PS4, Praxis-Entscheidungen, Verordnungsangaben und Ampelsystem.",
+    "tldr": "Die Blankoverordnung (Heilmittelversorgung mit erweiterter Versorgungsverantwortung) in der Ergotherapie beruht auf dem Vertrag nach § 125a SGB V i. d. F. vom 01.04.2024 (festgesetzt gemäß Schiedsspruch 2 HE 27-23 vom 14.12.2023, in Kraft seit 01.04.2024) in Verbindung mit § 73 Abs. 11 SGB V und § 13a HeilM-RL. Sie gilt zunächst ausschließlich für die Diagnosegruppen SB1, PS3 und PS4. Auf Basis der ärztlichen Diagnose und Indikation entscheidet die zugelassene Praxis selbst über Heilmittelauswahl (im Rahmen des Heilmittelkatalogs), Frequenz, Termindauer in Zeitintervallen à 15 Minuten (30 bis 180 Minuten Therapiezeit plus pauschal 1 Zeitintervall für Vor-/Nachbereitung und Verlaufsdokumentation) sowie die Gesamtdauer bis maximal 16 Wochen ab Verordnungsdatum. Auf der Verordnung muss im Heilmittelfeld der Text „BLANKOVERORDNUNG“ stehen. Ein dreistufiges Ampelsystem (grün, gelb, rot mit 9 % Vergütungsabschlag in der roten Phase) steuert die Menge; ausgenommen davon sind LHB- und BVB-Diagnosen. Die Vergütung regelt Anlage 2 zum Vertrag nach § 125a SGB V Ergotherapie (Kurzfassung in eigenen Worten; maßgeblich sind ausschließlich die Originaldokumente).",
+    "tabelle_caption": "Grundsätze der Blankoverordnung Ergotherapie nach § 125a SGB V (Kurzfassung)",
+    "tabelle_hinweis": "Kurzfassung in eigenen Worten auf Basis des Vertrags nach § 125a SGB V Ergotherapie i. d. F. vom 01.04.2024 (Schiedsspruch 2 HE 27-23 vom 14.12.2023), seiner Anlagen 1 und 3 sowie § 13a HeilM-RL; Hinweise aus dem FAK (Fassung vom 29.07.2025) sind nicht normativ und entsprechend gekennzeichnet.",
+    "punkte": [
+      {
+        "thema": "Rechtsgrundlage, Fassung und Geltung",
+        "inhalt": "Der Vertrag nach § 125a SGB V i. d. F. vom 01.04.2024 (festgesetzt gemäß Schiedsspruch 2 HE 27-23 vom 14.12.2023, in Kraft seit 01.04.2024) regelt die ergotherapeutische Versorgung mit erweiterter Versorgungsverantwortung bei Verordnungen nach § 73 Abs. 11 SGB V i. V. m. § 13a HeilM-RL. Er gilt verpflichtend für alle nach § 124 Abs. 1 SGB V zugelassenen Praxen ohne gesonderte Anerkennung; soweit nichts Abweichendes geregelt ist, gelten HeilM-RL und § 125-Vertrag weiter (Kurzfassung).",
+        "fundstelle": "§ 1 Abs. 1 und 3, § 12 Abs. 1, Fußnote 1 Vertrag § 125a SGB V Ergotherapie (i. d. F. vom 01.04.2024)",
+        "quelle_zeilen": "4-28, 108-130, 328-336"
+      },
+      {
+        "thema": "Zugelassene Diagnosegruppen",
+        "inhalt": "Leistungen dürfen nur für die in Anlage 1 genannten Diagnosegruppen SB1, PS3 und PS4 erbracht werden. Eine spätere Erweiterung um pädiatrische Diagnosegruppen ist im Konsens der Vertragspartner vorgesehen (Kurzfassung). Bei wichtigen medizinischen Gründen dürfen Verordnende auch bei diesen Diagnosegruppen eine reguläre Verordnung nach § 125 SGB V mit allen Angaben ausstellen (Kurzfassung).",
+        "fundstelle": "§ 2 Abs. 1 Vertrag § 125a SGB V Ergotherapie; Anlage 1 Abschnitt B; Anlage 3 Ziffer 1 Abs. 3; § 13a Abs. 3 HeilM-RL",
+        "quelle_zeilen": "V:152-153; A1:54-62, 67-126; A3:78-86; RL:657-660"
+      },
+      {
+        "thema": "Ausschlüsse (Entlassmanagement / § 124 Abs. 5)",
+        "inhalt": "Leistungen nach diesem Vertrag dürfen nicht von Leistungserbringenden nach § 124 Abs. 5 SGB V abgegeben werden. Im Rahmen des Entlassmanagements nach § 39 Abs. 1a SGB V können Krankenhausärztinnen und -ärzte keine Blankoverordnungen ausstellen (Kurzfassung).",
+        "fundstelle": "§ 1 Abs. 5 Vertrag § 125a SGB V Ergotherapie",
+        "quelle_zeilen": "140-146"
+      },
+      {
+        "thema": "Was die Praxis selbst bestimmt",
+        "inhalt": "Auf Grundlage der festgestellten Diagnose und Indikation entscheidet die Praxis selbst über das oder die Heilmittel (nur im Rahmen der für die Diagnosegruppe verordnungsfähigen Heilmittel laut Heilmittelkatalog, inkl. thermischer Anwendung, temporärer Schienen und Gruppenbehandlung; ohne nach §§ 5, 6 HeilM-RL ausgeschlossene Leistungen), über die Therapiefrequenz, die Dauer einzelner Termine und die Gesamtdauer je Blankoverordnung (Kurzfassung).",
+        "fundstelle": "§ 1 Abs. 2, § 2 Abs. 1 Vertrag § 125a SGB V Ergotherapie; § 13a Abs. 1 HeilM-RL",
+        "quelle_zeilen": "V:120-126, 152-165; RL:641-651"
+      },
+      {
+        "thema": "Zeitintervalle, Termindauer und Kombination",
+        "inhalt": "Die Abgabe erfolgt patientenindividuell in Zeitintervallen (ZI) à 15 Minuten bei einer Therapiezeit von mindestens 30 und höchstens 180 Minuten je Behandlungstermin. Zusätzlich kann je Termin pauschal 1 ZI à 15 Minuten für Vor-/Nachbereitung und Verlaufsdokumentation abgerechnet werden. Abweichend von § 12 Abs. 8 HeilM-RL sind verschiedene Heilmittel an einem Termin möglich; je Blankoverordnung sind bis zu 2 Termine zur Umfeldintegration zulässig (Kurzfassung).",
+        "fundstelle": "Begriffsbestimmungen Vertrag § 125a SGB V Ergotherapie; Anlage 1 Abschnitt C Abs. 2 und 3",
+        "quelle_zeilen": "V:62-73; A1:137-151"
+      },
+      {
+        "thema": "Pflichtangaben auf der Verordnung (Vorderseite)",
+        "inhalt": "Bei den vereinbarten Diagnosegruppen verzichten Verordnende in der Regel auf Heilmittel, ergänzende Heilmittel, Behandlungseinheiten und Frequenz. Für den Behandlungsbeginn erforderlich sind die Personalien (Name, Vorname, Geburtsdatum, Krankenkasse, Ausstellungsdatum), Diagnose, Diagnosegruppe, der Text „BLANKOVERORDNUNG“ im Feld „Heilmittel nach Maßgabe des Kataloges“ sowie Stempel und/oder Unterschrift der oder des Verordnenden (Kurzfassung).",
+        "fundstelle": "Anlage 3 Ziffer 1 Abs. 1a–1c, Ziffer 2 Buchst. g1 und j zum Vertrag § 125a SGB V Ergotherapie; § 13a Abs. 1 HeilM-RL",
+        "quelle_zeilen": "A3:36-63, 197-248; RL:641-651"
+      },
+      {
+        "thema": "Dokumentation auf der Verordnungsrückseite",
+        "inhalt": "Am Behandlungstag trägt die Praxis im Bestätigungsfeld neben Datum, verständlich benannter Leistung (Wortlaut oder gängige Abkürzung, ab zweiter Zeile auch Wiederholungszeichen) und ggf. Hausbesuch die Therapiezeit separat je erbrachtem Heilmittel als aufsummierte Minuten der Zeitintervalle à 15 Minuten ein und lässt dies versichertenseitig unterschreiben; bei Videotherapie steht im Unterschriftsfeld „TM“ (Kurzfassung).",
+        "fundstelle": "§ 2 Abs. 10 Vertrag § 125a SGB V Ergotherapie; Anlage 3 Ziffer 2 Buchst. o",
+        "quelle_zeilen": "V:224-228; A3:256-287"
+      },
+      {
+        "thema": "Beginnfrist, Gültigkeit und Unterbrechungen",
+        "inhalt": "Die Behandlung muss innerhalb von 28 Kalendertagen nach Verordnung beginnen, bei dringlichem Behandlungsbedarf spätestens innerhalb von 14 Kalendertagen. Eine Blankoverordnung gilt maximal 16 Wochen ab Verordnungsdatum. Unterbrechungen über 14 Kalendertage machen die Verordnung abweichend von § 16 Abs. 4 HeilM-RL nicht ungültig und erfordern keine Begründung, verlängern die 16-Wochen-Frist aber nicht; gefährdet die Unterbrechung das Therapieziel, wird beendet (Kurzfassung).",
+        "fundstelle": "§ 2 Abs. 2 und 6 Vertrag § 125a SGB V Ergotherapie; § 13a Abs. 2 i. V. m. § 15 Abs. 1–2 HeilM-RL",
+        "quelle_zeilen": "V:167-171, 190-197; RL:652-656, 677-682"
+      },
+      {
+        "thema": "Aufeinanderfolgende und parallele Verordnungen",
+        "inhalt": "Mehrere zeitlich aufeinanderfolgende Verordnungen (mit oder ohne Blankoverordnung) zu derselben zweistelligen ICD-10-Diagnose und derselben Diagnosegruppe sind möglich; ebenso parallele Verordnungen bei unterschiedlichen zweistelligen Diagnosen oder Diagnosegruppen. Während der 16-Wochen-Gültigkeit darf jedoch bei derselben zweistelligen Diagnose und Diagnosegruppe keine weitere Verordnung nach § 125 und/oder § 125a SGB V durchgeführt werden (Kurzfassung).",
+        "fundstelle": "§ 2 Abs. 3 und 4 Vertrag § 125a SGB V Ergotherapie",
+        "quelle_zeilen": "173-183"
+      },
+      {
+        "thema": "Hausbesuch und Telemedizin",
+        "inhalt": "Ohne verordneten Hausbesuch ist kein Hausbesuch möglich; eine Änderung auf „Ja“ erfordert eine erneute ärztliche Unterschrift mit Datum. Bei verordnetem Hausbesuch darf nach Absprache mit der oder dem Versicherten zu Hause oder in den Praxisräumen behandelt werden. Für telemedizinische Leistungen gilt § 7a des § 125-Vertrags entsprechend (Kurzfassung).",
+        "fundstelle": "§ 2 Abs. 9 und 11 Vertrag § 125a SGB V Ergotherapie",
+        "quelle_zeilen": "213-222, 230-231"
+      },
+      {
+        "thema": "Therapiebericht, Abbruch und Zuzahlungsaufklärung",
+        "inhalt": "Ein Therapiebericht mit vorgegebenen Mindestinhalten (Ziel, Ergebnisse, Heilmittel, Terminzahl, ZI je Blanko-VO, Frequenz) ist nur bei Anforderung auf der Verordnung zu übermitteln. Bei Zielerreichung vor Ablauf wird beendet; bei Abbruch wird die oder der Verordnende informiert (Rückseiteneintrag nach Anlage 3 Buchst. q optional). Vorab ist über die mögliche Variation der gesetzlichen Zuzahlung sowie schriftlich über erwartete Höhe und Erstattungsansprüche zu informieren (Kurzfassung).",
+        "fundstelle": "§ 2 Abs. 8, § 3 Abs. 1–2, § 10 Abs. 1–2 Vertrag § 125a SGB V Ergotherapie; Anlage 3 Ziffer 2 Buchst. q",
+        "quelle_zeilen": "V:202-207, 233-246, 309-320; A3:295-301"
+      },
+      {
+        "thema": "Vergütung und § 302-Abrechnungskennzeichen",
+        "inhalt": "Die Vergütung regelt Anlage 2 zum Vertrag nach § 125a SGB V Ergotherapie. Im Datensatz nach § 302 SGB V ist beim „Kennzeichen Verordnungsart bei Heilmitteln“ verpflichtend der Wert „05“ anzugeben; abgerechnet wird nach Beendigung der Verordnung (Kurzfassung).",
+        "fundstelle": "§ 1 Abs. 4 Buchst. b, § 9 Abs. 1–2 Vertrag § 125a SGB V Ergotherapie",
+        "quelle_zeilen": "135, 296-303"
+      }
+    ],
+    "ampel_tabelle": {
+      "caption": "Ampelsystem der Blankoverordnung Ergotherapie nach Diagnosegruppen (Kurzfassung)",
+      "kopf": [
+        "Diagnosegruppe",
+        "Phase grün (keine Maßnahme)",
+        "Phase gelb (Information möglich)",
+        "Phase rot (9 % Abschlag auf ZI der roten Phase)",
+        "Fundstelle"
+      ],
+      "zeilen": [
+        [
+          "SB1",
+          "0 – 128 ZI",
+          "129 – 176 ZI",
+          "ab 177 ZI",
+          "Anlage 1 Abschnitt C Nr. 1.1–1.4 zum Vertrag § 125a SGB V Ergotherapie"
+        ],
+        [
+          "PS3 und PS4",
+          "0 – 176 ZI",
+          "177 – 200 ZI",
+          "ab 201 ZI",
+          "Anlage 1 Abschnitt C Nr. 1.1–1.4 zum Vertrag § 125a SGB V Ergotherapie"
+        ]
+      ],
+      "hinweis": "Alle Schwellenwerte zählen je Blankoverordnung (maximal 16 Wochen Gültigkeit) in Zeitintervallen (ZI) à 15 Minuten inklusive Vor- und Nachbereitung sowie Verlaufsdokumentation. Für Diagnosen des langfristigen Heilmittelbedarfs (§ 8 HeilM-RL / § 32 Abs. 1a SGB V) sowie ICD-10-Codes mit besonderem Verordnungsbedarf (§ 106b Abs. 2 Satz 4 SGB V) gelten die Ampelphasen Nr. 1.1–1.4 nicht (Anlage 1 Abschnitt C Nr. 1.4 und 1.5)."
+    },
+    "hinweise_listen": [
+      {
+        "titel": "Sonderfälle auf der Verordnung und Hinweise laut FAK (Kurzfassung)",
+        "eintraege": [
+          "Zusätzliche Angaben trotz „BLANKOVERORDNUNG“: Macht die Ärztin oder der Arzt bei einer vereinbarten Diagnosegruppe neben dem Text „BLANKOVERORDNUNG“ dennoch Angaben zu Heilmittel, Frequenz oder Menge, müssen diese von der Praxis nicht berücksichtigt werden (Anlage 3 Ziffer 1 Abs. 2; laut FAK Nr. 3, Fassung vom 29.07.2025, nicht normativ, gilt dies z. B. auch bei „0“ Behandlungseinheiten).",
+          "Fehlender Text „BLANKOVERORDNUNG“ bei unvollständigen Angaben: Fehlt „BLANKOVERORDNUNG“ und fehlen oder sind Angaben nach Ziffer 1 Abs. 1a unvollständig, ist vor Behandlungsbeginn Rücksprache mit der oder dem Verordnenden zu halten; für eine Blankoverordnung ergänzt diese oder dieser den Text und unterschreibt erneut mit Datum (Anlage 3 Ziffer 1 Abs. 4). Laut FAK Nr. 2 (nicht normativ; Vorrang hat der Vertrag) kann im Ausnahmefall, etwa beim Hausbesuch, eine verständliche Abkürzung im Einzelfall akzeptiert werden.",
+          "„BLANKOVERORDNUNG“ bei nicht vereinbarter Diagnosegruppe: Liegt keine vereinbarte Diagnosegruppe vor, gilt die Versorgung nach § 125 SGB V; fehlende Angaben sind nach Anlage 3 des § 125-Vertrags zu ergänzen (oder neu auszustellen) und „BLANKOVERORDNUNG“ vom Verordnenden zu streichen (Anlage 3 Ziffer 1 Abs. 5, Ziffer 2 Buchst. j).",
+          "Qualifikation, Fristbeginn, Gruppen und Telemedizin-Quote laut FAK (Fassung vom 29.07.2025, nicht normativ): Keine zusätzliche Qualifikation über den § 125-Vertrag hinaus erforderlich (FAK Nr. 1); 16-Wochen-Frist zählt ab dem Tag nach Ausstellung, Behandlungsbeginn auch am Ausstellungstag möglich (FAK Nr. 5); eine Anschluss-Blankoverordnung bei zweistellig identischem ICD-10 und derselben Diagnosegruppe darf nicht vor Ablauf der Gültigkeit der vorherigen begonnen werden, wobei die Beginnfrist der neuen Verordnung einzuhalten ist (FAK Nr. 6); gemeinsame Gruppenbehandlung mit Versicherten nach § 125 SGB V ist zulässig (FAK Nr. 9); die 30-%-Telemedizin-Regel gilt für Regel- und Blankoversorgung zusammen (FAK Nr. 13)."
+        ]
+      }
+    ],
+    "faq": [
+      {
+        "frage": "Für welche Diagnosegruppen gilt die Blankoverordnung in der Ergotherapie?",
+        "antwort": "Nach § 2 Abs. 1 Vertrag § 125a SGB V Ergotherapie (i. d. F. vom 01.04.2024) i. V. m. Anlage 1 Abschnitt B und C gilt sie derzeit für die Diagnosegruppen SB1, PS3 und PS4. Bei wichtigen medizinischen Gründen können Verordnende auch bei diesen Gruppen eine reguläre Verordnung nach § 125 SGB V ausstellen (Anlage 3 Ziffer 1 Abs. 3; § 13a Abs. 3 HeilM-RL; Kurzfassung)."
+      },
+      {
+        "frage": "Was entscheidet die Ergotherapiepraxis bei einer Blankoverordnung selbst?",
+        "antwort": "Die Praxis bestimmt auf Basis der ärztlichen Diagnose und Indikation selbst das oder die Heilmittel innerhalb der für die Diagnosegruppe verordnungsfähigen Katalog-Heilmittel, die Therapiefrequenz, die Dauer je Behandlungstermin (30 bis 180 Minuten Therapiezeit in Zeitintervallen à 15 Minuten plus pauschal 1 ZI für Vor-/Nachbereitung und Verlaufsdokumentation) sowie die Gesamtdauer bis maximal 16 Wochen (§ 1 Abs. 2, § 2 Abs. 1–2 Vertrag § 125a SGB V; Anlage 1 Abschnitt C Abs. 2; Kurzfassung)."
+      },
+      {
+        "frage": "Welche Pflichtangaben braucht eine Blankoverordnung vor Behandlungsbeginn?",
+        "antwort": "Nach Anlage 3 Ziffer 1 Abs. 1c Vertrag § 125a SGB V Ergotherapie sind erforderlich: Personalienfeld (Name, Vorname, Geburtsdatum, Krankenkasse bzw. Kostenträger, Ausstellungsdatum), Diagnose, eine vereinbarte Diagnosegruppe, der Text „BLANKOVERORDNUNG“ im Feld „Heilmittel nach Maßgabe des Kataloges“ sowie Stempel und/oder Unterschrift der oder des Verordnenden (Kurzfassung)."
+      },
+      {
+        "frage": "Wie funktioniert das Ampelsystem bei der ergotherapeutischen Blankoverordnung?",
+        "antwort": "Das Ampelsystem zählt alle je Blankoverordnung (maximal 16 Wochen) erbrachten Zeitintervalle à 15 Minuten inklusive Vor-/Nachbereitung und Verlaufsdokumentation. In der grünen Phase (SB1: 0–128 ZI; PS3/PS4: 0–176 ZI) greifen keine Maßnahmen, in der gelben Phase (SB1: 129–176 ZI; PS3/PS4: 177–200 ZI) ist eine Kasseninformation möglich, und in der roten Phase (SB1: ab 177 ZI; PS3/PS4: ab 201 ZI) erfolgt ein Vergütungsabschlag von 9 % auf die Zeitintervalle innerhalb der roten Phase unmittelbar bei der Abrechnung durch die Krankenkasse. Für LHB- und BVB-Diagnosen gelten die Ampelphasen nicht (Anlage 1 Abschnitt C Nr. 1.1–1.5; Kurzfassung)."
+      },
+      {
+        "frage": "Wie lange ist eine Blankoverordnung in der Ergotherapie gültig und wann muss sie beginnen?",
+        "antwort": "Nach § 13a Abs. 2 Satz 1 i. V. m. § 15 Abs. 1 HeilM-RL (und laut FAK Nr. 4, nicht normativ) muss die Behandlung innerhalb von 28 Kalendertagen nach Verordnung beginnen, bei dringlichem Behandlungsbedarf spätestens innerhalb von 14 Kalendertagen. Die maximale Gültigkeit beträgt 16 Wochen ab Verordnungsdatum (§ 2 Abs. 2 Vertrag § 125a SGB V; § 13a Abs. 2 Satz 2 HeilM-RL); Unterbrechungen über 14 Kalendertage führen abweichend von § 16 Abs. 4 HeilM-RL nicht zur Ungültigkeit, verlängern die 16-Wochen-Frist aber nicht (§ 2 Abs. 6; Kurzfassung)."
+      }
+    ],
+    "quelle_zeilen": "V:4-28,57-78,108-246,248-320,328-339; A1:4-18,54-247; A3:4-110,197-301; FAK:4-56; RL:641-682"
+  },
+  "diagnosegruppen": {
+    "SB1": {
+      "code": "SB1",
+      "bezeichnung": "Erkrankungen der Wirbelsäule, Gelenke und Extremitäten (mit motorisch-funktionellen Schädigungen)",
+      "slug": "ergotherapie/blankoverordnung-sb1",
+      "titel": "Blankoverordnung Ergotherapie SB1: Heilmittel & Ampelsystem",
+      "h1": "Blankoverordnung Ergotherapie – Diagnosegruppe SB1",
+      "beschreibung": "Blankoverordnung Ergotherapie Diagnosegruppe SB1 (i. d. F. vom 01.04.2024): Erkrankungsbeispiele, Heilmittel, Ampelsystem (128/176 ZI) und Besonderheiten.",
+      "tldr": "Die Diagnosegruppe SB1 (Erkrankungen der Wirbelsäule, Gelenke und Extremitäten mit motorisch-funktionellen Schädigungen) fällt unter den Vertrag nach § 125a SGB V Ergotherapie i. d. F. vom 01.04.2024 (Schiedsspruch 2 HE 27-23 vom 14.12.2023). Zugelassen sind im Rahmen des Heilmittelkatalogs drei vorrangige Heilmittel (motorisch-funktionelle Behandlung einzeln, mit ergotherapeutischer Schiene sowie als Gruppe) und als ergänzendes Heilmittel thermische Anwendungen. Die Therapie erfolgt in Zeitintervallen à 15 Minuten (30 bis 180 Minuten je Termin plus pauschal 1 ZI für Vor-/Nachbereitung und Verlaufsdokumentation) bei maximal 16 Wochen Gültigkeit. Im Ampelsystem liegt die grüne Phase bei 0–128 ZI, die gelbe bei 129–176 ZI und die rote ab 177 ZI (9 % Vergütungsabschlag in der roten Phase; ausgenommen LHB/BVB). Die Vergütung regelt Anlage 2 zum Vertrag nach § 125a SGB V Ergotherapie (Kurzfassung in eigenen Worten).",
+      "eckdaten_caption": "Eckdaten zur Blankoverordnung Ergotherapie SB1 (Kurzfassung)",
+      "eckdaten_hinweis": "Kurzfassung in eigenen Worten auf Basis von Vertrag und Anlage 1/3 nach § 125a SGB V Ergotherapie i. d. F. vom 01.04.2024 (Schiedsspruch 2 HE 27-23 vom 14.12.2023) sowie § 13a HeilM-RL; FAK-Hinweise (Fassung vom 29.07.2025) sind nicht normativ.",
+      "eckdaten": [
+        {
+          "merkmal": "Diagnosegruppe und Bezeichnung",
+          "angabe": "SB1 – Erkrankungen der Wirbelsäule, Gelenke und Extremitäten (mit motorisch-funktionellen Schädigungen) (Kurzfassung).",
+          "fundstelle": "Anlage 1 Abschnitt B und Abschnitt C zum Vertrag § 125a SGB V Ergotherapie (i. d. F. vom 01.04.2024)",
+          "quelle_zeilen": "A1:69-72, 130-131"
+        },
+        {
+          "merkmal": "Fassung und Geltungsbeginn",
+          "angabe": "Vertrag und Anlage 1 i. d. F. vom 01.04.2024, festgesetzt gemäß Schiedsspruch 2 HE 27-23 vom 14.12.2023, in Kraft seit 01.04.2024 (Kurzfassung).",
+          "fundstelle": "Vertrag § 125a SGB V Ergotherapie § 12 Abs. 1, Fußnote 1; Anlage 1 Abschnitt D Abs. 1, Fußnote 1",
+          "quelle_zeilen": "V:26-28, 330; A1:16-18, 240"
+        },
+        {
+          "merkmal": "Frequenz und Gesamtdauer",
+          "angabe": "Therapiefrequenz und Gesamtdauer je Blankoverordnung bestimmt die Praxis selbst unter Beachtung der maximalen Gültigkeit von 16 Wochen ab Verordnungsdatum; Beginn innerhalb von 28 Kalendertagen (14 Kalendertagen bei dringlichem Bedarf) (Kurzfassung).",
+          "fundstelle": "§ 1 Abs. 2, § 2 Abs. 2 Vertrag § 125a SGB V Ergotherapie; § 13a Abs. 2 i. V. m. § 15 Abs. 1 HeilM-RL",
+          "quelle_zeilen": "V:120-126, 167-171; RL:652-656, 678-680"
+        },
+        {
+          "merkmal": "Zeitintervalle und Dauer je Termin",
+          "angabe": "Abgabe patientenindividuell in Zeitintervallen (ZI) à 15 Minuten; Therapiezeit je Behandlungstermin mindestens 30 Minuten und höchstens 180 Minuten (Kurzfassung).",
+          "fundstelle": "Begriffsbestimmungen Vertrag § 125a SGB V Ergotherapie; Anlage 1 Abschnitt C Abs. 2",
+          "quelle_zeilen": "V:62-64, 71-73; A1:139-144"
+        },
+        {
+          "merkmal": "Vor-/Nachbereitung & Verlaufsdokumentation",
+          "angabe": "Pauschal 1 zusätzliches ZI (15 Minuten) pro Behandlungstermin abrechenbar; laut FAK Nr. 11 (nicht normativ) ohne eigene Versichertenunterschrift und bei mehreren Heilmitteln an einem Tag durch die Therapeutin oder den Therapeuten zuordenbar (FAK Nr. 12) (Kurzfassung).",
+          "fundstelle": "Begriffsbestimmungen Vertrag § 125a SGB V Ergotherapie; Anlage 1 Abschnitt C Abs. 2; FAK Nr. 11–12",
+          "quelle_zeilen": "V:64-66; A1:145-146; FAK:47-52"
+        },
+        {
+          "merkmal": "Kombination am Termin & Umfeldintegration",
+          "angabe": "Abweichend von § 12 Abs. 8 HeilM-RL können verschiedene Heilmittel an einem Termin erbracht werden. Bis zu 2 Behandlungstermine zur Integration in das häusliche und soziale Umfeld sind je Blankoverordnung zulässig (Kurzfassung).",
+          "fundstelle": "Anlage 1 Abschnitt C Abs. 2 und 3 zum Vertrag § 125a SGB V Ergotherapie",
+          "quelle_zeilen": "A1:147-151"
+        },
+        {
+          "merkmal": "Unterbrechungen",
+          "angabe": "Unterbrechungen über 14 Kalendertage beenden die Gültigkeit nicht und müssen nicht begründet werden, verlängern jedoch die 16-Wochen-Frist nicht; bei Gefährdung des Therapieziels ist zu beenden (Kurzfassung).",
+          "fundstelle": "§ 2 Abs. 6 Vertrag § 125a SGB V Ergotherapie",
+          "quelle_zeilen": "V:190-197"
+        },
+        {
+          "merkmal": "Vergütung",
+          "angabe": "Die Vergütung regelt Anlage 2 zum Vertrag nach § 125a SGB V Ergotherapie.",
+          "fundstelle": "§ 1 Abs. 4 Buchst. b Vertrag § 125a SGB V Ergotherapie; Anlage 1 Abschnitt C Abs. 2",
+          "quelle_zeilen": "V:135; A1:141-142"
+        }
+      ],
+      "ampel_caption": "Ampelsystem für Diagnosegruppe SB1 (Anlage 1 Abschnitt C Nr. 1.1–1.5)",
+      "ampel_hinweis": "Alle ZI-Angaben (à 15 Minuten) beziehen sich auf eine Blankoverordnung (maximal 16 Wochen) inklusive Vor- und Nachbereitung sowie Verlaufsdokumentation. Bei LHB nach § 8 HeilM-RL (§ 32 Abs. 1a SGB V) sowie BVB nach § 106b Abs. 2 Satz 4 SGB V gelten die Ampelphasen Nr. 1.1–1.4 nicht.",
+      "ampel_phasen": [
+        {
+          "phase": "Phase grün",
+          "schwelle": "0 – 128 ZI",
+          "wirkung": "Liegt aus Sicht der Vertragspartner in einem medizinisch-therapeutisch sinnvollen, verhältnismäßigen Rahmen und reicht in der Regel zur Zielerreichung aus; keine steuernde Maßnahme (Kurzfassung).",
+          "fundstelle": "Anlage 1 Abschnitt C Nr. 1.1 und 1.4 zum Vertrag § 125a SGB V Ergotherapie",
+          "quelle_zeilen": "A1:172-177, 200-207"
+        },
+        {
+          "phase": "Phase gelb",
+          "schwelle": "129 – 176 ZI",
+          "wirkung": "Bei vorliegendem individuellem Bedarf eigenverantwortlich einsetzbar; eine Information durch die Krankenkasse an die Praxis kann erfolgen (Kurzfassung).",
+          "fundstelle": "Anlage 1 Abschnitt C Nr. 1.2 und 1.4 zum Vertrag § 125a SGB V Ergotherapie",
+          "quelle_zeilen": "A1:179-184, 200-207"
+        },
+        {
+          "phase": "Phase rot",
+          "schwelle": "ab 177 ZI",
+          "wirkung": "Bei individuellem Heilmittelbedarf eigenverantwortlich einsetzbar; es erfolgt ein Vergütungsabschlag von 9 % auf die innerhalb der roten Phase erbrachten Zeitintervalle unmittelbar im Abrechnungsverfahren durch die Krankenkasse (Kurzfassung).",
+          "fundstelle": "Anlage 1 Abschnitt C Nr. 1.3, 1.4 und 1.5 Abs. 2 zum Vertrag § 125a SGB V Ergotherapie",
+          "quelle_zeilen": "A1:186-192, 200-207, 229-230"
+        },
+        {
+          "phase": "Ausnahme LHB / BVB",
+          "schwelle": "Ampelphasen gelten nicht",
+          "wirkung": "Für Diagnosen des langfristigen Heilmittelbedarfs (§ 8 HeilM-RL / § 32 Abs. 1a SGB V) sowie ICD-10-Codes, die mit der Diagnosegruppe einen besonderen Verordnungsbedarf (§ 106b Abs. 2 Satz 4 SGB V) begründen, gelten die Ampelphasen Nr. 1.1–1.4 nicht (Kurzfassung).",
+          "fundstelle": "Anlage 1 Abschnitt C Nr. 1.4 Abs. 2 zum Vertrag § 125a SGB V Ergotherapie",
+          "quelle_zeilen": "A1:219-222"
+        }
+      ],
+      "listen": [
+        {
+          "titel": "Erkrankungen / Beispiele gemäß Heilmittelkatalog (nicht abschließend; Anlage 1 Abschnitt B)",
+          "eintraege": [
+            "Hinweis in Anlage 1 Abschnitt B: Die jeweils aufgeführten Beispiele gemäß Heilmittelkatalog sind ausdrücklich nicht abschließend.",
+            "Degenerative Gelenkerkrankungen",
+            "Traumatische Gelenkerkrankungen / Operationsfolgen",
+            "Spondyloarthritiden (z. B. M. Bechterew)",
+            "Entzündlich-rheumatische Erkrankungen (z. B. reaktive Arthritis, Arthritis psoriatica, Rheumatoide Arthritis, Arthritis bei Kollagenosen)",
+            "WS-Frakturen (auch postoperativ)",
+            "Schultersteife",
+            "Arthrogryposis multiplex congenita",
+            "Endoprothesenimplantation"
+          ]
+        },
+        {
+          "titel": "Vorrangige Heilmittel bei SB1 (Anlage 1 Abschnitt B)",
+          "eintraege": [
+            "Motorisch-funktionelle Behandlung (Anlage 1 Abschnitt B)",
+            "Motorisch-funktionelle Behandlung mit ergotherapeutischer Schiene (Anlage 1 Abschnitt B)",
+            "Motorisch-funktionelle Behandlung Gruppe (Anlage 1 Abschnitt B)"
+          ]
+        },
+        {
+          "titel": "Ergänzende Heilmittel bei SB1 (Anlage 1 Abschnitt B)",
+          "eintraege": [
+            "Thermische Anwendungen (Anlage 1 Abschnitt B; laut FAK Nr. 7, nicht normativ, darf die Praxis sie bei vorgesehenem ergänzendem Heilmittel selbstständig durchführen und abrechnen)."
+          ]
+        },
+        {
+          "titel": "Sonstige Besonderheiten bei SB1 (Kurzfassung)",
+          "eintraege": [
+            "Ergotherapeutische Schienen: Die Auswahl von motorisch-funktioneller Behandlung mit temporärer ergotherapeutischer Schiene richtet sich nach § 2 Abs. 1 Vertrag § 125a SGB V i. V. m. dem Heilmittelkatalog; laut FAK Nr. 8 (Fassung vom 29.07.2025, nicht normativ) gelten beim Überschreiten der dort geregelten Kostenschwelle die Vorgaben des Vertrags nach § 125 Abs. 1 SGB V (Einreichen eines Kostenvoranschlags an die Krankenkasse vor der Herstellung der Schiene).",
+            "Gemeinsame Gruppenbehandlung: Laut FAK Nr. 9 (nicht normativ) können Versicherte mit Blankoverordnung gemeinsam mit Versicherten mit regulärer Verordnung (§ 125 Abs. 1 SGB V) in einer Gruppe behandelt werden (Anlage 1 Abschnitt C Abs. 1).",
+            "Keine parallele Verordnung bei identischem zweistelligem ICD-10: Während der 16-Wochen-Gültigkeit darf bei derselben zweistelligen Diagnose und derselben Diagnosegruppe SB1 keine weitere Verordnung nach § 125 und/oder § 125a SGB V durchgeführt werden (§ 2 Abs. 4 Vertrag § 125a SGB V)."
+          ]
+        }
+      ],
+      "faq": [
+        {
+          "frage": "Welche Heilmittel dürfen bei SB1 im Rahmen einer Blankoverordnung ausgewählt werden?",
+          "antwort": "Nach § 2 Abs. 1 Vertrag § 125a SGB V i. V. m. Anlage 1 Abschnitt B sind bei SB1 vorrangig die motorisch-funktionelle Behandlung, die motorisch-funktionelle Behandlung mit ergotherapeutischer Schiene und die motorisch-funktionelle Behandlung Gruppe sowie als ergänzendes Heilmittel thermische Anwendungen vorgesehen (Kurzfassung)."
+        },
+        {
+          "frage": "Wo liegen die Ampel-Schwellenwerte bei der Diagnosegruppe SB1?",
+          "antwort": "Nach Anlage 1 Abschnitt C Nr. 1.4 zum Vertrag § 125a SGB V Ergotherapie umfasst die grüne Phase 0–128 ZI, die gelbe Phase 129–176 ZI und die rote Phase beginnt ab 177 ZI (mit 9 % Vergütungsabschlag auf die in der roten Phase erbrachten Zeitintervalle, Nr. 1.3). Für LHB- und BVB-Diagnosen gelten die Ampelphasen nicht (Kurzfassung)."
+        },
+        {
+          "frage": "Sind die Erkrankungsbeispiele bei SB1 in Anlage 1 abschließend?",
+          "antwort": "Nein. Anlage 1 Abschnitt B zum Vertrag nach § 125a SGB V Ergotherapie kennzeichnet die aus dem Heilmittelkatalog übernommenen Erkrankungsbeispiele ausdrücklich als nicht abschließend (Kurzfassung)."
+        },
+        {
+          "frage": "Dürfen bei SB1 thermische Anwendungen oder temporäre Schienen selbstständig erbracht werden?",
+          "antwort": "Ja, im Rahmen der für SB1 im Heilmittelkatalog vorgegebenen verordnungsfähigen Heilmittel (§ 2 Abs. 1 Vertrag § 125a SGB V; Anlage 1 Abschnitt B); dies bestätigt für thermische Anwendungen auch FAK Nr. 7 (Fassung vom 29.07.2025, nicht normativ). Bei ergotherapeutischen Schienen verweist FAK Nr. 8 beim Überschreiten der dort geregelten Kostenschwelle auf das Vorgehen nach dem § 125-Vertrag (Einreichen eines Kostenvoranschlags an die Krankenkasse vor Herstellung der Schiene) (Kurzfassung)."
+        }
+      ],
+      "quelle_zeilen": "V:26-28,62-73,120-126,135,152-207,330; A1:16-18,69-93,130-151,172-207,219-240; FAK:35-41,47-52"
+    },
+    "PS3": {
+      "code": "PS3",
+      "bezeichnung": "Wahnhafte und affektive Störungen / Abhängigkeitserkrankungen",
+      "slug": "ergotherapie/blankoverordnung-ps3",
+      "titel": "Blankoverordnung Ergotherapie PS3: Heilmittel & Ampelsystem",
+      "h1": "Blankoverordnung Ergotherapie – Diagnosegruppe PS3",
+      "beschreibung": "Blankoverordnung Ergotherapie Diagnosegruppe PS3 (i. d. F. vom 01.04.2024): Erkrankungsbeispiele, Heilmittel, Ampelsystem (176/200 ZI) und Besonderheiten.",
+      "tldr": "Die Diagnosegruppe PS3 (Wahnhafte und affektive Störungen / Abhängigkeitserkrankungen) ist im Vertrag nach § 125a SGB V Ergotherapie i. d. F. vom 01.04.2024 (Schiedsspruch 2 HE 27-23 vom 14.12.2023) für Blankoverordnungen vereinbart. Anlage 1 sieht als vorrangige Heilmittel psychisch-funktionelle Behandlung (einzeln und Gruppe) sowie Hirnleistungstraining / neuropsychologisch orientierte Behandlung (einzeln und Gruppe) vor; ergänzende Heilmittel sind für PS3 nicht aufgeführt. Die Abgabe erfolgt in Zeitintervallen à 15 Minuten (30 bis 180 Minuten je Termin plus pauschal 1 ZI für Vor-/Nachbereitung und Verlaufsdokumentation) bei maximal 16 Wochen Gültigkeit. Im Ampelsystem umfasst die grüne Phase 0–176 ZI, die gelbe 177–200 ZI und die rote beginnt ab 201 ZI (9 % Abschlag auf ZI der roten Phase; ausgenommen LHB/BVB). Die Vergütung regelt Anlage 2 zum Vertrag nach § 125a SGB V Ergotherapie (Kurzfassung in eigenen Worten).",
+      "eckdaten_caption": "Eckdaten zur Blankoverordnung Ergotherapie PS3 (Kurzfassung)",
+      "eckdaten_hinweis": "Kurzfassung in eigenen Worten auf Basis von Vertrag und Anlage 1/3 nach § 125a SGB V Ergotherapie i. d. F. vom 01.04.2024 (Schiedsspruch 2 HE 27-23 vom 14.12.2023) sowie § 13a HeilM-RL; FAK-Hinweise (Fassung vom 29.07.2025) sind nicht normativ.",
+      "eckdaten": [
+        {
+          "merkmal": "Diagnosegruppe und Bezeichnung",
+          "angabe": "PS3 – Wahnhafte und affektive Störungen / Abhängigkeitserkrankungen (umfasst Schizophrenie, schizotype und wahnhafte Störungen; Affektive Störungen; Psychische und Verhaltensstörungen durch psychotrope Substanzen) (Kurzfassung).",
+          "fundstelle": "Anlage 1 Abschnitt B und Abschnitt C zum Vertrag § 125a SGB V Ergotherapie (i. d. F. vom 01.04.2024)",
+          "quelle_zeilen": "A1:95-108, 128-129"
+        },
+        {
+          "merkmal": "Fassung und Geltungsbeginn",
+          "angabe": "Vertrag und Anlage 1 i. d. F. vom 01.04.2024, festgesetzt gemäß Schiedsspruch 2 HE 27-23 vom 14.12.2023, in Kraft seit 01.04.2024 (Kurzfassung).",
+          "fundstelle": "Vertrag § 125a SGB V Ergotherapie § 12 Abs. 1, Fußnote 1; Anlage 1 Abschnitt D Abs. 1, Fußnote 1",
+          "quelle_zeilen": "V:26-28, 330; A1:16-18, 240"
+        },
+        {
+          "merkmal": "Frequenz und Gesamtdauer",
+          "angabe": "Therapiefrequenz und Gesamtdauer je Blankoverordnung bestimmt die Praxis selbst unter Beachtung der maximalen Gültigkeit von 16 Wochen ab Verordnungsdatum; Beginn innerhalb von 28 Kalendertagen (14 Kalendertagen bei dringlichem Bedarf) (Kurzfassung).",
+          "fundstelle": "§ 1 Abs. 2, § 2 Abs. 2 Vertrag § 125a SGB V Ergotherapie; § 13a Abs. 2 i. V. m. § 15 Abs. 1 HeilM-RL",
+          "quelle_zeilen": "V:120-126, 167-171; RL:652-656, 678-680"
+        },
+        {
+          "merkmal": "Zeitintervalle und Dauer je Termin",
+          "angabe": "Abgabe patientenindividuell in Zeitintervallen (ZI) à 15 Minuten; Therapiezeit je Behandlungstermin mindestens 30 Minuten und höchstens 180 Minuten (Kurzfassung).",
+          "fundstelle": "Begriffsbestimmungen Vertrag § 125a SGB V Ergotherapie; Anlage 1 Abschnitt C Abs. 2",
+          "quelle_zeilen": "V:62-64, 71-73; A1:139-144"
+        },
+        {
+          "merkmal": "Vor-/Nachbereitung & Verlaufsdokumentation",
+          "angabe": "Pauschal 1 zusätzliches ZI (15 Minuten) pro Behandlungstermin abrechenbar; laut FAK Nr. 11 (nicht normativ) ohne eigene Versichertenunterschrift und bei mehreren Heilmitteln an einem Tag durch die Therapeutin oder den Therapeuten zuordenbar (FAK Nr. 12) (Kurzfassung).",
+          "fundstelle": "Begriffsbestimmungen Vertrag § 125a SGB V Ergotherapie; Anlage 1 Abschnitt C Abs. 2; FAK Nr. 11–12",
+          "quelle_zeilen": "V:64-66; A1:145-146; FAK:47-52"
+        },
+        {
+          "merkmal": "Kombination am Termin & Umfeldintegration",
+          "angabe": "Abweichend von § 12 Abs. 8 HeilM-RL können verschiedene Heilmittel (z. B. psychisch-funktionelle Behandlung und Hirnleistungstraining) an einem Termin erbracht werden. Bis zu 2 Termine zur Umfeldintegration sind je Blankoverordnung zulässig (Kurzfassung).",
+          "fundstelle": "Anlage 1 Abschnitt C Abs. 2 und 3 zum Vertrag § 125a SGB V Ergotherapie",
+          "quelle_zeilen": "A1:147-151"
+        },
+        {
+          "merkmal": "Unterbrechungen",
+          "angabe": "Unterbrechungen über 14 Kalendertage beenden die Gültigkeit nicht und erfordern keine Begründung, verlängern aber die 16-Wochen-Frist nicht; gefährdet die Unterbrechung das Therapieziel, wird die Behandlung beendet (Kurzfassung).",
+          "fundstelle": "§ 2 Abs. 6 Vertrag § 125a SGB V Ergotherapie",
+          "quelle_zeilen": "V:190-197"
+        },
+        {
+          "merkmal": "Vergütung",
+          "angabe": "Die Vergütung regelt Anlage 2 zum Vertrag nach § 125a SGB V Ergotherapie.",
+          "fundstelle": "§ 1 Abs. 4 Buchst. b Vertrag § 125a SGB V Ergotherapie; Anlage 1 Abschnitt C Abs. 2",
+          "quelle_zeilen": "V:135; A1:141-142"
+        }
+      ],
+      "ampel_caption": "Ampelsystem für Diagnosegruppe PS3 (Anlage 1 Abschnitt C Nr. 1.1–1.5)",
+      "ampel_hinweis": "Alle ZI-Angaben (à 15 Minuten) beziehen sich auf eine Blankoverordnung (maximal 16 Wochen) inklusive Vor- und Nachbereitung sowie Verlaufsdokumentation. Bei LHB nach § 8 HeilM-RL (§ 32 Abs. 1a SGB V) sowie BVB nach § 106b Abs. 2 Satz 4 SGB V gelten die Ampelphasen Nr. 1.1–1.4 nicht.",
+      "ampel_phasen": [
+        {
+          "phase": "Phase grün",
+          "schwelle": "0 – 176 ZI",
+          "wirkung": "Liegt aus Sicht der Vertragspartner in einem medizinisch-therapeutisch sinnvollen, verhältnismäßigen Rahmen und reicht in der Regel zur Zielerreichung aus; keine steuernde Maßnahme (Kurzfassung).",
+          "fundstelle": "Anlage 1 Abschnitt C Nr. 1.1 und 1.4 zum Vertrag § 125a SGB V Ergotherapie",
+          "quelle_zeilen": "A1:172-177, 209-217"
+        },
+        {
+          "phase": "Phase gelb",
+          "schwelle": "177 – 200 ZI",
+          "wirkung": "Bei vorliegendem individuellem Bedarf eigenverantwortlich einsetzbar; eine Information durch die Krankenkasse an die Praxis kann erfolgen (Kurzfassung).",
+          "fundstelle": "Anlage 1 Abschnitt C Nr. 1.2 und 1.4 zum Vertrag § 125a SGB V Ergotherapie",
+          "quelle_zeilen": "A1:179-184, 209-217"
+        },
+        {
+          "phase": "Phase rot",
+          "schwelle": "ab 201 ZI",
+          "wirkung": "Bei individuellem Heilmittelbedarf eigenverantwortlich einsetzbar; es erfolgt ein Vergütungsabschlag von 9 % auf die innerhalb der roten Phase erbrachten Zeitintervalle unmittelbar im Abrechnungsverfahren durch die Krankenkasse (Kurzfassung).",
+          "fundstelle": "Anlage 1 Abschnitt C Nr. 1.3, 1.4 und 1.5 Abs. 2 zum Vertrag § 125a SGB V Ergotherapie",
+          "quelle_zeilen": "A1:186-192, 209-217, 229-230"
+        },
+        {
+          "phase": "Ausnahme LHB / BVB",
+          "schwelle": "Ampelphasen gelten nicht",
+          "wirkung": "Für Diagnosen des langfristigen Heilmittelbedarfs (§ 8 HeilM-RL / § 32 Abs. 1a SGB V) sowie ICD-10-Codes, die mit PS3 einen besonderen Verordnungsbedarf (§ 106b Abs. 2 Satz 4 SGB V) begründen, gelten die Ampelphasen Nr. 1.1–1.4 nicht (Kurzfassung).",
+          "fundstelle": "Anlage 1 Abschnitt C Nr. 1.4 Abs. 2 zum Vertrag § 125a SGB V Ergotherapie",
+          "quelle_zeilen": "A1:219-222"
+        }
+      ],
+      "listen": [
+        {
+          "titel": "Erkrankungen / Beispiele gemäß Heilmittelkatalog (nicht abschließend; Anlage 1 Abschnitt B)",
+          "eintraege": [
+            "Hinweis in Anlage 1 Abschnitt B: Die jeweils aufgeführten Beispiele gemäß Heilmittelkatalog sind ausdrücklich nicht abschließend.",
+            "Schizophrenes Residuum",
+            "Sonstige Schizophrenie",
+            "Depressive Störungen",
+            "Abhängigkeitssyndrom"
+          ]
+        },
+        {
+          "titel": "Vorrangige Heilmittel bei PS3 (Anlage 1 Abschnitt B)",
+          "eintraege": [
+            "Psychisch-funktionelle Behandlung (Anlage 1 Abschnitt B)",
+            "Psychisch-funktionelle Behandlung Gruppe (Anlage 1 Abschnitt B)",
+            "Hirnleistungstraining / neuropsychologisch orientierte Behandlung (Anlage 1 Abschnitt B)",
+            "Hirnleistungstraining Gruppe (Anlage 1 Abschnitt B)"
+          ]
+        },
+        {
+          "titel": "Ergänzende Heilmittel bei PS3 (Anlage 1 Abschnitt B)",
+          "eintraege": [
+            "In Anlage 1 Abschnitt B sind für die Diagnosegruppe PS3 keine ergänzenden Heilmittel aufgeführt (damit auch keine selbstständigen thermischen Anwendungen nach § 2 Abs. 1 Vertrag § 125a SGB V; vgl. auch FAK Nr. 7, nicht normativ)."
+          ]
+        },
+        {
+          "titel": "Sonstige Besonderheiten bei PS3 (Kurzfassung)",
+          "eintraege": [
+            "Gemeinsame Gruppenbehandlung: Laut FAK Nr. 9 (Fassung vom 29.07.2025, nicht normativ) können Versicherte mit Blankoverordnung gemeinsam mit Versicherten mit Verordnung nach § 125 Abs. 1 SGB V in einer Gruppe behandelt werden (Anlage 1 Abschnitt C Abs. 1).",
+            "Keine parallele Verordnung bei identischem zweistelligem ICD-10: Aufeinanderfolgende Verordnungen zu derselben zweistelligen Diagnose und derselben Diagnosegruppe sind möglich, nicht jedoch parallele Durchführungen während der laufenden 16-Wochen-Gültigkeit (§ 2 Abs. 3 und 4 Vertrag § 125a SGB V)."
+          ]
+        }
+      ],
+      "faq": [
+        {
+          "frage": "Welche Heilmittel sind bei PS3 als Blankoverordnung vorgesehen?",
+          "antwort": "Nach Anlage 1 Abschnitt B zum Vertrag § 125a SGB V Ergotherapie stehen als vorrangige Heilmittel psychisch-funktionelle Behandlung (einzeln und Gruppe) sowie Hirnleistungstraining / neuropsychologisch orientierte Behandlung (einzeln und Gruppe) zur Auswahl; ergänzende Heilmittel nennt Anlage 1 für PS3 nicht (Kurzfassung)."
+        },
+        {
+          "frage": "Welche Ampel-Schwellenwerte gelten bei der Diagnosegruppe PS3?",
+          "antwort": "Nach Anlage 1 Abschnitt C Nr. 1.4 zum Vertrag § 125a SGB V Ergotherapie reicht die grüne Phase von 0 bis 176 ZI, die gelbe Phase von 177 bis 200 ZI und die rote Phase beginnt ab 201 ZI (9 % Vergütungsabschlag auf die ZI innerhalb der roten Phase, Nr. 1.3). Für LHB- und BVB-Diagnosen gelten die Ampelphasen nicht (Kurzfassung)."
+        },
+        {
+          "frage": "Dürfen bei PS3 psychisch-funktionelle Behandlung und Hirnleistungstraining am selben Tag erbracht werden?",
+          "antwort": "Ja. Abweichend von § 12 Abs. 8 HeilM-RL können gemäß Anlage 1 Abschnitt C Abs. 3 verschiedene Heilmittel an einem Behandlungstermin erbracht werden, innerhalb des zulässigen Gesamtrahmens von 30 bis 180 Minuten Therapiezeit je Termin (Anlage 1 Abschnitt C Abs. 2; Kurzfassung)."
+        },
+        {
+          "frage": "Sind die Beispiele für psychische Erkrankungen bei PS3 abschließend?",
+          "antwort": "Nein. Anlage 1 Abschnitt B weist im Tabellenkopf ausdrücklich darauf hin, dass die Beispiele gemäß Heilmittelkatalog (Schizophrenes Residuum, sonstige Schizophrenie, depressive Störungen, Abhängigkeitssyndrom) nicht abschließend sind (Kurzfassung)."
+        }
+      ],
+      "quelle_zeilen": "V:26-28,62-73,120-126,135,152-207,330; A1:16-18,95-108,128-151,172-192,209-240; FAK:35-38,41,47-52"
+    },
+    "PS4": {
+      "code": "PS4",
+      "bezeichnung": "Dementielle Syndrome",
+      "slug": "ergotherapie/blankoverordnung-ps4",
+      "titel": "Blankoverordnung Ergotherapie PS4: Heilmittel & Ampelsystem",
+      "h1": "Blankoverordnung Ergotherapie – Diagnosegruppe PS4",
+      "beschreibung": "Blankoverordnung Ergotherapie Diagnosegruppe PS4 (i. d. F. vom 01.04.2024): Dementielle Syndrome, Heilmittel, Ampelsystem (176/200 ZI) und Regeln.",
+      "tldr": "Die Diagnosegruppe PS4 (Dementielle Syndrome) ist Teil des Vertrags nach § 125a SGB V Ergotherapie i. d. F. vom 01.04.2024 (Schiedsspruch 2 HE 27-23 vom 14.12.2023). Als vorrangige Heilmittel nennt Anlage 1 Hirnleistungstraining / neuropsychologisch orientierte Behandlung (einzeln und Gruppe) sowie psychisch-funktionelle Behandlung (einzeln und Gruppe); ergänzende Heilmittel sind für PS4 nicht aufgeführt. Die Therapie erfolgt in Zeitintervallen à 15 Minuten (30 bis 180 Minuten je Termin plus pauschal 1 ZI für Vor-/Nachbereitung und Verlaufsdokumentation) innerhalb von maximal 16 Wochen Gültigkeit; bis zu 2 Termine zur Integration in das häusliche und soziale Umfeld sind möglich (ein Hausbesuch setzt jedoch die ärztliche Verordnung voraus). Das Ampelsystem liegt bei 0–176 ZI (grün), 177–200 ZI (gelb) und ab 201 ZI (rot, 9 % Abschlag; ausgenommen LHB/BVB). Die Vergütung regelt Anlage 2 zum Vertrag nach § 125a SGB V Ergotherapie (Kurzfassung in eigenen Worten).",
+      "eckdaten_caption": "Eckdaten zur Blankoverordnung Ergotherapie PS4 (Kurzfassung)",
+      "eckdaten_hinweis": "Kurzfassung in eigenen Worten auf Basis von Vertrag und Anlage 1/3 nach § 125a SGB V Ergotherapie i. d. F. vom 01.04.2024 (Schiedsspruch 2 HE 27-23 vom 14.12.2023) sowie § 13a HeilM-RL; FAK-Hinweise (Fassung vom 29.07.2025) sind nicht normativ.",
+      "eckdaten": [
+        {
+          "merkmal": "Diagnosegruppe und Bezeichnung",
+          "angabe": "PS4 – Dementielle Syndrome (Kurzfassung).",
+          "fundstelle": "Anlage 1 Abschnitt B und Abschnitt C zum Vertrag § 125a SGB V Ergotherapie (i. d. F. vom 01.04.2024)",
+          "quelle_zeilen": "A1:110-111, 129"
+        },
+        {
+          "merkmal": "Fassung und Geltungsbeginn",
+          "angabe": "Vertrag und Anlage 1 i. d. F. vom 01.04.2024, festgesetzt gemäß Schiedsspruch 2 HE 27-23 vom 14.12.2023, in Kraft seit 01.04.2024 (Kurzfassung).",
+          "fundstelle": "Vertrag § 125a SGB V Ergotherapie § 12 Abs. 1, Fußnote 1; Anlage 1 Abschnitt D Abs. 1, Fußnote 1",
+          "quelle_zeilen": "V:26-28, 330; A1:16-18, 240"
+        },
+        {
+          "merkmal": "Frequenz und Gesamtdauer",
+          "angabe": "Therapiefrequenz und Gesamtdauer je Blankoverordnung bestimmt die Praxis selbst unter Beachtung der maximalen Gültigkeit von 16 Wochen ab Verordnungsdatum; Beginn innerhalb von 28 Kalendertagen (14 Kalendertagen bei dringlichem Bedarf) (Kurzfassung).",
+          "fundstelle": "§ 1 Abs. 2, § 2 Abs. 2 Vertrag § 125a SGB V Ergotherapie; § 13a Abs. 2 i. V. m. § 15 Abs. 1 HeilM-RL",
+          "quelle_zeilen": "V:120-126, 167-171; RL:652-656, 678-680"
+        },
+        {
+          "merkmal": "Zeitintervalle und Dauer je Termin",
+          "angabe": "Abgabe patientenindividuell in Zeitintervallen (ZI) à 15 Minuten; Therapiezeit je Behandlungstermin mindestens 30 Minuten und höchstens 180 Minuten (Kurzfassung).",
+          "fundstelle": "Begriffsbestimmungen Vertrag § 125a SGB V Ergotherapie; Anlage 1 Abschnitt C Abs. 2",
+          "quelle_zeilen": "V:62-64, 71-73; A1:139-144"
+        },
+        {
+          "merkmal": "Vor-/Nachbereitung & Verlaufsdokumentation",
+          "angabe": "Pauschal 1 zusätzliches ZI (15 Minuten) pro Behandlungstermin abrechenbar; laut FAK Nr. 11 (nicht normativ) ohne eigene Versichertenunterschrift und bei mehreren Heilmitteln an einem Tag durch die Therapeutin oder den Therapeuten zuordenbar (FAK Nr. 12) (Kurzfassung).",
+          "fundstelle": "Begriffsbestimmungen Vertrag § 125a SGB V Ergotherapie; Anlage 1 Abschnitt C Abs. 2; FAK Nr. 11–12",
+          "quelle_zeilen": "V:64-66; A1:145-146; FAK:47-52"
+        },
+        {
+          "merkmal": "Kombination am Termin & Umfeldintegration",
+          "angabe": "Abweichend von § 12 Abs. 8 HeilM-RL können verschiedene Heilmittel an einem Termin erbracht werden. Je Blankoverordnung sind bis zu 2 Behandlungstermine zur Integration in das häusliche und soziale Umfeld zulässig; ein Hausbesuch erfordert eine ärztliche Verordnung (Kurzfassung).",
+          "fundstelle": "Anlage 1 Abschnitt C Abs. 2 und 3; § 2 Abs. 9 Vertrag § 125a SGB V Ergotherapie",
+          "quelle_zeilen": "A1:147-151; V:213-222"
+        },
+        {
+          "merkmal": "Unterbrechungen",
+          "angabe": "Unterbrechungen über 14 Kalendertage führen nicht zur Ungültigkeit und müssen nicht begründet werden, verlängern die 16-Wochen-Frist aber nicht; bei Gefährdung des Therapieziels ist zu beenden (Kurzfassung).",
+          "fundstelle": "§ 2 Abs. 6 Vertrag § 125a SGB V Ergotherapie",
+          "quelle_zeilen": "V:190-197"
+        },
+        {
+          "merkmal": "Vergütung",
+          "angabe": "Die Vergütung regelt Anlage 2 zum Vertrag nach § 125a SGB V Ergotherapie.",
+          "fundstelle": "§ 1 Abs. 4 Buchst. b Vertrag § 125a SGB V Ergotherapie; Anlage 1 Abschnitt C Abs. 2",
+          "quelle_zeilen": "V:135; A1:141-142"
+        }
+      ],
+      "ampel_caption": "Ampelsystem für Diagnosegruppe PS4 (Anlage 1 Abschnitt C Nr. 1.1–1.5)",
+      "ampel_hinweis": "Alle ZI-Angaben (à 15 Minuten) beziehen sich auf eine Blankoverordnung (maximal 16 Wochen) inklusive Vor- und Nachbereitung sowie Verlaufsdokumentation. Bei LHB nach § 8 HeilM-RL (§ 32 Abs. 1a SGB V) sowie BVB nach § 106b Abs. 2 Satz 4 SGB V gelten die Ampelphasen Nr. 1.1–1.4 nicht.",
+      "ampel_phasen": [
+        {
+          "phase": "Phase grün",
+          "schwelle": "0 – 176 ZI",
+          "wirkung": "Liegt aus Sicht der Vertragspartner in einem medizinisch-therapeutisch sinnvollen, verhältnismäßigen Rahmen und reicht in der Regel zur Zielerreichung aus; keine steuernde Maßnahme (Kurzfassung).",
+          "fundstelle": "Anlage 1 Abschnitt C Nr. 1.1 und 1.4 zum Vertrag § 125a SGB V Ergotherapie",
+          "quelle_zeilen": "A1:172-177, 209-217"
+        },
+        {
+          "phase": "Phase gelb",
+          "schwelle": "177 – 200 ZI",
+          "wirkung": "Bei vorliegendem individuellem Bedarf eigenverantwortlich einsetzbar; eine Information durch die Krankenkasse an die Praxis kann erfolgen (Kurzfassung).",
+          "fundstelle": "Anlage 1 Abschnitt C Nr. 1.2 und 1.4 zum Vertrag § 125a SGB V Ergotherapie",
+          "quelle_zeilen": "A1:179-184, 209-217"
+        },
+        {
+          "phase": "Phase rot",
+          "schwelle": "ab 201 ZI",
+          "wirkung": "Bei individuellem Heilmittelbedarf eigenverantwortlich einsetzbar; es erfolgt ein Vergütungsabschlag von 9 % auf die innerhalb der roten Phase erbrachten Zeitintervalle unmittelbar im Abrechnungsverfahren durch die Krankenkasse (Kurzfassung).",
+          "fundstelle": "Anlage 1 Abschnitt C Nr. 1.3, 1.4 und 1.5 Abs. 2 zum Vertrag § 125a SGB V Ergotherapie",
+          "quelle_zeilen": "A1:186-192, 209-217, 229-230"
+        },
+        {
+          "phase": "Ausnahme LHB / BVB",
+          "schwelle": "Ampelphasen gelten nicht",
+          "wirkung": "Für Diagnosen des langfristigen Heilmittelbedarfs (§ 8 HeilM-RL / § 32 Abs. 1a SGB V) sowie ICD-10-Codes, die mit PS4 einen besonderen Verordnungsbedarf (§ 106b Abs. 2 Satz 4 SGB V) begründen, gelten die Ampelphasen Nr. 1.1–1.4 nicht (Kurzfassung).",
+          "fundstelle": "Anlage 1 Abschnitt C Nr. 1.4 Abs. 2 zum Vertrag § 125a SGB V Ergotherapie",
+          "quelle_zeilen": "A1:219-222"
+        }
+      ],
+      "listen": [
+        {
+          "titel": "Erkrankungen / Beispiele gemäß Heilmittelkatalog (nicht abschließend; Anlage 1 Abschnitt B)",
+          "eintraege": [
+            "Hinweis in Anlage 1 Abschnitt B: Die aufgeführten Beispiele gemäß Heilmittelkatalog sind ausdrücklich nicht abschließend.",
+            "Morbus Alzheimer, insbesondere im Stadium der leichten Demenz (Clinical Dementia Rating [CDR] 0,5 und 1,0)"
+          ]
+        },
+        {
+          "titel": "Vorrangige Heilmittel bei PS4 (Anlage 1 Abschnitt B)",
+          "eintraege": [
+            "Hirnleistungstraining / neuropsychologisch orientierte Behandlung (Anlage 1 Abschnitt B)",
+            "Hirnleistungstraining Gruppe (Anlage 1 Abschnitt B)",
+            "Psychisch-funktionelle Behandlung (Anlage 1 Abschnitt B)",
+            "Psychisch-funktionelle Behandlung Gruppe (Anlage 1 Abschnitt B)"
+          ]
+        },
+        {
+          "titel": "Ergänzende Heilmittel bei PS4 (Anlage 1 Abschnitt B)",
+          "eintraege": [
+            "In Anlage 1 Abschnitt B sind für die Diagnosegruppe PS4 keine ergänzenden Heilmittel aufgeführt (damit auch keine selbstständigen thermischen Anwendungen nach § 2 Abs. 1 Vertrag § 125a SGB V; vgl. auch FAK Nr. 7, nicht normativ)."
+          ]
+        },
+        {
+          "titel": "Sonstige Besonderheiten bei PS4 (Kurzfassung)",
+          "eintraege": [
+            "Umfeldintegration und Hausbesuch: Innerhalb einer Blankoverordnung können bis zu 2 Behandlungstermine zur Integration in das häusliche und soziale Umfeld stattfinden (Anlage 1 Abschnitt C Abs. 2); ein Hausbesuch darf jedoch nur erfolgen, wenn die oder der Verordnende ihn verordnet hat (§ 2 Abs. 9 Vertrag § 125a SGB V).",
+            "Gemeinsame Gruppenbehandlung: Laut FAK Nr. 9 (Fassung vom 29.07.2025, nicht normativ) dürfen Versicherte mit Blankoverordnung gemeinsam mit Versicherten mit regulärer Verordnung (§ 125 Abs. 1 SGB V) in einer Gruppe behandelt werden (Anlage 1 Abschnitt C Abs. 1)."
+          ]
+        }
+      ],
+      "faq": [
+        {
+          "frage": "Welche Heilmittel dürfen bei PS4 im Rahmen einer Blankoverordnung erbracht werden?",
+          "antwort": "Nach Anlage 1 Abschnitt B zum Vertrag § 125a SGB V Ergotherapie sind bei PS4 vorrangig Hirnleistungstraining / neuropsychologisch orientierte Behandlung (einzeln und Gruppe) sowie psychisch-funktionelle Behandlung (einzeln und Gruppe) vorgesehen; ergänzende Heilmittel sind für PS4 nicht aufgeführt (Kurzfassung)."
+        },
+        {
+          "frage": "Welche Ampel-Schwellenwerte gelten bei der Diagnosegruppe PS4?",
+          "antwort": "Wie bei PS3 liegt die grüne Phase bei 0–176 ZI, die gelbe Phase bei 177–200 ZI und die rote Phase ab 201 ZI (mit 9 % Vergütungsabschlag auf Zeitintervalle innerhalb der roten Phase, Anlage 1 Abschnitt C Nr. 1.3–1.4). Für LHB- und BVB-Diagnosen gelten die Ampelphasen nicht (Kurzfassung)."
+        },
+        {
+          "frage": "Gilt Morbus Alzheimer in Anlage 1 als einziges Beispiel für PS4?",
+          "antwort": "Anlage 1 Abschnitt B nennt als Beispiel gemäß Heilmittelkatalog Morbus Alzheimer, insbesondere im Stadium der leichten Demenz (Clinical Dementia Rating [CDR] 0,5 und 1,0), kennzeichnet alle Beispiele der Tabelle jedoch ausdrücklich als nicht abschließend (Kurzfassung)."
+        },
+        {
+          "frage": "Kann bei PS4 ein Hausbesuch ohne ärztliches Kreuz durchgeführt werden?",
+          "antwort": "Nein. Nach § 2 Abs. 9 Vertrag § 125a SGB V Ergotherapie ist ein Hausbesuch ohne ärztliche Verordnung nicht möglich; eine Änderung auf „Ja“ darf nur die oder der Verordnende mit erneuter Unterschrift und Datum vornehmen. Zwar sind je Blankoverordnung bis zu 2 Termine zur Integration in das häusliche und soziale Umfeld möglich (Anlage 1 Abschnitt C Abs. 2), der Hausbesuch selbst bleibt aber verordnungspflichtig (Kurzfassung)."
+        }
+      ],
+      "quelle_zeilen": "V:26-28,62-73,120-126,135,152-222,330; A1:16-18,110-151,172-192,209-240; FAK:35-38,41,47-52"
+    }
+  }
+}

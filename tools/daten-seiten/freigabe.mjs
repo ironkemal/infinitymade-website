@@ -46,6 +46,7 @@ const ALLE_DATENFAMILIEN = Object.freeze([
   'massnahme',
   'heilmrl_allgemein',
   'telemedizin',
+  'blanko_ergo',
 ]);
 
 /**
@@ -303,6 +304,7 @@ export function pruefeQuellenHashes({
     { familie: 'massnahme', hashSchluessel: 'massnahmen', pfad: quellPfad('massnahmen') },
     { familie: 'heilmrl_allgemein', hashSchluessel: 'heilmrl_allgemein', pfad: quellPfad('heilmrlAllgemein') },
     { familie: 'telemedizin', hashSchluessel: 'telemedizin', pfad: quellPfad('telemedizin') },
+    { familie: 'blanko_ergo', hashSchluessel: 'blanko_ergo', pfad: quellPfad('blankoErgo') },
   ];
   for (const { familie, hashSchluessel, pfad } of modulPruefungen) {
     if (
@@ -454,11 +456,13 @@ function fallbackMetaAusSlug(slug) {
               ? 'vo_aenderung'
               : datei === 'nicht-verordnungsfaehige-heilmittel'
                 ? 'nicht_verordnungsfaehig'
-                : datei.includes('blankoverordnung')
-                  ? 'blanko'
-                  : datei === 'telemedizin' || datei === 'heilmittel-telemedizin'
-                    ? 'telemedizin'
-                    : 'vergleich';
+                : ordner === 'ergotherapie' && datei.startsWith('blankoverordnung')
+                  ? 'blanko_ergo'
+                  : datei.includes('blankoverordnung')
+                    ? 'blanko'
+                    : datei === 'telemedizin' || datei === 'heilmittel-telemedizin'
+                      ? 'telemedizin'
+                      : 'vergleich';
   return {
     slug,
     url: `/daten/${slug}.html`,

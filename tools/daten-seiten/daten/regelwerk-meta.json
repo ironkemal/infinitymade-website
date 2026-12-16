@@ -85,6 +85,22 @@
     "physio_vertrag": {
       "volltext": "Vertrag nach § 125 Abs. 1 SGB V über die Versorgung mit Leistungen der Physiotherapie und deren Vergütung (GKV-Spitzenverband und Physiotherapie-Verbände), Lesefassung nach der Ergänzungsvereinbarung vom 04.04.2022",
       "link": "https://www.gkv-spitzenverband.de/media/dokumente/krankenversicherung/ambulante-leistungen/heilmittel/vertraege-125abs1/physiotherapie/20220331-vertrag-lesefassung-stand-04-04-2022-telemedizinische-leistungen-physiotherapie.pdf"
+    },
+    "blanko_ergo_vertrag": {
+      "volltext": "GKV-Spitzenverband, BED und DVE: Vertrag nach § 125a SGB V über die Heilmittelversorgung mit erweiterter Versorgungsverantwortung in der Ergotherapie und deren Vergütung i. d. F. vom 01.04.2024 (gemäß Schiedsspruch 2 HE 27-23 vom 14.12.2023, in Kraft ab 01.04.2024)",
+      "link": "https://www.gkv-spitzenverband.de/media/dokumente/krankenversicherung/ambulante-leistungen/heilmittel/vertraege-nach-125a/ergo/20240215-vertrag-nach-125a-sgb-v-ergotherapie-bf.pdf"
+    },
+    "blanko_ergo_anlage1": {
+      "volltext": "GKV-Spitzenverband, BED und DVE: Anlage 1 (Indikationsspezifische Anlage für die Diagnosegruppen PS3, PS4 und SB1) zum Vertrag nach § 125a SGB V für Ergotherapie i. d. F. vom 01.04.2024 (gemäß Schiedsspruch 2 HE 27-23 vom 14.12.2023, in Kraft ab 01.04.2024)",
+      "link": "https://www.gkv-spitzenverband.de/media/dokumente/krankenversicherung/ambulante-leistungen/heilmittel/vertraege-nach-125a/ergo/20240215-ergo-anlage-1-indikationssp-anlage-nach-125a-sgb-v-bf.pdf"
+    },
+    "blanko_ergo_anlage3": {
+      "volltext": "GKV-Spitzenverband, BED und DVE: Anlage 3 (Notwendige Angaben auf der Heilmittelverordnung mit erweiterter Versorgungsverantwortung und einheitliche Regelungen zur Abrechnung) zum Vertrag nach § 125a SGB V für Ergotherapie i. d. F. vom 01.04.2024 (gemäß Schiedsspruch 2 HE 27-23 vom 14.12.2023)",
+      "link": "https://www.gkv-spitzenverband.de/media/dokumente/krankenversicherung/ambulante-leistungen/heilmittel/vertraege-nach-125a/ergo/20240215-ergo-anlage-3-nach-125a-sgb-v-bf.pdf"
+    },
+    "blanko_ergo_fak": {
+      "volltext": "GKV-Spitzenverband, BED und DVE: Fragen-Antworten-Katalog zum Vertrag nach § 125a SGB V in der Ergotherapie (Fassung vom 29.07.2025; nicht normativ, Vorrang hat der Vertrag)",
+      "link": "https://www.gkv-spitzenverband.de/media/dokumente/krankenversicherung/ambulante-leistungen/heilmittel/vertraege-nach-125a/ergo/20250725-fak-vertrag-125a-ergotherapie-bf.pdf"
     }
   }
 }
