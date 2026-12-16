@@ -240,7 +240,11 @@
     "physiotherapie/positionsnummer-29951": "2026-12-14",
     "physiotherapie/telemedizin": "2026-12-14",
     "ergotherapie/massnahme-therapieergaenzende-massnahmen": "2026-12-14",
-    "ergotherapie/telemedizin": "2026-12-15"
+    "ergotherapie/telemedizin": "2026-12-15",
+    "ergotherapie/blankoverordnung": "2026-12-16",
+    "ergotherapie/blankoverordnung-ps3": "2026-12-16",
+    "ergotherapie/blankoverordnung-ps4": "2026-12-16",
+    "ergotherapie/blankoverordnung-sb1": "2026-12-16"
   },
   "quellen_hashes": {
     "regelwerk": "15217709fa88fa4f5c72cf817c0f23dbe0308368028ead356d365513df3a32e4",
@@ -2915,6 +2919,179 @@
       "verwandt": [
         "allgemein/hoechstmengen-heilmittel-diagnosegruppen",
         "ergotherapie/langfristiger-heilmittelbedarf-sb3"
+      ]
+    },
+    "ergotherapie/blankoverordnung": {
+      "slug": "ergotherapie/blankoverordnung",
+      "url": "/daten/ergotherapie/blankoverordnung.html",
+      "kategorie": "ergo",
+      "familie": "blanko_ergo",
+      "datenfamilie": "blanko_ergo",
+      "prioritaet": 999,
+      "titel": "Blankoverordnung Ergotherapie (§ 125a SGB V): Übersicht & Ampelsystem",
+      "h1": "Blankoverordnung in der Ergotherapie (§ 125a SGB V)",
+      "abgleich_am": "2026-12-06",
+      "quellen": [
+        {
+          "volltext": "GKV-Spitzenverband, BED und DVE: Vertrag nach § 125a SGB V über die Heilmittelversorgung mit erweiterter Versorgungsverantwortung in der Ergotherapie und deren Vergütung i. d. F. vom 01.04.2024 (gemäß Schiedsspruch 2 HE 27-23 vom 14.12.2023, in Kraft ab 01.04.2024)",
+          "link": "https://www.gkv-spitzenverband.de/media/dokumente/krankenversicherung/ambulante-leistungen/heilmittel/vertraege-nach-125a/ergo/20240215-vertrag-nach-125a-sgb-v-ergotherapie-bf.pdf"
+        },
+        {
+          "volltext": "GKV-Spitzenverband, BED und DVE: Anlage 1 (Indikationsspezifische Anlage für die Diagnosegruppen PS3, PS4 und SB1) zum Vertrag nach § 125a SGB V für Ergotherapie i. d. F. vom 01.04.2024 (gemäß Schiedsspruch 2 HE 27-23 vom 14.12.2023, in Kraft ab 01.04.2024)",
+          "link": "https://www.gkv-spitzenverband.de/media/dokumente/krankenversicherung/ambulante-leistungen/heilmittel/vertraege-nach-125a/ergo/20240215-ergo-anlage-1-indikationssp-anlage-nach-125a-sgb-v-bf.pdf"
+        },
+        {
+          "volltext": "GKV-Spitzenverband, BED und DVE: Anlage 3 (Notwendige Angaben auf der Heilmittelverordnung mit erweiterter Versorgungsverantwortung und einheitliche Regelungen zur Abrechnung) zum Vertrag nach § 125a SGB V für Ergotherapie i. d. F. vom 01.04.2024 (gemäß Schiedsspruch 2 HE 27-23 vom 14.12.2023)",
+          "link": "https://www.gkv-spitzenverband.de/media/dokumente/krankenversicherung/ambulante-leistungen/heilmittel/vertraege-nach-125a/ergo/20240215-ergo-anlage-3-nach-125a-sgb-v-bf.pdf"
+        },
+        {
+          "volltext": "GKV-Spitzenverband, BED und DVE: Fragen-Antworten-Katalog zum Vertrag nach § 125a SGB V in der Ergotherapie (Fassung vom 29.07.2025; nicht normativ, Vorrang hat der Vertrag)",
+          "link": "https://www.gkv-spitzenverband.de/media/dokumente/krankenversicherung/ambulante-leistungen/heilmittel/vertraege-nach-125a/ergo/20250725-fak-vertrag-125a-ergotherapie-bf.pdf"
+        },
+        {
+          "herausgeber": "Gemeinsamer Bundesausschuss (G-BA)",
+          "titel": "Heilmittel-Richtlinie (HeilM-RL)",
+          "stand": "2025-05-15",
+          "gueltig_ab": "2025-08-05",
+          "link": "https://www.g-ba.de/richtlinien/12/"
+        }
+      ],
+      "verwandt": [
+        "ergotherapie/blankoverordnung-ps3",
+        "ergotherapie/blankoverordnung-ps4",
+        "ergotherapie/blankoverordnung-sb1",
+        "ergotherapie/diagnosegruppe-ps3",
+        "ergotherapie/diagnosegruppe-ps4",
+        "ergotherapie/diagnosegruppe-sb1"
+      ]
+    },
+    "ergotherapie/blankoverordnung-ps3": {
+      "slug": "ergotherapie/blankoverordnung-ps3",
+      "url": "/daten/ergotherapie/blankoverordnung-ps3.html",
+      "kategorie": "ergo",
+      "familie": "blanko_ergo",
+      "datenfamilie": "blanko_ergo",
+      "prioritaet": 999,
+      "titel": "Blankoverordnung Ergotherapie PS3: Heilmittel & Ampelsystem",
+      "h1": "Blankoverordnung Ergotherapie – Diagnosegruppe PS3",
+      "abgleich_am": "2026-12-06",
+      "quellen": [
+        {
+          "volltext": "GKV-Spitzenverband, BED und DVE: Vertrag nach § 125a SGB V über die Heilmittelversorgung mit erweiterter Versorgungsverantwortung in der Ergotherapie und deren Vergütung i. d. F. vom 01.04.2024 (gemäß Schiedsspruch 2 HE 27-23 vom 14.12.2023, in Kraft ab 01.04.2024)",
+          "link": "https://www.gkv-spitzenverband.de/media/dokumente/krankenversicherung/ambulante-leistungen/heilmittel/vertraege-nach-125a/ergo/20240215-vertrag-nach-125a-sgb-v-ergotherapie-bf.pdf"
+        },
+        {
+          "volltext": "GKV-Spitzenverband, BED und DVE: Anlage 1 (Indikationsspezifische Anlage für die Diagnosegruppen PS3, PS4 und SB1) zum Vertrag nach § 125a SGB V für Ergotherapie i. d. F. vom 01.04.2024 (gemäß Schiedsspruch 2 HE 27-23 vom 14.12.2023, in Kraft ab 01.04.2024)",
+          "link": "https://www.gkv-spitzenverband.de/media/dokumente/krankenversicherung/ambulante-leistungen/heilmittel/vertraege-nach-125a/ergo/20240215-ergo-anlage-1-indikationssp-anlage-nach-125a-sgb-v-bf.pdf"
+        },
+        {
+          "volltext": "GKV-Spitzenverband, BED und DVE: Anlage 3 (Notwendige Angaben auf der Heilmittelverordnung mit erweiterter Versorgungsverantwortung und einheitliche Regelungen zur Abrechnung) zum Vertrag nach § 125a SGB V für Ergotherapie i. d. F. vom 01.04.2024 (gemäß Schiedsspruch 2 HE 27-23 vom 14.12.2023)",
+          "link": "https://www.gkv-spitzenverband.de/media/dokumente/krankenversicherung/ambulante-leistungen/heilmittel/vertraege-nach-125a/ergo/20240215-ergo-anlage-3-nach-125a-sgb-v-bf.pdf"
+        },
+        {
+          "volltext": "GKV-Spitzenverband, BED und DVE: Fragen-Antworten-Katalog zum Vertrag nach § 125a SGB V in der Ergotherapie (Fassung vom 29.07.2025; nicht normativ, Vorrang hat der Vertrag)",
+          "link": "https://www.gkv-spitzenverband.de/media/dokumente/krankenversicherung/ambulante-leistungen/heilmittel/vertraege-nach-125a/ergo/20250725-fak-vertrag-125a-ergotherapie-bf.pdf"
+        },
+        {
+          "herausgeber": "Gemeinsamer Bundesausschuss (G-BA)",
+          "titel": "Heilmittel-Richtlinie (HeilM-RL)",
+          "stand": "2025-05-15",
+          "gueltig_ab": "2025-08-05",
+          "link": "https://www.g-ba.de/richtlinien/12/"
+        }
+      ],
+      "code": "PS3",
+      "verwandt": [
+        "ergotherapie/blankoverordnung",
+        "ergotherapie/blankoverordnung-ps4",
+        "ergotherapie/blankoverordnung-sb1",
+        "ergotherapie/diagnosegruppe-ps3"
+      ]
+    },
+    "ergotherapie/blankoverordnung-ps4": {
+      "slug": "ergotherapie/blankoverordnung-ps4",
+      "url": "/daten/ergotherapie/blankoverordnung-ps4.html",
+      "kategorie": "ergo",
+      "familie": "blanko_ergo",
+      "datenfamilie": "blanko_ergo",
+      "prioritaet": 999,
+      "titel": "Blankoverordnung Ergotherapie PS4: Heilmittel & Ampelsystem",
+      "h1": "Blankoverordnung Ergotherapie – Diagnosegruppe PS4",
+      "abgleich_am": "2026-12-06",
+      "quellen": [
+        {
+          "volltext": "GKV-Spitzenverband, BED und DVE: Vertrag nach § 125a SGB V über die Heilmittelversorgung mit erweiterter Versorgungsverantwortung in der Ergotherapie und deren Vergütung i. d. F. vom 01.04.2024 (gemäß Schiedsspruch 2 HE 27-23 vom 14.12.2023, in Kraft ab 01.04.2024)",
+          "link": "https://www.gkv-spitzenverband.de/media/dokumente/krankenversicherung/ambulante-leistungen/heilmittel/vertraege-nach-125a/ergo/20240215-vertrag-nach-125a-sgb-v-ergotherapie-bf.pdf"
+        },
+        {
+          "volltext": "GKV-Spitzenverband, BED und DVE: Anlage 1 (Indikationsspezifische Anlage für die Diagnosegruppen PS3, PS4 und SB1) zum Vertrag nach § 125a SGB V für Ergotherapie i. d. F. vom 01.04.2024 (gemäß Schiedsspruch 2 HE 27-23 vom 14.12.2023, in Kraft ab 01.04.2024)",
+          "link": "https://www.gkv-spitzenverband.de/media/dokumente/krankenversicherung/ambulante-leistungen/heilmittel/vertraege-nach-125a/ergo/20240215-ergo-anlage-1-indikationssp-anlage-nach-125a-sgb-v-bf.pdf"
+        },
+        {
+          "volltext": "GKV-Spitzenverband, BED und DVE: Anlage 3 (Notwendige Angaben auf der Heilmittelverordnung mit erweiterter Versorgungsverantwortung und einheitliche Regelungen zur Abrechnung) zum Vertrag nach § 125a SGB V für Ergotherapie i. d. F. vom 01.04.2024 (gemäß Schiedsspruch 2 HE 27-23 vom 14.12.2023)",
+          "link": "https://www.gkv-spitzenverband.de/media/dokumente/krankenversicherung/ambulante-leistungen/heilmittel/vertraege-nach-125a/ergo/20240215-ergo-anlage-3-nach-125a-sgb-v-bf.pdf"
+        },
+        {
+          "volltext": "GKV-Spitzenverband, BED und DVE: Fragen-Antworten-Katalog zum Vertrag nach § 125a SGB V in der Ergotherapie (Fassung vom 29.07.2025; nicht normativ, Vorrang hat der Vertrag)",
+          "link": "https://www.gkv-spitzenverband.de/media/dokumente/krankenversicherung/ambulante-leistungen/heilmittel/vertraege-nach-125a/ergo/20250725-fak-vertrag-125a-ergotherapie-bf.pdf"
+        },
+        {
+          "herausgeber": "Gemeinsamer Bundesausschuss (G-BA)",
+          "titel": "Heilmittel-Richtlinie (HeilM-RL)",
+          "stand": "2025-05-15",
+          "gueltig_ab": "2025-08-05",
+          "link": "https://www.g-ba.de/richtlinien/12/"
+        }
+      ],
+      "code": "PS4",
+      "verwandt": [
+        "ergotherapie/blankoverordnung",
+        "ergotherapie/blankoverordnung-ps3",
+        "ergotherapie/blankoverordnung-sb1",
+        "ergotherapie/diagnosegruppe-ps4"
+      ]
+    },
+    "ergotherapie/blankoverordnung-sb1": {
+      "slug": "ergotherapie/blankoverordnung-sb1",
+      "url": "/daten/ergotherapie/blankoverordnung-sb1.html",
+      "kategorie": "ergo",
+      "familie": "blanko_ergo",
+      "datenfamilie": "blanko_ergo",
+      "prioritaet": 999,
+      "titel": "Blankoverordnung Ergotherapie SB1: Heilmittel & Ampelsystem",
+      "h1": "Blankoverordnung Ergotherapie – Diagnosegruppe SB1",
+      "abgleich_am": "2026-12-06",
+      "quellen": [
+        {
+          "volltext": "GKV-Spitzenverband, BED und DVE: Vertrag nach § 125a SGB V über die Heilmittelversorgung mit erweiterter Versorgungsverantwortung in der Ergotherapie und deren Vergütung i. d. F. vom 01.04.2024 (gemäß Schiedsspruch 2 HE 27-23 vom 14.12.2023, in Kraft ab 01.04.2024)",
+          "link": "https://www.gkv-spitzenverband.de/media/dokumente/krankenversicherung/ambulante-leistungen/heilmittel/vertraege-nach-125a/ergo/20240215-vertrag-nach-125a-sgb-v-ergotherapie-bf.pdf"
+        },
+        {
+          "volltext": "GKV-Spitzenverband, BED und DVE: Anlage 1 (Indikationsspezifische Anlage für die Diagnosegruppen PS3, PS4 und SB1) zum Vertrag nach § 125a SGB V für Ergotherapie i. d. F. vom 01.04.2024 (gemäß Schiedsspruch 2 HE 27-23 vom 14.12.2023, in Kraft ab 01.04.2024)",
+          "link": "https://www.gkv-spitzenverband.de/media/dokumente/krankenversicherung/ambulante-leistungen/heilmittel/vertraege-nach-125a/ergo/20240215-ergo-anlage-1-indikationssp-anlage-nach-125a-sgb-v-bf.pdf"
+        },
+        {
+          "volltext": "GKV-Spitzenverband, BED und DVE: Anlage 3 (Notwendige Angaben auf der Heilmittelverordnung mit erweiterter Versorgungsverantwortung und einheitliche Regelungen zur Abrechnung) zum Vertrag nach § 125a SGB V für Ergotherapie i. d. F. vom 01.04.2024 (gemäß Schiedsspruch 2 HE 27-23 vom 14.12.2023)",
+          "link": "https://www.gkv-spitzenverband.de/media/dokumente/krankenversicherung/ambulante-leistungen/heilmittel/vertraege-nach-125a/ergo/20240215-ergo-anlage-3-nach-125a-sgb-v-bf.pdf"
+        },
+        {
+          "volltext": "GKV-Spitzenverband, BED und DVE: Fragen-Antworten-Katalog zum Vertrag nach § 125a SGB V in der Ergotherapie (Fassung vom 29.07.2025; nicht normativ, Vorrang hat der Vertrag)",
+          "link": "https://www.gkv-spitzenverband.de/media/dokumente/krankenversicherung/ambulante-leistungen/heilmittel/vertraege-nach-125a/ergo/20250725-fak-vertrag-125a-ergotherapie-bf.pdf"
+        },
+        {
+          "herausgeber": "Gemeinsamer Bundesausschuss (G-BA)",
+          "titel": "Heilmittel-Richtlinie (HeilM-RL)",
+          "stand": "2025-05-15",
+          "gueltig_ab": "2025-08-05",
+          "link": "https://www.g-ba.de/richtlinien/12/"
+        }
+      ],
+      "code": "SB1",
+      "verwandt": [
+        "ergotherapie/blankoverordnung",
+        "ergotherapie/blankoverordnung-ps3",
+        "ergotherapie/blankoverordnung-ps4",
+        "ergotherapie/diagnosegruppe-sb1"
       ]
     },
     "ergotherapie/langfristiger-heilmittelbedarf-en1": {
