@@ -778,11 +778,11 @@ yeniden araştırılıyor demektir.
 | `20261125_Physiotherapie_Vertrag_125a_Anlage_2` — ⚠️ yalnız yerel | Lesefassung gültig ab 01.01.2027 | ⏳ GELECEK (ab 01.01.2027); Vorgänger W-23 | Z-03 · **kart W-40** |
 | `20251211_Physiotherapie_Vertrag_125_Anhang_1_zur_Anlage_2_barrierefrei` — ⚠️ yalnız yerel | Muster Versichertenbestätigung 21901/21904 | ✅ GEÇERLİ (von W-39 B (10) weiter referenziert) | **kart W-42** |
 | `wissensbank/podologie/20250617_Podologie_Anlage_2` | i.d.F. 01.07.2025 | ✅ GEÇERLİ | Z-04 |
-| `wissensbank/podologie/20250617_Podologie_Anlage_1c_Leistungsbeschreibung` | i.d.F. 01.07.2025 | ✅ GEÇERLİ | podoloji akışı |
+| `wissensbank/podologie/20250617_Podologie_Anlage_1c_Leistungsbeschreibung` | i.d.F. 01.07.2025 | ✅ GEÇERLİ | podoloji akışı · GEO `leistungsbeschreibung` (16.12.2026) |
 | `wissensbank/podologie/20250617_Podologie_Anlage_3_Lesefassung` | i.d.F. 16.06.2025 | ✅ GEÇERLİ | podoloji akışı · **Z-11** · Z-14 (g2) · **Z-16** (lit. e) · **Z-17** (lit. c/p/q) |
 | `wissensbank/podologie/20250617_Podologie_Vertrag-Lesefassung` | i.d.F. 30.11.2020 inkl. Änderungen bis 16.06.2025 | ✅ GEÇERLİ | **kart W-11** · SPEC-RULES Zuzahlung (§ 8) · Z-17 (§ 3a/§ 7/§ 18) |
 | `wissensbank/podologie/20250617_Podologie_Aenderungsvereinbarung` | 16.06.2025 | ✅ GEÇERLİ | — |
-| `wissensbank/podologie/20240725_Anlage_1a` + `1b_Leistungsbeschreibung` | i.d.F. 17.06.2024 | ✅ GEÇERLİ | — |
+| `wissensbank/podologie/20240725_Anlage_1a` + `1b_Leistungsbeschreibung` | i.d.F. 17.06.2024 | ✅ GEÇERLİ | 1a: GEO `leistungsbeschreibung` (16.12.2026); 1b: ältere Spangensystematik (X8210…X8400), von 1c abgelöst — nicht verwendet |
 | `wissensbank/podologie/20230524_Podologie_FAK_bf` | Stand 24.05.2023 | ✅ GEÇERLİ | HPNR referansı · **Z-16** (Nr. 11/34, yorum — norm değil) |
 | `20260212_Vertrag_125_sssst_Anlage_2_Verguetungsvereinbarung` | i.d.F. 12.02.2026 | ✅ GEÇERLİ (yayıncı 07.11.2026: „gültig ab 01.07.2026“, güncel listede) | Logo/Stimme — ⬜ koda girmedi |
 | `20240531_Ergo_Anlage_2_Vertrag_nach_125…` | Stand 01.06.2024 | 🚫 DÜŞMÜŞ — yayıncı sayfası 07.11.2026 bunu „Ältere Dokumente“ altında listeliyor; güncel: `20260629_Vertrag_125_Ergotherapie_Anlage_2.pdf` (gültig ab 01.07.2026), **04.12.2026'da arşive girdi: W-32** (`20260629_Vertrag_125_Ergotherapie_Anlage_2`); dosya `api-backend/billing/codes/legs.js` atfı yüzünden `ergotherapie/`'de bırakıldı, taşınmadı | Ergo — ⬜ koda girmedi |
@@ -812,7 +812,7 @@ yeniden araştırılıyor demektir.
 | `wissensbank/physiotherapie/NOVENTI-Leitfaden-Blankoverordnung-Physiotherapie` | Stand 03.2026 | 📎 REFERANS (ticari kaynak, otorite değil) | — |
 | `wissensbank/physiotherapie/20260320_Physiotherapie_Vertrag_125_Anlage_7` — ⚠️ yalnız yerel | Fassung 13.04.2026, in Kraft 01.06.2026, verbindlich 01.06.2027 | ✅ GEÇERLİ (MLD/KPE, MT, KG-Gerät) | **Z-20**, kart W-14 |
 | `wissensbank/physiotherapie/20210721_Physiotherapie_Anlage_7_Weiterbildung_bf` — ⚠️ yalnız yerel | Fassung 21.07.2021 | ✅ GEÇERLİ (KG-ZNS; geri kalanı geçiş) | **Z-20**, kart W-15 |
-| `wissensbank/physiotherapie/20241202_Lesefassung_Anlage_1_gueltig_ab_01.12.2024_Leistungsbeschreibung_Physio` — ⚠️ yalnız yerel | Lesefassung gültig ab 01.12.2024 | ✅ GEÇERLİ | **Z-20**, kart W-16 |
+| `wissensbank/physiotherapie/20241202_Lesefassung_Anlage_1_gueltig_ab_01.12.2024_Leistungsbeschreibung_Physio` — ⚠️ yalnız yerel | Lesefassung gültig ab 01.12.2024 | ✅ GEÇERLİ | **Z-20**, kart W-16 · GEO `leistungsbeschreibung` (16.12.2026) |
 | `wissensbank/_archiv/Zusatzdateien/*.pdf` (11 adet) | 2026 | 🚫 KAPSAM DIŞI (Barthel, MMSE, FIM…) | — |
 | `wissensbank/_archiv/_duplikate_2026-08-04/` (5 PDF) | — | 🗄 KARANTİNA | — |
 

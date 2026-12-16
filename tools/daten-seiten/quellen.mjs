@@ -1720,7 +1720,13 @@ export function baueHeilmrlAllgemeinSeiten(daten, regelwerk = {}) {
 
 function leseBereichsPositionen(bereich, modul) {
   if (!modul || typeof modul !== 'object') return [];
-  if (bereich === 'physio') {
+  if (bereich === 'podologie') {
+    if (Array.isArray(modul.PODOLOGIE_PREISFENSTER)) return extrahiereFensterZeilen(modul.PODOLOGIE_PREISFENSTER);
+    return [
+      ...(Array.isArray(modul.PODOLOGIE_POSITIONS_2025) ? modul.PODOLOGIE_POSITIONS_2025 : []),
+      ...(Array.isArray(modul.PODOLOGIE_POSITIONS_2026) ? modul.PODOLOGIE_POSITIONS_2026 : []),
+    ];
+  } else if (bereich === 'physio') {
     if (Array.isArray(modul.PHYSIO_PREISFENSTER)) return extrahiereFensterZeilen(modul.PHYSIO_PREISFENSTER);
     if (Array.isArray(modul.PHYSIO_POSITIONS)) return modul.PHYSIO_POSITIONS;
     if (Array.isArray(modul.PHYSIO_POSITIONS_2026)) return modul.PHYSIO_POSITIONS_2026;
@@ -2397,6 +2403,30 @@ export function baueFristenSeiten(daten, regelwerk = {}) {
 }
 
 const LEISTUNGSBESCHREIBUNG_MASSNAHMEN = Object.freeze({
+  podologie: Object.freeze({
+    befundung: 'podologie/massnahme-podologische-therapie',
+    hornhautabtragung: 'podologie/massnahme-podologische-therapie',
+    nagelbearbeitung: 'podologie/massnahme-podologische-therapie',
+    komplexbehandlung: 'podologie/massnahme-podologische-therapie',
+    'nagelspange-erstbefund': 'podologie/massnahme-nagelspangenbehandlung',
+    nagelspangenbehandlung: 'podologie/massnahme-nagelspangenbehandlung',
+    'nagelspange-kontrolle-abschluss': 'podologie/massnahme-nagelspangenbehandlung',
+  }),
+  physio: Object.freeze({
+    massagetherapie: 'physiotherapie/massnahme-massagetherapie',
+    'manuelle-lymphdrainage': 'physiotherapie/massnahme-massagetherapie',
+    uebungsbehandlung: 'physiotherapie/massnahme-bewegungstherapie',
+    chirogymnastik: 'physiotherapie/massnahme-bewegungstherapie',
+    krankengymnastik: 'physiotherapie/massnahme-bewegungstherapie',
+    'kg-zns': 'physiotherapie/massnahme-bewegungstherapie',
+    'manuelle-therapie': 'physiotherapie/massnahme-bewegungstherapie',
+    traktionsbehandlung: 'physiotherapie/massnahme-traktionsbehandlung',
+    elektrotherapie: 'physiotherapie/massnahme-elektrotherapie',
+    kohlensaeurebaeder: 'physiotherapie/massnahme-kohlensaeurebaeder',
+    inhalationstherapie: 'physiotherapie/massnahme-inhalationstherapie',
+    thermotherapie: 'physiotherapie/massnahme-thermotherapie',
+    'standardisierte-heilmittelkombination': 'physiotherapie/massnahme-standardisierte-heilmittelkombination',
+  }),
   ergo: Object.freeze({
     'motorisch-funktionelle-behandlung': 'ergotherapie/massnahme-motorisch-funktionelle-behandlung',
     'sensomotorisch-perzeptive-behandlung': 'ergotherapie/massnahme-sensomotorisch-perzeptive-behandlung',
@@ -2413,7 +2443,7 @@ const LEISTUNGSBESCHREIBUNG_MASSNAHMEN = Object.freeze({
   }),
 });
 
-function quelleneintragAnlage1(bereich, regelwerk) {
+function quelleneintragAnlage1(schluessel, regelwerk) {
   const anlage1Meta = {
     ergo: {
       schluessel: 'ergo_anlage1',
@@ -2425,8 +2455,23 @@ function quelleneintragAnlage1(bereich, regelwerk) {
       herausgeber: 'GKV-Spitzenverband',
       titel: 'Anlage 1 Leistungsbeschreibung zum Vertrag nach § 125 Abs. 1 SGB V über die Versorgung mit Leistungen der Stimm-, Sprech-, Sprach- und Schlucktherapie',
     },
+    physio: {
+      schluessel: 'physio_anlage1',
+      herausgeber: 'GKV-Spitzenverband und Physiotherapie-Verbände',
+      titel: 'Anlage 1 Leistungsbeschreibung zum Vertrag nach § 125 Abs. 1 SGB V über die Versorgung mit Leistungen der Physiotherapie',
+    },
+    podo_1a: {
+      schluessel: 'podo_anlage1a',
+      herausgeber: 'GKV-Spitzenverband und Podologie-Verbände',
+      titel: 'Anlage 1a Leistungsbeschreibung zum Vertrag nach § 125 Abs. 1 SGB V für Podologie (Podologische Therapie)',
+    },
+    podo_1c: {
+      schluessel: 'podo_anlage1c',
+      herausgeber: 'GKV-Spitzenverband und Podologie-Verbände',
+      titel: 'Anlage 1c Leistungsbeschreibung zum Vertrag nach § 125 Abs. 1 SGB V für Podologie (Nagelkorrekturspangen)',
+    },
   };
-  const info = anlage1Meta[bereich];
+  const info = anlage1Meta[schluessel];
   if (!info) return null;
   const q = regelwerk?.quellen?.[info.schluessel];
   if (q && q.volltext) {
@@ -2447,14 +2492,57 @@ function quelleneintragAnlage1(bereich, regelwerk) {
   };
 }
 
-function ermittleVorhandeneErgoHpnrs(ergoModul, heute = null) {
-  const rohZeilen = leseBereichsPositionen('ergo', ergoModul);
+function loesePodologieHpnr(wert) {
+  const roh = String(wert || '').trim();
+  if (!roh || roh === '–') return '';
+  if (/^X\d{4}$/.test(roh)) return `7${roh.slice(1)}`;
+  return roh;
+}
+
+function loeseLeistungsbeschreibungHpnr(bereich, wert, resolvePhysioFn) {
+  const roh = String(wert || '').trim();
+  if (!roh || roh === '–') return '';
+  if (bereich === 'physio') {
+    if (typeof resolvePhysioFn === 'function' && (/^X\d{4}$/.test(roh) || /^\d+$/.test(roh))) {
+      try {
+        return loesePhysioHpnr({ x: roh }, resolvePhysioFn);
+      } catch {
+        return roh;
+      }
+    }
+    return roh;
+  }
+  if (bereich === 'podologie') {
+    return loesePodologieHpnr(roh);
+  }
+  return roh;
+}
+
+function ermittleVorhandeneHpnrs(bereich, modul, heute = null, regelwerk = {}) {
+  const rohZeilen = leseBereichsPositionen(bereich, modul);
+  const resolvePhysioFn =
+    bereich === 'physio' && typeof modul?.resolvePositionsnummer === 'function'
+      ? modul.resolvePositionsnummer
+      : null;
+  const ausgeschlosseneAlt = new Set(
+    bereich === 'podologie' && Array.isArray(regelwerk?.podologie_nagelspange_alt?.positionen)
+      ? regelwerk.podologie_nagelspange_alt.positionen
+      : []
+  );
+
   /** @type {Map<string, any[]>} */
   const nachHpnr = new Map();
   for (const z of rohZeilen) {
     if (!z || z.deprecated || (heute && z.ungueltig_ab && z.ungueltig_ab <= heute)) continue;
-    const hpnr = String(z.hpnr || '').trim();
-    if (!hpnr) continue;
+    let hpnr = '';
+    if (bereich === 'physio') {
+      hpnr = loesePhysioHpnr(z, resolvePhysioFn);
+    } else if (bereich === 'podologie') {
+      hpnr = loesePodologieHpnr(z.hpnr || z.x);
+    } else {
+      hpnr = String(z.hpnr || '').trim();
+    }
+    if (!hpnr || ausgeschlosseneAlt.has(hpnr)) continue;
     if (!nachHpnr.has(hpnr)) nachHpnr.set(hpnr, []);
     nachHpnr.get(hpnr).push({ ...z, hpnr });
   }
@@ -2476,12 +2564,12 @@ function ermittleVorhandeneErgoHpnrs(ergoModul, heute = null) {
 }
 
 /**
- * Erzeugt die Datenseiten der Familie `leistungsbeschreibung` (Übersichten und Einzelleistungen für `ergo` und `logo`).
+ * Erzeugt die Datenseiten der Familie `leistungsbeschreibung` (Übersichten und Einzelleistungen für `podologie`, `physio`, `ergo` und `logo`).
  * Interne `quelle_zeilen`-Felder werden nicht in die Seitenmodelle übernommen.
  *
  * @param {any} daten
  * @param {any} [regelwerk={}]
- * @param {{ physio?: any, ergo?: any, logo?: any }} [positionen={}]
+ * @param {{ podologie?: any, physio?: any, ergo?: any, logo?: any }} [positionen={}]
  * @param {{ heute?: string | null }} [optionen={}]
  * @returns {any[]}
  */
@@ -2489,7 +2577,11 @@ export function baueLeistungsbeschreibungSeiten(daten, regelwerk = {}, positione
   if (!daten || typeof daten !== 'object') return [];
   const meta = daten._meta || {};
   const abgleichAm = meta.abgleich_am || null;
-  const vorhandeneErgoHpnrs = ermittleVorhandeneErgoHpnrs(positionen?.ergo, heute);
+  const vorhandeneHpnrs = {
+    podologie: ermittleVorhandeneHpnrs('podologie', positionen?.podologie, heute, regelwerk),
+    physio: ermittleVorhandeneHpnrs('physio', positionen?.physio, heute, regelwerk),
+    ergo: ermittleVorhandeneHpnrs('ergo', positionen?.ergo, heute, regelwerk),
+  };
 
   const bereinigeListen = liste =>
     Array.isArray(liste)
@@ -2527,14 +2619,24 @@ export function baueLeistungsbeschreibungSeiten(daten, regelwerk = {}, positione
 
   const seiten = [];
 
-  for (const bereich of ['ergo', 'logo']) {
+  for (const bereich of ['podologie', 'physio', 'ergo', 'logo']) {
     const satz = daten.bereiche?.[bereich];
     const bereichInfo = BEREICHE[bereich];
     if (!satz || typeof satz !== 'object' || !bereichInfo) continue;
 
-    const anlage1Quelle = quelleneintragAnlage1(bereich, regelwerk);
     const vertragQuelle = quelleneintragFristenVertrag(bereich, regelwerk);
-    const quellen = [...(anlage1Quelle ? [anlage1Quelle] : []), ...(vertragQuelle ? [vertragQuelle] : [])];
+    const baueQuellen = anlage1Keys => [
+      ...anlage1Keys.map(k => quelleneintragAnlage1(k, regelwerk)).filter(Boolean),
+      ...(vertragQuelle ? [vertragQuelle] : []),
+    ];
+    const uebersichtQuellen =
+      bereich === 'podologie' ? baueQuellen(['podo_1a', 'podo_1c']) : baueQuellen([bereich]);
+
+    const hatHpnrSpalte = bereich !== 'logo';
+    const resolvePhysioFn =
+      bereich === 'physio' && typeof positionen?.physio?.resolvePositionsnummer === 'function'
+        ? positionen.physio.resolvePositionsnummer
+        : null;
 
     const ueb = satz.uebersicht && typeof satz.uebersicht === 'object' ? satz.uebersicht : null;
     const uebSlug = ueb ? String(ueb.slug || '').trim() : '';
@@ -2556,17 +2658,33 @@ export function baueLeistungsbeschreibungSeiten(daten, regelwerk = {}, positione
 
       const zeitenZeilen = [];
       const hpnrsAufSeite = [];
+      let physioPraefixHinweis = null;
       for (const z of Array.isArray(l.zeiten) ? l.zeiten : []) {
         if (!z || typeof z !== 'object') continue;
         const leistung = String(z.leistung || '').trim();
         const angabe = String(z.angabe || '').trim();
         const fundstelle = String(z.fundstelle || '').trim();
         if (!leistung || !angabe || !fundstelle) continue;
-        if (bereich === 'ergo') {
+        if (hatHpnrSpalte) {
           const hpnrRoh = z.hpnr != null ? String(z.hpnr).trim() : '';
-          zeitenZeilen.push([leistung, hpnrRoh || '–', angabe, fundstelle]);
-          if (hpnrRoh && hpnrRoh !== '–' && !hpnrsAufSeite.includes(hpnrRoh)) {
-            hpnrsAufSeite.push(hpnrRoh);
+          const hpnrAufgeloest = loeseLeistungsbeschreibungHpnr(bereich, hpnrRoh, resolvePhysioFn);
+          let hpnrAnzeige = '–';
+          if (hpnrRoh && hpnrRoh !== '–') {
+            if (bereich === 'physio') {
+              // In der Tabelle nur der X-Platzhalter; die Präfix-Erklärung steht einmal im Tabellenhinweis.
+              hpnrAnzeige = hpnrRoh;
+              const voll = formatierePhysioPlatzhalter(hpnrRoh, resolvePhysioFn, regelwerk);
+              const praefix = String(voll).match(/\((Präfix[^)]*)\)/);
+              if (praefix && !physioPraefixHinweis) physioPraefixHinweis = praefix[1];
+            } else if (bereich === 'podologie') {
+              hpnrAnzeige = hpnrAufgeloest || hpnrRoh;
+            } else {
+              hpnrAnzeige = hpnrRoh;
+            }
+          }
+          zeitenZeilen.push([leistung, hpnrAnzeige, angabe, fundstelle]);
+          if (hpnrAufgeloest && !hpnrsAufSeite.includes(hpnrAufgeloest)) {
+            hpnrsAufSeite.push(hpnrAufgeloest);
           }
         } else {
           zeitenZeilen.push([leistung, angabe, fundstelle]);
@@ -2580,13 +2698,18 @@ export function baueLeistungsbeschreibungSeiten(daten, regelwerk = {}, positione
       if (zeitenZeilen.length > 0) {
         tabellen.push({
           caption: String(l.zeiten_caption || `Zeitvorgaben laut Anlage 1 (${titel})`).trim(),
-          kopf:
-            bereich === 'ergo'
-              ? ['Leistung', 'Positionsnummer', 'Zeitvorgabe laut Anlage 1 (Kurzfassung)', 'Fundstelle']
-              : ['Leistung', 'Zeitvorgabe laut Anlage 1 (Kurzfassung)', 'Fundstelle'],
+          kopf: hatHpnrSpalte
+            ? ['Leistung', 'Positionsnummer', 'Zeitvorgabe laut Anlage 1 (Kurzfassung)', 'Fundstelle']
+            : ['Leistung', 'Zeitvorgabe laut Anlage 1 (Kurzfassung)', 'Fundstelle'],
           zeilen: zeitenZeilen,
           schluessel_wert: true,
-          ...(l.zeiten_hinweis ? { hinweis: String(l.zeiten_hinweis).trim() } : {}),
+          ...(() => {
+            const teile = [
+              l.zeiten_hinweis ? String(l.zeiten_hinweis).trim() : '',
+              physioPraefixHinweis ? `„X“ in der Positionsnummer: ${physioPraefixHinweis}.` : '',
+            ].filter(Boolean);
+            return teile.length > 0 ? { hinweis: teile.join(' ') } : {};
+          })(),
         });
       }
       if (punkteZeilen.length > 0) {
@@ -2600,10 +2723,11 @@ export function baueLeistungsbeschreibungSeiten(daten, regelwerk = {}, positione
       }
 
       const massnahmeSlug = LEISTUNGSBESCHREIBUNG_MASSNAHMEN[bereich]?.[schluessel] || null;
+      const bereichVorhandeneHpnrs = vorhandeneHpnrs[bereich];
       const hpnrSlugs =
-        bereich === 'ergo'
+        hatHpnrSpalte && bereichVorhandeneHpnrs
           ? hpnrsAufSeite
-              .filter(hpnr => vorhandeneErgoHpnrs.has(hpnr))
+              .filter(hpnr => bereichVorhandeneHpnrs.has(hpnr))
               .map(hpnr => `${bereichInfo.ordner}/positionsnummer-${normalisiereCode(hpnr)}`)
           : [];
 
@@ -2614,6 +2738,15 @@ export function baueLeistungsbeschreibungSeiten(daten, regelwerk = {}, positione
           ...hpnrSlugs,
         ]),
       ];
+
+      const leistungQuellen =
+        bereich === 'podologie'
+          ? baueQuellen([
+              schluessel.startsWith('nagelspange-') || schluessel === 'nagelspangenbehandlung'
+                ? 'podo_1c'
+                : 'podo_1a',
+            ])
+          : uebersichtQuellen;
 
       leistungsSeiten.push({
         slug,
@@ -2628,7 +2761,7 @@ export function baueLeistungsbeschreibungSeiten(daten, regelwerk = {}, positione
         tabellen,
         listen: bereinigeListen(l.listen),
         faq: bereinigeFaq(l),
-        quellen: quellen.map(q => ({ ...q })),
+        quellen: leistungQuellen.map(q => ({ ...q })),
         abgleich_am: abgleichAm,
         verwandt,
         cta_typ: bereichInfo.cta_typ,
@@ -2657,7 +2790,7 @@ export function baueLeistungsbeschreibungSeiten(daten, regelwerk = {}, positione
         ],
         listen: bereinigeListen(ueb.hinweise_listen),
         faq: bereinigeFaq(ueb),
-        quellen: quellen.map(q => ({ ...q })),
+        quellen: uebersichtQuellen.map(q => ({ ...q })),
         abgleich_am: abgleichAm,
         verwandt: [...new Set(leistungsSeiten.map(s => s.slug))],
         cta_typ: bereichInfo.cta_typ,
@@ -2921,11 +3054,16 @@ export function erzeugeSeitenModelle(rohdaten, { heute, gestoppteFamilien = new 
     seiten.push(...baueFristenSeiten(fristen, regelwerk));
   }
 
-  // 12. Leistungsbeschreibung (Anlage 1 § 125-Vertrag: Ergotherapie & Logopädie)
+  // 12. Leistungsbeschreibung (Anlage 1 § 125-Vertrag: Podologie, Physiotherapie, Ergotherapie & Logopädie)
   const leistungsbeschreibung = rohdaten?.leistungsbeschreibung || null;
   if (leistungsbeschreibung && !gestoppteFamilien.has('leistungsbeschreibung')) {
     seiten.push(
-      ...baueLeistungsbeschreibungSeiten(leistungsbeschreibung, regelwerk, { physio, ergo, logo }, { heute })
+      ...baueLeistungsbeschreibungSeiten(
+        leistungsbeschreibung,
+        regelwerk,
+        { podologie: podo, physio, ergo, logo },
+        { heute }
+      )
     );
   }
 

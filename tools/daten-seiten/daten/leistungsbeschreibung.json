@@ -1,15 +1,1766 @@
 {
   "_meta": {
     "abgleich_am": "2026-12-16",
-    "quelle": "Anlage 1 Leistungsbeschreibung zu den Verträgen nach § 125 Abs. 1 SGB V (Ergotherapie, SSSST)",
+    "quelle": "Anlage 1 Leistungsbeschreibung zu den Verträgen nach § 125 Abs. 1 SGB V (Podologie, Physiotherapie, Ergotherapie, SSSST)",
     "stand": "2026-03-16",
     "gueltig_ab": "2026-04-01",
     "quelldateien": [
       "wissensbank/ergotherapie/20260316_Ergotherapie_125_Absatz_1_SGB_V_Anlage_1_final.txt",
-      "wissensbank/logopaedie/20260701_SSSST_Vertrag_125_Anlage_1_Leistungsbeschreibung.txt"
+      "wissensbank/logopaedie/20260701_SSSST_Vertrag_125_Anlage_1_Leistungsbeschreibung.txt",
+      "wissensbank/physiotherapie/20241202_Lesefassung_Anlage_1_gueltig_ab_01.12.2024_Leistungsbeschreibung_Physio.txt",
+      "wissensbank/podologie/20240725_Anlage_1a_Leistungsbeschreibung_lesefassung_b.txt",
+      "wissensbank/podologie/20250617_Podologie_Anlage_1c_Leistungsbeschreibung.txt"
     ]
   },
   "bereiche": {
+    "podologie": {
+      "uebersicht": {
+        "slug": "podologie/leistungsbeschreibung",
+        "titel": "Leistungsbeschreibung Podologie (§ 125 SGB V): Zeiten & Regeln",
+        "h1": "Leistungsbeschreibung Podologie (Anlagen 1a und 1c zum Vertrag nach § 125 Abs. 1 SGB V)",
+        "beschreibung": "Anlagen 1a und 1c Podologie (§ 125 Abs. 1 SGB V): Regelleistungszeiten, Therapiezeiten, delegationsfähige Vor-/Nachbereitung und Befundung.",
+        "tldr": "Die vertragliche Leistungsbeschreibung Podologie gliedert sich in Anlage 1a (Podologische Therapie: Hornhautabtragung, Nagelbearbeitung, Komplexbehandlung sowie Eingangs- und laufende Befundung) und Anlage 1c (Nagelspangenbehandlung bei eingewachsenen Nägeln Unguis incarnatus in den Stadien 1 bis 3). Beide Anlagen trennen konsequent zwischen der reinen Therapiezeit am Patienten und der gesondert ausgewiesenen Vor- und Nachbereitung samt Dokumentation innerhalb der Regelleistungszeit. Vor- und Nachbereitung sowie Dokumentation dürfen nicht innerhalb der Therapiezeit erfolgen und sind bei den Behandlungspositionen meist an nichttherapeutisches Personal delegationsfähig – mit Ausnahme der 45-minütigen Spangenanfertigung ohne Patient. In der Nagelspangenbehandlung kommen bei Diagnosegruppe UI2 zudem verbindliche Kontrollen, Fotodokumentationen und der ärztliche Therapiebericht hinzu (Kurzfassung in eigenen Worten; maßgeblich sind ausschließlich die Originaldokumente).",
+        "tabelle_caption": "Allgemeine Vorgaben aus Teil 1 der Anlagen 1a und 1c Podologie (Kurzfassung)",
+        "tabelle_hinweis": "Kurzfassung in eigenen Worten auf Basis der Anlagen 1a (i. d. F. vom 17.06.2024) und 1c (i. d. F. vom 01.07.2025) zum Vertrag nach § 125 Abs. 1 SGB V für Podologie. Maßgeblich sind ausschließlich die Originaldokumente.",
+        "punkte": [
+          {
+            "thema": "Rechtsgrundlage und Trennung von Anlage 1a und Anlage 1c",
+            "inhalt": "Beide Leistungsbeschreibungen berücksichtigen die HeilM-RL nach § 92 Abs. 1 Satz 2 Nr. 6 SGB V und ordnen den Maßnahmen die Positionen des Bundeseinheitlichen Heilmittelpositionsnummernverzeichnisses zu. Anlage 1a regelt Hornhautabtragung, Nagelbearbeitung, Komplexbehandlung und Befundungen bei Fußschädigungen infolge Diabetes mellitus, sensibler/sensomotorischer Neuropathie oder Querschnittsyndrom; Anlage 1c regelt Nagelkorrekturspangen bei Unguis incarnatus (L60.0) in Stadien 1 bis 3 (Kurzfassung).",
+            "fundstelle": "Anlage 1a Teil 1 Nr. 1–2 (i. d. F. vom 17.06.2024) und Anlage 1c Teil 1 Nr. 1–2 (i. d. F. vom 01.07.2025)",
+            "quelle_zeilen": "PoA1a:54-80; PoA1c:128-147, 172-173"
+          },
+          {
+            "thema": "Befunderhebung, Therapieplan und fortlaufende Kontrollen",
+            "inhalt": "Vor der ersten podologischen Leistung nach Anlage 1a bei Erstinanspruchnahme (seit 01.11.2023) ist ohne gesonderte Verordnung eine Eingangsbefundung durchzuführen (auch am selben Tag möglich), gefolgt von laufenden Befundungen im Serienverlauf. In beiden Anlagen umfasst jede Behandlung außerdem Schuh- (und ggf. Einlagen-)Kontrollen sowie Beratung und Unterweisung zur eigenständigen Haut-, Nagel- und Fußpflege; vor Nagelspangenbeginn sind alle Nägel beider Füße zu inspizieren (Kurzfassung).",
+            "fundstelle": "Anlage 1a Teil 1 Nr. 2 (i. d. F. vom 17.06.2024) und Anlage 1c Teil 1 Nr. 2 (i. d. F. vom 01.07.2025)",
+            "quelle_zeilen": "PoA1a:81-109; PoA1c:149-163"
+          },
+          {
+            "thema": "Vor- und Nachbereitung, Hygiene und Delegationsfähigkeit",
+            "inhalt": "Nach jeder Behandlung sind Arbeitsplatz und Instrumente gemäß gültiger Hygienerichtlinie zu reinigen bzw. aufzubereiten. Vor- und Nachbereitung sowie Verlaufsdokumentation und ggf. Arztmitteilung sind Bestandteil der Regelleistungszeit, dürfen aber ausdrücklich nicht innerhalb der Therapiezeit durchgeführt werden; in Teil 2 werden diese Minutenanteile (außer bei Spangenfertigung ohne Patient) als delegationsfähig an nichttherapeutisches Personal ausgewiesen (Kurzfassung).",
+            "fundstelle": "Anlage 1a Teil 1 Nr. 3 (i. d. F. vom 17.06.2024) und Anlage 1c Teil 1 Nr. 4 (i. d. F. vom 01.07.2025)",
+            "quelle_zeilen": "PoA1a:113-132; PoA1c:184-204"
+          },
+          {
+            "thema": "Verlaufs- und Fotodokumentation sowie Arztbericht (UI2)",
+            "inhalt": "Je Therapieeinheit sind erbrachte Leistungen, Besonderheiten, Patientenreaktionen (z. B. Allergien, Unverträglichkeiten) und verwendetes Material fortlaufend zu dokumentieren – bei Nagelspangen inklusive genauer Spangenbezeichnung und Begründung bei Typwechsel. Bei Unguis incarnatus im Stadium 2 und 3 (UI2) verlangt Anlage 1c zudem eine enge Abstimmung mit der verordnenden Praxis samt Fotodokumentation vor Beginn, nach Abschluss und sofort bei Verschlechterung oder Komplikationen (Kurzfassung).",
+            "fundstelle": "Anlage 1a Teil 1 Nr. 3 (i. d. F. vom 17.06.2024) und Anlage 1c Teil 1 Nr. 4, I.4 (i. d. F. vom 01.07.2025)",
+            "quelle_zeilen": "PoA1a:123-128; PoA1c:194-210, 272-275"
+          },
+          {
+            "thema": "Systematik „klein“ vs. „groß“ und Vorfußamputation (Anlage 1a)",
+            "inhalt": "Anlage 1a ordnet alle Einzelleistungen mit bis zu 20 Minuten Therapiezeit der „Podologischen Behandlung (klein)“ (78010) zu. Bei gleichzeitig verordneter Hornhautabtragung und Nagelbearbeitung (Komplexbehandlung) mit mehr als 20 Minuten Therapiezeit kommt „Podologische Behandlung (groß)“ (78020) zum Einsatz; bei Vorfußamputationen dürfen bei Hornhautabtragung und Komplexbehandlung beide Füße behandelt werden (Kurzfassung).",
+            "fundstelle": "Anlage 1a Teil 1 Nr. 4 Leistungsbeschreibung Podologie (i. d. F. vom 17.06.2024)",
+            "quelle_zeilen": "PoA1a:146-172"
+          },
+          {
+            "thema": "Übergreifende Leistungen und Spangensysteme (Anlage 1c)",
+            "inhalt": "Anlage 1c untergliedert die Versorgung in übergreifende Leistungen – Erstbefundung (klein 20 Min. oder groß 45 Min. höchstens einmal im Kalenderjahr), eigenverantwortlicher begründeter Modellwechsel, indikationsspezifische Kontrolle (obligat nach Erstanlage bei Stadium 2/3) und Behandlungsabschluss/Abnahme – sowie in die drei Systemgruppen einteilig uni-/bilateral (z. B. Ross Fraser), mehrteilig bilateral und einteilig Kunststoff/Metall. Bei unzureichendem Erfolg ist eine ärztliche Vorstellung zu prüfen (Kurzfassung).",
+            "fundstelle": "Anlage 1c Teil 1 Nr. 3 und 5 Leistungsbeschreibung Podologie (i. d. F. vom 01.07.2025)",
+            "quelle_zeilen": "PoA1c:175-182, 225-291"
+          },
+          {
+            "thema": "Hilfeleistungen beim Aus-/Ankleiden, Platzieren und Fußbad",
+            "inhalt": "Sowohl in der Podologischen Therapie (inklusive Fußbadhilfe) als auch beim Behandlungsabschluss mit Spangenabnahme gehört die gegebenenfalls erforderliche Unterstützung beim An- und Ausziehen der Fußbekleidung sowie bei der Platzierung der Patientin oder des Patienten zum vertraglichen Leistungsinhalt (Kurzfassung).",
+            "fundstelle": "Anlage 1a Teil 1 Nr. 4 (i. d. F. vom 17.06.2024) und Anlage 1c Teil 1 Nr. 5 I.4 (i. d. F. vom 01.07.2025)",
+            "quelle_zeilen": "PoA1a:172-173; PoA1c:269-270"
+          }
+        ],
+        "hinweise_listen": [
+          {
+            "titel": "Zeitstruktur und Delegationsregeln in der Podologie (Kurzfassung)",
+            "eintraege": [
+              "Podologische Therapie (Anlage 1a): Behandlung klein (78010) = 35 Min. Regelleistungszeit (20 Min. Therapiezeit + 15 Min. delegationsfähige Vor-/Nachbereitung und Dokumentation); Komplexbehandlung groß (78020) = 50 Min. Regelleistungszeit (35 Min. Therapiezeit + 15 Min. delegationsfähig). Eingangsbefundung (78040) = 20 Min. Regelleistungszeit.",
+              "Nagelspangenbehandlung (Anlage 1c): Erstbefund klein (X8110) = 20 Min., Erstbefund groß (X8100) = 45 Min., Therapiebericht UI2 (78530) = 15 Min. Regelleistungszeit.",
+              "Spangenleistungen am Patienten (X8610) = 45 Min. Regelleistungszeit (30 Min. Therapiezeit + 15 Min. delegationsfähig); Kontrolle (X8510) = 15 Min. (10 Min. Therapie + 5 Min. delegationsfähig); Abschluss (X8520) = 25 Min. (10 Min. Therapie + 15 Min. delegationsfähig).",
+              "Ausnahmen bei Spangen: Anfertigung der einteiligen Spange ohne Patient (II.2) = 45 Min. Regelleistungszeit ohne Therapiezeit und nicht delegationsfähig; Aufschlag besonderer Aufwand (X8620) = 15 Min. Therapiezeit ohne Vor-/Nachbereitung (bis 2x je Termin)."
+            ]
+          }
+        ],
+        "faq": [
+          {
+            "frage": "Darf die Vor- und Nachbereitung inklusive Hygiene und Dokumentation während der Therapiezeit stattfinden?",
+            "antwort": "Nein. Sowohl Anlage 1a als auch Anlage 1c verbieten dies ausdrücklich: Vor-/Nachbereitung, Verlaufsdokumentation und ggf. Arztmitteilung gehören zur Regelleistungszeit, dürfen aber nicht innerhalb der Therapiezeit erbracht werden (Kurzfassung)."
+          },
+          {
+            "frage": "Welche Aufgaben sind in der Podologie an nichttherapeutisches Personal delegationsfähig?",
+            "antwort": "Bei den Behandlungs-, Kontroll- und Abschlusspositionen in Anlage 1a und 1c ist der gesonderte Zeitanteil für Vor- und Nachbereitung sowie Dokumentation (15 bzw. 5 Minuten) ausdrücklich als delegationsfähig an nichttherapeutisches Personal ausgewiesen; nur die 45-minütige Spangenfertigung ohne Patient (II.2) ist ausdrücklich nicht delegationsfähig (Kurzfassung)."
+          },
+          {
+            "frage": "Wann wird Position 78020 statt 78010 eingesetzt?",
+            "antwort": "Position 78010 („klein“) deckt Leistungen bis zu 20 Minuten Therapiezeit ab. Position 78020 („groß“) gilt bei verordneter podologischer Komplexbehandlung (gleichzeitige Hornhautabtragung und Nagelbearbeitung), sobald die Therapiezeit über 20 Minuten liegt (Kurzfassung)."
+          },
+          {
+            "frage": "Wann ist bei der Nagelspangenbehandlung eine Fotodokumentation vorgeschrieben?",
+            "antwort": "In der Diagnosegruppe UI2 (Unguis incarnatus Stadium 2 und 3) ist jeweils vor Beginn, nach Abschluss der Spangenbehandlung sowie unverzüglich bei Befundverschlechterung, subjektiver Beschwerdezunahme oder Komplikationen eine Fotodokumentation anzufertigen (Kurzfassung)."
+          },
+          {
+            "frage": "Kann ein Patient bei Vorfußamputationen an beiden Füßen podologisch behandelt werden?",
+            "antwort": "Ja. Anlage 1a bestimmt ausdrücklich sowohl bei der Hornhautabtragung als auch bei der podologischen Komplexbehandlung, dass bei Patientinnen und Patienten mit Vorfußamputationen beide Füße behandelt werden können (Kurzfassung)."
+          }
+        ]
+      },
+      "leistungen": [
+        {
+          "schluessel": "befundung",
+          "slug": "podologie/leistungsbeschreibung-befundung",
+          "titel": "Eingangs- & Podologische Befundung: HPNR 78040 & 78030 (Podo)",
+          "h1": "Podologische Eingangsbefundung (78040) und Podologische Befundung (78030)",
+          "beschreibung": "Befundung in der Podologie (Anlage 1a): Eingangsbefundung (78040, 20 Min.) ohne gesonderte Verordnung und laufende Befundung (78030) in DF, NF, QF.",
+          "tldr": "Anlage 1a unterscheidet zwei Befundungsleistungen: Bei Patientinnen und Patienten, die seit dem 01.11.2023 erstmals eine podologische Leistung in einer zugelassenen Praxis beanspruchen, findet vor der ersten Behandlung einmalig ohne gesonderte Verordnung die Podologische Eingangsbefundung (78040) mit 20 Minuten Regelleistungszeit statt – auch am selben Tag wie die erste Therapie, vom Versicherten separat zu bestätigen. In diesem ersten Termin ist die laufende Podologische Befundung (78030) ausgeschlossen; bei allen weiteren Behandlungen in den Diagnosegruppen DF, NF und QF erfolgt dann im Vorfeld jeweils Position 78030 zur Überprüfung von Fußstatus, Schuhen, Einlagen und Therapieplan (Kurzfassung in eigenen Worten; maßgeblich sind ausschließlich die Originaldokumente).",
+          "zeiten_caption": "Zeitvorgaben laut Anlage 1a (Kurzfassung)",
+          "zeiten": [
+            {
+              "leistung": "Podologische Eingangsbefundung (einmalig bei Erstinanspruchnahme)",
+              "hpnr": "78040",
+              "angabe": "Regelleistungszeit: 20 Minuten (keine gesonderte Verordnung nötig; am Tag der ersten Behandlung möglich; keine Behandlungseinheit i. S. d. HeilM-RL).",
+              "fundstelle": "Anlage 1a Teil 2 Nr. 4.1 Leistungsbeschreibung Podologie (i. d. F. vom 17.06.2024)",
+              "quelle_zeilen": "PoA1a:430-442, 457-466"
+            },
+            {
+              "leistung": "Podologische Befundung (im Vorfeld jeder weiteren Behandlung in DF, NF, QF)",
+              "hpnr": "78030",
+              "angabe": "Keine gesonderte Minutenangabe in Anlage 1a Teil 2 Nr. 4.2 ausgewiesen; ausgeschlossen am Termin der Eingangsbefundung 78040.",
+              "fundstelle": "Anlage 1a Teil 2 Nr. 4.2 Leistungsbeschreibung Podologie (i. d. F. vom 17.06.2024)",
+              "quelle_zeilen": "PoA1a:461-462, 475-493"
+            }
+          ],
+          "tabelle_caption": "Aufgaben, Abgrenzung und Besonderheiten der podologischen Befundungen (Kurzfassung)",
+          "tabelle_hinweis": "Kurzfassung in eigenen Worten auf Basis der Anlage 1a Teil 2 Nr. 4.1 und 4.2 Leistungsbeschreibung Podologie (i. d. F. vom 17.06.2024). Maßgeblich sind ausschließlich die Originaldokumente.",
+          "punkte": [
+            {
+              "thema": "Voraussetzungen und Eigenständigkeit von 78040",
+              "inhalt": "Nehmen Versicherte ab dem 01.11.2023 erstmalig eine podologische Leistung bei einem zugelassenen Leistungserbringer wahr, ist vor der ersten Behandlung einmalig ohne gesonderte ärztliche Verordnung die Eingangsbefundung (78040) durchzuführen. Sie zählt nicht als Behandlungseinheit der HeilM-RL, ist eine eigenständige Leistung, darf am selben Tag wie die erste Therapie erfolgen und muss vom Versicherten bestätigt werden (Kurzfassung).",
+              "fundstelle": "Anlage 1a Teil 1 Nr. 2 und Teil 2 Nr. 4.1 Leistungsbeschreibung Podologie (i. d. F. vom 17.06.2024)",
+              "quelle_zeilen": "PoA1a:81-85, 457-466"
+            },
+            {
+              "thema": "Inhalte der Eingangsbefundung (78040)",
+              "inhalt": "Die Eingangsbefundung umfasst Unterlagensichtung, podologische Anamnese, Befunderhebung mittels Assessmentmethoden (etwa Sensibilitäts- und Funktionstests), Prüfung vorhandener Hilfsmittel (Schuhe, Einlagen), Zieldefinition und Therapieplanerstellung. Hinzu kommen das Erstgespräch (ggf. mit Bezugspersonen), Aufklärung zur Selbstpflege sowie bei Bedarf Abstimmung mit anderen Leistungserbringenden (Kurzfassung).",
+              "fundstelle": "Anlage 1a Teil 2 Nr. 4.1 Leistungsbeschreibung Podologie (i. d. F. vom 17.06.2024)",
+              "quelle_zeilen": "PoA1a:432-456"
+            },
+            {
+              "thema": "Laufende Podologische Befundung (78030)",
+              "inhalt": "Bei Behandlungen in den Diagnosegruppen DF, NF und QF wird im Vorfeld jeder Sitzung der aktuelle Fußstatus überprüft, das Therapieziel kontrolliert und der Therapieplan angepasst. Vorgesehen sind gegebenenfalls störungsspezifische Screenings oder standardisierte Tests sowie die Kontrolle von Schuhen und Einlagen (Kurzfassung).",
+              "fundstelle": "Anlage 1a Teil 2 Nr. 4.2 Leistungsbeschreibung Podologie (i. d. F. vom 17.06.2024)",
+              "quelle_zeilen": "PoA1a:477-493"
+            },
+            {
+              "thema": "Ausschluss von 78030 neben 78040",
+              "inhalt": "Wird bei der erstmaligen podologischen Behandlung die Eingangsbefundung (78040) erbracht, ist die laufende Podologische Befundung (78030) für diese Behandlung ausdrücklich nicht abrechnungsfähig (Kurzfassung).",
+              "fundstelle": "Anlage 1a Teil 2 Nr. 4.1 und 4.2 Leistungsbeschreibung Podologie (i. d. F. vom 17.06.2024)",
+              "quelle_zeilen": "PoA1a:461-462, 491-493"
+            }
+          ],
+          "listen": [],
+          "faq": [
+            {
+              "frage": "Benötigt die Podologische Eingangsbefundung (78040) eine eigene ärztliche Verordnung?",
+              "antwort": "Nein. Sie wird bei erstmaliger Inanspruchnahme seit dem 01.11.2023 ohne gesonderte Verordnung zusätzlich zur podologischen Behandlung durchgeführt und ist vom Versicherten zu bestätigen (Kurzfassung)."
+            },
+            {
+              "frage": "Dürfen Eingangsbefundung (78040) und erste Behandlung am selben Tag stattfinden?",
+              "antwort": "Ja. Anlage 1a erlaubt ausdrücklich, die Eingangsbefundung vor der ersten Abgabe am gleichen Tag wie die podologische Behandlung durchzuführen; Position 78030 ist für diesen Termin dann jedoch ausgeschlossen (Kurzfassung)."
+            },
+            {
+              "frage": "Welche Dauer nennt Anlage 1a für 78040 und 78030?",
+              "antwort": "Für die Eingangsbefundung (78040) ist eine Regelleistungszeit von 20 Minuten angegeben; bei der laufenden Podologischen Befundung (78030) enthält Abschnitt 4.2 keine eigene Minutenangabe (Kurzfassung)."
+            }
+          ]
+        },
+        {
+          "schluessel": "hornhautabtragung",
+          "slug": "podologie/leistungsbeschreibung-hornhautabtragung",
+          "titel": "Hornhautabtragung (78010): Leistungsbeschreibung & Zeiten (Podo)",
+          "h1": "Hornhautabtragung (78010) laut Anlage 1a Podologie",
+          "beschreibung": "Hornhautabtragung (Anlage 1a Podologie): HPNR 78010 (klein), 35 Min. Regelleistungszeit, 20 Min. Therapiezeit, 15 Min. Vor-/Nachbereitung.",
+          "tldr": "Die Hornhautabtragung nach Anlage 1a Teil 2 Nr. 1 trägt krankhaft verdickte Hornhaut durch manuelle und/oder maschinelle Techniken unter strenger Schonung der Keimschicht ab, um Fissuren, Ulzera und Entzündungen zu verhindern. Sie wird als „Podologische Behandlung (klein)“ (78010) mit 35 Minuten Regelleistungszeit erbracht, aufgeteilt in 20 Minuten Therapiezeit sowie 15 Minuten für Vor-/Nachbereitung und Dokumentation (delegationsfähig an nichttherapeutisches Personal). Zum Leistungsspektrum gehören neben Beratung, Fußbad (maximal 35 °C) und Stelleninspektion die Abtragung von Schwielen, Clavi und Nagelfalzverhornungen sowie Hautpflege und Druck-/Reibungsschutz. Bei Vorfußamputationen können beide Füße behandelt werden (Kurzfassung in eigenen Worten; maßgeblich sind ausschließlich die Originaldokumente).",
+          "zeiten_caption": "Zeitvorgaben laut Anlage 1a (Kurzfassung)",
+          "zeiten": [
+            {
+              "leistung": "Podologische Behandlung (klein) – Hornhautabtragung",
+              "hpnr": "78010",
+              "angabe": "Regelleistungszeit 35 Minuten; Therapiezeit 20 Minuten; Vor- und Nachbereitung, Dokumentation 15 Minuten (delegationsfähig an nichttherapeutisches Personal).",
+              "fundstelle": "Anlage 1a Teil 2 Nr. 1 Leistungsbeschreibung Podologie (i. d. F. vom 17.06.2024)",
+              "quelle_zeilen": "PoA1a:196-210"
+            }
+          ],
+          "tabelle_caption": "Leistungsschritte, Zeitaufteilung und Ziele der Hornhautabtragung (Kurzfassung)",
+          "tabelle_hinweis": "Kurzfassung in eigenen Worten auf Basis der Anlage 1a Teil 2 Nr. 1 Leistungsbeschreibung Podologie (i. d. F. vom 17.06.2024). Maßgeblich sind ausschließlich die Originaldokumente.",
+          "punkte": [
+            {
+              "thema": "Vertragliche Definition und Schonung der Keimschicht",
+              "inhalt": "Abgetragen oder ausgedünnt wird krankhaft verdickte Hornhaut mittels manueller oder maschineller Bearbeitung (z. B. Schälung und Schleifen mit Skalpell oder Fräser). Entscheidendes Qualitätsmerkmal ist die konsequente Schonung der Keimschicht, um drohende Folgeschäden wie Fissuren, Ulzera oder Entzündungen zu vermeiden (Kurzfassung).",
+              "fundstelle": "Anlage 1a Teil 1 Nr. 4 und Teil 2 Nr. 1 Leistungsbeschreibung Podologie (i. d. F. vom 17.06.2024)",
+              "quelle_zeilen": "PoA1a:146-151, 188-194, 251-259"
+            },
+            {
+              "thema": "Zeitaufteilung und Delegation (35 / 20 / 15 Minuten)",
+              "inhalt": "Bei Position 78010 entfallen von 35 Minuten Regelleistungszeit genau 20 Minuten auf die Therapiezeit am Patienten und 15 Minuten auf Vor- und Nachbereitung sowie Verlaufsdokumentation. Die 15-minütige Vor-/Nachbereitung und Dokumentation darf nicht in der Therapiezeit stattfinden und ist an nichttherapeutisches Personal delegationsfähig (Kurzfassung).",
+              "fundstelle": "Anlage 1a Teil 1 Nr. 3 und Teil 2 Nr. 1 Leistungsbeschreibung Podologie (i. d. F. vom 17.06.2024)",
+              "quelle_zeilen": "PoA1a:119-132, 200-210"
+            },
+            {
+              "thema": "Acht Teilleistungen in der Durchführung",
+              "inhalt": "Teil 2 Nr. 1 benennt Beratung/Information, ggf. keratolytische Maßnahmen oder ein Fußbad bis maximal 35 °C, Inspektion gefährdeter Fußstellen, dosierte Hornhautabtragung und Clavus-Entfernung (Skalpell, Hautzangen, Pinzetten, Fräser), Verbesserung der Hautelastizität ggf. mit Pflegemitteln, ggf. Abtragen von Nagelfalzverhornung sowie bei Bedarf Druck- und Reibungsschutz (Kurzfassung).",
+              "fundstelle": "Anlage 1a Teil 2 Nr. 1 Leistungsbeschreibung Podologie (i. d. F. vom 17.06.2024)",
+              "quelle_zeilen": "PoA1a:228-250"
+            },
+            {
+              "thema": "Indikationsrahmen und Vorfußamputation",
+              "inhalt": "Adressiert werden schmerzlose oder schmerzhafte Hyperkeratosen (z. B. Schwielen, Clavus) bei diabetischem Fußsyndrom mit Neuropathie (Wagner 0), sensibler/sensomotorischer Neuropathie oder neuropathischem Schädigungsbild nach Querschnittsyndrom. Bei Patientinnen und Patienten mit Vorfußamputationen ist die Behandlung beider Füße ausdrücklich zugelassen (Kurzfassung).",
+              "fundstelle": "Anlage 1a Teil 1 Nr. 4 und Teil 2 Nr. 1 Leistungsbeschreibung Podologie (i. d. F. vom 17.06.2024)",
+              "quelle_zeilen": "PoA1a:151-152, 212-227"
+            }
+          ],
+          "listen": [],
+          "faq": [
+            {
+              "frage": "Wie teilen sich die 35 Minuten Regelleistungszeit bei Position 78010 auf?",
+              "antwort": "20 Minuten entfallen auf die Therapiezeit am Patienten und 15 Minuten auf Vor- und Nachbereitung sowie Dokumentation; dieser 15-Minuten-Anteil ist an nichttherapeutisches Personal delegationsfähig (Kurzfassung)."
+            },
+            {
+              "frage": "Welche Temperaturgrenze gilt für ein optionales Fußbad bei der Hornhautabtragung?",
+              "antwort": "Anlage 1a begrenzt ein gegebenenfalls durchgeführtes Fußbad bei der Hornhautabtragung ausdrücklich auf maximal 35 °C (Kurzfassung)."
+            },
+            {
+              "frage": "Gibt es für die isolierte Hornhautabtragung auch eine „große“ Position 78020?",
+              "antwort": "Nein. Teil 2 Nr. 1 ordnet der isolierten Hornhautabtragung ausschließlich Position 78010 („Podologische Behandlung (klein)“) zu; Position 78020 gilt gemäß Teil 1 Nr. 4 nur bei Komplexbehandlungen über 20 Minuten Therapiezeit (Kurzfassung)."
+            }
+          ]
+        },
+        {
+          "schluessel": "nagelbearbeitung",
+          "slug": "podologie/leistungsbeschreibung-nagelbearbeitung",
+          "titel": "Nagelbearbeitung (78010): Leistungsbeschreibung & Zeiten (Podo)",
+          "h1": "Nagelbearbeitung (78010) laut Anlage 1a Podologie",
+          "beschreibung": "Nagelbearbeitung (Anlage 1a Podologie): HPNR 78010 (klein), 35 Min. Regelleistungszeit, 20 Min. Therapiezeit, 15 Min. Vor-/Nachbereitung.",
+          "tldr": "Die Nagelbearbeitung nach Anlage 1a Teil 2 Nr. 2 beseitigt abnorme Nagelbildungen durch manuelle oder maschinelle Techniken wie Schneiden, Schleifen und Fräsen, um Verletzungen, Ulzera und Entzündungen an Nagelbett und Nagelwall zu verhindern. Sie umfasst pathologisches Nagelwachstum mit Verdickungen, Einwachstendenz sowie eingewachsene Zehennägel bis Stadium I (z. B. Onychauxis, Krallennagel, Nageldystrophie, Nagelfalzverhornung). Wie bei der Hornhautabtragung gilt Position 78010 („Podologische Behandlung (klein)“) mit 35 Minuten Regelleistungszeit: 20 Minuten Therapiezeit plus 15 Minuten für Vor-/Nachbereitung und Dokumentation (delegationsfähig an nichttherapeutisches Personal) (Kurzfassung in eigenen Worten; maßgeblich sind ausschließlich die Originaldokumente).",
+          "zeiten_caption": "Zeitvorgaben laut Anlage 1a (Kurzfassung)",
+          "zeiten": [
+            {
+              "leistung": "Podologische Behandlung (klein) – Nagelbearbeitung",
+              "hpnr": "78010",
+              "angabe": "Regelleistungszeit 35 Minuten; Therapiezeit 20 Minuten; Vor- und Nachbereitung, Dokumentation 15 Minuten (delegationsfähig an nichttherapeutisches Personal).",
+              "fundstelle": "Anlage 1a Teil 2 Nr. 2 Leistungsbeschreibung Podologie (i. d. F. vom 17.06.2024)",
+              "quelle_zeilen": "PoA1a:278-291"
+            }
+          ],
+          "tabelle_caption": "Anwendungsbereich, Arbeitsschritte und Zeitregeln der Nagelbearbeitung (Kurzfassung)",
+          "tabelle_hinweis": "Kurzfassung in eigenen Worten auf Basis der Anlage 1a Teil 2 Nr. 2 Leistungsbeschreibung Podologie (i. d. F. vom 17.06.2024). Maßgeblich sind ausschließlich die Originaldokumente.",
+          "punkte": [
+            {
+              "thema": "Abgrenzung des pathologischen Nagelwachstums",
+              "inhalt": "Die Maßnahme behandelt krankhaft verdickte Zehennägel, Nägel mit Tendenz zum Einwachsen (drohender Unguis incarnatus) sowie bereits eingewachsene Zehennägel bis Stadium I, darunter Onychauxis, Onychogryposis, Nageldystrophie und Nagelfalzverhornung. Der Indikationsrahmen entspricht den Diagnosegruppen DF (Wagner 0), NF und QF (Kurzfassung).",
+              "fundstelle": "Anlage 1a Teil 1 Nr. 4 und Teil 2 Nr. 2 Leistungsbeschreibung Podologie (i. d. F. vom 17.06.2024)",
+              "quelle_zeilen": "PoA1a:154-159, 292-311"
+            },
+            {
+              "thema": "Leistungsbestandteile und Schutzmaßnahmen",
+              "inhalt": "Zu den beschriebenen Schritten gehören Beratung und Information der Versicherten, ggf. keratolytische Maßnahmen oder ein Fußbad bis maximal 35 °C, manuelles oder maschinelles Kürzen der Nägel, Ausdünnen verdickter Nagelplatten, Behandlung vom Einwachsen bedrohter bzw. bis Stadium I eingewachsener Nagelteile sowie Schutzmaßnahmen wie Pflaster oder Tamponaden (Kurzfassung).",
+              "fundstelle": "Anlage 1a Teil 2 Nr. 2 Leistungsbeschreibung Podologie (i. d. F. vom 17.06.2024)",
+              "quelle_zeilen": "PoA1a:312-322"
+            },
+            {
+              "thema": "Zeitvorgabe und Delegationsfähigkeit (35 / 20 / 15 Minuten)",
+              "inhalt": "Die Nagelbearbeitung trägt ausschließlich Position 78010 mit 35 Minuten Regelleistungszeit, davon 20 Minuten reine Therapiezeit am Patienten und 15 Minuten für Vor- und Nachbereitung sowie Dokumentation. Dieser 15-Minuten-Teil liegt außerhalb der Therapiezeit und ist an nichttherapeutisches Personal delegationsfähig (Kurzfassung).",
+              "fundstelle": "Anlage 1a Teil 1 Nr. 3 und Teil 2 Nr. 2 Leistungsbeschreibung Podologie (i. d. F. vom 17.06.2024)",
+              "quelle_zeilen": "PoA1a:119-132, 278-291"
+            },
+            {
+              "thema": "Therapieziel am Nagelwall und Nagelbett",
+              "inhalt": "Vertragsziel ist es, drohende Verletzungen, Ulzera und Entzündungen an Nagelwall und Nagelbett sowie daraus entstehende Folgeschäden beim diabetischen Fußsyndrom und vergleichbaren Schädigungsbildern abzuwenden (Kurzfassung).",
+              "fundstelle": "Anlage 1a Teil 2 Nr. 2 Leistungsbeschreibung Podologie (i. d. F. vom 17.06.2024)",
+              "quelle_zeilen": "PoA1a:323-339"
+            }
+          ],
+          "listen": [],
+          "faq": [
+            {
+              "frage": "Bis zu welchem Stadium eingewachsener Nägel greift die Nagelbearbeitung nach Anlage 1a?",
+              "antwort": "Teil 2 Nr. 2 nennt neben verdickten Nägeln und der Tendenz zum Einwachsen eingewachsene Zehennägel bis einschließlich Stadium I (für Nagelkorrekturspangen der Stadien 1 bis 3 gilt Anlage 1c) (Kurzfassung)."
+            },
+            {
+              "frage": "Welche Zeiten gelten für die Nagelbearbeitung (78010)?",
+              "antwort": "Es gelten 35 Minuten Regelleistungszeit, bestehend aus 20 Minuten Therapiezeit sowie 15 Minuten delegationsfähiger Vor-/Nachbereitung und Dokumentation (Kurzfassung)."
+            },
+            {
+              "frage": "Gehören Tamponaden oder Pflaster zum Leistungsumfang von Nr. 2?",
+              "antwort": "Ja. Anlage 1a führt gegebenenfalls erforderliche Schutzmaßnahmen wie Pflaster oder Tamponaden ausdrücklich in der Leistungsaufzählung auf (Kurzfassung)."
+            }
+          ]
+        },
+        {
+          "schluessel": "komplexbehandlung",
+          "slug": "podologie/leistungsbeschreibung-komplexbehandlung",
+          "titel": "Podologische Komplexbehandlung (78010/78020): Zeiten & Inhalte",
+          "h1": "Podologische Komplexbehandlung: Hornhautabtragung und Nagelbearbeitung (Anlage 1a)",
+          "beschreibung": "Podologische Komplexbehandlung (Anlage 1a): HPNR 78010 klein (35/20 Min.) und 78020 groß (50/35 Min.) plus 15 Min. delegationsfähige Nachbereitung.",
+          "tldr": "Eine Podologische Komplexbehandlung nach Anlage 1a Teil 2 Nr. 3 erfolgt, wenn die Ärztin oder der Arzt sowohl Hornhautabtragung als auch Nagelbearbeitung gleichzeitig verordnet und beide medizinisch erforderlich sind. Sie kombiniert die Leistungen und Ziele beider Einzelmaßnahmen und kennt zwei Zeitstufen: „Podologische Behandlung (klein)“ (78010) mit 35 Minuten Regelleistungszeit (20 Minuten Therapiezeit plus 15 Minuten Vor-/Nachbereitung und Dokumentation) sowie „Podologische Behandlung (groß)“ (78020) mit 50 Minuten Regelleistungszeit (35 Minuten Therapiezeit plus 15 Minuten Vor-/Nachbereitung und Dokumentation). Der 15-Minuten-Anteil ist jeweils an nichttherapeutisches Personal delegationsfähig; bei Vorfußamputationen dürfen beide Füße behandelt werden (Kurzfassung in eigenen Worten; maßgeblich sind ausschließlich die Originaldokumente).",
+          "zeiten_caption": "Zeitvorgaben laut Anlage 1a (Kurzfassung)",
+          "zeiten": [
+            {
+              "leistung": "Podologische Behandlung (klein) – Komplexbehandlung",
+              "hpnr": "78010",
+              "angabe": "Regelleistungszeit 35 Minuten; Therapiezeit 20 Minuten (Teil 1 Nr. 4: bis zu 20 Minuten); Vor- und Nachbereitung, Dokumentation 15 Minuten (delegationsfähig an nichttherapeutisches Personal).",
+              "fundstelle": "Anlage 1a Teil 1 Nr. 4 und Teil 2 Nr. 3 Leistungsbeschreibung Podologie (i. d. F. vom 17.06.2024)",
+              "quelle_zeilen": "PoA1a:168-170, 358-372"
+            },
+            {
+              "leistung": "Podologische Behandlung (groß) – Komplexbehandlung",
+              "hpnr": "78020",
+              "angabe": "Regelleistungszeit 50 Minuten; Therapiezeit 35 Minuten (Teil 1 Nr. 4: mehr als 20 Minuten); Vor- und Nachbereitung, Dokumentation 15 Minuten (delegationsfähig an nichttherapeutisches Personal).",
+              "fundstelle": "Anlage 1a Teil 1 Nr. 4 und Teil 2 Nr. 3 Leistungsbeschreibung Podologie (i. d. F. vom 17.06.2024)",
+              "quelle_zeilen": "PoA1a:170-171, 358-372"
+            }
+          ],
+          "tabelle_caption": "Abgrenzung klein/groß, Delegation und Inhalte der Komplexbehandlung (Kurzfassung)",
+          "tabelle_hinweis": "Kurzfassung in eigenen Worten auf Basis der Anlage 1a Teil 2 Nr. 3 Leistungsbeschreibung Podologie (i. d. F. vom 17.06.2024). Maßgeblich sind ausschließlich die Originaldokumente.",
+          "punkte": [
+            {
+              "thema": "Voraussetzung gleichzeitiger Verordnung",
+              "inhalt": "Die Komplexbehandlung wird immer dann durchgeführt, wenn die verordnende Ärztin oder der Arzt gleichzeitig Hornhautabtragung und Nagelbearbeitung anordnet und beide Maßnahmen medizinisch benötigt werden (Kurzfassung).",
+              "fundstelle": "Anlage 1a Teil 1 Nr. 4 und Teil 2 Nr. 3 Leistungsbeschreibung Podologie (i. d. F. vom 17.06.2024)",
+              "quelle_zeilen": "PoA1a:161-164, 350-356"
+            },
+            {
+              "thema": "Abgrenzung zwischen 78010 (klein) und 78020 (groß)",
+              "inhalt": "Nach Teil 1 Nr. 4 umfasst die „kleine“ Position 78010 podologische Leistungen mit bis zu 20 Minuten Therapiezeit, während bei Komplexbehandlungen mit über 20 Minuten Therapiezeit die „große“ Position 78020 greift. In Teil 2 Nr. 3 stehen dafür 35 Minuten Regelleistungszeit (20 Minuten Therapie) bzw. 50 Minuten Regelleistungszeit (35 Minuten Therapie) zu (Kurzfassung).",
+              "fundstelle": "Anlage 1a Teil 1 Nr. 4 und Teil 2 Nr. 3 Leistungsbeschreibung Podologie (i. d. F. vom 17.06.2024)",
+              "quelle_zeilen": "PoA1a:167-172, 358-372"
+            },
+            {
+              "thema": "Delegationsfähige Vor-, Nachbereitung und Dokumentation",
+              "inhalt": "Sowohl bei 78010 als auch bei 78020 umfasst der gesonderte Block für Vor- und Nachbereitung sowie Dokumentation einheitlich 15 Minuten. Er zählt zur Regelleistungszeit, liegt zwingend außerhalb der Therapiezeit und ist ausdrücklich an nichttherapeutisches Personal delegationsfähig (Kurzfassung).",
+              "fundstelle": "Anlage 1a Teil 1 Nr. 3 und Teil 2 Nr. 3 Leistungsbeschreibung Podologie (i. d. F. vom 17.06.2024)",
+              "quelle_zeilen": "PoA1a:119-132, 368-372"
+            },
+            {
+              "thema": "Kombinierte Leistungsinhalte, Therapieziele und Vorfußamputation",
+              "inhalt": "Inhaltlich verbindet die Komplexbehandlung alle Maßnahmen aus Hornhautabtragung (Hyperkeratosen, Schwielen, Clavus) und Nagelbearbeitung (Verdickungen, Einwachstendenz bis Stadium I, Nageldystrophie) zur Vermeidung von Fissuren, Verletzungen, Ulzera und Entzündungen. Bei Patientinnen und Patienten mit Vorfußamputationen ist die Behandlung beider Füße zulässig (Kurzfassung).",
+              "fundstelle": "Anlage 1a Teil 1 Nr. 4 und Teil 2 Nr. 3 Leistungsbeschreibung Podologie (i. d. F. vom 17.06.2024)",
+              "quelle_zeilen": "PoA1a:164-165, 374-421"
+            }
+          ],
+          "listen": [],
+          "faq": [
+            {
+              "frage": "Wann wird in der Komplexbehandlung 78020 statt 78010 angesetzt?",
+              "antwort": "Teil 1 Nr. 4 ordnet Leistungen bis 20 Minuten Therapiezeit der Position 78010 („klein“) zu; übersteigt die Therapiezeit bei einer Komplexbehandlung 20 Minuten, kommt Position 78020 („groß“, 35 Minuten Therapiezeit / 50 Minuten Regelleistungszeit) in Betracht (Kurzfassung)."
+            },
+            {
+              "frage": "Wie viel Zeit steht bei 78020 für Vor- und Nachbereitung zur Verfügung?",
+              "antwort": "Wie bei 78010 sind auch bei Position 78020 genau 15 Minuten für Vor-/Nachbereitung und Dokumentation vorgesehen, die an nichttherapeutisches Personal delegiert werden dürfen (Kurzfassung)."
+            },
+            {
+              "frage": "Darf die Komplexbehandlung bei Vorfußamputation beide Füße erfassen?",
+              "antwort": "Ja. Anlage 1a Teil 1 Nr. 4 regelt ausdrücklich, dass bei Vorfußamputationen beide Füße podologisch behandelt werden können (Kurzfassung)."
+            }
+          ]
+        },
+        {
+          "schluessel": "nagelspange-erstbefund",
+          "slug": "podologie/leistungsbeschreibung-nagelspange-erstbefund",
+          "titel": "Nagelkorrekturspange Erstbefund (X8100/X8110): Podologie 1c",
+          "h1": "Erstbefundung bei Nagelspangenbehandlung (X8100 und X8110) laut Anlage 1c",
+          "beschreibung": "Erstbefunde Nagelspangenbehandlung (Anlage 1c Podologie): Erstbefund groß (X8100, 45 Min.) und klein (X8110, 20 Min.), Inhalte und Kombination.",
+          "tldr": "Anlage 1c Teil 2 Nr. I.1 regelt zwei Positionen für die Erstbefundung vor oder bei Beginn einer Nagelspangenbehandlung (Unguis incarnatus Stadien 1 bis 3): regulär den Erstbefund klein (X8110) mit 20 Minuten Regelleistungszeit sowie bei erhöhtem Bedarf – etwa bei multimorbiden Patientinnen und Patienten – den Erstbefund groß (X8100) mit 45 Minuten Regelleistungszeit. Während X8100 auf eine einmalige Abgabe je Patient im Kalenderjahr begrenzt ist, fragt X8110 bei Anamnese nur Änderungen ab und berät nur bei Bedarf. Beide Erstbefunde umfassen Gangbildanalyse, Schuhkontrolle, Sicht-/Tastbefund beider Füße, Zieldefinition und Therapieplan (bei Stadium 2 und 3 inklusive Fotodokumentation) und sind am selben Tag wie eine Spangenbehandlung (II.1, III.1, IV.1) erbringbar (Kurzfassung in eigenen Worten; maßgeblich sind ausschließlich die Originaldokumente).",
+          "zeiten_caption": "Zeitvorgaben laut Anlage 1c (Kurzfassung)",
+          "zeiten": [
+            {
+              "leistung": "Erstbefund groß (bei Bedarf, z. B. multimorbide Patienten; max. 1x/Kalenderjahr)",
+              "hpnr": "X8100",
+              "angabe": "Regelleistungszeit: 45 Minuten (keine separate Aufteilung in Therapiezeit und Vor-/Nachbereitung ausgewiesen).",
+              "fundstelle": "Anlage 1c Teil 1 Nr. 5 I.1 und Teil 2 Nr. I.1 Leistungsbeschreibung Podologie (i. d. F. vom 01.07.2025)",
+              "quelle_zeilen": "PoA1c:237-240, 305-312"
+            },
+            {
+              "leistung": "Erstbefund klein",
+              "hpnr": "X8110",
+              "angabe": "Regelleistungszeit: 20 Minuten (keine separate Aufteilung in Therapiezeit und Vor-/Nachbereitung ausgewiesen).",
+              "fundstelle": "Anlage 1c Teil 1 Nr. 5 I.1 und Teil 2 Nr. I.1 Leistungsbeschreibung Podologie (i. d. F. vom 01.07.2025)",
+              "quelle_zeilen": "PoA1c:237, 305-313"
+            }
+          ],
+          "tabelle_caption": "Unterschiede zwischen X8100 und X8110 sowie Pflichtinhalte (Kurzfassung)",
+          "tabelle_hinweis": "Kurzfassung in eigenen Worten auf Basis der Anlage 1c Teil 1 Nr. 5 I.1 und Teil 2 Nr. I.1 Leistungsbeschreibung Podologie (i. d. F. vom 01.07.2025). Maßgeblich sind ausschließlich die Originaldokumente.",
+          "punkte": [
+            {
+              "thema": "Abgrenzung Erstbefund groß (X8100) vs. klein (X8110)",
+              "inhalt": "Regelgröße der Erstbefundung ist X8110 mit 20 Minuten Regelleistungszeit, bei der in der Anamnese lediglich Änderungen abgefragt und Aufklärung/Beratung nur nach Bedarf erbracht werden. Bei erhöhtem Bedarf – beispielhaft nennt Anlage 1c multimorbide Patientinnen und Patienten – kann stattdessen X8100 (45 Minuten) erbracht werden, allerdings höchstens einmal pro Patient im Kalenderjahr (Kurzfassung).",
+              "fundstelle": "Anlage 1c Teil 1 Nr. 5 I.1 und Teil 2 Nr. I.1 Leistungsbeschreibung Podologie (i. d. F. vom 01.07.2025)",
+              "quelle_zeilen": "PoA1c:237-240, 307-320, 333-334"
+            },
+            {
+              "thema": "Anamnese und klinische Befunderhebung",
+              "inhalt": "Abgefragt werden Allergien, Vorerkrankungen, körperliche Einschränkungen und Medikamente. Die Befunderhebung umfasst die podologische Analyse des Gangbilds, Kontrolle des Schuhwerks, Sicht- und Tastbefund, Beurteilung des betroffenen Nagels sowie Zustand von umliegendem Gewebe und allen Nägeln beider Füße – im Stadium 2 und 3 zwingend ergänzt um eine Fotodokumentation (Kurzfassung).",
+              "fundstelle": "Anlage 1c Teil 2 Nr. I.1 Leistungsbeschreibung Podologie (i. d. F. vom 01.07.2025)",
+              "quelle_zeilen": "PoA1c:317-331"
+            },
+            {
+              "thema": "Beratung, Spangenwahl und Therapieplan",
+              "inhalt": "Aufklärung und Beratung betreffen die Eignung der gewählten Spange, das Behandlungsziel, Nagelpflege sowie Alltagsverhalten (Schuhwerk, Sport). Darauf baut der Therapieplan mit Zieldefinition, Sitzungsanzahl, voraussichtlicher Dauer und einzusetzendem Material auf (Kurzfassung).",
+              "fundstelle": "Anlage 1c Teil 2 Nr. I.1 Leistungsbeschreibung Podologie (i. d. F. vom 01.07.2025)",
+              "quelle_zeilen": "PoA1c:333-344"
+            },
+            {
+              "thema": "Gleichzeitige Erbringung mit Nagelspangenbehandlung",
+              "inhalt": "Anlage 1c stellt ausdrücklich klar, dass die Erstbefundung an ein und demselben Tag zusammen mit der Nagelpräparation bzw. dem Spangenaufsetzen nach Teil 2 II.1, III.1 oder IV.1 erbracht werden darf (Kurzfassung).",
+              "fundstelle": "Anlage 1c Teil 2 Nr. I.1 Leistungsbeschreibung Podologie (i. d. F. vom 01.07.2025)",
+              "quelle_zeilen": "PoA1c:346-347"
+            }
+          ],
+          "listen": [],
+          "faq": [
+            {
+              "frage": "Wie oft darf der Erstbefund groß (X8100) abgerechnet werden?",
+              "antwort": "Laut Anlage 1c Teil 1 Nr. 5 I.1 ist die Erbringung der Erstbefundung groß auf eine einmalige Abgabe je Patientin oder Patient im Kalenderjahr beschränkt (Kurzfassung)."
+            },
+            {
+              "frage": "Dürfen Erstbefundung und erste Spangenleistung am selben Tag stattfinden?",
+              "antwort": "Ja. Teil 2 Nr. I.1 lässt ausdrücklich zu, die Erstbefundung am selben Tag gemeinsam mit II.1, III.1 oder IV.1 zu erbringen (Kurzfassung)."
+            },
+            {
+              "frage": "Wann gehört zur Erstbefundung eine Fotodokumentation?",
+              "antwort": "Teil 2 Nr. I.1 schreibt die Fotodokumentation im Rahmen der Befunderhebung ausdrücklich bei Unguis incarnatus im Stadium 2 und 3 vor (Kurzfassung)."
+            }
+          ]
+        },
+        {
+          "schluessel": "nagelspangenbehandlung",
+          "slug": "podologie/leistungsbeschreibung-nagelspangenbehandlung",
+          "titel": "Nagelspangenbehandlung (X8610/X8620): Systeme & Zeiten (Podo)",
+          "h1": "Nagelspangenbehandlung (X8610, X8620) und Spangensysteme II–IV (Anlage 1c)",
+          "beschreibung": "Nagelspangenbehandlung (Anlage 1c Podologie): Spangensysteme II–IV (X8610), Fertigung II.2 ohne Patient, Zuschlag X8620 (+15 Min.) und Delegation.",
+          "tldr": "Anlage 1c unterscheidet bei Position X8610 drei Spangensysteme zur Therapie von Unguis incarnatus in den Stadien 1 bis 3: einteilige uni-/bilaterale Spangen wie Ross Fraser (unterteilt in Vorbereitung II.1, Fertigung ohne Patient II.2, Aufsetzen/Aktivieren II.3 und Nachregulierung II.4), mehrteilige bilaterale Spangen (III.1) sowie einteilige Kunststoff- oder Metallspangen (IV.1). Alle Patienten-Termine unter X8610 haben 45 Minuten Regelleistungszeit (30 Minuten Therapiezeit plus 15 Minuten delegationsfähige Vor-/Nachbereitung und Dokumentation). Die Spangenfertigung (II.2) umfasst 45 Minuten ohne Patient und ohne Therapiezeit, ist nicht delegationsfähig und zählt nicht als Behandlungseinheit. Bei Kindern bis 14 Jahren oder Stadien 2 bis 3 kann je Termin bis zu zweimal der Aufschlag X8620 (+15 Minuten reine Therapiezeit) hinzutreten (Kurzfassung in eigenen Worten; maßgeblich sind ausschließlich die Originaldokumente).",
+          "zeiten_caption": "Zeitvorgaben laut Anlage 1c (Kurzfassung)",
+          "zeiten": [
+            {
+              "leistung": "II.1 Vorbereitung des Nagels für einteilige unilaterale Nagelkorrekturspange (z. B. Ross Fraser)",
+              "hpnr": "X8610",
+              "angabe": "Regelleistungszeit 45 Minuten; Therapiezeit 30 Minuten am Patienten; Vor-/Nachbereitung, Dokumentation 15 Minuten (delegationsfähig an nichttherapeutisches Personal).",
+              "fundstelle": "Anlage 1c Teil 2 Nr. II.1 Leistungsbeschreibung Podologie (i. d. F. vom 01.07.2025)",
+              "quelle_zeilen": "PoA1c:488-500"
+            },
+            {
+              "leistung": "II.2 Fertigung einteilige uni-/bilaterale Nagelkorrekturspange (z. B. Ross Fraser, ohne Patient)",
+              "angabe": "Regelleistungszeit 45 Minuten; Therapiezeit keine; Vor-/Nachbereitung, Dokumentation 45 Minuten Anfertigung ohne Patienten (nicht delegationsfähig; zählt nicht als Behandlungseinheit; keine HPNR im Abschnitt angegeben).",
+              "fundstelle": "Anlage 1c Teil 2 Nr. II.2 Leistungsbeschreibung Podologie (i. d. F. vom 01.07.2025)",
+              "quelle_zeilen": "PoA1c:532-552"
+            },
+            {
+              "leistung": "II.3 Aufsetzen und Aktivieren einteilige uni-/bilaterale Spange (z. B. Ross Fraser)",
+              "hpnr": "X8610",
+              "angabe": "Regelleistungszeit 45 Minuten; Therapiezeit 30 Minuten am Patienten; Vor-/Nachbereitung, Dokumentation 15 Minuten (delegationsfähig an nichttherapeutisches Personal).",
+              "fundstelle": "Anlage 1c Teil 2 Nr. II.3 Leistungsbeschreibung Podologie (i. d. F. vom 01.07.2025)",
+              "quelle_zeilen": "PoA1c:561-572"
+            },
+            {
+              "leistung": "II.4 Nachregulierung einteilige uni-/bilaterale Spange (z. B. Ross Fraser)",
+              "hpnr": "X8610",
+              "angabe": "Regelleistungszeit 45 Minuten; Therapiezeit 30 Minuten; Vor-/Nachbereitung, Dokumentation 15 Minuten (delegationsfähig an nichttherapeutisches Personal).",
+              "fundstelle": "Anlage 1c Teil 2 Nr. II.4 Leistungsbeschreibung Podologie (i. d. F. vom 01.07.2025)",
+              "quelle_zeilen": "PoA1c:601-612"
+            },
+            {
+              "leistung": "III.1 Vorbereitung, Anpassung und Aufsetzen mehrteilige bilaterale Nagelkorrekturspange",
+              "hpnr": "X8610",
+              "angabe": "Regelleistungszeit 45 Minuten; Therapiezeit 30 Minuten; Vor-/Nachbereitung, Dokumentation 15 Minuten (delegationsfähig an nichttherapeutisches Personal; auch bei Folgeterminen).",
+              "fundstelle": "Anlage 1c Teil 2 Nr. III.1 Leistungsbeschreibung Podologie (i. d. F. vom 01.07.2025)",
+              "quelle_zeilen": "PoA1c:646-657, 684-686"
+            },
+            {
+              "leistung": "IV.1 Vorbereitung, Anpassung und Aufsetzen einteilige Kunststoff- oder Metall-Spange",
+              "hpnr": "X8610",
+              "angabe": "Regelleistungszeit 45 Minuten; Therapiezeit 30 Minuten; Vor-/Nachbereitung, Dokumentation 15 Minuten (delegationsfähig an nichttherapeutisches Personal; auch bei Folgeterminen).",
+              "fundstelle": "Anlage 1c Teil 2 Nr. IV.1 Leistungsbeschreibung Podologie (i. d. F. vom 01.07.2025)",
+              "quelle_zeilen": "PoA1c:697-708, 736-739"
+            },
+            {
+              "leistung": "V.1 Aufschlag für besonderen Aufwand (+15 Minuten)",
+              "hpnr": "X8620",
+              "angabe": "Regelleistungszeit 15 Minuten; Therapiezeit 15 Minuten; Vor-/Nachbereitung, Dokumentation entfällt (bis zu 2-mal je Termin abrechenbar).",
+              "fundstelle": "Anlage 1c Teil 2 Nr. V.1 Leistungsbeschreibung Podologie (i. d. F. vom 01.07.2025)",
+              "quelle_zeilen": "PoA1c:750-768"
+            }
+          ],
+          "tabelle_caption": "Spangensysteme, Nachregulierung, Modellwechsel und Zuschlag X8620 (Kurzfassung)",
+          "tabelle_hinweis": "Kurzfassung in eigenen Worten auf Basis der Anlage 1c Teil 2 Nr. II bis V Leistungsbeschreibung Podologie (i. d. F. vom 01.07.2025). Maßgeblich sind ausschließlich die Originaldokumente.",
+          "punkte": [
+            {
+              "thema": "Einteilige uni-/bilaterale Spange (z. B. Ross Fraser, II.1–II.4)",
+              "inhalt": "Dieses System bei freiem Nagelfalz und stabiler Nagelplatte mit mäßiger bis starker transversaler Krümmung teilt die Versorgung in vier Einzelschritte: Nagelpräparation samt Negativabdruck (II.1), Herstellung von Positivmodell und Passiv-Spange ohne Patient (II.2), Passkontrolle, Aktivierung, Aufsetzen und Kunststofffixierung (II.3) sowie spätere Nachregulierung inklusive Säuberung und Neuaktivierung (II.4) (Kurzfassung).",
+              "fundstelle": "Anlage 1c Teil 2 Nr. II.1–II.4 Leistungsbeschreibung Podologie (i. d. F. vom 01.07.2025)",
+              "quelle_zeilen": "PoA1c:485-634"
+            },
+            {
+              "thema": "Mehrteilige bilaterale Spange (III.1)",
+              "inhalt": "Geeignet bei freiem oder unvollständig freiem Nagelfalz und stabiler Nagelplatte mit mäßiger bis starker transversaler Krümmung. In einem Termin erfolgen Nagelvorbereitung, individuelle Spangenformung, Aufsetzen, Passkontrolle, Aktivierung per Drilldraht und Kunststofffixierung; da stets neu gefertigt wird, entfällt eine Nachregulierung und III.1 wird auch an Folgeterminen abgerechnet (Kurzfassung).",
+              "fundstelle": "Anlage 1c Teil 2 Nr. III.1 Leistungsbeschreibung Podologie (i. d. F. vom 01.07.2025)",
+              "quelle_zeilen": "PoA1c:644-686"
+            },
+            {
+              "thema": "Einteilige Kunststoff- oder Metallspange (IV.1)",
+              "inhalt": "Eingesetzt bei blockiertem, sensiblem, freiem oder unvollständig freiem Nagelfalz, dünner bis mäßig starker Nagelplatte und mäßiger Krümmung (hervorgehoben auch gute Adhärenz bei Kindern und Jugendlichen). Vorbereitung, individuelle Anpassung, Aufsetzen, ggf. Aktivierung und Kunststofffixierung erfolgen je Termin neu – ebenfalls ohne Nachregulierung und somit auch bei Folgeterminen (Kurzfassung).",
+              "fundstelle": "Anlage 1c Teil 2 Nr. IV.1 Leistungsbeschreibung Podologie (i. d. F. vom 01.07.2025)",
+              "quelle_zeilen": "PoA1c:695-739"
+            },
+            {
+              "thema": "Sonderregeln zur Spangenfertigung ohne Patient (II.2)",
+              "inhalt": "Im Unterschied zu den anderen Teilabschnitten entsteht die individuelle Passiv-Spange in II.2 ohne Anwesenheit des Patienten (45 Minuten). Sie enthält keine Therapiezeit, zählt ausdrücklich nicht als Behandlungseinheit und ist ausdrücklich nicht an nichttherapeutisches Personal delegationsfähig (Kurzfassung).",
+              "fundstelle": "Anlage 1c Teil 2 Nr. II.2 Leistungsbeschreibung Podologie (i. d. F. vom 01.07.2025)",
+              "quelle_zeilen": "PoA1c:532-552"
+            },
+            {
+              "thema": "Aufschlag für besonderen Aufwand (X8620)",
+              "inhalt": "Bei Behandlung von Kindern bis 14 Jahren oder von Patientinnen und Patienten mit Unguis incarnatus in Stadien 2 bis 3 kann zusätzlicher Therapieaufwand über X8620 (+15 Minuten reine Therapiezeit ohne Vor-/Nachbereitung) bis zu zweimal je Termin abgerechnet werden. Der Grund muss in der Patientendokumentation festgehalten sein (Kurzfassung).",
+              "fundstelle": "Anlage 1c Teil 2 Nr. V.1 Leistungsbeschreibung Podologie (i. d. F. vom 01.07.2025)",
+              "quelle_zeilen": "PoA1c:748-768"
+            },
+            {
+              "thema": "Eigenverantwortlicher Modellwechsel (Teil 1 I.2)",
+              "inhalt": "Erweist sich im Verlauf ein anderes Spangensystem als sachgerechter oder effizienter, darf die Podologin oder der Podologe abweichend von der Erstbefundung eigenverantwortlich wechseln. Der Modellwechsel ist mit therapeutischer Begründung in der Dokumentation festzuhalten; in Teil 2 ist die Position nicht gesondert besetzt (Kurzfassung).",
+              "fundstelle": "Anlage 1c Teil 1 Nr. 5 I.2 und Teil 2 Nr. I.2 Leistungsbeschreibung Podologie (i. d. F. vom 01.07.2025)",
+              "quelle_zeilen": "PoA1c:199-200, 242-248, 356-358"
+            }
+          ],
+          "listen": [],
+          "faq": [
+            {
+              "frage": "Darf das Anfertigen der Ross-Fraser-Spange (II.2) an nichttherapeutisches Personal delegiert werden?",
+              "antwort": "Nein. Teil 2 Nr. II.2 weist die 45-minütige Anfertigung ohne Patienten ausdrücklich als nicht delegationsfähig an nichttherapeutisches Personal aus – anders als die 15-minütige Vor-/Nachbereitung bei II.1, II.3, II.4, III.1 und IV.1 (Kurzfassung)."
+            },
+            {
+              "frage": "Warum gibt es bei System III und IV keine Nachregulierung?",
+              "antwort": "Mehrteilige bilaterale Spangen (III.1) sowie einteilige Kunststoff- oder Metallspangen (IV.1) werden bei jedem Termin neu angefertigt und angepasst. Deshalb ist eine Nachregulierung ausgeschlossen und bei Folgeterminen wird erneut III.1 bzw. IV.1 erbracht (Kurzfassung)."
+            },
+            {
+              "frage": "Wann und wie oft darf der Aufschlag X8620 abgerechnet werden?",
+              "antwort": "X8620 (+15 Minuten reine Therapiezeit) kommt bei Kindern bis 14 Jahren oder bei Unguis incarnatus in Stadien 2 bis 3 infrage, darf je Termin höchstens zweimal abgerechnet werden und erfordert eine Begründung in der Patientendokumentation (Kurzfassung)."
+            },
+            {
+              "frage": "Ist ein Wechsel des Spangentyps ohne neue ärztliche Verordnung möglich?",
+              "antwort": "Ja. Laut Teil 1 Nr. 5 I.2 kann ein therapeutisch indizierter Modellwechsel eigenverantwortlich erfolgen, sofern er in der Patientendokumentation begründet wird (Kurzfassung)."
+            }
+          ]
+        },
+        {
+          "schluessel": "nagelspange-kontrolle-abschluss",
+          "slug": "podologie/leistungsbeschreibung-nagelspange-kontrolle-abschluss",
+          "titel": "Nagelspange: Kontrolle, Abschluss & Bericht (X8510/X8520/78530)",
+          "h1": "Kontrolle (X8510), Behandlungsabschluss (X8520) und Therapiebericht UI2 (78530)",
+          "beschreibung": "Anlage 1c Podologie: Kontrolle (X8510, 15/10/5 Min.), Behandlungsabschluss (X8520, 25/10/15 Min.), Therapiebericht UI2 (78530, 15 Min.) und Fotos.",
+          "tldr": "Neben Erstbefund und Spangenanlage regelt Anlage 1c drei übergreifende Abschluss- und Begleitpositionen: die indikationsspezifische Kontrolle auf Sitz- und Passgenauigkeit (X8510; 15 Minuten Regelleistungszeit, davon 10 Minuten Therapiezeit und 5 Minuten delegationsfähige Vor-/Nachbereitung), den Behandlungsabschluss mit Spangenabnahme nach Zielerreichung (X8520; 25 Minuten Regelleistungszeit, davon 10 Minuten Therapiezeit und 15 Minuten delegationsfähige Vor-/Nachbereitung) sowie den besonderen Aufwand für den Therapiebericht in der Diagnosegruppe UI2 (78530; 15 Minuten Regelleistungszeit). Bei Unguis incarnatus im Stadium 2 und 3 (UI2) ist die Kontrolle nach der ersten Spangenanlage obligat, zudem gehören Fotodokumentationen zum Bericht und zum Abschluss (Kurzfassung in eigenen Worten; maßgeblich sind ausschließlich die Originaldokumente).",
+          "zeiten_caption": "Zeitvorgaben laut Anlage 1c (Kurzfassung)",
+          "zeiten": [
+            {
+              "leistung": "Indikationsspezifische Kontrolle auf Sitz- und Passgenauigkeit",
+              "hpnr": "X8510",
+              "angabe": "Regelleistungszeit 15 Minuten; Therapiezeit 10 Minuten; Vor-/Nachbereitung, Dokumentation 5 Minuten (delegationsfähig an nichttherapeutisches Personal).",
+              "fundstelle": "Anlage 1c Teil 2 Nr. I.3 Leistungsbeschreibung Podologie (i. d. F. vom 01.07.2025)",
+              "quelle_zeilen": "PoA1c:360-372"
+            },
+            {
+              "leistung": "Behandlungsabschluss / Entfernung der Nagelkorrekturspange",
+              "hpnr": "X8520",
+              "angabe": "Regelleistungszeit 25 Minuten; Therapiezeit 10 Minuten; Vor-/Nachbereitung, Dokumentation 15 Minuten (delegationsfähig an nichttherapeutisches Personal).",
+              "fundstelle": "Anlage 1c Teil 2 Nr. I.4 Leistungsbeschreibung Podologie (i. d. F. vom 01.07.2025)",
+              "quelle_zeilen": "PoA1c:406-416"
+            },
+            {
+              "leistung": "Besonderer Aufwand für den Therapiebericht in der Diagnosegruppe UI2",
+              "hpnr": "78530",
+              "angabe": "Regelleistungszeit 15 Minuten (keine gesonderte Aufteilung in Therapiezeit und Vor-/Nachbereitung ausgewiesen).",
+              "fundstelle": "Anlage 1c Teil 2 Nr. I.5 Leistungsbeschreibung Podologie (i. d. F. vom 01.07.2025)",
+              "quelle_zeilen": "PoA1c:444-450"
+            }
+          ],
+          "tabelle_caption": "Kontrollpflichten, Spangenabnahme und Berichtsinhalte UI2 (Kurzfassung)",
+          "tabelle_hinweis": "Kurzfassung in eigenen Worten auf Basis der Anlage 1c Teil 2 Nr. I.3 bis I.5 Leistungsbeschreibung Podologie (i. d. F. vom 01.07.2025). Maßgeblich sind ausschließlich die Originaldokumente.",
+          "punkte": [
+            {
+              "thema": "Obligate Kontrolle bei UI2 und Ausnahmefälle (X8510)",
+              "inhalt": "Nach der ersten Spangenanlage (II.1, III.1, IV.1) bei Stadium 2 und 3 (UI2) ist Position X8510 verpflichtend. Darüber hinaus sind Kontrollen nur im therapeutisch begründeten und dokumentierten Ausnahmefall zulässig (z. B. Schmerzen oder Versicherte unter 18 Jahren), oder wenn ein geplanter Folgetermin nach II.4, III.1 oder IV.1 keinen Behandlungsbedarf ergibt; je Verordnung darf die Kontrollanzahl die verordneten Behandlungseinheiten nicht übersteigen (Kurzfassung).",
+              "fundstelle": "Anlage 1c Teil 1 Nr. 5 I.3 und Teil 2 Nr. I.3 Leistungsbeschreibung Podologie (i. d. F. vom 01.07.2025)",
+              "quelle_zeilen": "PoA1c:250-254, 385-397"
+            },
+            {
+              "thema": "Ablauf von X8510 (Sitz- und Passkontrolle)",
+              "inhalt": "Die Kontrollleistung umfasst die Desinfektion von Nagel und Umgebung, Inspektion und ggf. Palpation von Nagel, Weichteilgewebe und Haut sowie bei Bedarf das Entfernen und Wiederanlegen eines Verbands mit dem Ziel, Sitz- und Passgenauigkeit der gewählten Spange zu sichern (Kurzfassung).",
+              "fundstelle": "Anlage 1c Teil 2 Nr. I.3 Leistungsbeschreibung Podologie (i. d. F. vom 01.07.2025)",
+              "quelle_zeilen": "PoA1c:376-383"
+            },
+            {
+              "thema": "Behandlungsabschluss und Spangenentfernung (X8520)",
+              "inhalt": "Ist das Therapieziel erreicht, wird die Spange spangentypabhängig abgenommen (X8520). Enthalten sind Desinfektion, Inspektion, Spangenabnahme, Nagelsäuberung, abschließende Patientenberatung und ggf. Schutzmaßnahmen wie Tamponaden oder Wundschnellverband sowie Hilfe bei Fußbekleidung und Platzierung; bei UI2 folgt eine abschließende Fotodokumentation (Kurzfassung).",
+              "fundstelle": "Anlage 1c Teil 1 Nr. 5 I.4 und Teil 2 Nr. I.4 Leistungsbeschreibung Podologie (i. d. F. vom 01.07.2025)",
+              "quelle_zeilen": "PoA1c:263-275, 418-435"
+            },
+            {
+              "thema": "Therapiebericht UI2 mit Fotodokumentation (78530)",
+              "inhalt": "Fordert die Ärztin oder der Arzt über Muster 13 einen Bericht in Diagnosegruppe UI2 an (§ 28a Abs. 2 und 3 HeilM-RL), dokumentiert Position 78530 den besonderen Aufwand außerhalb der regulären Spangenzeit. Bestandteil sind Versicherten- und Verordnungsdaten, Erstbefund, Verlauf samt Adhärenz und Prognose, Wundbeurteilung mit Fotodokumentation sowie Empfehlungen zur Fortführung oder Beendigung (Kurzfassung).",
+              "fundstelle": "Anlage 1c Teil 1 Nr. 4 und Teil 2 Nr. I.5 Leistungsbeschreibung Podologie (i. d. F. vom 01.07.2025)",
+              "quelle_zeilen": "PoA1c:206-210, 444-476"
+            }
+          ],
+          "listen": [],
+          "faq": [
+            {
+              "frage": "Wann ist Position X8510 verpflichtend und wie viele Kontrollen sind je Verordnung zulässig?",
+              "antwort": "Obligat ist X8510 nach der ersten Spangenanlage im Stadium 2 und 3 (UI2). Insgesamt darf je Verordnung die Anzahl abgerechneter Kontrolltermine die Zahl der verordneten Behandlungseinheiten nicht übersteigen (Kurzfassung)."
+            },
+            {
+              "frage": "Was ist abzurechnen, wenn bei einem Nachregulierungs- oder Folgetermin kein Handlungsbedarf besteht?",
+              "antwort": "Ergibt sich bei einem Termin zur Nachregulierung (II.4) oder einem Folgetermin (III.1, IV.1) kein konkreter Behandlungsbedarf, ist laut Teil 2 Nr. I.3 stattdessen eine Kontrolle (X8510) abzurechnen (Kurzfassung)."
+            },
+            {
+              "frage": "Wann darf Position 78530 (Therapiebericht UI2) abgerechnet werden?",
+              "antwort": "Position 78530 gilt für den besonderen Berichtsaufwand in Diagnosegruppe UI2 inklusive Fotodokumentation, wenn die verordnende Ärztin oder der Arzt den Therapiebericht auf dem Formular Muster 13 angefordert hat (Kurzfassung)."
+            }
+          ]
+        }
+      ]
+    },
+    "physio": {
+      "uebersicht": {
+        "slug": "physiotherapie/leistungsbeschreibung",
+        "titel": "Leistungsbeschreibung Physiotherapie (§ 125 SGB V): Zeiten & Regeln",
+        "h1": "Leistungsbeschreibung Physiotherapie (Anlage 1 zum Vertrag nach § 125 Abs. 1 SGB V)",
+        "beschreibung": "Anlage 1 Physiotherapie (§ 125 Abs. 1 SGB V): Regelbehandlungszeiten, Nachruhe, Behandlungsplan, Dokumentation, Arztmitteilung und alle 13 Maßnahmen.",
+        "tldr": "Anlage 1 zum Vertrag nach § 125 Abs. 1 SGB V regelt die verordnungsfähigen physiotherapeutischen Maßnahmen samt Positionsnummern (als X-Platzhalter im Dokument) und vertraglichen Zeitrichtwerten. Physiotherapie dient dabei gemäß Masseur- und Physiotherapeutengesetz als Oberbegriff für Krankengymnastik und physikalische Therapie. Die Regelbehandlungszeit bezieht sich ausdrücklich auf die Durchführung der Maßnahme am Patienten; Vor- und Nachbereitung sind Bestandteil der Behandlung. Bei einzelnen Verfahren (z. B. Unterwasserdruckstrahlmassage, Bewegungsbad, Warmpackung) gehört eine Nachruhe mit einem Richtwert von 20 bis 25 Minuten zum Leistungsumfang. Zudem sind ein individueller Behandlungsplan, Hilfeleistungen, eine Verlaufsdokumentation je Einheit sowie bei ärztlicher Anforderung eine Therapiemitteilung vorgeschrieben (Kurzfassung in eigenen Worten; maßgeblich sind ausschließlich die Originaldokumente).",
+        "tabelle_caption": "Allgemeine Vorgaben aus Teil 1 der Leistungsbeschreibung Physiotherapie (Kurzfassung)",
+        "tabelle_hinweis": "Kurzfassung in eigenen Worten auf Basis der Anlage 1 zum Vertrag nach § 125 Abs. 1 SGB V für Physiotherapie (Lesefassung gültig ab 01.12.2024). Maßgeblich sind ausschließlich die Originaldokumente.",
+        "punkte": [
+          {
+            "thema": "Rechtsgrundlage, MPhG-Begriff und Zuordnung",
+            "inhalt": "Die Anlage berücksichtigt die Heilmittel-Richtlinien nach § 92 Abs. 1 Satz 2 Nr. 6 SGB V und orientiert sich an deren Gliederung; Änderungen mit Folgewirkung lösen eine Anpassung aus. Entsprechend dem Masseur- und Physiotherapeutengesetz (MPhG) vom 26.05.1994 ist Physiotherapie der Oberbegriff für Krankengymnastik und physikalische Therapie. Die beschriebenen Maßnahmen sind den Positionsnummern des Bundeseinheitlichen Heilmittelpositionsnummernverzeichnisses zugeordnet; Schädigungen und Therapieziele werden beispielhaft benannt (Kurzfassung).",
+            "fundstelle": "Anlage 1 Nr. 1 Leistungsbeschreibung Physiotherapie (Lesefassung gültig ab 01.12.2024)",
+            "quelle_zeilen": "PA1:35-52"
+          },
+          {
+            "thema": "Umfang der physiotherapeutischen Leistung",
+            "inhalt": "Jede aufgeführte physiotherapeutische Maßnahme umfasst das Aufstellen des individuellen Behandlungsplans, therapeutische Hilfeleistungen, die eigentliche Durchführung am Patienten, die Regelbehandlungszeit, eine gegebenenfalls erforderliche Nachruhe sowie die Verlaufsdokumentation und ggf. die Mitteilung an den verordnenden Arzt. Hinzu kommen zugehörige Vorarbeiten wie das Befüllen von Wannen, Zugabe von Zusätzen oder die Aufbereitung und Einbringung von Moorschlamm (Kurzfassung).",
+            "fundstelle": "Anlage 1 Nr. 2 Leistungsbeschreibung Physiotherapie (Lesefassung gültig ab 01.12.2024)",
+            "quelle_zeilen": "PA1:54-71"
+          },
+          {
+            "thema": "Individueller Behandlungsplan und Anpassung",
+            "inhalt": "Zu Therapiebeginn ist ein individueller Behandlungsplan aufzustellen, der sowohl die ärztliche Verordnung (Diagnose, Leitsymptomatik, Therapieziel) als auch das Ergebnis der physiotherapeutischen Befunderhebung einbezieht. Auf dieser Grundlage erfolgt die Behandlung, wobei Lagerung, Technikwahl, Dauer, Intensität und Umfang laufend an die aktuelle Reaktionslage des Patienten anzupassen sind (Kurzfassung).",
+            "fundstelle": "Anlage 1 Nr. 3 und 5 Leistungsbeschreibung Physiotherapie (Lesefassung gültig ab 01.12.2024)",
+            "quelle_zeilen": "PA1:79-85, 91-96"
+          },
+          {
+            "thema": "Hilfeleistungen beim Aus-/Ankleiden und Wannenbädern",
+            "inhalt": "Zum vertraglichen Leistungsinhalt zählt die gegebenenfalls nötige Unterstützung des Patienten beim Aus- und Ankleiden sowie bei der Lagerung. Bei Wannenbehandlungen schließt dies bei Bedarf auch die Hilfe beim Ein- und Aussteigen ein (Kurzfassung).",
+            "fundstelle": "Anlage 1 Nr. 4 Leistungsbeschreibung Physiotherapie (Lesefassung gültig ab 01.12.2024)",
+            "quelle_zeilen": "PA1:86-89"
+          },
+          {
+            "thema": "Regelbehandlungszeit sowie Vor- und Nachbereitung",
+            "inhalt": "Die im Vertrag ausgewiesenen Zeitangaben beziehen sich auf die Durchführung der Therapiemaßnahme am Patienten. Soweit Richtwerte angegeben sind, darf die jeweilige Mindestdauer ausschließlich aus medizinischen Gründen unterschritten werden. Vor- und Nachbereitung gelten als Bestandteil der Behandlung (Kurzfassung).",
+            "fundstelle": "Anlage 1 Nr. 6 Leistungsbeschreibung Physiotherapie (Lesefassung gültig ab 01.12.2024)",
+            "quelle_zeilen": "PA1:98-103"
+          },
+          {
+            "thema": "Nachruhe nach ausgewählten Maßnahmen",
+            "inhalt": "Bei einzelnen Maßnahmen – etwa Unterwasserdruckstrahlmassage, Bewegungsbad und Warmpackungen – ist im Anschluss an die Durchführung eine Nachruhe vorgesehen. Sie beugt orthostatischen Kreislaufregulationsstörungen vor und unterstützt die Kreislaufanpassung; als Richtwert nennt Teil 1 hierfür 20 bis 25 Minuten (Kurzfassung).",
+            "fundstelle": "Anlage 1 Nr. 7 Leistungsbeschreibung Physiotherapie (Lesefassung gültig ab 01.12.2024)",
+            "quelle_zeilen": "PA1:105-109"
+          },
+          {
+            "thema": "Verlaufsdokumentation und Arztmitteilung",
+            "inhalt": "Für jede einzelne Behandlungseinheit ist gemäß § 14 Abs. 4 der Rahmenempfehlungen eine Verlaufsdokumentation zu führen, die konkret erbrachte Leistung, Patientenreaktion und etwaige Durchführungsbesonderheiten festhält. Hat die behandelnde Ärztin oder der Arzt dies auf der Verordnung vermerkt, unterrichtet die Praxis gegen Ende der Serie nach § 17 Abs. 6 der Empfehlungen über den Therapiestand (Kurzfassung).",
+            "fundstelle": "Anlage 1 Nr. 8 Leistungsbeschreibung Physiotherapie (Lesefassung gültig ab 01.12.2024)",
+            "quelle_zeilen": "PA1:111-118"
+          }
+        ],
+        "hinweise_listen": [
+          {
+            "titel": "Systematik von Regelbehandlungszeit, Nachruhe und Gruppengrößen in der Physiotherapie (Kurzfassung)",
+            "eintraege": [
+              "Die Regelbehandlungszeit in Anlage 1 Physiotherapie bezieht sich auf die unmittelbare Durchführung am Patienten und ist bei fast allen Positionen als Richtwert-Spanne (z. B. 15–20 Min., 15–25 Min., 20–30 Min.) angegeben; nur D1 (X2001) nennt fest 60 Minuten und MLD 30/45/60 nennt feste Richtwerte.",
+              "Eine Unterschreitung der Mindestdauer von Richtwerten ist vertraglich nur aus medizinischen Gründen zulässig; Vor- und Nachbereitung sind Bestandteil der Behandlung.",
+              "Bei Unterwasserdruckstrahlmassage (X0102), Übungsbehandlung und KG im Bewegungsbad (X0305/X0402/X0405/X0902/X1004/X1005) sowie Warmpackungen (X1501) ist eine Nachruhe (Richtwert 20–25 Minuten) vorgesehen.",
+              "Gruppengrößen sind maßnahmenabhängig geregelt: 2–5 Patienten in Übungsbehandlung (X0401) und KG-Gruppe (X0601), unterteilt in 2–3 bzw. 4–5 Patienten im Bewegungsbad, 2–4 Kinder in der ZNS-Kleingruppe (X0805) sowie bis zu 3 Patienten parallel bei KG-Gerät (X0507)."
+            ]
+          }
+        ],
+        "faq": [
+          {
+            "frage": "Worauf bezieht sich die Regelbehandlungszeit in der Physiotherapie?",
+            "antwort": "Nach Teil 1 Nr. 6 beziehen sich die Zeitangaben auf die Durchführung der Therapiemaßnahme am Patienten. Vor- und Nachbereitung gehören zur Behandlung, werden in Anlage 1 aber anders als in Ergo- oder Logopädie-Anlagen nicht als separater Minutenblock ausgewiesen (Kurzfassung)."
+          },
+          {
+            "frage": "Wann darf die Mindestdauer einer Regelbehandlungszeit unterschritten werden?",
+            "antwort": "Soweit für die Regelbehandlungszeit Richtwerte angegeben sind, darf deren Mindestdauer ausschließlich aus medizinischen Gründen unterschritten werden (Kurzfassung)."
+          },
+          {
+            "frage": "Wie lange dauert die vorgesehene Nachruhe in der Physiotherapie?",
+            "antwort": "Bei Maßnahmen, die eine Nachruhe vorsehen, gibt Anlage 1 einen Richtwert von 20 bis 25 Minuten an, um orthostatischen Kreislaufregulationsstörungen vorzubeugen und die Kreislaufanpassung zu unterstützen (Kurzfassung)."
+          },
+          {
+            "frage": "Was muss je Behandlungseinheit dokumentiert werden?",
+            "antwort": "Die Verlaufsdokumentation ist je Behandlungseinheit zu führen und erfasst die konkret erbrachte Leistung, die Reaktion der Patientin oder des Patienten sowie etwaige Besonderheiten bei der Durchführung (Kurzfassung)."
+          },
+          {
+            "frage": "Wann erhält die Ärztin oder der Arzt eine Mitteilung über den Therapiestand?",
+            "antwort": "Eine Unterrichtung gegen Ende der Behandlungsserie erfolgt dann, wenn die oder der Verordnende dies auf der Verordnung kenntlich gemacht hat (Kurzfassung)."
+          }
+        ]
+      },
+      "leistungen": [
+        {
+          "schluessel": "massagetherapie",
+          "slug": "physiotherapie/leistungsbeschreibung-massagetherapie",
+          "titel": "Massagetherapie: Leistungsbeschreibung & Zeiten (Physiotherapie)",
+          "h1": "Massagetherapie: Leistungsbeschreibung & Zeiten (Anlage 1 Physiotherapie)",
+          "beschreibung": "Massagetherapie (Anlage 1 Physiotherapie): HPNR X0106, X0107, X0108 und X0102, Regelbehandlungszeiten, Nachruhe und Leistungsinhalte.",
+          "tldr": "Der Abschnitt Massagetherapie der Anlage 1 umfasst die Klassische Massagetherapie (X0106, Richtwert 15–20 Minuten), die Bindegewebsmassage (X0107, Richtwert 20–30 Minuten), die Segment-, Periost- und Colonmassage (X0108, Richtwert 15–20 Minuten) sowie die Unterwasserdruckstrahlmassage als Einzelbehandlung einschließlich erforderlicher Nachruhe (X0102, Richtwert 15–20 Minuten). Die Techniken reichen von klassischen Grundgriffen über kutano- und muskuloviszerale Reflexzonen bis zum variabel einstellbaren Wasserstrahl bei 36 bis 38 °C Wassertemperatur. Ziele sind Tonusregulation, Schmerzlinderung, Durchblutungsförderung sowie Entstauung und Normalisierung vegetativer oder viszeraler Funktionen (Kurzfassung in eigenen Worten; maßgeblich sind ausschließlich die Originaldokumente).",
+          "zeiten_caption": "Zeitvorgaben laut Anlage 1 (Kurzfassung)",
+          "zeiten": [
+            {
+              "leistung": "Klassische Massagetherapie (KMT)",
+              "hpnr": "X0106",
+              "angabe": "Regelbehandlungszeit Richtwert: 15 bis 20 Minuten (Behandlung einzelner oder mehrerer Körperteile).",
+              "fundstelle": "Anlage 1 Leistungsbeschreibung Physiotherapie, Massagetherapie (Lesefassung gültig ab 01.12.2024)",
+              "quelle_zeilen": "PA1:131, 165-172"
+            },
+            {
+              "leistung": "Bindegewebsmassage (BGM)",
+              "hpnr": "X0107",
+              "angabe": "Regelbehandlungszeit Richtwert: 20 bis 30 Minuten (Behandlung einzelner oder mehrerer Körperteile).",
+              "fundstelle": "Anlage 1 Leistungsbeschreibung Physiotherapie, Massagetherapie (Lesefassung gültig ab 01.12.2024)",
+              "quelle_zeilen": "PA1:174, 206-214"
+            },
+            {
+              "leistung": "Segment-, Periost-, Colonmassage",
+              "hpnr": "X0108",
+              "angabe": "Regelbehandlungszeit Richtwert: 15 bis 20 Minuten (Behandlung einzelner und mehrerer Körperteile).",
+              "fundstelle": "Anlage 1 Leistungsbeschreibung Physiotherapie, Massagetherapie (Lesefassung gültig ab 01.12.2024)",
+              "quelle_zeilen": "PA1:222, 261-269"
+            },
+            {
+              "leistung": "Unterwasserdruckstrahlmassage einschließlich erforderlicher Nachruhe",
+              "hpnr": "X0102",
+              "angabe": "Einzelbehandlung; Regelbehandlungszeit Richtwert: 15 bis 20 Minuten (zzgl. Nachruhe gemäß Teil 1 Nr. 7 Richtwert 20 bis 25 Minuten).",
+              "fundstelle": "Anlage 1 Leistungsbeschreibung Physiotherapie, Massagetherapie und Teil 1 Nr. 7 (Lesefassung gültig ab 01.12.2024)",
+              "quelle_zeilen": "PA1:105-109, 277, 332-338"
+            }
+          ],
+          "tabelle_caption": "Methoden, Inhalte und Therapieziele der Massagetherapie (Kurzfassung)",
+          "tabelle_hinweis": "Kurzfassung in eigenen Worten auf Basis der Anlage 1 Leistungsbeschreibung Physiotherapie, Massagetherapie (Lesefassung gültig ab 01.12.2024). Maßgeblich sind ausschließlich die Originaldokumente.",
+          "punkte": [
+            {
+              "thema": "Klassische Massagetherapie (X0106)",
+              "inhalt": "Die KMT wendet manuell und mechanisch die Grundgriffe Streichungen, Knetungen, Friktionen, Klopfungen und Vibrationen sowie deren Varianten an einem oder mehreren Körperteilen an. Sie löst Adhäsionen im Gleit- und Schiebegewebe, regt den Muskelstoffwechsel an, wirkt auf Proprio- und Mechanorezeptoren und zielt auf Tonusregulation, Schmerzlinderung sowie lokale und reflektorische Durchblutungsverbesserung und Entstauung (Kurzfassung).",
+              "fundstelle": "Anlage 1 Leistungsbeschreibung Physiotherapie, Massagetherapie (Lesefassung gültig ab 01.12.2024)",
+              "quelle_zeilen": "PA1:131-169"
+            },
+            {
+              "thema": "Bindegewebsmassage (X0107)",
+              "inhalt": "Die Bindegewebsmassage dient der Diagnostik und Behandlung krankhaft veränderter Bindegewebszonen über segmentale Haut-, Bindegewebs- und Muskelzonen. Durch kutano- und muskuloviszerale Reflexwirkung beeinflusst sie zugeordnete Eingeweideorgane, periphere arterielle Durchblutung und das vegetative Nervensystem mit dem Ziel, Organtonus und Vegetativum zu normalisieren (Kurzfassung).",
+              "fundstelle": "Anlage 1 Leistungsbeschreibung Physiotherapie, Massagetherapie (Lesefassung gültig ab 01.12.2024)",
+              "quelle_zeilen": "PA1:174-204"
+            },
+            {
+              "thema": "Segment-, Periost- und Colonmassage (X0108)",
+              "inhalt": "Die Segmentmassage erfasst mit modifizierten Griffen alle Schichten zwischen Haut und Periost, während die Periostmassage punktförmig rhythmisch über dem Knochenhautbereich drückt und die Colonmassage analwärts gerichtete Druck- und Gleitbewegungen an festgelegten Bauchpunkten nutzt. Über neuroreflektorische Lokal-, Fern- und Allgemeinwirkungen sollen Organtonus, reflektorisch veränderter Muskeltonus und Vegetativum normalisiert und Schmerzen gelindert werden (Kurzfassung).",
+              "fundstelle": "Anlage 1 Leistungsbeschreibung Physiotherapie, Massagetherapie (Lesefassung gültig ab 01.12.2024)",
+              "quelle_zeilen": "PA1:222-265"
+            },
+            {
+              "thema": "Unterwasserdruckstrahlmassage (X0102)",
+              "inhalt": "Dieses kombinierte Verfahren verbindet eine großflächige Massage mittels manuell geführtem Wasserdruckstrahl (0,5 bis 4 bar) mit einem Wannenbad bei 36 bis 38 °C als Einzelbehandlung. Für jeden Patienten wird die Wanne frisch befüllt und vorher bzw. nachher gereinigt oder bei infizierten Hautveränderungen desinfiziert; Düsenwahl, Druck und Temperatur werden individuell angepasst, gefolgt von der erforderlichen Nachruhe (Kurzfassung).",
+              "fundstelle": "Anlage 1 Leistungsbeschreibung Physiotherapie, Massagetherapie (Lesefassung gültig ab 01.12.2024)",
+              "quelle_zeilen": "PA1:277-331"
+            },
+            {
+              "thema": "Therapieziele und Wirkmechanismen im Überblick",
+              "inhalt": "Über alle vier Massagepositionen hinweg adressiert der Vertrag einerseits direkte Gewebe- und Muskelspannungsstörungen (KMT, Unterwasserdruckstrahlmassage), andererseits reflektorische und vegetative Dysregulationen innerer Organe sowie periphere Durchblutungsstörungen (BGM, Segment-, Periost-, Colonmassage). Bei der Unterwasserdruckstrahlmassage treten zudem Auftriebs- und thermische Entlastungseffekte für Gelenke, Bänder und Muskeln hinzu (Kurzfassung).",
+              "fundstelle": "Anlage 1 Leistungsbeschreibung Physiotherapie, Massagetherapie (Lesefassung gültig ab 01.12.2024)",
+              "quelle_zeilen": "PA1:135-163, 177-204, 235-259, 282-308"
+            }
+          ],
+          "listen": [],
+          "faq": [
+            {
+              "frage": "Welche Massagetherapie hat laut Anlage 1 die längste Regelbehandlungszeit?",
+              "antwort": "Die Bindegewebsmassage (X0107) weist einen Richtwert von 20 bis 30 Minuten auf, während Klassische Massagetherapie (X0106), Segment-/Periost-/Colonmassage (X0108) und Unterwasserdruckstrahlmassage (X0102) jeweils bei einem Richtwert von 15 bis 20 Minuten liegen (Kurzfassung)."
+            },
+            {
+              "frage": "Welche technischen Parameter gelten bei der Unterwasserdruckstrahlmassage (X0102)?",
+              "antwort": "Anlage 1 nennt ein Wannenbad mit 36 bis 38 °C Wassertemperatur und einen variabel zwischen 0,5 und 4 bar einstellbaren Wasserdruckstrahl. Die Wanne ist für jede Patientin und jeden Patienten frisch zu füllen (Kurzfassung)."
+            },
+            {
+              "frage": "Ist bei der Unterwasserdruckstrahlmassage eine Nachruhe vorgesehen?",
+              "antwort": "Ja. Bereits die Überschrift zu Position X0102 schließt die erforderliche Nachruhe ausdrücklich ein; Teil 1 Nr. 7 benennt für Nachruhen einen Richtwert von 20 bis 25 Minuten (Kurzfassung)."
+            }
+          ]
+        },
+        {
+          "schluessel": "manuelle-lymphdrainage",
+          "slug": "physiotherapie/leistungsbeschreibung-manuelle-lymphdrainage",
+          "titel": "Manuelle Lymphdrainage (MLD): Zeiten & HPNR (Anlage 1 Physio)",
+          "h1": "Manuelle Lymphdrainage & Kompressionsbandagierung (Anlage 1 Physiotherapie)",
+          "beschreibung": "Manuelle Lymphdrainage (Anlage 1 Physiotherapie): MLD-30 (X0205), MLD-45 (X0201), MLD-60 (X0202), Bandagierung (X0204) und Qualifikationsvorgaben.",
+          "tldr": "Die Manuelle Lymphdrainage fördert mit speziellen Handgriffen den Lymphabfluss, erhöht die Lymphbildung, löst Gewebeverhärtungen und reduziert krankhaft vermehrte interstitielle Flüssigkeit. Anlage 1 regelt drei Therapiezeiten mit zugehörigen Richtwerten von 30 Minuten (X0205), 45 Minuten (X0201) und 60 Minuten (X0202) – gestaffelt nach Ödemstadium und Zahl der behandelten Körperteile – sowie die anschließende Kompressionsbandagierung einer Extremität (X0204). Bestimmt die Verordnung keine Therapiezeit, ist die Angabe des Lymph- oder Lipödemstadiums als ICD-10-Code nötig, damit die Praxis befundabhängig entscheidet. Voraussetzung sind eine mindestens 170-stündige Weiterbildung mit Prüfung nach Anlage 7 und eine Abrechnungserlaubnis der ARGE (Kurzfassung in eigenen Worten; maßgeblich sind ausschließlich die Originaldokumente).",
+          "zeiten_caption": "Zeitvorgaben laut Anlage 1 (Kurzfassung)",
+          "zeiten": [
+            {
+              "leistung": "Manuelle Lymphdrainage MLD - 30 Minuten",
+              "hpnr": "X0205",
+              "angabe": "Therapiezeit 30 Minuten am Patienten; Regelbehandlungszeit Richtwert: 30 Minuten (Stadium I: 1–2 Körperteile; Stadium II: 1 Körperteil).",
+              "fundstelle": "Anlage 1 Leistungsbeschreibung Physiotherapie, Manuelle Lymphdrainage (Lesefassung gültig ab 01.12.2024)",
+              "quelle_zeilen": "PA1:424, 446-461"
+            },
+            {
+              "leistung": "Manuelle Lymphdrainage MLD - 45 Minuten",
+              "hpnr": "X0201",
+              "angabe": "Therapiezeit 45 Minuten am Patienten; Regelbehandlungszeit Richtwert: 45 Minuten (Stadium II: 1–2 Körperteile; Stadium III: 1 Körperteil; Ausnahmefall Stadium I kurzfristig: 2 Körperteile).",
+              "fundstelle": "Anlage 1 Leistungsbeschreibung Physiotherapie, Manuelle Lymphdrainage (Lesefassung gültig ab 01.12.2024)",
+              "quelle_zeilen": "PA1:463, 498-516"
+            },
+            {
+              "leistung": "Manuelle Lymphdrainage MLD - 60 Minuten",
+              "hpnr": "X0202",
+              "angabe": "Therapiezeit 60 Minuten am Patienten; Regelbehandlungszeit Richtwert: 60 Minuten (Stadium II: 2 Körperteile; Stadium III: 1–2 Körperteile).",
+              "fundstelle": "Anlage 1 Leistungsbeschreibung Physiotherapie, Manuelle Lymphdrainage (Lesefassung gültig ab 01.12.2024)",
+              "quelle_zeilen": "PA1:518, 552-565"
+            },
+            {
+              "leistung": "Kompressionsbandagierung einer Extremität",
+              "hpnr": "X0204",
+              "angabe": "Keine gesonderte Minutenangabe; im direkten Anschluss an MLD (und ggf. Bewegungstherapie) je Extremität einschließlich Hand bzw. Fuß.",
+              "fundstelle": "Anlage 1 Leistungsbeschreibung Physiotherapie, Manuelle Lymphdrainage (Lesefassung gültig ab 01.12.2024)",
+              "quelle_zeilen": "PA1:356-358, 573-607"
+            }
+          ],
+          "tabelle_caption": "Therapiezeit-Auswahl, Kompression und Weiterbildungspflicht bei MLD (Kurzfassung)",
+          "tabelle_hinweis": "Kurzfassung in eigenen Worten auf Basis der Anlage 1 Leistungsbeschreibung Physiotherapie, Manuelle Lymphdrainage (Lesefassung gültig ab 01.12.2024). Maßgeblich sind ausschließlich die Originaldokumente.",
+          "punkte": [
+            {
+              "thema": "Therapeutisches Prinzip und Wirkungsziele",
+              "inhalt": "Spezifische Handgriffe steigern die Lymphangiomotorik, fördern den Abfluss über Lymph- und Venensystem sowie Gewebsspalten, lockern fibrosklerotisches Bindegewebe und wirken ab Stadium II der Gewebeinduration sowie lymphostatischen Fibrosen entgegen. Zudem hebt die Behandlung den Parasympathicotonus und kann ödembedingte Schmerzen lindern sowie den Tonus senken (Kurzfassung).",
+              "fundstelle": "Anlage 1 Leistungsbeschreibung Physiotherapie, Manuelle Lymphdrainage (Lesefassung gültig ab 01.12.2024)",
+              "quelle_zeilen": "PA1:344-351, 372-389"
+            },
+            {
+              "thema": "Festlegung der Therapiezeit (30, 45 oder 60 Minuten)",
+              "inhalt": "Grundsätzlich bestimmt die verordnende Ärztin oder der Arzt die Dauer (MLD-30, MLD-45 oder MLD-60). Fehlt diese Vorgabe auf der Verordnung, muss das Stadium des Lymph- oder Lipödems per ICD-10-Code angegeben sein, sodass die Praxis befundabhängig gemäß § 18 Abs. 2 Nr. 7 a–c HeilM-RL nach Stadium und Körperteilzahl (Kopf/Hals, Arm, Bein, Rumpf) entscheidet (Kurzfassung).",
+              "fundstelle": "Anlage 1 Leistungsbeschreibung Physiotherapie, Manuelle Lymphdrainage (Lesefassung gültig ab 01.12.2024)",
+              "quelle_zeilen": "PA1:390-403, 450-457, 500-512, 554-561"
+            },
+            {
+              "thema": "Kompressionsbandagierung (X0204) und Materialabgrenzung",
+              "inhalt": "Eine lymphologische Kompressionsbandagierung direkt nach der MLD (und ggf. Bewegungstherapie) dient dem Erhalt der Entstauung, sofern noch keine Bestrumpfung existiert, noch eine Entstauungs- bzw. Ödemreduktionsphase läuft oder bei komplizierten Ödemen Bestrumpfung allein nicht genügt. Polstermaterial und Trikofix sind inbegriffen, Kompressionsbinden werden ärztlich gesondert verordnet; An- und Ausziehhilfe bei Flachstrickbestrumpfung zählt nicht zur Bandagierung (Kurzfassung).",
+              "fundstelle": "Anlage 1 Leistungsbeschreibung Physiotherapie, Manuelle Lymphdrainage (Lesefassung gültig ab 01.12.2024)",
+              "quelle_zeilen": "PA1:351-362, 573-612"
+            },
+            {
+              "thema": "Ausschluss apparativer Kompression",
+              "inhalt": "Der Einsatz von Apparaten zur Kompressionstherapie – etwa eines Lymphomaten – gehört ausdrücklich nicht zum vertraglichen Leistungsinhalt der Manuellen Lymphdrainage (Kurzfassung).",
+              "fundstelle": "Anlage 1 Leistungsbeschreibung Physiotherapie, Manuelle Lymphdrainage (Lesefassung gültig ab 01.12.2024)",
+              "quelle_zeilen": "PA1:363-364"
+            },
+            {
+              "thema": "Weiterbildungsnachweis (170 Stunden) und ARGE-Erlaubnis",
+              "inhalt": "MLD-Leistungen dürfen nur Physiotherapeuten sowie Masseure und medizinische Bademeister mit abgeschlossener spezieller MLD-Weiterbildung von mindestens 170 Stunden samt Prüfung nach Anlage 7 durchführen und abrechnen. Vor der Abrechnung ist eine Abrechnungserlaubnis der ARGE erforderlich, die nach rechtzeitiger Übermittlung des Nachweises rückwirkend zum Antragstag erteilt wird (Kurzfassung).",
+              "fundstelle": "Anlage 1 Leistungsbeschreibung Physiotherapie, Manuelle Lymphdrainage (Lesefassung gültig ab 01.12.2024)",
+              "quelle_zeilen": "PA1:404-416"
+            }
+          ],
+          "listen": [],
+          "faq": [
+            {
+              "frage": "Wer entscheidet über 30, 45 oder 60 Minuten MLD, wenn die Verordnung keine Zeit nennt?",
+              "antwort": "Trifft die verordnende Ärztin oder der Arzt keine Zeitangabe, muss das Lymph- oder Lipödemstadium per ICD-10-Code angegeben sein. Die Praxis wählt dann befundabhängig zwischen MLD-30 (X0205), MLD-45 (X0201) und MLD-60 (X0202) nach Stadium und Zahl der Körperteile (Kurzfassung)."
+            },
+            {
+              "frage": "Gehört das Anziehen maßgefertigter Flachstrickstrümpfe zur Position X0204?",
+              "antwort": "Nein. Anlage 1 stellt klar, dass die Hilfe beim An- und Ausziehen von Hilfsmitteln wie medizinischer Flachstrickbestrumpfung nicht Bestandteil der verordnungsfähigen Kompressionsbandagierung ist (Kurzfassung)."
+            },
+            {
+              "frage": "Welche Qualifikation verlangt der Vertrag für die Manuelle Lymphdrainage?",
+              "antwort": "Erforderlich ist eine spezielle MLD-Weiterbildung von mindestens 170 Stunden mit Abschlussprüfung gemäß Anlage 7 sowie die vor der Abrechnung beantragte Abrechnungserlaubnis der ARGE (Kurzfassung)."
+            },
+            {
+              "frage": "Darf statt manueller Bandagierung ein Apparat wie ein Lymphomat eingesetzt werden?",
+              "antwort": "Nein. Apparate zur Kompressionstherapie sind laut Anlage 1 ausdrücklich kein Bestandteil der Leistung Manuelle Lymphdrainage (Kurzfassung)."
+            }
+          ]
+        },
+        {
+          "schluessel": "uebungsbehandlung",
+          "slug": "physiotherapie/leistungsbeschreibung-uebungsbehandlung",
+          "titel": "Übungsbehandlung & Bewegungsbad: Zeiten & HPNR (Physiotherapie)",
+          "h1": "Übungsbehandlung und Übungsbehandlung im Bewegungsbad (Anlage 1 Physiotherapie)",
+          "beschreibung": "Übungsbehandlung (Anlage 1 Physiotherapie): Einzel (X0301/X0305) und Gruppe (X0401/X0402/X0405), Bewegungsbad, Gruppengrößen und Nachruhe.",
+          "tldr": "Die Übungsbehandlung gehört in Anlage 1 zur Bewegungstherapie und nutzt befundgerecht ausgewählte passive, aktive und aktiv-passiv geführte Übungen sowie Widerstandsübungen inklusive isometrischer Spannungsübungen. Sie wird regulär als Einzelbehandlung (X0301) oder Gruppe mit 2 bis 5 Patienten (X0401) mit einem Richtwert von 10 bis 20 Minuten durchgeführt. Im Bewegungsbad nutzt sie zusätzlich Wärmewirkung und Auftrieb des Wassers bei 20 bis 30 Minuten Regelbehandlungszeit einschließlich erforderlicher Nachruhe – unterteilt in Einzelbehandlung (X0305), Kleingruppe mit 2 bis 3 Patienten (X0402) und Gruppe mit 4 bis 5 Patienten (X0405) (Kurzfassung in eigenen Worten; maßgeblich sind ausschließlich die Originaldokumente).",
+          "zeiten_caption": "Zeitvorgaben laut Anlage 1 (Kurzfassung)",
+          "zeiten": [
+            {
+              "leistung": "Übungsbehandlung – Einzelbehandlung",
+              "hpnr": "X0301",
+              "angabe": "Regelbehandlungszeit Richtwert: 10 - 20 Minuten.",
+              "fundstelle": "Anlage 1 Leistungsbeschreibung Physiotherapie, Übungsbehandlung (Lesefassung gültig ab 01.12.2024)",
+              "quelle_zeilen": "PA1:630-631, 668-675"
+            },
+            {
+              "leistung": "Übungsbehandlung – Gruppenbehandlung (2–5 Patienten)",
+              "hpnr": "X0401",
+              "angabe": "Regelbehandlungszeit Richtwert: 10 - 20 Minuten (Gruppengröße 2 - 5 Patienten).",
+              "fundstelle": "Anlage 1 Leistungsbeschreibung Physiotherapie, Übungsbehandlung (Lesefassung gültig ab 01.12.2024)",
+              "quelle_zeilen": "PA1:630, 632, 668-675"
+            },
+            {
+              "leistung": "Übungsbehandlung im Bewegungsbad – Einzelbehandlung (inkl. Nachruhe)",
+              "hpnr": "X0305",
+              "angabe": "Regelbehandlungszeit Richtwert: 20 bis 30 Minuten (inkl. erforderlicher Nachruhe gemäß Teil 1 Nr. 7 Richtwert 20 bis 25 Minuten).",
+              "fundstelle": "Anlage 1 Leistungsbeschreibung Physiotherapie, Übungsbehandlung und Teil 1 Nr. 7 (Lesefassung gültig ab 01.12.2024)",
+              "quelle_zeilen": "PA1:105-109, 677-678, 718-726"
+            },
+            {
+              "leistung": "Übungsbehandlung im Bewegungsbad – Gruppe 2–3 Patienten (inkl. Nachruhe)",
+              "hpnr": "X0402",
+              "angabe": "Regelbehandlungszeit Richtwert: 20 bis 30 Minuten (Gruppengröße 2 - 3 Patienten; inkl. erforderlicher Nachruhe).",
+              "fundstelle": "Anlage 1 Leistungsbeschreibung Physiotherapie, Übungsbehandlung (Lesefassung gültig ab 01.12.2024)",
+              "quelle_zeilen": "PA1:677, 679, 718-726"
+            },
+            {
+              "leistung": "Übungsbehandlung im Bewegungsbad – Gruppe 4–5 Patienten (inkl. Nachruhe)",
+              "hpnr": "X0405",
+              "angabe": "Regelbehandlungszeit Richtwert: 20 bis 30 Minuten (Gruppengröße 4 - 5 Patienten; inkl. erforderlicher Nachruhe).",
+              "fundstelle": "Anlage 1 Leistungsbeschreibung Physiotherapie, Übungsbehandlung (Lesefassung gültig ab 01.12.2024)",
+              "quelle_zeilen": "PA1:677, 680, 718-726"
+            }
+          ],
+          "tabelle_caption": "Leistungsinhalte, Gruppenstufen und Therapieziele der Übungsbehandlung (Kurzfassung)",
+          "tabelle_hinweis": "Kurzfassung in eigenen Worten auf Basis der Anlage 1 Leistungsbeschreibung Physiotherapie, Übungsbehandlung (Lesefassung gültig ab 01.12.2024). Maßgeblich sind ausschließlich die Originaldokumente.",
+          "punkte": [
+            {
+              "thema": "Einordnung in die Bewegungstherapie",
+              "inhalt": "Gemeinsam mit der Krankengymnastik gründet die Übungsbehandlung auf Bewegungslehre, Trainingsprinzipien sowie Kenntnissen normaler und gestörter Bewegungsfunktionen. Dosierte Techniken dienen dem Erhalt, der Förderung und der Wiederherstellung von Stütz- und Bewegungsorganen, Nervensystem sowie beteiligtem Herz-Kreislauf-, Atem- und Stoffwechselsystem (Kurzfassung).",
+              "fundstelle": "Anlage 1 Leistungsbeschreibung Physiotherapie, Bewegungstherapie (Lesefassung gültig ab 01.12.2024)",
+              "quelle_zeilen": "PA1:614-622"
+            },
+            {
+              "thema": "Techniken der Übungsbehandlung (X0301/X0401)",
+              "inhalt": "Je nach Indikation werden passive, aktive und aktiv-passiv geführte Übungen sowie Widerstandsübungen (einschließlich isometrischer Spannungsübungen) mit oder ohne therapeutische Hilfsgeräte eingesetzt. Sie adressieren unspezifische Gelenk- und Wirbelsäulen-Bewegungseinschränkungen, allgemeine Muskelschwäche und Funktionsverluste von Kreislauf, Atmung und Stoffwechsel (Kurzfassung).",
+              "fundstelle": "Anlage 1 Leistungsbeschreibung Physiotherapie, Übungsbehandlung (Lesefassung gültig ab 01.12.2024)",
+              "quelle_zeilen": "PA1:633-660"
+            },
+            {
+              "thema": "Besonderheiten im Bewegungsbad (X0305/X0402/X0405)",
+              "inhalt": "Im Bewegungsbad kommen zusätzlich die thermischen und hydrostatischen Wirkungen sowie der Auftrieb warmen Wassers zum Tragen. Anders als in der trockenen Übungsbehandlung unterscheidet der Vertrag hier neben der Einzelbehandlung ausdrücklich zwei Gruppengrößen (2 bis 3 sowie 4 bis 5 Patienten) und sieht im Anschluss die erforderliche Nachruhe vor (Kurzfassung).",
+              "fundstelle": "Anlage 1 Leistungsbeschreibung Physiotherapie, Übungsbehandlung (Lesefassung gültig ab 01.12.2024)",
+              "quelle_zeilen": "PA1:677-691, 714-726"
+            },
+            {
+              "thema": "Therapeutische Wirkungen und Therapieziele",
+              "inhalt": "Vertragliche Ziele beider Varianten sind die Verbesserung der aktiven und passiven Gelenkbeweglichkeit, Mobilisation funktionsgestörter Gelenke, Vermeidung von Muskelkontrakturen, Muskelkräftigung, Durchblutungsförderung und Entstauung sowie die Besserung von Funktion, Trophik und Tonus von Organsystemen (Kurzfassung).",
+              "fundstelle": "Anlage 1 Leistungsbeschreibung Physiotherapie, Übungsbehandlung (Lesefassung gültig ab 01.12.2024)",
+              "quelle_zeilen": "PA1:636-656, 684-712"
+            }
+          ],
+          "listen": [],
+          "faq": [
+            {
+              "frage": "Wie viele Personen gehören zu einer Gruppe bei der Übungsbehandlung?",
+              "antwort": "Ohne Bewegungsbad umfasst die Gruppenbehandlung (X0401) 2 bis 5 Patienten. Im Bewegungsbad unterscheidet Anlage 1 eigene Positionen für 2 bis 3 Patienten (X0402) und für 4 bis 5 Patienten (X0405) (Kurzfassung)."
+            },
+            {
+              "frage": "Worin unterscheiden sich die Regelbehandlungszeiten mit und ohne Bewegungsbad?",
+              "antwort": "Die trockene Übungsbehandlung (X0301, X0401) hat einen Richtwert von 10 bis 20 Minuten, während die Übungsbehandlung im Bewegungsbad (X0305, X0402, X0405) 20 bis 30 Minuten Richtwert umfasst (Kurzfassung)."
+            },
+            {
+              "frage": "Gehört nach dem Bewegungsbad eine Nachruhe zur Leistung?",
+              "antwort": "Ja. Die Überschrift der Übungsbehandlung im Bewegungsbad benennt die erforderliche Nachruhe ausdrücklich als Bestandteil (Richtwert laut Teil 1 Nr. 7: 20 bis 25 Minuten) (Kurzfassung)."
+            }
+          ]
+        },
+        {
+          "schluessel": "chirogymnastik",
+          "slug": "physiotherapie/leistungsbeschreibung-chirogymnastik",
+          "titel": "Chirogymnastik (Wirbelsäulengymnastik): Zeiten & HPNR (Physio)",
+          "h1": "Chirogymnastik – Funktionelle Wirbelsäulengymnastik (X0306)",
+          "beschreibung": "Chirogymnastik nach Laabs (Anlage 1 Physiotherapie): HPNR X0306, Regelbehandlungszeit 15–20 Min., Spezialbehandlungsliege, Fortbildung und Ziele.",
+          "tldr": "Chirogymnastik (X0306) beschreibt in Anlage 1 die funktionelle Wirbelsäulengymnastik nach Laabs. Sie verbindet assistiv-aktive Bewegungen ohne Wirbelsäulentherapiegeräte sowie resistiv-aktive Übungen mit Wirbelsäulentherapiegeräten auf einer standfesten Spezialbehandlungsliege. Die Regelbehandlungszeit liegt beim Richtwert von 15 bis 20 Minuten. Vertragliche Voraussetzungen für Abgabe und Abrechnung sind eine entsprechende Fortbildung sowie die Ausstattung der Praxis mit der speziellen Behandlungsliege (Kurzfassung in eigenen Worten; maßgeblich sind ausschließlich die Originaldokumente).",
+          "zeiten_caption": "Zeitvorgaben laut Anlage 1 (Kurzfassung)",
+          "zeiten": [
+            {
+              "leistung": "Chirogymnastik (Funktionelle Wirbelsäulengymnastik)",
+              "hpnr": "X0306",
+              "angabe": "Regelbehandlungszeit Richtwert: 15 bis 20 Minuten.",
+              "fundstelle": "Anlage 1 Leistungsbeschreibung Physiotherapie, Chirogymnastik (Lesefassung gültig ab 01.12.2024)",
+              "quelle_zeilen": "PA1:728, 773-775"
+            }
+          ],
+          "tabelle_caption": "Inhalte, Ziele und Praxisvoraussetzungen der Chirogymnastik (Kurzfassung)",
+          "tabelle_hinweis": "Kurzfassung in eigenen Worten auf Basis der Anlage 1 Leistungsbeschreibung Physiotherapie, Chirogymnastik (Lesefassung gültig ab 01.12.2024). Maßgeblich sind ausschließlich die Originaldokumente.",
+          "punkte": [
+            {
+              "thema": "Definition der Methode nach Laabs",
+              "inhalt": "Die Chirogymnastik ist eine funktionelle Wirbelsäulengymnastik nach Laabs. Sie umfasst assistiv-aktive Bewegungen ohne Wirbelsäulentherapiegeräte sowie resistiv-aktive Übungen unter Einsatz von Wirbelsäulentherapiegeräten (Kurzfassung).",
+              "fundstelle": "Anlage 1 Leistungsbeschreibung Physiotherapie, Chirogymnastik (Lesefassung gültig ab 01.12.2024)",
+              "quelle_zeilen": "PA1:728-732"
+            },
+            {
+              "thema": "Schädigungen und Therapieziele",
+              "inhalt": "Behandelt werden chronische lokale oder in Bewegungsketten auftretende Schmerzen bei degenerativen oder rheumatischen Wirbelsäulenerkrankungen, aktive oder passive Bewegungseinschränkungen sowie Muskeldysbalancen, -insuffizienz und -verkürzung. Ziele sind Schmerzlinderung bei Dysbalancen, Kräftigung von Muskelketten, Stabilisierung des muskulären Gleichgewichts und Zunahme der passiven segmentalen Beweglichkeit von Wirbelsäule und großen Gelenken (Kurzfassung).",
+              "fundstelle": "Anlage 1 Leistungsbeschreibung Physiotherapie, Chirogymnastik (Lesefassung gültig ab 01.12.2024)",
+              "quelle_zeilen": "PA1:733-765"
+            },
+            {
+              "thema": "Durchführung auf Spezialbehandlungsliege",
+              "inhalt": "Zur Leistung gehören die Lagerung der Patientin oder des Patienten auf einer standfesten Spezialbehandlungsliege sowie die Behandlung gemäß dem individuell erstellten Behandlungsplan (Kurzfassung).",
+              "fundstelle": "Anlage 1 Leistungsbeschreibung Physiotherapie, Chirogymnastik (Lesefassung gültig ab 01.12.2024)",
+              "quelle_zeilen": "PA1:767-771"
+            },
+            {
+              "thema": "Fortbildungs- und Ausstattungsvoraussetzung",
+              "inhalt": "Position X0306 darf nur erbracht werden, wenn eine entsprechende Fortbildung absolviert wurde und die Praxis über eine spezielle Behandlungsliege verfügt (Kurzfassung).",
+              "fundstelle": "Anlage 1 Leistungsbeschreibung Physiotherapie, Chirogymnastik (Lesefassung gültig ab 01.12.2024)",
+              "quelle_zeilen": "PA1:777-780"
+            }
+          ],
+          "listen": [],
+          "faq": [
+            {
+              "frage": "Welche Regelbehandlungszeit gilt bei Chirogymnastik (X0306)?",
+              "antwort": "Für Position X0306 sieht Anlage 1 einen Richtwert von 15 bis 20 Minuten Regelbehandlungszeit vor (Kurzfassung)."
+            },
+            {
+              "frage": "Welche besonderen Praxisvoraussetzungen gelten für X0306?",
+              "antwort": "Anlage 1 knüpft die Leistung an eine entsprechende Fortbildung sowie die Ausstattung der Praxis mit einer standfesten Spezialbehandlungsliege (Kurzfassung)."
+            },
+            {
+              "frage": "Werden bei Chirogymnastik immer Geräte eingesetzt?",
+              "antwort": "Die Definition umfasst sowohl assistiv-aktive Bewegungen ohne Wirbelsäulentherapiegeräte als auch resistiv-aktive Übungen mit solchen Geräten (Kurzfassung)."
+            }
+          ]
+        },
+        {
+          "schluessel": "krankengymnastik",
+          "slug": "physiotherapie/leistungsbeschreibung-krankengymnastik",
+          "titel": "Krankengymnastik (KG): Zeiten, Gruppen & HPNR (Physiotherapie)",
+          "h1": "Krankengymnastik (KG): Einzel-, Gruppen-, Bewegungsbad-, Mukoviszidose- und Geräte-KG",
+          "beschreibung": "Krankengymnastik (Anlage 1 Physiotherapie): KG Einzel/Gruppe, Bewegungsbad, Mukoviszidose, KG-Gerät (X0507) und Kinder-Kleingruppe (X0805).",
+          "tldr": "Krankengymnastik (KG) nutzt mobilisierende und stabilisierende Übungen sowie neurophysiologische Bahnungs- und Hemmungsmechanismen für Bewegungssystem, innere Organe, Nervensystem und Folgen psychophysischer Störungen. Eigenübungsprogramme, Hilfsmittelschulung und ggf. vorbereitende physikalische Maßnahmen gehören dazu. Anlage 1 differenziert KG-Einzel (X0501, 15–25 Min.), KG-Gruppe (X0601, 2–5 Personen, 20–30 Min.), KG-Gruppe für Kinder bis 14 Jahre bei cerebralen Funktionsstörungen (X0805, 2–4 Kinder, 20–30 Min.), KG im Bewegungsbad (X0902/X1004/X1005, 20–30 Min. inkl. Nachruhe), KG-Mukoviszidose (X0702, 60 Min.) und KG-Gerät (X0507, bis 3 Patienten parallel, 60 Min. je Patient) (Kurzfassung in eigenen Worten; maßgeblich sind ausschließlich die Originaldokumente).",
+          "zeiten_caption": "Zeitvorgaben laut Anlage 1 (Kurzfassung)",
+          "zeiten": [
+            {
+              "leistung": "Krankengymnastische Behandlung (auch auf neurophysiologischer Grundlage), Einzelbehandlung",
+              "hpnr": "X0501",
+              "angabe": "Regelbehandlungszeit Richtwert: 15 bis 25 Minuten.",
+              "fundstelle": "Anlage 1 Leistungsbeschreibung Physiotherapie, Krankengymnastik (Lesefassung gültig ab 01.12.2024)",
+              "quelle_zeilen": "PA1:804-805, 900-902"
+            },
+            {
+              "leistung": "Krankengymnastik in der Gruppe (2–5 Patienten)",
+              "hpnr": "X0601",
+              "angabe": "Regelbehandlungszeit Richtwert: 20 bis 30 Minuten (Gruppengröße 2 - 5 Patienten).",
+              "fundstelle": "Anlage 1 Leistungsbeschreibung Physiotherapie, Krankengymnastik (Lesefassung gültig ab 01.12.2024)",
+              "quelle_zeilen": "PA1:910, 949-961"
+            },
+            {
+              "leistung": "KG in der Gruppe bei cerebral bedingten Funktionsstörungen für Kinder bis 14 Jahre (2–4 Kinder)",
+              "hpnr": "X0805",
+              "angabe": "Regelbehandlungszeit Richtwert: 20 - 30 Minuten (2 - 4 Kinder bis Vollendung 14. Lebensjahr; Alter bei VO-Ausstellung entscheidend).",
+              "fundstelle": "Anlage 1 Leistungsbeschreibung Physiotherapie, Krankengymnastik (Lesefassung gültig ab 01.12.2024)",
+              "quelle_zeilen": "PA1:963-964, 1005-1007, 1025-1031"
+            },
+            {
+              "leistung": "KG im Bewegungsbad – Einzelbehandlung (inkl. Nachruhe)",
+              "hpnr": "X0902",
+              "angabe": "Regelbehandlungszeit Richtwert: 20 bis 30 Minuten (inkl. erforderlicher Nachruhe gemäß Teil 1 Nr. 7 Richtwert 20 bis 25 Minuten).",
+              "fundstelle": "Anlage 1 Leistungsbeschreibung Physiotherapie, Krankengymnastik und Teil 1 Nr. 7 (Lesefassung gültig ab 01.12.2024)",
+              "quelle_zeilen": "PA1:105-109, 1041-1043, 1084-1094"
+            },
+            {
+              "leistung": "KG im Bewegungsbad – Gruppe 2–3 Patienten (inkl. Nachruhe)",
+              "hpnr": "X1004",
+              "angabe": "Regelbehandlungszeit Richtwert: 20 bis 30 Minuten (Gruppengröße 2 - 3 Patienten; inkl. Nachruhe).",
+              "fundstelle": "Anlage 1 Leistungsbeschreibung Physiotherapie, Krankengymnastik (Lesefassung gültig ab 01.12.2024)",
+              "quelle_zeilen": "PA1:1041, 1045, 1084-1094"
+            },
+            {
+              "leistung": "KG im Bewegungsbad – Gruppe 4–5 Patienten (inkl. Nachruhe)",
+              "hpnr": "X1005",
+              "angabe": "Regelbehandlungszeit Richtwert: 20 bis 30 Minuten (Gruppengröße 4 - 5 Patienten; inkl. Nachruhe).",
+              "fundstelle": "Anlage 1 Leistungsbeschreibung Physiotherapie, Krankengymnastik (Lesefassung gültig ab 01.12.2024)",
+              "quelle_zeilen": "PA1:1041, 1047, 1084-1094"
+            },
+            {
+              "leistung": "KG (Atemtherapie) bei Mukoviszidose als Einzelbehandlung",
+              "hpnr": "X0702",
+              "angabe": "Regelbehandlungszeit Richtwert: 60 Minuten.",
+              "fundstelle": "Anlage 1 Leistungsbeschreibung Physiotherapie, Krankengymnastik (Lesefassung gültig ab 01.12.2024)",
+              "quelle_zeilen": "PA1:1096-1097, 1160-1162"
+            },
+            {
+              "leistung": "Gerätegestützte Krankengymnastik (KG-Gerät)",
+              "hpnr": "X0507",
+              "angabe": "Parallele Einzelbehandlung bis zu 3 Patienten gleichzeitig (Beginn nicht zwingend zeitgleich); Regelbehandlungszeit Richtwert: 60 Minuten je Patient.",
+              "fundstelle": "Anlage 1 Leistungsbeschreibung Physiotherapie, KG-Gerät (Lesefassung gültig ab 01.12.2024)",
+              "quelle_zeilen": "PA1:1164-1166, 1237-1245"
+            }
+          ],
+          "tabelle_caption": "Leistungsbestandteile, Sonderformen und Qualifikationen in der Krankengymnastik (Kurzfassung)",
+          "tabelle_hinweis": "Kurzfassung in eigenen Worten auf Basis der Anlage 1 Leistungsbeschreibung Physiotherapie, Krankengymnastik (Lesefassung gültig ab 01.12.2024). Maßgeblich sind ausschließlich die Originaldokumente.",
+          "punkte": [
+            {
+              "thema": "Allgemeine Aufgaben, Eigenübungen und Hilfsmittelschulung",
+              "inhalt": "Krankengymnastik behandelt Funktionsstörungen von Haltungs- und Bewegungsorganen, inneren Organen, Nervensystem sowie Folgen psychophysischer Störungen. Zum Leistungsinhalt gehören die Schulung in Eigenübungsprogrammen, die Hilfsmittelschulung (ggf. auch betreuender Personen) sowie lokal vorbereitende oder ergänzende Massagetechniken und ergänzende physikalische Maßnahmen (Kurzfassung).",
+              "fundstelle": "Anlage 1 Leistungsbeschreibung Physiotherapie, Krankengymnastik (Lesefassung gültig ab 01.12.2024)",
+              "quelle_zeilen": "PA1:782-802, 881-898"
+            },
+            {
+              "thema": "KG-Gruppe (X0601) und Kinder-Kleingruppe (X0805)",
+              "inhalt": "Die reguläre KG-Gruppe (X0601, 2–5 Personen) nutzt gruppendynamische Effekte bei Wahrung individueller Kontakte und kommt auch im Anschluss an Einzeltherapie in Betracht. X0805 richtet sich an Kleingruppen von 2 bis 4 Kindern bis zum vollendeten 14. Lebensjahr (Alter bei Verordnungsausstellung) mit cerebral bedingten sensomotorischen Störungen inklusive Elternanleitung und erfordert eine Fortbildung samt Abrechnungserlaubnis (Kurzfassung).",
+              "fundstelle": "Anlage 1 Leistungsbeschreibung Physiotherapie, Krankengymnastik (Lesefassung gültig ab 01.12.2024)",
+              "quelle_zeilen": "PA1:910-1039"
+            },
+            {
+              "thema": "KG im Bewegungsbad (X0902, X1004, X1005)",
+              "inhalt": "Die Behandlung im 28 bis 36 °C warmen Wasser (einschließlich Schmetterlingsbad) nutzt Wärmewirkung, Auftrieb und Reibungswiderstand für Einzeltherapie sowie Gruppen von 2–3 oder 4–5 Personen unter Beachtung von Wasserkontraindikationen und schließt eine Nachruhe ein (Kurzfassung).",
+              "fundstelle": "Anlage 1 Leistungsbeschreibung Physiotherapie, Krankengymnastik (Lesefassung gültig ab 01.12.2024)",
+              "quelle_zeilen": "PA1:1041-1094"
+            },
+            {
+              "thema": "KG-Atemtherapie bei Mukoviszidose (X0702)",
+              "inhalt": "X0702 umfasst eine aufwändige 60-minütige Atemtherapie inklusive Anleitung zu autogener Drainage, Atemhilfsgeräten, Inhalation und Hygienemaßnahmen. Laut Fußnote kann die Position auch bei vergleichbar schweren pulmonalen Schädigungsmustern (z. B. schwere COPD GOLD III mit zähem Schleim oder Bronchiektasen) verordnet werden, sofern das besondere Ausmaß auf Muster 13 dokumentiert ist (Kurzfassung).",
+              "fundstelle": "Anlage 1 Leistungsbeschreibung Physiotherapie, Krankengymnastik (Lesefassung gültig ab 01.12.2024)",
+              "quelle_zeilen": "PA1:1096-1162"
+            },
+            {
+              "thema": "Gerätegestützte Krankengymnastik KG-Gerät (X0507)",
+              "inhalt": "KG-Gerät erfolgt an Seilzug- und/oder Sequenztrainingsgeräten unter Trainingslehre-Prinzipien inklusive Auf- und Abwärmprogramm, Belastungssteuerung, kontinuierlicher Aufsicht sowie Erarbeitung eines begleitenden Eigenübungsprogramms. Bis zu drei Patienten werden parallel als Einzelbehandlung je 60 Minuten therapiert und müssen nicht gleichzeitig starten; nötig sind mindestens 40 Stunden Fortbildung nach Anlage 3 samt Abrechnungserlaubnis (Kurzfassung).",
+              "fundstelle": "Anlage 1 Leistungsbeschreibung Physiotherapie, KG-Gerät (Lesefassung gültig ab 01.12.2024)",
+              "quelle_zeilen": "PA1:1164-1257"
+            }
+          ],
+          "listen": [],
+          "faq": [
+            {
+              "frage": "Wie funktioniert die parallele Behandlung bei KG-Gerät (X0507)?",
+              "antwort": "Es dürfen höchstens drei Patientinnen oder Patienten gleichzeitig behandelt werden, wobei der Beginn der jeweiligen 60-minütigen Einzelbehandlung nicht zeitgleich erfolgen muss (Kurzfassung)."
+            },
+            {
+              "frage": "Welches Alter ist bei der Kinder-Kleingruppe X0805 maßgeblich?",
+              "antwort": "Die Leistung gilt für Kinder bis zur Vollendung des 14. Lebensjahres; laut Fußnote ist dabei das Alter zum Zeitpunkt der Ausstellung der Verordnung entscheidend (Kurzfassung)."
+            },
+            {
+              "frage": "Darf X0702 (KG-Mukoviszidose) auch bei anderen schweren Lungenerkrankungen genutzt werden?",
+              "antwort": "Ja. Laut Fußnote 3 kommt X0702 auch bei vergleichbaren schweren pulmonalen Schädigungsmustern (etwa schwere COPD GOLD III mit produktiver Bronchitis oder Bronchiektasen) in Betracht, wenn das besondere Ausmaß unter Leitsymptomatik auf Muster 13 vermerkt ist (Kurzfassung)."
+            },
+            {
+              "frage": "Welche Wassertemperatur gilt für KG im Bewegungsbad?",
+              "antwort": "Anlage 1 definiert für das Bewegungsbad (auch Schmetterlingsbad) eine Wassertemperatur von 28 bis 36 °C sowie Gruppenstufen von 2–3 (X1004) und 4–5 Personen (X1005) (Kurzfassung)."
+            }
+          ]
+        },
+        {
+          "schluessel": "kg-zns",
+          "slug": "physiotherapie/leistungsbeschreibung-kg-zns",
+          "titel": "KG-ZNS (Bobath, Vojta, PNF): Zeiten & HPNR (Physiotherapie)",
+          "h1": "Krankengymnastik bei zentralen Bewegungsstörungen (KG-ZNS nach Bobath, Vojta, PNF)",
+          "beschreibung": "KG-ZNS (Anlage 1 Physiotherapie): X0708–X0712 für Kinder und Erwachsene nach Bobath, Vojta und PNF, Regelbehandlungszeiten und Weiterbildung.",
+          "tldr": "Anlage 1 trennt die Einzelbehandlung zentraler Bewegungsstörungen (KG-ZNS) strikt nach Alter bei Ausstellungsdatum der Verordnung: Bis zur Vollendung des 18. Lebensjahres stehen Bobath (X0708) und Vojta (X0709) mit 30 bis 45 Minuten Regelbehandlungszeit zur Verfügung, nach Vollendung des 18. Lebensjahres Bobath (X0710), Vojta (X0711) und PNF (X0712) mit 25 bis 35 Minuten. Alle Varianten nutzen Stell-, Haltungs- und Gleichgewichtsreaktionen zur Hemmung pathologischer und Bahnung physiologischer Bewegungsmuster und schließen die Anleitung von Bezugspersonen ein. Für Kinder sind mindestens 300 Stunden, für Erwachsene mindestens 120 Stunden Weiterbildung (oder entsprechende Fachphysiotherapeut-Qualifikationen) sowie eine Abrechnungserlaubnis vorgeschrieben (Kurzfassung in eigenen Worten; maßgeblich sind ausschließlich die Originaldokumente).",
+          "zeiten_caption": "Zeitvorgaben laut Anlage 1 (Kurzfassung)",
+          "zeiten": [
+            {
+              "leistung": "KG-ZNS-Kinder nach Bobath (bis Vollendung 18. Lebensjahr)",
+              "hpnr": "X0708",
+              "angabe": "Einzelbehandlung; Regelbehandlungszeit Richtwert: 30 bis 45 Minuten (Alter bei Ausstellung der VO entscheidend).",
+              "fundstelle": "Anlage 1 Leistungsbeschreibung Physiotherapie, KG-ZNS Kinder (Lesefassung gültig ab 01.12.2024)",
+              "quelle_zeilen": "PA1:1259-1262, 1272, 1320-1322"
+            },
+            {
+              "leistung": "KG-ZNS-Kinder nach Vojta (bis Vollendung 18. Lebensjahr)",
+              "hpnr": "X0709",
+              "angabe": "Einzelbehandlung; Regelbehandlungszeit Richtwert: 30 bis 45 Minuten (Alter bei Ausstellung der VO entscheidend).",
+              "fundstelle": "Anlage 1 Leistungsbeschreibung Physiotherapie, KG-ZNS Kinder (Lesefassung gültig ab 01.12.2024)",
+              "quelle_zeilen": "PA1:1259-1262, 1272, 1320-1322"
+            },
+            {
+              "leistung": "KG-ZNS nach Bobath (nach Vollendung 18. Lebensjahr)",
+              "hpnr": "X0710",
+              "angabe": "Einzelbehandlung; Regelbehandlungszeit Richtwert: 25 bis 35 Minuten (Alter bei Ausstellung der VO entscheidend).",
+              "fundstelle": "Anlage 1 Leistungsbeschreibung Physiotherapie, KG-ZNS Erwachsene (Lesefassung gültig ab 01.12.2024)",
+              "quelle_zeilen": "PA1:1348-1351, 1377, 1419-1421"
+            },
+            {
+              "leistung": "KG-ZNS nach Vojta (nach Vollendung 18. Lebensjahr)",
+              "hpnr": "X0711",
+              "angabe": "Einzelbehandlung; Regelbehandlungszeit Richtwert: 25 bis 35 Minuten (Alter bei Ausstellung der VO entscheidend).",
+              "fundstelle": "Anlage 1 Leistungsbeschreibung Physiotherapie, KG-ZNS Erwachsene (Lesefassung gültig ab 01.12.2024)",
+              "quelle_zeilen": "PA1:1348-1351, 1377, 1419-1421"
+            },
+            {
+              "leistung": "KG-ZNS nach PNF (nach Vollendung 18. Lebensjahr)",
+              "hpnr": "X0712",
+              "angabe": "Einzelbehandlung; Regelbehandlungszeit Richtwert: 25 bis 35 Minuten (Alter bei Ausstellung der VO entscheidend).",
+              "fundstelle": "Anlage 1 Leistungsbeschreibung Physiotherapie, KG-ZNS Erwachsene (Lesefassung gültig ab 01.12.2024)",
+              "quelle_zeilen": "PA1:1348-1351, 1377, 1419-1421"
+            }
+          ],
+          "tabelle_caption": "Altersabgrenzung, Inhalte und Qualifikationsregeln bei KG-ZNS (Kurzfassung)",
+          "tabelle_hinweis": "Kurzfassung in eigenen Worten auf Basis der Anlage 1 Leistungsbeschreibung Physiotherapie, KG-ZNS (Lesefassung gültig ab 01.12.2024). Maßgeblich sind ausschließlich die Originaldokumente.",
+          "punkte": [
+            {
+              "thema": "Altersgrenze und maßgeblicher Stichtag",
+              "inhalt": "Die Abgrenzung zwischen Kinder-Positionen (X0708, X0709) und Erwachsenen-Positionen (X0710, X0711, X0712) verläuft bei der Vollendung des 18. Lebensjahres. Maßgeblich ist in beiden Gruppen laut Fußnoten jeweils das Alter zum Ausstellungsdatum der ärztlichen Verordnung (Kurzfassung).",
+              "fundstelle": "Anlage 1 Leistungsbeschreibung Physiotherapie, KG-ZNS (Lesefassung gültig ab 01.12.2024)",
+              "quelle_zeilen": "PA1:1259-1262, 1272, 1348-1351, 1377"
+            },
+            {
+              "thema": "Methodenspektrum Kinder vs. Erwachsene",
+              "inhalt": "Bei Kindern bis 18 Jahre sind ausschließlich Bobath und Vojta aufgeführt, während nach Vollendung des 18. Lebensjahres neben Bobath und Vojta auch PNF als eigene Position hinterlegt ist. Inhaltlich nutzen alle Verfahren Bahnungs- und Hemmungsmechanismen des Nervensystems sowie Plastizität des Gehirns (Kurzfassung).",
+              "fundstelle": "Anlage 1 Leistungsbeschreibung Physiotherapie, KG-ZNS (Lesefassung gültig ab 01.12.2024)",
+              "quelle_zeilen": "PA1:1264-1289, 1353-1366"
+            },
+            {
+              "thema": "Befundung, Hilfsmittel und Bezugspersonen",
+              "inhalt": "In beiden Altersgruppen umfassen die Leistungen das Aufstellen des Behandlungsplans nach individueller neurophysiologischer Befundung, die Schulung im Umgang mit Hilfsmitteln sowie die Anleitung der Bezugspersonen zum Handling und zur erforderlichen täglichen Beübung (Kurzfassung).",
+              "fundstelle": "Anlage 1 Leistungsbeschreibung Physiotherapie, KG-ZNS (Lesefassung gültig ab 01.12.2024)",
+              "quelle_zeilen": "PA1:1310-1318, 1409-1417"
+            },
+            {
+              "thema": "Weiterbildungsnachweise (300 Std. vs. 120 Std.)",
+              "inhalt": "Für KG-ZNS-Kinder verlangt der Vertrag eine entsprechende Fachphysiotherapeut-Qualifikation (infantile Cerebralparesen oder spinale Lähmungen/Extremitätendefekte) oder eine mindestens 300-stündige Weiterbildung mit Prüfung gemäß Anlage 3. Für Erwachsene (X0710–X0712) genügen mindestens 120 Stunden im jeweiligen Bereich (Bobath, Vojta oder PNF) oder die genannten bzw. psychisch-funktionellen Fachqualifikationen, jeweils plus Abrechnungserlaubnis (Kurzfassung).",
+              "fundstelle": "Anlage 1 Leistungsbeschreibung Physiotherapie, KG-ZNS (Lesefassung gültig ab 01.12.2024)",
+              "quelle_zeilen": "PA1:1324-1346, 1423-1449"
+            }
+          ],
+          "listen": [],
+          "faq": [
+            {
+              "frage": "Welcher Stichtag entscheidet zwischen Kinder- und Erwachsenen-KG-ZNS?",
+              "antwort": "Laut den Fußnoten in Anlage 1 ist das Alter der Patientin oder des Patienten bei Ausstellung der Verordnung entscheidend (Kurzfassung)."
+            },
+            {
+              "frage": "Warum gibt es eine eigene PNF-Position (X0712) erst ab 18 Jahren?",
+              "antwort": "Anlage 1 führt im Abschnitt bis zur Vollendung des 18. Lebensjahres nur Bobath (X0708) und Vojta (X0709) auf, während PNF (X0712) ausschließlich im Abschnitt nach Vollendung des 18. Lebensjahres gelistet ist (Kurzfassung)."
+            },
+            {
+              "frage": "Wie unterscheiden sich die Weiterbildungsstunden zwischen Kinder- und Erwachsenen-KG-ZNS?",
+              "antwort": "Für X0708/X0709 sind mindestens 300 Weiterbildungsstunden mit Prüfung vorgeschrieben, für X0710–X0712 mindestens 120 Stunden im betreffenden Konzept (jeweils alternativ zu definierten Fachphysiotherapeut-Abschlüssen) (Kurzfassung)."
+            }
+          ]
+        },
+        {
+          "schluessel": "manuelle-therapie",
+          "slug": "physiotherapie/leistungsbeschreibung-manuelle-therapie",
+          "titel": "Manuelle Therapie (X1201): Zeiten & Inhalte (Physiotherapie)",
+          "h1": "Manuelle Therapie (X1201): Leistungsbeschreibung & Zeiten (Anlage 1 Physiotherapie)",
+          "beschreibung": "Manuelle Therapie (Anlage 1 Physiotherapie): HPNR X1201, Regelbehandlungszeit 15–25 Min., Abgrenzung zur Manipulation, Diagnostik und 260 Std.",
+          "tldr": "Manuelle Therapie (X1201) bezeichnet den von Physiotherapeuten durchgeführten Teil der manuellen Medizin auf Basis von Biomechanik und Reflexlehre. Sie umfasst aktive und passive Dehnung verkürzter muskulärer und neuraler Strukturen, Kräftigung abgeschwächter Antagonisten, translatorische Gelenkmobilisationen sowie gezielte impulslose Mobilisation oder Weichteiltechniken; passive Manipulationen blockierter Wirbelsäulengelenke sind ausdrücklich ausgeschlossen. Die Behandlung folgt einer manualtherapeutischen Diagnostik und schließt das Einüben spezieller Gelenk- und Muskelübungen ein. Die Regelbehandlungszeit beträgt im Richtwert 15 bis 25 Minuten; erforderlich ist eine mindestens 260-stündige Weiterbildung nach Anlage 3 mit Abrechnungserlaubnis (Kurzfassung in eigenen Worten; maßgeblich sind ausschließlich die Originaldokumente).",
+          "zeiten_caption": "Zeitvorgaben laut Anlage 1 (Kurzfassung)",
+          "zeiten": [
+            {
+              "leistung": "Manuelle Therapie",
+              "hpnr": "X1201",
+              "angabe": "Regelbehandlungszeit Richtwert: 15 bis 25 Minuten.",
+              "fundstelle": "Anlage 1 Leistungsbeschreibung Physiotherapie, Manuelle Therapie (Lesefassung gültig ab 01.12.2024)",
+              "quelle_zeilen": "PA1:1451, 1510-1512"
+            }
+          ],
+          "tabelle_caption": "Techniken, Abgrenzung und Qualifikationspflicht bei Manueller Therapie (Kurzfassung)",
+          "tabelle_hinweis": "Kurzfassung in eigenen Worten auf Basis der Anlage 1 Leistungsbeschreibung Physiotherapie, Manuelle Therapie (Lesefassung gültig ab 01.12.2024). Maßgeblich sind ausschließlich die Originaldokumente.",
+          "punkte": [
+            {
+              "thema": "Methoden und ausdrücklicher Ausschluss der Manipulation",
+              "inhalt": "Auf Grundlage von Biomechanik und Reflexlehre kombiniert Manuelle Therapie Dehnungen verkürzter muskulärer und neuraler Strukturen, Kräftigung abgeschwächter Antagonisten, translatorische Gelenkmobilisation (Traktion, Gleitmobilisation), gezielte impulslose Mobilisation sowie Weichteiltechniken. Ausdrücklich ausgenommen sind passive Manipulationstechniken an blockierten Wirbelsäulengelenken (Kurzfassung).",
+              "fundstelle": "Anlage 1 Leistungsbeschreibung Physiotherapie, Manuelle Therapie (Lesefassung gültig ab 01.12.2024)",
+              "quelle_zeilen": "PA1:1453-1471"
+            },
+            {
+              "thema": "Diagnostik, Behandlungsplan und Eigenübungen",
+              "inhalt": "Die Behandlung stützt sich auf eine manualtherapeutische Diagnostik und einen individuellen manualtherapeutischen Behandlungsplan. Zudem umfasst Position X1201 die Schulung der Patientinnen und Patienten in speziellen Gelenk- und Muskelübungen (Kurzfassung).",
+              "fundstelle": "Anlage 1 Leistungsbeschreibung Physiotherapie, Manuelle Therapie (Lesefassung gültig ab 01.12.2024)",
+              "quelle_zeilen": "PA1:1502-1508"
+            },
+            {
+              "thema": "Behandlungsziele bei arthrogenen, muskulären und neuralen Störungen",
+              "inhalt": "Adressiert werden reversible Gelenkfunktionsstörungen (Hypo-/Hypermobilität, Blockierungen), segmentale Wirbelsäulenstörungen, Muskel-/Sehnenverkürzungen, Dysbalancen sowie neural bedingte Muskelschwächen bei peripherer Nervenkompression. Ziele sind Wiederherstellung physiologischer Gelenk- und Muskelfunktion sowie Schmerzlinderung (Kurzfassung).",
+              "fundstelle": "Anlage 1 Leistungsbeschreibung Physiotherapie, Manuelle Therapie (Lesefassung gültig ab 01.12.2024)",
+              "quelle_zeilen": "PA1:1473-1500"
+            },
+            {
+              "thema": "Weiterbildungsnachweis (260 Stunden) und Abrechnungserlaubnis",
+              "inhalt": "Zur Abgabe und Abrechnung berechtigt sind Physiotherapeuten mit einer erfolgreich abgeschlossenen, mindestens 260-stündigen speziellen Weiterbildung in Manueller Therapie inklusive Abschlussprüfung nach Anlage 3 der Rahmenempfehlungen. Zuvor muss eine Abrechnungserlaubnis der Landesorganisationen der Krankenkassen vorliegen (rückwirkend ab Antragstag bei rechtzeitiger Einreichung) (Kurzfassung).",
+              "fundstelle": "Anlage 1 Leistungsbeschreibung Physiotherapie, Manuelle Therapie (Lesefassung gültig ab 01.12.2024)",
+              "quelle_zeilen": "PA1:1514-1524"
+            }
+          ],
+          "listen": [],
+          "faq": [
+            {
+              "frage": "Darf im Rahmen der Position X1201 an der Wirbelsäule manipuliert werden?",
+              "antwort": "Nein. Anlage 1 schließt passive Manipulationstechniken an blockierten Gelenkstrukturen der Wirbelsäule ausdrücklich aus; vorgesehen sind impulslose Mobilisationen und Weichteiltechniken (Kurzfassung)."
+            },
+            {
+              "frage": "Welche Regelbehandlungszeit gilt für Manuelle Therapie (X1201)?",
+              "antwort": "Anlage 1 nennt als Regelbehandlungszeit einen Richtwert von 15 bis 25 Minuten (Kurzfassung)."
+            },
+            {
+              "frage": "Wie umfangreich muss die Weiterbildung für Manuelle Therapie sein?",
+              "antwort": "Erforderlich ist eine spezielle Weiterbildung von mindestens 260 Stunden mit Abschlussprüfung gemäß Anlage 3 der Rahmenempfehlungen sowie eine erteilte Abrechnungserlaubnis der Krankenkassen-Landesorganisationen (Kurzfassung)."
+            }
+          ]
+        },
+        {
+          "schluessel": "traktionsbehandlung",
+          "slug": "physiotherapie/leistungsbeschreibung-traktionsbehandlung",
+          "titel": "Traktionsbehandlung mit Gerät (X1104): Zeiten & Inhalte (Physio)",
+          "h1": "Traktionsbehandlung mit Gerät als Einzelbehandlung (X1104)",
+          "beschreibung": "Traktionsbehandlung (Anlage 1 Physiotherapie): HPNR X1104 als Einzelbehandlung, Regelbehandlungszeit 10–20 Min., Geräteformen und Überwachung.",
+          "tldr": "Die Traktionsbehandlung mit Gerät als Einzelbehandlung (X1104) setzt dosierte Zugkraft auf Gelenke der Extremitäten und der Wirbelsäule ein, um Gelenke und gegebenenfalls komprimierte Nervenwurzeln zu entlasten sowie die Muskulatur zu detonisieren. Die Therapeutin oder der Therapeut steuert Kraftansatz, Zugrichtung und Gelenkstellung und unterscheidet zwischen kleineren Geräten (im Sitzen oder Liegen) und größeren Apparaten wie Extensionstisch, Perl’schem Gerät oder Schlingentisch (im Liegen). Zum Leistungsumfang zählen Lagerung, Anlage und Einregulierung der Fixierungs- und Zugvorrichtungen sowie Überwachung während der gesamten Traktion. Die Regelbehandlungszeit beträgt im Richtwert 10 bis 20 Minuten (Kurzfassung in eigenen Worten; maßgeblich sind ausschließlich die Originaldokumente).",
+          "zeiten_caption": "Zeitvorgaben laut Anlage 1 (Kurzfassung)",
+          "zeiten": [
+            {
+              "leistung": "Traktionsbehandlung mit Gerät als Einzelbehandlung",
+              "hpnr": "X1104",
+              "angabe": "Einzelbehandlung; Regelbehandlungszeit Richtwert: 10 bis 20 Minuten.",
+              "fundstelle": "Anlage 1 Leistungsbeschreibung Physiotherapie, Traktionsbehandlung (Lesefassung gültig ab 01.12.2024)",
+              "quelle_zeilen": "PA1:1526, 1572-1574"
+            }
+          ],
+          "tabelle_caption": "Geräteformen, Wirkprinzip und Durchführungsregeln bei X1104 (Kurzfassung)",
+          "tabelle_hinweis": "Kurzfassung in eigenen Worten auf Basis der Anlage 1 Leistungsbeschreibung Physiotherapie, Traktionsbehandlung (Lesefassung gültig ab 01.12.2024). Maßgeblich sind ausschließlich die Originaldokumente.",
+          "punkte": [
+            {
+              "thema": "Wirkprinzip und Parametersteuerung",
+              "inhalt": "Bei Position X1104 wirkt eine dosierte apparative Zugkraft auf Wirbelsäulen- oder Extremitätengelenke ein. Kraftansatz, Zugrichtung und Gelenkstellung bestimmt die Physiotherapeutin oder der Physiotherapeut gezielt zur Druckminderung, Gelenk- und Nervenwurzelentlastung sowie Muskeldetonisierung (Kurzfassung).",
+              "fundstelle": "Anlage 1 Leistungsbeschreibung Physiotherapie, Traktionsbehandlung (Lesefassung gültig ab 01.12.2024)",
+              "quelle_zeilen": "PA1:1528-1544"
+            },
+            {
+              "thema": "Kleinere vs. größere Traktionsgeräte",
+              "inhalt": "Mit kleineren Geräten ist der achsengerechte Traktionszug sowohl am sitzenden als auch am liegenden Patienten zulässig. Größere Apparate wie Extensionstisch, Perl’sches Gerät oder Schlingentisch (mit gepolsterten Manschetten oder Gurten) werden am liegenden Patienten mit gezielter Lagerung eingesetzt (Kurzfassung).",
+              "fundstelle": "Anlage 1 Leistungsbeschreibung Physiotherapie, Traktionsbehandlung (Lesefassung gültig ab 01.12.2024)",
+              "quelle_zeilen": "PA1:1557-1569"
+            },
+            {
+              "thema": "Lagerung, Einregulierung und Überwachung",
+              "inhalt": "Vertragliche Teilleistungen sind das fachgerechte Lagern, das Anlegen des jeweiligen Geräts bzw. der Fixierungs- und Zugvorrichtungen, das Einregulieren des Zuges sowie die Überwachung des Patienten während der Anwendung (Kurzfassung).",
+              "fundstelle": "Anlage 1 Leistungsbeschreibung Physiotherapie, Traktionsbehandlung (Lesefassung gültig ab 01.12.2024)",
+              "quelle_zeilen": "PA1:1559-1570"
+            },
+            {
+              "thema": "Therapieziele der Traktionsbehandlung",
+              "inhalt": "Anlage 1 benennt als Ziele die Verbesserung der Gelenkmobilität bei Hypomobilität an Wirbelsäule oder stammnahen Gelenken sowie die Abnahme kompressions- oder überlastungsbedingter Schmerzen (Kurzfassung).",
+              "fundstelle": "Anlage 1 Leistungsbeschreibung Physiotherapie, Traktionsbehandlung (Lesefassung gültig ab 01.12.2024)",
+              "quelle_zeilen": "PA1:1546-1555"
+            }
+          ],
+          "listen": [],
+          "faq": [
+            {
+              "frage": "Welche Regelbehandlungszeit gilt für die Traktionsbehandlung mit Gerät (X1104)?",
+              "antwort": "Die Regelbehandlungszeit beträgt im Richtwert 10 bis 20 Minuten bei Durchführung als Einzelbehandlung (Kurzfassung)."
+            },
+            {
+              "frage": "Darf die Traktion mit kleineren Geräten auch im Sitzen erfolgen?",
+              "antwort": "Ja. Die apparative Traktion mit kleineren Geräten ist laut Anlage 1 sowohl am sitzenden als auch am liegenden Patienten mit achsengerechtem Zug möglich; größere Apparate wie Extensionstisch oder Schlingentisch erfordern eine Behandlung im Liegen (Kurzfassung)."
+            },
+            {
+              "frage": "Ist eine Überwachung während der Traktion vorgeschrieben?",
+              "antwort": "Ja. Die Überwachung der Patientin oder des Patienten während der Traktion ist ausdrücklich als Bestandteil der Leistung aufgeführt (Kurzfassung)."
+            }
+          ]
+        },
+        {
+          "schluessel": "elektrotherapie",
+          "slug": "physiotherapie/leistungsbeschreibung-elektrotherapie",
+          "titel": "Elektrotherapie & Hydroelektrik: Zeiten & HPNR (Physiotherapie)",
+          "h1": "Elektrotherapie, Elektrostimulation und hydroelektrische Bäder (Anlage 1 Physiotherapie)",
+          "beschreibung": "Elektrotherapie (Anlage 1 Physiotherapie): X1302, Elektrostimulation (X1303), Stangerbad (X1312) und Teilbad (X1310) mit Regelbehandlungszeiten.",
+          "tldr": "Der Abschnitt Elektrotherapie umfasst vier Positionen: allgemeine Elektrotherapie/-behandlung mit galvanischen, nieder- oder mittelfrequenten Strömen (X1302, Richtwert 10–20 Minuten), Elektrostimulation bei Lähmungen mit definierten Impulsen (X1303, Richtwert je Muskelnerveinheit 5–10 Minuten), hydroelektrisches Vollbad wie das Stangerbad (X1312, Richtwert 10–20 Minuten) und hydroelektrisches Teilbad als Zwei- oder Vierzellenbad (X1310, Richtwert 10–20 Minuten). Zu den Leistungen zählen jeweils individuelle Parameterwahl, Überwachung des Patienten sowie geräte- oder wannenbezogene Hygiene und Hautpflege. Für Vollbäder ist eine Spezialwanne ab 600 Litern mit 6 bis 9 Elektroden vorgeschrieben (Kurzfassung in eigenen Worten; maßgeblich sind ausschließlich die Originaldokumente).",
+          "zeiten_caption": "Zeitvorgaben laut Anlage 1 (Kurzfassung)",
+          "zeiten": [
+            {
+              "leistung": "Elektrotherapie/-behandlung einzelner oder mehrerer Körperteile",
+              "hpnr": "X1302",
+              "angabe": "Regelbehandlungszeit Richtwert: 10 bis 20 Minuten.",
+              "fundstelle": "Anlage 1 Leistungsbeschreibung Physiotherapie, Elektrotherapie (Lesefassung gültig ab 01.12.2024)",
+              "quelle_zeilen": "PA1:1583, 1645-1647"
+            },
+            {
+              "leistung": "Elektrostimulation bei Lähmungen",
+              "hpnr": "X1303",
+              "angabe": "Regelbehandlungszeit Richtwert: je Muskelnerveinheit 5 bis 10 Minuten.",
+              "fundstelle": "Anlage 1 Leistungsbeschreibung Physiotherapie, Elektrotherapie (Lesefassung gültig ab 01.12.2024)",
+              "quelle_zeilen": "PA1:1649, 1693-1695"
+            },
+            {
+              "leistung": "Hydroelektrisches Vollbad (z. B. Stangerbad)",
+              "hpnr": "X1312",
+              "angabe": "Regelbehandlungszeit Richtwert: 10 bis 20 Minuten.",
+              "fundstelle": "Anlage 1 Leistungsbeschreibung Physiotherapie, Elektrotherapie (Lesefassung gültig ab 01.12.2024)",
+              "quelle_zeilen": "PA1:1697, 1760-1762"
+            },
+            {
+              "leistung": "Hydroelektrisches Teilbad (Zwei-/Vierzellenbad)",
+              "hpnr": "X1310",
+              "angabe": "Regelbehandlungszeit Richtwert: 10 bis 20 Minuten.",
+              "fundstelle": "Anlage 1 Leistungsbeschreibung Physiotherapie, Elektrotherapie (Lesefassung gültig ab 01.12.2024)",
+              "quelle_zeilen": "PA1:1764, 1815-1817"
+            }
+          ],
+          "tabelle_caption": "Stromformen, Bädervorgaben und Hygienepflichten in der Elektrotherapie (Kurzfassung)",
+          "tabelle_hinweis": "Kurzfassung in eigenen Worten auf Basis der Anlage 1 Leistungsbeschreibung Physiotherapie, Elektrotherapie (Lesefassung gültig ab 01.12.2024). Maßgeblich sind ausschließlich die Originaldokumente.",
+          "punkte": [
+            {
+              "thema": "Elektrotherapie/-behandlung (X1302)",
+              "inhalt": "Angewandt werden individuell dosierte galvanische Ströme (Hyperämie, Analgesie, Trophikverbesserung), niederfrequente Reiz- bzw. Wechselimpulsströme (Schmerzbeeinflussung, Resorption) und mittelfrequente Wechsel- oder Interferenzströme (Analgesie oder Muskelkontraktion, Sympathikusdämpfung). Die Leistung umfasst Elektrodenanordnung, Überwachung, Schwammreinigung bzw. -desinfektion (außer Einmalelektroden) und unterstützende Hautpflege (Kurzfassung).",
+              "fundstelle": "Anlage 1 Leistungsbeschreibung Physiotherapie, Elektrotherapie (Lesefassung gültig ab 01.12.2024)",
+              "quelle_zeilen": "PA1:1583-1644"
+            },
+            {
+              "thema": "Elektrostimulation bei Lähmungen (X1303)",
+              "inhalt": "Bei kompletten oder inkompletten Paresen nutzt X1303 niederfrequente Reizströme, deren Impulsdauer, Pausendauer, Stromform und Stromstärke dem Lähmungsgrad je Muskel-Nerv-Einheit angepasst werden; bei vollständiger Denervierung wird direkt die Muskelfaser gereizt. Ziele sind Erhalt der Kontraktionsfähigkeit sowie Minderung von Atrophie und Spastik (Kurzfassung).",
+              "fundstelle": "Anlage 1 Leistungsbeschreibung Physiotherapie, Elektrotherapie (Lesefassung gültig ab 01.12.2024)",
+              "quelle_zeilen": "PA1:1649-1692"
+            },
+            {
+              "thema": "Hydroelektrisches Vollbad (X1312)",
+              "inhalt": "Im Stangerbad wirkt konstanter Gleichstrom in einer Spezialwanne mit mindestens 600 Litern Fassungsvermögen, 6 bis 9 stabilen oder beweglichen Elektroden sowie isolierten Kopf-/Nackenstützen und Haltegriffen. Die Wanne wird für jeden Patienten frisch gefüllt und vor bzw. nach jeder Sitzung gereinigt (bei infizierter Haut desinfiziert); Überwachung ist Pflicht (Kurzfassung).",
+              "fundstelle": "Anlage 1 Leistungsbeschreibung Physiotherapie, Elektrotherapie (Lesefassung gültig ab 01.12.2024)",
+              "quelle_zeilen": "PA1:1697-1759"
+            },
+            {
+              "thema": "Hydroelektrisches Teilbad (X1310)",
+              "inhalt": "Das Zwei- oder Vierzellenbad nutzt getrennte Arm- bzw. Fußbadewannen mit Stromausfallsperre, frischer Wasserfüllung je Patient, individueller Temperaturwahl und konstantem Gleichstrom. Da kein hydrostatischer Druck auf den Rumpf entsteht, hebt Anlage 1 die gute Einsetzbarkeit bei kreislauflabilen Patientinnen und Patienten hervor (Kurzfassung).",
+              "fundstelle": "Anlage 1 Leistungsbeschreibung Physiotherapie, Elektrotherapie (Lesefassung gültig ab 01.12.2024)",
+              "quelle_zeilen": "PA1:1764-1814"
+            }
+          ],
+          "listen": [],
+          "faq": [
+            {
+              "frage": "Wie wird die Zeit bei Elektrostimulation (X1303) bemessen?",
+              "antwort": "Im Unterschied zu X1302 gibt Anlage 1 bei der Elektrostimulation den Richtwert von 5 bis 10 Minuten ausdrücklich je Muskelnerveinheit an (Kurzfassung)."
+            },
+            {
+              "frage": "Welche Wannengröße schreibt Anlage 1 für ein Stangerbad (X1312) vor?",
+              "antwort": "Erforderlich ist eine Spezialwanne mit mindestens 600 Litern Fassungsvermögen, 6 bis 9 Elektroden sowie isolierten Nacken-/Kopfstützen und Lagerungshilfen (Kurzfassung)."
+            },
+            {
+              "frage": "Wann wird das hydroelektrische Teilbad (X1310) gegenüber dem Vollbad bevorzugt?",
+              "antwort": "Weil im Zwei- oder Vierzellenbad kein hydrostatischer Druck auf den Körperstamm wirkt, nennt Anlage 1 es besonders für kreislauflabile Patientinnen und Patienten geeignet (Kurzfassung)."
+            }
+          ]
+        },
+        {
+          "schluessel": "kohlensaeurebaeder",
+          "slug": "physiotherapie/leistungsbeschreibung-kohlensaeurebaeder",
+          "titel": "Kohlensäurebad & CO2-Trockenbad: Zeiten & HPNR (Physiotherapie)",
+          "h1": "Kohlensäurebad und CO2-Trockenbad (X1714, X1732, X1733)",
+          "beschreibung": "Kohlensäurebäder (Anlage 1 Physiotherapie): Wannenbad (X1714), CO2-Trockenbad Voll-/Halbbad (X1732) und Teilbad (X1733) mit Zeiten und Vorgaben.",
+          "tldr": "Anlage 1 unterscheidet drei CO2-Anwendungen bei trophischen Störungen sowie lokalen Durchblutungs- und Regulationsstörungen: das medizinische Kohlensäure-Wannenbad (X1714, Richtwert 10–20 Minuten), das Kohlensäuregasbad als Voll-, Dreiviertel- oder Halbbad in Kabine oder Gaswanne (X1732, Richtwert 10–20 Minuten) und das Kohlensäuregasbad als Teilbad mittels Kunststoffhülle an einer Extremität (X1733, Richtwert 45–60 Minuten). Während beim CO2-Trockenbad X1732 ständige Überwachung gefordert ist, genügt bei X1733 eine nicht dauernde Überwachung. Alle Trockenbäder nutzen medizinisches CO2-Gas der Reinheit 2.5 (99,5 Vol.%) bei mindestens 28 °C und 80 % Luftfeuchtigkeit (Kurzfassung in eigenen Worten; maßgeblich sind ausschließlich die Originaldokumente).",
+          "zeiten_caption": "Zeitvorgaben laut Anlage 1 (Kurzfassung)",
+          "zeiten": [
+            {
+              "leistung": "Kohlensäurebad (Voll-, Halb- oder Zweidrittelbad)",
+              "hpnr": "X1714",
+              "angabe": "Regelbehandlungszeit Richtwert: 10 bis 20 Minuten.",
+              "fundstelle": "Anlage 1 Leistungsbeschreibung Physiotherapie, Kohlensäurebäder (Lesefassung gültig ab 01.12.2024)",
+              "quelle_zeilen": "PA1:1819, 1835-1836, 1876-1878"
+            },
+            {
+              "leistung": "Kohlensäuregasbad (CO2-Trockenbad) als Voll-, Dreiviertel- oder Halbbad",
+              "hpnr": "X1732",
+              "angabe": "Regelbehandlungszeit Richtwert: 10 bis 20 Minuten (ständige Überwachung).",
+              "fundstelle": "Anlage 1 Leistungsbeschreibung Physiotherapie, Kohlensäurebäder (Lesefassung gültig ab 01.12.2024)",
+              "quelle_zeilen": "PA1:1880, 1924, 1928-1930"
+            },
+            {
+              "leistung": "Kohlensäuregasbad (CO2-Trockenbad) als Teilbad",
+              "hpnr": "X1733",
+              "angabe": "Regelbehandlungszeit Richtwert: 45 bis 60 Minuten (Überwachung ohne Dauerüberwachung).",
+              "fundstelle": "Anlage 1 Leistungsbeschreibung Physiotherapie, Kohlensäurebäder (Lesefassung gültig ab 01.12.2024)",
+              "quelle_zeilen": "PA1:1932, 1969, 1972-1974"
+            }
+          ],
+          "tabelle_caption": "Technische Parameter, Überwachung und Hygiene bei CO2-Bädern (Kurzfassung)",
+          "tabelle_hinweis": "Kurzfassung in eigenen Worten auf Basis der Anlage 1 Leistungsbeschreibung Physiotherapie, Kohlensäurebäder (Lesefassung gültig ab 01.12.2024). Maßgeblich sind ausschließlich die Originaldokumente.",
+          "punkte": [
+            {
+              "thema": "Kohlensäurebad im Wasser (X1714)",
+              "inhalt": "Beim Voll-, Halb- oder Zweidrittelbad liegt die Wassertemperatur zwischen 32 und 36 °C; das Wasser enthält mindestens 1 Gramm freies gasförmig gelöstes CO2 je Kilogramm Wasser (physikalisch per Imprägnierapparat oder chemisch per Präparat). Neben der Hautdurchblutung zielt es auf Blutdruck- und Sympathikustonussenkung bei frischer Wannenfüllung und Überwachung (Kurzfassung).",
+              "fundstelle": "Anlage 1 Leistungsbeschreibung Physiotherapie, Kohlensäurebäder (Lesefassung gültig ab 01.12.2024)",
+              "quelle_zeilen": "PA1:1819-1875"
+            },
+            {
+              "thema": "CO2-Trockenbad Voll-/Dreiviertel-/Halbbad (X1732)",
+              "inhalt": "Die Anwendung erfolgt in Kabinengehäuse oder CO2-Gas-Wanne in schräger Sitzposition mit dichtem Tuchabschluss am Kopf. Medizinisches CO2-Gas (Reinheit 2.5, 99,5 Vol.%) wird kontrolliert mit mindestens 28 °C und mindestens 80 % Luftfeuchtigkeit zugeführt; Kabine bzw. Wanne werden vor/nach jeder Sitzung gereinigt und Patienten ständig überwacht (Kurzfassung).",
+              "fundstelle": "Anlage 1 Leistungsbeschreibung Physiotherapie, Kohlensäurebäder (Lesefassung gültig ab 01.12.2024)",
+              "quelle_zeilen": "PA1:1880-1927"
+            },
+            {
+              "thema": "CO2-Trockenbad als Teilbad (X1733)",
+              "inhalt": "Bei X1733 wird die betroffene Extremität im Sitzen oder Liegen in einer per Klettverschluss verschlossenen Kunststoffhülle gelagert, mit CO2-Gas (Reinheit 2.5, mind. 28 °C, mind. 80 % Luftfeuchte) befüllt und mit Rettungs- oder Wolldecke abgedeckt. Nach 45 bis 60 Minuten wird die Spezialhülle entsorgt; im Gegensatz zu X1732 ist keine Dauerüberwachung verlangt (Kurzfassung).",
+              "fundstelle": "Anlage 1 Leistungsbeschreibung Physiotherapie, Kohlensäurebäder (Lesefassung gültig ab 01.12.2024)",
+              "quelle_zeilen": "PA1:1932-1974"
+            },
+            {
+              "thema": "Therapieziele der CO2-Anwendungen",
+              "inhalt": "Alle drei Varianten richten sich auf trophische Störungen sowie lokale Durchblutungs- und Regulationsstörungen zur Verbesserung von Mikrozirkulation, Durchblutung, Stoffwechsel und vegetativer Regulation (bei X1733 lokal begrenzt) (Kurzfassung).",
+              "fundstelle": "Anlage 1 Leistungsbeschreibung Physiotherapie, Kohlensäurebäder (Lesefassung gültig ab 01.12.2024)",
+              "quelle_zeilen": "PA1:1850-1860, 1898-1919, 1948-1963"
+            }
+          ],
+          "listen": [],
+          "faq": [
+            {
+              "frage": "Warum dauert das CO2-Teilbad (X1733) deutlich länger als X1714 und X1732?",
+              "antwort": "Anlage 1 setzt für das Teilbad in der Kunststoffhülle einen Richtwert von 45 bis 60 Minuten an, während für das Wasserbad (X1714) und das Kabinen-/Wannen-Gasbad (X1732) jeweils 10 bis 20 Minuten gelten (Kurzfassung)."
+            },
+            {
+              "frage": "Wie unterscheiden sich die Überwachungspflichten bei X1732 und X1733?",
+              "antwort": "Beim CO2-Trockenbad in Kabine oder Wanne (X1732) schreibt der Vertrag ständige Überwachung vor, beim Teilbad in der Kunststoffhülle (X1733) ausdrücklich Überwachung ohne Dauerüberwachung (Kurzfassung)."
+            },
+            {
+              "frage": "Welche Gasqualität und Klimawerte gelten für CO2-Trockenbäder?",
+              "antwort": "Sowohl X1732 als auch X1733 erfordern medizinisches CO2-Gas der Reinheit 2.5 (99,5 Vol.% CO2), mindestens 28 °C Temperatur und mindestens 80 % Luftfeuchtigkeit (Kurzfassung)."
+            }
+          ]
+        },
+        {
+          "schluessel": "inhalationstherapie",
+          "slug": "physiotherapie/leistungsbeschreibung-inhalationstherapie",
+          "titel": "Inhalationstherapie (X1801): Zeiten & Vorgaben (Physiotherapie)",
+          "h1": "Inhalationstherapie als Einzelbehandlung (X1801)",
+          "beschreibung": "Inhalationstherapie (Anlage 1 Physiotherapie): HPNR X1801 als Einzelbehandlung, 5–30 Min. Regelbehandlungszeit, Trocken-/Feuchtinhalation und Ziele.",
+          "tldr": "Die Inhalationstherapie als Einzelbehandlung (X1801) verabreicht Solelösungen und/oder ärztlich verordnete Medikamente per Zerstäuber (Trockeninhalation) oder Spray (Feuchtinhalation) mit einer definierten Teilchengröße von 0,5 bis 5 µm. Sie bezweckt das Anfeuchten der Atemwege, Sekretlockerung und -verflüssigung, Entzündungshemmung sowie Spasmuslösung und erleichtert so die Expektoration bei Husten oder Bronchialobstruktion. Zur Leistung gehören Behandlungsplanerstellung, indikationsgerechte Vorbereitung, Überwachung während der Sitzung und Desinfektion des Geräts vor bzw. nach jeder Behandlung. Der Richtwert der Regelbehandlungszeit reicht von 5 bis 30 Minuten (Kurzfassung in eigenen Worten; maßgeblich sind ausschließlich die Originaldokumente).",
+          "zeiten_caption": "Zeitvorgaben laut Anlage 1 (Kurzfassung)",
+          "zeiten": [
+            {
+              "leistung": "Inhalationstherapie als Einzelbehandlung",
+              "hpnr": "X1801",
+              "angabe": "Einzelbehandlung; Regelbehandlungszeit Richtwert: 5 bis 30 Minuten.",
+              "fundstelle": "Anlage 1 Leistungsbeschreibung Physiotherapie, Inhalationstherapie (Lesefassung gültig ab 01.12.2024)",
+              "quelle_zeilen": "PA1:1976, 2017-2019"
+            }
+          ],
+          "tabelle_caption": "Technische Parameter, Inhalte und Hygiene bei X1801 (Kurzfassung)",
+          "tabelle_hinweis": "Kurzfassung in eigenen Worten auf Basis der Anlage 1 Leistungsbeschreibung Physiotherapie, Inhalationstherapie (Lesefassung gültig ab 01.12.2024). Maßgeblich sind ausschließlich die Originaldokumente.",
+          "punkte": [
+            {
+              "thema": "Verfahren und Partikelgröße",
+              "inhalt": "Inhaliert werden Solelösungen oder ärztlich verordnete Medikamente entweder mittels Zerstäuber als Trockeninhalation oder mittels Spray als Feuchtinhalation. Vertraglich vorgegeben ist eine Teilchengröße von 0,5 bis 5 µm (Kurzfassung).",
+              "fundstelle": "Anlage 1 Leistungsbeschreibung Physiotherapie, Inhalationstherapie (Lesefassung gültig ab 01.12.2024)",
+              "quelle_zeilen": "PA1:1985-1986"
+            },
+            {
+              "thema": "Wirkungen und Therapieziele",
+              "inhalt": "Die Anwendung befeuchtet die Atemwege (Feuchtinhalation), lockert und verflüssigt Bronchialsekret und entfaltet je nach verordnetem Medikament entzündungshemmende oder krampflösende Effekte. Ziele sind Erleichterung der Expektoration, Verringerung von Hustenreiz und Rückgang von Entzündungs- oder Reizungssymptomen (Kurzfassung).",
+              "fundstelle": "Anlage 1 Leistungsbeschreibung Physiotherapie, Inhalationstherapie (Lesefassung gültig ab 01.12.2024)",
+              "quelle_zeilen": "PA1:1987-2005"
+            },
+            {
+              "thema": "Ablauf und Gerätedesinfektion",
+              "inhalt": "Zu Position X1801 zählen das Aufstellen des Behandlungsplans gemäß Verordnung und Befund, die Vorbereitung der Inhalation, die Überwachung des Patienten während der Behandlung sowie die Desinfektion des Inhalationsgeräts vor bzw. nach jeder Nutzung (Kurzfassung).",
+              "fundstelle": "Anlage 1 Leistungsbeschreibung Physiotherapie, Inhalationstherapie (Lesefassung gültig ab 01.12.2024)",
+              "quelle_zeilen": "PA1:2007-2015"
+            },
+            {
+              "thema": "Breite Regelbehandlungszeit (5 bis 30 Minuten)",
+              "inhalt": "Die Regelbehandlungszeit deckt mit einem Richtwert von 5 bis 30 Minuten sowohl kurze medikamentöse Inhalationen als auch längere Sole-Anwendungen als Einzelbehandlung ab (Kurzfassung).",
+              "fundstelle": "Anlage 1 Leistungsbeschreibung Physiotherapie, Inhalationstherapie (Lesefassung gültig ab 01.12.2024)",
+              "quelle_zeilen": "PA1:1976, 2017-2019"
+            }
+          ],
+          "listen": [],
+          "faq": [
+            {
+              "frage": "Welche Regelbehandlungszeit sieht Anlage 1 bei Inhalationstherapie (X1801) vor?",
+              "antwort": "Für die Einzelbehandlung X1801 gilt ein Richtwert von 5 bis 30 Minuten Regelbehandlungszeit (Kurzfassung)."
+            },
+            {
+              "frage": "Welche Teilchengröße schreibt der Vertrag für die Inhalation vor?",
+              "antwort": "Sowohl für Trockeninhalation (Zerstäuber) als auch für Feuchtinhalation (Spray) nennt Anlage 1 eine Teilchengröße von 0,5 bis 5 µm (Kurzfassung)."
+            },
+            {
+              "frage": "Muss das Inhalationsgerät zwischen den Behandlungen desinfiziert werden?",
+              "antwort": "Ja. Die Desinfektion des Geräts vor beziehungsweise nach jeder Behandlung ist ausdrücklicher Leistungsbestandteil von Position X1801 (Kurzfassung)."
+            }
+          ]
+        },
+        {
+          "schluessel": "thermotherapie",
+          "slug": "physiotherapie/leistungsbeschreibung-thermotherapie",
+          "titel": "Thermotherapie (Wärme & Kälte): Zeiten & HPNR (Physiotherapie)",
+          "h1": "Thermotherapie: Wärmetherapie, Peloid-Bäder und Kältetherapie (Anlage 1 Physiotherapie)",
+          "beschreibung": "Thermotherapie (Anlage 1 Physiotherapie): Heißluft, Warmpackung, Heiße Rolle, Ultraschall, Peloid-Bäder und Kältetherapie (X1501–X1534) im Detail.",
+          "tldr": "Der Abschnitt Thermotherapie bündelt sieben Positionen der Wärme- und Kälteanwendung: strahlende Wärme mittels Heißluft (X1517, 10–20 Min.), Warmpackungen mit Paraffinen oder Peloiden inklusive erforderlicher Nachruhe (X1501, 20–30 Min.), Heiße Rolle (X1530, 10–15 Min.), Ultraschall-Wärmetherapie mit 800–3000 kHz (X1531, 10–20 Min.), Peloid-Vollbad (X1532) und Peloid-Teilbad (X1533, jeweils 15–45 Min. bei 38–42 °C) sowie Kältetherapie (X1534, 5–10 Min.). Wärme wirkt durchblutungssteigernd, muskeldetonisierend und schmerzdämpfend – oft ergänzend zu anderen Verfahren –, während Kälte je nach Dauer Entzündungen dämpft und den Muskeltonus senkt oder erhöht (Kurzfassung in eigenen Worten; maßgeblich sind ausschließlich die Originaldokumente).",
+          "zeiten_caption": "Zeitvorgaben laut Anlage 1 (Kurzfassung)",
+          "zeiten": [
+            {
+              "leistung": "Wärmetherapie mittels Heißluft als strahlende Wärme",
+              "hpnr": "X1517",
+              "angabe": "Regelbehandlungszeit Richtwert: 10 bis 20 Minuten.",
+              "fundstelle": "Anlage 1 Leistungsbeschreibung Physiotherapie, Thermotherapie (Lesefassung gültig ab 01.12.2024)",
+              "quelle_zeilen": "PA1:2053-2054, 2069-2071"
+            },
+            {
+              "leistung": "Warmpackung einzelner oder mehrerer Körperteile (inkl. Nachruhe)",
+              "hpnr": "X1501",
+              "angabe": "Regelbehandlungszeit Richtwert: 20 bis 30 Minuten (inkl. erforderlicher Nachruhe gemäß Teil 1 Nr. 7 Richtwert 20 bis 25 Minuten).",
+              "fundstelle": "Anlage 1 Leistungsbeschreibung Physiotherapie, Thermotherapie und Teil 1 Nr. 7 (Lesefassung gültig ab 01.12.2024)",
+              "quelle_zeilen": "PA1:105-109, 2073-2076, 2127-2129"
+            },
+            {
+              "leistung": "Heiße Rolle",
+              "hpnr": "X1530",
+              "angabe": "Regelbehandlungszeit Richtwert: 10 bis 15 Minuten.",
+              "fundstelle": "Anlage 1 Leistungsbeschreibung Physiotherapie, Thermotherapie (Lesefassung gültig ab 01.12.2024)",
+              "quelle_zeilen": "PA1:2131, 2152-2154"
+            },
+            {
+              "leistung": "Ultraschall-Wärmetherapie",
+              "hpnr": "X1531",
+              "angabe": "Regelbehandlungszeit Richtwert: 10 bis 20 Minuten.",
+              "fundstelle": "Anlage 1 Leistungsbeschreibung Physiotherapie, Thermotherapie (Lesefassung gültig ab 01.12.2024)",
+              "quelle_zeilen": "PA1:2156, 2212-2214"
+            },
+            {
+              "leistung": "Vollbad mit Peloiden (z. B. Fango, Schlick oder Moor)",
+              "hpnr": "X1532",
+              "angabe": "Regelbehandlungszeit Richtwert: 15 bis 45 Minuten.",
+              "fundstelle": "Anlage 1 Leistungsbeschreibung Physiotherapie, Thermotherapie (Lesefassung gültig ab 01.12.2024)",
+              "quelle_zeilen": "PA1:2216, 2224, 2284-2286"
+            },
+            {
+              "leistung": "Teilbad mit Peloiden (z. B. Fango, Schlick oder Moor)",
+              "hpnr": "X1533",
+              "angabe": "Regelbehandlungszeit Richtwert: 15 bis 45 Minuten.",
+              "fundstelle": "Anlage 1 Leistungsbeschreibung Physiotherapie, Thermotherapie (Lesefassung gültig ab 01.12.2024)",
+              "quelle_zeilen": "PA1:2216, 2226, 2284-2286"
+            },
+            {
+              "leistung": "Kältetherapie bei einem oder mehreren Körperteilen",
+              "hpnr": "X1534",
+              "angabe": "Regelbehandlungszeit Richtwert: 5 bis 10 Minuten.",
+              "fundstelle": "Anlage 1 Leistungsbeschreibung Physiotherapie, Thermotherapie (Lesefassung gültig ab 01.12.2024)",
+              "quelle_zeilen": "PA1:2288, 2339-2341"
+            }
+          ],
+          "tabelle_caption": "Anwendungsformen, Hygieneauflagen und Wirkungen der Thermotherapie (Kurzfassung)",
+          "tabelle_hinweis": "Kurzfassung in eigenen Worten auf Basis der Anlage 1 Leistungsbeschreibung Physiotherapie, Thermotherapie (Lesefassung gültig ab 01.12.2024). Maßgeblich sind ausschließlich die Originaldokumente.",
+          "punkte": [
+            {
+              "thema": "Heißluft (X1517) und Heiße Rolle (X1530)",
+              "inhalt": "Heißluft nutzt strahlende Wärme (z. B. Infrarot) am sitzenden oder liegenden Patienten zur Schmerzlinderung und Muskeldetonisierung. Die Heiße Rolle verwendet mit heißem Wasser getränkte aufgerollte Frotteetücher für intensive Wärme unter Beachtung der individuellen Wärmeempfindlichkeit bei gleichzeitiger mechanischer Hautreizung (Kurzfassung).",
+              "fundstelle": "Anlage 1 Leistungsbeschreibung Physiotherapie, Thermotherapie (Lesefassung gültig ab 01.12.2024)",
+              "quelle_zeilen": "PA1:2053-2067, 2131-2150"
+            },
+            {
+              "thema": "Warmpackungen (X1501) und Aufbereitungsvorgaben",
+              "inhalt": "Erhitzte Paraffin-, Paraffin-Peloid-Gemische oder wasserhaltige Peloide (Moor, Fango, Schlick, Pelose) werden am Körper unter Folie, Leintuch und Wolldecke aufgebracht; bei Beengungsgefühlen erfolgen kühle Stirn-/Brustkompressen oder Packungslockerung sowie Nachruhe. Paraffingemische dürfen nach vierstündigem Erhitzen auf 130 °C höchstens 40-mal (Herstellerangabe) wiederverwendet werden, Peloide nur für denselben Patienten in namentlich gekennzeichneten Behältern (Kurzfassung).",
+              "fundstelle": "Anlage 1 Leistungsbeschreibung Physiotherapie, Thermotherapie (Lesefassung gültig ab 01.12.2024)",
+              "quelle_zeilen": "PA1:2073-2125"
+            },
+            {
+              "thema": "Ultraschall-Wärmetherapie (X1531)",
+              "inhalt": "Mit Longitudinalwellen zwischen 800 und 3000 kHz erwärmt X1531 gezielt tiefere Gewebeschichten wie Muskulatur, Knochen und Gelenkstrukturen. Zur Leistung zählen Lagerung, Schallkopf- und Kontaktmediumwahl (Gel, Öl, Salbe, Wasser), manuelle Schallkopfführung, Verträglichkeitskontrolle sowie Reinigung von Hautgebiet und Schallkopf (Kurzfassung).",
+              "fundstelle": "Anlage 1 Leistungsbeschreibung Physiotherapie, Thermotherapie (Lesefassung gültig ab 01.12.2024)",
+              "quelle_zeilen": "PA1:2156-2211"
+            },
+            {
+              "thema": "Peloid-Vollbad (X1532) und Peloid-Teilbad (X1533)",
+              "inhalt": "Breiig aufbereitete Peloide werden als Halb- oder Vollbad bei 38 bis 42 °C eingesetzt. Die Praxis benötigt hierfür eine Aufbereitungsanlage, eine Spezialwanne ab 200 Litern Fassungsvermögen und eine Einrichtung zur Körperreinigung; auch hier ist Schlammwiederverwendung nur personenbezogen in gekennzeichneten Behältern erlaubt (Kurzfassung).",
+              "fundstelle": "Anlage 1 Leistungsbeschreibung Physiotherapie, Thermotherapie (Lesefassung gültig ab 01.12.2024)",
+              "quelle_zeilen": "PA1:2216-2283"
+            },
+            {
+              "thema": "Kältetherapie (X1534)",
+              "inhalt": "X1534 appliziert intensive Kälte per Eiskompressen, tiefgekühlten Eis-/Gelbeuteln, direkter Eismassage/-einreibung, Kaltgas-, Kaltluftgeräten oder Eisteilbädern an Fuß oder Arm. Kurze Kältereize heben den Muskeltonus (z. B. bei schlaffen Paresen), längere Reize senken ihn (z. B. bei spastischen Paresen) und dämpfen Entzündungen und Schmerzen (Kurzfassung).",
+              "fundstelle": "Anlage 1 Leistungsbeschreibung Physiotherapie, Thermotherapie (Lesefassung gültig ab 01.12.2024)",
+              "quelle_zeilen": "PA1:2288-2337"
+            }
+          ],
+          "listen": [],
+          "faq": [
+            {
+              "frage": "Wann darf Packungsmaterial bei Warmpackungen (X1501) wiederverwendet werden?",
+              "antwort": "Paraffin- und Paraffin-Peloid-Gemische sind nach mindestens vierstündigem Erhitzen auf 130 °C mehrfach (laut Herstellerangabe bis zu 40-mal) verwendbar. Moor-, Pelose-, Fango- oder Schlickpackungen dürfen dagegen nur für denselben Patienten in namentlich gekennzeichneten Behältern wiederverwendet werden (Kurzfassung)."
+            },
+            {
+              "frage": "Welche Ausstattung verlangen Peloid-Voll- oder Teilbäder (X1532/X1533)?",
+              "antwort": "Anlage 1 fordert eine spezielle Aufbereitungsanlage, eine spezielle Badewanne mit mindestens 200 Litern Fassungsvermögen sowie eine Einrichtung zur Körperreinigung (Kurzfassung)."
+            },
+            {
+              "frage": "Wie wirkt Kältetherapie (X1534) unterschiedlich je nach Anwendungsdauer?",
+              "antwort": "Ein kurzzeitiger Kältereiz regt Muskelspindeln an und erhöht den Muskeltonus (etwa bei schlaffen Paresen), während ein länger dauernder Kältereiz die Spindelaktivität mindert und den Muskeltonus bei Spastik senkt (Kurzfassung)."
+            }
+          ]
+        },
+        {
+          "schluessel": "standardisierte-heilmittelkombination",
+          "slug": "physiotherapie/leistungsbeschreibung-standardisierte-heilmittelkombination",
+          "titel": "Standardisierte Heilmittelkombination D1 (X2001): Physiotherapie",
+          "h1": "Standardisierte Heilmittelkombination D1 (X2001) laut Anlage 1 Physiotherapie",
+          "beschreibung": "Standardisierte Heilmittelkombination D1 (Anlage 1 Physiotherapie): HPNR X2001, 60 Min. Regelbehandlungszeit, Pflichtmaßnahmen und Synergie.",
+          "tldr": "Die Standardisierte Heilmittelkombination D1 (X2001) bündelt bei komplexen Schädigungsbildern drei oder mehr physiotherapeutische Maßnahmen in direktem zeitlichem Zusammenhang in derselben Praxis als Einzelbehandlung, um einen therapeutischen Synergismus zu erzielen. Der Schwerpunkt liegt auf aktiven/passiven Bewegungseinschränkungen mit aktiver Bewegungstherapie: Je Sitzung sind mindestens drei Maßnahmen abzugeben, darunter mindestens einmal Krankengymnastik, Manuelle Therapie oder KG-Gerät. Der Behandlungsplan benennt Art und Dauer der gewählten Verfahren, die der Therapeut im Verlauf an die Reaktionslage anpasst. Die Regelbehandlungszeit beträgt 60 Minuten; die Praxis muss sämtliche obligatorischen Verfahren vorhalten (Kurzfassung in eigenen Worten; maßgeblich sind ausschließlich die Originaldokumente).",
+          "zeiten_caption": "Zeitvorgaben laut Anlage 1 (Kurzfassung)",
+          "zeiten": [
+            {
+              "leistung": "Standardisierte Heilmittelkombination D1",
+              "hpnr": "X2001",
+              "angabe": "Einzelbehandlung; Regelbehandlungszeit: 60 Minuten (mindestens 3 Maßnahmen in direktem zeitlichem Zusammenhang in derselben Praxis).",
+              "fundstelle": "Anlage 1 Leistungsbeschreibung Physiotherapie, Standardisierte Heilmittelkombination (Lesefassung gültig ab 01.12.2024)",
+              "quelle_zeilen": "PA1:2343-2352, 2426-2446"
+            }
+          ],
+          "tabelle_caption": "Kombinationspflichten, Anpassung und Praxisvoraussetzungen bei D1 (Kurzfassung)",
+          "tabelle_hinweis": "Kurzfassung in eigenen Worten auf Basis der Anlage 1 Leistungsbeschreibung Physiotherapie, Standardisierte Heilmittelkombination (Lesefassung gültig ab 01.12.2024). Maßgeblich sind ausschließlich die Originaldokumente.",
+          "punkte": [
+            {
+              "thema": "Synergieprinzip und Schwerpunktsetzung",
+              "inhalt": "D1 kombiniert bei drei oder mehr Schädigungen mindestens drei Heilmittel aus aktiven Verfahren (KG, KG-Gerät, MT) und passiven Verfahren (Massagen, Thermotherapie, Elektrotherapie) unmittelbar zusammenhängend in derselben Praxis. Der Schwerpunkt liegt insbesondere auf Bewegungseinschränkungen mit Krankengymnastik oder Manueller Therapie (Kurzfassung).",
+              "fundstelle": "Anlage 1 Leistungsbeschreibung Physiotherapie, Standardisierte Heilmittelkombination (Lesefassung gültig ab 01.12.2024)",
+              "quelle_zeilen": "PA1:2348-2363, 2386-2391"
+            },
+            {
+              "thema": "Pflichtanteil in jeder Behandlungseinheit",
+              "inhalt": "Die Therapeutin oder der Therapeut legt bei jeder Sitzung die eingesetzten Maßnahmen fest. Vorgeschrieben sind je Einheit mindestens drei physiotherapeutische Maßnahmen als Einzelbehandlung, wovon mindestens eine Maßnahme Krankengymnastik, Manuelle Therapie oder KG-Gerät sein muss (Kurzfassung).",
+              "fundstelle": "Anlage 1 Leistungsbeschreibung Physiotherapie, Standardisierte Heilmittelkombination (Lesefassung gültig ab 01.12.2024)",
+              "quelle_zeilen": "PA1:2426-2437"
+            },
+            {
+              "thema": "Behandlungsplan und Verlaufsanpassung",
+              "inhalt": "Im individuellen Behandlungsplan sind Art und Dauer der einzusetzenden Verfahren festzuhalten; spätere Änderungen müssen dort dokumentiert werden. Je nach aktueller Reaktionslage lassen sich Art und Dauer der einzelnen Bausteine flexibel an den Verlauf anpassen, sofern die Ärztin oder der Arzt keine Maßnahmen spezifisch vorgegeben hat (Kurzfassung).",
+              "fundstelle": "Anlage 1 Leistungsbeschreibung Physiotherapie, Standardisierte Heilmittelkombination (Lesefassung gültig ab 01.12.2024)",
+              "quelle_zeilen": "PA1:2421-2425, 2439-2442, 2484"
+            },
+            {
+              "thema": "Räumliche, sächliche und fachliche Praxisvoraussetzungen",
+              "inhalt": "Zur Abgabe von X2001 muss die zugelassene Praxis alle Anforderungen für sämtliche erstgenannten Pflichtmaßnahmen (KG, KG-Gerät, MT, KMT, Wärme-/Kältetherapie, Elektrotherapie) erfüllen. Gleiches gilt für ergänzende Maßnahmen (hydroelektrische Bäder, Elektrostimulation, Traktion, Peloid-Vollbäder), wenn diese ärztlich spezifisch verordnet wurden (Kurzfassung).",
+              "fundstelle": "Anlage 1 Leistungsbeschreibung Physiotherapie, Standardisierte Heilmittelkombination (Lesefassung gültig ab 01.12.2024)",
+              "quelle_zeilen": "PA1:2448-2455"
+            }
+          ],
+          "listen": [],
+          "faq": [
+            {
+              "frage": "Wie viele Maßnahmen müssen bei D1 (X2001) pro Termin erbracht werden?",
+              "antwort": "In jeder 60-minütigen Einzelbehandlung sind mindestens drei Maßnahmen in direktem zeitlichem Zusammenhang in derselben Praxis abzugeben, darunter mindestens einmal KG, Manuelle Therapie oder KG-Gerät (Kurzfassung)."
+            },
+            {
+              "frage": "Darf eine Praxis D1 abgeben, wenn ihr die Ausstattung für KG-Gerät oder MT fehlt?",
+              "antwort": "Nein. Die Praxis muss die fachlichen, sächlichen und räumlichen Anforderungen für alle erstgenannten obligatorischen Maßnahmen (KG, KG-Gerät, MT, KMT, Wärme-/Kältetherapie und Elektrotherapie) erfüllen (Kurzfassung)."
+            },
+            {
+              "frage": "Kann die Ärztin oder der Arzt bestimmte Maßnahmen innerhalb von D1 festlegen?",
+              "antwort": "Ja. Fußnote 6 sieht vor, dass eine ärztliche Spezifizierung der einzusetzenden Maßnahmen möglich ist; werden ergänzende Verfahren wie Traktion oder hydroelektrische Bäder verordnet, muss die Praxis auch dafür zugelassen bzw. ausgestattet sein (Kurzfassung)."
+            }
+          ]
+        }
+      ]
+    },
     "ergo": {
       "uebersicht": {
         "slug": "ergotherapie/leistungsbeschreibung",

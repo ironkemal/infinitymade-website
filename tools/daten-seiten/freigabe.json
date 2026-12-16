@@ -263,7 +263,7 @@
     "logopaedie/leistungsbeschreibung-beratung-und-berichte": "2026-12-16"
   },
   "quellen_hashes": {
-    "regelwerk": "5b5962084b1088a2168bb3caff972f2136ae840493a708285517be33d68169b4",
+    "regelwerk": "0a4695b17e570d8dee4fafd365f5c5ce08cbcb904139291517a28f60f220b639",
     "diagnosegruppen": "e7801cbed0cdbcfd798f70f63cf5c11b9e6c8f0ab4544c6727a457d677fc4330",
     "wissensbank/gemeinsam/heilmittel-richtlinie/HeilM-RL_2025-05-15_iK-2025-08-05.txt": "773d031b014e893ffd0cd65eb8786c6bcc4fd7cedec59ee894d379621b99b308",
     "api-backend/ai/validators/diagnosegruppen.json": "807bf63d954c495f149df3448b1549edd6bc989764397f17caa6642b80d38b07",
@@ -280,7 +280,7 @@
     "telemedizin": "beabcc9f0e7620a87bc300f0fa485fd5f28a8cdaa0d030e102b8185107ef1ec8",
     "blanko_ergo": "d2f658e800da8ca2df4ecfe93eb412658d5d7dfbf484553a846ebe51b245a015",
     "fristen": "3d781f7dc7bbfcf8c231250b4cd1c468ec43cf9874f267dbdb1b2037579f96bb",
-    "leistungsbeschreibung": "750cffdf1f317f4faf51aa09d6818f9108a28f73b96c5dbb429977287a5cdbf6"
+    "leistungsbeschreibung": "71036dcba9ca5a63e0220ca56acc059089875163313827f5dd6ad974e838a276"
   },
   "seiten_meta": {
     "podologie/diagnosegruppe-df": {

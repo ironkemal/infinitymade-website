@@ -1033,9 +1033,192 @@ function erstelleFixtureRohdaten() {
         quelle: 'Anlage 1 Leistungsbeschreibung zum Vertrag nach § 125 Abs. 1 SGB V',
         stand: '2026-07-01',
         gueltig_ab: '2026-07-01',
-        quelldateien: ['ergo-anlage-1.txt', 'logo-anlage-1.txt'],
+        quelldateien: ['podo-anlage-1a.txt', 'podo-anlage-1c.txt', 'physio-anlage-1.txt', 'ergo-anlage-1.txt', 'logo-anlage-1.txt'],
       },
       bereiche: {
+        podologie: {
+          uebersicht: {
+            slug: 'podologie/leistungsbeschreibung',
+            titel: 'Leistungsbeschreibung Podologie: Anlage 1a & 1c § 125-Vertrag',
+            h1: 'Leistungsbeschreibung Podologie (Anlage 1a und 1c § 125-Vertrag)',
+            beschreibung: 'Leistungsbeschreibung Podologie nach Anlage 1a und 1c zum Vertrag nach § 125 Abs. 1 SGB V (Kurzfassung).',
+            tldr: 'Anlage 1a regelt die podologische Therapie, Anlage 1c die Nagelkorrekturspangenbehandlung (Kurzfassung).',
+            tabelle_caption: 'Allgemeine Regeln laut Anlage 1a/1c Podologie',
+            tabelle_hinweis: 'Maßgeblich ist ausschließlich das Originaldokument.',
+            punkte: [
+              {
+                thema: 'Anwendungsbereich',
+                inhalt: 'Umfasst Podologische Therapie (Anlage 1a) und Nagelkorrekturspangen (Anlage 1c) (Kurzfassung).',
+                fundstelle: 'Anlage 1a Teil 1; Anlage 1c',
+                quelle_zeilen: 'LB-PODO-UEB-1-10',
+              },
+            ],
+            hinweise_listen: [
+              {
+                titel: 'Allgemeine Hinweise (Kurzfassung)',
+                eintraege: ['Dokumentation erfolgt für jede Behandlungseinheit (Kurzfassung).'],
+              },
+            ],
+            faq: [
+              {
+                frage: 'Was regeln Anlage 1a und 1c in der Podologie?',
+                antwort: 'Sie beschreiben Podologische Therapie und Nagelkorrekturspangenbehandlung (Kurzfassung).',
+              },
+            ],
+          },
+          leistungen: [
+            {
+              schluessel: 'hornhautabtragung',
+              slug: 'podologie/leistungsbeschreibung-hornhautabtragung',
+              titel: 'Hornhautabtragung: Leistungsbeschreibung & Zeiten (Anlage 1a)',
+              h1: 'Hornhautabtragung (Anlage 1a Podologie)',
+              beschreibung: 'Leistungsbeschreibung und Zeitvorgaben für Hornhautabtragung nach Anlage 1a (Kurzfassung).',
+              tldr: 'Anlage 1a beschreibt Inhalte und Zeitvorgaben der Hornhautabtragung (Kurzfassung).',
+              zeiten_caption: 'Zeitvorgaben Hornhautabtragung',
+              zeiten: [
+                {
+                  leistung: 'Podologische Behandlung (klein)',
+                  hpnr: '78010',
+                  angabe: 'Bis 20 Minuten Richtzeit laut Anlage 1a (Kurzfassung)',
+                  fundstelle: 'Anlage 1a Teil 2 Nr. 1',
+                  quelle_zeilen: 'LB-PODO-HH-1-8',
+                },
+              ],
+              tabelle_caption: 'Inhalte laut Anlage 1a',
+              punkte: [
+                {
+                  thema: 'Leistungsinhalt',
+                  inhalt: 'Abtragung krankhaft verdickter Hornhaut unter Schonung der Keimschicht (Kurzfassung).',
+                  fundstelle: 'Anlage 1a Teil 2 Nr. 1',
+                  quelle_zeilen: 'LB-PODO-HH-9-14',
+                },
+              ],
+              listen: [
+                {
+                  titel: 'Bestandteile (Kurzfassung)',
+                  eintraege: ['Befunderhebung und Schuhinspektion (Kurzfassung).'],
+                },
+              ],
+              faq: [
+                {
+                  frage: 'Wie wird die Hornhautabtragung abgerechnet?',
+                  antwort: 'Je nach Umfang erfolgt eine Einordnung laut Anlage 1a (Kurzfassung).',
+                },
+              ],
+            },
+            {
+              schluessel: 'nagelspangenbehandlung',
+              slug: 'podologie/leistungsbeschreibung-nagelspangenbehandlung',
+              titel: 'Nagelspangenbehandlung: Leistungsbeschreibung & Zeiten (Anlage 1c)',
+              h1: 'Nagelspangenbehandlung (Anlage 1c Podologie)',
+              beschreibung: 'Leistungsbeschreibung und Zeitvorgaben für Nagelspangenbehandlung nach Anlage 1c (Kurzfassung).',
+              tldr: 'Anlage 1c beschreibt die Behandlung mit Nagelkorrekturspangen (Kurzfassung).',
+              zeiten_caption: 'Zeitvorgaben Nagelspangenbehandlung',
+              zeiten: [
+                {
+                  leistung: 'Nagelspangenbehandlung',
+                  hpnr: 'X8610',
+                  angabe: '45 Minuten Richtwert laut Anlage 1c (Kurzfassung)',
+                  fundstelle: 'Anlage 1c Nr. 2',
+                  quelle_zeilen: 'LB-PODO-NS-1-8',
+                },
+              ],
+              tabelle_caption: 'Inhalte laut Anlage 1c',
+              punkte: [
+                {
+                  thema: 'Leistungsinhalt',
+                  inhalt: 'Fertigung, Anpassung und Anlage der Nagelkorrekturspange (Kurzfassung).',
+                  fundstelle: 'Anlage 1c Nr. 2',
+                  quelle_zeilen: 'LB-PODO-NS-9-14',
+                },
+              ],
+              listen: [
+                {
+                  titel: 'Bestandteile (Kurzfassung)',
+                  eintraege: ['Dokumentation und Fotokontrolle bei UI2 (Kurzfassung).'],
+                },
+              ],
+              faq: [
+                {
+                  frage: 'Welche Anlage regelt die Nagelspangenbehandlung?',
+                  antwort: 'Anlage 1c zum Podologie-Vertrag nach § 125 Abs. 1 SGB V (Kurzfassung).',
+                },
+              ],
+            },
+          ],
+        },
+        physio: {
+          uebersicht: {
+            slug: 'physiotherapie/leistungsbeschreibung',
+            titel: 'Leistungsbeschreibung Physiotherapie: Anlage 1 § 125-Vertrag',
+            h1: 'Leistungsbeschreibung Physiotherapie (Anlage 1 § 125-Vertrag)',
+            beschreibung: 'Leistungsbeschreibung Physiotherapie nach Anlage 1 zum Vertrag nach § 125 Abs. 1 SGB V (Kurzfassung).',
+            tldr: 'Anlage 1 regelt Leistungen und Zeitvorgaben in der Physiotherapie (Kurzfassung).',
+            tabelle_caption: 'Allgemeine Regeln laut Anlage 1 Physiotherapie',
+            tabelle_hinweis: 'Maßgeblich ist ausschließlich das Originaldokument.',
+            punkte: [
+              {
+                thema: 'Leistungsumfang',
+                inhalt: 'Umfasst Therapiezeit, Vor-/Nachbereitung und Verlaufsdokumentation (Kurzfassung).',
+                fundstelle: 'Anlage 1 Teil 1 Nr. 1',
+                quelle_zeilen: 'LB-PHYS-UEB-1-10',
+              },
+            ],
+            hinweise_listen: [
+              {
+                titel: 'Allgemeine Hinweise (Kurzfassung)',
+                eintraege: ['Richtwerte für Regelbehandlungsdauer laut Anlage 1 (Kurzfassung).'],
+              },
+            ],
+            faq: [
+              {
+                frage: 'Was regelt Anlage 1 in der Physiotherapie?',
+                antwort: 'Sie beschreibt Inhalt und Zeitvorgaben physiotherapeutischer Leistungen (Kurzfassung).',
+              },
+            ],
+          },
+          leistungen: [
+            {
+              schluessel: 'krankengymnastik',
+              slug: 'physiotherapie/leistungsbeschreibung-krankengymnastik',
+              titel: 'Krankengymnastik: Leistungsbeschreibung & Zeiten (Anlage 1)',
+              h1: 'Krankengymnastik (Anlage 1 Physiotherapie)',
+              beschreibung: 'Leistungsbeschreibung und Zeitvorgaben für Krankengymnastik nach Anlage 1 (Kurzfassung).',
+              tldr: 'Anlage 1 beschreibt Inhalte und Zeitvorgaben der Krankengymnastik (Kurzfassung).',
+              zeiten_caption: 'Zeitvorgaben Krankengymnastik',
+              zeiten: [
+                {
+                  leistung: 'Allgemeine Krankengymnastik Einzel',
+                  hpnr: 'X0501',
+                  angabe: '15–25 Minuten laut Anlage 1 (Kurzfassung)',
+                  fundstelle: 'Anlage 1 Teil 2 Nr. 3',
+                  quelle_zeilen: 'LB-PHYS-KG-1-8',
+                },
+              ],
+              tabelle_caption: 'Inhalte laut Anlage 1',
+              punkte: [
+                {
+                  thema: 'Therapieziel',
+                  inhalt: 'Wiederherstellung und Erhalt der Bewegungs- und Funktionsfähigkeit (Kurzfassung).',
+                  fundstelle: 'Anlage 1 Teil 2 Nr. 3',
+                  quelle_zeilen: 'LB-PHYS-KG-9-14',
+                },
+              ],
+              listen: [
+                {
+                  titel: 'Bestandteile (Kurzfassung)',
+                  eintraege: ['Aktive und passive Bewegungstechniken (Kurzfassung).'],
+                },
+              ],
+              faq: [
+                {
+                  frage: 'Wie lang dauert die allgemeine Krankengymnastik?',
+                  antwort: 'Der Richtwert laut Anlage 1 beträgt 15 bis 25 Minuten (Kurzfassung).',
+                },
+              ],
+            },
+          ],
+        },
         ergo: {
           uebersicht: {
             slug: 'ergotherapie/leistungsbeschreibung',
@@ -3550,5 +3733,523 @@ test('Bremse: Hash-Stopp für leistungsbeschreibung stoppt nur leistungsbeschrei
     assert.equal(stopFehlt.gestoppteFamilien.has('telemedizin'), false);
   } finally {
     rmSync(tmp, { recursive: true, force: true });
+  }
+});
+
+test('Leistungsbeschreibung Physio/Podologie: X-Platzhalter-Auflösung, Positionslinks nur bei vorhandener Position, Maßnahmen-Links, Quellen je Anlage, quelle_zeilen ausgeblendet', () => {
+  const regelwerk = JSON.parse(readFileSync(standardQuellenPfade().regelwerk, 'utf8'));
+  for (const key of ['physio_anlage1', 'physio_vertrag', 'podo_anlage1a', 'podo_anlage1c', 'podo_vertrag']) {
+    const q = regelwerk?.quellen?.[key];
+    const volltext = q?.volltext || '';
+    assert.ok(volltext.length > 0, `${key} muss in regelwerk-meta.json gepflegt sein`);
+    assert.ok(q?.link, `${key} muss einen Link in regelwerk-meta.json besitzen`);
+    assert.equal(/Stand\s+\d{2}\.\d{2}\.\d{4}/.test(volltext), false, `${key} volltext darf kein „Stand TT.MM.JJJJ“ enthalten`);
+  }
+
+  const lbFixture = {
+    _meta: {
+      abgleich_am: '2026-12-16',
+      quelle: 'Anlage 1 Leistungsbeschreibung zum Vertrag nach § 125 Abs. 1 SGB V',
+      stand: '2026-12-01',
+      gueltig_ab: '2026-12-01',
+      quelldateien: ['physio-anlage-1.txt', 'podo-anlage-1a.txt', 'podo-anlage-1c.txt'],
+    },
+    bereiche: {
+      podologie: {
+        uebersicht: {
+          slug: 'podologie/leistungsbeschreibung',
+          titel: 'Leistungsbeschreibung Podologie: Anlage 1a & 1c § 125-Vertrag',
+          h1: 'Leistungsbeschreibung Podologie (Anlage 1a und 1c § 125-Vertrag)',
+          beschreibung: 'Leistungsbeschreibung Podologie nach Anlage 1a und 1c (Kurzfassung).',
+          tldr: 'Anlage 1a regelt podologische Therapie, Anlage 1c Nagelkorrekturspangen (Kurzfassung).',
+          tabelle_caption: 'Allgemeine Regeln laut Anlage 1a/1c Podologie',
+          punkte: [
+            {
+              thema: 'Grundsatz',
+              inhalt: 'Trennung zwischen Anlage 1a und Anlage 1c (Kurzfassung).',
+              fundstelle: 'Anlage 1a Teil 1; Anlage 1c',
+              quelle_zeilen: 'LB-PODO-UEB-1-10',
+            },
+          ],
+          hinweise_listen: [{ titel: 'Hinweise (Kurzfassung)', eintraege: ['Dokumentation je Sitzung (Kurzfassung).'] }],
+          faq: [{ frage: 'Welche Anlagen gibt es?', antwort: 'Anlage 1a und Anlage 1c (Kurzfassung).' }],
+        },
+        leistungen: [
+          {
+            schluessel: 'hornhautabtragung',
+            slug: 'podologie/leistungsbeschreibung-hornhautabtragung',
+            titel: 'Hornhautabtragung: Leistungsbeschreibung & Zeiten (Anlage 1a)',
+            h1: 'Hornhautabtragung (Anlage 1a Podologie)',
+            beschreibung: 'Hornhautabtragung laut Anlage 1a Podologie (Kurzfassung).',
+            tldr: 'Anlage 1a beschreibt Inhalte der Hornhautabtragung (Kurzfassung).',
+            zeiten_caption: 'Zeitvorgaben Hornhautabtragung',
+            zeiten: [
+              {
+                leistung: 'Podologische Behandlung (klein)',
+                hpnr: '78010',
+                angabe: '35 Minuten (Kurzfassung)',
+                fundstelle: 'Anlage 1a Nr. 1',
+                quelle_zeilen: 'LB-PODO-HH-1-5',
+              },
+              {
+                leistung: 'Nicht vorhandene Position (78020)',
+                hpnr: '78020',
+                angabe: '50 Minuten (Kurzfassung)',
+                fundstelle: 'Anlage 1a Nr. 2',
+                quelle_zeilen: 'LB-PODO-HH-6-9',
+              },
+              {
+                leistung: 'Leistung ohne Positionsnummer',
+                angabe: 'Im Rahmen der Behandlung (Kurzfassung)',
+                fundstelle: 'Anlage 1a Nr. 3',
+                quelle_zeilen: 'LB-PODO-HH-10-12',
+              },
+            ],
+            tabelle_caption: 'Inhalte Hornhautabtragung',
+            punkte: [
+              {
+                thema: 'Ziel',
+                inhalt: 'Schonende Abtragung verdickter Hornhaut (Kurzfassung).',
+                fundstelle: 'Anlage 1a Nr. 1',
+                quelle_zeilen: 'LB-PODO-HH-13-18',
+              },
+            ],
+            listen: [{ titel: 'Bestandteile (Kurzfassung)', eintraege: ['Inspektion (Kurzfassung).'] }],
+            faq: [{ frage: 'Welche Anlage gilt?', antwort: 'Anlage 1a Podologie (Kurzfassung).' }],
+          },
+          {
+            schluessel: 'nagelspangenbehandlung',
+            slug: 'podologie/leistungsbeschreibung-nagelspangenbehandlung',
+            titel: 'Nagelspangenbehandlung: Leistungsbeschreibung & Zeiten (Anlage 1c)',
+            h1: 'Nagelspangenbehandlung (Anlage 1c Podologie)',
+            beschreibung: 'Nagelspangenbehandlung laut Anlage 1c Podologie (Kurzfassung).',
+            tldr: 'Anlage 1c beschreibt die Nagelspangenbehandlung (Kurzfassung).',
+            zeiten_caption: 'Zeitvorgaben Nagelspangenbehandlung',
+            zeiten: [
+              {
+                leistung: 'Nagelspangenbehandlung (X8610)',
+                hpnr: 'X8610',
+                angabe: '45 Minuten (Kurzfassung)',
+                fundstelle: 'Anlage 1c Nr. 2',
+                quelle_zeilen: 'LB-PODO-NS-1-5',
+              },
+              {
+                leistung: 'Doppelverweis auf 78610 ohne Duplikat',
+                hpnr: '78610',
+                angabe: '45 Minuten (Kurzfassung)',
+                fundstelle: 'Anlage 1c Nr. 2b',
+                quelle_zeilen: 'LB-PODO-NS-6-8',
+              },
+              {
+                leistung: 'Veraltete Position (78210)',
+                hpnr: '78210',
+                angabe: 'Altregelung (Kurzfassung)',
+                fundstelle: 'Anlage 1b',
+                quelle_zeilen: 'LB-PODO-NS-9-10',
+              },
+            ],
+            tabelle_caption: 'Inhalte Nagelspangenbehandlung',
+            punkte: [
+              {
+                thema: 'Ziel',
+                inhalt: 'Entlastung des Nagelfalzes (Kurzfassung).',
+                fundstelle: 'Anlage 1c Nr. 2',
+                quelle_zeilen: 'LB-PODO-NS-11-16',
+              },
+            ],
+            listen: [{ titel: 'Hinweise (Kurzfassung)', eintraege: ['Dokumentation (Kurzfassung).'] }],
+            faq: [{ frage: 'Welche Anlage gilt?', antwort: 'Anlage 1c Podologie (Kurzfassung).' }],
+          },
+          {
+            schluessel: 'nagelspange-erstbefund',
+            slug: 'podologie/leistungsbeschreibung-nagelspange-erstbefund',
+            titel: 'Nagelspange Erstbefund: Leistungsbeschreibung (Anlage 1c)',
+            h1: 'Nagelspange Erstbefund (Anlage 1c Podologie)',
+            beschreibung: 'Erstbefund bei Nagelkorrekturspangen laut Anlage 1c (Kurzfassung).',
+            tldr: 'Anlage 1c regelt die Erstbefundung vor Anlage der Spange (Kurzfassung).',
+            zeiten_caption: 'Zeitvorgaben Erstbefund',
+            zeiten: [
+              {
+                leistung: 'Erstbefundung groß (fehlt im Testmodul)',
+                hpnr: '78100',
+                angabe: '45 Minuten (Kurzfassung)',
+                fundstelle: 'Anlage 1c Nr. 1',
+                quelle_zeilen: 'LB-PODO-EB-1-4',
+              },
+            ],
+            punkte: [],
+            faq: [{ frage: 'Wann erfolgt der Erstbefund?', antwort: 'Vor Beginn der Spangentherapie (Kurzfassung).' }],
+          },
+        ],
+      },
+      physio: {
+        uebersicht: {
+          slug: 'physiotherapie/leistungsbeschreibung',
+          titel: 'Leistungsbeschreibung Physiotherapie: Anlage 1 § 125-Vertrag',
+          h1: 'Leistungsbeschreibung Physiotherapie (Anlage 1 § 125-Vertrag)',
+          beschreibung: 'Leistungsbeschreibung Physiotherapie nach Anlage 1 (Kurzfassung).',
+          tldr: 'Anlage 1 regelt Leistungen und Richtwerte in der Physiotherapie (Kurzfassung).',
+          tabelle_caption: 'Allgemeine Regeln laut Anlage 1 Physiotherapie',
+          punkte: [
+            {
+              thema: 'Grundsatz',
+              inhalt: 'Dokumentation und Befundung als Leistungsbestandteil (Kurzfassung).',
+              fundstelle: 'Anlage 1 Teil 1',
+              quelle_zeilen: 'LB-PHYS-UEB-1-10',
+            },
+          ],
+          hinweise_listen: [{ titel: 'Hinweise (Kurzfassung)', eintraege: ['Gilt je Verordnung (Kurzfassung).'] }],
+          faq: [{ frage: 'Was regelt Anlage 1?', antwort: 'Inhalte und Zeitvorgaben (Kurzfassung).' }],
+        },
+        leistungen: [
+          {
+            schluessel: 'massagetherapie',
+            slug: 'physiotherapie/leistungsbeschreibung-massagetherapie',
+            titel: 'Massagetherapie: Leistungsbeschreibung & Zeiten (Anlage 1)',
+            h1: 'Massagetherapie (Anlage 1 Physiotherapie)',
+            beschreibung: 'Massagetherapie nach Anlage 1 Physiotherapie (Kurzfassung).',
+            tldr: 'Anlage 1 beschreibt Inhalte und Zeitvorgaben der Massagetherapie (Kurzfassung).',
+            zeiten_caption: 'Zeitvorgaben Massagetherapie',
+            zeiten: [
+              {
+                leistung: 'Klassische Massagetherapie (KMT)',
+                hpnr: 'X0106',
+                angabe: '15–20 Minuten (Kurzfassung)',
+                fundstelle: 'Anlage 1 Nr. 1.1',
+                quelle_zeilen: 'LB-PHYS-MT-1-5',
+              },
+              {
+                leistung: 'Zweiter Verweis auf X0106 ohne Duplikat',
+                hpnr: 'X0106',
+                angabe: '15–20 Minuten (Kurzfassung)',
+                fundstelle: 'Anlage 1 Nr. 1.1b',
+                quelle_zeilen: 'LB-PHYS-MT-6-7',
+              },
+              {
+                leistung: 'Nicht vorhandene Position (X0102)',
+                hpnr: 'X0102',
+                angabe: '15–20 Minuten (Kurzfassung)',
+                fundstelle: 'Anlage 1 Nr. 1.2',
+                quelle_zeilen: 'LB-PHYS-MT-8-9',
+              },
+              {
+                leistung: 'Veraltete Position (X0999)',
+                hpnr: 'X0999',
+                angabe: '20 Minuten (Kurzfassung)',
+                fundstelle: 'Anlage 1 Nr. 1.3',
+                quelle_zeilen: 'LB-PHYS-MT-10-11',
+              },
+              {
+                leistung: 'Künftige Position (X0666)',
+                hpnr: 'X0666',
+                angabe: '20 Minuten (Kurzfassung)',
+                fundstelle: 'Anlage 1 Nr. 1.4',
+                quelle_zeilen: 'LB-PHYS-MT-12-13',
+              },
+              {
+                leistung: 'Position ohne Festpreis (X0444)',
+                hpnr: 'X0444',
+                angabe: 'Nach Vereinbarung (Kurzfassung)',
+                fundstelle: 'Anlage 1 Nr. 1.5',
+                quelle_zeilen: 'LB-PHYS-MT-14-15',
+              },
+            ],
+            tabelle_caption: 'Inhalte Massagetherapie',
+            punkte: [
+              {
+                thema: 'Ziel',
+                inhalt: 'Tonusregulierung und Durchblutungsförderung (Kurzfassung).',
+                fundstelle: 'Anlage 1 Nr. 1',
+                quelle_zeilen: 'LB-PHYS-MT-16-20',
+              },
+            ],
+            listen: [{ titel: 'Bestandteile (Kurzfassung)', eintraege: ['Grifftechniken (Kurzfassung).'] }],
+            faq: [{ frage: 'Wie lang dauert KMT?', antwort: '15 bis 20 Minuten Richtwert (Kurzfassung).' }],
+          },
+          {
+            schluessel: 'manuelle-lymphdrainage',
+            slug: 'physiotherapie/leistungsbeschreibung-manuelle-lymphdrainage',
+            titel: 'Manuelle Lymphdrainage: Leistungsbeschreibung (Anlage 1)',
+            h1: 'Manuelle Lymphdrainage (Anlage 1 Physiotherapie)',
+            beschreibung: 'Manuelle Lymphdrainage nach Anlage 1 Physiotherapie (Kurzfassung).',
+            tldr: 'Anlage 1 beschreibt MLD 30, 45 und 60 Minuten (Kurzfassung).',
+            zeiten: [
+              {
+                leistung: 'MLD-30 ohne vorhandene Testposition',
+                hpnr: 'X0205',
+                angabe: '30 Minuten (Kurzfassung)',
+                fundstelle: 'Anlage 1 Nr. 2',
+                quelle_zeilen: 'LB-PHYS-MLD-1-4',
+              },
+            ],
+            punkte: [],
+            faq: [{ frage: 'Welche Zeiten gibt es?', antwort: '30, 45 oder 60 Minuten (Kurzfassung).' }],
+          },
+          {
+            schluessel: 'krankengymnastik',
+            slug: 'physiotherapie/leistungsbeschreibung-krankengymnastik',
+            titel: 'Krankengymnastik: Leistungsbeschreibung & Zeiten (Anlage 1)',
+            h1: 'Krankengymnastik (Anlage 1 Physiotherapie)',
+            beschreibung: 'Krankengymnastik nach Anlage 1 Physiotherapie (Kurzfassung).',
+            tldr: 'Anlage 1 beschreibt KG Einzel und Geburtsvorbereitung (Kurzfassung).',
+            zeiten: [
+              {
+                leistung: 'Allgemeine Krankengymnastik (KG)',
+                hpnr: 'X0501',
+                angabe: '15–25 Minuten (Kurzfassung)',
+                fundstelle: 'Anlage 1 Nr. 3',
+                quelle_zeilen: 'LB-PHYS-KG-1-4',
+              },
+              {
+                leistung: 'Geburtsvorbereitung Gruppe (bereits 5-stellig)',
+                hpnr: '21901',
+                angabe: '60 Minuten (Kurzfassung)',
+                fundstelle: 'Anlage 1 Nr. 3b',
+                quelle_zeilen: 'LB-PHYS-KG-5-8',
+              },
+            ],
+            punkte: [],
+            faq: [{ frage: 'Welche Dauer gilt für KG?', antwort: '15 bis 25 Minuten (Kurzfassung).' }],
+          },
+        ],
+      },
+    },
+  };
+
+  const podoTestModul = {
+    PODOLOGIE_POSITIONS_2025: [
+      { hpnr: '78010', label: 'Podologische Behandlung (klein)', preis: 35.16, zuzahlung: 3.52, dauer: '35', gueltig_ab: '2025-07-01', gueltig_bis: '2026-06-30' },
+    ],
+    PODOLOGIE_POSITIONS_2026: [
+      { hpnr: '78010', label: 'Podologische Behandlung (klein)', preis: 36.1, zuzahlung: 3.61, dauer: '35', gueltig_ab: '2026-07-01', gueltig_bis: '9999-12-31' },
+      { hpnr: '78610', label: 'Nagelspangenbehandlung', preis: 57.2, zuzahlung: 5.72, dauer: '45', gueltig_ab: '2026-07-01', gueltig_bis: '9999-12-31' },
+      { hpnr: '78210', label: 'Anpassung Ross-Fraser-Spange', preis: 101.65, zuzahlung: 10.17, dauer: '90', gueltig_ab: '2026-07-01', gueltig_bis: '9999-12-31', deprecated: true },
+    ],
+  };
+
+  const physioTestModul = {
+    resolvePositionsnummer: fixtureResolvePositionsnummer,
+    PHYSIO_PREISFENSTER: [
+      {
+        gueltig_ab: '2026-01-01',
+        gueltig_bis: '2026-12-31',
+        positionen: [
+          { x: 'X0106', label: 'Klassische Massagetherapie (KMT)', preis: 21.63, zuzahlung: 2.16, dauer: '15-20' },
+          { x: 'X0501', label: 'Allgemeine Krankengymnastik (KG) Einzel', preis: 29.63, zuzahlung: 2.96, dauer: '15-25' },
+          { x: '21901', label: 'Geburtsvorbereitung Gruppe', preis: 11.4, zuzahlung: null, dauer: '60' },
+          { x: 'X0999', label: 'Veraltete Position', preis: 10.0, zuzahlung: 1.0, dauer: '20', deprecated: true },
+          { x: 'X0444', label: 'Position ohne Festpreis', preis: null, zuzahlung: null, dauer: null },
+        ],
+      },
+      {
+        gueltig_ab: '2027-01-01',
+        gueltig_bis: '9999-12-31',
+        positionen: [
+          { x: 'X0666', label: 'Künftige Position', preis: 30.0, zuzahlung: 3.0, dauer: '20' },
+        ],
+      },
+    ],
+  };
+
+  const direkt = baueLeistungsbeschreibungSeiten(
+    lbFixture,
+    regelwerk,
+    { podologie: podoTestModul, physio: physioTestModul },
+    { heute: '2026-12-16' }
+  );
+  assert.equal(direkt.length, 8, 'Erwartet 8 gültige Seiten (4 Podologie + 4 Physio)');
+  assert.deepEqual(
+    direkt.map(s => s.slug),
+    [
+      'podologie/leistungsbeschreibung',
+      'podologie/leistungsbeschreibung-hornhautabtragung',
+      'podologie/leistungsbeschreibung-nagelspangenbehandlung',
+      'podologie/leistungsbeschreibung-nagelspange-erstbefund',
+      'physiotherapie/leistungsbeschreibung',
+      'physiotherapie/leistungsbeschreibung-massagetherapie',
+      'physiotherapie/leistungsbeschreibung-manuelle-lymphdrainage',
+      'physiotherapie/leistungsbeschreibung-krankengymnastik',
+    ],
+    'Reihenfolge muss Podologie vor Physio sein'
+  );
+
+  // Auch PODOLOGIE_PREISFENSTER-Format wie in hpnr-Familie wird unterstützt
+  const direktPodoFenster = baueLeistungsbeschreibungSeiten(
+    lbFixture,
+    regelwerk,
+    {
+      podologie: {
+        PODOLOGIE_PREISFENSTER: [
+          {
+            gueltig_ab: '2026-07-01',
+            gueltig_bis: '9999-12-31',
+            positionen: podoTestModul.PODOLOGIE_POSITIONS_2026,
+          },
+        ],
+      },
+      physio: physioTestModul,
+    },
+    { heute: '2026-12-16' }
+  );
+  assert.ok(
+    direktPodoFenster
+      .find(s => s.slug === 'podologie/leistungsbeschreibung-nagelspangenbehandlung')
+      .verwandt.includes('podologie/positionsnummer-78610')
+  );
+
+  const rohBasis = erstelleFixtureRohdaten();
+  const roh = {
+    ...rohBasis,
+    podologie: podoTestModul,
+    physio: physioTestModul,
+    massnahmen: {
+      ...rohBasis.massnahmen,
+      massnahmen: [
+        ...rohBasis.massnahmen.massnahmen,
+        {
+          bereich: 'podologie',
+          slug: 'podologie/massnahme-nagelspangenbehandlung',
+          titel: 'Nagelspangenbehandlung (Orthonyxiespange)',
+          paragraf: '§ 28b',
+          kurzfassung: 'Kurzfassung Nagelspangenbehandlung.',
+          inhalte: ['Inhalt 1'],
+          hinweise: ['Hinweis 1'],
+        },
+        {
+          bereich: 'physio',
+          slug: 'physiotherapie/massnahme-massagetherapie',
+          titel: 'Massagetherapie (inkl. Manuelle Lymphdrainage)',
+          paragraf: '§ 18',
+          kurzfassung: 'Kurzfassung Massagetherapie.',
+          inhalte: ['Inhalt 1'],
+          hinweise: ['Hinweis 1'],
+        },
+      ],
+    },
+    leistungsbeschreibung: lbFixture,
+    regelwerk,
+  };
+
+  const seiten = erzeugeSeitenModelle(roh, { heute: '2026-12-16' });
+  const lbSeiten = seiten.filter(s => s.familie === 'leistungsbeschreibung');
+  assert.equal(lbSeiten.length, 8);
+
+  const alleMap = new Map(seiten.map(s => [s.slug, s]));
+
+  // Podologie Übersicht: alle 3 Quellen (Anlage 1a + Anlage 1c + Vertrag)
+  const podoUeb = lbSeiten.find(s => s.slug === 'podologie/leistungsbeschreibung');
+  assert.equal(podoUeb.quellen.length, 3);
+  assert.ok(podoUeb.quellen.some(q => q.volltext === regelwerk.quellen.podo_anlage1a.volltext));
+  assert.ok(podoUeb.quellen.some(q => q.volltext === regelwerk.quellen.podo_anlage1c.volltext));
+  assert.ok(podoUeb.quellen.some(q => q.volltext === regelwerk.quellen.podo_vertrag.volltext));
+
+  // Podologie Hornhautabtragung: Anlage 1a + Vertrag, 78010 unverändert & verlinkt, 78020 nicht verlinkt, Maßnahmen-Link
+  const podoHh = lbSeiten.find(s => s.slug === 'podologie/leistungsbeschreibung-hornhautabtragung');
+  assert.deepEqual(podoHh.tabellen[0].kopf, ['Leistung', 'Positionsnummer', 'Zeitvorgabe laut Anlage 1 (Kurzfassung)', 'Fundstelle']);
+  assert.equal(podoHh.tabellen[0].zeilen[0][1], '78010');
+  assert.equal(podoHh.tabellen[0].zeilen[2][1], '–');
+  assert.equal(podoHh.quellen.length, 2);
+  assert.ok(podoHh.quellen.some(q => q.volltext === regelwerk.quellen.podo_anlage1a.volltext));
+  assert.ok(podoHh.quellen.some(q => q.volltext === regelwerk.quellen.podo_vertrag.volltext));
+  assert.equal(podoHh.quellen.some(q => q.volltext === regelwerk.quellen.podo_anlage1c.volltext), false);
+  assert.ok(podoHh.verwandt.includes('podologie/leistungsbeschreibung'));
+  assert.ok(podoHh.verwandt.includes('podologie/massnahme-podologische-therapie'));
+  assert.ok(podoHh.verwandt.includes('podologie/positionsnummer-78010'));
+  assert.equal(podoHh.verwandt.includes('podologie/positionsnummer-78020'), false);
+
+  // Podologie Nagelspangenbehandlung: Anlage 1c + Vertrag, X8610 -> 78610 aufgelöst & genau 1x verlinkt, 78210 ausgeschlossen
+  const podoNs = lbSeiten.find(s => s.slug === 'podologie/leistungsbeschreibung-nagelspangenbehandlung');
+  assert.equal(podoNs.tabellen[0].zeilen[0][1], '78610', 'X8610 muss auf 78610 aufgelöst werden');
+  assert.equal(podoNs.quellen.length, 2);
+  assert.ok(podoNs.quellen.some(q => q.volltext === regelwerk.quellen.podo_anlage1c.volltext));
+  assert.ok(podoNs.quellen.some(q => q.volltext === regelwerk.quellen.podo_vertrag.volltext));
+  assert.equal(podoNs.quellen.some(q => q.volltext === regelwerk.quellen.podo_anlage1a.volltext), false);
+  assert.ok(podoNs.verwandt.includes('podologie/massnahme-nagelspangenbehandlung'));
+  assert.equal(podoNs.verwandt.filter(v => v === 'podologie/positionsnummer-78610').length, 1);
+  assert.equal(podoNs.verwandt.includes('podologie/positionsnummer-78210'), false);
+
+  // Podologie nagelspange-erstbefund: Anlage 1c + Vertrag, Maßnahmen-Link auf nagelspangenbehandlung, 78100 nicht im Testmodul
+  const podoEb = lbSeiten.find(s => s.slug === 'podologie/leistungsbeschreibung-nagelspange-erstbefund');
+  assert.equal(podoEb.quellen.length, 2);
+  assert.ok(podoEb.quellen.some(q => q.volltext === regelwerk.quellen.podo_anlage1c.volltext));
+  assert.ok(podoEb.verwandt.includes('podologie/massnahme-nagelspangenbehandlung'));
+  assert.equal(podoEb.verwandt.includes('podologie/positionsnummer-78100'), false);
+
+  // Physio Massagetherapie: Zelle nur X0106, Präfix-Erklärung einmal im Tabellenhinweis, Link auf 20106 (genau 1x), fehlende/deprecated/future/null ausgeschlossen
+  const physioMt = lbSeiten.find(s => s.slug === 'physiotherapie/leistungsbeschreibung-massagetherapie');
+  assert.deepEqual(physioMt.tabellen[0].kopf, ['Leistung', 'Positionsnummer', 'Zeitvorgabe laut Anlage 1 (Kurzfassung)', 'Fundstelle']);
+  assert.equal(physioMt.tabellen[0].zeilen[0][1], 'X0106');
+  assert.ok(
+    String(physioMt.tabellen[0].hinweis || '').includes('Präfix 2 = Physiotherapeut, 1 = Masseur, 6 = Krankenhaus, 8 = Kurort'),
+    'Präfix-Erklärung fehlt im Tabellenhinweis'
+  );
+  assert.ok(physioMt.verwandt.includes('physiotherapie/leistungsbeschreibung'));
+  assert.ok(physioMt.verwandt.includes('physiotherapie/massnahme-massagetherapie'));
+  assert.equal(physioMt.verwandt.filter(v => v === 'physiotherapie/positionsnummer-20106').length, 1);
+  for (const ausgeschlossen of ['20102', '20999', '20666', '20444']) {
+    assert.equal(physioMt.verwandt.includes(`physiotherapie/positionsnummer-${ausgeschlossen}`), false);
+  }
+
+  // Physio MLD -> massnahme-massagetherapie; KG -> massnahme-bewegungstherapie + 20501 + 21901
+  const physioMld = lbSeiten.find(s => s.slug === 'physiotherapie/leistungsbeschreibung-manuelle-lymphdrainage');
+  assert.ok(physioMld.verwandt.includes('physiotherapie/massnahme-massagetherapie'));
+  assert.equal(physioMld.verwandt.includes('physiotherapie/positionsnummer-20205'), false);
+
+  const physioKg = lbSeiten.find(s => s.slug === 'physiotherapie/leistungsbeschreibung-krankengymnastik');
+  assert.equal(physioKg.tabellen[0].zeilen[1][1], '21901');
+  assert.ok(physioKg.verwandt.includes('physiotherapie/massnahme-bewegungstherapie'));
+  assert.ok(physioKg.verwandt.includes('physiotherapie/positionsnummer-20501'));
+  assert.ok(physioKg.verwandt.includes('physiotherapie/positionsnummer-21901'));
+
+  for (const s of lbSeiten) {
+    assert.equal(s.datenfamilie, 'leistungsbeschreibung');
+    assert.equal(s.cta_typ, 'voll');
+    if (s.kategorie === 'physio') {
+      assert.equal(s.quellen.length, 2);
+      assert.ok(s.quellen.some(q => q.volltext === regelwerk.quellen.physio_anlage1.volltext));
+      assert.ok(s.quellen.some(q => q.volltext === regelwerk.quellen.physio_vertrag.volltext));
+    }
+
+    const serialisiert = JSON.stringify(s);
+    assert.equal(serialisiert.includes('quelle_zeilen'), false, `quelle_zeilen darf nicht im Modell von ${s.slug} stehen`);
+    assert.equal(serialisiert.includes('LB-PODO-'), false);
+    assert.equal(serialisiert.includes('LB-PHYS-'), false);
+
+    const html = renderSeite(s, { freigegebeneMap: alleMap });
+    pruefeHtmlPflichten(html, {
+      erwartetUrl: s.url,
+      istPreisseite: false,
+      istIcdSeite: false,
+      ctaTyp: 'voll',
+    });
+    assert.ok(html.includes('Kurzfassung'), `Kurzfassung-Kennzeichnung fehlt auf ${s.slug}`);
+    assert.equal(html.includes('€'), false, `Keine Preisangabe (€) auf ${s.slug} erlaubt`);
+    assert.equal(html.includes('quelle_zeilen'), false);
+    assert.equal(html.includes('LB-PODO-'), false);
+    assert.equal(html.includes('LB-PHYS-'), false);
+  }
+
+  const physioMtHtml = renderSeite(physioMt, { freigegebeneMap: alleMap });
+  assert.ok(physioMtHtml.includes('/daten/physiotherapie/positionsnummer-20106.html'));
+  assert.ok(physioMtHtml.includes('/daten/physiotherapie/massnahme-massagetherapie.html'));
+  assert.equal(physioMtHtml.includes('/daten/physiotherapie/positionsnummer-20102.html'), false);
+
+  const podoNsHtml = renderSeite(podoNs, { freigegebeneMap: alleMap });
+  assert.ok(podoNsHtml.includes('/daten/podologie/positionsnummer-78610.html'));
+  assert.ok(podoNsHtml.includes('/daten/podologie/massnahme-nagelspangenbehandlung.html'));
+  assert.equal(podoNsHtml.includes('/daten/podologie/positionsnummer-78210.html'), false);
+
+  // Fallback ohne regelwerk.quellen
+  const ohneRegelwerk = baueLeistungsbeschreibungSeiten(
+    lbFixture,
+    {},
+    { podologie: podoTestModul, physio: physioTestModul },
+    { heute: '2026-12-16' }
+  );
+  assert.equal(ohneRegelwerk.length, 8);
+  for (const s of ohneRegelwerk) {
+    const erwartetAnzahl = s.slug === 'podologie/leistungsbeschreibung' ? 3 : 2;
+    assert.equal(s.quellen.length, erwartetAnzahl);
+    assert.ok(s.quellen.every(q => q.herausgeber && q.titel));
   }
 });
