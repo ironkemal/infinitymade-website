@@ -2143,6 +2143,7 @@ Bilinmeyen alana **"belirtilmemiş"** yazılır, tahmin edilmez.
 - **Anzuwenden ab:** Vertrag 01.01.2022 (§ 21 Abs. 1, TXT Z.1581); Datum der Lesefassung im Dokument belirtilmemiş — Herausgeberseite: „gültig ab 01.04.2026" · **Düşer:** açık uçlu (Kündigung 3 Monate zum Jahresende, § 21 Abs. 1).
 - **Durum:** GEÇERLİ (Herausgeberliste „aktuell", Seite zuletzt aktualisiert 20.07.2026, geprüft 07.11.2026).
 - **Neyi besler:** **Z-21** → § 8 Zuzahlung → `api-backend/billing/zuzahlung/calculator.js` (heute ohne Ergo-spezifische Quelle im Kommentar).
+- **Yeniden indirme 16.12.2026:** yerel PDF/TXT kayıptı; aynı yayıncı adresinden `curl -L`, HTTP 200, 262.474 B = kayıttaki bayt; yayıncı sayfası sürümü hâlâ geçerli gösteriyor. TXT yeniden üretildi (`pdftotext -enc UTF-8 -layout`, satır sayısı eskisinden farklı — satır atıfları 16.12 TXT’sine göre). Ek kullanım: GEO veri sayfaları ailesi `fristen` (`tools/daten-seiten/daten/fristen.json`).
 - **Tazelik kontrolü:** https://www.gkv-spitzenverband.de/krankenversicherung/ambulante_leistungen/heilmittel/125_ergo/125_ergotherapie.jsp → Titel „Vertrag … gültig ab TT.MM.JJJJ" ≠ 01.04.2026 oder neue Zeile unter „Änderungsvereinbarungen". Elle, `wissensbank`, jedes Januar/Juli + vor Ergo-Freigabe.
 - **Yeniden dağıtım:** şüpheli — GKV Lesefassung, W-A07; PDF `*.pdf`, TXT exakter Pfad in `.gitignore`; `.vercelignore` → `wissensbank/`.
 - **Yedek:** Git nein; per URL wiederbeschaffbar. SHA-256 PDF `09d96805d1d9a2bdc83ebf2a837a64f75c7a531acec43a522f92aca173e5f2ab`.
@@ -2156,6 +2157,7 @@ Bilinmeyen alana **"belirtilmemiş"** yazılır, tahmin edilmez.
 - **Anzuwenden ab:** Vertrag 16.03.2021 (§ 21 Abs. 1, TXT Z.1512); Datum der Lesefassung im Dokument belirtilmemiş — Herausgeberseite: „gültig ab 01.05.2026" · **Düşer:** açık uçlu, gilt fort bis Neuvertrag/Schiedsfestsetzung (§ 21 Abs. 5).
 - **Durum:** GEÇERLİ (Herausgeberliste, Seite zuletzt aktualisiert 28.04.2026, geprüft 07.11.2026). Änderungsvereinbarungen 12.02.2026 / 02.03.2026 einzeln nicht archiviert (in Lesefassung enthalten).
 - **Neyi besler:** **Z-21** → § 8 Zuzahlung → `calculator.js`.
+- **Yeniden indirme 16.12.2026:** yerel PDF/TXT kayıptı; aynı yayıncı adresinden `curl -L`, HTTP 200, 495.507 B = kayıttaki bayt; yayıncı sayfası sürümü hâlâ geçerli gösteriyor. TXT yeniden üretildi (`pdftotext -enc UTF-8 -layout`, satır sayısı eskisinden farklı — satır atıfları 16.12 TXT’sine göre). Ek kullanım: GEO veri sayfaları ailesi `fristen` (`tools/daten-seiten/daten/fristen.json`).
 - **Tazelik kontrolü:** https://www.gkv-spitzenverband.de/krankenversicherung/ambulante_leistungen/heilmittel/125_ssss/125_sssst.jsp → Vertragstitel „gültig ab" ≠ 01.05.2026 oder neue Änderungsvereinbarung nach 02.03.2026. Elle, `wissensbank`, Januar/Juli.
 - **Yeniden dağıtım:** şüpheli — W-A07; wie W-27 nur lokal.
 - **Yedek:** Git nein. SHA-256 PDF `b9fd90199a2f1dffa7ae85b0efd833cd7167fc0af9fbcbded9bd4c347eee7a1f`.

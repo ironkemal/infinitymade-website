@@ -78,6 +78,7 @@ export const FAMILIEN_RANG = Object.freeze({
   vo_aenderung: 5,
   nicht_verordnungsfaehig: 6,
   telemedizin: 7,
+  fristen: 8,
 });
 
 // Kapitelnummern und Schlüsselbezeichnungen aus dem Textkörper (nicht Inhaltsverzeichnis)
@@ -2180,6 +2181,227 @@ export function baueBlankoErgoSeiten(daten, regelwerk = {}) {
   return seiten;
 }
 
+function quelleneintragFristenVertrag(bereich, regelwerk) {
+  const vertragMeta = {
+    physio: {
+      schluessel: 'physio_vertrag',
+      herausgeber: 'GKV-Spitzenverband und Physiotherapie-Verbände',
+      titel: 'Vertrag nach § 125 Abs. 1 SGB V über die Versorgung mit Leistungen der Physiotherapie und deren Vergütung',
+    },
+    ergo: {
+      schluessel: 'ergo_vertrag',
+      herausgeber: 'GKV-Spitzenverband, BED und DVE',
+      titel: 'Vertrag nach § 125 Abs. 1 SGB V über die Versorgung mit Leistungen der Ergotherapie und deren Vergütung',
+    },
+    logo: {
+      schluessel: 'logo_vertrag',
+      herausgeber: 'GKV-Spitzenverband',
+      titel: 'Vertrag nach § 125 Abs. 1 SGB V über die Versorgung mit Leistungen der Stimm-, Sprech-, Sprach- und Schlucktherapie und deren Vergütung',
+    },
+    podologie: {
+      schluessel: 'podo_vertrag',
+      herausgeber: 'GKV-Spitzenverband und Podologie-Verbände',
+      titel: 'Vertrag nach § 125 Abs. 1 SGB V über die Versorgung mit Podologie',
+    },
+  };
+  const info = vertragMeta[bereich];
+  if (!info) return null;
+  const q = regelwerk?.quellen?.[info.schluessel];
+  if (q && q.volltext) {
+    return {
+      volltext: q.volltext,
+      link: q.link || null,
+    };
+  }
+  if (q && (q.titel || q.herausgeber)) {
+    return { ...q };
+  }
+  return {
+    herausgeber: info.herausgeber,
+    titel: info.titel,
+    stand: null,
+    gueltig_ab: null,
+    link: null,
+  };
+}
+
+/**
+ * Erzeugt bis zu 5 Datenseiten der Familie `fristen` (`allgemein/heilmittel-fristen` sowie
+ * die Bereichsseiten für `physio`, `ergo`, `logo`, `podologie`).
+ * Interne `quelle_zeilen`-Felder werden nicht in die Seitenmodelle übernommen.
+ *
+ * @param {any} daten
+ * @param {any} [regelwerk={}]
+ * @returns {any[]}
+ */
+export function baueFristenSeiten(daten, regelwerk = {}) {
+  if (!daten || typeof daten !== 'object') return [];
+  const meta = daten._meta || {};
+  const abgleichAm = meta.abgleich_am || null;
+  const quelleHeilMRL = regelwerk?.quellen?.heilmrl
+    ? { ...regelwerk.quellen.heilmrl }
+    : quelleneintragHeilMRL(meta);
+
+  const bereinigeListen = satz =>
+    Array.isArray(satz?.hinweise_listen)
+      ? satz.hinweise_listen
+          .map(l => ({
+            titel: String(l?.titel || '').trim(),
+            eintraege: Array.isArray(l?.eintraege)
+              ? l.eintraege.map(e => String(e || '').trim()).filter(Boolean)
+              : [],
+          }))
+          .filter(l => l.titel && l.eintraege.length > 0)
+      : [];
+
+  const bereinigeFaq = satz =>
+    Array.isArray(satz?.faq)
+      ? satz.faq
+          .map(f => ({
+            frage: String(f?.frage || '').trim(),
+            antwort: String(f?.antwort || '').trim(),
+          }))
+          .filter(f => f.frage && f.antwort)
+          .slice(0, 5)
+      : [];
+
+  const bereinigePunkteZeilen = satz =>
+    Array.isArray(satz?.punkte)
+      ? satz.punkte
+          .map(p => [
+            String(p?.thema || '').trim(),
+            String(p?.inhalt || '').trim(),
+            String(p?.fundstelle || '').trim(),
+          ])
+          .filter(([thema, inhalt, fundstelle]) => Boolean(thema && inhalt && fundstelle))
+      : [];
+
+  const bereichSchluessel = ['physio', 'ergo', 'logo', 'podologie'];
+  const bereichSlugs = bereichSchluessel
+    .map(b => String(daten.bereiche?.[b]?.slug || '').trim())
+    .filter(Boolean);
+
+  const seiten = [];
+
+  // 1. Allgemeine Fristen-Seite (allgemein/heilmittel-fristen)
+  const allg = daten.allgemein;
+  let allgSlug = null;
+  if (allg && typeof allg === 'object') {
+    const slug = String(allg.slug || '').trim();
+    const titel = String(allg.titel || '').trim();
+    const h1 = String(allg.h1 || titel).trim();
+    const tldr = String(allg.tldr || '').trim();
+    const punkteZeilen = bereinigePunkteZeilen(allg);
+
+    const vt = allg.vergleich_tabelle;
+    const vtKopf = Array.isArray(vt?.kopf)
+      ? vt.kopf.map(k => String(k ?? '').trim()).filter(Boolean)
+      : [];
+    const vtZeilen = Array.isArray(vt?.zeilen)
+      ? vt.zeilen
+          .filter(z => Array.isArray(z) && (vtKopf.length === 0 || z.length === vtKopf.length))
+          .map(z => z.map(w => String(w ?? '').trim()))
+          .filter(z => Boolean(z[0]) && z.slice(1).some(Boolean))
+      : [];
+
+    const tabellen = [];
+    if (punkteZeilen.length > 0) {
+      tabellen.push({
+        caption: String(allg.tabelle_caption || titel).trim(),
+        kopf: ['Regelungsbereich', 'Regelung laut HeilM-RL (Kurzfassung)', 'Fundstelle'],
+        zeilen: punkteZeilen,
+        schluessel_wert: true,
+        ...(allg.tabelle_hinweis ? { hinweis: String(allg.tabelle_hinweis).trim() } : {}),
+      });
+    }
+    if (vtKopf.length > 0 && vtZeilen.length > 0) {
+      tabellen.push({
+        caption: String(vt.caption || 'Fristen im Vergleich (HeilM-RL und Verträge)').trim(),
+        kopf: vtKopf,
+        zeilen: vtZeilen,
+        schluessel_wert: true,
+        ...(vt.hinweis ? { hinweis: String(vt.hinweis).trim() } : {}),
+      });
+    }
+
+    if (slug && titel && tldr && tabellen.length > 0) {
+      allgSlug = slug;
+      const quellen = [
+        { ...quelleHeilMRL },
+        ...bereichSchluessel.map(b => quelleneintragFristenVertrag(b, regelwerk)).filter(Boolean),
+      ];
+      seiten.push({
+        slug,
+        url: `/daten/${slug}.html`,
+        kategorie: BEREICHE.genel.schluessel,
+        familie: 'fristen',
+        datenfamilie: 'fristen',
+        titel,
+        h1,
+        beschreibung: kuerzeBeschreibung(allg.beschreibung || tldr),
+        tldr,
+        tabellen,
+        listen: bereinigeListen(allg),
+        faq: bereinigeFaq(allg),
+        quellen,
+        abgleich_am: abgleichAm,
+        verwandt: [...bereichSlugs],
+        cta_typ: BEREICHE.genel.cta_typ,
+      });
+    }
+  }
+
+  // 2. Bereichsseiten (physio, ergo, logo, podologie)
+  for (const bereich of bereichSchluessel) {
+    const satz = daten.bereiche?.[bereich];
+    const bereichInfo = BEREICHE[bereich];
+    if (!satz || typeof satz !== 'object' || !bereichInfo) continue;
+
+    const slug = String(satz.slug || '').trim();
+    const titel = String(satz.titel || '').trim();
+    const h1 = String(satz.h1 || titel).trim();
+    const tldr = String(satz.tldr || '').trim();
+    const punkteZeilen = bereinigePunkteZeilen(satz);
+    if (!slug || !titel || !tldr || punkteZeilen.length === 0) continue;
+
+    const vertragQuelle = quelleneintragFristenVertrag(bereich, regelwerk);
+    const quellen = [{ ...quelleHeilMRL }, ...(vertragQuelle ? [vertragQuelle] : [])];
+    const verwandt = [
+      ...(allgSlug ? [allgSlug] : []),
+      ...bereichSlugs.filter(s => s !== slug),
+    ];
+
+    seiten.push({
+      slug,
+      url: `/daten/${slug}.html`,
+      kategorie: bereichInfo.schluessel,
+      familie: 'fristen',
+      datenfamilie: 'fristen',
+      titel,
+      h1,
+      beschreibung: kuerzeBeschreibung(satz.beschreibung || tldr),
+      tldr,
+      tabellen: [
+        {
+          caption: String(satz.tabelle_caption || titel).trim(),
+          kopf: ['Regelungsbereich', 'Regelung laut Vertrag und HeilM-RL (Kurzfassung)', 'Fundstelle'],
+          zeilen: punkteZeilen,
+          schluessel_wert: true,
+          ...(satz.tabelle_hinweis ? { hinweis: String(satz.tabelle_hinweis).trim() } : {}),
+        },
+      ],
+      listen: bereinigeListen(satz),
+      faq: bereinigeFaq(satz),
+      quellen,
+      abgleich_am: abgleichAm,
+      verwandt,
+      cta_typ: bereichInfo.cta_typ,
+    });
+  }
+
+  return seiten.slice(0, 5);
+}
+
 /**
  * Verknüpft verwandte Seiten bidirektional (Diagnosegruppe <-> LHB <-> HPNR <-> Vergleich/Blanko).
  * Veraltete HPNR-Einträge werden nicht aus Diagnosegruppen heraus verlinkt.
@@ -2289,6 +2511,7 @@ function extrahiereFensterZeilen(fensterListe) {
  * @param {any} [rohdaten.heilmrlAllgemein]
  * @param {any} [rohdaten.telemedizin]
  * @param {any} [rohdaten.blankoErgo]
+ * @param {any} [rohdaten.fristen]
  * @param {any} [rohdaten.regelwerk]
  * @param {Record<string, string> | Map<string, string> | null} [rohdaten.icd10Titel]
  * @param {{ heute: string, gestoppteFamilien?: Set<string> }} optionen
@@ -2423,6 +2646,12 @@ export function erzeugeSeitenModelle(rohdaten, { heute, gestoppteFamilien = new 
     seiten.push(...baueBlankoErgoSeiten(blankoErgo, regelwerk));
   }
 
+  // 11. Fristen (Behandlungsbeginn, Unterbrechung & Verordnungsfristen)
+  const fristen = rohdaten?.fristen || null;
+  if (fristen && !gestoppteFamilien.has('fristen')) {
+    seiten.push(...baueFristenSeiten(fristen, regelwerk));
+  }
+
   // Stabile Sortierung: Bereich -> Familie (DG -> LHB -> HPNR) -> Priorität -> Slug
   seiten.sort((a, b) => {
     const bA = BEREICH_REIHENFOLGE.indexOf(a.kategorie);
@@ -2457,6 +2686,7 @@ export function standardQuellenPfade(rootDir = STANDARD_ROOT) {
     heilmrlAllgemein: join(rootDir, 'tools', 'daten-seiten', 'daten', 'heilmrl-allgemein.json'),
     telemedizin: join(rootDir, 'tools', 'daten-seiten', 'daten', 'telemedizin.json'),
     blankoErgo: join(rootDir, 'tools', 'daten-seiten', 'daten', 'blanko-ergo.json'),
+    fristen: join(rootDir, 'tools', 'daten-seiten', 'daten', 'fristen.json'),
     regelwerk: join(rootDir, 'tools', 'daten-seiten', 'daten', 'regelwerk-meta.json'),
     icd10: join(rootDir, 'wissensbank/gemeinsam/icd-10-gm/Klassifikationsdateien/icd10gm2026syst_kodes.txt'),
   };
@@ -2534,11 +2764,12 @@ export async function ladeRohdaten({ rootDir = STANDARD_ROOT, pfade = null } = {
   const heilmrlAllgemein = await lade('heilmrlAllgemein', leseJson);
   const telemedizin = await lade('telemedizin', leseJson);
   const blankoErgo = await lade('blankoErgo', leseJson);
+  const fristen = await lade('fristen', leseJson);
   const gesuchteIcds = Object.keys(regelwerk?.blanko_icd_korrekturen || {});
   const icd10Titel = await lade('icd10', datei => ladeIcd10TitelSelektiv(datei, gesuchteIcds));
 
   return {
-    rohdaten: { diagnosegruppen, katalog, podologie, physio, logo, ergo, anlage3, massnahmen, heilmrlAllgemein, telemedizin, blankoErgo, regelwerk, icd10Titel, unlesbareQuellen },
+    rohdaten: { diagnosegruppen, katalog, podologie, physio, logo, ergo, anlage3, massnahmen, heilmrlAllgemein, telemedizin, blankoErgo, fristen, regelwerk, icd10Titel, unlesbareQuellen },
     pfade: quellen,
   };
 }

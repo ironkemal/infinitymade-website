@@ -101,6 +101,18 @@
     "blanko_ergo_fak": {
       "volltext": "GKV-Spitzenverband, BED und DVE: Fragen-Antworten-Katalog zum Vertrag nach § 125a SGB V in der Ergotherapie (Fassung vom 29.07.2025; nicht normativ, Vorrang hat der Vertrag)",
       "link": "https://www.gkv-spitzenverband.de/media/dokumente/krankenversicherung/ambulante-leistungen/heilmittel/vertraege-nach-125a/ergo/20250725-fak-vertrag-125a-ergotherapie-bf.pdf"
+    },
+    "ergo_vertrag": {
+      "volltext": "Vertrag nach § 125 Abs. 1 SGB V über die Versorgung mit Leistungen der Ergotherapie und deren Vergütung (GKV-Spitzenverband, BED und DVE), Lesefassung nach der Ergänzungsvereinbarung vom 16.03.2026, gültig ab 01.04.2026",
+      "link": "https://www.gkv-spitzenverband.de/media/dokumente/krankenversicherung/ambulante-leistungen/heilmittel/vertraege-125abs1/ergotherapie/20260316-ergotherapie-125-absatz-1-sgb-v-vertrag-final.pdf"
+    },
+    "logo_vertrag": {
+      "volltext": "Vertrag nach § 125 Abs. 1 SGB V über die Versorgung mit Leistungen der Stimm-, Sprech-, Sprach- und Schlucktherapie und deren Vergütung, inkl. Änderungsvereinbarungen bis 02.03.2026, gültig ab 01.05.2026",
+      "link": "https://www.gkv-spitzenverband.de/media/dokumente/krankenversicherung/ambulante-leistungen/heilmittel/vertraege-125abs1/sssst/20260501-sssst-vertrag-nach-125-absatz-1-sgb-v.pdf"
+    },
+    "podo_vertrag": {
+      "volltext": "Vertrag nach § 125 Abs. 1 SGB V über die Versorgung mit Podologie i. d. F. vom 30.11.2020 einschließlich aller Änderungen bis zum 16.06.2025 (Lesefassung)",
+      "link": "https://www.gkv-spitzenverband.de/media/dokumente/krankenversicherung/ambulante-leistungen/heilmittel/vertraege-125abs1/podologie/20250617-podologie-vertrag-lesefassung.pdf"
     }
   }
 }

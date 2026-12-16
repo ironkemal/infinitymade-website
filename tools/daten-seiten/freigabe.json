@@ -247,7 +247,7 @@
     "ergotherapie/blankoverordnung-sb1": "2026-12-16"
   },
   "quellen_hashes": {
-    "regelwerk": "15217709fa88fa4f5c72cf817c0f23dbe0308368028ead356d365513df3a32e4",
+    "regelwerk": "662bcb5d02ac8380f44ac0691ca50f3eb780380fae7b8f7ceb7f4d9f6d5ef197",
     "diagnosegruppen": "e7801cbed0cdbcfd798f70f63cf5c11b9e6c8f0ab4544c6727a457d677fc4330",
     "wissensbank/gemeinsam/heilmittel-richtlinie/HeilM-RL_2025-05-15_iK-2025-08-05.txt": "773d031b014e893ffd0cd65eb8786c6bcc4fd7cedec59ee894d379621b99b308",
     "api-backend/ai/validators/diagnosegruppen.json": "807bf63d954c495f149df3448b1549edd6bc989764397f17caa6642b80d38b07",
@@ -262,7 +262,8 @@
     "massnahmen": "ded6204267ae758aa76105dcc2137a0cc42e8fa97a940902d62175496219815b",
     "heilmrl_allgemein": "7ee7384811a34a57891fe967b58ffee9e4eb25b83ae36eb50b90ac751a7e8171",
     "telemedizin": "beabcc9f0e7620a87bc300f0fa485fd5f28a8cdaa0d030e102b8185107ef1ec8",
-    "blanko_ergo": "d2f658e800da8ca2df4ecfe93eb412658d5d7dfbf484553a846ebe51b245a015"
+    "blanko_ergo": "d2f658e800da8ca2df4ecfe93eb412658d5d7dfbf484553a846ebe51b245a015",
+    "fristen": "3d781f7dc7bbfcf8c231250b4cd1c468ec43cf9874f267dbdb1b2037579f96bb"
   },
   "seiten_meta": {
     "podologie/diagnosegruppe-df": {

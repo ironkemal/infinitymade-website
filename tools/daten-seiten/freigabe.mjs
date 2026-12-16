@@ -47,6 +47,7 @@ const ALLE_DATENFAMILIEN = Object.freeze([
   'heilmrl_allgemein',
   'telemedizin',
   'blanko_ergo',
+  'fristen',
 ]);
 
 /**
@@ -305,6 +306,7 @@ export function pruefeQuellenHashes({
     { familie: 'heilmrl_allgemein', hashSchluessel: 'heilmrl_allgemein', pfad: quellPfad('heilmrlAllgemein') },
     { familie: 'telemedizin', hashSchluessel: 'telemedizin', pfad: quellPfad('telemedizin') },
     { familie: 'blanko_ergo', hashSchluessel: 'blanko_ergo', pfad: quellPfad('blankoErgo') },
+    { familie: 'fristen', hashSchluessel: 'fristen', pfad: quellPfad('fristen') },
   ];
   for (const { familie, hashSchluessel, pfad } of modulPruefungen) {
     if (
@@ -462,7 +464,9 @@ function fallbackMetaAusSlug(slug) {
                     ? 'blanko'
                     : datei === 'telemedizin' || datei === 'heilmittel-telemedizin'
                       ? 'telemedizin'
-                      : 'vergleich';
+                      : datei === 'fristen' || datei === 'heilmittel-fristen'
+                        ? 'fristen'
+                        : 'vergleich';
   return {
     slug,
     url: `/daten/${slug}.html`,

@@ -1,0 +1,528 @@
+{
+  "_meta": {
+    "abgleich_am": "2026-12-16",
+    "quelle": "Heilmittel-Richtlinie (HeilM-RL)",
+    "stand": "2025-05-15",
+    "gueltig_ab": "2025-08-05",
+    "link": "https://www.g-ba.de/richtlinien/12/",
+    "quelldateien": [
+      "wissensbank/gemeinsam/heilmittel-richtlinie/HeilM-RL_2025-05-15_iK-2025-08-05.txt",
+      "wissensbank/physiotherapie/20220331_Vertrag__Lesefassung_Stand_04.04.2022_telemedizinische_Leistungen_Physiotherapie.txt",
+      "wissensbank/ergotherapie/20260316_Ergotherapie_125_Absatz_1_SGB_V_Vertrag_final.txt",
+      "wissensbank/logopaedie/20260501_SSSST_Vertrag_nach_125_Absatz_1_SGB_V.txt",
+      "wissensbank/podologie/20250617_Podologie_Vertrag-Lesefassung.txt"
+    ]
+  },
+  "allgemein": {
+    "slug": "allgemein/heilmittel-fristen",
+    "titel": "Fristen Heilmittelverordnung: Beginn, Unterbrechung & Verfall",
+    "h1": "Fristen bei Heilmittelverordnungen: Beginn, Unterbrechung und Gültigkeit",
+    "beschreibung": "Fristen Heilmittelverordnung nach HeilM-RL und § 125-Verträgen: Behandlungsbeginn, 14-Tage-Unterbrechung, Entlassmanagement und Bereichsunterschiede.",
+    "tldr": "Eine Heilmittelbehandlung muss regulär innerhalb von 28 Kalendertagen nach Verordnung beginnen, bei dringlichem Behandlungsbedarf spätestens innerhalb von 14 Kalendertagen und im Entlassmanagement innerhalb von 7 Kalendertagen nach Krankenhausentlassung (§§ 15, 16a HeilM-RL). Bei Unterbrechungen länger als 14 Kalendertage ohne angemessene Begründung verliert die Verordnung nach der HeilM-RL ihre Gültigkeit – mit Ausnahme der Podologischen Therapie und der Ernährungstherapie (§ 16 Abs. 4 HeilM-RL). In den Verträgen nach § 125 Abs. 1 SGB V weichen Höchstlaufzeiten, Ausnahmekennzeichen und Folgefristen deutlich ab: Physiotherapie begrenzt die Gültigkeit auf 3 oder 6 Monate ab dem ersten Behandlungstag (Ausnahmen T, K, F), Ergotherapie auf maximal 70 Kalendertage Unterbrechungssumme über 14 Tage (T, K, F oder U), Logopädie auf 7 oder 9 Monate ab Ausstellungsdatum (Kürzel FKT) und Podologie auf 12 Kalenderwochen ab dem letzten Termin. Zudem erlauben einzelne Verträge etwa bis zu zwei Werktage Frequenzabweichung ohne Rücksprache (Podologie) oder verschieben den Beginn von Folgeverordnungen auf 28 Kalendertage nach dem letzten Termin der Vorverordnung (Ergotherapie) (Kurzfassung in eigenen Worten; maßgeblich sind ausschließlich die Originaldokumente).",
+    "tabelle_caption": "Grundregeln der Heilmittel-Richtlinie zu Fristen bei Verordnungen (Kurzfassung)",
+    "tabelle_hinweis": "Kurzfassung in eigenen Worten auf Basis der Heilmittel-Richtlinie (HeilM-RL, zuletzt geändert am 15.05.2025, in Kraft ab 05.08.2025). Maßgeblich sind ausschließlich die Originaldokumente.",
+    "punkte": [
+      {
+        "thema": "Regulärer und dringlicher Behandlungsbeginn",
+        "inhalt": "Nach § 15 Abs. 1 HeilM-RL hat die Behandlung innerhalb von 28 Kalendertagen nach Verordnung zu beginnen. Bei kenntlich gemachtem dringlichem Behandlungsbedarf verkürzt sich diese Frist auf spätestens 14 Kalendertage; kann die Behandlung in diesen Zeiträumen nicht aufgenommen werden, verliert die Verordnung ihre Gültigkeit (Kurzfassung).",
+        "fundstelle": "§ 15 Abs. 1–2, § 13 Abs. 2 Satz 3 Buchst. e HeilM-RL (Fassung 15.05.2025, in Kraft ab 05.08.2025)",
+        "quelle_zeilen": "RL:618, 677-682"
+      },
+      {
+        "thema": "Entlassmanagement: Beginn- und Abschlussfrist",
+        "inhalt": "Im Entlassmanagement dürfen Heilmittel für bis zu 7 Kalendertage nach der Entlassung verordnet werden; das Entlassungsdatum ist anzugeben. Abweichend von § 15 muss die Behandlung innerhalb von 7 Kalendertagen nach Entlassung aufgenommen werden (sonst Ungültigkeit) und innerhalb von 12 Kalendertagen nach Entlassung abgeschlossen sein – nicht genutzte Einheiten verfallen. Dies gilt entsprechend bei stationsäquivalenter psychiatrischer Behandlung sowie medizinischer Rehabilitation nach § 40 Abs. 2 und § 41 SGB V (Kurzfassung).",
+        "fundstelle": "§ 16a Abs. 1–3 und 6 HeilM-RL (Fassung 15.05.2025, in Kraft ab 05.08.2025)",
+        "quelle_zeilen": "RL:736-762, 774-777"
+      },
+      {
+        "thema": "Unterbrechung über 14 Kalendertage und Ausnahme Podologie",
+        "inhalt": "Wird eine Behandlung länger als 14 Kalendertage ohne angemessene Begründung unterbrochen, verliert die Verordnung ihre Gültigkeit. Begründete Unterbrechungen sind auf der Verordnung zu dokumentieren, sofern das Therapieziel nicht gefährdet wird; Einzelheiten regeln die Verträge nach § 125 SGB V. Abweichend hiervon führen Behandlungsunterbrechungen in der Podologischen Therapie (sowie der Ernährungstherapie) nach der HeilM-RL nicht zur Ungültigkeit (Kurzfassung).",
+        "fundstelle": "§ 16 Abs. 4 HeilM-RL (Fassung 15.05.2025, in Kraft ab 05.08.2025)",
+        "quelle_zeilen": "RL:699-705"
+      },
+      {
+        "thema": "Unterbrechung bei Zielverfehlung oder unerwarteter Reaktion",
+        "inhalt": "Zeigt sich während der Behandlung, dass das Therapieziel voraussichtlich nicht erreicht wird oder die Patientin oder der Patient in vorab nicht einschätzbarer Weise reagiert, muss die Therapeutin oder der Therapeut unverzüglich die Verordnerin oder den Verordner informieren und die Behandlung unterbrechen. Diese oder dieser entscheidet über Änderung, Ergänzung, neue Verordnung oder Beendigung (Kurzfassung).",
+        "fundstelle": "§ 16 Abs. 5 HeilM-RL (Fassung 15.05.2025, in Kraft ab 05.08.2025)",
+        "quelle_zeilen": "RL:706-713"
+      },
+      {
+        "thema": "Bindung an Therapiefrequenz und einvernehmliche Abweichung",
+        "inhalt": "Die angegebene Therapiefrequenz (auch als Frequenzspanne möglich) ist für die Praxis bindend. Eine Abweichung ist nur zulässig, wenn zuvor zwischen Verordnender oder Verordnendem und Therapeutin oder Therapeut ein abweichendes Vorgehen verabredet wurde; die einvernehmliche Änderung wird auf dem Vordruck ohne erneute Unterschrift dokumentiert. Für die Ernährungstherapie sowie die podologischen Diagnosegruppen UI1 und UI2 gilt die Frequenzbindung nicht (Kurzfassung).",
+        "fundstelle": "§ 16 Abs. 3, § 13 Abs. 2 Satz 3 Buchst. i, Anlage 3 Buchst. i HeilM-RL (Fassung 15.05.2025, in Kraft ab 05.08.2025)",
+        "quelle_zeilen": "RL:623, 692-698, 2369-2372"
+      },
+      {
+        "thema": "12-Wochen-Verordnungen (LHB/BVB) und 6-Monats-Verordnungsfall",
+        "inhalt": "Bei langfristigem Heilmittelbedarf (§ 8) oder besonderem Verordnungsbedarf (§ 106b Abs. 2 Satz 4 SGB V) können Heilmittel für bis zu 12 Wochen verordnet werden; nicht vollständig in 12 Wochen erbrachte Einheiten behalten unter Beachtung von § 16 Abs. 4 ihre Gültigkeit. Ein neuer Verordnungsfall beginnt, wenn seit der letzten Verordnung 6 Monate ohne weitere Verordnung verstrichen sind (Kurzfassung).",
+        "fundstelle": "§ 7 Abs. 1 Satz 5, Abs. 6–7 HeilM-RL (Fassung 15.05.2025, in Kraft ab 05.08.2025)",
+        "quelle_zeilen": "RL:395-398, 428-440"
+      },
+      {
+        "thema": "Gültigkeit von Blankoverordnungen (§ 13a HeilM-RL)",
+        "inhalt": "Auch bei Blankoverordnungen nach § 125a SGB V gelten die Beginnfristen des § 15 (28 bzw. 14 Kalendertage), sonst verliert die Verordnung ihre Gültigkeit. Darüber hinaus sind Blankoverordnungen ab Verordnungsdatum maximal 16 Wochen gültig – in der Podologischen Therapie maximal 40 Wochen (Kurzfassung).",
+        "fundstelle": "§ 13a Abs. 2 HeilM-RL (Fassung 15.05.2025, in Kraft ab 05.08.2025)",
+        "quelle_zeilen": "RL:652-656"
+      }
+    ],
+    "vergleich_tabelle": {
+      "caption": "Fristen im Vergleich: Physiotherapie, Ergotherapie, Logopädie, Podologie (Kurzfassung)",
+      "kopf": ["Frist", "Physiotherapie", "Ergotherapie", "Logopädie", "Podologie"],
+      "zeilen": [
+        [
+          "Regulärer Behandlungsbeginn",
+          "Wie HeilM-RL: innerhalb von 28 Kalendertagen nach Ausstellung (§ 6 Abs. 3).",
+          "Wie HeilM-RL: innerhalb von 28 Kalendertagen nach Ausstellung (§ 6 Abs. 3).",
+          "28 Kalendertage nach Ausstellung; als Beginn zählt auch die Diagnostik (§ 6 Abs. 3–4).",
+          "28 Kalendertage nach Verordnung; als Beginn zählt auch Erst- oder Eingangsbefundung (§ 6 Abs. 2a, 3)."
+        ],
+        [
+          "Dringlicher Behandlungsbedarf",
+          "14 Kalendertage nach Ausstellung; nachträgliche Korrektur nur innerhalb dieser 14 Tage (§ 6 Abs. 3–4).",
+          "14 Kalendertage nach Ausstellung; bei Folgeverordnung desselben Verordnungsfalls während laufender Therapie gelten 28 Tage (§ 6 Abs. 4).",
+          "14 Kalendertage nach Ausstellung; nachträgliche Korrektur nur innerhalb dieser 14 Tage (§ 6 Abs. 3, 5).",
+          "Soll innerhalb von 14 Kalendertagen nach Ausstellung beginnen (§ 6 Abs. 3)."
+        ],
+        [
+          "Entlassmanagement (Beginn & Ende)",
+          "Wie HeilM-RL: Beginn innerhalb 7 Kalendertage, Abschluss innerhalb 12 Kalendertage nach Entlassung (§ 6 Abs. 3, § 7 Abs. 4).",
+          "7 Kalendertage Beginn, 12 Kalendertage Abschluss (§§ 187, 188 BGB); fehlende Kennzeichnung gilt als regulär (§§ 6, 7).",
+          "7 Kalendertage Beginn (ab Entlass- oder Ausstellungsdatum), 12 Kalendertage Abschluss nach Entlassung (§§ 6, 7).",
+          "7 Kalendertage Beginn nach Entlassung (§ 6 Abs. 3, § 7 Abs. 4); 12-Tage-Abschlussfrist über § 16a HeilM-RL."
+        ],
+        [
+          "Maximale Unterbrechung & Ausnahmen",
+          "Über 14 Kalendertage nur mit Kürzel T, K oder F auf der Verordnung ohne Therapiezielgefährdung (§ 7 Abs. 3a).",
+          "Über 14 Kalendertage nur mit T, K, F oder U, maximal 70 Kalendertage in Summe (§ 7 Abs. 3a).",
+          "Bei Unterbrechung über 14 Tage Kürzel FKT auf der Verordnung verwenden; Therapieziel darf nicht gefährdet sein (§ 7 Abs. 5).",
+          "12 Kalenderwochen nach dem letzten Behandlungstag bzw. Kontrolltermin bei Nagelspangen; keine Kürzel (§ 7 Abs. 7)."
+        ],
+        [
+          "Maximale Laufzeit / Gültigkeitsdauer",
+          "3 Monate (bis 6 Einheiten) bzw. 6 Monate (mehr als 6 Einheiten) ab erstem Behandlungstag (§ 7 Abs. 3a).",
+          "Keine starre Monatsgrenze im Vertrag; Unterbrechungen über 14 Tage auf Summe bis 70 Kalendertage begrenzt (§ 7 Abs. 3a).",
+          "7 Monate (bis 10 Einheiten) bzw. 9 Monate (bis 20 Einheiten oder LHB/BVB) ab Ausstellungsdatum (§ 7 Abs. 5).",
+          "Keine feste Monatsgrenze; Verfall bei Unterbrechung von 12 Kalenderwochen ab letztem Termin (§ 7 Abs. 7)."
+        ],
+        [
+          "Frequenzabweichung",
+          "Wie HeilM-RL (Abweichung nach vorheriger Verabredung); Unterbrechungen gelten nicht als Frequenzabweichung (§ 7 Abs. 3a).",
+          "Wie HeilM-RL (Abweichung nach vorheriger Verabredung); Unterbrechungen sind keine Frequenzabweichung (§ 7 Abs. 3a).",
+          "Wie HeilM-RL (Abweichung nur nach vorheriger Verabredung und Dokumentation auf Verordnung).",
+          "Bis zu 2 Werktage Unter- oder Überschreitung aus praxisorganisatorischen Gründen auch ohne Rücksprache zulässig (§ 7 Abs. 6)."
+        ],
+        [
+          "Folgen bei Fristüberschreitung",
+          "Verordnung verliert Gültigkeit für nicht begonnene bzw. verbleibende Einheiten; nach Ablauf ist Behandlung abzubrechen (§ 6 Abs. 4, § 7 Abs. 3a).",
+          "Ungültigkeit bei überschrittener Beginnfrist oder unbegründeter Unterbrechung über 14 Kalendertage oder wenn die begründeten Unterbrechungen in Summe 70 Kalendertage übersteigen; Entlass-Rest verfällt (§ 6 Abs. 6, § 7 Abs. 3a–4).",
+          "Ungültigkeit bei überschrittener Beginnfrist bzw. nach 7 oder 9 Monaten; Entlass-Rest verfällt; Abbruch bei Therapiezielgefährdung (§§ 6, 7).",
+          "Verordnung verliert Gültigkeit bei verspätetem Beginn oder Unterbrechung von 12 Kalenderwochen (§ 6 Abs. 4, § 7 Abs. 7)."
+        ]
+      ],
+      "hinweis": "Kurzfassung in eigenen Worten auf Basis der HeilM-RL und der vier § 125-Verträge. Wo ein Vertrag nichts Abweichendes regelt, greift die HeilM-RL. Maßgeblich sind ausschließlich die Originaldokumente.",
+      "quelle_zeilen": "RL:677-705, 756-762, 2369-2372; PV:447-538; EV:384-480; LV:511-576; PoV:550-630"
+    },
+    "hinweise_listen": [
+      {
+        "titel": "Typische Stolperfallen über alle Heilmittelbereiche (Kurzfassung)",
+        "eintraege": [
+          "Entlassmanagement kurzfristig: 7 Kalendertage bis zum Beginn und nur 12 Kalendertage bis zum Abschluss nach Entlassung; nicht in Anspruch genommene Einheiten verfallen und das Entlassungsdatum muss auf der Verordnung stehen (§ 16a Abs. 2–3 HeilM-RL).",
+          "Unterschiedlicher Friststart bei Laufzeiten: Während die Physiotherapie ab dem ersten Behandlungstag rechnet (3 oder 6 Monate), zählt die Logopädie 7 oder 9 Monate ab dem Ausstellungsdatum.",
+          "12-Wochen-Verordnungen (LHB/BVB): Verordnete Einheiten, die in 12 Wochen nicht vollständig erbracht wurden, verfallen nach § 7 Abs. 6–7 HeilM-RL nicht pauschal, unterliegen aber § 16 Abs. 4 HeilM-RL und den vertraglichen Laufzeitgrenzen.",
+          "Dringlichkeit nachträglich ändern: In Physiotherapie und Logopädie ist eine nachträgliche Korrektur des dringlichen Behandlungsbedarfs ausdrücklich auf die 14-Tagesfrist begrenzt; in der Ergotherapie gilt bei Folgeverordnungen während laufender Therapie abweichend die 28-Tage-Frist."
+        ]
+      }
+    ],
+    "faq": [
+      {
+        "frage": "Wann muss eine Heilmittelbehandlung nach Ausstellung der Verordnung beginnen?",
+        "antwort": "Nach § 15 Abs. 1 HeilM-RL muss die Behandlung innerhalb von 28 Kalendertagen nach Verordnung beginnen. Ist ein dringlicher Behandlungsbedarf vermerkt, gilt eine Frist von spätestens 14 Kalendertagen; bei Verordnungen aus dem Entlassmanagement beträgt die Beginnfrist 7 Kalendertage nach Entlassung (§ 16a Abs. 3 HeilM-RL) (Kurzfassung)."
+      },
+      {
+        "frage": "Wann verliert eine Verordnung bei einer Unterbrechung ihre Gültigkeit?",
+        "antwort": "Nach § 16 Abs. 4 HeilM-RL verliert die Verordnung ihre Gültigkeit, wenn die Behandlung länger als 14 Kalendertage ohne angemessene Begründung unterbrochen wird. Die § 125-Verträge regeln die zulässigen Ausnahmen (Physio: T/K/F plus 3/6 Monate; Ergo: T/K/F/U bis 70 Kalendertage Summe; Logo: FKT und 7/9 Monate ab Ausstellung); in der Podologie gilt statt der 14-Tage-Regel eine Grenze von 12 Kalenderwochen ab dem letzten Behandlungstag bzw. Kontrolltermin (§ 7 Abs. 7 Podologie-Vertrag) (Kurzfassung)."
+      },
+      {
+        "frage": "Darf eine Praxis von der verordneten Therapiefrequenz abweichen?",
+        "antwort": "Grundsätzlich ist die angegebene Therapiefrequenz nach § 16 Abs. 3 HeilM-RL bindend; eine Abweichung erfordert eine vorherige Verabredung mit der Verordnerin oder dem Verordner sowie die Dokumentation auf der Verordnung (ohne erneute Unterschrift laut Anlage 3 Buchst. i HeilM-RL). Abweichend erlaubt der Podologie-Vertrag in § 7 Abs. 6 aus praxisorganisatorischen Gründen eine Unter- oder Überschreitung von bis zu zwei Werktagen auch ohne Rücksprache (Kurzfassung)."
+      },
+      {
+        "frage": "Was gilt bei Verordnungen aus dem Entlassmanagement eines Krankenhauses?",
+        "antwort": "Nach § 16a Abs. 1 und 3 HeilM-RL können solche Verordnungen für bis zu 7 Kalendertage nach der Entlassung ausgestellt werden. Die Behandlung muss innerhalb von 7 Kalendertagen nach der Entlassung beginnen (sonst Ungültigkeit) und innerhalb von 12 Kalendertagen nach der Entlassung abgeschlossen sein; später verbleibende Einheiten verfallen (Kurzfassung)."
+      },
+      {
+        "frage": "Welche Fristen gelten bei Blankoverordnungen nach § 125a SGB V?",
+        "antwort": "Nach § 13a Abs. 2 HeilM-RL gelten auch für Blankoverordnungen die Beginnfristen des § 15 (28 bzw. 14 Kalendertage), sonst verfällt die Verordnung. Zusätzlich beträgt die maximale Gültigkeit ab Verordnungsdatum 16 Wochen in Physiotherapie, Ergotherapie, Stimm-, Sprech-, Sprach- und Schlucktherapie sowie Ernährungstherapie und 40 Wochen in der Podologie (Kurzfassung)."
+      }
+    ],
+    "quelle_zeilen": "RL:395-398, 428-440, 618, 623, 652-656, 677-713, 736-762, 774-777, 2351, 2369-2372; PV:447-538; EV:384-480; LV:511-576; PoV:550-630"
+  },
+  "bereiche": {
+    "physio": {
+      "slug": "physiotherapie/fristen",
+      "titel": "Fristen Physiotherapie: Behandlungsbeginn & Unterbrechung (§ 125)",
+      "h1": "Fristen bei Physiotherapie-Verordnungen",
+      "beschreibung": "Fristen in der Physiotherapie nach § 125 SGB V: 28/14 Tage Beginn, 3/6 Monate Gültigkeit, Unterbrechung mit T/K/F und Entlassmanagement.",
+      "tldr": "In der Physiotherapie muss die Behandlung regulär innerhalb von 28 Kalendertagen nach Ausstellung beginnen, bei dringlichem Behandlungsbedarf innerhalb von 14 Kalendertagen (nachträgliche Korrektur der Dringlichkeit nur innerhalb dieser 14 Tage) und im Entlassmanagement innerhalb von 7 Kalendertagen nach Entlassung mit Abschluss binnen 12 Kalendertagen (§ 6 Abs. 3–4, § 7 Abs. 4 Vertrag § 125 Abs. 1 SGB V Physiotherapie). Nach dem ersten Behandlungstag ist eine Verordnung bis zu 6 Einheiten 3 Monate und ab mehr als 6 Einheiten 6 Monate gültig (§ 7 Abs. 3a). Unterbrechungen länger als 14 Kalendertage machen die Verordnung für verbleibende Einheiten ungültig, sofern kein auf dem Verordnungsblatt dokumentierter Ausnahmefall vorliegt: T (therapeutisch indiziert), K (Krankheit) oder F (Ferien/Urlaub) ohne Gefährdung des Therapieziels. Alle Leistungen einer Verordnung müssen vollständig abgegeben werden, bevor eine neue Verordnung derselben Diagnose und Diagnosegruppe begonnen wird (§ 7 Abs. 5) (Kurzfassung in eigenen Worten; maßgeblich sind ausschließlich die Originaldokumente).",
+      "tabelle_caption": "Fristen und Unterbrechungsregeln in der Physiotherapie (Kurzfassung)",
+      "tabelle_hinweis": "Kurzfassung in eigenen Worten auf Basis des Vertrags nach § 125 Abs. 1 SGB V für Physiotherapie (Lesefassung nach der Ergänzungsvereinbarung vom 04.04.2022) und der HeilM-RL. Maßgeblich sind ausschließlich die Originaldokumente.",
+      "punkte": [
+        {
+          "thema": "Regulärer Behandlungsbeginn (28 Kalendertage)",
+          "inhalt": "Ohne besonderen Vermerk muss die Behandlung innerhalb von 28 Kalendertagen nach Ausstellung der Verordnung aufgenommen werden. Kann sie in diesem Zeitraum nicht beginnen, verliert die Verordnung ihre Gültigkeit (Kurzfassung).",
+          "fundstelle": "§ 6 Abs. 3 Satz 3 und Abs. 4 Satz 1 Vertrag § 125 Abs. 1 SGB V Physiotherapie (Lesefassung Stand 04.04.2022)",
+          "quelle_zeilen": "PV:454, 462-466"
+        },
+        {
+          "thema": "Dringlicher Behandlungsbedarf und Korrekturfrist (14 Kalendertage)",
+          "inhalt": "Vermerkt die Ärztin oder der Arzt einen dringlichen Behandlungsbedarf, hat die Behandlung innerhalb von 14 Kalendertagen nach Ausstellung zu beginnen, sonst verfällt die Verordnung. Eine nachträgliche Korrektur des dringlichen Behandlungsbedarfs ist nach den Anlagen 3a und 3b ausschließlich innerhalb der 14-Tagesfrist möglich (Kurzfassung).",
+          "fundstelle": "§ 6 Abs. 3 Satz 1 und Abs. 4 Vertrag § 125 Abs. 1 SGB V Physiotherapie (Lesefassung Stand 04.04.2022)",
+          "quelle_zeilen": "PV:447-449, 465-468"
+        },
+        {
+          "thema": "Entlassmanagement (7 und 12 Kalendertage)",
+          "inhalt": "Bei Verordnungen aus dem Entlassmanagement (für bis zu 7 Kalendertage nach Entlassung) ist der Beginn innerhalb von 7 Kalendertagen nach der Krankenhausentlassung oder im unmittelbaren Anschluss an die stationsäquivalente psychiatrische Behandlung sicherzustellen, sonst wird die Verordnung ungültig. Alle Einheiten müssen innerhalb von 12 Kalendertagen nach Entlassung abgeschlossen sein; nicht genutzte Einheiten verfallen (Kurzfassung).",
+          "fundstelle": "§ 6 Abs. 3 Satz 2 und Abs. 4, § 7 Abs. 4 Vertrag § 125 Abs. 1 SGB V Physiotherapie (Lesefassung Stand 04.04.2022); § 16a Abs. 3 HeilM-RL",
+          "quelle_zeilen": "PV:449-454, 465-466, 525-534; RL:756-762"
+        },
+        {
+          "thema": "Maximale Gültigkeitsdauer (3 bzw. 6 Monate ab erstem Behandlungstag)",
+          "inhalt": "Eine Verordnung mit bis zu 6 verordneten Behandlungseinheiten verliert 3 Monate, eine Verordnung mit mehr als 6 Behandlungseinheiten 6 Monate nach dem ersten Behandlungstag ihre Gültigkeit. Nach Ablauf dieser Gültigkeitsdauer ist die Behandlung abzubrechen (Kurzfassung).",
+          "fundstelle": "§ 7 Abs. 3a Satz 1–2 Vertrag § 125 Abs. 1 SGB V Physiotherapie (Lesefassung Stand 04.04.2022)",
+          "quelle_zeilen": "PV:494-497"
+        },
+        {
+          "thema": "Unterbrechung über 14 Kalendertage und Kürzel T, K, F",
+          "inhalt": "Wird die Behandlung länger als 14 Kalendertage unterbrochen, verliert die Verordnung für die verbleibenden Einheiten ihre Gültigkeit. Zulässige Ausnahmen sind eine therapeutisch indizierte Behandlungsunterbrechung (T), Krankheit der oder des Versicherten oder des Leistungserbringers (K) sowie Ferien bzw. Urlaub der oder des Versicherten oder des Leistungserbringers (F); der Grund ist der Krankenkasse mit den Buchstaben T, F oder K auf dem Verordnungsblatt zu belegen. Ob die Dauer das Therapieziel gefährdet, beurteilt allein der Leistungserbringer; das Therapieziel muss gesichert bleiben (Kurzfassung).",
+          "fundstelle": "§ 7 Abs. 3a Satz 3–7 Vertrag § 125 Abs. 1 SGB V Physiotherapie (Lesefassung Stand 04.04.2022)",
+          "quelle_zeilen": "PV:505-520"
+        },
+        {
+          "thema": "Frequenzabweichung und 12-Wochenfrist (§ 7 Abs. 6 HeilM-RL)",
+          "inhalt": "Behandlungsunterbrechungen stellen vertraglich keine Abweichung von der Therapiefrequenz dar. Werden die Regeln des § 7 Abs. 3a eingehalten, gelten die Verordnungen auch über die 12-Wochenfrist gemäß § 7 Abs. 6 HeilM-RL hinaus. Für sonstige Abweichungen von der verordneten Frequenz bleibt § 16 Abs. 3 HeilM-RL maßgeblich (vorherige Verabredung mit Ärztin oder Arzt und Dokumentation auf der Verordnung) (Kurzfassung).",
+          "fundstelle": "§ 7 Abs. 3a Satz 8–9 Vertrag § 125 Abs. 1 SGB V Physiotherapie (Lesefassung Stand 04.04.2022); § 16 Abs. 3 HeilM-RL",
+          "quelle_zeilen": "PV:521-523; RL:692-697"
+        },
+        {
+          "thema": "Unterbrechung bei Zielverfehlung, vorzeitiges Ende und Abbruch",
+          "inhalt": "Kann das Therapieziel voraussichtlich nicht erreicht werden oder reagiert die oder der Versicherte unvorhersehbar, muss unverzüglich die Ärztin oder der Arzt informiert und die Therapie unterbrochen werden; auch bei besserer Eignung eines anderen Heilmittels ist unverzüglich Rücksprache zur Abstimmung zu halten. Bei vorzeitigem Erreichen des Therapieziels ist die Therapie zu beenden; bei einem Abbruch (z. B. fehlende Therapiefähigkeit) informiert die Praxis die Ärztin oder den Arzt und dokumentiert den Abbruch auf der Verordnungsrückseite. Vorzeitig beendete Verordnungen dürfen nur im tatsächlich erbrachten Umfang abgerechnet werden (Kurzfassung).",
+          "fundstelle": "§ 7 Abs. 1–3, § 3 Abs. 8 und 11 Vertrag § 125 Abs. 1 SGB V Physiotherapie (Lesefassung Stand 04.04.2022)",
+          "quelle_zeilen": "PV:306-309, 335-337, 472-492"
+        },
+        {
+          "thema": "Aufeinanderfolgende und parallele Verordnungen",
+          "inhalt": "Alle Leistungen einer Verordnung sind vollständig auszuführen, bevor mit einer später ausgestellten Verordnung zur selben Diagnose (ggf. an derselben Lokalisation) und Diagnosegruppe begonnen wird. Zeitgleiche Erbringung und Abrechnung auf Grundlage parallel ausgestellter Verordnungen bei vollständig identischem ICD-10-Code (ggf. inkl. Lokalisation) und derselben Diagnosegruppe zum selben Therapieziel ist unzulässig (Kurzfassung).",
+          "fundstelle": "§ 7 Abs. 5, § 3 Abs. 9 Vertrag § 125 Abs. 1 SGB V Physiotherapie (Lesefassung Stand 04.04.2022)",
+          "quelle_zeilen": "PV:311-316, 536-538"
+        }
+      ],
+      "hinweise_listen": [
+        {
+          "titel": "Praxishinweise und Stolperfallen in der Physiotherapie (Kurzfassung)",
+          "eintraege": [
+            "3- und 6-Monatsfrist zählt ab dem ersten Behandlungstag (nicht ab Ausstellungsdatum): Bei bis zu 6 Einheiten endet die Gültigkeit nach 3 Monaten, ab mehr als 6 Einheiten nach 6 Monaten (§ 7 Abs. 3a).",
+            "Nur T, K und F verwenden: Der Physiotherapie-Vertrag kennt für Unterbrechungen über 14 Kalendertage die Buchstaben T, K und F (kein separates U) (§ 7 Abs. 3a).",
+            "Nachträgliche Korrektur der Dringlichkeit ist eng befristet: Eine Korrektur des dringlichen Behandlungsbedarfs ist ausschließlich innerhalb der 14-Tagesfrist möglich (§ 6 Abs. 4).",
+            "Neue Verordnung erst nach Abschluss der laufenden beginnen (§ 7 Abs. 5) und Rechnungen spätestens 9 Kalendermonate nach dem Ende des Abschlussmonats einreichen (§ 18 Abs. 5)."
+          ]
+        }
+      ],
+      "faq": [
+        {
+          "frage": "Wie lange ist eine Physiotherapie-Verordnung insgesamt gültig?",
+          "antwort": "Nach § 7 Abs. 3a Vertrag § 125 Abs. 1 SGB V Physiotherapie (Lesefassung Stand 04.04.2022) verliert eine Verordnung mit bis zu 6 Behandlungseinheiten 3 Monate und eine Verordnung mit mehr als 6 Behandlungseinheiten 6 Monate nach dem ersten Behandlungstag ihre Gültigkeit. Nach Ablauf ist die Behandlung abzubrechen (Kurzfassung)."
+        },
+        {
+          "frage": "Welche Kürzel gelten in der Physiotherapie bei Unterbrechungen über 14 Kalendertage?",
+          "antwort": "Bei Unterbrechungen länger als 14 Kalendertage nennt § 7 Abs. 3a des Physiotherapie-Vertrags drei Ausnahmen, die auf dem Verordnungsblatt anzugeben sind: T (therapeutisch indizierte Behandlungsunterbrechung), K (Krankheit der/des Versicherten oder des Leistungserbringers) und F (Ferien bzw. Urlaub der/des Versicherten oder des Leistungserbringers). Das Therapieziel darf nicht gefährdet sein (Kurzfassung)."
+        },
+        {
+          "frage": "Gibt es in der Physiotherapie eine 70-Tage-Obergrenze für Unterbrechungen?",
+          "antwort": "Nein. Eine Summenbegrenzung auf 70 Kalendertage für Unterbrechungen über 14 Tage steht nicht im Physiotherapie-Vertrag (Lesefassung Stand 04.04.2022); dort begrenzt stattdessen die 3- bzw. 6-Monatsfrist ab dem ersten Behandlungstag die maximale Laufzeit (§ 7 Abs. 3a) (Kurzfassung)."
+        },
+        {
+          "frage": "Darf ein dringlicher Behandlungsbedarf nach Ablauf von 14 Kalendertagen noch korrigiert werden?",
+          "antwort": "Nein. Nach § 6 Abs. 4 Satz 2 Vertrag § 125 Abs. 1 SGB V Physiotherapie ist eine nachträgliche Korrektur des dringlichen Behandlungsbedarfs nur innerhalb der 14-Tagesfrist möglich (Kurzfassung)."
+        },
+        {
+          "frage": "Darf man mit einer neuen Physiotherapie-Verordnung beginnen, wenn die alte noch läuft?",
+          "antwort": "Bei derselben Diagnose (ggf. an derselben Lokalisation) und derselben Diagnosegruppe müssen nach § 7 Abs. 5 Vertrag § 125 Abs. 1 SGB V Physiotherapie zunächst alle Leistungen der laufenden Verordnung bis zum Ende ausgeführt werden, bevor mit der später ausgestellten Verordnung begonnen wird (Kurzfassung)."
+        }
+      ],
+      "quelle_zeilen": "PV:306-316, 335-337, 447-538, 1113-1118; RL:692-697, 756-762"
+    },
+    "ergo": {
+      "slug": "ergotherapie/fristen",
+      "titel": "Fristen Ergotherapie: Beginn, 70-Tage-Summe & Ausnahmen (§ 125)",
+      "h1": "Fristen bei Ergotherapie-Verordnungen",
+      "beschreibung": "Fristen in der Ergotherapie (Fassung 16.03.2026): 28/14 Tage Beginn, 70-Tage-Summenregel mit T/K/F/U, Folgeverordnungen und Entlassmanagement.",
+      "tldr": "In der Ergotherapie muss die Behandlung regulär innerhalb von 28 Kalendertagen nach Ausstellung beginnen, bei dringlichem Behandlungsbedarf innerhalb von 14 Kalendertagen und im Entlassmanagement innerhalb von 7 Kalendertagen nach Entlassung mit Abschluss binnen 12 Kalendertagen nach §§ 187, 188 BGB (§ 6 Abs. 3–5, § 7 Abs. 4 Vertrag § 125 Abs. 1 SGB V Ergotherapie). Eine wichtige Besonderheit gilt während laufender Behandlung desselben Verordnungsfalls: Auch bei dringlichem Bedarf greift dann die 28-Tage-Frist, und eine wegen Vorrangs der Vorverordnung später begonnene Folgeverordnung bleibt gültig, wenn sie innerhalb von 28 Kalendertagen nach dem letzten Termin der vorherigen Verordnung startet (§ 6 Abs. 4, § 7 Abs. 5). Unterbrechungen über 14 Kalendertage sind in den Ausnahmen T, K, F oder U in Summe für bis zu 70 Kalendertage zulässig, wobei nur Unterbrechungen über 14 Tage mitgezählt werden (§ 7 Abs. 3a). Eine starre 3- oder 6-Monats-Höchstlaufzeit enthält der Vertrag nicht (Kurzfassung in eigenen Worten; maßgeblich sind ausschließlich die Originaldokumente).",
+      "tabelle_caption": "Fristen und Unterbrechungsregeln in der Ergotherapie (Kurzfassung)",
+      "tabelle_hinweis": "Kurzfassung in eigenen Worten auf Basis des Vertrags nach § 125 Abs. 1 SGB V über die Versorgung mit Ergotherapie (Lesefassung nach Ergänzungsvereinbarung vom 16.03.2026) und der HeilM-RL. Maßgeblich sind ausschließlich die Originaldokumente.",
+      "punkte": [
+        {
+          "thema": "Regulärer Behandlungsbeginn (28 Kalendertage)",
+          "inhalt": "Mit der ergotherapeutischen Behandlung muss grundsätzlich innerhalb von 28 Kalendertagen nach Ausstellung der Verordnung begonnen werden. Kann die Behandlung in diesem Zeitraum nicht aufgenommen werden, verliert die Verordnung ihre Gültigkeit (Kurzfassung).",
+          "fundstelle": "§ 6 Abs. 3 und Abs. 6 Satz 1 Vertrag § 125 Abs. 1 SGB V Ergotherapie (Lesefassung nach Ergänzungsvereinbarung vom 16.03.2026)",
+          "quelle_zeilen": "EV:384-385, 401-403"
+        },
+        {
+          "thema": "Dringlicher Behandlungsbedarf und Sonderregel bei laufender Therapie",
+          "inhalt": "Bei vermerktem dringlichem Behandlungsbedarf hat die Behandlung innerhalb von 14 Kalendertagen nach Ausstellung zu beginnen. Wird jedoch während einer laufenden Behandlung eine weitere Verordnung desselben Verordnungsfalls ausgestellt und als dringlich gekennzeichnet, gilt abweichend die 28-Kalendertage-Frist nach § 6 Abs. 3; zudem kann zwischen Verordnender oder Verordnendem und Leistungserbringender oder Leistungserbringendem eine abweichende Regelung zur Sicherung des Therapieziels vereinbart sowie auf dem Verordnungsblatt begründet und dokumentiert werden (Kurzfassung).",
+          "fundstelle": "§ 6 Abs. 4 und Abs. 6 Satz 2–3 Vertrag § 125 Abs. 1 SGB V Ergotherapie (Lesefassung nach Ergänzungsvereinbarung vom 16.03.2026)",
+          "quelle_zeilen": "EV:387-392, 403-415"
+        },
+        {
+          "thema": "Entlassmanagement: Fristberechnung nach BGB und Erkennbarkeit",
+          "inhalt": "Verordnungen im Rahmen des Entlassmanagements müssen innerhalb von 7 Kalendertagen nach Krankenhausentlassung oder im unmittelbaren Anschluss an eine stationsäquivalente psychiatrische Behandlung aufgenommen (sonst Ungültigkeit) und innerhalb von 12 Kalendertagen nach Entlassung abgeschlossen sein (Rest verfällt). Für Fristbeginn und Fristende gelten § 187 Abs. 1 und § 188 Abs. 1 BGB. Ist eine Entlassmanagement-Verordnung nicht klar und eindeutig als solche zu erkennen, gilt sie als reguläre Verordnung (Kurzfassung).",
+          "fundstelle": "§ 6 Abs. 5–6, § 7 Abs. 4 Vertrag § 125 Abs. 1 SGB V Ergotherapie (Lesefassung nach Ergänzungsvereinbarung vom 16.03.2026)",
+          "quelle_zeilen": "EV:394-403, 455-471"
+        },
+        {
+          "thema": "Unterbrechung über 14 Kalendertage und 70-Tage-Summenregel (T, K, F, U)",
+          "inhalt": "Wird länger als 14 Kalendertage unterbrochen, verliert die Verordnung für verbleibende Einheiten ihre Gültigkeit. In den begründeten Ausnahmen T (therapeutisch indiziert), K (Krankheit) und F oder U (Ferien oder Urlaub der/des Versicherten oder der/des Leistungserbringenden) darf in Summe für bis zu 70 Kalendertage unterbrochen werden; in die Summe fließen nur Unterbrechungen ein, die jeweils länger als 14 Kalendertage dauern. Die Begründung erfolgt mit T, K, F oder U auf dem Verordnungsblatt (oder per IT-gestütztem Verfahren); ob das Therapieziel gefährdet ist, beurteilt allein die oder der Leistungserbringende (Kurzfassung).",
+          "fundstelle": "§ 7 Abs. 3a Satz 1–6 Vertrag § 125 Abs. 1 SGB V Ergotherapie (Lesefassung nach Ergänzungsvereinbarung vom 16.03.2026)",
+          "quelle_zeilen": "EV:434-450"
+        },
+        {
+          "thema": "Frequenzabweichung, 12-Wochenfrist und keine starre Monats-Höchstlaufzeit",
+          "inhalt": "Behandlungsunterbrechungen gelten nicht als Abweichung von der Frequenz; bei Einhaltung der Vorgaben gelten Verordnungen auch über die 12-Wochenfrist nach § 7 Abs. 6 HeilM-RL hinaus. Anders als in Physiotherapie und Logopädie enthält der Ergotherapie-Vertrag für Regelverordnungen keine pauschale 3-, 6-, 7- oder 9-Monats-Höchstlaufzeit. Für sonstige Frequenzabweichungen gilt § 16 Abs. 3 HeilM-RL (vorherige Verabredung und Dokumentation auf der Verordnung) (Kurzfassung).",
+          "fundstelle": "§ 7 Abs. 3a Satz 7–8 Vertrag § 125 Abs. 1 SGB V Ergotherapie (Lesefassung nach Ergänzungsvereinbarung vom 16.03.2026); § 16 Abs. 3 HeilM-RL",
+          "quelle_zeilen": "EV:451-453; RL:692-697"
+        },
+        {
+          "thema": "Folgeverordnung bei laufender Therapie (28 Tage nach letztem Termin)",
+          "inhalt": "Alle Leistungen einer Verordnung sind bis zum Ende auszuführen, bevor mit einer später ausgestellten Verordnung zur selben Diagnose (endstellig identischer ICD-10-Code, ggf. selbe Lokalisation) und derselben Diagnosegruppe begonnen wird; paralleles Erbringen und Abrechnen ist unzulässig. Kann die weitere Verordnung desselben Verordnungsfalls deshalb nicht innerhalb von 28 Kalendertagen ab Ausstellung beginnen, behält sie ihre Gültigkeit auch darüber hinaus, muss aber innerhalb von 28 Kalendertagen nach dem letzten Behandlungstermin der vorherigen Verordnung beginnen (Kurzfassung).",
+          "fundstelle": "§ 7 Abs. 5, § 3 Abs. 7 Vertrag § 125 Abs. 1 SGB V Ergotherapie (Lesefassung nach Ergänzungsvereinbarung vom 16.03.2026)",
+          "quelle_zeilen": "EV:284-287, 473-480"
+        },
+        {
+          "thema": "Unterbrechung, vorzeitige Beendigung und Abbruch auf Rückseite",
+          "inhalt": "Lässt sich erkennen, dass das Therapieziel voraussichtlich nicht erreicht werden kann oder reagiert die oder der Versicherte in nicht einschätzbarer Weise, ist die oder der Verordnende unverzüglich zu informieren und die Therapie zu unterbrechen. Wird das Therapieziel vorzeitig erreicht, ist die Therapie zu beenden und die Beendigung auf der Verordnungsrückseite zu dokumentieren; bei einem Abbruch (z. B. fehlende Therapiefähigkeit) wird ebenfalls die oder der Verordnende informiert und der Abbruch auf der Rückseite dokumentiert. Abgerechnet wird nur der tatsächlich erbrachte Umfang (Kurzfassung).",
+          "fundstelle": "§ 7 Abs. 1–3, § 3 Abs. 9 Vertrag § 125 Abs. 1 SGB V Ergotherapie (Lesefassung nach Ergänzungsvereinbarung vom 16.03.2026)",
+          "quelle_zeilen": "EV:294-298, 419-432"
+        },
+        {
+          "thema": "Blankoverordnung (§ 13a HeilM-RL / § 125a SGB V)",
+          "inhalt": "Für ergotherapeutische Blankoverordnungen gilt nach § 13a Abs. 2 HeilM-RL die Beginnfrist des § 15 (28 bzw. 14 Kalendertage), bei einer maximalen Gesamtgültigkeit von 16 Wochen ab Verordnungsdatum; die weiteren Einzelheiten regelt der gesonderte Vertrag nach § 125a SGB V (Kurzfassung).",
+          "fundstelle": "§ 13a Abs. 2 HeilM-RL (Fassung 15.05.2025, in Kraft ab 05.08.2025)",
+          "quelle_zeilen": "RL:652-656"
+        }
+      ],
+      "hinweise_listen": [
+        {
+          "titel": "Praxishinweise und Stolperfallen in der Ergotherapie (Kurzfassung)",
+          "eintraege": [
+            "70-Tage-Summe richtig berechnen: In die 70 Kalendertage zählen ausschließlich Unterbrechungen, die jeweils länger als 14 Kalendertage währen; kürzere Unterbrechungen bleiben außen vor (§ 7 Abs. 3a).",
+            "Unklare Entlassmanagement-Verordnung: Ist eine Verordnung nicht klar und eindeutig als Entlassmanagement erkennbar, gilt sie vertraglich als reguläre Verordnung (§ 6 Abs. 5).",
+            "Folgeverordnung desselben Verordnungsfalls: Bei laufender Vorverordnung startet die 28-Tage-Beginnfrist erst ab dem letzten Behandlungstermin der vorherigen Verordnung – auch wenn dringlicher Bedarf angekreuzt ist (§ 6 Abs. 4, § 7 Abs. 5).",
+            "Rückseiten-Vermerk bei vorzeitigem Ende: Nicht nur beim Abbruch (§ 7 Abs. 3), sondern auch bei vorzeitiger Zielerreichung (§ 7 Abs. 2) verlangt der Vertrag die Dokumentation auf der Verordnungsrückseite; Rechnungen sind binnen 9 Kalendermonaten nach dem Abschlussmonat einzureichen (§ 18 Abs. 5)."
+          ]
+        }
+      ],
+      "faq": [
+        {
+          "frage": "Wie funktioniert die 70-Kalendertage-Regel bei Unterbrechungen in der Ergotherapie?",
+          "antwort": "Nach § 7 Abs. 3a Vertrag § 125 Abs. 1 SGB V Ergotherapie (Lesefassung vom 16.03.2026) darf die Behandlung in den Ausnahmen T, K, F oder U in Summe für bis zu 70 Kalendertage unterbrochen werden. Für diese Summe werden ausschließlich Unterbrechungen berücksichtigt, die jeweils länger als 14 Kalendertage dauern (Kurzfassung)."
+        },
+        {
+          "frage": "Welche Unterbrechungsbuchstaben sieht der Ergotherapie-Vertrag vor?",
+          "antwort": "§ 7 Abs. 3a des Ergotherapie-Vertrags nennt T (therapeutisch indizierte Behandlungsunterbrechung), K (Krankheit der/des Versicherten oder der/des Leistungserbringenden) sowie F oder U (Ferien oder Urlaub der/des Versicherten oder der/des Leistungserbringenden) (Kurzfassung)."
+        },
+        {
+          "frage": "Was gilt, wenn während einer laufenden Ergotherapie eine neue Verordnung mit dringlichem Bedarf ausgestellt wird?",
+          "antwort": "Nach § 6 Abs. 4 Satz 2 Vertrag § 125 Abs. 1 SGB V Ergotherapie gilt dann abweichend von der 14-Tagesfrist die 28-Kalendertage-Frist. Zudem können Verordnende und Leistungserbringende nach § 6 Abs. 6 eine abweichende Regelung treffen und auf dem Verordnungsblatt begründen und dokumentieren; nach § 7 Abs. 5 muss der Beginn spätestens 28 Kalendertage nach dem letzten Behandlungstermin der Vorverordnung erfolgen (Kurzfassung)."
+        },
+        {
+          "frage": "Hat eine reguläre Ergotherapie-Verordnung eine feste 3- oder 6-Monats-Höchstlaufzeit?",
+          "antwort": "Nein. Anders als der Physiotherapie- oder Logopädie-Vertrag nennt § 7 Abs. 3a des Ergotherapie-Vertrags (Lesefassung vom 16.03.2026) keine feste Monatsgrenze für Regelverordnungen, sondern begrenzt begründete Unterbrechungen über 14 Tage auf insgesamt 70 Kalendertage (und für Blankoverordnungen gilt nach § 13a Abs. 2 HeilM-RL die 16-Wochen-Frist) (Kurzfassung)."
+        },
+        {
+          "frage": "Was passiert bei einer unklar gekennzeichneten Entlassmanagement-Verordnung in der Ergotherapie?",
+          "antwort": "Nach § 6 Abs. 5 Satz 2 Vertrag § 125 Abs. 1 SGB V Ergotherapie müssen Verordnungen aus dem Entlassmanagement klar und eindeutig als solche zu erkennen sein – andernfalls gelten sie als reguläre Verordnungen (Kurzfassung)."
+        }
+      ],
+      "quelle_zeilen": "EV:284-287, 294-298, 384-480, 1124-1128; RL:652-656, 692-697"
+    },
+    "logo": {
+      "slug": "logopaedie/fristen",
+      "titel": "Fristen Logopädie (SSSST): Beginn, FKT & 7/9 Monate Laufzeit",
+      "h1": "Fristen bei Verordnungen in der Logopädie (SSSST)",
+      "beschreibung": "Fristen in der Logopädie (SSSST-Vertrag, Änderungen bis 02.03.2026): Beginn inkl. Diagnostik, 7 bzw. 9 Monate Gültigkeit, FKT-Kürzel und Entlassmanagement.",
+      "tldr": "In der Stimm-, Sprech-, Sprach- und Schlucktherapie (SSSST) muss die Behandlung regulär innerhalb von 28 Kalendertagen nach Ausstellung beginnen, bei dringlichem Behandlungsbedarf innerhalb von 14 Kalendertagen (nachträgliche Korrektur nur innerhalb dieser 14 Tage) und im Entlassmanagement innerhalb von 7 Kalendertagen bei Abschluss binnen 12 Kalendertagen (§ 6 Abs. 3 und 5, § 7 Abs. 3 Vertrag § 125 Abs. 1 SGB V SSSST). Bereits die Diagnostik zählt vertraglich als Behandlungsbeginn (§ 6 Abs. 4). Eine Verordnung mit bis zu 10 Therapieeinheiten verliert 7 Monate nach dem Ausstellungsdatum ihre Gültigkeit; bei bis zu 20 Einheiten sowie bei langfristigem Heilmittelbedarf oder besonderem Verordnungsbedarf gilt eine Grenze von 9 Monaten (§ 7 Abs. 5). Bei Unterbrechungen von über 14 Tagen werden die Kürzel FKT auf der Verordnung verwendet; gefährdet die Unterbrechung das Therapieziel, ist die Behandlung abzubrechen (Kurzfassung in eigenen Worten; maßgeblich sind ausschließlich die Originaldokumente).",
+      "tabelle_caption": "Fristen und Unterbrechungsregeln in der Logopädie / SSSST (Kurzfassung)",
+      "tabelle_hinweis": "Kurzfassung in eigenen Worten auf Basis des Vertrags nach § 125 Abs. 1 SGB V über die Versorgung mit Stimm-, Sprech-, Sprach- und Schlucktherapie (inkl. Änderungsvereinbarungen bis 02.03.2026) und der HeilM-RL. Maßgeblich sind ausschließlich die Originaldokumente.",
+      "punkte": [
+        {
+          "thema": "Regulärer Behandlungsbeginn und Diagnostik als Fristbeginn",
+          "inhalt": "Ohne dringlichen Bedarf oder Entlassmanagement muss die Behandlung innerhalb von 28 Kalendertagen nach Ausstellung der Verordnung beginnen, sonst verliert sie ihre Gültigkeit. Als Behandlungsbeginn zählt bereits die Diagnostik (ohne gesonderte Verordnung erforderlich) oder die erste Therapieeinheit (Kurzfassung).",
+          "fundstelle": "§ 6 Abs. 3 Satz 3, Abs. 4 und Abs. 5 Satz 1 Vertrag § 125 Abs. 1 SGB V SSSST (inkl. Änderungsvereinbarungen bis 02.03.2026)",
+          "quelle_zeilen": "LV:518-525"
+        },
+        {
+          "thema": "Dringlicher Behandlungsbedarf und Korrekturfrist (14 Kalendertage)",
+          "inhalt": "Bei vermerktem dringlichem Behandlungsbedarf ist der Beginn innerhalb von 14 Kalendertagen nach Ausstellung der Verordnung sicherzustellen; bei Versäumung wird die Verordnung ungültig. Eine nachträgliche Korrektur des dringlichen Behandlungsbedarfs ist gemäß den Anlagen 3a und 3b nur innerhalb der 14-Tagesfrist zulässig (Kurzfassung).",
+          "fundstelle": "§ 6 Abs. 3 Satz 1 und Abs. 5 Vertrag § 125 Abs. 1 SGB V SSSST (inkl. Änderungsvereinbarungen bis 02.03.2026)",
+          "quelle_zeilen": "LV:511-513, 524-527"
+        },
+        {
+          "thema": "Entlassmanagement (7 und 12 Kalendertage)",
+          "inhalt": "Verordnungen aus dem Entlassmanagement müssen innerhalb von 7 Kalendertagen nach Entlassung (Ausstellungsdatum der Verordnung oder gesondert aufgeführtes Entlassdatum) bzw. im unmittelbaren Anschluss an die stationsäquivalente psychiatrische Behandlung aufgenommen werden, sonst verlieren sie ihre Gültigkeit. Die Behandlung muss innerhalb von 12 Kalendertagen nach Entlassung beendet sein; nicht in Anspruch genommene Einheiten verfallen (Kurzfassung).",
+          "fundstelle": "§ 6 Abs. 3 Satz 2 und Abs. 5, § 7 Abs. 3 Vertrag § 125 Abs. 1 SGB V SSSST (inkl. Änderungsvereinbarungen bis 02.03.2026)",
+          "quelle_zeilen": "LV:513-517, 524-525, 550-557"
+        },
+        {
+          "thema": "Gesamtgültigkeit: 7 bzw. 9 Monate ab Ausstellungsdatum",
+          "inhalt": "Eine Verordnung mit bis zu 10 verordneten Therapieeinheiten verliert 7 Monate nach dem Ausstellungsdatum ihre Gültigkeit; noch nicht erbrachte Leistungen können dann nicht mehr durchgeführt und abgerechnet werden. Für Verordnungen mit bis zu 20 Therapieeinheiten oder bei langfristigem Heilmittelbedarf bzw. besonderem Verordnungsbedarf (§ 7 Abs. 6 HeilM-RL / § 6 Abs. 5 HeilM-RL ZÄ) gilt stattdessen eine Gültigkeit von 9 Monaten (Kurzfassung).",
+          "fundstelle": "§ 7 Abs. 5 Satz 1–2 Vertrag § 125 Abs. 1 SGB V SSSST (inkl. Änderungsvereinbarungen bis 02.03.2026)",
+          "quelle_zeilen": "LV:563-568"
+        },
+        {
+          "thema": "Unterbrechungen über 14 Tage und Kürzel FKT",
+          "inhalt": "Bei Unterbrechungen von über 14 Tagen sind auf der Verordnung die Unterbrechungskürzel FKT (Ferien/Urlaub; Krankheit; therapeutisch indizierte Unterbrechung) zu verwenden. Der Vertrag berücksichtigt damit längere Laufzeiten in der SSSST; der Leistungserbringer muss jedoch gewährleisten, dass das Therapieziel durch die Unterbrechung nicht gefährdet wird – anderenfalls ist die Behandlung abzubrechen (Kurzfassung).",
+          "fundstelle": "§ 7 Abs. 5 Satz 3–6 Vertrag § 125 Abs. 1 SGB V SSSST (inkl. Änderungsvereinbarungen bis 02.03.2026)",
+          "quelle_zeilen": "LV:568-576"
+        },
+        {
+          "thema": "Frequenzabweichung, Unterbrechung bei Zielverfehlung und Abbruch",
+          "inhalt": "Für Frequenzabweichungen gilt § 16 Abs. 3 HeilM-RL (nur nach vorheriger Verabredung und Dokumentation auf der Verordnung). Lässt sich erkennen, dass das Therapieziel voraussichtlich nicht erreicht wird oder die oder der Versicherte unvorhersehbar reagiert, ist die Ärztin oder der Arzt unverzüglich zu informieren und die Behandlung zu unterbrechen. Bei vorzeitiger Zielerreichung wird beendet; bei Abbruch (z. B. fehlende Behandlungsfähigkeit) erfolgen Information der Ärztin/des Arztes, Dokumentation auf der Verordnungsrückseite sowie Festhalten des Grundes in der Verlaufsdokumentation. Abgerechnet wird nur der tatsächlich erbrachte Umfang (Kurzfassung).",
+          "fundstelle": "§ 7 Abs. 1, 2 und 4, § 3 Abs. 8 und 11 Vertrag § 125 Abs. 1 SGB V SSSST (inkl. Änderungsvereinbarungen bis 02.03.2026); § 16 Abs. 3 HeilM-RL",
+          "quelle_zeilen": "LV:365-369, 397-398, 531-535, 546-548, 559-561; RL:692-697"
+        },
+        {
+          "thema": "Parallele Verordnungen und Blankoverordnung",
+          "inhalt": "Es ist unzulässig, für dieselbe versicherte Person zur Erreichung desselben Therapieziels innerhalb derselben Diagnosegruppe auf Grundlage parallel ausgestellter Verordnungen Heilmittel zu erbringen und abzurechnen. Für Blankoverordnungen nach § 125a SGB V gilt nach § 13a Abs. 2 HeilM-RL eine maximale Gültigkeit von 16 Wochen ab Verordnungsdatum (Kurzfassung).",
+          "fundstelle": "§ 3 Abs. 9 Vertrag § 125 Abs. 1 SGB V SSSST (inkl. Änderungsvereinbarungen bis 02.03.2026); § 13a Abs. 2 HeilM-RL",
+          "quelle_zeilen": "LV:371-374; RL:652-656"
+        }
+      ],
+      "hinweise_listen": [
+        {
+          "titel": "Praxishinweise und Stolperfallen in der Logopädie (Kurzfassung)",
+          "eintraege": [
+            "Friststart ab Ausstellungsdatum: Die 7- bzw. 9-Monats-Gültigkeit läuft ab Ausstellungsdatum der Verordnung – nicht wie in der Physiotherapie ab dem ersten Behandlungstermin (§ 7 Abs. 5).",
+            "Diagnostik zählt als Beginn: Auch eine Eingangs- oder Bedarfsdiagnostik wahrt die 28-, 14- oder 7-Tage-Beginnfrist (§ 6 Abs. 4).",
+            "Kürzel FKT und Therapiezielprüfung: Bei Unterbrechungen über 14 Tagen sind die Kürzel FKT einzutragen; sobald die Unterbrechung das Therapieziel gefährdet, muss die Behandlung abgebrochen werden (§ 7 Abs. 5).",
+            "Dringlichkeit nur binnen 14 Tagen korrigierbar (§ 6 Abs. 5); abgeschlossene Verordnungen sind spätestens 9 Kalendermonate nach Ende des Abschlussmonats abzurechnen (§ 18 Abs. 5)."
+          ]
+        }
+      ],
+      "faq": [
+        {
+          "frage": "Wie lange ist eine logopädische Verordnung insgesamt gültig?",
+          "antwort": "Nach § 7 Abs. 5 Vertrag § 125 Abs. 1 SGB V SSSST (inkl. Änderungsvereinbarungen bis 02.03.2026) gilt eine Verordnung mit bis zu 10 verordneten Therapieeinheiten 7 Monate ab Ausstellungsdatum. Bei bis zu 20 Therapieeinheiten oder bei langfristigem Heilmittelbedarf bzw. besonderem Verordnungsbedarf gilt sie 9 Monate (Kurzfassung)."
+        },
+        {
+          "frage": "Zählt die Diagnostik in der Logopädie bereits als Behandlungsbeginn?",
+          "antwort": "Ja. § 6 Abs. 4 des SSSST-Vertrags stellt klar, dass bereits die Diagnostik oder die erste Therapieeinheit einer Verordnung als Behandlungsbeginn gilt und die Diagnostik keiner gesonderten ärztlichen Verordnung bedarf (Kurzfassung)."
+        },
+        {
+          "frage": "Welches Kürzel wird bei Unterbrechungen über 14 Tage in der Logopädie eingetragen?",
+          "antwort": "Nach § 7 Abs. 5 Satz 3 des SSSST-Vertrags werden bei Unterbrechungen von über 14 Tagen die Unterbrechungskürzel FKT (Ferien/Urlaub; Krankheit; therapeutisch indizierte Unterbrechung) auf der Verordnung verwendet; eine Gefährdung des Therapieziels muss ausgeschlossen bleiben (Kurzfassung)."
+        },
+        {
+          "frage": "Gilt für Entlassmanagement-Verordnungen in der Logopädie ein eigenes Fristmaß?",
+          "antwort": "Ja. Nach § 6 Abs. 3 und § 7 Abs. 3 des SSSST-Vertrags muss die Behandlung innerhalb von 7 Kalendertagen nach der Entlassung (Ausstellungsdatum oder gesondert aufgeführtes Entlassdatum) aufgenommen und innerhalb von 12 Kalendertagen nach Entlassung beendet werden; verbleibende Einheiten verfallen (Kurzfassung)."
+        },
+        {
+          "frage": "Wie unterscheiden sich die Laufzeiten der Logopädie von der Physiotherapie?",
+          "antwort": "In der Logopädie (SSSST) laufen die 7 bzw. 9 Monate ab Ausstellungsdatum und richten sich nach bis zu 10 bzw. 20 Einheiten oder LHB/BVB (§ 7 Abs. 5). In der Physiotherapie hingegen zählen 3 Monate (bis 6 Einheiten) bzw. 6 Monate (mehr als 6 Einheiten) ab dem ersten Behandlungstag (§ 7 Abs. 3a Physiotherapie-Vertrag) (Kurzfassung)."
+        }
+      ],
+      "quelle_zeilen": "LV:365-374, 397-398, 511-576, 1145-1149; RL:652-656, 692-697"
+    },
+    "podologie": {
+      "slug": "podologie/fristen",
+      "titel": "Fristen Podologie: 12 Wochen Unterbrechung & 2 Werktage (§ 125)",
+      "h1": "Fristen bei Podologie-Verordnungen",
+      "beschreibung": "Fristen in der Podologie (Vertrag bis 16.06.2025): 28/14 Tage Beginn ab Befundung, 12 Kalenderwochen Unterbrechung, 2 Werktage Frequenzspielraum.",
+      "tldr": "In der Podologie muss die Behandlung regulär innerhalb von 28 Kalendertagen nach Verordnung beginnen, bei dringlichem Behandlungsbedarf soll der Beginn innerhalb von 14 Kalendertagen und im Entlassmanagement innerhalb von 7 Kalendertagen nach Entlassung erfolgen (§ 6 Abs. 3–4, § 7 Abs. 4 Vertrag § 125 Abs. 1 SGB V Podologie). Bereits die Eingangs- bzw. Erstbefundung zählt vertraglich als Behandlungsbeginn (§ 6 Abs. 2a). Anders als in den anderen Bereichen gilt die 14-Tage-Unterbrechungsgrenze der HeilM-RL hier nicht (§ 16 Abs. 4 Satz 5 HeilM-RL); stattdessen verliert eine Podologie-Verordnung erst bei einer Unterbrechung von 12 Kalenderwochen nach dem Tag der letzten Behandlung (bei Nagelspangen auch Kontrolltermin) ihre Gültigkeit (§ 7 Abs. 7). Zudem darf die Praxis aus praxisorganisatorischen Gründen bis zu zwei Werktage von der Frequenz zwischen den Behandlungstagen auch ohne ärztliche Rücksprache abweichen (§ 7 Abs. 6) (Kurzfassung in eigenen Worten; maßgeblich sind ausschließlich die Originaldokumente).",
+      "tabelle_caption": "Fristen und Unterbrechungsregeln in der Podologie (Kurzfassung)",
+      "tabelle_hinweis": "Kurzfassung in eigenen Worten auf Basis des Vertrags nach § 125 Abs. 1 SGB V über die Versorgung mit Podologie i. d. F. vom 30.11.2020 einschließlich aller Änderungen bis zum 16.06.2025 sowie der HeilM-RL. Maßgeblich sind ausschließlich die Originaldokumente.",
+      "punkte": [
+        {
+          "thema": "Regulärer Behandlungsbeginn und Erstbefundung als Beginn",
+          "inhalt": "Die Behandlung muss innerhalb von 28 Kalendertagen nach der Verordnung beginnen, sonst verliert diese ihre Gültigkeit. Als Behandlungsbeginn gilt bereits die Eingangs- bzw. Erstbefundung oder die erste Therapieeinheit; die Befundung bedarf keiner gesonderten ärztlichen Verordnung (Kurzfassung).",
+          "fundstelle": "§ 6 Abs. 2a, Abs. 3 Satz 3 und Abs. 4 Vertrag § 125 Abs. 1 SGB V Podologie (i. d. F. vom 30.11.2020 inkl. Änderungen bis 16.06.2025)",
+          "quelle_zeilen": "PoV:550-552, 569-573"
+        },
+        {
+          "thema": "Dringlicher Behandlungsbedarf (14 Kalendertage)",
+          "inhalt": "Bei vermerktem dringlichem Behandlungsbedarf soll die Praxis einen Beginn innerhalb von 14 Kalendertagen nach Ausstellung sicherstellen. Kann die Behandlung in den genannten Zeiträumen nach § 6 Abs. 3 nicht aufgenommen werden, verliert die Verordnung ihre Gültigkeit (Kurzfassung).",
+          "fundstelle": "§ 6 Abs. 3 Satz 1 und Abs. 4 Vertrag § 125 Abs. 1 SGB V Podologie (i. d. F. vom 30.11.2020 inkl. Änderungen bis 16.06.2025)",
+          "quelle_zeilen": "PoV:561-564, 572-573"
+        },
+        {
+          "thema": "Entlassmanagement (7 Tage Beginn, 12 Tage Abschluss nach HeilM-RL)",
+          "inhalt": "Bei Verordnungen aus dem Entlassmanagement (für bis zu 7 Tage nach Entlassung) muss der Beginn innerhalb von 7 Kalendertagen nach Entlassung oder im unmittelbaren Anschluss an die stationsäquivalente psychiatrische Behandlung erfolgen, sonst verfällt die Verordnung. Die Abschlussfrist von 12 Kalendertagen nach Entlassung samt Verfall verbleibender Einheiten ergibt sich aus § 16a Abs. 3 HeilM-RL (Kurzfassung).",
+          "fundstelle": "§ 6 Abs. 3 Satz 2 und Abs. 4, § 7 Abs. 4 Vertrag § 125 Abs. 1 SGB V Podologie (i. d. F. vom 30.11.2020 inkl. Änderungen bis 16.06.2025); § 16a Abs. 3 HeilM-RL",
+          "quelle_zeilen": "PoV:564-569, 572-573, 600-616; RL:756-762"
+        },
+        {
+          "thema": "Unterbrechung: 12 Kalenderwochen statt 14 Kalendertage",
+          "inhalt": "Die 14-Tage-Unterbrechungsregel der HeilM-RL gilt nach § 16 Abs. 4 Satz 5 HeilM-RL nicht für die Podologische Therapie. Stattdessen regelt der Vertrag, dass eine Verordnung bei einer Unterbrechung von 12 Kalenderwochen nach dem Tag der letzten Behandlung – bei Nagelspangenbehandlungen auch nach einem Kontrolltermin – ihre Gültigkeit verliert; Unterbrechungskürzel wie T, K oder F gibt es nicht (Kurzfassung).",
+          "fundstelle": "§ 7 Abs. 7 Vertrag § 125 Abs. 1 SGB V Podologie (i. d. F. vom 30.11.2020 inkl. Änderungen bis 16.06.2025); § 16 Abs. 4 Satz 5 HeilM-RL",
+          "quelle_zeilen": "PoV:628-630; RL:703-705"
+        },
+        {
+          "thema": "Frequenzspielraum bis zu zwei Werktagen ohne Rücksprache",
+          "inhalt": "Abweichend von der strengen Frequenzbindung ist in der Podologie eine Unter- oder Überschreitung der Frequenz zwischen den Behandlungstagen bis zu einem Zeitraum von zwei Werktagen aus praxisorganisatorischen Gründen auch ohne ärztliche Rücksprache zulässig, sofern das Therapieziel gesichert bleibt. Für Nagelspangenbehandlungen (UI1 und UI2) entfällt eine Frequenzangabe auf der Verordnung ohnehin (Kurzfassung).",
+          "fundstelle": "§ 7 Abs. 6 Vertrag § 125 Abs. 1 SGB V Podologie (i. d. F. vom 30.11.2020 inkl. Änderungen bis 16.06.2025); Anlage 3 Buchst. i HeilM-RL",
+          "quelle_zeilen": "PoV:622-626; RL:2369-2372"
+        },
+        {
+          "thema": "Unterbrechung, Ende schon nach Erstbefundung und Abbruch",
+          "inhalt": "Erweist sich das Therapieziel voraussichtlich als nicht erreichbar oder reagiert die oder der Versicherte unvorhersehbar, ist unverzüglich die Ärztin oder der Arzt zu informieren und zu unterbrechen. Bei vorzeitiger Zielerreichung wird beendet; bei Nagelspangen kann dies auch bereits nach der Erstbefundung geschehen (z. B. fehlende Nageleignung), mit Vermerk im Feld „Begründung“ auf der Rückseite. Bricht die Praxis oder die versicherte Person die Therapie ab, ist die Ärztin oder der Arzt zu informieren und der Abbruch auf der Rückseite zu dokumentieren (Kurzfassung).",
+          "fundstelle": "§ 7 Abs. 1–3, § 3 Abs. 7 und 10 Vertrag § 125 Abs. 1 SGB V Podologie (i. d. F. vom 30.11.2020 inkl. Änderungen bis 16.06.2025)",
+          "quelle_zeilen": "PoV:270-276, 305-310, 577-598"
+        },
+        {
+          "thema": "Nagelspangenbehandlung: Lokalisation, Stichtag 01.10.2025 und Kontrolltermin",
+          "inhalt": "Jede Nagelspangen-Verordnung bezieht sich auf einen einzelnen Zehennagel (eigener Verordnungsfall, Rückseitenvermerk z. B. U1 links). Für Verordnungen bis 30.09.2025 gilt § 3a (z. B. Verteilung der einteiligen Spangenanpassung auf 2 Termine), für Verordnungen ab 01.10.2025 gilt § 3b: Bestimmte Leistungen wie Modellwechsel oder indikationsspezifische Kontrolle zählen nicht als Behandlungseinheit i. S. d. HeilM-RL, ein Kontrolltermin ist für die 12-Kalenderwochen-Frist des § 7 Abs. 7 aber ausdrücklich fristwahrend (Kurzfassung).",
+          "fundstelle": "§ 3a, § 3b, § 7 Abs. 7 Vertrag § 125 Abs. 1 SGB V Podologie (i. d. F. vom 30.11.2020 inkl. Änderungen bis 16.06.2025)",
+          "quelle_zeilen": "PoV:337-352, 377-385, 439-475, 628-630"
+        },
+        {
+          "thema": "Aufeinanderfolgende Verordnungen, Parallelverbot und Blankoverordnung",
+          "inhalt": "Alle Leistungen einer Verordnung müssen bis zum Ende ausgeführt sein, bevor eine später ausgestellte Verordnung zur selben Diagnose (ggf. selbe Lokalisation) und Diagnosegruppe begonnen wird; eine parallele Abgabe desselben Heilmittels ist unzulässig. Für podologische Blankoverordnungen nach § 125a SGB V gilt nach § 13a Abs. 2 HeilM-RL eine maximale Gültigkeit von 40 Wochen ab Verordnungsdatum (Kurzfassung).",
+          "fundstelle": "§ 7 Abs. 5, § 3 Abs. 8 Vertrag § 125 Abs. 1 SGB V Podologie (i. d. F. vom 30.11.2020 inkl. Änderungen bis 16.06.2025); § 13a Abs. 2 HeilM-RL",
+          "quelle_zeilen": "PoV:278-291, 618-620; RL:652-656"
+        }
+      ],
+      "hinweise_listen": [
+        {
+          "titel": "Praxishinweise und Stolperfallen in der Podologie (Kurzfassung)",
+          "eintraege": [
+            "Harte 12-Kalenderwochen-Grenze: Nach 12 Kalenderwochen Unterbrechung ab dem letzten Behandlungstag (bzw. Kontrolltermin bei Nagelspangen) verliert die Verordnung ihre Gültigkeit – Verlängerungskürzel wie T, K oder F gibt es nicht (§ 7 Abs. 7).",
+            "Frequenzpuffer bis 2 Werktage: Nur bei praxisorganisatorischen Verschiebungen bis zu zwei Werktagen entfällt die ärztliche Rücksprache, sofern das Therapieziel gesichert bleibt (§ 7 Abs. 6).",
+            "Erstbefundung wahrt Frist und ermöglicht frühes Ende: Die Eingangs-/Erstbefundung zählt als Beginn (§ 6 Abs. 2a); eignet sich der Zehennagel nicht für eine Spange, kann direkt danach beendet und dies rückseitig unter „Begründung“ vermerkt werden (§ 7 Abs. 2a).",
+            "Zwischenrechnung nach drei Einheiten möglich (§ 18 Abs. 12a); endgültige Abrechnungsfrist beträgt 9 Kalendermonate nach Ende des Abschlussmonats (§ 18 Abs. 5)."
+          ]
+        }
+      ],
+      "faq": [
+        {
+          "frage": "Wann verfällt eine Podologie-Verordnung bei einer Behandlungsunterbrechung?",
+          "antwort": "Nach § 7 Abs. 7 Vertrag § 125 Abs. 1 SGB V Podologie (i. d. F. vom 30.11.2020 inkl. Änderungen bis 16.06.2025) verliert die Verordnung bei einer Unterbrechung von 12 Kalenderwochen nach dem Tag der letzten Behandlung (bei Nagelspangenbehandlungen auch nach einem Kontrolltermin) ihre Gültigkeit. Die 14-Tage-Regel des § 16 Abs. 4 HeilM-RL gilt hier nicht (Kurzfassung)."
+        },
+        {
+          "frage": "Darf eine Podologiepraxis Termine ohne Arztrücksprache verschieben?",
+          "antwort": "Ja, in engem Rahmen: Nach § 7 Abs. 6 des Podologie-Vertrags ist eine Unter- oder Überschreitung der Frequenz zwischen den Behandlungstagen bis zu zwei Werktagen aus praxisorganisatorischen Gründen ohne ärztliche Rücksprache zulässig, sofern das Therapieziel gesichert bleibt (Kurzfassung)."
+        },
+        {
+          "frage": "Zählt ein Kontrolltermin bei der Nagelspange für die 12-Kalenderwochen-Frist?",
+          "antwort": "Ja. § 7 Abs. 7 des Podologie-Vertrags stellt ausdrücklich klar, dass die 12 Kalenderwochen nach dem Tag der letzten Behandlung und bei Nagelspangenbehandlungen auch nach einem Kontrolltermin berechnet werden (Kurzfassung)."
+        },
+        {
+          "frage": "Zählt die Erstbefundung in der Podologie als Behandlungsbeginn?",
+          "antwort": "Ja. Nach § 6 Abs. 2a Vertrag § 125 Abs. 1 SGB V Podologie gilt die Eingangs- bzw. Erstbefundung oder die erste Therapieeinheit als Behandlungsbeginn; eine gesonderte ärztliche Verordnung ist für die Befundung nicht nötig (Kurzfassung)."
+        },
+        {
+          "frage": "Wie lange gilt eine podologische Blankoverordnung nach § 125a SGB V?",
+          "antwort": "Nach § 13a Abs. 2 HeilM-RL ist eine Blankoverordnung im Bereich der Podologischen Therapie maximal 40 Wochen ab Verordnungsdatum gültig, sofern der Behandlungsbeginn innerhalb von 28 bzw. 14 Kalendertagen (§ 15 HeilM-RL) erfolgt ist (Kurzfassung)."
+        }
+      ],
+      "quelle_zeilen": "PoV:270-291, 305-310, 337-352, 377-385, 439-475, 550-630, 1039-1044, 1096-1117; RL:652-656, 703-705, 756-762, 2369-2372"
+    }
+  }
+}

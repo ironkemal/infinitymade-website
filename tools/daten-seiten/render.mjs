@@ -536,6 +536,7 @@ const FAMILIEN_UEBERSCHRIFTEN = Object.freeze({
   blanko_ergo: 'Blankoverordnung Ergotherapie (§ 125a SGB V)',
   schluessel: '§ 302 SGB V – Schlüsselverzeichnisse (Anlage 3 TP5)',
   telemedizin: 'Telemedizinische Leistungen (Videotherapie)',
+  fristen: 'Fristen: Behandlungsbeginn & Unterbrechung',
 });
 
 /**

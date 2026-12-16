@@ -17,6 +17,7 @@ import { join } from 'node:path';
 import {
   BEREICH_REIHENFOLGE,
   SCHLUESSEL_KAPITEL,
+  baueFristenSeiten,
   erzeugeSeitenModelle,
   formatiereZweitcodes,
   ladeAlleSeiten,
@@ -892,6 +893,129 @@ function erstelleFixtureRohdaten() {
         },
       },
     },
+    fristen: {
+      _meta: {
+        abgleich_am: '2026-12-16',
+        quelle: 'Heilmittel-Richtlinie (HeilM-RL)',
+        stand: '2025-05-15',
+        gueltig_ab: '2025-08-05',
+        link: 'https://www.g-ba.de/richtlinien/12/',
+        quelldateien: ['heilmittel-rl.txt'],
+      },
+      allgemein: {
+        slug: 'allgemein/heilmittel-fristen',
+        titel: 'Heilmittel-Fristen: Behandlungsbeginn, Unterbrechung & Verordnungsdauer',
+        h1: 'Heilmittel-Fristen nach HeilM-RL und § 125-Verträgen',
+        beschreibung: 'Fristen für Behandlungsbeginn und Unterbrechung nach HeilM-RL (Kurzfassung).',
+        tldr: 'Nach § 15 und § 16 Abs. 3 HeilM-RL gelten einheitliche Rahmenfristen, die durch die § 125-Verträge bereichsspezifisch ergänzt werden (Kurzfassung).',
+        tabelle_caption: 'Allgemeine Fristen nach HeilM-RL',
+        tabelle_hinweis: 'Abweichende Vertragsfristen der Fachbereiche stehen in den Bereichsübersichten.',
+        punkte: [
+          {
+            thema: 'Behandlungsbeginn',
+            inhalt: 'Regelfrist 28 Kalendertage, bei dringlichem Behandlungsbedarf 14 Kalendertage (Kurzfassung).',
+            fundstelle: '§ 15 Abs. 1 HeilM-RL',
+            quelle_zeilen: 'F-ALLG-10-20',
+          },
+          {
+            thema: 'Unterbrechung',
+            inhalt: 'Verordnung verliert grundsätzlich Gültigkeit bei Unterbrechung über die vertragliche Höchstdauer hinaus (Kurzfassung).',
+            fundstelle: '§ 16 Abs. 3 HeilM-RL',
+            quelle_zeilen: 'F-ALLG-21-30',
+          },
+        ],
+        vergleich_tabelle: {
+          caption: 'Fristen im Vergleich über alle vier Fachbereiche',
+          kopf: ['Fachbereich', 'Regelbeginn', 'Dringlicher Beginn', 'Max. Unterbrechung', 'Rechtsgrundlage'],
+          zeilen: [
+            ['Physiotherapie', '28 Kalendertage', '14 Kalendertage', '14 Kalendertage ohne Begründung', '§ 15 HeilM-RL; § 6 Physio-Vertrag'],
+            ['Ergotherapie', '28 Kalendertage', '14 Kalendertage', '14 Kalendertage', '§ 15 HeilM-RL; Ergo-Vertrag'],
+            ['Logopädie', '28 Kalendertage', '14 Kalendertage', '14 Kalendertage', '§ 15 HeilM-RL; Logo-Vertrag'],
+            ['Podologie', '28 Kalendertage', '14 Kalendertage', '56 Kalendertage', '§ 15 HeilM-RL; Podo-Vertrag'],
+          ],
+          hinweis: 'Kurzfassung ohne Gewähr; maßgeblich sind die jeweiligen Originalverträge.',
+          quelle_zeilen: 'F-VERGL-1-12',
+        },
+        hinweise_listen: [
+          {
+            titel: 'Hinweise zur Fristenberechnung (Kurzfassung)',
+            eintraege: ['Fristbeginn am Tag nach dem Ausstellungsdatum (Kurzfassung).'],
+          },
+        ],
+        faq: [
+          { frage: 'Wann muss die Behandlung beginnen?', antwort: 'Innerhalb von 28 Kalendertagen nach Ausstellung (§ 15 Abs. 1 HeilM-RL, Kurzfassung).' },
+          { frage: 'Was gilt bei dringlichem Bedarf?', antwort: '14 Kalendertage gemäß § 15 Abs. 1 Satz 2 HeilM-RL (Kurzfassung).' },
+          { frage: 'Welche Rolle spielen Verträge?', antwort: 'Sie regeln Unterbrechungsfristen bereichsspezifisch (§ 16 Abs. 3 HeilM-RL, Kurzfassung).' },
+        ],
+      },
+      bereiche: {
+        physio: {
+          slug: 'physiotherapie/fristen',
+          titel: 'Fristen Physiotherapie: Behandlungsbeginn & Unterbrechung',
+          h1: 'Fristen in der Physiotherapie',
+          beschreibung: 'Fristen in der Physiotherapie nach HeilM-RL und § 125-Vertrag (Kurzfassung).',
+          tldr: 'Behandlungsbeginn und Unterbrechungsfristen in der Physiotherapie (Kurzfassung).',
+          punkte: [
+            {
+              thema: 'Unterbrechung',
+              inhalt: 'Unterbrechungsregelung laut Physiotherapie-Vertrag (Kurzfassung).',
+              fundstelle: '§ 6 Vertrag § 125 Abs. 1 SGB V Physiotherapie',
+              quelle_zeilen: 'F-PHYS-1-10',
+            },
+          ],
+          hinweise_listen: [{ titel: 'Praxishinweis (Kurzfassung)', eintraege: ['Begründung auf der Verordnung dokumentieren.'] }],
+          faq: [{ frage: 'Wie lang ist die Beginnsfrist?', antwort: '28 Kalendertage nach § 15 HeilM-RL (Kurzfassung).' }],
+        },
+        ergo: {
+          slug: 'ergotherapie/fristen',
+          titel: 'Fristen Ergotherapie: Behandlungsbeginn & Unterbrechung',
+          h1: 'Fristen in der Ergotherapie',
+          beschreibung: 'Fristen in der Ergotherapie nach HeilM-RL und § 125-Vertrag (Kurzfassung).',
+          tldr: 'Behandlungsbeginn und Unterbrechungsfristen in der Ergotherapie (Kurzfassung).',
+          punkte: [
+            {
+              thema: 'Unterbrechung',
+              inhalt: 'Unterbrechungsregelung laut Ergotherapie-Vertrag (Kurzfassung).',
+              fundstelle: '§ 7 Vertrag § 125 Abs. 1 SGB V Ergotherapie',
+              quelle_zeilen: 'F-ERGO-1-10',
+            },
+          ],
+          faq: [{ frage: 'Wie lang ist die Beginnsfrist?', antwort: '28 Kalendertage nach § 15 HeilM-RL (Kurzfassung).' }],
+        },
+        logo: {
+          slug: 'logopaedie/fristen',
+          titel: 'Fristen Logopädie: Behandlungsbeginn & Unterbrechung',
+          h1: 'Fristen in der Logopädie',
+          beschreibung: 'Fristen in der Logopädie nach HeilM-RL und § 125-Vertrag (Kurzfassung).',
+          tldr: 'Behandlungsbeginn und Unterbrechungsfristen in der Logopädie (Kurzfassung).',
+          punkte: [
+            {
+              thema: 'Unterbrechung',
+              inhalt: 'Unterbrechungsregelung laut Logopädie-Vertrag (Kurzfassung).',
+              fundstelle: '§ 7 Vertrag § 125 Abs. 1 SGB V Stimm-, Sprech-, Sprach- und Schlucktherapie',
+              quelle_zeilen: 'F-LOGO-1-10',
+            },
+          ],
+          faq: [{ frage: 'Wie lang ist die Beginnsfrist?', antwort: '28 Kalendertage nach § 15 HeilM-RL (Kurzfassung).' }],
+        },
+        podologie: {
+          slug: 'podologie/fristen',
+          titel: 'Fristen Podologie: Behandlungsbeginn & Unterbrechung',
+          h1: 'Fristen in der Podologie',
+          beschreibung: 'Fristen in der Podologie nach HeilM-RL und § 125-Vertrag (Kurzfassung).',
+          tldr: 'Behandlungsbeginn und Unterbrechungsfristen in der Podologie (Kurzfassung).',
+          punkte: [
+            {
+              thema: 'Unterbrechung',
+              inhalt: 'Unterbrechungsregelung laut Podologie-Vertrag (Kurzfassung).',
+              fundstelle: '§ 7 Vertrag § 125 Abs. 1 SGB V Podologie',
+              quelle_zeilen: 'F-PODO-1-10',
+            },
+          ],
+          faq: [{ frage: 'Wie lang ist die Beginnsfrist?', antwort: '28 Kalendertage nach § 15 HeilM-RL (Kurzfassung).' }],
+        },
+      },
+    },
   };
 }
 
@@ -1368,6 +1492,7 @@ test('Render: alle Seitenfamilien erfüllen rechtliche Pflichten, Preise, Zuzahl
       'blanko',
       'blanko_ergo',
       'diagnosegruppe',
+      'fristen',
       'hpnr',
       'lhb',
       'massnahme',
@@ -1518,6 +1643,7 @@ test('End-to-End: Manifest-Bremse, --quellen-bestaetigen, fehlende Quelldateien 
     const heilmrlAllgemeinPfad = join(tmp, 'heilmrl-allgemein.json');
     const telePfad = join(tmp, 'telemedizin.json');
     const blankoErgoPfad = join(tmp, 'blanko-ergo.json');
+    const fristenPfad = join(tmp, 'fristen.json');
     const regelPfad = join(tmp, 'regelwerk-meta.json');
     const icdPfad = join(tmp, 'icd10gm2026syst_kodes.txt');
 
@@ -1556,6 +1682,7 @@ export const ERGO_PREISFENSTER = ${JSON.stringify(roh.ergo.ERGO_PREISFENSTER)};
     writeFileSync(heilmrlAllgemeinPfad, JSON.stringify(roh.heilmrlAllgemein), 'utf8');
     writeFileSync(telePfad, JSON.stringify(roh.telemedizin), 'utf8');
     writeFileSync(blankoErgoPfad, JSON.stringify(roh.blankoErgo), 'utf8');
+    writeFileSync(fristenPfad, JSON.stringify(roh.fristen), 'utf8');
     writeFileSync(
       regelPfad,
       readFileSync(standardQuellenPfade().regelwerk, 'utf8'),
@@ -1600,6 +1727,7 @@ export const ERGO_PREISFENSTER = ${JSON.stringify(roh.ergo.ERGO_PREISFENSTER)};
         heilmrlAllgemein: heilmrlAllgemeinPfad,
         telemedizin: telePfad,
         blankoErgo: blankoErgoPfad,
+        fristen: fristenPfad,
         regelwerk: regelPfad,
         icd10: icdPfad,
       },
@@ -1698,6 +1826,7 @@ export const ERGO_PREISFENSTER = ${JSON.stringify(roh.ergo.ERGO_PREISFENSTER)};
     assert.ok(laufRegelDefekt.lauf.gestoppt.some(m => m.includes('gestoppt: heilmrl_allgemein')));
     assert.ok(laufRegelDefekt.lauf.gestoppt.some(m => m.includes('gestoppt: telemedizin')));
     assert.ok(laufRegelDefekt.lauf.gestoppt.some(m => m.includes('gestoppt: blanko_ergo')));
+    assert.ok(laufRegelDefekt.lauf.gestoppt.some(m => m.includes('gestoppt: fristen')));
     assert.equal(readFileSync(dfHtmlPfad, 'utf8'), dfHtmlUrsprung);
   } finally {
     rmSync(tmp, { recursive: true, force: true });
@@ -2484,6 +2613,279 @@ test('Bremse & End-to-End mit eigenen pfaden: Hash-Stopp für blanko_ergo stoppt
       gespeicherteHashes: lauf1.neueHashes,
     });
     assert.ok(stopFehlt.gestoppteFamilien.has('blanko_ergo'));
+  } finally {
+    rmSync(tmp, { recursive: true, force: true });
+  }
+});
+
+test('Fristen-Familie: 5 Seiten, Kategorien, Vergleichstabelle, kein €, keine 5-stellige Nummer, quelle_zeilen ausgeblendet', () => {
+  const regelwerk = JSON.parse(readFileSync(standardQuellenPfade().regelwerk, 'utf8'));
+  for (const key of ['physio_vertrag', 'ergo_vertrag', 'logo_vertrag', 'podo_vertrag']) {
+    const volltext = regelwerk?.quellen?.[key]?.volltext || '';
+    assert.ok(volltext.length > 0, `${key} muss in regelwerk-meta.json gepflegt sein`);
+    assert.equal(/Stand\s+\d{2}\.\d{2}\.\d{4}/.test(volltext), false, `${key} volltext darf kein „Stand TT.MM.JJJJ“ enthalten`);
+  }
+
+  const fristenFixture = {
+    _meta: {
+      abgleich_am: '2026-12-16',
+      quelle: 'Heilmittel-Richtlinie (HeilM-RL)',
+      stand: '2025-05-15',
+      gueltig_ab: '2025-08-05',
+      link: 'https://www.g-ba.de/richtlinien/12/',
+      quelldateien: ['heilmittel-rl.txt'],
+    },
+    allgemein: {
+      slug: 'allgemein/heilmittel-fristen',
+      titel: 'Heilmittel-Fristen: Behandlungsbeginn & Unterbrechung',
+      h1: 'Heilmittel-Fristen im Überblick',
+      beschreibung: 'Fristen für Behandlungsbeginn und Unterbrechung nach HeilM-RL (Kurzfassung).',
+      tldr: 'Fristen nach § 15 und § 16 Abs. 3 HeilM-RL (Kurzfassung).',
+      tabelle_caption: 'Allgemeine Fristen laut HeilM-RL',
+      tabelle_hinweis: 'Details je Fachbereich stehen in den verlinkten Bereichsseiten.',
+      punkte: [
+        {
+          thema: 'Behandlungsbeginn',
+          inhalt: '28 Kalendertage, bei dringlichem Bedarf 14 Kalendertage (Kurzfassung).',
+          fundstelle: '§ 15 Abs. 1 HeilM-RL',
+          quelle_zeilen: 'F-ALLG-1-10',
+        },
+        { thema: '', inhalt: 'Unvollständig', fundstelle: '§ 15' },
+      ],
+      vergleich_tabelle: {
+        caption: 'Fristen im Vergleich',
+        kopf: ['Fachbereich', 'Regelbeginn', 'Dringlich', 'Unterbrechung', 'Fundstelle'],
+        zeilen: [
+          ['Physiotherapie', '28 Kalendertage', '14 Kalendertage', '14 Kalendertage', '§ 15 HeilM-RL; § 6 Vertrag'],
+          ['Ergotherapie', '28 Kalendertage', '14 Kalendertage', '14 Kalendertage', '§ 15 HeilM-RL; § 7 Vertrag'],
+          ['Logopädie', '28 Kalendertage', '14 Kalendertage', '14 Kalendertage', '§ 15 HeilM-RL; § 7 Vertrag'],
+          ['Podologie', '28 Kalendertage', '14 Kalendertage', '56 Kalendertage', '§ 15 HeilM-RL; § 7 Vertrag'],
+        ],
+        hinweis: 'Kurzfassung; maßgeblich sind Originalrichtlinie und Verträge.',
+        quelle_zeilen: 'F-VT-99-111',
+      },
+      hinweise_listen: [
+        { titel: 'Hinweise (Kurzfassung)', eintraege: ['Fristbeginn am Tag nach der Ausstellung.'] },
+        { titel: 'Leere Liste', eintraege: [''] },
+      ],
+      faq: [
+        { frage: 'Frage 1?', antwort: 'Antwort 1 (Kurzfassung).' },
+        { frage: 'Frage 2?', antwort: 'Antwort 2 (Kurzfassung).' },
+        { frage: 'Frage 3?', antwort: 'Antwort 3 (Kurzfassung).' },
+        { frage: 'Frage 4?', antwort: 'Antwort 4 (Kurzfassung).' },
+        { frage: 'Frage 5?', antwort: 'Antwort 5 (Kurzfassung).' },
+        { frage: 'Frage 6?', antwort: 'Überzählige Frage wird gekappt.' },
+      ],
+    },
+    bereiche: {
+      physio: {
+        slug: 'physiotherapie/fristen',
+        titel: 'Fristen Physiotherapie: Behandlungsbeginn & Unterbrechung',
+        h1: 'Fristen in der Physiotherapie',
+        beschreibung: 'Fristen Physiotherapie (Kurzfassung).',
+        tldr: 'Fristen in der Physiotherapie nach § 15 HeilM-RL und Vertrag (Kurzfassung).',
+        punkte: [
+          { thema: 'Beginn', inhalt: '28 Kalendertage (Kurzfassung).', fundstelle: '§ 15 Abs. 1 HeilM-RL', quelle_zeilen: 'F-PH-1' },
+        ],
+        faq: [{ frage: 'Frist Physio?', antwort: '28 Kalendertage (Kurzfassung).' }],
+      },
+      ergo: {
+        slug: 'ergotherapie/fristen',
+        titel: 'Fristen Ergotherapie: Behandlungsbeginn & Unterbrechung',
+        h1: 'Fristen in der Ergotherapie',
+        beschreibung: 'Fristen Ergotherapie (Kurzfassung).',
+        tldr: 'Fristen in der Ergotherapie nach § 15 HeilM-RL und Vertrag (Kurzfassung).',
+        punkte: [
+          { thema: 'Beginn', inhalt: '28 Kalendertage (Kurzfassung).', fundstelle: '§ 15 Abs. 1 HeilM-RL', quelle_zeilen: 'F-ER-1' },
+        ],
+        faq: [{ frage: 'Frist Ergo?', antwort: '28 Kalendertage (Kurzfassung).' }],
+      },
+      logo: {
+        slug: 'logopaedie/fristen',
+        titel: 'Fristen Logopädie: Behandlungsbeginn & Unterbrechung',
+        h1: 'Fristen in der Logopädie',
+        beschreibung: 'Fristen Logopädie (Kurzfassung).',
+        tldr: 'Fristen in der Logopädie nach § 15 HeilM-RL und Vertrag (Kurzfassung).',
+        punkte: [
+          { thema: 'Beginn', inhalt: '28 Kalendertage (Kurzfassung).', fundstelle: '§ 15 Abs. 1 HeilM-RL', quelle_zeilen: 'F-LO-1' },
+        ],
+        faq: [{ frage: 'Frist Logo?', antwort: '28 Kalendertage (Kurzfassung).' }],
+      },
+      podologie: {
+        slug: 'podologie/fristen',
+        titel: 'Fristen Podologie: Behandlungsbeginn & Unterbrechung',
+        h1: 'Fristen in der Podologie',
+        beschreibung: 'Fristen Podologie (Kurzfassung).',
+        tldr: 'Fristen in der Podologie nach § 15 HeilM-RL und Vertrag (Kurzfassung).',
+        punkte: [
+          { thema: 'Beginn', inhalt: '28 Kalendertage (Kurzfassung).', fundstelle: '§ 15 Abs. 1 HeilM-RL', quelle_zeilen: 'F-PO-1' },
+        ],
+        faq: [{ frage: 'Frist Podo?', antwort: '28 Kalendertage (Kurzfassung).' }],
+      },
+    },
+  };
+
+  const direkt = baueFristenSeiten(fristenFixture, regelwerk);
+  assert.equal(direkt.length, 5);
+
+  const roh = { ...erstelleFixtureRohdaten(), fristen: fristenFixture, regelwerk };
+  const seiten = erzeugeSeitenModelle(roh, { heute: '2026-12-16' });
+  const fristenSeiten = seiten.filter(s => s.familie === 'fristen');
+  assert.equal(fristenSeiten.length, 5, 'Genau 5 Fristen-Seiten erwartet');
+  assert.deepEqual(
+    fristenSeiten.map(s => [s.slug, s.kategorie]).sort((a, b) => vergleicheStabil(a[0], b[0])),
+    [
+      ['allgemein/heilmittel-fristen', 'genel'],
+      ['ergotherapie/fristen', 'ergo'],
+      ['logopaedie/fristen', 'logo'],
+      ['physiotherapie/fristen', 'physio'],
+      ['podologie/fristen', 'podologie'],
+    ]
+  );
+
+  const alleMap = new Map(seiten.map(s => [s.slug, s]));
+  const allg = fristenSeiten.find(s => s.slug === 'allgemein/heilmittel-fristen');
+  assert.equal(allg.tabellen.length, 2);
+  assert.deepEqual(allg.tabellen[0].kopf, ['Regelungsbereich', 'Regelung laut HeilM-RL (Kurzfassung)', 'Fundstelle']);
+  assert.equal(allg.tabellen[0].zeilen.length, 1, 'Unvollständiger Punkt muss gefiltert werden');
+  assert.equal(allg.tabellen[1].kopf.length, 5);
+  assert.equal(allg.tabellen[1].zeilen.length, 4);
+  assert.equal(allg.tabellen[1].schluessel_wert, true);
+  assert.ok(allg.tabellen[1].hinweis);
+  assert.equal(allg.listen.length, 1, 'Leere Liste muss gefiltert werden');
+  assert.equal(allg.faq.length, 5, 'FAQ darf maximal 5 Einträge enthalten');
+  assert.equal(allg.quellen.length, 5, 'Allgemeine Seite braucht HeilM-RL + 4 Verträge');
+
+  for (const s of fristenSeiten) {
+    assert.equal(s.datenfamilie, 'fristen');
+    if (s.slug !== 'allgemein/heilmittel-fristen') {
+      assert.equal(s.tabellen.length, 1);
+      assert.deepEqual(s.tabellen[0].kopf, ['Regelungsbereich', 'Regelung laut Vertrag und HeilM-RL (Kurzfassung)', 'Fundstelle']);
+      assert.equal(s.quellen.length, 2, `Bereichsseite ${s.slug} braucht HeilM-RL + Bereichsvertrag`);
+      assert.ok(s.verwandt.includes('allgemein/heilmittel-fristen'));
+    }
+
+    const serialisiert = JSON.stringify(s);
+    assert.equal(serialisiert.includes('quelle_zeilen'), false, `quelle_zeilen darf nicht im Modell von ${s.slug} stehen`);
+    assert.equal(serialisiert.includes('F-ALLG-1-10'), false);
+    assert.equal(serialisiert.includes('F-VT-99-111'), false);
+
+    const html = renderSeite(s, { freigegebeneMap: alleMap });
+    pruefeHtmlPflichten(html, {
+      erwartetUrl: s.url,
+      istPreisseite: false,
+      istIcdSeite: false,
+      ctaTyp: s.kategorie === 'ergo' || s.kategorie === 'logo' ? 'sanft' : 'voll',
+    });
+    assert.ok(html.includes('Kurzfassung'), `Kurzfassung-Kennzeichnung fehlt auf ${s.slug}`);
+    assert.equal(html.includes('€'), false, `Keine Preisangabe (€) auf ${s.slug} erlaubt`);
+    assert.doesNotMatch(html, /\b\d{5}\b/, `Keine 5-stellige Nummer auf ${s.slug} erlaubt`);
+    assert.equal(html.includes('quelle_zeilen'), false);
+    assert.equal(html.includes('F-VT-99-111'), false);
+  }
+
+  // Fallback ohne regelwerk.quellen
+  const ohneRegelwerk = baueFristenSeiten(fristenFixture, {});
+  assert.equal(ohneRegelwerk.length, 5);
+  assert.ok(ohneRegelwerk[0].quellen.every(q => q.herausgeber && q.titel));
+
+  // Familie über gestoppteFamilien abschaltbar
+  const ohneFristen = erzeugeSeitenModelle(roh, {
+    heute: '2026-12-16',
+    gestoppteFamilien: new Set(['fristen']),
+  });
+  assert.equal(ohneFristen.some(s => s.datenfamilie === 'fristen'), false);
+  assert.ok(ohneFristen.some(s => s.familie === 'telemedizin'));
+});
+
+test('Bremse: Hash-Stopp für fristen stoppt nur fristen', async () => {
+  const tmp = mkdtempSync(join(tmpdir(), 'praxura-fristen-bremse-'));
+  try {
+    const datenDir = join(tmp, 'daten');
+    mkdirSync(datenDir, { recursive: true });
+    const fristenPfad = join(tmp, 'fristen.json');
+    const telePfad = join(tmp, 'telemedizin.json');
+    const regelPfad = join(tmp, 'regelwerk-meta.json');
+    const roh = erstelleFixtureRohdaten();
+    writeFileSync(fristenPfad, JSON.stringify(roh.fristen), 'utf8');
+    writeFileSync(telePfad, JSON.stringify(roh.telemedizin), 'utf8');
+    writeFileSync(regelPfad, readFileSync(standardQuellenPfade().regelwerk, 'utf8'), 'utf8');
+
+    const pfade = { fristen: fristenPfad, telemedizin: telePfad, regelwerk: regelPfad };
+    const lauf1 = pruefeQuellenHashes({ rootDir: tmp, rohdaten: {}, pfade, gespeicherteHashes: {} });
+    assert.equal(lauf1.gestoppteFamilien.size, 0);
+    assert.ok(lauf1.neueHashes.fristen);
+
+    // End-to-End-Lauf mit eigenen Pfaden
+    const planPfad = join(tmp, 'plan.json');
+    const freigabePfad = join(tmp, 'freigabe.json');
+    const sitemapPfad = join(tmp, 'sitemap-daten.xml');
+    const laufPfad = join(tmp, '_lauf.json');
+    writeFileSync(
+      planPfad,
+      JSON.stringify({ start: '2026-12-16', genel_pro_tag: 2, bereich_pro_tag: 8, rotation: ['podologie', 'physio', 'ergo', 'logo'], auffuellen: true }),
+      'utf8'
+    );
+    writeFileSync(freigabePfad, JSON.stringify({ freigegeben: {} }), 'utf8');
+
+    const e2eLauf = await fuehreLaufAus({
+      rootDir: tmp,
+      heute: '2026-12-16',
+      pfade,
+      planPfad,
+      freigabePfad,
+      datenDir,
+      sitemapPfad,
+      laufPfad,
+    });
+    assert.equal(e2eLauf.lauf.gestoppt.some(m => m.includes('fristen')), false);
+    const allgHtmlPfad = join(datenDir, 'allgemein', 'heilmittel-fristen.html');
+    assert.ok(existsSync(allgHtmlPfad), 'allgemein/heilmittel-fristen.html muss erzeugt werden');
+    const allgHtmlUrsprung = readFileSync(allgHtmlPfad, 'utf8');
+    const sitemap = readFileSync(sitemapPfad, 'utf8');
+    assert.ok(sitemap.includes('/daten/allgemein/heilmittel-fristen.html'));
+
+    // Änderung an fristen.json -> fristen stoppt im E2E-Lauf und bewahrt HTML, telemedizin bleibt aktiv
+    writeFileSync(fristenPfad, JSON.stringify({ ...roh.fristen, geaendert: true }), 'utf8');
+    const e2eStop = await fuehreLaufAus({
+      rootDir: tmp,
+      heute: '2026-12-17',
+      pfade,
+      planPfad,
+      freigabePfad,
+      datenDir,
+      sitemapPfad,
+      laufPfad,
+    });
+    assert.ok(e2eStop.lauf.gestoppt.some(m => m.includes('gestoppt: fristen')));
+    // Im Fixture fehlen Positionsdateien; telemedizin ist daher schon im ersten Lauf gestoppt.
+    // Entscheidend: die Änderung an fristen.json fügt nur den fristen-Stopp hinzu.
+    const neueStopps = e2eStop.lauf.gestoppt.filter(m => !e2eLauf.lauf.gestoppt.includes(m));
+    assert.deepEqual(neueStopps.map(m => m.split(' – ')[0]), ['gestoppt: fristen']);
+    assert.equal(readFileSync(allgHtmlPfad, 'utf8'), allgHtmlUrsprung);
+
+    // Isolierte Hash-Prüfung: Änderung an fristen.json -> nur fristen stoppt
+    const stopAend = pruefeQuellenHashes({
+      rootDir: tmp,
+      rohdaten: {},
+      pfade,
+      gespeicherteHashes: lauf1.neueHashes,
+    });
+    assert.ok(stopAend.gestoppteFamilien.has('fristen'));
+    assert.equal(stopAend.gestoppteFamilien.has('telemedizin'), false);
+    assert.equal(stopAend.gestoppteFamilien.has('blanko'), false);
+    assert.ok(stopAend.meldungen.some(m => m.includes('gestoppt: fristen')));
+
+    // Fehlende fristen.json -> fristen stoppt isoliert
+    rmSync(fristenPfad);
+    const stopFehlt = pruefeQuellenHashes({
+      rootDir: tmp,
+      rohdaten: {},
+      pfade,
+      gespeicherteHashes: lauf1.neueHashes,
+    });
+    assert.ok(stopFehlt.gestoppteFamilien.has('fristen'));
+    assert.equal(stopFehlt.gestoppteFamilien.has('telemedizin'), false);
   } finally {
     rmSync(tmp, { recursive: true, force: true });
   }
