@@ -80,6 +80,7 @@ export const FAMILIEN_RANG = Object.freeze({
   telemedizin: 7,
   fristen: 8,
   leistungsbeschreibung: 9,
+  korrekturverfahren: 10,
 });
 
 // Kapitelnummern und Schlüsselbezeichnungen aus dem Textkörper (nicht Inhaltsverzeichnis)
@@ -2803,6 +2804,183 @@ export function baueLeistungsbeschreibungSeiten(daten, regelwerk = {}, positione
   return seiten;
 }
 
+function quelleneintragKorrekturverfahren(meta, regelwerk) {
+  const q = regelwerk?.quellen?.korrekturverfahren;
+  if (q && q.volltext) {
+    return {
+      volltext: q.volltext,
+      link: q.link || null,
+    };
+  }
+  if (q && (q.titel || q.herausgeber)) {
+    return { ...q };
+  }
+  const titel = String(
+    meta?.quelle || 'Gemeinsame Umsetzungsempfehlungen zum Korrekturverfahren im Heilmittelbereich'
+  ).trim();
+  const link =
+    meta?.link ||
+    'https://www.gkv-datenaustausch.de/media/dokumente/leistungserbringer_1/sonstige_leistungserbringer/technische_anlagen_aktuell_4/Gemeinsame_Umsetzungsempfehlungen_zum_Korrekturverfahren_Heilmittel_20250213.pdf';
+  if (meta?.herausgeber) {
+    return {
+      herausgeber: String(meta.herausgeber).trim(),
+      titel,
+      stand: meta?.stand || null,
+      gueltig_ab: meta?.gueltig_ab || null,
+      link,
+    };
+  }
+  const teile = [titel];
+  const standDe = formatDatumDe(meta?.stand);
+  if (standDe) teile.push(`Stand ${standDe}`);
+  const gueltigDe = formatDatumDe(meta?.gueltig_ab);
+  if (gueltigDe) teile.push(`gültig ab ${gueltigDe}`);
+  return {
+    volltext: teile.join(', '),
+    link,
+  };
+}
+
+/**
+ * Erzeugt die Datenseiten der Familie `korrekturverfahren` (`allgemein/korrekturverfahren-*`).
+ * Interne `quelle_zeilen`-Felder werden nicht in die Seitenmodelle übernommen.
+ *
+ * @param {any} daten
+ * @param {any} [regelwerk={}]
+ * @returns {any[]}
+ */
+export function baueKorrekturverfahrenSeiten(daten, regelwerk = {}) {
+  if (!daten || typeof daten !== 'object' || !Array.isArray(daten.seiten)) return [];
+  const meta = daten._meta || {};
+  const abgleichAm = meta.abgleich_am || null;
+  const quelleKorrektur = quelleneintragKorrekturverfahren(meta, regelwerk);
+
+  const bereinigeListen = satz =>
+    Array.isArray(satz?.hinweise_listen)
+      ? satz.hinweise_listen
+          .map(l => ({
+            titel: String(l?.titel || '').trim(),
+            eintraege: Array.isArray(l?.eintraege)
+              ? l.eintraege.map(e => String(e || '').trim()).filter(Boolean)
+              : [],
+          }))
+          .filter(l => l.titel && l.eintraege.length > 0)
+      : [];
+
+  const bereinigeFaq = satz =>
+    Array.isArray(satz?.faq)
+      ? satz.faq
+          .map(f => ({
+            frage: String(f?.frage || '').trim(),
+            antwort: String(f?.antwort || '').trim(),
+          }))
+          .filter(f => f.frage && f.antwort)
+          .slice(0, 5)
+      : [];
+
+  const bereinigePunkteZeilen = satz =>
+    Array.isArray(satz?.punkte)
+      ? satz.punkte
+          .map(p => [
+            String(p?.thema || '').trim(),
+            String(p?.inhalt || '').trim(),
+            String(p?.fundstelle || '').trim(),
+          ])
+          .filter(([thema, inhalt, fundstelle]) => Boolean(thema && inhalt && fundstelle))
+      : [];
+
+  const seiten = [];
+  for (const eintrag of daten.seiten) {
+    if (!eintrag || typeof eintrag !== 'object') continue;
+    const slug = String(eintrag.slug || '').trim();
+    if (!slug.startsWith('allgemein/korrekturverfahren')) continue;
+
+    const titel = String(eintrag.titel || '').trim();
+    const h1 = String(eintrag.h1 || titel).trim();
+    const tldr = String(eintrag.tldr || '').trim();
+    const punkteZeilen = bereinigePunkteZeilen(eintrag);
+
+    const zt = eintrag.zusatz_tabelle;
+    const ztKopf = Array.isArray(zt?.kopf)
+      ? zt.kopf.map(k => String(k ?? '').trim()).filter(Boolean)
+      : [];
+    const ztZeilen = Array.isArray(zt?.zeilen)
+      ? zt.zeilen
+          .filter(z => Array.isArray(z) && (ztKopf.length === 0 || z.length === ztKopf.length))
+          .map(z => z.map(w => String(w ?? '').trim()))
+          .filter(z => Boolean(z[0]) && z.slice(1).some(Boolean))
+      : [];
+
+    const tabellen = [];
+    if (punkteZeilen.length > 0) {
+      tabellen.push({
+        caption: String(eintrag.tabelle_caption || titel).trim(),
+        kopf: ['Thema', 'Empfehlung (Kurzfassung)', 'Fundstelle'],
+        zeilen: punkteZeilen,
+        schluessel_wert: true,
+        ...(eintrag.tabelle_hinweis && String(eintrag.tabelle_hinweis).trim()
+          ? { hinweis: String(eintrag.tabelle_hinweis).trim() }
+          : {}),
+      });
+    }
+    if (ztKopf.length > 0 && ztZeilen.length > 0) {
+      tabellen.push({
+        caption: String(zt.caption || titel).trim(),
+        kopf: ztKopf,
+        zeilen: ztZeilen,
+        schluessel_wert: true,
+        ...(zt.hinweis && String(zt.hinweis).trim() ? { hinweis: String(zt.hinweis).trim() } : {}),
+      });
+    }
+
+    if (!titel || !tldr || tabellen.length === 0) continue;
+
+    seiten.push({
+      slug,
+      url: `/daten/${slug}.html`,
+      kategorie: BEREICHE.genel.schluessel,
+      familie: 'korrekturverfahren',
+      datenfamilie: 'korrekturverfahren',
+      titel,
+      h1,
+      beschreibung: kuerzeBeschreibung(eintrag.beschreibung || tldr),
+      tldr,
+      tabellen,
+      listen: bereinigeListen(eintrag),
+      faq: bereinigeFaq(eintrag),
+      quellen: [{ ...quelleKorrektur }],
+      abgleich_am: abgleichAm,
+      verwandt: [],
+      cta_typ: BEREICHE.genel.cta_typ,
+    });
+  }
+
+  if (seiten.length === 0) return seiten;
+  const uebersichtSlug =
+    seiten.find(s => s.slug === 'allgemein/korrekturverfahren-heilmittel')?.slug || seiten[0].slug;
+  const alleSlugs = seiten.map(s => s.slug);
+
+  for (const s of seiten) {
+    const andereKorrektur = alleSlugs.filter(slug => slug !== s.slug);
+    if (s.slug === uebersichtSlug) {
+      s.verwandt = [
+        ...andereKorrektur,
+        'allgemein/schluessel-verarbeitungskennzeichen',
+        'allgemein/schluessel-zuzahlungskennzeichen',
+      ];
+    } else {
+      const andereThemen = andereKorrektur.filter(slug => slug !== uebersichtSlug);
+      s.verwandt = [
+        uebersichtSlug,
+        ...andereThemen,
+        'allgemein/schluessel-verarbeitungskennzeichen',
+      ];
+    }
+  }
+
+  return seiten;
+}
+
 /**
  * Verknüpft verwandte Seiten bidirektional (Diagnosegruppe <-> LHB <-> HPNR <-> Vergleich/Blanko).
  * Veraltete HPNR-Einträge werden nicht aus Diagnosegruppen heraus verlinkt.
@@ -2914,6 +3092,7 @@ function extrahiereFensterZeilen(fensterListe) {
  * @param {any} [rohdaten.blankoErgo]
  * @param {any} [rohdaten.fristen]
  * @param {any} [rohdaten.leistungsbeschreibung]
+ * @param {any} [rohdaten.korrekturverfahren]
  * @param {any} [rohdaten.regelwerk]
  * @param {Record<string, string> | Map<string, string> | null} [rohdaten.icd10Titel]
  * @param {{ heute: string, gestoppteFamilien?: Set<string> }} optionen
@@ -3067,6 +3246,12 @@ export function erzeugeSeitenModelle(rohdaten, { heute, gestoppteFamilien = new 
     );
   }
 
+  // 13. Korrekturverfahren (§ 302 SGB V, Heilmittel)
+  const korrekturverfahren = rohdaten?.korrekturverfahren || null;
+  if (korrekturverfahren && !gestoppteFamilien.has('korrekturverfahren')) {
+    seiten.push(...baueKorrekturverfahrenSeiten(korrekturverfahren, regelwerk));
+  }
+
   // Stabile Sortierung: Bereich -> Familie (DG -> LHB -> HPNR) -> Priorität -> Slug
   seiten.sort((a, b) => {
     const bA = BEREICH_REIHENFOLGE.indexOf(a.kategorie);
@@ -3103,6 +3288,7 @@ export function standardQuellenPfade(rootDir = STANDARD_ROOT) {
     blankoErgo: join(rootDir, 'tools', 'daten-seiten', 'daten', 'blanko-ergo.json'),
     fristen: join(rootDir, 'tools', 'daten-seiten', 'daten', 'fristen.json'),
     leistungsbeschreibung: join(rootDir, 'tools', 'daten-seiten', 'daten', 'leistungsbeschreibung.json'),
+    korrekturverfahren: join(rootDir, 'tools', 'daten-seiten', 'daten', 'korrekturverfahren.json'),
     regelwerk: join(rootDir, 'tools', 'daten-seiten', 'daten', 'regelwerk-meta.json'),
     icd10: join(rootDir, 'wissensbank/gemeinsam/icd-10-gm/Klassifikationsdateien/icd10gm2026syst_kodes.txt'),
   };
@@ -3182,11 +3368,12 @@ export async function ladeRohdaten({ rootDir = STANDARD_ROOT, pfade = null } = {
   const blankoErgo = await lade('blankoErgo', leseJson);
   const fristen = await lade('fristen', leseJson);
   const leistungsbeschreibung = await lade('leistungsbeschreibung', leseJson);
+  const korrekturverfahren = await lade('korrekturverfahren', leseJson);
   const gesuchteIcds = Object.keys(regelwerk?.blanko_icd_korrekturen || {});
   const icd10Titel = await lade('icd10', datei => ladeIcd10TitelSelektiv(datei, gesuchteIcds));
 
   return {
-    rohdaten: { diagnosegruppen, katalog, podologie, physio, logo, ergo, anlage3, massnahmen, heilmrlAllgemein, telemedizin, blankoErgo, fristen, leistungsbeschreibung, regelwerk, icd10Titel, unlesbareQuellen },
+    rohdaten: { diagnosegruppen, katalog, podologie, physio, logo, ergo, anlage3, massnahmen, heilmrlAllgemein, telemedizin, blankoErgo, fristen, leistungsbeschreibung, korrekturverfahren, regelwerk, icd10Titel, unlesbareQuellen },
     pfade: quellen,
   };
 }

@@ -49,6 +49,7 @@ const ALLE_DATENFAMILIEN = Object.freeze([
   'blanko_ergo',
   'fristen',
   'leistungsbeschreibung',
+  'korrekturverfahren',
 ]);
 
 /**
@@ -309,6 +310,7 @@ export function pruefeQuellenHashes({
     { familie: 'blanko_ergo', hashSchluessel: 'blanko_ergo', pfad: quellPfad('blankoErgo') },
     { familie: 'fristen', hashSchluessel: 'fristen', pfad: quellPfad('fristen') },
     { familie: 'leistungsbeschreibung', hashSchluessel: 'leistungsbeschreibung', pfad: quellPfad('leistungsbeschreibung') },
+    { familie: 'korrekturverfahren', hashSchluessel: 'korrekturverfahren', pfad: quellPfad('korrekturverfahren') },
   ];
   for (const { familie, hashSchluessel, pfad } of modulPruefungen) {
     if (
@@ -470,7 +472,9 @@ function fallbackMetaAusSlug(slug) {
                         ? 'fristen'
                         : datei === 'leistungsbeschreibung' || datei.startsWith('leistungsbeschreibung-')
                           ? 'leistungsbeschreibung'
-                          : 'vergleich';
+                          : datei === 'korrekturverfahren' || datei.startsWith('korrekturverfahren-')
+                            ? 'korrekturverfahren'
+                            : 'vergleich';
   return {
     slug,
     url: `/daten/${slug}.html`,

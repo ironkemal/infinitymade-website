@@ -760,7 +760,7 @@ yeniden araştırılıyor demektir.
 
 | Dosya | Sürüm | Ab | Durum |
 |---|---|---|---|
-| `Gemeinsame_Umsetzungsempfehlungen_zum_Korrekturverfahren_Heilmittel_20250213` | — | 01.10.2025 | ✅ GEÇERLİ |
+| `Gemeinsame_Umsetzungsempfehlungen_zum_Korrekturverfahren_Heilmittel_20250213` | — | 01.10.2025 | ✅ GEÇERLİ · GEO `korrekturverfahren` (16.12.2026; SHA yayıncıyla aynı) |
 | `Anhang_04c…Verfahrensdokumentation-Erlaeuterungen_zum_Formular` | — | 24.09.2025 | ✅ GEÇERLİ |
 | `Anhang_04c…Formular_Verfahrensbeschreibung_Image-Link-Verfahren (1)` | — | — | ✅ GEÇERLİ |
 | `2024_09_01_Empfehlungen_zur_Umsetzung_der_Beschaeftigtennummer` | — | 01.09.2024 | ✅ GEÇERLİ |

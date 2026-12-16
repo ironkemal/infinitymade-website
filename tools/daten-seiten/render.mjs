@@ -538,6 +538,7 @@ const FAMILIEN_UEBERSCHRIFTEN = Object.freeze({
   telemedizin: 'Telemedizinische Leistungen (Videotherapie)',
   fristen: 'Fristen: Behandlungsbeginn & Unterbrechung',
   leistungsbeschreibung: 'Leistungsbeschreibung (Anlage 1 § 125-Vertrag)',
+  korrekturverfahren: 'Korrekturverfahren (§ 302 SGB V, Heilmittel)',
 });
 
 /**

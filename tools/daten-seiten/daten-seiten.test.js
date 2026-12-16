@@ -18,6 +18,7 @@ import {
   BEREICH_REIHENFOLGE,
   SCHLUESSEL_KAPITEL,
   baueFristenSeiten,
+  baueKorrekturverfahrenSeiten,
   baueLeistungsbeschreibungSeiten,
   erzeugeSeitenModelle,
   formatiereZweitcodes,
@@ -114,7 +115,7 @@ function pruefeHtmlPflichten(html, { erwartetUrl, istPreisseite = false, istIcdS
   // Interne Zeilenverweise (quelle_zeilen-Kürzel) dürfen nie im sichtbaren Text landen
   assert.doesNotMatch(
     html,
-    /\b(?:EA1|LA1|EV|LV|PV|PoV):\s?\d/,
+    /\b(?:EA1|LA1|PA1|PoA1a|PoA1c|EV|LV|PV|PoV|KV):\s?\d/,
     `Interner Zeilenverweis im Seitentext auf ${erwartetUrl}`
   );
 
@@ -1372,6 +1373,86 @@ function erstelleFixtureRohdaten() {
         },
       },
     },
+    korrekturverfahren: {
+      _meta: {
+        abgleich_am: '2026-12-16',
+        quelle: 'Gemeinsame Umsetzungsempfehlungen zum Korrekturverfahren im Heilmittelbereich',
+        stand: '2025-02-13',
+        gueltig_ab: '2025-10-01',
+        link: 'https://www.gkv-datenaustausch.de/media/dokumente/leistungserbringer_1/sonstige_leistungserbringer/technische_anlagen_aktuell_4/Gemeinsame_Umsetzungsempfehlungen_zum_Korrekturverfahren_Heilmittel_20250213.pdf',
+        quelldateien: ['Gemeinsame_Umsetzungsempfehlungen_zum_Korrekturverfahren_Heilmittel_20250213.txt'],
+      },
+      seiten: [
+        {
+          slug: 'allgemein/korrekturverfahren-heilmittel',
+          titel: 'Korrekturverfahren Heilmittel (§ 302 SGB V): Übersicht & VKZ',
+          h1: 'Korrekturverfahren im Heilmittelbereich – Übersicht (VKZ 1, 2, 3, 4, 10)',
+          beschreibung: 'Übersicht zum Korrekturverfahren im Heilmittelbereich nach § 302 SGB V (Kurzfassung).',
+          tldr: 'Rechnungen im Korrekturverfahren müssen per DTA mit eindeutigem Verarbeitungskennzeichen je Rechnung übermittelt werden (Kurzfassung).',
+          tabelle_caption: 'Grundsätze des Korrekturverfahrens im Heilmittelbereich',
+          tabelle_hinweis: 'Kurzfassung; maßgeblich sind die Gemeinsamen Umsetzungsempfehlungen.',
+          punkte: [
+            {
+              thema: 'DTA-Pflicht',
+              inhalt: 'Rechnungen im Korrekturverfahren sind verbindlich per DTA zu übermitteln (Kurzfassung).',
+              fundstelle: 'Allgemeines',
+              quelle_zeilen: 'KV: 8-11',
+            },
+          ],
+          zusatz_tabelle: {
+            caption: 'Verarbeitungskennzeichen (VKZ) im Überblick',
+            kopf: ['VKZ', 'Bedeutung', 'Fundstelle'],
+            zeilen: [
+              ['01 (VKZ 1)', 'Erstrechnung', 'Allgemeines'],
+              ['02 (VKZ 2)', 'Nachforderung', 'Allgemeines; Nr. 1'],
+              ['04 (VKZ 4)', 'Korrekturrechnung', 'Allgemeines; Nr. 3'],
+            ],
+            hinweis: 'Innerhalb einer Rechnung darf nur ein Verarbeitungskennzeichen genutzt werden.',
+            quelle_zeilen: 'KV: 13-25',
+          },
+          hinweise_listen: [
+            {
+              titel: 'Wichtige Grundsätze (Kurzfassung)',
+              eintraege: ['Je Verarbeitungskennzeichen ist eine eigene Rechnung zu übermitteln (Kurzfassung).'],
+            },
+          ],
+          faq: [
+            {
+              frage: 'Dürfen mehrere VKZ in einer Rechnung gemischt werden?',
+              antwort: 'Nein, je Verarbeitungskennzeichen ist eine eigene Rechnung zu übermitteln (Kurzfassung).',
+            },
+          ],
+        },
+        {
+          slug: 'allgemein/korrekturverfahren-nachforderung',
+          titel: 'Nachforderung (VKZ 2) im Korrekturverfahren Heilmittel',
+          h1: 'Nachforderung mit VKZ 2 im Korrekturverfahren',
+          beschreibung: 'Wann und wie eine Nachforderung (VKZ 2) im Heilmittelbereich gestellt wird (Kurzfassung).',
+          tldr: 'Eine Nachforderung mit VKZ 2 greift, wenn bei der Ursprungsrechnung Leistungen oder Beträge nicht berechnet wurden (Kurzfassung).',
+          tabelle_caption: 'Regelungen zur Nachforderung (VKZ 2)',
+          punkte: [
+            {
+              thema: 'Voraussetzung VKZ 2',
+              inhalt: 'Vergessene Leistungen oder Differenzbeträge werden mit VKZ 2 nachberechnet (Kurzfassung).',
+              fundstelle: 'Nr. 1; Nr. 14',
+              quelle_zeilen: 'KV: 77-91',
+            },
+          ],
+          hinweise_listen: [
+            {
+              titel: 'Urbelege bei Nachforderungen (Kurzfassung)',
+              eintraege: ['Liegen die Originalverordnungen bereits vor, genügt der Datensatz (Nr. 2, Kurzfassung).'],
+            },
+          ],
+          faq: [
+            {
+              frage: 'Braucht eine Nachforderung (VKZ 2) erneut die Originalverordnung?',
+              antwort: 'Nein, wenn der Urbeleg bereits mit der Ursprungsrechnung übermittelt wurde (Nr. 2, Kurzfassung).',
+            },
+          ],
+        },
+      ],
+    },
   };
 }
 
@@ -1850,6 +1931,7 @@ test('Render: alle Seitenfamilien erfüllen rechtliche Pflichten, Preise, Zuzahl
       'diagnosegruppe',
       'fristen',
       'hpnr',
+      'korrekturverfahren',
       'leistungsbeschreibung',
       'lhb',
       'massnahme',
@@ -2002,6 +2084,7 @@ test('End-to-End: Manifest-Bremse, --quellen-bestaetigen, fehlende Quelldateien 
     const blankoErgoPfad = join(tmp, 'blanko-ergo.json');
     const fristenPfad = join(tmp, 'fristen.json');
     const leistungsbeschreibungPfad = join(tmp, 'leistungsbeschreibung.json');
+    const korrekturverfahrenPfad = join(tmp, 'korrekturverfahren.json');
     const regelPfad = join(tmp, 'regelwerk-meta.json');
     const icdPfad = join(tmp, 'icd10gm2026syst_kodes.txt');
 
@@ -2042,6 +2125,7 @@ export const ERGO_PREISFENSTER = ${JSON.stringify(roh.ergo.ERGO_PREISFENSTER)};
     writeFileSync(blankoErgoPfad, JSON.stringify(roh.blankoErgo), 'utf8');
     writeFileSync(fristenPfad, JSON.stringify(roh.fristen), 'utf8');
     writeFileSync(leistungsbeschreibungPfad, JSON.stringify(roh.leistungsbeschreibung), 'utf8');
+    writeFileSync(korrekturverfahrenPfad, JSON.stringify(roh.korrekturverfahren), 'utf8');
     writeFileSync(
       regelPfad,
       readFileSync(standardQuellenPfade().regelwerk, 'utf8'),
@@ -2088,6 +2172,7 @@ export const ERGO_PREISFENSTER = ${JSON.stringify(roh.ergo.ERGO_PREISFENSTER)};
         blankoErgo: blankoErgoPfad,
         fristen: fristenPfad,
         leistungsbeschreibung: leistungsbeschreibungPfad,
+        korrekturverfahren: korrekturverfahrenPfad,
         regelwerk: regelPfad,
         icd10: icdPfad,
       },
@@ -2188,6 +2273,7 @@ export const ERGO_PREISFENSTER = ${JSON.stringify(roh.ergo.ERGO_PREISFENSTER)};
     assert.ok(laufRegelDefekt.lauf.gestoppt.some(m => m.includes('gestoppt: blanko_ergo')));
     assert.ok(laufRegelDefekt.lauf.gestoppt.some(m => m.includes('gestoppt: fristen')));
     assert.ok(laufRegelDefekt.lauf.gestoppt.some(m => m.includes('gestoppt: leistungsbeschreibung')));
+    assert.ok(laufRegelDefekt.lauf.gestoppt.some(m => m.includes('gestoppt: korrekturverfahren')));
     assert.equal(readFileSync(dfHtmlPfad, 'utf8'), dfHtmlUrsprung);
   } finally {
     rmSync(tmp, { recursive: true, force: true });
@@ -4251,5 +4337,302 @@ test('Leistungsbeschreibung Physio/Podologie: X-Platzhalter-Auflösung, Position
     const erwartetAnzahl = s.slug === 'podologie/leistungsbeschreibung' ? 3 : 2;
     assert.equal(s.quellen.length, erwartetAnzahl);
     assert.ok(s.quellen.every(q => q.herausgeber && q.titel));
+  }
+});
+
+test('Korrekturverfahren-Familie: Seiten, Kategorie genel, Zusatztabelle, kein €, quelle_zeilen ausgeblendet, verwandt nur auf existierende Slugs', () => {
+  const regelwerk = JSON.parse(readFileSync(standardQuellenPfade().regelwerk, 'utf8'));
+  const kvQuelle = regelwerk?.quellen?.korrekturverfahren;
+  assert.ok(kvQuelle?.volltext && kvQuelle.volltext.length > 0, 'korrekturverfahren muss in regelwerk-meta.json gepflegt sein');
+  assert.ok(kvQuelle?.link, 'korrekturverfahren muss einen Link in regelwerk-meta.json besitzen');
+  assert.equal(/Stand\s+\d{2}\.\d{2}\.\d{4}/.test(kvQuelle.volltext), false, 'volltext darf kein „Stand TT.MM.JJJJ“ enthalten');
+  assert.equal(kvQuelle.volltext.includes('GKV-Spitzenverband'), false, 'Unbelegter Herausgeber darf nicht in volltext stehen');
+
+  const kvFixture = {
+    _meta: {
+      abgleich_am: '2026-12-16',
+      quelle: 'Gemeinsame Umsetzungsempfehlungen zum Korrekturverfahren im Heilmittelbereich',
+      stand: '2025-02-13',
+      gueltig_ab: '2025-10-01',
+      link: 'https://www.gkv-datenaustausch.de/media/dokumente/leistungserbringer_1/sonstige_leistungserbringer/technische_anlagen_aktuell_4/Gemeinsame_Umsetzungsempfehlungen_zum_Korrekturverfahren_Heilmittel_20250213.pdf',
+      quelldateien: ['Gemeinsame_Umsetzungsempfehlungen_zum_Korrekturverfahren_Heilmittel_20250213.txt'],
+    },
+    seiten: [
+      {
+        slug: 'allgemein/korrekturverfahren-heilmittel',
+        titel: 'Korrekturverfahren Heilmittel (§ 302 SGB V): Übersicht & VKZ',
+        h1: 'Korrekturverfahren im Heilmittelbereich – Übersicht',
+        beschreibung: 'Übersicht zum Korrekturverfahren im Heilmittelbereich nach § 302 SGB V (Kurzfassung).',
+        tldr: 'Rechnungen im Korrekturverfahren müssen per DTA mit eindeutigem Verarbeitungskennzeichen übermittelt werden (Kurzfassung).',
+        tabelle_caption: 'Grundsätze des Korrekturverfahrens',
+        tabelle_hinweis: 'Kurzfassung ohne Gewähr.',
+        punkte: [
+          {
+            thema: 'DTA-Pflicht',
+            inhalt: 'Rechnungen im Korrekturverfahren sind verbindlich per DTA zu übermitteln (Kurzfassung).',
+            fundstelle: 'Allgemeines',
+            quelle_zeilen: 'KV: 8-11',
+          },
+          { thema: '', inhalt: 'Unvollständig', fundstelle: 'Allgemeines' },
+        ],
+        zusatz_tabelle: {
+          caption: 'Verarbeitungskennzeichen (VKZ)',
+          kopf: ['VKZ', 'Bedeutung', 'Fundstelle'],
+          zeilen: [
+            ['01 (VKZ 1)', 'Erstrechnung', 'Allgemeines'],
+            ['02 (VKZ 2)', 'Nachforderung', 'Allgemeines; Nr. 1'],
+            ['', 'Leere erste Spalte wird gefiltert', 'Allgemeines'],
+          ],
+          hinweis: 'Je VKZ ist eine eigene Rechnung zu übermitteln.',
+          quelle_zeilen: 'KV: 13-25',
+        },
+        hinweise_listen: [
+          { titel: 'Hinweise (Kurzfassung)', eintraege: ['Immer zuerst VKZ 1 übermitteln (Kurzfassung).', ''] },
+          { titel: 'Leere Liste', eintraege: [''] },
+        ],
+        faq: [
+          { frage: 'Frage 1?', antwort: 'Antwort 1 (Kurzfassung).' },
+          { frage: 'Frage 2?', antwort: 'Antwort 2 (Kurzfassung).' },
+          { frage: 'Frage 3?', antwort: 'Antwort 3 (Kurzfassung).' },
+          { frage: 'Frage 4?', antwort: 'Antwort 4 (Kurzfassung).' },
+          { frage: 'Frage 5?', antwort: 'Antwort 5 (Kurzfassung).' },
+          { frage: 'Frage 6?', antwort: 'Überzählige Frage wird gekappt.' },
+        ],
+      },
+      {
+        slug: 'allgemein/korrekturverfahren-nachforderung',
+        titel: 'Nachforderung (VKZ 2) im Korrekturverfahren Heilmittel',
+        h1: 'Nachforderung mit VKZ 2 im Korrekturverfahren',
+        beschreibung: 'Nachforderung (VKZ 2) bei vergessenen Leistungen (Kurzfassung).',
+        tldr: 'Mit VKZ 2 werden nicht berechnete Leistungen oder Differenzbeträge nachgefordert (Kurzfassung).',
+        tabelle_caption: 'Regeln zu VKZ 2',
+        punkte: [
+          {
+            thema: 'Voraussetzung',
+            inhalt: 'Anspruch auf Vergütung bestand bereits bei der Ursprungsrechnung (Kurzfassung).',
+            fundstelle: 'Nr. 1',
+            quelle_zeilen: 'KV: 77-91',
+          },
+        ],
+        hinweise_listen: [{ titel: 'Urbelege (Kurzfassung)', eintraege: ['Kein erneuter Urbeleg nötig (Nr. 2, Kurzfassung).'] }],
+        faq: [{ frage: 'Ist ein Urbeleg nötig?', antwort: 'Nein, bei bereits vorliegender Verordnung genügt der Datensatz (Kurzfassung).' }],
+      },
+      {
+        slug: 'allgemein/korrekturverfahren-korrekturrechnung',
+        titel: 'Korrekturrechnung (VKZ 4) bei Rechnungskürzung',
+        h1: 'Korrekturrechnung mit VKZ 4 im Korrekturverfahren',
+        beschreibung: 'Korrekturrechnung (VKZ 4) bei bemängelten Belegen (Kurzfassung).',
+        tldr: 'Bei berechtigter Kürzung durch die Krankenkasse werden Positionen mit VKZ 4 erneut eingereicht (Kurzfassung).',
+        tabelle_caption: 'Regeln zu VKZ 4',
+        punkte: [
+          {
+            thema: 'Urbeleg',
+            inhalt: 'Bei VKZ 4 ist zwingend ein Urbeleg zusätzlich zum DTA einzureichen (Kurzfassung).',
+            fundstelle: 'Nr. 4',
+            quelle_zeilen: 'KV: 126-144',
+          },
+        ],
+        faq: [{ frage: 'Wann gilt VKZ 4?', antwort: 'Nach Beanstandung und Kürzung durch die Krankenkasse (Nr. 3, Kurzfassung).' }],
+      },
+      {
+        slug: 'podologie/korrekturverfahren-fremd',
+        titel: 'Ungültiger Slug-Präfix muss übersprungen werden',
+        tldr: 'Darf nicht gebaut werden.',
+        punkte: [{ thema: 'Test', inhalt: 'Test', fundstelle: 'Nr. 1' }],
+      },
+    ],
+  };
+
+  const direkt = baueKorrekturverfahrenSeiten(kvFixture, regelwerk);
+  assert.equal(direkt.length, 3, 'Genau 3 gültige Korrekturverfahren-Seiten erwartet');
+
+  // Fall A: Schlüssel-Seiten sind NICHT in anlage3 vorhanden -> verwandt darf nur auf existierende Slugs zeigen
+  const rohOhneSchluessel = {
+    ...erstelleFixtureRohdaten(),
+    korrekturverfahren: kvFixture,
+    regelwerk,
+  };
+  const seitenOhneSchluessel = erzeugeSeitenModelle(rohOhneSchluessel, { heute: '2026-12-16' });
+  const kvSeitenOhne = seitenOhneSchluessel.filter(s => s.familie === 'korrekturverfahren');
+  assert.equal(kvSeitenOhne.length, 3);
+
+  const alleSlugsOhne = new Set(seitenOhneSchluessel.map(s => s.slug));
+  for (const s of kvSeitenOhne) {
+    for (const rel of s.verwandt) {
+      assert.ok(alleSlugsOhne.has(rel), `Verwandt-Link ${rel} existiert nicht auf ${s.slug}`);
+    }
+    assert.equal(s.verwandt.includes('allgemein/schluessel-verarbeitungskennzeichen'), false);
+    assert.equal(s.verwandt.includes('allgemein/schluessel-zuzahlungskennzeichen'), false);
+    assert.equal(s.verwandt.includes('podologie/korrekturverfahren-fremd'), false);
+  }
+
+  // Fall B: Schlüssel-Seiten existieren -> verwandt verlinkt wie vorgegeben
+  const rohMitSchluessel = {
+    ...erstelleFixtureRohdaten(),
+    anlage3: {
+      ...erstelleFixtureRohdaten().anlage3,
+      VERARBEITUNGSKENNZEICHEN: anlage3Echt.VERARBEITUNGSKENNZEICHEN,
+      ZUZAHLUNGSKENNZEICHEN: anlage3Echt.ZUZAHLUNGSKENNZEICHEN,
+    },
+    korrekturverfahren: kvFixture,
+    regelwerk,
+  };
+  const seiten = erzeugeSeitenModelle(rohMitSchluessel, { heute: '2026-12-16' });
+  const kvSeiten = seiten.filter(s => s.familie === 'korrekturverfahren');
+  assert.equal(kvSeiten.length, 3);
+
+  const alleMap = new Map(seiten.map(s => [s.slug, s]));
+  const ueb = kvSeiten.find(s => s.slug === 'allgemein/korrekturverfahren-heilmittel');
+  assert.equal(ueb.tabellen.length, 2);
+  assert.deepEqual(ueb.tabellen[0].kopf, ['Thema', 'Empfehlung (Kurzfassung)', 'Fundstelle']);
+  assert.equal(ueb.tabellen[0].zeilen.length, 1, 'Unvollständiger Punkt muss gefiltert werden');
+  assert.deepEqual(ueb.tabellen[1].kopf, ['VKZ', 'Bedeutung', 'Fundstelle']);
+  assert.equal(ueb.tabellen[1].zeilen.length, 2, 'Leere Zeile in zusatz_tabelle muss gefiltert werden');
+  assert.equal(ueb.tabellen[1].schluessel_wert, true);
+  assert.equal(ueb.tabellen[1].hinweis, 'Je VKZ ist eine eigene Rechnung zu übermitteln.');
+  assert.equal(ueb.listen.length, 1, 'Leere Liste muss gefiltert werden');
+  assert.equal(ueb.faq.length, 5, 'FAQ darf maximal 5 Einträge enthalten');
+  assert.deepEqual(ueb.verwandt, [
+    'allgemein/korrekturverfahren-korrekturrechnung',
+    'allgemein/korrekturverfahren-nachforderung',
+    'allgemein/schluessel-verarbeitungskennzeichen',
+    'allgemein/schluessel-zuzahlungskennzeichen',
+  ]);
+
+  const themaVkz2 = kvSeiten.find(s => s.slug === 'allgemein/korrekturverfahren-nachforderung');
+  assert.deepEqual(themaVkz2.verwandt, [
+    'allgemein/korrekturverfahren-heilmittel',
+    'allgemein/korrekturverfahren-korrekturrechnung',
+    'allgemein/schluessel-verarbeitungskennzeichen',
+  ]);
+
+  for (const s of kvSeiten) {
+    assert.equal(s.kategorie, 'genel');
+    assert.equal(s.datenfamilie, 'korrekturverfahren');
+    assert.equal(s.cta_typ, 'voll');
+    assert.equal(s.quellen.length, 1);
+
+    const serialisiert = JSON.stringify(s);
+    assert.equal(serialisiert.includes('quelle_zeilen'), false, `quelle_zeilen darf nicht im Modell von ${s.slug} stehen`);
+    assert.equal(serialisiert.includes('KV: 8-11'), false);
+    assert.equal(serialisiert.includes('KV: 13-25'), false);
+
+    const html = renderSeite(s, { freigegebeneMap: alleMap });
+    pruefeHtmlPflichten(html, {
+      erwartetUrl: s.url,
+      istPreisseite: false,
+      istIcdSeite: false,
+      ctaTyp: 'voll',
+    });
+    assert.ok(html.includes('Kurzfassung'), `Kurzfassung-Kennzeichnung fehlt auf ${s.slug}`);
+    assert.equal(html.includes('€'), false, `Keine Preisangabe (€) auf ${s.slug} erlaubt`);
+    assert.equal(html.includes('quelle_zeilen'), false);
+  }
+
+  // Fallback ohne regelwerk.quellen
+  const ohneRegelwerk = baueKorrekturverfahrenSeiten(kvFixture, {});
+  assert.equal(ohneRegelwerk.length, 3);
+  assert.ok(ohneRegelwerk[0].quellen[0].volltext.includes('Gemeinsame Umsetzungsempfehlungen'));
+  assert.ok(ohneRegelwerk[0].quellen[0].link);
+
+  // Familie über gestoppteFamilien abschaltbar
+  const ohneKv = erzeugeSeitenModelle(rohMitSchluessel, {
+    heute: '2026-12-16',
+    gestoppteFamilien: new Set(['korrekturverfahren']),
+  });
+  assert.equal(ohneKv.some(s => s.datenfamilie === 'korrekturverfahren'), false);
+  assert.ok(ohneKv.some(s => s.familie === 'fristen'));
+});
+
+test('Bremse: Hash-Stopp für korrekturverfahren stoppt nur korrekturverfahren', async () => {
+  const tmp = mkdtempSync(join(tmpdir(), 'praxura-korrekturverfahren-bremse-'));
+  try {
+    const datenDir = join(tmp, 'daten');
+    mkdirSync(datenDir, { recursive: true });
+    const kvPfad = join(tmp, 'korrekturverfahren.json');
+    const telePfad = join(tmp, 'telemedizin.json');
+    const regelPfad = join(tmp, 'regelwerk-meta.json');
+    const roh = erstelleFixtureRohdaten();
+    writeFileSync(kvPfad, JSON.stringify(roh.korrekturverfahren), 'utf8');
+    writeFileSync(telePfad, JSON.stringify(roh.telemedizin), 'utf8');
+    writeFileSync(regelPfad, readFileSync(standardQuellenPfade().regelwerk, 'utf8'), 'utf8');
+
+    const pfade = { korrekturverfahren: kvPfad, telemedizin: telePfad, regelwerk: regelPfad };
+    const lauf1 = pruefeQuellenHashes({ rootDir: tmp, rohdaten: {}, pfade, gespeicherteHashes: {} });
+    assert.equal(lauf1.gestoppteFamilien.size, 0);
+    assert.ok(lauf1.neueHashes.korrekturverfahren);
+
+    // End-to-End-Lauf mit eigenen Pfaden
+    const planPfad = join(tmp, 'plan.json');
+    const freigabePfad = join(tmp, 'freigabe.json');
+    const sitemapPfad = join(tmp, 'sitemap-daten.xml');
+    const laufPfad = join(tmp, '_lauf.json');
+    writeFileSync(
+      planPfad,
+      JSON.stringify({ start: '2026-12-16', genel_pro_tag: 5, bereich_pro_tag: 0, rotation: ['podologie', 'physio', 'ergo', 'logo'], auffuellen: true }),
+      'utf8'
+    );
+    writeFileSync(freigabePfad, JSON.stringify({ freigegeben: {} }), 'utf8');
+
+    const e2eLauf = await fuehreLaufAus({
+      rootDir: tmp,
+      heute: '2026-12-16',
+      pfade,
+      planPfad,
+      freigabePfad,
+      datenDir,
+      sitemapPfad,
+      laufPfad,
+    });
+    assert.equal(e2eLauf.lauf.gestoppt.some(m => m.includes('korrekturverfahren')), false);
+    const uebHtmlPfad = join(datenDir, 'allgemein', 'korrekturverfahren-heilmittel.html');
+    assert.ok(existsSync(uebHtmlPfad), 'allgemein/korrekturverfahren-heilmittel.html muss erzeugt werden');
+    const uebHtmlUrsprung = readFileSync(uebHtmlPfad, 'utf8');
+    const sitemap = readFileSync(sitemapPfad, 'utf8');
+    assert.ok(sitemap.includes('/daten/allgemein/korrekturverfahren-heilmittel.html'));
+
+    // Änderung an korrekturverfahren.json -> nur der Stopp korrekturverfahren kommt hinzu, HTML bleibt bewahrt
+    writeFileSync(kvPfad, JSON.stringify({ ...roh.korrekturverfahren, geaendert: true }), 'utf8');
+    const e2eStop = await fuehreLaufAus({
+      rootDir: tmp,
+      heute: '2026-12-17',
+      pfade,
+      planPfad,
+      freigabePfad,
+      datenDir,
+      sitemapPfad,
+      laufPfad,
+    });
+    assert.ok(e2eStop.lauf.gestoppt.some(m => m.includes('gestoppt: korrekturverfahren')));
+    // Im Fixture fehlen Positionsdateien; telemedizin ist daher schon im ersten Lauf gestoppt.
+    // Entscheidend: die Änderung an korrekturverfahren.json fügt nur den korrekturverfahren-Stopp hinzu.
+    const neueStopps = e2eStop.lauf.gestoppt.filter(m => !e2eLauf.lauf.gestoppt.includes(m));
+    assert.deepEqual(neueStopps.map(m => m.split(' – ')[0]), ['gestoppt: korrekturverfahren']);
+    assert.equal(readFileSync(uebHtmlPfad, 'utf8'), uebHtmlUrsprung);
+
+    // Isolierte Hash-Prüfung: Änderung an korrekturverfahren.json -> nur korrekturverfahren stoppt
+    const stopAend = pruefeQuellenHashes({
+      rootDir: tmp,
+      rohdaten: {},
+      pfade,
+      gespeicherteHashes: lauf1.neueHashes,
+    });
+    assert.ok(stopAend.gestoppteFamilien.has('korrekturverfahren'));
+    assert.equal(stopAend.gestoppteFamilien.has('telemedizin'), false);
+    assert.equal(stopAend.gestoppteFamilien.has('fristen'), false);
+    assert.ok(stopAend.meldungen.some(m => m.includes('gestoppt: korrekturverfahren')));
+
+    // Fehlende korrekturverfahren.json -> korrekturverfahren stoppt isoliert
+    rmSync(kvPfad);
+    const stopFehlt = pruefeQuellenHashes({
+      rootDir: tmp,
+      rohdaten: {},
+      pfade,
+      gespeicherteHashes: lauf1.neueHashes,
+    });
+    assert.ok(stopFehlt.gestoppteFamilien.has('korrekturverfahren'));
+    assert.equal(stopFehlt.gestoppteFamilien.has('telemedizin'), false);
+  } finally {
+    rmSync(tmp, { recursive: true, force: true });
   }
 });

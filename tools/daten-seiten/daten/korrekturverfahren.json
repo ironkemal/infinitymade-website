@@ -1,0 +1,561 @@
+{
+  "_meta": {
+    "abgleich_am": "2026-12-16",
+    "quelle": "Gemeinsame Umsetzungsempfehlungen zum Korrekturverfahren im Heilmittelbereich",
+    "stand": "2025-02-13",
+    "gueltig_ab": "2025-10-01",
+    "link": "https://www.gkv-datenaustausch.de/media/dokumente/leistungserbringer_1/sonstige_leistungserbringer/technische_anlagen_aktuell_4/Gemeinsame_Umsetzungsempfehlungen_zum_Korrekturverfahren_Heilmittel_20250213.pdf",
+    "quelldateien": [
+      "wissensbank/gemeinsam/302-tp5/Gemeinsame_Umsetzungsempfehlungen_zum_Korrekturverfahren_Heilmittel_20250213.txt"
+    ]
+  },
+  "seiten": [
+    {
+      "slug": "allgemein/korrekturverfahren-heilmittel",
+      "titel": "Korrekturverfahren Heilmittel: VKZ 01–10 & § 302 SGB V im Überblick",
+      "h1": "Korrekturverfahren in der Heilmittelabrechnung (§ 302 SGB V)",
+      "beschreibung": "Korrekturverfahren in der Heilmittelabrechnung (§ 302 SGB V): VKZ 01, 02, 03, 04 und 10, DTA-Pflicht sowie alle 26 Umsetzungsempfehlungen im Überblick.",
+      "tldr": "Rechnungen im Korrekturverfahren für Heilmittel nach § 302 Abs. 2 SGB V müssen seit dem 01.07.2020 verbindlich per elektronischer Datenübermittlung (DTA) eingereicht werden. Jede Rechnung ist eindeutig genau einem Verarbeitungskennzeichen zuzuordnen: 01 Erstrechnung, 02 Nachforderung, 03 Zuzahlungsnachforderung, 04 Korrekturrechnung oder 10 Wiederaufnahme Blankoverordnung Physiotherapie bei Rezidiv (für Anpassungen ab dem 01.10.2025). Nachforderungen, Zuzahlungsforderungen und Wiederaufnahmen dürfen nie vor der zugehörigen Ursprungsrechnung eingehen, sonst droht eine Absetzung oder Abweisung. Bei zurecht gekürzten Rechnungen kann der Leistungserbringer bzw. dessen Abrechnungsstelle mit VKZ 04 korrigieren, während bei unrechtmäßigen Kürzungen kein Anspruch auf eine Korrekturdatenlieferung seitens der Krankenkasse besteht (Kurzfassung).",
+      "tabelle_caption": "Grundsätze des Korrekturverfahrens in der Heilmittelabrechnung (Kurzfassung)",
+      "tabelle_hinweis": "Kurzfassung in eigenen Worten auf Basis der Gemeinsamen Umsetzungsempfehlungen zum Korrekturverfahren im Heilmittelbereich (Stand 13.02.2025, Anpassungen in Kraft ab 01.10.2025). Keine Rechtsberatung; maßgeblich sind ausschließlich die Originaldokumente und die jeweiligen Verträge.",
+      "punkte": [
+        {
+          "thema": "Verbindliche DTA-Pflicht und Zweck der Empfehlungen",
+          "inhalt": "Nach Anlage 1 zur technischen Anlage für die maschinelle Abrechnung nach § 302 Abs. 2 SGB V (sowie § 301a SGB V für Hebammen und Entbindungspfleger) sind Rechnungen im Korrekturverfahren seit dem 01.07.2020 verbindlich per DTA zu übermitteln. Die gemeinsamen Umsetzungsempfehlungen sollen falsch angelieferte Datensätze und daraus entstehende Abrechnungsprobleme möglichst verringern (Kurzfassung).",
+          "fundstelle": "Umsetzungsempfehlungen Korrekturverfahren Heilmittel (Stand 13.02.2025), Allgemeines",
+          "quelle_zeilen": "KV:8-11, 34-35"
+        },
+        {
+          "thema": "Die fünf Verarbeitungskennzeichen (VKZ 01, 02, 03, 04, 10)",
+          "inhalt": "Jede eingereichte Rechnung muss eines von fünf Verarbeitungskennzeichen tragen: 01 Erstrechnung, 02 Nachforderung (etwa für bei der Erstrechnung vergessene Leistungen), 03 Zuzahlungsnachforderung, 04 Korrekturrechnung sowie 10 Wiederaufnahme einer bereits beendeten und abgerechneten Blankoverordnung in der Physiotherapie bei einem Rezidiv. Die Anpassungen vom 13.02.2025 einschließlich VKZ 10 treten zum 01.10.2025 in Kraft (Kurzfassung).",
+          "fundstelle": "Umsetzungsempfehlungen Korrekturverfahren Heilmittel (Stand 13.02.2025), Allgemeines",
+          "quelle_zeilen": "KV:3-4, 13-22"
+        },
+        {
+          "thema": "Trennungsgebot: Eine eigene Rechnung je Verarbeitungskennzeichen",
+          "inhalt": "Innerhalb einer einzelnen Rechnung dürfen verschiedene Verarbeitungskennzeichen nicht gemischt werden. Der Leistungserbringer bzw. dessen Abrechnungsstelle muss daher für jedes verwendete Verarbeitungskennzeichen eine eigene, getrennte Rechnung übermitteln (Kurzfassung).",
+          "fundstelle": "Umsetzungsempfehlungen Korrekturverfahren Heilmittel (Stand 13.02.2025), Allgemeines",
+          "quelle_zeilen": "KV:24-25"
+        },
+        {
+          "thema": "Berechtigte Kürzung vs. unrechtmäßige Rechnungskürzung",
+          "inhalt": "Wurde eine eingereichte Rechnung von der Krankenkasse oder deren Dienstleister ganz oder teilweise zurecht bemängelt und gekürzt, kann der Leistungserbringer bzw. die Abrechnungsstelle – sofern vertraglich geregelt – korrigieren und nicht vergütete Positionen erneut mit VKZ 04 einreichen. Stellt sich dagegen heraus, dass die Kürzung nicht rechtens war, besteht kein Anspruch auf eine Korrekturdatenlieferung; die Rechnung ist auf Basis der vorliegenden Datensätze und ergänzenden Informationen vollumfänglich zu begleichen (Kurzfassung).",
+          "fundstelle": "Umsetzungsempfehlungen Korrekturverfahren Heilmittel (Stand 13.02.2025), Allgemeines",
+          "quelle_zeilen": "KV:28-33"
+        },
+        {
+          "thema": "Reihenfolgeprinzip: Ursprungsrechnung (VKZ 01) muss zuerst vorliegen",
+          "inhalt": "In allen Fällen muss der Krankenkasse immer zuerst die zugehörige Ursprungsrechnung (VKZ 01) vorliegen. Gehen Nachforderungen (VKZ 02), Zuzahlungsnachforderungen (VKZ 03) oder eine Wiederaufnahme (VKZ 10) vor der Erstrechnung ein, werden sie von der Krankenkasse abgesetzt oder bereits von der Datenannahmestelle abgewiesen (Kurzfassung).",
+          "fundstelle": "Umsetzungsempfehlungen Korrekturverfahren Heilmittel (Stand 13.02.2025), Nr. 18",
+          "quelle_zeilen": "KV:488-505"
+        },
+        {
+          "thema": "Abgrenzung: Komplettabsetzung (VKZ 01) und Überberechnung",
+          "inhalt": "Wurde eine Erstrechnung (VKZ 01) komplett abgesetzt, weil Verordnungen fehlten oder der Datensatz als nicht TA-konform abgewiesen wurde, ist erneut eine Rechnung mit VKZ 01 (samt erforderlicher Urbelege) einzureichen. Wurde im Datensatz dagegen eine falsche, teurere Positionsnummer abgerechnet und damit zu viel berechnet, greift das Korrekturverfahren nicht; der Fehler ist der Krankenkasse bzw. deren Dienstleister schriftlich oder telefonisch zu melden, woraufhin diese die Rechnung kürzt (Kurzfassung).",
+          "fundstelle": "Umsetzungsempfehlungen Korrekturverfahren Heilmittel (Stand 13.02.2025), Nr. 5, Nr. 21, Nr. 22",
+          "quelle_zeilen": "KV:146-159, 550-584"
+        }
+      ],
+      "zusatz_tabelle": {
+        "caption": "Alle 26 Sachverhalte der Umsetzungsempfehlungen im Kurzüberblick",
+        "kopf": [
+          "Nr.",
+          "Fallkonstellation (Kurzfassung)",
+          "Empfehlung / Kennzeichen (Kurzfassung)"
+        ],
+        "zeilen": [
+          [
+            "1",
+            "Vergessene Leistungen aus VKZ 01 mit bestehendem Vergütungsanspruch",
+            "Nachforderung mit VKZ 02; Änderung rechnungsbegründender Unterlagen ausgeschlossen"
+          ],
+          [
+            "2",
+            "Urbelegpflicht bei Nachforderung (VKZ 02) zu vorliegender Verordnung",
+            "Datensatz genügt allein; kein erneuter Urbeleg erforderlich"
+          ],
+          [
+            "3",
+            "Ganz oder teilweise von der Krankenkasse beanstandete Rechnung",
+            "Korrektur gegen Rechnungskürzung zwingend mit VKZ 04 einreichen"
+          ],
+          [
+            "4",
+            "Korrektur oder Einspruch (VKZ 04) zu beanstandeten Belegen",
+            "Urbeleg zwingend zusätzlich zum DTA zur Einspruchsprüfung einreichen"
+          ],
+          [
+            "5",
+            "Falsche, teurere Positionsnummer abgerechnet (zu viel berechnet)",
+            "Nicht im Korrekturverfahren; Fehler schriftlich oder telefonisch melden, Kasse kürzt"
+          ],
+          [
+            "6",
+            "Mischkorrektur: für eine Verordnung zu wenig und zu viel abgerechnet",
+            "Getrennt behandeln: Differenzbetrag mit VKZ 02 nachfordern, Überberechnung melden"
+          ],
+          [
+            "7",
+            "Teilabsetzung ohne Angabe von Termin oder Positionsnummer im Schreiben",
+            "Fehlende Daten bei Krankenkasse oder Dienstleister vor VKZ 04 erfragen"
+          ],
+          [
+            "8",
+            "Zuzahlungsforderung bei Zahlungsverweigerung oder Zuzahlungsfreiheit",
+            "VKZ 03 unabhängig vom Grund; bei Zuzahlungsfreiheit Zuzahlungskennzeichen 1 setzen"
+          ],
+          [
+            "9",
+            "Zuzahlung auf VKZ 01 berechnet trotz Zuzahlungsfreiheit (Falschinformation)",
+            "DTA-Pflicht greift ebenfalls; Nachforderung zwingend mit VKZ 03 einreichen"
+          ],
+          [
+            "10",
+            "Kasse kürzt VKZ 01 wegen fehlender Zuzahlung, Patient zahlt nicht",
+            "Nachberechnung der Zuzahlungen mit VKZ 03 einreichen"
+          ],
+          [
+            "11",
+            "Urbeleg bei VKZ 03 (Verweigerung gegenüber Zuzahlungsfreiheit)",
+            "Verweigerung: Formular oder Mahnschreiben nötig; Befreiung: Zuzahlungskennzeichen 1, kein Urbeleg nötig"
+          ],
+          [
+            "12",
+            "Versandweg für zusätzlich erforderliche Formulare bei VKZ 03",
+            "Üblicher Versandweg (meist Post), sofern Kasse keinen digitalen Weg akzeptiert"
+          ],
+          [
+            "13",
+            "Nachforderung nur für teilbefreite Termine oder zuzahlungsfreie Positionen",
+            "Zuzahlungskennzeichen 2; nur befreite Teile mit VKZ 03 nachberechnen"
+          ],
+          [
+            "14",
+            "In der Ursprungsrechnung (VKZ 01) zu niedrige Preise abgerechnet",
+            "Nachberechnung der Differenzbeträge mit VKZ 02 im DTA anliefern"
+          ],
+          [
+            "15",
+            "Nicht betragsrelevante Daten neben monetärer Korrektur ändern",
+            "Bei VKZ 02 und VKZ 04 zulässig, wenn für Korrektur entscheidend"
+          ],
+          [
+            "16",
+            "Nachforderung wegen anderer Sachverhalte bei bereits teilbeanstandetem Beleg",
+            "VKZ 02 verwenden; mehrere Nachforderungen zu einem Beleg in einem DTA möglich"
+          ],
+          [
+            "17",
+            "Einspruch gegen Kürzung und gleichzeitige Nachforderung eines anderen Sachverhalts",
+            "Einspruch mit VKZ 04, Nachforderung separat mit VKZ 02; VKZ 04 vor oder zeitgleich"
+          ],
+          [
+            "18",
+            "Eingang von VKZ 02, 03 oder 10 vor Ursprungsrechnung (VKZ 01)",
+            "Absetzung durch Kasse oder Abweisung durch Datenannahmestelle; VKZ 01 immer zuerst"
+          ],
+          [
+            "19",
+            "Angabe von Differenzbeträgen im Feld Einzelbetrag der Abrechnungsposition",
+            "Differenzbetrag pro Termin im Feld Einzelbetrag der Abrechnungsposition (vereinbarter Preis) angeben"
+          ],
+          [
+            "20",
+            "Beanstandung wegen ausschließlich fehlender oder falscher nicht betragsrelevanter Daten",
+            "Datensatz im Korrekturverfahren mit VKZ 04 erneut einreichen"
+          ],
+          [
+            "21",
+            "Komplett abgesetzte Erstrechnung (VKZ 01) wegen fehlender Verordnungen",
+            "Neue Rechnung mit VKZ 01 einreichen und Urbelege nachsenden"
+          ],
+          [
+            "22",
+            "Komplett abgesetzte Erstrechnung (VKZ 01) wegen abgewiesenem Datensatz",
+            "Neue Rechnung mit VKZ 01; zurückgeschickte Urbelege erneut beifügen"
+          ],
+          [
+            "23",
+            "Einspruch mit höherem Einzelpreis überschreitet ursprünglichen Rechnungsbetrag",
+            "Neue Rechnung mit VKZ 04 zu den erhöhten Preisen einreichen"
+          ],
+          [
+            "24",
+            "Wiederaufnahme beendeter Blankoverordnung (Physiotherapie) bei Rezidiv binnen 16 Wochen",
+            "Bis 30.09.2025 mit VKZ 02, ab 01.10.2025 zwingend mit VKZ 10 einreichen"
+          ],
+          [
+            "25",
+            "Urbelegpflicht bei Wiederaufnahme einer Blankoverordnung (Physiotherapie) bei Rezidiv",
+            "Unterschriebenen Anhang A zwingend beilegen; Vorderseite der Blankoverordnung empfohlen"
+          ],
+          [
+            "26",
+            "Nachforderungen (VKZ 02/03) oder Korrekturen (VKZ 04) zu VKZ 10",
+            "Analog umsetzen mit Bezug auf VKZ 10; deren Daten ins URI-Segment"
+          ]
+        ],
+        "hinweis": "Kurzfassung in eigenen Worten auf Basis der Gemeinsamen Umsetzungsempfehlungen zum Korrekturverfahren im Heilmittelbereich (Stand 13.02.2025, Anpassungen in Kraft ab 01.10.2025). Keine Rechtsberatung; maßgeblich sind ausschließlich die Originaldokumente und die jeweiligen Verträge.",
+        "quelle_zeilen": "KV:77-682"
+      },
+      "hinweise_listen": [
+        {
+          "titel": "Typische Stolperfallen im Korrekturverfahren (Kurzfassung)",
+          "eintraege": [
+            "Keine Mischung der VKZ: Innerhalb derselben Rechnung ist immer nur ein einziges Verarbeitungskennzeichen zulässig.",
+            "Erst VKZ 01, dann Folgelieferungen: Gehen VKZ 02, 03 oder 10 vor der Ursprungsrechnung ein, erfolgt eine Absetzung oder bereits eine Abweisung durch die Datenannahmestelle.",
+            "Nicht jede Reklamation ist VKZ 04: Bei Komplettabsetzung wegen fehlender Urbelege oder abgewiesener Datensätze muss erneut VKZ 01 genutzt werden; bei Überberechnung greift das Korrekturverfahren gar nicht.",
+            "Kein Anspruch auf Korrekturdatenlieferung bei unrechtmäßiger Kürzung: War eine Rechnungskürzung nicht rechtens, besteht kein Anspruch auf eine Korrekturdatenlieferung; die Rechnung ist auf Basis der vorliegenden Datensätze und ergänzenden Informationen vollumfänglich zu begleichen."
+          ]
+        }
+      ],
+      "faq": [
+        {
+          "frage": "Welche Verarbeitungskennzeichen gibt es bei der Heilmittelabrechnung nach § 302 SGB V?",
+          "antwort": "Die gemeinsamen Umsetzungsempfehlungen nennen fünf Verarbeitungskennzeichen: 01 Erstrechnung, 02 Nachforderung, 03 Zuzahlungsnachforderung, 04 Korrekturrechnung sowie 10 Wiederaufnahme einer bereits beendeten und abgerechneten Blankoverordnung (Physiotherapie) bei einem Rezidiv (Kurzfassung)."
+        },
+        {
+          "frage": "Dürfen verschiedene Verarbeitungskennzeichen in einer Rechnung kombiniert werden?",
+          "antwort": "Nein. Innerhalb einer Rechnung dürfen nicht verschiedene Verarbeitungskennzeichen genutzt werden; für jedes Verarbeitungskennzeichen muss eine eigene Rechnung übermittelt werden (Kurzfassung)."
+        },
+        {
+          "frage": "Was gilt, wenn eine Krankenkasse eine Heilmittelrechnung zu Unrecht gekürzt hat?",
+          "antwort": "Stellt sich heraus, dass eine Rechnungskürzung nicht rechtens war, besteht kein Anspruch auf eine Korrekturdatenlieferung seitens der Krankenkasse oder deren Dienstleister; die Rechnung ist auf Basis der vorliegenden Datensätze und ergänzenden Informationen vollumfänglich zu begleichen (Kurzfassung)."
+        },
+        {
+          "frage": "Was passiert, wenn eine Nachforderung oder Zuzahlungsforderung vor der Erstrechnung eingeht?",
+          "antwort": "Nachforderungen (VKZ 02), Zuzahlungsnachforderungen (VKZ 03) und Wiederaufnahmen (VKZ 10) werden in diesem Fall von der Krankenkasse abgesetzt oder bereits von der Datenannahmestelle abgewiesen, weil immer zuerst die Ursprungsrechnung (VKZ 01) vorliegen muss (Kurzfassung)."
+        }
+      ],
+      "quelle_zeilen": "KV:1-35, 77-682"
+    },
+    {
+      "slug": "allgemein/korrekturverfahren-nachforderung",
+      "titel": "Nachforderung Heilmittel (VKZ 02): Differenzbeträge & Voraussetzungen",
+      "h1": "Nachforderung in der Heilmittelabrechnung (VKZ 02)",
+      "beschreibung": "Nachforderung mit VKZ 02 in der Heilmittelabrechnung: vergessene Leistungen, Differenzbeträge, Mischkorrekturen, Urbelege und Reihenfolge nach VKZ 01.",
+      "tldr": "Eine Nachforderung mit dem Verarbeitungskennzeichen 02 kommt zum Einsatz, wenn bei der Erstrechnung (VKZ 01) Leistungen oder Preisanteile nicht berechnet wurden, obwohl bereits ein Vergütungsanspruch bestand. Weil die Originalverordnung der Krankenkasse bereits mit der Ursprungsrechnung vorliegt, genügt bei VKZ 02 der elektronische Datensatz ohne erneuten Urbeleg; eine nachträgliche Ergänzung oder Änderung rechnungsbegründender Unterlagen ist ausgeschlossen. Bei zu niedrig berechneten Preisen oder Positionsnummern werden ausschließlich die Differenzbeträge pro Termin im Feld „Einzelbetrag der Abrechnungsposition (vereinbarter Preis)“ nachgefordert. Treffen bei derselben Verordnung eine Nachforderung (VKZ 02) und ein Einspruch gegen eine Kürzung (VKZ 04) zusammen, müssen getrennte Datensätze übermittelt und VKZ 04 vor oder zeitgleich mit VKZ 02 eingereicht werden (Kurzfassung).",
+      "tabelle_caption": "Regeln zur Nachforderung mit VKZ 02 (Kurzfassung)",
+      "tabelle_hinweis": "Kurzfassung in eigenen Worten auf Basis der Gemeinsamen Umsetzungsempfehlungen zum Korrekturverfahren im Heilmittelbereich (Stand 13.02.2025, Anpassungen in Kraft ab 01.10.2025). Keine Rechtsberatung; maßgeblich sind ausschließlich die Originaldokumente und die jeweiligen Verträge.",
+      "punkte": [
+        {
+          "thema": "Voraussetzungen und Ausschluss geänderter Unterlagen",
+          "inhalt": "Der Leistungserbringer bzw. dessen Abrechner darf eine Nachforderung (VKZ 02) immer dann stellen, wenn bei der Ursprungsrechnung (VKZ 01) Leistungen nicht berechnet wurden, für die bereits ein Vergütungsanspruch bestand (etwa ein versehentlich vergessener Hausbesuch). Eine Ergänzung oder Änderung rechnungsbegründender Unterlagen ist im Rahmen einer Nachforderung jedoch ausgeschlossen (Kurzfassung).",
+          "fundstelle": "Umsetzungsempfehlungen Korrekturverfahren Heilmittel (Stand 13.02.2025), Nr. 1",
+          "quelle_zeilen": "KV:17, 77-92"
+        },
+        {
+          "thema": "Kein Urbeleg bei VKZ 02 erforderlich",
+          "inhalt": "Da die Originalverordnungen der Krankenkasse bereits durch die Ursprungsrechnung vorliegen, kann die Nachforderung (VKZ 02) allein über den DTA-Datensatz eingereicht werden. Ein zusätzlicher Urbeleg, etwa eine Kopie der Verordnung, ist nicht nötig (Kurzfassung).",
+          "fundstelle": "Umsetzungsempfehlungen Korrekturverfahren Heilmittel (Stand 13.02.2025), Nr. 2",
+          "quelle_zeilen": "KV:93-108"
+        },
+        {
+          "thema": "Differenzbeträge und Feld „Einzelbetrag der Abrechnungsposition“",
+          "inhalt": "Wurden in der Ursprungsrechnung zu niedrige Preise abgerechnet oder eine günstigere statt der eigentlich verordneten und bestätigten Position übermittelt, dürfen nur die Differenzbeträge mit VKZ 02 nachgefordert werden. Der Differenzbetrag ist im DTA pro Termin im Feld „Einzelbetrag der Abrechnungsposition (vereinbarter Preis)“ anzugeben (Kurzfassung).",
+          "fundstelle": "Umsetzungsempfehlungen Korrekturverfahren Heilmittel (Stand 13.02.2025), Nr. 14, Nr. 19",
+          "quelle_zeilen": "KV:364-380, 506-535"
+        },
+        {
+          "thema": "Mischkorrektur: Zu wenig und zu viel auf derselben Verordnung",
+          "inhalt": "Wurde für eine Verordnung sowohl zu wenig (etwa eine günstigere statt der bestätigten teureren Hauptleistung) als auch an anderer Stelle zu viel abgerechnet (etwa eine teurere Hausbesuchsposition statt der zulässigen Heimposition), sind beide Sachverhalte getrennt zu beurteilen. Der zu wenig berechnete Differenzbetrag wird mit VKZ 02 und der eigentlich korrekten Positionsnummer per DTA nachgefordert; die Überberechnung fällt dagegen nicht unter das Korrekturverfahren und muss der Krankenkasse bzw. deren Dienstleister schriftlich oder telefonisch gemeldet werden, damit diese kürzt (Kurzfassung).",
+          "fundstelle": "Umsetzungsempfehlungen Korrekturverfahren Heilmittel (Stand 13.02.2025), Nr. 5, Nr. 6",
+          "quelle_zeilen": "KV:146-188"
+        },
+        {
+          "thema": "Mitänderung nicht betragsrelevanter Daten bei VKZ 02",
+          "inhalt": "Müssen zusätzlich zu einer monetären Nachforderung nicht monetäre Felder gegenüber der Ursprungsrechnung angepasst werden – etwa Indikationsschlüssel bzw. Diagnosegruppe, Ausstellungsdatum der Verordnung oder AC/TK –, ist dies im Rahmen von VKZ 02 zulässig, sofern die Änderung für die Nachforderung entscheidend ist (Kurzfassung).",
+          "fundstelle": "Umsetzungsempfehlungen Korrekturverfahren Heilmittel (Stand 13.02.2025), Nr. 15",
+          "quelle_zeilen": "KV:381-400"
+        },
+        {
+          "thema": "Nachforderung bei bereits beanstandetem Beleg (andere Sachverhalte)",
+          "inhalt": "Wurde eine Rechnung teilweise von der Krankenkasse bemängelt und soll für denselben Beleg etwas nachgefordert werden, das nicht mit dem Kürzungsgrund zusammenhängt (z. B. Preisdifferenzen oder vergessene Hausbesuche für nicht abgesetzte Termine), ist dafür VKZ 02 zu nutzen. Mehrere VKZ-02-Nachforderungen zu verschiedenen Sachverhalten desselben Belegs dürfen gemeinsam in einem DTA angeliefert werden (Kurzfassung).",
+          "fundstelle": "Umsetzungsempfehlungen Korrekturverfahren Heilmittel (Stand 13.02.2025), Nr. 16",
+          "quelle_zeilen": "KV:401-445"
+        },
+        {
+          "thema": "Gleichzeitiger Einspruch (VKZ 04) und Nachforderung (VKZ 02)",
+          "inhalt": "Sollen für eine Verordnung sowohl ein Einspruch gegen eine Kürzung als auch eine Nachforderung wegen eines anderen Sachverhalts eingereicht werden (z. B. vergessener Hausbesuch einschließlich des abgesetzten Behandlungstags), sind zwei getrennte Datensätze nötig: VKZ 04 für den Einspruch und VKZ 02 für die Nachforderung. Wichtig ist die Reihenfolge: Der Einspruch (VKZ 04) muss vor oder zeitgleich mit der Nachforderung eingereicht werden, da der abgesetzte Termin sonst gegebenenfalls nicht vergütet werden kann (Kurzfassung).",
+          "fundstelle": "Umsetzungsempfehlungen Korrekturverfahren Heilmittel (Stand 13.02.2025), Nr. 17",
+          "quelle_zeilen": "KV:446-487"
+        },
+        {
+          "thema": "Ursprungsrechnung (VKZ 01) zwingend vor Nachforderung",
+          "inhalt": "Eine Nachforderung mit VKZ 02 darf nicht vor der zugehörigen Ursprungsrechnung (VKZ 01) bei der Krankenkasse eingehen. Steht VKZ 02 der Kasse früher zur Verfügung als VKZ 01, wird die Nachforderung abgesetzt oder bereits durch die Datenannahmestelle abgewiesen (Kurzfassung).",
+          "fundstelle": "Umsetzungsempfehlungen Korrekturverfahren Heilmittel (Stand 13.02.2025), Nr. 18",
+          "quelle_zeilen": "KV:488-505"
+        }
+      ],
+      "hinweise_listen": [
+        {
+          "titel": "Typische Stolperfallen bei der Nachforderung (VKZ 02) (Kurzfassung)",
+          "eintraege": [
+            "Nur Differenzbetrag statt Vollbetrag: Bei bereits teilweise bezahlten Positionen darf nicht erneut der volle Preis, sondern ausschließlich der Differenzbetrag pro Termin im Feld „Einzelbetrag der Abrechnungsposition (vereinbarter Preis)“ übermittelt werden.",
+            "Keine Unterlagenkorrektur über VKZ 02: Rechnungsbegründende Unterlagen dürfen im Rahmen einer Nachforderung weder ergänzt noch geändert werden.",
+            "Reihenfolge bei Kombination mit VKZ 04: Betrifft eine Nachforderung auch einen abgesetzten Behandlungstag, muss der Einspruch (VKZ 04) vor oder zeitgleich mit VKZ 02 eingehen.",
+            "Zu viel Abgerechnetes nie über VKZ 02 melden: Falsch abgerechnete, teurere Positionsnummern fallen nicht ins Korrekturverfahren und müssen schriftlich oder telefonisch gemeldet werden."
+          ]
+        }
+      ],
+      "faq": [
+        {
+          "frage": "Wann darf eine Nachforderung mit VKZ 02 gestellt werden?",
+          "antwort": "Eine Nachforderung mit VKZ 02 ist zulässig, wenn bei der Ursprungsrechnung (VKZ 01) Leistungen oder Preisanteile nicht berechnet wurden, obwohl dafür bereits ein Vergütungsanspruch bestand – etwa bei einem vergessenen Hausbesuch oder einem zu niedrig abgerechneten Vertragspreis (Kurzfassung)."
+        },
+        {
+          "frage": "Muss bei einer Nachforderung (VKZ 02) erneut eine Verordnungskopie mitgeschickt werden?",
+          "antwort": "Nein. Da die Originalverordnungen der Krankenkasse bereits über die Ursprungsrechnung vorliegen, reicht bei VKZ 02 der elektronische DTA-Datensatz ohne weiteren Urbeleg aus (Kurzfassung)."
+        },
+        {
+          "frage": "Wie werden Preisdifferenzen im DTA bei VKZ 02 angegeben?",
+          "antwort": "Bei Nachberechnungen bereits teilweise vergüteter Positionen darf nur der Differenzbetrag in Rechnung gestellt werden; dieser wird pro Termin im DTA-Feld „Einzelbetrag der Abrechnungsposition (vereinbarter Preis)“ angegeben (Kurzfassung)."
+        },
+        {
+          "frage": "Was gilt, wenn bei einer Verordnung sowohl ein Einspruch als auch eine Nachforderung nötig sind?",
+          "antwort": "Für den Einspruch gegen die Kürzung ist ein Datensatz mit VKZ 04 und für die Nachforderung des anderen Sachverhalts ein separater Datensatz mit VKZ 02 einzureichen; dabei muss VKZ 04 vor oder zeitgleich mit VKZ 02 übermittelt werden (Kurzfassung)."
+        }
+      ],
+      "quelle_zeilen": "KV:17, 77-108, 146-188, 364-535"
+    },
+    {
+      "slug": "allgemein/korrekturverfahren-zuzahlung",
+      "titel": "Zuzahlungsnachforderung (VKZ 03): Kennzeichen 1 & 2, Urbelege",
+      "h1": "Zuzahlungsnachforderung im Korrekturverfahren (VKZ 03)",
+      "beschreibung": "Zuzahlungsnachforderung mit VKZ 03 im Heilmittel-Korrekturverfahren: Zuzahlungskennzeichen 1 und 2, Zahlungsverweigerung, Befreiung und Urbelegversand.",
+      "tldr": "Alle Nachforderungen, die sich auf Zuzahlungen beziehen, müssen im DTA zwingend mit dem Verarbeitungskennzeichen 03 abgerechnet werden – unabhängig davon, warum der Versicherte die Zuzahlung nicht gezahlt hat. Das gilt sowohl bei Zahlungsverweigerung trotz Aufforderung als auch bei Zuzahlungsfreiheit (dann mit Zuzahlungskennzeichen „1“) sowie nach einer Rechnungskürzung wegen nicht berechneter Zuzahlung. Bei Zahlungsverweigerung ist als Urbeleg entweder das Formular „Zuzahlung verweigert“ oder das Erinnerungs- bzw. Mahnschreiben auf dem üblichen Postweg beizufügen (sofern die Kasse keinen digitalen Weg akzeptiert), während bei Befreiung kein Urbeleg zwingend erforderlich ist. Bei nachträglicher Teilbefreiung oder nicht zuzahlungspflichtigen Positionen nach VKZ 01 mit Kennzeichen „3“ ist für den nachzufordernden Teil das Zuzahlungskennzeichen „2“ zu setzen (Kurzfassung).",
+      "tabelle_caption": "Regeln zur Zuzahlungsnachforderung mit VKZ 03 (Kurzfassung)",
+      "tabelle_hinweis": "Kurzfassung in eigenen Worten auf Basis der Gemeinsamen Umsetzungsempfehlungen zum Korrekturverfahren im Heilmittelbereich (Stand 13.02.2025, Anpassungen in Kraft ab 01.10.2025). Keine Rechtsberatung; maßgeblich sind ausschließlich die Originaldokumente und die jeweiligen Verträge.",
+      "punkte": [
+        {
+          "thema": "VKZ 03 für alle Zuzahlungsnachforderungen unabhängig vom Grund",
+          "inhalt": "Das Verarbeitungskennzeichen 03 ist für sämtliche Zuzahlungsforderungen im DTA zu verwenden; der Grund, weshalb die versicherte Person nicht gezahlt hat, spielt für die Wahl des Kennzeichens keine Rolle. VKZ 03 greift daher sowohl bei Zahlungsverweigerung trotz (schriftlicher) Aufforderung als auch bei Zuzahlungsfreiheit; bei Zuzahlungsfreiheit ist im DTA das Zuzahlungskennzeichen „1“ zu setzen (Kurzfassung).",
+          "fundstelle": "Umsetzungsempfehlungen Korrekturverfahren Heilmittel (Stand 13.02.2025), Nr. 8",
+          "quelle_zeilen": "KV:203-224"
+        },
+        {
+          "thema": "Zuzahlungsfreiheit trotz Abzugs auf der Erstrechnung (Falschinformation)",
+          "inhalt": "Wurden auf der Ursprungsrechnung (VKZ 01) Zuzahlungen berechnet, obwohl die versicherte Person tatsächlich zuzahlungsfrei ist und deshalb nicht zahlt, greifen DTA-Pflicht und Korrekturverfahren ebenfalls. Auch in dieser Konstellation einer fehlerhaften Information zur Zuzahlungspflicht muss ein Datensatz zur Nachforderung der Zuzahlungen mit VKZ 03 angeliefert werden (Kurzfassung).",
+          "fundstelle": "Umsetzungsempfehlungen Korrekturverfahren Heilmittel (Stand 13.02.2025), Nr. 9",
+          "quelle_zeilen": "KV:225-251"
+        },
+        {
+          "thema": "Kürzung der Erstrechnung wegen fehlender Zuzahlung",
+          "inhalt": "Hat der Leistungserbringer bzw. das Abrechnungszentrum bei einer nicht befreiten Person auf der Erstrechnung (VKZ 01) keine Zuzahlung berechnet, kürzt die Krankenkasse deshalb die Rechnung und erhält der Leistungserbringer das Geld auch vom Patienten nicht, muss die Nachberechnung ebenfalls mit VKZ 03 eingereicht werden – da alle Zuzahlungsnachforderungen über VKZ 03 laufen (Kurzfassung).",
+          "fundstelle": "Umsetzungsempfehlungen Korrekturverfahren Heilmittel (Stand 13.02.2025), Nr. 10",
+          "quelle_zeilen": "KV:252-275"
+        },
+        {
+          "thema": "Urbelege bei Zahlungsverweigerung vs. Zuzahlungsfreiheit",
+          "inhalt": "Verweigert eine versicherte Person trotz (schriftlicher) Aufforderung die Zahlung, muss dem DTA als Urbeleg entweder das Formular „Zuzahlung verweigert“ oder das Erinnerungs- bzw. Mahnschreiben beigelegt werden. Ist die Person hingegen zuzahlungsfrei, ist kein Urbeleg zwingend nötig und das Zuzahlungskennzeichen „1“ einzutragen; wünschenswert ist aber ein Hinweis in Feld 6 „Raum für Mitteilungen an den Kostenträger“, auf einem Begleitzettel oder als Kopie des Befreiungsausweises (Kurzfassung).",
+          "fundstelle": "Umsetzungsempfehlungen Korrekturverfahren Heilmittel (Stand 13.02.2025), Nr. 11",
+          "quelle_zeilen": "KV:276-312"
+        },
+        {
+          "thema": "Versandweg für zusätzlich erforderliche Formulare bei VKZ 03",
+          "inhalt": "An den Vorgaben für die Übermittlung von Urbelegen hat das Korrekturverfahren nichts geändert. Ist zusätzlich zum DTA-Datensatz ein Urbeleg wie das Formular „Zuzahlung verweigert“ gefordert, muss dieser auf dem üblichen Weg übermittelt werden – in der Regel per Postversand, sofern die jeweilige Krankenkasse nicht bereits einen digitalen Weg akzeptiert (Kurzfassung).",
+          "fundstelle": "Umsetzungsempfehlungen Korrekturverfahren Heilmittel (Stand 13.02.2025), Nr. 12",
+          "quelle_zeilen": "KV:313-334"
+        },
+        {
+          "thema": "Teilbefreiung oder nicht zuzahlungspflichtige Positionen: Kennzeichen „2“",
+          "inhalt": "Stand auf der Ursprungsrechnung (VKZ 01) das Zuzahlungskennzeichen „3“ (pflichtig) und stellt sich nachträglich heraus, dass nur ein Teil der Termine befreit oder eine Position nicht zuzahlungspflichtig ist (z. B. ergotherapeutische Schiene), wird VKZ 03 ausschließlich für die befreiten Termine bzw. nicht zuzahlungspflichtigen Positionen eingereicht. Im DTA ist dann das Zuzahlungskennzeichen „2“ zu setzen; die weiterhin pflichtigen Termine und Positionen sind ohne Zuzahlungen anzugeben (das Kannfeld „EHE_Betrag_der_Zuzahlung“ wird nicht geliefert) (Kurzfassung).",
+          "fundstelle": "Umsetzungsempfehlungen Korrekturverfahren Heilmittel (Stand 13.02.2025), Nr. 13",
+          "quelle_zeilen": "KV:335-363"
+        },
+        {
+          "thema": "Reihenfolge nach VKZ 01 und Bezug auf VKZ 10",
+          "inhalt": "Eine Zuzahlungsnachforderung (VKZ 03) darf nicht vor der zugehörigen Ursprungsrechnung (VKZ 01) bei der Krankenkasse eingehen, da sie sonst abgesetzt oder bereits von der Datenannahmestelle abgewiesen wird. Bezieht sich eine Zuzahlungsnachforderung auf eine Wiederaufnahme einer Blankoverordnung (VKZ 10), ist das Verfahren analog mit Bezug auf VKZ 10 anzuwenden und es sind deren Daten im URI-Segment anzugeben (Kurzfassung).",
+          "fundstelle": "Umsetzungsempfehlungen Korrekturverfahren Heilmittel (Stand 13.02.2025), Nr. 18, Nr. 26",
+          "quelle_zeilen": "KV:488-505, 658-682"
+        }
+      ],
+      "hinweise_listen": [
+        {
+          "titel": "Typische Stolperfallen bei Zuzahlungsnachforderungen (VKZ 03) (Kurzfassung)",
+          "eintraege": [
+            "Zuzahlungskennzeichen 1 und 2 unterscheiden: Bei Zuzahlungsfreiheit des Versicherten gilt Kennzeichen „1“; bei Nachforderung nur für teilbefreite Termine oder zuzahlungsfreie Positionen nach vorherigem Kennzeichen „3“ wird Kennzeichen „2“ verwendet.",
+            "Kannfeld bei Teilbefreiung weglassen: Im Fall von Sachverhalt 13 sind zuzahlungspflichtige Positionen ohne Zuzahlungen anzugeben; das Kannfeld „EHE_Betrag_der_Zuzahlung“ wird nicht geliefert.",
+            "Formulare nicht per Mail erzwingen: Erforderliche Urbelege gehen in der Regel per Post an Kasse oder Dienstleister, außer ein digitaler Versandweg ist dort ausdrücklich akzeptiert.",
+            "Auch Kürzungen wegen fehlender Zuzahlung über VKZ 03 lösen: Selbst nach Abzug durch die Kasse greift bei Zahlungsausfall des Patienten VKZ 03 statt VKZ 04."
+          ]
+        }
+      ],
+      "faq": [
+        {
+          "frage": "Wann wird bei der Zuzahlungsnachforderung das Zuzahlungskennzeichen „1“ und wann „2“ gesetzt?",
+          "antwort": "Bei Zuzahlungsfreiheit des Versicherten ist in VKZ 03 das Zuzahlungskennzeichen „1“ zu setzen. Wurde auf der Erstrechnung das Kennzeichen „3“ (pflichtig) gemeldet und wird nun nur für einen befreiten Teil der Termine oder für eine nicht zuzahlungspflichtige Position nachgefordert, ist das Zuzahlungskennzeichen „2“ anzugeben (Kurzfassung)."
+        },
+        {
+          "frage": "Muss bei jeder VKZ-03-Rechnung das Formular „Zuzahlung verweigert“ beigelegt werden?",
+          "antwort": "Nein. Bei Zahlungsverweigerung nach Aufforderung muss entweder das Formular „Zuzahlung verweigert“ oder das Erinnerungs- bzw. Mahnschreiben als Urbeleg beigelegt werden; bei Zuzahlungsfreiheit ist dagegen kein Urbeleg zwingend erforderlich (Kurzfassung)."
+        },
+        {
+          "frage": "Welches Verarbeitungskennzeichen gilt, wenn die Kasse wegen fehlender Zuzahlung gekürzt hat und der Patient nicht zahlt?",
+          "antwort": "Auch in diesem Fall muss die Nachberechnung mit dem Verarbeitungskennzeichen 03 eingereicht werden, weil sämtliche Nachforderungen zu Zuzahlungen über VKZ 03 abzurechnen sind (Kurzfassung)."
+        },
+        {
+          "frage": "Können Urbelege für VKZ 03 zusammen mit den DTA-Dateien per E-Mail versandt werden?",
+          "antwort": "Nicht automatisch: Geforderte Urbelege sind auf dem üblichen Weg – in der Regel per Postversand – an die Krankenkasse bzw. deren Dienstleister zu senden, es sei denn, die betreffende Krankenkasse akzeptiert bereits einen digitalen Weg (Kurzfassung)."
+        }
+      ],
+      "quelle_zeilen": "KV:203-363, 488-505, 658-682"
+    },
+    {
+      "slug": "allgemein/korrekturverfahren-korrekturrechnung",
+      "titel": "Korrekturrechnung (VKZ 04): Einspruch, Teilabsetzung & Urbeleg",
+      "h1": "Korrekturrechnung bei Absetzung und Einspruch (VKZ 04)",
+      "beschreibung": "Korrekturrechnung mit VKZ 04 bei abgesetzten Heilmittelrechnungen: Einspruch, Teilabsetzung, Urbelegpflicht, höhere Preise und Abgrenzung zu VKZ 01.",
+      "tldr": "Wurde eine Rechnung von der Krankenkasse oder deren Dienstleister ganz oder teilweise zurecht bemängelt und gekürzt, muss die Korrektur gegen die Rechnungskürzung zwingend mit dem Verarbeitungskennzeichen 04 eingereicht werden. Zusätzlich zum DTA-Datensatz ist bei Korrekturen und Einsprüchen immer ein Urbeleg – etwa die geänderte Originalverordnung oder nachgeholte Unterschriften – beizufügen, damit die Krankenkasse den Einspruch prüfen kann. Fehlen bei einer Teilabsetzung im Absetzungsschreiben konkrete Termine oder Positionsnummern, müssen diese vorab bei der Krankenkasse oder deren Dienstleister erfragt werden. Wichtig ist zudem die Abgrenzung: Komplett abgesetzte Erstrechnungen wegen fehlender Verordnungen oder abgewiesener Datensätze werden nicht mit VKZ 04, sondern erneut als Erstrechnung mit VKZ 01 eingereicht (Kurzfassung).",
+      "tabelle_caption": "Regeln zur Korrekturrechnung mit VKZ 04 (Kurzfassung)",
+      "tabelle_hinweis": "Kurzfassung in eigenen Worten auf Basis der Gemeinsamen Umsetzungsempfehlungen zum Korrekturverfahren im Heilmittelbereich (Stand 13.02.2025, Anpassungen in Kraft ab 01.10.2025). Keine Rechtsberatung; maßgeblich sind ausschließlich die Originaldokumente und die jeweiligen Verträge.",
+      "punkte": [
+        {
+          "thema": "Zwingende Nutzung von VKZ 04 bei berechtigten Beanstandungen",
+          "inhalt": "Wurde eine eingereichte Rechnung ganz oder in Teilen von der zuständigen Krankenkasse oder deren Dienstleister bemängelt und zurecht gekürzt, muss die Korrektur gegen die Rechnungskürzung – sofern vertraglich geregelt – immer zwingend mit dem Verarbeitungskennzeichen 04 eingereicht werden (Kurzfassung).",
+          "fundstelle": "Umsetzungsempfehlungen Korrekturverfahren Heilmittel (Stand 13.02.2025), Allgemeines; Nr. 3",
+          "quelle_zeilen": "KV:28-30, 109-124"
+        },
+        {
+          "thema": "Zwingende Urbelege zusätzlich zum DTA beim Einspruch",
+          "inhalt": "Bei Korrekturen und Einsprüchen zu beanstandeten Belegen (VKZ 04) reicht der elektronische Datensatz nicht aus. Es muss immer zwingend ein Urbeleg zusätzlich zum DTA eingereicht werden – beispielsweise die zurückgeschickte und geänderte Originalverordnung, Änderungen per Fax, nachträglich eingeholte Unterschriften von Ärztin/Arzt oder Patientin/Patient oder Änderungen der Indikationsschlüssel bzw. Diagnosegruppen –, weil die Kasse diese Unterlagen zur Prüfung des Einspruchs benötigt (Kurzfassung).",
+          "fundstelle": "Umsetzungsempfehlungen Korrekturverfahren Heilmittel (Stand 13.02.2025), Nr. 4",
+          "quelle_zeilen": "KV:126-145"
+        },
+        {
+          "thema": "Unvollständiges Absetzungsschreiben bei Teilabsetzungen",
+          "inhalt": "Gehen aus dem Absetzungsschreiben bei einer Teilabsetzung die gekürzten Behandlungstermine oder die abgesetzte Positionsnummer nicht explizit hervor, ist eine Korrekturrechnung (VKZ 04) ohne diese genauen Daten nicht möglich. Der Leistungserbringer bzw. das Abrechnungszentrum muss die fehlenden Angaben zunächst bei der jeweiligen Krankenkasse oder deren Dienstleistern erfragen (Kurzfassung).",
+          "fundstelle": "Umsetzungsempfehlungen Korrekturverfahren Heilmittel (Stand 13.02.2025), Nr. 7",
+          "quelle_zeilen": "KV:189-202"
+        },
+        {
+          "thema": "Korrektur nicht betragsrelevanter Daten allein oder ergänzend",
+          "inhalt": "Bemängelt die Krankenkasse bzw. deren Dienstleister die Ursprungsrechnung ausschließlich wegen fehlender oder falsch erfasster nicht betragsrelevanter Daten (etwa Diagnosegruppe, Diagnoseschlüssel oder Arztnummer), muss der Datensatz im Korrekturverfahren mit VKZ 04 erneut eingereicht werden. Auch neben einer monetären Korrektur dürfen nicht betragsrelevante Felder (wie Indikationsschlüssel, Ausstellungsdatum oder AC/TK) geändert werden, wenn sie für die Korrektur entscheidend sind (Kurzfassung).",
+          "fundstelle": "Umsetzungsempfehlungen Korrekturverfahren Heilmittel (Stand 13.02.2025), Nr. 15, Nr. 20",
+          "quelle_zeilen": "KV:381-400, 536-549"
+        },
+        {
+          "thema": "Höherer Einzelpreis als in der Erstrechnung im Rahmen des Einspruchs",
+          "inhalt": "Hat die Krankenkasse eine Ursprungsrechnung (VKZ 01) abgesetzt oder gekürzt und wird im Rahmen des Einspruchs ein höherer Einzelpreis als in der Erstrechnung abgerechnet – sodass der ursprüngliche Rechnungsbetrag überschritten wird (etwa weil zunächst versehentlich Termine aus einem Vorjahr mit altem Vertragspreis übermittelt wurden) –, ist lediglich eine neue Rechnung mit VKZ 04 zu den erhöhten Preisen einzureichen (Kurzfassung).",
+          "fundstelle": "Umsetzungsempfehlungen Korrekturverfahren Heilmittel (Stand 13.02.2025), Nr. 23",
+          "quelle_zeilen": "KV:585-614"
+        },
+        {
+          "thema": "Zusammentreffen von Einspruch (VKZ 04) und Nachforderung (VKZ 02)",
+          "inhalt": "Soll für dieselbe Verordnung sowohl ein Einspruch gegen eine Absetzung gestellt als auch ein weiterer Sachverhalt (etwa vergessene Hausbesuche einschließlich des abgesetzten Termins) nachgefordert werden, sind zwei separate Datensätze mit VKZ 04 und VKZ 02 einzureichen. Der Einspruch (VKZ 04) muss vor oder zeitgleich mit der Nachforderung eingereicht werden, da der abgesetzte Behandlungstag sonst gegebenenfalls nicht vergütet werden kann (Kurzfassung).",
+          "fundstelle": "Umsetzungsempfehlungen Korrekturverfahren Heilmittel (Stand 13.02.2025), Nr. 17",
+          "quelle_zeilen": "KV:446-487"
+        },
+        {
+          "thema": "Abgrenzung: Komplettabsetzung der Erstrechnung wieder mit VKZ 01",
+          "inhalt": "Wurde die Ursprungsrechnung (VKZ 01) von der Krankenkasse oder deren Dienstleister komplett abgesetzt, weil entweder die Verordnungen (Urbelege) fehlten oder der Rechnungsdatensatz nicht TA-konform angeliefert und abgewiesen wurde, erfolgt keine Korrekturrechnung mit VKZ 04. Stattdessen ist eine neue Rechnung mit VKZ 01 einzureichen – bei fehlenden Verordnungen zwingend mit Urbelegen, bei Datenabweisung erneut mit den Urbelegen, falls diese zurückgeschickt wurden (Kurzfassung).",
+          "fundstelle": "Umsetzungsempfehlungen Korrekturverfahren Heilmittel (Stand 13.02.2025), Nr. 21, Nr. 22",
+          "quelle_zeilen": "KV:550-584"
+        },
+        {
+          "thema": "Keine Korrekturdatenlieferung bei unrechtmäßiger Kürzung",
+          "inhalt": "Stellt sich heraus, dass eine von der Krankenkasse oder deren Dienstleister vorgenommene Rechnungskürzung nicht rechtens war, besteht kein Anspruch auf eine Korrekturdatenlieferung seitens der Krankenkasse. In diesem Fall ist die Rechnung auf Basis der vorliegenden Abrechnungsdatensätze und ergänzenden Informationen vollumfänglich zu begleichen (Kurzfassung).",
+          "fundstelle": "Umsetzungsempfehlungen Korrekturverfahren Heilmittel (Stand 13.02.2025), Allgemeines",
+          "quelle_zeilen": "KV:30-33"
+        }
+      ],
+      "hinweise_listen": [
+        {
+          "titel": "Typische Stolperfallen bei der Korrekturrechnung (VKZ 04) (Kurzfassung)",
+          "eintraege": [
+            "Nie ohne Urbeleg einreichen: Anders als bei VKZ 02 verlangt ein Einspruch mit VKZ 04 immer zwingend einen passenden Urbeleg zusätzlich zum DTA.",
+            "Teilabsetzung vorab klären: Fehlt im Absetzungsschreiben die Angabe von Termin oder Positionsnummer, müssen die Details vor Übermittlung von VKZ 04 bei Kasse oder Dienstleister erfragt werden.",
+            "Komplettabsetzung nicht als VKZ 04 senden: Wurde die ganze VKZ-01-Rechnung wegen fehlender Verordnungen oder abgewiesener Datensätze abgesetzt, ist erneut mit VKZ 01 abzurechnen.",
+            "Auch formale Fehler gehören zu VKZ 04: Fehlende oder falsche nicht betragsrelevante Angaben (z. B. Arztnummer oder Diagnoseschlüssel) werden bei Beanstandung mit VKZ 04 korrigiert."
+          ]
+        }
+      ],
+      "faq": [
+        {
+          "frage": "Wie korrigiert man eine abgesetzte Heilmittelrechnung?",
+          "antwort": "Bei einer ganz oder teilweise bemängelten und zurecht gekürzten Rechnung wird die Korrektur gegen die Kürzung zwingend mit dem Verarbeitungskennzeichen 04 per DTA sowie zusätzlich mit dem erforderlichen Urbeleg eingereicht. Wurde die Erstrechnung hingegen komplett wegen fehlender Urbelege oder abgewiesener Datensätze abgesetzt, muss eine neue Rechnung mit VKZ 01 gestellt werden (Kurzfassung)."
+        },
+        {
+          "frage": "Reicht bei einem Einspruch mit VKZ 04 der DTA-Datensatz ohne Papierbelege?",
+          "antwort": "Nein. Bei Korrekturen und Einsprüchen zu beanstandeten Belegen (VKZ 04) muss zusätzlich zum DTA immer zwingend ein Urbeleg (etwa die geänderte Originalverordnung oder nachgeholte Unterschriften) zur Prüfung des Einspruchs durch die Krankenkasse eingereicht werden (Kurzfassung)."
+        },
+        {
+          "frage": "Welches Kennzeichen gilt, wenn nur Arztnummer, Diagnosegruppe oder Diagnoseschlüssel bemängelt wurden?",
+          "antwort": "Auch wenn die Krankenkasse oder deren Dienstleister eine Ursprungsrechnung lediglich wegen fehlender oder falsch erfasster nicht betragsrelevanter Daten bemängelt, muss der korrigierte Datensatz im Korrekturverfahren mit VKZ 04 erneut eingereicht werden (Kurzfassung)."
+        },
+        {
+          "frage": "Was ist zu tun, wenn bei einer Korrekturrechnung höhere Einzelpreise als in VKZ 01 anfallen?",
+          "antwort": "Wird im Rahmen des Einspruchs ein höherer Einzelpreis als in der Erstrechnung abgerechnet und dadurch der ursprüngliche Rechnungsbetrag überschritten, muss lediglich eine neue Rechnung mit VKZ 04 zu den erhöhten Preisen eingereicht werden (Kurzfassung)."
+        }
+      ],
+      "quelle_zeilen": "KV:28-33, 109-145, 189-202, 381-400, 446-487, 536-614"
+    },
+    {
+      "slug": "allgemein/korrekturverfahren-blankoverordnung-wiederaufnahme",
+      "titel": "Wiederaufnahme Blankoverordnung (VKZ 10): Rezidiv Physiotherapie",
+      "h1": "Wiederaufnahme einer Blankoverordnung bei Rezidiv (VKZ 10)",
+      "beschreibung": "Wiederaufnahme einer Blankoverordnung Physiotherapie bei Rezidiv mit VKZ 10 ab 01.10.2025: 16-Wochen-Frist, Anhang A, Reihenfolge und Korrekturen.",
+      "tldr": "Für die Wiederaufnahme einer bereits beendeten und abgerechneten Blankoverordnung in der Physiotherapie bei einem Rezidiv gilt ab dem 01.10.2025 zwingend das neue Verarbeitungskennzeichen 10 (bis zum 30.09.2025 noch VKZ 02). Voraussetzung ist, dass dieselbe Verordnung nach bereits erfolgter Abrechnung (VKZ 01) innerhalb ihres Gültigkeitszeitraums von 16 Wochen erneut aufgenommen und therapiert wird; Grundlage ist Anhang A zum Vertrag, ohne dass eine neue Verordnung vorliegt. Zusätzlich zum DTA muss immer zwingend der vollständig ausgefüllte und unterschriebene Anhang A als Urbeleg eingereicht werden (die Vorderseite der ursprünglichen Blankoverordnung wird empfohlen). Auch bei VKZ 10 muss zuerst die Ursprungsrechnung (VKZ 01) vorliegen; spätere Nachforderungen, Zuzahlungsforderungen oder Korrekturen zu einer Wiederaufnahme beziehen sich im URI-Segment unmittelbar auf die Rechnung mit VKZ 10 (Kurzfassung).",
+      "tabelle_caption": "Regeln zur Wiederaufnahme mit VKZ 10 (Kurzfassung)",
+      "tabelle_hinweis": "Kurzfassung in eigenen Worten auf Basis der Gemeinsamen Umsetzungsempfehlungen zum Korrekturverfahren im Heilmittelbereich (Stand 13.02.2025, Anpassungen in Kraft ab 01.10.2025). Keine Rechtsberatung; maßgeblich sind ausschließlich die Originaldokumente und die jeweiligen Verträge.",
+      "punkte": [
+        {
+          "thema": "Einführung von VKZ 10 und Stichtag 01.10.2025",
+          "inhalt": "Die Anpassungen vom 13.02.2025 führen das Verarbeitungskennzeichen 10 für die Wiederaufnahme einer bereits beendeten und abgerechneten Blankoverordnung (Physiotherapie) bei einem Rezidiv ein. Bis zum 30.09.2025 muss diese Wiederaufnahme noch zwingend mit VKZ 02 eingereicht werden; ab dem 01.10.2025 ist immer zwingend VKZ 10 zu verwenden (Kurzfassung).",
+          "fundstelle": "Umsetzungsempfehlungen Korrekturverfahren Heilmittel (Stand 13.02.2025), Allgemeines; Nr. 24",
+          "quelle_zeilen": "KV:3-4, 20-22, 615-635"
+        },
+        {
+          "thema": "Voraussetzungen: Rezidiv innerhalb von 16 Wochen ohne neue Verordnung",
+          "inhalt": "VKZ 10 betrifft ausschließlich Fälle, in denen eine Blankoverordnung in der Physiotherapie bereits mit der Krankenkasse über VKZ 01 abgerechnet wurde und bei einem Rezidiv dieselbe Verordnung innerhalb des Gültigkeitszeitraums von 16 Wochen erneut aufgenommen und therapiert wird. Eine neue Verordnung liegt nicht vor; die Abrechnung erfolgt auf Grundlage des Anhangs A zum Vertrag (Kurzfassung).",
+          "fundstelle": "Umsetzungsempfehlungen Korrekturverfahren Heilmittel (Stand 13.02.2025), Nr. 24",
+          "quelle_zeilen": "KV:615-635"
+        },
+        {
+          "thema": "Zwingender Urbeleg: Anhang A zum Vertrag und Empfehlung zur Vorderseite",
+          "inhalt": "Bei der Wiederaufnahme einer Blankoverordnung (Physiotherapie) wegen eines Rezidivs genügt der DTA-Datensatz nicht allein. Zusätzlich zum DTA muss immer zwingend der vollständig ausgefüllte und unterschriebene Anhang A zum Vertrag als Urbeleg eingereicht werden; zudem wird empfohlen, auch die Vorderseite der ursprünglichen Blankoverordnung beizufügen (Kurzfassung).",
+          "fundstelle": "Umsetzungsempfehlungen Korrekturverfahren Heilmittel (Stand 13.02.2025), Nr. 25",
+          "quelle_zeilen": "KV:636-657"
+        },
+        {
+          "thema": "Vorrang der ursprünglichen Erstrechnung (VKZ 01)",
+          "inhalt": "Wie bei Nachforderungen und Zuzahlungsforderungen gilt auch für die Wiederaufnahme (VKZ 10), dass immer erst die zugehörige Ursprungsrechnung (VKZ 01) vorliegen muss. Steht VKZ 10 der Krankenkasse früher zur Verfügung als VKZ 01, wird die Wiederaufnahme von der Krankenkasse abgesetzt oder bereits von der Datenannahmestelle abgewiesen (Kurzfassung).",
+          "fundstelle": "Umsetzungsempfehlungen Korrekturverfahren Heilmittel (Stand 13.02.2025), Nr. 18",
+          "quelle_zeilen": "KV:488-505"
+        },
+        {
+          "thema": "Nachforderungen, Zuzahlungsforderungen und Korrekturen zu VKZ 10",
+          "inhalt": "Wurde bei einer Wiederaufnahme (VKZ 10) eine Leistung vergessen, fällt eine Zuzahlungsnachforderung an oder wird die VKZ-10-Rechnung ganz oder teilweise von der Krankenkasse bemängelt, gelten VKZ 02, VKZ 03 und VKZ 04 analog zu den übrigen Sachverhalten. Die Nachforderung bzw. Korrekturrechnung bezieht sich dann jedoch auf die Rechnung mit VKZ 10 statt auf VKZ 01, 02 oder 04, sodass im URI-Segment die Daten aus der Rechnung VKZ 10 heranzuziehen sind (Kurzfassung).",
+          "fundstelle": "Umsetzungsempfehlungen Korrekturverfahren Heilmittel (Stand 13.02.2025), Nr. 26",
+          "quelle_zeilen": "KV:658-682"
+        }
+      ],
+      "hinweise_listen": [
+        {
+          "titel": "Typische Stolperfallen bei VKZ 10 (Wiederaufnahme Blankoverordnung) (Kurzfassung)",
+          "eintraege": [
+            "Stichtagswechsel beachten: Bis zum 30.09.2025 wird die Wiederaufnahme noch mit VKZ 02 eingereicht, ab dem 01.10.2025 zwingend mit VKZ 10.",
+            "Anhang A nicht vergessen: Ohne den vollständig ausgefüllten und unterschriebenen Anhang A zum Vertrag als Urbeleg ist die Einreichung unvollständig.",
+            "URI-Segment bei Folgekorrekturen anpassen: Bei späteren Nachforderungen, Zuzahlungsforderungen oder Korrekturen zu einer Wiederaufnahme müssen im URI-Segment die Daten der VKZ-10-Rechnung und nicht der VKZ-01-Rechnung stehen.",
+            "Keine Einreichung vor VKZ 01: Geht VKZ 10 vor der ersten Abrechnung (VKZ 01) ein, droht eine Abweisung oder Absetzung."
+          ]
+        }
+      ],
+      "faq": [
+        {
+          "frage": "Ab wann muss bei der Wiederaufnahme einer Blankoverordnung (Physiotherapie) VKZ 10 verwendet werden?",
+          "antwort": "Bis zum 30.09.2025 muss die Wiederaufnahme einer bereits abgerechneten Blankoverordnung (Physiotherapie) bei einem Rezidiv noch mit VKZ 02 eingereicht werden; ab dem 01.10.2025 ist immer zwingend das Verarbeitungskennzeichen 10 zu nutzen (Kurzfassung)."
+        },
+        {
+          "frage": "Welche Unterlagen müssen bei einer Wiederaufnahme mit VKZ 10 als Urbeleg mitgeschickt werden?",
+          "antwort": "Zusätzlich zum DTA muss immer zwingend der vollständig ausgefüllte und unterschriebene Anhang A zum Vertrag eingereicht werden; empfohlen wird außerdem, die Vorderseite der ursprünglichen Blankoverordnung beizufügen (Kurzfassung)."
+        },
+        {
+          "frage": "Wie werden vergessene Leistungen oder Absetzungen zu einer VKZ-10-Rechnung korrigiert?",
+          "antwort": "Nachforderungen (VKZ 02), Zuzahlungsnachforderungen (VKZ 03) und Korrekturrechnungen (VKZ 04) werden analog zu den regulären Sachverhalten eingereicht, beziehen sich aber auf die Rechnung mit VKZ 10 statt auf VKZ 01, 02 oder 04; im URI-Segment sind die Daten aus der VKZ-10-Rechnung anzugeben (Kurzfassung)."
+        }
+      ],
+      "quelle_zeilen": "KV:3-4, 20-22, 488-505, 615-682"
+    }
+  ]
+}
