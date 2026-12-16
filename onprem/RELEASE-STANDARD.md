@@ -461,7 +461,7 @@ trigger/bucket/publication/extension/seed satırları vb.). Burada tanımlanan, 
 | 4 | `handle_new_user` | Test kaydı `profiles` satırı üretti, sonra geri alındı (PoC'nin ısırdığı yer) |
 | 5 | RLS | İkinci bir kullanıcı birincinin randevusunu **göremiyor** (tek satırlık negatif test) |
 | 6 | Realtime | `bookings` aboneliği bir olay aldı |
-| 7 | Storage | 5 bucket var, private bucket'a yazma + signed-URL ile okuma çalıştı |
+| 7 | Storage | 6 bucket var (`0069` sonrası), private bucket'a yazma + signed-URL ile okuma çalıştı |
 | 8 | Şifreleme | `DATA_ENCRYPTION_KEY` ile yaz-oku turu başarılı; parmak izi panelde görünüyor (§4.5) |
 | 9 | E-Mail-Versand | Optional, nicht Teil des Wizards (AUFTRAG-MAILVERSAND, O-244): Inhaber richtet das Postfach unter Einstellungen → E-Mail-Versand ein und „Testmail senden" kommt an — **oder** die Praxis verzichtet bewusst (Entwurfsweg/mailto bleibt) |
 | 10 | TLS | `https://<alan>` geçerli sertifikayla 200 döndü (kendinden imzalı değil) |

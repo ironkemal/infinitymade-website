@@ -105,6 +105,7 @@ jobs:
             git pull --rebase origin main
 
             mkdir -p api-backend/billing/dta/trust-anchors
+            rm -f api-backend/billing/dta/trust-anchors/anchor-*.der
             cp -r api-backend/_trust_anchors_artefakt/* api-backend/billing/dta/trust-anchors/
 
             git add api-backend/billing/dta/trust-anchors/

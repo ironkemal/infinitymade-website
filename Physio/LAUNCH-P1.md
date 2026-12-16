@@ -1,5 +1,20 @@
 # Physio-Launch P1 — kritischer Pfad
 
+## Stand 16.12.2026: Lokale Restarbeiten A–D abgeschlossen (bereit für Push-GO & 15-Min-Live-Abnahme)
+
+Zusätzlich zum Stand 14.12.2026 (Migrationen `0180`–`0186` live) sind lokal umgesetzt, geprüft und committet (noch **nicht** gepusht — wartet auf Push-GO):
+- **Rollen-Korrekturen R1 + R2 Option B:** Empfang (Mitarbeiter mit Kalenderrecht) darf „Nicht erschienen“ / „Doch behandelt“ auch auf fremden Terminen bedienen (`darfNichtErschienen`). Kassieren bleibt für Therapeuten offen, aber Belegliste/Export, Zuzahlungs-Storno und Ausfallrechnung erfordern Modulrecht `abrechnung` (`hatAbrechnungsRecht`).
+- **Neue Browser-Proben (`npm run probe`):** `physio-rollen-probe.mjs` (Empfang vs. Therapeut) und `physio-390-probe.mjs` (390 px Therapeutenweg + `booking.html`, 0 px Überlauf), plus `390 px` in `widget-probe.mjs` und `anfrage-leistung-probe.mjs` eingehängt.
+- **7 migrationsfreie Restfixes (B1–B7):** Rechnungseditor prüft GKV-Zuzahlung gegen Server-Soll (E1), Zahlungsdialog-Button springt nicht mehr weg, Abschlussdialog prüft zurückgenommene Sitzungen vorab, Offene-Posten-Liste aktualisiert parallel + sofortiges Zeilen-Feedback, Startseite-Untertitel im Extern-Modus korrigiert, `mahnwesen.routes.js` blättert Ausfallrechnungen über 1000 Zeilen, `abrechnung-verlauf.js` zeigt Lesefehler mit Retry, B2-Benchmark-Flake bereinigt.
+- **Box-Verifikation & § 302-Hygiene:** `vollkette-box.sh` physisch auf `0186` gemessen (`183` Migrationen, 0 Abweichungen, `erwartete-zaehler.json` aktualisiert), lokaler Docker-Stack-Test für M3 (`tools/box-abnahme-m3/abnahme.mjs`), ITSG-Trust-Anchor-Workflow bereinigt alte `.der`-Dateien vor dem Kopieren, `RELEASE-STANDARD.md` auf 6 Buckets nachgezogen.
+
+### Kompakte Live-Checkliste für Melih (~15 Min., nach Push-GO)
+1. **QA-Konto vorbereiten:** 1 Empfang-Konto aktivieren + Test-Berater-/Mandantennummer (getrennte Erlöskonten Privat/Zuzahlung) eintragen.
+2. **Rollen live:** Als **Empfang** (fremder Termin → „Nicht erschienen“, Ausfallrechnung, Zuzahlung-Storno, Rechnungen) und als **Therapeut** (eigener Termin → Abschluss + Rücknahme heute, kein Rechnungen-Zugriff, kein Storno/Ausfall) kurz gegenprüfen.
+3. **Echtes Smartphone (390 px):** Therapeutenweg (Termin, Notiz, Abschluss, Rücknahme) und Buchungsseite einmal ohne Querscrollen bestätigen.
+4. **3 offene Stichproben:** F-J2 (`0186`) an neuer GKV-VO, DATEV-Export (Privat-Beleg 21 auf Privat-Konto), Abrechnungsverlauf + Hinweistext *Einstellungen → Zuzahlung kassieren*.
+5. **Box-Start (L1–L7):** Hetzner CX33 Probeinstallation, Backup+Restore, Alarm/Uptime, Update-Kanal, SSH-Übergabe, Vertrag + „Kassenabrechnung extern“ einschalten.
+
 ## Stand 14.12.2026: Software für Stufe 1
 
 Physio-Restplan (13.12.) Releases A–E live, Migrationen `0180`–`0183` live, alles auf `main`:
