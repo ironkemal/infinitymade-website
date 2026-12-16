@@ -150,6 +150,8 @@ jobs:
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           github_token: ${{ github.token }}
+          # Quellen-Wächter stößt per GITHUB_TOKEN an → Actor ist der Bot; ohne das bricht die Action ab.
+          allowed_bots: github-actions
           prompt: |
             Lies tools/bekci-ajan/prompts/quellen.md vollständig und führe genau die dort beschriebene Aufgabe aus.
             ${{ inputs.eylem == 'acikla' && 'Zusatz (Kemal hat auf "Açıkla" gedrückt, Fall in bekci-in/vaka.json): schreibe ZUSÄTZLICH bekci-out/aciklama.md — auf Türkisch, Alltagssprache, höchstens 15 kurze Zeilen: was ist neu, was bedeutet es für Praxura konkret (welche Datei/welcher Ablauf), bis wann muss etwas passieren, was würdest du tun. Belege mit Datei:Zeile.' || '' }}
@@ -167,6 +169,8 @@ jobs:
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           github_token: ${{ github.token }}
+          # Quellen-Wächter stößt per GITHUB_TOKEN an → Actor ist der Bot; ohne das bricht die Action ab.
+          allowed_bots: github-actions
           prompt: |
             Lies tools/bekci-ajan/prompts/ikinci-goz.md vollständig und führe genau die dort beschriebene Aufgabe aus.
           claude_args: >-
@@ -361,6 +365,8 @@ jobs:
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           github_token: ${{ github.token }}
+          # Quellen-Wächter stößt per GITHUB_TOKEN an → Actor ist der Bot; ohne das bricht die Action ab.
+          allowed_bots: github-actions
           prompt: |
             Lies tools/bekci-ajan/prompts/anlat.md vollständig und halte dich genau daran.
             ${{ inputs.eylem == 'acikla' && 'Modus AÇIKLA (Kemal hat auf "Açıkla" gedrückt): genau EIN Fall, nämlich bekci-in/vaka.json; schreibe ausführlicher (Grenzen x2). Ausgabe bekci-out/anlatim.json als {"vakalar":[<ein Objekt>]}.' || 'Erzeuge für JEDEN Fall in bekci-in/entscheidung.json (Feld vakalar[] oder vaka) genau ein Objekt im Schema, in derselben Reihenfolge. Ausgabe bekci-out/anlatim.json als {"vakalar":[...]}.' }}
@@ -375,6 +381,8 @@ jobs:
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           github_token: ${{ github.token }}
+          # Quellen-Wächter stößt per GITHUB_TOKEN an → Actor ist der Bot; ohne das bricht die Action ab.
+          allowed_bots: github-actions
           prompt: |
             Lies tools/bekci-ajan/prompts/denetci.md vollständig und halte dich genau daran.
             Prüfe bekci-out/anlatim.json (Feld vakalar[]) gegen die Daten in bekci-in/. Schreibe bekci-out/denetim.json als {"vakalar":[...]} — ein Prüfobjekt je Eintrag, gleiche Reihenfolge.
