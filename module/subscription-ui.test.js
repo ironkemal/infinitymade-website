@@ -28,3 +28,15 @@ test('SaaS: nichts wird entfernt', () => {
   wireAboButtons({ istKutu: false, portalRedirect: () => {}, anfrageOeffnen: () => {} });
   assert.equal(weg.size, 0);
 });
+
+// Boxtest 16.12.2026: Die Box entfernt diese Elemente, dashboard.js schrieb aber ohne Prüfung hinein
+// (renderOverview → TypeError → „Praxura konnte nicht geladen werden“ für den Inhaber).
+// Jeder Zugriff in dashboard.js muss mit fehlendem Element rechnen.
+test('dashboard.js greift nie ungeprüft auf Elemente zu, die die Box entfernt', async () => {
+  const { readFileSync } = await import('node:fs');
+  const quelltext = readFileSync(new URL('../dashboard.js', import.meta.url), 'utf8');
+  for (const id of ['setPlanValue', 'setStatusValue', 'accPlanBadge', 'settingsPaketSection', 'subPortalBtn']) {
+    const direkt = new RegExp(`getElementById\\('${id}'\\)\\.(?!\\?)`);
+    assert.doesNotMatch(quelltext, direkt, `${id}: direkter Zugriff ohne Null-Prüfung`);
+  }
+});

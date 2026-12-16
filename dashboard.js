@@ -1019,9 +1019,9 @@ async function renderOverview() {
   }
 
   // Settings Paket & Status
-  document.getElementById('setPlanValue').textContent = currentProfile.plan
+  const setPlanEl = document.getElementById('setPlanValue'); if (setPlanEl) setPlanEl.textContent = currentProfile.plan // Box entfernt die Zeile (subscription-ui.js)
     ? currentProfile.plan.charAt(0).toUpperCase() + currentProfile.plan.slice(1) : '—';
-  document.getElementById('setStatusValue').textContent = currentProfile.is_active ? t('status_active') : t('status_inactive');
+  const setStatusEl = document.getElementById('setStatusValue'); if (setStatusEl) setStatusEl.textContent = currentProfile.is_active ? t('status_active') : t('status_inactive');
 
   // Trial countdown / deletion warning in settings
   (function renderSubscriptionBanner() {
@@ -10121,7 +10121,7 @@ async function loadSettings() {
   if (!isEmployee) {
     document.getElementById('accEmail').textContent = currentSession.user.email || '—';
     const planName = currentProfile.plan ? currentProfile.plan.charAt(0).toUpperCase() + currentProfile.plan.slice(1) : '—';
-    document.getElementById('accPlanBadge').textContent = planName;
+    const accPlanBadge = document.getElementById('accPlanBadge'); if (accPlanBadge) accPlanBadge.textContent = planName; // Box: entfernt
   }
 
   const { data: integ } = await supabase.from('calendar_integrations')
