@@ -1,10 +1,10 @@
 // Belegart für Anzeige und Auswertung (Gesamttest 14.12.2026, F-J1).
 //
-// `rechnung_zahlung_buchen` (0179/0180/0183) legt jede Rechnungszahlung mit Verordnung als
-// belegliste.type='zuzahlung' an — auch die einer Privat-, Selbstzahler- oder BG-Rechnung. Gespeicherte
-// Belege bleiben unverändert (GoBD); Journal, CSV, Typfilter, Statistik und DATEV leiten die Art aus der
-// Rechnungsart ab. Den gespeicherten Typ umzustellen hätte Nebenwirkungen auf Erstattung und Storno
-// (db-ustasi 14.12.2026).
+// `rechnung_zahlung_buchen` (0179/0180/0183) legte jede Rechnungszahlung mit Verordnung als
+// belegliste.type='zuzahlung' an — auch die einer Privat-, Selbstzahler- oder BG-Rechnung. Seit 0187
+// (16.12.2026) bucht die Datenbank solche Zahlungen als 'rechnung' ohne prescription_id, nach derselben
+// Regel wie hier. Gespeicherte Altbelege bleiben unverändert (GoBD); darum leiten Journal, CSV, Typfilter,
+// Statistik und DATEV die Art weiter aus der Rechnungsart ab.
 
 import { inBloecken } from './praxis-nutzung.js';
 

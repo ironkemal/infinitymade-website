@@ -37,6 +37,7 @@ import { ermittleZuzahlungSoll, ladeVerordnungFuerSoll } from '../zuzahlung/vero
 import { resolvePreis } from '../preise/resolver.js';
 import { berlinHeute } from '../../lib/berlin-tag.js';
 import { legsFuer, abrechnungscodeAusLegs, LEGS_BY_FACHBEREICH } from '../codes/legs.js';
+import { hatGesetzlicheZuzahlung, KEINE_GESETZLICHE_ZUZAHLUNG } from '../../lib/rezept-felder.js';
 
 const router = express.Router();
 /** @type {import('@supabase/supabase-js').SupabaseClient<any>} */
@@ -252,7 +253,7 @@ router.post('/zuzahlung/korrektur', async (/** @type {import('express').Request}
     const { data: rxRaw, error: rxErr } = await supabase
       .from('prescriptions')
       .select('id, owner_id, patient_id, business_id, heilmittel_position, heilmittel_items, ausstellungsdatum, '
-        + 'anzahl_einheiten, zuzahlung_eur, zuzahlung_befreit, abrechnung_status, belegnummer, '
+        + 'anzahl_einheiten, zuzahlung_eur, zuzahlung_befreit, abrechnung_status, belegnummer, rezeptart, '
         + 'leads:patient_id (geburtsdatum), '
         + 'prescription_sessions (status, done_at, heilmittel_index)')
       .eq('id', prescription_id)
@@ -265,6 +266,8 @@ router.post('/zuzahlung/korrektur', async (/** @type {import('express').Request}
 
     const riegel = korrekturErlaubt(rx);
     if (!riegel.erlaubt) return res.status(riegel.status ?? 409).json({ error: riegel.grund });
+    // Privat, Selbstzahler, BG: kein Zuzahlungs-Soll, also nichts zu korrigieren — Altbelege per Storno/Erstattung (gkv-302 16.12.2026).
+    if (!hatGesetzlicheZuzahlung(rx)) return res.status(422).json({ error: KEINE_GESETZLICHE_ZUZAHLUNG });
 
     const sector = await sectorFuer(auth.tenantId, auth.profile.sector);
 
@@ -428,7 +431,7 @@ router.post('/zuzahlung/guthaben/:id/verrechnen', async (/** @type {import('expr
     const { data: zielRaw, error: zErr } = await supabase
       .from('prescriptions')
       .select('id, owner_id, patient_id, business_id, anzahl_einheiten, zuzahlung_eur, '
-        + 'zuzahlung_befreit, abrechnung_status, belegnummer')
+        + 'zuzahlung_befreit, abrechnung_status, belegnummer, rezeptart')
       .eq('id', prescription_id)
       .maybeSingle();
     if (zErr) return res.status(500).json({ error: zErr.message });
@@ -448,6 +451,8 @@ router.post('/zuzahlung/guthaben/:id/verrechnen', async (/** @type {import('expr
 
     const riegel = korrekturErlaubt(ziel);
     if (!riegel.erlaubt) return res.status(riegel.status ?? 409).json({ error: riegel.grund });
+    // Ziel ohne gesetzliche Zuzahlung (Privat, Selbstzahler, BG): nichts, worauf das Guthaben angerechnet werden kann (gkv-302 16.12.2026).
+    if (!hatGesetzlicheZuzahlung(ziel)) return res.status(422).json({ error: KEINE_GESETZLICHE_ZUZAHLUNG });
 
     const plan = verrechnungsBetrag({ rest: gh.rest_eur, zielSoll: ziel.zuzahlung_eur });
     if (plan.betrag <= 0) {

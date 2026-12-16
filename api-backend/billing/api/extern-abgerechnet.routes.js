@@ -15,6 +15,7 @@ import { alleSeiten } from '../../lib/praxis-nutzung.js';
 import { abrechenbareBehandlungstage } from '../utils/behandlungstage.js';
 import { SOLL_SITZUNGSFELDER, mitAusstehendenSitzungen } from '../zuzahlung/verordnung-soll.js';
 import { logAccess } from '../../_lib/access-log.js';
+import { hatGesetzlicheZuzahlung } from '../../lib/rezept-felder.js';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const TAG = /^\d{4}-\d{2}-\d{2}$/;
@@ -43,7 +44,7 @@ export function leistungsstand(rx, behandlungen, heute) {
 
 /** Grundsätzlich markierbar (unabhängig von Datum und Leistungsstand)? @param {any} rx @returns {string | null} Hinderungsgrund */
 export function hindernis(rx) {
-  if ((rx.rezeptart || 'kassen') !== 'kassen') return 'keine Kassenverordnung';
+  if (!hatGesetzlicheZuzahlung(rx)) return 'keine Kassenverordnung';
   if (rx.status === 'parsed') return 'noch ein Entwurf';
   if (rx.status === 'cancelled') return 'storniert';
   if (rx.abrechnung_id || rx.belegnummer || (rx.abrechnung_status && rx.abrechnung_status !== 'bereit')) return 'schon in einer Praxura-Abrechnung';

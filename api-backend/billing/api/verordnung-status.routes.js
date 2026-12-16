@@ -38,6 +38,7 @@ import { leitsymptomatikAlsBitmaske } from '../dta/leitsymptomatik.js';
 import { abrechenbareBehandlungstage } from '../utils/behandlungstage.js';
 import { pruefePodologieEmpfangsnachweise } from '../utils/podo-empfangsnachweis.js';
 import { hatAbrechnungsRecht } from '../../lib/modulrecht.js';
+import { hatGesetzlicheZuzahlung } from '../../lib/rezept-felder.js';
 
 const router = express.Router();
 /** @type {import('@supabase/supabase-js').SupabaseClient<any>} */
@@ -303,7 +304,7 @@ router.patch('/verordnung/:id/abrechnungsstatus', async (/** @type {import('expr
             + 'ein Tag nur mit Befund oder Zuschlag reicht nicht.',
         });
       }
-      if (v.rezeptart && v.rezeptart !== 'kassen') {
+      if (!hatGesetzlicheZuzahlung(v)) {
         return res.status(422).json({
           error: `Rezeptart „${v.rezeptart}" wird nicht über §302 abgerechnet. Diese Verordnung läuft über die Privatrechnung.`,
         });

@@ -7,7 +7,7 @@ import { ladeAktivenZuBeleg, zuBelegStatusFuerSaldo } from '../zuzahlung/zu-bele
 import { SALDO_BELEGARTEN } from '../zuzahlung/bezahlt.js';
 import { alleSeiten } from '../../lib/praxis-nutzung.js';
 import { belegArtFuerAnzeige, rechnungsartRechnungen } from '../../lib/beleg-art.js';
-import { hatGesetzlicheZuzahlung } from '../../lib/rezept-felder.js';
+import { hatGesetzlicheZuzahlung, KEINE_GESETZLICHE_ZUZAHLUNG } from '../../lib/rezept-felder.js';
 import { berlinHeute, berlinTagesgrenzen } from '../../lib/berlin-tag.js';
 import { KONTO_ZUGANG_FELDER, kontoZugangSelect, pruefeKontoZugang } from '../../lib/konto-zugang.js';
 
@@ -112,7 +112,7 @@ function fixture(initialRows = [], { employee = false, abrechnungRecht = true, q
   };
   const praxenFuerPruefung = async () => ['biz-1'];
   const hatAbrechnungsRecht = async (/** @type {any} */ { auth, ownerId }) => (auth?.role === 'owner' && auth.userId === ownerId) || Boolean(abrechnungRecht);
-  vm.runInNewContext(routeSource, { praxenFuerPruefung, hatAbrechnungsRecht, ...ctx, supabase, KONTO_ZUGANG_FELDER, kontoZugangSelect, pruefeKontoZugang, validateBelegEntry, generateCsvString, stornierteZuzahlungIdsAusHistorie, offeneZuzahlungsBelege, SALDO_BELEGARTEN, alleSeiten, ladeAktivenZuBeleg, zuBelegStatusFuerSaldo, belegArtFuerAnzeige, rechnungsartRechnungen, hatGesetzlicheZuzahlung, berlinTagesgrenzen, berlinHeute, Buffer, console: { error() {} }, router: {
+  vm.runInNewContext(routeSource, { praxenFuerPruefung, hatAbrechnungsRecht, ...ctx, supabase, KONTO_ZUGANG_FELDER, kontoZugangSelect, pruefeKontoZugang, validateBelegEntry, generateCsvString, stornierteZuzahlungIdsAusHistorie, offeneZuzahlungsBelege, SALDO_BELEGARTEN, alleSeiten, ladeAktivenZuBeleg, zuBelegStatusFuerSaldo, belegArtFuerAnzeige, rechnungsartRechnungen, hatGesetzlicheZuzahlung, KEINE_GESETZLICHE_ZUZAHLUNG, berlinTagesgrenzen, berlinHeute, Buffer, console: { error() {} }, router: {
     /** @param {string} path @param {any} fn */
     get(path, fn) { handlers['GET ' + path] = fn; },
     /** @param {string} path @param {any} fn */
@@ -610,6 +610,15 @@ test('Privat-, Selbstzahler-, BG-Verordnung: keine „Zuzahlung“ buchbar, in k
     const rx = { id: 'rx-k', owner_id: 'owner', therapie_bereich: 'physio', rezeptart: art };
     assert.equal((await kassiere(fixture([rx], { ctx }), 'rx-k', 18.88)).status, 201, String(art));
   }
+});
+
+test('Zuzahlung ohne Verordnung: 400, nichts gebucht (gkv-302 16.12.2026)', async () => {
+  const f = fixture();
+  const r = await f.call('POST /belegliste', { body: { type: 'zuzahlung', amount_eur: 10, zahlart: 'bar', patient_id: 'patient' } });
+  assert.equal(r.status, 400);
+  assert.match(r.output.error, /nur zu einer Verordnung/);
+  assert.equal(f.rows.length, 0);
+  assert.equal(f.calls.filter((/** @type {any} */ c) => c[0] === 'rpc').length, 0);
 });
 
 test('Druck Zuzahlungsrechnung und rzg_quittung lehnen Privat/SZ/BG ab, bevor ein Beleg entsteht (gkv-302 16.12.2026)', () => {

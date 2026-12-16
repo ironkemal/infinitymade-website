@@ -38,7 +38,7 @@ import { renderBegleitzettelBundle } from '../pdf/begleitzettel.template.js';
 import { ladeAnnahmestelle, annahmestelleFehlt, ladePapierannahmestelle } from '../kostentraeger/annahmestelle.js';
 import { bundeslandVkgFuerPlz } from '../codes/plz-bundesland.js';
 import { berlinHeute, berlinTagesgrenzen } from '../../lib/berlin-tag.js';
-import { nichtGkvAbrechenbarMeldung, hatGesetzlicheZuzahlung } from '../../lib/rezept-felder.js';
+import { nichtGkvAbrechenbarMeldung, hatGesetzlicheZuzahlung, KEINE_GESETZLICHE_ZUZAHLUNG } from '../../lib/rezept-felder.js';
 import { praxisKopf } from '../../lib/rechnung-snapshot.js';
 import { reserviereUndLadeHoch, veroeffentliche, registriereVeroeffentlicht } from './artefakt-registry.js';
 import { physioPublikationAktiv, fuehrePhysioPublikationAus } from './physio-publikation-ablauf.js';
@@ -3782,7 +3782,6 @@ router.get('/belegliste', async (req, res) => {
 // POST /api/billing/belegliste - Insert a transaction record
 const PREIS_FEHLT = 'Für eine Leistung dieser Verordnung steht kein Vertragspreis im Katalog. '
   + 'Bitte Positionsnummer in der Verordnung prüfen oder den Betrag über „Zuzahlung korrigieren“ festlegen.';
-const KEINE_GESETZLICHE_ZUZAHLUNG = 'Für Privat-, Selbstzahler- und BG-Verordnungen gibt es keine gesetzliche Zuzahlung. Bitte eine Rechnung schreiben.';
 
 /**
  * Summen für den gedruckten Beleg: Soll plus ein Satz zur Grundlage (nur Physio/Ergo, solange offen ist,
@@ -3897,6 +3896,11 @@ router.post('/belegliste', async (req, res) => {
     // Abs. 1), Physio/Ergo = verordnete Menge bzw. Erbrachtes nach Abbruch (Ops #419). Vorher übernahm diese
     // Route den Betrag ungeprüft vom Browser (canli-test 20.10.2026). Lässt sich das Soll nicht ermitteln,
     // wird NICHT gebucht — das Kassenbuch ist unveränderlich.
+    // Eine Zuzahlung gehört immer zu einer Verordnung: ohne sie gäbe es weder Soll-Prüfung noch Saldo (gkv-302 16.12.2026).
+    if (type === 'zuzahlung' && !prescription_id) {
+      return res.status(400).json({ error: 'Eine Zuzahlung kann nur zu einer Verordnung gebucht werden.' });
+    }
+
     /** Geprüfter Kassenbuch-Saldo der Verordnung — die DB bucht nur, wenn er beim Buchen noch stimmt (0186). */
     let istGeprueft = null;
     if (type === 'zuzahlung' && prescription_id) {
@@ -4618,7 +4622,7 @@ router.post('/abrechnung/create-podologie', async (req, res) => {
     // §302 SGB V gilt nur für Leistungen zulasten der GKV. Frühzeitige Prüfung
     // vor dem Empfangsnachweis-Gate verhindert unberechtigte Nachweis-Abfragen für Privatbelege.
     for (const v of (vords || [])) {
-      if (v.rezeptart && v.rezeptart !== 'kassen') {
+      if (!hatGesetzlicheZuzahlung(v)) {
         return res.status(422).json({
           error: `Verordnung ${v.id.slice(0,8)} (${v.patient_name}): Rezeptart „${v.rezeptart}" ist nicht GKV-abrechenbar und kann nicht per §302 eingereicht werden.`
         });
@@ -5433,7 +5437,7 @@ router.post('/abrechnung/korrektur', async (req, res) => {
     if (istPodo) {
       // §302 SGB V gilt nur für Leistungen zulasten der GKV. Privatverordnungen abweisen
       for (const rx of (rxRows || [])) {
-        if (rx.rezeptart && rx.rezeptart !== 'kassen') {
+        if (!hatGesetzlicheZuzahlung(rx)) {
           return res.status(422).json({
             error: `Verordnung ${rx.id.slice(0, 8)} (${rx.patient_name || 'Patient'}): Rezeptart „${rx.rezeptart}" ist nicht GKV-abrechenbar und kann nicht per §302 eingereicht werden.`,
           });

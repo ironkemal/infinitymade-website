@@ -352,6 +352,9 @@ export function bgFehltFuerRechnung(rx = {}) {
   return fehlt;
 }
 
+/** Antwort (422), wenn auf eine Privat-, Selbstzahler- oder BG-Verordnung eine Zuzahlung gebucht, korrigiert oder angerechnet werden soll. */
+export const KEINE_GESETZLICHE_ZUZAHLUNG = 'Für Privat-, Selbstzahler- und BG-Verordnungen gibt es keine gesetzliche Zuzahlung. Bitte eine Rechnung schreiben.';
+
 /**
  * Kassenrezept? Nur dann gibt es eine gesetzliche Zuzahlung (§ 32 Abs. 2, § 61 SGB V) und eine §302-Abrechnung.
  * NULL, 'kassen' und der Altwert 'gkv' gelten als Kasse (Altzeilen); privat, selbstzahler und bg nie (gkv-302 16.12.2026).
