@@ -31,6 +31,11 @@ test('belegTypFuer: rezeptlose Privatrechnung bucht als rechnung', () => {
   assert.equal(belegTypFuer(false), 'rechnung');
 });
 
+test('belegTypFuer: Privat-, Selbstzahler-, BG-Rechnung mit Rezept bucht als rechnung (0187)', () => {
+  for (const art of ['privat', 'selbstzahler', 'bg']) assert.equal(belegTypFuer(true, art), 'rechnung', art);
+  for (const art of [null, 'gkv', 'zuzahlung']) assert.equal(belegTypFuer(true, art), 'zuzahlung', String(art));
+});
+
 test('erzeugtKassenbuchBeleg: seit Ops #271 jede Zahlart, belegliste ist ein Belegjournal', () => {
   assert.equal(erzeugtKassenbuchBeleg(), true);
 });

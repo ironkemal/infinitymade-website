@@ -3,8 +3,8 @@
 -- PURPOSE: Catalog definitions for RLS flags, policies, functions, procedures, triggers, indexes, and ACLs.
 --
 -- ENVIRONMENT:        saas
--- LAST MIGRATION:     20261216124451 0187_rechnungszahlung_belegtyp
--- FORTGESCHRIEBEN:    0186/0187 gezielt aus PG17-Kette (Katalog bis 0185 exportiert, 0186 live 14.12.2026, 0187 live 16.12.2026)
+-- LAST MIGRATION:     20261216133030 0188_ausbuchen_ohne_zuzahlung
+-- FORTGESCHRIEBEN:    0186–0188 gezielt aus PG17-Kette (Katalog bis 0185 exportiert, 0186 live 14.12.2026, 0187 und 0188 live 16.12.2026)
 -- EXPORTED AT:        2026-12-14
 -- ERZEUGT AM:         2026-12-14
 -- POSTGRESQL VERSION: 17.6
@@ -8874,7 +8874,10 @@ BEGIN
   v_rest      := (v_offen - p_betrag_eur)::numeric(10,2);
   v_ausbuchen := (p_restbetrag_modus = 'ausbuchen' AND v_rest > 0);
 
-  IF v_ausbuchen AND v_rx_id IS NOT NULL THEN
+  -- 0188: Nur eine Zuzahlungsrechnung (Verordnung, Art nicht privat/selbstzahler/bg) wird ueber die
+  -- Zuzahlungskorrektur reduziert. Privat-, Selbstzahler- und BG-Rechnungen haben keine gesetzliche Zuzahlung
+  -- und damit keinen Korrekturweg: ihr Rest wird hier ausgebucht wie bei einer Rechnung ohne Verordnung.
+  IF v_ausbuchen AND v_ist_zz THEN
     RAISE EXCEPTION 'Diese Rechnung haengt an einem Rezept — den Restbetrag ueber die Zuzahlungskorrektur reduzieren, nicht hier.'
       USING ERRCODE = 'check_violation';
   END IF;
@@ -8935,7 +8938,7 @@ BEGIN
      p_gegenkonto_code, p_gegenkonto_label, p_bemerkung, v_beleg_id, p_created_by)
   RETURNING id INTO v_zahlung_id;
 
-  -- 6. Restbetrag ausbuchen (nur ohne Rezeptbezug, bleibt ohne Beleg).
+  -- 6. Restbetrag ausbuchen (nur ohne gesetzliche Zuzahlung, bleibt ohne Beleg).
   IF v_ausbuchen THEN
     INSERT INTO public.rechnung_zahlungen
       (owner_id, invoice_id, art, betrag_eur, zahlungsdatum,

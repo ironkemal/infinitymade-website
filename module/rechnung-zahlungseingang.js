@@ -22,17 +22,22 @@
  * Untersucht am 08.09.2026. Beide würden sonst den Bug wiederholen, den
  * `rechnung-zahlung.js` behoben hat — „bezahlt, trotzdem gemahnt":
  *
- *   1. `belegTypFuer()` — hängt die Rechnung an einem Rezept, wird die
- *      Beleg-Zeile als `zuzahlung` gebucht, nicht als `rechnung`.
- *      Mahnwesen (`mahnwesen.routes.js`) und Statistik filtern auf
+ *   1. `belegTypFuer()` — hängt die Rechnung an einem Rezept und ist sie
+ *      keine Privat-, Selbstzahler- oder BG-Rechnung, wird die Beleg-Zeile
+ *      als `zuzahlung` gebucht, nicht als `rechnung`. Mahnwesen
+ *      (`mahnwesen.routes.js`) und Statistik filtern auf
  *      `type IN ('zuzahlung','storno')` und würden eine `rechnung`-Zeile
- *      übersehen. Der Typ beschreibt den Geschäftsvorfall, nicht den
- *      Erfassungsweg.
+ *      übersehen. Privat/SZ/BG haben keine gesetzliche Zuzahlung: ihre
+ *      Zahlung ist `rechnung` ohne Rezept (Migration 0187, 16.12.2026).
+ *      Gebucht wird in `rechnung_zahlung_buchen`; die Funktion hier hält
+ *      die Regel nur fest.
  *   2. `ausbuchungUeberKorrektur()` — eine Ausbuchung erzeugt keinen
- *      Beleg (kein Geldfluss). Bei einer rezeptgebundenen Rechnung
- *      bliebe der Saldo damit unter dem Soll und es würde weiter gemahnt.
- *      Deshalb läuft sie dort über den bestehenden Korrekturpfad
- *      (`zuzahlung_korrekturen`), nicht über dieses Ledger.
+ *      Beleg (kein Geldfluss). Bei einer Zuzahlungsrechnung bliebe der
+ *      Saldo damit unter dem Soll und es würde weiter gemahnt. Deshalb
+ *      läuft sie dort über den bestehenden Korrekturpfad
+ *      (`zuzahlung_korrekturen`), nicht über dieses Ledger. Privat-,
+ *      Selbstzahler- und BG-Rechnungen werden normal ausgebucht, auch mit
+ *      Rezept (Migration 0188, gkv-302 16.12.2026).
  *
  * ⚠️ Seit 08.09.2026 (Ops #271): `belegliste` ist ein Belegjournal, kein
  * reines Bar-Kassenbuch — jede `art='zahlung'`-Buchung erzeugt jetzt einen
@@ -161,12 +166,16 @@ export function berechneZahlungsBuchungen(zahlungen, rechnungStatus = null) {
   });
 }
 
+/** Rechnungsarten mit eigenem Erlöskonto — keine gesetzliche Zuzahlung (wie api-backend/lib/beleg-art.js). */
+const RECHNUNGSARTEN = ['privat', 'selbstzahler', 'bg'];
+
 /**
- * Der Kassenbuch-Typ für die Bar-Brücke. Siehe Regel 1 im Dateikopf.
+ * Der Kassenbuch-Typ einer Rechnungszahlung. Siehe Regel 1 im Dateikopf.
  * @param {boolean} hatRezeptbezug  invoices.prescription_id ODER verordnung_id gesetzt
+ * @param {string | null} [rechnungsart]  invoices.invoice_type
  */
-export function belegTypFuer(hatRezeptbezug) {
-  return hatRezeptbezug ? 'zuzahlung' : 'rechnung';
+export function belegTypFuer(hatRezeptbezug, rechnungsart = null) {
+  return hatRezeptbezug && !RECHNUNGSARTEN.includes(String(rechnungsart ?? '')) ? 'zuzahlung' : 'rechnung';
 }
 
 /**
@@ -179,7 +188,10 @@ export function erzeugtKassenbuchBeleg() {
   return true;
 }
 
-/** Ausbuchung auf eine rezeptgebundene Forderung läuft über die Zuzahlungskorrektur. */
+/**
+ * Ausbuchung einer Zuzahlungsrechnung läuft über die Zuzahlungskorrektur. Siehe Regel 2 im Dateikopf.
+ * @param {boolean} hatRezeptbezug  Zuzahlungsbezug: Rezept UND keine Privat-/SZ-/BG-Rechnung (Server-Feld `hat_rezeptbezug`)
+ */
 export function ausbuchungUeberKorrektur(hatRezeptbezug) {
   return !!hatRezeptbezug;
 }
@@ -397,11 +409,13 @@ export function oeffneZahlungseingang(opts) {
   const zahlungskonten = konten.filter(k => istZahlungskategorie(k.kategorie));
   // Der Server liefert `hat_rezeptbezug` bereits ausgewertet (er kennt beide
   // Spalten — prescription_id für Physio/Ergo/Logo, verordnung_id für
-  // Podologie). Die Einzelspalten bleiben als Rückfall, falls der Dialog
-  // einmal direkt aus einem Listeneintrag geöffnet wird.
+  // Podologie — und seit 0188 die Rechnungsart). Die Einzelspalten bleiben
+  // als Rückfall, falls der Dialog einmal direkt aus einem Listeneintrag
+  // geöffnet wird; ohne Rechnungsart gilt eine Rechnung mit Rezept weiter
+  // als Zuzahlungsrechnung (Ausbuchen gesperrt).
   const hatRezeptbezug = rechnung?.hat_rezeptbezug != null
     ? !!rechnung.hat_rezeptbezug
-    : !!(rechnung?.prescription_id || rechnung?.verordnung_id);
+    : belegTypFuer(!!(rechnung?.prescription_id || rechnung?.verordnung_id), rechnung?.invoice_type) === 'zuzahlung';
   const rechnungsbetrag = Number(rechnung?.total_patient) || 0;
   const offen = offenerBetrag({ rechnungsbetrag, bereitsGebucht });
 

@@ -36,6 +36,7 @@ import express from 'express';
 import { createClient } from '@supabase/supabase-js';
 import { KONTO_ZUGANG_FELDER, leseBearerToken, pruefeKontoZugang } from '../../lib/konto-zugang.js';
 import { hatAbrechnungsRecht } from '../../lib/modulrecht.js';
+import { RECHNUNGSARTEN } from '../../lib/beleg-art.js';
 
 const router = express.Router();
 
@@ -242,7 +243,9 @@ router.get('/rechnungen/:id/zahlungen', async (/** @type {import('express').Requ
         total_patient: gesamt,
         status: inv.status,
         payment_status: inv.payment_status,
-        hat_rezeptbezug: !!(inv.prescription_id || inv.verordnung_id),
+        // Zuzahlungsbezug (0188): nur eine Rechnung mit Verordnung, die keine Privat-, Selbstzahler- oder
+        // BG-Rechnung ist, reduziert ihren Rest über die Zuzahlungskorrektur statt per Ausbuchung.
+        hat_rezeptbezug: !!(inv.prescription_id || inv.verordnung_id) && !RECHNUNGSARTEN.includes(inv.invoice_type),
       },
       zahlungen: zeilen || [],
       bereits_gebucht: Math.round(gebucht * 100) / 100,

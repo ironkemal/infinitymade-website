@@ -38,8 +38,9 @@ globalThis.fetch = async (input, options = {}) => {
       business_id: state.nullBusiness ? null : business,
       total_patient: 100,
       status: state.invoiceStatus || 'offen',
-      invoice_type: state.invoiceType ?? 'privat',
+      invoice_type: Object.hasOwn(state, 'invoiceType') ? state.invoiceType : 'privat',
       storno_von: state.stornoVon ?? null,
+      prescription_id: state.prescriptionId ?? null,
     });
   }
   if (url.pathname.endsWith('/businesses')) return reply(state.foreignBusiness ? null : { id: business, owner_id: owner });
@@ -180,6 +181,17 @@ test('Permission lookup uses each request JWT without retaining prior caller con
 test('Owner legacy invoice without business remains readable', async () => {
   assert.equal((await request('GET', { role: 'owner', nullBusiness: true })).status, 200);
 });
+test('0188: hat_rezeptbezug nur bei Verordnung UND Zuzahlungsrechnung — Privat/SZ/BG darf ausbuchen', async () => {
+  for (const [invoiceType, prescriptionId, erwartet] of /** @type {Array<[string | null, string | null, boolean]>} */ ([
+    ['privat', 'rx-1', false], ['selbstzahler', 'rx-1', false], ['bg', 'rx-1', false],
+    ['gkv', 'rx-1', true], [null, 'rx-1', true], ['zuzahlung', 'rx-1', true], ['privat', null, false],
+  ])) {
+    const res = await request('GET', { role: 'owner', invoiceType, prescriptionId });
+    assert.equal(res.status, 200, String(invoiceType));
+    assert.equal((await res.json()).rechnung.hat_rezeptbezug, erwartet, `${invoiceType}/${prescriptionId}`);
+  }
+});
+
 test('Owner legacy invoice without business remains payable', async () => {
   assert.equal((await request('POST', { role: 'owner', nullBusiness: true })).status, 201);
   assert.equal(calls.some(c => c.path.endsWith('/rpc/get_my_permissions')), false);
