@@ -1,0 +1,1431 @@
+{
+  "_meta": {
+    "abgleich_am": "2026-12-16",
+    "quelle": "Anlage 1 Leistungsbeschreibung zu den Verträgen nach § 125 Abs. 1 SGB V (Ergotherapie, SSSST)",
+    "stand": "2026-03-16",
+    "gueltig_ab": "2026-04-01",
+    "quelldateien": [
+      "wissensbank/ergotherapie/20260316_Ergotherapie_125_Absatz_1_SGB_V_Anlage_1_final.txt",
+      "wissensbank/logopaedie/20260701_SSSST_Vertrag_125_Anlage_1_Leistungsbeschreibung.txt"
+    ]
+  },
+  "bereiche": {
+    "ergo": {
+      "uebersicht": {
+        "slug": "ergotherapie/leistungsbeschreibung",
+        "titel": "Leistungsbeschreibung Ergotherapie (§ 125 SGB V): Zeiten & Inhalte",
+        "h1": "Leistungsbeschreibung Ergotherapie (Anlage 1 zum Vertrag nach § 125 Abs. 1 SGB V)",
+        "beschreibung": "Anlage 1 Ergotherapie (§ 125 Abs. 1 SGB V): Regelleistungszeiten, Therapiezeiten, Parallel- und Gruppentherapie, Diagnostik, Bericht und Dokumentation.",
+        "tldr": "Anlage 1 zum Vertrag nach § 125 Abs. 1 SGB V regelt die verordnungsfähigen ergotherapeutischen Maßnahmen, die zugehörigen Heilmittelpositionsnummern sowie die verbindlichen Zeitvorgaben. Die Leistungsbeschreibung orientiert sich am bio-psycho-sozialen Modell der WHO (ICF) und berücksichtigt neben Körperfunktionen und -strukturen auch Aktivitäten, Teilhabe und Kontextfaktoren, ohne die Zuständigkeit anderer Sozialleistungsträger zu verschieben. Je Behandlungseinheit unterscheidet der Vertrag zwischen der gesamten Regelleistungszeit, der reinen Therapiezeit sowie der Zeit für Vor- und Nachbereitung und Dokumentation. Neben Einzel- und Gruppentherapie (3 bis 6 Personen) sind unter definierten Bedingungen auch Parallelbehandlungen mit zwei Versicherten sowie Umfeldberatungen als Einzeltherapie vorgesehen (Kurzfassung in eigenen Worten; maßgeblich sind ausschließlich die Originaldokumente).",
+        "tabelle_caption": "Allgemeine Vorgaben aus Teil 1 der Leistungsbeschreibung Ergotherapie (Kurzfassung)",
+        "tabelle_hinweis": "Kurzfassung in eigenen Worten auf Basis der Anlage 1 zum Vertrag nach § 125 Abs. 1 SGB V für Ergotherapie (Lesefassung nach der Ergänzungsvereinbarung vom 16.03.2026). Maßgeblich sind ausschließlich die Originaldokumente.",
+        "punkte": [
+          {
+            "thema": "Rechtsgrundlage, ICF-Bezug und Abgrenzung",
+            "inhalt": "Die Anlage berücksichtigt die HeilM-RL und folgt deren Gliederung; Änderungen mit Folgewirkung bedingen eine Anpassung. Konzeptueller Rahmen ist das bio-psycho-soziale WHO-Modell (ICF) mit Blick auf Körperfunktionen/-strukturen, Aktivitäten, Teilhabe sowie Umwelt- und personbezogene Kontextfaktoren. Der Begriff Teilhabe meint hier ausschließlich die ICF-Komponenten Aktivitäten und Teilhabe, erweitert keine Leistungsansprüche gegenüber anderen Trägern (z. B. SGB II, III, VI, VII, IX) und lässt Ausschlüsse nach § 6 HeilM-RL unberührt. Den Leistungen sind Positionsnummern des Bundeseinheitlichen Heilmittelpositionsnummernverzeichnisses zugeordnet (Kurzfassung).",
+            "fundstelle": "Anlage 1 Teil 1 Nr. 1 Leistungsbeschreibung Ergotherapie (Lesefassung vom 16.03.2026)",
+            "quelle_zeilen": "EA1:22-49"
+          },
+          {
+            "thema": "Diagnostik und individueller Therapieplan",
+            "inhalt": "Die ergotherapeutische Diagnostik wird schwerpunktmäßig bei der ersten Behandlung einer neuen Patientin oder eines neuen Patienten durchgeführt und ausgewertet; bei Bedarf erfolgt im Verlauf eine erneute Überprüfung. Je nach Erfordernis kommen Screenings oder differenzierte Assessments (Beobachtungs-, Befragungs- und Testverfahren) zum Einsatz. Auf Basis von Verordnung, Bedarfsanalyse und Diagnostik entstehen unter Einbezug der Patientin oder des Patienten sowie ggf. relevanter Bezugspersonen die Therapieziele und der individuelle Therapieplan; Methode, Dauer, Intensität und Umfang richten sich nach Reaktionslage und Bedürfnissen (Kurzfassung).",
+            "fundstelle": "Anlage 1 Teil 1 Nr. 2 Leistungsbeschreibung Ergotherapie (Lesefassung vom 16.03.2026)",
+            "quelle_zeilen": "EA1:51-79"
+          },
+          {
+            "thema": "Vor-/Nachbereitung und Verlaufsdokumentation",
+            "inhalt": "Die Vorbereitung und Nachbereitung von Therapieplatz und Therapiemitteln ist unverzichtbar, um Verfahren sinnvoll auf Schädigungen, Aktivitäts- und Teilhabebeeinträchtigungen sowie Kontextfaktoren abzustimmen. Nach § 3 Abs. 12 des Vertrags ist für jede Therapieeinheit eine Verlaufsdokumentation zu führen. Sie hält die konkret erbrachte Leistung, deren Wirkung auf Schädigungen, Aktivitäten/Teilhabe und Kontextfaktoren sowie etwaige Besonderheiten der Durchführung fest (Kurzfassung).",
+            "fundstelle": "Anlage 1 Teil 1 Nr. 3 Leistungsbeschreibung Ergotherapie (Lesefassung vom 16.03.2026)",
+            "quelle_zeilen": "EA1:81-93"
+          },
+          {
+            "thema": "Ergotherapeutischer Bericht an Verordnende",
+            "inhalt": "Hat die oder der Verordnende dies auf der Verordnung markiert, übermittelt die Praxis gegen Ende der Therapieserie gemäß § 16 Abs. 7 HeilM-RL einen schriftlichen Verlaufsbericht. Sofern eine Fortführung der Behandlung aus Praxissicht erforderlich ist, enthält der Bericht eine Prognose zur Zielerreichung sowie gegebenenfalls Vorschläge zur Anpassung des Therapieplans oder der verordneten Maßnahmen (Kurzfassung).",
+            "fundstelle": "Anlage 1 Teil 1 Nr. 4 Leistungsbeschreibung Ergotherapie (Lesefassung vom 16.03.2026)",
+            "quelle_zeilen": "EA1:95-104"
+          },
+          {
+            "thema": "Information, Beratung, Schulung und isolierte Bezugspersonenberatung",
+            "inhalt": "Aufklärung, Beratung und Schulung der Patientinnen und Patienten sowie ihrer Bezugspersonen zu Zielen, Wirkungen und Verlauf sind feste Bestandteile jeder ergotherapeutischen Maßnahme. Dazu gehören auch Anleitungen zu häuslichen Übungsprogrammen und die Begleitung vereinbarter Anpassungen im häuslichen oder sozialen Umfeld. Ist im Einzelfall eine isolierte Beratung von Bezugspersonen notwendig, kann sie als eigene Therapieeinheit erbracht werden (Kurzfassung).",
+            "fundstelle": "Anlage 1 Teil 1 Nr. 5 Leistungsbeschreibung Ergotherapie (Lesefassung vom 16.03.2026)",
+            "quelle_zeilen": "EA1:106-124"
+          },
+          {
+            "thema": "Verordnungsfähige Maßnahmen und vertragliche Zusatzleistungen",
+            "inhalt": "Gemäß §§ 36 bis 40 HeilM-RL beschreibt Teil 2 die motorisch-funktionelle Behandlung, die sensomotorisch-perzeptive Behandlung, das Hirnleistungstraining bzw. die neuropsychologisch orientierte Behandlung, die psychisch-funktionelle Behandlung sowie therapieergänzende Maßnahmen (Thermotherapie, temporäre Schienen). Daneben vereinbaren die Vertragspartner die Analyse des ergotherapeutischen Bedarfs, die Beratung zur Integration in das häusliche und soziale Umfeld sowie den ergotherapeutischen Bericht (Kurzfassung).",
+            "fundstelle": "Anlage 1 Teil 1 Nr. 6 Leistungsbeschreibung Ergotherapie (Lesefassung vom 16.03.2026)",
+            "quelle_zeilen": "EA1:125-136"
+          },
+          {
+            "thema": "Voraussetzungen der Parallelbehandlung (2 Personen)",
+            "inhalt": "Eine gleichzeitige Behandlung von zwei Patientinnen oder Patienten ist zulässig, wenn zuvor bereits Einzel- oder Gruppentherapie stattfand und sich Vorteile für eine Parallelbehandlung ergeben; die Entscheidung trifft die Praxis. Vorausgesetzt werden dasselbe verordnete Heilmittel, ähnliche Schädigungen und Beeinträchtigungen, vergleichbare Therapieziele, Beachtung von Alter sowie ggf. geschlechtsspezifischen Besonderheiten und das Einverständnis beider Patientinnen oder Patienten. Bei durchgängiger Behandlung derselben Erkrankung auf einer neuen Verordnung kann direkt parallel fortgesetzt werden (Kurzfassung).",
+            "fundstelle": "Anlage 1 Teil 1 Nr. 6 Leistungsbeschreibung Ergotherapie (Lesefassung vom 16.03.2026)",
+            "quelle_zeilen": "EA1:137-162"
+          },
+          {
+            "thema": "Wechsel von verordneter Einzel- zur Gruppentherapie",
+            "inhalt": "Wurde Einzeltherapie verordnet und gelangt die Praxis im Therapieverlauf zu der Einschätzung, dass einzelne Behandlungseinheiten sinnvoll in der Gruppe durchgeführt werden sollten, ist dies möglich. Voraussetzung sind die Zustimmung der Patientin oder des Patienten sowie das Einvernehmen mit der oder dem Verordnenden (Kurzfassung).",
+            "fundstelle": "Anlage 1 Teil 1 Nr. 6 Leistungsbeschreibung Ergotherapie (Lesefassung vom 16.03.2026)",
+            "quelle_zeilen": "EA1:164-170"
+          }
+        ],
+        "hinweise_listen": [
+          {
+            "titel": "Systematik von Regelleistungszeit, Therapiezeit und Vor-/Nachbereitung in der Ergotherapie (Kurzfassung)",
+            "eintraege": [
+              "Anlage 1 trennt je Heilmittelpositionsnummer zwischen Regelleistungszeit (Gesamtdauer) und reiner Therapiezeit; die Differenz entfällt auf Vor- und Nachbereitung sowie Dokumentation.",
+              "Bei motorisch-funktioneller, sensomotorisch-perzeptiver und psychisch-funktioneller Behandlung beträgt der Anteil für Vor-/Nachbereitung und Dokumentation einheitlich 15 Minuten je Behandlungseinheit.",
+              "Abweichend davon gilt beim Hirnleistungstraining für Einzel-, Umfeld- und Parallelbehandlung eine patientenindividuelle Spanne von mindestens 5 bis maximal 15 Minuten, während in der Gruppe weiterhin 15 Minuten je Einheit angesetzt sind.",
+              "Gruppentherapie umfasst in allen vier Behandlungsbereichen jeweils 3 bis 6 Personen; bei verordneter Gruppentherapie ist vorab die Diagnostik inklusive Klärung der Gruppenfähigkeit in einer Einzelbehandlung durchzuführen, sofern noch keine Einzeltherapie stattfand."
+            ]
+          }
+        ],
+        "faq": [
+          {
+            "frage": "Worin liegt in der Ergotherapie-Anlage der Unterschied zwischen Regelleistungszeit und Therapiezeit?",
+            "antwort": "Die Regelleistungszeit benennt die gesamte vertragliche Dauer einer Behandlungseinheit inklusive Vor- und Nachbereitung sowie Dokumentation. Die Therapiezeit bezeichnet den reinen Zeitanteil am Patienten (z. B. 30 Minuten Therapiezeit bei 45 Minuten Regelleistungszeit in der motorisch-funktionellen Einzelbehandlung 54102) (Kurzfassung)."
+          },
+          {
+            "frage": "Wann darf eine Parallelbehandlung in der Ergotherapie stattfinden?",
+            "antwort": "Eine Parallelbehandlung von zwei Personen ist möglich, wenn vorab bereits Einzel- oder Gruppentherapie erfolgte, die Praxis Vorteile sieht, beide Personen dasselbe Heilmittel verordnet haben, ähnliche Schädigungen sowie vergleichbare Ziele vorliegen, Alter und ggf. geschlechtsspezifische Aspekte berücksichtigt werden und beide einverstanden sind (Kurzfassung)."
+          },
+          {
+            "frage": "Ist bei verordneter Gruppentherapie vorab immer eine Einzelbehandlung nötig?",
+            "antwort": "Bei verordneter Gruppentherapie muss die ergotherapeutische Diagnostik vorab in einer Einzelbehandlung stattfinden, um Gruppenfähigkeit und Gruppenzuordnung zu klären. Wurde zuvor bereits eine Einzeltherapie durchgeführt, entfällt diese nochmalige Diagnostik vor der Gruppe (Kurzfassung)."
+          },
+          {
+            "frage": "Wann wird ein ergotherapeutischer Bericht erstellt?",
+            "antwort": "Ein schriftlicher Verlaufsbericht gegen Ende der Therapieserie wird erstellt, wenn die oder der Verordnende dies auf der Verordnung kenntlich gemacht hat. Bei Empfehlung zur Fortsetzung enthält er eine Prognose zur Zielerreichung und ggf. Vorschläge zur Anpassung von Therapieplan oder Maßnahmen (Kurzfassung)."
+          },
+          {
+            "frage": "Darf eine Beratung der Bezugspersonen auch ohne Patientin oder Patient erfolgen?",
+            "antwort": "Ja. Neben der laufenden Beratung innerhalb der Behandlung kann eine notwendige isolierte Beratung der Bezugspersonen im Einzelfall als eigene Therapieeinheit erbracht werden (Kurzfassung)."
+          }
+        ]
+      },
+      "leistungen": [
+        {
+          "schluessel": "motorisch-funktionelle-behandlung",
+          "slug": "ergotherapie/leistungsbeschreibung-motorisch-funktionelle-behandlung",
+          "titel": "Leistungsbeschreibung Ergotherapie: Motorisch-funktionelle Behandlung",
+          "h1": "Motorisch-funktionelle Behandlung: Leistungsbeschreibung & Zeiten (Ergotherapie)",
+          "beschreibung": "Motorisch-funktionelle Behandlung (Ergotherapie Anlage 1): Zeiten und HPNR für Einzel-, Umfeld-, Parallel- und Gruppentherapie sowie Inhalte und Ziele.",
+          "tldr": "Die motorisch-funktionelle Behandlung richtet sich gezielt auf krankheitsbedingte Schädigungen motorischer Funktionen und Strukturen (mit oder ohne Beteiligung des peripheren Nervensystems) sowie daraus folgende Einschränkungen von Aktivitäten und Teilhabe. Für Einzelbehandlung (54102), Parallelbehandlung von zwei Personen (54205) und Gruppenbehandlung von 3 bis 6 Personen (54209) beträgt die Regelleistungszeit jeweils 45 Minuten (30 Minuten Therapiezeit plus 15 Minuten Vor-/Nachbereitung und Dokumentation). Für die Einzelbehandlung zur Integration in das häusliche und soziale Umfeld (54107) gelten 120 Minuten Regelleistungszeit (105 Minuten Therapiezeit plus 15 Minuten Vor-/Nachbereitung und Dokumentation). Thermotherapie kann die Behandlung unterstützend ergänzen (Kurzfassung in eigenen Worten; maßgeblich sind ausschließlich die Originaldokumente).",
+          "zeiten_caption": "Zeitvorgaben laut Anlage 1 (Kurzfassung)",
+          "zeiten": [
+            {
+              "leistung": "Einzelbehandlung",
+              "hpnr": "54102",
+              "angabe": "Regelleistungszeit 45 Minuten; Therapiezeit 30 Minuten; Vor- und Nachbereitung, Dokumentation 15 Minuten je Behandlungseinheit.",
+              "fundstelle": "Anlage 1 Teil 2 Nr. 1 Leistungsbeschreibung Ergotherapie (Lesefassung vom 16.03.2026)",
+              "quelle_zeilen": "EA1:202, 209, 216-217"
+            },
+            {
+              "leistung": "Einzelbehandlung bei Beratung zur Integration in das häusliche und soziale Umfeld",
+              "hpnr": "54107",
+              "angabe": "Regelleistungszeit 120 Minuten; Therapiezeit 105 Minuten; Vor- und Nachbereitung, Dokumentation 15 Minuten je Behandlungseinheit.",
+              "fundstelle": "Anlage 1 Teil 2 Nr. 1 Leistungsbeschreibung Ergotherapie (Lesefassung vom 16.03.2026)",
+              "quelle_zeilen": "EA1:203, 210-212, 216-218"
+            },
+            {
+              "leistung": "Parallelbehandlung (2 Patienten gleichzeitig, bei verordneter 54102 oder 54209)",
+              "hpnr": "54205",
+              "angabe": "Regelleistungszeit 45 Minuten; Therapiezeit 30 Minuten; Vor- und Nachbereitung, Dokumentation 15 Minuten je Behandlungseinheit.",
+              "fundstelle": "Anlage 1 Teil 2 Nr. 1 Leistungsbeschreibung Ergotherapie (Lesefassung vom 16.03.2026)",
+              "quelle_zeilen": "EA1:204-206, 213, 216-217, 219"
+            },
+            {
+              "leistung": "Gruppenbehandlung (3–6 Patienten)",
+              "hpnr": "54209",
+              "angabe": "Regelleistungszeit 45 Minuten; Therapiezeit 30 Minuten; Vor- und Nachbereitung, Dokumentation 15 Minuten je Behandlungseinheit.",
+              "fundstelle": "Anlage 1 Teil 2 Nr. 1 Leistungsbeschreibung Ergotherapie (Lesefassung vom 16.03.2026)",
+              "quelle_zeilen": "EA1:192, 207, 214, 216-217, 220"
+            }
+          ],
+          "tabelle_caption": "Inhalte, Ziele und Durchführungsregeln der motorisch-funktionellen Behandlung (Kurzfassung)",
+          "tabelle_hinweis": "Kurzfassung in eigenen Worten auf Basis der Anlage 1 Teil 2 Nr. 1 Leistungsbeschreibung Ergotherapie (Lesefassung vom 16.03.2026). Maßgeblich sind ausschließlich die Originaldokumente.",
+          "punkte": [
+            {
+              "thema": "Therapeutischer Ansatz und Anwendungsbereich",
+              "inhalt": "Die Maßnahme behandelt krankheitsbedingte Schädigungen motorischer Funktionen und Strukturen (mit oder ohne periphere Nervenbeteiligung) wie Störungen willkürlicher Bewegungen, der Haltungskontrolle, Muskelkraft/-tonus/-ausdauer, Gelenkbeweglichkeit und -stabilität, Hautfunktionen, Sinnesempfindungen oder Schmerzen sowie resultierende Alltagsbeeinträchtigungen unter Beachtung der Kontextfaktoren (Kurzfassung).",
+              "fundstelle": "Anlage 1 Teil 2 Nr. 1 Leistungsbeschreibung Ergotherapie (Lesefassung vom 16.03.2026)",
+              "quelle_zeilen": "EA1:186-189, 232-264"
+            },
+            {
+              "thema": "Beispielhafte Leistungen und Methoden",
+              "inhalt": "Zum Leistungsspektrum zählen funktionelle Behandlungstechniken, Handtherapie, Förderung der Sinneswahrnehmung, handlungsorientiertes Selbsthilfetraining (ATL) und alltagsnahe Übungen (auch mittels virtueller Realität), handwerkliche, spielerische und gestalterische Techniken sowie das Üben am PC oder anderen Medien. Ergänzend erfolgen Training mit temporären Schienen, Prothesen und Alltagshilfen, Kompensationsstrategien, Hilfsmittelberatung, Umfeldadaptionen, Angehörigen- oder Pflegeschulung und Abstimmung mit Dritten (Kurzfassung).",
+              "fundstelle": "Anlage 1 Teil 2 Nr. 1 Leistungsbeschreibung Ergotherapie (Lesefassung vom 16.03.2026)",
+              "quelle_zeilen": "EA1:266-297"
+            },
+            {
+              "thema": "Therapieziele auf Schädigungsebene",
+              "inhalt": "Auf Ebene der Körperfunktionen und -strukturen stehen Gelenkbeweglichkeit, Gelenkstabilität und Gelenkschutz, Aufbau aktiver Grob-, Fein- und Willkürmotorik, physiologische Haltungs-, Bewegungs- und Gangmuster sowie Rumpf- und Extremitätenkontrolle im Mittelpunkt. Ebenso zielt die Behandlung auf Besserung der Sensibilität, Kontrakturvermeidung, Narbenabhärtung, Durchblutungsförderung und Schmerzreduktion (Kurzfassung).",
+              "fundstelle": "Anlage 1 Teil 2 Nr. 1 Leistungsbeschreibung Ergotherapie (Lesefassung vom 16.03.2026)",
+              "quelle_zeilen": "EA1:301-318"
+            },
+            {
+              "thema": "Therapieziele für Aktivitäten und Teilhabe",
+              "inhalt": "Auf Aktivitäts- und Teilhabeebene fördert die Therapie die Alltagsbewältigung in Selbstversorgung, Haushaltsführung und allgemeinen Aufgaben, die fein- und grafomotorische Geschicklichkeit sowie eine sichere Mobilität inklusive Sturzprophylaxe (mit oder ohne Hilfs- und Verkehrsmittel). Weiterhin gehören Krankheitsbewältigung, Selbstwirksamkeit, kompetenter Hilfsmittelumgang sowie Erhalt oder Besserung der Lebensqualität – auch in palliativen Situationen – zu den Zielen (Kurzfassung).",
+              "fundstelle": "Anlage 1 Teil 2 Nr. 1 Leistungsbeschreibung Ergotherapie (Lesefassung vom 16.03.2026)",
+              "quelle_zeilen": "EA1:320-344"
+            },
+            {
+              "thema": "Voraussetzungen der Gruppentherapie (3–6 Personen)",
+              "inhalt": "Eine Gruppenbehandlung mit 3 bis 6 Personen darf nur erfolgen, wenn die Teilnehmenden keine dauernde direkte Einzelintervention benötigen. Bei verordneter Gruppentherapie findet die ergotherapeutische Diagnostik vorab in einer Einzelbehandlung statt, um Gruppenfähigkeit und Gruppenzuordnung zu prüfen; nach bereits durchgeführter Einzeltherapie entfällt diese erneute Diagnostik (Kurzfassung).",
+              "fundstelle": "Anlage 1 Teil 2 Nr. 1 Leistungsbeschreibung Ergotherapie (Lesefassung vom 16.03.2026)",
+              "quelle_zeilen": "EA1:192-199"
+            },
+            {
+              "thema": "Kombination mit Thermotherapie und Schienen",
+              "inhalt": "Thermotherapie kann die motorisch-funktionelle Behandlung unterstützend begleiten (Kurzfassung). Auch der Umgang mit temporären ergotherapeutischen Schienen im Alltagstraining ist ausdrücklich Teil der Leistung; Herstellung und Anpassung regelt Nr. 6 ergänzend zur Hauptverordnung (Kurzfassung).",
+              "fundstelle": "Anlage 1 Teil 2 Nr. 1 und 6 Leistungsbeschreibung Ergotherapie (Lesefassung vom 16.03.2026)",
+              "quelle_zeilen": "EA1:190, 278-287, 1038-1041"
+            }
+          ],
+          "listen": [
+            {
+              "titel": "Alltagsbereiche laut Teil 2 Nr. 1 (Kurzfassung)",
+              "eintraege": [
+                "Allgemeine Aufgaben und Anforderungen wie Einzel-/Mehrfachaufgaben und Gebrauchsgegenstände nutzen.",
+                "Selbstversorgung einschließlich Waschen, Ankleiden und Toilettenbenutzung.",
+                "Mobilität wie Gehen, Treppensteigen, Stehvermögen, Sturzprophylaxe, Heben, Tragen sowie feinmotorischer Hand- und Armgebrauch.",
+                "Häusliches Leben wie Mahlzeitenzubereitung, Einkaufen und Hausarbeit."
+              ]
+            }
+          ],
+          "faq": [
+            {
+              "frage": "Wie viel reine Therapiezeit hat eine motorisch-funktionelle Einzelbehandlung (54102)?",
+              "antwort": "Bei Position 54102 beträgt die Regelleistungszeit 45 Minuten, davon entfallen 30 Minuten auf die Therapiezeit und 15 Minuten je Einheit auf Vor- und Nachbereitung sowie Dokumentation (Kurzfassung)."
+            },
+            {
+              "frage": "Welche Positionsnummer gilt für die Parallelbehandlung in der motorisch-funktionellen Therapie?",
+              "antwort": "Für die Parallelbehandlung bei verordneter 54102 oder 54209 und gleichzeitiger Anwesenheit von zwei Personen gilt Position 54205 mit 45 Minuten Regelleistungszeit (30 Minuten Therapiezeit, 15 Minuten Vor-/Nachbereitung und Dokumentation) (Kurzfassung)."
+            },
+            {
+              "frage": "Wie groß darf eine Gruppe bei Position 54209 sein?",
+              "antwort": "Die Gruppenbehandlung (54209) umfasst 3 bis 6 Personen und ist nur zulässig, wenn keine ständige direkte therapeutische Intervention benötigt wird (Kurzfassung)."
+            },
+            {
+              "frage": "Kann eine Beratung im häuslichen Umfeld (54107) im Rahmen dieser Behandlung erbracht werden?",
+              "antwort": "Ja. Position 54107 ist der motorisch-funktionellen Einzelbehandlung bei Beratung zur Integration in das häusliche und soziale Umfeld zugeordnet und umfasst 120 Minuten Regelleistungszeit (105 Minuten Therapiezeit plus 15 Minuten Vor-/Nachbereitung und Dokumentation) (Kurzfassung)."
+            }
+          ]
+        },
+        {
+          "schluessel": "sensomotorisch-perzeptive-behandlung",
+          "slug": "ergotherapie/leistungsbeschreibung-sensomotorisch-perzeptive-behandlung",
+          "titel": "Sensomotorisch-perzeptive Behandlung: Ergotherapie-Leistungen",
+          "h1": "Sensomotorisch-perzeptive Behandlung: Leistungsbeschreibung & Zeiten (Ergotherapie)",
+          "beschreibung": "Sensomotorisch-perzeptive Behandlung (Ergotherapie Anlage 1): 60/45 Min. bzw. 120/105 Min., HPNR 54103–54210, Gruppenregeln, Inhalte und Therapieziele.",
+          "tldr": "Die sensomotorisch-perzeptive Behandlung ist ein komplexes Therapieverfahren mit häufig mehreren Therapiezielen für krankheitsbedingte Schädigungen der sensomotorischen oder perzeptiven Funktionen. Einzelbehandlung (54103), Parallelbehandlung von zwei Personen (54206) und Gruppenbehandlung von 3 bis 6 Personen (54210) umfassen jeweils 60 Minuten Regelleistungszeit (45 Minuten Therapiezeit plus 15 Minuten Vor-/Nachbereitung und Dokumentation). Für die Einzelbehandlung bei Beratung zur Integration in das häusliche und soziale Umfeld (54108) gelten 120 Minuten Regelleistungszeit (105 Minuten Therapiezeit plus 15 Minuten Vor-/Nachbereitung und Dokumentation). Eine Gruppentherapie erfordert soziale, kognitive und motorische Grundkompetenzen sowie insbesondere begleitende psychosoziale und emotionale Schädigungen (Kurzfassung in eigenen Worten; maßgeblich sind ausschließlich die Originaldokumente).",
+          "zeiten_caption": "Zeitvorgaben laut Anlage 1 (Kurzfassung)",
+          "zeiten": [
+            {
+              "leistung": "Einzelbehandlung",
+              "hpnr": "54103",
+              "angabe": "Regelleistungszeit 60 Minuten; Therapiezeit 45 Minuten; Vor- und Nachbereitung, Dokumentation 15 Minuten je Behandlungseinheit.",
+              "fundstelle": "Anlage 1 Teil 2 Nr. 2 Leistungsbeschreibung Ergotherapie (Lesefassung vom 16.03.2026)",
+              "quelle_zeilen": "EA1:377, 384, 398-399"
+            },
+            {
+              "leistung": "Einzelbehandlung bei Beratung zur Integration in das häusliche und soziale Umfeld",
+              "hpnr": "54108",
+              "angabe": "Regelleistungszeit 120 Minuten; Therapiezeit 105 Minuten; Vor- und Nachbereitung, Dokumentation 15 Minuten je Behandlungseinheit.",
+              "fundstelle": "Anlage 1 Teil 2 Nr. 2 Leistungsbeschreibung Ergotherapie (Lesefassung vom 16.03.2026)",
+              "quelle_zeilen": "EA1:378, 385-387, 398-400"
+            },
+            {
+              "leistung": "Parallelbehandlung (2 Patienten gleichzeitig, bei verordneter 54103 oder 54210)",
+              "hpnr": "54206",
+              "angabe": "Regelleistungszeit 60 Minuten; Therapiezeit 45 Minuten; Vor- und Nachbereitung, Dokumentation 15 Minuten je Behandlungseinheit.",
+              "fundstelle": "Anlage 1 Teil 2 Nr. 2 Leistungsbeschreibung Ergotherapie (Lesefassung vom 16.03.2026)",
+              "quelle_zeilen": "EA1:379-381, 388, 398-399, 401"
+            },
+            {
+              "leistung": "Gruppenbehandlung (3–6 Patienten)",
+              "hpnr": "54210",
+              "angabe": "Regelleistungszeit 60 Minuten; Therapiezeit 45 Minuten; Vor- und Nachbereitung, Dokumentation 15 Minuten je Behandlungseinheit.",
+              "fundstelle": "Anlage 1 Teil 2 Nr. 2 Leistungsbeschreibung Ergotherapie (Lesefassung vom 16.03.2026)",
+              "quelle_zeilen": "EA1:364, 382, 389, 398-399, 402"
+            }
+          ],
+          "tabelle_caption": "Inhalte, Ziele und Besonderheiten der sensomotorisch-perzeptiven Behandlung (Kurzfassung)",
+          "tabelle_hinweis": "Kurzfassung in eigenen Worten auf Basis der Anlage 1 Teil 2 Nr. 2 Leistungsbeschreibung Ergotherapie (Lesefassung vom 16.03.2026). Maßgeblich sind ausschließlich die Originaldokumente.",
+          "punkte": [
+            {
+              "thema": "Charakter als komplexes Therapieverfahren",
+              "inhalt": "Die sensomotorisch-perzeptive Behandlung zielt auf krankheitsbedingte Schädigungen sensomotorischer und perzeptiver Funktionen sowie resultierende Beeinträchtigungen von Aktivitäten und ggf. Teilhabe. Sie arbeitet häufig mit mehreren Therapiezielen gleichzeitig und adressiert etwa Koordination, Tonus, Propriozeption, vestibuläre und taktile Funktionen, Körperschema, Gesichtsfeld, Nahrungsaufnahme sowie emotionale und spezifische mentale Funktionen (Kurzfassung).",
+              "fundstelle": "Anlage 1 Teil 2 Nr. 2 Leistungsbeschreibung Ergotherapie (Lesefassung vom 16.03.2026)",
+              "quelle_zeilen": "EA1:356-360, 407-473"
+            },
+            {
+              "thema": "Beispielhafte Methoden und Verfahren",
+              "inhalt": "Dazu zählen ATL- und Selbsthilfetraining in alltagsnahen oder digitalen/VR-Situationen, Fein- und Grafomotoriktraining, Mund- und Esstherapie sowie spezifische Verfahren wie Sensibilitäts-, Explorations- und wahrnehmungsfördernde Trainings, Sensorische Integrationstherapie, neurophysiologische Konzepte (z. B. Bobath), Spiegeltherapie, repetitives aufgabenorientiertes Üben und Bewegungsvorstellung. Ergänzt wird dies durch Achtsamkeits-, Entspannungs- und verhaltenstherapeutische Techniken, Kompensationsstrategien (z. B. bei Neglect oder Hemiparese), Angehörigenanleitung, Hilfsmittelberatung und Umfeldadaption (Kurzfassung).",
+              "fundstelle": "Anlage 1 Teil 2 Nr. 2 Leistungsbeschreibung Ergotherapie (Lesefassung vom 16.03.2026)",
+              "quelle_zeilen": "EA1:475-507"
+            },
+            {
+              "thema": "Therapieziele auf Schädigungsebene",
+              "inhalt": "Vorrangige Ziele sind Stabilisierung oder Aufbau verschiedener Sensibilitätsmodalitäten (Temperatur, Druck, Berührung, Propriozeption, Vibration, Wahrnehmung schädlicher Reize, sensorische Integration) sowie visuelle, auditive und taktil-haptische Wahrnehmung. Außerdem stehen Körperwahrnehmung und Körperschema, Gleichgewicht, Haltung, aktive Bewegungsfunktionen inklusive Mund- und Essmotorik, Kognition und emotionale Steuerung im Fokus (Kurzfassung).",
+              "fundstelle": "Anlage 1 Teil 2 Nr. 2 Leistungsbeschreibung Ergotherapie (Lesefassung vom 16.03.2026)",
+              "quelle_zeilen": "EA1:517-533"
+            },
+            {
+              "thema": "Therapieziele für Aktivitäten und Teilhabe",
+              "inhalt": "Auf Aktivitäts- und Teilhabeebene strebt die Behandlung Entwicklung, Wiederherstellung oder Erhalt von Lernfähigkeiten (etwa zur Vermeidung wahrnehmungsbedingter Handlungsstörungen), Alltagsbewältigung in Selbstversorgung und Haushalt, Geschicklichkeit, Mobilität und alltagsrelevanten kognitiven Fähigkeiten an. Hinzu kommen Kompensationsstrategien, sicherer Umgang mit Hilfsmitteln und Umfeldanpassungen, Krankheitsbewältigung sowie Erhalt der Lebensqualität einschließlich palliativer Situationen (Kurzfassung).",
+              "fundstelle": "Anlage 1 Teil 2 Nr. 2 Leistungsbeschreibung Ergotherapie (Lesefassung vom 16.03.2026)",
+              "quelle_zeilen": "EA1:535-561"
+            },
+            {
+              "thema": "Besondere Vorgaben zur Gruppentherapie (3–6 Personen)",
+              "inhalt": "Eine Gruppenbehandlung mit 3 bis 6 Personen setzt voraus, dass die Teilnehmenden über hinreichende soziale, kognitive und motorische Grundkompetenzen verfügen. Eingesetzt wird sie besonders dann, wenn neben sensomotorisch-perzeptiven Schädigungen auch psychosoziale und emotionale Beeinträchtigungen bestehen, die eine Gruppe medizinisch erforderlich machen. Bei verordneter Gruppe erfolgt die Diagnostik vorab im Einzeltermin, sofern noch keine Einzeltherapie stattfand (Kurzfassung).",
+              "fundstelle": "Anlage 1 Teil 2 Nr. 2 Leistungsbeschreibung Ergotherapie (Lesefassung vom 16.03.2026)",
+              "quelle_zeilen": "EA1:364-374"
+            },
+            {
+              "thema": "Kombination mit Thermotherapie und Schienen",
+              "inhalt": "Thermotherapie kann die sensomotorisch-perzeptive Behandlung unterstützen (Kurzfassung). Ebenso ist die Versorgung mit temporären ergotherapeutischen Schienen gemäß Nr. 6 als Ergänzung dieser Maßnahme vorgesehen (Kurzfassung).",
+              "fundstelle": "Anlage 1 Teil 2 Nr. 2 und 6 Leistungsbeschreibung Ergotherapie (Lesefassung vom 16.03.2026)",
+              "quelle_zeilen": "EA1:362, 1038-1041"
+            }
+          ],
+          "listen": [],
+          "faq": [
+            {
+              "frage": "Wie lange dauert eine sensomotorisch-perzeptive Behandlung laut Vertrag?",
+              "antwort": "Einzelbehandlung (54103), Parallelbehandlung (54206) und Gruppenbehandlung (54210) haben jeweils 60 Minuten Regelleistungszeit, aufgeteilt in 45 Minuten Therapiezeit und 15 Minuten Vor-/Nachbereitung und Dokumentation. Die Umfeldberatung (54108) umfasst 120 Minuten Regelleistungszeit (105 Minuten Therapiezeit plus 15 Minuten Vor-/Nachbereitung und Dokumentation) (Kurzfassung)."
+            },
+            {
+              "frage": "Wann kommt eine sensomotorisch-perzeptive Gruppentherapie (54210) in Betracht?",
+              "antwort": "Sie ist für Gruppen von 3 bis 6 Personen vorgesehen, wenn die Patientinnen und Patienten ausreichende soziale, kognitive und motorische Grundkompetenzen besitzen und begleitende psychosoziale oder emotionale Schädigungen die Gruppenbehandlung medizinisch notwendig machen (Kurzfassung)."
+            },
+            {
+              "frage": "Unterscheidet sich die Zeit der Einzeltherapie von der der Parallel- oder Gruppentherapie?",
+              "antwort": "Nein. Bei der sensomotorisch-perzeptiven Behandlung liegen Einzel- (54103), Parallel- (54206) und Gruppenbehandlung (54210) einheitlich bei 60 Minuten Regelleistungszeit und 45 Minuten Therapiezeit (Kurzfassung)."
+            }
+          ]
+        },
+        {
+          "schluessel": "hirnleistungstraining",
+          "slug": "ergotherapie/leistungsbeschreibung-hirnleistungstraining",
+          "titel": "Leistungsbeschreibung Ergotherapie: Hirnleistungstraining",
+          "h1": "Ergotherapeutisches Hirnleistungstraining / Neuropsychologisch orientierte Behandlung",
+          "beschreibung": "Ergotherapeutisches Hirnleistungstraining (Anlage 1): HPNR 54104–54211, 5–15 Min. Vor-/Nachbereitung, Abgrenzung Einzel vs. Gruppe, Inhalte und Ziele.",
+          "tldr": "Das ergotherapeutische Hirnleistungstraining bzw. die neuropsychologisch orientierte Behandlung richtet sich auf krankheitsbedingte Schädigungen mentaler, insbesondere kognitiver Funktionen. Anlage 1 grenzt Einzel- und Gruppensetting inhaltlich ab: Während im Einzeltraining mentale Funktionen möglichst spezifisch und isoliert geübt werden, trainiert die Gruppe (3 bis 6 Personen) gezielt komplexe kognitive Funktionen unter gruppendynamischen Aspekten. Einzelbehandlung (54104) und Parallelbehandlung (54207) dauern 45 Minuten Regelleistungszeit (30 Minuten Therapiezeit plus patientenindividuell 5 bis 15 Minuten Vor-/Nachbereitung und Dokumentation), die Gruppenbehandlung (54211) 60 Minuten (45 Minuten Therapiezeit plus 15 Minuten Vor-/Nachbereitung und Dokumentation) und die Umfeldberatung (54112) 120 Minuten (Kurzfassung in eigenen Worten; maßgeblich sind ausschließlich die Originaldokumente).",
+          "zeiten_caption": "Zeitvorgaben laut Anlage 1 (Kurzfassung)",
+          "zeiten": [
+            {
+              "leistung": "Einzelbehandlung",
+              "hpnr": "54104",
+              "angabe": "Regelleistungszeit 45 Minuten; Therapiezeit 30 Minuten; Vor- und Nachbereitung, Dokumentation patientenindividuell mindestens 5 Minuten, maximal 15 Minuten.",
+              "fundstelle": "Anlage 1 Teil 2 Nr. 3 Leistungsbeschreibung Ergotherapie (Lesefassung vom 16.03.2026)",
+              "quelle_zeilen": "EA1:597, 604, 611-614"
+            },
+            {
+              "leistung": "Einzelbehandlung bei Beratung zur Integration in das häusliche und soziale Umfeld",
+              "hpnr": "54112",
+              "angabe": "Regelleistungszeit 120 Minuten; Therapiezeit 105 Minuten; Vor- und Nachbereitung, Dokumentation patientenindividuell mindestens 5 Minuten, maximal 15 Minuten.",
+              "fundstelle": "Anlage 1 Teil 2 Nr. 3 Leistungsbeschreibung Ergotherapie (Lesefassung vom 16.03.2026)",
+              "quelle_zeilen": "EA1:598, 605-607, 611-614"
+            },
+            {
+              "leistung": "Parallelbehandlung (2 Patienten gleichzeitig, bei verordneter 54104 oder 54211)",
+              "hpnr": "54207",
+              "angabe": "Regelleistungszeit 45 Minuten; Therapiezeit 30 Minuten; Vor- und Nachbereitung, Dokumentation patientenindividuell mindestens 5 Minuten, maximal 15 Minuten.",
+              "fundstelle": "Anlage 1 Teil 2 Nr. 3 Leistungsbeschreibung Ergotherapie (Lesefassung vom 16.03.2026)",
+              "quelle_zeilen": "EA1:599-601, 608, 611-614"
+            },
+            {
+              "leistung": "Gruppenbehandlung (3–6 Patienten)",
+              "hpnr": "54211",
+              "angabe": "Regelleistungszeit 60 Minuten; Therapiezeit 45 Minuten; Vor- und Nachbereitung, Dokumentation 15 Minuten je Behandlungseinheit bei Gruppenbehandlung.",
+              "fundstelle": "Anlage 1 Teil 2 Nr. 3 Leistungsbeschreibung Ergotherapie (Lesefassung vom 16.03.2026)",
+              "quelle_zeilen": "EA1:585, 602, 609, 611, 615-617"
+            }
+          ],
+          "tabelle_caption": "Inhalte, Ziele und Zeitbesonderheiten beim Hirnleistungstraining (Kurzfassung)",
+          "tabelle_hinweis": "Kurzfassung in eigenen Worten auf Basis der Anlage 1 Teil 2 Nr. 3 Leistungsbeschreibung Ergotherapie (Lesefassung vom 16.03.2026). Maßgeblich sind ausschließlich die Originaldokumente.",
+          "punkte": [
+            {
+              "thema": "Abgrenzung zwischen Einzeltherapie und Gruppentherapie",
+              "inhalt": "Als Einzeltherapie zeichnet sich die neuropsychologisch orientierte Behandlung dadurch aus, dass beeinträchtigte mentale Funktionen so spezifisch wie möglich trainiert werden, ohne andere oder komplexe Hirnleistungen mit zu beanspruchen. In der Gruppentherapie (3 bis 6 Personen) stehen dagegen gerade komplexe kognitive Funktionen unter gruppendynamischen Aspekten im Vordergrund; Voraussetzung ist, dass keine ständige direkte therapeutische Intervention benötigt wird (Kurzfassung).",
+              "fundstelle": "Anlage 1 Teil 2 Nr. 3 Leistungsbeschreibung Ergotherapie (Lesefassung vom 16.03.2026)",
+              "quelle_zeilen": "EA1:581-588"
+            },
+            {
+              "thema": "Sonderregel bei Vor- und Nachbereitung (5 bis 15 Minuten)",
+              "inhalt": "Anders als in den übrigen ergotherapeutischen Einzelmaßnahmen kann die Zeit für Vor- und Nachbereitung sowie Dokumentation bei den Positionen 54104, 54112 und 54207 patientenindividuell mindestens 5 Minuten und maximal 15 Minuten betragen. Bei der Gruppenbehandlung (54211) sind fest 15 Minuten je Behandlungseinheit vorgesehen (Kurzfassung).",
+              "fundstelle": "Anlage 1 Teil 2 Nr. 3 Leistungsbeschreibung Ergotherapie (Lesefassung vom 16.03.2026)",
+              "quelle_zeilen": "EA1:611-617"
+            },
+            {
+              "thema": "Beispielhafte Leistungen und Trainingsformen",
+              "inhalt": "Eingesetzt werden Hirnleistungstraining mit Realitäts- oder Biographiebezug (unter anderem am PC), selektives neuropsychologisches Funktionstraining (z. B. Gesichtsfeldtraining), Alltagsorientiertes Training (AOT) sowie alltagsnahe Übungen zu Straßenverkehr, Sach- und Geldgeschäften, Formularen oder in virtueller Realität. Hinzu kommen Training kommunikativer und sozial-interaktiver Fähigkeiten (z. B. Projekt-, Rollen- und Regelspiele), Lernverhalten, Grundarbeitsfähigkeiten, Kompensationsstrategien, Hilfsmittelberatung, Umfeldadaption und Angehörigenanleitung (Kurzfassung).",
+              "fundstelle": "Anlage 1 Teil 2 Nr. 3 Leistungsbeschreibung Ergotherapie (Lesefassung vom 16.03.2026)",
+              "quelle_zeilen": "EA1:693-722"
+            },
+            {
+              "thema": "Therapieziele auf Schädigungsebene",
+              "inhalt": "Angestrebt wird die Stabilisierung oder Besserung globaler mentaler Funktionen (Orientierung zu Zeit, Ort und Person sowie Intelligenz) und spezifischer mentaler Funktionen. Dazu gehören Aufmerksamkeit, Gedächtnis, visuelle, auditive und räumlich-visuelle Wahrnehmung, Denken sowie höhere kognitive Funktionen wie Abstraktionsvermögen, Handlungsplanung, Einsichts-, Urteils- und Problemlösevermögen (Kurzfassung).",
+              "fundstelle": "Anlage 1 Teil 2 Nr. 3 Leistungsbeschreibung Ergotherapie (Lesefassung vom 16.03.2026)",
+              "quelle_zeilen": "EA1:726-738"
+            },
+            {
+              "thema": "Therapieziele für Aktivitäten und Teilhabe",
+              "inhalt": "Zentrale Alltagsziele sind Entwicklung und Erhalt kognitiver Alltagsfähigkeiten, Handlungskompetenz bei allgemeinen Aufgaben, sozial-interaktiver und kommunikativer Fähigkeiten, Mobilität einschließlich Nutzung von Hilfs- und Verkehrsmitteln sowie eigenständiger Selbstversorgung. Ebenso zählen Kompensationsstrategien, Krankheitsbewältigung, selbstbestimmte Lebensgestaltung und Lebensqualität (auch palliativ) dazu (Kurzfassung).",
+              "fundstelle": "Anlage 1 Teil 2 Nr. 3 Leistungsbeschreibung Ergotherapie (Lesefassung vom 16.03.2026)",
+              "quelle_zeilen": "EA1:747-767"
+            },
+            {
+              "thema": "Diagnostik vor Gruppentherapie",
+              "inhalt": "Ist Gruppentherapie verordnet, muss vorab die ergotherapeutische Diagnostik in einer Einzelbehandlung erfolgen, um die Gruppenfähigkeit zu prüfen und eine passende Gruppe auszuwählen. Nach einer bereits vorausgegangenen Einzeltherapie entfällt diese erneute Diagnostik (Kurzfassung).",
+              "fundstelle": "Anlage 1 Teil 2 Nr. 3 Leistungsbeschreibung Ergotherapie (Lesefassung vom 16.03.2026)",
+              "quelle_zeilen": "EA1:590-594"
+            }
+          ],
+          "listen": [],
+          "faq": [
+            {
+              "frage": "Warum unterscheidet sich die Vor- und Nachbereitungszeit beim Hirnleistungstraining von anderen Maßnahmen?",
+              "antwort": "In Teil 2 Nr. 3 ist geregelt, dass Vor- und Nachbereitung sowie Dokumentation bei Einzel- (54104), Umfeld- (54112) und Parallelbehandlung (54207) patientenindividuell mindestens 5 und maximal 15 Minuten betragen können; in der Gruppenbehandlung (54211) gelten fest 15 Minuten je Einheit (Kurzfassung)."
+            },
+            {
+              "frage": "Wann wird beim Hirnleistungstraining eine Gruppe statt Einzeltherapie eingesetzt?",
+              "antwort": "Im Einzelsetting werden mentale Funktionen möglichst isoliert und spezifisch geübt, während die Gruppe (3 bis 6 Personen) gezielt komplexe kognitive Funktionen unter gruppendynamischen Aspekten trainiert – vorausgesetzt, es ist keine ständige direkte Einzelintervention nötig (Kurzfassung)."
+            },
+            {
+              "frage": "Welche Zeiten gelten bei Position 54211 (Gruppenbehandlung Hirnleistungstraining)?",
+              "antwort": "Position 54211 hat eine Regelleistungszeit von 60 Minuten, bestehend aus 45 Minuten Therapiezeit und 15 Minuten Vor-/Nachbereitung und Dokumentation (Kurzfassung)."
+            }
+          ]
+        },
+        {
+          "schluessel": "psychisch-funktionelle-behandlung",
+          "slug": "ergotherapie/leistungsbeschreibung-psychisch-funktionelle-behandlung",
+          "titel": "Psychisch-funktionelle Behandlung: Ergotherapie-Leistungen",
+          "h1": "Psychisch-funktionelle Behandlung: Leistungsbeschreibung & Zeiten (Ergotherapie)",
+          "beschreibung": "Psychisch-funktionelle Behandlung (Ergotherapie Anlage 1): HPNR 54105–54212, Regelleistungs- und Therapiezeiten, Gruppenkompetenzen, Inhalte und Ziele.",
+          "tldr": "Die psychisch-funktionelle Behandlung dient der gezielten Therapie krankheitsbedingter Schädigungen mentaler – insbesondere psychosozialer, emotionaler, psychomotorischer und wahrnehmungsbezogener – Funktionen. Einzelbehandlung (54105) und Parallelbehandlung (54208) umfassen jeweils 75 Minuten Regelleistungszeit (60 Minuten Therapiezeit plus 15 Minuten Vor-/Nachbereitung und Dokumentation). Die Gruppenbehandlung mit 3 bis 6 Personen (54212) dauert 105 Minuten Regelleistungszeit (90 Minuten Therapiezeit plus 15 Minuten Vor-/Nachbereitung und Dokumentation), die Umfeldberatung (54109) 120 Minuten Regelleistungszeit (105 Minuten Therapiezeit). Für die Gruppe sind ausreichende soziale und mentale Grundkompetenzen erforderlich (Kurzfassung in eigenen Worten; maßgeblich sind ausschließlich die Originaldokumente).",
+          "zeiten_caption": "Zeitvorgaben laut Anlage 1 (Kurzfassung)",
+          "zeiten": [
+            {
+              "leistung": "Einzelbehandlung",
+              "hpnr": "54105",
+              "angabe": "Regelleistungszeit 75 Minuten; Therapiezeit 60 Minuten; Vor- und Nachbereitung, Dokumentation 15 Minuten je Behandlungseinheit.",
+              "fundstelle": "Anlage 1 Teil 2 Nr. 4 Leistungsbeschreibung Ergotherapie (Lesefassung vom 16.03.2026)",
+              "quelle_zeilen": "EA1:798, 805, 812-813"
+            },
+            {
+              "leistung": "Einzelbehandlung bei Beratung zur Integration in das häusliche und soziale Umfeld",
+              "hpnr": "54109",
+              "angabe": "Regelleistungszeit 120 Minuten; Therapiezeit 105 Minuten; Vor- und Nachbereitung, Dokumentation 15 Minuten je Behandlungseinheit.",
+              "fundstelle": "Anlage 1 Teil 2 Nr. 4 Leistungsbeschreibung Ergotherapie (Lesefassung vom 16.03.2026)",
+              "quelle_zeilen": "EA1:799, 806-808, 812-814"
+            },
+            {
+              "leistung": "Parallelbehandlung (2 Patienten gleichzeitig, bei verordneter 54105 oder 54212)",
+              "hpnr": "54208",
+              "angabe": "Regelleistungszeit 75 Minuten; Therapiezeit 60 Minuten; Vor- und Nachbereitung, Dokumentation 15 Minuten je Behandlungseinheit.",
+              "fundstelle": "Anlage 1 Teil 2 Nr. 4 Leistungsbeschreibung Ergotherapie (Lesefassung vom 16.03.2026)",
+              "quelle_zeilen": "EA1:800-802, 809, 812-813, 815"
+            },
+            {
+              "leistung": "Gruppenbehandlung (3–6 Patienten)",
+              "hpnr": "54212",
+              "angabe": "Regelleistungszeit 105 Minuten; Therapiezeit 90 Minuten; Vor- und Nachbereitung, Dokumentation 15 Minuten je Behandlungseinheit.",
+              "fundstelle": "Anlage 1 Teil 2 Nr. 4 Leistungsbeschreibung Ergotherapie (Lesefassung vom 16.03.2026)",
+              "quelle_zeilen": "EA1:786, 803, 810, 812-813, 816"
+            }
+          ],
+          "tabelle_caption": "Inhalte, Ziele und Gruppenvorgaben der psychisch-funktionellen Behandlung (Kurzfassung)",
+          "tabelle_hinweis": "Kurzfassung in eigenen Worten auf Basis der Anlage 1 Teil 2 Nr. 4 Leistungsbeschreibung Ergotherapie (Lesefassung vom 16.03.2026). Maßgeblich sind ausschließlich die Originaldokumente.",
+          "punkte": [
+            {
+              "thema": "Gegenstand und adressierte Schädigungen",
+              "inhalt": "Behandelt werden krankheitsbedingte Schädigungen globaler und spezifischer mentaler Funktionen – etwa Bewusstsein, Orientierung, Temperament/Persönlichkeit, Antrieb und Impulskontrolle, Schlaf, Aufmerksamkeit, Gedächtnis, Psychomotorik, Affektkontrolle, Denken, exekutive Funktionen, Praxie sowie Wahrnehmungsverarbeitung – einschließlich der Folgen für Alltag und Teilhabe (Kurzfassung).",
+              "fundstelle": "Anlage 1 Teil 2 Nr. 4 Leistungsbeschreibung Ergotherapie (Lesefassung vom 16.03.2026)",
+              "quelle_zeilen": "EA1:781-784, 829-899"
+            },
+            {
+              "thema": "Beispielhafte Leistungen und Methoden",
+              "inhalt": "Zum Repertoire zählen handlungsorientiertes Alltagstraining (einschließlich Belastungserprobung und VR-Verfahren), Basale Stimulation und HoDT, Praxie-Übungen, Tagesstrukturierung (z. B. Schlaf-Wach-Rhythmus) unter Einbezug von Angehörigen, Kommunikations- und Interaktionstraining, Selbstsicherheits- und Bewältigungsstrategien sowie Achtsamkeits- und Entspannungsverfahren. Ebenfalls vorgesehen sind Rollenspiele, Ausdrucks-, Bewegungs-, kognitive, verhaltenstherapeutische und handwerklich-gestalterische Techniken, Grundarbeitsfähigkeiten, Kompensation, Hilfsmittelberatung und Umfeldadaption (Kurzfassung).",
+              "fundstelle": "Anlage 1 Teil 2 Nr. 4 Leistungsbeschreibung Ergotherapie (Lesefassung vom 16.03.2026)",
+              "quelle_zeilen": "EA1:901-935"
+            },
+            {
+              "thema": "Therapieziele auf Schädigungsebene",
+              "inhalt": "Global zielt die Behandlung auf Stabilisierung oder Besserung von quantitativem und qualitativem Bewusstsein, Orientierung, Intelligenz, globalen psychosozialen Funktionen sowie psychischer Energie, Antrieb und Schlaf. Spezifisch sollen Aufmerksamkeit, Gedächtnis, Psychomotorik, Emotions- und Affektkontrolle, räumlich-visuelle Wahrnehmung, Denken, höhere kognitive Leistungen, Handlungsplanung sowie Selbst- und Zeitwahrnehmung gestärkt werden (Kurzfassung).",
+              "fundstelle": "Anlage 1 Teil 2 Nr. 4 Leistungsbeschreibung Ergotherapie (Lesefassung vom 16.03.2026)",
+              "quelle_zeilen": "EA1:946-965"
+            },
+            {
+              "thema": "Therapieziele für Aktivitäten und Teilhabe",
+              "inhalt": "Im Alltag stehen kognitive Alltagsfähigkeiten, die Bewältigung allgemeiner Anforderungen, kommunikative und sozial-interaktive Kompetenzen, eigenständige Selbstversorgung und Aktivitäten des sozialen Lebens im Vordergrund. Hinzu kommen Eigenverantwortung und Entscheidungsfähigkeit, Kompensationsstrategien, Krankheitsbewältigung, Selbstwirksamkeit und Lebensqualität einschließlich palliativer Situationen (Kurzfassung).",
+              "fundstelle": "Anlage 1 Teil 2 Nr. 4 Leistungsbeschreibung Ergotherapie (Lesefassung vom 16.03.2026)",
+              "quelle_zeilen": "EA1:967-985"
+            },
+            {
+              "thema": "Voraussetzungen der Gruppentherapie (3–6 Personen)",
+              "inhalt": "Eine Gruppenbehandlung mit 3 bis 6 Personen erfordert entsprechende soziale und mentale Grundkompetenzen. Sie kommt insbesondere zum Einsatz, wenn die individuelle Problematik gruppendynamische Prozesse und stützende Gruppenfunktionen erfordert. Bei verordneter Gruppentherapie geht ihr eine Diagnostik in Einzelbehandlung voraus, es sei denn, es wurde bereits Einzeltherapie erbracht (Kurzfassung).",
+              "fundstelle": "Anlage 1 Teil 2 Nr. 4 Leistungsbeschreibung Ergotherapie (Lesefassung vom 16.03.2026)",
+              "quelle_zeilen": "EA1:786-795"
+            }
+          ],
+          "listen": [],
+          "faq": [
+            {
+              "frage": "Wie unterscheiden sich Einzel- und Gruppenzeiten bei der psychisch-funktionellen Behandlung?",
+              "antwort": "Einzel- (54105) und Parallelbehandlung (54208) haben 75 Minuten Regelleistungszeit (60 Minuten Therapiezeit plus 15 Minuten Vor-/Nachbereitung und Dokumentation), während die Gruppenbehandlung (54212) 105 Minuten Regelleistungszeit (90 Minuten Therapiezeit plus 15 Minuten Vor-/Nachbereitung und Dokumentation) umfasst (Kurzfassung)."
+            },
+            {
+              "frage": "Welche Voraussetzungen gelten für Position 54212 (Gruppenbehandlung)?",
+              "antwort": "Die Teilnehmenden müssen über soziale und mentale Grundkompetenzen verfügen und die Problematik sollte den Einsatz gruppendynamischer Prozesse und stützender Gruppenfunktionen erfordern; die Gruppengröße liegt bei 3 bis 6 Personen (Kurzfassung)."
+            },
+            {
+              "frage": "Welche Positionsnummer hat die Umfeldintegration in der psychisch-funktionellen Behandlung?",
+              "antwort": "Die Einzelbehandlung bei Beratung zur Integration in das häusliche und soziale Umfeld trägt hier Position 54109 mit 120 Minuten Regelleistungszeit und 105 Minuten Therapiezeit (Kurzfassung)."
+            }
+          ]
+        },
+        {
+          "schluessel": "thermotherapie",
+          "slug": "ergotherapie/leistungsbeschreibung-thermotherapie",
+          "titel": "Leistungsbeschreibung Ergotherapie: Thermotherapie (54301)",
+          "h1": "Thermotherapie (54301): Leistungsbeschreibung & Voraussetzungen (Ergotherapie)",
+          "beschreibung": "Thermotherapie in der Ergotherapie (Anlage 1, HPNR 54301): Wärme- und Kälteanwendung als ergänzende Maßnahme, Zeitvorgaben, Dokumentation und Ziele.",
+          "tldr": "Die Thermotherapie (Positionsnummer 54301) ist eine ergänzende Maßnahme zur Unterstützung einer motorisch-funktionellen oder sensomotorisch-perzeptiven Behandlung und ist nur in Verbindung mit entsprechenden Verordnungen abrechenbar. Sie umfasst den Mehraufwand für Herstellung und lokale Anwendung intensiver Wärme oder Kälte an einzelnen oder mehreren Körperteilen. Eine gesonderte Regelleistungszeit entfällt: Die Anwendung findet innerhalb der Therapiezeit der verordneten Hauptmaßnahme statt, und die Dokumentation erfolgt im Rahmen der Hauptleistung. Vertraglich genannte Ziele sind Schmerzlinderung, Tonusnormalisierung sowie verbesserte Durchblutung und Beweglichkeit (Kurzfassung in eigenen Worten; maßgeblich sind ausschließlich die Originaldokumente).",
+          "zeiten_caption": "Zeitvorgaben laut Anlage 1 (Kurzfassung)",
+          "zeiten": [
+            {
+              "leistung": "Thermische Anwendung (Wärme oder Kälte)",
+              "hpnr": "54301",
+              "angabe": "Regelleistungszeit entfällt; Erbringung im Rahmen der Therapiezeit der verordneten Hauptmaßnahme, Dokumentation im Rahmen der Hauptleistung.",
+              "fundstelle": "Anlage 1 Teil 2 Nr. 5 Leistungsbeschreibung Ergotherapie (Lesefassung vom 16.03.2026)",
+              "quelle_zeilen": "EA1:1001-1009"
+            }
+          ],
+          "tabelle_caption": "Aufgaben, Ziele und Abrechnungsgrenzen der Thermotherapie (Kurzfassung)",
+          "tabelle_hinweis": "Kurzfassung in eigenen Worten auf Basis der Anlage 1 Teil 2 Nr. 5 Leistungsbeschreibung Ergotherapie (Lesefassung vom 16.03.2026). Maßgeblich sind ausschließlich die Originaldokumente.",
+          "punkte": [
+            {
+              "thema": "Ergänzungscharakter zur Hauptleistung",
+              "inhalt": "Thermotherapie ergänzt eine motorisch-funktionelle oder sensomotorisch-perzeptive Behandlung, indem sie diese erleichtert, verbessert oder überhaupt erst ermöglicht. Sie umfasst den Mehraufwand für die Herstellung sowie Anbringung von Wärme oder Kälte (Kurzfassung).",
+              "fundstelle": "Anlage 1 Teil 2 Nr. 5 Leistungsbeschreibung Ergotherapie (Lesefassung vom 16.03.2026)",
+              "quelle_zeilen": "EA1:999-1002"
+            },
+            {
+              "thema": "Keine eigene Regelleistungszeit",
+              "inhalt": "Für Position 54301 entfällt eine gesonderte Regelleistungszeit. Die thermische Anwendung wird innerhalb der regulären Therapiezeit der verordneten Hauptmaßnahme durchgeführt (Kurzfassung).",
+              "fundstelle": "Anlage 1 Teil 2 Nr. 5 Leistungsbeschreibung Ergotherapie (Lesefassung vom 16.03.2026)",
+              "quelle_zeilen": "EA1:1001-1003, 1008-1009"
+            },
+            {
+              "thema": "Dokumentation im Rahmen der Hauptleistung",
+              "inhalt": "Eine eigenständige Dokumentationszeit fällt nicht an; die Verlaufsdokumentation der Thermotherapie erfolgt innerhalb der Dokumentation der zugrunde liegenden Hauptleistung (Kurzfassung).",
+              "fundstelle": "Anlage 1 Teil 2 Nr. 5 Leistungsbeschreibung Ergotherapie (Lesefassung vom 16.03.2026)",
+              "quelle_zeilen": "EA1:1003"
+            },
+            {
+              "thema": "Leistungsinhalt und Indikationsschwerpunkt",
+              "inhalt": "Erbracht wird die Behandlung einzelner oder mehrerer Körperteile mit lokaler Anwendung intensiver Wärme oder Kälte, insbesondere bei Schmerzen und erhöhtem Muskeltonus im Rahmen motorisch-funktioneller oder sensomotorisch-perzeptiver Therapie (Kurzfassung).",
+              "fundstelle": "Anlage 1 Teil 2 Nr. 5 Leistungsbeschreibung Ergotherapie (Lesefassung vom 16.03.2026)",
+              "quelle_zeilen": "EA1:1011-1016"
+            },
+            {
+              "thema": "Therapieziele",
+              "inhalt": "Anlage 1 nennt vier Ziele der Thermotherapie: Schmerzlinderung, Normalisierung des Muskeltonus, Verbesserung der Durchblutung sowie Verbesserung von Beweglichkeit und Bewegungsausmaß (Kurzfassung).",
+              "fundstelle": "Anlage 1 Teil 2 Nr. 5 Leistungsbeschreibung Ergotherapie (Lesefassung vom 16.03.2026)",
+              "quelle_zeilen": "EA1:1018-1022"
+            },
+            {
+              "thema": "Koppelung an zulässige Hauptverordnungen",
+              "inhalt": "Als Besonderheit legt der Vertrag fest, dass Position 54301 ausschließlich in Verbindung mit Verordnungen zur motorisch-funktionellen oder sensomotorisch-perzeptiven Behandlung abgerechnet werden darf (Kurzfassung).",
+              "fundstelle": "Anlage 1 Teil 2 Nr. 5 Leistungsbeschreibung Ergotherapie (Lesefassung vom 16.03.2026)",
+              "quelle_zeilen": "EA1:1024-1026"
+            }
+          ],
+          "listen": [],
+          "faq": [
+            {
+              "frage": "Verlängert die Thermotherapie (54301) die Therapiezeit der Hauptbehandlung?",
+              "antwort": "Nein. Eine eigene Regelleistungszeit entfällt; die Thermotherapie wird innerhalb der Therapiezeit der verordneten Hauptmaßnahme erbracht (Kurzfassung)."
+            },
+            {
+              "frage": "Zu welchen Maßnahmen darf Thermotherapie kombiniert und abgerechnet werden?",
+              "antwort": "Position 54301 ist ausschließlich in Verbindung mit Verordnungen von motorisch-funktioneller oder sensomotorisch-perzeptiver Behandlung abrechenbar (Kurzfassung)."
+            },
+            {
+              "frage": "Wie wird die Thermotherapie dokumentiert?",
+              "antwort": "Die Dokumentation erfolgt zusammen mit der Hauptleistung und erfordert keine separate Dokumentationszeit (Kurzfassung)."
+            }
+          ]
+        },
+        {
+          "schluessel": "temporaere-schiene",
+          "slug": "ergotherapie/leistungsbeschreibung-temporaere-schiene",
+          "titel": "Leistungsbeschreibung Ergotherapie: Temporäre Schiene (54405/54406)",
+          "h1": "Ergotherapeutische temporäre Schiene (54405 / 54406): Leistungsbeschreibung",
+          "beschreibung": "Ergotherapeutische temporäre Schiene (Anlage 1, HPNR 54405/54406): Herstellung, Anpassung, Kostenvoranschlag, Verordnungsangaben und Therapieziele.",
+          "tldr": "Die ergotherapeutische temporäre Schiene ergänzt im Einzelfall eine motorisch-funktionelle oder sensomotorisch-perzeptive Behandlung zur sachgerechten Lagerung, Fixation oder Korrektur von Extremitäten. Die Maßnahme umfasst die Herstellung und individuelle Einzelanpassung von Lagerungsschienen, statischen oder dynamischen Funktionsschienen sowie redressierenden Gipsen oder Schienen. Eine feste Minuten-Regelleistungszeit existiert nicht; die Therapiezeit richtet sich nach Aufwand (Größe und Art der Schiene) und fließt in die Kalkulation ein, während die Dokumentation im Rahmen der Hauptleistung erfolgt. Je nach Kostenvoranschlagsgrenze greifen Position 54405 ohne Kostenvoranschlag oder Position 54406 mit Genehmigungsantrag bei der Krankenkasse (Kurzfassung in eigenen Worten; maßgeblich sind ausschließlich die Originaldokumente).",
+          "zeiten_caption": "Zeitvorgaben laut Anlage 1 (Kurzfassung)",
+          "zeiten": [
+            {
+              "leistung": "Herstellung, Anpassung und Korrektur temporärer Schienen unterhalb der Kostenvoranschlagsgrenze (ohne Kostenvoranschlag)",
+              "hpnr": "54405",
+              "angabe": "Therapiezeit nach Aufwand (Regelleistungszeit richtet sich nach Größe und Art der Schiene; in Kalkulation berücksichtigt); Dokumentation im Rahmen der Hauptleistung.",
+              "fundstelle": "Anlage 1 Teil 2 Nr. 6 Leistungsbeschreibung Ergotherapie (Lesefassung vom 16.03.2026)",
+              "quelle_zeilen": "EA1:1046-1048, 1052, 1054-1059"
+            },
+            {
+              "leistung": "Herstellung, Anpassung und Korrektur temporärer Schienen ab Kostenvoranschlagsgrenze (mit Kostenvoranschlag)",
+              "hpnr": "54406",
+              "angabe": "Therapiezeit nach Aufwand (Regelleistungszeit richtet sich nach Größe und Art der Schiene; in Kalkulation berücksichtigt); Dokumentation im Rahmen der Hauptleistung.",
+              "fundstelle": "Anlage 1 Teil 2 Nr. 6 Leistungsbeschreibung Ergotherapie (Lesefassung vom 16.03.2026)",
+              "quelle_zeilen": "EA1:1049-1052, 1054-1059, 1137-1140"
+            }
+          ],
+          "tabelle_caption": "Anforderungen, Genehmigung und Inhalte temporärer Schienen (Kurzfassung)",
+          "tabelle_hinweis": "Kurzfassung in eigenen Worten auf Basis der Anlage 1 Teil 2 Nr. 6 Leistungsbeschreibung Ergotherapie (Lesefassung vom 16.03.2026). Maßgeblich sind ausschließlich die Originaldokumente.",
+          "punkte": [
+            {
+              "thema": "Ergänzende Rolle und fachliche Voraussetzung",
+              "inhalt": "Die Schienenversorgung ergänzt im Einzelfall eine motorisch-funktionelle oder sensomotorisch-perzeptive Behandlung zur Lagerung, Fixation oder Korrektur von Extremitäten und soll physiologische Funktionen sowie alltagsrelevante Fähigkeiten unterstützen. Sie setzt genaue Kenntnisse über individuelle Möglichkeiten und Einschränkungen der Patientin oder des Patienten voraus (Kurzfassung).",
+              "fundstelle": "Anlage 1 Teil 2 Nr. 6 Leistungsbeschreibung Ergotherapie (Lesefassung vom 16.03.2026)",
+              "quelle_zeilen": "EA1:1038-1043"
+            },
+            {
+              "thema": "Zeitaufwand und Dokumentation",
+              "inhalt": "Die Regelleistungszeit richtet sich nach Art und Größe der anzufertigenden Schiene; der Herstellungszeitaufwand wird bei der Schienenkalkulation berücksichtigt und als Therapiezeit nach Aufwand ausgewiesen. Die Dokumentation erfolgt im Rahmen der Hauptleistung (Kurzfassung).",
+              "fundstelle": "Anlage 1 Teil 2 Nr. 6 Leistungsbeschreibung Ergotherapie (Lesefassung vom 16.03.2026)",
+              "quelle_zeilen": "EA1:1054-1059"
+            },
+            {
+              "thema": "Leistungsumfang und Therapieziele",
+              "inhalt": "Umfasst sind Herstellung, Anpassung und Korrektur von Lagerungsschienen, statischen oder dynamischen Funktionsschienen sowie redressierenden Gipsen oder Schienen. Ziele sind Ruhigstellung, Entlastung und Gelenkschutz, Kontrakturprophylaxe, Sicherung oder Aufbau des aktiven und passiven Bewegungsausmaßes, Schmerzreduktion, Unterstützung physiologischer Bewegungsabläufe sowie Stabilisierung von Arm- und Handfertigkeiten (Kurzfassung).",
+              "fundstelle": "Anlage 1 Teil 2 Nr. 6 Leistungsbeschreibung Ergotherapie (Lesefassung vom 16.03.2026)",
+              "quelle_zeilen": "EA1:1039-1041, 1111-1123"
+            },
+            {
+              "thema": "Anforderungen an die ärztliche Verordnung (Muster 13)",
+              "inhalt": "Temporäre Schienen müssen gemäß Heilmittelkatalog auf Muster 13 verordnet werden. Bei Verordnung der motorisch-funktionellen oder sensomotorisch-perzeptiven Behandlung genügt die ergänzende Angabe „… mit ergotherapeutischer Schiene“ für Herstellung und Abrechnung (Kurzfassung).",
+              "fundstelle": "Anlage 1 Teil 2 Nr. 6 Leistungsbeschreibung Ergotherapie (Lesefassung vom 16.03.2026)",
+              "quelle_zeilen": "EA1:1126-1132"
+            },
+            {
+              "thema": "Kostenvoranschlag bei Überschreiten der Grenze (54406)",
+              "inhalt": "Die konkrete Kostenvoranschlagsgrenze ergibt sich aus der Vergütungsvereinbarung. Kann die Schiene nicht unterhalb dieser Grenze hergestellt werden (Position 54406), ist der Krankenkasse vorab ein Kostenvoranschlag zur Genehmigung vorzulegen; über den Antrag entscheidet die Kasse unverzüglich nach § 13 Abs. 3a SGB V. Bei mehreren Schienen (z. B. linke und rechte Hand oder Tag- und Nachtgebrauch) gilt die Grenze für jede Schiene gesondert (Kurzfassung).",
+              "fundstelle": "Anlage 1 Teil 2 Nr. 6 Leistungsbeschreibung Ergotherapie (Lesefassung vom 16.03.2026)",
+              "quelle_zeilen": "EA1:1052, 1137-1143"
+            },
+            {
+              "thema": "Keine Verrechnung mit anderen Leistungen",
+              "inhalt": "Andere verordnete ergotherapeutische Leistungen dürfen nicht mit den Schienenpositionen 54405 oder 54406 verrechnet werden (Kurzfassung).",
+              "fundstelle": "Anlage 1 Teil 2 Nr. 6 Leistungsbeschreibung Ergotherapie (Lesefassung vom 16.03.2026)",
+              "quelle_zeilen": "EA1:1134-1135"
+            }
+          ],
+          "listen": [],
+          "faq": [
+            {
+              "frage": "Welche Angabe reicht auf Muster 13 für eine ergotherapeutische temporäre Schiene aus?",
+              "antwort": "Bei Verordnung der motorisch-funktionellen oder sensomotorisch-perzeptiven Behandlung genügt gemäß Anlage 1 Nr. 6 der ergänzende Vermerk „… mit ergotherapeutischer Schiene“ (Kurzfassung)."
+            },
+            {
+              "frage": "Wann ist bei temporären Schienen ein Kostenvoranschlag erforderlich?",
+              "antwort": "Kann eine Schiene nicht unterhalb der in der Vergütungsvereinbarung festgelegten Kostenvoranschlagsgrenze gefertigt werden (Abrechnung über Position 54406), muss vorab ein Kostenvoranschlag bei der Krankenkasse eingereicht werden; bei mehreren Schienen zählt die Grenze je Schiene (Kurzfassung)."
+            },
+            {
+              "frage": "Dürfen verordnete Behandlungseinheiten gegen eine Schienenposition verrechnet werden?",
+              "antwort": "Nein. Anlage 1 schließt die Verrechnung anderer verordneter Leistungen mit den Positionsnummern 54405 und 54406 ausdrücklich aus (Kurzfassung)."
+            }
+          ]
+        },
+        {
+          "schluessel": "analyse-ergotherapeutischer-bedarf",
+          "slug": "ergotherapie/leistungsbeschreibung-analyse-ergotherapeutischer-bedarf",
+          "titel": "Analyse des ergotherapeutischen Bedarfs (Anlage 1, HPNR 54002)",
+          "h1": "Analyse des ergotherapeutischen Bedarfs (54002): Leistungsbeschreibung",
+          "beschreibung": "Analyse des ergotherapeutischen Bedarfs (Anlage 1, HPNR 54002): Beginn und Praxiswechsel ohne gesonderte Verordnung, Aufgaben und Besonderheiten.",
+          "tldr": "Die Analyse des ergotherapeutischen Bedarfs (Positionsnummer 54002) legt auf Basis der ärztlichen Verordnung die Grundlage für individuelle Therapieziele und den Therapieplan. Sie kommt zu Therapiebeginn bei Verordnungen aller ergotherapeutischen Maßnahmen in Betracht und umfasst unter anderem Anamnese, Unterlagenbewertung, Hilfsmittel- und Schienenprüfung, Auswahl von Assessments sowie das Erstgespräch. Sie ist je Verordnungsfall einmal bei Therapiebeginn zusätzlich ohne gesonderte Verordnung abrechenbar. Wechselt die Patientin oder der Patient innerhalb desselben Verordnungsfalls die Praxis, darf die aufnehmende Praxis die Leistung erneut einmal ohne gesonderte Verordnung und ohne besondere Dokumentation abrechnen (Kurzfassung in eigenen Worten; maßgeblich sind ausschließlich die Originaldokumente).",
+          "zeiten_caption": "Zeitvorgaben laut Anlage 1 (Kurzfassung)",
+          "zeiten": [],
+          "tabelle_caption": "Aufgaben und Abrechnungsregeln der Bedarfsanalyse 54002 (Kurzfassung)",
+          "tabelle_hinweis": "Kurzfassung in eigenen Worten auf Basis der Anlage 1 Teil 2 Nr. 7 Leistungsbeschreibung Ergotherapie (Lesefassung vom 16.03.2026). Maßgeblich sind ausschließlich die Originaldokumente.",
+          "punkte": [
+            {
+              "thema": "Zweck und fehlende Minutenangabe",
+              "inhalt": "Die Analyse des ergotherapeutischen Bedarfs (Positionsnummer 54002) schafft ausgehend von der Verordnung die Voraussetzung, individuelle Therapieziele festzulegen und den Therapieplan aufzustellen. Im Abschnitt zur Bedarfsanalyse weist Anlage 1 keine gesonderten Minutenwerte für Regelleistungszeit, Therapiezeit oder Vor-/Nachbereitung aus (Kurzfassung).",
+              "fundstelle": "Anlage 1 Teil 2 Nr. 7 Leistungsbeschreibung Ergotherapie (Lesefassung vom 16.03.2026)",
+              "quelle_zeilen": "EA1:1154-1163"
+            },
+            {
+              "thema": "Anwendungsbereich über alle Maßnahmen",
+              "inhalt": "Die Position kommt zu Beginn der Behandlung bei Verordnungen sämtlicher ergotherapeutischer Maßnahmen in Betracht (Kurzfassung).",
+              "fundstelle": "Anlage 1 Teil 2 Nr. 7 Leistungsbeschreibung Ergotherapie (Lesefassung vom 16.03.2026)",
+              "quelle_zeilen": "EA1:1165-1166"
+            },
+            {
+              "thema": "Bestandteile der Bedarfsanalyse",
+              "inhalt": "Zur Leistung gehören die Bewertung patientenbezogener Unterlagen, die Erhebung der ergotherapeutischen Anamnese, die Prüfung vorhandener Hilfsmittel sowie des Bedarfs ergotherapeutischer Schienen. Ferner zählen die Auswahl geeigneter Assessmentmethoden (z. B. Tests) für die Diagnostik, das Erstgespräch über Ziele und Therapieplan mit Patientin, Patient und ggf. Bezugspersonen sowie ggf. die Abstimmung mit weiteren Leistungserbringenden dazu (Kurzfassung).",
+              "fundstelle": "Anlage 1 Teil 2 Nr. 7 Leistungsbeschreibung Ergotherapie (Lesefassung vom 16.03.2026)",
+              "quelle_zeilen": "EA1:1168-1179"
+            },
+            {
+              "thema": "Abrechnung ohne gesonderte Verordnung",
+              "inhalt": "Position 54002 ist einmal pro Verordnungsfall bei Therapiebeginn im Rahmen der ersten Verordnung zusätzlich abrechenbar, ohne dass sie gesondert ärztlich verordnet sein muss (Kurzfassung).",
+              "fundstelle": "Anlage 1 Teil 2 Nr. 7 Leistungsbeschreibung Ergotherapie (Lesefassung vom 16.03.2026)",
+              "quelle_zeilen": "EA1:1181-1183"
+            },
+            {
+              "thema": "Sonderregelung beim Praxiswechsel",
+              "inhalt": "Erfolgt innerhalb eines laufenden Verordnungsfalls ein Praxiswechsel, kann die neue Praxis Position 54002 ebenfalls einmal zusätzlich ohne gesonderte Verordnung abrechnen. Sofern bekannt, soll der Vermerk „Praxiswechsel“ auf der Verordnung stehen; eine besondere Dokumentation ist auch bei Praxiswechsel nicht erforderlich (Kurzfassung).",
+              "fundstelle": "Anlage 1 Teil 2 Nr. 7 Leistungsbeschreibung Ergotherapie (Lesefassung vom 16.03.2026)",
+              "quelle_zeilen": "EA1:1183-1187"
+            }
+          ],
+          "listen": [],
+          "faq": [
+            {
+              "frage": "Muss die Analyse des ergotherapeutischen Bedarfs (54002) ärztlich verordnet werden?",
+              "antwort": "Nein. Sie ist je Verordnungsfall bei Therapiebeginn im Rahmen der ersten Verordnung einmal zusätzlich ohne gesonderte ärztliche Verordnung abrechenbar (Kurzfassung)."
+            },
+            {
+              "frage": "Darf die neue Praxis Position 54002 nach einem Praxiswechsel abrechnen?",
+              "antwort": "Ja. Bei einem Praxiswechsel innerhalb eines Verordnungsfalls kann auch die aufnehmende Praxis die Leistung einmal zusätzlich ohne gesonderte Verordnung und ohne besondere Dokumentation abrechnen; sofern bekannt, soll „Praxiswechsel“ auf der Verordnung vermerkt werden (Kurzfassung)."
+            },
+            {
+              "frage": "Enthält Anlage 1 eine feste Minutenzeit für Position 54002?",
+              "antwort": "Nein. In Teil 2 Nr. 7 sind die Felder für Regelleistungszeit, Therapiezeit sowie Vor-/Nachbereitung und Dokumentation bei Position 54002 nicht mit Minutenwerten belegt (Kurzfassung)."
+            }
+          ]
+        },
+        {
+          "schluessel": "beratung-haeusliches-umfeld",
+          "slug": "ergotherapie/leistungsbeschreibung-beratung-haeusliches-umfeld",
+          "titel": "Umfeldberatung in der Ergotherapie: Leistungen & Zeiten (Anlage 1)",
+          "h1": "Beratung zur Integration in das häusliche und soziale Umfeld (Ergotherapie)",
+          "beschreibung": "Beratung zur Integration in das häusliche und soziale Umfeld (Ergotherapie Anlage 1): HPNR 54107–54112, 59932, 120 Min. Regelleistungszeit, Quartalsregel.",
+          "tldr": "Die Beratung zur Integration in das häusliche und soziale Umfeld findet als ergotherapeutische Einzeltherapie unmittelbar im häuslichen oder sozialen Umfeld statt, wenn Diagnostik und Verlauf Umsetzungsschwierigkeiten zeigen. Sie umfasst je nach verordneter Maßnahme (54107, 54108, 54112 oder 54109) einheitlich 120 Minuten Regelleistungszeit mit 105 Minuten Therapiezeit und zählt als eine Einheit auf die verordnete Therapiemenge an. Eine gesonderte ärztliche Verordnung ist nicht nötig: Sie ist einmal je Verordnungsfall bzw. orientierender Behandlungsmenge sowie bei progredienten oder schweren chronischen Erkrankungen zusätzlich einmal pro Quartal möglich. Ergänzend kann die Mehraufwandsposition 59932 abgerechnet werden, jedoch nicht bei verordnetem Hausbesuch (Kurzfassung in eigenen Worten; maßgeblich sind ausschließlich die Originaldokumente).",
+          "zeiten_caption": "Zeitvorgaben laut Anlage 1 (Kurzfassung)",
+          "zeiten": [
+            {
+              "leistung": "Einzelbehandlung Umfeldintegration bei motorisch-funktioneller Behandlung",
+              "hpnr": "54107",
+              "angabe": "Regelleistungszeit 120 Minuten; Therapiezeit 105 Minuten; Vor- und Nachbereitung, Dokumentation 15 Minuten je Behandlungseinheit (Angaben in Teil 2 Nr. 1).",
+              "fundstelle": "Anlage 1 Teil 2 Nr. 1 und 8 Leistungsbeschreibung Ergotherapie (Lesefassung vom 16.03.2026)",
+              "quelle_zeilen": "EA1:203, 210-212, 216-218, 1203"
+            },
+            {
+              "leistung": "Einzelbehandlung Umfeldintegration bei sensomotorisch-perzeptiver Behandlung",
+              "hpnr": "54108",
+              "angabe": "Regelleistungszeit 120 Minuten; Therapiezeit 105 Minuten; Vor- und Nachbereitung, Dokumentation 15 Minuten je Behandlungseinheit (Angaben in Teil 2 Nr. 2).",
+              "fundstelle": "Anlage 1 Teil 2 Nr. 2 und 8 Leistungsbeschreibung Ergotherapie (Lesefassung vom 16.03.2026)",
+              "quelle_zeilen": "EA1:378, 385-387, 398-400, 1204"
+            },
+            {
+              "leistung": "Einzelbehandlung Umfeldintegration bei Hirnleistungstraining",
+              "hpnr": "54112",
+              "angabe": "Regelleistungszeit 120 Minuten; Therapiezeit 105 Minuten; Vor- und Nachbereitung, Dokumentation patientenindividuell 5 bis 15 Minuten (Angaben in Teil 2 Nr. 3).",
+              "fundstelle": "Anlage 1 Teil 2 Nr. 3 und 8 Leistungsbeschreibung Ergotherapie (Lesefassung vom 16.03.2026)",
+              "quelle_zeilen": "EA1:598, 605-607, 611-614, 1205"
+            },
+            {
+              "leistung": "Einzelbehandlung Umfeldintegration bei psychisch-funktioneller Behandlung",
+              "hpnr": "54109",
+              "angabe": "Regelleistungszeit 120 Minuten; Therapiezeit 105 Minuten; Vor- und Nachbereitung, Dokumentation 15 Minuten je Behandlungseinheit (Angaben in Teil 2 Nr. 4).",
+              "fundstelle": "Anlage 1 Teil 2 Nr. 4 und 8 Leistungsbeschreibung Ergotherapie (Lesefassung vom 16.03.2026)",
+              "quelle_zeilen": "EA1:799, 806-808, 812-814, 1206"
+            },
+            {
+              "leistung": "Mehraufwand für Beratung zur Integration in das häusliche und soziale Umfeld",
+              "hpnr": "59932",
+              "angabe": "Keine eigene Minutenangabe; nur in Kombination mit 54107, 54108, 54109 oder 54112 abrechenbar und ausgeschlossen bei verordnetem Hausbesuch.",
+              "fundstelle": "Anlage 1 Teil 2 Nr. 8 Leistungsbeschreibung Ergotherapie (Lesefassung vom 16.03.2026)",
+              "quelle_zeilen": "EA1:1207-1211, 1258-1260"
+            }
+          ],
+          "tabelle_caption": "Inhalte, Häufigkeit und Abrechnung der Umfeldberatung (Kurzfassung)",
+          "tabelle_hinweis": "Kurzfassung in eigenen Worten auf Basis der Anlage 1 Teil 2 Nr. 8 Leistungsbeschreibung Ergotherapie (Lesefassung vom 16.03.2026). Maßgeblich sind ausschließlich die Originaldokumente.",
+          "punkte": [
+            {
+              "thema": "Ort der Leistung und Verknüpfung zu Maßnahmen Nr. 1–4",
+              "inhalt": "Die Umfeldberatung findet als ergotherapeutische Einzeltherapie direkt im häuslichen oder sozialen Umfeld statt. Sie kommt ergänzend bei Verordnungen der vier Hauptmaßnahmen (Nr. 1 bis 4) in Betracht, wenn Diagnostik und bisheriger Verlauf Schwierigkeiten bei der Umsetzung im Alltagsumfeld erkennen lassen (Kurzfassung).",
+              "fundstelle": "Anlage 1 Teil 2 Nr. 8 Leistungsbeschreibung Ergotherapie (Lesefassung vom 16.03.2026)",
+              "quelle_zeilen": "EA1:1199-1200, 1214-1220"
+            },
+            {
+              "thema": "Leistungsinhalt und Bereitstellung von Empfehlungen",
+              "inhalt": "Analysiert werden das häusliche und soziale Umfeld sowie insbesondere barrierenauslösende Kontextfaktoren. Darauf aufbauend erfolgen Beratung und gegebenenfalls Empfehlungen zur medizinisch notwendigen Umfeldanpassung; die therapeutischen Empfehlungen sind der Patientin oder dem Patienten, der oder dem Verordnenden sowie auf Wunsch auch dem Medizinischen Dienst bereitzustellen (Kurzfassung).",
+              "fundstelle": "Anlage 1 Teil 2 Nr. 8 Leistungsbeschreibung Ergotherapie (Lesefassung vom 16.03.2026)",
+              "quelle_zeilen": "EA1:1222-1231"
+            },
+            {
+              "thema": "Therapieziele der Umfeldintegration",
+              "inhalt": "Ziele sind die Sicherstellung der Therapieergebnisse, der Transfer erarbeiteter Fähigkeiten in den Alltag sowie der Erhalt oder die Wiedererlangung alltagsrelevanter Aktivitäten, insbesondere in Mobilität, Selbstversorgung und Haushaltsführung (Kurzfassung).",
+              "fundstelle": "Anlage 1 Teil 2 Nr. 8 Leistungsbeschreibung Ergotherapie (Lesefassung vom 16.03.2026)",
+              "quelle_zeilen": "EA1:1233-1240"
+            },
+            {
+              "thema": "Anrechnung auf die verordnete Menge und Häufigkeit",
+              "inhalt": "Die Umfeldberatung benötigt keine gesonderte ärztliche Verordnung, ist aber in der Anzahl der verordneten Therapien enthalten. Sie kann einmal pro Verordnungsfall oder orientierender Behandlungsmenge erbracht werden; bei progredienten und schweren chronischen Erkrankungen (insbesondere bei langfristigem Heilmittelbedarf) ist sie verlaufabhängig zusätzlich einmal je Quartal zulässig (Kurzfassung).",
+              "fundstelle": "Anlage 1 Teil 2 Nr. 8 Leistungsbeschreibung Ergotherapie (Lesefassung vom 16.03.2026)",
+              "quelle_zeilen": "EA1:1250-1256"
+            },
+            {
+              "thema": "Kombination und Ausschluss der Mehraufwandsposition 59932",
+              "inhalt": "Die Mehraufwandsposition 59932 darf ausschließlich zusammen mit einer der vier Umfeldpositionen (54107, 54108, 54109 oder 54112) abgerechnet werden. Wurde die Einzelbehandlung hingegen als Hausbesuch verordnet, ist die Abrechnung der Position 59932 ausgeschlossen (Kurzfassung).",
+              "fundstelle": "Anlage 1 Teil 2 Nr. 8 Leistungsbeschreibung Ergotherapie (Lesefassung vom 16.03.2026)",
+              "quelle_zeilen": "EA1:1258-1260"
+            }
+          ],
+          "listen": [],
+          "faq": [
+            {
+              "frage": "Wird die Umfeldberatung zusätzlich zur verordneten Therapieanzahl erbracht?",
+              "antwort": "Nein. Sie erfordert zwar keine gesonderte ärztliche Verordnung, ist aber in der Anzahl der verordneten Therapieeinheiten enthalten (Kurzfassung)."
+            },
+            {
+              "frage": "Wie oft darf die Umfeldberatung durchgeführt werden?",
+              "antwort": "Regulär einmal pro Verordnungsfall oder orientierender Behandlungsmenge; bei progredienten und schweren chronischen Erkrankungen (insbesondere bei langfristigem Heilmittelbedarf) je nach Erkrankungsverlauf zusätzlich einmal pro Quartal (Kurzfassung)."
+            },
+            {
+              "frage": "Wann darf Position 59932 nicht abgerechnet werden?",
+              "antwort": "Position 59932 ist nur mit 54107, 54108, 54109 oder 54112 kombinierbar und darf nicht abgerechnet werden, wenn die ergotherapeutische Einzelbehandlung als Hausbesuch verordnet wurde (Kurzfassung)."
+            }
+          ]
+        }
+      ]
+    },
+    "logo": {
+      "uebersicht": {
+        "slug": "logopaedie/leistungsbeschreibung",
+        "titel": "Leistungsbeschreibung Logopädie (SSSST): Zeiten & Inhalte",
+        "h1": "Leistungsbeschreibung Stimm-, Sprech-, Sprach- und Schlucktherapie (Anlage 1)",
+        "beschreibung": "Anlage 1 SSSST (§ 125 Abs. 1 SGB V): Diagnostik, Stimm-, Sprech-, Sprach- und Schlucktherapie, Regelbehandlungszeiten, Beratung, Berichte und Hausbesuch.",
+        "tldr": "Anlage 1 zum Vertrag nach § 125 Abs. 1 SGB V für Stimm-, Sprech-, Sprach- und Schlucktherapie (SSSST) definiert Diagnostik, Therapiebereiche, Beratung, Berichtswesen sowie Vor- und Nachbereitung unter Berücksichtigung aktueller Leitlinien. Im Unterschied zur Ergotherapie weist die SSSST-Anlage keine Positionsnummern direkt im Text aus und trennt ausdrücklich zwischen der Regelbehandlungszeit am Patienten, 15 Minuten Vor- und Nachbereitung inklusive Dokumentation und der daraus gebildeten Regelleistungszeit. Die Diagnostik gliedert sich in Erstdiagnostik (60 Minuten) und Bedarfsdiagnostik (30 Minuten), die nicht am selben Tag wie eine Therapieeinheit erfolgen dürfen. Behandlungen finden grundsätzlich in zugelassenen Praxisräumen statt, mit definierten Ausnahmen für verordnete Hausbesuche sowie für Kinder und Jugendliche in Tageseinrichtungen nach § 11 Abs. 2 HeilM-RL bzw. § 9 Abs. 2 HeilM-RL ZÄ (Kurzfassung in eigenen Worten; maßgeblich sind ausschließlich die Originaldokumente).",
+        "tabelle_caption": "Allgemeine Vorgaben aus Teil 1 der Leistungsbeschreibung SSSST (Kurzfassung)",
+        "tabelle_hinweis": "Kurzfassung in eigenen Worten auf Basis der Anlage 1 zum Vertrag nach § 125 Abs. 1 SGB V für Stimm-, Sprech-, Sprach- und Schlucktherapie (i. d. F. vom 12.02.2026 und 02.03.2026). Maßgeblich sind ausschließlich die Originaldokumente.",
+        "punkte": [
+          {
+            "thema": "Grundsätze, Leitlinienbezug und Nebenleistungen",
+            "inhalt": "Die Anlage berücksichtigt die HeilM-RL nach § 92 Abs. 1 Satz 2 Nr. 6 SGB V und muss bei richtlinienbedingten Änderungen angepasst werden. Sie beschreibt Diagnostik, Indikationen, Ziele und Leistungen beispielhaft unter Beachtung aktueller Leitlinien und wissenschaftlicher Erkenntnisse. Zum Leistungsspektrum zählen auch notwendige Nebenleistungen wie Vor- und Nachbereitung; im Positionsnummernverzeichnis sind die Positionen zugeordnet (Kurzfassung).",
+            "fundstelle": "Anlage 1 Teil 1 Nr. 1 Leistungsbeschreibung SSSST (i. d. F. vom 12.02.2026 und 02.03.2026)",
+            "quelle_zeilen": "LA1:79-95"
+          },
+          {
+            "thema": "Diagnostik und ICF-orientierter Therapieplan",
+            "inhalt": "Die logopädische Diagnostik – bestehend aus Erst- und Bedarfsdiagnostik – bildet gemeinsam mit der ärztlichen Diagnose die Voraussetzung für Therapieplanung, Verlaufssteuerung und Ergebnisbewertung. Auf Basis von ärztlicher Verordnung, Eingangsdiagnostik und therapeutischer Diagnostik entsteht der individuelle Therapieplan samt ICF-orientiertem Therapieziel (Kurzfassung).",
+            "fundstelle": "Anlage 1 Teil 1 Nr. 2 und 3 Leistungsbeschreibung SSSST (i. d. F. vom 12.02.2026 und 02.03.2026)",
+            "quelle_zeilen": "LA1:97-108"
+          },
+          {
+            "thema": "Therapeutische Grundlagen und Alltagstransfer",
+            "inhalt": "Die Maßnahmen wirken auf phoniatrischer, pneumologischer, neurologischer, psychologischer, soziologischer, pädiatrischer, linguistischer und neurophysiologischer Basis. Ziel ist es, Kommunikation, Stimmgebung, Atmung, Sprechen/Redefluss, Sprache sowie Schlucken wiederherzustellen, zu verbessern, vor Verschlimmerung zu schützen oder Kompensationsstrategien für den Alltag zu erarbeiten; das soziale Umfeld wird einbezogen (Kurzfassung).",
+            "fundstelle": "Anlage 1 Teil 1 Nr. 4 Leistungsbeschreibung SSSST (i. d. F. vom 12.02.2026 und 02.03.2026)",
+            "quelle_zeilen": "LA1:110-128"
+          },
+          {
+            "thema": "Vor-/Nachbereitung und Dokumentation in der Regelleistungszeit",
+            "inhalt": "Vor- und Nachbereitung einschließlich Dokumentation jeder Behandlung sind für die Therapie zwingend erforderlich. Sie gehören ausdrücklich zur Regelleistungszeit und werden außerhalb der Regelbehandlungszeit erbracht (Kurzfassung).",
+            "fundstelle": "Anlage 1 Teil 1 Nr. 5 Leistungsbeschreibung SSSST (i. d. F. vom 12.02.2026 und 02.03.2026)",
+            "quelle_zeilen": "LA1:130-135"
+          },
+          {
+            "thema": "Prozessimmanente Beratung",
+            "inhalt": "Die laufende Beratung der Versicherten sowie ihrer Bezugs- oder Betreuungspersonen innerhalb der Therapie ist ein unverzichtbarer Bestandteil der Stimm-, Sprech-, Sprach- und Schlucktherapie (Kurzfassung).",
+            "fundstelle": "Anlage 1 Teil 1 Nr. 6 Leistungsbeschreibung SSSST (i. d. F. vom 12.02.2026 und 02.03.2026)",
+            "quelle_zeilen": "LA1:137-141"
+          },
+          {
+            "thema": "Berichtswesen mit Anhang A und Anhang B",
+            "inhalt": "Wurde ein Bericht auf der Verordnung angefordert, informiert die Praxis zum Abschluss der Verordnung schriftlich mittels Anhang A über den Therapiestand; dieser Bericht entsteht außerhalb der Regelleistungszeit. In Ausnahmefällen können Ärztin/Arzt oder Medizinischer Dienst einmal je Kalenderjahr mit Anhang B einen ausführlicheren Bericht anfordern (Kurzfassung).",
+            "fundstelle": "Anlage 1 Teil 1 Nr. 7 Leistungsbeschreibung SSSST (i. d. F. vom 12.02.2026 und 02.03.2026)",
+            "quelle_zeilen": "LA1:143-152"
+          },
+          {
+            "thema": "Ort der Behandlung: Praxis, Hausbesuch und Tageseinrichtung",
+            "inhalt": "Grundsätzlich darf nur in den zugelassenen Praxisräumen behandelt werden. Ausgenommen sind ärztlich verordnete Hausbesuche (mit zusätzlichem Zeitaufwand) sowie ausnahmsweise Behandlungen von Kindern und Jugendlichen bis zum 18. Lebensjahr bzw. bis zum Abschluss einer bereits begonnenen Schulausbildung in ganztägig besuchten Förder- oder Regeltageseinrichtungen (§ 11 Abs. 2 HeilM-RL bzw. § 9 Abs. 2 HeilM-RL ZÄ) ohne Hausbesuchsverordnung – vorausgesetzt, die Verordnung belegt besondere Schwere und Langfristigkeit (i. d. R. Förderstatus) und das Therapieziel bleibt gewahrt (Kurzfassung).",
+            "fundstelle": "Anlage 1 Teil 1 Nr. 8 Leistungsbeschreibung SSSST (i. d. F. vom 12.02.2026 und 02.03.2026)",
+            "quelle_zeilen": "LA1:154-184"
+          }
+        ],
+        "hinweise_listen": [
+          {
+            "titel": "Zeitstruktur in Teil 2 der SSSST-Anlage im Überblick (Kurzfassung)",
+            "eintraege": [
+              "Diagnostik: Erstdiagnostik 60 Minuten Regelbehandlungszeit, Bedarfsdiagnostik 30 Minuten Regelbehandlungszeit; maximal 2 Einheiten Diagnostik pro Kalenderjahr und nie am selben Tag wie eine Therapieeinheit.",
+              "Stimm-, Sprech- und Sprachtherapie: Einzeltherapie mit 30, 45 oder 60 Minuten Regelbehandlungszeit plus 15 Minuten Vor-/Nachbereitung und Dokumentation (= 45, 60 oder 75 Minuten Regelleistungszeit).",
+              "Gruppentherapie bei Stimm-, Sprech- und Sprachtherapie: jeweils für 2 Personen oder für 3–5 Personen mit 45 oder 90 Minuten Regelbehandlungszeit plus 15 Minuten Vor-/Nachbereitung und Dokumentation (= 60 oder 105 Minuten Regelleistungszeit).",
+              "Schlucktherapie: In Anlage 1 ausschließlich als Einzeltherapie mit 30, 45 oder 60 Minuten Regelbehandlungszeit plus 15 Minuten Vor-/Nachbereitung und Dokumentation (= 45, 60 oder 75 Minuten Regelleistungszeit) beschrieben."
+            ]
+          }
+        ],
+        "faq": [
+          {
+            "frage": "Worin unterscheiden sich Regelbehandlungszeit und Regelleistungszeit in der SSSST-Anlage?",
+            "antwort": "Die Regelbehandlungszeit ist die unmittelbare Behandlungszeit (z. B. 30, 45 oder 60 Minuten im Einzelsetting). Zuzüglich 15 Minuten für Vor-/Nachbereitung und Dokumentation ergibt sich die Regelleistungszeit (z. B. 45, 60 oder 75 Minuten) (Kurzfassung)."
+          },
+          {
+            "frage": "Wann darf in der Logopädie außerhalb der Praxis ohne Hausbesuchsverordnung behandelt werden?",
+            "antwort": "Bei Kindern und Jugendlichen bis zum vollendeten 18. Lebensjahr (ggf. bis Abschluss einer bereits begonnenen schulischen Ausbildung) in ganztägigen Tageseinrichtungen bzw. Regelkindergärten oder Regelschulen nach § 11 Abs. 2 HeilM-RL bzw. § 9 Abs. 2 HeilM-RL ZÄ, wenn sich besondere Schwere und Langfristigkeit aus der Verordnung ergeben (in der Regel Förderstatus) und das Therapieziel nicht gefährdet ist (Kurzfassung)."
+          },
+          {
+            "frage": "Welche Gruppengrößen kennt Anlage 1 in der Logopädie?",
+            "antwort": "Bei Stimm-, Sprech- und Sprachtherapie unterscheidet die Anlage zwischen Gruppen mit 2 Personen und Gruppen mit 3 bis 5 Personen, jeweils mit 45 oder 90 Minuten Regelbehandlungszeit plus 15 Minuten Vor-/Nachbereitung und Dokumentation; bei der Schlucktherapie ist keine Gruppe vorgesehen (Kurzfassung)."
+          },
+          {
+            "frage": "Werden die 15 Minuten Vor-/Nachbereitung und Dokumentation auf die Therapiezeit angerechnet?",
+            "antwort": "Nein. Teil 1 Nr. 5 stellt ausdrücklich klar, dass Vor- und Nachbereitung sowie Dokumentation Bestandteil der Regelleistungszeit sind und außerhalb der Regelbehandlungszeit durchzuführen sind (Kurzfassung)."
+          },
+          {
+            "frage": "Welcher Anhang gilt für welchen Bericht?",
+            "antwort": "Für den auf der Verordnung angeforderten Abschlussbericht an die Ärztin oder den Arzt ist ausschließlich Anhang A zu verwenden; für den Bericht auf besondere Anforderung nutzen Ärztin/Arzt oder Medizinischer Dienst zur Anforderung Anhang B und die Praxis für die Rückmeldung Anhang C (Kurzfassung)."
+          }
+        ]
+      },
+      "leistungen": [
+        {
+          "schluessel": "diagnostik",
+          "slug": "logopaedie/leistungsbeschreibung-diagnostik",
+          "titel": "Erst- und Bedarfsdiagnostik: Leistungsbeschreibung Logopädie",
+          "h1": "Erst- und Bedarfsdiagnostik (Anlage 1 SSSST)",
+          "beschreibung": "Diagnostik in der Logopädie (Anlage 1 SSSST): 60 Min. Erstdiagnostik, 30 Min. Bedarfsdiagnostik, 2-Einheiten-Jahresgrenze, Abgrenzung zum Therapietag.",
+          "tldr": "Die Diagnostik in der Stimm-, Sprech-, Sprach- und Schlucktherapie gliedert sich nach Anlage 1 in Erstdiagnostik (60 Minuten Regelbehandlungszeit) und Bedarfsdiagnostik (30 Minuten Regelbehandlungszeit). Beide Diagnostikleistungen erfolgen ohne gesonderte ärztliche Verordnung, dürfen jedoch nicht am selben Tag wie eine Therapieeinheit durchgeführt werden. Die Erstdiagnostik findet vor der ersten Therapieeinheit der ersten Verordnung eines Verordnungsfalls statt (oder erneut bei Praxiswechsel innerhalb des Verordnungsfalls), während die Bedarfsdiagnostik bei Bedarf ab der zweiten Verordnung hinzukommt. Pro Kalenderjahr sind insgesamt höchstens zwei Einheiten Diagnostik zulässig (Kurzfassung in eigenen Worten; maßgeblich sind ausschließlich die Originaldokumente).",
+          "zeiten_caption": "Zeitvorgaben laut Anlage 1 (Kurzfassung)",
+          "zeiten": [
+            {
+              "leistung": "Erstdiagnostik (vor der ersten Therapieeinheit im Verordnungsfall)",
+              "angabe": "Regelbehandlungszeit: 60 Minuten (ohne gesonderte ärztliche Verordnung; nicht am selben Tag wie Therapie).",
+              "fundstelle": "Anlage 1 Teil 2 Nr. 1.1 Leistungsbeschreibung SSSST (i. d. F. vom 12.02.2026 und 02.03.2026)",
+              "quelle_zeilen": "LA1:211-217"
+            },
+            {
+              "leistung": "Bedarfsdiagnostik (im Verordnungsfall ab der 2. Verordnung bei Bedarf)",
+              "angabe": "Regelbehandlungszeit: 30 Minuten (ohne gesonderte ärztliche Verordnung; nicht am selben Tag wie Therapie; max. 2 Diagnostikeinheiten je Kalenderjahr insgesamt).",
+              "fundstelle": "Anlage 1 Teil 2 Nr. 1.2 Leistungsbeschreibung SSSST (i. d. F. vom 12.02.2026 und 02.03.2026)",
+              "quelle_zeilen": "LA1:288-294"
+            }
+          ],
+          "tabelle_caption": "Regeln, Inhalte und Abgrenzung von Erst- und Bedarfsdiagnostik (Kurzfassung)",
+          "tabelle_hinweis": "Kurzfassung in eigenen Worten auf Basis der Anlage 1 Teil 2 Nr. 1.1 und 1.2 Leistungsbeschreibung SSSST (i. d. F. vom 12.02.2026 und 02.03.2026). Maßgeblich sind ausschließlich die Originaldokumente.",
+          "punkte": [
+            {
+              "thema": "Zeitpunkt und Voraussetzungen der Erstdiagnostik",
+              "inhalt": "Die Erstdiagnostik erfolgt vor Beginn der ersten Therapieeinheit im Rahmen der ersten Verordnung eines Verordnungsfalls einmal ohne gesonderte ärztliche Verordnung. Wechselt die oder der Versicherte innerhalb desselben Verordnungsfalls die zugelassene Praxis, kann auch die neue Praxis eine Erstdiagnostik vornehmen (Kurzfassung).",
+              "fundstelle": "Anlage 1 Teil 2 Nr. 1.1 Leistungsbeschreibung SSSST (i. d. F. vom 12.02.2026 und 02.03.2026)",
+              "quelle_zeilen": "LA1:211-215"
+            },
+            {
+              "thema": "Zeitpunkt und Jahresgrenze der Bedarfsdiagnostik",
+              "inhalt": "Ab der zweiten Verordnung eines Verordnungsfalls kann bei fachlichem Bedarf zusätzlich eine Bedarfsdiagnostik ohne ärztliche Verordnung stattfinden. Je Kalenderjahr dürfen insgesamt höchstens zwei Diagnostikeinheiten abgerechnet werden – entweder eine Erst- und eine Bedarfsdiagnostik oder zwei Bedarfsdiagnostiken (Kurzfassung).",
+              "fundstelle": "Anlage 1 Teil 2 Nr. 1.2 Leistungsbeschreibung SSSST (i. d. F. vom 12.02.2026 und 02.03.2026)",
+              "quelle_zeilen": "LA1:288-292"
+            },
+            {
+              "thema": "Trennungsgebot am Behandlungstag",
+              "inhalt": "Sowohl für die Erstdiagnostik als auch für die Bedarfsdiagnostik legt Anlage 1 fest, dass Diagnostik und Therapie nicht am selben Tag stattfinden dürfen (Kurzfassung).",
+              "fundstelle": "Anlage 1 Teil 2 Nr. 1.1 und 1.2 Leistungsbeschreibung SSSST (i. d. F. vom 12.02.2026 und 02.03.2026)",
+              "quelle_zeilen": "LA1:213, 289-290"
+            },
+            {
+              "thema": "Inhalte der Erstdiagnostik",
+              "inhalt": "Umfasst sind Anamnese samt Erfassung von Störungsbewusstsein, Leidensdruck, Motivation, Reaktionsfähigkeit und psychosozialem Umfeld sowie störungsspezifische Screenings oder standardisierte Tests und deren Auswertung. Darauf folgen Diagnosestellung, Therapiezielbestimmung, Einordnung ins Entwicklungsprofil, Compliance-Klärung, Ergebnisinformation, Datenschutzaufklärung sowie ggf. das Veranlassen medizinischer Zusatzuntersuchungen (z. B. Hörtest, Laryngoskopie) (Kurzfassung).",
+              "fundstelle": "Anlage 1 Teil 2 Nr. 1.1 Leistungsbeschreibung SSSST (i. d. F. vom 12.02.2026 und 02.03.2026)",
+              "quelle_zeilen": "LA1:203-209, 227-260"
+            },
+            {
+              "thema": "Inhalte der Bedarfsdiagnostik",
+              "inhalt": "Die Bedarfsdiagnostik prüft den Verlauf anhand bedarfsgerechter Untersuchungen (Screenings/Tests), wertet sie aus und vergleicht sie mit der Erstdiagnostik. Anschließend werden das Therapieziel überprüft und angepasst, das Entwicklungsprofil aktualisiert, Compliance geklärt, Bezugspersonen informiert und bei Bedarf medizinische Untersuchungen (z. B. Hörtest, Laryngoskopie) angestoßen (Kurzfassung).",
+              "fundstelle": "Anlage 1 Teil 2 Nr. 1.2 Leistungsbeschreibung SSSST (i. d. F. vom 12.02.2026 und 02.03.2026)",
+              "quelle_zeilen": "LA1:304-328"
+            },
+            {
+              "thema": "Ziele beider Diagnostikformen",
+              "inhalt": "Ziel ist die Ermittlung störungsspezifischer Therapieindikationen und des aktuellen Therapiestands, die Feststellung therapierelevanter Zusatzinformationen, die Abgrenzung physiologischer von pathologischen Prozessen sowie Statusfeststellung und Differenzialdiagnostik als Grundlage der Therapie (Kurzfassung).",
+              "fundstelle": "Anlage 1 Teil 2 Nr. 1.1 und 1.2 Leistungsbeschreibung SSSST (i. d. F. vom 12.02.2026 und 02.03.2026)",
+              "quelle_zeilen": "LA1:269-275, 330-336"
+            }
+          ],
+          "listen": [],
+          "faq": [
+            {
+              "frage": "Dürfen Erstdiagnostik oder Bedarfsdiagnostik und erste Therapieeinheit am selben Tag stattfinden?",
+              "antwort": "Nein. Anlage 1 regelt für beide Diagnostikformen ausdrücklich, dass Diagnostik und Therapie nicht am selben Tag erfolgen (Kurzfassung)."
+            },
+            {
+              "frage": "Wie viele Diagnostikeinheiten sind je Kalenderjahr in der Logopädie möglich?",
+              "antwort": "Maximal zwei Einheiten pro Kalenderjahr: entweder 1x Erstdiagnostik plus 1x Bedarfsdiagnostik oder 2x Bedarfsdiagnostik (Kurzfassung)."
+            },
+            {
+              "frage": "Kann nach einem Praxiswechsel innerhalb eines Verordnungsfalls erneut eine Erstdiagnostik erfolgen?",
+              "antwort": "Ja. Wechselt die oder der Versicherte innerhalb eines Verordnungsfalls den zugelassenen Leistungserbringer, darf die aufnehmende Praxis erneut eine Erstdiagnostik durchführen (Kurzfassung)."
+            }
+          ]
+        },
+        {
+          "schluessel": "stimmtherapie",
+          "slug": "logopaedie/leistungsbeschreibung-stimmtherapie",
+          "titel": "Stimmtherapie: Leistungsbeschreibung & Zeiten (Logopädie)",
+          "h1": "Stimmtherapie: Leistungsbeschreibung & Zeiten (Anlage 1 SSSST)",
+          "beschreibung": "Stimmtherapie laut Anlage 1 SSSST: Einzel- (30/45/60 Min.) und Gruppentherapie (45/90 Min.) plus 15 Min. Vor-/Nachbereitung, Inhalte und Therapieziele.",
+          "tldr": "Die Stimmtherapie behandelt organisch, funktionell oder psychogen bedingte Stimmstörungen, welche Stimmgebung, Stimmklang, Intonation oder stimmliche Belastbarkeit beeinträchtigen. Sie dient der Wiederherstellung, Besserung und Erhaltung stimmlicher Kommunikationsfähigkeit sowie der Vermittlung von Kompensationsmechanismen wie Ersatzstimme oder elektronischen Sprechhilfen. In der Einzeltherapie sind Regelbehandlungszeiten von 30, 45 oder 60 Minuten vorgesehen, in der Gruppe (für 2 oder 3 bis 5 Personen) von 45 oder 90 Minuten. Zu jeder Einheit kommen 15 Minuten für Vor- und Nachbereitung sowie Dokumentation hinzu (Kurzfassung in eigenen Worten; maßgeblich sind ausschließlich die Originaldokumente).",
+          "zeiten_caption": "Zeitvorgaben laut Anlage 1 (Kurzfassung)",
+          "zeiten": [
+            {
+              "leistung": "Einzeltherapie (30 Min.)",
+              "angabe": "Regelbehandlungszeit 30 Minuten + 15 Minuten Vor-/Nachbereitung und Dokumentation = 45 Minuten Regelleistungszeit.",
+              "fundstelle": "Anlage 1 Teil 2 Nr. 2 Stimmtherapie, Leistungsbeschreibung SSSST (i. d. F. vom 12.02.2026 und 02.03.2026)",
+              "quelle_zeilen": "LA1:357-360"
+            },
+            {
+              "leistung": "Einzeltherapie (45 Min.)",
+              "angabe": "Regelbehandlungszeit 45 Minuten + 15 Minuten Vor-/Nachbereitung und Dokumentation = 60 Minuten Regelleistungszeit.",
+              "fundstelle": "Anlage 1 Teil 2 Nr. 2 Stimmtherapie, Leistungsbeschreibung SSSST (i. d. F. vom 12.02.2026 und 02.03.2026)",
+              "quelle_zeilen": "LA1:357-358, 362"
+            },
+            {
+              "leistung": "Einzeltherapie (60 Min.)",
+              "angabe": "Regelbehandlungszeit 60 Minuten + 15 Minuten Vor-/Nachbereitung und Dokumentation = 75 Minuten Regelleistungszeit.",
+              "fundstelle": "Anlage 1 Teil 2 Nr. 2 Stimmtherapie, Leistungsbeschreibung SSSST (i. d. F. vom 12.02.2026 und 02.03.2026)",
+              "quelle_zeilen": "LA1:357-358, 364"
+            },
+            {
+              "leistung": "Gruppentherapie 2 Patientinnen/Patienten (45 Min.)",
+              "angabe": "Regelbehandlungszeit 45 Minuten + 15 Minuten Vor-/Nachbereitung und Dokumentation = 60 Minuten Regelleistungszeit.",
+              "fundstelle": "Anlage 1 Teil 2 Nr. 2 Stimmtherapie, Leistungsbeschreibung SSSST (i. d. F. vom 12.02.2026 und 02.03.2026)",
+              "quelle_zeilen": "LA1:357-358, 366-367"
+            },
+            {
+              "leistung": "Gruppentherapie 2 Patientinnen/Patienten (90 Min.)",
+              "angabe": "Regelbehandlungszeit 90 Minuten + 15 Minuten Vor-/Nachbereitung und Dokumentation = 105 Minuten Regelleistungszeit.",
+              "fundstelle": "Anlage 1 Teil 2 Nr. 2 Stimmtherapie, Leistungsbeschreibung SSSST (i. d. F. vom 12.02.2026 und 02.03.2026)",
+              "quelle_zeilen": "LA1:357-358, 369-370"
+            },
+            {
+              "leistung": "Gruppentherapie 3–5 Patientinnen/Patienten (45 Min.)",
+              "angabe": "Regelbehandlungszeit 45 Minuten + 15 Minuten Vor-/Nachbereitung und Dokumentation = 60 Minuten Regelleistungszeit.",
+              "fundstelle": "Anlage 1 Teil 2 Nr. 2 Stimmtherapie, Leistungsbeschreibung SSSST (i. d. F. vom 12.02.2026 und 02.03.2026)",
+              "quelle_zeilen": "LA1:357-358, 372-376"
+            },
+            {
+              "leistung": "Gruppentherapie 3–5 Patientinnen/Patienten (90 Min.)",
+              "angabe": "Regelbehandlungszeit 90 Minuten + 15 Minuten Vor-/Nachbereitung und Dokumentation = 105 Minuten Regelleistungszeit.",
+              "fundstelle": "Anlage 1 Teil 2 Nr. 2 Stimmtherapie, Leistungsbeschreibung SSSST (i. d. F. vom 12.02.2026 und 02.03.2026)",
+              "quelle_zeilen": "LA1:357-358, 378-382"
+            }
+          ],
+          "tabelle_caption": "Inhalte und Therapieziele der Stimmtherapie (Kurzfassung)",
+          "tabelle_hinweis": "Kurzfassung in eigenen Worten auf Basis der Anlage 1 Teil 2 Nr. 2 Stimmtherapie, Leistungsbeschreibung SSSST (i. d. F. vom 12.02.2026 und 02.03.2026). Maßgeblich sind ausschließlich die Originaldokumente.",
+          "punkte": [
+            {
+              "thema": "Definition und therapeutischer Kern",
+              "inhalt": "Behandelt werden organisch, funktionell oder psychogen ausgelöste Stimmstörungen, die Stimmgebung, Stimmklang, Intonation oder stimmliche Belastbarkeit betreffen. Die Therapie zielt insbesondere auf die Regulation von Atmung, Phonation und Artikulation sowie auf das Einüben von Kompensationsmechanismen wie Ersatzstimme oder Gebrauch elektronischer Sprechhilfen (Kurzfassung).",
+              "fundstelle": "Anlage 1 Teil 2 Nr. 2 Stimmtherapie, Leistungsbeschreibung SSSST (i. d. F. vom 12.02.2026 und 02.03.2026)",
+              "quelle_zeilen": "LA1:349-355"
+            },
+            {
+              "thema": "Beispielhafte Handlungsfelder und Methoden",
+              "inhalt": "Vermittelt und bewusst gemacht werden physiologische und pathologische Abläufe in Wahrnehmung, Atmung, Hören, Haltung und Tonus, Motorik, Artikulation, Phonation und Ersatzstimme. Hinzu kommen schädigungsspezifische Krankheitsverarbeitung, eigene Lernstrategien, Abbau psychischer oder psychosozialer Hemmungen sowie Stimmhygiene (Kurzfassung).",
+              "fundstelle": "Anlage 1 Teil 2 Nr. 2 Stimmtherapie, Leistungsbeschreibung SSSST (i. d. F. vom 12.02.2026 und 02.03.2026)",
+              "quelle_zeilen": "LA1:435-460"
+            },
+            {
+              "thema": "Alltagstransfer, Umfeld und Hilfsmittel",
+              "inhalt": "Die Therapie fördert situationsangemessene Sprechintention und den Transfer in vielfältige kommunikative und psychische Alltagssituationen unter Einbezug des sozialen Umfelds. Vorgesehen sind ferner der Einsatz benötigter Hilfs- und unterstützender Kommunikationsmittel, Kompetenzaufbau für den Alltag und die Aufklärung der Versicherten über Wirkung und Maßnahmen (Kurzfassung).",
+              "fundstelle": "Anlage 1 Teil 2 Nr. 2 Stimmtherapie, Leistungsbeschreibung SSSST (i. d. F. vom 12.02.2026 und 02.03.2026)",
+              "quelle_zeilen": "LA1:452-464"
+            },
+            {
+              "thema": "Therapieziele der Stimmtherapie",
+              "inhalt": "Vertragliche Therapieziele sind Erhalt, Besserung und Wiederherstellung von Stimmqualität, stimmlicher Belastbarkeit und Atmung sowie die Vermittlung eines ökonomischen Stimmgebrauchs. Weiterhin gehören Anbahnung und Aufbau einer belastbaren Ersatzstimmfunktion sowie Erhalt, Kompensation oder Wiederherstellung der Kommunikationsfähigkeit dazu (Kurzfassung).",
+              "fundstelle": "Anlage 1 Teil 2 Nr. 2 Stimmtherapie, Leistungsbeschreibung SSSST (i. d. F. vom 12.02.2026 und 02.03.2026)",
+              "quelle_zeilen": "LA1:466-472"
+            },
+            {
+              "thema": "Zeitliche Optionen in Einzel- und Gruppentherapie",
+              "inhalt": "Für Einzeltherapien stehen drei Regelbehandlungszeiten (30, 45 und 60 Minuten) zur Verfügung; für Zweiergruppen sowie Gruppen von 3 bis 5 Personen jeweils 45 oder 90 Minuten. In allen sieben Varianten treten jeweils 15 Minuten für Vor-/Nachbereitung und Dokumentation hinzu (Kurzfassung).",
+              "fundstelle": "Anlage 1 Teil 2 Nr. 2 Stimmtherapie, Leistungsbeschreibung SSSST (i. d. F. vom 12.02.2026 und 02.03.2026)",
+              "quelle_zeilen": "LA1:357-382"
+            }
+          ],
+          "listen": [],
+          "faq": [
+            {
+              "frage": "Welche Regelbehandlungszeiten gibt es in der Stimmtherapie als Einzeltherapie?",
+              "antwort": "In der Einzeltherapie nennt Anlage 1 Regelbehandlungszeiten von 30, 45 und 60 Minuten, jeweils zuzüglich 15 Minuten Vor-/Nachbereitung und Dokumentation (Regelleistungszeit 45, 60 bzw. 75 Minuten) (Kurzfassung)."
+            },
+            {
+              "frage": "Welche Gruppengrößen und Zeiten sieht die Stimmtherapie vor?",
+              "antwort": "Gruppentherapie ist für 2 Personen sowie für 3 bis 5 Personen jeweils mit 45 oder 90 Minuten Regelbehandlungszeit plus 15 Minuten Vor-/Nachbereitung und Dokumentation vorgesehen (Regelleistungszeit 60 bzw. 105 Minuten) (Kurzfassung)."
+            },
+            {
+              "frage": "Gehört die Erarbeitung einer Ersatzstimme zur Stimmtherapie?",
+              "antwort": "Ja. Die Vermittlung von Kompensationsmechanismen wie dem Aufbau einer Ersatzstimme oder dem Üben elektronischer Sprechhilfen ist ausdrücklich Bestandteil von Definition, Leistung und Therapieziel (Kurzfassung)."
+            }
+          ]
+        },
+        {
+          "schluessel": "sprechtherapie",
+          "slug": "logopaedie/leistungsbeschreibung-sprechtherapie",
+          "titel": "Sprechtherapie: Leistungsbeschreibung & Zeiten (Logopädie)",
+          "h1": "Sprechtherapie: Leistungsbeschreibung & Zeiten (Anlage 1 SSSST)",
+          "beschreibung": "Sprechtherapie laut Anlage 1 SSSST: Einzel- (30/45/60 Min.) und Gruppentherapie (45/90 Min.) plus 15 Min. Vor-/Nachbereitung, Inhalte und Therapieziele.",
+          "tldr": "Die Sprechtherapie richtet sich an Patientinnen und Patienten mit zentral oder peripher bedingten Sprechstörungen, bei denen Planung oder Ausführung von Artikulation und Sprechablauf gestört sind. Sie dient dem Erhalt, der Besserung und der Wiederherstellung koordinierter motorischer und sensorischer Sprechleistungen einschließlich Redefluss, Sprechtempo, Prosodie und Lautstärke. Einzeltherapie ist mit 30, 45 oder 60 Minuten Regelbehandlungszeit möglich, Gruppentherapie (2 oder 3 bis 5 Personen) mit 45 oder 90 Minuten. Zuzüglich 15 Minuten für Vor- und Nachbereitung sowie Dokumentation ergeben sich Regelleistungszeiten von 45 bis 105 Minuten (Kurzfassung in eigenen Worten; maßgeblich sind ausschließlich die Originaldokumente).",
+          "zeiten_caption": "Zeitvorgaben laut Anlage 1 (Kurzfassung)",
+          "zeiten": [
+            {
+              "leistung": "Einzeltherapie (30 Min.)",
+              "angabe": "Regelbehandlungszeit 30 Minuten + 15 Minuten Vor-/Nachbereitung und Dokumentation = 45 Minuten Regelleistungszeit.",
+              "fundstelle": "Anlage 1 Teil 2 Nr. 3 Sprechtherapie, Leistungsbeschreibung SSSST (i. d. F. vom 12.02.2026 und 02.03.2026)",
+              "quelle_zeilen": "LA1:494-497"
+            },
+            {
+              "leistung": "Einzeltherapie (45 Min.)",
+              "angabe": "Regelbehandlungszeit 45 Minuten + 15 Minuten Vor-/Nachbereitung und Dokumentation = 60 Minuten Regelleistungszeit.",
+              "fundstelle": "Anlage 1 Teil 2 Nr. 3 Sprechtherapie, Leistungsbeschreibung SSSST (i. d. F. vom 12.02.2026 und 02.03.2026)",
+              "quelle_zeilen": "LA1:494-495, 499"
+            },
+            {
+              "leistung": "Einzeltherapie (60 Min.)",
+              "angabe": "Regelbehandlungszeit 60 Minuten + 15 Minuten Vor-/Nachbereitung und Dokumentation = 75 Minuten Regelleistungszeit.",
+              "fundstelle": "Anlage 1 Teil 2 Nr. 3 Sprechtherapie, Leistungsbeschreibung SSSST (i. d. F. vom 12.02.2026 und 02.03.2026)",
+              "quelle_zeilen": "LA1:494-495, 501"
+            },
+            {
+              "leistung": "Gruppentherapie 2 Patientinnen/Patienten (45 Min.)",
+              "angabe": "Regelbehandlungszeit 45 Minuten + 15 Minuten Vor-/Nachbereitung und Dokumentation = 60 Minuten Regelleistungszeit.",
+              "fundstelle": "Anlage 1 Teil 2 Nr. 3 Sprechtherapie, Leistungsbeschreibung SSSST (i. d. F. vom 12.02.2026 und 02.03.2026)",
+              "quelle_zeilen": "LA1:494-495, 503-504"
+            },
+            {
+              "leistung": "Gruppentherapie 2 Patientinnen/Patienten (90 Min.)",
+              "angabe": "Regelbehandlungszeit 90 Minuten + 15 Minuten Vor-/Nachbereitung und Dokumentation = 105 Minuten Regelleistungszeit.",
+              "fundstelle": "Anlage 1 Teil 2 Nr. 3 Sprechtherapie, Leistungsbeschreibung SSSST (i. d. F. vom 12.02.2026 und 02.03.2026)",
+              "quelle_zeilen": "LA1:494-495, 506-507"
+            },
+            {
+              "leistung": "Gruppentherapie 3–5 Patientinnen/Patienten (45 Min.)",
+              "angabe": "Regelbehandlungszeit 45 Minuten + 15 Minuten Vor-/Nachbereitung und Dokumentation = 60 Minuten Regelleistungszeit.",
+              "fundstelle": "Anlage 1 Teil 2 Nr. 3 Sprechtherapie, Leistungsbeschreibung SSSST (i. d. F. vom 12.02.2026 und 02.03.2026)",
+              "quelle_zeilen": "LA1:494-495, 509-510"
+            },
+            {
+              "leistung": "Gruppentherapie 3–5 Patientinnen/Patienten (90 Min.)",
+              "angabe": "Regelbehandlungszeit 90 Minuten + 15 Minuten Vor-/Nachbereitung und Dokumentation = 105 Minuten Regelleistungszeit.",
+              "fundstelle": "Anlage 1 Teil 2 Nr. 3 Sprechtherapie, Leistungsbeschreibung SSSST (i. d. F. vom 12.02.2026 und 02.03.2026)",
+              "quelle_zeilen": "LA1:494-495, 512-513"
+            }
+          ],
+          "tabelle_caption": "Inhalte und Therapieziele der Sprechtherapie (Kurzfassung)",
+          "tabelle_hinweis": "Kurzfassung in eigenen Worten auf Basis der Anlage 1 Teil 2 Nr. 3 Sprechtherapie, Leistungsbeschreibung SSSST (i. d. F. vom 12.02.2026 und 02.03.2026). Maßgeblich sind ausschließlich die Originaldokumente.",
+          "punkte": [
+            {
+              "thema": "Definition und Abgrenzung zur Sprachtherapie",
+              "inhalt": "Sprechstörungen entstehen durch zentrale oder periphere Schädigungen der für Planung und Ausführung von Artikulation und Sprechablauf nötigen Körperfunktionen. Behandelt werden gezielt Artikulation, Redefluss, Sprechtempo, Prosodie, Lautstärke sowie das koordinierte Zusammenwirken von Sprachregion, Sprechapparat, Atmung und Stimme – gegebenenfalls unter Einbeziehung des sozialen Umfelds (Kurzfassung).",
+              "fundstelle": "Anlage 1 Teil 2 Nr. 3 Sprechtherapie, Leistungsbeschreibung SSSST (i. d. F. vom 12.02.2026 und 02.03.2026)",
+              "quelle_zeilen": "LA1:485-492"
+            },
+            {
+              "thema": "Funktionsbereiche in der Behandlung",
+              "inhalt": "Vermittelt und geübt werden Fähigkeiten in Wahrnehmung, Hören, Atmung, Haltung und Tonus, Sprechmotorik, Artikulation bzw. Lautbildung, schädigungsspezifischer Kognition, Sprechablauf, Sprechtechnik und weiteren motorischen Funktionen. Ebenso zählen Krankheitsverarbeitung, eigene Lernstrategien sowie der Abbau psychischer und psychosozialer Sprechhemmungen zum Leistungsumfang (Kurzfassung).",
+              "fundstelle": "Anlage 1 Teil 2 Nr. 3 Sprechtherapie, Leistungsbeschreibung SSSST (i. d. F. vom 12.02.2026 und 02.03.2026)",
+              "quelle_zeilen": "LA1:581-602"
+            },
+            {
+              "thema": "Kommunikationsstrategien, Hilfsmittel und Alltagstransfer",
+              "inhalt": "Die Therapie baut nonverbale und verbale Kommunikationsstrategien auf und aus – auch unter Einsatz vorhandener Hilfsmittel wie unterstützender Kommunikationsmittel. Hinzu kommen der Transfer in unterschiedliche kommunikative Situationen, die Einbindung des sozialen Umfelds, Alltagskompetenzen und die Aufklärung der Versicherten über Wirkung und Maßnahmen (Kurzfassung).",
+              "fundstelle": "Anlage 1 Teil 2 Nr. 3 Sprechtherapie, Leistungsbeschreibung SSSST (i. d. F. vom 12.02.2026 und 02.03.2026)",
+              "quelle_zeilen": "LA1:594-598, 603-608"
+            },
+            {
+              "thema": "Therapieziel der Sprechtherapie",
+              "inhalt": "Als übergeordnetes Therapieziel nennt Anlage 1 den Erhalt, die Besserung und die Normalisierung des Sprechens, bei Bedarf auch unter Anwendung von Kompensationstechniken (Kurzfassung).",
+              "fundstelle": "Anlage 1 Teil 2 Nr. 3 Sprechtherapie, Leistungsbeschreibung SSSST (i. d. F. vom 12.02.2026 und 02.03.2026)",
+              "quelle_zeilen": "LA1:610-612"
+            },
+            {
+              "thema": "Einzel- und Gruppenzeiten",
+              "inhalt": "Wie bei Stimm- und Sprachtherapie stehen Einzeltherapien à 30, 45 oder 60 Minuten sowie Gruppentherapien (für 2 oder 3 bis 5 Personen) à 45 oder 90 Minuten Regelbehandlungszeit bereit; jeweils zuzüglich 15 Minuten für Vor-/Nachbereitung und Dokumentation (Kurzfassung).",
+              "fundstelle": "Anlage 1 Teil 2 Nr. 3 Sprechtherapie, Leistungsbeschreibung SSSST (i. d. F. vom 12.02.2026 und 02.03.2026)",
+              "quelle_zeilen": "LA1:494-513"
+            }
+          ],
+          "listen": [],
+          "faq": [
+            {
+              "frage": "Worauf liegt der Schwerpunkt der Sprechtherapie laut Anlage 1?",
+              "antwort": "Auf der koordinierten motorischen und sensorischen Sprechleistung – insbesondere Artikulation, Redefluss, Sprechgeschwindigkeit, Prosodie, Lautstärke sowie dem Zusammenspiel von Sprechapparat, Atmung und Stimme (Kurzfassung)."
+            },
+            {
+              "frage": "Welche Zeiten gelten für die Sprechtherapie in der Gruppe?",
+              "antwort": "Sowohl in der Zweiergruppe als auch in Gruppen von 3 bis 5 Personen gelten 45 oder 90 Minuten Regelbehandlungszeit plus 15 Minuten Vor-/Nachbereitung und Dokumentation (60 bzw. 105 Minuten Regelleistungszeit) (Kurzfassung)."
+            },
+            {
+              "frage": "Gehören unterstützende Kommunikationsmittel zur Sprechtherapie?",
+              "antwort": "Ja. Anlage 1 nennt ausdrücklich den Auf- und Ausbau nonverbaler und verbaler Kommunikationsstrategien auch unter Nutzung vorhandener unterstützender Kommunikationsmittel (Kurzfassung)."
+            }
+          ]
+        },
+        {
+          "schluessel": "sprachtherapie",
+          "slug": "logopaedie/leistungsbeschreibung-sprachtherapie",
+          "titel": "Sprachtherapie: Leistungsbeschreibung & Zeiten (Logopädie)",
+          "h1": "Sprachtherapie: Leistungsbeschreibung & Zeiten (Anlage 1 SSSST)",
+          "beschreibung": "Sprachtherapie laut Anlage 1 SSSST: Einzel- (30/45/60 Min.) und Gruppentherapie (45/90 Min.) plus 15 Min. Vor-/Nachbereitung, Inhalte und Therapieziele.",
+          "tldr": "Die Sprachtherapie behandelt zentral bedingte Sprachstörungen, die lexikalische, semantische, morphologische, syntaktische, phonologische oder pragmatische Funktionen beeinträchtigen. Sie umfasst die Anbahnung, Wiederherstellung, Besserung und Erhaltung von Sprachverständnis, Wortschatz, Wortfindung, Grammatik, Aussprache, Prosodie und schriftsprachlichen Kompetenzen für die Alltagskommunikation. Die Regelbehandlungszeit beträgt im Einzelsetting 30, 45 oder 60 Minuten und im Gruppensetting (2 oder 3 bis 5 Personen) 45 oder 90 Minuten. Hinzu kommen einheitlich 15 Minuten für Vor- und Nachbereitung sowie Dokumentation (Kurzfassung in eigenen Worten; maßgeblich sind ausschließlich die Originaldokumente).",
+          "zeiten_caption": "Zeitvorgaben laut Anlage 1 (Kurzfassung)",
+          "zeiten": [
+            {
+              "leistung": "Einzeltherapie (30 Min.)",
+              "angabe": "Regelbehandlungszeit 30 Minuten + 15 Minuten Vor-/Nachbereitung und Dokumentation = 45 Minuten Regelleistungszeit.",
+              "fundstelle": "Anlage 1 Teil 2 Nr. 4 Sprachtherapie, Leistungsbeschreibung SSSST (i. d. F. vom 12.02.2026 und 02.03.2026)",
+              "quelle_zeilen": "LA1:642-645"
+            },
+            {
+              "leistung": "Einzeltherapie (45 Min.)",
+              "angabe": "Regelbehandlungszeit 45 Minuten + 15 Minuten Vor-/Nachbereitung und Dokumentation = 60 Minuten Regelleistungszeit.",
+              "fundstelle": "Anlage 1 Teil 2 Nr. 4 Sprachtherapie, Leistungsbeschreibung SSSST (i. d. F. vom 12.02.2026 und 02.03.2026)",
+              "quelle_zeilen": "LA1:642-643, 647"
+            },
+            {
+              "leistung": "Einzeltherapie (60 Min.)",
+              "angabe": "Regelbehandlungszeit 60 Minuten + 15 Minuten Vor-/Nachbereitung und Dokumentation = 75 Minuten Regelleistungszeit.",
+              "fundstelle": "Anlage 1 Teil 2 Nr. 4 Sprachtherapie, Leistungsbeschreibung SSSST (i. d. F. vom 12.02.2026 und 02.03.2026)",
+              "quelle_zeilen": "LA1:642-643, 649"
+            },
+            {
+              "leistung": "Gruppentherapie 2 Patientinnen/Patienten (45 Min.)",
+              "angabe": "Regelbehandlungszeit 45 Minuten + 15 Minuten Vor-/Nachbereitung und Dokumentation = 60 Minuten Regelleistungszeit.",
+              "fundstelle": "Anlage 1 Teil 2 Nr. 4 Sprachtherapie, Leistungsbeschreibung SSSST (i. d. F. vom 12.02.2026 und 02.03.2026)",
+              "quelle_zeilen": "LA1:642-643, 651-652"
+            },
+            {
+              "leistung": "Gruppentherapie 2 Patientinnen/Patienten (90 Min.)",
+              "angabe": "Regelbehandlungszeit 90 Minuten + 15 Minuten Vor-/Nachbereitung und Dokumentation = 105 Minuten Regelleistungszeit.",
+              "fundstelle": "Anlage 1 Teil 2 Nr. 4 Sprachtherapie, Leistungsbeschreibung SSSST (i. d. F. vom 12.02.2026 und 02.03.2026)",
+              "quelle_zeilen": "LA1:642-643, 654-655"
+            },
+            {
+              "leistung": "Gruppentherapie 3–5 Patientinnen/Patienten (45 Min.)",
+              "angabe": "Regelbehandlungszeit 45 Minuten + 15 Minuten Vor-/Nachbereitung und Dokumentation = 60 Minuten Regelleistungszeit.",
+              "fundstelle": "Anlage 1 Teil 2 Nr. 4 Sprachtherapie, Leistungsbeschreibung SSSST (i. d. F. vom 12.02.2026 und 02.03.2026)",
+              "quelle_zeilen": "LA1:642-643, 657-658"
+            },
+            {
+              "leistung": "Gruppentherapie 3–5 Patientinnen/Patienten (90 Min.)",
+              "angabe": "Regelbehandlungszeit 90 Minuten + 15 Minuten Vor-/Nachbereitung und Dokumentation = 105 Minuten Regelleistungszeit.",
+              "fundstelle": "Anlage 1 Teil 2 Nr. 4 Sprachtherapie, Leistungsbeschreibung SSSST (i. d. F. vom 12.02.2026 und 02.03.2026)",
+              "quelle_zeilen": "LA1:642-643, 660-661"
+            }
+          ],
+          "tabelle_caption": "Inhalte und Therapieziele der Sprachtherapie (Kurzfassung)",
+          "tabelle_hinweis": "Kurzfassung in eigenen Worten auf Basis der Anlage 1 Teil 2 Nr. 4 Sprachtherapie, Leistungsbeschreibung SSSST (i. d. F. vom 12.02.2026 und 02.03.2026). Maßgeblich sind ausschließlich die Originaldokumente.",
+          "punkte": [
+            {
+              "thema": "Definition und sprachliche Ebenen",
+              "inhalt": "Sprachstörungen beruhen auf zentralen Schädigungen von Körperfunktionen und -strukturen, die lexikalische, semantische, morphologische, syntaktische, phonologische und pragmatische Leistungen tragen. Die Therapie fördert Sprachäußerungen, Sprachverständnis, Wortschatz, Wortfindung, Grammatik, Aussprache, Prosodie, Stimmklang und Kommunikationsfähigkeit (Kurzfassung).",
+              "fundstelle": "Anlage 1 Teil 2 Nr. 4 Sprachtherapie, Leistungsbeschreibung SSSST (i. d. F. vom 12.02.2026 und 02.03.2026)",
+              "quelle_zeilen": "LA1:625-640"
+            },
+            {
+              "thema": "Beispielhafte Inhalte für Sprache und Kognition",
+              "inhalt": "Gearbeitet wird in den Bereichen Wahrnehmung, Hören, Sprachverständnis, Sprachproduktion, Korrektur- und Kompensationsstrategien, kognitive und motorische Fähigkeiten, individuelle Lernstrategien, Krankheitsverarbeitung sowie Abbau psychosozialer Hemmungsfaktoren (Kurzfassung).",
+              "fundstelle": "Anlage 1 Teil 2 Nr. 4 Sprachtherapie, Leistungsbeschreibung SSSST (i. d. F. vom 12.02.2026 und 02.03.2026)",
+              "quelle_zeilen": "LA1:729-747"
+            },
+            {
+              "thema": "Lesen, Schreiben, Rechnen und Kommunikationshilfen",
+              "inhalt": "Ausdrücklich umfasst ist auch die Therapie von Lesen, Schreiben und Rechnen über das phonologische Lexikon, semantisch-kognitive, orthographische und grammatische Systeme sowie graphomotorische Umsetzung. Hinzu kommen verbale und nonverbale Kommunikationsstrategien einschließlich Kommunikationscomputern, Alltagstransfer, Umfeldberücksichtigung und Patientenaufklärung (Kurzfassung).",
+              "fundstelle": "Anlage 1 Teil 2 Nr. 4 Sprachtherapie, Leistungsbeschreibung SSSST (i. d. F. vom 12.02.2026 und 02.03.2026)",
+              "quelle_zeilen": "LA1:742-757"
+            },
+            {
+              "thema": "Therapieziele der Sprachtherapie",
+              "inhalt": "Ziele sind Erhalt, Besserung, Normalisierung oder Wiedererwerb rezeptiver und expressiver sprachlich-kommunikativer Fähigkeiten (bei Kindern unter Beachtung des Entwicklungsstands) sowie alltagsrelevanter Sprachfähigkeiten, gegebenenfalls unter Nutzung von Kompensationstechniken (Kurzfassung).",
+              "fundstelle": "Anlage 1 Teil 2 Nr. 4 Sprachtherapie, Leistungsbeschreibung SSSST (i. d. F. vom 12.02.2026 und 02.03.2026)",
+              "quelle_zeilen": "LA1:767-773"
+            },
+            {
+              "thema": "Zeitvorgaben in Einzel- und Gruppentherapie",
+              "inhalt": "Es stehen dieselben sieben Zeitkombinationen wie bei Stimm- und Sprechtherapie zur Verfügung: Einzeltherapie 30, 45 oder 60 Minuten und Gruppen (2 bzw. 3 bis 5 Personen) 45 oder 90 Minuten Regelbehandlungszeit, jeweils plus 15 Minuten Vor-/Nachbereitung und Dokumentation (Kurzfassung).",
+              "fundstelle": "Anlage 1 Teil 2 Nr. 4 Sprachtherapie, Leistungsbeschreibung SSSST (i. d. F. vom 12.02.2026 und 02.03.2026)",
+              "quelle_zeilen": "LA1:642-661"
+            }
+          ],
+          "listen": [],
+          "faq": [
+            {
+              "frage": "Deckt die Sprachtherapie nach Anlage 1 auch Lesen, Schreiben und Rechnen ab?",
+              "antwort": "Ja. Teil 2 Nr. 4 nennt ausdrücklich Erhalt, Besserung und Wiederherstellung des Lesens, Schreibens und Rechnens über phonologische, semantische, orthographische und grammatische Systeme sowie die graphomotorische Umsetzung (Kurzfassung)."
+            },
+            {
+              "frage": "Welche Regelleistungszeiten gelten bei Sprachtherapie im Einzelsetting?",
+              "antwort": "Inklusive 15 Minuten Vor-/Nachbereitung und Dokumentation ergeben sich bei 30, 45 bzw. 60 Minuten Regelbehandlungszeit jeweils 45, 60 bzw. 75 Minuten Regelleistungszeit (Kurzfassung)."
+            },
+            {
+              "frage": "Sind Kommunikationscomputer Bestandteil der Sprachtherapie?",
+              "antwort": "Ja. Der Aufbau verbaler und nonverbaler Strategien umfasst auch das Üben mit vorhandenen Hilfsmitteln wie Kommunikationscomputern (Kurzfassung)."
+            }
+          ]
+        },
+        {
+          "schluessel": "schlucktherapie",
+          "slug": "logopaedie/leistungsbeschreibung-schlucktherapie",
+          "titel": "Schlucktherapie: Leistungsbeschreibung & Zeiten (Logopädie)",
+          "h1": "Schlucktherapie: Leistungsbeschreibung & Zeiten (Anlage 1 SSSST)",
+          "beschreibung": "Schlucktherapie laut Anlage 1 SSSST: Einzeltherapie (30/45/60 Min. plus 15 Min. Vor-/Nachbereitung), alle drei Schluckphasen, Inhalte und Therapieziele.",
+          "tldr": "Die Schlucktherapie adressiert zentral oder peripher bedingte Schluckstörungen in der oralen, pharyngealen und oesophagealen Phase. Ziel ist es, den Schluckakt und die beteiligte Muskel- und Atemkoordination anzubahnen, zu festigen, zu normalisieren oder Kompensationsstrategien für eine sichere orale Nahrungsaufnahme zu erarbeiten. Im Unterschied zu Stimm-, Sprech- und Sprachtherapie weist Anlage 1 für die Schlucktherapie ausschließlich Einzeltherapien mit 30, 45 oder 60 Minuten Regelbehandlungszeit aus. Jeweils 15 Minuten für Vor- und Nachbereitung sowie Dokumentation erhöhen die Regelleistungszeit auf 45, 60 bzw. 75 Minuten (Kurzfassung in eigenen Worten; maßgeblich sind ausschließlich die Originaldokumente).",
+          "zeiten_caption": "Zeitvorgaben laut Anlage 1 (Kurzfassung)",
+          "zeiten": [
+            {
+              "leistung": "Einzeltherapie (30 Min.)",
+              "angabe": "Regelbehandlungszeit 30 Minuten + 15 Minuten Vor-/Nachbereitung und Dokumentation = 45 Minuten Regelleistungszeit.",
+              "fundstelle": "Anlage 1 Teil 2 Nr. 5 Schlucktherapie, Leistungsbeschreibung SSSST (i. d. F. vom 12.02.2026 und 02.03.2026)",
+              "quelle_zeilen": "LA1:803-806"
+            },
+            {
+              "leistung": "Einzeltherapie (45 Min.)",
+              "angabe": "Regelbehandlungszeit 45 Minuten + 15 Minuten Vor-/Nachbereitung und Dokumentation = 60 Minuten Regelleistungszeit.",
+              "fundstelle": "Anlage 1 Teil 2 Nr. 5 Schlucktherapie, Leistungsbeschreibung SSSST (i. d. F. vom 12.02.2026 und 02.03.2026)",
+              "quelle_zeilen": "LA1:803-804, 808"
+            },
+            {
+              "leistung": "Einzeltherapie (60 Min.)",
+              "angabe": "Regelbehandlungszeit 60 Minuten + 15 Minuten Vor-/Nachbereitung und Dokumentation = 75 Minuten Regelleistungszeit.",
+              "fundstelle": "Anlage 1 Teil 2 Nr. 5 Schlucktherapie, Leistungsbeschreibung SSSST (i. d. F. vom 12.02.2026 und 02.03.2026)",
+              "quelle_zeilen": "LA1:803-804, 810"
+            }
+          ],
+          "tabelle_caption": "Phasen, Inhalte und Besonderheiten der Schlucktherapie (Kurzfassung)",
+          "tabelle_hinweis": "Kurzfassung in eigenen Worten auf Basis der Anlage 1 Teil 2 Nr. 5 Schlucktherapie, Leistungsbeschreibung SSSST (i. d. F. vom 12.02.2026 und 02.03.2026). Maßgeblich sind ausschließlich die Originaldokumente.",
+          "punkte": [
+            {
+              "thema": "Definition und alle drei Schluckphasen",
+              "inhalt": "Schluckstörungen entstehen durch zentrale oder periphere Schädigungen der Strukturen und Funktionen für den Schluckakt in der oralen, pharyngealen und oesophagealen Phase. Die Therapie umfasst Anbahnung, Festigung und Automatisierung des Schluckaktes, die Koordination von Muskelfunktionen und Atmung sowie die Berücksichtigung des sozialen Umfelds (Kurzfassung).",
+              "fundstelle": "Anlage 1 Teil 2 Nr. 5 Schlucktherapie, Leistungsbeschreibung SSSST (i. d. F. vom 12.02.2026 und 02.03.2026)",
+              "quelle_zeilen": "LA1:786-801"
+            },
+            {
+              "thema": "Ausschließlich Einzeltherapie in der Zeittabelle",
+              "inhalt": "Für die Schlucktherapie enthält Anlage 1 ausschließlich Einzeltherapiezeiten (30, 45 und 60 Minuten Regelbehandlungszeit plus 15 Minuten Vor-/Nachbereitung und Dokumentation). Gruppentherapiezeiten sind in diesem Abschnitt nicht aufgeführt (Kurzfassung).",
+              "fundstelle": "Anlage 1 Teil 2 Nr. 5 Schlucktherapie, Leistungsbeschreibung SSSST (i. d. F. vom 12.02.2026 und 02.03.2026)",
+              "quelle_zeilen": "LA1:803-810"
+            },
+            {
+              "thema": "Beispielhafte Inhalte: Kostformen, Sondenentwöhnung und Hilfsmittel",
+              "inhalt": "Behandelt werden alle drei Phasen des Schluckakts samt primär und sekundär beteiligter Muskulatur sowie die Koordination von Haltung, Atmung und Schlucken. Zu den Leistungen gehören Kompensationstechniken, der Umgang mit schluckphasengerechten Kostformen und speziellen Ess- und Trinkhilfen, Unterstützung bei der Sondenentwöhnung sowie die Anleitung von Bezugspersonen zur Unterstützung bei der Nahrungsaufnahme (Kurzfassung).",
+              "fundstelle": "Anlage 1 Teil 2 Nr. 5 Schlucktherapie, Leistungsbeschreibung SSSST (i. d. F. vom 12.02.2026 und 02.03.2026)",
+              "quelle_zeilen": "LA1:838-849"
+            },
+            {
+              "thema": "Psychosoziale Faktoren, Transfer und Aufklärung",
+              "inhalt": "Weitere Bestandteile sind der Abbau psychosozialer Hemmungen rund um das Schlucken, der Transfer in wechselnde Alltagssituationen, der Aufbau benötigter Alltagskompetenzen unter Einbezug des sozialen Umfelds sowie die Aufklärung der Versicherten über Wirkung und Maßnahmen (Kurzfassung).",
+              "fundstelle": "Anlage 1 Teil 2 Nr. 5 Schlucktherapie, Leistungsbeschreibung SSSST (i. d. F. vom 12.02.2026 und 02.03.2026)",
+              "quelle_zeilen": "LA1:850-865"
+            },
+            {
+              "thema": "Therapieziel der Schlucktherapie",
+              "inhalt": "Ziel ist der Aufbau, die Wiederherstellung, der Erhalt, die Besserung und die Normalisierung des Schluckaktes – bei Bedarf unter Einsatz von Kompensationsstrategien zur Ermöglichung einer oralen Nahrungsaufnahme (Kurzfassung).",
+              "fundstelle": "Anlage 1 Teil 2 Nr. 5 Schlucktherapie, Leistungsbeschreibung SSSST (i. d. F. vom 12.02.2026 und 02.03.2026)",
+              "quelle_zeilen": "LA1:866-868"
+            }
+          ],
+          "listen": [],
+          "faq": [
+            {
+              "frage": "Sieht Anlage 1 für die Schlucktherapie Gruppentherapien vor?",
+              "antwort": "Nein. In Teil 2 Nr. 5 führt die Zeittabelle der Leistungsbeschreibung ausschließlich Einzeltherapien (30, 45 und 60 Minuten Regelbehandlungszeit) auf (Kurzfassung)."
+            },
+            {
+              "frage": "Zählt die Unterstützung bei einer Sondenentwöhnung zur Schlucktherapie?",
+              "antwort": "Ja. Neben Kostformanpassung und Ess-/Trinkhilfen nennt Anlage 1 Nr. 5 ausdrücklich die Unterstützung bei der Sondenentwöhnung als Leistungsbestandteil (Kurzfassung)."
+            },
+            {
+              "frage": "Dürfen Bezugspersonen im Rahmen der Schlucktherapie angeleitet werden?",
+              "antwort": "Ja. Die Anleitung von Bezugspersonen zur Unterstützung bei der Nahrungsaufnahme ist ausdrücklich in der Leistungsaufzählung enthalten (Kurzfassung)."
+            }
+          ]
+        },
+        {
+          "schluessel": "beratung-und-berichte",
+          "slug": "logopaedie/leistungsbeschreibung-beratung-und-berichte",
+          "titel": "Beratung, Berichte & Dokumentation: Leistungsbeschreibung SSSST",
+          "h1": "Beratung, Berichte und Vor-/Nachbereitung/Dokumentation (Anlage 1 SSSST)",
+          "beschreibung": "Anlage 1 SSSST: Prozessimmanente Beratung, Berichte nach Anhang A, B und C sowie Vor-/Nachbereitung und Verlaufsdokumentation außerhalb der Therapiezeit.",
+          "tldr": "Die Abschnitte 6 bis 8 in Teil 2 der SSSST-Anlage konkretisieren die Querschnittsleistungen der Logopädie. Die prozessimmanente Beratung richtet sich an Versicherte und Bezugspersonen (mit oder ohne Anwesenheit der Versicherten) und darf in Ausnahmefällen telefonisch erfolgen. Bei Berichten trennt der Vertrag strikt zwischen dem auf Muster 13 angeforderten Verlaufsbericht nach Anhang A und dem einmal jährlich auf besondere Anforderung (Anhang B) zu erstellenden ausführlichen Bericht nach Anhang C. Vor- und Nachbereitung sowie die Verlaufsdokumentation nach § 3 Abs. 13 des Vertrags sind mit den 15 Minuten in der Regelleistungszeit berücksichtigt und finden außerhalb der Regelbehandlungszeit statt (Kurzfassung in eigenen Worten; maßgeblich sind ausschließlich die Originaldokumente).",
+          "zeiten_caption": "Zeitvorgaben laut Anlage 1 (Kurzfassung)",
+          "zeiten": [],
+          "tabelle_caption": "Regeln zu Beratung, Berichtswesen und Dokumentation in der Logopädie (Kurzfassung)",
+          "tabelle_hinweis": "Kurzfassung in eigenen Worten auf Basis der Anlage 1 Teil 1 Nr. 5–7 und Teil 2 Nr. 6–8 Leistungsbeschreibung SSSST (i. d. F. vom 12.02.2026 und 02.03.2026). Maßgeblich sind ausschließlich die Originaldokumente.",
+          "punkte": [
+            {
+              "thema": "Prozessimmanente Beratung und telefonische Ausnahme",
+              "inhalt": "Die Beratung der Versicherten sowie ihrer Bezugs- und Betreuungspersonen erfolgt prozessimmanent als unverzichtbarer Bestandteil der Therapie; die Beratung von Bezugs- oder Betreuungspersonen ist sowohl mit als auch ohne Anwesenheit der oder des Versicherten möglich. In Ausnahmefällen kann die Beratung telefonisch stattfinden (Kurzfassung).",
+              "fundstelle": "Anlage 1 Teil 2 Nr. 6 Beratung, Leistungsbeschreibung SSSST (i. d. F. vom 12.02.2026 und 02.03.2026)",
+              "quelle_zeilen": "LA1:870-881, 911"
+            },
+            {
+              "thema": "Inhalte und Ziele der Beratung",
+              "inhalt": "Die Beratung ordnet Symptome in den Krankheitsverlauf bzw. kindliche Entwicklungsphasen ein, erklärt Ursachen, Konzepte, Methoden und Übungen, fördert das Verständnis bei Bezugspersonen und leitet zu therapeutischen Hausaufgaben und eigenverantwortlichem Verhalten an. Ziel sind gesundheitsförderndes Verhalten sowie eine effektive und effiziente Umsetzung der Therapieziele (Kurzfassung).",
+              "fundstelle": "Anlage 1 Teil 2 Nr. 6 Beratung, Leistungsbeschreibung SSSST (i. d. F. vom 12.02.2026 und 02.03.2026)",
+              "quelle_zeilen": "LA1:891-916"
+            },
+            {
+              "thema": "Bericht an Verordnende (Anhang A)",
+              "inhalt": "Wird der Bericht über Muster 13 angefordert (§ 13 Abs. 2 lit. d, § 16 Abs. 7 HeilM-RL bzw. ZÄ-Entsprechung), muss ausschließlich Anhang A verwendet werden; die Erstellung erfolgt außerhalb der Regelleistungszeit. Bestandteile sind insbesondere Versichertendaten, Verordnungsdatum, Diagnosegruppe, therapeutische Diagnose sowie Empfehlungen etwa zu Fortführung, Pause, Beendigung, Wiedervorstellung, anderer Therapie, Einzel/Gruppe, Doppelbehandlung, Frequenz oder Hausbesuch (Kurzfassung).",
+              "fundstelle": "Anlage 1 Teil 1 Nr. 7 und Teil 2 Nr. 7.1 Leistungsbeschreibung SSSST (i. d. F. vom 12.02.2026 und 02.03.2026)",
+              "quelle_zeilen": "LA1:145-148, 928-968"
+            },
+            {
+              "thema": "Bericht auf besondere Anforderung (Anhang B und C)",
+              "inhalt": "In Ausnahmefällen können Ärztin/Arzt oder Medizinischer Dienst einmal je Kalenderjahr mit Anhang B einen ausführlicheren Bericht anfordern (kein Regelbericht nach HeilM-RL). Für die Antwort ist ausschließlich Anhang C zu verwenden; eine Abrechnung setzt das Beifügen des ausgefüllten Anhangs B voraus. Inhalte sind unter anderem Diagnostikergebnisse, Krankheitsstatus, Indikationsschlüssel, Therapieziel, Verlauf, Zusammenarbeit mit anderen Professionen, Therapiestand, Compliance, Bedarf, Prognose (unter Berücksichtigung der Mitwirkung) sowie Begründungen (Kurzfassung).",
+              "fundstelle": "Anlage 1 Teil 1 Nr. 7 und Teil 2 Nr. 7.2 Leistungsbeschreibung SSSST (i. d. F. vom 12.02.2026 und 02.03.2026)",
+              "quelle_zeilen": "LA1:150-152, 978-1043"
+            },
+            {
+              "thema": "Vor- und Nachbereitung als Regelleistungszeitbestandteil",
+              "inhalt": "Vor- und Nachbereitung bilden die fachliche und organisatorische Grundlage jeder Therapieeinheit; sie gehören zur Regelleistungszeit (+15 Minuten je Therapieeinheit) und finden außerhalb der Regelbehandlungszeit statt. Sie umfassen Raum- und Materialvorbereitung, Hygiene, Planung und Auswertung der Einheit, individuelles Therapiematerial, Abstimmung mit Verordnenden (§ 14 HeilM-RL / § 13 HeilM-RL ZÄ), fallbezogene Fachgespräche, telefonische Versichertenkontakte zur Einheit sowie Aktenführung (Kurzfassung).",
+              "fundstelle": "Anlage 1 Teil 1 Nr. 5 und Teil 2 Nr. 8 Leistungsbeschreibung SSSST (i. d. F. vom 12.02.2026 und 02.03.2026)",
+              "quelle_zeilen": "LA1:132-135, 1055-1059, 1079-1107"
+            },
+            {
+              "thema": "Verlaufsdokumentation je Behandlungseinheit",
+              "inhalt": "Nach § 3 Abs. 13 des Vertrags ist für jede Behandlungseinheit eine Verlaufsdokumentation zu führen. Sie hält die durchgeführten Maßnahmen, deren therapeutische Wirkung und etwaige Besonderheiten fest; daraus werden bei Bedarf Anpassungen des Therapieplans oder Therapieziels abgeleitet (Kurzfassung).",
+              "fundstelle": "Anlage 1 Teil 2 Nr. 8 Leistungsbeschreibung SSSST (i. d. F. vom 12.02.2026 und 02.03.2026)",
+              "quelle_zeilen": "LA1:1061-1069"
+            }
+          ],
+          "listen": [
+            {
+              "titel": "Formulare für Berichte nach Teil 2 Nr. 7 (Kurzfassung)",
+              "eintraege": [
+                "Anhang A: Verpflichtend für den über Muster 13 angeforderten Therapiebericht an die verordnende Ärztin oder den verordnenden Arzt.",
+                "Anhang B: Ausschließliches Anforderungsformular von Ärztin/Arzt oder Medizinischem Dienst für den Bericht auf besondere Anforderung (einmal jährlich); muss der Abrechnung beigefügt werden.",
+                "Anhang C: Ausschließliches Berichtsformular des Leistungserbringers für den Bericht auf besondere Anforderung."
+              ]
+            }
+          ],
+          "faq": [
+            {
+              "frage": "Darf ein ausführlicher Bericht auf besondere Anforderung ohne Anhang B abgerechnet werden?",
+              "antwort": "Nein. Anlage 1 Nr. 7.2 bestimmt, dass dieser Bericht ausschließlich unter Beifügung des sachgerecht ausgefüllten Anhangs B abgerechnet werden kann; für den Bericht selbst ist Anhang C vorgeschrieben (Kurzfassung)."
+            },
+            {
+              "frage": "Wird der Therapiebericht nach Anhang A innerhalb der Regelleistungszeit geschrieben?",
+              "antwort": "Nein. Teil 1 Nr. 7 legt fest, dass der Bericht an die verordnende Ärztin oder den verordnenden Arzt außerhalb der Regelleistungszeit erstellt wird (Kurzfassung)."
+            },
+            {
+              "frage": "Darf die logopädische Beratung von Bezugspersonen auch ohne Anwesenheit der Patientin oder des Patienten stattfinden?",
+              "antwort": "Ja. Nach Teil 2 Nr. 6 zählt die Beratung von Bezugs- und Betreuungspersonen ausdrücklich sowohl mit als auch ohne Anwesenheit der oder des Versicherten zur Leistung; im Ausnahmefall ist auch eine telefonische Beratung zulässig (Kurzfassung)."
+            },
+            {
+              "frage": "Gehört die Verlaufsdokumentation zu den 15 Minuten Vor- und Nachbereitung?",
+              "antwort": "Ja. Vor- und Nachbereitung einschließlich der Verlaufsdokumentation jeder Behandlung bilden gemeinsam den 15-Minuten-Anteil der Regelleistungszeit außerhalb der Regelbehandlungszeit (Kurzfassung)."
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

@@ -537,6 +537,7 @@ const FAMILIEN_UEBERSCHRIFTEN = Object.freeze({
   schluessel: '§ 302 SGB V – Schlüsselverzeichnisse (Anlage 3 TP5)',
   telemedizin: 'Telemedizinische Leistungen (Videotherapie)',
   fristen: 'Fristen: Behandlungsbeginn & Unterbrechung',
+  leistungsbeschreibung: 'Leistungsbeschreibung (Anlage 1 § 125-Vertrag)',
 });
 
 /**

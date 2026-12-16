@@ -79,6 +79,7 @@ export const FAMILIEN_RANG = Object.freeze({
   nicht_verordnungsfaehig: 6,
   telemedizin: 7,
   fristen: 8,
+  leistungsbeschreibung: 9,
 });
 
 // Kapitelnummern und Schlüsselbezeichnungen aus dem Textkörper (nicht Inhaltsverzeichnis)
@@ -1717,6 +1718,24 @@ export function baueHeilmrlAllgemeinSeiten(daten, regelwerk = {}) {
   return seiten;
 }
 
+function leseBereichsPositionen(bereich, modul) {
+  if (!modul || typeof modul !== 'object') return [];
+  if (bereich === 'physio') {
+    if (Array.isArray(modul.PHYSIO_PREISFENSTER)) return extrahiereFensterZeilen(modul.PHYSIO_PREISFENSTER);
+    if (Array.isArray(modul.PHYSIO_POSITIONS)) return modul.PHYSIO_POSITIONS;
+    if (Array.isArray(modul.PHYSIO_POSITIONS_2026)) return modul.PHYSIO_POSITIONS_2026;
+  } else if (bereich === 'ergo') {
+    if (Array.isArray(modul.ERGO_PREISFENSTER)) return extrahiereFensterZeilen(modul.ERGO_PREISFENSTER);
+    if (Array.isArray(modul.ERGO_POSITIONS)) return modul.ERGO_POSITIONS;
+    if (Array.isArray(modul.ERGO_POSITIONS_2026)) return modul.ERGO_POSITIONS_2026;
+  } else if (bereich === 'logo') {
+    if (Array.isArray(modul.LOGO_PREISFENSTER)) return extrahiereFensterZeilen(modul.LOGO_PREISFENSTER);
+    if (Array.isArray(modul.LOGO_POSITIONS)) return modul.LOGO_POSITIONS;
+    if (Array.isArray(modul.LOGO_POSITIONS_2026)) return modul.LOGO_POSITIONS_2026;
+  }
+  return [];
+}
+
 /**
  * Filtert die telemedizinischen Positionsnummern (telemed: true) eines Bereichs aus dem Positionsmodul.
  * Ermittelt ausschließlich Positionsnummer, Platzhaltercode (falls vorhanden), Bezeichnung und Dauer
@@ -1728,33 +1747,8 @@ export function baueHeilmrlAllgemeinSeiten(daten, regelwerk = {}) {
  * @returns {Array<{ hpnr: string, x: string | null, label: string, dauer: string, hatPreis: boolean }>}
  */
 export function ermittleTelemedPositionen(bereich, modul, heute = null) {
-  if (!modul || typeof modul !== 'object') return [];
-  let rohZeilen = [];
-  if (bereich === 'physio') {
-    if (Array.isArray(modul.PHYSIO_PREISFENSTER)) {
-      rohZeilen = extrahiereFensterZeilen(modul.PHYSIO_PREISFENSTER);
-    } else if (Array.isArray(modul.PHYSIO_POSITIONS)) {
-      rohZeilen = modul.PHYSIO_POSITIONS;
-    } else if (Array.isArray(modul.PHYSIO_POSITIONS_2026)) {
-      rohZeilen = modul.PHYSIO_POSITIONS_2026;
-    }
-  } else if (bereich === 'ergo') {
-    if (Array.isArray(modul.ERGO_PREISFENSTER)) {
-      rohZeilen = extrahiereFensterZeilen(modul.ERGO_PREISFENSTER);
-    } else if (Array.isArray(modul.ERGO_POSITIONS)) {
-      rohZeilen = modul.ERGO_POSITIONS;
-    } else if (Array.isArray(modul.ERGO_POSITIONS_2026)) {
-      rohZeilen = modul.ERGO_POSITIONS_2026;
-    }
-  } else if (bereich === 'logo') {
-    if (Array.isArray(modul.LOGO_PREISFENSTER)) {
-      rohZeilen = extrahiereFensterZeilen(modul.LOGO_PREISFENSTER);
-    } else if (Array.isArray(modul.LOGO_POSITIONS)) {
-      rohZeilen = modul.LOGO_POSITIONS;
-    } else if (Array.isArray(modul.LOGO_POSITIONS_2026)) {
-      rohZeilen = modul.LOGO_POSITIONS_2026;
-    }
-  }
+  const rohZeilen = leseBereichsPositionen(bereich, modul);
+  if (rohZeilen.length === 0) return [];
 
   const resolveFn =
     bereich === 'physio' && typeof modul.resolvePositionsnummer === 'function'
@@ -2402,6 +2396,280 @@ export function baueFristenSeiten(daten, regelwerk = {}) {
   return seiten.slice(0, 5);
 }
 
+const LEISTUNGSBESCHREIBUNG_MASSNAHMEN = Object.freeze({
+  ergo: Object.freeze({
+    'motorisch-funktionelle-behandlung': 'ergotherapie/massnahme-motorisch-funktionelle-behandlung',
+    'sensomotorisch-perzeptive-behandlung': 'ergotherapie/massnahme-sensomotorisch-perzeptive-behandlung',
+    hirnleistungstraining: 'ergotherapie/massnahme-hirnleistungstraining',
+    'psychisch-funktionelle-behandlung': 'ergotherapie/massnahme-psychisch-funktionelle-behandlung',
+    thermotherapie: 'ergotherapie/massnahme-therapieergaenzende-massnahmen',
+    'temporaere-schiene': 'ergotherapie/massnahme-therapieergaenzende-massnahmen',
+  }),
+  logo: Object.freeze({
+    stimmtherapie: 'logopaedie/massnahme-stimmtherapie',
+    sprechtherapie: 'logopaedie/massnahme-sprechtherapie',
+    sprachtherapie: 'logopaedie/massnahme-sprachtherapie',
+    schlucktherapie: 'logopaedie/massnahme-schlucktherapie',
+  }),
+});
+
+function quelleneintragAnlage1(bereich, regelwerk) {
+  const anlage1Meta = {
+    ergo: {
+      schluessel: 'ergo_anlage1',
+      herausgeber: 'GKV-Spitzenverband, BED und DVE',
+      titel: 'Anlage 1 Leistungsbeschreibung zum Vertrag nach § 125 Abs. 1 SGB V über die Versorgung mit Leistungen der Ergotherapie und deren Vergütung',
+    },
+    logo: {
+      schluessel: 'logo_anlage1',
+      herausgeber: 'GKV-Spitzenverband',
+      titel: 'Anlage 1 Leistungsbeschreibung zum Vertrag nach § 125 Abs. 1 SGB V über die Versorgung mit Leistungen der Stimm-, Sprech-, Sprach- und Schlucktherapie',
+    },
+  };
+  const info = anlage1Meta[bereich];
+  if (!info) return null;
+  const q = regelwerk?.quellen?.[info.schluessel];
+  if (q && q.volltext) {
+    return {
+      volltext: q.volltext,
+      link: q.link || null,
+    };
+  }
+  if (q && (q.titel || q.herausgeber)) {
+    return { ...q };
+  }
+  return {
+    herausgeber: info.herausgeber,
+    titel: info.titel,
+    stand: null,
+    gueltig_ab: null,
+    link: null,
+  };
+}
+
+function ermittleVorhandeneErgoHpnrs(ergoModul, heute = null) {
+  const rohZeilen = leseBereichsPositionen('ergo', ergoModul);
+  /** @type {Map<string, any[]>} */
+  const nachHpnr = new Map();
+  for (const z of rohZeilen) {
+    if (!z || z.deprecated || (heute && z.ungueltig_ab && z.ungueltig_ab <= heute)) continue;
+    const hpnr = String(z.hpnr || '').trim();
+    if (!hpnr) continue;
+    if (!nachHpnr.has(hpnr)) nachHpnr.set(hpnr, []);
+    nachHpnr.get(hpnr).push({ ...z, hpnr });
+  }
+
+  const vorhanden = new Set();
+  for (const [hpnr, liste] of nachHpnr.entries()) {
+    const eintraege = liste.slice().sort((a, b) => {
+      const cmp = vergleicheIso(a.gueltig_ab, b.gueltig_ab);
+      return cmp !== 0 ? cmp : vergleicheIso(a.gueltig_bis, b.gueltig_bis);
+    });
+    const gewaehlt = heute
+      ? eintraege.filter(e => (!e.gueltig_ab || e.gueltig_ab <= heute) && (!e.gueltig_bis || heute <= e.gueltig_bis)).pop() || null
+      : eintraege[eintraege.length - 1];
+    if (gewaehlt && gewaehlt.preis != null) {
+      vorhanden.add(hpnr);
+    }
+  }
+  return vorhanden;
+}
+
+/**
+ * Erzeugt die Datenseiten der Familie `leistungsbeschreibung` (Übersichten und Einzelleistungen für `ergo` und `logo`).
+ * Interne `quelle_zeilen`-Felder werden nicht in die Seitenmodelle übernommen.
+ *
+ * @param {any} daten
+ * @param {any} [regelwerk={}]
+ * @param {{ physio?: any, ergo?: any, logo?: any }} [positionen={}]
+ * @param {{ heute?: string | null }} [optionen={}]
+ * @returns {any[]}
+ */
+export function baueLeistungsbeschreibungSeiten(daten, regelwerk = {}, positionen = {}, { heute = null } = {}) {
+  if (!daten || typeof daten !== 'object') return [];
+  const meta = daten._meta || {};
+  const abgleichAm = meta.abgleich_am || null;
+  const vorhandeneErgoHpnrs = ermittleVorhandeneErgoHpnrs(positionen?.ergo, heute);
+
+  const bereinigeListen = liste =>
+    Array.isArray(liste)
+      ? liste
+          .map(l => ({
+            titel: String(l?.titel || '').trim(),
+            eintraege: Array.isArray(l?.eintraege)
+              ? l.eintraege.map(e => String(e || '').trim()).filter(Boolean)
+              : [],
+          }))
+          .filter(l => l.titel && l.eintraege.length > 0)
+      : [];
+
+  const bereinigeFaq = satz =>
+    Array.isArray(satz?.faq)
+      ? satz.faq
+          .map(f => ({
+            frage: String(f?.frage || '').trim(),
+            antwort: String(f?.antwort || '').trim(),
+          }))
+          .filter(f => f.frage && f.antwort)
+          .slice(0, 5)
+      : [];
+
+  const bereinigePunkteZeilen = satz =>
+    Array.isArray(satz?.punkte)
+      ? satz.punkte
+          .map(p => [
+            String(p?.thema || '').trim(),
+            String(p?.inhalt || '').trim(),
+            String(p?.fundstelle || '').trim(),
+          ])
+          .filter(([thema, inhalt, fundstelle]) => Boolean(thema && inhalt && fundstelle))
+      : [];
+
+  const seiten = [];
+
+  for (const bereich of ['ergo', 'logo']) {
+    const satz = daten.bereiche?.[bereich];
+    const bereichInfo = BEREICHE[bereich];
+    if (!satz || typeof satz !== 'object' || !bereichInfo) continue;
+
+    const anlage1Quelle = quelleneintragAnlage1(bereich, regelwerk);
+    const vertragQuelle = quelleneintragFristenVertrag(bereich, regelwerk);
+    const quellen = [...(anlage1Quelle ? [anlage1Quelle] : []), ...(vertragQuelle ? [vertragQuelle] : [])];
+
+    const ueb = satz.uebersicht && typeof satz.uebersicht === 'object' ? satz.uebersicht : null;
+    const uebSlug = ueb ? String(ueb.slug || '').trim() : '';
+    const uebTitel = ueb ? String(ueb.titel || '').trim() : '';
+    const uebH1 = ueb ? String(ueb.h1 || uebTitel).trim() : '';
+    const uebTldr = ueb ? String(ueb.tldr || '').trim() : '';
+    const uebPunkteZeilen = ueb ? bereinigePunkteZeilen(ueb) : [];
+    const hatUebersicht = Boolean(uebSlug && uebTitel && uebTldr && uebPunkteZeilen.length > 0);
+    const gueltigerUebersichtSlug = hatUebersicht ? uebSlug : null;
+
+    const leistungsSeiten = [];
+    for (const l of Array.isArray(satz.leistungen) ? satz.leistungen : []) {
+      if (!l || typeof l !== 'object') continue;
+      const schluessel = String(l.schluessel || '').trim();
+      const slug = String(l.slug || '').trim();
+      const titel = String(l.titel || '').trim();
+      const h1 = String(l.h1 || titel).trim();
+      const tldr = String(l.tldr || '').trim();
+
+      const zeitenZeilen = [];
+      const hpnrsAufSeite = [];
+      for (const z of Array.isArray(l.zeiten) ? l.zeiten : []) {
+        if (!z || typeof z !== 'object') continue;
+        const leistung = String(z.leistung || '').trim();
+        const angabe = String(z.angabe || '').trim();
+        const fundstelle = String(z.fundstelle || '').trim();
+        if (!leistung || !angabe || !fundstelle) continue;
+        if (bereich === 'ergo') {
+          const hpnrRoh = z.hpnr != null ? String(z.hpnr).trim() : '';
+          zeitenZeilen.push([leistung, hpnrRoh || '–', angabe, fundstelle]);
+          if (hpnrRoh && hpnrRoh !== '–' && !hpnrsAufSeite.includes(hpnrRoh)) {
+            hpnrsAufSeite.push(hpnrRoh);
+          }
+        } else {
+          zeitenZeilen.push([leistung, angabe, fundstelle]);
+        }
+      }
+
+      const punkteZeilen = bereinigePunkteZeilen(l);
+      if (!slug || !titel || !tldr || (zeitenZeilen.length === 0 && punkteZeilen.length === 0)) continue;
+
+      const tabellen = [];
+      if (zeitenZeilen.length > 0) {
+        tabellen.push({
+          caption: String(l.zeiten_caption || `Zeitvorgaben laut Anlage 1 (${titel})`).trim(),
+          kopf:
+            bereich === 'ergo'
+              ? ['Leistung', 'Positionsnummer', 'Zeitvorgabe laut Anlage 1 (Kurzfassung)', 'Fundstelle']
+              : ['Leistung', 'Zeitvorgabe laut Anlage 1 (Kurzfassung)', 'Fundstelle'],
+          zeilen: zeitenZeilen,
+          schluessel_wert: true,
+          ...(l.zeiten_hinweis ? { hinweis: String(l.zeiten_hinweis).trim() } : {}),
+        });
+      }
+      if (punkteZeilen.length > 0) {
+        tabellen.push({
+          caption: String(l.tabelle_caption || titel).trim(),
+          kopf: ['Regelungsbereich', 'Regelung laut Anlage 1 (Kurzfassung)', 'Fundstelle'],
+          zeilen: punkteZeilen,
+          schluessel_wert: true,
+          ...(l.tabelle_hinweis ? { hinweis: String(l.tabelle_hinweis).trim() } : {}),
+        });
+      }
+
+      const massnahmeSlug = LEISTUNGSBESCHREIBUNG_MASSNAHMEN[bereich]?.[schluessel] || null;
+      const hpnrSlugs =
+        bereich === 'ergo'
+          ? hpnrsAufSeite
+              .filter(hpnr => vorhandeneErgoHpnrs.has(hpnr))
+              .map(hpnr => `${bereichInfo.ordner}/positionsnummer-${normalisiereCode(hpnr)}`)
+          : [];
+
+      const verwandt = [
+        ...new Set([
+          ...(gueltigerUebersichtSlug ? [gueltigerUebersichtSlug] : []),
+          ...(massnahmeSlug ? [massnahmeSlug] : []),
+          ...hpnrSlugs,
+        ]),
+      ];
+
+      leistungsSeiten.push({
+        slug,
+        url: `/daten/${slug}.html`,
+        kategorie: bereichInfo.schluessel,
+        familie: 'leistungsbeschreibung',
+        datenfamilie: 'leistungsbeschreibung',
+        titel,
+        h1,
+        beschreibung: kuerzeBeschreibung(l.beschreibung || tldr),
+        tldr,
+        tabellen,
+        listen: bereinigeListen(l.listen),
+        faq: bereinigeFaq(l),
+        quellen: quellen.map(q => ({ ...q })),
+        abgleich_am: abgleichAm,
+        verwandt,
+        cta_typ: bereichInfo.cta_typ,
+      });
+    }
+
+    if (hatUebersicht) {
+      seiten.push({
+        slug: uebSlug,
+        url: `/daten/${uebSlug}.html`,
+        kategorie: bereichInfo.schluessel,
+        familie: 'leistungsbeschreibung',
+        datenfamilie: 'leistungsbeschreibung',
+        titel: uebTitel,
+        h1: uebH1,
+        beschreibung: kuerzeBeschreibung(ueb.beschreibung || uebTldr),
+        tldr: uebTldr,
+        tabellen: [
+          {
+            caption: String(ueb.tabelle_caption || uebTitel).trim(),
+            kopf: ['Regelungsbereich', 'Regelung laut Anlage 1 (Kurzfassung)', 'Fundstelle'],
+            zeilen: uebPunkteZeilen,
+            schluessel_wert: true,
+            ...(ueb.tabelle_hinweis ? { hinweis: String(ueb.tabelle_hinweis).trim() } : {}),
+          },
+        ],
+        listen: bereinigeListen(ueb.hinweise_listen),
+        faq: bereinigeFaq(ueb),
+        quellen: quellen.map(q => ({ ...q })),
+        abgleich_am: abgleichAm,
+        verwandt: [...new Set(leistungsSeiten.map(s => s.slug))],
+        cta_typ: bereichInfo.cta_typ,
+      });
+    }
+
+    seiten.push(...leistungsSeiten);
+  }
+
+  return seiten;
+}
+
 /**
  * Verknüpft verwandte Seiten bidirektional (Diagnosegruppe <-> LHB <-> HPNR <-> Vergleich/Blanko).
  * Veraltete HPNR-Einträge werden nicht aus Diagnosegruppen heraus verlinkt.
@@ -2512,6 +2780,7 @@ function extrahiereFensterZeilen(fensterListe) {
  * @param {any} [rohdaten.telemedizin]
  * @param {any} [rohdaten.blankoErgo]
  * @param {any} [rohdaten.fristen]
+ * @param {any} [rohdaten.leistungsbeschreibung]
  * @param {any} [rohdaten.regelwerk]
  * @param {Record<string, string> | Map<string, string> | null} [rohdaten.icd10Titel]
  * @param {{ heute: string, gestoppteFamilien?: Set<string> }} optionen
@@ -2652,6 +2921,14 @@ export function erzeugeSeitenModelle(rohdaten, { heute, gestoppteFamilien = new 
     seiten.push(...baueFristenSeiten(fristen, regelwerk));
   }
 
+  // 12. Leistungsbeschreibung (Anlage 1 § 125-Vertrag: Ergotherapie & Logopädie)
+  const leistungsbeschreibung = rohdaten?.leistungsbeschreibung || null;
+  if (leistungsbeschreibung && !gestoppteFamilien.has('leistungsbeschreibung')) {
+    seiten.push(
+      ...baueLeistungsbeschreibungSeiten(leistungsbeschreibung, regelwerk, { physio, ergo, logo }, { heute })
+    );
+  }
+
   // Stabile Sortierung: Bereich -> Familie (DG -> LHB -> HPNR) -> Priorität -> Slug
   seiten.sort((a, b) => {
     const bA = BEREICH_REIHENFOLGE.indexOf(a.kategorie);
@@ -2687,6 +2964,7 @@ export function standardQuellenPfade(rootDir = STANDARD_ROOT) {
     telemedizin: join(rootDir, 'tools', 'daten-seiten', 'daten', 'telemedizin.json'),
     blankoErgo: join(rootDir, 'tools', 'daten-seiten', 'daten', 'blanko-ergo.json'),
     fristen: join(rootDir, 'tools', 'daten-seiten', 'daten', 'fristen.json'),
+    leistungsbeschreibung: join(rootDir, 'tools', 'daten-seiten', 'daten', 'leistungsbeschreibung.json'),
     regelwerk: join(rootDir, 'tools', 'daten-seiten', 'daten', 'regelwerk-meta.json'),
     icd10: join(rootDir, 'wissensbank/gemeinsam/icd-10-gm/Klassifikationsdateien/icd10gm2026syst_kodes.txt'),
   };
@@ -2765,11 +3043,12 @@ export async function ladeRohdaten({ rootDir = STANDARD_ROOT, pfade = null } = {
   const telemedizin = await lade('telemedizin', leseJson);
   const blankoErgo = await lade('blankoErgo', leseJson);
   const fristen = await lade('fristen', leseJson);
+  const leistungsbeschreibung = await lade('leistungsbeschreibung', leseJson);
   const gesuchteIcds = Object.keys(regelwerk?.blanko_icd_korrekturen || {});
   const icd10Titel = await lade('icd10', datei => ladeIcd10TitelSelektiv(datei, gesuchteIcds));
 
   return {
-    rohdaten: { diagnosegruppen, katalog, podologie, physio, logo, ergo, anlage3, massnahmen, heilmrlAllgemein, telemedizin, blankoErgo, fristen, regelwerk, icd10Titel, unlesbareQuellen },
+    rohdaten: { diagnosegruppen, katalog, podologie, physio, logo, ergo, anlage3, massnahmen, heilmrlAllgemein, telemedizin, blankoErgo, fristen, leistungsbeschreibung, regelwerk, icd10Titel, unlesbareQuellen },
     pfade: quellen,
   };
 }

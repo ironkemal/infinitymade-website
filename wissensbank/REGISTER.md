@@ -2226,7 +2226,7 @@ Bilinmeyen alana **"belirtilmemiş"** yazılır, tahmin edilmez.
 - **Sürüm / Stand:** Kopf: „Lesefassung nach der Ergänzungsvereinbarung vom 16.03.2026“; LEGS 2600501/2700531/2800531. 26 Seiten, TXT 1261 Z.
 - **Anzuwenden ab:** Vertrag 01.01.2022; Datum der Lesefassung im Dokument belirtilmemiş — Herausgeberseite listet unter „gültig ab 01.04.2026“ (wie W-27) · **Düşer:** açık uçlu (an Hauptvertrag W-27 gebunden).
 - **Durum:** GEÇERLİ (Herausgeberliste „aktuell“, geprüft 04.12.2026).
-- **Neyi besler:** Beschreibung der Leistungen/Positionen (Inhalt der X-Positionen) für `hpnr-ergo`; heute nichts im Code.
+- **Neyi besler:** Beschreibung der Leistungen/Positionen (Inhalt der X-Positionen) für `hpnr-ergo`; GEO-Familie `leistungsbeschreibung` (Ergo-Teil, 16.12.2026); heute nichts im Code.
 - **Tazelik kontrolü:** https://www.gkv-spitzenverband.de/krankenversicherung/ambulante_leistungen/heilmittel/125_ergo/125_ergotherapie.jsp → Bu belge: wie W-27. Elle, `wissensbank`, Januar/Juli + vor Ergo-Freigabe.
 - **Yeniden dağıtım:** şüpheli — GKV Lesefassung, W-A07; PDF `*.pdf`, TXT exakter Pfad in `.gitignore`; `.vercelignore` → `wissensbank/`.
 - **Yedek:** Git nein; per URL wiederbeschaffbar. SHA-256 PDF `c6c697473bbac127c3238b711ba4646304947405ef27786dd6fcac1276df5190`.
@@ -2370,3 +2370,18 @@ Bilinmeyen alana **"belirtilmemiş"** yazılır, tahmin edilmez.
 - **Yeniden dağıtım:** serbest — Gesetzestext/BGBl ist amtliches Werk (§ 5 Abs. 1 UrhG). Auszug-TXT im Repo; PDF wegen `*.pdf` lokal (`wissensbank/` steht in `.vercelignore`).
 - **Yedek:** Auszug ja (Git); PDF nein. MD5 PDF `f252561b30765803d32869d68e72f1af` · SHA-256 `190f7ef61f929f26d84e1d63847181516c04582c8769b94e76f66914599c7b76`.
 - **Format kararı:** Auszug statt Volltext (4.765 Zeilen, 94 S., davon 3 Stellen gebraucht); deterministisch per `pdftotext -layout` + `sed` (Volltext bei Bedarf mit einem Befehl reproduzierbar, nicht gespeichert). Keine md: Wortlaut ist zitierpflichtig, Zeilenverweise müssen stabil bleiben. Beträge im Auszug sind Gesetzestext, keine YZ-Übertragung.
+
+## Logopädie (SSSST) §125 · Anlage 1 — Quelle 16.12.2026 (GEO leistungsbeschreibung-ergo-logo)
+
+### W-44 · SSSST §125 Abs. 1 · Anlage 1 Leistungsbeschreibung — i. d. F. 12.02.2026 und 02.03.2026, gültig ab 01.07.2026
+- **Dosya:** `wissensbank/logopaedie/20260701_SSSST_Vertrag_125_Anlage_1_Leistungsbeschreibung.pdf` + `.txt` (beide nur lokal; TXT mit 3-zeiligem Quellenkopf).
+- **Herkunft:** https://www.gkv-spitzenverband.de/media/dokumente/krankenversicherung/ambulante-leistungen/heilmittel/vertraege-125abs1/sssst/anlagen/20260701-sssst-vertrag-125-anlage-1.pdf · **İndirme:** 16.12.2026 (`curl -L`, HTTP 200, 526.749 B) · **İndiren:** Claude (Hauptsitzung). Listenseite: https://www.gkv-spitzenverband.de/krankenversicherung/ambulante_leistungen/heilmittel/125_ssss/125_sssst.jsp
+- **Yayıncı:** GKV-Spitzenverband mit den SSSST-Berufsverbänden (Vertrag: Entscheidung der Schiedsstelle vom 15.03.2021).
+- **Sürüm / Stand:** Kopf: „Anlage 1: Leistungsbeschreibung i. d. F. vom 12.02.2026 und 02.03.2026“; LEGS 2300501/2400501/2500501. 20 Seiten, TXT 1116 Z.
+- **Anzuwenden ab:** Herausgeberliste „gültig ab 01.07.2026“ · **Düşer:** açık uçlu (an Hauptvertrag W-28 gebunden).
+- **Durum:** GEÇERLİ (Herausgeberliste aktuell, geprüft 16.12.2026). Anhänge A/B/C (Berichtsvordrucke) nicht geladen.
+- **Neyi besler:** GEO veri sayfaları ailesi `leistungsbeschreibung` (`tools/daten-seiten/daten/leistungsbeschreibung.json`, Logo-Teil). Kein Code.
+- **Tazelik kontrolü:** Listenseite → Label „Anlage 1 Leistungsbeschreibung (gültig ab …)“ ≠ 01.07.2026. Elle, `wissensbank`, Januar/Juli.
+- **Yeniden dağıtım:** şüpheli — wie W-28 (W-A07); PDF `*.pdf`, TXT exakter Pfad in `.gitignore`.
+- **Yedek:** Git nein; per URL wiederbeschaffbar. SHA-256 PDF `9fdbdf07e057fba3cd18bf5d1edee5d89b7eb9a37620db4a56ca6b5a6391e0ce`.
+- **Format:** TXT; keine Tabellenübernahme in Code.

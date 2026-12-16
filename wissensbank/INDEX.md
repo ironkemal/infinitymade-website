@@ -477,15 +477,21 @@ PDF'leri (Barthel-Index, MMSE, FIM, FRB, Adipositas) — kodumuz bunlara dokunmu
 - **Ne:** Ergotherapie Vertrag § 125 Abs. 1 SGB V (Hauptvertrag), Lesefassung nach Ergänzungsvereinbarung 16.03.2026 (REGISTER **W-27**). ⚠️ TXT yalnız yerel. Satır no 3 satırlık Quellenkopf dahil.
 - **İçerdiği fiyat/pozisyon numarası var mı:** hayır (fiyat Anlage 2'de).
 - **Ne zaman lazım:** Ergo Zuzahlung, Behandlungsbeginn/-unterbrechung, Abrechnungsregeln.
-- **Anahtar bölümler:** § 5 Bestätigung Z.433 · § 6 Beginn Z.472 · § 7 Durchführung Z.518 · **§ 8 Zuzahlung Z.696-765** (18. Lj./Befreiung/Status bindend Z.705-713 · Leistungstag + erster Behandlungstag + Fälligkeit am 1. Behandlungstag Z.716-729 · Erstattung Z.733) · § 16 Vergütung Z.1232 · § 18 Abrechnung Z.1316 · § 21 Inkrafttreten Z.1579
+- **Anahtar bölümler** (TXT 16.12.2026 yeniden üretildi, satır no yeni TXT’ye göre): § 5 Bestätigung Z.339 · § 6 Beginn Z.375 · § 7 Durchführung Z.417 (Unterbrechung T/K/F/U, 70 KT Z.434-453) · **§ 8 Zuzahlung Z.570-629** (18. Lj./Befreiung/Jahreswechsel Z.578-588 · Fälligkeit am 1. Behandlungstag + Erstattung Z.589-598) · § 16 Vergütung Z.1008 · § 18 Abrechnung Z.1094 · § 21 Inkrafttreten Z.1334
 - **Zuzahlung:** kural yorumu yok, yalnız Fundstelle — zincir REGISTER **Z-21**, açık sorular **W-A16**.
 
 ### wissensbank/logopaedie/20260501_SSSST_Vertrag_nach_125_Absatz_1_SGB_V.txt
 - **Ne:** SSSST (Stimm-, Sprech-, Sprach-, Schlucktherapie) Vertrag § 125 Abs. 1 SGB V, inkl. Änderungsvereinbarungen bis 02.03.2026 (REGISTER **W-28**). ⚠️ TXT yalnız yerel. Satır no Quellenkopf dahil.
 - **İçerdiği fiyat/pozisyon numarası var mı:** hayır.
 - **Ne zaman lazım:** Logo Zuzahlung, Altersgrenzen (7./14. Lj.) bei Bestätigung/Leistung, Abrechnungsregeln.
-- **Anahtar bölümler:** § 5 Bestätigung Z.514 (ab 18. Lj. Z.537) · § 6 Beginn Z.567 · § 7 Durchführung Z.599 · **§ 8 Zuzahlung Z.800-851** (18. Lj. + Leistungszeitpunkt + erster Behandlungstag Z.808-814 · Verzicht nur bei Kennzeichnung/Befreiungsbescheinigung + Jahreswechsel Z.817-820 · Erstattung Z.823) · § 16 Vergütung Z.1147 · § 18 Abrechnung Z.1228 · § 21 Inkrafttreten Z.1509
+- **Anahtar bölümler** (TXT 16.12.2026 yeniden üretildi, satır no yeni TXT’ye göre): § 5 Bestätigung Z.452 (ab 18. Lj. Z.472) · § 6 Beginn Z.503 · § 7 Durchführung Z.529 (7/9 Monate + FKT Z.563-576) · **§ 8 Zuzahlung Z.718-762** (18. Lj. Z.724 · Verzicht/Befreiung + Jahreswechsel Z.732-735 · Erstattung Z.739) · § 16 Vergütung Z.1040 · § 18 Abrechnung Z.1107 · § 21 Inkrafttreten Z.1356
 - **Dikkat:** Ergo § 8 Abs. 3'teki „gesamte Zuzahlung am Tag der ersten Behandlung fällig" + 14-KT-Erinnerung burada **yok** (W-A16).
+
+### wissensbank/logopaedie/20260701_SSSST_Vertrag_125_Anlage_1_Leistungsbeschreibung.txt
+- **Ne:** SSSST Anlage 1 Leistungsbeschreibung zum Vertrag § 125 Abs. 1 SGB V, i. d. F. 12.02.2026 und 02.03.2026, gültig ab 01.07.2026 (REGISTER **W-44**). ⚠️ TXT yalnız yerel. Satır no Quellenkopf dahil.
+- **İçerdiği fiyat/pozisyon numarası var mı:** hayır (yalnız Regelbehandlungszeiten in Minuten).
+- **Ne zaman lazım:** Logo-Leistungsinhalte, Zeiten Einzel/Gruppe, Diagnostik, Bericht, Beratung; GEO-Familie `leistungsbeschreibung`.
+- **Anahtar bölümler:** Inhaltsverzeichnis Z.15-60; Teil 2 Einzelleistungen ab Erstdiagnostik (Regelbehandlungszeit Z.217), Zeitentabelle Einzel/Gruppe Z.355-380.
 
 ### wissensbank/gemeinsam/gesetze/SGB_5_Auszug_32_61_62.txt
 - **Ne:** SGB V §§ 32, 61, 62 — deterministik Auszug aus der Gesamtausgabe gesetze-im-internet.de (REGISTER **W-29**). Depoda.

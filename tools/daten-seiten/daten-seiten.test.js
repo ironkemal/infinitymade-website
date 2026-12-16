@@ -18,6 +18,7 @@ import {
   BEREICH_REIHENFOLGE,
   SCHLUESSEL_KAPITEL,
   baueFristenSeiten,
+  baueLeistungsbeschreibungSeiten,
   erzeugeSeitenModelle,
   formatiereZweitcodes,
   ladeAlleSeiten,
@@ -104,8 +105,18 @@ function pruefeHtmlPflichten(html, { erwartetUrl, istPreisseite = false, istIcdS
   const ohneAusnahme = html.replaceAll('Keine amtliche Fassung', '');
   assert.doesNotMatch(ohneAusnahme, /amtlich/i, `Verbotenes Wort „amtlich" außerhalb der Ausnahme auf ${erwartetUrl}`);
   for (const muster of VERBOTENE_WOERTER) {
+    // „Regelbehandlungszeit“ ist auf Positions-/Preisseiten verboten (Preisdatei-Dauer ≠ Vertragsbegriff),
+    // auf den Leistungsbeschreibungs-Seiten aber der wörtliche Begriff aus Anlage 1 SSSST.
+    if (String(muster) === String(/Regelbehandlungszeit/i) && erwartetUrl.includes('/leistungsbeschreibung')) continue;
     assert.doesNotMatch(html, muster, `Verbotenes Wort gefunden (${muster}) auf ${erwartetUrl}`);
   }
+
+  // Interne Zeilenverweise (quelle_zeilen-Kürzel) dürfen nie im sichtbaren Text landen
+  assert.doesNotMatch(
+    html,
+    /\b(?:EA1|LA1|EV|LV|PV|PoV):\s?\d/,
+    `Interner Zeilenverweis im Seitentext auf ${erwartetUrl}`
+  );
 
   // JSON-LD vollständig parsebar
   const jsonLdMatches = [...html.matchAll(/<script type="application\/ld\+json">\n([\s\S]*?)\n<\/script>/g)];
@@ -1016,6 +1027,168 @@ function erstelleFixtureRohdaten() {
         },
       },
     },
+    leistungsbeschreibung: {
+      _meta: {
+        abgleich_am: '2026-12-16',
+        quelle: 'Anlage 1 Leistungsbeschreibung zum Vertrag nach § 125 Abs. 1 SGB V',
+        stand: '2026-07-01',
+        gueltig_ab: '2026-07-01',
+        quelldateien: ['ergo-anlage-1.txt', 'logo-anlage-1.txt'],
+      },
+      bereiche: {
+        ergo: {
+          uebersicht: {
+            slug: 'ergotherapie/leistungsbeschreibung',
+            titel: 'Leistungsbeschreibung Ergotherapie: Anlage 1 § 125-Vertrag',
+            h1: 'Leistungsbeschreibung Ergotherapie (Anlage 1 § 125-Vertrag)',
+            beschreibung: 'Leistungsbeschreibung Ergotherapie nach Anlage 1 zum Vertrag nach § 125 Abs. 1 SGB V (Kurzfassung).',
+            tldr: 'Anlage 1 regelt Leistungen und Zeitvorgaben in der Ergotherapie (Kurzfassung).',
+            tabelle_caption: 'Allgemeine Regeln laut Anlage 1 Ergotherapie',
+            tabelle_hinweis: 'Maßgeblich ist ausschließlich das Originaldokument.',
+            punkte: [
+              {
+                thema: 'Leistungsumfang',
+                inhalt: 'Umfasst Befundung, Therapie und Dokumentation im Rahmen der Zeitvorgabe (Kurzfassung).',
+                fundstelle: 'Anlage 1 Abschnitt A Nr. 1',
+                quelle_zeilen: 'LB-ERGO-UEB-1-10',
+              },
+            ],
+            hinweise_listen: [
+              {
+                titel: 'Allgemeine Hinweise (Kurzfassung)',
+                eintraege: ['Dokumentation erfolgt innerhalb der vorgegebenen Behandlungszeit (Kurzfassung).'],
+              },
+            ],
+            faq: [
+              {
+                frage: 'Was regelt Anlage 1 in der Ergotherapie?',
+                antwort: 'Sie beschreibt Inhalt und Zeitvorgaben der ergotherapeutischen Leistungen (Kurzfassung).',
+              },
+            ],
+          },
+          leistungen: [
+            {
+              schluessel: 'motorisch-funktionelle-behandlung',
+              slug: 'ergotherapie/leistungsbeschreibung-motorisch-funktionelle-behandlung',
+              titel: 'Motorisch-funktionelle Behandlung: Leistungsbeschreibung & Zeiten',
+              h1: 'Motorisch-funktionelle Behandlung (Anlage 1 Ergotherapie)',
+              beschreibung: 'Leistungsbeschreibung und Zeitvorgaben für motorisch-funktionelle Behandlung (Kurzfassung).',
+              tldr: 'Anlage 1 beschreibt Inhalte und Zeitvorgaben der motorisch-funktionellen Behandlung (Kurzfassung).',
+              zeiten_caption: 'Zeitvorgaben motorisch-funktionelle Behandlung',
+              zeiten: [
+                {
+                  leistung: 'Einzelbehandlung (telemedizinisch)',
+                  hpnr: '54122',
+                  angabe: '45 Minuten inkl. Vor-/Nachbereitung und Dokumentation (Kurzfassung)',
+                  fundstelle: 'Anlage 1 Nr. 2.1',
+                  quelle_zeilen: 'LB-ERGO-MF-1-8',
+                },
+                {
+                  leistung: 'Ergänzende Beratung ohne eigene Positionsnummer',
+                  angabe: 'Richtwert im Rahmen der Therapieeinheit (Kurzfassung)',
+                  fundstelle: 'Anlage 1 Nr. 2.2',
+                  quelle_zeilen: 'LB-ERGO-MF-9-12',
+                },
+              ],
+              tabelle_caption: 'Inhalte laut Anlage 1',
+              tabelle_hinweis: 'Kurzfassung ohne Gewähr.',
+              punkte: [
+                {
+                  thema: 'Therapieziel',
+                  inhalt: 'Wiederherstellung und Erhalt motorischer Funktionen (Kurzfassung).',
+                  fundstelle: 'Anlage 1 Nr. 2.1',
+                  quelle_zeilen: 'LB-ERGO-MF-13-20',
+                },
+              ],
+              listen: [
+                {
+                  titel: 'Bestandteile (Kurzfassung)',
+                  eintraege: ['Aktivierende und handlungsorientierte Verfahren (Kurzfassung).'],
+                },
+              ],
+              faq: [
+                {
+                  frage: 'Wie lang dauert die motorisch-funktionelle Einzelbehandlung?',
+                  antwort: 'Die Zeitvorgabe laut Anlage 1 beträgt 45 Minuten (Kurzfassung).',
+                },
+              ],
+            },
+          ],
+        },
+        logo: {
+          uebersicht: {
+            slug: 'logopaedie/leistungsbeschreibung',
+            titel: 'Leistungsbeschreibung Logopädie: Anlage 1 § 125-Vertrag',
+            h1: 'Leistungsbeschreibung Logopädie (Anlage 1 § 125-Vertrag)',
+            beschreibung: 'Leistungsbeschreibung Logopädie nach Anlage 1 zum Vertrag nach § 125 Abs. 1 SGB V (Kurzfassung).',
+            tldr: 'Anlage 1 regelt Leistungen und Zeitvorgaben in der Logopädie (Kurzfassung).',
+            tabelle_caption: 'Allgemeine Regeln laut Anlage 1 Logopädie',
+            tabelle_hinweis: 'Maßgeblich ist ausschließlich das Originaldokument.',
+            punkte: [
+              {
+                thema: 'Leistungsumfang',
+                inhalt: 'Umfasst Therapiezeit, Vor-/Nachbereitung und Verlaufsdokumentation (Kurzfassung).',
+                fundstelle: 'Anlage 1 Abschnitt 1',
+                quelle_zeilen: 'LB-LOGO-UEB-1-10',
+              },
+            ],
+            hinweise_listen: [
+              {
+                titel: 'Allgemeine Hinweise (Kurzfassung)',
+                eintraege: ['Zeitvorgaben gelten je verordneter Therapieeinheit (Kurzfassung).'],
+              },
+            ],
+            faq: [
+              {
+                frage: 'Was regelt Anlage 1 in der Logopädie?',
+                antwort: 'Sie beschreibt Inhalt und Zeitvorgaben der logopädischen Leistungen (Kurzfassung).',
+              },
+            ],
+          },
+          leistungen: [
+            {
+              schluessel: 'stimmtherapie',
+              slug: 'logopaedie/leistungsbeschreibung-stimmtherapie',
+              titel: 'Stimmtherapie: Leistungsbeschreibung & Zeitvorgaben (Anlage 1)',
+              h1: 'Stimmtherapie (Anlage 1 Logopädie)',
+              beschreibung: 'Leistungsbeschreibung und Zeitvorgaben für die Stimmtherapie nach Anlage 1 (Kurzfassung).',
+              tldr: 'Anlage 1 beschreibt Inhalte und Zeitvorgaben der Stimmtherapie (Kurzfassung).',
+              zeiten_caption: 'Zeitvorgaben Stimmtherapie',
+              zeiten: [
+                {
+                  leistung: 'Einzeltherapie 30 Minuten',
+                  angabe: '30 Minuten Behandlungszeit laut Anlage 1 (Kurzfassung)',
+                  fundstelle: 'Anlage 1 Abschnitt 2.1',
+                  quelle_zeilen: 'LB-LOGO-ST-1-6',
+                },
+              ],
+              tabelle_caption: 'Inhalte laut Anlage 1',
+              tabelle_hinweis: 'Kurzfassung ohne Gewähr.',
+              punkte: [
+                {
+                  thema: 'Therapieziel',
+                  inhalt: 'Wiederherstellung und Besserung der Stimmfunktion (Kurzfassung).',
+                  fundstelle: 'Anlage 1 Abschnitt 2.1',
+                  quelle_zeilen: 'LB-LOGO-ST-7-14',
+                },
+              ],
+              listen: [
+                {
+                  titel: 'Bestandteile (Kurzfassung)',
+                  eintraege: ['Stimm-, Atem- und Artikulationsübungen (Kurzfassung).'],
+                },
+              ],
+              faq: [
+                {
+                  frage: 'Welche Zeitvorgaben gelten bei Stimmtherapie?',
+                  antwort: 'Verordnungsfähig sind unter anderem 30, 45 oder 60 Minuten Einzeltherapie (Kurzfassung).',
+                },
+              ],
+            },
+          ],
+        },
+      },
+    },
   };
 }
 
@@ -1494,6 +1667,7 @@ test('Render: alle Seitenfamilien erfüllen rechtliche Pflichten, Preise, Zuzahl
       'diagnosegruppe',
       'fristen',
       'hpnr',
+      'leistungsbeschreibung',
       'lhb',
       'massnahme',
       'nicht_verordnungsfaehig',
@@ -1644,6 +1818,7 @@ test('End-to-End: Manifest-Bremse, --quellen-bestaetigen, fehlende Quelldateien 
     const telePfad = join(tmp, 'telemedizin.json');
     const blankoErgoPfad = join(tmp, 'blanko-ergo.json');
     const fristenPfad = join(tmp, 'fristen.json');
+    const leistungsbeschreibungPfad = join(tmp, 'leistungsbeschreibung.json');
     const regelPfad = join(tmp, 'regelwerk-meta.json');
     const icdPfad = join(tmp, 'icd10gm2026syst_kodes.txt');
 
@@ -1683,6 +1858,7 @@ export const ERGO_PREISFENSTER = ${JSON.stringify(roh.ergo.ERGO_PREISFENSTER)};
     writeFileSync(telePfad, JSON.stringify(roh.telemedizin), 'utf8');
     writeFileSync(blankoErgoPfad, JSON.stringify(roh.blankoErgo), 'utf8');
     writeFileSync(fristenPfad, JSON.stringify(roh.fristen), 'utf8');
+    writeFileSync(leistungsbeschreibungPfad, JSON.stringify(roh.leistungsbeschreibung), 'utf8');
     writeFileSync(
       regelPfad,
       readFileSync(standardQuellenPfade().regelwerk, 'utf8'),
@@ -1728,6 +1904,7 @@ export const ERGO_PREISFENSTER = ${JSON.stringify(roh.ergo.ERGO_PREISFENSTER)};
         telemedizin: telePfad,
         blankoErgo: blankoErgoPfad,
         fristen: fristenPfad,
+        leistungsbeschreibung: leistungsbeschreibungPfad,
         regelwerk: regelPfad,
         icd10: icdPfad,
       },
@@ -1827,6 +2004,7 @@ export const ERGO_PREISFENSTER = ${JSON.stringify(roh.ergo.ERGO_PREISFENSTER)};
     assert.ok(laufRegelDefekt.lauf.gestoppt.some(m => m.includes('gestoppt: telemedizin')));
     assert.ok(laufRegelDefekt.lauf.gestoppt.some(m => m.includes('gestoppt: blanko_ergo')));
     assert.ok(laufRegelDefekt.lauf.gestoppt.some(m => m.includes('gestoppt: fristen')));
+    assert.ok(laufRegelDefekt.lauf.gestoppt.some(m => m.includes('gestoppt: leistungsbeschreibung')));
     assert.equal(readFileSync(dfHtmlPfad, 'utf8'), dfHtmlUrsprung);
   } finally {
     rmSync(tmp, { recursive: true, force: true });
@@ -2885,6 +3063,490 @@ test('Bremse: Hash-Stopp für fristen stoppt nur fristen', async () => {
       gespeicherteHashes: lauf1.neueHashes,
     });
     assert.ok(stopFehlt.gestoppteFamilien.has('fristen'));
+    assert.equal(stopFehlt.gestoppteFamilien.has('telemedizin'), false);
+  } finally {
+    rmSync(tmp, { recursive: true, force: true });
+  }
+});
+
+test('Leistungsbeschreibung-Familie: Seiten je Bereich, Positionsnummer-Spalte nur Ergo, Positionslink nur bei vorhandener Position, kein €, quelle_zeilen ausgeblendet', () => {
+  const regelwerk = JSON.parse(readFileSync(standardQuellenPfade().regelwerk, 'utf8'));
+  for (const key of ['ergo_anlage1', 'ergo_vertrag', 'logo_anlage1', 'logo_vertrag']) {
+    const q = regelwerk?.quellen?.[key];
+    const volltext = q?.volltext || '';
+    assert.ok(volltext.length > 0, `${key} muss in regelwerk-meta.json gepflegt sein`);
+    assert.ok(q?.link, `${key} muss einen Link in regelwerk-meta.json besitzen`);
+    assert.equal(/Stand\s+\d{2}\.\d{2}\.\d{4}/.test(volltext), false, `${key} volltext darf kein „Stand TT.MM.JJJJ“ enthalten`);
+  }
+
+  const lbFixture = {
+    _meta: {
+      abgleich_am: '2026-12-16',
+      quelle: 'Anlage 1 Leistungsbeschreibung zum Vertrag nach § 125 Abs. 1 SGB V',
+      stand: '2026-07-01',
+      gueltig_ab: '2026-07-01',
+      quelldateien: ['ergo-anlage-1.txt', 'logo-anlage-1.txt'],
+    },
+    bereiche: {
+      ergo: {
+        uebersicht: {
+          slug: 'ergotherapie/leistungsbeschreibung',
+          titel: 'Leistungsbeschreibung Ergotherapie: Anlage 1 § 125-Vertrag',
+          h1: 'Leistungsbeschreibung Ergotherapie (Anlage 1 § 125-Vertrag)',
+          beschreibung: 'Leistungsbeschreibung Ergotherapie nach Anlage 1 (Kurzfassung).',
+          tldr: 'Anlage 1 regelt Leistungen und Zeitvorgaben in der Ergotherapie (Kurzfassung).',
+          tabelle_caption: 'Allgemeine Regeln laut Anlage 1 Ergotherapie',
+          tabelle_hinweis: 'Kurzfassung ohne Gewähr.',
+          punkte: [
+            {
+              thema: 'Dokumentation',
+              inhalt: 'Leistungsdokumentation ist Teil der Zeitvorgabe (Kurzfassung).',
+              fundstelle: 'Anlage 1 Abschnitt A',
+              quelle_zeilen: 'LB-ERGO-1-10',
+            },
+            { thema: '', inhalt: 'Unvollständig', fundstelle: 'Anlage 1' },
+          ],
+          hinweise_listen: [
+            { titel: 'Hinweise (Kurzfassung)', eintraege: ['Gilt je verordneter Leistung (Kurzfassung).'] },
+            { titel: 'Leere Liste', eintraege: [''] },
+          ],
+          faq: [
+            { frage: 'Frage 1?', antwort: 'Antwort 1 (Kurzfassung).' },
+            { frage: 'Frage 2?', antwort: 'Antwort 2 (Kurzfassung).' },
+            { frage: 'Frage 3?', antwort: 'Antwort 3 (Kurzfassung).' },
+            { frage: 'Frage 4?', antwort: 'Antwort 4 (Kurzfassung).' },
+            { frage: 'Frage 5?', antwort: 'Antwort 5 (Kurzfassung).' },
+            { frage: 'Frage 6?', antwort: 'Überzählige Frage wird gekappt.' },
+          ],
+        },
+        leistungen: [
+          {
+            schluessel: 'motorisch-funktionelle-behandlung',
+            slug: 'ergotherapie/leistungsbeschreibung-motorisch-funktionelle-behandlung',
+            titel: 'Motorisch-funktionelle Behandlung: Leistungsbeschreibung & Zeiten',
+            h1: 'Motorisch-funktionelle Behandlung (Anlage 1 Ergotherapie)',
+            beschreibung: 'Motorisch-funktionelle Behandlung nach Anlage 1 Ergotherapie (Kurzfassung).',
+            tldr: 'Inhalte und Zeitvorgaben der motorisch-funktionellen Behandlung (Kurzfassung).',
+            zeiten_caption: 'Zeitvorgaben laut Anlage 1',
+            zeiten: [
+              {
+                leistung: 'Einzelbehandlung telemedizinisch',
+                hpnr: '54122',
+                angabe: '45 Minuten inkl. Doku (Kurzfassung)',
+                fundstelle: 'Anlage 1 Nr. 2.1',
+                quelle_zeilen: 'LB-ERGO-20-25',
+              },
+              {
+                leistung: 'Zweiter Verweis auf 54122 ohne Duplikat',
+                hpnr: '54122',
+                angabe: '45 Minuten (Kurzfassung)',
+                fundstelle: 'Anlage 1 Nr. 2.1b',
+                quelle_zeilen: 'LB-ERGO-26-27',
+              },
+              {
+                leistung: 'Leistung ohne Positionsnummer',
+                angabe: 'Richtwert je Einheit (Kurzfassung)',
+                fundstelle: 'Anlage 1 Nr. 2.2',
+                quelle_zeilen: 'LB-ERGO-28-30',
+              },
+              {
+                leistung: 'Position ohne Festpreis (54405)',
+                hpnr: '54405',
+                angabe: 'Nach Aufwand (Kurzfassung)',
+                fundstelle: 'Anlage 1 Nr. 2.3',
+                quelle_zeilen: 'LB-ERGO-31-32',
+              },
+              {
+                leistung: 'Veraltete Position (54999)',
+                hpnr: '54999',
+                angabe: '30 Minuten (Kurzfassung)',
+                fundstelle: 'Anlage 1 Nr. 2.4',
+                quelle_zeilen: 'LB-ERGO-33-34',
+              },
+              {
+                leistung: 'Abgelaufene Position (54888)',
+                hpnr: '54888',
+                angabe: '30 Minuten (Kurzfassung)',
+                fundstelle: 'Anlage 1 Nr. 2.5',
+                quelle_zeilen: 'LB-ERGO-35-36',
+              },
+              {
+                leistung: 'Künftige Position (54666)',
+                hpnr: '54666',
+                angabe: '30 Minuten (Kurzfassung)',
+                fundstelle: 'Anlage 1 Nr. 2.6',
+                quelle_zeilen: 'LB-ERGO-37-38',
+              },
+            ],
+            tabelle_caption: 'Leistungsinhalte',
+            tabelle_hinweis: 'Kurzfassung.',
+            punkte: [
+              {
+                thema: 'Ziel',
+                inhalt: 'Besserung motorischer Funktionen (Kurzfassung).',
+                fundstelle: 'Anlage 1 Nr. 2',
+                quelle_zeilen: 'LB-ERGO-40-45',
+              },
+            ],
+            listen: [
+              { titel: 'Maßnahmen (Kurzfassung)', eintraege: ['Übungsverfahren (Kurzfassung).'] },
+            ],
+            faq: [
+              { frage: 'Dauer?', antwort: '45 Minuten (Kurzfassung).' },
+              { frage: 'Frage 2?', antwort: 'Antwort 2.' },
+              { frage: 'Frage 3?', antwort: 'Antwort 3.' },
+              { frage: 'Frage 4?', antwort: 'Antwort 4.' },
+              { frage: 'Frage 5?', antwort: 'Antwort 5.' },
+              { frage: 'Frage 6?', antwort: 'Wird gekappt.' },
+            ],
+          },
+          {
+            schluessel: 'temporaere-schiene',
+            slug: 'ergotherapie/leistungsbeschreibung-temporaere-schiene',
+            titel: 'Temporäre Schiene: Leistungsbeschreibung (Anlage 1)',
+            h1: 'Temporäre ergotherapeutische Schiene (Anlage 1)',
+            beschreibung: 'Temporäre Schiene nach Anlage 1 Ergotherapie (Kurzfassung).',
+            tldr: 'Anlage 1 beschreibt die Herstellung temporärer Schienen (Kurzfassung).',
+            zeiten: [],
+            tabelle_caption: 'Regelungen zur temporären Schiene',
+            punkte: [
+              {
+                thema: 'Fertigung',
+                inhalt: 'Individuelle Anpassung als ergänzende Maßnahme (Kurzfassung).',
+                fundstelle: 'Anlage 1 Nr. 6',
+                quelle_zeilen: 'LB-ERGO-60-65',
+              },
+            ],
+            listen: [],
+            faq: [{ frage: 'Wer fertigt an?', antwort: 'Die behandelnde Praxis (Kurzfassung).' }],
+          },
+          {
+            schluessel: 'unvollstaendig',
+            slug: 'ergotherapie/leistungsbeschreibung-unvollstaendig',
+            titel: 'Unvollständig ohne TLDR',
+            tldr: '',
+            zeiten: [],
+            punkte: [],
+          },
+        ],
+      },
+      logo: {
+        uebersicht: {
+          slug: 'logopaedie/leistungsbeschreibung',
+          titel: 'Leistungsbeschreibung Logopädie: Anlage 1 § 125-Vertrag',
+          h1: 'Leistungsbeschreibung Logopädie (Anlage 1 § 125-Vertrag)',
+          beschreibung: 'Leistungsbeschreibung Logopädie nach Anlage 1 (Kurzfassung).',
+          tldr: 'Anlage 1 regelt Leistungen und Zeitvorgaben in der Logopädie (Kurzfassung).',
+          tabelle_caption: 'Allgemeine Regeln laut Anlage 1 Logopädie',
+          punkte: [
+            {
+              thema: 'Rahmen',
+              inhalt: 'Umfasst Vorbereitung, Therapie und Dokumentation (Kurzfassung).',
+              fundstelle: 'Anlage 1 Abschnitt 1',
+              quelle_zeilen: 'LB-LOGO-1-10',
+            },
+          ],
+          hinweise_listen: [{ titel: 'Hinweise (Kurzfassung)', eintraege: ['Gilt je Einheit (Kurzfassung).'] }],
+          faq: [{ frage: 'Inhalt?', antwort: 'Leistungsbeschreibung nach Anlage 1 (Kurzfassung).' }],
+        },
+        leistungen: [
+          {
+            schluessel: 'stimmtherapie',
+            slug: 'logopaedie/leistungsbeschreibung-stimmtherapie',
+            titel: 'Stimmtherapie: Leistungsbeschreibung & Zeiten (Anlage 1)',
+            h1: 'Stimmtherapie (Anlage 1 Logopädie)',
+            beschreibung: 'Stimmtherapie nach Anlage 1 Logopädie (Kurzfassung).',
+            tldr: 'Inhalte und Zeitvorgaben der Stimmtherapie nach Anlage 1 (Kurzfassung).',
+            zeiten_caption: 'Zeitvorgaben Stimmtherapie',
+            zeiten: [
+              {
+                leistung: 'Einzeltherapie 30 Minuten',
+                angabe: '30 Minuten Behandlungszeit (Kurzfassung)',
+                fundstelle: 'Anlage 1 Nr. 2.1',
+                quelle_zeilen: 'LB-LOGO-20-25',
+              },
+            ],
+            tabelle_caption: 'Leistungsinhalte Stimmtherapie',
+            punkte: [
+              {
+                thema: 'Ziel',
+                inhalt: 'Wiederherstellung der stimmlichen Kommunikationsfähigkeit (Kurzfassung).',
+                fundstelle: 'Anlage 1 Nr. 2.1',
+                quelle_zeilen: 'LB-LOGO-26-30',
+              },
+            ],
+            listen: [{ titel: 'Verfahren (Kurzfassung)', eintraege: ['Stimmübungen (Kurzfassung).'] }],
+            faq: [{ frage: 'Dauer?', antwort: '30, 45 oder 60 Minuten Einzeltherapie (Kurzfassung).' }],
+          },
+        ],
+      },
+    },
+  };
+
+  const ergoTestModul = {
+    ERGO_PREISFENSTER: [
+      {
+        gueltig_ab: '2025-07-01',
+        gueltig_bis: '2026-06-30',
+        positionen: [
+          { hpnr: '54888', label: 'Abgelaufene Position', preis: 30.0, zuzahlung: 3.0, dauer: '30', kat: 'Einzeltherapie' },
+        ],
+      },
+      {
+        gueltig_ab: '2026-07-01',
+        gueltig_bis: '9999-12-31',
+        positionen: [
+          { hpnr: '54122', label: 'Motorisch-funktionelle Behandlung (telemedizinisch)', preis: 59.27, zuzahlung: 5.93, dauer: '45', kat: 'Einzeltherapie', telemed: true },
+          { hpnr: '54405', label: 'Schiene ohne Festpreis', preis: null, zuzahlung: null, dauer: null, kat: 'Schiene' },
+          { hpnr: '54999', label: 'Veraltete Position', preis: 40.0, zuzahlung: 4.0, dauer: '30', kat: 'Einzeltherapie', deprecated: true },
+        ],
+      },
+      {
+        gueltig_ab: '2027-01-01',
+        gueltig_bis: '9999-12-31',
+        positionen: [
+          { hpnr: '54666', label: 'Künftige Position', preis: 50.0, zuzahlung: 5.0, dauer: '30', kat: 'Einzeltherapie' },
+        ],
+      },
+    ],
+  };
+
+  const direkt = baueLeistungsbeschreibungSeiten(lbFixture, regelwerk, { ergo: ergoTestModul }, { heute: '2026-12-16' });
+  assert.equal(direkt.length, 5, 'Erwartet 5 gültige Leistungsbeschreibung-Seiten (3 Ergo + 2 Logo)');
+
+  const rohBasis = erstelleFixtureRohdaten();
+  const roh = {
+    ...rohBasis,
+    ergo: ergoTestModul,
+    massnahmen: {
+      ...rohBasis.massnahmen,
+      massnahmen: [
+        ...rohBasis.massnahmen.massnahmen,
+        {
+          bereich: 'ergo',
+          slug: 'ergotherapie/massnahme-motorisch-funktionelle-behandlung',
+          titel: 'Motorisch-funktionelle Behandlung',
+          paragraf: '§ 36',
+          kurzfassung: 'Kurzfassung Motorisch-funktionelle Behandlung.',
+          inhalte: ['Inhalt 1'],
+          hinweise: ['Hinweis 1'],
+        },
+        {
+          bereich: 'ergo',
+          slug: 'ergotherapie/massnahme-therapieergaenzende-massnahmen',
+          titel: 'Therapieergänzende Maßnahmen',
+          paragraf: '§ 40',
+          kurzfassung: 'Kurzfassung Therapieergänzende Maßnahmen.',
+          inhalte: ['Inhalt 1'],
+          hinweise: ['Hinweis 1'],
+        },
+        {
+          bereich: 'logo',
+          slug: 'logopaedie/massnahme-stimmtherapie',
+          titel: 'Stimmtherapie',
+          paragraf: '§ 31',
+          kurzfassung: 'Kurzfassung Stimmtherapie.',
+          inhalte: ['Inhalt 1'],
+          hinweise: ['Hinweis 1'],
+        },
+      ],
+    },
+    leistungsbeschreibung: lbFixture,
+    regelwerk,
+  };
+
+  const seiten = erzeugeSeitenModelle(roh, { heute: '2026-12-16' });
+  const lbSeiten = seiten.filter(s => s.familie === 'leistungsbeschreibung');
+  assert.equal(lbSeiten.length, 5);
+  assert.deepEqual(
+    lbSeiten.map(s => [s.slug, s.kategorie]).sort((a, b) => vergleicheStabil(a[0], b[0])),
+    [
+      ['ergotherapie/leistungsbeschreibung', 'ergo'],
+      ['ergotherapie/leistungsbeschreibung-motorisch-funktionelle-behandlung', 'ergo'],
+      ['ergotherapie/leistungsbeschreibung-temporaere-schiene', 'ergo'],
+      ['logopaedie/leistungsbeschreibung', 'logo'],
+      ['logopaedie/leistungsbeschreibung-stimmtherapie', 'logo'],
+    ]
+  );
+
+  const alleMap = new Map(seiten.map(s => [s.slug, s]));
+  const ergoUeb = lbSeiten.find(s => s.slug === 'ergotherapie/leistungsbeschreibung');
+  assert.deepEqual(ergoUeb.tabellen[0].kopf, ['Regelungsbereich', 'Regelung laut Anlage 1 (Kurzfassung)', 'Fundstelle']);
+  assert.equal(ergoUeb.tabellen[0].zeilen.length, 1, 'Unvollständiger Punkt muss gefiltert werden');
+  assert.equal(ergoUeb.listen.length, 1, 'Leere Liste muss gefiltert werden');
+  assert.equal(ergoUeb.faq.length, 5, 'FAQ darf maximal 5 Einträge enthalten');
+  assert.deepEqual(ergoUeb.verwandt, [
+    'ergotherapie/leistungsbeschreibung-motorisch-funktionelle-behandlung',
+    'ergotherapie/leistungsbeschreibung-temporaere-schiene',
+  ]);
+
+  const ergoMf = lbSeiten.find(s => s.slug === 'ergotherapie/leistungsbeschreibung-motorisch-funktionelle-behandlung');
+  assert.equal(ergoMf.tabellen.length, 2);
+  assert.deepEqual(ergoMf.tabellen[0].kopf, ['Leistung', 'Positionsnummer', 'Zeitvorgabe laut Anlage 1 (Kurzfassung)', 'Fundstelle']);
+  assert.equal(ergoMf.tabellen[0].zeilen[2][1], '–', 'Fehlende hpnr muss als „–“ dargestellt werden');
+  assert.deepEqual(ergoMf.tabellen[1].kopf, ['Regelungsbereich', 'Regelung laut Anlage 1 (Kurzfassung)', 'Fundstelle']);
+  assert.equal(ergoMf.faq.length, 5, 'FAQ darf maximal 5 Einträge enthalten');
+  assert.ok(ergoMf.verwandt.includes('ergotherapie/leistungsbeschreibung'));
+  assert.ok(ergoMf.verwandt.includes('ergotherapie/massnahme-motorisch-funktionelle-behandlung'));
+  assert.equal(
+    ergoMf.verwandt.filter(v => v === 'ergotherapie/positionsnummer-54122').length,
+    1,
+    'Vorhandene Ergo-Position 54122 darf genau einmal verlinkt werden'
+  );
+  for (const ausgeschlossen of ['54405', '54999', '54888', '54666']) {
+    assert.equal(
+      ergoMf.verwandt.includes(`ergotherapie/positionsnummer-${ausgeschlossen}`),
+      false,
+      `Nicht vorhandene/ungültige/deprecated Position ${ausgeschlossen} darf nicht verlinkt werden`
+    );
+  }
+
+  const ergoSchiene = lbSeiten.find(s => s.slug === 'ergotherapie/leistungsbeschreibung-temporaere-schiene');
+  assert.equal(ergoSchiene.tabellen.length, 1, 'Leere zeiten-Liste darf keine Zeitentabelle erzeugen');
+  assert.ok(ergoSchiene.verwandt.includes('ergotherapie/massnahme-therapieergaenzende-massnahmen'));
+
+  const logoStimm = lbSeiten.find(s => s.slug === 'logopaedie/leistungsbeschreibung-stimmtherapie');
+  assert.equal(logoStimm.tabellen.length, 2);
+  assert.deepEqual(
+    logoStimm.tabellen[0].kopf,
+    ['Leistung', 'Zeitvorgabe laut Anlage 1 (Kurzfassung)', 'Fundstelle'],
+    'Logo darf keine Positionsnummer-Spalte enthalten'
+  );
+  assert.ok(logoStimm.verwandt.includes('logopaedie/leistungsbeschreibung'));
+  assert.ok(logoStimm.verwandt.includes('logopaedie/massnahme-stimmtherapie'));
+
+  for (const s of lbSeiten) {
+    assert.equal(s.datenfamilie, 'leistungsbeschreibung');
+    assert.equal(s.cta_typ, 'sanft');
+    assert.equal(s.quellen.length, 2, `Anlage 1 + Vertrag erwartet auf ${s.slug}`);
+
+    const serialisiert = JSON.stringify(s);
+    assert.equal(serialisiert.includes('quelle_zeilen'), false, `quelle_zeilen darf nicht im Modell von ${s.slug} stehen`);
+    assert.equal(serialisiert.includes('LB-ERGO-1-10'), false);
+    assert.equal(serialisiert.includes('LB-LOGO-20-25'), false);
+
+    const html = renderSeite(s, { freigegebeneMap: alleMap });
+    pruefeHtmlPflichten(html, {
+      erwartetUrl: s.url,
+      istPreisseite: false,
+      istIcdSeite: false,
+      ctaTyp: 'sanft',
+    });
+    assert.ok(html.includes('Kurzfassung'), `Kurzfassung-Kennzeichnung fehlt auf ${s.slug}`);
+    assert.equal(html.includes('€'), false, `Keine Preisangabe (€) auf ${s.slug} erlaubt`);
+    assert.equal(html.includes('quelle_zeilen'), false);
+    assert.equal(html.includes('LB-ERGO-1-10'), false);
+  }
+
+  const ergoMfHtml = renderSeite(ergoMf, { freigegebeneMap: alleMap });
+  assert.ok(ergoMfHtml.includes('/daten/ergotherapie/positionsnummer-54122.html'));
+  assert.ok(ergoMfHtml.includes('/daten/ergotherapie/massnahme-motorisch-funktionelle-behandlung.html'));
+  assert.equal(ergoMfHtml.includes('/daten/ergotherapie/positionsnummer-54405.html'), false);
+  assert.equal(ergoMfHtml.includes('/daten/ergotherapie/positionsnummer-54999.html'), false);
+  assert.equal(ergoMfHtml.includes('/daten/ergotherapie/positionsnummer-54888.html'), false);
+  assert.equal(ergoMfHtml.includes('/daten/ergotherapie/positionsnummer-54666.html'), false);
+
+  // Fallback ohne regelwerk.quellen
+  const ohneRegelwerk = baueLeistungsbeschreibungSeiten(lbFixture, {}, { ergo: ergoTestModul }, { heute: '2026-12-16' });
+  assert.equal(ohneRegelwerk.length, 5);
+  assert.ok(ohneRegelwerk.every(s => s.quellen.length === 2 && s.quellen.every(q => q.herausgeber && q.titel)));
+
+  // Familie über gestoppteFamilien abschaltbar
+  const ohneLb = erzeugeSeitenModelle(roh, {
+    heute: '2026-12-16',
+    gestoppteFamilien: new Set(['leistungsbeschreibung']),
+  });
+  assert.equal(ohneLb.some(s => s.datenfamilie === 'leistungsbeschreibung'), false);
+  assert.ok(ohneLb.some(s => s.familie === 'fristen'));
+});
+
+test('Bremse: Hash-Stopp für leistungsbeschreibung stoppt nur leistungsbeschreibung', async () => {
+  const tmp = mkdtempSync(join(tmpdir(), 'praxura-leistungsbeschreibung-bremse-'));
+  try {
+    const datenDir = join(tmp, 'daten');
+    mkdirSync(datenDir, { recursive: true });
+    const lbPfad = join(tmp, 'leistungsbeschreibung.json');
+    const telePfad = join(tmp, 'telemedizin.json');
+    const regelPfad = join(tmp, 'regelwerk-meta.json');
+    const roh = erstelleFixtureRohdaten();
+    writeFileSync(lbPfad, JSON.stringify(roh.leistungsbeschreibung), 'utf8');
+    writeFileSync(telePfad, JSON.stringify(roh.telemedizin), 'utf8');
+    writeFileSync(regelPfad, readFileSync(standardQuellenPfade().regelwerk, 'utf8'), 'utf8');
+
+    const pfade = { leistungsbeschreibung: lbPfad, telemedizin: telePfad, regelwerk: regelPfad };
+    const lauf1 = pruefeQuellenHashes({ rootDir: tmp, rohdaten: {}, pfade, gespeicherteHashes: {} });
+    assert.equal(lauf1.gestoppteFamilien.size, 0);
+    assert.ok(lauf1.neueHashes.leistungsbeschreibung);
+
+    // End-to-End-Lauf mit eigenen Pfaden
+    const planPfad = join(tmp, 'plan.json');
+    const freigabePfad = join(tmp, 'freigabe.json');
+    const sitemapPfad = join(tmp, 'sitemap-daten.xml');
+    const laufPfad = join(tmp, '_lauf.json');
+    writeFileSync(
+      planPfad,
+      JSON.stringify({ start: '2026-12-16', genel_pro_tag: 0, bereich_pro_tag: 8, rotation: ['podologie', 'physio', 'ergo', 'logo'], auffuellen: true }),
+      'utf8'
+    );
+    writeFileSync(freigabePfad, JSON.stringify({ freigegeben: {} }), 'utf8');
+
+    const e2eLauf = await fuehreLaufAus({
+      rootDir: tmp,
+      heute: '2026-12-16',
+      pfade,
+      planPfad,
+      freigabePfad,
+      datenDir,
+      sitemapPfad,
+      laufPfad,
+    });
+    assert.equal(e2eLauf.lauf.gestoppt.some(m => m.includes('leistungsbeschreibung')), false);
+    const uebHtmlPfad = join(datenDir, 'ergotherapie', 'leistungsbeschreibung.html');
+    assert.ok(existsSync(uebHtmlPfad), 'ergotherapie/leistungsbeschreibung.html muss erzeugt werden');
+    const uebHtmlUrsprung = readFileSync(uebHtmlPfad, 'utf8');
+    const sitemap = readFileSync(sitemapPfad, 'utf8');
+    assert.ok(sitemap.includes('/daten/ergotherapie/leistungsbeschreibung.html'));
+
+    // Änderung an leistungsbeschreibung.json -> nur der Stopp leistungsbeschreibung kommt hinzu, HTML bleibt bewahrt
+    writeFileSync(lbPfad, JSON.stringify({ ...roh.leistungsbeschreibung, geaendert: true }), 'utf8');
+    const e2eStop = await fuehreLaufAus({
+      rootDir: tmp,
+      heute: '2026-12-17',
+      pfade,
+      planPfad,
+      freigabePfad,
+      datenDir,
+      sitemapPfad,
+      laufPfad,
+    });
+    assert.ok(e2eStop.lauf.gestoppt.some(m => m.includes('gestoppt: leistungsbeschreibung')));
+    // Im Fixture fehlen Positionsdateien; telemedizin ist daher schon im ersten Lauf gestoppt.
+    // Entscheidend: die Änderung an leistungsbeschreibung.json fügt nur den leistungsbeschreibung-Stopp hinzu.
+    const neueStopps = e2eStop.lauf.gestoppt.filter(m => !e2eLauf.lauf.gestoppt.includes(m));
+    assert.deepEqual(neueStopps.map(m => m.split(' – ')[0]), ['gestoppt: leistungsbeschreibung']);
+    assert.equal(readFileSync(uebHtmlPfad, 'utf8'), uebHtmlUrsprung);
+
+    // Isolierte Hash-Prüfung: Änderung an leistungsbeschreibung.json -> nur leistungsbeschreibung stoppt
+    const stopAend = pruefeQuellenHashes({
+      rootDir: tmp,
+      rohdaten: {},
+      pfade,
+      gespeicherteHashes: lauf1.neueHashes,
+    });
+    assert.ok(stopAend.gestoppteFamilien.has('leistungsbeschreibung'));
+    assert.equal(stopAend.gestoppteFamilien.has('telemedizin'), false);
+    assert.equal(stopAend.gestoppteFamilien.has('fristen'), false);
+    assert.ok(stopAend.meldungen.some(m => m.includes('gestoppt: leistungsbeschreibung')));
+
+    // Fehlende leistungsbeschreibung.json -> leistungsbeschreibung stoppt isoliert
+    rmSync(lbPfad);
+    const stopFehlt = pruefeQuellenHashes({
+      rootDir: tmp,
+      rohdaten: {},
+      pfade,
+      gespeicherteHashes: lauf1.neueHashes,
+    });
+    assert.ok(stopFehlt.gestoppteFamilien.has('leistungsbeschreibung'));
     assert.equal(stopFehlt.gestoppteFamilien.has('telemedizin'), false);
   } finally {
     rmSync(tmp, { recursive: true, force: true });
