@@ -244,7 +244,12 @@
     "ergotherapie/blankoverordnung": "2026-12-16",
     "ergotherapie/blankoverordnung-ps3": "2026-12-16",
     "ergotherapie/blankoverordnung-ps4": "2026-12-16",
-    "ergotherapie/blankoverordnung-sb1": "2026-12-16"
+    "ergotherapie/blankoverordnung-sb1": "2026-12-16",
+    "allgemein/heilmittel-fristen": "2026-12-16",
+    "physiotherapie/fristen": "2026-12-16",
+    "ergotherapie/fristen": "2026-12-16",
+    "logopaedie/fristen": "2026-12-16",
+    "podologie/fristen": "2026-12-16"
   },
   "quellen_hashes": {
     "regelwerk": "662bcb5d02ac8380f44ac0691ca50f3eb780380fae7b8f7ceb7f4d9f6d5ef197",
@@ -803,6 +808,36 @@
           "gueltig_ab": "2025-08-05",
           "link": "https://www.g-ba.de/richtlinien/12/"
         }
+      ]
+    },
+    "podologie/fristen": {
+      "slug": "podologie/fristen",
+      "url": "/daten/podologie/fristen.html",
+      "kategorie": "podologie",
+      "familie": "fristen",
+      "datenfamilie": "fristen",
+      "prioritaet": 999,
+      "titel": "Fristen Podologie: 12 Wochen Unterbrechung & 2 Werktage (§ 125)",
+      "h1": "Fristen bei Podologie-Verordnungen",
+      "abgleich_am": "2026-12-16",
+      "quellen": [
+        {
+          "herausgeber": "Gemeinsamer Bundesausschuss (G-BA)",
+          "titel": "Heilmittel-Richtlinie (HeilM-RL)",
+          "stand": "2025-05-15",
+          "gueltig_ab": "2025-08-05",
+          "link": "https://www.g-ba.de/richtlinien/12/"
+        },
+        {
+          "volltext": "Vertrag nach § 125 Abs. 1 SGB V über die Versorgung mit Podologie i. d. F. vom 30.11.2020 einschließlich aller Änderungen bis zum 16.06.2025 (Lesefassung)",
+          "link": "https://www.gkv-spitzenverband.de/media/dokumente/krankenversicherung/ambulante-leistungen/heilmittel/vertraege-125abs1/podologie/20250617-podologie-vertrag-lesefassung.pdf"
+        }
+      ],
+      "verwandt": [
+        "allgemein/heilmittel-fristen",
+        "ergotherapie/fristen",
+        "logopaedie/fristen",
+        "physiotherapie/fristen"
       ]
     },
     "physiotherapie/diagnosegruppe-at": {
@@ -2672,6 +2707,36 @@
         "physiotherapie/positionsnummer-21221"
       ]
     },
+    "physiotherapie/fristen": {
+      "slug": "physiotherapie/fristen",
+      "url": "/daten/physiotherapie/fristen.html",
+      "kategorie": "physio",
+      "familie": "fristen",
+      "datenfamilie": "fristen",
+      "prioritaet": 999,
+      "titel": "Fristen Physiotherapie: Behandlungsbeginn & Unterbrechung (§ 125)",
+      "h1": "Fristen bei Physiotherapie-Verordnungen",
+      "abgleich_am": "2026-12-16",
+      "quellen": [
+        {
+          "herausgeber": "Gemeinsamer Bundesausschuss (G-BA)",
+          "titel": "Heilmittel-Richtlinie (HeilM-RL)",
+          "stand": "2025-05-15",
+          "gueltig_ab": "2025-08-05",
+          "link": "https://www.g-ba.de/richtlinien/12/"
+        },
+        {
+          "volltext": "Vertrag nach § 125 Abs. 1 SGB V über die Versorgung mit Leistungen der Physiotherapie und deren Vergütung (GKV-Spitzenverband und Physiotherapie-Verbände), Lesefassung nach der Ergänzungsvereinbarung vom 04.04.2022",
+          "link": "https://www.gkv-spitzenverband.de/media/dokumente/krankenversicherung/ambulante-leistungen/heilmittel/vertraege-125abs1/physiotherapie/20220331-vertrag-lesefassung-stand-04-04-2022-telemedizinische-leistungen-physiotherapie.pdf"
+        }
+      ],
+      "verwandt": [
+        "allgemein/heilmittel-fristen",
+        "ergotherapie/fristen",
+        "logopaedie/fristen",
+        "podologie/fristen"
+      ]
+    },
     "ergotherapie/diagnosegruppe-en1": {
       "slug": "ergotherapie/diagnosegruppe-en1",
       "url": "/daten/ergotherapie/diagnosegruppe-en1.html",
@@ -4172,6 +4237,36 @@
         "ergotherapie/positionsnummer-54232"
       ]
     },
+    "ergotherapie/fristen": {
+      "slug": "ergotherapie/fristen",
+      "url": "/daten/ergotherapie/fristen.html",
+      "kategorie": "ergo",
+      "familie": "fristen",
+      "datenfamilie": "fristen",
+      "prioritaet": 999,
+      "titel": "Fristen Ergotherapie: Beginn, 70-Tage-Summe & Ausnahmen (§ 125)",
+      "h1": "Fristen bei Ergotherapie-Verordnungen",
+      "abgleich_am": "2026-12-16",
+      "quellen": [
+        {
+          "herausgeber": "Gemeinsamer Bundesausschuss (G-BA)",
+          "titel": "Heilmittel-Richtlinie (HeilM-RL)",
+          "stand": "2025-05-15",
+          "gueltig_ab": "2025-08-05",
+          "link": "https://www.g-ba.de/richtlinien/12/"
+        },
+        {
+          "volltext": "Vertrag nach § 125 Abs. 1 SGB V über die Versorgung mit Leistungen der Ergotherapie und deren Vergütung (GKV-Spitzenverband, BED und DVE), Lesefassung nach der Ergänzungsvereinbarung vom 16.03.2026, gültig ab 01.04.2026",
+          "link": "https://www.gkv-spitzenverband.de/media/dokumente/krankenversicherung/ambulante-leistungen/heilmittel/vertraege-125abs1/ergotherapie/20260316-ergotherapie-125-absatz-1-sgb-v-vertrag-final.pdf"
+        }
+      ],
+      "verwandt": [
+        "allgemein/heilmittel-fristen",
+        "logopaedie/fristen",
+        "physiotherapie/fristen",
+        "podologie/fristen"
+      ]
+    },
     "logopaedie/diagnosegruppe-re1": {
       "slug": "logopaedie/diagnosegruppe-re1",
       "url": "/daten/logopaedie/diagnosegruppe-re1.html",
@@ -5250,6 +5345,36 @@
         "logopaedie/positionsnummer-33244"
       ]
     },
+    "logopaedie/fristen": {
+      "slug": "logopaedie/fristen",
+      "url": "/daten/logopaedie/fristen.html",
+      "kategorie": "logo",
+      "familie": "fristen",
+      "datenfamilie": "fristen",
+      "prioritaet": 999,
+      "titel": "Fristen Logopädie (SSSST): Beginn, FKT & 7/9 Monate Laufzeit",
+      "h1": "Fristen bei Verordnungen in der Logopädie (SSSST)",
+      "abgleich_am": "2026-12-16",
+      "quellen": [
+        {
+          "herausgeber": "Gemeinsamer Bundesausschuss (G-BA)",
+          "titel": "Heilmittel-Richtlinie (HeilM-RL)",
+          "stand": "2025-05-15",
+          "gueltig_ab": "2025-08-05",
+          "link": "https://www.g-ba.de/richtlinien/12/"
+        },
+        {
+          "volltext": "Vertrag nach § 125 Abs. 1 SGB V über die Versorgung mit Leistungen der Stimm-, Sprech-, Sprach- und Schlucktherapie und deren Vergütung, inkl. Änderungsvereinbarungen bis 02.03.2026, gültig ab 01.05.2026",
+          "link": "https://www.gkv-spitzenverband.de/media/dokumente/krankenversicherung/ambulante-leistungen/heilmittel/vertraege-125abs1/sssst/20260501-sssst-vertrag-nach-125-absatz-1-sgb-v.pdf"
+        }
+      ],
+      "verwandt": [
+        "allgemein/heilmittel-fristen",
+        "ergotherapie/fristen",
+        "physiotherapie/fristen",
+        "podologie/fristen"
+      ]
+    },
     "allgemein/hoechstmengen-heilmittel-diagnosegruppen": {
       "slug": "allgemein/hoechstmengen-heilmittel-diagnosegruppen",
       "url": "/daten/allgemein/hoechstmengen-heilmittel-diagnosegruppen.html",
@@ -5607,6 +5732,48 @@
         "ergotherapie/telemedizin",
         "logopaedie/telemedizin",
         "physiotherapie/telemedizin"
+      ]
+    },
+    "allgemein/heilmittel-fristen": {
+      "slug": "allgemein/heilmittel-fristen",
+      "url": "/daten/allgemein/heilmittel-fristen.html",
+      "kategorie": "genel",
+      "familie": "fristen",
+      "datenfamilie": "fristen",
+      "prioritaet": 999,
+      "titel": "Fristen Heilmittelverordnung: Beginn, Unterbrechung & Verfall",
+      "h1": "Fristen bei Heilmittelverordnungen: Beginn, Unterbrechung und Gültigkeit",
+      "abgleich_am": "2026-12-16",
+      "quellen": [
+        {
+          "herausgeber": "Gemeinsamer Bundesausschuss (G-BA)",
+          "titel": "Heilmittel-Richtlinie (HeilM-RL)",
+          "stand": "2025-05-15",
+          "gueltig_ab": "2025-08-05",
+          "link": "https://www.g-ba.de/richtlinien/12/"
+        },
+        {
+          "volltext": "Vertrag nach § 125 Abs. 1 SGB V über die Versorgung mit Leistungen der Physiotherapie und deren Vergütung (GKV-Spitzenverband und Physiotherapie-Verbände), Lesefassung nach der Ergänzungsvereinbarung vom 04.04.2022",
+          "link": "https://www.gkv-spitzenverband.de/media/dokumente/krankenversicherung/ambulante-leistungen/heilmittel/vertraege-125abs1/physiotherapie/20220331-vertrag-lesefassung-stand-04-04-2022-telemedizinische-leistungen-physiotherapie.pdf"
+        },
+        {
+          "volltext": "Vertrag nach § 125 Abs. 1 SGB V über die Versorgung mit Leistungen der Ergotherapie und deren Vergütung (GKV-Spitzenverband, BED und DVE), Lesefassung nach der Ergänzungsvereinbarung vom 16.03.2026, gültig ab 01.04.2026",
+          "link": "https://www.gkv-spitzenverband.de/media/dokumente/krankenversicherung/ambulante-leistungen/heilmittel/vertraege-125abs1/ergotherapie/20260316-ergotherapie-125-absatz-1-sgb-v-vertrag-final.pdf"
+        },
+        {
+          "volltext": "Vertrag nach § 125 Abs. 1 SGB V über die Versorgung mit Leistungen der Stimm-, Sprech-, Sprach- und Schlucktherapie und deren Vergütung, inkl. Änderungsvereinbarungen bis 02.03.2026, gültig ab 01.05.2026",
+          "link": "https://www.gkv-spitzenverband.de/media/dokumente/krankenversicherung/ambulante-leistungen/heilmittel/vertraege-125abs1/sssst/20260501-sssst-vertrag-nach-125-absatz-1-sgb-v.pdf"
+        },
+        {
+          "volltext": "Vertrag nach § 125 Abs. 1 SGB V über die Versorgung mit Podologie i. d. F. vom 30.11.2020 einschließlich aller Änderungen bis zum 16.06.2025 (Lesefassung)",
+          "link": "https://www.gkv-spitzenverband.de/media/dokumente/krankenversicherung/ambulante-leistungen/heilmittel/vertraege-125abs1/podologie/20250617-podologie-vertrag-lesefassung.pdf"
+        }
+      ],
+      "verwandt": [
+        "ergotherapie/fristen",
+        "logopaedie/fristen",
+        "physiotherapie/fristen",
+        "podologie/fristen"
       ]
     }
   }
