@@ -7,6 +7,7 @@ import { ladeAktivenZuBeleg, zuBelegStatusFuerSaldo } from '../zuzahlung/zu-bele
 import { SALDO_BELEGARTEN } from '../zuzahlung/bezahlt.js';
 import { alleSeiten } from '../../lib/praxis-nutzung.js';
 import { belegArtFuerAnzeige, rechnungsartRechnungen } from '../../lib/beleg-art.js';
+import { hatGesetzlicheZuzahlung } from '../../lib/rezept-felder.js';
 import { berlinHeute, berlinTagesgrenzen } from '../../lib/berlin-tag.js';
 import { KONTO_ZUGANG_FELDER, kontoZugangSelect, pruefeKontoZugang } from '../../lib/konto-zugang.js';
 
@@ -111,7 +112,7 @@ function fixture(initialRows = [], { employee = false, abrechnungRecht = true, q
   };
   const praxenFuerPruefung = async () => ['biz-1'];
   const hatAbrechnungsRecht = async (/** @type {any} */ { auth, ownerId }) => (auth?.role === 'owner' && auth.userId === ownerId) || Boolean(abrechnungRecht);
-  vm.runInNewContext(routeSource, { praxenFuerPruefung, hatAbrechnungsRecht, ...ctx, supabase, KONTO_ZUGANG_FELDER, kontoZugangSelect, pruefeKontoZugang, validateBelegEntry, generateCsvString, stornierteZuzahlungIdsAusHistorie, offeneZuzahlungsBelege, SALDO_BELEGARTEN, alleSeiten, ladeAktivenZuBeleg, zuBelegStatusFuerSaldo, belegArtFuerAnzeige, rechnungsartRechnungen, berlinTagesgrenzen, berlinHeute, Buffer, console: { error() {} }, router: {
+  vm.runInNewContext(routeSource, { praxenFuerPruefung, hatAbrechnungsRecht, ...ctx, supabase, KONTO_ZUGANG_FELDER, kontoZugangSelect, pruefeKontoZugang, validateBelegEntry, generateCsvString, stornierteZuzahlungIdsAusHistorie, offeneZuzahlungsBelege, SALDO_BELEGARTEN, alleSeiten, ladeAktivenZuBeleg, zuBelegStatusFuerSaldo, belegArtFuerAnzeige, rechnungsartRechnungen, hatGesetzlicheZuzahlung, berlinTagesgrenzen, berlinHeute, Buffer, console: { error() {} }, router: {
     /** @param {string} path @param {any} fn */
     get(path, fn) { handlers['GET ' + path] = fn; },
     /** @param {string} path @param {any} fn */
@@ -592,4 +593,33 @@ test('R2 Option B: Therapeut ohne Abrechnungsrecht darf kassieren, aber nicht Jo
   assert.equal((await fEmpf.call('GET /belegliste')).status, 200, 'Empfang mit Recht darf Journal lesen');
   assert.equal((await fEmpf.call('GET /belegliste/export')).status, 200, 'Empfang mit Recht darf CSV exportieren');
   assert.equal((await fEmpf.call('POST /belegliste', { body: { type: 'storno', original_id: 'p-1', storno_reason: 'Fehlbuchung' } })).status, 201, 'Empfang mit Recht darf stornieren');
+});
+
+test('Privat-, Selbstzahler-, BG-Verordnung: keine „Zuzahlung“ buchbar, in keinem Fachbereich (gkv-302 16.12.2026)', async () => {
+  // Attrappe meldet bewusst eine Forderung: die Sperre darf nicht von der Soll-Rechnung abhängen (Logopädie rechnet keins).
+  const ctx = mitSoll({ volleMenge: true, quelle: 'verordnet', forderung: 18.88 });
+  for (const [art, bereich] of [['privat', 'physio'], ['selbstzahler', 'ergo'], ['bg', 'physio'], ['privat', 'logo'], ['privat', 'podo']]) {
+    const rx = { id: 'rx-p', owner_id: 'owner', therapie_bereich: bereich, rezeptart: art };
+    const f = fixture([rx], { ctx });
+    const r = await kassiere(f, 'rx-p', 10);
+    assert.equal(r.status, 422, `${art}/${bereich}`);
+    assert.match(r.output.error, /keine gesetzliche Zuzahlung/);
+    assert.equal(f.rows.filter((/** @type {any} */ b) => b.type === 'zuzahlung').length, 0, `${art}/${bereich}: nichts gebucht`);
+  }
+  for (const art of [null, 'kassen']) {
+    const rx = { id: 'rx-k', owner_id: 'owner', therapie_bereich: 'physio', rezeptart: art };
+    assert.equal((await kassiere(fixture([rx], { ctx }), 'rx-k', 18.88)).status, 201, String(art));
+  }
+});
+
+test('Druck Zuzahlungsrechnung und rzg_quittung lehnen Privat/SZ/BG ab, bevor ein Beleg entsteht (gkv-302 16.12.2026)', () => {
+  // Beide Druckwege rechnen dasselbe Soll; ohne die Sperre druckte der Beleg Summe 0 neben Positionen mit Zuzahlung.
+  const treffer = [...source.matchAll(/if \(zuSoll\.quelle === 'keine_gesetzliche'\) return res\.status\(422\)\.type\('text\/plain'\)\.send\(KEINE_GESETZLICHE_ZUZAHLUNG\);/g)];
+  assert.equal(treffer.length, 2);
+  for (const t of treffer) {
+    const davor = source.slice(Math.max(0, /** @type {number} */ (t.index) - 900), t.index);
+    assert.match(davor, /ermittleZuzahlungSoll\(/, 'direkt nach der Soll-Rechnung');
+    const danach = source.indexOf('sollFuerBeleg(zuSoll)', t.index);
+    assert.ok(danach > t.index && danach - /** @type {number} */ (t.index) < 600, 'vor dem Belegbau (sollFuerBeleg)');
+  }
 });

@@ -21,7 +21,7 @@ import { verordnungFestschreiben } from '../api/betriebsart.js';
 import { SALDO_BELEGARTEN, istZuzahlungBezahlt, saldoJeRezept } from '../zuzahlung/bezahlt.js';
 import { SOLL_FELDER, ermittleZuzahlungSollStapel } from '../zuzahlung/verordnung-soll.js';
 
-const RX_FELDER = `${SOLL_FELDER}, patient_id, business_id, rezeptart, patient_name, zuzahlung_kassiert_am, name:patient_id (first_name, last_name)`;
+const RX_FELDER = `${SOLL_FELDER}, patient_id, business_id, patient_name, zuzahlung_kassiert_am, name:patient_id (first_name, last_name)`;
 /** Zuzahlungsforderung liegt bei der Kasse (§ 43c SGB V, Anlage 1 Kap. 7.4.2) — vorher ist sie nur vorbereitet. */
 const BEI_DER_KASSE = new Set(['gesendet', 'accepted', 'paid']);
 const ZUZAHLUNGS_TYPEN = new Set(['zuzahlung', 'gkv']);

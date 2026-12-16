@@ -25,6 +25,7 @@ import { LEGS_BY_FACHBEREICH, abrechnungscodeAusLegs, legsFuer } from '../codes/
 import { resolvePreis } from '../preise/resolver.js';
 import { calcAbrechnungsfallZuzahlung, ersterBehandlungstagAus } from './calculator.js';
 import { erbrachteAusSitzungen, flacheBehandlungen, ladeErbrachteSitzungen } from './erbrachte-sitzungen.js';
+import { hatGesetzlicheZuzahlung } from '../../lib/rezept-felder.js';
 
 /** Fachbereiche mit voller Zuzahlung ab dem ersten Termin. */
 const VOLLE_MENGE = new Set(['physio', 'ergo']);
@@ -36,7 +37,7 @@ const BEREICH_AUS_SEKTOR = { physiotherapy: 'physio', ergotherapie: 'ergo', podo
 export const SOLL_SITZUNGSFELDER = 'id, session_number, status, done_at, heilmittel_index, ergaenzend_erbracht, '
   + 'bookings:booking_id (hausbesuch, start_time, status)';
 
-export const SOLL_FELDER = 'id, owner_id, status, therapie_bereich, zuzahlung_befreit, zuzahlung_altsystem_eur, ausstellungsdatum, '
+export const SOLL_FELDER = 'id, owner_id, status, therapie_bereich, rezeptart, zuzahlung_befreit, zuzahlung_altsystem_eur, ausstellungsdatum, '
   + 'heilmittel, heilmittel_position, heilmittel_items, anzahl_einheiten, vorrangig_einheiten, doppelbehandlung, '
   + 'ergaenzend_position, ergaenzend_einheiten, hausbesuch, hausbesuch_ort, abrechnung_status, abrechnung_status_manuell_am, extern_abgerechnet_am, '
   + `leads:patient_id (geburtsdatum), prescription_sessions (${SOLL_SITZUNGSFELDER})`;
@@ -221,7 +222,7 @@ function ordneVorrangquellen(zeilen, korr, guthaben) {
 
 /**
  * @typedef {object} ZuzahlungSoll
- * @property {'abrechnung'|'korrektur'|'verordnet'|'erbracht'} quelle
+ * @property {'abrechnung'|'korrektur'|'verordnet'|'erbracht'|'keine_gesetzliche'} quelle  keine_gesetzliche: Privat-/Selbstzahler-/BG-Verordnung
  * @property {boolean} volleMenge    Fachbereich mit vollem Betrag ab dem ersten Termin
  * @property {number} soll           Zuzahlung dieser Verordnung
  * @property {number} abzug          Altsystem + verrechnetes Guthaben (schon gezahlt)
@@ -309,6 +310,16 @@ const OHNE_VORRANG = { zeile: null, korrektur: null, verrechnet: 0, guthaben: 0 
  * @returns {ZuzahlungSoll}
  */
 function berechneZuzahlungSoll({ rx, vorrang, erbracht, sector, heute }) {
+  // Privat-, Selbstzahler- und BG-Verordnungen tragen keine gesetzliche Zuzahlung — sie werden per Rechnung
+  // abgerechnet (gkv-302 16.12.2026). Vor den Vorrangquellen, sonst gewänne eine ältere Korrektur.
+  if (!hatGesetzlicheZuzahlung(rx)) {
+    const abzug = r2((Number(rx.zuzahlung_altsystem_eur) || 0) + vorrang.verrechnet);
+    return {
+      quelle: 'keine_gesetzliche', volleMenge: false, soll: 0, abzug, forderung: 0, guthaben: vorrang.guthaben, einheiten: 0,
+      unbekannt: false, erbracht, zeilen: [],
+      totals: { brutto: 0, netto: 0, gesZuzahlung: 0, prozZuzahlung: 0, pauschZuzahlung: 0, befreiungsgrund: null },
+    };
+  }
   const volleMenge = volleMengeAbErstemTermin(rx, sector);
   let einheiten = erbracht.sitzungen.length;
   let voll = false;

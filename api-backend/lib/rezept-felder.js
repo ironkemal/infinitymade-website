@@ -353,6 +353,19 @@ export function bgFehltFuerRechnung(rx = {}) {
 }
 
 /**
+ * Kassenrezept? Nur dann gibt es eine gesetzliche Zuzahlung (§ 32 Abs. 2, § 61 SGB V) und eine §302-Abrechnung.
+ * NULL, 'kassen' und der Altwert 'gkv' gelten als Kasse (Altzeilen); privat, selbstzahler und bg nie (gkv-302 16.12.2026).
+ * Das Frontend (module/rezeptinfo-geld.js `zahlerTyp`) fällt bei NULL zusätzlich auf die Versicherung zurück —
+ * für die Anzeige; der Server bleibt bei „NULL = Kasse“ wie der §302-Riegel.
+ * @param {{ rezeptart?: ?string } | null | undefined} rx
+ * @returns {boolean}
+ */
+export function hatGesetzlicheZuzahlung(rx) {
+  const art = String(rx?.rezeptart ?? '').trim().toLowerCase();
+  return !art || art === 'kassen' || art === 'gkv';
+}
+
+/**
  * §302-Guard als Funktion (gkv-302 06.10.2026, KHS M2): eine Verordnung mit rezeptart ≠ kassen darf nie in eine Kassendatei.
  * NULL gilt als Kasse (Altzeilen). Der Physio-Weg `/abrechnung/create` hatte bisher KEINEN solchen Guard — nur die zufällige
  * Gleichheit der Kostenträger-IK hielt eine Privat-/BG-Verordnung heraus (BG kann eine Karten-IK tragen).
@@ -360,8 +373,8 @@ export function bgFehltFuerRechnung(rx = {}) {
  * @returns {?string} deutsche Fehlermeldung oder null
  */
 export function nichtGkvAbrechenbarMeldung(rx) {
+  if (hatGesetzlicheZuzahlung(rx)) return null;
   const art = String(rx?.rezeptart ?? '').trim().toLowerCase();
-  if (!art || art === 'kassen' || art === 'gkv') return null;
   return `Rezept ${String(rx.id).slice(0, 8)}: Rezeptart „${art}" ist nicht GKV-abrechenbar und kann nicht per §302 eingereicht werden.`;
 }
 

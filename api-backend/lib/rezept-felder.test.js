@@ -12,6 +12,7 @@ import {
   bgAenderungGesperrt,
   bgFehltFuerRechnung,
   nichtGkvAbrechenbarMeldung,
+  hatGesetzlicheZuzahlung,
   ermittleGueltigBis,
 } from './rezept-felder.js';
 
@@ -546,4 +547,14 @@ test('F-01 ermittleGueltigBis: nutzt latest_start_date für Standard/LHB und erh
   assert.equal(ermittleGueltigBis({ gueltig_bis: null, latest_start_date: '2026-11-25' }), '2026-11-25');
   assert.equal(ermittleGueltigBis({}), null);
   assert.equal(ermittleGueltigBis(null), null);
+});
+
+test('hatGesetzlicheZuzahlung: nur Kasse/NULL/gkv, nie privat/selbstzahler/bg (gkv-302 16.12.2026)', () => {
+  for (const art of [null, undefined, '', 'kassen', 'gkv', ' KASSEN ']) assert.equal(hatGesetzlicheZuzahlung({ rezeptart: art }), true, String(art));
+  for (const art of ['privat', 'selbstzahler', 'bg', 'PRIVAT', ' bg ']) assert.equal(hatGesetzlicheZuzahlung({ rezeptart: art }), false, art);
+  assert.equal(hatGesetzlicheZuzahlung(null), true);
+  // Dieselbe Regel wie der §302-Riegel: was die Kasse nicht abrechnet, trägt keine gesetzliche Zuzahlung.
+  for (const art of [null, 'kassen', 'gkv', 'privat', 'selbstzahler', 'bg']) {
+    assert.equal(hatGesetzlicheZuzahlung({ rezeptart: art }), nichtGkvAbrechenbarMeldung({ id: 'abcdef12', rezeptart: art }) === null, String(art));
+  }
 });

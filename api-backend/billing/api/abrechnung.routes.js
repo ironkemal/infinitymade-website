@@ -38,7 +38,7 @@ import { renderBegleitzettelBundle } from '../pdf/begleitzettel.template.js';
 import { ladeAnnahmestelle, annahmestelleFehlt, ladePapierannahmestelle } from '../kostentraeger/annahmestelle.js';
 import { bundeslandVkgFuerPlz } from '../codes/plz-bundesland.js';
 import { berlinHeute, berlinTagesgrenzen } from '../../lib/berlin-tag.js';
-import { nichtGkvAbrechenbarMeldung } from '../../lib/rezept-felder.js';
+import { nichtGkvAbrechenbarMeldung, hatGesetzlicheZuzahlung } from '../../lib/rezept-felder.js';
 import { praxisKopf } from '../../lib/rechnung-snapshot.js';
 import { reserviereUndLadeHoch, veroeffentliche, registriereVeroeffentlicht } from './artefakt-registry.js';
 import { physioPublikationAktiv, fuehrePhysioPublikationAus } from './physio-publikation-ablauf.js';
@@ -3252,6 +3252,7 @@ router.get('/prescription/:id/zuzahlungsrechnung', async (req, res) => {
     let zuSoll;
     try { zuSoll = await ermittleZuzahlungSoll({ supabase, rx, tenantId, sector: tenantSector }); }
     catch (e) { console.error('[zuzahlungsrechnung/soll]', e?.code || e?.name || 'Fehler'); return res.status(e?.status || 500).type('text/plain').send(e?.status ? e.message : 'Behandlungen konnten nicht geladen werden'); }
+    if (zuSoll.quelle === 'keine_gesetzliche') return res.status(422).type('text/plain').send(KEINE_GESETZLICHE_ZUZAHLUNG);
     if (zuSoll.volleMenge && zuSoll.unbekannt) return res.status(422).type('text/plain').send(PREIS_FEHLT);
     const doneSessions = zuSoll.erbracht.sitzungen.filter(s => !s.geplant);
     const resolvedSessions = zuSoll.zeilen;
@@ -3642,6 +3643,7 @@ router.get('/prescription/:id/rechnung', async (req, res) => {
       catch (e) { console.error('[rechnung/print/soll]', e?.code || e?.name || 'Fehler'); return res.status(e?.status || 500).type('text/plain').send(e?.status ? e.message : 'Behandlungen konnten nicht geladen werden'); }
       const resolvedSessions = zuSoll.zeilen;
       const zuzahlungBefreitVerordnung = !!rx.zuzahlung_befreit;
+      if (zuSoll.quelle === 'keine_gesetzliche') return res.status(422).type('text/plain').send(KEINE_GESETZLICHE_ZUZAHLUNG);
       if (zuSoll.volleMenge && zuSoll.unbekannt) return res.status(422).type('text/plain').send(PREIS_FEHLT);
       const totals = sollFuerBeleg(zuSoll);
       const printSessions = resolvedSessions.map(({ session: s, zuzahlung_eur, position_frei, label }) => ({
@@ -3780,6 +3782,7 @@ router.get('/belegliste', async (req, res) => {
 // POST /api/billing/belegliste - Insert a transaction record
 const PREIS_FEHLT = 'Für eine Leistung dieser Verordnung steht kein Vertragspreis im Katalog. '
   + 'Bitte Positionsnummer in der Verordnung prüfen oder den Betrag über „Zuzahlung korrigieren“ festlegen.';
+const KEINE_GESETZLICHE_ZUZAHLUNG = 'Für Privat-, Selbstzahler- und BG-Verordnungen gibt es keine gesetzliche Zuzahlung. Bitte eine Rechnung schreiben.';
 
 /**
  * Summen für den gedruckten Beleg: Soll plus ein Satz zur Grundlage (nur Physio/Ergo, solange offen ist,
@@ -3902,6 +3905,9 @@ router.post('/belegliste', async (req, res) => {
       try {
         const rxSoll = await ladeVerordnungFuerSoll(supabase, prescription_id, tenantId);
         if (!rxSoll) return res.status(404).json({ error: 'Verordnung nicht gefunden.' });
+        // Vor jeder Soll-Rechnung und für jeden Fachbereich (Logopädie rechnet keins): Privat, Selbstzahler und BG
+        // werden per Rechnung abgerechnet, eine „Zuzahlung“ wäre eine Doppelforderung (gkv-302 16.12.2026).
+        if (!hatGesetzlicheZuzahlung(rxSoll)) return res.status(422).json({ error: KEINE_GESETZLICHE_ZUZAHLUNG });
         if (['podo', 'physio', 'ergo'].includes(rxSoll.therapie_bereich) || !rxSoll.therapie_bereich) {
           const { data: inhaber, error: inhaberErr } = await supabase.from('profiles').select('sector').eq('id', tenantId).maybeSingle();
           if (inhaberErr) throw inhaberErr;

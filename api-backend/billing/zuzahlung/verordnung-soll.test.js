@@ -133,3 +133,17 @@ test('Ladefehler einer Vorrangquelle wirft, statt still weiterzurechnen', async 
     await assert.rejects(ermittleZuzahlungSoll({ supabase: db({}, [t]), rx: kg(), tenantId: 't', sector: 'physiotherapy', heute: '2026-12-14' }), /weg/);
   }
 });
+
+test('Privat-, Selbstzahler- und BG-Verordnung: keine gesetzliche Zuzahlung, auch nicht über Korrektur (gkv-302 16.12.2026)', async () => {
+  const korr = { zuzahlung_korrekturen: [{ neu_betrag_eur: 12.96, alt_betrag_eur: 18.88, grund_code: 'sonstiges' }] };
+  for (const art of ['privat', 'selbstzahler', 'bg', 'PRIVAT']) {
+    for (const tabellen of [{}, korr]) {
+      const r = await soll(kg({ rezeptart: art, prescription_sessions: [sitzung('s0', '2026-12-07')] }), tabellen);
+      assert.deepEqual([r.quelle, r.soll, r.forderung, r.zeilen.length, r.totals.gesZuzahlung, r.unbekannt, r.volleMenge],
+        ['keine_gesetzliche', 0, 0, 0, 0, false, false], art);
+    }
+  }
+  const podo = await soll(kg({ rezeptart: 'privat', therapie_bereich: 'podo' }), {}, 'podologie');
+  assert.deepEqual([podo.quelle, podo.forderung], ['keine_gesetzliche', 0]);
+  for (const art of [null, undefined, '', 'kassen', 'gkv']) assert.equal((await soll(kg({ rezeptart: art }))).soll, 18.88, String(art));
+});
