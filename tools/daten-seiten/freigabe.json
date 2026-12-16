@@ -249,7 +249,18 @@
     "physiotherapie/fristen": "2026-12-16",
     "ergotherapie/fristen": "2026-12-16",
     "logopaedie/fristen": "2026-12-16",
-    "podologie/fristen": "2026-12-16"
+    "podologie/fristen": "2026-12-16",
+    "ergotherapie/leistungsbeschreibung": "2026-12-16",
+    "ergotherapie/leistungsbeschreibung-analyse-ergotherapeutischer-bedarf": "2026-12-16",
+    "ergotherapie/leistungsbeschreibung-beratung-haeusliches-umfeld": "2026-12-16",
+    "ergotherapie/leistungsbeschreibung-hirnleistungstraining": "2026-12-16",
+    "ergotherapie/leistungsbeschreibung-motorisch-funktionelle-behandlung": "2026-12-16",
+    "ergotherapie/leistungsbeschreibung-psychisch-funktionelle-behandlung": "2026-12-16",
+    "ergotherapie/leistungsbeschreibung-sensomotorisch-perzeptive-behandlung": "2026-12-16",
+    "ergotherapie/leistungsbeschreibung-temporaere-schiene": "2026-12-16",
+    "ergotherapie/leistungsbeschreibung-thermotherapie": "2026-12-16",
+    "logopaedie/leistungsbeschreibung": "2026-12-16",
+    "logopaedie/leistungsbeschreibung-beratung-und-berichte": "2026-12-16"
   },
   "quellen_hashes": {
     "regelwerk": "5b5962084b1088a2168bb3caff972f2136ae840493a708285517be33d68169b4",
@@ -4268,6 +4279,257 @@
         "podologie/fristen"
       ]
     },
+    "ergotherapie/leistungsbeschreibung": {
+      "slug": "ergotherapie/leistungsbeschreibung",
+      "url": "/daten/ergotherapie/leistungsbeschreibung.html",
+      "kategorie": "ergo",
+      "familie": "leistungsbeschreibung",
+      "datenfamilie": "leistungsbeschreibung",
+      "prioritaet": 999,
+      "titel": "Leistungsbeschreibung Ergotherapie (§ 125 SGB V): Zeiten & Inhalte",
+      "h1": "Leistungsbeschreibung Ergotherapie (Anlage 1 zum Vertrag nach § 125 Abs. 1 SGB V)",
+      "abgleich_am": "2026-12-16",
+      "quellen": [
+        {
+          "volltext": "Anlage 1 Leistungsbeschreibung zum Vertrag nach § 125 Abs. 1 SGB V über die Versorgung mit Leistungen der Ergotherapie und deren Vergütung, Lesefassung nach der Ergänzungsvereinbarung vom 16.03.2026",
+          "link": "https://www.gkv-spitzenverband.de/media/dokumente/krankenversicherung/ambulante-leistungen/heilmittel/vertraege-125abs1/ergotherapie/20260316-ergotherapie-125-absatz-1-sgb-v-anlage-1-final.pdf"
+        },
+        {
+          "volltext": "Vertrag nach § 125 Abs. 1 SGB V über die Versorgung mit Leistungen der Ergotherapie und deren Vergütung (GKV-Spitzenverband, BED und DVE), Lesefassung nach der Ergänzungsvereinbarung vom 16.03.2026, gültig ab 01.04.2026",
+          "link": "https://www.gkv-spitzenverband.de/media/dokumente/krankenversicherung/ambulante-leistungen/heilmittel/vertraege-125abs1/ergotherapie/20260316-ergotherapie-125-absatz-1-sgb-v-vertrag-final.pdf"
+        }
+      ],
+      "verwandt": [
+        "ergotherapie/leistungsbeschreibung-analyse-ergotherapeutischer-bedarf",
+        "ergotherapie/leistungsbeschreibung-beratung-haeusliches-umfeld",
+        "ergotherapie/leistungsbeschreibung-hirnleistungstraining",
+        "ergotherapie/leistungsbeschreibung-motorisch-funktionelle-behandlung",
+        "ergotherapie/leistungsbeschreibung-psychisch-funktionelle-behandlung",
+        "ergotherapie/leistungsbeschreibung-sensomotorisch-perzeptive-behandlung",
+        "ergotherapie/leistungsbeschreibung-temporaere-schiene",
+        "ergotherapie/leistungsbeschreibung-thermotherapie"
+      ]
+    },
+    "ergotherapie/leistungsbeschreibung-analyse-ergotherapeutischer-bedarf": {
+      "slug": "ergotherapie/leistungsbeschreibung-analyse-ergotherapeutischer-bedarf",
+      "url": "/daten/ergotherapie/leistungsbeschreibung-analyse-ergotherapeutischer-bedarf.html",
+      "kategorie": "ergo",
+      "familie": "leistungsbeschreibung",
+      "datenfamilie": "leistungsbeschreibung",
+      "prioritaet": 999,
+      "titel": "Analyse des ergotherapeutischen Bedarfs (Anlage 1, HPNR 54002)",
+      "h1": "Analyse des ergotherapeutischen Bedarfs (54002): Leistungsbeschreibung",
+      "abgleich_am": "2026-12-16",
+      "quellen": [
+        {
+          "volltext": "Anlage 1 Leistungsbeschreibung zum Vertrag nach § 125 Abs. 1 SGB V über die Versorgung mit Leistungen der Ergotherapie und deren Vergütung, Lesefassung nach der Ergänzungsvereinbarung vom 16.03.2026",
+          "link": "https://www.gkv-spitzenverband.de/media/dokumente/krankenversicherung/ambulante-leistungen/heilmittel/vertraege-125abs1/ergotherapie/20260316-ergotherapie-125-absatz-1-sgb-v-anlage-1-final.pdf"
+        },
+        {
+          "volltext": "Vertrag nach § 125 Abs. 1 SGB V über die Versorgung mit Leistungen der Ergotherapie und deren Vergütung (GKV-Spitzenverband, BED und DVE), Lesefassung nach der Ergänzungsvereinbarung vom 16.03.2026, gültig ab 01.04.2026",
+          "link": "https://www.gkv-spitzenverband.de/media/dokumente/krankenversicherung/ambulante-leistungen/heilmittel/vertraege-125abs1/ergotherapie/20260316-ergotherapie-125-absatz-1-sgb-v-vertrag-final.pdf"
+        }
+      ],
+      "verwandt": [
+        "ergotherapie/leistungsbeschreibung"
+      ]
+    },
+    "ergotherapie/leistungsbeschreibung-beratung-haeusliches-umfeld": {
+      "slug": "ergotherapie/leistungsbeschreibung-beratung-haeusliches-umfeld",
+      "url": "/daten/ergotherapie/leistungsbeschreibung-beratung-haeusliches-umfeld.html",
+      "kategorie": "ergo",
+      "familie": "leistungsbeschreibung",
+      "datenfamilie": "leistungsbeschreibung",
+      "prioritaet": 999,
+      "titel": "Umfeldberatung in der Ergotherapie: Leistungen & Zeiten (Anlage 1)",
+      "h1": "Beratung zur Integration in das häusliche und soziale Umfeld (Ergotherapie)",
+      "abgleich_am": "2026-12-16",
+      "quellen": [
+        {
+          "volltext": "Anlage 1 Leistungsbeschreibung zum Vertrag nach § 125 Abs. 1 SGB V über die Versorgung mit Leistungen der Ergotherapie und deren Vergütung, Lesefassung nach der Ergänzungsvereinbarung vom 16.03.2026",
+          "link": "https://www.gkv-spitzenverband.de/media/dokumente/krankenversicherung/ambulante-leistungen/heilmittel/vertraege-125abs1/ergotherapie/20260316-ergotherapie-125-absatz-1-sgb-v-anlage-1-final.pdf"
+        },
+        {
+          "volltext": "Vertrag nach § 125 Abs. 1 SGB V über die Versorgung mit Leistungen der Ergotherapie und deren Vergütung (GKV-Spitzenverband, BED und DVE), Lesefassung nach der Ergänzungsvereinbarung vom 16.03.2026, gültig ab 01.04.2026",
+          "link": "https://www.gkv-spitzenverband.de/media/dokumente/krankenversicherung/ambulante-leistungen/heilmittel/vertraege-125abs1/ergotherapie/20260316-ergotherapie-125-absatz-1-sgb-v-vertrag-final.pdf"
+        }
+      ],
+      "verwandt": [
+        "ergotherapie/leistungsbeschreibung",
+        "ergotherapie/positionsnummer-54107",
+        "ergotherapie/positionsnummer-54108",
+        "ergotherapie/positionsnummer-54109",
+        "ergotherapie/positionsnummer-54112",
+        "ergotherapie/positionsnummer-59932"
+      ]
+    },
+    "ergotherapie/leistungsbeschreibung-hirnleistungstraining": {
+      "slug": "ergotherapie/leistungsbeschreibung-hirnleistungstraining",
+      "url": "/daten/ergotherapie/leistungsbeschreibung-hirnleistungstraining.html",
+      "kategorie": "ergo",
+      "familie": "leistungsbeschreibung",
+      "datenfamilie": "leistungsbeschreibung",
+      "prioritaet": 999,
+      "titel": "Leistungsbeschreibung Ergotherapie: Hirnleistungstraining",
+      "h1": "Ergotherapeutisches Hirnleistungstraining / Neuropsychologisch orientierte Behandlung",
+      "abgleich_am": "2026-12-16",
+      "quellen": [
+        {
+          "volltext": "Anlage 1 Leistungsbeschreibung zum Vertrag nach § 125 Abs. 1 SGB V über die Versorgung mit Leistungen der Ergotherapie und deren Vergütung, Lesefassung nach der Ergänzungsvereinbarung vom 16.03.2026",
+          "link": "https://www.gkv-spitzenverband.de/media/dokumente/krankenversicherung/ambulante-leistungen/heilmittel/vertraege-125abs1/ergotherapie/20260316-ergotherapie-125-absatz-1-sgb-v-anlage-1-final.pdf"
+        },
+        {
+          "volltext": "Vertrag nach § 125 Abs. 1 SGB V über die Versorgung mit Leistungen der Ergotherapie und deren Vergütung (GKV-Spitzenverband, BED und DVE), Lesefassung nach der Ergänzungsvereinbarung vom 16.03.2026, gültig ab 01.04.2026",
+          "link": "https://www.gkv-spitzenverband.de/media/dokumente/krankenversicherung/ambulante-leistungen/heilmittel/vertraege-125abs1/ergotherapie/20260316-ergotherapie-125-absatz-1-sgb-v-vertrag-final.pdf"
+        }
+      ],
+      "verwandt": [
+        "ergotherapie/leistungsbeschreibung",
+        "ergotherapie/massnahme-hirnleistungstraining",
+        "ergotherapie/positionsnummer-54104",
+        "ergotherapie/positionsnummer-54112",
+        "ergotherapie/positionsnummer-54207",
+        "ergotherapie/positionsnummer-54211"
+      ]
+    },
+    "ergotherapie/leistungsbeschreibung-motorisch-funktionelle-behandlung": {
+      "slug": "ergotherapie/leistungsbeschreibung-motorisch-funktionelle-behandlung",
+      "url": "/daten/ergotherapie/leistungsbeschreibung-motorisch-funktionelle-behandlung.html",
+      "kategorie": "ergo",
+      "familie": "leistungsbeschreibung",
+      "datenfamilie": "leistungsbeschreibung",
+      "prioritaet": 999,
+      "titel": "Leistungsbeschreibung Ergotherapie: Motorisch-funktionelle Behandlung",
+      "h1": "Motorisch-funktionelle Behandlung: Leistungsbeschreibung & Zeiten (Ergotherapie)",
+      "abgleich_am": "2026-12-16",
+      "quellen": [
+        {
+          "volltext": "Anlage 1 Leistungsbeschreibung zum Vertrag nach § 125 Abs. 1 SGB V über die Versorgung mit Leistungen der Ergotherapie und deren Vergütung, Lesefassung nach der Ergänzungsvereinbarung vom 16.03.2026",
+          "link": "https://www.gkv-spitzenverband.de/media/dokumente/krankenversicherung/ambulante-leistungen/heilmittel/vertraege-125abs1/ergotherapie/20260316-ergotherapie-125-absatz-1-sgb-v-anlage-1-final.pdf"
+        },
+        {
+          "volltext": "Vertrag nach § 125 Abs. 1 SGB V über die Versorgung mit Leistungen der Ergotherapie und deren Vergütung (GKV-Spitzenverband, BED und DVE), Lesefassung nach der Ergänzungsvereinbarung vom 16.03.2026, gültig ab 01.04.2026",
+          "link": "https://www.gkv-spitzenverband.de/media/dokumente/krankenversicherung/ambulante-leistungen/heilmittel/vertraege-125abs1/ergotherapie/20260316-ergotherapie-125-absatz-1-sgb-v-vertrag-final.pdf"
+        }
+      ],
+      "verwandt": [
+        "ergotherapie/leistungsbeschreibung",
+        "ergotherapie/massnahme-motorisch-funktionelle-behandlung",
+        "ergotherapie/positionsnummer-54102",
+        "ergotherapie/positionsnummer-54107",
+        "ergotherapie/positionsnummer-54205",
+        "ergotherapie/positionsnummer-54209"
+      ]
+    },
+    "ergotherapie/leistungsbeschreibung-psychisch-funktionelle-behandlung": {
+      "slug": "ergotherapie/leistungsbeschreibung-psychisch-funktionelle-behandlung",
+      "url": "/daten/ergotherapie/leistungsbeschreibung-psychisch-funktionelle-behandlung.html",
+      "kategorie": "ergo",
+      "familie": "leistungsbeschreibung",
+      "datenfamilie": "leistungsbeschreibung",
+      "prioritaet": 999,
+      "titel": "Psychisch-funktionelle Behandlung: Ergotherapie-Leistungen",
+      "h1": "Psychisch-funktionelle Behandlung: Leistungsbeschreibung & Zeiten (Ergotherapie)",
+      "abgleich_am": "2026-12-16",
+      "quellen": [
+        {
+          "volltext": "Anlage 1 Leistungsbeschreibung zum Vertrag nach § 125 Abs. 1 SGB V über die Versorgung mit Leistungen der Ergotherapie und deren Vergütung, Lesefassung nach der Ergänzungsvereinbarung vom 16.03.2026",
+          "link": "https://www.gkv-spitzenverband.de/media/dokumente/krankenversicherung/ambulante-leistungen/heilmittel/vertraege-125abs1/ergotherapie/20260316-ergotherapie-125-absatz-1-sgb-v-anlage-1-final.pdf"
+        },
+        {
+          "volltext": "Vertrag nach § 125 Abs. 1 SGB V über die Versorgung mit Leistungen der Ergotherapie und deren Vergütung (GKV-Spitzenverband, BED und DVE), Lesefassung nach der Ergänzungsvereinbarung vom 16.03.2026, gültig ab 01.04.2026",
+          "link": "https://www.gkv-spitzenverband.de/media/dokumente/krankenversicherung/ambulante-leistungen/heilmittel/vertraege-125abs1/ergotherapie/20260316-ergotherapie-125-absatz-1-sgb-v-vertrag-final.pdf"
+        }
+      ],
+      "verwandt": [
+        "ergotherapie/leistungsbeschreibung",
+        "ergotherapie/massnahme-psychisch-funktionelle-behandlung",
+        "ergotherapie/positionsnummer-54105",
+        "ergotherapie/positionsnummer-54109",
+        "ergotherapie/positionsnummer-54208",
+        "ergotherapie/positionsnummer-54212"
+      ]
+    },
+    "ergotherapie/leistungsbeschreibung-sensomotorisch-perzeptive-behandlung": {
+      "slug": "ergotherapie/leistungsbeschreibung-sensomotorisch-perzeptive-behandlung",
+      "url": "/daten/ergotherapie/leistungsbeschreibung-sensomotorisch-perzeptive-behandlung.html",
+      "kategorie": "ergo",
+      "familie": "leistungsbeschreibung",
+      "datenfamilie": "leistungsbeschreibung",
+      "prioritaet": 999,
+      "titel": "Sensomotorisch-perzeptive Behandlung: Ergotherapie-Leistungen",
+      "h1": "Sensomotorisch-perzeptive Behandlung: Leistungsbeschreibung & Zeiten (Ergotherapie)",
+      "abgleich_am": "2026-12-16",
+      "quellen": [
+        {
+          "volltext": "Anlage 1 Leistungsbeschreibung zum Vertrag nach § 125 Abs. 1 SGB V über die Versorgung mit Leistungen der Ergotherapie und deren Vergütung, Lesefassung nach der Ergänzungsvereinbarung vom 16.03.2026",
+          "link": "https://www.gkv-spitzenverband.de/media/dokumente/krankenversicherung/ambulante-leistungen/heilmittel/vertraege-125abs1/ergotherapie/20260316-ergotherapie-125-absatz-1-sgb-v-anlage-1-final.pdf"
+        },
+        {
+          "volltext": "Vertrag nach § 125 Abs. 1 SGB V über die Versorgung mit Leistungen der Ergotherapie und deren Vergütung (GKV-Spitzenverband, BED und DVE), Lesefassung nach der Ergänzungsvereinbarung vom 16.03.2026, gültig ab 01.04.2026",
+          "link": "https://www.gkv-spitzenverband.de/media/dokumente/krankenversicherung/ambulante-leistungen/heilmittel/vertraege-125abs1/ergotherapie/20260316-ergotherapie-125-absatz-1-sgb-v-vertrag-final.pdf"
+        }
+      ],
+      "verwandt": [
+        "ergotherapie/leistungsbeschreibung",
+        "ergotherapie/massnahme-sensomotorisch-perzeptive-behandlung",
+        "ergotherapie/positionsnummer-54103",
+        "ergotherapie/positionsnummer-54108",
+        "ergotherapie/positionsnummer-54206",
+        "ergotherapie/positionsnummer-54210"
+      ]
+    },
+    "ergotherapie/leistungsbeschreibung-temporaere-schiene": {
+      "slug": "ergotherapie/leistungsbeschreibung-temporaere-schiene",
+      "url": "/daten/ergotherapie/leistungsbeschreibung-temporaere-schiene.html",
+      "kategorie": "ergo",
+      "familie": "leistungsbeschreibung",
+      "datenfamilie": "leistungsbeschreibung",
+      "prioritaet": 999,
+      "titel": "Leistungsbeschreibung Ergotherapie: Temporäre Schiene (54405/54406)",
+      "h1": "Ergotherapeutische temporäre Schiene (54405 / 54406): Leistungsbeschreibung",
+      "abgleich_am": "2026-12-16",
+      "quellen": [
+        {
+          "volltext": "Anlage 1 Leistungsbeschreibung zum Vertrag nach § 125 Abs. 1 SGB V über die Versorgung mit Leistungen der Ergotherapie und deren Vergütung, Lesefassung nach der Ergänzungsvereinbarung vom 16.03.2026",
+          "link": "https://www.gkv-spitzenverband.de/media/dokumente/krankenversicherung/ambulante-leistungen/heilmittel/vertraege-125abs1/ergotherapie/20260316-ergotherapie-125-absatz-1-sgb-v-anlage-1-final.pdf"
+        },
+        {
+          "volltext": "Vertrag nach § 125 Abs. 1 SGB V über die Versorgung mit Leistungen der Ergotherapie und deren Vergütung (GKV-Spitzenverband, BED und DVE), Lesefassung nach der Ergänzungsvereinbarung vom 16.03.2026, gültig ab 01.04.2026",
+          "link": "https://www.gkv-spitzenverband.de/media/dokumente/krankenversicherung/ambulante-leistungen/heilmittel/vertraege-125abs1/ergotherapie/20260316-ergotherapie-125-absatz-1-sgb-v-vertrag-final.pdf"
+        }
+      ],
+      "verwandt": [
+        "ergotherapie/leistungsbeschreibung",
+        "ergotherapie/massnahme-therapieergaenzende-massnahmen"
+      ]
+    },
+    "ergotherapie/leistungsbeschreibung-thermotherapie": {
+      "slug": "ergotherapie/leistungsbeschreibung-thermotherapie",
+      "url": "/daten/ergotherapie/leistungsbeschreibung-thermotherapie.html",
+      "kategorie": "ergo",
+      "familie": "leistungsbeschreibung",
+      "datenfamilie": "leistungsbeschreibung",
+      "prioritaet": 999,
+      "titel": "Leistungsbeschreibung Ergotherapie: Thermotherapie (54301)",
+      "h1": "Thermotherapie (54301): Leistungsbeschreibung & Voraussetzungen (Ergotherapie)",
+      "abgleich_am": "2026-12-16",
+      "quellen": [
+        {
+          "volltext": "Anlage 1 Leistungsbeschreibung zum Vertrag nach § 125 Abs. 1 SGB V über die Versorgung mit Leistungen der Ergotherapie und deren Vergütung, Lesefassung nach der Ergänzungsvereinbarung vom 16.03.2026",
+          "link": "https://www.gkv-spitzenverband.de/media/dokumente/krankenversicherung/ambulante-leistungen/heilmittel/vertraege-125abs1/ergotherapie/20260316-ergotherapie-125-absatz-1-sgb-v-anlage-1-final.pdf"
+        },
+        {
+          "volltext": "Vertrag nach § 125 Abs. 1 SGB V über die Versorgung mit Leistungen der Ergotherapie und deren Vergütung (GKV-Spitzenverband, BED und DVE), Lesefassung nach der Ergänzungsvereinbarung vom 16.03.2026, gültig ab 01.04.2026",
+          "link": "https://www.gkv-spitzenverband.de/media/dokumente/krankenversicherung/ambulante-leistungen/heilmittel/vertraege-125abs1/ergotherapie/20260316-ergotherapie-125-absatz-1-sgb-v-vertrag-final.pdf"
+        }
+      ],
+      "verwandt": [
+        "ergotherapie/leistungsbeschreibung",
+        "ergotherapie/massnahme-therapieergaenzende-massnahmen",
+        "ergotherapie/positionsnummer-54301"
+      ]
+    },
     "logopaedie/diagnosegruppe-re1": {
       "slug": "logopaedie/diagnosegruppe-re1",
       "url": "/daten/logopaedie/diagnosegruppe-re1.html",
@@ -5374,6 +5636,54 @@
         "ergotherapie/fristen",
         "physiotherapie/fristen",
         "podologie/fristen"
+      ]
+    },
+    "logopaedie/leistungsbeschreibung": {
+      "slug": "logopaedie/leistungsbeschreibung",
+      "url": "/daten/logopaedie/leistungsbeschreibung.html",
+      "kategorie": "logo",
+      "familie": "leistungsbeschreibung",
+      "datenfamilie": "leistungsbeschreibung",
+      "prioritaet": 999,
+      "titel": "Leistungsbeschreibung Logopädie (SSSST): Zeiten & Inhalte",
+      "h1": "Leistungsbeschreibung Stimm-, Sprech-, Sprach- und Schlucktherapie (Anlage 1)",
+      "abgleich_am": "2026-12-16",
+      "quellen": [
+        {
+          "volltext": "Anlage 1 Leistungsbeschreibung zum Vertrag nach § 125 Abs. 1 SGB V über die Versorgung mit Leistungen der Stimm-, Sprech-, Sprach- und Schlucktherapie, i. d. F. vom 12.02.2026 und 02.03.2026, gültig ab 01.07.2026",
+          "link": "https://www.gkv-spitzenverband.de/media/dokumente/krankenversicherung/ambulante-leistungen/heilmittel/vertraege-125abs1/sssst/anlagen/20260701-sssst-vertrag-125-anlage-1.pdf"
+        },
+        {
+          "volltext": "Vertrag nach § 125 Abs. 1 SGB V über die Versorgung mit Leistungen der Stimm-, Sprech-, Sprach- und Schlucktherapie und deren Vergütung, inkl. Änderungsvereinbarungen bis 02.03.2026, gültig ab 01.05.2026",
+          "link": "https://www.gkv-spitzenverband.de/media/dokumente/krankenversicherung/ambulante-leistungen/heilmittel/vertraege-125abs1/sssst/20260501-sssst-vertrag-nach-125-absatz-1-sgb-v.pdf"
+        }
+      ],
+      "verwandt": [
+        "logopaedie/leistungsbeschreibung-beratung-und-berichte"
+      ]
+    },
+    "logopaedie/leistungsbeschreibung-beratung-und-berichte": {
+      "slug": "logopaedie/leistungsbeschreibung-beratung-und-berichte",
+      "url": "/daten/logopaedie/leistungsbeschreibung-beratung-und-berichte.html",
+      "kategorie": "logo",
+      "familie": "leistungsbeschreibung",
+      "datenfamilie": "leistungsbeschreibung",
+      "prioritaet": 999,
+      "titel": "Beratung, Berichte & Dokumentation: Leistungsbeschreibung SSSST",
+      "h1": "Beratung, Berichte und Vor-/Nachbereitung/Dokumentation (Anlage 1 SSSST)",
+      "abgleich_am": "2026-12-16",
+      "quellen": [
+        {
+          "volltext": "Anlage 1 Leistungsbeschreibung zum Vertrag nach § 125 Abs. 1 SGB V über die Versorgung mit Leistungen der Stimm-, Sprech-, Sprach- und Schlucktherapie, i. d. F. vom 12.02.2026 und 02.03.2026, gültig ab 01.07.2026",
+          "link": "https://www.gkv-spitzenverband.de/media/dokumente/krankenversicherung/ambulante-leistungen/heilmittel/vertraege-125abs1/sssst/anlagen/20260701-sssst-vertrag-125-anlage-1.pdf"
+        },
+        {
+          "volltext": "Vertrag nach § 125 Abs. 1 SGB V über die Versorgung mit Leistungen der Stimm-, Sprech-, Sprach- und Schlucktherapie und deren Vergütung, inkl. Änderungsvereinbarungen bis 02.03.2026, gültig ab 01.05.2026",
+          "link": "https://www.gkv-spitzenverband.de/media/dokumente/krankenversicherung/ambulante-leistungen/heilmittel/vertraege-125abs1/sssst/20260501-sssst-vertrag-nach-125-absatz-1-sgb-v.pdf"
+        }
+      ],
+      "verwandt": [
+        "logopaedie/leistungsbeschreibung"
       ]
     },
     "allgemein/hoechstmengen-heilmittel-diagnosegruppen": {
