@@ -83,6 +83,20 @@ export function abschlussErlaubtImPanel(termin, { isOwn = true, isOwner = false,
 }
 
 /**
+ * Darf der Nutzer „Nicht erschienen“ / „Doch behandelt“ am Termin bedienen (R1)?
+ * Eigener Termin, Praxisinhaber ODER Mitarbeiter mit Kalenderrecht (z. B. Empfang).
+ * Die DB-Funktion `termin_nicht_erschienen` (0185) und `booking_status_korrekturen`
+ * binden bereits an `owner_id = auth_tenant_id()` und `geaendert_von = auth.uid()`.
+ *
+ * @param {{status?: string|null}|null|undefined} termin
+ * @param {{isOwn?: boolean, isOwner?: boolean, darfKalender?: boolean}} [opts]
+ * @returns {boolean}
+ */
+export function darfNichtErschienen(termin, { isOwn = false, isOwner = false, darfKalender = false } = {}) {
+  return !!termin && (isOwn || isOwner || darfKalender);
+}
+
+/**
  * @param {{start_time?: string}|null} termin
  * @param {boolean} podologie
  */

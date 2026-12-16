@@ -231,7 +231,7 @@ try {
   }
 
   // 9 · Breiten: kein Ueberlauf, Zielgroessen
-  for (const breite of [320, 375, 768]) {
+  for (const breite of [320, 375, 390, 768]) {
     const c = await browser.newContext({ viewport: { width: breite, height: 800 } });
     const p = await neueSeite(c);
     await p.goto(URL_W('mock=pending'));

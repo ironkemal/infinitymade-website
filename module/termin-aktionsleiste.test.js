@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { SICHTBARE_AKTIONEN, MENUE_AKTIONEN, verordnungsZiel, abschlussErlaubtImPanel } from './termin-aktionsleiste.js';
+import { SICHTBARE_AKTIONEN, MENUE_AKTIONEN, verordnungsZiel, abschlussErlaubtImPanel, darfNichtErschienen } from './termin-aktionsleiste.js';
 import { TERMIN_AKTIONEN, setzeAktionsSichtbarkeit } from './termin-panel.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -116,4 +116,13 @@ test('C-01 (#419, Konsey 13.12.2026): Inhaber (isOwner: true) darf Mitarbeiterte
   assert.equal(abschlussErlaubtImPanel({ status: 'completed' }, { isOwn: false, isOwner: true, podologie: false }), false);
   assert.equal(abschlussErlaubtImPanel({ status: 'completed' }, { isOwn: false, isOwner: true, podologie: true }), true);
   assert.equal(abschlussErlaubtImPanel({ status: 'no_show' }, { isOwn: false, isOwner: true, podologie: false }), false);
+});
+
+test('R1 darfNichtErschienen: eigener Termin, Inhaber ODER Mitarbeiter mit Kalenderrecht (Empfang)', () => {
+  const termin = { id: 'b1', status: 'confirmed' };
+  assert.equal(darfNichtErschienen(termin, { isOwn: true, isOwner: false, darfKalender: false }), true);
+  assert.equal(darfNichtErschienen(termin, { isOwn: false, isOwner: true, darfKalender: false }), true);
+  assert.equal(darfNichtErschienen(termin, { isOwn: false, isOwner: false, darfKalender: true }), true, 'Empfang mit Kalenderrecht');
+  assert.equal(darfNichtErschienen(termin, { isOwn: false, isOwner: false, darfKalender: false }), false, 'ohne Recht auf fremdem Termin');
+  assert.equal(darfNichtErschienen(null, { isOwn: true, isOwner: true, darfKalender: true }), false);
 });

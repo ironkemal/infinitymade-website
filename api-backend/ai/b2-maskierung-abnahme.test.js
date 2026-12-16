@@ -239,5 +239,4 @@ test('B2 Performance-Benchmark: 20.000 echte Umlaut-Mandantennamen (inkl. NFD & 
 
   // Isoliert ~0,8 s CPU-Zeit; CPU-Budget 5 s erkennt O(N)-Regressionen (> 60 s) zuverlässig ohne Wall-Clock-Flakes unter Parallellast.
   assert.ok(cpuMs < 5000, `20.000-Umlaut-Namen-Benchmark CPU-Zeit zu hoch: ${Math.round(cpuMs)} ms (wall: ${Math.round(elapsedMs)} ms)`);
-  assert.ok(elapsedMs < 20000, `20.000-Umlaut-Namen-Benchmark Wall-Clock zu hoch: ${Math.round(elapsedMs)} ms`);
 });

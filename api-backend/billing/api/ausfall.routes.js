@@ -17,6 +17,8 @@ import { standortFuerName, standortFuerZuordnung } from '../ausfall/standort.js'
 import { ZAHLARTEN } from '../belegliste/helper.js';
 import { ausfallAusstellerSnapshot, ausfallEmpfaengerSnapshot, ausfallRechnungstext, vereinbarungGiltFuerTermin } from '../ausfall/snapshot.js';
 import { ausfallFaelligAm, gespeicherteAusfallFaelligkeit } from '../ausfall/faelligkeit.js';
+import { hatAbrechnungsRecht } from '../../lib/modulrecht.js';
+import { praxenFuerPruefung } from './verordnung-status.routes.js';
 
 const router = express.Router();
 /** @type {import('@supabase/supabase-js').SupabaseClient<any>} */
@@ -48,7 +50,19 @@ async function resolveAuth(req, res) {
   const zugang = pruefeKontoZugang(profile, u.user.id);
   if (!zugang.ok) { res.status(zugang.status).json({ error: zugang.error }); return null; }
 
-  return { user: u.user, profile, tenantId: zugang.tenantId };
+  return { user: u.user, profile, tenantId: zugang.tenantId, token };
+}
+
+/**
+ * R2 Option B: Ausfallrechnung (Erstellen, Liste, Druck) nur für Inhaber oder
+ * Mitarbeiter mit Modulrecht 'abrechnung' (fail closed).
+ * @param {{ user: any, profile: any, tenantId: string, token: string }} auth
+ * @param {string | null} [businessId]
+ */
+async function darfAusfallAbrechnung(auth, businessId = null) {
+  if (auth.profile.role === 'owner' && auth.user.id === auth.tenantId) return true;
+  const praxen = await praxenFuerPruefung(supabase, { userId: auth.user.id, ownerId: auth.tenantId, businessId });
+  return hatAbrechnungsRecht({ auth: { userId: auth.user.id, role: auth.profile.role }, ownerId: auth.tenantId, businessIds: praxen, token: auth.token });
 }
 
 /**
@@ -177,6 +191,9 @@ router.post('/ausfall/create', async (/** @type {import('express').Request} */ r
     const auth = await resolveAuth(req, res);
     if (!auth) return;
     const { user, profile, tenantId } = auth;
+    if (!(await darfAusfallAbrechnung(auth))) {
+      return res.status(403).json({ error: 'Keine Berechtigung für Ausfallrechnungen.' });
+    }
 
     const { bookingId, amountEur, reason, notes, override } = req.body || {};
     if (!bookingId) return res.status(400).json({ error: 'bookingId required' });
@@ -339,6 +356,9 @@ router.get('/ausfall/list', async (/** @type {import('express').Request} */ req,
     const auth = await resolveAuth(req, res);
     if (!auth) return;
     const { tenantId } = auth;
+    if (!(await darfAusfallAbrechnung(auth))) {
+      return res.status(403).json({ error: 'Keine Berechtigung für Ausfallrechnungen.' });
+    }
 
     const { data: rows, error } = await supabase
       .from('ausfallrechnungen')
@@ -395,6 +415,9 @@ router.get('/ausfall/:id/print', async (/** @type {import('express').Request} */
       .maybeSingle();
     if (error || !row) return res.status(404).send('Ausfallrechnung nicht gefunden');
     if (row.owner_id !== tenantId) return res.status(403).send('Kein Zugriff');
+    if (!(await darfAusfallAbrechnung(auth, row.business_id || null))) {
+      return res.status(403).send('Keine Berechtigung für Ausfallrechnungen.');
+    }
 
     // Fetch owner's default 'rechnung_ausfall' template
     const { data: vorlage } = await supabase

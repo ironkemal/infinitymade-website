@@ -169,7 +169,14 @@ export function montiereOffenePosten(d) {
     if (!p) return;
     bucht = true;
     try {
-      if (await bucheZahlung(p, deps)) await deps.neuLaden();
+      if (await bucheZahlung(p, deps)) {
+        // B4: Sofortiges visuelles Feedback + paralleles Nachladen der OP-Liste (kein ~3 s Stehenbleiben).
+        knopf.disabled = true;
+        knopf.textContent = 'Aktualisiert …';
+        const zeile = /** @type {HTMLElement | null} */ (knopf.closest('tr, .op-row, .op-item'));
+        if (zeile) zeile.style.opacity = '0.45';
+        await Promise.all([zeigeOffenePosten(), deps.neuLaden()]);
+      }
     } catch (e) {
       deps.showToast(/** @type {any} */ (e)?.message || 'Die Zahlung konnte nicht gebucht werden.', 'error');
     } finally { bucht = false; }

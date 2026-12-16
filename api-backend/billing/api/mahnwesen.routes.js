@@ -125,15 +125,21 @@ router.get('/mahnwesen/offene', async (/** @type {import('express').Request} */ 
     // 3. Offene Ausfallrechnungen, deren Zahlungsziel überschritten ist.
     //    Ausfallhonorar ist eine Privatforderung — sie darf genauso gemahnt
     //    werden wie eine offene Zuzahlung, hatte aber bisher keinen Weg dorthin.
-    const { data: afRows, error: afErr } = await supabase
-      .from('ausfallrechnungen')
-      .select(`
-        id, rechnung_nr, amount_eur, status, created_at, faellig_am, leistung_datum, service_name,
-        leads:patient_id (first_name, last_name, street, plz, city)
-      `)
-      .eq('owner_id', tenantId)
-      .eq('status', 'offen');
-    if (afErr) return res.status(500).json({ error: 'ausfallrechnungen: ' + afErr.message });
+    let afRows;
+    try {
+      afRows = await alleSeiten((von, bis) => supabase
+        .from('ausfallrechnungen')
+        .select(`
+          id, rechnung_nr, amount_eur, status, created_at, faellig_am, leistung_datum, service_name,
+          leads:patient_id (first_name, last_name, street, plz, city)
+        `)
+        .eq('owner_id', tenantId)
+        .eq('status', 'offen')
+        .order('id', { ascending: true })
+        .range(von, bis));
+    } catch (afErr) {
+      return res.status(500).json({ error: 'ausfallrechnungen: ' + (afErr instanceof Error ? afErr.message : String(afErr)) });
+    }
 
     const afFaellig = (afRows || []).filter(af => ausfallIstFaellig(af));
 

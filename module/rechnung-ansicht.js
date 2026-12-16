@@ -106,6 +106,21 @@ export function zahlungsknopfZeigen(inv) {
 }
 
 /**
+ * B3: Eindeutige Sitzungs-IDs aus den Positionen eines Entwurfs für die Vorabprüfung vor dem Abschließen.
+ * @param {{line_items?: Array<{sitzung_ids?: string[]}>}|null|undefined} inv
+ * @returns {string[]}
+ */
+export function entwurfSitzungIds(inv) {
+  const ids = new Set();
+  for (const item of Array.isArray(inv?.line_items) ? inv.line_items : []) {
+    if (Array.isArray(item?.sitzung_ids)) {
+      for (const id of item.sitzung_ids) if (id) ids.add(String(id));
+    }
+  }
+  return [...ids];
+}
+
+/**
  * Ein abgeleiteter Zustand aus Belegstatus (`status`) und Zahlstatus
  * (`payment_status`) — vorher standen zwei Pillen („Gesendet" + „Offen") für
  * eine Aussage. Die Regel „offen" ist dieselbe wie bisher in der Liste
@@ -621,6 +636,21 @@ export async function openInvView(invoiceId) {
     finBtn.hidden = !istEntwurf;
     finBtn.disabled = false;
     finBtn.onclick = istEntwurf ? async () => {
+      // B3: Zurückgenommene Sitzungen vor dem Bestätigungsdialog erkennen (DB-Sperre 0183 bleibt Autorität).
+      const sitzungIds = entwurfSitzungIds(inv);
+      if (sitzungIds.length && d.supabase?.from) {
+        try {
+          const { data: sitz, error: sitzErr } = await d.supabase
+            .from('prescription_sessions').select('id, status').in('id', sitzungIds);
+          if (!sitzErr && Array.isArray(sitz)) {
+            const okIds = new Set(sitz.filter(s => s.status === 'done' || s.status === 'completed').map(s => s.id));
+            if (sitzungIds.some(id => !okIds.has(id))) {
+              d.showToast?.('Mindestens eine aufgeführte Sitzung wurde zurückgenommen oder ist nicht mehr abgeschlossen. Bitte den Entwurf prüfen oder neu erstellen.', 'error');
+              return;
+            }
+          }
+        } catch { /* Fallback: Server/DB prüft verbindlich */ }
+      }
       const altHinweis = istAltentwurfOhneSitzungen(inv)
         ? '\n\nHinweis: Dieser ältere Entwurf enthält keine Sitzungsverknüpfung — bitte vor dem Abschließen prüfen, ob alle Leistungen tatsächlich erbracht wurden.'
         : '';

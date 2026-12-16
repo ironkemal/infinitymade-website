@@ -16,9 +16,9 @@ const source = fs.readFileSync(new URL('./abrechnung.routes.js', import.meta.url
 const routeSource = source.slice(source.indexOf("router.get('/belegliste',"), source.indexOf('// POST /api/billing/abrechnung/preflight'));
 /**
  * @param {any[]} [initialRows]
- * @param {{ employee?: boolean, queryError?: any, insertError?: any, ctx?: Record<string, any>, invoices?: any[], prescriptions?: any[], rpcError?: any }} [opts]
+ * @param {{ employee?: boolean, abrechnungRecht?: boolean, queryError?: any, insertError?: any, ctx?: Record<string, any>, invoices?: any[], prescriptions?: any[], rpcError?: any }} [opts]
  */
-function fixture(initialRows = [], { employee = false, queryError = null, insertError = null, ctx = {}, invoices = [], prescriptions = [], rpcError = null } = {}) {
+function fixture(initialRows = [], { employee = false, abrechnungRecht = true, queryError = null, insertError = null, ctx = {}, invoices = [], prescriptions = [], rpcError = null } = {}) {
   const rows = structuredClone(initialRows);
   const invRows = structuredClone(invoices);
   const rxRows = structuredClone(prescriptions);
@@ -109,7 +109,9 @@ function fixture(initialRows = [], { employee = false, queryError = null, insert
       return { data: row, error: null };
     },
   };
-  vm.runInNewContext(routeSource, { ...ctx, supabase, KONTO_ZUGANG_FELDER, kontoZugangSelect, pruefeKontoZugang, validateBelegEntry, generateCsvString, stornierteZuzahlungIdsAusHistorie, offeneZuzahlungsBelege, SALDO_BELEGARTEN, alleSeiten, ladeAktivenZuBeleg, zuBelegStatusFuerSaldo, belegArtFuerAnzeige, rechnungsartRechnungen, berlinTagesgrenzen, berlinHeute, Buffer, console: { error() {} }, router: {
+  const praxenFuerPruefung = async () => ['biz-1'];
+  const hatAbrechnungsRecht = async (/** @type {any} */ { auth, ownerId }) => (auth?.role === 'owner' && auth.userId === ownerId) || Boolean(abrechnungRecht);
+  vm.runInNewContext(routeSource, { praxenFuerPruefung, hatAbrechnungsRecht, ...ctx, supabase, KONTO_ZUGANG_FELDER, kontoZugangSelect, pruefeKontoZugang, validateBelegEntry, generateCsvString, stornierteZuzahlungIdsAusHistorie, offeneZuzahlungsBelege, SALDO_BELEGARTEN, alleSeiten, ladeAktivenZuBeleg, zuBelegStatusFuerSaldo, belegArtFuerAnzeige, rechnungsartRechnungen, berlinTagesgrenzen, berlinHeute, Buffer, console: { error() {} }, router: {
     /** @param {string} path @param {any} fn */
     get(path, fn) { handlers['GET ' + path] = fn; },
     /** @param {string} path @param {any} fn */
@@ -570,4 +572,24 @@ test('Journal/CSV: Rechnungszahlung mit Verordnung erscheint als Rechnung, Filte
   const csvAlle = (await f.call('GET /belegliste/export')).output.toString('latin1');
   assert.match(csvAlle, /"000001";[^\r\n]*;"zuzahlung";/);
   assert.match(csvAlle, /"000002";[^\r\n]*;"rechnung";/);
+});
+
+// R2 Option B (16.12.2026): Therapeut ohne Abrechnungsrecht darf Zuzahlung kassieren,
+// aber weder Belegliste/Export lesen noch Belege stornieren. Empfang mit Recht darf alles.
+test('R2 Option B: Therapeut ohne Abrechnungsrecht darf kassieren, aber nicht Journal/Export/Storno', async () => {
+  const orig = payment({ id: 'p-1', beleg_nr: 1, amount_eur: 18.88, prescription_id: 'rx-1' });
+  const rx = { id: 'rx-1', owner_id: 'owner', therapie_bereich: 'physio' };
+  const fTher = fixture([orig], { employee: true, abrechnungRecht: false, prescriptions: [rx], ctx: mitSoll({ volleMenge: true, quelle: 'verordnet', forderung: 18.88 }) });
+  assert.equal((await fTher.call('GET /belegliste')).status, 403, 'GET /belegliste gesperrt');
+  assert.equal((await fTher.call('GET /belegliste/export')).status, 403, 'CSV-Export gesperrt');
+  assert.equal((await fTher.call('POST /belegliste', { body: { type: 'storno', original_id: 'p-1', storno_reason: 'Test' } })).status, 403, 'Storno gesperrt');
+
+  const fKass = fixture([], { employee: true, abrechnungRecht: false, prescriptions: [rx], ctx: mitSoll({ volleMenge: true, quelle: 'verordnet', forderung: 18.88 }) });
+  const kass = await kassiere(fKass, 'rx-1', 18.88);
+  assert.equal(kass.status, 201, 'Kassieren bleibt für Therapeut offen');
+
+  const fEmpf = fixture([orig], { employee: true, abrechnungRecht: true });
+  assert.equal((await fEmpf.call('GET /belegliste')).status, 200, 'Empfang mit Recht darf Journal lesen');
+  assert.equal((await fEmpf.call('GET /belegliste/export')).status, 200, 'Empfang mit Recht darf CSV exportieren');
+  assert.equal((await fEmpf.call('POST /belegliste', { body: { type: 'storno', original_id: 'p-1', storno_reason: 'Fehlbuchung' } })).status, 201, 'Empfang mit Recht darf stornieren');
 });

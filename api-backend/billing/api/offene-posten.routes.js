@@ -28,9 +28,13 @@ export function createOffenePostenRouter({ supabase, auth = requireAuth, hatRech
       if (error) throw error;
       if (!alles) {
         const token = leseBearerToken(req);
-        for (const p of praxen || []) {
-          if (await hatRecht({ auth: { userId, role }, ownerId: tenantId, businessIds: [p.id], token })) erlaubt.add(p.id);
-        }
+        const ergebnisse = await Promise.all(
+          (praxen || []).map(async (/** @type {any} */ p) => ({
+            id: p.id,
+            ok: await hatRecht({ auth: { userId, role }, ownerId: tenantId, businessIds: [p.id], token }),
+          }))
+        );
+        for (const e of ergebnisse) if (e.ok) erlaubt.add(e.id);
         if (!erlaubt.size) return res.status(403).json({ error: 'Keine Berechtigung für die Abrechnung.' });
         ohneZuordnung = erlaubt.size === (praxen || []).length;
       }

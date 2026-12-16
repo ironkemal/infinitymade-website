@@ -428,7 +428,7 @@ export function oeffneZahlungseingang(opts) {
     const overlay = document.createElement('div');
     overlay.id = '_zeModal';
     overlay.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.6);z-index:10001;'
-      + 'display:flex;align-items:center;justify-content:center;padding:16px;';
+      + 'display:flex;align-items:flex-start;justify-content:center;padding:min(8vh,56px) 16px 16px;overflow-y:auto;';
 
     const feld = 'width:100%;padding:7px 10px;border:1px solid var(--border);border-radius:7px;'
       + 'background:var(--bg-input,var(--bg-card));color:var(--text-main);font-size:13px;font-family:inherit;';
@@ -520,22 +520,28 @@ export function oeffneZahlungseingang(opts) {
             <select id="_zeKonto" style="${feld}">${zahlungskontoOptionen}</select>
           </label>
 
-          <div id="_zeRestWrap" style="display:none;border:1px solid var(--border);border-radius:8px;
-               padding:10px 12px;background:var(--bg-input,var(--bg-card));">
-            <div style="${zeile}"><span style="color:var(--text-muted);">Restbetrag</span>
-              <span id="_zeRest" style="font-weight:700;">—</span></div>
-            <label style="display:flex;align-items:center;gap:8px;font-size:13px;cursor:pointer;margin-top:8px;">
-              <input id="_zeOffenLassen" type="radio" name="_zeRestModus" value="offen_lassen" checked>
-              Restbetrag offen lassen
-            </label>
-            <label style="display:flex;align-items:center;gap:8px;font-size:13px;cursor:pointer;margin-top:4px;">
-              <input id="_zeAusbuchen" type="radio" name="_zeRestModus" value="ausbuchen">
-              Forderung tilgen, Differenz ausbuchen
-            </label>
-            <label id="_zeAusKontoWrap" style="display:none;margin-top:8px;">
-              <div style="${label}">Ausbuchen auf</div>
-              <select id="_zeAusKonto" style="${feld}">${ausbuchungskontoOptionen}</select>
-            </label>
+          <div id="_zeRestSlot" style="display:${vollBezahlt ? 'none' : 'block'};min-height:112px;">
+            <div id="_zeVollHinweis" style="display:flex;align-items:center;justify-content:center;min-height:112px;
+                 border:1px dashed var(--border);border-radius:8px;padding:10px 12px;font-size:12px;color:var(--text-muted);">
+              Vollständige Zahlung — kein Restbetrag.
+            </div>
+            <div id="_zeRestWrap" style="display:none;border:1px solid var(--border);border-radius:8px;
+                 padding:10px 12px;background:var(--bg-input,var(--bg-card));">
+              <div style="${zeile}"><span style="color:var(--text-muted);">Restbetrag</span>
+                <span id="_zeRest" style="font-weight:700;">—</span></div>
+              <label style="display:flex;align-items:center;gap:8px;font-size:13px;cursor:pointer;margin-top:8px;">
+                <input id="_zeOffenLassen" type="radio" name="_zeRestModus" value="offen_lassen" checked>
+                Restbetrag offen lassen
+              </label>
+              <label style="display:flex;align-items:center;gap:8px;font-size:13px;cursor:pointer;margin-top:4px;">
+                <input id="_zeAusbuchen" type="radio" name="_zeRestModus" value="ausbuchen">
+                Forderung tilgen, Differenz ausbuchen
+              </label>
+              <label id="_zeAusKontoWrap" style="display:none;margin-top:8px;">
+                <div style="${label}">Ausbuchen auf</div>
+                <select id="_zeAusKonto" style="${feld}">${ausbuchungskontoOptionen}</select>
+              </label>
+            </div>
           </div>
 
           <div id="_zeHinweis" style="display:none;font-size:11px;color:var(--text-muted);"></div>
@@ -556,6 +562,7 @@ export function oeffneZahlungseingang(opts) {
     const kontoEl = $('_zeKonto');
     const ausKontoEl = $('_zeAusKonto');
     const restWrap = $('_zeRestWrap');
+    const vollHinweis = $('_zeVollHinweis');
     const restEl = $('_zeRest');
     const ausKontoWrap = $('_zeAusKontoWrap');
     const hinweisEl = $('_zeHinweis');
@@ -625,6 +632,7 @@ export function oeffneZahlungseingang(opts) {
         fehlerEl.style.display = '';
         buchenBtn.disabled = true;
         restWrap.style.display = 'none';
+        if (vollHinweis) vollHinweis.style.display = 'flex';
         hinweisEl.style.display = 'none';
         return;
       }
@@ -634,6 +642,7 @@ export function oeffneZahlungseingang(opts) {
 
       const hatRest = plan.restbetrag > 0;
       restWrap.style.display = hatRest ? '' : 'none';
+      if (vollHinweis) vollHinweis.style.display = hatRest ? 'none' : 'flex';
       if (hatRest) restEl.textContent = eur(plan.restbetrag);
       ausKontoWrap.style.display = (hatRest && modus() === 'ausbuchen') ? '' : 'none';
 

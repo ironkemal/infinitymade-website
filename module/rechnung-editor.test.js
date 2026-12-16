@@ -569,3 +569,20 @@ test('B-07: Fehler beim Laden der Verordnungs-Sitzungen → keine Termine statt 
   ] });
   assert.deepEqual(await terminAuswahlLaden(sb, { ownerId: 'praxis', leadId: 'patient' }), []);
 });
+
+test('B1 pruefeZuzahlungsBezug: prüft bei gesetzter apiBase verbindlich gegen E1-Soll', async () => {
+  const rxNull = {
+    auth: { getSession: async () => ({ data: { session: { access_token: 'tok-1' } } }) },
+    from: () => ({ select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: { rezeptart: 'kassen', zuzahlung_befreit: false, zuzahlung_kassiert_am: null, zuzahlung_eur: null }, error: null }) }) }) }),
+  };
+  const abw = await pruefeZuzahlungsBezug({
+    supabase: rxNull, rezeptId: 'rx-1', invoiceType: 'gkv', betrag: 15.92, apiBase: 'https://api.test',
+    fetchFn: /** @type {any} */ (async () => ({ ok: true, json: async () => ({ forderung: 27.76 }) })),
+  });
+  assert.match(String(abw), /27,76 €/, 'Abweichung vom E1-Soll wird gemeldet');
+  const ok = await pruefeZuzahlungsBezug({
+    supabase: rxNull, rezeptId: 'rx-1', invoiceType: 'gkv', betrag: 27.76, apiBase: 'https://api.test',
+    fetchFn: /** @type {any} */ (async () => ({ ok: true, json: async () => ({ forderung: 27.76 }) })),
+  });
+  assert.equal(ok, null, 'Exaktes E1-Soll geht durch');
+});

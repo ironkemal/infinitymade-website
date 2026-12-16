@@ -212,6 +212,19 @@ export async function ladeAbrechnungVerlauf() {
   if (zeilenRes.error)  console.error('[abrechnung-verlauf/zeilen]', zeilenRes.error);
   if (zahlungRes.error) console.error('[abrechnung-verlauf/zahlungen]', zahlungRes.error);
 
+  if (dateiRes.error || zeilenRes.error || zahlungRes.error) {
+    _zeilen = [];
+    tbody.style.opacity = '';
+    delete tbody.dataset.geladen;
+    if (empty) empty.hidden = true;
+    tbody.innerHTML = '<tr><td colspan="8" style="padding:18px;text-align:center;color:var(--danger,#dc2626);">'
+      + 'Abrechnungsverlauf konnte nicht vollständig geladen werden. '
+      + '<button type="button" class="btn-ghost" data-ab-verlauf-retry style="margin-left:8px;">Erneut versuchen</button>'
+      + '</td></tr>';
+    tbody.querySelector('[data-ab-verlauf-retry]')?.addEventListener('click', () => ladeAbrechnungVerlauf());
+    return;
+  }
+
   _zeilen = reichereAn(dateiRes.data || [], zeilenRes.data || [], zahlungRes.data || [],
                        (ik) => ctx.kassenName?.(ik));
 

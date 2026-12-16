@@ -564,7 +564,7 @@ export function montiereTageszentrale(k) {
         <button type="button" class="tz-pulse-cell" data-tz-panel="rechnungen">
           <span class="tz-pulse-lbl">Offen gesamt</span>
           <span class="tz-pulse-val">${esc(fmt(d.offenGesamt))}</span>
-          <span class="tz-pulse-sub">${d.mahnungenOffen ? `${d.mahnungenOffen} Mahnung${d.mahnungenOffen === 1 ? '' : 'en'}` : 'Rechnungen, Zuzahlungen, Ausfall'}</span>
+          <span class="tz-pulse-sub">${d.mahnungenOffen ? `${d.mahnungenOffen} Mahnung${d.mahnungenOffen === 1 ? '' : 'en'}` : (d.zuzahlungExtern ? 'Rechnungen, Ausfall' : 'Rechnungen, Zuzahlungen, Ausfall')}</span>
         </button>
       </div>
     `;

@@ -90,6 +90,8 @@ import { mountZuzahlungsforderungRoutes } from './zuzahlungsforderung.routes.js'
 import { pruefePodologieEmpfangsnachweise } from '../utils/podo-empfangsnachweis.js';
 import { mountPodoEmpfangsnachweisRoutes } from './podo-empfangsnachweis.routes.js';
 import { sammleAbrechnungStand } from './abrechnung-stand.js';
+import { hatAbrechnungsRecht } from '../../lib/modulrecht.js';
+import { praxenFuerPruefung } from './verordnung-status.routes.js';
 
 const router = express.Router();
 // ⚠️ Bewusst OHNE Absicherung auf fehlende Umgebungsvariablen: fehlen sie,
@@ -3698,6 +3700,13 @@ router.get('/belegliste', async (req, res) => {
     if (!zugang.ok) return res.status(zugang.status).json({ error: zugang.error });
 
     const tenantId = zugang.tenantId;
+    // R2 Option B: Zahlungsjournal nur für Inhaber oder Mitarbeiter mit Modulrecht 'abrechnung'.
+    if (profile.role !== 'owner') {
+      const praxen = await praxenFuerPruefung(supabase, { userId: u.user.id, ownerId: tenantId, businessId: null });
+      if (!(await hatAbrechnungsRecht({ auth: { userId: u.user.id, role: profile.role }, ownerId: tenantId, businessIds: praxen, token }))) {
+        return res.status(403).json({ error: 'Keine Berechtigung für die Abrechnung.' });
+      }
+    }
 
     // ---- Query building ----
     const { from, to, type, zahlart } = req.query || {};
@@ -3815,6 +3824,13 @@ router.post('/belegliste', async (req, res) => {
     let storno_von = null;
 
     if (type === 'storno') {
+      // R2 Option B: Kassieren bleibt auch für Therapeuten offen, Storno erfordert Modulrecht 'abrechnung'.
+      if (profile.role !== 'owner') {
+        const praxen = await praxenFuerPruefung(supabase, { userId: u.user.id, ownerId: tenantId, businessId: null });
+        if (!(await hatAbrechnungsRecht({ auth: { userId: u.user.id, role: profile.role }, ownerId: tenantId, businessIds: praxen, token }))) {
+          return res.status(403).json({ error: 'Keine Berechtigung für Stornierungen in der Abrechnung.' });
+        }
+      }
       // Identität und Zahlart kommen vom Original, niemals aus dem Browser.
       const legacyMatch = typeof reference_text === 'string'
         ? /^STORNO für Beleg-Nr: ([1-9]\d*) \([\s\S]*\)$/.exec(reference_text) : null;
@@ -4045,6 +4061,13 @@ router.get('/belegliste/export', async (req, res) => {
     if (!zugang.ok) return res.status(zugang.status).send(zugang.error);
 
     const tenantId = zugang.tenantId;
+    // R2 Option B: CSV-Export nur für Inhaber oder Mitarbeiter mit Modulrecht 'abrechnung'.
+    if (profile.role !== 'owner') {
+      const praxen = await praxenFuerPruefung(supabase, { userId: u.user.id, ownerId: tenantId, businessId: null });
+      if (!(await hatAbrechnungsRecht({ auth: { userId: u.user.id, role: profile.role }, ownerId: tenantId, businessIds: praxen, token }))) {
+        return res.status(403).send('Keine Berechtigung für die Abrechnung.');
+      }
+    }
 
     // ---- Query building ----
     const { from, to, type, zahlart } = req.query || {};

@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { rechnungsModus, zeigeRechnungsModus, renderRezeptBadges, mountRechnungsansicht, renderInvList, openInvView, rechnungsStatus, rechnungsSummen, PARAGRAPH_14C_HINWEIS } from './rechnung-ansicht.js';
+import { rechnungsModus, zeigeRechnungsModus, renderRezeptBadges, mountRechnungsansicht, renderInvList, openInvView, rechnungsStatus, rechnungsSummen, PARAGRAPH_14C_HINWEIS, entwurfSitzungIds } from './rechnung-ansicht.js';
 
 // Regressionstest für Bug 1 (Ops-Meldung, 09.09.2026): "Rechnung speichern
 // schliesst den Editor nicht — es wirkt, als wäre nichts passiert." Die Regel
@@ -330,4 +330,10 @@ test('renderInvList: Privatrechnung ohne „DMRZ offen“, GKV-Rechnung mit', ()
   });
   renderInvList();
   assert.doesNotMatch(innerHTML, /DMRZ/);
+});
+
+test('B3 entwurfSitzungIds: sammelt eindeutige Sitzungs-IDs aus Entwurfspositionen', () => {
+  assert.deepEqual(entwurfSitzungIds({ line_items: [{ sitzung_ids: ['s1', 's2'] }, { sitzung_ids: ['s2', 's3'] }, {}] }), ['s1', 's2', 's3']);
+  assert.deepEqual(entwurfSitzungIds({ line_items: [] }), []);
+  assert.deepEqual(entwurfSitzungIds(null), []);
 });
