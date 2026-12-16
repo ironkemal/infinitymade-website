@@ -1,0 +1,33 @@
+{
+  "id": "20261216-quellen-1",
+  "bekci": "quellen",
+  "olusturma": "2026-12-16T01:33:43.328Z",
+  "durum": "acik",
+  "baslik": "‼️ Tedavi yönergesi (G-BA)",
+  "satirlar": [
+    "• Kaynak: gba-heilm-rl (kritisch) · G-BA Heilmittel-Richtlinie, geltende Fassung (Katalog, Höchstmengen, Fristen)",
+    "  + HeilM-RL_2026-08-20_iK-2027-01-01.pdf",
+    "  Kaçırılırsa: Höchstmenge/Frist veraltet → Verordnung fälschlich gültig, Absetzung."
+  ],
+  "dosyalar": [],
+  "yamaSha256": null,
+  "oneri": "Ajan çalışmadı.",
+  "ek": {
+    "quelleId": "gba-heilm-rl",
+    "neu": [
+      "www.g-ba.de/downloads/62-492-4270/HeilM-RL_2026-08-20_iK-2027-01-01.pdf"
+    ],
+    "weg": [],
+    "iz": "e452335848bc85e8",
+    "uygulanabilir": true
+  },
+  "mesajId": null,
+  "hatirlatma": 0,
+  "sonHatirlatma": null,
+  "gecmis": [
+    {
+      "zaman": "2026-12-16T01:33:43.328Z",
+      "eylem": "olusturuldu"
+    }
+  ]
+}
