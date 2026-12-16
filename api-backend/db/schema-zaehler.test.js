@@ -50,3 +50,17 @@ test('S-57 zurück (businesses Tabellenrecht + 26 Spalten) → abweichung', asyn
   assert.equal(r.status, 'abweichung');
   assert.deepEqual(r.abweichungen.map((a) => a.name).sort(), ['anon_businesses_kolon', 'anon_businesses_tablo_hakki']);
 });
+
+// Testbox 15.12.2026: Realtime legt `supabase_realtime_messages_publication` fuer
+// `realtime.messages` an; deren Tagespartitionen standen einzeln in pg_publication_tables
+// (8 statt 1) → falsche Abweichung. Die Abfrage muss das Schema `realtime` ausschliessen.
+test('publication_uye_tablo zaehlt keine Realtime-eigenen Tabellen', async () => {
+  /** @type {string[]} */
+  const gesehen = [];
+  const basis = sahteClient();
+  const client = { async query(/** @type {string} */ sql) { gesehen.push(sql); return basis.query(sql); } };
+  await zaehlerPruefen(client, erwartet, erwartet.bis_version);
+  const pub = gesehen.find((s) => s.includes('pg_publication_tables'));
+  assert.ok(pub, 'Publikationsabfrage wurde nicht ausgefuehrt');
+  assert.match(pub, /schemaname\s*<>\s*'realtime'/);
+});

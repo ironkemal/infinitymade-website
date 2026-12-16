@@ -7,7 +7,7 @@ SELECT json_build_object(
  'index',(SELECT count(*)::int FROM pg_indexes WHERE schemaname='public'),
  'auth_trigger',(SELECT count(*)::int FROM pg_trigger t JOIN pg_class c ON c.oid=t.tgrelid JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='auth' AND NOT t.tgisinternal),
  'storage_bucket',(SELECT count(*)::int FROM storage.buckets),
- 'publication_uye_tablo',(SELECT count(*)::int FROM pg_publication_tables),
+ 'publication_uye_tablo',(SELECT count(*)::int FROM pg_publication_tables WHERE schemaname<>'realtime'),
  'extension',(SELECT count(*)::int FROM pg_extension),
  'anon_profiles_kolon',(SELECT count(*)::int FROM pg_attribute a WHERE a.attrelid='public.profiles'::regclass AND a.attnum>0 AND NOT a.attisdropped AND has_column_privilege('anon',a.attrelid,a.attnum,'SELECT')),
  'anon_businesses_kolon',(SELECT count(*)::int FROM pg_attribute a WHERE a.attrelid='public.businesses'::regclass AND a.attnum>0 AND NOT a.attisdropped AND has_column_privilege('anon',a.attrelid,a.attnum,'SELECT')),

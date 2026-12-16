@@ -30,7 +30,10 @@ const SORGULAR = {
                  JOIN pg_namespace n ON n.oid = c.relnamespace
                  WHERE n.nspname = 'auth' AND NOT t.tgisinternal`,
   storage_bucket: `SELECT count(*)::int AS n FROM storage.buckets`,
-  publication_uye_tablo: `SELECT count(*)::int AS n FROM pg_publication_tables`,
+  // Ohne Schema `realtime`: der Realtime-Dienst legt selbst eine Publikation fuer
+  // `realtime.messages` an, deren Tagespartitionen hier einzeln auftauchen und mit der
+  // Laufzeit wachsen (Testbox 15.12.2026: 8 statt 1). Gezaehlt werden nur unsere Tabellen.
+  publication_uye_tablo: `SELECT count(*)::int AS n FROM pg_publication_tables WHERE schemaname <> 'realtime'`,
   extension: `SELECT count(*)::int AS n FROM pg_extension`,
   // S-56 / O-181 b (09.10.2026): anon darf profiles nur SPALTENWEISE lesen (0072).
   // has_column_privilege zählt auch ein Tabellenrecht mit — kehrt S-56 zurück,
