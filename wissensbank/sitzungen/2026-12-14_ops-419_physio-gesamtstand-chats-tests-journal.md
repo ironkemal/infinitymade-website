@@ -2,15 +2,24 @@
 titel: Physio-Gesamtstand 13./14.12. — sieben Chats, Tests, Zahlen, Zahlungsjournal (Ops #419)
 typ: sitzungsnotiz
 angelegt: 2026-12-14
-tags: [sitzung, ops-419, physio, offene-punkte, zahlungsjournal, datev, tests, migration-0180, migration-0181, migration-0182, migration-0183, migration-0184, migration-0185]
+aktualisiert: 2026-12-16
+tags: [sitzung, ops-419, physio, offene-punkte, zahlungsjournal, datev, tests, migration-0180, migration-0181, migration-0182, migration-0183, migration-0184, migration-0185, migration-0186]
 ---
 
 # Physio-Gesamtstand 13./14.12.2026
 
-> **Einstieg bei „Was ist bei der Physio offen?“.** Stand **14.12.2026, 20:30 Uhr**; vier Chats arbeiten noch, vor dem Weiterbauen also `git log origin/main` und Abschnitt 5 prüfen.
+> **Einstieg bei „Was ist bei der Physio offen?“.** Stand **14.12.2026, 20:30 Uhr**, Nachtrag **16.12.2026** direkt darunter. Vor dem Weiterbauen `git log origin/main` prüfen.
 > Keine echten Kundendaten, keine Secrets. Alle Beträge stammen aus dem QA-Konto mit erfundenen Patienten.
 > Tagesprotokolle: `fortschritte/2026-12-13.md`, `fortschritte/2026-12-14.md`. Startliste: `Physio/LAUNCH-P1.md`.
 > Vorgänger: [[2026-12-14_physio-restplan-releases-b-e-abnahme]], [[2026-12-13_ops419-b08-b10-phase1-abschluss-e6]], [[2026-12-13_ops419-abschluss-und-offene-aufgaben]].
+
+## 0. Nachtrag 16.12.2026
+
+- **Alles aus Abschnitt 5 ist live:** Zahlungsjournal, DATEV, Mahnliste, Rechnungsliste und DATEV-Erlöskonto (`c075ff68`), `0185` (`340c9b68`), `0186` gleichzeitiges Doppel-Kassieren gesperrt (`1f98929e`, andere Sitzung), dazu `6ea07c53`, `e00798bc`, `36dd1773`. Nächste freie Migration: **`0187`**.
+- **Live-Klicktest `0185` bestanden** (14.12., 21:11–21:16, QA-Konto, Inhaber): „Nicht erschienen“ → „Doch behandelt“ → „Abschluss zurücknehmen“ in zwei Runden; Testtermin wieder im Ausgangsstand. Erstattung netto 0 → die Rückfrage nennt keinen kassierten Betrag. Protokollregel (fremder Name, Rückdatierung, fremder Termin → `42501`) per Rollback geprüft. Journal und CSV Dezember: 23 Belege, 328,38 € = Datenbank.
+- **Zwei Funde daraus behoben und live (`9b9a3631`):** (1) Terminpanel zeigte bei Privat-, Selbstzahler- und BG-Verordnungen „Zuzahlung offen · Kassieren“; jetzt nicht mehr, bereits Gebuchtes bleibt sichtbar und stornierbar. Live nachgesehen: Privatrezept ohne Zeile, zwei Kassenrezepte mit „Zuzahlung kassiert“. (2) „Doch behandelt“ warf `Cannot set properties of null (setting 'hidden')` (`e.currentTarget` nach `await`), ohne Datenfolge; nur lokal per `probe:physio` bestätigt.
+- **`npm run probe` wieder ganz grün (`f70f8c6b`):** Die Attrappe von `abrechnung-verlauf-layout-probe.html` kannte `.in()`/`.range()` aus `7adc17d3` nicht; der Lauf brach dort ab, alle späteren Proben liefen nicht.
+- **Weiter offen:** DATEV-Export live (im QA-Konto fehlen Berater- und Mandantennummer), Rollen Empfang und Therapeut live (Anmeldung durch Melih), echtes Handy, Testbox; Liste in Abschnitt 6 sonst unverändert.
 
 **Kennzeichnung:** *live* = auf `origin/main` und ausgeliefert · *lokal* = committet, nicht gepusht · *in Arbeit* = nicht committet.
 
@@ -46,9 +55,10 @@ tags: [sitzung, ops-419, physio, offene-punkte, zahlungsjournal, datev, tests, m
 | `0182` | Sitzungsabschluss zurücknehmen | `20261214095311` |
 | `0183` | Erstattung, Storno nur bei Saldo 0 | `20261214114502` |
 | `0184` | `invoice_client_grenzen` | `20261214144310` |
-| `0185` | „Nicht erschienen“ atomar, Korrekturprotokoll, kassierter Betrag nach Erstattung | **nicht live** |
+| `0185` | „Nicht erschienen“ atomar, Korrekturprotokoll, kassierter Betrag nach Erstattung | `20261214195747` |
+| `0186` | Zuzahlung: gleichzeitiges Doppel-Kassieren sperren | `20261214205518` |
 
-Nächste freie Nummer: **`0186`**.
+Nächste freie Nummer: **`0187`**.
 
 ### Feste Entscheidungen
 - **E1:** Physio und Ergo schulden die Zuzahlung ab dem ersten Termin voll (Physio § 8 Abs. 4, Ergo § 8 Abs. 3 der Verträge). Logopädie: keine Regel gefunden, dort nach Erbrachtem (Annahme).
@@ -90,7 +100,7 @@ SQL-Tests je Migration: `0180` 17/17 · `0182` 61 Fälle · `0183` 14/14 · `018
 
 ### Kleine Auffälligkeiten aus dem Gesamttest (niedrig, noch nicht behoben)
 - Offene-Posten-Liste zeigt einen gebuchten Posten noch etwa 3 Sekunden.
-- Terminpanel zeigt bei Privatverordnungen „Zuzahlung offen · Kassieren“.
+- ~~Terminpanel zeigt bei Privatverordnungen „Zuzahlung offen · Kassieren“.~~ Behoben 14.12. (`9b9a3631`).
 - Zahlungsdialog wächst beim Eintippen, „Buchen“ rutscht nach unten.
 - Rechnungseditor zeigt bei GKV-Zuzahlung nur den Anteil der erbrachten Sitzungen; das Speichern ist bei Abweichung gesperrt.
 - Abschlussdialog öffnet auch bei einem Entwurf mit zurückgenommener Sitzung; der Server lehnt richtig ab.
@@ -105,10 +115,10 @@ Rollen Empfang und Therapeut im Browser (im QA-Konto ist **kein Empfang-Konto ak
 | Stelle | Folge ab 1001 Zeilen | Stand |
 |---|---|---|
 | Auswertung, Offene Posten | Summen zu niedrig | **live** `eda0f7ae` |
-| Journal und CSV | älteste (Anzeige) bzw. **neueste** (CSV) Belege fehlen, Summe falsch, „bereits storniert“ falsch | lokal `00ab7a12` |
-| DATEV-Export | Buchungen fehlen beim Steuerberater | lokal `462b8301` |
-| Mahnliste | bezahlte Verordnungen gelten als offen, **falsche Mahnung** möglich | lokal `bdbbbcbd` |
-| Rechnungsliste, Abrechnungsverlauf | Einträge fehlen | lokal `7adc17d3` |
+| Journal und CSV | älteste (Anzeige) bzw. **neueste** (CSV) Belege fehlen, Summe falsch, „bereits storniert“ falsch | **live** (`c075ff68`), `00ab7a12` |
+| DATEV-Export | Buchungen fehlen beim Steuerberater | **live** (`c075ff68`), `462b8301` |
+| Mahnliste | bezahlte Verordnungen gelten als offen, **falsche Mahnung** möglich | **live** (`c075ff68`), `bdbbbcbd` |
+| Rechnungsliste, Abrechnungsverlauf | Einträge fehlen | **live** (`c075ff68`), `7adc17d3` |
 | Mahnliste: offene Ausfallrechnungen | nur theoretisch | offen (gesichert in `refs/sicherung/datev-mahnliste-doppelt`) |
 
 - **Bausteine:** Backend `alleSeiten` und `inBloecken` (`api-backend/lib/praxis-nutzung.js`), Frontend `ladeAlleSeiten` (`module/alle-seiten.js`, lokal).
@@ -117,7 +127,7 @@ Rollen Empfang und Therapeut im Browser (im QA-Konto ist **kein Empfang-Konto ak
 - **Hinweistext „Zuzahlung extern“:** `legal-de` ohne Veto, ein Satz zu § 43c und § 61 SGB V ergänzt (`8ab4b1b0`, lokal).
 - **DATEV-Erlöskonto (`bb44d846`, lokal):** Zahlungen zu Privat-, Selbstzahler- und BG-Rechnungen **mit Verordnung** landeten im DATEV-Export auf dem Zuzahlungskonto. Jetzt entscheidet die Rechnungsart (`api-backend/lib/datev.js`).
 
-## 5. Was gerade läuft (14.12., 20:30)
+## 5. Was gerade läuft (14.12., 20:30) — überholt, siehe Abschnitt 0
 
 | Chat | Arbeitsstand | Nächster Schritt |
 |---|---|---|
@@ -129,7 +139,7 @@ Rollen Empfang und Therapeut im Browser (im QA-Konto ist **kein Empfang-Konto ak
 ## 6. Offen
 
 **Vor dem Start**
-1. Journal, DATEV und Mahnliste pushen; `0185` einspielen und pushen; danach live nachtesten.
+1. ~~Journal, DATEV und Mahnliste pushen; `0185` einspielen und pushen; danach live nachtesten.~~ Erledigt bis auf DATEV live (Abschnitt 0).
 2. Rollen Empfang und Therapeut (Melih aktiviert im QA-Konto ein Empfang-Konto und meldet sich an).
 3. Echtes Handy 390 px: Termin, Notiz, Abschluss, Buchungsseite (Melih).
 4. Testbox aktualisieren, Migrationen `0180`–`0185` und Selbstcheck prüfen, Abnahme mit zwei Standorten.
@@ -150,4 +160,6 @@ Rollen Empfang und Therapeut im Browser (im QA-Konto ist **kein Empfang-Konto ak
 - **Nur ein Chat räumt auf.** Am 14.12. löschten mehrere Chats gleichzeitig Worktrees und trafen den aktiven von Physio 4. Verloren ging nichts. Neue Worktrees sofort mit `git worktree lock` sperren.
 - **Nächsten Chat erst öffnen, wenn der Vorgänger gepusht hat.** Wartende Chats nehmen ein „Start“ von anderen Chats nicht an.
 - **Gates sehen neue Migrationen erst nach `git add`.** Vor Live-SQL stagen und `check-security-definer-grants` laufen lassen.
+- **Testattrappen antworten nie im selben Tick.** Die Physio-Attrappe antwortete synchron, deshalb fiel `e.currentTarget` nach `await` keiner Probe auf. Seit `9b9a3631` antwortet sie beim Schreiben verzögert.
+- **Eine rote Probe stoppt `npm run probe`.** Danach liefen alle weiteren Proben nicht; ein grüner Teil-Lauf ist kein grüner Gesamtlauf.
 - **Neue Belegart heißt: alle Summen prüfen.** Nach `0183` zählten neun Stellen die Erstattung nicht mit. Deshalb gibt es jetzt `SALDO_BELEGARTEN` an einer Stelle.
