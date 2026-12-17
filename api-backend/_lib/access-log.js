@@ -135,21 +135,25 @@ export async function logAccess(supabase, entry) {
 // explicit logAccess from their handler with the resource owner_id).
 /**
  * @param {{ from: (table: string) => any }} supabase
- * @param {{ resourceMap?: Record<string, string>, skipPaths?: string[] }} [opts]
+ * @param {{ resourceMap?: Record<string, string>, skipPaths?: string[], skipVollpfade?: string[] }} [opts]
  */
 export function accessLogger(supabase, opts = {}) {
-  const { resourceMap, skipPaths = ['/health', '/api/booking/get-slots', '/api/booking/create'] } = opts;
+  const { resourceMap, skipPaths = ['/health', '/api/booking/get-slots', '/api/booking/create'], skipVollpfade = ['/api/ausfall-melden'] } = opts;
   /** @type {Array<[RegExp, string]> | null} */
   const resourceMapEntries = resourceMap ? Object.entries(resourceMap).map(([k, v]) => [new RegExp('^' + k), v]) : null;
 
   /**
-   * @param {{ method: string, path: string, user?: { id?: string }, userId?: string, ownerId?: string, businessId?: string, ip?: string, headers: import('node:http').IncomingHttpHeaders }} req
+   * @param {{ method: string, baseUrl?: string, path: string, user?: { id?: string }, userId?: string, ownerId?: string, businessId?: string, ip?: string, headers: import('node:http').IncomingHttpHeaders }} req
    * @param {{ on: (event: string, listener: () => void) => void, statusCode: number }} res
    * @param {() => void} next
    */
   return (req, res, next) => {
     if (req.method === 'OPTIONS') return next();
     if (skipPaths.some(p => req.path === p || req.path.startsWith(p))) return next();
+    // Unter app.use('/api', …) fehlt '/api' in req.path. „Ausfall melden“ protokolliert datensparsam selbst
+    // (DB-Funktion, ohne IP/User-Agent, Konsey §8) — deshalb hier über baseUrl + path ausgenommen.
+    const vollpfad = (req.baseUrl || '') + (req.path || '');
+    if (skipVollpfade.some(p => vollpfad === p || vollpfad.startsWith(p + '/'))) return next();
 
     const t0 = Date.now();
     res.on('finish', () => {

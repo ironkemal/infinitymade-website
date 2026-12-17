@@ -22,6 +22,15 @@ import { emit } from './signal.js?v=20260813';
  * Einträge mit `einzelfreigabe: true` erben niemals vom Gruppen-Default.
  * @type {ReadonlyArray<{ id: string, label: string, einzelfreigabe?: boolean }>}
  */
+/**
+ * Meldet der Server die Funktion als freigeschaltet (Berechtigungsantwort `aktiv: true`)? Bis dahin bietet der
+ * Rechte-Tab das Einzelrecht nicht zum Vergeben an (Konsey: Recht zuletzt vergeben); schon vergebene Rechte
+ * bleiben zum Entziehen sichtbar. Unbekannt = aus.
+ */
+let ausfallFreigeschaltet = false;
+/** @param {unknown} wert */
+export function merkeAusfallFreigeschaltet(wert) { ausfallFreigeschaltet = wert === true; }
+
 export const RBAC_MODULES = Object.freeze([
   { id: 'dashboard',      label: 'Übersicht' },
   { id: 'calendar',       label: 'Termine' },
@@ -50,6 +59,7 @@ export const AUSFALL_TEXTE = Object.freeze({
   pruefErfolg: 'Als geprüft markiert.',
   laufendBadge: 'Läuft gerade',
   fehlerStandard: 'Nicht gespeichert, Leitung anrufen.',
+  anruflisteFehlt: 'Eingetragen. Die Termine dieses Tages konnten nicht geladen werden — bitte im Kalender nachsehen und die Patient:innen anrufen.',
 });
 
 /** @param {unknown} s */
@@ -66,7 +76,7 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({
  * @returns {string}
  */
 export function renderRbacModulZeilen(overrideMap = {}, groupAccess = {}) {
-  return RBAC_MODULES.map((m) => {
+  return RBAC_MODULES.filter((m) => m.id !== 'ausfall_melden' || ausfallFreigeschaltet || overrideMap[m.id] === true).map((m) => {
     const gruppenStandard = m.einzelfreigabe ? false : groupAccess[m.id] === true;
     const effective = overrideMap[m.id] !== undefined ? !!overrideMap[m.id] : gruppenStandard;
     const isOverride = overrideMap[m.id] !== undefined;
@@ -139,12 +149,21 @@ function telHref(nummer) {
  * Rendert die datensparsame Anrufliste nach einer kurzfristigen Ausfallmeldung (Konsey §6).
  * Nur Termine ab jetzt, laufende klar markiert; kein Absage- oder Vertretungs-Knopf.
  *
- * @param {Array<{ id?: string, start_time: string, end_time?: string|null, patientName: string, telefon?: string, leistung?: string, laufend?: boolean }>} termine
+ * @param {Array<{ id?: string, start_time: string, end_time?: string|null, patientName: string, telefon?: string, leistung?: string, laufend?: boolean }> | null} termine  null = Liste nicht ladbar
  * @param {{ zielName?: string, datum?: string }} [meta]
  * @returns {string}
  */
 export function renderAusfallAnruflisteHtml(termine = [], meta = {}) {
   const kopf = `${AUSFALL_TEXTE.gesperrt}${meta.zielName ? ` · ${meta.zielName}` : ''}${meta.datum ? ` (${datumDe(meta.datum)})` : ''}`;
+  if (termine === null) {
+    // Gespeichert, aber die Termine ließen sich nicht laden: NIE „keine Termine“ behaupten.
+    return `
+      <div role="alert" style="padding:12px 14px;border:1px solid var(--warning, #d97706);border-radius:8px;background:var(--bg-card-solid);color:var(--text-main);">
+        <div style="font-weight:600;margin-bottom:4px;">${esc(kopf)}</div>
+        <div style="font-size:13px;">${esc(AUSFALL_TEXTE.anruflisteFehlt)}</div>
+        <div style="font-size:12px;color:var(--text-muted);margin-top:6px;">${esc(AUSFALL_TEXTE.pflichtHinweis)}</div>
+      </div>`;
+  }
   if (!termine.length) {
     return `
       <div style="padding:12px 14px;border:1px solid var(--border);border-radius:8px;background:var(--bg-card-solid);color:var(--text-main);">
@@ -338,8 +357,11 @@ export async function oeffneAusfallMeldenDialog({
     submitBtn.disabled = false;
   };
 
+  // Wechselt die Person, während die Tage noch laden, darf die ältere Antwort nichts mehr anzeigen.
+  let tageAnfrageNr = 0;
   if (zielSel) {
     zielSel.onchange = async () => {
+      const nr = ++tageAnfrageNr;
       aktuelleDaten = null;
       zeigeFehler('');
       if (tagWrap) tagWrap.hidden = true;
@@ -349,9 +371,10 @@ export async function oeffneAusfallMeldenDialog({
       if (!zielId) return;
       try {
         const r = await fetch(`${base}/ausfall-melden/tage?zielId=${encodeURIComponent(zielId)}`, {
-          headers: { Authorization: `Bearer ${token}` },
+          headers: { Authorization: `Bearer ${await getToken()}` },
         });
         const body = await r.json().catch(() => ({}));
+        if (nr !== tageAnfrageNr || zielSel.value !== zielId) return;
         if (!r.ok || !Array.isArray(body?.tage) || !body.tage.length) {
           zeigeFehler(body?.error || AUSFALL_TEXTE.fehlerStandard);
           return;
@@ -366,7 +389,7 @@ export async function oeffneAusfallMeldenDialog({
         if (tagWrap) tagWrap.hidden = false;
         aktualisiereBestaetigung();
       } catch {
-        zeigeFehler(AUSFALL_TEXTE.fehlerStandard);
+        if (nr === tageAnfrageNr) zeigeFehler(AUSFALL_TEXTE.fehlerStandard);
       }
     };
   }
@@ -380,7 +403,7 @@ export async function oeffneAusfallMeldenDialog({
         const r = await fetch(`${base}/ausfall-melden`, {
           method: 'POST',
           headers: {
-            Authorization: `Bearer ${token}`,
+            Authorization: `Bearer ${await getToken()}`,
             'Content-Type': 'application/json',
           },
           body: JSON.stringify({ zielId: zielSel.value, datum: tagSel.value }),
@@ -393,7 +416,7 @@ export async function oeffneAusfallMeldenDialog({
         }
         if (formBereich) formBereich.hidden = true;
         if (ergebnisBox) {
-          const liste = Array.isArray(body?.anrufliste) ? body.anrufliste : [];
+          const liste = body?.anrufliste === null ? null : (Array.isArray(body?.anrufliste) ? body.anrufliste : []);
           ergebnisBox.innerHTML = renderAusfallAnruflisteHtml(liste, {
             zielName: body?.zielName,
             datum: body?.datum,
@@ -408,7 +431,7 @@ export async function oeffneAusfallMeldenDialog({
                 therapeutName: body?.zielName || '',
                 von: body?.datum || '',
                 bis: body?.datum || '',
-                termine: liste.map((/** @type {any} */ t) => ({
+                termine: (liste || []).map((/** @type {any} */ t) => ({
                   ...t,
                   statusLabel: t.laufend ? AUSFALL_TEXTE.laufendBadge : '',
                 })),
@@ -489,6 +512,25 @@ export async function ladeUndZeigePruefHinweise({ bannerEl, apiBase, getToken, s
 }
 
 /**
+ * Fragt nur ab, ob der Server die Funktion freigeschaltet meldet (für den Rechte-Tab des Inhabers).
+ * @param {{ apiBase: string, getToken: () => Promise<string> }} p
+ */
+async function frageFreischaltung({ apiBase, getToken }) {
+  try {
+    const token = await getToken();
+    if (!token) return;
+    const r = await fetch(`${String(apiBase || '/api').replace(/\/+$/, '')}/ausfall-melden/berechtigung`, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    if (!r.ok) return;
+    const body = await r.json().catch(() => ({}));
+    merkeAusfallFreigeschaltet(body?.aktiv);
+  } catch {
+    merkeAusfallFreigeschaltet(false);
+  }
+}
+
+/**
  * Verdrahtet Button (Mitarbeiter mit Einzelfreigabe) und Prüfbanner (Inhaber) im Dashboard.
  *
  * @param {object} deps
@@ -511,7 +553,10 @@ export async function verbindeAusfallMelden({
 }) {
   if (isOwner) {
     if (buttonEl) buttonEl.hidden = true;
-    await ladeUndZeigePruefHinweise({ bannerEl, apiBase, getToken, showToast });
+    await Promise.all([
+      ladeUndZeigePruefHinweise({ bannerEl, apiBase, getToken, showToast }),
+      frageFreischaltung({ apiBase, getToken }),
+    ]);
     return;
   }
   if (bannerEl) { bannerEl.innerHTML = ''; bannerEl.hidden = true; }
@@ -526,6 +571,7 @@ export async function verbindeAusfallMelden({
     });
     if (!r.ok) return;
     const body = await r.json().catch(() => ({}));
+    merkeAusfallFreigeschaltet(body?.aktiv);
     const ziele = Array.isArray(body?.ziele) ? body.ziele : [];
     if (!body?.erlaubt || !ziele.length) return;
     buttonEl.hidden = false;

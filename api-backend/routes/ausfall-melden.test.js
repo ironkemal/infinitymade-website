@@ -17,16 +17,18 @@ const ENTRY_ID = 'd1000000-0000-4000-8000-000000000099';
 
 /**
  * Minimaler In-Memory-Supabase-Fake für Routentests.
- * @param {{ rpcResult?: { data?: any, error?: any }, overrides?: any[], bookings?: any[], timeOffs?: any[], dataAccessLog?: any[] }} [cfg]
+ * @param {{ rpcResult?: { data?: any, error?: any }, aktiv?: boolean, fehlerTabelle?: string, overrides?: any[], bookings?: any[], timeOffs?: any[], dataAccessLog?: any[], profiles?: any[], leads?: any[], eba?: any[] }} [cfg]
  */
 function erstelleFakeSupabase(cfg = {}) {
   /** @type {any[]} */
   const writes = [];
   /** @type {any[]} */
   const rpcCalls = [];
+  /** @type {Array<{ table: string, ops: string[] }>} */
+  const reads = [];
 
   const tabellen = {
-    profiles: [
+    profiles: cfg.profiles ?? [
       { id: OWNER, role: 'owner', owner_id: null, is_active: true, business_name: 'Praxis Leitung' },
       { id: MELDER, role: 'employee', owner_id: OWNER, is_active: true, business_name: 'Empfang NordSued' },
       { id: ZIEL, role: 'employee', owner_id: OWNER, is_active: true, business_name: 'Therapeutin Anna' },
@@ -36,7 +38,7 @@ function erstelleFakeSupabase(cfg = {}) {
       { id: BIZ1, owner_id: OWNER, business_name: 'Standort Nord', closed_days: [0, 6] },
       { id: BIZ2, owner_id: OWNER, business_name: 'Standort Süd', closed_days: [0, 6] },
     ],
-    employee_business_assignments: [
+    employee_business_assignments: cfg.eba ?? [
       { employee_id: MELDER, business_id: BIZ1 },
       { employee_id: MELDER, business_id: BIZ2 },
       { employee_id: ZIEL, business_id: BIZ1 },
@@ -70,11 +72,15 @@ function erstelleFakeSupabase(cfg = {}) {
     let mode = 'select';
     /** @type {any} */
     let payload = null;
+    /** @type {[number, number] | null} */
+    let bereich = null;
+    /** @type {string[]} */
+    const ops = [];
 
     const builder = {
       select() { return builder; },
-      eq(/** @type {string} */ k, /** @type {any} */ v) { filters.push((r) => String(r[k]) === String(v)); return builder; },
-      in(/** @type {string} */ k, /** @type {any[]} */ vals) { filters.push((r) => vals.map(String).includes(String(r[k]))); return builder; },
+      eq(/** @type {string} */ k, /** @type {any} */ v) { ops.push(`eq:${k}`); filters.push((r) => String(r[k]) === String(v)); return builder; },
+      in(/** @type {string} */ k, /** @type {any[]} */ vals) { ops.push(`in:${k}`); filters.push((r) => vals.map(String).includes(String(r[k]))); return builder; },
       is(/** @type {string} */ k, /** @type {any} */ v) { filters.push((r) => (r[k] ?? null) === v); return builder; },
       not(/** @type {string} */ k, /** @type {string} */ op, /** @type {any} */ v) {
         if (op === 'is' && v === null) filters.push((r) => r[k] !== null && r[k] !== undefined);
@@ -82,6 +88,8 @@ function erstelleFakeSupabase(cfg = {}) {
       },
       gte() { return builder; },
       lte() { return builder; },
+      lt() { return builder; },
+      range(/** @type {number} */ von, /** @type {number} */ bis) { bereich = [von, bis]; return builder; },
       or() { return builder; },
       order() { return builder; },
       limit() { return builder; },
@@ -101,8 +109,11 @@ function erstelleFakeSupabase(cfg = {}) {
             error: null,
           }).then(res, rej);
         }
+        reads.push({ table, ops });
+        if (cfg.fehlerTabelle === table) return Promise.resolve({ data: null, error: { code: 'XX000', message: 'Lesefehler' } }).then(res, rej);
         const matched = rows.filter((r) => filters.every((f) => f(r)));
-        return Promise.resolve({ data: matched, error: null }).then(res, rej);
+        const seite = bereich ? matched.slice(bereich[0], bereich[1] + 1) : matched;
+        return Promise.resolve({ data: seite, error: null }).then(res, rej);
       },
     };
     return builder;
@@ -111,11 +122,17 @@ function erstelleFakeSupabase(cfg = {}) {
   /** @param {string} name @param {any} args */
   async function rpc(name, args) {
     rpcCalls.push({ name, args });
+    const istProbe = Object.values(args || {}).every((v) => v === null);
+    if (istProbe) {
+      return cfg.aktiv === false
+        ? { data: null, error: { code: '42501', message: 'permission denied for function ausfall_melden_speichern' } }
+        : { data: { bereit: true }, error: null };
+    }
     if (cfg.rpcResult) return cfg.rpcResult;
     return { data: { id: ENTRY_ID, employee_id: args.p_ziel_id, zieltag: args.p_tag }, error: null };
   }
 
-  return { from, rpc, writes, rpcCalls };
+  return { from, rpc, writes, rpcCalls, reads };
 }
 
 /**
@@ -163,9 +180,7 @@ test('GET /berechtigung: Melder mit beiden Standorten sieht Ziel; Teilrecht an n
 });
 
 test('POST /ausfall-melden: gesperrte DB-Funktion liefert 503 und schreibt NIE direkt in time_offs', async () => {
-  const sb = erstelleFakeSupabase({
-    rpcResult: { data: null, error: { code: '42501', message: 'permission denied for function ausfall_melden_speichern' } },
-  });
+  const sb = erstelleFakeSupabase({ aktiv: false });
   const r = await callRoute(
     sb,
     { userId: MELDER, tenantId: OWNER, role: 'employee' },
@@ -175,9 +190,10 @@ test('POST /ausfall-melden: gesperrte DB-Funktion liefert 503 und schreibt NIE d
   );
   assert.equal(r.status, 503);
   assert.equal(r.body.code, 'AUSFALL_NICHT_FREIGESCHALTET');
-  assert.equal(sb.rpcCalls.length, 1);
-  assert.equal(sb.rpcCalls[0].args.p_melder_id, MELDER);
+  assert.equal(sb.rpcCalls.length, 1, 'nur die Freischaltungs-Probe');
+  assert.equal(sb.rpcCalls[0].args.p_melder_id, null);
   assert.equal(sb.writes.length, 0, 'Kein Direktschreiben in time_offs als Rückfall!');
+  assert.equal(sb.reads.length, 0, 'Ausgeschaltet: keine Tabelle gelesen');
 });
 
 test('POST /ausfall-melden: Erfolg gibt Anrufliste ab jetzt mit laufend-Markierung zurück', async () => {
@@ -245,4 +261,107 @@ test('GET /ausfall-melden/offen: nur Inhaber, zeigt nur protokollierte Meldungen
   assert.equal(rOwn.body.eintraege[0].personName, 'Therapeutin Anna');
   assert.equal(rOwn.body.eintraege[0].melderName, 'Empfang NordSued');
   assert.equal(rOwn.body.eintraege[0].datum, '2026-12-01');
+});
+
+// ── Härtung 0188 / Abgleich 16.12.2026 ─────────────────────────────────────────────────────────
+
+test('ausgeschaltet: Berechtigung sagt aktiv:false, Tage/Sperre 503 — ohne eine Tabelle zu lesen', async () => {
+  const sb = erstelleFakeSupabase({ aktiv: false });
+  const rBer = await callRoute(sb, { userId: MELDER, tenantId: OWNER, role: 'employee' }, 'GET', '/api/ausfall-melden/berechtigung');
+  assert.equal(rBer.status, 200);
+  assert.deepEqual(rBer.body, { erlaubt: false, ziele: [], aktiv: false });
+  const rTage = await callRoute(sb, { userId: MELDER, tenantId: OWNER, role: 'employee' }, 'GET', `/api/ausfall-melden/tage?zielId=${ZIEL}`);
+  assert.equal(rTage.status, 503);
+  assert.equal(rTage.body.code, 'AUSFALL_NICHT_FREIGESCHALTET');
+  const rSperre = await callRoute(sb, { userId: OWNER, tenantId: OWNER, role: 'owner' }, 'POST', '/api/ausfall-melden/sperre-aufheben', { zielId: ZIEL, datum: '2026-12-01' });
+  assert.equal(rSperre.status, 503);
+  assert.equal(sb.reads.length, 0, 'keine Tabelle im Aus-Zustand');
+  assert.equal(sb.writes.length, 0);
+  assert.ok(sb.rpcCalls.every((c) => Object.values(c.args).every((v) => v === null)), 'nur Proben, nie ein echter Aufruf');
+});
+
+test('Probe: alter Rumpf (0143 wirft bei NULL) oder fehlende Funktion gilt als ausgeschaltet', async () => {
+  for (const fehler of [
+    { code: '22023', message: 'AUSFALL_UNGUELTIGE_EINGABE' },
+    { code: 'PGRST202', message: 'Could not find the function' },
+  ]) {
+    const sb = erstelleFakeSupabase();
+    sb.rpc = async (/** @type {string} */ name, /** @type {any} */ args) => { sb.rpcCalls.push({ name, args }); return { data: null, error: fehler }; };
+    const r = await callRoute(sb, { userId: MELDER, tenantId: OWNER, role: 'employee' }, 'GET', '/api/ausfall-melden/berechtigung');
+    assert.equal(r.body.aktiv, false, fehler.code);
+    assert.equal(sb.reads.length, 0);
+  }
+});
+
+test('Standortzuordnungen nur für Standorte der eigenen Praxis abgefragt (in business_id)', async () => {
+  const sb = erstelleFakeSupabase();
+  await callRoute(sb, { userId: MELDER, tenantId: OWNER, role: 'employee' }, 'GET', '/api/ausfall-melden/berechtigung');
+  const eba = sb.reads.filter((r) => r.table === 'employee_business_assignments');
+  assert.ok(eba.length >= 1);
+  assert.ok(eba.every((r) => r.ops.includes('in:business_id')), 'nie ohne Mandantenfilter');
+});
+
+test('Lesefehler in der Praxisliste → 500 statt still unvollständiger Liste', async () => {
+  const sb = erstelleFakeSupabase({ fehlerTabelle: 'mitarbeiter_anstellung' });
+  const r = await callRoute(sb, { userId: MELDER, tenantId: OWNER, role: 'employee' }, 'GET', '/api/ausfall-melden/berechtigung');
+  assert.equal(r.status, 500);
+});
+
+test('POST: Anrufliste mit Gruppentermin-Teilnehmenden, Kopf selbst nicht; fremde Leads ausgeblendet', async () => {
+  const sb = erstelleFakeSupabase({
+    bookings: [
+      { id: 'bk-gruppe', owner_id: OWNER, user_id: ZIEL, is_group: true, start_time: '2026-12-01T09:00:00Z', end_time: '2026-12-01T10:00:00Z', status: 'confirmed', customer_name: 'Gruppenkopf' },
+      { id: 'bk-tn1', owner_id: OWNER, user_id: MELDER, group_parent_id: 'bk-gruppe', start_time: '2026-12-01T09:00:00Z', end_time: '2026-12-01T10:00:00Z', status: 'confirmed', customer_name: 'Teilnehmer Eins', leads: { owner_id: OWNER, first_name: 'Tea', last_name: 'Eins', phone: '0170111' } },
+      { id: 'bk-einzel', owner_id: OWNER, user_id: ZIEL, start_time: '2026-12-01T11:00:00Z', end_time: '2026-12-01T11:30:00Z', status: 'confirmed', customer_name: 'Einzel', leads: { owner_id: 'fremd', first_name: 'Fremd', last_name: 'Lead', phone: '0999' } },
+    ],
+  });
+  const r = await callRoute(sb, { userId: MELDER, tenantId: OWNER, role: 'employee' }, 'POST', '/api/ausfall-melden', { zielId: ZIEL, datum: '2026-12-01' });
+  assert.equal(r.status, 201);
+  assert.deepEqual(r.body.anrufliste.map((/** @type {any} */ t) => t.id), ['bk-tn1', 'bk-einzel']);
+  assert.equal(r.body.anrufliste[0].patientName, 'Tea Eins');
+  assert.equal(r.body.anrufliste[1].patientName, 'Einzel', 'fremder Lead nicht angezeigt');
+  assert.equal(r.body.anrufliste[1].telefon, '');
+});
+
+test('POST: Anrufliste nicht ladbar → anrufliste:null (nie eine scheinbar leere Liste)', async () => {
+  const sb = erstelleFakeSupabase({ fehlerTabelle: 'bookings' });
+  const r = await callRoute(sb, { userId: MELDER, tenantId: OWNER, role: 'employee' }, 'POST', '/api/ausfall-melden', { zielId: ZIEL, datum: '2026-12-01' });
+  assert.equal(r.status, 201);
+  assert.equal(r.body.ok, true);
+  assert.equal(r.body.anrufliste, null);
+});
+
+test('sperre-aufheben: fremde Person 404, Großbuchstaben-UUID wird kanonisch protokolliert', async () => {
+  const sb = erstelleFakeSupabase();
+  const rFremd = await callRoute(sb, { userId: OWNER, tenantId: OWNER, role: 'owner' }, 'POST', '/api/ausfall-melden/sperre-aufheben', { zielId: '20000000-0000-4000-8000-000000000002', datum: '2026-12-01' });
+  assert.equal(rFremd.status, 404);
+  assert.equal(sb.writes.length, 0);
+
+  const sb2 = erstelleFakeSupabase();
+  // Die DB vergleicht uuid-Werte unabhängig von der Schreibweise; die Attrappe bildet das nach.
+  const orig = sb2.from;
+  sb2.from = (/** @type {string} */ t) => {
+    const b = orig(t);
+    if (t !== 'profiles') return b;
+    const eq = b.eq;
+    b.eq = (/** @type {string} */ k, /** @type {any} */ v) => eq(k, k === 'id' ? String(v).toLowerCase() : v);
+    return b;
+  };
+  const r = await callRoute(sb2, { userId: OWNER, tenantId: OWNER, role: 'owner' }, 'POST', '/api/ausfall-melden/sperre-aufheben', { zielId: ZIEL.toUpperCase(), datum: '2026-12-01' });
+  assert.equal(r.status, 200);
+  const log = sb2.writes.find((w) => w.table === 'data_access_log');
+  assert.equal(log.payload.metadata.betroffener_id, ZIEL, 'kanonisch aus der DB, nicht aus dem Body');
+});
+
+test('Inhaber-Routen verlangen role=owner UND userId=tenantId', async () => {
+  const sb = erstelleFakeSupabase();
+  for (const [methode, pfad, body] of [
+    ['GET', '/api/ausfall-melden/offen', undefined],
+    ['POST', `/api/ausfall-melden/${ENTRY_ID}/pruefen`, undefined],
+    ['POST', '/api/ausfall-melden/sperre-aufheben', { zielId: ZIEL, datum: '2026-12-01' }],
+  ]) {
+    const r = await callRoute(sb, { userId: MELDER, tenantId: OWNER, role: 'owner' }, /** @type {string} */ (methode), /** @type {string} */ (pfad), body);
+    assert.equal(r.status, 403, String(pfad));
+  }
+  assert.equal(sb.writes.length, 0);
 });

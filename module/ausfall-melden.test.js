@@ -8,6 +8,7 @@ import {
   berechneScopeOverrides,
   renderAusfallAnruflisteHtml,
   renderPruefHinweisBannerHtml,
+  merkeAusfallFreigeschaltet,
 } from './ausfall-melden.js';
 
 test('RBAC_MODULES: enthält ausfall_melden als reine Einzelfreigabe (standardmäßig aus)', () => {
@@ -93,4 +94,25 @@ test('renderPruefHinweisBannerHtml: zeigt Person, Tag, Melder, Uhrzeit und Prüf
   assert.match(html, /Empfang 1/);
   assert.match(html, /Als geprüft markieren/);
   assert.doesNotMatch(html, /genehmigt/i);
+});
+
+test('Rechte-Tab: Einzelrecht ausfall_melden erst anbieten, wenn der Server freigeschaltet meldet', () => {
+  merkeAusfallFreigeschaltet(false);
+  assert.doesNotMatch(renderRbacModulZeilen({}, {}), /data-perm="ausfall_melden"/, 'aus: nicht vergebbar');
+  // schon vergebenes Recht bleibt sichtbar, damit der Inhaber es entziehen kann
+  assert.match(renderRbacModulZeilen({ ausfall_melden: true }, {}), /data-perm="ausfall_melden" checked/);
+  merkeAusfallFreigeschaltet('true'); // nur echtes true zählt
+  assert.doesNotMatch(renderRbacModulZeilen({}, {}), /data-perm="ausfall_melden"/);
+  merkeAusfallFreigeschaltet(true);
+  assert.match(renderRbacModulZeilen({}, {}), /data-perm="ausfall_melden"/);
+  merkeAusfallFreigeschaltet(false);
+});
+
+test('Anrufliste nicht ladbar (null): Hinweis statt „keine Termine“, kein Druckknopf', () => {
+  const html = renderAusfallAnruflisteHtml(null, { zielName: 'Anna', datum: '2026-12-01' });
+  assert.match(html, /konnten nicht geladen werden/);
+  assert.match(html, /role="alert"/);
+  assert.doesNotMatch(html, /Keine offenen Termine/);
+  assert.doesNotMatch(html, /_ausfallPrintBtn/);
+  assert.match(renderAusfallAnruflisteHtml([], {}), /Keine offenen Termine/);
 });

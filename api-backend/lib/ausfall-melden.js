@@ -351,7 +351,9 @@ export function uebersetzeDbFehler(err) {
   const msg = String(err?.message || '');
   const code = String(err?.code || '');
 
-  if (code === '42883' || /permission denied for function ausfall_melden_speichern/i.test(msg)) {
+  // PGRST202: PostgREST kennt die Funktion nicht (Migration fehlt / Schema-Cache). 42501 allein reicht nicht:
+  // den Code nutzt auch die Rechteprüfung IN der Funktion (AUSFALL_RECHT_FEHLT usw.).
+  if (code === 'PGRST202' || code === '42883' || /permission denied for function ausfall_melden_speichern/i.test(msg)) {
     return {
       status: 503,
       code: 'AUSFALL_NICHT_FREIGESCHALTET',

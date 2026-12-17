@@ -1,6 +1,6 @@
 -- Konsey 29.11.2026: Ausfall melden (additiv) + time_offs RLS-Schließung.
--- Läuft gegen Wegwerf-PostgreSQL 17 nach vollständiger Migrationskette 0000..0143
--- (enthält 0143_ausfall_melden_additiv.sql) + db/entwuerfe/0133_time_offs_rls_schliessen.sql.
+-- Läuft gegen Wegwerf-PostgreSQL 17 nach vollständiger Migrationskette (enthält 0143_ausfall_melden_additiv.sql)
+-- + db/entwuerfe/ausfall_melden_haertung.sql + db/entwuerfe/0133_time_offs_rls_schliessen.sql.
 -- Synthetische Testdaten; alles wird per ROLLBACK zurückgerollt.
 \set ON_ERROR_STOP on
 BEGIN;
@@ -161,6 +161,10 @@ BEGIN
 END $$;
 RESET ROLE;
 
+-- Mit der Härtung (db/entwuerfe/ausfall_melden_haertung.sql) lehnt die Funktion einen schon abgedeckten Tag ab (AUSFALL_SCHON_ABWESEND, eigener Test in
+-- ausfall_melden_haertung.test.sql). Die RLS-Fixture oben belegt Ziel A1 heute → für Teil 3 entfernen.
+DELETE FROM public.time_offs WHERE id IN ('d1000000-0000-4000-8000-000000000001', 'd1000000-0000-4000-8000-000000000002');
+
 -- ── 3. Atomare Funktion als service_role: alle Negativ- und Positivfälle ────────────────────
 SET LOCAL ROLE service_role;
 DO $$
@@ -272,9 +276,10 @@ BEGIN
   END;
   RAISE NOTICE 'PASS 8: Wiederholungssperre aus Protokoll bleibt nach Löschen wirksam';
 
-  -- 3l. Nach Inhaber-Freigabe (SPERRE_AUFGEHOBEN) wieder möglich
-  INSERT INTO public.data_access_log(user_id, owner_id, method, path, resource, action, metadata)
-  VALUES ('10000000-0000-4000-8000-000000000001', '10000000-0000-4000-8000-000000000001', 'API', '/api/ausfall-melden/sperre-aufheben',
+  -- 3l. Nach Inhaber-Freigabe (SPERRE_AUFGEHOBEN) wieder möglich. Zeitstempel clock_timestamp(): im Test liegt
+  -- alles in EINER Transaktion, now() wäre älter als die Meldung (im Betrieb getrennte Anfragen).
+  INSERT INTO public.data_access_log(occurred_at, user_id, owner_id, method, path, resource, action, metadata)
+  VALUES (clock_timestamp(), '10000000-0000-4000-8000-000000000001', '10000000-0000-4000-8000-000000000001', 'API', '/api/ausfall-melden/sperre-aufheben',
           'ausfall_melden', 'SPERRE_AUFGEHOBEN', jsonb_build_object('betroffener_id', '10000000-0000-4000-8000-000000000003', 'zieltag', v_heute::text));
   v_res := public.ausfall_melden_speichern('10000000-0000-4000-8000-000000000002', '10000000-0000-4000-8000-000000000003', v_heute, v_heute, v_heute + 1);
   IF (v_res ->> 'id') IS NULL THEN RAISE EXCEPTION 'FAIL: Meldung nach Sperre-Aufhebung fehlgeschlagen'; END IF;

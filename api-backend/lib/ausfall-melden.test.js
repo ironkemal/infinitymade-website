@@ -163,3 +163,10 @@ test('uebersetzeDbFehler: ordnet RPC-Sperre, Wiederholung, Limit und Rechte saub
   assert.equal(uebersetzeDbFehler({ code: '42501', message: 'AUSFALL_RECHT_FEHLT' }).status, 403);
   assert.equal(uebersetzeDbFehler({ code: 'P0001', message: 'AUSFALL_SELBSTMELDUNG' }).status, 400);
 });
+
+test('uebersetzeDbFehler: fehlende Funktion (PGRST202) = nicht freigeschaltet; Rechtefehler IN der Funktion bleibt 403', () => {
+  const r = uebersetzeDbFehler({ code: 'PGRST202', message: 'Could not find the function public.ausfall_melden_speichern' });
+  assert.equal(r.status, 503);
+  assert.equal(r.code, 'AUSFALL_NICHT_FREIGESCHALTET');
+  assert.notEqual(uebersetzeDbFehler({ code: '42501', message: 'AUSFALL_RECHT_FEHLT' }).status, 503);
+});

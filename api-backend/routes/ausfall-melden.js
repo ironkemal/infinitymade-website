@@ -7,6 +7,9 @@
 //   - Bis zur RLS-Schließungs-Migration ist EXECUTE auch für service_role entzogen → 503.
 //   - Korrektur, Prüfbestätigung („geprüft“, gemeldet_von leeren) und Aufhebung der
 //     Wiederholungssperre sind ausschließlich dem Inhaber vorbehalten.
+//   - Zentrale Aus-Sperre (istAktiv): Solange die DB-Funktion nicht ausführbar ist, lesen
+//     Berechtigung/Tage/Melden/Sperre-aufheben KEINE Tabelle (Probeaufruf ohne Wirkung, ab 0188).
+//   - Alle Listen werden vollständig gelesen (alleSeiten/inBloecken): nie still gekappt, Fehler werfen.
 import express from 'express';
 import rateLimit from 'express-rate-limit';
 import { requireAuth } from '../ai/auth.js';
@@ -19,6 +22,12 @@ import {
   berlinDatumUndMinuten,
   FEHLER_UNKLAR,
 } from '../lib/ausfall-melden.js';
+import { alleSeiten, inBloecken } from '../lib/praxis-nutzung.js';
+import { berlinTagesgrenzen } from '../lib/berlin-tag.js';
+
+/** So lange gilt das Ergebnis der Freischaltungs-Probe (ms). */
+const AKTIV_MS = 60 * 1000;
+const TERMIN_FELDER = 'id, start_time, end_time, status, is_group, customer_name, customer_phone, leads!lead_id(owner_id, first_name, last_name, phone, handy), services(title)';
 
 /**
  * Lädt Mandantendaten für Berechtigungs- und Tagesprüfung frisch aus der DB.
@@ -28,46 +37,56 @@ import {
  * @param {string} heute
  */
 async function ladeKontext(supabase, tenantId, userId, heute) {
-  const [profRes, bizRes, ebaRes, ovRes, anstRes] = await Promise.all([
-    supabase
+  // Alle Abfragen mandantengebunden; die Standortzuordnungen nur für Standorte DIESER Praxis.
+  const [profile, businesses, overrides, anstellungen] = await Promise.all([
+    alleSeiten((/** @type {number} */ von, /** @type {number} */ bis) => supabase
       .from('profiles')
       .select('id, role, owner_id, is_active, business_name, owner_first_name, owner_last_name, email')
-      .or(`id.eq.${tenantId},owner_id.eq.${tenantId}`),
-    supabase
+      .or(`id.eq.${tenantId},owner_id.eq.${tenantId}`)
+      .order('id')
+      .range(von, bis)),
+    alleSeiten((/** @type {number} */ von, /** @type {number} */ bis) => supabase
       .from('businesses')
       .select('id, business_name, closed_days, owner_id')
-      .eq('owner_id', tenantId),
-    supabase
-      .from('employee_business_assignments')
-      .select('employee_id, business_id'),
-    supabase
+      .eq('owner_id', tenantId)
+      .order('id')
+      .range(von, bis)),
+    alleSeiten((/** @type {number} */ von, /** @type {number} */ bis) => supabase
       .from('employee_scope_overrides')
       .select('employee_id, business_id, module, has_access')
       .eq('employee_id', userId)
       .eq('module', 'ausfall_melden')
-      .eq('has_access', true),
-    supabase
+      .eq('has_access', true)
+      .order('business_id')
+      .range(von, bis)),
+    alleSeiten((/** @type {number} */ von, /** @type {number} */ bis) => supabase
       .from('mitarbeiter_anstellung')
       .select('employee_id, austritt_am')
-      .eq('owner_id', tenantId),
+      .eq('owner_id', tenantId)
+      .order('employee_id')
+      .range(von, bis)),
   ]);
+  const zuordnungen = await inBloecken(
+    businesses.map((/** @type {any} */ b) => String(b.id)),
+    (/** @type {string[]} */ teil, /** @type {number} */ von, /** @type {number} */ bis) => supabase
+      .from('employee_business_assignments')
+      .select('employee_id, business_id')
+      .in('business_id', teil)
+      .order('employee_id')
+      .order('business_id')
+      .range(von, bis)
+  );
 
-  for (const r of [profRes, bizRes, ebaRes, ovRes]) {
-    if (r.error) throw r.error;
-  }
-
-  const profile = Array.isArray(profRes.data) ? profRes.data : [];
-  const businesses = Array.isArray(bizRes.data) ? bizRes.data : [];
   const bizById = new Map(businesses.map((/** @type {any} */ b) => [String(b.id), b]));
   const ausgetreten = new Set(
-    (Array.isArray(anstRes?.data) ? anstRes.data : [])
+    anstellungen
       .filter((/** @type {any} */ a) => a?.austritt_am && String(a.austritt_am).slice(0, 10) < heute)
       .map((/** @type {any} */ a) => String(a.employee_id))
   );
 
   /** @type {Map<string, string[]>} */
   const standorteJePerson = new Map();
-  for (const row of Array.isArray(ebaRes.data) ? ebaRes.data : []) {
+  for (const row of zuordnungen) {
     if (!row?.employee_id || !row?.business_id || !bizById.has(String(row.business_id))) continue;
     const key = String(row.employee_id);
     const arr = standorteJePerson.get(key) || [];
@@ -77,7 +96,7 @@ async function ladeKontext(supabase, tenantId, userId, heute) {
   }
 
   const melderRechtStandorte = new Set(
-    (Array.isArray(ovRes.data) ? ovRes.data : [])
+    overrides
       .filter((/** @type {any} */ o) => o?.has_access === true && bizById.has(String(o.business_id)))
       .map((/** @type {any} */ o) => String(o.business_id))
   );
@@ -89,6 +108,45 @@ async function ladeKontext(supabase, tenantId, userId, heute) {
 function personenName(p) {
   const voll = [p?.owner_first_name, p?.owner_last_name].filter(Boolean).join(' ').trim();
   return voll || String(p?.business_name || p?.email || 'Mitarbeiter:in').trim();
+}
+
+/**
+ * Anrufliste für den gemeldeten Berliner Tag (Konsey §6): nur Termine ab jetzt. Ein Gruppenkopf ist kein
+ * Patient; seine Teilnehmenden werden über group_parent_id geladen. Leads nur aus der eigenen Praxis.
+ * Wirft bei jedem Lesefehler — der Aufrufer zeigt dann „Liste nicht ladbar“ statt einer leeren Liste.
+ * @param {any} supabase
+ * @param {{ tenantId: string, zielId: string, datum: string, jetzt: Date }} p
+ */
+async function ladeAnrufliste(supabase, { tenantId, zielId, datum, jetzt }) {
+  const grenzen = berlinTagesgrenzen(datum);
+  if (!grenzen) throw new Error('AUSFALL_TAG');
+  const termine = await alleSeiten((/** @type {number} */ von, /** @type {number} */ bis) => supabase
+    .from('bookings')
+    .select(TERMIN_FELDER)
+    .eq('owner_id', tenantId)
+    .eq('user_id', zielId)
+    .in('status', ['confirmed', 'pending'])
+    .is('group_parent_id', null)
+    .gte('start_time', grenzen.von)
+    .lt('start_time', grenzen.bisExklusiv)
+    .order('start_time', { ascending: true })
+    .order('id')
+    .range(von, bis));
+  const koepfe = termine.filter((/** @type {any} */ t) => t?.is_group === true).map((/** @type {any} */ t) => String(t.id));
+  const teilnehmer = await inBloecken(koepfe, (/** @type {string[]} */ teil, /** @type {number} */ von, /** @type {number} */ bis) => supabase
+    .from('bookings')
+    .select(TERMIN_FELDER)
+    .eq('owner_id', tenantId)
+    .in('status', ['confirmed', 'pending'])
+    .in('group_parent_id', teil)
+    .order('start_time', { ascending: true })
+    .order('id')
+    .range(von, bis));
+  return filtereAnruflisteAbJetzt(
+    [...termine.filter((/** @type {any} */ t) => t?.is_group !== true), ...teilnehmer]
+      .map((/** @type {any} */ t) => ({ ...t, leads: t?.leads && String(t.leads.owner_id) === tenantId ? t.leads : null })),
+    jetzt
+  );
 }
 
 /**
@@ -117,6 +175,31 @@ export function createAusfallMeldenRouter({
         message: { error: 'Zu viele Anfragen. Bitte kurz warten oder Praxisleitung anrufen.' },
       });
 
+  // Probeaufruf ohne Wirkung: Nur mit EXECUTE antwortet die DB-Funktion (ab 0188) auf lauter NULL mit
+  // { bereit: true }. Gesperrt (permission denied), fehlend (PGRST202) oder alter Rumpf (0143 wirft) → aus.
+  let aktivBis = 0;
+  let aktivWert = false;
+  async function istAktiv() {
+    if (Date.now() < aktivBis) return aktivWert;
+    let wert = false;
+    try {
+      const { data, error } = await supabase.rpc('ausfall_melden_speichern', {
+        p_melder_id: null, p_ziel_id: null, p_tag: null, p_heute: null, p_naechster_tag: null,
+      });
+      wert = !error && data?.bereit === true;
+    } catch {
+      wert = false;
+    }
+    aktivWert = wert;
+    aktivBis = Date.now() + AKTIV_MS;
+    return wert;
+  }
+  /** @param {any} res */
+  const ausgeschaltet = (res) => {
+    const { status, code, error } = uebersetzeDbFehler({ code: 'PGRST202' });
+    return res.status(status).json({ error, code });
+  };
+
   // ── 1. Berechtigung & wählbare Zielpersonen ───────────────────────────────────────────────
   router.get('/ausfall-melden/berechtigung', authMiddleware, limiter, async (/** @type {any} */ req, /** @type {any} */ res) => {
     try {
@@ -124,15 +207,16 @@ export function createAusfallMeldenRouter({
       const tenantId = String(req.auth?.tenantId || '');
       const role = String(req.auth?.role || '');
       const jetztBerlin = berlinDatumUndMinuten(jetzt());
-      if (!userId || !tenantId || !jetztBerlin) return res.status(401).json({ error: 'Anmeldung erforderlich.' });
+      if (!userId || !istUuid(tenantId) || !jetztBerlin) return res.status(401).json({ error: 'Anmeldung erforderlich.' });
+      if (!(await istAktiv())) return res.json({ erlaubt: false, ziele: [], aktiv: false });
 
       const k = await ladeKontext(supabase, tenantId, userId, jetztBerlin.datum);
       const melder = k.profile.find((/** @type {any} */ p) => String(p.id) === userId);
       if (!melder || melder.is_active !== true || k.ausgetreten.has(userId)) {
-        return res.json({ erlaubt: false, ziele: [] });
+        return res.json({ erlaubt: false, ziele: [], aktiv: true });
       }
 
-      const istInhaber = role === 'owner' || userId === tenantId;
+      const istInhaber = role === 'owner' && userId === tenantId;
       const ziele = k.profile
         .filter((/** @type {any} */ p) => {
           const pid = String(p.id);
@@ -152,7 +236,7 @@ export function createAusfallMeldenRouter({
         })
         .sort((/** @type {any} */ a, /** @type {any} */ b) => a.name.localeCompare(b.name, 'de-DE'));
 
-      return res.json({ erlaubt: ziele.length > 0, ziele });
+      return res.json({ erlaubt: ziele.length > 0, ziele, aktiv: true });
     } catch (err) {
       console.error('[ausfall-melden/berechtigung]', /** @type {Error} */ (err)?.message || err);
       return res.status(500).json({ error: FEHLER_UNKLAR });
@@ -169,8 +253,9 @@ export function createAusfallMeldenRouter({
       const jetztDate = jetzt();
       const jetztBerlin = berlinDatumUndMinuten(jetztDate);
 
-      if (!userId || !tenantId || !jetztBerlin) return res.status(401).json({ error: 'Anmeldung erforderlich.' });
+      if (!userId || !istUuid(tenantId) || !jetztBerlin) return res.status(401).json({ error: 'Anmeldung erforderlich.' });
       if (!istUuid(zielId) || zielId === userId) return res.status(400).json({ error: FEHLER_UNKLAR });
+      if (!(await istAktiv())) return ausgeschaltet(res);
 
       const k = await ladeKontext(supabase, tenantId, userId, jetztBerlin.datum);
       const melder = k.profile.find((/** @type {any} */ p) => String(p.id) === userId);
@@ -185,7 +270,7 @@ export function createAusfallMeldenRouter({
       const standortIds = k.standorteJePerson.get(zielId) || [];
       if (!standortIds.length) return res.status(400).json({ error: FEHLER_UNKLAR });
 
-      const istInhaber = role === 'owner' || userId === tenantId;
+      const istInhaber = role === 'owner' && userId === tenantId;
       if (!istInhaber && !standortIds.every((bid) => k.melderRechtStandorte.has(bid))) {
         return res.status(403).json({ error: 'Keine Berechtigung für alle Standorte dieser Person.' });
       }
@@ -238,10 +323,11 @@ export function createAusfallMeldenRouter({
       const jetztDate = jetzt();
       const jetztBerlin = berlinDatumUndMinuten(jetztDate);
 
-      if (!userId || !tenantId || !jetztBerlin) return res.status(401).json({ error: 'Anmeldung erforderlich.' });
+      if (!userId || !istUuid(tenantId) || !jetztBerlin) return res.status(401).json({ error: 'Anmeldung erforderlich.' });
       if (!istUuid(zielId) || !istIsoDatum(datum) || zielId === userId) {
         return res.status(400).json({ error: FEHLER_UNKLAR });
       }
+      if (!(await istAktiv())) return ausgeschaltet(res);
 
       const k = await ladeKontext(supabase, tenantId, userId, jetztBerlin.datum);
       const melder = k.profile.find((/** @type {any} */ p) => String(p.id) === userId);
@@ -256,7 +342,7 @@ export function createAusfallMeldenRouter({
       const standortIds = k.standorteJePerson.get(zielId) || [];
       if (!standortIds.length) return res.status(400).json({ error: FEHLER_UNKLAR });
 
-      const istInhaber = role === 'owner' || userId === tenantId;
+      const istInhaber = role === 'owner' && userId === tenantId;
       if (!istInhaber && !standortIds.every((bid) => k.melderRechtStandorte.has(bid))) {
         return res.status(403).json({ error: 'Keine Berechtigung für alle Standorte dieser Person.' });
       }
@@ -298,27 +384,11 @@ export function createAusfallMeldenRouter({
         return res.status(ueb.status).json({ error: ueb.error, code: ueb.code });
       }
 
-      // Anrufliste für den gemeldeten Tag: nur Termine ab jetzt, laufende markiert (Konsey §6).
-      const tagStart = new Date(`${datum}T00:00:00Z`);
-      tagStart.setUTCHours(tagStart.getUTCHours() - 3);
-      const tagEnde = new Date(`${datum}T23:59:59Z`);
-      tagEnde.setUTCHours(tagEnde.getUTCHours() + 3);
-      const { data: termineRoh } = await supabase
-        .from('bookings')
-        .select('id, start_time, end_time, status, customer_name, customer_phone, leads!lead_id(first_name, last_name, phone, handy), services(title)')
-        .eq('owner_id', tenantId)
-        .eq('user_id', zielId)
-        .in('status', ['confirmed', 'pending'])
-        .is('group_parent_id', null)
-        .gte('start_time', tagStart.toISOString())
-        .lte('start_time', tagEnde.toISOString())
-        .order('start_time', { ascending: true })
-        .limit(100);
-
-      const anrufliste = filtereAnruflisteAbJetzt(
-        (termineRoh || []).filter((/** @type {any} */ b) => berlinDatumUndMinuten(b.start_time)?.datum === datum),
-        jetztDate
-      );
+      // Anrufliste: Lesefehler → null (Oberfläche sagt „nicht ladbar“), nie eine scheinbar leere Liste.
+      const anrufliste = await ladeAnrufliste(supabase, { tenantId, zielId, datum, jetzt: jetztDate }).catch((err) => {
+        console.error('[ausfall-melden/anrufliste]', /** @type {any} */ (err)?.code || 'Fehler');
+        return null;
+      });
 
       return res.status(201).json({
         ok: true,
@@ -341,7 +411,7 @@ export function createAusfallMeldenRouter({
       const tenantId = String(req.auth?.tenantId || '');
       const role = String(req.auth?.role || '');
       if (!userId || !tenantId) return res.status(401).json({ error: 'Anmeldung erforderlich.' });
-      if (role !== 'owner' && userId !== tenantId) return res.status(403).json({ error: 'Nur für die Praxisleitung.' });
+      if (role !== 'owner' || userId !== tenantId) return res.status(403).json({ error: 'Nur für die Praxisleitung.' });
 
       const { data: rows, error } = await supabase
         .from('time_offs')
@@ -409,7 +479,7 @@ export function createAusfallMeldenRouter({
       const role = String(req.auth?.role || '');
       const id = String(req.params?.id || '').trim();
       if (!userId || !tenantId) return res.status(401).json({ error: 'Anmeldung erforderlich.' });
-      if (role !== 'owner' && userId !== tenantId) return res.status(403).json({ error: 'Nur für die Praxisleitung.' });
+      if (role !== 'owner' || userId !== tenantId) return res.status(403).json({ error: 'Nur für die Praxisleitung.' });
       if (!istUuid(id)) return res.status(400).json({ error: 'Ungültige Eintrags-ID.' });
 
       const { data, error } = await supabase
@@ -442,8 +512,19 @@ export function createAusfallMeldenRouter({
       const zielId = String(req.body?.zielId || '').trim();
       const datum = String(req.body?.datum || '').trim();
       if (!userId || !tenantId) return res.status(401).json({ error: 'Anmeldung erforderlich.' });
-      if (role !== 'owner' && userId !== tenantId) return res.status(403).json({ error: 'Nur für die Praxisleitung.' });
+      if (role !== 'owner' || userId !== tenantId) return res.status(403).json({ error: 'Nur für die Praxisleitung.' });
       if (!istUuid(zielId) || !istIsoDatum(datum)) return res.status(400).json({ error: 'Ungültige Angaben.' });
+      if (!(await istAktiv())) return ausgeschaltet(res);
+
+      // Nur Personen DIESER Praxis; die ID kommt kanonisch aus der DB (die DB-Funktion vergleicht als Text).
+      const person = await alleSeiten((/** @type {number} */ von, /** @type {number} */ bis) => supabase
+        .from('profiles')
+        .select('id')
+        .eq('id', zielId)
+        .eq('owner_id', tenantId)
+        .order('id')
+        .range(von, bis));
+      if (person.length !== 1) return res.status(404).json({ error: 'Person nicht gefunden.' });
 
       const { error } = await supabase.from('data_access_log').insert({
         user_id: userId,
@@ -452,7 +533,7 @@ export function createAusfallMeldenRouter({
         path: '/api/ausfall-melden/sperre-aufheben',
         resource: 'ausfall_melden',
         action: 'SPERRE_AUFGEHOBEN',
-        metadata: { betroffener_id: zielId, zieltag: datum },
+        metadata: { betroffener_id: String(person[0].id), zieltag: datum },
       });
       if (error) throw error;
       return res.json({ ok: true });
