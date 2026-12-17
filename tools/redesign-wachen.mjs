@@ -160,7 +160,7 @@ export function pruefeAuslieferung(html, dockerfile, workflow) {
   });
   for (const { datei } of lokaleAssets(html)) {
     if (!deckt(kopiert, datei)) fehler.push(`${datei}: fehlt in onprem/frontend.Dockerfile (COPY)`);
-    if (!deckt(pfade, datei)) fehler.push(`${datei}: fehlt in .github/workflows/publish-frontend.yml (paths)`);
+    if (!deckt(pfade, datei)) fehler.push(`${datei}: fehlt in .github/workflows/publish-calendar-api.yml (paths)`);
   }
   return fehler;
 }
@@ -196,7 +196,7 @@ if (istHaupt) {
   const fehler = [];
   for (const f of neuCssDateien()) { const css = lies(f); fehler.push(...pruefeScope(css, f), ...pruefeImportant(css, f)); }
   fehler.push(...pruefeCache(html, gitShow('dashboard.html'), geaendertGegenHead));
-  fehler.push(...pruefeAuslieferung(html, lies('onprem/frontend.Dockerfile'), lies('.github/workflows/publish-frontend.yml')));
+  fehler.push(...pruefeAuslieferung(html, lies('onprem/frontend.Dockerfile'), lies('.github/workflows/publish-calendar-api.yml')));
   for (const f of [...GEMEINSAM, ...neuCssDateien().filter((f) => f.startsWith('design/'))]) {
     if (existsSync(join(WURZEL, f)) && statSync(join(WURZEL, f)).isFile()) fehler.push(...pruefeSchrumpf(lies(f), gitShow(f), f));
   }

@@ -7,7 +7,7 @@
 #  Warum EIN Image statt zwei: die Oberfläche und der Proxy, der sie ausliefert,
 #  müssen immer zusammen versioniert sein — sonst driftet die Dateiliste
 #  unbemerkt vom Caddyfile weg. Gebaut aus demselben Commit wie `praxura/api`
-#  (siehe .github/workflows/publish-frontend.yml), beide Tags laufen parallel.
+#  (siehe .github/workflows/publish-calendar-api.yml), beide Images laufen atomar im selben Lauf.
 #
 #  K2b.4 (06.10.2026): Eigenes Caddy-Binary mit dem Plugin `caddy-dns/acmedns`
 #  für DNS-01-Zertifikate über den Praxura-Namensdienst (O-161 / O-171).

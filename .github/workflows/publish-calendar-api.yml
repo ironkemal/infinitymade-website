@@ -1,14 +1,26 @@
 name: Build and Publish calendar-api image
 
+# O-222 (onprem-Entscheidung 17.12.2026): EIN gemeinsamer Workflow für
+# calendar-api + frontend, atomares :beta (+ X.Y.Z bei Release).
+# Dateiname und `name:` bleiben unverändert, damit die Dispatch-Aufrufer
+# (preise-uebernehmen.yml, itsg-trust-anchor-check.yml, bekci-kostentraeger.yml)
+# ohne Änderung weiter funktionieren.
+#
+# Ablauf:
+#   version (+ R6/R6b) ──┐
+#                        ├──> api-bauen (Smoke + :<sha7>)      ──┐
+#   test (api-backend) ──┤                                       ├──> veroeffentlichen
+#                        └──> frontend-bauen (Smoke + :<sha7>) ──┘    (imagetools: erst frontend,
+#                                                                      dann calendar-api; + git tag)
+
 on:
   push:
     branches: [main]
     paths:
+      # ── Backend & On-Prem-Bundle (api-backend/Dockerfile) ──
       - 'api-backend/**'
-      # onprem-bundle (O-45 (b), Dockerfile COPY --from=onprem): dieselbe
-      # Lehre wie O-57 beim Frontend-Image — eine geänderte Datei, die hier
-      # NICHT aufgeführt ist, baut kein neues Image, die Box bleibt auf dem
-      # alten Bundle-Stand stehen (onprem/REGISTER.md §7J).
+      # onprem-bundle (O-45 (b), Dockerfile COPY --from=onprem): jede fehlende
+      # Datei lässt die Box auf dem alten Bundle-Stand stehen (onprem/REGISTER.md §7J).
       - 'onprem/docker-compose.yml'
       - 'onprem/.env.template'
       - 'onprem/install.sh'
@@ -27,21 +39,159 @@ on:
       - 'onprem/volumes/db/*.sql'
       # O-178: Container-Lizenztabelle wird ins api-Image kopiert (/api/ueber/lizenzen).
       - 'onprem/NOTICE.md'
-      # K2b.16: Produkt-LICENSE (Repo-Root) liegt im Image unter /usr/share/doc/praxura/.
+      # ── Frontend & Caddy (deckt onprem/frontend.Dockerfile COPY-Liste ab, O-57) ──
+      - 'login.html'
+      - 'login.js'
+      - 'dashboard.html'
+      - 'dashboard.css'
+      - 'dashboard-feinschliff.css'
+      - 'dashboard-ueberblick.css'
+      - 'dashboard-start.css'
+      - 'termin-picker-karte.css'
+      - 'praxura-handwerk.css'
+      - 'praxura-design.css'
+      - 'design/**'
+      - 'dashboard.js'
+      - 'employee-signup.html'
+      - 'confirm.html'
+      - 'attendance.html'
+      - 'attendance.js'
+      - 'setup.html'
+      - 'setup.js'
+      - 'ueber.html'
+      - 'app.html'
+      - 'booking.html'
+      - 'booking.js'
+      - 'booking-request.html'
+      - 'booking-request.css'
+      - 'booking-request.js'
+      - 'nav-registry.js'
+      - 'katalog-suche.js'
+      - 'patient-suche.js'
+      - 'calendar-widget.js'
+      - 'arzt-suche.js'
+      - 'icd-dg-match.js'
+      - 'sentry-init.js'
+      - 'supabase-config.js'
+      - 'assets/system.css'
+      - 'manifest.json'
+      - 'module/**'
+      - 'vendor/**'
+      - 'fonts/**'
+      - 'assets/img/foot/**'
+      - 'favicon.svg'
+      - 'favicon.png'
+      - 'apple-touch-icon.png'
+      - 'icon-192.png'
+      - 'logo.png'
+      - 'onprem/Caddyfile'
+      - 'onprem/frontend.Dockerfile'
+      # ── Gemeinsam (Lizenz, Workflow, Produktversion) ──
+      # K2b.16: Produkt-LICENSE (Repo-Root) liegt in beiden Images.
       - 'LICENSE'
       - '.github/workflows/publish-calendar-api.yml'
-      # O-25/R5 (12.09.2026): api- und frontend-Image teilen sich EINE Produkt-
-      # version (VERSION am Repo-Root). Jede Änderung daran löst BEIDE Workflows
-      # aus — auch wenn dieses Image inhaltlich unverändert bliebe — weil die
-      # Kunden-Box das Paar als eine gemeinsam getestete Einheit sieht (§2.3).
+      # O-25/R5: api- und frontend-Image teilen sich EINE Produktversion (VERSION).
       - 'VERSION'
   workflow_dispatch:
 
+# O-222: Verhindert, dass ein langsamerer älterer Lauf `:beta` nachträglich
+# zurückdreht. `cancel-in-progress: false` bewahrt Release-Tags zuverlässig.
+concurrency:
+  group: publish-images-${{ github.ref }}
+  cancel-in-progress: false
+
 env:
   REGISTRY: ghcr.io
-  IMAGE_NAME: ${{ github.repository }}/calendar-api
+  API_IMAGE_NAME: ${{ github.repository }}/calendar-api
+  FRONTEND_IMAGE_NAME: ${{ github.repository }}/frontend
 
 jobs:
+  # ── Sürüm bilgisi + R6/R6b (O-25, RELEASE-STANDARD.md §2.2-§2.3) ──
+  version:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      bild: ${{ steps.version.outputs.bild }}
+      release: ${{ steps.version.outputs.release }}
+      onceki: ${{ steps.version.outputs.onceki }}
+      sha7: ${{ steps.version.outputs.sha7 }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          # O-25/R3-R6: Release-Erkennung und die PATCH/MAJOR-Tore brauchen die
+          # volle Tag-Historie, nicht nur den letzten Commit.
+          fetch-depth: 0
+
+      # "Yayın koşusu" = kök VERSION dosyasının değeri henüz bir git tag'i olarak
+      # basılmamış demek — diff değil DURUM ölçülüyor (R3).
+      - name: Sürüm bilgisi
+        id: version
+        run: |
+          set -e
+          VERSION="$(tr -d '[:space:]' < VERSION)"
+          SHA7="${GITHUB_SHA::7}"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "sha7=$SHA7" >> "$GITHUB_OUTPUT"
+          # O-178 Bedingung 4: Version im Image (/health, /api/ueber) = VERSION+sha7.
+          echo "bild=${VERSION}+${SHA7}" >> "$GITHUB_OUTPUT"
+
+          TAG_SHA="$(git rev-list -n1 "refs/tags/v$VERSION" 2>/dev/null || true)"
+          if [ -n "$TAG_SHA" ] && [ "$TAG_SHA" != "$GITHUB_SHA" ]; then
+            echo "release=false" >> "$GITHUB_OUTPUT"
+            echo "→ v$VERSION zaten basılmış — bu bir yayın koşusu değil, yalnız :beta + sha"
+          else
+            echo "release=true" >> "$GITHUB_OUTPUT"
+            echo "→ v$VERSION henüz yok — bu bir YAYIN koşusu, X.Y.Z de basılacak"
+          fi
+
+          ONCEKI="$(git tag -l 'v*.*.*' | sed 's/^v//' | grep -vx "$VERSION" | sort -t. -k1,1n -k2,2n -k3,3n | tail -1 || true)"
+          echo "onceki=$ONCEKI" >> "$GITHUB_OUTPUT"
+          echo "→ önceki yayın: ${ONCEKI:-<yok — ilk yayın>}"
+
+      # R6 — PATCH sürümü migration içeremez (RELEASE-STANDARD.md §2.2)
+      - name: R6 — PATCH sürümü migration içeremez
+        if: steps.version.outputs.release == 'true' && steps.version.outputs.onceki != ''
+        run: |
+          set -e
+          VERSION="${{ steps.version.outputs.version }}"
+          ONCEKI="${{ steps.version.outputs.onceki }}"
+          IFS=. read -r vMAJ vMIN vPAT <<< "$VERSION"
+          IFS=. read -r oMAJ oMIN oPAT <<< "$ONCEKI"
+          if [ "$vMAJ" = "$oMAJ" ] && [ "$vMIN" = "$oMIN" ] && [ "$vPAT" != "$oPAT" ]; then
+            YENI="$(git diff --name-only "v$ONCEKI" HEAD -- api-backend/db/migrations/ | grep -c '\.sql$' || true)"
+            if [ "${YENI:-0}" -gt 0 ]; then
+              echo "✗ PATCH sürümü (${ONCEKI} → ${VERSION}) ${YENI} yeni migration dosyası içeriyor."
+              echo "  RELEASE-STANDARD.md §2.2: PATCH migration içeremez — bu MINOR olmalı (VERSION'ı düzelt)."
+              exit 1
+            fi
+          fi
+          echo "✓ PATCH kapısı geçti"
+
+      # R6b — MAJOR sürümü durak ilan etmek zorunda (RELEASE-STANDARD.md §2.2/§3.4)
+      - name: R6b — MAJOR sürümü durak+elle_adim taşımalı
+        if: steps.version.outputs.release == 'true' && steps.version.outputs.onceki != ''
+        run: |
+          set -e
+          VERSION="${{ steps.version.outputs.version }}"
+          ONCEKI="${{ steps.version.outputs.onceki }}"
+          vMAJ="${VERSION%%.*}"
+          oMAJ="${ONCEKI%%.*}"
+          if [ "$vMAJ" != "$oMAJ" ]; then
+            DURAK_TRUE="$(grep -oE '"durak"[[:space:]]*:[[:space:]]*true' onprem/manifest.json || true)"
+            ELLE_ADIM_BOS="$(grep -oE '"elle_adim"[[:space:]]*:[[:space:]]*\[\]' onprem/manifest.json || true)"
+            if [ -z "$DURAK_TRUE" ] || [ -n "$ELLE_ADIM_BOS" ]; then
+              echo "✗ MAJOR sürüm (${ONCEKI} → ${VERSION}) ama onprem/manifest.json"
+              echo "  durak:true VE dolu bir elle_adim[] taşımıyor. §2.2: MAJOR = "
+              echo "  'kutu bunu kendi başına atlayamaz' — durak onun makine karşılığı."
+              exit 1
+            fi
+          fi
+          echo "✓ MAJOR kapısı geçti"
+
   # Gate: Watchtower zieht ein neues Image innerhalb von ~60 s in die Produktion.
   # Zwischen Build und Live gibt es sonst keine Kontrolle — deshalb laufen die Tests
   # VOR dem Publish. Schlägt ein Test fehl, wird kein Image veröffentlicht.
@@ -71,97 +221,19 @@ jobs:
         working-directory: ./api-backend
         run: npm test
 
-  build-and-push:
-    needs: test
+  # ── Backend-Image bauen, Smoke-Tests fahren, NUR :<sha7> pushen ──
+  api-bauen:
+    needs: [version, test]
     runs-on: ubuntu-latest
     permissions:
-      # R4: yayın koşusunda git tag push'lanıyor — contents: write şart.
-      contents: write
+      contents: read
       packages: write
+    outputs:
+      digest: ${{ steps.push.outputs.digest }}
 
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-        with:
-          # O-25/R3-R6: Release-Erkennung und die PATCH/MAJOR-Tore brauchen die
-          # volle Tag-Historie, nicht nur den letzten Commit.
-          fetch-depth: 0
-
-      # ── Sürüm bilgisi (O-25, RELEASE-STANDARD.md §2.2-§2.3) ──
-      #
-      # "Yayın koşusu" = kök VERSION dosyasının değeri henüz bir git tag'i olarak
-      # basılmamış demek — diff değil DURUM ölçülüyor (yeniden koşturma,
-      # workflow_dispatch, force-push diff'i yanıltır, durumu yanıltmaz — R3).
-      - name: Sürüm bilgisi
-        id: version
-        run: |
-          set -e
-          VERSION="$(tr -d '[:space:]' < VERSION)"
-          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
-          # O-178 Bedingung 4: Version im Image (/health, /api/ueber) = VERSION+sha7.
-          echo "bild=${VERSION}+${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
-
-          # Tag'i paralel koşan kardeş workflow (R5) bu koşudan ÖNCE basmış olabilir
-          # (10.10.2026: frontend v0.5.1'i bastı, calendar-api "zaten basılmış" sandı,
-          # :0.5.1 image etiketi hiç çıkmadı — O-187). Tag AYNI commit'i gösteriyorsa
-          # bu hâlâ bir yayın koşusudur.
-          TAG_SHA="$(git rev-list -n1 "refs/tags/v$VERSION" 2>/dev/null || true)"
-          if [ -n "$TAG_SHA" ] && [ "$TAG_SHA" != "$GITHUB_SHA" ]; then
-            echo "release=false" >> "$GITHUB_OUTPUT"
-            echo "→ v$VERSION zaten basılmış — bu bir yayın koşusu değil, yalnız :beta + sha"
-          else
-            echo "release=true" >> "$GITHUB_OUTPUT"
-            echo "→ v$VERSION henüz yok — bu bir YAYIN koşusu, X.Y.Z de basılacak"
-          fi
-
-          ONCEKI="$(git tag -l 'v*.*.*' | sed 's/^v//' | grep -vx "$VERSION" | sort -t. -k1,1n -k2,2n -k3,3n | tail -1 || true)"
-          echo "onceki=$ONCEKI" >> "$GITHUB_OUTPUT"
-          echo "→ önceki yayın: ${ONCEKI:-<yok — ilk yayın>}"
-
-      # ── R6 — PATCH sürümü migration içeremez (RELEASE-STANDARD.md §2.2) ──
-      #
-      # "Sürüm niyet taşır" cümlesinin makine tarafından kontrol edilebilen tek
-      # parçası budur: PATCH bozuksa geri dönüş "eski digest'e sabitle"dir, veri
-      # kaybı yok, yedek gerekmez — ama migration içeriyorsa bu artık MINOR'un
-      # ağır makinesini (yedek + soak) hak eden bir değişikliktir.
-      - name: R6 — PATCH sürümü migration içeremez
-        if: steps.version.outputs.release == 'true' && steps.version.outputs.onceki != ''
-        run: |
-          set -e
-          VERSION="${{ steps.version.outputs.version }}"
-          ONCEKI="${{ steps.version.outputs.onceki }}"
-          IFS=. read -r vMAJ vMIN vPAT <<< "$VERSION"
-          IFS=. read -r oMAJ oMIN oPAT <<< "$ONCEKI"
-          if [ "$vMAJ" = "$oMAJ" ] && [ "$vMIN" = "$oMIN" ] && [ "$vPAT" != "$oPAT" ]; then
-            YENI="$(git diff --name-only "v$ONCEKI" HEAD -- api-backend/db/migrations/ | grep -c '\.sql$' || true)"
-            if [ "${YENI:-0}" -gt 0 ]; then
-              echo "✗ PATCH sürümü (${ONCEKI} → ${VERSION}) ${YENI} yeni migration dosyası içeriyor."
-              echo "  RELEASE-STANDARD.md §2.2: PATCH migration içeremez — bu MINOR olmalı (VERSION'ı düzelt)."
-              exit 1
-            fi
-          fi
-          echo "✓ PATCH kapısı geçti"
-
-      # ── R6b — MAJOR sürümü durak ilan etmek zorunda (RELEASE-STANDARD.md §2.2/§3.4) ──
-      - name: R6b — MAJOR sürümü durak+elle_adim taşımalı
-        if: steps.version.outputs.release == 'true' && steps.version.outputs.onceki != ''
-        run: |
-          set -e
-          VERSION="${{ steps.version.outputs.version }}"
-          ONCEKI="${{ steps.version.outputs.onceki }}"
-          vMAJ="${VERSION%%.*}"
-          oMAJ="${ONCEKI%%.*}"
-          if [ "$vMAJ" != "$oMAJ" ]; then
-            DURAK_TRUE="$(grep -oE '"durak"[[:space:]]*:[[:space:]]*true' onprem/manifest.json || true)"
-            ELLE_ADIM_BOS="$(grep -oE '"elle_adim"[[:space:]]*:[[:space:]]*\[\]' onprem/manifest.json || true)"
-            if [ -z "$DURAK_TRUE" ] || [ -n "$ELLE_ADIM_BOS" ]; then
-              echo "✗ MAJOR sürüm (${ONCEKI} → ${VERSION}) ama onprem/manifest.json"
-              echo "  durak:true VE dolu bir elle_adim[] taşımıyor. §2.2: MAJOR = "
-              echo "  'kutu bunu kendi başına atlayamaz' — durak onun makine karşılığı."
-              exit 1
-            fi
-          fi
-          echo "✓ MAJOR kapısı geçti"
 
       - name: Log in to GHCR
         uses: docker/login-action@v3
@@ -170,51 +242,27 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      # ✅ O-25/R9 (12.09.2026): `:latest` DÜŞTÜ. SaaS VPS'i host'ta `:beta`'ya
-      # çevrildi ve doğrulandı (`docker inspect` → image=beta, healthy,
-      # `/health` 200 gerçek domainden) — sıra §6.4'ün istediği gibi tamamlandı,
-      # şimdi CI'dan kaldırmak Watchtower'ı köreltmiyor.
+      # O-222: Hier wird NUR :<sha7> gepusht — :beta (+ X.Y.Z) folgen atomar
+      # in `veroeffentlichen`, nachdem auch `frontend-bauen` grün ist.
       - name: Extract metadata
         id: meta
         uses: docker/metadata-action@v5
         with:
-          images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}
+          images: ${{ env.REGISTRY }}/${{ env.API_IMAGE_NAME }}
           tags: |
             type=sha,prefix=,format=short
-            type=raw,value=beta
-            type=raw,value=${{ steps.version.outputs.version }},enable=${{ steps.version.outputs.release == 'true' }}
           labels: |
-            org.opencontainers.image.version=${{ steps.version.outputs.version }}
+            org.opencontainers.image.version=${{ needs.version.outputs.version }}
             org.opencontainers.image.revision=${{ github.sha }}
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
 
-      # K2b.16: Produkt-LICENSE als Ein-Datei-Kontext — bewusst NICHT das ganze
-      # Repo als benannter Kontext (Dockerfile-Allowlist, O-45(b)/§7J J2; onprem 09.10.).
+      # K2b.16: Produkt-LICENSE als Ein-Datei-Kontext (Dockerfile-Allowlist, O-45(b)/§7J J2).
       - name: Lizenz-Kontext vorbereiten
         run: mkdir -p "$RUNNER_TEMP/lizenz" && cp LICENSE "$RUNNER_TEMP/lizenz/"
 
-      # ── Smoke-Test: das Image wird gestartet, BEVOR es veröffentlicht wird ──
-      #
-      # Warum das hier stehen muss (04.09.2026):
-      # `npm test` oben prüft Funktionen, nicht das Image. Zweimal ist genau
-      # dadurch ein Container in die Produktion gegangen, der gar nicht startet:
-      #   • 11.08.2026 — booking/ fehlte in der COPY-Liste des Dockerfiles
-      #     -> ERR_MODULE_NOT_FOUND -> PM2-Restart-Loop -> Traefik 502
-      #   • davor — SUPABASE_SERVICE_KEY statt ...SERVICE_ROLE_KEY -> exit(1)
-      # Beide Male waren die Tests grün und Watchtower hatte das kaputte Image
-      # in ~60 s live. Es gab keine Kontrolle dazwischen. Jetzt gibt es eine.
-      #
-      # On-Prem wiegt das schwerer: dort passiert derselbe Fehler am selben
-      # Morgen in JEDER Kundenbox gleichzeitig (ONPREM_MIGRATION_PLAYBOOK.md,
-      # onprem/RELEASE-STANDARD.md, Register O-40/O-41).
-      #
-      # Der Test läuft mit dem ECHTEN CMD (node start.mjs, O-179) — nicht mit `npm start`,
-      # nicht mit `npx`. Der Unterschied war schon einmal die Ursache.
-      # Die Zugangsdaten sind absichtlich Dummys: geprüft wird der Start, nicht
-      # die Funktion. Deshalb fragt der Test /health (Leben) und nicht
-      # /health/ready (das ohne echte DB korrekterweise 503 gäbe).
+      # Smoke-Test: Image wird mit echtem CMD (node start.mjs, O-179) gestartet.
       - name: Build image for smoke test
         uses: docker/build-push-action@v5
         with:
@@ -224,12 +272,12 @@ jobs:
             onprem=./onprem
             lizenz=${{ runner.temp }}/lizenz
           build-args: |
-            IMAGE_VERSION=${{ steps.version.outputs.bild }}
+            IMAGE_VERSION=${{ needs.version.outputs.bild }}
           push: false
           load: true
           tags: calendar-api:smoke
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
+          cache-from: type=gha,scope=api
+          cache-to: type=gha,mode=max,scope=api
 
       - name: Smoke test — startet das Image mit seinem echten CMD?
         run: |
@@ -250,7 +298,6 @@ jobs:
               docker rm -f smoke > /dev/null
               exit 0
             fi
-            # Vorzeitig abbrechen, wenn der Container schon gestorben ist.
             if [ "$(docker inspect -f '{{.State.Running}}' smoke)" != "true" ]; then
               echo "✗ Container läuft nicht mehr — Startfehler:"
               docker logs smoke
@@ -263,24 +310,7 @@ jobs:
           docker logs smoke
           exit 1
 
-      # O-45 (b): das onprem-Bundle ist die EINZIGE Art, wie Dateien wie
-      # docker-compose.yml/no-pg-net.sql je auf eine Kundenbox gelangen
-      # (update.sh zieht es aus genau diesem Image). Fehlt es, aktualisiert
-      # sich keine Box mehr, ohne dass irgendwo ein Fehler auftaucht.
-      #
-      # ⚠️ O-25/R0 (12.09.2026): die alte Version dieser Prüfung verlangte, dass
-      # manifest.json die Zeichenkette "manifest.json" selbst enthält — die Datei
-      # listet aber bewusst nur die ANDEREN Bundle-Dateien, nicht sich selbst
-      # (tools/onprem-manifest.mjs). Damit schlug dieser Schritt seit `6347071`
-      # bei JEDEM Lauf fehl und kein calendar-api-Image wurde seither published.
-      # Jetzt zwei getrennte, in beide Richtungen geprüfte Fragen:
-      #   (a) Ist jede Bundle-Datei wirklich im Image? (fängt O-57-Klasse)
-      #   (b) Listet manifest.json genau die ANDEREN Dateien — nicht mehr,
-      #       nicht weniger? (die Rückrichtung — im Manifest gelistet, aber im
-      #       Bundle fehlend — lief bisher NIE mit und lässt update.sh nachts
-      #       auf einer Kundenbox scheitern)
-      # ⚠️ O-26 (13.09.2026): backup.sh dazugekommen. restore.sh (12.09.2026,
-      # O-26 Abschluss) ebenfalls — Zähler bleibt dynamisch, keine Hardcode-Zahl.
+      # O-45 (b) / O-25/R0: Beide Richtungen zwischen Bundle im Image und manifest.json prüfen.
       - name: Smoke test — onprem-Bundle ist im Image
         run: |
           set -e
@@ -292,7 +322,6 @@ jobs:
           docker cp bundle-check:/app/onprem-bundle/. /tmp/bundle/
           docker rm -f bundle-check >/dev/null
 
-          # (a) jede Datei wirklich im Image?
           for datei in $BUNDLE_DATEIEN; do
             if [ ! -f "/tmp/bundle/$datei" ]; then
               echo "✗ im Bundle fehlend: $datei"
@@ -301,7 +330,6 @@ jobs:
           done
           echo "✓ ${bundle_anzahl}/${bundle_anzahl} Bundle-Dateien im Image vorhanden"
 
-          # (b) manifest.json listet genau die ANDEREN Dateien — beide Richtungen.
           for datei in $BUNDLE_DATEIEN; do
             [ "$datei" = "manifest.json" ] && continue
             if ! grep -q "\"$datei\"" /tmp/bundle/manifest.json; then
@@ -317,10 +345,10 @@ jobs:
           fi
           echo "✓ manifest.json listet genau ${erwartet}/${erwartet} Dateien, keine überzähligen"
 
-      # O-178 / K2b.16: Lizenztexte, Komponenten-Tabelle und SBOM liegen im Image
-      # (der Lizenztor selbst läuft schon im Dockerfile-RUN — ein verbotenes Paket
-      # hätte den Build oben bereits gebrochen). Und /health zeigt die echte Version.
+      # O-178 / K2b.16: Lizenztexte, Komponenten-Tabelle, SBOM und IMAGE_VERSION prüfen.
       - name: Smoke test — Lizenzdateien + Version im Image
+        env:
+          ERWARTETE_BILD_VERSION: ${{ needs.version.outputs.bild }}
         run: |
           set -e
           docker run --rm --entrypoint sh calendar-api:smoke -c '
@@ -329,11 +357,12 @@ jobs:
             done
             test -s /usr/share/doc/praxura/LICENSE || { echo "✗ fehlt im Image: /usr/share/doc/praxura/LICENSE"; exit 1; }
             echo "✓ Lizenzdateien im Image ($(head -3 /app/lizenzen/THIRD-PARTY-NOTICES.txt | tail -1))"
-            [ "$IMAGE_VERSION" = "${{ steps.version.outputs.bild }}" ] || { echo "✗ IMAGE_VERSION=$IMAGE_VERSION"; exit 1; }
+            [ "$IMAGE_VERSION" = "'"$ERWARTETE_BILD_VERSION"'" ] || { echo "✗ IMAGE_VERSION=$IMAGE_VERSION"; exit 1; }
             echo "✓ IMAGE_VERSION=$IMAGE_VERSION"
           '
 
-      - name: Build and push
+      - name: Build and push (nur :<sha7>)
+        id: push
         uses: docker/build-push-action@v5
         with:
           context: ./api-backend
@@ -342,33 +371,249 @@ jobs:
             onprem=./onprem
             lizenz=${{ runner.temp }}/lizenz
           build-args: |
-            IMAGE_VERSION=${{ steps.version.outputs.bild }}
+            IMAGE_VERSION=${{ needs.version.outputs.bild }}
           push: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
+          cache-from: type=gha,scope=api
+          cache-to: type=gha,mode=max,scope=api
 
-      # R4: git tag bir KAYNAK değil, YAN ÜRÜNdür — R6/R6b'nin "önceki sürüm"
-      # hesabı ve `git show v1.4.3:VERSION` türü karşılaştırmalar onun üstünde
-      # durur. Yalnız yayın koşusunda ve build+push başarılıysa basılır.
-      #
-      # ⚠️ R5: api ve frontend workflow'ları AYNI push'ta paralel tetiklenir ve
-      # ikisi de aynı "v$VERSION" tag'ini basmaya çalışır — hangisi önce
-      # bitirirse. Bu yüzden idempotent: tag zaten varsa (diğer workflow bastıysa)
-      # hata değil, bilgi mesajıdır.
+  # ── Frontend-Image (Caddy + Oberfläche) bauen, Smoke-Tests fahren, NUR :<sha7> pushen ──
+  frontend-bauen:
+    needs: [version, test]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      digest: ${{ steps.push.outputs.digest }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Log in to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Extract metadata
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ env.REGISTRY }}/${{ env.FRONTEND_IMAGE_NAME }}
+          tags: |
+            type=sha,prefix=,format=short
+          labels: |
+            org.opencontainers.image.version=${{ needs.version.outputs.version }}
+            org.opencontainers.image.revision=${{ github.sha }}
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build image for smoke test
+        uses: docker/build-push-action@v5
+        with:
+          context: .
+          file: ./onprem/frontend.Dockerfile
+          push: false
+          load: true
+          tags: praxura-frontend:smoke
+          cache-from: type=gha,scope=frontend
+          cache-to: type=gha,mode=max,scope=frontend
+
+      - name: Smoke test — acmedns-Modul + TLS-Modi
+        run: |
+          set -e
+          if ! docker run --rm --entrypoint caddy praxura-frontend:smoke list-modules | grep -qx 'dns.providers.acmedns'; then
+            echo "✗ Caddy-Modul dns.providers.acmedns fehlt im frontend-Image"
+            exit 1
+          fi
+          echo "✓ Modul dns.providers.acmedns vorhanden"
+
+          mkdir -p /tmp/acmedns && printf '%s' '{"praxis-smoke-1.praxura.de":{"username":"u","password":"p","subdomain":"s","fulldomain":"s.acme.invalid","server_url":"https://acme.invalid"}}' > /tmp/acmedns/acmedns.json
+          docker run --rm -v /tmp/acmedns:/etc/praxura/acmedns:ro \
+            -e SITE_URL=https://praxis-smoke-1.praxura.de \
+            -e CADDY_TLS_MODUS=acmedns \
+            -e SUPABASE_PUBLIC_URL=https://smoke.invalid \
+            -e SUPABASE_PUBLIC_WSS= \
+            -e HSTS_MAX_AGE=86400 \
+            --entrypoint caddy praxura-frontend:smoke validate --config /etc/caddy/Caddyfile
+          echo "✓ acmedns mit Datei validiert"
+
+          if docker run --rm \
+            -e SITE_URL=https://praxis-smoke-1.praxura.de \
+            -e CADDY_TLS_MODUS=acmedns \
+            -e SUPABASE_PUBLIC_URL=https://smoke.invalid \
+            -e SUPABASE_PUBLIC_WSS= \
+            -e HSTS_MAX_AGE=86400 \
+            --entrypoint caddy praxura-frontend:smoke validate --config /etc/caddy/Caddyfile; then
+            echo "✗ acmedns liest die Datei nicht"
+            exit 1
+          fi
+          echo "✓ acmedns ohne Datei schlaegt wie erwartet fehl (O-171)"
+
+      - name: Smoke test — startet das Image, liefert es /login.html aus?
+        run: |
+          set -e
+          docker run -d --name smoke -p 8443:443 \
+            -e SITE_URL=https://smoke.local \
+            -e CADDY_TLS_ARG=internal \
+            -e SUPABASE_PUBLIC_URL=https://smoke.invalid \
+            -e SUPABASE_PUBLIC_WSS= \
+            -e HSTS_MAX_AGE=0 \
+            praxura-frontend:smoke
+
+          ok=""
+          for i in $(seq 1 30); do
+            if curl -fsSk --resolve smoke.local:8443:127.0.0.1 https://smoke.local:8443/login.html > /tmp/login.html 2>/dev/null; then
+              echo "✓ /login.html antwortet nach ${i}s ($(wc -c < /tmp/login.html) Bytes)"
+              ok=1
+              break
+            fi
+            if [ "$(docker inspect -f '{{.State.Running}}' smoke)" != "true" ]; then
+              echo "✗ Container läuft nicht mehr — Startfehler:"
+              docker logs smoke
+              exit 1
+            fi
+            sleep 1
+          done
+          if [ -z "$ok" ]; then
+            echo "✗ /login.html hat 30 s lang nicht geantwortet. Logs:"
+            docker logs smoke
+            exit 1
+          fi
+
+      # O-57 / O-219: Jede lokale <link>/<script>-Referenz in login/dashboard/attendance prüfen.
+      - name: Smoke test — jede lokale Asset-Referenz in /login.html, /dashboard.html, /attendance.html laedt
+        run: |
+          set -e
+          fail=0
+          for seite in dashboard attendance; do
+            curl -fsSk --resolve smoke.local:8443:127.0.0.1 "https://smoke.local:8443/${seite}.html" > "/tmp/${seite}.html" \
+              || { echo "✗ /${seite}.html laedt nicht"; fail=1; }
+          done
+          paths="$(cat /tmp/login.html /tmp/dashboard.html /tmp/attendance.html 2>/dev/null \
+            | grep -oE '<(link|script)[^>]*(src|href)="[^"]+"' \
+            | grep -oE '(src|href)="[^"]+"$' \
+            | sed -E 's/^(src|href)="//;s/"$//' \
+            | grep -vE '^(https?:|//)' \
+            | sort -u)"
+          for path in $paths; do
+            case "$path" in /*) ;; *) path="/$path" ;; esac
+            if [ "$path" = "/manifest.json" ]; then
+              echo "↷ ${path} -> api (O-214), hier nicht geprüft"
+              continue
+            fi
+            code="$(curl -sk -o /dev/null -w '%{http_code}' --resolve smoke.local:8443:127.0.0.1 "https://smoke.local:8443${path}")"
+            if [ "$code" = "200" ]; then
+              echo "✓ ${path} -> 200"
+            else
+              echo "✗ ${path} -> ${code}"
+              fail=1
+            fi
+          done
+          docker rm -f smoke > /dev/null
+          [ "$fail" = "0" ] || { echo "✗ Mindestens eine lokale Asset-Referenz in /login.html, /dashboard.html oder /attendance.html laedt nicht — COPY-Liste in onprem/frontend.Dockerfile pruefen."; exit 1; }
+
+      - name: Build and push (nur :<sha7>)
+        id: push
+        uses: docker/build-push-action@v5
+        with:
+          context: .
+          file: ./onprem/frontend.Dockerfile
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha,scope=frontend
+          cache-to: type=gha,mode=max,scope=frontend
+
+  # ── Atomares Veröffentlichen: erst frontend, dann calendar-api (+ git tag) ──
+  veroeffentlichen:
+    needs: [version, api-bauen, frontend-bauen]
+    runs-on: ubuntu-latest
+    permissions:
+      # R4: yayın koşusunda git tag push'lanıyor — contents: write şart.
+      contents: write
+      packages: write
+
+    steps:
+      - name: Checkout
+        if: needs.version.outputs.release == 'true'
+        uses: actions/checkout@v4
+
+      - name: Log in to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      # O-222: Getestete Digests ohne Rebuild neu etikettieren — erst frontend,
+      # dann calendar-api (Watchtower auf SaaS-VPS zieht calendar-api:beta zuletzt;
+      # Boxen sehen bei gleichem Commit immer ein konsistentes Paar).
+      - name: Atomik :beta (+ X.Y.Z) etiketleme — önce frontend, sonra calendar-api
+        env:
+          API_DIGEST: ${{ needs.api-bauen.outputs.digest }}
+          FRONTEND_DIGEST: ${{ needs.frontend-bauen.outputs.digest }}
+          VERSION: ${{ needs.version.outputs.version }}
+          RELEASE: ${{ needs.version.outputs.release }}
+        run: |
+          set -e
+          for D in "$FRONTEND_DIGEST" "$API_DIGEST"; do
+            if ! printf '%s' "$D" | grep -qE '^sha256:[0-9a-f]{64}$'; then
+              echo "✗ ungültiger Digest: $D"
+              exit 1
+            fi
+          done
+
+          REPO="${REGISTRY}/$(printf '%s' "${GITHUB_REPOSITORY}" | tr '[:upper:]' '[:lower:]')"
+          for CIFT in "frontend=${FRONTEND_DIGEST}" "calendar-api=${API_DIGEST}"; do
+            IMAGE="${CIFT%%=*}"
+            DIGEST="${CIFT#*=}"
+            TAGS=(--tag "${REPO}/${IMAGE}:beta")
+            if [ "$RELEASE" = "true" ]; then
+              TAGS+=(--tag "${REPO}/${IMAGE}:${VERSION}")
+            fi
+            echo "→ ${IMAGE} (${DIGEST}) → :beta$([ "$RELEASE" = "true" ] && printf ' + :%s' "$VERSION")"
+            docker buildx imagetools create "${TAGS[@]}" "${REPO}/${IMAGE}@${DIGEST}"
+
+            IST_BETA="$(docker buildx imagetools inspect "${REPO}/${IMAGE}:beta" --format '{{.Manifest.Digest}}')"
+            if [ "$IST_BETA" != "$DIGEST" ]; then
+              echo "✗ ${IMAGE}:beta = ${IST_BETA}, erwartet ${DIGEST}"
+              exit 1
+            fi
+            if [ "$RELEASE" = "true" ]; then
+              IST_VER="$(docker buildx imagetools inspect "${REPO}/${IMAGE}:${VERSION}" --format '{{.Manifest.Digest}}')"
+              if [ "$IST_VER" != "$DIGEST" ]; then
+                echo "✗ ${IMAGE}:${VERSION} = ${IST_VER}, erwartet ${DIGEST}"
+                exit 1
+              fi
+            fi
+            echo "✓ ${IMAGE} verifiziert (${DIGEST})"
+          done
+
+      # R4: Ein einziger Git-Tag-Schritt nach erfolgreichem Publish beider Images
+      # (R5-Wettlauf zwischen zwei parallelen Workflows entfällt damit vollständig).
       - name: Git tag (yalnız yayın koşusunda)
-        if: steps.version.outputs.release == 'true'
+        if: needs.version.outputs.release == 'true'
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
         run: |
           set -e
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          TAG="v${{ steps.version.outputs.version }}"
+          TAG="v${VERSION}"
           git tag "$TAG" 2>/dev/null || true
           if OUT="$(git push origin "$TAG" 2>&1)"; then
             echo "✓ ${TAG} basıldı"
           elif echo "$OUT" | grep -qi "already exists"; then
-            echo "→ ${TAG} zaten var (eşleşen frontend workflow'u önce bastı) — sorun değil"
+            echo "→ ${TAG} zaten var — sorun değil"
           else
             echo "✗ tag push başarısız:"
             echo "$OUT"

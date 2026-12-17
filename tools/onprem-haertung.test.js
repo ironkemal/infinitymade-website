@@ -19,8 +19,7 @@ const libIpSh = fs.readFileSync(path.join(ROOT, 'onprem/lib-ip.sh'), 'utf8');
 const envTemplate = fs.readFileSync(path.join(ROOT, 'onprem/.env.template'), 'utf8');
 const kurulumMd = fs.readFileSync(path.join(ROOT, 'onprem/KURULUM.md'), 'utf8');
 const alarmMailJs = fs.readFileSync(path.join(ROOT, 'api-backend/setup/update-alarm-mail.mjs'), 'utf8');
-const apiWf = fs.readFileSync(path.join(ROOT, '.github/workflows/publish-calendar-api.yml'), 'utf8');
-const feWf = fs.readFileSync(path.join(ROOT, '.github/workflows/publish-frontend.yml'), 'utf8');
+const publishWf = fs.readFileSync(path.join(ROOT, '.github/workflows/publish-calendar-api.yml'), 'utf8');
 const checkOnpremSh = path.join(ROOT, 'tools/check-onprem.sh');
 
 /**
@@ -36,9 +35,19 @@ function fuehreBashFunktionAus(quelle, fnName, cmd) {
   return spawnSync('bash', ['-c', `set -euo pipefail\n${m[0]}\n${cmd}`], { encoding: 'utf8' });
 }
 
-test('O-222: Beide Publish-Workflows setzen org.opencontainers.image.revision explizit', () => {
-  assert.match(apiWf, /org\.opencontainers\.image\.revision=\$\{\{\s*github\.sha\s*\}\}/);
-  assert.match(feWf, /org\.opencontainers\.image\.revision=\$\{\{\s*github\.sha\s*\}\}/);
+test('O-222: Ein gemeinsamer Publish-Workflow baut API + Frontend atomar mit gleicher OCI-Revision', () => {
+  assert.equal(fs.existsSync(path.join(ROOT, '.github/workflows/publish-frontend.yml')), false, 'publish-frontend.yml muss in publish-calendar-api.yml aufgegangen sein');
+  assert.match(publishWf, /^name:\s*Build and Publish calendar-api image$/m);
+  assert.match(publishWf, /^concurrency:\s*[\r\n]+\s+group:\s*publish-images-\$\{\{\s*github\.ref\s*\}\}/m);
+
+  const revMatches = publishWf.match(/org\.opencontainers\.image\.revision=\$\{\{\s*github\.sha\s*\}\}/g) || [];
+  assert.equal(revMatches.length, 2, 'api-bauen und frontend-bauen muessen beide org.opencontainers.image.revision=${{ github.sha }} setzen');
+
+  assert.match(publishWf, /cache-from:\s*type=gha,scope=api/);
+  assert.match(publishWf, /cache-from:\s*type=gha,scope=frontend/);
+  assert.match(publishWf, /veroeffentlichen:\s*[\r\n]+\s+needs:\s*\[version,\s*api-bauen,\s*frontend-bauen\]/);
+  assert.match(publishWf, /for CIFT in "frontend=\$\{FRONTEND_DIGEST\}" "calendar-api=\$\{API_DIGEST\}"/);
+  assert.match(publishWf, /docker buildx imagetools create/);
 });
 
 test('O-222: update.sh prueft API-/Frontend-Revision nach pull und VOR up -d mit Rollback + Status', () => {

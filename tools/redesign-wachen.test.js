@@ -51,7 +51,7 @@ test('Schrumpf: Verlust über 10 % wird gemeldet', () => {
 // Gegen die echten Dateien: Auslieferung und Scope gelten immer, nicht nur, wenn jemand T1 aufruft.
 test('echte Dateien: jede in dashboard.html geladene Datei wird ausgeliefert (Kutu + Workflow)', () => {
   const lies = (/** @type {string} */ p) => readFileSync(join(WURZEL, p), 'utf8');
-  assert.deepEqual(pruefeAuslieferung(lies('dashboard.html'), lies('onprem/frontend.Dockerfile'), lies('.github/workflows/publish-frontend.yml')), []);
+  assert.deepEqual(pruefeAuslieferung(lies('dashboard.html'), lies('onprem/frontend.Dockerfile'), lies('.github/workflows/publish-calendar-api.yml')), []);
 });
 
 test('echte Dateien: Neu-CSS ist vollständig unter [data-design="neu"] und !important begründet', () => {
