@@ -2,16 +2,32 @@
 titel: Physio-Gesamtstand 13./14.12. — sieben Chats, Tests, Zahlen, Zahlungsjournal (Ops #419)
 typ: sitzungsnotiz
 angelegt: 2026-12-14
-aktualisiert: 2026-12-16
-tags: [sitzung, ops-419, physio, offene-punkte, zahlungsjournal, datev, tests, migration-0180, migration-0181, migration-0182, migration-0183, migration-0184, migration-0185, migration-0186]
+aktualisiert: 2026-12-17
+tags: [sitzung, ops-419, physio, offene-punkte, zahlungsjournal, datev, tests, migration-0180, migration-0181, migration-0182, migration-0183, migration-0184, migration-0185, migration-0186, migration-0187, migration-0188]
 ---
 
 # Physio-Gesamtstand 13./14.12.2026
 
-> **Einstieg bei „Was ist bei der Physio offen?“.** Stand **14.12.2026, 20:30 Uhr**, Nachtrag **16.12.2026** direkt darunter. Vor dem Weiterbauen `git log origin/main` prüfen.
+> **Einstieg bei „Was ist bei der Physio offen?“.** Stand **17.12.2026** (Nachtrag direkt darunter). Vor dem Weiterbauen `git log origin/main` prüfen.
 > Keine echten Kundendaten, keine Secrets. Alle Beträge stammen aus dem QA-Konto mit erfundenen Patienten.
-> Tagesprotokolle: `fortschritte/2026-12-13.md`, `fortschritte/2026-12-14.md`. Startliste: `Physio/LAUNCH-P1.md`.
+> Tagesprotokolle: `fortschritte/2026-12-13.md`, `fortschritte/2026-12-14.md`, `fortschritte/2026-12-16.md`. Startliste: `Physio/LAUNCH-P1.md`.
 > Vorgänger: [[2026-12-14_physio-restplan-releases-b-e-abnahme]], [[2026-12-13_ops419-b08-b10-phase1-abschluss-e6]], [[2026-12-13_ops419-abschluss-und-offene-aufgaben]].
+
+## 0a. Nachtrag 16./17.12.2026 (Software für Physio Stufe 1 komplett live)
+
+- **Pakete A–D live (`366c7511`, `5519ea93`):**
+  - **Rollen R1 + R2 Option B:** Empfang (Kalenderrecht) darf „Nicht erschienen“ / „Doch behandelt“ auch auf fremden Terminen bedienen (`darfNichtErschienen`). Kassieren bleibt für Therapeuten offen; Belegliste/Export, Zuzahlungs-Storno und Ausfallrechnung (`create`/`list`/`print`) erfordern Modulrecht `abrechnung` (`hatAbrechnungsRecht`).
+  - **Neue Browser-Proben (`npm run probe`):** `physio-rollen-probe.mjs` (Empfang vs. Therapeut), `physio-390-probe.mjs` (390 px Therapeutenweg + `booking.html`, 0 px Überlauf), `390 px` in `widget-probe.mjs` und `anfrage-leistung-probe.mjs`.
+  - **Restfixes B1–B7:** Rechnungseditor prüft gegen Server-Soll (E1), Zahlungsdialog-Button springt nicht mehr weg (`#_zeRestSlot`), Abschlussdialog prüft zurückgenommene Sitzungen vorab, Offene-Posten-Liste lädt parallel mit sofortigem Zeilen-Feedback, Startseiten-Untertitel im Extern-Modus, `mahnwesen.routes.js` blättert Ausfallrechnungen über 1000 Zeilen, `abrechnung-verlauf.js` zeigt Lesefehler mit Retry, B2-Benchmark-Flake bereinigt.
+  - **Box & § 302-Hygiene:** `vollkette-box.sh` gemessen (`erwartete-zaehler.json`), Docker-M3-Test `tools/box-abnahme-m3/abnahme.mjs` (`ok: true`), ITSG-Workflow bereinigt alte `.der`-Dateien, `RELEASE-STANDARD.md` auf 6 Buckets nachgezogen.
+- **F-J2 & DATEV live bestanden (16.12., QA-Konto):** Gleichzeitiges Kassieren `0186` (2×/4× parallel → 1×201, Rest 422) und DATEV-Export (getrennte Erlöskonten 8100–8106, Privat-VO auf 8102, Mitarbeiter 403) live verifiziert; Testwerte wieder auf `{}` zurückgesetzt.
+- **Privatrezept-Soll, F-J1 (`0187`) und Ausbuchen (`0188`) komplett live (`fb893410`, `d637712b`, `6f9b26be`, `8eb418c8`, Wissensbank `1df699f6`):**
+  - Keine gesetzliche Zuzahlung bei Privat-, Selbstzahler- und BG-Verordnungen (`hatGesetzlicheZuzahlung`, Soll 0, POST `/belegliste` und Druckwege 422, Korrektur/Verrechnen/Kassieren ohne VO gesperrt).
+  - Migration `0187_rechnungszahlung_belegtyp.sql` live (Ledger `20261216124451`): Privat-/SZ-/BG-Rechnungszahlungen laufen als `type = 'rechnung'` ohne `prescription_id` und ohne `zuzahlung_kassiert_am`.
+  - Migration `0188_ausbuchen_ohne_zuzahlung.sql` live (Ledger `20261216133030`): Privat-/SZ-/BG-Rechnungen mit Rezept bleiben ausbuchbar; Schema-Dumps und `erwartete-zaehler.json` bis `0188` nachgezogen. Nächste freie Migration: **`0189`**.
+- **Noch offen vor Physio-Start (rein extern/manuell — kein offener Software-Blocker):**
+  1. ~15-Min-Live-Check im QA-Konto (Melih): Empfang aktivieren, Empfang & Therapeut klicken, echtes 390-px-Handy, Abrechnungsverlauf + Hinweistext prüfen.
+  2. Box-Start L1–L7 mit Kemal + 4 Partnerfragen (`#1`, `#13`, `#14`, `#22` in `Physio/PARTNER-FRAGEN.md`).
 
 ## 0. Nachtrag 16.12.2026
 
