@@ -1,0 +1,39 @@
+---
+titel: Testbox-Abnahme schnee-strand-29 — Zähler, Dashboard-Start, Update-Paar (O-222)
+typ: sitzungsnotiz
+angelegt: 2026-12-16
+tags: [sitzung, testbox, box, onprem, o-33, o-222, zaehler, lizenz, update, hetzner]
+---
+
+# Testbox-Abnahme `schnee-strand-29` (16./17.12.2026)
+
+> Einstieg für Folgesitzungen zur Box-Abnahme. Keine Secrets, keine Kundendaten, keine Server-IP.
+> Ausführlich: `fortschritte/2026-12-16.md`. Testplan (Phasen A/B/C) liegt nur lokal.
+
+## Befunde und Fixes
+
+| # | Befund | Ursache | Stand |
+|---|---|---|---|
+| 1 | Box-Status `schema: warnung`, Log `Zaehler-Selbstcheck: abweichung publication_uye_tablo soll 1 ist 8` | Realtime legt `supabase_realtime_messages_publication` für `realtime.messages` an; deren Tagespartitionen (7) zählten mit. Box gesund, Zähler zu streng; auf frischer Box unsichtbar | Fix `c244d1c6` gepusht: Schema `realtime` wird nicht gezählt (`api-backend/db/schema-zaehler.js`, `tools/db-vollkette/zaehler.sql`), Regressionstest; Postgres-17-Nachbau: alt 8 / neu 1 / eigene Tabelle in fremder Publikation weiter erkannt (2) |
+| 2 | Dashboard „Praxura konnte nicht geladen werden“ für den Inhaber (`[boot] APP_START_FAILED`) | `c7668604` (10.12., O-33) entfernt auf der Box `setPlanValue`/`setStatusValue`/`accPlanBadge`; `renderOverview` schrieb ungeprüft hinein → `TypeError` → Startabbruch. Jede Box seit dem Update danach; SaaS nicht betroffen | Fix `405f9840` auf `origin/main`: drei Null-Prüfungen + Wächtertest (`module/subscription-ui.test.js`, rot ohne / grün mit Fix). Frontend 3744/3744; statischer Abgleich: 30 entfernte Elemente, keine weitere ungeprüfte Stelle |
+| 3 | Box hat sich in der Nacht 16./17.12. **nicht** aktualisiert (bleibt `0.7.1+36dd177`) | `update.sh` Schritt 9 (O-222): API- und Frontend-Image müssen dieselbe OCI-Revision tragen. Die Workflows haben getrennte `paths:`-Filter → letzter API-Build `5519ea93`, letzter Frontend-Build `405f9840` → `revision_abweichung`, Update angehalten. Jeder Push, der nur eine Seite ändert, blockiert damit alle Box-Updates | **offen** — braucht Entscheidung (onprem): z. B. beide Workflows bei jedem Box-relevanten Push bauen, oder Paar-Build per `workflow_dispatch` auf demselben Commit. Ein API-Build geht über Watchtower auch auf den SaaS-VPS → nur mit GO |
+
+## Live geprüft (Box, Browser; Fix nur im eigenen Tab eingespielt, Box unverändert)
+
+- **A1 Lizenz bestanden:** `/api/entitlements` `quelle: lizenz`, Praxis · Behandler 3/5 · Standorte 1/1 · gültig bis 10.12.2027 · zuletzt geprüft 16.12. 02:39.
+- Mit Fix: Start fehlerfrei; alle 24 Menüseiten, 16 Einstellungs-Unterseiten, Kalender-Woche mit Team, Patientenakte (nur lesend): 0 Konsolenfehler.
+- Systemseite: Zertifikat bis 20.02.2027, Realtime verbunden, 83 % Platte frei, NTP synchron; Hinweise: Schema (= Befund 1), Sicherung nur auf dem Server, alte DB `postgres_onceki_20261122…` (51 MB, bekannter Restore-Rest).
+- Server: 8/8 Dienste `healthy`.
+
+## Fallen
+
+- **Fehler im Start sichtbar machen:** `dashboard.js` fängt alles in `catch` und loggt nur `[boot] APP_START_FAILED` ohne Ursache. `localStorage.praxura_debug='1'` zeigt die `[init] …`-Schritte; die eigentliche Meldung kam erst, indem `dashboard.js` im Tab mit geänderter `catch`-Zeile als Inline-Modul neu geladen wurde (CSP erlaubt `unsafe-inline`). Vorschlag (nicht gebaut): `e.message` im Boot-Fehler mitloggen.
+- **Hetzner-Web-Konsole verschluckt die Umschalttaste** (auch beim Tippen): `_ | & > " *` kommen falsch an. Befehle nur aus ungeshifteten Zeichen, z. B. `sudo grep -rhi zaehler /var/lib/docker/containers/` oder `sudo docker compose exec -u postgres db psql -d postgres -c '\dRp' -c '\d realtime.messages'`.
+- **SSH `Operation timed out`:** Hetzner-Firewall lässt 22/tcp nur von einer Admin-IP; Telekom-IP wechselt → Quelle in der Firewall neu setzen (Automatik später).
+- `psql -U supabase_admin` per Socket scheitert (Peer-Auth); `-u postgres` am Container nehmen.
+
+## Offen
+
+1. Befund 3 (Update-Paar) entscheiden und beheben, dann `sudo bash /opt/praxura/onprem/update.sh --jetzt` und ohne Eingriff prüfen (Dashboard lädt, Zähler-Log ohne Abweichung).
+2. Phase A weiter: A2 Sperrtest, A3 Vertretung/Azubi, A4 Physio 0180–0186, A5–A9 Update/Log-Limit/Images/Disk-Alarm/Neustart, A10 Mehrstandort, A14–A16 Sicherung auf den Mac + Snapshot.
+3. Phase B: Snapshot „vor Praxura“, Neuinstallation mit Wiederverbindungs-Code, Restore.
