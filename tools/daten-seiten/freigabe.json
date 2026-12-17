@@ -260,7 +260,27 @@
     "ergotherapie/leistungsbeschreibung-temporaere-schiene": "2026-12-16",
     "ergotherapie/leistungsbeschreibung-thermotherapie": "2026-12-16",
     "logopaedie/leistungsbeschreibung": "2026-12-16",
-    "logopaedie/leistungsbeschreibung-beratung-und-berichte": "2026-12-16"
+    "logopaedie/leistungsbeschreibung-beratung-und-berichte": "2026-12-16",
+    "allgemein/korrekturverfahren-blankoverordnung-wiederaufnahme": "2026-12-17",
+    "allgemein/korrekturverfahren-heilmittel": "2026-12-17",
+    "allgemein/korrekturverfahren-korrekturrechnung": "2026-12-17",
+    "allgemein/korrekturverfahren-nachforderung": "2026-12-17",
+    "allgemein/korrekturverfahren-zuzahlung": "2026-12-17",
+    "logopaedie/leistungsbeschreibung-diagnostik": "2026-12-17",
+    "logopaedie/leistungsbeschreibung-schlucktherapie": "2026-12-17",
+    "logopaedie/leistungsbeschreibung-sprachtherapie": "2026-12-17",
+    "logopaedie/leistungsbeschreibung-sprechtherapie": "2026-12-17",
+    "logopaedie/leistungsbeschreibung-stimmtherapie": "2026-12-17",
+    "podologie/leistungsbeschreibung": "2026-12-17",
+    "podologie/leistungsbeschreibung-befundung": "2026-12-17",
+    "podologie/leistungsbeschreibung-hornhautabtragung": "2026-12-17",
+    "podologie/leistungsbeschreibung-komplexbehandlung": "2026-12-17",
+    "podologie/leistungsbeschreibung-nagelbearbeitung": "2026-12-17",
+    "podologie/leistungsbeschreibung-nagelspange-erstbefund": "2026-12-17",
+    "podologie/leistungsbeschreibung-nagelspange-kontrolle-abschluss": "2026-12-17",
+    "podologie/leistungsbeschreibung-nagelspangenbehandlung": "2026-12-17",
+    "physiotherapie/leistungsbeschreibung": "2026-12-17",
+    "physiotherapie/leistungsbeschreibung-chirogymnastik": "2026-12-17"
   },
   "quellen_hashes": {
     "regelwerk": "3a19b6a5ba85d30d5dd9f65645b9e9ac816dad446721c9dd82fa0d3f7b74850d",
@@ -851,6 +871,228 @@
         "ergotherapie/fristen",
         "logopaedie/fristen",
         "physiotherapie/fristen"
+      ]
+    },
+    "podologie/leistungsbeschreibung": {
+      "slug": "podologie/leistungsbeschreibung",
+      "url": "/daten/podologie/leistungsbeschreibung.html",
+      "kategorie": "podologie",
+      "familie": "leistungsbeschreibung",
+      "datenfamilie": "leistungsbeschreibung",
+      "prioritaet": 999,
+      "titel": "Leistungsbeschreibung Podologie (§ 125 SGB V): Zeiten & Regeln",
+      "h1": "Leistungsbeschreibung Podologie (Anlagen 1a und 1c zum Vertrag nach § 125 Abs. 1 SGB V)",
+      "abgleich_am": "2026-12-16",
+      "quellen": [
+        {
+          "volltext": "Anlage 1a Leistungsbeschreibung zum Vertrag nach § 125 Abs. 1 SGB V für Podologie i. d. F. vom 17.06.2024 (Podologische Therapie)",
+          "link": "https://www.gkv-spitzenverband.de/media/dokumente/krankenversicherung/ambulante-leistungen/heilmittel/vertraege-125abs1/podologie/20240725-anlage-1a-leistungsbeschreibung-lesefassung-b.pdf"
+        },
+        {
+          "volltext": "Anlage 1c Leistungsbeschreibung zum Vertrag nach § 125 Abs. 1 SGB V für Podologie i. d. F. vom 01.07.2025 (Nagelkorrekturspangen)",
+          "link": "https://www.gkv-spitzenverband.de/media/dokumente/krankenversicherung/ambulante-leistungen/heilmittel/vertraege-125abs1/podologie/20250617-podologie-anlage-1c-leistungsbeschreibung.pdf"
+        },
+        {
+          "volltext": "Vertrag nach § 125 Abs. 1 SGB V über die Versorgung mit Podologie i. d. F. vom 30.11.2020 einschließlich aller Änderungen bis zum 16.06.2025 (Lesefassung)",
+          "link": "https://www.gkv-spitzenverband.de/media/dokumente/krankenversicherung/ambulante-leistungen/heilmittel/vertraege-125abs1/podologie/20250617-podologie-vertrag-lesefassung.pdf"
+        }
+      ],
+      "verwandt": [
+        "podologie/leistungsbeschreibung-befundung",
+        "podologie/leistungsbeschreibung-hornhautabtragung",
+        "podologie/leistungsbeschreibung-komplexbehandlung",
+        "podologie/leistungsbeschreibung-nagelbearbeitung",
+        "podologie/leistungsbeschreibung-nagelspange-erstbefund",
+        "podologie/leistungsbeschreibung-nagelspange-kontrolle-abschluss",
+        "podologie/leistungsbeschreibung-nagelspangenbehandlung"
+      ]
+    },
+    "podologie/leistungsbeschreibung-befundung": {
+      "slug": "podologie/leistungsbeschreibung-befundung",
+      "url": "/daten/podologie/leistungsbeschreibung-befundung.html",
+      "kategorie": "podologie",
+      "familie": "leistungsbeschreibung",
+      "datenfamilie": "leistungsbeschreibung",
+      "prioritaet": 999,
+      "titel": "Eingangs- & Podologische Befundung: HPNR 78040 & 78030 (Podo)",
+      "h1": "Podologische Eingangsbefundung (78040) und Podologische Befundung (78030)",
+      "abgleich_am": "2026-12-16",
+      "quellen": [
+        {
+          "volltext": "Anlage 1a Leistungsbeschreibung zum Vertrag nach § 125 Abs. 1 SGB V für Podologie i. d. F. vom 17.06.2024 (Podologische Therapie)",
+          "link": "https://www.gkv-spitzenverband.de/media/dokumente/krankenversicherung/ambulante-leistungen/heilmittel/vertraege-125abs1/podologie/20240725-anlage-1a-leistungsbeschreibung-lesefassung-b.pdf"
+        },
+        {
+          "volltext": "Vertrag nach § 125 Abs. 1 SGB V über die Versorgung mit Podologie i. d. F. vom 30.11.2020 einschließlich aller Änderungen bis zum 16.06.2025 (Lesefassung)",
+          "link": "https://www.gkv-spitzenverband.de/media/dokumente/krankenversicherung/ambulante-leistungen/heilmittel/vertraege-125abs1/podologie/20250617-podologie-vertrag-lesefassung.pdf"
+        }
+      ],
+      "verwandt": [
+        "podologie/leistungsbeschreibung",
+        "podologie/massnahme-podologische-therapie",
+        "podologie/positionsnummer-78030",
+        "podologie/positionsnummer-78040"
+      ]
+    },
+    "podologie/leistungsbeschreibung-hornhautabtragung": {
+      "slug": "podologie/leistungsbeschreibung-hornhautabtragung",
+      "url": "/daten/podologie/leistungsbeschreibung-hornhautabtragung.html",
+      "kategorie": "podologie",
+      "familie": "leistungsbeschreibung",
+      "datenfamilie": "leistungsbeschreibung",
+      "prioritaet": 999,
+      "titel": "Hornhautabtragung (78010): Leistungsbeschreibung & Zeiten (Podo)",
+      "h1": "Hornhautabtragung (78010) laut Anlage 1a Podologie",
+      "abgleich_am": "2026-12-16",
+      "quellen": [
+        {
+          "volltext": "Anlage 1a Leistungsbeschreibung zum Vertrag nach § 125 Abs. 1 SGB V für Podologie i. d. F. vom 17.06.2024 (Podologische Therapie)",
+          "link": "https://www.gkv-spitzenverband.de/media/dokumente/krankenversicherung/ambulante-leistungen/heilmittel/vertraege-125abs1/podologie/20240725-anlage-1a-leistungsbeschreibung-lesefassung-b.pdf"
+        },
+        {
+          "volltext": "Vertrag nach § 125 Abs. 1 SGB V über die Versorgung mit Podologie i. d. F. vom 30.11.2020 einschließlich aller Änderungen bis zum 16.06.2025 (Lesefassung)",
+          "link": "https://www.gkv-spitzenverband.de/media/dokumente/krankenversicherung/ambulante-leistungen/heilmittel/vertraege-125abs1/podologie/20250617-podologie-vertrag-lesefassung.pdf"
+        }
+      ],
+      "verwandt": [
+        "podologie/leistungsbeschreibung",
+        "podologie/massnahme-podologische-therapie",
+        "podologie/positionsnummer-78010"
+      ]
+    },
+    "podologie/leistungsbeschreibung-komplexbehandlung": {
+      "slug": "podologie/leistungsbeschreibung-komplexbehandlung",
+      "url": "/daten/podologie/leistungsbeschreibung-komplexbehandlung.html",
+      "kategorie": "podologie",
+      "familie": "leistungsbeschreibung",
+      "datenfamilie": "leistungsbeschreibung",
+      "prioritaet": 999,
+      "titel": "Podologische Komplexbehandlung (78010/78020): Zeiten & Inhalte",
+      "h1": "Podologische Komplexbehandlung: Hornhautabtragung und Nagelbearbeitung (Anlage 1a)",
+      "abgleich_am": "2026-12-16",
+      "quellen": [
+        {
+          "volltext": "Anlage 1a Leistungsbeschreibung zum Vertrag nach § 125 Abs. 1 SGB V für Podologie i. d. F. vom 17.06.2024 (Podologische Therapie)",
+          "link": "https://www.gkv-spitzenverband.de/media/dokumente/krankenversicherung/ambulante-leistungen/heilmittel/vertraege-125abs1/podologie/20240725-anlage-1a-leistungsbeschreibung-lesefassung-b.pdf"
+        },
+        {
+          "volltext": "Vertrag nach § 125 Abs. 1 SGB V über die Versorgung mit Podologie i. d. F. vom 30.11.2020 einschließlich aller Änderungen bis zum 16.06.2025 (Lesefassung)",
+          "link": "https://www.gkv-spitzenverband.de/media/dokumente/krankenversicherung/ambulante-leistungen/heilmittel/vertraege-125abs1/podologie/20250617-podologie-vertrag-lesefassung.pdf"
+        }
+      ],
+      "verwandt": [
+        "podologie/leistungsbeschreibung",
+        "podologie/massnahme-podologische-therapie",
+        "podologie/positionsnummer-78010",
+        "podologie/positionsnummer-78020"
+      ]
+    },
+    "podologie/leistungsbeschreibung-nagelbearbeitung": {
+      "slug": "podologie/leistungsbeschreibung-nagelbearbeitung",
+      "url": "/daten/podologie/leistungsbeschreibung-nagelbearbeitung.html",
+      "kategorie": "podologie",
+      "familie": "leistungsbeschreibung",
+      "datenfamilie": "leistungsbeschreibung",
+      "prioritaet": 999,
+      "titel": "Nagelbearbeitung (78010): Leistungsbeschreibung & Zeiten (Podo)",
+      "h1": "Nagelbearbeitung (78010) laut Anlage 1a Podologie",
+      "abgleich_am": "2026-12-16",
+      "quellen": [
+        {
+          "volltext": "Anlage 1a Leistungsbeschreibung zum Vertrag nach § 125 Abs. 1 SGB V für Podologie i. d. F. vom 17.06.2024 (Podologische Therapie)",
+          "link": "https://www.gkv-spitzenverband.de/media/dokumente/krankenversicherung/ambulante-leistungen/heilmittel/vertraege-125abs1/podologie/20240725-anlage-1a-leistungsbeschreibung-lesefassung-b.pdf"
+        },
+        {
+          "volltext": "Vertrag nach § 125 Abs. 1 SGB V über die Versorgung mit Podologie i. d. F. vom 30.11.2020 einschließlich aller Änderungen bis zum 16.06.2025 (Lesefassung)",
+          "link": "https://www.gkv-spitzenverband.de/media/dokumente/krankenversicherung/ambulante-leistungen/heilmittel/vertraege-125abs1/podologie/20250617-podologie-vertrag-lesefassung.pdf"
+        }
+      ],
+      "verwandt": [
+        "podologie/leistungsbeschreibung",
+        "podologie/massnahme-podologische-therapie",
+        "podologie/positionsnummer-78010"
+      ]
+    },
+    "podologie/leistungsbeschreibung-nagelspange-erstbefund": {
+      "slug": "podologie/leistungsbeschreibung-nagelspange-erstbefund",
+      "url": "/daten/podologie/leistungsbeschreibung-nagelspange-erstbefund.html",
+      "kategorie": "podologie",
+      "familie": "leistungsbeschreibung",
+      "datenfamilie": "leistungsbeschreibung",
+      "prioritaet": 999,
+      "titel": "Nagelkorrekturspange Erstbefund (X8100/X8110): Podologie 1c",
+      "h1": "Erstbefundung bei Nagelspangenbehandlung (X8100 und X8110) laut Anlage 1c",
+      "abgleich_am": "2026-12-16",
+      "quellen": [
+        {
+          "volltext": "Anlage 1c Leistungsbeschreibung zum Vertrag nach § 125 Abs. 1 SGB V für Podologie i. d. F. vom 01.07.2025 (Nagelkorrekturspangen)",
+          "link": "https://www.gkv-spitzenverband.de/media/dokumente/krankenversicherung/ambulante-leistungen/heilmittel/vertraege-125abs1/podologie/20250617-podologie-anlage-1c-leistungsbeschreibung.pdf"
+        },
+        {
+          "volltext": "Vertrag nach § 125 Abs. 1 SGB V über die Versorgung mit Podologie i. d. F. vom 30.11.2020 einschließlich aller Änderungen bis zum 16.06.2025 (Lesefassung)",
+          "link": "https://www.gkv-spitzenverband.de/media/dokumente/krankenversicherung/ambulante-leistungen/heilmittel/vertraege-125abs1/podologie/20250617-podologie-vertrag-lesefassung.pdf"
+        }
+      ],
+      "verwandt": [
+        "podologie/leistungsbeschreibung",
+        "podologie/massnahme-nagelspangenbehandlung",
+        "podologie/positionsnummer-78100",
+        "podologie/positionsnummer-78110"
+      ]
+    },
+    "podologie/leistungsbeschreibung-nagelspange-kontrolle-abschluss": {
+      "slug": "podologie/leistungsbeschreibung-nagelspange-kontrolle-abschluss",
+      "url": "/daten/podologie/leistungsbeschreibung-nagelspange-kontrolle-abschluss.html",
+      "kategorie": "podologie",
+      "familie": "leistungsbeschreibung",
+      "datenfamilie": "leistungsbeschreibung",
+      "prioritaet": 999,
+      "titel": "Nagelspange: Kontrolle, Abschluss & Bericht (X8510/X8520/78530)",
+      "h1": "Kontrolle (X8510), Behandlungsabschluss (X8520) und Therapiebericht UI2 (78530)",
+      "abgleich_am": "2026-12-16",
+      "quellen": [
+        {
+          "volltext": "Anlage 1c Leistungsbeschreibung zum Vertrag nach § 125 Abs. 1 SGB V für Podologie i. d. F. vom 01.07.2025 (Nagelkorrekturspangen)",
+          "link": "https://www.gkv-spitzenverband.de/media/dokumente/krankenversicherung/ambulante-leistungen/heilmittel/vertraege-125abs1/podologie/20250617-podologie-anlage-1c-leistungsbeschreibung.pdf"
+        },
+        {
+          "volltext": "Vertrag nach § 125 Abs. 1 SGB V über die Versorgung mit Podologie i. d. F. vom 30.11.2020 einschließlich aller Änderungen bis zum 16.06.2025 (Lesefassung)",
+          "link": "https://www.gkv-spitzenverband.de/media/dokumente/krankenversicherung/ambulante-leistungen/heilmittel/vertraege-125abs1/podologie/20250617-podologie-vertrag-lesefassung.pdf"
+        }
+      ],
+      "verwandt": [
+        "podologie/positionsnummer-78530",
+        "podologie/leistungsbeschreibung",
+        "podologie/massnahme-nagelspangenbehandlung",
+        "podologie/positionsnummer-78510",
+        "podologie/positionsnummer-78520"
+      ]
+    },
+    "podologie/leistungsbeschreibung-nagelspangenbehandlung": {
+      "slug": "podologie/leistungsbeschreibung-nagelspangenbehandlung",
+      "url": "/daten/podologie/leistungsbeschreibung-nagelspangenbehandlung.html",
+      "kategorie": "podologie",
+      "familie": "leistungsbeschreibung",
+      "datenfamilie": "leistungsbeschreibung",
+      "prioritaet": 999,
+      "titel": "Nagelspangenbehandlung (X8610/X8620): Systeme & Zeiten (Podo)",
+      "h1": "Nagelspangenbehandlung (X8610, X8620) und Spangensysteme II–IV (Anlage 1c)",
+      "abgleich_am": "2026-12-16",
+      "quellen": [
+        {
+          "volltext": "Anlage 1c Leistungsbeschreibung zum Vertrag nach § 125 Abs. 1 SGB V für Podologie i. d. F. vom 01.07.2025 (Nagelkorrekturspangen)",
+          "link": "https://www.gkv-spitzenverband.de/media/dokumente/krankenversicherung/ambulante-leistungen/heilmittel/vertraege-125abs1/podologie/20250617-podologie-anlage-1c-leistungsbeschreibung.pdf"
+        },
+        {
+          "volltext": "Vertrag nach § 125 Abs. 1 SGB V über die Versorgung mit Podologie i. d. F. vom 30.11.2020 einschließlich aller Änderungen bis zum 16.06.2025 (Lesefassung)",
+          "link": "https://www.gkv-spitzenverband.de/media/dokumente/krankenversicherung/ambulante-leistungen/heilmittel/vertraege-125abs1/podologie/20250617-podologie-vertrag-lesefassung.pdf"
+        }
+      ],
+      "verwandt": [
+        "podologie/positionsnummer-78610",
+        "podologie/positionsnummer-78620",
+        "podologie/leistungsbeschreibung",
+        "podologie/massnahme-nagelspangenbehandlung"
       ]
     },
     "physiotherapie/diagnosegruppe-at": {
@@ -2748,6 +2990,56 @@
         "ergotherapie/fristen",
         "logopaedie/fristen",
         "podologie/fristen"
+      ]
+    },
+    "physiotherapie/leistungsbeschreibung": {
+      "slug": "physiotherapie/leistungsbeschreibung",
+      "url": "/daten/physiotherapie/leistungsbeschreibung.html",
+      "kategorie": "physio",
+      "familie": "leistungsbeschreibung",
+      "datenfamilie": "leistungsbeschreibung",
+      "prioritaet": 999,
+      "titel": "Leistungsbeschreibung Physiotherapie (§ 125 SGB V): Zeiten & Regeln",
+      "h1": "Leistungsbeschreibung Physiotherapie (Anlage 1 zum Vertrag nach § 125 Abs. 1 SGB V)",
+      "abgleich_am": "2026-12-16",
+      "quellen": [
+        {
+          "volltext": "Anlage 1 Leistungsbeschreibung zum Vertrag nach § 125 Abs. 1 SGB V über die Versorgung mit Leistungen der Physiotherapie, Lesefassung gültig ab 01.12.2024",
+          "link": "https://www.gkv-spitzenverband.de/media/dokumente/krankenversicherung/ambulante-leistungen/heilmittel/vertraege-125abs1/physiotherapie/20241202-lesefassung-anlage-1-gueltig-ab-01-12-2024-leistungsbeschreibung-physio.pdf"
+        },
+        {
+          "volltext": "Vertrag nach § 125 Abs. 1 SGB V über die Versorgung mit Leistungen der Physiotherapie und deren Vergütung (GKV-Spitzenverband und Physiotherapie-Verbände), Lesefassung nach der Ergänzungsvereinbarung vom 04.04.2022",
+          "link": "https://www.gkv-spitzenverband.de/media/dokumente/krankenversicherung/ambulante-leistungen/heilmittel/vertraege-125abs1/physiotherapie/20220331-vertrag-lesefassung-stand-04-04-2022-telemedizinische-leistungen-physiotherapie.pdf"
+        }
+      ],
+      "verwandt": [
+        "physiotherapie/leistungsbeschreibung-chirogymnastik"
+      ]
+    },
+    "physiotherapie/leistungsbeschreibung-chirogymnastik": {
+      "slug": "physiotherapie/leistungsbeschreibung-chirogymnastik",
+      "url": "/daten/physiotherapie/leistungsbeschreibung-chirogymnastik.html",
+      "kategorie": "physio",
+      "familie": "leistungsbeschreibung",
+      "datenfamilie": "leistungsbeschreibung",
+      "prioritaet": 999,
+      "titel": "Chirogymnastik (Wirbelsäulengymnastik): Zeiten & HPNR (Physio)",
+      "h1": "Chirogymnastik – Funktionelle Wirbelsäulengymnastik (X0306)",
+      "abgleich_am": "2026-12-16",
+      "quellen": [
+        {
+          "volltext": "Anlage 1 Leistungsbeschreibung zum Vertrag nach § 125 Abs. 1 SGB V über die Versorgung mit Leistungen der Physiotherapie, Lesefassung gültig ab 01.12.2024",
+          "link": "https://www.gkv-spitzenverband.de/media/dokumente/krankenversicherung/ambulante-leistungen/heilmittel/vertraege-125abs1/physiotherapie/20241202-lesefassung-anlage-1-gueltig-ab-01-12-2024-leistungsbeschreibung-physio.pdf"
+        },
+        {
+          "volltext": "Vertrag nach § 125 Abs. 1 SGB V über die Versorgung mit Leistungen der Physiotherapie und deren Vergütung (GKV-Spitzenverband und Physiotherapie-Verbände), Lesefassung nach der Ergänzungsvereinbarung vom 04.04.2022",
+          "link": "https://www.gkv-spitzenverband.de/media/dokumente/krankenversicherung/ambulante-leistungen/heilmittel/vertraege-125abs1/physiotherapie/20220331-vertrag-lesefassung-stand-04-04-2022-telemedizinische-leistungen-physiotherapie.pdf"
+        }
+      ],
+      "verwandt": [
+        "physiotherapie/leistungsbeschreibung",
+        "physiotherapie/massnahme-bewegungstherapie",
+        "physiotherapie/positionsnummer-20306"
       ]
     },
     "ergotherapie/diagnosegruppe-en1": {
@@ -5660,7 +5952,12 @@
         }
       ],
       "verwandt": [
-        "logopaedie/leistungsbeschreibung-beratung-und-berichte"
+        "logopaedie/leistungsbeschreibung-beratung-und-berichte",
+        "logopaedie/leistungsbeschreibung-diagnostik",
+        "logopaedie/leistungsbeschreibung-schlucktherapie",
+        "logopaedie/leistungsbeschreibung-sprachtherapie",
+        "logopaedie/leistungsbeschreibung-sprechtherapie",
+        "logopaedie/leistungsbeschreibung-stimmtherapie"
       ]
     },
     "logopaedie/leistungsbeschreibung-beratung-und-berichte": {
@@ -5685,6 +5982,130 @@
       ],
       "verwandt": [
         "logopaedie/leistungsbeschreibung"
+      ]
+    },
+    "logopaedie/leistungsbeschreibung-diagnostik": {
+      "slug": "logopaedie/leistungsbeschreibung-diagnostik",
+      "url": "/daten/logopaedie/leistungsbeschreibung-diagnostik.html",
+      "kategorie": "logo",
+      "familie": "leistungsbeschreibung",
+      "datenfamilie": "leistungsbeschreibung",
+      "prioritaet": 999,
+      "titel": "Erst- und Bedarfsdiagnostik: Leistungsbeschreibung Logopädie",
+      "h1": "Erst- und Bedarfsdiagnostik (Anlage 1 SSSST)",
+      "abgleich_am": "2026-12-16",
+      "quellen": [
+        {
+          "volltext": "Anlage 1 Leistungsbeschreibung zum Vertrag nach § 125 Abs. 1 SGB V über die Versorgung mit Leistungen der Stimm-, Sprech-, Sprach- und Schlucktherapie, i. d. F. vom 12.02.2026 und 02.03.2026, gültig ab 01.07.2026",
+          "link": "https://www.gkv-spitzenverband.de/media/dokumente/krankenversicherung/ambulante-leistungen/heilmittel/vertraege-125abs1/sssst/anlagen/20260701-sssst-vertrag-125-anlage-1.pdf"
+        },
+        {
+          "volltext": "Vertrag nach § 125 Abs. 1 SGB V über die Versorgung mit Leistungen der Stimm-, Sprech-, Sprach- und Schlucktherapie und deren Vergütung, inkl. Änderungsvereinbarungen bis 02.03.2026, gültig ab 01.05.2026",
+          "link": "https://www.gkv-spitzenverband.de/media/dokumente/krankenversicherung/ambulante-leistungen/heilmittel/vertraege-125abs1/sssst/20260501-sssst-vertrag-nach-125-absatz-1-sgb-v.pdf"
+        }
+      ],
+      "verwandt": [
+        "logopaedie/leistungsbeschreibung"
+      ]
+    },
+    "logopaedie/leistungsbeschreibung-schlucktherapie": {
+      "slug": "logopaedie/leistungsbeschreibung-schlucktherapie",
+      "url": "/daten/logopaedie/leistungsbeschreibung-schlucktherapie.html",
+      "kategorie": "logo",
+      "familie": "leistungsbeschreibung",
+      "datenfamilie": "leistungsbeschreibung",
+      "prioritaet": 999,
+      "titel": "Schlucktherapie: Leistungsbeschreibung & Zeiten (Logopädie)",
+      "h1": "Schlucktherapie: Leistungsbeschreibung & Zeiten (Anlage 1 SSSST)",
+      "abgleich_am": "2026-12-16",
+      "quellen": [
+        {
+          "volltext": "Anlage 1 Leistungsbeschreibung zum Vertrag nach § 125 Abs. 1 SGB V über die Versorgung mit Leistungen der Stimm-, Sprech-, Sprach- und Schlucktherapie, i. d. F. vom 12.02.2026 und 02.03.2026, gültig ab 01.07.2026",
+          "link": "https://www.gkv-spitzenverband.de/media/dokumente/krankenversicherung/ambulante-leistungen/heilmittel/vertraege-125abs1/sssst/anlagen/20260701-sssst-vertrag-125-anlage-1.pdf"
+        },
+        {
+          "volltext": "Vertrag nach § 125 Abs. 1 SGB V über die Versorgung mit Leistungen der Stimm-, Sprech-, Sprach- und Schlucktherapie und deren Vergütung, inkl. Änderungsvereinbarungen bis 02.03.2026, gültig ab 01.05.2026",
+          "link": "https://www.gkv-spitzenverband.de/media/dokumente/krankenversicherung/ambulante-leistungen/heilmittel/vertraege-125abs1/sssst/20260501-sssst-vertrag-nach-125-absatz-1-sgb-v.pdf"
+        }
+      ],
+      "verwandt": [
+        "logopaedie/leistungsbeschreibung",
+        "logopaedie/massnahme-schlucktherapie"
+      ]
+    },
+    "logopaedie/leistungsbeschreibung-sprachtherapie": {
+      "slug": "logopaedie/leistungsbeschreibung-sprachtherapie",
+      "url": "/daten/logopaedie/leistungsbeschreibung-sprachtherapie.html",
+      "kategorie": "logo",
+      "familie": "leistungsbeschreibung",
+      "datenfamilie": "leistungsbeschreibung",
+      "prioritaet": 999,
+      "titel": "Sprachtherapie: Leistungsbeschreibung & Zeiten (Logopädie)",
+      "h1": "Sprachtherapie: Leistungsbeschreibung & Zeiten (Anlage 1 SSSST)",
+      "abgleich_am": "2026-12-16",
+      "quellen": [
+        {
+          "volltext": "Anlage 1 Leistungsbeschreibung zum Vertrag nach § 125 Abs. 1 SGB V über die Versorgung mit Leistungen der Stimm-, Sprech-, Sprach- und Schlucktherapie, i. d. F. vom 12.02.2026 und 02.03.2026, gültig ab 01.07.2026",
+          "link": "https://www.gkv-spitzenverband.de/media/dokumente/krankenversicherung/ambulante-leistungen/heilmittel/vertraege-125abs1/sssst/anlagen/20260701-sssst-vertrag-125-anlage-1.pdf"
+        },
+        {
+          "volltext": "Vertrag nach § 125 Abs. 1 SGB V über die Versorgung mit Leistungen der Stimm-, Sprech-, Sprach- und Schlucktherapie und deren Vergütung, inkl. Änderungsvereinbarungen bis 02.03.2026, gültig ab 01.05.2026",
+          "link": "https://www.gkv-spitzenverband.de/media/dokumente/krankenversicherung/ambulante-leistungen/heilmittel/vertraege-125abs1/sssst/20260501-sssst-vertrag-nach-125-absatz-1-sgb-v.pdf"
+        }
+      ],
+      "verwandt": [
+        "logopaedie/leistungsbeschreibung",
+        "logopaedie/massnahme-sprachtherapie"
+      ]
+    },
+    "logopaedie/leistungsbeschreibung-sprechtherapie": {
+      "slug": "logopaedie/leistungsbeschreibung-sprechtherapie",
+      "url": "/daten/logopaedie/leistungsbeschreibung-sprechtherapie.html",
+      "kategorie": "logo",
+      "familie": "leistungsbeschreibung",
+      "datenfamilie": "leistungsbeschreibung",
+      "prioritaet": 999,
+      "titel": "Sprechtherapie: Leistungsbeschreibung & Zeiten (Logopädie)",
+      "h1": "Sprechtherapie: Leistungsbeschreibung & Zeiten (Anlage 1 SSSST)",
+      "abgleich_am": "2026-12-16",
+      "quellen": [
+        {
+          "volltext": "Anlage 1 Leistungsbeschreibung zum Vertrag nach § 125 Abs. 1 SGB V über die Versorgung mit Leistungen der Stimm-, Sprech-, Sprach- und Schlucktherapie, i. d. F. vom 12.02.2026 und 02.03.2026, gültig ab 01.07.2026",
+          "link": "https://www.gkv-spitzenverband.de/media/dokumente/krankenversicherung/ambulante-leistungen/heilmittel/vertraege-125abs1/sssst/anlagen/20260701-sssst-vertrag-125-anlage-1.pdf"
+        },
+        {
+          "volltext": "Vertrag nach § 125 Abs. 1 SGB V über die Versorgung mit Leistungen der Stimm-, Sprech-, Sprach- und Schlucktherapie und deren Vergütung, inkl. Änderungsvereinbarungen bis 02.03.2026, gültig ab 01.05.2026",
+          "link": "https://www.gkv-spitzenverband.de/media/dokumente/krankenversicherung/ambulante-leistungen/heilmittel/vertraege-125abs1/sssst/20260501-sssst-vertrag-nach-125-absatz-1-sgb-v.pdf"
+        }
+      ],
+      "verwandt": [
+        "logopaedie/leistungsbeschreibung",
+        "logopaedie/massnahme-sprechtherapie"
+      ]
+    },
+    "logopaedie/leistungsbeschreibung-stimmtherapie": {
+      "slug": "logopaedie/leistungsbeschreibung-stimmtherapie",
+      "url": "/daten/logopaedie/leistungsbeschreibung-stimmtherapie.html",
+      "kategorie": "logo",
+      "familie": "leistungsbeschreibung",
+      "datenfamilie": "leistungsbeschreibung",
+      "prioritaet": 999,
+      "titel": "Stimmtherapie: Leistungsbeschreibung & Zeiten (Logopädie)",
+      "h1": "Stimmtherapie: Leistungsbeschreibung & Zeiten (Anlage 1 SSSST)",
+      "abgleich_am": "2026-12-16",
+      "quellen": [
+        {
+          "volltext": "Anlage 1 Leistungsbeschreibung zum Vertrag nach § 125 Abs. 1 SGB V über die Versorgung mit Leistungen der Stimm-, Sprech-, Sprach- und Schlucktherapie, i. d. F. vom 12.02.2026 und 02.03.2026, gültig ab 01.07.2026",
+          "link": "https://www.gkv-spitzenverband.de/media/dokumente/krankenversicherung/ambulante-leistungen/heilmittel/vertraege-125abs1/sssst/anlagen/20260701-sssst-vertrag-125-anlage-1.pdf"
+        },
+        {
+          "volltext": "Vertrag nach § 125 Abs. 1 SGB V über die Versorgung mit Leistungen der Stimm-, Sprech-, Sprach- und Schlucktherapie und deren Vergütung, inkl. Änderungsvereinbarungen bis 02.03.2026, gültig ab 01.05.2026",
+          "link": "https://www.gkv-spitzenverband.de/media/dokumente/krankenversicherung/ambulante-leistungen/heilmittel/vertraege-125abs1/sssst/20260501-sssst-vertrag-nach-125-absatz-1-sgb-v.pdf"
+        }
+      ],
+      "verwandt": [
+        "logopaedie/leistungsbeschreibung",
+        "logopaedie/massnahme-stimmtherapie"
       ]
     },
     "allgemein/hoechstmengen-heilmittel-diagnosegruppen": {
@@ -6086,6 +6507,127 @@
         "logopaedie/fristen",
         "physiotherapie/fristen",
         "podologie/fristen"
+      ]
+    },
+    "allgemein/korrekturverfahren-blankoverordnung-wiederaufnahme": {
+      "slug": "allgemein/korrekturverfahren-blankoverordnung-wiederaufnahme",
+      "url": "/daten/allgemein/korrekturverfahren-blankoverordnung-wiederaufnahme.html",
+      "kategorie": "genel",
+      "familie": "korrekturverfahren",
+      "datenfamilie": "korrekturverfahren",
+      "prioritaet": 999,
+      "titel": "Wiederaufnahme Blankoverordnung (VKZ 10): Rezidiv Physiotherapie",
+      "h1": "Wiederaufnahme einer Blankoverordnung bei Rezidiv (VKZ 10)",
+      "abgleich_am": "2026-12-16",
+      "quellen": [
+        {
+          "volltext": "Gemeinsame Umsetzungsempfehlungen zum Korrekturverfahren im Heilmittelbereich, Anpassungen in Kraft ab 01.10.2025",
+          "link": "https://www.gkv-datenaustausch.de/media/dokumente/leistungserbringer_1/sonstige_leistungserbringer/technische_anlagen_aktuell_4/Gemeinsame_Umsetzungsempfehlungen_zum_Korrekturverfahren_Heilmittel_20250213.pdf"
+        }
+      ],
+      "verwandt": [
+        "allgemein/korrekturverfahren-heilmittel",
+        "allgemein/korrekturverfahren-korrekturrechnung",
+        "allgemein/korrekturverfahren-nachforderung",
+        "allgemein/korrekturverfahren-zuzahlung",
+        "allgemein/schluessel-verarbeitungskennzeichen"
+      ]
+    },
+    "allgemein/korrekturverfahren-heilmittel": {
+      "slug": "allgemein/korrekturverfahren-heilmittel",
+      "url": "/daten/allgemein/korrekturverfahren-heilmittel.html",
+      "kategorie": "genel",
+      "familie": "korrekturverfahren",
+      "datenfamilie": "korrekturverfahren",
+      "prioritaet": 999,
+      "titel": "Korrekturverfahren Heilmittel: VKZ 01–10 & § 302 SGB V im Überblick",
+      "h1": "Korrekturverfahren in der Heilmittelabrechnung (§ 302 SGB V)",
+      "abgleich_am": "2026-12-16",
+      "quellen": [
+        {
+          "volltext": "Gemeinsame Umsetzungsempfehlungen zum Korrekturverfahren im Heilmittelbereich, Anpassungen in Kraft ab 01.10.2025",
+          "link": "https://www.gkv-datenaustausch.de/media/dokumente/leistungserbringer_1/sonstige_leistungserbringer/technische_anlagen_aktuell_4/Gemeinsame_Umsetzungsempfehlungen_zum_Korrekturverfahren_Heilmittel_20250213.pdf"
+        }
+      ],
+      "verwandt": [
+        "allgemein/korrekturverfahren-blankoverordnung-wiederaufnahme",
+        "allgemein/korrekturverfahren-korrekturrechnung",
+        "allgemein/korrekturverfahren-nachforderung",
+        "allgemein/korrekturverfahren-zuzahlung",
+        "allgemein/schluessel-verarbeitungskennzeichen",
+        "allgemein/schluessel-zuzahlungskennzeichen"
+      ]
+    },
+    "allgemein/korrekturverfahren-korrekturrechnung": {
+      "slug": "allgemein/korrekturverfahren-korrekturrechnung",
+      "url": "/daten/allgemein/korrekturverfahren-korrekturrechnung.html",
+      "kategorie": "genel",
+      "familie": "korrekturverfahren",
+      "datenfamilie": "korrekturverfahren",
+      "prioritaet": 999,
+      "titel": "Korrekturrechnung (VKZ 04): Einspruch, Teilabsetzung & Urbeleg",
+      "h1": "Korrekturrechnung bei Absetzung und Einspruch (VKZ 04)",
+      "abgleich_am": "2026-12-16",
+      "quellen": [
+        {
+          "volltext": "Gemeinsame Umsetzungsempfehlungen zum Korrekturverfahren im Heilmittelbereich, Anpassungen in Kraft ab 01.10.2025",
+          "link": "https://www.gkv-datenaustausch.de/media/dokumente/leistungserbringer_1/sonstige_leistungserbringer/technische_anlagen_aktuell_4/Gemeinsame_Umsetzungsempfehlungen_zum_Korrekturverfahren_Heilmittel_20250213.pdf"
+        }
+      ],
+      "verwandt": [
+        "allgemein/korrekturverfahren-blankoverordnung-wiederaufnahme",
+        "allgemein/korrekturverfahren-heilmittel",
+        "allgemein/korrekturverfahren-nachforderung",
+        "allgemein/korrekturverfahren-zuzahlung",
+        "allgemein/schluessel-verarbeitungskennzeichen"
+      ]
+    },
+    "allgemein/korrekturverfahren-nachforderung": {
+      "slug": "allgemein/korrekturverfahren-nachforderung",
+      "url": "/daten/allgemein/korrekturverfahren-nachforderung.html",
+      "kategorie": "genel",
+      "familie": "korrekturverfahren",
+      "datenfamilie": "korrekturverfahren",
+      "prioritaet": 999,
+      "titel": "Nachforderung Heilmittel (VKZ 02): Differenzbeträge & Voraussetzungen",
+      "h1": "Nachforderung in der Heilmittelabrechnung (VKZ 02)",
+      "abgleich_am": "2026-12-16",
+      "quellen": [
+        {
+          "volltext": "Gemeinsame Umsetzungsempfehlungen zum Korrekturverfahren im Heilmittelbereich, Anpassungen in Kraft ab 01.10.2025",
+          "link": "https://www.gkv-datenaustausch.de/media/dokumente/leistungserbringer_1/sonstige_leistungserbringer/technische_anlagen_aktuell_4/Gemeinsame_Umsetzungsempfehlungen_zum_Korrekturverfahren_Heilmittel_20250213.pdf"
+        }
+      ],
+      "verwandt": [
+        "allgemein/korrekturverfahren-blankoverordnung-wiederaufnahme",
+        "allgemein/korrekturverfahren-heilmittel",
+        "allgemein/korrekturverfahren-korrekturrechnung",
+        "allgemein/korrekturverfahren-zuzahlung",
+        "allgemein/schluessel-verarbeitungskennzeichen"
+      ]
+    },
+    "allgemein/korrekturverfahren-zuzahlung": {
+      "slug": "allgemein/korrekturverfahren-zuzahlung",
+      "url": "/daten/allgemein/korrekturverfahren-zuzahlung.html",
+      "kategorie": "genel",
+      "familie": "korrekturverfahren",
+      "datenfamilie": "korrekturverfahren",
+      "prioritaet": 999,
+      "titel": "Zuzahlungsnachforderung (VKZ 03): Kennzeichen 1 & 2, Urbelege",
+      "h1": "Zuzahlungsnachforderung im Korrekturverfahren (VKZ 03)",
+      "abgleich_am": "2026-12-16",
+      "quellen": [
+        {
+          "volltext": "Gemeinsame Umsetzungsempfehlungen zum Korrekturverfahren im Heilmittelbereich, Anpassungen in Kraft ab 01.10.2025",
+          "link": "https://www.gkv-datenaustausch.de/media/dokumente/leistungserbringer_1/sonstige_leistungserbringer/technische_anlagen_aktuell_4/Gemeinsame_Umsetzungsempfehlungen_zum_Korrekturverfahren_Heilmittel_20250213.pdf"
+        }
+      ],
+      "verwandt": [
+        "allgemein/korrekturverfahren-blankoverordnung-wiederaufnahme",
+        "allgemein/korrekturverfahren-heilmittel",
+        "allgemein/korrekturverfahren-korrekturrechnung",
+        "allgemein/korrekturverfahren-nachforderung",
+        "allgemein/schluessel-verarbeitungskennzeichen"
       ]
     }
   }

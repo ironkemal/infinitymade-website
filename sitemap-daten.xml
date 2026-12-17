@@ -10,6 +10,11 @@
   <url><loc>https://praxura.de/daten/allgemein/heilmittel-fristen.html</loc><lastmod>2026-12-16</lastmod><priority>0.7</priority></url>
   <url><loc>https://praxura.de/daten/allgemein/heilmittel-telemedizin.html</loc><lastmod>2026-12-06</lastmod><priority>0.7</priority></url>
   <url><loc>https://praxura.de/daten/allgemein/hoechstmengen-heilmittel-diagnosegruppen.html</loc><lastmod>2026-12-02</lastmod><priority>0.8</priority></url>
+  <url><loc>https://praxura.de/daten/allgemein/korrekturverfahren-blankoverordnung-wiederaufnahme.html</loc><lastmod>2026-12-16</lastmod><priority>0.7</priority></url>
+  <url><loc>https://praxura.de/daten/allgemein/korrekturverfahren-heilmittel.html</loc><lastmod>2026-12-16</lastmod><priority>0.7</priority></url>
+  <url><loc>https://praxura.de/daten/allgemein/korrekturverfahren-korrekturrechnung.html</loc><lastmod>2026-12-16</lastmod><priority>0.7</priority></url>
+  <url><loc>https://praxura.de/daten/allgemein/korrekturverfahren-nachforderung.html</loc><lastmod>2026-12-16</lastmod><priority>0.7</priority></url>
+  <url><loc>https://praxura.de/daten/allgemein/korrekturverfahren-zuzahlung.html</loc><lastmod>2026-12-16</lastmod><priority>0.7</priority></url>
   <url><loc>https://praxura.de/daten/allgemein/nicht-verordnungsfaehige-heilmittel.html</loc><lastmod>2026-12-06</lastmod><priority>0.7</priority></url>
   <url><loc>https://praxura.de/daten/allgemein/schluessel-abrechnungscode.html</loc><lastmod>2026-12-05</lastmod><priority>0.7</priority></url>
   <url><loc>https://praxura.de/daten/allgemein/schluessel-art-der-genehmigung.html</loc><lastmod>2026-12-05</lastmod><priority>0.7</priority></url>
@@ -128,6 +133,11 @@
   <url><loc>https://praxura.de/daten/logopaedie/langfristiger-heilmittelbedarf-sp6.html</loc><lastmod>2026-12-10</lastmod><priority>0.7</priority></url>
   <url><loc>https://praxura.de/daten/logopaedie/langfristiger-heilmittelbedarf-st1.html</loc><lastmod>2026-12-10</lastmod><priority>0.7</priority></url>
   <url><loc>https://praxura.de/daten/logopaedie/leistungsbeschreibung-beratung-und-berichte.html</loc><lastmod>2026-12-16</lastmod><priority>0.7</priority></url>
+  <url><loc>https://praxura.de/daten/logopaedie/leistungsbeschreibung-diagnostik.html</loc><lastmod>2026-12-16</lastmod><priority>0.7</priority></url>
+  <url><loc>https://praxura.de/daten/logopaedie/leistungsbeschreibung-schlucktherapie.html</loc><lastmod>2026-12-16</lastmod><priority>0.7</priority></url>
+  <url><loc>https://praxura.de/daten/logopaedie/leistungsbeschreibung-sprachtherapie.html</loc><lastmod>2026-12-16</lastmod><priority>0.7</priority></url>
+  <url><loc>https://praxura.de/daten/logopaedie/leistungsbeschreibung-sprechtherapie.html</loc><lastmod>2026-12-16</lastmod><priority>0.7</priority></url>
+  <url><loc>https://praxura.de/daten/logopaedie/leistungsbeschreibung-stimmtherapie.html</loc><lastmod>2026-12-16</lastmod><priority>0.7</priority></url>
   <url><loc>https://praxura.de/daten/logopaedie/leistungsbeschreibung.html</loc><lastmod>2026-12-16</lastmod><priority>0.7</priority></url>
   <url><loc>https://praxura.de/daten/logopaedie/massnahme-schlucktherapie.html</loc><lastmod>2026-12-06</lastmod><priority>0.7</priority></url>
   <url><loc>https://praxura.de/daten/logopaedie/massnahme-sprachtherapie.html</loc><lastmod>2026-12-06</lastmod><priority>0.7</priority></url>
@@ -179,6 +189,8 @@
   <url><loc>https://praxura.de/daten/physiotherapie/langfristiger-heilmittelbedarf-so4.html</loc><lastmod>2026-12-07</lastmod><priority>0.7</priority></url>
   <url><loc>https://praxura.de/daten/physiotherapie/langfristiger-heilmittelbedarf-ws.html</loc><lastmod>2026-12-07</lastmod><priority>0.7</priority></url>
   <url><loc>https://praxura.de/daten/physiotherapie/langfristiger-heilmittelbedarf-zn.html</loc><lastmod>2026-12-07</lastmod><priority>0.7</priority></url>
+  <url><loc>https://praxura.de/daten/physiotherapie/leistungsbeschreibung-chirogymnastik.html</loc><lastmod>2026-12-16</lastmod><priority>0.7</priority></url>
+  <url><loc>https://praxura.de/daten/physiotherapie/leistungsbeschreibung.html</loc><lastmod>2026-12-16</lastmod><priority>0.7</priority></url>
   <url><loc>https://praxura.de/daten/physiotherapie/massnahme-bewegungstherapie.html</loc><lastmod>2026-12-06</lastmod><priority>0.7</priority></url>
   <url><loc>https://praxura.de/daten/physiotherapie/massnahme-elektrotherapie.html</loc><lastmod>2026-12-06</lastmod><priority>0.7</priority></url>
   <url><loc>https://praxura.de/daten/physiotherapie/massnahme-inhalationstherapie.html</loc><lastmod>2026-12-06</lastmod><priority>0.7</priority></url>
@@ -252,6 +264,14 @@
   <url><loc>https://praxura.de/daten/podologie/diagnosegruppe-ui1.html</loc><lastmod>2026-12-02</lastmod><priority>0.7</priority></url>
   <url><loc>https://praxura.de/daten/podologie/diagnosegruppe-ui2.html</loc><lastmod>2026-12-02</lastmod><priority>0.7</priority></url>
   <url><loc>https://praxura.de/daten/podologie/fristen.html</loc><lastmod>2026-12-16</lastmod><priority>0.7</priority></url>
+  <url><loc>https://praxura.de/daten/podologie/leistungsbeschreibung-befundung.html</loc><lastmod>2026-12-16</lastmod><priority>0.7</priority></url>
+  <url><loc>https://praxura.de/daten/podologie/leistungsbeschreibung-hornhautabtragung.html</loc><lastmod>2026-12-16</lastmod><priority>0.7</priority></url>
+  <url><loc>https://praxura.de/daten/podologie/leistungsbeschreibung-komplexbehandlung.html</loc><lastmod>2026-12-16</lastmod><priority>0.7</priority></url>
+  <url><loc>https://praxura.de/daten/podologie/leistungsbeschreibung-nagelbearbeitung.html</loc><lastmod>2026-12-16</lastmod><priority>0.7</priority></url>
+  <url><loc>https://praxura.de/daten/podologie/leistungsbeschreibung-nagelspange-erstbefund.html</loc><lastmod>2026-12-16</lastmod><priority>0.7</priority></url>
+  <url><loc>https://praxura.de/daten/podologie/leistungsbeschreibung-nagelspange-kontrolle-abschluss.html</loc><lastmod>2026-12-16</lastmod><priority>0.7</priority></url>
+  <url><loc>https://praxura.de/daten/podologie/leistungsbeschreibung-nagelspangenbehandlung.html</loc><lastmod>2026-12-16</lastmod><priority>0.7</priority></url>
+  <url><loc>https://praxura.de/daten/podologie/leistungsbeschreibung.html</loc><lastmod>2026-12-16</lastmod><priority>0.7</priority></url>
   <url><loc>https://praxura.de/daten/podologie/massnahme-nagelspangenbehandlung.html</loc><lastmod>2026-12-06</lastmod><priority>0.7</priority></url>
   <url><loc>https://praxura.de/daten/podologie/massnahme-podologische-therapie.html</loc><lastmod>2026-12-06</lastmod><priority>0.7</priority></url>
   <url><loc>https://praxura.de/daten/podologie/positionsnummer-78010.html</loc><lastmod>2026-12-03</lastmod><priority>0.7</priority></url>
