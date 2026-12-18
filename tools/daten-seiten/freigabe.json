@@ -280,7 +280,19 @@
     "podologie/leistungsbeschreibung-nagelspange-kontrolle-abschluss": "2026-12-17",
     "podologie/leistungsbeschreibung-nagelspangenbehandlung": "2026-12-17",
     "physiotherapie/leistungsbeschreibung": "2026-12-17",
-    "physiotherapie/leistungsbeschreibung-chirogymnastik": "2026-12-17"
+    "physiotherapie/leistungsbeschreibung-chirogymnastik": "2026-12-17",
+    "physiotherapie/leistungsbeschreibung-elektrotherapie": "2026-12-18",
+    "physiotherapie/leistungsbeschreibung-inhalationstherapie": "2026-12-18",
+    "physiotherapie/leistungsbeschreibung-kg-zns": "2026-12-18",
+    "physiotherapie/leistungsbeschreibung-kohlensaeurebaeder": "2026-12-18",
+    "physiotherapie/leistungsbeschreibung-krankengymnastik": "2026-12-18",
+    "physiotherapie/leistungsbeschreibung-manuelle-lymphdrainage": "2026-12-18",
+    "physiotherapie/leistungsbeschreibung-manuelle-therapie": "2026-12-18",
+    "physiotherapie/leistungsbeschreibung-massagetherapie": "2026-12-18",
+    "physiotherapie/leistungsbeschreibung-standardisierte-heilmittelkombination": "2026-12-18",
+    "physiotherapie/leistungsbeschreibung-thermotherapie": "2026-12-18",
+    "physiotherapie/leistungsbeschreibung-traktionsbehandlung": "2026-12-18",
+    "physiotherapie/leistungsbeschreibung-uebungsbehandlung": "2026-12-18"
   },
   "quellen_hashes": {
     "regelwerk": "3a19b6a5ba85d30d5dd9f65645b9e9ac816dad446721c9dd82fa0d3f7b74850d",
@@ -3013,7 +3025,19 @@
         }
       ],
       "verwandt": [
-        "physiotherapie/leistungsbeschreibung-chirogymnastik"
+        "physiotherapie/leistungsbeschreibung-chirogymnastik",
+        "physiotherapie/leistungsbeschreibung-elektrotherapie",
+        "physiotherapie/leistungsbeschreibung-inhalationstherapie",
+        "physiotherapie/leistungsbeschreibung-kg-zns",
+        "physiotherapie/leistungsbeschreibung-kohlensaeurebaeder",
+        "physiotherapie/leistungsbeschreibung-krankengymnastik",
+        "physiotherapie/leistungsbeschreibung-manuelle-lymphdrainage",
+        "physiotherapie/leistungsbeschreibung-manuelle-therapie",
+        "physiotherapie/leistungsbeschreibung-massagetherapie",
+        "physiotherapie/leistungsbeschreibung-standardisierte-heilmittelkombination",
+        "physiotherapie/leistungsbeschreibung-thermotherapie",
+        "physiotherapie/leistungsbeschreibung-traktionsbehandlung",
+        "physiotherapie/leistungsbeschreibung-uebungsbehandlung"
       ]
     },
     "physiotherapie/leistungsbeschreibung-chirogymnastik": {
@@ -3040,6 +3064,350 @@
         "physiotherapie/leistungsbeschreibung",
         "physiotherapie/massnahme-bewegungstherapie",
         "physiotherapie/positionsnummer-20306"
+      ]
+    },
+    "physiotherapie/leistungsbeschreibung-elektrotherapie": {
+      "slug": "physiotherapie/leistungsbeschreibung-elektrotherapie",
+      "url": "/daten/physiotherapie/leistungsbeschreibung-elektrotherapie.html",
+      "kategorie": "physio",
+      "familie": "leistungsbeschreibung",
+      "datenfamilie": "leistungsbeschreibung",
+      "prioritaet": 999,
+      "titel": "Elektrotherapie & Hydroelektrik: Zeiten & HPNR (Physiotherapie)",
+      "h1": "Elektrotherapie, Elektrostimulation und hydroelektrische Bäder (Anlage 1 Physiotherapie)",
+      "abgleich_am": "2026-12-16",
+      "quellen": [
+        {
+          "volltext": "Anlage 1 Leistungsbeschreibung zum Vertrag nach § 125 Abs. 1 SGB V über die Versorgung mit Leistungen der Physiotherapie, Lesefassung gültig ab 01.12.2024",
+          "link": "https://www.gkv-spitzenverband.de/media/dokumente/krankenversicherung/ambulante-leistungen/heilmittel/vertraege-125abs1/physiotherapie/20241202-lesefassung-anlage-1-gueltig-ab-01-12-2024-leistungsbeschreibung-physio.pdf"
+        },
+        {
+          "volltext": "Vertrag nach § 125 Abs. 1 SGB V über die Versorgung mit Leistungen der Physiotherapie und deren Vergütung (GKV-Spitzenverband und Physiotherapie-Verbände), Lesefassung nach der Ergänzungsvereinbarung vom 04.04.2022",
+          "link": "https://www.gkv-spitzenverband.de/media/dokumente/krankenversicherung/ambulante-leistungen/heilmittel/vertraege-125abs1/physiotherapie/20220331-vertrag-lesefassung-stand-04-04-2022-telemedizinische-leistungen-physiotherapie.pdf"
+        }
+      ],
+      "verwandt": [
+        "physiotherapie/leistungsbeschreibung",
+        "physiotherapie/massnahme-elektrotherapie",
+        "physiotherapie/positionsnummer-21302",
+        "physiotherapie/positionsnummer-21303",
+        "physiotherapie/positionsnummer-21310",
+        "physiotherapie/positionsnummer-21312"
+      ]
+    },
+    "physiotherapie/leistungsbeschreibung-inhalationstherapie": {
+      "slug": "physiotherapie/leistungsbeschreibung-inhalationstherapie",
+      "url": "/daten/physiotherapie/leistungsbeschreibung-inhalationstherapie.html",
+      "kategorie": "physio",
+      "familie": "leistungsbeschreibung",
+      "datenfamilie": "leistungsbeschreibung",
+      "prioritaet": 999,
+      "titel": "Inhalationstherapie (X1801): Zeiten & Vorgaben (Physiotherapie)",
+      "h1": "Inhalationstherapie als Einzelbehandlung (X1801)",
+      "abgleich_am": "2026-12-16",
+      "quellen": [
+        {
+          "volltext": "Anlage 1 Leistungsbeschreibung zum Vertrag nach § 125 Abs. 1 SGB V über die Versorgung mit Leistungen der Physiotherapie, Lesefassung gültig ab 01.12.2024",
+          "link": "https://www.gkv-spitzenverband.de/media/dokumente/krankenversicherung/ambulante-leistungen/heilmittel/vertraege-125abs1/physiotherapie/20241202-lesefassung-anlage-1-gueltig-ab-01-12-2024-leistungsbeschreibung-physio.pdf"
+        },
+        {
+          "volltext": "Vertrag nach § 125 Abs. 1 SGB V über die Versorgung mit Leistungen der Physiotherapie und deren Vergütung (GKV-Spitzenverband und Physiotherapie-Verbände), Lesefassung nach der Ergänzungsvereinbarung vom 04.04.2022",
+          "link": "https://www.gkv-spitzenverband.de/media/dokumente/krankenversicherung/ambulante-leistungen/heilmittel/vertraege-125abs1/physiotherapie/20220331-vertrag-lesefassung-stand-04-04-2022-telemedizinische-leistungen-physiotherapie.pdf"
+        }
+      ],
+      "verwandt": [
+        "physiotherapie/leistungsbeschreibung",
+        "physiotherapie/massnahme-inhalationstherapie",
+        "physiotherapie/positionsnummer-21801"
+      ]
+    },
+    "physiotherapie/leistungsbeschreibung-kg-zns": {
+      "slug": "physiotherapie/leistungsbeschreibung-kg-zns",
+      "url": "/daten/physiotherapie/leistungsbeschreibung-kg-zns.html",
+      "kategorie": "physio",
+      "familie": "leistungsbeschreibung",
+      "datenfamilie": "leistungsbeschreibung",
+      "prioritaet": 999,
+      "titel": "KG-ZNS (Bobath, Vojta, PNF): Zeiten & HPNR (Physiotherapie)",
+      "h1": "Krankengymnastik bei zentralen Bewegungsstörungen (KG-ZNS nach Bobath, Vojta, PNF)",
+      "abgleich_am": "2026-12-16",
+      "quellen": [
+        {
+          "volltext": "Anlage 1 Leistungsbeschreibung zum Vertrag nach § 125 Abs. 1 SGB V über die Versorgung mit Leistungen der Physiotherapie, Lesefassung gültig ab 01.12.2024",
+          "link": "https://www.gkv-spitzenverband.de/media/dokumente/krankenversicherung/ambulante-leistungen/heilmittel/vertraege-125abs1/physiotherapie/20241202-lesefassung-anlage-1-gueltig-ab-01-12-2024-leistungsbeschreibung-physio.pdf"
+        },
+        {
+          "volltext": "Vertrag nach § 125 Abs. 1 SGB V über die Versorgung mit Leistungen der Physiotherapie und deren Vergütung (GKV-Spitzenverband und Physiotherapie-Verbände), Lesefassung nach der Ergänzungsvereinbarung vom 04.04.2022",
+          "link": "https://www.gkv-spitzenverband.de/media/dokumente/krankenversicherung/ambulante-leistungen/heilmittel/vertraege-125abs1/physiotherapie/20220331-vertrag-lesefassung-stand-04-04-2022-telemedizinische-leistungen-physiotherapie.pdf"
+        }
+      ],
+      "verwandt": [
+        "physiotherapie/leistungsbeschreibung",
+        "physiotherapie/massnahme-bewegungstherapie",
+        "physiotherapie/positionsnummer-20708",
+        "physiotherapie/positionsnummer-20709",
+        "physiotherapie/positionsnummer-20710",
+        "physiotherapie/positionsnummer-20711",
+        "physiotherapie/positionsnummer-20712"
+      ]
+    },
+    "physiotherapie/leistungsbeschreibung-kohlensaeurebaeder": {
+      "slug": "physiotherapie/leistungsbeschreibung-kohlensaeurebaeder",
+      "url": "/daten/physiotherapie/leistungsbeschreibung-kohlensaeurebaeder.html",
+      "kategorie": "physio",
+      "familie": "leistungsbeschreibung",
+      "datenfamilie": "leistungsbeschreibung",
+      "prioritaet": 999,
+      "titel": "Kohlensäurebad & CO2-Trockenbad: Zeiten & HPNR (Physiotherapie)",
+      "h1": "Kohlensäurebad und CO2-Trockenbad (X1714, X1732, X1733)",
+      "abgleich_am": "2026-12-16",
+      "quellen": [
+        {
+          "volltext": "Anlage 1 Leistungsbeschreibung zum Vertrag nach § 125 Abs. 1 SGB V über die Versorgung mit Leistungen der Physiotherapie, Lesefassung gültig ab 01.12.2024",
+          "link": "https://www.gkv-spitzenverband.de/media/dokumente/krankenversicherung/ambulante-leistungen/heilmittel/vertraege-125abs1/physiotherapie/20241202-lesefassung-anlage-1-gueltig-ab-01-12-2024-leistungsbeschreibung-physio.pdf"
+        },
+        {
+          "volltext": "Vertrag nach § 125 Abs. 1 SGB V über die Versorgung mit Leistungen der Physiotherapie und deren Vergütung (GKV-Spitzenverband und Physiotherapie-Verbände), Lesefassung nach der Ergänzungsvereinbarung vom 04.04.2022",
+          "link": "https://www.gkv-spitzenverband.de/media/dokumente/krankenversicherung/ambulante-leistungen/heilmittel/vertraege-125abs1/physiotherapie/20220331-vertrag-lesefassung-stand-04-04-2022-telemedizinische-leistungen-physiotherapie.pdf"
+        }
+      ],
+      "verwandt": [
+        "physiotherapie/leistungsbeschreibung",
+        "physiotherapie/massnahme-kohlensaeurebaeder",
+        "physiotherapie/positionsnummer-21714",
+        "physiotherapie/positionsnummer-21732",
+        "physiotherapie/positionsnummer-21733"
+      ]
+    },
+    "physiotherapie/leistungsbeschreibung-krankengymnastik": {
+      "slug": "physiotherapie/leistungsbeschreibung-krankengymnastik",
+      "url": "/daten/physiotherapie/leistungsbeschreibung-krankengymnastik.html",
+      "kategorie": "physio",
+      "familie": "leistungsbeschreibung",
+      "datenfamilie": "leistungsbeschreibung",
+      "prioritaet": 999,
+      "titel": "Krankengymnastik (KG): Zeiten, Gruppen & HPNR (Physiotherapie)",
+      "h1": "Krankengymnastik (KG): Einzel-, Gruppen-, Bewegungsbad-, Mukoviszidose- und Geräte-KG",
+      "abgleich_am": "2026-12-16",
+      "quellen": [
+        {
+          "volltext": "Anlage 1 Leistungsbeschreibung zum Vertrag nach § 125 Abs. 1 SGB V über die Versorgung mit Leistungen der Physiotherapie, Lesefassung gültig ab 01.12.2024",
+          "link": "https://www.gkv-spitzenverband.de/media/dokumente/krankenversicherung/ambulante-leistungen/heilmittel/vertraege-125abs1/physiotherapie/20241202-lesefassung-anlage-1-gueltig-ab-01-12-2024-leistungsbeschreibung-physio.pdf"
+        },
+        {
+          "volltext": "Vertrag nach § 125 Abs. 1 SGB V über die Versorgung mit Leistungen der Physiotherapie und deren Vergütung (GKV-Spitzenverband und Physiotherapie-Verbände), Lesefassung nach der Ergänzungsvereinbarung vom 04.04.2022",
+          "link": "https://www.gkv-spitzenverband.de/media/dokumente/krankenversicherung/ambulante-leistungen/heilmittel/vertraege-125abs1/physiotherapie/20220331-vertrag-lesefassung-stand-04-04-2022-telemedizinische-leistungen-physiotherapie.pdf"
+        }
+      ],
+      "verwandt": [
+        "physiotherapie/leistungsbeschreibung",
+        "physiotherapie/massnahme-bewegungstherapie",
+        "physiotherapie/positionsnummer-20501",
+        "physiotherapie/positionsnummer-20507",
+        "physiotherapie/positionsnummer-20601",
+        "physiotherapie/positionsnummer-20702",
+        "physiotherapie/positionsnummer-20805",
+        "physiotherapie/positionsnummer-20902",
+        "physiotherapie/positionsnummer-21004",
+        "physiotherapie/positionsnummer-21005"
+      ]
+    },
+    "physiotherapie/leistungsbeschreibung-manuelle-lymphdrainage": {
+      "slug": "physiotherapie/leistungsbeschreibung-manuelle-lymphdrainage",
+      "url": "/daten/physiotherapie/leistungsbeschreibung-manuelle-lymphdrainage.html",
+      "kategorie": "physio",
+      "familie": "leistungsbeschreibung",
+      "datenfamilie": "leistungsbeschreibung",
+      "prioritaet": 999,
+      "titel": "Manuelle Lymphdrainage (MLD): Zeiten & HPNR (Anlage 1 Physio)",
+      "h1": "Manuelle Lymphdrainage & Kompressionsbandagierung (Anlage 1 Physiotherapie)",
+      "abgleich_am": "2026-12-16",
+      "quellen": [
+        {
+          "volltext": "Anlage 1 Leistungsbeschreibung zum Vertrag nach § 125 Abs. 1 SGB V über die Versorgung mit Leistungen der Physiotherapie, Lesefassung gültig ab 01.12.2024",
+          "link": "https://www.gkv-spitzenverband.de/media/dokumente/krankenversicherung/ambulante-leistungen/heilmittel/vertraege-125abs1/physiotherapie/20241202-lesefassung-anlage-1-gueltig-ab-01-12-2024-leistungsbeschreibung-physio.pdf"
+        },
+        {
+          "volltext": "Vertrag nach § 125 Abs. 1 SGB V über die Versorgung mit Leistungen der Physiotherapie und deren Vergütung (GKV-Spitzenverband und Physiotherapie-Verbände), Lesefassung nach der Ergänzungsvereinbarung vom 04.04.2022",
+          "link": "https://www.gkv-spitzenverband.de/media/dokumente/krankenversicherung/ambulante-leistungen/heilmittel/vertraege-125abs1/physiotherapie/20220331-vertrag-lesefassung-stand-04-04-2022-telemedizinische-leistungen-physiotherapie.pdf"
+        }
+      ],
+      "verwandt": [
+        "physiotherapie/leistungsbeschreibung",
+        "physiotherapie/massnahme-massagetherapie",
+        "physiotherapie/positionsnummer-20201",
+        "physiotherapie/positionsnummer-20202",
+        "physiotherapie/positionsnummer-20204",
+        "physiotherapie/positionsnummer-20205"
+      ]
+    },
+    "physiotherapie/leistungsbeschreibung-manuelle-therapie": {
+      "slug": "physiotherapie/leistungsbeschreibung-manuelle-therapie",
+      "url": "/daten/physiotherapie/leistungsbeschreibung-manuelle-therapie.html",
+      "kategorie": "physio",
+      "familie": "leistungsbeschreibung",
+      "datenfamilie": "leistungsbeschreibung",
+      "prioritaet": 999,
+      "titel": "Manuelle Therapie (X1201): Zeiten & Inhalte (Physiotherapie)",
+      "h1": "Manuelle Therapie (X1201): Leistungsbeschreibung & Zeiten (Anlage 1 Physiotherapie)",
+      "abgleich_am": "2026-12-16",
+      "quellen": [
+        {
+          "volltext": "Anlage 1 Leistungsbeschreibung zum Vertrag nach § 125 Abs. 1 SGB V über die Versorgung mit Leistungen der Physiotherapie, Lesefassung gültig ab 01.12.2024",
+          "link": "https://www.gkv-spitzenverband.de/media/dokumente/krankenversicherung/ambulante-leistungen/heilmittel/vertraege-125abs1/physiotherapie/20241202-lesefassung-anlage-1-gueltig-ab-01-12-2024-leistungsbeschreibung-physio.pdf"
+        },
+        {
+          "volltext": "Vertrag nach § 125 Abs. 1 SGB V über die Versorgung mit Leistungen der Physiotherapie und deren Vergütung (GKV-Spitzenverband und Physiotherapie-Verbände), Lesefassung nach der Ergänzungsvereinbarung vom 04.04.2022",
+          "link": "https://www.gkv-spitzenverband.de/media/dokumente/krankenversicherung/ambulante-leistungen/heilmittel/vertraege-125abs1/physiotherapie/20220331-vertrag-lesefassung-stand-04-04-2022-telemedizinische-leistungen-physiotherapie.pdf"
+        }
+      ],
+      "verwandt": [
+        "physiotherapie/leistungsbeschreibung",
+        "physiotherapie/massnahme-bewegungstherapie",
+        "physiotherapie/positionsnummer-21201"
+      ]
+    },
+    "physiotherapie/leistungsbeschreibung-massagetherapie": {
+      "slug": "physiotherapie/leistungsbeschreibung-massagetherapie",
+      "url": "/daten/physiotherapie/leistungsbeschreibung-massagetherapie.html",
+      "kategorie": "physio",
+      "familie": "leistungsbeschreibung",
+      "datenfamilie": "leistungsbeschreibung",
+      "prioritaet": 999,
+      "titel": "Massagetherapie: Leistungsbeschreibung & Zeiten (Physiotherapie)",
+      "h1": "Massagetherapie: Leistungsbeschreibung & Zeiten (Anlage 1 Physiotherapie)",
+      "abgleich_am": "2026-12-16",
+      "quellen": [
+        {
+          "volltext": "Anlage 1 Leistungsbeschreibung zum Vertrag nach § 125 Abs. 1 SGB V über die Versorgung mit Leistungen der Physiotherapie, Lesefassung gültig ab 01.12.2024",
+          "link": "https://www.gkv-spitzenverband.de/media/dokumente/krankenversicherung/ambulante-leistungen/heilmittel/vertraege-125abs1/physiotherapie/20241202-lesefassung-anlage-1-gueltig-ab-01-12-2024-leistungsbeschreibung-physio.pdf"
+        },
+        {
+          "volltext": "Vertrag nach § 125 Abs. 1 SGB V über die Versorgung mit Leistungen der Physiotherapie und deren Vergütung (GKV-Spitzenverband und Physiotherapie-Verbände), Lesefassung nach der Ergänzungsvereinbarung vom 04.04.2022",
+          "link": "https://www.gkv-spitzenverband.de/media/dokumente/krankenversicherung/ambulante-leistungen/heilmittel/vertraege-125abs1/physiotherapie/20220331-vertrag-lesefassung-stand-04-04-2022-telemedizinische-leistungen-physiotherapie.pdf"
+        }
+      ],
+      "verwandt": [
+        "physiotherapie/leistungsbeschreibung",
+        "physiotherapie/massnahme-massagetherapie",
+        "physiotherapie/positionsnummer-20102",
+        "physiotherapie/positionsnummer-20106",
+        "physiotherapie/positionsnummer-20107",
+        "physiotherapie/positionsnummer-20108"
+      ]
+    },
+    "physiotherapie/leistungsbeschreibung-standardisierte-heilmittelkombination": {
+      "slug": "physiotherapie/leistungsbeschreibung-standardisierte-heilmittelkombination",
+      "url": "/daten/physiotherapie/leistungsbeschreibung-standardisierte-heilmittelkombination.html",
+      "kategorie": "physio",
+      "familie": "leistungsbeschreibung",
+      "datenfamilie": "leistungsbeschreibung",
+      "prioritaet": 999,
+      "titel": "Standardisierte Heilmittelkombination D1 (X2001): Physiotherapie",
+      "h1": "Standardisierte Heilmittelkombination D1 (X2001) laut Anlage 1 Physiotherapie",
+      "abgleich_am": "2026-12-16",
+      "quellen": [
+        {
+          "volltext": "Anlage 1 Leistungsbeschreibung zum Vertrag nach § 125 Abs. 1 SGB V über die Versorgung mit Leistungen der Physiotherapie, Lesefassung gültig ab 01.12.2024",
+          "link": "https://www.gkv-spitzenverband.de/media/dokumente/krankenversicherung/ambulante-leistungen/heilmittel/vertraege-125abs1/physiotherapie/20241202-lesefassung-anlage-1-gueltig-ab-01-12-2024-leistungsbeschreibung-physio.pdf"
+        },
+        {
+          "volltext": "Vertrag nach § 125 Abs. 1 SGB V über die Versorgung mit Leistungen der Physiotherapie und deren Vergütung (GKV-Spitzenverband und Physiotherapie-Verbände), Lesefassung nach der Ergänzungsvereinbarung vom 04.04.2022",
+          "link": "https://www.gkv-spitzenverband.de/media/dokumente/krankenversicherung/ambulante-leistungen/heilmittel/vertraege-125abs1/physiotherapie/20220331-vertrag-lesefassung-stand-04-04-2022-telemedizinische-leistungen-physiotherapie.pdf"
+        }
+      ],
+      "verwandt": [
+        "physiotherapie/leistungsbeschreibung",
+        "physiotherapie/massnahme-standardisierte-heilmittelkombination",
+        "physiotherapie/positionsnummer-22001"
+      ]
+    },
+    "physiotherapie/leistungsbeschreibung-thermotherapie": {
+      "slug": "physiotherapie/leistungsbeschreibung-thermotherapie",
+      "url": "/daten/physiotherapie/leistungsbeschreibung-thermotherapie.html",
+      "kategorie": "physio",
+      "familie": "leistungsbeschreibung",
+      "datenfamilie": "leistungsbeschreibung",
+      "prioritaet": 999,
+      "titel": "Thermotherapie (Wärme & Kälte): Zeiten & HPNR (Physiotherapie)",
+      "h1": "Thermotherapie: Wärmetherapie, Peloid-Bäder und Kältetherapie (Anlage 1 Physiotherapie)",
+      "abgleich_am": "2026-12-16",
+      "quellen": [
+        {
+          "volltext": "Anlage 1 Leistungsbeschreibung zum Vertrag nach § 125 Abs. 1 SGB V über die Versorgung mit Leistungen der Physiotherapie, Lesefassung gültig ab 01.12.2024",
+          "link": "https://www.gkv-spitzenverband.de/media/dokumente/krankenversicherung/ambulante-leistungen/heilmittel/vertraege-125abs1/physiotherapie/20241202-lesefassung-anlage-1-gueltig-ab-01-12-2024-leistungsbeschreibung-physio.pdf"
+        },
+        {
+          "volltext": "Vertrag nach § 125 Abs. 1 SGB V über die Versorgung mit Leistungen der Physiotherapie und deren Vergütung (GKV-Spitzenverband und Physiotherapie-Verbände), Lesefassung nach der Ergänzungsvereinbarung vom 04.04.2022",
+          "link": "https://www.gkv-spitzenverband.de/media/dokumente/krankenversicherung/ambulante-leistungen/heilmittel/vertraege-125abs1/physiotherapie/20220331-vertrag-lesefassung-stand-04-04-2022-telemedizinische-leistungen-physiotherapie.pdf"
+        }
+      ],
+      "verwandt": [
+        "physiotherapie/leistungsbeschreibung",
+        "physiotherapie/massnahme-thermotherapie",
+        "physiotherapie/positionsnummer-21501",
+        "physiotherapie/positionsnummer-21517",
+        "physiotherapie/positionsnummer-21530",
+        "physiotherapie/positionsnummer-21531",
+        "physiotherapie/positionsnummer-21532",
+        "physiotherapie/positionsnummer-21533",
+        "physiotherapie/positionsnummer-21534"
+      ]
+    },
+    "physiotherapie/leistungsbeschreibung-traktionsbehandlung": {
+      "slug": "physiotherapie/leistungsbeschreibung-traktionsbehandlung",
+      "url": "/daten/physiotherapie/leistungsbeschreibung-traktionsbehandlung.html",
+      "kategorie": "physio",
+      "familie": "leistungsbeschreibung",
+      "datenfamilie": "leistungsbeschreibung",
+      "prioritaet": 999,
+      "titel": "Traktionsbehandlung mit Gerät (X1104): Zeiten & Inhalte (Physio)",
+      "h1": "Traktionsbehandlung mit Gerät als Einzelbehandlung (X1104)",
+      "abgleich_am": "2026-12-16",
+      "quellen": [
+        {
+          "volltext": "Anlage 1 Leistungsbeschreibung zum Vertrag nach § 125 Abs. 1 SGB V über die Versorgung mit Leistungen der Physiotherapie, Lesefassung gültig ab 01.12.2024",
+          "link": "https://www.gkv-spitzenverband.de/media/dokumente/krankenversicherung/ambulante-leistungen/heilmittel/vertraege-125abs1/physiotherapie/20241202-lesefassung-anlage-1-gueltig-ab-01-12-2024-leistungsbeschreibung-physio.pdf"
+        },
+        {
+          "volltext": "Vertrag nach § 125 Abs. 1 SGB V über die Versorgung mit Leistungen der Physiotherapie und deren Vergütung (GKV-Spitzenverband und Physiotherapie-Verbände), Lesefassung nach der Ergänzungsvereinbarung vom 04.04.2022",
+          "link": "https://www.gkv-spitzenverband.de/media/dokumente/krankenversicherung/ambulante-leistungen/heilmittel/vertraege-125abs1/physiotherapie/20220331-vertrag-lesefassung-stand-04-04-2022-telemedizinische-leistungen-physiotherapie.pdf"
+        }
+      ],
+      "verwandt": [
+        "physiotherapie/leistungsbeschreibung",
+        "physiotherapie/massnahme-traktionsbehandlung",
+        "physiotherapie/positionsnummer-21104"
+      ]
+    },
+    "physiotherapie/leistungsbeschreibung-uebungsbehandlung": {
+      "slug": "physiotherapie/leistungsbeschreibung-uebungsbehandlung",
+      "url": "/daten/physiotherapie/leistungsbeschreibung-uebungsbehandlung.html",
+      "kategorie": "physio",
+      "familie": "leistungsbeschreibung",
+      "datenfamilie": "leistungsbeschreibung",
+      "prioritaet": 999,
+      "titel": "Übungsbehandlung & Bewegungsbad: Zeiten & HPNR (Physiotherapie)",
+      "h1": "Übungsbehandlung und Übungsbehandlung im Bewegungsbad (Anlage 1 Physiotherapie)",
+      "abgleich_am": "2026-12-16",
+      "quellen": [
+        {
+          "volltext": "Anlage 1 Leistungsbeschreibung zum Vertrag nach § 125 Abs. 1 SGB V über die Versorgung mit Leistungen der Physiotherapie, Lesefassung gültig ab 01.12.2024",
+          "link": "https://www.gkv-spitzenverband.de/media/dokumente/krankenversicherung/ambulante-leistungen/heilmittel/vertraege-125abs1/physiotherapie/20241202-lesefassung-anlage-1-gueltig-ab-01-12-2024-leistungsbeschreibung-physio.pdf"
+        },
+        {
+          "volltext": "Vertrag nach § 125 Abs. 1 SGB V über die Versorgung mit Leistungen der Physiotherapie und deren Vergütung (GKV-Spitzenverband und Physiotherapie-Verbände), Lesefassung nach der Ergänzungsvereinbarung vom 04.04.2022",
+          "link": "https://www.gkv-spitzenverband.de/media/dokumente/krankenversicherung/ambulante-leistungen/heilmittel/vertraege-125abs1/physiotherapie/20220331-vertrag-lesefassung-stand-04-04-2022-telemedizinische-leistungen-physiotherapie.pdf"
+        }
+      ],
+      "verwandt": [
+        "physiotherapie/leistungsbeschreibung",
+        "physiotherapie/massnahme-bewegungstherapie",
+        "physiotherapie/positionsnummer-20301",
+        "physiotherapie/positionsnummer-20305",
+        "physiotherapie/positionsnummer-20401",
+        "physiotherapie/positionsnummer-20402",
+        "physiotherapie/positionsnummer-20405"
       ]
     },
     "ergotherapie/diagnosegruppe-en1": {
