@@ -92,7 +92,7 @@ function erstelleFakeSupabase(cfg = {}) {
       range(/** @type {number} */ von, /** @type {number} */ bis) { bereich = [von, bis]; return builder; },
       or() { return builder; },
       order() { return builder; },
-      limit() { return builder; },
+      limit(/** @type {number} */ n) { bereich = [0, n - 1]; return builder; },
       insert(/** @type {any} */ p) { mode = 'insert'; payload = p; return builder; },
       update(/** @type {any} */ p) { mode = 'update'; payload = p; return builder; },
       then(/** @type {any} */ res, /** @type {any} */ rej) {
@@ -216,7 +216,7 @@ test('POST /ausfall-melden: Erfolg gibt Anrufliste ab jetzt mit laufend-Markieru
 
 test('POST /:id/pruefen und /sperre-aufheben: nur Inhaber, leert gemeldet_von bei Prüfung', async () => {
   const sb = erstelleFakeSupabase({
-    timeOffs: [{ id: ENTRY_ID, owner_id: OWNER, employee_id: ZIEL, approved_at: null, gemeldet_von: MELDER }],
+    timeOffs: [{ id: ENTRY_ID, owner_id: OWNER, employee_id: ZIEL, type: 'abwesend', approved_at: null, gemeldet_von: MELDER, gemeldet_am: '2026-12-01T07:15:00Z' }],
   });
 
   const rEmp = await callRoute(sb, { userId: MELDER, tenantId: OWNER, role: 'employee' }, 'POST', `/api/ausfall-melden/${ENTRY_ID}/pruefen`);
@@ -243,7 +243,7 @@ test('GET /ausfall-melden/offen: nur Inhaber, zeigt nur protokollierte Meldungen
   const MANUELL_ID = 'd1000000-0000-4000-8000-000000000088';
   const sb = erstelleFakeSupabase({
     timeOffs: [
-      { id: ENTRY_ID, owner_id: OWNER, employee_id: ZIEL, start_date: '2026-12-01T00:00:00+01:00', end_date: '2026-12-01T23:59:59+01:00', type: 'abwesend', created_at: '2026-12-01T07:15:00Z', approved_at: null },
+      { id: ENTRY_ID, owner_id: OWNER, employee_id: ZIEL, start_date: '2026-12-01T00:00:00+01:00', end_date: '2026-12-01T23:59:59+01:00', type: 'abwesend', created_at: '2026-12-01T07:15:00Z', approved_at: null, gemeldet_am: '2026-12-01T07:15:00Z' },
       { id: MANUELL_ID, owner_id: OWNER, employee_id: ZIEL, start_date: '2026-12-02T00:00:00+01:00', end_date: '2026-12-02T23:59:59+01:00', type: 'abwesend', created_at: '2026-12-01T07:20:00Z', approved_at: null },
     ],
     dataAccessLog: [
@@ -395,4 +395,49 @@ test('Ratenbegrenzung je Person, nicht je IP: ein volles Team hinter einer Praxi
   } finally {
     srv.close();
   }
+});
+
+test('/offen: echte Meldung bleibt sichtbar, auch wenn mehr als 50 neuere manuelle „abwesend“-Einträge ungeprüft sind', async () => {
+  const manuell = Array.from({ length: 60 }, (_, i) => ({
+    id: `d2000000-0000-4000-8000-${String(i).padStart(12, '0')}`, owner_id: OWNER, employee_id: ZIEL, type: 'abwesend',
+    start_date: '2026-12-03T00:00:00Z', created_at: `2026-12-02T08:${String(i).padStart(2, '0')}:00Z`, approved_at: null,
+  }));
+  const sb = erstelleFakeSupabase({
+    timeOffs: [
+      ...manuell,
+      { id: ENTRY_ID, owner_id: OWNER, employee_id: ZIEL, type: 'abwesend', start_date: '2026-12-01T00:00:00Z', created_at: '2026-12-01T07:15:00Z', approved_at: null, gemeldet_am: '2026-12-01T07:15:00Z' },
+    ],
+    dataAccessLog: [{ owner_id: OWNER, resource: 'ausfall_melden', action: 'INSERT', resource_id: ENTRY_ID, user_id: MELDER, occurred_at: '2026-12-01T07:15:00Z' }],
+  });
+  const r = await callRoute(sb, { userId: OWNER, tenantId: OWNER, role: 'owner' }, 'GET', '/api/ausfall-melden/offen');
+  assert.equal(r.status, 200);
+  assert.deepEqual(r.body.eintraege.map((/** @type {any} */ e) => e.id), [ENTRY_ID]);
+  assert.equal(r.body.eintraege[0].datum, '2026-12-01', '00:00 UTC = derselbe Berliner Tag');
+});
+
+test('/:id/pruefen bestätigt nur Ausfallmeldungen, nie einen Urlaubs- oder Krank-Eintrag', async () => {
+  const URLAUB = 'd3000000-0000-4000-8000-000000000001';
+  const sb = erstelleFakeSupabase({ timeOffs: [{ id: URLAUB, owner_id: OWNER, employee_id: ZIEL, type: 'urlaub', approved_at: null }] });
+  const r = await callRoute(sb, { userId: OWNER, tenantId: OWNER, role: 'owner' }, 'POST', `/api/ausfall-melden/${URLAUB}/pruefen`);
+  assert.equal(r.status, 404);
+});
+
+test('Großgeschriebene UUIDs werden wie kleingeschriebene behandelt (Tage, Prüfen)', async () => {
+  const sb = erstelleFakeSupabase();
+  const r = await callRoute(sb, { userId: MELDER, tenantId: OWNER, role: 'employee' }, 'GET', `/api/ausfall-melden/tage?zielId=${ZIEL.toUpperCase()}`);
+  assert.notEqual(r.status, 400, 'nicht „unklar“ wegen Schreibweise');
+  const self = await callRoute(sb, { userId: MELDER, tenantId: OWNER, role: 'employee' }, 'GET', `/api/ausfall-melden/tage?zielId=${MELDER.toUpperCase()}`);
+  assert.equal(self.status, 400, 'Selbstmeldung bleibt auch großgeschrieben abgelehnt');
+  const sb2 = erstelleFakeSupabase({ timeOffs: [{ id: ENTRY_ID, owner_id: OWNER, employee_id: ZIEL, type: 'abwesend', approved_at: null, gemeldet_am: '2026-12-01T07:15:00Z' }] });
+  const p = await callRoute(sb2, { userId: OWNER, tenantId: OWNER, role: 'owner' }, 'POST', `/api/ausfall-melden/${ENTRY_ID.toUpperCase()}/pruefen`);
+  assert.equal(p.status, 200);
+});
+
+test('POST: nicht (mehr) wählbarer Tag → 400 mit Hinweis „Dialog neu öffnen“, keine Speicherung', async () => {
+  const sb = erstelleFakeSupabase();
+  const r = await callRoute(sb, { userId: MELDER, tenantId: OWNER, role: 'employee' }, 'POST', '/api/ausfall-melden', { zielId: ZIEL, datum: '2026-11-30' });
+  assert.equal(r.status, 400);
+  assert.equal(r.body.code, 'AUSFALL_TAG_UNGUELTIG');
+  assert.match(r.body.error, /neu öffnen/);
+  assert.ok(sb.rpcCalls.every((c) => c.args.p_melder_id === null), 'nur die Probe, kein Speichern');
 });

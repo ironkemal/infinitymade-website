@@ -104,6 +104,34 @@ async function ladeKontext(supabase, tenantId, userId, heute) {
   return { profile, businesses, bizById, ausgetreten, standorteJePerson, melderRechtStandorte };
 }
 
+/**
+ * Arbeitszeiten, Standortplan und Sondertage vollständig lesen (nie still gekappt) und die meldbaren Tage berechnen.
+ * @param {any} supabase
+ * @param {{ tenantId: string, zielId: string, jetztDate: Date, heute: string, standortIds: string[], businesses: any[] }} p
+ */
+async function berechneTage(supabase, { tenantId, zielId, jetztDate, heute, standortIds, businesses }) {
+  const [workingHours, standortPlan, customDays] = await Promise.all([
+    alleSeiten((/** @type {number} */ von, /** @type {number} */ bis) => supabase
+      .from('working_hours').select('id, user_id, day_of_week, start_time, end_time, is_active')
+      .eq('user_id', zielId).order('id').range(von, bis)),
+    alleSeiten((/** @type {number} */ von, /** @type {number} */ bis) => supabase
+      .from('employee_standort_plan').select('id, employee_id, business_id, weekday, datum, gueltig_ab, von, bis')
+      .eq('employee_id', zielId).order('id').range(von, bis)),
+    alleSeiten((/** @type {number} */ von, /** @type {number} */ bis) => supabase
+      .from('custom_days').select('id, date, type, start_time, end_time, business_id')
+      .eq('owner_id', tenantId).gte('date', heute).order('date').order('id').range(von, bis)),
+  ]);
+  return berechneAusfallTage({
+    jetzt: jetztDate,
+    zielId,
+    workingHours,
+    standortPlan,
+    standortIds,
+    closedDaysByBusiness: new Map(businesses.map((/** @type {any} */ b) => [String(b.id), Array.isArray(b.closed_days) ? b.closed_days : []])),
+    customDays,
+  });
+}
+
 /** @param {any} p */
 function personenName(p) {
   const voll = [p?.owner_first_name, p?.owner_last_name].filter(Boolean).join(' ').trim();
@@ -253,7 +281,7 @@ export function createAusfallMeldenRouter({
       const userId = String(req.auth?.userId || '');
       const tenantId = String(req.auth?.tenantId || '');
       const role = String(req.auth?.role || '');
-      const zielId = String(req.query?.zielId || '').trim();
+      const zielId = String(req.query?.zielId || '').trim().toLowerCase();
       const jetztDate = jetzt();
       const jetztBerlin = berlinDatumUndMinuten(jetztDate);
 
@@ -279,25 +307,7 @@ export function createAusfallMeldenRouter({
         return res.status(403).json({ error: 'Keine Berechtigung für alle Standorte dieser Person.' });
       }
 
-      const [whRes, planRes, cdRes] = await Promise.all([
-        supabase.from('working_hours').select('user_id, day_of_week, start_time, end_time, is_active').eq('user_id', zielId),
-        supabase.from('employee_standort_plan').select('employee_id, business_id, weekday, datum, gueltig_ab, von, bis').eq('employee_id', zielId),
-        supabase.from('custom_days').select('date, type, start_time, end_time, business_id').eq('owner_id', tenantId).gte('date', jetztBerlin.datum),
-      ]);
-      for (const r of [whRes, planRes, cdRes]) if (r.error) throw r.error;
-
-      const closedMap = new Map(
-        k.businesses.map((/** @type {any} */ b) => [String(b.id), Array.isArray(b.closed_days) ? b.closed_days : []])
-      );
-      const erg = berechneAusfallTage({
-        jetzt: jetztDate,
-        zielId,
-        workingHours: whRes.data || [],
-        standortPlan: planRes.data || [],
-        standortIds,
-        closedDaysByBusiness: closedMap,
-        customDays: cdRes.data || [],
-      });
+      const erg = await berechneTage(supabase, { tenantId, zielId, jetztDate, heute: jetztBerlin.datum, standortIds, businesses: k.businesses });
 
       if (!erg.ok) {
         return res.status(422).json({ error: erg.meldung, code: erg.grund });
@@ -322,7 +332,7 @@ export function createAusfallMeldenRouter({
       const userId = String(req.auth?.userId || '');
       const tenantId = String(req.auth?.tenantId || '');
       const role = String(req.auth?.role || '');
-      const zielId = String(req.body?.zielId || '').trim();
+      const zielId = String(req.body?.zielId || '').trim().toLowerCase();
       const datum = String(req.body?.datum || '').trim();
       const jetztDate = jetzt();
       const jetztBerlin = berlinDatumUndMinuten(jetztDate);
@@ -351,27 +361,10 @@ export function createAusfallMeldenRouter({
         return res.status(403).json({ error: 'Keine Berechtigung für alle Standorte dieser Person.' });
       }
 
-      const [whRes, planRes, cdRes] = await Promise.all([
-        supabase.from('working_hours').select('user_id, day_of_week, start_time, end_time, is_active').eq('user_id', zielId),
-        supabase.from('employee_standort_plan').select('employee_id, business_id, weekday, datum, gueltig_ab, von, bis').eq('employee_id', zielId),
-        supabase.from('custom_days').select('date, type, start_time, end_time, business_id').eq('owner_id', tenantId).gte('date', jetztBerlin.datum),
-      ]);
-      for (const r of [whRes, planRes, cdRes]) if (r.error) throw r.error;
-
-      const closedMap = new Map(
-        k.businesses.map((/** @type {any} */ b) => [String(b.id), Array.isArray(b.closed_days) ? b.closed_days : []])
-      );
-      const erg = berechneAusfallTage({
-        jetzt: jetztDate,
-        zielId,
-        workingHours: whRes.data || [],
-        standortPlan: planRes.data || [],
-        standortIds,
-        closedDaysByBusiness: closedMap,
-        customDays: cdRes.data || [],
-      });
-      if (!erg.ok || !erg.tage?.some((t) => t.datum === datum)) {
-        return res.status(400).json({ error: FEHLER_UNKLAR, code: 'AUSFALL_TAG_UNGUELTIG' });
+      const erg = await berechneTage(supabase, { tenantId, zielId, jetztDate, heute: jetztBerlin.datum, standortIds, businesses: k.businesses });
+      if (!erg.ok || !erg.tage?.some((/** @type {any} */ t) => t.datum === datum)) {
+        // Meist: Dialog stand über Mitternacht/Arbeitsende offen — sagen, was zu tun ist.
+        return res.status(400).json({ error: 'Dieser Tag ist nicht mehr wählbar. Bitte den Dialog neu öffnen.', code: 'AUSFALL_TAG_UNGUELTIG' });
       }
 
       // Ausschließlich atomare DB-Funktion — niemals direkter INSERT in time_offs als Rückfall!
@@ -414,47 +407,55 @@ export function createAusfallMeldenRouter({
       const userId = String(req.auth?.userId || '');
       const tenantId = String(req.auth?.tenantId || '');
       const role = String(req.auth?.role || '');
-      if (!userId || !tenantId) return res.status(401).json({ error: 'Anmeldung erforderlich.' });
+      if (!userId || !istUuid(tenantId)) return res.status(401).json({ error: 'Anmeldung erforderlich.' });
       if (role !== 'owner' || userId !== tenantId) return res.status(403).json({ error: 'Nur für die Praxisleitung.' });
 
-      const { data: rows, error } = await supabase
+      // Nur echte Meldungen (gemeldet_am, wird nie geleert) und vollständig: Früher kappten die 50
+      // neuesten ungeprüften „abwesend“-Einträge — manuelle Einträge davor ließen Meldungen verschwinden.
+      const rows = await alleSeiten((/** @type {number} */ von, /** @type {number} */ bis) => supabase
         .from('time_offs')
         .select('id, employee_id, start_date, end_date, type, created_at, approved_at')
         .eq('owner_id', tenantId)
         .eq('type', 'abwesend')
+        .not('gemeldet_am', 'is', null)
         .is('approved_at', null)
         .order('created_at', { ascending: false })
-        .limit(50);
-
-      if (error) throw error;
-      const offeneIds = (rows || []).map((/** @type {any} */ r) => String(r.id)).filter(Boolean);
+        .order('id')
+        .range(von, bis));
+      const offeneIds = rows.map((/** @type {any} */ r) => String(r.id)).filter(Boolean);
       if (!offeneIds.length) return res.json({ eintraege: [] });
 
       // Melder und Meldungszeitpunkt aus dem atomaren Protokoll (nur echte Ausfallmeldungen,
       // nicht manuelle Inhaber-Eintraege mit type='abwesend'; nutzt bestehende Spalten aus SCHEMA.sql).
-      const { data: logs, error: logErr } = await supabase
+      const logs = await inBloecken(offeneIds, (/** @type {string[]} */ teil, /** @type {number} */ von, /** @type {number} */ bis) => supabase
         .from('data_access_log')
         .select('resource_id, user_id, occurred_at')
         .eq('owner_id', tenantId)
         .eq('resource', 'ausfall_melden')
         .eq('action', 'INSERT')
-        .in('resource_id', offeneIds);
-      if (logErr) throw logErr;
+        .in('resource_id', teil)
+        .order('resource_id')
+        .order('occurred_at')
+        .range(von, bis));
 
       const logByTimeOff = new Map(
-        (logs || []).map((/** @type {any} */ l) => [String(l.resource_id), l])
+        logs.map((/** @type {any} */ l) => [String(l.resource_id), l])
       );
-      const gemeldete = (rows || []).filter((/** @type {any} */ r) => logByTimeOff.has(String(r.id)));
+      const gemeldete = rows.filter((/** @type {any} */ r) => logByTimeOff.has(String(r.id)));
       if (!gemeldete.length) return res.json({ eintraege: [] });
 
       const ids = [...new Set(gemeldete.flatMap((/** @type {any} */ r) => {
         const log = logByTimeOff.get(String(r.id));
         return [r.employee_id, log?.user_id];
       }).filter(Boolean))];
-      const { data: profs } = ids.length
-        ? await supabase.from('profiles').select('id, business_name, owner_first_name, owner_last_name, email').in('id', ids)
-        : { data: [] };
-      const nameById = new Map((profs || []).map((/** @type {any} */ p) => [String(p.id), personenName(p)]));
+      const profs = await inBloecken(ids.map(String), (/** @type {string[]} */ teil, /** @type {number} */ von, /** @type {number} */ bis) => supabase
+        .from('profiles')
+        .select('id, business_name, owner_first_name, owner_last_name, email')
+        .in('id', teil)
+        .or(`id.eq.${tenantId},owner_id.eq.${tenantId}`)
+        .order('id')
+        .range(von, bis));
+      const nameById = new Map(profs.map((/** @type {any} */ p) => [String(p.id), personenName(p)]));
 
       const eintraege = gemeldete.map((/** @type {any} */ r) => {
         const log = logByTimeOff.get(String(r.id));
@@ -481,8 +482,8 @@ export function createAusfallMeldenRouter({
       const userId = String(req.auth?.userId || '');
       const tenantId = String(req.auth?.tenantId || '');
       const role = String(req.auth?.role || '');
-      const id = String(req.params?.id || '').trim();
-      if (!userId || !tenantId) return res.status(401).json({ error: 'Anmeldung erforderlich.' });
+      const id = String(req.params?.id || '').trim().toLowerCase();
+      if (!userId || !istUuid(tenantId)) return res.status(401).json({ error: 'Anmeldung erforderlich.' });
       if (role !== 'owner' || userId !== tenantId) return res.status(403).json({ error: 'Nur für die Praxisleitung.' });
       if (!istUuid(id)) return res.status(400).json({ error: 'Ungültige Eintrags-ID.' });
 
@@ -495,6 +496,8 @@ export function createAusfallMeldenRouter({
         })
         .eq('id', id)
         .eq('owner_id', tenantId)
+        .eq('type', 'abwesend')
+        .not('gemeldet_am', 'is', null) // nur Ausfallmeldungen, keine Urlaubs-/Krank-Einträge „mitbestätigen“
         .is('approved_at', null)
         .select('id, approved_at');
 
@@ -513,9 +516,9 @@ export function createAusfallMeldenRouter({
       const userId = String(req.auth?.userId || '');
       const tenantId = String(req.auth?.tenantId || '');
       const role = String(req.auth?.role || '');
-      const zielId = String(req.body?.zielId || '').trim();
+      const zielId = String(req.body?.zielId || '').trim().toLowerCase();
       const datum = String(req.body?.datum || '').trim();
-      if (!userId || !tenantId) return res.status(401).json({ error: 'Anmeldung erforderlich.' });
+      if (!userId || !istUuid(tenantId)) return res.status(401).json({ error: 'Anmeldung erforderlich.' });
       if (role !== 'owner' || userId !== tenantId) return res.status(403).json({ error: 'Nur für die Praxisleitung.' });
       if (!istUuid(zielId) || !istIsoDatum(datum)) return res.status(400).json({ error: 'Ungültige Angaben.' });
       if (!(await istAktiv())) return ausgeschaltet(res);

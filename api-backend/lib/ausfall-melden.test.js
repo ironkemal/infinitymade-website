@@ -170,3 +170,10 @@ test('uebersetzeDbFehler: fehlende Funktion (PGRST202) = nicht freigeschaltet; R
   assert.equal(r.code, 'AUSFALL_NICHT_FREIGESCHALTET');
   assert.notEqual(uebersetzeDbFehler({ code: '42501', message: 'AUSFALL_RECHT_FEHLT' }).status, 503);
 });
+
+test('uebersetzeDbFehler: Person schon abwesend (Härtung) = 409 mit klarer Meldung, kein Serverfehler', () => {
+  const r = uebersetzeDbFehler({ code: 'P0001', message: 'AUSFALL_SCHON_ABWESEND' });
+  assert.equal(r.status, 409);
+  assert.equal(r.code, 'AUSFALL_SCHON_ABWESEND');
+  assert.match(r.error, /bereits eine Abwesenheit/);
+});
