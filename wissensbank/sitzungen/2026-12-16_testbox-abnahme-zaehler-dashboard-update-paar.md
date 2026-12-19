@@ -32,8 +32,17 @@ tags: [sitzung, testbox, box, onprem, o-33, o-222, zaehler, lizenz, update, hetz
 - **SSH `Operation timed out`:** Hetzner-Firewall lässt 22/tcp nur von einer Admin-IP; Telekom-IP wechselt → Quelle in der Firewall neu setzen (Automatik später).
 - `psql -U supabase_admin` per Socket scheitert (Peer-Auth); `-u postgres` am Container nehmen.
 
+## Nachprüfung 19.12.2026 (Box auf `0.7.1+856141c`)
+
+- Alle drei Befunde oben **auf der Box bestätigt behoben:** Schema `0188`, Selbstcheck `zaehler: ok`; Dashboard lädt
+  ohne Eingriff, 40 Seiten/Unterseiten ohne Konsolenfehler; API- und Frontend-Image aus demselben Paar-Build.
+  O-222 wurde von einer parallelen Sitzung umgesetzt (`7c5f18f7`, `856141c4`, Option B laut `onprem`).
+- Lizenz nachts erneuert (19.12. 03:18 UTC); nächtliche Sicherung ok; von außen nur 80/443 offen, ohne Anmeldung 401.
+- Neuer, alter Befund (niedrig): Menü „Zuweiser“ ruft auf der Box `b2b_contacts` (bewusst nicht in der Box-Baseline) → 404,
+  leere Seite. Vorschlag: Menüpunkt in der Box ausblenden.
+
 ## Offen
 
-1. Befund 3 (Update-Paar) entscheiden und beheben, dann `sudo bash /opt/praxura/onprem/update.sh --jetzt` und ohne Eingriff prüfen (Dashboard lädt, Zähler-Log ohne Abweichung).
+1. ~~Befund 3~~ erledigt; offen nur: nächtliches Auto-Update mit dem nächsten Paar (`ff9ad801`) prüfen.
 2. Phase A weiter: A2 Sperrtest, A3 Vertretung/Azubi, A4 Physio 0180–0186, A5–A9 Update/Log-Limit/Images/Disk-Alarm/Neustart, A10 Mehrstandort, A14–A16 Sicherung auf den Mac + Snapshot.
 3. Phase B: Snapshot „vor Praxura“, Neuinstallation mit Wiederverbindungs-Code, Restore.
