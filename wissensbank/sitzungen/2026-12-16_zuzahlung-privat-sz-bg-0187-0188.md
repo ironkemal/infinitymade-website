@@ -61,7 +61,8 @@ Gespeicherte Altbelege bleiben unverändert (GoBD). Anzeige, CSV, Statistik und 
 - **Testattrappen:** `state.invoiceType ?? 'privat'` macht aus NULL „privat“. Für NULL-Fälle `Object.hasOwn` nehmen.
 
 ## Offen
-- **Push** der vier Commits: wartet auf Melihs GO. Danach im QA-Konto: Zuzahlung auf Privat-VO → 422, Soll 0,
-  Privatrechnung mit VO teilzahlen + Rest ausbuchen.
+- ~~Push und Live-Test~~ erledigt: gepusht 17.12. (`fb893410..1df699f6`), live geprüft 17./19.12.
+  (Ablehnungen, Ausbuchen, Journal, offene Posten, Mahnwesen, DATEV, Storno-Wege) — `fortschritte/2026-12-19.md`.
+  Nicht im Browser durchgeklickt.
 - Ops-Karte: NULL-`invoice_type` einheitlich (DB / `beleg-art.js` vs. `offene-posten.js`).
 - Druckweg-Test prüft per Regex den Quelltext statt den Handler (Nit).
