@@ -170,6 +170,10 @@ export function createAusfallMeldenRouter({
     : rateLimit({
         windowMs: 60 * 1000,
         max: 20,
+        // Je angemeldeter Person, nicht je IP: Eine Praxis sitzt meist hinter EINER Adresse, und jedes
+        // Dashboard-Laden fragt /berechtigung (Inhaber zusätzlich /offen) ab — je IP sperrte schon ein
+        // volles Team den Knopf still (Live-Test 19.12.2026). Läuft nach authMiddleware, req.auth ist gesetzt.
+        keyGenerator: (/** @type {any} */ req) => `ausfall|${req.auth?.userId || req.ip}`,
         standardHeaders: true,
         legacyHeaders: false,
         message: { error: 'Zu viele Anfragen. Bitte kurz warten oder Praxisleitung anrufen.' },

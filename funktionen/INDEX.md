@@ -1,6 +1,6 @@
 # Funktionskarte
 
-> Üretim: 2026-12-17 · `node tools/funktionskarte.mjs`
+> Üretim: 2026-12-19 · `node tools/funktionskarte.mjs`
 > **Elle düzenleme.** Script üretir; fonksiyon eklendiğinde "harita güncelle" ile tazelenir.
 
 **7523 fonksiyon** (7392 JS · 104 bash · 27 ps1) · 919 dosya · 43 sidebar modülü
@@ -421,7 +421,7 @@ Bu bir suçlama listesi değil, **inceleme kuyruğu**. Projede bilinçli katmanl
 ### `time_offs` — 4 bağımsız yazma yolu
 
 **Yol 1 — `createAusfallMeldenRouter()`** · Ekran: _UI yolu çözülemedi_
-- `createAusfallMeldenRouter()` — [api-backend/routes/ausfall-melden.js:161](api-backend/routes/ausfall-melden.js#L161-L547) · 387 satır · time_offs:update
+- `createAusfallMeldenRouter()` — [api-backend/routes/ausfall-melden.js:161](api-backend/routes/ausfall-melden.js#L161-L551) · 391 satır · time_offs:update
 
 **Yol 2 — `openEmpDetail()`** · Ekran: _UI yolu çözülemedi_
 - `loadTeam()` — [dashboard.js:8632](dashboard.js#L8632-L8792) · 161 satır · time_offs:insert
@@ -462,7 +462,7 @@ Bu bir suçlama listesi değil, **inceleme kuyruğu**. Projede bilinçli katmanl
 - `logAccess()` — [api-backend/_lib/access-log.js:109](api-backend/_lib/access-log.js#L109-L131) · 23 satır · data_access_log:insert
 
 **Yol 2 — `createAusfallMeldenRouter()`** · Ekran: _UI yolu çözülemedi_
-- `createAusfallMeldenRouter()` — [api-backend/routes/ausfall-melden.js:161](api-backend/routes/ausfall-melden.js#L161-L547) · 387 satır · data_access_log:insert
+- `createAusfallMeldenRouter()` — [api-backend/routes/ausfall-melden.js:161](api-backend/routes/ausfall-melden.js#L161-L551) · 391 satır · data_access_log:insert
 
 **Yol 3 — `createCockpitPraxenRouter()`** · Ekran: _UI yolu çözülemedi_
 - `schreibeProtokoll()` — [api-backend/routes/cockpit-praxen.js:297](api-backend/routes/cockpit-praxen.js#L297-L300) · 4 satır · data_access_log:insert

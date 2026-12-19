@@ -365,3 +365,34 @@ test('Inhaber-Routen verlangen role=owner UND userId=tenantId', async () => {
   }
   assert.equal(sb.writes.length, 0);
 });
+
+test('Ratenbegrenzung je Person, nicht je IP: ein volles Team hinter einer Praxis-IP sperrt sich nicht gegenseitig', async () => {
+  const sb = erstelleFakeSupabase({ aktiv: false });
+  const app = express();
+  app.use(express.json());
+  app.use('/api', createAusfallMeldenRouter({
+    supabase: sb,
+    jetzt: () => new Date('2026-12-01T08:15:00Z'),
+    authMiddleware: (/** @type {any} */ req, /** @type {any} */ _res, /** @type {any} */ next) => {
+      req.auth = { userId: String(req.headers['x-test-user']), tenantId: OWNER, role: 'employee' }; next();
+    },
+  }));
+  const srv = http.createServer(app);
+  await new Promise((r) => srv.listen(0, '127.0.0.1', () => r(null)));
+  const port = /** @type {import('node:net').AddressInfo} */ (srv.address()).port;
+  const hol = (/** @type {string} */ user) => fetch(`http://127.0.0.1:${port}/api/ausfall-melden/berechtigung`, { headers: { 'x-test-user': user } }).then((r) => r.status);
+  try {
+    // 12 Personen laden morgens je zweimal das Dashboard: 24 Aufrufe von derselben IP in einer Minute.
+    const personen = Array.from({ length: 12 }, (_, i) => `30000000-0000-4000-8000-${String(i).padStart(12, '0')}`);
+    const stati = [];
+    for (const p of [...personen, ...personen]) stati.push(await hol(p));
+    assert.ok(stati.every((s) => s === 200), `kein 429 für das Team: ${stati.join(',')}`);
+    // Eine einzelne Person bleibt begrenzt (20/min).
+    const einer = [];
+    for (let i = 0; i < 21; i++) einer.push(await hol(MELDER));
+    assert.equal(einer.at(-1), 429);
+    assert.equal(await hol(personen[0]), 200, 'die anderen sind davon nicht betroffen');
+  } finally {
+    srv.close();
+  }
+});
