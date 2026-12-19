@@ -667,7 +667,7 @@ async function renderSidebar() {
     const toggled = visibilityMatrix ? visibilityMatrix[item.id + ':' + role] : undefined;
     if (toggled === false) { visible = false; reason = 'toggle'; }
     else if (toggled === undefined && !item.roles.includes(role)) { visible = false; reason = 'role'; }
-    if (visible && item.id === 'abrechnung' && !has302Access()) { visible = false; reason = 'plan'; }
+    if (visible && item.id === 'abrechnung' && !has302Access()) { visible = false; reason = 'plan'; } else if (visible && IST_KUTU && item.id === 'b2b') { visible = false; reason = 'kutu'; } // O-290: b2b_contacts fehlt in der Box bewusst
     const moduleKey = SIDEBAR_TO_MODULE[item.id];
     if (visible && role === 'employee' && moduleKey && !hasModuleAccess(moduleKey)) { visible = false; reason = 'rbac'; }
     return { item, visible, reason };
@@ -7229,13 +7229,13 @@ async function loadPatientDetailMails(leadId) {
 
   // P5: keine Patienten-E-Mail in der GET-URL — direkte Zeilen über contact_id (UUID)
   // plus ggf. unzugeordnete Altzeilen (contact_id IS NULL) im Speicher nach to_email filtern.
-  const { data: directLogs } = await supabase.from('email_logs')
+  const { data: directLogs } = IST_KUTU ? { data: [] } : await supabase.from('email_logs') // O-290: email_logs fehlt in der Box bewusst
     .select('*')
     .eq('owner_id', ownerId)
     .eq('contact_id', leadId)
     .order('created_at', { ascending: false });
   let orphanMatches = [];
-  if (email) {
+  if (email && !IST_KUTU) {
     const emailLc = email.toLowerCase();
     const { data: unlinked } = await supabase.from('email_logs')
       .select('*')
@@ -9668,7 +9668,7 @@ async function loadEmpCertificates(empId) {
 
 let b2bCache = [];
 
-async function loadB2B() {
+async function loadB2B() { if (IST_KUTU) { b2bCache = []; renderB2B(); return; } // O-290: Box ohne b2b_contacts (0000_baseline Kopf)
   const { data } = await bizScope(supabase.from('b2b_contacts')
     .select('*').eq('owner_id', getOwnerId()).order('created_at', { ascending: false }), 'network');
   b2bCache = data || [];
@@ -11333,7 +11333,7 @@ document.getElementById('notesSendBtn').addEventListener('click', async () => {
     showToast('Bitte zuerst „Bericht aus Notiz übernehmen“ wählen.', 'error'); return;
   }
 
-  if (!currentProfile.b2b_from_email) {
+  if (!currentProfile.b2b_from_email && !IST_KUTU) { // Box: kein B2B-Konto (O-290); Versand ist ohnehin manuell
     showToast('Bitte zuerst E-Mail-Konto in B2B verbinden', 'error');
     switchPanel('b2b');
     return;
@@ -11346,7 +11346,7 @@ document.getElementById('notesSendBtn').addEventListener('click', async () => {
   mailPreviewLeadId = leadId;
 
   const fromLabel = (currentProfile.b2b_sender_name || currentProfile.business_name || 'Praxura')
-    + ' <' + currentProfile.b2b_from_email + '>';
+    + (currentProfile.b2b_from_email ? ' <' + currentProfile.b2b_from_email + '>' : '');
   document.getElementById('mailPreviewFrom').value = fromLabel;
   document.getElementById('mailPreviewTo').value = displayName(lead) + ' <' + lead.email + '>';
   document.getElementById('mailPreviewSubject').value = 'Ihr Therapie-Bericht';

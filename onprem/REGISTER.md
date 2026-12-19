@@ -7569,3 +7569,14 @@ Migration 0153 wurde am 07.12.2026 in SaaS angewandt (Ledger `20261207195613`). 
 | **Kutuda ne olur** | Migration kommt mit dem Image, `migrate.js` wendet sie vor dem Start an. Offene alte Tabs laufen weiter: `sitzung_ruecknahme_sperre` bleibt, das Korrekturprotokoll schrieb schon die eigene Nutzer-ID. Neues Frontend ohne 0185 meldet einen Fehler und schreibt nichts, deshalb Migration immer vor dem Code. |
 | **Çözüm** | `vollkette-pg17.sh` und `vollkette-box.sh` am 14.12.2026 grün: 182 Dateien, zweiter Lauf 0 angewandt, fonksiyon 201→202, Ledger gleich Original (deckt auch 0184 ab). |
 | **Durum** | **SaaS live 14.12.2026** (Ledger `20261214195747`), beide Funktionen per md5 gleich der Datei, kein Bestandswert geändert. Boxen erhalten die Migration mit dem nächsten Image. |
+
+### O-290 — Box: Panel „Zuweiser“ (b2b) und Mail-Verlauf fragen Tabellen ab, die es auf der Box nicht gibt (19.12.2026) **umgesetzt — Box-Abnahme offen**
+
+| Alan | İçerik |
+|---|---|
+| **Ne** | Die Baseline lässt `scraper_data`/`b2b_contacts`/`email_logs` absichtlich weg (Akquise, Zentrale). Die Box-Anpassung vom 30.10. (O-09 b, K4, mailto) hat das Panel aber auf der Box gelassen, ohne die Tabelle nachzuziehen |
+| **Nerede** | `api-backend/db/migrations/0000_baseline.sql:21-28` · `dashboard.js:9672` (loadB2B) · `:7232-7253` (loadPatientDetailMails) · `:11336-11338` (Arztbericht springt zu `b2b`) · `nav-registry.js:51/75/112/135` |
+| **Tip** | D + G |
+| **Kutuda ne olur** | Testbox schnee-strand-29 (0.7.1+856141c, Schema 0188): Klick auf „Zuweiser“ gibt 404 PGRST205. Mail-Verlauf in der Patientenakte zeigt „Keine Mail-Historie“, schreibt aber 404 in die Konsole. Seit `routes/mail-senden.js:13` schreibt niemand mehr in `email_logs`, auf der Box wäre die Tabelle also immer leer |
+| **Çözüm** | Entscheidung (A): auf der Box ausblenden, keine Migration. In `renderSidebar` (`dashboard.js:~669`) `b2b` bei `IST_KUTU` ausblenden (gleiche Art wie die Sperre für `abrechnung`) · `loadPatientDetailMails` bei `IST_KUTU` direkt leerer Zustand · Sprung bei `:11338` auf der Box abfangen. `dashboard.js` darf nicht wachsen. (B) nur, wenn das Produkt eine Zuweiser-CRM auf der Box will: dann Migration nur für `b2b_contacts` (die FK geht von `email_logs` aus), vorher db-ustasi |
+| **Durum** | `umgesetzt` 19.12. (Hauptsitzung): Menü in der Box aus (`reason: 'kutu'`), `loadB2B` bricht in der Box ab, Mail-Verlauf liest `email_logs` nicht, Arztbericht ohne B2B-Konto bleibt auf der Seite; `dashboard.js` Zeilenzahl gleich. Wächter `module/box-nur-saas-tabellen.test.js` (jede neue Frontend-Lesung einer `NUR_SAAS`-Tabelle wird rot). Offen: nach Box-Update Zuweiser-Menü weg und 0×404 prüfen |
