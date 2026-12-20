@@ -50,7 +50,7 @@ import { initAbrechnungAuswahl, ladeAbrechnungAuswahl } from './module/abrechnun
 import { initAbrechnungVerlauf, ladeAbrechnungVerlauf } from './module/abrechnung-verlauf.js?v=20261216b1';
 import { initAbrechnungDetail, downloadAbrechnungFile, dasGuideVersandKlick } from './module/abrechnung-detail.js?v=20261206rechnungnetto1';
 import { empfaengerVorabPruefen, pruefeAntwort, renderOwnerCertExpiryBanner, openDasGuideModalController, onDasGuideModalClosed } from './module/abrechnung-empfaenger.js?v=20261206f2'; import { entschluesseleP12UndSigniere, base64ToUint8 } from './module/dta-signatur.js?v=20261126f1';
-import { renderPatientenliste, patientPasstZurSuche } from './module/patientenliste.js?v=20261214g5'; import { pruefePatientPflicht, patientKontaktFehler, normalisiereTelefon } from './module/patient-pflichtfelder.js?v=20261210m02'; import { dbg } from './module/debug-log.js?v=20261117f10'; import { ladeUeberblickAnsicht, fokussiereUeberblickBereich, wechsleUeberblickSegment } from './module/ueberblick-ansicht.js?v=20261214c1'; import { aktivitaetZeileHtml } from './module/aktivitaet-zeile.js?v=20261119start1'; import { rezKpiAuswerten, anfrageLeistungText } from './module/ueberblick-listen.js?v=20261214c1'; import { ladeOffeneVerordnungenPaginiert, ladeErsteErbrachteEinheiten, RX_FRISTEN_SELECT_KPI } from './module/verordnung-fristen-laden.js?v=20261214c1'; import { erstelleLaufWaechter, tagVerschiebenDatum } from './module/tageszentrale-logik.js?v=20261201m1'; import { berechneRasterScrollTop, scrollRasterSichtbar, verdrahteRasterSlot } from './module/tageszentrale-raster.js?v=20261201m1'; import { erstellePanelVerlauf } from './module/panel-verlauf.js?v=20261210team1'; import { mountZurueckNavigation } from './module/zurueck-navigation.js?v=20261130zn1'; import { anfrageDokumentZeileHtml, oeffneAnfrageDokument } from './module/anfrage-dokument-ui.js?v=20261130an1';
+import { renderPatientenliste, patientPasstZurSuche } from './module/patientenliste.js?v=20261214g5'; import { pruefePatientPflicht, patientKontaktFehler, normalisiereTelefon } from './module/patient-pflichtfelder.js?v=20261220p1'; import { dbg } from './module/debug-log.js?v=20261117f10'; import { ladeUeberblickAnsicht, fokussiereUeberblickBereich, wechsleUeberblickSegment } from './module/ueberblick-ansicht.js?v=20261214c1'; import { aktivitaetZeileHtml } from './module/aktivitaet-zeile.js?v=20261119start1'; import { rezKpiAuswerten, anfrageLeistungText } from './module/ueberblick-listen.js?v=20261214c1'; import { ladeOffeneVerordnungenPaginiert, ladeErsteErbrachteEinheiten, RX_FRISTEN_SELECT_KPI } from './module/verordnung-fristen-laden.js?v=20261214c1'; import { erstelleLaufWaechter, tagVerschiebenDatum } from './module/tageszentrale-logik.js?v=20261201m1'; import { berechneRasterScrollTop, scrollRasterSichtbar, verdrahteRasterSlot } from './module/tageszentrale-raster.js?v=20261201m1'; import { erstellePanelVerlauf } from './module/panel-verlauf.js?v=20261210team1'; import { mountZurueckNavigation } from './module/zurueck-navigation.js?v=20261130zn1'; import { anfrageDokumentZeileHtml, oeffneAnfrageDokument } from './module/anfrage-dokument-ui.js?v=20261130an1';
 import { verdrahteIcdDg, icdMehrAlsEinKodeJeFeld } from './module/icd-dg-verdrahtung.js?v=20261003m18';
 import { ladeStatusJePatient, oeffneStatusDialogFuer, verordnungStatusInfo } from './module/abrechnungsstatus.js?v=20261214c1';
 import { mountFussbefund, renderLegendeSettings, verdrahteFussbefundKnopf, oeffneFussbefundFuerTermin, oeffneFussbefundEintrag } from './module/fussbefund.js?v=20261209f2';
@@ -82,9 +82,9 @@ import { belegnummerText } from './module/belegnummer.js?v=20260817';
 import { verordnungenListeLaden, oeffneVerordnungAusSuche } from './module/verordnung-liste.js?v=20261214h1';
 import { zeigeVerordnungDetail, multiHeilmittelTitel } from './module/verordnung-detail.js?v=20261214h1';
 import { downloadDmrzForInvoice, setzeDmrzKnopf } from './module/rechnung-dmrz.js?v=20261214t1';
-import { renderKontenSettings } from './module/buchungskonten.js?v=20260909'; import { renderDatevSettings, verdrahteDatevExport } from './module/datev-einstellungen.js?v=20261209kst1'; import { renderTerminerinnerungSettings } from './module/terminerinnerung-einstellung.js?v=20261109'; import { renderMailversandSettings } from './module/mailversand.js?v=20261109';
+import { renderKontenSettings } from './module/buchungskonten.js?v=20260909'; import { renderDatevSettings, verdrahteDatevExport } from './module/datev-einstellungen.js?v=20261209kst1'; import { renderTerminerinnerungSettings } from './module/terminerinnerung-einstellung.js?v=20261109'; import { renderMailversandSettings, aktualisiereVersandBadge } from './module/mailversand.js?v=20261220p1';
 import { mountRechnungsansicht, renderInvList, openInvView, closeInvView, zeigeRechnungsModus, zeigeInvLadefehler } from './module/rechnung-ansicht.js?v=20261216b1'; import { ladeAlleSeiten } from './module/alle-seiten.js?v=20261214jz1'; import { mountBrandingExtras } from './module/branding-ui.js?v=20261123sp1'; import { mountEinrichtungRing } from './module/einrichtung-ring.js?v=20261123sp1'; import { payloadFuerUpdate } from './module/rechnung-festschreibung.js?v=20261009rs'; import { rechnungSnapshotsGeprueft, zeigeRechnungsPraxisHinweis } from './module/rechnung-snapshot.js?v=20261123sp1'; import { brandingAus, BRANDING_SPALTEN, terminzettelPraxis as terminzettelPraxisAus } from './module/branding.js?v=20261214c1'; import { mountStartAufgaben } from './module/start-aufgaben.js?v=20261129ubl1';
-import { starteZahlungseingang, zahlungsartNachRechnungAbfragen } from './module/rechnung-zahlungseingang.js?v=20261216z1'; import { markiereZuBelegBezahlt } from './module/rechnung-zahlung.js?v=20261214e1';
+import { starteZahlungseingang } from './module/rechnung-zahlungseingang.js?v=20261216z1'; import { markiereZuBelegBezahlt } from './module/rechnung-zahlung.js?v=20261214e1';
 import { korrekturAusPanel, KORREKTUR_KNOPF } from './module/zuzahlung-korrektur.js?v=20261214c1';
 import { fuelleBelegPositionen } from './module/rechnung-druck.js?v=20261214f1';
 import { oeffneBelegDruck, abrechnungsprofilCacheLeeren, fehlendePflichtangaben } from './module/beleg-druck.js?v=20261021zd';
@@ -7542,7 +7542,7 @@ document.getElementById('leadSaveBtn').addEventListener('click', () => leadSaveG
   const lastName = document.getElementById('lead-last-name').value.trim();
   const geburtsdatum = document.getElementById('lead-geburtsdatum').value;
   if (!firstName || !lastName) { showToast('Vorname und Nachname sind erforderlich.', 'error'); return; }
-  { const pflicht = pruefePatientPflicht({ geburtsdatum, ungueltig: document.getElementById('lead-geburtsdatum').validity?.badInput, versicherungsart: document.querySelector('input[name="lead_insurance_type"]:checked')?.value, praxis: isPraxisSector(getSector()) }); if (pflicht) { showToast(pflicht, 'error'); return; } }   // Fund 1, QA 17.11.2026
+  { const pflicht = pruefePatientPflicht({ geburtsdatum, ungueltig: document.getElementById('lead-geburtsdatum').validity?.badInput, versicherungsart: document.querySelector('input[name="lead_insurance_type"]:checked')?.value, krankenkasse: document.getElementById('lead-krankenkasse')?.value, praxis: isPraxisSector(getSector()) }); if (pflicht) { showToast(pflicht, 'error'); return; } }   // Fund 1, QA 17.11.2026 + GKV-Kasse 20.12.2026
 
   const sector = getSector();
   const city = document.getElementById('lead-city').value.trim();
@@ -9804,6 +9804,7 @@ async function checkB2cSetup() {
     document.getElementById('b2cFromName').textContent = currentProfile.b2b_sender_name || currentProfile.business_name || '—';
     document.getElementById('b2cFromEmail').textContent = gmailConnectedEmail || '—';
     document.getElementById('b2cAiFromBadge').textContent = gmailConnectedEmail || '';
+    void aktualisiereVersandBadge({ apiBase: API, getToken: async () => (await supabase.auth.getSession())?.data?.session?.access_token, badgeIds: ['b2cMailStatusBadge'], emailIds: ['b2cFromEmail'], isOwner: currentProfile?.role === 'owner' });
   } else {
     const nameInput = document.getElementById('b2cSetupSenderName');
     if (currentProfile.b2b_sender_name) nameInput.value = currentProfile.b2b_sender_name;
@@ -9880,6 +9881,7 @@ async function checkB2bSetup() {
     document.getElementById('b2bFromEmail').textContent = gmailConnectedEmail || '—';
     document.getElementById('aiFromBadge').textContent = gmailConnectedEmail || '';
     document.getElementById('composeFromDisplay').textContent = gmailConnectedEmail || currentProfile.b2b_sender_name || '—';
+    void aktualisiereVersandBadge({ apiBase: API, getToken: async () => (await supabase.auth.getSession())?.data?.session?.access_token, badgeIds: ['b2bMailStatusBadge'], emailIds: ['b2bFromEmail'], isOwner: currentProfile?.role === 'owner' });
   } else {
     const nameInput = document.getElementById('setupSenderName');
     if (currentProfile.b2b_sender_name) nameInput.value = currentProfile.b2b_sender_name;
@@ -12122,19 +12124,8 @@ async function saveInvoice() {
       const vk = await behandlungenVerknuepfen(supabase, { invoiceId: inserted.id, behandlungIds }); if (vk && !vk.ok) showToast(vk.meldung, 'error');
       if (nochImEditor()) invBehandlungIds = [];
     }
-    // Zahlungsart abfragen (Ops #271, 08.09.2026) — Verzweigung nach
-    // Rezeptbezug liegt in module/rechnung-zahlungseingang.js.
-    if (!festgeschrieben && nochImEditor() && inserted?.id && total > 0) {
-      await zahlungsartNachRechnungAbfragen({
-        invoiceId: inserted.id,
-        hatRezeptbezug: payload.invoice_type === 'gkv' && !!rezeptId,
-        prescriptionId: rezeptId || null,
-        patientId, patientName,
-        supabase, apiBasis: API, profile: currentProfile, showToast,
-        kassiere: kassiereZuzahlung,
-        token: async () => (await supabase.auth.getSession()).data.session?.access_token,
-      });
-    }
+    // Zahlungsdialog nicht automatisch nach dem Speichern eines Entwurfs öffnen
+    // (Prüfbericht 20.12.2026, Hoch #5): Verbuchen erfolgt über die Schaltfläche „Zahlung“.
     await loadRechnungen();
     // Editor schließt nach dem Speichern — vorher blieb er offen und wirkte,
     // als wäre nichts passiert (Ops-Meldung, 09.09.2026). Erst NACH loadRechnungen(),

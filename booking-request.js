@@ -1607,7 +1607,7 @@ async function handleSubmit() {
     const result = await sendeMitPow(anfragePow, (pow) => apiFetch('/booking-request/create', {
       method: 'POST', body: JSON.stringify(pow ? { ...payload, pow } : payload),
     }));
-    showSuccessScreen(!result?.id);
+    showSuccessScreen(!result?.id, Boolean(result?.mail_aktiv));
   } catch (err) {
     submitError.textContent = `Fehler beim Senden: ${err.message}. Bitte erneut versuchen.`;
     submitError.style.display = 'block';
@@ -1616,7 +1616,7 @@ async function handleSubmit() {
   }
 }
 
-function showSuccessScreen(neutral = false) {
+function showSuccessScreen(neutral = false, mailAktiv = false) {
   hide('step-6');
   document.querySelectorAll('.br-step').forEach(s => s.classList.remove('active'));
   hide('progressBar');
@@ -1639,7 +1639,7 @@ function showSuccessScreen(neutral = false) {
   if (titleEl) titleEl.textContent = 'Ihre Anfrage wurde erfolgreich gesendet!';
   if (bodyEl) bodyEl.textContent = 'Die Praxis wird sich baldmöglichst mit Ihnen in Verbindung setzen.';
   const email = state.isNewPatient ? state.patient.email : null;
-  if (email) {
+  if (email && mailAktiv) {
     document.getElementById('successEmailAddr').textContent = email;
     show(emailNote);
   }

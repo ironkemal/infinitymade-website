@@ -45,6 +45,7 @@ const STIL = `
 .mv-punkt-offen{background:var(--warning)!important}
 .mv-einrichten{color:var(--primary);font-weight:600;text-decoration:none;cursor:pointer}
 .mv-einrichten:hover{text-decoration:underline}
+.from-bar-badge--off{background:var(--warning-dim)!important;color:var(--warning-text,var(--text-muted))!important;border-color:transparent!important;cursor:pointer}
 `;
 
 function stilEinmal(doc) {
@@ -419,4 +420,41 @@ export function renderMailversandBanner(daten, deps, doc = document) {
     el(doc, 'button', { type: 'button', class: 'dash-banner-action', text: 'Einstellungen öffnen', onclick: () => globalThis.gehZuEinstellung?.(SECTION_ID) }),
   );
   banner.hidden = false;
+}
+
+/**
+ * Aktualisiert die Status-Badges in Patientenpost & Zuweiser anhand von GET /api/mailversand/status,
+ * statt fest „✓ Bereit" anzuzeigen (Prüfbericht 20.12.2026, Hoch #1).
+ */
+export async function aktualisiereVersandBadge({ apiBase, getToken, badgeIds = [], emailIds = [], isOwner = false }, doc = document) {
+  stilEinmal(doc);
+  const badges = badgeIds.map((id) => doc.getElementById(id)).filter(Boolean);
+  if (!badges.length) return null;
+  const setze = (aktiv, hinweis) => {
+    for (const b of badges) {
+      b.classList.toggle('from-bar-badge--off', !aktiv);
+      b.textContent = aktiv ? '✓ Bereit' : 'Nicht eingerichtet';
+      b.title = aktiv ? 'E-Mail-Versand ist eingerichtet.' : (hinweis || 'E-Mail-Versand ist nicht eingerichtet.');
+      b.onclick = !aktiv && isOwner ? () => globalThis.gehZuEinstellung?.(SECTION_ID) : null;
+    }
+  };
+  try {
+    const token = await getToken();
+    if (!token) { setze(false); return { aktiv: false }; }
+    const res = await fetch(`${apiBase}/mailversand/status`, { headers: { Authorization: `Bearer ${token}` } });
+    if (!res.ok) { setze(false); return { aktiv: false }; }
+    const d = await res.json().catch(() => ({}));
+    const aktiv = Boolean(d?.aktiv);
+    setze(aktiv, d?.fehler || null);
+    if (aktiv && d?.absender) {
+      for (const id of emailIds) {
+        const elEmail = doc.getElementById(id);
+        if (elEmail && (!elEmail.textContent || elEmail.textContent.trim() === '—')) elEmail.textContent = d.absender;
+      }
+    }
+    return d;
+  } catch {
+    setze(false);
+    return { aktiv: false };
+  }
 }

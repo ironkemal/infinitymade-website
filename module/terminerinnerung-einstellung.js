@@ -10,7 +10,7 @@
  * ausschließlich, wo 0110 angewandt ist) – in der SaaS bleibt der Abschnitt versteckt, ohne Fehlerabfrage.
  */
 'use strict';
-import { einrichtenLink } from './mailversand.js?v=20261109';
+import { einrichtenLink } from './mailversand.js?v=20261220p1';
 
 export const WIRKUNG_TEXT = 'Am Vorabend (zwischen 18 und 22 Uhr) erhalten Patientinnen und Patienten mit Termin am nächsten Tag '
   + 'eine kurze E-Mail mit Datum, Uhrzeit und Praxis. Gesendet wird nur an Personen, die der Mitteilung per E-Mail '

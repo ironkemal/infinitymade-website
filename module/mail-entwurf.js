@@ -14,7 +14,7 @@
  * Direktversand aus dem Praxispostfach: Ops #335 (nach Launch).
  */
 import { IST_KUTU } from '../supabase-config.js';
-import { einrichtenLink } from './mailversand.js?v=20261109';
+import { einrichtenLink } from './mailversand.js?v=20261220p1';
 
 export const MAIL_STATUS_TEXTE = Object.freeze({
   angenommen: 'Vom Mailserver angenommen',

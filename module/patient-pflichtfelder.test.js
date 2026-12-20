@@ -18,6 +18,13 @@ test('Fund 1: Versicherungsart ist in der Praxis Pflicht', () => {
   assert.equal(pruefePatientPflicht({ geburtsdatum: '1975-04-12', versicherungsart: null, praxis: false, heute }), null);
 });
 
+test('Prüfbericht 20.12.2026: GKV-Patient braucht eine Krankenkasse, Privat nicht', () => {
+  assert.match(String(pruefePatientPflicht({ geburtsdatum: '1975-04-12', versicherungsart: 'gkv', krankenkasse: '', praxis: true, heute })), /Krankenkasse/);
+  assert.match(String(pruefePatientPflicht({ geburtsdatum: '1975-04-12', versicherungsart: 'gkv', krankenkasse: '   ', praxis: true, heute })), /Krankenkasse/);
+  assert.equal(pruefePatientPflicht({ geburtsdatum: '1975-04-12', versicherungsart: 'gkv', krankenkasse: 'TK', praxis: true, heute }), null);
+  assert.equal(pruefePatientPflicht({ geburtsdatum: '1975-04-12', versicherungsart: 'privat', krankenkasse: '', praxis: true, heute }), null);
+});
+
 test('leeres und heutiges Geburtsdatum', () => {
   assert.match(pruefePatientPflicht({ geburtsdatum: '', versicherungsart: 'gkv', praxis: true, heute }), /erforderlich/);
   assert.equal(pruefePatientPflicht({ geburtsdatum: '2026-11-17', versicherungsart: 'gkv', praxis: true, heute }), null);

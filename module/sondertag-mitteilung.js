@@ -6,7 +6,7 @@
  * Ohne Einwilligung ab v6, ohne Adresse oder ohne eingerichteten Versand bleibt es bei der Anrufliste.
  */
 
-import { einrichtenLinkHtml } from './mailversand.js?v=20261109';
+import { einrichtenLinkHtml } from './mailversand.js?v=20261220p1';
 
 function escapeHtml(s) {
   return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

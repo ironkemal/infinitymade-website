@@ -11,7 +11,7 @@
  * eingehängt von module/rechnung-ansicht.js.
  */
 
-import { einrichtenLinkHtml } from './mailversand.js?v=20261109';
+import { einrichtenLinkHtml } from './mailversand.js?v=20261220p1';
 
 let d = null;
 let aktuelleRechnung = null;

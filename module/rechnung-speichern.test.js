@@ -482,3 +482,12 @@ test('Ungültige Menge und Einzelpreise werden vor dem Speichern abgefangen', as
   await gratis.saveInvoice();
   assert.equal(gratis.supabaseMock.insertCalls[0].total_patient, 0);
 });
+
+test('Prüfbericht 20.12.2026: Entwurf speichern öffnet keinen automatischen Zahlungsdialog', async () => {
+  const env = createTestEnvironment({
+    invLines: [{ title: 'KG', quantity: 2, unit_price: 30 }],
+  });
+  await env.saveInvoice();
+  assert.equal(env.supabaseMock.insertCalls.length, 1);
+  assert.equal(env.zahlungsartCalls.length, 0);
+});

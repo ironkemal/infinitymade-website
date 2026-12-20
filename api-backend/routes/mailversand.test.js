@@ -283,3 +283,11 @@ test('Gmail-Auswahl im SaaS wird als DB-Quelle angezeigt, nicht als SMTP-Testzie
   assert.equal((await call('POST', '/mailversand/test')).status, 409);
   assert.equal(gesendet.length, 0);
 });
+
+test('GET /mailversand/status: auch fuer Mitarbeiter lesbar, zeigt aktiv=false ohne Postfach', async () => {
+  reset({ r: 'employee' });
+  const r = await call('GET', '/mailversand/status');
+  assert.equal(r.status, 200);
+  assert.equal(r.body.aktiv, false);
+  assert.equal(r.body.quelle, null);
+});

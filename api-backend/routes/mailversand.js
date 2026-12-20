@@ -163,6 +163,32 @@ export function createMailversandRouter({
     return data || {};
   };
 
+  router.get('/mailversand/status', auth, limiter, async (/** @type {any} */ req, /** @type {any} */ res) => {
+    try {
+      const ownerId = req.auth.tenantId;
+      const box = kutu();
+      const kanal = await mailKanal({ supabase, ownerId, zweck: 'dokument', env, kutu: box });
+      let aktiv = kanal?.weg === 'smtp';
+      let absender = kanal?.absender || null;
+      if (kanal?.weg === 'gmail' && !box) {
+        const profil = await ladeProfil(ownerId);
+        aktiv = Boolean(profil?.b2b_from_email);
+        absender = profil?.b2b_from_email || null;
+      }
+      const fehler = kanal?.fehler ? fehlerHinweis(kanal.fehler, kanal.preset)?.meldung || null : null;
+      res.set('Cache-Control', 'no-store');
+      return res.json({
+        aktiv,
+        quelle: aktiv ? (kanal?.quelle || null) : null,
+        absender: aktiv ? absender : null,
+        fehler,
+      });
+    } catch (e) {
+      console.error('[mailversand/status]', (/** @type {any} */ (e))?.code || 'Fehler');
+      return res.status(500).json({ error: 'Versandstatus konnte nicht geprüft werden.' });
+    }
+  });
+
   router.get('/mailversand', auth, owner, limiter, async (/** @type {any} */ req, /** @type {any} */ res) => {
     try {
       const ownerId = req.auth.tenantId;

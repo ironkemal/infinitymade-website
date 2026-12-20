@@ -10,12 +10,13 @@ import { validateBirthDate, validateContact } from '../widget/booking-widget.log
  * @param {object} p
  * @param {string} p.geburtsdatum      Wert des <input type="date"> ('YYYY-MM-DD' oder '')
  * @param {string|null|undefined} p.versicherungsart  'gkv' | 'privat' | leer
+ * @param {string|null|undefined} [p.krankenkasse]    Optional übergeben: bei GKV in der Praxis Pflicht
  * @param {boolean} p.praxis           Heilmittel-Praxis (nur dort ist die Versicherungsart sichtbar)
  * @param {Date} [p.heute]
  * @param {boolean} [p.ungueltig]      `validity.badInput` des Datumsfelds: etwas getippt, aber kein Datum (z. B. 31.02.)
  * @returns {string|null} Fehlermeldung oder null
  */
-export function pruefePatientPflicht({ geburtsdatum, versicherungsart, praxis, heute = new Date(), ungueltig = false }) {
+export function pruefePatientPflicht({ geburtsdatum, versicherungsart, krankenkasse, praxis, heute = new Date(), ungueltig = false }) {
   // M-02 (Live-Gesamttest 10.12.2026): 31.02. liefert value '' — „erforderlich“ war irreführend.
   if (!geburtsdatum) return ungueltig ? 'Das Geburtsdatum ist unvollständig oder kein gültiges Datum (z. B. 31.02.). Bitte prüfen.' : 'Geburtsdatum ist erforderlich.';
   const fehler = validateBirthDate(geburtsdatum, heute);
@@ -25,6 +26,9 @@ export function pruefePatientPflicht({ geburtsdatum, versicherungsart, praxis, h
   }
   if (praxis && versicherungsart !== 'gkv' && versicherungsart !== 'privat') {
     return 'Bitte die Versicherungsart wählen (GKV oder privat).';
+  }
+  if (praxis && versicherungsart === 'gkv' && krankenkasse !== undefined && !String(krankenkasse || '').trim()) {
+    return 'Bei GKV-Patienten ist die Angabe der Krankenkasse erforderlich.';
   }
   return null;
 }

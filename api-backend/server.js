@@ -4622,7 +4622,8 @@ app.post('/api/booking-request/create', bookingRequestLimiter, bookingRequestAdr
             booking_id: autoResult.booking_id, booking_ids: autoResult.booking_ids,
           })
           .eq('id', request.id);
-        const autoAntwort = { id: request.id, status: 'auto_approved', token: requestToken(process.env.SUPABASE_SERVICE_ROLE_KEY, request.id, resolvedPatientId) };
+        const mailKanalInfo = await mailKanal({ supabase, ownerId: owner_id, zweck: 'booking' }).catch(() => null);
+        const autoAntwort = { id: request.id, status: 'auto_approved', mail_aktiv: Boolean(mailKanalInfo?.weg && mailKanalInfo.weg !== 'kein'), token: requestToken(process.env.SUPABASE_SERVICE_ROLE_KEY, request.id, resolvedPatientId) };
         res.json(autoAntwort);
         // A5 (guvenlik S-76 A5-2/A5-5/A5-8): Nachlauf strikt nach HTTP-Antwort & DB-Commit,
         // neutrale Anrede, requireTLS + SSRF-Pinning, O-155 Box-Schutz, kein Werbefooter.
@@ -4647,7 +4648,8 @@ app.post('/api/booking-request/create', bookingRequestLimiter, bookingRequestAdr
     // damit weder Timing- noch Status-Orakel entstehen und Mailfehler niemals den DB-Commit beeinflussen.
     // Review A5 #5: beide Nachlauf-Mails unabhängig isoliert, damit Fehler in Mail 1 Mail 2 nicht blockiert.
     const eingereichteEmail = typeof patient?.email === 'string' ? patient.email : null;
-    res.json({ id: request.id, status: 'pending', token: requestToken(process.env.SUPABASE_SERVICE_ROLE_KEY, request.id, resolvedPatientId) });
+    const mailKanalInfo = await mailKanal({ supabase, ownerId: owner_id, zweck: 'booking' }).catch(() => null);
+    res.json({ id: request.id, status: 'pending', mail_aktiv: Boolean(mailKanalInfo?.weg && mailKanalInfo.weg !== 'kein'), token: requestToken(process.env.SUPABASE_SERVICE_ROLE_KEY, request.id, resolvedPatientId) });
     setImmediate(() => {
       sendePraxisHinweis({
         supabase,
