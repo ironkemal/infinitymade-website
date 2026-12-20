@@ -1678,7 +1678,7 @@
           <div class="panel-header">
             <div>
               <h2>Zahlungsjournal</h2>
-              <p class="panel-sub">Unveränderliche, fortlaufende Aufzeichnung aller Zahlungsbewegungen</p>
+              <p class="panel-sub">Unveränderliche, fortlaufende Aufzeichnung aller Zahlungsbewegungen (GoBD). Einträge entstehen automatisch beim Verbuchen einer Zahlung unter „Rechnungen“ – unbezahlte Rechnungen werden hier nicht manuell eingetragen.</p>
             </div>
           </div>
 
@@ -1913,7 +1913,7 @@
               <div id="statPatNeu" style="font-size:11px;color:var(--px-ok,#15803d);margin-top:4px;"></div>
             </div>
             <div class="card" style="background:var(--bg-card);border:1px solid var(--border);text-align:center;padding:20px;">
-              <div style="font-size:11px;color:var(--text-muted);margin-bottom:6px;">Sitzungen (dieser Monat)</div>
+              <div style="font-size:11px;color:var(--text-muted);margin-bottom:6px;" title="Nur abgeschlossene Sitzungen verknüpfter Verordnungen im laufenden Monat.">Verordnungssitzungen (dieser Monat)</div>
               <div id="statSitzDiesen" style="font-size:30px;font-weight:700;color:var(--text-main);">—</div>
               <div id="statSitzDelta" style="font-size:11px;margin-top:4px;"></div>
             </div>
@@ -1950,7 +1950,7 @@
 
           <!-- Therapeuten-Auslastung -->
           <div class="card" style="background:var(--bg-card);border:1px solid var(--border);margin-top:16px;">
-            <div style="font-weight:600;font-size:14px;margin-bottom:14px;color:var(--text-main);">Therapeuten-Auslastung</div>
+            <div style="font-weight:600;font-size:14px;margin-bottom:14px;color:var(--text-main);">Therapeuten-Auslastung <span style="font-size:12px;font-weight:400;color:var(--text-muted);">(alle Termine im gewählten Zeitraum)</span></div>
             <div id="statTherapeutenList" style="display:flex;flex-direction:column;gap:8px;">
               <div style="color:var(--text-muted);font-size:13px;">Lade…</div>
             </div>
@@ -2758,6 +2758,10 @@
                       <label class="form-label">Telefon</label>
                       <input class="form-input" id="setPhone" type="tel" placeholder="+49 …" />
                     </div>
+                    <div class="form-group">
+                      <label class="form-label" for="setPraxisEmail">Praxis-E-Mail (für Rechnungen &amp; Belege)</label>
+                      <input class="form-input" id="setPraxisEmail" type="email" placeholder="praxis@beispiel.de" />
+                    </div>
                     <!-- Sprachauswahl entfernt (28.08.2026) — siehe Kommentar in der Kopfleiste. -->
                   </div>
                   <button class="btn-primary" id="profileSaveBtn" data-i18n="set_save">Speichern</button>
@@ -3507,7 +3511,10 @@
               <label class="form-label" data-i18n="lbl_manual_start" style="margin:0;">Von</label>
               <button type="button" id="bkTerminPickerToggle" class="btn-ghost" aria-expanded="false" style="font-size:12px;padding:3px 10px;min-height:28px;border:1px solid var(--border);border-radius:8px;">Freie Zeiten wählen</button>
             </div>
-            <input class="form-input" id="bkStart" type="datetime-local" />
+            <div style="display:flex;gap:8px;align-items:center;">
+              <input class="form-input" id="bkStart" type="datetime-local" style="flex:1;min-width:0;" />
+              <select class="form-select" id="bkStartZeit" aria-label="Uhrzeit (24-Stunden-Auswahl)" style="width:auto;min-width:112px;flex-shrink:0;" title="Uhrzeit per Tastatur wählen (24-Stunden-Format)"></select>
+            </div>
           </div>
           <div class="form-group" style="max-width:110px;">
             <label class="form-label" for="bkAnzahl">Anzahl</label>
@@ -6189,7 +6196,7 @@
     </div>
   </div>
 
-  <script type="module" src="dashboard.js?v=20261220p2"></script>
+  <script type="module" src="dashboard.js?v=20261220p3"></script>
 </body>
 
 </html>

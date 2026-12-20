@@ -27,8 +27,8 @@ export const OWNER_HINWEIS = 'Ihre Online-Terminseite betreiben Sie als Praxis s
   + 'erzeugter Datenschutzhinweis, aber kein Impressum, für das Sie bei einer öffentlich erreichbaren Seite selbst '
   + 'verantwortlich sind.';
 
-export const ANSCHRIFT_HINWEIS = 'Praxisname und Anschrift (oben unter „Profil") erscheinen auf Ihrer öffentlichen '
-  + 'Terminseite. Fehlen sie, ist die Online-Terminvereinbarung gesperrt.';
+export const ANSCHRIFT_HINWEIS = 'Pflicht für die Online-Terminvereinbarung sind Praxisname und Anschrift (oben unter „Profil") – nicht die URLs unten. '
+  + 'Fehlen Praxisname oder Anschrift, ist die Online-Terminvereinbarung gesperrt.';
 
 /** Eingabe → Wert für die DB. '' → null; ungültig → undefined (nicht speichern). */
 export function urlFuerDb(eingabe) {
