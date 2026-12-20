@@ -360,6 +360,14 @@ export function uebersetzeDbFehler(err) {
       error: 'Funktion noch nicht freigeschaltet. Bitte Praxisleitung telefonisch informieren.',
     };
   }
+  // Härtung: Person hat an dem Tag schon Urlaub/Krank/Abwesenheit — Normalfall, kein Serverfehler.
+  if (msg.includes('AUSFALL_SCHON_ABWESEND')) {
+    return {
+      status: 409,
+      code: 'AUSFALL_SCHON_ABWESEND',
+      error: 'Für diese Person ist an diesem Tag bereits eine Abwesenheit eingetragen.',
+    };
+  }
   if (msg.includes('AUSFALL_WIEDERHOLUNG_GESPERRT') || code === '23505') {
     return {
       status: 409,

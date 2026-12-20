@@ -28,6 +28,8 @@ import { emit } from './signal.js?v=20260813';
  * bleiben zum Entziehen sichtbar. Unbekannt = aus.
  */
 let ausfallFreigeschaltet = false;
+/** Schließt einen noch offenen Dialog samt Escape-Listener, bevor ein neuer geöffnet wird. @type {(() => void) | null} */
+let schliesseOffenenDialog = null;
 /** @param {unknown} wert */
 export function merkeAusfallFreigeschaltet(wert) { ausfallFreigeschaltet = wert === true; }
 
@@ -59,6 +61,7 @@ export const AUSFALL_TEXTE = Object.freeze({
   pruefErfolg: 'Als geprüft markiert.',
   laufendBadge: 'Läuft gerade',
   fehlerStandard: 'Nicht gespeichert, Leitung anrufen.',
+  pruefNichtLadbar: 'Abwesenheit prüfen: Hinweise konnten gerade nicht geladen werden. Bitte die Seite später neu laden.',
   anruflisteFehlt: 'Eingetragen. Die Termine dieses Tages konnten nicht geladen werden — bitte im Kalender nachsehen und die Patient:innen anrufen.',
 });
 
@@ -270,15 +273,22 @@ export async function oeffneAusfallMeldenDialog({
     return;
   }
 
+  schliesseOffenenDialog?.();
   document.getElementById('_ausfallMeldenModal')?.remove();
   const overlay = document.createElement('div');
   overlay.id = '_ausfallMeldenModal';
   overlay.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.62);z-index:10025;display:flex;align-items:center;justify-content:center;padding:16px;';
 
-  const schliessen = () => {
+  // Während das Speichern läuft, bleibt der Dialog offen und gesperrt: sonst geht die Anrufliste verloren
+  // (gespeichert, aber nie gesehen) oder ein Tagwechsel gibt „Speichern“ für einen zweiten POST frei.
+  let laeuft = false;
+  const schliessenErzwingen = () => {
     document.removeEventListener('keydown', onEsc);
     overlay.remove();
+    if (schliesseOffenenDialog === schliessenErzwingen) schliesseOffenenDialog = null;
   };
+  const schliessen = () => { if (!laeuft) schliessenErzwingen(); };
+  schliesseOffenenDialog = schliessenErzwingen;
   /** @param {KeyboardEvent} e */
   function onEsc(e) { if (e.key === 'Escape') schliessen(); }
   document.addEventListener('keydown', onEsc);
@@ -339,8 +349,15 @@ export async function oeffneAusfallMeldenDialog({
     errBox.hidden = !msg;
   };
 
+  /** @param {boolean} an */
+  const setzeLaeuft = (an) => {
+    laeuft = an;
+    for (const el of [zielSel, tagSel, closeX, cancelBtn]) if (el) el.disabled = an;
+    if (submitBtn) submitBtn.disabled = an || !tagSel?.value || !aktuelleDaten;
+  };
+
   const aktualisiereBestaetigung = () => {
-    if (!bestBox || !submitBtn || !tagSel || !aktuelleDaten) return;
+    if (laeuft || !bestBox || !submitBtn || !tagSel || !aktuelleDaten) return;
     const gewaehlt = tagSel.value;
     if (!gewaehlt) {
       bestBox.hidden = true;
@@ -396,8 +413,8 @@ export async function oeffneAusfallMeldenDialog({
 
   if (submitBtn) {
     submitBtn.onclick = async () => {
-      if (!zielSel?.value || !tagSel?.value) return;
-      submitBtn.disabled = true;
+      if (laeuft || !zielSel?.value || !tagSel?.value) return;
+      setzeLaeuft(true);
       zeigeFehler('');
       try {
         const r = await fetch(`${base}/ausfall-melden`, {
@@ -410,10 +427,11 @@ export async function oeffneAusfallMeldenDialog({
         });
         const body = await r.json().catch(() => ({}));
         if (!r.ok) {
+          setzeLaeuft(false);
           zeigeFehler(body?.error || AUSFALL_TEXTE.fehlerStandard);
-          submitBtn.disabled = false;
           return;
         }
+        setzeLaeuft(false);
         if (formBereich) formBereich.hidden = true;
         if (ergebnisBox) {
           const liste = body?.anrufliste === null ? null : (Array.isArray(body?.anrufliste) ? body.anrufliste : []);
@@ -448,8 +466,8 @@ export async function oeffneAusfallMeldenDialog({
         showToast(AUSFALL_TEXTE.gesperrt);
         onGespeichert();
       } catch {
+        setzeLaeuft(false);
         zeigeFehler(AUSFALL_TEXTE.fehlerStandard);
-        submitBtn.disabled = false;
       }
     };
   }
@@ -473,7 +491,7 @@ export async function ladeUndZeigePruefHinweise({ bannerEl, apiBase, getToken, s
     const r = await fetch(`${base}/ausfall-melden/offen`, {
       headers: { Authorization: `Bearer ${token}` },
     });
-    if (!r.ok) { bannerEl.hidden = true; return; }
+    if (!r.ok) { zeigeBannerFehler(bannerEl); return; }
     const body = await r.json().catch(() => ({}));
     const eintraege = Array.isArray(body?.eintraege) ? body.eintraege : [];
     if (!eintraege.length) {
@@ -489,9 +507,10 @@ export async function ladeUndZeigePruefHinweise({ bannerEl, apiBase, getToken, s
         if (!id) return;
         /** @type {HTMLButtonElement} */ (btn).disabled = true;
         try {
+          // Frischer Token je Klick: Das Banner kann Stunden offen stehen (Token läuft nach ~1 h ab).
           const pr = await fetch(`${base}/ausfall-melden/${encodeURIComponent(id)}/pruefen`, {
             method: 'POST',
-            headers: { Authorization: `Bearer ${token}` },
+            headers: { Authorization: `Bearer ${await getToken()}` },
           });
           if (!pr.ok) {
             showToast('Prüfung konnte nicht gespeichert werden.', 'error');
@@ -507,8 +526,18 @@ export async function ladeUndZeigePruefHinweise({ bannerEl, apiBase, getToken, s
       });
     });
   } catch {
-    bannerEl.hidden = true;
+    zeigeBannerFehler(bannerEl);
   }
+}
+
+/**
+ * Prüfhinweise sind Pflicht (Konsey §7): Konnten sie nicht geladen werden, sagt das Banner das, statt still zu
+ * verschwinden. Ohne offene Meldungen antwortet der Server 200 mit leerer Liste — dann bleibt es unsichtbar.
+ * @param {HTMLElement} bannerEl
+ */
+function zeigeBannerFehler(bannerEl) {
+  bannerEl.innerHTML = `<div role="status" style="padding:8px 12px;border:1px solid var(--border);border-radius:8px;background:var(--bg-card-solid);color:var(--text-muted);font-size:12.5px;">${esc(AUSFALL_TEXTE.pruefNichtLadbar)}</div>`;
+  bannerEl.hidden = false;
 }
 
 /**
@@ -522,7 +551,7 @@ async function frageFreischaltung({ apiBase, getToken }) {
     const r = await fetch(`${String(apiBase || '/api').replace(/\/+$/, '')}/ausfall-melden/berechtigung`, {
       headers: { Authorization: `Bearer ${token}` },
     });
-    if (!r.ok) return;
+    if (!r.ok) { merkeAusfallFreigeschaltet(false); return; }
     const body = await r.json().catch(() => ({}));
     merkeAusfallFreigeschaltet(body?.aktiv);
   } catch {
