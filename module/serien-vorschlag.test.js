@@ -53,7 +53,14 @@ test('nie ein Vorschlag am oder vor dem Starttag, immer aufsteigend und eindeuti
   }
 });
 
-import { tageszeitAus, zeitwunschHinweis } from './serien-vorschlag.js';
+import { tageszeitAus, zeitwunschHinweis, naechsterWunschtag } from './serien-vorschlag.js';
+test('naechsterWunschtag springt von Sonntag auf den nächsten gewünschten Wochentag (Prüfbericht 20.12.2026)', () => {
+  assert.equal(naechsterWunschtag('2026-12-20', 'Zeit: Mo · Vormittag'), '2026-12-21');
+  assert.equal(naechsterWunschtag('2026-12-20', 'Zeit: Mi, Fr · Nachmittag'), '2026-12-23');
+  assert.equal(naechsterWunschtag('2026-12-21', 'Zeit: Mo · Vormittag'), '2026-12-21');
+  assert.equal(naechsterWunschtag('2026-12-20', 'Zeit: Flexibel (alle Tage)'), '2026-12-20');
+  assert.equal(naechsterWunschtag('2026-12-20', ''), '2026-12-20');
+});
 test('Tageszeit: Widget-Format mit Klammer, Altformular, flexibel', () => {
   assert.deepEqual(tageszeitAus('Zeit: Mo, Mi · Vormittag (8–12)')?.fenster, [[8, 12]]);
   assert.deepEqual(tageszeitAus('Zeit: Di · Später Nachmittag (ab 16 Uhr)')?.fenster, [[16, 20]]);

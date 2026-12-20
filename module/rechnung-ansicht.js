@@ -301,13 +301,24 @@ function renderInvListAlt(tbody, empty, liste) {
       <td>${inv.invoice_number ? `<span class="inv-nr">${esc(nr)}</span>` : '<span class="inv-nr hw-leise">ohne Nr.</span>'}${typ}</td>
       <td>${esc(inv.patient_name || '')}</td>
       <td class="hw-zahl-links">${datumDe(inv.issued_at || inv.created_at)}</td>
-      <td class="hw-zahl">${d.formatEur(inv.total_patient || 0)}</td>
+      <td class="hw-zahl">${betragZelleHtml(inv, d.formatEur)}</td>
       <td><span class="hw-pille${s.ton ? ' hw-pille-' + s.ton : ''}"${inv.payment_method && s.key === 'bezahlt' ? ` title="${esc(inv.payment_method)}"` : ''}>${s.label}</span></td>
       <td>${rezeptKennungen(inv)}</td>
       <td class="inv-aktionen"><button class="btn-ghost-sm inv-view-btn" data-id="${esc(inv.id)}">Ansehen</button>${zahlung}</td>
     </tr>`;
   }).join('');
   invFilterAnwenden();
+}
+
+/** Gesamtbetrag und ggf. abweichenden Patientenanteil gemeinsam darstellen (Prüfbericht 20.12.2026, Mittel #4). */
+export function betragZelleHtml(inv, formatEur) {
+  const pat = Number(inv?.total_patient ?? 0);
+  const rohGesamt = inv?.brutto_gesamt ?? inv?.subtotal;
+  const gesamt = rohGesamt != null ? Number(rohGesamt) : pat;
+  if (Number.isFinite(gesamt) && Math.abs(gesamt - pat) >= 0.005) {
+    return `${formatEur(gesamt)}<div class="hw-leise" style="font-size:11px;font-weight:400;">Patient: ${formatEur(pat)}</div>`;
+  }
+  return formatEur(pat);
 }
 
 /** Rezeptbezug als ruhige Kennzeichen statt Farbflecken (Alt-Design). */
@@ -343,7 +354,7 @@ export function renderInvList() {
   const statusCls = { draft: 'badge-gray', sent: 'badge-blue', paid: 'badge-green', cancelled: 'badge-red' };
   tbody.innerHTML = invListCache.map(inv => {
     const date = datumDe(inv.issued_at || inv.created_at);
-    const total = d.formatEur(inv.total_patient || 0);
+    const total = betragZelleHtml(inv, d.formatEur);
     const st = inv.status || 'draft';
     // V9.06 (physio-Bildabnahme 17.11.2026): Belegstatus „Bezahlt“ und Zahlstatus „✓ Bezahlt“ nicht doppelt zeigen.
     const payBadge = inv.payment_status === 'paid'

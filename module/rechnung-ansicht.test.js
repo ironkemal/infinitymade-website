@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { rechnungsModus, zeigeRechnungsModus, renderRezeptBadges, mountRechnungsansicht, renderInvList, openInvView, rechnungsStatus, rechnungsSummen, PARAGRAPH_14C_HINWEIS, entwurfSitzungIds } from './rechnung-ansicht.js';
+import { rechnungsModus, zeigeRechnungsModus, renderRezeptBadges, mountRechnungsansicht, renderInvList, openInvView, rechnungsStatus, rechnungsSummen, PARAGRAPH_14C_HINWEIS, entwurfSitzungIds, betragZelleHtml } from './rechnung-ansicht.js';
 
 // Regressionstest für Bug 1 (Ops-Meldung, 09.09.2026): "Rechnung speichern
 // schliesst den Editor nicht — es wirkt, als wäre nichts passiert." Die Regel
@@ -336,4 +336,13 @@ test('B3 entwurfSitzungIds: sammelt eindeutige Sitzungs-IDs aus Entwurfsposition
   assert.deepEqual(entwurfSitzungIds({ line_items: [{ sitzung_ids: ['s1', 's2'] }, { sitzung_ids: ['s2', 's3'] }, {}] }), ['s1', 's2', 's3']);
   assert.deepEqual(entwurfSitzungIds({ line_items: [] }), []);
   assert.deepEqual(entwurfSitzungIds(null), []);
+});
+
+test('Prüfbericht 20.12.2026: betragZelleHtml zeigt Gesamtbetrag + Patientenanteil getrennt bei GKV', () => {
+  const eur = (n) => `${Number(n).toFixed(2)} €`;
+  const gkv = betragZelleHtml({ subtotal: 14.66, total_patient: 0 }, eur);
+  assert.match(gkv, /14\.66 €/);
+  assert.match(gkv, /Patient: 0\.00 €/);
+  const pkv = betragZelleHtml({ subtotal: 60, brutto_gesamt: 60, total_patient: 60 }, eur);
+  assert.equal(pkv, '60.00 €');
 });

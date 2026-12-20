@@ -1516,7 +1516,7 @@ function buildSummary() {
     { label: 'Sitzungen', value: (state.payment_type === 'gkv' || state.payment_type === 'bg') ? (state.verordnung_sitzungen || state.bg_anzahl || '–') : state.session_count },
     { label: 'Bevorzugte Tage', value: formatWunschTageText() },
     ...(state.preferred_urgency ? [{ label: 'Wie bald', value: state.preferred_urgency }] : []),
-    { label: 'Therapeut', value: state.employee_id ? (teamMembers.find(m => (m.id || m.user_id) === state.employee_id) || {}).full_name || 'Gewählt' : 'Keine Präferenz' },
+    { label: 'Therapeut', value: state.employee_id ? (() => { const m = teamMembers.find(x => (x.id || x.user_id) === state.employee_id); return m?.full_name || m?.name || 'Gewählt'; })() : 'Keine Präferenz' },
   ];
 
   // Add payment-specific fields

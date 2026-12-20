@@ -33,6 +33,24 @@ const tagNr = (/** @type {string} */ iso) => new Date(iso + 'T12:00:00Z').getUTC
 const plusTage = (/** @type {string} */ iso, /** @type {number} */ n) => new Date(Date.parse(iso + 'T12:00:00Z') + n * 86400000).toISOString().slice(0, 10);
 
 /**
+ * Nächstes Datum ab `heuteIso` (einschließlich), das auf einen Wunschtag aus `notizen` fällt.
+ * Ohne Wunschtage oder bei ungültigem Datum wird `heuteIso` zurückgegeben (Prüfbericht 20.12.2026, Mittel #1).
+ * @param {string} heuteIso
+ * @param {string | null | undefined} notizen
+ * @returns {string}
+ */
+export function naechsterWunschtag(heuteIso, notizen) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(heuteIso || '')) return heuteIso;
+  const tage = wunschTageAus(notizen);
+  if (!tage.length) return heuteIso;
+  for (let offset = 0; offset < 7; offset++) {
+    const datum = plusTage(heuteIso, offset);
+    if (tage.includes(tagNr(datum))) return datum;
+  }
+  return heuteIso;
+}
+
+/**
  * Datumsvorschläge für die Folgetermine (ohne den ersten Termin).
  * @param {{ startDatum: string, anzahl: number, wunschTage?: number[], proWoche?: number | null }} o
  * @returns {string[]}

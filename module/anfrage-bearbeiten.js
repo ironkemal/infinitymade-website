@@ -40,7 +40,7 @@
 import { sitzungBeendet, MELDUNG_SITZUNG_BEENDET } from './api-sitzung.js?v=20261118s1';
 import { starteAnfragePruefung } from './anfrage-pruefung.js?v=20261210b02';
 import { starteSerieAuswahl } from './anfrage-serie.js?v=20261206t3';
-import { tageszeitAus, zeitwunschHinweis } from './serien-vorschlag.js?v=20261206t1';
+import { tageszeitAus, zeitwunschHinweis, naechsterWunschtag } from './serien-vorschlag.js?v=20261220p2';
 import { erstelleTerminPickerKarte, heuteBerlinIso, parseDatumIso, datumIso, formatDauer } from './termin-picker-karte.js?v=20261127tpk1';
 import { mailStatusText } from './mail-entwurf.js?v=20261207a5';
 import { mountMailKi } from './mail-ki.js?v=20261213b3';
@@ -85,7 +85,7 @@ function personName(p) {
 
 async function stammdatenLaden(ownerId) {
   const { supabase, getProfile } = ctx;
-  const [{ data: team }, { data: leistungen }] = await Promise.all([
+  const [{ data: team }, { data: leistungen }, { data: zuordnungen }] = await Promise.all([
     supabase.from('profiles')
       .select('id, owner_first_name, owner_last_name, business_name, email')
       .eq('owner_id', ownerId).eq('role', 'employee').neq('is_active', false),
@@ -94,21 +94,49 @@ async function stammdatenLaden(ownerId) {
     // Spalten ab; nur `owner_id` zu pruefen liesse Leistungen aus der Liste fallen.
     supabase.from('services').select('id, title, duration_minutes')
       .or(`owner_id.eq.${ownerId},user_id.eq.${ownerId}`).order('title'),
+    supabase.from('employee_services').select('employee_id, service_id'),
   ]);
+  /** @type {Map<string, Set<string>>} */
+  const serviceMitarbeiter = new Map();
+  for (const z of (zuordnungen || [])) {
+    if (!z?.service_id || !z?.employee_id) continue;
+    const key = String(z.service_id);
+    if (!serviceMitarbeiter.has(key)) serviceMitarbeiter.set(key, new Set());
+    serviceMitarbeiter.get(key)?.add(String(z.employee_id));
+  }
   const profil = getProfile();
   return {
     team: [{ id: profil.id, name: `${personName(profil)} (Sie)` },
            ...(team || []).map(p => ({ id: p.id, name: personName(p) }))],
     leistungen: leistungen || [],
+    serviceMitarbeiter,
   };
 }
 
-function formularHtml(req, team, leistungen) {
+function therapeutenOptionenHtml(team, serviceId, gewaehltId, serviceMitarbeiter, escapeHtml) {
+  const erlaubt = serviceId ? serviceMitarbeiter?.get(String(serviceId)) : null;
+  const gefiltert = erlaubt && erlaubt.size > 0;
+  let aktivId = gewaehltId ? String(gewaehltId) : '';
+  if (!aktivId && gefiltert) {
+    const erster = team.find(p => erlaubt.has(String(p.id)));
+    if (erster) aktivId = String(erster.id);
+  }
+  return team.map(p => {
+    const idStr = String(p.id);
+    const zugeordnet = !gefiltert || erlaubt.has(idStr);
+    const selected = idStr === aktivId ? ' selected' : '';
+    const disabled = !zugeordnet && !selected ? ' disabled' : '';
+    const label = zugeordnet ? p.name : `${p.name} (Leistung nicht zugeordnet)`;
+    return `<option value="${escapeHtml(idStr)}"${selected}${disabled}>${escapeHtml(label)}</option>`;
+  }).join('');
+}
+
+function formularHtml(req, team, leistungen, serviceMitarbeiter) {
   const { escapeHtml } = ctx;
   const opt = (wert, text, gewaehlt) =>
     `<option value="${escapeHtml(String(wert))}"${String(wert) === String(gewaehlt) ? ' selected' : ''}>${escapeHtml(text)}</option>`;
 
-  const therapeuten = team.map(p => opt(p.id, p.name, req.employee_id)).join('');
+  const therapeuten = therapeutenOptionenHtml(team, req.service_id, req.employee_id, serviceMitarbeiter, escapeHtml);
   // Steht die Leistung der Anfrage nicht in der Liste (geloescht, oder einem anderen
   // Standort zugeordnet), faellt das <select> auf "" zurueck. `aenderungenSammeln`
   // haelt das fuer eine Aenderung und wuerde die Leistung beim Bestaetigen loeschen,
@@ -361,10 +389,15 @@ export async function oeffneAnfrageBearbeiten(req) {
   showHtmlModal({
     title: 'Anfrage bearbeiten und bestätigen',
     confirmText: 'Termin bestätigen',
-    html: formularHtml(req, stamm.team, stamm.leistungen),
+    html: formularHtml(req, stamm.team, stamm.leistungen, stamm.serviceMitarbeiter),
     afterRender: () => {
       document.getElementById('htmlModalCancel')?.addEventListener('click', entferneModalBreite, { once: true });
       document.querySelector('#htmlModal .modal-close')?.addEventListener('click', entferneModalBreite, { once: true });
+      document.getElementById('anfLeistung')?.addEventListener('change', (ev) => {
+        const empEl = /** @type {HTMLSelectElement | null} */ (document.getElementById('anfEmp'));
+        const sid = /** @type {HTMLSelectElement} */ (ev.target)?.value || '';
+        if (empEl) empEl.innerHTML = therapeutenOptionenHtml(stamm.team, sid, empEl.value, stamm.serviceMitarbeiter, ctx.escapeHtml);
+      });
 
       const host = document.getElementById('anfTerminPickerHost');
       const vorlage = document.getElementById('anfKontrollVorlage');
@@ -373,7 +406,9 @@ export async function oeffneAnfrageBearbeiten(req) {
           req.patients?.vorname || req.vorname || req.first_name,
           req.patients?.nachname || req.nachname || req.last_name,
         ].filter(Boolean).join(' ') || req.customer_name || 'Patientenanfrage';
-        const initialDate = datumFuerFeld(req.preferred_date) || heuteBerlinIso();
+        const initialDate = datumFuerFeld(req.preferred_date) || naechsterWunschtag(heuteBerlinIso(), req.notizen);
+        const datumInitEl = /** @type {HTMLInputElement | null} */ (document.getElementById('anfDatum'));
+        if (datumInitEl && !datumInitEl.value && initialDate) datumInitEl.value = initialDate;
         const initialTime = zeitFuerFeld(req.preferred_time) || null;
         const initDt = parseDatumIso(initialDate);
 

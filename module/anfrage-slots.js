@@ -8,7 +8,7 @@
  */
 'use strict';
 
-import { wunschTageAus, tageszeitAus } from './serien-vorschlag.js?v=20261206t1';
+import { wunschTageAus, tageszeitAus } from './serien-vorschlag.js?v=20261220p2';
 
 const WOCHENTAGE = ['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag'];
 const TAGE_MAX = 3;

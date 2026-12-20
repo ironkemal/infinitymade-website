@@ -26,6 +26,9 @@ export function erstelleNotizenController({ document, supabase, getOwnerId, show
     generation++; loaded = null;
     el('notesDoctor').value = ''; el('notesTherapist').value = '';
     el('aiReportBox').textContent = ''; el('aiReportBox').style.display = 'none';
+    const stammWrap = el('notesStammdatenWrap'), stammText = el('notesStammdaten');
+    if (stammText) stammText.textContent = '';
+    if (stammWrap) stammWrap.hidden = true;
     el('notesForm').hidden = true; el('notesEmpty').hidden = false;
     sync(); return generation;
   }
@@ -43,6 +46,17 @@ export function erstelleNotizenController({ document, supabase, getOwnerId, show
       el('notesDoctor').value = data?.doctor_notes || ''; el('notesTherapist').value = data?.therapist_notes || '';
       el('aiReportBox').textContent = data?.ai_summary || '';
       el('aiReportBox').style.display = data?.ai_summary ? 'block' : 'none';
+      const stammWrap = el('notesStammdatenWrap'), stammText = el('notesStammdaten');
+      if (stammWrap && stammText) {
+        Promise.resolve(supabase.from('leads').select('notes').eq('id', leadId).eq('owner_id', ownerId).maybeSingle())
+          .then((res) => {
+            if (token !== generation || el('notesPatient').value !== leadId || getOwnerId() !== ownerId) return;
+            const stammNote = String(res?.data?.notes || '').trim();
+            stammText.textContent = stammNote;
+            stammWrap.hidden = !stammNote;
+          })
+          .catch(() => {});
+      }
       loaded = { leadId, ownerId }; sync(); return true;
     } catch {
       if (token === generation) { invalidate(); showToast('Notizen konnten nicht geladen werden. Bitte Patient erneut auswählen.', 'error'); }
