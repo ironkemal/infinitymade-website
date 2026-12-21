@@ -46,6 +46,7 @@ export const ERLAUBT = {
   'www.zygotebody.com': { klasse: 'verweis', grund: 'Link „Zygote Body öffnen“ (Körperschema-Fallback)' },
   'www.google.com': { klasse: 'verweis', grund: 'Routen-Link Google Maps (Hausbesuch), nur auf Klick' },
   'myaccount.google.com': { klasse: 'verweis', grund: 'Hilfe-Links App-Passwort (Mailversand-Anleitung)' },
+  'play.google.com': { klasse: 'verweis', grund: 'Link zur Praxura-App im Play Store (app.html, Einrichtungscode-Fenster, praxura-app-bruecke.js), nur auf Klick' },
   // ── Frontend: automatisch geladen, nur hinter Schalter
   'js-de.sentry-cdn.com': { klasse: 'laden', grund: 'sentry-init.js lädt nur bei /api/config telemetryEnabled === true (Box: aus, O-06); Box-CSP blockt zusätzlich' },
   'n8n.infinitymade.de': { klasse: 'laden', grund: 'supabase-config.js: API-Basis nur bei hostname app.praxura.de (O-01/K1); Box nutzt /api' },

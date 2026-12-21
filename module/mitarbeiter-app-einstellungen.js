@@ -21,9 +21,9 @@
  * @param {Function} deps.showToast
  */
 
-export const HINWEIS = 'Ihre Mitarbeiter scannen diesen Code mit der Handykamera und legen die Praxis-App '
-  + 'mit zwei Fingertipps auf ihren Startbildschirm — ohne Link, ohne Adresse abzutippen. Angemeldet wird '
-  + 'sich danach wie gewohnt mit E-Mail und Passwort.';
+export const HINWEIS = 'Android: Ihre Mitarbeiter laden die App „Praxura" aus dem Play Store und scannen diesen '
+  + 'Code darin. iPhone: Code mit der Kamera scannen und die Praxis auf den Startbildschirm legen. Neue Mitarbeiter '
+  + 'melden sich danach mit ihrem Einrichtungscode an, alle anderen mit E-Mail und Passwort.';
 export const WARNUNG = 'Nur im Team weitergeben, nicht öffentlich aushängen oder posten: Der Code führt zur '
   + 'Anmeldeseite Ihrer Praxis.';
 
@@ -45,8 +45,9 @@ ol{text-align:left;display:inline-block;font-size:16px;line-height:1.7;margin:0 
 .url{font-family:monospace;font-size:13px;color:#685E52;word-break:break-all}
 .klein{font-size:12px;color:#685E52;margin-top:24px}@media print{body{margin:0 auto}}</style></head>
 <body><h1>${name}</h1><p class="sub">Praxis-App für Ihr Handy</p><div class="qr">${svg}</div>
-<ol><li>Handykamera öffnen und den Code scannen.</li><li>Den Hinweisen auf der Seite folgen (Android: „App installieren", iPhone: Teilen → „Zum Home-Bildschirm").</li>
-<li>App vom Startbildschirm öffnen und mit E-Mail und Passwort anmelden.</li></ol>
+<ol><li><strong>Android:</strong> App „Praxura" aus dem Google Play Store laden, öffnen und diesen Code scannen.<br><strong>iPhone:</strong> Kamera öffnen, Code scannen, Teilen → „Zum Home-Bildschirm".</li>
+<li>Neu im Team? „Ja, ich bin neu" wählen und den persönlichen Code von der Praxisleitung eingeben.</li>
+<li>Sonst mit E-Mail und Passwort anmelden.</li></ol>
 <div class="url">${esc(adresse)}</div><p class="klein">Nur für das Praxisteam — bitte nicht öffentlich aushängen.</p></body></html>`;
 }
 

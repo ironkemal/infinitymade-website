@@ -729,7 +729,7 @@
     <main class="form-pane">
       <div class="mobile-brand">
         <a href="/" class="brand"><img src="/favicon.svg" alt="" width="26" height="26" class="brand-mark" /><span>Praxura</span></a>
-        <a href="https://praxura.de" class="mobile-brand-back">← Startseite</a>
+        <span id="appZurueckAnker" hidden></span>
       </div>
 
       <div class="login-wrap">
@@ -900,5 +900,13 @@
     });
   </script>
   <script type="module" src="module/design-oeffentlich.js?v=20261111p8"></script>
+  <script type="module">
+    // Praxura-App: „Praxis wechseln" statt Rückweg zur Marketingseite (21.12.2026).
+    import { istPraxuraApp, praxisWechselnEinhaengen } from './module/praxura-app-bruecke.js?v=20261221pa1';
+    if (istPraxuraApp()) {
+      const zurueck = document.getElementById('backHome'); if (zurueck) zurueck.hidden = true; // login.js schreibt noch hinein
+      praxisWechselnEinhaengen(document.getElementById('appZurueckAnker'), { klasse: 'mobile-brand-back' });
+    }
+  </script>
 </body>
 </html>

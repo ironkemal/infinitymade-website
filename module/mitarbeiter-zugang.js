@@ -1,5 +1,6 @@
 import { API_BASE } from '../supabase-config.js';
 import { fehlertextAus } from './api-sitzung.js?v=20261118s1';
+import { PLAY_STORE_URL } from './praxura-app-bruecke.js?v=20261221pa1';
 
 const AMBIGUOUS_OR_INVALID_CHARS = /[^ABCDEFGHJKLMNPQRSTUVWXYZ23456789]/;
 
@@ -264,7 +265,7 @@ export function zeigeEinrichtungscode(code, gueltigBis, name = '', hinweise = {}
         <div id="ecAppBlock" style="border:1px solid var(--border);border-radius:8px;padding:14px;margin:0 0 14px 0;">
           <div style="font-size:14px;font-weight:600;color:var(--text-main);margin:0 0 6px 0;">Einladung für die Praxura-App (Handy)</div>
           <ol style="font-size:13px;line-height:1.5;color:var(--text-main);margin:0 0 10px 0;padding-left:18px;">
-            <li><strong>Android:</strong> App „Praxura" aus dem Play Store laden und diesen QR-Code in der App scannen. <strong>iPhone:</strong> QR-Code mit der Kamera scannen und den Schritten folgen.</li>
+            <li><strong>Android:</strong> App „Praxura" aus dem <a href="${PLAY_STORE_URL}" target="_blank" rel="noopener" style="color:inherit;">Play Store</a> laden und diesen QR-Code in der App scannen. <strong>iPhone:</strong> QR-Code mit der Kamera scannen und den Schritten folgen.</li>
             <li>„Ja, ich bin neu" bzw. „Erstanmeldung mit Einrichtungscode" wählen, dann E-Mail-Adresse, den Einrichtungscode oben und ein eigenes Passwort eingeben.</li>
           </ol>
           <p style="font-size:13px;line-height:1.5;color:var(--text-muted);margin:0 0 12px 0;">

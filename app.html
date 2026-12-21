@@ -9,7 +9,7 @@
   <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
   <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
   <link rel="manifest" href="/manifest.json" />
-  <meta name="theme-color" content="#F8F3E8" />
+  <meta name="theme-color" content="#F6F7F8" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="Praxura" />
 
@@ -17,6 +17,20 @@
   <link rel="stylesheet" href="assets/system.css?v=20261001" />
 
   <style>
+    /* 21.12.2026: Farben wie Login/Dashboard (Hellgrau, weiße Karte, Anthrazit) statt Creme/Bronze. */
+    :root { --bg: #FFFFFF; --bg-warm: #F2F4F7; --ink: #0B0F17; --ink-soft: #344054; --ink-mute: #475467;
+      --line: #E4E7EC; --bronze: #0B0F17; --bronze-deep: #0B0F17; --emerald-deep: #067647;
+      --serif: Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+    html, body { background: #F6F7F8; }
+    h1 { font-weight: 600 !important; }
+    .brand { display: inline-flex !important; align-items: center; gap: 10px; font-weight: 600 !important; }
+    .brand img { width: 26px; height: 26px; border-radius: 7px; }
+    .btn { border-radius: 12px !important; }
+    .btn.btn-zweit { background: #FFFFFF; color: var(--ink); border: 1px solid #D0D5DD; margin-top: 0.6rem; }
+    .play { display: flex !important; align-items: center; justify-content: center; gap: 0.6rem; }
+    .play svg { width: 1.2em; height: 1.2em; }
+    details.ohne { margin-top: 1.2rem; border-top: 1px solid var(--line); padding-top: 0.6rem; }
+    details.ohne summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; color: var(--ink-soft); font-size: 0.92rem; }
     /* .btn setzt display:block und schlüge sonst das hidden-Attribut. */
     [hidden] { display: none !important; }
     #installKnopf + #androidMenue, #installKnopf { margin-bottom: 0.4rem; }
@@ -51,13 +65,13 @@
 </head>
 <body>
   <main class="wrap">
-    <a href="/login.html" class="brand">Prax<em>ura</em></a>
+    <a href="/login.html" class="brand"><img src="/favicon.svg" alt="" width="26" height="26" /><span>Praxura</span></a>
 
     <div class="karte">
       <img class="symbol" src="/apple-touch-icon.png" alt="" width="72" height="72" />
       <div class="label">App für Ihr Handy</div>
       <h1 id="praxisName">Praxura</h1>
-      <p class="sub">Legen Sie die Praxis-App einmal auf Ihren Startbildschirm — danach öffnen Sie sie wie jede andere App, ohne Link.</p>
+      <p class="sub">Praxura auf Ihrem Handy: einmal einrichten — danach öffnen Sie Ihre Praxis mit einem Tipp, ohne Link.</p>
 
       <!-- praxura.de: Praxis-Code eingeben (Konsey 2026-11-29, mobil-app) -->
       <section id="wegFinden" hidden>
@@ -70,10 +84,29 @@
           <button type="submit" class="btn">Zur Praxis</button>
         </form>
         <p class="hinweis">Den Code nennt Ihnen Ihre Praxis. Er steht auch vorn in der Adresse, mit der Sie Praxura sonst im Browser öffnen.</p>
+        <div id="findenPlay" hidden style="margin-top:1.4rem;">
+          <p class="sub" style="margin-bottom:0.8rem;">Mit Android-Handy? Die Praxura-App macht das Einrichten noch einfacher.</p>
+          <a class="btn play" href="https://play.google.com/store/apps/details?id=de.praxura.app" rel="noopener">
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 2.8v18.4c0 .5.5.8 1 .6l15.9-9.2c.4-.3.4-.9 0-1.2L5 2.2c-.5-.2-1 .1-1 .6z"/></svg>
+          Im Play Store laden
+        </a>
+        </div>
       </section>
 
       <!-- Android -->
       <section id="wegAndroid" hidden>
+        <!-- 21.12.2026: Android → zuerst die Store-App; danach diese Seite per Link in der App einfügen. -->
+        <ol class="schritte" style="margin-bottom:1rem;">
+          <li><span>Praxura-App aus dem Play Store laden.</span></li>
+          <li><span>App öffnen und diesen QR-Code noch einmal scannen — oder hier <strong>„Link kopieren"</strong> und in der App einfügen.</span></li>
+        </ol>
+        <a class="btn play" href="https://play.google.com/store/apps/details?id=de.praxura.app" rel="noopener">
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 2.8v18.4c0 .5.5.8 1 .6l15.9-9.2c.4-.3.4-.9 0-1.2L5 2.2c-.5-.2-1 .1-1 .6z"/></svg>
+          Im Play Store laden
+        </a>
+        <button type="button" class="btn btn-zweit" id="linkKopieren">Link kopieren</button>
+        <div class="ok" id="linkKopiert" hidden>Link kopiert — jetzt in der Praxura-App einfügen.</div>
+        <details class="ohne"><summary>Ohne Play Store: als Verknüpfung ablegen</summary>
         <button type="button" class="btn" id="installKnopf" hidden>App installieren</button>
         <ol class="schritte" id="androidMenue" hidden>
           <li><span>Oben rechts auf <strong>⋮</strong> (Menü) tippen.</span></li>
@@ -82,6 +115,7 @@
         </ol>
         <p class="hinweis" id="unsicherHinweis" hidden>Ihr Browser vertraut dem Zertifikat dieser Box nicht — darum gibt es hier keinen Installieren-Knopf. Über das Menü klappt es trotzdem (als Verknüpfung).</p>
         <div class="ok" id="installiertMeldung" hidden>Fertig — die App liegt jetzt auf Ihrem Startbildschirm.</div>
+        </details>
       </section>
 
       <!-- iPhone / iPad -->
@@ -108,7 +142,7 @@
   </main>
 
   <script type="module">
-    import { start } from './module/app-installieren.js?v=20261129';
+    import { start } from './module/app-installieren.js?v=20261221pa1';
     start();
   </script>
 </body>

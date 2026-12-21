@@ -12,6 +12,7 @@
 // dort fragt die Seite den Praxis-Code ab ("hafer turm 9") und leitet zur app.html der
 // Box weiter. Übersetzung rein lokal (praxis-code.js), keine Abfrage beim Merkez.
 import { boxOriginAusCode } from './praxis-code.js?v=20261129';
+import { istAndroid } from './praxura-app-bruecke.js?v=20261221pa1';
 
 /**
  * Läuft die Seite auf der Marketing-Domain (keine Box dahinter)? `?finden=1` zum Testen.
@@ -27,6 +28,7 @@ function findenStarten() {
   zeige('wegFinden');
   zeige('wlanHinweis', false);
   zeige('ohneApp', false);
+  zeige('findenPlay', istAndroid());
   const form = document.getElementById('findenForm');
   const feld = /** @type {HTMLInputElement|null} */ (document.getElementById('praxisCode'));
   if (!form || !feld) return;
@@ -81,6 +83,22 @@ function nameSetzen(name) {
   document.querySelector('meta[name="apple-mobile-web-app-title"]')?.setAttribute('content', name);
 }
 
+// Android: Seite in der Praxura-App einfügen (21.12.2026). Kopiert wird nur diese Adresse.
+function linkKopierenVerdrahten() {
+  const knopf = document.getElementById('linkKopieren');
+  if (!knopf) return;
+  const adresse = location.origin + '/app.html';
+  knopf.addEventListener('click', async () => {
+    try {
+      if (!navigator.clipboard || !window.isSecureContext) throw new Error('kein Clipboard');
+      await navigator.clipboard.writeText(adresse);
+      zeige('linkKopiert');
+    } catch {
+      window.prompt('Link kopieren:', adresse);
+    }
+  });
+}
+
 export async function start() {
   if (istFindenSeite(location.hostname, location.search)) { findenStarten(); return; }
   const isStandalone = Boolean(
@@ -101,6 +119,7 @@ export async function start() {
 
   if (art !== 'android') return;
   zeige('wegAndroid');
+  linkKopierenVerdrahten();
   // Box mit eigener CA (tls internal): kein sicherer Kontext → nie ein Install-Angebot.
   if (!window.isSecureContext) { zeige('androidMenue'); zeige('unsicherHinweis'); return; }
   /** @type {any} */
