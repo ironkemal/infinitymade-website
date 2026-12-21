@@ -133,3 +133,24 @@ Grundsatz: Die Grenze ist eine **Vertragsgrenze, keine Festung** (onprem K10/G2:
 - **Azubis/Praktikant:innen/Schüler:innen** (Kemal 07.12.2026, ab `0176`): eigenes Merkmal „Azubi“, das Konto darf Termine tragen und zählt höchstens 90 Tage je Konto nicht; die Frist startet beim ersten Setzen und lässt sich nie neu starten. Nur ein solches Konto gleichzeitig. Danach zählt es normal (Wechsel nur bei freiem Platz). Wer nur zusieht, bleibt einfach „keine Behandlung“.
 - **Honorarkräfte:** behandeln → zählen wie Angestellte.
 - **Urlaubs-/Krankheitsvertretung** (Kemal 07.12.2026, ab `0176`, nur Box, ohne Merkez): die Inhaber:in schaltet unter „Paket & Abo“ selbst +1 Behandler:in für 14 Tage frei, höchstens 2-mal je Kalenderjahr (Berliner Zeit). Das in dieser Zeit über der Grenze angelegte Konto wird markiert; nach Ablauf bekommt es keine **neuen** Termine, solange die Praxis über der Grenze ist (bestehende Termine bleiben). Uhr: alle Fristen rechnen mit dem Hochwasserstand (`box_lizenz_status.uhr_stand`); Zähler stehen in DB und `zaehler.json`, es gilt der strengere Wert. Plan: `onprem/PLAN-VERTRETUNG-AZUBI.md`.
+
+## 11. Vertragsende, Sperren und Lesemodus (Konsey 21.12.2026)
+
+Quelle: `konsey/tutanak/2026-12-21-kutu-vertragsende.md`. **Vertragsende ≠ Sperren.**
+
+| | Vertrag beenden (Normalfall) | Sperren (nur Missbrauch) |
+|---|---|---|
+| Ops | Praxen → Box → „Vertrag beenden …“ (Datum, Vorschlag Ende nächster Monat; schreibt nur `gueltig_bis`, `stand` bleibt `aktiv`) | Boxen → „Sperren (Missbrauch)“, Box-Name von Hand tippen |
+| Merkez | Identität bleibt offen: Lizenz-Erneuerung, IP, CAA, acme-dns laufen weiter. Nur `/v1/ki/jeton` → **403 `vertrag_beendet`**, wenn `lizenz_stand='beendet'` oder `gueltig_bis` vorbei | `status='iptal'`: alle vier signierten Wege 401, `_acme-challenge`-CNAME gelöscht |
+| Box | rechnet am Stichtag selbst `nur_lesen` (`modusBerechnen`); Zertifikat und Updates (GHCR-Timer) laufen weiter, auch Sicherheitsupdates | läuft weiter, verliert Merkez-Anbindung und Zertifikatserneuerung |
+
+- **Lesemodus auf der Box:** `lib/nur-lesen.js` `createKutuNurLesenGate` (in `server.js` nach dem SaaS-Tor) weist alle schreibenden `/api`-Anfragen mit `403 LIZENZ_NUR_LESEN` ab, wenn `box_lizenz_status.modus='nur_lesen'`. Offen: GET (Lesen, Export), `/dsgvo/*`, `/lizenz`, `/support`, `/setup`, rein lesende POSTs (Slots, Patienten-Suche, Kiosk-PIN-Prüfung). Lesefehler der Zeile = Tor offen (Daten nie sperren). SaaS: Tor aus.
+- **Gesamtexport:** `GET /api/praxis-export` (nur Inhaber, 3/Stunde): ZIP mit CSV je Tabelle (Quelle `dsgvo/klassifikation.js`), vorhandenen Dokumenten, `manifest.json`, `LIESMICH.txt`; bei Lücken `FEHLER.txt` und `vollstaendig:false`.
+- **Offene Grenze:** Das Tor schützt nur den Express-Weg. Direkte PostgREST-Schreibzugriffe der Oberfläche sind auf der Box **nicht** gesperrt (SaaS: DB-Trigger 0170). Vor `SPERREN_SCHARF = true` entweder DB-Trigger für die Box (Migration, Konsey/db-ustasi) oder bewusst als Vertragsgrenze akzeptieren.
+
+### Bedingungen für `SPERREN_SCHARF = true` (alle, nicht vorher)
+1. Neue AGB (§ 6 Abs. 3, § 5 Abs. 7) bei jedem bestehenden Vertrag angenommen.
+2. Zweistufige Mahn-Mail samt Protokoll steht.
+3. Schreibtor und Gesamtexport auf der Box Ende-zu-Ende getestet (Lesemodus herbeiführen, schreiben → 403, Export → ZIP vollständig, DB-Zugriffsweg geklärt, siehe oben).
+4. Zertifikatserneuerung einer Box mit `beendet` getestet.
+5. Anwaltsprüfung: „Lesemodus statt Sperre bei Zahlungsverzug — § 307 BGB B2B haltbar?“ (Kemal entscheidet über die Kosten).

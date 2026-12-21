@@ -347,6 +347,15 @@ Görevler:
 
 ---
 
+## 9.1 KUTU SÖZLEŞME SONU (Konsey 2026-12-21)
+
+Ayrıntı: `konsey/tutanak/2026-12-21-kutu-vertragsende.md` ve `api-backend/merkez-istemci/LIZENZ-VERTRAG.md` §11.
+
+- **Sözleşme sonu ≠ Sperren.** Normal bitiş: Ops → Praxen → kutu → "Vertrag beenden" (tarih; yalnız `gueltig_bis` yazılır, `stand=aktiv` kalır). Kutu o günden sonra kendi saatiyle `nur_lesen`'e geçer; merkez kimliği açık kalır (lisans, IP, CAA, sertifika); yalnız KI jetonu 403. Güncellemeler (güvenlik yamaları dahil) hiç kesilmez.
+- **Sperren (Missbrauch)** yalnız kötüye kullanım içindir (lisans kopyası, çalıntı kutu): dört imzalı yol 401, `_acme-challenge` CNAME silinir. Kutu adı elle yazılır. Kutu çalışmaya devam eder.
+- **Lesemodus:** kutuda `lib/nur-lesen.js` yazma kapısı (`LIZENZ_NUR_LESEN`); okuma, export, DSGVO, lisans, support açık. Tam paket: `GET /api/praxis-export` (ZIP).
+- **`SPERREN_SCHARF=true` ŞİMDİ AÇILMAZ.** Şartlar: yeni AGB her sözleşmede kabul · iki kademeli Mahn-Mail + kayıt · kutuda yazma kapısı + export E2E test (PostgREST yazma yolu dahil) · `beendet` kutuda sertifika yenileme testi · avukat kontrolü (§ 307 BGB).
+
 ## 10. DURUM TAKİBİ
 
 | Faz | Durum | Tarih | Commit/Not |
