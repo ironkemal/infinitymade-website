@@ -53,58 +53,6 @@
   [data-design="neu"] #wlStatusTabs { margin-left: 0 !important; } /* gegen Inline-auto, mobil unter Zusammenfassung */
 }
 
-/* ── V4.01 Verordnungen ─────────────────────────────────────────────────────── */
-/* Klassisches Liste-Detail: ohne geöffnete Verordnung volle Liste; mit geöffneter (oder neuer)
-   Verordnung wird die Liste schmal (Nachname, Vorname, Status; Datum steht im Detail) und das Detail breit – das
-   Detail enthält die Muster-13-Maske und braucht Platz. „Offen“ = #vordDetailContent hat
-   Elemente; der reine Hinweistext „Wählen Sie oben …“ zählt nicht. */
-@media screen {
-  [data-design="neu"] #panel-verordnungen #vordDetailPanel:not(:has(#vordDetailContent *)) { display: none; }
-}
-@media screen and (min-width: 1280px) {
-  [data-design="neu"] #panel-verordnungen.active:has(#vordDetailContent *) {
-    display: grid;
-    grid-template-columns: minmax(420px, 0.85fr) minmax(0, 1.6fr);
-    grid-template-areas: "kopf kopf" "liste detail";
-    gap: 24px;
-    align-items: start;
-  }
-  [data-design="neu"] #panel-verordnungen > .panel-header { grid-area: kopf; }
-  [data-design="neu"] #panel-verordnungen:has(#vordDetailContent *) > .panel-header { margin-bottom: 0; }
-  [data-design="neu"] #panel-verordnungen > .card:not(#vordDetailPanel) { grid-area: liste; min-width: 0; }
-  [data-design="neu"] #panel-verordnungen:has(#vordDetailContent *) .data-table :is(th, td):nth-child(n+3):nth-child(-n+6) { display: none; }
-  [data-design="neu"] #panel-verordnungen:has(#vordDetailContent *) .table-wrap { overflow-x: auto; }
-  [data-design="neu"] #panel-verordnungen > #vordDetailPanel {
-    grid-area: detail;
-    min-width: 0;
-    position: sticky;
-    top: 16px;
-    max-height: calc(100vh - var(--topbar-h) - 32px);
-    overflow: auto;
-    /* Gegen Inline-margin-top:14px (dashboard.html): im Raster steht das Panel neben der Liste. */
-    margin-top: 0 !important;
-  }
-}
-
-@media screen {
-  [data-design="neu"] #panel-verordnungen > .card { border-radius: var(--radius); box-shadow: var(--shadow-e1); }
-  [data-design="neu"] #vordDetailPanel { padding: 20px 24px; }
-  [data-design="neu"] #vordDetailName { font-size: 18px !important; line-height: 24px; font-weight: 500 !important; } /* gegen Inline 16/700 */
-  [data-design="neu"] #vordDetailContent { font-size: 14px !important; } /* gegen Inline 13px */
-
-  /* Zeilen ruhig: 56 px, ausgewählte Zeile grau getönt mit dunklem Text. */
-  [data-design="neu"] #vordTbody .vord-row td { height: 56px; }
-  [data-design="neu"] #vordTbody .vord-row:hover { background: var(--bg-hover); }
-  [data-design="neu"] #vordTbody .vord-row.vord-row-gewaehlt { background: var(--nav-active) !important; } /* gegen Inline-Fläche */
-  [data-design="neu"] #vordTbody .vord-row.vord-row-gewaehlt td:first-child { box-shadow: inset 3px 0 0 var(--text-main); }
-
-  /* „Bitte prüfen“ (abrechnungsstatus.js BITTE_PRUEFEN_FARBE, Orange inline): nach Melihs Regel
-     Text neutral, kein farbiger Balken – nur das Warnsymbol trägt das Orange. */
-  [data-design="neu"] #vordTbody .vord-row { border-left-color: transparent !important; } /* gegen Inline-Orangebalken */
-  [data-design="neu"] #vordTbody .vord-row td:first-child { color: var(--text-main) !important; white-space: nowrap; } /* gegen Inline-Orange */
-  [data-design="neu"] #vordTbody .vord-row td:first-child .px-sym { color: var(--warning); margin-right: 4px; }
-}
-
 /* Muster-13-Maske: aktiver Abrechnungsweg. dashboard.html:3950 setzt color:#fff fest; im
    dunklen Neu-Design ist --primary Weiß → weiße Schrift auf Weiß. */
 @media screen {
@@ -351,21 +299,13 @@
 
 /* V9.07 Telefonlisten unter 600 px: Grundregeln für beide Designs stehen in dashboard.css („V9.07“).
    Hier nur, was das neue Design sonst überstimmt: die 60-px-Zellen der Rechnungsliste (oben,
-   „#invListWrap … td { height: 60px }“) würden jede Rechnungskarte auf dreimal 60 px strecken,
-   und der Nachname in der Verordnungsliste darf umbrechen (oben „white-space: nowrap“).
-   Die Karte hat hier 16 px Rand (praxura-design.css, mit !important) → Tabelle 8 px hineinrücken. */
+   „#invListWrap … td { height: 60px }“) würden jede Rechnungskarte auf dreimal 60 px strecken. */
 @media screen and (max-width: 600px) {
-  [data-design="neu"] #panel-verordnungen > .card > .table-wrap:has(#vordTbody) { margin-inline: -8px; }
   [data-design="neu"] #invListWrap .data-table td { height: auto; }
   [data-design="neu"] #invListBody > tr:has(> td:not([colspan])) { border-bottom-color: var(--px-linie, var(--border)); }
-  [data-design="neu"] #vordTbody .vord-row td:first-child { white-space: normal; }
 }
 
-/* V9.11 Suche in der Verordnungsliste (Feld entsteht nur im neuen Design, module/verordnung-liste.js). */
 @media screen {
-  [data-design="neu"] .vord-suche { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 0 0 12px; }
-  [data-design="neu"] .vord-suche input { flex: 1 1 260px; min-width: 0; min-height: 44px; border: 1px solid var(--border-input); border-radius: var(--radius-sm); background: var(--bg-input); color: var(--text-main); padding: 8px 12px; font: inherit; }
-  [data-design="neu"] .vord-suche-info { color: var(--text-muted); font-size: 13px; }
   /* V9.12 Telefon unter dem Nachnamen (Empfang ruft zurück, ohne die Akte zu öffnen). */
   [data-design="neu"] #leadTableBody .pat-next:not(:empty) { display: block; margin-top: 2px; color: var(--text-main); font-size: 12px; white-space: nowrap; }
   [data-design="neu"] #leadTableBody .pat-tel { display: block; margin-top: 2px; color: var(--text-muted); font-size: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; }

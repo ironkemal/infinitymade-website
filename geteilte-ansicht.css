@@ -109,6 +109,12 @@
   .ga-zurueck { display: none; align-items: center; gap: 6px; min-height: 44px; padding: 0 8px 0 0; border: 0; background: none; color: var(--ga-leise); font: inherit; cursor: pointer; }
   .ga-zurueck--immer { display: inline-flex; margin-bottom: 8px; }
 
+  .ga .ga-info { margin: 0; padding: 4px 20px 10px; font-size: 13px; color: var(--ga-leise); }
+
+  /* Volles Detail (Verordnung mit Muster-13-Maske): braucht Platz, darum ohne 720-px-Grenze */
+  .ga-voll { padding: 20px 28px 48px; }
+  .ga .ga-voll > h2 { margin: 0 0 16px; font-size: 20px; line-height: 1.3; font-weight: 500; color: var(--text-main); }
+
   /* Ruhige Blöcke in der Einstellungen-Ansicht (Schalter, Buchungslink) */
   .ga-block { padding: 20px 0; border-top: 1px solid var(--border); }
   .ga-detail > .ga-unter + .ga-block { margin-top: 20px; }
@@ -131,6 +137,12 @@
   .ga-btn-haupt { min-width: 0; }
 }
 
+/* Volles Detail offen und zu wenig Platz: Liste weg, zurück über „Schließen" */
+@media screen and (max-width: 1279px) {
+  .ga.ga--voll { grid-template-columns: minmax(0, 1fr); }
+  .ga.ga--voll .ga-links { display: none; }
+}
+
 /* Handy: erst die Liste, nach dem Tippen die Person */
 @media screen and (max-width: 768px) {
   .main-area:has(> .panel.active > .ga) { display: block; padding: 0 0 calc(24px + env(safe-area-inset-bottom)); }
@@ -147,6 +159,7 @@
   .ga .ga-suche { height: 44px; font-size: 16px; }
   .ga-zurueck { display: inline-flex; margin: 0 0 4px; }
   .ga-detail { padding: 8px 16px 32px; }
+  .ga-voll { padding: 8px 12px 32px; }
   .ga-paare { grid-template-columns: 112px minmax(0, 1fr); margin: 20px 0 24px; }
   .ga-kacheln { grid-template-columns: minmax(0, 1fr); }
   .ga-kacheln > * { min-height: 52px; }

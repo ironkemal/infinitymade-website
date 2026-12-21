@@ -57,9 +57,9 @@ export const REZEPTE = [
   } },
   { name: 'seitenpanel-verordnung', breite: 1440, aktion: async (p) => {
     if (!(await wechsle(p, 'verordnungen'))) return false;
-    const zeile = p.locator('#vordTbody tr').first();
+    const zeile = p.locator('#vordTbody .vord-row').first();
     if (!(await zeile.count())) return 'fehlt';
-    await zeile.click({ timeout: 2000 }); await ruhe(p, 500);
+    await zeile.click({ timeout: 2000 }); await p.locator('#vordKurz [data-ga-akt="oeffnen"]').click({ timeout: 2000 }); await ruhe(p, 500);
     return (await p.locator('.px-seitenpanel:visible, #vordDetailPanel:visible').count()) ? true : 'fehlt';
   } },
   { name: 'suche-offen', breite: 1440, aktion: async (p) => {

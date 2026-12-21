@@ -88,7 +88,11 @@ import { regelsatzLaden } from './verordnung-regelsatz-cache.js?v=20261124dg1';
 import { on } from './signal.js?v=20260813';
 import { druckenMenueHtml, verdrahteDruckenMenue } from './rechnung-zur-verordnung.js?v=20261010zc';
 import { istKasse, rezeptartLabel } from './rezeptart.js?v=20261006a';
-import { istBehandlungseinheit } from './verordnung-termine.js?v=20261102a';
+import { istBehandlungseinheit, istVergeben, podoBelegung } from './verordnung-termine.js?v=20261102a';
+import { aktiveSitzungszeilen } from './sitzung-aktiv.js?v=20260914';
+import { terminZielToplam } from './sitzung-abgleich.js?v=20261103q';
+import { ladeAlleSeiten } from './alle-seiten.js?v=20261214jz1';
+import { alsBerlinDatum } from './berlin-datum.js';
 
 /** Physio-Sitzungen mit diesem Status gelten als erbracht. */
 const PHYSIO_ERBRACHT = ['done', 'completed'];
@@ -253,7 +257,7 @@ async function ladeSeitenweise(
  */
 export async function ladeAktiveVerordnungen(
   sb,
-  { ownerId, leadId, nurAktive = true, limit = STANDARD_SEITENGROESSE, maxSeiten = STANDARD_MAX_SEITEN } = {}
+  { ownerId, leadId, nurAktive = true, limit = STANDARD_SEITENGROESSE, maxSeiten = STANDARD_MAX_SEITEN, mitTerminen = false } = {}
 ) {
   if (!sb || !ownerId) return [];
 
@@ -282,13 +286,14 @@ export async function ladeAktiveVerordnungen(
   const rxSelect =
     'id, patient_id, ausstellungsdatum, gueltig_bis, diagnosegruppe, icd10, heilmittel, ' +
     'anzahl_einheiten, frequenz, status, is_dringend, hausbesuch, ' +
-    'belegnummer, verordnungsnummer, prescription_sessions(id, status), ' +
+    'belegnummer, verordnungsnummer, ' +
+    (mitTerminen ? 'doppelbehandlung, prescription_sessions(id, status, booking_id, bookings(start_time, status)), ' : 'prescription_sessions(id, status), ') +
     'therapie_bereich, icd10_2, leitsymptomatik, pat_leitsymptomatik, ' +
     'heilmittel_position, heilmittel_items, behandlungsbeginn, ' +
     'versichertennummer, krankenkasse_ik, kostentraeger_ik, doctor_lanr, doctor_bsnr, rezeptart, extern_abgerechnet_am, ' +
     // C2 (01.12.2026): Felder, die voAusGespeicherterVerordnung liest — sonst falsche ⚠ in der Liste.
     'diagnose_freitext, ergaenzendes_heilmittel, ergaenzend_einheiten, ' +
-    'leads!patient_id(first_name, last_name, patientennummer, versichertennummer, business_id), aerzte!arzt_id(lanr, bsnr)';
+    'leads!patient_id(first_name, last_name, patientennummer, versichertennummer, business_id), aerzte!arzt_id(arzt_name, lanr, bsnr)';
   const voSelect =
     'id, patient_id, patient_name, ausstellungsdatum, diagnosegruppe, icd10, icd10_2, ' +
     'anzahl_einheiten, frequenz, status, abrechnung_status, is_dringend, hausbesuch, rezeptart, extern_abgerechnet_am, ' +
@@ -296,7 +301,7 @@ export async function ladeAktiveVerordnungen(
     'leitsymptomatik, pat_leitsymptomatik, heilmittel, heilmittel_position, behandlungsbeginn, ' +
     'versichertennummer, krankenkasse_ik, kostentraeger_ik, doctor_lanr, doctor_bsnr, ' +
     'diagnose_freitext, ergaenzendes_heilmittel, ergaenzend_einheiten, ' +
-    'leads!patient_id(first_name, last_name, patientennummer, versichertennummer, business_id), aerzte!arzt_id(lanr, bsnr)';
+    'leads!patient_id(first_name, last_name, patientennummer, versichertennummer, business_id), aerzte!arzt_id(arzt_name, lanr, bsnr)';
 
   const baueRxAbfrage = () => {
     let q = sb.from('prescriptions')
@@ -374,6 +379,11 @@ export async function ladeAktiveVerordnungen(
     }
   }
 
+  // Nur für die Seite „Verordnungen" (module/verordnung-ansicht.js). `null` = Termine nicht geladen:
+  // dann wird nichts über offene Einheiten behauptet, sonst würde doppelt geplant.
+  const podoTermine = mitTerminen ? await ladePodoTermineJeVerordnung(sb, { ownerId, ids: vords.map(v => v.id).filter(Boolean) }) : null;
+  const jetztIso = new Date().toISOString();
+
   const patientennummer = lead?.patientennummer ?? null;
 
   // ── Prüfung (Ops-Kart #269) ─────────────────────────────────────────────
@@ -440,6 +450,7 @@ export async function ladeAktiveVerordnungen(
       status: anzeigeStatus(rx, rx.status),
       entwurf: rx.status === 'parsed',
       rezeptart: rx.rezeptart || null,
+      ...(mitTerminen ? { ...physioTermine(rx, jetztIso), begonnen: !!rx.behandlungsbeginn, behandlung: null, arztName: rx.aerzte?.arzt_name || '' } : {}),
       dringend: !!rx.is_dringend,
       hausbesuch: !!rx.hausbesuch,
       pruefung: PHYSIO_ABGESCHLOSSEN.includes(rx.status) ? null : pruefeZeile(rx, rx.therapie_bereich),
@@ -473,6 +484,7 @@ export async function ladeAktiveVerordnungen(
       status: anzeigeStatus(v, v.status),
       entwurf: v.bearbeitung_status === 'parsed',
       rezeptart: v.rezeptart || null,
+      ...(mitTerminen ? { ...podoTermineStand(v, podoTermine && (podoTermine.get(v.id) || []), behsProVord.get(v.id), jetztIso), begonnen: !!v.behandlungsbeginn, behandlung: v.heilmittel || null, arztName: v.aerzte?.arzt_name || '' } : {}),
       dringend: !!v.dringend,
       hausbesuch: !!v.hausbesuch,
       pruefung: PODO_AKTIV.includes(v.status) ? pruefeZeile(v, 'podologie') : null,
@@ -481,6 +493,47 @@ export async function ladeAktiveVerordnungen(
 
   return [...ausPhysio, ...ausPodo]
     .sort((a, b) => String(b.datum || '').localeCompare(String(a.datum || '')));
+}
+
+/**
+ * Offene Einheiten und nächster Termin einer Physio-/Ergo-/Logo-Verordnung. Offen = unvergebene aktive
+ * Sitzungszeilen + noch nicht angelegte Zeilen (module/sitzung-abgleich.js legt sie erst beim Planen an).
+ * @param {any} rx @param {string} jetztIso
+ */
+export function physioTermine(rx, jetztIso) {
+  const zeilen = Array.isArray(rx?.prescription_sessions) ? rx.prescription_sessions : [];
+  const aktiv = aktiveSitzungszeilen(zeilen);
+  const unvergeben = aktiv.filter((/** @type {any} */ s) => !s.booking_id && !PHYSIO_ERBRACHT.includes(s.status)).length;
+  const fehlend = Math.max(0, terminZielToplam(rx) - zeilen.filter((/** @type {any} */ s) => s.status !== 'cancelled').length);
+  return { offen: unvergeben + fehlend, naechsterTermin: naechsterTermin(aktiv.filter((/** @type {any} */ s) => !PHYSIO_ERBRACHT.includes(s.status)).map((/** @type {any} */ s) => s.bookings), jetztIso) };
+}
+
+/** Dasselbe für die Podologie: gerechnet, nicht gezählt (module/verordnung-termine.js `podoBelegung`). @param {any} v @param {any[] | null} termine @param {any[] | undefined} behandlungen @param {string} jetztIso */
+export function podoTermineStand(v, termine, behandlungen, jetztIso) {
+  if (!termine) return { offen: null, naechsterTermin: null };
+  return { offen: podoBelegung(v.behandlungseinheiten, termine, behandlungen || [], alsBerlinDatum).offen, naechsterTermin: naechsterTermin(termine, jetztIso) };
+}
+
+/** @param {any[]} termine @param {string} jetztIso @returns {string | null} */
+function naechsterTermin(termine, jetztIso) {
+  const jetzt = Date.parse(jetztIso);
+  return termine.filter(b => b?.start_time && istVergeben(b) && b.status !== 'completed' && Date.parse(b.start_time) >= jetzt)
+    .map(b => b.start_time).sort((a, b) => Date.parse(a) - Date.parse(b))[0] || null;
+}
+
+/** @param {any} sb @param {{ ownerId: string, ids: string[] }} o @returns {Promise<Map<string, any[]> | null>} null bei Ladefehler */
+async function ladePodoTermineJeVerordnung(sb, { ownerId, ids }) {
+  /** @type {Map<string, any[]>} */
+  const je = new Map();
+  for (let i = 0; i < ids.length; i += BEHANDLUNG_ID_CHUNK) {
+    const block = ids.slice(i, i + BEHANDLUNG_ID_CHUNK);
+    const { data, error } = await ladeAlleSeiten((von, bis) => sb.from('bookings')
+      .select('id, verordnung_id, start_time, status, no_show')
+      .eq('owner_id', ownerId).in('verordnung_id', block).order('id', { ascending: true }).range(von, bis));
+    if (error) { console.error('[verordnung-uebersicht] Termine:', error.message); return null; }
+    for (const b of data) je.set(b.verordnung_id, [...(je.get(b.verordnung_id) || []), b]);
+  }
+  return je;
 }
 
 const BELEG_TITEL = 'Patientennummer-Verordnungsnummer — dieselbe Nummer steht auf Rechnung und Abrechnungsdatei';

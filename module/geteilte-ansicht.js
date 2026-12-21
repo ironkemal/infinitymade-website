@@ -135,7 +135,7 @@ export function markiere(liste, id) {
  * Bedienung der Liste, einmal je Hülle: Klick wählt, Pfeile/Pos1/Ende wandern und wählen.
  * `waehle` darf `false` liefern (z. B. „Änderung behalten") — dann bleibt alles, wie es ist.
  * @param {HTMLElement | null} huelle
- * @param {{ waehle: (zeile: HTMLElement) => (unknown | Promise<unknown>), zurueck?: () => void }} o
+ * @param {{ waehle: (zeile: HTMLElement, tastatur?: boolean) => (unknown | Promise<unknown>), zurueck?: () => void }} o
  */
 export function verdrahteListe(huelle, { waehle, zurueck }) {
   if (!huelle || huelle.dataset.gaVerdrahtet) return;
@@ -157,6 +157,6 @@ export function verdrahteListe(huelle, { waehle, zurueck }) {
     const neu = zeilen[n];   // am Anfang und Ende bleibt die Auswahl stehen, kein Rundlauf
     if (!neu || neu === jetzt) return;
     neu.focus();
-    if (!istSchmal()) await waehle(neu);
+    if (!istSchmal()) await waehle(neu, true);
   });
 }

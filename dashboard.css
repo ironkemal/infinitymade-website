@@ -9353,20 +9353,16 @@ button.anam-rozet-ungeprueft:hover { color: var(--text-main); border-color: var(
    Lade-/Leerzeilen (`colspan`) sind ausgenommen. Gilt für altes und neues Design; die ID im
    Selektor schlägt auch die 16-px-Polster aus praxura-design.css „Phase 3.7 Tabellen“. */
 @media (max-width: 600px) {
-  .data-table:has(> :is(#leadTableBody, #vordTbody, #invListBody)) { min-width: 0; }
-  .data-table:has(> :is(#leadTableBody, #vordTbody, #invListBody)) :is(th, td) { padding-inline: 6px; white-space: normal; }
+  .data-table:has(> :is(#leadTableBody, #invListBody)) { min-width: 0; }
+  .data-table:has(> :is(#leadTableBody, #invListBody)) :is(th, td) { padding-inline: 6px; white-space: normal; }
   /* Lange Einzelwörter im Kopf („Rechnungsnr.“, „Einheiten“) bestimmten sonst die Mindestbreite (lang="de"). */
-  .data-table:has(> :is(#leadTableBody, #vordTbody, #invListBody)) th { hyphens: auto; -webkit-hyphens: auto; letter-spacing: 0; }
-  :is(#leadTableBody, #vordTbody, #invListBody) .badge { white-space: normal; padding-inline: 6px; }
+  .data-table:has(> :is(#leadTableBody, #invListBody)) th { hyphens: auto; -webkit-hyphens: auto; letter-spacing: 0; }
+  :is(#leadTableBody, #invListBody) .badge { white-space: normal; padding-inline: 6px; }
   /* Kassen-Kürzel („GKV“, „PRIVAT“) darf unter den Nachnamen rutschen statt die Spalte zu verbreitern. */
   #leadTableBody td:nth-child(2) > span { display: inline-block; }
-  /* Verordnungsliste: die Tabelle rückt in den Kartenrand (20 → 8 px), damit sie die Breite bekommt. */
-  #panel-verordnungen > .card > .table-wrap:has(#vordTbody) { margin-inline: -12px; }
 
   /* Patienten: Nr., Geburtsdatum, Straße, PLZ, Ort, Standort aus → Nachname, Vorname, Status, Aktion */
   .data-table:has(> #leadTableBody) :is(th, td:not([colspan])):is(:nth-child(1), :nth-child(n+4):nth-last-child(n+3)) { display: none; }
-  /* Verordnungen: Vorname, Belegnummer, Bereich aus → Nachname, Datum, Einheiten, Status */
-  .data-table:has(> #vordTbody) :is(th, td:not([colspan])):is(:nth-child(2), :nth-child(4), :nth-child(5)) { display: none; }
   /* Rechnungen: als Spalten reichte es bei 360 px nicht (Nr. + Patient + Betrag + Status + Knöpfe
      ≈ 350 px Mindestbreite). Darum je Rechnung eine Karte; die Werte sprechen ohne Kopfzeile für
      sich (Nummer, €-Betrag, Status-Abzeichen, beschriftete Knöpfe). Rezept-Spalte aus (steht im Detail).
@@ -9396,7 +9392,7 @@ button.anam-rozet-ungeprueft:hover { color: var(--text-main); border-color: var(
   #invListBody > tr > td:nth-child(7) { grid-area: aktion; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
 
   /* Fingerziele 44 px auch im alten Design (das neue hat sie seit V8.05, praxura-design.css). */
-  :is(#leadTableBody, #vordTbody, #invListBody) :is(.btn-icon, .btn-ghost-sm, .lead-status-btn, .vord-status-btn) {
+  :is(#leadTableBody, #invListBody) :is(.btn-icon, .btn-ghost-sm, .lead-status-btn, .vord-status-btn) {
     min-height: 44px;
     min-width: 44px;
   }

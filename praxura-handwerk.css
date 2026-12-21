@@ -625,40 +625,6 @@
   :root:not([data-design="neu"]) .hw-chip { transition: none; }
 }
 
-/* ── Verordnungen (Alt): Zeilen ohne Inline-Stile, Prüfbedarf als feine Kante ── */
-:root:not([data-design="neu"]) #panel-verordnungen .vord-row { cursor: pointer; }
-:root:not([data-design="neu"]) #panel-verordnungen .vord-row td { padding-top: 10px; padding-bottom: 10px; }
-:root:not([data-design="neu"]) #panel-verordnungen .vord-row .vord-name { font-weight: 600; }
-:root:not([data-design="neu"]) #panel-verordnungen .vord-row-pruefen td:first-child { box-shadow: inset 3px 0 0 var(--warning); }
-:root:not([data-design="neu"]) #panel-verordnungen .vord-pruefen-name {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  color: var(--warning-text);
-}
-:root:not([data-design="neu"]) #panel-verordnungen .vord-pruefen-name svg { width: 14px; height: 14px; flex-shrink: 0; }
-:root:not([data-design="neu"]) #panel-verordnungen .vord-row-gewaehlt td { background: var(--bg-hover); }
-:root:not([data-design="neu"]) #panel-verordnungen .vord-row-gewaehlt td:first-child { box-shadow: inset 3px 0 0 var(--primary); }
-:root:not([data-design="neu"]) .hw-pille-knopf {
-  padding: 0;
-  border: 0;
-  background: none;
-  border-radius: 999px;
-  cursor: pointer;
-}
-:root:not([data-design="neu"]) .hw-pille-knopf:focus-visible { outline: 2px solid var(--hw-blau); outline-offset: 2px; }
-:root:not([data-design="neu"]) #panel-verordnungen .data-table td.hw-zahl-links { white-space: nowrap; font-variant-numeric: tabular-nums; }
-:root:not([data-design="neu"]) #vordListEmpty:has(.hw-leer) { padding: 0; }
-/* Ladefehler: nur die Fehlerzeile, keine leere Karte darum (wie bei Leistungen). */
-:root:not([data-design="neu"]) #vordListEmpty:has(.hw-fehler) { padding: 0; }
-:root:not([data-design="neu"]) #panel-verordnungen .card:has(> #vordListEmpty:not([hidden]) .hw-fehler) {
-  padding: 0;
-  border: 0;
-  background: none;
-  box-shadow: none;
-}
-:root:not([data-design="neu"]) #vordLadeHinweis { margin-bottom: 12px; }
-
 /* ── Rechnungen (Alt): Kopf mit Summen + Werkzeugleiste nur im Listenmodus ── */
 :root:not([data-design="neu"]) #invListKopf:has(+ #invListWrap[hidden]) { display: none; }
 :root:not([data-design="neu"]) #panel-rechnungen .inv-nr { font-weight: 600; margin-right: 6px; white-space: nowrap; }
@@ -1003,13 +969,7 @@
 :root:not([data-design="neu"]) .card:has(> #raumNeuBtn) > :is(.raum-details, p.form-hint) { order: 2; }
 :root:not([data-design="neu"]) .card:has(> #raumNeuBtn) > #raumNeuBtn { order: 3; align-self: flex-start; margin-top: 12px; }
 
-/* Schmal (Handy, 390 px): Suchfelder nutzten nur ~80 % der Breite, und in der
-   Verordnungsliste wurde die Status-Pille rechts abgeschnitten (Tabelle 18 px
-   zu breit, ohne sichtbaren Hinweis auf seitliches Scrollen). */
+/* Schmal (Handy, 390 px): Suchfelder nutzten nur ~80 % der Breite. */
 @media (max-width: 560px) {
   :root:not([data-design="neu"]) .hw-suche { flex-basis: 100%; min-width: 0; }
-  :root:not([data-design="neu"]) #panel-verordnungen .data-table :is(th, td) { padding-left: 6px; padding-right: 6px; }
-  :root:not([data-design="neu"]) #panel-verordnungen .data-table :is(th, td):first-child { padding-left: 10px; }
-  :root:not([data-design="neu"]) #panel-verordnungen .hw-balken { min-width: 40px; }
-  :root:not([data-design="neu"]) #panel-verordnungen .hw-balken-spur { width: 40px; }
 }

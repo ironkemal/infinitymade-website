@@ -7,7 +7,7 @@ import { starteServer, starteBrowser, WURZEL } from '../redesign-harness.mjs';
 test('existing request loader publishes success, zero, loading and error states', async () => {
   const source = await readFile(`${WURZEL}/dashboard.js`, 'utf8');
   const loader = source.slice(source.indexOf('async function loadAnfragen(status)'), source.indexOf('function renderAnfragenList('));
-  const badgeFunction = source.slice(source.indexOf('function updateAnfragenBadge('), source.indexOf('function showAnfrageDetail('));
+  const badgeFunction = source.slice(source.indexOf('function updateAnfragenBadge('), source.indexOf('async function approveAnfrage('));
   assert.ok(loader.startsWith('async function loadAnfragen')); assert.ok(badgeFunction.startsWith('function updateAnfragenBadge'));
   const badge = { dataset: {}, style: {} }, list = {};
   let response = { ok: true, requests: [{ status: 'pending' }, { status: 'pending' }] };

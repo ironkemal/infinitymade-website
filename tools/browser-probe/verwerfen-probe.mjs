@@ -67,7 +67,7 @@ try {
 
   // C: eingebettete Maske
   const zeile = (n) => page.locator('#vordTbody .vord-row').nth(n);
-  await zeile(0).click(); await page.locator('#vordDetailContent #rzMaskeWrap').waitFor(); await ruhe(page, 800);
+  await zeile(0).click(); await page.click('#vordKurz [data-ga-akt="oeffnen"]'); await page.locator('#vordDetailContent #rzMaskeWrap').waitFor(); await ruhe(page, 800);
   await zeile(1).click(); await ruhe(page, 900);
   pruefe('C Wechsel ohne Änderung fragt nicht', !await frage());
   const id1 = await zeile(1).getAttribute('data-vord-id');

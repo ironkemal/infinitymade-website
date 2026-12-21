@@ -4,14 +4,16 @@
  */
 import assert from 'node:assert/strict';
 process.env.REDESIGN_PORT ||= '0';
+const { konsoleBeobachten } = await import('./konsole.mjs');
 const { starteServer, starteBrowser, oeffneDashboard, wechsle } = await import('../redesign-harness.mjs');
 
 const server = await starteServer(), browser = await starteBrowser();
 const ok = (/** @type {string} */ t) => console.log(`OK ${t}`);
 const lauf = async (/** @type {any} */ o, /** @type {(page: any) => Promise<void>} */ tun) => {
   const { page, kontext, protokoll } = await oeffneDashboard(browser, { basis: server.basis, hoehe: 900, theme: 'hell', design: 'alt', ...o });
+  const konsole = konsoleBeobachten(page);
   await tun(page);
-  assert.deepEqual(protokoll.seitenfehler, [], 'keine Seitenfehler');
+  assert.deepEqual([...protokoll.seitenfehler, ...protokoll.konsole, ...konsole.fehler], [], 'keine Seiten- oder Konsolenfehler');
   await kontext.close();
 };
 
@@ -78,8 +80,74 @@ async function anfragenHandy(page) {
   ok('Handy: erst Liste, nach dem Tippen die Person, zurück mit Fokus auf der Zeile');
 }
 
+const zeile = (page, name) => page.locator('#vordTbody .vord-row', { hasText: name });
+
+async function verordnungenDesktop(page) {
+  await wechsle(page, 'verordnungen');
+  const kurz = page.locator('#vordKurz'), satz = async (n) => zeile(page, n).locator('.ga-e-unten').innerText();
+  await zeile(page, 'Karl Testmann').waitFor();
+  assert.match(await satz('Erika Musterfrau'), /prüfen|fehlt/);
+  assert.match(await satz('Karl Testmann'), /^Beginnfrist am \d\d\.\d\d\. abgelaufen$/);
+  assert.equal(await satz('Petra Probe'), 'Noch 2 Termine zu buchen');
+  assert.equal(await satz('Maria Muster'), 'Bereit zur Abrechnung');
+  assert.equal(await zeile(page, 'Greta Fiktiv').count(), 0, 'ganz geplant = nichts zu tun');
+  await page.locator('#vordFilter [data-filter="alle"]').click();
+  assert.match(await satz('Greta Fiktiv'), /^Nächster Termin \w\w \d\d\.\d\d\., 09:20 Uhr$/);
+  ok('Verordnungen: je Lage ein Satz, „Zu tun" lässt fertig Geplantes weg');
+
+  await page.locator('#vordFilter [data-filter="zutun"]').click();
+  await page.locator('#vordSuche').fill('fiktiv');
+  assert.equal(await page.locator('#vordTbody .vord-row').count(), 1);
+  assert.equal(await page.locator('#vordSucheInfo').innerText(), '1 Treffer in allen Verordnungen');
+  await page.locator('#vordSuche').fill('');
+  ok('Suche geht über alle Verordnungen');
+
+  await zeile(page, 'Petra Probe').click();
+  assert.equal(await kurz.locator('h2').innerText(), 'Petra Probe');
+  assert.equal(await page.locator('#vordDetailPanel').isVisible(), false);
+  await kurz.locator('[data-ga-akt="oeffnen"]').click();
+  await page.locator('#vordDetailContent #rzMaskeWrap').waitFor();
+  assert.deepEqual([await kurz.isVisible(), await page.locator('#vordTbody').isVisible()], [false, true]);
+  await zeile(page, 'Karl Testmann').click();
+  await page.locator('#vordDetailName', { hasText: 'Testmann' }).waitFor();
+  await page.locator('#vordDetailClose').click();
+  assert.equal(await kurz.locator('h2').innerText(), 'Karl Testmann');
+  assert.equal(await page.locator('#rzMaskeWrap').count(), 1, 'die eine Maske ist nicht verloren');
+  ok('Öffnen zeigt die Maske, Zeilenklick wechselt, Schließen führt zur Kurzansicht');
+
+  await zeile(page, 'Petra Probe').click();
+  await kurz.locator('[data-ga-akt="termine"]').click();
+  await page.locator('#bookingModal').waitFor();
+  assert.match(await page.locator('#bkCustomerSearch').inputValue(), /^Petra Probe/);
+  assert.equal(await page.evaluate(() => /** @type {any} */ (window)._physioFlow?.anzahl), 2);
+  ok('Termine buchen öffnet die Serienplanung mit Patient und offener Zahl');
+}
+
+async function verordnungenHandy(page) {
+  await wechsle(page, 'verordnungen');
+  await zeile(page, 'Petra Probe').click();
+  await page.locator('#vordKurz [data-ga-akt="oeffnen"]').click();
+  await page.locator('#vordDetailContent #rzMaskeWrap').waitFor();
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0, 'kein seitliches Scrollen');
+  await page.locator('#pxGlobalBackBtn').click();
+  await page.locator('#vordKurz h2').waitFor();
+  await page.locator('#vordKurz [data-ga-zurueck]').click();
+  assert.equal(await page.locator('#vordTbody').isVisible(), true);
+  ok('Handy: Liste, Kurzansicht, ganze Verordnung und derselbe Weg zurück');
+}
+
+async function verordnungenLeer(page) {
+  await wechsle(page, 'verordnungen');
+  await page.locator('#vordListEmpty', { hasText: 'Noch keine Verordnungen erfasst.' }).waitFor();
+  assert.equal(await page.locator('#vordTbody .vord-row').count(), 0);
+  ok('Leere Praxis: ein Satz und der nächste Schritt');
+}
+
 try {
   await Promise.all([
+    lauf({ breite: 1440 }, verordnungenDesktop),
+    lauf({ breite: 390, design: 'neu' }, verordnungenHandy),
+    lauf({ breite: 1440, szenario: 'leer' }, verordnungenLeer),
     lauf({ breite: 1440 }, anfragenDesktop),
     lauf({ breite: 1440, design: 'neu' }, anfragenReiter),
     lauf({ breite: 390 }, anfragenHandy),

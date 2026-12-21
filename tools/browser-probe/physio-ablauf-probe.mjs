@@ -133,10 +133,11 @@ async function verordnungErfassen(page) {
 
 async function fortschrittPruefen(page, rxId, anzahl) {
   assert.ok(await wechsle(page, 'verordnungen'));
-  const zeile = page.locator(`#vordTbody tr[data-vord-id="${rxId}"]`);
-  const fortschritt = zeile.locator('td:nth-child(6)');
-  await fortschritt.filter({ hasText: new RegExp(`^\\s*${anzahl}\\s*/\\s*6\\s*$`) }).waitFor();
-  if (anzahl === 1) await zeile.getByText('In Behandlung', { exact: true }).waitFor();
+  await page.locator('#vordFilter [data-filter="alle"]').click();
+  const zeile = page.locator(`#vordTbody [data-vord-id="${rxId}"]`);
+  await zeile.locator('.ga-e-rechts').filter({ hasText: new RegExp(`^${anzahl} von 6$`) }).waitFor();
+  await zeile.click();
+  if (anzahl === 1) await page.locator('#vordKurz').getByText('In Behandlung', { exact: true }).waitFor();
 }
 
 async function serieAnlegen(page, rxId) {
