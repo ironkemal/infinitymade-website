@@ -28,6 +28,23 @@ export const TAG = '2026-10-23';
 const UHR = new Date('2026-10-23T10:15:00+02:00');
 const berlinTag = (d) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Berlin' }).format(d);
 
+/** Erfundene Termin-Anfragen, Form wie GET /api/booking-request/list (mit patients/services aus dem Join). */
+const anfrage = (n, felder) => ({ id: `a0000000-0000-4000-8000-${String(n).padStart(12, '0')}`, owner_id: '10000000-0000-4000-8000-000000000001',
+  employee_id: '10000000-0000-4000-8000-000000000001', service_id: '30000000-0000-4000-8000-000000000001', session_count: 6, status: 'pending',
+  preferred_date: null, preferred_time: null, dsgvo_consent: true, angebot_offen: false, alternativ_angeboten_at: null, dokument_pfad: null, ...felder });
+const person = (vorname, nachname, geburtsdatum, n) => ({ vorname, nachname, geburtsdatum, email: `anfrage${n}@example.invalid`, telefon: `+49 000 11111${n}` });
+const TESTANFRAGEN = [
+  anfrage(1, { payment_type: 'gkv', patients: person('Jonas', 'Beispielmann', '1972-09-17', 1), services: { title: 'Podologische Komplexbehandlung', duration_minutes: 45 },
+    behandlungsart: 'Podologische Komplexbehandlung', krankenkasse: 'TK Synthetisch', arzt_name: 'Dr. med. Erfunden', verordnung_datum: '2026-10-19', verordnung_sitzungen: 6, frequenz: '1x alle 4 Wochen',
+    verordnung_typ: 'erst', icd10_diagnose: 'E11.74', notizen: 'Zeit: Di, Do · Vormittag\nWie bald: So bald wie möglich\nVerordnung liegt vor.', created_at: '2026-10-23T07:55:00Z' }),
+  anfrage(2, { payment_type: 'pkv', patients: person('Lena', 'Vorlage', '1988-02-04', 2), services: { title: 'Hornhautabtragung', duration_minutes: 30 }, session_count: 1,
+    pkv_versicherung: 'Privat Synthetisch', preferred_date: '2026-10-27', preferred_time: '16:20:00', notizen: 'Nach Möglichkeit immer dieselbe Person.', created_at: '2026-10-23T06:10:00Z' }),
+  anfrage(3, { payment_type: 'selbstzahler', patients: person('Paul', 'Entwurf', '1951-06-11', 3), services: { title: 'Medizinische Fußpflege (privat)', duration_minutes: 45 }, session_count: 1,
+    employee_id: null, notizen: null, created_at: '2026-10-22T09:00:00Z' }),
+  anfrage(4, { payment_type: 'gkv', status: 'approved', patients: person('Greta', 'Fiktiv', '1944-12-24', 4), services: { title: 'Nagelbearbeitung', duration_minutes: 25 },
+    krankenkasse: 'IKK Synthetisch', preferred_date: '2026-10-26', preferred_time: '09:00:00', notizen: null, created_at: '2026-10-20T09:00:00Z' }),
+];
+
 /**
  * Antworten für `/api/*` (Express-Backend), je Pfad ein Objekt oder eine Funktion (o) => Objekt.
  * Unbekannte Pfade bekommen `{}`. Neue Endpunkte (z. B. Startseite, PLAN-V2 V6) hier eintragen.
@@ -38,7 +55,9 @@ export const API_ANTWORTEN = {
   '/api/mailversand/status': { aktiv: false, quelle: null, absender: null, fehler: null },
   '/api/ausfall-melden/berechtigung': { erlaubt: false, ziele: [], aktiv: false },
   // V9.04: Termin-Anfragen antworten leer statt gar nicht (vorher Konsolenfehler „Anfragen konnten nicht geladen werden“ in jedem Lauf).
-  '/api/booking-request/list': { requests: [] },
+  // 21.12.2026: mit erfundenen Anfragen (Spalten und Werte nach db/SCHEMA.sql booking_requests); leere Praxis bleibt leer.
+  '/api/booking-request/list': (o, url) => ({ requests: o.szenario === 'leer' ? [] : TESTANFRAGEN.filter((r) => r.status === (url?.searchParams.get('status') || 'pending')) }),
+  '/api/booking/get-slots': { slots: ['09:20', '11:00', '14:20', '16:20'] },
   // V6.B03 Abrechnungskarte (nur Inhaberin): erfundene Zahlen, Form wie billing/api/statistik.routes.js.
   // V9.04 (podoloji 16.11.): die leere Praxis bekommt Nullen, nicht die Zahlen der vollen.
   '/api/billing/statistik': (o) => (o.szenario === 'leer' ? {
@@ -138,7 +157,7 @@ export async function oeffneDashboard(browser, o) {
           body: JSON.stringify({ error: 'Redesign-Fixture: Szenario fehler', code: 'RS_FEHLER' }) });
       }
       const antwort = API_ANTWORTEN[url.pathname];
-      const body = typeof antwort === 'function' ? antwort(o) : (antwort ?? {});
+      const body = typeof antwort === 'function' ? antwort(o, url) : (antwort ?? {});
       return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(body) });
     }
     return route.continue();

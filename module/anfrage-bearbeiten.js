@@ -365,9 +365,13 @@ function ergebnisMelden(json) {
 
 /**
  * Öffnet die Maske. `req` ist ein Datensatz aus `/booking-request/list`.
+ * `vorgabe`: Zeit, die auf der Seite „Termin-Anfragen" schon gewählt wurde. Sie wird nur in die
+ * Felder eingetragen; `req` bleibt der Stand des Servers, sonst fände `aenderungenSammeln` keinen
+ * Unterschied und Datum/Uhrzeit gingen beim Bestätigen nicht mit.
  * @param {object} req
+ * @param {{ datum: string, zeit: string } | null} [vorgabe]
  */
-export async function oeffneAnfrageBearbeiten(req) {
+export async function oeffneAnfrageBearbeiten(req, vorgabe = null) {
   const { API, showHtmlModal, showToast, getSession, getProfile, onFertig } = ctx;
   const ownerId = getProfile()?.id;
   if (!ownerId || !req) return;
@@ -406,10 +410,12 @@ export async function oeffneAnfrageBearbeiten(req) {
           req.patients?.vorname || req.vorname || req.first_name,
           req.patients?.nachname || req.nachname || req.last_name,
         ].filter(Boolean).join(' ') || req.customer_name || 'Patientenanfrage';
-        const initialDate = datumFuerFeld(req.preferred_date) || naechsterWunschtag(heuteBerlinIso(), req.notizen);
+        const initialDate = vorgabe?.datum || datumFuerFeld(req.preferred_date) || naechsterWunschtag(heuteBerlinIso(), req.notizen);
         const datumInitEl = /** @type {HTMLInputElement | null} */ (document.getElementById('anfDatum'));
-        if (datumInitEl && !datumInitEl.value && initialDate) datumInitEl.value = initialDate;
-        const initialTime = zeitFuerFeld(req.preferred_time) || null;
+        if (datumInitEl && (vorgabe || !datumInitEl.value) && initialDate) datumInitEl.value = initialDate;
+        const zeitInitEl = /** @type {HTMLInputElement | null} */ (document.getElementById('anfZeit'));
+        if (zeitInitEl && vorgabe?.zeit) zeitInitEl.value = vorgabe.zeit;
+        const initialTime = vorgabe?.zeit || zeitFuerFeld(req.preferred_time) || null;
         const initDt = parseDatumIso(initialDate);
 
         const gewaehlteDauer = () => {

@@ -2,7 +2,7 @@ import { emojisAus } from './module/ohne-emoji.js?v=20261123hw1'; import { verbi
 import { oeffneLeistungsRaum, leistungsRaumPayload } from './module/leistungs-raum.js?v=20261211gr1';
 import { renderBlankoHinweis } from './module/blanko-hinweis.js?v=20261021a';
 import { planungVerdrahten, raumFelder, sondertagGesperrt, raumAktionsTermin, mountWidgetEinbettung, anstellungFuerUrlaub, zeigeAnstellungImInfo, urlaubsKennzahlen, arbeitstageImZeitraum, zeigeAnrufliste } from './module/planung-bruecke.js?v=20261221pa1';
-import { initTeamAnwesenheit, zeigeAnwesenheit, zeigeAnwesenheitsVerlauf } from './module/team-anwesenheit.js?v=20261210team3'; import { anzeigeName, verdrahteTeamKarten, reiterLaedt, setzeNurLesen, pruefeArbeitszeiten } from './module/team-ansicht.js?v=20261209team1'; import { verlassenErlaubt } from './module/anstellung.js?v=20261209team1'; import { zuordnungSpeichern, ZUORDNUNG_FEHLER } from './module/leistung-zuordnung.js?v=20261210team1';
+import { initTeamAnwesenheit, zeigeAnwesenheit, zeigeAnwesenheitsVerlauf } from './module/team-anwesenheit.js?v=20261221ga1'; import { anzeigeName, verdrahteTeamKarten, reiterLaedt, setzeNurLesen, pruefeArbeitszeiten } from './module/team-ansicht.js?v=20261209team1'; import { verlassenErlaubt } from './module/anstellung.js?v=20261209team1'; import { zuordnungSpeichern, ZUORDNUNG_FEHLER } from './module/leistung-zuordnung.js?v=20261210team1';
 import { pruefeStartprofil, zeigeStartfehler } from './module/app-start.js';
 import { createPendingGuard, setzeSpeichernText } from './module/rechnung-speichern.js?v=20261010zc';
 import { mountKiEinstellungen } from './module/ki-einstellungen.js?v=20261222ki1'; import { mountSystemstatus } from './module/systemstatus.js?v=20261124st1'; import { kanalStatusBehandler } from './module/realtime-status.js?v=20261123rt1';
@@ -37,11 +37,11 @@ import { attachLeadKartenIk, pruefeLeadKartenIk } from './module/lead-karten-ik.
 import { renderPatientenkarte } from './module/patientenkarte.js?v=20261209i1';
 import { leadGeburtsdatum, leadHausbesuch, leadMetadataZusammenfuehren, normalisiereAusfallvereinbarungDatum } from './module/lead-felder.js?v=20261213p2b';
 import { ermittleSitzungKuerzel, kuerzelAusKatalog } from './module/heilmittel-kuerzel.js?v=20261103q';
-import { initAnfrageBearbeiten, oeffneAnfrageBearbeiten, oeffneAnfrageAblehnen, ladeAnfragenDaten, zeitwunschAus, istDoppelteAnfrage } from './module/anfrage-bearbeiten.js?v=20261222ki1';
+import { initAnfrageBearbeiten, oeffneAnfrageBearbeiten, oeffneAnfrageAblehnen, ladeAnfragenDaten } from './module/anfrage-bearbeiten.js?v=20261221ga1'; import { montiereAnfragenAnsicht, zeichneAnfragen, zeigeAnfrage } from './module/anfragen-ansicht.js?v=20261221ga1';
 import { initTerminModalPicker } from './module/termin-modal-picker.js?v=20261127tpk1';
 import { openBusinessModal } from './module/standort-verwaltung.js?v=20261207sv1';
 import { rendereArbeitszeitenKalender } from './module/arbeitszeiten-kalender.js?v=20261127tpk1';
-import { oeffneAnfrageNachricht, ergaenzeNachrueckerKi } from './module/anfrage-nachricht.js?v=20261222ki1';
+import { oeffneAnfrageNachricht, ergaenzeNachrueckerKi } from './module/anfrage-nachricht.js?v=20261221ga1';
 import { istBerichtOffen, frageBerichtFreigabe } from './module/abrechnung-freigabe.js?v=20261213f419';
 // §302-Bildschirm: ein Einstieg, eine Auswahlliste fuer alle vier Fachbereiche (archive/rapor/ABRECHNUNG_BILDSCHIRM_PLAN.md Phase 1). fmtEur kommt ab jetzt aus module/geld.js — die lokale Kopie hier ist mit dem alten Assistenten entfallen.
 import { fmtEur } from './module/geld.js?v=20260909';
@@ -50,7 +50,7 @@ import { initAbrechnungAuswahl, ladeAbrechnungAuswahl } from './module/abrechnun
 import { initAbrechnungVerlauf, ladeAbrechnungVerlauf } from './module/abrechnung-verlauf.js?v=20261216b1';
 import { initAbrechnungDetail, downloadAbrechnungFile, dasGuideVersandKlick } from './module/abrechnung-detail.js?v=20261206rechnungnetto1';
 import { empfaengerVorabPruefen, pruefeAntwort, renderOwnerCertExpiryBanner, openDasGuideModalController, onDasGuideModalClosed } from './module/abrechnung-empfaenger.js?v=20261206f2'; import { entschluesseleP12UndSigniere, base64ToUint8 } from './module/dta-signatur.js?v=20261126f1';
-import { renderPatientenliste, patientPasstZurSuche } from './module/patientenliste.js?v=20261214g5'; import { pruefePatientPflicht, patientKontaktFehler, normalisiereTelefon } from './module/patient-pflichtfelder.js?v=20261220p1'; import { dbg } from './module/debug-log.js?v=20261117f10'; import { ladeUeberblickAnsicht, fokussiereUeberblickBereich, wechsleUeberblickSegment } from './module/ueberblick-ansicht.js?v=20261214c1'; import { aktivitaetZeileHtml } from './module/aktivitaet-zeile.js?v=20261119start1'; import { rezKpiAuswerten, anfrageLeistungText } from './module/ueberblick-listen.js?v=20261214c1'; import { ladeOffeneVerordnungenPaginiert, ladeErsteErbrachteEinheiten, RX_FRISTEN_SELECT_KPI } from './module/verordnung-fristen-laden.js?v=20261214c1'; import { erstelleLaufWaechter, tagVerschiebenDatum } from './module/tageszentrale-logik.js?v=20261201m1'; import { berechneRasterScrollTop, scrollRasterSichtbar, verdrahteRasterSlot } from './module/tageszentrale-raster.js?v=20261201m1'; import { erstellePanelVerlauf } from './module/panel-verlauf.js?v=20261210team1'; import { mountZurueckNavigation } from './module/zurueck-navigation.js?v=20261221b1'; import { anfrageDokumentZeileHtml, oeffneAnfrageDokument } from './module/anfrage-dokument-ui.js?v=20261130an1';
+import { renderPatientenliste, patientPasstZurSuche } from './module/patientenliste.js?v=20261214g5'; import { pruefePatientPflicht, patientKontaktFehler, normalisiereTelefon } from './module/patient-pflichtfelder.js?v=20261220p1'; import { dbg } from './module/debug-log.js?v=20261117f10'; import { ladeUeberblickAnsicht, fokussiereUeberblickBereich, wechsleUeberblickSegment } from './module/ueberblick-ansicht.js?v=20261214c1'; import { aktivitaetZeileHtml } from './module/aktivitaet-zeile.js?v=20261119start1'; import { rezKpiAuswerten } from './module/ueberblick-listen.js?v=20261214c1'; import { ladeOffeneVerordnungenPaginiert, ladeErsteErbrachteEinheiten, RX_FRISTEN_SELECT_KPI } from './module/verordnung-fristen-laden.js?v=20261214c1'; import { erstelleLaufWaechter, tagVerschiebenDatum } from './module/tageszentrale-logik.js?v=20261201m1'; import { berechneRasterScrollTop, scrollRasterSichtbar, verdrahteRasterSlot } from './module/tageszentrale-raster.js?v=20261201m1'; import { erstellePanelVerlauf } from './module/panel-verlauf.js?v=20261210team1'; import { mountZurueckNavigation } from './module/zurueck-navigation.js?v=20261221ga1'; import { oeffneAnfrageDokument } from './module/anfrage-dokument-ui.js?v=20261130an1';
 import { verdrahteIcdDg, icdMehrAlsEinKodeJeFeld } from './module/icd-dg-verdrahtung.js?v=20261003m18';
 import { ladeStatusJePatient, oeffneStatusDialogFuer, verordnungStatusInfo } from './module/abrechnungsstatus.js?v=20261214c1';
 import { mountFussbefund, renderLegendeSettings, verdrahteFussbefundKnopf, oeffneFussbefundFuerTermin, oeffneFussbefundEintrag } from './module/fussbefund.js?v=20261209f2';
@@ -16294,7 +16294,7 @@ async function loadAnfragen(status) {
   anfragenCurrentStatus = status || anfragenCurrentStatus;
   const list = document.getElementById('anfragenList');
   if (!list) return;
-  list.innerHTML = '<div class="loading-spinner" style="margin:32px auto"></div>'; if (anfragenCurrentStatus === 'pending') updateAnfragenBadge(null, 'laden');
+  list.innerHTML = '<div class="loading-spinner" style="margin:32px auto"></div>'; renderAnfragenList(null); if (anfragenCurrentStatus === 'pending') updateAnfragenBadge(null, 'laden');
 
   const ownerId = getOwnerId();
   if (!ownerId) return;
@@ -16308,63 +16308,13 @@ async function loadAnfragen(status) {
       updateAnfragenBadge(anfragenCurrentRequests.filter(r => r.status === 'pending').length);
     }
   } catch (e) {
-    list.innerHTML = `<p style="color:var(--danger);padding:16px">${escapeHtml(e.message || 'Fehler beim Laden.')}</p>`; if (anfragenCurrentStatus === 'pending') updateAnfragenBadge(null, 'fehler');
+    renderAnfragenList(null, e.message || 'Fehler beim Laden.'); if (anfragenCurrentStatus === 'pending') updateAnfragenBadge(null, 'fehler');
     console.error('[anfragen]', e);
   }
 }
 
-function renderAnfragenList(requests) {
-  const list = document.getElementById('anfragenList');
-  if (!list) return;
-  const tl = T.de;
-
-  if (!requests.length) {
-    list.innerHTML = `<p style="color:var(--text-sub);padding:24px;text-align:center">${tl.anfragen_empty}</p>`;
-    return;
-  }
-
-  const paymentBadge = { gkv: 'GKV', pkv: 'PKV', selbstzahler: 'SZ', bg: 'BG' };
-  const paymentColor = { gkv: '#2563eb', pkv: '#7c3aed', selbstzahler: '#059669', bg: '#d97706' };
-
-  list.innerHTML = requests.map(req => {
-    const pat = req.patients;
-    // Alles ab hier kommt aus dem OEFFENTLICHEN Anfrage-Formular und wird unveraendert
-    // gespeichert. Ohne escapeHtml wuerde ein Patient Markup in das Dashboard des
-    // Praxisinhabers schreiben koennen — inklusive Zugriff auf dessen Sitzung.
-    const patName = pat ? escapeHtml(`${pat.vorname} ${pat.nachname}`) : '—';
-    const patDob = pat?.geburtsdatum ? datumDe(pat.geburtsdatum) : '';
-    const badge = escapeHtml(paymentBadge[req.payment_type] || req.payment_type?.toUpperCase() || '');
-    const badgeColor = paymentColor[req.payment_type] || '#6b7280';
-    const prefDate = req.preferred_date ? datumDe(req.preferred_date) : escapeHtml(zeitwunschAus(req.notizen).split('\n')[0]?.replace(/^Zeit:\s*/, '') || '—');
-    const prefTime = req.preferred_time ? req.preferred_time.substring(0,5) + ' Uhr' : '';
-    const createdAt = new Date(req.created_at).toLocaleDateString('de-DE', { day:'2-digit', month:'2-digit', year:'2-digit' });
-
-    const actions = req.status === 'pending' ? `
-      <div class="anfragen-card-actions">
-        <button class="btn-sm btn-success" onclick="event.stopPropagation();approveAnfrage('${req.id}')"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg> ${tl.anfragen_annehmen}</button>
-        <button class="btn-sm btn-danger" onclick="event.stopPropagation();declineAnfrage('${req.id}')"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg> ${tl.anfragen_ablehnen}</button>
-      </div>` : '';
-
-    return `<div class="anfragen-card" onclick="showAnfrageDetail('${req.id}')">
-      <div class="anfragen-card-top">
-        <div class="anfragen-card-patient">
-          <strong>${patName}</strong>
-          ${patDob ? `<span class="text-sub">${patDob}</span>` : ''}
-        </div>
-        <span class="anfragen-badge" style="background:${badgeColor}20;color:${badgeColor};border:1px solid ${badgeColor}40">${badge}</span>
-      </div>
-      <div class="anfragen-card-info">
-        <span>${escapeHtml(anfrageLeistungText(req))}</span>
-        <span>${prefDate}${prefTime ? ' · ' + prefTime : ''}</span>
-      </div>
-      <div class="anfragen-card-footer">
-        <span class="text-sub" style="font-size:12px">${createdAt}${istDoppelteAnfrage(req, requests) ? ` · <span style="color:var(--warning-text)">${tl.anfragen_doppelt}</span>` : ''}${(req.angebot_offen ?? req.alternativ_angeboten_at) ? ` · <span style="color:var(--warning-text)">${tl.anfragen_alt_offen}</span>` : ''}</span>
-        ${actions}
-      </div>
-    </div>`;
-  }).join('');
-
-}
+// Liste und rechte Seite: module/anfragen-ansicht.js. `null` = lädt noch bzw. Ladefehler.
+function renderAnfragenList(requests, fehler) { zeichneAnfragen(requests, fehler); }
 
 function updateAnfragenBadge(count, status = 'ok') {
   const badge = document.getElementById('anfragenNavBadge');
@@ -16373,72 +16323,14 @@ function updateAnfragenBadge(count, status = 'ok') {
   badge.style.display = count > 0 ? 'inline-flex' : 'none';
 }
 
-function showAnfrageDetail(requestId) {
-  const req = anfragenCurrentRequests.find(r => r.id === requestId);
-  if (!req) return;
-  const tl = T.de;
-  const pat = req.patients;
-  // Siehe renderAnfragenList: diese Werte stammen aus dem oeffentlichen Formular.
-  const patName = pat ? escapeHtml(`${pat.vorname} ${pat.nachname}`) : '—';
-  const prefDate = req.preferred_date ? datumDe(req.preferred_date) : '—';
-  const prefTime = req.preferred_time ? req.preferred_time.substring(0,5) + ' Uhr' : '';
-  const paymentLabel = { gkv: 'GKV – Kassenpatient', pkv: 'PKV – Privatpatient', selbstzahler: 'Selbstzahler', bg: 'BG – Berufsgenossenschaft' };
-
-  const extraFields = [];
-  if (req.payment_type === 'gkv') {
-    if (req.krankenkasse) extraFields.push(['Krankenkasse', req.krankenkasse]);
-    if (req.arzt_name) extraFields.push(['Arzt', req.arzt_name]);
-    if (req.verordnung_datum) extraFields.push(['Verordnungsdatum', datumDe(req.verordnung_datum)]);
-    if (req.behandlungsart) extraFields.push(['Behandlungsart', req.behandlungsart]);
-    if (req.verordnung_sitzungen) extraFields.push(['Verordnete Sitzungen', req.verordnung_sitzungen]);
-    if (req.frequenz) extraFields.push(['Frequenz', req.frequenz]);
-    if (req.verordnung_typ) extraFields.push(['Verordnungsart', req.verordnung_typ === 'erst' ? 'Erstverordnung' : 'Folgeverordnung']);
-    if (req.doppelbehandlung) extraFields.push(['Doppelbehandlung', 'Ja']);
-    if (req.icd10_diagnose) extraFields.push(['ICD-10', req.icd10_diagnose]);
-    if (req.diagnosegruppe) extraFields.push(['Diagnosegruppe', req.diagnosegruppe]);
-  } else if (req.payment_type === 'pkv') {
-    if (req.pkv_versicherung) extraFields.push(['Versicherung', req.pkv_versicherung]);
-    if (req.arzt_ueberweisung) extraFields.push(['Ärztliche Überweisung', req.arzt_ueberweisung_name || 'Ja']);
-  } else if (req.payment_type === 'bg') {
-    if (req.bg_aktenzeichen) extraFields.push(['Aktenzeichen', req.bg_aktenzeichen]);
-    if (req.bg_name) extraFields.push(['Berufsgenossenschaft', req.bg_name]);
-    if (req.unfalldatum) extraFields.push(['Unfalldatum', datumDe(req.unfalldatum)]);
-    if (req.durchgangsarzt) extraFields.push(['Durchgangsarzt', req.durchgangsarzt]);
-    if (req.behandlungsart) extraFields.push(['Behandlungsart', req.behandlungsart]);
-  }
-
-  const extraHTML = extraFields.map(([k, v]) => `<div class="detail-row"><span class="detail-label">${escapeHtml(k)}</span><span>${escapeHtml(String(v))}</span></div>`).join('');
-  const isPending = req.status === 'pending';
-
-  showHtmlModal({ title: tl.anfragen_detail_title, html: `
-    <div class="anfragen-detail">
-      <div class="detail-row"><span class="detail-label">${tl.anfragen_patient}</span><span>${patName}${pat?.geburtsdatum ? ' · ' + datumDe(pat.geburtsdatum) : ''}</span></div>
-      <div class="detail-row"><span class="detail-label">${tl.anfragen_payment}</span><span>${paymentLabel[req.payment_type] || req.payment_type}</span></div>
-      <div class="detail-row"><span class="detail-label">${tl.anfragen_service}</span><span>${escapeHtml(anfrageLeistungText(req))}</span></div>
-      <div class="detail-row"><span class="detail-label">${tl.anfragen_date}</span><span>${prefDate}${prefTime ? ' um ' + prefTime : ''}</span></div>
-      ${extraHTML}
-      ${req.notizen ? `<div class="detail-row"><span class="detail-label">${tl.anfragen_notizen}</span><span>${escapeHtml(req.notizen)}</span></div>` : ''}${anfrageDokumentZeileHtml(req, escapeHtml)}
-      ${pat?.email ? `<div class="detail-row"><span class="detail-label">E-Mail</span><span>${escapeHtml(pat.email)}</span></div>` : ''}
-      ${pat?.telefon ? `<div class="detail-row"><span class="detail-label">Telefon</span><span>${escapeHtml(pat.telefon)}</span></div>` : ''}
-    </div>
-    ${pat?.email ? `
-      <div style="margin-top:16px">
-        <button class="btn-secondary" onclick="closeHtmlModal();nachrichtAnPatient('${req.id}')" style="width:100%">${tl.anfragen_nachricht}</button>
-      </div>` : ''}
-    ${isPending ? `
-      <div style="display:flex;gap:12px;margin-top:20px;flex-wrap:wrap">
-        <button class="btn-primary" onclick="closeHtmlModal();approveAnfrage('${req.id}')" style="flex:1;min-width:120px"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align:-2px"><polyline points="20 6 9 17 4 12"/></svg> ${tl.anfragen_annehmen}</button>
-        <button class="btn-danger" onclick="closeHtmlModal();declineAnfrage('${req.id}')" style="flex:1;min-width:120px"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align:-2px"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg> ${tl.anfragen_ablehnen}</button>
-      </div>` : ''}
-  ` });
-}
+function showAnfrageDetail(requestId) { zeigeAnfrage(requestId); }
 
 // Bestaetigen laeuft ueber module/anfrage-bearbeiten.js: der Inhaber sieht dort
 // Therapeut, Datum, Uhrzeit, Leistung und Sitzungszahl und kann sie korrigieren,
 // bevor der Termin entsteht. Vorher gab es nur "annehmen wie eingetragen".
-async function approveAnfrage(requestId) {
+async function approveAnfrage(requestId, vorgabe = null) {
   const req = anfragenCurrentRequests.find(r => r.id === requestId);
-  if (req) await oeffneAnfrageBearbeiten(req);
+  if (req) await oeffneAnfrageBearbeiten(req, vorgabe);
 }
 
 function nachrichtAnPatient(requestId) {
@@ -16453,26 +16345,21 @@ async function declineAnfrage(requestId) {
 }
 
 function initAnfragenPanel() {
-  // Tab buttons
-  document.querySelectorAll('#panel-anfragen .tab-btn').forEach(btn => {
-    btn.addEventListener('click', () => {
-      document.querySelectorAll('#panel-anfragen .tab-btn').forEach(b => b.classList.remove('active'));
-      btn.classList.add('active');
-      loadAnfragen(btn.dataset.status);
-    });
-  });
-
-  mountAutoAnnahme({ supabase, ownerId: currentProfile?.id, showToast });
+  montiereAnfragenAnsicht({ API, tl: T.de, bestaetigen: approveAnfrage, ablehnen: declineAnfrage, nachricht: nachrichtAnPatient, neuLaden: () => loadAnfragen() });
+  const reiter = [...document.querySelectorAll('#panel-anfragen .tab-btn')];
+  const zeigeReiter = (status) => reiter.forEach(b => { const an = b.dataset.status === status; b.classList.toggle('active', an); b.setAttribute('aria-pressed', String(an)); });
+  zeigeReiter('pending');
+  // Läuft bei jedem Panelwechsel: Zuweisung statt addEventListener, sonst lädt ein Klick mehrfach.
+  reiter.forEach(btn => { btn.onclick = () => { zeigeReiter(btn.dataset.status); loadAnfragen(btn.dataset.status); }; });
 
   // Booking link
-  const ownerId = currentProfile?.id;
-  if (ownerId) {
+  const ownerId = currentProfile?.id, kopierBtn = document.getElementById('copyBookingLinkBtn');
+  if (ownerId && kopierBtn && !kopierBtn.onclick) {
+    mountAutoAnnahme({ supabase, ownerId, showToast });
     const linkInput = document.getElementById('bookingRequestLinkInput');
     const link = `${window.location.origin}/booking-request.html?business=${ownerId}`;
     if (linkInput) linkInput.value = link; mountWidgetEinbettung(linkInput?.parentElement?.parentElement);
-    document.getElementById('copyBookingLinkBtn')?.addEventListener('click', () => {
-      navigator.clipboard.writeText(link).then(() => showToast('Link kopiert!', 'success'));
-    });
+    kopierBtn.onclick = () => navigator.clipboard.writeText(link).then(() => showToast('Link kopiert!', 'success'));
   }
 
   loadAnfragen('pending');

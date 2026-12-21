@@ -850,32 +850,6 @@
   background: transparent;
 }
 
-/* Termin-Anfragen: der aktive Reiter war unsichtbar — die Knöpfe tragen ein
-   Inline-`background:transparent`, das die `.active`-Regel aus dashboard.css
-   schlägt (im neuen Design dort schon mit !important gelöst). */
-:root:not([data-design="neu"]) .anfragen-tabs .tab-btn.active {
-  background: var(--primary) !important; /* gegen Inline background:transparent */
-  color: var(--bg-card-solid) !important; /* gegen Inline-Textfarbe */
-}
-@media (hover: hover) and (pointer: fine) {
-  :root:not([data-design="neu"]) .anfragen-tabs .tab-btn:not(.active):hover {
-    background: var(--bg-hover) !important; /* gegen Inline background:transparent */
-  }
-}
-/* Buchungslink: die Klasse `.input-field` hat keine Regel — das Feld stand
-   ohne Innenabstand und mit Browser-Rahmen da. */
-:root:not([data-design="neu"]) #bookingRequestLinkInput {
-  height: 34px;
-  min-width: 0;
-  padding: 0 12px;
-  border: 1px solid var(--hw-linie);
-  border-radius: var(--hw-radius);
-  background: var(--bg-input);
-  color: var(--text-main);
-  font-family: inherit;
-}
-:root:not([data-design="neu"]) #bookingRequestLinkInput:focus-visible { outline: 2px solid var(--hw-blau); outline-offset: 1px; }
-
 /* Auswertungen: sechs Kennzahlen brachen bei 1440 px als 5 + 1 um. Ab 900 px
    drei Spalten (2 Reihen à 3), auf breiten Schirmen alle sechs in einer Reihe. */
 @media (min-width: 900px) {

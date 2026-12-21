@@ -69,15 +69,28 @@ export function waehleZeiten(zeiten, n = SLOTS_JE_TAG) {
 }
 
 /**
- * Lädt geprüfte freie Zeiten für eine Anfrage.
+ * Geprüfte freie Zeiten für den KI-Entwurf — nur die Beschriftung, mehr braucht das Modell nicht.
  * @returns {Promise<Array<{ label: string }>>} leer bei Fehler, Timeout oder fehlendem Therapeuten
  */
-export async function ladeSlotsFuerAnfrage({ req, API, fetchImpl = globalThis.fetch, jetzt = new Date(), timeoutMs = TIMEOUT_MS }) {
+export async function ladeSlotsFuerAnfrage(o) {
+  return (await ladeFreieZeiten(o)).map(({ label }) => ({ label }));
+}
+
+/**
+ * Lädt geprüfte freie Zeiten für eine Anfrage, mit Datum und Uhrzeit (Seite „Termin-Anfragen").
+ * `passt` = die Zeit liegt in der gewünschten Tageszeit (ohne Angabe immer wahr).
+ * `wunschZuerst`: ist die gewünschte Uhrzeit am gewünschten Tag frei, steht sie an erster Stelle.
+ * @returns {Promise<Array<{ datum: string, zeit: string, label: string, passt: boolean }>>} leer bei Fehler, Timeout oder fehlendem Therapeuten
+ */
+export async function ladeFreieZeiten({ req, API, fetchImpl = globalThis.fetch, jetzt = new Date(), timeoutMs = TIMEOUT_MS, wunschZuerst = false }) {
   const empId = req?.employee_id;
   if (!empId || !API || typeof fetchImpl !== 'function') return [];
   const dauer = Number(req?.services?.duration_minutes) || 30;
   const tageszeit = tageszeitAus(req?.notizen);
   const tage = kandidatenTage(req, heuteBerlin(jetzt));
+
+  const wunschTag = String(req?.preferred_date || '').slice(0, 10);
+  const wunschZeit = String(req?.preferred_time || '').slice(0, 5);
 
   const abbruch = new AbortController();
   const timer = setTimeout(() => abbruch.abort(), timeoutMs);
@@ -105,11 +118,14 @@ export async function ladeSlotsFuerAnfrage({ req, API, fetchImpl = globalThis.fe
       if (slots.length >= TAGE_MAX * SLOTS_JE_TAG) break;
       const passend = zeiten.filter((z) => passtZurTageszeit(z, tageszeit));
       const auswahl = waehleZeiten(passend.length ? passend : zeiten);
+      if (wunschZuerst && datum === wunschTag && zeiten.includes(wunschZeit)) {
+        auswahl.splice(0, auswahl.length, ...[wunschZeit, ...auswahl.filter((z) => z !== wunschZeit)].slice(0, SLOTS_JE_TAG));
+      }
       if (!auswahl.length) continue;
       if (new Set(slots.map((s) => s.datum)).size >= TAGE_MAX) break;
-      for (const z of auswahl) slots.push({ datum, label: formatTerminLabel(datum, z) });
+      for (const z of auswahl) slots.push({ datum, zeit: z, label: formatTerminLabel(datum, z), passt: passtZurTageszeit(z, tageszeit) });
     }
-    return slots.map(({ label }) => ({ label }));
+    return slots;
   } finally {
     clearTimeout(timer);
   }

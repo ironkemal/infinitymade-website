@@ -49,6 +49,7 @@ on:
       - 'dashboard-start.css'
       - 'termin-picker-karte.css'
       - 'praxura-handwerk.css'
+      - 'geteilte-ansicht.css'
       - 'praxura-design.css'
       - 'design/**'
       - 'dashboard.js'

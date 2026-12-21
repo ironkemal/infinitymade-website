@@ -147,6 +147,13 @@ export function ermittleZurueckSchritt({ doc, win = typeof window !== 'undefined
   const aktivesPanelEl = doc.querySelector('.panel.active');
   const aktivesPanelId = aktivesPanelEl?.id?.replace(/^panel-/, '') || '';
 
+  // Geteilte Seiten (module/geteilte-ansicht.js): auf dem Handy zurück zur Liste. Der sichtbare
+  // Zurück-Knopf der Seite entscheidet selbst, was er schließt (z. B. Rückfrage bei Änderungen).
+  const listenZurueck = [...(aktivesPanelEl?.querySelectorAll?.('.ga--auf .ga-zurueck') || [])].find((el) => istElementSichtbar(el, win) && el.getClientRects?.().length);
+  if (listenZurueck) {
+    return { art: 'detail', label: 'Zurück zur Liste', ausfuehren: () => { listenZurueck.click(); return true; } };
+  }
+
   if (aktivesPanelId === 'team') {
     const teamDetail = doc.getElementById('teamDetailView');
     const backBtn = doc.getElementById('empDetailBack');
