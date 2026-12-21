@@ -2,6 +2,8 @@
 
 Für Deutschland und den Fachbereich Podologie umfasst das Paket zehn vollständige neue Artikelentwürfe und acht vorbereitete Ergänzungen für bestehende URLs. Die Wochen sind eine mögliche Reihenfolge für die redaktionelle Freigabe. Woche 1 beginnt mit dem ersten freigegebenen Termin.
 
+Die aktuelle Priorisierung nach den vorliegenden Search-Console-Suchphrasen steht im [Folgepaket](seo-podologie-suchdaten-folgepaket.md). Dort haben Abrechnungssoftware und kostenlose Podologie-Software Vorrang. Vier weitere Entwürfe und zwei Texte für bestehende Zielseiten ergänzen den Wochenplan.
+
 ## Reihenfolge und Suchbegriffe
 
 | Woche | Neue Entwürfe | Bestehende URL und Schwerpunkt |
