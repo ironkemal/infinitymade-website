@@ -9,6 +9,7 @@
 // Wer volle Typen im Editor will, importiert modul-zu-modul OHNE '?v=' und
 // setzt den Cache-Buster nur dort, wo HTML das Einstiegsmodul lädt.
 declare module '*?v=*';
+declare module './praxura-app-bruecke.js?v=*';
 declare module './qr-svg.js?v=*';
 declare module './heilmittel-kuerzel.js?v=*';
 declare module './datum.js?v=*';
