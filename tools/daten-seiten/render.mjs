@@ -465,7 +465,7 @@ ${inhaltHtml}
 </main>
 
 ${FOOTER_HTML}
-<script src="/cookie-consent.js?v=20261021widerruf3"></script>
+<script src="/cookie-consent.js?v=20261221"></script>
 </body>
 </html>
 `;

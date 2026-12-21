@@ -51,20 +51,22 @@ docker compose logs -f umami   # "Listening on port 3000" gör
 
 ### 5. Tracking script'i siteye ekle
 
-`index.html` ve diğer public sayfaların `</head>` öncesine:
+Herkese açık tanıtım sayfalarında ortak `cookie-consent.js` kullanılır. Bu dosya Umami betiğini ziyaretçi onay verdikten sonra Praxura’nın kendi adresinden yükler, istatistikleri mevcut Umami sunucusuna gönderir. Demo görüşmesi sayfası da aynı akışı kullanır. Randevu değiştirme bağlantıları, uygulama ve hasta randevusu sayfaları kapsam dışındadır.
 
-```html
-<script defer src="https://analytics.infinitymade.de/script.js"
-        data-website-id="YOUR_WEBSITE_ID"></script>
-```
+Umami’de demo görüşmesi için üç olay bulunur:
 
-**Önemli:** `app.infinitymade.de` (dashboard) ve `admin.infinitymade.de`'ye **eklemiyoruz** — sadece public marketing pageleri ölç.
+1. `demo_buchung_klick` — Görüşme sayfasına giden bağlantıya tıklama.
+2. `demo_buchung_zeit_gewaehlt` — Saat seçme.
+3. `demo_buchung_bestaetigt` — Rezervasyon API’sinden başarılı yanıt alma.
+
+Olaylar sadece adlarıyla gönderilir. Form içeriği, seçilen saat ve rezervasyon kodu ölçüm verisine girmez.
 
 ### 6. Doğrulama
 
-- Tarayıcıda incognito → `infinitymade.de` aç
-- Network tab: `/script.js` 200 dönmeli, sonra `/api/send` POST'u gitmeli
-- Umami dashboard 1-2 dakika içinde ziyaret göstermeli
+- Gizli pencerede `praxura.de` aç. Onaydan önce Umami’ye ağ isteği gitmediğini kontrol et.
+- Onay verildiğinde tarayıcının Ağ sekmesinde `/vendor/umami-tracker.js` dosyasının yüklendiğini ve Umami sunucusuna giden `/api/send` isteğinin başarılı olduğunu doğrula. Umami panelinde aynı sayfa görüntülemesi görünmeli.
+- Onayı geri alıp sayfayı yenile. Umami’ye yeni istek gitmediğini kontrol et.
+- Rezervasyon onay olayını test ortamında, sahte rezervasyon yanıtıyla doğrula.
 
 ## Notlar
 

@@ -32,6 +32,9 @@ Ihrem Server" iddiası UWG §5 ve §434 BGB açar.
 | `zxing.js` | `@zxing/library@0.21.3`, npm + esbuild, pure JavaScript | `module/rezept-barcode-scan.js`, yerel PDF417 |
 | `qrcode.js` | `@zxing/library@0.21.3` (yalnız QRCodeWriter, derin esm yolları — 68 KB), `node tools/vendor/build-qrcode.mjs` | `module/qr-svg.js` → Einstellungen „App für Mitarbeiter“ (22.10.2026, onprem O-214); lisans `zxing.LICENSE` |
 | `pdfjs/pdf.mjs` + `pdfjs/pdf.worker.mjs` | `pdfjs-dist@4.10.38`, npm build çıktılarının birebir kopyası | aynı tarayıcı modülü, PDF sayfalarını yerelde render eder |
+| `umami-tracker.js` | Mevcut Umami örneğinin `https://analytics.infinitymade.de/script.js` çıktısı, 21.12.2026; MIT lisansı `umami-tracker.LICENSE` | `cookie-consent.js` onaydan sonra Praxura’nın açık tanıtım ve demo görüşmesi sayfalarında yükler |
+
+`umami-tracker.js` SHA-256 değeri `be444c289ac019af8486b50fe2bbf2fdb2890812fb945dc78940b6781a68ac52`.
 
 ### M3 — Barcode / PDF (07.10.2026)
 

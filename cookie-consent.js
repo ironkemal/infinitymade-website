@@ -33,10 +33,15 @@
 // irreführenden Text aus Punkt 1 erteilt. Wer damals zugestimmt hat, wird einmal
 // erneut gefragt. Das kostet kurz Messdaten und ist trotzdem richtig.
 (function () {
+  // Umbuchungslinks enthalten einen Zugangstoken und bleiben messungsfrei.
+  if (new URLSearchParams(location.search).has('reschedule')) return;
   var WEBSITE_ID = 'fa4b493b-35cd-4555-b667-b6a5439471e6';
-  var SRC = 'https://analytics.infinitymade.de/script.js';
+  var TRACKER_SRC = '/vendor/umami-tracker.js?v=20261221';
+  var COLLECTOR = 'https://analytics.infinitymade.de';
   var KEY = 'cookie_consent';
   var ZEIT_KEY = 'cookie_consent_zeitpunkt';
+  var UMFANG_KEY = 'cookie_consent_umami_umfang';
+  var UMFANG = 'marketing-demo-1';
   var GUELTIG_TAGE = 365;
   var WIDERRUF_COOKIE = '__Host-praxura_consent_widerruf';
   var widerrufAusstehend = false;
@@ -48,18 +53,43 @@
   // Widerruf verstummen, selbst wenn Browser-Speicherung inzwischen fehlschlägt.
   // https://docs.umami.is/docs/tracker-configuration#data-before-send
   function praxuraUmamiVorSenden(/** @type {any} */ _typ, /** @type {any} */ payload) {
-    return messungErlaubt && widerrufMarker() === false ? payload : false;
+    if (!messungErlaubt || widerrufMarker() !== false) return false;
+    if (typeof payload.url === 'string') payload.url = payload.url.split(/[?#]/, 1)[0];
+    if (payload.referrer) {
+      try {
+        var verweis = new URL(payload.referrer, location.origin);
+        payload.referrer = verweis.origin === location.origin ? verweis.pathname : verweis.origin;
+      } catch (_) { payload.referrer = ''; }
+    }
+    return payload;
   }
   /** @type {any} */ (window).praxuraUmamiVorSenden = praxuraUmamiVorSenden;
 
+  /** @param {'demo_buchung_klick' | 'demo_buchung_zeit_gewaehlt' | 'demo_buchung_bestaetigt'} ereignis */
+  function praxuraDemoBuchungMessen(ereignis) {
+    if (!messungErlaubt || widerrufMarker() !== false) return;
+    var tracker = /** @type {any} */ (window).umami;
+    if (!tracker || typeof tracker.track !== 'function') return;
+    try {
+      // Messfehler dürfen Klicks oder eine bestätigte Buchung nicht beeinflussen.
+      Promise.resolve(tracker.track(ereignis)).catch(function () {});
+    } catch (_) { /* Die Buchung bleibt von der Messung unabhängig. */ }
+  }
+  /** @type {any} */ (window).praxuraDemoBuchungMessen = praxuraDemoBuchungMessen;
+
   function injectUmami() {
     if (geladen || !messungErlaubt || widerrufMarker() !== false) return;              // doppeltes Einhängen verhindern
+    if (location.hostname !== 'praxura.de' && location.hostname !== 'www.praxura.de') return;
     geladen = true;
     var s = document.createElement('script');
     s.defer = true;
-    s.src = SRC;
+    s.src = TRACKER_SRC;
+    s.referrerPolicy = 'no-referrer';
     s.setAttribute('data-website-id', WEBSITE_ID);
+    s.setAttribute('data-host-url', COLLECTOR);
     s.setAttribute('data-before-send', 'praxuraUmamiVorSenden');
+    s.setAttribute('data-exclude-search', 'true');
+    s.setAttribute('data-exclude-hash', 'true');
     document.head.appendChild(s);
   }
 
@@ -104,7 +134,9 @@
     try {
       var wert = localStorage.getItem(KEY);
       if (wert !== 'accepted' && wert !== 'declined') return null;
-      var ts = parseInt(localStorage.getItem(ZEIT_KEY) || '0', 10);
+      var zeitpunkt = localStorage.getItem(ZEIT_KEY);
+      if (wert === 'accepted' && localStorage.getItem(UMFANG_KEY) !== UMFANG + ':' + zeitpunkt) return null;
+      var ts = parseInt(zeitpunkt || '0', 10);
       if (!ts) return null;                                   // Altbestand → neu fragen
       if (Date.now() - ts > GUELTIG_TAGE * 86400000) return null;  // abgelaufen → neu fragen
       // Ein alter Opt-in darf nicht aktiviert werden, wenn der Browser dessen
@@ -123,6 +155,7 @@
       var zeitpunkt = String(Date.now());
       localStorage.setItem(KEY, wert);
       localStorage.setItem(ZEIT_KEY, zeitpunkt);
+      if (wert === 'accepted') localStorage.setItem(UMFANG_KEY, UMFANG + ':' + zeitpunkt);
       if (localStorage.getItem(KEY) === wert && localStorage.getItem(ZEIT_KEY) === zeitpunkt) {
         if (wert === 'declined') {
           widerrufAusstehend = false;
@@ -171,7 +204,8 @@
     text.appendChild(document.createTextNode(
       'Wir möchten die Nutzung dieser Website statistisch auswerten (Umami, selbst '
       + 'gehostet in Deutschland, cookie-frei). Dafür wird ein Messskript geladen, das '
-      + 'Seitenaufruf, Referrer, Sprache und Bildschirmgröße überträgt. Ihre Einwilligung '
+      + 'Seitenaufruf, Referrer, Sprache und Bildschirmgröße überträgt. Bei der Demo-Buchung '
+      + 'messen wir die Schritte bis zur Bestätigung ohne Formulardaten. Ihre Einwilligung '
       + 'ist freiwillig und jederzeit widerrufbar. Mehr dazu in unserer '
     ));
     var link = document.createElement('a');
@@ -225,8 +259,11 @@
     // ── Widerruf: drei Wege, damit er wirklich so einfach ist wie die Erteilung ──
     // 1. Ein Link/Button mit [data-cookie-einstellungen] auf beliebiger Seite.
     document.addEventListener('click', function (e) {
-      var ausloeser = e.target && (e.target instanceof Element) && e.target.closest('[data-cookie-einstellungen]');
+      if (!(e.target instanceof Element)) return;
+      var ausloeser = e.target.closest('[data-cookie-einstellungen]');
       if (ausloeser) { e.preventDefault(); zeigeBanner(); }
+      var link = e.target.closest('a[href="/demo-booking.html"]');
+      if (!e.defaultPrevented && link) praxuraDemoBuchungMessen('demo_buchung_klick');
     });
     // 2. Der Anker `#cookie-einstellungen` — funktioniert damit als Link von JEDER
     //    Seite aus (`/datenschutz.html#cookie-einstellungen`), ohne dass 30 Footer

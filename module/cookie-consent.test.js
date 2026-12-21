@@ -20,6 +20,11 @@ import { fileURLToPath } from 'node:url';
 
 const WURZEL = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const QUELLE = fs.readFileSync(path.join(WURZEL, 'cookie-consent.js'), 'utf8');
+const ACCEPTED = (time = Date.now()) => ({
+  cookie_consent: 'accepted',
+  cookie_consent_zeitpunkt: String(time),
+  cookie_consent_umami_umfang: 'marketing-demo-1:' + time,
+});
 
 /** Minimales DOM — nur das, was das Skript wirklich anfasst. */
 function lauf(gespeichert = {}, hash = '', schreibbar = true, fehler = {}, cookies = {}) {
@@ -88,7 +93,11 @@ function lauf(gespeichert = {}, hash = '', schreibbar = true, fehler = {}, cooki
     },
   });
   globalThis.window = { addEventListener: (typ, fn) => { events[typ] = fn; } };
-  globalThis.location = { hash, reload: () => { reloads++; } };
+  const hostname = fehler.hostname || 'praxura.de';
+  globalThis.location = {
+    hash, hostname, origin: 'https://' + hostname, search: fehler.search || '',
+    reload: () => { reloads++; },
+  };
 
   new Function(QUELLE)();
 
@@ -101,7 +110,8 @@ function lauf(gespeichert = {}, hash = '', schreibbar = true, fehler = {}, cooki
     storage: () => events.storage?.(),
     einstellungen: () => fenster.praxuraCookieEinstellungen(),
     reloads: () => reloads,
-    vorSenden: (payload) => fenster.praxuraUmamiVorSenden('event', payload),
+    vorSenden: (payload) => fenster.praxuraUmamiVorSenden?.('event', payload),
+    demoEreignis: (name) => fenster.praxuraDemoBuchungMessen?.(name),
     skriptAttribute: () => doc.head.children[0]?.attrs,
     knopf: (name) => {
       const b = banner();
@@ -142,7 +152,7 @@ test('Widerruf bleibt bei blockierter Speicherung wirksam und lädt kein altes a
 });
 
 test('altes accepted wird ohne schreibbaren Speicher nicht erneut aktiviert', () => {
-  const l = lauf({ cookie_consent: 'accepted', cookie_consent_zeitpunkt: String(Date.now()) }, '', false);
+  const l = lauf(ACCEPTED(), '', false);
   assert.equal(l.geladeneSkripte.length, 0);
   assert.ok(l.banner());
   assert.equal(l.vorSenden({ event: 'auto' }), false);
@@ -179,6 +189,7 @@ test('Akzeptieren speichert mit Zeitstempel und lädt genau einmal', () => {
   u.knopf('Akzeptieren')._click();
   assert.equal(u.speicher.cookie_consent, 'accepted');
   assert.ok(Number(u.speicher.cookie_consent_zeitpunkt) > 0, 'kein Zeitstempel gespeichert');
+  assert.equal(u.speicher.cookie_consent_umami_umfang, 'marketing-demo-1:' + u.speicher.cookie_consent_zeitpunkt);
   assert.equal(u.geladeneSkripte.length, 1);
   assert.equal(u.banner(), null, 'Banner blieb stehen');
 });
@@ -195,7 +206,7 @@ test('Ablehnen lädt nichts und fragt nicht erneut', () => {
 });
 
 test('eine frische Zustimmung lädt sofort, ohne erneut zu fragen', () => {
-  const u = lauf({ cookie_consent: 'accepted', cookie_consent_zeitpunkt: String(Date.now()) });
+  const u = lauf(ACCEPTED());
   assert.equal(u.geladeneSkripte.length, 1);
   assert.equal(u.banner(), null);
 });
@@ -208,17 +219,14 @@ test('Zustimmung ohne Zeitstempel gilt nicht weiter', () => {
 });
 
 test('nach dreizehn Monaten wird erneut gefragt', () => {
-  const u = lauf({
-    cookie_consent: 'accepted',
-    cookie_consent_zeitpunkt: String(Date.now() - 400 * 86400000),
-  });
+  const u = lauf(ACCEPTED(Date.now() - 400 * 86400000));
   assert.ok(u.banner(), 'abgelaufene Zustimmung gilt weiter');
   assert.equal(u.geladeneSkripte.length, 0);
 });
 
 test('der Widerruf ist erreichbar — Anker und globale Funktion', () => {
   const perAnker = lauf(
-    { cookie_consent: 'accepted', cookie_consent_zeitpunkt: String(Date.now()) },
+    ACCEPTED(),
     '#cookie-einstellungen');
   assert.ok(perAnker.banner(), 'der Anker öffnet die Einstellungen nicht');
 
@@ -236,8 +244,72 @@ test('zweimal Akzeptieren hängt das Messskript nicht doppelt ein', () => {
   assert.equal(u.geladeneSkripte.length, 1, 'doppelt eingehängt');
 });
 
-const ACCEPTED = () => ({ cookie_consent: 'accepted', cookie_consent_zeitpunkt: String(Date.now()) });
 const MARKER = '__Host-praxura_consent_widerruf';
+
+test('vorherige Zustimmung deckt die neue Demo-Messung erst nach erneutem Opt-in', () => {
+  const l = lauf({ ...ACCEPTED(), cookie_consent_umami_umfang: undefined });
+  assert.ok(l.banner());
+  assert.equal(l.geladeneSkripte.length, 0);
+  l.knopf('Akzeptieren')._click();
+  assert.equal(l.geladeneSkripte.length, 1);
+  const alterTab = lauf({ ...l.speicher, cookie_consent_zeitpunkt: String(Date.now() - 10_000) });
+  assert.ok(alterTab.banner());
+  assert.equal(alterTab.geladeneSkripte.length, 0);
+});
+
+test('Umbuchungslinks und der App-Host laden Umami auch mit Zustimmung nicht', () => {
+  const umbuchen = lauf(ACCEPTED(), '', true, { search: '?reschedule=synthetisch' });
+  assert.equal(umbuchen.banner(), null);
+  assert.equal(umbuchen.geladeneSkripte.length, 0);
+  assert.equal(lauf(ACCEPTED(), '', true, { hostname: 'portal.example.test' }).geladeneSkripte.length, 0);
+});
+
+test('Umami-Payload enthält keine Suchparameter, Fragmente oder fremden Referrer-Pfade', () => {
+  const l = lauf(ACCEPTED());
+  assert.equal(l.skriptAttribute()['data-exclude-search'], 'true');
+  assert.equal(l.skriptAttribute()['data-exclude-hash'], 'true');
+  assert.deepEqual(l.vorSenden({
+    url: 'https://praxura.de/demo-booking.html?synthetisch=1#test',
+    referrer: 'https://example.test/privat?synthetisch=1#test',
+  }), {
+    url: 'https://praxura.de/demo-booking.html',
+    referrer: 'https://example.test',
+  });
+  assert.deepEqual(l.vorSenden({
+    url: '/demo-booking.html',
+    referrer: 'https://praxura.de/praxissoftware-podologie.html?synthetisch=1#test',
+  }), { url: '/demo-booking.html', referrer: '/praxissoftware-podologie.html' });
+});
+
+test('Demo-Messung sendet nach Einwilligung nur den Ereignisnamen und blockiert nach Widerruf', () => {
+  const l = lauf();
+  const aufrufe = [];
+  window.umami = { track: (...args) => aufrufe.push(args) };
+  l.demoEreignis('demo_buchung_klick');
+  assert.deepEqual(aufrufe, []);
+  l.knopf('Akzeptieren')._click();
+  l.demoEreignis('demo_buchung_zeit_gewaehlt');
+  l.einstellungen();
+  l.knopf('Ablehnen')._click();
+  l.demoEreignis('demo_buchung_bestaetigt');
+  assert.deepEqual(aufrufe, [['demo_buchung_zeit_gewaehlt']]);
+});
+
+test('Umami lädt lokal und übermittelt an den bereits freigegebenen Collector', () => {
+  const l = lauf(ACCEPTED());
+  const [tracker] = l.geladeneSkripte;
+  assert.match(tracker, /^\/vendor\/umami-tracker\.js\?v=\d{8}$/);
+  assert.ok(fs.existsSync(path.join(WURZEL, tracker.split('?', 1)[0].slice(1))));
+  const collector = l.skriptAttribute()['data-host-url'];
+  const config = JSON.parse(fs.readFileSync(path.join(WURZEL, 'vercel.json'), 'utf8'));
+  const csp = config.headers
+    .filter(regel => new RegExp('^' + regel.source + '$').test('/demo-booking.html'))
+    .flatMap(regel => regel.headers)
+    .find(header => header.key === 'Content-Security-Policy').value;
+  const direktiven = csp.split(';').map(direktive => direktive.trim().split(/\s+/));
+  assert.ok(direktiven.find(d => d[0] === 'script-src').includes("'self'"));
+  assert.ok(direktiven.find(d => d[0] === 'connect-src').includes(collector));
+});
 
 for (const blockiert of [null, 'cookie_consent', 'cookie_consent_zeitpunkt']) {
   test(`fehlgeschlagener Widerruf entfernt beide Schlüssel unabhängig (${blockiert})`, () => {

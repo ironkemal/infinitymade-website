@@ -1214,6 +1214,7 @@
     state.selectedTime = time;
     state.step = 2;
     renderRight();
+    window.praxuraDemoBuchungMessen?.('demo_buchung_zeit_gewaehlt');
   }
 
   /* ─────────────────────────────────────────
@@ -1373,6 +1374,7 @@
       };
       state.step = 3;
       renderRight();
+      if (data.ok === true) window.praxuraDemoBuchungMessen?.('demo_buchung_bestaetigt');
 
     } catch(e) {
       showLoading(false);
@@ -1470,5 +1472,6 @@
     <a href="/datenschutz.html" style="color: inherit; text-decoration: underline; margin: 0 0.75rem;">Datenschutz</a> ·
     <a href="/datenschutz.html#cookie-einstellungen" style="color: inherit; text-decoration: underline; margin: 0 0.75rem;">Cookie-Einstellungen</a>
   </footer>
+  <script src="/cookie-consent.js?v=20261221"></script>
 </body>
 </html>
