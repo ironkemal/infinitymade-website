@@ -71,6 +71,19 @@ tags: [sitzung, testbox, box, onprem, o-33, o-222, zaehler, lizenz, update, hetz
   `ab2a1fd7`, die drei O-290-Schutzstellen werden in `dashboard.js` ausgeliefert. Klick-Abnahme mit Anmeldung auf der
   neuen Box steht noch aus.
 
+## Neue Box `zaun-ameise-69` — Abnahme 21.12.2026 abends
+
+- Box `0.7.1+6b6505c`, API und Frontend gleiche Revision. Mit Anmeldung von Melih geprüft, ohne Eingriff:
+  39 Seiten ohne Konsolen-/HTTP-Fehler, „Zuweiser“ weg (O-290 bestätigt), 65/65 Tabellen, Schema `0188`,
+  Zähler ok, Sicherheit von außen wie bei der alten Box.
+- **Lizenz:** Ops lehnt die neu installierte Box ab, solange sie dort keiner Lizenz zugeordnet ist → in Ops
+  „Box-Praxen: Plätze & Lizenz“ zuordnen, dann „Lizenz aktualisieren“. Vorher sind neue Behandler/Standorte gesperrt.
+- **Fehler aus `6b6505ce`, behoben in `77b1ee3c`:** `mountKiEinstellungen` bekommt `apiBase = API + '/ai'`; der neue
+  Lizenzabgleich hängte `/api/lizenz/aktualisieren` an → `/api/ai/api/…` → 404. Lehre: Module, die eine KI-Basis
+  bekommen, bilden Nicht-KI-URLs nie durch Anhängen. Fund über `docker compose logs api` (Pfad im Zugriffslog).
+- **Cache:** Box-Caddy liefert `module/*.js` ohne `Cache-Control` (nur ETag/Last-Modified) → Browser cachen
+  heuristisch. Darum bei jeder Moduländerung `?v=` in allen Importeuren hochziehen.
+
 ## Offen
 
 1. ~~Befund 3~~ erledigt; offen nur: nächtliches Auto-Update mit dem nächsten Paar (`ff9ad801`) prüfen.
