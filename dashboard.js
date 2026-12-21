@@ -5,7 +5,7 @@ import { planungVerdrahten, raumFelder, sondertagGesperrt, raumAktionsTermin, mo
 import { initTeamAnwesenheit, zeigeAnwesenheit, zeigeAnwesenheitsVerlauf } from './module/team-anwesenheit.js?v=20261210team3'; import { anzeigeName, verdrahteTeamKarten, reiterLaedt, setzeNurLesen, pruefeArbeitszeiten } from './module/team-ansicht.js?v=20261209team1'; import { verlassenErlaubt } from './module/anstellung.js?v=20261209team1'; import { zuordnungSpeichern, ZUORDNUNG_FEHLER } from './module/leistung-zuordnung.js?v=20261210team1';
 import { pruefeStartprofil, zeigeStartfehler } from './module/app-start.js';
 import { createPendingGuard, setzeSpeichernText } from './module/rechnung-speichern.js?v=20261010zc';
-import { mountKiEinstellungen } from './module/ki-einstellungen.js?v=20261213b3'; import { mountSystemstatus } from './module/systemstatus.js?v=20261124st1'; import { kanalStatusBehandler } from './module/realtime-status.js?v=20261123rt1';
+import { mountKiEinstellungen } from './module/ki-einstellungen.js?v=20261221kl1'; import { mountSystemstatus } from './module/systemstatus.js?v=20261124st1'; import { kanalStatusBehandler } from './module/realtime-status.js?v=20261123rt1';
 import { runMailDraftInUi, requestKiTask, makeKiUiDependencies, refreshKiControls } from './module/ki-client.js?v=20261213b3'; import { mountComposeMailKi } from './module/mail-ki.js?v=20261213b3';
 import { zeigeKiRueckfrageDialog } from './module/ki-rueckfrage.js?v=20261213b3';
 import { dsgvoVerdrahten } from './module/dsgvo-client.js?v=20261002';

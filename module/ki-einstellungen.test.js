@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mountKiEinstellungen } from './ki-einstellungen.js';
+import { mountKiEinstellungen, lizenzAktualisierenUrl } from './ki-einstellungen.js';
 
 function createContainerFixture() {
   let html = '';
@@ -150,4 +150,11 @@ test('ki-client: Verbindungstest liefert nur ok/Code, Texte verständlich', asyn
   assert.deepEqual(await testeKiVerbindung({ getToken: async () => 't', fetchImpl: async () => { throw new Error('x'); } }), { ok: false, code: 'AI_VERBINDUNG_FEHLGESCHLAGEN' });
   assert.equal(verbindungstestText('AI_HTTP_401'), 'Der Schlüssel wurde abgelehnt.');
   assert.match(verbindungstestText('IRGENDWAS'), /nicht hergestellt/);
+});
+
+test('lizenzAktualisierenUrl: KI-Basis /api/ai → /api/lizenz/aktualisieren (Testbox 21.12.: kein /api/ai/api/…)', () => {
+  assert.equal(lizenzAktualisierenUrl('/api/ai'), '/api/lizenz/aktualisieren');
+  assert.equal(lizenzAktualisierenUrl('/api/ai/'), '/api/lizenz/aktualisieren');
+  assert.equal(lizenzAktualisierenUrl('https://backend.example/api/ai'), 'https://backend.example/api/lizenz/aktualisieren');
+  assert.equal(lizenzAktualisierenUrl('/api'), '/api/lizenz/aktualisieren');
 });

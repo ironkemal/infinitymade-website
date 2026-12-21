@@ -1,6 +1,16 @@
 import { getKiConfig, updateOwnerOptIn, setzeKiAufgaben, testeKiVerbindung, verbindungstestText, CURRENT_EINWILLIGUNG_VERSION, refreshKiControls } from './ki-client.js?v=20261213b3';
 import { mountKiNutzung } from './ki-nutzung.js?v=20261213b3';
 
+/**
+ * URL für POST /api/lizenz/aktualisieren aus der KI-Basis (`API + '/ai'`) ableiten.
+ * Testbox 21.12.2026: `${apiBase}/api/lizenz/aktualisieren` ergab `/api/ai/api/lizenz/aktualisieren` → 404,
+ * der Knopf „Status aktualisieren“ holte die Lizenz nie.
+ * @param {unknown} apiBase
+ */
+export function lizenzAktualisierenUrl(apiBase) {
+  return `${String(apiBase || '').replace(/\/+$/, '').replace(/\/ai$/, '')}/lizenz/aktualisieren`;
+}
+
 /** @param {unknown} t */
 const escapeText = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c] || c));
 
@@ -175,8 +185,7 @@ export async function mountKiEinstellungen(container, deps = {}) {
         const fetchFn = deps.fetchImpl || globalThis.fetch;
         const tok = typeof deps.getSessionToken === 'function' ? await deps.getSessionToken() : null;
         if (typeof fetchFn === 'function' && tok) {
-          const base = String(deps.apiBase || '').replace(/\/$/, '');
-          await fetchFn(`${base}/api/lizenz/aktualisieren`, {
+          await fetchFn(lizenzAktualisierenUrl(deps.apiBase), {
             method: 'POST',
             headers: { Authorization: `Bearer ${tok}` },
           }).catch(() => null);
