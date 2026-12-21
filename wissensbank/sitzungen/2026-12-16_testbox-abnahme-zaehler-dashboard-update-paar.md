@@ -84,8 +84,33 @@ tags: [sitzung, testbox, box, onprem, o-33, o-222, zaehler, lizenz, update, hetz
 - **Cache:** Box-Caddy liefert `module/*.js` ohne `Cache-Control` (nur ETag/Last-Modified) → Browser cachen
   heuristisch. Darum bei jeder Moduländerung `?v=` in allen Importeuren hochziehen.
 
-## Offen
+## Gesamtüberblick dieser Sitzung (16.–21.12.2026)
 
-1. ~~Befund 3~~ erledigt; offen nur: nächtliches Auto-Update mit dem nächsten Paar (`ff9ad801`) prüfen.
-2. Phase A weiter: A2 Sperrtest, A3 Vertretung/Azubi, A4 Physio 0180–0186, A5–A9 Update/Log-Limit/Images/Disk-Alarm/Neustart, A10 Mehrstandort, A14–A16 Sicherung auf den Mac + Snapshot.
-3. Phase B: Snapshot „vor Praxura“, Neuinstallation mit Wiederverbindungs-Code, Restore.
+| Was | Commit | Stand |
+|---|---|---|
+| Zähler-Selbstcheck zählt Realtime-Publikation nicht mehr | `c244d1c6` | live, auf Box bestätigt |
+| Dashboard-Start auf der Box (Null-Wächter Paketzeilen) | `405f9840` | live, auf Box bestätigt |
+| O-222 Paar-Build (umgesetzt von paralleler Sitzung, eigene Fassung verworfen) | `7c5f18f7`, `856141c4` | live, Paar je Push geprüft |
+| O-290 Box ohne `b2b_contacts`/`email_logs` (Menü, Mail-Verlauf, Arztbericht) + Wächtertest | `ab2a1fd7` | live, auf neuer Box bestätigt |
+| KI-Knopf „Status aktualisieren“ → richtige Lizenz-URL | `77b1ee3c` | live (SaaS), Box ab nächstem Update |
+| Doku | `00432993`, `c0d2ff75`, `430673af`, `cc9e520a`, `51b5973e` | gepusht |
+
+Phase C (Neuinstallation) ist gelaufen: neue Box `zaun-ameise-69`, abgenommen am 21.12.
+
+## Offen (Stand 21.12.2026, 23 Uhr)
+
+1. **Melih — Lizenz in Ops zuordnen:** `zaun-ameise-69` unter „Box-Praxen: Plätze & Lizenz“ einer Lizenz zuordnen.
+   Danach auf der Box „Lizenz aktualisieren“ (A1) → erwartet `quelle: lizenz`, Grenzen sichtbar.
+2. **22.12. prüfen (nach Auto-Update 03:40 und Sicherung 01:09):** Version ≥ `51b5973`, API- und Frontend-Revision
+   gleich (Beweis für O-222 „gelöst“: Update ohne Eingriff); KI-Knopf „Status aktualisieren“ ohne
+   `/api/ai/api/…` im `docker compose logs api`; Status „Sicherung“ nicht mehr „keine“.
+3. **A2 Sperrtest:** Ops-Grenze Behandler unter die Nutzung senken → Box lehnt neuen Behandler mit 409 ab → zurücksetzen.
+4. **Phase A Rest:** A3 Vertretung/Azubi, A4 Physio 0180–0186, A5–A9 Update/Log-Limit/Images/Disk-Alarm/Neustart,
+   A10 Mehrstandort, A14–A16 Sicherung auf den Mac + Snapshot.
+5. **Phase B:** Snapshot, Neuinstallation mit Wiederverbindungs-Code, Restore der Sicherung.
+6. **Sicherung nur lokal:** externes Sicherungsziel einrichten (Statusseite meldet sonst dauerhaft „warnung“).
+7. **`onprem` fragen:** Caddy liefert `module/*.js` ohne `Cache-Control` → Browser cachen heuristisch; bewusst oder
+   `no-cache` setzen? Bis dahin `?v=` in allen Importeuren hochziehen.
+8. **DNS aufräumen:** `schnee-strand-29.box.praxura.de` zeigt noch auf den Server (TLS-Alarm) — Eintrag entfernen oder
+   bewusst stehen lassen.
+9. **Später (Melih):** Hetzner-Firewall-Regel 22/tcp automatisch auf die aktuelle IP setzen.
