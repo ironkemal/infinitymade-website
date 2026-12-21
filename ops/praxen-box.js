@@ -4,7 +4,7 @@
 // die Box übernimmt die Lizenz beim nächsten Abruf. Gezählt werden Behandler:innen inkl. Inhaber:in, Empfang ist frei.
 // Die Grenze gehört allein nach Merkez (LIZENZ-VERTRAG.md §5) — hier wird nichts gespeichert.
 import { sb, $, esc, toast, openModal, myRole } from './app.js?v=20261204b';
-import { t, extendDict } from './i18n.js?v=20261204b';
+import { t, extendDict } from './i18n.js?v=20261221a';
 import { cockpitFetch, merkezStatus } from './cockpit-api.js?v=20261204b';
 
 /** Standardplätze je Box-Paket (Gleichlauf mit api-backend/lib/pakete.js, Test tools/ops-praxen-box.test.js). */
@@ -30,6 +30,11 @@ const DE = {
   'pbx.bad.paket': 'Wähle ein Paket.', 'pbx.bad.plaetze': 'Behandler-Plätze: ganze Zahl von 1 bis 500.',
   'pbx.bad.standorte': 'Standorte: ganze Zahl von 1 bis 50.', 'pbx.bad.bis': 'Gib ein Datum für „Gültig bis“ an, frühestens heute.',
   'pbx.bad.server': 'Nicht gespeichert: {reason}',
+  'pbx.ende.btn': 'Vertrag beenden …', 'pbx.ende.title': 'Vertrag beenden: {name}',
+  'pbx.ende.desc': 'Setzt das Vertragsende in der Lizenz. Bis zu diesem Tag (Ende des Tages, Berlin) läuft alles normal; danach wechselt die Box in den Lesemodus: Daten ansehen und exportieren bleiben möglich, neue Behandlungen, Abrechnung und KI nicht. Zertifikat und Sicherheitsupdates laufen weiter. Kein Missbrauchs-Sperren: die Box wird nicht abgeschnitten.',
+  'pbx.ende.f.datum': 'Vertragsende (letzter Tag)', 'pbx.ende.hint': 'Vorschlag: Ende des nächsten Monats (AGB § 6: einen Monat zum Monatsende).',
+  'pbx.ende.go': 'Vertragsende speichern', 'pbx.ende.ok': 'Vertragsende gespeichert: {datum}. Die Box übernimmt es beim nächsten Abruf.',
+  'pbx.ende.keineLizenz': 'Diese Box hat noch keine Lizenz — erst Plätze freigeben, dann Vertragsende setzen.',
 };
 const EN = {
   'pbx.title': 'Box practices: seats & licence',
@@ -49,6 +54,11 @@ const EN = {
   'pbx.bad.paket': 'Choose a package.', 'pbx.bad.plaetze': 'Practitioner seats: whole number from 1 to 500.',
   'pbx.bad.standorte': 'Locations: whole number from 1 to 50.', 'pbx.bad.bis': 'Enter a “valid until” date, today or later.',
   'pbx.bad.server': 'Not saved: {reason}',
+  'pbx.ende.btn': 'End contract …', 'pbx.ende.title': 'End contract: {name}',
+  'pbx.ende.desc': 'Sets the contract end in the licence. Until that day (end of day, Berlin) everything runs normally; afterwards the box switches to read-only mode: viewing and exporting data stay possible, new treatments, billing and AI do not. Certificate and security updates continue. This is not an abuse block: the box is not cut off.',
+  'pbx.ende.f.datum': 'Contract end (last day)', 'pbx.ende.hint': 'Suggestion: end of next month (terms § 6: one month to month end).',
+  'pbx.ende.go': 'Save contract end', 'pbx.ende.ok': 'Contract end saved: {datum}. The box applies it on its next fetch.',
+  'pbx.ende.keineLizenz': 'This box has no licence yet — release seats first, then set the contract end.',
 };
 const TR = {
   ...EN,
@@ -61,6 +71,11 @@ const TR = {
   'pbx.edit': 'Kontenjan ver: {name}', 'pbx.f.plaetze': 'Terapist kontenjanı (sahibi dahil)', 'pbx.f.standorte': 'Şubeler',
   'pbx.f.bis': 'Geçerlilik', 'pbx.save': 'Kaydet', 'pbx.cancel': 'Vazgeç',
   'pbx.ok': 'Kaydedildi: {n} terapist kontenjanı. Box bir sonraki alımda uygular.',
+  'pbx.ende.btn': 'Sözleşmeyi bitir …', 'pbx.ende.title': 'Sözleşmeyi bitir: {name}',
+  'pbx.ende.desc': 'Lisansa sözleşme sonunu yazar. O güne kadar (gün sonu, Berlin) her şey normal çalışır; sonra kutu salt-okunur moda geçer: veriyi görme ve dışa aktarma sürer, yeni tedavi, faturalama ve YZ kapanır. Sertifika ve güvenlik güncellemeleri sürer. Kötüye kullanım engeli değildir: kutu kesilmez.',
+  'pbx.ende.f.datum': 'Sözleşme sonu (son gün)', 'pbx.ende.hint': 'Öneri: gelecek ayın sonu (AGB § 6: bir ay önceden, ay sonuna).',
+  'pbx.ende.go': 'Sözleşme sonunu kaydet', 'pbx.ende.ok': 'Sözleşme sonu kaydedildi: {datum}. Kutu bir sonraki alımda uygular.',
+  'pbx.ende.keineLizenz': 'Bu kutunun henüz lisansı yok — önce kontenjan ver, sonra sözleşme sonunu yaz.',
 };
 extendDict('de', DE); extendDict('en', EN); extendDict('tr', TR);
 
@@ -107,6 +122,19 @@ export function lizenzBody(f, heute = datumBerlin(Math.floor(Date.now() / 1000))
   if (!/^\d+$/.test(String(f.standorte).trim()) || standorte < 1 || standorte > MAX_STANDORTE) return { ok: false, fehler: 'pbx.bad.standorte' };
   if (!/^\d{4}-\d{2}-\d{2}$/.test(String(f.bis || '')) || f.bis < heute) return { ok: false, fehler: 'pbx.bad.bis' };
   return { ok: true, body: { paket, max_behandler: plaetze, max_standorte: standorte, gueltig_bis: f.bis } };
+}
+
+/** Vorschlag Vertragsende: letzter Tag des nächsten Monats (AGB § 6: einen Monat zum Monatsende). heute = JJJJ-MM-TT. */
+export function vertragsendeVorschlag(heute = datumBerlin(Math.floor(Date.now() / 1000))) {
+  const [j, m] = heute.split('-').map(Number);
+  const d = new Date(Date.UTC(j, m + 1, 0)); // m ist 1-basiert → Monat m+1 (0-basiert m) endet bei Tag 0 von m+2
+  return d.toISOString().slice(0, 10);
+}
+
+/** Formular → Body für POST /boxes/:name/lizenz: nur gueltig_bis, Lizenz-Stand bleibt aktiv (Konsey 21.12.2026). */
+export function vertragsendeBody(bis, heute = datumBerlin(Math.floor(Date.now() / 1000))) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(bis || '')) || bis < heute) return { ok: false, fehler: 'pbx.bad.bis' };
+  return { ok: true, body: { gueltig_bis: bis } };
 }
 
 const darfLesen = () => ['founder', 'tech'].includes(myRole());
@@ -221,6 +249,7 @@ function openLizenz(name, nachSpeichern) {
     },
     actions: [
       { label: t('pbx.cancel'), onClick: () => true },
+      { label: t('pbx.ende.btn'), kind: 'danger', onClick: () => { setTimeout(() => openVertragsende(name, praxis, nachSpeichern), 0); return true; } },
       { label: t('pbx.save'), kind: 'primary', onClick: async () => {
         const geprueft = lizenzBody({
           paket: $('#pbxPaket').value, plaetze: $('#pbxPlaetze').value,
@@ -233,6 +262,33 @@ function openLizenz(name, nachSpeichern) {
           return false;
         }
         toast(t('pbx.ok', { n: res.data?.lizenz?.max_behandler ?? geprueft.body.max_behandler }));
+        await ladeBoxPraxen();
+        nachSpeichern?.();
+        return true;
+      } },
+    ],
+  });
+}
+
+/** „Vertrag beenden“: schreibt nur gueltig_bis; die Box wechselt am Tag selbst in den Lesemodus. */
+function openVertragsende(name, praxis, nachSpeichern) {
+  if (myRole() !== 'founder') return;
+  const box = (boxState.res?.data?.boxes || []).find((b) => b.name === name);
+  if (!box?.lizenz) { toast(t('pbx.ende.keineLizenz'), true); return; }
+  openModal({
+    title: t('pbx.ende.title', { name: praxis }),
+    bodyHTML: `<div style="display:grid;gap:10px">
+      <p class="hint">${esc(t('pbx.ende.desc'))}</p>
+      <label>${esc(t('pbx.ende.f.datum'))} <input type="date" id="pbxEnde" min="${esc(datumBerlin(Math.floor(Date.now() / 1000)))}" value="${esc(vertragsendeVorschlag())}"></label>
+      <p class="hint">${esc(t('pbx.ende.hint'))}</p></div>`,
+    actions: [
+      { label: t('pbx.cancel'), onClick: () => true },
+      { label: t('pbx.ende.go'), kind: 'danger', onClick: async () => {
+        const geprueft = vertragsendeBody($('#pbxEnde').value);
+        if (!geprueft.ok) { toast(t(geprueft.fehler), true); return false; }
+        const res = await cockpitFetch(`/api/cockpit/merkez/boxes/${encodeURIComponent(name)}/lizenz`, { method: 'POST', body: geprueft.body });
+        if (!res.ok) { toast(t('pbx.bad.server', { reason: res.data?.detail || res.reason || 'error' }), true); return false; }
+        toast(t('pbx.ende.ok', { datum: geprueft.body.gueltig_bis.split('-').reverse().join('.') }));
         await ladeBoxPraxen();
         nachSpeichern?.();
         return true;

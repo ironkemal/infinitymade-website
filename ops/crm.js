@@ -2,7 +2,7 @@
 // Genutzt von pipeline.js, cockpit-home.js (Heute), cmdk.js (Schnellerfassung).
 // Daten: ops_customers (+ Vertriebsfelder) und ops_activities — schema-crm.sql.
 import { sb, state, $, esc, toast, fail, fmtDate, openModal, showView, memberById } from './app.js?v=20261204b';
-import { t, getLang } from './i18n.js?v=20261204b';
+import { t, getLang } from './i18n.js?v=20261221a';
 
 export const PIPE_STAGES = ['lead', 'demo', 'angebot', 'onboarding', 'aktiv'];
 export const ALL_STAGES = ['lead', 'demo', 'angebot', 'onboarding', 'aktiv', 'risiko', 'gekuendigt', 'verloren'];

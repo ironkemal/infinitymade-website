@@ -1,6 +1,6 @@
 // Praxura Cockpit — Kalender & Website-Termine (Faz 5E)
 import { sb, $, esc, toast, fail, fmtDate, myRole, openModal, confirmDialog, state } from './app.js?v=20261204b';
-import { t, getLang, onLangChange } from './i18n.js?v=20261204b';
+import { t, getLang, onLangChange } from './i18n.js?v=20261221a';
 import { getDemoBookings } from './cockpit-api.js?v=20261204b';
 import { getStepsForVariant, resolveSetupVariant } from './onboarding-tree.js?v=20261204b';
 

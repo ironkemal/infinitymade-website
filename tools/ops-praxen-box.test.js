@@ -75,7 +75,7 @@ test('Gekündigte Boxen standardmäßig ausgeblendet, Schalter blendet ein; Hinw
 });
 
 test('Schreiben nur als founder über die Cockpit-Lizenzroute, Lesen nur founder/tech', () => {
-  assert.equal((quelle.match(/method:\s*'POST'/g) || []).length, 1);
+  assert.equal((quelle.match(/method:\s*'POST'/g) || []).length, 2); // Plätze freigeben + Vertragsende, beide über dieselbe Lizenzroute
   assert.match(quelle, /\/api\/cockpit\/merkez\/boxes\/\$\{encodeURIComponent\(name\)\}\/lizenz`, \{ method: 'POST'/);
   assert.match(quelle, /if \(myRole\(\) !== 'founder' \|\| !boxState\.res\?\.ok\) return;/);
   assert.match(quelle, /const darfLesen = \(\) => \['founder', 'tech'\]\.includes\(myRole\(\)\);/);
@@ -86,7 +86,7 @@ test('Schreiben nur als founder über die Cockpit-Lizenzroute, Lesen nur founder
 });
 
 test('praxen.js bindet den Abschnitt ein und lädt parallel; Ausnahme-Dialog hat +1', () => {
-  assert.match(praxen, /from '\.\/praxen-box\.js\?v=20261210d'/);
+  assert.match(praxen, /from '\.\/praxen-box\.js\?v=20261221a'/);
   assert.match(praxen, /\$\{renderBoxPraxen\(state\.q\)\}/);
   assert.match(praxen, /bindBoxPraxen\(root, render\)/);
   assert.match(praxen, /Promise\.all\(\[cockpitFetch\('\/api\/cockpit\/praxen'\), ladeBoxPraxen\(\)\]\)/);
@@ -101,4 +101,21 @@ test('praxen.js bindet den Abschnitt ein und lädt parallel; Ausnahme-Dialog hat
   for (const k of ['pbx.title', 'pbx.edit', 'pbx.ok', 'pbx.weniger', 'pbx.bad.plaetze']) {
     assert.equal((quelle.match(new RegExp(`'${k.replace(/\./g, '\\.')}':`, 'g')) || []).length >= 2, true, k);
   }
+});
+
+test('Vertrag beenden: Vorschlag = Ende des nächsten Monats, Body nur gueltig_bis, Vergangenheit abgelehnt', () => {
+  assert.equal(mod.vertragsendeVorschlag('2026-12-21'), '2027-01-31');
+  assert.equal(mod.vertragsendeVorschlag('2027-01-31'), '2027-02-28');
+  assert.equal(mod.vertragsendeVorschlag('2028-01-15'), '2028-02-29');
+  assert.deepEqual(mod.vertragsendeBody('2027-01-31', '2026-12-21'), { ok: true, body: { gueltig_bis: '2027-01-31' } });
+  assert.equal(mod.vertragsendeBody('2026-12-20', '2026-12-21').fehler, 'pbx.bad.bis');
+  assert.equal(mod.vertragsendeBody('', '2026-12-21').fehler, 'pbx.bad.bis');
+});
+
+test('Sperren (Missbrauch): Box-Name von Hand, Merkez bekommt weiter IPTAL-<name>', () => {
+  const boxes = lies('ops/boxes.js');
+  assert.match(boxes, /const expectedPhrase = name;/);
+  assert.match(boxes, /merkezIptalBox\(name, `IPTAL-\$\{name\}`\)/);
+  const i18n = lies('ops/i18n.js');
+  assert.equal((i18n.match(/'box\.btn\.iptal': '(Sperren \(Missbrauch\)|Kilitle \(Kötüye kullanım\)|Block \(abuse\))'/g) || []).length, 3);
 });

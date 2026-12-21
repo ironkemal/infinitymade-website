@@ -1,6 +1,6 @@
 // Praxura Cockpit — Heute: Was steht an? Wen anrufen, welche Demo, was brennt.
 import { sb, state, $, esc, toast, fail, fmtDate, showView, myRole, memberById } from './app.js?v=20261204b';
-import { t, onLangChange, getLang } from './i18n.js?v=20261204b';
+import { t, onLangChange, getLang } from './i18n.js?v=20261221a';
 import { getOverview, getDemoBookings, currentMonthUtc } from './cockpit-api.js?v=20261204b';
 import {
   PIPE_STAGES, icon, fmtEur0, relDay, relTime, followupState, todayIso, addDays,

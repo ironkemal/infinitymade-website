@@ -1,6 +1,6 @@
 // Praxura Cockpit — Kunden 360° (SaaS + On-Prem Boxen, 5A/5B/5C/5D)
 import { sb, $, esc, toast, fail, fmtDate, openModal, confirmDialog, showView, myRole } from './app.js?v=20261204b';
-import { t, onLangChange } from './i18n.js?v=20261204b';
+import { t, onLangChange } from './i18n.js?v=20261221a';
 import { paketOptionen, paketFeld, paketKurzname } from './pakete.js?v=20261208p1';
 import {
   getCustomers,

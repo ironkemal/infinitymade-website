@@ -4,7 +4,7 @@
 // über die vorhandene Route POST /api/cockpit/praxen/:ownerId/plan (Protokoll + Stripe-Schutz dort).
 // Box-Tickets: Plan = Lizenz → nur Hinweis, keine Schreibaktion.
 import { $, esc, toast, openModal, myRole } from './app.js?v=20261204b';
-import { t, extendDict } from './i18n.js?v=20261204b';
+import { t, extendDict } from './i18n.js?v=20261221a';
 import { cockpitFetch } from './cockpit-api.js?v=20261204b';
 
 export const PLAN_ANFRAGE_PANEL = 'plan-anfrage';

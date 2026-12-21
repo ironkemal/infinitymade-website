@@ -1,7 +1,7 @@
 // Praxura Ops-Dashboard / Cockpit — Shell: Auth, RBAC, Router, i18n, gemeinsame Helfer
 import { createClient } from './vendor/supabase-js.js?v=20261204b';
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=20261204b';
-import { t, setLang, onLangChange, applyI18n, registerLangSync, LANGS } from './i18n.js?v=20261204b';
+import { t, setLang, onLangChange, applyI18n, registerLangSync, LANGS } from './i18n.js?v=20261221a';
 import './i18n-ext.js?v=20261207b';
 
 const AUTH_STORAGE_KEY = 'praxura-ops-auth';
@@ -447,9 +447,9 @@ async function showApp() {
     ['growth',      './growth.js?v=20261204b',       'mountGrowth'],
     ['calendar',    './calendar.js?v=20261204b',     'mountCalendar'],
     ['customers',   './customers.js?v=20261208p1',    'mountCustomers'],
-    ['praxen',      './praxen.js?v=20261210d',       'mountPraxen'],
+    ['praxen',      './praxen.js?v=20261221a',       'mountPraxen'],
     ['tickets',     './tickets.js?v=20261208pa1',      'mountTickets'],
-    ['boxes',       './boxes.js?v=20261204b',        'mountBoxes'],
+    ['boxes',       './boxes.js?v=20261221a',        'mountBoxes'],
     ['ki-costs',    './ki-costs.js?v=20261204b',     'mountKiCosts'],
     ['radar',       './radar.js?v=20261204b',        'mountRadar'],
     ['todo',        './board.js?v=20261204b', 'mountTodo'],

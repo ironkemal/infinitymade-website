@@ -1,6 +1,6 @@
 // Praxura Cockpit — Support-Tickets Desk (SaaS + Box + Manuell)
 import { sb, state, $, esc, toast, fail, fmtDate, fmtDateTime, openModal, confirmDialog, showView, memberById, myRole } from './app.js?v=20261204b';
-import { t, onLangChange } from './i18n.js?v=20261204b';
+import { t, onLangChange } from './i18n.js?v=20261221a';
 import { cockpitApi } from './cockpit-api.js?v=20261204b';
 import { planAnfrageHtml, bindePlanAnfrage } from './plan-anfrage.js?v=20261208pa1';
 

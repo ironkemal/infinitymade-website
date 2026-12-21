@@ -1,6 +1,6 @@
 // Praxura Cockpit — Boxen & KI-Fabrik (Merkez Admin-Bridge UI)
 import { $, esc, toast, fail, fmtDateTime, openModal, myRole } from './app.js?v=20261204b';
-import { t, onLangChange } from './i18n.js?v=20261204b';
+import { t, onLangChange } from './i18n.js?v=20261221a';
 import {
   merkezStatus,
   merkezNewCode,
@@ -195,7 +195,7 @@ function openGlobalKiModal(currentWert) {
 }
 
 function openIptalModal(name) {
-  const expectedPhrase = `IPTAL-${name}`;
+  const expectedPhrase = name; // Box-Name von Hand tippen; Merkez erwartet weiter IPTAL-<name> (unten zusammengesetzt)
   openModal({
     title: t('box.modal.iptalTitle', { name }),
     bodyHTML: `
@@ -203,7 +203,7 @@ function openIptalModal(name) {
       <div class="box-phrase-target"><code>${esc(expectedPhrase)}</code></div>
       <label class="fld">
         <span>${esc(t('box.modal.phraseLabel'))}</span>
-        <input type="text" id="boxIptalPhrase" autocomplete="off" placeholder="${esc(expectedPhrase)}">
+        <input type="text" id="boxIptalPhrase" autocomplete="off">
       </label>
     `,
     actions: [
@@ -217,7 +217,7 @@ function openIptalModal(name) {
             toast(t('box.modal.phraseMismatch', { phrase: expectedPhrase }), true);
             return false;
           }
-          const res = await merkezIptalBox(name, typed);
+          const res = await merkezIptalBox(name, `IPTAL-${name}`);
           if (!res.ok) {
             fail('Iptal', new Error(res.reason || 'Fehler'));
             return false;
