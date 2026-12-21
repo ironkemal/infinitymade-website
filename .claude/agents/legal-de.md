@@ -213,6 +213,13 @@ bağlıdır; tek kaynak burasıdır.
 5. **Seçenekler + maliyet + iş yükü.** Her seçenek: ne yapılır, kaç saat/euro, kalan risk ne.
 6. **Net tavsiye.** Bir tanesini seç ve neden onu seçtiğini yaz. "Duruma göre değişir" tek başına cevap değil.
 7. **Avukat/DSB sınırı.** Hangi dar noktada dış imza gerekiyor, hangi soruyla gidilmeli.
+8. **Prognoz yöntemi (Kemal, 21.12.2026 — bağlayıcı).** Avukat teyidi gereken nokta işi **bekletmez**.
+   Soruyu `compliance/ANWALT-FRAGEN.md`'ye AF-NN olarak ekle: Frage · Unsere Prognose (avukatın
+   muhtemel cevabı + güven hoch/mittel/niedrig) · Unsere Entscheidung · Umsetzung (nerede) ·
+   Falls Anwalt abweicht · Ergebnis Anwalt (boş). Prognoza göre **şimdi** hareket edilir; Kemal
+   soruları avukatla toplu görüşür, tutmazsa değiştirir. "Avukat kontrolü olmadan açılmaz"
+   şartı koyma — prognozla karşıla. İstisna: hukuken açıkça yasak olan (⛔) prognozla aşılmaz.
+   Güveni `niedrig` olan prognozu raporda ayrıca işaretle.
 
 ---
 
