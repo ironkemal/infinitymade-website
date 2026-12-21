@@ -104,3 +104,62 @@ test('Statusliste: Datenbank (0170), Server (dagitim.js) und Oberfläche (module
   for (const l of sqlListen) assert.equal(sortiert(l), soll, 'SQL');
   assert.equal(sortiert(modulListe), soll, 'Modul');
 });
+
+// ───────────────────────── Box-Tor (Vertragsende, Konsey 21.12.2026) ─────────────────────────
+import { createKutuNurLesenGate, kutuNurLesenBetroffen, LIZENZ_NUR_LESEN_ANTWORT } from './nur-lesen.js';
+
+function fakeLizenzDb(/** @type {any} */ zeile, /** @type {{ n: number }} */ zaehler = { n: 0 }, fehler = false) {
+  return {
+    from(/** @type {string} */ t) {
+      assert.equal(t, 'box_lizenz_status');
+      const q = { select: () => q, eq: () => q, maybeSingle: async () => { zaehler.n++; return fehler ? { data: null, error: { code: 'X' } } : { data: zeile, error: null }; } };
+      return q;
+    },
+  };
+}
+
+test('Box-Tor: Pfade — Schreiben betroffen, Export/DSGVO/Lizenz/Support/lesende POSTs offen', () => {
+  assert.equal(kutuNurLesenBetroffen('POST', '/booking/manual-create'), true);
+  assert.equal(kutuNurLesenBetroffen('PATCH', '/rezept/abc'), true);
+  assert.equal(kutuNurLesenBetroffen('DELETE', '/billing/abrechnung/1'), true);
+  assert.equal(kutuNurLesenBetroffen('POST', '/ai/ocr'), true);
+  assert.equal(kutuNurLesenBetroffen('GET', '/dsgvo/export'), false);
+  assert.equal(kutuNurLesenBetroffen('GET', '/billing/datev/export'), false);
+  assert.equal(kutuNurLesenBetroffen('GET', '/praxis-export'), false);
+  assert.equal(kutuNurLesenBetroffen('POST', '/dsgvo/loeschen'), false);
+  assert.equal(kutuNurLesenBetroffen('POST', '/lizenz/aktualisieren'), false);
+  assert.equal(kutuNurLesenBetroffen('POST', '/support/tickets'), false);
+  assert.equal(kutuNurLesenBetroffen('POST', '/setup/owner'), false);
+  assert.equal(kutuNurLesenBetroffen('POST', '/patients/lookup'), false);
+  assert.equal(kutuNurLesenBetroffen('POST', '/booking/get-slots'), false);
+});
+
+test('Box-Tor: modus nur_lesen → 403 LIZENZ_NUR_LESEN; voll → weiter; Export bleibt offen', async () => {
+  const gate = createKutuNurLesenGate({ supabase: fakeLizenzDb({ modus: 'nur_lesen' }), istKutuFn: () => true });
+  const w = await lauf(gate, { method: 'POST', path: '/booking/manual-create', token: null });
+  assert.equal(w.status, 403); assert.deepEqual(w.body, LIZENZ_NUR_LESEN_ANTWORT); assert.equal(w.weiter, false);
+  assert.equal((await lauf(gate, { method: 'GET', path: '/dsgvo/export' })).weiter, true);
+  assert.equal((await lauf(gate, { method: 'POST', path: '/dsgvo/loeschen' })).weiter, true);
+  assert.equal((await lauf(gate, { method: 'POST', path: '/lizenz/aktualisieren' })).weiter, true);
+  const voll = createKutuNurLesenGate({ supabase: fakeLizenzDb({ modus: 'voll' }), istKutuFn: () => true });
+  assert.equal((await lauf(voll, { method: 'POST', path: '/booking/manual-create' })).weiter, true);
+  const ohne = createKutuNurLesenGate({ supabase: fakeLizenzDb({ modus: 'ohne_neue' }), istKutuFn: () => true });
+  assert.equal((await lauf(ohne, { method: 'POST', path: '/booking/manual-create' })).weiter, true);
+});
+
+test('Box-Tor: SaaS aus (keine DB-Abfrage); Lesefehler/keine Zeile → fail-open; Modus wird zwischengespeichert', async () => {
+  const z = { n: 0 };
+  const saasGate = createKutuNurLesenGate({ supabase: fakeLizenzDb({ modus: 'nur_lesen' }, z), istKutuFn: () => false });
+  assert.equal((await lauf(saasGate, { method: 'POST', path: '/x' })).weiter, true);
+  assert.equal(z.n, 0);
+  const kaputt = createKutuNurLesenGate({ supabase: fakeLizenzDb(null, { n: 0 }, true), istKutuFn: () => true });
+  assert.equal((await lauf(kaputt, { method: 'POST', path: '/x' })).weiter, true);
+  const leer = createKutuNurLesenGate({ supabase: fakeLizenzDb(null), istKutuFn: () => true });
+  assert.equal((await lauf(leer, { method: 'POST', path: '/x' })).weiter, true);
+  const z2 = { n: 0 }; let t = 1000;
+  const cached = createKutuNurLesenGate({ supabase: fakeLizenzDb({ modus: 'nur_lesen' }, z2), istKutuFn: () => true, jetzt: () => t, ttlMs: 30_000 });
+  await lauf(cached, { path: '/x' }); await lauf(cached, { path: '/y' });
+  assert.equal(z2.n, 1);
+  t += 31_000; await lauf(cached, { path: '/z' });
+  assert.equal(z2.n, 2);
+});

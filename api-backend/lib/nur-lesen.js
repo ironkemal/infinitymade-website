@@ -6,7 +6,7 @@
 //  - Box: nie (praxisNurLesen, lib/dagitim.js)
 //  - Lesefehler der Datenbank: fail-closed, 503
 //  - offen bleiben: Support-Tickets (Kontakt zu Praxura), Ops-Cockpit, Box-Relay, Setup, Lizenz, DSGVO-Löschantrag
-import { praxisNurLesen } from './dagitim.js';
+import { praxisNurLesen, istKutu } from './dagitim.js';
 
 const LESEND = new Set(['GET', 'HEAD', 'OPTIONS']);
 
@@ -76,4 +76,64 @@ export function createNurLesenGate({ supabase, nurLesen = praxisNurLesen }) {
 /** @param {any} res */
 function nichtPruefbar(res) {
   return res.status(503).json({ error: 'Der Kontostatus konnte gerade nicht geprüft werden. Bitte in einem Moment erneut versuchen.', code: 'PRAXIS_STATUS_PRUEFUNG' });
+}
+
+// ───────────────────────── Box: Lesemodus nach Vertragsende ─────────────────────────
+// Konsey 21.12.2026 (Kutu Vertragsende): Auf der Box setzt der Lizenzdienst box_lizenz_status.modus auf
+// 'nur_lesen' (Vertrag beendet oder gueltig_bis vorbei). Bisher sperrte das nur neue Behandler/Standorte;
+// dieses Tor weist ALLE schreibenden /api-Anfragen ab. Offen bleiben Lesen, Export (GET), DSGVO-Auskunft/
+// Löschantrag, Lizenz, Setup, Support und rein lesende POST-Abfragen.
+// Der Modus steht nur dann auf 'nur_lesen', wenn SPERREN_SCHARF=true ist (lizenz-schluessel.js) — bis dahin
+// bleibt das Tor wirkungslos ('voll'), das ist beabsichtigt.
+// Grenze: Das Tor schützt den Express-Weg. Direkte PostgREST-Schreibzugriffe der Oberfläche sind damit
+// NICHT gesperrt (SaaS hat dafür den DB-Trigger 0170) — offener Punkt vor SPERREN_SCHARF=true.
+
+export const LIZENZ_NUR_LESEN_ANTWORT = Object.freeze({
+  error: 'Der Vertrag ist beendet. Ihre Daten bleiben les- und exportierbar, Änderungen sind nicht mehr möglich. Bitte wenden Sie sich an Praxura.',
+  code: 'LIZENZ_NUR_LESEN',
+});
+
+/** Zusätzlich zu OFFEN: rein lesende POST-Abfragen und DSGVO-Auskunft. Pfade relativ zu /api. */
+const KUTU_OFFEN_LESEND = [
+  /^\/dsgvo(\/|$)/,
+  /^\/booking\/(get-slots|get-slots-praxis|termin-pruefen)$/,
+  /^\/patients\/lookup$/,
+  /^\/prescription\/lookup-by-phone$/,
+  /^\/kiosk\/pin\/verify$/,
+  /^\/booking-request\/cancel-preview$/,
+];
+
+/** @param {string} method @param {string} pfad */
+export function kutuNurLesenBetroffen(method, pfad) {
+  return nurLesenBetroffen(method, pfad) && !KUTU_OFFEN_LESEND.some((re) => re.test(pfad));
+}
+
+/**
+ * @param {object} o
+ * @param {any} o.supabase  service_role-Client (liest box_lizenz_status)
+ * @param {() => boolean} [o.istKutuFn]
+ * @param {() => number} [o.jetzt]
+ * @param {number} [o.ttlMs]  Zwischenspeicher für den Modus (Standard 30 s)
+ */
+export function createKutuNurLesenGate({ supabase, istKutuFn = istKutu, jetzt = Date.now, ttlMs = 30_000 }) {
+  /** @type {{ modus: string | null, bis: number }} */
+  let cache = { modus: null, bis: 0 };
+  async function modus() {
+    if (jetzt() < cache.bis) return cache.modus;
+    const { data, error } = await supabase.from('box_lizenz_status').select('modus').eq('id', true).maybeSingle();
+    // Lesefehler/keine Zeile: fail-open. Eine kaputte Lizenzabfrage darf die Praxis nie von ihren Daten trennen.
+    const m = error ? null : (data?.modus ?? null);
+    cache = { modus: m, bis: jetzt() + (error ? 5_000 : ttlMs) };
+    return m;
+  }
+  return async (/** @type {any} */ req, /** @type {any} */ res, /** @type {any} */ next) => {
+    if (!istKutuFn()) return next();
+    if (!kutuNurLesenBetroffen(req.method, req.path)) return next();
+    try {
+      if ((await modus()) === 'nur_lesen') return res.status(403).json(LIZENZ_NUR_LESEN_ANTWORT);
+    } catch (err) {
+      console.warn('[nur-lesen/kutu] Modus nicht lesbar, Tor offen:', /** @type {Error} */ (err)?.message || err);
+    }
+    return next();
+  };
 }

@@ -45,9 +45,10 @@ import { createPaket302Gate } from './lib/paket302.js';
 import { createExternGate } from './billing/utils/extern-betrieb.js';
 import { createExternAbgerechnetRouter } from './billing/api/extern-abgerechnet.routes.js';
 import { createOffenePostenRouter } from './billing/api/offene-posten.routes.js';
-import { createNurLesenGate } from './lib/nur-lesen.js';
+import { createNurLesenGate, createKutuNurLesenGate } from './lib/nur-lesen.js';
 import { berlinOffsetMin, berlinLocalToUTC, berlinHeute } from './lib/berlin-tag.js';
 import dsgvoRouter from './routes/dsgvo.js';
+import praxisExportRouter from './routes/praxis-export.js';
 import { createUeberRouter } from './routes/ueber.js';
 import { createDesignRouter } from './routes/design.js';
 import { createManifestRouter } from './routes/manifest.js';
@@ -645,6 +646,8 @@ app.use('/api', accessLogger(supabase));
 // Nur-Lesen gekündigter Praxen (Melih 08.12.2026, lib/nur-lesen.js): schreibende Anfragen angemeldeter
 // Konten einer gekündigten Praxis enden hier mit 403 PRAXIS_NUR_LESEN. Box: aus.
 app.use('/api', createNurLesenGate({ supabase }));
+// Box: Lesemodus nach Vertragsende (box_lizenz_status.modus = 'nur_lesen', Konsey 21.12.2026). SaaS: aus.
+app.use('/api', createKutuNurLesenGate({ supabase }));
 
 // Einrichtungsassistent (Faz 2.2) — NUR registriert, wenn SETUP_TOKEN gesetzt
 // ist. Auf SaaS ist diese Variable nie gesetzt (CLAUDE.md ⛔ SET ETME), die
@@ -697,6 +700,7 @@ app.use('/api', mitarbeiterZugangRouter);
 app.use('/api', createEntitlementsRouter({ supabase, lizenz: () => (istKutu() ? lizenzDienst.fuerEntitlements() : null), lizenzZustand: () => lizenzAnzeige(lizenzDienst.aktiv ? lizenzDienst.zustand() : null) }));
 app.use('/api', createLizenzRouter({ dienst: lizenzDienst, supabase }));
 app.use('/api', dsgvoRouter);
+app.use('/api', praxisExportRouter);
 // „Über diese Software" (O-178 / K2b.16): Version, Außenverbindungen, Lizenzen.
 app.use('/api', createUeberRouter({ supabase }));
 // Redesign-Pilot (Phase 2, onprem O-245): Freischaltung nur SaaS per Env, Box bleibt Alt.

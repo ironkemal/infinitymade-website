@@ -34,7 +34,7 @@ export function geheimnisseAusblenden(row) {
  * @param {string} filterCol
  * @param {string} filterVal
  */
-async function ladeTabelle(supabase, table, select, filterCol, filterVal) {
+export async function ladeTabelle(supabase, table, select, filterCol, filterVal) {
   let from = 0;
   let mitId = true;
   const allRows = [];
