@@ -41,6 +41,34 @@ tags: [sitzung, testbox, box, onprem, o-33, o-222, zaehler, lizenz, update, hetz
 - Neuer, alter Befund (niedrig): Menü „Zuweiser“ ruft auf der Box `b2b_contacts` (bewusst nicht in der Box-Baseline) → 404,
   leere Seite. Vorschlag: Menüpunkt in der Box ausblenden.
 
+## O-290: Box fragt Tabellen ab, die sie bewusst nicht hat (19.12.2026, `ab2a1fd7`)
+
+- **Methode, wiederverwendbar:** alle Tabellen aus `.from('…')` im Frontend (72) mit eigener Sitzung gegen die Box
+  abfragen: `/rest/v1/<t>?select=*&limit=0` (nur lesend). RPCs über die OpenAPI-Liste `/rest/v1/` (Accept
+  `application/openapi+json`) prüfen statt aufrufen — einige RPCs schreiben.
+- **Ergebnis:** nur `b2b_contacts` und `email_logs` fehlten (beide in `NUR_SAAS`, `api-backend/dsgvo/klassifikation.js`;
+  `0000_baseline.sql` Kopf). Alle 12 RPCs und die 3 Buckets `abrechnungen`/`avatars`/`patient-documents` vorhanden.
+  Falscher Alarm: `abrechnungen` ist ein Storage-Bucket, keine Tabelle.
+- **Kein Fehler:** DSGVO-Kontolöschung (`dsgvo/loeschen.js:584-586`) löscht auch aus diesen Tabellen, die Route ist
+  in der Box aber gesperrt (`routes/dsgvo.js:100`, 404).
+- **Entscheidung `onprem`:** ausblenden, keine Migration. Das B2B-Modul ist Akquise der Zentrale; in `email_logs`
+  schreibt niemand mehr (`routes/mail-senden.js:13`). Zuweisende Ärzte deckt in der Box das Ärzte-Register ab.
+- **Umsetzung:** in der Box ist das Menü „Zuweiser“ aus (`reason: 'kutu'`), `loadB2B` bricht ab, der Mail-Verlauf liest
+  `email_logs` nicht, und der Arztbericht ohne B2B-Konto springt nicht ins Panel. `dashboard.js` ist nicht gewachsen.
+- **Wächter:** `module/box-nur-saas-tabellen.test.js` zählt jede Frontend-Lesung einer `NUR_SAAS`-Tabelle. Eine neue
+  Stelle wird rot; dann in der Box abfangen und mit Grund in `BEKANNT` eintragen.
+- **Geprüft vor dem Push:** Fix im eigenen Tab auf der Testbox eingespielt (Box selbst unverändert). Menü 23 statt 24
+  Punkte, `#b2b` direkt und Mail-Verlauf ohne 404, 39 Seiten ohne Konsolen- oder HTTP-Fehler. Frontend-Suite 3751/3751.
+
+## Stand 21.12.2026 abends
+
+- `c0d2ff75` und `ab2a1fd7` sind auf `origin/main` (mit dem Push einer parallelen Sitzung hochgegangen).
+- **Neu, offen:** Testbox antwortet auf HTTPS mit TLS-Alarm 80 „internal error“ (Caddy hat für
+  `schnee-strand-29.box.praxura.de` kein Zertifikat geladen). HTTP→HTTPS-308 kommt von Caddy, DNS und Port 443 stimmen.
+  Seit dem 19.12. keine Änderung an `onprem/Caddyfile`, `docker-compose.yml`, `frontend.Dockerfile` oder `update.sh`,
+  also liegt die Ursache auf der Box. Prüfung braucht SSH oder die Hetzner-Konsole (Caddy-Log). Box-Abnahme für O-290
+  und das Auto-Update steht deshalb noch aus.
+
 ## Offen
 
 1. ~~Befund 3~~ erledigt; offen nur: nächtliches Auto-Update mit dem nächsten Paar (`ff9ad801`) prüfen.
