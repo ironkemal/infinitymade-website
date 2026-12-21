@@ -35,6 +35,8 @@ const berlinTag = (d) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Be
  */
 export const API_ANTWORTEN = {
   '/api/attendance/report': { records: [] },
+  '/api/mailversand/status': { aktiv: false, quelle: null, absender: null, fehler: null },
+  '/api/ausfall-melden/berechtigung': { erlaubt: false, ziele: [], aktiv: false },
   // V9.04: Termin-Anfragen antworten leer statt gar nicht (vorher Konsolenfehler „Anfragen konnten nicht geladen werden“ in jedem Lauf).
   '/api/booking-request/list': { requests: [] },
   // V6.B03 Abrechnungskarte (nur Inhaberin): erfundene Zahlen, Form wie billing/api/statistik.routes.js.

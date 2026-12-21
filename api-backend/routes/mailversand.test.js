@@ -291,3 +291,34 @@ test('GET /mailversand/status: auch fuer Mitarbeiter lesbar, zeigt aktiv=false o
   assert.equal(r.body.aktiv, false);
   assert.equal(r.body.quelle, null);
 });
+
+test('GET /mailversand/status: Box-SMTP verbunden vs. defektes Passwort vs. SaaS-Gmail', async () => {
+  reset({ kutu: true, r: 'employee' });
+  db.t.praxis_mailversand.push({
+    owner_id: OWNER, modus: 'smtp', preset: 'ionos', smtp_host: 'smtp.ionos.de', smtp_port: 465,
+    smtp_sicherheit: 'ssl', smtp_benutzer: 'praxis@example.invalid',
+    smtp_passwort: verschluesselePasswort('geheim'), absender_email: 'praxis@example.invalid', status: 'verbunden',
+  });
+  const ok = await call('GET', '/mailversand/status');
+  assert.equal(ok.status, 200);
+  assert.equal(ok.body.aktiv, true);
+  assert.equal(ok.body.quelle, 'db');
+  assert.equal(ok.body.absender, 'praxis@example.invalid');
+
+  db.t.praxis_mailversand[0].smtp_passwort = '\\x00ff';
+  const kaputt = await call('GET', '/mailversand/status');
+  assert.equal(kaputt.status, 200);
+  assert.equal(kaputt.body.aktiv, false);
+  assert.ok(kaputt.body.fehler, 'Fehlerhinweis bei unlesbarem Passwort');
+
+  reset({ kutu: false, r: 'employee' });
+  const saasOhne = await call('GET', '/mailversand/status');
+  assert.equal(saasOhne.status, 200);
+  assert.equal(saasOhne.body.aktiv, false);
+
+  db.t.profiles[0].b2b_from_email = 'praxis-gmail@example.invalid';
+  const saasMit = await call('GET', '/mailversand/status');
+  assert.equal(saasMit.status, 200);
+  assert.equal(saasMit.body.aktiv, true);
+  assert.equal(saasMit.body.absender, 'praxis-gmail@example.invalid');
+});

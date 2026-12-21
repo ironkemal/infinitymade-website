@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
-import { zeitwunschAus, ladeAnfragenDaten, istDoppelteAnfrage } from './anfrage-bearbeiten.js';
+import { zeitwunschAus, ladeAnfragenDaten, istDoppelteAnfrage, therapeutenOptionenHtml } from './anfrage-bearbeiten.js';
 
 test('Zeitwunsch: nur Zeit-, Dringlichkeits- und Erreichbarkeitszeilen, kein Freitext', () => {
   const notiz = 'Anliegen: Nagelspange — Hausbesuch\nZeit: Mo, Mi · Vormittag (8–12)\nWie bald: In 2 bis 3 Wochen\nSchon da gewesen: ja\nMitteilung: großer Zeh\nErreichbarkeit: ab 16 Uhr';
@@ -69,4 +69,19 @@ test('C6: istDoppelteAnfrage – gleiche Akte oder gleicher Name+Geburtsdatum, n
   assert.equal(istDoppelteAnfrage(d, alle), false);
   assert.equal(istDoppelteAnfrage(a, [a]), false);
   assert.equal(istDoppelteAnfrage({ id: '9', status: 'pending', patient_id: null, patients: null }, alle), false);
+});
+
+test('Prüfbericht 20.12.2026: therapeutenOptionenHtml markiert/deaktiviert nicht zugeordnete Therapeuten', () => {
+  const team = [{ id: 't1', name: 'Test Mitarbeiter' }, { id: 't2', name: 'Anna Physio' }];
+  const map = new Map([['svc-kg', new Set(['t2'])]]);
+  const htmlOhneWahl = therapeutenOptionenHtml(team, 'svc-kg', null, map, String);
+  assert.match(htmlOhneWahl, /value="t1" disabled>Test Mitarbeiter \(Leistung nicht zugeordnet\)/);
+  assert.match(htmlOhneWahl, /value="t2" selected>Anna Physio/);
+
+  const htmlMitAltWahl = therapeutenOptionenHtml(team, 'svc-kg', 't1', map, String);
+  assert.match(htmlMitAltWahl, /value="t1" selected>Test Mitarbeiter \(Leistung nicht zugeordnet\)/);
+
+  const htmlUnbeschraenkt = therapeutenOptionenHtml(team, 'svc-frei', null, map, String);
+  assert.doesNotMatch(htmlUnbeschraenkt, /nicht zugeordnet/);
+  assert.doesNotMatch(htmlUnbeschraenkt, /disabled/);
 });

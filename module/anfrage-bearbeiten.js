@@ -113,7 +113,7 @@ async function stammdatenLaden(ownerId) {
   };
 }
 
-function therapeutenOptionenHtml(team, serviceId, gewaehltId, serviceMitarbeiter, escapeHtml) {
+export function therapeutenOptionenHtml(team, serviceId, gewaehltId, serviceMitarbeiter, escapeHtml) {
   const erlaubt = serviceId ? serviceMitarbeiter?.get(String(serviceId)) : null;
   const gefiltert = erlaubt && erlaubt.size > 0;
   let aktivId = gewaehltId ? String(gewaehltId) : '';

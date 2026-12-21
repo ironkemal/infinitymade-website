@@ -18,12 +18,14 @@ const startAntworten = {
   'GET /api/ai/_healthstate': { ok: true, active: false, mode: 'aus', diktat_verfuegbar: false, capabilities: {} },
   'GET /api/attendance/today': { today: '2026-10-19', record: null, fremd_stempeln: false },
   'GET /api/ausfall-melden/offen': { eintraege: [] },
+  'GET /api/ausfall-melden/berechtigung': { erlaubt: false, ziele: [], aktiv: false },
   [`GET /api/billing/zuzahlung/soll/${PHYSIO_TEST.prescriptionId}`]: { forderung: 0 },
   'GET /api/billing/positions': { positions: [{ x: 'X0501', kat: 'Therapie', label: 'Krankengymnastik', preis: 30 }] },
   'GET /api/booking-request/list': { requests: [] },
   'GET /api/entitlements': { mehrere_standorte: false },
   'GET /api/kiosk/pin/status': { pinSet: true, lockedUntil: null },
   'GET /api/mailversand': { verfuegbar: false, einstellung: null },
+  'GET /api/mailversand/status': { aktiv: false, quelle: null, absender: null, fehler: null },
   'GET /api/design/entscheidung': { neu: false },
 };
 
