@@ -1,9 +1,9 @@
 # Funktionskarte
 
-> Üretim: 2026-12-20 · `node tools/funktionskarte.mjs`
+> Üretim: 2026-12-21 · `node tools/funktionskarte.mjs`
 > **Elle düzenleme.** Script üretir; fonksiyon eklendiğinde "harita güncelle" ile tazelenir.
 
-**7538 fonksiyon** (7407 JS · 104 bash · 27 ps1) · 921 dosya · 43 sidebar modülü
+**7539 fonksiyon** (7408 JS · 104 bash · 27 ps1) · 921 dosya · 43 sidebar modülü
 
 ## Kopya adayları — aynı tabloya yazan, birbirini çağırmayan fonksiyonlar
 
@@ -349,7 +349,7 @@ Bu bir suçlama listesi değil, **inceleme kuyruğu**. Projede bilinçli katmanl
 - `saveEmpPermissions()` — [dashboard.js:9118](dashboard.js#L9118-L9159) · 42 satır · employee_business_assignments:upsert
 
 **Yol 5 — `standortZuordnen()`** · Ekran: _UI yolu çözülemedi_
-- `standortZuordnen()` — [module/mitarbeiter-zugang.js:473](module/mitarbeiter-zugang.js#L473-L480) · 8 satır · employee_business_assignments:upsert
+- `standortZuordnen()` — [module/mitarbeiter-zugang.js:532](module/mitarbeiter-zugang.js#L532-L539) · 8 satır · employee_business_assignments:upsert
 
 ### `ops_customers` — 5 bağımsız yazma yolu
 

@@ -160,6 +160,41 @@ export async function mitarbeiterEntfernen(mitarbeiterId, options = {}) {
 }
 
 /**
+ * QR + Kopieren/Teilen für den App-Einladungslink im Einrichtungscode-Fenster
+ * (21.12.2026: Inhaber fand den Link unter Einstellungen nicht). QR-Schreiber erst hier laden.
+ * @param {string} link
+ */
+async function einladungVerdrahten(link) {
+  const kopierKnopf = document.getElementById('ecAppKopieren');
+  kopierKnopf?.addEventListener('click', async () => {
+    try {
+      if (!navigator.clipboard || !window.isSecureContext) throw new Error('kein Clipboard');
+      await navigator.clipboard.writeText(link);
+      kopierKnopf.textContent = 'Kopiert ✓';
+      setTimeout(() => { kopierKnopf.textContent = 'Link kopieren'; }, 2000);
+    } catch {
+      window.prompt('Link kopieren:', link);
+    }
+  });
+  const teilen = document.getElementById('ecAppTeilen');
+  if (teilen && navigator.share) {
+    teilen.hidden = false;
+    teilen.addEventListener('click', () => {
+      navigator.share({ title: 'Praxura-App', text: 'In der Praxura-App einfügen oder öffnen:', url: link }).catch(() => {});
+    });
+  }
+  const qr = document.getElementById('ecAppQr');
+  if (!qr) return;
+  try {
+    const { qrSvg } = await import('./qr-svg.js?v=20261022');
+    qr.innerHTML = qrSvg(link, { titel: 'QR-Code: Praxura-App' });
+  } catch (e) {
+    console.error('[einrichtungscode] QR', e);
+    qr.textContent = 'QR-Code nicht verfügbar';
+  }
+}
+
+/**
  * Zeigt ein Modal mit dem Einrichtungscode, Kopierknopf und Erläuterung an.
  * Nutzt ausschließlich CSS-Variablen.
  *
@@ -196,6 +231,12 @@ export function zeigeEinrichtungscode(code, gueltigBis, name = '', hinweise = {}
       ? window.location.host
       : 'app.praxura.de';
 
+    // Einladungslink = derselbe Inhalt wie der QR unter „App für Mitarbeiter" (<origin>/app.html,
+    // O-214-Vertrag). Bewusst OHNE Einrichtungscode — Code und Link gehen getrennt weiter.
+    const einladungslink = (typeof window !== 'undefined' && window.location && window.location.origin)
+      ? window.location.origin.replace(/\/+$/, '') + '/app.html'
+      : '/app.html';
+
     const modal = document.createElement('div');
     modal.id = 'einrichtungscodeModal';
     modal.className = 'modal-overlay';
@@ -208,7 +249,7 @@ export function zeigeEinrichtungscode(code, gueltigBis, name = '', hinweise = {}
       : 'Einrichtungscode';
 
     modal.innerHTML = `
-      <div class="modal" style="background:var(--bg-card-solid);color:var(--text-main);border:1px solid var(--border);border-radius:12px;max-width:520px;width:100%;padding:24px;box-shadow:0 12px 36px rgba(0,0,0,0.35);box-sizing:border-box;">
+      <div class="modal" style="background:var(--bg-card-solid);color:var(--text-main);border:1px solid var(--border);border-radius:12px;max-width:520px;width:100%;max-height:calc(100vh - 32px);overflow-y:auto;padding:24px;box-shadow:0 12px 36px rgba(0,0,0,0.35);box-sizing:border-box;">
         <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;">
           <h3 style="margin:0;font-size:18px;font-weight:600;color:var(--text-main);">${titleText}</h3>
           <button class="modal-close" id="ecCloseX" type="button" aria-label="Schließen" style="background:none;border:none;font-size:22px;color:var(--text-muted);cursor:pointer;padding:0 4px;line-height:1;">✕</button>
@@ -220,6 +261,22 @@ export function zeigeEinrichtungscode(code, gueltigBis, name = '', hinweise = {}
         <p style="font-size:14px;line-height:1.55;color:var(--text-main);margin:0 0 12px 0;">
           Geben Sie diesen Code persönlich weiter. Ihre Mitarbeiterin/Ihr Mitarbeiter meldet sich unter <strong>${loginHost}/login.html</strong> → „Erstanmeldung mit Einrichtungscode" an und vergibt dort ein eigenes Passwort.
         </p>
+        <div id="ecAppBlock" style="border:1px solid var(--border);border-radius:8px;padding:14px;margin:0 0 14px 0;">
+          <div style="font-size:14px;font-weight:600;color:var(--text-main);margin:0 0 6px 0;">Einladung für die Praxura-App (Handy)</div>
+          <p style="font-size:13px;line-height:1.5;color:var(--text-muted);margin:0 0 12px 0;">
+            In der Praxura-App diesen QR-Code scannen — oder den Link schicken, die App fügt ihn ein. Danach öffnet sich direkt die Erstanmeldung für den Einrichtungscode. Der Link enthält den Code nicht; geben Sie beides getrennt weiter.
+          </p>
+          <div style="display:flex;flex-wrap:wrap;gap:14px;align-items:center;">
+            <div id="ecAppQr" style="width:120px;height:120px;flex:none;border-radius:8px;overflow:hidden;background:#fff;border:1px solid var(--border);"></div>
+            <div style="flex:1;min-width:180px;display:flex;flex-direction:column;gap:8px;">
+              <code id="ecAppLink" style="font-size:12px;color:var(--text-muted);word-break:break-all;">${einladungslink}</code>
+              <div style="display:flex;flex-wrap:wrap;gap:8px;">
+                <button class="btn-ghost btn-sm" id="ecAppKopieren" type="button" style="padding:8px 14px;font-size:13px;border:1px solid var(--border);border-radius:6px;background:var(--bg-card-solid);color:var(--text-main);cursor:pointer;">Link kopieren</button>
+                <button class="btn-ghost btn-sm" id="ecAppTeilen" type="button" hidden style="padding:8px 14px;font-size:13px;border:1px solid var(--border);border-radius:6px;background:var(--bg-card-solid);color:var(--text-main);cursor:pointer;">Teilen</button>
+              </div>
+            </div>
+          </div>
+        </div>
         <p style="font-size:13px;color:var(--text-muted);margin:0 0 20px 0;">
           Gültig bis ${dateStr}.
         </p>
@@ -241,6 +298,8 @@ export function zeigeEinrichtungscode(code, gueltigBis, name = '', hinweise = {}
 
     document.getElementById('ecCloseX')?.addEventListener('click', closeHandler);
     document.getElementById('ecCloseBtn')?.addEventListener('click', closeHandler);
+
+    einladungVerdrahten(einladungslink);
 
     document.getElementById('ecCopyBtn')?.addEventListener('click', () => {
       if (navigator.clipboard && navigator.clipboard.writeText) {

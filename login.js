@@ -164,6 +164,9 @@ if (hashParams.get('type') === 'recovery') {
 } else {
   const { data: { session } } = await supabase.auth.getSession();
   if (session) await routeAfterAuth(session.user.id);
+  // ?erst=1: Praxura-App nach QR-Scan / Einladungslink — direkt zur Erstanmeldung,
+  // darunter „Ich habe schon ein Konto". Ohne Sitzung, sonst greift routeAfterAuth oben.
+  else if (new URLSearchParams(window.location.search).has('erst')) showView('erst');
 }
 
 // ── Login form ────────────────────────────────────────────────────────────────

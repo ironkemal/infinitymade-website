@@ -103,6 +103,9 @@
       font-style: normal;
       color: inherit;
     }
+    /* Marke wie praxura.de (21.12.2026): Zeichen + „Praxura" in einem Wort. Vorher trennte
+       der Flex-Abstand „Prax" und <em>ura</em> → „• Prax ura" oben links (App-Meldung). */
+    .brand-mark { width: 26px; height: 26px; border-radius: 7px; flex: 0 0 26px; }
     .brand-dot {
       width: 8px;
       height: 8px;
@@ -696,7 +699,7 @@
   <div class="login-split">
     <aside class="brand-pane" aria-label="Über Praxura">
       <div class="brand-top">
-        <a href="/" class="brand"><span class="brand-dot" aria-hidden="true"></span>Prax<em>ura</em></a>
+        <a href="/" class="brand"><img src="/favicon.svg" alt="" width="26" height="26" class="brand-mark" /><span>Praxura</span></a>
         <span class="brand-tag">Praxisverwaltung</span>
       </div>
 
@@ -725,7 +728,7 @@
 
     <main class="form-pane">
       <div class="mobile-brand">
-        <a href="/" class="brand"><span class="brand-dot" aria-hidden="true"></span>Prax<em>ura</em></a>
+        <a href="/" class="brand"><img src="/favicon.svg" alt="" width="26" height="26" class="brand-mark" /><span>Praxura</span></a>
         <a href="https://praxura.de" class="mobile-brand-back">← Startseite</a>
       </div>
 
@@ -793,7 +796,7 @@
             <button type="button" class="btn-primary" id="erstSubmitBtn" style="margin-top:18px">Passwort festlegen</button>
             <div id="erstMsg" class="msg" style="margin-top:12px"></div>
             <div class="links">
-              <a href="#" id="erstBackLink">← Zurück zur Anmeldung</a>
+              <a href="#" id="erstBackLink">Ich habe schon ein Konto — Anmelden</a>
             </div>
           </div>
 
@@ -862,7 +865,7 @@
     </div>
   </div>
 
-  <script type="module" src="login.js?v=20261207ban1"></script>
+  <script type="module" src="login.js?v=20261221ea1"></script>
   <script>
     document.querySelectorAll('.pw-toggle').forEach(function(btn) {
       btn.addEventListener('click', function() {
