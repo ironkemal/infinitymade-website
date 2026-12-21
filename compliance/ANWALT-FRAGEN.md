@@ -249,11 +249,14 @@ von B) sind deshalb **nachrangig** und entfallen mit der Abschaltung.
   + Frist + Verhältnismäßigkeit sind erfüllt. Die Missbrauchs-Regel hält, wenn der Datenweg erhalten bleibt.
   Sicherheit: **hoch** (Lesemodus) / **mittel** (Missbrauchs-Abschaltung).
 - **Unsere Entscheidung (Inhaber 21.12.2026):** Die Anwaltsbedingung für `SPERREN_SCHARF` gilt durch diese Prognose als
-  erfüllt. Eingeschaltet wird, sobald die übrigen Bedingungen stehen: neue AGB in jedem Vertrag angenommen, zweistufige
-  Mahn-Mail mit Protokoll, Schreibsperre + Export in der Box durchgehend getestet, Zertifikatsverlängerung einer
-  beendeten Box getestet.
-- **Umsetzung:** in Arbeit — `agb.html` am 21.12.2026 noch alte Fassung (§ 5 Abs. 7, § 6 Abs. 3), Änderung durch den
-  Builder läuft; `SPERREN_SCHARF` aus. Zahlende Kunden gibt es noch nicht, die AGB-Annahme betrifft also nur neue Verträge.
+  erfüllt. Keine zahlenden Kunden → neue AGB gilt ab dem ersten Vertrag; Mahnung bis zum ersten Fall per Hand mit
+  Protokoll in Ops. `SPERREN_SCHARF` am 21.12.2026 eingeschaltet.
+- **Umsetzung:** umgesetzt — `agb.html` § 5 Abs. 7 und § 6 Abs. 3 neu (live 21.12.2026; Abweichung vom Entwurf oben:
+  „Updates“ → „Funktionserweiterungen“, dazu der Satz „Sicherheitsupdates stellen wir während des Lesemodus weiterhin
+  bereit“ — bindende Zusage, bitte mitprüfen). Box: Schreibtor im Backend (`api-backend/lib/nur-lesen.js`) und in der
+  Datenbank (Migration `0189_lesemodus_box.sql`), Gesamtexport `GET /api/praxis-export`, `SPERREN_SCHARF=true`.
+  Lesemodus nach Zeitablauf nur, wenn Merkez das Vertragsende bestätigt hat (Box-Uhr allein sperrt nur das Hinzufügen).
+  Missbrauchs-Abschaltung („Sperren“) technisch vorhanden, AGB-Satz dazu noch nicht im Text.
 - **Falls Anwalt abweicht:** Wortlaut nach Anwalt; schlimmstenfalls Missbrauchs-Abschaltung streichen und nur Vertrag
   beenden (Lesemodus) verwenden.
 - **Ergebnis Anwalt:**

@@ -61,6 +61,7 @@ run_t 0170_nur_lesen_gekuendigt.test.sql
 run_t 0171_bookings_mandant_schreibgrenze.test.sql
 run_t 0173_anfrage_pow_verbrauch.test.sql
 run_t 0175_behandler_lizenz_luecken.test.sql
+run_t 0189_lesemodus_box.test.sql
 run_t 0176_vertretung_azubi.test.sql
 run_t 0180_rechnung_abschluss.test.sql
 run_t 0181_kassenabrechnung_extern.test.sql

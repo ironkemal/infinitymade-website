@@ -73,3 +73,14 @@ guvenlik 3. konu (güncellemelerin süresiz kesilmesi = var olan güvenlik kontr
 güncellemeler hiç kesilmediği için **kalktı**. Kalan şartlar: beendet kimlik KI'ye 403; Sperren
 elle ad yazarak. legal-de: veto yok, şartlı. Avukata tek soru: „Lesemodus statt Sperre bei
 Zahlungsverzug — § 307 BGB B2B haltbar?“ (tahmin 150–250 €, Kemal kararı).
+
+## Nachtrag 21.12.2026 (spät) — Schalter an (Kemal)
+Kemal: "veritabanı kilidini de yap, sonra şalteri aç". Yeni yöntem (compliance/ANWALT-FRAGEN.md AF-13):
+avukat şartı prognozla karşılandı; sözleşmeli müşteri yok → AGB ilk sözleşmeden itibaren; Mahn-Mail ilk
+vakaya kadar elle. Yapılanlar: migration `0189_lesemodus_box.sql` (kutuda `mandant_schreibbar()` +
+`services_oeffentlich_buchbar()` `box_lizenz_status.modus='nur_lesen'` okur; SaaS dalı aynı — canlıda
+ROLLBACK testiyle doğrulandı), onprem saat bulgusu: süre dolumu yalnız kutu saatine göreyse `ohne_neue`,
+`nur_lesen` yalnız `stand=beendet` veya merkezin onayladığı dolumda (`ausgestellt > gueltig_bis`),
+`SPERREN_SCHARF=true`. Mevcut kutular etkilenmez (onprem: vorläufig → voll; schnee-strand-29 2027-12'ye kadar).
+Açık: gerçek kutuda `beendet` E2E testi (lisansı `--stand=beendet` yap → kutu çeker → okuma modu + export +
+sertifika → `aktiv`'e geri al).
