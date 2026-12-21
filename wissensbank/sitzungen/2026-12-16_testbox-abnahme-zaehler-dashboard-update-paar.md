@@ -63,11 +63,13 @@ tags: [sitzung, testbox, box, onprem, o-33, o-222, zaehler, lizenz, update, hetz
 ## Stand 21.12.2026 abends
 
 - `c0d2ff75` und `ab2a1fd7` sind auf `origin/main` (mit dem Push einer parallelen Sitzung hochgegangen).
-- **Neu, offen:** Testbox antwortet auf HTTPS mit TLS-Alarm 80 „internal error“ (Caddy hat für
-  `schnee-strand-29.box.praxura.de` kein Zertifikat geladen). HTTP→HTTPS-308 kommt von Caddy, DNS und Port 443 stimmen.
-  Seit dem 19.12. keine Änderung an `onprem/Caddyfile`, `docker-compose.yml`, `frontend.Dockerfile` oder `update.sh`,
-  also liegt die Ursache auf der Box. Prüfung braucht SSH oder die Hetzner-Konsole (Caddy-Log). Box-Abnahme für O-290
-  und das Auto-Update steht deshalb noch aus.
+- **Kein Fehler:** `schnee-strand-29` antwortete per HTTPS mit TLS-Alarm 80, weil der Server am 21.12. gegen 21:10 neu
+  installiert wurde und jetzt **`zaun-ameise-69`** heißt (neues ACME-Konto, Zertifikat per dns-01 erhalten). Der alte
+  Name zeigt per DNS weiter auf denselben Server, Caddy kennt ihn aber nicht mehr → TLS-Alarm. Merke: TLS-Alarm 80
+  auf einem Boxnamen zuerst mit `docker compose logs caddy` auf den aktuell konfigurierten Namen prüfen.
+- Neue Box: 8/8 Dienste healthy, `0.7.1+dba9be5`, API- und Frontend-Image mit gleicher Revision. Der Commit enthält
+  `ab2a1fd7`, die drei O-290-Schutzstellen werden in `dashboard.js` ausgeliefert. Klick-Abnahme mit Anmeldung auf der
+  neuen Box steht noch aus.
 
 ## Offen
 
