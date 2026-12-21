@@ -302,6 +302,12 @@ export function erstelleApp({ db, cloudflare, acmedns, config, kiEntra = null, l
       return res.status(400).json({ fehler: 'body' });
     }
 
+    // 0b. Vertragsende (Konsey 21.12.2026): beendet oder gueltig_bis vorbei → KI-Jeton 403.
+    // Nur KI — Lizenz, IP, CAA und acme-dns bleiben offen (Lesemodus-Kunde braucht Zertifikat + Updates).
+    if (req.box.lizenz_stand === 'beendet' || (Number.isInteger(req.box.gueltig_bis) && req.box.gueltig_bis < sek())) {
+      return res.status(403).json({ fehler: 'vertrag_beendet' });
+    }
+
     // 1. KI-Konfiguration, Entra-Instanz und globaler Schalter
     if (!config.ki?.gueltig || !kiEntra || db.einstellungLesen('ki_global') !== 'an') {
       return res.status(503).json({ fehler: 'ki_aus' });

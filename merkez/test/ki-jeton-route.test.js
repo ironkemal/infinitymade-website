@@ -517,3 +517,39 @@ test('deploymentTranscribe optional im Jeton wenn in Merkez konfiguriert', async
     await s.stop();
   }
 });
+
+test('Vertragsende: lizenz_stand beendet → 403, Lizenz/IP bleiben offen', async () => {
+  const s = await starte();
+  try {
+    const r = await registriere(s);
+    kiBereit(s, r.name);
+    const bis = Math.floor(s.uhr.ms / 1000) + 86400;
+    s.db.boxLizenzSetzen(r.name, { paket: 'praxis', max_behandler: 3, max_standorte: 1, gueltig_bis: bis, stand: 'aktiv' });
+    assert.equal((await signiert(s, r.kimlik, { antragsteller: 'praxura-box' })).status, 200);
+    s.db.boxLizenzSetzen(r.name, { paket: 'praxis', max_behandler: 3, max_standorte: 1, gueltig_bis: bis, stand: 'beendet' });
+    const res = await signiert(s, r.kimlik, { antragsteller: 'praxura-box' });
+    assert.equal(res.status, 403);
+    assert.deepEqual(res.json, { fehler: 'vertrag_beendet' });
+    // Identität bleibt offen: signierte Lizenz-Erneuerung wird nicht mit 401 abgelehnt
+    const lz = await merkezFetch('/v1/lizenz/erneuern', { kimlik: r.kimlik, baseUrl: s.basis, body: {} });
+    assert.notEqual(lz.status, 401);
+    assert.notEqual(lz.status, 403);
+  } finally {
+    await s.stop();
+  }
+});
+
+test('Vertragsende: gueltig_bis in der Vergangenheit → 403', async () => {
+  const s = await starte();
+  try {
+    const r = await registriere(s);
+    kiBereit(s, r.name);
+    const bis = Math.floor(s.uhr.ms / 1000) - 10;
+    s.db.boxLizenzSetzen(r.name, { paket: 'praxis', max_behandler: 3, max_standorte: 1, gueltig_bis: bis, stand: 'aktiv' });
+    const res = await signiert(s, r.kimlik, { antragsteller: 'praxura-box' });
+    assert.equal(res.status, 403);
+    assert.deepEqual(res.json, { fehler: 'vertrag_beendet' });
+  } finally {
+    await s.stop();
+  }
+});
