@@ -1,7 +1,7 @@
 {
  "erzeugt": "2026-12-21",
  "dateien": 933,
- "funktionen": 7651,
+ "funktionen": 7652,
  "module": [
   "abrechnung",
   "anamnese",
@@ -85741,6 +85741,7 @@
     "logoDateiAlsPng",
     "main",
     "median",
+    "mehrMenue",
     "mess",
     "messe",
     "meterHtml",
@@ -452586,6 +452587,7 @@
     "kleinsucher",
     "main",
     "matches",
+    "mehrMenue",
     "messe",
     "oeffneSeite",
     "pruefeUeberlauf",
@@ -453047,6 +453049,77 @@
    "modules": [],
    "gemeinsam": false,
    "uiPfad": []
+  },
+  {
+   "name": "mehrMenue",
+   "kind": "function",
+   "lang": "js",
+   "file": "tools/browser-probe/geteilte-ansicht-probe.mjs",
+   "start": 147,
+   "end": 164,
+   "lines": 18,
+   "spiegelHinweis": null,
+   "tables": [],
+   "rpcs": [],
+   "writes": [],
+   "endpoints": [],
+   "storage": [],
+   "domIds": [],
+   "domRenderIds": [],
+   "domRender": false,
+   "calls": [
+    "ok",
+    "round",
+    "wechsle"
+   ],
+   "calledBy": [
+    "montiereAnfragenAnsicht",
+    "verdrahten"
+   ],
+   "modules": [
+    "abrechnung",
+    "anamnese",
+    "anfragen",
+    "b2b",
+    "b2c",
+    "bkActionArrivedBtn",
+    "bkActionFahrtEndBtn",
+    "bkActionFahrtStartBtn",
+    "bkActionHbCopyBtn",
+    "doctors",
+    "fahrtenbuch",
+    "fbFahrtenExportCsv",
+    "fbFahrtenExportProt",
+    "fbFahrtenExportVerz",
+    "fbFahrtenRefresh",
+    "fbReportRefresh",
+    "fbVehicleAddBtn",
+    "feSaveBtn",
+    "fsAddVehicleBtn",
+    "fsSaveBtn",
+    "fussstatus",
+    "hours",
+    "kunden",
+    "mahnwesen",
+    "notizen",
+    "overview",
+    "patientDetailModal",
+    "podologie-billing",
+    "rechnungen",
+    "rezeptModal",
+    "services",
+    "settings",
+    "statistik",
+    "team",
+    "vehEditSaveBtn",
+    "verordnungen",
+    "vorlagen",
+    "warteliste"
+   ],
+   "gemeinsam": true,
+   "uiPfad": [
+    "ortak yardımcı — 38 modülden çağrılıyor"
+   ]
   },
   {
    "name": "messe",
@@ -459043,6 +459116,7 @@
     "kleinsucher",
     "main",
     "matches",
+    "mehrMenue",
     "messe",
     "oeffneSeite",
     "pruefeUeberlauf",
@@ -468229,6 +468303,7 @@
     "kleinsucher",
     "main",
     "matches",
+    "mehrMenue",
     "messe",
     "oeffneSeite",
     "pruefeUeberlauf",
@@ -484916,6 +484991,7 @@
     "kleinsucher",
     "main",
     "matches",
+    "mehrMenue",
     "messe",
     "oeffneSeite",
     "pruefeUeberlauf",
@@ -489613,6 +489689,7 @@
     "lauf",
     "lesen",
     "liste",
+    "mehrMenue",
     "modusName",
     "oeffne",
     "profil",
@@ -510717,6 +510794,14 @@
    "orte": [
     "api-backend/ai/validators/icdDgRules.js:144",
     "icd-dg-match.js:81"
+   ],
+   "aynalar": []
+  },
+  {
+   "name": "mehrMenue",
+   "orte": [
+    "module/geteilte-ansicht.js:89",
+    "tools/browser-probe/geteilte-ansicht-probe.mjs:147"
    ],
    "aynalar": []
   },

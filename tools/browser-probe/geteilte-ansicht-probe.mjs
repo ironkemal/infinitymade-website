@@ -143,8 +143,30 @@ async function verordnungenLeer(page) {
   ok('Leere Praxis: ein Satz und der nächste Schritt');
 }
 
+// Das offene Menü darf die rechte Spalte nicht verbreitern und nirgends abgeschnitten sein.
+async function mehrMenue(page) {
+  for (const [panel, ort] of [['anfragen', '#anfragenDetail'], ['verordnungen', '#vordKurz']]) {
+    await wechsle(page, panel);
+    await page.locator(`${ort} .ga-mehr`).waitFor();
+    if (panel === 'anfragen') await page.locator(`${ort} [data-ga-kachel]`).first().waitFor();
+    for (const breite of [769, 820, 1000, 1024, 1279, 1440]) {
+      await page.setViewportSize({ width: breite, height: 900 });
+      await page.locator(`${ort} .ga-mehr`).click();
+      const mass = await page.locator(`${ort} .ga-mehr-menue`).evaluate((/** @type {HTMLElement} */ m) => {
+        const spalte = /** @type {HTMLElement} */ (m.closest('.ga-rechts')), a = m.getBoundingClientRect(), b = spalte.getBoundingClientRect();
+        return { offen: a.width > 0, ueber: spalte.scrollWidth - spalte.clientWidth, links: Math.round(a.left - b.left), rechts: Math.round(b.right - a.right) };
+      });
+      assert.ok(mass.offen && mass.ueber <= 0 && mass.links >= 0 && mass.rechts >= 0, `${panel} ${breite}px: ${JSON.stringify(mass)}`);
+      await page.keyboard.press('Escape');
+    }
+  }
+  ok('Menü „Mehr" bleibt bei 769 bis 1440 px in der Spalte');
+}
+
 try {
   await Promise.all([
+    lauf({ breite: 1440 }, mehrMenue),
+    lauf({ breite: 1440, design: 'neu' }, mehrMenue),
     lauf({ breite: 1440 }, verordnungenDesktop),
     lauf({ breite: 390, design: 'neu' }, verordnungenHandy),
     lauf({ breite: 1440, szenario: 'leer' }, verordnungenLeer),
