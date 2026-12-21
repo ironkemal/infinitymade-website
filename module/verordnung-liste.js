@@ -1,4 +1,4 @@
-import { ladeAktiveVerordnungen } from './verordnung-uebersicht.js?v=20261222ga3';
+import { ladeAktiveVerordnungen } from './verordnung-uebersicht.js?v=20261222ga5';
 /**
  * verordnung-liste.js — die Seite „Verordnungen" (geteilter Aufbau, 21.12.2026).
  *
@@ -16,14 +16,14 @@ import { zuschnittAufbereitet } from './standort-zuschnitt.js?v=20261209i1';
 import { oeffneStatusDialogFuer } from './abrechnungsstatus.js?v=20261214c1';
 import { leerHtml, fehlerHtml } from './liste-werkzeug.js?v=20261206lw1';
 import { mitFehlerMelder } from './kopf-dokumente.js?v=20261123p3';
-import { zeigeVerordnungDetail, verwerfeVerordnungDetailLauf } from './verordnung-detail.js?v=20261222ga3';
+import { zeigeVerordnungDetail, verwerfeVerordnungDetailLauf } from './verordnung-detail.js?v=20261222ga5';
 import { maskeHeimschicken, istVeraendert } from './verordnung-maske.js?v=20261214c1';
 import { darfVerwerfen } from './verwerfen-schutz.js?v=20261214b1';
 import { on } from './signal.js?v=20260813';
-import { heuteBerlin } from './anfrage-slots.js?v=20261222ga3';
-import { verdrahteListe, zeigePerson, mehrMenue, hinweisHtml } from './geteilte-ansicht.js?v=20261222ga3';
-import { lageVon, zeileHtml, kurzHtml, mehrVon, suchtextVon, abrechnungsPanel } from './verordnung-ansicht.js?v=20261222ga3';
-import { planeOffeneTermine } from './verordnung-serie.js?v=20261222ga3';
+import { heuteBerlin } from './anfrage-slots.js?v=20261222ga5';
+import { verdrahteListe, zeigePerson, mehrMenue, hinweisHtml } from './geteilte-ansicht.js?v=20261222ga5';
+import { lageVon, zeileHtml, kurzHtml, mehrVon, suchtextVon, abrechnungsPanel } from './verordnung-ansicht.js?v=20261222ga5';
+import { planeOffeneTermine } from './verordnung-serie.js?v=20261222ga5';
 
 /**
  * Die gewählte Verordnung; überlebt das Neuladen nach dem Speichern.
@@ -118,7 +118,7 @@ function zeichneZeilen(mitAuswahl = false) {
   const worte = _suche.trim().toLowerCase().split(/\s+/).filter(Boolean);
   const zeilen = _liste.filter((v) => {
     if (!worte.length) return _filter !== 'zutun' || lage(v).zuTun || gleich(v);
-    const text = suchtextVon(v);
+    const text = suchtextVon(v, lage(v));
     return worte.every((w) => text.includes(w));
   });
   if (mitAuswahl && !_auswahl && zeilen[0]) _auswahl = { quelle: zeilen[0].quelle, id: zeilen[0].id };

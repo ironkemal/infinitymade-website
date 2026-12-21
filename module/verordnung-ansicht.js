@@ -10,7 +10,7 @@ import { alsBerlinDatum } from './berlin-datum.js';
 import { behandlungsbeginnFrist } from './heilmittel-fristen.js?v=20261121f01';
 import { istKasse, rezeptartLabel } from './rezeptart.js?v=20261006a';
 import { verordnungStatusInfo, bereichInfo } from './abrechnungsstatus.js?v=20261214c1';
-import { esc, eintragHtml, paareHtml, knoepfeHtml, zurueckHtml } from './geteilte-ansicht.js?v=20261222ga3';
+import { esc, eintragHtml, paareHtml, knoepfeHtml, zurueckHtml } from './geteilte-ansicht.js?v=20261222ga5';
 
 /** Ab so vielen Tagen vor Fristende wird der Beginn rot. */
 const FRIST_EILT_TAGE = 5;
@@ -110,8 +110,8 @@ export function lageVon(v, { heute, darf = () => true }) {
 
 /** @param {Zeile} v */
 export const nameVon = (v) => [v.vorname, v.nachname].filter(Boolean).join(' ') || 'Ohne Namen';
-/** Suchtext einer Zeile: Name (beide Reihenfolgen), Datum, Nummer, Stand, Verordnetes. @param {Zeile} v */
-export const suchtextVon = (v) => [nameVon(v), v.nachname, v.vorname, v.datum && datumDe(v.datum), v.nummerText, statusText(v), v.behandlung, v.titel, v.diagnose].filter(Boolean).join(' ').toLowerCase();
+/** Suchtext einer Zeile: Name (beide Reihenfolgen), Datum, Nummer, Stand, Verordnetes und was zu tun ist. @param {Zeile} v @param {Lage} [lage] */
+export const suchtextVon = (v, lage) => [nameVon(v), v.nachname, v.vorname, v.datum && datumDe(v.datum), v.nummerText, statusText(v), v.behandlung, v.titel, v.diagnose, lage?.satz, lage?.haupt?.text].filter(Boolean).join(' ').toLowerCase();
 
 /** @param {Zeile} v @param {Lage} lage @param {boolean} aktiv */
 export function zeileHtml(v, lage, aktiv) {

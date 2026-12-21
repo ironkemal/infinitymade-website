@@ -91,5 +91,7 @@ test('Zeile, Suche und Kurzansicht: Werte escaped, Name in beiden Reihenfolgen f
   const v = vo({ nachname: '<b>Probe', arztName: '<i>x' });
   assert.doesNotMatch(zeileHtml(v, lage(), false) + kurzHtml(v, lage()), /<b>Probe|<i>x/);
   assert.match(suchtextVon(vo()), /petra probe probe petra 20\.10\.2026 1-3/);
+  const pruefen = vo({ pruefung: { bittePruefen: true, befunde: [{ text: 'LANR fehlt' }] } });
+  assert.match(suchtextVon(pruefen, lageVon(pruefen, { heute: '2026-10-23' })), /prüfen/, 'Suche nach „prüfen“ findet Prüffälle');
   assert.equal(terminText('2026-10-27T08:20:00Z'), 'Di 27.10., 09:20 Uhr');
 });

@@ -79,10 +79,11 @@ export async function ladeSlotsFuerAnfrage(o) {
 /**
  * Lädt geprüfte freie Zeiten für eine Anfrage, mit Datum und Uhrzeit (Seite „Termin-Anfragen").
  * `passt` = die Zeit liegt in der gewünschten Tageszeit (ohne Angabe immer wahr).
+ * `fehlerMelden`: wirft, wenn wegen eines Fehlers nichts gefunden wurde, statt eine leere Liste zu liefern.
  * `wunschZuerst`: ist die gewünschte Uhrzeit am gewünschten Tag frei, steht sie an erster Stelle.
  * @returns {Promise<Array<{ datum: string, zeit: string, label: string, passt: boolean }>>} leer bei Fehler, Timeout oder fehlendem Therapeuten
  */
-export async function ladeFreieZeiten({ req, API, fetchImpl = globalThis.fetch, jetzt = new Date(), timeoutMs = TIMEOUT_MS, wunschZuerst = false }) {
+export async function ladeFreieZeiten({ req, API, fetchImpl = globalThis.fetch, jetzt = new Date(), timeoutMs = TIMEOUT_MS, wunschZuerst = false, fehlerMelden = false }) {
   const empId = req?.employee_id;
   if (!empId || !API || typeof fetchImpl !== 'function') return [];
   const dauer = Number(req?.services?.duration_minutes) || 30;
@@ -103,14 +104,14 @@ export async function ladeFreieZeiten({ req, API, fetchImpl = globalThis.fetch, 
           body: JSON.stringify({ userId: empId, date: datum, duration: dauer, serviceId: req?.service_id || undefined }),
           signal: abbruch.signal,
         });
-        if (!res?.ok) return { datum, zeiten: [] };
+        if (!res?.ok) return { datum, zeiten: [], fehler: true };
         const json = await res.json().catch(() => ({}));
         const zeiten = (Array.isArray(json?.slots) ? json.slots : [])
           .map((s) => String(typeof s === 'string' ? s : s?.time || s?.start || '').slice(0, 5))
           .filter((z) => /^\d{2}:\d{2}$/.test(z));
         return { datum, zeiten };
       } catch {
-        return { datum, zeiten: [] };
+        return { datum, zeiten: [], fehler: true };
       }
     }));
     const slots = [];
@@ -125,6 +126,7 @@ export async function ladeFreieZeiten({ req, API, fetchImpl = globalThis.fetch, 
       if (new Set(slots.map((s) => s.datum)).size >= TAGE_MAX) break;
       for (const z of auswahl) slots.push({ datum, zeit: z, label: formatTerminLabel(datum, z), passt: passtZurTageszeit(z, tageszeit) });
     }
+    if (fehlerMelden && !slots.length && antworten.some((a) => a.fehler)) throw new Error('Freie Zeiten nicht geladen');
     return slots;
   } finally {
     clearTimeout(timer);

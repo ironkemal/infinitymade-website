@@ -70,3 +70,11 @@ test('Wunschzeit steht vorn, wenn sie frei ist; der KI-Entwurf bekommt weiter nu
   assert.deepEqual({ d: erste.datum, z: erste.zeit }, { d: '2026-10-27', z: '16:20' });
   assert.deepEqual(Object.keys((await ladeSlotsFuerAnfrage({ req, API: '/api', fetchImpl, jetzt: JETZT }))[0]), ['label']);
 });
+
+test('Freie Zeiten: ein Ladefehler ist nicht dasselbe wie „nichts frei“', async () => {
+  const req = { employee_id: 'e1', preferred_date: '2026-10-27' };
+  const fehler = async () => ({ ok: false }), leer = async () => ({ ok: true, json: async () => ({ slots: [] }) });
+  await assert.rejects(ladeFreieZeiten({ req, API: '/api', fetchImpl: fehler, jetzt: JETZT, fehlerMelden: true }));
+  assert.deepEqual(await ladeFreieZeiten({ req, API: '/api', fetchImpl: fehler, jetzt: JETZT }), [], 'KI-Entwurf bleibt beim leeren Ergebnis');
+  assert.deepEqual(await ladeFreieZeiten({ req, API: '/api', fetchImpl: leer, jetzt: JETZT, fehlerMelden: true }), []);
+});

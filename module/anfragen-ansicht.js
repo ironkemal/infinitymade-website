@@ -11,12 +11,12 @@
  * gespeichert. Jeder Wert läuft durch `esc()` bzw. die Bausteine aus geteilte-ansicht.js, sonst
  * könnte ein Patient Markup in das Dashboard des Praxisinhabers schreiben.
  */
-import { esc, eintragHtml, paareHtml, kachelnHtml, kachelnLadenHtml, knoepfeHtml, zurueckHtml, hinweisHtml, mehrMenue, verdrahteListe, zeigePerson, markiere } from './geteilte-ansicht.js?v=20261222ga3';
+import { esc, eintragHtml, paareHtml, kachelnHtml, kachelnLadenHtml, knoepfeHtml, zurueckHtml, hinweisHtml, mehrMenue, verdrahteListe, zeigePerson, markiere } from './geteilte-ansicht.js?v=20261222ga5';
 import { datumDe } from './datum.js?v=20261001a';
 import { alsBerlinDatum } from './berlin-datum.js';
 import { anfrageLeistungText } from './ueberblick-listen.js?v=20261214c1';
-import { istDoppelteAnfrage } from './anfrage-bearbeiten.js?v=20261222ga3';
-import { ladeFreieZeiten, heuteBerlin } from './anfrage-slots.js?v=20261222ga3';
+import { istDoppelteAnfrage } from './anfrage-bearbeiten.js?v=20261222ga5';
+import { ladeFreieZeiten, heuteBerlin } from './anfrage-slots.js?v=20261222ga5';
 import { fehlerHtml } from './liste-werkzeug.js?v=20261206lw1';
 
 const TITEL = 'Termin-Anfragen';
@@ -125,6 +125,7 @@ let anfragen = [];
 let gewaehlt = null;
 /** @type {Map<string, FreieZeit[]>} */
 const zeitenCache = new Map();
+let zeitenLauf = 0;
 let kachel = 0;
 let laedt = false;
 /** Sprung vom Überblick, bevor die Liste da war. */
@@ -151,6 +152,7 @@ export function montiereAnfragenAnsicht(c) {
     if (b.dataset.gaKachel !== undefined) { kachel = Number(b.dataset.gaKachel); kachelGewaehlt(req); return; }
     const akt = b.dataset.gaAkt;
     if (akt === 'einbuchen') ctx.bestaetigen(req.id, dreiZeiten(zeitenCache.get(req.id) || [])[kachel] || null);
+    else if (akt === 'zeiten-neu') zeitenLaden(req);
     else if (akt === 'festlegen') ctx.bestaetigen(req.id, null);
     else if (akt === 'ablehnen') ctx.ablehnen(req.id);
     else if (akt === 'nachricht') ctx.nachricht(req.id);
@@ -200,7 +202,7 @@ export function zeichneAnfragen(requests, fehler = '') {
   }
   liste.innerHTML = anfragen.map((r) => eintragHtml({
     id: r.id, name: anfrageName(r), rechts: eingangText(r.created_at),
-    unten: angebotOffen(r) ? (ctx?.tl.anfragen_alt_offen || '') : [String(r.services?.title || r.behandlungsart || '').trim(), wunschText(r)].filter(Boolean).join(', '),
+    unten: angebotOffen(r) ? (ctx?.tl.anfragen_alt_offen || '') : istDoppelteAnfrage(/** @type {any} */ (r), /** @type {any} */ (anfragen)) ? (ctx?.tl.anfragen_doppelt || '') : [String(r.services?.title || r.behandlungsart || '').trim(), wunschText(r)].filter(Boolean).join(', '),
     aktiv: r.id === gewaehlt,
   })).join('') || hinweisHtml(ctx?.tl.anfragen_empty || 'Keine Anfragen.');
   zeichneDetail();
@@ -228,7 +230,7 @@ export function zeigeAnfrage(id) {
 function zeichneDetail() {
   const box = el('anfragenDetail');
   if (!box) return;
-  clearTimeout(warten);
+  clearTimeout(warten); zeitenLauf++;
   const req = aktuelle();
   if (!req) { box.innerHTML = zurueckHtml(TITEL) + (anfragen.length ? '' : hinweisHtml('Wenn jemand online anfragt, erscheint die Anfrage hier.')); return; }
   kachel = 0;
@@ -261,12 +263,18 @@ function zeitenLaden(req) {
   if (!platz || !req.employee_id || !ctx?.API) return;
   if (zeitenCache.has(req.id)) { zeitenZeichnen(req); return; }
   platz.innerHTML = kachelnLadenHtml('Freie Zeiten werden gesucht …');
-  const API = ctx.API;
+  const API = ctx.API, lauf = ++zeitenLauf;
   warten = setTimeout(async () => {
     /** @type {FreieZeit[]} */
-    let zeiten = [];
-    try { zeiten = await ladeFreieZeiten({ req, API, wunschZuerst: true }); } catch (e) { console.error('[anfragen] freie Zeiten', e); }
-    if (gewaehlt !== req.id || !anfragen.includes(req)) return;
+    let zeiten = [], fehler = false;
+    try { zeiten = await ladeFreieZeiten({ req, API, wunschZuerst: true, fehlerMelden: true }); } catch (e) { fehler = true; console.warn('[anfragen] freie Zeiten', e); }
+    // Auch bei A → B → A nur die letzte Suche zeichnen, sonst stehen die Knöpfe doppelt da.
+    if (lauf !== zeitenLauf || gewaehlt !== req.id || !anfragen.includes(req)) return;
+    if (fehler) {
+      const jetzt = el('anfragenZeiten');
+      if (jetzt) jetzt.innerHTML = '<p class="ga-unter" style="margin-bottom:20px">Freie Zeiten konnten nicht geladen werden. <button type="button" class="ga-link" data-ga-akt="zeiten-neu">Erneut versuchen</button></p>';
+      return;
+    }
     zeitenCache.set(req.id, zeiten);
     zeitenZeichnen(req);
   }, 200);

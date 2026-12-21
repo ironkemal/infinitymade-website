@@ -100,6 +100,9 @@ async function verordnungenDesktop(page) {
   assert.equal(await page.locator('#vordTbody .vord-row').count(), 1);
   assert.equal(await page.locator('#vordSucheInfo').innerText(), '1 Treffer in allen Verordnungen');
   await page.locator('#vordSuche').fill('');
+  await page.locator('#vordSuche').fill('prüfen');
+  assert.ok(await page.locator('#vordTbody .vord-row').count() >= 2, 'Suche nach dem, was zu tun ist');
+  await page.locator('#vordSuche').fill('');
   ok('Suche geht über alle Verordnungen');
 
   await zeile(page, 'Petra Probe').click();
@@ -143,6 +146,19 @@ async function verordnungenLeer(page) {
   ok('Leere Praxis: ein Satz und der nächste Schritt');
 }
 
+// Langsame Antworten: A → B → A darf die Knöpfe nicht doppelt zeichnen.
+async function anfragenWettlauf(page) {
+  await page.route('**/api/booking/get-slots*', async (/** @type {any} */ r) => { await new Promise((f) => setTimeout(f, 1200)); await r.fulfill({ json: { slots: ['09:20', '11:00', '14:20'] } }).catch(() => {}); });
+  await wechsle(page, 'anfragen');
+  const zeilen = page.locator('#anfragenList .ga-e');
+  await zeilen.first().waitFor(); await page.waitForTimeout(400);
+  await zeilen.nth(1).click(); await page.waitForTimeout(100); await zeilen.nth(0).click();
+  await page.waitForTimeout(3500);
+  assert.equal(await page.locator('#anfragenDetail .ga-knoepfe button', { hasText: 'Andere Zeit' }).count(), 1);
+  assert.equal(await page.locator('#anfragenDetail h2').innerText(), 'Jonas Beispielmann');
+  ok('schneller Wechsel bei langsamer Antwort: jeder Knopf nur einmal');
+}
+
 // Das offene Menü darf die rechte Spalte nicht verbreitern und nirgends abgeschnitten sein.
 async function mehrMenue(page) {
   for (const [panel, ort] of [['anfragen', '#anfragenDetail'], ['verordnungen', '#vordKurz']]) {
@@ -165,6 +181,7 @@ async function mehrMenue(page) {
 
 try {
   await Promise.all([
+    lauf({ breite: 1440 }, anfragenWettlauf),
     lauf({ breite: 1440 }, mehrMenue),
     lauf({ breite: 1440, design: 'neu' }, mehrMenue),
     lauf({ breite: 1440 }, verordnungenDesktop),
