@@ -73,6 +73,16 @@ export function hatRecht(rechte, id) {
   return rechte[id] !== false;
 }
 
+/**
+ * Reiter der Patientenakte, die ein ausdrücklich abgewähltes Unterrecht ausblendet. Bewusst nur das ausdrückliche
+ * „aus“: Wer nie angepasst wurde, sieht die Akte unverändert.
+ * @param {Record<string, boolean> | null | undefined} rechte
+ * @returns {string[]}
+ */
+export function gesperrteAkteReiter(rechte) {
+  return ['rechnungen', 'fussbefund'].filter((id) => rechte?.[id] === false);
+}
+
 /** Vorgabe der Gruppe für die Checkbox. @param {Recht} m @param {Record<string, boolean>} groupAccess */
 function gruppenStandard(m, groupAccess) {
   if (m.einzelfreigabe) return false;

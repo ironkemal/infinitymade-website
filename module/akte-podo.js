@@ -82,7 +82,7 @@ const PODO_ABSCHNITTE = ['pdVerlaufNotizenBox', 'pdVerlaufTermineBox', 'pdDokEin
  * Reiter, Beschriftung und Panel-Standorte für den Fachbereich setzen.
  * Idempotent — wird bei jedem Öffnen der Akte gerufen.
  *
- * @param {{isPhysio:boolean, isPodo:boolean}} f
+ * @param {{isPhysio:boolean, isPodo:boolean, gesperrt?:string[]}} f  gesperrt: Reiter ohne Recht (mitarbeiter-rechte.js)
  * @param {Document} [doc]
  */
 export function setzeAkteReiter(f, doc = document) {
@@ -91,7 +91,7 @@ export function setzeAkteReiter(f, doc = document) {
   if (neueVo) neueVo.hidden = !f.isPhysio || f.isPodo;
   for (const tab of ALLE_REITER) {
     const btn = /** @type {HTMLElement|null} */ (doc.querySelector(`.pd-tab[data-tab="${tab}"]`));
-    if (btn) btn.style.display = plan.sichtbar[tab] ? '' : 'none';
+    if (btn) btn.style.display = plan.sichtbar[tab] && !f.gesperrt?.includes(tab) ? '' : 'none';
   }
   const rez = doc.querySelector('.pd-tab[data-tab="rezepte"]');
   if (rez) rez.textContent = plan.rezepteText;

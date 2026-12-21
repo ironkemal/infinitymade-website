@@ -68,6 +68,38 @@ try {
     pruefe(await page.locator('#sidebarNav [data-panel="rechnungen"]').count() === 0, 'Rechnungen ohne Abrechnungsrecht sichtbar');
   });
 
+  // 2b Der echte Weg: Team → Person → Berechtigungen → speichern (Datenbank im Speicher)
+  await mit('rechte-speichern', {}, async (page) => {
+    await page.evaluate(() => {
+      const db = window.__db = { zeilen: [{ module: 'warteliste', has_access: false }], kaputt: false };
+      window.__rsAntwort = (a) => {
+        if (a.tabelle === 'employee_groups') return { data: [{ id: 'g1', name: 'Mitarbeiter', is_default: true }], error: null };
+        if (a.tabelle === 'group_scopes') return db.kaputt ? { data: null, error: { message: 'x' } } : { data: ['calendar', 'prescriptions'].map((module) => ({ module, has_access: true })), error: null };
+        if (a.tabelle === 'employee_business_assignments' && a.schreib) return { data: null, error: null };
+        if (a.tabelle === 'employee_business_assignments' && a.roh.length > 1) return { data: { group_id: 'g1' }, error: null };
+        if (a.tabelle !== 'employee_scope_overrides') return undefined;
+        if (a.schreib === 'delete') db.zeilen = []; if (a.schreib === 'insert') db.zeilen = a.daten;
+        return { data: db.zeilen, error: null };
+      };
+    });
+    await wechsle(page, 'team'); await ruhe(page, 600);
+    await page.locator('#panel-team [data-emp-id], #panel-team .team-card').filter({ hasText: /Mitarbeiter/ }).first().click(); await ruhe(page, 400);
+    await page.locator('#empTabPermissions').click();
+    const feld = (id) => page.locator(`#empPermGrid [data-perm="${id}"]`);
+    pruefe(!(await feld('warteliste').isChecked()) && await feld('calendar').isChecked(), 'rechte-speichern: Stand falsch geladen');
+    await feld('aerzte').uncheck(); await feld('b2c').check(); await page.locator('#empPermSaveBtn').click(); await ruhe(page, 400);
+    const da = await page.evaluate(() => window.__db.zeilen.map((z) => `${z.module}=${z.has_access}`).sort().join());
+    pruefe(da === 'aerzte=false,b2c=true,warteliste=false', `rechte-speichern: gespeichert ${da}`);
+    await page.evaluate(() => { window.__db.kaputt = true; document.getElementById('empPermGroup').dispatchEvent(new Event('change')); }); await ruhe(page, 300);
+    pruefe(await page.locator('#empPermSaveBtn').isDisabled(), 'rechte-speichern: nach Ladefehler speicherbar');
+  });
+  // 2c Patientenakte: abgewählte Unterrechte gelten auch für die Reiter
+  for (const aus of [[], ['rechnungen', 'fussbefund']]) await mit(`akte-${aus.length ? 'gesperrt' : 'offen'}`, { rolle: 'employee', fixtureAnpassen: (f) => f.replace(".map((module) => ({ module, has_access: module !== 'abrechnung' }))",
+    `.map((module) => ({ module, has_access: true })).concat(${JSON.stringify(aus)}.map((module) => ({ module, has_access: false })))`) }, async (page) => {
+    await wechsle(page, 'kunden'); await ruhe(page, 500); await page.locator('#leadTableBody tr').first().click(); await ruhe(page, 600);
+    for (const tab of ['rechnungen', 'fussbefund', 'anamnese']) pruefe(await page.locator(`.pd-tab[data-tab="${tab}"]`).isVisible() === !aus.includes(tab), `akte: Reiter ${tab} falsch (gesperrt: ${aus.join() || 'nichts'})`);
+  });
+
   // 3 Einstellungen schmal: Leiste ein- und ausfahren, alle Bereiche erreichbar
   for (const breite of [687, 390]) await mit(`einst-${breite}`, { breite, istKutu: true }, async (page, bild) => {
     await wechsle(page, 'settings'); await ruhe(page, 600); await bild('zu');

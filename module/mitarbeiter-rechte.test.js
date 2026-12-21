@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { RBAC_MODULES, hatRecht, renderRbacModulZeilen, berechneScopeOverrides } from './mitarbeiter-rechte.js';
+import { RBAC_MODULES, hatRecht, gesperrteAkteReiter, renderRbacModulZeilen, berechneScopeOverrides } from './mitarbeiter-rechte.js';
 
 const ids = { employeeId: 'e', businessId: 'b' };
 /** Alle Checkboxen so, wie sie das Formular ohne Änderung zeigt. @param {Record<string, boolean>} gruppe */
@@ -49,4 +49,10 @@ test('jedes Panel-Recht aus dashboard.js steht im Katalog', () => {
   const ziele = [...block.replace(/\/\/.*$/gm, '').matchAll(/:\s*'([a-z0-9_]+)'/g)].map((m) => m[1]).filter((z) => z !== 'settings');
   assert.ok(ziele.length > 15);
   for (const z of ziele) assert.ok(RBAC_MODULES.some((m) => m.id === z), z);
+});
+
+test('Akte: nur ausdrücklich abgewählte Unterrechte blenden Reiter aus', () => {
+  assert.deepEqual(gesperrteAkteReiter(null), []);
+  assert.deepEqual(gesperrteAkteReiter({ abrechnung: false, anamnese: false }), []);
+  assert.deepEqual(gesperrteAkteReiter({ abrechnung: true, rechnungen: false, fussbefund: false }), ['rechnungen', 'fussbefund']);
 });
