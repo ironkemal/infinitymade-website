@@ -223,7 +223,10 @@ export function oeffneDb(pfad = ':memory:') {
     einstellungSetzen(schluessel, wert) {
       run('INSERT INTO einstellungen (schluessel, wert) VALUES (?, ?) ON CONFLICT(schluessel) DO UPDATE SET wert = excluded.wert', schluessel, wert);
     },
-    boxKiSetzen: (name, status) => run('UPDATE boxes SET ki_status = ? WHERE name = ?', status, name).changes === 1,
+    boxKiSetzen: (name, status) => run(
+      'UPDATE boxes SET ki_status = ?, lizenz_nr = CASE WHEN lizenz_nr IS NOT NULL AND ki_status <> ? THEN lizenz_nr + 1 ELSE lizenz_nr END WHERE name = ?',
+      status, status, name
+    ).changes === 1,
     boxKiLimitSetzen: (name, limit) => run('UPDATE boxes SET ki_limit = ? WHERE name = ?', limit, name).changes === 1,
     kiZaehlen: (boxId, monat) => get('SELECT COUNT(*) AS c FROM ki_ausgabe WHERE box_id = ? AND monat = ?', boxId, monat)?.c ?? 0,
     kiAusgabeEintragen({ boxId, zeit, monat, exp, entraExp }) {

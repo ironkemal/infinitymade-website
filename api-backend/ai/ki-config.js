@@ -52,7 +52,7 @@ export const EU_DATA_BOUNDARY_REGIONS = Object.freeze([
   'spaincentral'
 ]);
 
-const VALID_MODES = new Set(['aus', 'direkt', 'jeton']);
+const VALID_MODES = new Set(['aus', 'auto', 'direkt', 'jeton', 'gesperrt']);
 
 /**
  * Eigener Azure-Zugang der Praxis (Konsey 24.11.2026, KI-Stufe 2 Option D): nur Box, nur `.env`.
@@ -197,18 +197,18 @@ export function validateEndpointUrl(endpoint, allowedHosts = []) {
  * Creates and validates the AI configuration.
  *
  * @param {Record<string, string|undefined>} [env=process.env]
- * @param {{allowedHosts?: ReadonlyArray<string>}} [options]
+ * @param {{allowedHosts?: ReadonlyArray<string>, lizenzKiAktiv?: boolean}} [options]
  * @returns {AiConfig}
  */
-export function createAiConfig(env = process.env, { allowedHosts = VERIFIED_AZURE_HOSTS } = {}) {
+export function createAiConfig(env = process.env, { allowedHosts = VERIFIED_AZURE_HOSTS, lizenzKiAktiv = false } = {}) {
   const safeEnv = env || {};
   const normalizedHosts = Object.freeze(
     Array.isArray(allowedHosts) ? [...allowedHosts] : Array.from(allowedHosts || [])
   );
 
   // Operator gating
-  const activationReady = safeEnv.AI_ACTIVATION_READY === '1';
-  const mailReady = safeEnv.AI_MAIL_READY === '1';
+  let activationReady = safeEnv.AI_ACTIVATION_READY === '1';
+  let mailReady = safeEnv.AI_MAIL_READY === '1';
   let allowFreeText = safeEnv.AI_ALLOW_FREETEXT === '1';
 
   // Provider
@@ -237,6 +237,7 @@ export function createAiConfig(env = process.env, { allowedHosts = VERIFIED_AZUR
   // Mode resolution
   /** @type {AiMode} */
   let mode;
+  let lokalGesperrt = false;
   if (hasOwn(safeEnv, 'AI_MODE')) {
     const rawMode = String(safeEnv.AI_MODE || '').trim().toLowerCase();
     if (!VALID_MODES.has(rawMode)) {
@@ -258,7 +259,17 @@ export function createAiConfig(env = process.env, { allowedHosts = VERIFIED_AZUR
         allowedHosts: normalizedHosts
       };
     }
-    mode = /** @type {AiMode} */ (rawMode);
+    if (rawMode === 'gesperrt') {
+      lokalGesperrt = true;
+      mode = 'aus';
+      activationReady = false;
+      mailReady = false;
+      allowFreeText = false;
+    } else if (rawMode === 'auto') {
+      mode = 'aus';
+    } else {
+      mode = /** @type {AiMode} */ (rawMode);
+    }
   } else {
     // Missing AI_MODE: check if complete legacy AZURE_* config is available
     const legacyEndpoint = safeEnv.AZURE_OPENAI_ENDPOINT;
@@ -274,6 +285,17 @@ export function createAiConfig(env = process.env, { allowedHosts = VERIFIED_AZUR
     } else {
       mode = 'aus';
     }
+  }
+
+  // Konsey 21.12.2026 (O-169 / O-33): Signierte Box-Lizenz (ki_aktiv: true) schaltet
+  // die Betreiber-Bereitschaft auf der Box automatisch frei, ohne SSH/.env-Eingriff.
+  // AI_MODE=direkt (BYOK) und AI_MODE=gesperrt (lokaler Hard-Kill) haben immer Vorrang.
+  if (lizenzKiAktiv === true && !lokalGesperrt && mode === 'aus') {
+    mode = 'jeton';
+    provider = 'azure';
+    activationReady = true;
+    mailReady = true;
+    allowFreeText = true;
   }
 
   // Fail-closed for unsupported provider

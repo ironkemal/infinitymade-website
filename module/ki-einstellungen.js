@@ -80,10 +80,13 @@ export async function mountKiEinstellungen(container, deps = {}) {
             <button type="button" class="btn btn-secondary" id="kiVerbindungstestBtn" style="min-height:40px;">Verbindung testen</button>
           </div>` : ''}
 
-          <div style="display:flex;justify-content:space-between;align-items:center;font-size:13px;color:var(--text-muted);border-top:1px solid var(--border);padding-top:8px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px;color:var(--text-muted);border-top:1px solid var(--border);padding-top:8px;">
             <span>Betreiber-Bereitschaft (Technik):</span>
-            <span style="font-size:12px;color:${isOperatorReady ? 'var(--success)' : 'var(--warning)'};">
-              ${isOperatorReady ? '✓ Technisch bereit' : '⚠ Technische Freigabe ausstehend'}
+            <span style="display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap;">
+              <span style="font-size:12px;color:${isOperatorReady ? 'var(--success)' : 'var(--warning)'};">
+                ${isOperatorReady ? '✓ Technisch bereit' : '⚠ Technische Freigabe ausstehend'}
+              </span>
+              ${isOwner ? '<button type="button" class="btn btn-secondary" id="kiStatusAktualisierenBtn" style="min-height:32px;padding:4px 10px;font-size:12px;">Status aktualisieren</button>' : ''}
             </span>
           </div>
 
@@ -160,6 +163,31 @@ export async function mountKiEinstellungen(container, deps = {}) {
         ${isOwner ? '<div id="kiNutzungMount"></div>' : ''}
       </div>
     `;
+
+    // Sofortiger Abgleich mit signierter Box-Lizenz (Konsey 21.12.2026):
+    // ruft POST /api/lizenz/aktualisieren auf (im SaaS 404 → still ignoriert) und lädt Status neu.
+    const syncBtn = container.querySelector('#kiStatusAktualisierenBtn');
+    if (syncBtn && isOwner) syncBtn.addEventListener('click', async () => {
+      syncBtn.setAttribute('disabled', '');
+      const altText = syncBtn.textContent;
+      syncBtn.textContent = 'Prüft …';
+      try {
+        const fetchFn = deps.fetchImpl || globalThis.fetch;
+        const tok = typeof deps.getSessionToken === 'function' ? await deps.getSessionToken() : null;
+        if (typeof fetchFn === 'function' && tok) {
+          const base = String(deps.apiBase || '').replace(/\/$/, '');
+          await fetchFn(`${base}/api/lizenz/aktualisieren`, {
+            method: 'POST',
+            headers: { Authorization: `Bearer ${tok}` },
+          }).catch(() => null);
+        }
+      } finally {
+        syncBtn.textContent = altText;
+        syncBtn.removeAttribute('disabled');
+        await render();
+        await refreshKiControls({ apiBase: deps.apiBase, getToken: deps.getSessionToken, isOwner: () => isOwner, fetchImpl: deps.fetchImpl });
+      }
+    });
 
     // Verbindungstest (Konsey 24.11.2026, Option D): nur Inhaber, Ergebnis als Klartext, nie Anbietertext.
     const testBtn = container.querySelector('#kiVerbindungstestBtn');

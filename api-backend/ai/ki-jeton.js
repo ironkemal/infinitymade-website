@@ -430,6 +430,17 @@ export function createJetonClient(options = {}) {
       throw quotaError();
     }
 
+    // Konsey 21.12.2026 (guvenlik): Bei expliziter KI-Sperre/Deaktivierung durch Merkez
+    // sofortigen RAM-Token-Reset erzwingen (kein 60-Min.-Rest-Token im Speicher).
+    if (res?.status === 403 || (res?.status === 503 && (body?.code === 'ki_aus' || body?.code === 'ki_nicht_freigeschaltet'))) {
+      currentToken = null;
+      throw makeJetonError(
+        'KI-Paket ist derzeit pausiert oder nicht freigeschaltet',
+        body?.code || 'AI_KI_PAUSIERT',
+        503
+      );
+    }
+
     if (!res?.ok || !body) {
       const currentSec = Math.floor(nowFn() / 1000);
       if (currentToken && currentSec < currentToken.exp) {

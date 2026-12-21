@@ -235,3 +235,43 @@ test('empty AI_PROVIDER from compose means azure, unknown provider stays refused
   assert.equal(createAiConfig({ AI_MODE: 'aus', AI_PROVIDER: '' }).valid, true);
   assert.equal(createAiConfig({ AI_MODE: 'aus', AI_PROVIDER: 'other' }).code, 'AI_UNSUPPORTED_PROVIDER');
 });
+
+test('Konsey 21.12.2026: signierte Box-Lizenz (ki_aktiv) aktiviert Jeton automatisch, gesperrt und direkt haben Vorrang', () => {
+  // Standard-Box (.env: AI_MODE=aus, READY=0) ohne Lizenz-KI bleibt aus
+  const ohne = createAiConfig({ AI_MODE: 'aus', AI_ACTIVATION_READY: '0' }, { lizenzKiAktiv: false });
+  assert.equal(ohne.mode, 'aus');
+  assert.equal(ohne.activationReady, false);
+
+  // Standard-Box mit signierter Lizenz ki_aktiv=true schaltet automatisch auf jeton + bereit
+  const mit = createAiConfig({ AI_MODE: 'aus', AI_ACTIVATION_READY: '0', AI_MAIL_READY: '0', AI_ALLOW_FREETEXT: '0' }, { lizenzKiAktiv: true });
+  assert.equal(mit.valid, true);
+  assert.equal(mit.mode, 'jeton');
+  assert.equal(mit.activationReady, true);
+  assert.equal(mit.mailReady, true);
+  assert.equal(mit.allowFreeText, true);
+
+  // AI_MODE=auto verhaelt sich genauso
+  const autoAus = createAiConfig({ AI_MODE: 'auto' }, { lizenzKiAktiv: false });
+  assert.equal(autoAus.mode, 'aus');
+  const autoAn = createAiConfig({ AI_MODE: 'auto' }, { lizenzKiAktiv: true });
+  assert.equal(autoAn.mode, 'jeton');
+  assert.equal(autoAn.activationReady, true);
+
+  // AI_MODE=gesperrt ist lokaler Hard-Kill (Lizenz darf nicht ueberschreiben)
+  const gesperrt = createAiConfig({ AI_MODE: 'gesperrt', AI_ACTIVATION_READY: '1' }, { lizenzKiAktiv: true });
+  assert.equal(gesperrt.valid, true);
+  assert.equal(gesperrt.mode, 'aus');
+  assert.equal(gesperrt.activationReady, false);
+  assert.equal(gesperrt.allowFreeText, false);
+
+  // AI_MODE=direkt (BYOK) hat immer Vorrang vor Lizenz
+  const direkt = createAiConfig({
+    AI_MODE: 'direkt',
+    AI_ENDPOINT: 'https://valid-host.openai.azure.com',
+    AI_API_KEY: 'valid-key',
+    AI_REGION: 'germanywestcentral',
+    AI_ACTIVATION_READY: '1'
+  }, { allowedHosts: ['valid-host.openai.azure.com'], lizenzKiAktiv: true });
+  assert.equal(direkt.valid, true);
+  assert.equal(direkt.mode, 'direkt');
+});

@@ -72,6 +72,7 @@ export function lizenzDokument(box, jetztSek) {
     ausgestellt: jetztSek,
     pruefen_bis: jetztSek + PRUEF_INTERVALL_SEK,
     lizenz_nr: box.lizenz_nr,
+    ki_aktiv: box.ki_status === 'aktiv',
   };
 }
 

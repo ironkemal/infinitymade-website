@@ -78,6 +78,7 @@ export function hoechsteZahlJePraxis(zeilen, gruppe) {
  * @property {number} ausgestellt
  * @property {number} pruefen_bis
  * @property {number} lizenz_nr
+ * @property {boolean} [ki_aktiv]
  */
 
 /**
@@ -125,6 +126,7 @@ export function pruefeUmschlag(umschlag, { schluessel, boxId }) {
   if (!istBoxPaket(l.paket) || !STAENDE.has(l.stand)) return { ok: false, grund: 'inhalt' };
   if (!istGanz(l.max_behandler, 1) || !istGanz(l.gueltig_bis) || !istGanz(l.ausgestellt) || !istGanz(l.pruefen_bis) || !istGanz(l.lizenz_nr)) return { ok: false, grund: 'inhalt' };
   if (l.max_standorte !== undefined && !istGanz(l.max_standorte, 1)) return { ok: false, grund: 'inhalt' };
+  if (l.ki_aktiv !== undefined && typeof l.ki_aktiv !== 'boolean') return { ok: false, grund: 'inhalt' };
   return { ok: true, lizenz: /** @type {Lizenz} */ (l) };
 }
 
@@ -256,6 +258,7 @@ export function erzeugeLizenzDienst({ supabase = null, env = process.env, jetzt 
   const leerZustand = {
     aktiv, vorhanden: false, paket: null, max_behandler: null, max_standorte: null, stand: null, gueltig_bis: null,
     pruefen_bis: null, lizenz_nr: null, geprueft_am: null, modus: 'voll', grund: null, sperren, uhr_unplausibel: false,
+    ki_aktiv: false,
     hinweis: aufBox ? { ...HINWEIS_OHNE_LIZENZ } : null,
   };
   /** @type {LizenzZustand} */
@@ -292,6 +295,7 @@ export function erzeugeLizenzDienst({ supabase = null, env = process.env, jetzt 
       aktiv, vorhanden: true, paket: p.lizenz.paket, max_behandler: p.lizenz.max_behandler, max_standorte: p.lizenz.max_standorte ?? 1,
       stand: p.lizenz.stand, gueltig_bis: p.lizenz.gueltig_bis, pruefen_bis: p.lizenz.pruefen_bis, lizenz_nr: p.lizenz.lizenz_nr,
       geprueft_am: datei.geprueft_am, modus: sperren ? m.modus : 'voll', grund: m.grund, sperren, uhr_unplausibel: uhrZurueck,
+      ki_aktiv: p.lizenz.ki_aktiv === true && m.modus !== 'nur_lesen',
       hinweis: hinweisFuer(m, sperren),
     };
     return zustand;

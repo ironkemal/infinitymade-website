@@ -653,8 +653,15 @@ if (process.env.SETUP_TOKEN) {
   app.use('/api/setup', setupRouter);
 }
 
+// O-33 Schritt 4: Lizenzprüfer (nur Box; ohne eingebauten Lizenzschlüssel inaktiv = keine Grenze, wie bisher).
+const lizenzDienst = erzeugeLizenzDienst({ supabase });
+
 // Unified AI gateway (Phase 0). All Azure OpenAI traffic routes through here.
-app.use('/api/ai', createAiRouter({ supabase }));
+// Konsey 21.12.2026: Auf der Box übernimmt die signierte Lizenz (ki_aktiv) automatisch die Betreiber-Bereitschaft.
+const kiConfigProvider = () => createAiConfig(process.env, {
+  lizenzKiAktiv: istKutu() && lizenzDienst.aktiv ? Boolean(lizenzDienst.zustand().ki_aktiv) : false,
+});
+app.use('/api/ai', createAiRouter({ supabase, configProvider: kiConfigProvider }));
 
 // § 302 SGB V Sammelabrechnung routes.
 // createExternGate: Kassenabrechnung/Zuzahlung laut Praxiseinstellung in THEORG o. ä. (0181) — muss vor ALLEN /api/billing-Routern stehen.
@@ -687,8 +694,6 @@ app.use('/api/warteliste', wartelisteRouter);
 
 // Mitarbeiter-Zugang (Erstanmeldung mit Einrichtungscode).
 app.use('/api', mitarbeiterZugangRouter);
-// O-33 Schritt 4: Lizenzprüfer (nur Box; ohne eingebauten Lizenzschlüssel inaktiv = keine Grenze, wie bisher).
-const lizenzDienst = erzeugeLizenzDienst({ supabase });
 app.use('/api', createEntitlementsRouter({ supabase, lizenz: () => (istKutu() ? lizenzDienst.fuerEntitlements() : null), lizenzZustand: () => lizenzAnzeige(lizenzDienst.aktiv ? lizenzDienst.zustand() : null) }));
 app.use('/api', createLizenzRouter({ dienst: lizenzDienst, supabase }));
 app.use('/api', dsgvoRouter);

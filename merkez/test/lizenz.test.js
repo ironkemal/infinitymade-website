@@ -15,7 +15,7 @@ import { leseSchluessel, pruefeUmschlag } from '../../api-backend/merkez-istemci
 import { oeffneDb } from '../db.js';
 import { adminBefehl } from '../admin.js';
 import {
-  schluesselErzeugen, ladeLizenzSchluessel, tagesEndeBerlin, lizenzEingabePruefen, PRUEF_INTERVALL_SEK,
+  schluesselErzeugen, ladeLizenzSchluessel, tagesEndeBerlin, lizenzEingabePruefen, lizenzDokument, PRUEF_INTERVALL_SEK,
 } from '../lizenz.js';
 
 const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'merkez-lizenz-'));
@@ -191,4 +191,30 @@ test('Migration: alte boxes-Tabelle ohne Lizenzspalten wird nachgerüstet', () =
   }
   assert.equal(db2.boxNachName('alt-box-1').lizenz_nr, null);   // Altbestand: keine Lizenz, keine Grenze
   db2.close();
+});
+
+test('Konsey 21.12.2026: ki_aktiv wird signiert und boxKiSetzen erhoeht lizenz_nr bei Aenderung', () => {
+  const db = oeffneDb(':memory:');
+  db.raw.exec("INSERT INTO boxes (box_id, public_key, name, erstellt) VALUES ('b-ki', 'pk', 'ki-box-1', 100)");
+  db.boxLizenzSetzen('ki-box-1', { paket: 'praxis', max_behandler: 5, max_standorte: 1, gueltig_bis: 9999999999, stand: 'aktiv' });
+  const b1 = db.boxNachName('ki-box-1');
+  assert.equal(b1.lizenz_nr, 1);
+  assert.equal(lizenzDokument(b1, 200).ki_aktiv, false);
+
+  // ki_status -> aktiv erhoeht lizenz_nr auf 2
+  assert.equal(db.boxKiSetzen('ki-box-1', 'aktiv'), true);
+  const b2 = db.boxNachName('ki-box-1');
+  assert.equal(b2.lizenz_nr, 2);
+  assert.equal(lizenzDokument(b2, 200).ki_aktiv, true);
+
+  // Wiederholung desselben Status laesst lizenz_nr unveraendert
+  assert.equal(db.boxKiSetzen('ki-box-1', 'aktiv'), true);
+  assert.equal(db.boxNachName('ki-box-1').lizenz_nr, 2);
+
+  // ki_status -> aus erhoeht lizenz_nr auf 3
+  assert.equal(db.boxKiSetzen('ki-box-1', 'aus'), true);
+  const b3 = db.boxNachName('ki-box-1');
+  assert.equal(b3.lizenz_nr, 3);
+  assert.equal(lizenzDokument(b3, 200).ki_aktiv, false);
+  db.close();
 });

@@ -452,3 +452,25 @@ test('Nachtjob: Sofortabruf ohne Lizenz nur auf der Box', async () => {
   await job.tick();
   assert.equal(n, 0);
 });
+
+test('Konsey 21.12.2026: optionales ki_aktiv wird geprüft und in zustand() bereitgestellt', async () => {
+  const k = schluesselPaar();
+  const d = dienstMit({ text: k.text, dir: tmp(), db: fakeDb() });
+
+  // Ohne ki_aktiv (Altformat): Default false
+  assert.equal((await d.annehmen(umschlag(k.privateKey, { lizenz_nr: 1 }))).ok, true);
+  assert.equal(d.zustand().ki_aktiv, false);
+
+  // Mit ki_aktiv: true -> aktiv
+  assert.equal((await d.annehmen(umschlag(k.privateKey, { lizenz_nr: 2, ki_aktiv: true }))).ok, true);
+  assert.equal(d.zustand().ki_aktiv, true);
+
+  // Bei beendeter Lizenz -> ki_aktiv wieder false
+  assert.equal((await d.annehmen(umschlag(k.privateKey, { lizenz_nr: 3, ki_aktiv: true, stand: 'beendet' }))).ok, true);
+  assert.equal(d.zustand().ki_aktiv, false);
+
+  // Ungueltiger Typ fuer ki_aktiv wird abgelehnt
+  const bad = await d.annehmen(umschlag(k.privateKey, { lizenz_nr: 4, ki_aktiv: 'ja' }));
+  assert.equal(bad.ok, false);
+  assert.equal(bad.grund, 'inhalt');
+});
