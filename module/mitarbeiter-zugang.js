@@ -263,8 +263,12 @@ export function zeigeEinrichtungscode(code, gueltigBis, name = '', hinweise = {}
         </p>
         <div id="ecAppBlock" style="border:1px solid var(--border);border-radius:8px;padding:14px;margin:0 0 14px 0;">
           <div style="font-size:14px;font-weight:600;color:var(--text-main);margin:0 0 6px 0;">Einladung für die Praxura-App (Handy)</div>
+          <ol style="font-size:13px;line-height:1.5;color:var(--text-main);margin:0 0 10px 0;padding-left:18px;">
+            <li><strong>Android:</strong> App „Praxura" aus dem Play Store laden und diesen QR-Code in der App scannen. <strong>iPhone:</strong> QR-Code mit der Kamera scannen und den Schritten folgen.</li>
+            <li>„Ja, ich bin neu" bzw. „Erstanmeldung mit Einrichtungscode" wählen, dann E-Mail-Adresse, den Einrichtungscode oben und ein eigenes Passwort eingeben.</li>
+          </ol>
           <p style="font-size:13px;line-height:1.5;color:var(--text-muted);margin:0 0 12px 0;">
-            In der Praxura-App diesen QR-Code scannen — oder den Link schicken, die App fügt ihn ein. Danach öffnet sich direkt die Erstanmeldung für den Einrichtungscode. Der Link enthält den Code nicht; geben Sie beides getrennt weiter.
+            Kein Scannen möglich? Link kopieren und schicken — die App hat ein Feld zum Einfügen. Der Link enthält den Einrichtungscode nicht; geben Sie den Code persönlich weiter.
           </p>
           <div style="display:flex;flex-wrap:wrap;gap:14px;align-items:center;">
             <div id="ecAppQr" style="width:120px;height:120px;flex:none;border-radius:8px;overflow:hidden;background:#fff;border:1px solid var(--border);"></div>

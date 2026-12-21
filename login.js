@@ -326,6 +326,10 @@ document.getElementById('erstSubmitBtn').addEventListener('click', async () => {
     });
     const data = await res.json().catch(() => null);
     if (!res.ok) { showPanelMsg('erstMsg', fehlertextAus(res.status, data, 'Ein Fehler ist aufgetreten. Bitte versuchen Sie es erneut.'), 'error'); return; }
+    // Gleich anmelden statt das eben gewählte Passwort ein zweites Mal abzufragen (21.12.2026,
+    // App-Einrichtung Schritt für Schritt). Klappt das nicht, bleibt der alte Weg: Login-Formular.
+    const { data: an, error: anFehler } = await supabase.auth.signInWithPassword({ email, password: pw }).catch((e) => ({ data: null, error: e }));
+    if (!anFehler && an?.user) { await routeAfterAuth(an.user.id); return; }
     document.getElementById('erstPw').value = '';
     document.getElementById('erstPw2').value = '';
     document.getElementById('erstCode').value = '';

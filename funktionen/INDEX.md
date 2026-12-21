@@ -349,7 +349,7 @@ Bu bir suçlama listesi değil, **inceleme kuyruğu**. Projede bilinçli katmanl
 - `saveEmpPermissions()` — [dashboard.js:9118](dashboard.js#L9118-L9159) · 42 satır · employee_business_assignments:upsert
 
 **Yol 5 — `standortZuordnen()`** · Ekran: _UI yolu çözülemedi_
-- `standortZuordnen()` — [module/mitarbeiter-zugang.js:532](module/mitarbeiter-zugang.js#L532-L539) · 8 satır · employee_business_assignments:upsert
+- `standortZuordnen()` — [module/mitarbeiter-zugang.js:536](module/mitarbeiter-zugang.js#L536-L543) · 8 satır · employee_business_assignments:upsert
 
 ### `ops_customers` — 5 bağımsız yazma yolu
 
