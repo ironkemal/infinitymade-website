@@ -28,6 +28,9 @@ export const GMAIL_SCHRITTE = [
 
 const STIL = `
 .mv-karte{background:var(--bg-card-solid);border:1px solid var(--border);border-radius:10px;padding:14px;display:flex;flex-direction:column;gap:8px;margin-bottom:14px}
+.mv-zuerst{flex-direction:row;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px}
+.mv-zuerst>div{flex:1 1 280px}
+.mv-zuerst .mv-titel{margin-bottom:4px}
 .mv-kopf{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .mv-titel{font-size:14px;font-weight:600;color:var(--text-main)}
 .mv-text{font-size:13px;color:var(--text-muted);line-height:1.5;margin:0}
@@ -457,4 +460,35 @@ export async function aktualisiereVersandBadge({ apiBase, getToken, badgeIds = [
     setze(false);
     return { aktiv: false };
   }
+}
+
+/** Reine Hilfe: steht sicher fest, dass keine Absenderadresse da ist? Netzfehler (ohne `quelle`) zählen nicht, ein
+ *  hinterlegtes, aber gestörtes Postfach (`fehler`) auch nicht. */
+export function adresseFehlt(status, eigeneAdresse) {
+  return !eigeneAdresse && !!status && 'quelle' in status && !status.aktiv && !status.fehler;
+}
+
+/**
+ * „Konfiguration“ erst anbieten, wenn es eine Absenderadresse gibt; vorher ein Hinweis mit dem nächsten Schritt
+ * (Melih 21.12.2026). Das Praxis-Postfach trägt nur der Inhaber ein, Mitarbeiter erfahren, wer es kann.
+ */
+export function zeigeAdresseZuerst(knopf, status, { eigeneAdresse = null, istOwner = false } = {}) {
+  const leiste = knopf?.parentElement;
+  if (!leiste) return false;
+  const doc = knopf.ownerDocument;
+  const id = `${knopf.id}AdresseHinweis`;
+  doc.getElementById(id)?.remove();
+  const fehlt = adresseFehlt(status, eigeneAdresse);
+  knopf.hidden = fehlt;
+  knopf.style.display = fehlt ? 'none' : '';
+  if (!fehlt) return false;
+  stilEinmal(doc);
+  leiste.after(el(doc, 'div', { class: 'mv-karte mv-zuerst', id, role: 'status' },
+    el(doc, 'div', {},
+      el(doc, 'div', { class: 'mv-titel', text: istOwner ? 'Bitte zuerst eine E-Mail-Adresse eingeben' : 'Es fehlt noch eine E-Mail-Adresse' }),
+      el(doc, 'p', { class: 'mv-text', text: istOwner
+        ? 'Tragen Sie die E-Mail-Adresse Ihrer Praxis ein. Danach können Sie Absender, Signatur und KI-Schreibanweisung konfigurieren.'
+        : 'Bitten Sie Ihre Praxisleitung, zuerst die E-Mail-Adresse der Praxis einzutragen (Einstellungen → E-Mail & Fax). Danach ist die Konfiguration möglich.' })),
+    istOwner ? el(doc, 'button', { type: 'button', class: 'btn-primary', text: 'E-Mail-Adresse eingeben', onclick: () => globalThis.gehZuEinstellung?.(SECTION_ID) }) : null));
+  return true;
 }

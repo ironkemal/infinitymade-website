@@ -33,23 +33,8 @@ let schliesseOffenenDialog = null;
 /** @param {unknown} wert */
 export function merkeAusfallFreigeschaltet(wert) { ausfallFreigeschaltet = wert === true; }
 
-export const RBAC_MODULES = Object.freeze([
-  { id: 'dashboard',      label: 'Übersicht' },
-  { id: 'calendar',       label: 'Termine' },
-  { id: 'customers',      label: 'Kunden' },
-  { id: 'services',       label: 'Leistungen' },
-  { id: 'hours',          label: 'Arbeitszeiten' },
-  { id: 'team',           label: 'Personal' },
-  { id: 'notes',          label: 'Notizen' },
-  { id: 'anamnese',       label: 'Anamnese' },
-  { id: 'prescriptions',  label: 'Rezepte' },
-  { id: 'abrechnung',     label: 'Abrechnung' },
-  { id: 'fahrtenbuch',    label: 'Fahrtenbuch' },
-  { id: 'b2b',            label: 'B2B' },
-  { id: 'b2c',            label: 'B2C' },
-  { id: 'feedback',       label: 'Feedback' },
-  { id: 'ausfall_melden', label: 'Abwesenheit eintragen (Ausfall, Einzelfreigabe)', einzelfreigabe: true },
-]);
+/** Für den Rechte-Reiter (module/mitarbeiter-rechte.js). */
+export function istAusfallFreigeschaltet() { return ausfallFreigeschaltet; }
 
 /** Verbindlicher Wortlaut nach Konsey 29.11.2026 §7 & §9 (legal-de). */
 export const AUSFALL_TEXTE = Object.freeze({
@@ -69,57 +54,6 @@ export const AUSFALL_TEXTE = Object.freeze({
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
 }[c] || c));
-
-/**
- * Rendert die Checkbox-Zeilen für den RBAC-Berechtigungs-Tab.
- * Einzelfreigabe-Module erben niemals vom Gruppen-Default (`groupAccess`).
- *
- * @param {Record<string, boolean>} overrideMap
- * @param {Record<string, boolean>} groupAccess
- * @returns {string}
- */
-export function renderRbacModulZeilen(overrideMap = {}, groupAccess = {}) {
-  return RBAC_MODULES.filter((m) => m.id !== 'ausfall_melden' || ausfallFreigeschaltet || overrideMap[m.id] === true).map((m) => {
-    const gruppenStandard = m.einzelfreigabe ? false : groupAccess[m.id] === true;
-    const effective = overrideMap[m.id] !== undefined ? !!overrideMap[m.id] : gruppenStandard;
-    const isOverride = overrideMap[m.id] !== undefined;
-    return `<label class="perm-item">
-      <input type="checkbox" data-perm="${esc(m.id)}" ${effective ? 'checked' : ''} />
-      <span>${esc(m.label)}</span>
-      ${isOverride ? '<span class="perm-item-override">OVERRIDE</span>' : ''}
-    </label>`;
-  }).join('');
-}
-
-/**
- * Berechnet die zu speichernden `employee_scope_overrides`-Zeilen.
- * Garantiert, dass `ausfall_melden` (einzelfreigabe: true) immer als expliziter
- * `has_access: true`-Override gespeichert wird und niemals vom Gruppen-Default abhängt.
- *
- * @param {object} p
- * @param {Record<string, boolean>} p.checkedMap  moduleId -> checkbox checked
- * @param {Record<string, boolean>} [p.groupAccess]
- * @param {string} p.employeeId
- * @param {string} p.businessId
- * @returns {Array<{ employee_id: string, business_id: string, module: string, has_access: boolean }>}
- */
-export function berechneScopeOverrides({ checkedMap, groupAccess = {}, employeeId, businessId }) {
-  /** @type {Array<{ employee_id: string, business_id: string, module: string, has_access: boolean }>} */
-  const overrides = [];
-  for (const m of RBAC_MODULES) {
-    const userChecked = !!checkedMap[m.id];
-    const groupDefault = m.einzelfreigabe ? false : groupAccess[m.id] === true;
-    if (userChecked !== groupDefault) {
-      overrides.push({
-        employee_id: employeeId,
-        business_id: businessId,
-        module: m.id,
-        has_access: userChecked,
-      });
-    }
-  }
-  return overrides;
-}
 
 /** @param {string | null | undefined} iso */
 function zeitDe(iso) {

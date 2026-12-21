@@ -2,14 +2,13 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {
-  RBAC_MODULES,
   AUSFALL_TEXTE,
-  renderRbacModulZeilen,
-  berechneScopeOverrides,
   renderAusfallAnruflisteHtml,
   renderPruefHinweisBannerHtml,
   merkeAusfallFreigeschaltet,
+  istAusfallFreigeschaltet,
 } from './ausfall-melden.js';
+import { RBAC_MODULES, renderRbacModulZeilen, berechneScopeOverrides } from './mitarbeiter-rechte.js';
 
 test('RBAC_MODULES: enthält ausfall_melden als reine Einzelfreigabe (standardmäßig aus)', () => {
   const eintrag = RBAC_MODULES.find((m) => m.id === 'ausfall_melden');
@@ -98,13 +97,13 @@ test('renderPruefHinweisBannerHtml: zeigt Person, Tag, Melder, Uhrzeit und Prüf
 
 test('Rechte-Tab: Einzelrecht ausfall_melden erst anbieten, wenn der Server freigeschaltet meldet', () => {
   merkeAusfallFreigeschaltet(false);
-  assert.doesNotMatch(renderRbacModulZeilen({}, {}), /data-perm="ausfall_melden"/, 'aus: nicht vergebbar');
+  assert.doesNotMatch(renderRbacModulZeilen({}, {}, { ausfallFrei: istAusfallFreigeschaltet() }), /data-perm="ausfall_melden"/, 'aus: nicht vergebbar');
   // schon vergebenes Recht bleibt sichtbar, damit der Inhaber es entziehen kann
   assert.match(renderRbacModulZeilen({ ausfall_melden: true }, {}), /data-perm="ausfall_melden" checked/);
   merkeAusfallFreigeschaltet('true'); // nur echtes true zählt
-  assert.doesNotMatch(renderRbacModulZeilen({}, {}), /data-perm="ausfall_melden"/);
+  assert.doesNotMatch(renderRbacModulZeilen({}, {}, { ausfallFrei: istAusfallFreigeschaltet() }), /data-perm="ausfall_melden"/);
   merkeAusfallFreigeschaltet(true);
-  assert.match(renderRbacModulZeilen({}, {}), /data-perm="ausfall_melden"/);
+  assert.match(renderRbacModulZeilen({}, {}, { ausfallFrei: istAusfallFreigeschaltet() }), /data-perm="ausfall_melden"/);
   merkeAusfallFreigeschaltet(false);
 });
 

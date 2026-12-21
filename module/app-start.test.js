@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
+import { hatRecht } from './mitarbeiter-rechte.js';
 import { ladeAppKonfiguration, pruefeStartprofil, zeigeStartfehler } from './app-start.js';
 
 const config = { supabaseUrl: 'https://synthetic.invalid', supabaseAnonKey: 'synthetic-public', apiBase: '/api' };
@@ -45,7 +46,7 @@ function declaration(source, name) {
 }
 const dashboard = fs.readFileSync(new URL('../dashboard.js', import.meta.url), 'utf8');
 test('Echte Rechtefunktionen: Mitarbeiter ohne Cache gesperrt, Owner bleibt freigegeben', async () => {
-  const ctx = vm.createContext({ currentProfile: { role: 'employee' }, modulePermissions: null,
+  const ctx = vm.createContext({ hatRecht, currentProfile: { role: 'employee' }, modulePermissions: null,
     currentBusiness: { id: 'practice' }, zeigeStartfehler() {}, supabase: { rpc: async () => ({ error: { message: 'offline' } }) } });
   vm.runInContext(declaration(dashboard, 'hasModuleAccess') + '\nasync ' + declaration(dashboard, 'loadModulePermissions'), ctx);
   assert.equal(ctx.hasModuleAccess('abrechnung'), false);

@@ -22,7 +22,7 @@
  */
 import { API_BASE } from '../supabase-config.js';
 import { mailtoLink } from './mail-entwurf.js?v=20261207a5';
-import { einrichtenLinkHtml } from './mailversand.js?v=20261220p1';
+import { einrichtenLinkHtml } from './mailversand.js?v=20261221b1';
 import { druckeFaxDeckblatt } from './fax-deckblatt.js?v=20261031a';
 import { darfVerwerfen } from './verwerfen-schutz.js?v=20261214b1';
 

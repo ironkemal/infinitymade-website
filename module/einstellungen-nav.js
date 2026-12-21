@@ -94,7 +94,8 @@ export function einstellungenNavAufbauen() {
  *   NUR der gewählte Bereich. Bereiche ohne sichtbaren Abschnitt (Rolle/Box/Fachbereich blenden per
  *   hidden bzw. style.display aus) erscheinen nicht — „System“ also nur für Inhaber auf der Box.
  * - Suche „Einstellungen durchsuchen“ filtert über alle Bereiche nach Abschnittstitel.
- * - Deep-Link #settings/<bereich> (fügt sich ins Panel-Routing ein); am Handy Auswahlliste statt Seitenleiste (CSS .einst-*).
+ * - Deep-Link #settings/<bereich> (fügt sich ins Panel-Routing ein); im schmalen Fenster Knopf „Bereiche“ mit
+ *   ausfahrender Leiste von links (CSS .einst-*, Melih 21.12.2026).
  * - Per JS angehängte Abschnitte werden ihrem Bereich zugeordnet (DOM-Umzug, Handler bleiben).
  * ────────────────────────────────────────────────────────────────────────────────────────────── */
 
@@ -229,19 +230,18 @@ export function einstellungenKategorienAufbauen(o = {}) {
     suche.type = 'search'; suche.className = 'form-input einst-suche'; suche.placeholder = 'Einstellungen suchen'; // kurz: 210 px Spalte schnitt „…durchsuchen“ ab
     suche.setAttribute('aria-label', 'Einstellungen durchsuchen');
     const liste = doc.createElement('div'); liste.className = 'einst-nav-liste';
-    const auswahl = doc.createElement('select'); auswahl.className = 'form-input einst-nav-auswahl';
-    auswahl.setAttribute('aria-label', 'Bereich der Einstellungen wählen');
+    const schublade = baueSchublade(doc, liste, nav);
     const leer = doc.createElement('p'); leer.className = 'form-hint einst-leer'; leer.hidden = true;
     leer.textContent = 'Keine Einstellung passt zur Suche.';
-    nav.append(suche, liste, auswahl);
+    nav.append(schublade.knopf, suche, liste, schublade.dialog);
     inhalt.before(layout); layout.append(nav, inhalt); inhalt.before(leer);
     inhalt.classList.add('einst-filter-aktiv');
     let gemerkt = null; try { gemerkt = globalThis.localStorage?.getItem(SPEICHER) || null; } catch { /* privater Modus */ }
-    kat = { istOwner: o.istOwner || (() => true), confirm: o.confirm || null, doc, inhalt, liste, auswahl, suche, leer, aktiv: bereichAusHash(globalThis.location?.hash) || bereichNormal(gemerkt), signatur: '', geplant: false, dirty: false };
+    kat = { istOwner: o.istOwner || (() => true), confirm: o.confirm || null, doc, inhalt, liste, schublade, suche, leer, aktiv: bereichAusHash(globalThis.location?.hash) || bereichNormal(gemerkt), signatur: '', geplant: false, dirty: false };
     // Q-01 / K-6 (#419): ungespeicherte Änderungen im aktiven Einstellungsbereich erkennen
     const markiereDirty = (e) => {
       const t = e.target;
-      if (!kat || !t || t === suche || t === auswahl || t.closest?.('[data-ignore-dirty]')) return;
+      if (!kat || !t || t === suche || t.closest?.('[data-ignore-dirty]')) return;
       if (t.closest?.(`.settings-group[data-einst="${kat.aktiv}"]`)) kat.dirty = true;
     };
     inhalt.addEventListener('input', markiereDirty);
@@ -252,8 +252,7 @@ export function einstellungenKategorienAufbauen(o = {}) {
       if (!kat || !b || !b.closest?.(`.settings-group[data-einst="${kat.aktiv}"]`)) return;
       if (b.type === 'submit' || b.hasAttribute('data-einst-save') || /speichern|übernehmen|aktualisieren/i.test(b.textContent || '')) kat.dirty = false;
     });
-    liste.addEventListener('click', (e) => { const b = e.target.closest('[data-bereich]'); if (b) zeigeBereich(b.dataset.bereich, { fokus: true }); });
-    auswahl.addEventListener('change', () => zeigeBereich(auswahl.value));
+    liste.addEventListener('click', (e) => { const b = e.target.closest('[data-bereich]'); if (!b) return; schublade.zu(); zeigeBereich(b.dataset.bereich, { fokus: true }); });
     suche.addEventListener('input', () => { kat.signatur = ''; anwenden(); });
     globalThis.addEventListener?.('hashchange', () => { const h = bereichAusHash(globalThis.location?.hash); if (h) zeigeBereich(h); });
     const beob = new (doc.defaultView || globalThis).MutationObserver(() => {
@@ -266,6 +265,53 @@ export function einstellungenKategorienAufbauen(o = {}) {
   if (typeof o.istOwner === 'function') kat.istOwner = o.istOwner;
   anwenden();
   return kat;
+}
+
+/**
+ * Schmales Fenster: Knopf „Bereiche“ öffnet eine Leiste, die von links nach rechts ausfährt und nach links wieder
+ * einfährt. Es ist dieselbe Liste wie am Desktop — sie zieht beim Öffnen in den Dialog um und danach zurück.
+ * Natives <dialog>: Fokus, Tab und Escape übernimmt der Browser. @param {Document} doc
+ */
+function baueSchublade(doc, liste, nav) {
+  const neu = (tag, klasse, text) => { const e = doc.createElement(tag); if (klasse) e.className = klasse; if (text) e.textContent = text; return e; };
+  const knopf = neu('button', 'einst-schublade-knopf'); knopf.type = 'button';
+  knopf.setAttribute('aria-haspopup', 'dialog'); knopf.setAttribute('aria-expanded', 'false');
+  const symbol = neu('span', 'einst-schublade-symbol'); symbol.setAttribute('aria-hidden', 'true');
+  const text = neu('span', 'einst-schublade-text');
+  const titel = neu('strong');
+  text.append(neu('small', '', 'Alle Einstellungen'), titel); knopf.append(symbol, text);
+
+  const dialog = neu('dialog', 'einst-schublade'); dialog.setAttribute('aria-label', 'Bereiche der Einstellungen');
+  const kopf = neu('div', 'einst-schublade-kopf');
+  const schliessen = neu('button', 'einst-schublade-zu', '‹ Einklappen'); schliessen.type = 'button';
+  kopf.append(neu('span', '', 'Einstellungen'), schliessen); dialog.append(kopf);
+
+  const fenster = doc.defaultView || globalThis;
+  const aufraeumen = () => {
+    dialog.classList.remove('einst-schublade--zu');
+    if (liste.parentElement === dialog) nav.insertBefore(liste, dialog);
+    knopf.setAttribute('aria-expanded', 'false');
+  };
+  dialog.addEventListener('close', aufraeumen);
+  /** Sofort schließen (nach Auswahl: ein Rückfragefenster darf nicht unter dem Dialog liegen). */
+  const zu = () => { if (dialog.open) { dialog.close(); aufraeumen(); } };
+  const einfahren = () => {
+    if (!dialog.open || dialog.classList.contains('einst-schublade--zu')) return;
+    if (fenster.matchMedia?.('(prefers-reduced-motion: reduce)').matches) { zu(); return; }
+    dialog.classList.add('einst-schublade--zu');
+    fenster.setTimeout(zu, 200); // Dauer wie die CSS-Animation
+  };
+  knopf.addEventListener('click', () => {
+    if (dialog.open) return;
+    dialog.append(liste); dialog.showModal(); knopf.setAttribute('aria-expanded', 'true');
+    const aktiv = liste.querySelector('[aria-current="page"]'); aktiv?.scrollIntoView({ block: 'nearest' }); aktiv?.focus({ preventScroll: true });
+  });
+  schliessen.addEventListener('click', einfahren);
+  dialog.addEventListener('click', (e) => { if (e.target === dialog) einfahren(); }); // Klick auf den Hintergrund
+  dialog.addEventListener('cancel', (e) => { e.preventDefault(); einfahren(); });
+  dialog.addEventListener('keydown', (e) => { if (e.key === 'Escape') e.stopPropagation(); }); // nicht zusätzlich die Seite dahinter
+  fenster.matchMedia?.('(min-width: 769px)').addEventListener?.('change', (e) => { if (e.matches) zu(); });
+  return { knopf, dialog, titel, zu };
 }
 
 function nachgeladeneEinordnen() {
@@ -338,11 +384,7 @@ function anwenden() {
     if (oben < kat.liste.scrollTop) kat.liste.scrollTop = Math.max(0, oben - 8);
     else if (oben + aktivEl.offsetHeight > kat.liste.scrollTop + kat.liste.clientHeight) kat.liste.scrollTop = oben + aktivEl.offsetHeight - kat.liste.clientHeight + 8;
   }
-  kat.auswahl.replaceChildren(...nachOber(bereiche).map(([ober, liste]) => {
-    const opts = liste.map((b) => new Option(b.titel, b.slug, false, b.slug === kat.aktiv));
-    if (!ober) return opts;
-    const og = kat.doc.createElement('optgroup'); og.label = ober; og.append(...opts); return og;
-  }).flat());
+  kat.schublade.titel.textContent = q.trim() ? 'Suche' : (bereiche.find((b) => b.slug === kat.aktiv)?.titel || '');
 }
 
 /** @param {string} slug @param {{ fokus?: boolean, erzwingen?: boolean }} [o] */
@@ -353,10 +395,7 @@ function zeigeBereich(slug, o = {}) {
     const ok = typeof bestaetigen === 'function'
       ? bestaetigen('Sie haben ungespeicherte Änderungen in diesem Bereich. Trotzdem wechseln?')
       : true;
-    if (!ok) {
-      if (kat.auswahl) kat.auswahl.value = kat.aktiv || '';
-      return;
-    }
+    if (!ok) return;
   }
   kat.dirty = false;
   kat.aktiv = slug; kat.suche.value = ''; kat.signatur = '';

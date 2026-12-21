@@ -271,13 +271,6 @@ export function erstelleBlockVerlauf({ doc }) {
           try {
             const btn = doc?.querySelector?.(`.einst-nav-eintrag[data-bereich="${slug}"]`);
             if (btn) btn.click();
-            else {
-              const sel = doc?.querySelector?.('.einst-nav-auswahl');
-              if (sel) {
-                sel.value = slug;
-                sel.dispatchEvent(new Event('change', { bubbles: true }));
-              }
-            }
           } finally {
             blockAusVerlauf = false;
           }
@@ -417,16 +410,6 @@ export function mountZurueckNavigation({
   };
   doc.addEventListener('click', onDocClick);
 
-  // Mobile Einstellungen-Dropdown merken
-  const onDocChange = (e) => {
-    const target = e.target;
-    if (target?.classList?.contains('einst-nav-auswahl')) {
-      blockVerlauf.merkeEinstellung(target.value);
-      planeAktualisierung();
-    }
-  };
-  doc.addEventListener('change', onDocChange);
-
   // Tastaturkürzel Alt + ←
   const onKeyDown = (e) => {
     if (!e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || e.key !== 'ArrowLeft') return;
@@ -458,7 +441,6 @@ export function mountZurueckNavigation({
   const trennen = () => {
     globalBtn?.removeEventListener('click', onGlobalClick);
     doc.removeEventListener('click', onDocClick);
-    doc.removeEventListener('change', onDocChange);
     doc.removeEventListener('keydown', onKeyDown);
     abmeldenPanel();
     beobachter?.disconnect();

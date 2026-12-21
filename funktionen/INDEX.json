@@ -112003,7 +112003,8 @@
    "endpoints": [],
    "storage": [],
    "domIds": [
-    "empPermGrid"
+    "empPermGrid",
+    "empPermSaveBtn"
    ],
    "domRenderIds": [
     "empPermGrid"

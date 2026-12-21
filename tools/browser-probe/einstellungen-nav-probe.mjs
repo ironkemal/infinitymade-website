@@ -9,6 +9,11 @@ const server = await starteServer(); const browser = await starteBrowser();
 const befunde = []; let sauber = true;
 const sichtbar = (page, sel) => page.evaluate((s) => { const e = document.querySelector(s); return !!e && e.getClientRects().length > 0 && getComputedStyle(e).display !== 'none'; }, sel);
 
+const inSchublade = async (page, titel) => {
+  await page.locator('.einst-schublade-knopf').click();
+  await page.locator('.einst-schublade[open] .einst-nav-eintrag', { hasText: titel }).click();
+};
+
 try {
   for (const breite of [1280, 390]) {
     const { kontext, page } = await oeffneDashboard(browser, { basis: server.basis, theme: 'hell', szenario: 'voll', breite, hoehe: breite === 390 ? 844 : 900, rolle: 'owner' });
@@ -26,8 +31,8 @@ try {
         await page.locator('.einst-nav-eintrag', { hasText: 'Paket & Abo' }).click();
       } else {
         if (await sichtbar(page, '.einst-nav-liste')) befunde.push('390px: Desktop-Liste statt Auswahl sichtbar');
-        if (!(await sichtbar(page, '.einst-nav-auswahl'))) befunde.push('390px: Auswahlliste nicht sichtbar');
-        await page.locator('.einst-nav-auswahl').selectOption({ label: 'Paket & Abo' });
+        if (!(await sichtbar(page, '.einst-schublade-knopf'))) befunde.push('390px: Knopf für die Bereiche nicht sichtbar');
+        await inSchublade(page, 'Paket & Abo');
       }
       await ruhe(page, 200);
       if (!(await sichtbar(page, '#settingsAccountSection'))) befunde.push(`${breite}px: „Paket & Abo“ zeigt den Abo-Abschnitt nicht`);
@@ -38,7 +43,7 @@ try {
       if (!(await sichtbar(page, '#settingsProfileSection'))) befunde.push(`${breite}px: gehZuEinstellung öffnet „Allgemein“ nicht`);
       // KI-Bereich zeigt den KI-Abschnitt (Altfehler: offener „Integrationen“-Abschnitt schluckte KI/System/DSGVO)
       if (breite === 1280) await page.locator('.einst-nav-eintrag', { hasText: 'KI-Unterstützung' }).click();
-      else await page.locator('.einst-nav-auswahl').selectOption({ label: 'KI-Unterstützung' });
+      else await inSchublade(page, 'KI-Unterstützung');
       await ruhe(page, 200);
       if (!(await sichtbar(page, '#settingsKiSection'))) befunde.push(`${breite}px: Bereich „KI-Unterstützung“ zeigt den KI-Abschnitt nicht`);
       // Suche über alle Bereiche

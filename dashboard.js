@@ -1,4 +1,4 @@
-import { emojisAus } from './module/ohne-emoji.js?v=20261123hw1'; import { verbindeMailSignaturen } from './module/mail-signatur-anbindung.js?v=20261127pf2'; import { ladePraxisLogoHoch, ladeProfilfotoHoch, entferneProfilfoto } from './module/praxis-logo-upload.js?v=20261127pf2'; import { standorteFuerNutzer } from './module/standort-zuordnung.js?v=20261123sz1'; import { einstellungenKategorienAufbauen, einstellungenZeigeAbschnitt } from './module/einstellungen-nav.js?v=20261213p2a'; import { renderMeinProfil } from './module/mein-profil.js?v=20261127pf2';
+import { emojisAus } from './module/ohne-emoji.js?v=20261123hw1'; import { verbindeMailSignaturen } from './module/mail-signatur-anbindung.js?v=20261127pf2'; import { ladePraxisLogoHoch, ladeProfilfotoHoch, entferneProfilfoto } from './module/praxis-logo-upload.js?v=20261127pf2'; import { standorteFuerNutzer } from './module/standort-zuordnung.js?v=20261123sz1'; import { einstellungenKategorienAufbauen, einstellungenZeigeAbschnitt } from './module/einstellungen-nav.js?v=20261221b1'; import { renderMeinProfil } from './module/mein-profil.js?v=20261127pf2';
 import { oeffneLeistungsRaum, leistungsRaumPayload } from './module/leistungs-raum.js?v=20261211gr1';
 import { renderBlankoHinweis } from './module/blanko-hinweis.js?v=20261021a';
 import { planungVerdrahten, raumFelder, sondertagGesperrt, raumAktionsTermin, mountWidgetEinbettung, anstellungFuerUrlaub, zeigeAnstellungImInfo, urlaubsKennzahlen, arbeitstageImZeitraum, zeigeAnrufliste } from './module/planung-bruecke.js?v=20261221pa1';
@@ -50,7 +50,7 @@ import { initAbrechnungAuswahl, ladeAbrechnungAuswahl } from './module/abrechnun
 import { initAbrechnungVerlauf, ladeAbrechnungVerlauf } from './module/abrechnung-verlauf.js?v=20261216b1';
 import { initAbrechnungDetail, downloadAbrechnungFile, dasGuideVersandKlick } from './module/abrechnung-detail.js?v=20261206rechnungnetto1';
 import { empfaengerVorabPruefen, pruefeAntwort, renderOwnerCertExpiryBanner, openDasGuideModalController, onDasGuideModalClosed } from './module/abrechnung-empfaenger.js?v=20261206f2'; import { entschluesseleP12UndSigniere, base64ToUint8 } from './module/dta-signatur.js?v=20261126f1';
-import { renderPatientenliste, patientPasstZurSuche } from './module/patientenliste.js?v=20261214g5'; import { pruefePatientPflicht, patientKontaktFehler, normalisiereTelefon } from './module/patient-pflichtfelder.js?v=20261220p1'; import { dbg } from './module/debug-log.js?v=20261117f10'; import { ladeUeberblickAnsicht, fokussiereUeberblickBereich, wechsleUeberblickSegment } from './module/ueberblick-ansicht.js?v=20261214c1'; import { aktivitaetZeileHtml } from './module/aktivitaet-zeile.js?v=20261119start1'; import { rezKpiAuswerten, anfrageLeistungText } from './module/ueberblick-listen.js?v=20261214c1'; import { ladeOffeneVerordnungenPaginiert, ladeErsteErbrachteEinheiten, RX_FRISTEN_SELECT_KPI } from './module/verordnung-fristen-laden.js?v=20261214c1'; import { erstelleLaufWaechter, tagVerschiebenDatum } from './module/tageszentrale-logik.js?v=20261201m1'; import { berechneRasterScrollTop, scrollRasterSichtbar, verdrahteRasterSlot } from './module/tageszentrale-raster.js?v=20261201m1'; import { erstellePanelVerlauf } from './module/panel-verlauf.js?v=20261210team1'; import { mountZurueckNavigation } from './module/zurueck-navigation.js?v=20261130zn1'; import { anfrageDokumentZeileHtml, oeffneAnfrageDokument } from './module/anfrage-dokument-ui.js?v=20261130an1';
+import { renderPatientenliste, patientPasstZurSuche } from './module/patientenliste.js?v=20261214g5'; import { pruefePatientPflicht, patientKontaktFehler, normalisiereTelefon } from './module/patient-pflichtfelder.js?v=20261220p1'; import { dbg } from './module/debug-log.js?v=20261117f10'; import { ladeUeberblickAnsicht, fokussiereUeberblickBereich, wechsleUeberblickSegment } from './module/ueberblick-ansicht.js?v=20261214c1'; import { aktivitaetZeileHtml } from './module/aktivitaet-zeile.js?v=20261119start1'; import { rezKpiAuswerten, anfrageLeistungText } from './module/ueberblick-listen.js?v=20261214c1'; import { ladeOffeneVerordnungenPaginiert, ladeErsteErbrachteEinheiten, RX_FRISTEN_SELECT_KPI } from './module/verordnung-fristen-laden.js?v=20261214c1'; import { erstelleLaufWaechter, tagVerschiebenDatum } from './module/tageszentrale-logik.js?v=20261201m1'; import { berechneRasterScrollTop, scrollRasterSichtbar, verdrahteRasterSlot } from './module/tageszentrale-raster.js?v=20261201m1'; import { erstellePanelVerlauf } from './module/panel-verlauf.js?v=20261210team1'; import { mountZurueckNavigation } from './module/zurueck-navigation.js?v=20261221b1'; import { anfrageDokumentZeileHtml, oeffneAnfrageDokument } from './module/anfrage-dokument-ui.js?v=20261130an1';
 import { verdrahteIcdDg, icdMehrAlsEinKodeJeFeld } from './module/icd-dg-verdrahtung.js?v=20261003m18';
 import { ladeStatusJePatient, oeffneStatusDialogFuer, verordnungStatusInfo } from './module/abrechnungsstatus.js?v=20261214c1';
 import { mountFussbefund, renderLegendeSettings, verdrahteFussbefundKnopf, oeffneFussbefundFuerTermin, oeffneFussbefundEintrag } from './module/fussbefund.js?v=20261209f2';
@@ -82,7 +82,7 @@ import { belegnummerText } from './module/belegnummer.js?v=20260817';
 import { verordnungenListeLaden, oeffneVerordnungAusSuche } from './module/verordnung-liste.js?v=20261214h1';
 import { zeigeVerordnungDetail, multiHeilmittelTitel } from './module/verordnung-detail.js?v=20261214h1';
 import { downloadDmrzForInvoice, setzeDmrzKnopf } from './module/rechnung-dmrz.js?v=20261214t1';
-import { renderKontenSettings } from './module/buchungskonten.js?v=20260909'; import { renderDatevSettings, verdrahteDatevExport } from './module/datev-einstellungen.js?v=20261209kst1'; import { renderTerminerinnerungSettings } from './module/terminerinnerung-einstellung.js?v=20261109'; import { renderMailversandSettings, aktualisiereVersandBadge } from './module/mailversand.js?v=20261220p1';
+import { renderKontenSettings } from './module/buchungskonten.js?v=20260909'; import { renderDatevSettings, verdrahteDatevExport } from './module/datev-einstellungen.js?v=20261209kst1'; import { renderTerminerinnerungSettings } from './module/terminerinnerung-einstellung.js?v=20261109'; import { renderMailversandSettings, aktualisiereVersandBadge, zeigeAdresseZuerst } from './module/mailversand.js?v=20261221b1';
 import { mountRechnungsansicht, renderInvList, openInvView, closeInvView, zeigeRechnungsModus, zeigeInvLadefehler } from './module/rechnung-ansicht.js?v=20261220p2'; import { ladeAlleSeiten } from './module/alle-seiten.js?v=20261214jz1'; import { mountBrandingExtras } from './module/branding-ui.js?v=20261123sp1'; import { mountEinrichtungRing } from './module/einrichtung-ring.js?v=20261123sp1'; import { payloadFuerUpdate } from './module/rechnung-festschreibung.js?v=20261009rs'; import { rechnungSnapshotsGeprueft, zeigeRechnungsPraxisHinweis } from './module/rechnung-snapshot.js?v=20261123sp1'; import { brandingAus, BRANDING_SPALTEN, terminzettelPraxis as terminzettelPraxisAus } from './module/branding.js?v=20261214c1'; import { mountStartAufgaben } from './module/start-aufgaben.js?v=20261129ubl1';
 import { starteZahlungseingang } from './module/rechnung-zahlungseingang.js?v=20261216z1'; import { markiereZuBelegBezahlt } from './module/rechnung-zahlung.js?v=20261214e1';
 import { korrekturAusPanel, KORREKTUR_KNOPF } from './module/zuzahlung-korrektur.js?v=20261214c1';
@@ -132,7 +132,7 @@ import { farbwahlFuer } from './module/leistung-farbwahl.js?v=20260830';
 import { ladeAbwesenheiten, istAbwesend, abwesenheitsGrund, abwesenheitTypLabel, abwesenheitFreigeben, darfAbwesenheitSehen, darfAbwesenheitVerwalten } from './module/abwesenheit.js?v=20261214e1';
 import { abwesenheitKnopfHtml, abwesenheitBereichHtml, bereiteUrlaubReiterVor, loescheAbwesenheit } from './module/abwesenheit-team.js?v=20261201ab1';
 import { zeigeMitarbeiterTag } from './module/mitarbeiter-tagesplan.js?v=20261201ab1';
-import { renderRbacModulZeilen, berechneScopeOverrides, verbindeAusfallMelden } from './module/ausfall-melden.js?v=20261219am1';
+import { istAusfallFreigeschaltet, verbindeAusfallMelden } from './module/ausfall-melden.js?v=20261221b1'; import { hatRecht, zeigeRechteFormular, berechneScopeOverrides } from './module/mitarbeiter-rechte.js?v=20261221b1';
 import { renderLeistungenListe, renderGkvKatalog, normalisiereTyp, kostentraegerTyp } from './module/leistungen-liste.js?v=20260903'; import { gkvKatalogKlappe, zeigeLeistungenLadefehler, leistungenAnzahlEinzahl, loescheLeistung } from './module/leistungen-feinschliff.js?v=20261207lo1'; import { loescheGeprueft, aendereMitGrund } from './module/loeschen-geprueft.js?v=20261209b02';
 import { ermittleKostentraegerSpalte, kostentraegerSpalteDa } from './module/kostentraeger-spalte.js?v=20260903';
 import { verdrahteKontextmenue } from './module/kalender-kontextmenue.js?v=20261214p1';
@@ -585,8 +585,8 @@ async function loadModulePermissions() {
 function hasModuleAccess(module) {
   // Owner her zaman tüm modüllere erişebilir (fallback)
   if (currentProfile?.role === 'owner' || module === 'settings') return true; // settings = persönlicher Bereich für alle (Melih 23.11.2026); Praxis-Abschnitte blendet module/einstellungen-nav.js für Mitarbeiter aus
-  if (!modulePermissions) return false;
-  return modulePermissions[module] === true;
+  // Unterrechte (warteliste, aerzte, rechnungen, fussbefund) folgen ihrem Hauptrecht: module/mitarbeiter-rechte.js
+  return hatRecht(modulePermissions, module);
 }
 
 // ===== Global görünürlük matrisi (admin panel toggle'ları) =====
@@ -619,8 +619,8 @@ async function loadVisibilityMatrix() {
 // Sidebar item id'sini RBAC module key'ine eşle
 const SIDEBAR_TO_MODULE = {
   overview: 'dashboard', ueberblick: 'dashboard', // V9.01 (guvenlik S-68, 16.11.2026): Panel-IDs ohne Zuordnung folgen dem Recht ihres Bereichs
-  calendar: 'calendar', warteliste: 'calendar',
-  customers: 'customers', kunden: 'customers', doctors: 'prescriptions',
+  calendar: 'calendar', warteliste: 'warteliste',
+  customers: 'customers', kunden: 'customers', doctors: 'aerzte', beispielmodus: 'anatomiekarten',
   services: 'services',
   hours: 'hours',
   team: 'team',
@@ -628,9 +628,9 @@ const SIDEBAR_TO_MODULE = {
   anamnese: 'anamnese',
   prescriptions: 'prescriptions',
   verordnungen: 'prescriptions',
-  abrechnung: 'abrechnung', rechnungen: 'abrechnung', // 0121: Rechnungen-Panel nur mit Recht 'abrechnung' (Datenbank-Policy gleich)
+  abrechnung: 'abrechnung', rechnungen: 'rechnungen', // 0121: Rechnungen-Panel nur mit Hauptrecht 'abrechnung' (Datenbank-Policy gleich)
   'podologie-billing': 'abrechnung',
-  fussstatus: 'anamnese', // Melih 11.11.2026 + podoloji/legal-de: Therapeuten (Gruppe Mitarbeiter) sehen den Fussbefund, Empfang (ohne Anamnese) nicht; steuert nur die Anzeige, nicht den Datenzugriff (RLS)
+  fussstatus: 'fussbefund', // Melih 11.11.2026 + podoloji/legal-de: Therapeuten (Gruppe Mitarbeiter) sehen den Fussbefund, Empfang (ohne Anamnese) nicht; steuert nur die Anzeige, nicht den Datenzugriff (RLS)
   fahrtenbuch: 'fahrtenbuch',
   b2b: 'b2b',
   b2c: 'b2c',
@@ -8978,7 +8978,7 @@ async function renderOtherStandortEmps() {
   });
 }
 
-// ===== RBAC: Employee permissions UI (Berechtigungen tab — RBAC_MODULES in module/ausfall-melden.js) =====
+// ===== RBAC: Employee permissions UI (Berechtigungen tab — Katalog in module/mitarbeiter-rechte.js) =====
 
 async function loadEmpPermissions(empId) {
   if (currentProfile.role !== 'owner' || !rechteReiterVorbereiten(document, { hatStandort: !!currentBusiness?.id, onStandortAnlegen: () => standortAnlegenOeffnen({ wechslePanel: switchPanel }) })) return; // O-251: ohne Standort erklären statt verstecken
@@ -9094,25 +9094,25 @@ async function renderEmpPermGrid(empId, groupId) {
   if (!grid) return;
 
   // Grup default'larını çek
-  let groupAccess = {};
+  let groupAccess = {}, ladefehler = null;
   if (groupId) {
-    const { data: scopes } = await supabase
+    const { data: scopes, error } = await supabase
       .from('group_scopes')
       .select('module, has_access')
       .eq('group_id', groupId);
-    (scopes || []).forEach(s => { groupAccess[s.module] = s.has_access; });
+    ladefehler = error; (scopes || []).forEach(s => { groupAccess[s.module] = s.has_access; });
   }
 
   // Bireysel override'lar
-  const { data: overrides } = await supabase
+  const { data: overrides, error: ovErr } = await supabase
     .from('employee_scope_overrides')
     .select('module, has_access')
     .eq('employee_id', empId)
     .eq('business_id', currentBusiness.id);
-  const overrideMap = {};
-  (overrides || []).forEach(o => { overrideMap[o.module] = o.has_access; });
+  const overrideMap = Object.fromEntries((overrides || []).map(o => [o.module, o.has_access])), speichern = document.getElementById('empPermSaveBtn');
+  speichern.disabled = !!(ladefehler || ovErr); if (speichern.disabled) { grid.textContent = 'Berechtigungen konnten nicht geladen werden. Bitte die Seite neu laden.'; return; } // sonst löscht Speichern bestehende Sperren
 
-  grid.innerHTML = renderRbacModulZeilen(overrideMap, groupAccess);
+  zeigeRechteFormular(grid, overrideMap, groupAccess, { ausfallFrei: istAusfallFreigeschaltet() });
 }
 
 async function saveEmpPermissions(empId) {
@@ -9804,7 +9804,7 @@ async function checkB2cSetup() {
     document.getElementById('b2cFromName').textContent = currentProfile.b2b_sender_name || currentProfile.business_name || '—';
     document.getElementById('b2cFromEmail').textContent = gmailConnectedEmail || '—';
     document.getElementById('b2cAiFromBadge').textContent = gmailConnectedEmail || '';
-    void aktualisiereVersandBadge({ apiBase: API, getToken: async () => (await supabase.auth.getSession())?.data?.session?.access_token, badgeIds: ['b2cMailStatusBadge'], emailIds: ['b2cFromEmail'], isOwner: currentProfile?.role === 'owner' });
+    void aktualisiereVersandBadge({ apiBase: API, getToken: async () => (await supabase.auth.getSession())?.data?.session?.access_token, badgeIds: ['b2cMailStatusBadge'], emailIds: ['b2cFromEmail'], isOwner: currentProfile?.role === 'owner' }).then((d) => zeigeAdresseZuerst(document.getElementById('b2cConfigBtn'), d, { eigeneAdresse: gmailConnectedEmail, istOwner: currentProfile?.role === 'owner' }));
   } else {
     const nameInput = document.getElementById('b2cSetupSenderName');
     if (currentProfile.b2b_sender_name) nameInput.value = currentProfile.b2b_sender_name;
@@ -9881,7 +9881,7 @@ async function checkB2bSetup() {
     document.getElementById('b2bFromEmail').textContent = gmailConnectedEmail || '—';
     document.getElementById('aiFromBadge').textContent = gmailConnectedEmail || '';
     document.getElementById('composeFromDisplay').textContent = gmailConnectedEmail || currentProfile.b2b_sender_name || '—';
-    void aktualisiereVersandBadge({ apiBase: API, getToken: async () => (await supabase.auth.getSession())?.data?.session?.access_token, badgeIds: ['b2bMailStatusBadge'], emailIds: ['b2bFromEmail'], isOwner: currentProfile?.role === 'owner' });
+    void aktualisiereVersandBadge({ apiBase: API, getToken: async () => (await supabase.auth.getSession())?.data?.session?.access_token, badgeIds: ['b2bMailStatusBadge'], emailIds: ['b2bFromEmail'], isOwner: currentProfile?.role === 'owner' }).then((d) => zeigeAdresseZuerst(document.getElementById('b2bConfigBtn'), d, { eigeneAdresse: gmailConnectedEmail, istOwner: currentProfile?.role === 'owner' }));
   } else {
     const nameInput = document.getElementById('setupSenderName');
     if (currentProfile.b2b_sender_name) nameInput.value = currentProfile.b2b_sender_name;

@@ -40,3 +40,13 @@ test('Einrichten-Link und Anbieterliste', () => {
   assert.deepEqual(ANBIETER_REIHENFOLGE.slice(0, 2), ['outlook', 'gmail']);
   assert.equal(ANBIETER_REIHENFOLGE.at(-1), 'andere');
 });
+
+test('adresseFehlt: nur bei bestätigter Antwort ohne Postfach, nie bei Netzfehler oder gestörtem Postfach', async () => {
+  const { adresseFehlt } = await import('./mailversand.js');
+  assert.equal(adresseFehlt({ aktiv: false, quelle: null, absender: null, fehler: null }, null), true);
+  assert.equal(adresseFehlt({ aktiv: false }, null), false, 'Netzfehler/500');
+  assert.equal(adresseFehlt(null, null), false);
+  assert.equal(adresseFehlt({ aktiv: false, quelle: null, fehler: 'Passwort nicht lesbar' }, null), false);
+  assert.equal(adresseFehlt({ aktiv: true, quelle: 'env', absender: null, fehler: null }, null), false);
+  assert.equal(adresseFehlt({ aktiv: false, quelle: null, fehler: null }, 'qa@example.invalid'), false, 'eigenes Gmail');
+});
