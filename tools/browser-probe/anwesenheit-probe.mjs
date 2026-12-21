@@ -58,7 +58,7 @@ async function scenario(available, verify, width = 375, height = 667, zuordnung 
     if (path === '/attendance.js') return route.fulfill({ contentType: 'text/javascript', body: source });
     if (path === '/dashboard.css') return route.fulfill({ contentType: 'text/css', body: css });
     if (path === '/module/standort-zuordnung.js') return route.fulfill({ contentType: 'text/javascript', path: new URL('../..' + path, import.meta.url).pathname });
-    if (path === '/fonts/system-fonts.css' || /^\/fonts\/self_hosted_[A-Za-z0-9_-]+\.woff2$/.test(path)) {
+    if (path === '/fonts/system-fonts.css' || /^\/fonts\/(?:self_hosted_|praxura-sans-)[A-Za-z0-9_-]+\.woff2$/.test(path)) {
       return route.fulfill({ path: new URL('../..' + path, import.meta.url).pathname });
     }
     if (path === '/supabase-config.js') {

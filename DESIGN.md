@@ -10,7 +10,7 @@ Bestehende bestätigte Gestaltung erhalten: kühler grauer Grund, weiße Karten,
 
 ## Typography
 
-Vorhandene selbst gehostete Schriftkette erhalten; keine neue Schrift laden. Tokenhierarchie `praxura-design.css:54–65`: Titel 28/34, Abschnitt 20/26, Karte 18/24, Text 14/20, Tabelle 13/18, Meta 12/16 px. Gewicht 400 Text, 500 Titel/Zahlen, 600 aktive/sortierte Inhalte. Zahlen tabellarisch. Schriftfamilie vor Transfer an aktueller dashboard.css und Font-Ladekette verifizieren.
+Vorhandene selbst gehostete Schriftkette erhalten; keine neue Schrift laden. Die App nutzt seit 21.12.2026 „Praxura Sans“: dieselbe Plus Jakarta Sans mit schlankeren Zwischengewichten (500→460, 600→540, 700→620; `tools/schrift-fein.py`). Fließtext bleibt 400. Tokenhierarchie `praxura-design.css:54–65`: Titel 28/34, Abschnitt 20/26, Karte 18/24, Text 14/20, Tabelle 13/18, Meta 12/16 px. Gewicht 400 Text, 500 Titel/Zahlen, 600 aktive/sortierte Inhalte. Zahlen tabellarisch. Schriftfamilie vor Transfer an aktueller dashboard.css und Font-Ladekette verifizieren.
 
 ## Layout
 
