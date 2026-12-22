@@ -313,11 +313,11 @@ async function anamnese(page) {
 }
 
 /** Vier Dateien in vier Ständen; `/zeilen` kommt sonst vom Server. @param {any} page */
-async function abrechnungsDaten(page) {
+async function abrechnungsDaten(page, a1 = {}) {
   const d = (/** @type {string} */ id, /** @type {any} */ o) => ({ id, kostentraeger_ik: '109905003', dateiname: `ESOL000${id.slice(1)}`, rechnungsnummer: `R-${id}`, betriebsart: 'echt', status: 'erstellt', total_eur: 100, zuzahlung_total: 10,
     prescription_count: 2, rejected_count: 0, storage_path: 'x/a', auftragsdatei_path: 'x/b', begleitzettel_path: 'x/c', empfaenger_ik: '1', created_at: `2026-10-1${id.slice(1)}T08:00:00Z`, ...o });
   const dateien = [
-    d('a1', {}),
+    d('a1', a1),
     d('a2', { status: 'accepted', signed_storage_path: 'x/s', encrypted_storage_path: 'x/e', zaa_uploaded_at: '2026-09-20T08:00:00Z' }),
     d('a3', { status: 'rejected', rejected_count: 1, signed_storage_path: 'x/s', encrypted_storage_path: 'x/e', zaa_uploaded_at: '2026-10-10T08:00:00Z' }),
     d('a4', { status: 'verworfen', dateiname: null, storage_path: null, auftragsdatei_path: null, begleitzettel_path: null, verwerfungsgrund: 'Testgrund' }),
@@ -373,6 +373,31 @@ async function abrechnung(page) {
   ok('Abrechnung: Sortieren in beide Richtungen, Neue Abrechnung');
 }
 
+/** Unsignierte, heruntergeladene Datei: „Annahme bestätigt" liegt unter „Mehr" und muss von dort wirklich senden. */
+async function abrechnungAnnahme(page) {
+  await abrechnungsDaten(page, { status: 'heruntergeladen' });
+  const gesendet = /** @type {string[]} */ ([]);
+  await page.route('**/annahme-bestaetigen', async (/** @type {any} */ r) => { gesendet.push(r.request().url().split('/').at(-2)); await r.fulfill({ json: { ok: true } }); });
+  await wechsle(page, 'abrechnung');
+  await page.locator('[data-ga-id="a1"]').click(); await page.locator('#abDetailContent').getByText('ESOL0001').first().waitFor();
+  assert.equal(await page.locator('#abDetailContent .ga-btn-haupt').innerText(), 'Signieren');
+  await page.locator('#abMehr').evaluate((/** @type {any} */ e) => e.previousElementSibling.click());
+  await page.locator('#abMehr [role="menuitem"]', { hasText: 'Annahme bestätigt' }).click();
+  await page.waitForTimeout(500);
+  assert.deepEqual(gesendet, ['a1']);
+  ok('Abrechnung: „Annahme bestätigt“ aus „Mehr“ wird gesendet');
+}
+
+async function postVorEinrichtung(page) {
+  for (const [seite, karte, dialog] of [['b2b', '#b2bSetupCard', '#b2bModal'], ['b2c', '#b2cSetupCard', '#emailComposeModal']]) {
+    await wechsle(page, seite);
+    await page.locator(`${karte} [data-post-vorab]`).click();
+    await page.locator(dialog).waitFor(); await page.keyboard.press('Escape');
+    await page.locator(dialog).waitFor({ state: 'hidden' });
+  }
+  ok('Zuweiser und Patientenpost: Anlegen und Schreiben auch vor der Einrichtung');
+}
+
 async function abrechnungHandy(page) {
   await abrechnungsDaten(page);
   await wechsle(page, 'abrechnung');
@@ -400,6 +425,8 @@ try {
     [{ breite: 1440 }, fahrtenbuch],
     [{ breite: 1440, fixtureAnpassen: alsPhysio }, anamnese],
     [{ breite: 1440 }, abrechnung],
+    [{ breite: 1440 }, abrechnungAnnahme],
+    [{ breite: 1440 }, postVorEinrichtung],
     [{ breite: 390, design: 'neu' }, abrechnungHandy],
     [{ breite: 1440, design: 'neu', fixtureAnpassen: mitPostfach }, zuweiser],
   ];

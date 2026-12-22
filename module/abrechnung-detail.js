@@ -45,12 +45,12 @@
 
 import { empfaengerVorabPruefen } from './abrechnung-empfaenger.js?v=20261206f2';
 import { fmtEur } from './geld.js?v=20260909';
-import { aggregierterDateiStatus, dateiAnzeige, istVerworfen } from './abrechnung-status.js?v=20261222hi3';
+import { aggregierterDateiStatus, dateiAnzeige, istVerworfen } from './abrechnung-status.js?v=20261223ha2';
 import { ladeDateieinheiten, dateieinheitVon } from './podologie-dateieinheit.js?v=20260907';
 import { on } from './signal.js?v=20260813';
 import { alsISODatum } from './datum.js?v=20261001a';
 import { zeigeDateiversionen } from './abrechnung-artefakte.js?v=20261005c';
-import { mehrMenue, paareHtml } from './geteilte-ansicht.js?v=20261222hi3';
+import { mehrMenue, paareHtml } from './geteilte-ansicht.js?v=20261223ha2';
 import { fehlerHtml } from './liste-werkzeug.js?v=20261206lw1';
 
 let ctx = null;
@@ -564,7 +564,7 @@ function _verdrahteAktionen(ab, gruppen = []) {
   _mehr.einsetzen(inhalt);
 }
 
-/** `btn` fehlt nur beim Aufruf aus „Mehr"; dort liegt keine Aktion, die ihren Knopf braucht. */
+/** `btn` fehlt nur beim Aufruf aus „Mehr"; dort darf keine Aktion ihren Knopf voraussetzen. */
 function _tue(akt, btn, ab, gruppen) {
   switch (akt) {
     case 'dta':        return downloadAbrechnungFile(ab.storage_path, ab.id, 'dta');
@@ -804,7 +804,7 @@ function _erfasseAbsetzung(btn, ab) {
  */
 async function _bestaetigeAnnahme(btn, ab) {
   if (!ab?.id) return;
-  btn.disabled = true;
+  if (btn) btn.disabled = true;   // aus „Mehr" kommt der Aufruf ohne Knopf
   try {
     const { data: { session } } = await ctx.supabase.auth.getSession();
     if (!session?.access_token) throw new Error('Nicht angemeldet');
@@ -819,7 +819,7 @@ async function _bestaetigeAnnahme(btn, ab) {
     await _ladeNeu(ab.id);
   } catch (e) {
     ctx.showToast?.(e instanceof Error ? e.message : 'Annahme konnte nicht bestätigt werden.', 'error');
-    btn.disabled = false;
+    if (btn) btn.disabled = false;
   }
 }
 

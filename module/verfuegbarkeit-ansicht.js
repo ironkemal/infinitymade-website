@@ -13,7 +13,7 @@
 
 import { wochenStundenZusammenfassung } from './arbeitszeiten-kalender.js?v=20261127tpk1';
 import { datumDe } from './datum.js?v=20261001a';
-import { eintragHtml, esc, markiere, verdrahteListe, zeigePerson } from './geteilte-ansicht.js?v=20261222hi3';
+import { eintragHtml, esc, markiere, verdrahteListe, zeigePerson } from './geteilte-ansicht.js?v=20261223ha2';
 
 const MO_BIS_SO = [1, 2, 3, 4, 5, 6, 0];
 const WOCHENTAG = ['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag'];

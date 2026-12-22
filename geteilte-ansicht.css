@@ -164,7 +164,8 @@
   /* Zuweiser und Patientenpost: Gespräch mit dem Mail-Assistenten */
   .pa-chat { display: flex; flex-direction: column; height: min(560px, 62vh); min-height: 320px; margin-top: 24px; border: 1px solid var(--border); border-radius: 10px; }
   .pa-chat .ai-input-row :is(button, textarea) { min-height: 44px; min-width: 44px; }
-  .panel:has(> .ga[hidden]) > .b2b-setup-card { flex: 0 1 520px; width: 100%; margin: 40px auto; }
+  .panel:has(> .ga[hidden]) > .b2b-setup-card { flex: 0 1 520px; align-self: flex-start; width: 100%; margin: 40px auto; }
+  .b2b-setup-card button.setup-vorab { display: block; min-height: 44px; margin: 12px auto 0; }
 
   /* Leistungen: solange ein Formular offen ist, stehen die Angaben nicht darunter */
   .ga-rechts:has(> #gkvServiceForm:not([hidden]), > #addServiceForm:not([hidden])) > #leistungDetail { display: none; }

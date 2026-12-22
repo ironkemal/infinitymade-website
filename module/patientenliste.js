@@ -21,10 +21,10 @@ import { datumDe } from './datum.js?v=20261001a';
 import { alsBerlinDatum } from './berlin-datum.js';
 import { fmtEur } from './geld.js?v=20260909';
 import { fehlerHtml } from './liste-werkzeug.js?v=20261206lw1';
-import { eintragHtml, esc, hinweisHtml, kachelnLadenHtml, knoepfeHtml, markiere, mehrMenue, paareHtml, verdrahteListe, zeigePerson, zurueckHtml } from './geteilte-ansicht.js?v=20261222hi3';
-import { MONATSTAG, TAG_KURZ, zeitenWahl, zeitText } from './freie-zeiten-wahl.js?v=20261222hi3';
+import { eintragHtml, esc, hinweisHtml, kachelnLadenHtml, knoepfeHtml, markiere, mehrMenue, paareHtml, verdrahteListe, zeigePerson, zurueckHtml } from './geteilte-ansicht.js?v=20261223ha2';
+import { MONATSTAG, TAG_KURZ, zeitenWahl, zeitText } from './freie-zeiten-wahl.js?v=20261223ha2';
 import { ladeOffenePosten } from './offene-posten.js?v=20261216b1';
-import { ladeAktiveVerordnungen, PODO_AKTIV } from './verordnung-uebersicht.js?v=20261222hi3';
+import { ladeAktiveVerordnungen, PODO_AKTIV } from './verordnung-uebersicht.js?v=20261223ha2';
 import { mitFehlerMelder } from './kopf-dokumente.js?v=20261123p3';
 
 /** @typedef {Record<string, any> & { id: string }} Patient */
@@ -129,7 +129,7 @@ const zeiten = zeitenWahl({
  * @param {object} c
  * @param {() => { rows: any[], meta: Record<string, any>, statusJePatient: Map<string, any>, businesses: any[], fehler?: boolean }} c.daten
  * @param {any} c.helfer    { supabase, apiBase, ownerId, displayName, geburtsdatum, passtZurSuche, naechsteTermine }
- * @param {{ inhaber: boolean, notiz: boolean, verordnung: boolean }} c.rechte
+ * @param {{ inhaber: boolean, notiz: boolean, verordnung: boolean, termin: boolean }} c.rechte
  * @param {any} c.aktionen  { oeffneKarte, bearbeite, aendereStatus, schreibeNotiz, bucheTermin, leistungFuer, freieZeiten, neuLaden, menue }
  */
 export function renderPatientenliste(c) {
@@ -202,6 +202,7 @@ function zeichneDetail() {
   const r = aktueller();
   if (!r) { box.innerHTML = zeilen.length ? hinweisHtml('Links eine Person auswählen.') : ''; return; }
   const { rechte, helfer } = ctx, start = terminVon(r), ohneTermin = !start && !!naechste;
+  const planen = ohneTermin && rechte.termin;   // ohne Kalenderrecht weder Zeiten noch „Termin buchen"
   const nummern = [...new Set([r.phone, r.handy].map((t) => String(t || '').trim()).filter(Boolean))];
   const geboren = helfer.geburtsdatum(r);
   const kopf = [geboren && esc(`geboren ${datumDe(geboren)}`), ...nummern.map((t) => `<a href="tel:${esc(t.replace(/[^\d+]/g, ''))}">${esc(t)}</a>`)].filter(Boolean).join(', ');
@@ -218,19 +219,19 @@ function zeichneDetail() {
     ['Verordnung', !rechte.verordnung ? '' : !vo || vo.status === 'laedt' ? 'Lädt …' : vo.status === 'fehler' ? NICHT_GELADEN : l.slice(0, 2).map(verordnungText).join('\n') || 'Keine laufende'],
     ['Offen', postenStand?.status === 'fehler' ? NICHT_GELADEN : offen > 0 ? fmtEur(offen) : ''],
     ['Notiz', !rechte.notiz ? '' : notiz?.id === r.id ? notiz.text : { html: '<button type="button" class="ga-link" data-ga-akt="notiz-zeigen">Notiz anzeigen</button>' }],
-  ])}<div id="patZeiten"></div>${knoepfeHtml(ohneTermin
+  ])}<div id="patZeiten"></div>${knoepfeHtml(planen
     ? { haupt: buchen, neben: [akte] }
-    : { haupt: akte, neben: [...(rechte.notiz ? [{ akt: 'notiz-schreiben', text: 'Notiz schreiben' }] : []), buchen] })}
+    : { haupt: akte, neben: [...(rechte.notiz ? [{ akt: 'notiz-schreiben', text: 'Notiz schreiben' }] : []), ...(rechte.termin ? [buchen] : [])] })}
     <details class="ga-alles"${warAuf ? ' open' : ''}><summary>Alle Angaben</summary>${alleAngaben(r)}</details>`;
   mehr?.einsetzen(box);
   if (fokusZiel) /** @type {HTMLElement | null} */ (box.querySelector(fokusZiel))?.focus({ preventScroll: true });
   if (!sichtbar()) return;
-  if (ohneTermin && rechte.verordnung && (!vo || vo.status === 'laedt' || l.length)) {
+  if (planen && rechte.verordnung && (!vo || vo.status === 'laedt' || l.length)) {
     const platz = el('patZeiten');
     if (platz) platz.innerHTML = kachelnLadenHtml('Freie Zeiten werden gesucht …');   // Platz halten, damit die Knöpfe nicht springen
   }
   if (!vo && rechte.verordnung || !posten) warten = setTimeout(() => ladeZusatz(r), 200);
-  else if (vo?.status === 'ok' && ohneTermin && l.length) zeigeZeiten(r, l[0]);
+  else if (vo?.status === 'ok' && planen && l.length) zeigeZeiten(r, l[0]);
 }
 
 /** Verordnung und Offene Posten — erst nach kurzer Ruhe, damit Blättern keine Abfragen stapelt. @param {Patient} r */
@@ -292,7 +293,7 @@ function verdrahten() {
     const r = aktueller();
     if (!r) return [];
     return [{ text: 'Angaben bearbeiten', tun: () => ctx.aktionen.bearbeite(r.id) },
-      ...(ctx.rechte.notiz && !terminVon(r) && naechste ? [{ text: 'Notiz schreiben', tun: () => ctx.aktionen.schreibeNotiz(r.id) }] : [])];
+      ...(ctx.rechte.notiz && ctx.rechte.termin && !terminVon(r) && naechste ? [{ text: 'Notiz schreiben', tun: () => ctx.aktionen.schreibeNotiz(r.id) }] : [])];
   });
   const feld = /** @type {HTMLInputElement | null} */ (el('leadSearch'));
   feld?.addEventListener('input', () => { suche = feld.value; zeichneListe(); });

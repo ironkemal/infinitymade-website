@@ -9,15 +9,15 @@
  */
 'use strict';
 
-import { zeitwunschAus } from './anfrage-bearbeiten.js?v=20261222hi3';
-import { mailStatusText } from './mail-entwurf.js?v=20261222hi3';
-import { requestKiTask, createKiSourceGuard } from './ki-client.js?v=20261222hi3';
-import { zeigeKiRueckfrageDialog } from './ki-rueckfrage.js?v=20261222hi3';
-import { mountMailKi, MAIL_KI_ENTWURF_HINWEIS } from './mail-ki.js?v=20261222hi3';
+import { zeitwunschAus } from './anfrage-bearbeiten.js?v=20261223ha2';
+import { mailStatusText } from './mail-entwurf.js?v=20261223ha2';
+import { requestKiTask, createKiSourceGuard } from './ki-client.js?v=20261223ha2';
+import { zeigeKiRueckfrageDialog } from './ki-rueckfrage.js?v=20261223ha2';
+import { mountMailKi, MAIL_KI_ENTWURF_HINWEIS } from './mail-ki.js?v=20261223ha2';
 import { bereinigeKiNachricht, baueMailVorschau } from './ki-text.js?v=20261206k1';
-import { ladeSlotsFuerAnfrage } from './anfrage-slots.js?v=20261222hi3';
+import { ladeSlotsFuerAnfrage } from './anfrage-slots.js?v=20261223ha2';
 import { pruefeGenannteZeiten } from './ki-zeitcheck.js?v=20261206k1';
-import { slotLabelAus, baueNachrueckerAnweisung, baueNachrueckerReq, baueMailto } from './nachruecker-ki.js?v=20261222hi3';
+import { slotLabelAus, baueNachrueckerAnweisung, baueNachrueckerReq, baueMailto } from './nachruecker-ki.js?v=20261223ha2';
 
 // DSGVO-Audit B-14 / KI-VO Art. 50 (LEGAL_DECISIONS 24.11.): Kennzeichnung bleibt fest am Entwurf stehen,
 // nicht nur als vorübergehender Hinweis nach dem Einfügen.

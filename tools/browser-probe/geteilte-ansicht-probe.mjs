@@ -240,6 +240,15 @@ async function patientenTeam(page) {
   ok('Patienten: Mitarbeitende sehen keine unsichere Aussage zu Terminen');
 }
 
+async function patientenOhneKalender(page) {
+  await wechsle(page, 'kunden');
+  await page.locator('#leadTableBody .ga-e').first().click();
+  await page.waitForTimeout(900);
+  assert.equal(await page.locator('#patDetail .ga-btn-haupt').innerText(), 'Akte öffnen');
+  assert.equal(await page.locator('#patDetail').getByText('Termin buchen').count(), 0);
+  ok('Patienten: ohne Kalenderrecht kein „Termin buchen“');
+}
+
 async function patientenHandy(page) {
   await wechsle(page, 'kunden');
   const zeile = page.locator('#leadTableBody .ga-e').nth(60);
@@ -383,6 +392,7 @@ try {
     () => lauf({ breite: 1440 }, mahnwesenInhaber),
     () => lauf({ breite: 1440, design: 'neu' }, patientenInhaber),
     () => lauf({ breite: 1440, rolle: 'employee' }, patientenTeam),
+    () => lauf({ breite: 1440, rolle: 'employee', fixtureAnpassen: (/** @type {string} */ f) => f.replace("module !== 'abrechnung'", "!['abrechnung', 'calendar'].includes(module)") }, patientenOhneKalender),
     () => lauf({ breite: 390, szenario: 'leer' }, patientenLeer),
     () => lauf({ breite: 390, szenario: 'gross' }, patientenHandy),
     () => lauf({ breite: 1440, szenario: 'fehler' }, patientenFehler),

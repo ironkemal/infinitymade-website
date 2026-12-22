@@ -9,7 +9,7 @@
 
 'use strict';
 
-import { esc, eintragHtml, knoepfeHtml, markiere, mehrMenue, paareHtml, verdrahteListe, zeigePerson, zurueckHtml } from './geteilte-ansicht.js?v=20261222hi3';
+import { esc, eintragHtml, knoepfeHtml, markiere, mehrMenue, paareHtml, verdrahteListe, zeigePerson, zurueckHtml } from './geteilte-ansicht.js?v=20261223ha2';
 
 const assistent = (/** @type {string} */ art) => `${art}-assistent`;   // Zeile „Mail-Assistent" (dashboard.html)
 const STATUS = /** @type {Record<string, string>} */ ({ prospect: 'Interessent', contacted: 'Kontaktiert', partner: 'Partner', inactive: 'Inaktiv' });
@@ -79,6 +79,11 @@ function verdrahten(art) {
   const huelle = el(`${art}MainContent`), s = stand[art];
   if (huelle.dataset.gaVerdrahtet) return;
   verdrahteListe(huelle, { waehle: (zeile) => { s.gewaehlt = zeile.dataset.gaId || assistent(art); zeichneDetail(art); } });
+  // Vor der Einrichtung ist die Liste verdeckt; Anlegen und Schreiben bleiben über die Einrichtungskarte erreichbar.
+  el(`${art}SetupCard`)?.addEventListener('click', (/** @type {Event} */ e) => {
+    const vorab = /** @type {HTMLElement | null} */ (/** @type {HTMLElement} */ (e.target).closest('[data-post-vorab]'))?.dataset.postVorab;
+    if (vorab) el(vorab)?.click();
+  });
   const gewaehlt = () => s.zeilen.find((x) => x.id === s.gewaehlt);
   s.mehr = mehrMenue(`${art}Mehr`, () => (s.tun.loeschen ? [{ text: 'Löschen', tun: () => s.tun.loeschen(gewaehlt()) }] : []));
   huelle.addEventListener('click', (/** @type {Event} */ e) => {
