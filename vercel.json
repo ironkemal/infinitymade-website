@@ -147,6 +147,11 @@
   ],
   "redirects": [
     {
+      "source": "/daten/:bereich(physiotherapie|ergotherapie|logopaedie)/langfristiger-heilmittelbedarf-:code([a-z0-9]+).html",
+      "destination": "/daten/:bereich/langfristiger-heilmittelbedarf.html",
+      "permanent": true
+    },
+    {
       "source": "/ops/:path*",
       "destination": "/",
       "permanent": false

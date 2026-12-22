@@ -453,7 +453,7 @@ function renderDokument({ titel, beschreibung, url, jsonLdHtml, inhaltHtml }) {
   <link rel="stylesheet" href="/fonts/system-fonts.css" />
   <link rel="stylesheet" href="/assets/system.css" />
   <link rel="stylesheet" href="/blog/blog.css?v=20261001" />
-  <link rel="stylesheet" href="/daten/daten.css?v=20261202" />
+  <link rel="stylesheet" href="/daten/daten.css?v=20261222" />
 
   ${jsonLdHtml}
 </head>

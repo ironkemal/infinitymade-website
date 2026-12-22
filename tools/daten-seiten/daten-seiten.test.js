@@ -24,6 +24,7 @@ import {
   formatiereZweitcodes,
   ladeAlleSeiten,
   ladeIcd10TitelSelektiv,
+  ladeRohdaten,
   standardQuellenPfade,
   vergleicheStabil,
 } from './quellen.mjs';
@@ -1793,7 +1794,7 @@ test('Direkte ICD-Alternativen (second_icds) sowie BfArM-ICD-2026-Titel via pars
     assert.equal(blankoMit.includes('Ellenbogen'), false);
 
     // LHB M47.9- zeigt beide Zweitcodes
-    const lhbWs = renderSeite(seitenMit.find(s => s.slug === 'physiotherapie/langfristiger-heilmittelbedarf-ws'));
+    const lhbWs = renderSeite(seitenMit.find(s => s.slug === 'physiotherapie/langfristiger-heilmittelbedarf'));
     assert.ok(lhbWs.includes('G99.2 oder G55.2'));
   } finally {
     rmSync(tmp, { recursive: true, force: true });
@@ -2039,7 +2040,7 @@ test('Render: alle Seitenfamilien erfüllen rechtliche Pflichten, Preise, Zuzahl
   assert.equal(logoHtml.includes('Platzhalter-Code'), false, 'Logo-Seite darf keinen Physio-Platzhalter-Code enthalten');
 
   // LHB & Blanko dürfen generated_at_utc NICHT als abgleich_am ausgeben
-  const lhbWsHtml = renderSeite(seiten.find(s => s.slug === 'physiotherapie/langfristiger-heilmittelbedarf-ws'));
+  const lhbWsHtml = renderSeite(seiten.find(s => s.slug === 'physiotherapie/langfristiger-heilmittelbedarf'));
   assert.equal(lhbWsHtml.includes('Zuletzt mit der Quelle abgeglichen am 13.11.2026'), false);
   assert.equal(lhbWsHtml.includes('"dateModified": "2026-11-13"'), false);
 
@@ -2384,7 +2385,7 @@ test('Smoke-Test: prüft ALLE echten Repo-Seiten und alle 6 Hubs ohne Auslassung
   assert.ok(blankoHtml.includes('ohne Zweitcode oder Z98.88'));
   assert.equal(blankoHtml.includes('Ellenbogen'), false);
 
-  const lhbWsHtml = renderSeite(map.get('physiotherapie/langfristiger-heilmittelbedarf-ws'), {
+  const lhbWsHtml = renderSeite(map.get('physiotherapie/langfristiger-heilmittelbedarf'), {
     freigegebeneMap: map,
   });
   assert.ok(lhbWsHtml.includes('G99.2 oder G55.2'));
@@ -4635,4 +4636,24 @@ test('Bremse: Hash-Stopp für korrekturverfahren stoppt nur korrekturverfahren',
   } finally {
     rmSync(tmp, { recursive: true, force: true });
   }
+});
+
+test('LHB: eine Seite je Fachbereich, kein Paar aus ICD-Code und Diagnosegruppe geht verloren', async () => {
+  const { rohdaten } = await ladeRohdaten();
+  const lhb = erzeugeSeitenModelle(rohdaten, { heute: '2026-12-22' }).filter(s => s.familie === 'lhb');
+  assert.deepEqual(
+    lhb.map(s => s.slug).sort(),
+    ['ergotherapie', 'logopaedie', 'physiotherapie'].map(o => `${o}/langfristiger-heilmittelbedarf`)
+  );
+  const quelle = Object.values(rohdaten.katalog.lhb_bvb)
+    .flatMap(e => e.diagnosegruppen.map(dg => `${e.icd}|${dg}`))
+    .sort();
+  const seiten = lhb.flatMap(s => s.icd_block.zeilen.flatMap(z => z[2].split(', ').map(dg => `${z[0]}|${dg}`))).sort();
+  assert.deepEqual(seiten, quelle);
+
+  // Die alten Adressen je Diagnosegruppe müssen weiterleiten.
+  const { redirects } = JSON.parse(readFileSync(new URL('../../vercel.json', import.meta.url), 'utf8'));
+  const regel = redirects.find(r => r.source.includes('langfristiger-heilmittelbedarf-'));
+  assert.equal(regel?.destination, '/daten/:bereich/langfristiger-heilmittelbedarf.html');
+  assert.equal(regel?.permanent, true);
 });

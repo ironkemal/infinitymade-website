@@ -33,13 +33,6 @@
     "physiotherapie/diagnosegruppe-so5": "2026-12-04",
     "physiotherapie/diagnosegruppe-ws": "2026-12-04",
     "physiotherapie/diagnosegruppe-zn": "2026-12-04",
-    "physiotherapie/langfristiger-heilmittelbedarf-at": "2026-12-04",
-    "physiotherapie/langfristiger-heilmittelbedarf-cs": "2026-12-04",
-    "physiotherapie/langfristiger-heilmittelbedarf-ex": "2026-12-04",
-    "physiotherapie/langfristiger-heilmittelbedarf-ge": "2026-12-04",
-    "physiotherapie/langfristiger-heilmittelbedarf-ly": "2026-12-04",
-    "physiotherapie/langfristiger-heilmittelbedarf-pn": "2026-12-04",
-    "physiotherapie/langfristiger-heilmittelbedarf-so1": "2026-12-04",
     "allgemein/schluessel-abrechnungscode": "2026-12-05",
     "allgemein/schluessel-art-der-genehmigung": "2026-12-05",
     "allgemein/schluessel-beleginformation": "2026-12-05",
@@ -78,15 +71,8 @@
     "logopaedie/diagnosegruppe-st2": "2026-12-06",
     "logopaedie/diagnosegruppe-st3": "2026-12-06",
     "logopaedie/diagnosegruppe-st4": "2026-12-06",
-    "logopaedie/langfristiger-heilmittelbedarf-re1": "2026-12-06",
-    "logopaedie/langfristiger-heilmittelbedarf-re2": "2026-12-06",
     "podologie/massnahme-nagelspangenbehandlung": "2026-12-07",
     "podologie/massnahme-podologische-therapie": "2026-12-07",
-    "physiotherapie/langfristiger-heilmittelbedarf-so2": "2026-12-07",
-    "physiotherapie/langfristiger-heilmittelbedarf-so3": "2026-12-07",
-    "physiotherapie/langfristiger-heilmittelbedarf-so4": "2026-12-07",
-    "physiotherapie/langfristiger-heilmittelbedarf-ws": "2026-12-07",
-    "physiotherapie/langfristiger-heilmittelbedarf-zn": "2026-12-07",
     "physiotherapie/positionsnummer-20102": "2026-12-07",
     "physiotherapie/positionsnummer-20106": "2026-12-07",
     "physiotherapie/positionsnummer-20107": "2026-12-07",
@@ -120,16 +106,6 @@
     "physiotherapie/positionsnummer-21004": "2026-12-08",
     "physiotherapie/positionsnummer-21005": "2026-12-08",
     "physiotherapie/positionsnummer-21104": "2026-12-08",
-    "ergotherapie/langfristiger-heilmittelbedarf-en1": "2026-12-09",
-    "ergotherapie/langfristiger-heilmittelbedarf-en2": "2026-12-09",
-    "ergotherapie/langfristiger-heilmittelbedarf-en3": "2026-12-09",
-    "ergotherapie/langfristiger-heilmittelbedarf-ps1": "2026-12-09",
-    "ergotherapie/langfristiger-heilmittelbedarf-ps2": "2026-12-09",
-    "ergotherapie/langfristiger-heilmittelbedarf-ps3": "2026-12-09",
-    "ergotherapie/langfristiger-heilmittelbedarf-ps4": "2026-12-09",
-    "ergotherapie/langfristiger-heilmittelbedarf-sb1": "2026-12-09",
-    "ergotherapie/langfristiger-heilmittelbedarf-sb2": "2026-12-09",
-    "ergotherapie/langfristiger-heilmittelbedarf-sb3": "2026-12-09",
     "ergotherapie/positionsnummer-54002": "2026-12-09",
     "ergotherapie/positionsnummer-54102": "2026-12-09",
     "ergotherapie/positionsnummer-54103": "2026-12-09",
@@ -140,15 +116,6 @@
     "ergotherapie/positionsnummer-54109": "2026-12-09",
     "ergotherapie/positionsnummer-54112": "2026-12-09",
     "ergotherapie/positionsnummer-54122": "2026-12-09",
-    "logopaedie/langfristiger-heilmittelbedarf-sc": "2026-12-10",
-    "logopaedie/langfristiger-heilmittelbedarf-sf": "2026-12-10",
-    "logopaedie/langfristiger-heilmittelbedarf-sp1": "2026-12-10",
-    "logopaedie/langfristiger-heilmittelbedarf-sp2": "2026-12-10",
-    "logopaedie/langfristiger-heilmittelbedarf-sp3": "2026-12-10",
-    "logopaedie/langfristiger-heilmittelbedarf-sp4": "2026-12-10",
-    "logopaedie/langfristiger-heilmittelbedarf-sp5": "2026-12-10",
-    "logopaedie/langfristiger-heilmittelbedarf-sp6": "2026-12-10",
-    "logopaedie/langfristiger-heilmittelbedarf-st1": "2026-12-10",
     "logopaedie/positionsnummer-33010": "2026-12-10",
     "logopaedie/positionsnummer-33011": "2026-12-10",
     "logopaedie/positionsnummer-33102": "2026-12-10",
@@ -292,7 +259,10 @@
     "physiotherapie/leistungsbeschreibung-standardisierte-heilmittelkombination": "2026-12-18",
     "physiotherapie/leistungsbeschreibung-thermotherapie": "2026-12-18",
     "physiotherapie/leistungsbeschreibung-traktionsbehandlung": "2026-12-18",
-    "physiotherapie/leistungsbeschreibung-uebungsbehandlung": "2026-12-18"
+    "physiotherapie/leistungsbeschreibung-uebungsbehandlung": "2026-12-18",
+    "logopaedie/langfristiger-heilmittelbedarf": "2026-12-22",
+    "physiotherapie/langfristiger-heilmittelbedarf": "2026-12-22",
+    "ergotherapie/langfristiger-heilmittelbedarf": "2026-12-22"
   },
   "quellen_hashes": {
     "regelwerk": "93ea58fad83b3e25d2903835bee5a73ac2612b412b47aff4a1f4433793796e7a",
@@ -1129,7 +1099,7 @@
       "code": "AT",
       "verwandt": [
         "allgemein/hoechstmengen-heilmittel-diagnosegruppen",
-        "physiotherapie/langfristiger-heilmittelbedarf-at"
+        "physiotherapie/langfristiger-heilmittelbedarf"
       ]
     },
     "physiotherapie/diagnosegruppe-cs": {
@@ -1154,7 +1124,7 @@
       "code": "CS",
       "verwandt": [
         "allgemein/hoechstmengen-heilmittel-diagnosegruppen",
-        "physiotherapie/langfristiger-heilmittelbedarf-cs"
+        "physiotherapie/langfristiger-heilmittelbedarf"
       ]
     },
     "physiotherapie/diagnosegruppe-ex": {
@@ -1180,7 +1150,7 @@
       "verwandt": [
         "allgemein/blankoverordnung-physiotherapie-schulter-icd",
         "allgemein/hoechstmengen-heilmittel-diagnosegruppen",
-        "physiotherapie/langfristiger-heilmittelbedarf-ex"
+        "physiotherapie/langfristiger-heilmittelbedarf"
       ]
     },
     "physiotherapie/diagnosegruppe-ge": {
@@ -1205,7 +1175,7 @@
       "code": "GE",
       "verwandt": [
         "allgemein/hoechstmengen-heilmittel-diagnosegruppen",
-        "physiotherapie/langfristiger-heilmittelbedarf-ge"
+        "physiotherapie/langfristiger-heilmittelbedarf"
       ]
     },
     "physiotherapie/diagnosegruppe-ly": {
@@ -1230,7 +1200,7 @@
       "code": "LY",
       "verwandt": [
         "allgemein/hoechstmengen-heilmittel-diagnosegruppen",
-        "physiotherapie/langfristiger-heilmittelbedarf-ly"
+        "physiotherapie/langfristiger-heilmittelbedarf"
       ]
     },
     "physiotherapie/diagnosegruppe-pn": {
@@ -1255,7 +1225,7 @@
       "code": "PN",
       "verwandt": [
         "allgemein/hoechstmengen-heilmittel-diagnosegruppen",
-        "physiotherapie/langfristiger-heilmittelbedarf-pn"
+        "physiotherapie/langfristiger-heilmittelbedarf"
       ]
     },
     "physiotherapie/diagnosegruppe-so1": {
@@ -1280,7 +1250,7 @@
       "code": "SO1",
       "verwandt": [
         "allgemein/hoechstmengen-heilmittel-diagnosegruppen",
-        "physiotherapie/langfristiger-heilmittelbedarf-so1"
+        "physiotherapie/langfristiger-heilmittelbedarf"
       ]
     },
     "physiotherapie/diagnosegruppe-so2": {
@@ -1305,7 +1275,7 @@
       "code": "SO2",
       "verwandt": [
         "allgemein/hoechstmengen-heilmittel-diagnosegruppen",
-        "physiotherapie/langfristiger-heilmittelbedarf-so2"
+        "physiotherapie/langfristiger-heilmittelbedarf"
       ]
     },
     "physiotherapie/diagnosegruppe-so3": {
@@ -1330,7 +1300,7 @@
       "code": "SO3",
       "verwandt": [
         "allgemein/hoechstmengen-heilmittel-diagnosegruppen",
-        "physiotherapie/langfristiger-heilmittelbedarf-so3"
+        "physiotherapie/langfristiger-heilmittelbedarf"
       ]
     },
     "physiotherapie/diagnosegruppe-so4": {
@@ -1355,7 +1325,7 @@
       "code": "SO4",
       "verwandt": [
         "allgemein/hoechstmengen-heilmittel-diagnosegruppen",
-        "physiotherapie/langfristiger-heilmittelbedarf-so4"
+        "physiotherapie/langfristiger-heilmittelbedarf"
       ]
     },
     "physiotherapie/diagnosegruppe-so5": {
@@ -1404,7 +1374,7 @@
       "code": "WS",
       "verwandt": [
         "allgemein/hoechstmengen-heilmittel-diagnosegruppen",
-        "physiotherapie/langfristiger-heilmittelbedarf-ws"
+        "physiotherapie/langfristiger-heilmittelbedarf"
       ]
     },
     "physiotherapie/diagnosegruppe-zn": {
@@ -1429,18 +1399,18 @@
       "code": "ZN",
       "verwandt": [
         "allgemein/hoechstmengen-heilmittel-diagnosegruppen",
-        "physiotherapie/langfristiger-heilmittelbedarf-zn"
+        "physiotherapie/langfristiger-heilmittelbedarf"
       ]
     },
-    "physiotherapie/langfristiger-heilmittelbedarf-at": {
-      "slug": "physiotherapie/langfristiger-heilmittelbedarf-at",
-      "url": "/daten/physiotherapie/langfristiger-heilmittelbedarf-at.html",
+    "physiotherapie/langfristiger-heilmittelbedarf": {
+      "slug": "physiotherapie/langfristiger-heilmittelbedarf",
+      "url": "/daten/physiotherapie/langfristiger-heilmittelbedarf.html",
       "kategorie": "physio",
       "familie": "lhb",
       "datenfamilie": "katalog",
       "prioritaet": 999,
-      "titel": "Langfristiger Heilmittelbedarf AT (Physiotherapie): ICD-10-Liste",
-      "h1": "Langfristiger Heilmittelbedarf & BVB – Diagnosegruppe AT",
+      "titel": "Langfristiger Heilmittelbedarf Physiotherapie: ICD-10-Liste",
+      "h1": "Langfristiger Heilmittelbedarf & BVB – Physiotherapie",
       "abgleich_am": null,
       "quellen": [
         {
@@ -1451,285 +1421,34 @@
           "link": "https://www.kbv.de/documents/praxis/verordnungen/heilmittel/heilmittel-diagnoseliste.pdf"
         }
       ],
-      "code": "AT",
-      "verwandt": [
-        "allgemein/hoechstmengen-heilmittel-diagnosegruppen",
-        "physiotherapie/diagnosegruppe-at"
-      ]
-    },
-    "physiotherapie/langfristiger-heilmittelbedarf-cs": {
-      "slug": "physiotherapie/langfristiger-heilmittelbedarf-cs",
-      "url": "/daten/physiotherapie/langfristiger-heilmittelbedarf-cs.html",
-      "kategorie": "physio",
-      "familie": "lhb",
-      "datenfamilie": "katalog",
-      "prioritaet": 999,
-      "titel": "Langfristiger Heilmittelbedarf CS (Physiotherapie): ICD-10-Liste",
-      "h1": "Langfristiger Heilmittelbedarf & BVB – Diagnosegruppe CS",
-      "abgleich_am": null,
-      "quellen": [
-        {
-          "herausgeber": "Kassenärztliche Bundesvereinigung (KBV)",
-          "titel": "Diagnoseliste langfristiger Heilmittelbedarf und besonderer Verordnungsbedarf",
-          "stand": "2026-01-01",
-          "gueltig_ab": "2026-01-01",
-          "link": "https://www.kbv.de/documents/praxis/verordnungen/heilmittel/heilmittel-diagnoseliste.pdf"
-        }
+      "diagnosegruppen": [
+        "AT",
+        "CS",
+        "EX",
+        "GE",
+        "LY",
+        "PN",
+        "SO1",
+        "SO2",
+        "SO3",
+        "SO4",
+        "WS",
+        "ZN"
       ],
-      "code": "CS",
-      "verwandt": [
-        "allgemein/hoechstmengen-heilmittel-diagnosegruppen",
-        "physiotherapie/diagnosegruppe-cs"
-      ]
-    },
-    "physiotherapie/langfristiger-heilmittelbedarf-ex": {
-      "slug": "physiotherapie/langfristiger-heilmittelbedarf-ex",
-      "url": "/daten/physiotherapie/langfristiger-heilmittelbedarf-ex.html",
-      "kategorie": "physio",
-      "familie": "lhb",
-      "datenfamilie": "katalog",
-      "prioritaet": 999,
-      "titel": "Langfristiger Heilmittelbedarf EX (Physiotherapie): ICD-10-Liste",
-      "h1": "Langfristiger Heilmittelbedarf & BVB – Diagnosegruppe EX",
-      "abgleich_am": null,
-      "quellen": [
-        {
-          "herausgeber": "Kassenärztliche Bundesvereinigung (KBV)",
-          "titel": "Diagnoseliste langfristiger Heilmittelbedarf und besonderer Verordnungsbedarf",
-          "stand": "2026-01-01",
-          "gueltig_ab": "2026-01-01",
-          "link": "https://www.kbv.de/documents/praxis/verordnungen/heilmittel/heilmittel-diagnoseliste.pdf"
-        }
-      ],
-      "code": "EX",
       "verwandt": [
         "allgemein/blankoverordnung-physiotherapie-schulter-icd",
         "allgemein/hoechstmengen-heilmittel-diagnosegruppen",
-        "physiotherapie/diagnosegruppe-ex"
-      ]
-    },
-    "physiotherapie/langfristiger-heilmittelbedarf-ge": {
-      "slug": "physiotherapie/langfristiger-heilmittelbedarf-ge",
-      "url": "/daten/physiotherapie/langfristiger-heilmittelbedarf-ge.html",
-      "kategorie": "physio",
-      "familie": "lhb",
-      "datenfamilie": "katalog",
-      "prioritaet": 999,
-      "titel": "Langfristiger Heilmittelbedarf GE (Physiotherapie): ICD-10-Liste",
-      "h1": "Langfristiger Heilmittelbedarf & BVB – Diagnosegruppe GE",
-      "abgleich_am": null,
-      "quellen": [
-        {
-          "herausgeber": "Kassenärztliche Bundesvereinigung (KBV)",
-          "titel": "Diagnoseliste langfristiger Heilmittelbedarf und besonderer Verordnungsbedarf",
-          "stand": "2026-01-01",
-          "gueltig_ab": "2026-01-01",
-          "link": "https://www.kbv.de/documents/praxis/verordnungen/heilmittel/heilmittel-diagnoseliste.pdf"
-        }
-      ],
-      "code": "GE",
-      "verwandt": [
-        "allgemein/hoechstmengen-heilmittel-diagnosegruppen",
-        "physiotherapie/diagnosegruppe-ge"
-      ]
-    },
-    "physiotherapie/langfristiger-heilmittelbedarf-ly": {
-      "slug": "physiotherapie/langfristiger-heilmittelbedarf-ly",
-      "url": "/daten/physiotherapie/langfristiger-heilmittelbedarf-ly.html",
-      "kategorie": "physio",
-      "familie": "lhb",
-      "datenfamilie": "katalog",
-      "prioritaet": 999,
-      "titel": "Langfristiger Heilmittelbedarf LY (Physiotherapie): ICD-10-Liste",
-      "h1": "Langfristiger Heilmittelbedarf & BVB – Diagnosegruppe LY",
-      "abgleich_am": null,
-      "quellen": [
-        {
-          "herausgeber": "Kassenärztliche Bundesvereinigung (KBV)",
-          "titel": "Diagnoseliste langfristiger Heilmittelbedarf und besonderer Verordnungsbedarf",
-          "stand": "2026-01-01",
-          "gueltig_ab": "2026-01-01",
-          "link": "https://www.kbv.de/documents/praxis/verordnungen/heilmittel/heilmittel-diagnoseliste.pdf"
-        }
-      ],
-      "code": "LY",
-      "verwandt": [
-        "allgemein/hoechstmengen-heilmittel-diagnosegruppen",
-        "physiotherapie/diagnosegruppe-ly"
-      ]
-    },
-    "physiotherapie/langfristiger-heilmittelbedarf-pn": {
-      "slug": "physiotherapie/langfristiger-heilmittelbedarf-pn",
-      "url": "/daten/physiotherapie/langfristiger-heilmittelbedarf-pn.html",
-      "kategorie": "physio",
-      "familie": "lhb",
-      "datenfamilie": "katalog",
-      "prioritaet": 999,
-      "titel": "Langfristiger Heilmittelbedarf PN (Physiotherapie): ICD-10-Liste",
-      "h1": "Langfristiger Heilmittelbedarf & BVB – Diagnosegruppe PN",
-      "abgleich_am": null,
-      "quellen": [
-        {
-          "herausgeber": "Kassenärztliche Bundesvereinigung (KBV)",
-          "titel": "Diagnoseliste langfristiger Heilmittelbedarf und besonderer Verordnungsbedarf",
-          "stand": "2026-01-01",
-          "gueltig_ab": "2026-01-01",
-          "link": "https://www.kbv.de/documents/praxis/verordnungen/heilmittel/heilmittel-diagnoseliste.pdf"
-        }
-      ],
-      "code": "PN",
-      "verwandt": [
-        "allgemein/hoechstmengen-heilmittel-diagnosegruppen",
-        "physiotherapie/diagnosegruppe-pn"
-      ]
-    },
-    "physiotherapie/langfristiger-heilmittelbedarf-so1": {
-      "slug": "physiotherapie/langfristiger-heilmittelbedarf-so1",
-      "url": "/daten/physiotherapie/langfristiger-heilmittelbedarf-so1.html",
-      "kategorie": "physio",
-      "familie": "lhb",
-      "datenfamilie": "katalog",
-      "prioritaet": 999,
-      "titel": "Langfristiger Heilmittelbedarf SO1 (Physiotherapie): ICD-10-Liste",
-      "h1": "Langfristiger Heilmittelbedarf & BVB – Diagnosegruppe SO1",
-      "abgleich_am": null,
-      "quellen": [
-        {
-          "herausgeber": "Kassenärztliche Bundesvereinigung (KBV)",
-          "titel": "Diagnoseliste langfristiger Heilmittelbedarf und besonderer Verordnungsbedarf",
-          "stand": "2026-01-01",
-          "gueltig_ab": "2026-01-01",
-          "link": "https://www.kbv.de/documents/praxis/verordnungen/heilmittel/heilmittel-diagnoseliste.pdf"
-        }
-      ],
-      "code": "SO1",
-      "verwandt": [
-        "allgemein/hoechstmengen-heilmittel-diagnosegruppen",
-        "physiotherapie/diagnosegruppe-so1"
-      ]
-    },
-    "physiotherapie/langfristiger-heilmittelbedarf-so2": {
-      "slug": "physiotherapie/langfristiger-heilmittelbedarf-so2",
-      "url": "/daten/physiotherapie/langfristiger-heilmittelbedarf-so2.html",
-      "kategorie": "physio",
-      "familie": "lhb",
-      "datenfamilie": "katalog",
-      "prioritaet": 999,
-      "titel": "Langfristiger Heilmittelbedarf SO2 (Physiotherapie): ICD-10-Liste",
-      "h1": "Langfristiger Heilmittelbedarf & BVB – Diagnosegruppe SO2",
-      "abgleich_am": null,
-      "quellen": [
-        {
-          "herausgeber": "Kassenärztliche Bundesvereinigung (KBV)",
-          "titel": "Diagnoseliste langfristiger Heilmittelbedarf und besonderer Verordnungsbedarf",
-          "stand": "2026-01-01",
-          "gueltig_ab": "2026-01-01",
-          "link": "https://www.kbv.de/documents/praxis/verordnungen/heilmittel/heilmittel-diagnoseliste.pdf"
-        }
-      ],
-      "code": "SO2",
-      "verwandt": [
-        "allgemein/hoechstmengen-heilmittel-diagnosegruppen",
-        "physiotherapie/diagnosegruppe-so2"
-      ]
-    },
-    "physiotherapie/langfristiger-heilmittelbedarf-so3": {
-      "slug": "physiotherapie/langfristiger-heilmittelbedarf-so3",
-      "url": "/daten/physiotherapie/langfristiger-heilmittelbedarf-so3.html",
-      "kategorie": "physio",
-      "familie": "lhb",
-      "datenfamilie": "katalog",
-      "prioritaet": 999,
-      "titel": "Langfristiger Heilmittelbedarf SO3 (Physiotherapie): ICD-10-Liste",
-      "h1": "Langfristiger Heilmittelbedarf & BVB – Diagnosegruppe SO3",
-      "abgleich_am": null,
-      "quellen": [
-        {
-          "herausgeber": "Kassenärztliche Bundesvereinigung (KBV)",
-          "titel": "Diagnoseliste langfristiger Heilmittelbedarf und besonderer Verordnungsbedarf",
-          "stand": "2026-01-01",
-          "gueltig_ab": "2026-01-01",
-          "link": "https://www.kbv.de/documents/praxis/verordnungen/heilmittel/heilmittel-diagnoseliste.pdf"
-        }
-      ],
-      "code": "SO3",
-      "verwandt": [
-        "allgemein/hoechstmengen-heilmittel-diagnosegruppen",
-        "physiotherapie/diagnosegruppe-so3"
-      ]
-    },
-    "physiotherapie/langfristiger-heilmittelbedarf-so4": {
-      "slug": "physiotherapie/langfristiger-heilmittelbedarf-so4",
-      "url": "/daten/physiotherapie/langfristiger-heilmittelbedarf-so4.html",
-      "kategorie": "physio",
-      "familie": "lhb",
-      "datenfamilie": "katalog",
-      "prioritaet": 999,
-      "titel": "Langfristiger Heilmittelbedarf SO4 (Physiotherapie): ICD-10-Liste",
-      "h1": "Langfristiger Heilmittelbedarf & BVB – Diagnosegruppe SO4",
-      "abgleich_am": null,
-      "quellen": [
-        {
-          "herausgeber": "Kassenärztliche Bundesvereinigung (KBV)",
-          "titel": "Diagnoseliste langfristiger Heilmittelbedarf und besonderer Verordnungsbedarf",
-          "stand": "2026-01-01",
-          "gueltig_ab": "2026-01-01",
-          "link": "https://www.kbv.de/documents/praxis/verordnungen/heilmittel/heilmittel-diagnoseliste.pdf"
-        }
-      ],
-      "code": "SO4",
-      "verwandt": [
-        "allgemein/hoechstmengen-heilmittel-diagnosegruppen",
-        "physiotherapie/diagnosegruppe-so4"
-      ]
-    },
-    "physiotherapie/langfristiger-heilmittelbedarf-ws": {
-      "slug": "physiotherapie/langfristiger-heilmittelbedarf-ws",
-      "url": "/daten/physiotherapie/langfristiger-heilmittelbedarf-ws.html",
-      "kategorie": "physio",
-      "familie": "lhb",
-      "datenfamilie": "katalog",
-      "prioritaet": 999,
-      "titel": "Langfristiger Heilmittelbedarf WS (Physiotherapie): ICD-10-Liste",
-      "h1": "Langfristiger Heilmittelbedarf & BVB – Diagnosegruppe WS",
-      "abgleich_am": null,
-      "quellen": [
-        {
-          "herausgeber": "Kassenärztliche Bundesvereinigung (KBV)",
-          "titel": "Diagnoseliste langfristiger Heilmittelbedarf und besonderer Verordnungsbedarf",
-          "stand": "2026-01-01",
-          "gueltig_ab": "2026-01-01",
-          "link": "https://www.kbv.de/documents/praxis/verordnungen/heilmittel/heilmittel-diagnoseliste.pdf"
-        }
-      ],
-      "code": "WS",
-      "verwandt": [
-        "allgemein/hoechstmengen-heilmittel-diagnosegruppen",
-        "physiotherapie/diagnosegruppe-ws"
-      ]
-    },
-    "physiotherapie/langfristiger-heilmittelbedarf-zn": {
-      "slug": "physiotherapie/langfristiger-heilmittelbedarf-zn",
-      "url": "/daten/physiotherapie/langfristiger-heilmittelbedarf-zn.html",
-      "kategorie": "physio",
-      "familie": "lhb",
-      "datenfamilie": "katalog",
-      "prioritaet": 999,
-      "titel": "Langfristiger Heilmittelbedarf ZN (Physiotherapie): ICD-10-Liste",
-      "h1": "Langfristiger Heilmittelbedarf & BVB – Diagnosegruppe ZN",
-      "abgleich_am": null,
-      "quellen": [
-        {
-          "herausgeber": "Kassenärztliche Bundesvereinigung (KBV)",
-          "titel": "Diagnoseliste langfristiger Heilmittelbedarf und besonderer Verordnungsbedarf",
-          "stand": "2026-01-01",
-          "gueltig_ab": "2026-01-01",
-          "link": "https://www.kbv.de/documents/praxis/verordnungen/heilmittel/heilmittel-diagnoseliste.pdf"
-        }
-      ],
-      "code": "ZN",
-      "verwandt": [
-        "allgemein/hoechstmengen-heilmittel-diagnosegruppen",
+        "physiotherapie/diagnosegruppe-at",
+        "physiotherapie/diagnosegruppe-cs",
+        "physiotherapie/diagnosegruppe-ex",
+        "physiotherapie/diagnosegruppe-ge",
+        "physiotherapie/diagnosegruppe-ly",
+        "physiotherapie/diagnosegruppe-pn",
+        "physiotherapie/diagnosegruppe-so1",
+        "physiotherapie/diagnosegruppe-so2",
+        "physiotherapie/diagnosegruppe-so3",
+        "physiotherapie/diagnosegruppe-so4",
+        "physiotherapie/diagnosegruppe-ws",
         "physiotherapie/diagnosegruppe-zn"
       ]
     },
@@ -3432,7 +3151,7 @@
       "code": "EN1",
       "verwandt": [
         "allgemein/hoechstmengen-heilmittel-diagnosegruppen",
-        "ergotherapie/langfristiger-heilmittelbedarf-en1"
+        "ergotherapie/langfristiger-heilmittelbedarf"
       ]
     },
     "ergotherapie/diagnosegruppe-en2": {
@@ -3457,7 +3176,7 @@
       "code": "EN2",
       "verwandt": [
         "allgemein/hoechstmengen-heilmittel-diagnosegruppen",
-        "ergotherapie/langfristiger-heilmittelbedarf-en2"
+        "ergotherapie/langfristiger-heilmittelbedarf"
       ]
     },
     "ergotherapie/diagnosegruppe-en3": {
@@ -3482,7 +3201,7 @@
       "code": "EN3",
       "verwandt": [
         "allgemein/hoechstmengen-heilmittel-diagnosegruppen",
-        "ergotherapie/langfristiger-heilmittelbedarf-en3"
+        "ergotherapie/langfristiger-heilmittelbedarf"
       ]
     },
     "ergotherapie/diagnosegruppe-ps1": {
@@ -3507,7 +3226,7 @@
       "code": "PS1",
       "verwandt": [
         "allgemein/hoechstmengen-heilmittel-diagnosegruppen",
-        "ergotherapie/langfristiger-heilmittelbedarf-ps1"
+        "ergotherapie/langfristiger-heilmittelbedarf"
       ]
     },
     "ergotherapie/diagnosegruppe-ps2": {
@@ -3532,7 +3251,7 @@
       "code": "PS2",
       "verwandt": [
         "allgemein/hoechstmengen-heilmittel-diagnosegruppen",
-        "ergotherapie/langfristiger-heilmittelbedarf-ps2"
+        "ergotherapie/langfristiger-heilmittelbedarf"
       ]
     },
     "ergotherapie/diagnosegruppe-ps3": {
@@ -3557,7 +3276,7 @@
       "code": "PS3",
       "verwandt": [
         "allgemein/hoechstmengen-heilmittel-diagnosegruppen",
-        "ergotherapie/langfristiger-heilmittelbedarf-ps3"
+        "ergotherapie/langfristiger-heilmittelbedarf"
       ]
     },
     "ergotherapie/diagnosegruppe-ps4": {
@@ -3582,7 +3301,7 @@
       "code": "PS4",
       "verwandt": [
         "allgemein/hoechstmengen-heilmittel-diagnosegruppen",
-        "ergotherapie/langfristiger-heilmittelbedarf-ps4"
+        "ergotherapie/langfristiger-heilmittelbedarf"
       ]
     },
     "ergotherapie/diagnosegruppe-sb1": {
@@ -3607,7 +3326,7 @@
       "code": "SB1",
       "verwandt": [
         "allgemein/hoechstmengen-heilmittel-diagnosegruppen",
-        "ergotherapie/langfristiger-heilmittelbedarf-sb1"
+        "ergotherapie/langfristiger-heilmittelbedarf"
       ]
     },
     "ergotherapie/diagnosegruppe-sb2": {
@@ -3632,7 +3351,7 @@
       "code": "SB2",
       "verwandt": [
         "allgemein/hoechstmengen-heilmittel-diagnosegruppen",
-        "ergotherapie/langfristiger-heilmittelbedarf-sb2"
+        "ergotherapie/langfristiger-heilmittelbedarf"
       ]
     },
     "ergotherapie/diagnosegruppe-sb3": {
@@ -3657,7 +3376,7 @@
       "code": "SB3",
       "verwandt": [
         "allgemein/hoechstmengen-heilmittel-diagnosegruppen",
-        "ergotherapie/langfristiger-heilmittelbedarf-sb3"
+        "ergotherapie/langfristiger-heilmittelbedarf"
       ]
     },
     "ergotherapie/blankoverordnung": {
@@ -3833,15 +3552,15 @@
         "ergotherapie/diagnosegruppe-sb1"
       ]
     },
-    "ergotherapie/langfristiger-heilmittelbedarf-en1": {
-      "slug": "ergotherapie/langfristiger-heilmittelbedarf-en1",
-      "url": "/daten/ergotherapie/langfristiger-heilmittelbedarf-en1.html",
+    "ergotherapie/langfristiger-heilmittelbedarf": {
+      "slug": "ergotherapie/langfristiger-heilmittelbedarf",
+      "url": "/daten/ergotherapie/langfristiger-heilmittelbedarf.html",
       "kategorie": "ergo",
       "familie": "lhb",
       "datenfamilie": "katalog",
       "prioritaet": 999,
-      "titel": "Langfristiger Heilmittelbedarf EN1 (Ergotherapie): ICD-10-Liste",
-      "h1": "Langfristiger Heilmittelbedarf & BVB – Diagnosegruppe EN1",
+      "titel": "Langfristiger Heilmittelbedarf Ergotherapie: ICD-10-Liste",
+      "h1": "Langfristiger Heilmittelbedarf & BVB – Ergotherapie",
       "abgleich_am": null,
       "quellen": [
         {
@@ -3852,234 +3571,29 @@
           "link": "https://www.kbv.de/documents/praxis/verordnungen/heilmittel/heilmittel-diagnoseliste.pdf"
         }
       ],
-      "code": "EN1",
-      "verwandt": [
-        "allgemein/hoechstmengen-heilmittel-diagnosegruppen",
-        "ergotherapie/diagnosegruppe-en1"
-      ]
-    },
-    "ergotherapie/langfristiger-heilmittelbedarf-en2": {
-      "slug": "ergotherapie/langfristiger-heilmittelbedarf-en2",
-      "url": "/daten/ergotherapie/langfristiger-heilmittelbedarf-en2.html",
-      "kategorie": "ergo",
-      "familie": "lhb",
-      "datenfamilie": "katalog",
-      "prioritaet": 999,
-      "titel": "Langfristiger Heilmittelbedarf EN2 (Ergotherapie): ICD-10-Liste",
-      "h1": "Langfristiger Heilmittelbedarf & BVB – Diagnosegruppe EN2",
-      "abgleich_am": null,
-      "quellen": [
-        {
-          "herausgeber": "Kassenärztliche Bundesvereinigung (KBV)",
-          "titel": "Diagnoseliste langfristiger Heilmittelbedarf und besonderer Verordnungsbedarf",
-          "stand": "2026-01-01",
-          "gueltig_ab": "2026-01-01",
-          "link": "https://www.kbv.de/documents/praxis/verordnungen/heilmittel/heilmittel-diagnoseliste.pdf"
-        }
+      "diagnosegruppen": [
+        "EN1",
+        "EN2",
+        "EN3",
+        "PS1",
+        "PS2",
+        "PS3",
+        "PS4",
+        "SB1",
+        "SB2",
+        "SB3"
       ],
-      "code": "EN2",
       "verwandt": [
         "allgemein/hoechstmengen-heilmittel-diagnosegruppen",
-        "ergotherapie/diagnosegruppe-en2"
-      ]
-    },
-    "ergotherapie/langfristiger-heilmittelbedarf-en3": {
-      "slug": "ergotherapie/langfristiger-heilmittelbedarf-en3",
-      "url": "/daten/ergotherapie/langfristiger-heilmittelbedarf-en3.html",
-      "kategorie": "ergo",
-      "familie": "lhb",
-      "datenfamilie": "katalog",
-      "prioritaet": 999,
-      "titel": "Langfristiger Heilmittelbedarf EN3 (Ergotherapie): ICD-10-Liste",
-      "h1": "Langfristiger Heilmittelbedarf & BVB – Diagnosegruppe EN3",
-      "abgleich_am": null,
-      "quellen": [
-        {
-          "herausgeber": "Kassenärztliche Bundesvereinigung (KBV)",
-          "titel": "Diagnoseliste langfristiger Heilmittelbedarf und besonderer Verordnungsbedarf",
-          "stand": "2026-01-01",
-          "gueltig_ab": "2026-01-01",
-          "link": "https://www.kbv.de/documents/praxis/verordnungen/heilmittel/heilmittel-diagnoseliste.pdf"
-        }
-      ],
-      "code": "EN3",
-      "verwandt": [
-        "allgemein/hoechstmengen-heilmittel-diagnosegruppen",
-        "ergotherapie/diagnosegruppe-en3"
-      ]
-    },
-    "ergotherapie/langfristiger-heilmittelbedarf-ps1": {
-      "slug": "ergotherapie/langfristiger-heilmittelbedarf-ps1",
-      "url": "/daten/ergotherapie/langfristiger-heilmittelbedarf-ps1.html",
-      "kategorie": "ergo",
-      "familie": "lhb",
-      "datenfamilie": "katalog",
-      "prioritaet": 999,
-      "titel": "Langfristiger Heilmittelbedarf PS1 (Ergotherapie): ICD-10-Liste",
-      "h1": "Langfristiger Heilmittelbedarf & BVB – Diagnosegruppe PS1",
-      "abgleich_am": null,
-      "quellen": [
-        {
-          "herausgeber": "Kassenärztliche Bundesvereinigung (KBV)",
-          "titel": "Diagnoseliste langfristiger Heilmittelbedarf und besonderer Verordnungsbedarf",
-          "stand": "2026-01-01",
-          "gueltig_ab": "2026-01-01",
-          "link": "https://www.kbv.de/documents/praxis/verordnungen/heilmittel/heilmittel-diagnoseliste.pdf"
-        }
-      ],
-      "code": "PS1",
-      "verwandt": [
-        "allgemein/hoechstmengen-heilmittel-diagnosegruppen",
-        "ergotherapie/diagnosegruppe-ps1"
-      ]
-    },
-    "ergotherapie/langfristiger-heilmittelbedarf-ps2": {
-      "slug": "ergotherapie/langfristiger-heilmittelbedarf-ps2",
-      "url": "/daten/ergotherapie/langfristiger-heilmittelbedarf-ps2.html",
-      "kategorie": "ergo",
-      "familie": "lhb",
-      "datenfamilie": "katalog",
-      "prioritaet": 999,
-      "titel": "Langfristiger Heilmittelbedarf PS2 (Ergotherapie): ICD-10-Liste",
-      "h1": "Langfristiger Heilmittelbedarf & BVB – Diagnosegruppe PS2",
-      "abgleich_am": null,
-      "quellen": [
-        {
-          "herausgeber": "Kassenärztliche Bundesvereinigung (KBV)",
-          "titel": "Diagnoseliste langfristiger Heilmittelbedarf und besonderer Verordnungsbedarf",
-          "stand": "2026-01-01",
-          "gueltig_ab": "2026-01-01",
-          "link": "https://www.kbv.de/documents/praxis/verordnungen/heilmittel/heilmittel-diagnoseliste.pdf"
-        }
-      ],
-      "code": "PS2",
-      "verwandt": [
-        "allgemein/hoechstmengen-heilmittel-diagnosegruppen",
-        "ergotherapie/diagnosegruppe-ps2"
-      ]
-    },
-    "ergotherapie/langfristiger-heilmittelbedarf-ps3": {
-      "slug": "ergotherapie/langfristiger-heilmittelbedarf-ps3",
-      "url": "/daten/ergotherapie/langfristiger-heilmittelbedarf-ps3.html",
-      "kategorie": "ergo",
-      "familie": "lhb",
-      "datenfamilie": "katalog",
-      "prioritaet": 999,
-      "titel": "Langfristiger Heilmittelbedarf PS3 (Ergotherapie): ICD-10-Liste",
-      "h1": "Langfristiger Heilmittelbedarf & BVB – Diagnosegruppe PS3",
-      "abgleich_am": null,
-      "quellen": [
-        {
-          "herausgeber": "Kassenärztliche Bundesvereinigung (KBV)",
-          "titel": "Diagnoseliste langfristiger Heilmittelbedarf und besonderer Verordnungsbedarf",
-          "stand": "2026-01-01",
-          "gueltig_ab": "2026-01-01",
-          "link": "https://www.kbv.de/documents/praxis/verordnungen/heilmittel/heilmittel-diagnoseliste.pdf"
-        }
-      ],
-      "code": "PS3",
-      "verwandt": [
-        "allgemein/hoechstmengen-heilmittel-diagnosegruppen",
-        "ergotherapie/diagnosegruppe-ps3"
-      ]
-    },
-    "ergotherapie/langfristiger-heilmittelbedarf-ps4": {
-      "slug": "ergotherapie/langfristiger-heilmittelbedarf-ps4",
-      "url": "/daten/ergotherapie/langfristiger-heilmittelbedarf-ps4.html",
-      "kategorie": "ergo",
-      "familie": "lhb",
-      "datenfamilie": "katalog",
-      "prioritaet": 999,
-      "titel": "Langfristiger Heilmittelbedarf PS4 (Ergotherapie): ICD-10-Liste",
-      "h1": "Langfristiger Heilmittelbedarf & BVB – Diagnosegruppe PS4",
-      "abgleich_am": null,
-      "quellen": [
-        {
-          "herausgeber": "Kassenärztliche Bundesvereinigung (KBV)",
-          "titel": "Diagnoseliste langfristiger Heilmittelbedarf und besonderer Verordnungsbedarf",
-          "stand": "2026-01-01",
-          "gueltig_ab": "2026-01-01",
-          "link": "https://www.kbv.de/documents/praxis/verordnungen/heilmittel/heilmittel-diagnoseliste.pdf"
-        }
-      ],
-      "code": "PS4",
-      "verwandt": [
-        "allgemein/hoechstmengen-heilmittel-diagnosegruppen",
-        "ergotherapie/diagnosegruppe-ps4"
-      ]
-    },
-    "ergotherapie/langfristiger-heilmittelbedarf-sb1": {
-      "slug": "ergotherapie/langfristiger-heilmittelbedarf-sb1",
-      "url": "/daten/ergotherapie/langfristiger-heilmittelbedarf-sb1.html",
-      "kategorie": "ergo",
-      "familie": "lhb",
-      "datenfamilie": "katalog",
-      "prioritaet": 999,
-      "titel": "Langfristiger Heilmittelbedarf SB1 (Ergotherapie): ICD-10-Liste",
-      "h1": "Langfristiger Heilmittelbedarf & BVB – Diagnosegruppe SB1",
-      "abgleich_am": null,
-      "quellen": [
-        {
-          "herausgeber": "Kassenärztliche Bundesvereinigung (KBV)",
-          "titel": "Diagnoseliste langfristiger Heilmittelbedarf und besonderer Verordnungsbedarf",
-          "stand": "2026-01-01",
-          "gueltig_ab": "2026-01-01",
-          "link": "https://www.kbv.de/documents/praxis/verordnungen/heilmittel/heilmittel-diagnoseliste.pdf"
-        }
-      ],
-      "code": "SB1",
-      "verwandt": [
-        "allgemein/hoechstmengen-heilmittel-diagnosegruppen",
-        "ergotherapie/diagnosegruppe-sb1"
-      ]
-    },
-    "ergotherapie/langfristiger-heilmittelbedarf-sb2": {
-      "slug": "ergotherapie/langfristiger-heilmittelbedarf-sb2",
-      "url": "/daten/ergotherapie/langfristiger-heilmittelbedarf-sb2.html",
-      "kategorie": "ergo",
-      "familie": "lhb",
-      "datenfamilie": "katalog",
-      "prioritaet": 999,
-      "titel": "Langfristiger Heilmittelbedarf SB2 (Ergotherapie): ICD-10-Liste",
-      "h1": "Langfristiger Heilmittelbedarf & BVB – Diagnosegruppe SB2",
-      "abgleich_am": null,
-      "quellen": [
-        {
-          "herausgeber": "Kassenärztliche Bundesvereinigung (KBV)",
-          "titel": "Diagnoseliste langfristiger Heilmittelbedarf und besonderer Verordnungsbedarf",
-          "stand": "2026-01-01",
-          "gueltig_ab": "2026-01-01",
-          "link": "https://www.kbv.de/documents/praxis/verordnungen/heilmittel/heilmittel-diagnoseliste.pdf"
-        }
-      ],
-      "code": "SB2",
-      "verwandt": [
-        "allgemein/hoechstmengen-heilmittel-diagnosegruppen",
-        "ergotherapie/diagnosegruppe-sb2"
-      ]
-    },
-    "ergotherapie/langfristiger-heilmittelbedarf-sb3": {
-      "slug": "ergotherapie/langfristiger-heilmittelbedarf-sb3",
-      "url": "/daten/ergotherapie/langfristiger-heilmittelbedarf-sb3.html",
-      "kategorie": "ergo",
-      "familie": "lhb",
-      "datenfamilie": "katalog",
-      "prioritaet": 999,
-      "titel": "Langfristiger Heilmittelbedarf SB3 (Ergotherapie): ICD-10-Liste",
-      "h1": "Langfristiger Heilmittelbedarf & BVB – Diagnosegruppe SB3",
-      "abgleich_am": null,
-      "quellen": [
-        {
-          "herausgeber": "Kassenärztliche Bundesvereinigung (KBV)",
-          "titel": "Diagnoseliste langfristiger Heilmittelbedarf und besonderer Verordnungsbedarf",
-          "stand": "2026-01-01",
-          "gueltig_ab": "2026-01-01",
-          "link": "https://www.kbv.de/documents/praxis/verordnungen/heilmittel/heilmittel-diagnoseliste.pdf"
-        }
-      ],
-      "code": "SB3",
-      "verwandt": [
-        "allgemein/hoechstmengen-heilmittel-diagnosegruppen",
+        "ergotherapie/diagnosegruppe-en1",
+        "ergotherapie/diagnosegruppe-en2",
+        "ergotherapie/diagnosegruppe-en3",
+        "ergotherapie/diagnosegruppe-ps1",
+        "ergotherapie/diagnosegruppe-ps2",
+        "ergotherapie/diagnosegruppe-ps3",
+        "ergotherapie/diagnosegruppe-ps4",
+        "ergotherapie/diagnosegruppe-sb1",
+        "ergotherapie/diagnosegruppe-sb2",
         "ergotherapie/diagnosegruppe-sb3"
       ]
     },
@@ -5213,7 +4727,7 @@
       "code": "RE1",
       "verwandt": [
         "allgemein/hoechstmengen-heilmittel-diagnosegruppen",
-        "logopaedie/langfristiger-heilmittelbedarf-re1"
+        "logopaedie/langfristiger-heilmittelbedarf"
       ]
     },
     "logopaedie/diagnosegruppe-re2": {
@@ -5238,7 +4752,7 @@
       "code": "RE2",
       "verwandt": [
         "allgemein/hoechstmengen-heilmittel-diagnosegruppen",
-        "logopaedie/langfristiger-heilmittelbedarf-re2"
+        "logopaedie/langfristiger-heilmittelbedarf"
       ]
     },
     "logopaedie/diagnosegruppe-sc": {
@@ -5263,7 +4777,7 @@
       "code": "SC",
       "verwandt": [
         "allgemein/hoechstmengen-heilmittel-diagnosegruppen",
-        "logopaedie/langfristiger-heilmittelbedarf-sc"
+        "logopaedie/langfristiger-heilmittelbedarf"
       ]
     },
     "logopaedie/diagnosegruppe-sf": {
@@ -5288,7 +4802,7 @@
       "code": "SF",
       "verwandt": [
         "allgemein/hoechstmengen-heilmittel-diagnosegruppen",
-        "logopaedie/langfristiger-heilmittelbedarf-sf"
+        "logopaedie/langfristiger-heilmittelbedarf"
       ]
     },
     "logopaedie/diagnosegruppe-sp1": {
@@ -5313,7 +4827,7 @@
       "code": "SP1",
       "verwandt": [
         "allgemein/hoechstmengen-heilmittel-diagnosegruppen",
-        "logopaedie/langfristiger-heilmittelbedarf-sp1"
+        "logopaedie/langfristiger-heilmittelbedarf"
       ]
     },
     "logopaedie/diagnosegruppe-sp2": {
@@ -5338,7 +4852,7 @@
       "code": "SP2",
       "verwandt": [
         "allgemein/hoechstmengen-heilmittel-diagnosegruppen",
-        "logopaedie/langfristiger-heilmittelbedarf-sp2"
+        "logopaedie/langfristiger-heilmittelbedarf"
       ]
     },
     "logopaedie/diagnosegruppe-sp3": {
@@ -5363,7 +4877,7 @@
       "code": "SP3",
       "verwandt": [
         "allgemein/hoechstmengen-heilmittel-diagnosegruppen",
-        "logopaedie/langfristiger-heilmittelbedarf-sp3"
+        "logopaedie/langfristiger-heilmittelbedarf"
       ]
     },
     "logopaedie/diagnosegruppe-sp4": {
@@ -5388,7 +4902,7 @@
       "code": "SP4",
       "verwandt": [
         "allgemein/hoechstmengen-heilmittel-diagnosegruppen",
-        "logopaedie/langfristiger-heilmittelbedarf-sp4"
+        "logopaedie/langfristiger-heilmittelbedarf"
       ]
     },
     "logopaedie/diagnosegruppe-sp5": {
@@ -5413,7 +4927,7 @@
       "code": "SP5",
       "verwandt": [
         "allgemein/hoechstmengen-heilmittel-diagnosegruppen",
-        "logopaedie/langfristiger-heilmittelbedarf-sp5"
+        "logopaedie/langfristiger-heilmittelbedarf"
       ]
     },
     "logopaedie/diagnosegruppe-sp6": {
@@ -5438,7 +4952,7 @@
       "code": "SP6",
       "verwandt": [
         "allgemein/hoechstmengen-heilmittel-diagnosegruppen",
-        "logopaedie/langfristiger-heilmittelbedarf-sp6"
+        "logopaedie/langfristiger-heilmittelbedarf"
       ]
     },
     "logopaedie/diagnosegruppe-st1": {
@@ -5463,7 +4977,7 @@
       "code": "ST1",
       "verwandt": [
         "allgemein/hoechstmengen-heilmittel-diagnosegruppen",
-        "logopaedie/langfristiger-heilmittelbedarf-st1"
+        "logopaedie/langfristiger-heilmittelbedarf"
       ]
     },
     "logopaedie/diagnosegruppe-st2": {
@@ -5538,15 +5052,15 @@
         "allgemein/hoechstmengen-heilmittel-diagnosegruppen"
       ]
     },
-    "logopaedie/langfristiger-heilmittelbedarf-re1": {
-      "slug": "logopaedie/langfristiger-heilmittelbedarf-re1",
-      "url": "/daten/logopaedie/langfristiger-heilmittelbedarf-re1.html",
+    "logopaedie/langfristiger-heilmittelbedarf": {
+      "slug": "logopaedie/langfristiger-heilmittelbedarf",
+      "url": "/daten/logopaedie/langfristiger-heilmittelbedarf.html",
       "kategorie": "logo",
       "familie": "lhb",
       "datenfamilie": "katalog",
       "prioritaet": 999,
-      "titel": "Langfristiger Heilmittelbedarf RE1 (Logopädie): ICD-10-Liste",
-      "h1": "Langfristiger Heilmittelbedarf & BVB – Diagnosegruppe RE1",
+      "titel": "Langfristiger Heilmittelbedarf Logopädie: ICD-10-Liste",
+      "h1": "Langfristiger Heilmittelbedarf & BVB – Logopädie",
       "abgleich_am": null,
       "quellen": [
         {
@@ -5557,259 +5071,31 @@
           "link": "https://www.kbv.de/documents/praxis/verordnungen/heilmittel/heilmittel-diagnoseliste.pdf"
         }
       ],
-      "code": "RE1",
-      "verwandt": [
-        "allgemein/hoechstmengen-heilmittel-diagnosegruppen",
-        "logopaedie/diagnosegruppe-re1"
-      ]
-    },
-    "logopaedie/langfristiger-heilmittelbedarf-re2": {
-      "slug": "logopaedie/langfristiger-heilmittelbedarf-re2",
-      "url": "/daten/logopaedie/langfristiger-heilmittelbedarf-re2.html",
-      "kategorie": "logo",
-      "familie": "lhb",
-      "datenfamilie": "katalog",
-      "prioritaet": 999,
-      "titel": "Langfristiger Heilmittelbedarf RE2 (Logopädie): ICD-10-Liste",
-      "h1": "Langfristiger Heilmittelbedarf & BVB – Diagnosegruppe RE2",
-      "abgleich_am": null,
-      "quellen": [
-        {
-          "herausgeber": "Kassenärztliche Bundesvereinigung (KBV)",
-          "titel": "Diagnoseliste langfristiger Heilmittelbedarf und besonderer Verordnungsbedarf",
-          "stand": "2026-01-01",
-          "gueltig_ab": "2026-01-01",
-          "link": "https://www.kbv.de/documents/praxis/verordnungen/heilmittel/heilmittel-diagnoseliste.pdf"
-        }
+      "diagnosegruppen": [
+        "RE1",
+        "RE2",
+        "SC",
+        "SF",
+        "SP1",
+        "SP2",
+        "SP3",
+        "SP4",
+        "SP5",
+        "SP6",
+        "ST1"
       ],
-      "code": "RE2",
       "verwandt": [
         "allgemein/hoechstmengen-heilmittel-diagnosegruppen",
-        "logopaedie/diagnosegruppe-re2"
-      ]
-    },
-    "logopaedie/langfristiger-heilmittelbedarf-sc": {
-      "slug": "logopaedie/langfristiger-heilmittelbedarf-sc",
-      "url": "/daten/logopaedie/langfristiger-heilmittelbedarf-sc.html",
-      "kategorie": "logo",
-      "familie": "lhb",
-      "datenfamilie": "katalog",
-      "prioritaet": 999,
-      "titel": "Langfristiger Heilmittelbedarf SC (Logopädie): ICD-10-Liste",
-      "h1": "Langfristiger Heilmittelbedarf & BVB – Diagnosegruppe SC",
-      "abgleich_am": null,
-      "quellen": [
-        {
-          "herausgeber": "Kassenärztliche Bundesvereinigung (KBV)",
-          "titel": "Diagnoseliste langfristiger Heilmittelbedarf und besonderer Verordnungsbedarf",
-          "stand": "2026-01-01",
-          "gueltig_ab": "2026-01-01",
-          "link": "https://www.kbv.de/documents/praxis/verordnungen/heilmittel/heilmittel-diagnoseliste.pdf"
-        }
-      ],
-      "code": "SC",
-      "verwandt": [
-        "allgemein/hoechstmengen-heilmittel-diagnosegruppen",
-        "logopaedie/diagnosegruppe-sc"
-      ]
-    },
-    "logopaedie/langfristiger-heilmittelbedarf-sf": {
-      "slug": "logopaedie/langfristiger-heilmittelbedarf-sf",
-      "url": "/daten/logopaedie/langfristiger-heilmittelbedarf-sf.html",
-      "kategorie": "logo",
-      "familie": "lhb",
-      "datenfamilie": "katalog",
-      "prioritaet": 999,
-      "titel": "Langfristiger Heilmittelbedarf SF (Logopädie): ICD-10-Liste",
-      "h1": "Langfristiger Heilmittelbedarf & BVB – Diagnosegruppe SF",
-      "abgleich_am": null,
-      "quellen": [
-        {
-          "herausgeber": "Kassenärztliche Bundesvereinigung (KBV)",
-          "titel": "Diagnoseliste langfristiger Heilmittelbedarf und besonderer Verordnungsbedarf",
-          "stand": "2026-01-01",
-          "gueltig_ab": "2026-01-01",
-          "link": "https://www.kbv.de/documents/praxis/verordnungen/heilmittel/heilmittel-diagnoseliste.pdf"
-        }
-      ],
-      "code": "SF",
-      "verwandt": [
-        "allgemein/hoechstmengen-heilmittel-diagnosegruppen",
-        "logopaedie/diagnosegruppe-sf"
-      ]
-    },
-    "logopaedie/langfristiger-heilmittelbedarf-sp1": {
-      "slug": "logopaedie/langfristiger-heilmittelbedarf-sp1",
-      "url": "/daten/logopaedie/langfristiger-heilmittelbedarf-sp1.html",
-      "kategorie": "logo",
-      "familie": "lhb",
-      "datenfamilie": "katalog",
-      "prioritaet": 999,
-      "titel": "Langfristiger Heilmittelbedarf SP1 (Logopädie): ICD-10-Liste",
-      "h1": "Langfristiger Heilmittelbedarf & BVB – Diagnosegruppe SP1",
-      "abgleich_am": null,
-      "quellen": [
-        {
-          "herausgeber": "Kassenärztliche Bundesvereinigung (KBV)",
-          "titel": "Diagnoseliste langfristiger Heilmittelbedarf und besonderer Verordnungsbedarf",
-          "stand": "2026-01-01",
-          "gueltig_ab": "2026-01-01",
-          "link": "https://www.kbv.de/documents/praxis/verordnungen/heilmittel/heilmittel-diagnoseliste.pdf"
-        }
-      ],
-      "code": "SP1",
-      "verwandt": [
-        "allgemein/hoechstmengen-heilmittel-diagnosegruppen",
-        "logopaedie/diagnosegruppe-sp1"
-      ]
-    },
-    "logopaedie/langfristiger-heilmittelbedarf-sp2": {
-      "slug": "logopaedie/langfristiger-heilmittelbedarf-sp2",
-      "url": "/daten/logopaedie/langfristiger-heilmittelbedarf-sp2.html",
-      "kategorie": "logo",
-      "familie": "lhb",
-      "datenfamilie": "katalog",
-      "prioritaet": 999,
-      "titel": "Langfristiger Heilmittelbedarf SP2 (Logopädie): ICD-10-Liste",
-      "h1": "Langfristiger Heilmittelbedarf & BVB – Diagnosegruppe SP2",
-      "abgleich_am": null,
-      "quellen": [
-        {
-          "herausgeber": "Kassenärztliche Bundesvereinigung (KBV)",
-          "titel": "Diagnoseliste langfristiger Heilmittelbedarf und besonderer Verordnungsbedarf",
-          "stand": "2026-01-01",
-          "gueltig_ab": "2026-01-01",
-          "link": "https://www.kbv.de/documents/praxis/verordnungen/heilmittel/heilmittel-diagnoseliste.pdf"
-        }
-      ],
-      "code": "SP2",
-      "verwandt": [
-        "allgemein/hoechstmengen-heilmittel-diagnosegruppen",
-        "logopaedie/diagnosegruppe-sp2"
-      ]
-    },
-    "logopaedie/langfristiger-heilmittelbedarf-sp3": {
-      "slug": "logopaedie/langfristiger-heilmittelbedarf-sp3",
-      "url": "/daten/logopaedie/langfristiger-heilmittelbedarf-sp3.html",
-      "kategorie": "logo",
-      "familie": "lhb",
-      "datenfamilie": "katalog",
-      "prioritaet": 999,
-      "titel": "Langfristiger Heilmittelbedarf SP3 (Logopädie): ICD-10-Liste",
-      "h1": "Langfristiger Heilmittelbedarf & BVB – Diagnosegruppe SP3",
-      "abgleich_am": null,
-      "quellen": [
-        {
-          "herausgeber": "Kassenärztliche Bundesvereinigung (KBV)",
-          "titel": "Diagnoseliste langfristiger Heilmittelbedarf und besonderer Verordnungsbedarf",
-          "stand": "2026-01-01",
-          "gueltig_ab": "2026-01-01",
-          "link": "https://www.kbv.de/documents/praxis/verordnungen/heilmittel/heilmittel-diagnoseliste.pdf"
-        }
-      ],
-      "code": "SP3",
-      "verwandt": [
-        "allgemein/hoechstmengen-heilmittel-diagnosegruppen",
-        "logopaedie/diagnosegruppe-sp3"
-      ]
-    },
-    "logopaedie/langfristiger-heilmittelbedarf-sp4": {
-      "slug": "logopaedie/langfristiger-heilmittelbedarf-sp4",
-      "url": "/daten/logopaedie/langfristiger-heilmittelbedarf-sp4.html",
-      "kategorie": "logo",
-      "familie": "lhb",
-      "datenfamilie": "katalog",
-      "prioritaet": 999,
-      "titel": "Langfristiger Heilmittelbedarf SP4 (Logopädie): ICD-10-Liste",
-      "h1": "Langfristiger Heilmittelbedarf & BVB – Diagnosegruppe SP4",
-      "abgleich_am": null,
-      "quellen": [
-        {
-          "herausgeber": "Kassenärztliche Bundesvereinigung (KBV)",
-          "titel": "Diagnoseliste langfristiger Heilmittelbedarf und besonderer Verordnungsbedarf",
-          "stand": "2026-01-01",
-          "gueltig_ab": "2026-01-01",
-          "link": "https://www.kbv.de/documents/praxis/verordnungen/heilmittel/heilmittel-diagnoseliste.pdf"
-        }
-      ],
-      "code": "SP4",
-      "verwandt": [
-        "allgemein/hoechstmengen-heilmittel-diagnosegruppen",
-        "logopaedie/diagnosegruppe-sp4"
-      ]
-    },
-    "logopaedie/langfristiger-heilmittelbedarf-sp5": {
-      "slug": "logopaedie/langfristiger-heilmittelbedarf-sp5",
-      "url": "/daten/logopaedie/langfristiger-heilmittelbedarf-sp5.html",
-      "kategorie": "logo",
-      "familie": "lhb",
-      "datenfamilie": "katalog",
-      "prioritaet": 999,
-      "titel": "Langfristiger Heilmittelbedarf SP5 (Logopädie): ICD-10-Liste",
-      "h1": "Langfristiger Heilmittelbedarf & BVB – Diagnosegruppe SP5",
-      "abgleich_am": null,
-      "quellen": [
-        {
-          "herausgeber": "Kassenärztliche Bundesvereinigung (KBV)",
-          "titel": "Diagnoseliste langfristiger Heilmittelbedarf und besonderer Verordnungsbedarf",
-          "stand": "2026-01-01",
-          "gueltig_ab": "2026-01-01",
-          "link": "https://www.kbv.de/documents/praxis/verordnungen/heilmittel/heilmittel-diagnoseliste.pdf"
-        }
-      ],
-      "code": "SP5",
-      "verwandt": [
-        "allgemein/hoechstmengen-heilmittel-diagnosegruppen",
-        "logopaedie/diagnosegruppe-sp5"
-      ]
-    },
-    "logopaedie/langfristiger-heilmittelbedarf-sp6": {
-      "slug": "logopaedie/langfristiger-heilmittelbedarf-sp6",
-      "url": "/daten/logopaedie/langfristiger-heilmittelbedarf-sp6.html",
-      "kategorie": "logo",
-      "familie": "lhb",
-      "datenfamilie": "katalog",
-      "prioritaet": 999,
-      "titel": "Langfristiger Heilmittelbedarf SP6 (Logopädie): ICD-10-Liste",
-      "h1": "Langfristiger Heilmittelbedarf & BVB – Diagnosegruppe SP6",
-      "abgleich_am": null,
-      "quellen": [
-        {
-          "herausgeber": "Kassenärztliche Bundesvereinigung (KBV)",
-          "titel": "Diagnoseliste langfristiger Heilmittelbedarf und besonderer Verordnungsbedarf",
-          "stand": "2026-01-01",
-          "gueltig_ab": "2026-01-01",
-          "link": "https://www.kbv.de/documents/praxis/verordnungen/heilmittel/heilmittel-diagnoseliste.pdf"
-        }
-      ],
-      "code": "SP6",
-      "verwandt": [
-        "allgemein/hoechstmengen-heilmittel-diagnosegruppen",
-        "logopaedie/diagnosegruppe-sp6"
-      ]
-    },
-    "logopaedie/langfristiger-heilmittelbedarf-st1": {
-      "slug": "logopaedie/langfristiger-heilmittelbedarf-st1",
-      "url": "/daten/logopaedie/langfristiger-heilmittelbedarf-st1.html",
-      "kategorie": "logo",
-      "familie": "lhb",
-      "datenfamilie": "katalog",
-      "prioritaet": 999,
-      "titel": "Langfristiger Heilmittelbedarf ST1 (Logopädie): ICD-10-Liste",
-      "h1": "Langfristiger Heilmittelbedarf & BVB – Diagnosegruppe ST1",
-      "abgleich_am": null,
-      "quellen": [
-        {
-          "herausgeber": "Kassenärztliche Bundesvereinigung (KBV)",
-          "titel": "Diagnoseliste langfristiger Heilmittelbedarf und besonderer Verordnungsbedarf",
-          "stand": "2026-01-01",
-          "gueltig_ab": "2026-01-01",
-          "link": "https://www.kbv.de/documents/praxis/verordnungen/heilmittel/heilmittel-diagnoseliste.pdf"
-        }
-      ],
-      "code": "ST1",
-      "verwandt": [
-        "allgemein/hoechstmengen-heilmittel-diagnosegruppen",
+        "logopaedie/diagnosegruppe-re1",
+        "logopaedie/diagnosegruppe-re2",
+        "logopaedie/diagnosegruppe-sc",
+        "logopaedie/diagnosegruppe-sf",
+        "logopaedie/diagnosegruppe-sp1",
+        "logopaedie/diagnosegruppe-sp2",
+        "logopaedie/diagnosegruppe-sp3",
+        "logopaedie/diagnosegruppe-sp4",
+        "logopaedie/diagnosegruppe-sp5",
+        "logopaedie/diagnosegruppe-sp6",
         "logopaedie/diagnosegruppe-st1"
       ]
     },
@@ -6569,7 +5855,7 @@
       "verwandt": [
         "allgemein/hoechstmengen-heilmittel-diagnosegruppen",
         "physiotherapie/diagnosegruppe-ex",
-        "physiotherapie/langfristiger-heilmittelbedarf-ex"
+        "physiotherapie/langfristiger-heilmittelbedarf"
       ]
     },
     "allgemein/schluessel-abrechnungscode": {

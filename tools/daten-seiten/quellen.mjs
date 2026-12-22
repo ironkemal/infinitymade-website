@@ -632,7 +632,9 @@ function baueDiagnosegruppeSeite(gruppe, meta, regelwerk) {
 }
 
 /**
- * Erzeugt die LHB/BVB-Seiten (eine Seite pro Diagnosegruppe mit >= 1 ICD-10-Code).
+ * Erzeugt die LHB/BVB-Seiten: eine Seite je Fachbereich, jeder ICD-10-Eintrag steht einmal mit allen
+ * zugehörigen Diagnosegruppen. Bis 22.12.2026 gab es 33 Seiten je Diagnosegruppe, die sich fast nur in
+ * der Liste unterschieden; ihre Adressen leitet vercel.json hierher um.
  */
 function baueLhbSeiten(katalog, dgMap, regelwerk) {
   if (!katalog || !katalog.lhb_bvb || typeof katalog.lhb_bvb !== 'object') return [];
@@ -642,91 +644,79 @@ function baueLhbSeiten(katalog, dgMap, regelwerk) {
   const abgleichAm = meta.abgleich_am || null;
   const lhbRegel = regelwerk?.lhb_bvb || null;
 
-  /** @type {Map<string, any[]>} */
-  const nachDg = new Map();
+  /** @type {Map<string, { zeilen: any[], anzahlJeDg: Map<string, number> }>} */
+  const nachBereich = new Map();
   for (const [schluessel, eintrag] of Object.entries(katalog.lhb_bvb)) {
     if (!eintrag || !Array.isArray(eintrag.diagnosegruppen)) continue;
-    const icd = String(eintrag.icd || schluessel).trim();
     const zweit = formatiereZweitcodes(eintrag);
+    /** @type {Map<string, Set<string>>} */
+    const dgsJeBereich = new Map();
     for (const rawDg of eintrag.diagnosegruppen) {
       const dg = String(rawDg || '').trim();
       if (!dg) continue;
-      if (!nachDg.has(dg)) nachDg.set(dg, []);
-      nachDg.get(dg).push({
-        icd,
+      const bereich = ermittleDgBereich(dg, dgMap, [eintrag]);
+      if (!dgsJeBereich.has(bereich)) dgsJeBereich.set(bereich, new Set());
+      dgsJeBereich.get(bereich)?.add(dg);
+    }
+    for (const [bereich, dgs] of dgsJeBereich) {
+      if (!nachBereich.has(bereich)) nachBereich.set(bereich, { zeilen: [], anzahlJeDg: new Map() });
+      const ziel = nachBereich.get(bereich);
+      if (!ziel) continue;
+      const codes = [...dgs].sort(vergleicheStabil);
+      for (const c of codes) ziel.anzahlJeDg.set(c, (ziel.anzahlJeDg.get(c) || 0) + 1);
+      ziel.zeilen.push({
+        icd: String(eintrag.icd || schluessel).trim(),
         diagnose: String(eintrag.diagnose || '').trim(),
+        codes,
         second_icd_text: zweit.text,
         hat_zweitcode: zweit.hatZweitcode,
         hat_optional_zweitcode: zweit.hatOptional,
         hinweis: eintrag.hinweis ? String(eintrag.hinweis).trim() : null,
-        physio: Boolean(eintrag.physio),
-        ergo: Boolean(eintrag.ergo),
-        stimm: Boolean(eintrag.stimm),
       });
     }
   }
 
   const seiten = [];
-  const sortierteDgs = [...nachDg.keys()].sort(vergleicheStabil);
-  for (const code of sortierteDgs) {
-    const eintraege = nachDg
-      .get(code)
-      .slice()
-      .sort((a, b) => vergleicheStabil(a.icd, b.icd));
-    if (eintraege.length === 0) continue;
-
-    const bereichKey = ermittleDgBereich(code, dgMap, eintraege);
+  for (const bereichKey of BEREICH_REIHENFOLGE) {
+    const daten = nachBereich.get(bereichKey);
+    if (!daten) continue;
     const bereichInfo = BEREICHE[bereichKey];
-    const codeSlug = normalisiereCode(code);
-    const slug = `${bereichInfo.ordner}/langfristiger-heilmittelbedarf-${codeSlug}`;
-    const url = `/daten/${slug}.html`;
-    const dgInfo = dgMap.get(code);
-    const dgBez = dgInfo ? anzeigeBezeichnung(code, dgInfo.bezeichnung, regelwerk) : null;
-    const dgBezeichnung = dgBez ? ` (${dgBez})` : '';
-    const hatZweitcode = eintraege.some(e => e.hat_zweitcode);
-    const hatOptionalZweitcode = eintraege.some(e => e.hat_optional_zweitcode);
-    const hatHinweis = eintraege.some(e => Boolean(e.hinweis));
+    const zeilen = daten.zeilen.slice().sort((a, b) => vergleicheStabil(a.icd, b.icd));
+    const dgCodes = [...daten.anzahlJeDg.keys()].sort(vergleicheStabil);
+    const slug = `${bereichInfo.ordner}/langfristiger-heilmittelbedarf`;
+    const rechts = lhbRegel?.rechtsgrundlage_menge ? ` (${lhbRegel.rechtsgrundlage_menge})` : '';
 
     const tldrTeile = [
-      `Für die Diagnosegruppe ${code}${dgBezeichnung} im Bereich ${bereichInfo.name} führt die KBV-Diagnoseliste${editionKlammer} ${eintraege.length} ICD-10-Codes für den langfristigen Heilmittelbedarf oder besonderen Verordnungsbedarf auf.`,
+      `Die KBV-Diagnoseliste${editionKlammer} nennt für ${bereichInfo.name} ${zeilen.length} Einträge mit ICD-10-Code, bei denen langfristiger Heilmittelbedarf (LHB) oder besonderer Verordnungsbedarf (BVB) gilt. Jeder Eintrag gilt nur für die Diagnosegruppen, die in seiner Zeile stehen.`,
     ];
     if (lhbRegel?.max_dauer_wochen) {
-      const rechts = lhbRegel.rechtsgrundlage_menge ? ` (${lhbRegel.rechtsgrundlage_menge})` : '';
       tldrTeile.push(
-        `Bei Vorliegen einer gelisteten Diagnose kann eine Behandlungsmenge für bis zu ${lhbRegel.max_dauer_wochen} Wochen je Verordnung verordnet werden; die regulären Höchstmengen sind dabei nicht bindend${rechts}.`
+        `Bei einer gelisteten Diagnose kann eine Behandlungsmenge für bis zu ${lhbRegel.max_dauer_wochen} Wochen je Verordnung verordnet werden; die regulären Höchstmengen sind dabei nicht bindend${rechts}.`
       );
-    }
-
-    const ueberblickZeilen = [
-      ['Fachbereich', bereichInfo.name],
-      ['Diagnosegruppe', dgBez ? `${code} – ${dgBez}` : code],
-      ['Gelistete ICD-10-Codes', String(eintraege.length)],
-    ];
-    if (edition) {
-      ueberblickZeilen.push(['Ausgabe der KBV-Diagnoseliste', edition]);
     }
 
     const faq = [
       {
-        frage: `Wie viele ICD-10-Codes umfasst die LHB/BVB-Liste für Diagnosegruppe ${code}?`,
-        antwort: `Die KBV-Diagnoseliste${editionKlammer} enthält ${eintraege.length} ICD-10-Codes für die Diagnosegruppe ${code}.`,
+        frage: 'Wie prüfe ich, ob eine Diagnose auf der Liste steht?',
+        antwort:
+          'Suchen Sie den ICD-10-Code der Verordnung in der Tabelle. Danach muss die Diagnosegruppe der Verordnung in derselben Zeile stehen, und ein genannter Zweitcode oder Hinweis muss ebenfalls passen.',
       },
     ];
     if (lhbRegel?.max_dauer_wochen) {
-      const rechts = lhbRegel.rechtsgrundlage_menge ? ` (${lhbRegel.rechtsgrundlage_menge})` : '';
       faq.push({
-        frage: `Welche Verordnungsmenge ist bei LHB oder BVB für ${code} möglich?`,
+        frage: 'Welche Verordnungsmenge ist bei LHB oder BVB möglich?',
         antwort: `Bei anerkanntem langfristigem Heilmittelbedarf oder besonderem Verordnungsbedarf können Behandlungseinheiten für einen Zeitraum von bis zu ${lhbRegel.max_dauer_wochen} Wochen je Verordnung verordnet werden; die regulären Mengen des Heilmittelkatalogs sind nicht bindend${rechts}.`,
       });
     }
-    if (hatZweitcode) {
+    if (zeilen.some(z => z.hat_zweitcode)) {
       faq.push({
         frage: 'Wann muss ein Zweitcode auf der Verordnung angegeben sein?',
-        antwort: hatOptionalZweitcode
+        antwort: zeilen.some(z => z.hat_optional_zweitcode)
           ? 'Bei Einträgen mit ausgewiesenem Zweitcode müssen beide ICD-10-Codes gemeinsam kodiert sein, sofern nicht ausdrücklich „ohne Zweitcode“ als Alternative genannt ist.'
           : 'Bei Einträgen mit ausgewiesenem Zweitcode müssen beide ICD-10-Codes gemeinsam kodiert sein, damit der Eintrag der Diagnoseliste greift.',
       });
-    } else if (hatHinweis) {
+    }
+    if (zeilen.some(z => z.hinweis)) {
       faq.push({
         frage: 'Worauf beziehen sich die Hinweise in der Tabelle?',
         antwort:
@@ -734,37 +724,39 @@ function baueLhbSeiten(katalog, dgMap, regelwerk) {
       });
     }
 
-    const beschreibung = kuerzeBeschreibung(
-      `Langfristiger Heilmittelbedarf & BVB bei Diagnosegruppe ${code} (${bereichInfo.name}): ${eintraege.length} ICD-10-Codes nach KBV-Diagnoseliste${editionKlammer}.`
-    );
-
     seiten.push({
       slug,
-      url,
+      url: `/daten/${slug}.html`,
       kategorie: bereichInfo.schluessel,
       familie: 'lhb',
       datenfamilie: 'katalog',
-      code,
-      titel: `Langfristiger Heilmittelbedarf ${code} (${bereichInfo.name}): ICD-10-Liste`,
-      h1: `Langfristiger Heilmittelbedarf & BVB – Diagnosegruppe ${code}`,
-      beschreibung,
+      diagnosegruppen: dgCodes,
+      titel: `Langfristiger Heilmittelbedarf ${bereichInfo.name}: ICD-10-Liste`,
+      h1: `Langfristiger Heilmittelbedarf & BVB – ${bereichInfo.name}`,
+      beschreibung: kuerzeBeschreibung(
+        `Langfristiger Heilmittelbedarf & BVB in der ${bereichInfo.name}: ${zeilen.length} Einträge der KBV-Diagnoseliste${editionKlammer} mit Diagnosegruppen.`
+      ),
       tldr: tldrTeile.join(' '),
       tabellen: [
         {
-          caption: `Übersicht LHB/BVB für Diagnosegruppe ${code}`,
-          kopf: ['Merkmal', 'Angabe'],
-          zeilen: ueberblickZeilen,
-          schluessel_wert: true,
+          caption: `Einträge je Diagnosegruppe${editionKlammer}`,
+          kopf: ['Diagnosegruppe', 'Bezeichnung', 'Einträge'],
+          zeilen: dgCodes.map(c => {
+            const info = dgMap.get(c);
+            const bez = info ? anzeigeBezeichnung(c, info.bezeichnung, regelwerk) : null;
+            return [c, bez || '–', String(daten.anzahlJeDg.get(c))];
+          }),
         },
       ],
       icd_block: {
-        titel: `ICD-10-Codes für Diagnosegruppe ${code} (${eintraege.length} Einträge)`,
-        kopf: ['ICD-10-Code', 'Diagnose', 'Zweitcode', 'Hinweis'],
-        zeilen: eintraege.map(e => [
-          e.icd,
-          e.diagnose || '–',
-          e.second_icd_text,
-          e.hinweis || '–',
+        titel: `ICD-10-Codes und Diagnosegruppen (${zeilen.length} Einträge)`,
+        kopf: ['ICD-10-Code', 'Diagnose', 'Diagnosegruppen', 'Zweitcode', 'Hinweis'],
+        zeilen: zeilen.map(z => [
+          z.icd,
+          z.diagnose || '–',
+          z.codes.join(', '),
+          z.second_icd_text,
+          z.hinweis || '–',
         ]),
         quellenangabe: ICD_QUELLENANGABE,
         quelle_link: ICD_QUELLE_LINK,
@@ -3002,9 +2994,11 @@ export function verknuepfeVerwandte(seiten) {
     if (s.familie === 'diagnosegruppe' && s.code) {
       if (!dgSlugs.has(s.code)) dgSlugs.set(s.code, new Set());
       dgSlugs.get(s.code).add(s.slug);
-    } else if (s.familie === 'lhb' && s.code) {
-      if (!lhbSlugs.has(s.code)) lhbSlugs.set(s.code, new Set());
-      lhbSlugs.get(s.code).add(s.slug);
+    } else if (s.familie === 'lhb' && Array.isArray(s.diagnosegruppen)) {
+      for (const dg of s.diagnosegruppen) {
+        if (!lhbSlugs.has(dg)) lhbSlugs.set(dg, new Set());
+        lhbSlugs.get(dg)?.add(s.slug);
+      }
     } else if (s.familie === 'hpnr' && !s.ist_deprecated && Array.isArray(s.diagnosegruppen)) {
       for (const dg of s.diagnosegruppen) {
         if (!hpnrNachDg.has(dg)) hpnrNachDg.set(dg, new Set());
@@ -3027,11 +3021,12 @@ export function verknuepfeVerwandte(seiten) {
       for (const h of hpnrNachDg.get(s.code) || []) rel.add(h);
       if (hatVergleich) rel.add(vergleichSlug);
       if (hatBlanko && s.code === 'EX' && s.kategorie === 'physio') rel.add(blankoSlug);
-    } else if (s.familie === 'lhb' && s.code) {
-      for (const d of dgSlugs.get(s.code) || []) rel.add(d);
-      for (const h of hpnrNachDg.get(s.code) || []) rel.add(h);
+    } else if (s.familie === 'lhb' && Array.isArray(s.diagnosegruppen)) {
+      for (const dg of s.diagnosegruppen) {
+        for (const d of dgSlugs.get(dg) || []) rel.add(d);
+      }
       if (hatVergleich) rel.add(vergleichSlug);
-      if (hatBlanko && s.code === 'EX' && s.kategorie === 'physio') rel.add(blankoSlug);
+      if (hatBlanko && s.kategorie === 'physio') rel.add(blankoSlug);
     } else if (s.familie === 'hpnr' && Array.isArray(s.diagnosegruppen)) {
       for (const dg of s.diagnosegruppen) {
         for (const d of dgSlugs.get(dg) || []) rel.add(d);

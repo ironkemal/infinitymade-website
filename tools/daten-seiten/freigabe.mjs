@@ -450,7 +450,7 @@ function fallbackMetaAusSlug(slug) {
   const datei = teile[teile.length - 1] || slug;
   const familie = datei.startsWith('diagnosegruppe-')
     ? 'diagnosegruppe'
-    : datei.startsWith('langfristiger-heilmittelbedarf-')
+    : datei.startsWith('langfristiger-heilmittelbedarf')
       ? 'lhb'
       : datei.startsWith('positionsnummer-')
         ? 'hpnr'

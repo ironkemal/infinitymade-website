@@ -185,6 +185,27 @@
   border-radius: 12px;
 }
 
+/* Lange Fachwörter umbrechen, sonst ragt die Hinweis-Spalte aus dem Kasten; darunter wird gescrollt. */
+.icd-block table {
+  min-width: 660px;
+}
+
+.daten-main .icd-block .table-container th[scope="row"] {
+  width: 1%;
+  vertical-align: top;
+}
+
+.daten-main .icd-block .table-container td {
+  min-width: 6.5rem;
+  overflow-wrap: anywhere;
+  hyphens: auto;
+}
+
+.daten-main .icd-block .table-container th,
+.daten-main .icd-block .table-container td {
+  padding-inline: 0.7rem;
+}
+
 .icd-block h2 {
   font-family: var(--font-display);
   font-size: clamp(1.25rem, 2.6vw, 1.55rem);

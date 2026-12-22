@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url><loc>https://praxura.de/daten/index.html</loc><lastmod>2026-12-16</lastmod><priority>0.8</priority></url>
+  <url><loc>https://praxura.de/daten/index.html</loc><lastmod>2026-12-22</lastmod><priority>0.8</priority></url>
   <url><loc>https://praxura.de/daten/podologie/index.html</loc><lastmod>2026-12-16</lastmod><priority>0.7</priority></url>
-  <url><loc>https://praxura.de/daten/physiotherapie/index.html</loc><lastmod>2026-12-16</lastmod><priority>0.7</priority></url>
-  <url><loc>https://praxura.de/daten/ergotherapie/index.html</loc><lastmod>2026-12-16</lastmod><priority>0.7</priority></url>
-  <url><loc>https://praxura.de/daten/logopaedie/index.html</loc><lastmod>2026-12-16</lastmod><priority>0.7</priority></url>
+  <url><loc>https://praxura.de/daten/physiotherapie/index.html</loc><lastmod>2026-12-22</lastmod><priority>0.7</priority></url>
+  <url><loc>https://praxura.de/daten/ergotherapie/index.html</loc><lastmod>2026-12-22</lastmod><priority>0.7</priority></url>
+  <url><loc>https://praxura.de/daten/logopaedie/index.html</loc><lastmod>2026-12-22</lastmod><priority>0.7</priority></url>
   <url><loc>https://praxura.de/daten/allgemein/index.html</loc><lastmod>2026-12-16</lastmod><priority>0.7</priority></url>
   <url><loc>https://praxura.de/daten/allgemein/blankoverordnung-physiotherapie-schulter-icd.html</loc><lastmod>2026-12-03</lastmod><priority>0.8</priority></url>
   <url><loc>https://praxura.de/daten/allgemein/heilmittel-fristen.html</loc><lastmod>2026-12-16</lastmod><priority>0.7</priority></url>
@@ -43,16 +43,7 @@
   <url><loc>https://praxura.de/daten/ergotherapie/diagnosegruppe-sb2.html</loc><lastmod>2026-12-02</lastmod><priority>0.7</priority></url>
   <url><loc>https://praxura.de/daten/ergotherapie/diagnosegruppe-sb3.html</loc><lastmod>2026-12-02</lastmod><priority>0.7</priority></url>
   <url><loc>https://praxura.de/daten/ergotherapie/fristen.html</loc><lastmod>2026-12-16</lastmod><priority>0.7</priority></url>
-  <url><loc>https://praxura.de/daten/ergotherapie/langfristiger-heilmittelbedarf-en1.html</loc><lastmod>2026-12-09</lastmod><priority>0.7</priority></url>
-  <url><loc>https://praxura.de/daten/ergotherapie/langfristiger-heilmittelbedarf-en2.html</loc><lastmod>2026-12-09</lastmod><priority>0.7</priority></url>
-  <url><loc>https://praxura.de/daten/ergotherapie/langfristiger-heilmittelbedarf-en3.html</loc><lastmod>2026-12-09</lastmod><priority>0.7</priority></url>
-  <url><loc>https://praxura.de/daten/ergotherapie/langfristiger-heilmittelbedarf-ps1.html</loc><lastmod>2026-12-09</lastmod><priority>0.7</priority></url>
-  <url><loc>https://praxura.de/daten/ergotherapie/langfristiger-heilmittelbedarf-ps2.html</loc><lastmod>2026-12-09</lastmod><priority>0.7</priority></url>
-  <url><loc>https://praxura.de/daten/ergotherapie/langfristiger-heilmittelbedarf-ps3.html</loc><lastmod>2026-12-09</lastmod><priority>0.7</priority></url>
-  <url><loc>https://praxura.de/daten/ergotherapie/langfristiger-heilmittelbedarf-ps4.html</loc><lastmod>2026-12-09</lastmod><priority>0.7</priority></url>
-  <url><loc>https://praxura.de/daten/ergotherapie/langfristiger-heilmittelbedarf-sb1.html</loc><lastmod>2026-12-09</lastmod><priority>0.7</priority></url>
-  <url><loc>https://praxura.de/daten/ergotherapie/langfristiger-heilmittelbedarf-sb2.html</loc><lastmod>2026-12-09</lastmod><priority>0.7</priority></url>
-  <url><loc>https://praxura.de/daten/ergotherapie/langfristiger-heilmittelbedarf-sb3.html</loc><lastmod>2026-12-09</lastmod><priority>0.7</priority></url>
+  <url><loc>https://praxura.de/daten/ergotherapie/langfristiger-heilmittelbedarf.html</loc><lastmod>2026-12-22</lastmod><priority>0.7</priority></url>
   <url><loc>https://praxura.de/daten/ergotherapie/leistungsbeschreibung-analyse-ergotherapeutischer-bedarf.html</loc><lastmod>2026-12-16</lastmod><priority>0.7</priority></url>
   <url><loc>https://praxura.de/daten/ergotherapie/leistungsbeschreibung-beratung-haeusliches-umfeld.html</loc><lastmod>2026-12-16</lastmod><priority>0.7</priority></url>
   <url><loc>https://praxura.de/daten/ergotherapie/leistungsbeschreibung-hirnleistungstraining.html</loc><lastmod>2026-12-16</lastmod><priority>0.7</priority></url>
@@ -121,17 +112,7 @@
   <url><loc>https://praxura.de/daten/logopaedie/diagnosegruppe-st3.html</loc><lastmod>2026-12-02</lastmod><priority>0.7</priority></url>
   <url><loc>https://praxura.de/daten/logopaedie/diagnosegruppe-st4.html</loc><lastmod>2026-12-02</lastmod><priority>0.7</priority></url>
   <url><loc>https://praxura.de/daten/logopaedie/fristen.html</loc><lastmod>2026-12-16</lastmod><priority>0.7</priority></url>
-  <url><loc>https://praxura.de/daten/logopaedie/langfristiger-heilmittelbedarf-re1.html</loc><lastmod>2026-12-06</lastmod><priority>0.7</priority></url>
-  <url><loc>https://praxura.de/daten/logopaedie/langfristiger-heilmittelbedarf-re2.html</loc><lastmod>2026-12-06</lastmod><priority>0.7</priority></url>
-  <url><loc>https://praxura.de/daten/logopaedie/langfristiger-heilmittelbedarf-sc.html</loc><lastmod>2026-12-10</lastmod><priority>0.7</priority></url>
-  <url><loc>https://praxura.de/daten/logopaedie/langfristiger-heilmittelbedarf-sf.html</loc><lastmod>2026-12-10</lastmod><priority>0.7</priority></url>
-  <url><loc>https://praxura.de/daten/logopaedie/langfristiger-heilmittelbedarf-sp1.html</loc><lastmod>2026-12-10</lastmod><priority>0.7</priority></url>
-  <url><loc>https://praxura.de/daten/logopaedie/langfristiger-heilmittelbedarf-sp2.html</loc><lastmod>2026-12-10</lastmod><priority>0.7</priority></url>
-  <url><loc>https://praxura.de/daten/logopaedie/langfristiger-heilmittelbedarf-sp3.html</loc><lastmod>2026-12-10</lastmod><priority>0.7</priority></url>
-  <url><loc>https://praxura.de/daten/logopaedie/langfristiger-heilmittelbedarf-sp4.html</loc><lastmod>2026-12-10</lastmod><priority>0.7</priority></url>
-  <url><loc>https://praxura.de/daten/logopaedie/langfristiger-heilmittelbedarf-sp5.html</loc><lastmod>2026-12-10</lastmod><priority>0.7</priority></url>
-  <url><loc>https://praxura.de/daten/logopaedie/langfristiger-heilmittelbedarf-sp6.html</loc><lastmod>2026-12-10</lastmod><priority>0.7</priority></url>
-  <url><loc>https://praxura.de/daten/logopaedie/langfristiger-heilmittelbedarf-st1.html</loc><lastmod>2026-12-10</lastmod><priority>0.7</priority></url>
+  <url><loc>https://praxura.de/daten/logopaedie/langfristiger-heilmittelbedarf.html</loc><lastmod>2026-12-22</lastmod><priority>0.7</priority></url>
   <url><loc>https://praxura.de/daten/logopaedie/leistungsbeschreibung-beratung-und-berichte.html</loc><lastmod>2026-12-16</lastmod><priority>0.7</priority></url>
   <url><loc>https://praxura.de/daten/logopaedie/leistungsbeschreibung-diagnostik.html</loc><lastmod>2026-12-16</lastmod><priority>0.7</priority></url>
   <url><loc>https://praxura.de/daten/logopaedie/leistungsbeschreibung-schlucktherapie.html</loc><lastmod>2026-12-16</lastmod><priority>0.7</priority></url>
@@ -177,18 +158,7 @@
   <url><loc>https://praxura.de/daten/physiotherapie/diagnosegruppe-ws.html</loc><lastmod>2026-12-02</lastmod><priority>0.7</priority></url>
   <url><loc>https://praxura.de/daten/physiotherapie/diagnosegruppe-zn.html</loc><lastmod>2026-12-02</lastmod><priority>0.7</priority></url>
   <url><loc>https://praxura.de/daten/physiotherapie/fristen.html</loc><lastmod>2026-12-16</lastmod><priority>0.7</priority></url>
-  <url><loc>https://praxura.de/daten/physiotherapie/langfristiger-heilmittelbedarf-at.html</loc><lastmod>2026-12-04</lastmod><priority>0.7</priority></url>
-  <url><loc>https://praxura.de/daten/physiotherapie/langfristiger-heilmittelbedarf-cs.html</loc><lastmod>2026-12-04</lastmod><priority>0.7</priority></url>
-  <url><loc>https://praxura.de/daten/physiotherapie/langfristiger-heilmittelbedarf-ex.html</loc><lastmod>2026-12-04</lastmod><priority>0.7</priority></url>
-  <url><loc>https://praxura.de/daten/physiotherapie/langfristiger-heilmittelbedarf-ge.html</loc><lastmod>2026-12-04</lastmod><priority>0.7</priority></url>
-  <url><loc>https://praxura.de/daten/physiotherapie/langfristiger-heilmittelbedarf-ly.html</loc><lastmod>2026-12-04</lastmod><priority>0.7</priority></url>
-  <url><loc>https://praxura.de/daten/physiotherapie/langfristiger-heilmittelbedarf-pn.html</loc><lastmod>2026-12-04</lastmod><priority>0.7</priority></url>
-  <url><loc>https://praxura.de/daten/physiotherapie/langfristiger-heilmittelbedarf-so1.html</loc><lastmod>2026-12-04</lastmod><priority>0.7</priority></url>
-  <url><loc>https://praxura.de/daten/physiotherapie/langfristiger-heilmittelbedarf-so2.html</loc><lastmod>2026-12-07</lastmod><priority>0.7</priority></url>
-  <url><loc>https://praxura.de/daten/physiotherapie/langfristiger-heilmittelbedarf-so3.html</loc><lastmod>2026-12-07</lastmod><priority>0.7</priority></url>
-  <url><loc>https://praxura.de/daten/physiotherapie/langfristiger-heilmittelbedarf-so4.html</loc><lastmod>2026-12-07</lastmod><priority>0.7</priority></url>
-  <url><loc>https://praxura.de/daten/physiotherapie/langfristiger-heilmittelbedarf-ws.html</loc><lastmod>2026-12-07</lastmod><priority>0.7</priority></url>
-  <url><loc>https://praxura.de/daten/physiotherapie/langfristiger-heilmittelbedarf-zn.html</loc><lastmod>2026-12-07</lastmod><priority>0.7</priority></url>
+  <url><loc>https://praxura.de/daten/physiotherapie/langfristiger-heilmittelbedarf.html</loc><lastmod>2026-12-22</lastmod><priority>0.7</priority></url>
   <url><loc>https://praxura.de/daten/physiotherapie/leistungsbeschreibung-chirogymnastik.html</loc><lastmod>2026-12-16</lastmod><priority>0.7</priority></url>
   <url><loc>https://praxura.de/daten/physiotherapie/leistungsbeschreibung-elektrotherapie.html</loc><lastmod>2026-12-16</lastmod><priority>0.7</priority></url>
   <url><loc>https://praxura.de/daten/physiotherapie/leistungsbeschreibung-inhalationstherapie.html</loc><lastmod>2026-12-16</lastmod><priority>0.7</priority></url>
