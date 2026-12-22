@@ -3,7 +3,7 @@
 > Üretim: 2026-12-22 · `node tools/funktionskarte.mjs`
 > **Elle düzenleme.** Script üretir; fonksiyon eklendiğinde "harita güncelle" ile tazelenir.
 
-**7588 fonksiyon** (7457 JS · 104 bash · 27 ps1) · 928 dosya · 43 sidebar modülü
+**7589 fonksiyon** (7457 JS · 105 bash · 27 ps1) · 928 dosya · 43 sidebar modülü
 
 ## Kopya adayları — aynı tabloya yazan, birbirini çağırmayan fonksiyonlar
 
@@ -708,29 +708,29 @@ Bu bir kopya listesi değil, bir isim çakışması listesi — aynı isim farkl
 - `Dialog()` — Zeile 374 · calledBy: BoxFrage, installieren/install.ps1
 - `BoxFrage()` — Zeile 446 · calledBy: BoxImFenster
 - `BoxZeile()` — Zeile 482 · calledBy: BoxImFenster
-- `BoxImFenster()` — Zeile 490 · calledBy: installieren/install.ps1
-- `Log()` — Zeile 524 · calledBy: Fehler, Ok, Warn, installieren/install.ps1
-- `Ok()` — Zeile 531 · calledBy: Dialog, installieren/install.ps1
-- `Warn()` — Zeile 532 · calledBy: EinrichtungOeffnen, EinrichtungsLink, installieren/install.ps1
-- `Fehler()` — Zeile 533 · calledBy: UiStarten, installieren/install.ps1
-- `Frage()` — Zeile 547 · calledBy: BoxImFenster, UiFrage, UiStarten, installieren/install.ps1
-- `InWsl()` — Zeile 561 · calledBy: installieren/install.ps1
-- `WslLeise()` — Zeile 574 · calledBy: BoxEnv, DistroVorhanden, EinrichtungsLink, installieren/install.ps1
-- `WslMitFehlertext()` — Zeile 578 · calledBy: installieren/install.ps1
-- `WslInBenutzung()` — Zeile 585
-- `BoxEnv()` — Zeile 589 · calledBy: EinrichtungOeffnen, EinrichtungsLink, installieren/install.ps1
-- `DistroVorhanden()` — Zeile 594
-- `EinrichtungsLink()` — Zeile 614 · calledBy: installieren/install.ps1
-- `EinrichtungOeffnen()` — Zeile 635 · calledBy: installieren/install.ps1
+- `BoxImFenster()` — Zeile 491 · calledBy: installieren/install.ps1
+- `Log()` — Zeile 525 · calledBy: Fehler, Ok, Warn, installieren/install.ps1
+- `Ok()` — Zeile 532 · calledBy: Dialog, installieren/install.ps1
+- `Warn()` — Zeile 533 · calledBy: EinrichtungOeffnen, EinrichtungsLink, installieren/install.ps1
+- `Fehler()` — Zeile 534 · calledBy: UiStarten, installieren/install.ps1
+- `Frage()` — Zeile 548 · calledBy: BoxImFenster, UiFrage, UiStarten, installieren/install.ps1
+- `InWsl()` — Zeile 562 · calledBy: installieren/install.ps1
+- `WslLeise()` — Zeile 575 · calledBy: BoxEnv, DistroVorhanden, EinrichtungsLink, installieren/install.ps1
+- `WslMitFehlertext()` — Zeile 579 · calledBy: installieren/install.ps1
+- `WslInBenutzung()` — Zeile 586
+- `BoxEnv()` — Zeile 590 · calledBy: EinrichtungOeffnen, EinrichtungsLink, installieren/install.ps1
+- `DistroVorhanden()` — Zeile 595
+- `EinrichtungsLink()` — Zeile 615 · calledBy: installieren/install.ps1
+- `EinrichtungOeffnen()` — Zeile 636 · calledBy: installieren/install.ps1
 
 ### `installieren/install.sh`
 - sources: `os-release`
-- `log()` — Zeile 19 · calledBy: docker_installieren, main
-- `ok()` — Zeile 20 · calledBy: docker_installieren, main
-- `fehler()` — Zeile 22 · calledBy: docker_installieren, main
-- `hilfe()` — Zeile 28
-- `docker_installieren()` — Zeile 43 · calledBy: main
-- `main()` — Zeile 79 · calledBy: installieren/install.sh
+- `log()` — Zeile 22 · calledBy: docker_installieren, main
+- `ok()` — Zeile 23 · calledBy: docker_installieren, main
+- `fehler()` — Zeile 25 · calledBy: docker_installieren, main
+- `hilfe()` — Zeile 31
+- `docker_installieren()` — Zeile 49 · calledBy: main
+- `main()` — Zeile 77 · calledBy: installieren/install.sh
 
 ### `onprem/backup.sh`
 - `log()` — Zeile 47 · calledBy: fehler, onprem/backup.sh, sicherung_alarm
@@ -771,13 +771,14 @@ Bu bir kopya listesi değil, bir isim çakışması listesi — aynı isim farkl
 - `reveal_once()` — Zeile 71 · calledBy: onprem/install.sh
 - `frage()` — Zeile 85 · calledBy: onprem/install.sh
 - `fail()` — Zeile 97 · calledBy: frage, lokale_ca_vorbereiten, lokaler_name_pruefen, onprem/install.sh
-- `env_get()` — Zeile 117 · calledBy: onprem/install.sh
-- `set_env()` — Zeile 127 · calledBy: onprem/install.sh
-- `version_mindestens()` — Zeile 497 · calledBy: onprem/install.sh
-- `b64url()` — Zeile 782 · calledBy: sign_jwt
-- `sign_jwt()` — Zeile 783 · calledBy: onprem/install.sh
-- `lokaler_name_pruefen()` — Zeile 837 · calledBy: lokale_ca_vorbereiten, onprem/install.sh
-- `lokale_ca_vorbereiten()` — Zeile 857 · calledBy: onprem/install.sh
+- `ist_ja()` — Zeile 110 · calledBy: onprem/install.sh
+- `env_get()` — Zeile 122 · calledBy: onprem/install.sh
+- `set_env()` — Zeile 132 · calledBy: onprem/install.sh
+- `version_mindestens()` — Zeile 509 · calledBy: onprem/install.sh
+- `b64url()` — Zeile 794 · calledBy: sign_jwt
+- `sign_jwt()` — Zeile 795 · calledBy: onprem/install.sh
+- `lokaler_name_pruefen()` — Zeile 849 · calledBy: lokale_ca_vorbereiten, onprem/install.sh
+- `lokale_ca_vorbereiten()` — Zeile 869 · calledBy: onprem/install.sh
 
 ### `onprem/ip-melden.sh`
 - sources: `lib-ip.sh`, `||`

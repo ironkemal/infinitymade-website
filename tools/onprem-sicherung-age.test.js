@@ -68,7 +68,7 @@ test('Verhalten: restore.sh meta_alan liest Werte mit "r" vollständig und über
 
 test('install.sh: Backup-Timer wird erst NACH der GESICHERT-Bestätigung eingeschaltet (guvenlik 07.10)', () => {
   const s = lies('onprem', 'install.sh');
-  const iBest = s.lastIndexOf('= "GESICHERT" ] && break');
+  const iBest = s.lastIndexOf('= "GESICHERT" ]; } && break');
   const iOn = s.indexOf('systemctl enable --now praxura-backup.timer');
   assert.ok(iBest > 0 && iOn > iBest, 'enable --now praxura-backup.timer muss nach der Bestätigung stehen');
   assert.equal((s.match(/enable --now praxura-backup\.timer/g) || []).length, 2, 'Befehl + Hinweistext, sonst nirgends');
@@ -128,7 +128,7 @@ test('Caddyfile acmedns: ohne Ausbreitungsprüfung, mit Pause', () => {
 
 test('install.sh: TLS-Wartezeit vor dem Schlüsseltest, --neu-Port nur eigene Box, caddy_data bleibt mit Namensdienst', () => {
   const s = lies('onprem', 'install.sh');
-  const iWarte = s.indexOf("Warte auf ein vertrauenswürdiges HTTPS-Zertifikat");
+  const iWarte = s.indexOf("Waiting for a trusted HTTPS certificate");
   const iTest = s.indexOf('mit_key="$(curl');
   assert.ok(iWarte > 0 && iWarte < iTest, 'erst Zertifikat, dann Schlüsseltest');
   assert.match(s, /docker compose port caddy "\$port"/, 'nur der eigene Compose-Port wird übersprungen');

@@ -482,10 +482,11 @@ function BoxFrage([string]$id, [string]$text, [string]$geheim) {
 function BoxZeile([string]$z) {
   $Ui.Zeilen.Enqueue("    $z")
   if ($z -match '^\[(\d+)/17\]\s*(.*)$') { $Ui.Titel = "Schritt 6 von 11: Box einrichten $(U '{-}') $($Matches[2]) ($($Matches[1])/17)" }
-  elseif ($z -match 'Vorgeschlagene Adresse:\s*(\S+)') { $script:Vorschlag = $Matches[1] }
-  elseif ($z -match '\[fehler\]\s*(.*)$') { $script:BoxFehler.Titel = $Matches[1].Trim() }
-  elseif ($z -match '^\s*Gefunden:\s*(.*)$') { $script:BoxFehler.Gefunden = $Matches[1].Trim() }
-  elseif ($z -match '^\s*Was tun:\s*(.*)$') { $script:BoxFehler.Tun = $Matches[1].Trim() }
+  # install.sh gibt seit 22.12.2026 Englisch aus; die deutschen Muster bleiben fuer aeltere Bundles.
+  elseif ($z -match '(Vorgeschlagene Adresse|Suggested address):\s*(\S+)') { $script:Vorschlag = $Matches[2] }
+  elseif ($z -match '\[(fehler|error)\]\s*(.*)$') { $script:BoxFehler.Titel = $Matches[2].Trim() }
+  elseif ($z -match '^\s*(Gefunden|Found):\s*(.*)$') { $script:BoxFehler.Gefunden = $Matches[2].Trim() }
+  elseif ($z -match '^\s*(Was tun|What to do):\s*(.*)$') { $script:BoxFehler.Tun = $Matches[2].Trim() }
 }
 function BoxImFenster {
   $script:CodeVersuche = 0; $script:Vorschlag = ''

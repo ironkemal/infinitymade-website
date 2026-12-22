@@ -31,8 +31,8 @@ warte_auf_gesundheit() {
   # auf — der Zwischenstand wirkt dann fälschlich vollständig (O-63).
   mapfile -t DIENSTE < <(docker compose config --services 2>/dev/null)
   ERWARTETE_DIENSTE="${#DIENSTE[@]}"
-  [ "$ERWARTETE_DIENSTE" -gt 0 ] || fail "Compose-Konfiguration liefert keine Dienste" "0 Dienste" "8 Dienste (db, auth, rest, realtime, storage, kong, api, caddy)" \
-    "'docker compose config' von Hand prüfen — die Compose-Datei ist vermutlich beschädigt."
+  [ "$ERWARTETE_DIENSTE" -gt 0 ] || fail "Compose configuration has no services" "0 services" "8 services (db, auth, rest, realtime, storage, kong, api, caddy)" \
+    "Check 'docker compose config' by hand — the compose file is probably damaged."
 
   for i in $(seq 1 "$versuche"); do
     gesund=0
@@ -54,7 +54,7 @@ warte_auf_gesundheit() {
       # Liveness reicht nicht: fehlgeschlagene Migrationen lassen /health grün.
       # Intern prüfen; Ready-Antwort enthält Diagnosedetails und bleibt unveröffentlicht.
       if docker compose exec -T api node -e "fetch('http://127.0.0.1:'+(process.env.PORT||3000)+'/health/ready',{signal:AbortSignal.timeout(5000)}).then(async r=>process.exit(r.ok&&(await r.json()).status==='ready'?0:1)).catch(()=>process.exit(1))" >/dev/null 2>&1; then
-        ok "Alle ${ERWARTETE_DIENSTE} Container gesund; API betriebsbereit"
+        ok "All ${ERWARTETE_DIENSTE} containers healthy; API ready"
         return 0
       fi
     fi

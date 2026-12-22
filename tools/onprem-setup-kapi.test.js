@@ -158,7 +158,7 @@ test('install.sh: SETUP_TOKEN_SEIT direkt nach SETUP_TOKEN; --neuer-jeton vor Lo
   assert.match(s, /source "\$SCRIPT_DIR\/lib-setup-jeton\.sh"/);
   const iNeuer = s.indexOf('setup_jeton_neu');
   const iLeeren = s.indexOf(': > "$LOG_FILE"');
-  const iEnvFail = s.indexOf('fail ".env existiert bereits"');
+  const iEnvFail = s.indexOf('fail ".env already exists"');
   const iAufr = s.indexOf('setup_jeton_aufraeumen');
   assert.ok(iNeuer > 0 && iAufr > 0 && iEnvFail > 0);
   assert.ok(iNeuer < iEnvFail, '--neuer-jeton muss vor dem .env-Abbruch laufen');
@@ -288,7 +288,7 @@ test('install.sh: x86_64-Prüfung im Hardware-Schritt, VOR Software/Docker; SSH-
   assert.ok(iArch > s.indexOf('log "[1/17]') && iArch < s.indexOf('log "[2/17]'), 'Arch-Prüfung muss in Schritt 1 stehen');
   const ssh = s.slice(s.indexOf('if command -v sshd'), s.indexOf('log "[2/17]'));
   assert.match(ssh, /sshd -T 2>\/dev\/null \| grep -qi '\^passwordauthentication yes'/);
-  assert.match(ssh, /warn "SSH erlaubt/);
+  assert.match(ssh, /warn "SSH allows password/);
   assert.doesNotMatch(ssh, /\bfail\b|sed -i|sshd_config/, 'nur warnen, nichts ändern (K10)');
 });
 

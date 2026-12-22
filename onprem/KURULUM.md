@@ -269,15 +269,18 @@ hinterlegt ist.)*
 
 ## 2. Die Fragen von `install.sh`
 
+Unter Linux spricht `install.sh` seit 22.12.2026 **Englisch** und fragt nur noch
+das Nötigste (Einrichtungscode, ggf. Adresse/Zertifikat, Schlüssel-Bestätigung),
+Antworten im Format **y/n**. Das Windows-Einrichtungsfenster fragt unverändert.
+
 ### 2.1 Einrichtungscode und Name der Box
 `install.sh` fragt zuerst nach Ihrem **Einrichtungscode** (16 Zeichen im
 Format `XXXX-XXXX-XXXX-XXXX`, von Praxura erhalten). Die Eingabe bleibt
 unsichtbar und wird nirgends im Protokoll oder auf der Box gespeichert.
 
 Nach der Eingabe schlägt die Box automatisch einen Namen vor — zwei einfache
-Wörter und eine Zahl (z. B. `sonne-tal-42`):
-- **J** (oder Enter) übernimmt den vorgeschlagenen Namen.
-- **N** fordert einen neuen Namensvorschlag an.
+Wörter und eine Zahl (z. B. `sonne-tal-42`). Unter Linux wird er ohne Rückfrage
+übernommen; im Windows-Fenster: **Übernehmen** oder **Anderen Namen**.
 
 Der übernommene Name ist danach fest. Anschließend ist die Adresse
 `https://<name>.<Domain>` (z. B. `https://sonne-tal-42.box.praxura.de`) auf jedem
@@ -296,10 +299,10 @@ siehe §8).
 ### 2.2 Echtes Zertifikat? (nur Weg „eigene Adresse“)
 Diese Frage erscheint nur, wenn Sie in §2.1 keinen Einrichtungscode eingegeben
 haben:
-- **n** — für ein rein internes Praxisnetz. Die Box stellt sich selbst ein
+- **n** (Enter) — für ein rein internes Praxisnetz. Die Box stellt sich selbst ein
   internes Zertifikat aus; jedes Gerät muss deren Wurzelzertifikat einmal
   vertrauen (siehe §8.3).
-- **j** — nur, wenn die Box unter einer echten Internet-Domain von außen
+- **y** — nur, wenn die Box unter einer echten Internet-Domain von außen
   erreichbar ist (Let's Encrypt).
 
 *Hinweis:* Die Box mit Einrichtungscode bekommt ein anerkanntes
@@ -307,7 +310,9 @@ Let's-Encrypt-Zertifikat über den Praxura-Namensdienst (DNS-01); auf keinem
 Gerät muss etwas importiert werden.
 
 ### 2.3 Update-Kanal
-- **beta** (Enter) — jede veröffentlichte Version. Für die Pilot-/Testphase.
+Keine Frage mehr: der Starter wählt `stable`, solange es das nicht gibt `beta`.
+Fest wählen mit `--kanal=beta` bzw. `--kanal=stable`.
+- **beta** — jede veröffentlichte Version. Für die Pilot-/Testphase.
 - **stable** — nur Versionen, die vorher 72 Stunden auf einer Testbox liefen.
 
 ⚠️ Wechseln Sie später nur **von beta zu stable, wenn stable mindestens so neu
@@ -318,10 +323,11 @@ bisherigen Stand weiter. Kanal ändern: in `.env` die beiden Zeilen
 
 ### 2.4 Sicherungsziel
 Siehe §5.
-- **Linux-Server (Praxis):** Für den Anfang darf die Eingabe leer bleiben (dann
-  sichert die Box auf die eigene Festplatte — mit Warnung). Bei einem **Hetzner
-  Cloud Server** tragen Sie hier den Pfad zum eingebundenen Sicherungsvolume /
-  zur Storage Box ein (z. B. `/mnt/sicherung/praxura`, siehe Weg C in §1 und §5).
+- **Linux-Server (Praxis):** Keine Frage mehr. Ohne Angabe sichert die Box auf
+  die eigene Festplatte (mit Warnung). Bei einem **Hetzner Cloud Server** den
+  Pfad zum eingebundenen Sicherungsvolume / zur Storage Box gleich beim Start
+  mitgeben: `... | sudo bash -s -- --sicherungsziel=/mnt/sicherung/praxura`
+  (siehe Weg C in §1 und §5) — oder später `BACKUP_ZIEL` in `.env` setzen.
 - **Windows:** Für den Anfang darf die Eingabe leer bleiben. Richten Sie die
   Sicherung unmittelbar nach der Installation gemäß §5 auf einer externen
   USB-Festplatte ein (z. B. `/mnt/praxura-sicherung/praxura`). Die virtuelle
@@ -337,7 +343,8 @@ Siehe §5.
   öffnen. Zusammen mit dem `DATA_ENCRYPTION_KEY` auf denselben Notfallzettel bzw.
   in denselben Tresor, **nicht** in den Sicherungsordner. **Ohne ihn sind alle
   Sicherungen unlesbar** — auch für Praxura.
-- `install.sh` wartet, bis Sie `GESICHERT` tippen (eine Bestätigung für beide Schlüssel).
+- `install.sh` wartet auf die Bestätigung, dass beide Schlüssel gesichert sind
+  (Linux: `y`, Windows-Fenster: `GESICHERT` tippen).
 - **Einrichtungs-Link** — unter Windows öffnet sich die Einrichtungsseite am Ende
   der Installation automatisch im Browser. Unter Linux zeigt `install.sh` am Ende
   einen Link (`https://<ihre-box-adresse>/setup.html#<jeton>`), den Sie im Browser

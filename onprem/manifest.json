@@ -3,9 +3,9 @@
   "dateien": [
     { "yol": "docker-compose.yml", "sha256": "4f39e7eece8bfd3d7f8db4d9f551624e423ddd56628761c01814620dda8356e3" },
     { "yol": ".env.template", "sha256": "904e5b19bf26f6b0c456e9d93f5fc55e6b993f4fb16f00617d333580af5caf34" },
-    { "yol": "install.sh", "sha256": "e902f7c6b73ee5bed8a9f7b7e1c70fdc35ebaa6d77278035c11c83fef2203a5d" },
+    { "yol": "install.sh", "sha256": "b14efa565d56d529bd3a17a31bad41e61bf753f0f52138b79550586ca444450e" },
     { "yol": "update.sh", "sha256": "bbc849fd6fd2424527d5b807fd1069811000bc50de1f0579d96393da1f0b5568" },
-    { "yol": "lib-health.sh", "sha256": "fe5b9222f6c17f382a856dea8bca5275e20932807d125ef1c95c9e57f59b44e7" },
+    { "yol": "lib-health.sh", "sha256": "da9d1d1d771dc2e6b11be14badb9deba215614fb4c8debb2153eb887faac40b9" },
     { "yol": "lib-ip.sh", "sha256": "fcd1a541f026b1d26c8d18eb1daccb5b51269a31464fcd5536f975e98b8bed45" },
     { "yol": "lib-setup-jeton.sh", "sha256": "17d41626ecb01aac61cf253100bea4c73a4631d8b6f96189fa1df927fd72f5f5" },
     { "yol": "ip-melden.sh", "sha256": "f39c01c5044135720d5b90e28e35c54c2124222592ebe1bc2a2b2c103ba68c98" },

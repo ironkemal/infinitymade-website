@@ -30,7 +30,7 @@ test('Terminal-Pflicht bleibt ohne --fenster bestehen', () => {
 test('frage() liest im Fenster-Modus nur von fd 3 und bricht bei EOF ab', () => {
   const f = sh.match(/\nfrage\(\) \{[\s\S]*?\n\}\n/)?.[0] ?? '';
   assert.match(f, /read -r "\$1" <&3/);
-  assert.match(f, /fail "Einrichtung abgebrochen"/);
+  assert.match(f, /fail "Setup aborted"/);
 });
 
 test('reveal_once schreibt nie ins Log, im Fenster-Modus als GEHEIM-Zeile', () => {

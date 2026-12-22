@@ -138,7 +138,7 @@ test('install.sh: kein down -v/--volumes, erwähnt bei --neu-Löschen nicht kiml
   assert.ok(!/docker\s+compose\s+down[^\n]*(\s+-v\b|\s+--volumes\b)/.test(inhalt), 'install.sh darf kein docker compose down -v oder --volumes aufrufen');
 
   // Im --neu-Löschblock dürfen kimlik und acmedns nicht als zu löschende Volumes aufgeführt sein
-  const neuMatch = inhalt.match(/NEU_BESTAETIGT[\s\S]*?ok "Alte Datenbank entfernt"/);
+  const neuMatch = inhalt.match(/NEU_BESTAETIGT[\s\S]*?ok "Old database removed"/);
   assert.ok(neuMatch, '--neu Löschblock muss in install.sh vorhanden sein');
   const neuBlock = neuMatch[0];
 
