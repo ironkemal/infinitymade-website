@@ -93,3 +93,20 @@ Kod: `api-backend/` ve `tools/` içinde „Unterverfahren" araması boş; alan o
 Anlage 3 V21 (19.09.2025) · Anhang 1 (31.08.2017) · Anhang 2 (`ANHANG2_TAV5.pdf`) · Anhang 4c Teil 1 + 2 (24.09.2025) · Anlage 4 (01.11.2006) · Umsetzungsempfehlungen Korrekturverfahren Heilmittel (13.02.2025) · Empfehlungen Beschäftigtennummer · Infoschreiben BAHN-BKK.
 
 Sayfada olup bizde olmayanlar (yeni Stand değil, hiç alınmamış): Anlage 5 „Inhalte der Urbelege" V4.0 (27.09.2018; eski Muster 13/14/18) · Anhang 4a Imageverfahren (14.07.2022, isteğe bağlı) · Anhang 6 „Elektronische Leistungsbestätigung" V001 (Stand 08.10.2025, isteğe bağlı ab 01.10.2026) · **Infoschreiben IKK gesund plus „Heilmittel - Hebammen"** (tarihsiz, `pdftotext` metni boş; görüntüden okundu): eski IKK Brandenburg und Berlin için 01.01.2027'den itibaren Papierbelege ve Korrekturverfahren Abrechnungszentrum Emmendingen'e gider. Heilmittel'i ilgilendiriyor → REGISTER W-A20.
+
+## 7. Kod uyumu (`gkv-302` denetimi + ana oturumda yeniden çalıştırma, 22.12.2026)
+
+**Uyumlu, testle gösterildi** — `api-backend/billing/dta/blattgebuehr-edifact.test.js` (11 senaryo, EDIFACT metni):
+ilk tedavi günü ≤ 31.12.2026 → BES/GZF Pauschale 10,00; ≥ 01.01.2027 → 15,00; tavan Brutto − %10; dosya tarihi < 01.02.2027 → UNH 21, ≥ 01.02.2027 → UNH 22.
+Stichtag dayanağı: Physio Anlage 2 ab 2027 (W-39) açıkça yazıyor; Podo/Ergo/SSSST § 8 „erster Behandlungstag" diyor, 10→15 geçişine uygulanması yorum. TA'nın kendisi Stichtag söylemiyor.
+
+**Eksik, düzeltilmedi (Kemal'in kararı bekleniyor):**
+
+| # | Eksik | Kanıt (gerçek mapper, saat 20.01.2027) | Yer |
+|---|---|---|---|
+| H1 | Muafiyet (Befreiung) reçetenin **yazıldığı** güne göre tek bayrak; yıl dönümünde değişirse dosya yanlış. Mapper yalnız KZ 1 veya 3 üretir, KZ 4/5 yok | Podo, 2026 befreit / 2027 değil, 28.12. + 2 Ocak günü → KZ 1, Zuzahlung 0 (olması gereken 7,22). Tersi → 20,83 (olması gereken 13,61). Podo'da 18 yaş geçişi de engelsiz; Physio ikisini kısmen 422 ile durdurur | `abrechnung.routes.js:755, 4487` · `fn_prescriptions_set_befreit` · `physio-verfahren.js:118-124` |
+| H2 | Eski programda 2026'da başlamış reçete, eski günler girilmediyse 15 € alır. Podo'da yalnız ekran uyarısı; `behandlungsbeginn` okunur ama kullanılmaz | Physio, `behandlungsbeginn` 20.12.2026, seanslar yalnız Ocak → 15,00 (olması gereken 10,00) | `builder.js:401` · `abrechnung.routes.js:1130, 4198` |
+| H3 | V21 taslağı 01.05.2027'den sonra gönderilirse durduran yok; sürüm yalnız üretimde denetlenir | kod okuması (gönderim yolunda `tp5VersionZulaessig` çağrısı yok) | `kostentraeger/stichtag-pruefung.js` |
+
+Gün bazlı doğru hesap hazır ama bağlı değil: `calcAbrechnungsfallZuzahlungProTag` (`calculator.js:267`). Bağlanırken `pauschaleFrei` açıkça verilmeli; KZ 5'te varsayılan 0 €.
+Belgede cevabı olmayan: ilk tedavi günü 2027'de ama reçete 2026'da muafken yazılmışsa KZ 3 mü 5 mi; 18 yaş geçişinde Pauschale.
