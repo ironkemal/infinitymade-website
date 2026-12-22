@@ -11,6 +11,7 @@
  */
 
 import { sendeStil, sendeBuehneHtml, kiArbeitetText } from './sende-animation.js?v=20261222ki1';
+import { fokusHinein } from './fokus-falle.js?v=20261214b1';
 
 const MAX_SCHWAERZUNGEN = 30;
 const MIN_SCHWAERZUNG_LEN = 3;
@@ -56,7 +57,7 @@ const TOKEN_RE = /⟦([A-Z_]+)_[a-f0-9]{32}_([1-9][0-9]*)⟧/g;
 const PLATZHALTER_LABELS = {
   NAME: 'Name', EMAIL: 'E-Mail', PHONE: 'Telefon', DOB: 'Geburtsdatum', DATE: 'Datum', KVNR: 'Versichertennummer',
   ADDRESS: 'Adresse', LOCATION: 'Ort', ORGANIZATION: 'Einrichtung', ICD: 'Diagnose', NUMBER: 'Nummer',
-  SCHWAERZUNG: 'Verborgen'
+  PRAXIS: 'Praxis', EMP: 'Behandler', ID: 'Kennung', SCHWAERZUNG: 'Verborgen'
 };
 
 /**
@@ -99,8 +100,49 @@ export function leseVorschauFelder(content) {
   return { aktion, betreff, text, anweisung, termine };
 }
 
+/** Felder der Terminbestätigung (appointment-confirm-draft) in Anzeigereihenfolge. @type {Record<string, [string, Record<string, string>]>} */
+const TERMIN_FELDER = {
+  patient: ['Patient', { name: 'Name', email: 'E-Mail', phone: 'Telefon' }],
+  service: ['Leistung', { title: 'Leistung', duration: 'Dauer in Minuten' }],
+  slots: ['Termine', { date: 'Datum', time: 'Uhrzeit', employeeName: 'Behandler', employeeId: 'Behandler-Kennung' }],
+  owner_info: ['Praxis', { business_name: 'Praxisname', sender_name: 'Absender', city: 'Ort', phone: 'Telefon', sector: 'Fachbereich' }]
+};
+
+/**
+ * Zerlegt die Nachricht der Terminbestätigung in Zeilen. Streng wie leseVorschauFelder: Unbekanntes ergibt `null`.
+ * @param {unknown} content
+ * @returns {null | Array<{ titel: string, zeilen: Array<Array<[string, string]>> }>}
+ */
+export function leseTerminFelder(content) {
+  /** @type {any} */
+  let d;
+  try { d = JSON.parse(String(content ?? '')); } catch { return null; }
+  if (!d || typeof d !== 'object' || Array.isArray(d) || !Array.isArray(d.slots) || !d.slots.length) return null;
+  if (Object.keys(d).some((k) => !Object.prototype.hasOwnProperty.call(TERMIN_FELDER, k))) return null;
+  const teile = [];
+  for (const [k, [titel, felder]] of Object.entries(TERMIN_FELDER)) {
+    if (d[k] === undefined) continue;
+    const zeilen = [];
+    for (const o of k === 'slots' ? d[k] : [d[k]]) {
+      if (!o || typeof o !== 'object' || Array.isArray(o)) return null;
+      if (Object.entries(o).some(([f, v]) => !Object.prototype.hasOwnProperty.call(felder, f) || !['string', 'number'].includes(typeof v))) return null;
+      const zeile = /** @type {Array<[string, string]>} */ (Object.keys(felder).filter((f) => o[f] !== undefined && o[f] !== '').map((f) => [felder[f], String(o[f])]));
+      if (zeile.length) zeilen.push(zeile);
+    }
+    if (zeilen.length) teile.push({ titel, zeilen });
+  }
+  return teile.length ? teile : null;
+}
+
 /** @param {string} content */
 function briefHtml(content) {
+  const termin = leseTerminFelder(content);
+  if (termin) {
+    // Platzhalter tragen hier den Feldnamen („Datum“), offene Werte stehen mit Feldnamen im Klartext da.
+    const wert = (/** @type {[string, string]} */ [name, v]) => (/^⟦[A-Z_]+_[a-f0-9]{32}_[1-9][0-9]*⟧$/.test(v)
+      ? `<mark class="ki-vd-platzhalter" title="Wird als Platzhalter gesendet">${esc(name)}</mark>` : `${esc(name)}: ${formatiereVorschauTextLesbar(v, content)}`);
+    return `<div class="ki-vd-brief">${termin.map((t) => `<div class="ki-vd-text"><span class="ki-vd-marke">${t.titel}</span>${t.zeilen.map((z) => z.map(wert).join(' ')).join('\n')}</div>`).join('')}</div>`;
+  }
   const f = leseVorschauFelder(content);
   const z = (/** @type {string} */ t) => formatiereVorschauTextLesbar(t, content);
   if (!f) return `<div class="ki-vd-brief"><div class="ki-vd-text">${z(content)}</div></div>`;
@@ -145,7 +187,9 @@ function starteSendeBuehne(modal, aktion) {
   const ruhig = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches === true;
   if (!ruhig) karte.animate?.([{ height: `${vorher}px` }, { height: `${karte.offsetHeight}px` }], { duration: 320, easing: 'cubic-bezier(.16,1,.3,1)' });
 
+  const ausblendenBtn = /** @type {HTMLElement | null} */ (modal.querySelector('#kiVorschauAusblendenBtn'));
   const onKeyDown = (/** @type {KeyboardEvent} */ e) => {
+    if (e.key === 'Tab') { e.preventDefault(); ausblendenBtn?.focus?.(); return; } // einzige Station der Bühne
     if (e.key !== 'Escape') return;
     e.preventDefault();
     e.stopPropagation();
@@ -153,7 +197,7 @@ function starteSendeBuehne(modal, aktion) {
   };
   doc.addEventListener('keydown', onKeyDown, true);
   modal._aufraeumen = () => doc.removeEventListener('keydown', onKeyDown, true);
-  modal.querySelector('#kiVorschauAusblendenBtn')?.addEventListener('click', () => schliesseKiVorschauDialog(doc));
+  ausblendenBtn?.addEventListener('click', () => schliesseKiVorschauDialog(doc));
   /** @type {HTMLElement | null} */ (modal.querySelector('.ki-vd-buehne'))?.focus?.({ preventScroll: true });
   modal._uhren = [
     setTimeout(() => setzeStatus(modal, kiArbeitetText(aktion)), 1000),
@@ -293,7 +337,7 @@ export function zeigeKiVorschauDialog(vorschau, deps = {}) {
             <h3 id="kiVorschauTitle" class="ki-vd-titel">Text für die KI prüfen</h3>
             <p class="ki-vd-unter">So geht Ihr Text an die KI. Eine E-Mail wird dabei nicht verschickt.</p>
           </div>
-          <button type="button" id="kiVorschauCloseBtn" class="ki-vd-zu" aria-label="Vorschau abbrechen">${ICON_ZU}</button>
+          <button type="button" id="kiVorschauCloseBtn" class="ki-vd-zu" data-modal="kiVorschauModal" aria-label="Vorschau abbrechen">${ICON_ZU}</button>
         </div>
 
         <div class="ki-vd-inhalt">
@@ -450,6 +494,8 @@ export function zeigeKiVorschauDialog(vorschau, deps = {}) {
     modal._aufraeumen = () => finish(null);
 
     renderChips();
+    // Tab bleibt im Dialog. Sonst erreicht die Tastatur „Senden“ der E-Mail dahinter.
+    fokusHinein(modal);
     try { confirmBtn?.focus?.(); } catch {}
   });
 }

@@ -1,7 +1,7 @@
 // B3 Frontend-Tests: pruefeNachschwaerzung, formatiereVorschauTextHtml, Diktat-Ausnahme & KI-Einstellungen.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { pruefeNachschwaerzung, formatiereVorschauTextHtml, formatiereVorschauTextLesbar, leseVorschauFelder } from './ki-vorschau-dialog.js';
+import { pruefeNachschwaerzung, formatiereVorschauTextHtml, formatiereVorschauTextLesbar, leseVorschauFelder, leseTerminFelder } from './ki-vorschau-dialog.js';
 import { DIKTAT_LEGAL_NOTICE } from './diktat.js';
 import { MAIL_KI_ENTWURF_HINWEIS } from './mail-ki.js';
 import { TASK_LABELS } from './ki-nutzung.js';
@@ -47,6 +47,21 @@ test('ki-vorschau-dialog: leseVorschauFelder zerlegt mail-assist und fällt bei 
     JSON.stringify({ aktion: 'verbessern' }),
     JSON.stringify([1]), 'null', ''
   ]) assert.equal(leseVorschauFelder(unbekannt), null, unbekannt);
+});
+
+test('ki-vorschau-dialog: leseTerminFelder zerlegt die Terminbestätigung und fällt bei Unbekanntem auf null', () => {
+  const gut = { patient: { name: 'A', email: '' }, service: { title: 'B' }, slots: [{ date: 'C', time: 'D', employeeName: 'E' }, { date: 'F', time: 'G' }], owner_info: { city: 'H' } };
+  assert.deepEqual(leseTerminFelder(JSON.stringify(gut)), [
+    { titel: 'Patient', zeilen: [[['Name', 'A']]] },
+    { titel: 'Leistung', zeilen: [[['Leistung', 'B']]] },
+    { titel: 'Termine', zeilen: [[['Datum', 'C'], ['Uhrzeit', 'D'], ['Behandler', 'E']], [['Datum', 'F'], ['Uhrzeit', 'G']]] },
+    { titel: 'Praxis', zeilen: [[['Ort', 'H']]] }
+  ]);
+  for (const schlecht of [
+    { ...gut, notiz: 'neu' }, { ...gut, patient: { name: 'A', diagnose: 'x' } }, { ...gut, patient: 'A' }, { ...gut, service: { title: { a: 1 } } },
+    { ...gut, slots: [] }, { ...gut, slots: ['x'] }, { patient: { name: 'A' } }, [gut], null
+  ]) assert.equal(leseTerminFelder(JSON.stringify(schlecht)), null, JSON.stringify(schlecht));
+  assert.equal(leseTerminFelder('Auftrag des Nutzers: Hallo'), null);
 });
 
 test('ki-vorschau-dialog: formatiereVorschauTextLesbar kürzt Platzhalter, nummeriert nur Mehrfache und escaped HTML', () => {

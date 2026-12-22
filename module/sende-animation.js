@@ -161,6 +161,6 @@ export function sendeBuehneHtml(aktion = '') {
       </svg>
       <h3 id="kiVorschauTitle" class="ki-vd-titel" role="status" aria-live="polite"><span class="ki-vd-wort" data-ki-status>Ihr Text wird gesendet …</span></h3>
       <p class="ki-vd-unter" data-ki-unter>Eine E-Mail wird dabei nicht verschickt.</p>
-      <button type="button" class="btn-ghost" id="kiVorschauAusblendenBtn">Ausblenden</button>
+      <button type="button" class="btn-ghost" id="kiVorschauAusblendenBtn" data-modal="kiVorschauModal">Ausblenden</button>
     </div>`;
 }

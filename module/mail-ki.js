@@ -265,7 +265,11 @@ export function mountMailKi(opts) {
         isSourceEdited: () => disposed || runSeq !== myRun || activeContextId !== myCtx || guard.isSourceEdited()
       });
 
-      if (disposed || runSeq !== myRun || activeContextId !== myCtx || guard.isSourceEdited()) return;
+      if (disposed || runSeq !== myRun || activeContextId !== myCtx) return;
+      if (guard.isSourceEdited()) {
+        setStatus('Sie haben den Text inzwischen geändert. Der KI-Vorschlag wurde deshalb verworfen.');
+        return;
+      }
 
       setStatus('');
       if (aktion === 'zusammenfassen' && Array.isArray(res.punkte)) {

@@ -355,6 +355,37 @@ try {
   assert.equal(transportCount, 3, 'Escape darf keinen Transport auslösen');
   assert.ok((await page.locator('[data-mk-status]').textContent())?.includes('keine Daten an den KI-Dienst'));
 
+  // 4b. Tab bleibt im Dialog (sonst erreicht die Tastatur „Senden“ der E-Mail dahinter), Schließen von außen gibt die Knöpfe frei
+  await page.locator('[data-mk-action="kuerzen"]').click();
+  await page.locator('#kiVorschauModal.open').waitFor({ state: 'visible' });
+  for (const taste of ['Tab', 'Shift+Tab']) {
+    for (let i = 0; i < 10; i++) {
+      await page.keyboard.press(taste);
+      assert.ok(await page.evaluate(() => document.getElementById('kiVorschauModal')?.contains(document.activeElement)), `${taste} ${i + 1} verlässt den Dialog`);
+    }
+  }
+  await page.evaluate(() => /** @type {HTMLElement} */ (document.querySelector('[data-modal="kiVorschauModal"]')).click());
+  await page.waitForFunction(() => !document.querySelector('[data-mk-action="kuerzen"]')?.hasAttribute('disabled'));
+
+  // 4c. Text geändert, während die KI noch arbeitet: Vorschlag verworfen, Status sagt es, Eingabe bleibt
+  const textVorher = await page.locator('#probeText').inputValue();
+  const transportVorher = transportCount;
+  antwortVerzoegerung = 700;
+  await page.locator('[data-mk-action="kuerzen"]').click();
+  await page.locator('#kiVorschauModal.open').waitFor({ state: 'visible' });
+  await page.locator('#kiVorschauConfirmBtn').click();
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('Shift+Tab');
+  assert.equal(await page.evaluate(() => document.activeElement?.id), 'kiVorschauAusblendenBtn');
+  await page.locator('#kiVorschauAusblendenBtn').click();
+  await page.locator('#probeText').fill('Inzwischen anderer Text');
+  await page.waitForFunction(() => document.querySelector('[data-mk-status]')?.textContent?.includes('inzwischen geändert'));
+  assert.equal(await page.locator('#probeText').inputValue(), 'Inzwischen anderer Text');
+  assert.equal(await page.locator('[data-mk-apply]').count(), 0);
+  antwortVerzoegerung = 0;
+  await page.locator('#probeText').fill(textVorher);
+  transportCount = transportVorher;
+
   // 5. Zusammenfassen: nur Stichpunkte + Kopieren, Textarea bleibt unberührt
   const textVorSum = await page.locator('#probeText').inputValue();
   await page.locator('[data-mk-action="zusammenfassen"]').click();

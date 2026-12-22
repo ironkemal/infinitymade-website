@@ -119,7 +119,7 @@ En yeni üstte. Satır numarası yazılmaz — harita onu tutar.
 
 ### 22.12.2026 · KI-Vorschau lesbar, Sende-Animation
 - Neu `module/sende-animation.js`: `sendeStil`, `sendeBuehneHtml`, `kiArbeitetText`. Niye: Aussehen des Vorschau-Dialogs und Animation während der KI-Übertragung (Brief, Umschlag, Stift, Häkchen); Knopf-Animation beim echten Mailversand. Nerede: `module/ki-vorschau-dialog.js`, `module/mail-ki.js`, `module/mail-entwurf.js`.
-- `module/ki-vorschau-dialog.js`: neu `leseVorschauFelder` (nur `mail-assist`, bei Unbekanntem `null` → ungekürzte Anzeige), `formatiereVorschauTextLesbar` („Name 1“ statt Rohplatzhalter), `zeigeKiVorschauErfolg`. `schliesseKiVorschauDialog` gilt in der offenen Vorschau jetzt als Abbruch; vorher blieben Versprechen und Escape-Fänger hängen.
+- `module/ki-vorschau-dialog.js`: neu `leseVorschauFelder` (nur `mail-assist`, bei Unbekanntem `null` → ungekürzte Anzeige), `leseTerminFelder` (dasselbe für `appointment-confirm-draft`), `formatiereVorschauTextLesbar` („Name 1“ statt Rohplatzhalter), `zeigeKiVorschauErfolg`. Nutzt `fokusHinein` aus `fokus-falle.js`, damit Tab nicht „Senden“ der E-Mail dahinter erreicht. `schliesseKiVorschauDialog` gilt in der offenen Vorschau jetzt als Abbruch; vorher blieben Versprechen und Escape-Fänger hängen.
 - `module/ki-client.js` (`requestKiTask`): optionaler Rückruf `onKiGesendet` nach der Bestätigung; `fokusZurueck` reicht den Auslöser an den Dialog durch.
 
 ### 13.12.2026 · Mail-KI `mail-assist`, Pflichtvorschau-Modal, KI-Leiste & Diktat-Ausnahme (Teil B3, `O-284`)
