@@ -1,0 +1,60 @@
+{
+  "id": "20261222-quellen-1",
+  "bekci": "quellen",
+  "olusturma": "2026-12-22T13:05:57.706Z",
+  "durum": "acik",
+  "baslik": "‼️ Kasalara fatura gönderme kuralları",
+  "satirlar": [
+    "• Kaynak: tp5-anlagen (kritisch) · §302 TP5 Technische Anlage 1 + 3 + Anhänge (EDIFACT, Schlüssel, KT-Dateiformat)",
+    "  + 20261218_TP5_TA1_V21.pdf",
+    "  + 20261218_TP5_TA1_V22.pdf",
+    "  - 20260521_TP5_TA1_V22.pdf",
+    "  - Anlage_1_TP5_V21_20260115.pdf",
+    "  ajan: etki=dusuk, öneri=incele, geçerlilik=2025-10-01, güven=niedrig",
+    "  takip: Yeni V21 PDF'ini (20261218) wissensbank'a indir, eski Anlage_1_TP5_V21_20260115'in yerine REGISTER'a yaz; 01.01.2027 öncesi 15 € BES testini bir kez daha çalıştır. (son: 2026-12-31)",
+    "  dosya: api-backend/billing/zuzahlung/calculator.js, api-backend/billing/dta/builder.js, api-backend/billing/dta/segments.js, api-backend/billing/dta/preflight.js, api-backend/billing/dta/zuzahlungsforderung-ursprung.js, wissensbank/REGISTER.md",
+    "  ajan: etki=orta, öneri=incele, geçerlilik=2027-02-01, güven=niedrig",
+    "  takip: Yeni V22 PDF'ini (20261218) wissensbank'a indir, tp5-version.js kaynak yorumunu güncelle; 01.02.2027'den önce V22 dosyası üretimini test et. (son: 2027-01-25)",
+    "  dosya: api-backend/billing/dta/tp5-version.js, api-backend/billing/dta/builder.js, api-backend/billing/dta/segments.js, wissensbank/REGISTER.md",
+    "  ajan: etki=dusuk, öneri=biliniyor, geçerlilik=—, güven=mittel",
+    "  dosya: api-backend/billing/dta/tp5-version.js, wissensbank/REGISTER.md",
+    "  ajan: etki=dusuk, öneri=biliniyor, geçerlilik=—, güven=mittel",
+    "  dosya: wissensbank/REGISTER.md, wissensbank/INDEX.md",
+    "  ikinci göz: katılıyor=false (§302 DTA/fatura etkileniyor: BES/GZF pauschaler Zuzahlungsbetrag (5.5.3.3) 01.01.2027'de (60 gün içinde) 15 €'ya bağlı. Bölüm 5.5.3.3 metni kısaltıldığı için okunmadı, güven düşük. Eski baskıların kalkması 'risksiz' değil; Kemal bakmalı.)",
+    "  Kaçırılırsa: DTA-Datei nach alter Fassung/Revision wird bei der Annahmestelle komplett abgewiesen."
+  ],
+  "dosyalar": [
+    "api-backend/billing/zuzahlung/calculator.js",
+    "api-backend/billing/dta/builder.js",
+    "api-backend/billing/dta/segments.js",
+    "api-backend/billing/dta/preflight.js",
+    "api-backend/billing/dta/zuzahlungsforderung-ursprung.js",
+    "wissensbank/REGISTER.md",
+    "api-backend/billing/dta/tp5-version.js",
+    "wissensbank/INDEX.md"
+  ],
+  "yamaSha256": null,
+  "oneri": "Anlage 1 V21'in yeni baskısı (Stand 18.12.2026); sürüm yine 21, 01.10.2025'ten beri geçerli. Tek yeni madde 5.5.3.3: BES/GZF 'pauschaler Zuzahlungsbetrag' alanında sabit '10,00 Euro' kaldırıldı, yerine § 61 Satz 3 SGB V'ye genel atıf geldi. 01.01.2027'deki 15 € reçete ücretine uyum sağlıyor; kodumuz bunu zaten 10/15 € olarak hesaplıyor (#415, W-43). Metin kısaltılmış (kisaltildi): kapak ve Historie okundu, tamamı okunmadı.; Anlage 1 V22'nin yeni baskısı (Stand 18.12.2026). Tarihler değişmedi: 01.02.2027'den uygulanır, V21 30.04.2027'de düşer, UNH SLGA:22:0:0 / SLLA:22:0:0. Yeni olan yalnız V21",
+  "ek": {
+    "quelleId": "tp5-anlagen",
+    "neu": [
+      "www.gkv-datenaustausch.de/media/dokumente/leistungserbringer_1/sonstige_leistungserbringer/technische_anlagen_aktuell_4/20261218_TP5_TA1_V21.pdf",
+      "www.gkv-datenaustausch.de/media/dokumente/leistungserbringer_1/sonstige_leistungserbringer/technische_anlagen_aktuell_4/20261218_TP5_TA1_V22.pdf"
+    ],
+    "weg": [
+      "www.gkv-datenaustausch.de/media/dokumente/leistungserbringer_1/sonstige_leistungserbringer/technische_anlagen_aktuell_4/20260521_TP5_TA1_V22.pdf",
+      "www.gkv-datenaustausch.de/media/dokumente/leistungserbringer_1/sonstige_leistungserbringer/technische_anlagen_aktuell_4/Anlage_1_TP5_V21_20260115.pdf"
+    ],
+    "iz": "d84bd357d2e257ac",
+    "uygulanabilir": true
+  },
+  "mesajId": null,
+  "hatirlatma": 0,
+  "sonHatirlatma": null,
+  "gecmis": [
+    {
+      "zaman": "2026-12-22T13:05:57.706Z",
+      "eylem": "olusturuldu"
+    }
+  ]
+}
