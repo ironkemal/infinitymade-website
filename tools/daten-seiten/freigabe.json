@@ -295,7 +295,7 @@
     "physiotherapie/leistungsbeschreibung-uebungsbehandlung": "2026-12-18"
   },
   "quellen_hashes": {
-    "regelwerk": "3a19b6a5ba85d30d5dd9f65645b9e9ac816dad446721c9dd82fa0d3f7b74850d",
+    "regelwerk": "93ea58fad83b3e25d2903835bee5a73ac2612b412b47aff4a1f4433793796e7a",
     "diagnosegruppen": "e7801cbed0cdbcfd798f70f63cf5c11b9e6c8f0ab4544c6727a457d677fc4330",
     "wissensbank/gemeinsam/heilmittel-richtlinie/HeilM-RL_2025-05-15_iK-2025-08-05.txt": "773d031b014e893ffd0cd65eb8786c6bcc4fd7cedec59ee894d379621b99b308",
     "api-backend/ai/validators/diagnosegruppen.json": "807bf63d954c495f149df3448b1549edd6bc989764397f17caa6642b80d38b07",

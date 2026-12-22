@@ -5,6 +5,14 @@
   },
   "belege": [
     {
+      "angabe": "§ 61 Satz 3 SGB V in der ab 01.01.2027 geltenden Fassung",
+      "pruefungen": [
+        { "datei": "wissensbank/gemeinsam/gesetze/BGBl_2026_I_228_Auszug_Art1_Nr23_44_45_Art8.txt", "abschnitt": "===== Art. 1 Nr. 23", "zitat": "beträgt die Zuzahlung 10 Prozent der Kosten sowie 15 Euro je Verordnung" },
+        { "datei": "wissensbank/gemeinsam/gesetze/BGBl_2026_I_228_Auszug_Art1_Nr23_44_45_Art8.txt", "abschnitt": "===== Art. 8 Inkrafttreten", "zitat": "treten am 1. Januar 2027 in Kraft" },
+        { "datei": "wissensbank/podologie/20250617_Podologie_Vertrag-Lesefassung.txt", "abschnitt": "§ 8 Gesetzliche Zuzahlung", "zitat": "Für die Zahlung der Verordnungsblattgebühr ist der erste Behandlungstag der Verordnung maßgebend" }
+      ]
+    },
+    {
       "angabe": "Anlage 2 § 3 Abs. 2 lit. c; Vertrag § 3b",
       "pruefungen": [
         { "datei": "wissensbank/podologie/20250617_Podologie_Anlage_2.txt", "abschnitt": "§ 3 Preisvereinbarung ab dem 01.07.2026", "bis": "§ 4 Inkrafttreten und Laufzeit", "zitat": "c) für Leistungen in den Diagnosegruppen UI1 oder UI2 (Verordnungsdatum ab dem 01.10.2025)" },

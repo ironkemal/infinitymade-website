@@ -118,7 +118,6 @@ Germany (nationwide). Operator based in Siegburg, NRW.
 /blog/theorg-thevea-alternative-heilmittel.html — Honest comparison of THEORG, thevea and Praxura + switching checklist
 /blog/zuzahlung-heilmittel-2027-15-euro.html — Heilmittel co-payment from 01.01.2027: 10 % plus 15 € per prescription (§ 61 SGB V new, BGBl. 2026 I Nr. 228); first treatment day decides 10 € vs 15 €; all four disciplines
 /blog/jahreswechsel-heilmittelpraxis-2027-checkliste.html — Year-end checklist 2026/2027 for Heilmittel practices: 15 € co-payment, exemptions, new Physio prices, Blanko flat fee 20524 dropped, ICD-10-GM 2026 stays valid, 9-month billing deadline, TP5 version 22
-/pricing.md — Machine-readable pricing breakdown (Solo 59 €, Praxis 149 €, Team 249 € net/month)
 
 # Last updated
 2026-12-22

@@ -1186,6 +1186,10 @@ function baueHpnrSeiten(
       const hatZuzahlung = aktuell.zuzahlung != null;
       const satzProzent = zuzRegel?.satz_prozent;
       const voGebuehr = zuzRegel?.verordnungsgebuehr_euro;
+      const voNeu = zuzRegel?.verordnungsgebuehr_neu;
+      const voSatz = voNeu
+        ? `Dazu kommt einmal je Verordnung, nicht je Position, die Pauschale: ${voGebuehr} € bei erster Behandlung bis ${formatDatumDe(voNeu.bis_alt)}, ${voNeu.euro} € bei erster Behandlung ab ${formatDatumDe(voNeu.ab)}`
+        : `Die ${voGebuehr} € fallen einmal je Verordnung an, nicht je Position`;
       const altersgrenze = zuzRegel?.altersgrenze_jahre;
       const rechtsgrundlage = zuzRegel?.rechtsgrundlage;
       const befreiung = zuzRegel?.befreiung?.[bereich] || '';
@@ -1204,7 +1208,7 @@ function baueHpnrSeiten(
       if (hatZuzahlung) {
         if (satzProzent != null && voGebuehr != null && altersgrenze != null) {
           tldrTeile.push(
-            `Der Zuzahlungsanteil für Versicherte, die das ${altersgrenze}. Lebensjahr vollendet haben, beträgt ${zuzahlungText}. Die ${voGebuehr} € fallen einmal je Verordnung an, nicht je Position.`
+            `Der Zuzahlungsanteil für Versicherte, die das ${altersgrenze}. Lebensjahr vollendet haben, beträgt ${zuzahlungText}. ${voSatz}.`
           );
         } else {
           tldrTeile.push(`Die anteilige Zuzahlung beträgt ${formatEuro(aktuell.zuzahlung)} je Einheit.`);
@@ -1252,7 +1256,7 @@ function baueHpnrSeiten(
 
       const faqZuzahlungAntwort = hatZuzahlung
         ? satzProzent != null && voGebuehr != null && altersgrenze != null
-          ? `Für Versicherte, die das ${altersgrenze}. Lebensjahr vollendet haben, beträgt der Anteil je Einheit ${zuzahlungText}. Die ${voGebuehr} € fallen einmal je Verordnung an, nicht je Position${rechtsgrundlage ? ` (${rechtsgrundlage})` : ''}. ${befreiung}`.trim()
+          ? `Für Versicherte, die das ${altersgrenze}. Lebensjahr vollendet haben, beträgt der Anteil je Einheit ${zuzahlungText}. ${voSatz}${rechtsgrundlage ? ` (${rechtsgrundlage})` : ''}. ${befreiung}`.trim()
           : `Die anteilige Zuzahlung beträgt ${formatEuro(aktuell.zuzahlung)} je Einheit.`
         : 'Für diese Positionsnummer fällt keine Zuzahlung an.';
 

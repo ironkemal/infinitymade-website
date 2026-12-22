@@ -6,6 +6,7 @@
   "zuzahlung": {
     "satz_prozent": 10,
     "verordnungsgebuehr_euro": 10,
+    "verordnungsgebuehr_neu": { "euro": 15, "ab": "2027-01-01", "bis_alt": "2026-12-31", "beleg": "§ 61 Satz 3 SGB V in der ab 01.01.2027 geltenden Fassung" },
     "altersgrenze_jahre": 18,
     "rechtsgrundlage": "§ 32 Abs. 2 in Verbindung mit § 61 SGB V",
     "befreiung": {

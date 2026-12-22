@@ -1985,7 +1985,7 @@ test('Render: alle Seitenfamilien erfüllen rechtliche Pflichten, Preise, Zuzahl
   assert.ok(p78010Html.includes('35,16 €'));
   assert.ok(p78010Html.includes('für Versicherte, die das 18. Lebensjahr vollendet haben'));
   assert.ok(p78010Html.includes('10 % des Preises je Einheit (Anlage 2, nachrichtlich)'));
-  assert.ok(p78010Html.includes('Die 10 € fallen einmal je Verordnung an, nicht je Position.'));
+  assert.ok(p78010Html.includes('Dazu kommt einmal je Verordnung, nicht je Position, die Pauschale: 10 € bei erster Behandlung bis 31.12.2026, 15 € bei erster Behandlung ab 01.01.2027.'));
   assert.ok(p78010Html.includes('Vertrag § 8 Abs. 3'));
   assert.ok(p78010Html.includes('§ 3 Preisvereinbarung ab dem 01.07.2026 (Historie: § 2, ab 01.07.2025)'));
 
