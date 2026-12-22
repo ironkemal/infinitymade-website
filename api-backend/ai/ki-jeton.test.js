@@ -603,7 +603,9 @@ test('deploymentTranscribe in payload parsed and validated', async () => {
   );
 });
 
-test('Konsey 21.12.2026 (guvenlik): 403 oder 503 ki_nicht_freigeschaltet loescht RAM-Token sofort', async () => {
+// Antwortform wie merkez/server.js: Grund steht in `fehler` (22.12.2026: Test nutzte `code`, der Fehler blieb unbemerkt).
+for (const [status, grund] of /** @type {[number, string][]} */ ([[503, 'ki_aus'], [503, 'ki_nicht_freigeschaltet'], [403, 'vertrag_beendet']])) {
+test(`Konsey 21.12.2026 (guvenlik): ${status} ${grund} loescht RAM-Token sofort`, async () => {
   const fakeNow = 1_760_000_000_000;
   /** @type {any} */
   let antwort = {
@@ -629,15 +631,39 @@ test('Konsey 21.12.2026 (guvenlik): 403 oder 503 ki_nicht_freigeschaltet loescht
   const tok = await client.getToken();
   assert.equal(tok.token, 'sample-valid-token-value-12345');
 
-  // 2. Merkez meldet 503 ki_nicht_freigeschaltet -> RAM-Token muss sofort weg sein (kein Fallback!)
-  antwort = { status: 503, ok: false, json: { code: 'ki_nicht_freigeschaltet' } };
+  // 2. Merkez sperrt -> RAM-Token muss sofort weg sein (kein Fallback!)
+  antwort = { status, ok: false, json: { fehler: grund } };
   await assert.rejects(
     () => client.getToken({ forceRefresh: true }),
-    (/** @type {unknown} */ err) => /** @type {{ code?: string }} */ (err).code === 'ki_nicht_freigeschaltet'
+    (/** @type {unknown} */ err) => /** @type {{ code?: string }} */ (err).code === grund
   );
   // Auch ohne forceRefresh darf der alte RAM-Token nicht mehr geliefert werden
   await assert.rejects(
     () => client.getToken(),
-    (/** @type {unknown} */ err) => /** @type {{ code?: string }} */ (err).code === 'ki_nicht_freigeschaltet'
+    (/** @type {unknown} */ err) => /** @type {{ code?: string }} */ (err).code === grund
   );
+});
+}
+
+test('503 dienst (voruebergehend) behaelt das noch gueltige RAM-Token', async () => {
+  const fakeNow = 1_760_000_000_000;
+  /** @type {any} */
+  let antwort = {
+    status: 200,
+    ok: true,
+    json: {
+      token: 'sample-valid-token-value-12345', // secret-scan: ignore
+      exp: Math.floor(fakeNow / 1000) + 3600,
+      endpoint: `https://${FAKE_HOST}`,
+      deployment: 'gpt-4o-mini',
+      region: 'swedencentral',
+      apiVersion: '2024-10-21'
+    }
+  };
+  const client = createJetonClient({
+    config: makeJetonConfig(), merkezFetchImpl: async () => antwort, now: () => fakeNow, allowedHosts: ALLOWED_HOSTS
+  });
+  await client.getToken();
+  antwort = { status: 503, ok: false, json: { fehler: 'dienst' } };
+  assert.equal((await client.getToken({ forceRefresh: true })).token, 'sample-valid-token-value-12345');
 });

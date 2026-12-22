@@ -432,11 +432,13 @@ export function createJetonClient(options = {}) {
 
     // Konsey 21.12.2026 (guvenlik): Bei expliziter KI-Sperre/Deaktivierung durch Merkez
     // sofortigen RAM-Token-Reset erzwingen (kein 60-Min.-Rest-Token im Speicher).
-    if (res?.status === 403 || (res?.status === 503 && (body?.code === 'ki_aus' || body?.code === 'ki_nicht_freigeschaltet'))) {
+    // Merkez nennt den Grund im Feld `fehler` (merkez/server.js, README), nicht in `code`.
+    const sperrgrund = body?.fehler ?? body?.code;
+    if (res?.status === 403 || (res?.status === 503 && (sperrgrund === 'ki_aus' || sperrgrund === 'ki_nicht_freigeschaltet'))) {
       currentToken = null;
       throw makeJetonError(
         'KI-Paket ist derzeit pausiert oder nicht freigeschaltet',
-        body?.code || 'AI_KI_PAUSIERT',
+        typeof sperrgrund === 'string' && sperrgrund ? sperrgrund : 'AI_KI_PAUSIERT',
         503
       );
     }
