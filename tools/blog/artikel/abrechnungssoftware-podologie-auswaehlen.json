@@ -1,0 +1,112 @@
+{
+  "slug": "abrechnungssoftware-podologie-auswaehlen",
+  "datum": "2027-01-08",
+  "stand": "2026-12-22",
+  "suchphrase": "Abrechnungssoftware Podologie",
+  "titel": "Abrechnungssoftware Podologie: die Prüfliste für die Demo | Praxura",
+  "ueberschrift": "Abrechnungssoftware für Podologie auswählen",
+  "kurzname": "Abrechnungssoftware prüfen",
+  "beschreibung": "Was ein Abrechnungsprogramm für § 302 leisten muss, was bei der Praxis bleibt und wie Sie jeden Punkt in der Demo mit einer Testaufgabe prüfen.",
+  "rubrik": "Podologie · Abrechnung",
+  "h1": "Abrechnungssoftware für Podologie:",
+  "h1_soft": "erst testen, dann unterschreiben",
+  "lede": "Eine Abrechnungssoftware für Podologie muss aus Verordnung und erbrachten Leistungen eine Datei nach den Richtlinien zu § 302 SGB V erzeugen. Ob sie das für Ihren Alltag tut, sehen Sie in der Demo nur, wenn Sie selbst Testaufgaben stellen, statt eine vorbereitete Vorführung anzuschauen.",
+  "abschnitte": [
+    {
+      "nav": "Aufgaben",
+      "tag": "Grundlagen",
+      "titel": "Was muss ein Abrechnungsprogramm für § 302 können?",
+      "lede": "Es muss Abrechnungsdaten liefern, die Vertrag und Richtlinien entsprechen. Abrechnungen, die das nicht tun, weisen die Krankenkassen nach § 18 Abs. 2 des Podologievertrags ab.",
+      "bloecke": [
+        ["Pflicht zur Datei", "Nach § 18 Abs. 3 des Vertrags nach § 125 SGB V übermitteln zugelassene Leistungserbringer ihre Abrechnungen elektronisch oder maschinell verwertbar. Liegt es an der Praxis, dass das nicht gelingt, darf die Kasse den Rechnungsbetrag um 5 Prozent kürzen."],
+        ["Inhalt", "Anzugeben sind der siebenstellige Schlüssel der Leistungserbringergruppe und die fünfstelligen Positionsnummern aus der Vergütungsvereinbarung (§ 18 Abs. 7). Enthält die Verordnung ICD-10-Schlüssel, gehören sie in den Datensatz (§ 18 Abs. 10)."],
+        ["Mehr als die Datei", "Zur Abrechnung gehören nach § 2 Abs. 1 der Richtlinien auch die Verordnungen im Original, eine Gesamtaufstellung und der Begleitzettel für Urbelege. Ein gutes Programm druckt, was davon auf Papier mitgeht."],
+        ["Versionen", "Die Technische Anlage wird regelmäßig neu gefasst. Version 22 gilt ab dem 01.02.2027, Version 21 wird nur noch bis zum 30.04.2027 angenommen. Fragen Sie nach dem Termin, an dem der Anbieter umstellt."]
+      ]
+    },
+    {
+      "nav": "Prüfliste",
+      "tag": "Demo",
+      "titel": "Zwölf Testaufgaben für die Software-Demo",
+      "lede": "Bringen Sie eine erfundene Verordnung mit und lassen Sie jeden Punkt am Bildschirm zeigen. Eine Zusage im Gespräch zählt nicht als erfüllter Punkt.",
+      "tabelle": [
+        ["Prüfpunkt", "Testaufgabe in der Demo", "Fundstelle"],
+        ["Institutionskennzeichen", "Eigenes IK anlegen und zeigen, wo es in Datei und Belegen erscheint", "Vertrag § 17, § 18 Abs. 6"],
+        ["Annahmestelle", "Eine Kasse wählen und die zuständige Datenannahmestelle anzeigen lassen", "Technische Anlage 1, Kostenträgerdatei"],
+        ["Positionsnummern", "Leistung erfassen und Positionsnummer samt Preisstand zum Behandlungstag zeigen", "Vertrag § 18 Abs. 7"],
+        ["ICD-10", "Zwei Diagnoseschlüssel eintragen und prüfen, ob beide im Datensatz stehen", "Vertrag § 18 Abs. 10"],
+        ["Hausbesuch", "Hausbesuch erfassen, obwohl auf der Verordnung nicht „Ja“ angekreuzt ist. Kommt eine Warnung?", "Anlage 3, Ziffer 5 c"],
+        ["Zwischenrechnung", "Nach der dritten Behandlungseinheit eine Zwischenrechnung anlegen", "Vertrag § 18 Abs. 12a"],
+        ["Frist", "Eine Verordnung mit altem Abschlussdatum suchen lassen. Wird die Frist angezeigt?", "Vertrag § 18 Abs. 5"],
+        ["Sammelrechnung", "Mehrere abgeschlossene Verordnungen zu einem Lauf bündeln", "Vertrag § 18 Abs. 4"],
+        ["Belegnummer", "Belegnummern vergeben und die passende Sortierreihenfolge ausgeben", "Richtlinien § 4 Abs. 1 und 2"],
+        ["Erprobung", "Eine Datei als Test oder Erprobung kennzeichnen", "Anhang 2 zur Anlage 1, Abschnitte 5 und 6"],
+        ["Zertifikat", "Zeigen, womit verschlüsselt wird und wie ein neues Zertifikat eingespielt wird", "Security-Schnittstelle, Abschnitt 4.5"],
+        ["Korrektur", "Eine gekürzte Rechnung als Korrekturrechnung neu aufsetzen", "Gemeinsame Umsetzungsempfehlungen, Verarbeitungskennzeichen 04"]
+      ],
+      "bloecke": [
+        ["Auswertung", "Notieren Sie je Zeile eines von drei Ergebnissen: gezeigt, nur beschrieben oder fehlt. Vergleichen Sie zwei Programme anhand derselben Verordnung, sonst vergleichen Sie zwei Verkaufsgespräche."],
+        ["Fehlerfall", "Lassen Sie mindestens einmal absichtlich etwas weg, etwa die Unterschrift zu einem Termin. Ein Programm, das die Datei trotzdem ohne Hinweis erzeugt, verlagert den Fehler zur Kasse."]
+      ]
+    },
+    {
+      "nav": "Ihre Aufgaben",
+      "tag": "Zuständigkeit",
+      "titel": "Was bleibt trotz Software Aufgabe der Praxis?",
+      "lede": "Zulassung, Kennzeichen, Zertifikat und Originalbelege bleiben bei Ihnen. Eine Software bereitet vor, sie verantwortet die Abrechnung nicht.",
+      "tabelle": [
+        ["Aufgabe", "Wer kümmert sich", "Was Sie vorher klären"],
+        ["Institutionskennzeichen", "Praxis", "Bankverbindung beim IK aktuell halten, denn sie ist für Zahlungen verbindlich"],
+        ["Zertifikat", "Praxis", "Gültigkeit grundsätzlich höchstens ein Jahr, Verlängerung in den Kalender"],
+        ["Annahmestellen", "Praxis mit Unterstützung der Software", "Daten und Papierbelege können an verschiedene Stellen gehen"],
+        ["Begleitzettel und Urbelege", "Praxis", "Kennzeichnen, sortieren, verschicken"],
+        ["Unterschriften", "Praxis", "Am Behandlungstag auf der Rückseite der Verordnung (Vertrag § 5)"],
+        ["Rückmeldungen der Kasse", "Praxis", "Wer liest Absetzungen und hält die Fristen ein?"]
+      ],
+      "bloecke": [
+        ["Zahlungseingang", "Die Kasse zahlt nach § 18 Abs. 14 innerhalb von 21 Kalendertagen. Als Rechnungseingang gilt erst der Tag, an dem Daten und rechnungsbegründende Unterlagen vollständig vorliegen (§ 18 Abs. 4)."],
+        ["Zertifikat und Wege", "Wie Zertifikat, Verschlüsselung und Annahmestellen zusammenhängen, erklärt der Beitrag zu <a href=\"/blog/paragraph-302-dakota-zertifikat-datenannahmestellen.html\">§ 302, dakota und Datenannahmestellen</a>. Den Ablauf eines Laufs finden Sie unter <a href=\"/blog/podologie-abrechnen-krankenkasse-302.html\">Podologie mit der Krankenkasse abrechnen</a>."]
+      ]
+    },
+    {
+      "nav": "Abrechnungszentrum",
+      "tag": "Alternative",
+      "titel": "Wann ist ein Abrechnungszentrum die bessere Wahl?",
+      "lede": "Ein Abrechnungszentrum passt, wenn niemand in der Praxis Zertifikat, Versand und Rückfragen zuverlässig übernehmen kann. Die Verantwortung geben Sie dabei nicht ab.",
+      "bloecke": [
+        ["Vertragslage", "Beauftragen Sie eine Abrechnungsstelle, informieren Sie die Kassen über Beginn und Ende, Namen und IK der Stelle und eine Inkassovollmacht. Die Stelle darf nur maschinell abrechnen und handelt als Ihr Erfüllungsgehilfe nach § 278 BGB (§ 18 Abs. 15)."],
+        ["Geldfluss", "Mit Inkassovollmacht zahlt die Kasse mit befreiender Wirkung an die Abrechnungsstelle (§ 18 Abs. 16). Prüfen Sie deshalb, wann die Stelle an Sie weiterleitet und was im Fall ihrer Insolvenz geregelt ist."],
+        ["Entscheidung", "Fragen Sie sich, wer in Ihrer Praxis eine Absetzung innerhalb der Frist beantwortet. Fällt Ihnen niemand ein, ist der Dienstleister die ehrlichere Wahl. Die Abwägung im Einzelnen steht unter <a href=\"/blog/heilmittel-selbst-abrechnen-vs-abrechnungszentrum.html\">Selbst abrechnen oder Abrechnungszentrum</a>."]
+      ]
+    },
+    {
+      "nav": "Praxura",
+      "tag": "Einordnung",
+      "titel": "Wo steht Praxura in dieser Prüfliste?",
+      "lede": "Praxura bereitet die Abrechnung nach § 302 vor und ist kein Abrechnungszentrum. Die Praxis signiert mit ihrem eigenen Zertifikat und reicht selbst ein.",
+      "bloecke": [
+        ["Selbst prüfen", "Legen Sie dieselbe Prüfliste auch hier an. Die Funktionen stehen auf der Seite zur <a href=\"/heilmittelabrechnung-software.html\">Heilmittelabrechnung</a>, die Arbeit mit Verordnung und Befund auf der Seite zur <a href=\"/praxissoftware-podologie.html\">Praxissoftware für Podologie</a>."],
+        ["Vor dem Wechsel", "Klären Sie bei jedem Anbieter, wie offene Verordnungen aus dem alten Programm abgerechnet werden. Rechnen Sie begonnene Fälle möglichst dort zu Ende, wo sie vollständig dokumentiert sind."]
+      ]
+    }
+  ],
+  "merksatz": "Eine Software ist erst geprüft, wenn Sie den Fehlerfall gesehen haben und wissen, wer in Ihrer Praxis den nächsten Schritt macht.",
+  "faq": [
+    ["Ist ein Abrechnungsprogramm für Podologiepraxen Pflicht?", "Vorgeschrieben ist das Ergebnis: Die Abrechnung muss elektronisch oder maschinell verwertbar ankommen. Sie können dafür eigene Software nutzen oder eine Abrechnungsstelle beauftragen."],
+    ["Kann ich eine neue Software vor dem ersten echten Lauf testen?", "Das Prüfverfahren sieht für Leistungserbringer eine Erprobung vor, mit der Sie jederzeit beginnen können. Sie endet, wenn die Kasse Sie zum Echtverfahren zulässt. Klären Sie Ablauf und Belege mit der jeweiligen Annahmestelle."],
+    ["Muss ich beim Wechsel des Programms ein neues IK beantragen?", "Das Institutionskennzeichen gehört zu Ihrer Praxis und nicht zum Programm. Lassen Sie sich trotzdem zeigen, wie IK und Zertifikat in das neue Programm übernommen werden."],
+    ["Wer haftet, wenn die Datei fehlerhaft ist?", "Gegenüber der Kasse rechnet Ihre Praxis ab, auch wenn ein Programm oder eine Stelle die Datei erstellt. Was der Anbieter Ihnen schuldet, steht in Ihrem Vertrag mit ihm."]
+  ],
+  "quellen": [
+    { "titel": "Vertrag nach § 125 Abs. 1 SGB V Podologie, Lesefassung", "url": "https://www.gkv-spitzenverband.de/media/dokumente/krankenversicherung/ambulante-leistungen/heilmittel/vertraege-125abs1/podologie/20250617-podologie-vertrag-lesefassung.pdf", "stelle": "§§ 5, 17, 18" },
+    { "titel": "Richtlinien nach § 302 Abs. 2 SGB V, Richtlinientext", "url": "https://www.gkv-datenaustausch.de/media/dokumente/leistungserbringer_1/sonstige_leistungserbringer/Richtlinien-Text_061120.pdf", "stelle": "§§ 2, 4" },
+    { "titel": "Anhang 2 zur Technischen Anlage 1: Prüfverfahren", "url": "https://www.gkv-datenaustausch.de/media/dokumente/leistungserbringer_1/sonstige_leistungserbringer/technische_anlagen_aktuell_4/ANHANG2_TAV5.pdf", "stelle": "Abschnitte 5 und 6" },
+    { "titel": "GKV-Datenaustausch: Sonstige Leistungserbringer, Technische Anlagen", "url": "https://www.gkv-datenaustausch.de/leistungserbringer/sonstige_leistungserbringer/sonstige_leistungserbringer.jsp", "stelle": "Anlage 1 Version 22" }
+  ],
+  "cta_titel": "Die Prüfliste am eigenen Fall durchgehen",
+  "cta_text": "Sehen Sie sich an, wie Praxura Verordnung, Befund und Abrechnungsvorbereitung in der Podologie zusammenführt.",
+  "cta_link": ["/praxissoftware-podologie.html", "Praxissoftware für Podologie"],
+  "karte_titel": "Abrechnungssoftware <em>richtig testen</em>",
+  "karte_text": "Zwölf Testaufgaben für die Demo, mit Fundstelle, und was trotz Software bei der Praxis bleibt.",
+  "llms": "Checklist of twelve demo test tasks for choosing German podiatry billing software under Section 302 SGB V, with the contract duties that stay with the practice and when a billing centre fits better."
+}

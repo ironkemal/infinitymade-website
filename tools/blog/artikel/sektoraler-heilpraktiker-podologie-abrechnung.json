@@ -1,0 +1,122 @@
+{
+  "slug": "sektoraler-heilpraktiker-podologie-abrechnung",
+  "datum": "2027-03-02",
+  "stand": "2026-12-22",
+  "suchphrase": "sektoraler Heilpraktiker Podologie Abrechnung",
+  "titel": "Sektoraler Heilpraktiker Podologie: Abrechnung | Praxura",
+  "ueberschrift": "Sektoraler Heilpraktiker Podologie: So rechnen Sie ab",
+  "kurzname": "Sektoraler HP Podologie",
+  "beschreibung": "Sektoraler Heilpraktiker Podologie: Was die Erlaubnis erlaubt, warum die gesetzliche Kasse nicht zahlt, wie Sie abrechnen und wie sich die Länder unterscheiden.",
+  "rubrik": "Podologie · Heilpraktiker",
+  "h1": "Sektoraler Heilpraktiker Podologie",
+  "h1_soft": "Befugnisse, Abrechnung und Unterschiede zur Verordnung",
+  "lede": "Leistungen aus der sektoralen Heilpraktikererlaubnis rechnen Sie mit den Patientinnen und Patienten selbst ab, nicht mit der gesetzlichen Krankenkasse. Die Erlaubnis lässt Sie auf dem Gebiet der Podologie ohne ärztliche Verordnung Heilkunde ausüben; eine private Versicherung erstattet nur, was ihr Vertrag vorsieht.",
+  "abschnitte": [
+    {
+      "nav": "Befugnis",
+      "tag": "Rechtsprechung",
+      "titel": "Was erlaubt die sektorale Heilpraktikererlaubnis Podologie?",
+      "lede": "Das Bundesverwaltungsgericht hat am 29. August 2024 entschieden, dass einer ausgebildeten Podologin die Heilpraktikererlaubnis beschränkt auf den Bereich der Podologie erteilt werden kann (BVerwG 3 C 4.23).",
+      "bloecke": [
+        ["Warum es sie braucht", "Als Gesundheitsfachberuf setzt die Podologie für heilkundliche Behandlungen die ärztliche Verordnung voraus. Ohne Verordnung ist eine Erlaubnis nach § 1 Heilpraktikergesetz nötig. Heilkunde ohne Erlaubnis ist strafbar (§ 5 HeilprG)."],
+        ["Was darunter fällt", "Erlaubnispflichtig ist nur die heilkundliche Tätigkeit. Das Gericht nennt als Rahmen die Behandlungsmaßnahmen der Ausbildung, etwa manuelle, apparative, medikamentöse und physikalische Maßnahmen, Verbandtechniken und Entlastungen."],
+        ["Grenze", "Die Erlaubnis gilt nur für das Gebiet der Podologie. Was darüber hinausgeht, gehört zu Ärztinnen, Ärzten oder allgemeinen Heilpraktikern."]
+      ]
+    },
+    {
+      "nav": "Kasse",
+      "tag": "GKV",
+      "titel": "Zahlt die gesetzliche Krankenkasse?",
+      "lede": "Nein, nicht auf Grundlage der Heilpraktikererlaubnis. Podologie als Heilmittel läuft über die ärztliche Verordnung und zugelassene Leistungserbringer.",
+      "bloecke": [
+        ["Verordnung", "Hilfeleistungen anderer Personen dürfen nur erbracht werden, wenn eine Ärztin oder ein Arzt sie angeordnet hat und verantwortet (§ 15 Abs. 1 SGB V). Die Heilmittel-Richtlinie regelt allein die ärztliche Verordnung."],
+        ["Zulassung", "Heilmittel geben an Versicherte nur zugelassene Leistungserbringer ab (§ 124 Abs. 1 SGB V). Eine Heilpraktikererlaubnis ersetzt diese Zulassung nicht."],
+        ["Kostenerstattung", "Auch wer Kostenerstattung gewählt hat, darf Leistungserbringer außerhalb des Vierten Kapitels nur nach vorheriger Zustimmung der Kasse nutzen (§ 13 Abs. 2 SGB V). Heilpraktiker stehen dort nicht. Sagen Sie deshalb keine Erstattung zu."]
+      ]
+    },
+    {
+      "nav": "Vergleich",
+      "tag": "Zwei Wege",
+      "titel": "Worin unterscheidet sich das von der Behandlung auf Verordnung?",
+      "lede": "Dieselbe Praxis kann beide Wege anbieten. Trennen Sie sie in Termin, Akte und Rechnung.",
+      "tabelle": [
+        ["Frage", "Auf ärztliche Verordnung (Kasse)", "Als sektoraler Heilpraktiker"],
+        ["Wer veranlasst die Behandlung?", "Ärztin oder Arzt", "Sie selbst nach eigener Befunderhebung"],
+        ["Wer zahlt?", "Kasse, dazu die gesetzliche Zuzahlung", "Patientin oder Patient, gegebenenfalls mit Erstattung"],
+        ["Preis", "Vergütungsanlage zum Vertrag", "frei vereinbart, sonst die übliche Vergütung"],
+        ["Abrechnungsweg", "Datenübermittlung nach § 302 SGB V", "private Rechnung"],
+        ["Zulassung", "nach § 124 SGB V", "Erlaubnis nach dem Heilpraktikergesetz"]
+      ],
+      "bloecke": [
+        ["Keine Mischung", "Stellen Sie Versicherten nichts privat in Rechnung, was als verordnete Kassenleistung abgegolten ist. Beschreiben Sie private Zusatzleistungen getrennt. Den Kassenweg erklärt <a href=\"/blog/podologie-abrechnen-krankenkasse-302.html\">Abrechnen mit der Krankenkasse</a>."]
+      ]
+    },
+    {
+      "nav": "Rechnung",
+      "tag": "Selbstzahler",
+      "titel": "Wie rechnen Sie als sektoraler Heilpraktiker ab?",
+      "lede": "Vereinbaren Sie den Preis vorher und informieren Sie in Textform über die voraussichtlichen Kosten (§ 630c Abs. 3 BGB).",
+      "bloecke": [
+        ["Honorar", "Ist nichts vereinbart, gilt die übliche Vergütung (§ 612 Abs. 2 BGB). Eine schriftliche Preisliste und eine Unterschrift vor Behandlungsbeginn vermeiden Streit."],
+        ["GebüH", "Das Gebührenverzeichnis für Heilpraktiker stammt aus den 1980er-Jahren. Es ist rechtlich nicht verbindlich, wird aber von Versicherern und Beihilfestellen oft als Maßstab für Erstattungen herangezogen."],
+        ["Private Versicherung", "Sie erstattet im vereinbarten Umfang (§ 192 Abs. 1 VVG). Ob Leistungen eines sektoralen Heilpraktikers eingeschlossen sind, muss die versicherte Person beim Versicherer erfragen. Halten Sie im Aufklärungsblatt fest, dass der Rechnungsbetrag unabhängig von der Erstattung geschuldet ist."],
+        ["Umsatzsteuer", "§ 4 Nr. 14 Buchst. a UStG befreit Heilbehandlungen aus der Tätigkeit als Heilpraktiker. Der Anwendungserlass nennt für die beschränkte Erlaubnis ausdrücklich nur die Physiotherapie. Klären Sie die Befreiung für die Podologie vorab mit Ihrer Steuerberatung. Die Befreiung setzt ein therapeutisches Ziel voraus (UStAE 4.14.1 Abs. 4); kosmetische Leistungen sind nicht befreit. Pflichtangaben und Muster stehen im Artikel <a href=\"/blog/rechnung-schreiben-podologie-fusspflege.html\">Rechnung für Fußpflege</a>."],
+        ["Akte", "Sie veranlassen die Behandlung selbst, also dokumentieren Sie auch Befund, Indikation und Aufklärung. Die Pflichtpunkte zeigt <a href=\"/blog/podologie-dokumentation-pflichten.html\">Dokumentation in der Podologie</a>."]
+      ]
+    },
+    {
+      "nav": "Länder",
+      "tag": "Verfahren",
+      "titel": "Wie unterscheiden sich die Bundesländer?",
+      "lede": "Zuständig sind Behörden vor Ort, und das Verfahren ist verschieden. Die Tabelle zeigt drei Beispiele aus veröffentlichten Unterlagen, keine Regel für das ganze Land.",
+      "tabelle": [
+        ["Stelle", "Weg zur Erlaubnis", "Genannte Gebühren"],
+        ["Landratsamt Karlsruhe (Baden-Württemberg), Stand November 2026", "mündlich-praktische Kenntnisüberprüfung", "534 € Überprüfung, 200 € Erteilung"],
+        ["Landkreis Teltow-Fläming (Brandenburg)", "Entscheidung nach Aktenlage mit vier Jahren Berufstätigkeit und Nachqualifikation von mindestens 50 und 10 Unterrichtsstunden", "294 €"],
+        ["Kreis Steinfurt (Nordrhein-Westfalen), Antragsformular", "mündliche Überprüfung oder Prüfung nach Aktenlage", "Überprüfung 90 € zuzüglich Auslagen, Aktenlage 130 €, Urkunde jeweils 60 €"]
+      ],
+      "bloecke": [
+        ["Allgemeine Bedingungen", "Die Erlaubnis wird unter anderem nicht vor Vollendung des 25. Lebensjahres erteilt (§ 2 Abs. 1 der Ersten Durchführungsverordnung zum HeilprG)."],
+        ["Vorgehen", "Fragen Sie beim Gesundheitsamt oder der Kreisverwaltung Ihres Wohnsitzes nach Verfahren, Unterlagen und aktueller Gebühr, bevor Sie einen Kurs buchen."]
+      ]
+    },
+    {
+      "nav": "Praxis",
+      "tag": "Organisation",
+      "titel": "Wie organisieren Sie beide Wege im Alltag?",
+      "lede": "Kennzeichnen Sie schon beim Termin, ob eine Verordnung vorliegt oder die Behandlung auf eigener Entscheidung beruht.",
+      "bloecke": [
+        ["Am Empfang", "Ohne Verordnung: Kostenblatt aushändigen, Unterschrift einholen, dann behandeln."],
+        ["Werbung und Schild", "Die Erlaubnis ist auf die Podologie beschränkt. Werben Sie nur für dieses Gebiet und lesen Sie vor dem Druck von Schild und Flyer die Auflagen in Ihrem Bescheid."],
+        ["Software", "Praxura bereitet die Kassenabrechnung nach § 302 vor, die Sie selbst einreichen. Eine eigene Gebührenlogik nach GebüH nennt unsere <a href=\"/praxissoftware-podologie.html\">Seite zur Praxissoftware</a> nicht."]
+      ]
+    }
+  ],
+  "merksatz": "Die Erlaubnis öffnet die Behandlung ohne Verordnung, nicht den Zugang zum Geld der gesetzlichen Kasse.",
+  "faq": [
+    ["Darf ich eine Kassenpatientin ohne Verordnung als Selbstzahlerin behandeln?", "Mit der sektoralen Erlaubnis dürfen Sie heilkundlich ohne Verordnung behandeln. Erklären Sie vorher, dass sie die Kosten selbst trägt, und weisen Sie darauf hin, wenn eine Verordnung möglich wäre."],
+    ["Brauche ich für Fußpflege ohne Krankheitsbezug die Erlaubnis?", "Maßnahmen, die keine Heilkunde sind, unterliegen der Erlaubnispflicht nach § 1 Heilpraktikergesetz nicht (BVerwG 3 C 4.23)."],
+    ["Ist eine Verordnung eines Heilpraktikers eine Kassenverordnung?", "Nein. Für die Kassenversorgung zählt die vertragsärztliche Verordnung."],
+    ["Galt das Urteil nur für Oldenburg?", "Entschieden wurde ein Fall aus Oldenburg. Die Rechtsfrage, ob eine auf Podologie beschränkte Erlaubnis möglich ist, hat das Bundesverwaltungsgericht allgemein beantwortet. Die Kenntnisüberprüfung oder ihr Ersatz bleibt nötig."]
+  ],
+  "quellen": [
+    { "titel": "BVerwG, Urteil vom 29.08.2024, 3 C 4.23", "url": "https://www.bverwg.de/de/290824U3C4.23.0", "stelle": "Leitsatz, Rn. 14, 18, 21, 22" },
+    { "titel": "Heilpraktikergesetz § 1", "url": "https://www.gesetze-im-internet.de/heilprg/__1.html", "stelle": "§ 1 HeilprG" },
+    { "titel": "Erste Durchführungsverordnung zum Heilpraktikergesetz § 2", "url": "https://www.gesetze-im-internet.de/heilprgdv_1/__2.html", "stelle": "§ 2 Abs. 1" },
+    { "titel": "§ 13 SGB V Kostenerstattung", "url": "https://www.gesetze-im-internet.de/sgb_5/__13.html", "stelle": "§ 13 Abs. 2 SGB V" },
+    { "titel": "§ 15 SGB V", "url": "https://www.gesetze-im-internet.de/sgb_5/__15.html", "stelle": "§ 15 Abs. 1 SGB V" },
+    { "titel": "§ 612 BGB Vergütung", "url": "https://www.gesetze-im-internet.de/bgb/__612.html", "stelle": "§ 612 Abs. 2 BGB" },
+    { "titel": "§ 192 Versicherungsvertragsgesetz", "url": "https://www.gesetze-im-internet.de/vvg_2008/__192.html", "stelle": "§ 192 Abs. 1 VVG" },
+    { "titel": "Verband Unabhängiger Heilpraktiker: GebüH", "url": "https://heilpraktikerverband.de/aktuelles/aktuelle-meldungen/906-recht-und-honorar-gebuehrenverzeichnis-fuer-heilpraktiker-gebueh-quo-vadis", "stelle": "Verbandsbeitrag zum Status des GebüH" },
+    { "titel": "Landratsamt Karlsruhe: Merkblatt sektorale Heilpraktikererlaubnis", "url": "https://www.landkreis-karlsruhe.de/PDF/Infoblatt_Erteilung_Erlaubnis_Heilpraktiker_Physiotherapie_Podologie_Ergotherapie_Logop%C3%A4die.PDF?ObjSvrID=3051&ObjID=9479&ObjLa=1&Ext=PDF&WTR=1&_ts=1759837709", "stelle": "Kenntnisüberprüfung und Gebühren" },
+    { "titel": "Landkreis Teltow-Fläming: Podologie nach Aktenlage", "url": "https://www.teltow-flaeming.de/was-erledige-ich-wo/dienstleistungen/details/heilkunde-beschraenkt-auf-das-gebiet-der-podologie-erlaubnis-zur-ausuebung-nach-aktenlage", "stelle": "Unterlagen und Gebühren" },
+    { "titel": "Kreis Steinfurt: Antragsformular Heilpraktiker Podologie", "url": "https://www.kreis-steinfurt.de/kv_steinfurt/Ressourcen/Gesundheitsamt/Heilpraktiker%20Podologie%20Antragsvordruck.pdf", "stelle": "Gebühren" },
+    { "titel": "Umsatzsteuer-Anwendungserlass (Bundesfinanzministerium)", "url": "https://www.bundesfinanzministerium.de/Content/DE/Downloads/BMF_Schreiben/Steuerarten/Umsatzsteuer/Umsatzsteuer-Anwendungserlass/Umsatzsteuer-Anwendungserlass-aktuell.pdf?__blob=publicationFile", "stelle": "Abschnitt 4.14.1 Abs. 4" }
+  ],
+  "cta_titel": "Kassenweg und Selbstzahler sauber trennen",
+  "cta_text": "Praxura läuft als Ihre eigene Praxis-Cloud mit Terminplanung, Patientenakte und Vorbereitung der §302-Abrechnung.",
+  "cta_link": ["/praxissoftware-podologie.html", "Praxissoftware für Podologie"],
+  "karte_titel": "Sektoraler <em>Heilpraktiker</em> in der Podologie",
+  "karte_text": "Was erlaubt ist, wer zahlt und wie die Länder vorgehen.",
+  "llms": "The German sectoral Heilpraktiker licence for podiatry: confirmed by the Federal Administrative Court in 2024, no statutory insurance payment, private billing rules, comparison with prescription care and regional licensing differences."
+}

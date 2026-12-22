@@ -1,0 +1,98 @@
+name: Blog-Artikel Freigabe
+
+# Veröffentlicht fällige Artikel aus tools/blog/artikel/ (Dienstag und Freitag laut tools/blog/REDAKTIONSPLAN.md).
+# Täglicher Lauf mit Ersatz-Tick, weil GitHub geplante Läufe unter Last verwirft; freigabe.mjs ist idempotent.
+# Telegram meldet nur Fehler, gestoppte Artikel und einen fast leeren Vorrat.
+
+on:
+  schedule:
+    - cron: '37 5 * * *'
+    - cron: '7 9 * * *'
+  workflow_dispatch:
+
+concurrency:
+  # gleiche Gruppe wie daten-seiten.yml: beide schreiben auf main
+  group: daten-seiten
+  cancel-in-progress: false
+
+jobs:
+  freigabe:
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Tests
+        run: node --test tools/blog/*.test.js
+
+      - name: Freigeben, committen, pushen
+        id: freigabe
+        run: |
+          set -euo pipefail
+          git config user.name "praxura-daten"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          for versuch in 1 2 3; do
+            if ! git pull --quiet --rebase origin main; then sleep 5; continue; fi
+            node tools/blog/freigabe.mjs
+            git add blog sitemap.xml llms.txt
+            if git diff --cached --quiet; then
+              echo "gepushed=false" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            git commit --quiet \
+              -m "content(blog): Freigabe $(node -p 'require("./tools/blog/_lauf.json").datum')" \
+              -m "Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>"
+            if git push --quiet; then
+              echo "gepushed=true" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            git reset --quiet --hard HEAD~1
+          done
+          exit 1
+
+      - name: Auf Vercel-Deploy warten
+        if: steps.freigabe.outputs.gepushed == 'true'
+        run: sleep 120
+
+      - name: IndexNow
+        id: indexnow
+        if: steps.freigabe.outputs.gepushed == 'true'
+        continue-on-error: true
+        run: |
+          set -euo pipefail
+          mapfile -t URLS < <(node -p 'require("./tools/blog/_lauf.json").neu.join("\n")')
+          [ -n "${URLS[0]:-}" ] || exit 0
+          node tools/indexnow.mjs "${URLS[@]}" "https://praxura.de/blog/"
+
+      - name: Telegram bei Problemen
+        if: always() && !cancelled()
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BEKCI_BOT_TOKEN || secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_BEKCI_CHAT_ID || secrets.TELEGRAM_CHAT_ID }}
+          FREIGABE_OUTCOME: ${{ steps.freigabe.outcome }}
+          INDEXNOW_OUTCOME: ${{ steps.indexnow.outcome }}
+        run: |
+          set -euo pipefail
+          TEXT=$(node -e '
+            const fs = require("fs"), t = [];
+            if (process.env.FREIGABE_OUTCOME !== "success") t.push("Veröffentlichung fehlgeschlagen");
+            else {
+              const l = JSON.parse(fs.readFileSync("tools/blog/_lauf.json", "utf8"));
+              if (l.gestoppt.length) t.push(`gestoppt: ${l.gestoppt.join(" | ").slice(0, 600)}`);
+              if (l.neu.length && l.vorrat <= 4) t.push(`nur noch ${l.vorrat} Artikel im Vorrat`);
+            }
+            if (process.env.INDEXNOW_OUTCOME === "failure") t.push("IndexNow fehlgeschlagen");
+            if (t.length) console.log(`Praxura Blog: ${t.join(" · ")}.`);
+          ')
+          [ -n "$TEXT" ] || exit 0
+          curl --silent --fail --max-time 20 -X POST "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage" \
+            --data-urlencode "chat_id=${TELEGRAM_CHAT_ID}" --data-urlencode "text=${TEXT}" > /dev/null

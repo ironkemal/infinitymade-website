@@ -1,0 +1,108 @@
+{
+  "slug": "podologie-verordnung-wie-oft-hoechstmenge",
+  "datum": "2027-01-22",
+  "stand": "2026-12-22",
+  "suchphrase": "Podologie Verordnung wie oft",
+  "titel": "Podologie-Verordnung: wie oft und wie viele Termine? | Praxura",
+  "ueberschrift": "Wie oft darf Podologie verordnet werden?",
+  "kurzname": "Wie oft Podologie",
+  "beschreibung": "Wie oft wird Podologie verordnet? Höchstmenge je Verordnung, Frequenz, Verordnungsfall und langfristiger Bedarf, mit durchgerechnetem Terminplan.",
+  "rubrik": "Podologie · Verordnung",
+  "h1": "Wie oft gibt es eine Podologie-Verordnung?",
+  "h1_soft": "Höchstmenge, Rhythmus und Folgeverordnung",
+  "lede": "Die Heilmittel-Richtlinie begrenzt die Menge je Verordnung, für DF, NF und QF auf 6 Behandlungen, für UI1 auf 8 und für UI2 auf 4. Eine Obergrenze für die Zahl der Verordnungen im Jahr steht dort für DF, NF und QF nicht.",
+  "abschnitte": [
+    {
+      "nav": "Mengen",
+      "tag": "Höchstmenge",
+      "titel": "Wie viele Einheiten passen auf ein Rezept?",
+      "lede": "Die Höchstmenge gilt je Verordnung und hängt nur an der Diagnosegruppe (§ 7 Abs. 5 HeilM-RL).",
+      "tabelle": [
+        ["Gruppe", "Höchstens je Verordnung", "Orientierende Behandlungsmenge", "Frequenz im Katalog"],
+        ["DF, NF, QF", "6", "nicht festgelegt", "alle 4 bis 6 Wochen"],
+        ["UI1", "8", "8", "nach Bedarf"],
+        ["UI2", "4, danach Wiedervorstellung für weitere Einheiten", "8", "nach Bedarf"]
+      ],
+      "bloecke": [
+        ["Begriffe", "Die Höchstmenge ist die Grenze eines Rezepts. Die orientierende Menge beschreibt, womit das Therapieziel in der Regel erreicht wird (§ 7 Abs. 2). Für DF, NF und QF legt die Richtlinie keine fest."],
+        ["Zu viel verordnet", "Steht mehr auf dem Rezept als erlaubt, erbringen und rechnen Sie höchstens die zulässige Menge ab und informieren die Arztpraxis (Anlage 3, Buchstabe f)."]
+      ]
+    },
+    {
+      "nav": "Folgerezept",
+      "tag": "Verordnungsfall",
+      "titel": "Wann zählt ein neues Rezept als neuer Verordnungsfall?",
+      "lede": "Alle Behandlungen wegen derselben Diagnose (gleiche erste drei Stellen des ICD-10-Codes) und derselben Diagnosegruppe bilden einen Verordnungsfall (§ 7 Abs. 1).",
+      "bloecke": [
+        ["Sechs Monate", "Ein neuer Fall beginnt, wenn seit der letzten Verordnung 6 Monate ohne weitere Verordnung für diesen Fall vergangen sind."],
+        ["Je Verordner", "Verordnungsfall und orientierende Menge beziehen sich auf die jeweilige Ärztin oder den jeweiligen Arzt (§ 7 Abs. 3)."],
+        ["Über die Menge hinaus", "Ist das Ziel mit der orientierenden Menge nicht erreicht, sind weitere Verordnungen möglich. Die medizinischen Gründe gehören in die ärztliche Dokumentation (§ 7 Abs. 4)."],
+        ["Nagelspange", "Jeder Zehennagel ist ein eigener Fall. Mehr dazu im Beitrag zur <a href=\"/blog/nagelspangenbehandlung-abrechnen-podologie.html\">Abrechnung der Nagelspange</a>."]
+      ]
+    },
+    {
+      "nav": "Rhythmus",
+      "tag": "Frequenz",
+      "titel": "Welcher Abstand zwischen den Terminen ist erlaubt?",
+      "lede": "Die auf dem Rezept angegebene Frequenz ist bei DF, NF und QF bindend (§ 16 Abs. 3). Bei UI1 und UI2 ist eine andere Angabe als „bei Bedarf“ nur eine Empfehlung (Anlage 3, Buchstabe i). Aus Praxisgründen sind bis zu zwei Werktage mehr oder weniger ohne Rücksprache zulässig (Vertrag § 7 Abs. 6).",
+      "bloecke": [
+        ["Abweichung", "Größere Änderungen aus therapeutischen Gründen stimmen Sie mit der Arztpraxis ab und vermerken sie auf der Rückseite. Die Gesamtzahl der Einheiten bleibt gleich."],
+        ["Ärztliche Wahl", "Laut Fragen-Antworten-Katalog Nr. 36 darf die Arztpraxis bei DF, NF und QF in medizinisch angezeigten Fällen vom Rhythmus von 4 bis 6 Wochen nach oben oder unten abweichen."],
+        ["Lange Pause", "Nach 12 Kalenderwochen ohne Behandlung verfällt die Verordnung. Alle Fristen erklärt der Beitrag zur <a href=\"/blog/podologie-verordnung-gueltigkeit-fristen.html\">Gültigkeit der Verordnung</a>."]
+      ]
+    },
+    {
+      "nav": "Beispiel",
+      "tag": "Erfunden",
+      "titel": "Ein Terminplan von Januar bis August 2027",
+      "lede": "Das folgende Beispiel ist erfunden: eine NF-Verordnung über 6 Behandlungen, ausgestellt am Dienstag, 12.01.2027, Frequenz alle 4 bis 6 Wochen.",
+      "tabelle": [
+        ["Schritt", "Datum", "Warum"],
+        ["Ausstellung", "12.01.2027", "Tag 0 der Frist"],
+        ["Spätester Beginn", "09.02.2027", "28 Kalendertage"],
+        ["Behandlung 1", "19.01.2027", "innerhalb der Frist"],
+        ["Behandlung 2", "23.02.2027", "5 Wochen Abstand"],
+        ["Behandlung 3", "30.03.2027", "5 Wochen Abstand"],
+        ["Behandlung 4", "04.05.2027", "5 Wochen Abstand"],
+        ["Behandlung 5", "08.06.2027", "5 Wochen Abstand"],
+        ["Behandlung 6", "13.07.2027", "5 Wochen Abstand, Verordnung ist voll"]
+      ],
+      "bloecke": [
+        ["Urlaubsfall", "Kommt die Patientin statt am 08.06. erst am 29.06., liegen 8 Wochen dazwischen. Das Rezept bleibt gültig, weil die Unterbrechung unter 12 Wochen liegt. Laut Fragen-Antworten-Katalog Nr. 11 muss eine solche Unterbrechung wegen Krankheit oder Urlaub nicht auf der Verordnung dokumentiert werden. Die 12-Wochen-Grenze nach dem 04.05. läge beim 27.07."],
+        ["Folgerezept", "Soll nach dem 13.07. wieder in 5 Wochen, also am 17.08., behandelt werden, darf das neue Rezept nicht zu früh ausgestellt sein. Ein am 06.07. ausgestelltes müsste bis 03.08. beginnen. Ab dem Ausstellungsdatum 20.07. reicht die 28-Tage-Frist bis zum 17.08."],
+        ["Reihenfolge", "Ein später ausgestelltes Rezept zum selben Fall beginnt erst, wenn das laufende fertig ist (Vertrag § 7 Abs. 5). Der Fragen-Antworten-Katalog Nr. 26 lässt aber einen begründeten Abbruch zu, wenn die neue Verordnung früher vorliegt. Beides sollten Sie dokumentieren."]
+      ]
+    },
+    {
+      "nav": "Langfristig",
+      "tag": "Sonderfälle",
+      "titel": "Gibt es bei Podologie einen langfristigen Heilmittelbedarf?",
+      "lede": "Eine Listenautomatik gibt es für die Podologie nicht: Anlage 2 der HeilM-RL führt nur Diagnosegruppen aus Physiotherapie, Ergotherapie und Sprachtherapie auf.",
+      "bloecke": [
+        ["Was er bewirkt", "Bei langfristigem Bedarf darf für bis zu 12 Wochen verordnet werden, Höchstmenge und orientierende Menge binden dann nicht. Die Stückzahl richtet sich nach der Frequenz (§ 7 Abs. 6)."],
+        ["Antrag", "Bei vergleichbar schweren, dauerhaften Schädigungen kann die versicherte Person einen Antrag bei der Kasse stellen (§ 8 Abs. 3). Ob er durchgeht, entscheidet die Kasse."],
+        ["Besonderer Bedarf", "Die KBV-Diagnoseliste mit Stand 1. Januar 2026 nennt ebenfalls keine Podologie-Gruppe. Regionale Vereinbarungen der Kassenärztlichen Vereinigungen sind möglich, fragen Sie im Zweifel die Arztpraxis."],
+        ["Planung", "Praxura hilft bei der Fristen- und Frequenzkontrolle vor Behandlungsbeginn. Die Termine und die Rücksprache mit der Arztpraxis bleiben Ihre Aufgabe."]
+      ]
+    }
+  ],
+  "merksatz": "Zählen Sie nicht nur die Termine, sondern auch die Tage zwischen dem neuen Rezept und dem ersten Folgetermin.",
+  "faq": [
+    ["Wie viele Podologie-Rezepte gibt es pro Jahr?", "Die Richtlinie nennt für DF, NF und QF keine Höchstzahl an Verordnungen pro Jahr und keine orientierende Menge. Ob und wann weiter verordnet wird, entscheidet die Ärztin oder der Arzt nach dem Bedarf."],
+    ["Kann eine Nagelspange parallel zu einem DF-Rezept laufen?", "Ja. Eine Verordnung für DF, NF oder QF und eine für die Nagelspangenbehandlung können nebeneinander laufen (Fragen-Antworten-Katalog Nr. 33). Die Voraussetzungen der Nagelspange erklärt die <a href=\"/daten/podologie/diagnosegruppe-ui1.html\">Datenseite zu UI1</a>."],
+    ["Zählt die Befundung als Behandlung auf dem Rezept?", "Die Befundungsposition 78030 wird nicht auf der Verordnung angegeben (Fragen-Antworten-Katalog Nr. 5). Bei UI1 und UI2 ist sie nicht abrechenbar (Nr. 6)."],
+    ["Darf ich bei kürzeren Abständen einfach weitere Termine anhängen?", "Nein. Eine Frequenzänderung verändert die Gesamtzahl der Einheiten nicht (Anlage 3, Buchstabe i)."]
+  ],
+  "quellen": [
+    { "titel": "G-BA: Heilmittel-Richtlinie, Fassung vom 15.05.2025", "url": "https://www.g-ba.de/richtlinien/12/", "stelle": "§§ 7, 8, 16, Anlage 2 und Katalog II" },
+    { "titel": "GKV-Spitzenverband: Podologie-Vertrag nach § 125 Absatz 1 SGB V, Lesefassung", "url": "https://www.gkv-spitzenverband.de/media/dokumente/krankenversicherung/ambulante-leistungen/heilmittel/vertraege-125abs1/podologie/20250617-podologie-vertrag-lesefassung.pdf", "stelle": "§§ 6 und 7" },
+    { "titel": "GKV-Spitzenverband: Fragen-Antworten-Katalog Podologie, Stand 24.05.2023", "url": "https://www.gkv-spitzenverband.de/media/dokumente/krankenversicherung/ambulante-leistungen/heilmittel/vertraege-125abs1/podologie/20230524-podologie-fak-bf.pdf", "stelle": "Nr. 5, 6, 11, 26, 33, 36" },
+    { "titel": "KBV: Heilmittel, Diagnoseliste (Stand 1. Januar 2026)", "url": "https://www.kbv.de/praxis/verordnungen/heilmittel", "stelle": "Langfristiger Bedarf und besonderer Verordnungsbedarf" }
+  ],
+  "cta_titel": "Fristen und Frequenzen im Blick behalten",
+  "cta_text": "Wir zeigen Ihnen, wie Praxura Sie bei Fristen und Frequenzen einer Podologie-Verordnung unterstützt.",
+  "cta_link": ["/praxissoftware-podologie.html", "Praxissoftware für Podologie"],
+  "karte_titel": "Podologie-Rezept: <em>wie oft?</em>",
+  "karte_text": "Höchstmengen, Verordnungsfall und ein durchgerechneter Terminplan.",
+  "llms": "Quantity limits, frequency and repeat prescriptions for German podiatry prescriptions, with an invented 2027 appointment schedule and follow-up timing."
+}

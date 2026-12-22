@@ -1,0 +1,104 @@
+{
+  "slug": "podologie-auf-rezept-ohne-diabetes",
+  "datum": "2027-01-05",
+  "stand": "2026-12-22",
+  "suchphrase": "Podologie Verordnung ohne Diabetes",
+  "titel": "Podologie auf Rezept ohne Diabetes: wann das geht | Praxura",
+  "ueberschrift": "Podologie-Verordnung ohne Diabetes: Wann sie möglich ist",
+  "kurzname": "Podologie ohne Diabetes",
+  "beschreibung": "Podologie auf Rezept ohne Diabetes: NF, QF, UI1 und UI2 mit Fundstellen. Was für Polyneuropathie, MS, Parkinson, Rheuma, pAVK und Nagelpilz gilt.",
+  "rubrik": "Podologie · Verordnung",
+  "h1": "Podologie auf Rezept ohne Diabetes",
+  "h1_soft": "Was der Heilmittelkatalog für andere Erkrankungen verlangt",
+  "lede": "Ja, eine Podologie-Verordnung ohne Diabetes ist möglich: über die Diagnosegruppen NF (Neuropathie) und QF (Querschnittsyndrom), bei eingewachsenen Zehennägeln über UI1 und UI2. Eine Erkrankung allein genügt nicht, verlangt ist die beschriebene Schädigung am Fuß.",
+  "abschnitte": [
+    {
+      "nav": "Vier Wege",
+      "tag": "Überblick",
+      "titel": "Welche Diagnosegruppen kommen ohne Diabetes aus?",
+      "lede": "Vier der fünf Podologie-Gruppen setzen keinen Diabetes voraus. Nur DF ist an das diabetische Fußsyndrom gebunden.",
+      "tabelle": [
+        ["Gruppe", "Auslöser laut Heilmittelkatalog", "Beispiele im Katalog", "Heilmittel"],
+        ["NF", "Krankhafte Schädigung am Fuß als Folge einer sensiblen oder sensomotorischen Neuropathie (primär oder sekundär)", "hereditäre sensible und autonome Neuropathie, systemische Autoimmunerkrankungen, Kollagenosen, toxische Neuropathie", "Hornhautabtragung, Nagelbearbeitung oder Komplexbehandlung"],
+        ["QF", "Krankhafte Schädigung am Fuß als Folge eines Querschnittsyndroms, komplett oder inkomplett", "Spina bifida, chronische Myelitis, Syringomyelie, traumatische Rückenmarkschäden", "wie bei NF"],
+        ["UI1", "Unguis incarnatus Stadium 1", "Diagnose L60.0", "Nagelspangenbehandlung"],
+        ["UI2", "Unguis incarnatus Stadium 2 oder 3", "Diagnose L60.0", "Nagelspangenbehandlung"]
+      ],
+      "bloecke": [
+        ["Fundstelle", "Die Zeilen stammen aus dem Zweiten Teil der Heilmittel-Richtlinie, Abschnitt II. Die Beispiele sind nach § 4 Abs. 2 nicht abschließend. Die Einzelwerte stehen auf unseren Datenseiten zu <a href=\"/daten/podologie/diagnosegruppe-nf.html\">NF</a> und <a href=\"/daten/podologie/diagnosegruppe-qf.html\">QF</a>."],
+        ["Kernregel", "§ 3 Abs. 5 HeilM-RL stellt klar: Die Indikation folgt nicht aus der Diagnose allein. Es zählt die Gesamtbetrachtung aus Schädigung, Einschränkung im Alltag und persönlichen Umständen."]
+      ]
+    },
+    {
+      "nav": "Schädigung",
+      "tag": "Voraussetzungen",
+      "titel": "Welche Schädigung muss bei NF und QF vorliegen?",
+      "lede": "Gefordert sind ein herabgesetztes Schmerzempfinden und eine gestörte vegetative Funktion an den Beinen oder Füßen, verursacht durch die Neuropathie oder das Querschnittsyndrom (§ 27 Abs. 1 Nr. 2 HeilM-RL).",
+      "bloecke": [
+        ["Drohender Schaden", "Ohne die Behandlung müssten unumkehrbare Folgeschäden drohen, etwa durch Entzündungen oder gestörte Wundheilung (§ 27 Abs. 2). Als Risikofaktoren nennt die Richtlinie unter anderem tiefe Hyperkeratosen, ein früheres oder anderswo bestehendes Ulkus, Durchblutungsstörungen und Immunschwäche."],
+        ["Sensibilität", "Ärztlich nachzuweisen ist einer dieser Befunde: gestörte Oberflächensensibilität (etwa mit Monofilament), gestörte Tiefensensibilität (etwa mit 128-Hz-Stimmgabel), auffälliger Reflexstatus, Kribbeln oder Brennen, veränderte Nervenleitwerte (§ 27b Abs. 1)."],
+        ["Autonomes Zeichen", "Bei NF und QF kommt ein weiterer Befund hinzu: trockene Haut, veränderter Haarwuchs, Hautverfärbungen oder Ulzerationen an den Beinen (§ 27b Abs. 1 Nr. 2)."],
+        ["Haut und Nagel", "Außerdem muss eine Hyperkeratose oder ein krankhaftes Nagelwachstum vorliegen. Behandelt werden podologisch nur Schädigungen ohne Hautdefekt, also Wagner-Stadium 0 (§ 27 Abs. 3). Eine geschlossene Fehlbeschwielung darf auch an einem Fuß mit Wagner-Stadium 1 bis 5 behandelt werden (§ 27a Abs. 5)."]
+      ]
+    },
+    {
+      "nav": "Erkrankungen",
+      "tag": "Entscheidungstabelle",
+      "titel": "Was gilt bei Polyneuropathie, MS, Parkinson, Rheuma, pAVK und Nagelpilz?",
+      "lede": "Entscheidend ist immer, ob die Ärztin oder der Arzt eine der Schädigungen aus dem Katalog feststellt. Mehrere häufig gefragte Erkrankungen nennt der Podologie-Teil gar nicht.",
+      "tabelle": [
+        ["Erkrankung", "Was die Richtlinie dazu sagt", "Was für eine Verordnung nötig ist", "Fundstelle"],
+        ["Polyneuropathie", "Der Podologie-Teil spricht von sensibler oder sensomotorischer Neuropathie", "NF, wenn die Neuropathie zur beschriebenen Fußschädigung führt", "§ 27 Abs. 1 Nr. 2a, Katalog NF"],
+        ["Multiple Sklerose", "Im Podologie-Teil nicht genannt", "Nur über eine festgestellte Neuropathie (NF) oder ein Querschnittsyndrom (QF) mit den Befunden", "§§ 27, 27b"],
+        ["Parkinson", "Im Podologie-Teil nicht genannt", "Ohne Neuropathie oder Querschnittsyndrom kein Weg über NF oder QF", "§ 27 Abs. 1"],
+        ["Rheuma", "Rheuma selbst nicht genannt. NF führt systemische Autoimmunerkrankungen und Kollagenosen als mögliche Ursachen an", "NF nur bei Neuropathie mit Fußschädigung, Gelenkbeschwerden allein reichen nicht", "Katalog NF"],
+        ["pAVK", "Durchblutungsstörungen sind Risikofaktor und angiologischer Befund", "Zusätzlich nötig sind Gefühlsstörungen durch Neuropathie oder Querschnittsyndrom", "§ 27 Abs. 1 und 2, § 27b Abs. 1 Nr. 3"],
+        ["Nagelpilz", "Keine Voraussetzung für eine Verordnung. Weit fortgeschrittene Onychomykose kann die Nagelspange ausschließen", "Pilzbefall allein führt zu keiner Diagnosegruppe", "§ 28 Abs. 3"],
+        ["Nach Chemotherapie oder anderen Giftstoffen", "Toxische Neuropathie ist als Beispiel genannt", "NF mit den Befunden aus § 27b", "Katalog NF"]
+      ],
+      "bloecke": [
+        ["Lesehilfe", "„Nicht genannt“ heißt nicht „ausgeschlossen“. Die Beispieldiagnosen sind offen. Es heißt aber auch, dass der Krankheitsname auf der Verordnung nichts ersetzt."],
+        ["Beispiel (erfunden)", "Frau M. hat Rheuma und dicke Schwielen, ihr Gefühl in den Füßen ist ungestört. NF passt nicht. Stellt ihre Ärztin später eine sensible Neuropathie mit autonomem Zeichen fest, kann sie NF verordnen."]
+      ]
+    },
+    {
+      "nav": "Nagelspange",
+      "tag": "UI1 und UI2",
+      "titel": "Der zweite Weg ohne Diabetes: der eingewachsene Nagel",
+      "lede": "Für die Nagelspange braucht es weder Diabetes noch Neuropathie. Verlangt ist ein Unguis incarnatus der unteren Extremitäten im Stadium 1, 2 oder 3 (§ 28 Abs. 1).",
+      "bloecke": [
+        ["UI1", "Der Nagel beginnt seitlich einzuwachsen, die Haut schmerzt und entzündet sich. Die Höchstmenge liegt bei bis zu 8 Einheiten je Verordnung."],
+        ["UI2", "Stadium 2 oder 3 mit entzündetem, neu gebildetem Gewebe oder chronischer Entzündung. Hier sind es bis zu 4 Einheiten je Verordnung."],
+        ["Voraussetzung", "Die Spange muss sich an der Nagelplatte befestigen lassen. Jeder Nagel braucht eine eigene Verordnung. Mehr dazu auf der Datenseite zu <a href=\"/daten/podologie/diagnosegruppe-ui1.html\">UI1</a>."]
+      ]
+    },
+    {
+      "nav": "Am Empfang",
+      "tag": "Prüfliste",
+      "titel": "Was prüfen Sie bei einer NF- oder QF-Verordnung?",
+      "lede": "Die Praxis prüft die Angaben auf dem Formular, die Diagnose stellt die Ärztin oder der Arzt.",
+      "bloecke": [
+        ["Diagnose", "Steht eine sensible oder sensomotorische Neuropathie oder ein Querschnittsyndrom als ICD-10-Code oder Klartext darauf (Anlage 3 zum Podologie-Vertrag, Buchstabe k)? Der Begriff „neuropathisches Fußsyndrom“ ist laut Fragen-Antworten-Katalog Nr. 1 nicht nötig."],
+        ["Gruppe", "Passt die Diagnosegruppe zur Diagnose? Ändern darf sie nur die Arztpraxis. Die <a href=\"/blog/podologie-verordnung-diagnosen-icd-10.html\">Übersicht zu Diagnosen und Korrekturen</a> zeigt, was wer ergänzen darf."],
+        ["Passt nicht", "Sind die Voraussetzungen nicht erfüllt, gehört das offene Gespräch mit Patientin oder Patient und die Rückfrage in der Arztpraxis an den Anfang. Den Befund nicht passend formulieren."]
+      ]
+    }
+  ],
+  "merksatz": "Ohne Diabetes geht es über die Schädigung: Neuropathie, Querschnittsyndrom oder eingewachsener Nagel.",
+  "faq": [
+    ["Bekomme ich Podologie auf Rezept bei Hornhaut ohne Grunderkrankung?", "Die Heilmittel-Richtlinie sieht dafür keine Diagnosegruppe vor. Die Gruppen DF, NF und QF verlangen Gefühlsstörungen durch Diabetes, Neuropathie oder Querschnittsyndrom."],
+    ["Muss vor der ersten NF-Verordnung ein Facharzt untersuchen?", "Die Eingangsdiagnostik ist ärztlich, auch Fremdbefunde zählen. Kann die verordnende Person die Neuropathie bei NF nicht gesichert feststellen, ist zeitnah eine neurologische Abklärung herbeizuführen. Bis dahin sind weitere Verordnungen möglich (§ 27b Abs. 2)."],
+    ["Darf eine Zahnärztin Podologie verordnen?", "Die Heilmittel-Richtlinie gilt nach § 1 Abs. 3 nicht für Verordnungen durch Vertragszahnärztinnen und Vertragszahnärzte. Die Podologie-Verordnung nach dieser Richtlinie kommt aus der vertragsärztlichen Versorgung."]
+  ],
+  "quellen": [
+    { "titel": "G-BA: Heilmittel-Richtlinie, Fassung vom 15.05.2025", "url": "https://www.g-ba.de/richtlinien/12/", "stelle": "§§ 1, 3, 4, 27, 27b, 28 und Heilmittelkatalog II" },
+    { "titel": "GKV-Spitzenverband: Anlage 3 zum Podologie-Vertrag nach § 125 SGB V", "url": "https://www.gkv-spitzenverband.de/media/dokumente/krankenversicherung/ambulante-leistungen/heilmittel/vertraege-125abs1/podologie/20250617-podologie-anlage-3-lesefassung.pdf", "stelle": "Ziffer 5, Buchstabe k" },
+    { "titel": "GKV-Spitzenverband: Fragen-Antworten-Katalog Podologie, Stand 24.05.2023", "url": "https://www.gkv-spitzenverband.de/media/dokumente/krankenversicherung/ambulante-leistungen/heilmittel/vertraege-125abs1/podologie/20230524-podologie-fak-bf.pdf", "stelle": "Nr. 1" }
+  ],
+  "cta_titel": "Verordnungen in der Podologie sauber erfassen",
+  "cta_text": "Praxura liest den Barcode des Muster 13 lokal ein und hilft, Formfehler vor Behandlungsbeginn zu erkennen.",
+  "cta_link": ["/praxissoftware-podologie.html", "Praxissoftware für Podologie"],
+  "karte_titel": "Podologie auf Rezept <em>ohne Diabetes</em>",
+  "karte_text": "NF, QF und Nagelspange: welche Schädigung der Heilmittelkatalog verlangt.",
+  "llms": "German statutory podiatry prescriptions are possible without diabetes through diagnosis groups NF, QF, UI1 and UI2, provided the damage described in the remedies catalogue is present."
+}

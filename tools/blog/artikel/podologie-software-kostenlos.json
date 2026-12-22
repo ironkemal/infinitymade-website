@@ -1,0 +1,111 @@
+{
+  "slug": "podologie-software-kostenlos",
+  "datum": "2026-12-29",
+  "stand": "2026-12-22",
+  "suchphrase": "Podologie Software kostenlos",
+  "titel": "Podologie-Software kostenlos: Was geht wirklich? | Praxura",
+  "ueberschrift": "Kostenlose Podologie-Software: Was geht und was nicht",
+  "kurzname": "Software kostenlos",
+  "beschreibung": "Kalender, Tabellen, Testphasen und Demos gibt es gratis. Für die § 302-Datei und den Schutz von Patientendaten reicht das meist nicht. Mit Prüftabelle.",
+  "rubrik": "Podologie · Praxissoftware",
+  "h1": "Podologie-Software kostenlos:",
+  "h1_soft": "was geht und wo Gratislösungen enden",
+  "lede": "Termine, Listen und ein erster Softwaretest lassen sich in der Podologie ohne Lizenzgebühr erledigen. Für die Kassenabrechnung nach § 302 SGB V und den Umgang mit Gesundheitsdaten brauchen Sie mehr als einen Gratiskalender und eine Tabelle, und auch Praxura ist nicht kostenlos.",
+  "abschnitte": [
+    {
+      "nav": "Überblick",
+      "tag": "Überblick",
+      "titel": "Was geht in der Podologie kostenlos?",
+      "lede": "Entscheidend ist, ob Sie Selbstzahler behandeln oder Verordnungen mit Krankenkassen abrechnen. Je mehr Kassenleistungen, desto weniger trägt eine Gratislösung.",
+      "tabelle": [
+        ["Aufgabe", "Kostenlos machbar?", "Worauf achten"],
+        ["Termine führen", "Ja, mit Papier oder einem Kalenderprogramm", "Auftragsverarbeitungsvertrag, Löschung vergangener Termine"],
+        ["Umsatz- und Ausgabenliste", "Mit Einschränkungen in einer Tabelle", "Änderungen müssen erkennbar bleiben (§ 146 Abs. 4 AO)"],
+        ["Behandlungsdokumentation", "Auf Papier möglich", "Zeitnah führen und aufbewahren (§ 630f BGB)"],
+        ["Verordnung prüfen", "Von Hand mit den Originaltexten", "Zeitaufwand, Fristen und Diagnosegruppen selbst im Blick halten"],
+        ["§ 302-Datei erzeugen", "Mit Kalender und Tabelle nicht", "Vorgeschriebenes Datenformat, Verschlüsselung, neue Versionen"],
+        ["Positionsnummern und Regeln pflegen", "Nur als eigene Arbeit", "Stichtage kennen und Listen selbst nachziehen"],
+        ["Software ausprobieren", "Ja, je nach Anbieter per Testphase oder Demo", "Mit erfundenen Daten testen, Ende der Testphase klären"]
+      ],
+      "bloecke": [
+        ["Gratisplan", "Ein Gratisplan läuft dauerhaft, hat aber meist Grenzen. Lassen Sie sich schriftlich nennen, wie viele Termine, Personen und Geräte er umfasst."],
+        ["Testphase", "Eine Testphase ist zeitlich befristet. Fragen Sie, was mit den eingegebenen Daten passiert, wenn Sie nicht weitermachen."],
+        ["Demo", "Eine Demo zeigt Abläufe an Beispieldaten. Sie ersetzt keinen Arbeitsplatz für den Alltag, sie erspart Ihnen aber Fehlkäufe."]
+      ]
+    },
+    {
+      "nav": "Termine",
+      "tag": "Kalender",
+      "titel": "Reicht ein kostenloser Online-Kalender?",
+      "lede": "Für Termine kann er reichen, wenn der Anbieter Ihre Daten nur in Ihrem Auftrag verarbeitet. Das muss vertraglich geregelt sein.",
+      "bloecke": [
+        ["Auftragsverarbeitung", "Die Datenschutzkonferenz sieht in ihrem Positionspapier vom 16.06.2025 die Terminverwaltung durch externe Dienstleister als mögliche Auftragsverarbeitung nach Art. 28 DSGVO. Ohne diesen Vertrag sollten Sie keine Patientennamen in ein fremdes System eintragen."],
+        ["Keine eigenen Zwecke", "Nach demselben Papier darf der Dienstleister die Termindaten nicht für eigene Zwecke nutzen. Lesen Sie deshalb bei Gratisangeboten, wozu der Anbieter die Daten verwenden will."],
+        ["Nur das Nötige", "Eingetragen werden sollen nur Angaben, die für den konkreten Termin erforderlich sind. Nach Auffassung der Datenschutzkonferenz sind vergangene Termine grundsätzlich nach kurzer Frist aus dem Kalender zu löschen. Was dokumentationspflichtig ist, gehört vorher in die Behandlungsakte."],
+        ["Erinnerungen", "Terminerinnerungen an Patientinnen und Patienten brauchen nach dem Papier eine ausdrückliche Einwilligung, die Sie nachweisen können."],
+        ["Drittland", "Klären Sie, ob Support, Wartung oder Administration außerhalb der EU stattfinden. Dann gelten zusätzlich die Art. 44 ff. DSGVO."]
+      ]
+    },
+    {
+      "nav": "Datenschutz",
+      "tag": "Pflichten",
+      "titel": "Welche Pflichten bleiben, auch wenn die Software nichts kostet?",
+      "lede": "Der Preis ändert an Ihren Pflichten nichts. Befunde und Diagnosen sind Gesundheitsdaten und nach Art. 9 DSGVO besonders geschützt.",
+      "bloecke": [
+        ["Schweigepflicht", "Angehörige eines Heilberufs mit staatlich geregelter Ausbildung unterliegen § 203 StGB. Wer Dienstleister an Patientengeheimnisse heranlässt, muss nach § 203 Abs. 3 und 4 StGB prüfen, ob das erforderlich ist, und für deren Verpflichtung zur Geheimhaltung sorgen."],
+        ["Akte", "Die Behandlungsakte ist zehn Jahre nach Abschluss der Behandlung aufzubewahren, soweit keine andere Frist gilt (§ 630f Abs. 3 BGB). Berichtigungen müssen erkennbar bleiben (§ 630f Abs. 1 BGB). Eine Tabelle, in der Sie Zellen spurlos überschreiben, leistet das nicht."],
+        ["Vertrag Podologie", "Der Vertrag nach § 125 SGB V verlangt eine Verlaufsdokumentation je Behandlungseinheit und eine sichere Aufbewahrung (§ 3 Abs. 12)."],
+        ["Sicherung", "Planen Sie, wer sichert, wohin gesichert wird und wann Sie die Wiederherstellung zuletzt geprüft haben. Bei Gratisdiensten ist das oft Ihre Aufgabe."]
+      ]
+    },
+    {
+      "nav": "Abrechnung",
+      "tag": "§ 302",
+      "titel": "Kann ich Kassenleistungen mit Gratiswerkzeugen abrechnen?",
+      "lede": "Mit Kalender und Tabellenblatt nicht. § 302 Abs. 1 SGB V verlangt die Abrechnung elektronisch oder maschinell verwertbar, in der Form, die die Richtlinien festlegen.",
+      "bloecke": [
+        ["Format", "Die Technische Anlage 1 der Richtlinien beschreibt eine EDIFACT-Datei mit festen Segmenten und Schlüsseln. Eine Rechnung als PDF oder eine Tabelle erfüllt das nicht."],
+        ["Folge", "Werden Daten aus Gründen, die die Praxis zu vertreten hat, nicht maschinell verwertbar geliefert, kürzen die Kassen die Rechnung. § 303 Abs. 3 SGB V nennt bis zu 5 Prozent, der Podologie-Vertrag nennt in § 18 Abs. 3 pauschal 5 Prozent."],
+        ["Versionen", "Die Anlagen ändern sich. Ab dem 01.02.2027 ist Version 22 der Anlagen 1 und 3 anzuwenden, Version 21 läuft nach einer Übergangszeit am 30.04.2027 aus. Jemand muss diese Umstellung einbauen und prüfen."],
+        ["Beträge und Nummern", "Auch Vergütungen, Positionsnummern und Zuzahlung ändern sich. Ab dem 01.01.2027 gilt die <a href=\"/blog/zuzahlung-heilmittel-2027-15-euro.html\">Zuzahlung von 10 Prozent plus 15 € je Verordnung</a>. Wer Listen selbst führt, muss solche Stichtage selbst nachziehen."],
+        ["Alternative", "Sie können die Abrechnung an ein Abrechnungszentrum geben. Das spart die eigene Datei, kostet aber in der Regel Geld. Den Unterschied zeigt der Artikel <a href=\"/blog/heilmittel-selbst-abrechnen-vs-abrechnungszentrum.html\">Selbst abrechnen oder Abrechnungszentrum</a>."]
+      ]
+    },
+    {
+      "nav": "Entscheidung",
+      "tag": "Entscheidung",
+      "titel": "Wann genügt die Gratislösung, wann nicht?",
+      "lede": "Ohne Kassenzulassung kommen Sie mit Kalender und sauberer Buchführung weit. Mit Verordnungen lohnt der Vergleich bezahlter Programme.",
+      "bloecke": [
+        ["Testfall", "Spielen Sie vor der Entscheidung einen erfundenen Fall durch: Verordnung erfassen, drei Termine dokumentieren, einen verschieben, Zuzahlung berechnen, Abrechnung vorbereiten. Notieren Sie, welcher Schritt außerhalb des Programms bleibt."],
+        ["Praxura", "Praxura ist keine Gratislösung. Es fallen eine monatliche Gebühr und ein einmaliges Einrichtungspaket an, dazu die Kosten für den Server in Ihrem eigenen Konto oder für den Praxisrechner. Die Software bereitet die § 302-Dateien vor, Signatur und Einreichung übernimmt Ihre Praxis. Den Umfang sehen Sie unter <a href=\"/praxissoftware-podologie.html\">Praxissoftware für die Podologie</a>."],
+        ["Weiter vergleichen", "Kriterien und Anbieterarten finden Sie im <a href=\"/blog/praxissoftware-podologie-vergleich-2026.html\">Vergleich der Podologie-Software</a>. Wenn Sie schon ein Programm nutzen, hilft der Beitrag zu <a href=\"/blog/theorg-thevea-alternative-heilmittel.html\">Alternativen und Wechselgründen</a>."],
+        ["Fachdaten gratis", "Diagnosegruppen, Fristen und Positionsnummern der Podologie können Sie ohne Anmeldung in den <a href=\"/daten/podologie/\">Heilmitteldaten Podologie</a> nachschlagen."]
+      ]
+    }
+  ],
+  "merksatz": "Gratis ist bei Praxissoftware nur die Lizenz, die Pflichten für Akte, Datenschutz und Abrechnung bleiben bei Ihnen",
+  "faq": [
+    ["Gibt es eine Podologie-Software als Freeware?", "Angebote ändern sich laufend. Prüfen Sie bei jedem, ob es dauerhaft kostenlos ist oder befristet, ob es einen Auftragsverarbeitungsvertrag gibt, ob eine § 302-Datei enthalten ist und wie Sie Ihre Daten wieder herausbekommen."],
+    ["Darf ich Patientenlisten in Excel führen?", "Ein Verbot eines bestimmten Programms kennt die DSGVO nicht. Sie müssen die Gesundheitsdaten aber schützen, sichern und nach Fristablauf löschen können. Für die Behandlungsakte muss zudem erkennbar bleiben, was wann geändert wurde."],
+    ["Ist eine kostenlose Testphase ein sinnvoller Weg?", "Ja, wenn Sie mit erfundenen Daten testen. Geben Sie echte Patientendaten erst ein, wenn der Vertrag zur Auftragsverarbeitung geschlossen ist."],
+    ["Kann ich das § 302-Verfahren erst einmal ohne Software ausprobieren?", "Die Abrechnung braucht eine Datei im vorgeschriebenen Format und eine Verschlüsselung. Den Ablauf mit Zertifikat und Annahmestellen erklärt der Beitrag zu <a href=\"/blog/paragraph-302-dakota-zertifikat-datenannahmestellen.html\">§ 302, Zertifikat und Datenannahmestellen</a>."]
+  ],
+  "quellen": [
+    { "titel": "§ 302 SGB V Abrechnung der sonstigen Leistungserbringer", "url": "https://www.gesetze-im-internet.de/sgb_5/__302.html", "stelle": "Abs. 1 und 2" },
+    { "titel": "Datenschutz-Grundverordnung", "url": "https://eur-lex.europa.eu/eli/reg/2016/679/oj", "stelle": "Art. 9, 28 und 44 ff." },
+    { "titel": "§ 303 SGB V Ergänzende Regelungen", "url": "https://www.gesetze-im-internet.de/sgb_5/__303.html", "stelle": "Abs. 3" },
+    { "titel": "§ 630f BGB Dokumentation der Behandlung", "url": "https://www.gesetze-im-internet.de/bgb/__630f.html", "stelle": "Abs. 1 und 3" },
+    { "titel": "§ 203 StGB Verletzung von Privatgeheimnissen", "url": "https://www.gesetze-im-internet.de/stgb/__203.html", "stelle": "Abs. 1, 3 und 4" },
+    { "titel": "§ 146 AO Ordnungsvorschriften für Buchführung", "url": "https://www.gesetze-im-internet.de/ao_1977/__146.html", "stelle": "Abs. 4" },
+    { "titel": "Datenschutzkonferenz: Positionspapier Terminverwaltung durch Heilberufspraxen", "url": "https://datenschutzkonferenz-online.de/media/dskb/DSK-Beschluss_Positionspapier_Terminverwaltungsunternehmen.pdf", "stelle": "Beschluss vom 16.06.2025, Nr. 1 und 2" },
+    { "titel": "Vertrag nach § 125 Abs. 1 SGB V Podologie, Lesefassung", "url": "https://www.gkv-spitzenverband.de/media/dokumente/krankenversicherung/ambulante-leistungen/heilmittel/vertraege-125abs1/podologie/20250617-podologie-vertrag-lesefassung.pdf", "stelle": "§ 3 Abs. 12, § 18 Abs. 3" },
+    { "titel": "GKV-Datenaustausch: Technische Anlagen für sonstige Leistungserbringer", "url": "https://www.gkv-datenaustausch.de/leistungserbringer/sonstige_leistungserbringer/sonstige_leistungserbringer.jsp", "stelle": "Anlage 1 und 3, Version 21 und 22" }
+  ],
+  "cta_titel": "Prüfen Sie, was Ihre Praxis wirklich braucht",
+  "cta_text": "Im kostenlosen Analysegespräch gehen wir Ihre Abläufe durch. Praxura selbst ist eine kostenpflichtige Software.",
+  "cta_link": ["/praxissoftware-podologie.html", "Praxissoftware für Podologie"],
+  "karte_titel": "Podologie-Software <em>kostenlos</em>?",
+  "karte_text": "Was mit Kalender, Tabelle und Testphase geht und wo die Kassenabrechnung mehr verlangt.",
+  "llms": "Which podiatry practice tasks can be done with free tools in Germany and where § 302 billing files, record retention and health data protection require more."
+}

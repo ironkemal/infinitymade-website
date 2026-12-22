@@ -1,0 +1,109 @@
+{
+  "slug": "tp5-version-22-februar-2027",
+  "datum": "2027-01-15",
+  "stand": "2026-12-22",
+  "suchphrase": "TP5 Version 22 Heilmittel",
+  "titel": "TP5 Version 22 ab 01.02.2027: was Heilmittelpraxen trifft | Praxura",
+  "ueberschrift": "TP5 Version 22: Was sich für Heilmittelpraxen ändert",
+  "kurzname": "TP5 Version 22",
+  "beschreibung": "Technische Anlage 1 und 3 in Version 22 gelten ab 01.02.2027. Was sich für Heilmittel ändert, was gleich bleibt und bis wann Version 21 angenommen wird.",
+  "rubrik": "Abrechnung · § 302",
+  "h1": "TP5 Version 22 ab Februar 2027:",
+  "h1_soft": "wenig Neues bei Heilmitteln, aber ein fester Stichtag",
+  "lede": "Die Version 22 der Technischen Anlagen 1 und 3 ist ab dem 01.02.2027 anzuwenden, ab dem 01.05.2027 nehmen die Kassen Daten nur noch in diesem Format an. Für Heilmittelpraxen ändert sich vor allem die Versionsnummer in der Datei, nicht der Inhalt des Heilmittelsegments.",
+  "abschnitte": [
+    {
+      "nav": "Stichtage",
+      "tag": "Termine",
+      "titel": "Ab wann gilt die Version 22?",
+      "lede": "Ab dem 01.02.2027. Bis zum 30.04.2027 läuft eine Übergangsfrist von drei Monaten für Version 21.",
+      "tabelle": [
+        ["Zeitraum", "Version 21", "Version 22"],
+        ["bis 31.01.2027", "gültig", "noch nicht anzuwenden"],
+        ["01.02.2027 bis 30.04.2027", "Übergangsfrist, noch gültig", "anzuwenden"],
+        ["ab 01.05.2027", "nicht mehr angenommen", "allein gültig"]
+      ],
+      "bloecke": [
+        ["Wortlaut", "Der GKV-Spitzenverband schreibt auf der Seite zum Datenaustausch, dass Daten ab dem 01.05.2027 nur noch im Format der Version 22 angenommen werden. Das gilt für Anlage 1 und für Anlage 3."],
+        ["Stand prüfen", "Von Version 22 sind 2026 mehrere Stände erschienen. Bei unserer Prüfung am 22.12.2026 waren Anlage 1 mit Stand 18.12.2026 und Anlage 3 mit Stand 23.09.2026 aktuell. Ältere Ausdrucke können überholt sein."],
+        ["Kostenträgerdatei", "Auch der Aufbau der Kostenträgerdatei bekommt eine neue Fassung: Anhang 3 in Version 10, anzuwenden ab 01.02.2027. Laut Änderungshistorie kommen neue Schlüssel für die Haushaltshilfe hinzu."]
+      ]
+    },
+    {
+      "nav": "Vergleich",
+      "tag": "V21 und V22",
+      "titel": "Was ändert sich für Heilmittelpraxen wirklich?",
+      "lede": "Wir haben die Fassungen 21 und 22 nebeneinandergelegt. Geänderte Segmentinhalte betreffen die Hebammen, neue Schlüssel die Haushaltshilfe. Das Heilmittelsegment bleibt gleich.",
+      "tabelle": [
+        ["Stelle", "Version 21", "Version 22"],
+        ["Versionsangabe im Segment UNH", "SLGA:21:0:0 und SLLA:21:0:0", "SLGA:22:0:0 und SLLA:22:0:0"],
+        ["Heilmittel, Abschnitt 5.5.3.3", "Stand 18.12.2026", "inhaltlich gleich wie Version 21 Stand 18.12.2026"],
+        ["Gesamtaufstellung SLGA, Abschnitt 5.5.2", "Stand 18.12.2026", "unverändert"],
+        ["Korrekturverfahren, Kapitel 7", "Stand 18.12.2026", "inhaltlich unverändert"],
+        ["Hebammen, Abschnitt 5.5.3.7", "bisherige Felder", "neue und geänderte Felder, etwa Ende der Leistung und Begründung der Wegstrecke"],
+        ["Schlüsselverzeichnis, Anlage 3", "bisherige Schlüssel", "neue Schlüssel C1 bis C4 für Haushaltshilfe, Schlüssel 67 nicht mehr besetzt, neue Werte beim Geburtsdatum des Kindes"]
+      ],
+      "bloecke": [
+        ["Folge für die Praxis", "An der Art, wie Sie Verordnung, Leistungen und Zuzahlung erfassen, ändert Version 22 nichts Erkennbares. Umstellen muss die Software, die die Datei schreibt."],
+        ["Grenze des Vergleichs", "Der Vergleich betrifft die genannten Stände. Erscheint ein weiterer Stand, gilt die Änderungshistorie auf der ersten Seite der jeweiligen Anlage."]
+      ]
+    },
+    {
+      "nav": "Zuzahlung",
+      "tag": "Gleichzeitig neu",
+      "titel": "Wo bleibt die Zuzahlung von 15 Euro?",
+      "lede": "Die höhere Verordnungszuzahlung kommt aus dem Gesetz und hängt nicht an Version 22. Im Heilmittelsegment nennt die Anlage 1 keinen festen Eurobetrag mehr.",
+      "bloecke": [
+        ["Generischer Verweis", "Mit Stand 18.12.2026 wurde in den Feldern zum pauschalen Zuzahlungsbetrag die Angabe von 10,00 Euro durch einen Verweis auf § 61 Satz 3 SGB V ersetzt. Das steht in Version 21 wie in Version 22."],
+        ["Betrag ab 2027", "Nach § 61 Satz 3 SGB V in der ab 01.01.2027 geltenden Fassung beträgt die Zuzahlung bei Heilmitteln 10 Prozent der Kosten sowie 15 Euro je Verordnung. Welche Verordnungen betroffen sind, erklärt der Beitrag zur <a href=\"/blog/zuzahlung-heilmittel-2027-15-euro.html\">Zuzahlung ab 2027</a>."],
+        ["Test im Januar", "Prüfen Sie schon vor dem Februar an einer neuen Verordnung, ob Ihr Programm 15 Euro rechnet. Das ist unabhängig vom Versionswechsel."]
+      ]
+    },
+    {
+      "nav": "Anbieterfragen",
+      "tag": "Checkliste",
+      "titel": "Was sollten Sie Ihren Softwareanbieter fragen?",
+      "lede": "Fragen Sie nach Datum, Stand und Rückweg. Eine Antwort wie „wir sind vorbereitet“ reicht nicht.",
+      "bloecke": [
+        ["Umstellungstag", "An welchem Tag schreibt das Programm die erste Datei in Version 22, und müssen Sie dafür etwas installieren?"],
+        ["Stände", "Auf welchen Stand von Anlage 1, Anlage 3 und Kostenträgerdatei bezieht sich die Umstellung?"],
+        ["Übergangszeit", "Kann das Programm zwischen Februar und April noch Version 21 erzeugen, falls eine Datei in Version 22 abgewiesen wird?"],
+        ["Korrekturen", "In welcher Version werden Korrekturrechnungen zu älteren Läufen erzeugt?"],
+        ["Test", "Wurde mit einer Datenannahmestelle getestet oder erprobt? Die Kennzeichnung dafür beschreibt Anhang 2 zur Anlage 1."],
+        ["Abrechnungsstelle", "Rechnen Sie über einen Dienstleister ab, stellen Sie ihm dieselben Fragen und klären Sie, ob Sie selbst etwas liefern müssen. Die übrigen Prüfpunkte stehen in der Liste zur <a href=\"/blog/abrechnungssoftware-podologie-auswaehlen.html\">Wahl der Abrechnungssoftware</a>."]
+      ]
+    },
+    {
+      "nav": "Fahrplan",
+      "tag": "Praxisplan",
+      "titel": "Was tun Sie vor dem ersten Lauf in Version 22?",
+      "lede": "Rechnen Sie ab, was fertig ist, und halten Sie den ersten neuen Lauf klein. So fällt ein Formatfehler nicht auf einen ganzen Monatsumsatz.",
+      "bloecke": [
+        ["Im Januar", "Abgeschlossene Verordnungen abrechnen und die Antwort des Anbieters schriftlich ablegen."],
+        ["Im Februar", "Den ersten Lauf in der neuen Version mit wenigen Verordnungen senden und die Rückmeldung der Annahmestelle lesen, bevor der große Lauf folgt."],
+        ["Bis April", "Die Umstellung abschließen. Wie Daten und Belege zur Kasse kommen, zeigt der Überblick zu <a href=\"/blog/paragraph-302-dakota-zertifikat-datenannahmestellen.html\">Zertifikat und Datenannahmestellen</a>."],
+        ["Praxura", "Praxura bereitet die <a href=\"/heilmittelabrechnung-software.html\">Heilmittelabrechnung</a> nach § 302 vor. Signiert und eingereicht wird mit dem Zertifikat der Praxis."]
+      ]
+    }
+  ],
+  "merksatz": "Der Stichtag für die Praxis ist der 01.05.2027, der Termin zum Handeln liegt davor.",
+  "faq": [
+    ["Muss ich als Praxis selbst etwas einstellen?", "Das hängt vom Programm ab. Manche Anbieter stellen per Update um, andere verlangen eine Installation. Fragen Sie nach, bevor der Februar beginnt."],
+    ["Gilt die Version 22 nach Behandlungsdatum oder nach Versand?", "Die Hinweise des GKV-Spitzenverbandes stellen auf die Annahme der Daten ab: Ab dem 01.05.2027 wird nur noch Version 22 angenommen, auch wenn die Behandlung früher stattfand."],
+    ["Ändert Version 22 die Verordnungsvordrucke oder Fristen?", "Nein. Die Anlagen regeln Datenformat und Schlüssel. Abrechnungsfristen stehen in den Verträgen nach § 125 SGB V, die Verordnung richtet sich nach der Heilmittel-Richtlinie."],
+    ["Wo finde ich die gültigen Anlagen?", "Auf gkv-datenaustausch.de unter „Sonstige Leistungserbringer“. Achten Sie auf Version und Stand, denn die Seite führt auch ältere Fassungen im Archiv."]
+  ],
+  "quellen": [
+    { "titel": "GKV-Datenaustausch: Sonstige Leistungserbringer, Hinweise zur Übergangsfrist", "url": "https://www.gkv-datenaustausch.de/leistungserbringer/sonstige_leistungserbringer/sonstige_leistungserbringer.jsp", "stelle": "Anlage 1 und 3, Version 22" },
+    { "titel": "Technische Anlage 1, Version 22, Stand 18.12.2026", "url": "https://www.gkv-datenaustausch.de/media/dokumente/leistungserbringer_1/sonstige_leistungserbringer/technische_anlagen_aktuell_4/20261218_TP5_TA1_V22.pdf", "stelle": "Deckblatt, Historie, Abschnitte 5.4, 5.5" },
+    { "titel": "Technische Anlage 1, Version 21, Stand 18.12.2026", "url": "https://www.gkv-datenaustausch.de/media/dokumente/leistungserbringer_1/sonstige_leistungserbringer/technische_anlagen_aktuell_4/20261218_TP5_TA1_V21.pdf", "stelle": "Vergleichsfassung" },
+    { "titel": "Anlage 3 Schlüsselverzeichnisse, Version 22, Stand 23.09.2026", "url": "https://www.gkv-datenaustausch.de/media/dokumente/leistungserbringer_1/sonstige_leistungserbringer/technische_anlagen_aktuell_4/20260923_TP5_TA3_V22.pdf", "stelle": "Historie, Abschnitte 8.1.5.1, 8.1.16" },
+    { "titel": "Anhang 3 Kostenträgerdatei, Version 10, Stand 07.10.2026", "url": "https://www.gkv-datenaustausch.de/media/dokumente/leistungserbringer_1/sonstige_leistungserbringer/technische_anlagen_aktuell_4/20261007_TP5_TA1_Anhang3_V010.pdf", "stelle": "Änderungshistorie" }
+  ],
+  "cta_titel": "Abrechnung vorbereiten, Versionen im Blick",
+  "cta_text": "Sehen Sie, wie die Vorbereitung der § 302-Abrechnung in Praxura abläuft.",
+  "cta_link": ["/heilmittelabrechnung-software.html", "Heilmittelabrechnung ansehen"],
+  "karte_titel": "TP5 <em>Version 22</em> ab Februar 2027",
+  "karte_text": "Übergangsfrist, Vergleich mit Version 21 und sechs Fragen an den Softwareanbieter.",
+  "llms": "Comparison of German Section 302 Technical Annexes version 21 and 22: applicable from 1 February 2027, only version 22 accepted from 1 May 2027, no content change in the Heilmittel segment."
+}

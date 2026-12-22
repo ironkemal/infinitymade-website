@@ -1,0 +1,133 @@
+{
+  "slug": "kassensystem-podologie-belegpflicht",
+  "datum": "2027-02-09",
+  "stand": "2026-12-22",
+  "suchphrase": "Kassensystem Podologie",
+  "titel": "Kassensystem Podologie: Pflicht, TSE und Belege | Praxura",
+  "ueberschrift": "Kassensystem in der Podologie: Braucht Ihre Praxis eine Registrierkasse?",
+  "kurzname": "Kassensystem Podologie",
+  "beschreibung": "Kassensystem in der Podologie: heute keine Kassenpflicht, ab 2028 nur oberhalb bestimmter Umsatzgrenzen. Offene Ladenkasse, TSE, Belege und Zuzahlungsquittung.",
+  "rubrik": "Podologie · Kasse",
+  "h1": "Kassensystem in der Podologie",
+  "h1_soft": "Offene Ladenkasse, TSE, Belege und die Kassenpflicht ab 2028",
+  "lede": "Eine Podologiepraxis muss heute keine Registrierkasse haben und darf eine offene Ladenkasse führen. Der Gesetzgeber hat im Dezember 2026 eine Kassenpflicht für Betriebe und freiberuflich Tätige mit mehr als 100.000 Euro Gesamtumsatz beschlossen. Wer Bargeld annimmt und damit unter 12.000 Euro bleibt, ist ausgenommen. Sie beginnt frühestens 2028, und steuerfreie Heilbehandlungen zählen dabei nicht mit.",
+  "abschnitte": [
+    {
+      "nav": "Stand",
+      "tag": "Rechtsstand",
+      "titel": "Kommt die Registrierkassenpflicht, und wen trifft sie?",
+      "lede": "Sie ist beschlossen: Der Bundestag hat das Gesetz am 11. Dezember 2026 angenommen, der Bundesrat am 18. Dezember 2026 zugestimmt. Maßgeblich ist der im Bundesgesetzblatt verkündete Text. Unsere Angaben beruhen auf dem Gesetzesbeschluss, Stand 22. Dezember 2026.",
+      "tabelle": [
+        ["Ihre Lage", "Folge nach dem neuen § 146b AO", "Beginn"],
+        ["Gesamtumsatz 2026 über 100.000 € und Bargeldumsatz ab 12.000 €", "Kassenpflicht", "1. Januar 2028"],
+        ["Grenze erstmals 2027 oder später überschritten", "Kassenpflicht", "1. Juli des Folgejahres"],
+        ["Gesamtumsatz höchstens 100.000 €", "keine Kassenpflicht", "entfällt"],
+        ["Sie nehmen Bargeld an, der Bargeldumsatz liegt aber unter 12.000 € im Kalenderjahr", "keine Kassenpflicht", "entfällt"]
+      ],
+      "bloecke": [
+        ["Ausnahmen und Ende", "Das Finanzamt kann im Einzelfall befreien. Die Pflicht endet, wenn die Voraussetzungen zwei Kalenderjahre hintereinander nicht erfüllt sind. Das Bundesfinanzministerium darf weitere Ausnahmen durch Verordnung regeln."],
+        ["Je Tätigkeit", "Nach der Begründung des Finanzausschusses wird die Grenze für jeden Betrieb und jede freiberufliche Tätigkeit gesondert geprüft."]
+      ]
+    },
+    {
+      "nav": "Umsatzgrenze",
+      "tag": "Rechenweg",
+      "titel": "Welcher Umsatz zählt für die 100.000 Euro?",
+      "lede": "Es zählt der Gesamtumsatz im Sinne von § 19 Abs. 2 UStG. Er lässt steuerfreie Heilbehandlungen nach § 4 Nr. 14 UStG außen vor.",
+      "tabelle": [
+        ["Erfundene Praxis, Jahr 2026", "Einnahmen", "Zählt für die Grenze"],
+        ["Behandlungen auf Verordnung einschließlich Zuzahlungen (steuerfrei)", "150.000 €", "nein"],
+        ["Kosmetische Fußpflege", "26.000 €", "ja"],
+        ["Verkauf von Pflegeprodukten", "8.000 €", "ja"],
+        ["Ergebnis", "184.000 €", "34.000 €, also unter der Grenze"]
+      ],
+      "bloecke": [
+        ["Amtliche Begründung", "Der Regierungsentwurf sagt selbst, dass wegen § 19 Abs. 2 UStG gewisse steuerfreie Umsätze, etwa bei Heilberufen, von der Kassenpflicht ausgenommen sind (BT-Drucksache 21/8867)."],
+        ["Vorsicht bei der Einordnung", "Ob eine Leistung steuerfrei ist, hängt an der Heilbehandlung und in der Regel an der Verordnung. Die Abgrenzung erklärt der Artikel <a href=\"/blog/rechnung-schreiben-podologie-fusspflege.html\">Rechnung für Fußpflege</a>. Rechnen Sie die Grenze mit Ihrer Steuerberatung nach."]
+      ]
+    },
+    {
+      "nav": "Ladenkasse",
+      "tag": "Offene Ladenkasse",
+      "titel": "Was verlangt eine offene Ladenkasse?",
+      "lede": "Sie halten jede Kasseneinnahme und Ausgabe täglich fest (§ 146 Abs. 1 AO). In einer Praxis gehört dazu in der Regel die Aufzeichnung jedes einzelnen Geschäftsvorfalls.",
+      "tabelle": [
+        ["Prüfpunkt am Abend", "Fundstelle"],
+        ["Jede Zahlung einzeln notiert, mit Datum, Leistung, Preis und Zahlungsart", "AEAO zu § 146, Nr. 2.1"],
+        ["Kassenbestand gezählt", "AEAO zu § 146, Nr. 3"],
+        ["Barbelege nummeriert abgelegt, wenn Sie mit Kassenbericht arbeiten", "AEAO zu § 146, Nr. 3"],
+        ["Private Einlagen und Entnahmen mit Eigenbeleg", "AEAO zu § 146, Nr. 3"],
+        ["Keine Zeile gelöscht oder überschrieben, Korrekturen bleiben erkennbar", "§ 146 Abs. 4 AO"]
+      ],
+      "bloecke": [
+        ["Warum einzeln", "Die Erleichterung für Laufkundschaft passt auf Praxen meist nicht. Der Anwendungserlass verlangt Einzelaufzeichnungen, wenn der Kundenkontakt etwa so lange dauert wie die Leistung und die Person die Ausführung beeinflussen kann (AEAO zu § 146, Nr. 2.2)."],
+        ["Excel", "Eine nachträglich frei änderbare Tabelle erfüllt das Gebot der Unveränderbarkeit für sich allein nicht. Ein gebundenes Kassenbuch oder nummerierte Belege sind einfacher nachzuweisen."],
+        ["Zählprotokoll", "Eine Liste der Scheine und Münzen ist nicht vorgeschrieben, erleichtert aber den Nachweis, dass gezählt wurde (AEAO zu § 146, Nr. 3)."]
+      ]
+    },
+    {
+      "nav": "TSE",
+      "tag": "Elektronisch",
+      "titel": "Was gilt, sobald Sie elektronisch kassieren?",
+      "lede": "Wer ein elektronisches Aufzeichnungssystem im Sinne des § 146a AO nutzt, muss es mit einer zertifizierten technischen Sicherheitseinrichtung (TSE) schützen und Belege ausgeben.",
+      "bloecke": [
+        ["Was darunter fällt", "Die Kassensicherungsverordnung erfasst elektronische oder computergestützte Kassensysteme und Registrierkassen (§ 1 KassenSichV). Kassenfunktion hat ein System, das zumindest teilweise bare Zahlungen erfassen und abwickeln kann (AEAO zu § 146a). Reine Buchhaltungsprogramme zählen nicht."],
+        ["Frage an den Anbieter", "Erfasst Ihre Praxis- oder Terminsoftware Barzahlungen, lassen Sie sich schriftlich bestätigen, ob sie als Kassensystem gilt und welche TSE angebunden ist."],
+        ["Belegausgabe", "Jeder Geschäftsvorfall braucht sofort einen Beleg (§ 146a Abs. 2 AO). Er nennt unter anderem Praxis, Zeitpunkte, Leistung, Transaktionsnummer, Betrag mit Steuersatz oder Befreiungshinweis, Seriennummern und Prüfwert (§ 6 KassenSichV). Elektronisch ist er mit Zustimmung der Person zulässig."],
+        ["Meldung ans Finanzamt", "Anschaffung und Außerbetriebnahme melden Sie innerhalb eines Monats elektronisch, etwa über Mein ELSTER (§ 146a Abs. 4 AO, AEAO zu § 146a)."]
+      ]
+    },
+    {
+      "nav": "Zuzahlung",
+      "tag": "Quittung",
+      "titel": "Braucht die Zuzahlung eine Quittung?",
+      "lede": "Ja. Geleistete Zuzahlungen sind gegenüber den Versicherten zu quittieren, und dafür dürfen Sie nichts berechnen (§ 61 SGB V).",
+      "bloecke": [
+        ["Höhe ab 2027", "Bei Heilmitteln sind es 10 Prozent der Kosten sowie 15 Euro je Verordnung. Welche Verordnung schon darunter fällt, steht im Artikel <a href=\"/blog/zuzahlung-heilmittel-2027-15-euro.html\">Zuzahlung ab 2027</a>."],
+        ["Inhalt", "Schreiben Sie Name, Verordnungsdatum, Betrag, Zahltag, Zahlungsart und Ihre Praxis auf. Der Kassenzettel kann die Quittung sein, wenn er die Zuzahlung erkennbar ausweist."],
+        ["Offene Beträge", "Praxura erstellt Rechnungen über gesetzliche Zuzahlungen und Mahnschreiben. Eine technische Sicherheitseinrichtung (TSE) ist in der <a href=\"/praxissoftware-podologie.html\">Praxissoftware</a> nicht enthalten. Wenn Sie Barzahlungen in einer Praxissoftware vermerken, klären Sie vorher mit Ihrer Steuerberatung, ob dafür eine TSE nötig ist."]
+      ]
+    },
+    {
+      "nav": "2028",
+      "tag": "Vergleich",
+      "titel": "Was ändert sich beim Beleg ab 2028?",
+      "lede": "Aus der Belegausgabepflicht wird eine Belegbereitstellungspflicht. Das gilt für alle elektronischen Kassen, auch ohne Kassenpflicht.",
+      "tabelle": [
+        ["Punkt", "Heute", "Ab 1. Januar 2028"],
+        ["Form des Belegs", "Papier, mit Zustimmung elektronisch", "elektronisch in standardisiertem Format, Papier stattdessen weiter erlaubt"],
+        ["Kassenpflicht", "keine", "nach § 146b AO über den Grenzen"],
+        ["Meldung", "Anschaffung und Außerbetriebnahme", "zusätzlich Wechsel der TSE"]
+      ],
+      "bloecke": [
+        ["Jetzt tun", "Stellen Sie Ihren Gesamtumsatz 2026 und den Bargeldanteil zusammen. Wer über beiden Grenzen liegt, sollte die Anschaffung 2027 einplanen. Die übrigen Aufgaben zum Jahresbeginn bündelt die <a href=\"/blog/jahreswechsel-heilmittelpraxis-2027-checkliste.html\">Checkliste zum Jahreswechsel</a>."]
+      ]
+    }
+  ],
+  "merksatz": "Ohne elektronische Kasse keine TSE, aber jeden Abend eine nachvollziehbare Aufzeichnung.",
+  "faq": [
+    ["Darf ich Kartenzahlung nutzen und trotzdem eine offene Ladenkasse führen?", "Das Kartenterminal allein ersetzt Ihre Aufzeichnungen nicht. Halten Sie bare und unbare Zahlungen getrennt nachvollziehbar fest. Ab der Kassenpflicht müssen nach der Gesetzesbegründung auch Kartenzahlungen über das Kassensystem laufen."],
+    ["Muss ich einen Beleg ausgeben, wenn ich nur eine Geldkassette habe?", "Die Belegausgabepflicht nach § 146a Abs. 2 AO knüpft an elektronische Aufzeichnungssysteme an. Eine Quittung nach § 368 BGB stellen Sie auf Verlangen aus. Die Zuzahlung quittieren Sie nach § 61 SGB V immer."],
+    ["Was mache ich, wenn die elektronische Kasse ausfällt?", "Während des Ausfalls dürfen Sie auf Papier aufzeichnen, nach den Regeln der offenen Ladenkasse (AEAO zu § 146, Nr. 2.1). Notieren Sie Beginn, Ende und Grund der Störung."],
+    ["Wie lange bewahre ich Kassenunterlagen auf?", "Bücher und Aufzeichnungen zehn Jahre, Buchungsbelege acht Jahre, gerechnet ab dem Ende des Kalenderjahres (§ 147 Abs. 3 und 4 AO)."]
+  ],
+  "quellen": [
+    { "titel": "Gesetzesbeschluss zur Fortentwicklung von Kassenaufzeichnungen (BR-Drucksache 726/26)", "url": "https://dserver.bundestag.de/brd/2026/0726-26.pdf", "stelle": "§ 146b AO neu, Art. 97 § 101a EGAO" },
+    { "titel": "Beschluss des Bundesrates vom 18.12.2026 (BR-Drucksache 726/26 Beschluss)", "url": "https://dserver.bundestag.de/brd/2026/0726-26B.pdf", "stelle": "Zustimmung" },
+    { "titel": "Beschlussempfehlung des Finanzausschusses (BT-Drucksache 21/9671)", "url": "https://dserver.bundestag.de/btd/21/096/2109671.pdf", "stelle": "§§ 146a, 146b AO, Übergangsregeln, Inkrafttreten" },
+    { "titel": "Regierungsentwurf (BT-Drucksache 21/8867)", "url": "https://dserver.bundestag.de/btd/21/088/2108867.pdf", "stelle": "Begründung zu § 146b" },
+    { "titel": "§ 146 Abgabenordnung", "url": "https://www.gesetze-im-internet.de/ao_1977/__146.html", "stelle": "§ 146 Abs. 1 und 4 AO" },
+    { "titel": "§ 146a Abgabenordnung", "url": "https://www.gesetze-im-internet.de/ao_1977/__146a.html", "stelle": "§ 146a Abs. 1, 2 und 4 AO" },
+    { "titel": "Anwendungserlass zur AO, zu § 146", "url": "https://ao.bundesfinanzministerium.de/ao/2026/Abgabenordnung/Vierter-Teil/Zweiter-Abschnitt/Erster-Unterabschnitt/Paragraf-146/ae-146.html", "stelle": "Nr. 2 und 3" },
+    { "titel": "Anwendungserlass zur AO, zu § 146a", "url": "https://ao.bundesfinanzministerium.de/ao/2026/Abgabenordnung/Vierter-Teil/Zweiter-Abschnitt/Erster-Unterabschnitt/Paragraf-146a/ae-146a.html", "stelle": "Kassenfunktion, Mitteilungsverfahren" },
+    { "titel": "Kassensicherungsverordnung § 6", "url": "https://www.gesetze-im-internet.de/kassensichv/__6.html", "stelle": "§ 6 KassenSichV" },
+    { "titel": "§ 61 SGB V", "url": "https://www.gesetze-im-internet.de/sgb_5/__61.html", "stelle": "§ 61 SGB V, ab 2027 in der Fassung BGBl. 2026 I Nr. 228" },
+    { "titel": "GKV-Beitragssatzstabilisierungsgesetz", "url": "https://www.recht.bund.de/bgbl/1/2026/228/regelungstext.pdf", "stelle": "Art. 1 Nr. 23, Art. 8 Abs. 2" }
+  ],
+  "cta_titel": "Zuzahlungen im Blick behalten",
+  "cta_text": "Praxura läuft als Ihre eigene Praxis-Cloud, erstellt Zuzahlungsrechnungen und bereitet die §302-Abrechnung vor, die Sie selbst einreichen.",
+  "cta_link": ["/praxissoftware-podologie.html", "Praxissoftware für Podologie"],
+  "karte_titel": "Braucht die Praxis eine <em>Kasse</em>?",
+  "karte_text": "Was heute gilt und wen die Kassenpflicht ab 2028 trifft.",
+  "llms": "German cash register rules for podiatry practices: no register obligation today, a 2028 obligation above 100,000 euros total turnover excluding tax-exempt medical treatment, open cash box records, TSE, receipts and co-payment receipts."
+}

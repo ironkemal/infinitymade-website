@@ -1,0 +1,139 @@
+{
+  "slug": "podologie-praxis-eroeffnen-zulassung",
+  "datum": "2027-02-19",
+  "stand": "2026-12-22",
+  "suchphrase": "Podologie Praxis eröffnen",
+  "titel": "Podologie Praxis eröffnen: Zulassung und Räume | Praxura",
+  "ueberschrift": "Podologie-Praxis eröffnen: Zulassung nach § 124 SGB V",
+  "kurzname": "Podologie-Praxis eröffnen",
+  "beschreibung": "Podologie Praxis eröffnen: Voraussetzungen der Kassenzulassung, Maße für den Behandlungsraum, Pflichtausstattung, IK und die Reihenfolge als Zeitplan.",
+  "rubrik": "Podologie · Gründung",
+  "h1": "Podologie-Praxis eröffnen",
+  "h1_soft": "Zulassung, Räume, Ausstattung und Reihenfolge aus dem Vertrag",
+  "lede": "Um Kassenpatienten zu behandeln, brauchen Sie die Zulassung der Arbeitsgemeinschaft Ihres Landes nach § 124 SGB V: mit Berufserlaubnis, passender Praxisausstattung und Anerkennung der Verträge. Behandeln zulasten der Kasse dürfen Sie erst, wenn die Zulassung erteilt ist (§ 6 Abs. 1 Podologie-Vertrag).",
+  "abschnitte": [
+    {
+      "nav": "Voraussetzungen",
+      "tag": "Zulassung",
+      "titel": "Welche Voraussetzungen hat die Zulassung in der Podologie?",
+      "lede": "Drei Punkte nennen § 124 Abs. 1 SGB V und § 11 des Podologie-Vertrags: Qualifikation, Praxisausstattung und Anerkennung der Verträge.",
+      "bloecke": [
+        ["Qualifikation", "Qualifiziert sind vor allem Podologinnen und Podologen nach § 1 Podologengesetz sowie einzelne ältere Landesabschlüsse, die Anlage 5 Ziffer 1.1 aufzählt. Kosmetikerinnen, Fußpfleger ohne diese Ausbildung und Orthopädieschuhmacher gehören ausdrücklich nicht dazu (Ziffer 1.2)."],
+        ["Inhaberin ohne Qualifikation", "Die Zulassung ist möglich, wenn nachgewiesen wird, dass ausschließlich qualifizierte Personen behandeln (§ 11 Abs. 2 Vertrag). Außerdem benennen Sie eine qualifizierte Person als fachliche Leitung (§ 3 Abs. 2 Vertrag)."],
+        ["Verträge", "Die Anerkenntniserklärung (Anlage 6) nimmt nur die zuständige Arbeitsgemeinschaft entgegen. Lesen Sie vorher auch die Fortbildungspflicht nach Anlage 4 (§ 14 Abs. 9 Vertrag)."]
+      ]
+    },
+    {
+      "nav": "Räume",
+      "tag": "Anlage 5",
+      "titel": "Wie groß muss der Behandlungsraum sein?",
+      "lede": "Verlangt ist mindestens ein geschlossener Behandlungsraum von 8 m². Messen Sie vor der Unterschrift unter den Mietvertrag nach.",
+      "tabelle": [
+        ["Prüfpunkt im Objekt", "Anforderung", "Anlage 5"],
+        ["Fläche", "geschlossener Raum mit 8 m²", "Ziffer 2.2"],
+        ["Belegung", "ein Leistungserbringer je Raum zur selben Zeit", "Ziffer 2.2"],
+        ["Lage", "kein Durchgangsraum, mit der im Text genannten Ausnahme", "Ziffer 2.3"],
+        ["Wände und Tür", "feste Wände, mindestens eine Tür", "Ziffer 2.5"],
+        ["Klima und Licht", "be- und entlüftbar, beheizbar, beleuchtbar", "Ziffer 2.5"],
+        ["Höhe", "Richtwert 2,40 m, bis 10 cm weniger möglich", "Ziffer 2.5"],
+        ["Boden", "trittsicher R9 oder höher, fugenarm, desinfizierbar", "Ziffer 2.6"],
+        ["Wandfläche", "glatt und bis mindestens 1,80 m abwaschfest", "Ziffer 2.7"],
+        ["Hände", "Händedesinfektion im Raum, Handwaschplatz im Raum oder nah", "Ziffer 2.8 und 2.9"],
+        ["Aufbereitung", "geeigneter Raum für Instrumente", "Ziffer 2.10"]
+      ],
+      "bloecke": [
+        ["Öffentlich und getrennt", "Die Praxis muss öffentlich zugänglich und von privaten Bereichen räumlich getrennt sein (§ 11 Abs. 5 Vertrag). Ein Behandlungszimmer mitten in der Wohnung genügt nicht."],
+        ["Barrierefreiheit", "Neue Praxisräume sollen barrierefrei zugänglich sein; regionales Baurecht ist zusätzlich zu beachten (§ 13 Abs. 1 Vertrag)."],
+        ["Übernahme", "Wird eine Praxis ohne Verlegung verkauft, prüft die Arbeitsgemeinschaft die Person und die Pflichtausstattung, nicht erneut die Räume (§ 11 Abs. 3 Vertrag)."]
+      ]
+    },
+    {
+      "nav": "Ausstattung",
+      "tag": "Pflichtausstattung",
+      "titel": "Welche Geräte sind Pflicht?",
+      "lede": "Die Liste gilt je Behandlungsraum. Wer Hausbesuche macht, braucht zusätzlich eine mobile Ausrüstung.",
+      "tabelle": [
+        ["Je Behandlungsraum (Ziffer 3.1)", "Zusätzlich beachten"],
+        ["Motor für rotierende Instrumente mit Staubabsaugung oder Nasstechnik", "für Hausbesuche mobil (Ziffer 3.2.1)"],
+        ["höhenverstellbarer Patientenstuhl mit teilbaren, ausziehbaren Fußstützen", "Leuchte"],
+        ["mindestens fünf sterilisierbare Sätze aus Nagelzange, Skalpell, Sondierinstrument, Schleif- und Fräskörper", "unterwegs verpackt mitführen (Ziffer 3.2)"],
+        ["je zwei Verbandscheren, Pinzetten, Eckenzangen, Hautzangen oder -pinzetten", "sterilisierbar oder steril als Einweg"],
+        ["handfrei bedienbarer Entsorgungsbehälter", "Transportbehälter für benutzte Instrumente bei Hausbesuchen"],
+        ["Tupfer, Tamponaden, sterile Kompressen", "Handschuhe und Mundschutz in ausreichender Zahl"],
+        ["Hände-, Haut- und Flächendesinfektionsmittel", "vom Personal unterschriebener Hygieneplan (Ziffer 3.3)"]
+      ],
+      "bloecke": [
+        ["Sterilisation", "Sie brauchen einen eigenen Dampfsterilisator oder den Nachweis eines gültigen Vertrags mit einer zentralen Aufbereitungsstelle mit Haftungshinweis. Die Hygieneanforderungen Ihres Landes gelten daneben (Ziffer 3.3)."],
+        ["Gesundheitsamt", "Einrichtungen, in denen Erreger über Blut übertragen werden können, kann das Gesundheitsamt infektionshygienisch überwachen (§ 36 Abs. 2 IfSG)."]
+      ]
+    },
+    {
+      "nav": "Antrag",
+      "tag": "Unterlagen",
+      "titel": "Welche Unterlagen reichen Sie ein?",
+      "lede": "Der Antrag geht an die Arbeitsgemeinschaft nach § 124 Abs. 2 SGB V für Ihr Bundesland. Der GKV-Spitzenverband führt eine <a href=\"https://www.gkv-heilmittel.de/fuer_heilmittelerbringer/zulassende_stellen/zulassungsstellen\">Liste der Zulassungsstellen</a>.",
+      "bloecke": [
+        ["Qualifikation", "Urkunde zur Berufsbezeichnung oder Hochschulurkunde mit Zeugnis und Leistungsübersicht, bei ausländischem Abschluss die Anerkennung (§ 11 Abs. 7 Buchst. a Vertrag)."],
+        ["Räume und Geräte", "Mietvertrag oder Eigentumsnachweis, Raumskizze mit Quadratmetern und Deckenhöhe je Raum, Aufstellung der Geräte und Einrichtung (Buchst. b)."],
+        ["Gesellschaften", "Registerauszug oder vergleichbarer Nachweis (Buchst. c)."],
+        ["Institutionskennzeichen", "Das IK beantragen Sie bei der ARGE·IK in Sankt Augustin und teilen es der Arbeitsgemeinschaft bei der Zulassung mit (§ 17 Abs. 1 und 2 Vertrag). Sie brauchen je Betriebsstätte, Standort und Heilmittelbereich ein eigenes."]
+      ]
+    },
+    {
+      "nav": "Zeitplan",
+      "tag": "Reihenfolge",
+      "titel": "In welcher Reihenfolge gehen Sie vor?",
+      "lede": "Die Abfolge ergibt sich aus den Abhängigkeiten. Die Wochenangaben sind ein erfundenes Planungsbeispiel; eine verbindliche Bearbeitungszeit der Behörden steht in keiner unserer Quellen.",
+      "tabelle": [
+        ["Planwoche (Beispiel)", "Schritt", "Feste Frist oder Bedingung"],
+        ["1 bis 4", "Objekt suchen und gegen Anlage 5 prüfen, Zulassungsstelle fragen", "Mietvertrag erst nach der Prüfung"],
+        ["5", "IK beantragen", "wird für die Zulassung gebraucht"],
+        ["6 bis 10", "Umbau, Geräte, Aufbereitung klären, Hygieneplan", "Raumskizze und Geräteliste entstehen hier"],
+        ["11", "Zulassung mit allen Unterlagen beantragen", "Anerkenntniserklärung beilegen"],
+        ["Aufnahme der Tätigkeit", "Finanzamt informieren", "innerhalb eines Monats (§ 138 Abs. 1 und 4 AO)"],
+        ["Beginn des Unternehmens", "beim Unfallversicherungsträger melden", "innerhalb einer Woche (§ 192 Abs. 1 SGB VII)"],
+        ["Nach dem Bescheid", "Kassenpatienten behandeln", "erst ab erteilter Zulassung"]
+      ],
+      "bloecke": [
+        ["Puffer", "Planen Sie Miete und Lebensunterhalt für Wochen ein, in denen noch keine Kassenleistung möglich ist."],
+        ["Allgemeine Gründung", "Versicherungen, Finanzierung und Team behandelt der Leitfaden <a href=\"/blog/physiotherapie-praxis-eroeffnen-schritt-fuer-schritt.html\">Praxis eröffnen</a>."]
+      ]
+    },
+    {
+      "nav": "Danach",
+      "tag": "Pflichten",
+      "titel": "Was gilt nach der Zulassung?",
+      "lede": "Die Voraussetzungen müssen dauerhaft erfüllt bleiben. Die Arbeitsgemeinschaft darf Zulassungsbescheide auch ändern oder aufheben (§ 124 Abs. 2 SGB V).",
+      "bloecke": [
+        ["Verfügbarkeit", "Die Praxis steht anspruchsberechtigten GKV-Versicherten mindestens 25 Stunden je Woche zur Verfügung, ärztlich verordnete Hausbesuche eingeschlossen (§ 12 Abs. 1 Vertrag)."],
+        ["Änderungen", "Zulassungsrelevante Änderungen zeigen Sie mindestens 14 Kalendertage vorher an (§ 11 Abs. 4 Vertrag)."],
+        ["Abrechnung", "Vor der ersten Abrechnung brauchen Sie ein funktionierendes Verfahren nach § 302. Den Weg beschreibt <a href=\"/blog/podologie-abrechnen-krankenkasse-302.html\">Podologie mit der Krankenkasse abrechnen</a>."],
+        ["Telematik", "Welche Schritte für die Anbindung an die Telematikinfrastruktur anstehen, fasst der Artikel <a href=\"/blog/telematikinfrastruktur-heilmittelerbringer-2027.html\">TI für Heilmittelerbringer</a> zusammen."],
+        ["Software", "Die <a href=\"/praxissoftware-podologie.html\">Praxissoftware für Podologie</a> von Praxura enthält Terminplanung, grafischen Fußbefund und die Vorbereitung der Abrechnung. Einreichen muss die Praxis selbst."]
+      ]
+    }
+  ],
+  "merksatz": "Erst gegen Anlage 5 messen, dann den Mietvertrag unterschreiben.",
+  "faq": [
+    ["Darf ich vor der Zulassung schon Selbstzahler behandeln?", "§ 6 Abs. 1 des Vertrags regelt den Beginn der Behandlung von Versicherten im Rahmen der Kassenversorgung. Für private Leistungen gelten die allgemeinen Regeln für Ihren Beruf; Gewerbe-, Steuer- und Versicherungsfragen klären Sie vorher."],
+    ["Reicht die Zulassung für Heilbehandlungen ohne Verordnung?", "Nein. Die Zulassung betrifft Leistungen auf ärztliche Verordnung. Für eigenverantwortliche Heilkunde braucht es eine Heilpraktikererlaubnis."],
+    ["Gilt die 8-Quadratmeter-Regel auch für alte Praxen?", "Für bis zum 31.12.2020 zugelassene Praxen genügt bei der Raumgröße mindestens 7 m², wenn die übrigen Voraussetzungen erfüllt sind (§ 11 Abs. 3 Vertrag)."],
+    ["Wo bekomme ich den Vertrag?", "Der GKV-Spitzenverband veröffentlicht Vertrag und Anlagen. Die Links stehen unten bei den Quellen."]
+  ],
+  "quellen": [
+    { "titel": "§ 124 SGB V", "url": "https://www.gesetze-im-internet.de/sgb_5/__124.html", "stelle": "§ 124 Abs. 1 und 2 SGB V" },
+    { "titel": "Vertrag nach § 125 SGB V Podologie, Lesefassung", "url": "https://www.gkv-spitzenverband.de/media/dokumente/krankenversicherung/ambulante-leistungen/heilmittel/vertraege-125abs1/podologie/20250617-podologie-vertrag-lesefassung.pdf", "stelle": "§§ 6, 11, 12, 13, 14, 17" },
+    { "titel": "Anlage 5 Zulassungsvoraussetzungen, Fassung vom 30.11.2020", "url": "https://www.gkv-spitzenverband.de/media/dokumente/krankenversicherung/ambulante-leistungen/heilmittel/vertraege-125abs1/podologie/20220613-podologie-anlage-5-zulassung-barrierefrei.pdf", "stelle": "Ziffern 1 bis 3" },
+    { "titel": "GKV-Spitzenverband: Zulassung", "url": "https://www.gkv-spitzenverband.de/krankenversicherung/zulassung-36874.html", "stelle": "Zuständigkeit und Anerkenntniserklärung" },
+    { "titel": "ARGE·IK Merkblatt zum Institutionskennzeichen", "url": "https://www.dguv.de/medien/arge-ik/downloads/merk.pdf", "stelle": "Abschnitte A bis E" },
+    { "titel": "§ 138 Abgabenordnung", "url": "https://www.gesetze-im-internet.de/ao_1977/__138.html", "stelle": "§ 138 Abs. 1 und 4 AO" },
+    { "titel": "§ 192 SGB VII", "url": "https://www.gesetze-im-internet.de/sgb_7/__192.html", "stelle": "§ 192 Abs. 1 SGB VII" },
+    { "titel": "§ 36 Infektionsschutzgesetz", "url": "https://www.gesetze-im-internet.de/ifsg/__36.html", "stelle": "§ 36 Abs. 2 IfSG" }
+  ],
+  "cta_titel": "Die neue Praxis von Anfang an ordnen",
+  "cta_text": "Praxura läuft als Ihre eigene Praxis-Cloud mit Terminplanung, Fußbefund und Vorbereitung der §302-Abrechnung.",
+  "cta_link": ["/praxissoftware-podologie.html", "Praxissoftware für Podologie"],
+  "karte_titel": "Eigene <em>Podologie-Praxis</em> eröffnen",
+  "karte_text": "Zulassung, Raummaße, Pflichtausstattung und Reihenfolge.",
+  "llms": "Opening a podiatry practice in Germany: statutory insurance approval requirements, 8 square metre treatment room and equipment under Annex 5, identification number, required documents, order of steps and duties after approval."
+}

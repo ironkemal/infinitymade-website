@@ -1,0 +1,109 @@
+{
+  "slug": "eingewachsener-nagel-auf-rezept-ui1-ui2",
+  "datum": "2027-01-29",
+  "stand": "2026-12-22",
+  "suchphrase": "Podologie Verordnung eingewachsener Nagel",
+  "titel": "Eingewachsener Nagel auf Rezept: UI1 oder UI2? | Praxura",
+  "ueberschrift": "Eingewachsener Nagel auf Rezept: UI1 und UI2",
+  "kurzname": "UI1 und UI2",
+  "beschreibung": "Eingewachsener Zehennagel auf Rezept: Unterschied UI1 und UI2, Stadien, Höchstmengen, wer verordnet und wie es bis zur Nagelspange weitergeht.",
+  "rubrik": "Podologie · Nagelspange",
+  "h1": "Eingewachsener Nagel auf Rezept",
+  "h1_soft": "UI1 und UI2 vom Stadium bis zur Spange",
+  "lede": "Für die Nagelspange auf Kassenrezept stellt die Ärztin oder der Arzt eine Verordnung mit UI1 (Stadium 1) oder UI2 (Stadium 2 oder 3) und der Diagnose L60.0 aus. Die Podologiepraxis fertigt dann die Spange an, die Wundversorgung bleibt ärztlich.",
+  "abschnitte": [
+    {
+      "nav": "Stadien",
+      "tag": "UI1 gegen UI2",
+      "titel": "Was ist der Unterschied zwischen UI1 und UI2?",
+      "lede": "Der Unterschied ist das Stadium: UI1 bei beginnender Entzündung, UI2 bei fortgeschrittener. Davon hängen Menge, Dokumentation und Abstimmung ab.",
+      "tabelle": [
+        ["Merkmal", "UI1", "UI2"],
+        ["Stadium", "1: Nagel wächst seitlich ein, Haut schmerzt und beginnt sich zu entzünden", "2: Granulationsgewebe, nässt und eitert. 3: chronisch entzündet, Gewebe wächst über den Nagel"],
+        ["Höchstmenge je Verordnung", "bis zu 8", "bis zu 4, weitere erst nach Wiedervorstellung"],
+        ["Orientierende Menge", "bis zu 8", "bis zu 8"],
+        ["Abstimmung mit der Arztpraxis", "keine Sonderregel", "enge Abstimmung"],
+        ["Fotodokumentation", "keine Pflicht in den Texten", "vor Beginn, nach Abschluss, bei Verschlechterung"],
+        ["Verband am Zeh", "nicht Teil der Sonderregel", "Anlegen oder Wechseln gehört bei Bedarf dazu"]
+      ],
+      "bloecke": [
+        ["Fundstellen", "Die Stadien beschreibt § 28 Abs. 1 HeilM-RL, die Mengen stehen im Heilmittelkatalog, Abstimmung, Fotos und Verband in §§ 28a und 28b. Die Einzelwerte finden Sie bei <a href=\"/daten/podologie/diagnosegruppe-ui1.html\">UI1</a> und <a href=\"/daten/podologie/diagnosegruppe-ui2.html\">UI2</a>."]
+      ]
+    },
+    {
+      "nav": "Verordner",
+      "tag": "Wer und wofür",
+      "titel": "Wer darf die Nagelspange verordnen?",
+      "lede": "Verordnen darf die Vertragsärztin oder der Vertragsarzt (§ 3 Abs. 1). § 28 knüpft die Nagelspange an keine bestimmte Facharztgruppe.",
+      "bloecke": [
+        ["Ärztliche Prüfung", "Vor der Verordnung werden Gegenanzeigen geprüft, etwa Tumoren, Onycholyse oder Abszess und Nekrose am betroffenen Nagel (§ 28 Abs. 4)."],
+        ["Spange muss halten", "Eine sehr starke Nagelverformung, weit fortgeschrittener Nagelpilz oder ein Wachstumsstillstand können die Verordnung ausschließen (§ 28 Abs. 3)."],
+        ["Bei Neuropathie", "Eine Spange ist auch bei ausgeprägten Sensibilitätsstörungen grundsätzlich möglich. Das Komplikationsrisiko durch unbemerktes Verrutschen ist zu berücksichtigen."],
+        ["Ein Zeh, ein Rezept", "Jeder Nagel braucht eine eigene Verordnung. Sind beide Großzehen betroffen, sind es zwei Rezepte."]
+      ]
+    },
+    {
+      "nav": "Abgrenzung",
+      "tag": "DF und NF",
+      "titel": "Reicht auch ein Podologie-Rezept für DF, NF oder QF?",
+      "lede": "Für die Spange nicht. Die podologische Therapie bei diabetischem Fußsyndrom und vergleichbaren Schädigungen umfasst aber das Behandeln eingewachsener Nägel im Stadium 1 (§ 27a Abs. 1).",
+      "bloecke": [
+        ["Grenze", "Die Nagelbearbeitung bei eingewachsenen Zehennägeln im Stadium 2 und 3 ist im Rahmen dieser Therapie ärztliche Leistung (§ 27 Abs. 3)."],
+        ["Parallel", "Ein DF-, NF- oder QF-Rezept und ein Nagelspangen-Rezept können gleichzeitig laufen (Fragen-Antworten-Katalog Nr. 33). Wann NF und QF in Betracht kommen, steht im Beitrag <a href=\"/blog/podologie-auf-rezept-ohne-diabetes.html\">Podologie ohne Diabetes</a>."]
+      ]
+    },
+    {
+      "nav": "Ablauf",
+      "tag": "Bis zur Spange",
+      "titel": "Wie läuft es vom Rezept bis zur Nagelspange?",
+      "lede": "Zwischen Ausstellung und Behandlungsbeginn liegen höchstens 28 Kalendertage, bei dringlichem Bedarf 14. Als Beginn zählt schon die Erstbefundung (Vertrag § 6).",
+      "tabelle": [
+        ["Schritt", "Was passiert", "Fundstelle"],
+        ["1 Arzttermin", "Diagnose L60.0, Gruppe UI1 oder UI2, eine Verordnung je Nagel", "§ 28, Anlage 3 Buchstabe k"],
+        ["2 Annahme", "Angaben prüfen, Frist notieren", "§ 15"],
+        ["3 Erstbefundung", "Anamnese, Zustand aller Nägel, Therapieplan. Einmal je Behandlungsserie eines Nagels, auch über mehrere Verordnungen. Klein 20 Minuten, groß 45 Minuten nur bei Bedarf und höchstens einmal je Patient und Kalenderjahr", "Anlage 1c Teil 1 Ziffer 5, Teil 2 I.1"],
+        ["4 Fotos", "bei UI2 vor Beginn", "§ 28a Abs. 3, Anlage 1c"],
+        ["5 Anfertigen und Aufsetzen", "Nagel vorbereiten, passendes Spangensystem wählen, anpassen und befestigen", "Anlage 1c Teil 2 II bis IV"],
+        ["6 Kontrolle", "nach der ersten Anlage bei Stadium 2 und 3 Pflicht", "Anlage 1c Teil 2 I.3"],
+        ["7 Nachregulieren und Abschluss", "Nachregulieren (nur einteilige Spangen wie Ross Fraser) oder neu anpassen, bis das Ziel erreicht ist, dann Spange entfernen", "Anlage 1c Teil 2 II.4, III.1, IV.1 und I.4"]
+      ],
+      "bloecke": [
+        ["Rückseite", "Auf der Verordnung steht einmal der Zeh im Feld „Begründung“, zum Beispiel „U1 links“. Jede Leistung tragen Sie am Behandlungstag mit Datum und Initialen ein, die versicherte Person bestätigt sie unmittelbar danach mit ihrer Unterschrift."],
+        ["Spangentyp", "Welches System passt, entscheidet die Podologin oder der Podologe nach dem Einzelfall. Ein Wechsel des Typs wird in der Dokumentation begründet."],
+        ["Ende nach Befund", "Zeigt die Erstbefundung, dass sich der Nagel nicht eignet, kann die Therapie dort enden. Das wird im Feld „Begründung“ festgehalten (Vertrag § 7 Abs. 2a)."],
+        ["Pausen", "Nach 12 Kalenderwochen ohne Behandlung oder Kontrolle verliert das Rezept seine Gültigkeit (Vertrag § 7 Abs. 7)."]
+      ]
+    },
+    {
+      "nav": "Verlauf",
+      "tag": "Warnzeichen",
+      "titel": "Wann gehört der Zeh wieder in die Arztpraxis?",
+      "lede": "Bei Verschlechterung, offenen Wunden, neuer oder stärkerer Entzündung oder Eiter ist eine ärztliche Behandlung nötig (§ 28a Abs. 2).",
+      "bloecke": [
+        ["Ihre Pflicht", "Die Podologin oder der Podologe informiert die Arztpraxis unverzüglich und weist die Patientin oder den Patienten auf die Wiedervorstellung hin."],
+        ["Ärztlich", "Wundbehandlung und das Eröffnen eitrigen Gewebes bleiben in jedem Stadium ärztliche Aufgabe."],
+        ["Bericht", "Die Arztpraxis kann im Therapiebericht die Fotodokumentation anfordern. Welche Positionen dafür abrechenbar sind, steht im Beitrag zur <a href=\"/blog/nagelspangenbehandlung-abrechnen-podologie.html\">Abrechnung der Nagelspange</a>."],
+        ["Kosten für Versicherte", "Liegt der erste Behandlungstag im Jahr 2027, zahlen Versicherte ab 18 Jahren ohne Befreiung 10 % der Kosten plus 15 € je Verordnung, höchstens die Kosten der erbrachten Therapie. Bei zwei Zehen mit zwei Rezepten fällt der Festbetrag je Rezept an. Details im Beitrag zur <a href=\"/blog/zuzahlung-heilmittel-2027-15-euro.html\">Zuzahlung 2027</a>."],
+        ["In der Praxis", "In Praxura werden podologische Leistungen inklusive Nagelspangentechnik als Abrechnungspositionen erfasst und für die Abrechnung nach § 302 vorbereitet. Eingereicht wird sie von Ihrer Praxis."]
+      ]
+    }
+  ],
+  "merksatz": "UI1 oder UI2 entscheidet die Arztpraxis, die Spange fertigt die Podologie, die Wunde bleibt ärztlich.",
+  "faq": [
+    ["Kann die Podologin UI1 in UI2 ändern, wenn sich der Zustand verschlechtert hat?", "Nein. Die Diagnosegruppe ändert nur die Arztpraxis. Bei Verschlechterung informieren Sie die verordnende Person, die weiteren Schritte entscheidet sie."],
+    ["Muss ein zweites Rezept her, wenn 4 Einheiten bei UI2 aufgebraucht sind?", "Ja. Weitere Einheiten setzen eine Wiedervorstellung bei der verordnenden Ärztin oder dem Arzt voraus."],
+    ["Darf die Behandlung enden, bevor alle Einheiten erbracht sind?", "Ja. Ist das Therapieziel vorher erreicht, wird die Behandlung beendet. Das ist ein regulärer Abschluss (Vertrag § 7 Abs. 2)."],
+    ["Muss die Arztpraxis die Frequenz angeben?", "Für UI1 und UI2 sieht der Katalog „nach Bedarf“ vor. Andere Frequenzangaben sind für die Praxis eine Empfehlung (Anlage 3, Buchstabe i)."]
+  ],
+  "quellen": [
+    { "titel": "G-BA: Heilmittel-Richtlinie, Fassung vom 15.05.2025", "url": "https://www.g-ba.de/richtlinien/12/", "stelle": "§§ 3, 15, 27, 27a, 28 bis 28b, Katalog II" },
+    { "titel": "GKV-Spitzenverband: Anlage 1c Leistungsbeschreibung Nagelspangenbehandlung", "url": "https://www.gkv-spitzenverband.de/media/dokumente/krankenversicherung/ambulante-leistungen/heilmittel/vertraege-125abs1/podologie/20250617-podologie-anlage-1c-leistungsbeschreibung.pdf", "stelle": "Teil 1 Ziffern 2 bis 5, Teil 2" },
+    { "titel": "GKV-Spitzenverband: Podologie-Vertrag nach § 125 Absatz 1 SGB V, Lesefassung", "url": "https://www.gkv-spitzenverband.de/media/dokumente/krankenversicherung/ambulante-leistungen/heilmittel/vertraege-125abs1/podologie/20250617-podologie-vertrag-lesefassung.pdf", "stelle": "§§ 3b, 6 und 7" }
+  ],
+  "cta_titel": "Nagelspangen-Verordnungen übersichtlich führen",
+  "cta_text": "Wir zeigen Ihnen, wie Praxura Verordnung, Fußbefund und Leistungen je Patient zusammenführt.",
+  "cta_link": ["/praxissoftware-podologie.html", "Praxissoftware für Podologie"],
+  "karte_titel": "Eingewachsener Nagel: <em>UI1 oder UI2</em>",
+  "karte_text": "Stadien, Verordnung und der Weg bis zur Nagelspange.",
+  "llms": "How German statutory prescriptions for ingrown toenails differ between diagnosis groups UI1 and UI2 and how treatment proceeds up to the nail correction brace."
+}

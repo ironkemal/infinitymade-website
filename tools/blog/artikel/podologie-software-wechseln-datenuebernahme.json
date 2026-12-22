@@ -1,0 +1,112 @@
+{
+  "slug": "podologie-software-wechseln-datenuebernahme",
+  "datum": "2027-02-05",
+  "stand": "2026-12-22",
+  "suchphrase": "Podologie Software wechseln",
+  "titel": "Podologie-Software wechseln: Stichtagsplan | Praxura",
+  "ueberschrift": "Podologie-Software wechseln und Daten übernehmen",
+  "kurzname": "Software wechseln",
+  "beschreibung": "Softwarewechsel in der Podologie in Etappen: Welche Daten mitgehen, wie offene Verordnungen und Zahlungen am Stichtag laufen. Mit Stichtagsplan.",
+  "rubrik": "Podologie · Softwarewechsel",
+  "h1": "Podologie-Software wechseln:",
+  "h1_soft": "Etappen, Daten und ein Stichtagsplan",
+  "lede": "Wechseln Sie die Podologie-Software in Etappen: erst Export und Probeimport, dann ein fester Stichtag, danach der Abschluss der offenen Vorgänge. Meist gehen Stammdaten und laufende Verordnungen mit, während ein Teil der Historie im Altsystem lesbar bleiben muss.",
+  "abschnitte": [
+    {
+      "nav": "Plan",
+      "tag": "Stichtag",
+      "titel": "Wie sieht ein Stichtagsplan aus?",
+      "lede": "Vom Stichtag aus rückwärts zu planen verhindert, dass Export oder Kündigung zu spät kommen. Die Abstände sind ein Vorschlag für eine kleine Praxis.",
+      "tabelle": [
+        ["Zeitpunkt", "Aufgabe", "Fertig, wenn"],
+        ["10 Wochen vorher", "Kündigungsfrist und Exportrecht im Altvertrag lesen", "Kündigungstermin und Exportweg stehen schriftlich fest"],
+        ["8 Wochen vorher", "Probeexport anfordern", "Sie haben eine Datei und kennen ihre Spalten"],
+        ["6 Wochen vorher", "Probeimport mit Stichprobe", "Zehn selbst gewählte Fälle stimmen in beiden Programmen überein"],
+        ["2 Wochen vorher", "Team einweisen, Ablage der Altdaten festlegen", "Jede Person hat den Testfall einmal allein durchgeführt"],
+        ["Letzter Arbeitstag davor", "Endexport, danach keine neuen Einträge im Altsystem", "Datum und Uhrzeit des Endexports sind notiert"],
+        ["Stichtag", "Termine und Leistungen nur noch im neuen System erfassen", "Kein Vorgang wird doppelt gepflegt"],
+        ["Erste Woche danach", "Offene Verordnungen einzeln abgleichen", "Behandlungstage und Zuzahlung stimmen je Fall"],
+        ["Nach dem letzten Altlauf", "Altzugang auf Lesen umstellen oder Export sichern", "Belege und Akten sind ohne das alte Abo erreichbar"]
+      ],
+      "bloecke": [
+        ["Wann?", "Ein Monatsanfang macht die Abgrenzung der Umsätze übersichtlicher. Meiden Sie Wochen mit Urlaubsvertretung."]
+      ]
+    },
+    {
+      "nav": "Daten",
+      "tag": "Übernahme",
+      "titel": "Welche Daten lassen sich übertragen?",
+      "lede": "Übertragbar ist, was die alte Software strukturiert herausgibt und die neue Software in ein passendes Feld einlesen kann. Beides müssen Sie prüfen.",
+      "tabelle": [
+        ["Datenart", "Typischer Stolperstein", "Prüfung beim Probeimport"],
+        ["Patientenstamm", "Dubletten, Geburtsdatum als Text, Versichertenstatus", "Anzahl vergleichen, zehn Datensätze Feld für Feld ansehen"],
+        ["Laufende Verordnungen", "Bereits erbrachte Behandlungstage fehlen", "Je Fall Verordnung und Leistungsnachweis daneben legen"],
+        ["Zuzahlungen", "Kassiert oder offen ist nicht unterscheidbar", "Offene Posten beider Systeme summieren"],
+        ["Termine und Serien", "Serien kommen als Einzeltermine an", "Die nächsten zwei Wochen manuell abgleichen"],
+        ["Befunde und Fotos", "Oft nur als PDF oder gar nicht exportierbar", "Stichprobe öffnen und lesen"],
+        ["Rechnungen", "Neue Nummern, fehlende Belege", "Altrechnungen als Dateien sichern"]
+      ],
+      "bloecke": [
+        ["Rechte am Export", "Arbeitet Ihr Anbieter als Auftragsverarbeiter, muss er die Daten nach Ende der Leistung nach Ihrer Wahl löschen oder zurückgeben, sofern keine gesetzliche Speicherpflicht besteht (Art. 28 Abs. 3 Buchst. g DSGVO). Fordern Sie die Rückgabe an, bevor der Vertrag endet, und nennen Sie das gewünschte Format."],
+        ["Helfer beim Import", "Wer Sie beim Übertragen unterstützt und dabei Patientendaten sehen kann, gehört zu den mitwirkenden Personen. Für deren Verpflichtung zur Geheimhaltung müssen Sie sorgen (§ 203 Abs. 3 und 4 StGB)."],
+        ["Praxura", "Bei Praxura übernehmen Sie den Patientenstamm und offene Verordnungen selbst per CSV-Import. Excel-Listen speichern Sie dafür vorher als CSV. In der Podologie geben Sie bei begonnenen Verordnungen die Zahl der erbrachten Einheiten und eine kassierte Zuzahlung mit an und tragen die Behandlungstage anschließend einzeln nach. Befunde, Notizen, Rechnungen und abgerechnete Verordnungen bleiben im bisherigen System."]
+      ]
+    },
+    {
+      "nav": "Offenes",
+      "tag": "Verordnungen",
+      "titel": "Was passiert mit offenen Verordnungen und Zahlungen?",
+      "lede": "Legen Sie für jeden offenen Vorgang fest, in welchem Programm er zu Ende geht. Eine Leistung darf nur einmal in Rechnung gestellt werden.",
+      "bloecke": [
+        ["Abgeschlossene Fälle", "Fertige, noch nicht eingereichte Verordnungen rechnen Sie am besten vor dem Stichtag aus dem Altsystem ab. Dann wandern weniger Zwischenstände."],
+        ["Laufende Fälle", "Sie gehen mit allen bisherigen Behandlungstagen ins neue System. Gab es schon eine Zwischenrechnung nach drei Behandlungseinheiten, muss die neue Software oder Ihre Liste diese Einheiten als abgerechnet führen (§ 18 Abs. 12a Vertrag Podologie)."],
+        ["Neun Monate", "Nach neun Kalendermonaten, gerechnet vom Ende des Abschlussmonats, verfällt der Anspruch. Maßgeblich ist der Rechnungseingang (§ 18 Abs. 5). Ein liegen gebliebener Fall im Altsystem kostet Geld."],
+        ["Absetzungen", "Beanstandungen der Kassen können noch Monate nach dem Wechsel kommen. Widersprechen Sie nicht innerhalb von neun Monaten mit Begründung, gelten sie als anerkannt (§ 18 Abs. 12). Die Unterlagen zum alten Lauf müssen also auffindbar bleiben."],
+        ["Zuzahlung", "Führen Sie kassierte und offene Beträge getrennt. Für Verordnungen mit erstem Behandlungstag ab dem 01.01.2027 gilt die <a href=\"/blog/zuzahlung-heilmittel-2027-15-euro.html\">Pauschale von 15 €</a> zusätzlich zu 10 Prozent, davor 10 €. Prüfen Sie, ob der Import diesen Unterschied erhält."]
+      ]
+    },
+    {
+      "nav": "Altdaten",
+      "tag": "Aufbewahrung",
+      "titel": "Wie lange müssen Altdaten lesbar bleiben?",
+      "lede": "Länger, als ein gekündigter Vertrag läuft. Sichern Sie Akten und Belege in einer Form, die Sie ohne das alte Programm öffnen können.",
+      "bloecke": [
+        ["Behandlungsakte", "Zehn Jahre nach Abschluss der Behandlung, soweit keine anderen Fristen gelten (§ 630f Abs. 3 BGB). Spätere Änderungen müssen erkennbar bleiben (§ 630f Abs. 1). Fragen Sie, ob der Export die Änderungshistorie enthält."],
+        ["Steuerunterlagen", "Buchungsbelege acht Jahre, Bücher und Aufzeichnungen zehn Jahre, die Frist beginnt mit dem Ende des Kalenderjahrs (§ 147 Abs. 3 und 4 AO). Für Rechnungen nennt § 14b UStG ebenfalls acht Jahre."],
+        ["Auswertbarkeit", "Elektronische Unterlagen müssen während der Frist verfügbar, lesbar und maschinell auswertbar sein (§ 147 Abs. 2 AO). Ein Bildschirmfoto der Umsatzliste genügt dafür kaum. Stimmen Sie das Format mit Ihrer Steuerberatung ab."]
+      ]
+    },
+    {
+      "nav": "Abnahme",
+      "tag": "Neues System",
+      "titel": "Was muss das neue Programm vor dem Start beweisen?",
+      "lede": "Ein erfundener Fall vom Empfang bis zur Abrechnungsdatei zeigt mehr als jede Funktionsliste.",
+      "bloecke": [
+        ["Testfall", "Verordnung mit drei dokumentierten Terminen, einem offenen Termin und einer kassierten Zuzahlung anlegen. Eine zweite Person muss den Stand ohne Erklärung nachvollziehen."],
+        ["Versionswechsel", "Ab dem 01.02.2027 gilt Version 22 der Technischen Anlage 1 für die § 302-Abrechnung, Version 21 läuft am 30.04.2027 aus. Fragen Sie beide Anbieter, wann sie umstellen."],
+        ["Auswahl", "Wann ein Wechsel lohnt und wann nicht, steht im Beitrag zu <a href=\"/blog/theorg-thevea-alternative-heilmittel.html\">THEORG- und thevea-Alternativen</a>. Die Kriterien für Podologieprogramme finden Sie im <a href=\"/blog/praxissoftware-podologie-vergleich-2026.html\">Software-Vergleich</a>."]
+      ]
+    }
+  ],
+  "merksatz": "Ein Wechsel ist erst fertig, wenn jede offene Verordnung genau einem System gehört und die Altakten ohne altes Abo lesbar sind",
+  "faq": [
+    ["Kann ich beide Programme parallel nutzen?", "Zum Nachschlagen ja. Neue Termine und Leistungen gehören ab dem Stichtag nur in ein System, sonst entstehen Abweichungen, die niemand mehr auflöst."],
+    ["Darf ich das alte Programm sofort kündigen?", "Erst wenn der Export geprüft ist, die Altabrechnungen eingereicht sind und Akten sowie Belege anderweitig lesbar vorliegen. Prüfen Sie, was der Vertrag zum Zugriff nach der Kündigung sagt."],
+    ["Muss ich meine Patientinnen und Patienten neu um Einwilligung bitten?", "Ein Softwarewechsel innerhalb derselben Praxis ist keine Übergabe an einen neuen Verantwortlichen. Prüfen Sie den neuen Auftragsverarbeitungsvertrag und Ihre Datenschutzhinweise. Anders liegt der Fall bei der <a href=\"/blog/praxisuebernahme-praxissoftware-patientendaten.html\">Praxisübernahme</a>."]
+  ],
+  "quellen": [
+    { "titel": "Datenschutz-Grundverordnung", "url": "https://eur-lex.europa.eu/eli/reg/2016/679/oj", "stelle": "Art. 28 Abs. 3 Buchst. g" },
+    { "titel": "§ 630f BGB Dokumentation der Behandlung", "url": "https://www.gesetze-im-internet.de/bgb/__630f.html", "stelle": "Abs. 1 und 3" },
+    { "titel": "§ 147 AO Aufbewahrung von Unterlagen", "url": "https://www.gesetze-im-internet.de/ao_1977/__147.html", "stelle": "Abs. 2 bis 4" },
+    { "titel": "§ 14b UStG Aufbewahrung von Rechnungen", "url": "https://www.gesetze-im-internet.de/ustg_1980/__14b.html", "stelle": "Abs. 1" },
+    { "titel": "§ 203 StGB Verletzung von Privatgeheimnissen", "url": "https://www.gesetze-im-internet.de/stgb/__203.html", "stelle": "Abs. 3 und 4" },
+    { "titel": "Vertrag nach § 125 Abs. 1 SGB V Podologie, Lesefassung", "url": "https://www.gkv-spitzenverband.de/media/dokumente/krankenversicherung/ambulante-leistungen/heilmittel/vertraege-125abs1/podologie/20250617-podologie-vertrag-lesefassung.pdf", "stelle": "§ 18 Abs. 5, 12 und 12a" },
+    { "titel": "GKV-Datenaustausch: Technische Anlagen für sonstige Leistungserbringer", "url": "https://www.gkv-datenaustausch.de/leistungserbringer/sonstige_leistungserbringer/sonstige_leistungserbringer.jsp", "stelle": "Anlage 1, Version 21 und 22" }
+  ],
+  "cta_titel": "Sprechen Sie Ihren Stichtag durch",
+  "cta_text": "Bringen Sie die Spalten Ihres Probeexports ins Analysegespräch mit.",
+  "cta_link": ["/praxissoftware-podologie.html", "Praxissoftware für Podologie"],
+  "karte_titel": "Software wechseln mit <em>Stichtagsplan</em>",
+  "karte_text": "Etappen, übertragbare Daten, offene Verordnungen und Aufbewahrung der Altdaten.",
+  "llms": "A cut-over plan for switching podiatry practice software in Germany, covering data migration, open prescriptions, payments and record retention."
+}

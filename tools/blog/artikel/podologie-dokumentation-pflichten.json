@@ -1,0 +1,116 @@
+{
+  "slug": "podologie-dokumentation-pflichten",
+  "datum": "2027-02-23",
+  "stand": "2026-12-22",
+  "suchphrase": "Podologie Dokumentation",
+  "titel": "Podologie Dokumentation: Pflichten mit Beispielen | Praxura",
+  "ueberschrift": "Dokumentation in der Podologie: Was in die Akte gehört",
+  "kurzname": "Podologie Dokumentation",
+  "beschreibung": "Podologie Dokumentation: Pflichtpunkte aus Vertrag und BGB mit Fundstelle und Beispieleintrag, Unterschrift, Korrekturen und Aufbewahrungsfrist.",
+  "rubrik": "Podologie · Dokumentation",
+  "h1": "Dokumentation in der Podologie",
+  "h1_soft": "Pflichtpunkte, Zeitpunkt, Unterschrift und Aufbewahrung",
+  "lede": "In der Podologie führen Sie für jede versicherte Person eine Verlaufsdokumentation und schreiben sie je Behandlungseinheit fort: Leistungen, Besonderheiten, Reaktionen und Material (§ 3 Abs. 12 Podologie-Vertrag, Anlage 1a). Die Behandlungsakte nach § 630f BGB bewahren Sie zehn Jahre nach Abschluss der Behandlung auf.",
+  "abschnitte": [
+    {
+      "nav": "Grundlage",
+      "tag": "Zwei Ebenen",
+      "titel": "Welche Regeln gelten nebeneinander?",
+      "lede": "Das Gesetz beschreibt die Akte für jede Behandlung. Der Vertrag mit den Kassen legt fest, was in der Podologie mindestens im Verlauf steht.",
+      "bloecke": [
+        ["§ 630f BGB", "Sämtliche aus fachlicher Sicht wesentlichen Maßnahmen und Ergebnisse gehören hinein, insbesondere Anamnese, Diagnosen, Befunde, Therapien und Wirkungen, Einwilligungen und Aufklärungen. Arztbriefe werden Teil der Akte."],
+        ["Podologie-Vertrag", "Die Verlaufsdokumentation ist Teil dieser Akte (§ 3 Abs. 12). Die Leistungsbeschreibungen ergänzen Einzelheiten: Anlage 1a für die podologische Therapie, Anlage 1c für die Nagelspangenbehandlung."],
+        ["Wann", "Das Gesetz verlangt den unmittelbaren zeitlichen Zusammenhang mit der Behandlung. Die Dokumentation läuft nicht innerhalb der Therapiezeit, sie ist Teil der Vor- und Nachbereitung (Anlage 1a Ziffer 3). Bei der kleinen Behandlung 78010 sind neben 20 Minuten Therapiezeit 15 Minuten für Vor- und Nachbereitung einschließlich Dokumentation vorgesehen."]
+      ]
+    },
+    {
+      "nav": "Pflichtpunkte",
+      "tag": "Prüftabelle",
+      "titel": "Was muss in der Podologie dokumentiert werden?",
+      "lede": "Jeder Punkt der Tabelle hat eine Fundstelle. Die Beispieleinträge sind frei erfunden und kein Muster für eine bestimmte Diagnose.",
+      "tabelle": [
+        ["Pflichtpunkt", "Fundstelle", "Beispieleintrag (erfunden)"],
+        ["Erbrachte Leistung je Einheit", "Anlage 1a Ziffer 3", "03.03.2027: pod. Beh. kl., Hornhaut rechts unter Großzehenballen abgetragen, Nägel D1 bis D5 bearbeitet"],
+        ["Besonderheiten bei der Durchführung", "Anlage 1a Ziffer 3", "Behandlung im Sitzen, Liegeposition nicht toleriert"],
+        ["Reaktion, etwa Allergie oder Unverträglichkeit", "Anlage 1a Ziffer 3", "Rötung nach Pflasterkleber, künftig hautfreundliches Material"],
+        ["Verwendetes Material", "Anlage 1a Ziffer 3", "Entlastung aus Filz, 1 Stück"],
+        ["Befund", "§ 630f Abs. 2 BGB", "Haut trocken, Fissur an der linken Ferse, ca. 1 cm, ohne Sekret"],
+        ["Anamnese und Diagnose", "§ 630f Abs. 2 BGB", "Diabetes Typ 2 laut Verordnung, Blutverdünner nach eigener Angabe"],
+        ["Therapieziele und Therapieplan", "Anlage 1a Teil 2 Ziffer 4.1", "Druckstelle rechts verringern, Selbstkontrolle anleiten"],
+        ["Aufklärung und Einwilligung", "§ 630f Abs. 2 BGB", "Vorgehen erklärt, Patientin einverstanden"],
+        ["Modell der Nagelkorrekturspange", "Anlage 1c Teil 1 Ziffer 4", "genaue Bezeichnung des Spangentyps, Nagel D1 rechts"],
+        ["Wechsel des Spangentyps", "Anlage 1c Teil 1 Ziffer 4 und I.2", "Wechsel wegen Druckschmerz, Begründung im Verlauf"],
+        ["Fotos bei UI2", "Anlage 1c Teil 1", "Foto vor Beginn und nach Abschluss, zusätzlich bei Verschlechterung"],
+        ["Abbruch oder Ende nach Erstbefundung", "§ 7 Abs. 2a und 3 Vertrag", "Abbruch: Vermerk auf der Verordnungsrückseite und Information an die Arztpraxis. Ende nach der Erstbefundung: Vermerk im Feld „Begründung“"]
+      ],
+      "bloecke": [
+        ["Verständlich schreiben", "Schreiben Sie Seite, Stelle, Maß und Maßnahme so, dass eine Kollegin ohne Rückfrage weiterarbeiten kann. Symbole und Kürzel legen Sie im Team fest."]
+      ]
+    },
+    {
+      "nav": "Unterschrift",
+      "tag": "Leistungsbestätigung",
+      "titel": "Wann unterschreibt die Patientin auf der Verordnung?",
+      "lede": "Unmittelbar nach jeder Leistung. Bestätigungen im Voraus, Sammelunterschriften und Korrekturmittel sind unzulässig (§ 5 Abs. 1 Vertrag).",
+      "bloecke": [
+        ["Rückseite", "Am Tag der Leistung stehen dort die Leistung im Wortlaut oder Kürzel, Datum und Initialen der behandelnden Person, auch ein Hausbesuch."],
+        ["Wenn die Person nicht unterschreiben kann", "Gesetzliche Vertreterin, Vertreter oder Betreuungsperson unterschreiben auf der Rückseite, mit Vermerk wer und warum (§ 5 Abs. 2). Die behandelnde Praxis darf diese Rolle nicht übernehmen (Abs. 3)."],
+        ["Kinder unter zehn Jahren", "Die Verordnungen unterzeichnet stets die gesetzliche Vertretung oder eine Betreuungsperson (§ 5 Abs. 4)."],
+        ["Abgrenzung", "Die Unterschrift belegt die Leistung für die Abrechnung. Sie ersetzt keinen Befund. Formfehler auf der Vorderseite behandelt <a href=\"/blog/podologie-verordnung-gueltigkeit-fristen.html\">Gültigkeit und Fristen</a>."]
+      ]
+    },
+    {
+      "nav": "Bericht",
+      "tag": "Arzt",
+      "titel": "Was geht an die verordnende Praxis?",
+      "lede": "Ein Abbruch ist immer mitzuteilen (§ 7 Abs. 3 Vertrag). Bei Diagnosegruppe UI2 kommt auf Anforderung der Therapiebericht mit Fotos dazu.",
+      "bloecke": [
+        ["Unterbrechung", "Zeigt sich, dass das Ziel voraussichtlich nicht erreicht wird oder die Person unerwartet reagiert, informieren Sie die Ärztin oder den Arzt unverzüglich und unterbrechen die Therapie (§ 7 Abs. 1)."],
+        ["Inhalt des UI2-Berichts", "Versichertendaten und Verordnungsdatum, Diagnosegruppe, Erstbefund, Behandlungsverlauf, Stand mit Wundbeurteilung und Fotos sowie eine begründete Empfehlung (Anlage 1c Teil 2 Ziffer I.5). Die Position dafür ist 78530. Zur Abrechnung siehe <a href=\"/blog/nagelspangenbehandlung-abrechnen-podologie.html\">Nagelspange abrechnen</a>."]
+      ]
+    },
+    {
+      "nav": "Korrektur",
+      "tag": "Änderungen",
+      "titel": "Darf ich einen Eintrag nachträglich ändern?",
+      "lede": "Ja, wenn der ursprüngliche Inhalt erkennbar bleibt und der Zeitpunkt der Änderung sichtbar ist (§ 630f Abs. 1 BGB). Das gilt auch elektronisch.",
+      "bloecke": [
+        ["Auf Papier", "Falsches einfach durchstreichen, lesbar lassen, Datum und Kürzel daneben. Nicht überkleben."],
+        ["Am Bildschirm", "Schreiben Sie einen Nachtrag mit Datum, statt den alten Text zu überschreiben. Fragen Sie Ihren Softwareanbieter, ob frühere Fassungen sichtbar bleiben."],
+        ["Erfundener Nachtrag", "04.03.2027: Nachtrag zu 03.03.2027, Fissur links, nicht rechts."]
+      ]
+    },
+    {
+      "nav": "Aufbewahrung",
+      "tag": "Fristen",
+      "titel": "Wie lange bewahren Sie die Akte auf?",
+      "lede": "Zehn Jahre nach Abschluss der Behandlung, soweit keine andere Vorschrift eine andere Frist setzt (§ 630f Abs. 3 BGB).",
+      "bloecke": [
+        ["Fristbeginn", "Maßgeblich ist das Ende der Behandlung, nicht das Datum des einzelnen Eintrags. Für Rechnungen und Buchhaltung gelten eigene steuerliche Fristen."],
+        ["Einsicht", "Patientinnen und Patienten dürfen unverzüglich Einsicht verlangen. Die erste Abschrift ist unentgeltlich (§ 630g Abs. 1 BGB)."],
+        ["Sichern", "Der Vertrag verlangt eine sichere Aufbewahrung nach Datenschutzrecht (§ 3 Abs. 12). Prüfen Sie, ob Sie eine Sicherung wirklich zurückspielen können."],
+        ["Mit Praxura", "Auf dem grafischen Fußschema verorten Sie Befunde in der Patientenakte und erfassen beim diabetischen Fußsyndrom die Wagner-Einstufung. Mehr dazu auf der Seite <a href=\"/praxissoftware-podologie.html\">Praxissoftware für Podologie</a>; die Befundleistungen zeigt die <a href=\"/daten/podologie/leistungsbeschreibung-befundung.html\">Datenseite zur Befundung</a>."]
+      ]
+    }
+  ],
+  "merksatz": "Was in einer Einheit geschah, steht am selben Tag in der Akte, mit Material und Reaktion.",
+  "faq": [
+    ["Reicht die Unterschrift auf der Verordnung als Dokumentation?", "Nein. Sie bestätigt, dass die Leistung abgegeben wurde. Die Verlaufsdokumentation mit Besonderheiten, Reaktion und Material führen Sie zusätzlich."],
+    ["Muss ich bei jeder Behandlung die Schuhe dokumentieren?", "Anlage 1a verlangt bei jeder Behandlung eine Kontrolle der Schuhe und gegebenenfalls der Einlagen. Halten Sie ein Ergebnis mit, wenn es für die Behandlung wesentlich ist."],
+    ["Gilt § 630f BGB auch für Selbstzahler?", "Ja, die Pflicht trifft die behandelnde Person bei medizinischen Behandlungen unabhängig davon, wer bezahlt. Die zusätzlichen Vertragsregeln gelten für Kassenversorgung."],
+    ["Dürfen Fotos ohne Anlass gemacht werden?", "Anlage 1c verlangt Fotos in bestimmten Fällen der Nagelspangenbehandlung. Für weitere Aufnahmen klären Sie Zweck, Einwilligung und Speicherort vorher."]
+  ],
+  "quellen": [
+    { "titel": "Vertrag nach § 125 SGB V Podologie, Lesefassung", "url": "https://www.gkv-spitzenverband.de/media/dokumente/krankenversicherung/ambulante-leistungen/heilmittel/vertraege-125abs1/podologie/20250617-podologie-vertrag-lesefassung.pdf", "stelle": "§ 3 Abs. 12, §§ 5 und 7" },
+    { "titel": "Anlage 1a Leistungsbeschreibung, Fassung vom 17.06.2024", "url": "https://www.gkv-spitzenverband.de/media/dokumente/krankenversicherung/ambulante-leistungen/heilmittel/vertraege-125abs1/podologie/20240725-anlage-1a-leistungsbeschreibung-lesefassung-b.pdf", "stelle": "Ziffern 2, 3, 4.1" },
+    { "titel": "Anlage 1c Leistungsbeschreibung Nagelspangenbehandlung, Fassung vom 01.07.2025", "url": "https://www.gkv-spitzenverband.de/media/dokumente/krankenversicherung/ambulante-leistungen/heilmittel/vertraege-125abs1/podologie/20250617-podologie-anlage-1c-leistungsbeschreibung.pdf", "stelle": "Teil 1 Ziffer 4, Teil 2 Ziffer I.5" },
+    { "titel": "§ 630f BGB Dokumentation der Behandlung", "url": "https://www.gesetze-im-internet.de/bgb/__630f.html", "stelle": "§ 630f Abs. 1 bis 3 BGB" },
+    { "titel": "§ 630g BGB Einsichtnahme", "url": "https://www.gesetze-im-internet.de/bgb/__630g.html", "stelle": "§ 630g Abs. 1 BGB" }
+  ],
+  "cta_titel": "Befunde am Fußschema festhalten",
+  "cta_text": "Praxura läuft als Ihre eigene Praxis-Cloud mit grafischem Fußbefund und Patientenakte.",
+  "cta_link": ["/praxissoftware-podologie.html", "Praxissoftware für Podologie"],
+  "karte_titel": "Was in die <em>Akte</em> gehört",
+  "karte_text": "Pflichtpunkte mit Fundstelle und Beispieleintrag.",
+  "llms": "Documentation duties for podiatry practices in Germany: required record items with legal source and invented example entries, patient signatures on the prescription, corrections, medical reports and ten-year retention."
+}

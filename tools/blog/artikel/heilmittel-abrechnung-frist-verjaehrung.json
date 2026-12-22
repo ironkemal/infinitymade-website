@@ -1,0 +1,123 @@
+{
+  "slug": "heilmittel-abrechnung-frist-verjaehrung",
+  "datum": "2027-02-02",
+  "stand": "2026-12-22",
+  "suchphrase": "Heilmittel Abrechnung Verjährung",
+  "titel": "Heilmittel-Abrechnung: Frist, Verjährung, Einspruch | Praxura",
+  "ueberschrift": "Fristen und Verjährung in der Heilmittelabrechnung",
+  "kurzname": "Fristen und Verjährung",
+  "beschreibung": "9 Monate zum Einreichen, 21 Tage bis zur Zahlung, Fristen für Beanstandung und Einspruch: die Regeln aus den vier Verträgen, mit Zeitstrahl.",
+  "rubrik": "Abrechnung · Fristen",
+  "h1": "Heilmittel abrechnen:",
+  "h1_soft": "wann Geld verfällt und wann die Kasse noch kürzen darf",
+  "lede": "Für die Kassenabrechnung zählt zuerst eine Ausschlussfrist: 9 Kalendermonate ab dem Ende des Monats, in dem die Leistungen abgeschlossen wurden. Was danach bei der Kasse eingeht, wird nicht mehr vergütet, und das gilt nach § 18 Abs. 5 der Verträge auch für die Zuzahlung.",
+  "abschnitte": [
+    {
+      "nav": "Einreichfrist",
+      "tag": "Ihre Frist",
+      "titel": "Wie lange kann ich eine Verordnung bei der Kasse abrechnen?",
+      "lede": "9 Kalendermonate, gerechnet vom Ende des Monats des Abschlusses. Maßgeblich ist der Tag des Rechnungseingangs, nicht der Tag, an dem Sie abschicken.",
+      "bloecke": [
+        ["Vier Fachbereiche", "Die Regel steht gleichlautend in § 18 Abs. 5 der Verträge für Physiotherapie, Ergotherapie, Podologie sowie Stimm-, Sprech-, Sprach- und Schlucktherapie."],
+        ["Keine Verjährung", "Umgangssprachlich heißt es oft Verjährung. Im Vertrag steht etwas Strengeres: Die Forderung kann nicht mehr erhoben werden. Eine Mahnung an die Kasse ändert daran nichts."],
+        ["Vollständigkeit", "In allen vier Verträgen gilt als Rechnungseingang erst der Tag, an dem Abrechnungsdaten und rechnungsbegründende Unterlagen vollständig vorliegen (jeweils § 18 Abs. 4). Eine Datei ohne Verordnungen wahrt die Frist nicht."]
+      ]
+    },
+    {
+      "nav": "Vergleich",
+      "tag": "Vier Verträge",
+      "titel": "Wo unterscheiden sich die vier Verträge?",
+      "lede": "Einreichfrist, Zahlungsziel und Einspruchsfrist stimmen überein. Unterschiede gibt es beim Rhythmus der Sammelrechnungen und beim Beginn der Beanstandungsfrist.",
+      "tabelle": [
+        ["Regel", "Podologie", "Physiotherapie", "Ergotherapie", "Stimm- bis Schlucktherapie"],
+        ["Einreichfrist", "9 Monate", "9 Monate", "9 Monate", "9 Monate"],
+        ["Sammelrechnung je Monat", "bis zu 2-mal", "bis zu 3-mal", "höchstens 2-mal je Kasse", "soll 1-mal"],
+        ["Zahlung durch die Kasse", "21 Tage", "21 Tage", "21 Tage", "21 Tage"],
+        ["Beanstandung durch die Kasse", "9 Monate", "9 Monate", "9 Monate", "9 Monate nach Rechnungseingang"],
+        ["Ihr Einspruch", "9 Monate", "9 Monate", "9 Monate", "9 Monate"]
+      ],
+      "bloecke": [
+        ["Abweichende Absprachen", "Zum Rhythmus der Rechnungen können mit einzelnen Kassen andere Regeln vereinbart sein. Prüfen Sie den Wortlaut Ihres Vertrags, bevor Sie Ihren Abrechnungsplan festlegen."],
+        ["Beginn offen", "Nur der Vertrag für Stimm-, Sprech-, Sprach- und Schlucktherapie nennt ausdrücklich den Rechnungseingang als Beginn der Beanstandungsfrist. Die anderen drei Texte, die wir geprüft haben, nennen an dieser Stelle keinen Startpunkt."]
+      ]
+    },
+    {
+      "nav": "Zeitstrahl",
+      "tag": "Beispiel",
+      "titel": "Wie läuft das an einem erfundenen Fall?",
+      "lede": "Die Daten sind erfunden. Eine Verordnung wird am 18.03.2027 abgeschlossen und am 14.04.2027 vollständig abgerechnet.",
+      "tabelle": [
+        ["Datum", "Was passiert", "Regel"],
+        ["18.03.2027", "letzte Behandlung, Verordnung abgeschlossen", "Ausgangspunkt"],
+        ["31.12.2027", "letzter Tag für den Eingang bei der Kasse", "Ende März plus 9 Monate"],
+        ["14.04.2027", "vollständige Unterlagen gehen ein", "Rechnungseingang"],
+        ["05.05.2027", "Zahlung fällig", "21 Kalendertage"],
+        ["10.06.2027", "Kasse gibt eine Beanstandung bekannt", "innerhalb ihrer 9 Monate"],
+        ["10.03.2028", "letzter Tag für Ihren begründeten Einspruch", "9 Monate nach Bekanntgabe"]
+      ],
+      "bloecke": [
+        ["Wochenende", "Fällt das Zahlungsziel auf ein Wochenende oder einen Feiertag, verschiebt es sich nach dem Vertrag. Bei verspäteter Zahlung kommt § 288 BGB ins Spiel, mit Ausnahmen bei Inkasso durch eine Abrechnungsstelle."],
+        ["Kürzer als gedacht", "Geht es um eine Absetzung wegen Fehlern auf der Verordnung, gilt für die Korrektur eine eigene Frist von 3 Monaten. Sie wird nur einmal eingeräumt. Die Rechnungsarten dazu stehen in den geprüften Daten zum <a href=\"/daten/allgemein/korrekturverfahren-heilmittel.html\">Korrekturverfahren</a>."]
+      ]
+    },
+    {
+      "nav": "Kasse",
+      "tag": "Gegenseite",
+      "titel": "Wie lange kann die Kasse Geld zurückfordern?",
+      "lede": "Für Beanstandungen aus der sachlichen und rechnerischen Prüfung hat sie 9 Kalendermonate. Bei bestimmten Verstößen gilt diese Grenze nicht.",
+      "bloecke": [
+        ["Verrechnung", "Rückforderungen können auch ohne Ihr Einverständnis mit der nächsten Abrechnung verrechnet werden. In der Physiotherapie ist das an die 9-Monats-Frist gebunden. In der Ergotherapie muss die Kasse Sie bei unverhältnismäßigen Rückforderungen vorher informieren und anhören. Gleichen Sie deshalb jede Zahlung mit der Rechnung ab."],
+        ["Ausnahmen", "Bei unerlaubten Handlungen verweisen die Verträge auf § 45 SGB I, der eine Frist von vier Jahren nach Ablauf des Kalenderjahres kennt. In den Verträgen für Podologie und für Stimm-, Sprech-, Sprach- und Schlucktherapie gelten außerdem bei Vertragsverstößen mit öffentlich-rechtlichem Erstattungsanspruch und bei Fehlverhalten nach § 197a SGB V die gesetzlichen Verjährungsfristen."],
+        ["Schweigen kostet", "Widersprechen Sie einer Beanstandung nicht innerhalb von 9 Monaten mit Gründen, gilt sie als anerkannt. Der Einspruch geht in Textform an die Annahmestellen, in der Regel mit den vollständigen Unterlagen. In der Ergotherapie gehören Institutionskennzeichen, Rechnungsnummer und Bearbeitungsnummer der Kasse dazu."]
+      ]
+    },
+    {
+      "nav": "Privat",
+      "tag": "Außerhalb der Kasse",
+      "titel": "Wann verjähren Privatrechnungen und offene Zuzahlungen?",
+      "lede": "Für die Rechnung an Selbstzahler gilt die regelmäßige Verjährung von drei Jahren nach § 195 BGB. Sie beginnt nach § 199 Abs. 1 BGB erst mit dem Schluss des Jahres.",
+      "bloecke": [
+        ["Beispiel", "Eine erfundene Privatrechnung für eine Behandlung im Mai 2027, deren Schuldner Ihnen bekannt ist, verjährt im Regelfall mit Ablauf des 31.12.2030."],
+        ["Hemmung", "Die Zustellung eines Mahnbescheids hemmt die Verjährung (§ 204 Abs. 1 Nr. 3 BGB). Eine gewöhnliche Mahnung steht dort nicht als Grund."],
+        ["Zuzahlung", "Zahlt eine versicherte Person trotz gesonderter schriftlicher Aufforderung nicht, zieht nach § 43c Abs. 1 SGB V die Krankenkasse die Zuzahlung ein. Wie Sie bis dahin vorgehen, zeigt der Beitrag zum <a href=\"/blog/mahnwesen-zuzahlung-heilmittelpraxis.html\">Mahnwesen bei Zuzahlungen</a>. Auch diese Forderung an die Kasse unterliegt der Frist von 9 Kalendermonaten und läuft als Zuzahlungsforderung mit dem Verarbeitungskennzeichen 03."],
+        ["Offene Frage", "Wann der Anspruch auf Zuzahlung gegenüber Versicherten selbst verjährt, regeln die hier genannten Vorschriften nicht ausdrücklich. Lassen Sie das im Streitfall rechtlich prüfen."]
+      ]
+    },
+    {
+      "nav": "Routine",
+      "tag": "Praxisalltag",
+      "titel": "Wie verhindern Sie, dass eine Frist abläuft?",
+      "lede": "Führen Sie zwei Listen: abgeschlossen, aber noch nicht abgerechnet, und beanstandet, aber noch nicht beantwortet.",
+      "bloecke": [
+        ["Wöchentlich", "Abgeschlossene und abgebrochene Verordnungen markieren. Fehlt eine Unterschrift oder Angabe, sofort klären, solange Arzt und Patient erreichbar sind."],
+        ["Monatlich", "Alles abrechnen, was vollständig ist. Wer monatelang sammelt, verschiebt Fehler bis kurz vor den Stichtag."],
+        ["Software", "Die <a href=\"/heilmittelabrechnung-software.html\">Heilmittelabrechnung mit Praxura</a> bereitet die Daten nach § 302 vor, die Fristen in Ihrem Kalender verantworten Sie weiterhin selbst. Den Ablauf in der Podologie beschreibt der Beitrag <a href=\"/blog/podologie-abrechnen-krankenkasse-302.html\">Podologie mit der Krankenkasse abrechnen</a>."],
+        ["Jahreswechsel", "Zum Jahresende lohnt ein eigener Blick auf alte Privatrechnungen. Die übrigen Punkte stehen in der <a href=\"/blog/jahreswechsel-heilmittelpraxis-2027-checkliste.html\">Checkliste zum Jahreswechsel</a>."]
+      ]
+    }
+  ],
+  "merksatz": "Die eigene Frist läuft ab dem Monatsende des Abschlusses, die Antwortfrist ab dem Tag, an dem die Beanstandung bei Ihnen ankommt.",
+  "faq": [
+    ["Zählt bei einer abgebrochenen Verordnung dieselbe Frist?", "Die Sammelrechnung umfasst abgeschlossene und beendete Verordnungen. Die Frist knüpft an den Abschluss an. Rechnen Sie beendete Fälle zeitnah ab und zählen Sie vorsorglich vom Monat der Beendigung."],
+    ["Kann eine Abrechnungsstelle die Frist für mich verlängern?", "Nein. Die Abrechnungsstelle handelt als Ihre Erfüllungsgehilfin. Kommt die Rechnung zu spät an, trifft das Ihre Forderung."],
+    ["Gilt die 9-Monats-Frist auch für Nachforderungen?", "Die Verträge begrenzen Forderungen aus Vertragsleistungen insgesamt. Planen Sie eine Nachforderung deshalb innerhalb derselben 9 Monate ein."],
+    ["Verjährt ein rechtzeitig eingereichter, aber unbezahlter Betrag?", "Dazu nennen die Verträge an den hier genannten Stellen keine eigene Frist. Mahnen Sie ausbleibende Zahlungen nach dem 21-Tage-Ziel und holen Sie bei Streit rechtlichen Rat ein."]
+  ],
+  "quellen": [
+    { "titel": "Vertrag nach § 125 SGB V Podologie, Lesefassung", "url": "https://www.gkv-spitzenverband.de/media/dokumente/krankenversicherung/ambulante-leistungen/heilmittel/vertraege-125abs1/podologie/20250617-podologie-vertrag-lesefassung.pdf", "stelle": "§ 18 Abs. 4, 5, 11, 12, 14" },
+    { "titel": "Vertrag nach § 125 SGB V Physiotherapie, Lesefassung", "url": "https://www.gkv-spitzenverband.de/media/dokumente/krankenversicherung/ambulante-leistungen/heilmittel/vertraege-125abs1/physiotherapie/20220331-vertrag-lesefassung-stand-04-04-2022-telemedizinische-leistungen-physiotherapie.pdf", "stelle": "§ 18 Abs. 4, 5, 10, 12" },
+    { "titel": "Vertrag nach § 125 SGB V Ergotherapie, Fassung 16.03.2026", "url": "https://www.gkv-spitzenverband.de/media/dokumente/krankenversicherung/ambulante-leistungen/heilmittel/vertraege-125abs1/ergotherapie/20260316-ergotherapie-125-absatz-1-sgb-v-vertrag-final.pdf", "stelle": "§ 18 Abs. 4, 5, 10, 12" },
+    { "titel": "Vertrag nach § 125 SGB V Stimm-, Sprech-, Sprach- und Schlucktherapie", "url": "https://www.gkv-spitzenverband.de/media/dokumente/krankenversicherung/ambulante-leistungen/heilmittel/vertraege-125abs1/sssst/20260501-sssst-vertrag-nach-125-absatz-1-sgb-v.pdf", "stelle": "§ 18 Abs. 4, 5, 10, 11, 13" },
+    { "titel": "§ 195 BGB, regelmäßige Verjährungsfrist", "url": "https://www.gesetze-im-internet.de/bgb/__195.html", "stelle": "§ 195" },
+    { "titel": "§ 199 BGB, Beginn der regelmäßigen Verjährungsfrist", "url": "https://www.gesetze-im-internet.de/bgb/__199.html", "stelle": "§ 199 Abs. 1" },
+    { "titel": "§ 204 BGB, Hemmung durch Rechtsverfolgung", "url": "https://www.gesetze-im-internet.de/bgb/__204.html", "stelle": "§ 204 Abs. 1 Nr. 3" },
+    { "titel": "§ 45 SGB I, Verjährung", "url": "https://www.gesetze-im-internet.de/sgb_1/__45.html", "stelle": "§ 45 Abs. 1" },
+    { "titel": "§ 43c SGB V, Zahlungsweg", "url": "https://www.gesetze-im-internet.de/sgb_5/__43c.html", "stelle": "§ 43c Abs. 1" }
+  ],
+  "cta_titel": "Abrechnung ohne Stau vorbereiten",
+  "cta_text": "Sehen Sie, wie Praxura erbrachte Leistungen für die § 302-Abrechnung zusammenführt.",
+  "cta_link": ["/heilmittelabrechnung-software.html", "Heilmittelabrechnung ansehen"],
+  "karte_titel": "Fristen und <em>Verjährung</em> bei Heilmitteln",
+  "karte_text": "Vier Verträge im Vergleich und ein Zeitstrahl vom Abschluss bis zum Einspruch.",
+  "llms": "German Heilmittel billing deadlines: nine calendar months to submit, payment within 21 days, nine months for insurer objections and practice appeals, plus civil limitation for private invoices."
+}

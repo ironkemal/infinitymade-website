@@ -1,0 +1,115 @@
+{
+  "slug": "absetzung-krankenkasse-heilmittel-korrekturverfahren",
+  "datum": "2027-02-16",
+  "stand": "2026-12-22",
+  "suchphrase": "Absetzung Krankenkasse Heilmittel",
+  "titel": "Absetzung der Krankenkasse bei Heilmitteln: was tun? | Praxura",
+  "ueberschrift": "Absetzung durch die Krankenkasse: korrigieren oder widersprechen",
+  "kurzname": "Absetzung bearbeiten",
+  "beschreibung": "Heilmittel-Absetzung bekommen? Entscheidungstabelle, was nach der Abrechnung noch heilbar ist, die 3-Monats-Frist und die richtige Rechnungsart.",
+  "rubrik": "Abrechnung · Absetzungen",
+  "h1": "Absetzung der Krankenkasse:",
+  "h1_soft": "erst prüfen, was heilbar ist, dann handeln",
+  "lede": "Bei einer Absetzung haben Sie zwei Wege: fehlende Angaben nachholen, wenn der Vertrag das nach der Abrechnung noch erlaubt, oder der Kürzung mit Gründen widersprechen. Für die Nachbesserung bleiben in allen vier Heilmittelbereichen 3 Monate und nur ein Versuch.",
+  "abschnitte": [
+    {
+      "nav": "Sofort",
+      "tag": "Erste Schritte",
+      "titel": "Was tun, wenn die Kasse kürzt?",
+      "lede": "Halten Sie das Datum des Schreibens und den Tag des Zugangs fest und lesen Sie die Begründung. Daraus ergibt sich, welcher Weg offen ist.",
+      "bloecke": [
+        ["Unterlagen", "Kann ein Fehler nach der Abrechnung behoben werden, setzt die Kasse ab und schickt eine Kopie der Verordnung mit Begründung und Verweis auf die Anlage des Vertrags (Podologie: Anlage 3, Ziffer 4 Abs. 2)."],
+        ["Lücken", "Steht im Schreiben weder der betroffene Termin noch die Position, ist eine Korrekturrechnung ohne Nachfrage nicht möglich. Erfragen Sie die Angaben bei der Kasse oder ihrem Dienstleister."],
+        ["Kalender", "Tragen Sie zwei Daten ein: das Ende der 3 Monate für die Korrektur und das Ende der 9 Monate für den Einspruch. Die Zusammenhänge zeigt der Überblick zu <a href=\"/blog/heilmittel-abrechnung-frist-verjaehrung.html\">Fristen und Verjährung</a>."],
+        ["Wirtschaftlichkeit", "Lohnt der Aufwand nicht, ist das eine bewusste Entscheidung. Treffen Sie sie vor Fristablauf und notieren Sie die Ursache, damit sie nicht wiederkommt."]
+      ]
+    },
+    {
+      "nav": "Heilbar",
+      "tag": "Entscheidungstabelle",
+      "titel": "Welche Fehler sind nach der Abrechnung noch heilbar?",
+      "lede": "Die Tabelle gilt für die Podologie und folgt Anlage 3, Ziffer 5. Was nur vor der Abrechnung korrigierbar ist, lässt sich nach einer Absetzung nicht mehr nachholen.",
+      "tabelle": [
+        ["Angabe", "Nach der Abrechnung?", "Wer"],
+        ["Versichertenstatus, Betriebsstättennummer", "ja", "Korrektur möglich, die Nummer auch aus dem Arztstempel"],
+        ["Übrige Pflichtangaben im Personalienfeld", "nein", "nur vor der Abrechnung"],
+        ["Behandlungseinheiten fehlen", "ja", "Arztpraxis ergänzt"],
+        ["Therapiefrequenz", "ja", "nach den Vorgaben der Anlage"],
+        ["Diagnosegruppe", "ja", "nur Arztpraxis mit Unterschrift und Datum"],
+        ["ICD-10-Code fehlt oder passt nicht", "nein", "Arztpraxis, vor der Abrechnung"],
+        ["Heilmittel fehlt, ist falsch oder passt nicht zur Diagnosegruppe", "nein", "Arztpraxis, vor der Abrechnung"],
+        ["Leitsymptomatik", "ja", "Praxis in Abstimmung mit der Arztpraxis"],
+        ["Kreuz beim Hausbesuch", "nein", "Arztpraxis, vor der Abrechnung"],
+        ["Stempel oder Unterschrift der Arztpraxis", "nein", "Arztpraxis, vor der Abrechnung"],
+        ["Datum, Leistung oder Initialen im Bestätigungsfeld", "ja", "mit Unterschrift der versicherten Person"],
+        ["Unterschrift der versicherten Person fehlt", "nein", "muss vor der Abrechnung vorliegen"]
+      ],
+      "bloecke": [
+        ["Form", "Bei Korrekturen durch Ihre Praxis bleibt die ursprüngliche Angabe sichtbar, die Änderung wird datiert und unterschrieben. Korrekturmittel sind im Bestätigungsfeld unzulässig."],
+        ["Andere Fachbereiche", "Die Tabelle nicht übertragen. In der Ergotherapie sind nach Anlage 3 zum Beispiel Diagnose und konkretes Heilmittel nach dem Einreichen nicht mehr korrigierbar. Schlagen Sie in der Anlage Ihres Vertrags nach."]
+      ]
+    },
+    {
+      "nav": "3 Monate",
+      "tag": "Frist",
+      "titel": "Wie lange habe ich für die Korrektur?",
+      "lede": "3 Monate. Geht die Korrektur nicht rechtzeitig ein, bleibt die Absetzung bestehen und die Verordnung kann nicht noch einmal abgerechnet werden.",
+      "bloecke": [
+        ["Alle vier Verträge", "Die einmalige Frist von 3 Monaten steht für Podologie in Anlage 3 und ebenso in den entsprechenden Anlagen für Physiotherapie, Ergotherapie sowie Stimm-, Sprech-, Sprach- und Schlucktherapie."],
+        ["Beispiel", "Erfunden: Die Begründung ist auf den 07.06.2027 datiert und geht am 10.06.2027 bei Ihnen ein. Die Verträge sagen nicht, ab welchem Tag die 3 Monate laufen. Rechnen Sie deshalb vorsorglich ab dem Datum des Schreibens und planen Sie den Eingang bei der Kasse spätestens zum 07.09.2027 ein."],
+        ["Arzttermin", "Braucht die Korrektur eine ärztliche Unterschrift, fragen Sie in derselben Woche an. Die Frist wartet nicht auf die Arztpraxis."]
+      ]
+    },
+    {
+      "nav": "Rechnungsart",
+      "tag": "Verarbeitungskennzeichen",
+      "titel": "Mit welcher Rechnung reiche ich erneut ein?",
+      "lede": "Eine Korrektur gegen eine Kürzung läuft als eigene Rechnung mit dem Verarbeitungskennzeichen 04. Verschiedene Kennzeichen dürfen nicht in einer Rechnung stehen.",
+      "tabelle": [
+        ["Fall", "Kennzeichen", "Beleg"],
+        ["Kürzung beanstandet, Angaben geheilt", "04 Korrekturrechnung", "Urbeleg zwingend beifügen"],
+        ["Erbrachte Leistung vergessen", "02 Nachforderung", "kein neuer Urbeleg nötig"],
+        ["Zuzahlung trotz Aufforderung nicht gezahlt", "03 Zuzahlungsforderung", "je nach Grund ein Nachweis"],
+        ["Rechnung komplett abgesetzt, weil die Verordnungen fehlten", "01 neue Erstrechnung", "Urbelege mitschicken"],
+        ["Teurere Position als erbracht abgerechnet", "kein Korrekturverfahren", "der Kasse melden, sie kürzt"]
+      ],
+      "bloecke": [
+        ["Reihenfolge", "Betrifft die Nachforderung denselben Behandlungstag wie die Korrektur, muss die 04 vor oder gleichzeitig mit der 02 eingehen. Eine Nachforderung darf nicht vor der Erstrechnung ankommen."],
+        ["Geprüfte Daten", "Einzelheiten mit Quelle stehen zur <a href=\"/daten/allgemein/korrekturverfahren-korrekturrechnung.html\">Korrekturrechnung</a>, zur <a href=\"/daten/allgemein/korrekturverfahren-nachforderung.html\">Nachforderung</a> und zur <a href=\"/daten/allgemein/korrekturverfahren-zuzahlung.html\">Zuzahlungsforderung</a>."],
+        ["Kein Anspruch", "War die Kürzung unberechtigt und lässt sich die Rechnung mit den vorliegenden Daten vollständig begleichen, hat die Kasse keinen Anspruch auf eine Korrekturdatenlieferung von Ihnen. Verlangen Sie dann die Zahlung."]
+      ]
+    },
+    {
+      "nav": "Einspruch",
+      "tag": "Widerspruch",
+      "titel": "Wann widerspreche ich statt zu korrigieren?",
+      "lede": "Wenn Ihre Unterlagen richtig waren. Widersprechen Sie mit Gründen innerhalb von 9 Monaten nach Bekanntgabe, sonst gilt die Beanstandung als anerkannt.",
+      "bloecke": [
+        ["Form", "Der Einspruch geht in Textform mit den vollständigen rechnungsbegründenden Unterlagen an die Annahmestellen, die der Vertrag für die Abrechnung nennt (Podologie: § 18 Abs. 12). In der Ergotherapie nennen Sie dabei Ihr Institutionskennzeichen, die Rechnungsnummer und die Bearbeitungsnummer der Kasse oder ihrer Abrechnungsfirma (§ 18 Abs. 10)."],
+        ["Inhalt", "Nennen Sie Rechnungs- und Belegnummer, die strittige Position, die Fundstelle im Vertrag oder in der Anlage und den Beleg, der Ihre Sicht trägt."],
+        ["Vorbeugen", "Die meisten Ursachen sehen Sie vor dem Versand. Eine Prüfreihenfolge für die Verordnung bietet der Beitrag zum <a href=\"/blog/podologie-rezept-richtig-ausgefuellt-muster-13.html\">richtig ausgefüllten Muster 13</a>. <a href=\"/praxissoftware-podologie.html\">Praxura prüft Verordnungen</a> gegen die Heilmittel-Richtlinie, die Kontrolle am Papier bleibt bei Ihnen."]
+      ]
+    }
+  ],
+  "merksatz": "Zuerst fragen, ob der Fehler nach der Abrechnung überhaupt heilbar ist, dann erst den Arzt anschreiben.",
+  "faq": [
+    ["Kann ich eine abgesetzte Verordnung zweimal korrigieren?", "Nein. Die Möglichkeit wird einmal gegeben. Schicken Sie deshalb erst ab, wenn alle in der Begründung genannten Punkte erledigt sind."],
+    ["Darf ich den abgesetzten Betrag der versicherten Person berechnen?", "In der Podologie nicht. Nach § 8 Abs. 6 des Vertrags werden von der Kasse abgewiesene Beträge den Versicherten nicht in Rechnung gestellt."],
+    ["Was gilt, wenn die Begründung falsch ist?", "Dann ist der Einspruch der passende Weg. Eine Korrektur ändert Angaben, ein Einspruch bestreitet die Kürzung."],
+    ["Darf die Kasse die Rückforderung einfach verrechnen?", "Ja, Rückforderungen können auch ohne Ihr Einverständnis mit der nächsten Abrechnung verrechnet werden. In der Physiotherapie ist das an die 9-Monats-Frist gebunden. In der Ergotherapie muss die Kasse Sie bei unverhältnismäßigen Rückforderungen vorher informieren und anhören. Gleichen Sie Zahlungen deshalb mit Ihren Rechnungen ab."]
+  ],
+  "quellen": [
+    { "titel": "Anlage 3 zum Vertrag Podologie: notwendige Angaben auf der Verordnung", "url": "https://www.gkv-spitzenverband.de/media/dokumente/krankenversicherung/ambulante-leistungen/heilmittel/vertraege-125abs1/podologie/20250617-podologie-anlage-3-lesefassung.pdf", "stelle": "Ziffern 4 und 5" },
+    { "titel": "Vertrag nach § 125 SGB V Podologie, Lesefassung", "url": "https://www.gkv-spitzenverband.de/media/dokumente/krankenversicherung/ambulante-leistungen/heilmittel/vertraege-125abs1/podologie/20250617-podologie-vertrag-lesefassung.pdf", "stelle": "§ 8 Abs. 6, § 18 Abs. 11 und 12" },
+    { "titel": "Gemeinsame Umsetzungsempfehlungen zum Korrekturverfahren Heilmittel", "url": "https://www.gkv-datenaustausch.de/media/dokumente/leistungserbringer_1/sonstige_leistungserbringer/technische_anlagen_aktuell_4/Gemeinsame_Umsetzungsempfehlungen_zum_Korrekturverfahren_Heilmittel_20250213.pdf", "stelle": "Nr. 1 bis 8, 16 bis 23" },
+    { "titel": "Anlage 3 zum Vertrag Ergotherapie", "url": "https://www.gkv-spitzenverband.de/media/dokumente/krankenversicherung/ambulante-leistungen/heilmittel/vertraege-125abs1/ergotherapie/20260316-ergotherapie-125-absatz-1-sgb-v-anlage-3-final.pdf", "stelle": "Nr. 4 Abs. 8 und 9" },
+    { "titel": "Anlage 3a zum Vertrag Physiotherapie", "url": "https://www.gkv-spitzenverband.de/media/dokumente/krankenversicherung_1/ambulante_leistungen/heilmittel/vertraege_125abs1/physiotherapie/20241202_Lesefassung_Anlage_3a_gueltig_ab_01.12.2024_Physiotherapie.pdf", "stelle": "Nr. 4" },
+    { "titel": "Anlage 3a zum Vertrag Stimm-, Sprech-, Sprach- und Schlucktherapie", "url": "https://www.gkv-spitzenverband.de/media/dokumente/krankenversicherung_1/ambulante_leistungen/heilmittel/vertraege_125abs1/sssst/anlagen/20260501_SSSST_Anlage_3a_Notwendige_Angaben_auf_der_Heilmittelverordnung.pdf", "stelle": "Nr. 3 Abs. 2" }
+  ],
+  "cta_titel": "Fehler sehen, bevor die Kasse sie sieht",
+  "cta_text": "Sehen Sie, wie die Verordnungsprüfung in Praxura für die Podologie arbeitet.",
+  "cta_link": ["/praxissoftware-podologie.html", "Praxissoftware für Podologie"],
+  "karte_titel": "Absetzung bekommen: <em>was ist heilbar?</em>",
+  "karte_text": "Entscheidungstabelle, 3-Monats-Frist, Verarbeitungskennzeichen und Einspruch.",
+  "llms": "What German Heilmittel practices can do after an insurer deduction: decision table of correctable prescription fields, a one-off three month correction window, processing codes 02 to 04 and a nine month appeal."
+}

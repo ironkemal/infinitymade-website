@@ -1,0 +1,121 @@
+{
+  "slug": "podologie-rezept-richtig-ausgefuellt-muster-13",
+  "datum": "2027-01-12",
+  "stand": "2026-12-22",
+  "suchphrase": "Podologie Rezept richtig ausfüllen",
+  "titel": "Podologie-Rezept richtig ausfüllen: Muster 13 Feld für Feld | Praxura",
+  "ueberschrift": "Muster 13 in der Podologie: Feld für Feld prüfen",
+  "kurzname": "Muster 13 prüfen",
+  "beschreibung": "Podologie-Rezept auf Muster 13 prüfen: Pflichtfelder, was die Praxis selbst ergänzen darf und wann die Ärztin oder der Arzt neu unterschreiben muss.",
+  "rubrik": "Podologie · Verordnung",
+  "h1": "Podologie-Rezept richtig ausgefüllt",
+  "h1_soft": "Muster 13 aus Sicht der Praxisannahme",
+  "lede": "Ein Podologie-Rezept ist richtig ausgefüllt, wenn die Pflichtfelder des Muster 13 zu Diagnose und Diagnosegruppe passen und Stempel samt Unterschrift vorhanden sind. Fehlt etwas, entscheidet Anlage 3 zum Podologie-Vertrag, ob Sie selbst ergänzen dürfen oder die Arztpraxis neu unterschreiben muss.",
+  "abschnitte": [
+    {
+      "nav": "Startklar",
+      "tag": "Annahme",
+      "titel": "Was muss draufstehen, damit die Behandlung beginnen darf?",
+      "lede": "Anlage 3 Ziffer 3 nennt als Mindestbestand für den Beginn vier Dinge: Personalienfeld, Diagnose, konkretes Heilmittel sowie Arztstempel mit Unterschrift.",
+      "bloecke": [
+        ["Vorbehalt", "Anlage 3 nennt bei einer nicht ordnungsgemäß ausgestellten Verordnung den Behandlungsvertrag gegenüber der Krankenkasse schwebend unwirksam. § 16 Abs. 1 HeilM-RL formuliert strenger: Behandelt werden kann nur, wenn alle Angaben nach § 13 Abs. 2 enthalten sind. Die beiden Texte passen nicht vollständig zusammen. Klären Sie Lücken deshalb möglichst vor dem ersten Termin."],
+        ["Stoppfall", "Fehlen Name, Vorname, Geburtsdatum, Versichertennummer, Kasse, Kostenträgerkennung, Arztnummer oder Ausstellungsdatum, darf die Behandlung nicht beginnen (Anlage 3, Buchstabe a)."],
+        ["Formular", "Zulässig sind Muster 13 und Muster 13E. Eine handschriftlich ausgefüllte Verordnung, etwa vom ärztlichen Hausbesuch, ist möglich (Anlage 3, Ziffern 2 und 3)."]
+      ]
+    },
+    {
+      "nav": "Kopfdaten",
+      "tag": "Felder a bis e",
+      "titel": "Personalien und Kreuze: a bis e",
+      "lede": "Bei den Kreuzen entscheidet oft die Arztpraxis, ob eine Leistung abrechenbar ist.",
+      "tabelle": [
+        ["Feld", "Art der Angabe", "Fehlt oder falsch"],
+        ["a Personalienfeld", "Pflicht", "nur ärztlich mit Unterschrift und Datum. Bei Muster 13E ist eine neue Verordnung nötig. Angaben zur Kasse nie handschriftlich ändern"],
+        ["a1 Zuzahlungsfrei oder -pflichtig", "optional", "keine Korrektur. Verzicht nur mit gültiger Befreiungsbescheinigung (<a href=\"/blog/zuzahlung-heilmittel-2027-15-euro.html\">Zuzahlung 2027</a>)"],
+        ["a2 Unfallfolgen oder BVG", "bei Bedarf Pflicht", "keine Korrektur erforderlich"],
+        ["b Heilmittelbereich", "optional", "keine Korrektur, aber die Arztpraxis informieren"],
+        ["c Hausbesuch", "bei Bedarf Pflicht", "ohne Kreuz bei „Ja“ kein Hausbesuch abrechenbar. Änderung nur ärztlich"],
+        ["d Therapiebericht", "optional", "bei nachträglicher Anforderung darf die Praxis im Einvernehmen ankreuzen, mit Unterschrift und Datum"],
+        ["e Dringlicher Behandlungsbedarf", "optional", "setzt die 14-Tage-Frist (<a href=\"/daten/podologie/fristen.html\">Fristen</a>). Aufheben darf das nur die Arztpraxis"]
+      ],
+      "bloecke": [
+        ["Praxistipp", "Eine fehlende Betriebsstättennummer im Versichertenfeld dürfen Sie für die Abrechnung aus dem Arztstempel übernehmen."]
+      ]
+    },
+    {
+      "nav": "Medizin",
+      "tag": "Felder f bis n",
+      "titel": "Menge, Heilmittel, Frequenz und Diagnose",
+      "lede": "Diagnose, Diagnosegruppe und Heilmittel kann nur die Arztpraxis ändern.",
+      "tabelle": [
+        ["Feld", "Pflicht?", "Wer darf ergänzen"],
+        ["f Behandlungseinheiten", "ja", "fehlt die Zahl: Arztpraxis. Zu hohe Zahl: nur bis zur Höchstmenge behandeln und die Arztpraxis informieren"],
+        ["g Heilmittel", "ja", "Arztpraxis, auch wenn es nicht zur Diagnosegruppe passt"],
+        ["g2 Ergänzendes Heilmittel", "entfällt", "in der Podologie nicht verordnungsfähig und nicht abrechenbar"],
+        ["i Therapiefrequenz", "ja", "Änderung im Einvernehmen durch die Praxis, auf der Rückseite mit Namenskürzel und Datum; fehlt die Frequenz, gilt die Katalogspanne"],
+        ["j Diagnosegruppe", "ja", "nur Arztpraxis"],
+        ["k Diagnose", "ja", "nur Arztpraxis"],
+        ["l Leitsymptomatik", "ja", "Praxis im Einvernehmen ohne neue Arztunterschrift, bei UI1 und UI2 keine Korrektur nötig"],
+        ["m Therapieziel und Befunde", "optional", "keine Korrektur"],
+        ["n Vertragsarztstempel und Unterschrift", "ja", "nur Arztpraxis"]
+      ],
+      "bloecke": [
+        ["Prüffragen", "Gehört die Diagnose zur Gruppe? Bei DF ein diabetisches Fußsyndrom oder eine diabetische Neuropathie, bei NF und QF Neuropathie oder Querschnittsyndrom, bei UI1 und UI2 ausschließlich L60.0 (Buchstabe k). Mehr dazu im Beitrag <a href=\"/blog/podologie-auf-rezept-ohne-diabetes.html\">Podologie auf Rezept ohne Diabetes</a>."],
+        ["Widerspruch bei UI", "Anlage 3 ordnet bei der Leitsymptomatik UI1 dem Buchstaben a) und UI2 dem Buchstaben b) zu. Der Heilmittelkatalog führt auch UI2 mit a). Eine Korrektur verlangt Anlage 3 bei UI nicht."]
+      ]
+    },
+    {
+      "nav": "Korrektur",
+      "tag": "Form",
+      "titel": "Wie wird richtig korrigiert?",
+      "lede": "Ärztliche Änderungen und Ihre eigenen Ergänzungen brauchen Unterschrift und Datum neben der betroffenen Angabe, und die ursprünglichen Angaben bleiben sichtbar (Anlage 3, Ziffer 4). Eine geänderte Frequenz vermerken Sie dagegen auf der Rückseite mit Namenskürzel und Datum (Buchstabe i).",
+      "bloecke": [
+        ["Arztpraxis", "Ärztliche Änderungen stehen auf der Vorderseite, mit erneuter Unterschrift und Datum. Auch eine vertretungsberechtigte Ärztin oder ein vertretungsberechtigter Arzt darf ändern, wenn die Vertretung auf der Verordnung erkennbar ist, etwa durch den Arztstempel."],
+        ["Fax und Duplikat", "Eine Korrektur per Fax ist möglich. Das lesbare Fax gehört zur Abrechnung. Statt des Originals kann auch ein ärztlich ausgestelltes Duplikat abgerechnet werden."],
+        ["Ihre Ergänzungen", "Ändern Sie selbst, unterschreiben und datieren Sie daneben. Die ursprünglichen Einträge dürfen nicht verschwinden (Ziffer 4 Abs. 6)."],
+        ["Frist davor", "Vieles muss vor der Einreichung stimmen: Personalien, Hausbesuch, Dringlichkeit, Heilmittel, Diagnose und Arztunterschrift. Die Behandlungsfristen selbst stehen im Beitrag zur <a href=\"/blog/podologie-verordnung-gueltigkeit-fristen.html\">Gültigkeit der Verordnung</a>."]
+      ]
+    },
+    {
+      "nav": "Rückseite",
+      "tag": "Felder o bis r",
+      "titel": "Was gehört auf die Rückseite?",
+      "lede": "Die Rückseite ist Ihr Teil und ebenfalls Pflicht.",
+      "bloecke": [
+        ["Leistungen", "Am Behandlungstag tragen Sie Maßnahme, Datum und Initialen ein, die versicherte Person bestätigt sofort mit Unterschrift. Vorab- oder Sammelunterschriften und Korrekturmittel sind unzulässig (Vertrag § 5 Abs. 1)."],
+        ["Kinder", "Bei Versicherten unter 10 Jahren unterschreibt immer die gesetzliche Vertretung oder eine Betreuungsperson (Vertrag § 5 Abs. 4)."],
+        ["Zehbezeichnung", "Bei UI1 und UI2 gehört der Zeh einmal je Verordnung ins Feld „Begründung“, etwa „U1 links“."],
+        ["Abschluss", "Rechnungsdaten mit IK, ein Abbruch mit Datum sowie Praxisstempel und Unterschrift vervollständigen die Verordnung (Buchstaben p bis r)."]
+      ]
+    },
+    {
+      "nav": "Absetzung",
+      "tag": "Nachträglich",
+      "titel": "Was lässt sich nach einer Absetzung noch retten?",
+      "lede": "Die Kasse gibt für bestimmte Fehler einmal die Möglichkeit, innerhalb von 3 Monaten nachzubessern (Ziffer 4 Abs. 2). Was nur vor der Abrechnung korrigierbar ist, gehört nicht dazu.",
+      "bloecke": [
+        ["Nachholbar", "Zum Beispiel Status, Betriebsstättennummer, fehlende Menge, Frequenz, Diagnosegruppe, Leitsymptomatik, Lokalisation, IK und Stempel der Praxis."],
+        ["Endgültig", "Reichen Sie die Korrektur nicht fristgerecht ein, bleibt die Absetzung bestehen. Die Verordnung darf dann kein weiteres Mal zur Abrechnung."],
+        ["Hilfe beim Erfassen", "Praxura schlägt die Felder aus dem lokal gelesenen Barcode des Muster 13 vor, Sie bestätigen sie. Die Verantwortung für die Prüfung bleibt bei Ihnen."]
+      ]
+    }
+  ],
+  "merksatz": "Prüfen Sie Diagnose, Gruppe und Unterschrift am Tresen, nicht erst vor der Abrechnung.",
+  "faq": [
+    ["Darf die Praxis eine falsche Diagnosegruppe selbst überschreiben?", "Nein. Die Gruppe ergänzt oder ändert nur die Arztpraxis mit neuer Unterschrift und Datum. Das geht auch noch nach einer Absetzung, im Rahmen der Drei-Monats-Frist."],
+    ["Die Frequenz fehlt. Muss das Rezept zurück?", "Nein. Dann gilt automatisch die Spanne aus dem Heilmittelkatalog, eine Ergänzung ist nicht nötig."],
+    ["Ist eine Angabe im falschen Feld ein Fehler?", "Nein, solange sie korrekt und vollständig ist. Maßgeblich ist, dass der Datensatz nach § 302 SGB V stimmt (Anlage 3, Ziffer 4 Abs. 3)."],
+    ["Die Behandlung wird vor der letzten Einheit abgebrochen. Was ist zu tun?", "Informieren Sie die Arztpraxis und dokumentieren Sie den Abbruch mit Datum auf der Rückseite (Vertrag § 7 Abs. 3). Ein früheres Ende wegen erreichten Therapieziels ist dagegen regulär (§ 7 Abs. 2)."]
+  ],
+  "quellen": [
+    { "titel": "GKV-Spitzenverband: Anlage 3 zum Podologie-Vertrag nach § 125 SGB V", "url": "https://www.gkv-spitzenverband.de/media/dokumente/krankenversicherung/ambulante-leistungen/heilmittel/vertraege-125abs1/podologie/20250617-podologie-anlage-3-lesefassung.pdf", "stelle": "Ziffern 2 bis 5" },
+    { "titel": "GKV-Spitzenverband: Podologie-Vertrag nach § 125 Absatz 1 SGB V, Lesefassung", "url": "https://www.gkv-spitzenverband.de/media/dokumente/krankenversicherung/ambulante-leistungen/heilmittel/vertraege-125abs1/podologie/20250617-podologie-vertrag-lesefassung.pdf", "stelle": "§§ 5 und 7" },
+    { "titel": "G-BA: Heilmittel-Richtlinie, Fassung vom 15.05.2025", "url": "https://www.g-ba.de/richtlinien/12/", "stelle": "§§ 13 und 16, Katalog II, Anlage 3" }
+  ],
+  "cta_titel": "Verordnungen am Empfang schneller prüfen",
+  "cta_text": "Wir zeigen Ihnen, wie Praxura den Barcode des Muster 13 lokal einliest und die Felder vorschlägt.",
+  "cta_link": ["/praxissoftware-podologie.html", "Praxissoftware für Podologie"],
+  "karte_titel": "Muster 13 <em>Feld für Feld</em>",
+  "karte_text": "Pflichtfelder, Korrekturrechte und Rückseite der Podologie-Verordnung.",
+  "llms": "Field-by-field guide to the German prescription form Muster 13 for podiatry, showing which entries the practice may add and which require the doctor's new signature."
+}

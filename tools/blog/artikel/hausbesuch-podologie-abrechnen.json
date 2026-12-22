@@ -1,0 +1,104 @@
+{
+  "slug": "hausbesuch-podologie-abrechnen",
+  "datum": "2027-02-12",
+  "stand": "2026-12-22",
+  "suchphrase": "Hausbesuch Podologie abrechnen",
+  "titel": "Hausbesuch in der Podologie abrechnen: 79933 und 79934 | Praxura",
+  "ueberschrift": "Hausbesuch in der Podologie richtig abrechnen",
+  "kurzname": "Hausbesuch abrechnen",
+  "beschreibung": "Kreuz auf der Verordnung, Position 79933 oder 79934, Preise inklusive Wegegeld seit 01.07.2026 und mehrere Patienten in einer Einrichtung.",
+  "rubrik": "Podologie · Abrechnung",
+  "h1": "Hausbesuch Podologie abrechnen:",
+  "h1_soft": "erst das Kreuz, dann die richtige Position",
+  "lede": "Einen Hausbesuch können Sie nur abrechnen, wenn auf der Verordnung das Feld Hausbesuch mit „Ja“ angekreuzt ist. Abgerechnet wird er mit der Position 79933 oder, in einer sozialen Einrichtung, mit 79934, jeweils inklusive Wegegeld.",
+  "abschnitte": [
+    {
+      "nav": "Voraussetzungen",
+      "tag": "Verordnung",
+      "titel": "Wann darf ein Hausbesuch abgerechnet werden?",
+      "lede": "Nur bei ärztlicher Verordnung des Hausbesuchs. Steht „Nein“ oder nichts im Feld, ist der Besuch nicht abrechenbar, die Verordnung selbst bleibt gültig.",
+      "bloecke": [
+        ["Feld auf dem Muster 13", "So regelt es Ziffer 5 c der Anlage 3 zum Podologievertrag. Ändern kann das Kreuz nur die Arztpraxis, mit neuer Unterschrift und Datum, und zwar bevor Sie abrechnen."],
+        ["Medizinischer Grund", "Nach § 11 Abs. 1 der Heilmittel-Richtlinie darf ein Hausbesuch nur verordnet werden, wenn die Person aus medizinischen Gründen nicht in die Praxis kommen kann oder der Besuch aus medizinischen Gründen zwingend nötig ist. Die Behandlung in einer Einrichtung allein genügt dafür nicht."],
+        ["Pflicht zum Besuch", "Liegt die Wohnung im Umkreis von 5 Kilometern um Ihre Praxis, müssen Sie verordnete Hausbesuche sicherstellen (§ 4 Abs. 1 des Vertrags). Weiter entfernt trifft diese Pflicht die nächstgelegene zugelassene Praxis."],
+        ["Bestätigung", "Leistung und durchgeführter Hausbesuch werden am selben Tag auf der Rückseite der Verordnung eingetragen und sofort unterschrieben (§ 5 Abs. 1). Unterschriften im Voraus sind unzulässig."]
+      ]
+    },
+    {
+      "nav": "Positionen",
+      "tag": "Preise",
+      "titel": "Welche Positionsnummer und welcher Preis gilt?",
+      "lede": "Für Behandlungen ab dem 01.07.2026 gelten die folgenden Beträge aus Anlage 2. Sie laufen weiter, bis eine neue Vereinbarung sie ablöst.",
+      "tabelle": [
+        ["Position", "Wofür", "Vergütung", "davon 10 % Zuzahlung"],
+        ["79933", "Hausbesuch, ärztlich verordnet, inkl. Wegegeld", "25,54 €", "2,55 €"],
+        ["79934", "Hausbesuch in sozialer Einrichtung, inkl. Wegegeld", "16,66 €", "1,67 €"]
+      ],
+      "bloecke": [
+        ["Stand prüfen", "Die aktuellen Angaben finden Sie mit Quelle auf den Datenseiten zu <a href=\"/daten/podologie/positionsnummer-79933.html\">79933</a> und <a href=\"/daten/podologie/positionsnummer-79934.html\">79934</a>. Maßgeblich ist der Behandlungstag."],
+        ["Kein Extra-Wegegeld", "Der Weg ist in beiden Beträgen enthalten. Ein zusätzliches Kilometergeld gibt es in dieser Vergütungsliste nicht."],
+        ["Zusätzlich zur Behandlung", "Die Hausbesuchsposition steht neben der Position für die Behandlung selbst. Zur Zuzahlung je Verordnung kommen ab 2027 die 15 Euro, erklärt im Beitrag zur <a href=\"/blog/zuzahlung-heilmittel-2027-15-euro.html\">Zuzahlung ab 2027</a>."]
+      ]
+    },
+    {
+      "nav": "Einrichtung",
+      "tag": "Mehrere Patienten",
+      "titel": "Wie rechnet man mehrere Patienten in einer Einrichtung ab?",
+      "lede": "Jede Person hat ihre eigene Verordnung mit eigenem Kreuz und eigener Unterschrift. In der sozialen Einrichtung ist 79934 die passende Hausbesuchsposition.",
+      "bloecke": [
+        ["Falsche Position", "Wird 79933 abgerechnet, obwohl die Person in einem Heim lebt und dort nur die Einrichtungsposition zulässig ist, soll die Praxis das laut den Gemeinsamen Umsetzungsempfehlungen zum Korrekturverfahren der Kasse melden, die dann kürzt."],
+        ["Unterschrift im Heim", "Kann die versicherte Person nicht selbst unterschreiben, darf eine Betreuungsperson unterzeichnen, ausdrücklich auch Pflegepersonal. Grund und Person werden auf der Rückseite vermerkt. Ihre Praxis darf nicht ersatzweise unterschreiben."],
+        ["Nicht geregelt", "Für den Fall, dass zwei Versicherte im selben privaten Haushalt behandelt werden, haben wir im Podologievertrag keine eigene Regel gefunden. Klären Sie das vorab mit der Kasse, statt eine Position zu vermuten."]
+      ]
+    },
+    {
+      "nav": "Beispiel",
+      "tag": "Rechenbeispiel",
+      "titel": "Was bringt ein Vormittag mit Hausbesuchen?",
+      "lede": "Erfundenes Beispiel: eine Patientin zu Hause und zwei Bewohner eines Pflegeheims, jeweils sechs Besuche je Verordnung. Gerechnet sind nur die Hausbesuchspositionen, ohne die Behandlung.",
+      "tabelle": [
+        ["Verordnung", "Rechnung", "Hausbesuche", "10 % Zuzahlung darauf"],
+        ["Zu Hause, 79933", "6 × 25,54 €", "153,24 €", "15,30 €"],
+        ["Heim, Person 1, 79934", "6 × 16,66 €", "99,96 €", "10,02 €"],
+        ["Heim, Person 2, 79934", "6 × 16,66 €", "99,96 €", "10,02 €"],
+        ["Zusammen", "drei Verordnungen", "353,16 €", "35,34 €"]
+      ],
+      "bloecke": [
+        ["Lesart", "Die Zuzahlung ist in der Vergütung enthalten, die Kasse zieht sie von ihrer Zahlung ab. Die 15 Euro je Verordnung sind hier nicht eingerechnet, weil sie nur einmal je Verordnung und nicht je Besuch anfallen."],
+        ["Befreiung", "Von der Zuzahlung befreite Versicherte zahlen nichts. Verlassen Sie sich nur auf einen gültigen Befreiungsausweis."]
+      ]
+    },
+    {
+      "nav": "Fehlerquellen",
+      "tag": "Absetzung vermeiden",
+      "titel": "Was führt bei Hausbesuchen zur Kürzung?",
+      "lede": "Drei Punkte sollten Sie prüfen: das Kreuz, die Bestätigung und die zum Ort passende Position. Alle drei sehen Sie vor dem Versand.",
+      "bloecke": [
+        ["Vor dem ersten Besuch", "Prüfen Sie das Feld Hausbesuch, bevor Sie losfahren. Ein fehlendes Kreuz lässt sich vor der Abrechnung nur durch die Arztpraxis ändern."],
+        ["Am Behandlungstag", "Hausbesuch mit Datum und Kürzel eintragen und unterschreiben lassen. Nachträgliche Sammelunterschriften sind ausgeschlossen."],
+        ["Fahrten dokumentieren", "Für das Finanzamt ist das Fahrtenbuch eine eigene Sache neben der Kassenabrechnung, siehe <a href=\"/blog/elektronisches-fahrtenbuch-therapeuten-wegegeld.html\">Fahrtenbuch für Therapeuten</a>."],
+        ["In der Software", "<a href=\"/praxissoftware-podologie.html\">Praxura für die Podologie</a> plant Termine in der Praxis und als Hausbesuch und führt ein elektronisches Fahrtenbuch. Ob das Kreuz auf dem Papier steht, prüfen Sie selbst."]
+      ]
+    }
+  ],
+  "merksatz": "Ohne Kreuz bei Ja gibt es keine Hausbesuchsposition, egal wie nötig der Besuch war.",
+  "faq": [
+    ["Kann ich den Hausbesuch privat berechnen, wenn das Kreuz fehlt?", "Anlage 3 sagt nur, dass die Abrechnung des Hausbesuchs dann nicht möglich ist. Ob eine private Berechnung zulässig ist, sollten Sie nicht ohne Klärung annehmen. Bitten Sie vor dem Besuch die Arztpraxis um die Korrektur."],
+    ["Gilt für die Fußpflege in der Kita oder Schule auch ein Hausbesuch?", "Die Richtlinie erlaubt bei Kindern und Jugendlichen in ganztägigen Fördereinrichtungen unter Voraussetzungen eine Behandlung außerhalb der Praxis ohne verordneten Hausbesuch. Ohne Verordnung eines Hausbesuchs fällt dann keine Hausbesuchsposition an."],
+    ["Gilt der Preis noch nach dem 30.06.2027?", "Die Vereinbarung ist unbefristet und frühestens zum 30.06.2027 kündbar. Die Preise gelten weiter, bis neue vereinbart sind. Prüfen Sie vor der Abrechnung die Datenseite."],
+    ["Muss ich Hausbesuche außerhalb der 5 Kilometer annehmen?", "Die Pflicht trifft dort die zum Wohnort nächstgelegene zugelassene Praxis. Sind Sie das, müssen Sie den Besuch auch bei größerer Entfernung sicherstellen."]
+  ],
+  "quellen": [
+    { "titel": "Vergütungsvereinbarung Podologie, Anlage 2 zum Vertrag nach § 125 SGB V", "url": "https://www.gkv-heilmittel.de/media/dokumente/heilmittel_vertraege/vertraege_podologie/anlagen_2/20250617_vertrag_125_podologie_Anlage_2.pdf", "stelle": "§§ 3, 4" },
+    { "titel": "Anlage 3: notwendige Angaben auf der Heilmittelverordnung, Podologie", "url": "https://www.gkv-spitzenverband.de/media/dokumente/krankenversicherung/ambulante-leistungen/heilmittel/vertraege-125abs1/podologie/20250617-podologie-anlage-3-lesefassung.pdf", "stelle": "Ziffer 5 c" },
+    { "titel": "Vertrag nach § 125 SGB V Podologie, Lesefassung", "url": "https://www.gkv-spitzenverband.de/media/dokumente/krankenversicherung/ambulante-leistungen/heilmittel/vertraege-125abs1/podologie/20250617-podologie-vertrag-lesefassung.pdf", "stelle": "§§ 4, 5" },
+    { "titel": "Heilmittel-Richtlinie des G-BA", "url": "https://www.g-ba.de/richtlinien/12/", "stelle": "§ 11" },
+    { "titel": "Gemeinsame Umsetzungsempfehlungen zum Korrekturverfahren Heilmittel", "url": "https://www.gkv-datenaustausch.de/media/dokumente/leistungserbringer_1/sonstige_leistungserbringer/technische_anlagen_aktuell_4/Gemeinsame_Umsetzungsempfehlungen_zum_Korrekturverfahren_Heilmittel_20250213.pdf", "stelle": "Nr. 6" }
+  ],
+  "cta_titel": "Praxis und Hausbesuche in einem Kalender",
+  "cta_text": "Sehen Sie, wie Praxura Termine, Befund und Fahrtenbuch in der Podologie verbindet.",
+  "cta_link": ["/praxissoftware-podologie.html", "Praxissoftware für Podologie"],
+  "karte_titel": "Hausbesuch <em>abrechnen</em> in der Podologie",
+  "karte_text": "Voraussetzungen, Positionen 79933 und 79934, Preise und ein Rechenbeispiel fürs Pflegeheim.",
+  "llms": "How German podiatry practices bill home visits: physician tick box required, position 79933 (25.54 EUR) or 79934 in social facilities (16.66 EUR) from July 2026, travel included."
+}

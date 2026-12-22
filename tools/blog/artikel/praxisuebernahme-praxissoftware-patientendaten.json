@@ -1,0 +1,107 @@
+{
+  "slug": "praxisuebernahme-praxissoftware-patientendaten",
+  "datum": "2027-01-26",
+  "stand": "2026-12-22",
+  "suchphrase": "Praxisübernahme Praxissoftware",
+  "titel": "Praxisübernahme: Software und Patientendaten | Praxura",
+  "ueberschrift": "Praxisübernahme: Praxissoftware und Patientendaten",
+  "kurzname": "Praxisübernahme",
+  "beschreibung": "Praxis kaufen oder abgeben: Was passiert mit Patientenkartei, Software, IK und laufenden Verordnungen? Checkliste für die Zeit vor dem Kaufvertrag.",
+  "rubrik": "Podologie · Praxisübergabe",
+  "h1": "Praxisübernahme:",
+  "h1_soft": "was mit Praxissoftware, Kartei und Verordnungen passiert",
+  "lede": "Bei einer Praxisübernahme wandern Patientendaten nicht automatisch mit den Geräten zum Nachfolger. Klären Sie vor dem Kaufvertrag die Einwilligungen, den Verbleib der Altakten, die Softwarelizenz, das Institutionskennzeichen und die offenen Verordnungen.",
+  "abschnitte": [
+    {
+      "nav": "Checkliste",
+      "tag": "Vor dem Vertrag",
+      "titel": "Was gehört vor den Kaufvertrag?",
+      "lede": "Jeder Punkt der Liste braucht eine zuständige Person und eine Regelung im Vertrag. Die Fundstellen sagen, worauf er sich stützt.",
+      "tabelle": [
+        ["Prüfpunkt", "Zu regeln", "Fundstelle"],
+        ["Einblick vor Vertragsschluss", "Grundsätzlich keine Patientendaten an den Kaufinteressenten ohne Einwilligung", "DSK-Beschluss 11.09.2024, Abschnitt I"],
+        ["Aktive Patientinnen und Patienten", "Ausdrückliche, informierte Einwilligung zur Übermittlung der Gesundheitsdaten", "DSK-Beschluss, Abschnitt II.5"],
+        ["Abgeschlossene Fälle", "Beim Verkäufer behalten oder getrennt verwahren lassen", "DSK-Beschluss, Abschnitt II.3; § 630f Abs. 3 BGB"],
+        ["Zulassung", "Änderung anzeigen, Voraussetzungen des Nachfolgers prüfen lassen", "Vertrag Podologie § 11 Abs. 3 und 4"],
+        ["Institutionskennzeichen", "Mit der Vergabestelle klären, Stilllegung erst nach Abrechnung aller Forderungen", "Vertrag Podologie § 17"],
+        ["Laufende Verordnungen", "Wer rechnet welche Einheiten ab", "Vertrag Podologie § 18 Abs. 13"],
+        ["Offene Forderungen", "Einzug durch den Verkäufer. Eine Abtretung mit Patientendaten nur nach rechtlicher Prüfung und in der Regel mit Einwilligung. Abrechnungsfrist beachten", "§ 18 Abs. 5; §§ 398 ff. BGB; § 203 StGB"],
+        ["Software und Dienstleister", "Lizenz übertragbar, Auftragsverarbeitungsvertrag, Datenexport", "Lizenzvertrag; Art. 28 DSGVO"],
+        ["Team", "Beschäftigte in Textform unterrichten", "§ 613a Abs. 5 und 6 BGB"]
+      ],
+      "bloecke": [
+        ["Anwaltlich prüfen", "Die Tabelle ist eine Arbeitshilfe und keine Rechtsberatung. Lassen Sie den Kaufvertrag und die Einwilligungstexte von einer Anwältin oder einem Anwalt mit Erfahrung im Datenschutz und Heilberufsrecht prüfen."]
+      ]
+    },
+    {
+      "nav": "Kartei",
+      "tag": "Patientenkartei",
+      "titel": "Darf ich die Patientenkartei mitverkaufen?",
+      "lede": "Gesundheitsdaten dürfen nach Auffassung der Datenschutzkonferenz nur mit informierter und ausdrücklicher Einwilligung an den Erwerber übergehen.",
+      "bloecke": [
+        ["Beschluss", "Der Beschluss vom 11.09.2024 zum Asset-Deal stützt das auf Art. 9 Abs. 2 Buchst. a und Art. 7 DSGVO. Er gibt die Sicht der Aufsichtsbehörden wieder, ist aber kein Gesetz und bindet Gerichte nicht."],
+        ["Schweigepflicht", "Daneben steht § 203 StGB. Wer als Angehöriger eines Heilberufs unbefugt ein anvertrautes Geheimnis offenbart, macht sich strafbar. Ein Kaufvertrag zwischen zwei Praxen ersetzt keine Befugnis gegenüber den Behandelten."],
+        ["Zwei Schränke", "Für Altdaten ohne laufende Beziehung beschreibt der Beschluss die sogenannte Zwei-Schrank-Lösung: Der Erwerber verwahrt sie auf Grundlage eines Auftragsverarbeitungsvertrags, getrennt von den aktiven Daten, nur zur Erfüllung der Aufbewahrung. Holt eine Person ihre Unterlagen durch wirksame Einwilligung herüber, dürfen sie in den aktiven Bestand. Ob dieser Weg auch die Schweigepflicht abdeckt, sollte Ihre Rechtsberatung beantworten."],
+        ["Alternative", "Die Altakten bleiben beim Verkäufer. Er bewahrt sie bis zum Ablauf der Fristen selbst auf oder beauftragt damit einen Dienstleister."],
+        ["Information", "Der Erwerber muss die Betroffenen, soweit Art. 14 Abs. 5 DSGVO nicht greift, innerhalb eines Monats nach Erhalt der Datensätze informieren."]
+      ]
+    },
+    {
+      "nav": "Zulassung",
+      "tag": "Kasse",
+      "titel": "Was passiert mit Zulassung und IK?",
+      "lede": "Die Zulassung hängt an den Voraussetzungen der zugelassenen Person. Der Nachfolger braucht sie selbst.",
+      "bloecke": [
+        ["Anzeige", "Änderungen an den zulassungsbegründenden Verhältnissen sind nach § 11 Abs. 4 des Podologie-Vertrags mindestens 14 Kalendertage vorher der zuständigen Arbeitsgemeinschaft anzuzeigen."],
+        ["Verkauf ohne Umzug", "Geprüft werden dann die persönlichen Voraussetzungen des neuen Inhabers und die Pflichtausstattung, die räumlichen Anforderungen dagegen nicht (§ 11 Abs. 3)."],
+        ["Kennzeichen", "Jede Betriebsstätte hat ein eigenes IK. Nach Ende der Zulassung ist es abzumelden, soweit keine andere Regelung entgegensteht. Stillgelegt werden darf es erst, wenn alle Forderungen abgerechnet sind (§ 17 Abs. 1 und 3). Klären Sie früh mit der Vergabestelle, wie die Nummer beim Wechsel behandelt wird und welche Bankverbindung hinterlegt ist."],
+        ["Andere Berufe", "Für Physiotherapie, Ergotherapie und Logopädie gelten eigene Verträge. Prüfen Sie dort die entsprechenden Paragrafen."]
+      ]
+    },
+    {
+      "nav": "Verordnungen",
+      "tag": "Stichtag",
+      "titel": "Wie werden laufende Verordnungen abgerechnet?",
+      "lede": "Haben zwei Praxen an derselben Verordnung geleistet, kann die zweite nach Rücksprache mit der Abrechnungsstelle der Kasse mit einer Verordnungskopie abrechnen.",
+      "bloecke": [
+        ["Vermerk", "Original und Kopie werden entsprechend dokumentiert, und bereits abgerechnete Leistungen werden auf der Kopie gekennzeichnet (§ 18 Abs. 13). Den normalen Ablauf erklärt der Beitrag zur <a href=\"/blog/podologie-abrechnen-krankenkasse-302.html\">Abrechnung mit der Krankenkasse</a>."],
+        ["Keine Teilabrechnung", "Die sonst in der Podologie mögliche Zwischenrechnung nach drei Behandlungseinheiten ist bei einer Praxisübernahme ausdrücklich ausgeschlossen."],
+        ["Frist", "Forderungen aus Vertragsleistungen können nach neun Kalendermonaten, gerechnet vom Ende des Monats des Abschlusses, nicht mehr erhoben werden. Maßgeblich ist der Rechnungseingang (§ 18 Abs. 5). Legen Sie fest, wer die letzten Verordnungen der alten Inhaberin bis wann einreicht."],
+        ["Beanstandungen", "Kassen müssen Beanstandungen grundsätzlich innerhalb von neun Kalendermonaten geltend machen und können Rückforderungen mit späteren Abrechnungen verrechnen. Bei bestimmten Vertragsverstößen, Fehlverhalten und unerlaubten Handlungen gilt diese Frist nicht (§ 18 Abs. 11 und 12). Regeln Sie im Vertrag, wer Rückforderungen trägt und wer Zugriff auf die Belege behält."]
+      ]
+    },
+    {
+      "nav": "Software",
+      "tag": "Software",
+      "titel": "Kann ich die Praxissoftware einfach übernehmen?",
+      "lede": "Maßgeblich sind zunächst die Art der Lizenz und der Lizenzvertrag. Der Kaufvertrag zwischen den Praxen allein genügt dafür in der Regel nicht. Lassen Sie sich die Übertragung vom Anbieter schriftlich bestätigen.",
+      "bloecke": [
+        ["Lizenz", "Fragen Sie, ob die Lizenz übertragen oder neu geschlossen wird, welche Kündigungsfrist läuft und wer die Gebühren bis zum Stichtag zahlt."],
+        ["Datenbestand", "In einer gemeinsamen Datenbank liegen aktive Fälle und Altfälle nebeneinander. Vereinbaren Sie, wie getrennt wird, bevor der Nachfolger Zugriff bekommt. Ein neues Passwort allein trennt nichts."],
+        ["Dienstleister", "Anbieter, die Ihre Patientendaten in Ihrem Auftrag verarbeiten, brauchen einen Vertrag nach Art. 28 DSGVO. Der Nachfolger schließt ihn im eigenen Namen."],
+        ["Neues Programm", "Will der Nachfolger wechseln, hilft der Ablauf zu <a href=\"/blog/theorg-thevea-alternative-heilmittel.html\">Wechselgründen und Alternativen</a> und die Auswahlkriterien im <a href=\"/blog/praxissoftware-podologie-vergleich-2026.html\">Software-Vergleich Podologie</a>. Praxura übernimmt per CSV-Import den Patientenstamm und noch nicht abgerechnete Verordnungen, wenn die alte Software einen Export bietet. Befunde, Notizen und Rechnungen bleiben im alten System. Ob die Daten überhaupt an den Nachfolger dürfen, klärt der Import nicht."]
+      ]
+    }
+  ],
+  "merksatz": "Erst die Einwilligung und die Trennung der Altakten regeln, dann über Passwörter und Geräte sprechen",
+  "faq": [
+    ["Gilt ein Aushang oder ein Schweigen als Zustimmung?", "Für Gesundheitsdaten verlangt die Datenschutzkonferenz eine ausdrückliche Einwilligung. Eine bloße Widerspruchslösung, die sie für andere Kundendaten in bestimmten Fällen nennt, reicht dafür nicht."],
+    ["Wie lange muss die Behandlungsakte aufbewahrt werden?", "Zehn Jahre nach Abschluss der Behandlung, soweit keine anderen Vorschriften andere Fristen setzen (§ 630f Abs. 3 BGB). Die Pflicht trifft die behandelnde Seite, deshalb gehört die Zuständigkeit ausdrücklich in den Vertrag."],
+    ["Was passiert beim Tod der Inhaberin?", "Die Zulassung bleibt sechs Monate bestehen. Wird der Arbeitsgemeinschaft in dieser Zeit kein neuer Zulassungsinhaber benannt, erlischt sie. Der Tod ist unverzüglich anzuzeigen (§ 3 Abs. 3 Vertrag Podologie)."],
+    ["Darf der Käufer die Telefonnummern für Werbung nutzen?", "Werbung per Telefon oder E-Mail braucht nach dem Beschluss und § 7 UWG grundsätzlich eine vorherige ausdrückliche Einwilligung. Lassen Sie das gesondert prüfen."]
+  ],
+  "quellen": [
+    { "titel": "Datenschutzkonferenz: Beschluss zu Übermittlungen beim Asset-Deal", "url": "https://datenschutzkonferenz-online.de/media/dskb/2024-09-11_Beschluss%20DSK_%20Asset_Deals.pdf", "stelle": "Beschluss vom 11.09.2024, Abschnitte I, II und V" },
+    { "titel": "Datenschutz-Grundverordnung", "url": "https://eur-lex.europa.eu/eli/reg/2016/679/oj", "stelle": "Art. 7, 9, 14 und 28" },
+    { "titel": "§ 203 StGB Verletzung von Privatgeheimnissen", "url": "https://www.gesetze-im-internet.de/stgb/__203.html", "stelle": "Abs. 1" },
+    { "titel": "§ 630f BGB Dokumentation der Behandlung", "url": "https://www.gesetze-im-internet.de/bgb/__630f.html", "stelle": "Abs. 3" },
+    { "titel": "§ 613a BGB Rechte und Pflichten bei Betriebsübergang", "url": "https://www.gesetze-im-internet.de/bgb/__613a.html", "stelle": "Abs. 1, 5 und 6" },
+    { "titel": "Vertrag nach § 125 Abs. 1 SGB V Podologie, Lesefassung", "url": "https://www.gkv-spitzenverband.de/media/dokumente/krankenversicherung/ambulante-leistungen/heilmittel/vertraege-125abs1/podologie/20250617-podologie-vertrag-lesefassung.pdf", "stelle": "§ 3 Abs. 3, § 11, § 17, § 18 Abs. 5, 11, 12a und 13" }
+  ],
+  "cta_titel": "Planen Sie den Softwarestart der übernommenen Praxis",
+  "cta_text": "Im Analysegespräch klären wir, welche Daten sich importieren lassen und welche im alten System bleiben.",
+  "cta_link": ["/praxissoftware-podologie.html", "Praxissoftware für Podologie"],
+  "karte_titel": "Praxisübernahme: <em>Kartei und Software</em>",
+  "karte_text": "Checkliste mit Fundstellen für Einwilligung, IK, laufende Verordnungen und Lizenz.",
+  "llms": "Checklist for taking over a German podiatry practice covering patient consent, legacy records, IK number, open prescriptions and practice software."
+}

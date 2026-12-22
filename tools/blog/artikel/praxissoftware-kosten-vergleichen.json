@@ -1,0 +1,121 @@
+{
+  "slug": "praxissoftware-kosten-vergleichen",
+  "datum": "2027-02-26",
+  "stand": "2026-12-22",
+  "suchphrase": "Praxissoftware Kosten",
+  "titel": "Praxissoftware Kosten auf 3 Jahre vergleichen | Praxura",
+  "ueberschrift": "Praxissoftware: Kosten von Angeboten vergleichen",
+  "kurzname": "Kosten vergleichen",
+  "beschreibung": "Lizenz, Einrichtung, Server, Provision, TI und Ausstieg: So rechnen Sie Angebote für Praxissoftware auf drei Jahre vergleichbar. Mit Rechenbeispiel.",
+  "rubrik": "Heilmittel · Praxissoftware",
+  "h1": "Praxissoftware Kosten:",
+  "h1_soft": "so rechnen Sie Angebote auf drei Jahre vergleichbar",
+  "lede": "Vergleichbar werden Kosten für Praxissoftware, wenn Sie alle Zahlungen und Ihren eigenen Zeitaufwand über 36 Monate addieren. Der Monatspreis allein sagt wenig, vor allem wenn ein Angebot einen Prozentsatz vom Umsatz enthält.",
+  "abschnitte": [
+    {
+      "nav": "Kostenarten",
+      "tag": "Kostenarten",
+      "titel": "Welche Kosten gehören in den Vergleich?",
+      "lede": "Zehn Posten decken die üblichen Angebote ab. Steht ein Posten nicht im Angebot, fragen Sie nach, statt null einzutragen.",
+      "tabelle": [
+        ["Posten", "Rhythmus", "Frage an den Anbieter"],
+        ["Lizenz oder Miete", "monatlich", "Für wie viele Personen und Plätze, und wann darf der Preis steigen?"],
+        ["Einrichtung", "einmalig", "Was ist enthalten, was wird nach Aufwand berechnet?"],
+        ["Schulung", "einmalig, bei Personalwechsel erneut", "Wie viele Stunden, für wen?"],
+        ["Datenübernahme", "einmalig", "Welche Datenarten, wer prüft sie?"],
+        ["Server und Sicherung", "monatlich oder einmalig", "Wer betreibt, wer spielt Updates ein, wer bezahlt Hardware?"],
+        ["Abrechnungsprovision", "Prozent je Lauf", "Auf welchen Betrag, mit oder ohne Zuzahlung, mit Mindestgebühr?"],
+        ["Eigene Abrechnung", "monatlich", "Zertifikat, Übermittlungsprogramm, Porto, Arbeitszeit"],
+        ["TI-Komponenten", "einmalig und monatlich", "Kartenlesegerät, Zugang, KIM, Modul in der Software"],
+        ["Zusatzmodule", "monatlich", "Welche Funktion aus der Vorführung kostet extra?"],
+        ["Ausstieg", "einmalig", "Kündigungsfrist, Datenexport, Zugriff auf Altdaten"]
+      ],
+      "bloecke": [
+        ["Brutto rechnen", "Heilbehandlungen in einer heilberuflichen Tätigkeit sind nach § 4 Nr. 14 Buchst. a UStG umsatzsteuerfrei. Für Eingangsleistungen, die solchen Umsätzen dienen, gibt es keinen Vorsteuerabzug (§ 15 Abs. 2 UStG). Trifft das auf Ihre Praxis zu, vergleichen Sie Bruttobeträge. Ihre Steuerberatung bestätigt das."]
+      ]
+    },
+    {
+      "nav": "Beispiel",
+      "tag": "Rechnung",
+      "titel": "Festbetrag oder Prozentsatz: ein Rechenbeispiel",
+      "lede": "Im erfundenen Beispiel kostet Modell A nach drei Jahren 10.280 €, Modell B 12.200 €. Alle Zahlen sind frei gewählt und entsprechen keinem Anbieter.",
+      "tabelle": [
+        ["Posten über 36 Monate", "Modell A: Festbetrag, Praxis rechnet selbst ab", "Modell B: kleine Lizenz plus 3 % Provision"],
+        ["Lizenz", "36 × 100 € = 3.600 €", "36 × 40 € = 1.440 €"],
+        ["Provision bei 8.000 € Kassenumsatz im Monat", "0 €", "36 × 240 € = 8.640 €"],
+        ["Server und Sicherung", "36 × 15 € = 540 €", "0 €"],
+        ["Einrichtung", "1.200 €", "300 €"],
+        ["Schulung", "400 €", "200 €"],
+        ["Datenübernahme", "300 €", "300 €"],
+        ["Zertifikat, Übermittlung, Porto", "36 × 10 € = 360 €", "0 €"],
+        ["Ausstieg und Export", "200 €", "200 €"],
+        ["Zeit für Abrechnung, 40 € je Stunde", "36 × 2 h = 2.880 €", "36 × 0,5 h = 720 €"],
+        ["Zeit für die Einführung, 40 € je Stunde", "20 h = 800 €", "10 h = 400 €"],
+        ["Summe", "10.280 €", "12.200 €"]
+      ],
+      "bloecke": [
+        ["Lesart", "Ohne die eigene Arbeitszeit läge A bei 6.600 € und B bei 11.080 €. Wer die Stunden weglässt, rechnet die Selbstabrechnung schöner, als sie ist."],
+        ["TI getrennt", "Die TI steht bewusst nicht in der Tabelle. Tragen Sie sie bei beiden Angeboten mit den angebotenen Beträgen ein und ziehen Sie eine Förderung nur ab, wenn Sie den Anspruch geprüft haben."]
+      ]
+    },
+    {
+      "nav": "Umsatz",
+      "tag": "Schwelle",
+      "titel": "Ab welchem Umsatz ist der Festbetrag günstiger?",
+      "lede": "Im Beispiel liegt die Schwelle bei rund 6.200 € Kassenumsatz im Monat. Darunter ist das Prozentmodell billiger, darüber der Festbetrag.",
+      "tabelle": [
+        ["Kassenumsatz je Monat", "Modell A, 36 Monate", "Modell B, 36 Monate"],
+        ["5.000 €", "10.280 €", "8.960 €"],
+        ["8.000 €", "10.280 €", "12.200 €"],
+        ["12.000 €", "10.280 €", "16.520 €"]
+      ],
+      "bloecke": [
+        ["Rechenweg", "Modell B hat feste Posten von 3.560 € und kostet zusätzlich 3 % von 36 Monatsumsätzen, also das 1,08-Fache des Monatsumsatzes. Gleichstand: (10.280 minus 3.560) geteilt durch 1,08 ergibt etwa 6.222 €."],
+        ["Ihre Zahlen", "Setzen Sie den Kassenumsatz aus Ihrer Buchhaltung ein und rechnen Sie einmal mit 10 Prozent mehr und einmal mit 10 Prozent weniger. Kippt das Ergebnis, ist der Unterschied zu klein, um allein darauf zu entscheiden."]
+      ]
+    },
+    {
+      "nav": "Provision",
+      "tag": "Kleingedrucktes",
+      "titel": "Was steckt hinter einem Prozentsatz?",
+      "lede": "Zwei gleiche Prozentsätze können verschieden teuer sein. Entscheidend sind Bemessungsgrundlage, Nebengebühren und Vertragsbindung.",
+      "bloecke": [
+        ["Grundlage", "Klären Sie, ob der Satz auf den Rechnungsbetrag, den Zahlbetrag oder den Betrag einschließlich Zuzahlung gerechnet wird."],
+        ["Vorfinanzierung", "Eine frühe Auszahlung ist eine eigene Leistung. Führen Sie ihren Preis in einer eigenen Zeile, sonst vergleichen Sie Ungleiches."],
+        ["Verantwortung", "Auch mit Abrechnungsstelle bleibt die zugelassene Praxis für die Einhaltung der Regeln verantwortlich (§ 18 Abs. 15 Vertrag Podologie). Prüfzeit für Rückfragen fällt weiter an."],
+        ["Wechsel", "Wer die Abrechnung überträgt oder die Stelle wechselt, muss die Kasse oder deren Abrechnungsstelle unverzüglich informieren. Haben Sie eine Inkassovollmacht erteilt, zahlt die Kasse an die Abrechnungsstelle (§ 18 Abs. 15 und 16). Prüfen Sie, wie sie widerrufen wird."],
+        ["Vertiefung", "Die Abwägung jenseits der Kosten beschreibt der Beitrag <a href=\"/blog/heilmittel-selbst-abrechnen-vs-abrechnungszentrum.html\">Selbst abrechnen oder Abrechnungszentrum</a>."]
+      ]
+    },
+    {
+      "nav": "Angebote",
+      "tag": "Entscheidung",
+      "titel": "Wie mache ich zwei Angebote vergleichbar?",
+      "lede": "Geben Sie beiden Anbietern dieselbe Praxisbeschreibung und dieselbe Liste und lassen Sie jede Zeile schriftlich beantworten.",
+      "bloecke": [
+        ["Praxisprofil", "Personen, Behandlungsplätze, Verordnungen je Monat, Hausbesuche, vorhandene Geräte."],
+        ["Stichtage", "Nach § 360 Abs. 8 SGB V müssen sich Heilmittelerbringer bis zum 01.10.2027 an die Telematikinfrastruktur anschließen. Die Kosten fallen in Ihren Dreijahreszeitraum. Mehr dazu im Beitrag zur <a href=\"/blog/telematikinfrastruktur-heilmittelerbringer-2027.html\">Telematikinfrastruktur</a>."],
+        ["Praxura", "Praxura berechnet eine monatliche Gebühr und ein einmaliges Einrichtungspaket, aber keine Provision. Die Kosten für den Server in Ihrem eigenen Konto oder für den Praxisrechner kommen hinzu. Die vorbereitete Datei reicht Ihre Praxis selbst ein. Eine TI-Anbindung ist derzeit nicht enthalten, geplant ist ein optionales Zusatzmodul über einen Dienstleister. Rechnen Sie diesen Posten also gesondert. Mehr unter <a href=\"/heilmittelabrechnung-software.html\">Abrechnungssoftware für Heilmittel</a>."],
+        ["Funktionen", "Preise sind erst vergleichbar, wenn der Umfang passt. Prüfen Sie ihn mit dem <a href=\"/blog/praxissoftware-podologie-vergleich-2026.html\">Software-Vergleich Podologie</a> und, bei einem Wechsel, mit den <a href=\"/blog/theorg-thevea-alternative-heilmittel.html\">Hinweisen zu Alternativen</a>."]
+      ]
+    }
+  ],
+  "merksatz": "Erst 36 Monate addieren und die eigene Arbeitszeit mitzählen, dann über den Monatspreis sprechen",
+  "faq": [
+    ["Warum drei Jahre und nicht zwölf Monate?", "Einrichtung und Datenübernahme verteilen sich über mehrere Jahre, und Preisänderungen zeigen sich erst später. Ist Ihre Vertragsbindung länger, verlängern Sie den Zeitraum."],
+    ["Wie bewerte ich die eigene Arbeitszeit?", "Nehmen Sie die Kosten der Person, die die Arbeit tatsächlich erledigt, oder den Ertrag einer ausgefallenen Behandlung. Wichtig ist derselbe Satz für beide Angebote."],
+    ["Zählt ein kostenloses Angebot als null Euro?", "Nein. Zeit für Handarbeit, Sicherung und Umstellungen gehört auch dann in die Rechnung. Was gratis geht, zeigt der Beitrag zu <a href=\"/blog/podologie-software-kostenlos.html\">kostenloser Podologie-Software</a>."]
+  ],
+  "quellen": [
+    { "titel": "§ 4 UStG Steuerbefreiungen", "url": "https://www.gesetze-im-internet.de/ustg_1980/__4.html", "stelle": "Nr. 14 Buchst. a" },
+    { "titel": "§ 15 UStG Vorsteuerabzug", "url": "https://www.gesetze-im-internet.de/ustg_1980/__15.html", "stelle": "Abs. 2" },
+    { "titel": "§ 360 SGB V Elektronische Verordnungen", "url": "https://www.gesetze-im-internet.de/sgb_5/__360.html", "stelle": "Abs. 8" },
+    { "titel": "Vertrag nach § 125 Abs. 1 SGB V Podologie, Lesefassung", "url": "https://www.gkv-spitzenverband.de/media/dokumente/krankenversicherung/ambulante-leistungen/heilmittel/vertraege-125abs1/podologie/20250617-podologie-vertrag-lesefassung.pdf", "stelle": "§ 18 Abs. 15 und 16" }
+  ],
+  "cta_titel": "Bringen Sie Ihre Vergleichstabelle mit",
+  "cta_text": "Im Analysegespräch füllen wir die Spalte für Praxura gemeinsam aus, auch die Posten, die nicht enthalten sind.",
+  "cta_link": ["/heilmittelabrechnung-software.html", "Abrechnungssoftware für Heilmittel"],
+  "karte_titel": "Software-Kosten auf <em>drei Jahre</em>",
+  "karte_text": "Zehn Kostenarten und ein durchgerechnetes Beispiel für Festbetrag gegen Prozentsatz.",
+  "llms": "How to compare practice software offers over three years, with a fictional worked example of flat fee versus percentage billing commission."
+}

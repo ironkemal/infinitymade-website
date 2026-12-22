@@ -1,0 +1,137 @@
+{
+  "slug": "rechnung-schreiben-podologie-fusspflege",
+  "datum": "2027-01-19",
+  "stand": "2026-12-22",
+  "suchphrase": "Fußpflege Rechnung schreiben",
+  "titel": "Fußpflege Rechnung schreiben: Muster mit Fundstellen | Praxura",
+  "ueberschrift": "Fußpflege Rechnung schreiben: Pflichtangaben, Steuer, Muster",
+  "kurzname": "Rechnung Fußpflege",
+  "beschreibung": "Rechnung an Selbstzahler in Podologie und Fußpflege: Pflichtangaben, 19 Prozent oder steuerfrei, Kleinunternehmer, E-Rechnung und ein Muster mit Fundstellen.",
+  "rubrik": "Podologie · Selbstzahler",
+  "h1": "Fußpflege Rechnung schreiben",
+  "h1_soft": "Pflichtangaben, Umsatzsteuer und ein Muster mit Fundstelle je Zeile",
+  "lede": "Eine Rechnung über Fußpflege nennt Praxis und Kundschaft mit Anschrift, Ihre Steuernummer oder USt-IdNr., Datum, fortlaufende Nummer, Leistung, Leistungsdatum, Entgelt und Steuersatz oder Befreiungshinweis (§ 14 Abs. 4 UStG). Bis 250 Euro Gesamtbetrag genügen weniger Angaben (§ 33 UStDV).",
+  "abschnitte": [
+    {
+      "nav": "Muster",
+      "tag": "Muster",
+      "titel": "Wie sieht eine Musterrechnung aus?",
+      "lede": "Die Tabelle zeigt eine vollständige Rechnung mit einer steuerfreien und einer steuerpflichtigen Position. Alle Namen, Nummern und Beträge sind erfunden.",
+      "tabelle": [
+        ["Zeile auf der Rechnung", "Mustereintrag (erfunden)", "Fundstelle"],
+        ["Leistende Praxis", "Praxis Beispielfuß, Erika Muster, Musterweg 1, 12345 Musterstadt", "§ 14 Abs. 4 Nr. 1 UStG"],
+        ["Leistungsempfänger", "Herr Paul Probe, Probestraße 2, 12345 Musterstadt", "§ 14 Abs. 4 Nr. 1 UStG"],
+        ["Steuernummer", "000/000/00000", "§ 14 Abs. 4 Nr. 2 UStG"],
+        ["Ausstellungsdatum", "18.01.2027", "§ 14 Abs. 4 Nr. 3 UStG"],
+        ["Rechnungsnummer", "2027-0042", "§ 14 Abs. 4 Nr. 4 UStG"],
+        ["Position 1", "Podologische Behandlung auf private ärztliche Verordnung, 1 Sitzung", "§ 14 Abs. 4 Nr. 5 UStG"],
+        ["Position 2", "Kosmetische Fußpflege mit Fußbad, 1 Sitzung", "§ 14 Abs. 4 Nr. 5 UStG"],
+        ["Leistungsdatum", "15.01.2027", "§ 14 Abs. 4 Nr. 6 UStG"],
+        ["Entgelt Position 1", "42,00 € steuerfrei nach § 4 Nr. 14 Buchst. a UStG", "§ 14 Abs. 4 Nr. 7 und 8 UStG"],
+        ["Entgelt Position 2", "20,00 € netto zuzüglich 19 % Umsatzsteuer 3,80 €", "§ 14 Abs. 4 Nr. 7 und 8 UStG, § 12 Abs. 1 UStG"],
+        ["Zahlbetrag", "65,80 €", "Summe aus 42,00 €, 20,00 € und 3,80 €"]
+      ],
+      "bloecke": [
+        ["Getrennt ausweisen", "Das Gesetz verlangt das Entgelt <strong>nach Steuersätzen und einzelnen Steuerbefreiungen aufgeschlüsselt</strong>. Eine Sammelzeile „Fußpflege 65,80 €“ erfüllt das nicht."],
+        ["Nummernkreis", "Die Rechnungsnummer wird einmalig vergeben. Mehrere Zahlenreihen sind erlaubt, etwa eine je Behandlungsraum, solange keine Nummer doppelt vorkommt."]
+      ]
+    },
+    {
+      "nav": "Steuer",
+      "tag": "Umsatzsteuer",
+      "titel": "Muss ich für Fußpflege Umsatzsteuer berechnen?",
+      "lede": "Entscheidend ist, ob die Leistung eine Heilbehandlung ist. Die Berufsurkunde allein macht eine Leistung nicht steuerfrei.",
+      "tabelle": [
+        ["Fall", "Umsatzsteuer", "Fundstelle im Umsatzsteuer-Anwendungserlass (UStAE)"],
+        ["Podologin oder Podologe behandelt auf Verordnung einer Ärztin, eines Arztes, einer Heilpraktikerin oder eines Heilpraktikers", "steuerfrei", "4.14.4 Abs. 11 Nr. 10, 4.14.1 Abs. 4"],
+        ["Dieselbe Behandlung wird nach Ende der Verordnung ohne neue Verordnung weitergeführt", "grundsätzlich nicht steuerfrei", "4.14.1 Abs. 4"],
+        ["Kosmetische Leistung durch Podologin oder Podologen", "nicht steuerfrei", "4.14.1 Abs. 5 Nr. 7"],
+        ["Fußpraktikerin oder Fußpraktiker", "keine ähnliche heilberufliche Tätigkeit, also keine Befreiung nach § 4 Nr. 14", "4.14.4 Abs. 12 Nr. 1"]
+      ],
+      "bloecke": [
+        ["Der Regelfall beim Heilberuf", "Der Erlass nennt Podologinnen und Podologen ausdrücklich als ähnlichen Heilberuf. Er verlangt für Gesundheitsfachberufe aber grundsätzlich eine Verordnung oder eine Vorsorge- oder Rehabilitationsmaßnahme."],
+        ["Nachweis", "Wer sich auf die Befreiung beruft, trägt dafür die Feststellungslast (UStAE 4.14.1 Abs. 4). Legen Sie die Verordnung zur Rechnung ab."],
+        ["Steuersatz", "Für steuerpflichtige Fußpflege gilt der Regelsatz von 19 Prozent (§ 12 Abs. 1 UStG). Bei einem Bruttopreis von 23,80 € sind das 3,80 € Steuer."]
+      ]
+    },
+    {
+      "nav": "Kleinunternehmer",
+      "tag": "§ 19",
+      "titel": "Kleinunternehmer: Was gilt seit 2025?",
+      "lede": "Umsätze sind nach § 19 Abs. 1 UStG steuerfrei, wenn der Gesamtumsatz im Vorjahr 25.000 Euro nicht überschritten hat und im laufenden Jahr 100.000 Euro nicht überschreitet. Wenn Sie neu gründen, gilt im ersten Jahr die Grenze von 25.000 Euro.",
+      "bloecke": [
+        ["Was nicht mitzählt", "Vom Gesamtumsatz werden unter anderem die Umsätze abgezogen, die nach § 4 Nr. 11 bis 29 steuerfrei sind (§ 19 Abs. 2 Nr. 1 UStG). Darunter fallen Ihre steuerfreien Heilbehandlungen nach Nr. 14. Eine Praxis mit viel Verordnungsgeschäft und wenig Kosmetik kann deshalb Kleinunternehmerin sein, obwohl ihre Einnahmen weit über 25.000 Euro liegen."],
+        ["Erfundenes Beispiel", "Eine Praxis nimmt 2026 insgesamt 90.000 € ein, davon 78.000 € aus Behandlungen auf Verordnung und 12.000 € aus Kosmetik. Gesamtumsatz im Sinne von § 19 sind 12.000 €."],
+        ["Hinweis auf der Rechnung", "Seit 2025 regelt § 34a UStDV die Kleinunternehmerrechnung eigens: Sie muss unter anderem das Entgelt in einer Summe mit dem Hinweis nennen, dass die Steuerbefreiung für Kleinunternehmer gilt (§ 19 UStG). Umsatzsteuer weisen Sie dort nicht aus."],
+        ["Verzicht", "Sie können gegenüber dem Finanzamt auf § 19 verzichten. Das bindet Sie mindestens fünf Kalenderjahre (§ 19 Abs. 3 UStG). Besprechen Sie das vorher mit Ihrer Steuerberatung."]
+      ]
+    },
+    {
+      "nav": "Kleinbetrag",
+      "tag": "Bis 250 €",
+      "titel": "Welche Angaben reichen bei kleinen Beträgen?",
+      "lede": "Bis zu einem Gesamtbetrag von 250 Euro genügt die Kleinbetragsrechnung. Sie braucht weder Ihre Steuernummer noch eine Rechnungsnummer.",
+      "tabelle": [
+        ["Angabe", "Volle Rechnung (§ 14 Abs. 4 UStG)", "Bis 250 € (§ 33 UStDV)", "Kleinunternehmer (§ 34a UStDV)"],
+        ["Name und Anschrift der Praxis", "ja", "ja", "ja"],
+        ["Name und Anschrift der Kundschaft", "ja", "nein", "ja"],
+        ["Steuernummer oder Identifikationsnummer", "ja", "nein", "ja"],
+        ["Ausstellungsdatum", "ja", "ja", "ja"],
+        ["Fortlaufende Nummer", "ja", "nein", "nicht in der Liste"],
+        ["Art und Umfang der Leistung", "ja", "ja", "ja"],
+        ["Leistungsdatum", "ja", "nein", "nicht in der Liste"],
+        ["Steuersatz oder Befreiungshinweis", "ja", "ja", "Hinweis auf § 19"]
+      ],
+      "bloecke": [
+        ["Kleinunternehmer unter 250 €", "§ 34a UStDV lässt § 33 unberührt. Auch als Kleinunternehmerin dürfen Sie also die kurze Kleinbetragsrechnung verwenden, mit Hinweis auf die Befreiung."],
+        ["Quittung", "Unabhängig vom Steuerrecht kann die zahlende Person eine schriftliche Quittung verlangen (§ 368 BGB). Was für die Kasse gilt, ist ein eigenes Thema."]
+      ]
+    },
+    {
+      "nav": "E-Rechnung",
+      "tag": "E-Rechnung",
+      "titel": "Gilt die E-Rechnung auch für Privatkunden?",
+      "lede": "Nein. Die Pflicht zur elektronischen Rechnung betrifft Leistungen zwischen inländischen Unternehmern (§ 14 Abs. 2 Satz 2 Nr. 1 UStG).",
+      "bloecke": [
+        ["Private Selbstzahler", "Sie dürfen auf Papier abrechnen. Ein PDF per E-Mail ist eine „sonstige Rechnung“ und braucht die Zustimmung der empfangenden Person (§ 14 Abs. 1 UStG)."],
+        ["Steuerfreie Leistungen", "Für Umsätze, die nach § 4 Nr. 8 bis 29 UStG steuerfrei sind, besteht diese Ausstellungspflicht nicht."],
+        ["Firmenkunden", "Rechnen Sie steuerpflichtig mit einem Unternehmen ab, gelten Übergangsfristen. Für Umsätze im Jahr 2027 bleibt Papier zulässig, wenn Ihr Gesamtumsatz 2026 höchstens 800.000 Euro betrug (§ 27 Abs. 38 Nr. 2 UStG). Kleinbeträge und Kleinunternehmerrechnungen dürfen Sie auch danach als sonstige Rechnung ausstellen (§ 33 und § 34a UStDV)."]
+      ]
+    },
+    {
+      "nav": "Ablauf",
+      "tag": "Vorher und nachher",
+      "titel": "Was gehört vor und nach die Rechnung?",
+      "lede": "Zahlt keine Kasse vollständig, informieren Sie vor der Behandlung in Textform über die voraussichtlichen Kosten (§ 630c Abs. 3 BGB).",
+      "bloecke": [
+        ["Kosteninformation", "Die Pflicht gilt für medizinische Behandlungen, wenn die Kostenübernahme durch Dritte nicht gesichert ist. Ein kurzes Blatt mit Leistung und Preis, vor dem Termin ausgehändigt oder gemailt, erfüllt die Textform."],
+        ["Aufbewahrung", "Ein Doppel jeder Rechnung bewahren Sie acht Jahre auf. Die Frist beginnt mit dem Ende des Kalenderjahres der Ausstellung (§ 14b Abs. 1 UStG)."],
+        ["Kassenpatienten", "Die gesetzliche Zuzahlung ist kein Selbstzahlerhonorar. Wie sie sich berechnet, steht unter <a href=\"/blog/zuzahlung-podologie.html\">Zuzahlung in der Podologie</a> und für die neue Höhe unter <a href=\"/blog/zuzahlung-heilmittel-2027-15-euro.html\">Zuzahlung ab 2027</a>."],
+        ["In der Software", "Die <a href=\"/praxissoftware-podologie.html\">Praxissoftware für Podologie</a> von Praxura erstellt Rechnungen über gesetzliche Zuzahlungen und Mahnschreiben. Zum Umgang mit offenen Beträgen lesen Sie den Artikel <a href=\"/blog/mahnwesen-zuzahlung-heilmittelpraxis.html\">Mahnwesen</a>."]
+      ]
+    }
+  ],
+  "merksatz": "Erst klären, ob die Leistung Heilbehandlung oder Kosmetik ist, dann die Rechnung schreiben.",
+  "faq": [
+    ["Muss ich Privatkunden überhaupt eine Rechnung geben?", "Umsatzsteuerlich sind Sie gegenüber Privatpersonen bei Fußpflege berechtigt, aber nicht verpflichtet, eine Rechnung auszustellen (§ 14 Abs. 2 UStG). Eine Quittung nach § 368 BGB müssen Sie auf Verlangen erteilen. Für elektronische Kassen gelten eigene Belegpflichten."],
+    ["Darf die Diagnose auf der Rechnung stehen?", "Das Umsatzsteuerrecht verlangt Art und Umfang der Leistung, keine Diagnose. Schreiben Sie Gesundheitsangaben nur auf, wenn ein anderer Grund dafür besteht, etwa die Erstattung durch eine private Versicherung auf Wunsch der Patientin."],
+    ["Wie rechne ich als sektoraler Heilpraktiker ab?", "Heilbehandlungen aus der Tätigkeit als Heilpraktiker nennt § 4 Nr. 14 Buchst. a UStG ausdrücklich. Ob das für Ihre beschränkte Erlaubnis in der Podologie so anerkannt wird, klären Sie vorab mit Ihrer Steuerberatung. Für Kosmetik gilt die Befreiung nicht. Die übrigen Pflichtangaben bleiben gleich."],
+    ["Reicht ein Stempel mit Datum und Betrag?", "Nein. Auch die Kleinbetragsrechnung braucht den vollständigen Namen und die Anschrift der Praxis, die Leistung und den Steuersatz oder Befreiungshinweis."]
+  ],
+  "quellen": [
+    { "titel": "§ 14 Umsatzsteuergesetz", "url": "https://www.gesetze-im-internet.de/ustg_1980/__14.html", "stelle": "§ 14 Abs. 1, 2 und 4 UStG" },
+    { "titel": "§ 19 Umsatzsteuergesetz", "url": "https://www.gesetze-im-internet.de/ustg_1980/__19.html", "stelle": "§ 19 Abs. 1 bis 3 UStG" },
+    { "titel": "§ 4 Umsatzsteuergesetz", "url": "https://www.gesetze-im-internet.de/ustg_1980/__4.html", "stelle": "§ 4 Nr. 14 Buchst. a UStG" },
+    { "titel": "§ 33 Umsatzsteuer-Durchführungsverordnung", "url": "https://www.gesetze-im-internet.de/ustdv_1980/__33.html", "stelle": "§ 33 UStDV" },
+    { "titel": "§ 34a Umsatzsteuer-Durchführungsverordnung", "url": "https://www.gesetze-im-internet.de/ustdv_1980/__34a.html", "stelle": "§ 34a UStDV" },
+    { "titel": "Umsatzsteuer-Anwendungserlass (Bundesfinanzministerium)", "url": "https://www.bundesfinanzministerium.de/Content/DE/Downloads/BMF_Schreiben/Steuerarten/Umsatzsteuer/Umsatzsteuer-Anwendungserlass/Umsatzsteuer-Anwendungserlass-aktuell.pdf?__blob=publicationFile", "stelle": "Abschnitte 4.14.1 und 4.14.4" },
+    { "titel": "§ 27 Umsatzsteuergesetz", "url": "https://www.gesetze-im-internet.de/ustg_1980/__27.html", "stelle": "§ 27 Abs. 38 UStG" },
+    { "titel": "§ 630c Bürgerliches Gesetzbuch", "url": "https://www.gesetze-im-internet.de/bgb/__630c.html", "stelle": "§ 630c Abs. 3 BGB" }
+  ],
+  "cta_titel": "Fußbefund, Termine und Zuzahlungen an einem Ort",
+  "cta_text": "Praxura läuft als Ihre eigene Praxis-Cloud und bereitet die Abrechnung nach § 302 vor, die Sie selbst einreichen.",
+  "cta_link": ["/praxissoftware-podologie.html", "Praxissoftware für Podologie"],
+  "karte_titel": "Rechnung für <em>Selbstzahler</em> schreiben",
+  "karte_text": "Pflichtangaben, Steuer und ein Muster mit Fundstelle je Zeile.",
+  "llms": "German invoicing rules for foot care and podiatry self-payers: mandatory invoice fields, VAT exemption only for medical treatment, small business rule since 2025, e-invoice scope, and a sample invoice with legal references."
+}
