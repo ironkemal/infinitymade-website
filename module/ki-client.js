@@ -1,6 +1,6 @@
 /** Local authenticated KI client. Default off; server capabilities remain authoritative. */
 import { attachDiktatToMailInputs } from './diktat.js?v=20261213b3';
-import { zeigeKiVorschauDialog, schliesseKiVorschauDialog } from './ki-vorschau-dialog.js?v=20261213b3';
+import { zeigeKiVorschauDialog, schliesseKiVorschauDialog, zeigeKiVorschauErfolg } from './ki-vorschau-dialog.js?v=20261222ki1';
 export { attachDiktatToMailInputs, zeigeKiVorschauDialog, schliesseKiVorschauDialog };
 export const CURRENT_EINWILLIGUNG_VERSION = '2026-12-13-v2';
 const TASKS = new Set(['b2c-draft', 'b2b-draft', 'appointment-confirm-draft', 'mail-assist', 'series-rank', 'series_meta']);
@@ -209,18 +209,22 @@ export async function requestKiTask(task, payload, deps = {}) {
   if (res.status === 409 && data.code === 'KI_VORSCHAU_ERFORDERLICH') {
     const zeigeVorschau = typeof deps.zeigeKiVorschauDialog === 'function' ? deps.zeigeKiVorschauDialog : zeigeKiVorschauDialog;
     let aktuell = data.vorschau;
+    let gezeigt = '';
+    // Nur das eigene Fenster schließen, nie die Vorschau eines anderen Vorgangs.
+    const schliesse = () => { if (gezeigt) schliesseKiVorschauDialog(deps.document, gezeigt); };
     for (let runde = 0; runde < 8; runde++) {
       if (!validateKiVorschau(aktuell)) {
-        schliesseKiVorschauDialog(deps.document);
+        schliesse();
         throw fail('KI_VORSCHAU_UNGUELTIG','Vorschau ist ungültig oder abgelaufen. Bitte Aktion neu starten.',409);
       }
       if (edited()) {
-        schliesseKiVorschauDialog(deps.document);
+        schliesse();
         throw fail('KI_SOURCE_EDITED','Eingabe wurde geändert. Bitte Aktion neu starten.');
       }
+      gezeigt = aktuell.kennung;
       const entscheidung = await zeigeVorschau(aktuell, { ...deps, isSourceEdited: edited });
       if (!entscheidung) {
-        schliesseKiVorschauDialog(deps.document);
+        schliesse();
         throw Object.assign(fail('KI_VORSCHAU_ABGEBROCHEN','Vorgang abgebrochen. Es wurden keine Daten an den KI-Dienst übertragen.'), { canceled: true });
       }
       const schwaerzungen = Array.isArray(entscheidung.schwaerzungen) ? entscheidung.schwaerzungen : [];
@@ -228,24 +232,26 @@ export async function requestKiTask(task, payload, deps = {}) {
         ? { ...snapshot, ki_vorschau: { schwaerzungen } }
         : { ...snapshot, ki_vorschau: { kennung: entscheidung.kennung, ...(schwaerzungen.length ? { schwaerzungen } : {}) } };
 
+      if (entscheidung.action === 'confirm') { try { deps.onKiGesendet?.(); } catch {} }
       try { res = await post(naechsterBody); } catch (err) {
-        schliesseKiVorschauDialog(deps.document);
+        schliesse();
         if (err.kiClientError === true) throw err;
         throw fail('KI_NETWORK_ERROR','KI-Dienst derzeit nicht erreichbar.',503);
       }
       data = await decode(res);
       if (res.ok) {
-        schliesseKiVorschauDialog(deps.document);
+        if (data.success === true) zeigeKiVorschauErfolg(deps.document, gezeigt);
+        else schliesse();
         return success(res, data);
       }
       if (res.status === 409 && data.code === 'KI_VORSCHAU_ERFORDERLICH' && data.vorschau) {
         aktuell = data.vorschau;
         continue;
       }
-      schliesseKiVorschauDialog(deps.document);
+      schliesse();
       return success(res, data);
     }
-    schliesseKiVorschauDialog(deps.document);
+    schliesse();
     throw fail('KI_RETRY_LIMIT','Vorschau konnte nicht bestätigt werden. Bitte Aktion neu starten.',409);
   }
 

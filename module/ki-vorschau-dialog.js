@@ -1,11 +1,16 @@
 /**
  * ki-vorschau-dialog.js — Pflichtvorschau-Modal vor der Mail-KI-Übertragung (Teil B3, O-284).
  *
- * - Zeigt die exakt maskierten Nachrichten, Anbieter + EU-Region, Jeton-Modellhinweis,
- *   Pflichthinweis (keine Anonymitätsgarantie) und Abbruchgarantie.
+ * - Zeigt die maskierte Nachricht als lesbaren Brief; Pflichthinweis (keine Anonymitätsgarantie),
+ *   Anbieter + EU-Region und Abbruchgarantie bleiben immer sichtbar. Wortgenaue Nachrichten,
+ *   Systemanweisung und Modellhinweis stehen unter „Technische Details“.
+ * - Nach der Bestätigung bleibt das Fenster als Sende-Bühne offen, bis ki-client.js
+ *   zeigeKiVorschauErfolg() oder schliesseKiVorschauDialog() aufruft.
  * - Ermöglicht bis zu 30 manuelle Nachschwärzungen mit Server-Aktualisierung (409 Re-Preview).
  * - Eigener Modal-Container (#kiVorschauModal, z-index 1200) oberhalb #htmlModal / #emailComposeModal.
  */
+
+import { sendeStil, sendeBuehneHtml, kiArbeitetText } from './sende-animation.js?v=20261222ki1';
 
 const MAX_SCHWAERZUNGEN = 30;
 const MIN_SCHWAERZUNG_LEN = 3;
@@ -43,6 +48,151 @@ export function formatiereVorschauTextHtml(text) {
     /⟦[A-Z_]+_[a-f0-9]{32}_[1-9][0-9]*⟧/g,
     (tok) => `<mark class="ki-vorschau-token" style="background:var(--primary-dim,rgba(37,99,235,.12));color:var(--text-main);border:1px solid var(--border);border-radius:4px;padding:0 4px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:0.88em;">${tok}</mark>`
   );
+}
+
+const TOKEN_RE = /⟦([A-Z_]+)_[a-f0-9]{32}_([1-9][0-9]*)⟧/g;
+
+/** @type {Record<string, string>} */
+const PLATZHALTER_LABELS = {
+  NAME: 'Name', EMAIL: 'E-Mail', PHONE: 'Telefon', DOB: 'Geburtsdatum', DATE: 'Datum', KVNR: 'Versichertennummer',
+  ADDRESS: 'Adresse', LOCATION: 'Ort', ORGANIZATION: 'Einrichtung', ICD: 'Diagnose', NUMBER: 'Nummer',
+  SCHWAERZUNG: 'Verborgen'
+};
+
+/**
+ * Wie formatiereVorschauTextHtml, aber mit kurzen Namen statt technischer Platzhalter („Name 1“).
+ * @param {string} text
+ * @param {string} [gesamt] ganze Nachricht: nummeriert wird nur, wenn es eine Art mehrfach gibt
+ * @returns {string}
+ */
+export function formatiereVorschauTextLesbar(text, gesamt = text) {
+  /** @type {Record<string, number>} */
+  const hoechste = {};
+  for (const [, typ, nr] of String(gesamt ?? '').matchAll(TOKEN_RE)) hoechste[typ] = Math.max(hoechste[typ] || 0, Number(nr));
+  return esc(text).replace(TOKEN_RE, (_tok, typ, nr) => {
+    const label = Object.prototype.hasOwnProperty.call(PLATZHALTER_LABELS, typ) ? PLATZHALTER_LABELS[typ] : 'Angabe';
+    return `<mark class="ki-vd-platzhalter" title="Wird als Platzhalter gesendet">${label}${hoechste[typ] > 1 ? ` ${nr}` : ''}</mark>`;
+  });
+}
+
+const MAIL_ASSIST_VORSPANN = 'Bearbeite die folgenden Praxis-E-Mail-Daten gemäß der Systemanweisung:';
+const MAIL_ASSIST_AKTIONEN = ['schreiben', 'verbessern', 'kuerzen', 'zusammenfassen'];
+
+/**
+ * Zerlegt die Nachricht von `mail-assist` in lesbare Felder. Streng: bei jedem unbekannten Feld oder
+ * Format `null`, dann zeigt der Dialog die Nachricht ungekürzt. So bleibt nie etwas unbemerkt verborgen.
+ * @param {unknown} content
+ * @returns {null | { aktion: string, betreff: string, text: string, anweisung: string, termine: string[] }}
+ */
+export function leseVorschauFelder(content) {
+  let roh = String(content ?? '').trim();
+  if (roh.startsWith(MAIL_ASSIST_VORSPANN)) roh = roh.slice(MAIL_ASSIST_VORSPANN.length).trim();
+  /** @type {any} */
+  let d;
+  try { d = JSON.parse(roh); } catch { return null; }
+  if (!d || typeof d !== 'object' || Array.isArray(d)) return null;
+  const { aktion, betreff = '', text = '', anweisung = '', gepruefte_freie_termine: termine = [], ...rest } = d;
+  if (Object.keys(rest).length || !MAIL_ASSIST_AKTIONEN.includes(aktion)) return null;
+  if ([betreff, text, anweisung].some((v) => typeof v !== 'string')) return null;
+  if (!Array.isArray(termine) || termine.some((t) => typeof t !== 'string')) return null;
+  if (!betreff && !text && !anweisung && !termine.length) return null;
+  return { aktion, betreff, text, anweisung, termine };
+}
+
+/** @param {string} content */
+function briefHtml(content) {
+  const f = leseVorschauFelder(content);
+  const z = (/** @type {string} */ t) => formatiereVorschauTextLesbar(t, content);
+  if (!f) return `<div class="ki-vd-brief"><div class="ki-vd-text">${z(content)}</div></div>`;
+  const teil = (/** @type {string} */ marke, /** @type {string} */ t) => `<div class="ki-vd-text"><span class="ki-vd-marke">${marke}</span>${z(t)}</div>`;
+  return `<div class="ki-vd-brief">${[
+    f.betreff ? `<div class="ki-vd-betreff"><span class="ki-vd-marke">Betreff</span><span>${z(f.betreff)}</span></div>` : '',
+    f.anweisung ? teil('Ihre Vorgabe', f.anweisung) : '',
+    f.text ? (f.anweisung ? teil('Text', f.text) : `<div class="ki-vd-text">${z(f.text)}</div>`) : '',
+    f.termine.length ? teil('Geprüfte freie Termine', f.termine.join('\n')) : ''
+  ].join('')}</div>`;
+}
+
+const ICON_SCHILD = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v5.5c0 4.4-2.9 7.9-7 9.5-4.1-1.6-7-5.1-7-9.5V6z"/><path d="M9 12l2.2 2.2L15.2 10"/></svg>';
+const ICON_ZU = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+
+/** @typedef {HTMLElement & { _prevFocus?: HTMLElement | null, _aufraeumen?: (() => void) | null, _uhren?: any[] }} VorschauModal */
+
+/** Blendet das Fenster sofort aus und gibt den Fokus zurück. @param {VorschauModal} modal */
+function verberge(modal) {
+  (modal._uhren || []).forEach(clearTimeout);
+  modal._uhren = [];
+  modal.classList.remove('open', 'ki-vd-neu', 'ki-vd-fertig', 'ki-vd-weg');
+  modal.hidden = true;
+  modal.style.display = 'none';
+  const ziel = modal._prevFocus;
+  modal._prevFocus = null;
+  // Einen Takt später: der auslösende Knopf ist bis zum Ende des Vorgangs gesperrt und nähme keinen Fokus an.
+  if (ziel) setTimeout(() => {
+    const jetzt = modal.ownerDocument.activeElement;
+    if (modal.hidden && (!jetzt || jetzt === modal.ownerDocument.body || modal.contains(jetzt))) ziel.focus?.();
+  }, 0);
+}
+
+/** Tauscht den Dialog gegen die Sende-Bühne. @param {VorschauModal} modal @param {string} aktion */
+function starteSendeBuehne(modal, aktion) {
+  const doc = modal.ownerDocument;
+  const karte = /** @type {HTMLElement | null} */ (modal.querySelector('.ki-vd-karte'));
+  if (!karte) return;
+  const vorher = karte.offsetHeight;
+  modal.classList.remove('ki-vd-neu');
+  karte.innerHTML = sendeBuehneHtml(aktion);
+  const ruhig = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches === true;
+  if (!ruhig) karte.animate?.([{ height: `${vorher}px` }, { height: `${karte.offsetHeight}px` }], { duration: 320, easing: 'cubic-bezier(.16,1,.3,1)' });
+
+  const onKeyDown = (/** @type {KeyboardEvent} */ e) => {
+    if (e.key !== 'Escape') return;
+    e.preventDefault();
+    e.stopPropagation();
+    schliesseKiVorschauDialog(doc);
+  };
+  doc.addEventListener('keydown', onKeyDown, true);
+  modal._aufraeumen = () => doc.removeEventListener('keydown', onKeyDown, true);
+  modal.querySelector('#kiVorschauAusblendenBtn')?.addEventListener('click', () => schliesseKiVorschauDialog(doc));
+  /** @type {HTMLElement | null} */ (modal.querySelector('.ki-vd-buehne'))?.focus?.({ preventScroll: true });
+  modal._uhren = [
+    setTimeout(() => setzeStatus(modal, kiArbeitetText(aktion)), 1000),
+    setTimeout(() => {
+      const unter = modal.querySelector('[data-ki-unter]');
+      if (unter) unter.textContent = 'Das dauert etwas länger. Sie können das Fenster ausblenden, der Vorgang läuft weiter.';
+    }, 10000)
+  ];
+}
+
+/** @param {VorschauModal} modal @param {string} text */
+function setzeStatus(modal, text) {
+  const alt = modal.querySelector('[data-ki-status]');
+  if (!alt) return;
+  const neu = /** @type {HTMLElement} */ (alt.cloneNode(false));
+  neu.textContent = text;
+  neu.classList.add('ki-vd-wort-neu');
+  alt.replaceWith(neu);
+}
+
+/** Antwort ist da: Häkchen zeigen, dann ausblenden. Klicks gehen schon jetzt durch. @param {Document} [doc] @param {string} [kennung] siehe schliesseKiVorschauDialog */
+export function zeigeKiVorschauErfolg(doc = globalThis.document, kennung = '') {
+  const modal = /** @type {VorschauModal | null} */ (doc?.getElementById?.('kiVorschauModal') || null);
+  if (!modal || modal.hidden || (kennung && modal.dataset.kennung !== kennung)) return;
+  if (!modal.querySelector('.ki-vd-buehne')) {
+    schliesseKiVorschauDialog(doc, kennung);
+    return;
+  }
+  modal._aufraeumen?.();
+  modal._aufraeumen = null;
+  (modal._uhren || []).forEach(clearTimeout);
+  modal.classList.add('ki-vd-fertig');
+  setzeStatus(modal, 'Fertig');
+  const unter = modal.querySelector('[data-ki-unter]');
+  if (unter) unter.textContent = 'Bitte prüfen Sie das Ergebnis.';
+  modal._uhren = [
+    setTimeout(() => modal.classList.add('ki-vd-weg'), 760),
+    setTimeout(() => verberge(modal), 960)
+  ];
 }
 
 /**
@@ -88,7 +238,7 @@ export function pruefeNachschwaerzung(raw, bestehend = []) {
  *   hinweis: string,
  *   abbruchHinweis?: string
  * }} vorschau
- * @param {{ document?: Document, isSourceEdited?: () => boolean }} [deps]
+ * @param {{ document?: Document, isSourceEdited?: () => boolean, fokusZurueck?: HTMLElement | null }} [deps] fokusZurueck: Auslöser, falls er beim Öffnen schon gesperrt ist
  * @returns {Promise<null | { action: 'repreview', schwaerzungen: string[] } | { action: 'confirm', kennung: string, schwaerzungen: string[] }>}
  */
 export function zeigeKiVorschauDialog(vorschau, deps = {}) {
@@ -98,22 +248,32 @@ export function zeigeKiVorschauDialog(vorschau, deps = {}) {
   }
 
   return new Promise((resolve) => {
-    let modal = /** @type {(HTMLElement & { _prevFocus?: HTMLElement | null }) | null} */ (doc.getElementById('kiVorschauModal'));
+    sendeStil(doc);
+    let modal = /** @type {VorschauModal | null} */ (doc.getElementById('kiVorschauModal'));
     if (!modal) {
-      modal = /** @type {HTMLElement & { _prevFocus?: HTMLElement | null }} */ (doc.createElement('div'));
+      modal = /** @type {VorschauModal} */ (doc.createElement('div'));
       modal.id = 'kiVorschauModal';
       modal.className = 'modal-overlay';
       modal.setAttribute('role', 'dialog');
       modal.setAttribute('aria-modal', 'true');
       modal.setAttribute('aria-labelledby', 'kiVorschauTitle');
-      modal.style.cssText = 'position:fixed;inset:0;z-index:1200;display:none;align-items:center;justify-content:center;padding:12px;background:rgba(15,23,42,0.58);';
+      modal.style.display = 'none';
       doc.body.appendChild(modal);
     }
+    // Reste eines vorigen Vorgangs (ausblendendes Häkchen, Uhren, Tastenfänger) zuerst abräumen.
+    modal._aufraeumen?.();
+    modal._aufraeumen = null;
+    (modal._uhren || []).forEach(clearTimeout);
+    modal._uhren = [];
+    modal.classList.remove('ki-vd-fertig', 'ki-vd-weg');
     // Fokus-Ursprung nur beim ersten Öffnen merken (nicht bei Re-Preview mit dem entfernten Button überschreiben)
-    const active = /** @type {HTMLElement | null} */ (doc.activeElement || null);
-    if (!modal.classList.contains('open') && active && !modal.contains(active)) {
+    const active = /** @type {HTMLElement | null} */ (deps.fokusZurueck || doc.activeElement || null);
+    const schonOffen = modal.classList.contains('open');
+    if (!schonOffen && active && !modal.contains(active)) {
       modal._prevFocus = active;
     }
+    modal.classList.toggle('ki-vd-neu', !schonOffen);
+    modal.dataset.kennung = String(vorschau.kennung || '');
 
     const aktiveSchwaerzungen = Array.isArray(vorschau.schwaerzungen) ? [...vorschau.schwaerzungen] : [];
     const regionRaw = vorschau.anbieter?.region || '';
@@ -121,66 +281,59 @@ export function zeigeKiVorschauDialog(vorschau, deps = {}) {
     const userMsgs = (vorschau.nachrichten || []).filter((m) => m.role !== 'system');
     const sysMsgs = (vorschau.nachrichten || []).filter((m) => m.role === 'system');
     const abbruchText = vorschau.abbruchHinweis || 'Bei Abbruch werden keine Daten an den KI-Dienst übertragen.';
+    const aktion = userMsgs.map((m) => leseVorschauFelder(m.content)?.aktion).find(Boolean) || '';
+    const roh = (/** @type {string} */ titel, /** @type {Array<{ content: string }>} */ msgs) => msgs.map((m) => (
+      `<p class="ki-vd-rohtitel">${titel}</p><div class="ki-vd-roh" tabindex="0" role="group" aria-label="${titel}">${formatiereVorschauTextHtml(m.content)}</div>`
+    )).join('');
 
     modal.innerHTML = `
-      <div class="ki-vorschau-card" style="width:100%;max-width:680px;max-height:90vh;display:flex;flex-direction:column;background:var(--bg-card-solid,#fff);color:var(--text-main,#0f172a);border:1px solid var(--border,#cbd5e1);border-radius:14px;box-shadow:0 20px 44px rgba(15,23,42,0.22);overflow:hidden;">
-        <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 16px;border-bottom:1px solid var(--border,#e2e8f0);">
-          <h3 id="kiVorschauTitle" style="margin:0;font-size:16px;font-weight:700;color:var(--text-main);letter-spacing:-0.01em;">Vorschau vor der KI-Übertragung</h3>
-          <button type="button" id="kiVorschauCloseBtn" class="btn-ghost btn-sm" aria-label="Vorschau abbrechen" style="min-width:40px;min-height:40px;font-size:18px;line-height:1;">×</button>
-        </div>
-
-        <div style="padding:14px 16px;overflow-y:auto;display:flex;flex-direction:column;gap:12px;font-size:13.5px;line-height:1.5;">
-          <div style="padding:10px 12px;border:1px solid var(--border,#cbd5e1);border-radius:10px;background:var(--bg-body,rgba(15,23,42,0.03));display:flex;flex-direction:column;gap:4px;">
-            <div style="font-size:12.5px;color:var(--text-main);">
-              <strong>Anbieter &amp; Region:</strong> ${esc(vorschau.anbieter?.name || 'KI-Dienst')} · ${esc(regionText)}
-            </div>
-            ${vorschau.anbieter?.modellHinweis ? `<div style="font-size:12px;color:var(--text-muted);">${esc(vorschau.anbieter.modellHinweis)}</div>` : ''}
-            <div style="font-size:12px;color:var(--text-main);margin-top:2px;">${esc(vorschau.hinweis)}</div>
-          </div>
-
+      <div class="ki-vd-karte">
+        <div class="ki-vd-kopf">
           <div>
-            <div style="font-size:12.5px;font-weight:600;color:var(--text-main);margin-bottom:6px;">
-              Dieser maskierte Inhalt wird an den KI-Dienst gesendet:
-            </div>
-            <div id="kiVorschauNachrichten" style="display:flex;flex-direction:column;gap:8px;max-height:220px;overflow-y:auto;padding:10px 12px;border:1px solid var(--border,#cbd5e1);border-radius:10px;background:var(--bg-body,rgba(15,23,42,0.02));">
-              ${userMsgs.map((m) => `<div style="white-space:pre-wrap;word-break:break-word;font-size:13px;color:var(--text-main);">${formatiereVorschauTextHtml(m.content)}</div>`).join('<hr style="border:none;border-top:1px solid var(--border);margin:4px 0;">')}
-            </div>
-            ${sysMsgs.length ? `
-              <details style="margin-top:8px;font-size:12px;color:var(--text-muted);">
-                <summary style="cursor:pointer;user-select:none;padding:4px 0;">Systemanweisung anzeigen (${sysMsgs.length})</summary>
-                <div style="margin-top:6px;white-space:pre-wrap;word-break:break-word;padding:8px 10px;border:1px solid var(--border);border-radius:8px;background:var(--bg-body,rgba(15,23,42,0.02));color:var(--text-muted);max-height:140px;overflow-y:auto;">
-                  ${sysMsgs.map((m) => formatiereVorschauTextHtml(m.content)).join('\n---\n')}
-                </div>
-              </details>
-            ` : ''}
+            <h3 id="kiVorschauTitle" class="ki-vd-titel">Text für die KI prüfen</h3>
+            <p class="ki-vd-unter">So geht Ihr Text an die KI. Eine E-Mail wird dabei nicht verschickt.</p>
           </div>
-
-          <div style="padding:10px 12px;border:1px solid var(--border,#cbd5e1);border-radius:10px;display:flex;flex-direction:column;gap:8px;">
-            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
-              <label for="kiVorschauSchwaerzInput" style="font-size:12.5px;font-weight:600;color:var(--text-main);">
-                Begriff zusätzlich schwärzen (optional)
-              </label>
-              <span id="kiVorschauSchwaerzCount" style="font-size:11.5px;color:var(--text-muted);font-variant-numeric:tabular-nums;">${aktiveSchwaerzungen.length} / ${MAX_SCHWAERZUNGEN}</span>
-            </div>
-            <div style="display:flex;gap:8px;flex-wrap:wrap;">
-              <input type="text" id="kiVorschauSchwaerzInput" class="form-input" maxlength="${MAX_SCHWAERZUNG_LEN}" placeholder="Wort oder Name zum Schwärzen (min. 3 Zeichen)…" style="flex:1 1 180px;min-height:40px;font-size:13px;">
-              <button type="button" id="kiVorschauAddSchwaerzBtn" class="btn-secondary btn-sm" style="min-height:40px;white-space:nowrap;">Hinzufügen</button>
-            </div>
-            <div id="kiVorschauSchwaerzFehler" role="status" aria-live="polite" style="font-size:12px;color:var(--danger,#b91c1c);min-height:0;" hidden></div>
-            <div id="kiVorschauChips" style="display:flex;gap:6px;flex-wrap:wrap;"></div>
-            <div id="kiVorschauRepreviewWrap" hidden>
-              <button type="button" id="kiVorschauRepreviewBtn" class="btn-secondary btn-sm" style="min-height:40px;">
-                Vorschau mit Schwärzungen aktualisieren
-              </button>
-            </div>
-          </div>
-
-          <div style="font-size:12px;color:var(--text-muted);">${esc(abbruchText)}</div>
+          <button type="button" id="kiVorschauCloseBtn" class="ki-vd-zu" aria-label="Vorschau abbrechen">${ICON_ZU}</button>
         </div>
 
-        <div style="display:flex;justify-content:flex-end;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 16px;border-top:1px solid var(--border,#e2e8f0);background:var(--bg-card-solid,#fff);">
-          <button type="button" id="kiVorschauCancelBtn" class="btn-secondary" style="min-height:44px;flex:0 1 auto;">Abbrechen</button>
-          <button type="button" id="kiVorschauConfirmBtn" class="btn-primary" style="min-height:44px;flex:0 1 auto;">Geprüft – jetzt an KI senden</button>
+        <div class="ki-vd-inhalt">
+          <div id="kiVorschauNachrichten">${userMsgs.map((m) => briefHtml(m.content)).join('')}</div>
+
+          <div class="ki-vd-hinweis">
+            ${ICON_SCHILD}
+            <div>
+              <p>${esc(vorschau.hinweis)}</p>
+              <p>${esc(vorschau.anbieter?.name || 'KI-Dienst')} · ${esc(regionText)}</p>
+            </div>
+          </div>
+
+          <details class="ki-vd-mehr" id="kiVorschauSchwaerzBereich"${aktiveSchwaerzungen.length ? ' open' : ''}>
+            <summary>Weiteres Wort verbergen <span id="kiVorschauSchwaerzCount" class="ki-vd-zahl"></span></summary>
+            <div>
+              <div class="ki-vd-zeile">
+                <input type="text" id="kiVorschauSchwaerzInput" class="form-input" maxlength="${MAX_SCHWAERZUNG_LEN}" placeholder="Name oder Wort" aria-label="Name oder Wort, das verborgen werden soll (mindestens ${MIN_SCHWAERZUNG_LEN} Zeichen)" aria-describedby="kiVorschauSchwaerzFehler" autocomplete="off">
+                <button type="button" id="kiVorschauAddSchwaerzBtn" class="btn-ghost">Verbergen</button>
+              </div>
+              <p id="kiVorschauSchwaerzFehler" class="ki-vd-fehler" role="status" aria-live="polite" hidden></p>
+              <div id="kiVorschauChips" class="ki-vd-chips"></div>
+            </div>
+          </details>
+
+          <details class="ki-vd-mehr">
+            <summary>Technische Details</summary>
+            <div>
+              ${vorschau.anbieter?.modellHinweis ? `<p class="ki-vd-rohtitel" style="margin-bottom:12px">${esc(vorschau.anbieter.modellHinweis)}</p>` : ''}
+              ${roh('Wortgenau gesendete Nachricht', userMsgs)}
+              ${roh('Feste Anweisung an die KI', sysMsgs)}
+            </div>
+          </details>
+        </div>
+
+        <div class="ki-vd-fuss">
+          <p>${esc(abbruchText)}</p>
+          <button type="button" id="kiVorschauCancelBtn" class="btn-ghost">Abbrechen</button>
+          <button type="button" id="kiVorschauRepreviewBtn" class="btn-primary" hidden>Ansicht aktualisieren</button>
+          <button type="button" id="kiVorschauConfirmBtn" class="btn-primary">Geprüft – an KI senden</button>
         </div>
       </div>
     `;
@@ -194,7 +347,6 @@ export function zeigeKiVorschauDialog(vorschau, deps = {}) {
     const errEl = /** @type {HTMLElement | null} */ (modal.querySelector('#kiVorschauSchwaerzFehler'));
     const chipsEl = /** @type {HTMLElement | null} */ (modal.querySelector('#kiVorschauChips'));
     const countEl = /** @type {HTMLElement | null} */ (modal.querySelector('#kiVorschauSchwaerzCount'));
-    const repreviewWrap = /** @type {HTMLElement | null} */ (modal.querySelector('#kiVorschauRepreviewWrap'));
     const repreviewBtn = /** @type {HTMLButtonElement | null} */ (modal.querySelector('#kiVorschauRepreviewBtn'));
     const confirmBtn = /** @type {HTMLButtonElement | null} */ (modal.querySelector('#kiVorschauConfirmBtn'));
     const cancelBtn = /** @type {HTMLButtonElement | null} */ (modal.querySelector('#kiVorschauCancelBtn'));
@@ -210,19 +362,17 @@ export function zeigeKiVorschauDialog(vorschau, deps = {}) {
     };
 
     const renderChips = () => {
-      if (countEl) countEl.textContent = `${aktiveSchwaerzungen.length} / ${MAX_SCHWAERZUNGEN}`;
+      if (countEl) countEl.textContent = aktiveSchwaerzungen.length ? `${aktiveSchwaerzungen.length} von ${MAX_SCHWAERZUNGEN}` : '';
       const geaendert = JSON.stringify([...aktiveSchwaerzungen].sort()) !== initialKey;
-      if (repreviewWrap) repreviewWrap.hidden = !geaendert;
+      // Immer nur ein Hauptknopf: erst neu ansehen, dann senden.
+      if (repreviewBtn) repreviewBtn.hidden = !geaendert;
       if (confirmBtn) {
         confirmBtn.disabled = geaendert;
-        confirmBtn.title = geaendert ? 'Bitte zuerst die Vorschau mit den neuen Schwärzungen aktualisieren.' : '';
+        confirmBtn.hidden = geaendert;
       }
       if (!chipsEl) return;
       chipsEl.innerHTML = aktiveSchwaerzungen.map((term, idx) => (
-        `<span style="display:inline-flex;align-items:center;gap:4px;padding:4px 8px;border:1px solid var(--border);border-radius:999px;font-size:12px;background:var(--bg-body,rgba(15,23,42,0.04));color:var(--text-main);">
-          <span>${esc(term)}</span>
-          <button type="button" data-rm-idx="${idx}" aria-label="Schwärzung entfernen" style="border:none;background:transparent;color:var(--text-muted);cursor:pointer;padding:0 2px;font-size:14px;line-height:1;">×</button>
-        </span>`
+        `<span class="ki-vd-chip">${esc(term)}<button type="button" data-rm-idx="${idx}" aria-label="${esc(term)} wieder anzeigen">${ICON_ZU}</button></span>`
       )).join('');
       chipsEl.querySelectorAll('[data-rm-idx]').forEach((btn) => {
         btn.addEventListener('click', () => {
@@ -240,26 +390,15 @@ export function zeigeKiVorschauDialog(vorschau, deps = {}) {
       if (e.target === modal) finish(null);
     };
 
-    const cleanup = () => {
-      doc.removeEventListener('keydown', onKeyDown, true);
-      modal?.removeEventListener('click', onBackdropClick);
-      if (modal) {
-        modal.classList.remove('open');
-        modal.hidden = true;
-        modal.style.display = 'none';
-        const restore = modal._prevFocus;
-        modal._prevFocus = null;
-        try { restore?.focus?.(); } catch {}
-      }
-    };
-
     const finish = (result) => {
       if (settled) return;
       settled = true;
-      if (result?.action !== 'repreview') cleanup();
-      else {
-        doc.removeEventListener('keydown', onKeyDown, true);
-        modal?.removeEventListener('click', onBackdropClick);
+      doc.removeEventListener('keydown', onKeyDown, true);
+      modal?.removeEventListener('click', onBackdropClick);
+      if (modal) {
+        modal._aufraeumen = null;
+        if (result?.action === 'confirm') starteSendeBuehne(modal, aktion);
+        else if (result?.action !== 'repreview') verberge(modal);
       }
       resolve(result);
     };
@@ -292,7 +431,8 @@ export function zeigeKiVorschauDialog(vorschau, deps = {}) {
       }
     });
     repreviewBtn?.addEventListener('click', () => {
-      if (repreviewBtn) repreviewBtn.disabled = true;
+      repreviewBtn.disabled = true;
+      repreviewBtn.textContent = 'Wird aktualisiert …';
       finish({ action: 'repreview', schwaerzungen: [...aktiveSchwaerzungen] });
     });
     confirmBtn?.addEventListener('click', () => {
@@ -306,17 +446,25 @@ export function zeigeKiVorschauDialog(vorschau, deps = {}) {
     closeBtn?.addEventListener('click', () => finish(null));
     modal.addEventListener('click', onBackdropClick);
     doc.addEventListener('keydown', onKeyDown, true);
+    // Schließt jemand von außen (Patientenwechsel, Mailfenster zu), gilt das als Abbruch.
+    modal._aufraeumen = () => finish(null);
 
     renderChips();
     try { confirmBtn?.focus?.(); } catch {}
   });
 }
 
-export function schliesseKiVorschauDialog(doc = globalThis.document) {
-  const modal = doc?.getElementById?.('kiVorschauModal');
-  if (modal) {
-    modal.classList.remove('open');
-    modal.hidden = true;
-    modal.style.display = 'none';
-  }
+/**
+ * Schließt Vorschau oder Sende-Bühne sofort.
+ * @param {Document} [doc]
+ * @param {string} [kennung] nur schließen, wenn das Fenster noch diese Vorschau zeigt. Nach „Ausblenden“ läuft
+ *   der Vorgang weiter; seine späte Antwort darf die Vorschau eines anderen Vorgangs nicht abbrechen.
+ */
+export function schliesseKiVorschauDialog(doc = globalThis.document, kennung = '') {
+  const modal = /** @type {VorschauModal | null} */ (doc?.getElementById?.('kiVorschauModal') || null);
+  if (!modal || modal.hidden || (kennung && modal.dataset.kennung !== kennung)) return;
+  const aufraeumen = modal._aufraeumen;
+  modal._aufraeumen = null;
+  aufraeumen?.();
+  if (!modal.hidden) verberge(modal);
 }

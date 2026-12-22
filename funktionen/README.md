@@ -117,6 +117,11 @@ Harita bir fonksiyonun *ne* olduğunu tutar, *niye* yazıldığını/değiştiri
 Builder/oturumlar yazdıktan sonra bildirir (CLAUDE.md → "sor **ve** bildir"); kısa kayıt buraya.
 En yeni üstte. Satır numarası yazılmaz — harita onu tutar.
 
+### 22.12.2026 · KI-Vorschau lesbar, Sende-Animation
+- Neu `module/sende-animation.js`: `sendeStil`, `sendeBuehneHtml`, `kiArbeitetText`. Niye: Aussehen des Vorschau-Dialogs und Animation während der KI-Übertragung (Brief, Umschlag, Stift, Häkchen); Knopf-Animation beim echten Mailversand. Nerede: `module/ki-vorschau-dialog.js`, `module/mail-ki.js`, `module/mail-entwurf.js`.
+- `module/ki-vorschau-dialog.js`: neu `leseVorschauFelder` (nur `mail-assist`, bei Unbekanntem `null` → ungekürzte Anzeige), `formatiereVorschauTextLesbar` („Name 1“ statt Rohplatzhalter), `zeigeKiVorschauErfolg`. `schliesseKiVorschauDialog` gilt in der offenen Vorschau jetzt als Abbruch; vorher blieben Versprechen und Escape-Fänger hängen.
+- `module/ki-client.js` (`requestKiTask`): optionaler Rückruf `onKiGesendet` nach der Bestätigung; `fokusZurueck` reicht den Auslöser an den Dialog durch.
+
 ### 13.12.2026 · Mail-KI `mail-assist`, Pflichtvorschau-Modal, KI-Leiste & Diktat-Ausnahme (Teil B3, `O-284`)
 - Neu `api-backend/ai/tasks/mail-assist.js`: `run`, `extrahiereUrls`, `keineNeuenKontakteOderLinks`, `validateMailAssistOutput`. Niye: organisatorischer E-Mail-Assistent (`schreiben | verbessern | kuerzen | zusammenfassen`) ohne Kontakte/Empfänger im Payload, mit OWASP-LLM01-Datenisolation, MDR-Grenze, Pflichtvorschau und Output-Diff gegen neu eingeführte URLs/E-Mails/Telefonnummern. Nerede: `ai/router.js` (`TASKS`), `ai/ki-schema.js` (`validateSlotLabels`, `validateMailAssistPayload`), `merkez-istemci/ki-bericht-schema.js` (`KI_TASKS`), `ai/ki-privacy.js`, `ai/ki-aufgaben-sperre.js`.
 - Neu `module/ki-vorschau-dialog.js`: `zeigeKiVorschauDialog`, `schliesseKiVorschauDialog`, `formatiereVorschauTextHtml`, `pruefeNachschwaerzung`. Niye: eigenes Pflichtvorschau-Modal (`#kiVorschauModal`, z-index 1200) oberhalb von Compose- und Anfrage-Modals mit bis zu 30 Nachschwärzungen und Server-Re-Preview. Nerede: `module/ki-client.js` (`requestKiTask`, `validateKiVorschau`).

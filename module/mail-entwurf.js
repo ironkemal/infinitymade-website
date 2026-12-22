@@ -15,6 +15,7 @@
  */
 import { IST_KUTU } from '../supabase-config.js';
 import { einrichtenLink } from './mailversand.js?v=20261221b1';
+import { sendeStil } from './sende-animation.js?v=20261222ki1';
 
 export const MAIL_STATUS_TEXTE = Object.freeze({
   angenommen: 'Vom Mailserver angenommen',
@@ -175,6 +176,7 @@ export function composeMailEinbinden({
   if (!btn) return false;
   // A4: In der Box war #composeSendBtn früher ausgeblendet — jetzt direkt senden über /api/mail/senden.
   btn.hidden = false;
+  sendeStil(doc);
   doc.getElementById('composeMailtoBtn')?.remove();
 
   let aktuellerSchluessel = neuerMailSchluessel();
@@ -213,7 +215,8 @@ export function composeMailEinbinden({
     const bezug = typeof getBezug === 'function' ? (getBezug() || {}) : {};
 
     btn.disabled = true;
-    btn.textContent = '⏳';
+    btn.dataset.sendet = '1';
+    btn.textContent = 'Wird gesendet …';
     try {
       const token = await getToken();
       const res = await fetchFn(`${String(api).replace(/\/+$/, '')}/mail/senden`, {
@@ -303,6 +306,7 @@ export function composeMailEinbinden({
     } catch (e) {
       showToast('Fehler: ' + (e?.message || 'Netzwerkfehler'), 'error');
     } finally {
+      delete btn.dataset.sendet;
       if (!unklarBestaetigungNoetig) {
         btn.disabled = false;
         btn.textContent = '✉ Senden';

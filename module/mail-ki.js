@@ -9,7 +9,8 @@
  * - Stale-Discard bei Kontext-/Patientenwechsel, Textänderung oder Modal-Schließen.
  */
 
-import { getKiConfig, requestKiTask, createKiSourceGuard, schliesseKiVorschauDialog } from './ki-client.js?v=20261213b3';
+import { getKiConfig, requestKiTask, createKiSourceGuard, schliesseKiVorschauDialog } from './ki-client.js?v=20261222ki1';
+import { kiArbeitetText } from './sende-animation.js?v=20261222ki1';
 
 export const MAIL_KI_ENTWURF_HINWEIS = 'KI-Entwurf — bitte vor dem Versand prüfen.';
 
@@ -238,7 +239,7 @@ export function mountMailKi(opts) {
     busy = true;
     clearResult();
     updateButtonStates();
-    setStatus('Maskierte Vorschau wird vorbereitet…');
+    setStatus('Vorschau wird vorbereitet …');
 
     const guard = createKiSourceGuard(
       betreffEl ? [textEl, betreffEl] : [textEl],
@@ -259,6 +260,8 @@ export function mountMailKi(opts) {
 
       const res = await (deps.requestKiTask || requestKiTask)('mail-assist', payload, {
         ...kiDeps(),
+        fokusZurueck: actionBtns.find((b) => b.dataset.mkAction === aktion) || null,
+        onKiGesendet: () => { if (!disposed && runSeq === myRun) setStatus(kiArbeitetText(aktion)); },
         isSourceEdited: () => disposed || runSeq !== myRun || activeContextId !== myCtx || guard.isSourceEdited()
       });
 
@@ -288,6 +291,17 @@ export function mountMailKi(opts) {
     }
   }
 
+  /** Rollt das Ergebnis auf, sobald das Häkchen im Sendefenster ausblendet. */
+  const zeigeErgebnis = () => {
+    setVis(resultEl, true, 'flex');
+    if (globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches) return;
+    const fenster = doc.getElementById('kiVorschauModal');
+    resultEl?.animate?.(
+      [{ opacity: 0, clipPath: 'inset(0 0 100% 0)' }, { opacity: 1, clipPath: 'inset(0 0 0 0)' }],
+      { duration: 480, delay: fenster && !fenster.hidden ? 760 : 0, easing: 'cubic-bezier(.16,1,.3,1)', fill: 'backwards' }
+    );
+  };
+
   /** @param {string[]} punkte */
   function renderZusammenfassung(punkte) {
     if (!resultEl) return;
@@ -302,7 +316,7 @@ export function mountMailKi(opts) {
         <button type="button" data-mk-dismiss class="btn-ghost btn-sm" style="min-height:36px;">Schließen</button>
       </div>
     `;
-    setVis(resultEl, true, 'flex');
+    zeigeErgebnis();
     resultEl.querySelector('[data-mk-copy]')?.addEventListener('click', async () => {
       try {
         await globalThis.navigator?.clipboard?.writeText(copyText);
@@ -326,7 +340,7 @@ export function mountMailKi(opts) {
         <button type="button" data-mk-apply class="btn-primary btn-sm" style="min-height:36px;">Übernehmen</button>
       </div>
     `;
-    setVis(resultEl, true, 'flex');
+    zeigeErgebnis();
     resultEl.querySelector('[data-mk-dismiss]')?.addEventListener('click', () => clearResult());
     resultEl.querySelector('[data-mk-apply]')?.addEventListener('click', () => {
       undoSnapshot = {

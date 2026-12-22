@@ -1,7 +1,7 @@
 // B3 Frontend-Tests: pruefeNachschwaerzung, formatiereVorschauTextHtml, Diktat-Ausnahme & KI-Einstellungen.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { pruefeNachschwaerzung, formatiereVorschauTextHtml } from './ki-vorschau-dialog.js';
+import { pruefeNachschwaerzung, formatiereVorschauTextHtml, formatiereVorschauTextLesbar, leseVorschauFelder } from './ki-vorschau-dialog.js';
 import { DIKTAT_LEGAL_NOTICE } from './diktat.js';
 import { MAIL_KI_ENTWURF_HINWEIS } from './mail-ki.js';
 import { TASK_LABELS } from './ki-nutzung.js';
@@ -29,6 +29,33 @@ test('B3 ki-vorschau-dialog: formatiereVorschauTextHtml escaped HTML/XSS und mar
   assert.ok(html.includes('&lt;script&gt;'));
   assert.ok(html.includes(`<mark class="ki-vorschau-token"`));
   assert.ok(html.includes(tok));
+});
+
+test('ki-vorschau-dialog: leseVorschauFelder zerlegt mail-assist und fällt bei Unbekanntem auf null (nichts bleibt verborgen)', () => {
+  const vorspann = 'Bearbeite die folgenden Praxis-E-Mail-Daten gemäß der Systemanweisung:\n';
+  assert.deepEqual(
+    leseVorschauFelder(vorspann + JSON.stringify({ aktion: 'verbessern', betreff: 'Termin', text: 'Hallo' }, null, 2)),
+    { aktion: 'verbessern', betreff: 'Termin', text: 'Hallo', anweisung: '', termine: [] }
+  );
+  assert.deepEqual(leseVorschauFelder(JSON.stringify({ aktion: 'schreiben', anweisung: 'Absage', gepruefte_freie_termine: ['Mo'] }))?.termine, ['Mo']);
+  for (const unbekannt of [
+    'Auftrag des Nutzers: Hallo',
+    `Anderer Vorspann ${JSON.stringify({ aktion: 'verbessern', text: 'Hallo' })}`,
+    JSON.stringify({ aktion: 'verbessern', text: 'Hallo', notiz: 'neu' }),
+    JSON.stringify({ aktion: 'anders', text: 'Hallo' }),
+    JSON.stringify({ aktion: 'verbessern', text: { a: 1 } }),
+    JSON.stringify({ aktion: 'verbessern' }),
+    JSON.stringify([1]), 'null', ''
+  ]) assert.equal(leseVorschauFelder(unbekannt), null, unbekannt);
+});
+
+test('ki-vorschau-dialog: formatiereVorschauTextLesbar kürzt Platzhalter, nummeriert nur Mehrfache und escaped HTML', () => {
+  const tok = (typ, nr) => `⟦${typ}_${'a'.repeat(32)}_${nr}⟧`;
+  const html = formatiereVorschauTextLesbar(`<b>${tok('NAME', 1)} ${tok('NAME', 2)} ${tok('PHONE', 1)} ${tok('NEUE_ART', 1)}`);
+  assert.ok(html.startsWith('&lt;b&gt;'));
+  for (const label of ['>Name 1<', '>Name 2<', '>Telefon<', '>Angabe<']) assert.ok(html.includes(label), label);
+  assert.ok(!html.includes('⟦'));
+  assert.ok(formatiereVorschauTextLesbar(tok('NAME', 1), `${tok('NAME', 1)}${tok('NAME', 2)}`).includes('>Name 1<'));
 });
 
 test('B3 Diktat-Ausnahme & Labels: ehrliche Rechtstexte ohne Dokumentations-Irreführung', () => {

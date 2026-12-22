@@ -69,7 +69,7 @@ const PROBE_HTML = `<!doctype html>
     <textarea id="probeText" class="form-input" rows="5">Hallo, ich bin Erika Musterfrau von Praxisbeispiel, bitte Termin bestätigen.</textarea>
   </div>
   <script type="module">
-    import { mountMailKi } from '/module/mail-ki.js?v=20261213b3';
+    import { mountMailKi } from '/module/mail-ki.js?v=20261222ki1';
     window.__inputEvents = 0;
     const textEl = document.getElementById('probeText');
     const betreffEl = document.getElementById('probeBetreff');
@@ -94,6 +94,7 @@ const PROBE_HTML = `<!doctype html>
 let mockAiEnabled = false;
 let transportCount = 0;
 let lastVorschauBody = null;
+let antwortVerzoegerung = 0;
 
 const server = http.createServer((req, res) => {
   const url = new URL(req.url || '/', 'http://127.0.0.1');
@@ -127,7 +128,7 @@ const server = http.createServer((req, res) => {
   if (url.pathname === '/mock-ai/mail-assist' && req.method === 'POST') {
     let raw = '';
     req.on('data', (c) => { raw += c; });
-    req.on('end', () => {
+    req.on('end', async () => {
       const body = JSON.parse(raw || '{}');
       lastVorschauBody = body;
       const schwaerzungen = Array.isArray(body?.ki_vorschau?.schwaerzungen) ? body.ki_vorschau.schwaerzungen : [];
@@ -147,7 +148,7 @@ const server = http.createServer((req, res) => {
             expiresAt,
             nachrichten: [
               { role: 'system', content: 'Organisatorischer Praxis-E-Mail-Assistent (ohne Diagnosen).' },
-              { role: 'user', content: JSON.stringify({ aktion: body.aktion, text: masked }, null, 2) }
+              { role: 'user', content: `Bearbeite die folgenden Praxis-E-Mail-Daten gemäß der Systemanweisung:\n${JSON.stringify({ aktion: body.aktion, betreff: body.betreff, text: masked }, null, 2)}` }
             ],
             schwaerzungen,
             anbieter: {
@@ -164,6 +165,7 @@ const server = http.createServer((req, res) => {
       }
 
       transportCount++;
+      if (antwortVerzoegerung) await new Promise((r) => setTimeout(r, antwortVerzoegerung));
       res.writeHead(200, { 'Content-Type': MIME['.json'] });
       if (body.aktion === 'zusammenfassen') {
         res.end(JSON.stringify({
@@ -207,6 +209,7 @@ const foreignRequests = [];
 
 try {
   const page = await browser.newPage({ viewport: { width: 360, height: 780 } });
+  page.setDefaultTimeout(8000);
   page.on('pageerror', (e) => pageErrors.push(e.message));
   page.on('console', (m) => {
     if (m.type() === 'error' && !m.text().includes('status of 409 (Conflict)')) {
@@ -244,11 +247,20 @@ try {
   const vText1 = await page.locator('#kiVorschauNachrichten').textContent();
   assert.ok(!vText1?.includes('Erika Musterfrau'), 'Name muss in der Vorschau maskiert sein');
   assert.ok(vText1?.includes('Praxisbeispiel'), 'Vor Nachschwärzung noch sichtbar');
+  // Lesbarer Brief statt JSON; wortgenaue Nachricht samt echtem Platzhalter bleibt unter „Technische Details“
+  assert.ok(!vText1?.includes('"aktion"') && !vText1?.includes('⟦'), 'Hauptansicht darf kein JSON und keine Rohplatzhalter zeigen');
+  assert.ok(vText1?.includes('Terminanfrage') && vText1?.includes('Name'), 'Betreff und lesbarer Platzhalter müssen sichtbar sein');
+  const rohText = await page.locator('#kiVorschauModal .ki-vd-roh').first().textContent();
+  assert.ok(rohText?.includes('"aktion": "verbessern"') && rohText?.includes('⟦NAME_'), 'Wortgenaue Nachricht muss einsehbar bleiben');
+  for (const pflicht of ['Keine Garantie vollständiger Anonymität', 'Microsoft Azure OpenAI', 'Bei Abbruch werden keine Daten']) {
+    assert.equal(await page.locator('#kiVorschauModal').getByText(pflicht).first().isVisible(), true, `Pflichttext ohne Aufklappen sichtbar: ${pflicht}`);
+  }
   const modalText = await page.locator('#kiVorschauModal').textContent();
   assert.ok(modalText?.includes('Deutschland (Frankfurt, EU)'));
   assert.ok(modalText?.includes('Bei Abbruch werden keine Daten an den KI-Dienst übertragen.'));
 
   // Nachschwärzung hinzufügen -> Confirm muss bis Re-Preview gesperrt sein
+  await page.locator('#kiVorschauSchwaerzBereich > summary').click();
   await page.locator('#kiVorschauSchwaerzInput').fill('Praxisbeispiel');
   await page.locator('#kiVorschauAddSchwaerzBtn').click();
   assert.equal(await page.locator('#kiVorschauConfirmBtn').isDisabled(), true);
@@ -291,12 +303,56 @@ try {
   assert.ok((await page.locator('#probeText').inputValue()).includes('Erika Musterfrau'));
   assert.equal(await page.locator('#probeBetreff').inputValue(), '', 'Rückgängig muss ursprünglich leeren Betreff wieder leeren');
 
+  // 3b. Sende-Bühne: bleibt bis zur Antwort offen, wechselt den Status, zeigt danach das Häkchen und verschwindet
+  antwortVerzoegerung = 1800;
+  await page.locator('[data-mk-action="verbessern"]').click();
+  await page.locator('#kiVorschauConfirmBtn').click();
+  await page.locator('.ki-vd-buehne').waitFor({ state: 'visible' });
+  assert.ok((await page.locator('[data-ki-unter]').textContent())?.includes('nicht verschickt'));
+  await page.waitForFunction(() => document.querySelector('[data-ki-status]')?.textContent?.includes('verbessert Ihren Text'));
+  assert.ok((await page.locator('[data-mk-status]').textContent())?.includes('verbessert Ihren Text'), 'Leiste muss denselben Stand zeigen');
+  await page.locator('#kiVorschauModal.ki-vd-fertig').waitFor({ state: 'visible' });
+  await page.waitForFunction(() => document.getElementById('kiVorschauModal')?.hidden === true);
+  await page.waitForFunction(() => document.activeElement?.getAttribute('data-mk-action') === 'verbessern');
+  await page.locator('[data-mk-dismiss]').click();
+
+  // 3c. Escape während des Sendens blendet nur aus; das Ergebnis kommt trotzdem an, ohne Abbruch-Behauptung
+  await page.locator('[data-mk-action="verbessern"]').click();
+  await page.locator('#kiVorschauConfirmBtn').click();
+  await page.locator('.ki-vd-buehne').waitFor({ state: 'visible' });
+  await page.keyboard.press('Escape');
+  await page.waitForFunction(() => document.getElementById('kiVorschauModal')?.hidden === true);
+  assert.ok(!(await page.locator('[data-mk-status]').textContent())?.includes('keine Daten'));
+  await page.locator('[data-mk-result]').waitFor({ state: 'visible' });
+  await page.locator('[data-mk-dismiss]').click();
+  antwortVerzoegerung = 0;
+  assert.equal(transportCount, 3);
+
+  // 3d. Späte Antwort eines ausgeblendeten Vorgangs darf die Vorschau eines anderen Vorgangs nicht schließen
+  const fremd = await page.evaluate(async () => {
+    const m = await import('/module/ki-vorschau-dialog.js?v=20261222ki1');
+    const v = (kennung) => ({ kennung, expiresAt: Date.now() + 60000, nachrichten: [{ role: 'user', content: 'Hallo' }], anbieter: { name: 'KI', modus: 'direkt' }, hinweis: 'Hinweis' });
+    const offen = () => document.getElementById('kiVorschauModal').hidden === false;
+    const erste = m.zeigeKiVorschauDialog(v('A'));
+    document.getElementById('kiVorschauConfirmBtn').click();
+    await erste;
+    document.getElementById('kiVorschauAusblendenBtn').click();
+    const ausgeblendet = !offen();
+    const zweite = m.zeigeKiVorschauDialog(v('B'));
+    m.zeigeKiVorschauErfolg(document, 'A');
+    m.schliesseKiVorschauDialog(document, 'A');
+    const nochOffen = offen() && !!document.getElementById('kiVorschauConfirmBtn');
+    m.schliesseKiVorschauDialog(document, 'B');
+    return { ausgeblendet, nochOffen, zu: !offen(), ergebnis: await zweite };
+  });
+  assert.deepEqual(fremd, { ausgeblendet: true, nochOffen: true, zu: true, ergebnis: null });
+
   // 4. Escape-Abbruch in der Vorschau -> 0 neuer Transport
   await page.locator('[data-mk-action="kuerzen"]').click();
   await page.locator('#kiVorschauModal.open').waitFor({ state: 'visible' });
   await page.keyboard.press('Escape');
   await page.waitForFunction(() => document.getElementById('kiVorschauModal')?.hidden === true);
-  assert.equal(transportCount, 1, 'Escape darf keinen Transport auslösen');
+  assert.equal(transportCount, 3, 'Escape darf keinen Transport auslösen');
   assert.ok((await page.locator('[data-mk-status]').textContent())?.includes('keine Daten an den KI-Dienst'));
 
   // 5. Zusammenfassen: nur Stichpunkte + Kopieren, Textarea bleibt unberührt
