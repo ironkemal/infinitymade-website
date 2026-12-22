@@ -125,7 +125,7 @@ export function zeigePerson(huelle, auf) {
     flaeche?.scrollTo(0, 0);
     /** @type {HTMLElement | null} */ (huelle.querySelector('.ga-detail:not([hidden]) [data-ga-zurueck]'))?.focus({ preventScroll: true });
   } else {
-    const zeile = /** @type {HTMLElement | null} */ (huelle.querySelector('.ga-e[aria-current="true"]'));
+    const zeile = /** @type {HTMLElement | null} */ (huelle.querySelector('.ga-e:is([aria-current="true"], [aria-pressed="true"])'));
     flaeche?.scrollTo(0, listenStand.get(huelle) || 0);   // dorthin zurück, wo man in der Liste war
     zeile?.focus({ preventScroll: true });
     zeile?.scrollIntoView({ block: 'nearest' });

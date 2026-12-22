@@ -7,7 +7,7 @@
 
 'use strict';
 
-import { esc, eintragHtml, knoepfeHtml, markiere, mehrMenue, verdrahteListe, zeigePerson, zurueckHtml } from './geteilte-ansicht.js?v=20261222hf1';
+import { esc, eintragHtml, knoepfeHtml, markiere, mehrMenue, verdrahteListe, zeigePerson, zurueckHtml } from './geteilte-ansicht.js?v=20261222hg1';
 import { fehlerHtml } from './liste-werkzeug.js?v=20261206lw1';
 
 /** @typedef {{ id: string, name: string, vorlage_type: string, is_default: boolean, content_json?: any }} Vorlage */

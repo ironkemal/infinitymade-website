@@ -284,6 +284,34 @@ async function fahrtenbuch(page) {
   ok('Fahrtenbuch: Fahrzeuge und Monate');
 }
 
+/** @param {any} f */
+const alsPhysio = (f) => (typeof f === 'string' ? f.replace("sector: 'podologie'", "sector: 'physiotherapy'") : f);
+
+/** Der Ablauf selbst steht in anamnese-ablauf-probe.mjs; hier nur, was der geteilte Aufbau neu mitbringt. */
+async function anamnese(page) {
+  await wechsle(page, 'anamnese');
+  const feld = page.locator('#anamPatientSuche');
+  await feld.fill('e');
+  await page.locator('.patient-search-list li[data-id]:visible').first().click();
+  await page.locator('#anamNeuBtn').click();
+  const abschnitte = page.locator('#anamAbschnitte .ga-e:visible');
+  await abschnitte.first().waitFor();
+  // Soll: eine Zeile je sichtbarer Karte des Bogens (die Beschwerde-Karten fehlen, wenn Beschwerden einzeln gespeichert werden).
+  const karten = await page.locator('#anamPhysioForm > .card:visible h3').allInnerTexts();
+  assert.ok(karten.length >= 3, karten.join('|'));
+  assert.deepEqual((await abschnitte.locator('.ga-e-name').allInnerTexts()), karten.map((/** @type {string} */ k) => k.replace(/ — .*/, '')));
+  await abschnitte.filter({ hasText: 'Lebensstil' }).click();
+  const lage = await page.evaluate(() => {
+    const t = document.activeElement; return { text: t?.textContent, oben: t?.getBoundingClientRect().top, h: innerHeight };
+  });
+  assert.match(String(lage.text), /Lebensstil/);
+  assert.ok(Number(lage.oben) >= 0 && Number(lage.oben) < lage.h, JSON.stringify(lage));
+  assert.equal(await page.locator('#panel-anamnese').getAttribute('data-anam-ansicht'), 'formular');
+  await page.locator('#anamZurueckBtn').click();
+  assert.equal(await page.locator('#anamAbschnitte').isVisible(), false);
+  ok('Anamnese: Abschnitte springen im Bogen und verschwinden mit ihm');
+}
+
 try {
   const nur = process.argv[2] || '';
   /** @type {Array<[any, (page: any) => Promise<void>]>} */
@@ -297,6 +325,7 @@ try {
     [{ breite: 1440, fixtureAnpassen: mitPostfach }, patientenpost],
     [{ breite: 1440 }, leistungen],
     [{ breite: 1440 }, fahrtenbuch],
+    [{ breite: 1440, fixtureAnpassen: alsPhysio }, anamnese],
     [{ breite: 1440, design: 'neu', fixtureAnpassen: mitPostfach }, zuweiser],
   ];
   const laeufe = alle.filter(([, f]) => f.name.startsWith(nur)).map(([o, f]) => () => lauf(o, f));

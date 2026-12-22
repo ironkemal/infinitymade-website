@@ -9,7 +9,7 @@
 
 'use strict';
 
-import { esc, eintragHtml, knoepfeHtml, markiere, mehrMenue, paareHtml, verdrahteListe, zeigePerson, zurueckHtml } from './geteilte-ansicht.js?v=20261222hf1';
+import { esc, eintragHtml, knoepfeHtml, markiere, mehrMenue, paareHtml, verdrahteListe, zeigePerson, zurueckHtml } from './geteilte-ansicht.js?v=20261222hg1';
 
 const assistent = (/** @type {string} */ art) => `${art}-assistent`;   // Zeile „Mail-Assistent" (dashboard.html)
 const STATUS = /** @type {Record<string, string>} */ ({ prospect: 'Interessent', contacted: 'Kontaktiert', partner: 'Partner', inactive: 'Inaktiv' });

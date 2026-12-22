@@ -73,7 +73,7 @@
   .ga-e-rechts { font-size: 13px; line-height: 21px; color: var(--ga-leise); white-space: nowrap; }
   .ga-e-unten { grid-column: 1 / -1; font-size: 13px; color: var(--ga-leise); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .ga-e.lead-row .ga-e-unten { white-space: normal; }   /* Patienten: Geburtsdatum bei Namensgleichheit und Termin nie abschneiden */
-  .ga-e[aria-current="true"] { background: var(--bg-hover); }
+  .ga-e:is([aria-current="true"], [aria-pressed="true"]) { background: var(--bg-hover); }
   .ga .ga-rot { color: var(--ga-rot); }
   .ga .ga-leer { margin: 0; padding: 72px 20px; text-align: center; color: var(--ga-leise); }
   .ga-links .ga-leer { padding: 40px 20px; }
@@ -173,13 +173,49 @@
   .ga .srv-dur-card { padding: 10px; background: none; border-radius: 10px; }
   .ga .srv-dur-card .dur-label { margin: 0; font-weight: 500; }
 
+  .ga-stapel { display: grid; justify-items: start; gap: 8px; }
+  .ga-stapel .ga-btn { width: 100%; }
+
   /* Fahrtenbuch: Zeitraum über der Liste, Exporte darunter */
   .fb-zeitraum { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: end; gap: 10px; padding: 0 16px 12px; }
   .fb-zeitraum .ga-feld { margin: 0; }
   .fb-zeitraum input { padding-inline: 10px; font-size: 14px; }
   .fb-zeitraum #fbFahrtenUserWrap { grid-column: 1 / -1; }
-  .fb-export { display: grid; justify-items: start; gap: 8px; }
-  .fb-export .ga-btn { width: 100%; }
+
+  /* Anamnese: Karten des Bogens werden Abschnitte mit einer Linie. Nur in der Praxis; am Tablet des Patienten
+     (#kioskFormContent) bleiben es Karten, und die linke Spalte ist weg. */
+  #kioskFormContent #anamGeteilt { display: block; background: none; }
+  #kioskFormContent #anamGeteilt > .ga-links, #kioskFormContent #anamGeteilt :is(.ga-zurueck, #anamName) { display: none; }
+  #kioskFormContent #anamGeteilt > .ga-rechts { display: block; overflow: visible; }
+  #kioskFormContent #anamDetail { max-width: none; padding: 0; }
+  #kioskFormContent #anamDetail .card { margin-bottom: 16px; }
+  #anamPatientKarte { position: relative; margin: 0; }
+  #anamTablet { margin: 20px 16px 0; padding-top: 16px; border-top: 1px solid var(--border); }
+  #anamTablet .form-group { width: 100%; margin: 0; }
+  #anamListe .anam-kurz, #anamListe .anam-hinweis, #anamVerlaufHost .anam-hinweis { margin: 4px 20px 0; }
+  #anamListe .anam-voll { width: calc(100% - 32px); min-height: 44px; margin: 8px 16px 0; }
+  #anamListe .anam-alle { margin: 8px 0 0; border: 0; }
+  #anamListe .anam-alle > summary { padding: 0 20px; font-weight: 400; color: var(--ga-leise); }
+  .anam-versionen { margin: 0 0 8px 16px; border-left: 1px solid var(--border); }
+  .ga .anam-version { min-height: 44px; align-items: center; }
+  #mainArea #anamDetail .card { margin: 0; padding: 0 !important; border: 0; border-radius: 0; background: none; box-shadow: none; backdrop-filter: none; }
+  #mainArea #anamDetail :is(#anamBeschwerdeKarte, #anamStandHost, #anamDatumKarte, #anamRxContext) { margin-top: 24px; }
+  #mainArea #anamDetail :is(#anamPhysioForm, #anamDynForm) .card { margin-top: 24px; padding-top: 20px !important; border-top: 1px solid var(--border); }
+  #anamDetail .anam-stand-titel { margin: 0 0 10px; font-size: 15px; font-weight: 500; }
+  #anamDetail .anam-kurz > div { grid-template-columns: 140px minmax(0, 1fr); gap: 4px 16px; padding: 5px 0; border: 0; }
+  #anamDetail .anam-kurz dt { font-size: 14px; }
+  #mainArea #anamDetail .form-label { font-size: 13px; font-weight: 400; letter-spacing: 0; text-transform: none; color: var(--ga-leise); }
+  #anamDetail .anam-vergleich { margin: 0 0 20px; }
+  #anamDetail .anam-vergleich .form-label { display: block; margin-bottom: 6px; }
+  #anamAbschnitte .ga-e { min-height: 44px; align-items: center; }
+  #anamDetail .anam-alle > summary { font-weight: 400; color: var(--ga-leise); }
+  #mainArea #anamKopfBox .anam-kopf, #mainArea #anamBogenKopf { margin: 4px 0 0; padding: 0; border: 0; background: none; box-shadow: none; color: var(--ga-leise); }
+  #mainArea #anamBogenKopf { margin-top: 20px; }
+  #mainArea #anamDetail #anamDatumKarte { padding-top: 20px !important; border-top: 1px solid var(--border); }
+  #anamRxContext { padding-top: 16px; border-top: 1px solid var(--border); }
+  #anamRxMeta, #anamRxProgressLabel { font-size: 13px; color: var(--ga-leise); }
+  .anam-rx-balken { flex: 1; height: 4px; border-radius: 2px; background: var(--bg-hover); overflow: hidden; }
+  #anamRxProgressBar { width: 0; height: 100%; background: var(--text-muted); }
 
   /* Vorlagen: A4-Seite auf Spaltenbreite */
   .va-vorschau { width: 100%; aspect-ratio: 595 / 842; margin: 24px 0 12px; padding: 5%; overflow: hidden; color-scheme: light; background: Canvas; border: 1px solid var(--border); border-radius: 10px; cursor: zoom-in; }
@@ -238,6 +274,10 @@
   .ga-links { border-right: 0; padding-bottom: 0; }
   .ga-oben { position: static; padding: 16px 16px 12px; }
   .ga:not(.ga--auf) .ga-rechts, .ga.ga--auf .ga-links { display: none; }
+  /* Anamnese: die Übergabe des Tablets bleibt auch aus Stand und Bogen erreichbar, unter dem Inhalt */
+  #mainArea #anamGeteilt.ga--auf { display: flex; flex-direction: column-reverse; justify-content: flex-end; }
+  #mainArea #anamGeteilt.ga--auf .ga-links { display: block; }
+  #mainArea #anamGeteilt.ga--auf .ga-links > :not(#anamTablet) { display: none; }
   .ga-e { min-height: 64px; }
   .ga-rund { width: 44px; min-height: 44px; }
   .ga .ga-seg button { min-height: 44px; }
