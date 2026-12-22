@@ -24,14 +24,21 @@ const ERLAUBT_JS = new Set([
   'api-backend/routes/mitarbeiter-zugang.js', 'module/entitlements.js', 'module/paket-abo.js',
   // 0176: schreibt nur Uhr-Stand und Vertretungs-/Azubi-Zähler im stündlichen Lauf, kein Lese-/Exportpfad.
   'api-backend/merkez-istemci/lizenz-zaehler.js',
+  // 0189 (Konsey 21.12.2026): HTTP-Schreibtor für Lesemodus; GET/HEAD/OPTIONS bleiben immer offen.
+  'api-backend/lib/nur-lesen.js',
 ]);
 
-// 0176: Funktionen ohne Trigger, die box_lizenz_status lesen dürfen. Bedingung (unten geprüft): nur service_role,
-// nie anon/authenticated; Uhr und Zähler lesen nie den Modus. vertretung_aktivieren liest ihn nur, um die
-// Freischaltung abzulehnen (Hinzufügen, nie Lesen).
+// 0176 + 0189 (Konsey 21.12.2026): Funktionen ohne Trigger, die box_lizenz_status lesen dürfen.
+// Standard: nur service_role (clientOk: false), Uhr/Zähler lesen nie den Modus (modus: false).
+// 0189: mandant_schreibbar (Write-Trigger + Storage-RESTRICTIVE) und services_oeffentlich_buchbar
+// (nur Boolean für öffentliche Online-Buchung) dürfen von Clients ausgeführt werden.
 const ERLAUBT_SQL = new Map([
-  ['public.lizenz_jetzt', false], ['public.behandler_zahl', false],
-  ['public.azubi_setzen', false], ['public.vertretung_aktivieren', true],
+  ['public.lizenz_jetzt', { modus: false, clientOk: false }],
+  ['public.behandler_zahl', { modus: false, clientOk: false }],
+  ['public.azubi_setzen', { modus: false, clientOk: false }],
+  ['public.vertretung_aktivieren', { modus: true, clientOk: false }],
+  ['public.mandant_schreibbar', { modus: true, clientOk: true }],
+  ['public.services_oeffentlich_buchbar', { modus: true, clientOk: true }],
 ]);
 
 test('Lizenzmodus ist nur in der festen Dateiliste bekannt (keine Export-/Daten-/Rechnungsroute)', () => {
@@ -60,10 +67,13 @@ test('SQL: box_lizenz_status nur in Trigger-Funktionen, nie in Policy/View/SELEC
       if (!fn[2].includes('box_lizenz_status') && !/lizenz_jetzt\(\)/.test(fn[2])) continue;
       if (/RETURNS\s+trigger/i.test(fn[0]) || fn[1] === 'public.lizenz_jetzt' && !fn[2].includes('box_lizenz_status')) continue;
       assert.ok(ERLAUBT_SQL.has(fn[1]), `${f}: ${fn[1]} liest den Lizenzstatus, ist aber kein Trigger`);
-      if (!ERLAUBT_SQL.get(fn[1])) assert.ok(!/modus|nur_lesen|ohne_neue/.test(fn[2]), `${f}: ${fn[1]} liest den Lizenzmodus`);
+      const regel = ERLAUBT_SQL.get(fn[1]);
+      if (!regel.modus) assert.ok(!/modus|nur_lesen|ohne_neue/.test(fn[2]), `${f}: ${fn[1]} liest den Lizenzmodus`);
       const name = fn[1].replace('.', '\\.');
       assert.match(s, new RegExp(`REVOKE ALL ON FUNCTION ${name}\\([^)]*\\) FROM [^;]*authenticated`), `${f}: ${fn[1]} nicht für Clients gesperrt`);
-      assert.ok(!new RegExp(`GRANT (EXECUTE|ALL)( PRIVILEGES)? ON FUNCTION ${name}\\([^)]*\\) TO [^;]*(anon|authenticated)`).test(s), `${f}: ${fn[1]} für Clients freigegeben`);
+      if (!regel.clientOk) {
+        assert.ok(!new RegExp(`GRANT (EXECUTE|ALL)( PRIVILEGES)? ON FUNCTION ${name}\\([^)]*\\) TO [^;]*(anon|authenticated)`).test(s), `${f}: ${fn[1]} für Clients freigegeben`);
+      }
     }
   }
 });
