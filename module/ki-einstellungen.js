@@ -175,7 +175,7 @@ export async function mountKiEinstellungen(container, deps = {}) {
     `;
 
     // Sofortiger Abgleich mit signierter Box-Lizenz (Konsey 21.12.2026):
-    // ruft POST /api/lizenz/aktualisieren auf (im SaaS 404 → still ignoriert) und lädt Status neu.
+    // ruft POST /api/lizenz/aktualisieren auf (im SaaS 404 → still ignoriert), meldet echte Fehler klar und lädt Status neu.
     const syncBtn = container.querySelector('#kiStatusAktualisierenBtn');
     if (syncBtn && isOwner) syncBtn.addEventListener('click', async () => {
       syncBtn.setAttribute('disabled', '');
@@ -185,11 +185,27 @@ export async function mountKiEinstellungen(container, deps = {}) {
         const fetchFn = deps.fetchImpl || globalThis.fetch;
         const tok = typeof deps.getSessionToken === 'function' ? await deps.getSessionToken() : null;
         if (typeof fetchFn === 'function' && tok) {
-          await fetchFn(lizenzAktualisierenUrl(deps.apiBase), {
+          const res = await fetchFn(lizenzAktualisierenUrl(deps.apiBase), {
             method: 'POST',
             headers: { Authorization: `Bearer ${tok}` },
-          }).catch(() => null);
+          });
+          if (res && res.status !== 404) {
+            let body = null;
+            try { body = await res.json(); } catch { /* kein JSON */ }
+            if (res.ok) {
+              showToast(
+                body?.lizenz?.ki_aktiv
+                  ? 'Lizenz aktualisiert — KI ist technisch bereit.'
+                  : 'Lizenz aktualisiert — KI ist betreiber­seitig noch nicht freigegeben.',
+                'success'
+              );
+            } else {
+              showToast(body?.error || 'Lizenz konnte nicht aktualisiert werden.', 'error');
+            }
+          }
         }
+      } catch {
+        showToast('Verbindung zum Server fehlgeschlagen.', 'error');
       } finally {
         syncBtn.textContent = altText;
         syncBtn.removeAttribute('disabled');

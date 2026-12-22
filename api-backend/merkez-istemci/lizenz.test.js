@@ -476,3 +476,23 @@ test('Konsey 21.12.2026: optionales ki_aktiv wird geprüft und in zustand() bere
   assert.equal(bad.ok, false);
   assert.equal(bad.grund, 'inhalt');
 });
+
+test('Cluster-Sync: zweiter Worker sieht neue lizenz.json sofort über mtimeMs (ohne 30s-Verzug)', async () => {
+  const k = schluesselPaar();
+  const dir = tmp();
+  const jetzt = () => 1_800_000_000_000; // feste Uhr: < FRISCH_MS (0 ms verstrichen)
+  const w0 = dienstMit({ text: k.text, dir, db: fakeDb(), jetzt });
+  const w1 = dienstMit({ text: k.text, dir, db: fakeDb(), jetzt });
+
+  assert.equal((await w0.annehmen(umschlag(k.privateKey, { lizenz_nr: 1, ki_aktiv: false }))).ok, true);
+  assert.equal(w1.zustand().ki_aktiv, false);
+
+  // Worker 0 schreibt neue Lizenz auf Disk; mtime explizit +1s versetzen (Dateisystem-Granularitaet)
+  assert.equal((await w0.annehmen(umschlag(k.privateKey, { lizenz_nr: 2, ki_aktiv: true }))).ok, true);
+  const pfad = path.join(dir, 'lizenz.json');
+  const st = fs.statSync(pfad);
+  fs.utimesSync(pfad, st.atime, new Date(st.mtimeMs + 1000));
+
+  // Worker 1 sieht ki_aktiv=true sofort, obwohl jetzt() sich nicht bewegt hat
+  assert.equal(w1.zustand().ki_aktiv, true);
+});

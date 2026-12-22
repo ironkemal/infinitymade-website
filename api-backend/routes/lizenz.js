@@ -26,7 +26,7 @@ export function lizenzAnzeige(z) {
   return {
     vorhanden: !!z.vorhanden, paket: z.paket, max_behandler: z.max_behandler, max_standorte: z.max_standorte,
     gueltig_bis: z.gueltig_bis, pruefen_bis: z.pruefen_bis, geprueft_am: z.geprueft_am, modus: z.modus,
-    hinweis: z.hinweis, uhr_unplausibel: !!z.uhr_unplausibel,
+    ki_aktiv: !!z.ki_aktiv, hinweis: z.hinweis, uhr_unplausibel: !!z.uhr_unplausibel,
   };
 }
 

@@ -271,7 +271,13 @@ export function erzeugeLizenzDienst({ supabase = null, env = process.env, jetzt 
   /** @type {Lizenz|null} */
   let lizenz = null;
   let geladenAm = -Infinity;
+  let geladenMtimeMs = -1;
   const FRISCH_MS = 30_000;
+
+  /** @returns {number} */
+  function dateiMtimeMs() {
+    try { return fs.statSync(pfad).mtimeMs; } catch { return -1; }
+  }
 
   /**
    * Datei lesen, Signatur prüfen, Zustand rechnen. Schreibt nur den Hochwasserstand (zeit.json), nie die Lizenz.
@@ -280,6 +286,7 @@ export function erzeugeLizenzDienst({ supabase = null, env = process.env, jetzt 
    */
   function lokalLaden({ schreibenZeit = true } = {}) {
     geladenAm = jetzt();
+    geladenMtimeMs = dateiMtimeMs();
     if (!aktiv) { zustand = { ...leerZustand }; lizenz = null; return zustand; }
     const datei = leseDatei(pfad);
     const kimlik = kimlikLader();
@@ -439,11 +446,12 @@ export function erzeugeLizenzDienst({ supabase = null, env = process.env, jetzt 
     return annehmen(antwort.json);
   }
 
-  /** Cluster: Worker 0 erneuert, die übrigen lesen die Datei alle 30 s neu (Dateiinhalt ist die Wahrheit, nicht der RAM). */
+  /** Cluster: Worker 0 erneuert; übrige Worker erkennen neue Datei sofort über mtimeMs (sonst spätestens nach 30 s). */
   function frisch() {
     if (!aktiv) return;
+    const mtime = dateiMtimeMs();
     const alter = jetzt() - geladenAm;
-    if (alter >= FRISCH_MS || alter < 0) lokalLaden({ schreibenZeit: false });
+    if (mtime !== geladenMtimeMs || alter >= FRISCH_MS || alter < 0) lokalLaden({ schreibenZeit: false });
   }
 
   /** Verifizierte Lizenz fürs Entitlements-Modul (stand spiegelt den wirksamen Modus). */
