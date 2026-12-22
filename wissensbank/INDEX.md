@@ -3,7 +3,7 @@
 > **Bu dosya arşivin tek giriş kapısıdır.** `wissensbank/` altındaki tüm GKV/§302/Heilmittel
 > belgelerinin ne olduğunu, hangi sürümde olduğunu ve ne zaman lazım olacağını listeler.
 >
-> Son güncelleme: 2026-12-09 (+1 Gesetz: BGBl. 2026 I Nr. 228 GKV-Beitragssatzstabilisierungsgesetz, Auszug § 61 neu / § 125a Abs. 2 / Art. 8 (W-43)) · davor 2026-12-09 (+4 Physio-Belege: §125 Anlage 2 ab 01.01.2027 (W-39), §125a Anlage 2 ab 01.01.2027 (W-40), PDF der §125 Anlage 2 2026 (W-41), Anhang 1 zur Anlage 2 (W-42)). Önceki: 2026-12-04 (+7 Ergo-Belge W-32…W-38, ergotherapie/). Önceki: 2026-11-07 (+4 belge: Ergo §125 Hauptvertrag, SSSST §125 Hauptvertrag, SGB V §§ 32/61/62 Auszug, BGB §§ 187/188 Auszug — yeni klasör `gemeinsam/gesetze/`; REGISTER W-27…W-30) · önceki 2026-10-11 (temizlik turu: Kostenträgerdatei durumu 01.10 sonrasına çekildi, Anhang 01'deki GGT atfı, HPNR halef notu, `sitzungen/` notu) · önceki 2026-10-10 · **44 belge kayıtlı** (39 mevcut arşiv kaydı — +Podologie-Vertrag § 125 Lesefassung 21.10.2026 + W-06 depo dışı + W-07 yalnız yerel + W-08/W-09/W-10 DGUV yalnız yerel; yerel olanların ham PDF/TXT'si commit içinde değildir)
+> Son güncelleme: 2026-12-22 (§302 TP5 yeni Stand'lar: Anlage 1 V21 + V22 (18.12.2026), Anlage 3 V22 (23.09.2026), Anhang 3 V09 + V10 (07.10.2026); REGISTER W-45…W-49, fark listesi `gemeinsam/302-tp5/STAND-VERGLEICH_20261222.md`) · davor 2026-12-09 (+1 Gesetz: BGBl. 2026 I Nr. 228 GKV-Beitragssatzstabilisierungsgesetz, Auszug § 61 neu / § 125a Abs. 2 / Art. 8 (W-43)) · davor 2026-12-09 (+4 Physio-Belege: §125 Anlage 2 ab 01.01.2027 (W-39), §125a Anlage 2 ab 01.01.2027 (W-40), PDF der §125 Anlage 2 2026 (W-41), Anhang 1 zur Anlage 2 (W-42)). Önceki: 2026-12-04 (+7 Ergo-Belge W-32…W-38, ergotherapie/). Önceki: 2026-11-07 (+4 belge: Ergo §125 Hauptvertrag, SSSST §125 Hauptvertrag, SGB V §§ 32/61/62 Auszug, BGB §§ 187/188 Auszug — yeni klasör `gemeinsam/gesetze/`; REGISTER W-27…W-30) · önceki 2026-10-11 (temizlik turu: Kostenträgerdatei durumu 01.10 sonrasına çekildi, Anhang 01'deki GGT atfı, HPNR halef notu, `sitzungen/` notu) · önceki 2026-10-10 · **44 belge kayıtlı** (39 mevcut arşiv kaydı — +Podologie-Vertrag § 125 Lesefassung 21.10.2026 + W-06 depo dışı + W-07 yalnız yerel + W-08/W-09/W-10 DGUV yalnız yerel; yerel olanların ham PDF/TXT'si commit içinde değildir)
 > (10.10.2026: **DGUV / gesetzliche Unfallversicherung** — Handlungsanleitung Heilmittel (Januar 2026) +
 >  Gebührenverzeichnis Physiotherapie (ab 01.01.2026) + Ergotherapie (ab 01.09.2026). Yeni klasör
 >  `gemeinsam/unfallversicherung-dguv/`. BG fatura dalının (PE-006 B) kaynağı; Podologie üçünde de **geçmiyor**.)
@@ -74,16 +74,16 @@ Bilinmeyen bir alana **"belirtilmemiş" yaz, tahmin etme.**
 
 ---
 
-## ✅ Hangi sürüm geçerli (2026-08-04 itibarıyla, kapak sayfalarından doğrulandı)
+## ✅ Hangi sürüm geçerli (kapak sayfalarından; TP5 Anlage 1/3 + Anhang 3 satırları 2026-12-22, diğerleri 2026-08-04)
 
 | Belge | Sürüm | Anzuwenden ab | Durum |
 |---|---|---|---|
-| **Anlage 1 TP5** — ana teknik spesifikasyon | **V21** | 01.10.2025 | ✅ **GEÇERLİ** (V20 31.12.2025'te düştü; V21 geçiş süresi **30.04.2027**'ye kadar) |
-| Anlage 1 TP5 — ana teknik spesifikasyon | V22 | **01.02.2027** | ⏳ Gelecek (Stand 21.05.2026, arşivde; Heilmittel `5.5.3.3` ve `SLGA` içerikçe aynı, yalnız `UNH` `SLGA:22:0:0`/`SLLA:22:0:0`; `tp5-version.js` tarih kapısı hazır) |
-| **Anlage 3 TP5** — Schlüsselverzeichnisse | **V21** | 01.10.2025 | ✅ **GEÇERLİ** |
-| Anlage 3 TP5 | V22 | **01.02.2027** | ⏳ Gelecek — henüz uygulama |
-| Anhang 03 Anlage 1 TP5 — Kostenträgerdatei | **V09** | 01.06.2026 | ✅ **GEÇERLİ** (V10 01.02.2027'de devralır) |
-| Anhang 03 Anlage 1 TP5 — Kostenträgerdatei | V10 | **01.02.2027** | ⏳ Gelecek |
+| **Anlage 1 TP5** — ana teknik spesifikasyon | **V21** · Stand 18.12.2026 | 01.10.2025 | ✅ **GEÇERLİ** (V20 31.12.2025'te düştü; V21 geçiş süresi **30.04.2027**'ye kadar) |
+| Anlage 1 TP5 — ana teknik spesifikasyon | V22 · Stand 18.12.2026 | **01.02.2027** | ⏳ Gelecek (Heilmittel `5.5.3.3` ve `SLGA` V21'in 18.12.2026 Stand'ıyla aynı, yalnız `UNH` `SLGA:22:0:0`/`SLLA:22:0:0`; `tp5-version.js` tarih kapısı hazır) |
+| **Anlage 3 TP5** — Schlüsselverzeichnisse | **V21** · Stand 19.09.2025 | 01.10.2025 | ✅ **GEÇERLİ** (30.04.2027'ye kadar) |
+| Anlage 3 TP5 | V22 · Stand 23.09.2026 | **01.02.2027** | ⏳ Gelecek — henüz uygulama |
+| Anhang 03 Anlage 1 TP5 — Kostenträgerdatei | **V09** · Stand 07.10.2026 | 01.06.2026 | ✅ **GEÇERLİ** (V10 01.02.2027'de devralır) |
+| Anhang 03 Anlage 1 TP5 — Kostenträgerdatei | V10 · Stand 07.10.2026 | **01.02.2027** | ⏳ Gelecek |
 | Anhang 01 Anlage 1 TP5 — Kap. 4 Datenübermittlung | — (Stand 31.08.2017) | 01.09.2017 | ✅ **GEÇERLİ** — halefi yok |
 | Anhang 02 Anlage 1 TP5 — Kap. 9 Prüfverfahren | — (Stand 10.11.2003) | belirtilmemiş | ✅ **GEÇERLİ** — halefi yok |
 | Anhang 05 Anlage 1 TP5 — Digitales Rettungsprotokoll | 1.0 | 01.04.2026 | ✅ Geçerli — **ama bizi ilgilendirmiyor** (Rettungsdienst, Heilmittel değil) |
@@ -133,7 +133,19 @@ PDF'leri (Barthel-Index, MMSE, FIM, FRB, Adipositas) — kodumuz bunlara dokunmu
 
 ## §302 TP5 — Çekirdek teknik anlagen
 
+### wissensbank/gemeinsam/302-tp5/Anlage_1_TP5_V21_20261218.txt
+- **Ne:** Anlage 1 TP5 V21, **bugün geçerli Stand 18.12.2026**. Kapsam ve bölüm yapısı aşağıdaki 20260115 kaydıyla aynı.
+- **Sürüm:** 21 · **Anzuwenden ab:** 01.10.2025* (V21 30.04.2027'de düşer)
+- **Fark:** yalnız § 5.5.3.3 — BES (Z.3534-3536) ve GZF (Z.3587-3589) „10,00 Euro" → „gemäß § 61 Satz 3 SGB V".
+- **Anahtar yerler:** Historie 30 · UNH 942-953 · § 5.5.3.3 GZF 3533-3594 · § 5.5.3.7 Hebammen 5007
+- **Satır no:** 20260115 dosyasıyla aynı **değil**; eski atıf yeni dosyada aranmaz.
+
+### wissensbank/gemeinsam/302-tp5/STAND-VERGLEICH_20261222.md
+- **Ne:** Kendi notumuz, resmî belge değil: Anlage 1 V21/V22, Anlage 3 V22, Anhang 3 V09/V10 eski ↔ yeni Stand farkları, satır atıflı; V21 ↔ V22 Heilmittel etkisi.
+- **Ne zaman lazım:** „yeni Stand'da ne değişti" sorusu ve 01.02.2027 V22 geçişi.
+
 ### wissensbank/gemeinsam/302-tp5/Anlage_1_TP5_V21_20260115.txt
+- ⚠️ **Eski Stand (15.01.2026)** — yerini `Anlage_1_TP5_V21_20261218` aldı. SPEC-RULES ve kod satır atıfları bu dosyaya ait olduğu için yerinde duruyor.
 - **Ne:** § 302 Abs. 2 SGB V uyarınca „Sonstigen Leistungserbringern“ ile Hebammen ve Entbindungspflegern (§ 301a SGB V) faturalandırma usulünün form ve içeriğine ilişkin rehberlerin, düzeltme usulündeki faturalar dahil makineyle/elektronik veri aktarımı için hazırlanan Technische Anlage 1 belgesidir.
 - **Kapsam:** Allgemeines, Teilnahmeverfahren / Voraussetzungen, Abwicklung des Datenaustausches, Datenübermittlung, Aufbau und Struktur der Nutzdaten (SLGA ve SLLA mesaj tipleri ve alt segmentleri), Fehlerverfahren (Prüfstufen 1-4), Rechnungen im Korrekturverfahren (Nachforderung, Zuzahlungsforderung, Korrekturrechnung), Datenannahmestellen, Schlüsselverzeichnisse, Testverfahren, Kostenträgerdatei.
 - **Sürüm:** 21
@@ -148,14 +160,27 @@ PDF'leri (Barthel-Index, MMSE, FIM, FRB, Adipositas) — kodumuz bunlara dokunmu
   - 7 RECHNUNGEN IM KORREKTURVERFAHREN
   - 9 SCHLÜSSELVERZEICHNISSE
 
+### wissensbank/gemeinsam/302-tp5/Anlage_1_TP5_V22_20261218.txt
+- **Ne:** Anlage 1 TP5 V22, **güncel Stand 18.12.2026** (GELECEK).
+- **Sürüm:** 22 · **Anzuwenden ab:** 01.02.2027 (kapakta „Version 21 verliert Gültigkeit: 30.04.2027")
+- **Kapsam:** V21'in § 61 atfı buraya da alındı (BES Z.3572-3574, GZF Z.3625-3627). V21'e göre Heilmittel farkı yalnız UNH `SLGA:22:0:0` / `SLLA:22:0:0` (Z.975-986). Hebammen § 5.5.3.7: 5043-5536.
+- **Ne zaman lazım:** 01.02.2027 geçişi, `tp5-version.js`.
+
 ### wissensbank/gemeinsam/302-tp5/Anlage_1_TP5_V22_20260521.txt
+- ⚠️ **Eski Stand (21.05.2026)** — yerini `Anlage_1_TP5_V22_20261218` aldı; `tp5-version.js` atıfı için duruyor.
 - **Ne:** Anlage 1 TP5 Version 22 (Stand 21.05.2026, GKV-SV) — halef teknik spesifikasyon (`Anzuwenden ab: 01.02.2027`, `Version 21 verliert Gültigkeit: 30.04.2027`).
 - **Kapsam:** V21 ile aynı yapı. `0 Historie` (s. 2) ve `5.5.3.3` / `5.5.2` karşılaştırması (24.11.2026): V22'deki tüm içerik değişiklikleri yalnızca `5.5.3.7` (Hebammen, § 301a SGB V) bölümündedir. Heilmittel (`SLLA: B`, `5.5.3.3`) ve `SLGA` (`5.5.2`) alanları değişmemiştir; tek fark `5.4` `UNH S009` sürüm numarası (`SLGA:22:0:0` / `SLLA:22:0:0`, satır 975–987).
 - **Sürüm:** 22
 - **Anzuwenden ab:** 01.02.2027 (Übergangsfrist V21 bis 30.04.2027)
 - **Ne zaman lazım:** 01.02.2027 itibarıyla §302 DTA sürüm geçişi ve `api-backend/billing/dta/tp5-version.js` doğrulaması için.
 
+### wissensbank/gemeinsam/302-tp5/Anlage_3_TP5_V22_20260923.txt
+- **Ne:** Anlage 3 TP5 V22, **güncel Stand 23.09.2026** (GELECEK). Bölüm yapısı aşağıdaki 20260218 kaydıyla aynı.
+- **Sürüm:** 22 · **Anzuwenden ab:** 01.02.2027
+- **Fark (V21'e göre):** Haushaltshilfe C1–C4 (565-570) · kod 67 „nicht besetzt" (518, 1101) · § 8.1.16 Geburtsdatum (1160-1172). Heilmittel kodları aynı (433-440, 526, 1035-1045).
+
 ### wissensbank/gemeinsam/302-tp5/Anlage_3_TP5_V22_20260218.txt
+- ⚠️ **Eski Stand (18.02.2026)** — yerini `Anlage_3_TP5_V22_20260923` aldı; kod atıfı için duruyor.
 - **Ne:** § 302 Abs. 2 SGB V uyarınca „Sonstigen Leistungserbringern“ ile Hebammen ve Entbindungspflegern (§ 301a SGB V) faturalandırma usulünün form ve içeriğine ilişkin rehberlerin anahtar dizinlerini (Schlüsselverzeichnisse) içeren Anlage 3 belgesidir.
 - **Kapsam:** Kleine Schlüsselsysteme (Unfall/Sonstiges, BVG/SER, Zuzahlung, Rechnungsart, Leistungserbringergruppe, Abrechnungscode, Tarifkennzeichen, Summenstatus, Verarbeitungskennzeichen, Kennzeichen Mehrwertsteuer, Prüfvermerk, Hilfsmittel, Verordnungsbesonderheiten vb.), Abrechnungspositionsnummern (Heilmittel, Hilfsmittel, Krankentransport, Hebammenhilfe vb.), Positionsnummer für Produktbesonderheiten von Hilfsmitteln, Abrechnungspositionsnummernverzeichnisse, Länderkennzeichen, Schlüssel Mengeneinheiten.
 - **Sürüm:** 22
@@ -181,10 +206,17 @@ PDF'leri (Barthel-Index, MMSE, FIM, FRB, Adipositas) — kodumuz bunlara dokunmu
   - 8.5 Länderkennzeichen
   - 8.6 Schlüssel Mengeneinheiten
 
+### wissensbank/gemeinsam/302-tp5/Anhang_03_Anlage_1_TP5_V09_20261007.txt
+- **Ne:** Kostenträgerdatei spec'i, **bugün GEÇERLİ** (V09, Stand 07.10.2026, Anzuwenden ab 01.06.2026). Bölüm haritası V10 kaydıyla aynı. 14.04.2026'ya göre tek fark § 7.2 VKG „Unterverfahren" (Z.812-818): koşullu zorunlu → „Kann".
+
+### wissensbank/gemeinsam/302-tp5/Anhang_03_Anlage_1_TP5_V10_20261007.txt
+- **Ne:** Aynı belge V10, **güncel Stand 07.10.2026** (GELECEK, ab 01.02.2027). Aynı § 7.2 değişikliği (Z.814-820); V09'a göre tek fark § 8.14 Haushaltshilfe C0–C4 (Z.1424-1436).
+
 ### wissensbank/gemeinsam/302-tp5/Anhang_03_Anlage_1_TP5_V09_20260414.txt
-- **Ne:** V10 ile aynı belge, bugün GEÇERLİ sürüm (Stand 14.04.2026, Version 09, Anzuwenden ab 01.06.2026). Bölüm haritası V10 ile aynı (1535 satır; V10 1547). Tek içerik farkı §8.14 (V10'da Haushaltshilfe `C0`). Kayıt: REGISTER.md W-01 #3.
+- **Ne:** ⚠️ **Eski Stand**, yerini `…V09_20261007` aldı. V10 ile aynı belge, V09 (Stand 14.04.2026, Version 09, Anzuwenden ab 01.06.2026). Bölüm haritası V10 ile aynı (1535 satır; V10 1547). Tek içerik farkı §8.14 (V10'da Haushaltshilfe `C0`). Kayıt: REGISTER.md W-01 #3.
 
 ### wissensbank/gemeinsam/302-tp5/Anhang_03_Anlage_1_TP5_V10_20260414.txt
+- ⚠️ **Eski Stand (14.04.2026)** — yerini `Anhang_03_Anlage_1_TP5_V10_20261007` aldı; SPEC-RULES atıfı için duruyor.
 - **Ne:** § 302 Abs. 2 SGB V uyarınca „Sonstigen Leistungserbringern“ ile Hebammen ve Entbindungspflegern (§ 301a SGB V) faturalandırma usulünün form ve içeriğine ilişkin rehberlerin Technische Anlage 1, Kapitel 10 "Kostenträgerdatei" düzenlemesini içeren Anhang 3 belgesidir.
 - **Kapsam:** Verwendungszweck, Veröffentlichung, Allgemeine Systematik der Kostenträgerdatei, Logisches Datenmodell, Verknüpfungsregeln (Kostenträger, Datenannahmestellen, Papierannahmestellen), Dateiname, Dateistruktur (Servicesegmente, Nutzsegmente), Schlüsselverzeichnis (Art der Anschrift, Art der Datenlieferung, DFÜ-Protokoll, Komprimierungsart, Abrechnungscode, Tarifkennzeichen vb.).
 - **Sürüm:** 10

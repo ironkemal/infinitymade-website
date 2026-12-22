@@ -5,7 +5,7 @@
 > biri diğerinin yerine geçmez.
 >
 > Sahibi: `wissensbank` ajanı · Elle bakımlı · Tetikleyici: **"bilgi bankası güncelle"**
-> İlk kurulum: 05.09.2026 · Son güncelleme: 09.12.2026 (**W-43** BGBl. 2026 I Nr. 228 GKV-Beitragssatzstabilisierungsgesetz archiviert — § 61 S. 3 neu „15 Euro je Verordnung“ ab 01.01.2027 amtlich belegt, **W-A18 Quelle geschlossen** (Code: Ops #415); Beifund Art. 1 Nr. 45 § 125a Abs. 2 → W-A19 (1).) · Davor 09.12.2026 (**Physio Anlage 2 ab 01.01.2027 girdi** — **W-39** §125 Anlage 2 Lesefassung ab 01.01.2027 · **W-40** §125a Anlage 2 ab 01.01.2027 · **W-41** §125 Anlage 2 Fassung 2026 (ilk tam kart, PDF eklendi) · **W-42** Anhang 1 zur Anlage 2; W-23 → bis 31.12.2026; açık maddeler **W-A18** Verordnungsblattgebühr 15 € · **W-A19** zincir/atıf halkaları.) · Önceki: 02.12.2026 (**W-17 Physio §125 Hauptvertrag yeniden doğrulandı** — yayıncıda hâlâ Stand 04.04.2022, yeni URL, SHA aynı; eksik TXT yeniden üretildi; §8 Zuzahlung satırları; açık madde W-A17 mükerrer PDF.) · Önceki: 24.11.2026 (**ICD-10-GM 2027 YOK** — BfArM üç yıllık döngüye geçti, 2026 sürümü muhtemelen 31.12.2028'e kadar geçerli; §1 satırı, Z-08, W-A02, envanter ve Z-18 notu düzeltildi, hiçbir şey indirilmedi.)
+> İlk kurulum: 05.09.2026 · Son güncelleme: 22.12.2026 (**§302 TP5 yeni Stand'lar girdi** — **W-45** Anlage 1 V21 (18.12.2026) · **W-46** Anlage 1 V22 (18.12.2026) · **W-47** Anlage 3 V22 (23.09.2026) · **W-48/W-49** Anhang 3 V09/V10 (07.10.2026). Heilmittel'de tek içerik farkı „10,00 Euro" → „§ 61 Satz 3 SGB V"; V22 tarihleri aynı. Açık: **W-A20**. ⚠️ „Bir bakışta" sayıları tazelenmedi.) · Davor 09.12.2026 (**W-43** BGBl. 2026 I Nr. 228 GKV-Beitragssatzstabilisierungsgesetz archiviert — § 61 S. 3 neu „15 Euro je Verordnung“ ab 01.01.2027 amtlich belegt, **W-A18 Quelle geschlossen** (Code: Ops #415); Beifund Art. 1 Nr. 45 § 125a Abs. 2 → W-A19 (1).) · Davor 09.12.2026 (**Physio Anlage 2 ab 01.01.2027 girdi** — **W-39** §125 Anlage 2 Lesefassung ab 01.01.2027 · **W-40** §125a Anlage 2 ab 01.01.2027 · **W-41** §125 Anlage 2 Fassung 2026 (ilk tam kart, PDF eklendi) · **W-42** Anhang 1 zur Anlage 2; W-23 → bis 31.12.2026; açık maddeler **W-A18** Verordnungsblattgebühr 15 € · **W-A19** zincir/atıf halkaları.) · Önceki: 02.12.2026 (**W-17 Physio §125 Hauptvertrag yeniden doğrulandı** — yayıncıda hâlâ Stand 04.04.2022, yeni URL, SHA aynı; eksik TXT yeniden üretildi; §8 Zuzahlung satırları; açık madde W-A17 mükerrer PDF.) · Önceki: 24.11.2026 (**ICD-10-GM 2027 YOK** — BfArM üç yıllık döngüye geçti, 2026 sürümü muhtemelen 31.12.2028'e kadar geçerli; §1 satırı, Z-08, W-A02, envanter ve Z-18 notu düzeltildi, hiçbir şey indirilmedi.)
 > Önceki: 07.11.2026 (**Zuzahlung Ergo/Logo kaynakları girdi** — kartlar **W-27** Ergo §125 Hauptvertrag · **W-28** SSSST §125 Hauptvertrag · **W-29** SGB V §§ 32/61/62 · **W-30** BGB §§ 187/188; zincir **Z-21**, açık madde **W-A16**. Yeni klasör `gemeinsam/gesetze/` (Gesetzestext = amtliches Werk, Auszug-TXT im Repo). Yan bulgu: Ergo Anlage 2 Stand 01.06.2024 yayıncıda „Ältere Dokumente“ → DÜŞMÜŞ. ⚠️ „Bir bakışta“ sayıları W-17…W-30 ile tazelenmedi.)
 > Önceki: 30.10.2026 (**W-14/W-15/W-16 Physio Anlage 7 (iki Fassung) + Anlage 1 girdi**, zincir **Z-20**, açık madde **W-A15**; yayıncıdan `curl`, SHA `gkv-302` kopyasıyla birebir, yalnız yerel. Anlage 1'in daha yeni sürümü yok.)
 > Önceki: 22.10.2026 (**W-13 DATEV-Format (EXTF Buchungsstapel V13, Header 700) girdi** — yayıncının API yanıtı + Musterdaten `curl` ile, yalnız yerel `gemeinsam/datev-format/`; açık madde W-A14.)
@@ -124,10 +124,11 @@ indir" değil, **zincirin tamamını yürümektir** (§2).
 | **01.01.2027** | HPNR-Verzeichnis 2026 penceresi kapanır, 2027 sürümü gelir | Z-05 → `podologie_positions.js`, `physio_positions.js` | ⏳ hazırlık yok |
 | ~~**01.01.2027**~~ → **voraussichtlich 01.01.2029** | ~~ICD-10-GM 2027 yürürlüğe girer~~ — **2027 sürümü YAYIMLANMAYACAK.** BfArM ICD-10-GM'yi üç yıllık döngüye aldı; **ICD-10-GM 2026 voraussichtlich bis Ende 2028 gilt** (kaynak: BfArM „Kodiersysteme Aktuell" 28.01.2025, *ICD-10-GM: Umstellung des Vorschlagsverfahrens auf dreijährigen Turnus* (https://www.bfarm.de/DE/Kodiersysteme/News/ICD-10-GM_Umstellung_des_Vorschlagsverfahrens_auf_dreijaehrigen_Turnus.html): „In den Jahren 2026 und 2027 soll … kein Vorschlagsverfahren durchgeführt werden. Die Version ICD-10-GM 2026 soll dann voraussichtlich bis Ende 2028 weiter gelten."). 24.11.2026 kontrolü: BfArM Downloads sayfasında `version2027` ICD dosyası yok (OPS 2027 + Alpha-ID-SE 2027 var), `…/icd-10-gm/version2027/icd10gm2027syst-meta_zip.html` → HTTP 404; Kodiersysteme-News'te ICD-10-GM 2027 Vorab-/Endfassung haberi yok (2026'da Vorab 24.07.2025, final 18.09.2025 idi). ⚠️ Kalan risk: BfArM „unterjährige Fehlerkorrekturen" (Corrigenda) yayımlayabilir ve „grundlegend veränderte Sachlage"da kararı yeniden değerlendirebilir — ikisi de yalnız newsletter'dan duyurulur | **Z-08** (2026 dosyası GEÇERLİ kalır, 01.01.2027'de iş YOK) · **Z-18** (T/N kontrolü 01.01.2027'de gerekmez) | 🔁 **yıllık elle kontrol, sahibi `wissensbank`:** her yıl Eylül sonu BfArM Kodiersysteme-News + Downloads'ta `icd-10-gm/version20NN` bakılır (sonraki: **30.09.2027** — 2028 için istisna var mı; **30.09.2028** — ICD-10-GM 2029 Vorabfassung beklenir). W-A02 bu tarihe kaydı. (24.11.2026 düzeltildi — 11.10.2026'daki „2027 yürürlüğe girer" satırı yanlış varsayımdı) |
 | **01.01.2027** (kontrol günü; HPNR turuyla birlikte) | DGUV yayınları **elle** kontrol edilir: Handlungsanleitung yeni Ausgabe (son: Januar 2026) · Physio-Gebührenverzeichnis (son üç sürüm 01.05.2025 / 01.08.2025 / 01.01.2026) · Ergo-Gebührenverzeichnis (01.09.2025 / 01.09.2026). İkisi de „gilt bis zum Abschluss einer neuen Vereinbarung" — bitiş tarihi **yok**, yenisi habersiz gelir | **Z-19** → W-08 · W-09 · W-10 (bugün koda sayı beslemiyor) | 🔁 **elle**, sahibi `wissensbank` — W-A13 |
-| **01.02.2027** (Übergangsfrist V21 bis **30.04.2027**) | **Anlage 1 TP5 V21 → V22** (Stand 21.05.2026, `Anlage_1_TP5_V22_20260521.txt`) + **Anlage 3 V22** + **Anhang 03 V10** birlikte yürürlüğe girer. Resmî diff (24.11.2026): Anlage 1 V22 içerik değişikliği yalnız `5.5.3.7` (Hebammen); Heilmittel `5.5.3.3` + `SLGA` sabit, tek kod değişikliği `UNH S009` (`:21:0:0` → `:22:0:0`). Stichtags-Schalter `api-backend/billing/dta/tp5-version.js` + `output-validator.js` + `zuzahlungsforderung-ursprung.js` hazır (01.02.2027 öncesi kesinlikle V21) | Z-01 · Z-02 · Z-09 → `billing/dta/tp5-version.js`, `builder.js`, `output-validator.js` | ✅ **W-A09 kapandı** (24.11.2026); 01.02.2027'de otomatik geçiş + Ocak 2027 test-IK provası |
-| **01.02.2027** | **Anlage 3 TP5 V21 → V22** yürürlüğe girer (einzige V21↔V22-Änderung ist § 8.1.5.1 Haushaltshilfe; Heilmittel-Schlüssel inhaltlich identisch, verifiziert `O-80` & 02.12.2026) | Z-02 → `anlage3_v22.js` (bereits aktiv, deckt V21 & V22 für Heilmittel identisch ab) | ✅ **abgedeckt** (02.12.2026 am Original geprüft; keine Code-Umstellung nötig) |
-| **01.02.2027** | **Anhang 03 Anlage 1 TP5 V10** (Kostenträgerdatei) yürürlüğe girer (einzige V09↔V10-Änderung: Abschnitt 8.14 Haushaltshilfe, Z. 26–27) | Z-09 → `billing/kostentraeger/parser.js` | ✅ **abgedeckt** (02.12.2026 am Original geprüft; Parser verarbeitet V10 ohne Anpassung) |
-| açık uçlu | Anlage 1 TP5 V21 geçerli (01.10.2025'ten) | Z-01 → `billing/dta/*`, `legs.js` | ✅ geçerli |
+| **01.02.2027** (Übergangsfrist V21 bis **30.04.2027**) | **Anlage 1 TP5 V21 → V22** (Stand **18.12.2026**, W-46) + **Anlage 3 V22** (Stand 23.09.2026, W-47) + **Anhang 03 V10** (Stand 07.10.2026, W-49) birlikte yürürlüğe girer. 22.12.2026 yeniden diff edildi: tarihler 21.05.2026 Stand'ıyla aynı; Heilmittel'de tek fark `UNH S009` (`:21:0:0` → `:22:0:0`), § 5.5.2 + 5.5.3.3 + Kap. 7 V21 ile aynı; kalan farklar § 5.5.3.7 (Hebammen). Stichtags-Schalter `api-backend/billing/dta/tp5-version.js` + `output-validator.js` + `zuzahlungsforderung-ursprung.js` hazır (01.02.2027 öncesi kesinlikle V21) | Z-01 · Z-02 · Z-09 → `billing/dta/tp5-version.js`, `builder.js`, `output-validator.js` | ✅ **W-A09 kapandı** (24.11.2026; yeni Stand 22.12.2026'da teyit); 01.02.2027'de otomatik geçiş + Ocak 2027 test-IK provası |
+| **01.02.2027** | **Anlage 3 TP5 V21 → V22** yürürlüğe girer (Stand 23.09.2026, W-47). V21'e göre farklar: Haushaltshilfe C1–C4, kod 67 „nicht besetzt", § 8.1.16 Geburtsdatum (Hebammen). Heilmittel anahtarları aynı | Z-02 → `anlage3_v22.js` (V21 ve V22 için Heilmittel'de aynı) | ✅ **abgedeckt** (22.12.2026 yeni Stand'a karşı teyit; kod değişikliği gerekmez) |
+| **01.02.2027** | **Anhang 03 Anlage 1 TP5 V10** (Kostenträgerdatei, Stand 07.10.2026, W-49) yürürlüğe girer. V09'a göre tek fark § 8.14 Haushaltshilfe C0–C4 | Z-09 → `billing/kostentraeger/parser.js` | ✅ **abgedeckt** (22.12.2026 yeni Stand'a karşı teyit; § 7.2 „Unterverfahren" değişikliğini parser okumuyor) |
+| **30.04.2027**'ye kadar | Anlage 1 TP5 V21 geçerli (01.10.2025'ten; güncel Stand **18.12.2026**, W-45) | Z-01 → `billing/dta/*`, `legs.js` | ✅ geçerli |
+| **01.01.2027** | Zuzahlung-Pauschale: Anlage 1 V21 ve V22 artık rakam yazmıyor, „gemäß § 61 Satz 3 SGB V" diyor. Tutarın kaynağı kanun (W-43) | Z-01 · W-A18 → `billing/zuzahlung/calculator.js` | ⏳ Ops #415; SPEC-RULES'taki „10,00 Euro" alıntısı eski Stand'dan — W-A20 |
 | açık uçlu | HeilM-RL 15.05.2025 değişikliği (05.08.2025'ten) | Z-07 · **Z-11** · **Z-16** | ✅ geçerli |
 | **01.06.2027** | Physio Anlage 7 Fassung 13.04.2026 **verbindlich** (MLD/KPE, MT, KG-Gerät): yalnız yeni içerikli Weiterbildung tanınır; eski sertifika ve Abrechnungserlaubnis geçerli kalır (V Abs. 4-5). KG-ZNS 2021 Fassung'da kalır | **Z-20** → W-14 · W-15 | ⏳ koda iş yok; önce W-A15 + yayıncı sayfası bakılır (`wissensbank`) |
 | **~Temmuz 2027** | Microsoft C5 raporunun **sonraki dönemi** (01.04.2026–31.03.2027) Service Trust Portal'da beklenir. Gelene kadar Azure OpenAI için C5 Typ-2 kapsamı **31.12.2025'te biter** (dipnot 6) — 01.01.2026 sonrası boşluk büyüyor. Geldiğinde: W-06 `DÜŞMÜŞ`, yeni rapor kaydedilir, Azure OpenAI satırı + dipnotları yeniden okunur, KARARLAR 2026-09-12/09-28'e bildirilir | Z-15 → W-06 → on-prem AI kararı · `azureClient.js` | ⏳ **elle**, portal oturumlu — W-A12 |
@@ -147,12 +148,16 @@ olması demektir — ki bu tamamen eski olmaktan tehlikelidir, çünkü kimse ş
 
 ### Z-01 · §302 teknik spesifikasyon (EDIFACT)
 ```
-wissensbank/gemeinsam/302-tp5/Anlage_1_TP5_V21_20260115.pdf/.txt   (V21, ab 01.10.2025)
+wissensbank/gemeinsam/302-tp5/Anlage_1_TP5_V21_20261218.pdf/.txt   (V21, Stand 18.12.2026)  ← BUGÜN GEÇERLİ (W-45)
+wissensbank/gemeinsam/302-tp5/Anlage_1_TP5_V22_20261218.pdf/.txt   (V22, ab 01.02.2027)      ← GELECEK (W-46)
+wissensbank/gemeinsam/302-tp5/Anlage_1_TP5_V21_20260115 · …_V22_20260521   (eski Stand; kod/SPEC-RULES satır atıfları buraya)
   → wissensbank/SPEC-RULES.md                     (süzülmüş kurallar)
   → api-backend/billing/dta/*                    (SLGA/SLLA/SLEZ/SLAU/SLEK üretimi)
   → api-backend/billing/codes/legs.js            (§5.5.3.3 EHE-Segment'e dayanır)
 ```
 Durum: ✅ geçerli. `legs.js` belgeye satır düzeyinde atıf yapıyor — **istenen desen bu.**
+
+📌 **22.12.2026 — yeni Stand 18.12.2026 (V21 ve V22):** tek içerik farkı § 5.5.3.3 BES „pauschaler Zuzahlungsbetrag" ve GZF „Forderung pauschaler Zuzahlungsbetrag"; alan yapısı aynı. Kodun taşıdığı sürüm (UNH) değişmedi. Eski atıflar kaldı, gerekçe W-45 üstündeki notta.
 
 📌 **17.09.2026 (Ops #290) — bu zincirden üç kural daha süzüldü, kod tarafı boş:**
 Anlage 1 V21 Kap. 5.5.3.3 (s. 70, SLLA-B ZHE alan listesi) ve s. 72-73 (SKZ segmenti)
@@ -194,7 +199,8 @@ yazılı — canlıya geçiş kararı verildiğinde neyin eksik olduğu yeniden 
 ### Z-02 · §302 Schlüsselverzeichnisse
 ```
 wissensbank/gemeinsam/302-tp5/Anlage_3_TP5_V21_20250919.pdf/.txt      (V21, ab 01.10.2025)  ← BUGÜN GEÇERLİ
-wissensbank/gemeinsam/302-tp5/Anlage_3_TP5_V22_20260218.pdf/.txt    (V22, ab 01.02.2027)  ← GELECEK
+wissensbank/gemeinsam/302-tp5/Anlage_3_TP5_V22_20260923.pdf/.txt    (V22, Stand 23.09.2026, ab 01.02.2027)  ← GELECEK (W-47)
+wissensbank/gemeinsam/302-tp5/Anlage_3_TP5_V22_20260218              (V22 eski Stand; yerini W-47 aldı, kod atıfı burada)
   → api-backend/billing/codes/anlage3_v22.js
 ```
 ⚠️ **Dikkat:** kod dosyasının adı `anlage3_v22` ve baş yorumu V22 PDF'ini kaynak
@@ -358,8 +364,9 @@ bağımsız doğrulama yapıldı):**
 ### Z-09 · Kostenträgerdatei / IK  → tam kart **W-01**
 ```
 FORMAT SPEC:
-wissensbank/gemeinsam/302-tp5/Anhang_03_Anlage_1_TP5_V09_20260414.pdf/.txt   (V09, GEÇERLİ ab 01.06.2026 — kapaktan)
-wissensbank/gemeinsam/302-tp5/Anhang_03_Anlage_1_TP5_V10_20260414.pdf/.txt   (V10, ab 01.02.2027)
+wissensbank/gemeinsam/302-tp5/Anhang_03_Anlage_1_TP5_V09_20261007.pdf/.txt   (V09, Stand 07.10.2026, GEÇERLİ ab 01.06.2026 — W-48)
+wissensbank/gemeinsam/302-tp5/Anhang_03_Anlage_1_TP5_V10_20261007.pdf/.txt   (V10, Stand 07.10.2026, ab 01.02.2027 — W-49)
+wissensbank/gemeinsam/302-tp5/Anhang_03_…_V09_20260414 · …_V10_20260414      (eski Stand 14.04.2026; yerini W-48/W-49 aldı)
 
 VERİ (dış kaynaklı, resmî) — 11 ayrı dosya, her biri kendi sürümü:
 wissensbank/gemeinsam/kostentraeger/{AO05Q326_KE3, BK05Q326_KE1, IK05Q326_KE1,
@@ -745,11 +752,17 @@ yeniden araştırılıyor demektir.
 
 | Dosya | Sürüm | Ab | Durum | Besler | Herkunft |
 |---|---|---|---|---|---|
-| `wissensbank/gemeinsam/302-tp5/Anlage_1_TP5_V21_20260115` | V21 | 01.10.2025 | ✅ GEÇERLİ | Z-01 | ⬜ |
-| `wissensbank/gemeinsam/302-tp5/Anlage_3_TP5_V21_20250919` | V21 | 01.10.2025 | ✅ GEÇERLİ | Z-02 | ⬜ |
-| `wissensbank/gemeinsam/302-tp5/Anlage_3_TP5_V22_20260218` | V22 | 01.02.2027 | ⏳ GELECEK | Z-02 | ⬜ |
-| `wissensbank/gemeinsam/302-tp5/Anhang_03_Anlage_1_TP5_V09_20260414` | V09 | **01.06.2026** (kapaktan) | ✅ GEÇERLİ (01.02.2027'de V10 devralır → V09 DÜŞER) | Z-09 | ⬜ |
-| `wissensbank/gemeinsam/302-tp5/Anhang_03_Anlage_1_TP5_V10_20260414` | V10 | 01.02.2027 | ⏳ GELECEK | Z-09 | ⬜ |
+| `wissensbank/gemeinsam/302-tp5/Anlage_1_TP5_V21_20261218` | V21 · Stand 18.12.2026 | 01.10.2025 | ✅ GEÇERLİ (30.04.2027'ye kadar) | Z-01 | **✅ kart W-45** |
+| `wissensbank/gemeinsam/302-tp5/Anlage_1_TP5_V22_20261218` | V22 · Stand 18.12.2026 | 01.02.2027 | ⏳ GELECEK | Z-01 | **✅ kart W-46** |
+| `wissensbank/gemeinsam/302-tp5/Anlage_1_TP5_V21_20260115` | V21 · Stand 15.01.2026 | 01.10.2025 | 🚫 DÜŞMÜŞ — yerini `…V21_20261218` aldı; atıflar için yerinde | Z-01 (satır atıfları) | ✅ https://www.gkv-datenaustausch.de/media/dokumente/leistungserbringer_1/sonstige_leistungserbringer/technische_anlagen_archiv_4/Anlage_1_TP5_V21_20260115.pdf (SHA aynı) |
+| `wissensbank/gemeinsam/302-tp5/Anlage_1_TP5_V22_20260521` | V22 · Stand 21.05.2026 | 01.02.2027 | 🚫 DÜŞMÜŞ (yürürlüğe girmeden) — yerini `…V22_20261218` aldı | `tp5-version.js` atıfı | ✅ kart W-46 |
+| `wissensbank/gemeinsam/302-tp5/Anlage_3_TP5_V21_20250919` | V21 · Stand 19.09.2025 | 01.10.2025 | ✅ GEÇERLİ (30.04.2027'ye kadar) | Z-02 | ✅ https://www.gkv-datenaustausch.de/media/dokumente/leistungserbringer_1/sonstige_leistungserbringer/technische_anlagen_aktuell_4/Anlage_3_TP5_V21_20250919.pdf (22.12.2026 SHA aynı) |
+| `wissensbank/gemeinsam/302-tp5/Anlage_3_TP5_V22_20260923` | V22 · Stand 23.09.2026 | 01.02.2027 | ⏳ GELECEK | Z-02 | **✅ kart W-47** |
+| `wissensbank/gemeinsam/302-tp5/Anlage_3_TP5_V22_20260218` | V22 · Stand 18.02.2026 | 01.02.2027 | 🚫 DÜŞMÜŞ (yürürlüğe girmeden) — yerini `…V22_20260923` aldı | kod atıfı | ✅ https://www.gkv-datenaustausch.de/media/dokumente/leistungserbringer_1/sonstige_leistungserbringer/technische_anlagen_archiv_4/Anlage_3_TP5_V22_20260218.pdf (SHA aynı) |
+| `wissensbank/gemeinsam/302-tp5/Anhang_03_Anlage_1_TP5_V09_20261007` | V09 · Stand 07.10.2026 | **01.06.2026** (kapaktan) | ✅ GEÇERLİ (01.02.2027'de V10 devralır → V09 DÜŞER) | Z-09 | **✅ kart W-48** |
+| `wissensbank/gemeinsam/302-tp5/Anhang_03_Anlage_1_TP5_V09_20260414` | V09 · Stand 14.04.2026 | 01.06.2026 | 🚫 DÜŞMÜŞ — yerini `…V09_20261007` aldı | Z-09 | ✅ W-01 #3 |
+| `wissensbank/gemeinsam/302-tp5/Anhang_03_Anlage_1_TP5_V10_20261007` | V10 · Stand 07.10.2026 | 01.02.2027 | ⏳ GELECEK | Z-09 | **✅ kart W-49** |
+| `wissensbank/gemeinsam/302-tp5/Anhang_03_Anlage_1_TP5_V10_20260414` | V10 · Stand 14.04.2026 | 01.02.2027 | 🚫 DÜŞMÜŞ (yürürlüğe girmeden) — yerini `…V10_20261007` aldı | SPEC-RULES atıfı | ✅ https://www.gkv-datenaustausch.de/media/dokumente/leistungserbringer_1/sonstige_leistungserbringer/technische_anlagen_archiv_4/Anhang_03_Anlage_1_TP5_V10_20260414.pdf (SHA aynı) |
 | `wissensbank/gemeinsam/302-tp5/Anhang_01_…_Kapitel_4_Datenuebermittlung_20170831` | — (Stand 31.08.2017) | 01.09.2017 | ✅ GEÇERLİ | Z-01 dalı | **✅ kart W-02** |
 | `wissensbank/gemeinsam/302-tp5/Anhang_02_…_Kapitel_9_Pruefverfahren_20031110` | — (Stand 10.11.2003) | belirtilmemiş | ✅ GEÇERLİ | Z-01 dalı | **✅ kart W-03** |
 | `wissensbank/_archiv/Anhang_05_Anlage_1_TP5_20260401` | 1.0 | 01.04.2026 | 🚫 KAPSAM DIŞI (Rettungsdienst) | — | ⬜ |
@@ -757,6 +770,8 @@ yeniden araştırılıyor demektir.
 | `wissensbank/gemeinsam/302-tp5/…Anhang_04b…xsd` + `SLP_BAS_1.2.0.xsd` | — | — | 📎 REFERANS (XML şema) | — | dosya adında ✅ |
 
 ### §302 — yan belgeler
+
+**Herkunft teyidi 22.12.2026:** aşağıdaki Korrekturverfahren Heilmittel, Anhang 4c (iki dosya), Beschäftigtennummer, BAHN-BKK ve Anlage 4 yayıncının `…/technische_anlagen_aktuell_4/` klasöründen yeniden indirildi; altısı da SHA-256 ile bizdekiyle aynı (dosya adları aynı, yalnız 4c Formular'da yayıncıda „ (1)" yok).
 
 | Dosya | Sürüm | Ab | Durum |
 |---|---|---|---|
@@ -1656,6 +1671,7 @@ Kalan: 31 (10.09.2026). **11.10.2026:** „Bir bakışta" ile hizalandı — 10/
 `gkv-datenaustausch.de` (§302 teknik anlagenler) · `gkv-heilmittel.de` (fiyat) ·
 `gkv-spitzenverband.de` (§125 Verträge, HPNR) · `bfarm.de` (ICD-10-GM) · `kbv.de`
 (Diagnoseliste) · `g-ba.de` (HeilM-RL).
+**22.12.2026:** §302 TP5 çekirdek belgeleri (Anlage 1/3, Anhang 3, bütün Stand'lar) ve altı yan belgenin URL'i yazıldı (§3); toplam sayım yenilenmedi.
 **Ölçüt:** bir belge silinse, kayıttan bakıp 2 dakikada yerine yenisi indirilebilmeli.
 
 ### W-A02 · ICD-10-GM yeni sürüm (~~2027~~ → voraussichtlich 2029): canlı tabloyu ham DIMDI'den 7-sütuna çeviren adım tekrarlanabilir değil — `offen`, acil değil
@@ -1711,6 +1727,7 @@ otomasyon (yayıncı sayfası izleme) ayrı bir karar, `deger-mi` ile.
 05.09.2026 kısmi ilerleme: **Kostenträgerdatei** artık yazılı bir elle kontrol yordamına sahip
 (W-01 — sabit kontrol günleri 03.03 / 03.06 / 03.09 / 03.12 + yayıncı sayfası). Bu, kaynakların
 tazelik kontrolünde ikinci belgeli yordam; ama hâlâ **otomatik değil**, madde açık kalır.
+22.12.2026: `tools/quellen-waechter.mjs` + `.github/workflows/quellen-waechter.yml` artık §302 TP5, HPNR, GGT, §125, HeilM-RL ve KBV sayfalarını günlük izliyor; yukarıdaki „otomatik sinyal yok" cümlesi bayat. TP5'in yeni Stand'ını elle taramada değil bu izleyicide de gördük. Yeni belge girince `bekannt` listesi tazelenir (W-A20).
 
 ### W-A07 · Yeniden dağıtım hakları — Kostenträgerdatei ✅ + ICD-10-GM ✅, GKV Lesefassung `offen`
 `.vercelignore:72-73` şüpheyi yazılı olarak kaydediyor: *"fraglich, ob ICD-10-GM- und
@@ -1789,7 +1806,7 @@ kayıtsız olduğu için yok sayılmış.
 ⚠️ Depo public: W-A07 altındaki kullanıcı kararıyla bu veri için yeniden dağıtım sorusu
 **kapandı** (kamuya açık kurum verisi, hasta verisi yok).
 
-### W-A09 · Eksik belgeler — **kısmen kapandı**, biri hâlâ `offen` ⚠️
+### W-A09 · Eksik belgeler — **kısmen kapandı**, kalan madde ✅ **22.12.2026'da kapandı işaretlendi**
 10.09.2026’da `gkv-302`’nin canlı-gönderim hazırlık denetiminde ortaya çıktı.
 
 ✅ **GGT Anlage 2 (Auftragsdatei) 17.09.2026’da indirildi** (`GGT_Anlage_02_Auftragsdatei.pdf/.txt`,
@@ -1804,7 +1821,7 @@ Ayrıca `filename.js`’in iddia ettiği kaynak artık Anlage 17 değil: dosya 2
 Kap. 4 § 4.2 / § 4.3’ü gösteriyor (başlığı okundu, doğrulandı). W-02’deki „16 hane" çelişkisi
 bu yüzden **belge eksikliğiyle değil, kodun düzeltilmesiyle** kapanmış.
 
-⏳ **Kalan tek eksik: Anlage 1 TP5 V22.** İndirilmedi (kullanıcı kararı: acil değil).
+✅ **KAPANDI: Anlage 1 TP5 V22** 24.11.2026'da (Stand 21.05.2026) ve 22.12.2026'da (Stand 18.12.2026, W-46) girdi; geçiş tek paket, 01.02.2027. Aşağıdaki tablo ve tarih bağı tarihsel kayıttır.
 
 | Eksik belge | Niye lazım | Nereden |
 |---|---|---|
@@ -1969,6 +1986,9 @@ W-16 hâlâ MLD için „mind. 170 Std." (Z.408) ve MT, KG-Gerät, KG-ZNS için 
 
 ### W-A19 · Physio Anlage 2 — weitere Kettenglieder zum 01.01.2027 — `offen`
 (1) **§ 125a 20524** „Versorgungsbezogene Pauschale je Blankoverordnung" steht in W-23 (2026, Z.59 + Teil B 3. Z.294), fehlt in W-40 (2027) komplett, auch in Teil B (3). `git grep 20524` im Code: leer → heute kein Code-Bruch; Blanko-Physio-Preise sind nicht im Code. Ob Altfälle (Blanko-VO 2026, Behandlung 2027) 20524 noch abrechnen dürfen, sagt W-40 nicht (AOK-Meldung „Versorgungsbezogene Pauschalen entfallen für neue Fälle" = Sekundärquelle) → `gkv-302`, vor Blanko-Physio-Freigabe. **Primärquelle seit 09.12.2026:** W-43 Art. 1 Nr. 45 (§ 125a Abs. 2 S. 2-3 neu, in Kraft 30.07.2026 per Art. 8 Abs. 1): Pauschale für „besondere Versorgungsverantwortung“ darf nicht mehr vereinbart werden; begann die Versorgung **vor dem 30.07.2026**, vergütet die Kasse sie weiter (Auszug Z.51-56) — Auslegung für 20524 bleibt `gkv-302`. (2) **LEGS 2900511** („Sonstige therapeutische Heilperson") ist in W-39 nicht mehr gelistet (W-41 Z.12 hatte ihn) → `legs.js` prüfen (`builder`, vor 01.01.2027). (3) **Kaputte Quellenzeile** `api-backend/billing/codes/physio_positions.js:2` „Source: handbücher/20251201_…pdf" — Pfad existiert nicht; richtig `wissensbank/physiotherapie/…` → `builder` mit dem Preisfenster-Commit. (4) **Öffentliche GEO-Seiten** `daten/physiotherapie/*.html` + `daten/index.html` zitieren die 2026-Fassung als Quelle (Link gkv-heilmittel.de) — ab 01.01.2027 veraltet → Eigentümer `tools/daten-seiten` (`freigabe.json`, `regelwerk-meta.json`), Frist 01.01.2027. (5) `tools/quellen-waechter.json` kennt die zwei 20261125-PDFs nicht (`bekannt`-Liste) — Wächter meldet sie zu Recht als neu; Eintrag erst nach Codeübernahme (`builder`). (6) **Alte TXT W-41** (Repo-getrackt) hat verschobene Spalten: Z.359 steht `X1906` neben dem Hausbesuch-Preis — **Preise nie aus dieser TXT lesen**, nur aus PDF bzw. `-raw`; Neuerzeugung würde Zeilenverweise brechen (`legs.js:34` → Z.12, SPEC-RULES Z.2255/2357, REGISTER Z-20) und bleibt deshalb aus.
+
+### W-A20 · TP5 yeni Stand'ların ardından kalan işler — `offen`
+(1) **Kod yorumları bayat, davranış doğru:** `tp5-version.js:4-13` ve `segments.js:3,8` eski Stand dosyalarını, `anlage3_v22.js:3-14` + `codes/README.md:5` „tek fark Haushaltshilfe" cümlesini taşıyor. Sahibi `builder`, 01.02.2027'den önce. (2) **`SPEC-RULES.md`** „10,00 Euro" alıntısı (Z.2040) ile § 61 S. 3 / 10 € kuralı (Z.2102-2110) ve „Anlage 3 V21 → V22: tek fark Haushaltshilfe" (Z.1481-1489) yeni Stand'a göre güncellenmeli. Sahibi `gkv-302` (Ops #415 ile), 31.12.2026. (3) ✅ `tools/quellen-waechter.json` `tp5-anlagen` 22.12.2026 tazelendi. (4) **Infoschreiben IKK gesund plus (Heilmittel/Hebammen)**, https://www.gkv-datenaustausch.de/media/dokumente/leistungserbringer_1/sonstige_leistungserbringer/technische_anlagen_aktuell_4/Infoschreiben_Heilmittel__Hebammen.pdf: eski IKK Brandenburg und Berlin için 01.01.2027'den itibaren Papierbelege ve Korrekturverfahren Abrechnungszentrum Emmendingen'e; Q1/2027 Kostenträgerdatei yüklenirken Annahmestelle kaydı buna karşı kontrol edilir (W-01). Belge arşive alınmadı. Sahibi `wissensbank`, 01.01.2027. (5) **İzleyicinin aynı gün gösterdiği, bu turda işlenmeyen yenilikler:** GGT Anlage 4 Verfahrenskennungen (yayıncıda 22.12.2026'da değişti, bizdeki 06.11.2025) · G-BA HeilM-RL `HeilM-RL_2026-08-20_iK-2027-01-01.pdf` (dosya adına göre 01.01.2027'de yürürlükte; kapak okunmadı) · KBV Diagnoseliste (dosya boyutu değişti). Sahibi `wissensbank`; HeilM-RL 01.01.2027'den önce.
 
 ## 5. Kayıt formatı
 
@@ -2385,3 +2405,79 @@ Bilinmeyen alana **"belirtilmemiş"** yazılır, tahmin edilmez.
 - **Yeniden dağıtım:** şüpheli — wie W-28 (W-A07); PDF `*.pdf`, TXT exakter Pfad in `.gitignore`.
 - **Yedek:** Git nein; per URL wiederbeschaffbar. SHA-256 PDF `9fdbdf07e057fba3cd18bf5d1edee5d89b7eb9a37620db4a56ca6b5a6391e0ce`.
 - **Format:** TXT; keine Tabellenübernahme in Code.
+
+## §302 TP5 — yeni Stand'lar, 22.12.2026
+
+Fark listesi (satır atıflı): `wissensbank/gemeinsam/302-tp5/STAND-VERGLEICH_20261222.md`. Eski dosyalar **yerinde bırakıldı**
+(`_archiv/`'e taşınmadı): `SPEC-RULES.md`, `segments.js`, `preflight.js`, `tp5-version.js`, `anlage3_v22.js` ve bu sicil dosya adı + satır no ile atıf yapıyor.
+Yeni `.txt`'lerin satır numaraları eskilerle aynı değildir; eski atıflar yalnız eski dosyada geçerlidir.
+
+### W-45 · Anlage 1 TP5 V21 — Stand 18.12.2026
+- **Dosya:** `wissensbank/gemeinsam/302-tp5/Anlage_1_TP5_V21_20261218.pdf` + `.txt`
+- **Herkunft:** https://www.gkv-datenaustausch.de/media/dokumente/leistungserbringer_1/sonstige_leistungserbringer/technische_anlagen_aktuell_4/20261218_TP5_TA1_V21.pdf · **İndirme:** 22.12.2026 (`curl -f`, HTTP 200, 1.510.019 bayt) · **İndiren:** `wissensbank`
+- **Yayıncı:** GKV-Spitzenverband
+- **Sürüm / Stand:** V21, Stand 18.12.2026 (kapak)
+- **Anzuwenden ab:** 01.10.2025 · **Düşer:** 30.04.2027 (V22 kapağından). Yayıncı sayfası: „Daten werden ab 01.01.2026 nur noch im Format der Version 21 Stand 18.12.2026 angenommen"
+- **Durum:** ✅ **GEÇERLİ**
+- **Neyi besler:** **Z-01**
+- **Öncülü:** `Anlage_1_TP5_V21_20260115` (Stand 15.01.2026) → **DÜŞMÜŞ, yerini bu aldı**; SHA yayıncı arşivindeki kopyayla aynı
+- **Tazelik kontrolü:** otomatik — `tools/quellen-waechter.mjs` (`tp5-anlagen`, günlük) + elle https://www.gkv-datenaustausch.de/leistungserbringer/sonstige_leistungserbringer/sonstige_leistungserbringer.jsp
+- **Yeniden dağıtım:** serbest — kamuya açık §302 teknik anlage (W-02 ile aynı gerekçe); yayın yüzeyi `.vercelignore` → `wissensbank/` ile kapalı
+- **Yedek:** `.txt` git izler · `.pdf` izlenmez (`.gitignore:1`). SHA-256 PDF `d372bf6224b3a13fc0ed9efb72df359f14ab3f7266bb76482279e812fddeb1cb`
+- **Format kararı:** `.txt` (`pdftotext -enc UTF-8 -layout`, xpdf 4.06), md yok — bölüm atfı kaymasın. Tek içerik farkı § 5.5.3.3 BES + GZF: „10,00 Euro" → „gemäß § 61 Satz 3 SGB V" (Z.3534-3536, 3587-3589). Tutar artık belgede değil, kanunda: W-43, Ops #415.
+
+### W-46 · Anlage 1 TP5 V22 — Stand 18.12.2026
+- **Dosya:** `wissensbank/gemeinsam/302-tp5/Anlage_1_TP5_V22_20261218.pdf` + `.txt`
+- **Herkunft:** https://www.gkv-datenaustausch.de/media/dokumente/leistungserbringer_1/sonstige_leistungserbringer/technische_anlagen_aktuell_4/20261218_TP5_TA1_V22.pdf · **İndirme:** 22.12.2026 (`curl -f`, HTTP 200, 827.162 bayt) · **İndiren:** `wissensbank`
+- **Yayıncı:** GKV-Spitzenverband
+- **Sürüm / Stand:** V22, Stand 18.12.2026 (kapak)
+- **Anzuwenden ab:** **01.02.2027**; kapak „Version 21 verliert Gültigkeit: 30.04.2027" — 21.05.2026 Stand'ıyla aynı · **Düşer:** açık uçlu
+- **Durum:** ⏳ **GELECEK** — 01.02.2027'den önce kullanılmaz
+- **Neyi besler:** **Z-01** → `api-backend/billing/dta/tp5-version.js`
+- **Öncülü:** `Anlage_1_TP5_V22_20260521` → **yerini bu aldı**. Onun PDF'i de 22.12.2026'da yayıncı arşivinden alındı (https://www.gkv-datenaustausch.de/media/dokumente/leistungserbringer_1/sonstige_leistungserbringer/technische_anlagen_archiv_4/20260521_TP5_TA1_V22.pdf, 1.490.481 bayt, SHA-256 `da0165e38bc34d26653cd375ee0eb7c95dafe031cefc103cadffccd58e77761d`); eldeki `.txt` onunla kelime düzeyinde uyuşuyor
+- **Tazelik kontrolü:** otomatik — `tools/quellen-waechter.mjs` (`tp5-anlagen`, günlük) + elle https://www.gkv-datenaustausch.de/leistungserbringer/sonstige_leistungserbringer/sonstige_leistungserbringer.jsp
+- **Yeniden dağıtım:** serbest — kamuya açık §302 teknik anlage (W-02 ile aynı gerekçe); yayın yüzeyi `.vercelignore` → `wissensbank/` ile kapalı
+- **Yedek:** `.txt` git izler · `.pdf` izlenmez (`.gitignore:1`). SHA-256 PDF `402ca97391ab31bfcfa4e5f8871c830d0ee96367bd4f209e82e6cc55ee07e58c`
+- **Format kararı:** `.txt` (`pdftotext -enc UTF-8 -layout`, xpdf 4.06), md yok — bölüm atfı kaymasın. V21 (W-45) ile karşılaştırma: § 5.5.2, 5.5.3.1, 5.5.3.3 ve Kap. 7 aynı; Heilmittel farkı yalnız UNH `:22:0:0` (Z.975/977/986). Diğer farklar § 5.5.3.7 Hebammen.
+
+### W-47 · Anlage 3 TP5 V22 — Stand 23.09.2026
+- **Dosya:** `wissensbank/gemeinsam/302-tp5/Anlage_3_TP5_V22_20260923.pdf` + `.txt`
+- **Herkunft:** https://www.gkv-datenaustausch.de/media/dokumente/leistungserbringer_1/sonstige_leistungserbringer/technische_anlagen_aktuell_4/20260923_TP5_TA3_V22.pdf · **İndirme:** 22.12.2026 (`curl -f`, HTTP 200, 465.218 bayt) · **İndiren:** `wissensbank`
+- **Yayıncı:** GKV-Spitzenverband
+- **Sürüm / Stand:** V22, Stand 23.09.2026 (kapak)
+- **Anzuwenden ab:** **01.02.2027**; yayıncı sayfası: V21 (Stand 19.09.2025) 30.04.2027'de düşer · **Düşer:** açık uçlu
+- **Durum:** ⏳ **GELECEK**
+- **Neyi besler:** **Z-02** → `api-backend/billing/codes/anlage3_v22.js`
+- **Öncülü:** `Anlage_3_TP5_V22_20260218` → **yerini bu aldı** (ara Stand 21.05.2026 arşive alınmadı, yayıncı arşivinde: https://www.gkv-datenaustausch.de/media/dokumente/leistungserbringer_1/sonstige_leistungserbringer/technische_anlagen_archiv_4/20260521_TP5_TA3_V22.pdf)
+- **Tazelik kontrolü:** otomatik — `tools/quellen-waechter.mjs` (`tp5-anlagen`, günlük) + elle https://www.gkv-datenaustausch.de/leistungserbringer/sonstige_leistungserbringer/sonstige_leistungserbringer.jsp
+- **Yeniden dağıtım:** serbest — kamuya açık §302 teknik anlage (W-02 ile aynı gerekçe); yayın yüzeyi `.vercelignore` → `wissensbank/` ile kapalı
+- **Yedek:** `.txt` git izler · `.pdf` izlenmez (`.gitignore:1`). SHA-256 PDF `91b1e0fd855ebe0f39fa7df9a8d6e11b2637cfeb1204858b9404cdcda9e695a3`
+- **Format kararı:** `.txt` (`pdftotext -enc UTF-8 -layout`, xpdf 4.06), md yok — bölüm atfı kaymasın. V21'e göre farklar: Haushaltshilfe C1–C4 (Z.565-570), kod 67 „nicht besetzt" (Z.518, 1101), § 8.1.16 Geburtsdatum (Z.1168-1172). Heilmittel 21–26/71 aynı.
+
+### W-48 · Anhang 3 Kostenträgerdatei V09 — Stand 07.10.2026
+- **Dosya:** `wissensbank/gemeinsam/302-tp5/Anhang_03_Anlage_1_TP5_V09_20261007.pdf` + `.txt`
+- **Herkunft:** https://www.gkv-datenaustausch.de/media/dokumente/leistungserbringer_1/sonstige_leistungserbringer/technische_anlagen_aktuell_4/20261007_TP5_TA1_Anhang3_V009.pdf · **İndirme:** 22.12.2026 (`curl -f`, HTTP 200, 363.208 bayt) · **İndiren:** `wissensbank`
+- **Yayıncı:** GKV-Spitzenverband
+- **Sürüm / Stand:** V09, Stand 07.10.2026 (kapak)
+- **Anzuwenden ab:** 01.06.2026 · **Düşer:** 01.02.2027'de V10 devralır (V10 kapağından; ayrı geçiş süresi belirtilmemiş)
+- **Durum:** ✅ **GEÇERLİ**
+- **Neyi besler:** **Z-09** → `api-backend/billing/kostentraeger/parser.js`
+- **Öncülü:** `Anhang_03_Anlage_1_TP5_V09_20260414` → **DÜŞMÜŞ, yerini bu aldı**
+- **Tazelik kontrolü:** otomatik — `tools/quellen-waechter.mjs` (`tp5-anlagen`, günlük) + elle https://www.gkv-datenaustausch.de/leistungserbringer/sonstige_leistungserbringer/sonstige_leistungserbringer.jsp
+- **Yeniden dağıtım:** serbest — kamuya açık §302 teknik anlage (W-02 ile aynı gerekçe); yayın yüzeyi `.vercelignore` → `wissensbank/` ile kapalı
+- **Yedek:** `.txt` git izler · `.pdf` izlenmez (`.gitignore:1`). SHA-256 PDF `90701a5c29e85f72e3f81a7a698f67d8d2ae08d6db9a9320f4d96f6e133b02ce`
+- **Format kararı:** `.txt` (`pdftotext -enc UTF-8 -layout`, xpdf 4.06), md yok — bölüm atfı kaymasın. Tek fark § 7.2 VKG „Unterverfahren": koşullu zorunlu → „Kann" (Z.812-818), HKP/HHH. Kod bu alanı okumuyor.
+
+### W-49 · Anhang 3 Kostenträgerdatei V10 — Stand 07.10.2026
+- **Dosya:** `wissensbank/gemeinsam/302-tp5/Anhang_03_Anlage_1_TP5_V10_20261007.pdf` + `.txt`
+- **Herkunft:** https://www.gkv-datenaustausch.de/media/dokumente/leistungserbringer_1/sonstige_leistungserbringer/technische_anlagen_aktuell_4/20261007_TP5_TA1_Anhang3_V010.pdf · **İndirme:** 22.12.2026 (`curl -f`, HTTP 200, 365.034 bayt) · **İndiren:** `wissensbank`
+- **Yayıncı:** GKV-Spitzenverband
+- **Sürüm / Stand:** V10, Stand 07.10.2026 (kapak)
+- **Anzuwenden ab:** **01.02.2027** · **Düşer:** açık uçlu
+- **Durum:** ⏳ **GELECEK**
+- **Neyi besler:** **Z-09** → `api-backend/billing/kostentraeger/parser.js`
+- **Öncülü:** `Anhang_03_Anlage_1_TP5_V10_20260414` → **yerini bu aldı**
+- **Tazelik kontrolü:** otomatik — `tools/quellen-waechter.mjs` (`tp5-anlagen`, günlük) + elle https://www.gkv-datenaustausch.de/leistungserbringer/sonstige_leistungserbringer/sonstige_leistungserbringer.jsp
+- **Yeniden dağıtım:** serbest — kamuya açık §302 teknik anlage (W-02 ile aynı gerekçe); yayın yüzeyi `.vercelignore` → `wissensbank/` ile kapalı
+- **Yedek:** `.txt` git izler · `.pdf` izlenmez (`.gitignore:1`). SHA-256 PDF `2cd03296093f1b0af67e1c2d5c09dc5852b3318ffd91252b7ba54f1e8189f560`
+- **Format kararı:** `.txt` (`pdftotext -enc UTF-8 -layout`, xpdf 4.06), md yok — bölüm atfı kaymasın. W-48 ile aynı § 7.2 değişikliği (Z.814-820); V09'a göre fark yalnız § 8.14 Haushaltshilfe C0–C4 (Z.1424-1436).

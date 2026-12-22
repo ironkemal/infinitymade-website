@@ -9,13 +9,13 @@
       "muster": "/technische_anlagen_aktuell_4/(\\d{8}_TP5_TA[13](_Anhang\\d)?_V\\d+|Anlage_[13]_TP5_V\\d+_\\d{8}|Anhang_0?[123]_Anlage_1_TP5_\\d{8}|ANHANG2_TAV5)\\.pdf$",
       "folge": "DTA-Datei nach alter Fassung/Revision wird bei der Annahmestelle komplett abgewiesen.",
       "bekannt": [
-        "www.gkv-datenaustausch.de/media/dokumente/leistungserbringer_1/sonstige_leistungserbringer/technische_anlagen_aktuell_4/20260521_TP5_TA1_V22.pdf",
         "www.gkv-datenaustausch.de/media/dokumente/leistungserbringer_1/sonstige_leistungserbringer/technische_anlagen_aktuell_4/20260923_TP5_TA3_V22.pdf",
         "www.gkv-datenaustausch.de/media/dokumente/leistungserbringer_1/sonstige_leistungserbringer/technische_anlagen_aktuell_4/20261007_TP5_TA1_Anhang3_V009.pdf",
         "www.gkv-datenaustausch.de/media/dokumente/leistungserbringer_1/sonstige_leistungserbringer/technische_anlagen_aktuell_4/20261007_TP5_TA1_Anhang3_V010.pdf",
+        "www.gkv-datenaustausch.de/media/dokumente/leistungserbringer_1/sonstige_leistungserbringer/technische_anlagen_aktuell_4/20261218_TP5_TA1_V21.pdf",
+        "www.gkv-datenaustausch.de/media/dokumente/leistungserbringer_1/sonstige_leistungserbringer/technische_anlagen_aktuell_4/20261218_TP5_TA1_V22.pdf",
         "www.gkv-datenaustausch.de/media/dokumente/leistungserbringer_1/sonstige_leistungserbringer/technische_anlagen_aktuell_4/ANHANG2_TAV5.pdf",
         "www.gkv-datenaustausch.de/media/dokumente/leistungserbringer_1/sonstige_leistungserbringer/technische_anlagen_aktuell_4/Anhang_1_Anlage_1_TP5_20170831.pdf",
-        "www.gkv-datenaustausch.de/media/dokumente/leistungserbringer_1/sonstige_leistungserbringer/technische_anlagen_aktuell_4/Anlage_1_TP5_V21_20260115.pdf",
         "www.gkv-datenaustausch.de/media/dokumente/leistungserbringer_1/sonstige_leistungserbringer/technische_anlagen_aktuell_4/Anlage_3_TP5_V21_20250919.pdf"
       ]
     },
