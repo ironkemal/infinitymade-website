@@ -118,11 +118,6 @@
   [data-design="neu"] :is(.btn.btn-primary, .btn.btn-secondary, #srvNeuBtn) { min-height: 44px; }
 }
 
-/* Patientenliste: Nummer nicht umbrechen („P-1008“). */
-@media screen {
-  [data-design="neu"] #panel-kunden .data-table td:first-child { white-space: nowrap; }
-}
-
 /* ── V4.02 Einstellungen: Abschnittsnavigation (module/einstellungen-nav.js) ───────
    Ab 1280 px links eine mitlaufende Liste der sichtbaren Abschnitte, rechts der Inhalt.
    Darunter ist die Liste aus (die Seite bleibt eine Spalte wie bisher). */
@@ -302,8 +297,3 @@
   [data-design="neu"] #invListBody > tr:has(> td:not([colspan])) { border-bottom-color: var(--px-linie, var(--border)); }
 }
 
-@media screen {
-  /* V9.12 Telefon unter dem Nachnamen (Empfang ruft zurück, ohne die Akte zu öffnen). */
-  [data-design="neu"] #leadTableBody .pat-next:not(:empty) { display: block; margin-top: 2px; color: var(--text-main); font-size: 12px; white-space: nowrap; }
-  [data-design="neu"] #leadTableBody .pat-tel { display: block; margin-top: 2px; color: var(--text-muted); font-size: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; }
-}

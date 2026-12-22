@@ -324,7 +324,6 @@
 }
 :root:not([data-design="neu"]) :is(.btn-gkv-setup, .btn-gkv-edit):active { transform: scale(0.97); }
 /* Kennungen (P-1008, RE-2026-101) brechen nie mitten im Wort um. */
-:root:not([data-design="neu"]) #panel-kunden td:first-child,
 :root:not([data-design="neu"]) .mono { white-space: nowrap; font-variant-numeric: tabular-nums; }
 /* Ärzte: Aktionen rechtsbündig, ohne Lücke zur Zeilenkante. */
 :root:not([data-design="neu"]) .arzt-zeile-aktionen { white-space: nowrap; text-align: right; }
@@ -853,59 +852,6 @@
   z-index: 1;
 }
 :root:not([data-design="neu"]) #panel-services .srv-suche { padding-left: 32px; background: var(--bg-card-solid); }
-
-/* Patienten: Suche zuerst und mit Lupe (wie Verordnungen/Rechnungen), Filter
-   als dieselben Chips. Klassen/IDs bleiben — nur die Anordnung per `order`. */
-:root:not([data-design="neu"]) #panel-kunden .filter-bar { position: relative; gap: 8px; }
-:root:not([data-design="neu"]) #panel-kunden .filter-bar > .search-input {
-  order: -1;
-  flex: 0 1 300px;
-  width: auto;
-  min-width: 200px;
-  height: 34px;
-  margin: 0 4px 0 0;
-  padding: 0 10px 0 32px;
-  border: 1px solid var(--hw-linie);
-  border-radius: var(--hw-radius);
-  background: var(--bg-card-solid);
-  box-shadow: var(--hw-schatten);
-}
-:root:not([data-design="neu"]) #panel-kunden .filter-bar > .search-input:focus-visible { outline: 2px solid var(--hw-blau); outline-offset: 1px; }
-:root:not([data-design="neu"]) #panel-kunden .filter-bar::before {
-  content: '';
-  position: absolute;
-  left: 10px;
-  top: 17px;
-  width: 15px;
-  height: 15px;
-  transform: translateY(-50%);
-  background-color: var(--text-muted);
-  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E") center / contain no-repeat;
-  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E") center / contain no-repeat;
-  pointer-events: none;
-  z-index: 1;
-}
-:root:not([data-design="neu"]) #panel-kunden .filter-btn {
-  height: 30px;
-  padding: 0 12px;
-  border: 1px solid var(--hw-linie);
-  border-radius: 999px;
-  background: var(--bg-card-solid);
-  color: var(--text-main);
-  font-size: 12.5px;
-  font-weight: 500;
-}
-:root:not([data-design="neu"]) #panel-kunden .filter-btn.active {
-  background: var(--primary);
-  border-color: var(--primary);
-  color: var(--bg-card-solid);
-}
-@media (hover: hover) and (pointer: fine) {
-  :root:not([data-design="neu"]) #panel-kunden .filter-btn:not(.active):hover { background: var(--bg-hover); }
-}
-@media (max-width: 640px) {
-  :root:not([data-design="neu"]) #panel-kunden .filter-bar > .search-input { flex: 1 1 100%; margin-right: 0; }
-}
 
 /* Hinweistexte unter Feldern: `.form-hint` hatte keine allgemeine Regel (nur
    einzelne Bereiche setzten 12 px/grau) — sonst sah ein Hinweis aus wie

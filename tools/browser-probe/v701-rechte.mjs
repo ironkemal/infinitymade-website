@@ -38,14 +38,13 @@ try {
     // fremde Vorwahl wird nicht übernommen
     await o.page.evaluate(() => window.switchPanel('kunden')); await ruhe(o.page, 300);
     assert.deepEqual(o.protokoll.seitenfehler, [], `${design}: keine Seitenfehler (Inhaberin)`);
-    // V9.12: Telefon unter dem Nachnamen nur im neuen Design sichtbar
-    const tel = await o.page.evaluate(() => [...document.querySelectorAll('#leadTableBody .pat-tel')].filter(e => e.offsetHeight > 0).length);
-    if (design === 'neu') assert.ok(tel > 0, 'V9.12 neu: Telefon sichtbar'); else assert.equal(tel, 0, 'V9.12 alt: Telefon unsichtbar');
-    erg[`${design}Telefon`] = tel;
-    // V9.14: „Nächster Termin“ für die Inhaberin nur im neuen Design
+    // Seit 22.12.2026 geteilter Aufbau in beiden Designs: „Nächster Termin“ links, Telefon rechts nach der Auswahl.
     await ruhe(o.page, 600);
-    const naechst = await o.page.evaluate(() => [...document.querySelectorAll('#leadTableBody .pat-next')].filter(e => e.offsetHeight > 0 && /Nächster Termin/.test(e.textContent)).length);
-    if (design === 'neu') assert.ok(naechst > 0, 'V9.14 neu: nächster Termin sichtbar'); else assert.equal(naechst, 0, 'V9.14 alt: kein nächster Termin');
+    const naechst = await o.page.locator('#leadTableBody .ga-e-unten', { hasText: 'Nächster Termin' }).count();
+    assert.ok(naechst > 0, `${design}: nächster Termin in der Liste`);
+    assert.equal(await o.page.locator('#patDetail a[href^="tel:"]').count(), 0, `${design}: beim Öffnen ist niemand ausgewählt`);
+    await o.page.locator('#leadTableBody .lead-row').first().click();
+    assert.ok(await o.page.locator('#patDetail a[href^="tel:"]').count() > 0, `${design}: Telefon rechts`);
     erg[`${design}NaechsterTermin`] = naechst;
     await o.kontext.close();
     erg[design] = { ohneNotesPanel: aktivOhne, ohneNotesMenue: menueOhne, mitNotesPanel: aktivMit, anamneseOptionen: optionen };

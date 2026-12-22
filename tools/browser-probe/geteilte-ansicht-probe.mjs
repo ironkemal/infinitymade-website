@@ -13,7 +13,8 @@ const lauf = async (/** @type {any} */ o, /** @type {(page: any) => Promise<void
   const { page, kontext, protokoll } = await oeffneDashboard(browser, { basis: server.basis, hoehe: 900, theme: 'hell', design: 'alt', ...o });
   const konsole = konsoleBeobachten(page);
   await tun(page);
-  assert.deepEqual([...protokoll.seitenfehler, ...protokoll.konsole, ...konsole.fehler], [], 'keine Seiten- oder Konsolenfehler');
+  // Im Szenario „fehler“ antwortet jede Abfrage absichtlich mit 503: dort zählen nur Skriptfehler.
+  assert.deepEqual([...protokoll.seitenfehler, ...(o.szenario === 'fehler' ? [] : [...protokoll.konsole, ...konsole.fehler])], [], 'keine Seiten- oder Konsolenfehler');
   await kontext.close();
 };
 
@@ -185,6 +186,73 @@ async function mahnwesenLeer(page) {
   ok('Mahnwesen: leere Praxis');
 }
 
+async function patientenInhaber(page) {
+  await wechsle(page, 'kunden');
+  const box = page.locator('#patDetail'), haupt = box.locator('.ga-btn-haupt'), zeilen = page.locator('#leadTableBody .ga-e');
+  await page.locator('#leadTableBody .ga-e-unten', { hasText: 'Nächster Termin' }).first().waitFor();
+  assert.equal(await box.innerText(), 'Links eine Person auswählen.');
+  const reads = async (t) => (await page.evaluate(() => /** @type {any} */ (window).__rsFixture.reads)).filter((/** @type {any} */ r) => r === t).length;
+  const notizenVorher = await reads('patient_notes');
+  await zeilen.filter({ hasText: 'Kein Termin' }).first().waitFor();
+  const erika = zeilen.filter({ hasText: 'Erika' });
+  await erika.click();
+  await box.locator('[data-ga-kachel]').first().waitFor();
+  assert.match(await box.innerText(), /5 von 6 Einheiten/);
+  assert.match(await box.innerText(), /10,00\s€/, 'offener Betrag aus den Offenen Posten');
+  assert.match(await haupt.innerText(), /^Termin buchen: /);
+  assert.equal(await reads('patient_notes'), notizenVorher, 'Notiz erst auf Klick abfragen');
+  await box.locator('[data-ga-akt="notiz-zeigen"]').click();
+  await box.getByText('Verträgt Druck am Vorfuß schlecht.').waitFor();
+  ok('Patienten: niemand vorausgewählt, Notiz erst auf Klick, freie Zeiten bei „Kein Termin"');
+
+  const text = await haupt.innerText();
+  await haupt.click();
+  await page.locator('#bookingModal:not([hidden])').waitFor();
+  await page.waitForFunction(() => /** @type {HTMLInputElement} */ (document.getElementById('bkStart')).value !== '');
+  const start = await page.locator('#bkStart').inputValue();
+  assert.equal(text, `Termin buchen: ${new Date(`${start.slice(0, 10)}T12:00:00Z`).toLocaleDateString('de-DE', { weekday: 'short', timeZone: 'UTC' }).replace('.', '')} ${start.slice(8, 10)}.${start.slice(5, 7)}., ${start.slice(11, 16)} Uhr`);
+  assert.match(await page.locator('#bkCustomerSearch').inputValue(), /Erika/);
+  assert.equal((await page.evaluate(() => /** @type {any} */ (window).__rsFixture.writes.filter((/** @type {any} */ w) => w.tabelle === 'bookings'))).length, 0, 'nichts gebucht');
+  await page.locator('#bookingModal .modal-close').first().click();
+  ok('Patienten: Kachel füllt die vorhandene Maske mit Person und Zeit, gebucht wird erst dort');
+
+  await page.locator('#leadSearch').fill('zzz');
+  await page.locator('#leadFilterReset').click();
+  assert.equal(await page.locator('#leadSearch').inputValue(), '');
+  await page.locator('#patGeteilt .ga-kopf .ga-mehr').click();
+  await page.locator('.ga-mehr-eintrag', { hasText: 'Verordnungen als Tabelle' }).click();
+  await page.locator('#patRxTableBody .pat-rx-row').first().waitFor();
+  await page.locator('#patTableViewToggle').click();
+  await box.locator('.ga-alles summary').click();
+  await box.locator('[data-ga-akt="status"]').waitFor();
+  await box.locator('[data-ga-akt="akte"]').click();
+  await page.locator('#patientDetailModal:not([hidden])').waitFor();
+  ok('Patienten: Suche, Verordnungstabelle, Status und Akte erreichbar');
+}
+
+async function patientenTeam(page) {
+  await wechsle(page, 'kunden');
+  await page.locator('#leadTableBody .ga-e').first().click();
+  await page.waitForTimeout(900);
+  assert.equal(await page.locator('#patGeteilt').getByText('Kein Termin').count(), 0, 'Mitarbeitende: fehlende Termine nicht behaupten');
+  assert.equal(await page.locator('#patDetail .ga-btn-haupt').innerText(), 'Akte öffnen');
+  ok('Patienten: Mitarbeitende sehen keine unsichere Aussage zu Terminen');
+}
+
+async function patientenLeer(page) {
+  await wechsle(page, 'kunden');
+  await page.locator('#leadEmpty', { hasText: 'Noch keine Patienten.' }).waitFor();
+  assert.equal(await page.locator('#patDetail').innerText(), '');
+  ok('Patienten: leere Praxis');
+}
+
+async function patientenFehler(page) {
+  await wechsle(page, 'kunden');
+  await page.locator('#leadTableBody [data-hw-aktion="neu-laden"]').waitFor();
+  assert.equal(await page.locator('#leadEmpty').isVisible(), false, 'Ladefehler ist nicht „keine Patienten"');
+  ok('Patienten: Ladefehler mit „Erneut laden"');
+}
+
 const zeile = (page, name) => page.locator('#vordTbody .vord-row', { hasText: name });
 
 async function verordnungenDesktop(page) {
@@ -285,20 +353,26 @@ async function mehrMenue(page) {
 }
 
 try {
-  await Promise.all([
-    lauf({ breite: 1440 }, anfragenWettlauf),
-    lauf({ breite: 1440 }, mehrMenue),
-    lauf({ breite: 1440, design: 'neu' }, mehrMenue),
-    lauf({ breite: 1440 }, verordnungenDesktop),
-    lauf({ breite: 390, design: 'neu' }, verordnungenHandy),
-    lauf({ breite: 1440, szenario: 'leer' }, verordnungenLeer),
-    lauf({ breite: 1440 }, anfragenDesktop),
-    lauf({ breite: 1440, design: 'neu' }, anfragenReiter),
-    lauf({ breite: 390 }, anfragenHandy),
-    lauf({ breite: 1440 }, wartelisteDesktop),
-    lauf({ breite: 1440 }, mahnwesenInhaber),
-    lauf({ breite: 1440, design: 'neu', rolle: 'employee' }, mahnwesenTeam),
-    lauf({ breite: 390, szenario: 'leer' }, mahnwesenLeer),
-    lauf({ breite: 1440, design: 'neu', rolle: 'employee', szenario: 'leer' }, wartelisteLeer),
-  ]);
+  const laeufe = [
+    () => lauf({ breite: 1440 }, anfragenWettlauf),
+    () => lauf({ breite: 1440 }, mehrMenue),
+    () => lauf({ breite: 1440, design: 'neu' }, mehrMenue),
+    () => lauf({ breite: 1440 }, verordnungenDesktop),
+    () => lauf({ breite: 390, design: 'neu' }, verordnungenHandy),
+    () => lauf({ breite: 1440, szenario: 'leer' }, verordnungenLeer),
+    () => lauf({ breite: 1440 }, anfragenDesktop),
+    () => lauf({ breite: 1440, design: 'neu' }, anfragenReiter),
+    () => lauf({ breite: 390 }, anfragenHandy),
+    () => lauf({ breite: 1440 }, wartelisteDesktop),
+    () => lauf({ breite: 1440 }, mahnwesenInhaber),
+    () => lauf({ breite: 1440, design: 'neu' }, patientenInhaber),
+    () => lauf({ breite: 1440, rolle: 'employee' }, patientenTeam),
+    () => lauf({ breite: 390, szenario: 'leer' }, patientenLeer),
+    () => lauf({ breite: 1440, szenario: 'fehler' }, patientenFehler),
+    () => lauf({ breite: 1440, design: 'neu', rolle: 'employee' }, mahnwesenTeam),
+    () => lauf({ breite: 390, szenario: 'leer' }, mahnwesenLeer),
+    () => lauf({ breite: 1440, design: 'neu', rolle: 'employee', szenario: 'leer' }, wartelisteLeer),
+  ];
+  // Höchstens fünf Seiten zugleich, sonst läuft der Rechner in Zeitüberschreitungen.
+  await Promise.all(Array.from({ length: 5 }, async () => { for (let l = laeufe.shift(); l; l = laeufe.shift()) await l(); }));
 } finally { await browser.close(); await server.stop(); }

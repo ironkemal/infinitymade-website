@@ -1,171 +1,312 @@
 /**
- * patientenliste.js — Die Tabelle unter „Patienten".
+ * patientenliste.js — Seite „Patienten": links die Namen, rechts eine Person.
  *
- * Warum sie hier liegt: sie wurde am 14./15.08.2026 umgebaut (Beta-Gespräch
- * 12.08.), und der Beschluss vom 13.08. sagt, dass angefasster Code aus
- * `dashboard.js` auswandert statt dort weiterzuwachsen.
+ * Geteilter Aufbau seit 22.12.2026 (module/geteilte-ansicht.js). Vorher eine Tabelle mit Adresse, Geburtsdatum
+ * und Status; diese Angaben stehen jetzt rechts unter „Alle Angaben".
  *
- * Was die Tabelle zeigt und warum
- * ───────────────────────────────
- *     Nr. · Nachname · Vorname · Geburtsdatum · Straße · PLZ · Ort
+ * Auflagen (guvenlik, 22.12.2026) — der Bildschirm am Empfang ist einsehbar:
+ *   · Beim Öffnen ist niemand ausgewählt; Verordnung und Beträge lädt erst eine bewusste Auswahl.
+ *   · Die Notiz wird erst auf „Notiz anzeigen" abgefragt.
+ *   · Antworten zu einer inzwischen verlassenen Person werden verworfen.
+ * Die Rechte hier steuern nur die Anzeige; Zugriffsschutz sind RLS und Server.
  *
- * Vorher standen dort Name, Stadt, Telefon, E-Mail und der alte CRM-Status.
- * Beta-2: „Dieses ist besser so, weil dann hast du einen Überblick" — die
- * Angaben, für die man bisher jede Zeile aufklappen musste, stehen jetzt
- * nebeneinander. Telefon und E-Mail sind dafür gewichen: beim Überfliegen einer
- * Patientenliste braucht sie niemand, in der Patientenkarte stehen sie weiter.
- *
- * Die Nummer steht vorn und klein. Sie ist die Kennung, mit der in der Praxis
- * tatsächlich gesprochen wird („Patient 47"), aber Zahlen brauchen keine Breite.
- *
- * Der Status ist kein Feld des Patienten
- * ──────────────────────────────────────
- * Er wird aus dessen Verordnungen abgeleitet (`module/abrechnungsstatus.js`) und
- * nirgends gespeichert. Anklickbar ist er trotzdem: normalerweise entsteht er von
- * selbst — Behandlung dokumentiert, §302-Datei erzeugt, Kassenrückmeldung
- * eingelesen —, aber wenn etwas schiefgelaufen ist, muss man ihn von Hand
- * richtigstellen können. Geändert wird dann die massgebende Verordnung, nicht
- * „der Patient": einen Patientenstatus gibt es nicht.
+ * Der Status ist kein Feld des Patienten: Er wird aus den Verordnungen abgeleitet (module/abrechnungsstatus.js).
+ * Anklickbar ist er trotzdem, damit man ihn richtigstellen kann; geändert wird dann die maßgebende Verordnung.
  */
 
 'use strict';
 
-import { statusBadge } from './abrechnungsstatus.js?v=20261214c1';
+import { statusInfo } from './abrechnungsstatus.js?v=20261214c1';
 import { datumDe } from './datum.js?v=20261001a';
+import { alsBerlinDatum } from './berlin-datum.js';
+import { fmtEur } from './geld.js?v=20260909';
+import { fehlerHtml } from './liste-werkzeug.js?v=20261206lw1';
+import { eintragHtml, esc, hinweisHtml, kachelnLadenHtml, knoepfeHtml, markiere, mehrMenue, paareHtml, verdrahteListe, zeigePerson, zurueckHtml } from './geteilte-ansicht.js?v=20261222gd3';
+import { MONATSTAG, TAG_KURZ, zeitenWahl, zeitText } from './freie-zeiten-wahl.js?v=20261222gd3';
+import { ladeOffenePosten } from './offene-posten.js?v=20261216b1';
+import { ladeAktiveVerordnungen, PODO_AKTIV } from './verordnung-uebersicht.js?v=20261222gd3';
+import { mitFehlerMelder } from './kopf-dokumente.js?v=20261123p3';
+
+/** @typedef {Record<string, any> & { id: string }} Patient */
+/** @typedef {{ status: 'laedt' | 'ok' | 'fehler', liste: any[] }} Verordnungen */
+
+const TITEL = 'Patienten';
+const NICHT_GELADEN = 'Konnte nicht geladen werden';
+const NOTIZ_ZEICHEN = 300;
+
+// ── Rechnung ─────────────────────────────────────────────────────────────
 
 /**
- * @param {object} ctx  Alles, was die Tabelle von aussen braucht:
- *   daten:    () => { rows, meta, statusJePatient, filter, suche, businesses }
- *   helfer:   { displayName, geburtsdatum, passtZurSuche, escapeHtml, icons }
- *   aktionen: { oeffneKarte, bearbeite, aendereStatus }
+ * Nächster Termin aus den geladenen Terminen (ab vor einer Stunde, wie module/naechste-termine.js).
+ * @param {Array<{ start_time?: string, status?: string }> | undefined} termine
+ * @param {string | undefined} weiterer  aus der praxisweiten Abfrage
+ * @param {Date} [jetzt]
  */
-export function renderPatientenliste(ctx) {
-  const tbody = document.getElementById('leadTableBody');
-  const emptyEl = document.getElementById('leadEmpty');
-  if (!tbody) return;
-  tbody.removeAttribute('aria-busy');   // Ladezeile aus dashboard.html (M-01) wird gleich ersetzt
-
-  const { rows: alle, meta, statusJePatient, filter, suche, businesses } = ctx.daten();
-  const { displayName, geburtsdatum, passtZurSuche, escapeHtml, icons } = ctx.helfer;
-
-  let rows = alle;
-  if (filter !== 'all') rows = rows.filter(r => statusJePatient.get(r.id)?.status === filter);
-  if (suche) {
-    const q = suche.toLowerCase();
-    rows = rows.filter(r => passtZurSuche(r, q) || (r.city || '').toLowerCase().includes(q));
-  }
-
-  // Standort-Spalte nur, wenn es überhaupt mehrere Standorte gibt. In der
-  // Einzelpraxis sagt sie in jeder Zeile dasselbe und kostet nur Breite.
-  // `hidden` reicht bei <th> nicht zuverlässig (Autoren-CSS überschreibt es) → display.
-  const multiBiz = (businesses || []).length > 1;
-  const standortTh = document.getElementById('leadStandortTh');
-  if (standortTh) standortTh.style.display = multiBiz ? '' : 'none';
-
-  if (rows.length === 0) {
-    tbody.innerHTML = '';
-    // Eine leere Liste hat zwei sehr verschiedene Bedeutungen: „diese Praxis hat
-    // keine Patienten" oder „ein Filter steht noch". Ohne Unterscheidung sieht
-    // das zweite wie Datenverlust aus — genau so wurde es am 15.08. gemeldet.
-    // Also sagen, dass gefiltert wird, und den Ausweg gleich danebenlegen.
-    if (emptyEl) {
-      const gefiltert = filter !== 'all' || !!suche;
-      emptyEl.hidden = false;
-      if (gefiltert) {
-        emptyEl.innerHTML = `${alle.length} Patient${alle.length === 1 ? '' : 'en'} vorhanden, `
-          + `aber keiner passt zur aktuellen Auswahl. `
-          + `<button type="button" id="leadFilterReset" class="btn-ghost btn-sm">Filter zurücksetzen</button>`;
-        emptyEl.querySelector('#leadFilterReset')
-          ?.addEventListener('click', () => ctx.aktionen.filterZuruecksetzen?.());
-      } else {
-        emptyEl.textContent = 'Noch keine Patienten.';
-      }
-    }
-    return;
-  }
-  if (emptyEl) emptyEl.hidden = true;
-
-  const bizNameById = new Map((businesses || []).map(b => [b.id, b.business_name]));
-
-  tbody.innerHTML = rows.map(r => {
-    const m = meta[r.id] || {};   // Schlüssel = Patienten-ID (Befund A1, 01.12.2026)
-    const bkCount = sitzungenBisher(m.bookings);
-    const bd = geburtsdatum(r);
-    const sessionLabel = bkCount > 0 ? `${bkCount} ${bkCount === 1 ? 'Sitzung' : 'Sitzungen'}` : ''; // F11: wahrgenommene Termine, nicht „alle + 1“
-    const standort = bizNameById.get(r.business_id) || '—';
-    const insBadge = r.insurance_type
-      ? `<span style="font-size:10px;font-weight:600;padding:1px 5px;border-radius:8px;margin-left:5px;${r.insurance_type === 'gkv'
-          ? 'background:rgba(59,130,246,0.15);color:#60a5fa;'
-          : 'background:rgba(177,137,27,0.15);color:#b1891b;'}">${r.insurance_type.toUpperCase()}</span>`
-      : '';
-
-    // Ohne Verordnung gibt es keinen Abrechnungsstatus — und nichts anzuklicken.
-    // Ein blosser Strich sah aber aus, als wäre die Schaltfläche kaputt. Also
-    // sagt die Zelle, woran es liegt.
-    const st = statusJePatient.get(r.id);
-    // Physio/Ergo/Logo: Status sichtbar, aber ohne Knopf (Wechsel läuft dort über die Abrechnung).
-    const statusZelle = st?.verordnungId
-      ? `<button class="lead-status-btn" data-vord-id="${st.verordnungId}" title="Abrechnungsstatus ändern"
-           style="background:none;border:0;padding:0;cursor:pointer;">${statusBadge(st.status, { kurz: true })}</button>`
-      : st?.status ? statusBadge(st.status, { kurz: true })
-      : `<span title="Der Status gehört zur Verordnung. Sobald dieser Patient eine Verordnung hat, steht er hier."
-           style="color:var(--text-muted);font-size:11px;">keine Verordnung</span>`;
-
-    return `<tr class="lead-row" data-lead-id="${r.id}" style="cursor:pointer;">
-      <td style="color:var(--text-muted);font-size:12px;font-variant-numeric:tabular-nums;">${r.patientennummer ?? '—'}</td>
-      <td>${escapeHtml(r.last_name || '')}${insBadge}${(r.phone || r.handy) ? `<small class="pat-tel">${escapeHtml(r.phone || r.handy)}</small>` : ''}<small class="pat-next" data-lead="${r.id}"></small></td>${/* V9.12 (physio 17.11.): Telefon für den Empfang, sichtbar nur im neuen Design (design/seiten.css), im alten per dashboard.css aus */ ''}
-      <td>${escapeHtml(r.first_name || '')}</td>
-      <td>${datumDe(bd, '—')}</td>
-      <td>${escapeHtml(r.street || '—')}</td>
-      <td>${escapeHtml(r.plz || '—')}</td>
-      <td>${escapeHtml(r.city || '—')}</td>
-      ${multiBiz ? `<td>${escapeHtml(standort)}</td>` : ''}
-      <td>${sessionLabel ? `<span class="badge badge-blue" title="${bkCount} ${bkCount === 1 ? 'Termin' : 'Termine'} wahrgenommen">${sessionLabel}</span> ` : ''}${statusZelle}</td>
-      <td><button class="btn-icon" data-lead-id="${r.id}" data-action="edit" title="Bearbeiten"
-            style="display:inline-flex;align-items:center;justify-content:center;"><span class="svg-icon"
-            style="width:14px;height:14px;display:inline-flex;">${icons.edit}</span></button></td>
-    </tr>`;
-  }).join('');
-
-  tbody.querySelectorAll('.lead-row').forEach(row => {
-    row.addEventListener('click', (e) => {
-      if (e.target.closest('button')) return;
-      ctx.aktionen.oeffneKarte(row.dataset.leadId);
-    });
-  });
-  tbody.querySelectorAll('.lead-status-btn').forEach(btn => {
-    btn.addEventListener('click', (e) => {
-      e.stopPropagation();          // sonst öffnet zusätzlich die Patientenkarte
-      ctx.aktionen.aendereStatus(btn.dataset.vordId);
-    });
-  });
-  tbody.querySelectorAll('[data-action="edit"]').forEach(btn => {
-    btn.addEventListener('click', (e) => {
-      e.stopPropagation();
-      ctx.aktionen.bearbeite(btn.dataset.leadId);
-    });
-  });
-  naechsteTermineEintragen(tbody, alle, ctx.helfer.naechsteTermine);
+export function naechsterVon(termine, weiterer, jetzt = new Date()) {
+  const ab = jetzt.getTime() - 3600000;
+  const alle = (termine || []).filter((t) => t.status === 'confirmed' || t.status === 'pending').map((t) => String(t.start_time));
+  if (weiterer) alle.push(weiterer);
+  return alle.filter((s) => Date.parse(s) >= ab).sort((a, b) => Date.parse(a) - Date.parse(b))[0] || '';
 }
 
-// V9.14: „Nächster Termin“ unter dem Namen — nur neues Design, nur wenn der Aufrufer einen Lader gibt
-// (dashboard.js: nur Inhaberin). Ein Abruf für alle Patienten, 60 s zwischengespeichert, damit Suche/Filter
-// nicht bei jedem Tastendruck neu fragen. Fehler bleiben still (Zeile ohne Termin statt falscher Angabe).
-let _naechsteCache = { zeit: 0, schluessel: '', karte: /** @type {Map<string,string>|null} */ (null) };
-async function naechsteTermineEintragen(tbody, alle, lader) {
-  if (typeof lader !== 'function' || document.documentElement.dataset.design !== 'neu') return;
-  const ids = (alle || []).map(r => r.id).filter(Boolean);
-  const schluessel = ids.length + ':' + (ids[0] || '') + ':' + (ids[ids.length - 1] || '');
-  if (!_naechsteCache.karte || _naechsteCache.schluessel !== schluessel || Date.now() - _naechsteCache.zeit > 60000) {
-    const { naechste, error } = await lader(ids);
-    if (error) return;
-    _naechsteCache = { zeit: Date.now(), schluessel, karte: naechste };
+/** @param {string} iso */
+const tagUndZeit = (iso) => ({ datum: alsBerlinDatum(iso) || '', zeit: new Date(iso).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Berlin' }) });
+
+/**
+ * Laufende Verordnungen, die mit offenen Einheiten zuerst. Podologie liefert in der Akte auch Abgerechnetes mit.
+ * @param {any[]} liste
+ */
+export function laufende(liste) {
+  const l = liste.filter((v) => !v.entwurf && (v.quelle !== 'podologie' || PODO_AKTIV.includes(v.status)));
+  return l.sort((a, b) => Number(nochOffen(b)) - Number(nochOffen(a)));
+}
+
+/** Hat die Verordnung noch Einheiten ohne Termin? Ohne geladene Termine zählt, was nicht erbracht ist. @param {any} v */
+export const nochOffen = (v) => (v.offen ?? Number(v.verordnet) - Number(v.erbracht)) > 0;
+/** Podologie führt die Behandlung getrennt, der Titel ist dort nur die Diagnosegruppe. @param {any} v */
+const heilmittel = (v) => v.behandlung || v.titel;
+/** @param {any} v */
+const verordnungText = (v) => `${heilmittel(v)}, ${v.erbracht} von ${v.verordnet} Einheiten`;
+
+/**
+ * Suche über Name, Geburtsdatum, Telefon (`passt`), dazu Ort, Patientennummer und Abrechnungsstatus —
+ * die früheren Status-Knöpfe sind damit als Wort erreichbar („Teilabsetzung").
+ * @param {Patient} r @param {string} suche @param {(r: Patient, q: string) => boolean} passt @param {string} [status]
+ */
+export function trifft(r, suche, passt, status = '') {
+  const q = suche.trim().toLowerCase();
+  if (!q) return true;
+  if (passt(r, q) || String(r.city || '').toLowerCase().includes(q)) return true;
+  const nr = String(r.patientennummer ?? '').toLowerCase();
+  if (nr && (nr === q || nr.replace(/^\D+/, '') === q)) return true;
+  return q.length >= 4 && !!status && statusInfo(status).label.toLowerCase().includes(q);
+}
+
+// ── Zustand ──────────────────────────────────────────────────────────────
+
+/** @type {any} */
+let ctx = null;
+/** @type {Patient[]} */
+let zeilen = [];
+/** @type {Map<string, string> | null} null = unbekannt: dann steht nirgends „Kein Termin" */
+let naechste = null;
+/** @type {string | null} */
+let gewaehlt = null;
+let suche = '', lauf = 0;
+/** @type {Map<string, Verordnungen>} */
+const verordnungen = new Map();
+/** @type {ReturnType<typeof ladeOffenePosten> | null} */
+let posten = null;
+/** @type {{ status: string, daten?: any } | null} */
+let postenStand = null;
+/** @type {{ id: string, text: string } | null} */
+let notiz = null;
+/** @type {ReturnType<typeof setTimeout> | undefined} */
+let warten;
+/** @type {ReturnType<typeof mehrMenue> | null} */
+let mehr = null;
+/** Bei wem die gezeigten Zeiten frei sind. @type {Map<string, { behandlerId: string, person: string }>} */
+const beiWem = new Map();
+
+const el = (/** @type {string} */ id) => document.getElementById(id);
+const aktueller = () => zeilen.find((r) => r.id === gewaehlt) || null;
+const terminVon = (/** @type {Patient} */ r) => naechsterVon(ctx.daten().meta[r.id]?.bookings, naechste?.get(r.id));
+const sichtbar = () => !!el('panel-kunden')?.classList.contains('active');
+
+const zeiten = zeitenWahl({
+  detail: 'patDetail', platz: 'patZeiten', verb: 'Termin buchen',
+  frage: (/** @type {any} */ e) => { const p = beiWem.get(e.id)?.person; return `Nächste freie Zeiten${p ? ` bei ${p}` : ''}`; },
+  leer: 'In den nächsten zwei Wochen ist nichts Passendes frei.',
+  laden: async (/** @type {any} */ e) => {
+    const r = await ctx.aktionen.freieZeiten(e);
+    beiWem.set(e.id, { behandlerId: r.behandlerId, person: r.person });
+    return r.zeiten;
+  },
+});
+
+/**
+ * Nach jedem Laden aufrufen. Die Auswahl bleibt, wenn die Person noch in der Liste steht.
+ * @param {object} c
+ * @param {() => { rows: any[], meta: Record<string, any>, statusJePatient: Map<string, any>, businesses: any[], fehler?: boolean }} c.daten
+ * @param {any} c.helfer    { supabase, apiBase, ownerId, displayName, geburtsdatum, passtZurSuche, naechsteTermine }
+ * @param {{ inhaber: boolean, notiz: boolean, verordnung: boolean }} c.rechte
+ * @param {any} c.aktionen  { oeffneKarte, bearbeite, aendereStatus, schreibeNotiz, bucheTermin, leistungFuer, freieZeiten, neuLaden, menue }
+ */
+export function renderPatientenliste(c) {
+  const liste = el('leadTableBody');
+  if (!liste) return;
+  ctx = c;
+  verdrahten();
+  const meiner = ++lauf;
+  zeiten.stoppe(true);
+  verordnungen.clear(); posten = null; postenStand = null; notiz = null; naechste = null;
+  zeilen = c.daten().rows;
+  liste.removeAttribute('aria-busy');
+  if (!aktueller()) { gewaehlt = null; zeigePerson(el('patGeteilt'), false); }
+  zeichneListe();
+  zeichneDetail();
+  // Nur die Inhaberin sieht alle Termine sicher; bei Mitarbeitenden hieße „kein Termin" nur „keiner sichtbar".
+  if (typeof c.helfer.naechsteTermine === 'function' && zeilen.length) {
+    c.helfer.naechsteTermine(zeilen.map((r) => r.id)).then((/** @type {any} */ r) => {
+      if (meiner !== lauf || r.error) return;
+      naechste = r.naechste;
+      zeichneListe();
+      zeichneDetail();
+    }).catch((/** @type {any} */ e) => console.warn('[patienten] Termine', e?.message));
   }
-  const fmt = new Intl.DateTimeFormat('de-DE', { weekday: 'short', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Berlin' });
-  for (const el of tbody.querySelectorAll('.pat-next[data-lead]')) {
-    const start = _naechsteCache.karte?.get(el.dataset.lead);
-    el.textContent = start ? `Nächster Termin ${fmt.format(new Date(start))}` : '';
+}
+
+function zeichneListe() {
+  const liste = el('leadTableBody'), leer = el('leadEmpty');
+  if (!liste || !leer) return;
+  const { statusJePatient, fehler } = ctx.daten(), { displayName, geburtsdatum, passtZurSuche } = ctx.helfer;
+  const treffer = zeilen.filter((r) => trifft(r, suche, passtZurSuche, statusJePatient.get(r.id)?.status));
+  /** @type {Map<string, number>} */
+  const wieOft = new Map();
+  for (const r of zeilen) wieOft.set(displayName(r), (wieOft.get(displayName(r)) || 0) + 1);
+  liste.innerHTML = fehler ? fehlerHtml('Die Patienten konnten nicht geladen werden. Bitte Verbindung prüfen.') : treffer.map((r) => {
+    const name = displayName(r), start = terminVon(r), tag = start && tagUndZeit(start).datum;
+    // Gleicher Name: das Geburtsdatum unterscheidet, sonst öffnet man leicht die falsche Akte.
+    const geboren = Number(wieOft.get(name)) > 1 && geburtsdatum(r) ? `geb. ${datumDe(geburtsdatum(r))}` : '';
+    const termin = tag ? `Nächster Termin ${TAG_KURZ(tag)} ${MONATSTAG(tag)}` : naechste ? 'Kein Termin' : '';
+    return eintragHtml({ id: r.id, name, unten: [geboren, termin].filter(Boolean).join(', '), aktiv: r.id === gewaehlt, klasse: 'lead-row', daten: { 'lead-id': r.id } });
+  }).join('');
+  // „Keine Patienten" und „die Suche passt nicht" sind zwei Dinge; das zweite sah am 15.08. wie Datenverlust aus.
+  leer.hidden = fehler || !!treffer.length;
+  leer.innerHTML = leer.hidden ? '' : !zeilen.length ? 'Noch keine Patienten.'
+    : 'Niemand passt zur Suche. <button type="button" id="leadFilterReset" class="ga-link">Suche leeren</button>';
+}
+
+/** @param {Patient} r */
+function alleAngaben(r) {
+  const { statusJePatient, businesses, meta } = ctx.daten(), st = statusJePatient.get(r.id), n = sitzungenBisher(meta[r.id]?.bookings);
+  const art = r.insurance_type === 'gkv' ? 'gesetzlich' : r.insurance_type === 'pkv' || r.insurance_type === 'privat' ? 'privat' : r.insurance_type || '';
+  const text = st?.status ? statusInfo(st.status).label : '';
+  return paareHtml([
+    ['Patientennummer', r.patientennummer],
+    ['Adresse', [r.street, [r.plz, r.city].filter(Boolean).join(' ')].filter(Boolean).join('\n')],
+    ['E-Mail', r.email],
+    ['Versicherung', [r.krankenkasse, art].filter(Boolean).join(', ')],
+    ['Standort', (businesses || []).length > 1 ? businesses.find((/** @type {any} */ b) => b.id === r.business_id)?.business_name : ''],
+    ['Sitzungen', n || ''],
+    // Physio/Ergo/Logo: nur Anzeige, der Wechsel läuft dort über die Abrechnung.
+    ['Abrechnung', !text ? 'Keine Verordnung' : st.verordnungId ? { html: `<button type="button" class="ga-link" data-ga-akt="status" title="Abrechnungsstatus ändern">${esc(text)}</button>` } : text],
+  ]);
+}
+
+function zeichneDetail() {
+  const box = el('patDetail');
+  if (!box) return;
+  clearTimeout(warten);
+  zeiten.stoppe();
+  const r = aktueller();
+  if (!r) { box.innerHTML = zeilen.length ? hinweisHtml('Links eine Person auswählen.') : ''; return; }
+  const { rechte, helfer } = ctx, start = terminVon(r), ohneTermin = !start && !!naechste;
+  const nummern = [...new Set([r.phone, r.handy].map((t) => String(t || '').trim()).filter(Boolean))];
+  const geboren = helfer.geburtsdatum(r);
+  const kopf = [geboren && esc(`geboren ${datumDe(geboren)}`), ...nummern.map((t) => `<a href="tel:${esc(t.replace(/[^\d+]/g, ''))}">${esc(t)}</a>`)].filter(Boolean).join(', ');
+  const vo = verordnungen.get(r.id), l = vo ? laufende(vo.liste) : [];
+  const offen = (postenStand?.daten?.posten || []).filter((/** @type {any} */ p) => p.patient_id === r.id).reduce((/** @type {number} */ s, /** @type {any} */ p) => s + Math.round(Number(p.betrag) * 100), 0) / 100;
+  const buchen = { akt: 'festlegen', text: 'Termin buchen' }, akte = { akt: 'akte', text: 'Akte öffnen' };
+  const warAuf = !!box.querySelector('.ga-alles[open]') && box.dataset.person === r.id;
+  box.dataset.person = r.id;
+  box.innerHTML = `${zurueckHtml(TITEL)}<h2>${esc(helfer.displayName(r))}</h2><p class="ga-unter">${kopf || 'Kein Geburtsdatum und keine Telefonnummer hinterlegt'}</p>${paareHtml([
+    ['Nächster Termin', start ? zeitText(tagUndZeit(start)) : ohneTermin ? 'Keiner' : ''],
+    ['Verordnung', !rechte.verordnung ? '' : !vo || vo.status === 'laedt' ? 'Lädt …' : vo.status === 'fehler' ? NICHT_GELADEN : l.slice(0, 2).map(verordnungText).join('\n') || 'Keine laufende'],
+    ['Offen', postenStand?.status === 'fehler' ? NICHT_GELADEN : offen > 0 ? fmtEur(offen) : ''],
+    ['Notiz', !rechte.notiz ? '' : notiz?.id === r.id ? notiz.text : { html: '<button type="button" class="ga-link" data-ga-akt="notiz-zeigen">Notiz anzeigen</button>' }],
+  ])}<div id="patZeiten"></div>${knoepfeHtml(ohneTermin
+    ? { haupt: buchen, neben: [akte] }
+    : { haupt: akte, neben: [...(rechte.notiz ? [{ akt: 'notiz-schreiben', text: 'Notiz schreiben' }] : []), buchen] })}
+    <details class="ga-alles"${warAuf ? ' open' : ''}><summary>Alle Angaben</summary>${alleAngaben(r)}</details>`;
+  mehr?.einsetzen(box);
+  if (!sichtbar()) return;
+  if (ohneTermin && rechte.verordnung && (!vo || vo.status === 'laedt' || l.length)) {
+    const platz = el('patZeiten');
+    if (platz) platz.innerHTML = kachelnLadenHtml('Freie Zeiten werden gesucht …');   // Platz halten, damit die Knöpfe nicht springen
   }
+  if (!vo && rechte.verordnung || !posten) warten = setTimeout(() => ladeZusatz(r), 200);
+  else if (vo?.status === 'ok' && ohneTermin && l.length) zeigeZeiten(r, l[0]);
+}
+
+/** Verordnung und Offene Posten — erst nach kurzer Ruhe, damit Blättern keine Abfragen stapelt. @param {Patient} r */
+async function ladeZusatz(r) {
+  const meiner = lauf, { supabase, ownerId, apiBase } = ctx.helfer;
+  posten ||= ladeOffenePosten({ supabase, apiBase });
+  const holeVo = async () => {
+    if (!ctx.rechte.verordnung || verordnungen.has(r.id)) return;
+    verordnungen.set(r.id, { status: 'laedt', liste: [] });
+    const melder = mitFehlerMelder(supabase);
+    /** @type {any[]} */
+    let liste = [], fehler = false;
+    try { liste = await ladeAktiveVerordnungen(melder.client, { ownerId, leadId: r.id, mitTerminen: true }); } catch (e) { fehler = true; console.warn('[patienten] Verordnung', e); }
+    if (meiner === lauf) verordnungen.set(r.id, { status: fehler || melder.fehler() ? 'fehler' : 'ok', liste });
+  };
+  const [stand] = await Promise.all([posten, holeVo()]);
+  if (meiner !== lauf) return;
+  postenStand = stand;
+  if (gewaehlt === r.id) zeichneDetail();
+}
+
+/** Freie Zeiten nur, wenn die Leistung feststeht — sonst wäre die Dauer geraten. @param {Patient} r @param {any} v */
+async function zeigeZeiten(r, v) {
+  const meiner = lauf, leistung = await ctx.aktionen.leistungFuer(heilmittel(v)).catch(() => null);
+  if (meiner !== lauf || gewaehlt !== r.id) return;
+  if (leistung) zeiten.zeige(/** @type {any} */ ({ id: r.id, service_id: leistung.id, services: leistung, business_id: r.business_id || null }));
+  else { const platz = el('patZeiten'); if (platz) platz.innerHTML = ''; }
+}
+
+/** @param {Patient} r */
+async function zeigeNotiz(r) {
+  const meiner = lauf, { supabase, ownerId } = ctx.helfer;
+  const { data, error } = await supabase.from('patient_notes').select('therapist_notes, updated_at').eq('lead_id', r.id).eq('owner_id', ownerId).maybeSingle();
+  if (meiner !== lauf || gewaehlt !== r.id) return;
+  const text = String(data?.therapist_notes || '').trim(), stand = alsBerlinDatum(data?.updated_at);
+  notiz = { id: r.id, text: error ? NICHT_GELADEN : !text ? 'Keine Notiz vorhanden'
+    : `${text.length > NOTIZ_ZEICHEN ? `${text.slice(0, NOTIZ_ZEICHEN).trimEnd()} …` : text}${stand ? `\nNotizen geändert am ${datumDe(stand)}` : ''}` };
+  const knopf = el('patDetail')?.querySelector('[data-ga-akt="notiz-zeigen"]'), dd = knopf?.closest('dd');
+  if (dd) dd.textContent = notiz.text;   // nur diese Zeile: Kacheln und Auswahl bleiben stehen
+}
+
+/** @param {Patient} r @param {{ datum: string, zeit: string } | null} z */
+async function buche(r, z) {
+  const v = laufende(verordnungen.get(r.id)?.liste || []).find(nochOffen);
+  const leistung = v ? await ctx.aktionen.leistungFuer(heilmittel(v)).catch(() => null) : null;
+  return ctx.aktionen.bucheTermin({
+    patient_id: r.id, patient_name: ctx.helfer.displayName(r), prescription_id: v?.id, heilmittel: v && heilmittel(v), hausbesuch: v?.hausbesuch, service_id: leistung?.id,
+    ...(z ? { start: `${z.datum}T${z.zeit}`, employee_id: beiWem.get(r.id)?.behandlerId } : {}),
+  });
+}
+
+function verdrahten() {
+  const huelle = el('patGeteilt');
+  if (!huelle || huelle.dataset.gaVerdrahtet) return;
+  verdrahteListe(huelle, { waehle: (/** @type {HTMLElement} */ z) => { gewaehlt = z.dataset.gaId || null; notiz = null; markiere(huelle, gewaehlt); zeichneDetail(); } });
+  mehrMenue('patListeMehr', () => ctx.aktionen.menue).einsetzen(huelle.querySelector('.ga-kopf'));
+  mehr = mehrMenue('patMehr', () => {
+    const r = aktueller();
+    if (!r) return [];
+    return [{ text: 'Angaben bearbeiten', tun: () => ctx.aktionen.bearbeite(r.id) },
+      ...(ctx.rechte.notiz && !terminVon(r) && naechste ? [{ text: 'Notiz schreiben', tun: () => ctx.aktionen.schreibeNotiz(r.id) }] : [])];
+  });
+  const feld = /** @type {HTMLInputElement | null} */ (el('leadSearch'));
+  feld?.addEventListener('input', () => { suche = feld.value; zeichneListe(); });
+  huelle.addEventListener('click', (e) => {
+    const ziel = /** @type {HTMLElement} */ (e.target);
+    if (ziel.closest('[data-hw-aktion="neu-laden"]')) { ctx.aktionen.neuLaden(); return; }
+    if (ziel.closest('#leadFilterReset') && feld) { feld.value = ''; suche = ''; zeichneListe(); feld.focus(); return; }
+    const b = /** @type {HTMLButtonElement | null} */ (ziel.closest('#patDetail :is([data-ga-akt],[data-ga-kachel])')), r = aktueller();
+    if (!b || !r) return;
+    if (b.dataset.gaKachel !== undefined) { zeiten.waehle(Number(b.dataset.gaKachel)); return; }
+    const akt = b.dataset.gaAkt;
+    if (akt === 'akte') ctx.aktionen.oeffneKarte(r.id);
+    else if (akt === 'notiz-zeigen') { b.disabled = true; zeigeNotiz(r); }
+    else if (akt === 'notiz-schreiben') ctx.aktionen.schreibeNotiz(r.id);
+    else if (akt === 'status') ctx.aktionen.aendereStatus(ctx.daten().statusJePatient.get(r.id)?.verordnungId);
+    else if (akt === 'zeiten-neu') zeiten.erneut();
+    else if (akt === 'festlegen') buche(r, null);
+    else if (akt === 'einbuchen') buche(r, zeiten.gewaehlt());
+  });
 }
 
 /**

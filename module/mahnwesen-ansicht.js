@@ -11,7 +11,7 @@
  * Der Server vermerkt eine Mahnung schon beim Erstellen als verschickt. Deshalb öffnet sich das Druckfenster
  * ZUERST; ist es blockiert, wird nichts erstellt — sonst stünde eine Mahnung im System, die niemand hat.
  */
-import { esc, eintragHtml, hinweisHtml, knoepfeHtml, markiere, mehrMenue, paareHtml, verdrahteListe, zeigePerson, zurueckHtml } from './geteilte-ansicht.js?v=20261222gc1';
+import { esc, eintragHtml, hinweisHtml, knoepfeHtml, markiere, mehrMenue, paareHtml, verdrahteListe, zeigePerson, zurueckHtml } from './geteilte-ansicht.js?v=20261222gd3';
 import { bucheZahlung, ladeOffenePosten } from './offene-posten.js?v=20261216b1';
 import { druckeAusfallrechnung, setzeAusfallStatus } from './ausfallrechnung.js?v=20261214e1';
 import { alsBerlinDatum } from './berlin-datum.js';

@@ -23,19 +23,19 @@
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
   <meta http-equiv="Pragma" content="no-cache" />
   <meta http-equiv="Expires" content="0" />
-  <link rel="stylesheet" href="dashboard.css?v=20261222gc1" />
+  <link rel="stylesheet" href="dashboard.css?v=20261222gd3" />
   <link rel="stylesheet" href="dashboard-feinschliff.css?v=20261221sf1" />
   <link rel="stylesheet" href="praxura-design.css?v=20261114v805" />
   <link rel="stylesheet" href="design/shell.css?v=20261202notizen1">
   <link rel="stylesheet" href="design/kalender.css?v=20261206kalender1">
   <link rel="stylesheet" href="design/formulare.css?v=20261110p01sections">
   <link rel="stylesheet" href="design/startseite.css?v=20261119warmweiss1">
-  <link rel="stylesheet" href="design/seiten.css?v=20261222gc1">
+  <link rel="stylesheet" href="design/seiten.css?v=20261222gd3">
   <link rel="stylesheet" href="design/verwaltung.css?v=20261111p3">
   <link rel="stylesheet" href="dashboard-ueberblick.css?v=20261221sf1">
   <link rel="stylesheet" href="dashboard-start.css?v=20261221sf1">
-  <link rel="stylesheet" href="praxura-handwerk.css?v=20261222gc1">
-  <link rel="stylesheet" href="geteilte-ansicht.css?v=20261222gc1">
+  <link rel="stylesheet" href="praxura-handwerk.css?v=20261222gd3">
+  <link rel="stylesheet" href="geteilte-ansicht.css?v=20261222gd3">
   <link rel="stylesheet" href="termin-picker-karte.css?v=20261130ab1">
   <link rel="stylesheet" href="fonts/system-fonts.css" />
   <!-- Cropper.js lokal statt cdnjs (27.08.2026) — gleiche Datei, gleiche Version,
@@ -462,61 +462,28 @@
 
         <!-- ===== PANEL 3: KUNDEN INFO ===== -->
         <section class="panel" id="panel-kunden">
-          <div class="panel-header">
-            <div>
-              <h2 data-i18n="nav_kunden">Kunden Info</h2>
-              <p class="panel-sub" data-i18n="kunden_sub">Patienten & Stammdaten</p>
+          <div class="ga" id="patGeteilt">
+            <div class="ga-links">
+              <div class="ga-oben">
+                <div class="ga-kopf">
+                  <h2>Patienten</h2>
+                  <span data-ga-mehr></span>
+                  <button type="button" class="ga-rund" id="leadAddBtn" aria-label="Neuer Patient" title="Neuer Patient"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+                  <button type="button" id="csvImportBtn" hidden>CSV importieren</button>
+                </div>
+                <input type="search" id="leadSearch" class="ga-suche" placeholder="Name, Geburtsdatum oder Telefon" aria-label="Patienten durchsuchen" autocomplete="off">
+              </div>
+              <!-- M-01 (10.12.2026): Bis loadLeads() fertig ist, darf die Liste nicht wie „keine Patienten“ aussehen. -->
+              <div id="leadTableBody" class="ga-liste" aria-busy="true"><p class="ga-leer">Patienten werden geladen …</p></div>
+              <p id="leadEmpty" class="ga-leer" hidden></p>
+              <!-- Ohne Funktion: Haken der alten Tabelle, bis die ID-Baseline freigegeben gekürzt wird (tools/check-redesign-ids.mjs). -->
+              <span id="leadStandortTh" class="filter-btn" hidden></span>
             </div>
-            <div class="panel-actions">
-              <button class="btn-ghost" id="patTableViewToggle" title="Tabellenansicht umschalten" style="padding:7px 10px;">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" style="width:16px;height:16px;vertical-align:-3px;"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
-              </button>
-              <button class="btn-ghost" id="csvImportBtn" data-i18n="leads_import">CSV importieren</button>
-              <button class="btn-primary" id="leadAddBtn" data-i18n="leads_add">+ Neuer Patient</button>
-            </div>
+            <div class="ga-rechts"><div id="patDetail" class="ga-detail"></div></div>
           </div>
-
-          <div class="filter-bar">
-            <!-- Abrechnungsweg statt Vertriebstrichter — der angezeigte Wert wird
-                 aus den Verordnungen des Patienten abgeleitet (module/abrechnungsstatus.js). -->
-            <button class="filter-btn active" data-status="all" data-i18n="lf_all">Alle</button>
-            <button class="filter-btn" data-status="abrechenbar" data-i18n="lf_abrechenbar">Bereit zur Abrechnung</button>
-            <button class="filter-btn" data-status="abgerechnet" data-i18n="lf_abgerechnet">Abgerechnet</button>
-            <button class="filter-btn" data-status="teilabsetzung" data-i18n="lf_teilabsetzung">Teilabsetzung</button>
-            <button class="filter-btn" data-status="abgesetzt" data-i18n="lf_abgesetzt">Absetzung</button>
-            <button class="filter-btn" data-status="storniert" data-i18n="lf_storniert">Storniert</button>
-            <input class="search-input" id="leadSearch" type="search" placeholder="Name, Geburtsdatum oder Telefon" aria-label="Patienten durchsuchen" autocomplete="off" />
-          </div>
-
-          <div class="table-wrap">
-            <table class="data-table">
-              <thead>
-                <!-- „Dieses ist besser so, weil dann hast du einen Überblick" —
-                     Beta-2, 12.08.2026: die Angaben, für die man bisher jede Zeile
-                     aufklappen musste, stehen jetzt nebeneinander. E-Mail und
-                     Telefon sind dafür raus; sie werden beim Überfliegen einer
-                     Patientenliste nicht gebraucht und stehen in der Karte. -->
-                <tr>
-                  <th data-i18n="lead_patientennr" style="width:52px;">Nr.</th>
-                  <th>Nachname</th>
-                  <th>Vorname</th>
-                  <th data-i18n="lead_geburtsdatum">Geburtsdatum</th>
-                  <th>Straße</th>
-                  <th>PLZ</th>
-                  <th data-i18n="lead_city">Ort</th>
-                  <!-- nur bei mehreren Standorten sichtbar — siehe renderLeads() -->
-                  <th data-i18n="lead_standort" id="leadStandortTh" style="display:none;">Standort</th>
-                  <th data-i18n="lead_status">Status</th>
-                  <th></th>
-                </tr>
-              </thead>
-              <!-- M-01 (Live-Gesamttest 10.12.2026): bis loadLeads() fertig ist, sah die leere Tabelle wie „keine Patienten“ aus. Das erste Rendern ersetzt die Zeile. -->
-              <tbody id="leadTableBody" aria-busy="true"><tr><td colspan="10" class="table-empty">Patienten werden geladen …</td></tr></tbody>
-            </table>
-            <div id="leadEmpty" class="table-empty" hidden data-i18n="leads_empty">Noch keine Leads.</div>
-          </div>
-          <!-- Qikbee-style Patienten-Tabelle (madde 14) -->
-          <div id="patDetailTable" hidden style="margin-top:12px;">
+          <!-- Verordnungen als Tabelle: über „Mehr“ neben dem Titel (madde 14) -->
+          <div id="patDetailTable" class="pat-tabelle" hidden>
+            <button type="button" id="patTableViewToggle" class="px-local-back">← Zurück zur Patientenliste</button>
             <div style="overflow-x:auto;">
               <table class="data-table" id="patRxTable">
                 <thead>
@@ -6128,7 +6095,7 @@
     </div>
   </div>
 
-  <script type="module" src="dashboard.js?v=20261222gc1"></script>
+  <script type="module" src="dashboard.js?v=20261222gd3"></script>
   <script type="module">
     // Praxura-App: Weg zurück zur Praxis-Liste der App, neben „Abmelden" (21.12.2026).
     import { praxisWechselnEinhaengen } from './module/praxura-app-bruecke.js?v=20261221pa1';

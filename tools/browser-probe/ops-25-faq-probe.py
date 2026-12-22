@@ -161,7 +161,8 @@ def run_case(browser, width, theme, box, out):
         case["readStart"] = page.evaluate("() => window.__opsFixture.reads.length")
         case["listPatientId"] = row.get_attribute("data-lead-id")
         J.check(case, "patient list row has selected ID", case["listPatientId"] == PATIENT)
-        row.locator("td").nth(1).click()
+        row.click()
+        page.locator('#patDetail [data-ga-akt="akte"]').click()
         capture_record(page, case, "record-from-list", out)
         J.check(case, "both records resolve selected patient ID", all(v["patientIdReads"] and v["title"] == NAME
             for v in case["identity"].values()) and len(case["identity"]) == 2)

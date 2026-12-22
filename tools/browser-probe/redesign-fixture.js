@@ -180,13 +180,19 @@ const warteliste = [ // [patient, leistung, Tage, von, bis, Priorität, wartet s
   leads: clone(leads[p]), services: s === null ? null : clone(services[s]), businesses: null, ...sonst,
 }));
 
+// 22.12.2026: erfundene Notizen, eine Zeile je Patient (patient_notes_owner_id_lead_id_key).
+const patient_notes = [[0, 'Verträgt Druck am Vorfuß schlecht.'], [6, 'Neue Einlagen, Kontrolle in vier Wochen.']].map(([p, text], i) => ({
+  id: uid('9', 40 + i), owner_id: OWNER, lead_id: leads[p].id, doctor_notes: null, therapist_notes: text, ai_summary: null,
+  created_at: plusTage(-20) + 'T09:00:00Z', updated_at: plusTage(-3) + 'T09:00:00Z', leads: clone(leads[p]),
+}));
+
 const voll = {
   profiles: [ownerProfil, mitarbProfil], businesses: [{ id: BIZ, owner_id: OWNER, name: 'Podologie Musterpraxis', business_name: 'Podologie Musterpraxis', is_default: true, is_active: true }],
   leads, services, bookings, prescriptions, podologie_behandlungen, invoices, working_hours: workingHours,
   employee_business_assignments: [{ id: uid('8', 1), employee_id: MITARB, business_id: BIZ, owner_id: OWNER, is_active: true }],
   aerzte: [{ id: uid('9', 1), owner_id: OWNER, name: 'Dr. med. Erfunden', lanr: '999999900', bsnr: '999999900', fachgebiet: 'Allgemeinmedizin' }],
   terapeut_zertifikat: [{ id: uid('9', 3), owner_id: OWNER, ik_nummer: '999999999', valid_until: '2099-12-31', gueltig_bis: '2099-12-31' }],
-  warteliste,
+  warteliste, patient_notes,
 };
 const leer = {
   profiles: [ownerProfil, mitarbProfil], businesses: voll.businesses, working_hours: workingHours,

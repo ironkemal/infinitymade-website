@@ -96,7 +96,7 @@ try {
   // 2c Patientenakte: abgewählte Unterrechte gelten auch für die Reiter
   for (const aus of [[], ['rechnungen', 'fussbefund']]) await mit(`akte-${aus.length ? 'gesperrt' : 'offen'}`, { rolle: 'employee', fixtureAnpassen: (f) => f.replace(".map((module) => ({ module, has_access: module !== 'abrechnung' }))",
     `.map((module) => ({ module, has_access: true })).concat(${JSON.stringify(aus)}.map((module) => ({ module, has_access: false })))`) }, async (page) => {
-    await wechsle(page, 'kunden'); await ruhe(page, 500); await page.locator('#leadTableBody tr').first().click(); await ruhe(page, 600);
+    await wechsle(page, 'kunden'); await ruhe(page, 500); await page.locator('#leadTableBody .lead-row').first().click(); await page.locator('#patDetail [data-ga-akt="akte"]').click(); await ruhe(page, 600);
     for (const tab of ['rechnungen', 'fussbefund', 'anamnese']) pruefe(await page.locator(`.pd-tab[data-tab="${tab}"]`).isVisible() === !aus.includes(tab), `akte: Reiter ${tab} falsch (gesperrt: ${aus.join() || 'nichts'})`);
   });
 
