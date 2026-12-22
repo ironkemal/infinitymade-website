@@ -116,7 +116,8 @@
     let leistungen = [];
     const raumPruefungen = [];
     const urspruenglichesFetch = window.fetch;
-    const folgeZeit = new Date('2026-12-22T10:00:00').getTime();
+    const folgeDatum = lokal(7 * 24 * 60).slice(0, 10);
+    const folgeZeit = new Date(`${folgeDatum}T10:00:00`).getTime();
     window.fetch = async (url, opts) => {
       if (url === '/probe/sondertag/mitteilung/vorschau') return Response.json({ mail: [], anruf: [] });
       if (url !== '/probe/booking/termin-pruefen') return urspruenglichesFetch(url, opts);
@@ -348,7 +349,7 @@
     pruefe('Die freie Gerätefläche ist ein automatischer Raumvorschlag', auswahl.value === 'r3' && raumFelder().room_id === null);
     pruefe('Einzeltermin prüft Automatik ohne fest vorgegebenen Raum', await terminFreigabe(30, raumFelder()) && raumPruefungen.at(-1).roomId === null);
 
-    const folgeSlot = { date: '2026-12-22', time: '10:00', employeeId: 'm1' };
+    const folgeSlot = { date: folgeDatum, time: '10:00', employeeId: 'm1' };
     const ersterSlot = { date: lokal(0).slice(0, 10), time: lokal(0).slice(11), employeeId: 'm1' };
     const automatik = serieFreigabe([ersterSlot, folgeSlot], 30, raumFelder());
     const dialog = document.querySelector('.serie-pruefen');
@@ -384,7 +385,7 @@
     pruefe('Ausdrücklich geleerte Raumwahl beim Bearbeiten prüft automatisch', raumFelder().room_id === null
       && await terminFreigabe(30, raumFelder()) && raumPruefungen.at(-1).roomId === null);
     Object.assign(tabellen.bookings.find(b => b.id === 'k2'), { room_id: 'r3', room_automatisch: true });
-    await oeffne('k2', '2026-12-22T10:00');
+    await oeffne('k2', `${folgeDatum}T10:00`);
     pruefe('Verschobener Termin behält die automatische Raumzuweisung', auswahl.value === 'r3' && !Object.hasOwn(raumFelder(), 'room_id')
       && await terminFreigabe(30, raumFelder()) && raumPruefungen.at(-1).roomId === null);
 
