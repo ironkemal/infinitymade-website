@@ -61,6 +61,15 @@ function addDays(date, days) {
   return d;
 }
 
+/**
+ * Keine mahnbare Zuzahlung? Podologie: maßgeblich ist der beim Abrechnen festgeschriebene Betrag, nicht das Kennzeichen
+ * vom Ausstellungstag (H1). Sonst sperrt das Kennzeichen weiter: dort kann der Betrag veraltet sein.
+ * @param {{ therapie_bereich?: string | null, zuzahlung_befreit?: boolean | null, zuzahlung_eur?: number | null }} rx
+ */
+function ohneZuzahlung(rx) {
+  return !(Number(rx.zuzahlung_eur) > 0) || (!!rx.zuzahlung_befreit && rx.therapie_bereich !== 'podo');
+}
+
 
 // ============================================================================
 // GET /api/billing/mahnwesen/offene
@@ -86,7 +95,9 @@ router.get('/mahnwesen/offene', async (/** @type {import('express').Request} */ 
       `)
       .eq('owner_id', tenantId)
       .gt('zuzahlung_eur', 0)
-      .eq('zuzahlung_befreit', false)
+      // Podologie: `zuzahlung_eur` schreibt die Abrechnung je Leistungstag fest. Das Kennzeichen gilt nur für den
+      // Ausstellungstag und verdeckte sonst die Zuzahlung nach dem Jahreswechsel (H1, 22.12.2026).
+      .or('zuzahlung_befreit.eq.false,therapie_bereich.eq.podo')
       .not('abrechnung_id', 'is', null)
       .order('id', { ascending: true }).range(a, z));
     // Zuzahlung extern kassiert (0181): Praxura kennt die Zahlungen nicht und mahnt sie nicht. Ausfallrechnungen bleiben.
@@ -280,7 +291,7 @@ router.post('/mahnwesen/create', async (/** @type {import('express').Request} */
       const { data, error: rxErr } = await supabase
         .from('prescriptions')
         .select(`
-          id, owner_id, patient_id, zuzahlung_eur, zuzahlung_befreit,
+          id, owner_id, patient_id, therapie_bereich, zuzahlung_eur, zuzahlung_befreit,
           abrechnung_id, ausstellungsdatum, zuzahlung_kassiert_am,
           leads:patient_id (first_name, last_name, street, plz, city, versichertennummer)
         `)
@@ -290,7 +301,7 @@ router.post('/mahnwesen/create', async (/** @type {import('express').Request} */
       if (rxErr || !data) return res.status(404).json({ error: 'Prescription not found' });
       if (data.owner_id !== tenantId) return res.status(403).json({ error: 'Forbidden' });
       if (!data.abrechnung_id) return res.status(400).json({ error: 'Prescription not yet billed' });
-      if (data.zuzahlung_befreit || !(data.zuzahlung_eur > 0)) {
+      if (ohneZuzahlung(data)) {
         return res.status(400).json({ error: 'No unpaid Zuzahlung on this prescription' });
       }
       rx = data; patientRow = data.leads; quelleId = data.id;
@@ -345,13 +356,13 @@ router.post('/mahnwesen/create', async (/** @type {import('express').Request} */
       // eine parallele Zahlung nach dieser Prüfung weiterhin möglich.
       const { data: aktuell, error: aktuellErr } = await supabase
         .from('prescriptions')
-        .select('id, zuzahlung_eur, zuzahlung_befreit, abrechnung_id, zuzahlung_kassiert_am')
+        .select('id, therapie_bereich, zuzahlung_eur, zuzahlung_befreit, abrechnung_id, zuzahlung_kassiert_am')
         .eq('owner_id', tenantId)
         .eq('id', rx.id)
         .maybeSingle();
       if (aktuellErr) return res.status(500).json({ error: 'prescriptions: ' + aktuellErr.message });
       if (!aktuell) return res.status(404).json({ error: 'Prescription not found' });
-      if (!aktuell.abrechnung_id || aktuell.zuzahlung_befreit || !(aktuell.zuzahlung_eur > 0)) {
+      if (!aktuell.abrechnung_id || ohneZuzahlung(aktuell)) {
         return res.status(400).json({ error: 'No unpaid Zuzahlung on this prescription' });
       }
       const { data: belege, error: belegErr } = await supabase

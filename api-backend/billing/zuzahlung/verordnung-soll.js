@@ -23,7 +23,8 @@ import { verordnungFestschreiben } from '../api/betriebsart.js';
 import { physioLeistungszeilen } from '../codes/physio-leistungszeilen.js';
 import { LEGS_BY_FACHBEREICH, abrechnungscodeAusLegs, legsFuer } from '../codes/legs.js';
 import { resolvePreis } from '../preise/resolver.js';
-import { calcAbrechnungsfallZuzahlung, ersterBehandlungstagAus } from './calculator.js';
+import { calcAbrechnungsfallZuzahlung, ersterBehandlungstagAus, kalendertag } from './calculator.js';
+import { befreiungsgrundJeTag, ersterBehandlungstagDerVerordnung, haengeBefreiungenAn } from './tagesstatus.js';
 import { erbrachteAusSitzungen, flacheBehandlungen, ladeErbrachteSitzungen } from './erbrachte-sitzungen.js';
 import { hatGesetzlicheZuzahlung } from '../../lib/rezept-felder.js';
 
@@ -37,7 +38,7 @@ const BEREICH_AUS_SEKTOR = { physiotherapy: 'physio', ergotherapie: 'ergo', podo
 export const SOLL_SITZUNGSFELDER = 'id, session_number, status, done_at, heilmittel_index, ergaenzend_erbracht, '
   + 'bookings:booking_id (hausbesuch, start_time, status)';
 
-export const SOLL_FELDER = 'id, owner_id, status, therapie_bereich, rezeptart, zuzahlung_befreit, zuzahlung_altsystem_eur, ausstellungsdatum, '
+export const SOLL_FELDER = 'id, owner_id, patient_id, status, therapie_bereich, rezeptart, zuzahlung_befreit, zuzahlung_altsystem_eur, ausstellungsdatum, behandlungsbeginn, '
   + 'heilmittel, heilmittel_position, heilmittel_items, anzahl_einheiten, vorrangig_einheiten, doppelbehandlung, '
   + 'ergaenzend_position, ergaenzend_einheiten, hausbesuch, hausbesuch_ort, abrechnung_status, abrechnung_status_manuell_am, extern_abgerechnet_am, '
   + `leads:patient_id (geburtsdatum), prescription_sessions (${SOLL_SITZUNGSFELDER})`;
@@ -231,7 +232,7 @@ function ordneVorrangquellen(zeilen, korr, guthaben) {
  * @property {number} einheiten
  * @property {boolean} unbekannt     eine Position steht nicht im Katalog — der Live-Betrag trägt nicht
  * @property {{ podo: boolean, sitzungen: any[] }} erbracht
- * @property {ReturnType<typeof loeseSitzungenAuf>} zeilen
+ * @property {Array<ReturnType<typeof loeseSitzungenAuf>[number] & { tag_frei: boolean }>} zeilen  tag_frei: an diesem Tag befreit oder unter 18
  * @property {any} totals            wie calcAbrechnungsfallZuzahlung, gesZuzahlung = soll
  */
 
@@ -244,6 +245,7 @@ export async function ermittleZuzahlungSoll({ supabase, rx, tenantId, sector = n
   const vorrang = volleMengeAbErstemTermin(rx, sector)
     ? await ladeVorrangquellen(supabase, rx.id, tenantId)
     : OHNE_VORRANG;
+  await haengeBefreiungenAn(supabase, tenantId, [rx]);
   return berechneZuzahlungSoll({ rx, vorrang, erbracht: await ladeErbrachteSitzungen({ supabase, rx, tenantId }), sector, heute });
 }
 
@@ -278,6 +280,7 @@ export async function ermittleZuzahlungSollStapel({ supabase, rxs, tenantId, sec
     gesammelt('zuzahlung_korrekturen', 'id, prescription_id, alt_betrag_eur, neu_betrag_eur, grund_code, erfasst_am', 'prescription_id', vorrangIds),
     gesammelt('zuzahlung_guthaben', 'id, quelle_prescription_id, betrag_eur', 'quelle_prescription_id', vorrangIds),
     gesammelt('podologie_behandlungen', 'id, verordnung_id, behandlungsdatum, hpnr_codes', 'verordnung_id', podoIds, true),
+    haengeBefreiungenAn(supabase, tenantId, rxs),
   ]);
   /** @param {any[] | undefined} liste @param {string} feld */
   const neuesteZuerst = (liste, feld) => [...(liste || [])].sort((a, b) => String(b[feld] || '').localeCompare(String(a[feld] || '')));
@@ -341,20 +344,25 @@ function berechneZuzahlungSoll({ rx, vorrang, erbracht, sector, heute }) {
     }
   }
 
-  const zeilen = loeseSitzungenAuf(rx, erbracht, erbracht.podo ? 'podologie' : sector);
-  const befreit = !!rx.zuzahlung_befreit;
-  const geleistet = erbracht.sitzungen.filter(s => !(/** @type {any} */ (s)).geplant);
-  const letzte = geleistet[geleistet.length - 1] || erbracht.sitzungen[0];
+  // Befreiung und Alter je Leistungstag, wie in der Kassendatei (tagesstatus.js). Ausstehendes trägt den Status von
+  // heute: ob der Patient im nächsten Jahr befreit ist, steht erst dann fest (Verträge § 8: erneut prüfen).
+  const grundAm = befreiungsgrundJeTag(rx, rx.leads?.geburtsdatum);
+  const grundDer = (/** @type {any} */ s) => grundAm((!s.geplant && kalendertag(s.done_at)) || heute);
+  const zeilen = loeseSitzungenAuf(rx, erbracht, erbracht.podo ? 'podologie' : sector)
+    .map((z) => ({ ...z, tag_frei: grundDer(z.session) !== null }));
+  const geleistet = ersterBehandlungstagDerVerordnung(rx, erbracht.sitzungen.filter(s => !(/** @type {any} */ (s)).geplant).map(s => s.done_at), heute);
+  const alleFrei = zeilen.length ? zeilen.every(z => z.tag_frei) : grundAm(heute) !== null;
   const live = /** @type {any} */ (calcAbrechnungsfallZuzahlung({
-    sessions: zeilen.map(({ preis_eur, zuzahlung_eur, position_frei }) => ({
-      preis_eur, zuzahlung_eur_position: (befreit || position_frei) ? 0 : zuzahlung_eur, position_frei: befreit || position_frei,
+    sessions: zeilen.map(({ preis_eur, zuzahlung_eur, position_frei, tag_frei }) => ({
+      preis_eur, zuzahlung_eur_position: (tag_frei || position_frei) ? 0 : zuzahlung_eur, position_frei: tag_frei || position_frei,
     })),
-    patient: { geburtsdatum: rx.leads?.geburtsdatum, befreit_im_jahr: rx.zuzahlung_befreit },
-    behandlungsende: letzte?.done_at || new Date(),
-    ersterBehandlungstag: ersterBehandlungstagAus(erbracht.sitzungen.map(s => s.done_at)), // Blattgebühr 10/15 € (#415)
+    // Blattgebühr 10/15 € (#415): erster Behandlungstag, sonst der erste geplante
+    ersterBehandlungstag: geleistet || ersterBehandlungstagAus(erbracht.sitzungen.map(s => s.done_at)),
     // Die Pauschale hängt an der Verordnung, nicht an der Position — wie dta/builder.js.
-    verordnung_zuzahlungsfrei: rx.zuzahlung_befreit,
+    pauschaleFrei: grundAm(geleistet || heute) !== null,
+    verordnung_zuzahlungsfrei: alleFrei,
   }));
+  if (alleFrei) live.befreiungsgrund = zeilen.length ? grundDer(zeilen[0].session) : grundAm(heute);
 
   const fest = vorrang.zeile ? vorrang.zeile.zuzahlung_eur : vorrang.korrektur?.neu_betrag_eur;
   // Befreit oder unter 18 schlägt eine ältere Korrektur, nicht aber das, was die Kasse schon abgezogen hat.
@@ -364,7 +372,7 @@ function berechneZuzahlungSoll({ rx, vorrang, erbracht, sector, heute }) {
   return {
     quelle: gilt ? (vorrang.zeile ? 'abrechnung' : 'korrektur') : voll ? 'verordnet' : 'erbracht',
     volleMenge, soll, abzug, forderung: Math.max(0, r2(soll - abzug)), guthaben: vorrang.guthaben, einheiten,
-    unbekannt: !gilt && !live.befreiungsgrund && zeilen.some(z => !z.gefunden),
+    unbekannt: !gilt && !live.befreiungsgrund && zeilen.some(z => !z.gefunden && !z.tag_frei),
     erbracht, zeilen,
     totals: { ...live, gesZuzahlung: soll, ...(gilt && soll !== live.gesZuzahlung ? { anpassung: r2(soll - live.gesZuzahlung) } : {}) },
   };

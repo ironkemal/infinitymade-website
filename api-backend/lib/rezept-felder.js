@@ -76,6 +76,18 @@ function kostentraegerAbfrage(supabase, heute = berlinHeute()) {
     .or(`valid_from.is.null,valid_from.lte.${heute}`);
 }
 
+/**
+ * `behandlungsbeginn` beim ÄNDERN. Die Maske schickt das Feld leer mit, das Leeren lässt es danach aus den erfassten
+ * Tagen neu entstehen. Bei übernommenen Verordnungen kennt aber nur der Import den ersten Tag im alten Programm; an ihm
+ * hängt die Verordnungspauschale (10 € / 15 €, H2 22.12.2026) — dort bleibt er stehen.
+ * @param {{ behandlungsbeginn?: string | null }} rezept @param {{ hinweise?: string | null }} bestehend
+ * @returns {{ behandlungsbeginn?: string | null }}
+ */
+export function behandlungsbeginnFuerPatch(rezept, bestehend) {
+  if (rezept?.behandlungsbeginn) return { behandlungsbeginn: rezept.behandlungsbeginn };
+  return /Aus Altsystem übernommen/.test(String(bestehend?.hinweise || '')) ? {} : { behandlungsbeginn: null };
+}
+
 /** Höchstzahl der Verweis-Sprünge `abrechnender_kt_ik` → `abrechnender_kt_ik` → … */
 const MAX_VERWEIS_SPRUENGE = 3;
 

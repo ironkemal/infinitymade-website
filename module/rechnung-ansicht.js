@@ -31,7 +31,7 @@ import { typKennzeichen } from './rechnung-summen.js?v=20261214f1';
 import { ladeStempelDataUrl } from './stempel.js?v=20261123sp1';
 import { belegDruckUrl } from './beleg-druck.js?v=20261021zd';
 import { mountRechnungMail, merkeRechnungFuerMail } from './rechnung-mail.js?v=20261207a5';
-import { schliesseRechnungAb, storniereRechnung, istAltentwurfOhneSitzungen } from './rechnung-zahlung.js?v=20261214e1';
+import { schliesseRechnungAb, storniereRechnung, istAltentwurfOhneSitzungen } from './rechnung-zahlung.js?v=20261222h1';
 
 /** Pflichthinweis im Storno-Dialog (Schritt 8, Selbstprüfung legal-de: § 14c UStG / GoBD). */
 export const PARAGRAPH_14C_HINWEIS =

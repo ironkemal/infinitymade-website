@@ -377,3 +377,47 @@ test('bewerteEmpfaengerWechsel: ohne gespeicherte empfaenger_ik kein Block (Altb
   assert.equal(r.blockiert, false);
   assert.deepEqual(r.meldungen, []);
 });
+
+// ---------------------------------------------------------------------------
+// 7. TP5-Version am Übermittlungstag (H3, STAND-VERGLEICH_20261222.md § 7)
+// ---------------------------------------------------------------------------
+
+/** Annahmestelle unverändert: nur die TP5-Version darf eine Meldung auslösen. */
+const unveraenderteDb = {
+  from(/** @type {string} */ table) {
+    const zeile = { abrechnungscode: '20', bundesland: '', valid_from: null, valid_to: null };
+    const rows = [
+      { ...zeile, partner_ik: '100000001', verknuepfungsart: '03', art_datenlieferung: '07', quelle: 'AO01' },
+      { ...zeile, partner_ik: '200000001', verknuepfungsart: '09', art_datenlieferung: '21' },
+    ];
+    return { select: () => ({ eq: () => table === 'kostentraeger'
+      ? { maybeSingle: async () => ({ data: { name: 'Krankenkasse A' }, error: null }) }
+      : Promise.resolve({ data: table === 'kostentraeger_annahmestellen' ? rows : [], error: null }) }) };
+  },
+};
+/** @param {string} created_at @param {string} heuteTag */
+const tp5Codes = async (created_at, heuteTag) => {
+  const r = await pruefeEmpfaenger(/** @type {any} */ (unveraenderteDb),
+    { kostentraeger_ik: '109999999', empfaenger_ik: '100000001', created_at },
+    { bereich: 'physiotherapy', eigenerAbrechnungscode: '22', heuteTag });
+  return { blockiert: r.blockiert, tp5: r.meldungen.filter(m => m.code.startsWith('TP5_')) };
+};
+
+test('H3: V21-Datei nach dem 30.04.2027 → Block TP5_VERSION_GEAENDERT', async () => {
+  const r = await tp5Codes('2027-01-20T10:00:00Z', '2027-05-01');
+  assert.equal(r.blockiert, true);
+  assert.equal(r.tp5[0]?.code, 'TP5_VERSION_GEAENDERT');
+  assert.equal(r.tp5[0]?.stufe, 'block');
+  assert.match(r.tp5[0]?.text || '', /neu erzeugen/);
+});
+
+test('H3: V21-Datei bis einschließlich 30.04.2027 → kein Block (Übergangsfrist)', async () => {
+  assert.deepEqual(await tp5Codes('2027-01-20T10:00:00Z', '2027-04-30'), { blockiert: false, tp5: [] });
+  assert.deepEqual(await tp5Codes('2026-12-22T10:00:00Z', '2026-12-22'), { blockiert: false, tp5: [] });
+});
+
+test('H3: V22-Datei (ab 01.02.2027, Berliner Tag) → nie blockiert', async () => {
+  // 31.01.2027 23:30 UTC ist in Berlin schon der 01.02. — der Builder schreibt dann V22.
+  assert.deepEqual(await tp5Codes('2027-01-31T23:30:00Z', '2027-05-01'), { blockiert: false, tp5: [] });
+  assert.deepEqual(await tp5Codes('2027-02-01T10:00:00Z', '2027-12-01'), { blockiert: false, tp5: [] });
+});

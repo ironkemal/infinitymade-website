@@ -79,8 +79,9 @@ import { pruefeVerordnung, zaehleBefunde, voAusGespeicherterVerordnung } from '.
 import { regelsatzLaden } from './verordnung-regelsatz-cache.js?v=20261124dg1';
 import { PHYSIO_ABGESCHLOSSEN, PODO_AKTIV } from './verordnung-uebersicht.js?v=20261214c1';
 import { podoPositionsFinder } from './podologie-positionen.js?v=20261101u';
-import { zuzahlungFuerPodoVerordnung } from './zuzahlung-rechnen.js?v=20261214c1';
-import { einheitenAenderungErlaubt, pruefeNeueMenge, speichereEinheiten, physioKorrekturErlaubt, oeffnePhysioEinheitenDialog } from './verordnung-einheiten.js?v=20261214c1';
+import { ladeBefreiungen } from './zuzahlung-befreiung.js?v=20261222h1';
+import { zuzahlungFuerPodoVerordnung } from './zuzahlung-rechnen.js?v=20261222h1';
+import { einheitenAenderungErlaubt, pruefeNeueMenge, speichereEinheiten, physioKorrekturErlaubt, oeffnePhysioEinheitenDialog } from './verordnung-einheiten.js?v=20261222h1';
 import { ladePodoTermine, terminZaehler, istVergeben, bindeTermin, loeseTermin } from './verordnung-termine.js?v=20261102a';
 import { pruefeTerminVoDatum } from './termin-vo-datum.js?v=20261102a';
 import { emit } from './signal.js?v=20260813';
@@ -91,7 +92,7 @@ import { ausTopf } from './verordnung-topf.js?v=20260930c';
 // Die untere Hälfte zeigt seit dem 06.09.2026 nicht mehr Text, sondern die
 // Muster-13-Maske selbst — dasselbe Formular wie „+ Neue Verordnung", nur
 // gefüllt und änderbar. Umzug und Riegel: module/verordnung-maske.js.
-import { maskeEinbetten, maskeHeimschicken } from './verordnung-maske.js?v=20261214c1';
+import { maskeEinbetten, maskeHeimschicken } from './verordnung-maske.js?v=20261222h1';
 import { pruefeMaske } from './verordnung-pruefen-knopf.js?v=20261021f';
 import { aktiveSitzungszeilen } from './sitzung-aktiv.js?v=20260914';
 import { terminZielToplam } from './sitzung-abgleich.js?v=20261103q';
@@ -1329,6 +1330,7 @@ export async function zeigeVerordnungDetail(ctx) {
       if (istVeraltet()) return null;
       try {
         const finde = await podoPositionsFinder(supabase, behs);
+        await ladeBefreiungen(supabase, rx.owner_id, [rx]);   // Befreiung je Leistungstag (H1)
         if (istVeraltet()) return null;
         summe = zuzahlungFuerPodoVerordnung(rx, behs, finde);
         summe.ladefehler = finde.ladefehler;

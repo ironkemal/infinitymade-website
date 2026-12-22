@@ -77,6 +77,42 @@ export function ersterBehandlungstagAus(daten) {
   return erster;
 }
 
+const HEUTE = () => BERLIN_TAG.format(new Date());
+
+/**
+ * Ist der Patient an diesem Tag zuzahlungsfrei (Befreiungsnachweis oder unter 18)? Spiegel von befreiungsgrundJeTag()
+ * in api-backend/billing/zuzahlung/tagesstatus.js — Regel und Begründung dort, Parität in zuzahlung-tage.test.js.
+ * Ohne geladene Nachweise (`rx.befreiungen`, ladeBefreiungen in zuzahlung-befreiung.js) gilt das Kennzeichen der
+ * Verordnung für alle Tage.
+ * @param {any} rx  Zeile mit `befreiungen`, `ausstellungsdatum`, `zuzahlung_befreit`, optional `leads.geburtsdatum`
+ * @returns {(tag: string|null) => boolean}
+ */
+export function befreitAm(rx) {
+  const nachweise = Array.isArray(rx?.befreiungen) ? rx.befreiungen : null;
+  const gilt = (tag) => nachweise.some(b => Number(b.jahr) === Number(tag.slice(0, 4)) && b.befreit_ab <= tag && (b.befreit_bis == null || tag <= b.befreit_bis));
+  const ausst = kalendertag(rx?.ausstellungsdatum);
+  const nurKennzeichen = !!rx?.zuzahlung_befreit && (!nachweise || !((ausst && gilt(ausst))
+    || nachweise.some(b => b.befreit_bis == null && (!ausst || b.befreit_ab <= ausst))));
+  const geb = kalendertag(rx?.leads?.geburtsdatum);
+  return (tag) => {
+    if (!tag) return nurKennzeichen;
+    if (geb && Number(tag.slice(0, 4)) - Number(geb.slice(0, 4)) - (tag.slice(5) < geb.slice(5) ? 1 : 0) < 18) return true;
+    if (!nachweise) return nurKennzeichen;
+    return gilt(tag) || (nurKennzeichen && (!ausst || tag.slice(0, 4) === ausst.slice(0, 4)));
+  };
+}
+
+/**
+ * Erster Behandlungstag samt Beginn im alten Programm — Spiegel der gleichnamigen Backend-Funktion (H2).
+ * `behandlungsstart` heißt die Spalte `behandlungsbeginn` nach ausTopf().
+ * @param {any} rx @param {Iterable<unknown>} tage @param {string} [heute]
+ */
+export function ersterBehandlungstagDerVerordnung(rx, tage, heute = HEUTE()) {
+  const beginn = kalendertag(rx?.behandlungsbeginn ?? rx?.behandlungsstart);
+  const ausst = kalendertag(rx?.ausstellungsdatum);
+  return ersterBehandlungstagAus([beginn && beginn <= heute && (!ausst || beginn >= ausst) ? beginn : null, ...tage]);
+}
+
 /**
  * Ops #418 (gkv-302 09.12.2026): Übernommene Podologie-Verordnung (Altsystem-Import)
  * ohne nachgetragene Altsystem-Tage, deren erster Praxura-Tag ab 01.01.2027 liegt —
@@ -199,7 +235,7 @@ export function berechneZuzahlung({
  * @param {unknown} [opts.ersterBehandlungstag] Stichtag der Blattgebühr (10 € / ab 2027 15 €)
  * @returns {{brutto:number, prozent:number, pauschale:number, gesamt:number, befreit:boolean}}
  */
-export function berechneZuzahlungAusPosten({ posten, befreit = false, ersterBehandlungstag = null }) {
+export function berechneZuzahlungAusPosten({ posten, befreit = false, ersterBehandlungstag = null, pauschaleFrei = false }) {
   const liste = Array.isArray(posten) ? posten : [];
   const brutto = r2(liste.reduce((s, p) => s + (Number(p?.preis) || 0), 0));
 
@@ -226,7 +262,7 @@ export function berechneZuzahlungAusPosten({ posten, befreit = false, ersterBeha
   // (gkv-302 11.11.2026). Gedeckelt auf das pflichtige Brutto minus Prozentanteil — wie das Backend. Bei gemischten Verordnungen ist das die
   // vorsichtige Variante (erhebt eher zu wenig als zu viel); eine ausdrückliche Quelle dafür fehlt. Wer das ändert, ändert BEIDE Dateien und
   // fragt vorher `gkv-302` — es ist bares Geld je Verordnung.
-  const pauschale = Math.max(0, Math.min(blattgebuehrFuer(ersterBehandlungstag), r2(pflichtigBrutto - prozent)));
+  const pauschale = pauschaleFrei ? 0 : Math.max(0, Math.min(blattgebuehrFuer(ersterBehandlungstag), r2(pflichtigBrutto - prozent)));
 
   return { brutto, prozent, pauschale, gesamt: r2(prozent + pauschale), befreit: false };
 }
@@ -257,6 +293,22 @@ export function zuzahlungFuerRezept(rx, position, opt = {}) {
   const gezaehlt = opt.volleMenge ? 0 : erbracht;
   const einheiten = wirksameEinheiten({ verordnet: rx?.anzahl_einheiten, erbracht: gezaehlt });
   const hasItems = Array.isArray(rx?.heilmittel_items) && rx.heilmittel_items.length > 1;
+  const ersterTag = ersterBehandlungstagDerVerordnung(rx, sitzungen.map(x => x?.done_at));
+
+  // Mit geladenen Befreiungsnachweisen: jede erbrachte Sitzung nach dem Status an ihrem Tag (H1).
+  if (Array.isArray(rx?.befreiungen) && gezaehlt > 0 && gezaehlt === sitzungen.length) {
+    const freiAm = befreitAm(rx);
+    const posten = sitzungen.map(s => {
+      const it = hasItems ? (rx.heilmittel_items[s.heilmittel_index ?? 0] || rx.heilmittel_items[0]) : null;
+      const p = it && typeof opt.findePosition === 'function' ? opt.findePosition(it.code || rx.heilmittel_position) : position;
+      return { preis: p?.preis || 0, zuzahlung: p?.zuzahlung ?? null, frei: !!(p?.zuzahlung_frei || p?.frei), tagFrei: freiAm(kalendertag(s.done_at)) };
+    });
+    const betrag = berechneZuzahlungAusPosten({
+      posten: posten.map(p => ({ ...p, frei: p.frei || p.tagFrei })), befreit: posten.every(p => p.tagFrei),
+      ersterBehandlungstag: ersterTag, pauschaleFrei: freiAm(ersterTag),
+    });
+    return { ...betrag, einheiten, erbracht, verordnet: Number(rx?.anzahl_einheiten) || 0 };
+  }
 
   if (hasItems && typeof opt.findePosition === 'function') {
     const posten = [];
@@ -299,7 +351,7 @@ export function zuzahlungFuerRezept(rx, position, opt = {}) {
         }
       }
     }
-    const betrag = berechneZuzahlungAusPosten({ posten, befreit: !!rx?.zuzahlung_befreit, ersterBehandlungstag: ersterBehandlungstagAus(sitzungen.map(x => x?.done_at)) });
+    const betrag = berechneZuzahlungAusPosten({ posten, befreit: !!rx?.zuzahlung_befreit, ersterBehandlungstag: ersterTag });
     return { ...betrag, einheiten, erbracht, verordnet: Number(rx?.anzahl_einheiten) || 0 };
   }
 
@@ -309,7 +361,7 @@ export function zuzahlungFuerRezept(rx, position, opt = {}) {
     zuzahlungProEinheit: position?.zuzahlung ?? null,
     positionFrei: !!(position?.zuzahlung_frei || position?.frei),
     befreit: !!rx?.zuzahlung_befreit,
-    ersterBehandlungstag: ersterBehandlungstagAus(sitzungen.map(x => x?.done_at)),
+    ersterBehandlungstag: ersterTag,
   });
   return { ...betrag, einheiten, erbracht, verordnet: Number(rx?.anzahl_einheiten) || 0 };
 }
@@ -330,7 +382,7 @@ export function zuzahlungFuerRezept(rx, position, opt = {}) {
  * derselbe Weg, den das Backend beim Aufbau der DTA-Positionen geht
  * (`mapVerordnungToDtaShape`: Behandlung × `hpnr_codes` flachklopfen).
  *
- * @param {object} vord   Zeile aus `verordnungen` (gelesen wird `zuzahlung_befreit`)
+ * @param {object} vord   Verordnung; Befreiung je Leistungstag, wenn `befreiungen` geladen ist (befreitAm)
  * @param {Array}  behandlungen  Zeilen aus `podologie_behandlungen`
  * @param {(code:string, datum:string) => ({preis:number, zuzahlung:number|null, label?:string}|null)} findePosition
  *        Katalogauflösung zum Behandlungsdatum. Der Katalog wird bewusst NICHT
@@ -347,8 +399,10 @@ export function zuzahlungFuerPodoVerordnung(vord, behandlungen, findePosition) {
   const posten = [];
   const proCode = new Map();
   const unbekannt = new Set();
+  const freiAm = befreitAm(vord);
 
   for (const b of behs) {
+    const tagFrei = freiAm(kalendertag(b?.behandlungsdatum));
     const codes = Array.isArray(b?.hpnr_codes) ? b.hpnr_codes.filter(Boolean) : [];
     for (const rohCode of codes) {
       const code = String(rohCode);
@@ -360,7 +414,7 @@ export function zuzahlungFuerPodoVerordnung(vord, behandlungen, findePosition) {
       // (78220, 78530). Bei nicht gefundener Position heisst es „unbekannt"
       // und die 10-%-Ersatzrechnung greift — die Unterscheidung stammt aus
       // `resolvePositionZuzahlung` und ist bares Geld für den Patienten.
-      posten.push({ preis, zuzahlung: pos ? pos.zuzahlung : null, frei: !!pos && pos.zuzahlung == null });
+      posten.push({ preis, zuzahlung: pos ? pos.zuzahlung : null, frei: tagFrei || (!!pos && pos.zuzahlung == null) });
 
       const vorher = proCode.get(code) || { code, label: pos?.label || '', anzahl: 0, einzelpreis: preis, summe: 0, unbekannt: !pos };
       vorher.anzahl += 1;
@@ -369,8 +423,12 @@ export function zuzahlungFuerPodoVerordnung(vord, behandlungen, findePosition) {
     }
   }
 
-  const ersterTag = ersterBehandlungstagAus(behs.map(b => b?.behandlungsdatum));
-  const betrag = berechneZuzahlungAusPosten({ posten, befreit: !!vord?.zuzahlung_befreit, ersterBehandlungstag: ersterTag });
+  const tage = behs.map(b => kalendertag(b?.behandlungsdatum));
+  const ersterTag = ersterBehandlungstagDerVerordnung(vord, tage);
+  const betrag = berechneZuzahlungAusPosten({
+    posten, befreit: tage.length ? tage.every(freiAm) : freiAm(null),
+    ersterBehandlungstag: ersterTag, pauschaleFrei: freiAm(ersterTag),
+  });
   const hinweisBlattgebuehr = altsystemBlattgebuehrHinweis(vord, behs, ersterTag, betrag.pauschale);
   return { ...betrag, zeilen: [...proCode.values()], unbekannt: [...unbekannt], hinweisBlattgebuehr };
 }

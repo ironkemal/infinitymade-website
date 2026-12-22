@@ -117,6 +117,27 @@ export function vorjahresBefreiungHinweis(zeilen, heuteIso = HEUTE()) {
 }
 
 /**
+ * Hängt jeder Verordnung die geltenden Befreiungsnachweise an (`befreiungen`) — Grundlage der Zuzahlung je
+ * Leistungstag (befreitAm in zuzahlung-rechnen.js). Wirft bei einem Lesefehler; `befreiungen` bleibt dann leer
+ * und der Aufrufer entscheidet.
+ * @param {any} supabase @param {string} ownerId
+ * @param {any[]} rxs  Zeilen mit `patient_id` (roh) oder `lead_id` (nach ausTopf)
+ */
+export async function ladeBefreiungen(supabase, ownerId, rxs) {
+  const patient = (rx) => rx.patient_id || rx.lead_id || null;
+  const ids = [...new Set((rxs || []).map(patient).filter(Boolean))];
+  const jePatient = new Map();
+  for (let i = 0; i < ids.length; i += 100) {
+    const { data, error } = await supabase.from('zuzahlung_befreiung')
+      .select('patient_id, jahr, befreit_ab, befreit_bis')
+      .eq('owner_id', ownerId).is('aufgehoben_am', null).in('patient_id', ids.slice(i, i + 100));
+    if (error) throw error;
+    for (const z of data || []) jePatient.set(z.patient_id, [...(jePatient.get(z.patient_id) || []), z]);
+  }
+  for (const rx of rxs || []) rx.befreiungen = jePatient.get(patient(rx)) || [];
+}
+
+/**
  * Lädt Vorjahr, aktuelles Jahr und Folgejahr eines Patienten in einer Abfrage
  * und liefert ggf. den Jahreswechsel-Hinweis.
  *

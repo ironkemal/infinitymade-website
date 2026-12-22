@@ -69,7 +69,7 @@ import { rechnungButtonHtml } from './rechnung-bruecke.js?v=20261214n1';
 import { bgKostenzusageHinweis } from './bg-angaben.js?v=20261010zc';
 import { belegnummerRosette } from './belegnummer.js?v=20260817';
 import { loadDgIcdRules, getDgIcdRules } from './diagnosegruppen-regeln.js?v=20261001b';
-import { leiteBehandlungsbeginnAb } from './behandlungsbeginn.js?v=20260920s';
+import { leiteBehandlungsbeginnAb } from './behandlungsbeginn.js?v=20261222h1';
 import { standortZuschnitt, istPraxisweit } from './standort-zuschnitt.js?v=20261209i1';
 import { alsISODatum } from './datum.js?v=20261001a';
 import { positionVon } from './podo-geplant.js?v=20261010zc';
@@ -113,7 +113,7 @@ import { zeigeFahrtBeenden, fahrtBeendenHinweisHtml } from './fahrt-beenden.js?v
 import { FOLGE_FRAGE, fussbefundBoxHtml, ladeLetzterBefund, ladeTagesTermin, folgeAusgangstermin, frageFolgetermin,
   hatAnamnese, anamneseFehltNotizHtml, frageAnamnese78040, ANAMNESE_78040_FRAGE, kassierAngebot } from './podo-tag-zusatz.js?v=20261209f1';
 // V7.03p (Melih 15.11.2026): „Zuzahlung kassieren" in der Folgetermin-Frage — Stand wie die Geldzeile.
-import { ladeKassierstand, ladeZahlerLead } from './rezeptinfo-geld.js?v=20261214t1';
+import { ladeKassierstand, ladeZahlerLead } from './rezeptinfo-geld.js?v=20261222h1';
 import { ladeAktuelle } from './anamnese-daten.js?v=20261209f1';
 import { rozetHtml } from './anamnese-rozet.js?v=20261001r';
 // Konsey S0 2a/2b (30.09.2026): Wagner-Rozet (salt-okunur) + Therapiezeit bei c) Komplexbehandlung.
@@ -995,8 +995,11 @@ async function loadPodologieBilling() {
       btn.disabled = true;
       // Meldepflicht-/Zuzahlungs-Hinweis in podo-storno.js braucht den Status der
       // ELTERN-Verordnung — alle Zeilen dieser Liste gehören zu selectedVordId.
-      const r = await behandlungStornieren(ctx, beh, findVord(_podState.selectedVordId)?.status);
+      const elternVord = findVord(_podState.selectedVordId);
+      const r = await behandlungStornieren(ctx, beh, elternVord?.status);
       btn.disabled = false;
+      // War es der erste Tag, wandert der Behandlungsbeginn mit — sonst sperrt die Abrechnung wegen „fehlender“ Tage (H2).
+      if (r.ok) await leiteBehandlungsbeginnAb(ctx.supabase, _podState.selectedVordId, elternVord?.behandlungsstart, undefined, elternVord?.hinweise);
       if (r.ok) { loadPodologieBilling(); return; }
       if (!r.abgebrochen && r.fehler
           && !['bereits_storniert', 'auf_rechnung', 'grund_fehlt'].includes(r.fehler)) {
@@ -1268,7 +1271,7 @@ async function loadPodologieBilling() {
     // Behandlungsbeginn = erste dokumentierte Behandlung (module/behandlungsbeginn.js).
     // Ohne das blieb er NULL: die Liste meldete „Frist abgelaufen" und jede spätere
     // Behandlung löste den Dialog „Datum nach Beginn spätestens" aus.
-    const beginn = await leiteBehandlungsbeginnAb(ctx.supabase, _podState.selectedVordId, vord?.behandlungsstart);
+    const beginn = await leiteBehandlungsbeginnAb(ctx.supabase, _podState.selectedVordId, vord?.behandlungsstart, undefined, vord?.hinweise);
     if (beginn.fehler) console.warn('[podologie-abrechnung] Behandlungsbeginn:', beginn.fehler);
     if (vord && beginn.beginn) vord.behandlungsstart = beginn.beginn;
 

@@ -195,6 +195,7 @@ export function resolvePositionZuzahlung(pos, priceUnit) {
  * @param {Date|string|null} [opts.behandlungsende]  Reference date for age check
  * @param {boolean} [opts.verordnung_zuzahlungsfrei=false]  ZuzahlungsKZ ≠ '0' / '3'
  * @param {unknown} [opts.ersterBehandlungstag]  Stichtag der Verordnungsblattgebühr (blattgebuehrFuer)
+ * @param {boolean} [opts.pauschaleFrei=false]  erster Behandlungstag war befreit (tagesstatus.js) → keine Pauschale
  * @returns {PrivatZuzahlungErgebnis|AbrechnungsfallZuzahlungErgebnis}
  */
 export function calcAbrechnungsfallZuzahlung({
@@ -203,6 +204,7 @@ export function calcAbrechnungsfallZuzahlung({
   behandlungsende,
   verordnung_zuzahlungsfrei = false,
   ersterBehandlungstag,
+  pauschaleFrei = false,
 }) {
   if (patient?.insurance_type === 'privat') {
     return { zuzahlung_eur: 0, befreit: false, grund: 'privat' };
@@ -238,7 +240,7 @@ export function calcAbrechnungsfallZuzahlung({
   }
   // Verordnungsblattgebühr je Verordnung (10 € / ab 2027 15 €, Stichtag erster
   // Behandlungstag), gedeckelt auf das verbleibende pflichtige Brutto
-  const pauschZuzahlung = Math.max(0, Math.min(blattgebuehrFuer(ersterBehandlungstag), r2(pflichtigBrutto - prozZuzahlung)));
+  const pauschZuzahlung = pauschaleFrei ? 0 : Math.max(0, Math.min(blattgebuehrFuer(ersterBehandlungstag), r2(pflichtigBrutto - prozZuzahlung)));
   const gesZuzahlung    = r2(prozZuzahlung + pauschZuzahlung);
   const netto           = r2(brutto - gesZuzahlung);
 

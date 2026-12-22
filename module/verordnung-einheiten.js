@@ -49,7 +49,7 @@
  */
 
 import { emit } from './signal.js?v=20260813';
-import { oeffneZuzahlungKorrektur } from './zuzahlung-korrektur.js?v=20261214c1';
+import { oeffneZuzahlungKorrektur } from './zuzahlung-korrektur.js?v=20261222h1';
 
 const ABGESCHLOSSEN = ['abgerechnet', 'archiviert', 'storniert'];
 

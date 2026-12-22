@@ -7,7 +7,7 @@
 
 import { alsBerlinDatum } from './berlin-datum.js';
 import { istKasse } from './rezeptart.js?v=20261006a';
-import { verordnungenZuruecksetzen } from './rechnung-verordnung.js?v=20261214n1';
+import { verordnungenZuruecksetzen } from './rechnung-verordnung.js?v=20261222h1';
 import { rechnungspositionenFehler } from './rechnung-editor-betraege.js?v=20261214n1';
 import { zeilenSteuerVon } from './rechnung-steuer.js?v=20261214n1';
 import { preisAusService } from './rechnung-bruecke.js?v=20261214n1';
@@ -454,13 +454,13 @@ export function leererEditorZustand() {
  */
 export async function pruefeZuzahlungsBezug({ supabase, rezeptId, invoiceType, betrag, apiBase = null, fetchFn = typeof fetch === 'function' ? fetch : undefined }) {
   if (!(betrag > 0) || ['privat', 'selbstzahler', 'bg'].includes(invoiceType)) return null;
+  const BEFREIT = 'Die Verordnung ist zuzahlungsbefreit. Bitte Eigenanteil und Kassenzuzahlung auf 0 setzen.';
   if (!rezeptId) return 'Zuzahlung erfordert eine zugeordnete GKV-Verordnung. Bitte zuerst die Verordnung wählen.';
   const { data, error } = await supabase.from('prescriptions')
     .select('rezeptart,zuzahlung_befreit,zuzahlung_kassiert_am,zuzahlung_eur')
     .eq('id', rezeptId).maybeSingle();
   if (error || !data) return 'GKV-Verordnung konnte nicht geprüft werden. Bitte erneut versuchen.';
   if (!istKasse(data.rezeptart)) return 'Zuzahlung ist nur bei einer GKV-Verordnung möglich.';
-  if (data.zuzahlung_befreit) return 'Die Verordnung ist zuzahlungsbefreit. Bitte Eigenanteil und Kassenzuzahlung auf 0 setzen.';
   if (data.zuzahlung_kassiert_am) return 'Für diese Verordnung wurde bereits kassiert. Bitte den Zahlungsstand am Rezept prüfen.';
   // B1: Wenn apiBase vorliegt, E1-Soll vom Server prüfen (statt nur prescriptions.zuzahlung_eur).
   if (apiBase && fetchFn) {
@@ -472,6 +472,7 @@ export async function pruefeZuzahlungsBezug({ supabase, rezeptId, invoiceType, b
         });
         if (r.ok) {
           const soll = await r.json();
+          if (soll?.befreit) return BEFREIT;
           if (soll && Number.isFinite(Number(soll.forderung)) && Number(soll.forderung) >= 0) {
             if (Math.round(Number(soll.forderung) * 100) !== Math.round(betrag * 100)) {
               const sollTxt = Number(soll.forderung).toFixed(2).replace('.', ',') + ' €';
@@ -483,6 +484,8 @@ export async function pruefeZuzahlungsBezug({ supabase, rezeptId, invoiceType, b
       }
     } catch { /* Fallback auf hinterlegten Wert unten */ }
   }
+  // Nur ohne Serverantwort: das Kennzeichen gilt für den Ausstellungstag, der Server rechnet je Leistungstag (H1).
+  if (data.zuzahlung_befreit) return BEFREIT;
   // Ältere Rezepte können noch kein hinterlegtes Soll haben. Eine gespeicherte 0 ist ein bekanntes Soll.
   if (data.zuzahlung_eur != null && Math.round(Number(data.zuzahlung_eur) * 100) !== Math.round(betrag * 100)) {
     return 'Der Zahlbetrag weicht von der hinterlegten Zuzahlung ab. Bitte den Betrag am Rezept prüfen.';

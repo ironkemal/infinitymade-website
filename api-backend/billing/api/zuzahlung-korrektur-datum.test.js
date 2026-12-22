@@ -6,7 +6,7 @@ process.env.SUPABASE_URL ||= 'http://zuzahlung-korrektur.synthetic.invalid';
 process.env.SUPABASE_SERVICE_ROLE_KEY ||= 'synthetic-service-key';
 const { betragFuerEinheiten } = await import('./zuzahlung.routes.js');
 
-const RX = { ausstellungsdatum: '2026-12-28', heilmittel_position: 'X0501', heilmittel_items: [], zuzahlung_befreit: false, prescription_sessions: [] };
+const RX = { ausstellungsdatum: '2026-12-28', heilmittel_position: 'X0501', heilmittel_items: [], zuzahlung_befreit: false, befreiungen: [], prescription_sessions: [] };
 const LEAD = { geburtsdatum: '1970-01-01' };
 // 6 × KG: 2026 → 6×2,96 + 10 = 27,76; 2027 → 6×3,05 + 15 = 33,30
 const fall = (heute, sessions = []) => betragFuerEinheiten({ rx: { ...RX, prescription_sessions: sessions }, lead: LEAD, sector: 'physiotherapy', einheiten: 6, heute });

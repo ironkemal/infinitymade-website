@@ -64,7 +64,7 @@ import { istKutu, appBaseUrl, praxisNurLesen } from './lib/dagitim.js';
 import { mailEntwurfStattVersand, entwurfBestaetigt, entwurfAbgelehnt, entwurfGegenangebot, entwurfNachricht } from './lib/mail-entwurf.js';
 import { sendePraxisHinweis, sendePatientTerminBestaetigung, sendeEingangsbestaetigung, stornoSchluesselZusatz } from './lib/system-mails.js';
 import { PHYSIO_POSITIONS } from './billing/codes/physio_positions.js';
-import { heilmittelPositionAufloesen, kostentraegerIkAufloesen, kartenIkNormalisieren, artFelderAusRezept, rezeptartWechselPruefen, bgFelderAusRezept, bgAenderungGesperrt, entlassFelderAusRezept, ermittleGueltigBis } from './lib/rezept-felder.js';
+import { heilmittelPositionAufloesen, kostentraegerIkAufloesen, kartenIkNormalisieren, artFelderAusRezept, rezeptartWechselPruefen, bgFelderAusRezept, bgAenderungGesperrt, entlassFelderAusRezept, ermittleGueltigBis, behandlungsbeginnFuerPatch } from './lib/rezept-felder.js';
 import { validiereBarcodeErfassung, computedMitErfassung } from './lib/rezept-erfassung.js';
 import { statusAusAbrechnungStatus } from './billing/utils/einreichbar.js';
 import { requireAuth as requireAuthAI } from './ai/auth.js';
@@ -2850,7 +2850,7 @@ app.patch('/api/rezept/:id', requireAuthAI, async (req, res) => {
     // --- Requirement 2 zuerst: existiert die Zeile, gehört sie diesem Mandanten? ---
     const { data: bestehend, error: findErr } = await supabase
       .from('prescriptions')
-      .select('id, owner_id, status, updated_at, computed, abrechnung_status, belegnummer, rezeptart, bg_traeger_name, bg_traeger_anschrift, bg_unfalltag, bg_aktenzeichen, bg_kostenzusage_datum, bg_kostenzusage_zeichen, bg_einverstaendnis_am')
+      .select('id, owner_id, status, updated_at, computed, abrechnung_status, belegnummer, hinweise, rezeptart, bg_traeger_name, bg_traeger_anschrift, bg_unfalltag, bg_aktenzeichen, bg_kostenzusage_datum, bg_kostenzusage_zeichen, bg_einverstaendnis_am')
       .eq('id', id)
       .maybeSingle();
     if (findErr) return res.status(500).json({ error: findErr.message });
@@ -3020,7 +3020,7 @@ app.patch('/api/rezept/:id', requireAuthAI, async (req, res) => {
       anzahl_einheiten: patchItemsFelder.anzahl_einheiten ?? (rezept.anzahl_einheiten ?? null),
       frequenz: rezept.frequenz || null,
       ausstellungsdatum: arzt.ausstellungsdatum || null,
-      behandlungsbeginn: rezept.behandlungsbeginn || null,
+      ...behandlungsbeginnFuerPatch(rezept, bestehend),
       is_dringend: !!rezept.is_dringend,
       hausbesuch: !!rezept.hausbesuch,
       is_blanko: !!rezept.is_blanko,

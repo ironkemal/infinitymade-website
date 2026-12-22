@@ -112,15 +112,12 @@ export function validatePhysioAbrechnung({ rx = null, sessions = [], entlassmana
   const issued = rx.ausstellungsdatum;
   if (typeof issued !== 'string' || !istStichtag(issued)) error('PHYSIO_AUSSTELLUNGSDATUM_UNGUELTIG', 'ausstellungsdatum', 'Ein gültiges Ausstellungsdatum ist erforderlich.');
   if (first && typeof issued === 'string' && istStichtag(issued) && first < issued) error('PHYSIO_BEGINN_VOR_AUSSTELLUNG', 'sessions', 'Der erste Leistungstag liegt vor dem Ausstellungsdatum.');
-  // Until dated certificates and per-service age state are loaded by the mapper,
-  // do not let its last-day/global-flag shortcut silently change the copay.
+  // Certificates are evaluated per service day in zuzahlung/tagesstatus.js (H1). The age change stays blocked:
+  // the contract leaves open whether a "gebührenfrei" mark survives the 18th birthday (gkv-302, 22.12.2026).
   const dob = rx.patient_geburtsdatum;
   if (first && last && typeof dob === 'string' && istStichtag(dob)) {
     const eighteenth = `${String(Number(dob.slice(0, 4)) + 18).padStart(4, '0')}${dob.slice(4)}`;
     if (first < eighteenth && last >= eighteenth) error('PHYSIO_ZUZAHLUNG_ALTERSWECHSEL_OFFEN', 'patient_geburtsdatum', 'Volljährigkeit zwischen Leistungen: leistungsbezogene Zuzahlung und Blattgebühr müssen vor Abrechnung geklärt werden.');
-  }
-  if (first && last && rx.zuzahlung_befreit === true && first.slice(0, 4) !== last.slice(0, 4)) {
-    error('PHYSIO_ZUZAHLUNG_JAHRESWECHSEL_OFFEN', 'zuzahlung_befreit', 'Befreite Verordnung über Jahreswechsel: gültige Befreiungsnachweise je Leistungsjahr fehlen im Abrechnungspfad.');
   }
 
   if (entlassmanagement) {

@@ -13,6 +13,7 @@
 
 import { berlinHeute, istStichtag } from '../../lib/berlin-tag.js';
 import { ladeAnnahmestelle, ladePapierannahmestelle } from './annahmestelle.js';
+import { tp5VersionFuerDatum, tp5VersionZulaessig } from '../dta/tp5-version.js';
 
 /**
  * Wandelt ein Date-Objekt oder einen Timestamp-String in den Berliner Kalendertag 'YYYY-MM-DD'.
@@ -163,6 +164,27 @@ export function bewerteEmpfaengerWechsel({
 }
 
 /**
+ * Darf die TP5-Version der gespeicherten Datei heute noch übermittelt werden? (H3, 22.12.2026)
+ *
+ * Die Version steht im UNH und folgt dem Erstellungstag (dta/builder.js → tp5VersionFuerDatum). Ein Entwurf
+ * aus dem Januar 2027 trägt V21; ab dem 01.05.2027 weist die Annahmestelle ihn ab (Anlage 1 TP5 V22,
+ * Deckblatt: „Version 21 verliert Gültigkeit: 30.04.2027").
+ *
+ * @param {string} erstelltTag 'YYYY-MM-DD' (Berlin)
+ * @param {string} heuteTag    'YYYY-MM-DD' (Berlin)
+ * @returns {{ code: string, stufe: 'block', text: string } | null}
+ */
+export function tp5VersionMeldung(erstelltTag, heuteTag) {
+  const version = tp5VersionFuerDatum(erstelltTag);
+  if (tp5VersionZulaessig(version, heuteTag)) return null;
+  return {
+    code: 'TP5_VERSION_GEAENDERT',
+    stufe: 'block',
+    text: `Die Datei hat das Format Version ${version}, das die Kassen heute nicht mehr annehmen. Bitte die Abrechnung neu erzeugen.`,
+  };
+}
+
+/**
  * Führt die Stichtag-Prüfung für eine bestehende Abrechnungszeile asynchron gegen die DB durch.
  *
  * @param {import('@supabase/supabase-js').SupabaseClient} supabase
@@ -211,8 +233,11 @@ export async function pruefeEmpfaenger(supabase, abrechnungZeile, {
     heuteTag: heute,
   });
 
+  const versionMeldung = tp5VersionMeldung(erstelltTag, heute);
+
   return {
-    ...bewertung,
+    blockiert: bewertung.blockiert || !!versionMeldung,
+    meldungen: versionMeldung ? [versionMeldung, ...bewertung.meldungen] : bewertung.meldungen,
     gespeichertIk: gespeichertIk || null,
     heuteIk: heuteDas?.ok ? heuteDas.ik : null,
   };

@@ -62,7 +62,8 @@
  * Betrag, den die gedruckte Quittung ausweist.
  */
 
-import { berechneZuzahlung, wirksameEinheiten, zuzahlungFuerPodoVerordnung, zuzahlungFuerRezept } from './zuzahlung-rechnen.js?v=20261214c1';
+import { berechneZuzahlung, wirksameEinheiten, zuzahlungFuerPodoVerordnung, zuzahlungFuerRezept } from './zuzahlung-rechnen.js?v=20261222h1';
+import { ladeBefreiungen } from './zuzahlung-befreiung.js?v=20261222h1';
 import { anzeigeStatus, zuzahlungExtern, TEXT_ZUZAHLUNG_EXTERN } from './extern-betrieb.js?v=20261214c1';
 import { verordnungStatusInfo } from './abrechnungsstatus.js?v=20261214c1';
 import { statusAusTopf } from './verordnung-topf.js?v=20260930c';
@@ -294,6 +295,7 @@ export async function ladePodoZuzahlung({ sb, ownerId, rx, ladePodoPositionen })
   const karten = new Map();
   await Promise.all([...new Set(behs.map(b => tag(b.behandlungsdatum)))]
     .map(async t => karten.set(t, await ladePodoPositionen(t).catch(() => null))));
+  await ladeBefreiungen(sb, ownerId, [rx]);   // Befreiung je Leistungstag (H1)
   const summe = zuzahlungFuerPodoVerordnung(rx, behs, (code, datum) => karten.get(tag(datum))?.get?.(String(code)) || null);
   summe.ladefehler = [...karten.values()].find(k => k?.ladefehler)?.ladefehler;
   // Übernommene VO: im Altsystem schon kassiert (Migration 0086) — Praxura fordert nur den Rest (Vertrag § 8).
@@ -352,7 +354,8 @@ export function euroZustand(rx, stand, lead) {
   }
 
   // ── GKV ──
-  if (rx.zuzahlung_befreit) {
+  // `stand.befreit` gilt über alle Leistungstage; das Kennzeichen der Verordnung nur für den Ausstellungstag (H1).
+  if (stand.befreit ?? rx.zuzahlung_befreit) {
     return { ton: 'befreit', text: 'befreit', label: 'Zuzahlung', aktion: 'beleg',
              titel: 'Zuzahlungsbefreit — Beleg öffnen' };
   }

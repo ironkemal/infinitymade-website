@@ -37,7 +37,7 @@ test('ladeKassierstand: GKV offen → kassieren mit Betrag aus euroZustand, nur 
   assert.equal(zustand.aktion, 'kassieren');
   assert.equal(stand.gesamt, 13.61);
   assert.match(zustand.text, /13,61/);
-  assert.deepEqual([...new Set(log)], ['podologie_behandlungen'], 'keine Privatsumme/Rechnung geladen');
+  assert.deepEqual([...new Set(log)], ['podologie_behandlungen', 'zuzahlung_befreiung'], 'keine Privatsumme/Rechnung geladen');
   const a = kassierAngebot({ stand, zustand, darf: true });
   assert.equal(a.betrag, 13.61); assert.equal(a.rest, false);
   assert.equal(a.text, `Zuzahlung kassieren (${zustand.text})`);

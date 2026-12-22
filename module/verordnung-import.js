@@ -32,7 +32,7 @@ import { POD_KATALOG, regelnFuerBereich } from './verordnung-regeln.js?v=2026111
 import { regelsatzLaden } from './verordnung-regelsatz-cache.js?v=20261124dg1';
 import { pruefeVerordnung } from './verordnung-pruefung.js?v=20261124dg1';
 import { verordnungFuerBackend } from './verordnung-an-backend.js?v=20261213p2a';
-import { sendeAnServer } from './verordnung-maske.js?v=20261214c1';
+import { sendeAnServer } from './verordnung-maske.js?v=20261222h1';
 import { gleicheSitzungenAb } from './sitzung-abgleich.js?v=20261103q';
 import { alsBerlinDatum } from './berlin-datum.js';
 import { normalizeBereich, pruefeHeilmittelZeilen } from './heilmittel-zeilen.js';
@@ -652,6 +652,7 @@ export function voRumpf(v, heute) {
       patient_id: p.id,
       therapie_bereich: bereich,
       ausstellungsdatum: v.ausstellungsdatum,
+      behandlungsbeginn: v.erbracht ? v.ersterTag : null,   // Stichtag der Verordnungspauschale (H2)
       doctor_lanr: v.lanr,
       doctor_bsnr: v.bsnr,
       diagnosegruppe: v.dg,

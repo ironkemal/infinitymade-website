@@ -25,7 +25,8 @@
 import express from 'express';
 import { createClient } from '@supabase/supabase-js';
 import { kontoZugangSelect, leseBearerToken, pruefeKontoZugang } from '../../lib/konto-zugang.js';
-import { calcAbrechnungsfallZuzahlung, ersterBehandlungstagAus } from '../zuzahlung/calculator.js';
+import { calcAbrechnungsfallZuzahlung } from '../zuzahlung/calculator.js';
+import { befreiungsgrundJeTag, ersterBehandlungstagDerVerordnung, haengeBefreiungenAn } from '../zuzahlung/tagesstatus.js';
 import { saldoJeRezept } from '../zuzahlung/bezahlt.js';
 import {
   korrekturErlaubt,
@@ -115,6 +116,7 @@ async function saldoFuerRezept(tenantId, rxId) {
  * Frontend (GKV_PHYSIO_PREISE_HEUTE, blattgebuehrFuer ohne Datum = heute) —
  * vorher zeigte die Korrektur-Vorschau bei VO aus Dezember, Behandlung im
  * Januar, Vorjahrespreise und 10 € statt 15 €.
+ * Befreiung und Alter gelten je Leistungstag (tagesstatus.js); `rx.befreiungen` muss geladen sein.
  * @param {{ rx: any, lead: any, sector: string, einheiten: number, heute?: string }} p
  */
 export function betragFuerEinheiten({ rx, lead, sector, einheiten, heute = berlinHeute() }) {
@@ -133,6 +135,7 @@ export function betragFuerEinheiten({ rx, lead, sector, einheiten, heute = berli
 
   const ausst = String(rx.ausstellungsdatum || '').slice(0, 10);
   const ohneSitzung = ausst && ausst > heute ? ausst : heute;
+  const grundAm = befreiungsgrundJeTag(rx, lead?.geburtsdatum);
   const sessions = Array.from({ length: Math.max(0, einheiten) }, (_, i) => {
     let dateStr = ohneSitzung;
     let code = rx.heilmittel_position || '';
@@ -165,23 +168,25 @@ export function betragFuerEinheiten({ rx, lead, sector, einheiten, heute = berli
       verordnungsdatum: rx.ausstellungsdatum || null,
       abrechnungscode,
     });
-    const zuzahlungsfrei = !!rx.zuzahlung_befreit || position_frei;
+    const tagFrei = grundAm(dateStr) !== null;
+    const zuzahlungsfrei = tagFrei || position_frei;
     return {
       preis_eur,
       zuzahlung_eur_position: zuzahlungsfrei ? 0 : zuzahlung_eur,
       position_frei: zuzahlungsfrei,
+      tagFrei,
     };
   });
+  const geleistet = ersterBehandlungstagDerVerordnung(rx, doneSessions.map((/** @type {any} */ s) => s.done_at), heute);
 
   const totals = /** @type {{ gesZuzahlung?: number }} */ (/** @type {unknown} */ (calcAbrechnungsfallZuzahlung({
     sessions,
-    patient: { geburtsdatum: lead?.geburtsdatum, befreit_im_jahr: rx.zuzahlung_befreit },
-    behandlungsende: new Date(),
     // Blattgebühr 10/15 € nach erstem ERBRACHTEN Behandlungstag; nichts erbracht → wie oben (#415)
-    ersterBehandlungstag: ersterBehandlungstagAus(doneSessions.map((/** @type {any} */ s) => s.done_at)) || ohneSitzung,
+    ersterBehandlungstag: geleistet || ohneSitzung,
     // Wie in abrechnung.routes.js: die Verordnungspauschale haengt an der Verordnung,
     // nicht an der einzelnen Position.
-    verordnung_zuzahlungsfrei: !!rx.zuzahlung_befreit,
+    pauschaleFrei: grundAm(geleistet || ohneSitzung) !== null,
+    verordnung_zuzahlungsfrei: sessions.length > 0 && sessions.every(s => s.tagFrei),
   })));
 
   return { betrag: r2(totals.gesZuzahlung ?? 0), preisProEinheit: sessions[0]?.preis_eur ?? 0 };
@@ -252,7 +257,7 @@ router.post('/zuzahlung/korrektur', async (/** @type {import('express').Request}
 
     const { data: rxRaw, error: rxErr } = await supabase
       .from('prescriptions')
-      .select('id, owner_id, patient_id, business_id, heilmittel_position, heilmittel_items, ausstellungsdatum, '
+      .select('id, owner_id, patient_id, business_id, heilmittel_position, heilmittel_items, ausstellungsdatum, behandlungsbeginn, '
         + 'anzahl_einheiten, zuzahlung_eur, zuzahlung_befreit, abrechnung_status, belegnummer, rezeptart, '
         + 'leads:patient_id (geburtsdatum), '
         + 'prescription_sessions (status, done_at, heilmittel_index)')
@@ -276,6 +281,7 @@ router.post('/zuzahlung/korrektur', async (/** @type {import('express').Request}
     let neuBetrag;
     let gerechnet = null;
     if (einheiten != null) {
+      await haengeBefreiungenAn(supabase, auth.tenantId, [rx]);
       gerechnet = betragFuerEinheiten({ rx, lead: rx.leads, sector, einheiten });
     }
     if (betragVorgabe != null) {
@@ -372,6 +378,8 @@ router.post('/zuzahlung/korrektur', async (/** @type {import('express').Request}
       ueberschrieben: betragVorgabe != null,
     });
   } catch (e) {
+    const fachlich = /** @type {{ status?: number, message?: string }} */ (e);
+    if (fachlich?.status === 422) return res.status(422).json({ error: fachlich.message });
     console.error('[zuzahlung/korrektur]', e);
     return res.status(500).json({ error: 'Server-Fehler: ' + (e instanceof Error ? e.message : String(e)) });
   }

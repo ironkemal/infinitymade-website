@@ -911,7 +911,7 @@ Trigger-DDL und Funktionskörper vollständig, Zahlen im Dateikopf). `sqlTreffer
 - **Warum:** Befreiungsausweise. Ob ein Patient zuzahlungsfrei ist, entscheidet über den abrechenbaren Betrag und darf nicht als Häkchen an der Verordnung hängen — es gilt zeitraumbezogen.
 - **Seit:** spätestens 18.05.2026 · `v11_billing_a2_tables` (Auto-Flag: `v19_befreiung_auto_flag`)
 - **Status:** aktiv
-- **Wer:** `module/zuzahlung-befreiung.js`, `uploadRxNachweise()`.
+- **Wer:** `module/zuzahlung-befreiung.js`, `uploadRxNachweise()`. Seit 22.12.2026 liest auch das Backend: `api-backend/billing/zuzahlung/tagesstatus.js` (`haengeBefreiungenAn`) für die Zuzahlung je Leistungstag in Kassendatei, Soll, Beleg, offenen Posten.
 - **Aufheben statt Löschen (`0166_messreihen_befreiung_schutz`, DSGVO-Audit B-02b, Ops #391 — SaaS angewandt 09.12.2026, Ledger 20261209005150):** Beleg (8 Jahre, `klassifikation.js`). Spalten `aufgehoben_am`/`aufgehoben_von`/`aufgehoben_grund`/`geaendert_von`. Trigger `zuzahlung_befreiung_schutz`: Clients dürfen nicht löschen (`BELEG_UNLOESCHBAR`) und nicht umhängen (`BELEG_UNVERAENDERBAR`); Aufheben nur mit Grund (`AUFHEBUNG_GRUND_FEHLT`), Zeitpunkt/Verfasser setzt die Datenbank; erneutes Speichern (upsert) setzt die Befreiung wieder in Kraft. Jede überschriebene Fassung landet in `zuzahlung_befreiung_historie`. `fn_is_patient_befreit` zählt aufgehobene nicht; `trg_befreiung_backfill_prescriptions` rechnet nicht abgerechnete Verordnungen neu. Beleg-Dateien bekommen je Upload einen eigenen Namen (kein Überschreiben).
 
 ### `zuzahlung_befreiung_historie`

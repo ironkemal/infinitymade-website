@@ -71,9 +71,9 @@ test('Invalid dates rejected; timestamp uses Berlin day at midnight boundary', (
 
 test('Copay transition blocks only unresolved affected cases', () => {
   assert.equal(has(run(['2026-01-02', '2026-01-10'], { patient_geburtsdatum: '2008-01-05' }), 'PHYSIO_ZUZAHLUNG_ALTERSWECHSEL_OFFEN'), true);
-  const extra = { ausstellungsdatum: '2025-12-01', zuzahlung_befreit: true };
-  assert.equal(has(run(['2025-12-20', '2026-01-02'], extra), 'PHYSIO_ZUZAHLUNG_JAHRESWECHSEL_OFFEN'), true);
-  assert.equal(run(['2025-12-20', '2026-01-02'], { ...extra, zuzahlung_befreit: false }).ok, true);
+  // Jahreswechsel: seit H1 rechnet zuzahlung/tagesstatus.js je Leistungstag (tagesstatus.test.js) — hier kein Halt mehr.
+  const extra = { ausstellungsdatum: '2025-12-01' };
+  for (const zuzahlung_befreit of [true, false]) assert.equal(run(['2025-12-20', '2026-01-02'], { ...extra, zuzahlung_befreit }).ok, true);
 });
 
 test('Unknown discharge status never defaults to standard billing', () => {

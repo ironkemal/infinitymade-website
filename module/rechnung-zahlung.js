@@ -352,7 +352,7 @@ export async function frageZahlungsstatus(invoiceId, {
   if (prescriptionId) {
     const { data } = await supabase
       .from('prescriptions')
-      .select('id, zuzahlung_eur, zuzahlung_befreit, zuzahlung_kassiert_am, zuzahlung_zahlart')
+      .select('id, therapie_bereich, zuzahlung_eur, zuzahlung_befreit, zuzahlung_kassiert_am, zuzahlung_zahlart')
       .eq('id', prescriptionId)
       .maybeSingle();
     rx = data || null;
@@ -368,8 +368,9 @@ export async function frageZahlungsstatus(invoiceId, {
 
   // Fall 2: offene Zuzahlung am Rezept → der Kassieren-Ablauf ist zuständig.
   // Nur dort entsteht der Kassenbuch-Beleg, den das Mahnwesen sehen muss.
+  // Podologie: der beim Abrechnen festgeschriebene Betrag gilt, nicht das Kennzeichen vom Ausstellungstag (H1).
   const offeneZuzahlung = rx
-    && !rx.zuzahlung_befreit
+    && (!rx.zuzahlung_befreit || rx.therapie_bereich === 'podo')
     && Number(rx.zuzahlung_eur) > 0;
 
   if (offeneZuzahlung && typeof kassiere === 'function') {

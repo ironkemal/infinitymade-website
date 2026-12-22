@@ -66,7 +66,8 @@ import { kasseAbrechnungsbereit } from './krankenkasse-suche.js?v=20261003e';
 import { zeigeAbrechnungAnsicht } from './abrechnung-ansicht.js?v=20261009rs';
 import { checkPrescriptionCompliance, istHarterRiegel, istBerichtOffen,
          frageBerichtFreigabe } from './abrechnung-freigabe.js?v=20261213f419';
-import { zuzahlungFuerRezept, zuzahlungFuerPodoVerordnung } from './zuzahlung-rechnen.js?v=20261214c1';
+import { ladeBefreiungen } from './zuzahlung-befreiung.js?v=20261222h1';
+import { zuzahlungFuerRezept, zuzahlungFuerPodoVerordnung } from './zuzahlung-rechnen.js?v=20261222h1';
 import { offeneEinheiten, vorausgewaehltPodo, frageOffeneEinheiten, gueltigBestaetigteIds, grundDaten } from './offene-einheiten.js?v=20261001e';
 import { podoPositionsFinder } from './podologie-positionen.js?v=20261101u';
 import { zuVieleBehandlungenJeTag } from './podo-behandlungstag-regel.js?v=20261003a';
@@ -517,7 +518,7 @@ export async function ladeAbrechnungAuswahl({ behalteProtokoll = false } = {}) {
 
   const PHYSIO_BASE_SELECT = `
         id, patient_id, kostentraeger_ik, krankenkasse_ik, heilmittel, heilmittel_position, heilmittel_items, anzahl_einheiten,
-        zuzahlung_eur, zuzahlung_befreit, ausstellungsdatum, icd10, is_blanko, is_lhb_bvb,
+        zuzahlung_eur, zuzahlung_befreit, ausstellungsdatum, behandlungsbeginn, icd10, is_blanko, is_lhb_bvb,
         bericht_angefordert, bericht_status, belegnummer, therapie_bereich,
         diagnosegruppe, frequenz, leitsymptomatik, arzt_id, doctor_lanr, doctor_bsnr,
         leads:patient_id(first_name,last_name,geburtsdatum,versichertenstatus,krankenkasse,versichertennummer,patientennummer),
@@ -578,6 +579,11 @@ export async function ladeAbrechnungAuswahl({ behalteProtokoll = false } = {}) {
   const fehlerhaft = [];
   let ausgefiltert = 0;
 
+  // Befreiung je Leistungstag (H1); ohne Nachweise rechnet die Liste nach dem Kennzeichen, die Datei prüft der Server.
+  const befreiungenFuer = (rxs) => ladeBefreiungen(ctx.supabase, ownerId, rxs)
+    .catch((e) => console.error('[abrechnung-auswahl/befreiung]', e?.message || e));
+  await befreiungenFuer(physioRes.data || []);
+
   // ── Physio/Ergo/Logo ─────────────────────────────────────────────────────
   for (const rx of physioRes.data || []) {
     if (!imZeitraum(rx.ausstellungsdatum, _st.zeitraumVon, _st.zeitraumBis)) { ausgefiltert++; continue; }
@@ -600,7 +606,7 @@ export async function ladeAbrechnungAuswahl({ behalteProtokoll = false } = {}) {
       verordnet: zz.verordnet,
       brutto: pos ? zz.brutto : 0,
       zuzahlung: pos ? zz.gesamt : 0,
-      befreit: !!rx.zuzahlung_befreit,
+      befreit: zz.befreit,
       // `!rx.heilmittel_position`, fehlender Patientenbezug und keine
       // erbrachte Sitzung sind wie die podologischen Strukturblocker NICHT
       // übersteuerbar — der Server wirft in allen drei Fällen unbedingt
@@ -642,6 +648,7 @@ export async function ladeAbrechnungAuswahl({ behalteProtokoll = false } = {}) {
     const behJeVord = {};
     for (const b of allBeh || []) (behJeVord[b.verordnung_id] ||= []).push(b);
     const finde = await podoPositionsFinder(ctx.supabase, allBeh || []);
+    await befreiungenFuer(podoBereit);
 
     // Reform S2.3b: beim Bereit-Setzen bestätigte Teilabrechnung gilt weiter,
     // wenn die offen-Zahl gleich blieb und kein künftiger Termin hängt. Fehler
@@ -698,7 +705,7 @@ export async function ladeAbrechnungAuswahl({ behalteProtokoll = false } = {}) {
         freigabeOffen: g.freigabeOffen,
         brutto: d.brutto,
         zuzahlung: d.gesamt,
-        befreit: !!v.zuzahlung_befreit,
+        befreit: d.befreit,
         blockiert: false,
         hinweise: [],
         hpnrs,

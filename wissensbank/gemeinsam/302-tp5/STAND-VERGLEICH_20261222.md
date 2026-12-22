@@ -100,7 +100,7 @@ Sayfada olup bizde olmayanlar (yeni Stand değil, hiç alınmamış): Anlage 5 �
 ilk tedavi günü ≤ 31.12.2026 → BES/GZF Pauschale 10,00; ≥ 01.01.2027 → 15,00; tavan Brutto − %10; dosya tarihi < 01.02.2027 → UNH 21, ≥ 01.02.2027 → UNH 22.
 Stichtag dayanağı: Physio Anlage 2 ab 2027 (W-39) açıkça yazıyor; Podo/Ergo/SSSST § 8 „erster Behandlungstag" diyor, 10→15 geçişine uygulanması yorum. TA'nın kendisi Stichtag söylemiyor.
 
-**Eksik, düzeltilmedi (Kemal'in kararı bekleniyor):**
+**Eksikti, 22.12.2026'da düzeltildi (Kemal onayı: „Üçünü de düzelt"):** kanıt sütunu düzeltmeden önceki durumu gösterir.
 
 | # | Eksik | Kanıt (gerçek mapper, saat 20.01.2027) | Yer |
 |---|---|---|---|
@@ -108,5 +108,15 @@ Stichtag dayanağı: Physio Anlage 2 ab 2027 (W-39) açıkça yazıyor; Podo/Erg
 | H2 | Eski programda 2026'da başlamış reçete, eski günler girilmediyse 15 € alır. Podo'da yalnız ekran uyarısı; `behandlungsbeginn` okunur ama kullanılmaz | Physio, `behandlungsbeginn` 20.12.2026, seanslar yalnız Ocak → 15,00 (olması gereken 10,00) | `builder.js:401` · `abrechnung.routes.js:1130, 4198` |
 | H3 | V21 taslağı 01.05.2027'den sonra gönderilirse durduran yok; sürüm yalnız üretimde denetlenir | kod okuması (gönderim yolunda `tp5VersionZulaessig` çağrısı yok) | `kostentraeger/stichtag-pruefung.js` |
 
-Gün bazlı doğru hesap hazır ama bağlı değil: `calcAbrechnungsfallZuzahlungProTag` (`calculator.js:267`). Bağlanırken `pauschaleFrei` açıkça verilmeli; KZ 5'te varsayılan 0 €.
-Belgede cevabı olmayan: ilk tedavi günü 2027'de ama reçete 2026'da muafken yazılmışsa KZ 3 mü 5 mi; 18 yaş geçişinde Pauschale.
+**Düzeltme:**
+- **H1:** `api-backend/billing/zuzahlung/tagesstatus.js` muafiyeti ve yaşı tedavi gününe göre belirler; iki mapper, tahsil edilecek tutar, fiş, açık alacaklar, ihtar ve düzeltme önizlemesi oradan okur. KZ, [reçete günü, tedavi günleri] dizisindeki değişim sayısından çıkar: 0 → 1/3, 1 → 4/5. Tarayıcı aynası `module/zuzahlung-rechnen.js` (`befreitAm`), eşlik testi `module/zuzahlung-tage.test.js`.
+- **H1, dosya durur (422):** birden fazla değişim (`ZUZAHLUNG_STATUS_MEHRFACH`) · yalnız bayrak var, belge yok ve seri yıl aşıyor (`BEFREIUNGSNACHWEIS_FEHLT`) · geçersiz belge tarihi (`BEFREIUNGSNACHWEIS_UNGUELTIG`) · Physio/Ergo/Logo'da seri içinde 18 yaş (`…ALTERSWECHSEL_OFFEN`).
+- **H2:** Podo aktarımı ilk tedavi gününü artık kaydeder, düzenleme ve yeni tedavi onu silmez; ekrandaki tutar 10 € olur. Kasa dosyası eski günler girilene kadar durur (`BEHANDLUNGSTAGE_FEHLEN`), çünkü eksik günlerle kısmi fatura kesilemez. Physio/Ergo aktarımı başlamış reçeteyi zaten reddeder.
+- **H3:** `stichtag-pruefung.js` dosyanın sürümünü gönderim gününe karşı denetler (`TP5_VERSION_GEAENDERT`, 409, „neu erzeugen").
+
+**Yorum, gerçek kullanımdan önce bir kasayla teyit edilecek (gkv-302):** reçete günü karşılaştırma tabanı sayılır; bu yüzden muafken yazılıp ilk günü pflichtig olan reçete KZ 5, tersi KZ 4 alır. Podo'da seri içindeki 18 yaş geçişi de KZ 5.
+
+**Açık, düzeltilmedi:**
+- **H4 (yeni bulgu):** Anlage 1 V21 Pauschale tavanını fallın **toplam** Brutto'su eksi yüzde payı olarak yazar; kod yalnız zuzahlungspflichtig Brutto'yu alır (`calculator.js`, `builder.js`, `preflight.js`, `zuzahlung-rechnen.js`). Yalnız pflichtig Brutto yaklaşık 11 € (2027: 17 €) altındaysa fark eder, hasta lehine az ister.
+- **Ergo/Logo:** `resolvePositionsnummer` Abrechnungscode 23/26'yı tanımaz, bu alanlarda kasa dosyası bugün hiç üretilemiyor; kural ortak fonksiyonda test edildi.
+- **SQL `rechnung_zahlung_buchen`:** bayrak doluysa `zuzahlung_kassiert_am` notunu atlar (şema değişikliği ister). Bakiye kasa defterinden okunduğu için tutar doğru kalır.

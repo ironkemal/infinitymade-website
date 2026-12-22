@@ -51,6 +51,20 @@ test('„Zuzahlung extern“: keine Zuzahlung und keine Zuzahlungsrechnung, der 
   assert.equal(r.zuzahlungExtern, true);
 });
 
+test('H1: befreit ausgestellt, im neuen Jahr behandelt → offene Zuzahlung; weiter befreit → keine', async () => {
+  for (const [befreiungen, soll] of /** @type {Array<[any[], number | undefined]>} */ ([
+    [[{ jahr: 2026, befreit_bis: '2026-12-31' }], 24.15],   // 3 × 3,05 + 15
+    [[{ jahr: 2026, befreit_bis: '2026-12-31' }, { jahr: 2027, befreit_bis: '2027-12-31' }], undefined],
+  ])) {
+    const t = /** @type {any} */ (bestand());
+    t.prescriptions = [kg(301, { patient_id: ID(701), zuzahlung_befreit: true,
+      prescription_sessions: [4, 6, 8].map((d) => ({ id: `s${d}`, status: 'done', done_at: `2027-01-0${d}T09:00:00Z`, heilmittel_index: 0 })) })];
+    t.zuzahlung_befreiung = befreiungen.map((b, i) => ({ id: `bf${i}`, owner_id: 'o', patient_id: ID(701), befreit_ab: `${b.jahr}-01-01`, aufgehoben_am: null, ...b }));
+    const { posten } = await ladeOffenePosten({ supabase: db(t), tenantId: 'o', heute: '2027-01-20' });
+    assert.equal(posten.find((p) => p.id === ID(301))?.betrag, soll);
+  }
+});
+
 test('Podologie: nur erbrachte Behandlungen, Stornos zählen nicht', async () => {
   const t = /** @type {any} */ (bestand());
   t.prescriptions = [kg(201, { therapie_bereich: 'podo', heilmittel_position: null, prescription_sessions: [] }), kg(202, { therapie_bereich: 'podo', prescription_sessions: [] })];

@@ -9,7 +9,7 @@
 //   Ausfall       status 'offen', ohne Zeitfenster.
 //   Zuzahlung     Forderung aus zuzahlung/verordnung-soll.js − Kassenbuch − was per VKZ 03 schon bei der Kasse
 //                 gefordert ist. Erst ab der ersten erbrachten Behandlung (gkv-302 14.12.2026: eine Rechnung macht
-//                 sie nicht früher fällig). Nie bei Befreiung, nie bei „Zuzahlung extern“. Zuzahlungsrechnung und
+//                 sie nicht früher fällig). Nie für befreite Tage, nie bei „Zuzahlung extern“. Zuzahlungsrechnung und
 //                 Verordnung sind EINE Forderung, der Betrag kommt von der Verordnung.
 //   Eine Mahnung „bezahlt“/„abgeschrieben“ ändert die Forderung nicht (mahnwesen.routes.js) — nur ein Beleg tut das.
 //   Nicht berechenbare Zuzahlungen werden gezählt (`ungeklaert`), nie als 0 € ausgegeben.
@@ -21,7 +21,7 @@ import { verordnungFestschreiben } from '../api/betriebsart.js';
 import { SALDO_BELEGARTEN, istZuzahlungBezahlt, saldoJeRezept } from '../zuzahlung/bezahlt.js';
 import { SOLL_FELDER, ermittleZuzahlungSollStapel } from '../zuzahlung/verordnung-soll.js';
 
-const RX_FELDER = `${SOLL_FELDER}, patient_id, business_id, patient_name, zuzahlung_kassiert_am, name:patient_id (first_name, last_name)`;
+const RX_FELDER = `${SOLL_FELDER}, business_id, patient_name, zuzahlung_kassiert_am, name:patient_id (first_name, last_name)`;
 /** Zuzahlungsforderung liegt bei der Kasse (§ 43c SGB V, Anlage 1 Kap. 7.4.2) — vorher ist sie nur vorbereitet. */
 const BEI_DER_KASSE = new Set(['gesendet', 'accepted', 'paid']);
 const ZUZAHLUNGS_TYPEN = new Set(['zuzahlung', 'gkv']);
@@ -132,9 +132,10 @@ export async function ladeOffenePosten({ supabase, tenantId, heute = berlinHeute
     }, cent(a.amount_eur), 0);
   }
 
-  // Nur was schon fällig sein kann: erbracht, podologisch (deren Behandlungen lädt der Stapelweg).
-  const kandidaten = verordnungen.filter((/** @type {any} */ r) => !r.zuzahlung_befreit && (r.therapie_bereich === 'podo'
-    || (r.prescription_sessions || []).some((/** @type {any} */ s) => s.status === 'done')));
+  // Nur was schon fällig sein kann: erbracht, podologisch (deren Behandlungen lädt der Stapelweg). Das Kennzeichen
+  // `zuzahlung_befreit` siebt nicht aus: es gilt für den Ausstellungstag, im neuen Jahr kann Zuzahlung anfallen (H1).
+  const kandidaten = verordnungen.filter((/** @type {any} */ r) => r.therapie_bereich === 'podo'
+    || (r.prescription_sessions || []).some((/** @type {any} */ s) => s.status === 'done'));
   const ids = kandidaten.map((/** @type {any} */ r) => r.id);
   const [sollJeRx, belege, kassenforderungen] = await Promise.all([
     ermittleZuzahlungSollStapel({ supabase, rxs: kandidaten, tenantId, sector: inhaber.data?.sector || null, heute }),
@@ -155,6 +156,7 @@ export async function ladeOffenePosten({ supabase, tenantId, heute = berlinHeute
   for (const rx of kandidaten) {
     const s = sollJeRx.get(rx.id);
     const ist = saldo.get(rx.id) || 0;
+    if (s?.totals.befreiungsgrund) continue;   // alle Tage befreit oder unter 18
     if (!s || s.unbekannt) {
       if (cent(ist) <= 0 && !rx.zuzahlung_kassiert_am && !beiKasse.has(rx.id)) ungeklaert.push({ id: rx.id, business_id: rx.business_id || null });
       continue;

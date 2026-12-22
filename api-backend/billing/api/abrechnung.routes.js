@@ -54,7 +54,7 @@ import { renderZuzahlungsrechnung } from '../pdf/zuzahlungsrechnung.template.js'
 import { renderRzgQuittung } from '../pdf/rzg-quittung.template.js';
 import { renderRezeptvorderseite } from '../pdf/rezeptvorderseite.template.js';
 import { baueZuBelegZeile, zuDruckDaten, zuBelegVeraltet, baueGegenbeleg, ladeAktivenZuBeleg, zuBelegStatusFuerSaldo } from '../zuzahlung/zu-beleg.js';
-import { isUnter18 } from '../zuzahlung/calculator.js';
+import { haengeBefreiungenAn, zuzahlungFuerKassendatei } from '../zuzahlung/tagesstatus.js';
 import { resolvePreis } from '../preise/resolver.js';
 import { physioLeistungszeilen } from '../codes/physio-leistungszeilen.js';
 import { SOLL_SITZUNGSFELDER, ermittleZuzahlungSoll, ladeVerordnungFuerSoll } from '../zuzahlung/verordnung-soll.js';
@@ -586,10 +586,8 @@ function mapPrescriptionToDtaShape(rx, lead, doctor, therapistCerts = null, sect
   }
   const resolvedPos = resolvePositionsnummer(stored, abrechnungscode);
 
-  // Aufsteigend sortiert: die letzte Sitzung entscheidet ueber Zuzahlungs-
-  // befreiung wegen Alters (isUnter18() unten) — ohne Sortierung waere
-  // `doneSessions[length-1]` nur "die zuletzt aus der DB gelesene", nicht die
-  // chronologisch letzte (fonksiyon-ustasi-Fund, O-101, 14.09.2026).
+  // Aufsteigend sortiert — die DB liefert keine feste Reihenfolge
+  // (fonksiyon-ustasi-Fund, O-101, 14.09.2026).
   const doneSessions = (rx.prescription_sessions || [])
     .filter(s => s.status === 'done')
     .sort((a, b) => (a.done_at || '').localeCompare(b.done_at || ''));
@@ -609,6 +607,9 @@ function mapPrescriptionToDtaShape(rx, lead, doctor, therapistCerts = null, sect
       throw error;
     }
   }
+
+  // Befreiung und Alter je Leistungstag, Kennzeichen und Pauschale (zuzahlung/tagesstatus.js).
+  const zuz = zuzahlungFuerKassendatei({ rx, geburtsdatum: lead?.geburtsdatum, tage: doneSessions.map(s => s.done_at) });
 
   // Kombi-Termin-Zeilen mit heilmittel_index > 0 meinen ein ANDERES Heilmittel
   // der Verordnung. Wenn heilmittel_items mit Einheiten vorliegt, wird jede Zeile
@@ -658,7 +659,7 @@ function mapPrescriptionToDtaShape(rx, lead, doctor, therapistCerts = null, sect
       datumLeistung: dateStr,
       anzahl: z.anzahl,
       einzelbetrag,
-      zuzahlungProPos: rx.zuzahlung_befreit ? 0 : zuzahlungProPos,
+      zuzahlungProPos: zuz.freiAm(dateStr) ? 0 : zuzahlungProPos,
       therapistId,
       requiredCert,
       hasCert,
@@ -746,15 +747,12 @@ function mapPrescriptionToDtaShape(rx, lead, doctor, therapistCerts = null, sect
       // dta/builder.js, dta/preflight.js, billing/utils/abrechnung-zeilen.js)
       // wurden im selben Commit auf '3' umgestellt.
       //
-      // U18-Befreiung (§ 43c/§ 61 SGB V) — vorher NUR in den Druckwegen geprüft
-      // (calcAbrechnungsfallZuzahlung → isUnter18()), die DTA kannte nur das
-      // manuelle Flag rx.zuzahlung_befreit. Ein minderjähriger Patient ohne
-      // gesetztes Flag bekam in der Kassendatei Zuzahlung berechnet, auf dem
-      // Papier nicht — zwei Wahrheiten fuer dieselbe Behandlung (gkv-302-Fund,
-      // O-101). Referenzdatum wie im Druckweg: letzte erbrachte Sitzung.
-      zuzahlungskennzeichen:    (rx.zuzahlung_befreit
-                                  || isUnter18(lead?.geburtsdatum, doneSessions[doneSessions.length - 1]?.done_at))
-                                  ? '1' : '3',
+      // Seit 22.12.2026 (H1) je Leistungstag statt aus dem Kennzeichen am Ausstellungstag:
+      // '4'/'5', wenn Befreiung oder Volljährigkeit während der Serie wechseln.
+      zuzahlungskennzeichen:    zuz.kennzeichen,
+      // Immer ausdrücklich: bei '5' nimmt der Builder ohne Angabe „keine Pauschale“ an — falsch,
+      // wenn alle Leistungen erst nach dem Wechsel liegen.
+      pauschaleFrei:            zuz.pauschaleFrei,
       kostentraegerIk:          rx.kostentraeger_ik,
       // Karten-IK: Pflicht (oben geprüft), KEIN Rückfall auf kostentraegerIk.
       krankenkasseIk:           rx.krankenkasse_ik,
@@ -848,6 +846,7 @@ async function physioPublikationV1Create({ req, res, userId, tenantId, profile, 
   dasIk, dasName, das, rxRows, therapistCerts, tenantSector, berichtUebersteuert, berichtGrund, ktWarnungen }) {
   const key = String(req.headers['idempotency-key'] || req.body?.idempotencyKey || '');
   const now = new Date();
+  await haengeBefreiungenAn(supabase, tenantId, rxRows);
   const prescriptions = rxRows.map(r => mapPrescriptionToDtaShape(r, r.leads, r.aerzte, therapistCerts, tenantSector));
   // Sitzungs-IDs in derselben Reihenfolge wie die Mapper-Sitzungen (physioLeistungszeilen ist deterministisch).
   const sitzungsIds = rxRows.map((r, i) => {
@@ -1228,6 +1227,10 @@ router.post('/abrechnung/create', async (req, res) => {
       });
     }
 
+    // ---- map prescriptions ---- (vor der Nummernvergabe: ein 422 darf keine Nummer verbrauchen)
+    await haengeBefreiungenAn(supabase, tenantId, rxRows);
+    const prescriptions = rxRows.map(r => mapPrescriptionToDtaShape(r, r.leads, r.aerzte, therapistCerts, tenantSector));
+
     // ---- numbering ----
     const now = new Date();
     const { year, week } = isoWeek(now);
@@ -1243,9 +1246,6 @@ router.post('/abrechnung/create', async (req, res) => {
     // Schritt 1.7 (20.09.2026): Betriebsart je Paar (Inhaber x Datenannahmestelle).
     // Ausnahme in betriebsart_empfaenger hat Vorrang vor dem Vorgabewert aus terapeut_zertifikat.
     const betriebsart = await ladeBetriebsart({ ownerId: tenantId, empfaengerIk: dasIk, cert, db: supabase });
-
-    // ---- map prescriptions ----
-    const prescriptions = rxRows.map(r => mapPrescriptionToDtaShape(r, r.leads, r.aerzte, therapistCerts, tenantSector));
 
     // ---- build DTA (preflight runs first; rejects file if DMRZ would reject) ----
     let dta;
@@ -3248,7 +3248,7 @@ router.get('/prescription/:id/zuzahlungsrechnung', async (req, res) => {
     // ---- Soll ----
     // Dieselbe Funktion wie Anzeige und Kasse (Ops #419). Physio/Ergo: volle Menge ab dem ersten Termin,
     // noch nicht erbrachte Zeilen tragen `geplant`. JEDE Leistung an ihrem EIGENEN Leistungsdatum (O-97);
-    // `position_frei` gilt je Zeile (O-101), die Befreiung der Verordnung global.
+    // `position_frei` gilt je Position (O-101), `tag_frei` je Leistungstag (Befreiung/Alter, H1).
     let zuSoll;
     try { zuSoll = await ermittleZuzahlungSoll({ supabase, rx, tenantId, sector: tenantSector }); }
     catch (e) { console.error('[zuzahlungsrechnung/soll]', e?.code || e?.name || 'Fehler'); return res.status(e?.status || 500).type('text/plain').send(e?.status ? e.message : 'Behandlungen konnten nicht geladen werden'); }
@@ -3256,20 +3256,19 @@ router.get('/prescription/:id/zuzahlungsrechnung', async (req, res) => {
     if (zuSoll.volleMenge && zuSoll.unbekannt) return res.status(422).type('text/plain').send(PREIS_FEHLT);
     const doneSessions = zuSoll.erbracht.sitzungen.filter(s => !s.geplant);
     const resolvedSessions = zuSoll.zeilen;
-    const zuzahlungBefreitVerordnung = !!rx.zuzahlung_befreit;
     const totals = sollFuerBeleg(zuSoll);
     // Über 250 € keine Kleinbetragsrechnung mehr → Steuernummer/USt-IdNr. Pflicht (§ 14 Abs. 4 UStG).
     { const fehlendGross = fehlendePflichtangaben(praxisProfil, { betrag: totals?.gesZuzahlung });
       if (fehlendGross.length > 0) { res.set('Content-Type', 'text/html; charset=utf-8'); return res.status(400).send(pflichtangabenHinweisHtml(fehlendGross)); } }
 
-    const printSessions = resolvedSessions.map(({ session: s, preis_eur, zuzahlung_eur, position_frei, label }) => ({
+    const printSessions = resolvedSessions.map(({ session: s, preis_eur, zuzahlung_eur, position_frei, tag_frei, label }) => ({
       session_id: s.id,
       datum: s.geplant ? null : s.done_at,   // noch nicht erbracht: kein Leistungsdatum behaupten
       ...(s.geplant ? { geplant: true } : {}),
       position: s.code,
       bezeichnung: label || rx.heilmittel || bereichTexte(tenantSector).leistung,
       brutto: preis_eur,
-      zuzahlung: (zuzahlungBefreitVerordnung || position_frei) ? 0 : zuzahlung_eur
+      zuzahlung: (tag_frei || position_frei) ? 0 : zuzahlung_eur
     }));
 
     const praxisDruck = {
@@ -3642,16 +3641,15 @@ router.get('/prescription/:id/rechnung', async (req, res) => {
       try { zuSoll = await ermittleZuzahlungSoll({ supabase, rx, tenantId, sector: tenantSector }); }
       catch (e) { console.error('[rechnung/print/soll]', e?.code || e?.name || 'Fehler'); return res.status(e?.status || 500).type('text/plain').send(e?.status ? e.message : 'Behandlungen konnten nicht geladen werden'); }
       const resolvedSessions = zuSoll.zeilen;
-      const zuzahlungBefreitVerordnung = !!rx.zuzahlung_befreit;
       if (zuSoll.quelle === 'keine_gesetzliche') return res.status(422).type('text/plain').send(KEINE_GESETZLICHE_ZUZAHLUNG);
       if (zuSoll.volleMenge && zuSoll.unbekannt) return res.status(422).type('text/plain').send(PREIS_FEHLT);
       const totals = sollFuerBeleg(zuSoll);
-      const printSessions = resolvedSessions.map(({ session: s, zuzahlung_eur, position_frei, label }) => ({
+      const printSessions = resolvedSessions.map(({ session: s, zuzahlung_eur, position_frei, tag_frei, label }) => ({
         datum: s.geplant ? null : s.done_at,
         geplant: !!s.geplant,
         position: s.code,
         bezeichnung: label || rx.heilmittel || bereichTexte(tenantSector).leistung,
-        zuzahlung: (zuzahlungBefreitVerordnung || position_frei) ? 0 : zuzahlung_eur
+        zuzahlung: (tag_frei || position_frei) ? 0 : zuzahlung_eur
       }));
       html = renderRzgQuittung({
         praxis: praxisData,
@@ -4281,6 +4279,7 @@ router.post('/abrechnung/preflight', async (req, res) => {
     // eine Liste, kein Alles-oder-nichts-Torwächter. Vorher hätte ein einziger
     // Werfer die ganze Anfrage in den generischen catch unten geschickt und den
     // spezifischen 422-Status verschluckt.
+    await haengeBefreiungenAn(supabase, tenantId, rxRows);
     const prescriptions = [];
     for (const r of rxRows) {
       if (mapFehler.some(m => m.prescriptionId === r.id && m.severity === 'stop')) continue;
@@ -4382,13 +4381,12 @@ function mapVerordnungToDtaShape(vord, lead, arzt, behandlungen) {
   const podoLegs = legsFuer('podologie');
   const abrechnungscode = abrechnungscodeAusLegs(podoLegs);
 
-  // Letzte Behandlung entscheidet ueber U18-Befreiung (isUnter18() unten) —
-  // gleiches Referenzdatum-Prinzip wie im physio-Mapper.
-  const letzteBehandlungsdatum = behandlungen
-    .map(b => b.behandlungsdatum)
-    .filter(Boolean)
-    .sort()
-    .at(-1);
+  // Befreiung und Alter je Leistungstag — wie im physio-Mapper (zuzahlung/tagesstatus.js).
+  const zuz = zuzahlungFuerKassendatei({
+    rx: vord, geburtsdatum: lead?.geburtsdatum, podo: true,
+    tage: behandlungen.map(b => b.behandlungsdatum),
+    altsystemTage: new Set(behandlungen.filter(b => b.herkunft === 'altsystem').map(b => b.behandlungsdatum)).size,
+  });
 
   // Flatten: each behandlung × each hpnr_code = one session entry
   const sessions = [];
@@ -4409,7 +4407,7 @@ function mapVerordnungToDtaShape(vord, lead, arzt, behandlungen) {
         datumLeistung:    datum,
         anzahl:           1,
         einzelbetrag,
-        zuzahlungProPos:  vord.zuzahlung_befreit ? 0 : zuzahlungRaw,
+        zuzahlungProPos:  zuz.freiAm(datum) ? 0 : zuzahlungRaw,
         therapistId:      null,
         requiredCert:     null,
         hasCert:          true,
@@ -4483,10 +4481,9 @@ function mapVerordnungToDtaShape(vord, lead, arzt, behandlungen) {
       // aus dem Freitext stand hier bis zum 19.09.2026 und war eine Angabe,
       // die es in der Podologie fachlich nicht gibt.
       therapiefrequenz:      therapiefrequenzFuer('podologie', frequenzToDigit(vord.frequenz)),
-      // O-101 — Wert + U18-Befreiung wie im physio-Mapper oben begründet.
-      zuzahlungskennzeichen: (vord.zuzahlung_befreit
-                               || isUnter18(lead?.geburtsdatum, letzteBehandlungsdatum))
-                               ? '1' : '3',
+      // O-101 / H1 — Werte wie im physio-Mapper oben begründet.
+      zuzahlungskennzeichen: zuz.kennzeichen,
+      pauschaleFrei:         zuz.pauschaleFrei,
       kostentraegerIk:       vord.kostentraeger_ik,
       // Karten-IK: Pflicht (oben geprüft), KEIN Rückfall auf kostentraegerIk.
       krankenkasseIk:        vord.krankenkasse_ik,
@@ -4635,7 +4632,7 @@ router.post('/abrechnung/create-podologie', async (req, res) => {
     // BEVOR irgendetwas erzeugt wird. Zähler: nicht stornierte Behandlungen.
     const { data: behsOffen, error: behsOffenErr } = await supabase
       .from('podologie_behandlungen')
-      .select('id, verordnung_id, behandlungsdatum, hpnr_codes')
+      .select('id, verordnung_id, behandlungsdatum, hpnr_codes, herkunft')
       .is('storniert_am', null)
       .eq('owner_id', tenantId)
       .in('verordnung_id', verordnungIds)
@@ -4847,6 +4844,7 @@ router.post('/abrechnung/create-podologie', async (req, res) => {
     }
 
     // ---- map to DTA shape ----
+    await haengeBefreiungenAn(supabase, tenantId, vords);
     const prescriptions = (vords || []).map(v =>
       mapVerordnungToDtaShape(v, v.leads, v.aerzte, behByVord[v.id] || [])
     );
@@ -5446,7 +5444,7 @@ router.post('/abrechnung/korrektur', async (req, res) => {
 
       const { data: behs, error: behsErr } = await supabase
         .from('podologie_behandlungen')
-        .select('id, verordnung_id, behandlungsdatum, hpnr_codes')
+        .select('id, verordnung_id, behandlungsdatum, hpnr_codes, herkunft')
         // ⛔ Wie im create-Weg: stornierte Behandlungen gehoeren auch in eine
         // KORREKTURrechnung nicht hinein (Migration 0026).
         .is('storniert_am', null)
@@ -5483,6 +5481,7 @@ router.post('/abrechnung/korrektur', async (req, res) => {
     }
 
     // ---- abbilden, jede Zeile mit ihrem URI-Ursprung ----
+    await haengeBefreiungenAn(supabase, tenantId, rxRows);
     const quellen = [];
     const prescriptions = zeilen.map(z => {
       const rx = rxById.get(z.prescription_id);
@@ -5882,5 +5881,8 @@ mountZuzahlungsforderungRoutes(router, {
 
 // § 302 SGB V — Podologie Empfangsnachweis (M1.9)
 mountPodoEmpfangsnachweisRoutes(router, { supabase });
+
+// Für Tests: beide Mapper bis in Kennzeichen, Beträge und Datei (zuzahlung/tagesstatus.test.js).
+export { mapPrescriptionToDtaShape, mapVerordnungToDtaShape };
 
 export default router;

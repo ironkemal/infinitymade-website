@@ -128,6 +128,18 @@ test('Frische Befreiung oder entfernte Abrechnung: kein Schreiben', async () => 
     assert.equal(result.inserts.length, 0);
   }
 });
+test('Podologie: festgeschriebener Betrag ist trotz Kennzeichen vom Ausstellungstag mahnbar (H1)', async () => {
+  const podo = { therapie_bereich: 'podo', zuzahlung_befreit: true };
+  const result = await create({ rx: { id: '12345678-rx-test', owner_id: 'owner-test', patient_id: 'patient-test', zuzahlung_eur: 30, abrechnung_id: 'billing-test',
+    ausstellungsdatum: '2026-01-01', zuzahlung_kassiert_am: null, leads: { first_name: 'Test', last_name: 'Patient' }, ...podo } });
+  assert.equal(result.status, 200);
+  assert.equal(result.inserts[0].amount_eur, 30);
+  for (const fresh of [{ zuzahlung_eur: 0 }, { therapie_bereich: 'physio' }]) {
+    const r = await create({ rx: { ...result.rx }, fresh });
+    assert.equal(r.status, 400);
+    assert.equal(r.inserts.length, 0);
+  }
+});
 test('Fremder Mandant und Mitarbeiter bleiben ausgeschlossen', async () => {
   const employee = await create({ role: 'employee' });
   assert.equal(employee.status, 403);

@@ -17,6 +17,9 @@
  * zuletzt gespeicherten — wer nachträglich eine frühere erfasst, verschiebt ihn
  * nach vorn. Deshalb wird nach jedem Speichern das Minimum gelesen statt das
  * gerade gespeicherte Datum zu setzen.
+ *
+ * Ausnahme Altsystem (H2, 22.12.2026): der Import kennt den ersten Tag im alten Programm. Er bleibt stehen, bis alle
+ * dort erbrachten Tage nachgetragen sind — sonst würde aus 10 € Verordnungspauschale (Beginn 2026) still 15 €.
  */
 
 /**
@@ -24,9 +27,10 @@
  * @param {string} verordnungId  prescriptions.id
  * @param {string|null} [aktuell]  bisher bekannter Beginn (YYYY-MM-DD) oder null
  * @param {string} [tabelle]     Standard `prescriptions`
+ * @param {string|null} [hinweise]  `prescriptions.hinweise` — trägt den Import-Vermerk
  * @returns {Promise<{ok:boolean, geaendert:boolean, beginn:string|null, fehler?:string}>}
  */
-export async function leiteBehandlungsbeginnAb(sb, verordnungId, aktuell = null, tabelle = 'prescriptions') {
+export async function leiteBehandlungsbeginnAb(sb, verordnungId, aktuell = null, tabelle = 'prescriptions', hinweise = null) {
   if (!sb || !verordnungId) return { ok: true, geaendert: false, beginn: aktuell };
 
   const { data, error } = await sb.from('podologie_behandlungen')
@@ -39,6 +43,14 @@ export async function leiteBehandlungsbeginnAb(sb, verordnungId, aktuell = null,
 
   const erste = data?.[0]?.behandlungsdatum || null;
   if (!erste || erste === aktuell) return { ok: true, geaendert: false, beginn: aktuell || erste };
+
+  const imAltsystem = Number(/Teilweise im Altsystem erbracht: (\d+)/.exec(String(hinweise || ''))?.[1]) || 0;
+  if (aktuell && aktuell < erste && imAltsystem) {
+    const { data: alte, error: e1 } = await sb.from('podologie_behandlungen')
+      .select('behandlungsdatum').eq('verordnung_id', verordnungId).eq('herkunft', 'altsystem').is('storniert_am', null);
+    if (e1) return { ok: false, geaendert: false, beginn: aktuell, fehler: e1.message };
+    if (new Set((alte || []).map((/** @type {{ behandlungsdatum: string }} */ b) => b.behandlungsdatum)).size < imAltsystem) return { ok: true, geaendert: false, beginn: aktuell };
+  }
 
   const { error: e2 } = await sb.from(tabelle).update({ behandlungsbeginn: erste }).eq('id', verordnungId);
   // Ein gesperrter Datensatz (eingereicht/abgerechnet) darf die Dokumentation

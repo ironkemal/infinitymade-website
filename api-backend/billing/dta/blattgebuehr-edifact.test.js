@@ -12,9 +12,9 @@ const JAN = ['2027-01-04', '2027-01-11', '2027-01-18'];
 
 /**
  * @param {string} datum @param {string[]} tage
- * @param {{ kz?: string, frei?: number[], vkz?: string, einzel?: number, zu?: number }} [o]
+ * @param {{ kz?: string, frei?: number[], pauschaleFrei?: boolean, vkz?: string, einzel?: number, zu?: number }} [o]
  */
-function datei(datum, tage, { kz = '3', frei = [], vkz = '01', einzel = 30, zu = 3 } = {}) {
+function datei(datum, tage, { kz = '3', frei = [], pauschaleFrei, vkz = '01', einzel = 30, zu = 3 } = {}) {
   const f = /** @type {any} */ (structuredClone(physioFixture));
   f.rechnung.datum = datum;   // preflight:false in der Fixture — Leistungstage liegen heute noch in der Zukunft
   f.vkz = vkz;
@@ -22,6 +22,7 @@ function datei(datum, tage, { kz = '3', frei = [], vkz = '01', einzel = 30, zu =
   const p = f.prescriptions[0];
   p.verordnung.ausstellungsdatum = '2026-12-15';
   p.verordnung.zuzahlungskennzeichen = kz;
+  if (pauschaleFrei !== undefined) p.verordnung.pauschaleFrei = pauschaleFrei;   // so setzen es beide Mapper (tagesstatus.js)
   p.sessions = tage.map((d, i) => ({
     positionsnummer: '20501', datumLeistung: d, anzahl: 1, einzelbetrag: einzel,
     zuzahlungProPos: frei.includes(i) ? 0 : zu, position_frei: frei.includes(i),
@@ -50,6 +51,8 @@ for (const [name, datum, tage, opt, geld, version] of /** @type {Array<[string, 
   ['Deckel Brutto − 10 %',          '2027-01-20', ['2027-01-04'], { einzel: 12, zu: 1.2 }, 'BES+12,00+12,00+1,20+10,80', '21'],
   ['KZ 4: 2026 pflichtig → frei',   '2027-01-20', DEZ, { kz: '4', frei: [1, 2] }, 'BES+90,00+13,00+3,00+10,00', '21'],
   ['KZ 5: 2026 frei → pflichtig',   '2027-01-20', DEZ, { kz: '5', frei: [0] }, 'BES+90,00+6,00+6,00+0,00', '21'],
+  ['H1: Dez frei, Jan pflichtig',   '2027-01-20', DEZ, { kz: '5', frei: [0], pauschaleFrei: true }, 'BES+90,00+6,00+6,00+0,00', '21'],
+  ['H1: frei ausgestellt, ab Jan',  '2027-01-20', JAN, { kz: '5', pauschaleFrei: false }, 'BES+90,00+24,00+9,00+15,00', '21'],
   ['VKZ 03, Beginn 2026',           '2027-03-01', DEZ, { kz: '2', vkz: '03' }, 'GZF+19,00+9,00+10,00', '22'],
   ['VKZ 03, Beginn 2027',           '2027-03-01', JAN, { kz: '2', vkz: '03' }, 'GZF+24,00+9,00+15,00', '22'],
 ])) {
@@ -61,3 +64,10 @@ for (const [name, datum, tage, opt, geld, version] of /** @type {Array<[string, 
     assert.equal(/** @type {string} */ (d.ges).split('+')[geld.startsWith('BES') ? 4 : 2], zu, 'SLGA-Summe trägt dieselbe Zuzahlung');
   });
 }
+
+test('EDIFACT H1: pflichtig ausgestellt, alle Leistungstage frei → KZ 4, keine Zuzahlung in Fall und Sammelrechnung', () => {
+  const d = datei('2027-02-10', JAN, { kz: '4', frei: [0, 1, 2], pauschaleFrei: true });
+  assert.equal(d.geld, 'BES+90,00');   // ohne Zuzahlung enden die Felder nach dem Brutto, wie bei KZ 1
+  assert.equal(d.geld, datei('2027-02-10', JAN, { kz: '1', frei: [0, 1, 2] }).geld);
+  assert.equal(d.ges, datei('2027-02-10', JAN, { kz: '1', frei: [0, 1, 2] }).ges);
+});

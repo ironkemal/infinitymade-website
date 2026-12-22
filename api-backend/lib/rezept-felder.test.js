@@ -14,7 +14,15 @@ import {
   nichtGkvAbrechenbarMeldung,
   hatGesetzlicheZuzahlung,
   ermittleGueltigBis,
+  behandlungsbeginnFuerPatch,
 } from './rezept-felder.js';
+
+test('behandlungsbeginnFuerPatch: leeres Feld löscht den Altsystem-Beginn nicht (H2)', () => {
+  const alt = { hinweise: 'Aus Altsystem übernommen am 02.01.2027.' };
+  assert.deepEqual(behandlungsbeginnFuerPatch({ behandlungsbeginn: null }, alt), {});
+  assert.deepEqual(behandlungsbeginnFuerPatch({ behandlungsbeginn: '2026-12-15' }, alt), { behandlungsbeginn: '2026-12-15' });
+  assert.deepEqual(behandlungsbeginnFuerPatch({}, { hinweise: null }), { behandlungsbeginn: null });
+});
 
 // ── kartenIkNormalisieren ───────────────────────────────────────────────────
 
