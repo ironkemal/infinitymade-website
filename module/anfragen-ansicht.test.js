@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { eingangText, wunschText, nachrichtText, dreiZeiten, zeitenFrage, weitereAngaben, angebotOffen, anfrageName } from './anfragen-ansicht.js';
+import { eingangText, wunschText, nachrichtText, zeitenFrage, weitereAngaben, angebotOffen, anfrageName } from './anfragen-ansicht.js';
+import { dreiZeiten } from './freie-zeiten-wahl.js';
 import { eintragHtml, paareHtml, knoepfeHtml, kachelnHtml } from './geteilte-ansicht.js';
 import { ladeFreieZeiten, ladeSlotsFuerAnfrage } from './anfrage-slots.js';
 

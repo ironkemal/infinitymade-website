@@ -24,19 +24,17 @@
 /* ── V8.02 Listen: eine Hülle, einheitliche Zeilen und erreichbare Aktionen.
    Nur Verwaltungslisten; Rechnungsdokument, Editor und Druck bleiben außerhalb. */
 @media screen {
-  [data-design="neu"] :is(#panel-belegliste, #panel-mahnwesen, #panel-warteliste) > .card:has(> .table-wrap) { padding: 0 !important; overflow: hidden; } /* gegen zentrale .card-Padding-Regeln mit !important */
-  [data-design="neu"] :is(#panel-belegliste, #panel-mahnwesen, #panel-warteliste) > .card > .table-wrap { border: 0; border-radius: inherit; box-shadow: none; }
-  [data-design="neu"] :is(#invListWrap, #panel-belegliste, #panel-mahnwesen, #panel-warteliste) .data-table th { height: 44px; }
-  [data-design="neu"] :is(#invListWrap, #panel-belegliste, #panel-mahnwesen, #panel-warteliste) .data-table td { height: 60px; }
-  [data-design="neu"] :is(#invListWrap, #panel-belegliste, #panel-mahnwesen, #panel-warteliste) .data-table :is(button, a) { min-height: 44px; min-width: 44px; }
-  [data-design="neu"] :is(#invListWrap, #panel-belegliste, #panel-mahnwesen, #panel-warteliste) .td-actions { flex-wrap: wrap; }
+  [data-design="neu"] :is(#panel-belegliste, #panel-mahnwesen) > .card:has(> .table-wrap) { padding: 0 !important; overflow: hidden; } /* gegen zentrale .card-Padding-Regeln mit !important */
+  [data-design="neu"] :is(#panel-belegliste, #panel-mahnwesen) > .card > .table-wrap { border: 0; border-radius: inherit; box-shadow: none; }
+  [data-design="neu"] :is(#invListWrap, #panel-belegliste, #panel-mahnwesen) .data-table th { height: 44px; }
+  [data-design="neu"] :is(#invListWrap, #panel-belegliste, #panel-mahnwesen) .data-table td { height: 60px; }
+  [data-design="neu"] :is(#invListWrap, #panel-belegliste, #panel-mahnwesen) .data-table :is(button, a) { min-height: 44px; min-width: 44px; }
+  [data-design="neu"] :is(#invListWrap, #panel-belegliste, #panel-mahnwesen) .td-actions { flex-wrap: wrap; }
   [data-design="neu"] #panel-belegliste > .card:has(#blFilterFrom) { gap: 16px !important; } /* gegen Inline-gap:12px */
   [data-design="neu"] #panel-belegliste :is(.form-input, .form-select) { min-height: 44px; max-width: 100%; }
   [data-design="neu"] #panel-belegliste .form-label { font-size: 12px !important; } /* gegen Inline-11px */
   [data-design="neu"] :is(#blExportCsvBtn, #blDatevExportBtn) { min-height: 44px; }
-  [data-design="neu"] #wlStatusTabs { flex-wrap: wrap; }
-  [data-design="neu"] #wlStatusTabs button { min-height: 44px; }
-  [data-design="neu"] :is(#invNewBtn, #wlAddBtn) { min-height: 44px; min-width: 44px; }
+  [data-design="neu"] #invNewBtn { min-height: 44px; min-width: 44px; }
 
 
   /* Vorbestehende Anfragen-Markupabweichung: .slider statt .toggle-slider und
@@ -50,7 +48,6 @@
   [data-design="neu"] #autoAcceptToggle:focus-visible + .slider { outline: 2px solid var(--accent); outline-offset: 3px; }
 }
 @media screen and (max-width: 600px) {
-  [data-design="neu"] #wlStatusTabs { margin-left: 0 !important; } /* gegen Inline-auto, mobil unter Zusammenfassung */
 }
 
 /* Muster-13-Maske: aktiver Abrechnungsweg. dashboard.html:3950 setzt color:#fff fest; im

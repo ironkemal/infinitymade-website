@@ -41,6 +41,25 @@ export function passtZurTageszeit(zeit, tageszeit) {
 }
 
 /**
+ * Kandidatentage ab `start`: nur die genannten Wochentage (leer = alle), höchstens bis `bis`,
+ * höchstens 14 Tage voraus, höchstens 6 Tage.
+ * @param {{ start: string, wochentage?: number[], bis?: string | null }} o
+ * @returns {string[]}
+ */
+export function tageAb({ start, wochentage = [], bis = null }) {
+  const liste = [];
+  for (let i = 0; i < SUCH_TAGE && liste.length < KANDIDATEN_MAX; i++) {
+    const iso = plusTage(start, i);
+    if (bis && iso > bis) break;
+    if (!wochentage.length || wochentage.includes(wochentagNr(iso))) liste.push(iso);
+  }
+  return liste;
+}
+
+/** Morgen in Berlin (YYYY-MM-DD). */
+export const morgenBerlin = (jetzt = new Date()) => plusTage(heuteBerlin(jetzt), 1);
+
+/**
  * Welche Tage werden abgefragt: ab frühestens morgen bzw. dem Wunschdatum, nur Wunschwochentage
  * (falls angegeben), höchstens 14 Tage voraus, höchstens 6 Kandidaten.
  * @param {{ preferred_date?: string | null, notizen?: string | null }} req
@@ -51,13 +70,7 @@ export function kandidatenTage(req, heute) {
   const morgen = plusTage(heute, 1);
   const wunsch = String(req?.preferred_date || '').slice(0, 10);
   const start = /^\d{4}-\d{2}-\d{2}$/.test(wunsch) && wunsch > morgen ? wunsch : morgen;
-  const tage = wunschTageAus(req?.notizen);
-  const liste = [];
-  for (let i = 0; i < SUCH_TAGE && liste.length < KANDIDATEN_MAX; i++) {
-    const iso = plusTage(start, i);
-    if (!tage.length || tage.includes(wochentagNr(iso))) liste.push(iso);
-  }
-  return liste;
+  return tageAb({ start, wochentage: wunschTageAus(req?.notizen) });
 }
 
 /** Bis zu `n` Zeiten gleichmäßig über den Tag verteilt (erste, mittlere, letzte). */
@@ -81,14 +94,17 @@ export async function ladeSlotsFuerAnfrage(o) {
  * `passt` = die Zeit liegt in der gewünschten Tageszeit (ohne Angabe immer wahr).
  * `fehlerMelden`: wirft, wenn wegen eines Fehlers nichts gefunden wurde, statt eine leere Liste zu liefern.
  * `wunschZuerst`: ist die gewünschte Uhrzeit am gewünschten Tag frei, steht sie an erster Stelle.
+ * `tage`, `passt`: Wunschtage und Wunschzeit, wenn sie nicht aus den Notizen der Anfrage kommen (Warteliste).
+ * `token`: fragt die angemeldete Praxis-Route und beachtet damit Standort (`req.business_id`) und Standortplan.
  * @returns {Promise<Array<{ datum: string, zeit: string, label: string, passt: boolean }>>} leer bei Fehler, Timeout oder fehlendem Therapeuten
  */
-export async function ladeFreieZeiten({ req, API, fetchImpl = globalThis.fetch, jetzt = new Date(), timeoutMs = TIMEOUT_MS, wunschZuerst = false, fehlerMelden = false }) {
+export async function ladeFreieZeiten({ req, API, fetchImpl = globalThis.fetch, jetzt = new Date(), timeoutMs = TIMEOUT_MS, wunschZuerst = false, fehlerMelden = false, tage: tageWunsch = null, passt = null, token = null }) {
   const empId = req?.employee_id;
   if (!empId || !API || typeof fetchImpl !== 'function') return [];
   const dauer = Number(req?.services?.duration_minutes) || 30;
   const tageszeit = tageszeitAus(req?.notizen);
-  const tage = kandidatenTage(req, heuteBerlin(jetzt));
+  const tage = tageWunsch || kandidatenTage(req, heuteBerlin(jetzt));
+  const passend = passt || ((/** @type {string} */ z) => passtZurTageszeit(z, tageszeit));
 
   const wunschTag = String(req?.preferred_date || '').slice(0, 10);
   const wunschZeit = String(req?.preferred_time || '').slice(0, 5);
@@ -98,10 +114,10 @@ export async function ladeFreieZeiten({ req, API, fetchImpl = globalThis.fetch, 
   try {
     const antworten = await Promise.all(tage.map(async (datum) => {
       try {
-        const res = await fetchImpl(`${API}/booking/get-slots`, {
+        const res = await fetchImpl(`${API}/booking/get-slots${token ? '-praxis' : ''}`, {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ userId: empId, date: datum, duration: dauer, serviceId: req?.service_id || undefined }),
+          headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+          body: JSON.stringify({ userId: empId, date: datum, duration: dauer, ...(token ? { businessId: req?.business_id || null } : { serviceId: req?.service_id || undefined }) }),
           signal: abbruch.signal,
         });
         if (!res?.ok) return { datum, zeiten: [], fehler: true };
@@ -117,14 +133,14 @@ export async function ladeFreieZeiten({ req, API, fetchImpl = globalThis.fetch, 
     const slots = [];
     for (const { datum, zeiten } of antworten) {
       if (slots.length >= TAGE_MAX * SLOTS_JE_TAG) break;
-      const passend = zeiten.filter((z) => passtZurTageszeit(z, tageszeit));
-      const auswahl = waehleZeiten(passend.length ? passend : zeiten);
+      const gut = zeiten.filter(passend);
+      const auswahl = waehleZeiten(gut.length ? gut : zeiten);
       if (wunschZuerst && datum === wunschTag && zeiten.includes(wunschZeit)) {
         auswahl.splice(0, auswahl.length, ...[wunschZeit, ...auswahl.filter((z) => z !== wunschZeit)].slice(0, SLOTS_JE_TAG));
       }
       if (!auswahl.length) continue;
       if (new Set(slots.map((s) => s.datum)).size >= TAGE_MAX) break;
-      for (const z of auswahl) slots.push({ datum, zeit: z, label: formatTerminLabel(datum, z), passt: passtZurTageszeit(z, tageszeit) });
+      for (const z of auswahl) slots.push({ datum, zeit: z, label: formatTerminLabel(datum, z), passt: passend(z) });
     }
     if (fehlerMelden && !slots.length && antworten.some((a) => a.fehler)) throw new Error('Freie Zeiten nicht geladen');
     return slots;

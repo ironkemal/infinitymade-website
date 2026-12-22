@@ -19,13 +19,16 @@
   <div id="privatSrvDivider" hidden></div>
 
   <!-- Warteliste: Tabelle mit Reiterpaar + Nachruecker-Dialog -->
-  <div id="wlSummary"></div>
+  <div class="ga" id="wlGeteilt">
+  <p id="wlSummary" hidden></p>
   <div id="wlStatusTabs">
-    <button type="button" class="btn-primary" data-wl-status="waiting">Wartend</button>
-    <button type="button" class="btn-ghost" data-wl-status="matched">Vermittelt</button>
+    <button type="button" data-wl-status="waiting" aria-pressed="true">Wartend</button>
+    <button type="button" data-wl-status="matched" aria-pressed="false">Vermittelt</button>
   </div>
-  <table class="data-table"><tbody id="wlTableBody"></tbody></table>
+  <div id="wlTableBody"></div>
   <div id="wlEmpty" hidden><span id="wlEmptyText">Platzhalter</span></div>
+  <div id="wlDetail" class="ga-detail"></div>
+  </div>
   <div id="wlMatchModal" hidden>
     <p id="wlMatchSlot" hidden></p>
     <div id="wlMatchList"></div>
@@ -157,8 +160,8 @@ const WARTEND = [
 
 rendereWarteliste({ rows: WARTEND, status: 'waiting' });
 window.__wlWartend = {
-  zeilen: document.querySelectorAll('#wlTableBody tr').length,
-  zurueckKnoepfe: document.querySelectorAll('#wlTableBody [data-wl-zurueck]').length,
+  zeilen: document.querySelectorAll('#wlTableBody .ga-e').length,
+  zurueckKnoepfe: document.querySelectorAll('#wlDetail [data-ga-akt="zurueck"]').length,
   status: wartelisteStatus(),
 };
 
@@ -171,8 +174,8 @@ rendereWarteliste({
 });
 window.__wlVermittelt = {
   status: wartelisteStatus(),
-  zurueckKnoepfe: document.querySelectorAll('#wlTableBody [data-wl-zurueck]').length,
-  datum: document.querySelector('#wlTableBody tr td:nth-child(6)')?.textContent.trim(),
+  zurueckKnoepfe: document.querySelectorAll('#wlDetail [data-ga-akt="zurueck"]').length,
+  datum: document.querySelector('#wlTableBody .ga-e-rechts')?.textContent.trim(),
 };
 
 // Leermeldung folgt dem Reiter.

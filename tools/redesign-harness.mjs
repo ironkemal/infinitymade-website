@@ -58,6 +58,7 @@ export const API_ANTWORTEN = {
   // 21.12.2026: mit erfundenen Anfragen (Spalten und Werte nach db/SCHEMA.sql booking_requests); leere Praxis bleibt leer.
   '/api/booking-request/list': (o, url) => ({ requests: o.szenario === 'leer' ? [] : TESTANFRAGEN.filter((r) => r.status === (url?.searchParams.get('status') || 'pending')) }),
   '/api/booking/get-slots': { slots: ['09:20', '11:00', '14:20', '16:20'] },
+  '/api/booking/get-slots-praxis': { slots: ['09:20', '11:00', '14:20', '16:20'], businessId: null },
   // V6.B03 Abrechnungskarte (nur Inhaberin): erfundene Zahlen, Form wie billing/api/statistik.routes.js.
   // V9.04 (podoloji 16.11.): die leere Praxis bekommt Nullen, nicht die Zahlen der vollen.
   '/api/billing/statistik': (o) => (o.szenario === 'leer' ? {

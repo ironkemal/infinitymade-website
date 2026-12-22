@@ -11,21 +11,20 @@
  * gespeichert. Jeder Wert läuft durch `esc()` bzw. die Bausteine aus geteilte-ansicht.js, sonst
  * könnte ein Patient Markup in das Dashboard des Praxisinhabers schreiben.
  */
-import { esc, eintragHtml, paareHtml, kachelnHtml, kachelnLadenHtml, knoepfeHtml, zurueckHtml, hinweisHtml, mehrMenue, verdrahteListe, zeigePerson, markiere } from './geteilte-ansicht.js?v=20261222ga5';
+import { esc, eintragHtml, paareHtml, knoepfeHtml, zurueckHtml, hinweisHtml, mehrMenue, verdrahteListe, zeigePerson, markiere } from './geteilte-ansicht.js?v=20261222gb1';
+import { zeitenWahl, MONATSTAG, TAG_KURZ } from './freie-zeiten-wahl.js?v=20261222gb1';
 import { datumDe } from './datum.js?v=20261001a';
 import { alsBerlinDatum } from './berlin-datum.js';
 import { anfrageLeistungText } from './ueberblick-listen.js?v=20261214c1';
-import { istDoppelteAnfrage } from './anfrage-bearbeiten.js?v=20261222ga5';
-import { ladeFreieZeiten, heuteBerlin } from './anfrage-slots.js?v=20261222ga5';
+import { istDoppelteAnfrage } from './anfrage-bearbeiten.js?v=20261222gb1';
+import { ladeFreieZeiten, heuteBerlin } from './anfrage-slots.js?v=20261222gb1';
 import { fehlerHtml } from './liste-werkzeug.js?v=20261206lw1';
 
 const TITEL = 'Termin-Anfragen';
 const KASSE = { gkv: 'Krankenkasse', pkv: 'Privat versichert', selbstzahler: 'Selbstzahler', bg: 'Berufsgenossenschaft' };
-const MONATSTAG = (/** @type {string} */ iso) => `${iso.slice(8, 10)}.${iso.slice(5, 7)}.`;
-const TAG_KURZ = (/** @type {string} */ iso) => new Date(`${iso}T12:00:00Z`).toLocaleDateString('de-DE', { weekday: 'short', timeZone: 'UTC' }).replace('.', '');
 
 /** @typedef {Record<string, any>} Anfrage */
-/** @typedef {{ datum: string, zeit: string, passt?: boolean }} FreieZeit */
+/** @typedef {import('./freie-zeiten-wahl.js').FreieZeit} FreieZeit */
 
 /** @param {Anfrage} req */
 export function anfrageName(req) {
@@ -73,19 +72,6 @@ export function nachrichtText(req) {
   return String(req.notizen || '').split('\n').filter((z) => !/^(Zeit|Wie bald):/.test(z)).join('\n').trim();
 }
 
-/**
- * Höchstens drei Kacheln: die beste Zeit zuerst, danach möglichst verschiedene Tage.
- * @param {FreieZeit[]} zeiten
- * @returns {FreieZeit[]}
- */
-export function dreiZeiten(zeiten) {
-  const wahl = zeiten.slice(0, 1);
-  for (const z of zeiten) if (wahl.length < 3 && !wahl.some((w) => w.datum === z.datum)) wahl.push(z);
-  for (const z of zeiten) if (wahl.length < 3 && !wahl.includes(z)) wahl.push(z);
-  const [erste, ...rest] = wahl;
-  return erste ? [erste, ...rest.sort((a, b) => `${a.datum}${a.zeit}`.localeCompare(`${b.datum}${b.zeit}`))] : [];
-}
-
 /** Behauptet nur dann „passt zum Wunsch", wenn es für jede Kachel stimmt. @param {Anfrage} req @param {FreieZeit[]} zeiten */
 export function zeitenFrage(req, zeiten) {
   const hatWunsch = !!wunschText(req);
@@ -94,8 +80,6 @@ export function zeitenFrage(req, zeiten) {
     : z.passt !== false));
   return hatWunsch && passt ? 'Freie Zeiten, die zum Wunsch passen' : 'Nächste freie Zeiten';
 }
-
-const zeitText = (/** @type {FreieZeit} */ z) => `${TAG_KURZ(z.datum)} ${MONATSTAG(z.datum)}, ${z.zeit} Uhr`;
 
 /** Alles, was die Anfrage sonst noch enthält — Reihenfolge und Bedingungen wie im früheren Detail-Dialog. @param {Anfrage} req */
 export function weitereAngaben(req) {
@@ -123,17 +107,17 @@ let ctx = null;
 let anfragen = [];
 /** @type {string | null} */
 let gewaehlt = null;
-/** @type {Map<string, FreieZeit[]>} */
-const zeitenCache = new Map();
-let zeitenLauf = 0;
-let kachel = 0;
 let laedt = false;
 /** Sprung vom Überblick, bevor die Liste da war. */
 let oeffnenNachLaden = false;
 /** @type {ReturnType<typeof mehrMenue> | null} */
 let mehr = null;
-/** @type {ReturnType<typeof setTimeout> | undefined} */
-let warten;
+/** Freie Zeiten der gezeigten Anfrage. */
+const zeiten = zeitenWahl({
+  detail: 'anfragenDetail', platz: 'anfragenZeiten', frage: (/** @type {Anfrage & { id: string }} */ req, /** @type {FreieZeit[]} */ drei) => zeitenFrage(req, drei),
+  leer: 'Keine freie Zeit gefunden. Den Termin legen Sie im nächsten Schritt fest.',
+  laden: (/** @type {Anfrage} */ req) => ladeFreieZeiten({ req, API: ctx?.API, wunschZuerst: true, fehlerMelden: true }),
+});
 
 const el = (/** @type {string} */ id) => document.getElementById(id);
 const aktuelle = () => anfragen.find((r) => r.id === gewaehlt) || null;
@@ -149,10 +133,10 @@ export function montiereAnfragenAnsicht(c) {
     const b = /** @type {HTMLElement | null} */ (/** @type {HTMLElement} */ (e.target).closest('[data-ga-akt],[data-ga-kachel]'));
     const req = aktuelle();
     if (!b || !req || !ctx) return;
-    if (b.dataset.gaKachel !== undefined) { kachel = Number(b.dataset.gaKachel); kachelGewaehlt(req); return; }
+    if (b.dataset.gaKachel !== undefined) { zeiten.waehle(Number(b.dataset.gaKachel)); return; }
     const akt = b.dataset.gaAkt;
-    if (akt === 'einbuchen') ctx.bestaetigen(req.id, dreiZeiten(zeitenCache.get(req.id) || [])[kachel] || null);
-    else if (akt === 'zeiten-neu') zeitenLaden(req);
+    if (akt === 'einbuchen') ctx.bestaetigen(req.id, zeiten.gewaehlt());
+    else if (akt === 'zeiten-neu') zeiten.erneut();
     else if (akt === 'festlegen') ctx.bestaetigen(req.id, null);
     else if (akt === 'ablehnen') ctx.ablehnen(req.id);
     else if (akt === 'nachricht') ctx.nachricht(req.id);
@@ -180,8 +164,7 @@ function einstellungenZeigen(an) {
 export function zeichneAnfragen(requests, fehler = '') {
   const liste = el('anfragenList');
   if (!liste) return;
-  clearTimeout(warten);
-  zeitenCache.clear();
+  zeiten.stoppe(true);
   laedt = !requests && !fehler;
   if (!requests) {
     anfragen = [];
@@ -230,10 +213,9 @@ export function zeigeAnfrage(id) {
 function zeichneDetail() {
   const box = el('anfragenDetail');
   if (!box) return;
-  clearTimeout(warten); zeitenLauf++;
+  zeiten.stoppe();
   const req = aktuelle();
   if (!req) { box.innerHTML = zurueckHtml(TITEL) + (anfragen.length ? '' : hinweisHtml('Wenn jemand online anfragt, erscheint die Anfrage hier.')); return; }
-  kachel = 0;
   const p = req.patients || {};
   const offen = req.status === 'pending';
   const tel = String(p.telefon || '').trim();
@@ -254,57 +236,5 @@ function zeichneDetail() {
     <details class="ga-alles"><summary>Alle Angaben</summary>${paareHtml(weitereAngaben(req))}</details>`;
   if (!offen) return;
   mehr?.einsetzen(box);
-  zeitenLaden(req);
-}
-
-/** Freie Zeiten holen; erst nach kurzer Ruhe, damit Blättern mit den Pfeiltasten keine Abfragen stapelt. @param {Anfrage} req */
-function zeitenLaden(req) {
-  const platz = el('anfragenZeiten');
-  if (!platz || !req.employee_id || !ctx?.API) return;
-  if (zeitenCache.has(req.id)) { zeitenZeichnen(req); return; }
-  platz.innerHTML = kachelnLadenHtml('Freie Zeiten werden gesucht …');
-  const API = ctx.API, lauf = ++zeitenLauf;
-  warten = setTimeout(async () => {
-    /** @type {FreieZeit[]} */
-    let zeiten = [], fehler = false;
-    try { zeiten = await ladeFreieZeiten({ req, API, wunschZuerst: true, fehlerMelden: true }); } catch (e) { fehler = true; console.warn('[anfragen] freie Zeiten', e); }
-    // Auch bei A → B → A nur die letzte Suche zeichnen, sonst stehen die Knöpfe doppelt da.
-    if (lauf !== zeitenLauf || gewaehlt !== req.id || !anfragen.includes(req)) return;
-    if (fehler) {
-      const jetzt = el('anfragenZeiten');
-      if (jetzt) jetzt.innerHTML = '<p class="ga-unter" style="margin-bottom:20px">Freie Zeiten konnten nicht geladen werden. <button type="button" class="ga-link" data-ga-akt="zeiten-neu">Erneut versuchen</button></p>';
-      return;
-    }
-    zeitenCache.set(req.id, zeiten);
-    zeitenZeichnen(req);
-  }, 200);
-}
-
-/** @param {Anfrage} req */
-function zeitenZeichnen(req) {
-  const platz = el('anfragenZeiten');
-  if (!platz) return;
-  const drei = dreiZeiten(zeitenCache.get(req.id) || []);
-  if (!drei.length) { platz.innerHTML = '<p class="ga-unter" style="margin-bottom:20px">Keine freie Zeit gefunden. Den Termin legen Sie im nächsten Schritt fest.</p>'; return; }
-  platz.innerHTML = kachelnHtml(zeitenFrage(req, drei), drei.map((z) => [`${z.zeit} Uhr`, `${TAG_KURZ(z.datum)} ${MONATSTAG(z.datum)}`]), kachel);
-  const haupt = /** @type {HTMLElement | null} */ (el('anfragenDetail')?.querySelector('.ga-btn-haupt'));
-  if (!haupt) return;
-  haupt.dataset.gaAkt = 'einbuchen';
-  const andere = document.createElement('button');
-  andere.type = 'button';
-  andere.className = 'ga-btn';
-  andere.dataset.gaAkt = 'festlegen';
-  andere.textContent = 'Andere Zeit';
-  haupt.after(andere);
-  kachelGewaehlt(req);
-}
-
-/** @param {Anfrage} req */
-function kachelGewaehlt(req) {
-  const box = el('anfragenDetail');
-  const z = dreiZeiten(zeitenCache.get(req.id) || [])[kachel];
-  const haupt = box?.querySelector('.ga-btn-haupt');
-  if (!z || !haupt) return;
-  haupt.textContent = `Einbuchen: ${zeitText(z)}`;
-  box?.querySelectorAll('[data-ga-kachel]').forEach((k, i) => k.setAttribute('aria-pressed', String(i === kachel)));
+  if (req.employee_id && ctx?.API) zeiten.zeige(/** @type {any} */ (req));
 }

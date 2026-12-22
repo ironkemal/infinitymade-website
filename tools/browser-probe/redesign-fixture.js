@@ -165,13 +165,28 @@ const workingHours = Array.from({ length: 7 }, (_, d) => ({
   start_time: '08:00:00', end_time: d === 5 ? '13:00:00' : '17:00:00', is_active: d >= 1 && d <= 5, is_open: d >= 1 && d <= 5,
 }));
 
+// Spalten und Werte nach db/SCHEMA.sql `warteliste` (22.12.2026); Leistung und Patient wie im Join der Listenabfrage.
+const warteliste = [ // [patient, leistung, Tage, von, bis, Priorität, wartet seit n Tagen, sonst]
+  [5, 0, ['Mo', 'Mi'], '08:00', '12:00', 3, 36, { notes: 'Bitte vormittags anrufen.' }],
+  [2, 1, [], '08:00', '18:00', 2, 9, { behandler_id: MITARB, dauer_min: 40 }],
+  [7, 2, ['Di'], '14:00', '18:00', 1, 80, { gueltig_bis: plusTage(-5) }],
+  [6, null, [], null, null, 1, 1, {}],
+  [1, 0, ['Fr'], '08:00', '12:00', 1, 60, { status: 'matched', notified_at: plusTage(-1) + 'T09:30:00Z' }],
+].map(([p, s, tage, von, bis, prio, seit, sonst], i) => ({
+  id: uid('9', 20 + i), owner_id: OWNER, lead_id: leads[p].id, service_id: s === null ? null : services[s].id,
+  preferred_days: tage, preferred_time_from: von && von + ':00', preferred_time_to: bis && bis + ':00', priority: prio,
+  notes: null, status: 'waiting', matched_booking_id: null, notified_at: null, created_at: plusTage(-seit) + 'T09:00:00Z',
+  business_id: null, behandler_id: null, dauer_min: null, gueltig_bis: null, prescription_id: null,
+  leads: clone(leads[p]), services: s === null ? null : clone(services[s]), businesses: null, ...sonst,
+}));
+
 const voll = {
   profiles: [ownerProfil, mitarbProfil], businesses: [{ id: BIZ, owner_id: OWNER, name: 'Podologie Musterpraxis', business_name: 'Podologie Musterpraxis', is_default: true, is_active: true }],
   leads, services, bookings, prescriptions, podologie_behandlungen, invoices, working_hours: workingHours,
   employee_business_assignments: [{ id: uid('8', 1), employee_id: MITARB, business_id: BIZ, owner_id: OWNER, is_active: true }],
   aerzte: [{ id: uid('9', 1), owner_id: OWNER, name: 'Dr. med. Erfunden', lanr: '999999900', bsnr: '999999900', fachgebiet: 'Allgemeinmedizin' }],
   terapeut_zertifikat: [{ id: uid('9', 3), owner_id: OWNER, ik_nummer: '999999999', valid_until: '2099-12-31', gueltig_bis: '2099-12-31' }],
-  warteliste: [{ id: uid('9', 2), owner_id: OWNER, lead_id: leads[5].id, patient_name: leads[5].name, wunsch: 'vormittags', created_at: plusTage(-2) + 'T09:00:00Z', status: 'offen' }],
+  warteliste,
 };
 const leer = {
   profiles: [ownerProfil, mitarbProfil], businesses: voll.businesses, working_hours: workingHours,

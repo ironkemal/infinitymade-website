@@ -80,6 +80,52 @@ async function anfragenHandy(page) {
   ok('Handy: erst Liste, nach dem Tippen die Person, zurück mit Fokus auf der Zeile');
 }
 
+async function wartelisteDesktop(page) {
+  await wechsle(page, 'warteliste');
+  const zeilen = page.locator('#wlTableBody .ga-e'), titel = page.locator('#wlDetail h2'), haupt = page.locator('#wlDetail .ga-btn-haupt');
+  await zeilen.first().waitFor();
+  assert.equal(await zeilen.count(), 4);
+  assert.equal(await zeilen.first().locator('.ga-e-unten').innerText(), 'Dringend, Mo oder Mi, vormittags, Podologische Komplexbehandlung');
+  assert.equal(await zeilen.first().locator('.ga-e-rechts').innerText(), '5 Wochen');
+  assert.match(await zeilen.nth(2).locator('.ga-e-unten').innerText() + await zeilen.nth(3).locator('.ga-e-unten').innerText(), /Wunsch abgelaufen am 18\.10\.2026/);
+  assert.equal(await titel.innerText(), 'Jonas Beispielmann');
+  await page.locator('#wlDetail [data-ga-kachel]').first().waitFor();
+  assert.match(await page.locator('#wlDetail .ga-frage').innerText(), /die zum Wunsch passen$/);
+  assert.match(await haupt.innerText(), /^Einbuchen: Mo 26\.10\., 09:20 Uhr$/);
+  await page.locator('#wlDetail [data-ga-kachel="1"]').click();
+  assert.match(await haupt.innerText(), /^Einbuchen: Mi 28\.10\., 09:20 Uhr$/);
+  await haupt.click();
+  await page.locator('#wlEinbuchenPickerHost .tpk-slot.is-picked').waitFor();
+  assert.equal(await page.locator('#wlEinbuchenPickerHost .tpk-slot.is-picked').getAttribute('data-slot'), '09:20');
+  await page.locator('#wlEinbuchenEmp').selectOption({ index: 1 });
+  await page.locator('#wlEinbuchenPickerHost .tpk-slot').first().waitFor();
+  assert.equal(await page.locator('#wlEinbuchenPickerHost .tpk-slot.is-picked').count(), 0, 'andere Person: Zeit neu wählen');
+  await page.locator('#htmlModalCancel').click();
+  ok('Warteliste: Wunschzeiten als Kacheln, Dialog vorbelegt, Personenwechsel verwirft die Zeit');
+
+  await page.locator('#wlDetail [data-ga-akt="bearbeiten"]').click();
+  await page.locator('#wlModal').waitFor({ state: 'visible' });
+  assert.equal(await page.locator('#wlPatientSearch').inputValue(), 'Jonas Beispielmann');
+  await page.locator('#wlModal [data-modal="wlModal"]').first().click();
+  await page.locator('#wlDetail .ga-mehr').click();
+  await page.locator('.ga-mehr-eintrag', { hasText: 'Von der Warteliste entfernen' }).click();
+  await page.locator('.modal:visible', { hasText: 'Diesen Wartelisten-Eintrag wirklich löschen?' }).waitFor();
+  await page.locator('.modal:visible button', { hasText: 'Abbrechen' }).click();
+  await page.locator('#wlStatusTabs [data-wl-status="matched"]').click();
+  await page.locator('#wlDetail h2', { hasText: 'Hans Beispiel' }).waitFor();
+  assert.equal(await haupt.innerText(), 'Zurück auf die Warteliste');
+  assert.equal(await page.locator('#wlDetail [data-ga-kachel]').count(), 0);
+  ok('Warteliste: Bearbeiten, Entfernen mit Rückfrage, Vermittelte zurückholen');
+}
+
+async function wartelisteLeer(page) {
+  await wechsle(page, 'warteliste');
+  await page.locator('#wlEmpty').waitFor({ state: 'visible' });
+  assert.equal(await page.locator('#wlEmptyText').innerText(), 'Niemand wartet auf einen Termin.');
+  assert.equal(await page.locator('#wlDetail').innerText(), '');
+  ok('Warteliste: leere Praxis');
+}
+
 const zeile = (page, name) => page.locator('#vordTbody .vord-row', { hasText: name });
 
 async function verordnungenDesktop(page) {
@@ -190,5 +236,7 @@ try {
     lauf({ breite: 1440 }, anfragenDesktop),
     lauf({ breite: 1440, design: 'neu' }, anfragenReiter),
     lauf({ breite: 390 }, anfragenHandy),
+    lauf({ breite: 1440 }, wartelisteDesktop),
+    lauf({ breite: 1440, design: 'neu', rolle: 'employee', szenario: 'leer' }, wartelisteLeer),
   ]);
 } finally { await browser.close(); await server.stop(); }
