@@ -23,20 +23,20 @@
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
   <meta http-equiv="Pragma" content="no-cache" />
   <meta http-equiv="Expires" content="0" />
-  <link rel="stylesheet" href="dashboard.css?v=20261222he1" />
-  <link rel="stylesheet" href="dashboard-feinschliff.css?v=20261222he1" />
+  <link rel="stylesheet" href="dashboard.css?v=20261222hf1" />
+  <link rel="stylesheet" href="dashboard-feinschliff.css?v=20261222hf1" />
   <link rel="stylesheet" href="praxura-design.css?v=20261114v805" />
   <link rel="stylesheet" href="design/shell.css?v=20261202notizen1">
   <link rel="stylesheet" href="design/kalender.css?v=20261206kalender1">
   <link rel="stylesheet" href="design/formulare.css?v=20261110p01sections">
   <link rel="stylesheet" href="design/startseite.css?v=20261119warmweiss1">
-  <link rel="stylesheet" href="design/seiten.css?v=20261222he1">
-  <link rel="stylesheet" href="design/verwaltung.css?v=20261222he1">
+  <link rel="stylesheet" href="design/seiten.css?v=20261222hf1">
+  <link rel="stylesheet" href="design/verwaltung.css?v=20261222hf1">
   <link rel="stylesheet" href="dashboard-ueberblick.css?v=20261221sf1">
   <link rel="stylesheet" href="dashboard-start.css?v=20261221sf1">
-  <link rel="stylesheet" href="praxura-handwerk.css?v=20261222he1">
-  <link rel="stylesheet" href="geteilte-ansicht.css?v=20261222he1">
-  <link rel="stylesheet" href="termin-picker-karte.css?v=20261222he1">
+  <link rel="stylesheet" href="praxura-handwerk.css?v=20261222hf1">
+  <link rel="stylesheet" href="geteilte-ansicht.css?v=20261222hf1">
+  <link rel="stylesheet" href="termin-picker-karte.css?v=20261222hf1">
   <link rel="stylesheet" href="fonts/system-fonts.css" />
   <!-- Cropper.js lokal statt cdnjs (27.08.2026) — gleiche Datei, gleiche Version,
        Pruefsumme gegen unpkg verglichen. Grund: dies ist die eingeloggte App, in der
@@ -1801,119 +1801,61 @@
 
         <!-- ===== PANEL: FAHRTENBUCH ===== -->
         <section class="panel" id="panel-fahrtenbuch">
-          <div class="panel-header">
-            <div>
-              <h2 data-i18n="nav_fahrtenbuch">Fahrtenbuch</h2>
-              <p class="panel-sub">Fahrzeuge, Fahrten und Monatsberichte für Hausbesuche</p>
-            </div>
-          </div>
-
-          <div class="tabs" style="margin-bottom:16px;display:flex;gap:8px;border-bottom:1px solid var(--border);">
-            <button class="tab-btn active" data-fb-tab="fahrten" style="padding:8px 16px;background:none;border:none;border-bottom:2px solid transparent;cursor:pointer;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;display:inline-block;flex-shrink:0;"><path d="M3 13h18l-2-7H5l-2 7z"/><circle cx="7" cy="17" r="2"/><path d="M9 17h6"/><circle cx="17" cy="17" r="2"/></svg> Fahrten</button>
-            <button class="tab-btn" data-fb-tab="vehicles" style="padding:8px 16px;background:none;border:none;border-bottom:2px solid transparent;cursor:pointer;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;display:inline-block;flex-shrink:0;"><rect x="1" y="6" width="14" height="11" rx="1"/><path d="M15 9h5l3 3v5h-8"/><circle cx="6" cy="20" r="2"/><circle cx="19" cy="20" r="2"/></svg> Fahrzeuge</button>
-            <button class="tab-btn" data-fb-tab="reports" style="padding:8px 16px;background:none;border:none;border-bottom:2px solid transparent;cursor:pointer;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;display:inline-block;flex-shrink:0;"><path d="M3 3v18h18"/><path d="M7 14l4-4 4 4 5-5"/></svg> Berichte</button>
-          </div>
-
-          <!-- Tab: Fahrten -->
-          <div id="fbTabFahrten" class="fb-tab">
-            <div style="display:flex;gap:12px;align-items:end;margin-bottom:12px;flex-wrap:wrap;">
-              <div class="form-group" style="margin:0;">
-                <label class="form-label" style="font-size:12px;">Von</label>
-                <input type="date" class="form-input" id="fbFahrtenFrom" />
+          <div class="ga" id="fahrtenbuchGeteilt">
+            <div class="ga-links">
+              <div class="ga-oben">
+                <div class="ga-kopf"><h2 data-i18n="nav_fahrtenbuch">Fahrtenbuch</h2><button type="button" class="ga-rund" id="fbVehicleAddBtn" aria-label="Neues Fahrzeug" title="Neues Fahrzeug" hidden><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button></div>
+                <div class="ga-seg tabs" role="group" aria-label="Bereich des Fahrtenbuchs">
+                  <button type="button" data-fb-tab="fahrten" aria-pressed="true">Fahrten</button>
+                  <button type="button" data-fb-tab="vehicles" aria-pressed="false">Fahrzeuge</button>
+                  <button type="button" data-fb-tab="reports" aria-pressed="false">Monate</button>
+                </div>
               </div>
-              <div class="form-group" style="margin:0;">
-                <label class="form-label" style="font-size:12px;">Bis</label>
-                <input type="date" class="form-input" id="fbFahrtenTo" />
+              <div id="fbTabFahrten">
+                <div class="fb-zeitraum">
+                  <div class="ga-feld"><label for="fbFahrtenFrom">Von</label><input type="date" id="fbFahrtenFrom" /></div>
+                  <div class="ga-feld"><label for="fbFahrtenTo">Bis</label><input type="date" id="fbFahrtenTo" /></div>
+                  <div class="ga-feld" id="fbFahrtenUserWrap" hidden><select id="fbFahrtenUser" aria-label="Therapeut"><option value="">Alle Therapeuten</option></select></div>
+                </div>
+                <div id="fbFahrtenTable"><div class="ga-liste" id="fbFahrtenTbody"></div></div>
+                <p id="fbFahrtenEmpty" class="ga-leer" hidden>Keine Fahrten im gewählten Zeitraum.</p>
+                <details class="ga-alles ga-alles--links">
+                  <summary>Exportieren und aktualisieren</summary>
+                  <div class="fb-export">
+                    <button type="button" class="ga-btn" id="fbFahrtenExportCsv">Fahrten als CSV</button>
+                    <button type="button" class="ga-btn" id="fbFahrtenExportProt" aria-describedby="fbProtHinweis">Änderungsprotokoll</button>
+                    <p class="ga-block-text" id="fbProtHinweis">Nachträgliche Änderungen und Löschungen abgeschlossener Fahrten. Gehört zum Fahrtenbuch für das Finanzamt.</p>
+                    <button type="button" class="ga-btn" id="fbFahrtenExportVerz" aria-describedby="fbVerzHinweis">Patientenverzeichnis</button>
+                    <p class="ga-block-text" id="fbVerzHinweis">Enthält Patientennamen und Anschriften. Nur herausgeben, wenn das Finanzamt es anfordert.</p>
+                    <button type="button" class="ga-btn" id="fbFahrtenRefresh">Aktualisieren</button>
+                  </div>
+                </details>
               </div>
-              <div class="form-group" style="margin:0;" id="fbFahrtenUserWrap" hidden>
-                <label class="form-label" style="font-size:12px;">Therapeut</label>
-                <select class="form-select" id="fbFahrtenUser">
-                  <option value="">— Alle —</option>
-                </select>
+              <div id="fbTabVehicles" hidden>
+                <div class="ga-liste" id="fbVehiclesTbody"></div>
+                <p id="fbVehiclesEmpty" class="ga-leer" hidden>Noch keine Fahrzeuge angelegt.</p>
               </div>
-              <button class="btn-ghost" id="fbFahrtenRefresh">Aktualisieren</button>
-              <button class="btn-ghost" id="fbFahrtenExportCsv">CSV exportieren</button>
-              <button class="btn-ghost" id="fbFahrtenExportProt" title="Nachträgliche Änderungen und Löschungen abgeschlossener Fahrten (alter/neuer Wert, wer, wann) — gehört zum Fahrtenbuch für das Finanzamt.">Änderungsprotokoll exportieren</button>
-              <button class="btn-ghost" id="fbFahrtenExportVerz" title="Enthält Patientennamen und Anschriften — wird nur auf Anforderung des Finanzamts herausgegeben.">Patientenverzeichnis exportieren</button>
-            </div>
-            <div class="table-wrap">
-              <table class="table" id="fbFahrtenTable">
-                <thead>
-                  <tr>
-                    <th>Datum</th>
-                    <th>Nr.</th>
-                    <th>Fahrtzweck</th>
-                    <th>Zielort</th>
-                    <th>Therapeut</th>
-                    <th>Kennzeichen</th>
-                    <th>Art</th>
-                    <th>Start-KM</th>
-                    <th>End-KM</th>
-                    <th>Strecke</th>
-                    <th>Dauer</th>
-                    <th></th>
-                  </tr>
-                </thead>
-                <tbody id="fbFahrtenTbody"></tbody>
-              </table>
-              <div id="fbFahrtenEmpty" class="table-empty" hidden>Keine Fahrten im gewählten Zeitraum.</div>
-            </div>
-          </div>
-
-          <!-- Tab: Fahrzeuge -->
-          <div id="fbTabVehicles" class="fb-tab" hidden>
-            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
-              <div style="font-size:13px;color:var(--text-muted);">
-                <strong>Gewerblich</strong> = Praxis-Fahrzeuge (für alle sichtbar) · <strong>Privat</strong> = nur für die anlegende Person sichtbar
+              <div id="fbTabReports" hidden>
+                <div class="fb-zeitraum">
+                  <div class="ga-feld"><label for="fbReportMonth">Zwölf Monate bis</label><input type="month" id="fbReportMonth" /></div>
+                  <div class="ga-feld"><button type="button" class="ga-btn" id="fbReportRefresh">Aktualisieren</button></div>
+                </div>
+                <div class="ga-liste" id="fbReportMonate"></div>
+                <p id="fbReportEmpty" class="ga-leer" hidden>Keine beendeten Fahrten in diesen zwölf Monaten.</p>
               </div>
-              <button class="btn-primary" id="fbVehicleAddBtn">+ Neues Fahrzeug</button>
             </div>
-            <div class="table-wrap">
-              <table class="table">
-                <thead>
-                  <tr>
-                    <th>Kennzeichen</th>
-                    <th>Bezeichnung</th>
-                    <th>Art</th>
-                    <th>Status</th>
-                    <th>Standard</th>
-                    <th></th>
-                  </tr>
-                </thead>
-                <tbody id="fbVehiclesTbody"></tbody>
-              </table>
-              <div id="fbVehiclesEmpty" class="table-empty" hidden>Noch keine Fahrzeuge angelegt.</div>
-            </div>
-          </div>
-
-          <!-- Tab: Berichte -->
-          <div id="fbTabReports" class="fb-tab" hidden>
-            <div style="display:flex;gap:12px;align-items:end;margin-bottom:12px;flex-wrap:wrap;">
-              <div class="form-group" style="margin:0;">
-                <label class="form-label" style="font-size:12px;">Monat</label>
-                <input type="month" class="form-input" id="fbReportMonth" />
+            <div class="ga-rechts">
+              <div class="ga-detail" id="fbDetail"></div>
+              <div class="ga-detail" id="fbMonat" hidden>
+                <button type="button" class="ga-zurueck" data-ga-zurueck><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14 6-6 6 6 6"/></svg>Fahrtenbuch</button>
+                <h2 id="fbMonatName"></h2>
+                <p class="ga-unter" id="fbMonatSumme"></p>
+                <h3 class="ga-frage">Nach Therapeut</h3>
+                <div id="fbReportByUserTbody"></div>
+                <h3 class="ga-frage">Nach Fahrzeug</h3>
+                <div id="fbReportByVehicleTbody"></div>
               </div>
-              <button class="btn-ghost" id="fbReportRefresh">Aktualisieren</button>
             </div>
-            <h3 style="margin:16px 0 8px;font-size:15px;">Nach Therapeut</h3>
-            <div class="table-wrap">
-              <table class="table">
-                <thead>
-                  <tr><th>Therapeut</th><th>Fahrten</th><th>KM gesamt</th><th>Minuten gesamt</th></tr>
-                </thead>
-                <tbody id="fbReportByUserTbody"></tbody>
-              </table>
-            </div>
-            <h3 style="margin:24px 0 8px;font-size:15px;">Nach Fahrzeug</h3>
-            <div class="table-wrap">
-              <table class="table">
-                <thead>
-                  <tr><th>Kennzeichen</th><th>Art</th><th>Fahrten</th><th>KM gesamt</th><th>Minuten gesamt</th></tr>
-                </thead>
-                <tbody id="fbReportByVehicleTbody"></tbody>
-              </table>
-            </div>
-            <div id="fbReportEmpty" class="table-empty" hidden>Keine Daten für diesen Monat.</div>
           </div>
         </section>
 
@@ -5936,7 +5878,7 @@
     </div>
   </div>
 
-  <script type="module" src="dashboard.js?v=20261222he1"></script>
+  <script type="module" src="dashboard.js?v=20261222hf1"></script>
   <script type="module">
     // Praxura-App: Weg zurück zur Praxis-Liste der App, neben „Abmelden" (21.12.2026).
     import { praxisWechselnEinhaengen } from './module/praxura-app-bruecke.js?v=20261221pa1';

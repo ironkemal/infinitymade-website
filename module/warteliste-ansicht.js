@@ -27,8 +27,8 @@
  */
 
 import { istAbgelaufen, teamName } from './warteliste-zusatzfelder.js?v=20261209d1';
-import { eintragHtml, esc, hinweisHtml, knoepfeHtml, markiere, mehrMenue, paareHtml, verdrahteListe, zeigePerson, zurueckHtml } from './geteilte-ansicht.js?v=20261222he1';
-import { zeitenWahl } from './freie-zeiten-wahl.js?v=20261222he1';
+import { eintragHtml, esc, hinweisHtml, knoepfeHtml, markiere, mehrMenue, paareHtml, verdrahteListe, zeigePerson, zurueckHtml } from './geteilte-ansicht.js?v=20261222hf1';
+import { zeitenWahl } from './freie-zeiten-wahl.js?v=20261222hf1';
 import { alsBerlinDatum } from './berlin-datum.js';
 import { datumDe } from './datum.js?v=20261001a';
 import { fehlerHtml } from './liste-werkzeug.js?v=20261206lw1';

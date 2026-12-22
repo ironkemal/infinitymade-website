@@ -233,6 +233,57 @@ async function leistungen(page) {
   ok('Leistungen: neue Leistung, Wechsel fragt nach, Speichern schließt das Formular');
 }
 
+/** Drei Fahrten, zwei Fahrzeuge, zwei Monate. @param {any} page */
+async function fahrtenDaten(page) {
+  await page.evaluate(() => {
+    const f = (/** @type {string} */ id, /** @type {any} */ mehr) => ({ id, user_id: 'x', booking_id: '0a1b2c3d-0000-4000-8000-000000000001', lead_id: 'l1', kennzeichen_snapshot: 'M-PX 12', kind_snapshot: 'gewerblich',
+      start_km: 100, end_km: 112, distance_km: 12, fahrt_started_at: '2026-10-22T08:15:00Z', fahrt_ended_at: '2026-10-22T08:40:00Z', zweck: 'Hausbesuch Erika Geheim', zielort: 'Geheimweg 1', ...mehr });
+    const tabellen = /** @type {Record<string, any[]>} */ ({
+      fahrten: [f('f1', {}), f('f2', { fahrt_started_at: '2026-10-20T08:15:00Z', fahrt_ended_at: null, end_km: null, distance_km: null }), f('f3', { fahrt_started_at: '2026-10-19T08:15:00Z', fahrt_ended_at: '2026-10-19T09:00:00Z' })],
+      vehicles: [{ id: 'v1', kind: 'gewerblich', kennzeichen: 'M-PX 12', label: 'Praxiswagen', is_default: true, is_active: true }, { id: 'v2', kind: 'privat', kennzeichen: 'M-AB 3', is_active: false, created_by: 'fremd' }],
+      fahrten_monthly_summary: ['2026-10', '2026-09'].map((m) => ({ user_id: 'x', vehicle_id: 'v1', kennzeichen_snapshot: 'M-PX 12', kind_snapshot: 'gewerblich', trips: 2, total_km: 24, total_minutes: 70, month: `${m}-01T00:00:00+00:00` })),
+    });
+    /** @type {any} */ (window).__leer = false;
+    /** @type {any} */ (window).__rsAntwort = (/** @type {any} */ q) => {
+      const t = q.schreib ? null : tabellen[q.tabelle];
+      if (!t) return undefined;
+      return { data: /** @type {any} */ (window).__leer || q.ab ? [] : t, error: null };
+    };
+  });
+}
+
+/** @param {any} page */
+async function fahrtenbuch(page) {
+  await fahrtenDaten(page);
+  await wechsle(page, 'fahrtenbuch');
+  const zeilen = page.locator('#panel-fahrtenbuch .ga-e:visible');
+  await zeilen.first().waitFor();
+  assert.equal(await zeilen.count(), 3);
+  assert.doesNotMatch(await page.locator('#panel-fahrtenbuch').innerText(), /Geheim/, 'kein Patientenname, keine Anschrift');
+  assert.match(await zeilen.nth(1).innerText(), /Fahrt nicht beendet/);
+  await zeilen.nth(2).click();
+  await page.locator('#fbDetail [data-ga-akt="fahrt"]').click();
+  assert.equal(await page.locator('#fbEditFahrtId').inputValue(), 'f3');
+  await page.keyboard.press('Escape');
+  ok('Fahrtenbuch: Patienten bleiben anonym, offene Fahrt fällt auf, Bearbeiten öffnet die gewählte');
+
+  await page.evaluate(() => { /** @type {any} */ (window).__leer = true; });
+  await page.locator('#fbFahrtenTo').fill('2026-10-21');
+  await page.locator('#fbFahrtenEmpty').waitFor();
+  assert.equal(await page.evaluate(() => /** @type {any} */ (window)._fbFahrtenCache.length), 0, 'Export enthält nichts aus dem alten Zeitraum');
+  await page.evaluate(() => { /** @type {any} */ (window).__leer = false; });
+  ok('Fahrtenbuch: leerer Zeitraum leert auch den Export');
+
+  await page.locator('[data-fb-tab="vehicles"]').click();
+  await zeilen.nth(1).waitFor();
+  assert.ok(await page.locator('#fbVehicleAddBtn').isVisible());
+  assert.match(await page.locator('#fbDetail').innerText(), /Praxiswagen/);
+  await page.locator('[data-fb-tab="reports"]').click();
+  await page.locator('#fbMonat').waitFor();
+  assert.match(await page.locator('#fbMonat').innerText(), /Oktober 2026[\s\S]*24 km, 2 Fahrten, 70 Min[\s\S]*M-PX 12/);
+  ok('Fahrtenbuch: Fahrzeuge und Monate');
+}
+
 try {
   const nur = process.argv[2] || '';
   /** @type {Array<[any, (page: any) => Promise<void>]>} */
@@ -245,6 +296,7 @@ try {
     [{ breite: 1440, design: 'neu' }, vorlagen],
     [{ breite: 1440, fixtureAnpassen: mitPostfach }, patientenpost],
     [{ breite: 1440 }, leistungen],
+    [{ breite: 1440 }, fahrtenbuch],
     [{ breite: 1440, design: 'neu', fixtureAnpassen: mitPostfach }, zuweiser],
   ];
   const laeufe = alle.filter(([, f]) => f.name.startsWith(nur)).map(([o, f]) => () => lauf(o, f));

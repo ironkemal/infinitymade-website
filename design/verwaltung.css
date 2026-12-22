@@ -5,25 +5,25 @@
 
 /* Gruppe 1: Team, Ärzte, Fahrtenbuch. */
 @media screen {
-  [data-design="neu"] :is(#panel-team, #panel-doctors, #panel-fahrtenbuch) :is(button, .btn-outline, input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]), select) {
+  [data-design="neu"] :is(#panel-team, #panel-doctors) :is(button, .btn-outline, input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]), select) {
     min-height: 44px;
   }
-  [data-design="neu"] :is(#panel-team, #panel-doctors, #panel-fahrtenbuch) button {
+  [data-design="neu"] :is(#panel-team, #panel-doctors) button {
     min-width: 44px;
   }
-  [data-design="neu"] :is(#panel-doctors, #panel-fahrtenbuch) .tabs,
+  [data-design="neu"] #panel-doctors .tabs,
   [data-design="neu"] #panel-team .tab-bar {
     flex-wrap: wrap;
     gap: 8px;
   }
-  [data-design="neu"] :is(#panel-doctors, #panel-fahrtenbuch) .table-wrap {
+  [data-design="neu"] #panel-doctors .table-wrap {
     max-width: 100%;
     overflow-x: auto;
   }
-  [data-design="neu"] :is(#panel-doctors, #panel-fahrtenbuch) :is(.table, .data-table) th {
+  [data-design="neu"] #panel-doctors :is(.table, .data-table) th {
     height: 44px;
   }
-  [data-design="neu"] :is(#panel-doctors, #panel-fahrtenbuch) :is(.table, .data-table) td {
+  [data-design="neu"] #panel-doctors :is(.table, .data-table) td {
     height: 60px;
   }
   [data-design="neu"] #panel-team .employee-list {
@@ -69,13 +69,6 @@
     flex-wrap: wrap;
     gap: 12px;
   }
-  [data-design="neu"] #panel-fahrtenbuch #fbTabVehicles > div:first-child {
-    flex-wrap: wrap;
-    gap: 16px;
-  }
-  [data-design="neu"] #panel-fahrtenbuch #fbVehiclesTbody .fb-veh-edit:hover {
-    color: var(--text-main);
-  }
 }
 
 /* Gruppe 2: Feedback und Beispielmodus. */
@@ -105,11 +98,6 @@
   [data-design="neu"] #panel-doctors :is(#docQuery, #docCity) { flex: 1 1 100% !important; } /* gegen Inline-flex:2/1, das Suchfelder auf rund 30px zusammendrückt */
   [data-design="neu"] #panel-team .emp-card { padding: 16px; }
   [data-design="neu"] #panel-team .emp-urlaub-body :is(input, select) { flex-basis: 100% !important; } /* gegen Inline-flex:1 der drei nebeneinanderliegenden Felder */
-  [data-design="neu"] #panel-fahrtenbuch .fb-tab > div:first-child > button {
-    max-width: 100%;
-    white-space: normal;
-    text-align: left;
-  }
 }
 
 /* Abschlussgruppe: ausschließlich Tippflächen; Fachstatus bleibt im Bestand. */

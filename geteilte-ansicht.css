@@ -77,6 +77,11 @@
   .ga .ga-rot { color: var(--ga-rot); }
   .ga .ga-leer { margin: 0; padding: 72px 20px; text-align: center; color: var(--ga-leise); }
   .ga-links .ga-leer { padding: 40px 20px; }
+  /* Ladefehler (liste-werkzeug.js): nur das alte Design hatte dafür eine Regel */
+  .ga .hw-fehler { display: grid; justify-items: start; gap: 12px; margin: 8px 16px; padding: 14px 16px; border: 1px solid var(--border); border-radius: 10px; background: none; color: var(--text-main); font-size: 14px; }
+  .ga .hw-fehler button { min-height: 40px; padding: 0 14px; border: 1px solid var(--border); border-radius: 10px; background: none; color: inherit; font: inherit; cursor: pointer; }
+  .ga .hw-fehler span { display: flex; align-items: flex-start; gap: 10px; }
+  .ga .hw-fehler svg { flex: none; width: 18px; height: 18px; margin-top: 2px; color: var(--ga-leise); }
 
   /* Rechts: eine Person */
   .ga-detail { max-width: 720px; padding: 32px 40px 48px; }
@@ -167,6 +172,14 @@
   .ga .srv-duration-grid { margin: 0; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); }
   .ga .srv-dur-card { padding: 10px; background: none; border-radius: 10px; }
   .ga .srv-dur-card .dur-label { margin: 0; font-weight: 500; }
+
+  /* Fahrtenbuch: Zeitraum über der Liste, Exporte darunter */
+  .fb-zeitraum { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: end; gap: 10px; padding: 0 16px 12px; }
+  .fb-zeitraum .ga-feld { margin: 0; }
+  .fb-zeitraum input { padding-inline: 10px; font-size: 14px; }
+  .fb-zeitraum #fbFahrtenUserWrap { grid-column: 1 / -1; }
+  .fb-export { display: grid; justify-items: start; gap: 8px; }
+  .fb-export .ga-btn { width: 100%; }
 
   /* Vorlagen: A4-Seite auf Spaltenbreite */
   .va-vorschau { width: 100%; aspect-ratio: 595 / 842; margin: 24px 0 12px; padding: 5%; overflow: hidden; color-scheme: light; background: Canvas; border: 1px solid var(--border); border-radius: 10px; cursor: zoom-in; }

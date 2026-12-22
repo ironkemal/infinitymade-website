@@ -11,7 +11,7 @@
 'use strict';
 
 import { kostentraegerTyp } from './leistungen-liste.js?v=20260903';
-import { esc, eintragHtml, knoepfeHtml, markiere, mehrMenue, paareHtml, verdrahteListe, zeigePerson, zurueckHtml } from './geteilte-ansicht.js?v=20261222he1';
+import { esc, eintragHtml, knoepfeHtml, markiere, mehrMenue, paareHtml, verdrahteListe, zeigePerson, zurueckHtml } from './geteilte-ansicht.js?v=20261222hf1';
 
 const ART = /** @type {Record<string, string>} */ ({ gkv: 'GKV', privat: 'Privat', selbstzahler: 'Selbstzahler', bg: 'BG', intern: 'Intern' });
 const KATALOG = 'katalog:';   // Zeile einer GKV-Position, die (noch) nicht eingerichtet ist
