@@ -10,8 +10,12 @@
  *
  * Der Server vermerkt eine Mahnung schon beim Erstellen als verschickt. Deshalb öffnet sich das Druckfenster
  * ZUERST; ist es blockiert, wird nichts erstellt — sonst stünde eine Mahnung im System, die niemand hat.
+ *
+ * Fachprüfung gkv-302, 22.12.2026: „Fällig" rechnet nur der Mahnbrief (Ausstellung + 14 Tage). Verträge nennen den
+ * Tag der ersten Behandlung; darum steht hier „Offen seit" aus den Offenen Posten und kein Tageszähler. Weicht der
+ * Abgleich ab, wird Mahnen nicht vorgeschlagen: Die Forderung kann schon bei der Kasse liegen (VKZ 03).
  */
-import { esc, eintragHtml, hinweisHtml, knoepfeHtml, markiere, mehrMenue, paareHtml, verdrahteListe, zeigePerson, zurueckHtml } from './geteilte-ansicht.js?v=20261222gd3';
+import { esc, eintragHtml, hinweisHtml, knoepfeHtml, markiere, mehrMenue, paareHtml, verdrahteListe, zeigePerson, zurueckHtml } from './geteilte-ansicht.js?v=20261222gf1';
 import { bucheZahlung, ladeOffenePosten } from './offene-posten.js?v=20261216b1';
 import { druckeAusfallrechnung, setzeAusfallStatus } from './ausfallrechnung.js?v=20261214e1';
 import { alsBerlinDatum } from './berlin-datum.js';
@@ -54,7 +58,6 @@ const SUCHE_AB = 12;
 // ── Rechnung ─────────────────────────────────────────────────────────────
 
 const plusTage = (/** @type {string} */ iso, /** @type {number} */ n) => new Date(Date.parse(`${iso}T12:00:00Z`) + n * 86400000).toISOString().slice(0, 10);
-const tageSeit = (/** @type {string} */ iso, /** @type {string} */ heute) => Math.round((Date.parse(`${heute}T12:00:00Z`) - Date.parse(`${iso}T12:00:00Z`)) / 86400000);
 const tag = (/** @type {any} */ wert) => (!wert ? '' : /^\d{4}-\d{2}-\d{2}$/.test(String(wert)) ? String(wert) : alsBerlinDatum(String(wert)) || '');
 
 /**
@@ -95,17 +98,17 @@ export const faelligAm = (f) => (f.art === 'zuzahlung' && f.datum ? plusTage(f.d
  */
 export function lageVon(f, heute) {
   if (!f.faellig) {
-    const satz = f.status === 'offen' ? 'Offen, noch nicht zu mahnen' : f.status === 'bezahlt' ? `Bezahlt${f.bezahltAm ? ` am ${datumDe(f.bezahltAm)}` : ''}`
+    const satz = f.status === 'offen' ? 'Offen, derzeit nicht mahnbar' : f.status === 'bezahlt' ? `Bezahlt${f.bezahltAm ? ` am ${datumDe(f.bezahltAm)}` : ''}`
       : f.status === 'storniert' ? 'Storniert' : f.status === 'abgeschrieben' ? 'Abgeschrieben' : f.status;
     return { satz, zuTun: false, haupt: f.status === 'offen' ? 'kassieren' : 'drucken', stufe: null };
   }
   const m = f.mahnung, stufe = !m ? 1 : m.level >= 3 ? null : m.level + 1;
   if (!m) {
-    const am = faelligAm(f), n = am ? tageSeit(am, heute) : null;
-    if (n !== null && n <= 0) return { satz: `Fällig am ${datumDe(am)}`, zuTun: false, haupt: 'kassieren', stufe };
-    return { satz: n === null ? 'Zahlungsziel abgelaufen' : `Seit ${n === 1 ? '1 Tag' : `${n} Tagen`} fällig`, zuTun: true, haupt: 'mahnen', stufe };
+    const am = faelligAm(f), seit = tag(f.posten?.datum);
+    if (am && heute <= am) return { satz: `Fällig am ${datumDe(am)}`, zuTun: false, haupt: 'kassieren', stufe };
+    return { satz: f.art === 'ausfall' ? 'Zahlungsziel abgelaufen' : seit ? `Offen seit ${datumDe(seit)}` : 'Noch nicht gemahnt', zuTun: true, haupt: 'mahnen', stufe };
   }
-  if (m.status === 'abgeschrieben') return { satz: 'Mahnung abgeschrieben', zuTun: false, haupt: '', stufe };
+  if (m.status === 'abgeschrieben') return { satz: 'Mahnung abgeschrieben, Forderung weiter offen', zuTun: false, haupt: '', stufe };
   if (m.status === 'bezahlt') return { satz: 'Als bezahlt vermerkt, Zahlung nicht gebucht', rot: true, zuTun: true, haupt: 'kassieren', stufe };
   const frist = plusTage(tag(m.sent_at) || heute, FRIST_TAGE[m.level] || 14), name = STUFE[m.level] || 'Mahnung';
   if (heute <= frist) return { satz: `${name}, Frist bis ${datumDe(frist)}`, zuTun: false, haupt: 'kassieren', stufe };
@@ -119,19 +122,23 @@ export function lageVon(f, heute) {
  */
 export const kannKassieren = (f, istInhaber) => (f.art === 'ausfall' ? istInhaber && f.status === 'offen' : !!f.posten);
 
-/** Weicht der Betrag von „Offene Posten" ab, darf das vor einer Mahnung niemand übersehen. @param {Forderung} f @param {boolean} postenDa */
-export function hinweisZu(f, postenDa) {
-  if (!f.faellig || !postenDa) return '';
+/** Stimmt der Abgleich mit „Offene Posten" nicht, darf das vor einer Mahnung niemand übersehen. @param {Forderung} f @param {string} abgleich  Status von ladeOffenePosten */
+export function hinweisZu(f, abgleich) {
+  if (!f.faellig || abgleich === 'kein_recht') return '';
+  if (abgleich !== 'ok') return 'Die Offenen Posten konnten nicht geladen werden. Vor dem Mahnen bitte prüfen.';
   if (!f.posten) return 'Steht nicht in den Offenen Posten. Vor dem Mahnen bitte prüfen.';
   return Math.abs(Number(f.posten.betrag) - f.betrag) >= 0.01 ? `In den Offenen Posten stehen ${fmtEur(f.posten.betrag)}. Vor dem Mahnen bitte prüfen.` : '';
 }
 
-/** @param {Forderung} f @param {Lage} lage @param {boolean} istInhaber @returns {{ haupt: { akt: string, text: string } | null, neben: Array<{ akt: string, text: string }>, mehr: Array<{ akt: string, text: string }> }} */
-export function schritteVon(f, lage, istInhaber) {
+/** Offene Zuzahlungen, die diese Liste nicht kennt (v. a. Physio/Ergo/Logo) — sonst hieße „keine" fälschlich „nichts offen". @param {any[]} posten @param {Forderung[]} liste */
+export const nurInOffenenPosten = (posten, liste) => posten.filter((p) => p.art === 'zuzahlung' && !liste.some((f) => f.schluessel === `zuzahlung:${p.id}`)).length;
+
+/** @param {Forderung} f @param {Lage} lage @param {boolean} istInhaber @param {string} [hinweis] @returns {{ haupt: { akt: string, text: string } | null, neben: Array<{ akt: string, text: string }>, mehr: Array<{ akt: string, text: string }> }} */
+export function schritteVon(f, lage, istInhaber, hinweis = '') {
   const kasse = kannKassieren(f, istInhaber) ? { akt: 'kassieren', text: 'Zahlung kassieren' } : null;
   const mahnen = f.faellig && lage.stufe && istInhaber ? { akt: 'mahnen', text: `${STUFE[lage.stufe]} erstellen und drucken` } : null;
   const drucken = f.art === 'ausfall' ? { akt: 'drucken', text: 'Rechnung drucken' } : null;
-  const haupt = (lage.haupt === 'mahnen' && mahnen) || (lage.haupt === 'kassieren' && kasse) || (lage.haupt === 'drucken' && drucken) || null;
+  const haupt = (lage.haupt === 'mahnen' && !hinweis && mahnen) || (lage.haupt !== 'drucken' && lage.haupt && kasse) || (lage.haupt === 'drucken' && drucken) || null;
   const vermerk = istInhaber && f.mahnung?.status === 'offen';
   const da = (/** @type {any[]} */ l) => l.filter((x) => x && x !== haupt);
   const neben = da([kasse, f.posten?.patient_id && { akt: 'akte', text: 'Akte öffnen' }]);
@@ -149,7 +156,7 @@ let ctx = null;
 let alle = [];
 /** @type {Map<string, string>} */
 let telefone = new Map();
-let postenDa = false, ausfallFehler = false, zuzahlungExtern = false;
+let abgleich = 'fehler', nurPosten = 0, ausfallFehler = false, zuzahlungExtern = false;
 /** @type {string | null} */
 let gewaehlt = null;
 /** @type {'zutun' | 'alle' | null} */
@@ -178,6 +185,7 @@ const wofuer = (/** @type {Forderung} */ f) => (f.art === 'ausfall'
  * @param {Function} c.kassiereAusfall
  * @param {boolean} c.darfAkte
  * @param {(leadId: string) => any} c.oeffneAkte
+ * @param {() => any} c.oeffneOffenePosten
  */
 export async function ladeMahnwesen(c) {
   ctx = c;
@@ -200,10 +208,11 @@ export async function ladeMahnwesen(c) {
     ladeOffenePosten({ supabase: c.supabase, apiBase: c.apiBase }),
   ]);
   if (meiner !== lauf) return;
-  postenDa = op.status === 'ok';
+  abgleich = op.status;
   zuzahlungExtern = op.status === 'ok' && op.daten.zuzahlung_extern;
   ausfallFehler = !ausfaelle;
   alle = offene ? forderungenAus(offene, ausfaelle || [], op.status === 'ok' ? op.daten.posten : null) : [];
+  nurPosten = offene && op.status === 'ok' ? nurInOffenenPosten(op.daten.posten, alle) : 0;
   const h = heute();
   const rang = (/** @type {Forderung} */ f) => { const l = lageVon(f, h); return l.rot ? 0 : l.zuTun ? 1 : 2; };
   alle.sort((a, b) => (a.faellig && b.faellig ? rang(a) - rang(b) || String(a.datum).localeCompare(String(b.datum)) : 0));
@@ -252,12 +261,17 @@ function zeichne(fehler, waehleErste = false) {
   liste.innerHTML = fehler ? fehlerHtml('Die offenen Forderungen konnten nicht geladen werden. Bitte Verbindung prüfen.') : faellige.map(zeile).join('');
   weitere.innerHTML = uebrige.length ? `<p class="ga-info ga-info--trenner">Weitere Ausfallrechnungen</p>${uebrige.map(zeile).join('')}` : '';
   const summe = faellige.reduce((s, f) => s + Math.round(f.betrag * 100), 0) / 100;
-  info.textContent = fehler || !faellige.length ? '' : `${faellige.length === 1 ? '1 Forderung' : `${faellige.length} Forderungen`}, ${fmtEur(summe)} offen`;
+  info.textContent = fehler || !faellige.length ? '' : `Angezeigt: ${faellige.length === 1 ? '1 Forderung' : `${faellige.length} Forderungen`}, ${fmtEur(summe)}`;
   info.hidden = !info.textContent;
   leer.textContent = fehler || sichtbar.length ? '' : worte.length ? 'Keine Forderung passt zur Suche.' : alle.length ? 'Gerade ist nichts zu mahnen.'
-    : zuzahlungExtern ? 'Keine überfälligen Forderungen. Zuzahlungen werden in einem anderen System kassiert.' : 'Keine überfälligen Forderungen.';
+    : zuzahlungExtern ? 'Keine mahnbaren Forderungen. Zuzahlungen werden in einem anderen System kassiert.' : 'Keine mahnbaren Forderungen.';
   leer.hidden = !leer.textContent;
   afHinweis.hidden = !ausfallFehler || fehler;
+  const verweis = el('mwPosten');
+  if (verweis) {
+    verweis.hidden = !nurPosten || !!worte.length;
+    verweis.innerHTML = verweis.hidden ? '' : `${nurPosten === 1 ? '1 weitere offene Zuzahlung steht' : `${nurPosten} weitere offene Zuzahlungen stehen`} nur in den <button type="button" class="ga-link" data-mw-posten>Offenen Posten</button>.`;
+  }
   if (feld) feld.hidden = alle.length < SUCHE_AB && !suche;
   document.querySelectorAll('#mwFilter [data-filter]').forEach((b) => b.setAttribute('aria-pressed', String(!worte.length && /** @type {HTMLElement} */ (b).dataset.filter === filter)));
   zeichneDetail();
@@ -268,13 +282,14 @@ function zeichneDetail() {
   if (!box) return;
   const f = aktuelle();
   if (!f) { box.innerHTML = ''; return; }
-  const h = heute(), lage = lageVon(f, h), s = schritteVon(f, lage, ctx.istInhaber), am = faelligAm(f), m = f.mahnung;
+  const h = heute(), lage = lageVon(f, h), hinweis = hinweisZu(f, abgleich), s = schritteVon(f, lage, ctx.istInhaber, hinweis), am = faelligAm(f), m = f.mahnung;
   if (!ctx.darfAkte) s.neben = s.neben.filter((n) => n.akt !== 'akte');
   box.innerHTML = `${zurueckHtml(TITEL)}<h2>${esc(f.name)}</h2><p class="ga-unter" id="mwTelefon">${telefonHtml(f)}</p>${paareHtml([
-    ['Bitte prüfen', hinweisZu(f, postenDa), true],
+    ['Bitte prüfen', hinweis, true],
     [f.faellig || f.status === 'offen' ? 'Offen' : 'Betrag', f.gezahlt > 0 ? `${fmtEur(f.betrag)}, bereits gezahlt ${fmtEur(f.gezahlt)} von ${fmtEur(f.gesamt)}` : fmtEur(f.betrag)],
     ['Wofür', wofuer(f)],
-    am ? [am < h ? 'Fällig seit' : 'Fällig am', datumDe(am)] : ['Rechnung vom', f.datum && datumDe(f.datum)],
+    f.art === 'ausfall' ? ['Rechnung vom', f.datum && datumDe(f.datum)] : ['Offen seit', f.posten?.datum && datumDe(tag(f.posten.datum))],
+    ['Fällig laut Mahnbrief', am && datumDe(am)],
     ['Zuletzt', m && `${STUFE[m.level] || 'Mahnung'} vom ${datumDe(tag(m.sent_at))}`],
     ['Stand', lage.satz, !!lage.rot],
   ])}${knoepfeHtml(s)}`;
@@ -287,11 +302,12 @@ function verdrahten() {
   verdrahteListe(huelle, { waehle: (/** @type {HTMLElement} */ z) => { gewaehlt = z.dataset.gaId || null; markiere(huelle, gewaehlt); zeichneDetail(); } });
   mehr = mehrMenue('mwMehr', () => {
     const f = aktuelle();
-    return f ? schritteVon(f, lageVon(f, heute()), ctx.istInhaber).mehr.map((e) => ({ text: e.text, tun: () => { ausfuehren(e.akt); } })) : [];
+    return f ? schritteVon(f, lageVon(f, heute()), ctx.istInhaber, hinweisZu(f, abgleich)).mehr.map((e) => ({ text: e.text, tun: () => { ausfuehren(e.akt); } })) : [];
   });
   huelle.addEventListener('click', (e) => {
     const ziel = /** @type {HTMLElement} */ (e.target);
     if (ziel.closest('[data-hw-aktion="neu-laden"]')) { ladeMahnwesen(ctx); return; }
+    if (ziel.closest('[data-mw-posten]')) { ctx.oeffneOffenePosten(); return; }
     const reiter = /** @type {HTMLElement | null} */ (ziel.closest('#mwFilter [data-filter]'));
     if (reiter) {
       filter = reiter.dataset.filter === 'alle' ? 'alle' : 'zutun';
@@ -313,11 +329,13 @@ async function ausfuehren(akt) {
   if (!f || arbeitet) return;
   if (akt === 'akte') { ctx.oeffneAkte(f.posten?.patient_id); return; }
   arbeitet = true;
+  let neuLaden = true;   // auch nach einem Fehler: Der Server kann schon geschrieben haben, sonst mahnt man dieselbe Stufe zweimal
   try {
-    if (await fuehreAus(akt, f)) await ladeMahnwesen(ctx);
+    neuLaden = await fuehreAus(akt, f);
   } catch (e) {
     ctx.showToast(/** @type {any} */ (e)?.message || 'Das hat nicht geklappt.', 'error');
-  } finally { arbeitet = false; }
+  }
+  try { if (neuLaden) await ladeMahnwesen(ctx); } finally { arbeitet = false; }
 }
 
 /** @param {string} akt @param {Forderung} f @returns {Promise<boolean>} true = neu laden */
@@ -342,8 +360,8 @@ async function fuehreAus(akt, f) {
   const status = akt === 'vermerk-bezahlt' ? 'bezahlt' : akt === 'vermerk-abgeschrieben' ? 'abgeschrieben' : '';
   if (!status || !f.mahnung) return false;
   if (!await frage(status === 'bezahlt'
-    ? { title: 'Mahnung als bezahlt vermerken', message: 'Das ändert nur die Mahnung. Die Zahlung wird damit nicht gebucht; dafür gibt es „Zahlung kassieren".', confirmText: 'Vermerken', cancelText: 'Abbrechen' }
-    : { title: 'Mahnung abschreiben', message: 'Die Mahnung wird als abgeschrieben vermerkt. Die Forderung selbst bleibt offen.', confirmText: 'Abschreiben', cancelText: 'Abbrechen', variant: 'danger' })) return false;
+    ? { title: 'Mahnung als bezahlt vermerken', message: 'Das ändert nur die Mahnung. Die Zahlung wird damit nicht gebucht; dafür gibt es „Zahlung kassieren". Die Mahnung zählt danach nicht mehr als Nachweis gegenüber der Kasse. Das lässt sich nicht zurücknehmen.', confirmText: 'Vermerken', cancelText: 'Abbrechen' }
+    : { title: 'Mahnung abschreiben', message: 'Die Mahnung wird als abgeschrieben vermerkt. Die Forderung selbst bleibt offen. Die Mahnung zählt danach nicht mehr als Nachweis gegenüber der Kasse. Das lässt sich nicht zurücknehmen.', confirmText: 'Abschreiben', cancelText: 'Abbrechen', variant: 'danger' })) return false;
   const res = await fetch(`${apiBase}/billing/mahnwesen/${f.mahnung.id}/status`, {
     method: 'PATCH', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${await sitzung()}` }, body: JSON.stringify({ status }),
   });
@@ -362,6 +380,8 @@ async function fehlertext(res) {
 async function mahne(f) {
   const { stufe } = lageVon(f, heute());
   if (!stufe) return false;
+  const hinweis = hinweisZu(f, abgleich);
+  if (hinweis && !await ctx.frage({ title: 'Trotzdem mahnen?', message: hinweis, confirmText: 'Trotzdem erstellen', cancelText: 'Abbrechen', variant: 'danger' })) return false;
   const w = window.open('', '_blank');
   if (!w) { ctx.showToast('Das Druckfenster wurde blockiert. Bitte Popups erlauben; es wurde keine Mahnung erstellt.', 'error'); return false; }
   try {

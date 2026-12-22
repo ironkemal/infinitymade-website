@@ -72,6 +72,7 @@
   .ga-e-name { font-weight: 500; overflow-wrap: anywhere; }
   .ga-e-rechts { font-size: 13px; line-height: 21px; color: var(--ga-leise); white-space: nowrap; }
   .ga-e-unten { grid-column: 1 / -1; font-size: 13px; color: var(--ga-leise); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ga-e.lead-row .ga-e-unten { white-space: normal; }   /* Patienten: Geburtsdatum bei Namensgleichheit und Termin nie abschneiden */
   .ga-e[aria-current="true"] { background: var(--bg-hover); }
   .ga .ga-rot { color: var(--ga-rot); }
   .ga .ga-leer { margin: 0; padding: 72px 20px; text-align: center; color: var(--ga-leise); }
@@ -101,6 +102,9 @@
   .ga-mehr-wrap { position: relative; margin-left: auto; }
   .ga .ga-mehr { border-color: transparent; background: none; color: var(--ga-leise); }
   .ga-mehr-menue { position: absolute; top: calc(100% + 4px); right: 0; z-index: 20; min-width: 220px; padding: 4px; border: 1px solid var(--border); border-radius: 10px; background: var(--bg-card-solid); box-shadow: 0 8px 24px rgba(16, 24, 40, .16); }
+  /* Menü neben dem Seitentitel: an der Kopfzeile ausgerichtet, sonst ragt es in der 270-px-Spalte links hinaus. */
+  .ga-kopf { position: relative; }
+  .ga-kopf .ga-mehr-wrap { position: static; }
   .ga-mehr-eintrag { display: flex; align-items: center; width: 100%; min-height: 44px; padding: 0 12px; border: 0; border-radius: 7px; background: none; color: var(--text-main); font: inherit; text-align: left; cursor: pointer; }
 
   .ga-alles { margin-top: 32px; border-top: 1px solid var(--border); }
@@ -155,6 +159,8 @@
   .main-area > .panel.active:has(> .ga) { display: block; min-height: 100%; }
   .main-area:has(> .panel.active > .ga) { background: var(--bg-card-solid); }
   .ga { display: block; }
+  /* dashboard.css hält rechts 16 px an #mainArea frei; diese Seiten bringen ihren Rand selbst mit. */
+  .main-area > .panel.active > :is(.ga, .pat-tabelle) { margin-right: -16px; }
   .ga-links, .ga-rechts { overflow: visible; }
   .ga-links { border-right: 0; padding-bottom: 0; }
   .ga-oben { position: static; padding: 16px 16px 12px; }
@@ -166,13 +172,16 @@
   .ga-zurueck { display: inline-flex; margin: 0 0 4px; }
   .ga-detail { padding: 8px 16px 32px; }
   .ga-voll { padding: 8px 12px 32px; }
-  .ga-paare { grid-template-columns: 112px minmax(0, 1fr); margin: 20px 0 24px; }
+  .ga-paare { grid-template-columns: 120px minmax(0, 1fr); margin: 20px 0 24px; }
   .ga-kacheln { grid-template-columns: minmax(0, 1fr); }
   .ga-kacheln > * { min-height: 52px; }
   .ga-kacheln button { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
   .ga-btn { flex: 1 1 auto; }
   .ga-btn-haupt { flex: 1 1 100%; min-width: 0; padding-block: 10px; }
   .ga-mehr-wrap { flex: 1 1 auto; display: flex; }
+  .ga-kopf .ga-mehr-wrap { flex: none; }
+  .ga .ga-kopf .ga-mehr { min-height: 44px; }
+  .ga-rechts .ga-mehr-menue { top: auto; bottom: calc(100% + 4px); }   /* nach oben: unter der Knopfleiste endet der Bildschirm */
   .ga .ga-link { min-height: 44px; }
   .ga-paare .ga-link { margin-block: -11px; }   /* 44 px Tippfläche, Text bleibt auf der Zeile */
 }
@@ -183,6 +192,8 @@
   .ga .ga-seg button { min-height: 44px; }
   .ga .ga-suche { height: 44px; font-size: 16px; }
   .ga-unter a { display: inline-flex; align-items: center; min-height: 44px; }
+  .ga .ga-kopf .ga-mehr, .ga .ga-link, .pat-tabelle .px-local-back { min-height: 44px; }
+  .ga-paare .ga-link { margin-block: -11px; }
 }
 
 /* Handy quer: keine Mindesthöhe, sonst scrollt die Seite zusätzlich zu den Spalten. */

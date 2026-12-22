@@ -10,7 +10,7 @@
  * Nach dem Auschecken geht „Weiter“: die Zeit dazwischen zählt als Pause (10.12.2026).
  */
 
-import { heuteBerlin } from './anfrage-slots.js?v=20261222gd3';
+import { heuteBerlin } from './anfrage-slots.js?v=20261222gf1';
 import { fehlertextAus } from './api-sitzung.js?v=20261118s1';
 import { anzeigeName } from './team-ansicht.js?v=20261209team1';
 import { csvZelle, csvHerunterladen } from './fahrtenbuch-regeln.js?v=20261210team1';

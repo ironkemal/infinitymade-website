@@ -133,7 +133,7 @@ async function mahnwesenInhaber(page) {
   const wahl = (n) => page.locator('#mwGeteilt .ga-e', { hasText: n });
   await zeilen.first().waitFor();
   assert.equal(await zeilen.count(), 4, 'laufende Mahnfrist (Petra) ist nicht „Zu tun"');
-  assert.match(await page.locator('#mwSummary').innerText(), /^4 Forderungen, 82,00\s€ offen$/);
+  assert.match(await page.locator('#mwSummary').innerText(), /^Angezeigt: 4 Forderungen, 82,00\s€$/);
   await wahl('Hans Beispiel').click();
   assert.match(await box.innerText(), /bereits gezahlt 5,00\s€ von 20,00\s€/);
   assert.equal(await haupt.innerText(), '1. Mahnung erstellen und drucken');
@@ -182,7 +182,7 @@ async function mahnwesenTeam(page) {
 async function mahnwesenLeer(page) {
   await wechsle(page, 'mahnwesen');
   await page.locator('#mahnwesenEmpty').waitFor({ state: 'visible' });
-  assert.equal(await page.locator('#mahnwesenEmpty').innerText(), 'Keine überfälligen Forderungen.');
+  assert.equal(await page.locator('#mahnwesenEmpty').innerText(), 'Keine mahnbaren Forderungen.');
   ok('Mahnwesen: leere Praxis');
 }
 
@@ -223,6 +223,7 @@ async function patientenInhaber(page) {
   await page.locator('.ga-mehr-eintrag', { hasText: 'Verordnungen als Tabelle' }).click();
   await page.locator('#patRxTableBody .pat-rx-row').first().waitFor();
   await page.locator('#patTableViewToggle').click();
+  assert.equal(await page.evaluate(() => document.activeElement?.className), 'ga-mehr ga-btn', 'Fokus zurück am Menü');
   await box.locator('.ga-alles summary').click();
   await box.locator('[data-ga-akt="status"]').waitFor();
   await box.locator('[data-ga-akt="akte"]').click();
@@ -237,6 +238,21 @@ async function patientenTeam(page) {
   assert.equal(await page.locator('#patGeteilt').getByText('Kein Termin').count(), 0, 'Mitarbeitende: fehlende Termine nicht behaupten');
   assert.equal(await page.locator('#patDetail .ga-btn-haupt').innerText(), 'Akte öffnen');
   ok('Patienten: Mitarbeitende sehen keine unsichere Aussage zu Terminen');
+}
+
+async function patientenHandy(page) {
+  await wechsle(page, 'kunden');
+  const zeile = page.locator('#leadTableBody .ga-e').nth(60);
+  await zeile.scrollIntoViewIfNeeded();
+  const stand = () => page.evaluate(() => document.getElementById('mainArea')?.scrollTop || 0);
+  const vorher = await stand();
+  assert.ok(vorher > 500);
+  await zeile.click();
+  await page.waitForTimeout(1200);
+  assert.ok(await page.evaluate(() => document.activeElement?.matches('#patDetail [data-ga-zurueck]')), 'Fokus bleibt beim Nachladen auf „Zurück"');
+  await page.keyboard.press('Enter');
+  assert.ok(Math.abs(await stand() - vorher) < 80, `Liste steht wieder dort (${vorher} → ${await stand()})`);
+  ok('Patienten Handy: Fokus bleibt beim Nachladen, Liste kehrt an dieselbe Stelle zurück');
 }
 
 async function patientenLeer(page) {
@@ -368,6 +384,7 @@ try {
     () => lauf({ breite: 1440, design: 'neu' }, patientenInhaber),
     () => lauf({ breite: 1440, rolle: 'employee' }, patientenTeam),
     () => lauf({ breite: 390, szenario: 'leer' }, patientenLeer),
+    () => lauf({ breite: 390, szenario: 'gross' }, patientenHandy),
     () => lauf({ breite: 1440, szenario: 'fehler' }, patientenFehler),
     () => lauf({ breite: 1440, design: 'neu', rolle: 'employee' }, mahnwesenTeam),
     () => lauf({ breite: 390, szenario: 'leer' }, mahnwesenLeer),

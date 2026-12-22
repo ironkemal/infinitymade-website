@@ -1,11 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { FRIST_TAGE, faelligAm, forderungenAus, hinweisZu, kannKassieren, lageVon, schritteVon } from './mahnwesen-ansicht.js';
+import { FRIST_TAGE, faelligAm, forderungenAus, hinweisZu, kannKassieren, lageVon, nurInOffenenPosten, schritteVon } from './mahnwesen-ansicht.js';
 import { LEVEL_DAYS } from '../api-backend/billing/mahnwesen/stufe.js';
 
 const HEUTE = '2026-10-23';
 const roh = (/** @type {any} */ x = {}) => ({ art: 'zuzahlung', id: 'z1', patient: { first_name: 'Erika', last_name: 'Musterfrau' }, zuzahlung_eur: 10, zuzahlung_gesamt: 10, bereits_gezahlt: 0, ausstellungsdatum: '2026-09-20', latest_mahnung: null, ...x });
-const posten = { art: 'zuzahlung', id: 'z1', patient_id: 'p1', betrag: 10 };
+const posten = { art: 'zuzahlung', id: 'z1', patient_id: 'p1', betrag: 10, datum: '2026-09-25' };
 const eine = (/** @type {any} */ x, /** @type {any} */ p = [posten]) => forderungenAus([roh(x)], [], p)[0];
 const mahnung = (/** @type {number} */ level, /** @type {string} */ sent_at, status = 'offen') => ({ latest_mahnung: { id: 'm', level, status, sent_at } });
 
@@ -13,7 +13,7 @@ test('Fristen je Stufe stimmen mit dem Server überein', () => assert.deepEqual(
 
 test('Ohne Mahnung: fällig 14 Tage nach Ausstellung, vorher ist nichts zu tun', () => {
   assert.equal(faelligAm(eine({})), '2026-10-04');
-  assert.deepEqual(lageVon(eine({}), HEUTE), { satz: 'Seit 19 Tagen fällig', zuTun: true, haupt: 'mahnen', stufe: 1 });
+  assert.deepEqual(lageVon(eine({}), HEUTE), { satz: 'Offen seit 25.09.2026', zuTun: true, haupt: 'mahnen', stufe: 1 });
   const frueh = lageVon(eine({ ausstellungsdatum: '2026-10-15' }), HEUTE);
   assert.deepEqual([frueh.satz, frueh.zuTun, frueh.haupt], ['Fällig am 29.10.2026', false, 'kassieren']);
 });
@@ -39,7 +39,7 @@ test('Knöpfe: Inhaber mahnt und bucht, Mitarbeitende kassieren nur Zuzahlungen'
   assert.equal(chef.haupt?.text, '1. Mahnung erstellen und drucken');
   assert.deepEqual(chef.neben.map((n) => n.akt), ['kassieren', 'akte']);
   assert.deepEqual(chef.mehr.map((n) => n.akt), ['vermerk-bezahlt', 'vermerk-abgeschrieben']);
-  assert.deepEqual([team.haupt, team.neben.map((n) => n.akt), team.mehr], [null, ['kassieren', 'akte'], []]);
+  assert.deepEqual([team.haupt?.akt, team.neben.map((n) => n.akt), team.mehr], ['kassieren', ['akte'], []]);
   const af = forderungenAus([], [{ id: 'a', status: 'offen', amount_eur: 30, patient_name: 'X', nummer: 'AF-0001' }], [])[0];
   assert.deepEqual([kannKassieren(af, true), kannKassieren(af, false)], [true, false]);
   assert.deepEqual(schritteVon(af, lageVon(af, HEUTE), true).mehr.map((n) => n.akt), ['drucken', 'stornieren']);
@@ -52,11 +52,20 @@ test('Während der Frist bleibt die nächste Mahnung im Menü erreichbar', () =>
   assert.equal(s.mehr[0].text, '1. Mahnung erstellen und drucken');
 });
 
-test('Abweichung von den Offenen Posten wird gemeldet, ein Ladefehler nicht als Abweichung', () => {
-  assert.equal(hinweisZu(eine({}), true), '');
-  assert.match(hinweisZu(eine({}, [{ ...posten, betrag: 4 }]), true), /In den Offenen Posten stehen 4,00/);
-  assert.match(hinweisZu(eine({}, []), true), /Steht nicht in den Offenen Posten/);
-  assert.equal(hinweisZu(eine({}, null), false), '');
+test('Abweichender oder fehlender Abgleich: Hinweis, und Mahnen ist nicht mehr der Hauptknopf', () => {
+  assert.equal(hinweisZu(eine({}), 'ok'), '');
+  assert.equal(hinweisZu(eine({}, null), 'kein_recht'), '');
+  assert.match(hinweisZu(eine({}, []), 'ok'), /Steht nicht in den Offenen Posten/);
+  assert.match(hinweisZu(eine({}, null), 'fehler'), /konnten nicht geladen werden/);
+  const f = eine({}, [{ ...posten, betrag: 4 }]), hinweis = hinweisZu(f, 'ok'), s = schritteVon(f, lageVon(f, HEUTE), true, hinweis);
+  assert.match(hinweis, /In den Offenen Posten stehen 4,00/);
+  assert.equal(s.haupt?.akt, 'kassieren');
+  assert.equal(s.mehr[0].akt, 'mahnen');
+});
+
+test('Zuzahlungen, die nur in den Offenen Posten stehen, werden gezählt', () => {
+  const l = forderungenAus([roh()], [], [posten]);
+  assert.equal(nurInOffenenPosten([posten, { art: 'zuzahlung', id: 'z9' }, { art: 'rechnung', id: 'r1' }], l), 1);
 });
 
 test('Eine Ausfallrechnung erscheint nur einmal, die übrigen folgen mit ihrem Stand', () => {

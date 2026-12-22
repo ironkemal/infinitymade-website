@@ -21,10 +21,10 @@ import { datumDe } from './datum.js?v=20261001a';
 import { alsBerlinDatum } from './berlin-datum.js';
 import { fmtEur } from './geld.js?v=20260909';
 import { fehlerHtml } from './liste-werkzeug.js?v=20261206lw1';
-import { eintragHtml, esc, hinweisHtml, kachelnLadenHtml, knoepfeHtml, markiere, mehrMenue, paareHtml, verdrahteListe, zeigePerson, zurueckHtml } from './geteilte-ansicht.js?v=20261222gd3';
-import { MONATSTAG, TAG_KURZ, zeitenWahl, zeitText } from './freie-zeiten-wahl.js?v=20261222gd3';
+import { eintragHtml, esc, hinweisHtml, kachelnLadenHtml, knoepfeHtml, markiere, mehrMenue, paareHtml, verdrahteListe, zeigePerson, zurueckHtml } from './geteilte-ansicht.js?v=20261222gf1';
+import { MONATSTAG, TAG_KURZ, zeitenWahl, zeitText } from './freie-zeiten-wahl.js?v=20261222gf1';
 import { ladeOffenePosten } from './offene-posten.js?v=20261216b1';
-import { ladeAktiveVerordnungen, PODO_AKTIV } from './verordnung-uebersicht.js?v=20261222gd3';
+import { ladeAktiveVerordnungen, PODO_AKTIV } from './verordnung-uebersicht.js?v=20261222gf1';
 import { mitFehlerMelder } from './kopf-dokumente.js?v=20261123p3';
 
 /** @typedef {Record<string, any> & { id: string }} Patient */
@@ -208,6 +208,9 @@ function zeichneDetail() {
   const vo = verordnungen.get(r.id), l = vo ? laufende(vo.liste) : [];
   const offen = (postenStand?.daten?.posten || []).filter((/** @type {any} */ p) => p.patient_id === r.id).reduce((/** @type {number} */ s, /** @type {any} */ p) => s + Math.round(Number(p.betrag) * 100), 0) / 100;
   const buchen = { akt: 'festlegen', text: 'Termin buchen' }, akte = { akt: 'akte', text: 'Akte öffnen' };
+  // Beim Nachladen wird neu gezeichnet: Fokus auf demselben Bedienelement halten (Tastatur, Vorleser).
+  const fokus = box.dataset.person === r.id && box.contains(document.activeElement) ? /** @type {HTMLElement} */ (document.activeElement) : null;
+  const fokusZiel = !fokus ? '' : fokus.dataset.gaAkt ? `[data-ga-akt="${fokus.dataset.gaAkt}"]` : fokus.matches('[data-ga-zurueck]') ? '[data-ga-zurueck]' : fokus.matches('summary') ? 'summary' : '';
   const warAuf = !!box.querySelector('.ga-alles[open]') && box.dataset.person === r.id;
   box.dataset.person = r.id;
   box.innerHTML = `${zurueckHtml(TITEL)}<h2>${esc(helfer.displayName(r))}</h2><p class="ga-unter">${kopf || 'Kein Geburtsdatum und keine Telefonnummer hinterlegt'}</p>${paareHtml([
@@ -220,6 +223,7 @@ function zeichneDetail() {
     : { haupt: akte, neben: [...(rechte.notiz ? [{ akt: 'notiz-schreiben', text: 'Notiz schreiben' }] : []), buchen] })}
     <details class="ga-alles"${warAuf ? ' open' : ''}><summary>Alle Angaben</summary>${alleAngaben(r)}</details>`;
   mehr?.einsetzen(box);
+  if (fokusZiel) /** @type {HTMLElement | null} */ (box.querySelector(fokusZiel))?.focus({ preventScroll: true });
   if (!sichtbar()) return;
   if (ohneTermin && rechte.verordnung && (!vo || vo.status === 'laedt' || l.length)) {
     const platz = el('patZeiten');
@@ -244,8 +248,9 @@ async function ladeZusatz(r) {
   };
   const [stand] = await Promise.all([posten, holeVo()]);
   if (meiner !== lauf) return;
+  const neu = !postenStand;
   postenStand = stand;
-  if (gewaehlt === r.id) zeichneDetail();
+  if (neu || gewaehlt === r.id) zeichneDetail();   // Beträge gelten für alle: auch zeichnen, wenn inzwischen jemand anderes gewählt ist
 }
 
 /** Freie Zeiten nur, wenn die Leistung feststeht — sonst wäre die Dauer geraten. @param {Patient} r @param {any} v */

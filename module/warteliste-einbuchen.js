@@ -17,7 +17,7 @@ import { berlinZuIso } from './anfrage-pruefung.js?v=20261210b02';
 import { beanspruche, machtWiederWartend } from './warteliste-nachruecker.js?v=20261212tc1';
 import { istAmStandort } from './standort-plan-regel.js?v=20261104zeit';
 import { istAbgelaufen, teamName } from './warteliste-zusatzfelder.js?v=20261209d1';
-import { ladeFreieZeiten, morgenBerlin, tageAb } from './anfrage-slots.js?v=20261222gd3';
+import { ladeFreieZeiten, morgenBerlin, tageAb } from './anfrage-slots.js?v=20261222gf1';
 import { ladeStandortPlan } from './standort-plan-laden.js?v=20261209sr1';
 
 /** @type {Record<number, string>} */

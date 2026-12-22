@@ -107,6 +107,9 @@ export function istSchmal() {
   return typeof matchMedia === 'function' && matchMedia('(max-width: 768px)').matches;
 }
 
+/** Scrollstand der Liste je Hülle, solange die Person offen ist (Handy). @type {WeakMap<Element, number>} */
+const listenStand = new WeakMap();
+
 /**
  * Person zeigen (Handy) bzw. zurück zur Liste.
  * @param {Element | null} huelle  Element mit Klasse `ga`
@@ -114,13 +117,16 @@ export function istSchmal() {
  */
 export function zeigePerson(huelle, auf) {
   if (!huelle || huelle.classList.contains('ga--auf') === auf) return;
+  const flaeche = document.getElementById('mainArea');
+  if (auf && flaeche) listenStand.set(huelle, flaeche.scrollTop);
   huelle.classList.toggle('ga--auf', auf);
   if (!istSchmal()) return;
   if (auf) {
-    document.getElementById('mainArea')?.scrollTo(0, 0);
+    flaeche?.scrollTo(0, 0);
     /** @type {HTMLElement | null} */ (huelle.querySelector('.ga-detail:not([hidden]) [data-ga-zurueck]'))?.focus({ preventScroll: true });
   } else {
     const zeile = /** @type {HTMLElement | null} */ (huelle.querySelector('.ga-e[aria-current="true"]'));
+    flaeche?.scrollTo(0, listenStand.get(huelle) || 0);   // dorthin zurück, wo man in der Liste war
     zeile?.focus({ preventScroll: true });
     zeile?.scrollIntoView({ block: 'nearest' });
   }

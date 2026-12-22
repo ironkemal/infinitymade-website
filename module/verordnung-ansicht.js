@@ -10,7 +10,7 @@ import { alsBerlinDatum } from './berlin-datum.js';
 import { behandlungsbeginnFrist } from './heilmittel-fristen.js?v=20261121f01';
 import { istKasse, rezeptartLabel } from './rezeptart.js?v=20261006a';
 import { verordnungStatusInfo, bereichInfo } from './abrechnungsstatus.js?v=20261214c1';
-import { esc, eintragHtml, paareHtml, knoepfeHtml, zurueckHtml } from './geteilte-ansicht.js?v=20261222gd3';
+import { esc, eintragHtml, paareHtml, knoepfeHtml, zurueckHtml } from './geteilte-ansicht.js?v=20261222gf1';
 
 /** Ab so vielen Tagen vor Fristende wird der Beginn rot. */
 const FRIST_EILT_TAGE = 5;
