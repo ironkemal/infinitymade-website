@@ -32,12 +32,12 @@
  */
 
 import { fmtEur } from './geld.js?v=20260909';
-import { aggregierterDateiStatus, dateiAnzeige, istVerworfen } from './abrechnung-status.js?v=20261222hh2';
+import { aggregierterDateiStatus, dateiAnzeige, istVerworfen } from './abrechnung-status.js?v=20261222hi3';
 import { emit } from './signal.js?v=20260813';
 import { ladeAlleSeiten } from './alle-seiten.js?v=20261214jz1';
-import { eintragHtml, hinweisHtml, markiere, verdrahteListe } from './geteilte-ansicht.js?v=20261222hh2';
+import { eintragHtml, hinweisHtml, markiere, verdrahteListe } from './geteilte-ansicht.js?v=20261222hi3';
 import { fehlerHtml } from './liste-werkzeug.js?v=20261206lw1';
-import { zeigeAbrechnungAnsicht } from './abrechnung-ansicht.js?v=20261222hh2';
+import { zeigeAbrechnungAnsicht } from './abrechnung-ansicht.js?v=20261222hi3';
 
 // ─── Reines Sortieren (ohne DOM — hier liegen die Tests) ────────────────────
 

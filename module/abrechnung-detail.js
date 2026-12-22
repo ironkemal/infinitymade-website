@@ -45,12 +45,12 @@
 
 import { empfaengerVorabPruefen } from './abrechnung-empfaenger.js?v=20261206f2';
 import { fmtEur } from './geld.js?v=20260909';
-import { aggregierterDateiStatus, dateiAnzeige, istVerworfen } from './abrechnung-status.js?v=20261222hh2';
+import { aggregierterDateiStatus, dateiAnzeige, istVerworfen } from './abrechnung-status.js?v=20261222hi3';
 import { ladeDateieinheiten, dateieinheitVon } from './podologie-dateieinheit.js?v=20260907';
 import { on } from './signal.js?v=20260813';
 import { alsISODatum } from './datum.js?v=20261001a';
 import { zeigeDateiversionen } from './abrechnung-artefakte.js?v=20261005c';
-import { mehrMenue, paareHtml } from './geteilte-ansicht.js?v=20261222hh2';
+import { mehrMenue, paareHtml } from './geteilte-ansicht.js?v=20261222hi3';
 import { fehlerHtml } from './liste-werkzeug.js?v=20261206lw1';
 
 let ctx = null;
@@ -167,8 +167,8 @@ export function etikettFuer(ab) {
 const ZEILEN_STATUS = {
   eingereicht:    { text: 'eingereicht',   farbe: 'var(--text-muted)' },
   akzeptiert:     { text: 'angenommen',    farbe: '#16a34a' },
-  abgesetzt:      { text: 'abgesetzt',     farbe: '#be185d' },
-  teilabgesetzt:  { text: 'teilabgesetzt', farbe: '#ea580c' },
+  abgesetzt:      { text: 'abgesetzt',     farbe: 'var(--ga-absetzung, #be185d)' },
+  teilabgesetzt:  { text: 'teilabgesetzt', farbe: 'var(--ga-abgewiesen, #c2410c)' },
   nachgereicht:   { text: 'nachgereicht',  farbe: '#2563eb' },
 };
 
@@ -329,7 +329,7 @@ function gruppeHtml(g, zeigeNummer) {
       <div style="font-size:12px;color:var(--text-muted);">
         Brutto ${esc(fmtEur(g.brutto_eur))} · Zuzahlung ${esc(fmtEur(g.zuzahlung_eur))} ·
         <strong style="color:var(--text-main);">Kassenanteil ${esc(fmtEur(g.netto_eur))}</strong>
-        ${g.absetzung_eur > 0 ? ` · <span style="color:#be185d;">Absetzung ${esc(fmtEur(g.absetzung_eur))}</span>` : ''}
+        ${g.absetzung_eur > 0 ? ` · <span style="color:var(--ga-absetzung, #be185d);">Absetzung ${esc(fmtEur(g.absetzung_eur))}</span>` : ''}
       </div>
     </div>
     <div style="overflow-x:auto;">
@@ -375,11 +375,11 @@ function zeileHtml(z) {
     <td style="padding:4px 8px;text-align:right;color:var(--text-main);white-space:nowrap;">${esc(fmtEur(z.netto_eur))}</td>
     <td style="padding:4px 8px;white-space:nowrap;">
       <span style="color:${st.farbe};font-weight:600;">${esc(st.text)}</span>
-      ${Number(z.absetzung_eur) > 0 ? `<span style="color:#be185d;"> −${esc(fmtEur(z.absetzung_eur))}</span>` : ''}
+      ${Number(z.absetzung_eur) > 0 ? `<span style="color:var(--ga-absetzung, #be185d);"> −${esc(fmtEur(z.absetzung_eur))}</span>` : ''}
       ${z.absetzung_grund ? `<div style="font-size:11px;color:var(--text-muted);white-space:normal;max-width:280px;">${esc(z.absetzung_grund.split('\n')[0])}</div>` : ''}
       ${(z.status === 'abgesetzt' || z.status === 'teilabgesetzt') && !(Number(z.absetzung_eur) > 0)
         ? `<button class="btn-ghost btn-sm" data-ab-akt="absetzung-erfassen" data-id="${esc(z.id)}"
-             style="font-size:10px;padding:1px 6px;margin-top:3px;color:#be185d;border-color:#be185d;">
+             style="font-size:10px;padding:1px 6px;margin-top:3px;color:var(--ga-absetzung, #be185d);border-color:var(--ga-absetzung, #be185d);">
              Betrag erfassen</button>`
         : ''}
     </td>
@@ -404,8 +404,8 @@ function korrekturHtml(zeilen) {
   if (!kandidaten.length && !abgesetztOhneUri.length) return '';
 
   return `
-  <div style="border:1px solid #be185d;border-radius:8px;padding:14px;margin-top:14px;background:var(--bg-card);">
-    <h4 style="margin:0 0 6px;font-size:14px;color:#be185d;">Abgesetzte Belege — Korrekturrechnung (VKZ 04)</h4>
+  <div style="border:1px solid var(--ga-absetzung, #be185d);border-radius:8px;padding:14px;margin-top:14px;background:var(--bg-card);">
+    <h4 style="margin:0 0 6px;font-size:14px;color:var(--ga-absetzung, #be185d);">Abgesetzte Belege — Korrekturrechnung (VKZ 04)</h4>
     <p style="margin:0 0 10px;font-size:12px;color:var(--text-muted);">
       Ein abgesetzter Beleg geht mit <strong>VKZ 04 und URI-Segment</strong> in einer <strong>eigenen Datei</strong>
       zurück, nie still in die nächste Erstrechnung — sonst ist es für die Kasse derselbe Beleg zum zweiten Mal
@@ -427,7 +427,7 @@ function korrekturHtml(zeilen) {
           style="flex:1;min-width:220px;padding:6px 8px;border-radius:6px;border:1px solid var(--border);background:var(--bg-card-solid,#1f2937);color:var(--text-main);font-size:12px;">
         <button class="btn-primary btn-sm" data-ab-akt="korrektur">Korrekturrechnung erstellen (VKZ 04)</button>
       </div>
-      <div id="abKorFehler" style="color:#ef4444;font-size:12px;margin-top:8px;display:none;"></div>
+      <div id="abKorFehler" style="color:var(--danger);font-size:12px;margin-top:8px;display:none;"></div>
     ` : ''}
     ${abgesetztOhneUri.length ? `
       <div style="margin-top:${kandidaten.length ? '12px' : '0'};padding:8px 10px;border:1px dashed var(--border);border-radius:6px;font-size:12px;color:var(--text-muted);">
@@ -459,8 +459,8 @@ function vkz01AusnahmeHtml(zeilen) {
   if (!kandidaten.length) return '';
 
   return `
-  <div style="border:1px solid #ea580c;border-radius:8px;padding:14px;margin-top:14px;background:var(--bg-card);">
-    <h4 style="margin:0 0 6px;font-size:14px;color:#ea580c;">Urbelege fehlten / Datei abgewiesen — als VKZ 01 neu vorbereiten</h4>
+  <div style="border:1px solid var(--ga-abgewiesen, #c2410c);border-radius:8px;padding:14px;margin-top:14px;background:var(--bg-card);">
+    <h4 style="margin:0 0 6px;font-size:14px;color:var(--ga-abgewiesen, #c2410c);">Urbelege fehlten / Datei abgewiesen — als VKZ 01 neu vorbereiten</h4>
     <p style="margin:0 0 10px;font-size:12px;color:var(--text-muted);">
       Nur für die zwei Ausnahmen Nr. 21 und Nr. 22 (Korrekturverfahren): die ganze Datei galt nie als eingereicht,
       eine Korrekturrechnung mit URI wäre hier falsch. Setzt die Verordnung zurück auf „bereit" für eine ganz normale
@@ -475,10 +475,10 @@ function vkz01AusnahmeHtml(zeilen) {
           <input type="text" class="vkz01-grund" placeholder="Grund (z. B. Urbelege fehlten)"
             style="flex:1;min-width:180px;padding:6px 8px;border-radius:6px;border:1px solid var(--border);background:var(--bg-card-solid,#1f2937);color:var(--text-main);font-size:12px;">
           <button class="btn-ghost btn-sm" data-ab-akt="vkz01-ausnahme" data-id="${esc(z.id)}"
-            style="color:#ea580c;border-color:#ea580c;">Als VKZ 01 vorbereiten</button>
+            style="color:var(--ga-abgewiesen, #c2410c);border-color:var(--ga-abgewiesen, #c2410c);">Als VKZ 01 vorbereiten</button>
         </div>`).join('')}
     </div>
-    <div id="abVkz01Fehler" style="color:#ef4444;font-size:12px;margin-top:8px;display:none;"></div>
+    <div id="abVkz01Fehler" style="color:var(--danger);font-size:12px;margin-top:8px;display:none;"></div>
   </div>`;
 }
 

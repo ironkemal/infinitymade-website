@@ -63,7 +63,7 @@ import { kasseExtern, ohneExternAbgerechnete } from './extern-betrieb.js?v=20261
 import { zeigeExternAbrechnung } from './extern-abgerechnet.js?v=20261214jz1';
 import { kasseAbrechnungsbereit } from './krankenkasse-suche.js?v=20261003e';
 // Gleiche ?v-Zeichenfolge wie dashboard.js — sonst zweite Modulinstanz, `aktuell` spaltet sich.
-import { zeigeAbrechnungAnsicht } from './abrechnung-ansicht.js?v=20261222hh2';
+import { zeigeAbrechnungAnsicht } from './abrechnung-ansicht.js?v=20261222hi3';
 import { checkPrescriptionCompliance, istHarterRiegel, istBerichtOffen,
          frageBerichtFreigabe } from './abrechnung-freigabe.js?v=20261213f419';
 import { ladeBefreiungen } from './zuzahlung-befreiung.js?v=20261222h1';
@@ -841,7 +841,7 @@ function zeichne() {
 
     ${fehlerhaftHtml()}
     ${kartenIkHinweisHtml()}
-    <div id="abAuswahlError" style="color:#ef4444;font-size:13px;margin-top:10px;display:none;"></div>
+    <div id="abAuswahlError" style="color:var(--danger);font-size:13px;margin-top:10px;display:none;"></div>
   `;
 
   _leisteAktualisieren();
@@ -1040,14 +1040,14 @@ function zeileDetailHtml(z) {
 
 function hinweiseHtml(z) {
   if (!z.hinweise?.length) return '';
-  return z.hinweise.map(h => `<div style="margin-top:3px;font-size:11px;color:${h.art === 'stop' ? '#ef4444' : '#b45309'};">
+  return z.hinweise.map(h => `<div style="margin-top:3px;font-size:11px;color:${h.art === 'stop' ? 'var(--danger)' : '#b45309'};">
     ${h.art === 'stop' ? '⛔' : '⚠'} ${esc(h.text)}</div>`).join('');
 }
 
 function fehlerhaftHtml() {
   if (!_st.fehlerhaft.length) return '';
-  return `<div class="card" style="background:var(--bg-card);border:1px solid #ef4444;border-radius:10px;padding:18px;margin-top:14px;">
-    <h4 style="margin:0 0 6px;color:#ef4444;font-size:15px;">Fehlerhafte Rezepte</h4>
+  return `<div class="card" style="background:var(--bg-card);border:1px solid var(--danger);border-radius:10px;padding:18px;margin-top:14px;">
+    <h4 style="margin:0 0 6px;color:var(--danger);font-size:15px;">Fehlerhafte Rezepte</h4>
     <p style="margin:0 0 12px;font-size:12px;color:var(--text-muted);">
       Diese Verordnungen würden vom Server abgewiesen. Sie stehen getrennt, statt zu fehlen — sonst bemerkt niemand,
       dass sie nicht in der Datei sind. „Trotzdem übernehmen" reicht eine EINZELNE Verordnung mit Begründung ein
@@ -1069,7 +1069,7 @@ function fehlerhaftHtml() {
             <input type="text" class="ab-fehler-grund" placeholder="Begründung für die Übersteuerung (Pflicht, GoBD-Protokoll)"
               style="flex:1;padding:6px 8px;border-radius:6px;border:1px solid var(--border);background:var(--bg-card);color:var(--text-main);font-size:12px;">
             <button class="ab-fehler-btn btn-ghost" data-id="${esc(zeile.id)}" data-ik="${esc(zeile.ik)}"
-              style="font-size:12px;padding:6px 12px;white-space:nowrap;border:1px solid #ef4444;color:#ef4444;">Trotzdem übernehmen</button>
+              style="font-size:12px;padding:6px 12px;white-space:nowrap;border:1px solid var(--danger);color:var(--danger);">Trotzdem übernehmen</button>
           </div>` : `
           <div style="font-size:12px;color:var(--text-muted);">
             Nicht übersteuerbar — der Server lehnt diese Verordnung aus den oben genannten Gründen immer ab. Bitte zuerst korrigieren.
@@ -1491,7 +1491,7 @@ function protokollFehlerHtml(name, err) {
       </ul>`
     : '';
   const ik = zeigeIkKnopf(err) ? `<div>${IK_KNOPF_HTML}</div>` : '';
-  return `<div style="padding:2px 0;color:#ef4444;">✕ ${esc(name)} — ${esc(err?.message || 'Fehler')}</div>${liste}${ik}`;
+  return `<div style="padding:2px 0;color:var(--danger);">✕ ${esc(name)} — ${esc(err?.message || 'Fehler')}</div>${liste}${ik}`;
 }
 
 /** „Trotzdem übernehmen" — eine EINZELNE gesperrte Verordnung mit Begründung. */

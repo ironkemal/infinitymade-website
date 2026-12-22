@@ -26,7 +26,7 @@
  * Bereich. Auf dem Handy entscheidet diese Datei auch, ob gerade links oder rechts zu sehen ist.
  */
 
-import { zeigePerson } from './geteilte-ansicht.js?v=20261222hh2';
+import { zeigePerson } from './geteilte-ansicht.js?v=20261222hi3';
 
 /** Die drei gültigen Ansichten. Reihenfolge ist die natürliche Rückwärts-Route. */
 export const AB_ANSICHTEN = ['einstieg', 'neu', 'bisherige'];

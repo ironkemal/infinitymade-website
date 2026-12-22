@@ -42,7 +42,7 @@ import { rozetHtml } from './anamnese-rozet.js?v=20261001r';
 import {
   datumsGrenzen, pruefeDatum, tagVon, vorlageFuerNeu, mitPraxisWerten, hatPraxisWerte, herkunftText, leisteHtml, standHtml, alleHtml, vergleichHtml,
   ladeVerlauf, ladeFassung,
-} from './anamnese-verlauf.js?v=20261222hh2';
+} from './anamnese-verlauf.js?v=20261222hi3';
 import {
   FELDER as BESCHWERDE_FELDER, zustand, titel as beschwerdeTitel, sortiere, findeGleiche, pruefeZuordnung, pruefeEintrag, hatAngaben,
   nurFelder, neueId, EINZELN_FORM_VERSION, alleZeilen, ladeBeschwerden, speichereEintraege, markiereEintragGeprueft,
@@ -50,9 +50,9 @@ import {
 } from './anamnese-beschwerden.js?v=20261130aqua2';
 import {
   ALLGEMEIN, auswahlHtml, detailHtml, bogenHtml, findeEintrag, herkunft, aktualisiereZuordnung, liesZuordnung, liesAngaben,
-} from './anamnese-beschwerden-ansicht.js?v=20261222hh2';
-import { springeZu, zeichneAbschnitte } from './anamnese-abschnitte.js?v=20261222hh2';
-import { verdrahteListe, zeigePerson } from './geteilte-ansicht.js?v=20261222hh2';
+} from './anamnese-beschwerden-ansicht.js?v=20261222hi3';
+import { springeZu, zeichneAbschnitte } from './anamnese-abschnitte.js?v=20261222hi3';
+import { istSchmal, verdrahteListe, zeigePerson } from './geteilte-ansicht.js?v=20261222hi3';
 
 export { ladeFuerTerminkarte } from './anamnese-beschwerden.js?v=20261130aqua2';
 import { attachPatientSearch } from '../patient-suche.js?v=20261214g7';
@@ -1126,7 +1126,11 @@ function oeffneBogen(modus, { leer = false } = {}) {
   beschrifteBogen();
   $('anamSaveBtn').disabled = false;
   aktualisiereAnsicht();
-  if (!istKiosk()) $('anamBogenTitel')?.focus?.();
+  if (istKiosk()) return;
+  // Handy: der Bogen beginnt oben mit dem Zurück-Knopf, auch wenn der Stand davor gescrollt war.
+  const schmal = istSchmal();
+  if (schmal) $('mainArea')?.scrollTo?.(0, 0);
+  $('anamBogenTitel')?.focus?.({ preventScroll: schmal });
 }
 
 function beschrifteBogen() {
