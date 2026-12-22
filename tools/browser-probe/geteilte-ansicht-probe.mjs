@@ -77,7 +77,7 @@ async function anfragenHandy(page) {
   assert.deepEqual([await liste.isVisible(), await person.isVisible()], [false, true]);
   await page.locator('#anfragenDetail [data-ga-zurueck]').click();
   assert.deepEqual([await liste.isVisible(), await person.isVisible()], [true, false]);
-  assert.equal(await page.evaluate(() => /** @type {any} */ (document.activeElement)?.dataset.gaId === document.querySelector('.ga-e[aria-current="true"]')?.getAttribute('data-ga-id')), true);
+  assert.equal(await page.evaluate(() => /** @type {any} */ (document.activeElement)?.dataset.gaId === document.querySelector('#anfragenList .ga-e[aria-current="true"]')?.getAttribute('data-ga-id')), true);
   ok('Handy: erst Liste, nach dem Tippen die Person, zurück mit Fokus auf der Zeile');
 }
 
