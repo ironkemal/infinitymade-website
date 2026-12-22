@@ -200,6 +200,39 @@ async function zuweiser(page) {
   ok('Zuweiser: Bearbeiten, Löschen nach Rückfrage, danach wieder der Assistent');
 }
 
+async function leistungen(page) {
+  await wechsle(page, 'services');
+  const zeilen = page.locator('#panel-services .ga-e');
+  await zeilen.first().waitFor();
+  const alle = await zeilen.count();
+  assert.ok(alle >= 13, `Katalog vollständig in der Liste (${alle})`);
+  await page.locator('#leistungenSuche').fill('78010');
+  assert.equal(await zeilen.count(), 1);
+  await zeilen.first().click();
+  assert.match(await page.locator('#leistungDetail').innerText(), /Position 78010/);
+  await page.locator('#leistungDetail [data-ga-akt="bearbeiten"]').click();
+  assert.ok(await page.locator('#gkvServiceForm').isVisible());
+  assert.ok(!await page.locator('#leistungDetail').isVisible(), 'Angaben stehen nicht unter dem Formular');
+  assert.equal(await page.locator('#gkvFormPrice').getAttribute('readonly'), '', 'bundesweiter Preis bleibt gesperrt');
+  await page.locator('#gkvFormCancel').click();
+  ok('Leistungen: Suche nach Position, GKV-Formular öffnet statt der Angaben');
+
+  await page.locator('#leistungenSuche').fill('');
+  await page.locator('#panelServicesNeuBtn').click();
+  await page.locator('#srvTitle').fill('Probe');
+  await zeilen.nth(1).click();
+  await page.getByRole('button', { name: 'Zurück zum Formular' }).click();
+  assert.equal(await page.locator('#srvTitle').inputValue(), 'Probe');
+  await schreibenErlauben(page);
+  await page.locator('.srv-dur-card .dur-cb').first().check();
+  await page.locator('#srvSaveBtn').click();
+  await page.locator('#addServiceForm').waitFor({ state: 'hidden' });
+  const neu = (await geschrieben(page)).find((/** @type {any} */ w) => w.tabelle === 'services' && w.daten.title === 'Probe');
+  assert.equal(neu?.art, 'insert');
+  assert.ok(await page.locator('#leistungDetail').isVisible());
+  ok('Leistungen: neue Leistung, Wechsel fragt nach, Speichern schließt das Formular');
+}
+
 try {
   const nur = process.argv[2] || '';
   /** @type {Array<[any, (page: any) => Promise<void>]>} */
@@ -211,6 +244,7 @@ try {
     [{ breite: 390, design: 'neu', rolle: 'employee' }, verfuegbarkeitTeam],
     [{ breite: 1440, design: 'neu' }, vorlagen],
     [{ breite: 1440, fixtureAnpassen: mitPostfach }, patientenpost],
+    [{ breite: 1440 }, leistungen],
     [{ breite: 1440, design: 'neu', fixtureAnpassen: mitPostfach }, zuweiser],
   ];
   const laeufe = alle.filter(([, f]) => f.name.startsWith(nur)).map(([o, f]) => () => lauf(o, f));

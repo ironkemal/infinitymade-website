@@ -157,6 +157,17 @@
   .pa-chat .ai-input-row :is(button, textarea) { min-height: 44px; min-width: 44px; }
   .panel:has(> .ga[hidden]) > .b2b-setup-card { flex: 0 1 520px; width: 100%; margin: 40px auto; }
 
+  /* Leistungen: solange ein Formular offen ist, stehen die Angaben nicht darunter */
+  .ga-rechts:has(> #gkvServiceForm:not([hidden]), > #addServiceForm:not([hidden])) > #leistungDetail { display: none; }
+  :is(#gkvServiceForm, #addServiceForm) > .ga-feld:first-of-type { margin-top: 24px; }
+  :is(#gkvServiceForm, #addServiceForm) .leistungs-raum, :is(#gkvServiceForm, #addServiceForm) .leistung-beschreibung { margin: 0 0 20px !important; }   /* gegen Inline-Stil aus leistungs-raum.js */
+  .ga h3.ga-frage { margin-top: 28px; font-size: 14px; }
+  .ga .leistung-beschreibung > .form-label { font-size: 13px; font-weight: 400; letter-spacing: 0; text-transform: none; color: var(--ga-leise); }
+  .ga .leistungs-raum { border-radius: 10px; }
+  .ga .srv-duration-grid { margin: 0; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); }
+  .ga .srv-dur-card { padding: 10px; background: none; border-radius: 10px; }
+  .ga .srv-dur-card .dur-label { margin: 0; font-weight: 500; }
+
   /* Vorlagen: A4-Seite auf Spaltenbreite */
   .va-vorschau { width: 100%; aspect-ratio: 595 / 842; margin: 24px 0 12px; padding: 5%; overflow: hidden; color-scheme: light; background: Canvas; border: 1px solid var(--border); border-radius: 10px; cursor: zoom-in; }
   .va-vorschau iframe { display: block; width: 595px; height: 842px; border: 0; transform: scale(var(--va-mass, 1)); transform-origin: top left; pointer-events: none; }

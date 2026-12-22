@@ -633,100 +633,6 @@
 :root:not([data-design="neu"]) #invListEmpty:has(.hw-leer, .hw-fehler) { padding: 0; }
 :root:not([data-design="neu"]) #invListEmpty .hw-fehler { margin: 16px; }
 
-/* ── Leistungen (Alt): ein Hauptknopf, ruhige Chips, Katalog einklappbar ───── */
-/* „+ Neue Leistung" steht schon im Seitenkopf; der zweite in der Listenzeile
-   war ein doppelter Hauptknopf (Regel 1). Im Leerzustand bleibt er sichtbar. */
-:root:not([data-design="neu"]) #panel-services .srv-liste-kopf #srvNeuBtn { display: none; }
-:root:not([data-design="neu"]) #panel-services .srv-liste-kopf { margin-bottom: 8px; }
-:root:not([data-design="neu"]) #panel-services .srv-suche {
-  height: 34px;
-  min-height: 34px;
-  border: 1px solid var(--hw-linie);
-  border-radius: var(--hw-radius);
-  box-shadow: var(--hw-schatten);
-}
-:root:not([data-design="neu"]) #panel-services .srv-filter-chip {
-  height: 30px;
-  padding: 0 12px;
-  border: 1px solid var(--hw-linie);
-  color: var(--text-main);
-  font-size: 12.5px;
-  font-weight: 500;
-  transition: transform 140ms var(--hw-ease), background-color 140ms ease, border-color 140ms ease;
-}
-:root:not([data-design="neu"]) #panel-services .srv-filter-chip:active { transform: scale(0.97); }
-:root:not([data-design="neu"]) #panel-services .srv-filter-chip.is-active {
-  background: var(--primary);
-  border-color: var(--primary);
-  color: var(--bg-card-solid);
-}
-/* Zeilenaktionen: Bearbeiten (Neben-Knopf) + Löschen (Symbolknopf, rot erst beim Zeigen). */
-:root:not([data-design="neu"]) #panel-services .srv-td-akt { white-space: nowrap; }
-:root:not([data-design="neu"]) #panel-services .srv-td-akt > * { vertical-align: middle; }
-:root:not([data-design="neu"]) #panel-services .srv-edit-btn {
-  display: inline-flex;
-  align-items: center;
-  min-height: 28px;
-  padding: 0 10px;
-  border: 1px solid var(--hw-linie);
-  border-radius: var(--hw-radius-sm);
-  background: var(--bg-card-solid);
-  box-shadow: var(--hw-schatten);
-  font-size: 12.5px;
-}
-:root:not([data-design="neu"]) #panel-services .srv-del-btn {
-  display: inline-flex;
-  width: 28px;
-  height: 28px;
-  border: 1px solid var(--hw-linie);
-  border-radius: var(--hw-radius-sm);
-  background: var(--bg-card-solid);
-  color: var(--text-muted);
-  font-size: 12px;
-}
-@media (hover: hover) and (pointer: fine) {
-  :root:not([data-design="neu"]) #panel-services .srv-edit-btn:hover { background: var(--bg-hover); border-color: var(--hw-linie-hover); color: var(--text-main); }
-  :root:not([data-design="neu"]) #panel-services .srv-del-btn:hover { background: var(--danger-dim); border-color: transparent; color: var(--danger); }
-  :root:not([data-design="neu"]) #panel-services .srv-filter-chip:not(.is-active):hover { background: var(--bg-hover); border-color: var(--hw-linie-hover); color: var(--text-main); }
-}
-:root:not([data-design="neu"]) #panel-services :is(.srv-edit-btn, .srv-del-btn):focus-visible { outline: 2px solid var(--hw-blau); outline-offset: 1px; }
-/* GKV-Katalog: der Kopf ist ein Schalter (module/leistungen-feinschliff.js). */
-:root:not([data-design="neu"]) #gkvCatalogSection {
-  margin-bottom: 24px;
-  border: 1px solid var(--hw-linie);
-  border-radius: var(--hw-radius);
-  background: var(--bg-card-solid);
-  box-shadow: var(--hw-schatten);
-}
-:root:not([data-design="neu"]) #gkvCatalogSection > .srv-gruppe { padding: 0 16px 8px; }
-:root:not([data-design="neu"]) #gkvCatalogSection .gkv-katalog-schalter {
-  align-items: center;
-  margin: 0;
-  padding: 12px 16px;
-  cursor: pointer;
-  border-radius: var(--hw-radius);
-  user-select: none;
-}
-:root:not([data-design="neu"]) #gkvCatalogSection .gkv-katalog-schalter:focus-visible { outline: 2px solid var(--hw-blau); outline-offset: -2px; }
-:root:not([data-design="neu"]) #gkvCatalogSection .gkv-katalog-pfeil {
-  flex-shrink: 0;
-  color: var(--text-muted);
-  transition: transform 160ms var(--hw-ease);
-}
-:root:not([data-design="neu"]) #gkvCatalogSection .gkv-katalog-schalter[aria-expanded="true"] .gkv-katalog-pfeil { transform: rotate(90deg); }
-:root:not([data-design="neu"]) #gkvCatalogSection .srv-gruppe-zahl {
-  border: 0;
-  background: var(--hw-flaeche-leise);
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-}
-@media (hover: hover) and (pointer: fine) {
-  :root:not([data-design="neu"]) #gkvCatalogSection .gkv-katalog-schalter:hover { background: var(--bg-hover); }
-}
-@media (prefers-reduced-motion: reduce) {
-  :root:not([data-design="neu"]) #gkvCatalogSection .gkv-katalog-pfeil { transition: none; }
-}
-
 /* ══ Runde 2 (07.12.2026): seitenübergreifende Struktur ══════════════════════ */
 
 /* Regel 6 „Eine Ebene Karte": eine Tabelle in einer Karte bekommt keinen
@@ -747,34 +653,6 @@
   :root:not([data-design="neu"]) #panel-statistik .stat-kpis { grid-template-columns: repeat(6, minmax(0, 1fr)) !important; } /* gegen Inline auto-fit */
 }
 :root:not([data-design="neu"]) #panel-statistik .stat-kpis > .card [id^="stat"] { font-variant-numeric: tabular-nums; }
-
-/* Leistungen: Suche wie auf Verordnungen/Rechnungen (Lupe links), Zähler
-   rechts in derselben Zeile statt als eigene Zeile darüber. */
-:root:not([data-design="neu"]) #servicesGrid:has(> .srv-toolbar) {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  column-gap: 12px;
-  align-items: start;
-}
-:root:not([data-design="neu"]) #servicesGrid:has(> .srv-toolbar) > .srv-toolbar { grid-column: 1; grid-row: 1; }
-:root:not([data-design="neu"]) #servicesGrid:has(> .srv-toolbar) > .srv-liste-kopf { grid-column: 2; grid-row: 1; min-height: 34px; margin: 0; }
-:root:not([data-design="neu"]) #servicesGrid:has(> .srv-toolbar) > :not(.srv-toolbar, .srv-liste-kopf) { grid-column: 1 / -1; }
-:root:not([data-design="neu"]) #panel-services .srv-toolbar { position: relative; }
-:root:not([data-design="neu"]) #panel-services .srv-toolbar::before {
-  content: '';
-  position: absolute;
-  left: 10px;
-  top: 17px;
-  width: 15px;
-  height: 15px;
-  transform: translateY(-50%);
-  background-color: var(--text-muted);
-  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E") center / contain no-repeat;
-  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E") center / contain no-repeat;
-  pointer-events: none;
-  z-index: 1;
-}
-:root:not([data-design="neu"]) #panel-services .srv-suche { padding-left: 32px; background: var(--bg-card-solid); }
 
 /* Hinweistexte unter Feldern: `.form-hint` hatte keine allgemeine Regel (nur
    einzelne Bereiche setzten 12 px/grau) — sonst sah ein Hinweis aus wie

@@ -173,24 +173,21 @@
 
 /* Formular-Archetyp: gemeinsame Abschnittsnavigation, Felder und Reihenfolge erhalten. */
 @media screen {
-  [data-design="neu"] :is(#panel-anamnese, #panel-services) .px-formular-inhalt { min-width: 0; }
-  [data-design="neu"] :is(#panel-anamnese, #panel-services) .px-abschnitt { min-height: 44px; }
-  [data-design="neu"] :is(#panel-anamnese, #panel-services) .px-formular-inhalt [id] { scroll-margin-top: 16px; }
-  /* V8.05: der Vorlesetext .srv-sr (position: absolute) im Tabellenkopf hing am #mainArea statt am
-     eigenen Scrollkasten und schob den Inhalt bei 390 px um 300 px waagerecht. */
-  [data-design="neu"] #panel-services .srv-gruppe { position: relative; }
+  [data-design="neu"] #panel-anamnese .px-formular-inhalt { min-width: 0; }
+  [data-design="neu"] #panel-anamnese .px-abschnitt { min-height: 44px; }
+  [data-design="neu"] #panel-anamnese .px-formular-inhalt [id] { scroll-margin-top: 16px; }
 }
 @media screen and (min-width: 1280px) {
-  [data-design="neu"] :is(#panel-anamnese, #panel-services).active.px-formular-nav {
+  [data-design="neu"] #panel-anamnese.active.px-formular-nav {
     display: grid;
     grid-template-columns: 200px minmax(0, 1fr);
     grid-template-areas: "kopf kopf" "nav inhalt";
     column-gap: 24px;
     align-items: start;
   }
-  [data-design="neu"] :is(#panel-anamnese, #panel-services).px-formular-nav > .panel-header { grid-area: kopf; }
-  [data-design="neu"] :is(#panel-anamnese, #panel-services).px-formular-nav > .px-formular-inhalt { grid-area: inhalt; }
-  [data-design="neu"] :is(#panel-anamnese, #panel-services).px-formular-nav > .px-abschnitte {
+  [data-design="neu"] #panel-anamnese.px-formular-nav > .panel-header { grid-area: kopf; }
+  [data-design="neu"] #panel-anamnese.px-formular-nav > .px-formular-inhalt { grid-area: inhalt; }
+  [data-design="neu"] #panel-anamnese.px-formular-nav > .px-abschnitte {
     grid-area: nav;
     position: sticky;
     top: 16px;

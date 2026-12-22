@@ -42,8 +42,8 @@ import { starteAnfragePruefung } from './anfrage-pruefung.js?v=20261210b02';
 import { starteSerieAuswahl } from './anfrage-serie.js?v=20261206t3';
 import { tageszeitAus, zeitwunschHinweis, naechsterWunschtag } from './serien-vorschlag.js?v=20261220p2';
 import { erstelleTerminPickerKarte, heuteBerlinIso, parseDatumIso, datumIso, formatDauer } from './termin-picker-karte.js?v=20261127tpk1';
-import { mailStatusText } from './mail-entwurf.js?v=20261222ki1';
-import { mountMailKi } from './mail-ki.js?v=20261222ki1';
+import { mailStatusText } from './mail-entwurf.js?v=20261222he1';
+import { mountMailKi } from './mail-ki.js?v=20261222he1';
 
 /** @type {object|null} Von `initAnfrageBearbeiten` gesetzter Zugang zur Dashboard-Umgebung. */
 let ctx = null;

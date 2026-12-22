@@ -1,10 +1,10 @@
-/** V4.02p: Abschnittsnavigation (Einstellungen, Leistungen, Anamnese) mit exakter Wiederherstellung.
+/** V4.02p: Abschnittsnavigation (Einstellungen, Anamnese) mit exakter Wiederherstellung.
  *  Synthetische App ohne Login (redesign-harness). Hart: Exit 1 bei Abweichung. Eine JSON-Zeile. */
 import assert from 'node:assert/strict';
 import { oeffneDashboard, starteBrowser, starteServer, ruhe, wechsle } from '../redesign-harness.mjs';
 process.env.REDESIGN_PORT ||= '18402';
 const server = await starteServer(); const browser = await starteBrowser();
-const PANELS = ['settings', 'services', 'anamnese'];
+const PANELS = ['settings', 'anamnese'];
 const oeffne = (design, extra = {}) => oeffneDashboard(browser, { basis: server.basis, theme: 'hell', szenario: 'voll', breite: 1440, rolle: 'owner', design, ...extra });
 const signatur = (page, id) => page.evaluate((pid) => {
   const sig = (el, tiefe) => [...el.childNodes].map(n => n.nodeType === 1 ? `${n.tagName}#${n.id}.${n.className}` + (tiefe ? `[${sig(n, tiefe - 1)}]` : '') : n.nodeType === 8 ? `<!--${n.data}-->` : '').filter(Boolean).join('|');

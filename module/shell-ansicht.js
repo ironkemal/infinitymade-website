@@ -7,7 +7,7 @@ import { verdrahteFlyout, kopfRollen, schliesseFlyout } from './leiste-flyout.js
 import { verdrahteProfil, profilAuffrischen } from './kopf-profil.js?v=20261110p01shell3';
 import { verdrahteNeu } from './kopf-neu.js?v=20261110p01shell3';
 import { verdrahteSchublade } from './schublade-neu.js?v=20261113v212b';
-import { montierePatientensuche } from './kopf-suche-ansicht.js?v=20261222hd1';
+import { montierePatientensuche } from './kopf-suche-ansicht.js?v=20261222he1';
 import { emojisAus } from './ohne-emoji.js?v=20261123hw1';
 import { planeUmzug } from './leiste-zuordnung.js?v=20261201nav1';
 import { montiereFormularAbschnitte } from './formular-abschnitte.js?v=20261114v402';
@@ -76,7 +76,6 @@ export function montiereShellansicht(k) {
   const suche = montierePatientensuche(k.suche, aktiv);
   const abschnitte = [
     { panelId: 'settings', art: 'einstellungen', selektor: '.settings-section', titelVon: el => el.querySelector('.settings-section-title')?.textContent?.trim(), ariaLabel: 'Abschnitte der Einstellungen' },
-    { panelId: 'services', art: 'formular', selektor: '#gkvCatalogSection, #servicesGrid .srv-gruppe[data-typ], #gkvServiceForm, #addServiceForm', ariaLabel: 'Abschnitte: Leistungen' },
   ].map(a => { try { return montiereFormularAbschnitte({ uid: k.uid, scope: k.scope, ...a }); } catch (fehler) { console.error('[shell] abschnitte', fehler); return null; } }).filter(Boolean);
   const widgets = [marke, einklappen, profil?.wrap, neu?.wrap].filter(Boolean);
 
