@@ -126,6 +126,65 @@ async function wartelisteLeer(page) {
   ok('Warteliste: leere Praxis');
 }
 
+async function mahnwesenInhaber(page) {
+  await wechsle(page, 'mahnwesen');
+  const box = page.locator('#mwDetail'), haupt = box.locator('.ga-btn-haupt'), zeilen = page.locator('#mwGeteilt .ga-e');
+  const wahl = (n) => page.locator('#mwGeteilt .ga-e', { hasText: n });
+  await zeilen.first().waitFor();
+  assert.equal(await zeilen.count(), 4, 'laufende Mahnfrist (Petra) ist nicht „Zu tun"');
+  assert.match(await page.locator('#mwSummary').innerText(), /^4 Forderungen, 82,00\s€ offen$/);
+  await wahl('Hans Beispiel').click();
+  assert.match(await box.innerText(), /bereits gezahlt 5,00\s€ von 20,00\s€/);
+  assert.equal(await haupt.innerText(), '1. Mahnung erstellen und drucken');
+  await box.locator('#mwTelefon a[href^="tel:"]').waitFor();
+
+  /** @type {any[]} */
+  const erstellt = [];
+  page.on('request', (r) => { if (r.url().endsWith('/mahnwesen/create')) erstellt.push(r.postDataJSON()); });
+  await page.evaluate(() => { /** @type {any} */ (window).__open = window.open; window.open = () => null; });
+  await haupt.click();
+  await page.getByText('es wurde keine Mahnung erstellt').first().waitFor();
+  assert.deepEqual(erstellt, [], 'blockiertes Druckfenster: keine Mahnung');
+  await page.evaluate(() => { window.open = /** @type {any} */ (window).__open; });
+  const [fenster] = await Promise.all([page.waitForEvent('popup'), haupt.click()]);
+  await page.getByText('1. Mahnung erstellt.').first().waitFor();
+  assert.deepEqual(erstellt, [{ prescriptionId: 'z2', level: 2 }]);
+  await fenster.close();
+  ok('Mahnwesen: Druckfenster zuerst, blockiert heißt keine Mahnung, sonst genau eine mit der nächsten Stufe');
+
+  await wahl('Karl Testmann').click();
+  assert.equal(await haupt.innerText(), 'Zahlung kassieren');
+  await haupt.click();
+  await page.locator('.zahlart-chip').first().waitFor();
+  await page.keyboard.press('Escape');
+  await box.locator('.ga-mehr').click();
+  await page.locator('.ga-mehr-eintrag', { hasText: 'Mahnung als bezahlt vermerken' }).click();
+  await page.locator('.modal:visible', { hasText: 'Die Zahlung wird damit nicht gebucht' }).locator('button', { hasText: 'Abbrechen' }).click();
+  await page.locator('#mwFilter [data-filter="alle"]').click();
+  assert.equal(await zeilen.count(), 7);
+  await wahl('Petra Probe').click();
+  assert.equal(await haupt.innerText(), 'Zahlung kassieren', 'Frist läuft noch');
+  await wahl('Maria Muster').click();
+  assert.equal(await haupt.innerText(), 'Rechnung drucken');
+  ok('Mahnwesen: Kassieren über den vorhandenen Dialog, Vermerk mit Rückfrage, alle Ausfallrechnungen erreichbar');
+}
+
+async function mahnwesenTeam(page) {
+  await wechsle(page, 'mahnwesen');
+  await page.locator('#mwGeteilt .ga-e', { hasText: 'Erika Musterfrau' }).click();
+  assert.equal(await page.locator('#mwDetail').getByText(/erstellen und drucken|Mehr/).count(), 0, 'Mahnen darf nur der Inhaber');
+  await page.locator('#mwGeteilt .ga-e', { hasText: 'Greta Fiktiv' }).click();
+  assert.equal(await page.locator('#mwDetail [data-ga-akt="kassieren"]').count(), 0, 'Ausfallrechnung bucht nur der Inhaber');
+  ok('Mahnwesen: Mitarbeitende sehen keine Knöpfe, die der Server ablehnt');
+}
+
+async function mahnwesenLeer(page) {
+  await wechsle(page, 'mahnwesen');
+  await page.locator('#mahnwesenEmpty').waitFor({ state: 'visible' });
+  assert.equal(await page.locator('#mahnwesenEmpty').innerText(), 'Keine überfälligen Forderungen.');
+  ok('Mahnwesen: leere Praxis');
+}
+
 const zeile = (page, name) => page.locator('#vordTbody .vord-row', { hasText: name });
 
 async function verordnungenDesktop(page) {
@@ -237,6 +296,9 @@ try {
     lauf({ breite: 1440, design: 'neu' }, anfragenReiter),
     lauf({ breite: 390 }, anfragenHandy),
     lauf({ breite: 1440 }, wartelisteDesktop),
+    lauf({ breite: 1440 }, mahnwesenInhaber),
+    lauf({ breite: 1440, design: 'neu', rolle: 'employee' }, mahnwesenTeam),
+    lauf({ breite: 390, szenario: 'leer' }, mahnwesenLeer),
     lauf({ breite: 1440, design: 'neu', rolle: 'employee', szenario: 'leer' }, wartelisteLeer),
   ]);
 } finally { await browser.close(); await server.stop(); }

@@ -23,19 +23,19 @@
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
   <meta http-equiv="Pragma" content="no-cache" />
   <meta http-equiv="Expires" content="0" />
-  <link rel="stylesheet" href="dashboard.css?v=20261222gb1" />
+  <link rel="stylesheet" href="dashboard.css?v=20261222gc1" />
   <link rel="stylesheet" href="dashboard-feinschliff.css?v=20261221sf1" />
   <link rel="stylesheet" href="praxura-design.css?v=20261114v805" />
   <link rel="stylesheet" href="design/shell.css?v=20261202notizen1">
   <link rel="stylesheet" href="design/kalender.css?v=20261206kalender1">
   <link rel="stylesheet" href="design/formulare.css?v=20261110p01sections">
   <link rel="stylesheet" href="design/startseite.css?v=20261119warmweiss1">
-  <link rel="stylesheet" href="design/seiten.css?v=20261222gb1">
+  <link rel="stylesheet" href="design/seiten.css?v=20261222gc1">
   <link rel="stylesheet" href="design/verwaltung.css?v=20261111p3">
   <link rel="stylesheet" href="dashboard-ueberblick.css?v=20261221sf1">
   <link rel="stylesheet" href="dashboard-start.css?v=20261221sf1">
-  <link rel="stylesheet" href="praxura-handwerk.css?v=20261222gb1">
-  <link rel="stylesheet" href="geteilte-ansicht.css?v=20261222gb1">
+  <link rel="stylesheet" href="praxura-handwerk.css?v=20261222gc1">
+  <link rel="stylesheet" href="geteilte-ansicht.css?v=20261222gc1">
   <link rel="stylesheet" href="termin-picker-karte.css?v=20261130ab1">
   <link rel="stylesheet" href="fonts/system-fonts.css" />
   <!-- Cropper.js lokal statt cdnjs (27.08.2026) — gleiche Datei, gleiche Version,
@@ -1739,66 +1739,23 @@
 
         <!-- ===== PANEL: MAHNWESEN ===== -->
         <section class="panel" id="panel-mahnwesen">
-          <div class="panel-header">
-            <div>
-              <h2>Mahnwesen</h2>
-              <p class="panel-sub">Offene Zuzahlungen verwalten &amp; Mahnbriefe erstellen</p>
-            </div>
-          </div>
-
-          <!-- Summary bar -->
-          <div class="card" style="margin-bottom:16px;display:flex;gap:24px;flex-wrap:wrap;background:var(--bg-card);border:1px solid var(--border);">
-            <div id="mwSummary" style="display:flex;gap:24px;flex-wrap:wrap;padding:4px 0;">
-              <span style="color:var(--text-muted);font-size:13px;">Lade…</span>
-            </div>
-          </div>
-
-          <div class="card" style="background:var(--bg-card);border:1px solid var(--border);">
-            <div class="table-wrap">
-              <table class="data-table">
-                <thead>
-                  <tr>
-                    <th>Patient</th>
-                    <th style="text-align:right;">Zuzahlung</th>
-                    <th>Letzte Mahnung</th>
-                    <th>Stufe</th>
-                    <th>Status</th>
-                    <th>Aktionen</th>
-                  </tr>
-                </thead>
-                <tbody id="mahnwesenBody"></tbody>
-              </table>
-              <div id="mahnwesenEmpty" class="table-empty" style="padding:20px;text-align:center;color:var(--text-muted);" hidden>
-                Keine offenen Zuzahlungen. Alle Patienten haben bezahlt.
+          <div class="ga" id="mwGeteilt">
+            <div class="ga-links">
+              <div class="ga-oben">
+                <div class="ga-kopf"><h2>Mahnwesen</h2></div>
+                <div class="ga-seg" id="mwFilter" role="group" aria-label="Forderungen eingrenzen">
+                  <button type="button" data-filter="zutun" aria-pressed="false">Zu tun</button>
+                  <button type="button" data-filter="alle" aria-pressed="false">Alle</button>
+                </div>
+                <input type="search" id="mwSuche" class="ga-suche" placeholder="Name oder Rechnung" aria-label="Forderung suchen" autocomplete="off" hidden>
               </div>
+              <p id="mwSummary" class="ga-info" role="status" hidden></p>
+              <div id="mahnwesenBody" class="ga-liste"></div>
+              <p id="mahnwesenEmpty" class="ga-leer" hidden></p>
+              <div id="ausfallBody" class="ga-liste"></div>
+              <p id="ausfallEmpty" class="ga-info ga-rot" hidden>Die Ausfallrechnungen konnten nicht geladen werden.</p>
             </div>
-          </div>
-
-          <!-- Ausfallrechnungen -->
-          <div class="card" style="margin-top:20px;background:var(--bg-card);border:1px solid var(--border);">
-            <div style="padding:14px 16px 0;">
-              <h3 style="margin:0;font-size:15px;">Ausfallrechnungen</h3>
-              <p style="margin:4px 0 10px;font-size:12px;color:var(--text-muted);">Ausfallhonorare bei No-Show / kurzfristiger Absage (aktivierbar in den Einstellungen unter „Ausfallgebühr“)</p>
-            </div>
-            <div class="table-wrap">
-              <table class="data-table">
-                <thead>
-                  <tr>
-                    <th>Nr.</th>
-                    <th>Patient</th>
-                    <th>Termin</th>
-                    <th>Grund</th>
-                    <th style="text-align:right;">Betrag</th>
-                    <th>Status</th>
-                    <th>Aktionen</th>
-                  </tr>
-                </thead>
-                <tbody id="ausfallBody"></tbody>
-              </table>
-              <div id="ausfallEmpty" class="table-empty" style="padding:20px;text-align:center;color:var(--text-muted);" hidden>
-                Keine Ausfallrechnungen vorhanden.
-              </div>
-            </div>
+            <div class="ga-rechts"><div id="mwDetail" class="ga-detail"></div></div>
           </div>
         </section>
 
@@ -6171,7 +6128,7 @@
     </div>
   </div>
 
-  <script type="module" src="dashboard.js?v=20261222gb1"></script>
+  <script type="module" src="dashboard.js?v=20261222gc1"></script>
   <script type="module">
     // Praxura-App: Weg zurück zur Praxis-Liste der App, neben „Abmelden" (21.12.2026).
     import { praxisWechselnEinhaengen } from './module/praxura-app-bruecke.js?v=20261221pa1';

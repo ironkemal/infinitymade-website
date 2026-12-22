@@ -11,13 +11,13 @@
  * gespeichert. Jeder Wert läuft durch `esc()` bzw. die Bausteine aus geteilte-ansicht.js, sonst
  * könnte ein Patient Markup in das Dashboard des Praxisinhabers schreiben.
  */
-import { esc, eintragHtml, paareHtml, knoepfeHtml, zurueckHtml, hinweisHtml, mehrMenue, verdrahteListe, zeigePerson, markiere } from './geteilte-ansicht.js?v=20261222gb1';
-import { zeitenWahl, MONATSTAG, TAG_KURZ } from './freie-zeiten-wahl.js?v=20261222gb1';
+import { esc, eintragHtml, paareHtml, knoepfeHtml, zurueckHtml, hinweisHtml, mehrMenue, verdrahteListe, zeigePerson, markiere } from './geteilte-ansicht.js?v=20261222gc1';
+import { zeitenWahl, MONATSTAG, TAG_KURZ } from './freie-zeiten-wahl.js?v=20261222gc1';
 import { datumDe } from './datum.js?v=20261001a';
 import { alsBerlinDatum } from './berlin-datum.js';
 import { anfrageLeistungText } from './ueberblick-listen.js?v=20261214c1';
-import { istDoppelteAnfrage } from './anfrage-bearbeiten.js?v=20261222gb1';
-import { ladeFreieZeiten, heuteBerlin } from './anfrage-slots.js?v=20261222gb1';
+import { istDoppelteAnfrage } from './anfrage-bearbeiten.js?v=20261222gc1';
+import { ladeFreieZeiten, heuteBerlin } from './anfrage-slots.js?v=20261222gc1';
 import { fehlerHtml } from './liste-werkzeug.js?v=20261206lw1';
 
 const TITEL = 'Termin-Anfragen';

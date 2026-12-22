@@ -854,10 +854,6 @@
 }
 :root:not([data-design="neu"]) #panel-services .srv-suche { padding-left: 32px; background: var(--bg-card-solid); }
 
-/* Mahnwesen: Titel „Ausfallrechnungen" stand 16 px weiter eingerückt als die
-   Tabelle darunter (Inline-Innenabstand zusätzlich zum Karten-Innenabstand). */
-:root:not([data-design="neu"]) #panel-mahnwesen .card > div:first-child:has(> h3) { padding: 0 !important; } /* gegen Inline padding:14px 16px 0 */
-
 /* Patienten: Suche zuerst und mit Lupe (wie Verordnungen/Rechnungen), Filter
    als dieselben Chips. Klassen/IDs bleiben — nur die Anordnung per `order`. */
 :root:not([data-design="neu"]) #panel-kunden .filter-bar { position: relative; gap: 8px; }
@@ -921,19 +917,6 @@
 }
 
 /* ── Restpunkte 07.12.2026 ───────────────────────────────────────────────── */
-
-/* Mahnwesen: Ohne offene Zuzahlungen stand die Aussage zweimal da
-   (Summenkarte „Keine offenen Forderungen ✓“ und Tabellenzeile). Regel 7:
-   eine Leer-Meldung. Die Tabellenmeldung bleibt; Summenkarte und leerer
-   Tabellenkopf weichen. Kein JS: dashboard.js darf nicht wachsen. */
-:root:not([data-design="neu"]) #panel-mahnwesen:has(#mahnwesenEmpty:not([hidden])) .card:has(> #mwSummary) { display: none !important; } /* gegen Inline display:flex */
-:root:not([data-design="neu"]) #panel-mahnwesen .table-wrap:has(> #mahnwesenEmpty:not([hidden])) thead { display: none; }
-/* Ladefehler: loadMahnwesen() schreibt die Meldung in die Tabelle (einzige
-   Zeile mit colspan), setzt die Summenkarte aber nie zurück — sie blieb auf
-   „Lade…“ stehen. Dann weicht sie ebenfalls. Nebeneffekt: Während des Ladens
-   (Lade-Zeile hat ebenfalls colspan) steht „Lade…“ nur einmal da. Datenzeilen
-   haben kein colspan. */
-:root:not([data-design="neu"]) #panel-mahnwesen:has(#mahnwesenBody > tr > td[colspan]) .card:has(> #mwSummary) { display: none !important; } /* gegen Inline display:flex */
 
 /* Verfügbarkeit › Räume: „Beschreibung“, „Ausstattung“ und „Weiterer
    Ausstattungspunkt“ sahen aus wie Fließtext, „Raumname“/„Plätze“ daneben wie

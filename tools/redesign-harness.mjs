@@ -45,6 +45,26 @@ const TESTANFRAGEN = [
     krankenkasse: 'IKK Synthetisch', preferred_date: '2026-10-26', preferred_time: '09:00:00', notizen: null, created_at: '2026-10-20T09:00:00Z' }),
 ];
 
+// 22.12.2026: erfundene Forderungen für das Mahnwesen; Form wie billing/api/mahnwesen.routes.js und
+// offene-posten.js. Anzahl und Summen passen zu /api/billing/statistik unten (4 Zuzahlungen 60 €, 1 Ausfall 42 €).
+const lead = (n) => '20000000-0000-4000-8000-' + String(n).padStart(12, '0');
+const FORDERUNGEN = [ // [id, Patient, Vorname, Nachname, Rest, gezahlt, Verordnung vom, Mahnung]
+  ['z1', 1, 'Erika', 'Musterfrau', 10, 0, '2026-09-20', null],
+  ['z2', 2, 'Hans', 'Beispiel', 15, 5, '2026-08-20', { id: 'm2', level: 1, status: 'offen', sent_at: '2026-10-01T09:00:00Z' }],
+  ['z3', 3, 'Petra', 'Probe', 20, 0, '2026-08-01', { id: 'm3', level: 2, status: 'offen', sent_at: '2026-10-19T09:00:00Z' }],
+  ['z4', 4, 'Karl', 'Testmann', 15, 0, '2026-07-01', { id: 'm4', level: 3, status: 'offen', sent_at: '2026-10-05T09:00:00Z' }],
+];
+const AUSFALL = [
+  { id: 'a1', rechnung_nr: 7, nummer: 'AF-0007', reason: 'no_show', amount_eur: 42, leistung_datum: '2026-09-28', service_name: 'Hornhautabtragung', status: 'offen', created_at: '2026-09-29T09:00:00Z', bezahlt_at: null, patient_name: 'Greta Fiktiv' },
+  { id: 'a2', rechnung_nr: 6, nummer: 'AF-0006', reason: 'late_cancel', amount_eur: 30, leistung_datum: '2026-09-10', service_name: 'Nagelbearbeitung', status: 'bezahlt', created_at: '2026-09-11T09:00:00Z', bezahlt_at: '2026-09-20T09:00:00Z', patient_name: 'Maria Muster' },
+  { id: 'a3', rechnung_nr: 5, nummer: 'AF-0005', reason: 'no_show', amount_eur: 30, leistung_datum: '2026-08-10', service_name: null, status: 'storniert', created_at: '2026-08-11T09:00:00Z', bezahlt_at: null, patient_name: 'Otto Platzhalter' },
+];
+const POSTEN = [
+  ...FORDERUNGEN.map(([id, p, vn, nn, rest, gezahlt, datum]) => ({ art: 'zuzahlung', id, bezeichnung: 'Zuzahlung', nummer: null, patient_id: lead(p), patient: `${vn} ${nn}`, datum, tage: 30, gesamt: rest + gezahlt, bezahlt: gezahlt, betrag: rest, nachkassieren: gezahlt > 0 })),
+  { art: 'ausfall', id: 'a1', bezeichnung: 'Ausfallrechnung', nummer: 'AF-0007', patient_id: lead(7), patient: 'Greta Fiktiv', datum: '2026-09-29', tage: 24, gesamt: 42, bezahlt: 0, betrag: 42 },
+];
+const summe = (art) => { const l = POSTEN.filter((p) => !art || p.art === art); return { anzahl: l.length, summe: l.reduce((s, p) => s + p.betrag, 0) }; };
+
 /**
  * Antworten für `/api/*` (Express-Backend), je Pfad ein Objekt oder eine Funktion (o) => Objekt.
  * Unbekannte Pfade bekommen `{}`. Neue Endpunkte (z. B. Startseite, PLAN-V2 V6) hier eintragen.
@@ -70,9 +90,15 @@ export const API_ANTWORTEN = {
     offene_zuzahlungen: 4, offene_zuzahlungen_summe: 60, offen_gesamt_summe: 102, offen_ausserhalb_fenster: 0,
     ausfallrechnungen: { offen: 1, offen_summe: 42, bezahlt: 0 }, mahnungen: { gesamt: 2, bezahlt: 0, offen: 2 },
   }),
-  // Ops #419: ohne offene Posten; den gemischten Bestand prüft offene-posten-probe.mjs.
-  '/api/billing/offene-posten': { posten: [], summen: { gesamt: { anzahl: 0, summe: 0 }, rechnung: { anzahl: 0, summe: 0 }, ausfall: { anzahl: 0, summe: 0 }, zuzahlung: { anzahl: 0, summe: 0 } },
-    ungeklaert: 0, zuzahlung_extern: false, nur_eigene_standorte: false, mehrere_standorte: false },
+  '/api/billing/mahnwesen/offene': (o) => (o.szenario === 'leer' ? [] : [
+    ...FORDERUNGEN.map(([id, , vn, nn, rest, gezahlt, datum, mahnung]) => ({ art: 'zuzahlung', id, patient: { first_name: vn, last_name: nn }, zuzahlung_eur: rest, zuzahlung_gesamt: rest + gezahlt, bereits_gezahlt: gezahlt, ausstellungsdatum: datum, latest_mahnung: mahnung })),
+    { art: 'ausfall', id: 'a1', patient: { first_name: 'Greta', last_name: 'Fiktiv' }, zuzahlung_eur: 42, zuzahlung_gesamt: 42, bereits_gezahlt: 0, rechnung_nr: 'AF-0007', leistung_datum: '2026-09-28', service_name: 'Hornhautabtragung', ausstellungsdatum: '2026-09-29T09:00:00Z', latest_mahnung: null },
+  ]),
+  '/api/billing/ausfall/list': (o) => (o.szenario === 'leer' ? [] : AUSFALL),
+  // Ops #419: den gemischten Bestand mit Rechnungen prüft offene-posten-probe.mjs.
+  '/api/billing/offene-posten': (o) => { const leer = o.szenario === 'leer', nichts = { anzahl: 0, summe: 0 };
+    return { posten: leer ? [] : POSTEN, summen: leer ? { gesamt: nichts, rechnung: nichts, ausfall: nichts, zuzahlung: nichts } : { gesamt: summe(), rechnung: summe('rechnung'), ausfall: summe('ausfall'), zuzahlung: summe('zuzahlung') },
+      ungeklaert: 0, zuzahlung_extern: false, nur_eigene_standorte: false, mehrere_standorte: false }; },
 };
 
 /** Panels in der Reihenfolge von redesign/STATUS.md. */

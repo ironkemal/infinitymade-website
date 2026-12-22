@@ -112,6 +112,8 @@
 
   .ga .ga-info { margin: 0; padding: 4px 20px 10px; font-size: 13px; color: var(--ga-leise); }
 
+  .ga .ga-info--trenner { margin-top: 12px; padding-top: 14px; border-top: 1px solid var(--border); }
+
   /* Volles Detail (Verordnung mit Muster-13-Maske): braucht Platz, darum ohne 720-px-Grenze */
   .ga-voll { padding: 20px 28px 48px; }
   .ga .ga-voll > h2 { margin: 0 0 16px; font-size: 20px; line-height: 1.3; font-weight: 500; color: var(--text-main); }
