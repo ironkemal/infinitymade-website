@@ -12,7 +12,7 @@
 //                    (Text 20.11.2006 § 7 Abs. 2).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { dringlichkeit, sortiereVerlauf, reichereAn, istUeberfaellig, verlaufZusammenfassung, DRINGLICHKEIT }
+import { dringlichkeit, sortiereVerlauf, reichereAn, istUeberfaellig, verlaufZusammenfassung, zeileVon, DRINGLICHKEIT }
   from './abrechnung-verlauf.js';
 
 const datei = (o) => ({
@@ -110,12 +110,15 @@ test('istUeberfaellig: 21 Kalendertage ab Einreichung (F9), und nur wenn Geld of
   const eingereicht = (tageVorher) =>
     new Date(heute.getTime() - tageVorher * 864e5).toISOString();
 
-  assert.equal(istUeberfaellig({ zaa_uploaded_at: eingereicht(22), offen: 100 }, heute), true);
-  assert.equal(istUeberfaellig({ zaa_uploaded_at: eingereicht(20), offen: 100 }, heute), false);
+  assert.equal(istUeberfaellig({ zaa_uploaded_at: eingereicht(22), offen: 100, betriebsart: 'echt' }, heute), true);
+  assert.equal(istUeberfaellig({ zaa_uploaded_at: eingereicht(20), offen: 100, betriebsart: 'echt' }, heute), false);
   // Bezahlt ist nicht ueberfaellig, egal wie alt.
-  assert.equal(istUeberfaellig({ zaa_uploaded_at: eingereicht(90), offen: 0 }, heute), false);
+  assert.equal(istUeberfaellig({ zaa_uploaded_at: eingereicht(90), offen: 0, betriebsart: 'echt' }, heute), false);
   // Noch nicht eingereicht: eine Frist waere eine erfundene Mahnung.
-  assert.equal(istUeberfaellig({ zaa_uploaded_at: null, offen: 100 }, heute), false);
+  assert.equal(istUeberfaellig({ zaa_uploaded_at: null, offen: 100, betriebsart: 'echt' }, heute), false);
+  // Wie im Detail: Testdatei und abgelehnte Datei haben keine Zahlungsfrist.
+  assert.equal(istUeberfaellig({ zaa_uploaded_at: eingereicht(22), offen: 100, betriebsart: 'test' }, heute), false);
+  assert.equal(istUeberfaellig({ zaa_uploaded_at: eingereicht(22), offen: 100, betriebsart: 'echt', status: 'rejected' }, heute), false);
 });
 
 test('verlaufZusammenfassung: verworfene Abrechnungen zählen nicht als echte Dateien', () => {
@@ -160,4 +163,27 @@ test('verlaufZusammenfassung: Leerzustand und reine Abbruchliste ohne echte Date
   assert.equal(z.dateien, 0);
   assert.equal(z.verworfen, 2);
   assert.equal(z.text, 'Noch keine Abrechnungen erstellt · 2 verworfen');
+});
+
+test('zeileVon: ein Betrag rechts, rot nur bei Absetzung, Frist oder fehlender Verschlüsselung', () => {
+  const a = (o) => ({ ...datei({ betriebsart: 'echt', dateiname: 'ESOL0001', ...o }), kassenName: 'AOK', anzeigeStatus: 'gesendet', soll: 50, offen: 20, ...o });
+  const offen = zeileVon(a({}));
+  assert.match(offen.rechts, /^20,00.€ offen$/);
+  assert.equal(offen.rot, false);
+  assert.match(zeileVon(a({}), 'soll').rechts, /^50,00.€$/, 'nach Kassenanteil sortiert steht auch der Kassenanteil da');
+  assert.match(zeileVon(a({ offen: 0 })).rechts, /^50,00.€$/);
+  assert.equal(zeileVon(a({ anzeigeStatus: 'rejected' })).rot, true);
+  const ungeschuetzt = zeileVon(a({ signed_storage_path: 'x' }));
+  assert.ok(ungeschuetzt.rot && /nicht verschlüsselt/.test(ungeschuetzt.unten));
+  assert.match(zeileVon(a({ betriebsart: null })).unten, /^Test · /);
+  const weg = zeileVon(a({ status: 'verworfen', anzeigeStatus: 'verworfen', rechnungsnummer: 'R-7' }));
+  assert.equal(weg.rechts, '', 'verworfen: kein Betrag, es war nie eine Datei unterwegs');
+  assert.match(weg.unten, /R-7/);
+});
+
+test('zeileVon: „Abgesetzt" nur, wenn wirklich ein Beleg abgesetzt ist', () => {
+  const z = (/** @type {number} */ n) => zeileVon({ ...datei({ betriebsart: 'echt', status: 'rejected', rejected_count: n }), kassenName: 'AOK', anzeigeStatus: 'rejected', soll: 50, offen: 0 });
+  assert.match(z(1).unten, /Abgesetzt/);
+  assert.match(z(0).unten, /Mit Fehlern/);
+  assert.ok(z(0).rot);
 });

@@ -118,9 +118,6 @@
     min-width: 44px;
     min-height: 44px;
   }
-  [data-design="neu"] #panel-abrechnung #abDetailPanel > div:first-child {
-    flex-wrap: wrap;
-  }
 }
 
 @media screen {

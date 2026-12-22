@@ -23,20 +23,20 @@
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
   <meta http-equiv="Pragma" content="no-cache" />
   <meta http-equiv="Expires" content="0" />
-  <link rel="stylesheet" href="dashboard.css?v=20261222hg1" />
-  <link rel="stylesheet" href="dashboard-feinschliff.css?v=20261222hg1" />
+  <link rel="stylesheet" href="dashboard.css?v=20261222hh2" />
+  <link rel="stylesheet" href="dashboard-feinschliff.css?v=20261222hh2" />
   <link rel="stylesheet" href="praxura-design.css?v=20261114v805" />
   <link rel="stylesheet" href="design/shell.css?v=20261202notizen1">
   <link rel="stylesheet" href="design/kalender.css?v=20261206kalender1">
-  <link rel="stylesheet" href="design/formulare.css?v=20261222hg1">
+  <link rel="stylesheet" href="design/formulare.css?v=20261222hh2">
   <link rel="stylesheet" href="design/startseite.css?v=20261119warmweiss1">
-  <link rel="stylesheet" href="design/seiten.css?v=20261222hg1">
-  <link rel="stylesheet" href="design/verwaltung.css?v=20261222hg1">
+  <link rel="stylesheet" href="design/seiten.css?v=20261222hh2">
+  <link rel="stylesheet" href="design/verwaltung.css?v=20261222hh2">
   <link rel="stylesheet" href="dashboard-ueberblick.css?v=20261221sf1">
   <link rel="stylesheet" href="dashboard-start.css?v=20261221sf1">
-  <link rel="stylesheet" href="praxura-handwerk.css?v=20261222hg1">
-  <link rel="stylesheet" href="geteilte-ansicht.css?v=20261222hg1">
-  <link rel="stylesheet" href="termin-picker-karte.css?v=20261222hg1">
+  <link rel="stylesheet" href="praxura-handwerk.css?v=20261222hh2">
+  <link rel="stylesheet" href="geteilte-ansicht.css?v=20261222hh2">
+  <link rel="stylesheet" href="termin-picker-karte.css?v=20261222hh2">
   <link rel="stylesheet" href="fonts/system-fonts.css" />
   <!-- Cropper.js lokal statt cdnjs (27.08.2026) — gleiche Datei, gleiche Version,
        Pruefsumme gegen unpkg verglichen. Grund: dies ist die eingeloggte App, in der
@@ -1401,91 +1401,50 @@
 
         <!-- ===== PANEL: KASSENABRECHNUNG (§ 302 SGB V) ===== -->
         <section class="panel" id="panel-abrechnung">
-          <div class="panel-header">
-            <div>
-              <h2 data-i18n="nav_abrechnung">§302-Abrechnung vorbereiten</h2>
-              <p class="panel-sub" data-i18n="abrechnung_sub">Sammelrechnung § 302 SGB V an Krankenkassen vorbereiten</p>
-            </div>
-          </div>
-
-          <!-- Drei Ansichten statt vier Assistentenstufen (archive/rapor/ABRECHNUNG_BILDSCHIRM_PLAN.md,
-               Phase 0.3 + 1). Der Umschalter sitzt in module/abrechnung-ansicht.js und
-               findet die Bereiche ueber [data-ab-ansicht]; die Knoepfe ueber [data-ab-goto].
-               Der Einstieg erscheint IMMER zuerst — er wird nicht uebersprungen, auch
-               wenn eine der beiden Listen leer ist ("ilk basta sana iki secenek sunacak",
-               Kemal 08.09.2026). -->
-
-          <!-- ANSICHT: Einstieg -->
-          <div data-ab-ansicht="einstieg">
-            <div class="card" style="display:flex;gap:14px;flex-wrap:wrap;align-items:stretch;">
-              <button class="btn-primary" data-ab-goto="neu"
-                style="flex:1 1 260px;text-align:left;padding:18px 20px;display:flex;flex-direction:column;gap:4px;align-items:flex-start;">
-                <span style="font-size:15px;font-weight:600;">Neue Abrechnung</span>
-                <span id="abEinstiegNeuInfo" style="font-size:12px;opacity:.85;font-weight:400;">—</span>
+          <!-- Geteilter Aufbau (22.12.2026). Beide Wege stehen sofort nebeneinander links (Kemal 08.09.2026: „zwei Möglichkeiten
+               anbieten"), nichts ist vorausgewählt. Rechts genau eine Ansicht: module/abrechnung-ansicht.js findet sie über
+               [data-ab-ansicht], die Knöpfe über [data-ab-goto]. Liste: module/abrechnung-verlauf.js, Datei:
+               module/abrechnung-detail.js, gekoppelt über module/signal.js ('abrechnung:gewaehlt'). -->
+          <div class="ga" id="abGeteilt">
+            <div class="ga-links">
+              <div class="ga-oben"><div class="ga-kopf"><h2 data-i18n="nav_abrechnung">§302-Abrechnung vorbereiten</h2></div></div>
+              <button type="button" class="ga-e" data-ab-goto="neu" data-ga-id="neu" aria-current="false">
+                <span class="ga-e-name">Neue Abrechnung</span><span class="ga-e-rechts"></span>
+                <span class="ga-e-unten" id="abEinstiegNeuInfo">—</span>
               </button>
-              <button class="btn-ghost" data-ab-goto="bisherige"
-                style="flex:1 1 260px;text-align:left;padding:18px 20px;display:flex;flex-direction:column;gap:4px;align-items:flex-start;border:1px solid var(--border);border-radius:10px;">
-                <span style="font-size:15px;font-weight:600;color:var(--text-main);">Bisherige Abrechnungen</span>
-                <span id="abEinstiegAltInfo" style="font-size:12px;color:var(--text-muted);font-weight:400;">—</span>
-              </button>
-            </div>
-          </div>
-
-          <!-- ANSICHT: Neu -->
-          <div data-ab-ansicht="neu" hidden>
-            <button class="btn-ghost" data-ab-goto="einstieg" style="margin-bottom:12px;font-size:13px;">‹ Zurück</button>
-            <div class="card">
-              <h3 style="font-size:16px;font-weight:600;margin-bottom:6px;">Neue Abrechnung</h3>
-              <p id="abAuswahlHinweis" style="font-size:13px;color:var(--text-muted);margin-bottom:14px;">
-                Je Kasse entsteht eine eigene Datei mit eigenem Begleitzettel. Der Hinweis über der Liste sagt vor dem
-                Klick, wie viele Dateien und Umschläge daraus werden.
-              </p>
-              <div id="abAuswahlContent"></div>
-            </div>
-          </div>
-
-          <!-- ANSICHT: Bisherige — obere/untere Haelfte, Muster panel-verordnungen.
-               Oben module/abrechnung-verlauf.js, unten module/abrechnung-detail.js,
-               gekoppelt ueber module/signal.js ('abrechnung:gewaehlt'). -->
-          <div data-ab-ansicht="bisherige" hidden>
-            <button class="btn-ghost" data-ab-goto="einstieg" style="margin-bottom:12px;font-size:13px;">‹ Zurück</button>
-
-            <!-- Obere Haelfte: die Dateiliste. Vorgabe „offen zuerst, dann Datum
-                 absteigend"; ein Klick auf eine Spalte schaltet auf reine
-                 Spaltensortierung, ein dritter Klick zurueck zur Vorgabe. -->
-            <div class="card">
-              <h3 style="font-size:16px;font-weight:600;margin-bottom:4px;">Bisherige Abrechnungen</h3>
-              <p style="font-size:12px;color:var(--text-muted);margin-bottom:12px;">
-                Offen zuerst. Spaltenüberschrift anklicken, um nach dieser Spalte zu sortieren.
-              </p>
-              <div class="table-wrap">
-                <table class="data-table">
-                  <thead id="abVerlaufKopf">
-                    <tr>
-                      <th data-sort="datei"  style="cursor:pointer;white-space:nowrap;">Datei <span class="sort-icon"></span></th>
-                      <th data-sort="kasse"  style="cursor:pointer;">Krankenkasse <span class="sort-icon"></span></th>
-                      <th data-sort="datum"  style="cursor:pointer;white-space:nowrap;">Erstellt <span class="sort-icon"></span></th>
-                      <th data-sort="belege" style="cursor:pointer;text-align:center;">Belege <span class="sort-icon"></span></th>
-                      <th data-sort="soll"   style="cursor:pointer;text-align:right;">Kassenanteil <span class="sort-icon"></span></th>
-                      <th data-sort="offen"  style="cursor:pointer;text-align:right;">Offen <span class="sort-icon"></span></th>
-                      <th data-sort="status" style="cursor:pointer;">Status <span class="sort-icon"></span></th>
-                    </tr>
-                  </thead>
-                  <tbody id="abVerlaufTbody" style="transition:opacity .15s ease;"></tbody>
-                </table>
+              <h3 class="ga-info ga-info--trenner">Bisherige Abrechnungen</h3>
+              <p class="ga-info" id="abEinstiegAltInfo">—</p>
+              <div class="ab-sortierung" id="abVerlaufKopf">
+                <select class="form-select" id="abVerlaufSort" aria-label="Sortieren nach">
+                  <option value="">Offen zuerst</option>
+                  <option value="datum">Datum</option>
+                  <option value="kasse">Krankenkasse</option>
+                  <option value="offen">Offener Betrag</option>
+                  <option value="soll">Kassenanteil</option>
+                  <option value="belege">Anzahl Belege</option>
+                  <option value="status">Status</option>
+                  <option value="datei">Dateiname</option>
+                </select>
+                <button type="button" class="ga-btn" id="abVerlaufRichtung" hidden><span class="sort-icon" aria-hidden="true"></span></button>
               </div>
-              <div id="abVerlaufEmpty" class="table-empty" hidden>Noch keine Abrechnungen erstellt.</div>
+              <div class="ga-liste" id="abVerlaufTbody"></div>
+              <p class="ga-leer" id="abVerlaufEmpty" hidden>Noch keine Abrechnungen erstellt.</p>
             </div>
-
-            <!-- Untere Haelfte: die gewaehlte Datei. Steht dauerhaft da (nicht
-                 `hidden`), damit die Seite beim Auswaehlen nicht springt. -->
-            <div class="card" id="abDetailPanel" style="margin-top:14px;">
-              <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px;">
-                <h3 id="abDetailTitel" style="margin:0;font-size:16px;font-weight:700;color:var(--text-main);">Abrechnung</h3>
-                <button id="abDetailClose" class="btn-ghost btn-sm">✕ Auswahl aufheben</button>
+            <div class="ga-rechts">
+              <p class="ga-leer" data-ab-ansicht="einstieg">Wählen Sie „Neue Abrechnung“ oder eine bisherige Abrechnung.</p>
+              <div class="ga-detail ga-detail--breit" data-ab-ansicht="neu" hidden>
+                <button type="button" class="ga-zurueck" data-ab-goto="einstieg"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14 6-6 6 6 6"/></svg>Abrechnungen</button>
+                <h2>Neue Abrechnung</h2>
+                <p id="abAuswahlHinweis" class="ga-unter ga-abstand">
+                  Je Kasse entsteht eine eigene Datei mit eigenem Begleitzettel. Der Hinweis über der Liste sagt vor dem
+                  Klick, wie viele Dateien und Umschläge daraus werden.
+                </p>
+                <div id="abAuswahlContent"></div>
               </div>
-              <div id="abDetailContent" style="font-size:13px;color:var(--text-muted);transition:opacity .15s ease;">
-                Wählen Sie oben eine Abrechnung aus.
+              <div class="ga-detail" data-ab-ansicht="bisherige" id="abDetailPanel" hidden>
+                <button type="button" class="ga-zurueck" id="abDetailClose" data-ga-zurueck><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14 6-6 6 6 6"/></svg>Abrechnungen</button>
+                <h2 id="abDetailTitel">Abrechnung</h2>
+                <div id="abDetailContent"></div>
               </div>
             </div>
           </div>
@@ -5861,7 +5820,7 @@
     </div>
   </div>
 
-  <script type="module" src="dashboard.js?v=20261222hg1"></script>
+  <script type="module" src="dashboard.js?v=20261222hh2"></script>
   <script type="module">
     // Praxura-App: Weg zurück zur Praxis-Liste der App, neben „Abmelden" (21.12.2026).
     import { praxisWechselnEinhaengen } from './module/praxura-app-bruecke.js?v=20261221pa1';

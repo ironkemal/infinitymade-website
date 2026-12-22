@@ -19,7 +19,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { kassenanteil, podoSperren, gruppenKey, baueGruppen, auswahlStand, imZeitraum,
          keineDokumentierteBehandlung, podoStrukturBlocker, podoBefundOhneBehandlung,
-         preflightGruende, fehlerText, ansichtNachErstellung, zeigeIkKnopf }
+         preflightGruende, fehlerText, ansichtNachErstellung, zeigeIkKnopf, einstiegText, einstiegZahlen }
   from './abrechnung-auswahl.js';
 
 const quelle = readFileSync(new URL('./abrechnung-auswahl.js', import.meta.url), 'utf8');
@@ -366,4 +366,18 @@ test('podoHausbesuchSperren: Ja frei, Nein/leer blockiert 79933/79934', () => {
   }
   assert.equal(podoHausbesuchSperren({ hausbesuch: false }, [{ behandlungsdatum: '2026-09-10', hpnr_codes: ['79934'] }]).length, 1);
   assert.deepEqual(podoHausbesuchSperren({ hausbesuch: false }, [{ behandlungsdatum: '2026-09-10', hpnr_codes: ['78010'] }]), []);
+});
+
+test('einstiegText: was nicht abgerechnet werden kann, zählt getrennt', () => {
+  assert.equal(einstiegText({ zeilen: 0, soll: 0, klaeren: 0 }), 'Keine abrechnungsbereiten Verordnungen');
+  assert.equal(einstiegText({ zeilen: 0, soll: 0, klaeren: 2 }), '2 zu klären');
+  assert.match(einstiegText({ zeilen: 3, soll: 90, klaeren: 1 }), /^3 bereit · 1 zu klären · 90,00.€$/);
+});
+
+test('einstiegZahlen: gesperrte Zeilen und die Gruppe ohne Kostenträger sind nicht „bereit"', () => {
+  const z = (/** @type {any} */ o) => ({ brutto: 100, zuzahlung: 10, ...o });
+  assert.deepEqual(einstiegZahlen([
+    { ik: '101', zeilen: [z({}), z({ blockiert: true })] },
+    { ik: '__unknown__', zeilen: [z({})] },
+  ]), { zeilen: 1, soll: 90, gesperrt: 2 });
 });

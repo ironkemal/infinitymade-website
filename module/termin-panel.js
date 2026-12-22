@@ -29,7 +29,7 @@
  * derselben Ereignisse.
  */
 
-import { ladeVerlauf, renderVerlauf } from './patientenkarte.js?v=20261222hg1';
+import { ladeVerlauf, renderVerlauf } from './patientenkarte.js?v=20261222hh2';
 
 function escapeHtml(x) {
   return String(x ?? '').replace(/[&<>"']/g, c =>

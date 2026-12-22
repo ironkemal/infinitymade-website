@@ -312,6 +312,79 @@ async function anamnese(page) {
   ok('Anamnese: Abschnitte springen im Bogen und verschwinden mit ihm');
 }
 
+/** Vier Dateien in vier Ständen; `/zeilen` kommt sonst vom Server. @param {any} page */
+async function abrechnungsDaten(page) {
+  const d = (/** @type {string} */ id, /** @type {any} */ o) => ({ id, kostentraeger_ik: '109905003', dateiname: `ESOL000${id.slice(1)}`, rechnungsnummer: `R-${id}`, betriebsart: 'echt', status: 'erstellt', total_eur: 100, zuzahlung_total: 10,
+    prescription_count: 2, rejected_count: 0, storage_path: 'x/a', auftragsdatei_path: 'x/b', begleitzettel_path: 'x/c', empfaenger_ik: '1', created_at: `2026-10-1${id.slice(1)}T08:00:00Z`, ...o });
+  const dateien = [
+    d('a1', {}),
+    d('a2', { status: 'accepted', signed_storage_path: 'x/s', encrypted_storage_path: 'x/e', zaa_uploaded_at: '2026-09-20T08:00:00Z' }),
+    d('a3', { status: 'rejected', rejected_count: 1, signed_storage_path: 'x/s', encrypted_storage_path: 'x/e', zaa_uploaded_at: '2026-10-10T08:00:00Z' }),
+    d('a4', { status: 'verworfen', dateiname: null, storage_path: null, auftragsdatei_path: null, begleitzettel_path: null, verwerfungsgrund: 'Testgrund' }),
+  ];
+  await page.route('**/billing/abrechnung/*/zeilen', async (/** @type {any} */ route) => {
+    const id = route.request().url().split('/').at(-2);
+    const ab = dateien.find((x) => x.id === id);
+    if (id === 'a1') await new Promise((r) => setTimeout(r, 700));   // langsam: darf die später gewählte Datei nicht überschreiben
+    const zeilen = id === 'a4' ? [] : [1, 2].map((n) => ({ id: `${id}z${n}`, belegnummer: `B${n}`, einzel_rechnungsnummer: '1', prescription_id: `p${n}`, patient_name: `Person ${n}`, verordnungsdatum: '2026-09-01', netto_eur: 45, therapie_bereich: 'physio',
+      status: id === 'a3' && n === 1 ? 'abgesetzt' : 'eingereicht', leistungen: [] }));
+    await route.fulfill({ json: { ok: true, abrechnung: ab, zeilen, gruppen: zeilen.length ? [{ einzel_rechnungsnummer: '1', zeilen, brutto_eur: 100, zuzahlung_eur: 10, netto_eur: 90, absetzung_eur: 0 }] : [], geld: { eingereicht: 90, abgesetzt: 0, bezahlt: 0, offen: 90 } } });
+  });
+  await page.evaluate((/** @type {any} */ t) => {
+    /** @type {any} */ (window).__rsAntwort = (/** @type {any} */ q) => (!q.schreib && t[q.tabelle] ? { data: q.ab ? [] : t[q.tabelle], error: null } : undefined);
+  }, { abrechnung: dateien, abrechnung_zeile: dateien.slice(0, 3).map((x) => ({ abrechnung_id: x.id, netto_eur: 90, absetzung_eur: 0 })), abrechnung_zahlung: [] });
+}
+
+async function abrechnung(page) {
+  await abrechnungsDaten(page);
+  await wechsle(page, 'abrechnung');
+  const zeilen = page.locator('#abVerlaufTbody .ab-verlauf-row'), detail = page.locator('#abDetailContent');
+  await zeilen.first().waitFor();
+  assert.equal(await page.locator('#abGeteilt [aria-current="true"]').count(), 0, 'beim Öffnen ist nichts gewählt');
+  assert.match(await zeilen.nth(0).innerText(), /Teilweise/, 'was zu tun ist, steht oben');
+  assert.match(await zeilen.nth(3).innerText(), /Verworfen/);
+  ok('Abrechnung: beide Wege sichtbar, nichts vorausgewählt, Dringendes oben');
+
+  // Langsame Datei a1, sofort danach a3: rechts muss a3 stehen bleiben.
+  await page.locator('[data-ga-id="a1"]').click(); await page.locator('[data-ga-id="a3"]').click();
+  await detail.getByText('ESOL0003').first().waitFor(); await page.waitForTimeout(900);
+  assert.match(await detail.innerText(), /ESOL0003/);
+  assert.equal(await detail.evaluate((/** @type {any} */ e) => e.inert), false);
+  assert.ok(await page.locator('[data-ab-akt="korrektur"]').isVisible() && await page.locator('[data-ab-akt="vkz01-ausnahme"]').isVisible());
+  assert.equal(await page.locator('.ga-btn-haupt:visible').innerText(), 'ZAA-Fehler');
+  ok('Abrechnung: späte Antwort überschreibt nichts, Korrektur und VKZ-01-Ausnahme da');
+
+  await page.locator('[data-ga-id="a2"]').click(); await detail.getByText('ESOL0002').first().waitFor();
+  assert.match(await detail.innerText(), /überfällig seit/);
+  await page.locator('[data-ab-akt="zahlung-erfassen"]').click();
+  await page.locator('#abZahlBetrag').waitFor(); await page.keyboard.press('Escape');
+  await page.locator('#abMehr').evaluate((/** @type {any} */ e) => e.previousElementSibling.click());
+  assert.deepEqual(await page.locator('#abMehr [role="menuitem"]').allInnerTexts(), ['E-Mail-Versand', 'Dateiversionen']);
+  await page.keyboard.press('Escape');
+  ok('Abrechnung: Zahlung ist Hauptknopf nach der Annahme, Rest unter „Mehr“');
+
+  await page.selectOption('#abVerlaufSort', 'datum');
+  assert.equal(await zeilen.first().getAttribute('data-ga-id'), 'a4');
+  await page.locator('#abVerlaufRichtung').click();
+  assert.equal(await zeilen.first().getAttribute('data-ga-id'), 'a1');
+  await page.locator('[data-ga-id="neu"]').click();
+  assert.ok(await page.locator('#abAuswahlContent').isVisible());
+  assert.deepEqual(await page.locator('#abGeteilt [aria-current="true"]').evaluateAll((/** @type {any[]} */ e) => e.map((x) => x.dataset.gaId)), ['neu']);
+  ok('Abrechnung: Sortieren in beide Richtungen, Neue Abrechnung');
+}
+
+async function abrechnungHandy(page) {
+  await abrechnungsDaten(page);
+  await wechsle(page, 'abrechnung');
+  await page.locator('[data-ga-id="a2"]').click();
+  await page.locator('#abDetailTitel').waitFor(); assert.equal(await page.locator('#abVerlaufTbody').isVisible(), false);
+  await page.locator('#abDetailContent').getByText('ESOL0002').first().waitFor();
+  await page.locator('#abDetailClose').click(); await page.locator('#abVerlaufTbody').waitFor();
+  await page.locator('[data-ga-id="neu"]').click(); await page.locator('#abAuswahlContent').waitFor();
+  await page.locator('[data-ab-ansicht="neu"] .ga-zurueck').click(); await page.locator('#abVerlaufTbody').waitFor();
+  ok('Abrechnung Handy: Liste, Datei, zurück, Neue Abrechnung, zurück');
+}
+
 try {
   const nur = process.argv[2] || '';
   /** @type {Array<[any, (page: any) => Promise<void>]>} */
@@ -326,6 +399,8 @@ try {
     [{ breite: 1440 }, leistungen],
     [{ breite: 1440 }, fahrtenbuch],
     [{ breite: 1440, fixtureAnpassen: alsPhysio }, anamnese],
+    [{ breite: 1440 }, abrechnung],
+    [{ breite: 390, design: 'neu' }, abrechnungHandy],
     [{ breite: 1440, design: 'neu', fixtureAnpassen: mitPostfach }, zuweiser],
   ];
   const laeufe = alle.filter(([, f]) => f.name.startsWith(nur)).map(([o, f]) => () => lauf(o, f));

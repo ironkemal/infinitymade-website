@@ -178,7 +178,7 @@ export function ermittleZurueckSchritt({ doc, win = typeof window !== 'undefined
   if (aktivesPanelId === 'abrechnung') {
     const abDetail = doc.getElementById('abDetailPanel');
     const abDetailClose = doc.getElementById('abDetailClose');
-    const hatAktiveZeile = !!aktivesPanelEl.querySelector('#abVerlaufTbody .is-selected, #abVerlaufTbody [aria-selected="true"], #abVerlaufTbody .ab-aktiv');
+    const hatAktiveZeile = !!aktivesPanelEl.querySelector('#abVerlaufTbody [aria-current="true"]');
     if (istElementSichtbar(abDetail, win) && istElementSichtbar(abDetailClose, win) && hatAktiveZeile) {
       return { art: 'detail', label: 'Zurück zur Abrechnungsliste', ausfuehren: () => { abDetailClose.click(); return true; } };
     }

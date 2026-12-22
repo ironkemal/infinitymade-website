@@ -189,6 +189,20 @@ export function aggregierterDateiStatus(abrechnung) {
 }
 
 /**
+ * Beschriftung einer Datei. Wie `dateiStatusInfo()`, mit einer Ausnahme: `rejected` ohne einen einzigen abgesetzten
+ * Beleg ist nicht belegt „Abgesetzt" (Prüfstufe 4) — die Datei kann auch als Ganzes abgewiesen sein (Prüfstufe 1–3),
+ * und der Weg zurück ist dann ein anderer (VKZ 01 statt 04, Anlage 1 TP5 V21 §7.2). Dann steht das offen da.
+ * @param {{status: string, rejected_count?: number|null, prescription_count?: number|null}} abrechnung
+ * @param {string} [key] schon abgeleiteter Status
+ */
+export function dateiAnzeige(abrechnung, key = aggregierterDateiStatus(abrechnung)) {
+  const info = dateiStatusInfo(key);
+  if (key !== 'rejected' || Number(abrechnung?.rejected_count) > 0) return info;
+  return { ...info, key: 'ungeklaert', label: 'Rückmeldung mit Fehlern', kurz: 'Mit Fehlern',
+    hilfe: 'Prüfstufe klären (ZAA-Fehler): Prüfstufe 1–3 heißt, nichts gilt als eingereicht – korrigieren und neu mit VKZ 01 senden. Prüfstufe 4 heißt, Belege wurden abgesetzt – Korrekturrechnung mit VKZ 04.' };
+}
+
+/**
  * @param {string|null|undefined} s
  * @returns {string}
  */

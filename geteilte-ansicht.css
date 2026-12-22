@@ -217,6 +217,19 @@
   .anam-rx-balken { flex: 1; height: 4px; border-radius: 2px; background: var(--bg-hover); overflow: hidden; }
   #anamRxProgressBar { width: 0; height: 100%; background: var(--text-muted); }
 
+  /* §302-Abrechnung */
+  .ga .ga-detail--breit { max-width: 1000px; }   /* Auswahl je Kasse mit Belegtabelle */
+  .ab-sortierung { display: flex; gap: 8px; margin: 8px 16px 12px; }
+  .ab-sortierung .form-select { flex: 1; min-width: 0; min-height: 44px; }
+  .ab-sortierung .ga-btn { min-width: 44px; }
+  .ga .ab-block { margin: 28px 0 10px; }
+  .ab-angaben { margin-top: 16px; }
+  .ab-angaben > summary { display: flex; align-items: center; min-height: 44px; color: var(--ga-leise); cursor: pointer; }
+  .ab-angaben > summary::-webkit-details-marker { display: none; }
+  .ab-angaben > summary::before { content: '›'; margin-right: 8px; font-size: 18px; line-height: 1; }
+  .ab-angaben[open] > summary::before { transform: rotate(90deg); }
+  .ab-angaben .ga-paare { margin: 8px 0; }
+
   /* Vorlagen: A4-Seite auf Spaltenbreite */
   .va-vorschau { width: 100%; aspect-ratio: 595 / 842; margin: 24px 0 12px; padding: 5%; overflow: hidden; color-scheme: light; background: Canvas; border: 1px solid var(--border); border-radius: 10px; cursor: zoom-in; }
   .va-vorschau iframe { display: block; width: 595px; height: 842px; border: 0; transform: scale(var(--va-mass, 1)); transform-origin: top left; pointer-events: none; }

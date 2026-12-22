@@ -22,10 +22,11 @@
  * ("ilk başta sana iki seçenek sunacak"), nicht dass er bei leerer Liste
  * übersprungen wird.
  *
- * Verdrahtet wird das Markup erst in Phase 1 — diese Datei ist Unterbau ohne
- * sichtbares Verhalten, solange `dashboard.html` noch keine
- * `data-ab-ansicht`/`data-ab-goto`-Attribute trägt.
+ * Seit 22.12.2026 geteilter Aufbau: beide Möglichkeiten stehen links, die Ansichten sind der rechte
+ * Bereich. Auf dem Handy entscheidet diese Datei auch, ob gerade links oder rechts zu sehen ist.
  */
+
+import { zeigePerson } from './geteilte-ansicht.js?v=20261222hh2';
 
 /** Die drei gültigen Ansichten. Reihenfolge ist die natürliche Rückwärts-Route. */
 export const AB_ANSICHTEN = ['einstieg', 'neu', 'bisherige'];
@@ -61,6 +62,10 @@ export function zeigeAbrechnungAnsicht(ziel) {
     const el = /** @type {HTMLElement} */ (element);
     el.hidden = el.dataset.abAnsicht !== aktuell;
   });
+  const huelle = document.getElementById('abGeteilt');
+  huelle?.querySelector('.ga-e[data-ab-goto="neu"]')?.setAttribute('aria-current', String(aktuell === 'neu'));
+  // „Bisherige" ohne gewählte Datei (z. B. gleich nach dem Erstellen) heißt auf dem Handy: die Liste.
+  zeigePerson(huelle, aktuell === 'neu' || (aktuell === 'bisherige' && !!huelle?.querySelector('.ab-verlauf-row[aria-current="true"]')));
   return aktuell;
 }
 

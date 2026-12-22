@@ -406,7 +406,6 @@ def run_case(browser, width, theme, status, out, recovery=False):
             check(case, "recovery: explicit reopen restores 13.61", "13,61" in money and UNAVAILABLE not in money)
         page.locator('#bkActionModal .modal-close').click()
         nav(page, "abrechnung")
-        page.locator('[data-ab-goto="bisherige"]').click()
         page.locator('#abVerlaufTbody .ab-verlauf-row').first.click()
         page.wait_for_function("""() => {
           const e=document.getElementById('abDetailContent');

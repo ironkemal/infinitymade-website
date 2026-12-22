@@ -21,7 +21,7 @@
  * die Tabelle `therapieberichte` (Migration 0087) ist für den Browser nur lesbar.
  */
 import { API_BASE } from '../supabase-config.js';
-import { mailtoLink } from './mail-entwurf.js?v=20261222hg1';
+import { mailtoLink } from './mail-entwurf.js?v=20261222hh2';
 import { einrichtenLinkHtml } from './mailversand.js?v=20261221b1';
 import { druckeFaxDeckblatt } from './fax-deckblatt.js?v=20261031a';
 import { darfVerwerfen } from './verwerfen-schutz.js?v=20261214b1';

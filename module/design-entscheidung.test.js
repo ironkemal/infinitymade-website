@@ -54,11 +54,13 @@ test('A07: Antwort für Nutzer A nach Wechsel auf B wird verworfen', async () =>
   assert.equal(r, 'alt'); assert.equal(w.get('data-design'), undefined);
 });
 
-test('Quellwache: dashboard.js verdrahtet Entscheidung und alle drei Neu-Adapter (Regression: Shell-Aufruf war einmal versehentlich gelöscht)', async () => {
+test('Quellwache: dashboard.js verdrahtet Entscheidung und beide Neu-Adapter (Regression: Shell-Aufruf war einmal versehentlich gelöscht)', async () => {
   const quelle = await readFile(new URL('../dashboard.js', import.meta.url), 'utf8');
-  for (const muster of ['design-entscheidung.js', 'setzeDesign(', 'montiereStartansicht(', 'montiereAnamneseAbschnitte(', 'montiereShellansicht(']) {
+  for (const muster of ['design-entscheidung.js', 'setzeDesign(', 'montiereStartansicht(', 'montiereShellansicht(']) {
     assert.ok(quelle.includes(muster), 'fehlt in dashboard.js: ' + muster);
   }
+  // Die Abschnitte des Anamnesebogens hängen seit dem geteilten Aufbau (22.12.2026) nicht mehr am Design.
+  assert.match(await readFile(new URL('./anamnese.js', import.meta.url), 'utf8'), /zeichneAbschnitte\(formularAn && !kiosk\)/);
   assert.doesNotMatch(quelle, /try \{\s*\} catch \(e\) \{ console\.error\('\[init\] shell'/, 'leerer Shell-try');
   const html = await readFile(new URL('../dashboard.html', import.meta.url), 'utf8');
   assert.doesNotMatch(html, /setAttribute\('data-design','neu'\)/, 'Head-Skript darf data-design nicht mehr selbst setzen');
