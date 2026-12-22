@@ -3,8 +3,8 @@
 -- PURPOSE: Catalog definitions for RLS flags, policies, functions, procedures, triggers, indexes, and ACLs.
 --
 -- ENVIRONMENT:        saas
--- LAST MIGRATION:     20261216133030 0188_ausbuchen_ohne_zuzahlung
--- FORTGESCHRIEBEN:    0186–0188 gezielt aus PG17-Kette (Katalog bis 0185 exportiert, 0186 live 14.12.2026, 0187 und 0188 live 16.12.2026)
+-- LAST MIGRATION:     0189_lesemodus_box
+-- FORTGESCHRIEBEN:    0186–0188 gezielt aus PG17-Kette (Katalog bis 0185 exportiert, 0186 live 14.12.2026, 0187 und 0188 live 16.12.2026, 0189 live 21.12.2026)
 -- EXPORTED AT:        2026-12-14
 -- ERZEUGT AM:         2026-12-14
 -- POSTGRESQL VERSION: 17.6
@@ -5539,18 +5539,22 @@ CREATE OR REPLACE FUNCTION public.mandant_schreibbar()
  STABLE SECURITY DEFINER
  SET search_path TO ''
 AS $function$
-  SELECT NOT EXISTS (SELECT 1 FROM public.praxura_betrieb WHERE betrieb = 'saas')
-      OR NOT EXISTS (
+  SELECT CASE
+    WHEN EXISTS (SELECT 1 FROM public.praxura_betrieb WHERE betrieb = 'saas') THEN
+      NOT EXISTS (
         SELECT 1
         FROM public.profiles p
         JOIN public.profiles o ON o.id = COALESCE(p.owner_id, p.id)
         WHERE p.id = auth.uid()
           AND o.plan_status IN ('canceled', 'expired', 'deleted')
-      );
+      )
+    ELSE
+      NOT EXISTS (SELECT 1 FROM public.box_lizenz_status WHERE id AND modus = 'nur_lesen')
+  END;
 $function$
 ;
 ALTER FUNCTION public.mandant_schreibbar() OWNER TO postgres;
-COMMENT ON FUNCTION public.mandant_schreibbar() IS 'Nur-Lesen gekündigter Praxen (0170): false, wenn im SaaS (Marker praxura_betrieb) die Praxis des angemeldeten Kontos canceled/expired/deleted ist. Box und ohne Anmeldung: true. Genutzt von nur_lesen_sperre().';
+COMMENT ON FUNCTION public.mandant_schreibbar() IS 'Nur-Lesen (0170, 0189): SaaS (Marker praxura_betrieb) false, wenn die Praxis des angemeldeten Kontos canceled/expired/deleted ist; Box false, wenn box_lizenz_status.modus = nur_lesen. Genutzt von nur_lesen_sperre() und den storage-RESTRICTIVE-Policies.';
 
 CREATE OR REPLACE FUNCTION public.messreihe_eingabe_pruefen()
  RETURNS trigger
@@ -5953,7 +5957,7 @@ BEGIN
     IF NOT public.mandant_schreibbar() THEN
       RAISE EXCEPTION 'PRAXIS_NUR_LESEN'
         USING ERRCODE = 'P0001',
-              HINT = 'Die Praxis ist gekündigt. Daten können gelesen und exportiert, aber nicht geändert werden.';
+              HINT = 'Lesemodus (gekündigt oder Lizenz beendet). Daten können gelesen und exportiert, aber nicht geändert werden.';
     END IF;
   END IF;
   RETURN NULL;
@@ -5961,7 +5965,7 @@ END;
 $function$
 ;
 ALTER FUNCTION public.nur_lesen_sperre() OWNER TO postgres;
-COMMENT ON FUNCTION public.nur_lesen_sperre() IS 'Nur-Lesen gekündigter Praxen (0170): Statement-Trigger, wirft PRAXIS_NUR_LESEN für authenticated, wenn mandant_schreibbar() false ist.';
+COMMENT ON FUNCTION public.nur_lesen_sperre() IS 'Nur-Lesen (0170, 0189): Statement-Trigger, wirft PRAXIS_NUR_LESEN für authenticated, wenn mandant_schreibbar() false ist.';
 
 CREATE OR REPLACE FUNCTION public.ops_standort_anlegen(p_owner_id uuid, p_freigabe_id uuid, p_name text, p_grund text, p_akteur_id uuid)
  RETURNS jsonb
@@ -9776,14 +9780,17 @@ AS $function$
     JOIN public.profiles o ON o.id = COALESCE(p.owner_id, p.id)
     WHERE p.id = p_konto
       AND o.accepts_bookings IS TRUE
-      AND (NOT EXISTS (SELECT 1 FROM public.praxura_betrieb WHERE betrieb = 'saas')
-           OR o.plan_status IS NULL
-           OR o.plan_status NOT IN ('canceled', 'expired', 'deleted'))
+      AND CASE
+        WHEN EXISTS (SELECT 1 FROM public.praxura_betrieb WHERE betrieb = 'saas') THEN
+          o.plan_status IS NULL OR o.plan_status NOT IN ('canceled', 'expired', 'deleted')
+        ELSE
+          NOT EXISTS (SELECT 1 FROM public.box_lizenz_status WHERE id AND modus = 'nur_lesen')
+      END
   );
 $function$
 ;
 ALTER FUNCTION public.services_oeffentlich_buchbar(p_konto uuid) OWNER TO postgres;
-COMMENT ON FUNCTION public.services_oeffentlich_buchbar(p_konto uuid) IS 'S-78 (0159), 0170: true, wenn die Praxis des Kontos (Inhaber:in über COALESCE(owner_id,id)) Online-Termine annimmt und nicht gekündigt ist. Nur Boolean. Genutzt von der Policy services_oeffentlich_lesen, /api/services/public und /api/team/public.';
+COMMENT ON FUNCTION public.services_oeffentlich_buchbar(p_konto uuid) IS 'S-78 (0159), 0170, 0189: true, wenn die Praxis des Kontos (Inhaber:in über COALESCE(owner_id,id)) Online-Termine annimmt und nicht im Lesemodus ist (SaaS: nicht gekündigt; Box: box_lizenz_status.modus <> nur_lesen). Nur Boolean. Genutzt von der Policy services_oeffentlich_lesen, /api/services/public und /api/team/public.';
 
 CREATE OR REPLACE FUNCTION public.set_bookings_business_id_default()
  RETURNS trigger

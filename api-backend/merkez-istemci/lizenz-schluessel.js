@@ -12,7 +12,9 @@ export const LIZENZ_SCHLUESSEL = 'lYSLJirOFfyv=MCowBQYDK2VwAyEAMPWCnuCDjBLSf3jTo
 
 /**
  * Sperrmodi 'ohne_neue' und 'nur_lesen' wirklich in box_lizenz_status schreiben?
- * Erst true, wenn Mahn-Mail und AGB-Klausel stehen (Konsey 05.12.2026). Bis dahin: nur Hinweis, Modus bleibt 'voll'.
+ * Scharf seit 21.12.2026 (Kemal; Konsey 21.12.2026 kutu-vertragsende): AGB § 5 Abs. 7 / § 6 Abs. 3 live,
+ * Anwaltsfrage per Prognose (compliance/ANWALT-FRAGEN.md), Mahnung bis zum ersten Fall per Hand,
+ * DB-Lesemodus 0189. 'nur_lesen' nur bei stand=beendet oder von Merkez bestätigtem Ablauf.
  * Daten, Lesen und Export bleiben in jedem Fall offen.
  */
-export const SPERREN_SCHARF = false;
+export const SPERREN_SCHARF = true;

@@ -85,8 +85,8 @@ function nichtPruefbar(res) {
 // Löschantrag, Lizenz, Setup, Support und rein lesende POST-Abfragen.
 // Der Modus steht nur dann auf 'nur_lesen', wenn SPERREN_SCHARF=true ist (lizenz-schluessel.js) — bis dahin
 // bleibt das Tor wirkungslos ('voll'), das ist beabsichtigt.
-// Grenze: Das Tor schützt den Express-Weg. Direkte PostgREST-Schreibzugriffe der Oberfläche sind damit
-// NICHT gesperrt (SaaS hat dafür den DB-Trigger 0170) — offener Punkt vor SPERREN_SCHARF=true.
+// Direkte PostgREST-Schreibzugriffe der Oberfläche sperrt die Datenbank selbst: 0170-Trigger mit
+// mandant_schreibbar() aus 0189 (Box: box_lizenz_status.modus = 'nur_lesen').
 
 export const LIZENZ_NUR_LESEN_ANTWORT = Object.freeze({
   error: 'Der Vertrag ist beendet. Ihre Daten bleiben les- und exportierbar, Änderungen sind nicht mehr möglich. Bitte wenden Sie sich an Praxura.',

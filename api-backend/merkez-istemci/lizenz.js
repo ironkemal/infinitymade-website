@@ -138,7 +138,12 @@ export function pruefeUmschlag(umschlag, { schluessel, boxId }) {
  */
 export function modusBerechnen(l, jetztSek) {
   if (l.stand === 'beendet') return { modus: 'nur_lesen', grund: 'beendet' };
-  if (jetztSek > l.gueltig_bis) return { modus: 'nur_lesen', grund: 'abgelaufen' };
+  // Ablauf nach Zeit: Lesemodus nur, wenn Merkez das Vertragsende mit der eigenen Uhr bestätigt hat
+  // (ausgestellt > gueltig_bis). Sagt nur die Box-Uhr "abgelaufen" (Uhr vorgesprungen, CMOS/NTP-Fehler,
+  // Hochwasserstand bleibt danach stehen), wird nur das Hinzufügen gesperrt, nie die Daten (onprem 21.12.2026).
+  if (jetztSek > l.gueltig_bis) {
+    return l.ausgestellt > l.gueltig_bis ? { modus: 'nur_lesen', grund: 'abgelaufen' } : { modus: 'ohne_neue', grund: 'abgelaufen' };
+  }
   if (l.stand === 'mahnung') return { modus: 'ohne_neue', grund: 'mahnung' };
   if (jetztSek > l.pruefen_bis + TOLERANZ_SEKUNDEN) return { modus: 'ohne_neue', grund: 'nicht_geprueft' };
   if (jetztSek > l.pruefen_bis) return { modus: 'voll', grund: 'pruefung_ueberfaellig' };

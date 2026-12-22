@@ -94,7 +94,9 @@ test('modusBerechnen nach Vertrag §4', () => {
   assert.deepEqual(modusBerechnen(l, JETZT + 5 * TAG + 14 * TAG + 1), { modus: 'ohne_neue', grund: 'nicht_geprueft' });
   assert.deepEqual(modusBerechnen({ ...l, stand: 'mahnung' }, JETZT), { modus: 'ohne_neue', grund: 'mahnung' });
   assert.deepEqual(modusBerechnen({ ...l, stand: 'beendet' }, JETZT), { modus: 'nur_lesen', grund: 'beendet' });
-  assert.deepEqual(modusBerechnen(l, JETZT + 101 * TAG), { modus: 'nur_lesen', grund: 'abgelaufen' });
+  // Nur die Box-Uhr sagt "abgelaufen" → nur Hinzufügen gesperrt; Merkez bestätigt (ausgestellt > gueltig_bis) → Lesemodus
+  assert.deepEqual(modusBerechnen(l, JETZT + 101 * TAG), { modus: 'ohne_neue', grund: 'abgelaufen' });
+  assert.deepEqual(modusBerechnen({ ...l, ausgestellt: l.gueltig_bis + 1 }, l.gueltig_bis + 2), { modus: 'nur_lesen', grund: 'abgelaufen' });
 });
 
 test('hinweisFuer: ohne scharfe Sperre keine angekündigten Folgen', () => {
@@ -161,12 +163,12 @@ test('Uhr zurückgedreht verlängert die Lizenz nicht (Hochwasserstand)', async 
   const k = schluesselPaar(); const dir = tmp(); const zeit = { t: JETZT };
   const d = dienstMit({ text: k.text, dir, zeit, sperrenScharf: true });
   await d.annehmen(umschlag(k.privateKey, { gueltig_bis: JETZT + 10 * TAG, pruefen_bis: JETZT + 5 * TAG }));
-  zeit.t = JETZT + 20 * TAG; await d.pruefen();                 // abgelaufen → nur_lesen
-  assert.equal(d.zustand().modus, 'nur_lesen');
+  zeit.t = JETZT + 20 * TAG; await d.pruefen();                 // abgelaufen nur nach Box-Uhr → ohne_neue (0189-Begleitfix)
+  assert.equal(d.zustand().modus, 'ohne_neue');
   zeit.t = JETZT;                                               // Uhr zurück
   const z = await d.pruefen();
   assert.equal(z.uhr_unplausibel, true);
-  assert.equal(z.modus, 'nur_lesen', 'Rücksprung rettet die Lizenz nicht');
+  assert.equal(z.modus, 'ohne_neue', 'Rücksprung rettet die Lizenz nicht');
 });
 
 test('Manipulierte Datei: wird nicht übernommen, DB-Stand bleibt, nichts wird gelöscht', async () => {
@@ -283,7 +285,7 @@ test('Vorgestellte Uhr: eine frische Merkez-Lizenz setzt den Hochwasserstand auf
   const d = dienstMit({ text: k.text, dir, zeit, sperrenScharf: true });
   await d.annehmen(umschlag(k.privateKey, { gueltig_bis: JETZT + 30 * TAG, pruefen_bis: JETZT + 29 * TAG }));
   zeit.t = JETZT + 400 * TAG; await d.pruefen();                    // Uhr springt weit nach vorn → abgelaufen, Hochwasser hoch
-  assert.equal(d.zustand().modus, 'nur_lesen');
+  assert.equal(d.zustand().modus, 'ohne_neue', 'nur Box-Uhr: Daten bleiben schreibbar, nur Hinzufügen gesperrt');
   zeit.t = JETZT + 1 * TAG;                                         // Uhr korrigiert
   const r = await d.annehmen(umschlag(k.privateKey, { lizenz_nr: 8, ausgestellt: JETZT + 1 * TAG, gueltig_bis: JETZT + 300 * TAG, pruefen_bis: JETZT + 30 * TAG }));
   assert.equal(r.ok, true);
