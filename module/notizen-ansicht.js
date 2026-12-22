@@ -16,7 +16,7 @@ import { ladeAlleSeiten } from './alle-seiten.js?v=20261214jz1';
 import { alsBerlinDatum } from './berlin-datum.js';
 import { datumDe } from './datum.js?v=20261001a';
 import { fehlerHtml } from './liste-werkzeug.js?v=20261206lw1';
-import { eintragHtml, markiere, mehrMenue, verdrahteListe, zeigePerson } from './geteilte-ansicht.js?v=20261222hb1';
+import { eintragHtml, markiere, mehrMenue, verdrahteListe, zeigePerson } from './geteilte-ansicht.js?v=20261222hc1';
 
 /** @type {any} */
 let ctx = null;

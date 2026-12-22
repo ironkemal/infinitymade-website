@@ -152,6 +152,12 @@
   .wz-paar { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
   .wz-paar .ga-feld { align-content: end; }
 
+  /* Vorlagen: A4-Seite auf Spaltenbreite */
+  .va-vorschau { width: 100%; aspect-ratio: 595 / 842; margin: 24px 0 12px; padding: 5%; overflow: hidden; color-scheme: light; background: Canvas; border: 1px solid var(--border); border-radius: 10px; cursor: zoom-in; }
+  .va-vorschau iframe { display: block; width: 595px; height: 842px; border: 0; transform: scale(var(--va-mass, 1)); transform-origin: top left; pointer-events: none; }
+  .ga-alles--links { margin: 16px 20px 0; }
+  .ga-alles--links .ga-block-text { margin: 0 0 12px; }
+
   .ga-zurueck { display: none; align-items: center; gap: 6px; min-height: 44px; padding: 0 8px 0 0; border: 0; background: none; color: var(--ga-leise); font: inherit; cursor: pointer; }
   .ga-zurueck--immer { display: inline-flex; margin-bottom: 8px; }
 

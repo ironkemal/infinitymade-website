@@ -23,20 +23,20 @@
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
   <meta http-equiv="Pragma" content="no-cache" />
   <meta http-equiv="Expires" content="0" />
-  <link rel="stylesheet" href="dashboard.css?v=20261222hb1" />
-  <link rel="stylesheet" href="dashboard-feinschliff.css?v=20261222hb1" />
+  <link rel="stylesheet" href="dashboard.css?v=20261222hc1" />
+  <link rel="stylesheet" href="dashboard-feinschliff.css?v=20261222hc1" />
   <link rel="stylesheet" href="praxura-design.css?v=20261114v805" />
   <link rel="stylesheet" href="design/shell.css?v=20261202notizen1">
   <link rel="stylesheet" href="design/kalender.css?v=20261206kalender1">
   <link rel="stylesheet" href="design/formulare.css?v=20261110p01sections">
   <link rel="stylesheet" href="design/startseite.css?v=20261119warmweiss1">
-  <link rel="stylesheet" href="design/seiten.css?v=20261222hb1">
-  <link rel="stylesheet" href="design/verwaltung.css?v=20261222hb1">
+  <link rel="stylesheet" href="design/seiten.css?v=20261222hc1">
+  <link rel="stylesheet" href="design/verwaltung.css?v=20261222hc1">
   <link rel="stylesheet" href="dashboard-ueberblick.css?v=20261221sf1">
   <link rel="stylesheet" href="dashboard-start.css?v=20261221sf1">
-  <link rel="stylesheet" href="praxura-handwerk.css?v=20261222hb1">
-  <link rel="stylesheet" href="geteilte-ansicht.css?v=20261222hb1">
-  <link rel="stylesheet" href="termin-picker-karte.css?v=20261222hb1">
+  <link rel="stylesheet" href="praxura-handwerk.css?v=20261222hc1">
+  <link rel="stylesheet" href="geteilte-ansicht.css?v=20261222hc1">
+  <link rel="stylesheet" href="termin-picker-karte.css?v=20261222hc1">
   <link rel="stylesheet" href="fonts/system-fonts.css" />
   <!-- Cropper.js lokal statt cdnjs (27.08.2026) — gleiche Datei, gleiche Version,
        Pruefsumme gegen unpkg verglichen. Grund: dies ist die eingeloggte App, in der
@@ -2499,38 +2499,17 @@
 
         <!-- ===== PANEL: VORLAGEN ===== -->
         <section class="panel" id="panel-vorlagen">
-          <div class="panel-header">
-            <div>
-              <h2>Dokument-Vorlagen</h2>
-              <p class="panel-sub">Vorlagen für Quittungen, Rechnungen und §302-Dokumente. Die als Standard markierte Vorlage wird automatisch verwendet.</p>
+          <div class="ga" id="vorlagenGeteilt">
+            <div class="ga-links">
+              <div class="ga-oben"><div class="ga-kopf"><h2>Vorlagen</h2><button type="button" class="ga-rund" id="vorlagenPanelNewBtn" aria-label="Neue Vorlage" title="Neue Vorlage"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button></div></div>
+              <div class="ga-liste" id="vorlagenPanelGrid"><p class="ga-leer">Vorlagen werden geladen …</p></div>
+              <details class="ga-alles ga-alles--links" id="vorlagenSettingsMenu">
+                <summary id="vorlagenSettingsBtn">Druck</summary>
+                <p class="ga-block-text">Position des Adressfensters für DIN-lang-Umschläge anpassen.</p>
+                <button type="button" class="ga-btn" id="openDruckModalBtn">Druckeinstellungen</button>
+              </details>
             </div>
-          <div style="display:flex;justify-content:flex-end;align-items:center;gap:8px;">
-            <div style="position:relative;">
-              <button class="btn-ghost btn-sm" id="vorlagenSettingsBtn" type="button" title="Vorlage-Einstellungen" aria-haspopup="true" aria-expanded="false" style="display:inline-flex;align-items:center;gap:6px;">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.6a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-                Vorlage-Einstellungen
-              </button>
-              <div id="vorlagenSettingsMenu" hidden style="position:absolute;top:calc(100% + 6px);right:0;z-index:60;min-width:280px;background:var(--bg-card-solid);border:1px solid var(--border);border-radius:10px;box-shadow:0 12px 32px rgba(0,0,0,.18);padding:8px;text-align:left;">
-                <div style="font-size:11px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--text-muted);padding:6px 8px 4px;">Druck</div>
-                <button class="btn-ghost" id="openDruckModalBtn" type="button" style="display:flex;align-items:flex-start;gap:10px;width:100%;text-align:left;padding:8px;">
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;margin-top:2px;"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
-                  <span style="min-width:0;">
-                    <span style="display:block;font-size:13px;font-weight:600;color:var(--text-main);">Druckeinstellungen</span>
-                    <span style="display:block;font-size:12px;color:var(--text-muted);line-height:1.4;margin-top:2px;white-space:normal;">Position des Adressfensters für DIN-lang-Umschläge anpassen.</span>
-                  </span>
-                </button>
-              </div>
-            </div>
-            <button class="btn-primary" id="vorlagenPanelNewBtn" type="button">＋ Neue Vorlage</button>
-          </div>
-          </div>
-          <!-- Konsey 2026-08-12 Backlog: Vorschau ist von der echten Dokumenterzeugung
-               entkoppelt (Kova 3, noch nicht verbunden) — dieser Hinweis verhindert,
-               dass eine hier bearbeitete Fußzeile/Stempel-Hinweis fälschlich als "live"
-               verstanden wird. -->
-          <div class="panel-sub" data-i18n="vorlagen_disclaimer" style="margin:-8px 0 16px;font-size:12px;color:var(--text-muted);">Beispieldarstellung — der tatsächliche Druck kann abweichen (Bankdaten, Logo, Steuerpflichtangaben werden aus Ihrem Profil ergänzt).</div>
-          <div id="vorlagenPanelGrid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:20px;padding-bottom:32px;">
-            <!-- kart JS ile doldurulacak -->
+            <div class="ga-rechts"><div class="ga-detail" id="vorlagenDetail"></div></div>
           </div>
         </section>
 
@@ -6076,7 +6055,7 @@
     </div>
   </div>
 
-  <script type="module" src="dashboard.js?v=20261222hb1"></script>
+  <script type="module" src="dashboard.js?v=20261222hc1"></script>
   <script type="module">
     // Praxura-App: Weg zurück zur Praxis-Liste der App, neben „Abmelden" (21.12.2026).
     import { praxisWechselnEinhaengen } from './module/praxura-app-bruecke.js?v=20261221pa1';

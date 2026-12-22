@@ -11,6 +11,7 @@ const server = await starteServer(), browser = await starteBrowser();
 const ok = (/** @type {string} */ t) => console.log(`OK ${t}`);
 const lauf = async (/** @type {any} */ o, /** @type {(page: any) => Promise<void>} */ tun) => {
   const { page, kontext, protokoll } = await oeffneDashboard(browser, { basis: server.basis, hoehe: 900, theme: 'hell', design: 'alt', ...o });
+  page.setDefaultTimeout(15000);
   const konsole = konsoleBeobachten(page);
   await tun(page);
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0, `${tun.name}: kein waagrechter Überlauf`);
@@ -124,6 +125,38 @@ async function verfuegbarkeitTeam(page) {
   ok('Verfügbarkeit Mitarbeitende: nur eigene Woche und Räume');
 }
 
+async function vorlagen(page) {
+  // Fixture kennt die Tabelle nicht: zwei Fassungen derselben Art plus eine zweite Art.
+  await page.evaluate(() => {
+    const w = /** @type {any} */ (window), art = ['quittung_zuzahlung', 'rechnung_bg', 'rechnung_privat', 'rechnung_eigenanteil', 'rechnung_ausfall', 'rechnung_selbstzahler', 'rechnung_sonder', 'rezeptvorderseite', 'rzg_quittung'];
+    const zeilen = art.map((t, i) => ({ id: `v${i}`, name: t === 'rechnung_bg' ? 'Rechnung BG' : t, vorlage_type: t, is_default: true, content_json: {} }));
+    zeilen.push({ id: 'v9', name: 'Rechnung BG lang', vorlage_type: 'rechnung_bg', is_default: false, content_json: {} });
+    w.__geschrieben = [];
+    w.__rsAntwort = (/** @type {any} */ q) => {
+      if (q.tabelle !== 'document_vorlagen') return undefined;
+      if (q.schreib) w.__geschrieben.push([q.schreib, q.daten]);
+      return { data: q.schreib ? [{ id: 'v1' }] : zeilen, error: null };
+    };
+  });
+  await wechsle(page, 'vorlagen');
+  const zeilen = page.locator('#vorlagenPanelGrid .ga-e');
+  await zeilen.nth(9).waitFor();
+  await zeilen.filter({ hasText: 'Rechnung BG lang' }).click();
+  assert.equal(await page.locator('#vorlagenDetail h2').innerText(), 'Rechnung BG lang');
+  await page.waitForFunction(() => /** @type {any} */ (document.querySelector('.va-vorschau iframe'))?.contentDocument?.body?.innerText.length > 50);
+  await page.locator('#vorlagenDetail .ga-mehr').click();
+  await page.getByText('Als Standard setzen').click();
+  await page.waitForFunction(() => /** @type {any} */ (window).__geschrieben.length === 2);
+  assert.deepEqual(await geschrieben(page), [['update', { is_default: false }], ['update', { is_default: true }]]);
+  ok('Vorlagen: Auswahl zeigt die Vorschau, „Als Standard" löst erst den bisherigen');
+  await page.locator('#vorlagenDetail [data-ga-akt="dokument"]').click();
+  assert.ok(await page.locator('#vorlagenAnsichtSaveBtn').isVisible());
+  await page.locator('#vorlagenAnsichtCancelEditBtn').click(); await page.locator('#vorlagenAnsichtCloseBtn').click();
+  await page.locator('#vorlagenPanelNewBtn').click();
+  assert.ok(await page.locator('#vorlagenModal').isVisible());
+  ok('Vorlagen: Ändern im Dokument und neue Vorlage öffnen');
+}
+
 try {
   const nur = process.argv[2] || '';
   /** @type {Array<[any, (page: any) => Promise<void>]>} */
@@ -133,6 +166,7 @@ try {
     [{ breite: 1440, szenario: 'fehler' }, notizenFehler],
     [{ breite: 1440 }, verfuegbarkeitInhaber],
     [{ breite: 390, design: 'neu', rolle: 'employee' }, verfuegbarkeitTeam],
+    [{ breite: 1440, design: 'neu' }, vorlagen],
   ];
   const laeufe = alle.filter(([, f]) => f.name.startsWith(nur)).map(([o, f]) => () => lauf(o, f));
   // Höchstens vier Seiten zugleich, sonst läuft der Rechner in Zeitüberschreitungen.
