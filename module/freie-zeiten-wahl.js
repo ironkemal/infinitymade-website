@@ -5,7 +5,7 @@
  * Anzeige und Auswahl; welche Zeiten frei sind, liefert `laden` der Seite. Gebucht wird NICHT hier:
  * Der Hauptknopf öffnet die vorhandene Maske mit vorbelegter Zeit, dort laufen alle Prüfungen.
  */
-import { esc, kachelnHtml, kachelnLadenHtml } from './geteilte-ansicht.js?v=20261222ha1';
+import { esc, kachelnHtml, kachelnLadenHtml } from './geteilte-ansicht.js?v=20261222hb1';
 
 /** @typedef {{ datum: string, zeit: string, passt?: boolean }} FreieZeit */
 

@@ -20,6 +20,13 @@ const lauf = async (/** @type {any} */ o, /** @type {(page: any) => Promise<void
 };
 const log = (/** @type {any} */ page) => page.evaluate(() => JSON.parse(JSON.stringify(/** @type {any} */ (window).__rsFixture)));
 
+/** Schreiben gelingt (die Fixture lehnt sonst jedes Schreiben ab); Mitschrift in window.__geschrieben. */
+const schreibenErlauben = (/** @type {any} */ page) => page.evaluate(() => {
+  const w = /** @type {any} */ (window); w.__geschrieben = [];
+  w.__rsAntwort = (/** @type {any} */ q) => { if (!q.schreib) return undefined; w.__geschrieben.push({ tabelle: q.tabelle, art: q.schreib, daten: q.daten }); return { data: [{ id: 'neu' }], error: null }; };
+});
+const geschrieben = (/** @type {any} */ page) => page.evaluate(() => /** @type {any} */ (window).__geschrieben);
+
 async function notizenInhaber(page) {
   await wechsle(page, 'notizen');
   const zeilen = page.locator('#notesPatientList .ga-e'), titel = page.locator('#notizenPatientenTitel');
@@ -73,6 +80,50 @@ async function notizenFehler(page) {
   ok('Notizen: Ladefehler steht in der Liste, nicht „Noch keine Patienten"');
 }
 
+async function verfuegbarkeitInhaber(page) {
+  await wechsle(page, 'hours');
+  const zeilen = page.locator('#hoursListe .ga-e');
+  await page.locator('#wh-start-1').waitFor();
+  await page.locator('#hoursListe', { hasText: 'Std./Woche' }).waitFor();
+  assert.equal(await page.locator('.wz-tag').count(), 7);
+  assert.equal(await page.locator('.wz-tag').first().locator('.wz-name').innerText(), 'Montag');
+  // Pause anlegen darf ungespeicherte Zeiten nicht verwerfen.
+  await page.locator('#wh-start-1').fill('07:30');
+  await page.locator('[data-wz-neu="2"]').click();
+  await schreibenErlauben(page);
+  await page.locator('#break-start-2').fill('12:00'); await page.locator('#break-end-2').fill('12:30');
+  await page.locator('[data-wz-ok="2"]').click();
+  await page.waitForFunction(() => document.getElementById('break-form-2')?.hidden);
+  assert.equal(await page.locator('#wh-start-1').inputValue(), '07:30');
+  assert.deepEqual((await geschrieben(page)).map((/** @type {any} */ w) => [w.tabelle, w.daten.start_time, w.daten.day_of_week]), [['breaks', '12:00:00', 2]]);
+  await zeilen.filter({ hasText: 'Räume' }).click();
+  await page.getByRole('button', { name: 'Zurück zu den Zeiten' }).click();
+  assert.ok(await page.locator('#hoursWoche').isVisible());
+  await page.locator('#hoursSaveBtn').click();
+  await page.waitForFunction(() => /** @type {any} */ (window).__geschrieben.length === 2);
+  const woche = (await geschrieben(page))[1];
+  assert.deepEqual([woche.tabelle, woche.art, woche.daten.length, woche.daten[0].day_of_week, woche.daten[0].start_time], ['working_hours', 'upsert', 7, 1, '07:30:00']);
+  ok('Verfügbarkeit: Pause behält ungespeicherte Zeiten, Wechsel fragt nach, Speichern schreibt die Woche');
+
+  await zeilen.filter({ hasText: 'Räume' }).click();
+  assert.ok(await page.locator('#raumVerwaltung').isVisible());
+  await zeilen.filter({ hasText: 'Sondertage' }).click();
+  await page.locator('#hoursMiniCal .cal-day:not(.past)').last().click();
+  assert.ok(await page.locator('#sdDate').inputValue());
+  assert.ok(await page.locator('#sdAddBtn').isVisible());
+  ok('Verfügbarkeit: Sondertage und Räume je eigene Ansicht');
+}
+
+async function verfuegbarkeitTeam(page) {
+  await wechsle(page, 'hours');
+  await page.locator('#hoursListe .ga-e').first().waitFor();
+  assert.deepEqual(await page.locator('#hoursListe .ga-e-name').allInnerTexts().then((/** @type {string[]} */ l) => l.slice(1)), ['Räume'], 'ohne Inhaberrolle keine Praxiszeilen');
+  await page.locator('#hoursListe .ga-e').first().click();
+  await page.locator('#hoursWoche [data-ga-zurueck]').click();
+  assert.ok(await page.locator('#hoursListe').isVisible());
+  ok('Verfügbarkeit Mitarbeitende: nur eigene Woche und Räume');
+}
+
 try {
   const nur = process.argv[2] || '';
   /** @type {Array<[any, (page: any) => Promise<void>]>} */
@@ -80,6 +131,8 @@ try {
     [{ breite: 1440, design: 'neu' }, notizenInhaber],
     [{ breite: 390 }, notizenHandy],
     [{ breite: 1440, szenario: 'fehler' }, notizenFehler],
+    [{ breite: 1440 }, verfuegbarkeitInhaber],
+    [{ breite: 390, design: 'neu', rolle: 'employee' }, verfuegbarkeitTeam],
   ];
   const laeufe = alle.filter(([, f]) => f.name.startsWith(nur)).map(([o, f]) => () => lauf(o, f));
   // Höchstens vier Seiten zugleich, sonst läuft der Rechner in Zeitüberschreitungen.

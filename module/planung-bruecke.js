@@ -50,7 +50,7 @@ function mountVerwaltung(deps) {
   const host = document.createElement('section');
   host.className = 'card';
   host.id = 'raumVerwaltung';
-  panel.append(host);
+  (document.getElementById('hoursRaeume') || panel).append(host);
   beiAktivemPanel(panel, {
     an: () => mountRaumVerwaltung(host, {
       supabase: deps.supabase,
