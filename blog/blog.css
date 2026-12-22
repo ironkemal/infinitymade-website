@@ -60,18 +60,8 @@ body {
 }
 
 /* ────────────── Nav ────────────── */
-.nav {
-  position: sticky;
-  top: 0;
-  z-index: 50;
-  background: rgba(248, 243, 232, 0.85);
-  backdrop-filter: saturate(180%) blur(12px);
-  -webkit-backdrop-filter: saturate(180%) blur(12px);
-  border-bottom: 1px solid transparent;
-  transition: border-color 240ms var(--ease-out);
-}
-
-.nav.scrolled { border-bottom-color: var(--line); }
+/* .nav selbst kommt aus assets/system.css (schwebende Leiste). Ein eigenes position: sticky hier
+   schob sie zusammen mit dessen translateX(-50%) halb aus dem Bild. */
 
 .nav-inner {
   max-width: 1200px;
@@ -648,6 +638,13 @@ footer {
     opacity 480ms var(--ease-out),
     transform 480ms var(--ease-out);
 }
+/* Der Seitenkopf wartet nicht auf JavaScript: Überschrift sofort sichtbar */
+.hero [data-reveal] {
+  opacity: 1;
+  transform: none;
+  transition: none;
+}
+
 [data-reveal].is-visible {
   opacity: 1;
   transform: translateY(0);
@@ -675,7 +672,7 @@ footer {
   .nav-cta { padding: 0.45rem 0.75rem; font-size: 0.8rem; }
 
   .hero {
-    padding: 4rem 1rem 3rem;
+    padding: 6.75rem 1rem 3rem; /* Platz für die schwebende Leiste */
   }
   .hero-meta {
     flex-wrap: wrap;
@@ -795,4 +792,35 @@ blockquote {
   .hero-lede a:hover, .step-lede a:hover, .step-block-text a:hover, .pull-text a:hover, .faq-body-inner a:hover {
     color: var(--bronze-deep);
   }
+}
+
+/* ────────────── Quellen (Artikel aus tools/blog) ────────────── */
+.quellen {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 0 1.5rem 4rem;
+  font-size: 0.92rem;
+  line-height: 1.6;
+  color: var(--ink-2);
+}
+.quellen h2 {
+  font-size: 1.15rem;
+  margin-bottom: 0.9rem;
+}
+.quellen ul {
+  padding-left: 1.1rem;
+  margin-bottom: 1.1rem;
+}
+.quellen li {
+  margin-bottom: 0.45rem;
+  overflow-wrap: anywhere;
+}
+.quellen a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.quellen p {
+  font-size: 0.82rem;
+  color: var(--ink-4);
 }
