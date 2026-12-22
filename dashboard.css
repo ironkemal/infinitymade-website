@@ -4604,11 +4604,8 @@ textarea {
 #panel-settings :is(.einst-nav-eintrag, .px-abschnitt-gruppe) { color: var(--text-main); }
 #settingsDokumentationVerweis a { color: var(--text-main); text-decoration: underline; text-underline-offset: 3px; min-height: 44px; }
 
-.notizen-arbeitsbereich { max-width: 760px; }
-.notizen-arbeitsbereich > h3 { margin-bottom: 12px; font-size: 17px; color: var(--text-main); }
 .notizen-aktionen { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
-.notizen-dokumentation { margin-top: 24px; border-top: 1px solid var(--border); }
-.notizen-dokumentation > summary { cursor: pointer; min-height: 44px; padding: 12px 0; color: var(--text-main); font-size: 17px; font-weight: 700; }
+.notizen-dokumentation > summary { cursor: pointer; min-height: 44px; padding: 12px 0; color: var(--text-main); font-size: 20px; font-weight: 500; }
 .notizen-dokumentation > summary:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; border-radius: var(--radius-sm); }
 .notizen-dokumentation-inhalt { display: grid; gap: 12px; }
 #notizenDokumentation .settings-section-title { font-size: 15px; font-weight: 700; color: var(--text-main); text-transform: none; letter-spacing: 0; }

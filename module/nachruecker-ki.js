@@ -9,7 +9,7 @@
 'use strict';
 
 import { baueMailVorschau } from './ki-text.js?v=20261206k1';
-import { formatTerminLabel } from './anfrage-slots.js?v=20261222gf1';
+import { formatTerminLabel } from './anfrage-slots.js?v=20261222ha1';
 
 const WOCHENTAGE_KURZ = /^(?:Montag|Dienstag|Mittwoch|Donnerstag|Freitag|Samstag|Sonntag), \d{2}\.\d{2}\., (?:[01]\d|2[0-3]):[0-5]\d Uhr$/;
 

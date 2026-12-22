@@ -23,19 +23,19 @@
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
   <meta http-equiv="Pragma" content="no-cache" />
   <meta http-equiv="Expires" content="0" />
-  <link rel="stylesheet" href="dashboard.css?v=20261222gf1" />
+  <link rel="stylesheet" href="dashboard.css?v=20261222ha1" />
   <link rel="stylesheet" href="dashboard-feinschliff.css?v=20261221sf1" />
   <link rel="stylesheet" href="praxura-design.css?v=20261114v805" />
   <link rel="stylesheet" href="design/shell.css?v=20261202notizen1">
   <link rel="stylesheet" href="design/kalender.css?v=20261206kalender1">
   <link rel="stylesheet" href="design/formulare.css?v=20261110p01sections">
   <link rel="stylesheet" href="design/startseite.css?v=20261119warmweiss1">
-  <link rel="stylesheet" href="design/seiten.css?v=20261222gf1">
-  <link rel="stylesheet" href="design/verwaltung.css?v=20261111p3">
+  <link rel="stylesheet" href="design/seiten.css?v=20261222ha1">
+  <link rel="stylesheet" href="design/verwaltung.css?v=20261222ha1">
   <link rel="stylesheet" href="dashboard-ueberblick.css?v=20261221sf1">
   <link rel="stylesheet" href="dashboard-start.css?v=20261221sf1">
-  <link rel="stylesheet" href="praxura-handwerk.css?v=20261222gf1">
-  <link rel="stylesheet" href="geteilte-ansicht.css?v=20261222gf1">
+  <link rel="stylesheet" href="praxura-handwerk.css?v=20261222ha1">
+  <link rel="stylesheet" href="geteilte-ansicht.css?v=20261222ha1">
   <link rel="stylesheet" href="termin-picker-karte.css?v=20261130ab1">
   <link rel="stylesheet" href="fonts/system-fonts.css" />
   <!-- Cropper.js lokal statt cdnjs (27.08.2026) — gleiche Datei, gleiche Version,
@@ -1872,70 +1872,67 @@
 
         <!-- ===== PANEL: NOTIZEN ===== -->
         <section class="panel" id="panel-notizen">
-          <div class="panel-header">
-            <div>
-              <h2 data-i18n="nav_notizen">Notizen</h2>
-              <p class="panel-sub">Arzt- und Therapeutennotizen je Patient</p>
+          <div class="ga" id="notesPatientWrap">
+            <div class="ga-links">
+              <div class="ga-oben">
+                <div class="ga-kopf"><h2 data-i18n="nav_notizen">Notizen</h2><span data-ga-mehr></span></div>
+                <input type="search" class="ga-suche" id="notesPatientInput" placeholder="Name, Geburtsdatum oder Telefon" aria-label="Patient suchen" autocomplete="off">
+                <input type="hidden" id="notesPatient">
+              </div>
+              <div class="ga-liste" id="notesPatientList"></div>
+            </div>
+            <div class="ga-rechts">
+              <div class="ga-detail" id="notesDetail">
+                <button type="button" class="ga-zurueck" data-ga-zurueck><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14 6-6 6 6 6"/></svg>Notizen</button>
+                <h2 id="notizenPatientenTitel" hidden></h2>
+                <p id="notesUnter" class="ga-unter" hidden></p>
+                <div id="notesForm" class="ga-formular" hidden>
+                  <div class="ga-feld" id="notesStammdatenWrap" hidden>
+                    <span class="ga-feld-titel">Notiz aus der Patientenakte</span>
+                    <p id="notesStammdaten" class="ga-text"></p>
+                  </div>
+                  <div class="ga-feld">
+                    <label for="notesTherapist" data-i18n="lbl_therapist_notes">Therapeutennotizen</label>
+                    <textarea id="notesTherapist" rows="6" placeholder="Beobachtungen während der Sitzung…"></textarea>
+                  </div>
+                  <div class="ga-feld">
+                    <label for="notesDoctor" data-i18n="lbl_doctor_notes">Arztnotizen</label>
+                    <textarea id="notesDoctor" rows="3" placeholder="Vom Arzt übermittelte Diagnosen…"></textarea>
+                  </div>
+                  <div class="ga-knoepfe"><button type="button" class="ga-btn ga-btn-haupt" id="notesSaveBtn">Speichern</button></div>
+                  <details class="ga-alles" id="notesBericht">
+                    <summary data-i18n="lbl_ai_summary">Bericht für den Patienten</summary>
+                    <p id="aiReportBox" class="ga-text" style="display:none;"></p>
+                    <div class="ga-knoepfe">
+                      <button type="button" class="ga-btn" id="aiGenBtn" title="Übernimmt die Therapeutennotiz als Bericht, den Sie an den Patienten senden können.">Bericht aus Notiz übernehmen</button>
+                      <button type="button" class="ga-btn" id="notesSendBtn" data-i18n="lbl_send_patient">An Patient senden</button>
+                    </div>
+                  </details>
+                </div>
+                <p id="notesEmpty" class="ga-leer" data-i18n="lbl_notes_empty">Links eine Person auswählen.</p>
+              </div>
+              <div class="ga-detail" id="notesDokuDetail" hidden>
+                <button type="button" class="ga-zurueck ga-zurueck--immer" id="notesDokuZu"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14 6-6 6 6 6"/></svg>Notizen</button>
+                <details id="notizenDokumentation" class="notizen-dokumentation" hidden>
+                  <summary>Behandlung &amp; Dokumentation</summary>
+                  <div id="notizenDokumentationInhalt" class="notizen-dokumentation-inhalt">
+                    <section class="settings-section" id="settingsLegendeSection" hidden>
+                      <h3 class="settings-section-title">Legende der Fußgrafik</h3>
+                      <div class="settings-section-body">
+                        <p class="form-hint">Legen Sie die Bedeutung der Zeichen im Fußbefund fest. Bereits gesetzte Markierungen behalten ihre Bedeutung.</p>
+                        <div id="setLegendeList"></div>
+                        <div class="notizen-aktionen">
+                          <button class="btn" id="setLegendeAddBtn" type="button">＋ Eintrag</button>
+                          <button class="btn" id="setLegendeResetBtn" type="button">Standard wiederherstellen</button>
+                          <button class="btn-primary" id="setLegendeSaveBtn" type="button">Speichern</button>
+                        </div>
+                      </div>
+                    </section>
+                  </div>
+                </details>
+              </div>
             </div>
           </div>
-          <section class="notizen-arbeitsbereich" aria-labelledby="notizenPatientenTitel">
-            <h3 id="notizenPatientenTitel">Patientennotizen</h3>
-            <div class="form-group">
-              <label class="form-label" for="notesPatientInput" data-i18n="lbl_select_patient">Patient wählen</label>
-              <div class="patient-search-wrap" id="notesPatientWrap">
-                <input class="form-input" id="notesPatientInput" type="text" placeholder="Patient suchen…"
-                  autocomplete="off" />
-                <ul class="patient-search-list" id="notesPatientList" hidden></ul>
-                <input type="hidden" id="notesPatient" />
-              </div>
-            </div>
-            <div id="notesForm" class="card" style="margin-top:16px;" hidden>
-              <div class="form-group" id="notesStammdatenWrap" hidden>
-                <label class="form-label">Stammdatennotiz (aus Patientenakte)</label>
-                <div id="notesStammdaten" style="padding:10px 12px;border-radius:8px;background:var(--bg-card);border:1px solid var(--border);color:var(--text-main);font-size:13px;white-space:pre-wrap;"></div>
-              </div>
-              <div class="form-group">
-                <label class="form-label" for="notesDoctor" data-i18n="lbl_doctor_notes">Arztnotizen</label>
-                <textarea class="form-textarea" id="notesDoctor" rows="3"
-                  placeholder="Vom Arzt übermittelte Diagnosen…"></textarea>
-              </div>
-              <div class="form-group">
-                <label class="form-label" for="notesTherapist" data-i18n="lbl_therapist_notes">Therapeutennotizen</label>
-                <textarea class="form-textarea" id="notesTherapist" rows="4"
-                  placeholder="Beobachtungen während der Sitzung…"></textarea>
-              </div>
-              <div class="form-group">
-                <label class="form-label" data-i18n="lbl_ai_summary">Bericht für den Patienten</label>
-                <div id="aiReportBox" class="ai-report-box"
-                  style="display:none;min-height:60px;padding:12px;border-radius:8px;background:var(--bg-card);border:1px solid var(--border);color:var(--text-muted);font-size:13px;">
-                </div>
-                <button class="btn-ghost" id="aiGenBtn" style="margin-top:8px;" title="Übernimmt die Therapeutennotiz als Bericht, den Sie an den Patienten senden können."><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;display:inline-block;flex-shrink:0;"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg> Bericht aus Notiz übernehmen</button>
-              </div>
-              <div class="notizen-aktionen">
-                <button type="button" class="btn-primary" id="notesSaveBtn">Speichern</button>
-                <button type="button" class="btn-ghost" id="notesSendBtn" data-i18n="lbl_send_patient">An Patient senden</button>
-              </div>
-            </div>
-            <p id="notesEmpty" class="form-hint" data-i18n="lbl_notes_empty">Wählen Sie einen Patienten, um seine Notizen anzuzeigen oder zu bearbeiten.</p>
-          </section>
-
-          <details id="notizenDokumentation" class="notizen-arbeitsbereich notizen-dokumentation" hidden>
-            <summary>Behandlung &amp; Dokumentation</summary>
-            <div id="notizenDokumentationInhalt" class="notizen-dokumentation-inhalt">
-              <section class="settings-section" id="settingsLegendeSection" hidden>
-                <h3 class="settings-section-title">Legende der Fußgrafik</h3>
-                <div class="settings-section-body">
-                  <p class="form-hint">Legen Sie die Bedeutung der Zeichen im Fußbefund fest. Bereits gesetzte Markierungen behalten ihre Bedeutung.</p>
-                  <div id="setLegendeList"></div>
-                  <div class="notizen-aktionen">
-                    <button class="btn" id="setLegendeAddBtn" type="button">＋ Eintrag</button>
-                    <button class="btn" id="setLegendeResetBtn" type="button">Standard wiederherstellen</button>
-                    <button class="btn-primary" id="setLegendeSaveBtn" type="button">Speichern</button>
-                  </div>
-                </div>
-              </section>
-            </div>
-          </details>
         </section>
 
         <!-- ===== PANEL: FAHRTENBUCH ===== -->
@@ -6096,7 +6093,7 @@
     </div>
   </div>
 
-  <script type="module" src="dashboard.js?v=20261222gf1"></script>
+  <script type="module" src="dashboard.js?v=20261222ha1"></script>
   <script type="module">
     // Praxura-App: Weg zurück zur Praxis-Liste der App, neben „Abmelden" (21.12.2026).
     import { praxisWechselnEinhaengen } from './module/praxura-app-bruecke.js?v=20261221pa1';

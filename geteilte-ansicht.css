@@ -114,6 +114,19 @@
   .ga-alles summary::-webkit-details-marker { display: none; }
   .ga-alles .ga-paare { margin: 8px 0 0; }
 
+  /* Formularfelder rechts (Notizen u. a.): Beschriftung darüber, ein ruhiger Rahmen */
+  .ga-formular { margin-top: 24px; }
+  .ga-feld { display: grid; gap: 6px; margin: 0 0 20px; }
+  .ga-feld > :is(label, .ga-feld-titel) { margin: 0; font-size: 13px; font-weight: 400; color: var(--ga-leise); }
+  .ga-feld :is(input:not([type="checkbox"], [type="radio"], [type="color"]), select, textarea) {
+    width: 100%; min-height: 44px; margin: 0; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px;
+    background: var(--bg-card-solid); color: var(--text-main); font: inherit;
+  }
+  .ga-feld textarea { line-height: 1.55; resize: vertical; }
+  .ga-feld :is(input, select, textarea):focus-visible { outline: 2px solid var(--focus-ring, var(--primary)); outline-offset: 1px; }
+  .ga-feld :is(input, select, textarea):disabled { opacity: .6; }
+  .ga .ga-text { margin: 0 0 16px; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--text-main); }
+
   .ga-zurueck { display: none; align-items: center; gap: 6px; min-height: 44px; padding: 0 8px 0 0; border: 0; background: none; color: var(--ga-leise); font: inherit; cursor: pointer; }
   .ga-zurueck--immer { display: inline-flex; margin-bottom: 8px; }
 
@@ -169,6 +182,7 @@
   .ga-rund { width: 44px; min-height: 44px; }
   .ga .ga-seg button { min-height: 44px; }
   .ga .ga-suche { height: 44px; font-size: 16px; }
+  .ga-feld :is(input, select, textarea) { font-size: 16px; }
   .ga-zurueck { display: inline-flex; margin: 0 0 4px; }
   .ga-detail { padding: 8px 16px 32px; }
   .ga-voll { padding: 8px 12px 32px; }
@@ -191,6 +205,7 @@
   .ga-rund { width: 44px; min-height: 44px; }
   .ga .ga-seg button { min-height: 44px; }
   .ga .ga-suche { height: 44px; font-size: 16px; }
+  .ga-feld :is(input, select, textarea) { font-size: 16px; }
   .ga-unter a { display: inline-flex; align-items: center; min-height: 44px; }
   .ga .ga-kopf .ga-mehr, .ga .ga-link, .pat-tabelle .px-local-back { min-height: 44px; }
   .ga-paare .ga-link { margin-block: -11px; }

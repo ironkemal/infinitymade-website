@@ -104,19 +104,12 @@
   [data-design="neu"] #panel-b2b :is(#apifyQuery, #apifyCity) { flex: 1 1 100% !important; } /* gegen Inline-flex:2/1 der auf 26px geschrumpften Suchfelder */
 }
 
-/* Gruppe 2: Notizen, Feedback und Beispielmodus. */
+/* Gruppe 2: Feedback und Beispielmodus. */
 @media screen {
-  [data-design="neu"] :is(#panel-notizen, #panel-feedback, #panel-beispielmodus) :is(button, a.btn-primary, input:not([type="hidden"]), select, textarea) {
+  [data-design="neu"] :is(#panel-feedback, #panel-beispielmodus) :is(button, a.btn-primary, input:not([type="hidden"]), select, textarea) {
     min-height: 44px;
     min-width: 44px;
     max-width: 100%;
-  }
-  [data-design="neu"] #panel-notizen .patient-search-list li[data-id] {
-    min-height: 44px;
-    overflow-wrap: anywhere;
-  }
-  [data-design="neu"] #panel-notizen #notesForm > div:last-child {
-    flex-wrap: wrap;
   }
   [data-design="neu"] #panel-feedback :is(.feedback-header, .feedback-badges) {
     flex-wrap: wrap;

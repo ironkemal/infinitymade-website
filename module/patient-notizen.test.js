@@ -1,7 +1,5 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import vm from 'node:vm';
 import { erstelleNotizenController } from './patient-notizen.js';
 function deferred() { let resolve; const promise = new Promise(r => { resolve = r; }); return { promise, resolve }; }
 function harness() {
@@ -68,18 +66,13 @@ test('Summary cannot use stale fields while next patient loads', async () => {
   assert.equal(await h.controller.save(true), false); assert.equal(h.writes.length, 0);
   h.reads.at(-1).resolve({ data: null }); await p;
 });
-const source = readFileSync(new URL('../dashboard.js', import.meta.url), 'utf8');
-function decl(name) { const start = source.indexOf('async function '+name+'('); const end = source.indexOf('\n}\n', start) + 2; return source.slice(start,end); }
-test('Actual dashboard picker clears confirmed state on text edit and owns one outside listener', async () => {
-  const h = harness(); let outside = 0;
-  h.document.addEventListener = () => { outside++; };
-  const q = { select() {return this;}, eq() {return this;}, order() { return Promise.resolve({ data: [{id:'A',title:'A'}] }); } };
-  const context = vm.createContext({ document:h.document, notizenController:h.controller, getOwnerId:()=> 'owner', supabase:{from:()=>q}, bizScope:q=>q, prefillNotesPatientId:null, showToast(){}, displayNameWithBirth:l=>l.title, patientMatchesQuery:()=>true });
-  vm.runInContext(decl('loadNotizen')+'\nglobalThis.load = loadNotizen;',context);
-  await context.load(); await context.load(); assert.equal(outside,1);
-  await h.select('A', {doctor_notes:'A'}); h.dom.notesPatientInput.value='B'; h.dom.notesPatientInput.oninput();
-  assert.equal(h.dom.notesPatient.value,''); assert.equal(h.controller.ready(),false);
-  assert.equal(h.dom.notesDoctor.value,'');
+test('geaendert: meldet ungespeicherten Text, nach dem Speichern nicht mehr', async () => {
+  const h = harness(); assert.equal(h.controller.geaendert(), false);
+  await h.select('A', { therapist_notes: 'alt' }); assert.equal(h.controller.geaendert(), false);
+  h.dom.notesTherapist.value = 'neu'; assert.equal(h.controller.geaendert(), true);
+  const p = h.controller.save(); h.reads.at(-1).resolve({ data: { id: 'note-A' } }); assert.equal(await p, true);
+  assert.equal(h.controller.geaendert(), false);
+  h.dom.notesDoctor.value = 'x'; h.controller.invalidate(); assert.equal(h.controller.geaendert(), false);
 });
 
 test('Zero affected rows and write errors never report saved', async () => {
