@@ -19,7 +19,8 @@ function messe(panelId) {
   if (haupt) haupt.hidden = false;
   const setup = panel.querySelector('.b2b-setup-card'); if (setup) setup.hidden = true;
   const pr = panel.getBoundingClientRect();
-  const rechts = Math.min(pr.right, document.documentElement.clientWidth);
+  // Geteilter Aufbau: `.ga` reicht am Handy bis an den Bildschirmrand (geteilte-ansicht.css), gemessen wird gegen diesen Rand.
+  const rechts = Math.min(Math.max(pr.right, haupt?.getBoundingClientRect().right || 0), document.documentElement.clientWidth);
   const scrollbarErreichbar = (el) => {
     for (let p = el.parentElement; p && p !== panel.parentElement; p = p.parentElement) {
       const o = getComputedStyle(p).overflowX;
@@ -27,11 +28,13 @@ function messe(panelId) {
     }
     return false;
   };
-  const kandidaten = [...panel.querySelectorAll('button, input, textarea, select, a[href], .ai-chat-card')]
-    .filter((e) => e.getClientRects().length && getComputedStyle(e).visibility !== 'hidden');
-  const unerreichbar = kandidaten.filter((e) => e.getBoundingClientRect().right > rechts + 1 && !scrollbarErreichbar(e))
+  const draussen = () => [...panel.querySelectorAll('button, input, textarea, select, a[href], .pa-chat')]
+    .filter((e) => e.getClientRects().length && getComputedStyle(e).visibility !== 'hidden')
+    .filter((e) => e.getBoundingClientRect().right > rechts + 1 && !scrollbarErreichbar(e))
     .map((e) => (e.id || e.className || e.tagName).toString().slice(0, 40) + '@' + Math.round(e.getBoundingClientRect().right));
-  const ki = panel.querySelector('.ai-chat-card');
+  // Am Handy liegen Liste und Assistent nacheinander: beide Zustände messen.
+  const unerreichbar = draussen(); haupt?.classList.add('ga--auf'); unerreichbar.push(...draussen());
+  const ki = panel.querySelector('.pa-chat');
   return { sichtbar: true, panelRechts: Math.round(pr.right), viewport: innerWidth,
     seiteUeberlauf: document.documentElement.scrollWidth > innerWidth + 1,
     kiRechts: ki ? Math.round(ki.getBoundingClientRect().right) : null, unerreichbar: unerreichbar.slice(0, 6), anzahl: unerreichbar.length };
@@ -53,7 +56,7 @@ for (const breite of [390, 768, 1040, 1280, 1440]) {
         await ruhe(page, 400);
         const m = await page.evaluate(messe, panel);
         erg[`${breite}/${leiste}/${id}`] = m;
-        if (m.seiteUeberlauf || m.anzahl) fehler++;
+        if (m.seiteUeberlauf || m.anzahl || !m.kiRechts) fehler++;
       }
       konsoleSauber = konsoleAuswerten(konsole, `zuweiser ${breite}/${leiste}`) && konsoleSauber;
     } finally { await kontext.close().catch(() => {}); }

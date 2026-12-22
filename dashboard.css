@@ -3955,59 +3955,9 @@ textarea {
 /* ============================
    PANEL 7: B2B
    ============================ */
-.b2b-layout {
-  display: grid;
-  /* minmax(0, …) + min-width:0: Spalten dürfen schmaler als ihr Inhalt werden, die Tabelle scrollt
-     in .table-wrap. Vorher schob der Inhalt den KI-Bereich bei ~1040 px rechts aus dem Panel
-     (Befund B3, 01.12.2026); bisher nur im neuen Design (design/verwaltung.css) behoben. */
-  grid-template-columns: minmax(0, 1fr) 380px;
-  gap: 16px;
-  align-items: start;
-}
 
-.b2b-layout > *,
 .ai-input-row textarea {
   min-width: 0;
-}
-
-.ai-chat-card {
-  background: var(--bg-card);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  display: flex;
-  flex-direction: column;
-  height: 520px;
-}
-
-.ai-chat-header {
-  padding: 14px 16px;
-  border-bottom: 1px solid var(--border);
-  font-size: 13px;
-  font-weight: 700;
-  color: var(--text-main);
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.ai-dot {
-  width: 8px;
-  height: 8px;
-  background: var(--primary);
-  border-radius: 50%;
-  animation: pulse 2s ease infinite;
-}
-
-@keyframes pulse {
-
-  0%,
-  100% {
-    opacity: 1;
-  }
-
-  50% {
-    opacity: 0.4;
-  }
 }
 
 .ai-messages {
@@ -4125,41 +4075,6 @@ textarea {
 
 .req {
   color: #ef4444;
-}
-
-.b2b-from-bar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  padding: 10px 16px;
-  background: var(--bg-card);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  margin-bottom: 16px;
-  flex-wrap: wrap;
-}
-
-.from-bar-info {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-
-.from-bar-name {
-  font-size: 13px;
-  font-weight: 700;
-  color: var(--text-main);
-}
-
-.from-bar-sep {
-  color: var(--text-muted);
-}
-
-.from-bar-email {
-  font-size: 13px;
-  color: var(--text-muted);
 }
 
 .from-bar-badge {
@@ -5064,14 +4979,6 @@ textarea {
 @media (max-width: 1024px) {
   .kpi-grid {
     grid-template-columns: repeat(2, 1fr);
-  }
-
-  .b2b-layout {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .ai-chat-card {
-    height: 380px;
   }
 
   .hamburger {

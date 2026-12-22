@@ -15,7 +15,7 @@
  * Tag der ersten Behandlung; darum steht hier „Offen seit" aus den Offenen Posten und kein Tageszähler. Weicht der
  * Abgleich ab, wird Mahnen nicht vorgeschlagen: Die Forderung kann schon bei der Kasse liegen (VKZ 03).
  */
-import { esc, eintragHtml, hinweisHtml, knoepfeHtml, markiere, mehrMenue, paareHtml, verdrahteListe, zeigePerson, zurueckHtml } from './geteilte-ansicht.js?v=20261222hc1';
+import { esc, eintragHtml, hinweisHtml, knoepfeHtml, markiere, mehrMenue, paareHtml, verdrahteListe, zeigePerson, zurueckHtml } from './geteilte-ansicht.js?v=20261222hd1';
 import { bucheZahlung, ladeOffenePosten } from './offene-posten.js?v=20261216b1';
 import { druckeAusfallrechnung, setzeAusfallStatus } from './ausfallrechnung.js?v=20261214e1';
 import { alsBerlinDatum } from './berlin-datum.js';

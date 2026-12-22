@@ -157,6 +157,49 @@ async function vorlagen(page) {
   ok('Vorlagen: Ändern im Dokument und neue Vorlage öffnen');
 }
 
+/** Mailversand eingerichtet, sonst zeigen beide Seiten nur die Einrichtung. */
+const mitPostfach = (/** @type {string} */ f) => f.replace("is_active: true, business_name: 'Podologie Musterpraxis',", (a) => `${a} b2b_setup_done: true, b2b_sender_name: 'Musterpraxis', b2b_from_email: 'praxis@example.invalid',`);
+
+async function patientenpost(page) {
+  await wechsle(page, 'b2c');
+  const zeilen = page.locator('#b2cTableBody .ga-e');
+  await zeilen.first().waitFor();
+  assert.ok(await page.locator('#b2cAssistent').isVisible(), 'zuerst der Assistent, niemand vorausgewählt');
+  const name = await zeilen.first().locator('.ga-e-name').innerText();
+  await zeilen.first().click();
+  assert.equal(await page.locator('#b2cPerson h2').innerText(), name);
+  await page.locator('#b2cPerson [data-ga-akt="schreiben"]').click();
+  assert.equal(await page.locator('#composeToName').inputValue(), name);
+  await page.locator('#composeDiscardBtn').click();
+  await page.locator('#b2cSearch').fill('gibt es nicht');
+  assert.equal(await page.locator('#b2cEmpty').innerText(), 'Niemand passt zur Suche.');
+  ok('Patientenpost: Assistent zuerst, Person wählen, Schreiben übernimmt den Namen');
+}
+
+async function zuweiser(page) {
+  await page.evaluate(() => {
+    const w = /** @type {any} */ (window); let da = [{ id: 'z1', company_name: 'Praxis Beispiel', contact_name: 'Frau Muster', email: null, phone: '0', status: 'partner' }]; w.__geschrieben = [];
+    w.__rsAntwort = (/** @type {any} */ q) => {
+      if (q.tabelle !== 'b2b_contacts') return undefined;
+      if (q.schreib) { w.__geschrieben.push(q.schreib); if (q.schreib === 'delete') da = []; }
+      return { data: q.schreib ? [{ id: 'z1' }] : da, error: null };
+    };
+  });
+  await wechsle(page, 'b2b');
+  await page.locator('#b2bTableBody .ga-e').click();
+  assert.equal(await page.locator('#b2bPerson .ga-btn-haupt').innerText(), 'Bearbeiten');
+  await page.locator('#b2bPerson .ga-btn-haupt').click();
+  assert.equal(await page.locator('#b2b-company').inputValue(), 'Praxis Beispiel');
+  await page.locator('#b2bModal .modal-close').first().click();
+  await page.locator('#b2bPerson .ga-mehr').click();
+  await page.locator('#b2bPerson').getByText('Löschen').click();
+  await page.locator('.modal-overlay:not([hidden]) button, dialog button').filter({ hasText: /^Löschen$/ }).last().click();
+  await page.locator('#b2bEmpty').waitFor();
+  assert.ok(await page.locator('#b2bAssistent').isVisible());
+  assert.deepEqual(await geschrieben(page), ['delete']);
+  ok('Zuweiser: Bearbeiten, Löschen nach Rückfrage, danach wieder der Assistent');
+}
+
 try {
   const nur = process.argv[2] || '';
   /** @type {Array<[any, (page: any) => Promise<void>]>} */
@@ -167,6 +210,8 @@ try {
     [{ breite: 1440 }, verfuegbarkeitInhaber],
     [{ breite: 390, design: 'neu', rolle: 'employee' }, verfuegbarkeitTeam],
     [{ breite: 1440, design: 'neu' }, vorlagen],
+    [{ breite: 1440, fixtureAnpassen: mitPostfach }, patientenpost],
+    [{ breite: 1440, design: 'neu', fixtureAnpassen: mitPostfach }, zuweiser],
   ];
   const laeufe = alle.filter(([, f]) => f.name.startsWith(nur)).map(([o, f]) => () => lauf(o, f));
   // Höchstens vier Seiten zugleich, sonst läuft der Rechner in Zeitüberschreitungen.

@@ -152,6 +152,11 @@
   .wz-paar { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
   .wz-paar .ga-feld { align-content: end; }
 
+  /* Zuweiser und Patientenpost: Gespräch mit dem Mail-Assistenten */
+  .pa-chat { display: flex; flex-direction: column; height: min(560px, 62vh); min-height: 320px; margin-top: 24px; border: 1px solid var(--border); border-radius: 10px; }
+  .pa-chat .ai-input-row :is(button, textarea) { min-height: 44px; min-width: 44px; }
+  .panel:has(> .ga[hidden]) > .b2b-setup-card { flex: 0 1 520px; width: 100%; margin: 40px auto; }
+
   /* Vorlagen: A4-Seite auf Spaltenbreite */
   .va-vorschau { width: 100%; aspect-ratio: 595 / 842; margin: 24px 0 12px; padding: 5%; overflow: hidden; color-scheme: light; background: Canvas; border: 1px solid var(--border); border-radius: 10px; cursor: zoom-in; }
   .va-vorschau iframe { display: block; width: 595px; height: 842px; border: 0; transform: scale(var(--va-mass, 1)); transform-origin: top left; pointer-events: none; }
@@ -227,6 +232,7 @@
   .ga-kopf .ga-mehr-wrap { flex: none; }
   .ga .ga-kopf .ga-mehr { min-height: 44px; }
   .ga-rechts .ga-mehr-menue { top: auto; bottom: calc(100% + 4px); }   /* nach oben: unter der Knopfleiste endet der Bildschirm */
+  .panel:has(> .ga[hidden]) > .b2b-setup-card { width: auto; margin: 16px 0 0 16px; padding: 24px 20px; }
   .wz-tag { grid-template-columns: minmax(0, 1fr) auto; }
   .wz-zeit { grid-column: 1 / -1; grid-row: 2; }
   .wz-pausen, .wz-form { grid-column: 1 / -1; }
