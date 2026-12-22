@@ -1,14 +1,19 @@
 // Praxura Cockpit — Boxen & KI-Fabrik (Merkez Admin-Bridge UI)
-import { $, esc, toast, fail, fmtDateTime, openModal, myRole } from './app.js?v=20261225b';
-import { t, onLangChange } from './i18n.js?v=20261225b';
+import { $, esc, toast, fail, fmtDateTime, openModal, myRole } from './app.js?v=20261226a';
+import { t, onLangChange, overrideDict } from './i18n.js?v=20261226a';
+import { kiKette } from './box-ki-kette.js?v=20261226a';
+import { BOX_TEXTE } from './boxes-texte.js?v=20261226a';
 import {
+  cockpitFetch,
   merkezStatus,
   merkezNewCode,
   merkezRebindCode,
   merkezUpdateBoxKi,
   merkezSetKiGlobal,
   merkezIptalBox,
-} from './cockpit-api.js?v=20261225b';
+} from './cockpit-api.js?v=20261226a';
+
+for (const [sprache, texte] of Object.entries(BOX_TEXTE)) overrideDict(sprache, texte);
 
 const SILENT_THRESHOLD_SEC = 24 * 3600;
 
@@ -37,7 +42,7 @@ function isBoxSilent(box, nowSec) {
   return (nowSec - Number(box.ip_am)) > SILENT_THRESHOLD_SEC;
 }
 
-function openOneTimeCodeModal({ title, code, gueltigBis }) {
+function openOneTimeCodeModal({ title, code, gueltigBis, hinweis = '' }) {
   openModal({
     title,
     bodyHTML: `
@@ -46,6 +51,7 @@ function openOneTimeCodeModal({ title, code, gueltigBis }) {
         <code id="boxGeneratedCode">${esc(code)}</code>
       </div>
       <div class="hint">${esc(t('box.modal.codeExpires', { dt: fmtUnix(gueltigBis) }))}</div>
+      ${hinweis ? `<div class="hint">${esc(hinweis)}</div>` : ''}
     `,
     actions: [
       {
@@ -230,6 +236,52 @@ function openIptalModal(name) {
   });
 }
 
+/** Gesperrte Box: Merkez gibt nur einen Code aus, die Sperre endet erst mit neuem Schlüssel auf der Box. */
+function openEntsperrModal(name) {
+  openModal({
+    title: t('box.modal.entsperrTitle', { name }),
+    bodyHTML: `
+      <p style="margin:0;color:var(--text-dim)">${esc(t('box.modal.entsperrDesc'))}</p>
+      <div class="box-phrase-target"><code>${esc(name)}</code></div>
+      <label class="fld">
+        <span>${esc(t('box.modal.phraseLabel'))}</span>
+        <input type="text" id="boxEntsperrPhrase" autocomplete="off">
+      </label>
+    `,
+    actions: [
+      { label: t('common.cancel'), onClick: () => true },
+      {
+        label: t('box.modal.entsperrGo'),
+        kind: 'primary',
+        onClick: async () => {
+          if (($('#boxEntsperrPhrase')?.value.trim() || '') !== name) {
+            toast(t('box.modal.phraseMismatch', { phrase: name }), true);
+            return false;
+          }
+          const res = await cockpitFetch(`/api/cockpit/merkez/boxes/${encodeURIComponent(name)}/entsperren`, {
+            method: 'POST', body: { confirmPhrase: `ENTSPERREN-${name}` },
+          });
+          if (!res.ok) {
+            const bekannt = ['adresse_geloescht', 'box_nicht_gesperrt'].includes(res.reason);
+            fail(t('box.btn.entsperren'), new Error(bekannt ? t(`box.err.${res.reason}`) : (res.reason || 'Fehler')));
+            return false;
+          }
+          openOneTimeCodeModal({
+            title: t('box.modal.entsperrCodeTitle', { name }),
+            code: res.data.code,
+            gueltigBis: res.data.gueltigBis,
+            hinweis: t('box.modal.entsperrWeiter'),
+          });
+          await mountBoxes();
+          return false;
+        },
+      },
+    ],
+  });
+}
+
+const KETTE_TON = { ok: 'sev-ok', info: 'sev-info', warn: 'sev-warn' };
+
 function renderBoxes() {
   const root = $('#view-boxes');
   if (!root || !lastResponse) return;
@@ -334,6 +386,7 @@ function renderBoxes() {
                 const used = Number(b.ki_ausgaben_monat) || 0;
                 const pct = effLimit > 0 ? Math.min(100, Math.round((used / effLimit) * 100)) : 0;
                 const rep = b.letzte_berichte || {};
+                const kette = kiKette(b, { kiGlobal: data?.kiGlobal, kiKonfiguriert: data?.kiKonfiguriert, stdLimit, nowSec });
 
                 return `
                   <tr class="${silent ? 'box-row-silent' : ''}">
@@ -362,6 +415,10 @@ function renderBoxes() {
                         data-next-ki="${kiOn ? 'aus' : 'aktiv'}"
                         ${!isAktiv ? 'disabled' : ''}
                       >${esc(t(`box.ki.${b.ki_status || 'aus'}`))}</button>
+                      ${kette.stufe === 'aus' ? '' : `<div style="margin-top:6px;max-width:240px;white-space:normal">
+                        <span class="ck-badge ${KETTE_TON[kette.ton]}">${esc(t(`box.kette.${kette.stufe}`))}</span>
+                        <div class="hint" style="margin-top:4px">${esc(t(`box.kette.${kette.stufe}.tun`))}</div>
+                      </div>`}
                     </td>
                     <td>
                       <div class="box-jeton-cell" data-edit-limit="${esc(b.name)}" role="button" tabindex="0">
@@ -382,7 +439,8 @@ function renderBoxes() {
                       <div class="box-actions">
                         <button class="btn btn-ghost ck-btn-sm" data-rebind="${esc(b.name)}" ${!isAktiv ? 'disabled' : ''}>${esc(t('box.btn.rebind'))}</button>
                         <button class="btn btn-ghost ck-btn-sm" data-edit-limit="${esc(b.name)}">${esc(t('box.btn.limit'))}</button>
-                        ${isFounder ? `<button class="btn btn-danger ck-btn-sm" data-iptal="${esc(b.name)}" ${!isAktiv ? 'disabled' : ''}>${esc(t('box.btn.iptal'))}</button>` : ''}
+                        ${isFounder && isAktiv ? `<button class="btn btn-danger ck-btn-sm" data-iptal="${esc(b.name)}">${esc(t('box.btn.iptal'))}</button>` : ''}
+                        ${isFounder && !isAktiv ? `<button class="btn btn-ghost ck-btn-sm" data-entsperren="${esc(b.name)}">${esc(t('box.btn.entsperren'))}</button>` : ''}
                       </div>
                     </td>
                   </tr>
@@ -460,6 +518,10 @@ function renderBoxes() {
         }
       });
     }
+  });
+
+  root.querySelectorAll('[data-entsperren]').forEach((btn) => {
+    btn.addEventListener('click', () => openEntsperrModal(btn.getAttribute('data-entsperren')));
   });
 
   root.querySelectorAll('[data-rebind]').forEach((btn) => {

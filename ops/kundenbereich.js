@@ -1,9 +1,9 @@
 // Praxura Cockpit — Tab „Kundenbereich“ in der Praxis-Schublade (founder, sales).
 // Zugänge einladen/sperren, Rechnungen und Dokumente ablegen, Kündigungen bearbeiten.
 // Alles über /api/cockpit/kunden/* (api-backend/kundenbereich/betreiber.js), nie direkt auf die Tabellen.
-import { sb, $, esc, toast, fail, fmtDate, fmtDateTime, myRole, openModal, showView } from './app.js?v=20261225b';
-import { t } from './i18n.js?v=20261225b';
-import { cockpitFetch } from './cockpit-api.js?v=20261225b';
+import { sb, $, esc, toast, fail, fmtDate, fmtDateTime, myRole, openModal, showView } from './app.js?v=20261226a';
+import { t } from './i18n.js?v=20261226a';
+import { cockpitFetch } from './cockpit-api.js?v=20261226a';
 
 const MAX_PDF = 5 * 1024 * 1024;
 const euro = (cent) => new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR' }).format(cent / 100);

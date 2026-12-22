@@ -26,7 +26,8 @@ CREATE TABLE IF NOT EXISTS boxes (
   gueltig_bis      INTEGER,
   lizenz_stand     TEXT CHECK (lizenz_stand IN ('aktiv','mahnung','beendet')),
   lizenz_nr        INTEGER,                       -- steigt bei jeder Änderung; NULL = keine Lizenz gesetzt
-  lizenz_abgerufen_am INTEGER                     -- letzte erfolgreiche Ausstellung an die Box
+  lizenz_abgerufen_am INTEGER,                    -- letzte erfolgreiche Ausstellung an die Box
+  lizenz_geaendert_am INTEGER                     -- letzte Änderung von Lizenz, KI-Freigabe oder Bindung; NULL = Altbestand
 );
 CREATE TABLE IF NOT EXISTS codes (
   code_hash        TEXT PRIMARY KEY,              -- sha256 hex des normalisierten Codes
@@ -35,7 +36,8 @@ CREATE TABLE IF NOT EXISTS codes (
   erstellt         INTEGER NOT NULL,
   gueltig_bis      INTEGER NOT NULL,
   benutzt_am       INTEGER,
-  vorschlag_anzahl INTEGER NOT NULL DEFAULT 0
+  vorschlag_anzahl INTEGER NOT NULL DEFAULT 0,
+  entsperren       INTEGER NOT NULL DEFAULT 0     -- 1 = darf eine gesperrte Box (iptal) neu binden
 );
 CREATE TABLE IF NOT EXISTS names_rip (            -- Grabstein: einmal vergebene/gesperrte Namen nie wieder
   name   TEXT PRIMARY KEY,
@@ -135,9 +137,13 @@ export function oeffneDb(pfad = ':memory:') {
     ['lizenz_stand', "TEXT CHECK (lizenz_stand IN ('aktiv','mahnung','beendet'))"],
     ['lizenz_nr', 'INTEGER'],
     ['lizenz_abgerufen_am', 'INTEGER'],
+    ['lizenz_geaendert_am', 'INTEGER'],
   ];
   for (const [n, typ] of lizenzSpalten) {
     if (!spalten.has(n)) db.exec(`ALTER TABLE boxes ADD COLUMN ${n} ${typ}`);
+  }
+  if (!db.prepare('PRAGMA table_info(codes)').all().some((c) => c.name === 'entsperren')) {
+    db.exec('ALTER TABLE codes ADD COLUMN entsperren INTEGER NOT NULL DEFAULT 0');
   }
 
   const tx = (fn) => {
@@ -147,6 +153,10 @@ export function oeffneDb(pfad = ':memory:') {
   const run = (sql, ...p) => db.prepare(sql).run(...p);
   const get = (sql, ...p) => db.prepare(sql).get(...p);
   const all = (sql, ...p) => db.prepare(sql).all(...p);
+  const jetztSek = () => Math.floor(Date.now() / 1000);
+  const rebindCodesBeenden = (name, jetzt) => {
+    run("UPDATE codes SET gueltig_bis = MIN(gueltig_bis, ?) WHERE art = 'rebind' AND box_name = ?", jetzt, name);
+  };
 
   return {
     raw: db,
@@ -154,9 +164,11 @@ export function oeffneDb(pfad = ':memory:') {
     close: () => db.close(),
 
     // --- Codes ---
-    codeAnlegen({ codeHash, art, boxName = null, gueltigBis, jetzt }) {
-      run('INSERT INTO codes (code_hash, art, box_name, erstellt, gueltig_bis) VALUES (?,?,?,?,?)', codeHash, art, boxName, jetzt, gueltigBis);
+    codeAnlegen({ codeHash, art, boxName = null, gueltigBis, jetzt, entsperren = false }) {
+      run('INSERT INTO codes (code_hash, art, box_name, erstellt, gueltig_bis, entsperren) VALUES (?,?,?,?,?,?)', codeHash, art, boxName, jetzt, gueltigBis, entsperren ? 1 : 0);
     },
+    /** Wiederverbindungs-Codes einer Box beenden (über gueltig_bis, das codeFreigeben() nicht zurücksetzt). */
+    rebindCodesBeenden,
     codeHolen: (codeHash) => get('SELECT * FROM codes WHERE code_hash = ?', codeHash),
     /** Einmal-Verbrauch, atomar: true nur für den ersten Aufrufer. */
     codeVerbrauchen: (codeHash, jetzt) => run('UPDATE codes SET benutzt_am = ? WHERE code_hash = ? AND benutzt_am IS NULL', jetzt, codeHash).changes === 1,
@@ -178,7 +190,11 @@ export function oeffneDb(pfad = ':memory:') {
       get('SELECT 1 AS x FROM boxes WHERE name = ?', name)
       || get('SELECT 1 AS x FROM names_rip WHERE name = ?', name)
       || get("SELECT 1 AS x FROM vorschlag WHERE name = ? AND status = 'offen' AND reserviert_bis > ?", name, jetzt)),
-    grabstein: (name, grund, jetzt) => { run('INSERT OR IGNORE INTO names_rip (name, grund, am) VALUES (?,?,?)', name, grund, jetzt); },
+    hatGrabstein: (name) => !!get('SELECT 1 AS x FROM names_rip WHERE name = ?', name),
+    grabstein(name, grund, jetzt) {
+      run('INSERT OR IGNORE INTO names_rip (name, grund, am) VALUES (?,?,?)', name, grund, jetzt);
+      rebindCodesBeenden(name, jetzt);
+    },
 
     // --- Boxen ---
     boxNeu: (b) => { run(
@@ -190,8 +206,14 @@ export function oeffneDb(pfad = ':memory:') {
     /** Neu-Bindung: neuer Schlüssel + neues acme-dns-Konto, gleicher Name; alter Schlüssel ist damit sofort tot.
      * Überträgt Zähler und Berichte auf die neue box_id (Kontingent-Umgehungsschutz). */
     // Läuft im tx() des Aufrufers (server.js) — hier keine eigene Transaktion (kein BEGIN in BEGIN).
-    boxRebind(name, b) {
-      const alt = get('SELECT box_id FROM boxes WHERE name = ?', name);
+    // Gesperrte Box (iptal): nur mit ausdrücklichem Entsperr-Code; die KI ist danach aus (guvenlik 22.12.2026).
+    boxRebind(name, b, { entsperren = false } = {}) {
+      const alt = get('SELECT box_id, status FROM boxes WHERE name = ?', name);
+      const warGesperrt = alt?.status === 'iptal';
+      const adresseGeloescht = !!get('SELECT 1 AS x FROM names_rip WHERE name = ?', name);
+      if (adresseGeloescht || (warGesperrt && (!entsperren || alt.box_id === b.boxId))) {
+        throw Object.assign(new Error('Box ist gesperrt'), { code: 'BOX_GESPERRT' });
+      }
       if (alt && alt.box_id !== b.boxId) {
         run('UPDATE ki_ausgabe SET box_id = ? WHERE box_id = ?', b.boxId, alt.box_id);
         run('UPDATE ki_bericht SET box_id = ? WHERE box_id = ?', b.boxId, alt.box_id);
@@ -200,18 +222,26 @@ export function oeffneDb(pfad = ':memory:') {
         "UPDATE boxes SET box_id=?, public_key=?, acme_user=?, acme_subdomain=?, acme_fulldomain=?, caa_account=NULL, status='aktiv', iptal_am=NULL WHERE name=?",
         b.boxId, b.publicKey, b.acmeUser, b.acmeSubdomain, b.acmeFulldomain, name
       );
+      // Die signierte Lizenz gilt für die alte box_id: Die Box muss sie neu abrufen.
+      run('UPDATE boxes SET lizenz_geaendert_am = ? WHERE name = ? AND lizenz_nr IS NOT NULL', b.jetzt ?? jetztSek(), name);
+      if (warGesperrt) run("UPDATE boxes SET ki_status = 'aus', lizenz_nr = lizenz_nr + 1 WHERE name = ?", name);
     },
-    boxIptal: (name, jetzt) => run("UPDATE boxes SET status='iptal', iptal_am=? WHERE name=? AND status='aktiv'", jetzt, name).changes === 1,
+    /** Sperren beendet auch die Wiederverbindungs-Codes der Box. */
+    boxIptal(name, jetzt) {
+      const neu = run("UPDATE boxes SET status='iptal', iptal_am=? WHERE name=? AND status='aktiv'", jetzt, name).changes === 1;
+      rebindCodesBeenden(name, jetzt);
+      return neu;
+    },
     boxIp: (boxId, ip, jetzt) => { run('UPDATE boxes SET lan_ip=?, ip_am=? WHERE box_id=?', ip, jetzt, boxId); },
     boxCaa: (boxId, accountUri) => { run('UPDATE boxes SET caa_account=? WHERE box_id=?', accountUri, boxId); },
-    boxenListe: () => all('SELECT name, box_id, status, erstellt, iptal_am, lan_ip, ip_am, caa_account, ki_status, ki_limit, paket, max_behandler, max_standorte, gueltig_bis, lizenz_stand, lizenz_nr, lizenz_abgerufen_am FROM boxes ORDER BY id'),
+    boxenListe: () => all('SELECT name, box_id, status, erstellt, iptal_am, lan_ip, ip_am, caa_account, ki_status, ki_limit, paket, max_behandler, max_standorte, gueltig_bis, lizenz_stand, lizenz_nr, lizenz_abgerufen_am, lizenz_geaendert_am FROM boxes ORDER BY id'),
 
     // --- Lizenz (O-33) ---
     /** Setzt die Lizenz und erhöht lizenz_nr atomar (die Box nimmt nie eine kleinere Nummer an). Gibt die neue Nummer zurück. */
-    boxLizenzSetzen(name, l) {
+    boxLizenzSetzen(name, l, jetzt = jetztSek()) {
       const r = run(
-        'UPDATE boxes SET paket=?, max_behandler=?, max_standorte=?, gueltig_bis=?, lizenz_stand=?, lizenz_nr=COALESCE(lizenz_nr,0)+1 WHERE name=?',
-        l.paket, l.max_behandler, l.max_standorte, l.gueltig_bis, l.stand, name
+        'UPDATE boxes SET paket=?, max_behandler=?, max_standorte=?, gueltig_bis=?, lizenz_stand=?, lizenz_nr=COALESCE(lizenz_nr,0)+1, lizenz_geaendert_am=? WHERE name=?',
+        l.paket, l.max_behandler, l.max_standorte, l.gueltig_bis, l.stand, jetzt, name
       );
       if (r.changes !== 1) return null;
       return get('SELECT lizenz_nr FROM boxes WHERE name = ?', name).lizenz_nr;
@@ -223,9 +253,11 @@ export function oeffneDb(pfad = ':memory:') {
     einstellungSetzen(schluessel, wert) {
       run('INSERT INTO einstellungen (schluessel, wert) VALUES (?, ?) ON CONFLICT(schluessel) DO UPDATE SET wert = excluded.wert', schluessel, wert);
     },
-    boxKiSetzen: (name, status) => run(
-      'UPDATE boxes SET ki_status = ?, lizenz_nr = CASE WHEN lizenz_nr IS NOT NULL AND ki_status <> ? THEN lizenz_nr + 1 ELSE lizenz_nr END WHERE name = ?',
-      status, status, name
+    boxKiSetzen: (name, status, jetzt = jetztSek()) => run(
+      `UPDATE boxes SET ki_status = ?1,
+        lizenz_nr = CASE WHEN lizenz_nr IS NOT NULL AND ki_status <> ?1 THEN lizenz_nr + 1 ELSE lizenz_nr END,
+        lizenz_geaendert_am = CASE WHEN lizenz_nr IS NOT NULL AND ki_status <> ?1 THEN ?2 ELSE lizenz_geaendert_am END WHERE name = ?3`,
+      status, jetzt, name
     ).changes === 1,
     boxKiLimitSetzen: (name, limit) => run('UPDATE boxes SET ki_limit = ? WHERE name = ?', limit, name).changes === 1,
     kiZaehlen: (boxId, monat) => get('SELECT COUNT(*) AS c FROM ki_ausgabe WHERE box_id = ? AND monat = ?', boxId, monat)?.c ?? 0,

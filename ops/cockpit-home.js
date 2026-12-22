@@ -1,8 +1,8 @@
 // Praxura Cockpit — Heute: eine einzige Liste mit dem, was ansteht. Dringendes oben, je Zeile ein Knopf.
-import { sb, state, $, esc, toast, fail, fmtDate, showView, myRole } from './app.js?v=20261225b';
-import { t, extendDict, onLangChange, getLang } from './i18n.js?v=20261225b';
-import { getOverview, getDemoBookings, currentMonthUtc } from './cockpit-api.js?v=20261225b';
-import { icon, relDay, followupState, todayIso, addDays, openLogModal, oeffneKontakt, onCrmChange } from './crm.js?v=20261225b';
+import { sb, state, $, esc, toast, fail, fmtDate, showView, myRole } from './app.js?v=20261226a';
+import { t, extendDict, onLangChange, getLang } from './i18n.js?v=20261226a';
+import { getOverview, getDemoBookings, currentMonthUtc } from './cockpit-api.js?v=20261226a';
+import { icon, relDay, followupState, todayIso, addDays, openLogModal, oeffneKontakt, onCrmChange } from './crm.js?v=20261226a';
 
 extendDict('de', { 'hm.now': 'Jetzt', 'hm.soon': 'Demnächst', 'hm.calmT': 'Nichts offen', 'hm.calm': 'Neue Nachrichten und Termine erscheinen hier von selbst.', 'hm.open': 'Öffnen', 'hm.answer': 'Antworten', 'hm.done': 'Erledigt',
   'hm.msg': 'Nachricht von {name}', 'hm.vormerkung': '{name} hat sich vorgemerkt', 'hm.termin': '{name} hat einen Termin gebucht', 'hm.konto': '{name} hat ein Konto angelegt', 'hm.demo': 'Demo mit {name}', 'hm.call': '{name} melden', 'hm.avv': 'AVV fehlt: {name}', 'hm.gkv': 'Neue §302-Fassung gilt ab 01.02.2027 (TP5, V22)', 'hm.offline': 'Der Server antwortet nicht. Termine und KI-Angaben fehlen hier.' });

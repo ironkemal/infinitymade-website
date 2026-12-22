@@ -12,6 +12,19 @@ export function lizenzAktualisierenUrl(apiBase) {
   return `${String(apiBase || '').replace(/\/+$/, '').replace(/\/ai$/, '')}/lizenz/aktualisieren`;
 }
 
+/**
+ * Texte zu den Absagen von Merkez beim Verbindungstest (Codes: api-backend/ai/ki-privacy.js). Hier statt in
+ * ki-client.js, weil nur diese Seite sie zeigt und ki-client.js fünf Importeure hat (`?v=`).
+ */
+const ZUGANG_TEXTE = /** @type {Record<string, string>} */ ({
+  AI_KI_PAUSIERT: 'Die KI ist bei Praxura derzeit pausiert.',
+  AI_NICHT_FREIGESCHALTET: 'Praxura hat die KI für diese Box noch nicht freigeschaltet.',
+  AI_PRAXIS_NICHT_AKTIV: 'Die KI ist für diese Praxis nicht aktiv. Bitte den Vertrag mit Praxura klären.',
+  AI_BOX_NICHT_ANERKANNT: 'Praxura erkennt diese Box nicht an. Bitte den Praxura-Support kontaktieren.',
+  AI_JETON_UNAVAILABLE: 'Praxura ist gerade nicht erreichbar. Internetverbindung der Box prüfen und später erneut testen.',
+  AI_QUOTA_EXCEEDED: 'Das KI-Kontingent für diesen Monat ist aufgebraucht.',
+});
+
 /** @param {unknown} t */
 const escapeText = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c] || c));
 
@@ -85,9 +98,9 @@ export async function mountKiEinstellungen(container, deps = {}) {
             <span>Anbieter &amp; Region:</span>
             <strong style="color:var(--text-main);font-size:12px;">${escapeText(cfg.anbieter.name)}${cfg.anbieter.region ? ` · ${escapeText(cfg.anbieter.region)}${cfg.anbieter.euRegion ? ' (EU)' : ' (nicht EU)'}` : ''}</strong>
           </div>` : ''}
-          ${isOwner && cfg.mode === 'direkt' ? `
+          ${isOwner && (cfg.mode === 'direkt' || cfg.mode === 'jeton') ? `
           <div id="kiVerbindungstest" style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px;color:var(--text-muted);border-top:1px solid var(--border);padding-top:8px;">
-            <span id="kiVerbindungstestErgebnis" role="status">${cfg.anbieter?.eigener ? 'Eigener Zugang, eingerichtet vom Administrator.' : 'Direkt eingerichteter Zugang.'}</span>
+            <span id="kiVerbindungstestErgebnis" role="status">${cfg.mode === 'jeton' ? 'Zugang über Praxura.' : cfg.anbieter?.eigener ? 'Eigener Zugang, eingerichtet vom Administrator.' : 'Direkt eingerichteter Zugang.'}</span>
             <button type="button" class="btn btn-secondary" id="kiVerbindungstestBtn" style="min-height:40px;">Verbindung testen</button>
           </div>` : ''}
 
@@ -222,7 +235,7 @@ export async function mountKiEinstellungen(container, deps = {}) {
       testBtn.setAttribute('disabled', '');
       if (ziel) ziel.textContent = 'Wird geprüft …';
       const r = await testeKiVerbindung({ apiBase: deps.apiBase, getToken: deps.getSessionToken, fetchImpl: deps.fetchImpl });
-      if (ziel) ziel.textContent = r.ok ? '✓ Verbindung in Ordnung.' : `✗ ${verbindungstestText(r.code)}`;
+      if (ziel) ziel.textContent = r.ok ? '✓ Verbindung in Ordnung.' : `✗ ${ZUGANG_TEXTE[r.code || ''] || verbindungstestText(r.code)}`;
       testBtn.removeAttribute('disabled');
     });
 

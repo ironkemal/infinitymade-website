@@ -55,6 +55,7 @@ Antwort 200: `{token, exp, endpoint, deployment, region, apiVersion, acknowledge
 | 401 | Signatur, unbekannte oder gesperrte Box (kein Orakel) |
 
 Zählung = Merkez-Wahrheit: ein ausgegebenes Jeton = ein Zähler-Eintrag (`ki_ausgabe`, Monat Europe/Berlin). Erhält dieselbe Box dasselbe noch gültige Jeton erneut (zwei Worker), wird nicht doppelt gezählt. Das Entra-Token wird im RAM wiederverwendet, solange die Restlaufzeit ≥ 45 min ist; es landet nie in DB oder Log. Berichte (nur Summen) werden idempotent je (Box, reportId) gespeichert und quittiert.
+Eine gesperrte Box (`iptal`) kommt nur über `entsperren <name> ENTSPERREN-<name>` (CLI) bzw. Ops → Boxen → „Entsperren …“ zurück: einmaliger Code (72 h), neuer Schlüssel, KI danach aus. `kod-rebind` gilt nur für aktive Boxen; Sperren beendet offene Wiederverbindungs-Codes.
 Neu-Bindung (`kod-rebind`) überträgt Zähler und Berichte auf die neue Box-ID (sonst wäre sie eine Kontingent-Umgehung).
 
 KI-Verwaltung (CLI, alles im adminlog): `ki-an <name>` · `ki-aus <name>` · `ki-limit <name> <n|standard>` · `ki-global an|aus` · `ki-stand [name]`.

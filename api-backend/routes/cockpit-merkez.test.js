@@ -149,6 +149,7 @@ test('Strenge RBAC: support & sales überall 403; tech kein Zugriff auf /ki-glob
       assert.equal((await reqJson(base, '/boxes/sonne-tal-42/ki', { method: 'POST', token: tok, body: { status: 'aktiv' } })).status, 403);
       assert.equal((await reqJson(base, '/ki-global', { method: 'POST', token: tok, body: { wert: 'an', confirmPhrase: 'KI-GLOBAL-AN' } })).status, 403);
       assert.equal((await reqJson(base, '/boxes/sonne-tal-42/iptal', { method: 'POST', token: tok, body: { confirmPhrase: 'IPTAL-sonne-tal-42' } })).status, 403);
+      assert.equal((await reqJson(base, '/boxes/sonne-tal-42/entsperren', { method: 'POST', token: tok, body: { confirmPhrase: 'ENTSPERREN-sonne-tal-42' } })).status, 403);
     }
 
     // Tech: erlaubt auf status / codes/new / codes/rebind / boxes/:name/ki
@@ -160,6 +161,7 @@ test('Strenge RBAC: support & sales überall 403; tech kein Zugriff auf /ki-glob
     // Tech: 403 auf /ki-global & /boxes/:name/iptal (founder-only!)
     assert.equal((await reqJson(base, '/ki-global', { method: 'POST', token: 'tok-tech', body: { wert: 'an', confirmPhrase: 'KI-GLOBAL-AN' } })).status, 403);
     assert.equal((await reqJson(base, '/boxes/sonne-tal-42/iptal', { method: 'POST', token: 'tok-tech', body: { confirmPhrase: 'IPTAL-sonne-tal-42' } })).status, 403);
+    assert.equal((await reqJson(base, '/boxes/sonne-tal-42/entsperren', { method: 'POST', token: 'tok-tech', body: { confirmPhrase: 'ENTSPERREN-sonne-tal-42' } })).status, 403);
 
     // Founder: erlaubt auf /ki-global & /boxes/:name/iptal
     assert.equal((await reqJson(base, '/ki-global', { method: 'POST', token: 'tok-founder', body: { wert: 'an', confirmPhrase: 'KI-GLOBAL-AN' } })).status, 200);
@@ -284,6 +286,16 @@ test('Live Ed25519 Round-Trip: Cockpit-Router -> cockpit-merkez -> echter merkez
       assert.ok(cf.rec.has('A|wolke-berg-8.box.example.org'));
       assert.ok(!cf.rec.has('CNAME|_acme-challenge.wolke-berg-8.box.example.org'));
 
+      // 8. Founder entsperrt: nur ein Code, die Box bleibt bis zur Registrierung gesperrt
+      const rEnt = await reqJson(base, '/merkez/boxes/wolke-berg-8/entsperren', {
+        method: 'POST',
+        token: 'tok-founder',
+        body: { confirmPhrase: 'ENTSPERREN-wolke-berg-8' },
+      });
+      assert.equal(rEnt.status, 201);
+      assert.ok(istKutuCodeGueltig(rEnt.json.code));
+      assert.equal(db.boxNachName('wolke-berg-8').status, 'iptal');
+
       // Adminlog prüfen: Cockpit-Akteure exakt protokolliert, keine Klartext-Codes
       const logs = db.adminLogLesen();
       assert.deepEqual(
@@ -295,11 +307,13 @@ test('Live Ed25519 Round-Trip: Cockpit-Router -> cockpit-merkez -> echter merkez
           ['cockpit:tech@example.test', 'ki-limit'],
           ['cockpit:founder@example.test', 'ki-global'],
           ['cockpit:founder@example.test', 'iptal'],
+          ['cockpit:founder@example.test', 'entsperr-code'],
         ]
       );
       const logStr = JSON.stringify(logs);
       assert.ok(!logStr.includes(rCode.json.code));
       assert.ok(!logStr.includes(rRebind.json.code));
+      assert.ok(!logStr.includes(rEnt.json.code));
     });
   } finally {
     merkezServer.closeAllConnections?.();

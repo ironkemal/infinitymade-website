@@ -277,6 +277,24 @@ export function createCockpitMerkezRouter({
     });
   });
 
+  // ── POST /api/cockpit/merkez/boxes/:name/entsperren (Founder ONLY) ─────────
+  // Liefert nur einen einmaligen Code; die Sperre endet erst mit neuem Schlüssel auf der Box (merkez/entsperren.js).
+  router.post('/boxes/:name/entsperren', authFounder, (req, res) => {
+    const name = req.params.name;
+    if (typeof name !== 'string' || !RE_BOX_NAME.test(name)) {
+      return res.status(400).json({ error: 'INVALID_BOX_NAME' });
+    }
+    const confirmPhrase = req.body?.confirmPhrase;
+    if (typeof confirmPhrase !== 'string') {
+      return res.status(400).json({ error: 'CONFIRM_PHRASE_REQUIRED' });
+    }
+    return forwardToMerkez(req, res, {
+      method: 'POST',
+      upstreamPath: `/boxes/${encodeURIComponent(name)}/entsperren`,
+      body: { confirmPhrase },
+    });
+  });
+
   // ── POST /api/cockpit/merkez/boxes/:name/lizenz (Founder ONLY) ─────────────
   // Betreiber gibt Behandler-Plätze/Standorte/Laufzeit einer Box frei (O-33, LIZENZ-VERTRAG.md §5).
   // Nur bekannte Felder mit passendem Typ werden weitergereicht; die fachliche Prüfung

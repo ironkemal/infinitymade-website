@@ -1,3 +1,4 @@
+import { entsperrCodeErzeugen } from '../entsperren.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -330,6 +331,110 @@ test('Rebind: alter Schlüssel stirbt, gleicher Name, neues acme-dns-Konto', asy
     assert.equal(s.db.boxenListe().length, 1);
     assert.equal((await signiert(s, a.kimlik, '/v1/ip', { modus: 'lan', ip: '192.168.1.10' })).status, 401, 'alter Schlüssel');
     assert.equal((await signiert(s, neu.kimlik, '/v1/ip', { modus: 'lan', ip: '192.168.1.10' })).status, 200);
+  } finally { await s.stop(); }
+});
+
+test('Gesperrte Box: Registrierung verlangt einen Entsperr-Code', async () => {
+  const s = await starte();
+  try {
+    const a = await registriere(s);
+    const vorher = s.neuerCode('rebind', a.name, 3);
+    s.db.boxIptal(a.name, Math.floor(s.uhr.ms / 1000));
+    assert.equal((await post(s.basis, '/v1/vorschlag', { code: vorher })).status, 401);
+    await assert.rejects(registriere(s, { code: vorher }));
+    await assert.rejects(registriere(s, { code: s.neuerCode('rebind', a.name, 3) }));
+    assert.equal(s.db.boxNachName(a.name).status, 'iptal');
+    assert.equal(s.acmedns.anzahl, 1, 'kein neues acme-dns-Konto');
+  } finally { await s.stop(); }
+});
+
+test('Entsperren: nur mit Entsperr-Code und neuem Schlüssel; KI danach aus, Lizenz neu abzurufen, alter Schlüssel tot', async () => {
+  const s = await starte();
+  try {
+    const t = Math.floor(s.uhr.ms / 1000);
+    const a = await registriere(s);
+    s.db.boxLizenzSetzen(a.name, { paket: 'praxis', max_behandler: 5, max_standorte: 1, gueltig_bis: t + 9e6, stand: 'aktiv' }, t);
+    s.db.boxKiSetzen(a.name, 'aktiv', t);
+    assert.equal(entsperrCodeErzeugen({ db: s.db, name: a.name, jetzt: t, akteur: 'test' }).fehler, 'box_nicht_gesperrt');
+    s.db.boxIptal(a.name, t);
+    const erster = entsperrCodeErzeugen({ db: s.db, name: a.name, jetzt: t, akteur: 'test' });
+    const e = entsperrCodeErzeugen({ db: s.db, name: a.name, jetzt: t, akteur: 'test' });
+    assert.equal(s.db.boxNachName(a.name).status, 'iptal', 'der Code allein entsperrt nicht');
+    assert.equal((await post(s.basis, '/v1/vorschlag', { code: erster.code })).status, 401, 'nur der letzte Code gilt');
+    const neu = await registriere(s, { code: e.code });
+    const box = s.db.boxNachName(a.name);
+    assert.equal(box.status, 'aktiv');
+    assert.equal(box.ki_status, 'aus');
+    assert.equal(box.lizenz_nr, 3);
+    assert.equal(box.lizenz_geaendert_am, t);
+    assert.equal(box.paket, 'praxis');
+    assert.ok(s.cloudflare.rec.has(`CNAME|_acme-challenge.${a.fqdn}`), 'Zertifikatserneuerung geht wieder');
+    assert.equal((await signiert(s, a.kimlik, '/v1/ip', { modus: 'lan', ip: '192.168.1.10' })).status, 401, 'gesperrter Schlüssel bleibt tot');
+    assert.equal((await signiert(s, neu.kimlik, '/v1/ip', { modus: 'lan', ip: '192.168.1.10' })).status, 200);
+  } finally { await s.stop(); }
+});
+
+test('Entsperren: gesperrter Schlüssel und gelöschte Adresse werden abgelehnt', async () => {
+  const s = await starte();
+  try {
+    const t = Math.floor(s.uhr.ms / 1000);
+    const a = await registriere(s);
+    s.db.boxIptal(a.name, t);
+    const alt = s.db.boxNachName(a.name);
+    const neuGleich = { boxId: alt.box_id, publicKey: alt.public_key, acmeUser: 'u', acmeSubdomain: 's', acmeFulldomain: 'f', jetzt: t };
+    assert.throws(() => s.db.boxRebind(a.name, neuGleich, { entsperren: true }), /gesperrt/);
+    assert.throws(() => s.db.boxRebind(a.name, { ...neuGleich, boxId: 'anders', publicKey: 'p' }), /gesperrt/);
+    s.db.grabstein(a.name, 'adresse_geloescht', t);
+    assert.equal(entsperrCodeErzeugen({ db: s.db, name: a.name, jetzt: t, akteur: 'test' }).fehler, 'adresse_geloescht');
+  } finally { await s.stop(); }
+});
+
+test('Gelöschte Adresse: auch ein Entsperr-Code gilt nicht mehr, vor und während der Registrierung', async () => {
+  const s = await starte();
+  try {
+    const t = Math.floor(s.uhr.ms / 1000);
+    const a = await registriere(s);
+    s.db.boxIptal(a.name, t);
+    const e = entsperrCodeErzeugen({ db: s.db, name: a.name, jetzt: t, akteur: 'test' });
+    const echt = s.acmedns.registrieren;
+    s.acmedns.registrieren = async () => { s.db.grabstein(a.name, 'adresse_geloescht', t); return echt(); };
+    await assert.rejects(registriere(s, { code: e.code }));
+    s.acmedns.registrieren = echt;
+    assert.equal(s.db.boxNachName(a.name).status, 'iptal');
+    assert.ok(!s.cloudflare.rec.has(`CNAME|_acme-challenge.${a.fqdn}`));
+    assert.ok(!s.cloudflare.rec.has(`CAA|${a.fqdn}`));
+    assert.equal((await post(s.basis, '/v1/vorschlag', { code: e.code })).status, 401);
+    assert.throws(() => s.db.boxRebind(a.name, { boxId: 'neu', publicKey: 'p', acmeUser: 'u', acmeSubdomain: 's', acmeFulldomain: 'f', jetzt: t }, { entsperren: true }), /gesperrt/);
+  } finally { await s.stop(); }
+});
+
+test('Erneutes Sperren während einer laufenden Entsperrung gewinnt', async () => {
+  const s = await starte();
+  try {
+    const t = Math.floor(s.uhr.ms / 1000);
+    const a = await registriere(s);
+    s.db.boxIptal(a.name, t);
+    const e = entsperrCodeErzeugen({ db: s.db, name: a.name, jetzt: t, akteur: 'test' });
+    const echt = s.acmedns.registrieren;
+    s.acmedns.registrieren = async () => { s.db.boxIptal(a.name, t); return echt(); };
+    await assert.rejects(registriere(s, { code: e.code }));
+    assert.equal(s.db.boxNachName(a.name).status, 'iptal');
+    assert.ok(!s.cloudflare.rec.has(`CNAME|_acme-challenge.${a.fqdn}`));
+  } finally { await s.stop(); }
+});
+
+test('Sperre während einer laufenden Wiederverbindung: Box bleibt gesperrt, CNAME wieder weg', async () => {
+  const s = await starte();
+  try {
+    const a = await registriere(s);
+    const code = s.neuerCode('rebind', a.name, 3);
+    const echt = s.acmedns.registrieren;
+    s.acmedns.registrieren = async () => { s.db.boxIptal(a.name, Math.floor(s.uhr.ms / 1000)); return echt(); };
+    await assert.rejects(registriere(s, { code }));
+    s.acmedns.registrieren = echt;
+    assert.equal(s.db.boxNachName(a.name).status, 'iptal');
+    assert.ok(!s.cloudflare.rec.has(`CNAME|_acme-challenge.${a.fqdn}`));
+    await assert.rejects(registriere(s, { code }));
   } finally { await s.stop(); }
 });
 

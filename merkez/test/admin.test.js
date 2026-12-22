@@ -35,6 +35,18 @@ test('kod-rebind: 72 h, an Box-Namen gebunden, unbekannte Box → Fehler', async
   assert.equal(zeile.gueltig_bis - 1_800_000_000, 72 * 3600);
 });
 
+test('entsperren: Bestätigung nötig, nur für gesperrte Boxen; kod-rebind verweigert gesperrte', async () => {
+  const u = umgebung();
+  legeBoxAn(u, 'sonne-tal-42');
+  await assert.rejects(adminBefehl(u, ['entsperren', 'sonne-tal-42']), /Zur Bestätigung/);
+  await assert.rejects(adminBefehl(u, ['entsperren', 'sonne-tal-42', 'ENTSPERREN-sonne-tal-42']), /nicht gesperrt/);
+  await adminBefehl(u, ['iptal', 'sonne-tal-42']);
+  await assert.rejects(adminBefehl(u, ['kod-rebind', 'sonne-tal-42']), /gesperrt/);
+  const r = await adminBefehl(u, ['entsperren', 'sonne-tal-42', 'ENTSPERREN-sonne-tal-42']);
+  assert.equal(u.db.codeHolen(hashCode(r.code, FORMAT_KUTU)).entsperren, 1);
+  assert.equal(u.db.boxNachName('sonne-tal-42').status, 'iptal');
+});
+
 test('iptal sperrt, löscht nur den Challenge-CNAME, A-Eintrag bleibt; adresse-loeschen erst danach', async () => {
   const u = umgebung();
   legeBoxAn(u, 'sonne-tal-42');

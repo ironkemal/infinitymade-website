@@ -3,9 +3,9 @@
 // Marker tech_context.panel = 'plan-anfrage' und mode = 'plan=<wunsch>'. Hier setzt founder den Plan
 // über die vorhandene Route POST /api/cockpit/praxen/:ownerId/plan (Protokoll + Stripe-Schutz dort).
 // Box-Tickets: Plan = Lizenz → nur Hinweis, keine Schreibaktion.
-import { $, esc, toast, openModal, myRole } from './app.js?v=20261225b';
-import { t, extendDict } from './i18n.js?v=20261225b';
-import { cockpitFetch } from './cockpit-api.js?v=20261225b';
+import { $, esc, toast, openModal, myRole } from './app.js?v=20261226a';
+import { t, extendDict } from './i18n.js?v=20261226a';
+import { cockpitFetch } from './cockpit-api.js?v=20261226a';
 
 export const PLAN_ANFRAGE_PANEL = 'plan-anfrage';
 const PLAENE = ['starter', 'professional', 'klinik', 'enterprise'];

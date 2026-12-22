@@ -604,7 +604,10 @@ test('deploymentTranscribe in payload parsed and validated', async () => {
 });
 
 // Antwortform wie merkez/server.js: Grund steht in `fehler` (22.12.2026: Test nutzte `code`, der Fehler blieb unbemerkt).
-for (const [status, grund] of /** @type {[number, string][]} */ ([[503, 'ki_aus'], [503, 'ki_nicht_freigeschaltet'], [403, 'vertrag_beendet']])) {
+for (const [status, grund, code] of /** @type {[number, string, string][]} */ ([
+  [503, 'ki_aus', 'AI_KI_PAUSIERT'], [503, 'ki_nicht_freigeschaltet', 'AI_NICHT_FREIGESCHALTET'],
+  [403, 'vertrag_beendet', 'AI_PRAXIS_NICHT_AKTIV'], [403, 'sonstiges', 'AI_KI_PAUSIERT'], [401, 'signatur', 'AI_BOX_NICHT_ANERKANNT']
+])) {
 test(`Konsey 21.12.2026 (guvenlik): ${status} ${grund} loescht RAM-Token sofort`, async () => {
   const fakeNow = 1_760_000_000_000;
   /** @type {any} */
@@ -635,12 +638,12 @@ test(`Konsey 21.12.2026 (guvenlik): ${status} ${grund} loescht RAM-Token sofort`
   antwort = { status, ok: false, json: { fehler: grund } };
   await assert.rejects(
     () => client.getToken({ forceRefresh: true }),
-    (/** @type {unknown} */ err) => /** @type {{ code?: string }} */ (err).code === grund
+    (/** @type {unknown} */ err) => /** @type {{ code?: string }} */ (err).code === code
   );
   // Auch ohne forceRefresh darf der alte RAM-Token nicht mehr geliefert werden
   await assert.rejects(
     () => client.getToken(),
-    (/** @type {unknown} */ err) => /** @type {{ code?: string }} */ (err).code === grund
+    (/** @type {unknown} */ err) => /** @type {{ code?: string }} */ (err).code === code
   );
 });
 }

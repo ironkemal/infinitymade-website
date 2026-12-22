@@ -19,7 +19,7 @@ import { safeAiError } from './ki-privacy.js';
 import { createAiConfig, healthSummary, EU_DATA_BOUNDARY_REGIONS, VERIFIED_AZURE_HOSTS } from './ki-config.js';
 import { chat as azureChat } from './azureClient.js';
 import { CURRENT_EINWILLIGUNG_VERSION } from './ki-einwilligung.js';
-import { getOwnerDecisionStore, invalidateTenantJeton } from './ki-gateway.js';
+import { getOwnerDecisionStore, getTenantJetonClient, invalidateTenantJeton } from './ki-gateway.js';
 import { lokalesDiktatAktiv, transkribiereLokal, wavSekunden, LOKALES_MODELL, MAX_SEKUNDEN } from './diktat-lokal.js';
 import { getAufgabenSperreStore, aufgabenListe, aufgabeErlaubt } from './ki-aufgaben-sperre.js';
 
@@ -236,7 +236,7 @@ export function aggregateNutzungRows(rows, extendedColumnsAvailable) {
  *
  * @param {Object} [options]
  * @param {RouterOwnerDecisionStore} [options.store] owner decision store
- * @param {Record<string, unknown>} [options.jetonClient] jeton client for token invalidation on revocation
+ * @param {Record<string, unknown>} [options.jetonClient] Jeton-Client für POST /_verbindungstest (Tests; sonst Mandanten-Client)
  * @param {() => Record<string, any>} [options.configProvider] returns AiConfig object
  * @param {Record<string, RouterTaskHandler>} [options.tasks] task handlers map
  * @param {() => Record<string, unknown>} [options.summaryProvider] returns summary metadata
@@ -264,6 +264,7 @@ export function createAiRouter({
   aufgabenStore = getAufgabenSperreStore(),
   einstellungLimiter = null,
   lokalFetch = undefined,
+  jetonClient = undefined,
   pingTransport = azureChat
 } = {}) {
   const router = express.Router();
@@ -525,7 +526,7 @@ export function createAiRouter({
     }
   });
 
-  // POST /_verbindungstest (Konsey 24.11.2026, Option D): prüft den eingestellten Zugang im Modus direkt mit einer
+  // POST /_verbindungstest (Konsey 24.11.2026, Option D; seit 22.12.2026 auch Praxura-Zugang `jeton`): prüft den Zugang mit einer
   // festen synthetischen Mini-Nachricht — nie Praxisdaten, nie Antworttext/Fehlertext des Anbieters zurück (kein
   // SSRF-Orakel), eigenes enges Limit, kein logCall (keine Nutzung). Neuer Außenruf-Auslöser: onprem/REGISTER.md.
   const testLimiter = rateLimit({ windowMs: 60 * 1000, limit: 5, standardHeaders: 'draft-7', legacyHeaders: false,
@@ -536,10 +537,18 @@ export function createAiRouter({
     }
     let cfg;
     try { cfg = configProvider(); } catch { return res.json({ success: true, ok: false, code: 'AI_CONFIG_FEHLER' }); }
-    if (!cfg || cfg.mode !== 'direkt') return res.json({ success: true, ok: false, code: cfg?.mode === 'aus' ? 'AI_MODE_AUS' : 'NUR_DIREKT' });
+    if (!cfg || !['direkt', 'jeton'].includes(cfg.mode)) return res.json({ success: true, ok: false, code: 'AI_MODE_AUS' });
     if (cfg.valid !== true) return res.json({ success: true, ok: false, code: typeof cfg.code === 'string' && /^[A-Z][A-Z0-9_]{2,60}$/.test(cfg.code) ? cfg.code : 'AI_CONFIG_UNGUELTIG' });
     try {
-      await pingTransport({ messages: [{ role: 'system', content: 'Antworte nur mit OK.' }, { role: 'user', content: 'OK?' }], maxTokens: 5, temperature: 0, config: cfg, timeoutMs: 15000 });
+      // Praxura-Zugang: Jeton frisch holen, sonst verdeckt das RAM-Jeton eine Sperre in Merkez. Zählt im Kontingent
+      // nur, wenn Merkez gerade ein neues Entra-Token ausgibt (merkez/server.js Schritt 6). activationReady prüft getToken
+      // selbst. Bei vorübergehendem Merkez-Fehler liefert getToken das noch gültige Jeton: „ok“ belegt den KI-Weg, nicht Merkez.
+      let zugang;
+      if (cfg.mode === 'jeton') {
+        zugang = jetonClient || getTenantJetonClient(/** @type {string} */ (req.auth.tenantId), supabase || getAiSupabaseClient(), configProvider);
+        await /** @type {any} */ (zugang).getToken({ forceRefresh: true });
+      }
+      await pingTransport({ messages: [{ role: 'system', content: 'Antworte nur mit OK.' }, { role: 'user', content: 'OK?' }], maxTokens: 5, temperature: 0, config: cfg, timeoutMs: 15000, ...(zugang ? { jetonClient: zugang } : {}) });
       return res.json({ success: true, ok: true });
     } catch (err) {
       const code = /** @type {any} */ (err)?.code;

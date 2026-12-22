@@ -67,6 +67,7 @@ export function erstelleApp({ db, cloudflare, acmedns, config, kiEntra = null, l
     boxDomain,
     hostErwartet,
     kiStandardLimit: config.ki?.monatsLimit ?? null,
+    kiKonfiguriert: !!(config.ki?.gueltig && kiEntra),
     rateLimitMax: config.limitAdmin,
     log,
   });
@@ -126,6 +127,11 @@ export function erstelleApp({ db, cloudflare, acmedns, config, kiEntra = null, l
     const zeile = db.codeHolen(hash);
     if (!zeile || zeile.benutzt_am || zeile.gueltig_bis <= sek()) return null;
     if (art && zeile.art !== art) return null;
+    if (zeile.art === 'rebind') {
+      if (db.hatGrabstein(zeile.box_name)) return null;
+      // Gesperrte Box: nur ein ausdrücklich dafür erzeugter Entsperr-Code zählt.
+      if (!zeile.entsperren && db.boxNachName(zeile.box_name)?.status === 'iptal') return null;
+    }
     return { hash, zeile };
   }
 
@@ -177,7 +183,10 @@ export function erstelleApp({ db, cloudflare, acmedns, config, kiEntra = null, l
     if (typeof name !== 'string' || !NAME_FORMAT.test(name)) return scheitern(400, 'name');
     if (rebind) {
       if (body.name && body.name !== name) return scheitern(409, 'name');
-      if (!db.boxNachName(name)) return scheitern(409, 'name');
+      const alt = db.boxNachName(name);
+      if (!alt) return scheitern(409, 'name');
+      // Entsperren nur mit neuem Schlüssel — der gesperrte bleibt tot (guvenlik 22.12.2026).
+      if (alt.status === 'iptal' && alt.box_id === neueBoxId) return scheitern(409, 'schluessel');
     } else if (!db.vorschlagGueltig(c.hash, name, sek())) {
       return scheitern(409, 'name'); // nie vorgeschlagen, abgelaufen oder verworfen
     }
@@ -199,7 +208,11 @@ export function erstelleApp({ db, cloudflare, acmedns, config, kiEntra = null, l
       };
       const altBoxId = rebind ? db.boxNachName(name).box_id : null;
       db.tx(() => {
-        if (rebind) db.boxRebind(name, box); else db.boxNeu(box);
+        // Code während der Registrierung beendet (gesperrt oder Adresse gelöscht)? Ablauf durch Zeit zählt hier nicht.
+        if (rebind && db.codeHolen(c.hash).gueltig_bis !== c.zeile.gueltig_bis) {
+          throw Object.assign(new Error('Code wurde beendet'), { code: 'BOX_GESPERRT' });
+        }
+        if (rebind) db.boxRebind(name, box, { entsperren: !!c.zeile.entsperren }); else db.boxNeu(box);
         db.vorschlagVergeben(c.hash, name);
         db.adminLog('system', rebind ? 'rebind' : 'register', name, { box_id: neueBoxId, alt_box_id: altBoxId }, sek());
       });
@@ -209,6 +222,13 @@ export function erstelleApp({ db, cloudflare, acmedns, config, kiEntra = null, l
         zeit: sek(),
       });
     } catch (e) {
+      if (e.code === 'BOX_GESPERRT') {
+        // Während der Registrierung gesperrt oder gelöscht: Code bleibt verbraucht, die eben gesetzten Einträge müssen wieder weg.
+        const weg = async (typ, eintrag) => cloudflare.loesche(typ, eintrag).catch((cfErr) => log.error(`[ALARM] ${typ} von ${name} nicht gelöscht:`, cfErr?.message));
+        if (db.boxNachName(name)?.status !== 'aktiv') await weg('CNAME', `_acme-challenge.${fqdn}`);
+        if (db.hatGrabstein(name)) await weg('CAA', fqdn);
+        return scheitern(401, 'code');
+      }
       db.codeFreigeben(c.hash); // Code nicht verbrennen, wenn WIR scheitern
       log.error('[merkez] register fehlgeschlagen:', e.message);
       return res.status(e.code === 'ERR_SQLITE_ERROR' ? 409 : 502).json({ fehler: e.code === 'ERR_SQLITE_ERROR' ? 'konflikt' : 'dienst' });

@@ -892,12 +892,18 @@ cd /opt/praxura/onprem
 read -rs KAYIT_CODE; export KAYIT_CODE
 docker compose --profile kurulum run --rm --no-deps -e KAYIT_CODE kayit --neuer-schluessel
 unset KAYIT_CODE
+docker compose restart api caddy
 ```
+
+Der Neustart am Ende ist nötig: Erst danach nutzen Anwendung und Zertifikatsdienst den neuen Schlüssel.
 
 Windows:
 ```powershell
-wsl -d Praxura -- bash -c "cd /opt/praxura/onprem && read -rs KAYIT_CODE; export KAYIT_CODE; docker compose --profile kurulum run --rm --no-deps -e KAYIT_CODE kayit --neuer-schluessel; unset KAYIT_CODE"
+wsl -d Praxura -- bash -c "cd /opt/praxura/onprem && read -rs KAYIT_CODE; export KAYIT_CODE; docker compose --profile kurulum run --rm --no-deps -e KAYIT_CODE kayit --neuer-schluessel; unset KAYIT_CODE; docker compose restart api caddy"
 ```
+
+**War die Box gesperrt**, gilt nur ein Entsperr-Code (Ops → Boxen → „Entsperren …“, 72 Stunden). Danach auf der Box
+„Lizenz aktualisieren“ klicken, die KI in Ops wieder einschalten und als Inhaber in der Box neu zustimmen.
 
 ⚠️ **Hinweis:** Die Box-Identität (Volumes `kimlik`, `acmedns`) gehört nicht in
 die Sicherung und wird bei `install.sh --neu` nicht gelöscht — nicht von Hand

@@ -1,11 +1,11 @@
 // Praxura Cockpit — Seite „Posteingang“: Nachrichten von praxura.de, Tickets und Entwürfe des KI-Ekips in einer Liste.
 // Die Ticketkarte zeichnet tickets.js. Text aus Webformularen ist fremd: immer durch esc().
-import { sb, $, esc, fail, fmtDateTime, showView, myRole } from './app.js?v=20261225b';
-import { t, extendDict, onLangChange } from './i18n.js?v=20261225b';
-import { icon, relTime, fachText, oeffneKontakt, logActivity, onCrmChange } from './crm.js?v=20261225b';
-import { ladeKontakte } from './customers.js?v=20261225b';
-import { vorschlagHtml, bindeVorschlag } from './kontakte.js?v=20261225b';
-import { ladeTickets, zeigeTicket, openNewTicketModal } from './tickets.js?v=20261225b';
+import { sb, $, esc, fail, fmtDateTime, showView, myRole } from './app.js?v=20261226a';
+import { t, extendDict, onLangChange } from './i18n.js?v=20261226a';
+import { icon, relTime, fachText, oeffneKontakt, logActivity, onCrmChange } from './crm.js?v=20261226a';
+import { ladeKontakte } from './customers.js?v=20261226a';
+import { vorschlagHtml, bindeVorschlag } from './kontakte.js?v=20261226a';
+import { ladeTickets, zeigeTicket, openNewTicketModal } from './tickets.js?v=20261226a';
 
 extendDict('de', {
   'crm.src.ki': 'ChatGPT & Co.', 'crm.src.social': 'Social Media', 'crm.src.verband': 'Verband',

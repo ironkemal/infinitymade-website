@@ -221,7 +221,8 @@ test('4. GET /status liefert kiGlobal, Boxen mit Monatsverbrauch, 7-Tage-Bericht
   try {
     const boxId = 'b'.repeat(32);
     seedBox(s.db, 'mond-see-12', boxId, { lanIp: '192.168.10.22', ipAm: nowSek - 120 });
-    s.db.boxKiSetzen('mond-see-12', 'aktiv');
+    s.db.boxLizenzSetzen('mond-see-12', { paket: 'praxis', max_behandler: 5, max_standorte: 1, gueltig_bis: nowSek + 9e6, stand: 'aktiv' }, nowSek - 60);
+    s.db.boxKiSetzen('mond-see-12', 'aktiv', nowSek - 30);
     s.db.boxKiLimitSetzen('mond-see-12', 1200);
     s.db.einstellungSetzen('ki_global', 'an');
 
@@ -285,6 +286,8 @@ test('4. GET /status liefert kiGlobal, Boxen mit Monatsverbrauch, 7-Tage-Bericht
     assert.equal(r.status, 200);
     assert.equal(r.json.kiGlobal, 'an');
     assert.equal(r.json.monatsLimitStandard, 750);
+    assert.equal(r.json.kiKonfiguriert, true, 'nur ja/nein, keine Gründe oder Env-Namen');
+    assert.equal(JSON.stringify(r.json).includes('KI_E'), false);
     assert.equal(r.json.monat, '2026-11');
     assert.equal(r.json.boxes.length, 1);
 
@@ -294,6 +297,7 @@ test('4. GET /status liefert kiGlobal, Boxen mit Monatsverbrauch, 7-Tage-Bericht
     assert.equal(box.ki_status, 'aktiv');
     assert.equal(box.ki_limit, 1200);
     assert.equal(box.ki_ausgaben_monat, 2);
+    assert.equal(box.lizenz.geaendert_am, nowSek - 30);
     assert.equal(box.public_key, undefined);
     assert.equal(box.acme_user, undefined);
 
