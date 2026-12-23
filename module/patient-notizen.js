@@ -18,6 +18,9 @@ export function erstelleNotizenController({ document, supabase, getOwnerId, show
   /** @type {{ leadId: string, ownerId: string | null | undefined } | null} */
   let loaded = null;
   let busy = false;
+  /** Geladener bzw. zuletzt gespeicherter Text, für geaendert(). */
+  let grundlage = { arzt: '', therapie: '' };
+  const merke = () => { grundlage = { arzt: el('notesDoctor').value.trim(), therapie: el('notesTherapist').value.trim() }; };
   function sync() {
     const ready = Boolean(loaded && loaded.leadId === el('notesPatient').value && loaded.ownerId === getOwnerId());
     for (const id of ['notesDoctor', 'notesTherapist', 'notesSaveBtn', 'aiGenBtn', 'notesSendBtn']) el(id).disabled = !ready || busy;
@@ -44,6 +47,7 @@ export function erstelleNotizenController({ document, supabase, getOwnerId, show
       if (token !== generation || el('notesPatient').value !== leadId || getOwnerId() !== ownerId) return false;
       if (error) throw error;
       el('notesDoctor').value = data?.doctor_notes || ''; el('notesTherapist').value = data?.therapist_notes || '';
+      merke();
       el('aiReportBox').textContent = data?.ai_summary || '';
       el('aiReportBox').style.display = data?.ai_summary ? 'block' : 'none';
       const stammWrap = el('notesStammdatenWrap'), stammText = el('notesStammdaten');
@@ -68,6 +72,7 @@ export function erstelleNotizenController({ document, supabase, getOwnerId, show
     const { leadId, ownerId } = loaded, token = generation;
     const notes = el('notesTherapist').value.trim();
     if (summaryOnly && !notes) { showToast('Therapeutennotizen eingeben', 'error'); return false; }
+    const gesendet = { arzt: el('notesDoctor').value.trim(), therapie: notes };
     const payload = summaryOnly ? { ai_summary: notes } : {
       owner_id: ownerId, lead_id: leadId, doctor_notes: el('notesDoctor').value.trim(), therapist_notes: notes,
     };
@@ -84,13 +89,15 @@ export function erstelleNotizenController({ document, supabase, getOwnerId, show
         if (summaryOnly) {
           el('aiReportBox').textContent = notes; el('aiReportBox').style.display = 'block';
           showToast('Therapeutennotiz als Bericht übernommen.', 'info');
-        } else { showToast('Gespeichert'); onSaved(); }
+        } else { grundlage = gesendet; showToast('Gespeichert'); onSaved(); }
       }
       return true;
     } catch { if (token === generation) showToast('Notizen konnten nicht gespeichert werden.', 'error'); return false; }
     finally { busy = false; sync(); }
   }
-  return { invalidate, load, ready, save, version: () => generation, isCurrent: (/** @type {number} */ token) => token === generation };
+  /** Steht Text da, der noch nicht gespeichert ist? */
+  const geaendert = () => Boolean(loaded) && (el('notesDoctor').value.trim() !== grundlage.arzt || el('notesTherapist').value.trim() !== grundlage.therapie);
+  return { invalidate, load, ready, save, geaendert, version: () => generation, isCurrent: (/** @type {number} */ token) => token === generation };
 }
 
 /** Öffnet den Praxisabschnitt bei einem Sprung aus den Einstellungen. */

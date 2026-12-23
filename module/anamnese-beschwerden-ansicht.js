@@ -12,8 +12,8 @@ import { alsISODatum, datumDe } from './datum.js?v=20261001a';
 export const ALLGEMEIN = 'allgemein';
 
 const punkt = (id, auswahl, name, zusatz, esc) =>
-  `<button type="button" class="anam-punkt" data-anam-auswahl="${esc(id)}" aria-pressed="${id === auswahl}">
-    <span class="anam-punkt-name">${esc(name)}</span><span class="anam-tag-zusatz">${esc(zusatz)}</span></button>`;
+  `<button type="button" class="ga-e anam-punkt" data-anam-auswahl="${esc(id)}" aria-pressed="${id === auswahl}">
+    <span class="ga-e-name anam-punkt-name">${esc(name)}</span><span class="ga-e-unten">${esc(zusatz)}</span></button>`;
 
 /**
  * Linke Spalte. Allergien und Medikamente stehen immer sichtbar dabei, egal welche Beschwerde offen ist.
@@ -30,12 +30,12 @@ export function auswahlHtml({ liste, auswahl, row, fehler = false, esc }) {
   const offen = sortiert.filter((b) => zustand(b).status === 'aktiv');
   const alte = sortiert.filter((b) => zustand(b).status !== 'aktiv');
   const beschwerden = fehler
-    ? '<p class="anam-hinweis is-fehler">Beschwerden konnten nicht geladen werden. Es kann hier gerade nichts gespeichert werden.</p><button type="button" class="btn-ghost anam-voll" data-anam-be="neuladen">Erneut laden</button>'
+    ? '<p class="anam-hinweis is-fehler">Beschwerden konnten nicht geladen werden. Es kann hier gerade nichts gespeichert werden.</p><button type="button" class="ga-btn anam-voll" data-anam-be="neuladen">Erneut laden</button>'
     : `${offen.length ? `<div class="anam-punkte">${offen.map(zeile).join('')}</div>` : '<p class="anam-hinweis">Noch keine aktive Beschwerde.</p>'}
     ${alte.length ? `<details class="anam-alle"${alte.some((b) => b.id === auswahl) ? ' open' : ''}><summary>Abgeschlossen (${alte.length})</summary><div class="anam-punkte">${alte.map(zeile).join('')}</div></details>` : ''}
-    <button type="button" class="btn-primary anam-voll" data-anam-be="neu">Neue Beschwerde</button>`;
-  return `<h3 class="anam-stand-titel">Beschwerden</h3>${beschwerden}
-    <h3 class="anam-stand-titel anam-trenner">Für alle Beschwerden</h3>
+    <button type="button" class="ga-btn anam-voll" data-anam-be="neu">Neue Beschwerde</button>`;
+  return `<h3 class="ga-info">Beschwerden</h3>${beschwerden}
+    <h3 class="ga-info ga-info--trenner">Für alle Beschwerden</h3>
     ${punkt(ALLGEMEIN, auswahl, 'Allgemeine Angaben', row ? `Aufnahme am ${datumDe(row.aufnahmedatum || row.created_at, '—')}${row.geprueft_am ? '' : ' · ungeprüft'}` : 'noch nicht erfasst', esc)}
     <dl class="anam-kurz anam-schmal">
       <div><dt>Allergien</dt><dd>${esc(row?.allergien || 'nicht erfasst')}</dd></div>

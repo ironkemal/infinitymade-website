@@ -676,61 +676,6 @@ textarea {
   .emp-srv-list { grid-template-columns: 1fr; }
 }
 
-/* Faz 4: Standort-Öffnungstage (Hours panel) */
-.hours-standort-section {
-  margin-bottom: 20px;
-  padding: 14px 16px;
-  background: var(--bg-card);
-  backdrop-filter: blur(20px) saturate(180%);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 8px 30px rgba(0, 0, 0, 0.03);
-}
-.hours-standort-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 12px;
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--text-main);
-}
-.hours-standort-header .form-select {
-  max-width: 240px;
-}
-.hours-standort-days {
-  display: flex;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-.hours-day-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 8px 14px;
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--text-main);
-  background: var(--bg-input);
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  cursor: pointer;
-  transition: background 0.15s, border-color 0.15s, color 0.15s;
-}
-.hours-day-pill:hover { border-color: var(--border-strong); }
-.hours-day-pill.is-open {
-  background: var(--primary-dim);
-  border-color: var(--primary);
-  color: var(--primary);
-}
-.hours-day-pill.is-closed {
-  background: var(--bg-input);
-  border-color: var(--border);
-  color: var(--text-faint);
-  text-decoration: line-through;
-}
-
 /* Calendar — closed day visual */
 .ov-week-head-closed,
 .ov-week-cell-closed,
@@ -3230,19 +3175,6 @@ textarea {
 }
 
 /* Mini calendar in hours panel */
-.hours-calendar-section {
-  display: grid;
-  grid-template-columns: 320px 1fr;
-  gap: 24px;
-  margin-top: 24px;
-}
-
-.hours-cal-left {
-  background: var(--bg-card);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  padding: 16px;
-}
 
 .hours-cal-header {
   display: flex;
@@ -3360,13 +3292,6 @@ textarea {
   background: #3b82f6;
 }
 
-.hours-cal-right {
-  background: var(--bg-card);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  padding: 20px;
-}
-
 .special-days-list {
   max-height: 220px;
   overflow-y: auto;
@@ -3433,20 +3358,6 @@ textarea {
   color: #ef4444;
 }
 
-.special-day-form label {
-  display: block;
-  margin-bottom: 4px;
-  margin-top: 10px;
-}
-
-/* 860px -> 1024px (Ops #61, breakpoint konsolidasyonu): hedef ölçeğe hizalandı.
-   Eşiği yükseltmek yalnızca 1-kolon aralığını genişletiyor — taşma riski yok. */
-@media (max-width: 1024px) {
-  .hours-calendar-section {
-    grid-template-columns: 1fr;
-  }
-}
-
 .hours-times {
   display: grid;
   grid-template-columns: 110px 110px;
@@ -3507,20 +3418,6 @@ textarea {
   font-size: 14px;
   line-height: 1;
   padding: 0 2px;
-}
-
-.hours-employee-select {
-  margin-bottom: 20px;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  font-size: 13px;
-  color: var(--text-muted);
-}
-
-.hours-employee-select .form-select {
-  width: auto;
-  min-width: 180px;
 }
 
 /* ============================
@@ -4058,59 +3955,9 @@ textarea {
 /* ============================
    PANEL 7: B2B
    ============================ */
-.b2b-layout {
-  display: grid;
-  /* minmax(0, …) + min-width:0: Spalten dürfen schmaler als ihr Inhalt werden, die Tabelle scrollt
-     in .table-wrap. Vorher schob der Inhalt den KI-Bereich bei ~1040 px rechts aus dem Panel
-     (Befund B3, 01.12.2026); bisher nur im neuen Design (design/verwaltung.css) behoben. */
-  grid-template-columns: minmax(0, 1fr) 380px;
-  gap: 16px;
-  align-items: start;
-}
 
-.b2b-layout > *,
 .ai-input-row textarea {
   min-width: 0;
-}
-
-.ai-chat-card {
-  background: var(--bg-card);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  display: flex;
-  flex-direction: column;
-  height: 520px;
-}
-
-.ai-chat-header {
-  padding: 14px 16px;
-  border-bottom: 1px solid var(--border);
-  font-size: 13px;
-  font-weight: 700;
-  color: var(--text-main);
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.ai-dot {
-  width: 8px;
-  height: 8px;
-  background: var(--primary);
-  border-radius: 50%;
-  animation: pulse 2s ease infinite;
-}
-
-@keyframes pulse {
-
-  0%,
-  100% {
-    opacity: 1;
-  }
-
-  50% {
-    opacity: 0.4;
-  }
 }
 
 .ai-messages {
@@ -4228,41 +4075,6 @@ textarea {
 
 .req {
   color: #ef4444;
-}
-
-.b2b-from-bar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  padding: 10px 16px;
-  background: var(--bg-card);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  margin-bottom: 16px;
-  flex-wrap: wrap;
-}
-
-.from-bar-info {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-
-.from-bar-name {
-  font-size: 13px;
-  font-weight: 700;
-  color: var(--text-main);
-}
-
-.from-bar-sep {
-  color: var(--text-muted);
-}
-
-.from-bar-email {
-  font-size: 13px;
-  color: var(--text-muted);
 }
 
 .from-bar-badge {
@@ -4604,11 +4416,8 @@ textarea {
 #panel-settings :is(.einst-nav-eintrag, .px-abschnitt-gruppe) { color: var(--text-main); }
 #settingsDokumentationVerweis a { color: var(--text-main); text-decoration: underline; text-underline-offset: 3px; min-height: 44px; }
 
-.notizen-arbeitsbereich { max-width: 760px; }
-.notizen-arbeitsbereich > h3 { margin-bottom: 12px; font-size: 17px; color: var(--text-main); }
 .notizen-aktionen { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
-.notizen-dokumentation { margin-top: 24px; border-top: 1px solid var(--border); }
-.notizen-dokumentation > summary { cursor: pointer; min-height: 44px; padding: 12px 0; color: var(--text-main); font-size: 17px; font-weight: 700; }
+.notizen-dokumentation > summary { cursor: pointer; min-height: 44px; padding: 12px 0; color: var(--text-main); font-size: 20px; font-weight: 500; }
 .notizen-dokumentation > summary:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; border-radius: var(--radius-sm); }
 .notizen-dokumentation-inhalt { display: grid; gap: 12px; }
 #notizenDokumentation .settings-section-title { font-size: 15px; font-weight: 700; color: var(--text-main); text-transform: none; letter-spacing: 0; }
@@ -5172,14 +4981,6 @@ textarea {
     grid-template-columns: repeat(2, 1fr);
   }
 
-  .b2b-layout {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .ai-chat-card {
-    height: 380px;
-  }
-
   .hamburger {
     display: flex;
   }
@@ -5533,7 +5334,6 @@ textarea {
   background: var(--primary-dim);
   color: var(--primary);
 }
-
 
 /* ============================
    PATIENT SEARCH AUTOCOMPLETE
@@ -7073,157 +6873,6 @@ textarea {
 }
 
 /* ============================================================
-   Fahrtenbuch panel — tabs, filters, tables
-   ============================================================ */
-#panel-fahrtenbuch .tabs {
-  margin-bottom: 18px !important;
-  border-bottom: 1px solid var(--border) !important;
-}
-#panel-fahrtenbuch .tab-btn {
-  color: var(--text-muted);
-  transition: color 0.15s ease, border-color 0.15s ease;
-}
-#panel-fahrtenbuch .tab-btn:hover {
-  color: var(--text-main);
-}
-#panel-fahrtenbuch .tab-btn.active {
-  color: var(--primary) !important;
-  border-bottom-color: var(--primary) !important;
-}
-
-/* Filter row card */
-.fb-tab > div:first-child {
-  background: var(--bg-card-solid);
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  padding: 12px 14px;
-  margin-bottom: 14px;
-}
-.fb-tab > div:first-child .form-group {
-  margin-bottom: 0 !important;
-}
-.fb-tab > div:first-child .form-input,
-.fb-tab > div:first-child .form-select {
-  background: var(--bg-input);
-  color: var(--text-main);
-  border: 1px solid var(--border-strong);
-  font-size: 13px;
-  padding: 6px 10px;
-  min-width: 130px;
-}
-.fb-tab > div:first-child .form-input::placeholder { color: var(--text-faint); }
-.fb-tab > div:first-child .btn-ghost {
-  background: var(--bg-input);
-  color: var(--text-main);
-  border: 1px solid var(--border-strong);
-  font-size: 13px;
-}
-.fb-tab > div:first-child .btn-ghost:hover {
-  background: var(--primary);
-  color: var(--bg-main);
-  border-color: var(--primary);
-}
-
-/* Tables */
-#panel-fahrtenbuch .table-wrap {
-  background: var(--bg-card-solid);
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  overflow: hidden;
-  overflow-x: auto;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
-}
-#panel-fahrtenbuch .table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 13px;
-}
-#panel-fahrtenbuch .table thead th {
-  background: rgba(255, 255, 255, 0.03);
-  color: var(--text-muted);
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.5px;
-  text-transform: uppercase;
-  padding: 10px 12px;
-  text-align: left;
-  border-bottom: 1px solid var(--border-strong);
-}
-#panel-fahrtenbuch .table tbody td {
-  padding: 12px;
-  border-bottom: 1px solid var(--border);
-  color: var(--text-main);
-  vertical-align: middle;
-}
-#panel-fahrtenbuch .table tbody tr:hover td {
-  background: var(--bg-hover);
-}
-#panel-fahrtenbuch .table tbody tr:last-child td {
-  border-bottom: none;
-}
-#fbFahrtenTable tbody td:nth-child(6),
-#fbFahrtenTable tbody td:nth-child(7),
-#fbFahrtenTable tbody td:nth-child(8),
-#fbFahrtenTable tbody td:nth-child(9) {
-  font-variant-numeric: tabular-nums;
-  font-feature-settings: 'tnum';
-  font-weight: 500;
-}
-#fbFahrtenTable tbody td:nth-child(8) {
-  color: var(--primary);
-  font-weight: 700;
-}
-.fb-tab h3 {
-  color: var(--text-main);
-  font-weight: 600;
-  margin-top: 24px !important;
-  margin-bottom: 10px !important;
-  padding-bottom: 6px;
-  border-bottom: 1px solid var(--border);
-}
-
-/* Vehicle rows */
-#fbVehiclesTbody td:nth-child(1) {
-  font-family: 'SF Mono', Menlo, Consolas, monospace;
-  font-weight: 600;
-  letter-spacing: 0.5px;
-  color: var(--primary);
-}
-#fbVehiclesTbody .fb-veh-edit {
-  background: var(--bg-input);
-  border: 1px solid var(--border-strong);
-  color: var(--text-main);
-  border-radius: 6px;
-  margin-right: 6px;
-}
-#fbVehiclesTbody .fb-veh-edit:hover {
-  background: var(--primary);
-  color: var(--bg-main);
-  border-color: var(--primary);
-}
-#fbVehiclesTbody .fb-veh-del {
-  background: var(--bg-input);
-  border: 1px solid rgba(239, 68, 68, 0.4);
-  color: #f87171 !important;
-  border-radius: 6px;
-}
-#fbVehiclesTbody .fb-veh-del:hover {
-  background: #dc2626;
-  color: #fff !important;
-  border-color: #dc2626;
-}
-
-/* Empty state */
-#panel-fahrtenbuch .table-empty {
-  padding: 32px 16px;
-  text-align: center;
-  color: var(--text-muted);
-  font-size: 13px;
-  background: rgba(255, 255, 255, 0.02);
-  border-top: 1px solid var(--border);
-}
-
-/* ============================================================
    Patient Detail Modal — defensive dark theme override
    Catches any nested element that might still have white bg
    (inline styles, third-party widgets, missing rules, etc.)
@@ -7603,57 +7252,6 @@ textarea:focus-visible,
   margin-top: 16px;
 }
 
-
-
-/* ===== Vorlagen Panel Cards ===== */
-.vorlage-card {
-  border: 1px solid var(--border, #374151);
-  border-radius: 10px;
-  overflow: hidden;
-  background: var(--bg-card-solid, #1f2937);
-  display: flex;
-  flex-direction: column;
-  transition: box-shadow 0.15s;
-}
-.vorlage-card:hover { box-shadow: 0 4px 16px rgba(0,0,0,0.3); }
-.vorlage-preview {
-  position: relative;
-  width: 100%;
-  height: 165px;
-  background: #f9fafb;
-  overflow: hidden;
-  cursor: pointer;
-}
-.vorlage-card-footer {
-  padding: 10px 12px 12px;
-}
-.vorlage-card-title {
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--text-main, #f9fafb);
-  margin-bottom: 3px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.vorlage-card-type {
-  font-size: 11px;
-  color: var(--text-muted, #9ca3af);
-  margin-bottom: 8px;
-}
-.vorlage-default-badge {
-  background: rgba(177,137,27,0.2);
-  color: var(--accent, #b1891b);
-  border-radius: 3px;
-  padding: 1px 5px;
-  font-size: 10px;
-  font-weight: 600;
-}
-.vorlage-card-actions {
-  display: flex;
-  gap: 4px;
-  flex-wrap: wrap;
-}
 .btn-sm {
   font-size: 11px !important;
   padding: 4px 8px !important;
@@ -7728,41 +7326,12 @@ textarea:focus-visible,
 }
 
 /* ── Termin-Anfragen Panel ─────────────────────────────────────── */
-.anfragen-list { display: flex; flex-direction: column; gap: 12px; }
-
-.anfragen-card {
-  background: var(--bg-card-solid);
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  padding: 14px 16px;
-  cursor: pointer;
-  transition: border-color 0.15s;
-}
-.anfragen-card:hover { border-color: var(--primary); }
-
-.anfragen-card-top { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 8px; }
-.anfragen-card-patient { display: flex; flex-direction: column; gap: 2px; }
-.anfragen-card-patient strong { color: var(--text-main); font-size: 14px; font-weight: 600; }
-.anfragen-card-patient .text-sub { font-size: 12px; color: var(--text-sub); }
-
-.anfragen-badge {
-  font-size: 11px; font-weight: 700; padding: 2px 8px;
-  border-radius: 20px; letter-spacing: 0.04em; white-space: nowrap;
-}
-
-.anfragen-card-info { font-size: 13px; color: var(--text-sub); margin-bottom: 10px; display: flex; flex-direction: column; gap: 3px; }
-.anfragen-card-footer { display: flex; justify-content: space-between; align-items: center; }
-.anfragen-card-actions { display: flex; gap: 8px; }
-
 .btn-sm { padding: 5px 12px; border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer; border: none; display: inline-flex; align-items: center; gap: 5px; }
 .btn-success { background: rgba(5,150,105,0.15); color: #059669; border: 1px solid rgba(5,150,105,0.3); }
 .btn-success:hover { background: rgba(5,150,105,0.25); }
 .btn-danger  { background: rgba(220,38,38,0.12); color: #dc2626; border: 1px solid rgba(220,38,38,0.25); }
 .btn-danger:hover { background: rgba(220,38,38,0.22); }
 
-.anfragen-tabs .tab-btn.active { background: var(--primary); color: #fff; }
-
-.anfragen-detail { display: flex; flex-direction: column; gap: 10px; }
 .detail-row { display: flex; gap: 12px; font-size: 14px; }
 .detail-label { color: var(--text-sub); min-width: 140px; flex-shrink: 0; }
 .detail-row > span:last-child { white-space: pre-line; overflow-wrap: anywhere; }
@@ -7774,7 +7343,6 @@ textarea:focus-visible,
   font-size: 10px; font-weight: 700; min-width: 18px; height: 18px;
   border-radius: 9px; padding: 0 5px; margin-left: 6px; line-height: 1;
 }
-
 
 /* ── ICD-10 Autocomplete Dropdown ─────────────────────────────────────────── */
 /* Attached to <body> at fixed position so it escapes overflow:hidden modals.
@@ -7963,8 +7531,6 @@ textarea:focus-visible,
 .fbp-skin2{fill:url(#fbpTop);stroke:#94a3b8;stroke-width:2;}
 .fbp-nail{fill:#e8eef5;stroke:#94a3b8;stroke-width:1.1;}
 .fbp-cline{fill:none;stroke:#b8c2cf;stroke-width:1.3;opacity:.7;}
-
-
 
 /* ── Termin-Seitenbereich (#bkActionModal) ──────────────────────────────────
    Feste 440 px sind auf dem Telefon breiter als der Bildschirm; zusätzlich
@@ -8679,21 +8245,19 @@ textarea:focus-visible,
 #kioskOverlay .anam-dyn .anam-radio-row input, #kioskOverlay .anam-dyn .anam-grid input { width: 22px; height: 22px; }
 #kioskOverlay .anam-dyn .anam-grid { grid-template-columns: 1fr; }
 /* Anamnese nach Datum (29.11.2026): neutral gehalten, keine Ampelfarben für Angaben (MDR). */
-#anamPatientSuche { width: 100%; }
 #panel-anamnese .anam-hinweis { margin: 8px 0 0; font-size: 13px; color: var(--text-muted); }
 #panel-anamnese .anam-hinweis:empty { display: none; }
 #panel-anamnese .anam-hinweis.is-fehler { color: var(--danger); font-weight: 600; }
 .anam-stand-titel { margin: 0 0 10px; font-size: 15px; font-weight: 600; color: var(--text-main); }
-.anam-tage, .anam-versionen { display: flex; flex-wrap: wrap; gap: 8px; }
+.anam-tage { display: flex; flex-wrap: wrap; gap: 8px; }
 .anam-tage { max-height: 232px; overflow-y: auto; }
-.anam-versionen { margin-top: 10px; }
-.anam-tag, .anam-version {
+.anam-tag:not(.ga-e) {
   min-height: 44px; padding: 8px 14px; border: 1px solid var(--border); border-radius: 10px;
   background: var(--bg-card-solid); color: var(--text-main); font: inherit; font-size: 14px; text-align: left; cursor: pointer;
 }
-.anam-tag:hover, .anam-version:hover { border-color: var(--text-muted); }
-.anam-tag[aria-pressed="true"], .anam-version[aria-pressed="true"] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
-.anam-tag:focus-visible, .anam-version:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.anam-tag:not(.ga-e):hover { border-color: var(--text-muted); }
+.anam-tag:not(.ga-e)[aria-pressed="true"] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.anam-tag:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 .anam-tag-datum { display: block; font-weight: 600; font-variant-numeric: tabular-nums; }
 .anam-tag-zusatz { display: block; font-size: 12px; color: var(--text-muted); }
 .anam-neu-zeile { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px; margin-top: 14px; }
@@ -8720,48 +8284,18 @@ textarea:focus-visible,
 .anam-aktionen { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 24px; }
 .anam-abgleich { display: flex; align-items: center; gap: 10px; min-height: 44px; margin-bottom: 12px; font-size: 14px; color: var(--text-main); cursor: pointer; }
 .anam-abgleich input { width: 20px; height: 20px; flex-shrink: 0; }
-/* Auf großen Monitoren begrenzt statt auseinandergezogen (Melih 30.11.2026).
-   z-index auf der KARTE: .card hat backdrop-filter und damit einen eigenen Stapelkontext — ohne ihn
-   liegt die folgende Karte über der offenen Patientenliste, egal wie hoch deren z-index ist. */
-#panel-anamnese :is(.panel-header, #anamPatientKarte, #anamRaster, #anamDatumKarte, #anamUebersicht, #anamRxContext, #anamDanke, #anamBogen) { max-width: 1240px; }
-#anamPatientKarte { position: relative; z-index: 20; margin-bottom: 16px; }
 #anamPatientKarte .patient-search-list { max-height: min(360px, 50vh); }
-.anam-patientzeile { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; }
-.anam-patientzeile .form-group { margin: 0; }
-.anam-patientzeile .form-group:first-child { flex: 1 1 320px; max-width: 560px; }
-#anamDetail { min-width: 0; }
-#anamListe, #anamBeschwerdeKarte { margin-bottom: 16px; }
-.anam-punkte { display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; }
-.anam-punkt {
-  display: block; width: 100%; min-height: 44px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px;
-  background: var(--bg-card-solid); color: var(--text-main); font: inherit; text-align: left; cursor: pointer;
-}
-.anam-punkt:hover { border-color: var(--text-muted); }
-.anam-punkt[aria-pressed="true"] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
-.anam-punkt:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
-.anam-punkt-name { display: block; font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }
-.anam-trenner { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--border); }
-#panel-anamnese .anam-voll { width: 100%; min-height: 44px; justify-content: center; }
-.anam-schmal { margin-top: 10px; }
-.anam-schmal > div { grid-template-columns: minmax(0, 1fr); gap: 2px; }
 .anam-detail-kopf { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; }
 #anamBeschwerdeKarte .anam-herkunft { margin-top: 12px; }
 #anamBeschwerdeKarte .anam-aktionen { margin: 16px 0 0; }
 .anam-felder { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; margin-bottom: 12px; }
 .anam-felder .form-group { margin: 0; }
 #anamBeschwerdeKarte :is(.form-input, .form-select) { min-height: 44px; width: 100%; }
-@media (min-width: 1000px) {
-  #panel-anamnese[data-anam-raster="1"] #anamRaster { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 16px; align-items: start; }
-}
 .anam-alle > summary { list-style: none; gap: 8px; }
 .anam-alle > summary::-webkit-details-marker { display: none; }
 .anam-alle > summary::before { content: '›'; font-size: 18px; line-height: 1; color: var(--text-muted); transition: transform .15s; }
 .anam-alle[open] > summary::before { transform: rotate(90deg); }
 @media (prefers-reduced-motion: reduce) { .anam-alle > summary::before { transition: none; } }
-/* Ohne Bogen gibt es keine Abschnitte: die Navigationsspalte des neuen Designs entfällt. */
-[data-design="neu"] #panel-anamnese.active.px-formular-nav:not([data-anam-ansicht="formular"]) { display: block; }
-/* Die Panel-Kopfzeile richtet sich an die Praxis; der Kiosk hat seine eigene. */
-#kioskFormContent #panel-anamnese > .panel-header { display: none; }
 @media (max-width: 600px) {
   #panel-anamnese .anam-grid { grid-template-columns: minmax(0, 1fr); }
   .anam-kurz > div { grid-template-columns: minmax(0, 1fr); }
@@ -8971,35 +8505,6 @@ button.anam-rozet-ungeprueft:hover { color: var(--text-main); border-color: var(
   }
   .fbp-grid-table:has(.fbp-toe-group) tbody td:nth-child(2)::before { content: 'Links'; }
   .fbp-grid-table:has(.fbp-toe-group) tbody td:nth-child(3)::before { content: 'Rechts'; }
-}
-
-/* §302 „Bisherige Abrechnungen" (module/abrechnung-verlauf.js) richtet sich nach
-   der Breite SEINER Tabelle, nicht nach dem Bildschirm (Live-QA 05.10.2026):
-   Die 7 Spalten brauchen mindestens 832 px (nowrap-Köpfe in Grossbuchstaben,
-   Datei-Code + ✍/🔒/Test in einer Zeile, „AOK Rheinland/Hamburg" unteilbar).
-   Bei 829 px Fenster (Sidebar als Overlay) blieben 737 px, bei 1025–~1180 px
-   (Sidebar sichtbar) noch weniger — „Status" lag ausserhalb und war nur per
-   unsichtbarem Quer-Scrollen erreichbar. Eine Viewport-Regel trifft das nicht,
-   weil die Sidebar (offen / eingeklappt / Overlay) die Breite verschiebt. */
-.table-wrap:has(#abVerlaufKopf) { container: ab-verlauf / inline-size; }
-
-@container ab-verlauf (max-width: 860px) {
-  /* Werte wie die Telefon-Tabelle (@media max-width 768px: 12 px Schrift),
-     Innenabstand 6 px — mit 8 px fehlten bei 1025 px noch 24 px. */
-  #abVerlaufKopf th,
-  #abVerlaufTbody td { padding-left: 6px; padding-right: 6px; }
-  #abVerlaufTbody td { font-size: 12px; }
-  /* Die Grossbuchstaben-Köpfe („KASSENANTEIL", „KRANKENKASSE") bestimmen drei
-     Spaltenbreiten; ohne Laufweite sinkt die Tabellen-Mindestbreite 662 → 645 px
-     (gemessen: „Rheinland/Hamburg" bleibt ab ~1030 px ganz, nur 1025–1030 px
-     mit Sidebar trennt im Wort). */
-  #abVerlaufKopf th { letter-spacing: 0; }
-  /* Datei-Code auf eigener Zeile, Signatur-/Schloss-Symbol + „Test" darunter */
-  #abVerlaufTbody td:first-child > code { display: block; }
-  /* Lange Kassennamen dürfen notfalls im Wort umbrechen (sonst setzt das längste
-     Wort, z. B. „Betriebskrankenkasse", die Mindestbreite). Wo der Browser
-     deutsche Silbentrennung hat (dashboard.html lang="de"), mit Trennstrich. */
-  #abVerlaufTbody td:nth-child(2) { overflow-wrap: anywhere; -webkit-hyphens: auto; hyphens: auto; }
 }
 
 /* Standortplan je Mitarbeiter (module/standort-plan.js, M4c) */
@@ -9372,30 +8877,19 @@ button.anam-rozet-ungeprueft:hover { color: var(--text-main); border-color: var(
   .mail-signatur-compose { padding-inline: 12px; }
 }
 
-/* V9.07 (Schlussabnahme 17.11.2026, podoloji + physio): Patienten-, Verordnungs- und Rechnungsliste
+/* V9.07 (Schlussabnahme 17.11.2026, podoloji + physio): Verordnungs- und Rechnungsliste
    waren bei 390 px rechts abgeschnitten (Status, Einheiten, Betrag, Aktion nur per Wischen).
    Ursache: `.data-table { min-width: 560px }` aus @media (max-width: 768px) oben + 7–10 Spalten.
    Unter 600 px fallen hier nur Nebenspalten weg, die auch in Patientenkarte, Verordnungs- bzw.
    Rechnungsdetail stehen; Nachname, Status, Einheiten, Betrag und Aktionsknöpfe bleiben.
-   Spalten per Position: die Standort-Spalte gibt es nur bei mehreren Standorten
-   (module/patientenliste.js), darum Patienten „4. bis drittletzte“ statt fester Nummern.
    Lade-/Leerzeilen (`colspan`) sind ausgenommen. Gilt für altes und neues Design; die ID im
    Selektor schlägt auch die 16-px-Polster aus praxura-design.css „Phase 3.7 Tabellen“. */
 @media (max-width: 600px) {
-  .data-table:has(> :is(#leadTableBody, #vordTbody, #invListBody)) { min-width: 0; }
-  .data-table:has(> :is(#leadTableBody, #vordTbody, #invListBody)) :is(th, td) { padding-inline: 6px; white-space: normal; }
+  .data-table:has(> #invListBody) { min-width: 0; }
+  .data-table:has(> #invListBody) :is(th, td) { padding-inline: 6px; white-space: normal; }
   /* Lange Einzelwörter im Kopf („Rechnungsnr.“, „Einheiten“) bestimmten sonst die Mindestbreite (lang="de"). */
-  .data-table:has(> :is(#leadTableBody, #vordTbody, #invListBody)) th { hyphens: auto; -webkit-hyphens: auto; letter-spacing: 0; }
-  :is(#leadTableBody, #vordTbody, #invListBody) .badge { white-space: normal; padding-inline: 6px; }
-  /* Kassen-Kürzel („GKV“, „PRIVAT“) darf unter den Nachnamen rutschen statt die Spalte zu verbreitern. */
-  #leadTableBody td:nth-child(2) > span { display: inline-block; }
-  /* Verordnungsliste: die Tabelle rückt in den Kartenrand (20 → 8 px), damit sie die Breite bekommt. */
-  #panel-verordnungen > .card > .table-wrap:has(#vordTbody) { margin-inline: -12px; }
-
-  /* Patienten: Nr., Geburtsdatum, Straße, PLZ, Ort, Standort aus → Nachname, Vorname, Status, Aktion */
-  .data-table:has(> #leadTableBody) :is(th, td:not([colspan])):is(:nth-child(1), :nth-child(n+4):nth-last-child(n+3)) { display: none; }
-  /* Verordnungen: Vorname, Belegnummer, Bereich aus → Nachname, Datum, Einheiten, Status */
-  .data-table:has(> #vordTbody) :is(th, td:not([colspan])):is(:nth-child(2), :nth-child(4), :nth-child(5)) { display: none; }
+  .data-table:has(> #invListBody) th { hyphens: auto; -webkit-hyphens: auto; letter-spacing: 0; }
+  #invListBody .badge { white-space: normal; padding-inline: 6px; }
   /* Rechnungen: als Spalten reichte es bei 360 px nicht (Nr. + Patient + Betrag + Status + Knöpfe
      ≈ 350 px Mindestbreite). Darum je Rechnung eine Karte; die Werte sprechen ohne Kopfzeile für
      sich (Nummer, €-Betrag, Status-Abzeichen, beschriftete Knöpfe). Rezept-Spalte aus (steht im Detail).
@@ -9425,15 +8919,12 @@ button.anam-rozet-ungeprueft:hover { color: var(--text-main); border-color: var(
   #invListBody > tr > td:nth-child(7) { grid-area: aktion; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
 
   /* Fingerziele 44 px auch im alten Design (das neue hat sie seit V8.05, praxura-design.css). */
-  :is(#leadTableBody, #vordTbody, #invListBody) :is(.btn-icon, .btn-ghost-sm, .lead-status-btn, .vord-status-btn) {
+  #invListBody :is(.btn-icon, .btn-ghost-sm, .lead-status-btn, .vord-status-btn) {
     min-height: 44px;
     min-width: 44px;
   }
   #invListBody .btn-ghost-sm { padding-inline: 6px; }
 }
-
-/* V9.12: Telefonzeile in der Patientenliste gehört zum neuen Design (design/seiten.css); im alten bleibt alles wie bisher. */
-.pat-tel, .pat-next { display: none; }
 
 /* Geschlossene Sondertage in allen Kalenderrastern. Die Randfarbe kennzeichnet weiter das Teammitglied. */
 :is(.dv-booking-block, .wv-booking-block, .month-event-pill)[data-sondertag="geschlossen"] {

@@ -256,18 +256,18 @@ export function leisteHtml(verlauf, gewaehltId, esc) {
       fassungen.length > 1 ? `${fassungen.length} Fassungen` : '',
       ziel.geprueft_am ? '' : 'ungeprüft',
     ].filter(Boolean).join(' · ');
-    return `<button type="button" class="anam-tag" data-anam-fassung="${esc(ziel.id)}" aria-pressed="${aktiv}">
-      <span class="anam-tag-datum">${esc(datumDe(tag, 'ohne Datum'))}</span>${zusatz ? `<span class="anam-tag-zusatz">${esc(zusatz)}</span>` : ''}
+    return `<button type="button" class="ga-e anam-tag" data-anam-fassung="${esc(ziel.id)}" aria-pressed="${aktiv}">
+      <span class="ga-e-name">${esc(datumDe(tag, 'ohne Datum'))}</span>${zusatz ? `<span class="ga-e-unten">${esc(zusatz)}</span>` : ''}
     </button>`;
   }).join('');
   const gruppe = tage.find((t) => t.fassungen.some((f) => f.id === gewaehltId));
   const versionen = gruppe && gruppe.fassungen.length > 1
     ? `<div class="anam-versionen" role="group" aria-label="Fassungen vom ${esc(datumDe(gruppe.tag))}">${gruppe.fassungen.map((f) =>
-      `<button type="button" class="anam-version" data-anam-fassung="${esc(f.id)}" aria-pressed="${f.id === gewaehltId}">Version ${esc(f.version)}${f.ist_aktuell ? ' · gültig' : ''}</button>`).join('')}</div>`
+      `<button type="button" class="ga-e anam-version" data-anam-fassung="${esc(f.id)}" aria-pressed="${f.id === gewaehltId}"><span class="ga-e-name">Version ${esc(f.version)}${f.ist_aktuell ? ' · gültig' : ''}</span></button>`).join('')}</div>`
     : '';
   const grenze = verlauf.length >= VERLAUF_MAX
     ? `<p class="anam-hinweis">Es werden die letzten ${VERLAUF_MAX} Fassungen angezeigt.</p>` : '';
-  return `<div class="anam-tage" role="group" aria-label="Vorhandene Anamnesen nach Datum">${knoepfe}</div>${versionen}${grenze}`;
+  return `<div role="group" aria-label="Vorhandene Anamnesen nach Datum">${knoepfe}</div>${versionen}${grenze}`;
 }
 
 /** Übersicht einer Fassung. Alle Angaben füllt der Aufrufer erst beim Aufklappen (`alleHtml`). */

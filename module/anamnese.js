@@ -42,7 +42,7 @@ import { rozetHtml } from './anamnese-rozet.js?v=20261001r';
 import {
   datumsGrenzen, pruefeDatum, tagVon, vorlageFuerNeu, mitPraxisWerten, hatPraxisWerte, herkunftText, leisteHtml, standHtml, alleHtml, vergleichHtml,
   ladeVerlauf, ladeFassung,
-} from './anamnese-verlauf.js?v=20261130aqua2';
+} from './anamnese-verlauf.js?v=20261223kd1';
 import {
   FELDER as BESCHWERDE_FELDER, zustand, titel as beschwerdeTitel, sortiere, findeGleiche, pruefeZuordnung, pruefeEintrag, hatAngaben,
   nurFelder, neueId, EINZELN_FORM_VERSION, alleZeilen, ladeBeschwerden, speichereEintraege, markiereEintragGeprueft,
@@ -50,7 +50,9 @@ import {
 } from './anamnese-beschwerden.js?v=20261130aqua2';
 import {
   ALLGEMEIN, auswahlHtml, detailHtml, bogenHtml, findeEintrag, herkunft, aktualisiereZuordnung, liesZuordnung, liesAngaben,
-} from './anamnese-beschwerden-ansicht.js?v=20261130aqua2';
+} from './anamnese-beschwerden-ansicht.js?v=20261223kd1';
+import { springeZu, zeichneAbschnitte } from './anamnese-abschnitte.js?v=20261223kd1';
+import { istSchmal, verdrahteListe, zeigePerson } from './geteilte-ansicht.js?v=20261223kd1';
 
 export { ladeFuerTerminkarte } from './anamnese-beschwerden.js?v=20261130aqua2';
 import { attachPatientSearch } from '../patient-suche.js?v=20261214g7';
@@ -815,7 +817,8 @@ function aktualisiereAnsicht() {
   const datumLabel = $('anamAufnahmeLabel');
   if (datumLabel) datumLabel.textContent = !uebersicht ? 'Aufnahmedatum' : liste ? 'Datum der neuen allgemeinen Angaben' : 'Datum der neuen Anamnese';
   if ($('anamNeuBtn')) $('anamNeuBtn').textContent = !liste ? 'Neue Anamnese' : aktuelleRow ? 'Neu erheben' : 'Angaben erfassen';
-  if ($('anamDatumTitel')) $('anamDatumTitel').textContent = liste ? 'Allgemeine Angaben nach Datum' : 'Datum wählen';
+  if ($('anamDatumTitel')) $('anamDatumTitel').textContent = liste ? 'Allgemeine Angaben neu erheben' : 'Neue Anamnese anlegen';
+  zeige('anamDatumTitel', uebersicht);
   zeige('anamDatumKarte', (uebersicht || formularAn) && !kiosk);
   zeige('anamVerlaufHost', uebersicht);
   zeige('anamNeuBtn', uebersicht);
@@ -826,6 +829,7 @@ function aktualisiereAnsicht() {
   zeige('anamBogen', formularAn);
   zeige('anamBogenKopf', formularAn && !kiosk);
   zeige('anamAbgleichZeile', formularAn && abgleichNoetig());
+  if ($('anamName')) $('anamName').textContent = kiosk || ansicht === 'leer' ? '' : patientName(aktuellerPatient);
   const gueltigGezeigt = uebersicht && !!aktuelleRow && standRow?.id === aktuelleRow.id;
   zeige('anamKorrekturBtn', gueltigGezeigt);
   zeige('anamPrintBtn', gueltigGezeigt);
@@ -845,6 +849,10 @@ function aktualisiereAnsicht() {
   else if (!kiosk && kioskNotizen !== null) { notiz.value = kioskNotizen; kioskNotizen = null; }
   const notizGruppe = notiz.closest?.('.form-group'); if (notizGruppe) notizGruppe.hidden = kiosk;
   meldeBereitschaft();   // zuletzt: liest die eben zurückgesetzten Notizen
+  zeichneAbschnitte(formularAn && !kiosk);
+  if ($('anamZurueckText')) $('anamZurueckText').textContent = gesamt ? (liste ? 'Beschwerden' : 'Patient wählen') : 'Übersicht';
+  // Handy: Bogen und Stand stehen allein da. Bei Physio bleibt zuerst die Liste der Beschwerden stehen.
+  if (!kiosk && (!gesamt || !liste)) zeigePerson($('anamGeteilt'), ansicht !== 'leer');
 }
 
 function abgleichNoetig() {
@@ -938,8 +946,6 @@ function waehleAuswahl(id) {
   auswahl = id; eintragId = null;
   zeigeUebersicht(aktuelleRow);
   [...($('anamListe')?.querySelectorAll?.('[data-anam-auswahl]') || [])].find((el) => el.dataset.anamAuswahl === id)?.focus?.({ preventScroll: true });
-  // Einspaltig (Handy, Tablet hochkant) liegen die Details unter der Liste.
-  if (globalThis.matchMedia?.('(max-width: 999px)').matches) $('anamDetail')?.scrollIntoView?.({ block: 'start' });
 }
 
 const darfBeschwerdeAendern = () => ansicht === 'uebersicht' && einzeln() && beschwerdenOk && !istKiosk() && !speicherLauf
@@ -1036,11 +1042,10 @@ async function schreibeBeschwerde(id, aktion, { text, melde = (t) => d.showToast
 
 /** Klicks in Auswahl und Beschwerde-Karte. */
 function beschwerdeKlick(e) {
-  const ziel = e.target?.closest?.('[data-anam-auswahl],[data-anam-eintrag],[data-anam-be]');
+  const ziel = e.target?.closest?.('[data-anam-eintrag],[data-anam-be]');
   if (!ziel) return;
-  const { anamAuswahl, anamEintrag, anamBe } = ziel.dataset;
-  if (anamAuswahl) waehleAuswahl(anamAuswahl);
-  else if (anamEintrag) {
+  const { anamEintrag, anamBe } = ziel.dataset;
+  if (anamEintrag) {
     eintragId = anamEintrag;
     zeichneBeschwerde();
     $('anamBeschwerdeKarte')?.querySelector?.('[aria-pressed="true"]')?.focus?.();
@@ -1048,7 +1053,7 @@ function beschwerdeKlick(e) {
   else if (anamBe === 'abbrechen') zurueckZurUebersicht();
   else if (anamBe === 'status') wechsleStatus();
   else if (anamBe === 'pruefen') pruefeEintragKlick();
-  else if (anamBe === 'neuladen') { if (ansicht === 'uebersicht' && !speicherLauf) waehlePatient(aktuellerPatient, { zeige: auswahl }); }
+  else if (anamBe === 'neuladen') { if (ansicht === 'uebersicht' && !speicherLauf) waehlePatient(aktuellerPatient, { zeige: auswahl }).then(() => zeigePerson($('anamGeteilt'), false)); }   // Handy: in der Liste bleiben
   else oeffneBeschwerdeBogen(anamBe);
 }
 
@@ -1121,7 +1126,11 @@ function oeffneBogen(modus, { leer = false } = {}) {
   beschrifteBogen();
   $('anamSaveBtn').disabled = false;
   aktualisiereAnsicht();
-  if (!istKiosk()) $('anamBogenTitel')?.focus?.();
+  if (istKiosk()) return;
+  // Handy: der Bogen beginnt oben mit dem Zurück-Knopf, auch wenn der Stand davor gescrollt war.
+  const schmal = istSchmal();
+  if (schmal) $('mainArea')?.scrollTo?.(0, 0);
+  $('anamBogenTitel')?.focus?.({ preventScroll: schmal });
 }
 
 function beschrifteBogen() {
@@ -1291,6 +1300,7 @@ async function waehlePatient(patientId, { direkt = false, zeige: gewuenscht = nu
     aktuellerPatient = patientId; geladeneNr = nr;
     if (istKiosk()) oeffneBogen('kiosk');
     else if (direkt && !row && !einzeln()) { oeffneBogen('neu'); } else zeigeUebersicht(row);
+    if (gewuenscht && !istKiosk()) zeigePerson($('anamGeteilt'), true);   // eben gespeichert: dieser Stand, nicht die Liste
     return true;
   } catch {
     if (nr === ladeNr) {
@@ -1481,7 +1491,14 @@ export function bindAnamneseEvents() {
   klick('anamNeuLeerBtn', leerBeginnen);
   klick('anamKorrekturBtn', () => oeffneBogen('korrektur'));
   klick('anamZurueckBtn', zurueckZurUebersicht);
-  $('anamVerlaufHost')?.addEventListener('click', (e) => zeigeFassung(e.target?.closest?.('[data-anam-fassung]')?.dataset.anamFassung));
+  verdrahteListe($('anamGeteilt'), {
+    waehle: async ({ dataset: { anamAuswahl, anamFassung, anamAbschnitt } }) => {
+      if (anamAbschnitt) springeZu(anamAbschnitt);
+      else if (anamAuswahl) waehleAuswahl(anamAuswahl);
+      else await zeigeFassung(anamFassung);
+    },
+    zurueck: () => { if (ansicht === 'uebersicht') zeigePerson($('anamGeteilt'), false); else zurueckZurUebersicht(); },
+  });
   for (const id of ['anamListe', 'anamBeschwerdeKarte']) $(id)?.addEventListener('click', beschwerdeKlick);
   for (const art of ['input', 'change']) {
     $('anamBeschwerdeKarte')?.addEventListener(art, (e) => {

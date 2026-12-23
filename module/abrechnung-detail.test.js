@@ -7,7 +7,7 @@
 // noch im Haus liegt — das waere eine erfundene Mahnung gegen die Kasse.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { zeitraumAusZeilen, faelligkeit, zeilenStatusInfo, leerHinweisText, etikettFuer } from './abrechnung-detail.js';
+import { zeitraumAusZeilen, faelligkeit, zeilenStatusInfo, leerHinweisText, etikettFuer, schritteFuer } from './abrechnung-detail.js';
 
 test('zeitraumAusZeilen: erstes und letztes Verordnungsdatum', () => {
   const z = zeitraumAusZeilen([
@@ -139,4 +139,44 @@ test('etikettFuer: verworfen ist kein Test und ohne Zahlungsknoepfe', () => {
   const e = etikettFuer({ status: 'verworfen', betriebsart: null });
   assert.equal(e.istTest, false);
   assert.equal(e.zahlungKnoepfe, false);
+});
+
+test('schritteFuer: ein Hauptknopf je Stand, höchstens zwei daneben, nichts geht verloren', () => {
+  const basis = { betriebsart: 'echt', storage_path: 'a' };
+  const alle = (/** @type {any} */ s) => [s.haupt, ...s.neben, ...s.mehr].filter(Boolean).map((k) => k.akt);
+  const faelle = [
+    [{ status: 'erstellt' }, 'signieren', ['signieren', 'zahlung-erfassen', 'zaa', 'anleitung', 'versionen']],
+    [{ status: 'erstellt', signed_storage_path: 's' }, 'anleitung', ['zahlung-erfassen', 'zaa', 'anleitung', 'versionen']],
+    [{ status: 'heruntergeladen', signed_storage_path: 's' }, 'anleitung', ['annahme-bestaetigen', 'zahlung-erfassen', 'zaa', 'anleitung', 'versionen']],
+    [{ status: 'accepted', signed_storage_path: 's' }, 'zahlung-erfassen', ['fehler', 'zahlung-erfassen', 'zaa', 'anleitung', 'versionen']],
+    [{ status: 'rejected', signed_storage_path: 's' }, 'fehler', ['fehler', 'zahlung-erfassen', 'zaa', 'anleitung', 'versionen']],
+    [{ status: 'paid', signed_storage_path: 's' }, undefined, ['zahlung-erfassen', 'zaa', 'anleitung', 'versionen']],
+    [{ status: 'verworfen', storage_path: null }, undefined, ['anleitung']],
+    [{ status: 'accepted', signed_storage_path: 's', betriebsart: 'test' }, 'fehler', ['fehler', 'anleitung', 'versionen']],
+  ];
+  for (const [ab, haupt, soll] of faelle) {
+    const s = schritteFuer({ ...basis, ...ab });
+    assert.equal(s.haupt?.akt, haupt, JSON.stringify(ab));
+    assert.ok(s.neben.length <= 2);
+    assert.deepEqual(alle(s).sort(), [...soll].sort(), JSON.stringify(ab));
+  }
+});
+
+test('schritteFuer: „Annahme bestätigt" ist nie der Hauptknopf (startet die Zahlungsfrist)', () => {
+  for (const status of ['heruntergeladen', 'gesendet']) for (const betriebsart of ['echt', 'test']) {
+    const s = schritteFuer({ status, betriebsart, storage_path: 'a', signed_storage_path: 's' });
+    assert.ok(s.neben.some((k) => k.akt === 'annahme-bestaetigen'), status + betriebsart);
+  }
+});
+
+test('schritteFuer: signieren nur im Entwurf, nach dem Senden kein zweiter Versand als Hauptknopf (gkv-302)', () => {
+  const s = (/** @type {any} */ o) => schritteFuer({ betriebsart: 'echt', storage_path: 'a', ...o });
+  for (const status of ['gesendet', 'accepted', 'rejected', 'paid']) {
+    const k = s({ status }); assert.ok(![k.haupt, ...k.neben, ...k.mehr].some((x) => x?.akt === 'signieren'), status);
+  }
+  assert.equal(s({ status: 'gesendet', signed_storage_path: 's' }).haupt?.akt, 'zaa');
+  const ohne = s({ status: 'heruntergeladen' });
+  assert.equal(ohne.haupt?.akt, 'signieren');
+  assert.ok(!ohne.neben.some((k) => k.akt === 'annahme-bestaetigen'), 'unsigniert steht die Annahme nicht daneben');
+  assert.ok(ohne.mehr.some((k) => k.akt === 'annahme-bestaetigen'), 'aber sie geht nicht verloren');
 });

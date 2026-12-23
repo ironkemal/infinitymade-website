@@ -324,7 +324,6 @@
 }
 :root:not([data-design="neu"]) :is(.btn-gkv-setup, .btn-gkv-edit):active { transform: scale(0.97); }
 /* Kennungen (P-1008, RE-2026-101) brechen nie mitten im Wort um. */
-:root:not([data-design="neu"]) #panel-kunden td:first-child,
 :root:not([data-design="neu"]) .mono { white-space: nowrap; font-variant-numeric: tabular-nums; }
 /* Ärzte: Aktionen rechtsbündig, ohne Lücke zur Zeilenkante. */
 :root:not([data-design="neu"]) .arzt-zeile-aktionen { white-space: nowrap; text-align: right; }
@@ -625,40 +624,6 @@
   :root:not([data-design="neu"]) .hw-chip { transition: none; }
 }
 
-/* ── Verordnungen (Alt): Zeilen ohne Inline-Stile, Prüfbedarf als feine Kante ── */
-:root:not([data-design="neu"]) #panel-verordnungen .vord-row { cursor: pointer; }
-:root:not([data-design="neu"]) #panel-verordnungen .vord-row td { padding-top: 10px; padding-bottom: 10px; }
-:root:not([data-design="neu"]) #panel-verordnungen .vord-row .vord-name { font-weight: 600; }
-:root:not([data-design="neu"]) #panel-verordnungen .vord-row-pruefen td:first-child { box-shadow: inset 3px 0 0 var(--warning); }
-:root:not([data-design="neu"]) #panel-verordnungen .vord-pruefen-name {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  color: var(--warning-text);
-}
-:root:not([data-design="neu"]) #panel-verordnungen .vord-pruefen-name svg { width: 14px; height: 14px; flex-shrink: 0; }
-:root:not([data-design="neu"]) #panel-verordnungen .vord-row-gewaehlt td { background: var(--bg-hover); }
-:root:not([data-design="neu"]) #panel-verordnungen .vord-row-gewaehlt td:first-child { box-shadow: inset 3px 0 0 var(--primary); }
-:root:not([data-design="neu"]) .hw-pille-knopf {
-  padding: 0;
-  border: 0;
-  background: none;
-  border-radius: 999px;
-  cursor: pointer;
-}
-:root:not([data-design="neu"]) .hw-pille-knopf:focus-visible { outline: 2px solid var(--hw-blau); outline-offset: 2px; }
-:root:not([data-design="neu"]) #panel-verordnungen .data-table td.hw-zahl-links { white-space: nowrap; font-variant-numeric: tabular-nums; }
-:root:not([data-design="neu"]) #vordListEmpty:has(.hw-leer) { padding: 0; }
-/* Ladefehler: nur die Fehlerzeile, keine leere Karte darum (wie bei Leistungen). */
-:root:not([data-design="neu"]) #vordListEmpty:has(.hw-fehler) { padding: 0; }
-:root:not([data-design="neu"]) #panel-verordnungen .card:has(> #vordListEmpty:not([hidden]) .hw-fehler) {
-  padding: 0;
-  border: 0;
-  background: none;
-  box-shadow: none;
-}
-:root:not([data-design="neu"]) #vordLadeHinweis { margin-bottom: 12px; }
-
 /* ── Rechnungen (Alt): Kopf mit Summen + Werkzeugleiste nur im Listenmodus ── */
 :root:not([data-design="neu"]) #invListKopf:has(+ #invListWrap[hidden]) { display: none; }
 :root:not([data-design="neu"]) #panel-rechnungen .inv-nr { font-weight: 600; margin-right: 6px; white-space: nowrap; }
@@ -667,177 +632,6 @@
 :root:not([data-design="neu"]) #panel-rechnungen #invListWrap th:nth-child(4) { text-align: right; }
 :root:not([data-design="neu"]) #invListEmpty:has(.hw-leer, .hw-fehler) { padding: 0; }
 :root:not([data-design="neu"]) #invListEmpty .hw-fehler { margin: 16px; }
-
-/* ── Leistungen (Alt): ein Hauptknopf, ruhige Chips, Katalog einklappbar ───── */
-/* „+ Neue Leistung" steht schon im Seitenkopf; der zweite in der Listenzeile
-   war ein doppelter Hauptknopf (Regel 1). Im Leerzustand bleibt er sichtbar. */
-:root:not([data-design="neu"]) #panel-services .srv-liste-kopf #srvNeuBtn { display: none; }
-:root:not([data-design="neu"]) #panel-services .srv-liste-kopf { margin-bottom: 8px; }
-:root:not([data-design="neu"]) #panel-services .srv-suche {
-  height: 34px;
-  min-height: 34px;
-  border: 1px solid var(--hw-linie);
-  border-radius: var(--hw-radius);
-  box-shadow: var(--hw-schatten);
-}
-:root:not([data-design="neu"]) #panel-services .srv-filter-chip {
-  height: 30px;
-  padding: 0 12px;
-  border: 1px solid var(--hw-linie);
-  color: var(--text-main);
-  font-size: 12.5px;
-  font-weight: 500;
-  transition: transform 140ms var(--hw-ease), background-color 140ms ease, border-color 140ms ease;
-}
-:root:not([data-design="neu"]) #panel-services .srv-filter-chip:active { transform: scale(0.97); }
-:root:not([data-design="neu"]) #panel-services .srv-filter-chip.is-active {
-  background: var(--primary);
-  border-color: var(--primary);
-  color: var(--bg-card-solid);
-}
-/* Zeilenaktionen: Bearbeiten (Neben-Knopf) + Löschen (Symbolknopf, rot erst beim Zeigen). */
-:root:not([data-design="neu"]) #panel-services .srv-td-akt { white-space: nowrap; }
-:root:not([data-design="neu"]) #panel-services .srv-td-akt > * { vertical-align: middle; }
-:root:not([data-design="neu"]) #panel-services .srv-edit-btn {
-  display: inline-flex;
-  align-items: center;
-  min-height: 28px;
-  padding: 0 10px;
-  border: 1px solid var(--hw-linie);
-  border-radius: var(--hw-radius-sm);
-  background: var(--bg-card-solid);
-  box-shadow: var(--hw-schatten);
-  font-size: 12.5px;
-}
-:root:not([data-design="neu"]) #panel-services .srv-del-btn {
-  display: inline-flex;
-  width: 28px;
-  height: 28px;
-  border: 1px solid var(--hw-linie);
-  border-radius: var(--hw-radius-sm);
-  background: var(--bg-card-solid);
-  color: var(--text-muted);
-  font-size: 12px;
-}
-@media (hover: hover) and (pointer: fine) {
-  :root:not([data-design="neu"]) #panel-services .srv-edit-btn:hover { background: var(--bg-hover); border-color: var(--hw-linie-hover); color: var(--text-main); }
-  :root:not([data-design="neu"]) #panel-services .srv-del-btn:hover { background: var(--danger-dim); border-color: transparent; color: var(--danger); }
-  :root:not([data-design="neu"]) #panel-services .srv-filter-chip:not(.is-active):hover { background: var(--bg-hover); border-color: var(--hw-linie-hover); color: var(--text-main); }
-}
-:root:not([data-design="neu"]) #panel-services :is(.srv-edit-btn, .srv-del-btn):focus-visible { outline: 2px solid var(--hw-blau); outline-offset: 1px; }
-/* GKV-Katalog: der Kopf ist ein Schalter (module/leistungen-feinschliff.js). */
-:root:not([data-design="neu"]) #gkvCatalogSection {
-  margin-bottom: 24px;
-  border: 1px solid var(--hw-linie);
-  border-radius: var(--hw-radius);
-  background: var(--bg-card-solid);
-  box-shadow: var(--hw-schatten);
-}
-:root:not([data-design="neu"]) #gkvCatalogSection > .srv-gruppe { padding: 0 16px 8px; }
-:root:not([data-design="neu"]) #gkvCatalogSection .gkv-katalog-schalter {
-  align-items: center;
-  margin: 0;
-  padding: 12px 16px;
-  cursor: pointer;
-  border-radius: var(--hw-radius);
-  user-select: none;
-}
-:root:not([data-design="neu"]) #gkvCatalogSection .gkv-katalog-schalter:focus-visible { outline: 2px solid var(--hw-blau); outline-offset: -2px; }
-:root:not([data-design="neu"]) #gkvCatalogSection .gkv-katalog-pfeil {
-  flex-shrink: 0;
-  color: var(--text-muted);
-  transition: transform 160ms var(--hw-ease);
-}
-:root:not([data-design="neu"]) #gkvCatalogSection .gkv-katalog-schalter[aria-expanded="true"] .gkv-katalog-pfeil { transform: rotate(90deg); }
-:root:not([data-design="neu"]) #gkvCatalogSection .srv-gruppe-zahl {
-  border: 0;
-  background: var(--hw-flaeche-leise);
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-}
-@media (hover: hover) and (pointer: fine) {
-  :root:not([data-design="neu"]) #gkvCatalogSection .gkv-katalog-schalter:hover { background: var(--bg-hover); }
-}
-@media (prefers-reduced-motion: reduce) {
-  :root:not([data-design="neu"]) #gkvCatalogSection .gkv-katalog-pfeil { transition: none; }
-}
-
-/* ── Notizen (Alt): zwei Notizen nebeneinander, klarer Leerzustand ────────── */
-/* Die Zwischenüberschrift wiederholte den Seitentitel; sie bleibt für
-   Vorlesesoftware (aria-labelledby), ist aber nicht mehr sichtbar. */
-:root:not([data-design="neu"]) #panel-notizen .notizen-arbeitsbereich > #notizenPatientenTitel {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
-  white-space: nowrap;
-}
-:root:not([data-design="neu"]) #panel-notizen .notizen-arbeitsbereich { max-width: 1040px; }
-:root:not([data-design="neu"]) #panel-notizen #notesPatientWrap { max-width: 480px; }
-:root:not([data-design="neu"]) #panel-notizen #notesEmpty {
-  margin: 8px 0 0;
-  padding: 32px 16px;
-  border: 1px dashed var(--hw-linie);
-  border-radius: var(--hw-radius);
-  color: var(--text-muted);
-  text-align: center;
-  font-size: 13.5px;
-}
-:root:not([data-design="neu"]) #panel-notizen #notesForm:not([hidden]) {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: 4px 20px;
-}
-:root:not([data-design="neu"]) #panel-notizen #notesForm > .form-group:nth-child(n + 3),
-:root:not([data-design="neu"]) #panel-notizen #notesForm > .notizen-aktionen { grid-column: 1 / -1; }
-:root:not([data-design="neu"]) #panel-notizen #notesForm textarea { min-height: 140px; resize: vertical; }
-:root:not([data-design="neu"]) #panel-notizen .notizen-aktionen {
-  margin-top: 8px;
-  padding-top: 16px;
-  border-top: 1px solid var(--hw-linie);
-}
-@media (max-width: 900px) {
-  :root:not([data-design="neu"]) #panel-notizen #notesForm:not([hidden]) { grid-template-columns: minmax(0, 1fr); }
-}
-/* „Behandlung & Dokumentation": Abschnittskopf wie der GKV-Katalog, nicht als Riesentitel. */
-:root:not([data-design="neu"]) #panel-notizen .notizen-dokumentation {
-  max-width: 1040px;
-  border: 1px solid var(--hw-linie);
-  border-radius: var(--hw-radius);
-  background: var(--bg-card-solid);
-  box-shadow: var(--hw-schatten);
-}
-:root:not([data-design="neu"]) #panel-notizen .notizen-dokumentation > summary {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 44px;
-  padding: 0 16px;
-  font-size: 14px;
-  font-weight: 600;
-  list-style: none;
-}
-:root:not([data-design="neu"]) #panel-notizen .notizen-dokumentation > summary::-webkit-details-marker { display: none; }
-:root:not([data-design="neu"]) #panel-notizen .notizen-dokumentation > summary::before {
-  content: '';
-  width: 6px;
-  height: 6px;
-  margin: 0 4px 0 2px;
-  border-right: 1.5px solid var(--text-muted);
-  border-bottom: 1.5px solid var(--text-muted);
-  transform: rotate(-45deg);
-  transition: transform 160ms var(--hw-ease);
-}
-:root:not([data-design="neu"]) #panel-notizen .notizen-dokumentation[open] > summary::before { transform: rotate(45deg); }
-:root:not([data-design="neu"]) #panel-notizen .notizen-dokumentation-inhalt { padding: 0 16px 16px; }
-@media (hover: hover) and (pointer: fine) {
-  :root:not([data-design="neu"]) #panel-notizen .notizen-dokumentation > summary:hover { background: var(--bg-hover); border-radius: var(--hw-radius); }
-}
-@media (prefers-reduced-motion: reduce) {
-  :root:not([data-design="neu"]) #panel-notizen .notizen-dokumentation > summary::before { transition: none; }
-}
-:root:not([data-design="neu"]) #panel-notizen #aiGenBtn { width: auto; align-self: flex-start; justify-self: start; }
 
 /* ══ Runde 2 (07.12.2026): seitenübergreifende Struktur ══════════════════════ */
 
@@ -850,32 +644,6 @@
   background: transparent;
 }
 
-/* Termin-Anfragen: der aktive Reiter war unsichtbar — die Knöpfe tragen ein
-   Inline-`background:transparent`, das die `.active`-Regel aus dashboard.css
-   schlägt (im neuen Design dort schon mit !important gelöst). */
-:root:not([data-design="neu"]) .anfragen-tabs .tab-btn.active {
-  background: var(--primary) !important; /* gegen Inline background:transparent */
-  color: var(--bg-card-solid) !important; /* gegen Inline-Textfarbe */
-}
-@media (hover: hover) and (pointer: fine) {
-  :root:not([data-design="neu"]) .anfragen-tabs .tab-btn:not(.active):hover {
-    background: var(--bg-hover) !important; /* gegen Inline background:transparent */
-  }
-}
-/* Buchungslink: die Klasse `.input-field` hat keine Regel — das Feld stand
-   ohne Innenabstand und mit Browser-Rahmen da. */
-:root:not([data-design="neu"]) #bookingRequestLinkInput {
-  height: 34px;
-  min-width: 0;
-  padding: 0 12px;
-  border: 1px solid var(--hw-linie);
-  border-radius: var(--hw-radius);
-  background: var(--bg-input);
-  color: var(--text-main);
-  font-family: inherit;
-}
-:root:not([data-design="neu"]) #bookingRequestLinkInput:focus-visible { outline: 2px solid var(--hw-blau); outline-offset: 1px; }
-
 /* Auswertungen: sechs Kennzahlen brachen bei 1440 px als 5 + 1 um. Ab 900 px
    drei Spalten (2 Reihen à 3), auf breiten Schirmen alle sechs in einer Reihe. */
 @media (min-width: 900px) {
@@ -885,91 +653,6 @@
   :root:not([data-design="neu"]) #panel-statistik .stat-kpis { grid-template-columns: repeat(6, minmax(0, 1fr)) !important; } /* gegen Inline auto-fit */
 }
 :root:not([data-design="neu"]) #panel-statistik .stat-kpis > .card [id^="stat"] { font-variant-numeric: tabular-nums; }
-
-/* Leistungen: Suche wie auf Verordnungen/Rechnungen (Lupe links), Zähler
-   rechts in derselben Zeile statt als eigene Zeile darüber. */
-:root:not([data-design="neu"]) #servicesGrid:has(> .srv-toolbar) {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  column-gap: 12px;
-  align-items: start;
-}
-:root:not([data-design="neu"]) #servicesGrid:has(> .srv-toolbar) > .srv-toolbar { grid-column: 1; grid-row: 1; }
-:root:not([data-design="neu"]) #servicesGrid:has(> .srv-toolbar) > .srv-liste-kopf { grid-column: 2; grid-row: 1; min-height: 34px; margin: 0; }
-:root:not([data-design="neu"]) #servicesGrid:has(> .srv-toolbar) > :not(.srv-toolbar, .srv-liste-kopf) { grid-column: 1 / -1; }
-:root:not([data-design="neu"]) #panel-services .srv-toolbar { position: relative; }
-:root:not([data-design="neu"]) #panel-services .srv-toolbar::before {
-  content: '';
-  position: absolute;
-  left: 10px;
-  top: 17px;
-  width: 15px;
-  height: 15px;
-  transform: translateY(-50%);
-  background-color: var(--text-muted);
-  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E") center / contain no-repeat;
-  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E") center / contain no-repeat;
-  pointer-events: none;
-  z-index: 1;
-}
-:root:not([data-design="neu"]) #panel-services .srv-suche { padding-left: 32px; background: var(--bg-card-solid); }
-
-/* Mahnwesen: Titel „Ausfallrechnungen" stand 16 px weiter eingerückt als die
-   Tabelle darunter (Inline-Innenabstand zusätzlich zum Karten-Innenabstand). */
-:root:not([data-design="neu"]) #panel-mahnwesen .card > div:first-child:has(> h3) { padding: 0 !important; } /* gegen Inline padding:14px 16px 0 */
-
-/* Patienten: Suche zuerst und mit Lupe (wie Verordnungen/Rechnungen), Filter
-   als dieselben Chips. Klassen/IDs bleiben — nur die Anordnung per `order`. */
-:root:not([data-design="neu"]) #panel-kunden .filter-bar { position: relative; gap: 8px; }
-:root:not([data-design="neu"]) #panel-kunden .filter-bar > .search-input {
-  order: -1;
-  flex: 0 1 300px;
-  width: auto;
-  min-width: 200px;
-  height: 34px;
-  margin: 0 4px 0 0;
-  padding: 0 10px 0 32px;
-  border: 1px solid var(--hw-linie);
-  border-radius: var(--hw-radius);
-  background: var(--bg-card-solid);
-  box-shadow: var(--hw-schatten);
-}
-:root:not([data-design="neu"]) #panel-kunden .filter-bar > .search-input:focus-visible { outline: 2px solid var(--hw-blau); outline-offset: 1px; }
-:root:not([data-design="neu"]) #panel-kunden .filter-bar::before {
-  content: '';
-  position: absolute;
-  left: 10px;
-  top: 17px;
-  width: 15px;
-  height: 15px;
-  transform: translateY(-50%);
-  background-color: var(--text-muted);
-  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E") center / contain no-repeat;
-  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E") center / contain no-repeat;
-  pointer-events: none;
-  z-index: 1;
-}
-:root:not([data-design="neu"]) #panel-kunden .filter-btn {
-  height: 30px;
-  padding: 0 12px;
-  border: 1px solid var(--hw-linie);
-  border-radius: 999px;
-  background: var(--bg-card-solid);
-  color: var(--text-main);
-  font-size: 12.5px;
-  font-weight: 500;
-}
-:root:not([data-design="neu"]) #panel-kunden .filter-btn.active {
-  background: var(--primary);
-  border-color: var(--primary);
-  color: var(--bg-card-solid);
-}
-@media (hover: hover) and (pointer: fine) {
-  :root:not([data-design="neu"]) #panel-kunden .filter-btn:not(.active):hover { background: var(--bg-hover); }
-}
-@media (max-width: 640px) {
-  :root:not([data-design="neu"]) #panel-kunden .filter-bar > .search-input { flex: 1 1 100%; margin-right: 0; }
-}
 
 /* Hinweistexte unter Feldern: `.form-hint` hatte keine allgemeine Regel (nur
    einzelne Bereiche setzten 12 px/grau) — sonst sah ein Hinweis aus wie
@@ -981,19 +664,6 @@
 }
 
 /* ── Restpunkte 07.12.2026 ───────────────────────────────────────────────── */
-
-/* Mahnwesen: Ohne offene Zuzahlungen stand die Aussage zweimal da
-   (Summenkarte „Keine offenen Forderungen ✓“ und Tabellenzeile). Regel 7:
-   eine Leer-Meldung. Die Tabellenmeldung bleibt; Summenkarte und leerer
-   Tabellenkopf weichen. Kein JS: dashboard.js darf nicht wachsen. */
-:root:not([data-design="neu"]) #panel-mahnwesen:has(#mahnwesenEmpty:not([hidden])) .card:has(> #mwSummary) { display: none !important; } /* gegen Inline display:flex */
-:root:not([data-design="neu"]) #panel-mahnwesen .table-wrap:has(> #mahnwesenEmpty:not([hidden])) thead { display: none; }
-/* Ladefehler: loadMahnwesen() schreibt die Meldung in die Tabelle (einzige
-   Zeile mit colspan), setzt die Summenkarte aber nie zurück — sie blieb auf
-   „Lade…“ stehen. Dann weicht sie ebenfalls. Nebeneffekt: Während des Ladens
-   (Lade-Zeile hat ebenfalls colspan) steht „Lade…“ nur einmal da. Datenzeilen
-   haben kein colspan. */
-:root:not([data-design="neu"]) #panel-mahnwesen:has(#mahnwesenBody > tr > td[colspan]) .card:has(> #mwSummary) { display: none !important; } /* gegen Inline display:flex */
 
 /* Verfügbarkeit › Räume: „Beschreibung“, „Ausstattung“ und „Weiterer
    Ausstattungspunkt“ sahen aus wie Fließtext, „Raumname“/„Plätze“ daneben wie
@@ -1029,13 +699,7 @@
 :root:not([data-design="neu"]) .card:has(> #raumNeuBtn) > :is(.raum-details, p.form-hint) { order: 2; }
 :root:not([data-design="neu"]) .card:has(> #raumNeuBtn) > #raumNeuBtn { order: 3; align-self: flex-start; margin-top: 12px; }
 
-/* Schmal (Handy, 390 px): Suchfelder nutzten nur ~80 % der Breite, und in der
-   Verordnungsliste wurde die Status-Pille rechts abgeschnitten (Tabelle 18 px
-   zu breit, ohne sichtbaren Hinweis auf seitliches Scrollen). */
+/* Schmal (Handy, 390 px): Suchfelder nutzten nur ~80 % der Breite. */
 @media (max-width: 560px) {
   :root:not([data-design="neu"]) .hw-suche { flex-basis: 100%; min-width: 0; }
-  :root:not([data-design="neu"]) #panel-verordnungen .data-table :is(th, td) { padding-left: 6px; padding-right: 6px; }
-  :root:not([data-design="neu"]) #panel-verordnungen .data-table :is(th, td):first-child { padding-left: 10px; }
-  :root:not([data-design="neu"]) #panel-verordnungen .hw-balken { min-width: 40px; }
-  :root:not([data-design="neu"]) #panel-verordnungen .hw-balken-spur { width: 40px; }
 }

@@ -74,12 +74,12 @@ export function einbettungsHinweis({ istKutu }) {
 function baueBlock() {
   const block = document.createElement('div');
   block.id = 'widgetEinbettung';
-  block.style.cssText = 'background:var(--bg-card-solid);border:1px solid var(--border);border-radius:10px;padding:16px;margin-bottom:16px';
+  block.className = 'ga-block';   // Aussehen: geteilte-ansicht.css
   const titel = document.createElement('div');
-  titel.style.cssText = 'font-size:14px;font-weight:600;color:var(--text-main);margin-bottom:4px';
+  titel.className = 'ga-block-titel';
   titel.textContent = 'Anfrageformular auf Ihrer Webseite';
   const text = document.createElement('div');
-  text.style.cssText = 'font-size:12px;color:var(--text-sub)';
+  text.className = 'ga-block-text';
   const mail = document.createElement('a');
   mail.href = `mailto:${TEAM_ADRESSE}?subject=${encodeURIComponent('Anfrageformular auf unserer Webseite')}`;
   mail.textContent = TEAM_ADRESSE;

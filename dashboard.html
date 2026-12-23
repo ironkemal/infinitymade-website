@@ -23,19 +23,20 @@
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
   <meta http-equiv="Pragma" content="no-cache" />
   <meta http-equiv="Expires" content="0" />
-  <link rel="stylesheet" href="dashboard.css?v=20261221sf1" />
-  <link rel="stylesheet" href="dashboard-feinschliff.css?v=20261221sf1" />
+  <link rel="stylesheet" href="dashboard.css?v=20261223kd1" />
+  <link rel="stylesheet" href="dashboard-feinschliff.css?v=20261223kd1" />
   <link rel="stylesheet" href="praxura-design.css?v=20261114v805" />
   <link rel="stylesheet" href="design/shell.css?v=20261202notizen1">
   <link rel="stylesheet" href="design/kalender.css?v=20261206kalender1">
-  <link rel="stylesheet" href="design/formulare.css?v=20261110p01sections">
+  <link rel="stylesheet" href="design/formulare.css?v=20261223kd1">
   <link rel="stylesheet" href="design/startseite.css?v=20261119warmweiss1">
-  <link rel="stylesheet" href="design/seiten.css?v=20261118v914">
-  <link rel="stylesheet" href="design/verwaltung.css?v=20261111p3">
+  <link rel="stylesheet" href="design/seiten.css?v=20261223kd1">
+  <link rel="stylesheet" href="design/verwaltung.css?v=20261223kd1">
   <link rel="stylesheet" href="dashboard-ueberblick.css?v=20261221sf1">
   <link rel="stylesheet" href="dashboard-start.css?v=20261221sf1">
-  <link rel="stylesheet" href="praxura-handwerk.css?v=20261209team1">
-  <link rel="stylesheet" href="termin-picker-karte.css?v=20261130ab1">
+  <link rel="stylesheet" href="praxura-handwerk.css?v=20261223kd1">
+  <link rel="stylesheet" href="geteilte-ansicht.css?v=20261223kd1">
+  <link rel="stylesheet" href="termin-picker-karte.css?v=20261223kd1">
   <link rel="stylesheet" href="fonts/system-fonts.css" />
   <!-- Cropper.js lokal statt cdnjs (27.08.2026) — gleiche Datei, gleiche Version,
        Pruefsumme gegen unpkg verglichen. Grund: dies ist die eingeloggte App, in der
@@ -461,61 +462,28 @@
 
         <!-- ===== PANEL 3: KUNDEN INFO ===== -->
         <section class="panel" id="panel-kunden">
-          <div class="panel-header">
-            <div>
-              <h2 data-i18n="nav_kunden">Kunden Info</h2>
-              <p class="panel-sub" data-i18n="kunden_sub">Patienten & Stammdaten</p>
+          <div class="ga" id="patGeteilt">
+            <div class="ga-links">
+              <div class="ga-oben">
+                <div class="ga-kopf">
+                  <h2>Patienten</h2>
+                  <span data-ga-mehr></span>
+                  <button type="button" class="ga-rund" id="leadAddBtn" aria-label="Neuer Patient" title="Neuer Patient"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+                  <button type="button" id="csvImportBtn" hidden>CSV importieren</button>
+                </div>
+                <input type="search" id="leadSearch" class="ga-suche" placeholder="Name, Geburtsdatum oder Telefon" aria-label="Patienten durchsuchen" autocomplete="off">
+              </div>
+              <!-- M-01 (10.12.2026): Bis loadLeads() fertig ist, darf die Liste nicht wie „keine Patienten“ aussehen. -->
+              <div id="leadTableBody" class="ga-liste" aria-busy="true"><p class="ga-leer">Patienten werden geladen …</p></div>
+              <p id="leadEmpty" class="ga-leer" hidden></p>
+              <!-- Ohne Funktion: Haken der alten Tabelle, bis die ID-Baseline freigegeben gekürzt wird (tools/check-redesign-ids.mjs). -->
+              <span id="leadStandortTh" class="filter-btn" hidden></span>
             </div>
-            <div class="panel-actions">
-              <button class="btn-ghost" id="patTableViewToggle" title="Tabellenansicht umschalten" style="padding:7px 10px;">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" style="width:16px;height:16px;vertical-align:-3px;"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
-              </button>
-              <button class="btn-ghost" id="csvImportBtn" data-i18n="leads_import">CSV importieren</button>
-              <button class="btn-primary" id="leadAddBtn" data-i18n="leads_add">+ Neuer Patient</button>
-            </div>
+            <div class="ga-rechts"><div id="patDetail" class="ga-detail"></div></div>
           </div>
-
-          <div class="filter-bar">
-            <!-- Abrechnungsweg statt Vertriebstrichter — der angezeigte Wert wird
-                 aus den Verordnungen des Patienten abgeleitet (module/abrechnungsstatus.js). -->
-            <button class="filter-btn active" data-status="all" data-i18n="lf_all">Alle</button>
-            <button class="filter-btn" data-status="abrechenbar" data-i18n="lf_abrechenbar">Bereit zur Abrechnung</button>
-            <button class="filter-btn" data-status="abgerechnet" data-i18n="lf_abgerechnet">Abgerechnet</button>
-            <button class="filter-btn" data-status="teilabsetzung" data-i18n="lf_teilabsetzung">Teilabsetzung</button>
-            <button class="filter-btn" data-status="abgesetzt" data-i18n="lf_abgesetzt">Absetzung</button>
-            <button class="filter-btn" data-status="storniert" data-i18n="lf_storniert">Storniert</button>
-            <input class="search-input" id="leadSearch" type="search" placeholder="Name, Geburtsdatum oder Telefon" aria-label="Patienten durchsuchen" autocomplete="off" />
-          </div>
-
-          <div class="table-wrap">
-            <table class="data-table">
-              <thead>
-                <!-- „Dieses ist besser so, weil dann hast du einen Überblick" —
-                     Beta-2, 12.08.2026: die Angaben, für die man bisher jede Zeile
-                     aufklappen musste, stehen jetzt nebeneinander. E-Mail und
-                     Telefon sind dafür raus; sie werden beim Überfliegen einer
-                     Patientenliste nicht gebraucht und stehen in der Karte. -->
-                <tr>
-                  <th data-i18n="lead_patientennr" style="width:52px;">Nr.</th>
-                  <th>Nachname</th>
-                  <th>Vorname</th>
-                  <th data-i18n="lead_geburtsdatum">Geburtsdatum</th>
-                  <th>Straße</th>
-                  <th>PLZ</th>
-                  <th data-i18n="lead_city">Ort</th>
-                  <!-- nur bei mehreren Standorten sichtbar — siehe renderLeads() -->
-                  <th data-i18n="lead_standort" id="leadStandortTh" style="display:none;">Standort</th>
-                  <th data-i18n="lead_status">Status</th>
-                  <th></th>
-                </tr>
-              </thead>
-              <!-- M-01 (Live-Gesamttest 10.12.2026): bis loadLeads() fertig ist, sah die leere Tabelle wie „keine Patienten“ aus. Das erste Rendern ersetzt die Zeile. -->
-              <tbody id="leadTableBody" aria-busy="true"><tr><td colspan="10" class="table-empty">Patienten werden geladen …</td></tr></tbody>
-            </table>
-            <div id="leadEmpty" class="table-empty" hidden data-i18n="leads_empty">Noch keine Leads.</div>
-          </div>
-          <!-- Qikbee-style Patienten-Tabelle (madde 14) -->
-          <div id="patDetailTable" hidden style="margin-top:12px;">
+          <!-- Verordnungen als Tabelle: über „Mehr“ neben dem Titel (madde 14) -->
+          <div id="patDetailTable" class="pat-tabelle" hidden>
+            <button type="button" id="patTableViewToggle" class="px-local-back">← Zurück zur Patientenliste</button>
             <div style="overflow-x:auto;">
               <table class="data-table" id="patRxTable">
                 <thead>
@@ -546,107 +514,65 @@
 
         <!-- ===== PANEL 4: DIENSTLEISTUNGEN ===== -->
         <section class="panel" id="panel-services">
-          <div class="panel-header">
-            <div>
-              <h2 data-i18n="nav_services">Leistungen</h2>
-              <p class="panel-sub" data-i18n="services_sub">Angebotene Leistungen verwalten</p>
-            </div>
-            <div class="panel-actions">
-              <button type="button" class="btn-primary" id="panelServicesNeuBtn">+ Neue Leistung</button>
-            </div>
-          </div>
-
-          <div id="gkvCatalogSection" style="display:none;"></div>
-
-          <!-- GKV Leistung einrichten / bearbeiten -->
-          <div class="add-service-form" id="gkvServiceForm" hidden>
-            <h3 id="gkvFormTitle">GKV-Leistung einrichten</h3>
-            <input type="hidden" id="gkvFormCatalogCode" />
-            <input type="hidden" id="gkvFormServiceId" />
-            <div class="gkv-form-info">
-              <span id="gkvFormName" class="gkv-form-info-name"></span>
-              <span id="gkvFormCode" class="gkv-pos-badge"></span>
-              <span id="gkvFormKuerzel" class="srv-code-badge"></span>
-              <span id="gkvFormDur" class="srv-chip" style="font-size:11px;padding:2px 8px;"></span>
-            </div>
-            <div class="form-group" id="gkvPriceGroup">
-              <label class="form-label">GKV-Vergütung (€) <span id="gkvPriceRange" style="font-size:11px;color:var(--text-muted);margin-left:6px;"></span></label>
-              <input class="form-input" id="gkvFormPrice" type="number" step="0.01" style="max-width:180px;" />
-            </div>
-            <div class="form-group">
-              <label class="form-label">Farbe im Kalender</label>
-              <div class="srv-farbwahl">
-                <div class="srv-farbfelder" id="gkvFarbfelder"></div>
-                <input type="color" id="gkvFormColor" value="#22c55e" class="srv-farbe-eigen" title="Eigene Farbe" aria-label="Eigene Farbe" />
+          <div class="ga" id="leistungenGeteilt">
+            <div class="ga-links">
+              <div class="ga-oben">
+                <div class="ga-kopf"><h2 data-i18n="nav_services">Leistungen</h2><button type="button" class="ga-rund" id="panelServicesNeuBtn" aria-label="Neue Leistung" title="Neue Leistung"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button></div>
+                <input type="search" class="ga-suche" id="leistungenSuche" placeholder="Name, Kürzel oder Position" aria-label="Leistungen durchsuchen" autocomplete="off">
               </div>
+              <div class="ga-liste" id="servicesGrid"><p class="ga-leer">Leistungen werden geladen …</p></div>
+              <p class="ga-info ga-info--trenner" id="privatSrvDivider" hidden>GKV-Leistungen</p>
+              <div class="ga-liste" id="gkvCatalogSection"></div>
+              <p class="ga-leer" id="leistungenLeer" hidden>Keine Leistung passt zur Suche.</p>
             </div>
-            <div class="form-group">
-              <label class="form-label">Mitarbeiter-Zuweisung</label>
-              <label class="emp-checkbox-item" style="margin-bottom:8px;">
-                <input type="checkbox" id="gkvEmpAll" checked>
-                <span>Alle Mitarbeiter</span>
-              </label>
-              <div id="gkvEmpCheckboxes" style="display:flex;flex-wrap:wrap;gap:8px;margin-top:4px;"></div>
-            </div>
-            <div class="form-actions" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
-              <button class="btn btn-primary" id="gkvFormSave">Speichern</button>
-              <button class="btn btn-ghost" id="gkvFormCancel">Abbrechen</button>
-              <button class="btn btn-danger" id="gkvFormDelete" hidden style="margin-left:auto;">Deaktivieren</button>
-            </div>
-          </div>
+            <div class="ga-rechts">
+              <div class="ga-detail" id="leistungDetail"></div>
 
-          <div id="privatSrvDivider" hidden>
-            <span>Eigene / Private Leistungen</span>
-            <span></span>
-          </div>
-
-          <div class="add-service-form" id="addServiceForm" hidden data-mode="add">
-            <div class="srv-form-kopf">
-              <h3 id="srvFormTitle" data-i18n="lbl_add_service">Neue Leistung</h3>
-              <button type="button" class="btn-ghost btn-sm" id="srvFormCloseBtn" aria-label="Schließen">✕</button>
-            </div>
-            <input type="hidden" id="srvEditId" />
-            <div class="srv-form-abschnitt">
-              <div class="srv-form-abschnitt-titel">1. Basisdaten &amp; Abrechnung</div>
-              <div class="form-row">
-                <div class="form-group" style="flex:2;">
-                  <label class="form-label" data-i18n="lbl_srv_title">Name</label>
-                  <input class="form-input" id="srvTitle" type="text" placeholder="z. B. Medizinische Fußpflege, KG, Manuelle Therapie" />
+              <!-- GKV-Leistung einrichten / bearbeiten -->
+              <div class="ga-detail" id="gkvServiceForm" hidden>
+                <button type="button" class="ga-zurueck" data-ga-zurueck><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14 6-6 6 6 6"/></svg>Leistungen</button>
+                <h2 id="gkvFormName"></h2>
+                <p class="ga-unter"><span id="gkvFormTitle">GKV-Leistung einrichten</span>, Position <span id="gkvFormCode"></span>, <span id="gkvFormKuerzel"></span>, <span id="gkvFormDur"></span></p>
+                <input type="hidden" id="gkvFormCatalogCode" />
+                <input type="hidden" id="gkvFormServiceId" />
+                <div class="ga-feld" id="gkvPriceGroup"><label for="gkvFormPrice">GKV-Vergütung (€)</label><input id="gkvFormPrice" type="number" step="0.01" /><span class="ga-block-text" id="gkvPriceRange"></span></div>
+                <div class="ga-feld"><span class="ga-feld-titel">Farbe im Kalender</span>
+                  <div class="srv-farbwahl"><div class="srv-farbfelder" id="gkvFarbfelder"></div><input type="color" id="gkvFormColor" value="#22c55e" class="srv-farbe-eigen" title="Eigene Farbe" aria-label="Eigene Farbe" /></div>
                 </div>
-                <div class="form-group" style="flex:1;max-width:180px;">
-                  <label class="form-label">Kürzel (z. B. HST, PT, KG)</label>
-                  <input class="form-input" id="srvCode" type="text" maxlength="8" placeholder="HST" />
+                <div class="ga-feld form-group"><span class="ga-feld-titel">Mitarbeiter</span>
+                  <label class="emp-checkbox-item"><input type="checkbox" id="gkvEmpAll" checked><span>Alle Mitarbeiter</span></label>
+                  <div id="gkvEmpCheckboxes" class="employee-checkboxes"></div>
+                </div>
+                <h3 class="ga-frage">Raum und Online-Anfrage</h3>
+                <div class="ga-knoepfe">
+                  <button type="button" class="ga-btn ga-btn-haupt" id="gkvFormSave">Speichern</button>
+                  <button type="button" class="ga-btn" id="gkvFormCancel">Abbrechen</button>
+                  <button type="button" class="ga-btn" id="gkvFormDelete" hidden>Deaktivieren</button>
                 </div>
               </div>
-              <div id="srvStandardFields">
-                <div class="form-row">
-                  <div class="form-group">
-                    <label class="form-label" data-i18n="lbl_srv_dur">Dauer (Min)</label>
-                    <input class="form-input" id="srvDur" type="number" value="30" min="5" step="5" />
-                  </div>
-                  <div class="form-group">
-                    <label class="form-label" data-i18n="lbl_srv_price">Preis (&euro;)</label>
-                    <input class="form-input" id="srvPrice" type="number" value="0" min="0" step="0.5" />
-                  </div>
+
+              <!-- Eigene Leistung -->
+              <div class="ga-detail" id="addServiceForm" hidden data-mode="add">
+                <button type="button" class="ga-zurueck" data-ga-zurueck><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14 6-6 6 6 6"/></svg>Leistungen</button>
+                <h2 id="srvFormTitle" data-i18n="lbl_add_service">Neue Leistung</h2>
+                <input type="hidden" id="srvEditId" />
+                <div class="ga-feld"><label for="srvTitle" data-i18n="lbl_srv_title">Name</label><input id="srvTitle" type="text" placeholder="z. B. Medizinische Fußpflege" /></div>
+                <div class="ga-feld"><label for="srvCode">Kürzel</label><input id="srvCode" type="text" maxlength="8" placeholder="HST" /></div>
+                <div id="srvStandardFields" hidden>
+                  <div class="ga-feld"><label for="srvDur" data-i18n="lbl_srv_dur">Dauer (Min)</label><input id="srvDur" type="number" value="30" min="5" step="5" /></div>
+                  <div class="ga-feld"><label for="srvPrice" data-i18n="lbl_srv_price">Preis (&euro;)</label><input id="srvPrice" type="number" value="0" min="0" step="0.5" /></div>
                 </div>
-              </div>
-              <div class="form-group" id="srvKostentraegerRow">
-                <label class="form-label">Abrechnungsart
-                  <span style="font-size:11px;color:var(--text-muted);">— bestimmt, in welcher Gruppe die Leistung steht</span>
-                </label>
-                <select class="form-select" id="srvKostentraegerTyp">
-                  <option value="">— automatisch (GKV, wenn Positionsnummer gesetzt) —</option>
-                  <option value="gkv">GKV — bundeseinheitliche Vergütung</option>
-                  <option value="privat">Privat</option>
-                  <option value="selbstzahler">Selbstzahler</option>
-                  <option value="bg">BG — Berufsgenossenschaft</option>
-                </select>
-              </div>
-            </div>
-            <div class="form-row" id="srvGkvRow">
-              <div class="form-group">
-                <label class="form-label">GKV Positionsnummer <span style="font-size:11px;color:var(--text-muted);">(§125 SGB V — leer lassen für reine Privatleistung)</span></label>
-                <select class="form-select" id="srvGkvPosition">
+                <div class="ga-feld" id="srvKostentraegerRow"><label for="srvKostentraegerTyp">Abrechnungsart</label>
+                  <select id="srvKostentraegerTyp">
+                    <option value="">Automatisch (GKV, wenn eine Position gesetzt ist)</option>
+                    <option value="gkv">GKV — bundeseinheitliche Vergütung</option>
+                    <option value="privat">Privat</option>
+                    <option value="selbstzahler">Selbstzahler</option>
+                    <option value="bg">BG — Berufsgenossenschaft</option>
+                  </select>
+                </div>
+                <div class="ga-feld" id="srvGkvRow"><label for="srvGkvPosition">GKV-Position (leer lassen für reine Privatleistung)</label>
+                <select id="srvGkvPosition">
                   <option value="">— Keine GKV-Position (Privatleistung) —</option>
                   <optgroup label="Krankengymnastik">
                     <option value="X0501">X0501 — KG Allgemein Einzel (15–25 Min · €29,63)</option>
@@ -740,138 +666,105 @@
                     <option value="X9951">X9951 — Hausbesuch soz. Einrichtung inkl. Wegegeld (€13,09)</option>
                   </optgroup>
                 </select>
+                </div>
+                <div class="ga-feld" id="srvPhysioFields" hidden><span class="ga-feld-titel">Dauern und Privatpreise (GKV-Preise kommen aus dem Bundestarif)</span>
+                  <div class="srv-duration-grid" id="srvPhysioCards"></div>
+                </div>
+                <div class="ga-feld" id="srvStandardColorRow"><span class="ga-feld-titel">Farbe im Kalender</span>
+                  <div class="srv-farbwahl"><div class="srv-farbfelder" id="srvFarbfelder"></div><input type="color" id="srvColor" value="#22c55e" class="srv-farbe-eigen" title="Eigene Farbe" aria-label="Eigene Farbe" /></div>
+                </div>
+                <div class="ga-feld form-group"><span class="ga-feld-titel">Mitarbeiter</span>
+                  <label class="emp-checkbox-item"><input type="checkbox" id="srvEmpAll" checked><span>Alle</span></label>
+                  <div id="srvEmpCheckboxes" class="employee-checkboxes"></div>
+                </div>
+                <h3 class="ga-frage">Raum und Online-Anfrage</h3>
+                <div class="ga-knoepfe">
+                  <button type="button" class="ga-btn ga-btn-haupt" id="srvSaveBtn" data-i18n="btn_srv_save">Speichern</button>
+                  <button type="button" class="ga-btn" id="srvCancelBtn">Abbrechen</button>
+                </div>
               </div>
-            </div>
-            <div id="srvPhysioFields" hidden>
-              <div class="form-group" style="margin-bottom:6px;">
-                <label class="form-label">Privat-Preise (je Dauer) <span style="font-size:11px;color:var(--text-muted);">GKV-Preise werden automatisch aus dem Bundestarif geladen</span></label>
-              </div>
-              <div class="srv-duration-grid" id="srvPhysioCards"></div>
-            </div>
-            <div id="srvStandardColorRow" class="form-group">
-              <label class="form-label">Farbe im Kalender
-                <span style="font-size:11px;color:var(--text-muted);">— so erscheint die Leistung in Tages-, Wochen- und Monatsansicht</span>
-              </label>
-              <div class="srv-farbwahl">
-                <div class="srv-farbfelder" id="srvFarbfelder"></div>
-                <input type="color" id="srvColor" value="#22c55e" class="srv-farbe-eigen" title="Eigene Farbe" aria-label="Eigene Farbe" />
-              </div>
-            </div>
-            <div class="form-group">
-              <label class="form-label" data-i18n="lbl_srv_emps">Mitarbeiter</label>
-              <label class="emp-checkbox-item" style="margin-bottom:10px;">
-                <input type="checkbox" id="srvEmpAll" checked>
-                <span><strong>Alle</strong></span>
-              </label>
-              <div id="srvEmpCheckboxes" class="employee-checkboxes"></div>
-            </div>
-            <div class="form-row" style="gap:10px;">
-              <button class="btn-primary" id="srvSaveBtn" data-i18n="btn_srv_save">Speichern</button>
-              <button class="btn-ghost" id="srvCancelBtn" type="button">Abbrechen</button>
             </div>
           </div>
-
-          <!-- Traegt seit 25.08.2026 die Tabellen aus module/leistungen-liste.js.
-               Die Klasse services-grid ist bewusst weg: sie ist ein CSS-Grid mit
-               260-px-Spalten und haette die Gruppen nebeneinander gequetscht. -->
-          <div id="servicesGrid"></div>
         </section>
 
         <!-- ===== PANEL 5: ARBEITSZEITEN ===== -->
         <section class="panel" id="panel-hours">
-          <div class="panel-header">
-            <div>
-              <h2 data-i18n="nav_hours">Arbeitszeiten</h2>
-              <p class="panel-sub" data-i18n="hours_sub">Öffnungszeiten je Mitarbeiter</p>
+          <div class="ga" id="hoursGeteilt">
+            <div class="ga-links">
+              <div class="ga-oben"><div class="ga-kopf"><h2 data-i18n="nav_hours">Verfügbarkeit</h2></div></div>
+              <div class="ga-liste" id="hoursListe"></div>
             </div>
-            <div class="panel-actions">
-              <button class="btn-primary" id="hoursSaveBtn" data-i18n="btn_save_hours">Speichern</button>
-            </div>
-          </div>
-
-          <!-- Standort-Öffnungstage (Enterprise + owner + multi-biz) -->
-          <div class="hours-standort-section" id="hoursStandortSection" hidden>
-            <div class="hours-standort-header">
-              <span>Standort-Öffnungstage</span>
-              <select class="form-select" id="hoursStandortSelect"></select>
-            </div>
-            <div class="hours-standort-days" id="hoursStandortDays"></div>
-            <p class="form-hint" style="margin:8px 0 0;">
-              Geschlossene Tage werden im Kalender ausgegraut und können nicht gebucht werden.
-            </p>
-          </div>
-
-          <div class="hours-employee-select">
-            <span data-i18n="hours_for">Für:</span>
-            <select class="form-select" id="hoursEmpSelect"></select>
-          </div>
-
-          <div class="hours-grid" id="hoursGrid"></div>
-
-          <div class="hours-calendar-section hours-calendar-section--3col">
-            <aside class="hours-cal-info">
-              <div class="tpk-monogram" id="hoursCalInfoMonogram" aria-hidden="true">P</div>
-              <div class="tpk-kicker" id="hoursCalInfoName" style="margin-top:10px;">Mitarbeiter</div>
-              <div class="tpk-subtitle" id="hoursCalInfoStandort">Zeitzone: Europe/Berlin</div>
-              <h3 class="tpk-title" style="margin-top:12px;">Verfügbarkeit</h3>
-              <p class="tpk-desc" id="hoursCalInfoSummary">Reguläre Arbeitszeiten &amp; Sondertage</p>
-              <div class="hours-cal-legend hours-cal-legend--stack">
-                <span><span class="dot open"></span> Geöffnet</span>
-                <span><span class="dot closed"></span> Geschlossen</span>
-                <span><span class="dot holiday"></span> Feiertag</span>
-                <span><span class="dot special"></span> Sondertermin</span>
+            <div class="ga-rechts">
+              <div class="ga-detail" id="hoursWoche">
+                <button type="button" class="ga-zurueck" data-ga-zurueck><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14 6-6 6 6 6"/></svg>Verfügbarkeit</button>
+                <h2 id="hoursName"></h2>
+                <p class="ga-unter" id="hoursUnter"></p>
+                <select id="hoursEmpSelect" hidden aria-hidden="true"></select>
+                <div class="wz-woche" id="hoursGrid"></div>
+                <div class="ga-knoepfe"><button type="button" class="ga-btn ga-btn-haupt" id="hoursSaveBtn" data-i18n="btn_save_hours">Speichern</button></div>
               </div>
-            </aside>
-            <div class="hours-cal-left">
-              <div class="hours-cal-header">
-                <span class="hours-cal-title" id="hoursCalTitle"></span>
-                <div class="tpk-cal-nav">
-                  <button class="btn-icon" id="hoursCalPrev" type="button" aria-label="Vorheriger Monat">‹</button>
-                  <button class="btn-icon" id="hoursCalNext" type="button" aria-label="Nächster Monat">›</button>
+
+              <!-- Öffnungstage je Standort (Enterprise, nur Inhaber) -->
+              <div class="ga-detail" id="hoursStandortSection" hidden>
+                <button type="button" class="ga-zurueck" data-ga-zurueck><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14 6-6 6 6 6"/></svg>Verfügbarkeit</button>
+                <h2>Öffnungstage</h2>
+                <p class="ga-unter">Geschlossene Tage sind im Kalender ausgegraut und nicht buchbar. Änderungen gelten sofort.</p>
+                <div class="ga-formular">
+                  <div class="ga-feld"><label for="hoursStandortSelect">Standort</label><select id="hoursStandortSelect"></select></div>
+                  <div class="wz-oeffnung" id="hoursStandortDays"></div>
                 </div>
               </div>
-              <div class="hours-cal-grid" id="hoursMiniCal"></div>
-            </div>
-            <div class="hours-cal-right">
-              <div class="hours-day-summary">
-                <div class="tpk-slots-day" id="hoursSelectedDayHead">Sondertage</div>
-                <div id="hoursSelectedDayDetail" style="font-size:13px;color:var(--text-main);margin-top:4px;">Wählen Sie einen Tag im Kalender, um Status oder Sondertag festzulegen.</div>
-              </div>
-              <h3 style="margin-top:14px;">Sondertage</h3>
-              <div id="specialDaysList" class="special-days-list"></div>
-              <div class="special-day-form">
-                <div class="form-row">
-                  <div class="form-group">
-                    <label class="form-label">Von</label>
-                    <input type="date" class="form-input" id="sdDate" />
+
+              <!-- Sondertage (nur Inhaber) -->
+              <div class="ga-detail hours-calendar-section" id="hoursSondertage" hidden>
+                <button type="button" class="ga-zurueck" data-ga-zurueck><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14 6-6 6 6 6"/></svg>Verfügbarkeit</button>
+                <h2>Sondertage</h2>
+                <p class="ga-unter">Urlaub, Feiertage und abweichende Zeiten der ganzen Praxis</p>
+                <div class="wz-sonder">
+                  <div>
+                    <div class="hours-cal-header">
+                      <span class="hours-cal-title" id="hoursCalTitle"></span>
+                      <div class="tpk-cal-nav">
+                        <button class="btn-icon" id="hoursCalPrev" type="button" aria-label="Vorheriger Monat">‹</button>
+                        <button class="btn-icon" id="hoursCalNext" type="button" aria-label="Nächster Monat">›</button>
+                      </div>
+                    </div>
+                    <div class="hours-cal-grid" id="hoursMiniCal"></div>
+                    <div class="hours-cal-legend">
+                      <span><span class="dot open"></span> Geöffnet</span>
+                      <span><span class="dot closed"></span> Geschlossen</span>
+                      <span><span class="dot holiday"></span> Feiertag</span>
+                      <span><span class="dot special"></span> Sondertermin</span>
+                    </div>
+                    <p class="ga-block-text">Reguläre Tage von <span id="hoursCalInfoName"></span>: <span id="hoursCalInfoSummary"></span><span id="hoursCalInfoStandort" hidden></span><span id="hoursCalInfoMonogram" hidden></span></p>
                   </div>
-                  <div class="form-group">
-                    <label class="form-label">Bis</label>
-                    <input type="date" class="form-input" id="sdBis" />
+                  <div class="special-day-form ga-formular">
+                    <p class="ga-frage" id="hoursSelectedDayHead">Sondertag eintragen</p>
+                    <div class="ga-block-text" id="hoursSelectedDayDetail">Tag im Kalender wählen oder Datum eintragen.</div>
+                    <div class="wz-paar">
+                      <div class="ga-feld"><label for="sdDate">Von</label><input type="date" id="sdDate"></div>
+                      <div class="ga-feld"><label for="sdBis">Bis</label><input type="date" id="sdBis"></div>
+                    </div>
+                    <div class="ga-feld"><label for="sdType">Art</label>
+                      <select id="sdType">
+                        <option value="closed">Geschlossen</option>
+                        <option value="holiday">Feiertag</option>
+                        <option value="special">Sondertermin</option>
+                      </select>
+                    </div>
+                    <div class="wz-paar">
+                      <div class="ga-feld"><label for="sdStartTime">Uhrzeit von (optional)</label><input type="time" id="sdStartTime"></div>
+                      <div class="ga-feld"><label for="sdEndTime">Uhrzeit bis (optional)</label><input type="time" id="sdEndTime"></div>
+                    </div>
+                    <div class="ga-feld"><label for="sdNote">Notiz</label><input type="text" id="sdNote" placeholder="z. B. Betriebsurlaub"></div>
+                    <div class="ga-knoepfe"><button type="button" class="ga-btn ga-btn-haupt" id="sdAddBtn">Sondertag eintragen</button></div>
                   </div>
                 </div>
-                <div class="form-row">
-                  <div class="form-group">
-                    <label class="form-label">Von Zeit <span
-                        style="color:var(--text-faint);font-size:11px;">(optional)</span></label>
-                    <input type="time" class="form-input" id="sdStartTime" />
-                  </div>
-                  <div class="form-group">
-                    <label class="form-label">Bis Zeit <span
-                        style="color:var(--text-faint);font-size:11px;">(optional)</span></label>
-                    <input type="time" class="form-input" id="sdEndTime" />
-                  </div>
-                </div>
-                <label class="form-label">Typ</label>
-                <select class="form-select" id="sdType">
-                  <option value="closed">Geschlossen</option>
-                  <option value="holiday">Feiertag</option>
-                  <option value="special">Sondertermin</option>
-                </select>
-                <label class="form-label">Notiz</label>
-                <input type="text" class="form-input" id="sdNote" placeholder="z. B. Urlaub, Geburtstag..." />
-                <button class="btn-primary" id="sdAddBtn" style="margin-top:12px;">Hinzufügen</button>
+                <div class="ga-block"><p class="ga-frage">Eingetragene Sondertage</p><div id="specialDaysList" class="special-days-list"></div></div>
               </div>
+
+              <!-- Räume: montiert module/planung-bruecke.js -->
+              <div class="ga-detail" id="hoursRaeume" hidden><button type="button" class="ga-zurueck" data-ga-zurueck><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14 6-6 6 6 6"/></svg>Verfügbarkeit</button></div>
             </div>
           </div>
         </section>
@@ -1081,17 +974,6 @@
 
         <!-- ===== PANEL 7: B2B ===== -->
         <section class="panel" id="panel-b2b">
-          <div class="panel-header">
-            <div>
-              <h2 data-i18n="nav_b2b">B2B</h2>
-              <p class="panel-sub" data-i18n="b2b_sub">Geschäftskontakte & KI-Assistent</p>
-            </div>
-            <div class="panel-actions">
-              <button class="btn-primary" id="b2bAddBtn" data-i18n="b2b_add">+ Kontakt</button>
-            </div>
-          </div>
-
-          <!-- SETUP WIZARD -->
           <div class="b2b-setup-card" id="b2bSetupCard" hidden>
             <div class="setup-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;display:inline-block;flex-shrink:0;"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22 6 12 13 2 6"/></svg></div>
             <h3 class="setup-heading">B2B E-Mail einrichten</h3>
@@ -1115,49 +997,28 @@
               </div>
             </div>
             <button class="btn-primary setup-finish-btn" id="b2bSetupFinishBtn" disabled>Einrichtung abschließen ✓</button>
+            <button type="button" class="btn-outline-sm setup-vorab" data-post-vorab="b2bAddBtn">Neuer Kontakt</button>
           </div>
 
-          <!-- MAIN CONTENT -->
-          <div id="b2bMainContent" hidden>
-            <div class="b2b-from-bar">
-              <div class="from-bar-info">
-                <span class="from-bar-name" id="b2bFromName">—</span>
-                <span class="from-bar-sep">·</span>
-                <span class="from-bar-email" id="b2bFromEmail">—</span>
-                <span class="from-bar-badge from-bar-badge--off" id="b2bMailStatusBadge">Nicht eingerichtet</span>
+          <div class="ga" id="b2bMainContent" hidden>
+            <div class="ga-links">
+              <div class="ga-oben">
+                <div class="ga-kopf"><h2 data-i18n="nav_b2b">Zuweiser</h2><button type="button" class="ga-rund" id="b2bAddBtn" aria-label="Neuer Kontakt" title="Neuer Kontakt"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button></div>
+                <input type="search" class="ga-suche" id="b2bSearch" placeholder="Firma oder Person" aria-label="Firma oder Person" autocomplete="off">
               </div>
-              <button class="btn-ghost-sm" id="b2bConfigBtn"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;margin-right:4px;"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>Konfiguration</button>
+              <button type="button" class="ga-e" data-ga-id="b2b-assistent" aria-current="true"><span class="ga-e-name">Mail-Assistent</span><span class="ga-e-rechts"></span><span class="ga-e-unten">Beschreiben, die KI entwirft</span></button>
+              <p class="ga-info ga-info--trenner">Kontakte</p>
+              <div class="ga-liste" id="b2bTableBody"></div>
+              <p class="ga-leer" id="b2bEmpty" hidden></p>
             </div>
-
-            <div class="b2b-layout">
-              <div>
-                <div class="filter-bar" style="margin-bottom:12px;">
-                  <input class="search-input" id="b2bSearch" type="text" placeholder="Suchen..."
-                    style="margin-left:0;width:220px;" />
-                </div>
-                <div class="table-wrap">
-                  <table class="data-table">
-                    <thead>
-                      <tr>
-                        <th data-i18n="b2b_company">Unternehmen</th>
-                        <th data-i18n="b2b_contact">Ansprechpartner</th>
-                        <th data-i18n="lead_phone">Telefon</th>
-                        <th data-i18n="b2b_status">Status</th>
-                        <th></th>
-                      </tr>
-                    </thead>
-                    <tbody id="b2bTableBody"></tbody>
-                  </table>
-                  <div id="b2bEmpty" class="table-empty" hidden data-i18n="b2b_empty">Noch keine B2B-Kontakte.</div>
-                </div>
-              </div>
-
-              <div class="ai-chat-card">
-                <div class="ai-chat-header">
-                  <div class="ai-dot"></div>
-                  <span>KI Mail-Assistent</span>
-                  <span class="ai-from-badge" id="aiFromBadge"></span>
-                </div>
+            <div class="ga-rechts">
+              <div class="ga-detail" id="b2bPerson" hidden></div>
+              <div class="ga-detail" id="b2bAssistent">
+                <button type="button" class="ga-zurueck" data-ga-zurueck><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14 6-6 6 6 6"/></svg>Zuweiser</button>
+                <h2>Mail-Assistent</h2>
+                <p class="ga-unter">Absender: <span id="b2bFromName">—</span>, <span id="b2bFromEmail">—</span> <span class="from-bar-badge from-bar-badge--off" id="b2bMailStatusBadge">Nicht eingerichtet</span><span id="aiFromBadge" hidden></span></p>
+                <p class="ga-unter"><button type="button" class="ga-link" id="b2bConfigBtn">Absender und Signatur ändern</button></p>
+                <div class="pa-chat">
                 <div class="ai-messages" id="aiMessages">
                   <div class="msg-bubble ai">Hallo! Beschreiben Sie, was Sie tun möchten, z. B.: „Bitte Dr. Muster um
                     eine Folgeverordnung KG für unsere gemeinsame Patientin und frage nach dem Befundbericht."</div>
@@ -1167,6 +1028,7 @@
                   <textarea id="aiInput" disabled placeholder="Befehl eingeben oder Mikrofon drücken..." rows="1"></textarea>
                   <button class="btn-primary" id="aiSendBtn" disabled>→</button>
                 </div>
+                </div>
               </div>
             </div>
           </div>
@@ -1174,16 +1036,6 @@
 
         <!-- ===== PANEL: B2C MAIL ===== -->
         <section class="panel" id="panel-b2c">
-          <div class="panel-header">
-            <div>
-              <h2 data-i18n="nav_b2c">B2C Mail</h2>
-              <p class="panel-sub" data-i18n="b2c_sub">Patientenmailings & KI-Assistent</p>
-            </div>
-            <div class="panel-actions">
-              <button class="btn-primary" id="b2cComposeBtn"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;display:inline-block;flex-shrink:0;"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22 6 12 13 2 6"/></svg> Neue Mail</button>
-            </div>
-          </div>
-
           <div class="b2b-setup-card" id="b2cSetupCard" hidden>
             <div class="setup-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;display:inline-block;flex-shrink:0;"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22 6 12 13 2 6"/></svg></div>
             <h3 class="setup-heading">E-Mail einrichten</h3>
@@ -1207,55 +1059,37 @@
               </div>
             </div>
             <button class="btn-primary setup-finish-btn" id="b2cSetupFinishBtn" disabled>Einrichtung abschließen ✓</button>
+            <button type="button" class="btn-outline-sm setup-vorab" data-post-vorab="b2cComposeBtn">Neue E-Mail</button>
           </div>
 
-          <div id="b2cMainContent" hidden>
-            <div class="b2b-from-bar">
-              <div class="from-bar-info">
-                <span class="from-bar-name" id="b2cFromName">—</span>
-                <span class="from-bar-sep">·</span>
-                <span class="from-bar-email" id="b2cFromEmail">—</span>
-                <span class="from-bar-badge from-bar-badge--off" id="b2cMailStatusBadge">Nicht eingerichtet</span>
+          <div class="ga" id="b2cMainContent" hidden>
+            <div class="ga-links">
+              <div class="ga-oben">
+                <div class="ga-kopf"><h2 data-i18n="nav_b2c">Patientenpost</h2><button type="button" class="ga-rund" id="b2cComposeBtn" aria-label="Neue E-Mail" title="Neue E-Mail"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button></div>
+                <input type="search" class="ga-suche" id="b2cSearch" placeholder="Name, E-Mail oder Telefon" aria-label="Name, E-Mail oder Telefon" autocomplete="off">
               </div>
-              <button class="btn-ghost-sm" id="b2cConfigBtn"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;margin-right:4px;"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>Konfiguration</button>
+              <button type="button" class="ga-e" data-ga-id="b2c-assistent" aria-current="true"><span class="ga-e-name">Mail-Assistent</span><span class="ga-e-rechts"></span><span class="ga-e-unten">Beschreiben, die KI entwirft</span></button>
+              <p class="ga-info ga-info--trenner">Patienten</p>
+              <div class="ga-liste" id="b2cTableBody"></div>
+              <p class="ga-leer" id="b2cEmpty" hidden></p>
             </div>
-
-            <div class="filter-bar" style="margin-bottom:12px;margin-top:16px;">
-              <input class="search-input" id="b2cSearch" type="text" placeholder="Kunden suchen…"
-                style="margin-left:0;width:260px;" />
-            </div>
-            <div class="b2b-layout" style="margin-top:16px;">
-              <div>
-                <div class="table-wrap">
-                  <table class="data-table">
-                    <thead>
-                      <tr>
-                        <th data-i18n="lead_title">Name</th>
-                        <th data-i18n="lead_email">E-Mail</th>
-                        <th data-i18n="lead_phone">Telefon</th>
-                        <th data-i18n="lead_status">Status</th>
-                        <th></th>
-                      </tr>
-                    </thead>
-                    <tbody id="b2cTableBody"></tbody>
-                  </table>
-                  <div id="b2cEmpty" class="table-empty" hidden>Noch keine Kunden vorhanden.</div>
-                </div>
-              </div>
-              <div class="ai-chat-card">
-                <div class="ai-chat-header">
-                  <div class="ai-dot"></div>
-                  <span>KI Mail-Assistent</span>
-                  <span class="ai-from-badge" id="b2cAiFromBadge"></span>
-                </div>
+            <div class="ga-rechts">
+              <div class="ga-detail" id="b2cPerson" hidden></div>
+              <div class="ga-detail" id="b2cAssistent">
+                <button type="button" class="ga-zurueck" data-ga-zurueck><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14 6-6 6 6 6"/></svg>Patientenpost</button>
+                <h2>Mail-Assistent</h2>
+                <p class="ga-unter">Absender: <span id="b2cFromName">—</span>, <span id="b2cFromEmail">—</span> <span class="from-bar-badge from-bar-badge--off" id="b2cMailStatusBadge">Nicht eingerichtet</span><span id="b2cAiFromBadge" hidden></span></p>
+                <p class="ga-unter"><button type="button" class="ga-link" id="b2cConfigBtn">Absender und Signatur ändern</button></p>
+                <div class="pa-chat">
                 <div class="ai-messages" id="b2cAiMessages">
-                  <div class="msg-bubble ai">Hallo! Beschreiben Sie was Sie tun möchten, z.B.: "Schicke eine
-                    Erinnerungsmail an alle Kunden die noch nicht gebucht haben."</div>
+                  <div class="msg-bubble ai">Hallo! Beschreiben Sie, was Sie tun möchten, z. B.: „Schreibe eine
+                    Erinnerung an den Termin am Montag.“</div>
                 </div>
                 <div class="ai-input-row">
                   <button class="btn-icon" id="b2cAiVoiceBtn" disabled title="Spracheingabe"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;display:inline-block;flex-shrink:0;"><rect x="9" y="2" width="6" height="11" rx="3"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg></button>
                   <textarea id="b2cAiInput" disabled placeholder="Befehl eingeben oder Mikrofon drücken..." rows="1"></textarea>
                   <button class="btn-primary" id="b2cAiSendBtn" disabled>→</button>
+                </div>
                 </div>
               </div>
             </div>
@@ -1537,137 +1371,82 @@
              war sie deshalb leer. Die Töpfe bleiben in der Datenbank getrennt
              (db/README.md §2), zusammengelegt ist nur die Ansicht.
              Code: module/verordnung-liste.js + module/verordnung-detail.js -->
+        <!-- Geteilter Aufbau (21.12.2026): links die Verordnungen, rechts erst kurz, auf Wunsch ganz. -->
         <section class="panel" id="panel-verordnungen">
-          <div class="panel-header">
-            <div>
-              <h2>Verordnungen</h2>
-              <p class="panel-sub">Muster-13-Verordnungen verwalten</p>
+          <div class="ga" id="vordGeteilt">
+            <div class="ga-links">
+              <div class="ga-oben">
+                <div class="ga-kopf">
+                  <h2>Verordnungen</h2>
+                  <button type="button" class="ga-rund" id="vordNeueBtn" aria-label="Neue Verordnung" title="Neue Verordnung"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+                </div>
+                <input type="search" id="vordSuche" class="ga-suche" placeholder="Name, Stand oder Nummer" aria-label="Verordnungen durchsuchen" autocomplete="off">
+                <div class="ga-seg" id="vordFilter" role="group" aria-label="Verordnungen nach Stand">
+                  <button type="button" data-filter="zutun" aria-pressed="true">Zu tun</button>
+                  <button type="button" data-filter="alle" aria-pressed="false">Alle</button>
+                </div>
+              </div>
+              <div id="vordListEmpty" hidden></div>
+              <p id="vordSucheInfo" class="ga-info" role="status" hidden></p>
+              <div id="vordTbody" class="ga-liste"></div>
             </div>
-            <button class="btn-primary" id="vordNeueBtn" style="flex-shrink:0;">+ Neue Verordnung</button>
-          </div>
-
-          <!-- Obere Hälfte: die Liste -->
-          <div class="card">
-            <div class="table-wrap">
-              <table class="data-table">
-                <thead>
-                  <tr>
-                    <th>Nachname</th>
-                    <th>Vorname</th>
-                    <th>Datum</th>
-                    <th>Belegnummer</th>
-                    <th>Bereich</th>
-                    <th>Einheiten</th>
-                    <th>Status</th>
-                  </tr>
-                </thead>
-                <tbody id="vordTbody" style="transition:opacity .15s ease;"></tbody>
-              </table>
-            </div>
-            <div id="vordListEmpty" class="table-empty" hidden>Keine Verordnungen vorhanden.</div>
-          </div>
-
-          <!-- Untere Hälfte: die ausgewählte Verordnung.
-               Steht dauerhaft da (nicht `hidden`), damit die Seite beim
-               Auswählen nicht springt; ohne Auswahl trägt sie einen Hinweis. -->
-          <div class="card" id="vordDetailPanel" style="margin-top:14px;">
-            <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px;">
-              <h3 id="vordDetailName" style="margin:0;font-size:16px;font-weight:700;color:var(--text-main);">Verordnung</h3>
-              <button id="vordDetailClose" class="btn-ghost btn-sm" aria-label="Verordnung schließen"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>Schließen</button>
-            </div>
-            <div id="vordDetailContent" style="font-size:13px;color:var(--text-muted);transition:opacity .15s ease;">
-              Wählen Sie oben eine Verordnung aus.
+            <div class="ga-rechts">
+              <div id="vordKurz" class="ga-detail"></div>
+              <div id="vordDetailPanel" class="ga-voll" hidden>
+                <button type="button" id="vordDetailClose" class="ga-zurueck ga-zurueck--immer" aria-label="Verordnung schließen"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14 6-6 6 6 6"/></svg>Schließen</button>
+                <h2 id="vordDetailName">Verordnung</h2>
+                <div id="vordDetailContent"></div>
+              </div>
             </div>
           </div>
         </section>
 
         <!-- ===== PANEL: KASSENABRECHNUNG (§ 302 SGB V) ===== -->
         <section class="panel" id="panel-abrechnung">
-          <div class="panel-header">
-            <div>
-              <h2 data-i18n="nav_abrechnung">§302-Abrechnung vorbereiten</h2>
-              <p class="panel-sub" data-i18n="abrechnung_sub">Sammelrechnung § 302 SGB V an Krankenkassen vorbereiten</p>
-            </div>
-          </div>
-
-          <!-- Drei Ansichten statt vier Assistentenstufen (archive/rapor/ABRECHNUNG_BILDSCHIRM_PLAN.md,
-               Phase 0.3 + 1). Der Umschalter sitzt in module/abrechnung-ansicht.js und
-               findet die Bereiche ueber [data-ab-ansicht]; die Knoepfe ueber [data-ab-goto].
-               Der Einstieg erscheint IMMER zuerst — er wird nicht uebersprungen, auch
-               wenn eine der beiden Listen leer ist ("ilk basta sana iki secenek sunacak",
-               Kemal 08.09.2026). -->
-
-          <!-- ANSICHT: Einstieg -->
-          <div data-ab-ansicht="einstieg">
-            <div class="card" style="display:flex;gap:14px;flex-wrap:wrap;align-items:stretch;">
-              <button class="btn-primary" data-ab-goto="neu"
-                style="flex:1 1 260px;text-align:left;padding:18px 20px;display:flex;flex-direction:column;gap:4px;align-items:flex-start;">
-                <span style="font-size:15px;font-weight:600;">Neue Abrechnung</span>
-                <span id="abEinstiegNeuInfo" style="font-size:12px;opacity:.85;font-weight:400;">—</span>
+          <!-- Geteilter Aufbau (22.12.2026). Beide Wege stehen sofort nebeneinander links (Kemal 08.09.2026: „zwei Möglichkeiten
+               anbieten"), nichts ist vorausgewählt. Rechts genau eine Ansicht: module/abrechnung-ansicht.js findet sie über
+               [data-ab-ansicht], die Knöpfe über [data-ab-goto]. Liste: module/abrechnung-verlauf.js, Datei:
+               module/abrechnung-detail.js, gekoppelt über module/signal.js ('abrechnung:gewaehlt'). -->
+          <div class="ga" id="abGeteilt">
+            <div class="ga-links">
+              <div class="ga-oben"><div class="ga-kopf"><h2 data-i18n="nav_abrechnung">§302-Abrechnung vorbereiten</h2></div></div>
+              <button type="button" class="ga-e" data-ab-goto="neu" data-ga-id="neu" aria-current="false">
+                <span class="ga-e-name">Neue Abrechnung</span><span class="ga-e-rechts"></span>
+                <span class="ga-e-unten" id="abEinstiegNeuInfo">—</span>
               </button>
-              <button class="btn-ghost" data-ab-goto="bisherige"
-                style="flex:1 1 260px;text-align:left;padding:18px 20px;display:flex;flex-direction:column;gap:4px;align-items:flex-start;border:1px solid var(--border);border-radius:10px;">
-                <span style="font-size:15px;font-weight:600;color:var(--text-main);">Bisherige Abrechnungen</span>
-                <span id="abEinstiegAltInfo" style="font-size:12px;color:var(--text-muted);font-weight:400;">—</span>
-              </button>
-            </div>
-          </div>
-
-          <!-- ANSICHT: Neu -->
-          <div data-ab-ansicht="neu" hidden>
-            <button class="btn-ghost" data-ab-goto="einstieg" style="margin-bottom:12px;font-size:13px;">‹ Zurück</button>
-            <div class="card">
-              <h3 style="font-size:16px;font-weight:600;margin-bottom:6px;">Neue Abrechnung</h3>
-              <p id="abAuswahlHinweis" style="font-size:13px;color:var(--text-muted);margin-bottom:14px;">
-                Je Kasse entsteht eine eigene Datei mit eigenem Begleitzettel. Der Hinweis über der Liste sagt vor dem
-                Klick, wie viele Dateien und Umschläge daraus werden.
-              </p>
-              <div id="abAuswahlContent"></div>
-            </div>
-          </div>
-
-          <!-- ANSICHT: Bisherige — obere/untere Haelfte, Muster panel-verordnungen.
-               Oben module/abrechnung-verlauf.js, unten module/abrechnung-detail.js,
-               gekoppelt ueber module/signal.js ('abrechnung:gewaehlt'). -->
-          <div data-ab-ansicht="bisherige" hidden>
-            <button class="btn-ghost" data-ab-goto="einstieg" style="margin-bottom:12px;font-size:13px;">‹ Zurück</button>
-
-            <!-- Obere Haelfte: die Dateiliste. Vorgabe „offen zuerst, dann Datum
-                 absteigend"; ein Klick auf eine Spalte schaltet auf reine
-                 Spaltensortierung, ein dritter Klick zurueck zur Vorgabe. -->
-            <div class="card">
-              <h3 style="font-size:16px;font-weight:600;margin-bottom:4px;">Bisherige Abrechnungen</h3>
-              <p style="font-size:12px;color:var(--text-muted);margin-bottom:12px;">
-                Offen zuerst. Spaltenüberschrift anklicken, um nach dieser Spalte zu sortieren.
-              </p>
-              <div class="table-wrap">
-                <table class="data-table">
-                  <thead id="abVerlaufKopf">
-                    <tr>
-                      <th data-sort="datei"  style="cursor:pointer;white-space:nowrap;">Datei <span class="sort-icon"></span></th>
-                      <th data-sort="kasse"  style="cursor:pointer;">Krankenkasse <span class="sort-icon"></span></th>
-                      <th data-sort="datum"  style="cursor:pointer;white-space:nowrap;">Erstellt <span class="sort-icon"></span></th>
-                      <th data-sort="belege" style="cursor:pointer;text-align:center;">Belege <span class="sort-icon"></span></th>
-                      <th data-sort="soll"   style="cursor:pointer;text-align:right;">Kassenanteil <span class="sort-icon"></span></th>
-                      <th data-sort="offen"  style="cursor:pointer;text-align:right;">Offen <span class="sort-icon"></span></th>
-                      <th data-sort="status" style="cursor:pointer;">Status <span class="sort-icon"></span></th>
-                    </tr>
-                  </thead>
-                  <tbody id="abVerlaufTbody" style="transition:opacity .15s ease;"></tbody>
-                </table>
+              <h3 class="ga-info ga-info--trenner">Bisherige Abrechnungen</h3>
+              <p class="ga-info" id="abEinstiegAltInfo">—</p>
+              <div class="ab-sortierung" id="abVerlaufKopf">
+                <select class="form-select" id="abVerlaufSort" aria-label="Sortieren nach">
+                  <option value="">Offen zuerst</option>
+                  <option value="datum">Datum</option>
+                  <option value="kasse">Krankenkasse</option>
+                  <option value="offen">Offener Betrag</option>
+                  <option value="soll">Kassenanteil</option>
+                  <option value="belege">Anzahl Belege</option>
+                  <option value="status">Status</option>
+                  <option value="datei">Dateiname</option>
+                </select>
+                <button type="button" class="ga-btn" id="abVerlaufRichtung" hidden><span class="sort-icon" aria-hidden="true"></span></button>
               </div>
-              <div id="abVerlaufEmpty" class="table-empty" hidden>Noch keine Abrechnungen erstellt.</div>
+              <div class="ga-liste" id="abVerlaufTbody"></div>
+              <p class="ga-leer" id="abVerlaufEmpty" hidden>Noch keine Abrechnungen erstellt.</p>
             </div>
-
-            <!-- Untere Haelfte: die gewaehlte Datei. Steht dauerhaft da (nicht
-                 `hidden`), damit die Seite beim Auswaehlen nicht springt. -->
-            <div class="card" id="abDetailPanel" style="margin-top:14px;">
-              <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px;">
-                <h3 id="abDetailTitel" style="margin:0;font-size:16px;font-weight:700;color:var(--text-main);">Abrechnung</h3>
-                <button id="abDetailClose" class="btn-ghost btn-sm">✕ Auswahl aufheben</button>
+            <div class="ga-rechts">
+              <p class="ga-leer" data-ab-ansicht="einstieg">Wählen Sie „Neue Abrechnung“ oder eine bisherige Abrechnung.</p>
+              <div class="ga-detail ga-detail--breit" data-ab-ansicht="neu" hidden>
+                <button type="button" class="ga-zurueck" data-ab-goto="einstieg"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14 6-6 6 6 6"/></svg>Abrechnungen</button>
+                <h2>Neue Abrechnung</h2>
+                <p id="abAuswahlHinweis" class="ga-unter ga-abstand">
+                  Je Kasse entsteht eine eigene Datei mit eigenem Begleitzettel. Der Hinweis über der Liste sagt vor dem
+                  Klick, wie viele Dateien und Umschläge daraus werden.
+                </p>
+                <div id="abAuswahlContent"></div>
               </div>
-              <div id="abDetailContent" style="font-size:13px;color:var(--text-muted);transition:opacity .15s ease;">
-                Wählen Sie oben eine Abrechnung aus.
+              <div class="ga-detail" data-ab-ansicht="bisherige" id="abDetailPanel" hidden>
+                <button type="button" class="ga-zurueck" id="abDetailClose" data-ga-zurueck><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14 6-6 6 6 6"/></svg>Abrechnungen</button>
+                <h2 id="abDetailTitel">Abrechnung</h2>
+                <div id="abDetailContent"></div>
               </div>
             </div>
           </div>
@@ -1752,66 +1531,24 @@
 
         <!-- ===== PANEL: MAHNWESEN ===== -->
         <section class="panel" id="panel-mahnwesen">
-          <div class="panel-header">
-            <div>
-              <h2>Mahnwesen</h2>
-              <p class="panel-sub">Offene Zuzahlungen verwalten &amp; Mahnbriefe erstellen</p>
-            </div>
-          </div>
-
-          <!-- Summary bar -->
-          <div class="card" style="margin-bottom:16px;display:flex;gap:24px;flex-wrap:wrap;background:var(--bg-card);border:1px solid var(--border);">
-            <div id="mwSummary" style="display:flex;gap:24px;flex-wrap:wrap;padding:4px 0;">
-              <span style="color:var(--text-muted);font-size:13px;">Lade…</span>
-            </div>
-          </div>
-
-          <div class="card" style="background:var(--bg-card);border:1px solid var(--border);">
-            <div class="table-wrap">
-              <table class="data-table">
-                <thead>
-                  <tr>
-                    <th>Patient</th>
-                    <th style="text-align:right;">Zuzahlung</th>
-                    <th>Letzte Mahnung</th>
-                    <th>Stufe</th>
-                    <th>Status</th>
-                    <th>Aktionen</th>
-                  </tr>
-                </thead>
-                <tbody id="mahnwesenBody"></tbody>
-              </table>
-              <div id="mahnwesenEmpty" class="table-empty" style="padding:20px;text-align:center;color:var(--text-muted);" hidden>
-                Keine offenen Zuzahlungen. Alle Patienten haben bezahlt.
+          <div class="ga" id="mwGeteilt">
+            <div class="ga-links">
+              <div class="ga-oben">
+                <div class="ga-kopf"><h2>Mahnwesen</h2></div>
+                <div class="ga-seg" id="mwFilter" role="group" aria-label="Forderungen eingrenzen">
+                  <button type="button" data-filter="zutun" aria-pressed="false">Zu tun</button>
+                  <button type="button" data-filter="alle" aria-pressed="false">Alle</button>
+                </div>
+                <input type="search" id="mwSuche" class="ga-suche" placeholder="Name oder Rechnung" aria-label="Forderung suchen" autocomplete="off" hidden>
               </div>
+              <p id="mwSummary" class="ga-info" role="status" hidden></p>
+              <div id="mahnwesenBody" class="ga-liste"></div>
+              <p id="mahnwesenEmpty" class="ga-leer" hidden></p>
+              <div id="ausfallBody" class="ga-liste"></div>
+              <p id="mwPosten" class="ga-info" hidden></p>
+              <p id="ausfallEmpty" class="ga-info ga-rot" hidden>Die Ausfallrechnungen konnten nicht geladen werden.</p>
             </div>
-          </div>
-
-          <!-- Ausfallrechnungen -->
-          <div class="card" style="margin-top:20px;background:var(--bg-card);border:1px solid var(--border);">
-            <div style="padding:14px 16px 0;">
-              <h3 style="margin:0;font-size:15px;">Ausfallrechnungen</h3>
-              <p style="margin:4px 0 10px;font-size:12px;color:var(--text-muted);">Ausfallhonorare bei No-Show / kurzfristiger Absage (aktivierbar in den Einstellungen unter „Ausfallgebühr“)</p>
-            </div>
-            <div class="table-wrap">
-              <table class="data-table">
-                <thead>
-                  <tr>
-                    <th>Nr.</th>
-                    <th>Patient</th>
-                    <th>Termin</th>
-                    <th>Grund</th>
-                    <th style="text-align:right;">Betrag</th>
-                    <th>Status</th>
-                    <th>Aktionen</th>
-                  </tr>
-                </thead>
-                <tbody id="ausfallBody"></tbody>
-              </table>
-              <div id="ausfallEmpty" class="table-empty" style="padding:20px;text-align:center;color:var(--text-muted);" hidden>
-                Keine Ausfallrechnungen vorhanden.
-              </div>
-            </div>
+            <div class="ga-rechts"><div id="mwDetail" class="ga-detail"></div></div>
           </div>
         </section>
 
@@ -1843,51 +1580,24 @@
 
         <!-- ===== PANEL: WARTELISTE (Bekleme Listesi) ===== -->
         <section class="panel" id="panel-warteliste">
-          <div class="panel-header">
-            <div>
-              <h2>Warteliste</h2>
-              <p class="panel-sub">Patienten auf der Warteliste verwalten &amp; bei Lücken automatisch benachrichtigen</p>
-            </div>
-            <button class="btn-primary" id="wlAddBtn" style="gap:6px;">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;display:inline-block;flex-shrink:0;"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
-              Hinzufügen
-            </button>
-          </div>
-
-          <!-- Özet bar -->
-          <div class="card" style="margin-bottom:16px;display:flex;gap:24px;flex-wrap:wrap;align-items:center;background:var(--bg-card);border:1px solid var(--border);">
-            <div id="wlSummary" style="display:flex;gap:24px;flex-wrap:wrap;padding:4px 0;">
-              <span style="color:var(--text-muted);font-size:13px;">Lade…</span>
-            </div>
-            <!-- Wer vermittelt wurde, verschwand bisher aus der Liste. Sagt er
-                 danach ab, muss man ihn wiederfinden — dafür der zweite Reiter. -->
-            <div id="wlStatusTabs" style="display:flex;gap:6px;margin-left:auto;">
-              <button type="button" class="btn-primary" data-wl-status="waiting" style="font-size:12px;padding:5px 12px;">Wartend</button>
-              <button type="button" class="btn-ghost" data-wl-status="matched" style="font-size:12px;padding:5px 12px;">Vermittelt</button>
-            </div>
-          </div>
-
-          <div class="card" style="background:var(--bg-card);border:1px solid var(--border);">
-            <div class="table-wrap">
-              <table class="data-table">
-                <thead>
-                  <tr>
-                    <th>Patient</th>
-                    <th>Leistung</th>
-                    <th>Bevorzugte Tage</th>
-                    <th>Uhrzeit</th>
-                    <th>Priorität</th>
-                    <th>Eingetragen</th>
-                    <th>Aktionen</th>
-                  </tr>
-                </thead>
-                <tbody id="wlTableBody"></tbody>
-              </table>
-              <div id="wlEmpty" class="table-empty" style="padding:32px;text-align:center;color:var(--text-muted);" hidden>
-                <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" style="opacity:0.3;display:block;margin:0 auto 12px;"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
-                <span id="wlEmptyText">Keine Patienten auf der Warteliste.</span>
+          <div class="ga" id="wlGeteilt">
+            <div class="ga-links">
+              <div class="ga-oben">
+                <div class="ga-kopf">
+                  <h2>Warteliste</h2>
+                  <button type="button" class="ga-rund" id="wlAddBtn" aria-label="Patient auf die Warteliste setzen" title="Patient auf die Warteliste setzen"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+                </div>
+                <!-- Vermittelte bleiben erreichbar: Sagt jemand danach ab, führt ein Knopf zurück auf die Liste. -->
+                <div class="ga-seg" id="wlStatusTabs" role="group" aria-label="Einträge nach Stand">
+                  <button type="button" data-wl-status="waiting" aria-pressed="true">Wartend</button>
+                  <button type="button" data-wl-status="matched" aria-pressed="false">Vermittelt</button>
+                </div>
               </div>
+              <p id="wlSummary" class="ga-info" role="status" hidden></p>
+              <div id="wlTableBody" class="ga-liste"></div>
+              <div id="wlEmpty" hidden><p id="wlEmptyText" class="ga-leer">Niemand wartet auf einen Termin.</p></div>
             </div>
+            <div class="ga-rechts"><div id="wlDetail" class="ga-detail"></div></div>
           </div>
         </section>
 
@@ -1987,187 +1697,126 @@
 
         <!-- ===== PANEL: NOTIZEN ===== -->
         <section class="panel" id="panel-notizen">
-          <div class="panel-header">
-            <div>
-              <h2 data-i18n="nav_notizen">Notizen</h2>
-              <p class="panel-sub">Arzt- und Therapeutennotizen je Patient</p>
+          <div class="ga" id="notesPatientWrap">
+            <div class="ga-links">
+              <div class="ga-oben">
+                <div class="ga-kopf"><h2 data-i18n="nav_notizen">Notizen</h2><span data-ga-mehr></span></div>
+                <input type="search" class="ga-suche" id="notesPatientInput" placeholder="Name, Geburtsdatum oder Telefon" aria-label="Patient suchen" autocomplete="off">
+                <input type="hidden" id="notesPatient">
+              </div>
+              <div class="ga-liste" id="notesPatientList"></div>
+            </div>
+            <div class="ga-rechts">
+              <div class="ga-detail" id="notesDetail">
+                <button type="button" class="ga-zurueck" data-ga-zurueck><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14 6-6 6 6 6"/></svg>Notizen</button>
+                <h2 id="notizenPatientenTitel" hidden></h2>
+                <p id="notesUnter" class="ga-unter" hidden></p>
+                <div id="notesForm" class="ga-formular" hidden>
+                  <div class="ga-feld" id="notesStammdatenWrap" hidden>
+                    <span class="ga-feld-titel">Notiz aus der Patientenakte</span>
+                    <p id="notesStammdaten" class="ga-text"></p>
+                  </div>
+                  <div class="ga-feld">
+                    <label for="notesTherapist" data-i18n="lbl_therapist_notes">Therapeutennotizen</label>
+                    <textarea id="notesTherapist" rows="6" placeholder="Beobachtungen während der Sitzung…"></textarea>
+                  </div>
+                  <div class="ga-feld">
+                    <label for="notesDoctor" data-i18n="lbl_doctor_notes">Arztnotizen</label>
+                    <textarea id="notesDoctor" rows="3" placeholder="Vom Arzt übermittelte Diagnosen…"></textarea>
+                  </div>
+                  <div class="ga-knoepfe"><button type="button" class="ga-btn ga-btn-haupt" id="notesSaveBtn">Speichern</button></div>
+                  <details class="ga-alles" id="notesBericht">
+                    <summary data-i18n="lbl_ai_summary">Bericht für den Patienten</summary>
+                    <p id="aiReportBox" class="ga-text" style="display:none;"></p>
+                    <div class="ga-knoepfe">
+                      <button type="button" class="ga-btn" id="aiGenBtn" title="Übernimmt die Therapeutennotiz als Bericht, den Sie an den Patienten senden können.">Bericht aus Notiz übernehmen</button>
+                      <button type="button" class="ga-btn" id="notesSendBtn" data-i18n="lbl_send_patient">An Patient senden</button>
+                    </div>
+                  </details>
+                </div>
+                <p id="notesEmpty" class="ga-leer" data-i18n="lbl_notes_empty">Links eine Person auswählen.</p>
+              </div>
+              <div class="ga-detail" id="notesDokuDetail" hidden>
+                <button type="button" class="ga-zurueck ga-zurueck--immer" id="notesDokuZu"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14 6-6 6 6 6"/></svg>Notizen</button>
+                <details id="notizenDokumentation" class="notizen-dokumentation" hidden>
+                  <summary>Behandlung &amp; Dokumentation</summary>
+                  <div id="notizenDokumentationInhalt" class="notizen-dokumentation-inhalt">
+                    <section class="settings-section" id="settingsLegendeSection" hidden>
+                      <h3 class="settings-section-title">Legende der Fußgrafik</h3>
+                      <div class="settings-section-body">
+                        <p class="form-hint">Legen Sie die Bedeutung der Zeichen im Fußbefund fest. Bereits gesetzte Markierungen behalten ihre Bedeutung.</p>
+                        <div id="setLegendeList"></div>
+                        <div class="notizen-aktionen">
+                          <button class="btn" id="setLegendeAddBtn" type="button">＋ Eintrag</button>
+                          <button class="btn" id="setLegendeResetBtn" type="button">Standard wiederherstellen</button>
+                          <button class="btn-primary" id="setLegendeSaveBtn" type="button">Speichern</button>
+                        </div>
+                      </div>
+                    </section>
+                  </div>
+                </details>
+              </div>
             </div>
           </div>
-          <section class="notizen-arbeitsbereich" aria-labelledby="notizenPatientenTitel">
-            <h3 id="notizenPatientenTitel">Patientennotizen</h3>
-            <div class="form-group">
-              <label class="form-label" for="notesPatientInput" data-i18n="lbl_select_patient">Patient wählen</label>
-              <div class="patient-search-wrap" id="notesPatientWrap">
-                <input class="form-input" id="notesPatientInput" type="text" placeholder="Patient suchen…"
-                  autocomplete="off" />
-                <ul class="patient-search-list" id="notesPatientList" hidden></ul>
-                <input type="hidden" id="notesPatient" />
-              </div>
-            </div>
-            <div id="notesForm" class="card" style="margin-top:16px;" hidden>
-              <div class="form-group" id="notesStammdatenWrap" hidden>
-                <label class="form-label">Stammdatennotiz (aus Patientenakte)</label>
-                <div id="notesStammdaten" style="padding:10px 12px;border-radius:8px;background:var(--bg-card);border:1px solid var(--border);color:var(--text-main);font-size:13px;white-space:pre-wrap;"></div>
-              </div>
-              <div class="form-group">
-                <label class="form-label" for="notesDoctor" data-i18n="lbl_doctor_notes">Arztnotizen</label>
-                <textarea class="form-textarea" id="notesDoctor" rows="3"
-                  placeholder="Vom Arzt übermittelte Diagnosen…"></textarea>
-              </div>
-              <div class="form-group">
-                <label class="form-label" for="notesTherapist" data-i18n="lbl_therapist_notes">Therapeutennotizen</label>
-                <textarea class="form-textarea" id="notesTherapist" rows="4"
-                  placeholder="Beobachtungen während der Sitzung…"></textarea>
-              </div>
-              <div class="form-group">
-                <label class="form-label" data-i18n="lbl_ai_summary">Bericht für den Patienten</label>
-                <div id="aiReportBox" class="ai-report-box"
-                  style="display:none;min-height:60px;padding:12px;border-radius:8px;background:var(--bg-card);border:1px solid var(--border);color:var(--text-muted);font-size:13px;">
-                </div>
-                <button class="btn-ghost" id="aiGenBtn" style="margin-top:8px;" title="Übernimmt die Therapeutennotiz als Bericht, den Sie an den Patienten senden können."><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;display:inline-block;flex-shrink:0;"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg> Bericht aus Notiz übernehmen</button>
-              </div>
-              <div class="notizen-aktionen">
-                <button type="button" class="btn-primary" id="notesSaveBtn">Speichern</button>
-                <button type="button" class="btn-ghost" id="notesSendBtn" data-i18n="lbl_send_patient">An Patient senden</button>
-              </div>
-            </div>
-            <p id="notesEmpty" class="form-hint" data-i18n="lbl_notes_empty">Wählen Sie einen Patienten, um seine Notizen anzuzeigen oder zu bearbeiten.</p>
-          </section>
-
-          <details id="notizenDokumentation" class="notizen-arbeitsbereich notizen-dokumentation" hidden>
-            <summary>Behandlung &amp; Dokumentation</summary>
-            <div id="notizenDokumentationInhalt" class="notizen-dokumentation-inhalt">
-              <section class="settings-section" id="settingsLegendeSection" hidden>
-                <h3 class="settings-section-title">Legende der Fußgrafik</h3>
-                <div class="settings-section-body">
-                  <p class="form-hint">Legen Sie die Bedeutung der Zeichen im Fußbefund fest. Bereits gesetzte Markierungen behalten ihre Bedeutung.</p>
-                  <div id="setLegendeList"></div>
-                  <div class="notizen-aktionen">
-                    <button class="btn" id="setLegendeAddBtn" type="button">＋ Eintrag</button>
-                    <button class="btn" id="setLegendeResetBtn" type="button">Standard wiederherstellen</button>
-                    <button class="btn-primary" id="setLegendeSaveBtn" type="button">Speichern</button>
-                  </div>
-                </div>
-              </section>
-            </div>
-          </details>
         </section>
 
         <!-- ===== PANEL: FAHRTENBUCH ===== -->
         <section class="panel" id="panel-fahrtenbuch">
-          <div class="panel-header">
-            <div>
-              <h2 data-i18n="nav_fahrtenbuch">Fahrtenbuch</h2>
-              <p class="panel-sub">Fahrzeuge, Fahrten und Monatsberichte für Hausbesuche</p>
-            </div>
-          </div>
-
-          <div class="tabs" style="margin-bottom:16px;display:flex;gap:8px;border-bottom:1px solid var(--border);">
-            <button class="tab-btn active" data-fb-tab="fahrten" style="padding:8px 16px;background:none;border:none;border-bottom:2px solid transparent;cursor:pointer;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;display:inline-block;flex-shrink:0;"><path d="M3 13h18l-2-7H5l-2 7z"/><circle cx="7" cy="17" r="2"/><path d="M9 17h6"/><circle cx="17" cy="17" r="2"/></svg> Fahrten</button>
-            <button class="tab-btn" data-fb-tab="vehicles" style="padding:8px 16px;background:none;border:none;border-bottom:2px solid transparent;cursor:pointer;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;display:inline-block;flex-shrink:0;"><rect x="1" y="6" width="14" height="11" rx="1"/><path d="M15 9h5l3 3v5h-8"/><circle cx="6" cy="20" r="2"/><circle cx="19" cy="20" r="2"/></svg> Fahrzeuge</button>
-            <button class="tab-btn" data-fb-tab="reports" style="padding:8px 16px;background:none;border:none;border-bottom:2px solid transparent;cursor:pointer;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;display:inline-block;flex-shrink:0;"><path d="M3 3v18h18"/><path d="M7 14l4-4 4 4 5-5"/></svg> Berichte</button>
-          </div>
-
-          <!-- Tab: Fahrten -->
-          <div id="fbTabFahrten" class="fb-tab">
-            <div style="display:flex;gap:12px;align-items:end;margin-bottom:12px;flex-wrap:wrap;">
-              <div class="form-group" style="margin:0;">
-                <label class="form-label" style="font-size:12px;">Von</label>
-                <input type="date" class="form-input" id="fbFahrtenFrom" />
+          <div class="ga" id="fahrtenbuchGeteilt">
+            <div class="ga-links">
+              <div class="ga-oben">
+                <div class="ga-kopf"><h2 data-i18n="nav_fahrtenbuch">Fahrtenbuch</h2><button type="button" class="ga-rund" id="fbVehicleAddBtn" aria-label="Neues Fahrzeug" title="Neues Fahrzeug" hidden><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button></div>
+                <div class="ga-seg tabs" role="group" aria-label="Bereich des Fahrtenbuchs">
+                  <button type="button" data-fb-tab="fahrten" aria-pressed="true">Fahrten</button>
+                  <button type="button" data-fb-tab="vehicles" aria-pressed="false">Fahrzeuge</button>
+                  <button type="button" data-fb-tab="reports" aria-pressed="false">Monate</button>
+                </div>
               </div>
-              <div class="form-group" style="margin:0;">
-                <label class="form-label" style="font-size:12px;">Bis</label>
-                <input type="date" class="form-input" id="fbFahrtenTo" />
+              <div id="fbTabFahrten">
+                <div class="fb-zeitraum">
+                  <div class="ga-feld"><label for="fbFahrtenFrom">Von</label><input type="date" id="fbFahrtenFrom" /></div>
+                  <div class="ga-feld"><label for="fbFahrtenTo">Bis</label><input type="date" id="fbFahrtenTo" /></div>
+                  <div class="ga-feld" id="fbFahrtenUserWrap" hidden><select id="fbFahrtenUser" aria-label="Therapeut"><option value="">Alle Therapeuten</option></select></div>
+                </div>
+                <div id="fbFahrtenTable"><div class="ga-liste" id="fbFahrtenTbody"></div></div>
+                <p id="fbFahrtenEmpty" class="ga-leer" hidden>Keine Fahrten im gewählten Zeitraum.</p>
+                <details class="ga-alles ga-alles--links">
+                  <summary>Exportieren und aktualisieren</summary>
+                  <div class="ga-stapel">
+                    <button type="button" class="ga-btn" id="fbFahrtenExportCsv">Fahrten als CSV</button>
+                    <button type="button" class="ga-btn" id="fbFahrtenExportProt" aria-describedby="fbProtHinweis">Änderungsprotokoll</button>
+                    <p class="ga-block-text" id="fbProtHinweis">Nachträgliche Änderungen und Löschungen abgeschlossener Fahrten. Gehört zum Fahrtenbuch für das Finanzamt.</p>
+                    <button type="button" class="ga-btn" id="fbFahrtenExportVerz" aria-describedby="fbVerzHinweis">Patientenverzeichnis</button>
+                    <p class="ga-block-text" id="fbVerzHinweis">Enthält Patientennamen und Anschriften. Nur herausgeben, wenn das Finanzamt es anfordert.</p>
+                    <button type="button" class="ga-btn" id="fbFahrtenRefresh">Aktualisieren</button>
+                  </div>
+                </details>
               </div>
-              <div class="form-group" style="margin:0;" id="fbFahrtenUserWrap" hidden>
-                <label class="form-label" style="font-size:12px;">Therapeut</label>
-                <select class="form-select" id="fbFahrtenUser">
-                  <option value="">— Alle —</option>
-                </select>
+              <div id="fbTabVehicles" hidden>
+                <div class="ga-liste" id="fbVehiclesTbody"></div>
+                <p id="fbVehiclesEmpty" class="ga-leer" hidden>Noch keine Fahrzeuge angelegt.</p>
               </div>
-              <button class="btn-ghost" id="fbFahrtenRefresh">Aktualisieren</button>
-              <button class="btn-ghost" id="fbFahrtenExportCsv">CSV exportieren</button>
-              <button class="btn-ghost" id="fbFahrtenExportProt" title="Nachträgliche Änderungen und Löschungen abgeschlossener Fahrten (alter/neuer Wert, wer, wann) — gehört zum Fahrtenbuch für das Finanzamt.">Änderungsprotokoll exportieren</button>
-              <button class="btn-ghost" id="fbFahrtenExportVerz" title="Enthält Patientennamen und Anschriften — wird nur auf Anforderung des Finanzamts herausgegeben.">Patientenverzeichnis exportieren</button>
-            </div>
-            <div class="table-wrap">
-              <table class="table" id="fbFahrtenTable">
-                <thead>
-                  <tr>
-                    <th>Datum</th>
-                    <th>Nr.</th>
-                    <th>Fahrtzweck</th>
-                    <th>Zielort</th>
-                    <th>Therapeut</th>
-                    <th>Kennzeichen</th>
-                    <th>Art</th>
-                    <th>Start-KM</th>
-                    <th>End-KM</th>
-                    <th>Strecke</th>
-                    <th>Dauer</th>
-                    <th></th>
-                  </tr>
-                </thead>
-                <tbody id="fbFahrtenTbody"></tbody>
-              </table>
-              <div id="fbFahrtenEmpty" class="table-empty" hidden>Keine Fahrten im gewählten Zeitraum.</div>
-            </div>
-          </div>
-
-          <!-- Tab: Fahrzeuge -->
-          <div id="fbTabVehicles" class="fb-tab" hidden>
-            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
-              <div style="font-size:13px;color:var(--text-muted);">
-                <strong>Gewerblich</strong> = Praxis-Fahrzeuge (für alle sichtbar) · <strong>Privat</strong> = nur für die anlegende Person sichtbar
+              <div id="fbTabReports" hidden>
+                <div class="fb-zeitraum">
+                  <div class="ga-feld"><label for="fbReportMonth">Zwölf Monate bis</label><input type="month" id="fbReportMonth" /></div>
+                  <div class="ga-feld"><button type="button" class="ga-btn" id="fbReportRefresh">Aktualisieren</button></div>
+                </div>
+                <div class="ga-liste" id="fbReportMonate"></div>
+                <p id="fbReportEmpty" class="ga-leer" hidden>Keine beendeten Fahrten in diesen zwölf Monaten.</p>
               </div>
-              <button class="btn-primary" id="fbVehicleAddBtn">+ Neues Fahrzeug</button>
             </div>
-            <div class="table-wrap">
-              <table class="table">
-                <thead>
-                  <tr>
-                    <th>Kennzeichen</th>
-                    <th>Bezeichnung</th>
-                    <th>Art</th>
-                    <th>Status</th>
-                    <th>Standard</th>
-                    <th></th>
-                  </tr>
-                </thead>
-                <tbody id="fbVehiclesTbody"></tbody>
-              </table>
-              <div id="fbVehiclesEmpty" class="table-empty" hidden>Noch keine Fahrzeuge angelegt.</div>
-            </div>
-          </div>
-
-          <!-- Tab: Berichte -->
-          <div id="fbTabReports" class="fb-tab" hidden>
-            <div style="display:flex;gap:12px;align-items:end;margin-bottom:12px;flex-wrap:wrap;">
-              <div class="form-group" style="margin:0;">
-                <label class="form-label" style="font-size:12px;">Monat</label>
-                <input type="month" class="form-input" id="fbReportMonth" />
+            <div class="ga-rechts">
+              <div class="ga-detail" id="fbDetail"></div>
+              <div class="ga-detail" id="fbMonat" hidden>
+                <button type="button" class="ga-zurueck" data-ga-zurueck><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14 6-6 6 6 6"/></svg>Fahrtenbuch</button>
+                <h2 id="fbMonatName"></h2>
+                <p class="ga-unter" id="fbMonatSumme"></p>
+                <h3 class="ga-frage">Nach Therapeut</h3>
+                <div id="fbReportByUserTbody"></div>
+                <h3 class="ga-frage">Nach Fahrzeug</h3>
+                <div id="fbReportByVehicleTbody"></div>
               </div>
-              <button class="btn-ghost" id="fbReportRefresh">Aktualisieren</button>
             </div>
-            <h3 style="margin:16px 0 8px;font-size:15px;">Nach Therapeut</h3>
-            <div class="table-wrap">
-              <table class="table">
-                <thead>
-                  <tr><th>Therapeut</th><th>Fahrten</th><th>KM gesamt</th><th>Minuten gesamt</th></tr>
-                </thead>
-                <tbody id="fbReportByUserTbody"></tbody>
-              </table>
-            </div>
-            <h3 style="margin:24px 0 8px;font-size:15px;">Nach Fahrzeug</h3>
-            <div class="table-wrap">
-              <table class="table">
-                <thead>
-                  <tr><th>Kennzeichen</th><th>Art</th><th>Fahrten</th><th>KM gesamt</th><th>Minuten gesamt</th></tr>
-                </thead>
-                <tbody id="fbReportByVehicleTbody"></tbody>
-              </table>
-            </div>
-            <div id="fbReportEmpty" class="table-empty" hidden>Keine Daten für diesen Monat.</div>
           </div>
         </section>
 
@@ -2202,48 +1851,48 @@
 
         <!-- ===== PANEL: ANAMNESE ===== -->
         <section class="panel" id="panel-anamnese">
-          <div class="panel-header">
-            <div>
-              <h2 data-i18n="nav_anamnese">Anamnese</h2>
-              <p class="panel-sub" data-i18n="anamnese_sub">Patient wählen, letzten Stand ansehen, neue Anamnese anlegen</p>
-            </div>
-            <div class="panel-actions">
-              <button class="btn-ghost" id="kioskEinwilligungBtn" type="button" title="Tablet an Patient übergeben — nur Einwilligungen unterschreiben">
-                Nur Einwilligung
-              </button>
-              <button class="btn-primary" id="kioskStartBtn" data-i18n="kiosk_start_btn" title="Tablet an Patient übergeben">
-                An Patient übergeben
-              </button>
-            </div>
-          </div>
-
-          <!-- Ablauf (Melih 29.11.2026): Patient → Datum → Übersicht → erst dann der Bogen.
-               Ansicht schaltet module/anamnese.js (data-anam-ansicht: leer | uebersicht | beschwerde | formular | danke). -->
-          <div class="card" id="anamPatientKarte">
-            <div class="anam-patientzeile">
-              <div class="form-group">
-                <label class="form-label" for="anamPatientSuche">Patient wählen</label>
-                <input type="text" class="form-input" id="anamPatientSuche" placeholder="Name, Geburtsdatum oder Telefon" autocomplete="off" />
-                <!-- Wert-Träger für Kiosk, Einwilligung und „Verordnung erfassen" -->
-                <select id="anamPatientSelect" hidden aria-hidden="true" tabindex="-1">
-                  <option value="">-- Patient auswählen --</option>
-                </select>
+          <!-- Geteilter Aufbau (22.12.2026): links Patient und seine Stände, rechts der gewählte Stand oder der Bogen.
+               Ansicht schaltet module/anamnese.js (data-anam-ansicht: leer | uebersicht | beschwerde | formular | danke).
+               Am Tablet des Patienten (Kiosk) ist die linke Spalte ausgeblendet (geteilte-ansicht.css). -->
+          <div class="ga" id="anamGeteilt">
+            <div class="ga-links">
+              <div class="ga-oben">
+                <div class="ga-kopf"><h2 data-i18n="nav_anamnese">Anamnese</h2></div>
+                <div id="anamPatientKarte" class="form-group">
+                  <input type="text" class="ga-suche" id="anamPatientSuche" placeholder="Name, Geburtsdatum oder Telefon" aria-label="Patient wählen" autocomplete="off" />
+                  <!-- Wert-Träger für Kiosk, Einwilligung und „Verordnung erfassen" -->
+                  <select id="anamPatientSelect" hidden aria-hidden="true" tabindex="-1">
+                    <option value="">-- Patient auswählen --</option>
+                  </select>
+                </div>
               </div>
-              <div class="form-group" hidden>
-                <button class="btn-ghost" type="button" id="anamRezeptBtn">Verordnung erfassen</button>
+              <p class="ga-info" id="anamLeer">Wählen Sie zuerst einen Patienten. Danach sehen Sie den letzten Stand und alle früheren Daten.</p>
+              <div class="ga-liste" id="anamListe" hidden></div>
+              <div class="ga-liste" id="anamVerlaufHost"></div>
+              <nav class="ga-liste" id="anamAbschnitte" aria-label="Abschnitte des Bogens" hidden></nav>
+              <div class="ga-stapel" id="anamTablet">
+                <button type="button" class="ga-btn" id="kioskStartBtn" data-i18n="kiosk_start_btn" title="Tablet an Patient übergeben">An Patient übergeben</button>
+                <button type="button" class="ga-btn" id="kioskEinwilligungBtn" title="Tablet an Patient übergeben, nur Einwilligungen unterschreiben">Nur Einwilligung</button>
+                <div class="form-group" hidden><button type="button" class="ga-btn" id="anamRezeptBtn">Verordnung erfassen</button></div>
               </div>
             </div>
-            <p class="anam-hinweis" id="anamLeer">Wählen Sie zuerst einen Patienten. Danach sehen Sie den letzten Stand und alle früheren Daten.</p>
-          </div>
-
-          <!-- Physio (30.11.2026): links Beschwerden + allgemeine Angaben, rechts die Details der Auswahl. -->
-          <div id="anamRaster">
-          <div class="card" id="anamListe" hidden></div>
-          <div id="anamDetail">
+            <div class="ga-rechts" id="anamRaster">
+          <div class="ga-detail" id="anamDetail">
+          <button type="button" class="ga-zurueck" data-ga-zurueck><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14 6-6 6 6 6"/></svg><span id="anamZurueckText">Patient wählen</span></button>
+          <h2 id="anamName"></h2>
           <div class="card" id="anamBeschwerdeKarte" hidden></div>
-          <div class="card" id="anamDatumKarte" hidden style="margin-bottom:16px;">
+          <!-- Kopf: Fachbereich · Version · geprüft — gefüllt von module/anamnese.js -->
+          <div id="anamUebersicht" hidden>
+            <div id="anamKopfBox" hidden></div>
+            <div class="card" id="anamStandHost" hidden></div>
+            <div class="anam-aktionen">
+              <button class="btn-ghost" type="button" id="anamKorrekturBtn" hidden>Gültigen Stand korrigieren</button>
+              <button class="btn-ghost" type="button" id="anamPrintBtn" hidden><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;display:inline-block;flex-shrink:0;"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg> Drucken</button>
+            </div>
+          </div>
+
+          <div class="card" id="anamDatumKarte" hidden>
             <h3 class="anam-stand-titel" id="anamDatumTitel">Datum wählen</h3>
-            <div id="anamVerlaufHost"></div>
             <div class="anam-neu-zeile">
               <div class="form-group">
                 <label class="form-label" for="anamAufnahme" id="anamAufnahmeLabel">Datum der neuen Anamnese</label>
@@ -2255,29 +1904,11 @@
             <p class="anam-hinweis" id="anamDatumHinweis" role="status"></p>
           </div>
 
-          <!-- Kopf: Fachbereich · Version · geprüft — gefüllt von module/anamnese.js -->
-          <div id="anamUebersicht" hidden>
-            <div id="anamKopfBox" hidden style="margin-bottom:16px;"></div>
-            <div class="card" id="anamStandHost" hidden style="margin-bottom:16px;"></div>
-            <div class="anam-aktionen">
-              <button class="btn-ghost" type="button" id="anamKorrekturBtn" hidden>Gültigen Stand korrigieren</button>
-              <button class="btn-ghost" type="button" id="anamPrintBtn" hidden><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;display:inline-block;flex-shrink:0;"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg> Drucken</button>
-            </div>
-          </div>
-
-          <div class="card anam-rx-context" id="anamRxContext" style="display:none;margin-bottom:16px;border-left:4px solid var(--success);background:var(--success-dim);">
-            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
-              <div style="font-size:13px;color:var(--success);font-weight:600;">Aktive Verordnung</div>
-              <div id="anamRxBadges" style="display:flex;gap:4px;flex-wrap:wrap;"></div>
-            </div>
-            <div id="anamRxHeading" style="margin-top:6px;font-size:15px;font-weight:700;color:var(--text-main);"></div>
-            <div id="anamRxMeta" style="margin-top:4px;font-size:13px;color:var(--text-muted);"></div>
-            <div style="margin-top:10px;display:flex;align-items:center;gap:10px;">
-              <div style="flex:1;height:8px;background:var(--border);border-radius:4px;overflow:hidden;">
-                <div id="anamRxProgressBar" style="height:100%;background:var(--success);width:0%;"></div>
-              </div>
-              <span id="anamRxProgressLabel" style="font-size:13px;color:var(--success);white-space:nowrap;">0/0</span>
-            </div>
+          <div class="anam-rx-context" id="anamRxContext" style="display:none;">
+            <div class="ga-zeile"><span class="ga-block-titel">Aktive Verordnung</span><span id="anamRxBadges"></span></div>
+            <div id="anamRxHeading"></div>
+            <div id="anamRxMeta"></div>
+            <div class="ga-zeile"><div class="anam-rx-balken"><div id="anamRxProgressBar"></div></div><span id="anamRxProgressLabel">0/0</span></div>
           </div>
 
           <div class="card" id="anamDanke" role="status" hidden>
@@ -2286,7 +1917,7 @@
           </div>
 
           <div id="anamBogen" hidden>
-          <div class="anam-kopf" id="anamBogenKopf" style="margin-bottom:16px;">
+          <div class="anam-kopf" id="anamBogenKopf">
             <span id="anamBogenTitel" tabindex="-1"></span>
             <button class="btn-ghost" type="button" id="anamZurueckBtn">Zurück zur Übersicht</button>
           </div>
@@ -2294,8 +1925,8 @@
           <!-- Physio: das bisherige Formular bleibt unverändert im Markup. Podologie / Ergo / Logo
                zeichnet module/anamnese.js aus module/anamnese-formulare.js in #anamDynForm. -->
           <div id="anamPhysioForm">
-          <div class="card" data-anam-teil="beschwerde" style="margin-bottom:16px;">
-            <h3 style="font-size:15px;font-weight:600;margin-bottom:12px;">Beschwerden — Haken setzen</h3>
+          <div class="card" data-anam-teil="beschwerde">
+            <h3 class="anam-stand-titel">Beschwerden — Haken setzen</h3>
             <div class="anam-grid" id="anamChkBeschwerden">
               <label><input type="checkbox" value="Rückenschmerzen" /> Rückenschmerzen</label>
               <label><input type="checkbox" value="Nackenschmerzen" /> Nackenschmerzen</label>
@@ -2318,8 +1949,8 @@
               placeholder="Hauptbeschwerde (freier Text)" style="margin-top:10px;"></textarea>
           </div>
 
-          <div class="card" data-anam-teil="beschwerde" style="margin-bottom:16px;">
-            <h3 style="font-size:15px;font-weight:600;margin-bottom:12px;">Schmerz & Verlauf</h3>
+          <div class="card" data-anam-teil="beschwerde">
+            <h3 class="anam-stand-titel">Schmerz & Verlauf</h3>
             <div class="form-row" style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
               <div class="form-group">
                 <label class="form-label">Beschwerde seit</label>
@@ -2358,8 +1989,8 @@
             </div>
           </div>
 
-          <div class="card" style="margin-bottom:16px;">
-            <h3 style="font-size:15px;font-weight:600;margin-bottom:12px;">Vorgeschichte — Haken setzen</h3>
+          <div class="card">
+            <h3 class="anam-stand-titel">Vorgeschichte — Haken setzen</h3>
             <label class="form-label">Vorerkrankungen</label>
             <div class="anam-grid" id="anamChkVorerkrankungen">
               <label><input type="checkbox" value="Diabetes" /> Diabetes</label>
@@ -2430,8 +2061,8 @@
             <p class="anam-hinweis is-fehler" id="anamAllergienFehler" role="status" hidden></p>
           </div>
 
-          <div class="card" style="margin-bottom:16px;">
-            <h3 style="font-size:15px;font-weight:600;margin-bottom:12px;">Lebensstil — Haken setzen</h3>
+          <div class="card">
+            <h3 class="anam-stand-titel">Lebensstil — Haken setzen</h3>
             <label class="form-label">Beruf</label>
             <div class="anam-grid" id="anamChkBeruf">
               <label><input type="checkbox" value="Büroarbeit" /> Büroarbeit</label>
@@ -2471,8 +2102,8 @@
             </div>
           </div>
 
-          <div class="card" data-anam-teil="beschwerde" style="margin-bottom:16px;">
-            <h3 style="font-size:15px;font-weight:600;margin-bottom:12px;">Arzt & Rezept</h3>
+          <div class="card" data-anam-teil="beschwerde">
+            <h3 class="anam-stand-titel">Arzt & Rezept</h3>
             <label class="form-label">Diagnose (laut Arzt) — Haken setzen</label>
             <div class="anam-grid" id="anamChkDiagnose">
               <label><input type="checkbox" value="Lumbalgie" /> Lumbalgie</label>
@@ -2510,8 +2141,8 @@
             </div>
           </div>
 
-          <div class="card" style="margin-bottom:16px;">
-            <h3 style="font-size:15px;font-weight:600;margin-bottom:12px;">Besonderes & Notizen</h3>
+          <div class="card">
+            <h3 class="anam-stand-titel">Besonderes & Notizen</h3>
             <div class="form-group" style="margin-bottom:12px;">
               <label class="form-label" style="display:flex;align-items:center;gap:8px;cursor:pointer;">
                 <input type="checkbox" id="anamHausbesuch" /> Hausbesuch gewünscht
@@ -2538,7 +2169,8 @@
           </div>
           </div><!-- /anamBogen -->
           </div><!-- /anamDetail -->
-          </div><!-- /anamRaster -->
+            </div><!-- /anamRaster -->
+          </div><!-- /anamGeteilt -->
 
           <div id="anamnesePrintArea" class="anamnese-print-card" style="display:none;">
             <div class="invoice-print-header">
@@ -2634,38 +2266,17 @@
 
         <!-- ===== PANEL: VORLAGEN ===== -->
         <section class="panel" id="panel-vorlagen">
-          <div class="panel-header">
-            <div>
-              <h2>Dokument-Vorlagen</h2>
-              <p class="panel-sub">Vorlagen für Quittungen, Rechnungen und §302-Dokumente. Die als Standard markierte Vorlage wird automatisch verwendet.</p>
+          <div class="ga" id="vorlagenGeteilt">
+            <div class="ga-links">
+              <div class="ga-oben"><div class="ga-kopf"><h2>Vorlagen</h2><button type="button" class="ga-rund" id="vorlagenPanelNewBtn" aria-label="Neue Vorlage" title="Neue Vorlage"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button></div></div>
+              <div class="ga-liste" id="vorlagenPanelGrid"><p class="ga-leer">Vorlagen werden geladen …</p></div>
+              <details class="ga-alles ga-alles--links" id="vorlagenSettingsMenu">
+                <summary id="vorlagenSettingsBtn">Druck</summary>
+                <p class="ga-block-text">Position des Adressfensters für DIN-lang-Umschläge anpassen.</p>
+                <button type="button" class="ga-btn" id="openDruckModalBtn">Druckeinstellungen</button>
+              </details>
             </div>
-          <div style="display:flex;justify-content:flex-end;align-items:center;gap:8px;">
-            <div style="position:relative;">
-              <button class="btn-ghost btn-sm" id="vorlagenSettingsBtn" type="button" title="Vorlage-Einstellungen" aria-haspopup="true" aria-expanded="false" style="display:inline-flex;align-items:center;gap:6px;">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.6a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-                Vorlage-Einstellungen
-              </button>
-              <div id="vorlagenSettingsMenu" hidden style="position:absolute;top:calc(100% + 6px);right:0;z-index:60;min-width:280px;background:var(--bg-card-solid);border:1px solid var(--border);border-radius:10px;box-shadow:0 12px 32px rgba(0,0,0,.18);padding:8px;text-align:left;">
-                <div style="font-size:11px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--text-muted);padding:6px 8px 4px;">Druck</div>
-                <button class="btn-ghost" id="openDruckModalBtn" type="button" style="display:flex;align-items:flex-start;gap:10px;width:100%;text-align:left;padding:8px;">
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;margin-top:2px;"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
-                  <span style="min-width:0;">
-                    <span style="display:block;font-size:13px;font-weight:600;color:var(--text-main);">Druckeinstellungen</span>
-                    <span style="display:block;font-size:12px;color:var(--text-muted);line-height:1.4;margin-top:2px;white-space:normal;">Position des Adressfensters für DIN-lang-Umschläge anpassen.</span>
-                  </span>
-                </button>
-              </div>
-            </div>
-            <button class="btn-primary" id="vorlagenPanelNewBtn" type="button">＋ Neue Vorlage</button>
-          </div>
-          </div>
-          <!-- Konsey 2026-08-12 Backlog: Vorschau ist von der echten Dokumenterzeugung
-               entkoppelt (Kova 3, noch nicht verbunden) — dieser Hinweis verhindert,
-               dass eine hier bearbeitete Fußzeile/Stempel-Hinweis fälschlich als "live"
-               verstanden wird. -->
-          <div class="panel-sub" data-i18n="vorlagen_disclaimer" style="margin:-8px 0 16px;font-size:12px;color:var(--text-muted);">Beispieldarstellung — der tatsächliche Druck kann abweichen (Bankdaten, Logo, Steuerpflichtangaben werden aus Ihrem Profil ergänzt).</div>
-          <div id="vorlagenPanelGrid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:20px;padding-bottom:32px;">
-            <!-- kart JS ile doldurulacak -->
+            <div class="ga-rechts"><div class="ga-detail" id="vorlagenDetail"></div></div>
           </div>
         </section>
 
@@ -3300,58 +2911,65 @@
         </section>
 
         <!-- TERMIN-ANFRAGEN PANEL -->
+        <!-- Geteilter Aufbau (21.12.2026): links die Anfragen, rechts eine Anfrage. Zeichnung:
+             module/anfragen-ansicht.js; Hülle/Bedienung: module/geteilte-ansicht.js. -->
         <div id="panel-anfragen" class="panel">
-          <div class="panel-header">
-            <div>
-              <h2 data-i18n="nav_anfragen">Termin-Anfragen</h2>
-              <p data-i18n="anfragen_sub">Eingehende Patientenanfragen</p>
-            </div>
-            <div class="auto-accept-card" style="display:flex;align-items:center;gap:16px;background:var(--bg-card-solid);border:1px solid var(--border);border-radius:10px;padding:12px 16px">
-              <div>
-                <div id="autoAcceptTitel" style="font-weight:600;color:var(--text-main);font-size:14px" data-i18n="anfragen_auto_accept">Automatisch akzeptieren</div>
-                <div id="autoAcceptStatus" style="font-size:12px;color:var(--text-sub)" aria-live="polite">Wird geladen …</div>
+          <div class="ga" id="anfragenGeteilt">
+            <div class="ga-links">
+              <div class="ga-oben">
+                <div class="ga-kopf">
+                  <h2 data-i18n="nav_anfragen">Termin-Anfragen</h2>
+                  <button type="button" class="ga-rund" id="anfragenEinstBtn" aria-label="Online-Anfragen einstellen" title="Online-Anfragen einstellen"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.5"/><circle cx="8" cy="17" r="2.5"/></svg></button>
+                </div>
+                <div class="ga-seg anfragen-tabs" role="group" aria-label="Anfragen nach Stand">
+                  <button type="button" class="tab-btn active" data-status="pending" aria-pressed="true" data-i18n="anfragen_open">Offen</button>
+                  <button type="button" class="tab-btn" data-status="approved" aria-pressed="false" data-i18n="anfragen_approved">Bestätigt</button>
+                  <button type="button" class="tab-btn" data-status="declined" aria-pressed="false" data-i18n="anfragen_declined">Abgelehnt</button>
+                </div>
               </div>
-              <label class="toggle-switch" style="flex-shrink:0">
-                <input type="checkbox" id="autoAcceptToggle" role="switch" aria-labelledby="autoAcceptTitel" aria-describedby="autoAcceptStatus">
-                <span class="toggle-slider slider" aria-hidden="true"></span>
-              </label>
+              <div id="anfragenList" class="ga-liste"></div>
+            </div>
+            <div class="ga-rechts">
+              <div id="anfragenDetail" class="ga-detail"></div>
+
+              <!-- Seltenes: automatisch annehmen, Buchungslink, Formular für die Webseite -->
+              <div id="anfragenEinst" class="ga-detail" hidden>
+                <button type="button" class="ga-zurueck ga-zurueck--immer" id="anfragenEinstZu"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14 6-6 6 6 6"/></svg>Termin-Anfragen</button>
+                <h2>Online-Anfragen einstellen</h2>
+                <p class="ga-unter">So kommen Anfragen herein und so werden sie bestätigt.</p>
+                <div class="ga-block">
+                  <div class="ga-zeile auto-accept-card">
+                    <div>
+                      <div id="autoAcceptTitel" class="ga-block-titel" data-i18n="anfragen_auto_accept">Automatisch akzeptieren</div>
+                      <div id="autoAcceptStatus" class="ga-block-text" aria-live="polite">Wird geladen …</div>
+                    </div>
+                    <label class="toggle-switch" style="flex-shrink:0">
+                      <input type="checkbox" id="autoAcceptToggle" role="switch" aria-labelledby="autoAcceptTitel" aria-describedby="autoAcceptStatus">
+                      <span class="toggle-slider slider" aria-hidden="true"></span>
+                    </label>
+                  </div>
+                  <div id="autoAcceptTypes" hidden style="margin-top:16px">
+                    <p class="ga-frage" data-i18n="anfragen_auto_types">Automatisch akzeptieren für:</p>
+                    <label style="display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer">
+                      <input type="checkbox" value="selbstzahler" style="accent-color:var(--primary)"> Selbstzahler
+                    </label>
+                    <label style="display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer">
+                      <input type="checkbox" value="pkv" style="accent-color:var(--primary)"> Privatpatienten (PKV)
+                    </label>
+                    <p class="ga-block-text" style="margin:8px 0 0" data-i18n="anfragen_gkv_warning">GKV- und BG-Patienten müssen manuell bestätigt werden (Verordnungsprüfung erforderlich).</p>
+                  </div>
+                </div>
+                <div class="ga-block">
+                  <div class="ga-block-titel" data-i18n="anfragen_link_title">Buchungslink</div>
+                  <div class="ga-block-text" style="margin-bottom:10px" data-i18n="anfragen_link_sub">Teilen Sie diesen Link mit Ihren Patienten</div>
+                  <div style="display:flex;gap:8px;flex-wrap:wrap">
+                    <input id="bookingRequestLinkInput" type="text" readonly class="ga-suche" style="flex:1 1 240px;width:auto;cursor:text" aria-label="Buchungslink" value="">
+                    <button type="button" id="copyBookingLinkBtn" class="ga-btn" data-i18n="anfragen_copy_link">Link kopieren</button>
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
-
-          <div id="autoAcceptTypes" hidden style="background:var(--bg-card-solid);border:1px solid var(--border);border-radius:10px;padding:16px;margin-bottom:16px">
-            <p style="color:var(--text-main);font-size:14px;font-weight:600;margin-bottom:12px" data-i18n="anfragen_auto_types">Automatisch akzeptieren für:</p>
-            <div style="display:flex;flex-direction:column;gap:10px">
-              <label style="display:flex;align-items:center;gap:10px;color:var(--text-main);font-size:14px;cursor:pointer">
-                <input type="checkbox" value="selbstzahler" style="accent-color:var(--primary)"> Selbstzahler
-              </label>
-              <label style="display:flex;align-items:center;gap:10px;color:var(--text-main);font-size:14px;cursor:pointer">
-                <input type="checkbox" value="pkv" style="accent-color:var(--primary)"> Privatpatienten (PKV)
-              </label>
-            </div>
-            <div style="background:var(--warning-bg,rgba(234,179,8,0.1));border:1px solid var(--warning-border,rgba(234,179,8,0.3));border-radius:8px;padding:12px;margin-top:12px;color:var(--text-main);font-size:13px" data-i18n="anfragen_gkv_warning">
-              ⚠️ GKV- und BG-Patienten müssen manuell bestätigt werden (Verordnungsprüfung erforderlich).
-            </div>
-          </div>
-
-          <!-- Booking link section -->
-          <div style="background:var(--bg-card-solid);border:1px solid var(--border);border-radius:10px;padding:16px;margin-bottom:20px">
-            <div style="font-size:14px;font-weight:600;color:var(--text-main);margin-bottom:4px" data-i18n="anfragen_link_title">Buchungslink</div>
-            <div style="font-size:12px;color:var(--text-sub);margin-bottom:10px" data-i18n="anfragen_link_sub">Teilen Sie diesen Link mit Ihren Patienten</div>
-            <div style="display:flex;gap:8px">
-              <input id="bookingRequestLinkInput" type="text" readonly class="input-field" style="flex:1;font-size:13px;cursor:text" value="">
-              <button id="copyBookingLinkBtn" class="btn-secondary" style="white-space:nowrap;padding:8px 14px;font-size:13px" data-i18n="anfragen_copy_link">Link kopieren</button>
-            </div>
-          </div>
-
-          <!-- Filter tabs -->
-          <div class="anfragen-tabs" style="display:flex;gap:4px;margin-bottom:16px;background:var(--bg-card-solid);border:1px solid var(--border);border-radius:10px;padding:4px">
-            <button class="tab-btn active" data-status="pending" style="flex:1;padding:8px;border-radius:8px;border:none;background:transparent;color:var(--text-sub);font-size:13px;cursor:pointer;font-weight:500" data-i18n="anfragen_open">Offen</button>
-            <button class="tab-btn" data-status="approved" style="flex:1;padding:8px;border-radius:8px;border:none;background:transparent;color:var(--text-sub);font-size:13px;cursor:pointer;font-weight:500" data-i18n="anfragen_approved">Bestätigt</button>
-            <button class="tab-btn" data-status="declined" style="flex:1;padding:8px;border-radius:8px;border:none;background:transparent;color:var(--text-sub);font-size:13px;cursor:pointer;font-weight:500" data-i18n="anfragen_declined">Abgelehnt</button>
-          </div>
-
-          <!-- List -->
-          <div id="anfragenList" class="anfragen-list"></div>
         </div>
 
       </main>
@@ -6204,7 +5822,7 @@
     </div>
   </div>
 
-  <script type="module" src="dashboard.js?v=20261223t1"></script>
+  <script type="module" src="dashboard.js?v=20261223kd2"></script>
   <script type="module">
     // Praxura-App: Weg zurück zur Praxis-Liste der App, neben „Abmelden" (21.12.2026).
     import { praxisWechselnEinhaengen } from './module/praxura-app-bruecke.js?v=20261221pa1';

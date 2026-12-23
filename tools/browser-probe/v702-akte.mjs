@@ -8,7 +8,8 @@ const oeffne = (design, extra = {}) => oeffneDashboard(browser, { basis: server.
 const ohneAnamnese = (f) => f.replace("module !== 'abrechnung'", "module !== 'abrechnung' && module !== 'anamnese'");
 const akteOeffnen = async (page) => {
   await page.evaluate(() => window.switchPanel('kunden')); await ruhe(page, 700);
-  await page.locator('#panel-kunden tr.lead-row').first().click();
+  await page.locator('#panel-kunden .lead-row').first().click();
+  await page.locator('#patDetail [data-ga-akt="akte"]').click();
   await page.waitForSelector('#patientDetailModal:not([hidden])', { timeout: 8000 }); await ruhe(page, 900);
 };
 const knopf = (page, panel) => page.locator(`#${panel} .px-akte-aktionen button`);
@@ -22,7 +23,7 @@ try {
   const texte = await page.locator('#patientDetailModal .px-akte-aktionen button').allTextContents();
   assert.deepEqual(texte.sort(), ['Anamnese bearbeiten', 'Fußbefund erfassen', 'Notiz schreiben']);
   const name = (await page.locator('#pdModalTitle').innerText()).trim();
-  const leadId = await page.locator('#panel-kunden tr.lead-row').first().getAttribute('data-lead-id');
+  const leadId = await page.locator('#panel-kunden .lead-row').first().getAttribute('data-lead-id');
   assert.ok(leadId, 'Testpatient hat eine ID');
   const schreibVor = (await fixtureLog(page)).writes.length;
   const klick = async (panel) => {

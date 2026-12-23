@@ -289,19 +289,22 @@ try {
   assert.equal(eintrag.preferred_time, null);
 
   const offen = praxis.getByRole('button', { name: 'Offen', exact: true });
-  const karten = liste.locator('.anfragen-card');
+  const karten = liste.locator('.ga-e');
   const name = `${probe.vorname} ${probe.nachname}`;
   const nachErfolg = await aktionenMitListenabruf(praxis, offen);
   assert.deepEqual(nachErfolg.map(zeile => zeile.id), [eintrag.id]);
   await karten.getByText(name, { exact: true }).waitFor();
   assert.equal(await karten.count(), 1);
-  assert.equal(await karten.locator('.anfragen-badge').innerText(), 'SZ');
-  assert.deepEqual(await karten.locator('.anfragen-card-info span').allInnerTexts(), [
-    `${leistung.title} · 2 Sitzung(en)`, 'Mo, Mi · Vormittag',
+  assert.equal(await karten.locator('.ga-e-unten').innerText(), `${leistung.title}, Mo, Mi · Vormittag`);
+  const rechts = praxis.locator('#anfragenDetail');
+  await rechts.getByRole('heading', { name, exact: true }).waitFor();
+  assert.deepEqual(await rechts.locator('.ga-paare').first().locator('dd').allInnerTexts(), [
+    `${leistung.title} · 2 Sitzungen`, 'Selbstzahler', 'Mo, Mi · Vormittag\nSo bald wie möglich', `Anliegen: Ohne Rezept – Fußpflege / Beratung\n${probe.notiz}`,
   ]);
   assert.equal(await praxis.locator('#anfragenNavBadge').innerText(), '1');
-  await karten.getByRole('button', { name: 'Annehmen', exact: true }).waitFor();
-  await karten.getByRole('button', { name: 'Anderer Termin', exact: true }).waitFor();
+  // Ohne freie Zeiten in der Probe führt der Hauptknopf in die Maske; mit Zeiten hieße er „Einbuchen: …".
+  await rechts.getByRole('button', { name: /^(Termin festlegen|Einbuchen: )/ }).waitFor();
+  await rechts.getByRole('button', { name: 'Ablehnen', exact: true }).waitFor();
 
   await oeffentlich.getByRole('button', { name: 'Neue Anfrage stellen', exact: true }).click();
   await durchFormular(oeffentlich, fehlerProbe);

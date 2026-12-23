@@ -74,7 +74,8 @@ const leads = PATIENTEN.map(([vn, nn, kk, geb], i) => ({
   id: uid('2', i + 1), user_id: OWNER, owner_id: OWNER, business_id: null, first_name: vn, last_name: nn,
   name: `${vn} ${nn}`, title: `${vn} ${nn}`, phone: '+49 000 00000' + i, email: `patient${i + 1}@example.invalid`,
   geburtsdatum: geb, birth_date: geb, krankenkasse: kk, insurance_type: kk === 'privat' ? 'privat' : 'gkv',
-  versichertennummer: 'X00000000' + i, krankenkasse_ik: '99999999' + i, kostentraeger_ik: '99999999' + i,
+  // Erfunden, aber mit gültiger Prüfziffer (module/kvnr.js) — sonst meldet jede Verordnung „Bitte prüfen“ (21.12.2026).
+  versichertennummer: ['M123456785', 'T234567893', 'P345678906', 'B456789019', 'K567890129', 'F678901231', 'W789012347', 'N890123451'][i], krankenkasse_ik: '99999999' + i, kostentraeger_ik: '99999999' + i,
   patientennummer: 'P-' + String(1001 + i), status: i % 3 ? 'booked' : 'new', source: 'manuell', // V9.04: leads_status_check is_active: true,
   street: 'Musterweg ' + (i + 2), postal_code: '00000', city: 'Musterstadt', created_at: '2026-0' + (1 + (i % 8)) + '-10T09:00:00Z',
   notes: null, tags: [],
@@ -121,14 +122,22 @@ const prescriptions = VO.map(([p, off, ges, erl, status], i) => ({
   // Seiten-Feinschliff 06.12.2026: Nummer wie in der DB (Trigger vergibt sie mit lead_id), sonst zeigte jede Zeile „ohne Akte“.
   verordnungsnummer: i + 1,
   rezept_typ: 'standard', is_blanko: false, is_lhb_bvb: false,
-  rezeptart: 'kassen', ausstellungsdatum: plusTage(off - 60), gueltig_bis: plusTage(off), behandlungsbeginn: plusTage(off - 55),
+  rezeptart: 'kassen', ausstellungsdatum: plusTage(off - 60), gueltig_bis: plusTage(off), behandlungsbeginn: erl ? plusTage(off - 55) : null,
   heilmittel: 'Podologische Komplexbehandlung', heilmittel_position: '78010', heilmittel_items: [],
   anzahl_einheiten: ges, behandlungseinheiten: ges, einheiten_erledigt: erl, sessions_done: erl, frequenz: '1x alle 4 Wochen',
   diagnosegruppe: 'DF', icd10: 'E11.74', leitsymptomatik: 'a', hausbesuch: false, is_dringend: false,
   zuzahlung_befreit: false, krankenkasse: leads[p].krankenkasse, krankenkasse_ik: leads[p].krankenkasse_ik,
-  kostentraeger_ik: leads[p].kostentraeger_ik, doctor_name: 'Dr. med. Erfunden', created_at: plusTage(off - 58) + 'T09:00:00Z',
+  kostentraeger_ik: leads[p].kostentraeger_ik, doctor_name: 'Dr. med. Erfunden',
+  // Nur die erste Verordnung bleibt lückenhaft (Prüfbefund), die übrigen zeigen die anderen Lagen.
+  doctor_lanr: i ? '999901701' : null, doctor_bsnr: i ? '999901700' : null, aerzte: i ? { arzt_name: 'Dr. med. Erfunden', lanr: '999901701', bsnr: '999901700' } : null,
+  versichertennummer: leads[p].versichertennummer, created_at: plusTage(off - 58) + 'T09:00:00Z',
   leads: clone(leads[p]), podologie_behandlungen: [], prescription_sessions: [],
 }));
+
+// Künftige Termine an einer Verordnung (21.12.2026): Greta ganz geplant, Hans nur zum Teil.
+bookings.push(...[[5, 6, 5], [5, 6, 33], [1, 1, 12]].map(([vo, p, tag], i) => ({
+  ...bookingRow([p, 0, '09:20', '10:05', 'confirmed'], 60 + i, plusTage(tag)), verordnung_id: prescriptions[vo].id,
+})));
 
 // Seiten-Feinschliff 06.12.2026: dokumentierte Einheiten je Verordnung (sonst stand überall „0 / n“).
 const podologie_behandlungen = VO.flatMap(([, off, , erl], i) => Array.from({ length: erl }, (_, k) => ({
@@ -156,13 +165,34 @@ const workingHours = Array.from({ length: 7 }, (_, d) => ({
   start_time: '08:00:00', end_time: d === 5 ? '13:00:00' : '17:00:00', is_active: d >= 1 && d <= 5, is_open: d >= 1 && d <= 5,
 }));
 
+// Spalten und Werte nach db/SCHEMA.sql `warteliste` (22.12.2026); Leistung und Patient wie im Join der Listenabfrage.
+const warteliste = [ // [patient, leistung, Tage, von, bis, Priorität, wartet seit n Tagen, sonst]
+  [5, 0, ['Mo', 'Mi'], '08:00', '12:00', 3, 36, { notes: 'Bitte vormittags anrufen.' }],
+  [2, 1, [], '08:00', '18:00', 2, 9, { behandler_id: MITARB, dauer_min: 40 }],
+  [7, 2, ['Di'], '14:00', '18:00', 1, 80, { gueltig_bis: plusTage(-5) }],
+  [6, null, [], null, null, 1, 1, {}],
+  [1, 0, ['Fr'], '08:00', '12:00', 1, 60, { status: 'matched', notified_at: plusTage(-1) + 'T09:30:00Z' }],
+].map(([p, s, tage, von, bis, prio, seit, sonst], i) => ({
+  id: uid('9', 20 + i), owner_id: OWNER, lead_id: leads[p].id, service_id: s === null ? null : services[s].id,
+  preferred_days: tage, preferred_time_from: von && von + ':00', preferred_time_to: bis && bis + ':00', priority: prio,
+  notes: null, status: 'waiting', matched_booking_id: null, notified_at: null, created_at: plusTage(-seit) + 'T09:00:00Z',
+  business_id: null, behandler_id: null, dauer_min: null, gueltig_bis: null, prescription_id: null,
+  leads: clone(leads[p]), services: s === null ? null : clone(services[s]), businesses: null, ...sonst,
+}));
+
+// 22.12.2026: erfundene Notizen, eine Zeile je Patient (patient_notes_owner_id_lead_id_key).
+const patient_notes = [[0, 'Verträgt Druck am Vorfuß schlecht.'], [6, 'Neue Einlagen, Kontrolle in vier Wochen.']].map(([p, text], i) => ({
+  id: uid('9', 40 + i), owner_id: OWNER, lead_id: leads[p].id, doctor_notes: null, therapist_notes: text, ai_summary: null,
+  created_at: plusTage(-20) + 'T09:00:00Z', updated_at: plusTage(-3) + 'T09:00:00Z', leads: clone(leads[p]),
+}));
+
 const voll = {
   profiles: [ownerProfil, mitarbProfil], businesses: [{ id: BIZ, owner_id: OWNER, name: 'Podologie Musterpraxis', business_name: 'Podologie Musterpraxis', is_default: true, is_active: true }],
   leads, services, bookings, prescriptions, podologie_behandlungen, invoices, working_hours: workingHours,
   employee_business_assignments: [{ id: uid('8', 1), employee_id: MITARB, business_id: BIZ, owner_id: OWNER, is_active: true }],
   aerzte: [{ id: uid('9', 1), owner_id: OWNER, name: 'Dr. med. Erfunden', lanr: '999999900', bsnr: '999999900', fachgebiet: 'Allgemeinmedizin' }],
   terapeut_zertifikat: [{ id: uid('9', 3), owner_id: OWNER, ik_nummer: '999999999', valid_until: '2099-12-31', gueltig_bis: '2099-12-31' }],
-  warteliste: [{ id: uid('9', 2), owner_id: OWNER, lead_id: leads[5].id, patient_name: leads[5].name, wunsch: 'vormittags', created_at: plusTage(-2) + 'T09:00:00Z', status: 'offen' }],
+  warteliste, patient_notes,
 };
 const leer = {
   profiles: [ownerProfil, mitarbProfil], businesses: voll.businesses, working_hours: workingHours,
@@ -251,7 +281,7 @@ class Abfrage {
     // Test-Haken für Einzelfälle (z. B. nur ein Topf scheitert): eine Probe setzt
     // `window.__rsAntwort = (abfrage) => antwort | undefined`. Ohne Haken unverändert.
     const ersatz = typeof globalThis.__rsAntwort === 'function'
-      ? globalThis.__rsAntwort({ tabelle: this.tabelle, roh: [...this.roh], schreib: this.schreib?.[0] || null, daten: this.schreib?.[1] })
+      ? globalThis.__rsAntwort({ tabelle: this.tabelle, roh: [...this.roh], schreib: this.schreib?.[0] || null, daten: this.schreib?.[1], ab: this.ab || 0 })
       : undefined;
     if (ersatz) return ersatz;
     if (this.schreib) {

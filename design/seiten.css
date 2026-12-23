@@ -24,38 +24,18 @@
 /* ── V8.02 Listen: eine Hülle, einheitliche Zeilen und erreichbare Aktionen.
    Nur Verwaltungslisten; Rechnungsdokument, Editor und Druck bleiben außerhalb. */
 @media screen {
-  [data-design="neu"] :is(#panel-belegliste, #panel-mahnwesen, #panel-warteliste) > .card:has(> .table-wrap) { padding: 0 !important; overflow: hidden; } /* gegen zentrale .card-Padding-Regeln mit !important */
-  [data-design="neu"] :is(#panel-belegliste, #panel-mahnwesen, #panel-warteliste) > .card > .table-wrap { border: 0; border-radius: inherit; box-shadow: none; }
-  [data-design="neu"] :is(#invListWrap, #panel-belegliste, #panel-mahnwesen, #panel-warteliste) .data-table th { height: 44px; }
-  [data-design="neu"] :is(#invListWrap, #panel-belegliste, #panel-mahnwesen, #panel-warteliste) .data-table td { height: 60px; }
-  [data-design="neu"] :is(#invListWrap, #panel-belegliste, #panel-mahnwesen, #panel-warteliste) .data-table :is(button, a) { min-height: 44px; min-width: 44px; }
-  [data-design="neu"] :is(#invListWrap, #panel-belegliste, #panel-mahnwesen, #panel-warteliste) .td-actions { flex-wrap: wrap; }
+  [data-design="neu"] #panel-belegliste > .card:has(> .table-wrap) { padding: 0 !important; overflow: hidden; } /* gegen zentrale .card-Padding-Regeln mit !important */
+  [data-design="neu"] #panel-belegliste > .card > .table-wrap { border: 0; border-radius: inherit; box-shadow: none; }
+  [data-design="neu"] :is(#invListWrap, #panel-belegliste) .data-table th { height: 44px; }
+  [data-design="neu"] :is(#invListWrap, #panel-belegliste) .data-table td { height: 60px; }
+  [data-design="neu"] :is(#invListWrap, #panel-belegliste) .data-table :is(button, a) { min-height: 44px; min-width: 44px; }
+  [data-design="neu"] :is(#invListWrap, #panel-belegliste) .td-actions { flex-wrap: wrap; }
   [data-design="neu"] #panel-belegliste > .card:has(#blFilterFrom) { gap: 16px !important; } /* gegen Inline-gap:12px */
   [data-design="neu"] #panel-belegliste :is(.form-input, .form-select) { min-height: 44px; max-width: 100%; }
   [data-design="neu"] #panel-belegliste .form-label { font-size: 12px !important; } /* gegen Inline-11px */
   [data-design="neu"] :is(#blExportCsvBtn, #blDatevExportBtn) { min-height: 44px; }
-  [data-design="neu"] #wlStatusTabs { flex-wrap: wrap; }
-  [data-design="neu"] #wlStatusTabs button { min-height: 44px; }
-  [data-design="neu"] :is(#invNewBtn, #wlAddBtn) { min-height: 44px; min-width: 44px; }
+  [data-design="neu"] #invNewBtn { min-height: 44px; min-width: 44px; }
 
-  [data-design="neu"] .anfragen-list { gap: 0; background: var(--bg-card-solid); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
-  [data-design="neu"] .anfragen-card { border: 0; border-radius: 0; padding: 20px 24px; background: transparent; }
-  [data-design="neu"] .anfragen-card + .anfragen-card { border-top: 1px solid var(--border); }
-  [data-design="neu"] .anfragen-card:hover { background: var(--bg-hover); }
-  [data-design="neu"] .anfragen-card :is(strong, span) { overflow-wrap: anywhere; }
-  [data-design="neu"] .anfragen-card-top { gap: 12px; }
-  [data-design="neu"] .anfragen-card-patient { min-width: 0; }
-  [data-design="neu"] .anfragen-card-footer { flex-wrap: wrap; gap: 12px; }
-  [data-design="neu"] .anfragen-card-actions { flex-wrap: wrap; }
-  [data-design="neu"] .anfragen-card-actions button { min-height: 44px; }
-  [data-design="neu"] .anfragen-card-actions .btn-success { background: var(--bg-card-solid); color: var(--text-main); border-color: var(--border); }
-  [data-design="neu"] .anfragen-card-actions .btn-success:hover { background: var(--bg-hover); border-color: var(--border-strong); }
-  [data-design="neu"] .anfragen-card-actions .btn-danger { background: var(--danger-bg); color: var(--danger); border-color: transparent; }
-  [data-design="neu"] .anfragen-badge { background: var(--bg-hover) !important; color: var(--text-muted) !important; border-color: var(--border) !important; font-weight: 500; letter-spacing: 0; } /* gegen Inline-Kassenartfarben; Text bleibt */
-  [data-design="neu"] .anfragen-tabs .tab-btn { min-height: 44px; }
-  [data-design="neu"] .anfragen-tabs .tab-btn.active { background: var(--nav-active) !important; color: var(--text-main) !important; } /* gegen Inline-transparent/Textfarbe */
-  [data-design="neu"] #bookingRequestLinkInput { min-width: 0; min-height: 44px; border: 1px solid var(--border-input); border-radius: var(--radius-sm); background: var(--bg-input); color: var(--text-main); padding: 8px 12px; }
-  [data-design="neu"] #copyBookingLinkBtn { min-height: 44px; }
 
   /* Vorbestehende Anfragen-Markupabweichung: .slider statt .toggle-slider und
      classList.hidden statt hidden-Attribut. Vorhandene Zustandslogik sichtbar machen. */
@@ -67,68 +47,7 @@
   [data-design="neu"] #autoAcceptToggle:checked + .slider::before { transform: translateX(16px); background: var(--bg-card-solid); }
   [data-design="neu"] #autoAcceptToggle:focus-visible + .slider { outline: 2px solid var(--accent); outline-offset: 3px; }
 }
-@media screen and (min-width: 1200px) {
-  [data-design="neu"] .anfragen-card { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(240px, 1.2fr); gap: 24px; align-items: center; }
-  [data-design="neu"] .anfragen-card-top, [data-design="neu"] .anfragen-card-info { margin-bottom: 0; }
-}
 @media screen and (max-width: 600px) {
-  [data-design="neu"] .anfragen-card { padding: 16px; }
-  [data-design="neu"] #panel-anfragen .auto-accept-card { width: 100%; justify-content: space-between; }
-  [data-design="neu"] #panel-anfragen div:has(> #bookingRequestLinkInput) { flex-wrap: wrap; }
-  [data-design="neu"] #bookingRequestLinkInput { flex-basis: 100%; }
-  [data-design="neu"] #wlStatusTabs { margin-left: 0 !important; } /* gegen Inline-auto, mobil unter Zusammenfassung */
-}
-
-/* ── V4.01 Verordnungen ─────────────────────────────────────────────────────── */
-/* Klassisches Liste-Detail: ohne geöffnete Verordnung volle Liste; mit geöffneter (oder neuer)
-   Verordnung wird die Liste schmal (Nachname, Vorname, Status; Datum steht im Detail) und das Detail breit – das
-   Detail enthält die Muster-13-Maske und braucht Platz. „Offen“ = #vordDetailContent hat
-   Elemente; der reine Hinweistext „Wählen Sie oben …“ zählt nicht. */
-@media screen {
-  [data-design="neu"] #panel-verordnungen #vordDetailPanel:not(:has(#vordDetailContent *)) { display: none; }
-}
-@media screen and (min-width: 1280px) {
-  [data-design="neu"] #panel-verordnungen.active:has(#vordDetailContent *) {
-    display: grid;
-    grid-template-columns: minmax(420px, 0.85fr) minmax(0, 1.6fr);
-    grid-template-areas: "kopf kopf" "liste detail";
-    gap: 24px;
-    align-items: start;
-  }
-  [data-design="neu"] #panel-verordnungen > .panel-header { grid-area: kopf; }
-  [data-design="neu"] #panel-verordnungen:has(#vordDetailContent *) > .panel-header { margin-bottom: 0; }
-  [data-design="neu"] #panel-verordnungen > .card:not(#vordDetailPanel) { grid-area: liste; min-width: 0; }
-  [data-design="neu"] #panel-verordnungen:has(#vordDetailContent *) .data-table :is(th, td):nth-child(n+3):nth-child(-n+6) { display: none; }
-  [data-design="neu"] #panel-verordnungen:has(#vordDetailContent *) .table-wrap { overflow-x: auto; }
-  [data-design="neu"] #panel-verordnungen > #vordDetailPanel {
-    grid-area: detail;
-    min-width: 0;
-    position: sticky;
-    top: 16px;
-    max-height: calc(100vh - var(--topbar-h) - 32px);
-    overflow: auto;
-    /* Gegen Inline-margin-top:14px (dashboard.html): im Raster steht das Panel neben der Liste. */
-    margin-top: 0 !important;
-  }
-}
-
-@media screen {
-  [data-design="neu"] #panel-verordnungen > .card { border-radius: var(--radius); box-shadow: var(--shadow-e1); }
-  [data-design="neu"] #vordDetailPanel { padding: 20px 24px; }
-  [data-design="neu"] #vordDetailName { font-size: 18px !important; line-height: 24px; font-weight: 500 !important; } /* gegen Inline 16/700 */
-  [data-design="neu"] #vordDetailContent { font-size: 14px !important; } /* gegen Inline 13px */
-
-  /* Zeilen ruhig: 56 px, ausgewählte Zeile grau getönt mit dunklem Text. */
-  [data-design="neu"] #vordTbody .vord-row td { height: 56px; }
-  [data-design="neu"] #vordTbody .vord-row:hover { background: var(--bg-hover); }
-  [data-design="neu"] #vordTbody .vord-row.vord-row-gewaehlt { background: var(--nav-active) !important; } /* gegen Inline-Fläche */
-  [data-design="neu"] #vordTbody .vord-row.vord-row-gewaehlt td:first-child { box-shadow: inset 3px 0 0 var(--text-main); }
-
-  /* „Bitte prüfen“ (abrechnungsstatus.js BITTE_PRUEFEN_FARBE, Orange inline): nach Melihs Regel
-     Text neutral, kein farbiger Balken – nur das Warnsymbol trägt das Orange. */
-  [data-design="neu"] #vordTbody .vord-row { border-left-color: transparent !important; } /* gegen Inline-Orangebalken */
-  [data-design="neu"] #vordTbody .vord-row td:first-child { color: var(--text-main) !important; white-space: nowrap; } /* gegen Inline-Orange */
-  [data-design="neu"] #vordTbody .vord-row td:first-child .px-sym { color: var(--warning); margin-right: 4px; }
 }
 
 /* Muster-13-Maske: aktiver Abrechnungsweg. dashboard.html:3950 setzt color:#fff fest; im
@@ -199,11 +118,6 @@
   [data-design="neu"] :is(.btn.btn-primary, .btn.btn-secondary, #srvNeuBtn) { min-height: 44px; }
 }
 
-/* Patientenliste: Nummer nicht umbrechen („P-1008“). */
-@media screen {
-  [data-design="neu"] #panel-kunden .data-table td:first-child { white-space: nowrap; }
-}
-
 /* ── V4.02 Einstellungen: Abschnittsnavigation (module/einstellungen-nav.js) ───────
    Ab 1280 px links eine mitlaufende Liste der sichtbaren Abschnitte, rechts der Inhalt.
    Darunter ist die Liste aus (die Seite bleibt eine Spalte wie bisher). */
@@ -255,37 +169,6 @@
   [data-design="neu"] .px-abschnitt:hover { background: var(--bg-hover); color: var(--text-main); }
   [data-design="neu"] .px-abschnitt.aktiv { background: var(--nav-active); color: var(--text-main); font-weight: 600; }
   [data-design="neu"] #panel-settings .settings-section { scroll-margin-top: 16px; }
-}
-
-/* Formular-Archetyp: gemeinsame Abschnittsnavigation, Felder und Reihenfolge erhalten. */
-@media screen {
-  [data-design="neu"] :is(#panel-anamnese, #panel-services, #panel-hours) .px-formular-inhalt { min-width: 0; }
-  [data-design="neu"] :is(#panel-anamnese, #panel-services, #panel-hours) .px-abschnitt { min-height: 44px; }
-  [data-design="neu"] :is(#panel-anamnese, #panel-services, #panel-hours) .px-formular-inhalt [id] { scroll-margin-top: 16px; }
-  /* V8.05: der Vorlesetext .srv-sr (position: absolute) im Tabellenkopf hing am #mainArea statt am
-     eigenen Scrollkasten und schob den Inhalt bei 390 px um 300 px waagerecht. */
-  [data-design="neu"] #panel-services .srv-gruppe { position: relative; }
-}
-@media screen and (min-width: 1280px) {
-  [data-design="neu"] :is(#panel-anamnese, #panel-services, #panel-hours).active.px-formular-nav {
-    display: grid;
-    grid-template-columns: 200px minmax(0, 1fr);
-    grid-template-areas: "kopf kopf" "nav inhalt";
-    column-gap: 24px;
-    align-items: start;
-  }
-  [data-design="neu"] :is(#panel-anamnese, #panel-services, #panel-hours).px-formular-nav > .panel-header { grid-area: kopf; }
-  [data-design="neu"] :is(#panel-anamnese, #panel-services, #panel-hours).px-formular-nav > .px-formular-inhalt { grid-area: inhalt; }
-  [data-design="neu"] :is(#panel-anamnese, #panel-services, #panel-hours).px-formular-nav > .px-abschnitte {
-    grid-area: nav;
-    position: sticky;
-    top: 16px;
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-    max-height: calc(100vh - var(--topbar-h) - 32px);
-    overflow-y: auto;
-  }
 }
 
 /* ── V8.01 Status- und Bereichsetiketten ruhig (E5, Melih 25.10.; Töne: gkv-302 27.10.) ─────
@@ -377,22 +260,9 @@
 
 /* V9.07 Telefonlisten unter 600 px: Grundregeln für beide Designs stehen in dashboard.css („V9.07“).
    Hier nur, was das neue Design sonst überstimmt: die 60-px-Zellen der Rechnungsliste (oben,
-   „#invListWrap … td { height: 60px }“) würden jede Rechnungskarte auf dreimal 60 px strecken,
-   und der Nachname in der Verordnungsliste darf umbrechen (oben „white-space: nowrap“).
-   Die Karte hat hier 16 px Rand (praxura-design.css, mit !important) → Tabelle 8 px hineinrücken. */
+   „#invListWrap … td { height: 60px }“) würden jede Rechnungskarte auf dreimal 60 px strecken. */
 @media screen and (max-width: 600px) {
-  [data-design="neu"] #panel-verordnungen > .card > .table-wrap:has(#vordTbody) { margin-inline: -8px; }
   [data-design="neu"] #invListWrap .data-table td { height: auto; }
   [data-design="neu"] #invListBody > tr:has(> td:not([colspan])) { border-bottom-color: var(--px-linie, var(--border)); }
-  [data-design="neu"] #vordTbody .vord-row td:first-child { white-space: normal; }
 }
 
-/* V9.11 Suche in der Verordnungsliste (Feld entsteht nur im neuen Design, module/verordnung-liste.js). */
-@media screen {
-  [data-design="neu"] .vord-suche { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 0 0 12px; }
-  [data-design="neu"] .vord-suche input { flex: 1 1 260px; min-width: 0; min-height: 44px; border: 1px solid var(--border-input); border-radius: var(--radius-sm); background: var(--bg-input); color: var(--text-main); padding: 8px 12px; font: inherit; }
-  [data-design="neu"] .vord-suche-info { color: var(--text-muted); font-size: 13px; }
-  /* V9.12 Telefon unter dem Nachnamen (Empfang ruft zurück, ohne die Akte zu öffnen). */
-  [data-design="neu"] #leadTableBody .pat-next:not(:empty) { display: block; margin-top: 2px; color: var(--text-main); font-size: 12px; white-space: nowrap; }
-  [data-design="neu"] #leadTableBody .pat-tel { display: block; margin-top: 2px; color: var(--text-muted); font-size: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; }
-}

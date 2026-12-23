@@ -1,5 +1,5 @@
 /**
- * abrechnung-verlauf.js — die OBERE Hälfte der Ansicht „Bisherige Abrechnungen".
+ * abrechnung-verlauf.js — die Liste „Bisherige Abrechnungen" (seit 22.12.2026 links, geteilter Aufbau).
  *
  * Auftrag (Kemal, 08.09.2026):
  *   „Eskilerine bak deyince … üstte maviler, altta yeşiller ve kırmızılar,
@@ -32,9 +32,12 @@
  */
 
 import { fmtEur } from './geld.js?v=20260909';
-import { aggregierterDateiStatus, dateiStatusBadge, dateiStatusInfo, istVerworfen } from './abrechnung-status.js?v=20260920b';
+import { aggregierterDateiStatus, dateiAnzeige, istVerworfen } from './abrechnung-status.js?v=20261223kd1';
 import { emit } from './signal.js?v=20260813';
 import { ladeAlleSeiten } from './alle-seiten.js?v=20261214jz1';
+import { eintragHtml, hinweisHtml, markiere, verdrahteListe } from './geteilte-ansicht.js?v=20261223kd1';
+import { fehlerHtml } from './liste-werkzeug.js?v=20261206lw1';
+import { zeigeAbrechnungAnsicht } from './abrechnung-ansicht.js?v=20261223kd1';
 
 // ─── Reines Sortieren (ohne DOM — hier liegen die Tests) ────────────────────
 
@@ -160,8 +163,6 @@ export function reichereAn(dateien, zeilen, zahlungen, kassenName = (ik) => ik) 
 
 // ─── Zustand + Zeichnen ─────────────────────────────────────────────────────
 
-const SPALTEN = 7;
-
 let ctx = null;
 let _zeilen = [];
 let _sort = { key: null, dir: 'desc' };
@@ -184,9 +185,10 @@ export async function ladeAbrechnungVerlauf() {
   const empty = document.getElementById('abVerlaufEmpty');
   const ownerId = ctx?.getOwnerId?.();
   if (!tbody || !ownerId) return;
+  _verdrahteEinmal();
 
   if (tbody.dataset.geladen === '1') tbody.style.opacity = '0.45';
-  else tbody.innerHTML = `<tr><td colspan="${SPALTEN}" style="text-align:center;padding:20px;color:var(--text-muted)">Lädt…</td></tr>`;
+  else tbody.innerHTML = hinweisHtml('Lädt…');
 
   const dateiRes = await ctx.supabase.from('abrechnung')
     .select('id, kostentraeger_ik, dateiname, rechnungsnummer, verwerfungsgrund, total_eur, zuzahlung_total, prescription_count, rejected_count, status, storage_path, auftragsdatei_path, begleitzettel_path, signed_storage_path, signed_sha256, signed_at, encrypted_storage_path, encrypted_sha256, verschluesselt_am, verschluesselung_hinweis, zaa_uploaded_at, paid_at, created_at, betriebsart')
@@ -217,11 +219,8 @@ export async function ladeAbrechnungVerlauf() {
     tbody.style.opacity = '';
     delete tbody.dataset.geladen;
     if (empty) empty.hidden = true;
-    tbody.innerHTML = '<tr><td colspan="8" style="padding:18px;text-align:center;color:var(--danger,#dc2626);">'
-      + 'Abrechnungsverlauf konnte nicht vollständig geladen werden. '
-      + '<button type="button" class="btn-ghost" data-ab-verlauf-retry style="margin-left:8px;">Erneut versuchen</button>'
-      + '</td></tr>';
-    tbody.querySelector('[data-ab-verlauf-retry]')?.addEventListener('click', () => ladeAbrechnungVerlauf());
+    tbody.innerHTML = fehlerHtml('Die bisherigen Abrechnungen konnten nicht vollständig geladen werden.');
+    tbody.querySelector('[data-hw-aktion="neu-laden"]')?.addEventListener('click', () => ladeAbrechnungVerlauf());
     return;
   }
 
@@ -229,7 +228,6 @@ export async function ladeAbrechnungVerlauf() {
                        (ik) => ctx.kassenName?.(ik));
 
   _einstiegAktualisieren();
-  _verdrahteEinmal();
 
   tbody.style.opacity = '';
   if (!_zeilen.length) {
@@ -242,69 +240,52 @@ export async function ladeAbrechnungVerlauf() {
   zeichneVerlauf();
 }
 
+/**
+ * Eine Datei als Listenzeile: Kasse, rechts EIN Betrag, darunter ein Satz.
+ * Rechts steht, was offen ist; ist nichts offen oder nach Kassenanteil sortiert, der Kassenanteil.
+ * @param {any} a  angereicherte Zeile aus `reichereAn()`
+ * @param {string | null} [sortKey]
+ */
+export function zeileVon(a, sortKey = null) {
+  const verworfen = istVerworfen(a);
+  const info = dateiAnzeige(a, a.anzeigeStatus);
+  const b = String(a.betriebsart || '').trim();
+  const ueber = istUeberfaellig(a);
+  // O-131-Nachaudit (22.09.2026): signiert, aber nie verschlüsselt, darf nicht wie erledigt aussehen.
+  const offenGelegt = !!a.signed_storage_path && !a.encrypted_storage_path;
+  const n = a.prescription_count || 0;
+  const istOffen = a.offen > 0.005 && sortKey !== 'soll';
+  return {
+    id: a.id,
+    name: a.kassenName,
+    rechts: verworfen ? '' : istOffen ? `${fmtEur(a.offen)} offen` : fmtEur(a.soll),
+    unten: [
+      !verworfen && b !== 'erprobung' && b !== 'echt' ? 'Test' : '',
+      info.kurz,
+      ueber ? 'Zahlung überfällig' : '',
+      offenGelegt ? 'nicht verschlüsselt' : '',
+      a.created_at ? new Date(a.created_at).toLocaleDateString('de-DE') : '',
+      verworfen ? '' : `${n} Beleg${n === 1 ? '' : 'e'}`,
+      verworfen ? (a.rechnungsnummer || '') : (a.dateiname || a.rechnungsnummer || ''),
+    ].filter(Boolean).join(' · '),
+    rot: ueber || offenGelegt || ['rejected', 'abgewiesen', 'teilweise_abgesetzt'].includes(a.anzeigeStatus),
+  };
+}
+
 function zeichneVerlauf() {
-  const tbody = document.getElementById('abVerlaufTbody');
-  if (!tbody) return;
-  const esc = ctx.escapeHtml;
-  const sortiert = sortiereVerlauf(_zeilen, _sort.key, _sort.dir);
-
-  tbody.innerHTML = sortiert.map(a => {
-    const gewaehlt = _auswahl === a.id;
-    const verworfen = istVerworfen(a);
-    const info = dateiStatusInfo(a.anzeigeStatus);
-    const datum = a.created_at ? new Date(a.created_at).toLocaleDateString('de-DE') : '—';
-    const signiert = a.signed_storage_path
-      ? `<span title="signiert${a.signed_at ? ' am ' + new Date(a.signed_at).toLocaleString('de-DE') : ''}" style="color:#16a34a;">✍</span>`
-      : '';
-    const verschluesselt = a.encrypted_storage_path
-      ? `<span title="verschlüsselt${a.verschluesselt_am ? ' am ' + new Date(a.verschluesselt_am).toLocaleString('de-DE') : ''}" style="color:#16a34a;">🔒</span>`
-      : a.signed_storage_path
-        // O-131-Nachaudit (22.09.2026): auch ohne expliziten Hinweis anzeigen —
-        // sonst wirkt eine signierte-aber-nie-verschlüsselte Altabrechnung in
-        // der Liste wie ein vollständig erledigter Fall.
-        ? `<span title="${esc(a.verschluesselung_hinweis || 'Verschlüsselung noch nicht durchgeführt.')}" style="color:#ea580c;">⚠️</span>`
-        : '';
-    // Die Fälligkeit steht in der Liste nur, wenn sie überschritten ist —
-    // 4 Wochen ab Einreichung (Richtlinien-Text 20.11.2006 § 7 Abs. 2).
-    const ueber = istUeberfaellig(a);
-    const dateiCode = verworfen
-      ? esc(a.rechnungsnummer || a.id.slice(0, 8))
-      : esc(a.dateiname || a.rechnungsnummer || a.id.slice(0, 8));
-    const grundDiv = (verworfen && a.verwerfungsgrund)
-      ? `<div style="white-space:normal;max-width:260px;font-size:11px;color:var(--text-muted);">${esc(a.verwerfungsgrund)}</div>`
-      : '';
-    const b = String(a.betriebsart || '').trim();
-    const testBadge = (!verworfen && b !== 'erprobung' && b !== 'echt')
-      ? '<span title="Testdatei — wird nicht an die Kasse übermittelt, löst keine Zahlung aus" style="font-size:10px;font-weight:600;color:var(--accent);border:1px solid var(--accent);border-radius:4px;padding:0 5px;margin-left:4px;">Test</span>'
-      : '';
-    const sollZelle = verworfen
-      ? `<td style="text-align:right;white-space:nowrap;color:var(--text-muted);">—</td>`
-      : `<td style="text-align:right;white-space:nowrap;color:var(--text-main);">${esc(fmtEur(a.soll))}</td>`;
-    const offenZelle = verworfen
-      ? `<td style="text-align:right;white-space:nowrap;color:var(--text-muted);">—</td>`
-      : `<td style="text-align:right;white-space:nowrap;color:${a.offen > 0.005 ? 'var(--text-main)' : 'var(--text-muted)'};">
-        ${esc(fmtEur(a.offen))}${ueber ? ` <span title="Zahlungsfrist von 21 Kalendertagen überschritten (§ 18 Vertrag)" style="color:#ea580c;">⏰</span>` : ''}
-      </td>`;
-
-    return `<tr class="ab-verlauf-row${gewaehlt ? ' ab-verlauf-gewaehlt' : ''}" data-id="${esc(a.id)}"
-        style="cursor:pointer;border-left:3px solid ${info.farbe};${gewaehlt ? 'background:var(--bg-card);' : ''}${verworfen ? 'opacity:0.7;' : ''}"
-        title="${esc(info.hilfe)}">
-      <td style="white-space:nowrap;"><code style="font-size:12px;color:var(--text-main);">${dateiCode}</code> ${signiert}${verschluesselt}${testBadge}${grundDiv}</td>
-      <td style="color:var(--text-main);">${esc(a.kassenName)}</td>
-      <td style="white-space:nowrap;">${datum}</td>
-      <td style="text-align:center;color:var(--text-muted);">${a.prescription_count || 0}</td>
-      ${sollZelle}
-      ${offenZelle}
-      <td>${dateiStatusBadge(a.anzeigeStatus, { kurz: true })}</td>
-    </tr>`;
-  }).join('');
-  tbody.dataset.geladen = '1';
+  const liste = document.getElementById('abVerlaufTbody');
+  if (!liste) return;
+  liste.innerHTML = sortiereVerlauf(_zeilen, _sort.key, _sort.dir)
+    .map((a) => eintragHtml({ ...zeileVon(a, _sort.key), aktiv: _auswahl === a.id, klasse: 'ab-verlauf-row' })).join('');
+  liste.dataset.geladen = '1';
 }
 
 /** Eingereicht + 21 Kalendertage (F9, § 18 Vertrag Podologie/Physio), und es ist noch Geld offen. */
 export function istUeberfaellig(a, heute = new Date()) {
   if (!a?.zaa_uploaded_at) return false;
   if (!(Number(a.offen) > 0.005)) return false;
+  // Wie `faelligkeit()` im Detail: Testdatei, abgelehnte und verworfene Datei werden nicht bezahlt.
+  if (!['erprobung', 'echt'].includes(String(a.betriebsart || '').trim()) || a.status === 'rejected' || istVerworfen(a)) return false;
   return heute.getTime() - new Date(a.zaa_uploaded_at).getTime() > 21 * 864e5;
 }
 
@@ -347,51 +328,49 @@ function _einstiegAktualisieren() {
 
 // ─── Ereignisse ─────────────────────────────────────────────────────────────
 
-/**
- * Einmal je Sitzung, delegiert. `#abVerlaufTbody` steht statisch in
- * `dashboard.html` und wird nur neu befüllt — ein Zuhörer am Element sammelte
- * sich bei jedem Neuzeichnen an.
- */
+/** Einmal je Sitzung. Die Liste wird nur neu befüllt, deshalb hängen die Zuhörer an der Hülle. */
 function _verdrahteEinmal() {
   if (_verdrahtet) return;
   _verdrahtet = true;
-
-  document.addEventListener('click', (e) => {
-    const kopf = e.target.closest?.('#abVerlaufKopf [data-sort]');
-    if (kopf) {
-      const key = kopf.dataset.sort;
-      // Dritter Klick auf dieselbe Spalte führt zurück zur Vorgabe „offen
-      // zuerst" — sonst gibt es keinen Weg dorthin ausser Neuladen.
-      if (_sort.key === key && _sort.dir === 'asc')       _sort = { key: null, dir: 'desc' };
-      else if (_sort.key === key && _sort.dir === 'desc') _sort = { key, dir: 'asc' };
-      else                                                _sort = { key, dir: 'desc' };
-      _zeichnePfeile();
-      zeichneVerlauf();
-      return;
-    }
-
-    const zeile = e.target.closest?.('#abVerlaufTbody .ab-verlauf-row');
-    if (zeile) { waehle(zeile.dataset.id); return; }
-
-    if (e.target.closest?.('#abDetailClose')) { waehle(null); return; }
+  verdrahteListe(document.getElementById('abGeteilt'), {
+    waehle: (zeile) => {
+      if (!zeile.dataset.abGoto) { waehle(zeile.dataset.gaId); return; }
+      waehle(null);
+      zeigeAbrechnungAnsicht('neu');
+    },
+    zurueck: () => zeigeAbrechnungAnsicht('einstieg'),
+  });
+  document.getElementById('abVerlaufSort')?.addEventListener('change', (e) => {
+    const key = /** @type {HTMLSelectElement} */ (e.target).value || null;
+    // Namen von A an, Zahlen und Daten vom größten an; umdrehen mit dem Knopf daneben.
+    _sort = { key, dir: ['kasse', 'datei', 'status'].includes(key || '') ? 'asc' : 'desc' };
+    _zeichneRichtung();
+    zeichneVerlauf();
+  });
+  document.getElementById('abVerlaufRichtung')?.addEventListener('click', () => {
+    _sort.dir = _sort.dir === 'asc' ? 'desc' : 'asc';
+    _zeichneRichtung();
+    zeichneVerlauf();
   });
 }
 
-function _zeichnePfeile() {
-  for (const th of document.querySelectorAll('#abVerlaufKopf [data-sort]')) {
-    const icon = th.querySelector('.sort-icon');
-    if (!icon) continue;
-    icon.textContent = _sort.key === th.dataset.sort ? (_sort.dir === 'asc' ? '↑' : '↓') : '';
-  }
+function _zeichneRichtung() {
+  const knopf = document.getElementById('abVerlaufRichtung');
+  if (!knopf) return;
+  knopf.hidden = !_sort.key;
+  const pfeil = knopf.querySelector('.sort-icon');
+  if (pfeil) pfeil.textContent = _sort.dir === 'asc' ? '↑' : '↓';
+  knopf.setAttribute('aria-label', _sort.dir === 'asc' ? 'Aufsteigend, umdrehen' : 'Absteigend, umdrehen');
 }
 
 /**
- * Datei aufschlagen (oder Auswahl aufheben). Die untere Hälfte hört über
+ * Datei aufschlagen (oder Auswahl aufheben). Der rechte Bereich hört über
  * `signal.js` zu — dieselbe Kopplung wie zwischen Verordnungsliste und
  * Verordnungsdetail. So muss diese Datei nichts über die Detailansicht wissen.
  */
 export function waehle(id) {
   _auswahl = id || null;
-  zeichneVerlauf();
+  markiere(document.getElementById('abVerlaufTbody'), _auswahl);
+  zeigeAbrechnungAnsicht(_auswahl ? 'bisherige' : 'einstieg');
   emit('abrechnung:gewaehlt', { id: _auswahl });
 }

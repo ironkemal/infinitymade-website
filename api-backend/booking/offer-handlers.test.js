@@ -490,9 +490,9 @@ test('Öffentlicher Status nennt ein abgelaufenes Angebot nicht mehr', () => {
 test('Anfragenliste liefert angebot_offen, das Dashboard-Abzeichen nutzt es', () => {
   const liste = schnitt("app.get('/api/booking-request/list'", "// GET /api/booking-request/:id/dokument");
   assert.match(liste, /angebot_offen:\s*angebotOffen\(/);
-  const dashboard = fs.readFileSync(new URL('../../dashboard.js', import.meta.url), 'utf8');
+  const ansicht = fs.readFileSync(new URL('../../module/anfragen-ansicht.js', import.meta.url), 'utf8');
   // Neues Dashboard + altes Backend (Box-Update): ohne das Feld gilt weiter der Zeitstempel.
-  assert.match(dashboard, /\(req\.angebot_offen \?\? req\.alternativ_angeboten_at\) \? /);
+  assert.match(ansicht, /\(req\.angebot_offen \?\? req\.alternativ_angeboten_at\) \? /);
   assert.match(liste, /alternativ_angeboten_at: angebotOffen\(r\) \? r\.alternativ_angeboten_at : null/);
 });
 

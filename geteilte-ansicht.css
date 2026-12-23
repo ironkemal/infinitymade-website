@@ -1,0 +1,359 @@
+/* ============================================================================
+   geteilte-ansicht.css — links Liste, rechts eine Person (Entwurf angenommen 21.12.2026)
+   Markup und Bedienung: module/geteilte-ansicht.js. Gilt für beide Designs, hell und dunkel:
+   nur Farbvariablen, keine eigene Schrift. Gewicht 400; 500 nur Name, Überschrift, Hauptknopf.
+   Rot (--danger) nur, wenn etwas fehlt oder eilt.
+   Umbruch 768 px muss zu istSchmal() in geteilte-ansicht.js passen.
+   ========================================================================== */
+@media screen {
+  /* Die Seite füllt den Inhaltsbereich; Banner darüber behalten ihren Abstand. */
+  .main-area:has(> .panel.active > .ga) { display: flex; flex-direction: column; padding: 0; }
+  .main-area:has(> .panel.active > .ga) > .dash-banner:not([hidden]) { flex: none; margin: 16px 16px 0; }
+  .main-area > .panel.active:has(> .ga) { flex: 1 1 auto; min-height: 420px; display: flex; animation: none; padding: 0; }
+
+  .ga {
+    --ga-rot: var(--danger);
+    /* §302: zwei Fehlerwege, zwei Töne (gkv-302, Veto V2), beide in Hell und Dunkel lesbar */
+    --ga-absetzung: #be185d;
+    --ga-abgewiesen: #c2410c;
+    --ga-leise: var(--text-muted);
+    flex: 1 1 auto;
+    min-width: 0;
+    display: grid;
+    grid-template-columns: 320px minmax(0, 1fr);
+    background: var(--bg-card-solid);
+    color: var(--text-main);
+    font-size: 14px;
+    line-height: 1.5;
+    font-weight: 400;
+    font-variant-numeric: tabular-nums;
+  }
+  [data-theme="dark"] .ga { --ga-absetzung: #f472b6; --ga-abgewiesen: #fb923c; }
+  .ga[hidden], .pat-tabelle[hidden] { display: none; }
+  .pat-tabelle { flex: 1 1 auto; min-width: 0; padding: 20px; overflow: auto; background: var(--bg-card-solid); }
+  .ga *, .ga *::before { box-sizing: border-box; }
+  .ga [hidden] { display: none !important; }
+  .ga-links, .ga-rechts { min-width: 0; min-height: 0; overflow: auto; scrollbar-width: thin; scrollbar-color: var(--border) transparent; }
+  .ga-links { border-right: 1px solid var(--border); padding-bottom: 20px; }
+  .ga-oben { position: sticky; top: 0; z-index: 1; display: grid; gap: 12px; padding: 20px 16px 12px; background: var(--bg-card-solid); }
+  .ga-kopf { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 40px; }
+  .ga .ga-kopf h2 { margin: 0; font-size: 20px; line-height: 1.3; font-weight: 500; letter-spacing: -0.014em; color: var(--text-main); }
+
+  /* Knöpfe */
+  .ga-btn, .ga-rund {
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    min-height: 44px; padding: 0 16px;
+    border: 1px solid var(--border); border-radius: 10px;
+    background: var(--bg-card-solid); color: var(--text-main);
+    font: inherit; font-weight: 400; cursor: pointer;
+    transition: transform .14s cubic-bezier(.23, 1, .32, 1), border-color .14s ease;
+  }
+  .ga-btn:active, .ga-rund:active { transform: scale(.97); }
+  .ga-btn-haupt { min-width: 240px; background: var(--primary); border-color: var(--primary); color: var(--bg-card-solid); font-weight: 500; }
+  .ga-rund { width: 36px; min-height: 36px; padding: 0; flex: none; }
+  .ga .ga-kopf .ga-mehr { min-height: 36px; padding: 0 10px; font-size: 13px; }
+  .ga :is(button, a, input, summary):focus-visible { outline: 2px solid var(--focus-ring, var(--primary)); outline-offset: 2px; }
+
+  /* Umschalter und Suche */
+  .ga-seg { display: flex; gap: 2px; padding: 3px; border-radius: 10px; background: var(--bg-hover); }
+  .ga .ga-seg button {
+    flex: 1; min-width: 0; min-height: 32px; padding: 0 8px; border: 0; border-radius: 8px;
+    background: none; color: var(--ga-leise);
+    font: inherit; font-size: 13px; font-weight: 400; cursor: pointer; white-space: nowrap;
+  }
+  .ga .ga-seg button:is(.active, [aria-pressed="true"]) { background: var(--bg-card-solid); color: var(--text-main); font-weight: 500; box-shadow: 0 1px 2px rgba(16, 24, 40, .12); }
+  .ga .ga-suche { width: 100%; height: 40px; padding: 0 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--bg-card-solid); color: var(--text-main); font: inherit; }
+  .ga .ga-suche::placeholder { color: var(--ga-leise); }
+
+  /* Listenzeile: Name + eine Zahl, darunter ein Satz */
+  .ga .ga-liste { display: block; background: none; border: 0; border-radius: 0; overflow: visible; }
+  .ga-e {
+    display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 10px;
+    width: calc(100% - 16px); margin: 0 8px 2px; padding: 10px 12px; min-height: 60px;
+    border: 0; border-radius: 10px; background: none; color: var(--text-main);
+    font: inherit; text-align: left; cursor: pointer;
+  }
+  .ga-e-name { font-weight: 500; overflow-wrap: anywhere; }
+  .ga-e-rechts { font-size: 13px; line-height: 21px; color: var(--ga-leise); white-space: nowrap; }
+  .ga-e-unten { grid-column: 1 / -1; font-size: 13px; color: var(--ga-leise); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ga-e:is(.lead-row, .ab-verlauf-row) .ga-e-unten { white-space: normal; overflow-wrap: anywhere; }   /* Patienten: Geburtsdatum bei Namensgleichheit und Termin nie abschneiden; §302: Dateiname */
+  .ga-e:is([aria-current="true"], [aria-pressed="true"]) { background: var(--bg-hover); }
+  .ga .ga-rot { color: var(--ga-rot); }
+  .ga .ga-leer { margin: 0; padding: 72px 20px; text-align: center; color: var(--ga-leise); }
+  .ga-links .ga-leer { padding: 40px 20px; }
+  /* Ladefehler (liste-werkzeug.js): nur das alte Design hatte dafür eine Regel */
+  .ga .hw-fehler { display: grid; justify-items: start; gap: 12px; margin: 8px 16px; padding: 14px 16px; border: 1px solid var(--border); border-radius: 10px; background: none; color: var(--text-main); font-size: 14px; }
+  .ga .hw-fehler button { min-height: 40px; padding: 0 14px; border: 1px solid var(--border); border-radius: 10px; background: none; color: inherit; font: inherit; cursor: pointer; }
+  .ga .hw-fehler span { display: flex; align-items: flex-start; gap: 10px; }
+  .ga .hw-fehler svg { flex: none; width: 18px; height: 18px; margin-top: 2px; color: var(--ga-leise); }
+
+  /* Rechts: eine Person */
+  .ga-detail { max-width: 720px; padding: 32px 40px 48px; }
+  .ga .ga-detail > h2 { margin: 0; font-size: 24px; line-height: 1.25; font-weight: 500; letter-spacing: -0.02em; color: var(--text-main); overflow-wrap: anywhere; }
+  .ga .ga-unter { margin: 4px 0 0; color: var(--ga-leise); overflow-wrap: anywhere; }
+  .ga .ga-abstand { margin-bottom: 20px; }
+  .ga-unter a { color: inherit; text-decoration: none; }
+  .ga-paare { display: grid; grid-template-columns: 140px minmax(0, 1fr); gap: 10px 16px; margin: 24px 0 28px; }
+  .ga-paare dt { margin: 0; font-weight: 400; color: var(--ga-leise); }
+  .ga-paare dd { margin: 0; color: var(--text-main); white-space: pre-line; overflow-wrap: anywhere; }
+  .ga .ga-link { padding: 0; border: 0; background: none; color: var(--text-main); font: inherit; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+
+  .ga .ga-frage { margin: 0 0 10px; font-weight: 500; color: var(--text-main); }
+  .ga-kacheln { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-bottom: 22px; }
+  .ga-kacheln > * { min-height: 62px; border: 1px solid var(--border); border-radius: 10px; background: none; }
+  .ga-kacheln button { padding: 9px 13px; text-align: left; color: var(--text-main); font: inherit; cursor: pointer; }
+  .ga-kacheln b { display: block; font-weight: 500; }
+  .ga-kacheln span { font-size: 13px; color: var(--ga-leise); }
+  .ga-kacheln button[aria-pressed="true"] { border-color: var(--primary); box-shadow: inset 0 0 0 1px var(--primary); }
+  .ga-kacheln-laden i { background: var(--bg-hover); border-color: transparent; }
+
+  .ga-knoepfe { display: flex; flex-wrap: wrap; gap: 8px; }
+  .ga-mehr-wrap { position: relative; margin-left: auto; }
+  .ga .ga-mehr { border-color: transparent; background: none; color: var(--ga-leise); }
+  .ga-mehr-menue { position: absolute; top: calc(100% + 4px); right: 0; z-index: 20; min-width: 220px; padding: 4px; border: 1px solid var(--border); border-radius: 10px; background: var(--bg-card-solid); box-shadow: 0 8px 24px rgba(16, 24, 40, .16); }
+  /* Menü neben dem Seitentitel: an der Kopfzeile ausgerichtet, sonst ragt es in der 270-px-Spalte links hinaus. */
+  .ga-kopf { position: relative; }
+  .ga-kopf .ga-mehr-wrap { position: static; }
+  .ga-mehr-eintrag { display: flex; align-items: center; width: 100%; min-height: 44px; padding: 0 12px; border: 0; border-radius: 7px; background: none; color: var(--text-main); font: inherit; text-align: left; cursor: pointer; }
+
+  .ga-alles { margin-top: 32px; border-top: 1px solid var(--border); }
+  .ga-alles summary { display: flex; align-items: center; min-height: 48px; color: var(--ga-leise); cursor: pointer; }
+  .ga-alles summary::before { content: ''; width: 6px; height: 6px; margin: 0 12px 0 3px; border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: rotate(-45deg); transition: transform .14s ease; }
+  .ga-alles[open] summary::before { transform: rotate(45deg); }
+  .ga-alles summary::-webkit-details-marker { display: none; }
+  .ga-alles .ga-paare { margin: 8px 0 0; }
+
+  /* Formularfelder rechts (Notizen u. a.): Beschriftung darüber, ein ruhiger Rahmen */
+  .ga-formular { margin-top: 24px; }
+  .ga-feld { display: grid; grid-template-columns: minmax(0, 1fr); min-width: 0; gap: 6px; margin: 0 0 20px; }
+  .ga-feld > :is(label, .ga-feld-titel) { margin: 0; font-size: 13px; font-weight: 400; color: var(--ga-leise); }
+  .ga-feld :is(input:not([type="checkbox"], [type="radio"], [type="color"]), select, textarea) {
+    width: 100%; min-height: 44px; margin: 0; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px;
+    background: var(--bg-card-solid); color: var(--text-main); font: inherit;
+  }
+  .ga-feld textarea { line-height: 1.55; resize: vertical; }
+  .ga-feld :is(input, select, textarea):focus-visible { outline: 2px solid var(--focus-ring, var(--primary)); outline-offset: 1px; }
+  .ga-feld :is(input, select, textarea):disabled { opacity: .6; }
+  .ga .ga-text { margin: 0 0 16px; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--text-main); }
+
+  /* Verfügbarkeit: ein Tag = eine Zeile samt Pausen */
+  .wz-woche { margin: 20px 0 24px; border-top: 1px solid var(--border); }
+  .wz-tag { display: grid; grid-template-columns: 150px 260px minmax(0, 1fr); align-items: center; gap: 6px 16px; min-height: 60px; padding: 8px 0; border-bottom: 1px solid var(--border); }
+  .wz-name { display: flex; align-items: center; gap: 12px; min-height: 44px; margin: 0; font-size: 14px; font-weight: 400; color: var(--text-main); cursor: pointer; }
+  .wz-zeit, .wz-form { display: flex; align-items: center; gap: 8px; color: var(--ga-leise); }
+  .ga :is(.wz-zeit, .wz-form) input { width: 112px; min-height: 40px; padding: 0 8px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg-card-solid); color: var(--text-main); font: inherit; }
+  .wz-form { grid-column: 2 / -1; padding-bottom: 6px; }
+  .wz-pausen { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; font-size: 13px; color: var(--ga-leise); }
+  .wz-pause { display: inline-flex; align-items: center; color: var(--text-main); }
+  .wz-pause button { min-width: 32px; min-height: 32px; padding: 0; border: 0; border-radius: 8px; background: none; color: var(--ga-leise); font: inherit; font-size: 16px; cursor: pointer; }
+  .wz-pausen .ga-link { color: var(--ga-leise); }
+  .wz-leer { display: none; color: var(--ga-leise); }
+  .wz-frei .wz-leer { display: inline; }
+  .wz-frei :is(.wz-zeit, .wz-pausen, .wz-form) { display: none; }
+  .wz-frei .wz-name { color: var(--ga-leise); }
+  .wz-oeffnung { max-width: 320px; }
+  .wz-oeffnung .wz-name { border-top: 1px solid var(--border); min-height: 52px; }
+  .wz-sonder { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 40px; margin: 24px 0; }
+  .wz-sonder .ga-formular { margin: 0; }
+  .wz-sonder .ga-block-text { margin: 12px 0 16px; }
+  .wz-sonder .hours-cal-legend { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 14px; font-size: 12px; }
+  .ga #raumVerwaltung { padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
+  .wz-paar { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .wz-paar .ga-feld { align-content: end; }
+
+  /* Zuweiser und Patientenpost: Gespräch mit dem Mail-Assistenten */
+  .pa-chat { display: flex; flex-direction: column; height: min(560px, 62vh); min-height: 320px; margin-top: 24px; border: 1px solid var(--border); border-radius: 10px; }
+  .pa-chat .ai-input-row :is(button, textarea) { min-height: 44px; min-width: 44px; }
+  .panel:has(> .ga[hidden]) > .b2b-setup-card { flex: 0 1 520px; align-self: flex-start; width: 100%; margin: 40px auto; }
+  .b2b-setup-card button.setup-vorab { display: block; min-height: 44px; margin: 12px auto 0; }
+
+  /* Leistungen: solange ein Formular offen ist, stehen die Angaben nicht darunter */
+  .ga-rechts:has(> #gkvServiceForm:not([hidden]), > #addServiceForm:not([hidden])) > #leistungDetail { display: none; }
+  :is(#gkvServiceForm, #addServiceForm) > .ga-feld:first-of-type { margin-top: 24px; }
+  :is(#gkvServiceForm, #addServiceForm) .leistungs-raum, :is(#gkvServiceForm, #addServiceForm) .leistung-beschreibung { margin: 0 0 20px !important; }   /* gegen Inline-Stil aus leistungs-raum.js */
+  .ga h3.ga-frage { margin-top: 28px; font-size: 14px; }
+  .ga .leistung-beschreibung > .form-label { font-size: 13px; font-weight: 400; letter-spacing: 0; text-transform: none; color: var(--ga-leise); }
+  .ga .leistungs-raum { border-radius: 10px; }
+  .ga .srv-duration-grid { margin: 0; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); }
+  .ga .srv-dur-card { padding: 10px; background: none; border-radius: 10px; }
+  .ga .srv-dur-card .dur-label { margin: 0; font-weight: 500; }
+
+  .ga-stapel { display: grid; justify-items: start; gap: 8px; }
+  .ga-stapel .ga-btn { width: 100%; }
+
+  /* Fahrtenbuch: Zeitraum über der Liste, Exporte darunter */
+  .fb-zeitraum { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: end; gap: 10px; padding: 0 16px 12px; }
+  .fb-zeitraum .ga-feld { margin: 0; }
+  .fb-zeitraum .ga-feld:has(> input[type="month"]), .fb-zeitraum > input[type="month"] { grid-column: 1 / -1; }
+  .ga :is(#abZeitraumVon, #abZeitraumBis) { min-width: 136px !important; }
+  .fb-zeitraum input { padding-inline: 10px; font-size: 14px; }
+  .fb-zeitraum #fbFahrtenUserWrap { grid-column: 1 / -1; }
+
+  /* Anamnese: Karten des Bogens werden Abschnitte mit einer Linie. Nur in der Praxis; am Tablet des Patienten
+     (#kioskFormContent) bleiben es Karten, und die linke Spalte ist weg. */
+  #kioskFormContent #anamGeteilt { display: block; background: none; }
+  #kioskFormContent #anamGeteilt > .ga-links, #kioskFormContent #anamGeteilt :is(.ga-zurueck, #anamName) { display: none; }
+  #kioskFormContent #anamGeteilt > .ga-rechts { display: block; overflow: visible; }
+  #kioskFormContent #anamDetail { max-width: none; padding: 0; }
+  #kioskFormContent #anamDetail .card { margin-bottom: 16px; }
+  #anamPatientKarte { position: relative; margin: 0; }
+  #anamTablet { margin: 20px 16px 0; padding-top: 16px; border-top: 1px solid var(--border); }
+  #anamTablet .form-group { width: 100%; margin: 0; }
+  #anamListe .anam-kurz, #anamListe .anam-hinweis, #anamVerlaufHost .anam-hinweis { margin: 4px 20px 0; }
+  #anamListe .anam-kurz > div { grid-template-columns: minmax(0, 1fr); }
+  #anamListe .anam-voll { width: calc(100% - 32px); min-height: 44px; margin: 8px 16px 0; }
+  #anamListe .anam-alle { margin: 8px 0 0; border: 0; }
+  #anamListe .anam-alle > summary { padding: 0 20px; font-weight: 400; color: var(--ga-leise); }
+  .anam-versionen { margin: 0 0 8px 16px; border-left: 1px solid var(--border); }
+  .ga .anam-version { min-height: 44px; align-items: center; }
+  #mainArea #anamDetail .card { margin: 0; padding: 0 !important; border: 0; border-radius: 0; background: none; box-shadow: none; backdrop-filter: none; }
+  #mainArea #anamDetail :is(#anamBeschwerdeKarte, #anamStandHost, #anamDatumKarte, #anamRxContext) { margin-top: 24px; }
+  #mainArea #anamDetail :is(#anamPhysioForm, #anamDynForm) .card { margin-top: 24px; padding-top: 20px !important; border-top: 1px solid var(--border); }
+  #anamDetail .anam-stand-titel { margin: 0 0 10px; font-size: 15px; font-weight: 500; }
+  #anamDetail .anam-kurz > div { grid-template-columns: 140px minmax(0, 1fr); gap: 4px 16px; padding: 5px 0; border: 0; }
+  #anamDetail .anam-kurz dt { font-size: 14px; }
+  #mainArea #anamDetail .form-label { font-size: 13px; font-weight: 400; letter-spacing: 0; text-transform: none; color: var(--ga-leise); }
+  #anamDetail .anam-vergleich { margin: 0 0 20px; }
+  #anamDetail .anam-vergleich .form-label { display: block; margin-bottom: 6px; }
+  #anamAbschnitte .ga-e { min-height: 44px; align-items: center; }
+  #anamDetail .anam-alle > summary { font-weight: 400; color: var(--ga-leise); }
+  #mainArea #anamKopfBox .anam-kopf, #mainArea #anamBogenKopf { margin: 4px 0 0; padding: 0; border: 0; background: none; box-shadow: none; color: var(--ga-leise); }
+  #mainArea #anamBogenKopf { margin-top: 20px; }
+  #mainArea #anamDetail #anamDatumKarte { padding-top: 20px !important; border-top: 1px solid var(--border); }
+  #anamRxContext { padding-top: 16px; border-top: 1px solid var(--border); }
+  #anamRxMeta, #anamRxProgressLabel { font-size: 13px; color: var(--ga-leise); }
+  .anam-rx-balken { flex: 1; height: 4px; border-radius: 2px; background: var(--bg-hover); overflow: hidden; }
+  #anamRxProgressBar { width: 0; height: 100%; background: var(--text-muted); }
+
+  /* §302-Abrechnung */
+  .ga .ga-detail--breit { max-width: 1000px; }   /* Auswahl je Kasse mit Belegtabelle */
+  .ab-sortierung { display: flex; gap: 8px; margin: 8px 16px 12px; }
+  .ab-sortierung .form-select { flex: 1; min-width: 0; min-height: 44px; }
+  .ab-sortierung .ga-btn { min-width: 44px; }
+  .ga .ab-block { margin: 28px 0 10px; }
+  .ab-angaben { margin-top: 16px; }
+  .ab-angaben > summary { display: flex; align-items: center; min-height: 44px; color: var(--ga-leise); cursor: pointer; }
+  .ab-angaben > summary::-webkit-details-marker { display: none; }
+  .ab-angaben > summary::before { content: '›'; margin-right: 8px; font-size: 18px; line-height: 1; }
+  .ab-angaben[open] > summary::before { transform: rotate(90deg); }
+  .ab-angaben .ga-paare { margin: 8px 0; }
+
+  /* Vorlagen: A4-Seite auf Spaltenbreite */
+  .va-vorschau { width: 100%; aspect-ratio: 595 / 842; margin: 24px 0 12px; padding: 5%; overflow: hidden; color-scheme: light; background: Canvas; border: 1px solid var(--border); border-radius: 10px; cursor: zoom-in; }
+  .va-vorschau iframe { display: block; width: 595px; height: 842px; border: 0; transform: scale(var(--va-mass, 1)); transform-origin: top left; pointer-events: none; }
+  .ga-alles--links { margin: 16px 20px 0; }
+  .ga-alles--links .ga-block-text { margin: 0 0 12px; }
+
+  .ga-zurueck { display: none; align-items: center; gap: 6px; min-height: 44px; padding: 0 8px 0 0; border: 0; background: none; color: var(--ga-leise); font: inherit; cursor: pointer; }
+  .ga-zurueck--immer { display: inline-flex; margin-bottom: 8px; }
+
+  .ga .ga-info { margin: 0; padding: 4px 20px 10px; font-size: 13px; color: var(--ga-leise); }
+
+  .ga .ga-info--trenner { margin-top: 12px; padding-top: 14px; border-top: 1px solid var(--border); }
+
+  /* Volles Detail (Verordnung mit Muster-13-Maske): braucht Platz, darum ohne 720-px-Grenze */
+  .ga-voll { padding: 20px 28px 48px; }
+  .ga .ga-voll > h2 { margin: 0 0 16px; font-size: 20px; line-height: 1.3; font-weight: 500; color: var(--text-main); }
+
+  /* Ruhige Blöcke in der Einstellungen-Ansicht (Schalter, Buchungslink) */
+  .ga-block { padding: 20px 0; border-top: 1px solid var(--border); }
+  .ga-detail > .ga-unter + .ga-block { margin-top: 20px; }
+  .ga-block-titel { font-weight: 500; }
+  .ga-block-text { font-size: 13px; color: var(--ga-leise); }
+  .ga-zeile { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+}
+
+@media screen and (hover: hover) {
+  .ga-e:hover, .ga-mehr-eintrag:hover { background: var(--bg-hover); }
+  .ga-btn:not(.ga-btn-haupt):hover, .ga-rund:hover, .ga-kacheln button:hover { border-color: var(--border-strong); }
+  .ga-btn-haupt:hover { background: var(--primary-hover); }
+  .ga .ga-mehr:hover { background: var(--bg-hover); border-color: transparent; }
+}
+
+@media screen and (min-width: 769px) and (max-width: 1000px) {
+  .ga { grid-template-columns: 270px minmax(0, 1fr); }
+  .ga-detail { padding: 28px 24px 40px; }
+  .ga-btn { padding: 0 13px; }
+  .ga-btn-haupt { min-width: 0; }
+  /* Schmale Spalten: Datumsfelder und Kalender untereinander statt abgeschnitten */
+  .fb-zeitraum, .wz-sonder { grid-template-columns: minmax(0, 1fr); }
+  .wz-sonder { gap: 24px; }
+  .wz-tag { grid-template-columns: 136px 260px minmax(0, 1fr); }
+}
+
+/* Volles Detail offen und zu wenig Platz: Liste weg, zurück über „Schließen" */
+@media screen and (max-width: 1279px) {
+  .ga.ga--voll { grid-template-columns: minmax(0, 1fr); }
+  .ga.ga--voll .ga-links { display: none; }
+}
+
+/* Handy: erst die Liste, nach dem Tippen die Person */
+@media screen and (max-width: 768px) {
+  .main-area:has(> .panel.active > .ga) { display: block; padding: 0 0 calc(24px + env(safe-area-inset-bottom)); }
+  .main-area > .panel.active:has(> .ga) { display: block; min-height: 100%; }
+  .main-area:has(> .panel.active > .ga) { background: var(--bg-card-solid); }
+  .ga { display: block; }
+  /* dashboard.css hält rechts 16 px an #mainArea frei; diese Seiten bringen ihren Rand selbst mit. */
+  .main-area > .panel.active > :is(.ga, .pat-tabelle) { margin-right: -16px; }
+  .ga-links, .ga-rechts { overflow: visible; }
+  .ga-links { border-right: 0; padding-bottom: 0; }
+  .ga-oben { position: static; padding: 16px 16px 12px; }
+  .ga:not(.ga--auf) .ga-rechts, .ga.ga--auf .ga-links { display: none; }
+  /* Anamnese: die Übergabe des Tablets bleibt auch aus Stand und Bogen erreichbar, unter dem Inhalt */
+  #mainArea #anamGeteilt.ga--auf { display: flex; flex-direction: column-reverse; justify-content: flex-end; }
+  #mainArea #anamGeteilt.ga--auf .ga-links { display: block; }
+  #mainArea #anamGeteilt.ga--auf .ga-links > :not(#anamTablet) { display: none; }
+  .ga-e { min-height: 64px; }
+  .ga-rund { width: 44px; min-height: 44px; }
+  .ga .ga-seg button { min-height: 44px; }
+  .ga .ga-suche { height: 44px; font-size: 16px; }
+  .ga .ga-feld :is(input, input:not([type]), select, textarea) { font-size: 16px; }
+  .ga-zurueck { display: inline-flex; margin: 0 0 4px; }
+  .ga-detail { padding: 8px 16px 32px; }
+  .ga-voll { padding: 8px 12px 32px; }
+  .ga-paare { grid-template-columns: 120px minmax(0, 1fr); margin: 20px 0 24px; }
+  .ga-kacheln { grid-template-columns: minmax(0, 1fr); }
+  .ga-kacheln > * { min-height: 52px; }
+  .ga-kacheln button { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .ga-btn { flex: 1 1 auto; }
+  .ga-btn-haupt { flex: 1 1 100%; min-width: 0; padding-block: 10px; }
+  .ga-mehr-wrap { flex: 1 1 auto; display: flex; }
+  .ga-kopf .ga-mehr-wrap { flex: none; }
+  .ga .ga-kopf .ga-mehr { min-height: 44px; }
+  .ga-rechts .ga-mehr-menue { top: auto; bottom: calc(100% + 4px); }   /* nach oben: unter der Knopfleiste endet der Bildschirm */
+  .panel:has(> .ga[hidden]) > .b2b-setup-card { width: auto; margin: 16px 0 0 16px; padding: 24px 20px; }
+  .wz-tag { grid-template-columns: minmax(0, 1fr) auto; }
+  .wz-zeit { grid-column: 1 / -1; grid-row: 2; }
+  .wz-pausen, .wz-form { grid-column: 1 / -1; }
+  .ga :is(.wz-zeit, .wz-form) input { flex: 1 1 0; width: auto; min-width: 0; min-height: 44px; font-size: 16px; }
+  .wz-form { flex-wrap: wrap; }
+  .wz-form .ga-btn { flex: 1 1 100%; }
+  .wz-pause button { min-width: 44px; min-height: 44px; }
+  .wz-sonder { grid-template-columns: minmax(0, 1fr); gap: 24px; }
+  .ga .ga-link { min-height: 44px; }
+  .ga-paare .ga-link { margin-block: -11px; }   /* 44 px Tippfläche, Text bleibt auf der Zeile */
+}
+
+/* Tablet mit Finger: gleiche Tippflächen wie am Handy. */
+@media screen and (pointer: coarse) {
+  .ga-rund { width: 44px; min-height: 44px; }
+  .ga .ga-seg button { min-height: 44px; }
+  .ga .ga-suche { height: 44px; font-size: 16px; }
+  /* unter 16 px zoomt iOS beim Antippen; !important, weil alte Felder ihre Größe im style-Attribut tragen */
+  .ga :is(input:not([type="checkbox"], [type="radio"], [type="color"]), select, textarea) { font-size: 16px !important; }
+  .ga :is(#abZeitraumVon, #abZeitraumBis) { min-width: 160px !important; }
+  .ga :is(.wz-zeit, .wz-form) input { min-height: 44px; font-size: 16px; }
+  .ga-unter a { display: inline-flex; align-items: center; min-height: 44px; }
+  .ga .ga-kopf .ga-mehr, .ga .ga-link, .pat-tabelle .px-local-back { min-height: 44px; }
+  .ga-paare .ga-link { margin-block: -11px; }
+}
+
+/* Handy quer: keine Mindesthöhe, sonst scrollt die Seite zusätzlich zu den Spalten. */
+@media screen and (min-width: 769px) and (max-height: 500px) {
+  .main-area > .panel.active:has(> .ga) { min-height: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ga-btn, .ga-rund, .ga-alles summary::before { transition: none; }
+  .ga-btn:active, .ga-rund:active { transform: none; }
+}

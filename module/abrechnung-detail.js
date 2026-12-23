@@ -1,5 +1,5 @@
 /**
- * abrechnung-detail.js — die UNTERE Hälfte der Ansicht „Bisherige Abrechnungen":
+ * abrechnung-detail.js — der rechte Bereich zu „Bisherige Abrechnungen" (geteilter Aufbau seit 22.12.2026):
  * welche Patienten stecken in DIESER Datei, was ist daraus geworden, was ist
  * damit noch zu tun.
  *
@@ -45,15 +45,21 @@
 
 import { empfaengerVorabPruefen } from './abrechnung-empfaenger.js?v=20261206f2';
 import { fmtEur } from './geld.js?v=20260909';
-import { dateiStatusBadge, aggregierterDateiStatus, dateiStatusInfo, istVerworfen } from './abrechnung-status.js?v=20260920b';
+import { aggregierterDateiStatus, dateiAnzeige, istVerworfen } from './abrechnung-status.js?v=20261223kd1';
 import { ladeDateieinheiten, dateieinheitVon } from './podologie-dateieinheit.js?v=20260907';
 import { on } from './signal.js?v=20260813';
 import { alsISODatum } from './datum.js?v=20261001a';
 import { zeigeDateiversionen } from './abrechnung-artefakte.js?v=20261005c';
+import { mehrMenue, paareHtml } from './geteilte-ansicht.js?v=20261223kd1';
+import { fehlerHtml } from './liste-werkzeug.js?v=20261206lw1';
 
 let ctx = null;
 let _hoertZu = false;
 let _offeneId = null;
+/** Für das Menü „Mehr": die gerade gezeigte Datei. @type {{ ab: any, gruppen: any[] }} */
+let _gezeigt = { ab: {}, gruppen: [] };
+/** @type {ReturnType<typeof mehrMenue> | null} */
+let _mehr = null;
 
 /**
  * @param {object} deps supabase · apiBase · escapeHtml · showToast ·
@@ -161,8 +167,8 @@ export function etikettFuer(ab) {
 const ZEILEN_STATUS = {
   eingereicht:    { text: 'eingereicht',   farbe: 'var(--text-muted)' },
   akzeptiert:     { text: 'angenommen',    farbe: '#16a34a' },
-  abgesetzt:      { text: 'abgesetzt',     farbe: '#be185d' },
-  teilabgesetzt:  { text: 'teilabgesetzt', farbe: '#ea580c' },
+  abgesetzt:      { text: 'abgesetzt',     farbe: 'var(--ga-absetzung, #be185d)' },
+  teilabgesetzt:  { text: 'teilabgesetzt', farbe: 'var(--ga-abgewiesen, #c2410c)' },
   nachgereicht:   { text: 'nachgereicht',  farbe: '#2563eb' },
 };
 
@@ -180,7 +186,7 @@ export function leere() {
   const titel = document.getElementById('abDetailTitel');
   const inhalt = document.getElementById('abDetailContent');
   if (titel) titel.textContent = 'Abrechnung';
-  if (inhalt) inhalt.innerHTML = '<span style="color:var(--text-muted);">Wählen Sie oben eine Abrechnung aus.</span>';
+  if (inhalt) { inhalt.innerHTML = '<p class="ga-unter">Wählen Sie eine Abrechnung aus der Liste.</p>'; delete inhalt.dataset.geladen; }
 }
 
 export async function zeigeAbrechnungDetail(abrechnungId) {
@@ -190,7 +196,8 @@ export async function zeigeAbrechnungDetail(abrechnungId) {
   _offeneId = abrechnungId;
 
   inhalt.style.opacity = '0.45';
-  if (!inhalt.dataset.geladen) inhalt.innerHTML = '<span style="color:var(--text-muted);">Lädt…</span>';
+  inhalt.inert = true;   // bis die neue Datei da ist, gehören die Knöpfe noch zur alten
+  if (!inhalt.dataset.geladen) inhalt.innerHTML = '<p class="ga-unter">Lädt…</p>';
 
   let json;
   try {
@@ -203,17 +210,21 @@ export async function zeigeAbrechnungDetail(abrechnungId) {
     if (!res.ok) throw new Error(json.error || `HTTP ${res.status}`);
   } catch (e) {
     console.error('[abrechnung-detail]', e);
+    if (_offeneId !== abrechnungId) return;
     inhalt.style.opacity = '';
-    inhalt.innerHTML = `<div style="color:#ef4444;font-size:13px;">Konnte nicht geladen werden: ${esc(e.message)}</div>`;
+    inhalt.inert = false;
+    inhalt.innerHTML = fehlerHtml(`Konnte nicht geladen werden: ${e.message}`);
+    inhalt.querySelector?.('[data-hw-aktion="neu-laden"]')?.addEventListener('click', () => zeigeAbrechnungDetail(abrechnungId));
     return;
   }
+  if (_offeneId !== abrechnungId) return;   // inzwischen eine andere Datei gewählt
 
   const ab = json.abrechnung || {};
   const gruppen = json.gruppen || [];
   const zeilen = json.zeilen || [];
   const geld = json.geld || {};
 
-  if (titel) titel.textContent = ab.dateiname || ab.rechnungsnummer || 'Abrechnung';
+  if (titel) titel.textContent = ctx.kassenName?.(ab.kostentraeger_ik) || ab.kostentraeger_ik || ab.rechnungsnummer || 'Abrechnung';
 
   // Annahmestelle nachtragen, wenn bekannt — dieselbe Auflösung wie beim
   // Versand (module/podologie-dateieinheit.js), kein zweiter Nachbau.
@@ -224,11 +235,12 @@ export async function zeigeAbrechnungDetail(abrechnungId) {
     if (slot && info?.aufloesbar) slot.textContent = `${info.davName || info.davIk}${info.kassenart ? ' · Kassenart ' + info.kassenart : ''}`;
   });
 
-  inhalt.innerHTML = kopfHtml(ab, zeilen, geld) + geldHtml(geld, ab)
+  inhalt.innerHTML = kopfHtml(ab) + geldHtml(geld, ab) + aktionenHtml(ab)
     + (gruppen.length ? gruppen.map(g => gruppeHtml(g, gruppen.length > 1)).join('') : leerHtml(ab))
     + korrekturHtml(zeilen)
-    + aktionenHtml(ab);
+    + angabenHtml(ab, zeilen);
   inhalt.style.opacity = '';
+  inhalt.inert = false;
   inhalt.dataset.geladen = '1';
 
   _verdrahteAktionen(ab, gruppen);
@@ -255,64 +267,53 @@ function verwerfungHtml(ab) {
   </div>`;
 }
 
-function kopfHtml(ab, zeilen, geld) {
-  const z = zeitraumAusZeilen(zeilen);
-  const dat = (d) => d ? new Date(d).toLocaleDateString('de-DE') : '—';
+const dat = (d) => d ? new Date(d).toLocaleDateString('de-DE') : '—';
+
+function kopfHtml(ab) {
   const status = aggregierterDateiStatus(ab);
+  const info = dateiAnzeige(ab);
   const f = istVerworfen(ab) ? null : faelligkeit(ab);
   const et = etikettFuer(ab);
-
-  const felder = [
-    ['Rechnungsnummer', `<code style="font-size:12px;">${esc(ab.rechnungsnummer || '—')}</code>`],
-    ['Erstellt', dat(ab.created_at)],
-    et.istTest
-      ? ['Übermittlung', `<span style="color:var(--text-muted);font-size:12px;">${esc(et.testHinweis)}</span>`]
-      : [et.datumLabel, ab.zaa_uploaded_at ? dat(ab.zaa_uploaded_at) : '<span style="color:var(--text-muted);">noch nicht</span>'],
-    ['Annahmestelle', `<span id="abDetailAnnahmestelle">${esc(ab.kostentraeger_ik || '—')}</span>`],
-    ['Zeitraum', z.von ? `${dat(z.von)} – ${dat(z.bis)}` : '—'],
-    ['Belege', String(zeilen.length || ab.prescription_count || 0)],
-  ];
-
+  const tage = f ? Math.abs(f.tageRest) : 0;
+  const tageText = `${tage} Tag${tage === 1 ? '' : 'en'}`;
+  const rot = ['rejected', 'abgewiesen', 'teilweise_abgesetzt'].includes(status);
   return `
-  <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px;">
-    ${dateiStatusBadge(status)}
-    ${et.istTest ? '<span title="Testdatei — löst keine Zahlung aus" style="font-size:11px;font-weight:600;color:var(--accent);border:1px solid var(--accent);border-radius:4px;padding:0 6px;">Test</span>' : ''}
-    ${f ? `<span style="font-size:12px;color:${f.ueberfaellig ? '#ea580c' : 'var(--text-muted)'};"
-       title="21 Kalendertage ab Eingang der vollständigen Unterlagen (§ 18 Vertrag Podologie/Physio)">
-       ${f.ueberfaellig ? `überfällig seit ${Math.abs(f.tageRest)} Tag${Math.abs(f.tageRest) === 1 ? '' : 'en'}` : `fällig in ${f.tageRest} Tag${f.tageRest === 1 ? '' : 'en'}`}
-     </span>` : ''}
-  </div>
-  ${verwerfungHtml(ab)}
-  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px 18px;margin-bottom:14px;">
-    ${felder.map(([k, v]) => `<div>
-      <div style="font-size:11px;color:var(--text-muted);">${esc(k)}</div>
-      <div style="font-size:13px;color:var(--text-main);">${v}</div>
-    </div>`).join('')}
-  </div>`;
+  <p class="ga-unter"><span${rot ? ' class="ga-rot"' : ''} title="${esc(info.hilfe)}">${esc(info.label)}</span>${
+    [ab.dateiname, ab.rechnungsnummer].filter(Boolean).map((t) => ` · ${esc(t)}`).join('')}${
+    f ? ` · <span${f.ueberfaellig ? ' class="ga-rot"' : ''} title="21 Kalendertage ab Eingang der vollständigen Unterlagen (§ 18 Vertrag Podologie/Physio)">${
+      f.ueberfaellig ? `überfällig seit ${tageText}` : `fällig in ${tageText}`}</span>` : ''}</p>
+  ${et.testHinweis ? `<p class="ga-unter">${esc(et.testHinweis)}</p>` : ''}
+  ${info.key === 'ungeklaert' ? `<p class="ga-unter">${esc(info.hilfe)}</p>` : ''}
+  ${verwerfungHtml(ab)}`;
 }
 
 function geldHtml(geld, ab) {
   // Immer vierteilig, auch wenn drei davon 0 sind: „10 eingereicht, 1
   // abgesetzt, 9 bezahlt" muss als vier Zahlen ablesbar sein (Plan, Phase 4).
-  const zahlen = [
-    [etikettFuer(ab).geldLabel, geld.eingereicht, 'var(--text-main)'],
-    ['Abgesetzt',   geld.abgesetzt,   Number(geld.abgesetzt) > 0 ? '#be185d' : 'var(--text-muted)'],
-    ['Bezahlt',     geld.bezahlt,     Number(geld.bezahlt)   > 0 ? '#16a34a' : 'var(--text-muted)'],
-    ['Offen',       geld.offen,       Number(geld.offen) > 0.005 ? '#ea580c' : 'var(--text-muted)'],
-  ];
-  const verworfen = istVerworfen(ab);
-  const rekonstruiert = !verworfen && Number(ab.total_eur) > 0 && !(Number(geld.eingereicht) > 0);
-  return `
-  <div style="display:flex;gap:20px;flex-wrap:wrap;align-items:center;padding:10px 14px;margin-bottom:14px;
-       border:1px solid var(--border);border-radius:8px;background:var(--bg-card);">
-    ${zahlen.map(([k, v, c]) => `<div>
-      <div style="font-size:11px;color:var(--text-muted);">${esc(k)}</div>
-      <div style="font-size:15px;font-weight:600;color:${c};">${esc(fmtEur(v))}</div>
-    </div>`).join('')}
-    ${rekonstruiert ? `<div style="font-size:11px;color:#b45309;max-width:280px;">
-      Beträge aus dem Kopfsatz — für diese Altdatei gibt es keine eingefrorenen Zeilenbeträge.</div>` : ''}
-    ${etikettFuer(ab).zahlungKnoepfe ? '<button class="btn-ghost btn-sm" data-ab-akt="zahlung-erfassen" style="margin-left:auto;">💶 Zahlung erfassen</button>' : ''}
-  </div>`;
+  const et = etikettFuer(ab);
+  const rekonstruiert = !istVerworfen(ab) && Number(ab.total_eur) > 0 && !(Number(geld.eingereicht) > 0);
+  return paareHtml([
+    [et.geldLabel, fmtEur(geld.eingereicht)],
+    ['Abgesetzt', fmtEur(geld.abgesetzt), Number(geld.abgesetzt) > 0],
+    ['Bezahlt', fmtEur(geld.bezahlt)],
+    ['Offen', fmtEur(geld.offen)],
+    [`${et.datumLabel} am`, et.istTest ? '' : ab.zaa_uploaded_at ? dat(ab.zaa_uploaded_at) : 'noch nicht'],
+  ]) + (rekonstruiert ? '<p class="ga-unter ga-abstand">Beträge aus dem Kopfsatz — für diese Altdatei gibt es keine eingefrorenen Zeilenbeträge.</p>' : '');
+}
+
+/** Was man selten braucht, zugeklappt am Ende. */
+function angabenHtml(ab, zeilen) {
+  const z = zeitraumAusZeilen(zeilen);
+  return `<details class="ab-angaben"><summary>Alle Angaben</summary>${paareHtml([
+    ['Rechnungsnummer', ab.rechnungsnummer || '—'],
+    ['Datei', ab.dateiname],
+    ['Erstellt', dat(ab.created_at)],
+    ['Annahmestelle', { html: `<span id="abDetailAnnahmestelle">${esc(ab.kostentraeger_ik || '—')}</span>` }],
+    ['Zeitraum', z.von ? `${dat(z.von)} – ${dat(z.bis)}` : '—'],
+    ['Belege', String(zeilen.length || ab.prescription_count || 0)],
+    ['Signiert', ab.signed_at ? new Date(ab.signed_at).toLocaleString('de-DE') : ''],
+    ['Verschlüsselt', ab.verschluesselt_am ? new Date(ab.verschluesselt_am).toLocaleString('de-DE') : ''],
+  ])}</details>`;
 }
 
 function gruppeHtml(g, zeigeNummer) {
@@ -328,7 +329,7 @@ function gruppeHtml(g, zeigeNummer) {
       <div style="font-size:12px;color:var(--text-muted);">
         Brutto ${esc(fmtEur(g.brutto_eur))} · Zuzahlung ${esc(fmtEur(g.zuzahlung_eur))} ·
         <strong style="color:var(--text-main);">Kassenanteil ${esc(fmtEur(g.netto_eur))}</strong>
-        ${g.absetzung_eur > 0 ? ` · <span style="color:#be185d;">Absetzung ${esc(fmtEur(g.absetzung_eur))}</span>` : ''}
+        ${g.absetzung_eur > 0 ? ` · <span style="color:var(--ga-absetzung, #be185d);">Absetzung ${esc(fmtEur(g.absetzung_eur))}</span>` : ''}
       </div>
     </div>
     <div style="overflow-x:auto;">
@@ -374,11 +375,11 @@ function zeileHtml(z) {
     <td style="padding:4px 8px;text-align:right;color:var(--text-main);white-space:nowrap;">${esc(fmtEur(z.netto_eur))}</td>
     <td style="padding:4px 8px;white-space:nowrap;">
       <span style="color:${st.farbe};font-weight:600;">${esc(st.text)}</span>
-      ${Number(z.absetzung_eur) > 0 ? `<span style="color:#be185d;"> −${esc(fmtEur(z.absetzung_eur))}</span>` : ''}
+      ${Number(z.absetzung_eur) > 0 ? `<span style="color:var(--ga-absetzung, #be185d);"> −${esc(fmtEur(z.absetzung_eur))}</span>` : ''}
       ${z.absetzung_grund ? `<div style="font-size:11px;color:var(--text-muted);white-space:normal;max-width:280px;">${esc(z.absetzung_grund.split('\n')[0])}</div>` : ''}
       ${(z.status === 'abgesetzt' || z.status === 'teilabgesetzt') && !(Number(z.absetzung_eur) > 0)
         ? `<button class="btn-ghost btn-sm" data-ab-akt="absetzung-erfassen" data-id="${esc(z.id)}"
-             style="font-size:10px;padding:1px 6px;margin-top:3px;color:#be185d;border-color:#be185d;">
+             style="font-size:10px;padding:1px 6px;margin-top:3px;color:var(--ga-absetzung, #be185d);border-color:var(--ga-absetzung, #be185d);">
              Betrag erfassen</button>`
         : ''}
     </td>
@@ -403,8 +404,8 @@ function korrekturHtml(zeilen) {
   if (!kandidaten.length && !abgesetztOhneUri.length) return '';
 
   return `
-  <div style="border:1px solid #be185d;border-radius:8px;padding:14px;margin-top:14px;background:var(--bg-card);">
-    <h4 style="margin:0 0 6px;font-size:14px;color:#be185d;">Abgesetzte Belege — Korrekturrechnung (VKZ 04)</h4>
+  <div style="border:1px solid var(--ga-absetzung, #be185d);border-radius:8px;padding:14px;margin-top:14px;background:var(--bg-card);">
+    <h4 style="margin:0 0 6px;font-size:14px;color:var(--ga-absetzung, #be185d);">Abgesetzte Belege — Korrekturrechnung (VKZ 04)</h4>
     <p style="margin:0 0 10px;font-size:12px;color:var(--text-muted);">
       Ein abgesetzter Beleg geht mit <strong>VKZ 04 und URI-Segment</strong> in einer <strong>eigenen Datei</strong>
       zurück, nie still in die nächste Erstrechnung — sonst ist es für die Kasse derselbe Beleg zum zweiten Mal
@@ -415,7 +416,7 @@ function korrekturHtml(zeilen) {
       <div style="display:flex;flex-direction:column;gap:6px;margin-bottom:10px;">
         ${kandidaten.map(z => `
           <label style="display:flex;align-items:flex-start;gap:8px;font-size:12px;color:var(--text-main);cursor:pointer;">
-            <input type="checkbox" class="ab-kor-check" data-id="${esc(z.id)}" checked style="margin-top:2px;">
+            <input type="checkbox" class="ab-kor-check" data-id="${esc(z.id)}" style="margin-top:2px;">
             <span><code>${esc(z.belegnummer)}</code> · ${esc(z.patient_name || '—')} · ${esc(fmtEur(z.netto_eur))}
               ${z.absetzung_grund ? `<span style="color:var(--text-muted);"> — ${esc(z.absetzung_grund.split('\n')[0])}</span>` : ''}
             </span>
@@ -426,7 +427,7 @@ function korrekturHtml(zeilen) {
           style="flex:1;min-width:220px;padding:6px 8px;border-radius:6px;border:1px solid var(--border);background:var(--bg-card-solid,#1f2937);color:var(--text-main);font-size:12px;">
         <button class="btn-primary btn-sm" data-ab-akt="korrektur">Korrekturrechnung erstellen (VKZ 04)</button>
       </div>
-      <div id="abKorFehler" style="color:#ef4444;font-size:12px;margin-top:8px;display:none;"></div>
+      <div id="abKorFehler" style="color:var(--danger);font-size:12px;margin-top:8px;display:none;"></div>
     ` : ''}
     ${abgesetztOhneUri.length ? `
       <div style="margin-top:${kandidaten.length ? '12px' : '0'};padding:8px 10px;border:1px dashed var(--border);border-radius:6px;font-size:12px;color:var(--text-muted);">
@@ -458,8 +459,8 @@ function vkz01AusnahmeHtml(zeilen) {
   if (!kandidaten.length) return '';
 
   return `
-  <div style="border:1px solid #ea580c;border-radius:8px;padding:14px;margin-top:14px;background:var(--bg-card);">
-    <h4 style="margin:0 0 6px;font-size:14px;color:#ea580c;">Urbelege fehlten / Datei abgewiesen — als VKZ 01 neu vorbereiten</h4>
+  <div style="border:1px solid var(--ga-abgewiesen, #c2410c);border-radius:8px;padding:14px;margin-top:14px;background:var(--bg-card);">
+    <h4 style="margin:0 0 6px;font-size:14px;color:var(--ga-abgewiesen, #c2410c);">Urbelege fehlten / Datei abgewiesen — als VKZ 01 neu vorbereiten</h4>
     <p style="margin:0 0 10px;font-size:12px;color:var(--text-muted);">
       Nur für die zwei Ausnahmen Nr. 21 und Nr. 22 (Korrekturverfahren): die ganze Datei galt nie als eingereicht,
       eine Korrekturrechnung mit URI wäre hier falsch. Setzt die Verordnung zurück auf „bereit" für eine ganz normale
@@ -474,10 +475,10 @@ function vkz01AusnahmeHtml(zeilen) {
           <input type="text" class="vkz01-grund" placeholder="Grund (z. B. Urbelege fehlten)"
             style="flex:1;min-width:180px;padding:6px 8px;border-radius:6px;border:1px solid var(--border);background:var(--bg-card-solid,#1f2937);color:var(--text-main);font-size:12px;">
           <button class="btn-ghost btn-sm" data-ab-akt="vkz01-ausnahme" data-id="${esc(z.id)}"
-            style="color:#ea580c;border-color:#ea580c;">Als VKZ 01 vorbereiten</button>
+            style="color:var(--ga-abgewiesen, #c2410c);border-color:var(--ga-abgewiesen, #c2410c);">Als VKZ 01 vorbereiten</button>
         </div>`).join('')}
     </div>
-    <div id="abVkz01Fehler" style="color:#ef4444;font-size:12px;margin-top:8px;display:none;"></div>
+    <div id="abVkz01Fehler" style="color:var(--danger);font-size:12px;margin-top:8px;display:none;"></div>
   </div>`;
 }
 
@@ -488,77 +489,109 @@ function leerHtml(ab) {
   </div>`;
 }
 
+/**
+ * Welche Schritte gibt es für diese Datei, und welcher ist dran? Ein Hauptknopf, höchstens zwei daneben,
+ * der Rest unter „Mehr". Gezeigt wird alles, was die Bedingungen erlauben — hier geht nichts verloren.
+ * @param {any} ab
+ * @returns {{ haupt: {akt: string, text: string} | null, neben: Array<{akt: string, text: string}>, mehr: Array<{akt: string, text: string}> }}
+ */
+export function schritteFuer(ab) {
+  /** @type {Map<string, string>} */
+  const da = new Map();
+  // Nur ein Entwurf darf (neu) signiert werden — sonst lehnt der Server mit 409 ab (`pruefeEntwurfsVersion`).
+  const entwurf = ab.status === 'erstellt' || ab.status === 'heruntergeladen';
+  if (entwurf && !ab.signed_storage_path && ab.storage_path) da.set('signieren', 'Signieren');
+  if (ab.status === 'gesendet' || ab.status === 'heruntergeladen') da.set('annahme-bestaetigen', 'Annahme bestätigt');
+  if (ab.status === 'rejected' || ab.status === 'accepted') da.set('fehler', 'ZAA-Fehler');
+  if (etikettFuer(ab).zahlungKnoepfe) { da.set('zahlung-erfassen', 'Zahlung erfassen'); da.set('zaa', 'ZAA hochladen'); }
+  da.set('anleitung', 'E-Mail-Versand');
+  if (ab.storage_path || ab.signed_storage_path) da.set('versionen', 'Dateiversionen');
+
+  let folge = ['anleitung', 'zaa'];
+  if (istVerworfen(ab) || ab.status === 'paid') folge = [];
+  else if (da.has('signieren')) folge = ['signieren', 'anleitung'];
+  else if (ab.status === 'rejected') folge = ['fehler', 'zaa'];
+  else if (ab.status === 'accepted') folge = ['zahlung-erfassen', 'fehler', 'zaa'];
+  // Schon gesendet: der Versand ist nicht mehr der nächste Schritt (sonst geht die Datei doppelt raus), sondern die Antwort.
+  else if (ab.status === 'gesendet' && da.has('zaa')) folge = ['zaa', 'annahme-bestaetigen'];
+  else if (da.has('annahme-bestaetigen')) folge = ['anleitung', 'annahme-bestaetigen', 'zaa'];
+
+  const k = folge.filter((akt) => da.has(akt)).map((akt) => ({ akt, text: da.get(akt) || '' }));
+  const vorn = new Set(k.slice(0, 3).map((x) => x.akt));
+  return { haupt: k[0] || null, neben: k.slice(1, 3), mehr: [...da].filter(([akt]) => !vorn.has(akt)).map(([akt, text]) => ({ akt, text })) };
+}
+
+/** @param {string} akt @param {string} text @param {string} [titel] @param {boolean} [haupt] */
+const knopfHtml = (akt, text, titel = '', haupt = false) =>
+  `<button type="button" class="ga-btn${haupt ? ' ga-btn-haupt' : ''}" data-ab-akt="${akt}"${titel ? ` title="${esc(titel)}"` : ''}>${esc(text)}</button>`;
+
+const AKT_TITEL = { 'annahme-bestaetigen': 'Fehlerfreie Eingangsquittung der Kasse bestätigen und 21-Tage-Zahlungsfrist starten' };
+
 function aktionenHtml(ab) {
-  const k = [];
-  const archiv = [];
-  // Primäre Versand-Aktionen (F6): nur verschlüsselte Datei + Auftragsdatei (.AUF) gehören in die E-Mail an die DAS.
-  if (!ab.signed_storage_path && ab.storage_path) {
-    k.push(`<button class="btn-primary btn-sm" data-ab-akt="signieren">✍ Signieren</button>`);
-  }
-  if (ab.encrypted_storage_path) {
-    k.push(`<button class="btn-primary btn-sm" data-ab-akt="enc" title="Verschlüsselte Nutzdatei (${esc(ab.dateiname || 'ESOL0nnn')}, ohne Endung) für den E-Mail-Versand">🔒 1. Verschlüsselte Datei</button>`);
-  } else if (ab.signed_storage_path) {
-    k.push(`<span class="btn-ghost btn-sm" style="color:#ea580c;cursor:default;" title="${esc(ab.verschluesselung_hinweis || 'Verschlüsselung noch nicht durchgeführt.')}">⚠️ Nicht verschlüsselt</span>`);
-  }
-  if (ab.auftragsdatei_path) {
-    k.push(`<button class="${ab.encrypted_storage_path ? 'btn-primary' : 'btn-ghost'} btn-sm" data-ab-akt="auftrag" title="Zweiter Pflicht-Anhang (${esc(ab.dateiname ? ab.dateiname + '.AUF' : 'Auftragsdatei')})">📄 2. Auftragsdatei (.AUF)</button>`);
-  }
-  k.push(`<button class="btn-ghost btn-sm" data-ab-akt="anleitung">✉ E-Mail-Versand</button>`);
-  if (ab.begleitzettel_path) k.push(`<button class="btn-ghost btn-sm" data-ab-akt="begleit">Begleitzettel</button>`);
-  if (etikettFuer(ab).zahlungKnoepfe) {
-    k.push(`<button class="btn-ghost btn-sm" data-ab-akt="zaa">📨 ZAA hochladen</button>`);
-  }
-  if (ab.status === 'gesendet' || ab.status === 'heruntergeladen') {
-    k.push(`<button class="btn-primary btn-sm" data-ab-akt="annahme-bestaetigen" title="Fehlerfreie Eingangsquittung der Kasse bestätigen und 21-Tage-Zahlungsfrist starten">✓ Annahme bestätigt</button>`);
-  }
-  if (ab.status === 'rejected' || ab.status === 'accepted') {
-    k.push(`<button class="btn-ghost btn-sm" data-ab-akt="fehler">🔍 ZAA-Fehler</button>`);
-  }
-  if (ab.storage_path || ab.signed_storage_path) k.push(`<button class="btn-ghost btn-sm" data-ab-akt="versionen">Dateiversionen</button>`);
-
-  // Unverschlüsselte Dateien ins zugeklappte Archiv (Verwechslungsgefahr beim E-Mail-Versand ausschließen, F6)
-  if (ab.storage_path)        archiv.push(`<button class="btn-ghost btn-sm" data-ab-akt="dta">DTA-Rohdatei (unverschlüsselt)</button>`);
-  if (ab.signed_storage_path) archiv.push(`<button class="btn-ghost btn-sm" data-ab-akt="p7m">Signierte Datei (unverschlüsselt)</button>`);
-
-  const archivHtml = archiv.length
-    ? `<details style="margin-top:8px;font-size:12px;color:var(--text-muted);"><summary style="cursor:pointer;">Archiv (unverschlüsselt — nicht an die Kasse senden)</summary><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px;">${archiv.join('')}</div></details>`
-    : '';
-
-  const empfaengerHinweis = (!ab.empfaenger_ik && ab.status !== 'verworfen')
-    ? `<div style="margin-top:12px;font-size:12px;color:var(--text-muted);">Hinweis: Dieser Abrechnung ist keine Datenannahmestelle zugeordnet (empfaenger_ik fehlt). Ohne sie kann die Datei nicht für den Versand verschlüsselt werden.</div>`
-    : '';
-  return `${empfaengerHinweis}<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;padding-top:12px;border-top:1px solid var(--border);">
-    ${k.join('')}
-  </div>${archivHtml}`;
+  const { haupt, neben } = schritteFuer(ab);
+  // Nur verschlüsselte Datei + Auftragsdatei (.AUF) gehören in die E-Mail an die Annahmestelle (F6).
+  const versand = [
+    ab.encrypted_storage_path ? knopfHtml('enc', '1. Verschlüsselte Datei', `Verschlüsselte Nutzdatei (${ab.dateiname || 'ESOL0nnn'}, ohne Endung) für den E-Mail-Versand`) : '',
+    ab.auftragsdatei_path ? knopfHtml('auftrag', '2. Auftragsdatei (.AUF)', `Zweiter Pflicht-Anhang (${ab.dateiname ? ab.dateiname + '.AUF' : 'Auftragsdatei'})`) : '',
+    ab.begleitzettel_path ? knopfHtml('begleit', 'Begleitzettel') : '',
+  ].join('');
+  // Unverschlüsselte Dateien zugeklappt halten (Verwechslungsgefahr beim E-Mail-Versand, F6).
+  const archiv = [
+    ab.storage_path ? knopfHtml('dta', 'DTA-Rohdatei (unverschlüsselt)') : '',
+    ab.signed_storage_path ? knopfHtml('p7m', 'Signierte Datei (unverschlüsselt)') : '',
+  ].join('');
+  return `${!ab.empfaenger_ik && !istVerworfen(ab)
+    ? '<p class="ga-unter ga-abstand">Dieser Abrechnung ist keine Datenannahmestelle zugeordnet (empfaenger_ik fehlt). Ohne sie kann die Datei nicht für den Versand verschlüsselt werden.</p>' : ''}
+  ${ab.signed_storage_path && !ab.encrypted_storage_path
+    ? `<p class="ga-unter ga-abstand ga-rot">Nicht verschlüsselt: ${esc(ab.verschluesselung_hinweis || 'Verschlüsselung noch nicht durchgeführt.')}</p>` : ''}
+  <div class="ga-knoepfe">${haupt ? knopfHtml(haupt.akt, haupt.text, AKT_TITEL[haupt.akt], true) : ''}${
+    neben.map((n) => knopfHtml(n.akt, n.text, AKT_TITEL[n.akt])).join('')}<span data-ga-mehr></span></div>
+  ${versand ? `<h3 class="ga-block-titel ab-block">Dateien für den Versand</h3><div class="ga-knoepfe">${versand}</div>` : ''}
+  ${archiv ? `<details class="ab-angaben"><summary>Archiv (unverschlüsselt — nicht an die Kasse senden)</summary><div class="ga-knoepfe">${archiv}</div></details>` : ''}
+  <h3 class="ga-block-titel ab-block">Belege</h3>`;
 }
 
 function _verdrahteAktionen(ab, gruppen = []) {
   const inhalt = document.getElementById('abDetailContent');
   if (!inhalt) return;
+  _gezeigt = { ab, gruppen };
   for (const btn of inhalt.querySelectorAll('[data-ab-akt]')) {
-    btn.addEventListener('click', () => {
-      switch (btn.dataset.abAkt) {
-        case 'dta':        return downloadAbrechnungFile(ab.storage_path, ab.id, 'dta');
-        case 'p7m':        return downloadAbrechnungFile(ab.signed_storage_path, ab.id, 'dta');
-        case 'enc':        return downloadAbrechnungFile(ab.encrypted_storage_path, ab.id, 'dta', ab.dateiname);
-        // Kein Statuswechsel: „heruntergeladen" meint die Nutzdatei. Wer nur
-        // den Umschlag holt, hat noch nichts eingereicht.
-        case 'auftrag':    return downloadAbrechnungFile(ab.auftragsdatei_path, null, 'begleit', ab.dateiname ? `${ab.dateiname}.AUF` : undefined);
-        case 'begleit':    return downloadAbrechnungFile(ab.begleitzettel_path, null, 'begleit');
-        // Dateinamen sind je Datenannahmestelle nicht eindeutig (mehrere TSOL0003): Rechnungsnummer im Titel (Live-QA 05.10.2026).
-        case 'signieren':  return ctx.aktionen?.signieren?.(ab.id, [ab.dateiname, ab.rechnungsnummer].filter(Boolean).join(' \u00b7 '));
-        case 'zaa':        return ctx.aktionen?.zaaHochladen?.(ab.id, ab.dateiname);
-        case 'fehler':     return ctx.aktionen?.zaaFehler?.(ab.id);
-        case 'anleitung':  return ctx.aktionen?.anleitung?.(ab.id);
-        case 'versionen':  return zeigeDateiversionen(ctx, ab);
-        case 'korrektur':  return _erstelleKorrektur(btn, ab);
-        case 'vkz01-ausnahme':    return _vkz01Ausnahme(btn, ab);
-        case 'zahlung-erfassen':  return _erfasseZahlung(ab, gruppen);
-        case 'absetzung-erfassen': return _erfasseAbsetzung(btn, ab);
-        case 'annahme-bestaetigen': return _bestaetigeAnnahme(btn, ab);
-      }
-    });
+    btn.addEventListener('click', () => _tue(btn.dataset.abAkt, btn, ab, gruppen));
   }
+  if (!inhalt.querySelector?.('[data-ga-mehr]')) return;
+  _mehr ||= mehrMenue('abMehr', () => schritteFuer(_gezeigt.ab).mehr
+    .map(({ akt, text }) => ({ text, tun: () => _tue(akt, null, _gezeigt.ab, _gezeigt.gruppen) })));
+  _mehr.einsetzen(inhalt);
+}
+
+/** `btn` fehlt nur beim Aufruf aus „Mehr"; dort darf keine Aktion ihren Knopf voraussetzen. */
+function _tue(akt, btn, ab, gruppen) {
+  switch (akt) {
+    case 'dta':        return downloadAbrechnungFile(ab.storage_path, ab.id, 'dta');
+    case 'p7m':        return downloadAbrechnungFile(ab.signed_storage_path, ab.id, 'dta');
+    case 'enc':        return downloadAbrechnungFile(ab.encrypted_storage_path, ab.id, 'dta', ab.dateiname);
+    // Kein Statuswechsel: „heruntergeladen" meint die Nutzdatei. Wer nur
+    // den Umschlag holt, hat noch nichts eingereicht.
+    case 'auftrag':    return downloadAbrechnungFile(ab.auftragsdatei_path, null, 'begleit', ab.dateiname ? `${ab.dateiname}.AUF` : undefined);
+    case 'begleit':    return downloadAbrechnungFile(ab.begleitzettel_path, null, 'begleit');
+    // Dateinamen sind je Datenannahmestelle nicht eindeutig (mehrere TSOL0003): Rechnungsnummer im Titel (Live-QA 05.10.2026).
+    case 'signieren':  return ctx.aktionen?.signieren?.(ab.id, [ab.dateiname, ab.rechnungsnummer].filter(Boolean).join(' \u00b7 '));
+    case 'zaa':        return ctx.aktionen?.zaaHochladen?.(ab.id, ab.dateiname);
+    case 'fehler':     return ctx.aktionen?.zaaFehler?.(ab.id);
+    case 'anleitung':  return ctx.aktionen?.anleitung?.(ab.id);
+    case 'versionen':  return zeigeDateiversionen(ctx, ab);
+    case 'korrektur':  return _erstelleKorrektur(btn, ab);
+    case 'vkz01-ausnahme':    return _vkz01Ausnahme(btn, ab);
+    case 'zahlung-erfassen':  return _erfasseZahlung(ab, gruppen);
+    case 'absetzung-erfassen': return _erfasseAbsetzung(btn, ab);
+    case 'annahme-bestaetigen': return _bestaetigeAnnahme(btn, ab);
+  }
+}
+
+/** Nach einem Schreibvorgang: Liste und Datei neu. Wer inzwischen eine andere Datei liest, behält sie. */
+async function _ladeNeu(id) {
+  await ctx.nachDownload?.();
+  if (_offeneId === id) await zeigeAbrechnungDetail(id);
 }
 
 /**
@@ -594,8 +627,7 @@ async function _erstelleKorrektur(btn, ab) {
     ctx.showToast?.(`Korrekturrechnung erstellt: ${json.sammelRechnungsnummer} · VKZ 04 ✓`);
     // Die neue Datei steht jetzt oben in der Liste; die alte zeigt ihre Zeilen
     // als „nachgereicht". Beide Hälften neu laden.
-    await ctx.nachDownload?.();
-    await zeigeAbrechnungDetail(ab.id);
+    await _ladeNeu(ab.id);
   } catch (e) {
     console.error('[abrechnung/korrektur]', e);
     zeigeFehler(e.message || 'Korrekturrechnung fehlgeschlagen.');
@@ -634,7 +666,7 @@ async function _vkz01Ausnahme(btn, ab) {
     if (!res.ok) throw new Error(json.error || `HTTP ${res.status}`);
 
     ctx.showToast?.('Verordnung ist wieder „bereit" — für eine neue Erstrechnung (VKZ 01).');
-    await zeigeAbrechnungDetail(ab.id);
+    await _ladeNeu(ab.id);
   } catch (e) {
     console.error('[abrechnung/zeile/vkz01-ausnahme]', e);
     zeigeFehler(e.message || 'Zurücksetzen fehlgeschlagen.');
@@ -694,7 +726,7 @@ function _erfasseZahlung(ab, gruppen) {
         const json = await res.json().catch(() => ({}));
         if (!res.ok) throw new Error(json.error || `HTTP ${res.status}`);
         ctx.showToast(`Zahlung erfasst${json.status === 'paid' ? ' — Datei ist jetzt vollständig bezahlt ✓' : ''}.`);
-        await zeigeAbrechnungDetail(ab.id);
+        await _ladeNeu(ab.id);
       } catch (e) {
         console.error('[abrechnung/zahlung]', e);
         ctx.showToast(e.message || 'Zahlung konnte nicht erfasst werden.', 'error');
@@ -740,7 +772,7 @@ function _erfasseAbsetzung(btn, ab) {
         const json = await res.json().catch(() => ({}));
         if (!res.ok) throw new Error(json.error || `HTTP ${res.status}`);
         ctx.showToast('Absetzungsbetrag erfasst.');
-        await zeigeAbrechnungDetail(ab.id);
+        await _ladeNeu(ab.id);
       } catch (e) {
         console.error('[abrechnung/zeile/absetzung]', e);
         ctx.showToast(e.message || 'Absetzungsbetrag konnte nicht erfasst werden.', 'error');
@@ -772,7 +804,7 @@ function _erfasseAbsetzung(btn, ab) {
  */
 async function _bestaetigeAnnahme(btn, ab) {
   if (!ab?.id) return;
-  btn.disabled = true;
+  if (btn) btn.disabled = true;   // aus „Mehr" kommt der Aufruf ohne Knopf
   try {
     const { data: { session } } = await ctx.supabase.auth.getSession();
     if (!session?.access_token) throw new Error('Nicht angemeldet');
@@ -784,11 +816,10 @@ async function _bestaetigeAnnahme(btn, ab) {
     const j = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(j.error || `HTTP ${res.status}`);
     ctx.showToast?.('Annahme bestätigt — 21-Tage-Zahlungsfrist gestartet.', 'success');
-    await ctx.nachDownload?.();
-    await zeigeAbrechnungDetail(ab.id);
+    await _ladeNeu(ab.id);
   } catch (e) {
     ctx.showToast?.(e instanceof Error ? e.message : 'Annahme konnte nicht bestätigt werden.', 'error');
-    btn.disabled = false;
+    if (btn) btn.disabled = false;
   }
 }
 

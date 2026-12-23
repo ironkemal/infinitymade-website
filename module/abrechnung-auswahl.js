@@ -63,7 +63,7 @@ import { kasseExtern, ohneExternAbgerechnete } from './extern-betrieb.js?v=20261
 import { zeigeExternAbrechnung } from './extern-abgerechnet.js?v=20261214jz1';
 import { kasseAbrechnungsbereit } from './krankenkasse-suche.js?v=20261003e';
 // Gleiche ?v-Zeichenfolge wie dashboard.js — sonst zweite Modulinstanz, `aktuell` spaltet sich.
-import { zeigeAbrechnungAnsicht } from './abrechnung-ansicht.js?v=20261009rs';
+import { zeigeAbrechnungAnsicht } from './abrechnung-ansicht.js?v=20261223kd1';
 import { checkPrescriptionCompliance, istHarterRiegel, istBerichtOffen,
          frageBerichtFreigabe } from './abrechnung-freigabe.js?v=20261213f419';
 import { ladeBefreiungen } from './zuzahlung-befreiung.js?v=20261222h1';
@@ -629,9 +629,9 @@ export async function ladeAbrechnungAuswahl({ behalteProtokoll = false } = {}) {
     v.status === 'abrechenbar' && kasseAbrechnungsbereit(v) && (v.rezeptart || 'kassen') === 'kassen');
   const podoBereit = podoAlle.filter(v => imZeitraum(v.ausstellungsdatum, _st.zeitraumVon, _st.zeitraumBis));
   ausgefiltert += podoAlle.length - podoBereit.length;
-  // Bereit, aber ohne Karten-IK: die Liste lässt sie aus — der Hinweis sagt es (30.09.2026).
+  // Bereit, aber ohne Kostenträger oder Karten-IK: die Liste lässt sie aus — der Hinweis sagt es (30.09.2026).
   const ohneKartenIk = zuschnitt.zeilen.filter(v => v.status === 'abrechenbar' && (v.rezeptart || 'kassen') === 'kassen'
-    && v.kostentraeger_ik && !kasseAbrechnungsbereit(v) && imZeitraum(v.ausstellungsdatum, _st.zeitraumVon, _st.zeitraumBis));
+    && !kasseAbrechnungsbereit(v) && imZeitraum(v.ausstellungsdatum, _st.zeitraumVon, _st.zeitraumBis));
   _st.ohneKartenIk = ohneKartenIk.length;
   // Welche? Der Hinweis nennt die Patienten, damit niemand die Verordnungen suchen muss.
   _st.ohneKartenIkNamen = ohneKartenIk.map(v => patientAnzeigename(v) || '—');
@@ -841,7 +841,7 @@ function zeichne() {
 
     ${fehlerhaftHtml()}
     ${kartenIkHinweisHtml()}
-    <div id="abAuswahlError" style="color:#ef4444;font-size:13px;margin-top:10px;display:none;"></div>
+    <div id="abAuswahlError" style="color:var(--danger);font-size:13px;margin-top:10px;display:none;"></div>
   `;
 
   _leisteAktualisieren();
@@ -854,7 +854,7 @@ function kartenIkHinweisHtml() {
   if (!n) return '';
   const namen = (_st.ohneKartenIkNamen || []).slice(0, 6).map(x => esc(x)).join(', ');
   const mehr = (_st.ohneKartenIkNamen || []).length > 6 ? ' …' : '';
-  return `<div id="abKartenIkHinweis" style="font-size:12px;color:var(--text-muted);margin-top:10px;">${n} Verordnung${n > 1 ? 'en stehen' : ' steht'} auf „Bereit“, ${n > 1 ? 'erscheinen' : 'erscheint'} aber nicht in der Liste, weil das IK der Versichertenkarte fehlt${namen ? ` (${namen}${mehr})` : ''} — bitte in der Verordnung eintragen.</div>`;
+  return `<div id="abKartenIkHinweis" style="font-size:12px;color:var(--text-muted);margin-top:10px;">${n} Verordnung${n > 1 ? 'en stehen' : ' steht'} auf „Bereit“, ${n > 1 ? 'erscheinen' : 'erscheint'} aber nicht in der Liste, weil Kostenträger oder IK der Versichertenkarte fehlt${namen ? ` (${namen}${mehr})` : ''} — bitte in der Verordnung eintragen.</div>`;
 }
 
 /** Abrechnungszeitraum — steht auch dann da, wenn er alles wegfiltert. Sonst
@@ -1040,14 +1040,14 @@ function zeileDetailHtml(z) {
 
 function hinweiseHtml(z) {
   if (!z.hinweise?.length) return '';
-  return z.hinweise.map(h => `<div style="margin-top:3px;font-size:11px;color:${h.art === 'stop' ? '#ef4444' : '#b45309'};">
+  return z.hinweise.map(h => `<div style="margin-top:3px;font-size:11px;color:${h.art === 'stop' ? 'var(--danger)' : '#b45309'};">
     ${h.art === 'stop' ? '⛔' : '⚠'} ${esc(h.text)}</div>`).join('');
 }
 
 function fehlerhaftHtml() {
   if (!_st.fehlerhaft.length) return '';
-  return `<div class="card" style="background:var(--bg-card);border:1px solid #ef4444;border-radius:10px;padding:18px;margin-top:14px;">
-    <h4 style="margin:0 0 6px;color:#ef4444;font-size:15px;">Fehlerhafte Rezepte</h4>
+  return `<div class="card" style="background:var(--bg-card);border:1px solid var(--danger);border-radius:10px;padding:18px;margin-top:14px;">
+    <h4 style="margin:0 0 6px;color:var(--danger);font-size:15px;">Fehlerhafte Rezepte</h4>
     <p style="margin:0 0 12px;font-size:12px;color:var(--text-muted);">
       Diese Verordnungen würden vom Server abgewiesen. Sie stehen getrennt, statt zu fehlen — sonst bemerkt niemand,
       dass sie nicht in der Datei sind. „Trotzdem übernehmen" reicht eine EINZELNE Verordnung mit Begründung ein
@@ -1069,7 +1069,7 @@ function fehlerhaftHtml() {
             <input type="text" class="ab-fehler-grund" placeholder="Begründung für die Übersteuerung (Pflicht, GoBD-Protokoll)"
               style="flex:1;padding:6px 8px;border-radius:6px;border:1px solid var(--border);background:var(--bg-card);color:var(--text-main);font-size:12px;">
             <button class="ab-fehler-btn btn-ghost" data-id="${esc(zeile.id)}" data-ik="${esc(zeile.ik)}"
-              style="font-size:12px;padding:6px 12px;white-space:nowrap;border:1px solid #ef4444;color:#ef4444;">Trotzdem übernehmen</button>
+              style="font-size:12px;padding:6px 12px;white-space:nowrap;border:1px solid var(--danger);color:var(--danger);">Trotzdem übernehmen</button>
           </div>` : `
           <div style="font-size:12px;color:var(--text-muted);">
             Nicht übersteuerbar — der Server lehnt diese Verordnung aus den oben genannten Gründen immer ab. Bitte zuerst korrigieren.
@@ -1079,15 +1079,38 @@ function fehlerhaftHtml() {
   </div>`;
 }
 
-/** Die zwei Zahlen auf dem Einstiegsbildschirm. */
+/**
+ * Satz unter „Neue Abrechnung". Verordnungen, die auf „Bereit" stehen, aber mit einem Fehler oder ohne Karten-IK
+ * nicht abgerechnet werden können, zählen getrennt — sonst widerspricht die Zahl hier der Liste „Verordnungen".
+ * @param {{ zeilen: number, soll: number, klaeren: number }} s
+ */
+export function einstiegText({ zeilen, soll, klaeren }) {
+  const offen = klaeren ? `${klaeren} zu klären` : '';
+  if (!zeilen) return offen || 'Keine abrechnungsbereiten Verordnungen';
+  return [`${zeilen} bereit`, offen, fmtEur(soll)].filter(Boolean).join(' · ');
+}
+
+/**
+ * Was in den Gruppen wirklich abrechenbar ist: gesperrte Zeilen und die Gruppe ohne Kostenträger nicht.
+ * @param {Array<{ik: string, zeilen: any[]}>} gruppen
+ */
+export function einstiegZahlen(gruppen) {
+  let zeilen = 0, gesperrt = 0, soll = 0;
+  for (const g of gruppen) {
+    const frei = g.ik === '__unknown__' ? [] : g.zeilen.filter((z) => !z.blockiert);
+    const summe = (/** @type {string} */ f) => Math.round(frei.reduce((a, z) => a + (Number(z[f]) || 0), 0) * 100) / 100;
+    zeilen += frei.length;
+    gesperrt += g.zeilen.length - frei.length;
+    if (frei.length) soll += kassenanteil(summe('brutto'), summe('zuzahlung'));
+  }
+  return { zeilen, soll, gesperrt };
+}
+
 function _einstiegAktualisieren() {
   const el = document.getElementById('abEinstiegNeuInfo');
   if (!el) return;
-  const zeilen = _st.gruppen.reduce((a, g) => a + g.zeilen.length, 0);
-  const soll = _st.gruppen.reduce((a, g) => a + g.soll, 0);
-  el.textContent = zeilen
-    ? `${zeilen} Verordnung${zeilen > 1 ? 'en' : ''} bereit · ${fmtEur(soll)}`
-    : 'Keine abrechnungsbereiten Verordnungen';
+  const { zeilen, soll, gesperrt } = einstiegZahlen(_st.gruppen);
+  el.textContent = einstiegText({ zeilen, soll, klaeren: gesperrt + _st.fehlerhaft.length + (_st.ohneKartenIk || 0) });
 }
 
 function _leisteAktualisieren() {
@@ -1468,7 +1491,7 @@ function protokollFehlerHtml(name, err) {
       </ul>`
     : '';
   const ik = zeigeIkKnopf(err) ? `<div>${IK_KNOPF_HTML}</div>` : '';
-  return `<div style="padding:2px 0;color:#ef4444;">✕ ${esc(name)} — ${esc(err?.message || 'Fehler')}</div>${liste}${ik}`;
+  return `<div style="padding:2px 0;color:var(--danger);">✕ ${esc(name)} — ${esc(err?.message || 'Fehler')}</div>${liste}${ik}`;
 }
 
 /** „Trotzdem übernehmen" — eine EINZELNE gesperrte Verordnung mit Begründung. */

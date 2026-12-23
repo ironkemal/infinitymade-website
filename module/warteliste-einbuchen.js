@@ -16,6 +16,8 @@ import {
 import { berlinZuIso } from './anfrage-pruefung.js?v=20261210b02';
 import { beanspruche, machtWiederWartend } from './warteliste-nachruecker.js?v=20261212tc1';
 import { istAmStandort } from './standort-plan-regel.js?v=20261104zeit';
+import { istAbgelaufen, teamName } from './warteliste-zusatzfelder.js?v=20261209d1';
+import { ladeFreieZeiten, morgenBerlin, tageAb } from './anfrage-slots.js?v=20261223kd1';
 import { ladeStandortPlan } from './standort-plan-laden.js?v=20261209sr1';
 
 /** @type {Record<number, string>} */
@@ -92,6 +94,44 @@ export async function leseLeistungsStandort(supabase, serviceId) {
 }
 
 /**
+ * Freie Zeiten zum Wunsch, für die Kacheln der Seite „Warteliste". Gleiche Route, gleicher Standort und
+ * gleiche Dauer wie im Dialog unten, damit keine Zeit angeboten wird, die dort nicht buchbar ist.
+ * Ohne Wunsch-Behandler:in: die erste Person, der die Leistung zugeordnet ist.
+ * @param {any} eintrag
+ * @param {{ supabase: any, API: string, token: string | undefined, team: any[], fetchImpl?: typeof fetch, jetzt?: Date }} o
+ * @returns {Promise<{ zeiten: Array<{ datum: string, zeit: string, passt: boolean }>, behandlerId: string, person: string }>}
+ */
+export async function freieZeitenFuerEintrag(eintrag, { supabase, API, token, team, fetchImpl, jetzt }) {
+  if (!token) throw new Error('Sitzung abgelaufen');
+  const behandler = team.filter((m) => m?.id && m.ist_behandler !== false && m.is_active !== false);
+  let person = behandler.find((m) => m.id === eintrag.behandler_id);
+  if (!person && !eintrag.behandler_id) {
+    /** @type {string[]} */
+    let zugeordnet = [];
+    if (eintrag.service_id) {
+      const { data, error } = await supabase.from('employee_services').select('employee_id').eq('service_id', eintrag.service_id);
+      if (error) throw error;
+      zugeordnet = (data || []).map((/** @type {any} */ z) => z.employee_id);
+    }
+    person = behandler.find((m) => zugeordnet.includes(m.id)) || (zugeordnet.length ? undefined : behandler[0]);
+  }
+  if (!person) return { zeiten: [], behandlerId: '', person: '' };
+  const heute = heuteBerlinIso();
+  const wochentage = (Array.isArray(eintrag.preferred_days) ? eintrag.preferred_days : []).map((k) => WOCHENTAG_KUERZEL.indexOf(k)).filter((n) => n >= 0);
+  const zeiten = await ladeFreieZeiten({
+    req: { employee_id: person.id, business_id: eintrag.business_id || eintrag.services?.business_id || null, services: { duration_minutes: dauerVon(eintrag) } },
+    API, token, fehlerMelden: true, ...(fetchImpl ? { fetchImpl } : {}),
+    tage: tageAb({ start: morgenBerlin(jetzt), wochentage, bis: istAbgelaufen(eintrag, heute) ? null : eintrag.gueltig_bis }),
+    passt: (/** @type {string} */ z) => passtInWunschZeitfenster(z, eintrag.preferred_time_from, eintrag.preferred_time_to),
+  });
+  // Zeiten im Wunschfenster zuerst; sonst stünde ein früher, aber unpassender Tag vorn.
+  return { zeiten: [...zeiten.filter((z) => z.passt), ...zeiten.filter((z) => !z.passt)], behandlerId: person.id, person: teamName(person) };
+}
+
+/** Phase D: gewünschte Dauer vor der Leistungsdauer. @param {any} eintrag @param {any} [service] */
+const dauerVon = (eintrag, service) => Number(eintrag.dauer_min) || Number(eintrag.services?.duration_minutes) || Number(service?.duration_minutes) || 30;
+
+/**
  * Öffnet den 3-Spalten-Einbuchungsdialog für einen Wartelisten-Eintrag.
  * @param {{
  *   eintrag: any,
@@ -107,12 +147,13 @@ export async function leseLeistungsStandort(supabase, serviceId) {
  *   getServices: () => any[],
  *   getBusinessId?: () => string | null,
  *   onFertig?: () => void | Promise<void>,
+ *   vorgabe?: { datum: string, zeit: string, behandlerId?: string } | null,  Kachel der Seite „Warteliste"
  * }} opts
  */
 export async function oeffneWartelisteEinbuchen(opts) {
   const {
     eintrag, supabase, API, escapeHtml, showToast, showHtmlModal,
-    getSession, getOwnerId, getProfile, getTeam, getServices, getBusinessId, onFertig,
+    getSession, getOwnerId, getProfile, getTeam, getServices, getBusinessId, onFertig, vorgabe = null,
   } = opts;
   const ownerId = getOwnerId?.();
   if (!ownerId || !eintrag) return;
@@ -131,7 +172,7 @@ export async function oeffneWartelisteEinbuchen(opts) {
   const service = services.find(s => String(s.id) === String(eintrag.service_id));
   // Phase D: benötigte Dauer aus dem Wunsch vor der Leistungsdauer.
   // Leistungsdauer aus dem Join zuerst: getServices() kennt Leistungen anderer Standorte nicht (sonst still 30 Min.).
-  const dauerMin = Number(eintrag.dauer_min) || Number(eintrag.services?.duration_minutes) || Number(service?.duration_minutes) || 30;
+  const dauerMin = dauerVon(eintrag, service);
 
   const l = eintrag.leads || {};
   const patientName = `${l.first_name || ''} ${l.last_name || ''}`.trim() || l.title || 'Patient';
@@ -144,7 +185,9 @@ export async function oeffneWartelisteEinbuchen(opts) {
     : 'Flexibel';
   const prioText = PRIO_TEXT[Number(eintrag.priority) || 1] || 'Normal';
 
-  let gewaehltesDatum = heuteBerlinIso();
+  let gewaehltesDatum = vorgabe?.datum || heuteBerlinIso();
+  /** Vorgewählte Uhrzeit; gilt erst, wenn der Server sie für den Tag noch als frei meldet. */
+  let vorZeit = vorgabe?.zeit || null;
   /** @type {string | null} */
   let gewaehlteZeit = null;
   // Standort kommt aus dem Wunsch bzw. der Leistung, nicht aus der Kopfzeile: eine Leistung von
@@ -161,7 +204,8 @@ export async function oeffneWartelisteEinbuchen(opts) {
   const entferneBreite = () => modalBox?.classList.remove('modal--termin-picker');
 
   // Phase D: gewünschte Behandler:in vorwählen, sonst die erste.
-  const vorwahl = team.some(m => String(m.id) === String(eintrag.behandler_id)) ? String(eintrag.behandler_id) : String(team[0]?.id ?? '');
+  const wunschPerson = eintrag.behandler_id || vorgabe?.behandlerId;
+  const vorwahl = team.some(m => String(m.id) === String(wunschPerson)) ? String(wunschPerson) : String(team[0]?.id ?? '');
   const empOptions = team.map((m) =>
     `<option value="${escapeHtml(String(m.id))}"${String(m.id) === vorwahl ? ' selected' : ''}>${escapeHtml(m.name)}</option>`
   ).join('');
@@ -199,6 +243,8 @@ export async function oeffneWartelisteEinbuchen(opts) {
       const karte = erstelleTerminPickerKarte(host, {
         compact: true,
         selectedDate: gewaehltesDatum,
+        initialYear: Number(gewaehltesDatum.slice(0, 4)),
+        initialMonth: Number(gewaehltesDatum.slice(5, 7)) - 1,
         slotsHint: 'Passende Zeiten im Wunschfenster sind markiert.',
         emptySlotsText: 'Keine freien Lücken an diesem Tag.',
         context: {
@@ -211,7 +257,7 @@ export async function oeffneWartelisteEinbuchen(opts) {
         onMonthChange: async (y, m) => { await ladeMonat(y, m); },
         onDateSelect: async (iso) => {
           gewaehltesDatum = iso;
-          gewaehlteZeit = null;
+          gewaehlteZeit = null; vorZeit = null;
           karte.setSelectedSlot(null);
           await ladeSlots(iso);
         },
@@ -296,12 +342,22 @@ export async function oeffneWartelisteEinbuchen(opts) {
             return { value: val, label: val, meta: passend ? 'Wunschzeit' : '' };
           });
           karte.setSlots(slots, { emptyText: 'Keine freien Lücken an diesem Tag.' });
+          if (vorZeit && iso === vorgabe?.datum) {
+            if (slots.some((s) => s.value === vorZeit)) { gewaehlteZeit = vorZeit; karte.setSelectedSlot(vorZeit); }
+            else {
+              const box = document.getElementById('wlEinbuchenFehler');
+              if (box) { box.textContent = `${vorZeit} Uhr ist inzwischen vergeben. Bitte eine andere Zeit wählen.`; box.hidden = false; }
+            }
+            vorZeit = null;
+          }
         } catch {
           karte.setSlots([], { emptyText: 'Freie Lücken konnten nicht geladen werden.' });
         }
       };
 
       document.getElementById('wlEinbuchenEmp')?.addEventListener('change', async () => {
+        // Die Zeit galt für die vorige Person.
+        gewaehlteZeit = null; vorZeit = null; karte.setSelectedSlot(null);
         const { year, month } = karte.getMonth();
         await ladeMonat(year, month);
         const sel = karte.getSelectedDate();

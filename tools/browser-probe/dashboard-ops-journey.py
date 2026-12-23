@@ -369,7 +369,9 @@ def run_case(browser, width, theme, status, out, recovery=False):
         check(case, "theme applied", page.locator("html").get_attribute("data-theme") == ("dark" if theme == "dark" else None))
         nav(page, "verordnungen")
         row = page.locator('#vordTbody .vord-row[data-vord-id="33333333-3333-4333-8333-333333333333"]')
+        page.locator('#vordFilter [data-filter="alle"]').click()
         row.click()
+        page.locator('#vordKurz [data-ga-akt="oeffnen"]').click()
         page.wait_for_selector('#vordDetailContent[data-geladen="1"]')
         text = evidence(page, case, "#vordDetailContent", "verordnung", out)
         check(case, "verordnung price/error", "13,61" in text and "36,10" in text if status == 200
@@ -404,7 +406,6 @@ def run_case(browser, width, theme, status, out, recovery=False):
             check(case, "recovery: explicit reopen restores 13.61", "13,61" in money and UNAVAILABLE not in money)
         page.locator('#bkActionModal .modal-close').click()
         nav(page, "abrechnung")
-        page.locator('[data-ab-goto="bisherige"]').click()
         page.locator('#abVerlaufTbody .ab-verlauf-row').first.click()
         page.wait_for_function("""() => {
           const e=document.getElementById('abDetailContent');

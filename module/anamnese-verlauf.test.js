@@ -346,7 +346,7 @@ test('Escaping: standHtml, alleHtml, vergleichHtml mit bösartigen Werten', () =
 test('leisteHtml: Tage, gültig, mehrere Fassungen, Grenze bei 200', () => {
   const v = [fassung(3, '2026-11-10', { ist_aktuell: true }), fassung(2, '2026-11-10'), fassung(1, '2026-03-01')];
   const h = leisteHtml(v, 'id-3', esc);
-  assert.equal((h.match(/class="anam-tag"/g) || []).length, 2);
+  assert.equal((h.match(/class="ga-e anam-tag"/g) || []).length, 2);
   assert.match(h, /gültig · 2 Fassungen/);
   assert.match(h, /anam-versionen/);
   assert.doesNotMatch(leisteHtml(v, 'id-1', esc), /anam-versionen/);

@@ -54,11 +54,12 @@ function anamneseFixture({ read, insert, aerzte = [{}], loadAerzte, frage, leads
     'anamMedikamente', 'anamAllergien', 'anamBeruf', 'anamSport', 'anamDiagnose',
     'anamNeuBtn', 'anamKorrekturBtn', 'anamAbgleich',
     'anamNeuLeerBtn', 'anamZurueckBtn', 'anamBogen', 'anamPrintFields', 'panel-anamnese', 'kioskOverlay',
-    'pdAnamContent', 'pdAnamBestaetigenBtn', 'anamListe', 'anamBeschwerdeKarte']) nodes.set(id, element());
+    'pdAnamContent', 'pdAnamBestaetigenBtn', 'anamListe', 'anamBeschwerdeKarte', 'anamGeteilt']) nodes.set(id, element());
   globalThis.document = { getElementById: id => nodes.get(id) || null, querySelector: () => null,
     querySelectorAll: () => [], addEventListener(art, fn) { dokument[art] = fn; } };
   nodes.get('kioskOverlay').hidden = true;
   nodes.get('anamListe').addEventListener = (art, fn) => { akte.liste = fn; };
+  Object.assign(nodes.get('anamGeteilt'), { classList: { contains: () => false, toggle() {} }, addEventListener(art, fn) { akte[art] = fn; } });
   nodes.get('pdAnamBestaetigenBtn').addEventListener = (art, fn) => { akte.bestaetigen = fn; };
   nodes.get('anamBogen').addEventListener = (art, fn) => { bogenEreignis[art] = fn; };
   const headCallbacks = {};
@@ -94,7 +95,7 @@ function anamneseFixture({ read, insert, aerzte = [{}], loadAerzte, frage, leads
     leer: () => nodes.get('anamNeuLeerBtn').onclick(), zurueck: () => nodes.get('anamZurueckBtn').onclick(),
     tippe(id, wert) { nodes.get(id).value = wert; bogenEreignis.input(); },
     kiosk(an) { nodes.get('kioskOverlay').hidden = !an; dokument['praxura:kiosk']({ detail: { aktiv: an, modus: 'anamnese' } }); },
-    waehle: id => akte.liste({ target: { closest: () => ({ dataset: { anamAuswahl: id } }) } }),
+    waehle: id => akte.click({ target: { closest: s => (s === '.ga-e' ? { dataset: { anamAuswahl: id } } : null) } }),
     /** Klick in der Beschwerde-Karte; `felder` sind die Werte im offenen Bogen. */
     async be(anamBe, felder = {}) {
       nodes.get('anamBeschwerdeKarte').querySelector = s => {
