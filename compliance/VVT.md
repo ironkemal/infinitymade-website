@@ -244,6 +244,20 @@ Yavuz Kemal Demir – InfinityMade tritt **doppelt** in Erscheinung:
 | TOM | scrypt, HttpOnly/Secure/SameSite=Strict, Einmal-Token (nur Hash), Kontosperre, Kundenfilter aus der Sitzung, RLS ohne Browserzugriff, privater Speicher, Patientendaten-Sperre im Freitext |
 | DSFA | Nicht erforderlich: keine besonderen Kategorien, keine systematische Bewertung |
 
+## Verarbeitung 16 — Geschäftliche E-Mails und Büroaufgaben mit KI-Unterstützung (Verantwortlicher)
+
+| Feld | Inhalt |
+|---|---|
+| Zweck | Zuordnung und Antwortentwürfe zu E-Mails und Support-Anfragen, Wiedervorlage, Eingangsrechnungen; Terminvorschläge, Gesprächsvorbereitung; Rechnungsangaben, Zahlungs- und Unterlagenerinnerung (fester Text, ohne KI); interne Kundenübersicht (ohne Scoring); Qualitätssicherung (max. 5 Textpaare/Woche) |
+| Betroffene | Interessenten, Kunden und deren Beschäftigte, Partner, Lieferanten, Bewerber; für das Bedienprotokoll Personen mit der Rolle founder |
+| Daten | Name, Adresse, Praxis, Nachrichtentext; Buchungsangaben, Gesprächsnotizen, Bearbeitungsstand, Vertrags-, Rechnungs- und Zahlungsstatus, versendete Endfassung ohne Zitat; Rechnungsdaten von Lieferanten. Patientendaten: nicht vorgesehen, Filter vor KI, manuelle Prüfung, Löschung spätestens nach 7 Tagen |
+| Steuerung im Ops-Cockpit | Vorgangsnummer, Art, Stand, Frist, Zeitpunkte, Postfach-Link; Kontaktadresse, Kundenzuordnung, gefilterte Zusammenfassung (max. 200 Zeichen), Betreff und Text eigener Entwürfe und Endfassungen, Warnhinweise, interne Berichte. Kein Text eingehender E-Mails. Bei Quarantäne, Bewerbungen und gesperrten Arten (Kündigung, Erstattung, Streitfall, Vertrag, Datenschutz, Recht, Behörde) nur Nummer, Art, Stand, Frist, Zeitpunkte, Postfach-Link. Lesezugriff nur Rolle founder. Bedienprotokoll: wer hat wann welchen Knopf gedrückt |
+| Rechtsgrundlage | Art. 6 Abs. 1 lit. b, f DSGVO; Rechnungen lit. c |
+| Empfänger | Microsoft Ireland (Azure OpenAI), Hetzner, Supabase (Ops-Projekt), GoDaddy (Postfach), Telegram (nur Vorgangsnummer, Art, Stand, Frist, feste Hinweise und Link in das eigene Postfach); Steuerberatung (eigener Verantwortlicher), sobald beauftragt |
+| Drittland | Microsoft, Supabase und GoDaddy wie Datenschutzerklärung Abschnitt 6; Telegram erhält keine Angaben zu Absendern |
+| Löschung | Texte 30, höchstens 90 Tage · Endfassung 30 Tage ab Versand · Protokolle und Bedienprotokoll 90 Tage · Ops-Cockpit: Texte 30 Tage ab Versand, nicht versendete 30, höchstens 90 Tage ab Erstellung; Vorgang 90 Tage nach Abschluss, offene werden spätestens 90 Tage nach Eingang abgeschlossen; Berichte 90 Tage · Nachweise Jahresende + 3 Jahre · Gesprächsnotizen Jahresende + 3 Jahre nach letztem Kontakt · Rechnungen 8 Jahre |
+| TOM | Eigener Container ohne offenen Port, Zugriff auf ein Postfach ohne Senderecht, Freigabe jeder Antwort durch einen Menschen, getrennte Datenbankrolle nur mit Funktionsrechten, Filter vor Speicherung und vor KI, Platzhalter für Namen und Kontaktdaten, bei unklarer Zitatgrenze keine Speicherung, verschlüsselte Sicherung, Abschalttaste (Telegram und Cockpit, nur Rolle founder) |
+
 ## Auftragsverarbeiter / Sub-Prozessoren
 
 | Anbieter | Zweck | Sitz / Region | AVV vorhanden | Drittland |
