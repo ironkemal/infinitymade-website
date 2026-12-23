@@ -3,7 +3,7 @@
 > Üretim: 2026-12-23 · `node tools/funktionskarte.mjs`
 > **Elle düzenleme.** Script üretir; fonksiyon eklendiğinde "harita güncelle" ile tazelenir.
 
-**7714 fonksiyon** (7582 JS · 105 bash · 27 ps1) · 940 dosya · 43 sidebar modülü
+**7715 fonksiyon** (7583 JS · 105 bash · 27 ps1) · 941 dosya · 43 sidebar modülü
 
 ## Kopya adayları — aynı tabloya yazan, birbirini çağırmayan fonksiyonlar
 

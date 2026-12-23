@@ -401,6 +401,15 @@ von B) sind deshalb **nachrangig** und entfallen mit der Abschaltung.
 - **Auslöser:** erster konkreter Partner.
 - **Ergebnis Anwalt:**
 
+### AF-24 — Kündigung während der Mindestlaufzeit (AGB § 6 Abs. 1)
+- **Frage:** Wirkt eine Kündigung, die während der Mindestlaufzeit eingeht, zu deren Ende oder erst zum folgenden Monatsende?
+- **Kontext:** Der Kundenbereich auf praxura.de nimmt Kündigungen an und nennt das Vertragsende (`api-backend/kundenbereich/fristen.js`).
+- **Unsere Prognose:** Auslegung zugunsten des Kunden, also zum Ende der Mindestlaufzeit. Sicherheit: **mittel**.
+- **Unsere Entscheidung:** Der Kundenbereich rechnet kundenfreundlich.
+- **Umsetzung:** umgesetzt, noch nicht veröffentlicht.
+- **Falls Anwalt abweicht:** `fristen.js` und AGB § 6 anpassen.
+- **Ergebnis Anwalt:**
+
 ---
 
 ## Für Steuerberater

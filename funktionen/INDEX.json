@@ -1,7 +1,7 @@
 {
  "erzeugt": "2026-12-23",
- "dateien": 940,
- "funktionen": 7714,
+ "dateien": 941,
+ "funktionen": 7715,
  "module": [
   "abrechnung",
   "anamnese",
@@ -58411,6 +58411,7 @@
     "terminRaumAnforderungen",
     "text",
     "textstuecke",
+    "tiHinweise",
     "tick",
     "titelVon",
     "todoText",
@@ -367259,6 +367260,33 @@
    "uiPfad": [
     "ortak yardımcı — 38 modülden çağrılıyor"
    ]
+  },
+  {
+   "name": "tiHinweise",
+   "kind": "function",
+   "lang": "js",
+   "file": "module/ti-format.js",
+   "start": 9,
+   "end": 14,
+   "lines": 6,
+   "spiegelHinweis": null,
+   "tables": [],
+   "rpcs": [],
+   "writes": [],
+   "endpoints": [],
+   "storage": [],
+   "domIds": [],
+   "domRenderIds": [],
+   "domRender": false,
+   "calls": [
+    "push"
+   ],
+   "calledBy": [
+    "(datei) dashboard.js"
+   ],
+   "modules": [],
+   "gemeinsam": false,
+   "uiPfad": []
   },
   {
    "name": "esc",

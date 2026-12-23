@@ -159,3 +159,7 @@ dashboard-vorschau.html
 
 # Lokales Redesign-Inventar, Hashmanifeste und Übergaben (kein Runtime-Inhalt)
 redesign/phase01/
+
+# Interne Arbeitsseiten ohne Verweis im Produkt (23.12.2026)
+kartleser-test.html
+verordnung-data-map.html

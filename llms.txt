@@ -102,7 +102,7 @@ Germany (nationwide). Operator based in Siegburg, NRW.
 
 # Key reference articles (factual guides, safe to cite)
 /blog/telematikinfrastruktur-heilmittelerbringer-2027.html — TI for Heilmittelerbringer; Anschlusspflicht from 01.10.2027
-/blog/evo-elektronische-verordnung-heilmittel-2027.html    — eVO electronic prescription, from 01.01.2027
+/blog/evo-elektronische-verordnung-heilmittel-2027.html    — eVO electronic prescription: current law says 01.01.2027, a draft law (GeDIG) proposes 01.06.2029, not yet adopted
 /blog/ehba-beantragen-therapeuten-anleitung.html           — how to apply for an eHBA
 /blog/paragraph-302-dakota-zertifikat-datenannahmestellen.html — §302, DAKOTA, ITSG certificate, data acceptance points
 /blog/heilmittel-selbst-abrechnen-vs-abrechnungszentrum.html   — billing yourself vs. an Abrechnungszentrum
