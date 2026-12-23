@@ -1,0 +1,29 @@
+{
+  "id": "20261223-kostentraeger-1",
+  "bekci": "kostentraeger",
+  "olusturma": "2026-12-23T12:48:46.467Z",
+  "durum": "acik",
+  "baslik": "Kostenträger: 1 anomali tespit edildi",
+  "satirlar": [
+    "• Kostenträger kapanan IK (52) eşiği (5) aştı: 101002970, 101003005, 101534564, 101534575, 101900443"
+  ],
+  "dosyalar": [
+    "/home/runner/work/infinitymade-website/infinitymade-website/api-backend/db/migrations/0190_seed_kostentraeger_20261223.sql"
+  ],
+  "yamaSha256": null,
+  "oneri": null,
+  "ek": {
+    "iz": "af8eb5f47bb30518",
+    "dosya": "/home/runner/work/infinitymade-website/infinitymade-website/api-backend/db/migrations/0190_seed_kostentraeger_20261223.sql",
+    "uygulanabilir": true
+  },
+  "mesajId": null,
+  "hatirlatma": 0,
+  "sonHatirlatma": null,
+  "gecmis": [
+    {
+      "zaman": "2026-12-23T12:48:46.467Z",
+      "eylem": "olusturuldu"
+    }
+  ]
+}

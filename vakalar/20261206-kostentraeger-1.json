@@ -2,7 +2,7 @@
   "id": "20261206-kostentraeger-1",
   "bekci": "kostentraeger",
   "olusturma": "2026-12-06T14:47:06.172Z",
-  "durum": "acik",
+  "durum": "birakildi",
   "baslik": "Kostenträger: 6 anomali tespit edildi",
   "satirlar": [
     "• Çözülemeyen faturalayan KT (yeni): 101575519 Kod 75 (Techniker Krankenkasse) açık 02/03 + 07/30 VKG bulunamadı",
@@ -49,6 +49,10 @@
     {
       "zaman": "2026-12-21T16:02:07.470Z",
       "eylem": "hatirlat"
+    },
+    {
+      "zaman": "2026-12-23T12:48:46.517Z",
+      "eylem": "birak"
     }
   ]
 }
