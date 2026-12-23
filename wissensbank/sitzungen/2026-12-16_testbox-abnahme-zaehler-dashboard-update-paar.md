@@ -101,9 +101,12 @@ Phase C (Neuinstallation) ist gelaufen: neue Box `zaun-ameise-69`, abgenommen am
 
 1. **Melih — Lizenz in Ops zuordnen:** `zaun-ameise-69` unter „Box-Praxen: Plätze & Lizenz“ einer Lizenz zuordnen.
    Danach auf der Box „Lizenz aktualisieren“ (A1) → erwartet `quelle: lizenz`, Grenzen sichtbar.
-2. **22.12. prüfen (nach Auto-Update 03:40 und Sicherung 01:09):** Version ≥ `51b5973`, API- und Frontend-Revision
-   gleich (Beweis für O-222 „gelöst“: Update ohne Eingriff); KI-Knopf „Status aktualisieren“ ohne
-   `/api/ai/api/…` im `docker compose logs api`; Status „Sicherung“ nicht mehr „keine“.
+2. ✅ **22.12. geprüft:** Box hat sich nachts ohne Eingriff auf `04569ca` aktualisiert (API und Frontend gleiche
+   Revision, enthält `77b1ee3c`; ausgelieferte `ki-einstellungen.js?v=20261221kl1` mit `lizenzAktualisierenUrl`) →
+   O-222 auf der Box bewiesen. Sicherung/KI-Log nicht mehr geprüft (SSH: IP gewechselt).
+   **23.12.:** `zaun-ameise-69` war in Ops gekündigt (`iptal`) — Ops kann das nicht zurücknehmen; Weg: Merkez-CLI
+   `node admin.js kod-rebind <name>` + auf der Box `kayit --neuer-schluessel` (KURULUM.md „Fall B“). Melih hat einen
+   neuen Testserver aufgesetzt; Punkte 1, 3–6 gelten für ihn, Abnahme wie am 21.12. wiederholen.
 3. **A2 Sperrtest:** Ops-Grenze Behandler unter die Nutzung senken → Box lehnt neuen Behandler mit 409 ab → zurücksetzen.
 4. **Phase A Rest:** A3 Vertretung/Azubi, A4 Physio 0180–0186, A5–A9 Update/Log-Limit/Images/Disk-Alarm/Neustart,
    A10 Mehrstandort, A14–A16 Sicherung auf den Mac + Snapshot.
