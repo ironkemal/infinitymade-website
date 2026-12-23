@@ -97,6 +97,34 @@ tags: [sitzung, testbox, box, onprem, o-33, o-222, zaehler, lizenz, update, hetz
 
 Phase C (Neuinstallation) ist gelaufen: neue Box `zaun-ameise-69`, abgenommen am 21.12.
 
+## Live-Prüfung 23.12.2026 (SaaS)
+
+`app.praxura.de` liefert `dashboard.js?v=20261222h1` mit allen 4 O-290-Schutzstellen und den 3 Null-Wächtern
+(`405f9840`) aus, `ki-einstellungen.js?v=20261221kl1` mit `lizenzAktualisierenUrl`; Backend `/api/config` 200;
+`calendar-api:beta` = `frontend:beta` = `3326a69b`, CI grün. Zähler-Filter (`schemaname <> 'realtime'`) auf `main`.
+
+## Lehren (wiederverwendbar)
+
+- **Box-Abnahme ohne SSH:** im angemeldeten Browser `/api/status` (Felder schema/zaehler/backup/zertifikat),
+  `/api/entitlements` (Lizenz), alle Frontend-Tabellen per `/rest/v1/<t>?select=*&limit=0`, RPCs über die OpenAPI-Liste.
+  Menügruppen können zugeklappt sein → fehlende Panels per `location.hash` nachklicken (sonst nur halber Lauf).
+- **Fix vor dem Push auf der echten Box prüfen:** Box-`dashboard.js` holen, Änderungen per String-Ersatz einspielen,
+  Seite per `document.write` ohne Original-Skript neu schreiben und den Code als Inline-Modul anhängen — nur im eigenen
+  Tab, die Box bleibt unverändert.
+- **Fehler im Box-Zugriffslog finden:** `docker compose logs --since 15m api` zeigt jeden Pfad; doppelte Präfixe
+  (`/api/ai/api/…`) fallen dort sofort auf.
+- **TLS-Alarm 80 „internal error“** auf einem Boxnamen = Caddy hat für diesen Namen kein Zertifikat → zuerst prüfen,
+  welcher Name im Caddy-Log steht (Neuinstallation vergibt einen neuen Namen).
+- **`iptal` ist in Ops eine Einbahnstraße:** zurück nur über Merkez-CLI `kod-rebind` + `kayit --neuer-schluessel` auf der
+  Box; „Vertrag beenden“ (Lesemodus) ist etwas anderes.
+- **Hetzner-Webkonsole verschluckt Shift** (`_ | & > " *`) → nur ungeshiftete Befehle; alles andere per SSH. SSH-Timeout
+  heißt fast immer: Firewall-Regel 22/tcp hat die alte Heim-IP.
+- **Parallel arbeitende Agenten:** Doku und Fixes in einem eigenen Worktree auf `origin/main` committen und nur
+  `origin/main..HEAD` pushen; der Hauptordner kann mitten in einem fremden Rebase stecken. Neue Worktrees: leeren Index
+  löschen + `git reset --hard`.
+- **Image-Paar prüfen:** `docker buildx imagetools inspect …:beta --format '{{ index .Image.Config.Labels "org.opencontainers.image.revision" }}'`
+  für `calendar-api` und `frontend` — müssen gleich sein, sonst bricht `update.sh` ab (O-222).
+
 ## Offen (Stand 21.12.2026, 23 Uhr)
 
 1. **Melih — Lizenz in Ops zuordnen:** `zaun-ameise-69` unter „Box-Praxen: Plätze & Lizenz“ einer Lizenz zuordnen.
