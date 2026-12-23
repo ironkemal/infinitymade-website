@@ -22,6 +22,8 @@ import {
   yukle,
   listele,
   mesajIdYaz,
+  onayIzi,
+  vakaDugmeleri,
 } from './vaka.mjs';
 
 test('1. id üretimi ve n sayacı', () => {
@@ -381,7 +383,7 @@ test('13. M4: uygulanabilir false ise yalnız Bırak ve Açıkla düğmeleri ve 
   assert.ok(!m2.text.includes('(Bu vaka otomatik uygulanamaz'));
   assert.deepEqual(m2.knoepfe, [
     [
-      { text: '✅ Uygula', befehl: `v:${vNormal.id}:uygula` },
+      { text: '✅ Uygula', befehl: `v:${vNormal.id}:uygula:${onayIzi(vNormal)}` },
       { text: '❌ Bırak', befehl: `v:${vNormal.id}:birak` },
     ],
     [
@@ -423,4 +425,16 @@ test('15. gunFarki: Berlin saat diliminde gün farkını doğru hesaplar', () =>
   assert.equal(gunFarki('2026-11-20T10:00:00Z', '2026-11-20T18:00:00Z'), 0);
   assert.equal(gunFarki('2026-11-20T10:00:00Z', '2026-11-21T02:00:00Z'), 1);
   assert.equal(gunFarki('2026-11-20T10:00:00Z', '2026-11-23T10:00:00Z'), 3);
+});
+
+test('S-91: onay izi içerikle değişir, hatırlatma/mesaj numarasıyla değişmez; düğme 64 baytı aşmaz', () => {
+  const v = yeniVaka({ bekci: 'x'.repeat(25), baslik: 'B', yamaSha256: 'a'.repeat(64), ek: { neu: ['l'] } });
+  const izi = onayIzi(v);
+  assert.equal(onayIzi(gecis(mesajIdYaz(v, 7), 'hatirlat')), izi);
+  assert.equal(onayIzi(JSON.parse(JSON.stringify(v))), izi);
+  for (const fark of [{ yamaSha256: 'b'.repeat(64) }, { ek: { neu: ['m'] } }, { satirlar: ['x'] }, { baslik: 'C' }]) {
+    assert.notEqual(onayIzi({ ...v, ...fark }), izi);
+  }
+  const uzun = { ...v, id: v.id.replace(/\d+$/, '999') };
+  for (const d of vakaDugmeleri(uzun).flat()) assert.ok(Buffer.byteLength(d.befehl) <= 64, d.befehl);
 });

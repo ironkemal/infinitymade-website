@@ -190,8 +190,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
-      contents: read
-      actions: write   # upload-artifact
+      contents: read   # S-91: hier läuft npm test — upload-artifact braucht kein GITHUB_TOKEN-Recht
     outputs:
       karar: ${{ steps.karar.outputs.karar }}
       hat_yama: ${{ steps.yama.outputs.hat_yama }}

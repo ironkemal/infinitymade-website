@@ -6,6 +6,7 @@
 
 import { readFile, writeFile, readdir, mkdir } from 'node:fs/promises';
 import path from 'node:path';
+import { iz } from './iz.mjs';
 
 export const ID_RE = /^\d{8}-[a-z][a-z-]{1,24}-\d{1,3}$/;
 export const DURUMLAR = ['acik', 'uygulaniyor', 'uygulandi', 'birakildi'];
@@ -174,6 +175,8 @@ export function gecis(vaka, eylem, { simdi = new Date(), yamaSha256 = null } = {
       yeni.durum = 'uygulaniyor';
     } else if (eylem === 'birak') {
       yeni.durum = 'birakildi';
+    } else if (eylem === 'erledigt') {
+      yeni.durum = 'uygulandi'; // iş başka yoldan (elle, öteki koşu) bitmiş; kanıtı çağıran denetler
     } else if (eylem === 'acikla') {
       yeni.durum = 'acik';
     } else if (eylem === 'hatirlat') {
@@ -199,6 +202,46 @@ export function gecis(vaka, eylem, { simdi = new Date(), yamaSha256 = null } = {
   yeni.gecmis.push({ zaman, eylem });
 
   return yeni;
+}
+
+/**
+ * Kaynak vakasındaki iş başka yoldan bitti mi? Yeni belgelerin hepsi "bekannt" listesinde,
+ * kalkanların hiçbiri orada değilse evet. (23.12.2026: elle işlenen 7 vaka haftalarca açık kaldı.)
+ * @param {any} vaka
+ * @param {Array<{ id: string, bekannt?: string[] }>} quellen tools/quellen-waechter.json → quellen
+ * @returns {boolean}
+ */
+export function quelleErledigtMi(vaka, quellen) {
+  if (vaka?.bekci !== 'quellen' || vaka.durum !== 'acik') return false;
+  const q = (quellen || []).find(x => x.id === vaka.ek?.quelleId);
+  const neu = vaka.ek?.neu || [];
+  if (!q || !neu.length) return false;
+  const bekannt = new Set(q.bekannt || []);
+  return neu.every((/** @type {string} */ l) => bekannt.has(l)) && !(vaka.ek.weg || []).some((/** @type {string} */ l) => bekannt.has(l));
+}
+
+/**
+ * Kemal'in onayladığı içeriğin parmak izi (16 hane; Telegram düğme verisi en çok 64 bayt).
+ * ✅ düğmesi bunu taşır: vaka sonradan değişirse eski mesajdaki ✅ yeni hâli onaylayamaz (S-91).
+ * @param {any} vaka
+ * @returns {string}
+ */
+export function onayIzi(vaka) {
+  const { id, bekci, baslik, satirlar, dosyalar, yamaSha256, oneri, ek } = vaka;
+  return iz({ id, bekci, baslik, satirlar, dosyalar, yamaSha256, oneri, ek });
+}
+
+/**
+ * Soru mesajının düğmeleri (tek üretim yeri: mesaj, mesajKur, yedekMesaj).
+ * @param {any} vaka
+ * @returns {Array<Array<{ text: string, befehl: string }>>}
+ */
+export function vakaDugmeleri(vaka) {
+  const birak = { text: '❌ Bırak', befehl: `v:${vaka.id}:birak` };
+  const ust = vaka.ek?.uygulanabilir === false
+    ? [birak]
+    : [{ text: '✅ Uygula', befehl: `v:${vaka.id}:uygula:${onayIzi(vaka)}` }, birak];
+  return [ust, [{ text: '💬 Açıkla', befehl: `v:${vaka.id}:acikla` }]];
 }
 
 /**
@@ -236,29 +279,7 @@ export function mesaj(vaka) {
   satirlar.push('');
   satirlar.push(`#${vaka.id}`);
 
-  let knoepfe;
-  if (vaka.durum === 'acik') {
-    if (vaka.ek?.uygulanabilir === false) {
-      knoepfe = [
-        [
-          { text: '❌ Bırak', befehl: `v:${vaka.id}:birak` },
-        ],
-        [
-          { text: '💬 Açıkla', befehl: `v:${vaka.id}:acikla` },
-        ],
-      ];
-    } else {
-      knoepfe = [
-        [
-          { text: '✅ Uygula', befehl: `v:${vaka.id}:uygula` },
-          { text: '❌ Bırak', befehl: `v:${vaka.id}:birak` },
-        ],
-        [
-          { text: '💬 Açıkla', befehl: `v:${vaka.id}:acikla` },
-        ],
-      ];
-    }
-  }
+  const knoepfe = vaka.durum === 'acik' ? vakaDugmeleri(vaka) : undefined;
 
   return { text: satirlar.join('\n'), knoepfe };
 }

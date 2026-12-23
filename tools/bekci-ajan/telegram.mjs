@@ -45,13 +45,15 @@ export class BekciTelegram extends Telegram {
 
         const rawData = String(cq.data || '').trim();
         const parts = rawData.split(':');
-        if (parts.length === 3 && parts[0] === 'v') {
+        if ((parts.length === 3 || (parts.length === 4 && parts[2] === 'uygula')) && parts[0] === 'v') {
           const vakaId = parts[1];
           const eylem = parts[2];
           if (['uygula', 'birak', 'acikla'].includes(eylem) && ID_RE.test(vakaId)) {
             cevaplar.push({
               vakaId,
               eylem,
+              // Onaylanan içeriğin izi; 23.12.2026 öncesi düğmelerde yok → cevap-isle onay saymaz
+              ...(eylem === 'uygula' ? { onayIz: /^[a-f0-9]{16}$/.test(parts[3] || '') ? parts[3] : null } : {}),
               updateId: u.update_id,
               cqId: cq.id || null,
               mesajId: cq.message?.message_id || null,

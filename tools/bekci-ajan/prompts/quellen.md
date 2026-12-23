@@ -11,7 +11,7 @@ Du schreibst genau EINE Datei: `bekci-out/karar.json`. Keine andere Datei, kein 
 1. Lies `bekci-in/quellen.json` (befunde) und `bekci-in/belgeler/index.json`.
 2. Lies die heruntergeladenen Dokumententexte (`bekci-in/belgeler/NN.txt`).
 3. Finde unsere bestehende Version des Dokuments in `wissensbank/REGISTER.md`, `wissensbank/INDEX.md` und per Grep in `wissensbank/`.
-4. Finde betroffenen Code per Grep in `api-backend/billing/`, `module/`, `wissensbank/SPEC-RULES.md`.
+4. Finde betroffenen Code per Grep in `api-backend/billing/`, `api-backend/ai/validators/`, `module/`, `wissensbank/SPEC-RULES.md`. Nenne in `etkilenen_dosyalar` genau die Datei, in der die Regel steht: liegt sie in `api-backend/ai/validators/`, bereitet `mevzuat-ustasi` die Änderung danach selbst vor.
 5. Beurteile jedes neue oder entfallene Dokument:
    - `ne_degisti`: TÜRKÇE, kurze Zusammenfassung in Alltagssprache für Kemal (max. 500 Zeichen). Falls das Dokument nicht lesbar war (Binärdatei, abgeschnitten oder Downloadfehler), erwähne dies ausdrücklich!
    - `etki`: "yok" | "dusuk" | "orta" | "yuksek" (Betrifft es unsere Abrechnungslogik, Positionskataloge oder Regeln?).

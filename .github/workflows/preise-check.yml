@@ -67,8 +67,7 @@ jobs:
   preise-check:
     runs-on: ubuntu-latest
     permissions:
-      contents: read
-      actions: write   # actions/upload-artifact braucht das explizit
+      contents: read   # S-91: hier läuft npm test — upload-artifact braucht kein GITHUB_TOKEN-Recht
     outputs:
       changed: ${{ steps.check.outputs.changed }}
       needs_review: ${{ steps.check.outputs.needs_review }}

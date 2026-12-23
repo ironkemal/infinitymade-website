@@ -7604,3 +7604,14 @@ Migration 0153 wurde am 07.12.2026 in SaaS angewandt (Ledger `20261207195613`). 
 | **Kutuda ne olur** | Jetzt: eine nullbare Spalte über die Kette, kein Außenaufruf. Mit Anbieter: die Box spricht direkt mit ihm; ohne Internet ruht nur die TI-Funktion, Akte und Abrechnung laufen weiter |
 | **Çözüm** | **Jetzt:** Migration `0190` nur `aerzte.kim_adresse text` (nullbar, kein CHECK, `erwartete-zaehler.json` `bis_version` 0190, `db/`-Dump im selben Commit) · Formatprüfung KIM/Telematik-ID als eigenes Modul, warnt, blockiert nie · höchstens `ti-config.js` (leer = aus, unbekannter Wert = aus, fail-closed) + `GET /api/ti/status`. **Nicht jetzt:** `aerzte.telematik_id` (Person/eHBA und Praxis/SMC-B haben verschiedene IDs, eine Spalte wäre mehrdeutig; Quelle ist die VZD-Suche) · Sende-/Empfangs-Schnittstelle · `versand_weg = 'kim'` · SMC-B/eHBA-Felder · eVO-Import. Testanbieter nur als Testdatei, nie über `TI_ANBIETER` wählbar: sonst meldet eine Box einen Bericht als gesendet, der nie ankam. **Auflagen beim echten Anbieter:** (1) Box → Anbieter direkt, nie über unsere Server (G1/K6); (2) kein gemeinsamer Praxura-Schlüssel in der Box (G2): Zugang je Praxis verschlüsselt in der DB (Muster `lib/phi-encrypt.js`) oder kurzlebiges Token (K4); (3) Host aus einer festen Liste im Code, keine freie URL aus env; (4) `lib/verbindungen.js` im selben Commit; (5) `TI_ANBIETER` erst dann in `onprem/docker-compose.yml` + `.env.template` + `manifest.json`; (6) Empfang per Abruf, kein Webhook-Zwang (Weg A/B ist von außen nicht erreichbar); (7) AVV/C5/§203 über `legal-de` |
 | **Durum** | `offen` — Teil „Jetzt“ beim Bau (builder); Rest wartet auf Anbieterantwort |
+
+### O-293 — `mevzuat-ustasi`: Regeländerungen aus amtlichen Dokumenten automatisch in die Prüfregeln (23.12.2026) **GEÇER, KAYITLA**
+
+| Alan | Değer |
+|---|---|
+| **Tip** | B (zeitgesteuerte Automatik im Repo) + F (Auslieferung an die Box) · verwandt O-257, O-138 |
+| **Was die Box davon merkt** | Nur das fertige Image: geänderte Prüfregel samt Prüfstand-Beispielen. Kein neuer Dienst, kein neuer Außenaufruf, keine env, keine Migration auf der Box. |
+| **Weg** | `mevzuat-uygula.yml` → Freigabe per Telegram → main → `publish-calendar-api` (`:beta`). `:stable` weiter von Hand. |
+| **Auflagen (umgesetzt)** | (1) Nachricht sagt "Testversion", nicht "Boxen"; (2) alter Stand bleibt, datierte Tabelle, Auswahl nach Verordnungsdatum, drei Pflichtbeispiele; (3) Auszug schneidet das Werkzeug, Auszug + Beispiele + Code im selben Commit; (4) Regeln mit zweiter Kopie nur von Hand (`ELLE_MODULLER`, `IKIZLI_ADLAR` in `tools/bekci-ajan/mevzuat-kapi.mjs`). |
+| **Offen** | Warnung bei weniger als 14 Tagen bis zum Inkrafttreten; nächste veröffentlichte Version nach einer Regeländerung mindestens MINOR (heute von Hand). |
+| **Durum** | Gebaut und lokal geprüft, noch nicht auf GitHub gelaufen |

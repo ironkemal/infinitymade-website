@@ -75,7 +75,7 @@ Eski bekçilerin mesajları `TELEGRAM_CHAT_ID`'ye (bugün Melih) gitmeye devam e
 | Public depo | Vaka dosyaları yalnız herkese açık bilgi içerir (resmî fiyat, kaynak URL'si); Kemal'in serbest metni vakaya **yazılmaz**, yalnız çıkarılan karar (`uygula/birak/aciklama`) yazılır |
 
 ### 3.0 guvenlik incelemesi (S-64, 24.11.2026) — bağlayıcı, veto şartları
-1. **Ajan kod/SQL YAZMAZ, yalnız JSON değer üretir** (`{code, preis, zuzahlung, gueltig_ab, label, ...}`). JS'i ve seed SQL'ini
+1. (Tek istisna: §3.0h, yalnız doğrulama kuralları.) **Ajan kod/SQL YAZMAZ, yalnız JSON değer üretir** (`{code, preis, zuzahlung, gueltig_ab, label, ...}`). JS'i ve seed SQL'ini
    deterministik üretici yazar (`preise_autoupdate` / `sync_heilmittel_katalog` / `seed-generieren`). Diff kapısı:
    "bilinen satır biçiminde yalnız literal değişti"; başka her şey = ret. Yeni kod/kaybolan kod = **her zaman vaka**.
 2. **Kostenträger SQL'i yalnız parser üretir**; kapı yalnız kostentraeger tablolarına INSERT/UPSERT kabul eder (aksi = mandant vetosu).
@@ -153,6 +153,23 @@ yerine geçer. Tasarım: onprem/REGISTER.md O-257 notu (25.11.2026).
   farklı model) "Kemal bunu anlar mı" diye denetler; `anlat.mjs` şema + rakam koruması (uydurma sayı = ret) +
   yasak kalıplar; onaysız ya da geçersizse ham satır değil sade yedek mesaj. Belgenin ilgili sayfası
   **sarı işaretli görsel** olarak gider (`isaretle.mjs`).
+
+### 3.0h `mevzuat-ustasi` — kural değişikliğini koda geçirir (Kemal 23.12.2026, "K-11'i kur")
+Akış: `mevzuat-uygula.yml`; tetik `bekci-quellen.yml` (vaka `ai/validators/`'a dokunuyorsa). S-64 madde 1'in tek istisnası, şu sınırlarla:
+- **Ayrık roller:** belgeyi okuyan ajan kod yazmaz; kodu yazan ajan belgeyi görmez; aradaki tek kanal `kural.json`
+  (katı şema + belgede birebir geçen alıntı, `mevzuat-adim.mjs`). Üçüncü ajan (farklı model) kodu belgeyle karşılaştırır; tek kuşku = elle.
+- **İzinli kod:** yalnız `standardRules.js`, `blankoRules.js`, `lhbBvbRules.js`. Yanında yalnız YENİ dosya: alıntı özeti
+  (`wissensbank/gemeinsam/mevzuat/*.txt`, araç keser) ve örnekler (`pruefstand/mevzuat-*.json`). Var olan test, kapı ve iş akışı yama ile değişemez.
+- **Her zaman elle:** ikinci kopyası olan kurallar (`ELLE_MODULLER`, `IKIZLI_ADLAR`: başlama süresi, ICD↔DG, Höchstmenge,
+  Blanko 16 hafta, %10), liste/tutar dosyaları, Zuzahlung, DTA. → mesaj yok, `rapor/takip.jsonl` + haftalık rapor.
+- **Kapı** (`mevzuat-kapi.mjs`) yasak değil izin listesiyle çalışır: bilinmeyen her yapı ret. Belgede geçmeyen sayı ret; eski değer
+  ezilemez (tarihli tablo); bugünün tarihiyle seçim ret. Test: `mevzuat-kapi.test.js` — kötü örnek eklenir, silinmez.
+- **Çalıştırma:** ajanın kodu yalnız sırsız ve yazma yetkisiz `test`/`onay-test` job'ında çalışır. Yeni örnekler eski kodla kırmızı olmak zorunda.
+- **Yayın yalnız ✅ ile**, otomatik yolu yoktur. Düğme vakanın içeriğine (`onayIzi`), vaka yamanın SHA-256'sına ve beş kural dosyasının
+  o günkü hâline bağlıdır; biri değiştiyse yayın durur. `yayinla` job'ı yeni kodu çalıştırmaz, paket kurmaz; test edilen commit'ten sonra
+  backend ya da araçlar değiştiyse yayınlamaz.
+- S-64 madde 3 (deterministik bacak) burada: alıntı ve sayılar makineyle belgeye bağlanır; anlamı iki model + Kemal denetler.
+- Dürüstlük: ✅ sonrası kod `:beta`'dadır; `:stable` ayrıca elle yükseltilir.
 
 ### 3.1 onprem incelemesi (O-257, 24.11.2026) — bağlayıcı
 - **İzinli dosyalar (fiyat):** `billing/codes/*_positions.js` + heilmittel_katalog seed migration'ı + `db/erwartete-zaehler.json`.

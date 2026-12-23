@@ -6,6 +6,7 @@
 // sade Türkçe mesajlar üretilmesini ve uydurma rakamların engellenmesini sağlar.
 
 import { sirIceriyor } from './cli.mjs';
+import { vakaDugmeleri } from './vaka.mjs';
 
 const GECERLI_ACILIYET = new Set(['dusuk', 'orta', 'yuksek']);
 
@@ -541,30 +542,7 @@ export function mesajKur({ vaka, anlatim }) {
     text = text.slice(0, 3899) + '…';
   }
 
-  // Düğmeler
-  let knoepfe;
-  if (otomatikUygulanabilir) {
-    knoepfe = [
-      [
-        { text: '✅ Uygula', befehl: `v:${vaka.id}:uygula` },
-        { text: '❌ Bırak', befehl: `v:${vaka.id}:birak` },
-      ],
-      [
-        { text: '💬 Açıkla', befehl: `v:${vaka.id}:acikla` },
-      ],
-    ];
-  } else {
-    knoepfe = [
-      [
-        { text: '❌ Bırak', befehl: `v:${vaka.id}:birak` },
-      ],
-      [
-        { text: '💬 Açıkla', befehl: `v:${vaka.id}:acikla` },
-      ],
-    ];
-  }
-
-  return { text, knoepfe };
+  return { text, knoepfe: vakaDugmeleri(vaka) };
 }
 
 /**
@@ -589,28 +567,5 @@ export function yedekMesaj({ vaka }) {
 
   const text = `📌 ${sadeBaslik}\n\nBunu sana anlaşılır biçimde özetleyemedim. Karar vermeden önce "💬 Açıkla"ya bas, ayrıntılı anlatayım.`;
 
-  const otomatikUygulanabilir = vaka.ek?.uygulanabilir !== false;
-  let knoepfe;
-  if (otomatikUygulanabilir) {
-    knoepfe = [
-      [
-        { text: '✅ Uygula', befehl: `v:${vaka.id}:uygula` },
-        { text: '❌ Bırak', befehl: `v:${vaka.id}:birak` },
-      ],
-      [
-        { text: '💬 Açıkla', befehl: `v:${vaka.id}:acikla` },
-      ],
-    ];
-  } else {
-    knoepfe = [
-      [
-        { text: '❌ Bırak', befehl: `v:${vaka.id}:birak` },
-      ],
-      [
-        { text: '💬 Açıkla', befehl: `v:${vaka.id}:acikla` },
-      ],
-    ];
-  }
-
-  return { text, knoepfe };
+  return { text, knoepfe: vakaDugmeleri(vaka) };
 }

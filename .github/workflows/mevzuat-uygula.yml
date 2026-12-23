@@ -1,0 +1,621 @@
+name: mevzuat-ustasi — Regeländerung in Code umsetzen
+
+# tools/bekci-ajan/SPEC.md §3.0h · guvenlik S-64 · onprem O-293 · .claude/agents/mevzuat-ustasi.md
+#
+# Der Quellen-Bekçi hat eine neue Fassung gelesen, die unsere Prüfregeln betrifft. Hier wird daraus Code:
+#   hazirla  (lesen)     Dokumente aus dem Fall herunterladen
+#   oku      (Agent 1)   liest das Dokument → kural.json (Regel + wörtliches Zitat). Sieht nie den Schreibweg.
+#   kural    (lesen)     Schema + Zitat maschinell geprüft; "elle"/"etkisiz" endet hier
+#   yaz      (Agent 2)   schreibt den Code, bekommt das Dokument NICHT
+#   kapi     (lesen)     mevzuat-kapi.mjs: Erlaubnisliste je Codezeile → Yama + SHA. Führt den neuen Code nicht aus.
+#   test     (lesen)     führt ihn aus: ohne Geheimnisse, ohne Schreibrecht
+#   denetle  (Agent 3)   anderes Modell vergleicht Code und Original
+#   karar → anlat → bildir   Frage an Kemal; Yama liegt im Zweig bekci-vakalar
+#   ✅ → fall → onay-test → yayinla   dieselbe Yama (SHA), nochmals geprüft und getestet, dann main
+#
+# Ohne ✅ geht nichts nach main. Schalter: nur wenn Repo-Variable BEKCI_AJAN=an.
+
+on:
+  workflow_dispatch:
+    inputs:
+      eylem:
+        type: choice
+        options: [hazirla, uygula, acikla]
+        default: hazirla
+      vaka_id:
+        description: 'hazirla: Fall des Quellen-Bekçi · uygula/acikla: Fall von mevzuat'
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  # Je Fall eine Gruppe: GitHub hält nur EINEN wartenden Lauf, sonst verdrängt ein neuer Fall ein ✅
+  group: mevzuat-${{ inputs.vaka_id }}
+  cancel-in-progress: false
+
+env:
+  # Schreiben nur unter bekci-out/: Edit(...) gilt für alle Schreibwerkzeuge, Write(pfad) würde nicht greifen (guvenlik 23.12.2026)
+  AJAN_VERBOTEN: Bash,WebFetch,WebSearch,MultiEdit,NotebookEdit,Task,Read(//proc/**),Read(//home/runner/work/_temp/**),Read(//home/runner/.*/**),Read(//etc/**),Read(//tmp/**),Read(//run/**)
+
+jobs:
+  # ── Weg 1: Vorschlag vorbereiten ───────────────────────────────────────────
+  hazirla:
+    if: vars.BEKCI_AJAN == 'an' && inputs.eylem == 'hazirla'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      quelle_id: ${{ steps.fall.outputs.quelle_id }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Fall des Quellen-Bekçi laden
+        id: fall
+        env:
+          VAKA: ${{ inputs.vaka_id }}
+        run: |
+          set -euo pipefail
+          [[ "$VAKA" =~ ^[0-9]{8}-quellen-[0-9]{1,3}$ ]] || { echo "::error::vaka_id ungültig"; exit 1; }
+          mkdir -p bekci-in
+          git fetch --quiet --depth 1 "https://github.com/${{ github.repository }}.git" bekci-vakalar
+          git show "FETCH_HEAD:vakalar/${VAKA}.json" > bekci-in/vaka.json
+          node tools/bekci-ajan/mevzuat-adim.mjs befund --vaka=bekci-in/vaka.json --out=bekci-in/quellen.json >> "$GITHUB_OUTPUT"
+      - name: Dokumente laden (nicht der Agent)
+        run: |
+          set -euo pipefail
+          sudo apt-get install -y -qq poppler-utils >/dev/null
+          node tools/bekci-ajan/belge-indir.mjs --json=bekci-in/quellen.json --out=bekci-in/belgeler
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mevzuat-belge
+          path: bekci-in/
+          retention-days: 7
+
+  oku:
+    needs: hazirla
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: bekci-ajan
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: mevzuat-belge
+          path: bekci-in
+      - run: mkdir -p bekci-out
+      - name: Agent 1 liest das Dokument
+        uses: anthropics/claude-code-action@eb56b6666facdbd501035f4a0269d8caee2e7a8b # v1.0.289
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          github_token: ${{ github.token }}
+          allowed_bots: github-actions
+          prompt: |
+            Lies tools/bekci-ajan/prompts/mevzuat-oku.md vollständig und führe genau die dort beschriebene Aufgabe aus.
+          claude_args: >-
+            --model claude-opus-5-5
+            --max-turns 60
+            --allowedTools "Read,Glob,Grep,Edit(bekci-out/**)"
+            --disallowedTools "${{ env.AJAN_VERBOTEN }}"
+      - name: Ausgabe prüfen (nur bekci-out/, keine Geheimnisse)
+        run: bash <(git -c core.fsmonitor=false show "$GITHUB_SHA:tools/bekci-ajan/ajan-cikti-kontrol.sh") kural.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mevzuat-oku
+          path: bekci-out/
+          if-no-files-found: ignore
+          retention-days: 7
+
+  kural:
+    needs: [hazirla, oku]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      sonuc: ${{ steps.kontrol.outputs.sonuc }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/download-artifact@v4
+        with:
+          name: mevzuat-belge
+          path: bekci-in
+      - uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          name: mevzuat-oku
+          path: bekci-out
+      - name: Schema und Zitate maschinell prüfen
+        id: kontrol
+        run: |
+          set -euo pipefail
+          node tools/bekci-ajan/mevzuat-adim.mjs kural-kontrol --kural=bekci-out/kural.json --belgeler=bekci-in/belgeler --out=_out/kural.json >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mevzuat-kural
+          path: _out/kural.json
+          retention-days: 7
+
+  yaz:
+    needs: kural
+    if: needs.kural.outputs.sonuc == 'uygula'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: bekci-ajan
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: mevzuat-kural
+          path: bekci-in
+      - run: mkdir -p bekci-out/dateien && cp api-backend/ai/validators/{fristen,icdDgRules,standardRules,blankoRules,lhbBvbRules}.js bekci-out/dateien/
+      - name: Agent 2 schreibt den Code (ohne das Dokument)
+        uses: anthropics/claude-code-action@eb56b6666facdbd501035f4a0269d8caee2e7a8b # v1.0.289
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          github_token: ${{ github.token }}
+          allowed_bots: github-actions
+          prompt: |
+            Lies tools/bekci-ajan/prompts/mevzuat-yaz.md vollständig und führe genau die dort beschriebene Aufgabe aus.
+          claude_args: >-
+            --model claude-opus-5-5
+            --max-turns 60
+            --allowedTools "Read,Glob,Grep,Edit(bekci-out/**)"
+            --disallowedTools "${{ env.AJAN_VERBOTEN }}"
+      - name: Ausgabe prüfen (nur bekci-out/, keine Geheimnisse)
+        run: bash <(git -c core.fsmonitor=false show "$GITHUB_SHA:tools/bekci-ajan/ajan-cikti-kontrol.sh") dateien/ornekler.json dateien/fristen.js dateien/icdDgRules.js dateien/standardRules.js dateien/blankoRules.js dateien/lhbBvbRules.js
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mevzuat-yaz
+          path: bekci-out/dateien/
+          retention-days: 7
+
+  kapi:
+    needs: [hazirla, yaz]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      ok: ${{ steps.paket.outputs.ok }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --no-audit --no-fund --ignore-scripts
+      - uses: actions/download-artifact@v4
+        with:
+          name: mevzuat-belge
+          path: _in
+      - uses: actions/download-artifact@v4
+        with:
+          name: mevzuat-kural
+          path: _in/kural
+      - uses: actions/download-artifact@v4
+        with:
+          name: mevzuat-yaz
+          path: _in/ajan
+      - name: Tor + Yama
+        id: paket
+        env:
+          QUELLE: ${{ needs.hazirla.outputs.quelle_id }}
+        run: |
+          set -euo pipefail
+          mkdir -p _out
+          node tools/bekci-ajan/mevzuat-adim.mjs paket --kural=_in/kural/kural.json --belgeler=_in/belgeler --ajan=_in/ajan \
+            --quelle-id="$QUELLE" --tarih="$(date -u +%F)" --out=_out/paket.json | tee -a "$GITHUB_OUTPUT"
+          git add api-backend/ai/validators wissensbank/gemeinsam/mevzuat 2>/dev/null || git add api-backend/ai/validators
+          git diff --cached --no-color --no-ext-diff --no-renames > _out/yama.patch
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mevzuat-paket
+          path: _out/
+          retention-days: 7
+
+  test:
+    needs: kapi
+    if: needs.kapi.outputs.ok == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/download-artifact@v4
+        with:
+          name: mevzuat-paket
+          path: _in
+      - run: bash tools/bekci-ajan/mevzuat-test.sh _in/yama.patch "$(node -p 'JSON.parse(require("fs").readFileSync("_in/paket.json","utf8")).von')" "$(node -p 'JSON.parse(require("fs").readFileSync("_in/paket.json","utf8")).bis')"
+
+  denetle:
+    needs: [kapi, test]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: bekci-ajan
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: mevzuat-belge
+          path: bekci-in
+      - uses: actions/download-artifact@v4
+        with:
+          name: mevzuat-kural
+          path: bekci-in
+      - uses: actions/download-artifact@v4
+        with:
+          name: mevzuat-paket
+          path: bekci-in
+      - run: mkdir -p bekci-out
+      - name: Agent 3 (anderes Modell) vergleicht mit dem Original
+        uses: anthropics/claude-code-action@eb56b6666facdbd501035f4a0269d8caee2e7a8b # v1.0.289
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          github_token: ${{ github.token }}
+          allowed_bots: github-actions
+          prompt: |
+            Lies tools/bekci-ajan/prompts/mevzuat-denetle.md vollständig und führe genau die dort beschriebene Aufgabe aus.
+          claude_args: >-
+            --model claude-sonnet-5-5
+            --max-turns 50
+            --allowedTools "Read,Glob,Grep,Edit(bekci-out/**)"
+            --disallowedTools "${{ env.AJAN_VERBOTEN }}"
+      - name: Ausgabe prüfen (nur bekci-out/, keine Geheimnisse)
+        run: bash <(git -c core.fsmonitor=false show "$GITHUB_SHA:tools/bekci-ajan/ajan-cikti-kontrol.sh") denetim.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mevzuat-denetle
+          path: bekci-out/
+          retention-days: 7
+
+  karar:
+    needs: [hazirla, denetle]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/download-artifact@v4
+        with:
+          # je Artefakt ein eigener Ordner: Agentenausgabe kann die geprüfte Yama nicht überschreiben
+          pattern: mevzuat-{kural,paket,denetle}
+          path: _in
+      - name: Fall bauen (nur wenn der Gegenprüfer eindeutig zustimmt)
+        env:
+          QUELLE: ${{ needs.hazirla.outputs.quelle_id }}
+          VAKA: ${{ inputs.vaka_id }}
+        run: |
+          set -euo pipefail
+          node tools/bekci-ajan/mevzuat-adim.mjs entscheidung --kural=_in/mevzuat-kural/kural.json --denetim=_in/mevzuat-denetle/denetim.json --patch=_in/mevzuat-paket/yama.patch \
+            --paket=_in/mevzuat-paket/paket.json --quellen-vaka="$VAKA" --quelle-id="$QUELLE" --out=bekci-in/entscheidung.json
+          cp _in/mevzuat-paket/yama.patch bekci-in/yama.patch
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bekci-karar
+          path: bekci-in/
+          retention-days: 7
+
+  # ── Weg 2: Kemal hat geantwortet ───────────────────────────────────────────
+  fall:
+    if: vars.BEKCI_AJAN == 'an' && inputs.eylem != 'hazirla'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      # Vor jedem Ausführen des neuen Codes festgehalten; onay-test und yayinla vergleichen damit
+      summen: ${{ steps.laden.outputs.summen }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Fall und Yama laden
+        id: laden
+        env:
+          EYLEM: ${{ inputs.eylem }}
+          VAKA: ${{ inputs.vaka_id }}
+        run: |
+          set -euo pipefail
+          [[ "$VAKA" =~ ^[0-9]{8}-mevzuat-[0-9]{1,3}$ ]] || { echo "::error::vaka_id ungültig"; exit 1; }
+          mkdir -p bekci-in
+          git fetch --quiet --depth 1 "https://github.com/${{ github.repository }}.git" bekci-vakalar
+          git show "FETCH_HEAD:vakalar/${VAKA}.json" > bekci-in/vaka.json
+          git show "FETCH_HEAD:yamalar/${VAKA}.patch" > bekci-in/yama.patch
+          node -e '
+            const v = JSON.parse(require("fs").readFileSync("bekci-in/vaka.json","utf8"));
+            const soll = process.env.EYLEM === "uygula" ? "uygulaniyor" : "acik";
+            if (v.id !== process.env.VAKA || v.durum !== soll) { console.error("Fall-Zustand passt nicht:", v.durum); process.exit(1); }'
+          echo "summen=$(cat bekci-in/vaka.json bekci-in/yama.patch | sha256sum | cut -c1-64)" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bekci-karar
+          path: bekci-in/
+          retention-days: 7
+
+  onay-test:
+    needs: fall
+    if: inputs.eylem == 'uygula'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    outputs:
+      commit: ${{ steps.stand.outputs.commit }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/download-artifact@v4
+        with:
+          name: bekci-karar
+          path: _in
+      - name: Artefakt unverändert seit dem Laden?
+        env:
+          SUMMEN: ${{ needs.fall.outputs.summen }}
+        run: |
+          [[ "$SUMMEN" =~ ^[a-f0-9]{64}$ ]] && [ "$(cat _in/vaka.json _in/yama.patch | sha256sum | cut -c1-64)" = "$SUMMEN" ] || { echo "::error::Artefakt verändert"; exit 1; }
+      # Vor dem ersten Ausführen des neuen Codes festgehalten
+      - id: stand
+        run: echo "commit=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+      - run: node tools/bekci-ajan/mevzuat-adim.mjs yayin-kontrol --vaka=_in/vaka.json --patch=_in/yama.patch
+      - run: npm ci --no-audit --no-fund --ignore-scripts
+      - name: Tor noch einmal (der Zweig bekci-vakalar gilt nicht als vertrauenswürdig)
+        run: node tools/bekci-ajan/mevzuat-adim.mjs yama-kapi --vaka=_in/vaka.json --patch=_in/yama.patch
+      - run: bash tools/bekci-ajan/mevzuat-test.sh _in/yama.patch "$(node -p 'JSON.parse(require("fs").readFileSync("_in/vaka.json","utf8")).ek.von')" "$(node -p 'JSON.parse(require("fs").readFileSync("_in/vaka.json","utf8")).ek.bis')"
+
+  yayinla:
+    # Schreibrecht: führt den neuen Code NICHT aus und installiert nichts.
+    needs: [fall, onay-test]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      actions: write   # publish-calendar-api anstoßen (GITHUB_TOKEN-Push löst es nicht aus, O-102)
+    env:
+      VAKA: ${{ inputs.vaka_id }}
+      GETESTET: ${{ needs.onay-test.outputs.commit }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/download-artifact@v4
+        with:
+          name: bekci-karar
+          path: _in
+      - name: Artefakt unverändert seit dem Laden?
+        env:
+          SUMMEN: ${{ needs.fall.outputs.summen }}
+        run: |
+          [[ "$SUMMEN" =~ ^[a-f0-9]{64}$ ]] && [ "$(cat _in/vaka.json _in/yama.patch | sha256sum | cut -c1-64)" = "$SUMMEN" ] || { echo "::error::Artefakt verändert"; exit 1; }
+      - name: Genau die freigegebene Yama übernehmen
+        run: |
+          set -euo pipefail
+          [[ "$GETESTET" =~ ^[a-f0-9]{40}$ ]] || { echo "::error::kein getesteter Stand"; exit 1; }
+          git config user.name "praxura-bekci"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          for versuch in 1 2 3; do
+            git fetch --quiet origin main
+            git checkout --quiet -B main origin/main
+            # Hat sich seit dem Test am Backend, an den Paketen oder an den Prüfwerkzeugen etwas geändert, zählt der Test nicht mehr
+            git diff --quiet "$GETESTET" HEAD -- api-backend tools package.json package-lock.json wissensbank/gemeinsam/mevzuat \
+              || { echo "::error::main hat sich seit dem Test geändert"; exit 1; }
+            node tools/bekci-ajan/mevzuat-adim.mjs yayin-kontrol --vaka=_in/vaka.json --patch=_in/yama.patch
+            git apply --index _in/yama.patch
+            git commit --quiet -m "feat(regeln): Regeländerung übernommen (mevzuat-ustasi, Fall $VAKA)" \
+              -m "Von Kemal per Telegram freigegeben; Yama per SHA-256 gebunden, Tor + Tests + Gegenprüfung grün (SPEC §3.0h)." \
+              -m "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
+            if git push --quiet origin HEAD:main; then
+              gh workflow run "Build and Publish calendar-api image" --ref main
+              exit 0
+            fi
+          done
+          exit 1
+
+  # ── Gemeinsam: Erklärung und Meldung ───────────────────────────────────────
+  anlat:
+    needs: [karar, fall]
+    if: always() && (needs.karar.result == 'success' || (needs.fall.result == 'success' && inputs.eylem == 'acikla'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    environment: bekci-ajan
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: bekci-karar
+          path: bekci-in
+      - run: mkdir -p bekci-out
+      - name: Claude schreibt die Erklärung für Kemal
+        uses: anthropics/claude-code-action@eb56b6666facdbd501035f4a0269d8caee2e7a8b # v1.0.289
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          github_token: ${{ github.token }}
+          allowed_bots: github-actions
+          prompt: |
+            Lies tools/bekci-ajan/prompts/anlat.md vollständig und halte dich genau daran.
+            ${{ inputs.eylem == 'acikla' && 'Modus AÇIKLA (Kemal hat auf "Açıkla" gedrückt): genau EIN Fall, nämlich bekci-in/vaka.json; schreibe ausführlicher (Grenzen x2). Ausgabe bekci-out/anlatim.json als {"vakalar":[<ein Objekt>]}.' || 'Erzeuge für den Fall in bekci-in/entscheidung.json (Feld vaka) genau ein Objekt im Schema. Ausgabe bekci-out/anlatim.json als {"vakalar":[<ein Objekt>]}.' }}
+          claude_args: >-
+            --model claude-opus-5-5
+            --max-turns 40
+            --allowedTools "Read,Glob,Grep,Edit(bekci-out/**)"
+            --disallowedTools "${{ env.AJAN_VERBOTEN }}"
+      - name: Zweiter Agent prüft die Erklärung (anderes Modell)
+        uses: anthropics/claude-code-action@eb56b6666facdbd501035f4a0269d8caee2e7a8b # v1.0.289
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          github_token: ${{ github.token }}
+          allowed_bots: github-actions
+          prompt: |
+            Lies tools/bekci-ajan/prompts/denetci.md vollständig und halte dich genau daran.
+            Prüfe bekci-out/anlatim.json (Feld vakalar[]) gegen die Daten in bekci-in/. Schreibe bekci-out/denetim.json als {"vakalar":[...]} — ein Prüfobjekt je Eintrag, gleiche Reihenfolge.
+          claude_args: >-
+            --model claude-sonnet-5-5
+            --max-turns 30
+            --allowedTools "Read,Glob,Grep,Edit(bekci-out/**)"
+            --disallowedTools "${{ env.AJAN_VERBOTEN }}"
+      - name: Ausgabe prüfen (nur bekci-out/, keine Geheimnisse)
+        run: bash <(git -c core.fsmonitor=false show "$GITHUB_SHA:tools/bekci-ajan/ajan-cikti-kontrol.sh") anlatim.json denetim.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bekci-anlat
+          path: bekci-out/
+          if-no-files-found: ignore
+          retention-days: 7
+
+  bildir:
+    needs: [hazirla, oku, kural, yaz, kapi, test, denetle, karar, fall, onay-test, yayinla, anlat]
+    if: always() && vars.BEKCI_AJAN == 'an'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write   # nur Zweig bekci-vakalar
+    env:
+      TELEGRAM_BEKCI_BOT_TOKEN: ${{ secrets.TELEGRAM_BEKCI_BOT_TOKEN || secrets.TELEGRAM_BOT_TOKEN }}
+      TELEGRAM_BEKCI_CHAT_ID: ${{ secrets.TELEGRAM_BEKCI_CHAT_ID || secrets.TELEGRAM_CHAT_ID }}
+      TELEGRAM_BEKCI_USER_ID: ${{ secrets.TELEGRAM_BEKCI_USER_ID || secrets.TELEGRAM_BEKCI_CHAT_ID || secrets.TELEGRAM_CHAT_ID }}
+      LINK: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+      EYLEM: ${{ inputs.eylem }}
+      VAKA: ${{ inputs.vaka_id }}
+      SONUC: ${{ needs.kural.outputs.sonuc }}
+      KAPI_OK: ${{ needs.kapi.outputs.ok }}
+      QUELLE: ${{ needs.hazirla.outputs.quelle_id }}
+      R_KURAL: ${{ needs.kural.result }}
+      R_KAPI: ${{ needs.kapi.result }}
+      R_TEST: ${{ needs.test.result }}
+      R_DENETLE: ${{ needs.denetle.result }}
+      R_KARAR: ${{ needs.karar.result }}
+      R_FALL: ${{ needs.fall.result }}
+      R_YAYINLA: ${{ needs.yayinla.result }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          path: main
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Werkzeuge für markierte Seitenbilder (pdftoppm, ImageMagick)
+        run: sudo apt-get install -y -qq poppler-utils imagemagick >/dev/null
+      - uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          name: bekci-karar
+          path: bekci-in
+      - uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          name: mevzuat-belge
+          path: belge
+      - uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          name: mevzuat-kural
+          path: kural
+      - uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          name: mevzuat-paket
+          path: paket
+      - uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          name: bekci-anlat
+          path: bekci-anlat
+      - name: Fall-Zweig auschecken
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: git clone --quiet --depth 1 --branch bekci-vakalar "https://x-access-token:${GH_TOKEN}@github.com/${REPO}.git" vakalar
+      - name: Melden
+        run: |
+          set -euo pipefail
+          [[ "$VAKA" =~ ^[0-9]{8}-(quellen|mevzuat)-[0-9]{1,3}$ ]] || exit 1
+          CLI="node main/tools/bekci-ajan/cli.mjs"
+          : > gonder.sh
+          # Nachrichten erst NACH dem Speichern des Fall-Zweigs senden (Knopfdruck vor dem Push fände den Fall nicht)
+          gonder() { printf "%q " "$@" >> gonder.sh; echo >> gonder.sh; }
+          D=vakalar/vakalar
+          stoerung() { $CLI bildir --kok=vakalar --bekci=mevzuat --tur=hata --link="$LINK"; }
+          # Von Hand nötig → keine Nachricht (SPEC §3.0g), sondern offene Aufgabe für den Wochenbericht
+          elle() {
+            node main/tools/bekci-ajan/mevzuat-adim.mjs elle --kural=kural/kural.json --paket=paket/paket.json --grund="$1" --quelle-id="$QUELLE" --out=takip.json
+            $CLI bildir --kok=vakalar --bekci=mevzuat --tur=elle --dizin="$D" --id="$VAKA" --takipler=takip.json
+          }
+          case "$EYLEM" in
+            hazirla)
+              if [ "$R_KARAR" = success ]; then
+                $CLI vaka-ac --entscheidung=bekci-in/entscheidung.json --dizin="$D" --patch=bekci-in/yama.patch --out-id=neu-id.txt
+                if [ -s neu-id.txt ]; then
+                  neu=$(cat neu-id.txt)
+                  mkdir -p vakalar/yamalar && cp bekci-in/yama.patch "vakalar/yamalar/${neu}.patch"
+                  gonder node main/tools/bekci-ajan/gonder-vaka.mjs --kok=vakalar --anlatim=bekci-anlat/anlatim.json --denetim=bekci-anlat/denetim.json --id="$neu" --entscheidung=bekci-in/entscheidung.json --belgeler=belge/belgeler --olgular=bekci-in/entscheidung.json,kural/kural.json
+                fi
+              elif [ "$R_KURAL" != success ]; then stoerung
+              elif [ "$SONUC" = etkisiz ]; then
+                echo "Kural ajanı baktı, kodumuz zaten uygun: $QUELLE" > rapor.txt
+                $CLI bildir --kok=vakalar --bekci=mevzuat --tur=auto --dosya=rapor.txt
+              elif [ "$SONUC" = elle ]; then elle "ozet"
+              elif [ "$R_KAPI" = success ] && [ "$KAPI_OK" != true ]; then elle "kapi"
+              elif [ "$R_TEST" = failure ]; then elle "test"
+              elif [ "$R_DENETLE" = success ]; then elle "denetci"
+              else stoerung; fi ;;
+            uygula)
+              if [ "$R_YAYINLA" = success ]; then
+                $CLI vaka-durum --dizin="$D" --id="$VAKA" --eylem=tamam
+                rm -f "vakalar/yamalar/${VAKA}.patch"
+                $CLI bildir --kok=vakalar --bekci=mevzuat --tur=uygulandi --dizin="$D" --id="$VAKA"
+              else
+                $CLI vaka-durum --dizin="$D" --id="$VAKA" --eylem=hata || true
+                stoerung
+              fi ;;
+            acikla)
+              if [ "$R_FALL" = success ]; then
+                gonder node main/tools/bekci-ajan/gonder-vaka.mjs --kok=vakalar --anlatim=bekci-anlat/anlatim.json --denetim=bekci-anlat/denetim.json --id="$VAKA" --entscheidung=bekci-in/vaka.json --olgular=bekci-in/vaka.json --aciklama
+              else stoerung; fi ;;
+          esac
+      - name: Fall-Zweig speichern
+        if: always()
+        run: |
+          bash main/tools/bekci-ajan/vakalar-kaydet.sh "bekci: Fälle aktualisiert"
+      - name: Nachrichten senden (nach dem Speichern)
+        if: success()
+        run: |
+          set -uo pipefail
+          [ -s gonder.sh ] || exit 0
+          bash gonder.sh
+      - name: Fall-Zweig erneut speichern (Nachrichten-IDs)
+        if: always()
+        run: |
+          bash main/tools/bekci-ajan/vakalar-kaydet.sh "bekci: Nachrichten-IDs"

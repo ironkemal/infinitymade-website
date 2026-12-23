@@ -10,7 +10,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { mkdtemp, rm, readFile, writeFile } from 'node:fs/promises';
 import { isle, parseCliArgs } from './cevap-isle.mjs';
-import { yeniVaka, kaydet, yukle, gecis, mesajIdYaz } from './vaka.mjs';
+import { yeniVaka, onayIzi, kaydet, yukle, gecis, mesajIdYaz } from './vaka.mjs';
 import { olaylariYukle } from './rapor.mjs';
 
 function sahteTg(opts = {}) {
@@ -278,7 +278,7 @@ test('7. uygula: cqId ile toast onayı verilir ("bitince haftalık raporda gör�
     await kaydet(env.vakalarDizini, v);
 
     const tg = sahteTg({
-      cevaplarListesi: [{ vakaId: v.id, eylem: 'uygula', updateId: 16, cqId: 'cq_uygula_1' }],
+      cevaplarListesi: [{ vakaId: v.id, eylem: 'uygula', onayIz: onayIzi(v), updateId: 16, cqId: 'cq_uygula_1' }],
     });
 
     const res = await isle({
@@ -519,6 +519,50 @@ test('12. takılı uygulaniyor: 2 saatten eskiyse acik durumuna döner, Kemal\'e
     assert.equal(olaylar.length, 1);
     assert.equal(olaylar[0].tur, 'takili');
     assert.ok(olaylar[0].ozet.includes(v.id));
+  } finally {
+    await env.temizle();
+  }
+});
+
+test('Elle işlenmiş kaynak vakası hatırlatılmaz, kendiliğinden kapanır; işlenmemişi açık kalır', async () => {
+  const kok = await mkdtemp(path.join(os.tmpdir(), 'bekci-erledigt-'));
+  try {
+    const dizin = path.join(kok, 'vakalar');
+    const olusturma = new Date('2026-12-08T10:00:00Z');
+    const biten = yeniVaka({ bekci: 'quellen', baslik: 'Sözleşme', ek: { quelleId: 'q1', neu: ['a/neu.pdf'], weg: ['a/alt.pdf'], iz: '1' }, simdi: olusturma });
+    const acik = mesajIdYaz(yeniVaka({ bekci: 'quellen', baslik: 'Yönerge', ek: { quelleId: 'q2', neu: ['b/neu.pdf'], weg: [], iz: '2' }, simdi: olusturma, mevcutIdler: [biten.id] }), 5);
+    await kaydet(dizin, biten); await kaydet(dizin, acik);
+    const quellenDosya = path.join(kok, 'q.json');
+    await writeFile(quellenDosya, JSON.stringify({ quellen: [{ id: 'q1', bekannt: ['a/neu.pdf'] }, { id: 'q2', bekannt: ['b/alt.pdf'] }] }));
+    const tg = sahteTg();
+    const s = await isle({ tg, dizin, kok, offsetDosya: path.join(kok, 'offset.json'), dispatchDosya: path.join(kok, 'd.json'), hatirlat: true, simdi: new Date('2026-12-23T10:00:00Z'), quellenDosya });
+    assert.equal((await yukle(dizin, biten.id)).durum, 'uygulandi');
+    assert.equal((await yukle(dizin, acik.id)).durum, 'acik');
+    assert.equal(s.hatirlatilan, 1);
+    assert.ok((await olaylariYukle(kok)).some(o => o.tur === 'uygulandi'));
+  } finally {
+    await rm(kok, { recursive: true, force: true });
+  }
+});
+
+test('S-91: eski ya da izsiz ✅ düğmesi değişmiş vakayı onaylamaz, güncel soru yeniden gider', async () => {
+  const env = await geciciOrtamOlustur();
+  try {
+    const simdi = new Date('2026-12-23T10:00:00Z');
+    const gosterilen = yeniVaka({ bekci: 'preise', baslik: 'Fiyat', yamaSha256: 'a'.repeat(64), simdi });
+    const degisen = { ...gosterilen, yamaSha256: 'b'.repeat(64) };
+    await kaydet(env.vakalarDizini, degisen);
+    for (const onayIz of [onayIzi(gosterilen), null, undefined]) {
+      const tg = sahteTg({ cevaplarListesi: [{ vakaId: degisen.id, eylem: 'uygula', onayIz, updateId: 1, cqId: 'c' }] });
+      const res = await isle({ tg, dizin: env.vakalarDizini, kok: env.tempDir, offsetDosya: env.offsetDosya, dispatchDosya: env.dispatchDosya, simdi });
+      assert.deepEqual(res.dispatch, []);
+      assert.equal(tg.gonderilenVaka.length, 1);
+      assert.equal((await yukle(env.vakalarDizini, degisen.id)).durum, 'acik');
+    }
+    const tg = sahteTg({ cevaplarListesi: [{ vakaId: degisen.id, eylem: 'uygula', onayIz: onayIzi(degisen), updateId: 2, cqId: 'c' }] });
+    const res = await isle({ tg, dizin: env.vakalarDizini, kok: env.tempDir, offsetDosya: env.offsetDosya, dispatchDosya: env.dispatchDosya, simdi });
+    assert.equal(res.dispatch.length, 1);
+    assert.equal((await yukle(env.vakalarDizini, degisen.id)).onaylananIz, onayIzi(degisen));
   } finally {
     await env.temizle();
   }

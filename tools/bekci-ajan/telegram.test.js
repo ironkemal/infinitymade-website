@@ -87,7 +87,7 @@ test('4. geçerli callback ayrışır, cqId ve mesajId eklenir; cevaplar answerC
         id: 'cq_999',
         from: { id: 456 },
         message: { message_id: 777, chat: { id: 123 } },
-        data: 'v:20261124-fiyat-1:uygula',
+        data: 'v:20261124-fiyat-1:uygula:0123456789abcdef',
       },
     },
   ];
@@ -106,6 +106,7 @@ test('4. geçerli callback ayrışır, cqId ve mesajId eklenir; cevaplar answerC
   assert.deepEqual(res.cevaplar[0], {
     vakaId: '20261124-fiyat-1',
     eylem: 'uygula',
+    onayIz: '0123456789abcdef',
     updateId: 301,
     cqId: 'cq_999',
     mesajId: 777,

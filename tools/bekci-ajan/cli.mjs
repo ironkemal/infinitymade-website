@@ -266,9 +266,11 @@ export function vakaHazirla({
 
   if (patch && typeof patch === 'string' && patch.trim().length > 0) {
     yamaSha256 = sha256(patch);
-    const ozet = diffOzet(patch);
-    satirlar.push('Değişiklik:');
-    satirlar.push(...ozet);
+    // mevzuat: satırları mevzuat-adim.mjs yazar (kod/örnek satırı dökümü Kemal'e bir şey söylemez)
+    if (v.bekci !== 'mevzuat') {
+      satirlar.push('Değişiklik:');
+      satirlar.push(...diffOzet(patch));
+    }
   }
 
   return yeniVaka({
@@ -431,7 +433,7 @@ export function kararOku(obj) {
 function ayniKonuMu(v1, v2) {
   if (v1.bekci !== v2.bekci) return false;
   if (v1.bekci === 'preise' || v1.bekci === 'kostentraeger') return true;
-  if (v1.bekci === 'quellen') {
+  if (v1.bekci === 'quellen' || v1.bekci === 'mevzuat') {
     return Boolean(v1.ek?.quelleId && v1.ek?.quelleId === v2.ek?.quelleId);
   }
   return true;
@@ -730,8 +732,8 @@ async function _cliInternal(rawArgs, opts = {}) {
       process.exit(2);
     }
 
-    if (!['tamam', 'hata', 'uygula'].includes(eylem)) {
-      console.error(`Geçersiz eylem: ${eylem} (tamam | hata | uygula bekleniyor)`);
+    if (!['tamam', 'hata', 'uygula', 'erledigt'].includes(eylem)) {
+      console.error(`Geçersiz eylem: ${eylem} (tamam | hata | uygula | erledigt bekleniyor)`);
       process.exit(2);
     }
 
@@ -936,6 +938,7 @@ async function _cliInternal(rawArgs, opts = {}) {
         preise: 'Fiyat bekçisi',
         quellen: 'Kaynak bekçisi',
         kostentraeger: 'Kostenträger bekçisi',
+        mevzuat: 'Kural ajanı (mevzuat-ustasi)',
       };
       const bekciTurkce = BEKCI_ADLARI[bekci] || `${bekci} bekçisi`;
       let hataMetni = `⚠️ ${bekciTurkce} iki kez üst üste çalışamadı. Senin yapman gereken bir şey yok — Claude'a "bekçi hatasına bak" demen yeterli.`;

@@ -364,7 +364,15 @@ jobs:
             exit 0
           fi
           case "$KARAR" in
-            sessiz|zaten_acik) : ;;
+            zaten_acik) : ;;
+            sessiz)
+              # Kein Unterschied mehr → ein noch offener Fall ist erledigt (z. B. von Hand geladen)
+              for f in "$D"/*-kostentraeger-*.json; do
+                [ -f "$f" ] || continue
+                if [ "$(node -p 'JSON.parse(require("fs").readFileSync(process.argv[1],"utf8")).durum' "$f")" = acik ]; then
+                  $CLI vaka-durum --dizin="$D" --id="$(basename "$f" .json)" --eylem=erledigt
+                fi
+              done ;;
             auto)
               node -e 'const e=JSON.parse(require("fs").readFileSync("bekci-in/entscheidung.json","utf8"));require("fs").writeFileSync("rapor.txt",(e.rapor||[]).join("\n"))'
               $CLI bildir --kok=vakalar --bekci=kostentraeger --tur=auto --dosya=rapor.txt --link="$LINK" ;;

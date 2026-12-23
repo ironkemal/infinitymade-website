@@ -415,6 +415,8 @@ jobs:
 
   bildir:
     needs: [hazirla, ajan, bewerten, uebernehmen, anlat]
+    outputs:
+      mevzuat: ${{ steps.mevzuat.outputs.ids }}
     if: always() && needs.hazirla.result != 'skipped'
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -544,6 +546,19 @@ jobs:
           for i in 1 2 3; do git push --quiet origin HEAD:bekci-vakalar && exit 0; git pull --quiet --rebase origin bekci-vakalar || true; done
           exit 1
 
+      - name: Betrifft ein neuer Fall unsere Prüfregeln? (SPEC §3.0h)
+        id: mevzuat
+        run: |
+          set -euo pipefail
+          ids=""
+          if [ -s ids.txt ]; then
+            while read -r id; do
+              [[ "$id" =~ ^[0-9]{8}-quellen-[0-9]{1,3}$ ]] || continue
+              [ "$(node main/tools/bekci-ajan/mevzuat-adim.mjs ilgili --vaka="vakalar/vakalar/$id.json")" = evet ] && ids="$ids $id"
+            done < ids.txt
+          fi
+          echo "ids=${ids# }" >> "$GITHUB_OUTPUT"
+
       - name: Nachrichten senden (nach dem Speichern)
         if: always()
         run: |
@@ -561,3 +576,23 @@ jobs:
           git -c user.name="praxura-bekci" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit --quiet -m "bekci: Nachrichten-IDs"
           for i in 1 2 3; do git push --quiet origin HEAD:bekci-vakalar && exit 0; git pull --quiet --rebase origin bekci-vakalar || true; done
           exit 1
+
+  mevzuat:
+    # Eigener Job: nur dieser darf Workflows anstoßen, und er bekommt nur geprüfte Fall-Nummern.
+    needs: bildir
+    if: needs.bildir.outputs.mevzuat != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write
+    steps:
+      - name: mevzuat-ustasi anstoßen
+        env:
+          GH_TOKEN: ${{ github.token }}
+          IDS: ${{ needs.bildir.outputs.mevzuat }}
+        run: |
+          set -euo pipefail
+          for id in $IDS; do
+            [[ "$id" =~ ^[0-9]{8}-quellen-[0-9]{1,3}$ ]] || continue
+            gh workflow run mevzuat-uygula.yml --repo "${{ github.repository }}" -f eylem=hazirla -f vaka_id="$id"
+          done

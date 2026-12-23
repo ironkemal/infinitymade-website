@@ -2720,3 +2720,10 @@ Yeni `.txt`'lerin satır numaraları eskilerle aynı değildir; eski atıflar ya
 - **Yeniden dağıtım:** şüpheli — kasa yazısı; PDF `*.pdf` ile dışarıda
 - **Yedek:** git hayır. SHA-256 `ecf356965ad0630e7bae5815fd7d817f2ca6d7866fb52f657f9b26b5bc20175e`
 - **Format kararı:** türev yok, bir sayfa
+
+## `gemeinsam/mevzuat/` — otomatik alıntı özetleri (23.12.2026)
+
+`mevzuat-uygula.yml` bir kural değişikliğini koda geçirirken aynı commit'te buraya `<kaynak>-<tarih>-<iz>.txt` yazar.
+Dosya tam metin değildir: yalnız alıntılanan satırlar, başında kaynak adresi, belgenin SHA-256'sı ve satır numaraları.
+Türev kaydıdır, otorite özgün belgedir. Beslediği yer: `pruefstand/mevzuat-*.json` örneklerinin `quelle` alanı.
+Tam belge arşive ayrıca `wissensbank` protokolüyle girer.

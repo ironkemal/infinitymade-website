@@ -19,8 +19,12 @@ import {
   gunFarki,
   eskidi,
   mesajIdYaz,
+  quelleErledigtMi,
+  onayIzi,
 } from './vaka.mjs';
 import { olayEkle } from './rapor.mjs';
+
+const QUELLEN_JSON = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'quellen-waechter.json');
 
 /**
  * Telegram cevaplarını işler, vaka durumlarını günceller ve hatırlatmaları iletir.
@@ -43,6 +47,7 @@ export async function isle({
   dispatchDosya,
   hatirlat = false,
   simdi = new Date(),
+  quellenDosya = QUELLEN_JSON,
 }) {
   const simdiDate = simdi instanceof Date ? simdi : new Date(simdi);
   const kokDizin = kok || path.dirname(path.resolve(dizin));
@@ -172,8 +177,15 @@ export async function isle({
           } else {
             await guvenliGonder(() => tg.sendeKisa(onayMetin));
           }
+        } else if (eylem === 'uygula' && v.durum === 'acik' && cevap.onayIz !== onayIzi(v)) {
+          // S-91: düğme başka (ya da izsiz, eski) bir içeriğe ait → onay sayılmaz, güncel soru yeniden gider
+          await tg.onayla?.(cqId, 'Bu düğme eskimiş; güncel soruyu yeniden gönderiyorum.');
+          let sonuc = null;
+          await guvenliGonder(async () => { sonuc = await tg.sendeVaka(v); });
+          if (sonuc?.message_id) await kaydet(dizin, mesajIdYaz(v, sonuc.message_id));
         } else if (eylem === 'uygula') {
           const yeniV = gecis(v, 'uygula', { simdi: simdiDate, yamaSha256: v.yamaSha256 });
+          yeniV.onaylananIz = cevap.onayIz; // iş akışı uygulamadan önce içerikle yeniden karşılaştırır
           await kaydet(dizin, yeniV);
           dispatch.push({ vakaId: v.id, eylem: 'uygula' });
           const onayMetin = '✅ Alındı — uyguluyorum, bitince haftalık raporda görürsün.';
@@ -210,7 +222,14 @@ export async function isle({
   if (hatirlat) {
     const tumVakalar = await listele(dizin);
     const hatirlatilacaklar = [];
+    let quellen = [];
+    try { quellen = JSON.parse(await readFile(quellenDosya, 'utf-8')).quellen || []; } catch { /* liste okunamazsa hiçbir vaka kendiliğinden kapanmaz */ }
     for (const v of tumVakalar) {
+      if (quelleErledigtMi(v, quellen)) {
+        await kaydet(dizin, gecis(v, 'erledigt', { simdi: simdiDate }));
+        await olayEkle(kokDizin, { bekci: v.bekci, tur: 'uygulandi', ozet: `${v.baslik}: belge işlenmiş, vaka kapandı`, simdi: simdiDate });
+        continue;
+      }
       if (takiliAcilanlar.has(v.id)) continue;
       if (hatirlatmaGerekli(v, simdiDate)) {
         hatirlatilacaklar.push(v);

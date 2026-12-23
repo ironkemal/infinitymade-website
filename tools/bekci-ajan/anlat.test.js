@@ -261,7 +261,7 @@ test('15. mesajKur: beklenen formatı ve düğmeleri eksiksiz kurar', () => {
   // Düğmeler
   assert.equal(knoepfe.length, 2);
   assert.equal(knoepfe[0][0].text, '✅ Uygula');
-  assert.equal(knoepfe[0][0].befehl, 'v:20261125-preise-1:uygula');
+  assert.match(knoepfe[0][0].befehl, /^v:20261125-preise-1:uygula:[a-f0-9]{16}$/);
   assert.equal(knoepfe[0][1].text, '❌ Bırak');
   assert.equal(knoepfe[1][0].text, '💬 Açıkla');
 });
@@ -330,5 +330,5 @@ test('18. yedekMesaj: sade metin, ham satırlar/dosya adları/vaka id içermez',
   assert.equal(text.includes('20261125-preise-4'), false);
 
   assert.equal(knoepfe[0][0].text, '✅ Uygula');
-  assert.equal(knoepfe[0][0].befehl, 'v:20261125-preise-4:uygula');
+  assert.match(knoepfe[0][0].befehl, /^v:20261125-preise-4:uygula:[a-f0-9]{16}$/);
 });
