@@ -410,6 +410,24 @@ von B) sind deshalb **nachrangig** und entfallen mit der Abschaltung.
 - **Falls Anwalt abweicht:** `fristen.js` und AGB § 6 anpassen.
 - **Ergebnis Anwalt:**
 
+### AF-25 — KI-Mail: genügt die Einzelfreigabe?
+- **Frage:** Entfällt der Hinweis nach Art. 50 Abs. 1 KI-VO, wenn der Inhaber jede KI-verfasste E-Mail vor dem Versand einzeln liest und freigibt?
+- **Kontext:** Geplantes internes KI-System für Vertrieb und Support. Selbstständig versandte E-Mails sind immer als KI gekennzeichnet.
+- **Unsere Prognose:** ja. Sicherheit: **mittel**.
+- **Unsere Entscheidung:** Unter dem Namen des Inhabers nur einzeln freigegebene E-Mails, keine Sammelfreigabe.
+- **Umsetzung:** nicht umgesetzt.
+- **Falls Anwalt abweicht:** Hinweis in jede KI-verfasste E-Mail.
+- **Ergebnis Anwalt:**
+
+### AF-26 — Werbung an Inhaber eines leistungslosen Gratis-Kontos
+- **Frage:** Trägt § 7 Abs. 3 UWG Werbe-E-Mails an Praxen, die nur ein kostenloses Konto ohne Leistung angelegt haben (EuGH C-654/23)?
+- **Kontext:** Geplante freie Registrierung im Kundenbereich.
+- **Unsere Prognose:** nein. Sicherheit: **mittel**.
+- **Unsere Entscheidung:** Keine Werbung ohne getrennte Einwilligung mit Double-Opt-in.
+- **Umsetzung:** nicht umgesetzt.
+- **Falls Anwalt abweicht:** Bestandskundenwerbung mit Widerspruchshinweis möglich.
+- **Ergebnis Anwalt:**
+
 ---
 
 ## Für Steuerberater

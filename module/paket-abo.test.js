@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { paketAboModell, paketAboHtml, lizenzBanner, datumDe, datumZeitDe, aktualisierenMeldung, mountPaketAbo } from './paket-abo.js';
+import { paketAboModell, paketAboHtml, lizenzBanner, datumDe, datumZeitDe, aktualisierenMeldung, mountPaketAbo, KUNDENBEREICH_URL } from './paket-abo.js';
 
 const lizenz = (o = {}) => ({ vorhanden: true, paket: 'praxis', max_behandler: 3, max_standorte: 1, gueltig_bis: 1_830_000_000, pruefen_bis: 1_800_000_000, geprueft_am: 1_799_000_000, modus: 'voll', hinweis: null, uhr_unplausibel: false, ...o });
 const ent = (o = {}) => ({ quelle: 'lizenz', paket: 'praxis', modus: 'voll', nutzung: { mitarbeiter: 2, behandler: 2, standorte: 1 }, lizenz: lizenz(), ...o });
@@ -152,4 +152,18 @@ test('Vertretung: Knopf nur für Inhaber:in und nur wenn möglich; aktiv zeigt d
 test('ohne Lizenz mit vorläufiger Grenze: zeigt die eingefrorene Behandler-Zahl', () => {
   const html = paketAboHtml(paketAboModell(ent({ quelle: 'ohne_lizenz', nutzung: { behandler: 3, standorte: 1 }, lizenz: lizenz({ vorhanden: false, hinweis: { stufe: 'gelb', text: 'x' } }) })), { istInhaber: true });
   assert.match(html, /3 \(vorläufig eingefroren\)/);
+});
+
+test('Kundenbereich: Link nur in der Box und nur für Inhaber:in, auch ohne Lizenzblock, ohne Praxisdaten', () => {
+  const lauf = (o) => {
+    const f = fakeDoc();
+    mountPaketAbo({ istKutu: true, getEnt: () => null, istInhaber: () => true, apiBase: '/api', getToken: async () => 't', neuLaden: async () => {}, doc: f.doc, ...o });
+    return f.box;
+  };
+  const inhaber = lauf({});
+  assert.ok(inhaber.innerHTML.includes(`href="${KUNDENBEREICH_URL}" target="_blank" rel="noopener noreferrer"`));
+  assert.equal(inhaber.hidden, false);
+  assert.equal(lauf({ istInhaber: () => false }).innerHTML, '');
+  assert.ok(!String(lauf({ istKutu: false }).innerHTML || '').includes('kundenbereich'));
+  assert.equal(new URL(KUNDENBEREICH_URL).search, '');
 });

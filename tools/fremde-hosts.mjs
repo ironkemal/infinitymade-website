@@ -35,7 +35,7 @@ export const ERLAUBT = {
   'infinitymade.de': { klasse: 'verweis', grund: 'xmlns im DMRZ-Export (rechnung-dmrz.js); im Backend CORS-Ursprung' },
   'www.ihre-praxis.de': { klasse: 'verweis', grund: 'Platzhalter im Eingabefeld (Rechtslinks)' },
   // ── Frontend: klickbare Links (Navigation verlässt die Box nur auf Klick)
-  'praxura.de': { klasse: 'verweis', grund: 'Link „Zur Startseite“, Widget-Host-Text; im Backend CORS-Ursprung' },
+  'praxura.de': { klasse: 'verweis', grund: 'Link „Zur Startseite“ und „Kundenbereich öffnen“ (module/paket-abo.js), Widget-Host-Text; im Backend CORS-Ursprung' },
   'admin.praxura.de': { klasse: 'verweis', grund: 'Admin-Link, in der Box ausgeblendet (dashboard.js !IST_KUTU); CORS-Ursprung' },
   'app.praxura.de': { klasse: 'verweis', grund: 'Fallback-Basis, wenn window.location.origin fehlt; CORS-Ursprung' },
   'www.trustcenter.itsg.de': { klasse: 'verweis', grund: 'Link in Einstellungen → Datenquellen' },
