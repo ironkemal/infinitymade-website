@@ -264,7 +264,9 @@ async function handleAvailability(req, res) {
   if (!date || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return json(res, 400, { error: 'Invalid date' });
   try {
     const { ok, data } = await adminFetch(`/demo_bookings?select=booking_time&booking_date=eq.${date}&status=eq.confirmed`);
-    return json(res, 200, { bookedTimes: ok && Array.isArray(data) ? data.map((/** @type {any} */ r) => r.booking_time) : [] });
+    if (!ok || !Array.isArray(data)) return json(res, 200, { bookedTimes: [] });
+    // ok nur bei echtem Ergebnis: ohne ok weiß der Aufrufer nicht, was frei ist (interner Assistent schlägt dann keine Zeit vor).
+    return json(res, 200, { ok: true, bookedTimes: data.map((/** @type {any} */ r) => r.booking_time) });
   } catch { return json(res, 200, { bookedTimes: [] }); }
 }
 
