@@ -76,7 +76,7 @@ onprem_image=9
 # (vercel.json, praxura.de'ye ait / başka host) `connect-src` içinde SaaS backend adresini
 # taşıyor — widget iframe'i apiBase'e doğrudan fetch ediyor. Kutuda adres 'self' (Caddyfile).
 # onprem 11.10.2026 değerlendirmesi: meşru SaaS adresi, kutuya sızmıyor.
-csp_host=55
+csp_host=47
 
 # Koda gömülü gönderen mail adresi (api-backend/). Hedef 1 (bilinçli fallback).
 # 11.09.2026 gecesi O-51/O-66 kapatıldı: altı yer artık api-backend/lib/mail.js

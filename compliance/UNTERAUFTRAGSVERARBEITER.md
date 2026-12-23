@@ -15,7 +15,7 @@ Nichts wird auf ✅ gesetzt, ohne dass jemand das Dokument gesehen hat.
 | Microsoft (Azure OpenAI) | KI, Namen maskiert | pseudonymisiert | ⚠️ | ⚠️ DPF/SCC | — |
 | Stripe | Zahlungen | nein | ⚠️ | ⚠️ SCC/DPF | — |
 | Vercel | Frontend-Hosting | nein (je Funktion prüfen) | ⚠️ | ⚠️ DPF | — |
-| Google (opt-in) | Kalender, Gmail, Anmeldung | ja, wenn Praxis verbindet | ⚠️ | ⚠️ DPF | — |
+| Google (opt-in) | Kalender, Gmail | ja, wenn Praxis verbindet | ⚠️ | ⚠️ DPF | — |
 | GoDaddy (Mailhosting) | System- und Terminmails | ja (Terminmails) | ⚠️ (Audit B-04) | ⚠️ DPF | — |
 | Sentry | Fehlerüberwachung | nein (bereinigt) | ⚠️ | ⚠️ DPF | — |
 

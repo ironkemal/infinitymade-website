@@ -29,8 +29,8 @@ Yavuz Kemal Demir – InfinityMade tritt **doppelt** in Erscheinung:
 | **Betroffene** | Geschäftsinhaber, Mitarbeiter mit eigenem Login |
 | **Empfänger** | Stripe Payments Europe (EU, AVV), Vercel (DPF-zertifiziert, EU-Region), Supabase (EU, Irland); DNS-Hosting: Cloudflare (nur DNS, kein Proxy) — Zuordnung Box-Subdomain ↔ Praxis (K-18, ab K2b.2) |
 | **Drittland-Übermittlung** | Stripe verarbeitet primär in EU; Sub-Prozessoren in USA über SCC |
-| **Speicherdauer** | Vertragslaufzeit + 10 Jahre (§ 147 AO Buchhaltungspflicht) |
-| **Löschkonzept** | Nach Vertragsende: Stammdaten anonymisiert; Buchhaltungsrelevante Daten 10 Jahre archiviert |
+| **Speicherdauer** | Vertragslaufzeit; danach Rechnungen 8 Jahre (§ 147 AO, § 14b UStG), Verträge und Geschäftsbriefe 6 Jahre, jeweils ab Ende des Kalenderjahres |
+| **Löschkonzept** | Nach Vertragsende: Stammdaten anonymisiert; Rechnungen 8 Jahre, übrige Geschäftsunterlagen 6 Jahre archiviert |
 | **TOM-Verweis** | siehe TOM.md §1, §2, §4 |
 
 ## Verarbeitung 2 — Patient*innen-Stammdaten (im Auftrag)
@@ -230,19 +230,32 @@ Yavuz Kemal Demir – InfinityMade tritt **doppelt** in Erscheinung:
 | Empfänger | Praxura-Team (Rollen founder/tech/support/sales im Ops-Cockpit) |
 | Löschung | ⚠️ Frist noch festzulegen (Audit B-09); Auskunft und Löschung nach Art. 15/17 schließen Tickets ein (manuell, siehe `DATENPANNEN_RUNBOOK.md`) |
 
+## Verarbeitung 15 — Kundenbereich (Verantwortlicher)
+
+| Feld | Inhalt |
+|---|---|
+| Zweck | Selbstbedienung für Geschäftskunden: Vertrag, Rechnungen, Dokumente, Support, Kündigung; Missbrauchsschutz |
+| Betroffene | Praxisinhaber*innen, benannte Ansprechpersonen |
+| Daten | Wie Datenschutzerklärung „Kundenbereich“. Keine Patientendaten, keine vollständige IBAN, keine IP im Aktionsprotokoll |
+| Rechtsgrundlage | Art. 6 Abs. 1 lit. b, c (§ 147 AO, § 14b UStG), f DSGVO |
+| Empfänger | Supabase (Ops-Projekt, eu-west-3), Hetzner, Vercel, GoDaddy (Mail). Intern Rollen founder/sales, Tickets auch tech/support |
+| Drittland | Speicherung EU; Zugriff aus Singapur/USA möglich, SCC (Vercel/GoDaddy zusätzlich DPF, Nachweis offen) |
+| Löschung | Sitzungen +7 Tage · Einmal-Links +30 Tage · Protokoll 12 Monate (täglicher Job `ops-kundenbereich-aufraeumen`) · Zugang spätestens 6 Monate nach Vertragsende · Rechnungen 8 Jahre · Verträge, Mandate, Kündigungen 6 Jahre · Tickets 3 Jahre |
+| TOM | scrypt, HttpOnly/Secure/SameSite=Strict, Einmal-Token (nur Hash), Kontosperre, Kundenfilter aus der Sitzung, RLS ohne Browserzugriff, privater Speicher, Patientendaten-Sperre im Freitext |
+| DSFA | Nicht erforderlich: keine besonderen Kategorien, keine systematische Bewertung |
+
 ## Auftragsverarbeiter / Sub-Prozessoren
 
 | Anbieter | Zweck | Sitz / Region | AVV vorhanden | Drittland |
 |---|---|---|---|---|
-| Supabase Inc. | Datenbank, Auth, Storage | EU (Irland, eu-west-1) | ✅ | nein |
-| Supabase Inc. (Ops-Projekt, Praxura Verantwortlicher) | Support-Tickets, Kundenverwaltung | EU (Paris, eu-west-3) | ✅ | nein |
+| Supabase Inc. | Datenbank, Auth, Storage | EU (Irland, eu-west-1) | ✅ | Speicherung EU; Zugriff außerhalb der EU möglich (SCC) |
+| Supabase Inc. (Ops-Projekt, Praxura Verantwortlicher) | Support-Tickets, Plan-Anfragen, Kundenverwaltung, Kundenbereich (Verarbeitung 14, 15) | EU (Paris, eu-west-3) | ✅ | Speicherung EU; Zugriff außerhalb der EU möglich (SCC) |
 | Microsoft Azure | OCR, KI-Strukturierung Verordnungen | EU (Sweden Central) | ✅ (EU-Region, Unterauftragsverarbeiter gemäß AVV) | nein |
 | Hetzner Online GmbH | VPS für Calendar-API & n8n | DE (Falkenstein) — ISO 27001 | ✅ | nein |
 | Vercel Inc. | Frontend-Hosting | EU + DPF-zertifiziert | ✅ | (USA via DPF) |
 | Stripe Payments Europe | Zahlungsabwicklung | EU (Irland) | ✅ | (USA via SCC + DPF) |
 | GoDaddy (Mailhosting `praxura.de`) | Transaktions-E-Mails über SMTP (nodemailer) sowie Supabase-Auth-Mails | ⚠️ **offen** | ⚠️ **offen** | ⚠️ **zu prüfen** |
 | Google LLC | OAuth + Calendar (nur opt-in) | DPF-zertifiziert | (Google Workspace DPA) | (USA via DPF) |
-| Supabase Inc. (zweites Projekt „Ops“) | Support-Tickets, Plan-Anfragen (Verarbeitung 14, Praxura als Verantwortlicher) | ⚠️ Region prüfen | ✅ (gleicher Anbietervertrag) | ⚠️ prüfen |
 | Functional Software Inc. (Sentry) | Fehlerüberwachung App und Buchungsseite, Daten vor dem Versand bereinigt | ⚠️ Region prüfen | ⚠️ Nachweis ablegen | (USA, Grundlage prüfen) |
 | Microsoft Azure OpenAI | KI-Entwurfshilfe (Verarbeitung 10), Website-Chatbot | EU-Region | ✅ (wie OCR) | planmäßig nein; Zugriff der US-Mutter über DPF/SCC (DSE 12/2026) |
 | TeamViewer Germany GmbH | Verbindungsaufbau Bildschirmfreigabe — **nur** Verarbeitung 7 (Datenübernahme-Paket), nur Verbindungsdaten, Inhalte E2E | DE (Göppingen); Vermittlungsserver nicht auf EU festgelegt | ⚠️ mit Lizenzkauf (DPA Stand 02.02.2026, gilt mit Nutzung) | nur nach Art. 44 ff. (DPA Ziff. 2.13, 3.3) |

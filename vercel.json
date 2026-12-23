@@ -22,7 +22,25 @@
     {
       "source": "/((?!widget/booking-widget\\.html$|vendor/rezept-ocr/worker\\.js$).*)",
       "headers": [
-        { "key": "Content-Security-Policy", "value": "default-src 'self'; script-src 'self' 'unsafe-inline' https://js.stripe.com https://js-de.sentry-cdn.com https://browser.sentry-cdn.com https://accounts.google.com https://fast.wistia.net https://fast.wistia.com; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob: https://*.supabase.co https://*.supabase.in https://*.wistia.com https://*.wistia.net https://embedwistia-a.akamaihd.net https://embed-ssl.wistia.com; connect-src 'self' https://njvuclullotbksskpwgk.supabase.co https://njvuclullotbksskpwgk.supabase.in wss://njvuclullotbksskpwgk.supabase.co https://n8n.infinitymade.de https://api.stripe.com https://analytics.infinitymade.de https://*.ingest.de.sentry.io https://*.ingest.sentry.io https://accounts.google.com; frame-src https://js.stripe.com https://hooks.stripe.com https://accounts.google.com https://fast.wistia.net https://*.wistia.com https://*.wistia.net https://www.zygotebody.com https://zygotebody.com; object-src 'none'; base-uri 'self'; frame-ancestors 'self';" }
+        { "key": "Content-Security-Policy", "value": "default-src 'self'; script-src 'self' 'unsafe-inline' https://js.stripe.com https://js-de.sentry-cdn.com https://browser.sentry-cdn.com https://accounts.google.com; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob: https://*.supabase.co https://*.supabase.in; connect-src 'self' https://njvuclullotbksskpwgk.supabase.co https://njvuclullotbksskpwgk.supabase.in wss://njvuclullotbksskpwgk.supabase.co https://n8n.infinitymade.de https://api.stripe.com https://analytics.infinitymade.de https://*.ingest.de.sentry.io https://*.ingest.sentry.io https://accounts.google.com; frame-src https://js.stripe.com https://hooks.stripe.com https://accounts.google.com https://www.zygotebody.com https://zygotebody.com; object-src 'none'; base-uri 'self'; frame-ancestors 'self';" }
+      ]
+    },
+    {
+      "source": "/(kundenbereich|kundenbereich\\.html)",
+      "headers": [
+        { "key": "Content-Security-Policy", "value": "default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'self'; form-action 'self'; base-uri 'none'; object-src 'none'; frame-ancestors 'none';" },
+        { "key": "X-Frame-Options", "value": "DENY" },
+        { "key": "Referrer-Policy", "value": "no-referrer" },
+        { "key": "Permissions-Policy", "value": "camera=(), microphone=(), geolocation=()" },
+        { "key": "X-Robots-Tag", "value": "noindex, nofollow" },
+        { "key": "Cache-Control", "value": "no-store" }
+      ]
+    },
+    {
+      "source": "/kunden-api/(.*)",
+      "headers": [
+        { "key": "x-vercel-enable-rewrite-caching", "value": "0" },
+        { "key": "Cache-Control", "value": "no-store" }
       ]
     },
     {
@@ -394,6 +412,8 @@
     { "source": "/employee-signup.html", "has": [{ "type": "host", "value": "www.praxura.de" }], "destination": "https://app.praxura.de/employee-signup.html", "permanent": false }
   ],
   "rewrites": [
+    { "source": "/kundenbereich", "destination": "/kundenbereich.html" },
+    { "source": "/kunden-api/:path*", "destination": "https://n8n.infinitymade.de/api/kunden/:path*" },
     { "source": "/install.sh", "destination": "/installieren/install.sh" },
     { "source": "/install.ps1", "destination": "/installieren/install.ps1" },
     { "source": "/installieren", "destination": "/installieren.html" },

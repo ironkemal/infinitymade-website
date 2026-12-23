@@ -180,6 +180,8 @@ Marketing und Firma an einem Ort. Neue Teile:
 | `views.css` | Bausteine der neuen Ansichten (Board, Agenda, Verlauf, Kacheln) |
 | `theme-boot.js` | Hell/Dunkel vor dem ersten Zeichnen (System oder Schalter unten links) |
 | `cockpit-home.js` | **Heute**: fällige Wiedervorlagen, Demos, Handlungsbedarf, Pipeline, Marketing, Team-Verlauf |
+| `kundenbereich.js` | Praxis-Schublade → **Kundenbereich**: Zugänge, Rechnungen, Dokumente, Kündigungen (nur über `/api/cockpit/kunden/*`) |
+| `schema-kundenbereich.sql` | `ops_kunden_*` (7 Tabellen), `ops_customers.vertrag_uebergabe_am`, Speicher `kunden-dokumente`, Löschjob; live seit 23.12.2026 |
 | `crm.js` | Vertriebskern: Lead anlegen, Kontakt erfassen, Stufe, Wiedervorlage, Verkaufs-Schublade, Live-Abgleich |
 | `pipeline.js` | **Pipeline**: Board (ziehen = Stufe), Liste, Angebote |
 | `growth.js` | **Marketing**: Redaktionsplan, Kampagnen (Kosten pro Lead), Kanäle, GEO-Tagesfreigabe |

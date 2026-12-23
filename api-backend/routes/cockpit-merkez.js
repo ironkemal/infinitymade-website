@@ -95,6 +95,35 @@ function formatAkteur(cockpitUser) {
 }
 
 /**
+ * Nur-Lesen für den Kundenbereich: Lizenzende einer Box als 'JJJJ-MM-TT' (Berlin) oder null. Gibt sonst nichts aus der
+ * Zentrale weiter; Liste 5 Minuten im Speicher. Wirft, wenn die Zentrale nicht antwortet.
+ * @param {{ env?: Record<string, string | undefined>, fetchImpl?: typeof globalThis.fetch }} [opts]
+ * @returns {(boxName: string) => Promise<string | null>}
+ */
+export function createLizenzLeser({ env = process.env, fetchImpl = globalThis.fetch } = {}) {
+  const baseUrl = parseMerkezAdminUrl(env?.MERKEZ_ADMIN_URL, env);
+  const kimlik = parseAdminPrivkey(env?.MERKEZ_ADMIN_PRIVKEY);
+  /** @type {{ bis: number, liste: Map<string, number | null> } | null} */
+  let puffer = null;
+  return async (boxName) => {
+    if (!baseUrl || !kimlik) throw new Error('MERKEZ_BRIDGE_NOT_CONFIGURED');
+    if (!puffer || puffer.bis < Date.now()) {
+      const akteur = 'cockpit:kundenbereich';
+      const url = `${baseUrl}/internal/admin/status?akteur=${encodeURIComponent(akteur)}`;
+      const sig = signiereAnfrage({ method: 'GET', url, kimlik });
+      const res = await fetchImpl(url, { headers: { ...sig.headers, 'X-Praxura-Akteur': akteur, Accept: 'application/json' }, redirect: 'error', signal: AbortSignal.timeout(PROXY_TIMEOUT_MS) });
+      const daten = res.ok ? await res.json() : null;
+      if (!Array.isArray(daten?.boxes)) throw new Error('MERKEZ_UPSTREAM_INVALID');
+      puffer = { bis: Date.now() + 300_000, liste: new Map(daten.boxes.map((/** @type {any} */ b) => [b.name, b.lizenz?.gueltig_bis ?? null])) };
+    }
+    const wert = puffer.liste.get(boxName);
+    if (!wert) return null;
+    const zeit = typeof wert === 'number' ? new Date(wert * 1000) : new Date(wert);
+    return new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Berlin' }).format(zeit);
+  };
+}
+
+/**
  * Erstellt den Express-Router für `/api/cockpit/merkez`.
  *
  * @param {object} opts

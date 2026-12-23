@@ -1,0 +1,216 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync, readdirSync } from 'node:fs';
+import { randomUUID } from 'node:crypto';
+import express from 'express';
+import { createKundenRouter, COOKIE } from './router.js';
+import { createKundenBetreiberRouter } from './betreiber.js';
+import { hashePasswort } from './krypto.js';
+import { berechneEnde, geldZurueckBis, naechstesEnde } from './fristen.js';
+
+const BASIS = 'https://praxura.de';
+const PDF = Buffer.concat([Buffer.from('%PDF-1.4\n'), Buffer.alloc(200, 65)]).toString('base64');
+
+/** Kleiner Ersatz für supabase-js: Tabellen im Speicher, UPDATE mit Filter ist wie in Postgres unteilbar. */
+function fakeOps(uhr = () => new Date()) {
+  /** @type {Record<string, any[]>} */ const t = {};
+  /** @type {Map<string, Buffer>} */ const dateien = new Map();
+  let nr = 1000;
+  const from = (/** @type {string} */ name) => {
+    const zeilen = (t[name] ||= []);
+    /** @type {any} */ const q = { f: [], art: 'select', spalten: null, wert: null, eins: false };
+    const lauf = () => {
+      const passt = zeilen.filter((z) => q.f.every((/** @type {any} */ f) => f(z)));
+      let aus = passt;
+      if (q.art === 'insert') {
+        const z = { id: randomUUID(), created_at: new Date().toISOString(), ausgeblendet_am: null, benutzt_at: null, gesperrt_bis: null, fehlversuche: 0, ...(name === 'ops_kunden_zugaenge' ? { status: 'eingeladen' } : {}), ...(name === 'ops_kunden_kuendigungen' ? { status: 'eingegangen' } : {}), ...(name === 'ops_tickets' ? { ticket_no: ++nr } : {}), ...q.wert };
+        const doppelt = (name === 'ops_kunden_zugaenge' && zeilen.some((a) => a.email === z.email)) || (name === 'ops_kunden_rechnungen' && zeilen.some((a) => a.rechnungs_nr === z.rechnungs_nr))
+          || (name === 'ops_kunden_kuendigungen' && zeilen.some((a) => a.customer_id === z.customer_id && a.art === z.art && a.status === 'eingegangen'));
+        if (doppelt) return { data: null, error: { code: '23505', message: 'geheim' } };
+        zeilen.push(z); aus = [z];
+      } else if (q.art === 'update') passt.forEach((z) => Object.assign(z, q.wert));
+      else if (q.art === 'delete') t[name] = zeilen.filter((z) => !passt.includes(z));
+      if (q.sort) aus = [...aus].sort((a, b) => (a[q.sort[0]] < b[q.sort[0]] ? -1 : 1) * (q.sort[1] ? 1 : -1));
+      if (q.spalten) { assert.notEqual(q.spalten, '*'); aus = aus.map((z) => Object.fromEntries(q.spalten.split(',').map((/** @type {string} */ s) => [s.trim(), z[s.trim()]]))); }
+      return { data: q.eins ? aus[0] ?? null : aus, error: null };
+    };
+    const api = {
+      select: (/** @type {string} */ s) => { q.spalten = s; return api; }, insert: (/** @type {any} */ w) => { q.art = 'insert'; q.wert = w; return api; },
+      update: (/** @type {any} */ w) => { q.art = 'update'; q.wert = w; return api; }, delete: () => { q.art = 'delete'; return api; },
+      eq: (/** @type {string} */ k, /** @type {any} */ v) => { q.f.push((/** @type {any} */ z) => z[k] === v); return api; }, neq: (/** @type {string} */ k, /** @type {any} */ v) => { q.f.push((/** @type {any} */ z) => z[k] !== v); return api; },
+      is: (/** @type {string} */ k, /** @type {any} */ v) => { q.f.push((/** @type {any} */ z) => (z[k] ?? null) === v); return api; }, gt: (/** @type {string} */ k, /** @type {any} */ v) => { q.f.push((/** @type {any} */ z) => z[k] > v); return api; },
+      order: (/** @type {string} */ k, /** @type {any} */ o) => { q.sort = [k, o.ascending]; return api; }, limit: () => api,
+      maybeSingle: () => { q.eins = true; return api; }, single: () => { q.eins = true; return api; },
+      then: (/** @type {any} */ ok, /** @type {any} */ nein) => Promise.resolve().then(lauf).then(ok, nein),
+    };
+    return api;
+  };
+  return { t, dateien, from,
+    rpc: async (/** @type {string} */ _n, /** @type {any} */ { p_zugang }) => { const z = t.ops_kunden_zugaenge.find((a) => a.id === p_zugang); if (++z.fehlversuche >= 5) { z.fehlversuche = 0; z.gesperrt_bis = new Date(uhr().getTime() + 9e5).toISOString(); } return { data: null, error: null }; },
+    storage: { from: () => ({ upload: async (/** @type {string} */ p, /** @type {Buffer} */ b) => { dateien.set(p, b); return { error: null }; }, download: async (/** @type {string} */ p) => ({ data: dateien.has(p) ? new Blob([/** @type {any} */ (dateien.get(p))]) : null, error: null }), remove: async (/** @type {string[]} */ p) => { p.forEach((x) => dateien.delete(x)); } }) } };
+}
+
+async function aufbau() {
+  const stand = { rolle: 'founder', mailFehler: false, jetzt: new Date('2027-03-01T10:00:00Z') };
+  const ops = fakeOps(() => stand.jetzt);
+  /** @type {any[]} */ const mails = [];
+  const A = randomUUID(), B = randomUUID(), hash = await hashePasswort('richtig-langes-passwort');
+  ops.t.ops_customers = [A, B].map((id, i) => ({ id, display_name: `Praxis ${'AB'[i]}`, box_name: `box-${i}`, contact_email: `alt${i}@example.invalid`, staff_count: 2, notes: 'GEHEIM', special_notes: 'GEHEIM', lifecycle_stage: 'risiko', vertrag_uebergabe_am: '2027-02-10' }));
+  ops.t.ops_customer_billing = [{ customer_id: A, paket: 'praxis', billing_cycle: 'monthly', sepa_mandate_ref: 'M-1', sepa_mandate_signed_at: '2027-02-01', iban_hint: 'DE00 1234 5678', notes: 'GEHEIM' }];
+  ops.t.ops_kunden_zugaenge = [A, B].map((id, i) => ({ id: randomUUID(), customer_id: id, email: `${'ab'[i]}@example.invalid`, name: `Person ${'AB'[i]}`, status: 'aktiv', passwort_hash: hash, fehlversuche: 0, gesperrt_bis: null }));
+  const mail = async (/** @type {any} */ m) => { if (stand.mailFehler) throw Object.assign(new Error(`SMTP ${m.an}`), { code: 'EAUTH' }); mails.push(m); return true; };
+  const app = express();
+  app.use('/api/kunden', createKundenRouter({ ops: () => ops, basisUrl: BASIS, mail, lizenzLesen: async (n) => (n === 'box-0' ? '2028-02-10' : null), betreiberMail: 'intern@example.invalid', uhr: () => stand.jetzt }));
+  app.use('/api/cockpit/kunden', createKundenBetreiberRouter({ ops: () => ops, basisUrl: BASIS, mail, uhr: () => stand.jetzt, rolle: (r) => (/** @type {any} */ q, /** @type {any} */ s, /** @type {any} */ n) => (r.includes(stand.rolle) ? ((q.cockpitUser = { id: 'm1' }), n()) : s.status(403).json({ error: 'COCKPIT_ROLE_FORBIDDEN' })) }));
+  const server = app.listen(0); await new Promise((ok) => server.once('listening', ok));
+  const port = /** @type {any} */ (server.address()).port;
+  const ruf = async (/** @type {string} */ methode, /** @type {string} */ weg, /** @type {any} */ { body, cookie, kopf = {}, roh } = {}) => {
+    const r = await fetch(`http://127.0.0.1:${port}${weg}`, { method: methode, headers: { 'Content-Type': 'application/json', Origin: BASIS, 'Sec-Fetch-Site': 'same-origin', 'X-Praxura-Kunden': '1', ...(cookie ? { Cookie: cookie } : {}), ...kopf }, body: roh ?? (body ? JSON.stringify(body) : undefined) });
+    const t = await r.text(); let json = null; try { json = JSON.parse(t); } catch { /* PDF */ }
+    return { status: r.status, text: t, json, kopf: r.headers };
+  };
+  const login = async (/** @type {string} */ wer, pw = 'richtig-langes-passwort') => { const r = await ruf('POST', '/api/kunden/login', { body: { email: `${wer}@example.invalid`, passwort: pw } }); return { ...r, cookie: String(r.kopf.get('set-cookie') || '').split(';')[0] }; };
+  return { ops, mails, A, B, stand, ruf, login, zu: () => server.close() };
+}
+
+test('Fristen: Beispiele von legal-de', () => {
+  assert.equal(geldZurueckBis('2027-02-10'), '2027-04-12');
+  assert.equal(naechstesEnde('2027-02-10', '2028-01-05'), '2028-02-10');
+  assert.equal(naechstesEnde('2027-02-10', '2028-01-20'), '2028-02-29');
+  assert.equal(naechstesEnde(null, '2028-01-20'), null);
+  assert.deepEqual(berechneEnde({ art: 'geld_zurueck', uebergabe: '2027-02-10', eingang: '2027-04-13' }), { ok: false, code: 'FRIST_ABGELAUFEN' });
+  assert.deepEqual(berechneEnde({ art: 'ordentlich_spaeter', uebergabe: '2027-02-10', eingang: '2028-03-01', wunsch: '2028-06-15' }), { ok: true, ende: '2028-06-30' });
+});
+
+test('Ablauf: Einladung → Passwort → Rechnung → Support → Kündigung; Fremde sehen nichts', async () => {
+  const u = await aufbau();
+  try {
+    const neu = await u.ruf('POST', `/api/cockpit/kunden/${u.A}/zugaenge`, { body: { email: 'Neu@Example.invalid', name: '<img onerror=1>' } });
+    assert.deepEqual([neu.status, neu.json.gesendet], [201, true]);
+    const token = u.mails[0].aktion.href.split('#token=')[1];
+    const setzen = () => u.ruf('POST', '/api/kunden/passwort-setzen', { body: { token, passwort: 'ganz-neues-passwort' } });
+    assert.deepEqual((await Promise.all([setzen(), setzen()])).map((r) => r.status).sort(), [200, 400]);
+    const a = (await u.login('neu', 'ganz-neues-passwort')).cookie, b = (await u.login('b')).cookie;
+
+    const hoch = await u.ruf('POST', `/api/cockpit/kunden/${u.A}/rechnungen`, { body: { nummer: 'R-1', datum: '2027-02-10', betragCent: 100, pdf: PDF } });
+    assert.equal(hoch.status, 201);
+    assert.equal((await u.ruf('POST', `/api/cockpit/kunden/${u.A}/rechnungen`, { body: { nummer: 'R-2', datum: '2027-02-10', betragCent: 1, pdf: Buffer.from('<html>'.repeat(50)).toString('base64') } })).status, 400);
+    assert.equal((await u.ruf('GET', '/api/kunden/rechnungen', { cookie: a })).json.rechnungen.length, 1);
+    const pdf = await u.ruf('GET', `/api/kunden/rechnungen/${hoch.json.id}/pdf`, { cookie: a });
+    assert.equal(pdf.status, 200); assert.match(String(pdf.kopf.get('content-disposition')), /^attachment/);
+
+    const tk = await u.ruf('POST', '/api/kunden/tickets', { cookie: a, body: { betreff: 'Frage', nachricht: 'Hallo', customer_id: u.B } });
+    assert.equal(tk.status, 201);
+    assert.equal(u.ops.t.ops_tickets[0].customer_id, u.A, 'customer_id aus dem Body bleibt wirkungslos');
+    u.ops.t.ops_ticket_messages.push({ id: 'x', ticket_id: tk.json.id, sender_type: 'staff', body: 'INTERN', is_internal_note: true, created_at: '2027' });
+    u.ops.t.ops_tickets.push({ id: randomUUID(), customer_id: u.A, source: 'manual', subject: 'INTERN', created_at: '2027' });
+    assert.doesNotMatch((await u.ruf('GET', `/api/kunden/tickets/${tk.json.id}`, { cookie: a })).text, /INTERN/);
+    assert.doesNotMatch((await u.ruf('GET', '/api/kunden/tickets', { cookie: a })).text, /INTERN/);
+
+    const leer = randomUUID();
+    for (const [m, w] of [['GET', '/rechnungen/ID/pdf'], ['GET', '/dokumente/ID/pdf'], ['GET', '/tickets/ID'], ['POST', '/tickets/ID/nachrichten']]) {
+      const id = w.includes('tickets') ? tk.json.id : hoch.json.id;
+      const fremd = await u.ruf(m, `/api/kunden${w.replace('ID', id)}`, { cookie: b, ...(m === 'POST' ? { body: { nachricht: 'x' } } : {}) });
+      const keins = await u.ruf(m, `/api/kunden${w.replace('ID', leer)}`, { cookie: b, ...(m === 'POST' ? { body: { nachricht: 'x' } } : {}) });
+      assert.deepEqual([fremd.status, fremd.text], [404, keins.text], w);
+    }
+    assert.equal((await u.ruf('GET', '/api/kunden/rechnungen', { cookie: b })).json.rechnungen.length, 0);
+
+    const k = await u.ruf('POST', '/api/kunden/kuendigung', { cookie: a, body: { art: 'geld_zurueck' } });
+    assert.deepEqual([k.status, k.json.ende, k.json.bestaetigungGesendet], [201, '2027-03-01', true]);
+    assert.equal(u.mails.filter((m) => /Kündigung/.test(m.betreff)).length, 2);
+    assert.equal((await u.ruf('POST', '/api/kunden/kuendigung', { cookie: a, body: { art: 'geld_zurueck' } })).status, 409);
+    assert.equal(u.ops.t.ops_kunden_kuendigungen.length, 1);
+    assert.equal((await u.ruf('GET', '/api/kunden/ich', { cookie: b })).json.kuendigung, null);
+  } finally { u.zu(); }
+});
+
+test('/ich liefert genau die erlaubten Felder, nichts Internes', async () => {
+  const u = await aufbau();
+  try {
+    const r = await u.ruf('GET', '/api/kunden/ich', { cookie: (await u.login('a')).cookie });
+    assert.deepEqual(Object.keys(r.json), ['person', 'praxis', 'vertrag', 'sepa', 'kuendigung']);
+    assert.doesNotMatch(r.text, /GEHEIM|risiko|box-0/);
+    assert.equal(r.json.sepa.ibanEnde, '5678'); assert.equal(r.json.vertrag.lizenzBis, '2028-02-10');
+    assert.equal(r.kopf.get('cache-control'), 'no-store');
+  } finally { u.zu(); }
+});
+
+test('Sitzung: ohne Cookie, abgelaufen, Leerlauf, gesperrt, nach Passwortwechsel → 401', async () => {
+  const u = await aufbau();
+  try {
+    assert.equal((await u.ruf('GET', '/api/kunden/ich')).status, 401);
+    const l = await u.login('a');
+    assert.match(String(l.kopf.get('set-cookie')), new RegExp(`^${COOKIE}=.{43}; Path=/; Max-Age=43200; Secure; HttpOnly; SameSite=Strict$`));
+    assert.ok(!JSON.stringify(u.ops.t.ops_kunden_sitzungen).includes(l.cookie.split('=')[1]), 'nur der Hash steht in der DB');
+    const ich = async (/** @type {string} */ c) => (await u.ruf('GET', '/api/kunden/ich', { cookie: c })).status;
+    u.stand.jetzt = new Date('2027-03-01T11:01:00Z'); assert.equal(await ich(l.cookie), 401);
+    u.stand.jetzt = new Date('2027-03-01T10:00:00Z'); assert.equal(await ich(l.cookie), 200);
+    await u.ruf('POST', `/api/cockpit/kunden/${u.A}/zugaenge/${u.ops.t.ops_kunden_zugaenge[0].id}/sperren`); assert.equal(await ich(l.cookie), 401);
+    assert.equal((await u.login('a')).status, 401);
+    const b = await u.login('b');
+    assert.equal((await u.ruf('POST', '/api/kunden/passwort-aendern', { cookie: b.cookie, body: { alt: 'falsch', neu: 'noch-ein-neues-passwort' } })).status, 403);
+    assert.equal((await u.ruf('POST', '/api/kunden/passwort-aendern', { cookie: b.cookie, body: { alt: 'richtig-langes-passwort', neu: 'noch-ein-neues-passwort' } })).status, 200);
+    assert.equal(await ich(b.cookie), 401);
+  } finally { u.zu(); }
+});
+
+test('Anmeldung: Sperre nach 5 Versuchen, alle Fehlerantworten gleich', async () => {
+  const u = await aufbau();
+  try {
+    const falsch = await Promise.all(Array.from({ length: 20 }, () => u.login('a', 'falsch')));
+    const unbekannt = await u.login('gibtsnicht'), gesperrt = await u.login('a');
+    for (const r of [...falsch, unbekannt, gesperrt]) assert.deepEqual([r.status, r.text], [401, '{"error":"ANMELDUNG_FEHLGESCHLAGEN"}']);
+  } finally { u.zu(); }
+});
+
+test('Herkunft: falscher Origin, fehlender Kopf → 403 ohne Eintrag', async () => {
+  const u = await aufbau();
+  try {
+    const cookie = (await u.login('a')).cookie, body = { betreff: 'x', nachricht: 'y' };
+    for (const kopf of [{ Origin: 'https://app.praxura.de' }, { Origin: 'https://praxis.box.praxura.de' }, { 'Sec-Fetch-Site': 'same-site' }, { 'X-Praxura-Kunden': '0' }]) assert.equal((await u.ruf('POST', '/api/kunden/tickets', { cookie, body, kopf })).status, 403);
+    assert.equal(u.ops.t.ops_tickets, undefined);
+  } finally { u.zu(); }
+});
+
+test('Patientendaten werden abgelehnt, auch im Kündigungsgrund', async () => {
+  const u = await aufbau();
+  try {
+    const cookie = (await u.login('a')).cookie;
+    for (const n of ['KVNR A123456789', 'geb. 01.02.1960']) assert.equal((await u.ruf('POST', '/api/kunden/tickets', { cookie, body: { betreff: 'x', nachricht: n } })).status, 422);
+    assert.equal((await u.ruf('POST', '/api/kunden/kuendigung', { cookie, body: { art: 'ordentlich', grund: 'A123456789' } })).status, 422);
+    assert.equal(u.ops.t.ops_tickets, undefined); assert.equal(u.ops.t.ops_kunden_kuendigungen, undefined);
+  } finally { u.zu(); }
+});
+
+test('Log bleibt frei von Geheimnissen; Kündigung zählt auch bei Mailausfall', async () => {
+  const u = await aufbau();
+  /** @type {string[]} */ const log = []; const alt = console.error; console.error = (...a) => { log.push(a.join(' ')); };
+  try {
+    assert.equal((await u.ruf('POST', '/api/kunden/login', { roh: '{"email":"a@example.invalid","passwort":"SUPERGEHEIM' })).status, 400);
+    u.stand.mailFehler = true;
+    await u.ruf('POST', '/api/kunden/passwort-vergessen', { body: { email: 'a@example.invalid' } });
+    const k = await u.ruf('POST', '/api/kunden/kuendigung', { cookie: (await u.login('b')).cookie, body: { art: 'ordentlich' } });
+    assert.deepEqual([k.status, k.json.bestaetigungGesendet], [201, false]);
+    await new Promise((ok) => setTimeout(ok, 30));
+    assert.ok(log.length > 0); assert.doesNotMatch(log.join('\n'), /SUPERGEHEIM|example\.invalid|token/i);
+  } finally { console.error = alt; u.zu(); }
+});
+
+test('Ops-Seite: andere Rollen kommen nicht hinein, fremde Kombination → 404', async () => {
+  const u = await aufbau();
+  try {
+    u.stand.rolle = 'support'; assert.equal((await u.ruf('GET', `/api/cockpit/kunden/${u.A}`)).status, 403);
+    u.stand.rolle = 'sales'; assert.equal((await u.ruf('GET', `/api/cockpit/kunden/${u.A}`)).status, 200);
+    assert.equal((await u.ruf('POST', `/api/cockpit/kunden/${u.B}/zugaenge/${u.ops.t.ops_kunden_zugaenge[0].id}/sperren`)).status, 404);
+  } finally { u.zu(); }
+});
+
+test('Ordner bleibt umziehbar: kein process.env, kein Produkt-Supabase', () => {
+  const ordner = new URL('.', import.meta.url);
+  for (const d of readdirSync(ordner).filter((n) => n.endsWith('.js') && !n.endsWith('.test.js'))) {
+    const code = readFileSync(new URL(d, ordner), 'utf8').replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, '');
+    assert.doesNotMatch(code, /process\.env|supabase-js/, d);
+    for (const [, ziel] of code.matchAll(/from '([^']+)'/g)) assert.match(ziel, /^(express|node:crypto|\.\/[a-z]+\.js|\.\.\/lib\/support-phi-sperre\.js)$/, `${d}: ${ziel}`);
+  }
+});

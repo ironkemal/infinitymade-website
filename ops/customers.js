@@ -1,6 +1,7 @@
 // Praxura Cockpit — Kunden 360° (SaaS + On-Prem Boxen, 5A/5B/5C/5D)
 import { sb, $, esc, toast, fail, fmtDate, openModal, confirmDialog, showView, myRole } from './app.js?v=20261204b';
 import { t, onLangChange } from './i18n.js?v=20261221a';
+import { mountKundenbereich } from './kundenbereich.js?v=20261223a';
 import { paketOptionen, paketFeld, paketKurzname } from './pakete.js?v=20261208p1';
 import {
   getCustomers,
@@ -1303,6 +1304,9 @@ async function renderDrawer(row) {
     activeDrawerTab = 'stammdaten';
   }
 
+  const showKundenTab = canSeeBilling && Boolean(crm?.id);
+  if (activeDrawerTab === 'kundenbereich' && !showKundenTab) activeDrawerTab = 'stammdaten';
+
   // Bei Bedarf Angebote laden, bevor Tab 3 gerendert wird
   if (activeDrawerTab === 'billing' && canSeeBilling && crm?.id && !drawerQuotesCache.has(crm.id)) {
     await fetchCustomerQuotes(crm.id);
@@ -1326,6 +1330,7 @@ async function renderDrawer(row) {
     ...(showBillingTab
       ? [{ id: 'billing', label: canSeeBilling ? t('cust.tab.billing') : t('cust.tab.access') }]
       : []),
+    ...(showKundenTab ? [{ id: 'kundenbereich', label: t('cust.tab.kundenbereich') }] : []),
     { id: 'ki_notes', label: t('cust.tab.kiNotes') },
   ];
 
@@ -1333,6 +1338,7 @@ async function renderDrawer(row) {
   if (activeDrawerTab === 'stammdaten') tabHtml = renderTab1Stammdaten(row, canEdit, isFounder);
   else if (activeDrawerTab === 'onboarding') tabHtml = renderTab2Onboarding(row, canEdit);
   else if (activeDrawerTab === 'billing') tabHtml = renderTab3BillingAndSales(row, role);
+  else if (activeDrawerTab === 'kundenbereich') tabHtml = '<div id="dKundenbereich"></div>';
   else tabHtml = renderTab4KiNotes(row, canSeeKiCosts, month);
 
   body.innerHTML = `
@@ -1360,6 +1366,8 @@ async function renderDrawer(row) {
       renderDrawer(row);
     });
   });
+
+  if (activeDrawerTab === 'kundenbereich') { await mountKundenbereich($('#dKundenbereich', body), crm); return; }
 
   // ── Tab 1 Bindings ───────────────────────────────────────────────────────
   $('#dLinkBtn', body)?.addEventListener('click', () => openPracticeModal(null, saas));
@@ -1425,6 +1433,7 @@ async function renderDrawer(row) {
   $('#dDeleteBtn', body)?.addEventListener('click', () => {
     confirmDialog(t('cust.drawer.deletePractice'), t('cust.drawer.deleteConfirm'), async () => {
       const { error } = await sb.from('ops_customers').delete().eq('id', crm.id);
+      if (error?.code === '23503') { toast(t('cust.deleteLinked'), true); return false; }
       if (error) { fail('Löschen', error); return false; }
       closeDrawer();
       await mountCustomers();

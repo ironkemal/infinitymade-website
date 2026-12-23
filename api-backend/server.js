@@ -59,6 +59,7 @@ import { createMailversandRouter } from './routes/mailversand.js';
 import { createMailSendenRouter } from './routes/mail-senden.js';
 import { createFormularSignierenRouter } from './routes/formular-signieren.js';
 import { createCockpitRouter } from './routes/cockpit.js';
+import { haengeKundenbereichEin } from './routes/kundenbereich.js';
 import { createSupportRouter } from './routes/support.js';
 import { istKutu, appBaseUrl, praxisNurLesen } from './lib/dagitim.js';
 import { mailEntwurfStattVersand, entwurfBestaetigt, entwurfAbgelehnt, entwurfGegenangebot, entwurfNachricht } from './lib/mail-entwurf.js';
@@ -171,6 +172,8 @@ app.use((_req, res, next) => {
   res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
   next();
 });
+// Kundenbereich (praxura.de/kundenbereich): nur Zentrale; steht vor den allgemeinen Parsern (eigene Grenzen, S-90).
+if (!istKutu()) haengeKundenbereichEin(app);
 // Reject oversized payloads early for all non-rezept routes (prevents memory exhaustion).
 // 1. Scoped AI/OCR JSON Parser & Error Handler
 const aiParser = express.json({ limit: '15mb' });
@@ -3297,7 +3300,8 @@ Sentry.setupExpressErrorHandler(app);
 // Final fallthrough error handler — attaches Sentry event id to response so
 // support can correlate user-reported issues with the captured event.
 app.use((err, req, res, _next) => {
-  console.error('[express error]', err.message);
+  // Parser-Fehlertexte enthalten Teile des Bodys (auch Passwörter): dort nur die Art loggen (S-90).
+  console.error('[express error]', err.type?.startsWith?.('entity.') ? err.type : err.message);
   res.status(500).json({
     error: 'Internal server error',
     sentry_event_id: res.sentry || null,

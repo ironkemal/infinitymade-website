@@ -41,6 +41,7 @@ COPY _lib ./_lib
 COPY ai ./ai
 COPY billing ./billing
 COPY booking ./booking
+COPY kundenbereich ./kundenbereich
 COPY lib ./lib
 COPY setup ./setup
 COPY routes ./routes

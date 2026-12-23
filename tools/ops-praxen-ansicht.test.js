@@ -31,7 +31,7 @@ test('praxen.js schreibt über Paket-, Ausnahme- und Standortendpunkte als found
 });
 
 test('Cache-Version: app.js lädt die aktualisierte Praxisansicht', () => {
-  assert.match(app, /i18n-ext\.js\?v=20261207b/);
+  assert.match(app, /i18n-ext\.js\?v=20261223a/);
   assert.match(app, /praxen\.js\?v=20261221a/);
 });
 

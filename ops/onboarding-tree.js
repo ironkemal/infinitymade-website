@@ -57,6 +57,7 @@ const STEP_UEBERGABE = {
   descKey: 'ob.step.uebergabe_schulung.desc',
   gateFields: [
     { key: 'training_date', target: 'step', labelKey: 'ob.field.trainingDate', type: 'date', required: true },
+    { key: 'vertrag_uebergabe_am', target: 'customer', labelKey: 'ob.field.vertragUebergabe', type: 'date', required: true },
   ],
 };
 
