@@ -286,6 +286,102 @@
     "korrekturverfahren": "fcbe070dea1efff60af37417f95a4cde5b4df2a4b1e68998b5b7a66ebd728797"
   },
   "seiten_meta": {
+    "allgemein/hoechstmengen-heilmittel-diagnosegruppen": {
+      "slug": "allgemein/hoechstmengen-heilmittel-diagnosegruppen",
+      "url": "/daten/allgemein/hoechstmengen-heilmittel-diagnosegruppen.html",
+      "kategorie": "genel",
+      "familie": "vergleich",
+      "datenfamilie": "diagnosegruppen",
+      "prioritaet": 999,
+      "titel": "Höchstmengen je Verordnung: Diagnosegruppen aus vier Heilmittelbereichen",
+      "h1": "Höchstmengen der Diagnosegruppen aus vier Heilmittelbereichen",
+      "abgleich_am": "2026-12-02",
+      "quellen": [
+        {
+          "herausgeber": "Gemeinsamer Bundesausschuss (G-BA)",
+          "titel": "Heilmittel-Richtlinie (HeilM-RL), Zweiter Teil: Heilmittelkatalog",
+          "stand": "2025-05-15",
+          "gueltig_ab": "2025-08-05",
+          "link": "https://www.g-ba.de/richtlinien/12/"
+        }
+      ],
+      "verwandt": [
+        "allgemein/blankoverordnung-physiotherapie-schulter-icd",
+        "ergotherapie/diagnosegruppe-en1",
+        "ergotherapie/diagnosegruppe-en2",
+        "ergotherapie/diagnosegruppe-en3",
+        "ergotherapie/diagnosegruppe-ps1",
+        "ergotherapie/diagnosegruppe-ps2",
+        "ergotherapie/diagnosegruppe-ps3",
+        "ergotherapie/diagnosegruppe-ps4",
+        "ergotherapie/diagnosegruppe-sb1",
+        "ergotherapie/diagnosegruppe-sb2",
+        "ergotherapie/diagnosegruppe-sb3",
+        "logopaedie/diagnosegruppe-re1",
+        "logopaedie/diagnosegruppe-re2",
+        "logopaedie/diagnosegruppe-sc",
+        "logopaedie/diagnosegruppe-sf",
+        "logopaedie/diagnosegruppe-sp1",
+        "logopaedie/diagnosegruppe-sp2",
+        "logopaedie/diagnosegruppe-sp3",
+        "logopaedie/diagnosegruppe-sp4",
+        "logopaedie/diagnosegruppe-sp5",
+        "logopaedie/diagnosegruppe-sp6",
+        "logopaedie/diagnosegruppe-st1",
+        "logopaedie/diagnosegruppe-st2",
+        "logopaedie/diagnosegruppe-st3",
+        "logopaedie/diagnosegruppe-st4",
+        "physiotherapie/diagnosegruppe-at",
+        "physiotherapie/diagnosegruppe-cs",
+        "physiotherapie/diagnosegruppe-ex",
+        "physiotherapie/diagnosegruppe-ge",
+        "physiotherapie/diagnosegruppe-ly",
+        "physiotherapie/diagnosegruppe-pn",
+        "physiotherapie/diagnosegruppe-so1",
+        "physiotherapie/diagnosegruppe-so2",
+        "physiotherapie/diagnosegruppe-so3",
+        "physiotherapie/diagnosegruppe-so4",
+        "physiotherapie/diagnosegruppe-so5",
+        "physiotherapie/diagnosegruppe-ws",
+        "physiotherapie/diagnosegruppe-zn",
+        "podologie/diagnosegruppe-df",
+        "podologie/diagnosegruppe-nf",
+        "podologie/diagnosegruppe-qf",
+        "podologie/diagnosegruppe-ui1",
+        "podologie/diagnosegruppe-ui2"
+      ]
+    },
+    "allgemein/blankoverordnung-physiotherapie-schulter-icd": {
+      "slug": "allgemein/blankoverordnung-physiotherapie-schulter-icd",
+      "url": "/daten/allgemein/blankoverordnung-physiotherapie-schulter-icd.html",
+      "kategorie": "genel",
+      "familie": "blanko",
+      "datenfamilie": "blanko",
+      "prioritaet": 999,
+      "titel": "Blankoverordnung Physiotherapie Schulter – ICD-Liste",
+      "h1": "Blankoverordnung Physiotherapie Schulter – ICD-Liste",
+      "abgleich_am": null,
+      "quellen": [
+        {
+          "herausgeber": "Kassenärztliche Bundesvereinigung (KBV)",
+          "titel": "Diagnoseliste Blankoverordnung Physiotherapie (Schulter)",
+          "stand": "2026-01-01",
+          "gueltig_ab": "2026-01-01",
+          "link": "https://www.kbv.de/documents/praxis/verordnungen/heilmittel/heilmittel-diagnoseliste.pdf"
+        },
+        {
+          "herausgeber": "GKV-Spitzenverband",
+          "titel": "Vertrag nach § 125a SGB V über die Heilmittelversorgung mit erweiterter Versorgungsverantwortung der Physiotherapie und deren Vergütung",
+          "gueltig_ab": "2024-11-01",
+          "link": "https://www.gkv-heilmittel.de/media/dokumente/heilmittel_vertraege/vertraege_physiotherapie/anlagen_blanko_1/20240830_Vertrag_nach__125a_SGB_V_Physiotherapie.pdf"
+        }
+      ],
+      "verwandt": [
+        "allgemein/hoechstmengen-heilmittel-diagnosegruppen",
+        "physiotherapie/diagnosegruppe-ex",
+        "physiotherapie/langfristiger-heilmittelbedarf"
+      ]
+    },
     "podologie/diagnosegruppe-df": {
       "slug": "podologie/diagnosegruppe-df",
       "url": "/daten/podologie/diagnosegruppe-df.html",
@@ -440,6 +536,1070 @@
         "podologie/positionsnummer-78110",
         "podologie/positionsnummer-78510",
         "podologie/positionsnummer-78520"
+      ]
+    },
+    "physiotherapie/diagnosegruppe-at": {
+      "slug": "physiotherapie/diagnosegruppe-at",
+      "url": "/daten/physiotherapie/diagnosegruppe-at.html",
+      "kategorie": "physio",
+      "familie": "diagnosegruppe",
+      "datenfamilie": "diagnosegruppen",
+      "prioritaet": 999,
+      "titel": "Diagnosegruppe AT (Physiotherapie): Höchstmenge & Heilmittel",
+      "h1": "Diagnosegruppe AT – Störungen der Atmung",
+      "abgleich_am": "2026-12-02",
+      "quellen": [
+        {
+          "herausgeber": "Gemeinsamer Bundesausschuss (G-BA)",
+          "titel": "Heilmittel-Richtlinie (HeilM-RL), Zweiter Teil: Heilmittelkatalog",
+          "stand": "2025-05-15",
+          "gueltig_ab": "2025-08-05",
+          "link": "https://www.g-ba.de/richtlinien/12/"
+        }
+      ],
+      "code": "AT",
+      "verwandt": [
+        "allgemein/hoechstmengen-heilmittel-diagnosegruppen",
+        "physiotherapie/langfristiger-heilmittelbedarf"
+      ]
+    },
+    "physiotherapie/diagnosegruppe-cs": {
+      "slug": "physiotherapie/diagnosegruppe-cs",
+      "url": "/daten/physiotherapie/diagnosegruppe-cs.html",
+      "kategorie": "physio",
+      "familie": "diagnosegruppe",
+      "datenfamilie": "diagnosegruppen",
+      "prioritaet": 999,
+      "titel": "Diagnosegruppe CS (Physiotherapie): Höchstmenge & Heilmittel",
+      "h1": "Diagnosegruppe CS – Chronifiziertes Schmerzsyndrom",
+      "abgleich_am": "2026-12-02",
+      "quellen": [
+        {
+          "herausgeber": "Gemeinsamer Bundesausschuss (G-BA)",
+          "titel": "Heilmittel-Richtlinie (HeilM-RL), Zweiter Teil: Heilmittelkatalog",
+          "stand": "2025-05-15",
+          "gueltig_ab": "2025-08-05",
+          "link": "https://www.g-ba.de/richtlinien/12/"
+        }
+      ],
+      "code": "CS",
+      "verwandt": [
+        "allgemein/hoechstmengen-heilmittel-diagnosegruppen",
+        "physiotherapie/langfristiger-heilmittelbedarf"
+      ]
+    },
+    "physiotherapie/diagnosegruppe-ex": {
+      "slug": "physiotherapie/diagnosegruppe-ex",
+      "url": "/daten/physiotherapie/diagnosegruppe-ex.html",
+      "kategorie": "physio",
+      "familie": "diagnosegruppe",
+      "datenfamilie": "diagnosegruppen",
+      "prioritaet": 999,
+      "titel": "Diagnosegruppe EX (Physiotherapie): Höchstmenge & Heilmittel",
+      "h1": "Diagnosegruppe EX – Erkrankungen der Extremitäten und des Beckens",
+      "abgleich_am": "2026-12-02",
+      "quellen": [
+        {
+          "herausgeber": "Gemeinsamer Bundesausschuss (G-BA)",
+          "titel": "Heilmittel-Richtlinie (HeilM-RL), Zweiter Teil: Heilmittelkatalog",
+          "stand": "2025-05-15",
+          "gueltig_ab": "2025-08-05",
+          "link": "https://www.g-ba.de/richtlinien/12/"
+        }
+      ],
+      "code": "EX",
+      "verwandt": [
+        "allgemein/blankoverordnung-physiotherapie-schulter-icd",
+        "allgemein/hoechstmengen-heilmittel-diagnosegruppen",
+        "physiotherapie/langfristiger-heilmittelbedarf"
+      ]
+    },
+    "physiotherapie/diagnosegruppe-ge": {
+      "slug": "physiotherapie/diagnosegruppe-ge",
+      "url": "/daten/physiotherapie/diagnosegruppe-ge.html",
+      "kategorie": "physio",
+      "familie": "diagnosegruppe",
+      "datenfamilie": "diagnosegruppen",
+      "prioritaet": 999,
+      "titel": "Diagnosegruppe GE (Physiotherapie): Höchstmenge & Heilmittel",
+      "h1": "Diagnosegruppe GE – Arterielle Gefäßerkrankungen (bei konservativer Behandlung, nach interventioneller/operativer Behandlung)",
+      "abgleich_am": "2026-12-02",
+      "quellen": [
+        {
+          "herausgeber": "Gemeinsamer Bundesausschuss (G-BA)",
+          "titel": "Heilmittel-Richtlinie (HeilM-RL), Zweiter Teil: Heilmittelkatalog",
+          "stand": "2025-05-15",
+          "gueltig_ab": "2025-08-05",
+          "link": "https://www.g-ba.de/richtlinien/12/"
+        }
+      ],
+      "code": "GE",
+      "verwandt": [
+        "allgemein/hoechstmengen-heilmittel-diagnosegruppen",
+        "physiotherapie/langfristiger-heilmittelbedarf"
+      ]
+    },
+    "physiotherapie/diagnosegruppe-ly": {
+      "slug": "physiotherapie/diagnosegruppe-ly",
+      "url": "/daten/physiotherapie/diagnosegruppe-ly.html",
+      "kategorie": "physio",
+      "familie": "diagnosegruppe",
+      "datenfamilie": "diagnosegruppen",
+      "prioritaet": 999,
+      "titel": "Diagnosegruppe LY (Physiotherapie): Höchstmenge & Heilmittel",
+      "h1": "Diagnosegruppe LY – Lymphabflussstörungen",
+      "abgleich_am": "2026-12-02",
+      "quellen": [
+        {
+          "herausgeber": "Gemeinsamer Bundesausschuss (G-BA)",
+          "titel": "Heilmittel-Richtlinie (HeilM-RL), Zweiter Teil: Heilmittelkatalog",
+          "stand": "2025-05-15",
+          "gueltig_ab": "2025-08-05",
+          "link": "https://www.g-ba.de/richtlinien/12/"
+        }
+      ],
+      "code": "LY",
+      "verwandt": [
+        "allgemein/hoechstmengen-heilmittel-diagnosegruppen",
+        "physiotherapie/langfristiger-heilmittelbedarf"
+      ]
+    },
+    "physiotherapie/diagnosegruppe-pn": {
+      "slug": "physiotherapie/diagnosegruppe-pn",
+      "url": "/daten/physiotherapie/diagnosegruppe-pn.html",
+      "kategorie": "physio",
+      "familie": "diagnosegruppe",
+      "datenfamilie": "diagnosegruppen",
+      "prioritaet": 999,
+      "titel": "Diagnosegruppe PN (Physiotherapie): Höchstmenge & Heilmittel",
+      "h1": "Diagnosegruppe PN – Periphere Nervenläsionen / Muskelerkrankungen",
+      "abgleich_am": "2026-12-02",
+      "quellen": [
+        {
+          "herausgeber": "Gemeinsamer Bundesausschuss (G-BA)",
+          "titel": "Heilmittel-Richtlinie (HeilM-RL), Zweiter Teil: Heilmittelkatalog",
+          "stand": "2025-05-15",
+          "gueltig_ab": "2025-08-05",
+          "link": "https://www.g-ba.de/richtlinien/12/"
+        }
+      ],
+      "code": "PN",
+      "verwandt": [
+        "allgemein/hoechstmengen-heilmittel-diagnosegruppen",
+        "physiotherapie/langfristiger-heilmittelbedarf"
+      ]
+    },
+    "physiotherapie/diagnosegruppe-so1": {
+      "slug": "physiotherapie/diagnosegruppe-so1",
+      "url": "/daten/physiotherapie/diagnosegruppe-so1.html",
+      "kategorie": "physio",
+      "familie": "diagnosegruppe",
+      "datenfamilie": "diagnosegruppen",
+      "prioritaet": 999,
+      "titel": "Diagnosegruppe SO1 (Physiotherapie): Höchstmenge & Heilmittel",
+      "h1": "Diagnosegruppe SO1 – Störung der Dickdarmfunktion",
+      "abgleich_am": "2026-12-02",
+      "quellen": [
+        {
+          "herausgeber": "Gemeinsamer Bundesausschuss (G-BA)",
+          "titel": "Heilmittel-Richtlinie (HeilM-RL), Zweiter Teil: Heilmittelkatalog",
+          "stand": "2025-05-15",
+          "gueltig_ab": "2025-08-05",
+          "link": "https://www.g-ba.de/richtlinien/12/"
+        }
+      ],
+      "code": "SO1",
+      "verwandt": [
+        "allgemein/hoechstmengen-heilmittel-diagnosegruppen",
+        "physiotherapie/langfristiger-heilmittelbedarf"
+      ]
+    },
+    "physiotherapie/diagnosegruppe-so2": {
+      "slug": "physiotherapie/diagnosegruppe-so2",
+      "url": "/daten/physiotherapie/diagnosegruppe-so2.html",
+      "kategorie": "physio",
+      "familie": "diagnosegruppe",
+      "datenfamilie": "diagnosegruppen",
+      "prioritaet": 999,
+      "titel": "Diagnosegruppe SO2 (Physiotherapie): Höchstmenge & Heilmittel",
+      "h1": "Diagnosegruppe SO2 – Störungen der Ausscheidung (Stuhlinkontinenz, Harninkontinenz)",
+      "abgleich_am": "2026-12-02",
+      "quellen": [
+        {
+          "herausgeber": "Gemeinsamer Bundesausschuss (G-BA)",
+          "titel": "Heilmittel-Richtlinie (HeilM-RL), Zweiter Teil: Heilmittelkatalog",
+          "stand": "2025-05-15",
+          "gueltig_ab": "2025-08-05",
+          "link": "https://www.g-ba.de/richtlinien/12/"
+        }
+      ],
+      "code": "SO2",
+      "verwandt": [
+        "allgemein/hoechstmengen-heilmittel-diagnosegruppen",
+        "physiotherapie/langfristiger-heilmittelbedarf"
+      ]
+    },
+    "physiotherapie/diagnosegruppe-so3": {
+      "slug": "physiotherapie/diagnosegruppe-so3",
+      "url": "/daten/physiotherapie/diagnosegruppe-so3.html",
+      "kategorie": "physio",
+      "familie": "diagnosegruppe",
+      "datenfamilie": "diagnosegruppen",
+      "prioritaet": 999,
+      "titel": "Diagnosegruppe SO3 (Physiotherapie): Höchstmenge & Heilmittel",
+      "h1": "Diagnosegruppe SO3 – Schwindel unterschiedlicher Genese und Ätiologie",
+      "abgleich_am": "2026-12-02",
+      "quellen": [
+        {
+          "herausgeber": "Gemeinsamer Bundesausschuss (G-BA)",
+          "titel": "Heilmittel-Richtlinie (HeilM-RL), Zweiter Teil: Heilmittelkatalog",
+          "stand": "2025-05-15",
+          "gueltig_ab": "2025-08-05",
+          "link": "https://www.g-ba.de/richtlinien/12/"
+        }
+      ],
+      "code": "SO3",
+      "verwandt": [
+        "allgemein/hoechstmengen-heilmittel-diagnosegruppen",
+        "physiotherapie/langfristiger-heilmittelbedarf"
+      ]
+    },
+    "physiotherapie/diagnosegruppe-so4": {
+      "slug": "physiotherapie/diagnosegruppe-so4",
+      "url": "/daten/physiotherapie/diagnosegruppe-so4.html",
+      "kategorie": "physio",
+      "familie": "diagnosegruppe",
+      "datenfamilie": "diagnosegruppen",
+      "prioritaet": 999,
+      "titel": "Diagnosegruppe SO4 (Physiotherapie): Höchstmenge & Heilmittel",
+      "h1": "Diagnosegruppe SO4 – Sekundäre periphere trophische Störungen bei Erkrankungen - der peripheren Gefäße - des peripheren Nervensystems",
+      "abgleich_am": "2026-12-02",
+      "quellen": [
+        {
+          "herausgeber": "Gemeinsamer Bundesausschuss (G-BA)",
+          "titel": "Heilmittel-Richtlinie (HeilM-RL), Zweiter Teil: Heilmittelkatalog",
+          "stand": "2025-05-15",
+          "gueltig_ab": "2025-08-05",
+          "link": "https://www.g-ba.de/richtlinien/12/"
+        }
+      ],
+      "code": "SO4",
+      "verwandt": [
+        "allgemein/hoechstmengen-heilmittel-diagnosegruppen",
+        "physiotherapie/langfristiger-heilmittelbedarf"
+      ]
+    },
+    "physiotherapie/diagnosegruppe-so5": {
+      "slug": "physiotherapie/diagnosegruppe-so5",
+      "url": "/daten/physiotherapie/diagnosegruppe-so5.html",
+      "kategorie": "physio",
+      "familie": "diagnosegruppe",
+      "datenfamilie": "diagnosegruppen",
+      "prioritaet": 999,
+      "titel": "Diagnosegruppe SO5 (Physiotherapie): Höchstmenge & Heilmittel",
+      "h1": "Diagnosegruppe SO5 – - chronische Adnexitis - chronische Prostatitis",
+      "abgleich_am": "2026-12-02",
+      "quellen": [
+        {
+          "herausgeber": "Gemeinsamer Bundesausschuss (G-BA)",
+          "titel": "Heilmittel-Richtlinie (HeilM-RL), Zweiter Teil: Heilmittelkatalog",
+          "stand": "2025-05-15",
+          "gueltig_ab": "2025-08-05",
+          "link": "https://www.g-ba.de/richtlinien/12/"
+        }
+      ],
+      "code": "SO5",
+      "verwandt": [
+        "allgemein/hoechstmengen-heilmittel-diagnosegruppen"
+      ]
+    },
+    "physiotherapie/diagnosegruppe-ws": {
+      "slug": "physiotherapie/diagnosegruppe-ws",
+      "url": "/daten/physiotherapie/diagnosegruppe-ws.html",
+      "kategorie": "physio",
+      "familie": "diagnosegruppe",
+      "datenfamilie": "diagnosegruppen",
+      "prioritaet": 999,
+      "titel": "Diagnosegruppe WS (Physiotherapie): Höchstmenge & Heilmittel",
+      "h1": "Diagnosegruppe WS – Wirbelsäulenerkrankungen",
+      "abgleich_am": "2026-12-02",
+      "quellen": [
+        {
+          "herausgeber": "Gemeinsamer Bundesausschuss (G-BA)",
+          "titel": "Heilmittel-Richtlinie (HeilM-RL), Zweiter Teil: Heilmittelkatalog",
+          "stand": "2025-05-15",
+          "gueltig_ab": "2025-08-05",
+          "link": "https://www.g-ba.de/richtlinien/12/"
+        }
+      ],
+      "code": "WS",
+      "verwandt": [
+        "allgemein/hoechstmengen-heilmittel-diagnosegruppen",
+        "physiotherapie/langfristiger-heilmittelbedarf"
+      ]
+    },
+    "physiotherapie/diagnosegruppe-zn": {
+      "slug": "physiotherapie/diagnosegruppe-zn",
+      "url": "/daten/physiotherapie/diagnosegruppe-zn.html",
+      "kategorie": "physio",
+      "familie": "diagnosegruppe",
+      "datenfamilie": "diagnosegruppen",
+      "prioritaet": 999,
+      "titel": "Diagnosegruppe ZN (Physiotherapie): Höchstmenge & Heilmittel",
+      "h1": "Diagnosegruppe ZN – ZNS-Erkrankungen einschließlich des Rückenmarks/ Neuromuskuläre Erkrankungen",
+      "abgleich_am": "2026-12-02",
+      "quellen": [
+        {
+          "herausgeber": "Gemeinsamer Bundesausschuss (G-BA)",
+          "titel": "Heilmittel-Richtlinie (HeilM-RL), Zweiter Teil: Heilmittelkatalog",
+          "stand": "2025-05-15",
+          "gueltig_ab": "2025-08-05",
+          "link": "https://www.g-ba.de/richtlinien/12/"
+        }
+      ],
+      "code": "ZN",
+      "verwandt": [
+        "allgemein/hoechstmengen-heilmittel-diagnosegruppen",
+        "physiotherapie/langfristiger-heilmittelbedarf"
+      ]
+    },
+    "ergotherapie/diagnosegruppe-en1": {
+      "slug": "ergotherapie/diagnosegruppe-en1",
+      "url": "/daten/ergotherapie/diagnosegruppe-en1.html",
+      "kategorie": "ergo",
+      "familie": "diagnosegruppe",
+      "datenfamilie": "diagnosegruppen",
+      "prioritaet": 999,
+      "titel": "Diagnosegruppe EN1 (Ergotherapie): Höchstmenge & Heilmittel",
+      "h1": "Diagnosegruppe EN1 – ZNS-Erkrankungen (Gehirn) Entwicklungsstörungen",
+      "abgleich_am": "2026-12-02",
+      "quellen": [
+        {
+          "herausgeber": "Gemeinsamer Bundesausschuss (G-BA)",
+          "titel": "Heilmittel-Richtlinie (HeilM-RL), Zweiter Teil: Heilmittelkatalog",
+          "stand": "2025-05-15",
+          "gueltig_ab": "2025-08-05",
+          "link": "https://www.g-ba.de/richtlinien/12/"
+        }
+      ],
+      "code": "EN1",
+      "verwandt": [
+        "allgemein/hoechstmengen-heilmittel-diagnosegruppen",
+        "ergotherapie/langfristiger-heilmittelbedarf"
+      ]
+    },
+    "ergotherapie/diagnosegruppe-en2": {
+      "slug": "ergotherapie/diagnosegruppe-en2",
+      "url": "/daten/ergotherapie/diagnosegruppe-en2.html",
+      "kategorie": "ergo",
+      "familie": "diagnosegruppe",
+      "datenfamilie": "diagnosegruppen",
+      "prioritaet": 999,
+      "titel": "Diagnosegruppe EN2 (Ergotherapie): Höchstmenge & Heilmittel",
+      "h1": "Diagnosegruppe EN2 – ZNS-Erkrankungen (Rückenmark)/ Neuromuskuläre Erkrankungen",
+      "abgleich_am": "2026-12-02",
+      "quellen": [
+        {
+          "herausgeber": "Gemeinsamer Bundesausschuss (G-BA)",
+          "titel": "Heilmittel-Richtlinie (HeilM-RL), Zweiter Teil: Heilmittelkatalog",
+          "stand": "2025-05-15",
+          "gueltig_ab": "2025-08-05",
+          "link": "https://www.g-ba.de/richtlinien/12/"
+        }
+      ],
+      "code": "EN2",
+      "verwandt": [
+        "allgemein/hoechstmengen-heilmittel-diagnosegruppen",
+        "ergotherapie/langfristiger-heilmittelbedarf"
+      ]
+    },
+    "ergotherapie/diagnosegruppe-en3": {
+      "slug": "ergotherapie/diagnosegruppe-en3",
+      "url": "/daten/ergotherapie/diagnosegruppe-en3.html",
+      "kategorie": "ergo",
+      "familie": "diagnosegruppe",
+      "datenfamilie": "diagnosegruppen",
+      "prioritaet": 999,
+      "titel": "Diagnosegruppe EN3 (Ergotherapie): Höchstmenge & Heilmittel",
+      "h1": "Diagnosegruppe EN3 – Periphere Nervenläsionen/ Muskelerkrankungen",
+      "abgleich_am": "2026-12-02",
+      "quellen": [
+        {
+          "herausgeber": "Gemeinsamer Bundesausschuss (G-BA)",
+          "titel": "Heilmittel-Richtlinie (HeilM-RL), Zweiter Teil: Heilmittelkatalog",
+          "stand": "2025-05-15",
+          "gueltig_ab": "2025-08-05",
+          "link": "https://www.g-ba.de/richtlinien/12/"
+        }
+      ],
+      "code": "EN3",
+      "verwandt": [
+        "allgemein/hoechstmengen-heilmittel-diagnosegruppen",
+        "ergotherapie/langfristiger-heilmittelbedarf"
+      ]
+    },
+    "ergotherapie/diagnosegruppe-ps1": {
+      "slug": "ergotherapie/diagnosegruppe-ps1",
+      "url": "/daten/ergotherapie/diagnosegruppe-ps1.html",
+      "kategorie": "ergo",
+      "familie": "diagnosegruppe",
+      "datenfamilie": "diagnosegruppen",
+      "prioritaet": 999,
+      "titel": "Diagnosegruppe PS1 (Ergotherapie): Höchstmenge & Heilmittel",
+      "h1": "Diagnosegruppe PS1 – Entwicklungs-, Verhaltens- und emotionale Störungen mit Beginn in Kindheit und Jugend",
+      "abgleich_am": "2026-12-02",
+      "quellen": [
+        {
+          "herausgeber": "Gemeinsamer Bundesausschuss (G-BA)",
+          "titel": "Heilmittel-Richtlinie (HeilM-RL), Zweiter Teil: Heilmittelkatalog",
+          "stand": "2025-05-15",
+          "gueltig_ab": "2025-08-05",
+          "link": "https://www.g-ba.de/richtlinien/12/"
+        }
+      ],
+      "code": "PS1",
+      "verwandt": [
+        "allgemein/hoechstmengen-heilmittel-diagnosegruppen",
+        "ergotherapie/langfristiger-heilmittelbedarf"
+      ]
+    },
+    "ergotherapie/diagnosegruppe-ps2": {
+      "slug": "ergotherapie/diagnosegruppe-ps2",
+      "url": "/daten/ergotherapie/diagnosegruppe-ps2.html",
+      "kategorie": "ergo",
+      "familie": "diagnosegruppe",
+      "datenfamilie": "diagnosegruppen",
+      "prioritaet": 999,
+      "titel": "Diagnosegruppe PS2 (Ergotherapie): Höchstmenge & Heilmittel",
+      "h1": "Diagnosegruppe PS2 – Neurotische, Belastungs-, somatoforme und Persönlichkeitsstörungen",
+      "abgleich_am": "2026-12-02",
+      "quellen": [
+        {
+          "herausgeber": "Gemeinsamer Bundesausschuss (G-BA)",
+          "titel": "Heilmittel-Richtlinie (HeilM-RL), Zweiter Teil: Heilmittelkatalog",
+          "stand": "2025-05-15",
+          "gueltig_ab": "2025-08-05",
+          "link": "https://www.g-ba.de/richtlinien/12/"
+        }
+      ],
+      "code": "PS2",
+      "verwandt": [
+        "allgemein/hoechstmengen-heilmittel-diagnosegruppen",
+        "ergotherapie/langfristiger-heilmittelbedarf"
+      ]
+    },
+    "ergotherapie/diagnosegruppe-ps3": {
+      "slug": "ergotherapie/diagnosegruppe-ps3",
+      "url": "/daten/ergotherapie/diagnosegruppe-ps3.html",
+      "kategorie": "ergo",
+      "familie": "diagnosegruppe",
+      "datenfamilie": "diagnosegruppen",
+      "prioritaet": 999,
+      "titel": "Diagnosegruppe PS3 (Ergotherapie): Höchstmenge & Heilmittel",
+      "h1": "Diagnosegruppe PS3 – Wahnhafte und affektive Störungen/ Abhängigkeitserkrankungen",
+      "abgleich_am": "2026-12-02",
+      "quellen": [
+        {
+          "herausgeber": "Gemeinsamer Bundesausschuss (G-BA)",
+          "titel": "Heilmittel-Richtlinie (HeilM-RL), Zweiter Teil: Heilmittelkatalog",
+          "stand": "2025-05-15",
+          "gueltig_ab": "2025-08-05",
+          "link": "https://www.g-ba.de/richtlinien/12/"
+        }
+      ],
+      "code": "PS3",
+      "verwandt": [
+        "allgemein/hoechstmengen-heilmittel-diagnosegruppen",
+        "ergotherapie/langfristiger-heilmittelbedarf"
+      ]
+    },
+    "ergotherapie/diagnosegruppe-ps4": {
+      "slug": "ergotherapie/diagnosegruppe-ps4",
+      "url": "/daten/ergotherapie/diagnosegruppe-ps4.html",
+      "kategorie": "ergo",
+      "familie": "diagnosegruppe",
+      "datenfamilie": "diagnosegruppen",
+      "prioritaet": 999,
+      "titel": "Diagnosegruppe PS4 (Ergotherapie): Höchstmenge & Heilmittel",
+      "h1": "Diagnosegruppe PS4 – Dementielle Syndrome",
+      "abgleich_am": "2026-12-02",
+      "quellen": [
+        {
+          "herausgeber": "Gemeinsamer Bundesausschuss (G-BA)",
+          "titel": "Heilmittel-Richtlinie (HeilM-RL), Zweiter Teil: Heilmittelkatalog",
+          "stand": "2025-05-15",
+          "gueltig_ab": "2025-08-05",
+          "link": "https://www.g-ba.de/richtlinien/12/"
+        }
+      ],
+      "code": "PS4",
+      "verwandt": [
+        "allgemein/hoechstmengen-heilmittel-diagnosegruppen",
+        "ergotherapie/langfristiger-heilmittelbedarf"
+      ]
+    },
+    "ergotherapie/diagnosegruppe-sb1": {
+      "slug": "ergotherapie/diagnosegruppe-sb1",
+      "url": "/daten/ergotherapie/diagnosegruppe-sb1.html",
+      "kategorie": "ergo",
+      "familie": "diagnosegruppe",
+      "datenfamilie": "diagnosegruppen",
+      "prioritaet": 999,
+      "titel": "Diagnosegruppe SB1 (Ergotherapie): Höchstmenge & Heilmittel",
+      "h1": "Diagnosegruppe SB1 – Erkrankungen der Wirbelsäule, Gelenke und Extremitäten (mit motorisch-funktionellen Schädigungen)",
+      "abgleich_am": "2026-12-02",
+      "quellen": [
+        {
+          "herausgeber": "Gemeinsamer Bundesausschuss (G-BA)",
+          "titel": "Heilmittel-Richtlinie (HeilM-RL), Zweiter Teil: Heilmittelkatalog",
+          "stand": "2025-05-15",
+          "gueltig_ab": "2025-08-05",
+          "link": "https://www.g-ba.de/richtlinien/12/"
+        }
+      ],
+      "code": "SB1",
+      "verwandt": [
+        "allgemein/hoechstmengen-heilmittel-diagnosegruppen",
+        "ergotherapie/langfristiger-heilmittelbedarf"
+      ]
+    },
+    "ergotherapie/diagnosegruppe-sb2": {
+      "slug": "ergotherapie/diagnosegruppe-sb2",
+      "url": "/daten/ergotherapie/diagnosegruppe-sb2.html",
+      "kategorie": "ergo",
+      "familie": "diagnosegruppe",
+      "datenfamilie": "diagnosegruppen",
+      "prioritaet": 999,
+      "titel": "Diagnosegruppe SB2 (Ergotherapie): Höchstmenge & Heilmittel",
+      "h1": "Diagnosegruppe SB2 – Erkrankungen der Wirbelsäule, Gelenke und Extremitäten (mit motorisch-funktionellen und sensomotorisch-perzeptiven Schädigungen)",
+      "abgleich_am": "2026-12-02",
+      "quellen": [
+        {
+          "herausgeber": "Gemeinsamer Bundesausschuss (G-BA)",
+          "titel": "Heilmittel-Richtlinie (HeilM-RL), Zweiter Teil: Heilmittelkatalog",
+          "stand": "2025-05-15",
+          "gueltig_ab": "2025-08-05",
+          "link": "https://www.g-ba.de/richtlinien/12/"
+        }
+      ],
+      "code": "SB2",
+      "verwandt": [
+        "allgemein/hoechstmengen-heilmittel-diagnosegruppen",
+        "ergotherapie/langfristiger-heilmittelbedarf"
+      ]
+    },
+    "ergotherapie/diagnosegruppe-sb3": {
+      "slug": "ergotherapie/diagnosegruppe-sb3",
+      "url": "/daten/ergotherapie/diagnosegruppe-sb3.html",
+      "kategorie": "ergo",
+      "familie": "diagnosegruppe",
+      "datenfamilie": "diagnosegruppen",
+      "prioritaet": 999,
+      "titel": "Diagnosegruppe SB3 (Ergotherapie): Höchstmenge & Heilmittel",
+      "h1": "Diagnosegruppe SB3 – System- und Autoimmunerkrankungen mit Bindegewebe-, Muskel- und Gefäßbeteiligung (mit motorisch-funktionellen/ sensomotorisch-perzeptiven Schädigungen)",
+      "abgleich_am": "2026-12-02",
+      "quellen": [
+        {
+          "herausgeber": "Gemeinsamer Bundesausschuss (G-BA)",
+          "titel": "Heilmittel-Richtlinie (HeilM-RL), Zweiter Teil: Heilmittelkatalog",
+          "stand": "2025-05-15",
+          "gueltig_ab": "2025-08-05",
+          "link": "https://www.g-ba.de/richtlinien/12/"
+        }
+      ],
+      "code": "SB3",
+      "verwandt": [
+        "allgemein/hoechstmengen-heilmittel-diagnosegruppen",
+        "ergotherapie/langfristiger-heilmittelbedarf"
+      ]
+    },
+    "logopaedie/diagnosegruppe-re1": {
+      "slug": "logopaedie/diagnosegruppe-re1",
+      "url": "/daten/logopaedie/diagnosegruppe-re1.html",
+      "kategorie": "logo",
+      "familie": "diagnosegruppe",
+      "datenfamilie": "diagnosegruppen",
+      "prioritaet": 999,
+      "titel": "Diagnosegruppe RE1 (Logopädie): Höchstmenge & Heilmittel",
+      "h1": "Diagnosegruppe RE1 – Störungen des Redeflusses – Stottern",
+      "abgleich_am": "2026-12-02",
+      "quellen": [
+        {
+          "herausgeber": "Gemeinsamer Bundesausschuss (G-BA)",
+          "titel": "Heilmittel-Richtlinie (HeilM-RL), Zweiter Teil: Heilmittelkatalog",
+          "stand": "2025-05-15",
+          "gueltig_ab": "2025-08-05",
+          "link": "https://www.g-ba.de/richtlinien/12/"
+        }
+      ],
+      "code": "RE1",
+      "verwandt": [
+        "allgemein/hoechstmengen-heilmittel-diagnosegruppen",
+        "logopaedie/langfristiger-heilmittelbedarf"
+      ]
+    },
+    "logopaedie/diagnosegruppe-re2": {
+      "slug": "logopaedie/diagnosegruppe-re2",
+      "url": "/daten/logopaedie/diagnosegruppe-re2.html",
+      "kategorie": "logo",
+      "familie": "diagnosegruppe",
+      "datenfamilie": "diagnosegruppen",
+      "prioritaet": 999,
+      "titel": "Diagnosegruppe RE2 (Logopädie): Höchstmenge & Heilmittel",
+      "h1": "Diagnosegruppe RE2 – Störungen des Redeflusses – Poltern",
+      "abgleich_am": "2026-12-02",
+      "quellen": [
+        {
+          "herausgeber": "Gemeinsamer Bundesausschuss (G-BA)",
+          "titel": "Heilmittel-Richtlinie (HeilM-RL), Zweiter Teil: Heilmittelkatalog",
+          "stand": "2025-05-15",
+          "gueltig_ab": "2025-08-05",
+          "link": "https://www.g-ba.de/richtlinien/12/"
+        }
+      ],
+      "code": "RE2",
+      "verwandt": [
+        "allgemein/hoechstmengen-heilmittel-diagnosegruppen",
+        "logopaedie/langfristiger-heilmittelbedarf"
+      ]
+    },
+    "logopaedie/diagnosegruppe-sc": {
+      "slug": "logopaedie/diagnosegruppe-sc",
+      "url": "/daten/logopaedie/diagnosegruppe-sc.html",
+      "kategorie": "logo",
+      "familie": "diagnosegruppe",
+      "datenfamilie": "diagnosegruppen",
+      "prioritaet": 999,
+      "titel": "Diagnosegruppe SC (Logopädie): Höchstmenge & Heilmittel",
+      "h1": "Diagnosegruppe SC – Krankhafte Störungen des Schluckaktes – Dysphagie (Schluckstörung)",
+      "abgleich_am": "2026-12-02",
+      "quellen": [
+        {
+          "herausgeber": "Gemeinsamer Bundesausschuss (G-BA)",
+          "titel": "Heilmittel-Richtlinie (HeilM-RL), Zweiter Teil: Heilmittelkatalog",
+          "stand": "2025-05-15",
+          "gueltig_ab": "2025-08-05",
+          "link": "https://www.g-ba.de/richtlinien/12/"
+        }
+      ],
+      "code": "SC",
+      "verwandt": [
+        "allgemein/hoechstmengen-heilmittel-diagnosegruppen",
+        "logopaedie/langfristiger-heilmittelbedarf"
+      ]
+    },
+    "logopaedie/diagnosegruppe-sf": {
+      "slug": "logopaedie/diagnosegruppe-sf",
+      "url": "/daten/logopaedie/diagnosegruppe-sf.html",
+      "kategorie": "logo",
+      "familie": "diagnosegruppe",
+      "datenfamilie": "diagnosegruppen",
+      "prioritaet": 999,
+      "titel": "Diagnosegruppe SF (Logopädie): Höchstmenge & Heilmittel",
+      "h1": "Diagnosegruppe SF – Störungen der Stimm- und Sprechfunktion – Rhinophonie",
+      "abgleich_am": "2026-12-02",
+      "quellen": [
+        {
+          "herausgeber": "Gemeinsamer Bundesausschuss (G-BA)",
+          "titel": "Heilmittel-Richtlinie (HeilM-RL), Zweiter Teil: Heilmittelkatalog",
+          "stand": "2025-05-15",
+          "gueltig_ab": "2025-08-05",
+          "link": "https://www.g-ba.de/richtlinien/12/"
+        }
+      ],
+      "code": "SF",
+      "verwandt": [
+        "allgemein/hoechstmengen-heilmittel-diagnosegruppen",
+        "logopaedie/langfristiger-heilmittelbedarf"
+      ]
+    },
+    "logopaedie/diagnosegruppe-sp1": {
+      "slug": "logopaedie/diagnosegruppe-sp1",
+      "url": "/daten/logopaedie/diagnosegruppe-sp1.html",
+      "kategorie": "logo",
+      "familie": "diagnosegruppe",
+      "datenfamilie": "diagnosegruppen",
+      "prioritaet": 999,
+      "titel": "Diagnosegruppe SP1 (Logopädie): Höchstmenge & Heilmittel",
+      "h1": "Diagnosegruppe SP1 – Störungen der Sprache vor Abschluss der Sprachentwicklung",
+      "abgleich_am": "2026-12-02",
+      "quellen": [
+        {
+          "herausgeber": "Gemeinsamer Bundesausschuss (G-BA)",
+          "titel": "Heilmittel-Richtlinie (HeilM-RL), Zweiter Teil: Heilmittelkatalog",
+          "stand": "2025-05-15",
+          "gueltig_ab": "2025-08-05",
+          "link": "https://www.g-ba.de/richtlinien/12/"
+        }
+      ],
+      "code": "SP1",
+      "verwandt": [
+        "allgemein/hoechstmengen-heilmittel-diagnosegruppen",
+        "logopaedie/langfristiger-heilmittelbedarf"
+      ]
+    },
+    "logopaedie/diagnosegruppe-sp2": {
+      "slug": "logopaedie/diagnosegruppe-sp2",
+      "url": "/daten/logopaedie/diagnosegruppe-sp2.html",
+      "kategorie": "logo",
+      "familie": "diagnosegruppe",
+      "datenfamilie": "diagnosegruppen",
+      "prioritaet": 999,
+      "titel": "Diagnosegruppe SP2 (Logopädie): Höchstmenge & Heilmittel",
+      "h1": "Diagnosegruppe SP2 – Störungen der auditiven Wahrnehmung",
+      "abgleich_am": "2026-12-02",
+      "quellen": [
+        {
+          "herausgeber": "Gemeinsamer Bundesausschuss (G-BA)",
+          "titel": "Heilmittel-Richtlinie (HeilM-RL), Zweiter Teil: Heilmittelkatalog",
+          "stand": "2025-05-15",
+          "gueltig_ab": "2025-08-05",
+          "link": "https://www.g-ba.de/richtlinien/12/"
+        }
+      ],
+      "code": "SP2",
+      "verwandt": [
+        "allgemein/hoechstmengen-heilmittel-diagnosegruppen",
+        "logopaedie/langfristiger-heilmittelbedarf"
+      ]
+    },
+    "logopaedie/diagnosegruppe-sp3": {
+      "slug": "logopaedie/diagnosegruppe-sp3",
+      "url": "/daten/logopaedie/diagnosegruppe-sp3.html",
+      "kategorie": "logo",
+      "familie": "diagnosegruppe",
+      "datenfamilie": "diagnosegruppen",
+      "prioritaet": 999,
+      "titel": "Diagnosegruppe SP3 (Logopädie): Höchstmenge & Heilmittel",
+      "h1": "Diagnosegruppe SP3 – Störungen der Artikulation, Dyslalie",
+      "abgleich_am": "2026-12-02",
+      "quellen": [
+        {
+          "herausgeber": "Gemeinsamer Bundesausschuss (G-BA)",
+          "titel": "Heilmittel-Richtlinie (HeilM-RL), Zweiter Teil: Heilmittelkatalog",
+          "stand": "2025-05-15",
+          "gueltig_ab": "2025-08-05",
+          "link": "https://www.g-ba.de/richtlinien/12/"
+        }
+      ],
+      "code": "SP3",
+      "verwandt": [
+        "allgemein/hoechstmengen-heilmittel-diagnosegruppen",
+        "logopaedie/langfristiger-heilmittelbedarf"
+      ]
+    },
+    "logopaedie/diagnosegruppe-sp4": {
+      "slug": "logopaedie/diagnosegruppe-sp4",
+      "url": "/daten/logopaedie/diagnosegruppe-sp4.html",
+      "kategorie": "logo",
+      "familie": "diagnosegruppe",
+      "datenfamilie": "diagnosegruppen",
+      "prioritaet": 999,
+      "titel": "Diagnosegruppe SP4 (Logopädie): Höchstmenge & Heilmittel",
+      "h1": "Diagnosegruppe SP4 – Störungen des Sprechens/der Sprache bei hochgradiger Schwerhörigkeit oder Taubheit",
+      "abgleich_am": "2026-12-02",
+      "quellen": [
+        {
+          "herausgeber": "Gemeinsamer Bundesausschuss (G-BA)",
+          "titel": "Heilmittel-Richtlinie (HeilM-RL), Zweiter Teil: Heilmittelkatalog",
+          "stand": "2025-05-15",
+          "gueltig_ab": "2025-08-05",
+          "link": "https://www.g-ba.de/richtlinien/12/"
+        }
+      ],
+      "code": "SP4",
+      "verwandt": [
+        "allgemein/hoechstmengen-heilmittel-diagnosegruppen",
+        "logopaedie/langfristiger-heilmittelbedarf"
+      ]
+    },
+    "logopaedie/diagnosegruppe-sp5": {
+      "slug": "logopaedie/diagnosegruppe-sp5",
+      "url": "/daten/logopaedie/diagnosegruppe-sp5.html",
+      "kategorie": "logo",
+      "familie": "diagnosegruppe",
+      "datenfamilie": "diagnosegruppen",
+      "prioritaet": 999,
+      "titel": "Diagnosegruppe SP5 (Logopädie): Höchstmenge & Heilmittel",
+      "h1": "Diagnosegruppe SP5 – Störungen der Sprache nach Abschluss der Sprachentwicklung – Aphasien und Dysphasien",
+      "abgleich_am": "2026-12-02",
+      "quellen": [
+        {
+          "herausgeber": "Gemeinsamer Bundesausschuss (G-BA)",
+          "titel": "Heilmittel-Richtlinie (HeilM-RL), Zweiter Teil: Heilmittelkatalog",
+          "stand": "2025-05-15",
+          "gueltig_ab": "2025-08-05",
+          "link": "https://www.g-ba.de/richtlinien/12/"
+        }
+      ],
+      "code": "SP5",
+      "verwandt": [
+        "allgemein/hoechstmengen-heilmittel-diagnosegruppen",
+        "logopaedie/langfristiger-heilmittelbedarf"
+      ]
+    },
+    "logopaedie/diagnosegruppe-sp6": {
+      "slug": "logopaedie/diagnosegruppe-sp6",
+      "url": "/daten/logopaedie/diagnosegruppe-sp6.html",
+      "kategorie": "logo",
+      "familie": "diagnosegruppe",
+      "datenfamilie": "diagnosegruppen",
+      "prioritaet": 999,
+      "titel": "Diagnosegruppe SP6 (Logopädie): Höchstmenge & Heilmittel",
+      "h1": "Diagnosegruppe SP6 – Störungen der Sprechmotorik – Dysarthrie/Dysarthrophonie/ Sprechapraxie",
+      "abgleich_am": "2026-12-02",
+      "quellen": [
+        {
+          "herausgeber": "Gemeinsamer Bundesausschuss (G-BA)",
+          "titel": "Heilmittel-Richtlinie (HeilM-RL), Zweiter Teil: Heilmittelkatalog",
+          "stand": "2025-05-15",
+          "gueltig_ab": "2025-08-05",
+          "link": "https://www.g-ba.de/richtlinien/12/"
+        }
+      ],
+      "code": "SP6",
+      "verwandt": [
+        "allgemein/hoechstmengen-heilmittel-diagnosegruppen",
+        "logopaedie/langfristiger-heilmittelbedarf"
+      ]
+    },
+    "logopaedie/diagnosegruppe-st1": {
+      "slug": "logopaedie/diagnosegruppe-st1",
+      "url": "/daten/logopaedie/diagnosegruppe-st1.html",
+      "kategorie": "logo",
+      "familie": "diagnosegruppe",
+      "datenfamilie": "diagnosegruppen",
+      "prioritaet": 999,
+      "titel": "Diagnosegruppe ST1 (Logopädie): Höchstmenge & Heilmittel",
+      "h1": "Diagnosegruppe ST1 – Organisch bedingte Erkrankungen der Stimme",
+      "abgleich_am": "2026-12-02",
+      "quellen": [
+        {
+          "herausgeber": "Gemeinsamer Bundesausschuss (G-BA)",
+          "titel": "Heilmittel-Richtlinie (HeilM-RL), Zweiter Teil: Heilmittelkatalog",
+          "stand": "2025-05-15",
+          "gueltig_ab": "2025-08-05",
+          "link": "https://www.g-ba.de/richtlinien/12/"
+        }
+      ],
+      "code": "ST1",
+      "verwandt": [
+        "allgemein/hoechstmengen-heilmittel-diagnosegruppen",
+        "logopaedie/langfristiger-heilmittelbedarf"
+      ]
+    },
+    "logopaedie/diagnosegruppe-st2": {
+      "slug": "logopaedie/diagnosegruppe-st2",
+      "url": "/daten/logopaedie/diagnosegruppe-st2.html",
+      "kategorie": "logo",
+      "familie": "diagnosegruppe",
+      "datenfamilie": "diagnosegruppen",
+      "prioritaet": 999,
+      "titel": "Diagnosegruppe ST2 (Logopädie): Höchstmenge & Heilmittel",
+      "h1": "Diagnosegruppe ST2 – Funktionell bedingte Erkrankungen der Stimme",
+      "abgleich_am": "2026-12-02",
+      "quellen": [
+        {
+          "herausgeber": "Gemeinsamer Bundesausschuss (G-BA)",
+          "titel": "Heilmittel-Richtlinie (HeilM-RL), Zweiter Teil: Heilmittelkatalog",
+          "stand": "2025-05-15",
+          "gueltig_ab": "2025-08-05",
+          "link": "https://www.g-ba.de/richtlinien/12/"
+        }
+      ],
+      "code": "ST2",
+      "verwandt": [
+        "allgemein/hoechstmengen-heilmittel-diagnosegruppen"
+      ]
+    },
+    "logopaedie/diagnosegruppe-st3": {
+      "slug": "logopaedie/diagnosegruppe-st3",
+      "url": "/daten/logopaedie/diagnosegruppe-st3.html",
+      "kategorie": "logo",
+      "familie": "diagnosegruppe",
+      "datenfamilie": "diagnosegruppen",
+      "prioritaet": 999,
+      "titel": "Diagnosegruppe ST3 (Logopädie): Höchstmenge & Heilmittel",
+      "h1": "Diagnosegruppe ST3 – Psychogene Aphonie",
+      "abgleich_am": "2026-12-02",
+      "quellen": [
+        {
+          "herausgeber": "Gemeinsamer Bundesausschuss (G-BA)",
+          "titel": "Heilmittel-Richtlinie (HeilM-RL), Zweiter Teil: Heilmittelkatalog",
+          "stand": "2025-05-15",
+          "gueltig_ab": "2025-08-05",
+          "link": "https://www.g-ba.de/richtlinien/12/"
+        }
+      ],
+      "code": "ST3",
+      "verwandt": [
+        "allgemein/hoechstmengen-heilmittel-diagnosegruppen"
+      ]
+    },
+    "logopaedie/diagnosegruppe-st4": {
+      "slug": "logopaedie/diagnosegruppe-st4",
+      "url": "/daten/logopaedie/diagnosegruppe-st4.html",
+      "kategorie": "logo",
+      "familie": "diagnosegruppe",
+      "datenfamilie": "diagnosegruppen",
+      "prioritaet": 999,
+      "titel": "Diagnosegruppe ST4 (Logopädie): Höchstmenge & Heilmittel",
+      "h1": "Diagnosegruppe ST4 – Psychogene Dysphonie",
+      "abgleich_am": "2026-12-02",
+      "quellen": [
+        {
+          "herausgeber": "Gemeinsamer Bundesausschuss (G-BA)",
+          "titel": "Heilmittel-Richtlinie (HeilM-RL), Zweiter Teil: Heilmittelkatalog",
+          "stand": "2025-05-15",
+          "gueltig_ab": "2025-08-05",
+          "link": "https://www.g-ba.de/richtlinien/12/"
+        }
+      ],
+      "code": "ST4",
+      "verwandt": [
+        "allgemein/hoechstmengen-heilmittel-diagnosegruppen"
+      ]
+    },
+    "logopaedie/langfristiger-heilmittelbedarf": {
+      "slug": "logopaedie/langfristiger-heilmittelbedarf",
+      "url": "/daten/logopaedie/langfristiger-heilmittelbedarf.html",
+      "kategorie": "logo",
+      "familie": "lhb",
+      "datenfamilie": "katalog",
+      "prioritaet": 999,
+      "titel": "Langfristiger Heilmittelbedarf Logopädie: ICD-10-Liste",
+      "h1": "Langfristiger Heilmittelbedarf & BVB – Logopädie",
+      "abgleich_am": null,
+      "quellen": [
+        {
+          "herausgeber": "Kassenärztliche Bundesvereinigung (KBV)",
+          "titel": "Diagnoseliste langfristiger Heilmittelbedarf und besonderer Verordnungsbedarf",
+          "stand": "2026-01-01",
+          "gueltig_ab": "2026-01-01",
+          "link": "https://www.kbv.de/documents/praxis/verordnungen/heilmittel/heilmittel-diagnoseliste.pdf"
+        }
+      ],
+      "diagnosegruppen": [
+        "RE1",
+        "RE2",
+        "SC",
+        "SF",
+        "SP1",
+        "SP2",
+        "SP3",
+        "SP4",
+        "SP5",
+        "SP6",
+        "ST1"
+      ],
+      "verwandt": [
+        "allgemein/hoechstmengen-heilmittel-diagnosegruppen",
+        "logopaedie/diagnosegruppe-re1",
+        "logopaedie/diagnosegruppe-re2",
+        "logopaedie/diagnosegruppe-sc",
+        "logopaedie/diagnosegruppe-sf",
+        "logopaedie/diagnosegruppe-sp1",
+        "logopaedie/diagnosegruppe-sp2",
+        "logopaedie/diagnosegruppe-sp3",
+        "logopaedie/diagnosegruppe-sp4",
+        "logopaedie/diagnosegruppe-sp5",
+        "logopaedie/diagnosegruppe-sp6",
+        "logopaedie/diagnosegruppe-st1"
+      ]
+    },
+    "physiotherapie/langfristiger-heilmittelbedarf": {
+      "slug": "physiotherapie/langfristiger-heilmittelbedarf",
+      "url": "/daten/physiotherapie/langfristiger-heilmittelbedarf.html",
+      "kategorie": "physio",
+      "familie": "lhb",
+      "datenfamilie": "katalog",
+      "prioritaet": 999,
+      "titel": "Langfristiger Heilmittelbedarf Physiotherapie: ICD-10-Liste",
+      "h1": "Langfristiger Heilmittelbedarf & BVB – Physiotherapie",
+      "abgleich_am": null,
+      "quellen": [
+        {
+          "herausgeber": "Kassenärztliche Bundesvereinigung (KBV)",
+          "titel": "Diagnoseliste langfristiger Heilmittelbedarf und besonderer Verordnungsbedarf",
+          "stand": "2026-01-01",
+          "gueltig_ab": "2026-01-01",
+          "link": "https://www.kbv.de/documents/praxis/verordnungen/heilmittel/heilmittel-diagnoseliste.pdf"
+        }
+      ],
+      "diagnosegruppen": [
+        "AT",
+        "CS",
+        "EX",
+        "GE",
+        "LY",
+        "PN",
+        "SO1",
+        "SO2",
+        "SO3",
+        "SO4",
+        "WS",
+        "ZN"
+      ],
+      "verwandt": [
+        "allgemein/blankoverordnung-physiotherapie-schulter-icd",
+        "allgemein/hoechstmengen-heilmittel-diagnosegruppen",
+        "physiotherapie/diagnosegruppe-at",
+        "physiotherapie/diagnosegruppe-cs",
+        "physiotherapie/diagnosegruppe-ex",
+        "physiotherapie/diagnosegruppe-ge",
+        "physiotherapie/diagnosegruppe-ly",
+        "physiotherapie/diagnosegruppe-pn",
+        "physiotherapie/diagnosegruppe-so1",
+        "physiotherapie/diagnosegruppe-so2",
+        "physiotherapie/diagnosegruppe-so3",
+        "physiotherapie/diagnosegruppe-so4",
+        "physiotherapie/diagnosegruppe-ws",
+        "physiotherapie/diagnosegruppe-zn"
+      ]
+    },
+    "ergotherapie/langfristiger-heilmittelbedarf": {
+      "slug": "ergotherapie/langfristiger-heilmittelbedarf",
+      "url": "/daten/ergotherapie/langfristiger-heilmittelbedarf.html",
+      "kategorie": "ergo",
+      "familie": "lhb",
+      "datenfamilie": "katalog",
+      "prioritaet": 999,
+      "titel": "Langfristiger Heilmittelbedarf Ergotherapie: ICD-10-Liste",
+      "h1": "Langfristiger Heilmittelbedarf & BVB – Ergotherapie",
+      "abgleich_am": null,
+      "quellen": [
+        {
+          "herausgeber": "Kassenärztliche Bundesvereinigung (KBV)",
+          "titel": "Diagnoseliste langfristiger Heilmittelbedarf und besonderer Verordnungsbedarf",
+          "stand": "2026-01-01",
+          "gueltig_ab": "2026-01-01",
+          "link": "https://www.kbv.de/documents/praxis/verordnungen/heilmittel/heilmittel-diagnoseliste.pdf"
+        }
+      ],
+      "diagnosegruppen": [
+        "EN1",
+        "EN2",
+        "EN3",
+        "PS1",
+        "PS2",
+        "PS3",
+        "PS4",
+        "SB1",
+        "SB2",
+        "SB3"
+      ],
+      "verwandt": [
+        "allgemein/hoechstmengen-heilmittel-diagnosegruppen",
+        "ergotherapie/diagnosegruppe-en1",
+        "ergotherapie/diagnosegruppe-en2",
+        "ergotherapie/diagnosegruppe-en3",
+        "ergotherapie/diagnosegruppe-ps1",
+        "ergotherapie/diagnosegruppe-ps2",
+        "ergotherapie/diagnosegruppe-ps3",
+        "ergotherapie/diagnosegruppe-ps4",
+        "ergotherapie/diagnosegruppe-sb1",
+        "ergotherapie/diagnosegruppe-sb2",
+        "ergotherapie/diagnosegruppe-sb3"
       ]
     },
     "podologie/positionsnummer-78610": {
@@ -1075,381 +2235,6 @@
         "podologie/positionsnummer-78620",
         "podologie/leistungsbeschreibung",
         "podologie/massnahme-nagelspangenbehandlung"
-      ]
-    },
-    "physiotherapie/diagnosegruppe-at": {
-      "slug": "physiotherapie/diagnosegruppe-at",
-      "url": "/daten/physiotherapie/diagnosegruppe-at.html",
-      "kategorie": "physio",
-      "familie": "diagnosegruppe",
-      "datenfamilie": "diagnosegruppen",
-      "prioritaet": 999,
-      "titel": "Diagnosegruppe AT (Physiotherapie): Höchstmenge & Heilmittel",
-      "h1": "Diagnosegruppe AT – Störungen der Atmung",
-      "abgleich_am": "2026-12-02",
-      "quellen": [
-        {
-          "herausgeber": "Gemeinsamer Bundesausschuss (G-BA)",
-          "titel": "Heilmittel-Richtlinie (HeilM-RL), Zweiter Teil: Heilmittelkatalog",
-          "stand": "2025-05-15",
-          "gueltig_ab": "2025-08-05",
-          "link": "https://www.g-ba.de/richtlinien/12/"
-        }
-      ],
-      "code": "AT",
-      "verwandt": [
-        "allgemein/hoechstmengen-heilmittel-diagnosegruppen",
-        "physiotherapie/langfristiger-heilmittelbedarf"
-      ]
-    },
-    "physiotherapie/diagnosegruppe-cs": {
-      "slug": "physiotherapie/diagnosegruppe-cs",
-      "url": "/daten/physiotherapie/diagnosegruppe-cs.html",
-      "kategorie": "physio",
-      "familie": "diagnosegruppe",
-      "datenfamilie": "diagnosegruppen",
-      "prioritaet": 999,
-      "titel": "Diagnosegruppe CS (Physiotherapie): Höchstmenge & Heilmittel",
-      "h1": "Diagnosegruppe CS – Chronifiziertes Schmerzsyndrom",
-      "abgleich_am": "2026-12-02",
-      "quellen": [
-        {
-          "herausgeber": "Gemeinsamer Bundesausschuss (G-BA)",
-          "titel": "Heilmittel-Richtlinie (HeilM-RL), Zweiter Teil: Heilmittelkatalog",
-          "stand": "2025-05-15",
-          "gueltig_ab": "2025-08-05",
-          "link": "https://www.g-ba.de/richtlinien/12/"
-        }
-      ],
-      "code": "CS",
-      "verwandt": [
-        "allgemein/hoechstmengen-heilmittel-diagnosegruppen",
-        "physiotherapie/langfristiger-heilmittelbedarf"
-      ]
-    },
-    "physiotherapie/diagnosegruppe-ex": {
-      "slug": "physiotherapie/diagnosegruppe-ex",
-      "url": "/daten/physiotherapie/diagnosegruppe-ex.html",
-      "kategorie": "physio",
-      "familie": "diagnosegruppe",
-      "datenfamilie": "diagnosegruppen",
-      "prioritaet": 999,
-      "titel": "Diagnosegruppe EX (Physiotherapie): Höchstmenge & Heilmittel",
-      "h1": "Diagnosegruppe EX – Erkrankungen der Extremitäten und des Beckens",
-      "abgleich_am": "2026-12-02",
-      "quellen": [
-        {
-          "herausgeber": "Gemeinsamer Bundesausschuss (G-BA)",
-          "titel": "Heilmittel-Richtlinie (HeilM-RL), Zweiter Teil: Heilmittelkatalog",
-          "stand": "2025-05-15",
-          "gueltig_ab": "2025-08-05",
-          "link": "https://www.g-ba.de/richtlinien/12/"
-        }
-      ],
-      "code": "EX",
-      "verwandt": [
-        "allgemein/blankoverordnung-physiotherapie-schulter-icd",
-        "allgemein/hoechstmengen-heilmittel-diagnosegruppen",
-        "physiotherapie/langfristiger-heilmittelbedarf"
-      ]
-    },
-    "physiotherapie/diagnosegruppe-ge": {
-      "slug": "physiotherapie/diagnosegruppe-ge",
-      "url": "/daten/physiotherapie/diagnosegruppe-ge.html",
-      "kategorie": "physio",
-      "familie": "diagnosegruppe",
-      "datenfamilie": "diagnosegruppen",
-      "prioritaet": 999,
-      "titel": "Diagnosegruppe GE (Physiotherapie): Höchstmenge & Heilmittel",
-      "h1": "Diagnosegruppe GE – Arterielle Gefäßerkrankungen (bei konservativer Behandlung, nach interventioneller/operativer Behandlung)",
-      "abgleich_am": "2026-12-02",
-      "quellen": [
-        {
-          "herausgeber": "Gemeinsamer Bundesausschuss (G-BA)",
-          "titel": "Heilmittel-Richtlinie (HeilM-RL), Zweiter Teil: Heilmittelkatalog",
-          "stand": "2025-05-15",
-          "gueltig_ab": "2025-08-05",
-          "link": "https://www.g-ba.de/richtlinien/12/"
-        }
-      ],
-      "code": "GE",
-      "verwandt": [
-        "allgemein/hoechstmengen-heilmittel-diagnosegruppen",
-        "physiotherapie/langfristiger-heilmittelbedarf"
-      ]
-    },
-    "physiotherapie/diagnosegruppe-ly": {
-      "slug": "physiotherapie/diagnosegruppe-ly",
-      "url": "/daten/physiotherapie/diagnosegruppe-ly.html",
-      "kategorie": "physio",
-      "familie": "diagnosegruppe",
-      "datenfamilie": "diagnosegruppen",
-      "prioritaet": 999,
-      "titel": "Diagnosegruppe LY (Physiotherapie): Höchstmenge & Heilmittel",
-      "h1": "Diagnosegruppe LY – Lymphabflussstörungen",
-      "abgleich_am": "2026-12-02",
-      "quellen": [
-        {
-          "herausgeber": "Gemeinsamer Bundesausschuss (G-BA)",
-          "titel": "Heilmittel-Richtlinie (HeilM-RL), Zweiter Teil: Heilmittelkatalog",
-          "stand": "2025-05-15",
-          "gueltig_ab": "2025-08-05",
-          "link": "https://www.g-ba.de/richtlinien/12/"
-        }
-      ],
-      "code": "LY",
-      "verwandt": [
-        "allgemein/hoechstmengen-heilmittel-diagnosegruppen",
-        "physiotherapie/langfristiger-heilmittelbedarf"
-      ]
-    },
-    "physiotherapie/diagnosegruppe-pn": {
-      "slug": "physiotherapie/diagnosegruppe-pn",
-      "url": "/daten/physiotherapie/diagnosegruppe-pn.html",
-      "kategorie": "physio",
-      "familie": "diagnosegruppe",
-      "datenfamilie": "diagnosegruppen",
-      "prioritaet": 999,
-      "titel": "Diagnosegruppe PN (Physiotherapie): Höchstmenge & Heilmittel",
-      "h1": "Diagnosegruppe PN – Periphere Nervenläsionen / Muskelerkrankungen",
-      "abgleich_am": "2026-12-02",
-      "quellen": [
-        {
-          "herausgeber": "Gemeinsamer Bundesausschuss (G-BA)",
-          "titel": "Heilmittel-Richtlinie (HeilM-RL), Zweiter Teil: Heilmittelkatalog",
-          "stand": "2025-05-15",
-          "gueltig_ab": "2025-08-05",
-          "link": "https://www.g-ba.de/richtlinien/12/"
-        }
-      ],
-      "code": "PN",
-      "verwandt": [
-        "allgemein/hoechstmengen-heilmittel-diagnosegruppen",
-        "physiotherapie/langfristiger-heilmittelbedarf"
-      ]
-    },
-    "physiotherapie/diagnosegruppe-so1": {
-      "slug": "physiotherapie/diagnosegruppe-so1",
-      "url": "/daten/physiotherapie/diagnosegruppe-so1.html",
-      "kategorie": "physio",
-      "familie": "diagnosegruppe",
-      "datenfamilie": "diagnosegruppen",
-      "prioritaet": 999,
-      "titel": "Diagnosegruppe SO1 (Physiotherapie): Höchstmenge & Heilmittel",
-      "h1": "Diagnosegruppe SO1 – Störung der Dickdarmfunktion",
-      "abgleich_am": "2026-12-02",
-      "quellen": [
-        {
-          "herausgeber": "Gemeinsamer Bundesausschuss (G-BA)",
-          "titel": "Heilmittel-Richtlinie (HeilM-RL), Zweiter Teil: Heilmittelkatalog",
-          "stand": "2025-05-15",
-          "gueltig_ab": "2025-08-05",
-          "link": "https://www.g-ba.de/richtlinien/12/"
-        }
-      ],
-      "code": "SO1",
-      "verwandt": [
-        "allgemein/hoechstmengen-heilmittel-diagnosegruppen",
-        "physiotherapie/langfristiger-heilmittelbedarf"
-      ]
-    },
-    "physiotherapie/diagnosegruppe-so2": {
-      "slug": "physiotherapie/diagnosegruppe-so2",
-      "url": "/daten/physiotherapie/diagnosegruppe-so2.html",
-      "kategorie": "physio",
-      "familie": "diagnosegruppe",
-      "datenfamilie": "diagnosegruppen",
-      "prioritaet": 999,
-      "titel": "Diagnosegruppe SO2 (Physiotherapie): Höchstmenge & Heilmittel",
-      "h1": "Diagnosegruppe SO2 – Störungen der Ausscheidung (Stuhlinkontinenz, Harninkontinenz)",
-      "abgleich_am": "2026-12-02",
-      "quellen": [
-        {
-          "herausgeber": "Gemeinsamer Bundesausschuss (G-BA)",
-          "titel": "Heilmittel-Richtlinie (HeilM-RL), Zweiter Teil: Heilmittelkatalog",
-          "stand": "2025-05-15",
-          "gueltig_ab": "2025-08-05",
-          "link": "https://www.g-ba.de/richtlinien/12/"
-        }
-      ],
-      "code": "SO2",
-      "verwandt": [
-        "allgemein/hoechstmengen-heilmittel-diagnosegruppen",
-        "physiotherapie/langfristiger-heilmittelbedarf"
-      ]
-    },
-    "physiotherapie/diagnosegruppe-so3": {
-      "slug": "physiotherapie/diagnosegruppe-so3",
-      "url": "/daten/physiotherapie/diagnosegruppe-so3.html",
-      "kategorie": "physio",
-      "familie": "diagnosegruppe",
-      "datenfamilie": "diagnosegruppen",
-      "prioritaet": 999,
-      "titel": "Diagnosegruppe SO3 (Physiotherapie): Höchstmenge & Heilmittel",
-      "h1": "Diagnosegruppe SO3 – Schwindel unterschiedlicher Genese und Ätiologie",
-      "abgleich_am": "2026-12-02",
-      "quellen": [
-        {
-          "herausgeber": "Gemeinsamer Bundesausschuss (G-BA)",
-          "titel": "Heilmittel-Richtlinie (HeilM-RL), Zweiter Teil: Heilmittelkatalog",
-          "stand": "2025-05-15",
-          "gueltig_ab": "2025-08-05",
-          "link": "https://www.g-ba.de/richtlinien/12/"
-        }
-      ],
-      "code": "SO3",
-      "verwandt": [
-        "allgemein/hoechstmengen-heilmittel-diagnosegruppen",
-        "physiotherapie/langfristiger-heilmittelbedarf"
-      ]
-    },
-    "physiotherapie/diagnosegruppe-so4": {
-      "slug": "physiotherapie/diagnosegruppe-so4",
-      "url": "/daten/physiotherapie/diagnosegruppe-so4.html",
-      "kategorie": "physio",
-      "familie": "diagnosegruppe",
-      "datenfamilie": "diagnosegruppen",
-      "prioritaet": 999,
-      "titel": "Diagnosegruppe SO4 (Physiotherapie): Höchstmenge & Heilmittel",
-      "h1": "Diagnosegruppe SO4 – Sekundäre periphere trophische Störungen bei Erkrankungen - der peripheren Gefäße - des peripheren Nervensystems",
-      "abgleich_am": "2026-12-02",
-      "quellen": [
-        {
-          "herausgeber": "Gemeinsamer Bundesausschuss (G-BA)",
-          "titel": "Heilmittel-Richtlinie (HeilM-RL), Zweiter Teil: Heilmittelkatalog",
-          "stand": "2025-05-15",
-          "gueltig_ab": "2025-08-05",
-          "link": "https://www.g-ba.de/richtlinien/12/"
-        }
-      ],
-      "code": "SO4",
-      "verwandt": [
-        "allgemein/hoechstmengen-heilmittel-diagnosegruppen",
-        "physiotherapie/langfristiger-heilmittelbedarf"
-      ]
-    },
-    "physiotherapie/diagnosegruppe-so5": {
-      "slug": "physiotherapie/diagnosegruppe-so5",
-      "url": "/daten/physiotherapie/diagnosegruppe-so5.html",
-      "kategorie": "physio",
-      "familie": "diagnosegruppe",
-      "datenfamilie": "diagnosegruppen",
-      "prioritaet": 999,
-      "titel": "Diagnosegruppe SO5 (Physiotherapie): Höchstmenge & Heilmittel",
-      "h1": "Diagnosegruppe SO5 – - chronische Adnexitis - chronische Prostatitis",
-      "abgleich_am": "2026-12-02",
-      "quellen": [
-        {
-          "herausgeber": "Gemeinsamer Bundesausschuss (G-BA)",
-          "titel": "Heilmittel-Richtlinie (HeilM-RL), Zweiter Teil: Heilmittelkatalog",
-          "stand": "2025-05-15",
-          "gueltig_ab": "2025-08-05",
-          "link": "https://www.g-ba.de/richtlinien/12/"
-        }
-      ],
-      "code": "SO5",
-      "verwandt": [
-        "allgemein/hoechstmengen-heilmittel-diagnosegruppen"
-      ]
-    },
-    "physiotherapie/diagnosegruppe-ws": {
-      "slug": "physiotherapie/diagnosegruppe-ws",
-      "url": "/daten/physiotherapie/diagnosegruppe-ws.html",
-      "kategorie": "physio",
-      "familie": "diagnosegruppe",
-      "datenfamilie": "diagnosegruppen",
-      "prioritaet": 999,
-      "titel": "Diagnosegruppe WS (Physiotherapie): Höchstmenge & Heilmittel",
-      "h1": "Diagnosegruppe WS – Wirbelsäulenerkrankungen",
-      "abgleich_am": "2026-12-02",
-      "quellen": [
-        {
-          "herausgeber": "Gemeinsamer Bundesausschuss (G-BA)",
-          "titel": "Heilmittel-Richtlinie (HeilM-RL), Zweiter Teil: Heilmittelkatalog",
-          "stand": "2025-05-15",
-          "gueltig_ab": "2025-08-05",
-          "link": "https://www.g-ba.de/richtlinien/12/"
-        }
-      ],
-      "code": "WS",
-      "verwandt": [
-        "allgemein/hoechstmengen-heilmittel-diagnosegruppen",
-        "physiotherapie/langfristiger-heilmittelbedarf"
-      ]
-    },
-    "physiotherapie/diagnosegruppe-zn": {
-      "slug": "physiotherapie/diagnosegruppe-zn",
-      "url": "/daten/physiotherapie/diagnosegruppe-zn.html",
-      "kategorie": "physio",
-      "familie": "diagnosegruppe",
-      "datenfamilie": "diagnosegruppen",
-      "prioritaet": 999,
-      "titel": "Diagnosegruppe ZN (Physiotherapie): Höchstmenge & Heilmittel",
-      "h1": "Diagnosegruppe ZN – ZNS-Erkrankungen einschließlich des Rückenmarks/ Neuromuskuläre Erkrankungen",
-      "abgleich_am": "2026-12-02",
-      "quellen": [
-        {
-          "herausgeber": "Gemeinsamer Bundesausschuss (G-BA)",
-          "titel": "Heilmittel-Richtlinie (HeilM-RL), Zweiter Teil: Heilmittelkatalog",
-          "stand": "2025-05-15",
-          "gueltig_ab": "2025-08-05",
-          "link": "https://www.g-ba.de/richtlinien/12/"
-        }
-      ],
-      "code": "ZN",
-      "verwandt": [
-        "allgemein/hoechstmengen-heilmittel-diagnosegruppen",
-        "physiotherapie/langfristiger-heilmittelbedarf"
-      ]
-    },
-    "physiotherapie/langfristiger-heilmittelbedarf": {
-      "slug": "physiotherapie/langfristiger-heilmittelbedarf",
-      "url": "/daten/physiotherapie/langfristiger-heilmittelbedarf.html",
-      "kategorie": "physio",
-      "familie": "lhb",
-      "datenfamilie": "katalog",
-      "prioritaet": 999,
-      "titel": "Langfristiger Heilmittelbedarf Physiotherapie: ICD-10-Liste",
-      "h1": "Langfristiger Heilmittelbedarf & BVB – Physiotherapie",
-      "abgleich_am": null,
-      "quellen": [
-        {
-          "herausgeber": "Kassenärztliche Bundesvereinigung (KBV)",
-          "titel": "Diagnoseliste langfristiger Heilmittelbedarf und besonderer Verordnungsbedarf",
-          "stand": "2026-01-01",
-          "gueltig_ab": "2026-01-01",
-          "link": "https://www.kbv.de/documents/praxis/verordnungen/heilmittel/heilmittel-diagnoseliste.pdf"
-        }
-      ],
-      "diagnosegruppen": [
-        "AT",
-        "CS",
-        "EX",
-        "GE",
-        "LY",
-        "PN",
-        "SO1",
-        "SO2",
-        "SO3",
-        "SO4",
-        "WS",
-        "ZN"
-      ],
-      "verwandt": [
-        "allgemein/blankoverordnung-physiotherapie-schulter-icd",
-        "allgemein/hoechstmengen-heilmittel-diagnosegruppen",
-        "physiotherapie/diagnosegruppe-at",
-        "physiotherapie/diagnosegruppe-cs",
-        "physiotherapie/diagnosegruppe-ex",
-        "physiotherapie/diagnosegruppe-ge",
-        "physiotherapie/diagnosegruppe-ly",
-        "physiotherapie/diagnosegruppe-pn",
-        "physiotherapie/diagnosegruppe-so1",
-        "physiotherapie/diagnosegruppe-so2",
-        "physiotherapie/diagnosegruppe-so3",
-        "physiotherapie/diagnosegruppe-so4",
-        "physiotherapie/diagnosegruppe-ws",
-        "physiotherapie/diagnosegruppe-zn"
       ]
     },
     "physiotherapie/positionsnummer-20102": {
@@ -3129,256 +3914,6 @@
         "physiotherapie/positionsnummer-20405"
       ]
     },
-    "ergotherapie/diagnosegruppe-en1": {
-      "slug": "ergotherapie/diagnosegruppe-en1",
-      "url": "/daten/ergotherapie/diagnosegruppe-en1.html",
-      "kategorie": "ergo",
-      "familie": "diagnosegruppe",
-      "datenfamilie": "diagnosegruppen",
-      "prioritaet": 999,
-      "titel": "Diagnosegruppe EN1 (Ergotherapie): Höchstmenge & Heilmittel",
-      "h1": "Diagnosegruppe EN1 – ZNS-Erkrankungen (Gehirn) Entwicklungsstörungen",
-      "abgleich_am": "2026-12-02",
-      "quellen": [
-        {
-          "herausgeber": "Gemeinsamer Bundesausschuss (G-BA)",
-          "titel": "Heilmittel-Richtlinie (HeilM-RL), Zweiter Teil: Heilmittelkatalog",
-          "stand": "2025-05-15",
-          "gueltig_ab": "2025-08-05",
-          "link": "https://www.g-ba.de/richtlinien/12/"
-        }
-      ],
-      "code": "EN1",
-      "verwandt": [
-        "allgemein/hoechstmengen-heilmittel-diagnosegruppen",
-        "ergotherapie/langfristiger-heilmittelbedarf"
-      ]
-    },
-    "ergotherapie/diagnosegruppe-en2": {
-      "slug": "ergotherapie/diagnosegruppe-en2",
-      "url": "/daten/ergotherapie/diagnosegruppe-en2.html",
-      "kategorie": "ergo",
-      "familie": "diagnosegruppe",
-      "datenfamilie": "diagnosegruppen",
-      "prioritaet": 999,
-      "titel": "Diagnosegruppe EN2 (Ergotherapie): Höchstmenge & Heilmittel",
-      "h1": "Diagnosegruppe EN2 – ZNS-Erkrankungen (Rückenmark)/ Neuromuskuläre Erkrankungen",
-      "abgleich_am": "2026-12-02",
-      "quellen": [
-        {
-          "herausgeber": "Gemeinsamer Bundesausschuss (G-BA)",
-          "titel": "Heilmittel-Richtlinie (HeilM-RL), Zweiter Teil: Heilmittelkatalog",
-          "stand": "2025-05-15",
-          "gueltig_ab": "2025-08-05",
-          "link": "https://www.g-ba.de/richtlinien/12/"
-        }
-      ],
-      "code": "EN2",
-      "verwandt": [
-        "allgemein/hoechstmengen-heilmittel-diagnosegruppen",
-        "ergotherapie/langfristiger-heilmittelbedarf"
-      ]
-    },
-    "ergotherapie/diagnosegruppe-en3": {
-      "slug": "ergotherapie/diagnosegruppe-en3",
-      "url": "/daten/ergotherapie/diagnosegruppe-en3.html",
-      "kategorie": "ergo",
-      "familie": "diagnosegruppe",
-      "datenfamilie": "diagnosegruppen",
-      "prioritaet": 999,
-      "titel": "Diagnosegruppe EN3 (Ergotherapie): Höchstmenge & Heilmittel",
-      "h1": "Diagnosegruppe EN3 – Periphere Nervenläsionen/ Muskelerkrankungen",
-      "abgleich_am": "2026-12-02",
-      "quellen": [
-        {
-          "herausgeber": "Gemeinsamer Bundesausschuss (G-BA)",
-          "titel": "Heilmittel-Richtlinie (HeilM-RL), Zweiter Teil: Heilmittelkatalog",
-          "stand": "2025-05-15",
-          "gueltig_ab": "2025-08-05",
-          "link": "https://www.g-ba.de/richtlinien/12/"
-        }
-      ],
-      "code": "EN3",
-      "verwandt": [
-        "allgemein/hoechstmengen-heilmittel-diagnosegruppen",
-        "ergotherapie/langfristiger-heilmittelbedarf"
-      ]
-    },
-    "ergotherapie/diagnosegruppe-ps1": {
-      "slug": "ergotherapie/diagnosegruppe-ps1",
-      "url": "/daten/ergotherapie/diagnosegruppe-ps1.html",
-      "kategorie": "ergo",
-      "familie": "diagnosegruppe",
-      "datenfamilie": "diagnosegruppen",
-      "prioritaet": 999,
-      "titel": "Diagnosegruppe PS1 (Ergotherapie): Höchstmenge & Heilmittel",
-      "h1": "Diagnosegruppe PS1 – Entwicklungs-, Verhaltens- und emotionale Störungen mit Beginn in Kindheit und Jugend",
-      "abgleich_am": "2026-12-02",
-      "quellen": [
-        {
-          "herausgeber": "Gemeinsamer Bundesausschuss (G-BA)",
-          "titel": "Heilmittel-Richtlinie (HeilM-RL), Zweiter Teil: Heilmittelkatalog",
-          "stand": "2025-05-15",
-          "gueltig_ab": "2025-08-05",
-          "link": "https://www.g-ba.de/richtlinien/12/"
-        }
-      ],
-      "code": "PS1",
-      "verwandt": [
-        "allgemein/hoechstmengen-heilmittel-diagnosegruppen",
-        "ergotherapie/langfristiger-heilmittelbedarf"
-      ]
-    },
-    "ergotherapie/diagnosegruppe-ps2": {
-      "slug": "ergotherapie/diagnosegruppe-ps2",
-      "url": "/daten/ergotherapie/diagnosegruppe-ps2.html",
-      "kategorie": "ergo",
-      "familie": "diagnosegruppe",
-      "datenfamilie": "diagnosegruppen",
-      "prioritaet": 999,
-      "titel": "Diagnosegruppe PS2 (Ergotherapie): Höchstmenge & Heilmittel",
-      "h1": "Diagnosegruppe PS2 – Neurotische, Belastungs-, somatoforme und Persönlichkeitsstörungen",
-      "abgleich_am": "2026-12-02",
-      "quellen": [
-        {
-          "herausgeber": "Gemeinsamer Bundesausschuss (G-BA)",
-          "titel": "Heilmittel-Richtlinie (HeilM-RL), Zweiter Teil: Heilmittelkatalog",
-          "stand": "2025-05-15",
-          "gueltig_ab": "2025-08-05",
-          "link": "https://www.g-ba.de/richtlinien/12/"
-        }
-      ],
-      "code": "PS2",
-      "verwandt": [
-        "allgemein/hoechstmengen-heilmittel-diagnosegruppen",
-        "ergotherapie/langfristiger-heilmittelbedarf"
-      ]
-    },
-    "ergotherapie/diagnosegruppe-ps3": {
-      "slug": "ergotherapie/diagnosegruppe-ps3",
-      "url": "/daten/ergotherapie/diagnosegruppe-ps3.html",
-      "kategorie": "ergo",
-      "familie": "diagnosegruppe",
-      "datenfamilie": "diagnosegruppen",
-      "prioritaet": 999,
-      "titel": "Diagnosegruppe PS3 (Ergotherapie): Höchstmenge & Heilmittel",
-      "h1": "Diagnosegruppe PS3 – Wahnhafte und affektive Störungen/ Abhängigkeitserkrankungen",
-      "abgleich_am": "2026-12-02",
-      "quellen": [
-        {
-          "herausgeber": "Gemeinsamer Bundesausschuss (G-BA)",
-          "titel": "Heilmittel-Richtlinie (HeilM-RL), Zweiter Teil: Heilmittelkatalog",
-          "stand": "2025-05-15",
-          "gueltig_ab": "2025-08-05",
-          "link": "https://www.g-ba.de/richtlinien/12/"
-        }
-      ],
-      "code": "PS3",
-      "verwandt": [
-        "allgemein/hoechstmengen-heilmittel-diagnosegruppen",
-        "ergotherapie/langfristiger-heilmittelbedarf"
-      ]
-    },
-    "ergotherapie/diagnosegruppe-ps4": {
-      "slug": "ergotherapie/diagnosegruppe-ps4",
-      "url": "/daten/ergotherapie/diagnosegruppe-ps4.html",
-      "kategorie": "ergo",
-      "familie": "diagnosegruppe",
-      "datenfamilie": "diagnosegruppen",
-      "prioritaet": 999,
-      "titel": "Diagnosegruppe PS4 (Ergotherapie): Höchstmenge & Heilmittel",
-      "h1": "Diagnosegruppe PS4 – Dementielle Syndrome",
-      "abgleich_am": "2026-12-02",
-      "quellen": [
-        {
-          "herausgeber": "Gemeinsamer Bundesausschuss (G-BA)",
-          "titel": "Heilmittel-Richtlinie (HeilM-RL), Zweiter Teil: Heilmittelkatalog",
-          "stand": "2025-05-15",
-          "gueltig_ab": "2025-08-05",
-          "link": "https://www.g-ba.de/richtlinien/12/"
-        }
-      ],
-      "code": "PS4",
-      "verwandt": [
-        "allgemein/hoechstmengen-heilmittel-diagnosegruppen",
-        "ergotherapie/langfristiger-heilmittelbedarf"
-      ]
-    },
-    "ergotherapie/diagnosegruppe-sb1": {
-      "slug": "ergotherapie/diagnosegruppe-sb1",
-      "url": "/daten/ergotherapie/diagnosegruppe-sb1.html",
-      "kategorie": "ergo",
-      "familie": "diagnosegruppe",
-      "datenfamilie": "diagnosegruppen",
-      "prioritaet": 999,
-      "titel": "Diagnosegruppe SB1 (Ergotherapie): Höchstmenge & Heilmittel",
-      "h1": "Diagnosegruppe SB1 – Erkrankungen der Wirbelsäule, Gelenke und Extremitäten (mit motorisch-funktionellen Schädigungen)",
-      "abgleich_am": "2026-12-02",
-      "quellen": [
-        {
-          "herausgeber": "Gemeinsamer Bundesausschuss (G-BA)",
-          "titel": "Heilmittel-Richtlinie (HeilM-RL), Zweiter Teil: Heilmittelkatalog",
-          "stand": "2025-05-15",
-          "gueltig_ab": "2025-08-05",
-          "link": "https://www.g-ba.de/richtlinien/12/"
-        }
-      ],
-      "code": "SB1",
-      "verwandt": [
-        "allgemein/hoechstmengen-heilmittel-diagnosegruppen",
-        "ergotherapie/langfristiger-heilmittelbedarf"
-      ]
-    },
-    "ergotherapie/diagnosegruppe-sb2": {
-      "slug": "ergotherapie/diagnosegruppe-sb2",
-      "url": "/daten/ergotherapie/diagnosegruppe-sb2.html",
-      "kategorie": "ergo",
-      "familie": "diagnosegruppe",
-      "datenfamilie": "diagnosegruppen",
-      "prioritaet": 999,
-      "titel": "Diagnosegruppe SB2 (Ergotherapie): Höchstmenge & Heilmittel",
-      "h1": "Diagnosegruppe SB2 – Erkrankungen der Wirbelsäule, Gelenke und Extremitäten (mit motorisch-funktionellen und sensomotorisch-perzeptiven Schädigungen)",
-      "abgleich_am": "2026-12-02",
-      "quellen": [
-        {
-          "herausgeber": "Gemeinsamer Bundesausschuss (G-BA)",
-          "titel": "Heilmittel-Richtlinie (HeilM-RL), Zweiter Teil: Heilmittelkatalog",
-          "stand": "2025-05-15",
-          "gueltig_ab": "2025-08-05",
-          "link": "https://www.g-ba.de/richtlinien/12/"
-        }
-      ],
-      "code": "SB2",
-      "verwandt": [
-        "allgemein/hoechstmengen-heilmittel-diagnosegruppen",
-        "ergotherapie/langfristiger-heilmittelbedarf"
-      ]
-    },
-    "ergotherapie/diagnosegruppe-sb3": {
-      "slug": "ergotherapie/diagnosegruppe-sb3",
-      "url": "/daten/ergotherapie/diagnosegruppe-sb3.html",
-      "kategorie": "ergo",
-      "familie": "diagnosegruppe",
-      "datenfamilie": "diagnosegruppen",
-      "prioritaet": 999,
-      "titel": "Diagnosegruppe SB3 (Ergotherapie): Höchstmenge & Heilmittel",
-      "h1": "Diagnosegruppe SB3 – System- und Autoimmunerkrankungen mit Bindegewebe-, Muskel- und Gefäßbeteiligung (mit motorisch-funktionellen/ sensomotorisch-perzeptiven Schädigungen)",
-      "abgleich_am": "2026-12-02",
-      "quellen": [
-        {
-          "herausgeber": "Gemeinsamer Bundesausschuss (G-BA)",
-          "titel": "Heilmittel-Richtlinie (HeilM-RL), Zweiter Teil: Heilmittelkatalog",
-          "stand": "2025-05-15",
-          "gueltig_ab": "2025-08-05",
-          "link": "https://www.g-ba.de/richtlinien/12/"
-        }
-      ],
-      "code": "SB3",
-      "verwandt": [
-        "allgemein/hoechstmengen-heilmittel-diagnosegruppen",
-        "ergotherapie/langfristiger-heilmittelbedarf"
-      ]
-    },
     "ergotherapie/blankoverordnung": {
       "slug": "ergotherapie/blankoverordnung",
       "url": "/daten/ergotherapie/blankoverordnung.html",
@@ -3417,10 +3952,7 @@
       "verwandt": [
         "ergotherapie/blankoverordnung-ps3",
         "ergotherapie/blankoverordnung-ps4",
-        "ergotherapie/blankoverordnung-sb1",
-        "ergotherapie/diagnosegruppe-ps3",
-        "ergotherapie/diagnosegruppe-ps4",
-        "ergotherapie/diagnosegruppe-sb1"
+        "ergotherapie/blankoverordnung-sb1"
       ]
     },
     "ergotherapie/blankoverordnung-ps3": {
@@ -3462,8 +3994,7 @@
       "verwandt": [
         "ergotherapie/blankoverordnung",
         "ergotherapie/blankoverordnung-ps4",
-        "ergotherapie/blankoverordnung-sb1",
-        "ergotherapie/diagnosegruppe-ps3"
+        "ergotherapie/blankoverordnung-sb1"
       ]
     },
     "ergotherapie/blankoverordnung-ps4": {
@@ -3505,8 +4036,7 @@
       "verwandt": [
         "ergotherapie/blankoverordnung",
         "ergotherapie/blankoverordnung-ps3",
-        "ergotherapie/blankoverordnung-sb1",
-        "ergotherapie/diagnosegruppe-ps4"
+        "ergotherapie/blankoverordnung-sb1"
       ]
     },
     "ergotherapie/blankoverordnung-sb1": {
@@ -3548,53 +4078,7 @@
       "verwandt": [
         "ergotherapie/blankoverordnung",
         "ergotherapie/blankoverordnung-ps3",
-        "ergotherapie/blankoverordnung-ps4",
-        "ergotherapie/diagnosegruppe-sb1"
-      ]
-    },
-    "ergotherapie/langfristiger-heilmittelbedarf": {
-      "slug": "ergotherapie/langfristiger-heilmittelbedarf",
-      "url": "/daten/ergotherapie/langfristiger-heilmittelbedarf.html",
-      "kategorie": "ergo",
-      "familie": "lhb",
-      "datenfamilie": "katalog",
-      "prioritaet": 999,
-      "titel": "Langfristiger Heilmittelbedarf Ergotherapie: ICD-10-Liste",
-      "h1": "Langfristiger Heilmittelbedarf & BVB – Ergotherapie",
-      "abgleich_am": null,
-      "quellen": [
-        {
-          "herausgeber": "Kassenärztliche Bundesvereinigung (KBV)",
-          "titel": "Diagnoseliste langfristiger Heilmittelbedarf und besonderer Verordnungsbedarf",
-          "stand": "2026-01-01",
-          "gueltig_ab": "2026-01-01",
-          "link": "https://www.kbv.de/documents/praxis/verordnungen/heilmittel/heilmittel-diagnoseliste.pdf"
-        }
-      ],
-      "diagnosegruppen": [
-        "EN1",
-        "EN2",
-        "EN3",
-        "PS1",
-        "PS2",
-        "PS3",
-        "PS4",
-        "SB1",
-        "SB2",
-        "SB3"
-      ],
-      "verwandt": [
-        "allgemein/hoechstmengen-heilmittel-diagnosegruppen",
-        "ergotherapie/diagnosegruppe-en1",
-        "ergotherapie/diagnosegruppe-en2",
-        "ergotherapie/diagnosegruppe-en3",
-        "ergotherapie/diagnosegruppe-ps1",
-        "ergotherapie/diagnosegruppe-ps2",
-        "ergotherapie/diagnosegruppe-ps3",
-        "ergotherapie/diagnosegruppe-ps4",
-        "ergotherapie/diagnosegruppe-sb1",
-        "ergotherapie/diagnosegruppe-sb2",
-        "ergotherapie/diagnosegruppe-sb3"
+        "ergotherapie/blankoverordnung-ps4"
       ]
     },
     "ergotherapie/positionsnummer-54002": {
@@ -4705,400 +5189,6 @@
         "ergotherapie/positionsnummer-54301"
       ]
     },
-    "logopaedie/diagnosegruppe-re1": {
-      "slug": "logopaedie/diagnosegruppe-re1",
-      "url": "/daten/logopaedie/diagnosegruppe-re1.html",
-      "kategorie": "logo",
-      "familie": "diagnosegruppe",
-      "datenfamilie": "diagnosegruppen",
-      "prioritaet": 999,
-      "titel": "Diagnosegruppe RE1 (Logopädie): Höchstmenge & Heilmittel",
-      "h1": "Diagnosegruppe RE1 – Störungen des Redeflusses – Stottern",
-      "abgleich_am": "2026-12-02",
-      "quellen": [
-        {
-          "herausgeber": "Gemeinsamer Bundesausschuss (G-BA)",
-          "titel": "Heilmittel-Richtlinie (HeilM-RL), Zweiter Teil: Heilmittelkatalog",
-          "stand": "2025-05-15",
-          "gueltig_ab": "2025-08-05",
-          "link": "https://www.g-ba.de/richtlinien/12/"
-        }
-      ],
-      "code": "RE1",
-      "verwandt": [
-        "allgemein/hoechstmengen-heilmittel-diagnosegruppen",
-        "logopaedie/langfristiger-heilmittelbedarf"
-      ]
-    },
-    "logopaedie/diagnosegruppe-re2": {
-      "slug": "logopaedie/diagnosegruppe-re2",
-      "url": "/daten/logopaedie/diagnosegruppe-re2.html",
-      "kategorie": "logo",
-      "familie": "diagnosegruppe",
-      "datenfamilie": "diagnosegruppen",
-      "prioritaet": 999,
-      "titel": "Diagnosegruppe RE2 (Logopädie): Höchstmenge & Heilmittel",
-      "h1": "Diagnosegruppe RE2 – Störungen des Redeflusses – Poltern",
-      "abgleich_am": "2026-12-02",
-      "quellen": [
-        {
-          "herausgeber": "Gemeinsamer Bundesausschuss (G-BA)",
-          "titel": "Heilmittel-Richtlinie (HeilM-RL), Zweiter Teil: Heilmittelkatalog",
-          "stand": "2025-05-15",
-          "gueltig_ab": "2025-08-05",
-          "link": "https://www.g-ba.de/richtlinien/12/"
-        }
-      ],
-      "code": "RE2",
-      "verwandt": [
-        "allgemein/hoechstmengen-heilmittel-diagnosegruppen",
-        "logopaedie/langfristiger-heilmittelbedarf"
-      ]
-    },
-    "logopaedie/diagnosegruppe-sc": {
-      "slug": "logopaedie/diagnosegruppe-sc",
-      "url": "/daten/logopaedie/diagnosegruppe-sc.html",
-      "kategorie": "logo",
-      "familie": "diagnosegruppe",
-      "datenfamilie": "diagnosegruppen",
-      "prioritaet": 999,
-      "titel": "Diagnosegruppe SC (Logopädie): Höchstmenge & Heilmittel",
-      "h1": "Diagnosegruppe SC – Krankhafte Störungen des Schluckaktes – Dysphagie (Schluckstörung)",
-      "abgleich_am": "2026-12-02",
-      "quellen": [
-        {
-          "herausgeber": "Gemeinsamer Bundesausschuss (G-BA)",
-          "titel": "Heilmittel-Richtlinie (HeilM-RL), Zweiter Teil: Heilmittelkatalog",
-          "stand": "2025-05-15",
-          "gueltig_ab": "2025-08-05",
-          "link": "https://www.g-ba.de/richtlinien/12/"
-        }
-      ],
-      "code": "SC",
-      "verwandt": [
-        "allgemein/hoechstmengen-heilmittel-diagnosegruppen",
-        "logopaedie/langfristiger-heilmittelbedarf"
-      ]
-    },
-    "logopaedie/diagnosegruppe-sf": {
-      "slug": "logopaedie/diagnosegruppe-sf",
-      "url": "/daten/logopaedie/diagnosegruppe-sf.html",
-      "kategorie": "logo",
-      "familie": "diagnosegruppe",
-      "datenfamilie": "diagnosegruppen",
-      "prioritaet": 999,
-      "titel": "Diagnosegruppe SF (Logopädie): Höchstmenge & Heilmittel",
-      "h1": "Diagnosegruppe SF – Störungen der Stimm- und Sprechfunktion – Rhinophonie",
-      "abgleich_am": "2026-12-02",
-      "quellen": [
-        {
-          "herausgeber": "Gemeinsamer Bundesausschuss (G-BA)",
-          "titel": "Heilmittel-Richtlinie (HeilM-RL), Zweiter Teil: Heilmittelkatalog",
-          "stand": "2025-05-15",
-          "gueltig_ab": "2025-08-05",
-          "link": "https://www.g-ba.de/richtlinien/12/"
-        }
-      ],
-      "code": "SF",
-      "verwandt": [
-        "allgemein/hoechstmengen-heilmittel-diagnosegruppen",
-        "logopaedie/langfristiger-heilmittelbedarf"
-      ]
-    },
-    "logopaedie/diagnosegruppe-sp1": {
-      "slug": "logopaedie/diagnosegruppe-sp1",
-      "url": "/daten/logopaedie/diagnosegruppe-sp1.html",
-      "kategorie": "logo",
-      "familie": "diagnosegruppe",
-      "datenfamilie": "diagnosegruppen",
-      "prioritaet": 999,
-      "titel": "Diagnosegruppe SP1 (Logopädie): Höchstmenge & Heilmittel",
-      "h1": "Diagnosegruppe SP1 – Störungen der Sprache vor Abschluss der Sprachentwicklung",
-      "abgleich_am": "2026-12-02",
-      "quellen": [
-        {
-          "herausgeber": "Gemeinsamer Bundesausschuss (G-BA)",
-          "titel": "Heilmittel-Richtlinie (HeilM-RL), Zweiter Teil: Heilmittelkatalog",
-          "stand": "2025-05-15",
-          "gueltig_ab": "2025-08-05",
-          "link": "https://www.g-ba.de/richtlinien/12/"
-        }
-      ],
-      "code": "SP1",
-      "verwandt": [
-        "allgemein/hoechstmengen-heilmittel-diagnosegruppen",
-        "logopaedie/langfristiger-heilmittelbedarf"
-      ]
-    },
-    "logopaedie/diagnosegruppe-sp2": {
-      "slug": "logopaedie/diagnosegruppe-sp2",
-      "url": "/daten/logopaedie/diagnosegruppe-sp2.html",
-      "kategorie": "logo",
-      "familie": "diagnosegruppe",
-      "datenfamilie": "diagnosegruppen",
-      "prioritaet": 999,
-      "titel": "Diagnosegruppe SP2 (Logopädie): Höchstmenge & Heilmittel",
-      "h1": "Diagnosegruppe SP2 – Störungen der auditiven Wahrnehmung",
-      "abgleich_am": "2026-12-02",
-      "quellen": [
-        {
-          "herausgeber": "Gemeinsamer Bundesausschuss (G-BA)",
-          "titel": "Heilmittel-Richtlinie (HeilM-RL), Zweiter Teil: Heilmittelkatalog",
-          "stand": "2025-05-15",
-          "gueltig_ab": "2025-08-05",
-          "link": "https://www.g-ba.de/richtlinien/12/"
-        }
-      ],
-      "code": "SP2",
-      "verwandt": [
-        "allgemein/hoechstmengen-heilmittel-diagnosegruppen",
-        "logopaedie/langfristiger-heilmittelbedarf"
-      ]
-    },
-    "logopaedie/diagnosegruppe-sp3": {
-      "slug": "logopaedie/diagnosegruppe-sp3",
-      "url": "/daten/logopaedie/diagnosegruppe-sp3.html",
-      "kategorie": "logo",
-      "familie": "diagnosegruppe",
-      "datenfamilie": "diagnosegruppen",
-      "prioritaet": 999,
-      "titel": "Diagnosegruppe SP3 (Logopädie): Höchstmenge & Heilmittel",
-      "h1": "Diagnosegruppe SP3 – Störungen der Artikulation, Dyslalie",
-      "abgleich_am": "2026-12-02",
-      "quellen": [
-        {
-          "herausgeber": "Gemeinsamer Bundesausschuss (G-BA)",
-          "titel": "Heilmittel-Richtlinie (HeilM-RL), Zweiter Teil: Heilmittelkatalog",
-          "stand": "2025-05-15",
-          "gueltig_ab": "2025-08-05",
-          "link": "https://www.g-ba.de/richtlinien/12/"
-        }
-      ],
-      "code": "SP3",
-      "verwandt": [
-        "allgemein/hoechstmengen-heilmittel-diagnosegruppen",
-        "logopaedie/langfristiger-heilmittelbedarf"
-      ]
-    },
-    "logopaedie/diagnosegruppe-sp4": {
-      "slug": "logopaedie/diagnosegruppe-sp4",
-      "url": "/daten/logopaedie/diagnosegruppe-sp4.html",
-      "kategorie": "logo",
-      "familie": "diagnosegruppe",
-      "datenfamilie": "diagnosegruppen",
-      "prioritaet": 999,
-      "titel": "Diagnosegruppe SP4 (Logopädie): Höchstmenge & Heilmittel",
-      "h1": "Diagnosegruppe SP4 – Störungen des Sprechens/der Sprache bei hochgradiger Schwerhörigkeit oder Taubheit",
-      "abgleich_am": "2026-12-02",
-      "quellen": [
-        {
-          "herausgeber": "Gemeinsamer Bundesausschuss (G-BA)",
-          "titel": "Heilmittel-Richtlinie (HeilM-RL), Zweiter Teil: Heilmittelkatalog",
-          "stand": "2025-05-15",
-          "gueltig_ab": "2025-08-05",
-          "link": "https://www.g-ba.de/richtlinien/12/"
-        }
-      ],
-      "code": "SP4",
-      "verwandt": [
-        "allgemein/hoechstmengen-heilmittel-diagnosegruppen",
-        "logopaedie/langfristiger-heilmittelbedarf"
-      ]
-    },
-    "logopaedie/diagnosegruppe-sp5": {
-      "slug": "logopaedie/diagnosegruppe-sp5",
-      "url": "/daten/logopaedie/diagnosegruppe-sp5.html",
-      "kategorie": "logo",
-      "familie": "diagnosegruppe",
-      "datenfamilie": "diagnosegruppen",
-      "prioritaet": 999,
-      "titel": "Diagnosegruppe SP5 (Logopädie): Höchstmenge & Heilmittel",
-      "h1": "Diagnosegruppe SP5 – Störungen der Sprache nach Abschluss der Sprachentwicklung – Aphasien und Dysphasien",
-      "abgleich_am": "2026-12-02",
-      "quellen": [
-        {
-          "herausgeber": "Gemeinsamer Bundesausschuss (G-BA)",
-          "titel": "Heilmittel-Richtlinie (HeilM-RL), Zweiter Teil: Heilmittelkatalog",
-          "stand": "2025-05-15",
-          "gueltig_ab": "2025-08-05",
-          "link": "https://www.g-ba.de/richtlinien/12/"
-        }
-      ],
-      "code": "SP5",
-      "verwandt": [
-        "allgemein/hoechstmengen-heilmittel-diagnosegruppen",
-        "logopaedie/langfristiger-heilmittelbedarf"
-      ]
-    },
-    "logopaedie/diagnosegruppe-sp6": {
-      "slug": "logopaedie/diagnosegruppe-sp6",
-      "url": "/daten/logopaedie/diagnosegruppe-sp6.html",
-      "kategorie": "logo",
-      "familie": "diagnosegruppe",
-      "datenfamilie": "diagnosegruppen",
-      "prioritaet": 999,
-      "titel": "Diagnosegruppe SP6 (Logopädie): Höchstmenge & Heilmittel",
-      "h1": "Diagnosegruppe SP6 – Störungen der Sprechmotorik – Dysarthrie/Dysarthrophonie/ Sprechapraxie",
-      "abgleich_am": "2026-12-02",
-      "quellen": [
-        {
-          "herausgeber": "Gemeinsamer Bundesausschuss (G-BA)",
-          "titel": "Heilmittel-Richtlinie (HeilM-RL), Zweiter Teil: Heilmittelkatalog",
-          "stand": "2025-05-15",
-          "gueltig_ab": "2025-08-05",
-          "link": "https://www.g-ba.de/richtlinien/12/"
-        }
-      ],
-      "code": "SP6",
-      "verwandt": [
-        "allgemein/hoechstmengen-heilmittel-diagnosegruppen",
-        "logopaedie/langfristiger-heilmittelbedarf"
-      ]
-    },
-    "logopaedie/diagnosegruppe-st1": {
-      "slug": "logopaedie/diagnosegruppe-st1",
-      "url": "/daten/logopaedie/diagnosegruppe-st1.html",
-      "kategorie": "logo",
-      "familie": "diagnosegruppe",
-      "datenfamilie": "diagnosegruppen",
-      "prioritaet": 999,
-      "titel": "Diagnosegruppe ST1 (Logopädie): Höchstmenge & Heilmittel",
-      "h1": "Diagnosegruppe ST1 – Organisch bedingte Erkrankungen der Stimme",
-      "abgleich_am": "2026-12-02",
-      "quellen": [
-        {
-          "herausgeber": "Gemeinsamer Bundesausschuss (G-BA)",
-          "titel": "Heilmittel-Richtlinie (HeilM-RL), Zweiter Teil: Heilmittelkatalog",
-          "stand": "2025-05-15",
-          "gueltig_ab": "2025-08-05",
-          "link": "https://www.g-ba.de/richtlinien/12/"
-        }
-      ],
-      "code": "ST1",
-      "verwandt": [
-        "allgemein/hoechstmengen-heilmittel-diagnosegruppen",
-        "logopaedie/langfristiger-heilmittelbedarf"
-      ]
-    },
-    "logopaedie/diagnosegruppe-st2": {
-      "slug": "logopaedie/diagnosegruppe-st2",
-      "url": "/daten/logopaedie/diagnosegruppe-st2.html",
-      "kategorie": "logo",
-      "familie": "diagnosegruppe",
-      "datenfamilie": "diagnosegruppen",
-      "prioritaet": 999,
-      "titel": "Diagnosegruppe ST2 (Logopädie): Höchstmenge & Heilmittel",
-      "h1": "Diagnosegruppe ST2 – Funktionell bedingte Erkrankungen der Stimme",
-      "abgleich_am": "2026-12-02",
-      "quellen": [
-        {
-          "herausgeber": "Gemeinsamer Bundesausschuss (G-BA)",
-          "titel": "Heilmittel-Richtlinie (HeilM-RL), Zweiter Teil: Heilmittelkatalog",
-          "stand": "2025-05-15",
-          "gueltig_ab": "2025-08-05",
-          "link": "https://www.g-ba.de/richtlinien/12/"
-        }
-      ],
-      "code": "ST2",
-      "verwandt": [
-        "allgemein/hoechstmengen-heilmittel-diagnosegruppen"
-      ]
-    },
-    "logopaedie/diagnosegruppe-st3": {
-      "slug": "logopaedie/diagnosegruppe-st3",
-      "url": "/daten/logopaedie/diagnosegruppe-st3.html",
-      "kategorie": "logo",
-      "familie": "diagnosegruppe",
-      "datenfamilie": "diagnosegruppen",
-      "prioritaet": 999,
-      "titel": "Diagnosegruppe ST3 (Logopädie): Höchstmenge & Heilmittel",
-      "h1": "Diagnosegruppe ST3 – Psychogene Aphonie",
-      "abgleich_am": "2026-12-02",
-      "quellen": [
-        {
-          "herausgeber": "Gemeinsamer Bundesausschuss (G-BA)",
-          "titel": "Heilmittel-Richtlinie (HeilM-RL), Zweiter Teil: Heilmittelkatalog",
-          "stand": "2025-05-15",
-          "gueltig_ab": "2025-08-05",
-          "link": "https://www.g-ba.de/richtlinien/12/"
-        }
-      ],
-      "code": "ST3",
-      "verwandt": [
-        "allgemein/hoechstmengen-heilmittel-diagnosegruppen"
-      ]
-    },
-    "logopaedie/diagnosegruppe-st4": {
-      "slug": "logopaedie/diagnosegruppe-st4",
-      "url": "/daten/logopaedie/diagnosegruppe-st4.html",
-      "kategorie": "logo",
-      "familie": "diagnosegruppe",
-      "datenfamilie": "diagnosegruppen",
-      "prioritaet": 999,
-      "titel": "Diagnosegruppe ST4 (Logopädie): Höchstmenge & Heilmittel",
-      "h1": "Diagnosegruppe ST4 – Psychogene Dysphonie",
-      "abgleich_am": "2026-12-02",
-      "quellen": [
-        {
-          "herausgeber": "Gemeinsamer Bundesausschuss (G-BA)",
-          "titel": "Heilmittel-Richtlinie (HeilM-RL), Zweiter Teil: Heilmittelkatalog",
-          "stand": "2025-05-15",
-          "gueltig_ab": "2025-08-05",
-          "link": "https://www.g-ba.de/richtlinien/12/"
-        }
-      ],
-      "code": "ST4",
-      "verwandt": [
-        "allgemein/hoechstmengen-heilmittel-diagnosegruppen"
-      ]
-    },
-    "logopaedie/langfristiger-heilmittelbedarf": {
-      "slug": "logopaedie/langfristiger-heilmittelbedarf",
-      "url": "/daten/logopaedie/langfristiger-heilmittelbedarf.html",
-      "kategorie": "logo",
-      "familie": "lhb",
-      "datenfamilie": "katalog",
-      "prioritaet": 999,
-      "titel": "Langfristiger Heilmittelbedarf Logopädie: ICD-10-Liste",
-      "h1": "Langfristiger Heilmittelbedarf & BVB – Logopädie",
-      "abgleich_am": null,
-      "quellen": [
-        {
-          "herausgeber": "Kassenärztliche Bundesvereinigung (KBV)",
-          "titel": "Diagnoseliste langfristiger Heilmittelbedarf und besonderer Verordnungsbedarf",
-          "stand": "2026-01-01",
-          "gueltig_ab": "2026-01-01",
-          "link": "https://www.kbv.de/documents/praxis/verordnungen/heilmittel/heilmittel-diagnoseliste.pdf"
-        }
-      ],
-      "diagnosegruppen": [
-        "RE1",
-        "RE2",
-        "SC",
-        "SF",
-        "SP1",
-        "SP2",
-        "SP3",
-        "SP4",
-        "SP5",
-        "SP6",
-        "ST1"
-      ],
-      "verwandt": [
-        "allgemein/hoechstmengen-heilmittel-diagnosegruppen",
-        "logopaedie/diagnosegruppe-re1",
-        "logopaedie/diagnosegruppe-re2",
-        "logopaedie/diagnosegruppe-sc",
-        "logopaedie/diagnosegruppe-sf",
-        "logopaedie/diagnosegruppe-sp1",
-        "logopaedie/diagnosegruppe-sp2",
-        "logopaedie/diagnosegruppe-sp3",
-        "logopaedie/diagnosegruppe-sp4",
-        "logopaedie/diagnosegruppe-sp5",
-        "logopaedie/diagnosegruppe-sp6",
-        "logopaedie/diagnosegruppe-st1"
-      ]
-    },
     "logopaedie/positionsnummer-33010": {
       "slug": "logopaedie/positionsnummer-33010",
       "url": "/daten/logopaedie/positionsnummer-33010.html",
@@ -5760,102 +5850,6 @@
       "verwandt": [
         "logopaedie/leistungsbeschreibung",
         "logopaedie/massnahme-stimmtherapie"
-      ]
-    },
-    "allgemein/hoechstmengen-heilmittel-diagnosegruppen": {
-      "slug": "allgemein/hoechstmengen-heilmittel-diagnosegruppen",
-      "url": "/daten/allgemein/hoechstmengen-heilmittel-diagnosegruppen.html",
-      "kategorie": "genel",
-      "familie": "vergleich",
-      "datenfamilie": "diagnosegruppen",
-      "prioritaet": 999,
-      "titel": "Höchstmengen je Verordnung: Diagnosegruppen aus vier Heilmittelbereichen",
-      "h1": "Höchstmengen der Diagnosegruppen aus vier Heilmittelbereichen",
-      "abgleich_am": "2026-12-02",
-      "quellen": [
-        {
-          "herausgeber": "Gemeinsamer Bundesausschuss (G-BA)",
-          "titel": "Heilmittel-Richtlinie (HeilM-RL), Zweiter Teil: Heilmittelkatalog",
-          "stand": "2025-05-15",
-          "gueltig_ab": "2025-08-05",
-          "link": "https://www.g-ba.de/richtlinien/12/"
-        }
-      ],
-      "verwandt": [
-        "allgemein/blankoverordnung-physiotherapie-schulter-icd",
-        "ergotherapie/diagnosegruppe-en1",
-        "ergotherapie/diagnosegruppe-en2",
-        "ergotherapie/diagnosegruppe-en3",
-        "ergotherapie/diagnosegruppe-ps1",
-        "ergotherapie/diagnosegruppe-ps2",
-        "ergotherapie/diagnosegruppe-ps3",
-        "ergotherapie/diagnosegruppe-ps4",
-        "ergotherapie/diagnosegruppe-sb1",
-        "ergotherapie/diagnosegruppe-sb2",
-        "ergotherapie/diagnosegruppe-sb3",
-        "logopaedie/diagnosegruppe-re1",
-        "logopaedie/diagnosegruppe-re2",
-        "logopaedie/diagnosegruppe-sc",
-        "logopaedie/diagnosegruppe-sf",
-        "logopaedie/diagnosegruppe-sp1",
-        "logopaedie/diagnosegruppe-sp2",
-        "logopaedie/diagnosegruppe-sp3",
-        "logopaedie/diagnosegruppe-sp4",
-        "logopaedie/diagnosegruppe-sp5",
-        "logopaedie/diagnosegruppe-sp6",
-        "logopaedie/diagnosegruppe-st1",
-        "logopaedie/diagnosegruppe-st2",
-        "logopaedie/diagnosegruppe-st3",
-        "logopaedie/diagnosegruppe-st4",
-        "physiotherapie/diagnosegruppe-at",
-        "physiotherapie/diagnosegruppe-cs",
-        "physiotherapie/diagnosegruppe-ex",
-        "physiotherapie/diagnosegruppe-ge",
-        "physiotherapie/diagnosegruppe-ly",
-        "physiotherapie/diagnosegruppe-pn",
-        "physiotherapie/diagnosegruppe-so1",
-        "physiotherapie/diagnosegruppe-so2",
-        "physiotherapie/diagnosegruppe-so3",
-        "physiotherapie/diagnosegruppe-so4",
-        "physiotherapie/diagnosegruppe-so5",
-        "physiotherapie/diagnosegruppe-ws",
-        "physiotherapie/diagnosegruppe-zn",
-        "podologie/diagnosegruppe-df",
-        "podologie/diagnosegruppe-nf",
-        "podologie/diagnosegruppe-qf",
-        "podologie/diagnosegruppe-ui1",
-        "podologie/diagnosegruppe-ui2"
-      ]
-    },
-    "allgemein/blankoverordnung-physiotherapie-schulter-icd": {
-      "slug": "allgemein/blankoverordnung-physiotherapie-schulter-icd",
-      "url": "/daten/allgemein/blankoverordnung-physiotherapie-schulter-icd.html",
-      "kategorie": "genel",
-      "familie": "blanko",
-      "datenfamilie": "blanko",
-      "prioritaet": 999,
-      "titel": "Blankoverordnung Physiotherapie Schulter – ICD-Liste",
-      "h1": "Blankoverordnung Physiotherapie Schulter – ICD-Liste",
-      "abgleich_am": null,
-      "quellen": [
-        {
-          "herausgeber": "Kassenärztliche Bundesvereinigung (KBV)",
-          "titel": "Diagnoseliste Blankoverordnung Physiotherapie (Schulter)",
-          "stand": "2026-01-01",
-          "gueltig_ab": "2026-01-01",
-          "link": "https://www.kbv.de/documents/praxis/verordnungen/heilmittel/heilmittel-diagnoseliste.pdf"
-        },
-        {
-          "herausgeber": "GKV-Spitzenverband",
-          "titel": "Vertrag nach § 125a SGB V über die Heilmittelversorgung mit erweiterter Versorgungsverantwortung der Physiotherapie und deren Vergütung",
-          "gueltig_ab": "2024-11-01",
-          "link": "https://www.gkv-heilmittel.de/media/dokumente/heilmittel_vertraege/vertraege_physiotherapie/anlagen_blanko_1/20240830_Vertrag_nach__125a_SGB_V_Physiotherapie.pdf"
-        }
-      ],
-      "verwandt": [
-        "allgemein/hoechstmengen-heilmittel-diagnosegruppen",
-        "physiotherapie/diagnosegruppe-ex",
-        "physiotherapie/langfristiger-heilmittelbedarf"
       ]
     },
     "allgemein/schluessel-abrechnungscode": {
