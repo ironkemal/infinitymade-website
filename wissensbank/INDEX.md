@@ -3,7 +3,7 @@
 > **Bu dosya arşivin tek giriş kapısıdır.** `wissensbank/` altındaki tüm GKV/§302/Heilmittel
 > belgelerinin ne olduğunu, hangi sürümde olduğunu ve ne zaman lazım olacağını listeler.
 >
-> Son güncelleme: 2026-12-22 (§302 TP5 yeni Stand'lar: Anlage 1 V21 + V22 (18.12.2026), Anlage 3 V22 (23.09.2026), Anhang 3 V09 + V10 (07.10.2026); REGISTER W-45…W-49, fark listesi `gemeinsam/302-tp5/STAND-VERGLEICH_20261222.md`) · davor 2026-12-09 (+1 Gesetz: BGBl. 2026 I Nr. 228 GKV-Beitragssatzstabilisierungsgesetz, Auszug § 61 neu / § 125a Abs. 2 / Art. 8 (W-43)) · davor 2026-12-09 (+4 Physio-Belege: §125 Anlage 2 ab 01.01.2027 (W-39), §125a Anlage 2 ab 01.01.2027 (W-40), PDF der §125 Anlage 2 2026 (W-41), Anhang 1 zur Anlage 2 (W-42)). Önceki: 2026-12-04 (+7 Ergo-Belge W-32…W-38, ergotherapie/). Önceki: 2026-11-07 (+4 belge: Ergo §125 Hauptvertrag, SSSST §125 Hauptvertrag, SGB V §§ 32/61/62 Auszug, BGB §§ 187/188 Auszug — yeni klasör `gemeinsam/gesetze/`; REGISTER W-27…W-30) · önceki 2026-10-11 (temizlik turu: Kostenträgerdatei durumu 01.10 sonrasına çekildi, Anhang 01'deki GGT atfı, HPNR halef notu, `sitzungen/` notu) · önceki 2026-10-10 · **44 belge kayıtlı** (39 mevcut arşiv kaydı — +Podologie-Vertrag § 125 Lesefassung 21.10.2026 + W-06 depo dışı + W-07 yalnız yerel + W-08/W-09/W-10 DGUV yalnız yerel; yerel olanların ham PDF/TXT'si commit içinde değildir)
+> Son güncelleme: 2026-12-23 (TI / eVO: `gesetze/SGB_5_Auszug_360.txt` + depo dışı gematik belgeleri ve GeDIG tasarısı, REGISTER W-50…W-56) · davor 2026-12-22 (§302 TP5 yeni Stand'lar: Anlage 1 V21 + V22 (18.12.2026), Anlage 3 V22 (23.09.2026), Anhang 3 V09 + V10 (07.10.2026); REGISTER W-45…W-49, fark listesi `gemeinsam/302-tp5/STAND-VERGLEICH_20261222.md`) · davor 2026-12-09 (+1 Gesetz: BGBl. 2026 I Nr. 228 GKV-Beitragssatzstabilisierungsgesetz, Auszug § 61 neu / § 125a Abs. 2 / Art. 8 (W-43)) · davor 2026-12-09 (+4 Physio-Belege: §125 Anlage 2 ab 01.01.2027 (W-39), §125a Anlage 2 ab 01.01.2027 (W-40), PDF der §125 Anlage 2 2026 (W-41), Anhang 1 zur Anlage 2 (W-42)). Önceki: 2026-12-04 (+7 Ergo-Belge W-32…W-38, ergotherapie/). Önceki: 2026-11-07 (+4 belge: Ergo §125 Hauptvertrag, SSSST §125 Hauptvertrag, SGB V §§ 32/61/62 Auszug, BGB §§ 187/188 Auszug — yeni klasör `gemeinsam/gesetze/`; REGISTER W-27…W-30) · önceki 2026-10-11 (temizlik turu: Kostenträgerdatei durumu 01.10 sonrasına çekildi, Anhang 01'deki GGT atfı, HPNR halef notu, `sitzungen/` notu) · önceki 2026-10-10 · **44 belge kayıtlı** (39 mevcut arşiv kaydı — +Podologie-Vertrag § 125 Lesefassung 21.10.2026 + W-06 depo dışı + W-07 yalnız yerel + W-08/W-09/W-10 DGUV yalnız yerel; yerel olanların ham PDF/TXT'si commit içinde değildir)
 > (10.10.2026: **DGUV / gesetzliche Unfallversicherung** — Handlungsanleitung Heilmittel (Januar 2026) +
 >  Gebührenverzeichnis Physiotherapie (ab 01.01.2026) + Ergotherapie (ab 01.09.2026). Yeni klasör
 >  `gemeinsam/unfallversicherung-dguv/`. BG fatura dalının (PE-006 B) kaynağı; Podologie üçünde de **geçmiyor**.)
@@ -530,6 +530,14 @@ PDF'leri (Barthel-Index, MMSE, FIM, FRB, Adipositas) — kodumuz bunlara dokunmu
 - **İçerdiği fiyat/pozisyon numarası var mı:** hayır (yalnız gesetzliche Beträge: 10 %, 10 € je Verordnung, 2 %/1 % Belastungsgrenze).
 - **Anahtar bölümler:** § 32 Abs. 2 (ab vollendetem 18. Lj.) Z.27-32 · § 61 S. 3 Heilmittel 10 % + 10 € je Verordnung Z.59-61 · § 62 Abs. 1 Belastungsgrenze + Bescheinigung „für den Rest des Kalenderjahres" Z.69-72 · § 62 Abs. 3 Befreiungsbescheinigung Z.131-133
 
+### wissensbank/gemeinsam/gesetze/SGB_5_Auszug_360.txt
+- **Ne:** § 360 SGB V tam metin — elektronik Verordnung (REGISTER **W-55**). Depoda.
+- **Sürüm:** Abruf 23.12.2026; sayfada Stand yok.
+- **İçerdiği fiyat/pozisyon numarası var mı:** hayır.
+- **Ne zaman lazım:** eVO ya da TI bağlanma tarihi sorulduğunda.
+- **Anahtar bölümler:** Abs. 7 eVO Heilmittel 01.01.2027 + „im Einzelfall" istisnası Z.13 · Abs. 8 TI-Anschluss 01.10.2027 Z.14 · Abs. 9 Patientenausdruck Z.15 · Abs. 11 100 gün silme Z.17 · Abs. 15 BMG süre uzatabilir Z.25
+- **Dikkat:** GeDIG tasarısı (W-53) eVO için 01.06.2029 diyor, kanun değil.
+
 ### wissensbank/gemeinsam/gesetze/BGB_Auszug_187_188.txt
 - **Ne:** BGB §§ 187, 188 — Fristbeginn/-ende, Lebensalter-Berechnung (REGISTER **W-30**). Depoda.
 - **Anahtar bölümler:** § 187 Abs. 2 S. 2 „Tag der Geburt … mitgerechnet" Z.11-13 · § 188 Abs. 2 Fristende Z.23-27
@@ -995,6 +1003,19 @@ PDF'leri (Barthel-Index, MMSE, FIM, FRB, Adipositas) — kodumuz bunlara dokunmu
 - ⚠️ Rapor **servis↔bölge eşlemesi vermiyor** — datacenter listesinde bir bölgenin olması, o
   servisin orada denetlendiği anlamına gelmez.
 - **Sicil kaydı:** `wissensbank/REGISTER.md` → **W-06** (Herkunft, dağıtım şartları, zincir Z-15).
+
+### gematik „Elektronische Verordnung von Heilmitteln" (gemF_VO_Heilmittel_V1.0.0_CC, 17.07.2026)
+- **Nerede:** depoda yok (telif); https://gemspec.gematik.de/prereleases/Draft_VO_Heilmittel_26_1/gemF_VO_Heilmittel_V1.0.0_CC/ — REGISTER **W-50**.
+- **Ne:** eVO Heilmittel Fachkonzept, taslak. Teknik spesifikasyon ve FHIR profili içermez.
+- **Ne zaman lazım:** eVO akışı, durum adları, süreler, veri setleri tasarlanırken (yalnız yön olarak).
+- **Anahtar bölümler:** 2.2 Rechtsgrundlagen · 3.3 Heilmittelerbringende ihtiyaçları · 5.2.2-5.2.4 Einlösewege (eGK/G-ID + PoPP, FdV, Patientenausdruck) · **5.2.7 Fristen, Tabelle 6** (GKV ve **DGUV ayrı**, Ergo için ek not) · 5.3 Korrektur · 5.4.2 Leistungsdatensatz · 5.4.3 Abrechnungsdatensatz · 5.6.4 Quittung · 5.7 Abrechnung · 6 Statusmodell · 7 Löschregeln · 8 Handlungsbedarf für den Gesetzgeber (rein privat praxis bugün SMC-B alamaz)
+
+### GeDIG-Entwurf — BT-Drs. 21/8279 (30.09.2026)
+- **Nerede:** depoda yok; https://dserver.bundestag.de/btd/21/082/2108279.pdf — REGISTER **W-53**. ⚠️ Kanun değil.
+- **Anahtar bölümler:** Art. 1 Nr. 22 (§ 291b Abs. 5a) · Nr. 42 (§ 332a) · **Nr. 76 (§ 360 Abs. 7/8, S. 49-50)** · Nr. 97 (§§ 386a-386c) · Art. 16 Inkrafttreten. Kabinettsfassung'da madde numaraları aynı, sayfa numaraları farklı.
+
+### gematik — diğer TI kaynakları (yalnız adres)
+- Primärsystemhersteller sayfası **W-51** · Best_Konf-PS-TI V1.3.0 **W-52** (Kap. 1: gönüllü yöntem) · OneRoadmap Q4/2026 **W-54** (eRp 29.1; tarihler XLSX'te) · Zulassung listesi **W-56**. Adresler REGISTER'da.
 
 ## Physio-Vertragsquellen ergänzt 07.11.2026
 

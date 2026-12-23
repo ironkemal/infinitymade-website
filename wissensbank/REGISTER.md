@@ -5,7 +5,7 @@
 > biri diğerinin yerine geçmez.
 >
 > Sahibi: `wissensbank` ajanı · Elle bakımlı · Tetikleyici: **"bilgi bankası güncelle"**
-> İlk kurulum: 05.09.2026 · Son güncelleme: 22.12.2026 (**§302 TP5 yeni Stand'lar girdi** — **W-45** Anlage 1 V21 (18.12.2026) · **W-46** Anlage 1 V22 (18.12.2026) · **W-47** Anlage 3 V22 (23.09.2026) · **W-48/W-49** Anhang 3 V09/V10 (07.10.2026). Heilmittel'de tek içerik farkı „10,00 Euro" → „§ 61 Satz 3 SGB V"; V22 tarihleri aynı. Açık: **W-A20**. ⚠️ „Bir bakışta" sayıları tazelenmedi.) · Davor 09.12.2026 (**W-43** BGBl. 2026 I Nr. 228 GKV-Beitragssatzstabilisierungsgesetz archiviert — § 61 S. 3 neu „15 Euro je Verordnung“ ab 01.01.2027 amtlich belegt, **W-A18 Quelle geschlossen** (Code: Ops #415); Beifund Art. 1 Nr. 45 § 125a Abs. 2 → W-A19 (1).) · Davor 09.12.2026 (**Physio Anlage 2 ab 01.01.2027 girdi** — **W-39** §125 Anlage 2 Lesefassung ab 01.01.2027 · **W-40** §125a Anlage 2 ab 01.01.2027 · **W-41** §125 Anlage 2 Fassung 2026 (ilk tam kart, PDF eklendi) · **W-42** Anhang 1 zur Anlage 2; W-23 → bis 31.12.2026; açık maddeler **W-A18** Verordnungsblattgebühr 15 € · **W-A19** zincir/atıf halkaları.) · Önceki: 02.12.2026 (**W-17 Physio §125 Hauptvertrag yeniden doğrulandı** — yayıncıda hâlâ Stand 04.04.2022, yeni URL, SHA aynı; eksik TXT yeniden üretildi; §8 Zuzahlung satırları; açık madde W-A17 mükerrer PDF.) · Önceki: 24.11.2026 (**ICD-10-GM 2027 YOK** — BfArM üç yıllık döngüye geçti, 2026 sürümü muhtemelen 31.12.2028'e kadar geçerli; §1 satırı, Z-08, W-A02, envanter ve Z-18 notu düzeltildi, hiçbir şey indirilmedi.)
+> İlk kurulum: 05.09.2026 · Son güncelleme: 23.12.2026 (**TI / eVO kaynakları girdi** — **W-50** gematik eVO Heilmittel Fachkonzept · **W-51** gematik Primärsysteme sayfası · **W-52** Best_Konf-PS-TI · **W-53** GeDIG tasarısı (BT-Drs. 21/8279 + Kabinett) · **W-54** gematik Roadmap Q4/2026 · **W-55** § 360 SGB V · **W-56** gematik Zulassung listesi; zincir **Z-22**, açık madde **W-A21**. Depoya yalnız § 360 metni girdi, gerisi adres + özet.) · Davor 22.12.2026 (**§302 TP5 yeni Stand'lar girdi** — **W-45** Anlage 1 V21 (18.12.2026) · **W-46** Anlage 1 V22 (18.12.2026) · **W-47** Anlage 3 V22 (23.09.2026) · **W-48/W-49** Anhang 3 V09/V10 (07.10.2026). Heilmittel'de tek içerik farkı „10,00 Euro" → „§ 61 Satz 3 SGB V"; V22 tarihleri aynı. Açık: **W-A20**. ⚠️ „Bir bakışta" sayıları tazelenmedi.) · Davor 09.12.2026 (**W-43** BGBl. 2026 I Nr. 228 GKV-Beitragssatzstabilisierungsgesetz archiviert — § 61 S. 3 neu „15 Euro je Verordnung“ ab 01.01.2027 amtlich belegt, **W-A18 Quelle geschlossen** (Code: Ops #415); Beifund Art. 1 Nr. 45 § 125a Abs. 2 → W-A19 (1).) · Davor 09.12.2026 (**Physio Anlage 2 ab 01.01.2027 girdi** — **W-39** §125 Anlage 2 Lesefassung ab 01.01.2027 · **W-40** §125a Anlage 2 ab 01.01.2027 · **W-41** §125 Anlage 2 Fassung 2026 (ilk tam kart, PDF eklendi) · **W-42** Anhang 1 zur Anlage 2; W-23 → bis 31.12.2026; açık maddeler **W-A18** Verordnungsblattgebühr 15 € · **W-A19** zincir/atıf halkaları.) · Önceki: 02.12.2026 (**W-17 Physio §125 Hauptvertrag yeniden doğrulandı** — yayıncıda hâlâ Stand 04.04.2022, yeni URL, SHA aynı; eksik TXT yeniden üretildi; §8 Zuzahlung satırları; açık madde W-A17 mükerrer PDF.) · Önceki: 24.11.2026 (**ICD-10-GM 2027 YOK** — BfArM üç yıllık döngüye geçti, 2026 sürümü muhtemelen 31.12.2028'e kadar geçerli; §1 satırı, Z-08, W-A02, envanter ve Z-18 notu düzeltildi, hiçbir şey indirilmedi.)
 > Önceki: 07.11.2026 (**Zuzahlung Ergo/Logo kaynakları girdi** — kartlar **W-27** Ergo §125 Hauptvertrag · **W-28** SSSST §125 Hauptvertrag · **W-29** SGB V §§ 32/61/62 · **W-30** BGB §§ 187/188; zincir **Z-21**, açık madde **W-A16**. Yeni klasör `gemeinsam/gesetze/` (Gesetzestext = amtliches Werk, Auszug-TXT im Repo). Yan bulgu: Ergo Anlage 2 Stand 01.06.2024 yayıncıda „Ältere Dokumente“ → DÜŞMÜŞ. ⚠️ „Bir bakışta“ sayıları W-17…W-30 ile tazelenmedi.)
 > Önceki: 30.10.2026 (**W-14/W-15/W-16 Physio Anlage 7 (iki Fassung) + Anlage 1 girdi**, zincir **Z-20**, açık madde **W-A15**; yayıncıdan `curl`, SHA `gkv-302` kopyasıyla birebir, yalnız yerel. Anlage 1'in daha yeni sürümü yok.)
 > Önceki: 22.10.2026 (**W-13 DATEV-Format (EXTF Buchungsstapel V13, Header 700) girdi** — yayıncının API yanıtı + Musterdaten `curl` ile, yalnız yerel `gemeinsam/datev-format/`; açık madde W-A14.)
@@ -132,6 +132,8 @@ indir" değil, **zincirin tamamını yürümektir** (§2).
 | açık uçlu | HeilM-RL 15.05.2025 değişikliği (05.08.2025'ten) | Z-07 · **Z-11** · **Z-16** | ✅ geçerli |
 | **01.06.2027** | Physio Anlage 7 Fassung 13.04.2026 **verbindlich** (MLD/KPE, MT, KG-Gerät): yalnız yeni içerikli Weiterbildung tanınır; eski sertifika ve Abrechnungserlaubnis geçerli kalır (V Abs. 4-5). KG-ZNS 2021 Fassung'da kalır | **Z-20** → W-14 · W-15 | ⏳ koda iş yok; önce W-A15 + yayıncı sayfası bakılır (`wissensbank`) |
 | **~Temmuz 2027** | Microsoft C5 raporunun **sonraki dönemi** (01.04.2026–31.03.2027) Service Trust Portal'da beklenir. Gelene kadar Azure OpenAI için C5 Typ-2 kapsamı **31.12.2025'te biter** (dipnot 6) — 01.01.2026 sonrası boşluk büyüyor. Geldiğinde: W-06 `DÜŞMÜŞ`, yeni rapor kaydedilir, Azure OpenAI satırı + dipnotları yeniden okunur, KARARLAR 2026-09-12/09-28'e bildirilir | Z-15 → W-06 → on-prem AI kararı · `azureClient.js` | ⏳ **elle**, portal oturumlu — W-A12 |
+| **01.01.2027** | § 360 Abs. 7 SGB V: eVO Heilmittel yürürlükteki kanunda bu tarihte zorunlu. Teknik spesifikasyon yok; tasarı (W-53) **01.06.2029** diyor ama kabul edilmedi | **Z-22** → W-55 · W-53 | ⏳ koda iş yok; o gün `__360.html` yeniden okunur (tarih değişmiş mi) |
+| **01.10.2027** | § 360 Abs. 8 SGB V: Heilmittelerbringer TI'ye bağlanmak zorunda. Tasarı bu tarihi **değiştirmiyor** | **Z-22** → W-55 · W-53 | ⏳ partner seçimi açık (konsey 2026-08-30); W-A21 |
 | **her fiyat turu** | Heilmittelpreisstammdatei yeni `Stand_TT-MM-JJ` | Z-06 → otomatik, Telegram bildirimi | ✅ **tek otomatik kontrol** |
 
 > ⚠️ **Erken geçiş dosya reddi demektir.** V22 ve V10 dosyaları repoda duruyor ve kod
@@ -739,6 +741,19 @@ W-29 SGB V § 32 Abs. 2 (ab vollendetem 18. Lj.) · § 61 S. 3 (10 % der Kosten 
 ```
 Kein SPEC-RULES-Eintrag für Ergo/Logo geschrieben — Regelauslegung (insb. „Geburtstag selbst") gehört `gkv-302`. Fundstellen: INDEX-Einträge W-27…W-30. Bei neuer Lesefassung: § 8 erneut lesen → calculator.js-Kommentar/Test → SPEC-RULES.
 
+### Z-22 · Telematikinfrastruktur + eVO Heilmittel — 23.12.2026
+```
+W-55 § 360 SGB V (geltend: eVO 01.01.2027 · TI-Anschluss 01.10.2027)
+  + W-53 GeDIG-Entwurf BT-Drs. 21/8279 (NICHT in Kraft: eVO 01.06.2029 · TI-Anschluss unverändert)
+  + W-54 gematik Roadmap Q4/2026 (Plan, eRp 29.1)
+  → ti-anbindung-heilmittel.html · blog/evo-elektronische-verordnung-heilmittel-2027.html · blog/telematikinfrastruktur-heilmittelerbringer-2027.html
+W-50 gemF_VO_Heilmittel (Entwurf, Kommentierung) → kein Code; eVO-Abruf wird erst nach der technischen Spezifikation gebaut
+W-51 Primärsysteme-Seite + W-52 Best_Konf-PS-TI → Aussage „Praxissoftware braucht heute keine gematik-Zulassung" (Auslegung: legal-de, W-A21)
+W-56 Zulassungsliste → Partnerauswahl TI (KIM, TI-Gateway)
+  → DB: keine Tabelle aus diesen Quellen
+```
+**Değişince ne yapılır:** W-53 kabul edilir ya da düşerse → W-55 metni yeniden çekilir → üç sayfadaki tarihler. W-50'nin halefi (teknik spesifikasyon, FHIR profili) çıkarsa → `gkv-302` + `onprem`, sonra kod.
+
 ---
 
 ## 3. Kaynak envanteri
@@ -838,6 +853,18 @@ yeniden araştırılıyor demektir.
 | `DGUV_Handlungsanleitung_Heilmittel_Rehaverfahren_p022302_2026-01` | Ausgabe Januar 2026 (Webcode p022302) | belirtilmemiş | ✅ GEÇERLİ | **Z-19** | **✅ kart W-08** |
 | `DGUV_Gebuehrenverzeichnis_Physiotherapie_ab_2026-01-01` | gültig ab 01.01.2026 | 01.01.2026 | 📎 REFERANS (yayıncıda güncel; koda girmedi) | Z-19 (yalnız not) | **✅ kart W-09** |
 | `DGUV_Gebuehrenverzeichnis_Ergotherapie_ab_2026-09-01` | gültig ab 1. September 2026 | 01.09.2026 | 📎 REFERANS (yayıncıda güncel; koda girmedi) | Z-19 (yalnız not) | **✅ kart W-10** |
+
+### Telematikinfrastruktur / eVO — ⛔ gematik belgeleri depo dışı (adres + özet)
+
+| Belge | Sürüm / Stand | Durum | Besler | Kart |
+|---|---|---|---|---|
+| gematik `gemF_VO_Heilmittel_V1.0.0_CC` | 1.0.0_CC, 17.07.2026 | ⏳ GELECEK (taslak) | **Z-22** | W-50 |
+| gematik Fachportal „Primärsystemhersteller" | belirtilmemiş | 📎 REFERANS | **Z-22** | W-51 |
+| gematik `gemLeit_Best_Konf-PS-TI` | 1.3.0, 12.05.2025 | 📎 REFERANS | **Z-22** | W-52 |
+| GeDIG — BT-Drs. 21/8279 (öncülü Kabinettsentwurf) | 30.09.2026 (Kabinett 15.07.2026) | ⏳ GELECEK (kanun değil) | **Z-22** | W-53 |
+| gematik OneRoadmap Q4/2026 | 03.12.2026 | 📎 REFERANS (plan) | **Z-22** | W-54 |
+| `wissensbank/gemeinsam/gesetze/SGB_5_Auszug_360.txt` | Abruf 23.12.2026 | ✅ GEÇERLİ | **Z-22** | W-55 |
+| gematik „Produkte, Dienste und Anbieter" | belirtilmemiş, Abruf 23.12.2026 | 📎 REFERANS | **Z-22** | W-56 |
 
 ### Bulut sağlayıcı testatları — ⛔ depo dışı (dağıtım kısıtlı)
 
@@ -1990,6 +2017,9 @@ W-16 hâlâ MLD için „mind. 170 Std." (Z.408) ve MT, KG-Gerät, KG-ZNS için 
 ### W-A20 · TP5 yeni Stand'ların ardından kalan işler — `offen`
 (1) **Kod yorumları bayat, davranış doğru:** `tp5-version.js:4-13` ve `segments.js:3,8` eski Stand dosyalarını, `anlage3_v22.js:3-14` + `codes/README.md:5` „tek fark Haushaltshilfe" cümlesini taşıyor. Sahibi `builder`, 01.02.2027'den önce. (2) **`SPEC-RULES.md`** „10,00 Euro" alıntısı (Z.2040) ile § 61 S. 3 / 10 € kuralı (Z.2102-2110) ve „Anlage 3 V21 → V22: tek fark Haushaltshilfe" (Z.1481-1489) yeni Stand'a göre güncellenmeli. Sahibi `gkv-302` (Ops #415 ile), 31.12.2026. (3) ✅ `tools/quellen-waechter.json` `tp5-anlagen` 22.12.2026 tazelendi. (4) **Infoschreiben IKK gesund plus (Heilmittel/Hebammen)**, https://www.gkv-datenaustausch.de/media/dokumente/leistungserbringer_1/sonstige_leistungserbringer/technische_anlagen_aktuell_4/Infoschreiben_Heilmittel__Hebammen.pdf: eski IKK Brandenburg und Berlin için 01.01.2027'den itibaren Papierbelege ve Korrekturverfahren Abrechnungszentrum Emmendingen'e; Q1/2027 Kostenträgerdatei yüklenirken Annahmestelle kaydı buna karşı kontrol edilir (W-01). Belge arşive alınmadı. Sahibi `wissensbank`, 01.01.2027. (5) **İzleyicinin aynı gün gösterdiği, bu turda işlenmeyen yenilikler:** GGT Anlage 4 Verfahrenskennungen (yayıncıda 22.12.2026'da değişti, bizdeki 06.11.2025) · G-BA HeilM-RL `HeilM-RL_2026-08-20_iK-2027-01-01.pdf` (dosya adına göre 01.01.2027'de yürürlükte; kapak okunmadı) · KBV Diagnoseliste (dosya boyutu değişti). Sahibi `wissensbank`; HeilM-RL 01.01.2027'den önce.
 
+### W-A21 · TI / eVO kaynakları (Z-22): izleme, yorum, tarihler — `offen`
+(1) **İzleme elle:** W-50, W-53, W-54, W-55 `tools/quellen-waechter.json`'da yok. Eklemek için `ERLAUBTE_HOSTS` da (`quellen-waechter.mjs`) genişler: `gemspec.gematik.de`, `fachportal.gematik.de`, `www.bundesgesundheitsministerium.de`. Sahibi `builder`, önce `onprem`. O güne kadar elle bakış: **01.01.2027**, sonra her çeyrek başı. (2) **„Onay gerekmiyor" yorumu** W-51 + W-52'ye dayanır; kanun tarafı (§§ 332a, 384-388 SGB V, GIGV Anlage 1) arşivde **yok**. Dışarıya söylenmeden önce `legal-de`. (3) **İstisna dar:** § 360 Abs. 7 S. 3 ve S. 6 „aus technischen Gründen **im Einzelfall**" der; genel „teknik henüz yok" istisnası gibi okunması yorumdur → `legal-de`. (4) **GeDIG durumu:** BMG sayfası Stand 08.10.2026'da kalmış, 23.12.2026'da kabul/yayım kanıtı bulunmadı; BGBl araması yapılmadı.
+
 ## 5. Kayıt formatı
 
 Yeni bir kaynak girdiğinde ajanın §3 giriş protokolüyle açtığı kart:
@@ -2481,3 +2511,98 @@ Yeni `.txt`'lerin satır numaraları eskilerle aynı değildir; eski atıflar ya
 - **Yeniden dağıtım:** serbest — kamuya açık §302 teknik anlage (W-02 ile aynı gerekçe); yayın yüzeyi `.vercelignore` → `wissensbank/` ile kapalı
 - **Yedek:** `.txt` git izler · `.pdf` izlenmez (`.gitignore:1`). SHA-256 PDF `2cd03296093f1b0af67e1c2d5c09dc5852b3318ffd91252b7ba54f1e8189f560`
 - **Format kararı:** `.txt` (`pdftotext -enc UTF-8 -layout`, xpdf 4.06), md yok — bölüm atfı kaymasın. W-48 ile aynı § 7.2 değişikliği (Z.814-820); V09'a göre fark yalnız § 8.14 Haushaltshilfe C0–C4 (Z.1424-1436).
+
+## Telematikinfrastruktur + eVO Heilmittel — Quellen 23.12.2026
+
+İndiren: ana oturum (`ti-quellen/`); adres ve SHA `wissensbank` tarafından aynı gün yayıncıya karşı doğrulandı. Oturumun sonuç raporu (`Claude outputs/2026-12-23-rundum-check/TI-BERICHT.md`) kaynak değildir.
+
+### W-50 · gematik Feature „Elektronische Verordnung von Heilmitteln" — gemF_VO_Heilmittel_V1.0.0_CC
+- **Dosya:** **Depoda yok.** Yalnız yerel, izlenmeyen kopya: `Claude outputs/2026-12-23-rundum-check/ti-quellen/ff.html`
+- **Herkunft:** https://gemspec.gematik.de/prereleases/Draft_VO_Heilmittel_26_1/gemF_VO_Heilmittel_V1.0.0_CC/ (dosya içindeki yol + canlı sayfa) · **İndirme:** 23.12.2026
+- **Yayıncı:** gematik GmbH
+- **Sürüm / Stand:** 1.0.0_CC, Revision 1666830, Stand 17.07.2026 (kapak). Status „zur Abstimmung freigegeben", Klassifizierung „öffentlich_Entwurf"; tarihçe „zur Kommentierung freigegeben - Ersterstellung"
+- **Anzuwenden ab:** belirtilmemiş (taslak) · **Düşer:** sonraki sürümle
+- **Durum:** ⏳ **GELECEK** — taslak, koda girmez
+- **Neyi besler:** **Z-22**. Fachkonzept: teknik mimari ve spesifikasyon bilinçli olarak dışarıda (Kap. 2.4). Kod yok
+- **Tazelik kontrolü:** https://gemspec.gematik.de/prereleases/ → `Draft_VO_Heilmittel_26_1` dışında yeni Draft/Release var mı. Elle, her çeyrek başı; roadmap (W-54) teknik spesifikasyonu 09/2027 için planlıyor
+- **Yeniden dağıtım:** şüpheli — gematik belgesinde lisans/yeniden yayım izni bulunamadı, „© gematik“. Depoya konmaz; yalnız adres + kendi özetimiz.
+- **Yedek:** git hayır; adresten yeniden alınır. SHA-256 `39a88f7b5399907f7a146ce4f1f1a524b820ddde4bfdab8b51d5a63a8398c708`
+- **Format kararı:** türev yok. Taslak değişecek; bölüm haritası INDEX'te yeter
+
+### W-51 · gematik Fachportal — Primärsystemhersteller (Web sayfası)
+- **Dosya:** **Depoda yok.** Yalnız yerel, izlenmeyen kopya: `Claude outputs/2026-12-23-rundum-check/ti-quellen/ps.html`
+- **Herkunft:** https://fachportal.gematik.de/zielgruppen/primaersystemhersteller (sayfanın kendi `canonical` satırı) · **İndirme:** 23.12.2026
+- **Yayıncı:** gematik GmbH
+- **Sürüm / Stand:** belirtilmemiş (canlı web sayfası)
+- **Anzuwenden ab:** belirtilmemiş · **Düşer:** habersiz değişebilir
+- **Durum:** 📎 REFERANS
+- **Neyi besler:** **Z-22** → „Primärsysteme werden nicht von der gematik spezifiziert und sind kein Bestandteil der TI-Plattform"; Heilmittel yazılımı ayrı tür: „Verwaltungssysteme für Heil- und Hilfsmittelerbringer (HVS)"
+- **Tazelik kontrolü:** aynı URL, bu iki cümle duruyor mu. Elle, her çeyrek başı ve dışarıya „onay gerekmez" denmeden önce
+- **Yeniden dağıtım:** şüpheli — gematik belgesinde lisans/yeniden yayım izni bulunamadı, „© gematik“. Depoya konmaz; yalnız adres + kendi özetimiz.
+- **Yedek:** git hayır; adresten yeniden alınır. SHA-256 `5064c982a26e9f528541329836dc84efc1e5ec17a4162cc5e306649e7538dcdf` (dinamik sayfa, yeniden indirilen dosyanın SHA'sı farklı olabilir)
+- **Format kararı:** türev yok; iki cümle için kayıt yeter
+
+### W-52 · gematik Leitfaden „Bestätigung der Konformität des Primärsystems zur TI" — gemLeit_Best_Konf-PS-TI V1.3.0
+- **Dosya:** **Depoda yok.** Yalnız yerel, izlenmeyen kopya: `Claude outputs/2026-12-23-rundum-check/ti-quellen/leit.pdf` (14 S.)
+- **Herkunft:** https://fachportal.gematik.de/fileadmin/Fachportal/Downloadcenter/Antraege_Verfahrensbeschreibungen/Primaersysteme/gemLeit_Best_Konf-PS-TI.pdf (SHA birebir) · **İndirme:** 23.12.2026
+- **Yayıncı:** gematik GmbH
+- **Sürüm / Stand:** 1.3.0, Stand 12.05.2025, Status „freigegeben", „öffentlich" (kapak)
+- **Anzuwenden ab:** belirtilmemiş · **Düşer:** açık uçlu
+- **Durum:** 📎 REFERANS (yayıncıda güncel)
+- **Neyi besler:** **Z-22** → Kap. 1: „das freiwillige Verfahren zur Bestätigung der Konformität"
+- **Tazelik kontrolü:** aynı URL (dosya adında sürüm yok): Content-Length ≠ 305.911 ya da Last-Modified ≠ 13.05.2025 → kapağı oku. Elle, Ocak/Temmuz
+- **Yeniden dağıtım:** şüpheli — gematik belgesinde lisans/yeniden yayım izni bulunamadı, „© gematik“. Depoya konmaz; yalnız adres + kendi özetimiz.
+- **Yedek:** git hayır; adresten yeniden alınır. SHA-256 `fdcb6da5796ba14073bfea9bc0065147f4a8d18f9409f376d2d1dbc19314a4fe`
+- **Format kararı:** türev yok; tek seferlik okuma
+
+### W-53 · GeDIG — Entwurf eines Gesetzes für Daten und digitale Innovation im Gesundheitswesen
+- **Dosya:** **Depoda yok.** Yalnız yerel, izlenmeyen kopya: `Claude outputs/2026-12-23-rundum-check/ti-quellen/kab.pdf` (Kabinettsfassung). Drucksache yerelde tutulmadı, adresten alınır
+- **Herkunft:** Kabinett: https://www.bundesgesundheitsministerium.de/fileadmin/Dateien/3_Downloads/Gesetze_und_Verordnungen/GuV/G/GeDIG_Kabinett.pdf (SHA birebir) · **esas alınacak metin:** https://dserver.bundestag.de/btd/21/082/2108279.pdf · süreç: https://www.bundesgesundheitsministerium.de/service/gesetze-und-verordnungen/detail/gedig · **İndirme:** 23.12.2026
+- **Yayıncı:** Bundesregierung / BMG · Deutscher Bundestag
+- **Sürüm / Stand:** **BT-Drs. 21/8279 v. 30.09.2026** (kapak). Kabinettsfassung: Kabinett 15.07.2026, dosya sonu „Stand: 14.07.2026 13:13"
+- **Anzuwenden ab:** yok, kanun değil. Tasarı Art. 16: yayımın ertesi günü (istisnalarla) · **Düşer:** kabul, değişiklik ya da düşme
+- **Durum:** ⏳ **GELECEK** — 23.12.2026: 1. Durchgang Bundesrat 25.09.2026, 1. Lesung Bundestag 08.10.2026 (BMG, Stand 08.10.2026); kabul kanıtı bulunmadı
+- **Neyi besler:** **Z-22** → Art. 1 Nr. 76, § 360 Abs. 7: eVO Heilmittel **01.06.2029**; Abs. 8: TI-Anschluss **01.10.2027 aynen** (Drs. S. 49-50) · Nr. 42 § 332a: Heil-/Hilfsmittel yazılımı üreticileri kapsama girer · Nr. 97 §§ 386a/386c: Interoperabilitätspflicht, Umgehungsverbot · Nr. 22 § 291b Abs. 5a: Heilmittelerbringer VSDM kullanabilir · § 295 Abs. 1c: elektronische Briefe
+- **Tazelik kontrolü:** BMG süreç sayfası („Bundestag, 2./3. Lesung", „Verkündung") → recht.bund.de. Elle, **01.01.2027** ve her çeyrek başı
+- **Yeniden dağıtım:** Drucksache resmî belge, büyük ihtimalle § 5 Abs. 2 UrhG (değiştirme yasağı + kaynak); teyit edilmedi. Gerek olmadığı için depoya konmadı
+- **Yedek:** git hayır; adresten yeniden alınır. SHA-256 `ee32d09f2ff3f8e38af82464bdfb8270816580c4c23c6de63601280de2eef804` (Kabinett) · `d1da7141aceedebb370b08a61ba4255dac1efe470a32dcd1c7621a5d060e655e` (Drs.)
+- **Format kararı:** türev yok. Kabul edilirse BGBl metninden Auszug (W-43 deseni)
+
+### W-54 · gematik OneRoadmap — Roadmap der gematik Produkte Q4 2026
+- **Dosya:** **Depoda yok.** Yalnız yerel, izlenmeyen kopya: `Claude outputs/2026-12-23-rundum-check/ti-quellen/rm.pdf` (= `OneRoadmap_26Q4_Detail.pdf`)
+- **Herkunft:** https://fachportal.gematik.de/fileadmin/Fachportal/Roadmap/Q4-2026/OneRoadmap_26Q4_Detail.pdf (SHA birebir) · aynı klasörde `OneRoadmap_26Q4_Filterversion.xlsx` · liste: https://fachportal.gematik.de/telematikinfrastruktur/roadmap · **İndirme:** 23.12.2026
+- **Yayıncı:** gematik GmbH
+- **Sürüm / Stand:** Q4 2026, Stand 03.12.2026 (kapak)
+- **Anzuwenden ab:** plan belgesi · **Düşer:** Q1/2027 sürümüyle
+- **Durum:** 📎 REFERANS — plan, taahhüt değil
+- **Neyi besler:** **Z-22** → eRp 29.1 „Verordnung von Heilmitteln" [TI-Flow], Phase Konzeption. XLSX satır 144, sütunun ay sonu tarihiyle (deterministik okuma): Konzeption 12/2026 · **Spezifikation veröffentlicht 09/2027** · Entwicklung 12/2028 · Inbetriebnahme PU 02/2029 · Pilotierung 05/2029 · Rollout 06/2030. TI Flow 1.0: „Zugang über ZETA 1 (ausschließlich)"
+- **Tazelik kontrolü:** liste sayfasında `Q1-2027` klasörü çıktı mı. Elle, her çeyrek; ilk bakış **Mart 2027**
+- **Yeniden dağıtım:** şüpheli — gematik belgesinde lisans/yeniden yayım izni bulunamadı, „© gematik“. Depoya konmaz; yalnız adres + kendi özetimiz.
+- **Yedek:** git hayır; adresten yeniden alınır. SHA-256 `327e486272df8ae394b81e203675473465e1620117e9a74406fa5a637c486646` (PDF) · `1f2f566b78dba521f240801726acd95af37aac32093c5d4f86e0a436f19a2c08` (XLSX)
+- **Format kararı:** türev yok. PDF metninde 29.1 satırının kilometre taşları çıkmıyor; tarih gerekirse XLSX okunur
+
+### W-55 · SGB V § 360 — Elektronische Übermittlung und Verarbeitung vertragsärztlicher elektronischer Verordnungen
+- **Dosya:** `wissensbank/gemeinsam/gesetze/SGB_5_Auszug_360.txt` (depoda, § 360 tam metin)
+- **Herkunft:** https://www.gesetze-im-internet.de/sgb_5/__360.html (SHA birebir) · **İndirme:** 23.12.2026
+- **Yayıncı:** Bundesministerium der Justiz / Bundesamt für Justiz (gesetze-im-internet.de)
+- **Sürüm / Stand:** tek madde sayfasında yazmıyor; Gesamtausgabe Stand'ı için W-29
+- **Anzuwenden ab:** Abs. 7 (Auszug Z.13): eVO Heilmittel **01.01.2027** · Abs. 8 (Z.14): TI-Anschluss **01.10.2027** · **Düşer:** § 360 değişince (aday: W-53)
+- **Durum:** ✅ **GEÇERLİ**
+- **Neyi besler:** **Z-22** → üç web sayfasındaki tarihler. Abs. 7 S. 3/6 istisnası yalnız „aus technischen Gründen im Einzelfall"; Abs. 15 (Z.25): BMG süreleri Rechtsverordnung ile uzatabilir
+- **Tazelik kontrolü:** aynı URL, Abs. 7/8 tarihlerini Auszug ile diff et. Elle, **01.01.2027** (W-29 Ocak turuyla) ve her çeyrek başı. Abs. 15 yüzünden Rechtsverordnung da aranır
+- **Yeniden dağıtım:** serbest — Gesetzestext amtliches Werk (§ 5 Abs. 1 UrhG)
+- **Yedek:** git evet (commit edilince). SHA-256 HTML `2ca53e528451ce79ff46666455d9c92c7f38544c6a6c9910f0592ea77ade4c9b`
+- **Format kararı:** TXT, W-29 deseni; etiketler script ile silindi, YZ yok
+
+### W-56 · gematik Fachportal — Produkte, Dienste und Anbieter (Zulassungsübersicht)
+- **Dosya:** **Depoda yok.** Yalnız yerel, izlenmeyen kopya: `Claude outputs/2026-12-23-rundum-check/ti-quellen/zul.html`
+- **Herkunft:** https://fachportal.gematik.de/zulassung/zulassungs-und-bestaetigungsuebersichten/produkte-dienste-und-anbieter (sayfanın kendi `canonical` satırı) · **İndirme:** 23.12.2026
+- **Yayıncı:** gematik GmbH
+- **Sürüm / Stand:** belirtilmemiş (canlı liste)
+- **Anzuwenden ab:** belirtilmemiş · **Düşer:** sürekli değişir
+- **Durum:** 📎 REFERANS
+- **Neyi besler:** **Z-22** → TI partneri seçimi. Listede adı geçenler: akquinet health service, eHealth Experts, RISE, ITCOS. Hangi rolde/üründe onaylı oldukları bu kayıtta doğrulanmadı
+- **Tazelik kontrolü:** aynı URL. Takvim yok; **partner sözleşmesinden hemen önce** canlı listeye bakılır, bu kopyaya değil
+- **Yeniden dağıtım:** şüpheli — gematik belgesinde lisans/yeniden yayım izni bulunamadı, „© gematik“. Depoya konmaz; yalnız adres + kendi özetimiz.
+- **Yedek:** git hayır; adresten yeniden alınır. SHA-256 `5402bbac0dffc307b45be503fb5a69e9b984039199b461e8328f3ce4fdd2c320` (dinamik sayfa)
+- **Format kararı:** türev yok; kopyası hızla eskir
