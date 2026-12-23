@@ -186,6 +186,29 @@ wissensbank/ergotherapie/20240215_Ergo_125a_Anlage_1_Indikationsspezifische_Anla
 wissensbank/ergotherapie/20260629_Vertrag_125a_Ergotherapie_Anlage_2.txt
 wissensbank/ergotherapie/20240215_Ergo_125a_Anlage_3_bf.txt
 wissensbank/ergotherapie/20250725_FAK_Vertrag_125a_Ergotherapie_bf.txt
+
+# W-70…W-86 (Ergo-Freigabe, 23.12.2026): Weitergabe ungeklaert (W-A07), Ableitungen + XML nur lokal.
+wissensbank/ergotherapie/20260316_Ergotherapie_125_Absatz_1_SGB_V_Anlage_3_final.txt
+wissensbank/ergotherapie/20260316_Ergotherapie_125_Absatz_1_SGB_V_Anlage_4_final.txt
+wissensbank/ergotherapie/20260316_Ergotherapie_125_Absatz_1_SGB_V_Anlage_5_final.txt
+wissensbank/ergotherapie/20211222_Ergo_Anlage_6_Anerkenntniserklaerung.txt
+wissensbank/ergotherapie/20241210_Ergo_Anlage_7_Technische_Voraussetzungen_Telemedizin_bf.txt
+wissensbank/ergotherapie/20230203_Finanzierungsvereinbarung_TML_Ergotherapie.txt
+wissensbank/ergotherapie/20260316_Ergotherapie_125_Absatz_1_SGB_V_FAK_final.txt
+wissensbank/ergotherapie/20250725_Anlage_2_Vertrag_125_Ergotherapie_gueltig_ab_01-08-2025_bf.txt
+wissensbank/ergotherapie/20250725_Anlage_2_Vertrag_125a_Ergotherapie_gueltig_ab_01-08-2025_bf.txt
+wissensbank/ergotherapie/20250725_Ergotherapie_Aenderungsvereinbarung_Anlage_2_bf.txt
+wissensbank/gemeinsam/heilmittel-richtlinie/heilmittel-diagnoseliste_Stand_2027-01-01.txt
+wissensbank/gemeinsam/heilmittel-richtlinie/BMV-Ae_Anlage_2_Vordruck-Erlaeuterungen_Stand_2026-01.txt
+wissensbank/gemeinsam/heilmittel-richtlinie/BMV-Ae_Anlage_2_Vordruckvereinbarung_Stand_2026-05.txt
+wissensbank/gemeinsam/heilmittel-richtlinie/praxiswissen-heilmittel_Stand_2026-07.txt
+wissensbank/gemeinsam/heilmittel-richtlinie/praxisinfo-psychotherapeuten-ergotherapie.txt
+wissensbank/gemeinsam/heilmittel-richtlinie/20260930_Rahmenvorgaben_Heilmittel_2027_final.txt
+wissensbank/gemeinsam/telematik/20240701_TI-Finanzierungsvereinbarung_Heilmittel.txt
+wissensbank/gemeinsam/preisstammdatei/HMP_Stand_2027-01-01.xml
+wissensbank/gemeinsam/preisstammdatei/HMP_Stand_2026-07-01_korrigiert_2026-06-29.xml
+wissensbank/gemeinsam/preisstammdatei/HMP4_V03.2.xsd
+
 tools/blog/_lauf.json
 
 # W-57 (Physio Aenderungsvereinbarung 07.12.2026) + W-59 (KBV Diagnoseliste Stand 01.01.2027), 23.12.2026: Weitergabe ungeklaert (W-A07), TXT nur lokal.

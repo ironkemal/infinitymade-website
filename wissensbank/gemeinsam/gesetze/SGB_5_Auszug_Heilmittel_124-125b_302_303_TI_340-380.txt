@@ -1,0 +1,827 @@
+Quelle: https://www.gesetze-im-internet.de/sgb_5/xml.zip (SHA-256 e4a09ce9480ba5a41f9ac23574bbfd4f22a3d26ca696950a32068c99672aa400, builddate 21.12.2026; Gegenstueck PDF SGB_5.pdf SHA-256 0968229d82c438e1db02e67b9190dbb03edc2757358dbbae17735fb41c110db4)
+Deterministisch erzeugt aus dem amtlichen XML (keine KI), 23.12.2026. Umbruch bei 118 Zeichen eingefuegt. Keine Autoritaet gegenueber Original.
+
+Stand laut XML:
+  Stand Zuletzt geändert durch Art. 2 G v. 6.10.2026 I Nr. 289
+  Hinweis Änderung durch Art. 1 G v. 14.12.2026 I Nr. 383 textlich nachgewiesen, dokumentarisch noch nicht abschließend bearbeitet
+  Hinweis Änderung durch Art. 1a G v. 14.12.2026 I Nr. 383 textlich nachgewiesen, dokumentarisch noch nicht abschließend bearbeitet
+  Hinweis Änderung durch Art. 1b G v. 14.12.2026 I Nr. 383 mWv 1.1.2027 noch nicht berücksichtigt
+  Hinweis Änderung durch Art. 2 G v. 14.12.2026 I Nr. 383 mWv 1.7.2027 noch nicht berücksichtigt
+  Hinweis Änderung durch Art. 2a G v. 14.12.2026 I Nr. 383 mWv 1.1.2028 noch nicht berücksichtigt
+  Hinweis Änderung durch Art. 2b G v. 14.12.2026 I Nr. 383 mWv 1.7.2028 noch nicht berücksichtigt
+  Hinweis Mittelbare Änderung durch Art. 10a Nr. 1 G v. 14.12.2026 I Nr. 383 ist berücksichtigt
+  Sonst Mittelbare Änderung durch Art. 10a Nr. 2 G v. 14.12.2026 I Nr. 383 ist berücksichtigt
+
+===== § 124 Zulassung =====
+(1) Heilmittel, die als Dienstleistungen abgegeben werden, insbesondere Leistungen der Physiotherapie, der Stimm-,
+Sprech- und Sprachtherapie, der Ergotherapie, der Podologie oder der Ernährungstherapie, dürfen an Versicherte nur von
+zugelassenen Leistungserbringern abgegeben werden, die
+1. die für die Leistungserbringung erforderliche Ausbildung sowie eine entsprechende zur Führung der Berufsbezeichnung
+berechtigende Erlaubnis oder einen vergleichbaren akademischen Abschluss besitzen,
+2. über eine Praxisausstattung verfügen, die eine zweckmäßige und wirtschaftliche Leistungserbringung gewährleistet,
+und
+3. die für die Versorgung mit Heilmitteln geltenden Verträge nach § 125 Absatz 1 anerkennen.
+(2) Die Landesverbände der Krankenkassen und die Ersatzkassen bilden gemeinsam und einheitlich bei einem der
+Landesverbände oder den Ersatzkassen eine Arbeitsgemeinschaft, die mit Wirkung für alle Krankenkassen die
+Entscheidungen über die Zulassungen trifft. Die Arbeitsgemeinschaften sind berechtigt, zur Erfüllung dieser Aufgabe
+Verwaltungsakte zu erlassen, zu ändern oder aufzuheben. Die Möglichkeit der Änderung oder Aufhebung gilt auch für
+Verwaltungsakte, die von den Landesverbänden der Krankenkassen oder den Ersatzkassen erteilt worden sind. Die
+Arbeitsgemeinschaft kann sich dabei auch auf mehrere Bundesländer erstrecken. Die Kosten tragen die Landesverbände und
+die Ersatzkassen anteilig nach Versicherten nach der Statistik KM 6. Die Arbeitsgemeinschaft darf die für die
+Überprüfung der Anforderungen nach den Absätzen 1 und 2a erforderlichen Daten von Leistungserbringern erheben,
+verarbeiten und nutzen. Die Arbeitsgemeinschaft darf die Daten von Leistungserbringern nach Absatz 5 erheben,
+verarbeiten und nutzen, zu denen in den Verträgen nach § 125 gemäß § 125 Absatz 2 Nummer 5a eine Anzeigepflicht
+besteht. Sie hat die maßgeblichen Daten nach den Sätzen 6 und 7 an den Spitzenverband Bund der Krankenkassen zu
+übermitteln, der die Krankenkassen regelmäßig über die Leistungserbringer nach den Absätzen 1 und 5 informiert. Das
+Nähere zur Datenübermittlung und zum Verfahren regelt der Spitzenverband Bund der Krankenkassen. Die
+Arbeitsgemeinschaften sind bis zum 31. August 2019 zu bilden. Bis zu diesem Zeitpunkt gilt § 124 Absatz 5 in der bis
+zum 10. Mai 2019 geltenden Fassung. Der Spitzenverband Bund der Krankenkassen hat auf Grundlage der Daten nach Satz 8
+eine Liste über die Leistungserbringer nach den Absätzen 1 und 5 mit den maßgeblichen Daten des jeweiligen
+Leistungserbringers nach den Absätzen 1 und 5 zu veröffentlichen; über den Umfang der zu veröffentlichenden Daten
+verständigen sich die Vertragspartner in den jeweiligen Verträgen nach § 125 Absatz 1.
+(2a) Die Arbeitsgemeinschaften nach Absatz 2 prüfen zudem, ob Leistungserbringer die Voraussetzungen nach § 125 Absatz
+2 Satz 1 Nummer 3 für die Durchführung von besonderen Maßnahmen der Physiotherapie unter Berücksichtigung der
+Richtlinien nach § 92 Absatz 1 Satz 2 Nummer 6 erfüllen. Bei Erfüllung der Anforderungen erteilt die
+Arbeitsgemeinschaft eine entsprechende Abrechnungserlaubnis. Absatz 2 Satz 2 und 3 gilt entsprechend.
+(3) Die Arbeitsgemeinschaft nach Absatz 2 ist berechtigt, die zuzulassenden Leistungserbringer im Hinblick auf die
+vertraglich vereinbarten räumlichen, sachlichen und personellen Voraussetzungen zu überprüfen. Die Leistungserbringer
+haben hierzu den Zutritt zu ihrer Praxis zu den üblichen Praxiszeiten zu gewähren. Mehrfache Praxisprüfungen durch die
+Arbeitsgemeinschaft sind zu vermeiden.
+(4) (weggefallen)
+(5) Krankenhäuser, Rehabilitationseinrichtungen und ihnen vergleichbare Einrichtungen dürfen die in Absatz 1 genannten
+Heilmittel durch Personen abgeben, die die Voraussetzung nach Absatz 1 Nummer 1 erfüllen, wenn sie über eine
+Praxisausstattung im Sinne des Absatzes 1 Nummer 2 verfügen. Einer Zulassung bedarf es nicht. Für die in Satz 1
+genannten Einrichtungen gelten die nach § 125 Absatz 1 abgeschlossenen Verträge entsprechend, ohne dass es einer
+Anerkennung dieser Verträge bedarf.
+(6) (weggefallen)
+
+===== § 125 Verträge zur Heilmittelversorgung =====
+(1) Der Spitzenverband Bund der Krankenkassen schließt mit bindender Wirkung für die Krankenkassen mit den für die
+Wahrnehmung der Interessen der Heilmittelerbringer maßgeblichen Spitzenorganisationen auf Bundesebene für jeden
+Heilmittelbereich einen Vertrag über die Einzelheiten der Versorgung mit dem jeweiligen Heilmittel. Die für den
+jeweiligen Heilmittelbereich zuständigen maßgeblichen Spitzenorganisationen haben den Vertrag gemeinsam zu schließen.
+Die Verträge sind mit Wirkung ab dem 1. Januar 2021 zu schließen. Die Richtlinie des Gemeinsamen Bundesausschusses
+nach § 92 Absatz 1 Satz 2 Nummer 6 ist zu berücksichtigen. Der Spitzenverband Bund der Krankenkassen hat die Verträge
+sowie die jeweils geltenden Preislisten zu veröffentlichen.
+(2) In den Verträgen nach Absatz 1 ist insbesondere Folgendes zu regeln:
+1. die Preise der einzelnen Leistungspositionen sowie einheitliche Regelungen für deren Abrechnung,
+1a. die notwendigen Regelungen für die Verwendung von Verordnungen von Leistungen nach § 32 in elektronischer Form,
+die
+a) festzulegen haben, dass für die Übermittlung der elektronischen Verordnung die Dienste der Anwendungen der
+Telematikinfrastruktur nach § 334 Absatz 1 Satz 2 genutzt werden, sobald diese zur Verfügung stehen, und
+b) mit den Festlegungen der Bundesmantelverträge nach § 86 vereinbar sein müssen,
+2. die Verpflichtung der Leistungserbringer zur Fortbildung,
+3. die erforderlichen Weiterbildungen der Leistungserbringer für besondere Maßnahmen der Physiotherapie,
+4. der Inhalt der einzelnen Maßnahmen des jeweiligen Heilmittels einschließlich der Regelleistungszeit, die sich aus
+der Durchführung der einzelnen Maßnahme und der Vor- und Nachbereitung einschließlich der erforderlichen Dokumentation
+zusammensetzt,
+5. Maßnahmen zur Sicherung der Qualität der Behandlung, der Versorgungsabläufe und der Behandlungsergebnisse,
+5a. die den Arbeitsgemeinschaften nach § 124 Absatz 2 Satz 1 anzuzeigenden für Zwecke der Abrechnung und zur Sicherung
+der Qualität erforderlichen Daten der Leistungserbringer nach § 124 Absatz 5,
+6. der Inhalt und Umfang der Zusammenarbeit der Leistungserbringer mit dem verordnenden Vertragsarzt,
+7. die notwendigen Angaben auf der Heilmittelverordnung durch den Leistungserbringer,
+8. Maßnahmen der Wirtschaftlichkeit der Leistungserbringung und deren Prüfung,
+9. Vergütungsstrukturen für die Arbeitnehmer unter Berücksichtigung der tatsächlich gezahlten Arbeitsentgelte; zum
+Nachweis der tatsächlich gezahlten Arbeitsentgelte hat die Berufsgenossenschaft für Gesundheitsdienst und
+Wohlfahrtspflege dem Spitzenverband Bund der Krankenkassen auf dessen Anforderung eine Statistik über die im Rahmen
+von § 165 des Siebten Buches erfolgten Meldungen zu übersenden, die insbesondere die Anzahl der Arbeitnehmer, deren
+geleistete Arbeitsstunden sowie die geleisteten Entgelte enthalten soll,
+10. personelle, räumliche und sachliche Voraussetzungen, die eine zweckmäßige und wirtschaftliche Leistungserbringung
+im Sinne des § 124 Absatz 1 Nummer 2 gewährleisten, wobei insbesondere im Hinblick auf die räumlichen Voraussetzungen
+Richtwerte vereinbart werden können, sowie
+11. die Vergütung der vom Bundesinstitut für Arzneimittel und Medizinprodukte nach § 139e Absatz 3 Satz 2 bestimmten
+Leistungen von Heilmittelerbringern, die zur Versorgung mit digitalen Gesundheitsanwendungen erforderlich sind.
+(2a) In den Verträgen nach Absatz 1 sind auch die Einzelheiten der Versorgung mit Heilmitteln, die telemedizinisch
+erbracht werden, zu regeln. Insbesondere ist bis zum 31. Dezember 2021 für die jeweiligen Heilmittelbereiche Folgendes
+zu regeln:
+1. die Leistungen, die telemedizinisch erbracht werden können,
+2. die technischen Voraussetzungen, die erforderlich sind, um die Leistungen nach Nummer 1 telemedizinisch zu
+erbringen.Die Vereinbarungen nach Satz 2 Nummer 2 sind im Benehmen mit dem Bundesamt für Sicherheit in der
+Informationstechnik, der oder dem Bundesbeauftragten für den Datenschutz und die Informationsfreiheit sowie der
+Gesellschaft für Telematik zu treffen. Kommt eine Vereinbarung nicht bis zum 31. Dezember 2021 zustande, setzt die
+Schiedsstelle nach Absatz 6 die Vertragsinhalte nach Satz 2 innerhalb von drei Monaten fest.
+(3) Die Vertragspartner haben zu beachten, dass die auszuhandelnden Preise eine leistungsgerechte und wirtschaftliche
+Versorgung ermöglichen. Sie haben bei der Vereinbarung der Preise für die einzelnen Leistungspositionen unter
+Zugrundelegung eines wirtschaftlich zu führenden Praxisbetriebes insbesondere Folgendes zu berücksichtigen:
+1. die Entwicklung der Personalkosten,
+2. die Entwicklung der Sachkosten für die Leistungserbringung sowie
+3. die durchschnittlichen laufenden Kosten für den Betrieb der Heilmittelpraxis.§ 71 Absatz 1 bis 3 gilt.
+(4) Die Vertragspartner nach Absatz 1 sollen eine gemeinsame Empfehlung zur Ausgestaltung einer barrierefreien Praxis
+abgeben.
+(5) Kommt ein Vertrag nach Absatz 1 ganz oder teilweise nicht bis zum 1. Januar 2021 oder bis zum Ablauf einer von den
+Vertragspartnern vereinbarten Vertragslaufzeit zustande oder können sich die Vertragspartner nicht bis zum Ablauf
+dieser Fristen auf die Preise für die einzelnen Leistungspositionen oder eine Anpassung dieser Preise einigen, werden
+der Inhalt des Vertrages oder die Preise innerhalb von drei Monaten durch die Schiedsstelle nach Absatz 6 festgesetzt.
+Das Schiedsverfahren beginnt vor den in Satz 1 genannten Zeitpunkten für den erstmaligen Abschluss der Verträge, wenn
+mindestens eine Vertragspartei die Verhandlungen ganz oder teilweise für gescheitert erklärt und die Schiedsstelle
+anruft. Trifft die Schiedsstelle erst nach Ablauf von drei Monaten ihre Entscheidung, sind neben der Festsetzung der
+Preise auch Zahlbeträge zu beschließen, durch die Vergütungsausfälle ausgeglichen werden, die bei den
+Leistungserbringern durch die verzögerte Entscheidung der Schiedsstelle entstanden sind. Der bisherige Vertrag und die
+bisherigen Preise gelten bis zur Entscheidung durch die Schiedsstelle fort.
+(6) Der Spitzenverband Bund der Krankenkassen und die für die Wahrnehmung der Interessen der Heilmittelerbringer
+maßgeblichen Spitzenorganisationen auf Bundesebene bilden bis zum 15. November 2019 eine gemeinsame Schiedsstelle. Sie
+besteht aus Vertretern der Krankenkassen und der Heilmittelerbringer in gleicher Zahl sowie aus einem unparteiischen
+Vorsitzenden und zwei weiteren unparteiischen Mitgliedern. Auf Seiten der Heilmittelerbringer erfolgt die Besetzung
+der Schiedsstelle für jeden Leistungsbereich getrennt voneinander. Die Amtsdauer der Mitglieder beträgt vier Jahre.
+Für jedes Mitglied gibt es zwei Stellvertreter. Über den unparteiischen Vorsitzenden und die zwei weiteren
+unparteiischen Mitglieder sowie deren Stellvertreter sollen sich die Vertragspartner einigen. Kommt eine Einigung
+nicht zustande, gilt § 89 Absatz 6 Satz 3 entsprechend. Für eine Abberufung der unparteiischen Mitglieder aus
+wichtigem Grund gilt § 89 Absatz 7 Satz 3 entsprechend. Die Kosten der Schiedsstelle tragen die Vertragsparteien je
+zur Hälfte; die Kosten für die von ihnen bestellten Vertreter tragen die Vertragsparteien selbst. § 129 Absatz 9 und
+10 Satz 1 gilt entsprechend. Das Bundesministerium für Gesundheit kann durch Rechtsverordnung mit Zustimmung des
+Bundesrates das Nähere über die Zahl und die Bestellung der Mitglieder, die Erstattung der baren Auslagen und die
+Entschädigung für den Zeitaufwand der Mitglieder, das Verfahren sowie über die Verteilung der Kosten regeln. Klagen
+gegen Entscheidungen der Aufsichtsbehörde nach diesem Paragraphen haben keine aufschiebende Wirkung. Ein Vorverfahren
+findet bei Klagen gegen Entscheidungen der Schiedsstelle und der Aufsichtsbehörde nicht statt.
+(7) Die Landesverbände der Krankenkassen und die Ersatzkassen können mit den Leistungserbringern, deren Verbänden oder
+sonstigen Zusammenschlüssen Verträge über die Einzelheiten der Versorgung mit kurortspezifischen Heilmitteln
+schließen. Die Landesverbände der Krankenkassen und die Ersatzkassen können mit den Trägern von Schulen,
+Kindertagesstätten oder Angeboten der Eingliederungshilfe, deren Verbänden oder den für die Erbringung der
+Eingliederungshilfe nach Landesrecht zuständigen Behörden Verträge über die Einzelheiten der Versorgung von Menschen
+mit Behinderungen oder Menschen, die von Behinderung bedroht sind, mit Heilmitteln in Schulen, Kindertagesstätten oder
+Angeboten der Eingliederungshilfe schließen. Die Absätze 2 und 3 gelten jeweils entsprechend.
+(8) Die Krankenkassen oder ihre Verbände können mit den für den jeweiligen Heilmittelbereich für die Wahrnehmung der
+Interessen der Heilmittelerbringer zuständigen maßgeblichen Spitzenorganisationen auf Landesebene Vereinbarungen zur
+Weiterentwicklung der Qualität und Struktur der Versorgung der Versicherten mit Heilmitteln schließen, soweit die
+Verträge nach Absatz 1 dem nicht entgegenstehen.
+(9) Die Vertragspartner nach Absatz 1 Satz 1 schließen einen Vertrag über eine zentrale und bundeseinheitliche Prüfung
+und Listung der Weiterbildungsträger, der Weiterbildungsstätten sowie der Fachlehrer hinsichtlich der Erfüllung der
+Anforderungen an die Durchführung von besonderen Maßnahmen der Physiotherapie unter Berücksichtigung der Richtlinien
+nach § 92 Absatz 1 Satz 2 Nummer 6.
+
+===== § 125a Heilmittelversorgung mit erweiterter Versorgungsverantwortung =====
+(1) Der Spitzenverband Bund der Krankenkassen schließt mit bindender Wirkung für die Krankenkassen mit den für die
+Wahrnehmung der Interessen der Heilmittelerbringer maßgeblichen Spitzenorganisationen auf Bundesebene für jeden
+Heilmittelbereich einen Vertrag über die Heilmittelversorgung mit erweiterter Versorgungsverantwortung, sofern sich
+die für den jeweiligen Heilmittelbereich zuständigen maßgeblichen Spitzenorganisationen für ihren Heilmittelbereich
+gemeinsam zum Abschluss eines solchen Vertrages entschließen. Die für den jeweiligen Heilmittelbereich zuständigen
+maßgeblichen Spitzenorganisationen haben den Vertrag gemeinsam zu schließen. Gegenstand der Verträge ist eine
+Versorgungsform, bei der die Heilmittelerbringer aufgrund einer durch einen Vertragsarzt festgestellten Diagnose und
+der Indikation für eine Heilmittelbehandlung selbst über die Auswahl und die Dauer der Therapie sowie die Frequenz der
+Behandlungseinheiten bestimmen können. Die Auswahl der Therapie darf dabei nur im Rahmen der in der Richtlinie des
+Gemeinsamen Bundesausschusses nach § 92 Absatz 1 Satz 2 Nummer 6 für die jeweilige Diagnosegruppe vorgegebenen
+verordnungsfähigen Heilmittel erfolgen. Im Übrigen sind Abweichungen von dieser Richtlinie nur in dem von den
+Vertragspartnern nach Absatz 2 Nummer 2 vereinbarten Umfang möglich. Vor Abschluss der Vereinbarung ist den
+Kassenärztlichen Bundesvereinigungen Gelegenheit zur Stellungnahme zu geben; die Stellungnahmen sind in die
+Verhandlung der Vereinbarungen einzubeziehen.
+(2) In den Verträgen nach Absatz 1 ist insbesondere Folgendes zu regeln:
+1. Indikationen der Richtlinien des Gemeinsamen Bundesausschusses nach § 92 Absatz 1 Satz 2 Nummer 6, die unter
+medizinisch-therapeutischen Gesichtspunkten für eine Heilmittelversorgung mit erweiterter Versorgungsverantwortung
+geeignet sind,
+2. Möglichkeiten der Heilmittelerbringer, bei der Leistungserbringung von den Vorgaben der Richtlinien des Gemeinsamen
+Bundesausschusses nach § 92 Absatz 1 Satz 2 Nummer 6 abzuweichen,
+3. einheitliche Regelungen zur Abrechnung, soweit diese von dem Vertrag nach § 125 Absatz 1 abweichen,
+4. Möglichkeiten zur Bestimmung der Dauer der einzelnen Behandlungseinheiten durch den Leistungserbringer sowie
+Regelungen zu der daraus resultierenden Preisstruktur,
+5. Richtwerte zur Versorgungsgestaltung durch die Heilmittelerbringer, die der Spitzenverband Bund der Krankenkassen
+quartalsweise im Rahmen von § 84 Absatz 7 in Verbindung mit § 84 Absatz 5 zu veröffentlichen hat,
+6. Maßnahmen zur Vermeidung einer unverhältnismäßigen Mengenausweitung in der Anzahl der Behandlungseinheiten je
+Versicherten, insbesondere für solche Ausweitungen, die weder morbiditätsbedingt sind noch auf dem therapeutischen
+Fortschritt oder Veränderungen des gesetzlichen oder satzungsmäßigen Leistungsumfangs beruhen; diese Maßnahmen können
+auch Vergütungsabschläge vorsehen, sofern eine durchschnittliche Anzahl an Behandlungseinheiten deutlich überschritten
+ist, sowie
+7. Vorgaben zur Information des Arztes durch den Heilmittelerbringer über die erfolgte Behandlung sowie zur
+Notwendigkeit eines erneuten Arztkontaktes.Eine Pauschale, die mit der Abgeltung einer besonderen
+Versorgungsverantwortung begründet wird, die über die Analyse des therapeutischen Bedarfs oder die therapeutische
+Diagnostik hinausgeht, darf nicht in den Verträgen nach Absatz 1 vereinbart werden. Sofern Verträge eine solche
+Pauschale enthalten und eine Heilmittelversorgung, für die die Pauschale nach den vertraglichen Vereinbarungen
+abgerechnet werden kann, vor dem 30. Juli 2026 bereits begonnen hat, wird die Pauschale durch die jeweilige
+Krankenkasse vergütet.
+(3) Kommt ein Vertrag nach Absatz 1 ganz oder teilweise nicht zustande und kann mindestens einer der Vertragspartner
+intensive Bemühungen zur Erreichung des Vertrages auf dem Verhandlungsweg nachweisen, wird der Inhalt des Vertrages
+oder werden die Preise innerhalb von drei Monaten durch die Schiedsstelle nach § 125 Absatz 6 festgesetzt. Das
+Schiedsverfahren beginnt, wenn mindestens eine Vertragspartei die Verhandlungen ganz oder teilweise für gescheitert
+erklärt und die Schiedsstelle anruft.
+(4) Der Spitzenverband Bund der Krankenkassen hat die Verträge nach Absatz 1 zu veröffentlichen und dem Gemeinsamen
+Bundesausschuss zu übermitteln.
+(5) Der Spitzenverband Bund der Krankenkassen hat aus den nach § 84 Absatz 7 in Verbindung mit § 84 Absatz 5 zu
+übermittelnden Daten auch entsprechende Schnellinformationen für die Versorgungsform der erweiterten
+Versorgungsverantwortung sowie die nach Absatz 2 vereinbarten Richtwerte zur Versorgungsgestaltung zu erstellen und zu
+veröffentlichen.
+(6) Unter Berücksichtigung der nach § 84 Absatz 7 in Verbindung mit § 84 Absatz 5 erhobenen und der nach Absatz 5
+veröffentlichten Daten übermitteln die Vertragspartner nach Absatz 1 dem Bundesministerium für Gesundheit vier Jahre
+nach Abschluss der Verträge nach Absatz 1 einen Bericht, in dem insbesondere die mit der Versorgungsform verbundenen
+Auswirkungen auf das Versorgungsgeschehen im Bereich der Heilmittel, die Mengenentwicklung, die finanziellen
+Auswirkungen auf die Krankenkassen sowie die Auswirkungen auf die Behandlungs- und Ergebnisqualität darzulegen sind.
+Die Vertragspartner nach Satz 1 übermitteln dem Bundesministerium für Gesundheit zwei Jahre nach Abschluss der
+Verträge einen Zwischenbericht.
+
+===== § 125b Verordnungsermächtigung =====
+(1) (weggefallen)
+(2) (weggefallen)
+(2a) Das Bundesministerium für Gesundheit wird ermächtigt, durch Rechtsverordnung ohne Zustimmung des Bundesrates zu
+bestimmen, dass nach § 124 Absatz 2 in Verbindung mit Absatz 1 zugelassene Leistungserbringer zur pauschalen Abgeltung
+der ihnen infolge der COVID-19-Pandemie entstehenden Kosten für erhöhte Hygienemaßnahmen für jede
+Heilmittelverordnung, die sie längstens bis zum Ablauf des 25. November 2022 abrechnen, einen zusätzlichen Betrag in
+Höhe von 1,50 Euro gegenüber den Krankenkassen geltend machen können. Die Vertragsparteien nach § 125 Absatz 1 Satz 1
+haben Vereinbarungen zur pauschalen Abgeltung entstehender Kosten für erhöhte Hygienemaßnahmen für jede
+Heilmittelverordnung zu treffen, soweit diese Maßnahmen erforderlich sind, um nosokomiale Infektionen nach § 2 Nummer
+8 des Infektionsschutzgesetzes zu verhüten und die Weiterverbreitung von Krankheitserregern, insbesondere solcher mit
+Resistenzen, zu vermeiden. Erforderlich sind diese Maßnahmen im Zeitraum der Feststellung einer epidemischen Lage von
+nationaler Tragweite nach § 5 Absatz 1 des Infektionsschutzgesetzes, längstens jedoch bis zum Ablauf des 7. April
+2023.
+(2b) Sofern der Deutsche Bundestag nach § 5 Absatz 1 Satz 1 des Infektionsschutzgesetzes eine epidemische Lage von
+nationaler Tragweite festgestellt hat, haben die Vertragsparteien nach § 125 Absatz 1 Satz 1 die Vereinbarungen für
+den Zeitraum, der am Tag der Feststellung durch den Deutschen Bundestag beginnt und am Tag der Aufhebung der
+Feststellung, spätestens jedoch mit Ablauf des 7. April 2023 endet, an eine aus dieser Sondersituation resultierende
+verminderte Inanspruchnahme von Heilmitteln anzupassen, um die Leistungsfähigkeit der Heilmittelerbringer zu
+gewährleisten.
+(3) (weggefallen)
+
+===== § 302 Abrechnung der sonstigen Leistungserbringer =====
+(1) Die Leistungserbringer im Bereich der Heil- und Hilfsmittel sowie der digitalen Gesundheitsanwendungen und die
+weiteren Leistungserbringer sind verpflichtet, den Krankenkassen im Wege elektronischer Datenübertragung oder
+maschinell verwertbar auf Datenträgern die von ihnen erbrachten Leistungen nach Art, Menge und Preis zu bezeichnen und
+den Tag der Leistungserbringung sowie die Arztnummer des verordnenden Arztes, die Verordnung des Arztes mit der
+Diagnose und den erforderlichen Angaben über den Befund und die Angaben nach § 291a Absatz 2 Nummer 1 bis 10
+anzugeben; bei der Abrechnung über die Abgabe von Hilfsmitteln sind dabei die Bezeichnungen des
+Hilfsmittelverzeichnisses nach § 139 zu verwenden und die Höhe der mit dem Versicherten abgerechneten Mehrkosten nach
+§ 33 Absatz 1 Satz 9 anzugeben. Bei der Abrechnung von Leistungen der häuslichen Krankenpflege nach § 37, der
+spezialisierten ambulanten Palliativversorgung nach § 37b Absatz 1 und 2 sowie der außerklinischen Intensivpflege nach
+§ 37c ist zusätzlich zu den Angaben nach Satz 1 die Zeit der Leistungserbringung und nach § 293 Absatz 8 Satz 14 die
+Beschäftigtennummer der Person, die die Leistung erbracht hat, anzugeben. Bei der Abrechnung der einzelnen Leistungen
+der medizinischen Notfallrettung nach § 30 sind anstelle der ärztlichen Verordnung die für die Prüfung des
+Leistungsanspruchs erforderlichen Angaben und anstelle der Arztnummer eine Fallidentifikationsnummer anzugeben. Der
+Nachweis über die auf Grund einer softwarebasierten standardisierten Notrufabfrage im Rahmen des Notfallmanagements
+nach § 30 Absatz 2 Nummer 1 getroffene Entscheidung, Leistungen nach § 30 Absatz 2 Nummer 2 oder 3 zu veranlassen,
+gilt als Nachweis des Vorliegens eines rettungsdienstlichen Notfalls im Sinne des § 30 Absatz 1 Satz 2. Der
+Leistungserbringer der notfallmedizinischen Versorgung nach § 30 Absatz 2 Nummer 2 oder des Notfalltransports nach §
+30 Absatz 2 Nummer 3 ist verpflichtet, die Angaben nach § 291a Absatz 2 Nummer 1 bis 10 an denjenigen
+Leistungserbringer des Notfallmanagements nach § 30 Absatz 2 Nummer 1 zu übermitteln, der die Entscheidung getroffen
+hat, die jeweiligen Leistungen nach § 30 Absatz 2 Nummer 2 oder 3 zu veranlassen.
+(2) Der Spitzenverband Bund der Krankenkassen bestimmt in Richtlinien, die in den Leistungs- oder Lieferverträgen zu
+beachten sind,
+1. das Nähere über Form und Inhalt des Abrechnungsverfahrens und
+2. bis zum 1. Juni 2027 das Nähere zu Art und Umfang der nach Absatz 1 Satz 3 und 4 erforderlichen Angaben zur
+Abrechnung der einzelnen Leistungen nach § 30.Die Leistungserbringer nach Absatz 1 können zur Erfüllung ihrer
+Verpflichtungen Rechenzentren in Anspruch nehmen. Die Leistungserbringer der medizinischen Notfallrettung nach § 30
+dürfen anstelle von Rechenzentren auch zentrale Abrechnungsstellen mit der Abrechnung beauftragen. Die Rechenzentren
+und die beauftragten zentralen Abrechnungsstellen dürfen die ihnen übermittelten Daten für im Sozialgesetzbuch
+bestimmte Zwecke und nur in einer auf diese Zwecke ausgerichteten Weise verarbeiten, soweit sie dazu von einer
+berechtigten Stelle beauftragt worden sind; anonymisierte Daten dürfen auch für andere Zwecke verarbeitet werden. Die
+Rechenzentren dürfen die Daten nach Absatz 1 den Kassenärztlichen Vereinigungen übermitteln, soweit diese Daten zur
+Erfüllung ihrer Aufgaben nach § 73 Absatz 8 und § 84 erforderlich sind. Soweit die Daten nach Absatz 1 für die
+Aufgabenerfüllung nach § 305a erforderlich sind, haben die Rechenzentren den Kassenärztlichen Vereinigungen diese
+Daten auf Anforderung im Wege elektronischer Datenübertragung oder maschinell verwertbar auf Datenträgern zu
+übermitteln. § 300 Absatz 2 Satz 5 bis 7 gilt entsprechend. Im Rahmen der Abrechnung von Leistungen der häuslichen
+Krankenpflege nach § 37, der außerklinischen Intensivpflege nach § 37c sowie der medizinischen Notfallrettung nach §
+30 sind vorbehaltlich des Satzes 8 von den Krankenkassen und den Leistungserbringern ab dem 1. März 2021
+ausschließlich elektronische Verfahren zur Übermittlung von Abrechnungsunterlagen einschließlich des
+Leistungsnachweises zu nutzen, wenn der Leistungserbringer
+1. an die Telematikinfrastruktur angebunden ist,
+2. ein von der Gesellschaft für Telematik nach § 311 Absatz 6 zugelassenes Verfahren zur Übermittlung der Daten nutzt
+und
+3. der Krankenkasse die für die elektronische Abrechnung erforderlichen Angaben übermittelt hat.Die Verpflichtung nach
+Satz 7 besteht nach Ablauf von drei Monaten, nachdem der Leistungserbringer die für die elektronische Übermittlung von
+Abrechnungsunterlagen erforderlichen Angaben an die Krankenkasse übermittelt hat.
+(3) Die Richtlinien haben auch die Voraussetzungen und das Verfahren bei Teilnahme an einer Abrechnung im Wege
+elektronischer Datenübertragung oder maschinell verwertbar auf Datenträgern sowie bis zum 31. Dezember 2020 das
+Verfahren bei der Verwendung von Verordnungen in elektronischer Form zu regeln.
+(4) Soweit der Spitzenverband Bund der Krankenkassen und die für die Wahrnehmung der Interessen der Leistungserbringer
+maßgeblichen Spitzenorganisationen auf Bundesebene in Rahmenempfehlungen oder in den Verträgen nach § 125 Regelungen
+zur Abrechnung der Leistungen getroffen haben, die von den Richtlinien nach den Absätzen 2 und 3 abweichen, sind die
+Rahmenempfehlungen oder die Verträge nach § 125 maßgeblich; dies gilt nicht für Abrechnungen nach Absatz 2 Satz 7 und
+8.
+(5) Der Spitzenverband Bund der Krankenkassen veröffentlicht erstmals bis zum 30. Juni 2018 und danach jährlich einen
+nach Produktgruppen differenzierten Bericht über die Entwicklung der Mehrkostenvereinbarungen für Versorgungen mit
+Hilfsmittelleistungen. Der Bericht informiert ohne Versicherten- oder Einrichtungsbezug insbesondere über die Zahl der
+abgeschlossenen Mehrkostenvereinbarungen und die durchschnittliche Höhe der mit ihnen verbundenen Aufzahlungen der
+Versicherten. Der Spitzenverband Bund der Krankenkassen bestimmt zu diesem Zweck die von seinen Mitgliedern zu
+übermittelnden statistischen Informationen sowie Art und Umfang der Übermittlung. Der Spitzenverband Bund der
+Krankenkassen stellt dem Bundesministerium für Gesundheit zur Wahrnehmung seiner Aufgaben auf Anforderung unverzüglich
+Auswertungen der ihm nach Satz 3 übermittelten Informationen ohne Versichertenbezug und Einrichtungsbezug in
+maschinenlesbarer Form zur Verfügung.
+(6) Sind im Rahmen der Abrechnung nach Absatz 1 Auszahlungen für Lieferungen und Dienstleistungen durch Rechnungen des
+Leistungserbringers als zahlungsbegründende Unterlage zu belegen, darf die Rechnung des Leistungserbringers durch eine
+von den Krankenkassen ausgestellte Rechnung (Gutschrift) ersetzt werden, wenn dies zuvor zwischen dem
+Leistungserbringer und der Krankenkasse vereinbart wurde. Die Krankenkassen sind verpflichtet, dem Leistungserbringer
+die Gutschrift schriftlich oder elektronisch zur Prüfung zu übermitteln. Widerspricht der Leistungserbringer der von
+der Krankenkasse übermittelten Gutschrift, verliert diese ihre Wirkung als zahlungsbegründende Unterlage. Das Nähere
+zu dem Verfahren nach den Sätzen 1 bis 3 einschließlich einer zeitlichen Begrenzung des Widerspruchsrechts der
+Leistungserbringer regelt der Spitzenverband Bund der Krankenkassen in seinen Richtlinien nach Absatz 2 Satz 1.
+
+===== § 303 Ergänzende Regelungen =====
+(1) Die Landesverbände der Krankenkassen und die Verbände der Ersatzkassen können mit den Leistungserbringern oder
+ihren Verbänden vereinbaren, daß
+1. der Umfang der zu übermittelnden Abrechnungsbelege eingeschränkt,
+2. bei der Abrechnung von Leistungen von einzelnen Angaben ganz oder teilweise abgesehenwird, wenn dadurch eine
+ordnungsgemäße Abrechnung und die Erfüllung der gesetzlichen Aufgaben der Krankenkassen nicht gefährdet werden.
+(2) Die Krankenkassen können zur Vorbereitung und Kontrolle der Umsetzung der Vereinbarungen nach § 84, zur
+Vorbereitung der Prüfungen nach § 112 Absatz 2 Satz 1 Nummer 2 und § 113 sowie, zur Vorbereitung der Unterrichtung der
+Versicherten nach § 305 Arbeitsgemeinschaften nach § 219 mit der Verarbeitung mit Ausnahme des Erhebens von dafür
+erforderlichen Daten beauftragen. Die den Arbeitsgemeinschaften übermittelten versichertenbezogenen Daten sind vor der
+Übermittlung zu anonymisieren. Die Identifikation des Versicherten durch die Krankenkasse ist dabei zu ermöglichen;
+sie ist zulässig, soweit sie für die in Satz 1 genannten Zwecke erforderlich ist. § 286 gilt entsprechend.
+(3) Werden die den Krankenkassen nach § 291a Absatz 2 Nummer 1 bis 10, § 295 Abs. 1 und 2, § 300 Abs. 1, § 301 Absatz
+1 und 4, §§ 301a und 302 Abs. 1 zu übermittelnden Daten nicht im Wege elektronischer Datenübertragung oder maschinell
+verwertbar auf Datenträgern übermittelt, haben die Krankenkassen die Daten nachzuerfassen. Erfolgt die nicht
+maschinell verwertbare Datenübermittlung aus Gründen, die der Leistungserbringer zu vertreten hat, haben die
+Krankenkassen die mit der Nacherfassung verbundenen Kosten den betroffenen Leistungserbringern durch eine pauschale
+Rechnungskürzung in Höhe von bis zu 5 vom Hundert des Rechnungsbetrages in Rechnung zu stellen. Für die Angabe der
+Diagnosen nach § 295 Abs. 1 gilt Satz 1 ab dem Zeitpunkt der Inkraftsetzung der überarbeiteten Zehnten Fassung des
+Schlüssels gemäß § 295 Abs. 1 Satz 3.
+(4) Sofern Datenübermittlungen zu Diagnosen nach den §§ 295 und 295a fehlerhaft oder unvollständig sind, ist eine
+erneute Übermittlung in korrigierter oder ergänzter Form nur im Falle technischer Übermittlungs- oder formaler
+Datenfehler zulässig. Eine nachträgliche Änderung oder Ergänzung von Diagnosedaten insbesondere auch auf Grund von
+Prüfungen gemäß den §§ 106 bis 106c, Unterrichtungen nach § 106d Absatz 3 Satz 2 und Anträgen nach § 106d Absatz 4 ist
+unzulässig. Das Nähere regeln die Vertragspartner nach § 82 Absatz 1 Satz 1.
+
+===== § 340 Ausgabe von elektronischen Heilberufs- und Berufsausweisen sowie von Komponenten zur Authentifizierung von Leistungserbringerinstitutionen =====
+(1) Die Länder bestimmen
+1. die Stellen, die für die Ausgabe elektronischer Heilberufsausweise und elektronischer Berufsausweise zuständig sind
+und
+2. die Stellen, die bestätigen, dass eine Person
+a) befugt ist,
+aa) einen der in den §§ 352, 356, 357, 359 und 361 erfassten Berufe im Geltungsbereich dieses Gesetzes auszuüben oder
+bb) die Berufsbezeichnung im Geltungsbereich dieses Gesetzes zu führen, wenn für einen der in den §§ 352, 356, 357,
+359 und 361 genannten Berufe lediglich das Führen der Berufsbezeichnung geschützt ist oder
+b) zu den weiteren zugriffsberechtigten Personen nach den §§ 352, 356, 357, 359 und 361 gehört,
+3. die Stellen, die für die Ausgabe der Komponenten zur Authentifizierung von Leistungserbringerinstitutionen an
+Angehörige der Berufsgruppen nach Nummer 2 Buchstabe a Doppelbuchstabe bb und Buchstabe b zuständig sind und
+4. die Stellen, die bestätigen, dass eine Leistungserbringerinstitution berechtigt ist, eine Komponente zur
+Authentifizierung nach Nummer 3 zu erhalten.Berechtigt im Sinne von Satz 1 Nummer 4 sind
+Leistungserbringerinstitutionen, mit denen nach diesem Buch oder nach dem Elften Buch Verträge zur Leistungserbringung
+bestehen; bis die Stellen und das Verfahren eingerichtet sind, jedoch längstens bis zum 30. Juni 2023, kann der
+Nachweis der Berechtigung einer Leistungserbringerinstitution auch gegenüber den Stellen nach Satz 1 Nummer 3 durch
+Vorlage des Vertrages zur Leistungserbringung oder durch Vorlage einer Bestätigung der vertragsschließenden Kasse oder
+eines Landesverbandes der vertragsschließenden Kasse erbracht werden.
+(2) Abweichend von einer Bestimmung durch die Länder nach Absatz 1 kann für die Betriebe der Handwerke nach den
+Nummern 33 bis 37 der Anlage A zur Handwerksordnung die Zuständigkeit nach Absatz 1 Satz 1 auf der Grundlage von § 91
+Absatz 1 der Handwerksordnung auf die Handwerkskammern übertragen werden.
+(2a) Zuständige Stelle für die Ausgabe der Komponenten zur Authentifizierung von Leistungserbringerinstitutionen an
+die in § 133 Absatz 1 genannten Leistungserbringer ist die nach Absatz 1 Satz 1 Nummer 3 von den Ländern bestimmte
+Stelle. Zuständige Stellen, die bestätigen, dass eine Leistungserbringerinstitution berechtigt ist, eine Komponente
+zur Authentifizierung von Leistungserbringerinstitutionen zu erhalten, sind für die in § 133 Absatz 1 genannten
+Leistungserbringer die Landesverbände der Krankenkassen und die Ersatzkassen.
+(3) Die Länder können zur Wahrnehmung der Aufgaben nach Absatz 1 Satz 1 gemeinsame Stellen bestimmen. Die nach Absatz
+1 Satz 1 Nummer 2 und 4 jeweils zuständige Stelle hat der nach Absatz 1 Satz 1 Nummer 1 und 3 zuständigen Stelle die
+Daten, die für die Ausgabe elektronischer Heilberufsausweise, elektronischer Berufsausweise und von Komponenten zur
+Authentifizierung von Leistungserbringerinstitutionen erforderlich sind, auf Anforderung zu übermitteln. Entfällt die
+Befugnis zur Ausübung des Berufs, zum Führen der Berufsbezeichnung, die Zugehörigkeit zu den in den §§ 352, 356, 357,
+359 und 361 genannten Zugriffsberechtigten oder die Berechtigung zum Erhalt einer Komponente zur Authentifizierung von
+Leistungserbringerinstitutionen nach Absatz 1 Satz 1 Nummer 3, so hat die jeweilige Stelle nach Absatz 1 Satz 1 Nummer
+2 und 4 die herausgebende Stelle darüber in Kenntnis zu setzen; die herausgebende Stelle hat unverzüglich die Sperrung
+der Authentifizierungsfunktion des elektronischen Heilberufs- oder Berufsausweises oder der Komponente zur
+Authentifizierung von Leistungserbringerinstitutionen zu veranlassen.
+(4) Sofern die Zuständigkeit für die Ausgabe elektronischer Heilberufs- und Berufsausweise sowie für die Ausgabe von
+Komponenten zur Authentifizierung von Leistungserbringerinstitutionen nicht durch Bundes- oder Landesrecht geregelt
+ist, kann die Gesellschaft für Telematik geeignete Stellen für die Ausgabe bestimmen oder die Ausgabe selbst
+übernehmen.
+(5) Komponenten zur Authentifizierung von Leistungserbringerinstitutionen dürfen nur an
+Leistungserbringerinstitutionen ausgegeben werden, denen ein Leistungserbringer, der Inhaber eines elektronischen
+Heilberufs- oder Berufsausweises ist, zugeordnet werden kann. Satz 1 findet keine Anwendung auf die Ausgabe von
+Komponenten zur Authentifizierung von Leistungserbringerinstitutionen an Hilfsmittelerbringer.
+(6) Spätestens ab dem 1. Januar 2028 haben die Stellen nach Absatz 1 Satz 1 Nummer 1 sowie den Absätzen 2 und 4
+ergänzend zu den Heilberufs- und Berufsausweisen auf Verlangen des Leistungserbringers eine digitale Identität für das
+Gesundheitswesen zur Verfügung zu stellen, die nicht an eine Chipkarte gebunden ist.
+(7) Spätestens ab dem 1. Januar 2028 haben die Stellen nach Absatz 1 Satz 1 Nummer 3 und den Absätzen 2 und 4
+ergänzend zu den Komponenten zur Authentifizierung von Leistungserbringerinstitutionen auf Verlangen der
+Leistungserbringerinstitution eine digitale Identität für das Gesundheitswesen zur Verfügung zu stellen, die nicht an
+eine Chipkarte gebunden ist.
+(8) Die Gesellschaft für Telematik legt die jeweiligen Anforderungen an die Sicherheit und Interoperabilität der
+digitalen Identitäten nach den Absätzen 6 und 7 fest. Die Festlegung der Anforderungen an die Sicherheit und den
+Datenschutz erfolgt dabei im Benehmen mit dem Bundesamt für Sicherheit in der Informationstechnik und der oder dem
+Bundesbeauftragen für den Datenschutz und die Informationsfreiheit auf Basis der jeweils gültigen Technischen
+Richtlinien des Bundesamts für Sicherheit in der Informationstechnik und unter Berücksichtigung der notwendigen
+Vertrauensniveaus der unterstützten Anwendungen. Eine digitale Identität kann über verschiedene Ausprägungen mit
+verschiedenen Sicherheits- und Vertrauensniveaus verfügen. Das Sicherheits- und Vertrauensniveau der Ausprägung einer
+digitalen Identität muss mindestens dem Schutzbedarf der Anwendung entsprechen, bei der diese eingesetzt wird.
+
+===== § 352 Verarbeitung von Daten in der elektronischen Patientenakte durch Leistungserbringer und andere zugriffsberechtigte Personen =====
+Auf die Daten in der elektronischen Patientenakte nach § 341 Absatz 1 Satz 1 dürfen, nach Maßgabe des § 339 Absatz 1
+und 1a, ausschließlich folgende Personen zugreifen:
+1. Ärzte, die zur Versorgung der Versicherten in deren Behandlung eingebunden sind, mit einem Zugriff, der die
+Verarbeitung von Daten nach § 341 Absatz 2 ermöglicht, soweit dies für die Versorgung der Versicherten erforderlich
+ist;
+2. im Rahmen der jeweiligen Zugriffsberechtigung nach Nummer 1 auch Personen,
+a) die als berufsmäßige Gehilfen oder zur Vorbereitung auf den Beruf tätig sind
+aa) bei Ärzten nach Nummer 1,
+bb) in einem Krankenhaus oder
+cc) in einer Vorsorge- oder Rehabilitationseinrichtung nach § 107 Absatz 2 oder in einer Rehabilitationseinrichtung
+nach § 15 Absatz 2 des Sechsten Buches oder bei einem Leistungserbringer der Heilbehandlung einschließlich
+medizinischer Rehabilitation nach § 26 Absatz 1 Satz 1 des Siebten Buches oder in der Haus- oder Heimpflege nach § 44
+des Siebten Buches und
+b) deren Zugriff im Rahmen der von ihnen zulässigerweise zu erledigenden Tätigkeiten erforderlich ist und unter
+Aufsicht eines Arztes erfolgt;
+3. Zahnärzte, die zur Versorgung der Versicherten in deren Behandlung eingebunden sind, mit einem Zugriff, der die
+Verarbeitung von Daten nach § 341 Absatz 2 ermöglicht, soweit dies für die Versorgung der Versicherten erforderlich
+ist;
+4. im Rahmen der jeweiligen Zugriffsberechtigung nach Nummer 3 auch Personen,
+a) die als berufsmäßige Gehilfen oder zur Vorbereitung auf den Beruf tätig sind
+aa) bei Zahnärzten nach Nummer 3,
+bb) in einem Krankenhaus oder
+cc) in einer Vorsorge- oder Rehabilitationseinrichtung nach § 107 Absatz 2 oder in einer Rehabilitationseinrichtung
+nach § 15 Absatz 2 des Sechsten Buches oder bei einem Leistungserbringer der Heilbehandlung einschließlich
+medizinischer Rehabilitation nach § 26 Absatz 1 Satz 1 des Siebten Buches oder in der Haus- oder Heimpflege nach § 44
+des Siebten Buches und
+b) deren Zugriff im Rahmen der von ihnen zulässigerweise zu erledigenden Tätigkeiten erforderlich ist und der Zugriff
+unter Aufsicht eines Zahnarztes erfolgt;
+5. Apotheker mit einem Zugriff, der das Auslesen, die Speicherung und die Verwendung von Daten nach § 341 Absatz 2
+Nummer 1, 3 bis 11, 17 bis 19 und die Verarbeitung von Daten nach § 341 Absatz 2 Nummer 1 Buchstabe b, Nummer 5, 11,
+17 bis 19 ermöglicht, soweit dies für die Versorgung der Versicherten erforderlich ist;
+6. im Rahmen der jeweiligen Zugriffsberechtigung nach Nummer 5 auch zum pharmazeutischen Personal der Apotheke
+gehörende Personen, deren Zugriff
+a) im Rahmen der von ihnen zulässigerweise zu erledigenden Tätigkeiten erforderlich ist und
+b) unter Aufsicht eines Apothekers erfolgt, soweit nach apothekenrechtlichen Vorschriften eine Beaufsichtigung der mit
+dem Zugriff verbundenen pharmazeutischen Tätigkeit vorgeschrieben ist;
+7. Psychotherapeuten, die in die Behandlung der Versicherten eingebunden sind, mit einem Zugriff, der die Verarbeitung
+von Daten nach § 341 Absatz 2 ermöglicht, soweit dies für die Versorgung der Versicherten erforderlich ist;
+8. im Rahmen der jeweiligen Zugriffsberechtigung nach Nummer 7 auch Personen,
+a) die als berufsmäßige Gehilfen oder zur Vorbereitung auf den Beruf tätig sind
+aa) bei Psychotherapeuten nach Nummer 7,
+bb) in einem Krankenhaus,
+cc) in einer Hochschulambulanz oder in einer Ambulanz nach § 117 Absatz 2 bis 3b oder
+dd) in einer Vorsorge- oder Rehabilitationseinrichtung nach § 107 Absatz 2 oder in einer Rehabilitationseinrichtung
+nach § 15 Absatz 2 des Sechsten Buches oder bei einem Leistungserbringer der Heilbehandlung einschließlich
+medizinischer Rehabilitation nach § 26 Absatz 1 Satz 1 des Siebten Buches oder in der Haus-oder Heimpflege nach § 44
+des Siebten Buches und
+b) deren Zugriff im Rahmen der von ihnen zulässigerweise zu erledigenden Tätigkeiten erforderlich ist und deren
+Zugriff unter Aufsicht eines Psychotherapeuten erfolgt;
+9. Gesundheits- und Krankenpfleger sowie Gesundheits- und Kinderkrankenpfleger, die in die medizinische oder
+pflegerische Versorgung der Versicherten eingebunden sind, mit einem Zugriff, der das Auslesen, die Speicherung und
+die Verwendung von Daten nach § 341 Absatz 2 Nummer 1 bis 11 sowie die Verarbeitung von Daten nach § 341 Absatz 2
+Nummer 10, die sich aus der pflegerischen Versorgung ergeben, ermöglicht, soweit dies für die Versorgung der
+Versicherten erforderlich ist;
+10. Altenpfleger, die in die medizinische oder pflegerische Versorgung der Versicherten eingebunden sind, mit einem
+Zugriff, der das Auslesen, die Speicherung und die Verwendung von Daten nach § 341 Absatz 2 Nummer 1 bis 11 sowie die
+Verarbeitung von Daten nach § 341 Absatz 2 Nummer 10, die sich aus der pflegerischen Versorgung ergeben, ermöglicht,
+soweit dies für die Versorgung der Versicherten erforderlich ist;
+11. Pflegefachfrauen und Pflegefachmänner, die in die medizinische und pflegerische Versorgung der Versicherten
+eingebunden sind, mit einem Zugriff, der das Auslesen, die Speicherung und die Verwendung von Daten nach § 341 Absatz
+2 Nummer 1 bis 11 sowie die Verarbeitung von Daten nach § 341 Absatz 2 Nummer 10, die sich aus der pflegerischen
+Versorgung ergeben, ermöglicht, soweit dies für die Versorgung der Versicherten erforderlich ist;
+12. im Rahmen der jeweiligen Zugriffsberechtigung nach den Nummern 9 bis 11, soweit deren Zugriff im Rahmen der von
+ihnen zulässigerweise zu erledigenden Tätigkeiten erforderlich ist und unter Aufsicht eines Zugriffsberechtigten nach
+den Nummern 9 bis 11 erfolgt,
+a) Personen, die erfolgreich eine landesrechtlich geregelte Assistenz- oder Helferausbildung in der Pflege von
+mindestens einjähriger Dauer abgeschlossen haben,
+b) Personen, die erfolgreich eine landesrechtlich geregelte Ausbildung in der Krankenpflegehilfe oder in der
+Altenpflegehilfe von mindestens einjähriger Dauer abgeschlossen haben,
+c) Personen, denen auf der Grundlage des Krankenpflegegesetzes vom 4. Juni 1985 (BGBl. I S. 893) in der bis zum 31.
+Dezember 2003 geltenden Fassung eine Erlaubnis als Krankenpflegehelferin oder Krankenpflegehelfer erteilt worden ist;
+13. Hebammen, die nach § 134a Absatz 2 zur Leistungserbringung zugelassen oder im Rahmen eines
+Anstellungsverhältnisses tätig und in die Versorgung der Versicherten eingebunden sind, mit einem Zugriff, der das
+Auslesen, die Speicherung und die Verwendung von Daten nach § 341 Absatz 2 Nummer 1, 3 bis 11 sowie die Verarbeitung
+von Daten nach § 341 Absatz 2 Nummer 3 und 4, die sich aus der Versorgung mit Hebammenhilfe ergeben, ermöglicht,
+soweit dies für die Versorgung des Versicherten erforderlich ist;
+14. Heilmittelerbringer, die nach § 124 Absatz 1 zur Leistungserbringung zugelassen sind und die zur Versorgung des
+Versicherten in dessen Behandlung eingebunden sind, mit einem Zugriff, der das Auslesen, die Speicherung und die
+Verwendung von Daten nach § 341 Absatz 2 Nummer 1, 3, 4, 6 bis 11 sowie die Verarbeitung von Daten nach § 341 Absatz 2
+Nummer 1 Buchstabe a, die sich aus der Behandlung durch den jeweiligen Heilmittelerbringer ergeben, ermöglicht, soweit
+dies für die Versorgung des Versicherten erforderlich ist;
+15. im Rahmen der jeweiligen Zugriffsberechtigung nach Nummer 14 auch Personen,
+a) die als berufsmäßige Gehilfen oder zur Vorbereitung auf den Beruf tätig sind,
+aa) bei Personen nach Nummer 14 oder
+bb) in einem Krankenhaus und
+b) deren Zugriff im Rahmen der von ihnen zulässigerweise zu erledigenden Tätigkeiten erforderlich ist und unter
+Aufsicht eines Zugriffsberechtigten nach Nummer 14 erfolgt;
+16. Ärzte, die bei einer für den Öffentlichen Gesundheitsdienst zuständigen Behörde tätig sind, mit einem Zugriff, der
+die Verarbeitung von Daten nach § 341 Absatz 2 ermöglicht, soweit diese Datenverarbeitung erforderlich ist für die
+Erfüllung von Aufgaben, die der für den Öffentlichen Gesundheitsdienst zuständigen Behörde zugewiesen sind;
+17. im Rahmen der jeweiligen Zugriffsberechtigung nach Nummer 16 auch Personen, die bei einer für den Öffentlichen
+Gesundheitsdienst zuständigen Behörde tätig sind, soweit der Zugriff im Rahmen der von ihnen zulässigerweise zu
+erledigenden Tätigkeiten erforderlich ist und der Zugriff unter Aufsicht eines Arztes erfolgt;
+18. Fachärzte für Arbeitsmedizin und Ärzte, die über die Zusatzbezeichnung „Betriebsmedizin“ verfügen (Betriebsärzte),
+außerhalb einer Tätigkeit nach Nummer 1, mit einem Zugriff, der das Auslesen, die Speicherung und die Verwendung von
+Daten nach § 341 Absatz 2 sowie die Verarbeitung von Daten nach § 341 Absatz 2 Nummer 5 ermöglicht;
+19. Notfallsanitäter, die in die medizinische oder pflegerische Versorgung der Versicherten eingebunden sind, mit
+einem Zugriff, der das Auslesen, die Speicherung und die Verwendung von Daten nach § 341 Absatz 2 Nummer 1, 3 bis 11
+sowie die Verarbeitung von Daten nach § 341 Absatz 2 Nummer 1 Buchstabe a, die sich aus der Notfallbehandlung des
+Versicherten ergeben und durch den Notfallsanitäter elektronisch erhoben wurden, ermöglicht, soweit dies für die
+Versorgung des Versicherten erforderlich ist.Die Zugriffsrechte nach Satz 1 gelten auch, soweit die jeweiligen
+Zugriffsberechtigten nach dem Siebten Buch tätig werden. Die Zugriffsrechte nach Satz 1 gelten nicht für Daten nach §
+341 Absatz 2 Nummer 8.
+
+===== § 360 Elektronische Übermittlung und Verarbeitung vertragsärztlicher elektronischer Verordnungen =====
+(1) Sobald die hierfür erforderlichen Dienste und Komponenten flächendeckend zur Verfügung stehen, ist für die
+elektronische Übermittlung und Verarbeitung vertragsärztlicher elektronischer Verordnungen von apothekenpflichtigen
+Arzneimitteln, einschließlich Betäubungsmitteln, sowie von sonstigen in der vertragsärztlichen Versorgung
+verordnungsfähigen Leistungen die Telematikinfrastruktur zu nutzen.
+(2) Ab dem 1. Januar 2022 sind Ärzte und Zahnärzte, die an der vertragsärztlichen Versorgung teilnehmen oder in
+Einrichtungen tätig sind, die an der vertragsärztlichen Versorgung teilnehmen oder in zugelassenen Krankenhäusern,
+Vorsorgeeinrichtungen oder Rehabilitationseinrichtungen tätig sind, verpflichtet, Verordnungen von
+verschreibungspflichtigen Arzneimitteln elektronisch auszustellen und für die Übermittlung der Verordnungen von
+verschreibungspflichtigen Arzneimitteln Dienste und Komponenten nach Absatz 1 zu nutzen. Für die elektronische
+Übermittlung von vertragsärztlichen Verordnungen von Betäubungsmitteln und von Arzneimitteln nach § 3a Absatz 1 Satz 1
+der Arzneimittelverschreibungsverordnung gilt die Verpflichtung nach Satz 1 ab dem 1. Juli 2025. Die Verpflichtungen
+nach den Sätzen 1 und 2 gelten nicht, wenn die elektronische Ausstellung oder Übermittlung von Verordnungen von
+verschreibungspflichtigen Arzneimitteln oder von Arzneimitteln nach § 3a Absatz 1 der
+Arzneimittelverschreibungsverordnung aus technischen Gründen im Einzelfall nicht möglich ist. Die Verpflichtung nach
+Satz 2 in Verbindung mit Satz 1 zur elektronischen Ausstellung und Übermittlung vertragsärztlicher Verordnungen von
+Betäubungsmitteln gilt nicht, wenn die elektronische Ausstellung oder Übermittlung dieser Verordnungen aus technischen
+Gründen im Einzelfall nicht möglich ist oder wenn es sich um einen Notfall im Sinne des § 8 Absatz 6 der
+Betäubungsmittelverschreibungsverordnung handelt. Die Verpflichtung nach Satz 1 gilt nicht für Verordnungen von
+verschreibungspflichtigen Arzneimitteln, die aufgrund gesetzlicher Regelungen einer bestimmten Apotheke oder einer
+gemäß § 47 Absatz 1 Nummer 5 des Arzneimittelgesetzes benannten Stelle zugewiesen werden dürfen. Die Kassenärztliche
+Bundesvereinigung und die Kassenzahnärztliche Bundesvereinigung informieren die Ärzte und Zahnärzte, die an der
+vertragsärztlichen Versorgung teilnehmen oder in Einrichtungen tätig sind, die an der vertragsärztlichen Versorgung
+teilnehmen, oder die in zugelassenen Krankenhäusern, Vorsorgeeinrichtungen oder Rehabilitationseinrichtungen tätig
+sind, über die für die elektronischen Verordnungen nach Absatz 1 erforderlichen Dienste und Komponenten. Sie berichten
+ab dem 1. April 2024 für jedes Kalenderquartal spätestens innerhalb von zwei Wochen nach Ende des jeweiligen
+Kalenderquartals über den Anteil der Zahl der elektronischen Verordnungen an der Zahl aller vertragsärztlichen
+beziehungsweise vertragszahnärztlichen Verordnungen von verschreibungspflichtigen Arzneimitteln. Die Krankenkassen
+übermitteln die für den in Satz 7 genannten Bericht erforderlichen nicht personenbezogenen Daten an den Spitzenverband
+Bund der Krankenkassen; dieser übermittelt sie an die Gesellschaft für Telematik.
+(3) Apotheken sind verpflichtet, verschreibungspflichtige Arzneimittel auf der Grundlage ärztlicher Verordnungen nach
+Absatz 2 unter Nutzung der Dienste und Komponenten nach Absatz 1 abzugeben. Für die Abgabe von Betäubungsmitteln und
+von Arzneimitteln nach § 3a Absatz 1 Satz 1 der Arzneimittelverschreibungsverordnung gilt die Verpflichtung nach Satz
+1 ab dem 1. Juli 2025. Die Verpflichtungen nach den Sätzen 1 und 2 gelten nicht, wenn der elektronische Abruf der
+ärztlichen Verordnung nach Absatz 2 aus technischen Gründen im Einzelfall nicht möglich ist. Die Vorschriften der
+Apothekenbetriebsordnung bleiben unberührt.
+(4) Ab dem 1. Januar 2025 sind die in Absatz 2 Satz 1 genannten Leistungserbringer sowie Psychotherapeuten, die an der
+vertragsärztlichen Versorgung teilnehmen oder in Einrichtungen tätig sind, die an der vertragsärztlichen Versorgung
+teilnehmen oder die in zugelassenen Krankenhäusern, Vorsorgeeinrichtungen oder Rehabilitationseinrichtungen tätig
+sind, verpflichtet, Verordnungen digitaler Gesundheitsanwendungen nach § 33a elektronisch auszustellen und für deren
+Übermittlung Dienste und Komponenten nach Absatz 1 zu nutzen. Die Verpflichtung nach Satz 1 gilt nicht, wenn die
+elektronische Ausstellung oder Übermittlung von Verordnungen nach Satz 1 aus technischen Gründen im Einzelfall nicht
+möglich ist.
+(5) Ab dem 1. Juli 2026 sind die in Absatz 2 Satz 1 genannten Leistungserbringer sowie die in Absatz 4 Satz 1
+genannten Psychotherapeuten verpflichtet, Verordnungen von häuslicher Krankenpflege nach § 37 sowie Verordnungen von
+außerklinischer Intensivpflege nach § 37c elektronisch auszustellen und für deren Übermittlung Dienste und Komponenten
+nach Absatz 1 zu nutzen. Die Verpflichtung nach Satz 1 gilt nicht, wenn die elektronische Ausstellung oder
+Übermittlung von Verordnungen nach Satz 1 aus technischen Gründen im Einzelfall nicht möglich ist. Die Erbringer von
+Leistungen der häuslichen Krankenpflege nach § 37 sowie der außerklinischen Intensivpflege nach § 37c sind ab dem 1.
+Juli 2026 verpflichtet, die Leistungen unter Nutzung der Dienste und Komponenten nach Absatz 1 auch auf der Grundlage
+einer elektronischen Verordnung nach Satz 1 zu erbringen. Die Verpflichtung nach Satz 3 gilt nicht, wenn der
+elektronische Abruf der Verordnung aus technischen Gründen im Einzelfall nicht möglich ist.
+(6) Ab dem 1. Juli 2027 sind die in Absatz 2 Satz 1 genannten Leistungserbringer sowie die in Absatz 4 Satz 1
+genannten Psychotherapeuten verpflichtet, Verordnungen von Soziotherapie nach § 37a elektronisch auszustellen und für
+deren Übermittlung Dienste und Komponenten nach Absatz 1 zu nutzen. Die Verpflichtung nach Satz 1 gilt nicht, wenn die
+elektronische Ausstellung oder Übermittlung von Verordnungen nach Satz 1 aus technischen Gründen im Einzelfall nicht
+möglich ist. Die Erbringer soziotherapeutischer Leistungen nach § 37a sind ab dem 1. Juli 2027 verpflichtet, die
+Leistungen unter Nutzung der Dienste und Komponenten nach Absatz 1 auch auf der Grundlage einer elektronischen
+Verordnung nach Satz 1 zu erbringen. Die Verpflichtung nach Satz 3 gilt nicht, wenn der elektronische Abruf der
+Verordnung aus technischen Gründen im Einzelfall nicht möglich ist.
+(7) Ab dem 1. Januar 2027 sind die in Absatz 2 Satz 1 genannten Leistungserbringer sowie die in Absatz 4 Satz 1
+genannten Psychotherapeuten verpflichtet, Verordnungen von Heilmitteln elektronisch auszustellen und für deren
+Übermittlung Dienste und Komponenten nach Absatz 1 zu nutzen. Ab dem 1. Juli 2027 sind die in Absatz 2 Satz 1
+genannten Leistungserbringer sowie die in Absatz 4 Satz 1 genannten Psychotherapeuten verpflichtet, Verordnungen von
+Hilfsmitteln, Verordnungen von Verbandmitteln nach § 31 Absatz 1 Satz 1, Verordnungen von Harn- und Blutteststreifen
+nach § 31 Absatz 1 Satz 1, Verordnungen von Medizinprodukten nach § 31 Absatz 1 sowie Verordnungen von bilanzierten
+Diäten zur enteralen Ernährung nach § 31 Absatz 5 elektronisch auszustellen und für deren Übermittlung Dienste und
+Komponenten nach Absatz 1 zu nutzen. Die Verpflichtung nach den Sätzen 1 und 2 gilt nicht, wenn die elektronische
+Ausstellung oder Übermittlung von Verordnungen nach den Sätzen 1 oder 2 aus technischen Gründen im Einzelfall nicht
+möglich ist. Heilmittelerbringer sowie Erbringer der weiteren in Satz 1 genannten Leistungen sind ab dem 1. Januar
+2027 verpflichtet, die Leistungen unter Nutzung der Dienste und Komponenten nach Absatz 1 auch auf der Grundlage einer
+elektronischen Verordnung nach Satz 1 zu erbringen. Hilfsmittelerbringer sowie Erbringer der weiteren in Satz 2
+genannten Leistungen sind ab dem 1. Juli 2027 verpflichtet, die Leistungen unter Nutzung der Dienste und Komponenten
+nach Absatz 1 auch auf der Grundlage einer elektronischen Verordnung nach Satz 2 zu erbringen. Die Verpflichtung nach
+den Sätzen 4 und 5 gilt nicht, wenn der elektronische Abruf der Verordnung aus technischen Gründen im Einzelfall nicht
+möglich ist.
+(8) Um Verordnungen nach den Absätzen 5, 6 oder Absatz 7 elektronisch abrufen zu können, haben sich Erbringer von
+Leistungen der häuslichen Krankenpflege nach § 37 sowie der außerklinischen Intensivpflege nach § 37c bis zum 1. Juli
+2025, Erbringer von Leistungen der Soziotherapie nach § 37a bis zum 1. April 2027, Heil- und Hilfsmittelerbringer
+sowie Erbringer der weiteren in Absatz 7 Satz 1 genannten Leistungen bis zum 1. Oktober 2027 an die
+Telematikinfrastruktur nach § 306 anzuschließen.
+(9) Versicherte können gegenüber den in Absatz 2 Satz 1 genannten Leistungserbringern sowie den in Absatz 4 Satz 1
+genannten Psychotherapeuten wählen, ob ihnen die für den Zugriff auf ihre ärztliche oder psychotherapeutische
+Verordnung nach den Absätzen 2 und 4 bis 7 erforderlichen Zugangsdaten barrierefrei entweder durch einen Ausdruck in
+Papierform oder elektronisch bereitgestellt werden sollen. Versicherte können den für die Kommunikation zwischen
+Versicherten und Leistungserbringern oder Versicherten und Krankenkassen als sicheres Übermittlungsverfahren nach
+§ 311 Absatz 6 genutzten Sofortnachrichtendienst nutzen, um die für den Zugriff auf ihre ärztliche oder
+psychotherapeutische Verordnung erforderlichen Zugangsdaten in elektronischer Form zum Zweck der Einlösung der
+Verordnung durch einen Vertreter einem anderen Versicherten zur Verfügung zu stellen.
+(10) Die Gesellschaft für Telematik ist verpflichtet, die Komponenten der Telematikinfrastruktur, die den Zugriff der
+Versicherten auf die elektronische ärztliche Verordnung nach § 334 Absatz 1 Satz 2 Nummer 6 ermöglichen, als
+Dienstleistung von allgemeinem wirtschaftlichen Interesse zu entwickeln und zur Verfügung zu stellen. Die
+Funktionsfähigkeit und Interoperabilität der Komponenten sind durch die Gesellschaft für Telematik sicherzustellen.
+Die Sicherheit der Komponenten des Systems zur Übermittlung ärztlicher Verordnungen einschließlich der
+Zugriffsmöglichkeiten für Versicherte ist durch ein externes Sicherheitsgutachten nachzuweisen. Dabei ist abgestuft im
+Verhältnis zum Gefährdungspotential nachzuweisen, dass die Verfügbarkeit, Integrität, Authentizität und
+Vertraulichkeit der Komponenten sichergestellt werden. Die Festlegung der Prüfverfahren und die Auswahl des
+Sicherheitsgutachters für das externe Sicherheitsgutachten erfolgt durch die Gesellschaft für Telematik im Benehmen
+mit dem Bundesamt für Sicherheit in der Informationstechnik. Das externe Sicherheitsgutachten muss dem Bundesamt für
+Sicherheit in der Informationstechnik zur Prüfung vorgelegt und durch dieses bestätigt werden. Erst mit der
+Bestätigung des externen Sicherheitsgutachtens durch das Bundesamt für Sicherheit in der Informationstechnik dürfen
+die Komponenten durch die Gesellschaft für Telematik zur Verfügung gestellt werden. Komponenten nach diesem Absatz,
+für die ein externes Sicherheitsgutachten vorliegt, das gemäß Satz 6 durch das Bundesamt für Sicherheit in der
+Informationstechnik bestätigt wurde, dürfen den Versicherten abweichend von Satz 7 auch durch die Krankenkassen und
+durch die in § 362 Absatz 1 genannten Kostenträger über die Benutzeroberfläche gemäß § 342 zur Verfügung gestellt
+werden. § 11 Absatz 1 und 1a des Apothekengesetzes sowie § 31 Absatz 1 Satz 5 bis 7 bleiben unberührt.
+(11) Verordnungsdaten und Dispensierinformationen sind mit Ablauf von 100 Tagen nach Dispensierung der Verordnung zu
+löschen.
+(12) Die Gesellschaft für Telematik ist verpflichtet,
+1. die Voraussetzungen dafür zu schaffen, dass Versicherte über die Komponenten nach Absatz 10 Satz 1 auf
+Informationen des Nationalen Gesundheitsportals nach § 395 zugreifen können und dass den Versicherten die
+Informationen des Portals mit Daten, die in ihrer elektronischen Verordnung gespeichert sind, verknüpft angeboten
+werden können, und
+2. bis zum 1. Januar 2025 die Voraussetzungen dafür zu schaffen, dass Versicherte über die Komponenten nach Absatz 10
+Satz 1 zum Zweck des grenzüberschreitenden Austauschs von Daten der elektronischen Verordnung, nach vorheriger
+Einwilligung in die Nutzung des Übermittlungsverfahrens und technischer Freigabe zum Zeitpunkt der Einlösung der
+Verordnung bei dem nach dem Recht des jeweiligen anderen Mitgliedstaats der Europäischen Union zum Zugriff
+berechtigten Leistungserbringer, Daten elektronischer Verordnungen nach Absatz 2 Satz 1 der nationalen
+eHealth-Kontaktstelle übermitteln können.
+(13) Mit Einwilligung des Versicherten können die Rechnungsdaten zu einer elektronischen Verordnung, die nicht dem
+Sachleistungsprinzip unterliegt, für die Dauer von maximal zehn Jahren in den Diensten der Anwendung nach § 334 Absatz
+1 Satz 2 Nummer 6 gespeichert werden. Auf die Rechnungsdaten nach Satz 1 haben nur die Versicherten selbst Zugriff.
+Die Versicherten können diese Rechnungsdaten zum Zweck der Korrektur fehlerhafter Daten mit zugriffsberechtigten
+Leistungserbringern und anderen zugriffsberechtigten Personen nach § 361 Absatz 1 und zum Zweck der Kostenerstattung
+mit Kostenträgern teilen.
+(14) Soweit der Versicherte dem nicht widersprochen hat, werden Daten zu Verordnungen nach den Absätzen 2 und 4 bis 7
+und Daten auf der Grundlage von Verordnungen nach Absatz 2 abgegebenen Arzneimitteln, sowie, soweit technisch möglich,
+deren Chargennummer, und, soweit auf der Verordnung angegeben, deren Dosierung (Dispensierinformationen) automatisiert
+an die elektronische Patientenakte übermittelt und nach § 341 Absatz 2 Nummer 11 gespeichert. Der Widerspruch nach
+Satz 1 kann über die Benutzeroberfläche, die dem Versicherten gemäß Absatz 10 für den Zugriff auf elektronische
+Verordnungen zur Verfügung zu stellen ist, über die Benutzeroberfläche gemäß § 342 sowie bei der Ombudsstelle gemäß §
+342a erklärt oder widerrufen werden.
+(15) Das Bundesministerium für Gesundheit kann die in den Absätzen 2 bis 8 genannten Fristen durch Rechtsverordnung
+ohne Zustimmung des Bundesrates verlängern.
+(16) Die Bereitstellung und der Betrieb von informationstechnischen Systemen, die den Anwendungsfall der Übermittlung
+von elektronischen Verordnungen oder elektronischen Zugangsdaten zu elektronischen Verordnungen nach diesem Buch
+außerhalb der Telematikinfrastruktur enthalten, ist untersagt. Satz 1 umfasst nicht
+1. die Übermittlung von eingelösten elektronischen Verordnungen für Zwecke der Abrechnung oder gesetzlich vorgesehene
+Prozesse der Genehmigung von elektronischen Verordnungen durch Krankenkassen,
+2. die Übermittlung von elektronischen Verordnungen oder elektronischen Zugangsdaten zu elektronischen Verordnungen
+für die Versorgung durch Krankenhausapotheken sowie krankenhausversorgende Apotheken im Rahmen von § 14 Absatz 7 des
+Apothekengesetzes,
+3. informationstechnische Systeme, die eine Apotheke betreibt, um elektronische Zugangsdaten zu elektronischen
+Verordnungen direkt von Versicherten entgegenzunehmen, die bei höchstens dieser Hauptapotheke und den zur
+Hauptapotheke gehörigen Filialapotheken eingelöst werden können, sowie
+4. die Bereitstellung informationstechnischer Systeme durch Anbieter mit denen Versicherte elektronische Zugangsdaten
+zu elektronischen Verordnungen direkt an Apotheken übermitteln können, wenn dabei der Stand der Technik gemäß den
+Richtlinien des Bundesamtes für Sicherheit in der Informationstechnik und dem Schutzbedarf der Daten eingehalten wird;
+dabei dürfen keine Apotheken oder Gruppen von Apotheken bevorzugt werden und der Verzeichnisdienst der Gesellschaft
+für Telematik sowie normierte Schnittstellen der Gesellschaft für Telematik sind für die diskriminierungsfreie
+Anbindung zu nutzen; dies erfordert eine technische Komponente zur Authentifizierung beim Anbieter des
+informationstechnischen Systems und einen Antrag bei der Gesellschaft für Telematik.§ 11 Absatz 1 und 1a des
+Apothekengesetzes sowie § 31 Absatz 1 Satz 5 bis 7 sind zu beachten. Absatz 2 Satz 5 bleibt unberührt.
+(17) Die an der vertragsärztlichen Versorgung teilnehmenden Leistungserbringer haben gegenüber der jeweils zuständigen
+Kassenärztlichen Vereinigung oder zuständigen Kassenzahnärztlichen Vereinigung nachzuweisen, dass sie in der Lage
+sind, Verordnungen von verschreibungspflichtigen Arzneimitteln gemäß Absatz 2 Satz 1 und 2 elektronisch auszustellen
+und zu übermitteln. Wird der Nachweis nicht bis zum 1. Mai 2024 erbracht, ist die Vergütung vertragsärztlicher
+Leistungen pauschal um 1 Prozent zu kürzen; die Vergütung ist so lange zu kürzen, bis der Nachweis gegenüber der
+jeweils zuständigen Kassenärztlichen Vereinigung oder zuständigen Kassenzahnärztlichen Vereinigung erbracht ist. Die
+Vergütung ist nicht zu kürzen, wenn der Leistungserbringer einer Facharztgruppe angehört, die im Regelfall keine
+Verordnungen von verschreibungspflichtigen Arzneimitteln ausstellt. Bis zum 1. Januar 2025 sind ermächtigte
+Einrichtungen und Krankenhäuser von den Regelungen in Satz 1 ausgenommen.
+
+===== § 361 Zugriff auf ärztliche Verordnungen in der Telematikinfrastruktur =====
+(1) Auf Daten der Versicherten in vertragsärztlichen elektronischen Verordnungen dürfen ausschließlich folgende
+Personen zugreifen:
+1. Ärzte, Zahnärzte sowie Psychotherapeuten, die in die Behandlung der Versicherten eingebunden sind, mit einem
+Zugriff, der die Verarbeitung von Daten, die von ihnen nach § 360 übermittelt wurden, ermöglicht, soweit dies für die
+Versorgung des Versicherten erforderlich ist;
+2. im Rahmen der jeweiligen Zugriffsberechtigung nach Nummer 1 auch Personen, die als berufsmäßige Gehilfen oder zur
+Vorbereitung auf den Beruf tätig sind, soweit der Zugriff im Rahmen der von ihnen zulässigerweise zu erledigenden
+Tätigkeiten erforderlich ist und der Zugriff unter Aufsicht einer Person nach Nummer 1 erfolgt,
+a) bei Personen nach Nummer 1,
+b) in einem Krankenhaus oder
+c) in einer Vorsorgeeinrichtung oder Rehabilitationseinrichtung nach § 107 Absatz 2 oder in einer
+Rehabilitationseinrichtung nach § 15 Absatz 2 des Sechsten Buches oder bei einem Leistungserbringer der Heilbehandlung
+einschließlich medizinischer Rehabilitation nach § 26 Absatz 1 Satz 1 des Siebten Buches oder in der Haus- oder
+Heimpflege nach § 44 des Siebten Buches;
+3. Apotheker mit einem Zugriff, der die Verarbeitung von Daten ermöglicht, soweit dies für die Versorgung des
+Versicherten mit verordneten Arzneimitteln erforderlich ist und ihnen die für den Zugriff erforderlichen Zugangsdaten
+nach § 360 Absatz 9 vorliegen;
+4. im Rahmen der jeweiligen Zugriffsberechtigung nach Nummer 3 auch zum pharmazeutischen Personal der Apotheke
+gehörende Personen, deren Zugriff
+a) im Rahmen der von ihnen zulässigerweise zu erledigenden Tätigkeiten erforderlich ist und
+b) unter Aufsicht eines Apothekers erfolgt, soweit nach apothekenrechtlichen Vorschriften eine Beaufsichtigung der mit
+dem Zugriff verbundenen pharmazeutischen Tätigkeit vorgeschrieben ist;
+5. sonstige Erbringer ärztlich verordneter Leistungen nach diesem Buch mit einem Zugriff, der die Verarbeitung von
+Daten ermöglicht, soweit dies für die Versorgung der Versicherten mit der ärztlich verordneten Leistung erforderlich
+ist und ihnen die für den Zugriff erforderlichen Zugangsdaten nach § 360 Absatz 9 vorliegen.Auf
+Dispensierinformationen nach § 360 Absatz 11 dürfen nur die Versicherten zugreifen. Die Zugriffsrechte nach Satz 1
+gelten für die dort genannten Zugriffsberechtigten auch, wenn sie im Rahmen einer Tätigkeit nach dem Siebten Buch auf
+ärztliche Verordnungen nach § 27 Absatz 1 des Siebten Buches zugreifen.
+(2) Auf Daten der Versicherten in vertragsärztlichen elektronischen Verordnungen dürfen zugriffsberechtigte
+Leistungserbringer und andere zugriffsberechtigte Personen nach Absatz 1 und nach Maßgabe des § 339 Absatz 2 nur
+zugreifen mit
+1. einer Komponente zur Authentifizierung von Leistungserbringerinstitutionen oder
+2. einer digitalen Identität nach § 340 Absatz 7.Es ist nachprüfbar elektronisch zu protokollieren, wer auf die Daten
+zugegriffen hat.
+(3) Die Übermittlung von Daten der elektronischen Verordnung nach § 360 Absatz 2 zum grenzüberschreitenden Austausch
+von Gesundheitsdaten zum Zweck der Unterstützung einer Behandlung des Versicherten an einen in einem anderen
+Mitgliedstaat der Europäischen Union nach dem Recht des jeweiligen Mitgliedstaats zum Zugriff auf Verordnungsdaten
+berechtigten Leistungserbringer über die jeweiligen nationalen eHealth-Kontaktstellen bedarf der vorherigen
+Einwilligung durch den Versicherten in die Nutzung des Übermittlungsverfahrens. Zusätzlich ist erforderlich, dass der
+Versicherte zum Zeitpunkt der Einlösung der Verordnung die Übermittlung an die nationale eHealth-Kontaktstelle des
+Mitgliedstaats, in dem die Verordnung eingelöst wird, durch eine eindeutige bestätigende Handlung technisch freigibt.
+Abweichend von den Absätzen 1 und 2 sowie von § 339 finden für die Verarbeitung der Daten durch einen
+Leistungserbringer in einem anderen Mitgliedstaat der Europäischen Union die Bestimmungen des Mitgliedstaats
+Anwendung, in dem die Verordnung eingelöst wird. Hierbei finden die gemeinsamen europäischen Vereinbarungen zum
+grenzüberschreitenden Austausch von Gesundheitsdaten Berücksichtigung. Der Spitzenverband Bund der Krankenkassen,
+Deutsche Verbindungsstelle Krankenversicherung – Ausland hat die Versicherten über die Voraussetzungen und das
+Verfahren bei der Übermittlung und Nutzung von Daten der elektronischen Verordnung zum grenzüberschreitenden Austausch
+von Gesundheitsdaten über die nationale eHealth-Kontaktstelle zu informieren.
+
+===== § 361a Einwilligungsbasierte Übermittlung von Daten aus vertragsärztlichen elektronischen Verordnungen; Verordnungsermächtigung =====
+(1) Über Schnittstellen in den Diensten nach § 360 Absatz 1 müssen Daten aus elektronischen Verordnungen von
+apothekenpflichtigen Arzneimitteln an folgende an die Telematikinfrastruktur angeschlossene und mit den Mitteln der
+Telematikinfrastruktur authentifizierte Berechtigte übermittelt werden können:
+1. Hersteller von digitalen Gesundheitsanwendungen nach § 33a, sofern die Daten für den bestimmungsgemäßen Gebrauch
+der digitalen Gesundheitsanwendung durch die jeweiligen Versicherten erforderlich sind und die jeweiligen Versicherten
+diese digitale Gesundheitsanwendung nutzen,
+2. Krankenkassen der jeweiligen Versicherten, soweit dies für individuelle Angebote zur Verbesserung der Versorgung
+der jeweiligen Versicherten sowie zur Bewilligung von Leistungen vor einer Inanspruchnahme verordneter Leistungen
+erforderlich ist,
+2a. Träger der gesetzlichen Unfallversicherung der jeweiligen Versicherten nach dem Siebten Buch, soweit dies für
+individuelle Angebote zur Verbesserung der Heilbehandlung oder Rehabilitation nach § 27 Absatz 1 des Siebten Buches
+sowie zur Bewilligung von Leistungen vor einer Inanspruchnahme verordneter Leistungen erforderlich ist,
+3. Unternehmen der privaten Krankenversicherung der jeweiligen Versicherten, soweit dies für individuelle Angebote zur
+Verbesserung der Versorgung oder zu Abrechnungszwecken erforderlich ist,
+4. Apotheken, sofern die Daten im Rahmen des Apothekenbetriebs zur Unterstützung der Versorgung der Patienten
+erforderlich sind,
+5. Vertragsärzte und Vertragszahnärzte, die in einem Behandlungsverhältnis mit den jeweiligen Versicherten stehen,
+soweit dies zur Unterstützung der Behandlung erforderlich ist,
+6. Krankenhäuser, die in einem Behandlungsverhältnis mit den jeweiligen Versicherten stehen, soweit dies zur
+Unterstützung der Behandlung erforderlich ist,
+7. Vorsorgeeinrichtungen und Rehabilitationseinrichtungen, die in einem Behandlungsverhältnis mit dem jeweiligen
+Versicherten stehen, soweit dies zur Unterstützung der Behandlung erforderlich ist.Die nach Satz 1 zu schaffende
+Übermittlungsmöglichkeit an authentifizierte Leistungserbringer nach Satz 1 Nummer 1, 4, 5, 6 und 7 gilt auch, wenn
+die Leistungserbringer in einem Behandlungsverhältnis nach § 27 Absatz 1 des Siebten Buches mit den jeweiligen
+Versicherten stehen, soweit dies zur Unterstützung der Behandlung erforderlich ist. Die elektronischen Zugangsdaten,
+die die Einlösung einer elektronischen Verordnung von verschreibungspflichtigen Arzneimitteln ermöglichen, dürfen
+nicht über die Schnittstellen nach Satz 1 übermittelt werden.
+(2) Die Übermittlung von Daten aus einer vertragsärztlichen elektronischen Verordnung von apothekenpflichtigen
+Arzneimitteln an einen Berechtigten nach Absatz 1 und die weitere Verarbeitung durch diesen Berechtigten bedarf der
+Einwilligung des Versicherten.
+(3) Die Daten nach Absatz 1 dürfen von den dort genannten Berechtigten nur zu den dort genannten Zwecken verarbeitet
+werden. Diese Verarbeitung darf die Wirksamkeit der Maßnahmen zur Gewährleistung von Datensicherheit und Datenschutz
+sowie die Verfügbarkeit und Nutzbarkeit der vertragsärztlichen elektronischen Verordnung nicht beeinträchtigen. Die
+Gesellschaft für Telematik veröffentlicht im Einvernehmen mit dem Bundesamt für Sicherheit in der Informationstechnik
+und der oder dem Bundesbeauftragten für den Datenschutz und die Informationsfreiheit die durch die Berechtigten nach
+Absatz 1 zu erfüllenden Vorgaben bezüglich Datensicherheit und Datenschutz.
+(4) Unmittelbar nach einer Übermittlung von Daten nach Absatz 1 wird den jeweiligen Versicherten eine umfassende
+Dokumentation der Datenübermittlung barrierefrei zur Verfügung gestellt.
+(5) Die Gesellschaft für Telematik betreibt die Schnittstelle nach Absatz 1 und stellt sie den dort genannten
+Berechtigten diskriminierungsfrei und kostenfrei zur Verfügung. Zu diesem Zweck stellt sie die erforderlichen
+Informationen zur technischen Beschaffenheit der Schnittstelle sowie über die Möglichkeit zu deren Nutzung auf ihrer
+Internetseite allgemein zugänglich bereit.
+(6) Das Bundesministerium für Gesundheit wird ermächtigt, im Benehmen mit der oder dem Bundesbeauftragten für den
+Datenschutz und die Informationsfreiheit und im Einvernehmen mit dem Bundesamt für Sicherheit in der
+Informationstechnik durch Rechtsverordnung ohne Zustimmung des Bundesrats Folgendes zu regeln:
+1. die Fristen, zu denen die Schnittstellen nach Absatz 1 bereitgestellt werden müssen,
+2. welche Daten nach den Absätzen 1 bis 3 zu welchen Verarbeitungszwecken übermittelt werden dürfen,
+3. zu welchen Zwecken welche Daten von den Empfangsberechtigten nach Absatz 1 verarbeitet werden dürfen,
+4. die Informationen, die den Versicherten barrierefrei zur Verfügung zu stellen sind,
+5. die Anforderungen an die Abgabe, die Änderung und den Widerruf der Einwilligungserklärung nach Absatz 2
+einschließlich der Möglichkeit, die Einwilligung auf bestimmte Zeiträume, bestimmte elektronische Verordnungen oder
+bestimmte Datenfelder der elektronischen Verordnung zu beschränken,
+6. die technischen Einzelheiten der Datenübermittlung und
+7. die Dokumentation der Datenübermittlung nach Absatz 4.
+
+===== § 376 Finanzierung =====
+Nach den §§ 377 bis 382 werden den Leistungserbringern folgende Kosten erstattet:
+1. die Kosten der aufgrund von Anforderungen nach diesem Gesetz erforderlichen Ausstattung, die den
+Leistungserbringern in der Festlegungs-, Erprobungs- und Einführungsphase der Telematikinfrastruktur entstehen, und
+2. die erforderlichen Betriebskosten, die den Leistungserbringern im laufenden Betrieb der Telematikinfrastruktur
+entstehen.
+
+===== § 378 Finanzierung der den an der vertragsärztlichen Versorgung teilnehmenden Leistungserbringern entstehenden Ausstattungs- und Betriebskosten =====
+(1) Zum Ausgleich der in § 376 genannten Kosten der Ausstattung und Betriebskosten erhalten die an der
+vertragsärztlichen Versorgung teilnehmenden Leistungserbringer ab dem 1. Juli 2023 eine monatliche Pauschale
+(TI-Pauschale) von den Krankenkassen.
+(2) Das Nähere zur Höhe und zu den der Berechnung zugrunde zu legenden Komponenten und Diensten sowie zur Abrechnung
+der TI-Pauschale vereinbaren der Spitzenverband Bund der Krankenkassen und die Kassenärztlichen Bundesvereinigungen
+bis zum 30. April 2023 in den Bundesmantelverträgen. Kommt eine Vereinbarung nach Satz 1 nicht oder nicht vollständig
+bis zum 30. April 2023 zustande, legt das Bundesministerium für Gesundheit den Vereinbarungsinhalt innerhalb von zwei
+Monaten nach Ablauf der in Satz 1 genannten Frist fest. Das Bundesministerium für Gesundheit kann den
+Vereinbarungsinhalt nach Satz 2 auch durch Rechtsverordnung ohne Zustimmung des Bundesrates regeln; in der
+Rechtsverordnung werden auch die in den Absätzen 3 und 4 genannten Inhalte festgelegt.
+(3) In der Vereinbarung nach Absatz 2 Satz 1 ist auch das Nähere zum Umfang und Nachweis der Ausstattung mit den
+aufgrund der Anforderungen nach diesem Gesetz erforderlichen Komponenten und Diensten zu regeln. Ebenso ist zu
+vereinbaren, welche Komponenten und Dienste nach Satz 1 zum jeweiligen Monat, für den die TI-Pauschale gezahlt wird,
+vorhanden sein müssen.
+(4) Die Vertragsparteien nach Absatz 2 Satz 1 legen in der Vereinbarung nach Absatz 2 Satz 1 auch die Einzelheiten
+hinsichtlich des Übergangs zu der erstmaligen Anwendung der TI-Pauschale fest.
+(5) Die Vertragsparteien nach Absatz 2 Satz 1 vereinbaren im Abstand von jeweils zwei Jahren, erstmals zum 29.
+Dezember 2024 Anpassungen der Höhe der TI-Pauschale, sofern diese erforderlich sind. Wird eine Änderung nach Satz 1
+nicht innerhalb dieser Frist vereinbart, gilt die jeweils bestehende Vereinbarung zur Höhe der TI-Pauschale bis zur
+Vereinbarung einer Änderung nach Satz 1 fort.
+
+===== § 380 Finanzierung der den Hebammen, Physiotherapeuten und anderen Heilmittelerbringern, Hilfsmittelerbringern, zahntechnischen Laboren, Erbringern von Soziotherapie nach § 37a sowie weiteren Leistungserbringern entstehenden Ausstattungs- und Betriebskosten =====
+(1) Zum Ausgleich der in § 376 genannten Ausstattungs- und Betriebskosten erhalten Hebammen, für die gemäß § 134a
+Absatz 2 Satz 1 die Verträge nach § 134a Absatz 1 Rechtswirkung haben, sowie Physiotherapeuten, die nach § 124 Absatz
+1 zur Abgabe von Leistungen berechtigt sind, ab dem 1. Juli 2021 und von Hebammen geleitete Einrichtungen, für die die
+Verträge nach § 134a Absatz 1 Rechtswirkung haben, ab dem 1. Oktober 2021 die in der jeweils geltenden Fassung der
+Vereinbarung nach § 378 Absatz 2 für die an der vertragsärztlichen Versorgung teilnehmenden Leistungserbringer
+vereinbarten Erstattungen von den Krankenkassen.
+(2) Zum Ausgleich der in § 376 genannten Ausstattungs- und Betriebskosten erhalten folgende Leistungserbringer die in
+der jeweils geltenden Fassung der Vereinbarung nach § 378 Absatz 2 für die an der vertragsärztlichen Versorgung
+teilnehmenden Leistungserbringer vereinbarten Erstattungen von den Krankenkassen:
+1. ab dem 1. Juli 2024 die übrigen Heilmittelerbringer, die nach § 124 Absatz 1 zur Abgabe von Leistungen berechtigt
+sind, die Hilfsmittelerbringer, die im Besitz eines Zertifikates nach § 126 Absatz 1a Satz 2 sind, sowie die
+Leistungserbringer, die zur Abgabe der weiteren in § 360 Absatz 7 Satz 1 genannten Leistungen berechtigt sind,
+2. ab dem 1. Juli 2024 zahntechnische Labore,
+3. ab dem 1. Juli 2024 Erbringer soziotherapeutischer Leistungen nach § 37a und
+4. ab dem 1. Juli 2023 Leistungserbringer, die Leistungen nach den §§ 24g, 37, 37b, 37c, 39a Absatz 1 und § 39c
+erbringen, sofern sie nicht zugleich Leistungserbringer nach dem Elften Buch sind.
+(3) Das Nähere zur Abrechnung der Erstattungen nach Absatz 1 vereinbaren bis zum 31. März 2021
+1. für die Hebammen die Vertragspartner nach § 134a Absatz 1 Satz 1 und
+2. für die Physiotherapeuten der Spitzenverband Bund der Krankenkassen mit den für die Wahrnehmung der
+wirtschaftlichen Interessen maßgeblichen Spitzenorganisationen der Physiotherapeuten auf Bundesebene.Das Nähere zur
+Abrechnung der Erstattung vereinbaren für die von Hebammen geleiteten Einrichtungen die Vereinbarungspartner nach
+§ 134a Absatz 1 Satz 1 bis zum 1. Oktober 2021.
+(4) Das Nähere zur Abrechnung der Erstattungen nach Absatz 2 vereinbaren
+1. bis zum 1. Januar 2024 für die Heilmittelerbringer nach Absatz 2 Nummer 1 der Spitzenverband Bund der Krankenkassen
+mit den für die Wahrnehmung der Interessen der Heilmittelerbringer maßgeblichen Spitzenorganisationen auf Bundesebene,
+2. bis zum 1. Januar 2024 für die Leistungserbringer nach Absatz 2 Nummer 1, die Hilfsmittel oder die weiteren in
+§ 360 Absatz 7 Satz 1 genannten Mittel abgeben, der Spitzenverband Bund der Krankenkassen und die für die Wahrnehmung
+der Interessen dieser Leistungserbringer maßgeblichen Spitzenorganisationen auf Bundesebene,
+3. bis zum 1. Januar 2024 für die zahntechnischen Labore nach Absatz 2 Nummer 2 der Spitzenverband Bund der
+Krankenkassen und der Verband Deutscher Zahntechniker-Innungen,
+4. bis zum 1. Januar 2024 für die in Absatz 2 Nummer 3 genannten Leistungserbringer der Spitzenverband Bund der
+Krankenkassen mit den soziotherapeutischen Leistungserbringern nach § 132b und
+5. bis zum 1. Januar 2023 für die in Absatz 2 Nummer 4 genannten Leistungserbringer der Spitzenverband Bund der
+Krankenkassen und die Vereinigungen der Träger der Pflegeeinrichtungen auf Bundesebene.

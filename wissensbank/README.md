@@ -45,6 +45,8 @@ gemeinsam/positionsnummern/       Heilmittelpositionsnummernverzeichnis (tüm be
 gemeinsam/icd-10-gm/              BfArM ICD-10-GM veri paketi
 gemeinsam/unfallversicherung-dguv/ DGUV (BG/Unfallkasse) — Handlungsanleitung, Gebührenverzeichnisse.
 gemeinsam/gesetze/                Gesetzestexte (gesetze-im-internet.de) — nur Paragraphen-Auszüge als TXT, Gesamt-PDF lokal (07.11.2026).
+gemeinsam/preisstammdatei/       GKV-Heilmittelpreisstammdatei (XML + XSD), nur lokal — Zweitquelle, nicht zu Abrechnungszwecken (23.12.2026).
+gemeinsam/telematik/             TI-/eVO-Vereinbarungen (GKV-SV), nur lokal (23.12.2026).
                                   §302 DIŞI. PDF + TXT yalnız yerel (.gitignore), bkz. REGISTER W-08
 gemeinsam/datev-format/          DATEV-Format (EXTF) Formatbeschreibung + Musterdaten — Steuerberater-Export.
                                   §302 DIŞI. Klasörün tamamı yalnız yerel (.gitignore), bkz. REGISTER W-13
