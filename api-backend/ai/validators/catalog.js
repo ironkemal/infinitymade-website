@@ -70,10 +70,18 @@ function lookupCatalogEntry(entries, icd) {
 
 /**
  * Lookup ICD-10 in LHB/BVB index. Returns entry or null.
+ * Diagnosen, die erst zu einem Stichtag auf die Liste kommen, gelten nur für ab dann ausgestellte Verordnungen.
  * @param {unknown} icd
+ * @param {unknown} [ausstellungsdatum] JJJJ-MM-TT; ohne Datum gilt nur der bisherige Listenstand
  * @returns {Record<string, any> | null}
  */
-export function lookupLhbBvb(icd) {
+export function lookupLhbBvb(icd, ausstellungsdatum) {
+  const neu = heilmittelCatalog.lhb_bvb_kuenftig;
+  const tag = typeof ausstellungsdatum === 'string' ? ausstellungsdatum.slice(0, 10) : '';
+  if (neu && /^\d{4}-\d{2}-\d{2}$/.test(tag) && tag >= neu.gueltig_ab) {
+    const treffer = lookupCatalogEntry(neu.eintraege, icd);
+    if (treffer) return treffer;
+  }
   return lookupCatalogEntry(heilmittelCatalog.lhb_bvb, icd);
 }
 
@@ -128,4 +136,12 @@ export function getIcdDgRules() {
 }
 
 export const BLANKO_AMPEL = diagnosegruppen.blanko_ampel;
-export const BLANKO_VERGUETUNG = diagnosegruppen.blanko_verguetung_eur;
+/**
+ * Zusatzvergütung der Physio-Blankoverordnung für den Behandlungstag (§ 125a-Vertrag, Anlage 2).
+ * @param {string} tag JJJJ-MM-TT
+ * @returns {{ ab: string, physiotherapeutische_diagnostik: number, bedarfsdiagnostik: number, mehraufwandspauschale?: number }}
+ */
+export function blankoVerguetungFuer(tag) {
+  const fenster = diagnosegruppen.blanko_verguetung_eur.fenster;
+  return [...fenster].reverse().find((/** @type {{ ab: string }} */ f) => f.ab <= tag) || fenster[0];
+}

@@ -438,6 +438,16 @@ function ayniKonuMu(v1, v2) {
 }
 
 /**
+ * Ajan düştüğü ya da geçersiz çıktı verdiği için hiç okunmamış açık vaka mı?
+ * Böyle bir vaka yeni okumayı engellemez (08.12. ve 16.12.2026: 7 vaka böyle takılı kaldı).
+ * @param {{ durum?: string, oneri?: string | null } | null | undefined} vaka
+ * @returns {boolean}
+ */
+export function okunmadiMi(vaka) {
+  return vaka?.durum === 'acik' && /^Ajan (çalışmadı|çıktısı geçersiz)/.test(String(vaka.oneri || ''));
+}
+
+/**
  * Aynı bekci ve konu için açık/uygulanıyor vaka varsa tekilleştirir,
  * farklı izli açık vakaları eskitir (bırakıldı durumuna aday yapar).
  */
@@ -452,7 +462,7 @@ export function tekillestir({ yeni, mevcut = [] }) {
   // 1. Aynı bekci + aynı ek.iz + durum acik veya uygulaniyor var mı?
   for (const v of mevcut) {
     if (!v || !v.ek?.iz) continue;
-    if (v.bekci === yeniBekci && v.ek.iz === yeniIz) {
+    if (v.bekci === yeniBekci && v.ek.iz === yeniIz && !okunmadiMi(v)) {
       if (v.durum === 'acik' || v.durum === 'uygulaniyor') {
         return {
           ac: false,
@@ -468,7 +478,7 @@ export function tekillestir({ yeni, mevcut = [] }) {
   for (const v of mevcut) {
     if (!v || !v.ek?.iz) continue;
     if (v.bekci === yeniBekci && ayniKonuMu(v, yeni)) {
-      if (v.ek.iz !== yeniIz && v.durum === 'acik') {
+      if ((v.ek.iz !== yeniIz || okunmadiMi(v)) && v.durum === 'acik') {
         eskiyenler.push(v.id);
       }
     }
@@ -1322,7 +1332,7 @@ async function _cliInternal(rawArgs, opts = {}) {
     }
 
     const aktifVakalar = (Array.isArray(mevcutVakalar) ? mevcutVakalar : []).filter(
-      v => v && v.bekci === bekci && (v.durum === 'acik' || v.durum === 'uygulaniyor')
+      v => v && v.bekci === bekci && (v.durum === 'acik' || v.durum === 'uygulaniyor') && !okunmadiMi(v)
     );
 
     if (bekci === 'preise') {

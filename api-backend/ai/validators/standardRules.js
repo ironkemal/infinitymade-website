@@ -26,9 +26,9 @@
 import { getDiagnosegruppe, getIcdDgRules } from './catalog.js';
 import { checkIcdDg } from './icdDgRules.js';
 import { parseIsoDatum, pruefeBehandlungsbeginn } from './fristen.js';
+import { blattgebuehrFuer } from '../../billing/zuzahlung/calculator.js';
 
 const ZUZAHLUNG_PERCENT = 10;
-const ZUZAHLUNG_PER_BLATT_EUR = 10;
 
 /**
  * @typedef {import('./validate.js').RezeptEingabe} RezeptEingabe
@@ -141,7 +141,7 @@ export function validateStandard(rezept) {
       latest_start_date: fristPruefung.latestStartIso,
       zuzahlung_required: zuzahlungRequired,
       zuzahlung_percent: zuzahlungRequired ? ZUZAHLUNG_PERCENT : 0,
-      zuzahlung_eur_per_blatt: zuzahlungRequired ? ZUZAHLUNG_PER_BLATT_EUR : 0,
+      zuzahlung_eur_per_blatt: zuzahlungRequired ? blattgebuehrFuer(rezept.behandlungsbeginn) : 0,
       diagnosegruppe_title: dgMeta?.title || null,
       regulation_source: 'G-BA Heilmittel-Richtlinie 2025-05 / Heilmittelkatalog'
     }

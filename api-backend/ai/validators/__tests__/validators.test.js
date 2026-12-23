@@ -207,13 +207,13 @@ test('blanko: bonuses computed correctly (PD + Mehraufwand, no Bedarfsdiagnostik
     ausstellungsdatum: '2026-05-10'
   });
   const bonuses = /** @type {NonNullable<typeof r.computed.bonuses_eur>} */ (r.computed.bonuses_eur);
-  assert.equal(bonuses.physiotherapeutische_diagnostik, 34.34);
-  assert.equal(bonuses.mehraufwandspauschale, 55);
+  assert.equal(bonuses.physiotherapeutische_diagnostik, 36.61);
+  assert.equal(bonuses.mehraufwandspauschale, 58.63);
   assert.equal(bonuses.bedarfsdiagnostik, undefined);
-  assert.equal(r.computed.total_bonuses_eur, 89.34);
+  assert.equal(r.computed.total_bonuses_eur, 95.24);
 });
 
-test('blanko: with bedarfsdiagnostik flag, total bonuses = 115.10', () => {
+test('blanko: with bedarfsdiagnostik flag, total bonuses = 122.70', () => {
   const r = validateBlanko({
     icd10: 'M19.01',
     diagnosegruppe: 'EX',
@@ -221,7 +221,29 @@ test('blanko: with bedarfsdiagnostik flag, total bonuses = 115.10', () => {
     ausstellungsdatum: '2026-05-10',
     include_bedarfsdiagnostik: true
   });
-  assert.equal(r.computed.total_bonuses_eur, 115.10);
+  assert.equal(r.computed.total_bonuses_eur, 122.70);
+});
+
+test('blanko: ab 01.01.2027 neue Beträge, Pauschale 20524 entfällt', () => {
+  const basis = { icd10: 'M19.01', diagnosegruppe: 'EX', heilmittel_feld_text: 'BLANKOVERORDNUNG', include_bedarfsdiagnostik: true };
+  const neu = validateBlanko({ ...basis, ausstellungsdatum: '2027-01-04' });
+  assert.deepEqual(neu.computed.bonuses_eur, { physiotherapeutische_diagnostik: 37.65, bedarfsdiagnostik: 28.24 });
+  assert.equal(neu.computed.total_bonuses_eur, 65.89);
+  // Es zählt der Behandlungstag, nicht das Verordnungsdatum.
+  assert.equal(validateBlanko({ ...basis, ausstellungsdatum: '2026-12-28', behandlungsbeginn: '2027-01-04' }).computed.total_bonuses_eur, 65.89);
+  assert.equal(validateBlanko({ ...basis, ausstellungsdatum: '2026-12-28', behandlungsbeginn: '2026-12-30' }).computed.total_bonuses_eur, 122.70);
+});
+
+test('LHB: G23.2 und G23.3 gelten erst für ab 01.01.2027 ausgestellte Verordnungen', () => {
+  assert.equal(lookupLhbBvb('G23.2', '2026-12-31'), null);
+  assert.equal(lookupLhbBvb('G23.2'), null);
+  assert.deepEqual(lookupLhbBvb('G23.2', '2027-01-01')?.diagnosegruppen, ['ZN', 'AT', 'EN1', 'SC', 'SP6', 'ST1']);
+  assert.deepEqual(lookupLhbBvb('G23.3', '2027-01-01')?.diagnosegruppen, ['ZN', 'AT', 'EN1', 'SC', 'SP6']);
+  assert.ok(lookupLhbBvb('G80.0', '2027-01-01'), 'bisherige Einträge gelten weiter');
+  const rx = { rezept_typ: 'lhb_bvb', icd10: 'G23.2', diagnosegruppe: 'ZN', heilmittel: 'KG-ZNS', anzahl_einheiten: 24 };
+  assert.ok(validateRezept({ ...rx, ausstellungsdatum: '2026-12-30' }).blockers.some(b => b.code === 'NOT_ON_LHB_BVB_LIST'));
+  assert.ok(!validateRezept({ ...rx, ausstellungsdatum: '2027-01-04' }).blockers.some(b => b.code === 'NOT_ON_LHB_BVB_LIST'));
+  assert.equal(validateRezept({ icd10: 'G23.2', diagnosegruppe: 'ZN', heilmittel: 'KG-ZNS', anzahl_einheiten: 24, ausstellungsdatum: '2027-01-04' }).engine, 'lhb_bvb');
 });
 
 test('blanko: gueltig_bis is exactly 16 weeks after ausstellung', () => {

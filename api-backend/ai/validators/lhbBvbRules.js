@@ -12,6 +12,7 @@
 
 import { lookupLhbBvb, getDiagnosegruppe } from './catalog.js';
 import { parseIsoDatum, pruefeBehandlungsbeginn } from './fristen.js';
+import { blattgebuehrFuer } from '../../billing/zuzahlung/calculator.js';
 
 const MAX_WEEKS_PER_VERORDNUNG = 12;
 
@@ -29,7 +30,7 @@ export function validateLhbBvb(rezept) {
   /** @type {ValidatorBefund[]} */
   const blockers = [];
 
-  const entry = lookupLhbBvb(rezept.icd10);
+  const entry = lookupLhbBvb(rezept.icd10, rezept.ausstellungsdatum);
   if (!entry) {
     return {
       ok: false,
@@ -159,7 +160,7 @@ export function validateLhbBvb(rezept) {
       exempt_from_wirtschaftlichkeitspruefung: !hasDgMismatch,
       zuzahlung_required: true,
       zuzahlung_percent: 10,
-      zuzahlung_eur_per_blatt: 10,
+      zuzahlung_eur_per_blatt: blattgebuehrFuer(rezept.behandlungsbeginn),
       regulation_source: hasDgMismatch
         ? 'HeilM-RL § 7 Abs. 5 / § 8 Abs. 2 S. 1'
         : 'KBV Diagnoseliste § 32 Abs. 1a SGB V / § 106b Abs. 2 Satz 4 SGB V'

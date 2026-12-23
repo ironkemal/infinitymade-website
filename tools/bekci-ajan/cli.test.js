@@ -20,6 +20,7 @@ import {
   parseArgs,
   guvenliYolMu,
   tekillestir,
+  okunmadiMi,
   sirIceriyor,
   nesneSirIceriyor,
 } from './cli.mjs';
@@ -2196,6 +2197,23 @@ test('53. rapor-gonder: olumsuz/açık durum yoksa Telegram göndermez, eski ola
   }
 });
 
+// 42. Ajanın hiç okumadığı vaka yeni okumayı engellemez (08.12. ve 16.12.2026'da 7 vaka böyle takıldı)
+test('42. okunmamış vaka: aynı izle yeni vaka açılır, eskisi bırakılır; okunmuş vaka tekil kalır', () => {
+  const yeni = { bekci: 'quellen', ek: { quelleId: 'q1', iz: 'aaa' } };
+  const eski = { id: 'v1', bekci: 'quellen', durum: 'acik', oneri: 'Ajan çalışmadı.', ek: { quelleId: 'q1', iz: 'aaa' } };
+  assert.deepEqual(tekillestir({ yeni, mevcut: [eski] }), { ac: true, tekrarId: null, eskiyenler: ['v1'] });
+  assert.equal(tekillestir({ yeni, mevcut: [{ ...eski, oneri: 'incele' }] }).tekrarId, 'v1');
+  // Kemal ✅ bastıktan sonra (uygulanıyor) dokunulmaz.
+  assert.equal(tekillestir({ yeni, mevcut: [{ ...eski, durum: 'uygulaniyor' }] }).tekrarId, 'v1');
+  assert.equal(okunmadiMi({ durum: 'acik', oneri: 'Ajan çıktısı geçersiz: x' }), true);
+  assert.equal(okunmadiMi({ durum: 'acik', oneri: null }), false);
+});
 
-
-
+test('43. Ajan düşerse iş akışı soru değil hata bildirir; bot tetiklemesi her Claude adımında açık', async () => {
+  const oku = f => readFile(path.join(path.dirname(__filename), '..', '..', '.github', 'workflows', f), 'utf-8');
+  for (const f of ['bekci-ajan.yml', 'bekci-quellen.yml', 'bekci-kostentraeger.yml']) {
+    const y = await oku(f);
+    assert.equal(y.split('allowed_bots: github-actions').length, y.split('uses: anthropics/claude-code-action@').length, f);
+    if (f !== 'bekci-kostentraeger.yml') assert.match(y, /\[ "\$R_AJAN" = success \] \|\| \[ "\$R_AJAN" = skipped \] \|\| fehler=1/, f);
+  }
+});

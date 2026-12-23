@@ -384,9 +384,10 @@
     }
   },
   "blanko_verguetung_eur": {
-    "_note": "Zusätzliche Leistungspositionen zur Blankoverordnung (Stand März 2026, NOVENTI).",
-    "physiotherapeutische_diagnostik": 34.34,
-    "bedarfsdiagnostik": 25.76,
-    "mehraufwandspauschale": 55
+    "_note": "Zusätzliche Leistungspositionen zur Blankoverordnung (20522, 20523, 20524) je Behandlungstag. Quelle: GKV-Preisliste XML Stand 01.07.2026 und 01.01.2027, Anlage 2 § 125a ab 01.01.2027. Die Pauschale 20524 entfällt ab 01.01.2027.",
+    "fenster": [
+      { "ab": "2026-01-01", "physiotherapeutische_diagnostik": 36.61, "bedarfsdiagnostik": 27.46, "mehraufwandspauschale": 58.63 },
+      { "ab": "2027-01-01", "physiotherapeutische_diagnostik": 37.65, "bedarfsdiagnostik": 28.24 }
+    ]
   }
 }

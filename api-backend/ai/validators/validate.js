@@ -97,7 +97,7 @@ function istAutoLhbKandidat(rezept) {
   return !!rezept.icd10
     && hatDiagnosegruppe(rezept.diagnosegruppe)
     && !istPodologieDg(rezept.diagnosegruppe)
-    && !!lookupLhbBvb(rezept.icd10);
+    && !!lookupLhbBvb(rezept.icd10, rezept.ausstellungsdatum);
 }
 
 /**

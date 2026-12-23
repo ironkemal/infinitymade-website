@@ -9,6 +9,14 @@
     "blanko_physio_shoulder_count": 65,
     "blanko_physio_shoulder_rows": 66
   },
+  "lhb_bvb_kuenftig": {
+    "gueltig_ab": "2027-01-01",
+    "quelle": "G-BA-Beschluss BAnz AT 22.10.2026 B1; HeilM-RL i. K. 01.01.2027 Anlage 2; KBV-Diagnoseliste Stand 01.01.2027",
+    "eintraege": {
+      "G23.2": {"icd": "G23.2", "diagnosegruppen": ["ZN", "AT", "EN1", "SC", "SP6", "ST1"], "physio": true, "ergo": true, "stimm": true, "hinweis": null, "diagnose": "Multisystematrophie vom Parkinson-Typ [MSA-P]", "second_icd": null},
+      "G23.3": {"icd": "G23.3", "diagnosegruppen": ["ZN", "AT", "EN1", "SC", "SP6"], "physio": true, "ergo": true, "stimm": true, "hinweis": null, "diagnose": "Multisystematrophie vom zerebellären Typ [MSA-C]", "second_icd": null}
+    }
+  },
   "lhb_bvb": {
     "B94.1": {
       "icd": "B94.1",

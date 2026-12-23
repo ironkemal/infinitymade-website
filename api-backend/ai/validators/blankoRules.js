@@ -11,11 +11,12 @@
 //   - Diagnosegruppe immer EX
 //   - "BLANKOVERORDNUNG" muss im Feld "Heilmittel nach Maßgabe des Kataloges" stehen
 //   - Keine Höchstmenge, ABER Ampelsystem mit 9% Vergütungsabschlag in der roten Zone
-//   - Zusätzliche Vergütung: +34.34€ PD (verpflichtend) + 25.76€ Bedarfsdiagnostik (max 1x)
+//   - Zusätzliche Vergütung: PD (verpflichtend), Bedarfsdiagnostik (max 1x), Pauschale nur bis 31.12.2026 — Beträge je Behandlungstag in diagnosegruppen.json
 //     + 55€ Mehraufwandspauschale (pro Verordnung)
 
-import { heilmittelCatalog, lookupBlankoShoulder, BLANKO_AMPEL, BLANKO_VERGUETUNG } from './catalog.js';
+import { heilmittelCatalog, lookupBlankoShoulder, BLANKO_AMPEL, blankoVerguetungFuer } from './catalog.js';
 import { parseIsoDatum, addDays, pruefeBehandlungsbeginn } from './fristen.js';
+import { blattgebuehrFuer } from '../../billing/zuzahlung/calculator.js';
 
 const GUELTIG_WOCHEN = 16;
 const ROTE_AMPEL_ABSCHLAG_PERCENT = 9;
@@ -133,14 +134,15 @@ export function validateBlanko(rezept) {
   // Automatic billing bonuses — NUR wenn die Verordnung fehlerfrei ist.
   // Bei Blockern darf kein abrechenbarer Betrag ausgewiesen werden (stille Falschabrechnung).
   const ok = blockers.length === 0;
-  /** @type {{ physiotherapeutische_diagnostik: number, mehraufwandspauschale: number, bedarfsdiagnostik?: number }} */
+  const verguetung = blankoVerguetungFuer(String(rezept.behandlungsbeginn || rezept.ausstellungsdatum || '').slice(0, 10));
+  /** @type {{ physiotherapeutische_diagnostik: number, mehraufwandspauschale?: number, bedarfsdiagnostik?: number }} */
   const bonuses = {
-    physiotherapeutische_diagnostik: BLANKO_VERGUETUNG.physiotherapeutische_diagnostik,
-    mehraufwandspauschale: BLANKO_VERGUETUNG.mehraufwandspauschale
+    physiotherapeutische_diagnostik: verguetung.physiotherapeutische_diagnostik
   };
+  if (verguetung.mehraufwandspauschale) bonuses.mehraufwandspauschale = verguetung.mehraufwandspauschale;
   // Bedarfsdiagnostik is optional (max 1x), only if therapist flags it
   if (rezept.include_bedarfsdiagnostik) {
-    bonuses.bedarfsdiagnostik = BLANKO_VERGUETUNG.bedarfsdiagnostik;
+    bonuses.bedarfsdiagnostik = verguetung.bedarfsdiagnostik;
   }
   const total_bonuses_eur = Object.values(bonuses).reduce((a, b) => a + b, 0);
 
@@ -159,7 +161,7 @@ export function validateBlanko(rezept) {
       total_bonuses_eur: ok ? Number(total_bonuses_eur.toFixed(2)) : null,
       zuzahlung_required: true,
       zuzahlung_percent: 10,
-      zuzahlung_eur_per_blatt: 10,
+      zuzahlung_eur_per_blatt: blattgebuehrFuer(rezept.behandlungsbeginn),
       regulation_source: '§§ 73 Abs. 10, 125a SGB V — Blankoverordnung Physiotherapie (seit 1.11.2024)'
     }
   };

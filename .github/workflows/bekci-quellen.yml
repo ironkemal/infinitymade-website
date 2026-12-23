@@ -431,6 +431,7 @@ jobs:
       KARAR: ${{ needs.bewerten.outputs.karar }}
       OTOMATIK: ${{ needs.bewerten.outputs.otomatik }}
       R_HAZIRLA: ${{ needs.hazirla.result }}
+      R_AJAN: ${{ needs.ajan.result }}
       R_BEWERTEN: ${{ needs.bewerten.result }}
       R_UEBERNEHMEN: ${{ needs.uebernehmen.result }}
       HAT_BEFUND: ${{ needs.hazirla.outputs.hat_befund }}
@@ -491,6 +492,8 @@ jobs:
           mkdir -p "$D"
           fehler=0
           [ "$R_HAZIRLA" = success ] || fehler=1
+          # Agent ausgefallen → Störung melden, KEINE Frage an Kemal; der nächste Tageslauf liest neu
+          [ "$R_AJAN" = success ] || [ "$R_AJAN" = skipped ] || fehler=1
           [ "$R_BEWERTEN" = success ] || [ "$R_BEWERTEN" = skipped ] || fehler=1
           [ "$R_UEBERNEHMEN" = success ] || [ "$R_UEBERNEHMEN" = skipped ] || fehler=1
           if [ "$fehler" = 1 ]; then
