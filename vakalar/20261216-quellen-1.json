@@ -2,7 +2,7 @@
   "id": "20261216-quellen-1",
   "bekci": "quellen",
   "olusturma": "2026-12-16T01:33:43.328Z",
-  "durum": "acik",
+  "durum": "uygulandi",
   "baslik": "‼️ Tedavi yönergesi (G-BA)",
   "satirlar": [
     "• Kaynak: gba-heilm-rl (kritisch) · G-BA Heilmittel-Richtlinie, geltende Fassung (Katalog, Höchstmengen, Fristen)",
@@ -36,6 +36,10 @@
     {
       "zaman": "2026-12-22T14:31:49.707Z",
       "eylem": "hatirlat"
+    },
+    {
+      "zaman": "2026-12-23T14:14:28.627Z",
+      "eylem": "erledigt"
     }
   ]
 }

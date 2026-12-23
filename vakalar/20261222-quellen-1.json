@@ -2,7 +2,7 @@
   "id": "20261222-quellen-1",
   "bekci": "quellen",
   "olusturma": "2026-12-22T13:05:57.706Z",
-  "durum": "acik",
+  "durum": "uygulandi",
   "baslik": "‼️ Kasalara fatura gönderme kuralları",
   "satirlar": [
     "• Kaynak: tp5-anlagen (kritisch) · §302 TP5 Technische Anlage 1 + 3 + Anhänge (EDIFACT, Schlüssel, KT-Dateiformat)",
@@ -55,6 +55,10 @@
     {
       "zaman": "2026-12-22T13:05:57.706Z",
       "eylem": "olusturuldu"
+    },
+    {
+      "zaman": "2026-12-23T14:14:28.627Z",
+      "eylem": "erledigt"
     }
   ]
 }

@@ -2,7 +2,7 @@
   "id": "20261208-quellen-3",
   "bekci": "quellen",
   "olusturma": "2026-12-08T17:12:02.814Z",
-  "durum": "acik",
+  "durum": "uygulandi",
   "baslik": "Kasaların sözleşmeler sayfası",
   "satirlar": [
     "• Kaynak: gkv-heilmittel-vertraege (niedrig) · gkv-heilmittel.de Vertragsspiegel (zweites Signal, falls GKV-SV-Seite bricht)",
@@ -48,6 +48,10 @@
     {
       "zaman": "2026-12-21T16:02:07.470Z",
       "eylem": "hatirlat"
+    },
+    {
+      "zaman": "2026-12-23T14:14:28.627Z",
+      "eylem": "erledigt"
     }
   ]
 }

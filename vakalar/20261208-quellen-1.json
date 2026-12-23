@@ -2,7 +2,7 @@
   "id": "20261208-quellen-1",
   "bekci": "quellen",
   "olusturma": "2026-12-08T17:12:02.780Z",
-  "durum": "acik",
+  "durum": "uygulandi",
   "baslik": "‼️ Fizyoterapi fiyat ve tedavi sözleşmesi",
   "satirlar": [
     "• Kaynak: physio-125 (kritisch) · Physio §125 Vertrag + Anlage 1/2/3a/3b/7 + Änderungsvereinbarungen (GKV-SV)",
@@ -44,6 +44,10 @@
     {
       "zaman": "2026-12-21T16:02:07.470Z",
       "eylem": "hatirlat"
+    },
+    {
+      "zaman": "2026-12-23T14:14:28.627Z",
+      "eylem": "erledigt"
     }
   ]
 }
