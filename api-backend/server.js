@@ -83,6 +83,7 @@ import { createLizenzRouter, lizenzAnzeige } from './routes/lizenz.js';
 import { run as rezeptNormalizeRun } from './ai/tasks/rezept-normalize.js';
 import { run as seriesSchedulerRun } from './ai/tasks/series-scheduler.js';
 import { validateRezept } from './ai/validators/validate.js';
+import { rezeptEingabe } from './ai/validators/rezept-eingabe.js';
 import { logCall as aiLogCall, hashRequest as aiHashRequest, safeAiError } from './ai/audit.js';
 import { logAccess, accessLogger } from './_lib/access-log.js';
 import { runMigrationsMitGeduld, migrationenLesen } from './db/migrate.js';
@@ -2677,21 +2678,7 @@ app.post('/api/rezept/confirm', requireAuthAI, async (req, res) => {
     const arztId = arztResult.id;
 
     // --- Re-validate with possibly edited fields ---
-    const rezeptForValidator = {
-      icd10: rezept.icd10,
-      diagnosegruppe: rezept.diagnosegruppe,
-      heilmittel: rezept.heilmittel,
-      heilmittel_feld_text: rezept.heilmittel_feld_text,
-      anzahl_einheiten: rezept.anzahl_einheiten,
-      frequenz: rezept.frequenz,
-      ausstellungsdatum: arzt.ausstellungsdatum,
-      behandlungsbeginn: rezept.behandlungsbeginn,
-      is_dringend: !!rezept.is_dringend,
-      hausbesuch: !!rezept.hausbesuch,
-      is_blanko: !!rezept.is_blanko,
-      is_lhb_bvb: !!rezept.is_lhb_bvb,
-      patient_geburtsdatum: dob
-    };
+    const rezeptForValidator = rezeptEingabe(rezept, arzt, dob);
     const validation = pruefungNachArt(validateRezept(rezeptForValidator), { rezeptart: artFelder.rezeptart, anzahl: itemsPruefung.summeEinheiten ?? rezept.anzahl_einheiten });
 
     const rezeptTyp = rezept.is_blanko ? 'blanko' : (rezept.is_lhb_bvb ? 'lhb_bvb' : 'standard');
@@ -2915,21 +2902,7 @@ app.patch('/api/rezept/:id', requireAuthAI, async (req, res) => {
     }
 
     // --- Re-validate mit den (möglicherweise editierten) Feldern ---
-    const rezeptForValidator = {
-      icd10: rezept.icd10,
-      diagnosegruppe: rezept.diagnosegruppe,
-      heilmittel: rezept.heilmittel,
-      heilmittel_feld_text: rezept.heilmittel_feld_text,
-      anzahl_einheiten: rezept.anzahl_einheiten,
-      frequenz: rezept.frequenz,
-      ausstellungsdatum: arzt.ausstellungsdatum,
-      behandlungsbeginn: rezept.behandlungsbeginn,
-      is_dringend: !!rezept.is_dringend,
-      hausbesuch: !!rezept.hausbesuch,
-      is_blanko: !!rezept.is_blanko,
-      is_lhb_bvb: !!rezept.is_lhb_bvb,
-      patient_geburtsdatum: patient.geburtsdatum
-    };
+    const rezeptForValidator = rezeptEingabe(rezept, arzt, patient.geburtsdatum);
     let validation = validateRezept(rezeptForValidator);
 
     const kostentraegerIk = await kostentraegerIkAufloesen(supabase, patient);

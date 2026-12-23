@@ -17,6 +17,7 @@
 import { heilmittelCatalog, lookupBlankoShoulder, BLANKO_AMPEL, blankoVerguetungFuer } from './catalog.js';
 import { parseIsoDatum, addDays, pruefeBehandlungsbeginn } from './fristen.js';
 import { blattgebuehrFuer } from '../../billing/zuzahlung/calculator.js';
+import { istBlankoText } from './katalogRules.js';
 
 const GUELTIG_WOCHEN = 16;
 const ROTE_AMPEL_ABSCHLAG_PERCENT = 9;
@@ -59,7 +60,7 @@ export function validateBlanko(rezept) {
   const blockers = [];
 
   // Mandatory Blanko marker check
-  const markerOk = (rezept.heilmittel_feld_text || '').toUpperCase().includes('BLANKOVERORDNUNG');
+  const markerOk = rezept.is_blanko === true || istBlankoText(rezept.heilmittel_feld_text, rezept.heilmittel);
   if (!markerOk) {
     blockers.push({
       code: 'BLANKO_MARKER_MISSING',

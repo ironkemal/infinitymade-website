@@ -35,33 +35,33 @@ Endständigkeit von ICD-Kodes (G35.10, S42.00) aus `gemeinsam/icd-10-gm/` per `g
 
 ## Zahlen
 
-Gesamt: **122 Fälle**.
+Gesamt: **128 Fälle**.
 
 | Datei | Fälle |
 |---|---|
 | `blanko.json` | 14 |
 | `lhb_bvb.json` | 24 |
-| `standard-physio-ergo-logo.json` | 41 |
+| `standard-physio-ergo-logo.json` | 47 |
 | `standard-podologie.json` | 43 |
 
 | Bereich | Fälle |
 |---|---|
 | physio | 53 |
 | podologie | 45 |
-| ergo | 12 |
+| ergo | 18 |
 | logo | 10 |
 | uebergreifend | 2 |
 
 | Engine erwartet | Fälle |
 |---|---|
 | blanko | 13 |
-| standard | 83 |
+| standard | 89 |
 | lhb_bvb | 24 |
 | null | 2 |
 
 | Status | Fälle |
 |---|---|
-| aktiv | 119 |
+| aktiv | 125 |
 | befund | 0 |
 | bewusst | 3 |
 

@@ -42,11 +42,14 @@
 
 import { parseIcdList, matchIcdToDg, passendeUnterkodes } from '../icd-dg-match.js?v=20261001b';
 import { behandlungsbeginnFrist, BEHANDLUNGSBEGINN_TAGE } from './heilmittel-fristen.js?v=20261121f01';
-import { dgWurzel, bereichSchluessel, icdInBereichen } from './verordnung-regeln.js?v=20261119physio';
+import { dgWurzel, bereichSchluessel, icdInBereichen } from './verordnung-regeln.js?v=20261223e2';
 import { POD_HEILMITTEL_KATALOG, POD_HEILMITTEL_DGS } from './podo-heilmittel-katalog.js?v=20261001g';
 import { lanrPruefzifferWarnung } from './lanr-pruefung.js?v=20260929r';
 import { pruefeKvnr } from './kvnr.js?v=20260814';
 import { pruefeHeilmittelZeilen } from './heilmittel-zeilen.js';
+import {
+  pruefeKatalog, leitsymptomatikListe, lhbEintrag, lhbDgPasst, lhbMaxEinheiten, hoechsteFrequenzProWoche, istBlankoText,
+} from './katalog-regeln.js?v=20261223e2';
 
 /** Dringlichkeit der Meldung. `blocker` heisst: so geht die Verordnung nicht durch. */
 export const SCHWERE = { blocker: 'blocker', warnung: 'warnung', hinweis: 'hinweis' };
@@ -106,29 +109,6 @@ function leer(v) {
 }
 
 /**
- * Angekreuzte Leitsymptomatik auf eine Buchstabenliste bringen. Erlaubt sind
- * `['a','c']`, `{a:true,c:true}` und `"ac"` — die drei Formen, in denen sie
- * in der App vorkommt (Maske, OCR-Antwort, gespeicherter Wert).
- *
- * Spiegel von `api-backend/billing/dta/leitsymptomatik.js`. Zwei Kopien, weil
- * Browser und Server hier keinen gemeinsamen Modulpfad haben — wer die eine
- * Regel ändert, ändert die andere mit.
- */
-function leitsymptomatikListe(roh) {
-  if (Array.isArray(roh)) return roh.map(x => String(x).toLowerCase()).filter(x => 'abcd'.includes(x));
-  if (roh && typeof roh === 'object') return ['a', 'b', 'c', 'd'].filter(l => roh[l] === true);
-  let s = String(roh || '').toLowerCase().trim();
-  if (/^[01]{4}$/.test(s)) return ['a', 'b', 'c', 'd'].filter((_, i) => s[i] === '1');
-  // „df-c" ist Diagnosegruppe + Buchstabe, keine Leitsymptomatik „d" und „c".
-  // Ohne dieses Abschneiden meldete der Motor bei jeder DF-Verordnung eine
-  // patientenindividuelle Leitsymptomatik, die niemand angekreuzt hatte —
-  // und verlangte dann den Freitext dazu. In der Datenbank standen am
-  // 06.09.2026 drei solche Zeilen.
-  s = s.replace(/^[a-z]{2}\d?[\s\-–—:.]+/, '');
-  return ['a', 'b', 'c', 'd'].filter(l => s.includes(l));
-}
-
-/**
  * Verordnetes Heilmittel gegen die angekreuzte Leitsymptomatik (Podoloji (a), 30.09.2026).
  * Ein Vergleich von Klartext mit dem Katalogtext war falsch: 78010 „klein“ ist die Position von
  * a), b) UND c); 78020 „groß“ gehört nur zu c). Zuordnung: `POD_HEILMITTEL_KATALOG` (Position je
@@ -161,7 +141,8 @@ export function heilmittelGegenLeitsymptomatik({ buchstabe, dg, steht, position 
  *
  * @param {object} vo  Normalisierte Verordnung:
  *   {bereich, icd, diagnosegruppe, diagnosetext, leitsymptomatik, leitsymptomatikFreitext,
- *    heilmittel, heilmittelPosition,
+ *    heilmittel, heilmittelPosition, heilmittelItems, ergaenzendesHeilmittel, ergaenzendPosition,
+ *    ergaenzendEinheiten, geburtsdatum, blanko,
  *    anzahl, frequenz, ausstellungsdatum, behandlungsbeginn, dringend,
  *    versichertennummer, kasseIk, arztLanr, arztBsnr, rezeptart}
  * @param {{bereich:string, profil:object|null, gruppen:object, veraltet?:Set<string>, luecken:string[]}} regelsatz
@@ -189,10 +170,16 @@ export function pruefeVerordnung(vo, regelsatz, opt = {}) {
   // dort dürfen diese Felder nicht als fehlend gemeldet werden.
   const istGkv = ['gkv', 'kassen', ''].includes(String(vo?.rezeptart ?? '').trim().toLowerCase());
 
+  const dg = dgWurzel(vo?.diagnosegruppe);
+  const blankoGesperrt = !!profil?.blankoMeldung && (vo?.blanko === true || istBlankoText(vo?.heilmittel));
+  const katalogGruppe = blankoGesperrt ? null : profil?.katalog?.[dg] || null;
+
   // ── 1. Pflichtangaben ────────────────────────────────────────────────────
   geprueft.push('Pflichtangaben');
   for (const p of PFLICHTFELDER) {
     if (p.nurGkv && !istGkv) continue;
+    // Mit Katalogspanne ist die fehlende Frequenz nur ein Hinweis (pruefeKatalog, unten).
+    if (p.feld === 'frequenz' && katalogGruppe?.frequency_hint) continue;
     if (leer(vo?.[p.feld])) {
       melde(p.schwere, `PFLICHT_${p.feld.toUpperCase()}`, `${p.label} fehlt.`, p.feld, QUELLE_PFLICHT);
     }
@@ -242,12 +229,17 @@ export function pruefeVerordnung(vo, regelsatz, opt = {}) {
       'heilmittelPosition', QUELLE_PFLICHT);
   }
 
+  if (blankoGesperrt) {
+    melde(SCHWERE.blocker, 'BLANKO_NICHT_VERFUEGBAR', profil.blankoMeldung, 'heilmittel', '§125a SGB V');
+  }
+
   if (Array.isArray(vo?.heilmittelItems) && vo.heilmittelItems.length > 1) {
     geprueft.push('Mehrere Heilmittelzeilen');
     const hmCheck = pruefeHeilmittelZeilen({
       bereich,
       zeilen: vo.heilmittelItems,
-      ergaenzend: vo.ergaenzendesHeilmittel ? { text: vo.ergaenzendesHeilmittel, einheiten: vo.ergaenzendEinheiten, doppelbehandlung: false } : null,
+      // Mit Katalog prüft Abschnitt 5b das ergänzende Heilmittel (als Warnung).
+      ergaenzend: vo.ergaenzendesHeilmittel && !katalogGruppe ? { text: vo.ergaenzendesHeilmittel, einheiten: vo.ergaenzendEinheiten, doppelbehandlung: false } : null,
     });
     for (const f of hmCheck.fehler) {
       melde(SCHWERE.blocker, 'HEILMITTEL_FEHLER', f, 'heilmittel', 'HeilM-RL § 12');
@@ -258,7 +250,6 @@ export function pruefeVerordnung(vo, regelsatz, opt = {}) {
   }
 
   // ── 2. Diagnosegruppe bekannt / noch gültig ──────────────────────────────
-  const dg = dgWurzel(vo?.diagnosegruppe);
   const regel = dg ? gruppen[dg] : null;
   const veraltet = regelsatz?.veraltet instanceof Set ? regelsatz.veraltet : null;
   if (Object.keys(gruppen).length || veraltet?.size) {
@@ -351,24 +342,50 @@ export function pruefeVerordnung(vo, regelsatz, opt = {}) {
   // [Q2] Abschnitt 3 f): überschreitet die ärztliche Verordnung die
   // Höchstmenge, darf nur die zulässige Menge erbracht und abgerechnet
   // werden — der Arzt ist zu informieren. Also warnen, nicht blockieren.
-  if (regel && regel.hoechstmenge != null && Number.isFinite(anzahl) && anzahl > 0) {
+  // LHB/BVB (HeilM-RL § 7 Abs. 5): mit passender Gruppe bindet die Höchstmenge nicht,
+  // es gilt die Menge für 12 Wochen.
+  const lhb = profil?.lhb && vo?.diagnosegruppe && !blankoGesperrt
+    ? lhbEintrag(profil.lhb, icdCodes[0], vo?.ausstellungsdatum) : null;
+  let lhbGreift = false;
+  const lhbMax = lhbMaxEinheiten(katalogGruppe, vo?.frequenz);
+  if (lhb) {
+    if (lhb.hinweis) {
+      melde(SCHWERE.warnung, 'LHB_BVB_HINWEIS',
+        `Bedingung der LHB/BVB-Anerkennung für ${icdCodes[0]}: „${lhb.hinweis}“. Bitte prüfen.`, 'icd', profil.quelle);
+    }
+    lhbGreift = lhbDgPasst(lhb.diagnosegruppen, String(vo.diagnosegruppe));
+    if (!lhbGreift) {
+      melde(SCHWERE.warnung, 'DG_MISMATCH_LHB',
+        `${vo.diagnosegruppe} steht für ${icdCodes[0]} nicht auf der LHB/BVB-Liste (dort: ${lhb.diagnosegruppen.join(', ')}). Es gilt die normale Höchstmenge.`,
+        'diagnosegruppe', profil.quelle);
+    } else if (lhbMax !== null && anzahl > lhbMax) {
+      const lesbar = hoechsteFrequenzProWoche(vo?.frequenz) !== null;
+      melde(lesbar ? SCHWERE.warnung : SCHWERE.hinweis, 'LHB_UEBER_12_WOCHEN',
+        `LHB/BVB: je Verordnung höchstens die Menge für 12 Wochen, ${lesbar ? 'bei der verordneten Frequenz' : 'nach der Empfehlung des Heilmittelkatalogs'} ${lhbMax} Einheiten (verordnet: ${anzahl}). Bitte mit der Arztpraxis klären.`,
+        lesbar ? 'anzahl' : 'frequenz', profil.quelle);
+    }
+  }
+
+  const hoechstmenge = regel?.hoechstmenge ?? katalogGruppe?.hoechstmenge ?? null;
+  if (!lhbGreift && !blankoGesperrt && hoechstmenge != null && Number.isFinite(anzahl) && anzahl > 0) {
     geprueft.push('Höchstmenge');
-    if (anzahl > regel.hoechstmenge) {
-      const orient = regel.orientierendeMenge;
-      let text = `Höchstmenge für ${dg} ist ${regel.hoechstmenge} Einheiten je Verordnung (verordnet: ${anzahl}). `
-               + `Abrechenbar sind maximal ${regel.hoechstmenge}, die Ärztin oder der Arzt ist zu informieren.`;
-      if (orient && orient > regel.hoechstmenge) {
+    if (anzahl > hoechstmenge) {
+      const orient = regel?.orientierendeMenge;
+      let text = `Höchstmenge für ${dg} ist ${hoechstmenge} Einheiten je Verordnung (verordnet: ${anzahl}). `
+               + `Abrechenbar sind maximal ${hoechstmenge}, die Ärztin oder der Arzt ist zu informieren.`;
+      if (orient && orient > hoechstmenge) {
         text += ` Die ${orient} Einheiten sind die orientierende Menge über mehrere Verordnungen hinweg — `
               + 'dafür ist eine Wiedervorstellung beim verordnenden Arzt nötig.';
       }
-      melde(SCHWERE.warnung, 'UEBER_HOECHSTMENGE', text, 'anzahl', regel.hoechstmengeQuelle);
+      melde(SCHWERE.warnung, 'UEBER_HOECHSTMENGE', text, 'anzahl', regel?.hoechstmengeQuelle || profil?.quelle);
     }
   }
 
   // ── 5. Leitsymptomatik ⇄ verordnetes Heilmittel ──────────────────────────
   const katalog = regel?.leitsymptomatik || null;
-  if (!katalog && regel && istGkv) {
-    // Physio/Ergo/Logo: kein Abgleich mit dem Heilmittel, aber die Angabe selbst ist Pflicht
+  // Mit Heilmittelkatalog (Ergo) prüft pruefeKatalog() die Leitsymptomatik, sonst stünde sie doppelt da.
+  if (!katalog && regel && istGkv && !katalogGruppe) {
+    // Physio/Logo: kein Abgleich mit dem Heilmittel, aber die Angabe selbst ist Pflicht
     // (Vertrag § 125 Physio, Anlage 3a Buchst. l; HeilM-RL § 13 Abs. 2). Bis 24.12.2026 meldete
     // das erst die §302-Prüfung (V:01006) — nach der Behandlung.
     geprueft.push('Leitsymptomatik');
@@ -397,12 +414,18 @@ export function pruefeVerordnung(vo, regelsatz, opt = {}) {
           'Keine Leitsymptomatik angekreuzt. Sie gehört zu den notwendigen Angaben.',
           'leitsymptomatik', profil?.quelle);
       }
-    } else if (fremd.length && !katalog.c) {
+    } else if (fremd.length && !katalog.c && profil?.leitsymptomatikHeilmittel) {
       // UI 1 und UI 2 kennen nur a). b) oder c) dort ist kein Auslassen der
       // Automatik, sondern ein Fehler auf der Verordnung.
       melde(SCHWERE.blocker, 'LS_UNBEKANNT',
         `${dg} kennt nur die Leitsymptomatik a) — ${fremd.map(l => `${l})`).join(' und ')} gibt es in dieser Diagnosegruppe nicht.`,
         'leitsymptomatik', profil?.quelle);
+    } else if (!profil?.leitsymptomatikHeilmittel) {
+      if (fremd.length) {
+        melde(SCHWERE.warnung, 'LS_UNBEKANNT',
+          `${fremd.map(l => `${l})`).join(', ')} gibt es in ${dg} nicht — bitte mit der Arztpraxis klären.`,
+          'leitsymptomatik', profil?.quelle);
+      }
     } else {
       // In DF/NF/QF ist „a und b" genau das, was der Katalog als c)
       // („Hyperkeratose und pathologisches Nagelwachstum") führt.
@@ -421,6 +444,14 @@ export function pruefeVerordnung(vo, regelsatz, opt = {}) {
           'leitsymptomatik', profil?.quelle);
       }
     }
+  }
+
+  // ── 5b. Katalog der Diagnosegruppe (dieselbe Funktion wie auf dem Server) ──
+  if (katalogGruppe) {
+    geprueft.push('Heilmittelkatalog');
+    const k = pruefeKatalog(dg, katalogGruppe, { ...vo, lhb: lhbGreift });
+    for (const b of k.warnungen) melde(SCHWERE.warnung, b.code, b.msg, b.field, profil.quelle);
+    for (const b of k.hinweise) melde(SCHWERE.hinweis, b.code, b.msg, b.field, profil.quelle);
   }
 
   // ── 6. Fristen und Datumslogik ───────────────────────────────────────────
@@ -556,6 +587,9 @@ export function voAusGespeicherterVerordnung(row) {
     heilmittelItems:    Array.isArray(row?.heilmittel_items) && row.heilmittel_items.length > 1 ? row.heilmittel_items : null,
     ergaenzendesHeilmittel: row?.ergaenzendes_heilmittel || '',
     ergaenzendEinheiten:    row?.ergaenzend_einheiten || null,
+    ergaenzendPosition:     row?.ergaenzend_position || '',
+    geburtsdatum:           row?.leads?.geburtsdatum || row?.geburtsdatum || '',
+    blanko:                 row?.is_blanko === true,
     anzahl:             row?.anzahl_einheiten ?? row?.behandlungseinheiten,
     frequenz:           row?.frequenz || row?.therapiefrequenz || '',
     ausstellungsdatum:  row?.ausstellungsdatum || '',

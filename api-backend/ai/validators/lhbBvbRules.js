@@ -13,25 +13,11 @@
 import { lookupLhbBvb, getDiagnosegruppe } from './catalog.js';
 import { parseIsoDatum, pruefeBehandlungsbeginn } from './fristen.js';
 import { blattgebuehrFuer } from '../../billing/zuzahlung/calculator.js';
+import { hoechsteFrequenzProWoche, lhbDgPasst, lhbMaxEinheiten } from './katalogRules.js';
+
+export { hoechsteFrequenzProWoche };
 
 const MAX_WEEKS_PER_VERORDNUNG = 12;
-
-/**
- * Höchste Frequenz eines Freitextes in Einheiten je Woche („1-3x wöchentlich" → 3,
- * „alle 2 Wochen" → 0,5). `null` heißt nicht lesbar — dann wird nicht geraten.
- * @param {string|null|undefined} text
- * @returns {number|null}
- */
-export function hoechsteFrequenzProWoche(text) {
-  const t = String(text || '').toLowerCase().replace(/[–—]/g, '-').trim();
-  const span = t.match(/alle\s+(\d+)\s*(?:(?:-|bis)\s*\d+)?\s*wochen/);
-  if (span) return Number(span[1]) > 0 ? 1 / Number(span[1]) : null;
-  const m = t.match(/(\d+)\s*(?:(?:-|bis)\s*(\d+))?\s*(?:x|mal)?\s*(pro woche|in der woche|w[oö]chentl|\/\s*woche|w\b|pro monat|im monat|monatl)/);
-  if (!m) return /^t[äa]glich/.test(t) ? 5 : /^w[oö]chentlich/.test(t) ? 1 : null;
-  const n = Math.max(Number(m[1]), Number(m[2]) || 0);
-  if (!n) return null;
-  return /monat/.test(m[3]) ? n / 4 : n;
-}
 
 /**
  * Altersgrenze aus dem Hinweistext der Diagnoseliste gegen den Ausstellungstag.
@@ -81,10 +67,7 @@ export function validateLhbBvb(rezept) {
   if (rezept.diagnosegruppe && !entry.diagnosegruppen.includes(rezept.diagnosegruppe)) {
     // Tolerate group prefix match (e.g. sub-specifier suffix like DF-a vs catalog DF)
     const dg = rezept.diagnosegruppe;
-    const prefixHit = entry.diagnosegruppen.some((/** @type {string} */ d) =>
-      dg.startsWith(d) || d.startsWith(dg)
-    );
-    if (!prefixHit) {
+    if (!lhbDgPasst(entry.diagnosegruppen, dg)) {
       hasDgMismatch = true;
       warnings.push({
         code: 'DG_MISMATCH_LHB',
@@ -144,14 +127,9 @@ export function validateLhbBvb(rezept) {
       });
     }
   } else {
-    // HeilM-RL § 7 Abs. 6 S. 3–4: 12 Wochen × höchste VERORDNETE Frequenz. Bis 24.12.2026
-    // stand hier die Frequenzempfehlung des Katalogs — „1x pro Woche, 30 Einheiten" ging
-    // ohne Wort durch. Unter die Regelhöchstmenge sinkt die Grenze nie: die gilt auch ohne LHB/BVB.
+    // HeilM-RL § 7 Abs. 6 S. 3–4: 12 Wochen × höchste VERORDNETE Frequenz (lhbMaxEinheiten).
     const proWoche = hoechsteFrequenzProWoche(rezept.frequenz);
-    const regelMenge = dgMeta?.hoechstmenge ?? 0;
-    maxSessions = proWoche ? Math.max(Math.ceil(MAX_WEEKS_PER_VERORDNUNG * proWoche), regelMenge) : null;
-    const katalogFreq = hoechsteFrequenzProWoche(dgMeta?.frequency_hint);
-    if (maxSessions === null && katalogFreq) maxSessions = Math.max(MAX_WEEKS_PER_VERORDNUNG * katalogFreq, regelMenge);
+    maxSessions = lhbMaxEinheiten(dgMeta, rezept.frequenz);
 
     if (maxSessions !== null && anzahl > maxSessions) {
       warnings.push({

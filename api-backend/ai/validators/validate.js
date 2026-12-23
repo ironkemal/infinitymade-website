@@ -10,11 +10,14 @@
 //   3. Else → standardRules
 //
 // Always returns the same shape: { ok, warnings, blockers, computed, engine }.
+// Hat die Diagnosegruppe einen Heilmittelkatalog, kommen dessen Warnungen und
+// `hinweise` (reine Information, macht keinen Entwurf) dazu.
 
 import { validateStandard } from './standardRules.js';
 import { validateLhbBvb } from './lhbBvbRules.js';
 import { validateBlanko } from './blankoRules.js';
-import { lookupLhbBvb, lookupBlankoShoulder, getIcdDgRules } from './catalog.js';
+import { lookupLhbBvb, lookupBlankoShoulder, getIcdDgRules, getKatalogGruppe, dgSchluessel, diagnosegruppen } from './catalog.js';
+import { pruefeKatalog, istBlankoText, lhbDgPasst, BLANKO_ERGO_MELDUNG } from './katalogRules.js';
 
 /**
  * @typedef {object} RezeptEingabe
@@ -36,6 +39,15 @@ import { lookupLhbBvb, lookupBlankoShoulder, getIcdDgRules } from './catalog.js'
  * @property {number | string | null} [vorrangig_einheiten]
  * @property {number | string | null} [ergaenzend_einheiten]
  * @property {boolean | null} [include_bedarfsdiagnostik]
+ * @property {boolean | null} [is_blanko]
+ * @property {string | null} [therapie_bereich]
+ * @property {unknown} [leitsymptomatik]
+ * @property {string | null} [pat_leitsymptomatik]
+ * @property {string | null} [heilmittel_position]
+ * @property {ReadonlyArray<any> | null} [heilmittel_items]
+ * @property {string | null} [ergaenzendes_heilmittel]
+ * @property {string | null} [ergaenzend_position]
+ * @property {string | null} [frequenz]
  */
 
 /**
@@ -65,6 +77,7 @@ import { lookupLhbBvb, lookupBlankoShoulder, getIcdDgRules } from './catalog.js'
  * @property {ValidatorBefund[]} blockers
  * @property {Record<string, unknown>} computed
  * @property {string | null} [engine]
+ * @property {ValidatorBefund[]} [hinweise]
  */
 
 const PODOLOGIE_DGS = new Set(Object.keys(getIcdDgRules()));
@@ -107,9 +120,10 @@ function istAutoLhbKandidat(rezept) {
  * @returns {string}
  */
 function inferRezeptTyp(rezept) {
+  // Haken „Blankoverordnung“ in der Maske geht jeder anderen Angabe vor.
+  if (rezept.is_blanko === true) return 'blanko';
   if (rezept.rezept_typ) return rezept.rezept_typ;
-  const marker = (rezept.heilmittel_feld_text || '').toUpperCase();
-  if (marker.includes('BLANKOVERORDNUNG')) return 'blanko';
+  if (istBlankoText(rezept.heilmittel_feld_text, rezept.heilmittel)) return 'blanko';
   if (rezept.icd10 && lookupBlankoShoulder(rezept.icd10) && rezept.diagnosegruppe === 'EX') {
     // Strong hint: ICD on Blanko list + EX. But without the marker, this is only suggestive.
     // Don't auto-promote — surface as warning instead.
@@ -135,6 +149,16 @@ function inferRezeptTyp(rezept) {
  * @returns {ValidatorResult | null}
  */
 function blankoScopeGuard(rezept) {
+  const istErgo = /^ergo/i.test(rezept.therapie_bereich || '')
+    || Object.prototype.hasOwnProperty.call(diagnosegruppen.ergo, dgSchluessel(rezept.diagnosegruppe));
+  if (istErgo) {
+    return {
+      ok: false,
+      warnings: [],
+      blockers: [{ code: 'BLANKO_NICHT_VERFUEGBAR', msg: BLANKO_ERGO_MELDUNG, field: 'rezept_typ', regulation: '§125a SGB V' }],
+      computed: {}
+    };
+  }
   const icdOffList = !lookupBlankoShoulder(rezept.icd10);
   const dgNotEx = !!rezept.diagnosegruppe && rezept.diagnosegruppe !== 'EX';
   if (!icdOffList && !dgNotEx) return null;
@@ -206,6 +230,28 @@ export function validateRezept(rezept) {
         }
       }
       break;
+  }
+
+  const katalog = typ === 'blanko' ? null : getKatalogGruppe(rezept.diagnosegruppe, rezept.therapie_bereich);
+  if (katalog) {
+    const lhb = lookupLhbBvb(rezept.icd10, rezept.ausstellungsdatum);
+    const k = pruefeKatalog(katalog.code, katalog.gruppe, {
+      leitsymptomatik: rezept.leitsymptomatik,
+      leitsymptomatikFreitext: rezept.pat_leitsymptomatik,
+      heilmittel: rezept.heilmittel,
+      heilmittelPosition: rezept.heilmittel_position,
+      heilmittelItems: rezept.heilmittel_items,
+      ergaenzendesHeilmittel: rezept.ergaenzendes_heilmittel,
+      ergaenzendPosition: rezept.ergaenzend_position,
+      ergaenzendEinheiten: rezept.ergaenzend_einheiten,
+      anzahl: rezept.anzahl_einheiten,
+      ausstellungsdatum: rezept.ausstellungsdatum,
+      geburtsdatum: rezept.patient_geburtsdatum,
+      frequenz: rezept.frequenz,
+      lhb: !!lhb && lhbDgPasst(lhb.diagnosegruppen, katalog.code),
+    });
+    result.warnings.push(...k.warnungen);
+    result.hinweise = k.hinweise;
   }
 
   return { ...result, engine: typ };

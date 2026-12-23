@@ -12,6 +12,7 @@ import { statusAusAbrechnungStatus } from '../billing/utils/einreichbar.js';
 import { normalisiereGeschlecht } from './geschlecht.js';
 import { pruefeHeilmittelItems } from './heilmittel-items-pruefen.js';
 import { istPraxisPfad } from './storage-pfad.js';
+import { rezeptEingabe } from '../ai/validators/rezept-eingabe.js';
 
 const source = readFileSync(new URL('../server.js', import.meta.url), 'utf8');
 const provenance = { quelle:'barcode', format:'PDF417', parser_version:'KBV-BFB-4.80-M13-10', bestaetigt:true };
@@ -103,7 +104,7 @@ function fixture({ existing, foreignPatient=false, validationOk=true, prescripti
     heilmittelPositionAufloesen, kartenIkNormalisieren, artFelderAusRezept,
     rezeptartWechselPruefen, bgFelderAusRezept, bgAenderungGesperrt, entlassFelderAusRezept, behandlungsbeginnFuerPatch, entwurfStand, pruefungNachArt,
     ermittleGueltigBis,
-    statusAusAbrechnungStatus, normalisiereGeschlecht, pruefeHeilmittelItems,
+    statusAusAbrechnungStatus, normalisiereGeschlecht, pruefeHeilmittelItems, rezeptEingabe,
     kostentraegerIkAufloesen:async()=>null,
     /** @param {unknown} _db @param {string} tenantId @param {unknown} input @param {Record<string, any>} options */
     resolveOrCreateArzt:async(_db, tenantId, input, options)=>{
@@ -404,5 +405,17 @@ test('Production confirm/PATCH return controlled422 for effective stored dischar
     assert.equal(response.statusCode, 422);
     assert.equal(response.body.code, 'ENTLASSDATEN_UNGUELTIG');
     assert.equal(f.writes.some(w => w.table === 'prescription_validations'), false);
+  }
+});
+
+test('Production POST und PATCH lehnen bei Ergotherapie vier vorrangige Heilmittel ab', async () => {
+  const items = ['54102', '54103', '54104', '54105'].map(code => ({ code, einheiten: 2 }));
+  for (const methode of /** @type {const} */ (['post', 'patch'])) {
+    const f = fixture({ existing: { id: 'synthetic-rx', owner_id: 'synthetic-tenant', status: 'parsed' } });
+    const b = body();
+    const res = await f.invoke(methode, { ...b, parsed: { ...b.parsed, rezept: { ...b.parsed.rezept, therapiebereich: 'ergo', diagnosegruppe: 'EN1', heilmittel_items: items } } });
+    assert.equal(res.statusCode, 422, methode);
+    assert.match(res.body.error, /Maximal 3/);
+    assert.deepEqual(f.writes, []);
   }
 });

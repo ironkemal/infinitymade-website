@@ -6,6 +6,7 @@
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { dirname, join } from 'path';
+import { lhbEintrag, lookupCatalogEntry } from './katalogRules.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
@@ -21,54 +22,6 @@ export const heilmittelCatalog = loadJson('heilmittel-catalog.json');
 export const diagnosegruppen = loadJson('diagnosegruppen.json');
 
 /**
- * @param {object} obj
- * @param {string} key
- * @returns {boolean}
- */
-function hasOwn(obj, key) {
-  return Object.prototype.hasOwnProperty.call(obj, key);
-}
-
-/**
- * Lookup an ICD-10 code in a catalog map (`lhb_bvb` or `blanko_physio_shoulder`).
- * Matches exact key first, then asterisk partner (`G73.6` <-> `G73.6*`),
- * 4-char subcategory wildcards (`XXX.Y-`), 3-char category wildcards (`XXX.-`),
- * and the inclusive `C00-C97` oncology range when present.
- * @param {Record<string, any> | null | undefined} entries
- * @param {unknown} icd
- * @returns {any}
- */
-function lookupCatalogEntry(entries, icd) {
-  if (!entries || typeof icd !== 'string') return null;
-  const raw = icd.trim().toUpperCase().replace(/\s+-$/, '-');
-  if (!raw) return null;
-
-  if (hasOwn(entries, raw)) return entries[raw];
-
-  const base = raw.endsWith('*') ? raw.slice(0, -1) : raw;
-  if (raw.endsWith('*') && hasOwn(entries, base)) return entries[base];
-  if (!raw.endsWith('*') && hasOwn(entries, `${base}*`)) return entries[`${base}*`];
-
-  if (/^[A-Z]\d{2}\.\d/.test(base)) {
-    const subKey = `${base.slice(0, 5)}-`;
-    if (hasOwn(entries, subKey)) return entries[subKey];
-  }
-
-  if (/^[A-Z]\d{2}(?:\.|$)/.test(base)) {
-    const catKey = `${base.slice(0, 3)}.-`;
-    if (hasOwn(entries, catKey)) return entries[catKey];
-  }
-
-  const cRangeMatch = base.match(/^C(\d{2})(?:\.|$)/);
-  if (cRangeMatch && hasOwn(entries, 'C00-C97')) {
-    const num = Number(cRangeMatch[1]);
-    if (num >= 0 && num <= 97) return entries['C00-C97'];
-  }
-
-  return null;
-}
-
-/**
  * Lookup ICD-10 in LHB/BVB index. Returns entry or null.
  * Diagnosen, die erst zu einem Stichtag auf die Liste kommen, gelten nur für ab dann ausgestellte Verordnungen.
  * @param {unknown} icd
@@ -76,13 +29,7 @@ function lookupCatalogEntry(entries, icd) {
  * @returns {Record<string, any> | null}
  */
 export function lookupLhbBvb(icd, ausstellungsdatum) {
-  const neu = heilmittelCatalog.lhb_bvb_kuenftig;
-  const tag = typeof ausstellungsdatum === 'string' ? ausstellungsdatum.slice(0, 10) : '';
-  if (neu && /^\d{4}-\d{2}-\d{2}$/.test(tag) && tag >= neu.gueltig_ab) {
-    const treffer = lookupCatalogEntry(neu.eintraege, icd);
-    if (treffer) return treffer;
-  }
-  return lookupCatalogEntry(heilmittelCatalog.lhb_bvb, icd);
+  return lhbEintrag(heilmittelCatalog, icd, ausstellungsdatum);
 }
 
 /**
@@ -120,6 +67,32 @@ export function getDiagnosegruppe(dg) {
     }
   }
   return null;
+}
+
+/**
+ * Eingabe auf den Gruppenschlüssel bringen: „sb1 a“, „SB1-a“, „SB 1“ -> „SB1“.
+ * @param {unknown} dg
+ * @returns {string}
+ */
+export function dgSchluessel(dg) {
+  return String(dg ?? '').trim().replace(/(?:[\s-]+|(?<=\d))[abc]$/i, '').replace(/\s+/g, '').toUpperCase();
+}
+
+/**
+ * Katalogeintrag mit zugelassenen Heilmitteln (heute nur Ergotherapie), sonst null.
+ * Ein anderer genannter Fachbereich bekommt keinen Eintrag.
+ * @param {string | null | undefined} dg
+ * @param {string | null | undefined} [therapieBereich]
+ * @returns {{ code: string, gruppe: Record<string, any> } | null}
+ */
+export function getKatalogGruppe(dg, therapieBereich) {
+  const code = dgSchluessel(dg);
+  const gruppe = getDiagnosegruppe(code);
+  if (!gruppe?.heilmittel_vorrangig) return null;
+  if (therapieBereich && /^ergo/i.test(therapieBereich) !== Object.prototype.hasOwnProperty.call(diagnosegruppen.ergo, code)) {
+    return null;
+  }
+  return { code, gruppe };
 }
 
 /**

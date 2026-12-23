@@ -45,7 +45,7 @@
  * einmal je Kalenderjahr, Behandlungsbeginn-Frist).
  */
 
-import { sitzungsplan } from './sitzungsplan.js?v=20261003a';
+import { sitzungsplan } from './sitzungsplan.js?v=20261223e2';
 import { ladeVorgeschichte } from './podo-vorgeschichte.js?v=20261021v';
 import { positionVon } from './podo-geplant.js?v=20261010zc';
 import { istVergeben, ladePodoTermine, bindeTermin, podoBelegung } from './verordnung-termine.js?v=20261102a';

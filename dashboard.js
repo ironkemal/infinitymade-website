@@ -6874,7 +6874,7 @@ async function belegOeffnen(rxId, typ, leadId) {
   return oeffneRechnungZurVerordnung({ rxId, leadId }, { supabase, switchPanel, openInvEditor, rechnungAusVerordnung, ladePodVerordnung: (id) => ladePodVerordnung(supabase, id), podVerordnungVorhanden: (id) => !!getPodVerordnung(id), verordnungVormerken, toast: showToast });
 }
 
-import { bereitschaftsFehler } from './module/verordnung-bereitschaft.js';
+import { bereitschaftsFehler } from './module/verordnung-bereitschaft.js?v=20261223e2';
 
 async function flipAbrechnungStatus(rxId, newStatus, leadId) {
   try {

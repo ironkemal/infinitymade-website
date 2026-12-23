@@ -68,7 +68,7 @@ import { statusBadge as abrStatusBadge, oeffneStatusDialogFuer } from './abrechn
 import { rechnungButtonHtml } from './rechnung-bruecke.js?v=20261214n1';
 import { bgKostenzusageHinweis } from './bg-angaben.js?v=20261010zc';
 import { belegnummerRosette } from './belegnummer.js?v=20260817';
-import { loadDgIcdRules, getDgIcdRules } from './diagnosegruppen-regeln.js?v=20261001b';
+import { loadDgIcdRules, getDgIcdRules } from './diagnosegruppen-regeln.js?v=20261223e2';
 import { leiteBehandlungsbeginnAb } from './behandlungsbeginn.js?v=20261222h1';
 import { standortZuschnitt, istPraxisweit } from './standort-zuschnitt.js?v=20261209i1';
 import { alsISODatum } from './datum.js?v=20261001a';

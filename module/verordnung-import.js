@@ -28,7 +28,7 @@ import { pruefeKvnr } from './kvnr.js?v=20260814';
 import { behandlungsbeginnFrist } from './heilmittel-fristen.js?v=20261121f01';
 import { normDgCode } from '../icd-dg-match.js?v=20261001b';
 import { isValidLanr, LANR_ERSATZWERT } from './lanr-pruefung.js?v=20260929r';
-import { POD_KATALOG, regelnFuerBereich } from './verordnung-regeln.js?v=20261119physio';
+import { POD_KATALOG, BEREICHE, regelnFuerBereich } from './verordnung-regeln.js?v=20261119physio';
 import { regelsatzLaden } from './verordnung-regelsatz-cache.js?v=20261124dg1';
 import { pruefeVerordnung } from './verordnung-pruefung.js?v=20261224ph3';
 import { verordnungFuerBackend } from './verordnung-an-backend.js?v=20261213p2a';
@@ -273,6 +273,18 @@ function leitBuchstabe(ls, hm, dg) {
 }
 
 /**
+ * Ergotherapie-Kästchen a) bis d) wie aus der Maske ('1100' = a und b).
+ * „x“ steht wie „d“ für patientenindividuell; anderer Text ergibt null.
+ */
+function ergoLeitsymptomatik(roh) {
+  const s = String(roh ?? '').trim().toLowerCase().replace(/^[a-z]{2}\d[\s\-–—:.]*/, '');
+  if (/^[01]{4}$/.test(s)) return s === '0000' ? null : s;
+  if (!/^(?:(?:und|[abcdx])\)?[\s,;+/&.]*)+$/.test(s)) return null;
+  const z = s.replace(/und/g, '');
+  return ['a', 'b', 'c', 'dx'].map(k => ([...k].some(x => z.includes(x)) ? '1' : '0')).join('');
+}
+
+/**
  * Löst eine Heilmittel-Eingabe (X-Code, 5-stellige Ziffer, Kürzel oder Freitext)
  * gegen den übergebenen Katalog auf.
  *
@@ -383,7 +395,7 @@ export function zeileZuVerordnung(werte, zu, k = {}) {
   if (zu.unterschrift != null && janein(w('unterschrift')) !== true) fehler.push('Ohne Arztstempel/Unterschrift');
 
   // Diagnose & Heilmittel
-  let dg = null, buchstabe = null, heilmittel = null, anzahl = null;
+  let dg = null, buchstabe = null, ergoLs = null, heilmittel = null, anzahl = null;
   let items = [], ergaenzendesHeilmittel = null, ergaenzendEinheiten = null, ergaenzendPosition = null;
   let doppelbehandlung = janein(w('doppelbehandlung')) === true;
   const icd10 = w('icd10').toUpperCase() || null;
@@ -425,6 +437,8 @@ export function zeileZuVerordnung(werte, zu, k = {}) {
       { hm: w('heilmittel3'), anz: w('anzahl3') },
       { hm: w('heilmittel4'), anz: w('anzahl4') },
     ];
+    // Die Ergotherapie-Prüfung braucht die Leitsymptomatik — und sie soll mitgespeichert werden.
+    if (normBereich === 'ergo') ergoLs = ergoLeitsymptomatik(w('leitsymptomatik'));
 
     const vorrangigeZeilen = [];
     for (const rz of rawZeilen) {
@@ -531,7 +545,9 @@ export function zeileZuVerordnung(werte, zu, k = {}) {
       ? Object.entries(PHYSIO_FALLBACK_HOECHSTMENGE).map(([code, hoechstmenge]) => ({ code, hoechstmenge }))
       : (normBereich === 'podo')
         ? Object.entries(HOECHSTMENGE).map(([code, hoechstmenge]) => ({ code, hoechstmenge }))
-        : [];
+        : (normBereich === 'ergo')
+          ? Object.entries(BEREICHE.ergotherapie.hoechstmengeRueckfall).map(([code, hoechstmenge]) => ({ code, hoechstmenge }))
+          : [];
     regelsatz = regelnFuerBereich(normBereich, fallbackDb);
   }
 
@@ -554,6 +570,11 @@ export function zeileZuVerordnung(werte, zu, k = {}) {
       icd: [icd10, icd10_2].filter(Boolean),
       rezeptart: 'kassen',
       leitsymptomatik: buchstabe || leitsymptomatik,
+      ...(normBereich === 'ergo' ? {
+        leitsymptomatik: ergoLs || '',
+        heilmittelItems: items,
+        ergaenzendesHeilmittel, ergaenzendPosition, ergaenzendEinheiten, geburtsdatum,
+      } : {}),
     };
     const res = pruefeVerordnung(pruefVo, regelsatz, { heute: k.heute });
     const warnungen = (res?.befunde || []).filter(b => b.schwere === 'warnung');
@@ -561,7 +582,8 @@ export function zeileZuVerordnung(werte, zu, k = {}) {
       if (wBefund.code === 'PRUEFZIFFER_LANR' && hinweise.some(h => h.includes('LANR'))) continue;
       if (wBefund.code === 'PRUEFZIFFER_KVNR' && hinweise.some(h => h.includes('Versichertennummer'))) continue;
       // Exporte aus Altsystemen führen sie oft nicht: Hinweis genügt, sonst wäre jede übernommene Verordnung ein Entwurf ohne Termine.
-      if (wBefund.code === 'LS_FEHLT') { hinweise.push('Leitsymptomatik (a/b/c) fehlt — vor der Abrechnung ergänzen'); continue; }
+      // Ergo ausgenommen: Dort prüft auch der Server die Angabe und hält die Verordnung als Entwurf.
+      if (wBefund.code === 'LS_FEHLT' && normBereich !== 'ergo') { hinweise.push('Leitsymptomatik (a/b/c) fehlt — vor der Abrechnung ergänzen'); continue; }
       istEntwurf = true;
       let grund = wBefund.text;
       if (wBefund.code === 'UEBER_HOECHSTMENGE') {
@@ -606,7 +628,7 @@ export function zeileZuVerordnung(werte, zu, k = {}) {
 
   const verordnung = {
     patient, csvName: [nach, vor].filter(Boolean).join(', '), ausstellungsdatum, lanr, bsnr: bsnr || null, arztName: w('arztname') || null,
-    dg, buchstabe, leitsymptomatik, heilmittel, icd10, icd10_2, diagnoseText,
+    dg, buchstabe, leitsymptomatik: normBereich === 'ergo' ? ergoLs : leitsymptomatik, heilmittel, icd10, icd10_2, diagnoseText,
     anzahl: Number.isInteger(anzahl) ? anzahl : null, frequenz: w('frequenz') || null,
     hausbesuch: janein(w('hausbesuch')) === true, dringlich, erbracht, ersterTag,
     zuzahlungAlt: Number.isFinite(zuzahlungAlt) ? Math.round(zuzahlungAlt * 100) / 100 : null, zuzahlungAltAm: leseDatum(w('zuzahlung_alt_am')), zuzahlungAltBeleg: w('zuzahlung_alt_beleg') || null,

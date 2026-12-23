@@ -45,6 +45,10 @@
  * auf der VERORDNUNG stehen darf.
  */
 
+import { ERGO_KATALOG } from './verordnung-regeln-ergo.js?v=20261223e2';
+import { LHB_LISTE } from './lhb-bvb-liste.js?v=20261223e2';
+import { BLANKO_ERGO_MELDUNG } from './katalog-regeln.js?v=20261223e2';
+
 // ─── [Q1] HeilM-RL i. d. F. vom 15.05.2025, iK 05.08.2025 ───────────────────
 //         Heilmittelkatalog Teil II „Massnahmen der Podologischen Therapie",
 //         Diagnosegruppen DF (S. 73), NF (S. 74), QF (S. 75),
@@ -140,12 +144,16 @@ export function bereichSchluessel(raw) {
  * abgebildet haben. Fehlt er, wird die Leitsymptomatik NICHT geprüft und das
  * offen gesagt, statt stillschweigend „alles in Ordnung" zu melden.
  */
+const Q_ERGO = 'HeilM-RL 01.01.2027, Heilmittelkatalog Teil IV';
+
 /** @type {Record<string, any>} */
 export const BEREICHE = {
   podologie: {
     label: 'Podologische Therapie',
     pflichtIcd: true,
     leitsymptomatikKatalog: POD_KATALOG,
+    // Nur die Podologie ordnet einen Buchstaben einem Heilmittel zu.
+    leitsymptomatikHeilmittel: true,
     hoechstmengeRueckfall: POD_HOECHSTMENGE,
     orientierendeMenge: POD_ORIENTIEREND,
     quelle: Q1,
@@ -164,10 +172,15 @@ export const BEREICHE = {
     label: 'Ergotherapie',
     pflichtIcd: false,
     leitsymptomatikKatalog: null,
-    hoechstmengeRueckfall: null,   // NOCH NICHT erfasst — s. REGELSTAND
-    orientierendeMenge: null,
-    quelle: 'HeilM-RL 15.05.2025, Heilmittelkatalog Teil III',
-    stand: 'noch nicht erfasst',
+    // Ergotherapie ordnet der Diagnosegruppe die Heilmittel zu (eigene Form).
+    katalog: ERGO_KATALOG,
+    lhb: LHB_LISTE,
+    blankoMeldung: BLANKO_ERGO_MELDUNG,
+    hoechstmengeRueckfall: Object.fromEntries(Object.entries(ERGO_KATALOG).map(([code, g]) => [code, g.hoechstmenge])),
+    rueckfallQuelle: Q_ERGO,
+    orientierendeMenge: null,      // altersabhängig, steht als Hinweis im Katalog
+    quelle: Q_ERGO,
+    stand: 'HeilM-RL, Stand 01.01.2027',
   },
   logopaedie: {
     label: 'Stimm-, Sprech-, Sprach- und Schlucktherapie',
@@ -175,7 +188,7 @@ export const BEREICHE = {
     leitsymptomatikKatalog: null,
     hoechstmengeRueckfall: null,   // NOCH NICHT erfasst — s. REGELSTAND
     orientierendeMenge: null,
-    quelle: 'HeilM-RL 15.05.2025, Heilmittelkatalog Teil IV',
+    quelle: 'HeilM-RL 01.01.2027, Heilmittelkatalog Teil III',
     stand: 'noch nicht erfasst',
   },
 };
@@ -238,7 +251,7 @@ export function regelnFuerBereich(bereich, dbZeilen = []) {
       label:               z.label || '',
       hoechstmenge:        ausDb ? z.hoechstmenge : (rueckfall[code] ?? null),
       hoechstmengeQuelle:  ausDb ? 'diagnosegruppen.hoechstmenge'
-                                 : (rueckfall[code] != null ? Q2 : null),
+                                 : (rueckfall[code] != null ? profil?.rueckfallQuelle || Q2 : null),
       orientierendeMenge:  profil?.orientierendeMenge?.[code] ?? null,
       icd_accept:          z.icd_accept          || [],
       icd_exclude:         z.icd_exclude         || [],
@@ -264,7 +277,7 @@ export function regelnFuerBereich(bereich, dbZeilen = []) {
     if (!alle.some(g => g.icd_accept.length || g.icd_ranges.length)) {
       luecken.push('Für die geladenen Diagnosegruppen fehlen Angaben zur ICD-Zuordnung und zu typischen ICD-Bereichen.');
     }
-    if (!profil?.leitsymptomatikKatalog) {
+    if (!profil?.leitsymptomatikKatalog && !profil?.katalog) {
       luecken.push('Der Leitsymptomatik-Katalog ist für diesen Fachbereich noch nicht erfasst.');
     }
   }
@@ -290,6 +303,8 @@ export const REGELSTAND = [
   { regel: 'Höchstmenge je Verordnung',            ort: 'diagnosegruppen.hoechstmenge (DB); Rückfall Podologie: POD_HOECHSTMENGE hier', quelle: `${Q1} / ${Q2}` },
   { regel: 'Orientierende Behandlungsmenge',       ort: 'POD_ORIENTIEREND hier', quelle: Q1 },
   { regel: 'Leitsymptomatik → Heilmittel',         ort: 'POD_KATALOG hier',      quelle: Q1 },
+  { regel: 'Ergotherapie: Heilmittel, Leitsymptomatik, Mengen je Diagnosegruppe', ort: 'module/verordnung-regeln-ergo.js (erzeugt: tools/ergo-regeln-erzeugen.mjs)', quelle: Q_ERGO },
+  { regel: 'LHB/BVB-Diagnoseliste (Ergotherapie)', ort: 'module/lhb-bvb-liste.js (erzeugt: tools/ergo-regeln-erzeugen.mjs)', quelle: 'KBV-Diagnoseliste' },
   { regel: 'ICD ⇄ Diagnosegruppe',                 ort: 'diagnosegruppen.icd_accept / icd_exclude (DB)', quelle: Q1 },
   { regel: 'Pflichtangaben der Verordnung',        ort: 'PFLICHTFELDER in module/verordnung-pruefung.js', quelle: 'Anlage 3 §125 SGB V, Abschnitt 3' },
 ];

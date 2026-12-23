@@ -292,8 +292,8 @@ export async function ladeAktiveVerordnungen(
     'heilmittel_position, heilmittel_items, behandlungsbeginn, ' +
     'versichertennummer, krankenkasse_ik, kostentraeger_ik, doctor_lanr, doctor_bsnr, rezeptart, extern_abgerechnet_am, bericht_angefordert, bericht_status, ' +
     // C2 (01.12.2026): Felder, die voAusGespeicherterVerordnung liest — sonst falsche ⚠ in der Liste.
-    'diagnose_freitext, ergaenzendes_heilmittel, ergaenzend_einheiten, ' +
-    'leads!patient_id(first_name, last_name, patientennummer, versichertennummer, business_id), aerzte!arzt_id(arzt_name, lanr, bsnr)';
+    'diagnose_freitext, ergaenzendes_heilmittel, ergaenzend_einheiten, ergaenzend_position, is_blanko, ' +
+    'leads!patient_id(first_name, last_name, patientennummer, geburtsdatum, versichertennummer, business_id), aerzte!arzt_id(arzt_name, lanr, bsnr)';
   const voSelect =
     'id, patient_id, patient_name, ausstellungsdatum, diagnosegruppe, icd10, icd10_2, ' +
     'anzahl_einheiten, frequenz, status, abrechnung_status, is_dringend, hausbesuch, rezeptart, extern_abgerechnet_am, ' +

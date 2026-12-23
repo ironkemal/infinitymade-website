@@ -1073,5 +1073,169 @@
       "zitat": "2Der Vordruck muss nach Maßgabe des Absatzes 2 vollständig ausgefüllt werden."
     },
     "status": "aktiv"
+  },
+  {
+    "id": "ERG-STD-009",
+    "titel": "Ergo: EN2 ohne Hirnleistungstraining",
+    "bereich": "ergo",
+    "engine_erwartet": "standard",
+    "eingabe": {
+      "diagnosegruppe": "EN2",
+      "anzahl_einheiten": 10,
+      "ausstellungsdatum": "2026-03-02",
+      "heilmittel": "Hirnleistungstraining",
+      "leitsymptomatik": "1000"
+    },
+    "erwartet": {
+      "engine": "standard",
+      "ok": true,
+      "warnung_enthaelt": [
+        "HM_NICHT_ZULAESSIG"
+      ]
+    },
+    "quelle": {
+      "datei": "wissensbank/gemeinsam/heilmittel-richtlinie/HeilM-RL_2025-05-15_iK-2025-08-05.txt",
+      "abschnitt": "Heilmittelkatalog IV, Diagnosegruppe EN2 (Z. 4775–4785)",
+      "version": "Fassung 15.05.2025, in Kraft 05.08.2025",
+      "zitat": "- Motorisch-funktionelle Behandlung - Motorisch-funktionelle Behandlung mit ergotherapeutischer Schiene - Motorisch-funktionelle Behandlung Gruppe - Psychisch-funktionelle Behandlung - Psychisch-funktionelle Behandlung Gruppe Ergänzendes Heilmittel: Thermische Anwendungen"
+    },
+    "status": "aktiv"
+  },
+  {
+    "id": "ERG-STD-010",
+    "titel": "Ergo: EN1 mit Hirnleistungstraining zulässig",
+    "bereich": "ergo",
+    "engine_erwartet": "standard",
+    "eingabe": {
+      "diagnosegruppe": "EN1",
+      "anzahl_einheiten": 10,
+      "ausstellungsdatum": "2026-03-02",
+      "heilmittel": "Hirnleistungstraining",
+      "leitsymptomatik": "0010"
+    },
+    "erwartet": {
+      "engine": "standard",
+      "ok": true,
+      "warnung_enthaelt_nicht": [
+        "HM_NICHT_ZULAESSIG",
+        "LS_UNBEKANNT"
+      ]
+    },
+    "quelle": {
+      "datei": "wissensbank/gemeinsam/heilmittel-richtlinie/HeilM-RL_2025-05-15_iK-2025-08-05.txt",
+      "abschnitt": "Heilmittelkatalog IV, Diagnosegruppe EN1 (Z. 4703–4705)",
+      "version": "Fassung 15.05.2025, in Kraft 05.08.2025",
+      "zitat": "- Hirnleistungstraining/ neuropsycholo- gisch orientierte Behandlung - Hirnleistungstraining Gruppe"
+    },
+    "status": "aktiv"
+  },
+  {
+    "id": "ERG-STD-011",
+    "titel": "Ergo: PS2 ohne ergänzende Thermotherapie",
+    "bereich": "ergo",
+    "engine_erwartet": "standard",
+    "eingabe": {
+      "diagnosegruppe": "PS2",
+      "anzahl_einheiten": 10,
+      "ausstellungsdatum": "2026-03-02",
+      "heilmittel": "Psychisch-funktionelle Behandlung",
+      "ergaenzendes_heilmittel": "Thermische Anwendung",
+      "ergaenzend_einheiten": 10
+    },
+    "erwartet": {
+      "engine": "standard",
+      "ok": true,
+      "warnung_enthaelt": [
+        "HM_ERGAENZEND_NICHT_ZULAESSIG"
+      ]
+    },
+    "quelle": {
+      "datei": "wissensbank/gemeinsam/heilmittel-richtlinie/HeilM-RL_2025-05-15_iK-2025-08-05.txt",
+      "abschnitt": "§ 40 Abs. 1 (Z. 1617–1619)",
+      "version": "Fassung 15.05.2025, in Kraft 05.08.2025",
+      "zitat": "(1) Thermotherapie (Wärme- oder Kältetherapie) nach § 24 ist zusätzlich zu einer moto- risch-funktionellen oder sensomotorisch-perzeptiven Behandlung als ergänzendes Heilmittel nach Vorgabe des Heilmittelkataloges dann verordnungsfähig, wenn sie einer notwendige n"
+    },
+    "status": "aktiv"
+  },
+  {
+    "id": "ERG-STD-012",
+    "titel": "Ergo: ergänzend häufiger als vorrangig",
+    "bereich": "ergo",
+    "engine_erwartet": "standard",
+    "eingabe": {
+      "diagnosegruppe": "SB1",
+      "anzahl_einheiten": 10,
+      "ausstellungsdatum": "2026-03-02",
+      "heilmittel": "Motorisch-funktionelle Behandlung",
+      "ergaenzendes_heilmittel": "Thermische Anwendung",
+      "ergaenzend_einheiten": 11
+    },
+    "erwartet": {
+      "engine": "standard",
+      "ok": true,
+      "warnung_enthaelt": [
+        "HM_ERGAENZEND_ZU_VIEL"
+      ]
+    },
+    "quelle": {
+      "datei": "wissensbank/gemeinsam/heilmittel-richtlinie/HeilM-RL_2025-05-15_iK-2025-08-05.txt",
+      "abschnitt": "§ 7 Abs. 5 Satz 2 (Z. 421–423)",
+      "version": "Fassung 15.05.2025, in Kraft 05.08.2025",
+      "zitat": "tel verordnet wird, richtet sich die Höchstmenge des ergänzenden Heilmittels nach den ver- ordneten Behandlungseinheiten des vorr angigen Heilmittels. 3Wenn die Verordnungsmenge"
+    },
+    "status": "aktiv"
+  },
+  {
+    "id": "ERG-STD-013",
+    "titel": "Ergo: SB1 kennt keine Leitsymptomatik c",
+    "bereich": "ergo",
+    "engine_erwartet": "standard",
+    "eingabe": {
+      "diagnosegruppe": "SB1",
+      "anzahl_einheiten": 10,
+      "ausstellungsdatum": "2026-03-02",
+      "leitsymptomatik": "0010"
+    },
+    "erwartet": {
+      "engine": "standard",
+      "ok": true,
+      "warnung_enthaelt": [
+        "LS_UNBEKANNT"
+      ]
+    },
+    "quelle": {
+      "datei": "wissensbank/gemeinsam/heilmittel-richtlinie/HeilM-RL_2025-05-15_iK-2025-08-05.txt",
+      "abschnitt": "Heilmittelkatalog IV, Diagnosegruppe SB1 (Z. 4454–4460)",
+      "version": "Fassung 15.05.2025, in Kraft 05.08.2025",
+      "zitat": "b) Schädigung der Muskelfunktion z.B. - der Muskelkraft, -ausdauer, -tonus und -koordi- nation - Schmerz x) [patientenindividuelle Symptomatik]"
+    },
+    "status": "aktiv"
+  },
+  {
+    "id": "ERG-STD-014",
+    "titel": "Ergo: neuropsychologisch orientierte Behandlung nicht als Gruppe",
+    "bereich": "ergo",
+    "engine_erwartet": "standard",
+    "eingabe": {
+      "diagnosegruppe": "EN1",
+      "anzahl_einheiten": 10,
+      "ausstellungsdatum": "2026-03-02",
+      "heilmittel": "Neuropsychologisch orientierte Behandlung Gruppe",
+      "leitsymptomatik": "0010"
+    },
+    "erwartet": {
+      "engine": "standard",
+      "ok": true,
+      "warnung_enthaelt": [
+        "HM_GRUPPE_NICHT_MOEGLICH"
+      ]
+    },
+    "quelle": {
+      "datei": "wissensbank/gemeinsam/heilmittel-richtlinie/HeilM-RL_2025-05-15_iK-2025-08-05.txt",
+      "abschnitt": "§ 38 Abs. 4 Satz 1 (Z. 1571–1572)",
+      "version": "Fassung 15.05.2025, in Kraft 05.08.2025",
+      "zitat": "(4) 1Die neuropsychologisch orientierte Behandlung wird ausschließlich als Einzeltherapie verordnet. 2Das Hirnleistungstraining kann als Einzel - oder Gruppenbehandlung verordnet"
+    },
+    "status": "aktiv"
   }
 ]
