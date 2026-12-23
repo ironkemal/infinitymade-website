@@ -17,7 +17,7 @@
     "dosya": "/home/runner/work/infinitymade-website/infinitymade-website/api-backend/db/migrations/0190_seed_kostentraeger_20261223.sql",
     "uygulanabilir": true
   },
-  "mesajId": null,
+  "mesajId": 80,
   "hatirlatma": 0,
   "sonHatirlatma": null,
   "gecmis": [
