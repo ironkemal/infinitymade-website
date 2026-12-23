@@ -110,6 +110,16 @@ export function kuralHatalari(k, belgeler) {
 }
 
 /**
+ * Uzun açıklama yüzünden doğru bir özet atılmasın (ilk gerçek koşu, 23.12.2026: 652 karakter): son tam cümlede keser.
+ * @param {any} k
+ */
+export function gerekceKisalt(k) {
+  if (typeof k?.gerekce !== 'string' || k.gerekce.length <= 600) return k;
+  const kesik = k.gerekce.slice(0, 599), son = kesik.lastIndexOf('. ');
+  return { ...k, gerekce: son > 200 ? kesik.slice(0, son + 1) : `${kesik}…` };
+}
+
+/**
  * Yalnız alıntılanan satırları taşıyan kaynak dosyası. Ajan yazmaz: belge metninden kesilir.
  * @param {{ kurallar: Kural[], belgeler: Record<string, string>, indeks: any[], quelleId: string, tarih: string }} p
  * @returns {{ metin: string, yerler: Record<string, [number, number]> }}
@@ -314,7 +324,7 @@ async function main() {
 
   if (komut === 'kural-kontrol') {
     gerek('kural', 'belgeler', 'out');
-    const ham = okuJson(f.kural);
+    const ham = gerekceKisalt(okuJson(f.kural));
     const hatalar = kuralHatalari(ham, belgeleriOku(f.belgeler).belgeler);
     // Geçersiz özetin metni ileri taşınmaz (belgeden sızmış yönerge olabilir)
     const temiz = hatalar.length ? { sonuc: 'elle', gerekce: `Belge özeti kontrolden geçmedi: ${hatalar.slice(0, 5).join('; ')}`.slice(0, 600), kurallar: [] } : ham;

@@ -7614,4 +7614,4 @@ Migration 0153 wurde am 07.12.2026 in SaaS angewandt (Ledger `20261207195613`). 
 | **Weg** | `mevzuat-uygula.yml` → Freigabe per Telegram → main → `publish-calendar-api` (`:beta`). `:stable` weiter von Hand. |
 | **Auflagen (umgesetzt)** | (1) Nachricht sagt "Testversion", nicht "Boxen"; (2) alter Stand bleibt, datierte Tabelle, Auswahl nach Verordnungsdatum, drei Pflichtbeispiele; (3) Auszug schneidet das Werkzeug, Auszug + Beispiele + Code im selben Commit; (4) Regeln mit zweiter Kopie nur von Hand (`ELLE_MODULLER`, `IKIZLI_ADLAR` in `tools/bekci-ajan/mevzuat-kapi.mjs`). |
 | **Offen** | Warnung bei weniger als 14 Tagen bis zum Inkrafttreten; nächste veröffentlichte Version nach einer Regeländerung mindestens MINOR (heute von Hand). |
-| **Durum** | Gebaut und lokal geprüft, noch nicht auf GitHub gelaufen |
+| **Durum** | Live seit 23.12.2026; Leseweg auf GitHub gelaufen (HeilM-RL 2027), Schreib- und Freigabeweg noch nicht mit echter Änderung |

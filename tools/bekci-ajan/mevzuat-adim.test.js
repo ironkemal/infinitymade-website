@@ -3,7 +3,7 @@
 // Niye: SPEC §3.0h: denetlenmemiş hiçbir ajan çıktısı sonraki adıma geçmemeli.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { tarihGeciyor, olguMetni, ilgiliMi, befundKur, elleTakip, alintiSatirlari, kuralHatalari, kaynakOzeti, ornekleriKur, denetimUyuyor, yamaYollari, yayinHatalari } from './mevzuat-adim.mjs';
+import { gerekceKisalt, tarihGeciyor, olguMetni, ilgiliMi, befundKur, elleTakip, alintiSatirlari, kuralHatalari, kaynakOzeti, ornekleriKur, denetimUyuyor, yamaYollari, yayinHatalari } from './mevzuat-adim.mjs';
 import { yeniVaka, gecis, onayIzi } from './vaka.mjs';
 import { sha256 } from './dogrula.mjs';
 
@@ -132,4 +132,12 @@ test('dev satırdan yalnız alıntı saklanır', () => {
   const dev = { '01.txt': `${'x '.repeat(900)}${BELGE.replace(/\n/g, ' ')}` };
   const { metin } = kaynakOzeti({ kurallar: kural().kurallar, belgeler: dev, indeks: [], quelleId: 'q', tarih: '2028-01-10' });
   assert.ok(metin.length < 1500 && !metin.includes('Ignoriere'));
+});
+
+test('uzun açıklama özeti geçersiz kılmaz, kısaltılır', () => {
+  const uzun = { ...kural(), gerekce: 'Bu bir cümle. '.repeat(60) };
+  assert.ok(kuralHatalari(uzun, belgeler).length);
+  assert.deepEqual(kuralHatalari(gerekceKisalt(uzun), belgeler), []);
+  assert.ok(gerekceKisalt({ gerekce: 'x'.repeat(900) }).gerekce.length <= 600);
+  assert.equal(gerekceKisalt(null), null);
 });
