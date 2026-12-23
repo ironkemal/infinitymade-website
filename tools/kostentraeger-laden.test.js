@@ -109,7 +109,7 @@ class MemoryDb {
 
 test('ladeAusgaben: liest echtes kostentraeger-ausgaben.json erfolgreich', () => {
   const ausgaben = ladeAusgaben();
-  assert.equal(ausgaben.length, 16);
+  assert.ok(ausgaben.length >= URSPRUENGLICHE_AUSGABEN.length);
   for (const a of ausgaben) {
     assert.match(a.datei, /^[A-Z]{2}\d{2}(Q\d|\d{2})\d{2}_KE\d\.txt$/);
     assert.match(a.gueltigAb, /^\d{4}-\d{2}-\d{2}$/);
@@ -176,8 +176,10 @@ test('ladeAusgaben: ungültiges oder gefälschtes Datum wirft Fehler', () => {
   }
 });
 
-test('kostentraeger-ausgaben.json entspricht exakt der ursprünglichen AUSGABEN-Liste', () => {
-  const geladen = ladeAusgaben();
+// Neue Ausgaben trägt der Wächter selbst ein (kostentraeger-check.mjs --aufnehmen); alte bleiben unverändert stehen.
+test('kostentraeger-ausgaben.json: ursprüngliche Einträge bleiben unverändert, neue dürfen dazukommen', () => {
+  const alt = new Set(URSPRUENGLICHE_AUSGABEN.map(a => a.datei));
+  const geladen = ladeAusgaben().filter(a => alt.has(a.datei));
   assert.equal(geladen.length, URSPRUENGLICHE_AUSGABEN.length);
   for (let i = 0; i < URSPRUENGLICHE_AUSGABEN.length; i++) {
     assert.equal(geladen[i].datei, URSPRUENGLICHE_AUSGABEN[i].datei);

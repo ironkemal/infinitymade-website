@@ -3,7 +3,7 @@
 > **Bu dosya arşivin tek giriş kapısıdır.** `wissensbank/` altındaki tüm GKV/§302/Heilmittel
 > belgelerinin ne olduğunu, hangi sürümde olduğunu ve ne zaman lazım olacağını listeler.
 >
-> Son güncelleme: 2026-12-23 (TI / eVO: `gesetze/SGB_5_Auszug_360.txt` + depo dışı gematik belgeleri ve GeDIG tasarısı, REGISTER W-50…W-56) · davor 2026-12-22 (§302 TP5 yeni Stand'lar: Anlage 1 V21 + V22 (18.12.2026), Anlage 3 V22 (23.09.2026), Anhang 3 V09 + V10 (07.10.2026); REGISTER W-45…W-49, fark listesi `gemeinsam/302-tp5/STAND-VERGLEICH_20261222.md`) · davor 2026-12-09 (+1 Gesetz: BGBl. 2026 I Nr. 228 GKV-Beitragssatzstabilisierungsgesetz, Auszug § 61 neu / § 125a Abs. 2 / Art. 8 (W-43)) · davor 2026-12-09 (+4 Physio-Belege: §125 Anlage 2 ab 01.01.2027 (W-39), §125a Anlage 2 ab 01.01.2027 (W-40), PDF der §125 Anlage 2 2026 (W-41), Anhang 1 zur Anlage 2 (W-42)). Önceki: 2026-12-04 (+7 Ergo-Belge W-32…W-38, ergotherapie/). Önceki: 2026-11-07 (+4 belge: Ergo §125 Hauptvertrag, SSSST §125 Hauptvertrag, SGB V §§ 32/61/62 Auszug, BGB §§ 187/188 Auszug — yeni klasör `gemeinsam/gesetze/`; REGISTER W-27…W-30) · önceki 2026-10-11 (temizlik turu: Kostenträgerdatei durumu 01.10 sonrasına çekildi, Anhang 01'deki GGT atfı, HPNR halef notu, `sitzungen/` notu) · önceki 2026-10-10 · **44 belge kayıtlı** (39 mevcut arşiv kaydı — +Podologie-Vertrag § 125 Lesefassung 21.10.2026 + W-06 depo dışı + W-07 yalnız yerel + W-08/W-09/W-10 DGUV yalnız yerel; yerel olanların ham PDF/TXT'si commit içinde değildir)
+> Son güncelleme: 2026-12-23, 2. tur (HeilM-RL + KBV Diagnoseliste + GGT Anlage 4 ab 01.01.2027, Physio Änderungsvereinbarung, BGBl. 2026 I Nr. 383, Infoschreiben IKK gesund plus: REGISTER W-57…W-62; Kostenträger Q1/2027 #18-#20) · davor 2026-12-23 (TI / eVO: `gesetze/SGB_5_Auszug_360.txt` + depo dışı gematik belgeleri ve GeDIG tasarısı, REGISTER W-50…W-56) · davor 2026-12-22 (§302 TP5 yeni Stand'lar: Anlage 1 V21 + V22 (18.12.2026), Anlage 3 V22 (23.09.2026), Anhang 3 V09 + V10 (07.10.2026); REGISTER W-45…W-49, fark listesi `gemeinsam/302-tp5/STAND-VERGLEICH_20261222.md`) · davor 2026-12-09 (+1 Gesetz: BGBl. 2026 I Nr. 228 GKV-Beitragssatzstabilisierungsgesetz, Auszug § 61 neu / § 125a Abs. 2 / Art. 8 (W-43)) · davor 2026-12-09 (+4 Physio-Belege: §125 Anlage 2 ab 01.01.2027 (W-39), §125a Anlage 2 ab 01.01.2027 (W-40), PDF der §125 Anlage 2 2026 (W-41), Anhang 1 zur Anlage 2 (W-42)). Önceki: 2026-12-04 (+7 Ergo-Belge W-32…W-38, ergotherapie/). Önceki: 2026-11-07 (+4 belge: Ergo §125 Hauptvertrag, SSSST §125 Hauptvertrag, SGB V §§ 32/61/62 Auszug, BGB §§ 187/188 Auszug — yeni klasör `gemeinsam/gesetze/`; REGISTER W-27…W-30) · önceki 2026-10-11 (temizlik turu: Kostenträgerdatei durumu 01.10 sonrasına çekildi, Anhang 01'deki GGT atfı, HPNR halef notu, `sitzungen/` notu) · önceki 2026-10-10 · **44 belge kayıtlı** (39 mevcut arşiv kaydı — +Podologie-Vertrag § 125 Lesefassung 21.10.2026 + W-06 depo dışı + W-07 yalnız yerel + W-08/W-09/W-10 DGUV yalnız yerel; yerel olanların ham PDF/TXT'si commit içinde değildir)
 > (10.10.2026: **DGUV / gesetzliche Unfallversicherung** — Handlungsanleitung Heilmittel (Januar 2026) +
 >  Gebührenverzeichnis Physiotherapie (ab 01.01.2026) + Ergotherapie (ab 01.09.2026). Yeni klasör
 >  `gemeinsam/unfallversicherung-dguv/`. BG fatura dalının (PE-006 B) kaynağı; Podologie üçünde de **geçmiyor**.)
@@ -87,7 +87,8 @@ Bilinmeyen bir alana **"belirtilmemiş" yaz, tahmin etme.**
 | Anhang 01 Anlage 1 TP5 — Kap. 4 Datenübermittlung | — (Stand 31.08.2017) | 01.09.2017 | ✅ **GEÇERLİ** — halefi yok |
 | Anhang 02 Anlage 1 TP5 — Kap. 9 Prüfverfahren | — (Stand 10.11.2003) | belirtilmemiş | ✅ **GEÇERLİ** — halefi yok |
 | Anhang 05 Anlage 1 TP5 — Digitales Rettungsprotokoll | 1.0 | 01.04.2026 | ✅ Geçerli — **ama bizi ilgilendirmiyor** (Rettungsdienst, Heilmittel değil) |
-| **HeilM-RL** | 15.05.2025 değişikliği | 05.08.2025 | ✅ **GEÇERLİ** |
+| **HeilM-RL** | 15.05.2025 değişikliği | 05.08.2025 | ✅ **GEÇERLİ** (31.12.2026'ya kadar) |
+| HeilM-RL | 20.08.2026 değişikliği | **01.01.2027** | ⏳ Gelecek (tek fark: LHB listesine G23.2 + G23.3) |
 | Korrekturverfahren Umsetzungsempfehlungen | — | 01.10.2025 | ✅ Geçerli |
 
 **Kural:** kod yazarken/doğrularken **V21 esas alınır.** V22'ye geçiş 01.02.2027 öncesinde
@@ -275,14 +276,14 @@ PDF'leri (Barthel-Index, MMSE, FIM, FRB, Adipositas) — kodumuz bunlara dokunmu
 
 ## §302 TP5 — Kostenträgerdatei (VERİ, spec değil)
 
-### wissensbank/gemeinsam/kostentraeger/ — 16 dosya (Kostenträgerdatei; ab 01.12.2026 6 gültig, 1 kommend ab 01.01.2027)
+### wissensbank/gemeinsam/kostentraeger/ — 20 dosya (Kostenträgerdatei; ab 01.12.2026 6 gültig, 3 kommend ab 01.01.2027)
 - **Ne:** Kasa birliklerinin yayımladığı **gerçek Kostenträgerdatei verisi** — kurum kimlik
   kodları (IK), adresler, Datenannahmestelle bağlantıları (VKG) ve DFÜ parametreleri.
   Bir spec değil, spec'in (Anhang 03) tarif ettiği **veri dosyasının kendisi**.
   Uzantı `.txt` ama içerik düzyazı değil, ham EDIFACT (`KOTR:02:001:KV`).
-- **Kapsam:** 17 resmî dosya, **her biri ayrı dosya**. 05.09 partisi (7): 22.436 satır · 1.329 KOTR
+- **Kapsam:** 20 resmî dosya, **her biri ayrı dosya**. 05.09 partisi (7): 22.436 satır · 1.329 KOTR
   kaydı · 1.043 tekil IK · 12.133 VKG. 01.10.2026'dan geçerli küme (6): 1.067 kayıt · 1.042 tekil IK ·
-  11.411 VKG (REGISTER W-01); 18.11/03.12 Q4-Nachlieferungen (#12–#15) inkl. `AO05Q426_KE3` + `EK05Q426_KE3`; 07./08.12 Q1/2027-Vorlauf (#16 `AO05Q127_KE0`, #17 `AO05Q127_KE1`, gültig ab 01.01.2027). Segmentler: `IDK` (IK + kasa adı) · `VDT` (geçerlilik) ·
+  11.411 VKG (REGISTER W-01); 18.11/03.12 Q4-Nachlieferungen (#12–#15) inkl. `AO05Q426_KE3` + `EK05Q426_KE3`; 07./08.12 Q1/2027-Vorlauf (#16 `AO05Q127_KE0`, #17 `AO05Q127_KE1`, gültig ab 01.01.2027); 23.12 #18 `AO05Q127_KE2` · #19 `BK05Q127_KE0` · #20 `IK05Q127_KE0` (gültig ab 01.01.2027). Segmentler: `IDK` (IK + kasa adı) · `VDT` (geçerlilik) ·
   `FKT` · `VKG` (hangi IK hangi DAS'a bağlı) · `NAM` · `ANS` (adres) · `ASP` · `UEM` · `DFU`.
 - **Sürüm:** dosya başına ayrı — tek bir sürümü yok
 - **Anzuwenden ab:** 01.04.2026 – 01.10.2026 arası, dosya başına
@@ -312,7 +313,10 @@ PDF'leri (Barthel-Index, MMSE, FIM, FRB, Adipositas) — kodumuz bunlara dokunmu
   | `AO05Q426_KE2.txt` | AOK-Bundesverband | 187 | 758 | 01.11.2026 (ersetzt durch `AO05Q426_KE3`) |
   | `AO05Q426_KE3.txt` | AOK-Bundesverband | 187 | 762 | **01.11.2026** ✅ GEÇERLİ (+4 VKG `09` `661400222` bei `108018007` AOK BW für Podologie `71` + `72`/`73`/`74`; Box-Seed `0151`) |
   | `AO05Q127_KE0.txt` | AOK-Bundesverband | 187 | 711 | 01.01.2027 (ersetzt durch `AO05Q127_KE1`) |
-  | `AO05Q127_KE1.txt` | AOK-Bundesverband | 187 | 711 | **01.01.2027** ⏳ KOMMEND (wie `KE0` + Namenskürzung `107299005`; `106198626` kubus IT DAV `valid_to 31.12.2026`, `-52` VKG `02`; ab 01.01.2027 automatisch aktiv) |
+  | `AO05Q127_KE1.txt` | AOK-Bundesverband | 187 | 711 | 01.01.2027 (ersetzt durch `AO05Q127_KE2`) |
+  | `AO05Q127_KE2.txt` | AOK-Bundesverband | 187 | 762 | **01.01.2027** ⏳ KOMMEND (kubus IT DAV `106198626` endet 31.12.2026, Nachfolger je Bundesland) |
+  | `BK05Q127_KE0.txt` | Betriebskrankenkassen | 365 | 3.143 | **01.01.2027** ⏳ KOMMEND (BKK Pfalz → BKK mkk, BKK Rieker → BKK firmus) |
+  | `IK05Q127_KE0.txt` | Innungskrankenkassen | 207 | 393 | **01.01.2027** ⏳ KOMMEND (IKK Brandenburg u. Berlin → IKK gesund plus; 52 IK enden 31.12.2026) |
   | `BK05Q426_KE0.txt` | Betriebskrankenkassen | 365 | 3.234 | **01.10.2026** ✅ GEÇERLİ (öncülle içerik aynı) |
   | `IK05Q426_KE0.txt` | Innungskrankenkassen | 207 | 477 | **01.10.2026** ✅ GEÇERLİ |
   | `EK05Q426_KE1.txt` | vdek / Ersatzkassen | 261 | 726 | 01.10.2026 (ersetzt durch `EK05Q426_KE2`) |
@@ -465,6 +469,11 @@ PDF'leri (Barthel-Index, MMSE, FIM, FRB, Adipositas) — kodumuz bunlara dokunmu
 - **İçerdiği fiyat/pozisyon numarası var mı:** evet — 20522–20557, **ohne 20524** (entfällt ggü. 2026).
 - **Anahtar bölümler:** Kopf Z.4-6 · LEGS 2200502 · Zuzahlung 15 €/VO Z.39-43 · Vergütungsliste Z.45-204 · Teil B Z.207 (3. zuzahlungsfrei Z.231; 7. Kopplung an § 125-Preise).
 
+### wissensbank/physiotherapie/20261125_Physiotherapie_Vertraege_125_125a_Aenderungsvereinbarung.txt
+- **Ne:** 07.12.2026 tarihli Änderungsvereinbarung; iki Anlage 2'yi (W-39, W-40) yürürlüğe koyar (REGISTER **W-57**). ⚠️ Yalnız yerel.
+- **Geçerlilik:** 01.01.2027 (S. 2 Nr. 4) · **Fiyat var mı:** hayır.
+- ⚠️ 23.12.2026'da yeniden üretilen yerel W-39/W-40 TXT'lerinde satırlar farklı: 15 € cümlesi § 125'te Z.50, § 125a'da Z.32. Yukarıdaki Z. numaraları 09.12. kopyasına ait.
+
 ### wissensbank/physiotherapie/20251211_Physiotherapie_Vertrag_125_Anhang_1_zur_Anlage_2_barrierefrei.txt
 - **Ne:** Muster Versichertenbestätigung für 21901/21904 (REGISTER **W-42**), Pflichtbeilage laut Anlage 2 B (10). ⚠️ Nur lokal. 1 Seite.
 - **İçerdiği fiyat/pozisyon numarası var mı:** nur Positionsnummern 21901/21904, keine Preise.
@@ -601,6 +610,12 @@ PDF'leri (Barthel-Index, MMSE, FIM, FRB, Adipositas) — kodumuz bunlara dokunmu
   - 2.1 1. Teil „Allgemeine Beschreibung der Krankenkassen-Kommunikation" (Stellen 1–210)
   - 2.2–2.4 2.–4. Teil (Stellen 211–348)
   - 3.1 Dateinamen
+
+### wissensbank/gemeinsam/302-tp5/GGT_Anlage_04_Verfahrenskennungen_ab_2027-01-01.txt
+- **Ne:** Aşağıdaki belgenin 01.01.2027'den geçerli sürümü (Stand 25.09.2026, REGISTER **W-60**). `SOL` (§1.3, S. 8) aynı; yeni kodlar Heilmittel dışı.
+
+### wissensbank/gemeinsam/302-tp5/Infoschreiben_IKK_gesund_plus_Heilmittel_Hebammen_ab_2027-01-01.pdf
+- **Ne:** Eski IKK Brandenburg und Berlin için kâğıt belge adresi ve geçiş tarihleri (REGISTER **W-62**). ⚠️ Yalnız yerel, taranmış; özet kartta.
 
 ### wissensbank/gemeinsam/302-tp5/GGT_Anlage_04_Verfahrenskennungen.txt
 - **Ne:** Anlage 4 zu den Gemeinsamen Grundsätzen Technik (GGT) — VERFAHREN_KENNUNG (Dateityp,
@@ -754,6 +769,11 @@ PDF'leri (Barthel-Index, MMSE, FIM, FRB, Adipositas) — kodumuz bunlara dokunmu
 
 ## Heilmittel-Richtlinie, Diagnoseliste, ICD-10-GM
 
+### wissensbank/gemeinsam/heilmittel-richtlinie/HeilM-RL_2026-08-20_iK-2027-01-01.txt (+ `.raw.txt`)
+- **Ne:** HeilM-RL, 01.01.2027'den geçerli sürüm (REGISTER **W-58**). 2025 sürümünden tek farkı Anlage 2'deki G23.2 ve G23.3.
+- **Anahtar bölümler (`.raw.txt`):** § 7 Z.359 · § 12 Z.502 · § 15 Z.629 · § 16 Z.635 · Anlage 2 (LHB) Z.1729 · G23.2/G23.3 Z.1749-1750.
+- **⚠️ Okuma:** Anlage 2 yalnız `.raw.txt` ya da PDF'ten; `.txt`'te sütunlar kayık.
+
 ### wissensbank/gemeinsam/heilmittel-richtlinie/HeilM-RL_2025-05-15_iK-2025-08-05.txt
 - **Ne:** Richtlinie des Gemeinsamen Bundesausschusses über die Verordnung von Heilmitteln in der vertragsärztlichen Versorgung (Heilmittel-Richtlinie/HeilM-RL). Yasal sağlık sigortası (GKV) kapsamında sözleşmeli hekimler ve yetkili psikoterapistler tarafından yasal sigortalı hastalara Heilmittel reçete edilmesini düzenleyen resmi yönetmeliktir.
 - **Kapsam:** Allgemeine Grundsätze, Grundsätze der Heilmittelverordnung, Zusammenarbeit zwischen Verordnerinnen/Verordnern und Heilmittelerbringerinnen/Heilmittelerbringern, Maßnahmen der Physiotherapie, Podologischen Therapie, Stimm-, Sprech-, Sprach- und Schlucktherapie, Ergotherapie, Ernährungstherapie sowie Heilmittelkatalog (Zuordnung der Heilmittel zu Indikationen).
@@ -768,6 +788,9 @@ PDF'leri (Barthel-Index, MMSE, FIM, FRB, Adipositas) — kodumuz bunlara dokunmu
   - § 13a Verordnung mit erweiterter Versorgungsverantwortung von Heilmittelerbringern („Blankoverordnung“)
   - Zweiter Teil: Zuordnung der Heilmittel zu Indikationen (Heilmittelkatalog)
 - **Kaynak niteliği:** resmi mevzuat
+
+### wissensbank/gemeinsam/heilmittel-richtlinie/heilmittel-diagnoseliste_Stand_2027-01-01.txt
+- **Ne:** KBV Diagnoseliste, Stand 01.01.2027 (REGISTER **W-59**). ⚠️ Yalnız yerel. Yenilik: G23.2 Z.251, G23.3 Z.254; Dokumentenhistorie Z.60.
 
 ### wissensbank/gemeinsam/heilmittel-richtlinie/heilmittel-diagnoseliste.txt
 - **Ne:** Kassenärztliche Bundesvereinigung (KBV) tarafından hazırlanan "Diagnoseliste Langfristiger Heilmittelbedarf / Besonderer Verordnungsbedarf / Blankoverordnung" başlıklı servis belgesidir.

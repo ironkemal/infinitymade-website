@@ -1,10 +1,10 @@
 #!/usr/bin/env node
-// Kostenträgerdatei-Wächter (onprem/REGISTER.md O-138) — NUR BERICHT.
+// Kostenträgerdatei-Wächter (onprem/REGISTER.md O-138).
 //
 // Liest den RSS-Feed von gkv-datenaustausch.de (Kostenträgerdateien sonstige
 // Leistungserbringer), vergleicht die Einträge mit den bekannten Ausgaben und
 // prüft jede NEUE Datei gegen die heute gültige Datei derselben Kassenart.
-// Schreibt NICHTS ins Repo, nichts in die DB, ruft KEIN Telegram auf — der
+// Der Prüflauf schreibt NICHTS ins Repo, nichts in die DB, ruft KEIN Telegram auf — der
 // Workflow (.github/workflows/kostentraeger-check.yml) schickt die Nachrichten.
 //
 // Aufruf:
@@ -12,6 +12,9 @@
 //        [--vergiss=NAME.txt]     Testhilfe: Datei als "unbekannt" behandeln
 //        [--rss-datei=PFAD]       Testhilfe: RSS aus lokaler Datei statt Netz
 //        [--heute=JJJJ-MM-TT]     Testhilfe: Stichtag
+//   node tools/kostentraeger-check.mjs --aufnehmen=DIR
+//        nimmt die sauber geprüften Dateien aus DIR (neu.json + dl/) in wissensbank und
+//        kostentraeger-ausgaben.json auf. Kein Netz, keine DB, kein Seed.
 // Ergebnis: <out>/msg-01.txt, msg-02.txt … (je ≤ 3800 Zeichen; keine Datei = Stille)
 // und dieselben Texte auf stdout. --dry ist derselbe Lauf (Telegram macht nur der
 // Workflow) — die Option bleibt für die Lesbarkeit von Aufrufen.
@@ -22,7 +25,7 @@
 //
 // Import-Kette: parser.js → ../dta/encoding.js, datei-lesen.js → node:fs. Kein npm.
 
-import { readFileSync, readdirSync, writeFileSync, mkdirSync } from 'node:fs';
+import { readFileSync, readdirSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -219,6 +222,71 @@ export function nachrichten(abschnitte, kopf, fuss) {
   return out;
 }
 
+/** Erster Tag des Zeitraums im Dateinamen (AO05Q127 → 2027-01-01, BN050526 → 2026-05-01).
+ * @param {string} name
+ */
+function zeitraumBeginn(name) {
+  const m = /^[A-Z]{2}\d{2}(?:Q([1-4])|(\d{2}))(\d{2})_KE\d\.txt$/.exec(name);
+  if (!m) return null;
+  const monat = m[1] ? (Number(m[1]) - 1) * 3 + 1 : Number(m[2]);
+  return monat >= 1 && monat <= 12 ? `20${m[3]}-${String(monat).padStart(2, '0')}-01` : null;
+}
+
+/**
+ * Warum darf die Datei NICHT ohne Menschen aufgenommen werden? null = darf (onprem 23.12.2026, O-138).
+ * Ob ihr Inhalt übernommen wird, entscheiden danach die Schwellen in bekci-kostentraeger.yml.
+ * @param {{ name: string, gueltigAb: string | null }} eintrag
+ * @param {KtAnalyse} neu
+ * @param {KtAusgabeInfo[]} ausgaben bekannte Ausgaben
+ * @returns {string | null}
+ */
+export function ablehnungsgrund(eintrag, neu, ausgaben) {
+  const { name, gueltigAb } = eintrag;
+  if (neu.records === 0) return '0 Datensätze gelesen';
+  if (neu.ersatz > 0) return 'Kodierung kaputt';
+  if (neu.vkgLang > 0) return 'VKG-Zeilen mit mehr als 10 Feldern';
+  if (!gueltigAb || !/^\d{4}-\d{2}-\d{2}$/.test(gueltigAb)) return 'gültig-ab fehlt';
+  // Eine neue Kassenart nur mit Zukunftsdatum hielte den Seed ALLER Kassenarten an (ohneGueltige).
+  if (!ausgaben.some(a => a.name.slice(0, 2) === name.slice(0, 2))) return 'unbekannte Kassenart';
+  const beginn = zeitraumBeginn(name);
+  if (!beginn || gueltigAb < beginn) return 'gültig-ab liegt vor dem Zeitraum im Dateinamen';
+  // Die Auswahl sortiert erst nach Datum: eine Nachlieferung mit früherem Datum gewänne nie (und umgekehrt).
+  const stamm = name.slice(0, -5);
+  for (const a of ausgaben) {
+    if (a.name === name || a.name.slice(0, -5) !== stamm) continue;
+    if (a.name < name ? a.gueltigAb > gueltigAb : a.gueltigAb < gueltigAb) return `Reihenfolge der gültig-ab-Daten passt nicht zu ${a.name}`;
+  }
+  return null;
+}
+
+/**
+ * Nimmt geprüfte Dateien byte-genau in die wissensbank auf und trägt sie in die Ausgaben-Liste ein.
+ * @param {{ von: string, wbDir?: string, jsonPfad?: string, heute?: string }} opts
+ * @returns {string[]} aufgenommene Dateinamen
+ */
+export function aufnehmen({ von, wbDir = WB_DIR, jsonPfad = AUSGABEN_JSON, heute = berlinHeute() }) {
+  /** @type {Array<{ name: string, gueltigAb: string, sha: string }>} */
+  const liste = JSON.parse(readFileSync(join(von, 'neu.json'), 'utf8'));
+  const roh = readFileSync(jsonPfad, 'utf8');
+  const json = JSON.parse(roh);
+  const namen = [];
+  for (const { name, gueltigAb, sha } of liste) {
+    if (!DATEINAME_RE.test(name)) throw new Error(`Dateiname nicht erlaubt: ${sauber(name)}`);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(gueltigAb)) throw new Error(`${name}: gültig-ab fehlt`);
+    const bytes = readFileSync(join(von, 'dl', name));
+    if (createHash('sha256').update(bytes).digest('hex') !== sha) throw new Error(`${name}: SHA-256 stimmt nicht`);
+    const ziel = join(wbDir, name);
+    if (existsSync(ziel)) {
+      if (!readFileSync(ziel).equals(bytes)) throw new Error(`${name}: liegt schon mit anderem Inhalt in der wissensbank`);
+    } else writeFileSync(ziel, bytes);
+    if (json.ausgaben.some((/** @type {{ datei: string }} */ a) => a.datei === name)) continue;
+    json.ausgaben.push({ datei: name, gueltigAb, not: `Vom Wächter aufgenommen am ${heute}, sha256 ${sha.slice(0, 16)}…` });
+    namen.push(name);
+  }
+  if (namen.length) writeFileSync(jsonPfad, JSON.stringify(json, null, 2) + '\n');
+  return namen;
+}
+
 /**
  * @param {string} url
  * @param {{ text?: boolean }} [opts]
@@ -280,7 +348,9 @@ export async function lauf({ out = '.', vergiss = [], rssDatei = null, heute = n
 
   const neue = eintraege.filter(e => !bekannt.has(e.name.toUpperCase()));
   const abschnitte = [];
-  if (unerwartet.length) abschnitte.push(`== RSS-Auffälligkeit ==\n${unerwartet.length} Eintrag/Einträge mit unerwartetem Link-/Namensmuster (nicht heruntergeladen): ${zeige(unerwartet, 3)}`);
+  /** @type {Array<{ name: string, gueltigAb: string | null, sha: string }>} */
+  const geprueft = [];
+  if (unerwartet.length) abschnitte.push(`== RSS-Auffälligkeit (FEHLER) ==\n${unerwartet.length} Eintrag/Einträge mit unerwartetem Link-/Namensmuster (nicht heruntergeladen): ${zeige(unerwartet, 3)}`);
 
   // 2) jede neue Datei einzeln — ein Fehler unterdrückt die anderen nicht (O-130)
   for (const e of neue) {
@@ -294,6 +364,9 @@ export async function lauf({ out = '.', vergiss = [], rssDatei = null, heute = n
       if (!/^UN[AB]/.test(text)) throw new Error('kein EDIFACT (weder UNA noch UNB am Anfang)'); // BN-Datei hat keinen UNA-Kopf
       const neu = analysiere(text);
       const bs = basisFuer(e.name, ausgabenListe, stichtag);
+      const grund = ablehnungsgrund(e, neu, ausgabenListe);
+      if (grund) abschnitte.push(`== ${e.name} — FEHLER: nicht automatisch aufgenommen ==\n${grund}`); // „FEHLER“ lässt die Meldung durch den Telegram-Filter
+      else geprueft.push({ name: e.name, gueltigAb: e.gueltigAb, sha });
       let basis = null;
       try { if (bs) basis = analysiere(leseKostentraegerDatei(join(WB_DIR, bs.name))); } catch { /* Basis nicht lesbar → ohne Vergleich */ }
       abschnitte.push(berichtDatei({ eintrag: { ...e, heute: stichtag }, sha, neu, basis, basisName: bs?.name }));
@@ -302,10 +375,11 @@ export async function lauf({ out = '.', vergiss = [], rssDatei = null, heute = n
     }
   }
 
+  if (geprueft.length) writeFileSync(join(out, 'neu.json'), JSON.stringify(geprueft, null, 2));
   if (!abschnitte.length) return { meldungen: [], neu: 0 }; // nichts Neues → Stille
-  const kopf = `Kostenträgerdatei-Wächter (O-138): ${neue.length} neue Datei(en) im RSS, ${eintraege.length} Einträge insgesamt. Nur Bericht — nichts übernommen.`;
-  const fuss = neue.length
-    ? 'Freigabe -> Datei in wissensbank/gemeinsam/kostentraeger/ ablegen (W-01), in tools/kostentraeger-ausgaben.json eintragen, laden (db-ustasi).'
+  const kopf = `Kostenträgerdatei-Wächter (O-138): ${neue.length} neue Datei(en) im RSS, ${eintraege.length} Einträge insgesamt. ${geprueft.length} davon sauber geprüft, werden aufgenommen.`;
+  const fuss = neue.length > geprueft.length
+    ? 'Nicht aufgenommene Dateien von Hand prüfen -> Datei in wissensbank/gemeinsam/kostentraeger/ ablegen (W-01), in tools/kostentraeger-ausgaben.json eintragen, laden (db-ustasi).'
     : '';
   return { meldungen: nachrichten(abschnitte, kopf, fuss), neu: neue.length };
 }
@@ -314,6 +388,11 @@ export async function lauf({ out = '.', vergiss = [], rssDatei = null, heute = n
 const arg = n => (process.argv.find(a => a.startsWith(`--${n}=`)) || '').slice(n.length + 3) || null;
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  const von = arg('aufnehmen');
+  if (von) {
+    console.log('aufgenommen: ' + (aufnehmen({ von }).join(', ') || 'nichts'));
+    process.exit(0);
+  }
   const out = arg('out') || join(REPO, 'kostentraeger-check-out');
   mkdirSync(out, { recursive: true });
   const vergiss = process.argv.filter(a => a.startsWith('--vergiss=')).map(a => a.slice(10));

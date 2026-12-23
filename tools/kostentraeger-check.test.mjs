@@ -2,7 +2,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { rssParsen, bekannteAusgaben, basisFuer, analysiere, nachrichten, lauf, DATEINAME_RE } from './kostentraeger-check.mjs';
+import { createHash } from 'node:crypto';
+import { rssParsen, bekannteAusgaben, basisFuer, analysiere, nachrichten, lauf, DATEINAME_RE, aufnehmen, ablehnungsgrund } from './kostentraeger-check.mjs';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -139,6 +140,54 @@ test('Telegram-Workflow: jede Nachricht versuchen und Teilfehler melden', {
       assert.equal(ergebnis.status, fehler ? 1 : 0, ergebnis.stderr);
       assert.equal(ergebnis.stderr.trim(), fehler ? 'Telegram-Versand fehlgeschlagen: ' + fehler : '');
     }
+  } finally {
+    rmSync(ordner, { recursive: true, force: true });
+  }
+});
+
+test('ablehnungsgrund: nur eindeutige Dateien gehen ohne Menschen durch', () => {
+  const gut = /** @type {any} */ ({ records: 3, ersatz: 0, vkgLang: 0 });
+  const liste = [{ name: 'BK05Q426_KE0.txt', gueltigAb: '2026-10-01' }, { name: 'BK05Q127_KE1.txt', gueltigAb: '2027-01-15' }, { name: 'BN050526_KE0.txt', gueltigAb: '2026-05-01' }];
+  const g = (/** @type {string} */ name, /** @type {string | null} */ gueltigAb, neu = gut) => ablehnungsgrund({ name, gueltigAb }, neu, liste);
+  assert.equal(g('BK05Q127_KE2.txt', '2027-01-15'), null);
+  assert.equal(g('BK05Q127_KE0.txt', '2027-01-01'), null);
+  assert.equal(g('BN050527_KE0.txt', '2027-05-01'), null);
+  assert.match(String(g('BK05Q127_KE2.txt', '2027-01-01')), /Reihenfolge/);
+  assert.match(String(g('BK05Q127_KE0.txt', '2027-02-01')), /Reihenfolge/);
+  assert.match(String(g('BK05Q227_KE0.txt', '2027-01-01')), /Zeitraum/);
+  assert.match(String(g('XX05Q127_KE0.txt', '2027-01-01')), /Kassenart/);
+  assert.match(String(g('BK05Q227_KE0.txt', null)), /fehlt/);
+  assert.ok(g('BK05Q227_KE0.txt', '2027-04-01', { ...gut, records: 0 }));
+  assert.ok(g('BK05Q227_KE0.txt', '2027-04-01', { ...gut, ersatz: 1 }));
+  assert.ok(g('BK05Q227_KE0.txt', '2027-04-01', { ...gut, vkgLang: 1 }));
+});
+
+test('aufnehmen: byte-genau, einmalig; falsche Prüfsumme, fremder Name und anderer Inhalt brechen ab', () => {
+  const ordner = mkdtempSync(join(tmpdir(), 'kt-auf-'));
+  try {
+    const wbDir = join(ordner, 'wb'), jsonPfad = join(ordner, 'a.json'), name = 'BK05Q127_KE0.txt';
+    mkdirSync(wbDir); mkdirSync(join(ordner, 'dl'));
+    const bytes = Buffer.from([0x55, 0x4e, 0x42, 0xfc, 0x0d, 0x0a]); // ISO-8859-1-Byte muss erhalten bleiben
+    const sha = createHash('sha256').update(bytes).digest('hex');
+    writeFileSync(join(ordner, 'dl', name), bytes);
+    writeFileSync(jsonPfad, JSON.stringify({ ausgaben: [{ datei: 'AO05Q426_KE0.txt', gueltigAb: '2026-10-01' }] }));
+    const neu = (/** @type {object[]} */ l) => writeFileSync(join(ordner, 'neu.json'), JSON.stringify(l));
+    const auf = () => aufnehmen({ von: ordner, wbDir, jsonPfad, heute: '2026-12-23' });
+
+    neu([{ name, gueltigAb: '2027-01-01', sha: 'x' }]);
+    assert.throws(auf, /SHA-256/);
+    neu([{ name: '../boese.txt', gueltigAb: '2027-01-01', sha }]);
+    assert.throws(auf, /nicht erlaubt/);
+    assert.equal(JSON.parse(readFileSync(jsonPfad, 'utf8')).ausgaben.length, 1);
+
+    neu([{ name, gueltigAb: '2027-01-01', sha }]);
+    assert.deepEqual(auf(), [name]);
+    assert.ok(readFileSync(join(wbDir, name)).equals(bytes));
+    assert.equal(JSON.parse(readFileSync(jsonPfad, 'utf8')).ausgaben[1].gueltigAb, '2027-01-01');
+    assert.deepEqual(auf(), [], 'zweiter Lauf ändert nichts');
+
+    writeFileSync(join(wbDir, name), 'anders');
+    assert.throws(auf, /anderem Inhalt/);
   } finally {
     rmSync(ordner, { recursive: true, force: true });
   }

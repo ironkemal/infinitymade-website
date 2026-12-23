@@ -16,8 +16,11 @@ name: Kostenträgerdatei-Wächter (RSS)
 #   4. Telegram: je neuer Datei ein eigener Abschnitt; ein Fehler bei einer Datei
 #      unterdrückt die anderen nicht (O-130). Nichts Neues → keine Nachricht.
 #
-# NUR BERICHT: kein Commit, kein Push, kein Schreiben in die DB, keine KI.
-# Freigabe von Hand: Datei in die wissensbank, AUSGABEN ergänzen, laden (db-ustasi).
+#   5. Zweiter Job `aufnehmen` (23.12.2026, Kemal: die Kette soll von selbst laufen):
+#      nur sauber geprüfte Dateien kommen byte-genau in die wissensbank und in
+#      tools/kostentraeger-ausgaben.json. Kein Seed, keine DB, keine KI — ob der Inhalt
+#      übernommen wird, entscheiden danach die Schwellen in bekci-kostentraeger.yml.
+#      Unsaubere Dateien bleiben Handarbeit und werden gemeldet.
 #
 # "Wächter blind"-Regel (bewusst ohne Zustand): ist der RSS nicht abrufbar oder
 # enthält er keinen gültigen Eintrag, kommt JEDEN Tag eine Warnung, bis er wieder
@@ -26,7 +29,7 @@ name: Kostenträgerdatei-Wächter (RSS)
 # Ausfall — und der Feed ist sonst verlässlich.
 #
 # onprem-Vorgaben (O-138, verbindlich):
-#   - EIN Job, permissions: contents: read, KEIN `npm ci` — die Importkette
+#   - Der Prüfjob hat nur contents: read (Schreiben nur im Job `aufnehmen`, ohne Secrets), KEIN `npm ci` — die Importkette
 #     (parser.js → dta/encoding.js, datei-lesen.js → node:fs) hat kein npm-Paket.
 #   - TELEGRAM_* stehen ausschließlich im env-Block des letzten curl-Schritts;
 #     der Prüfschritt sieht sie nicht.
@@ -48,6 +51,9 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
+      actions: write   # upload-artifact
+    outputs:
+      hat_neue: ${{ steps.neu.outputs.hat_neue }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -64,6 +70,20 @@ jobs:
         # eine Absturz-Nachricht (msg-01.txt) und beendet mit Exit 1 — der
         # Telegram-Schritt läuft trotzdem (always()), der Job wird rot.
         run: node tools/kostentraeger-check.mjs --out="$RUNNER_TEMP/kt"
+
+      - name: Sauber geprüfte Dateien für den Schreibjob bereitlegen
+        id: neu
+        run: |
+          if [ -s "$RUNNER_TEMP/kt/neu.json" ]; then echo "hat_neue=true" >> "$GITHUB_OUTPUT"; fi
+
+      - uses: actions/upload-artifact@v4
+        if: steps.neu.outputs.hat_neue == 'true'
+        with:
+          name: kt-neu
+          path: |
+            ${{ runner.temp }}/kt/neu.json
+            ${{ runner.temp }}/kt/dl/
+          retention-days: 7
 
       - name: Telegram senden (falls Nachrichten vorliegen)
         if: always()
@@ -87,3 +107,70 @@ jobs:
             fi
           done
           exit "$fehler"
+
+  aufnehmen:
+    needs: kostentraeger-check
+    # Ohne Bekçi entstünde kein Seed und die Datei gälte still als bekannt (O-258) → dann nicht aufnehmen.
+    if: needs.kostentraeger-check.outputs.hat_neue == 'true' && vars.BEKCI_AJAN == 'an'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      actions: read   # download-artifact
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: kt-neu
+          path: _kt
+
+      - name: Aufnehmen, prüfen, pushen
+        run: |
+          set -euo pipefail
+          git config user.name "praxura-bekci"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          for versuch in 1 2 3; do
+            git pull --quiet --rebase origin main
+            node tools/kostentraeger-check.mjs --aufnehmen=_kt
+            node --test tools/kostentraeger-check.test.mjs tools/kostentraeger-laden.test.js
+            # Bot-Push löst keine Prüfungen aus → hier: Liste ladbar und für heute je Kassenart eine gültige Datei
+            node --input-type=module -e '
+              import { ladeAusgaben } from "./tools/kostentraeger-annahmestellen-laden.mjs";
+              import { waehleAusgaben } from "./api-backend/billing/kostentraeger/lade-plan.js";
+              import { berlinHeute } from "./api-backend/lib/berlin-tag.js";
+              const w = waehleAusgaben(ladeAusgaben(), berlinHeute());
+              if (w.ohneGueltige.length) { console.error("ohne gültige Ausgabe:", w.ohneGueltige); process.exit(1); }'
+            git add -- wissensbank/gemeinsam/kostentraeger tools/kostentraeger-ausgaben.json
+            fremd=$(git status --porcelain --untracked-files=all | cut -c4- | grep -vE '^(_kt/|tools/kostentraeger-ausgaben\.json$|wissensbank/gemeinsam/kostentraeger/[A-Z]{2}[0-9]{2}(Q[0-9]|[0-9]{2})[0-9]{2}_KE[0-9]\.txt$)' || true)
+            if [ -n "$fremd" ]; then echo "::error::Unerwartete Änderung:"; echo "$fremd"; exit 1; fi
+            if git diff --cached --quiet; then echo "schon aufgenommen"; exit 0; fi
+            git commit --quiet -m "chore(kostentraeger): neue Ausgabe aufgenommen — vom Wächter geprüft" \
+              -m "tools/kostentraeger-check.mjs --aufnehmen (byte-genau, SHA-256). Kein Seed; Übernahme entscheidet bekci-kostentraeger.yml."
+            if git push --quiet; then exit 0; fi
+            git reset --quiet --hard HEAD~1
+          done
+          echo "::error::Push nach 3 Versuchen fehlgeschlagen"; exit 1
+
+  aufnehmen-stoerung:
+    needs: aufnehmen
+    if: always() && needs.aufnehmen.result == 'failure'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - name: Störung melden
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          curl -sS --fail -o /dev/null -X POST "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage" \
+            --data-urlencode "chat_id=${TELEGRAM_CHAT_ID}" \
+            --data-urlencode "text=Yeni Kasse adres dosyası çıktı ama kendiliğinden kayda alınamadı. Yarın yeniden denenecek; sürerse Claude'a 'Kostenträger kaydı düştü' de."

@@ -1,0 +1,47 @@
+Quelle: https://www.recht.bund.de/bgbl/1/2026/383/regelungstext.pdf, 52 S., SHA-256 6f1458604dc8fb2c04d459da64204005c438a998d97d73f0df3aff29292bbcf3
+Deckblatt: Bundesgesetzblatt Teil I, 2026 Nr. 383, ausgegeben zu Bonn am 17. Dezember 2026 - Gesetz zur Reform der Notfallversorgung vom 14. Dezember 2026
+Deterministisch erzeugt: pdftotext -enc UTF-8 -layout, 23.12.2026; Auszug = Zeilen 266-269 (Art. 1 Nr. 4), 3439-3461 (Art. 10a), 3786-3795 (Art. 11) der Volltextausgabe. Keine Autoritaet gegenueber Original (REGISTER W-61).
+
+4. Nach § 61 Satz 3 wird der folgende Satz eingefügt:
+
+       „Die Zuzahlung zur notfallmedizinischen Versorgung nach § 30 Absatz 2 Nummer 2 und zum Notfalltransport
+       nach § 30 Absatz 2 Nummer 3 beträgt jeweils 15 Euro.“
+
+[...]
+
+                                                        Artikel 10a
+
+                       Änderung des GKV-Beitragssatzstabilisierungsgesetzes
+
+   Das GKV-Beitragssatzstabilisierungsgesetz vom 24. Juli 2026 (BGBl. 2026 I Nr. 228) wird wie folgt geändert:
+1. Artikel 1 Nummer 5, 16 Buchstabe a, Nummer 17, 32 Buchstabe b, Nummer 33 Buchstabe b, Nummer 34, 48
+
+    Buchstabe b, Nummer 62, 66 Buchstabe b Doppelbuchstabe aa, Artikel 2 Nummer 3 und Artikel 7 Nummer 0a, 1
+    und 2 werden gestrichen.
+2. Artikel 8 Absatz 2 bis 4 wird durch die folgenden Absätze 2 bis 4 ersetzt:
+
+       „(2) Artikel 1 Nummer 1, 6, 7, 8, 12 Buchstabe b, Nummer 13, 16 Buchstabe b und c, Nummer 18
+    Buchstabe b, Nummer 20 bis 23, 31 Buchstabe a und c, Nummer 32 Buchstabe d, Nummer 33 Buchstabe c,
+    Nummer 37, 38, 43 Buchstabe c, Nummer 47, 64 bis 66, 68 Buchstabe a Doppelbuchstabe bb und Buchstabe b
+Bundesgesetzblatt Jahrgang 2026 Teil I Nr. 383, ausgegeben zu Bonn am 17. Dezember 2026  Seite 47 von 52
+
+und Nummer 69, Artikel 2 Nummer 1, Artikel 3 Nummer 1, Artikel 5 Nummer 3 und Artikel 6 Nummer 1 treten am
+1. Januar 2027 in Kraft.
+
+   (3) Artikel 1 Nummer 2 und 63 tritt am 1. Januar 2028 in Kraft.
+
+   (4) Artikel 1 Nummer 18 Buchstabe a, Nummer 19 und 68 Buchstabe a Doppelbuchstabe aa und Artikel 6
+Nummer 0 treten am 1. Juli 2028 in Kraft.“
+
+[...]
+
+                                                      Artikel 11
+
+                                                    Inkrafttreten
+
+(1) Dieses Gesetz tritt vorbehaltlich der Absätze 2 bis 6 am Tag nach der Verkündung in Kraft.
+(2) Die Artikel 1a, 10i und 10m treten mit Wirkung vom 30. Juli 2026 in Kraft.
+(3) Die Artikel 1b und 10j treten am 1. Januar 2027 in Kraft.
+(4) Artikel 2 tritt am 1. Juli 2027 in Kraft.
+(5) Die Artikel 2a, 10f, 10g und 10k treten am 1. Januar 2028 in Kraft.
+(6) Die Artikel 2b, 7, 10c Nummer 2 und die Artikel 10l und 10n treten am 1. Juli 2028 in Kraft.

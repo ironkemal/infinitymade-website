@@ -34,6 +34,21 @@
       "gueltigAb": "2027-01-01",
       "not": "Q1/2027 Nachlieferung 1 AOK (08.12.2026, byte-exakt, ISO-8859-1, gemeldet vom RSS-Wächter O-138; Diff gegen KE0 nur Namenskürzung bei IK 107299005 ab 01.01.2027; 0 Änderungen am Stichtag vor 2027-01-01, gleiches Datum → KE1 gewinnt gegen KE0)."
     },
+    {
+      "datei": "AO05Q127_KE2.txt",
+      "gueltigAb": "2027-01-01",
+      "not": "Q1/2027 Nachlieferung 2 AOK (23.12.2026, byte-exakt, ISO-8859-1): Nachfolger je Bundesland für 106198626 kubus IT DAV (endet 31.12.2026), VKG 711 → 762. Gleiches Datum → KE2 gewinnt gegen KE0/KE1."
+    },
+    {
+      "datei": "BK05Q127_KE0.txt",
+      "gueltigAb": "2027-01-01",
+      "not": "Q1/2027 BKK (23.12.2026, byte-exakt): BKK Pfalz 106431652/106437453 → 109723913 BKK mkk, BKK Rieker 107532042 → 103121137 BKK firmus."
+    },
+    {
+      "datei": "IK05Q127_KE0.txt",
+      "gueltigAb": "2027-01-01",
+      "not": "Q1/2027 IKK (23.12.2026, byte-exakt): IKK Brandenburg u. Berlin 100602360/109500297 → 101202961 IKK gesund plus (Papier → 107436557); 52 IK enden 31.12.2026."
+    },
     { "datei": "EK05Q426_KE3.txt", "gueltigAb": "2026-12-01" },
     {
       "datei": "BN050526_KE0.txt",
