@@ -27,13 +27,14 @@
 //   Stelle 1–2  Abrechnungscode
 //   Stelle 3–7  Tarifkennzeichen, davon
 //     Stelle 3–4  Tarifbereich   ('00' = bundeseinheitlich, gültig Ost und West)
-//     Stelle 5–7  Sondertarif    (501 = ZL, 511/531/541 = §124 Abs. 5 je Bereich)
+//     Stelle 5–7  Sondertarif    (501 = ZL, 511/521/531/541 = §124 Abs. 5 je Bereich)
 //
 // QUELLEN je Fachbereich (§125 Abs. 1 SGB V, jeweils Anlage 2, Seite 1)
 // ---------------------------------------------------------------------
 //   Physio  wissensbank/physiotherapie/20251201_Physiotherapie_Vertrag_125_Anlage_2_barrierefrei.txt:12
 //   Ergo    wissensbank/ergotherapie/20240531_Ergo_Anlage_2_..._BF.txt:20
-//   SSSST   wissensbank/logopaedie/20260212_Vertrag_125_sssst_Anlage_2_...txt:14-16
+//   SSSST   wissensbank/logopaedie/20260212_Vertrag_125_sssst_Anlage_2_...txt, Abschnitt 4
+//           Bedeutung 23/24/25: wissensbank/gemeinsam/302-tp5/Anlage_3_TP5_V21_20250919.txt:464-468
 //   Podo    wissensbank/podologie/20250617_Podologie_Anlage_2.txt:49-52
 //
 // Im Physio- und Ergo-Vertrag steht dazu ausdrücklich:
@@ -77,13 +78,14 @@ export const LEGS_BY_FACHBEREICH = Object.freeze({
     // SSSST = Stimm-, Sprech-, Sprach- und Schlucktherapie.
     // Drei ZL-Schlüssel nach Ausbildung; 2300501 ist der Regelfall (Logopäde).
     ZL: Object.freeze({
-      logopaedie:     '2300501',
-      sprachtherapie: '2400501',
-      atem_stimme:    '2500501',
+      logopaede:                 '2300501',  // Logopäde, Atem-, Sprech- und Stimmlehrer, staatl. anerkannter Sprachtherapeut
+      sprachheilpaedagoge:       '2400501',  // Sprachheilpädagoge, Dipl. Pädagoge
+      sonstiger_sprachtherapeut: '2500501',  // Sonstiger Sprachtherapeut
     }),
-    ZL_DEFAULT: 'logopaedie',
-    // Der SSSST-Vertrag führt keine § 124 Abs. 5 Schlüssel — es gibt dort
-    // keine KH-/Kur-Variante. Absichtlich nicht belegt.
+    ZL_DEFAULT: 'logopaede',
+    KH:  '2700521',
+    KUR: '2800521',
+    // Kein '29…521' im SSSST-Vertrag. Absichtlich nicht belegt.
   }),
   podologie: Object.freeze({
     ZL: Object.freeze({

@@ -37,7 +37,7 @@ import {
 import { ermittleZuzahlungSoll, ladeVerordnungFuerSoll } from '../zuzahlung/verordnung-soll.js';
 import { resolvePreis } from '../preise/resolver.js';
 import { berlinHeute } from '../../lib/berlin-tag.js';
-import { legsFuer, abrechnungscodeAusLegs, LEGS_BY_FACHBEREICH } from '../codes/legs.js';
+import { abrechnungscodeFuerBereich, fachbereichDerVerordnung } from '../codes/fachbereich.js';
 import { hatGesetzlicheZuzahlung, KEINE_GESETZLICHE_ZUZAHLUNG } from '../../lib/rezept-felder.js';
 
 const router = express.Router();
@@ -120,10 +120,8 @@ async function saldoFuerRezept(tenantId, rxId) {
  * @param {{ rx: any, lead: any, sector: string, einheiten: number, heute?: string }} p
  */
 export function betragFuerEinheiten({ rx, lead, sector, einheiten, heute = berlinHeute() }) {
-  const bereich = sector === 'podologie' ? 'podologie' : 'physiotherapie';
-  const abrechnungscode = (/** @type {Record<string, any>} */ (LEGS_BY_FACHBEREICH))[sector]
-    ? abrechnungscodeAusLegs(legsFuer(sector))
-    : abrechnungscodeAusLegs(legsFuer('physiotherapy'));
+  const bereich = fachbereichDerVerordnung(rx, sector);
+  const abrechnungscode = abrechnungscodeFuerBereich(bereich);
 
   const hasItems = Array.isArray(rx.heilmittel_items) &&
     rx.heilmittel_items.length > 0 &&
@@ -161,13 +159,19 @@ export function betragFuerEinheiten({ rx, lead, sector, einheiten, heute = berli
       if (doneSessions[i]) dateStr = berlinHeute(new Date(doneSessions[i].done_at));
     }
 
-    const { preis_eur, zuzahlung_eur, position_frei } = resolvePreis({
+    const { preis_eur, zuzahlung_eur, position_frei, gefunden } = resolvePreis({
       bereich,
       code,
       datum: dateStr,
       verordnungsdatum: rx.ausstellungsdatum || null,
       abrechnungscode,
     });
+    // Ergo und Logo: unbekannte Position anhalten statt mit 0 € rechnen. Physio und Podologie rechnen
+    // hier wie bisher weiter.
+    if (!gefunden && (bereich === 'ergo' || bereich === 'logo')) {
+      throw Object.assign(new Error(`Position ${code || '(leer)'} ist in der Preisliste nicht bekannt. Bitte in der Verordnung prüfen.`),
+        { status: 422, code: 'PREIS_POSITION_UNBEKANNT' });
+    }
     const tagFrei = grundAm(dateStr) !== null;
     const zuzahlungsfrei = tagFrei || position_frei;
     return {
@@ -257,7 +261,7 @@ router.post('/zuzahlung/korrektur', async (/** @type {import('express').Request}
 
     const { data: rxRaw, error: rxErr } = await supabase
       .from('prescriptions')
-      .select('id, owner_id, patient_id, business_id, heilmittel_position, heilmittel_items, ausstellungsdatum, behandlungsbeginn, '
+      .select('id, owner_id, patient_id, business_id, therapie_bereich, heilmittel_position, heilmittel_items, ausstellungsdatum, behandlungsbeginn, '
         + 'anzahl_einheiten, zuzahlung_eur, zuzahlung_befreit, abrechnung_status, belegnummer, rezeptart, '
         + 'leads:patient_id (geburtsdatum), '
         + 'prescription_sessions (status, done_at, heilmittel_index)')

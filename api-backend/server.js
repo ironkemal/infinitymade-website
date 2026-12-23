@@ -64,8 +64,7 @@ import { createSupportRouter } from './routes/support.js';
 import { istKutu, appBaseUrl, praxisNurLesen } from './lib/dagitim.js';
 import { mailEntwurfStattVersand, entwurfBestaetigt, entwurfAbgelehnt, entwurfGegenangebot, entwurfNachricht } from './lib/mail-entwurf.js';
 import { sendePraxisHinweis, sendePatientTerminBestaetigung, sendeEingangsbestaetigung, stornoSchluesselZusatz } from './lib/system-mails.js';
-import { PHYSIO_POSITIONS } from './billing/codes/physio_positions.js';
-import { heilmittelPositionAufloesen, kostentraegerIkAufloesen, kartenIkNormalisieren, artFelderAusRezept, rezeptartWechselPruefen, bgFelderAusRezept, bgAenderungGesperrt, entlassFelderAusRezept, ermittleGueltigBis, behandlungsbeginnFuerPatch, entwurfStand, pruefungNachArt } from './lib/rezept-felder.js';
+import { heilmittelPositionAufloesen, ersatzBereichLaden, kostentraegerIkAufloesen, kartenIkNormalisieren, artFelderAusRezept, rezeptartWechselPruefen, bgFelderAusRezept, bgAenderungGesperrt, entlassFelderAusRezept, ermittleGueltigBis, behandlungsbeginnFuerPatch, entwurfStand, pruefungNachArt } from './lib/rezept-felder.js';
 import { istPraxisPfad } from './lib/storage-pfad.js';
 import { validiereBarcodeErfassung, computedMitErfassung } from './lib/rezept-erfassung.js';
 import { statusAusAbrechnungStatus } from './billing/utils/einreichbar.js';
@@ -2688,7 +2687,7 @@ app.post('/api/rezept/confirm', requireAuthAI, async (req, res) => {
     // ./lib/rezept-felder.js, weil `PATCH /api/rezept/:id` (ÄNDERN) dieselbe
     // Auflösung braucht — siehe dortigen Dateikopf. ---
     const kostentraegerIk = await kostentraegerIkAufloesen(supabase, patient);
-    const heilmittelPosition = heilmittelPositionAufloesen(rezept);
+    const heilmittelPosition = heilmittelPositionAufloesen(rezept, await ersatzBereichLaden(supabase, { tenantId, rezept }));
     const finalItems = itemsPruefung.items;
     const finalAnzahl = itemsPruefung.summeEinheiten ?? (rezept.anzahl_einheiten ?? null);
     const finalVorrangig = (finalItems && finalItems[0]?.einheiten) ?? rezept.vorrangig_einheiten ?? null;
@@ -2845,7 +2844,7 @@ app.patch('/api/rezept/:id', requireAuthAI, async (req, res) => {
     // --- Requirement 2 zuerst: existiert die Zeile, gehört sie diesem Mandanten? ---
     const { data: bestehend, error: findErr } = await supabase
       .from('prescriptions')
-      .select('id, owner_id, status, updated_at, computed, abrechnung_status, belegnummer, hinweise, rezeptart, bg_traeger_name, bg_traeger_anschrift, bg_unfalltag, bg_aktenzeichen, bg_kostenzusage_datum, bg_kostenzusage_zeichen, bg_einverstaendnis_am')
+      .select('id, owner_id, therapie_bereich, status, updated_at, computed, abrechnung_status, belegnummer, hinweise, rezeptart, bg_traeger_name, bg_traeger_anschrift, bg_unfalltag, bg_aktenzeichen, bg_kostenzusage_datum, bg_kostenzusage_zeichen, bg_einverstaendnis_am')
       .eq('id', id)
       .maybeSingle();
     if (findErr) return res.status(500).json({ error: findErr.message });
@@ -2906,7 +2905,8 @@ app.patch('/api/rezept/:id', requireAuthAI, async (req, res) => {
     let validation = validateRezept(rezeptForValidator);
 
     const kostentraegerIk = await kostentraegerIkAufloesen(supabase, patient);
-    const heilmittelPosition = heilmittelPositionAufloesen(rezept);
+    const heilmittelPosition = heilmittelPositionAufloesen(rezept,
+      await ersatzBereichLaden(supabase, { tenantId, rezept, gespeichert: bestehend.therapie_bereich }));
 
     // --- Verordnungsart (PE-006 A): Wechsel nur ohne festgeschriebene Rechnung ---
     let artFelder; let bgFelder;

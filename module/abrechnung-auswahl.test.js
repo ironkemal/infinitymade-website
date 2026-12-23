@@ -19,7 +19,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { kassenanteil, podoSperren, gruppenKey, baueGruppen, auswahlStand, imZeitraum,
          keineDokumentierteBehandlung, podoStrukturBlocker, podoBefundOhneBehandlung,
-         preflightGruende, fehlerText, ansichtNachErstellung, zeigeIkKnopf, einstiegText, einstiegZahlen }
+         preflightGruende, fehlerText, ansichtNachErstellung, zeigeIkKnopf, einstiegText, einstiegZahlen, positionenOhnePreis }
   from './abrechnung-auswahl.js';
 
 const quelle = readFileSync(new URL('./abrechnung-auswahl.js', import.meta.url), 'utf8');
@@ -391,4 +391,27 @@ test('serverBetraegeUebernehmen: ergänzendes Heilmittel zählt mit, bei Fehler 
   assert.deepEqual([zeilen[0].brutto, zeilen[0].zuzahlung, zeilen[0].soll], [274.74, 37.48, 237.26]);
   assert.equal(zeilen[1].soll, 150.02); assert.equal(zeilen[2].soll, 150.02);
   assert.deepEqual(gefragt.sort(), ['a', 'b', 'c']);
+});
+
+test('positionenOhnePreis: Ergo und Logo halten bei fremder, unbekannter oder preisloser Position an', () => {
+  const liste = [{ x: 'X4102', preis: 59.27 }, { x: 'X4405', preis: null }, { x: 'X3103', preis: 76.06 }];
+  const p = (bereich, code, sektor = 'physiotherapy', extra = {}) => positionenOhnePreis({ therapie_bereich: bereich, heilmittel_position: code, ...extra }, sektor, liste);
+  for (const code of ['X4102', '54102', '64102', '84102']) assert.deepEqual(p('ergo', code), [], code);
+  for (const code of ['X3103', '33103', '63103', '83103']) assert.deepEqual(p('stimme', code), [], code);
+  for (const code of ['X0501', '24102', 'X4405', '54999']) assert.deepEqual(p('ergo', code), [code], code);
+  assert.deepEqual(p('stimme', '54102'), ['54102']);
+  // Bereich fehlt an der Verordnung → Sektor der Praxis
+  assert.deepEqual(p(null, 'X9999', 'logopaedie'), ['X9999']);
+  assert.deepEqual(p('', 'X9999', 'ergotherapie'), ['X9999']);
+  // Jede Zeile einer Verordnung mit mehreren Heilmitteln zählt
+  assert.deepEqual(p('ergo', 'X4102', undefined, { heilmittel_items: [{ code: 'X4102' }, { code: 'X4999' }] }), ['X4999']);
+  // Liste nicht geladen: nichts geht mit 0 € hinaus
+  assert.deepEqual(positionenOhnePreis({ therapie_bereich: 'ergo', heilmittel_position: 'X4102' }, 'ergotherapie', []), ['X4102']);
+});
+
+test('positionenOhnePreis: Physio, Podologie und Altsektoren bleiben unverändert auswählbar', () => {
+  for (const [bereich, sektor] of [['physio', 'ergotherapie'], ['podo', 'podologie'], [null, 'physiotherapy'], [null, 'praxis'], [null, undefined]]) {
+    assert.deepEqual(positionenOhnePreis({ therapie_bereich: bereich, heilmittel_position: 'X9999' }, sektor, []), [], `${bereich}/${sektor}`);
+  }
+  assert.match(quelle, /zz\.erbracht === 0 \|\| ohnePreis\.length > 0/, 'die Sperre hängt an blockiert');
 });

@@ -42,11 +42,25 @@ test('Podologie med. Fußpfleger → 7200501', () =>
 test('Physio Masseur → 2100501', () =>
   assert.equal(legsFuer('physiotherapy', { qualifikation: 'masseur' }), '2100501'));
 
-test('Logopädie Sprachtherapie → 2400501', () =>
-  assert.equal(legsFuer('logopaedie', { qualifikation: 'sprachtherapie' }), '2400501'));
+// Quelle: wissensbank/gemeinsam/302-tp5/Anlage_3_TP5_V21_20250919.txt Z. 464-468 (gleich in
+// V22_20260923 Z. 435-439) und Anlage 2 SSSST Abschnitt 4:
+//   23 = Logopäde, Atem-, Sprech- und Stimmlehrer, staatl. anerkannter Sprachtherapeut
+//   24 = Sprachheilpädagoge, Dipl. Pädagoge
+//   25 = Sonstiger Sprachtherapeut
+test('Logopäde (auch Atem-, Sprech- und Stimmlehrer) → 2300501', () =>
+  assert.equal(legsFuer('logopaedie', { qualifikation: 'logopaede' }), '2300501'));
 
-test('Logopädie Atem/Stimme → 2500501', () =>
-  assert.equal(legsFuer('logopaedie', { qualifikation: 'atem_stimme' }), '2500501'));
+test('Sprachheilpädagoge → 2400501', () =>
+  assert.equal(legsFuer('logopaedie', { qualifikation: 'sprachheilpaedagoge' }), '2400501'));
+
+test('Sonstiger Sprachtherapeut → 2500501', () =>
+  assert.equal(legsFuer('logopaedie', { qualifikation: 'sonstiger_sprachtherapeut' }), '2500501'));
+
+test('frühere, falsch belegte Logo-Schlüssel sind keine stillen Aliase', () => {
+  for (const alt of ['logopaedie', 'sprachtherapie', 'atem_stimme']) {
+    assert.throws(() => legsFuer('logopaedie', { qualifikation: alt }), /Unbekannte Qualifikation/, alt);
+  }
+});
 
 // ── § 124 Abs. 5 — Sondertarif je Fachbereich verschieden ──────────────────
 
@@ -56,6 +70,12 @@ test('Physio KH → 2700511', () =>
 test('Ergo KH → 2700531 (anderer Sondertarif als Physio)', () =>
   assert.equal(legsFuer('ergotherapie', { status: LE_STATUS.KH }), '2700531'));
 
+// Anlage 2 SSSST i. d. F. vom 12.02.2026, Abschnitt 4 (Krankenhaus, Kurbetrieb).
+test('Logopädie KH → 2700521, Kur → 2800521', () => {
+  assert.equal(legsFuer('logopaedie', { status: LE_STATUS.KH }), '2700521');
+  assert.equal(legsFuer('logopaedie', { status: LE_STATUS.KUR }), '2800521');
+});
+
 test('Podologie KH → 2700541 (wieder anderer)', () =>
   assert.equal(legsFuer('podologie', { status: LE_STATUS.KH }), '2700541'));
 
@@ -64,8 +84,8 @@ test('Podologie Kur → 2800541', () =>
 
 // ── Vertraglich nicht vorgesehene Kombinationen müssen scheitern ───────────
 
-test('Logopädie kennt kein KH — wirft', () =>
-  assert.throws(() => legsFuer('logopaedie', { status: LE_STATUS.KH }),
+test('Logopädie kennt kein SON — wirft', () =>
+  assert.throws(() => legsFuer('logopaedie', { status: LE_STATUS.SON }),
     /vertraglich nicht vorgesehen/));
 
 test('Podologie kennt kein SON — wirft', () =>
@@ -91,9 +111,9 @@ test('Tarifbereich ist überall 00 (bundeseinheitlich)', () => {
   }
 });
 
-test('Sondertarif ist immer 501/511/531/541', () => {
+test('Sondertarif ist immer 501/511/521/531/541', () => {
   for (const l of GUELTIGE_LEGS) {
-    assert.ok(['501', '511', '531', '541'].includes(l.slice(4)),
+    assert.ok(['501', '511', '521', '531', '541'].includes(l.slice(4)),
       `${l} hat unerwarteten Sondertarif ${l.slice(4)}`);
   }
 });
@@ -123,10 +143,10 @@ test('7100501 ist gültig', () =>
 
 // ── Vollständigkeit ───────────────────────────────────────────────────────
 
-test('13 vertragliche LEGS insgesamt', () => {
-  // Physio 2 ZL + 3 (511) · Ergo 1 + 3 (531) · Logo 3 · Podo 2 + 2 (541)
-  // 2700511/2800511/2900511, 2700531/2800531/2900531, 2700541/2800541
-  assert.equal(GUELTIGE_LEGS.length, 16);
+test('18 vertragliche LEGS insgesamt', () => {
+  // Physio 2 ZL + 3 (511) · Ergo 1 + 3 (531) · Logo 3 + 2 (521) · Podo 2 + 2 (541)
+  // 2700511/2800511/2900511, 2700531/2800531/2900531, 2700521/2800521, 2700541/2800541
+  assert.equal(GUELTIGE_LEGS.length, 18);
 });
 
 // ── Bauart: bewacht den PRODUKTIONSPFAD, nicht nur die Tabelle ────────────

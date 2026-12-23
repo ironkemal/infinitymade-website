@@ -15,21 +15,11 @@
  *   - anzahl_einheiten = Summe aller Einheiten
  */
 
-const RE_CODE = /^[A-Z0-9]{4,6}$/;
+import { normalizeBereich } from '../billing/codes/fachbereich.js';
 
-/**
- * @param {unknown} bereich
- * @returns {string}
- */
-export function normalizeBereich(bereich) {
-  const b = String(bereich || '').trim().toLowerCase();
-  if (['physio', 'physiotherapie', 'physiotherapy'].includes(b)) return 'physio';
-  if (['ergo', 'ergotherapie', 'ergotherapy'].includes(b)) return 'ergo';
-  if (['podo', 'podologie', 'podiatry'].includes(b)) return 'podo';
-  if (['stimme', 'logo', 'logopaedie', 'logopädie', 'logotherapy', 'speech therapy', 'speech-therapy', 'speech'].includes(b)) return 'logo';
-  if (['ernaehrung', 'ernährung', 'ernaehrungstherapie', 'ernährungstherapie'].includes(b)) return 'ernaehrung';
-  return b;
-}
+export { normalizeBereich };
+
+const RE_CODE = /^[A-Z0-9]{4,6}$/;
 
 const EINZEL_FEHLER = 'Ungültige Anzahl der Behandlungseinheiten: ganze Zahl zwischen 1 und 60 erwartet.';
 

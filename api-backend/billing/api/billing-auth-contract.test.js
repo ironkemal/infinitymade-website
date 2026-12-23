@@ -14,6 +14,8 @@ let mode = 'valid', authCalls = [], businessCalls = [], unexpected = [];
 const json = (body, status = 200) => new Response(JSON.stringify(body), {
   status, headers: { 'Content-Type': 'application/json' },
 });
+/** @type {string | null} */
+let sektor = 'physiotherapy';
 globalThis.fetch = async (input, options = {}) => {
   const url = new URL(typeof input === 'string' ? input : input.url);
   if (url.origin !== process.env.SUPABASE_URL) {
@@ -31,6 +33,10 @@ globalThis.fetch = async (input, options = {}) => {
     return json({ id: 'synthetic-owner', aud: 'authenticated' });
   }
   businessCalls.push(url.pathname);
+  // /positions liest seit 23.12.2026 den Fachbereich der Praxis — und nur den.
+  if (mode === 'valid' && url.pathname === '/rest/v1/profiles') {
+    return json([{ id: 'synthetic-owner', role: 'owner', owner_id: null, is_active: true, plan_status: 'active', sector: sektor }]);
+  }
   throw new Error('Unexpected business HTTP denied');
 };
 const { default: router, handleEmpfaengerPruefung } = await import('./abrechnung.routes.js');
@@ -70,7 +76,7 @@ for (const path of ['/positions', '/positions/podologie?date=2026-10-22']) {
     assert.equal(response.status, 200);
     assert.ok((await response.json()).positions.length > 0);
     assert.deepEqual(authCalls, [{ authorization: 'Bearer synthetic-user-token', apikey: 'synthetic-service-key' }]);
-    assert.deepEqual(businessCalls, []);
+    assert.deepEqual(businessCalls, path === '/positions' ? ['/rest/v1/profiles'] : []);
     assert.deepEqual(unexpected, []);
   });
 }
@@ -110,3 +116,25 @@ for (const [scenario, expected] of failureModes.filter(([mode]) => !['non-json-5
     assert.ok(!JSON.stringify(res.body).includes('private'));
   });
 }
+
+for (const [sector, erste, anzahl] of /** @type {const} */ ([
+  ['ergotherapie', 'X4002', 40], ['logopaedie', 'X3102', 19],
+])) {
+  test(`/positions: Sektor ${sector} bekommt die eigene Positionsliste, keine Physio-Position`, async () => {
+    mode = 'valid'; sektor = sector; authCalls = []; businessCalls = []; unexpected = [];
+    const response = await originalFetch(origin + '/positions', { headers: { Authorization: 'Bearer synthetic-user-token' } });
+    const { positions } = await response.json();
+    sektor = 'physiotherapy';
+    assert.equal(response.status, 200);
+    assert.equal(positions.length, anzahl);
+    assert.ok(positions.some((/** @type {any} */ p) => p.x === erste && p.preis > 0));
+    assert.ok(!positions.some((/** @type {any} */ p) => p.x === 'X0501'));
+  });
+}
+
+test('/positions: unbekannter Sektor hält mit 422 an, statt die Physio-Liste zu liefern', async () => {
+  mode = 'valid'; sektor = 'gaertnerei'; authCalls = []; businessCalls = []; unexpected = [];
+  const response = await originalFetch(origin + '/positions', { headers: { Authorization: 'Bearer synthetic-user-token' } });
+  sektor = 'physiotherapy';
+  assert.equal(response.status, 422);
+});

@@ -19,7 +19,7 @@
  */
 
 import { normalisiereGeschlecht } from './geschlecht.js?v=20260816';
-import { kartenIkNormalisieren } from './krankenkasse-suche.js?v=20261003e';
+import { kartenIkNormalisieren } from './krankenkasse-suche.js?v=20261224er1';
 import { pruefeKvnr } from './kvnr.js?v=20260814';
 import { trennePlzOrt } from './verordnung-an-backend.js?v=20261213p2a';
 import { alsBerlinDatum } from './berlin-datum.js';

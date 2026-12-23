@@ -65,7 +65,7 @@ export function kuerzelAusKatalog(itemOderCode, katalog) {
   for (const c of [code, bezeichnungVorne].filter(Boolean)) {
     kandidaten.push(c);
     const clean = c.toUpperCase().replace(/\s+/g, '');
-    if (/^[1268]\d{4}$/.test(clean)) {
+    if (/^[123568]\d{4}$/.test(clean)) {
       kandidaten.push('X' + clean.slice(1));
     }
   }

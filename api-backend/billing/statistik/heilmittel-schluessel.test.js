@@ -15,3 +15,11 @@ test('Podologie bleibt bei der Bezeichnung, Freitext ohne Code bleibt Freitext',
   assert.deepEqual(heilmittelSchluessel({ therapie_bereich: 'podo', heilmittel_items: [{ code: '78100', bezeichnung: 'Hornhautabtragung' }] }), ['Hornhautabtragung']);
   assert.deepEqual(heilmittelSchluessel({ therapie_bereich: 'ergo', heilmittel: 'Ergotherapie motorisch' }), ['Ergotherapie motorisch']);
 });
+
+test('Ergo und Logo: Bezeichnung aus der eigenen Liste, Nummer und X-Code zählen zusammen', () => {
+  const ergo = heilmittelSchluessel({ therapie_bereich: 'ergo', heilmittel_position: '54102' });
+  assert.match(ergo[0], /^X4102 Motorisch-funktionelle Behandlung/);
+  assert.deepEqual(heilmittelSchluessel({ therapie_bereich: 'ergo', heilmittel_items: [{ code: 'X4102', bezeichnung: 'MFB' }] }), ergo);
+  assert.match(heilmittelSchluessel({ therapie_bereich: 'stimme', heilmittel_position: '33103' })[0], /^X3103 /);
+  assert.deepEqual(heilmittelSchluessel({ therapie_bereich: 'ergo', heilmittel_position: '50501', heilmittel: 'Freitext' }), ['Freitext']);
+});

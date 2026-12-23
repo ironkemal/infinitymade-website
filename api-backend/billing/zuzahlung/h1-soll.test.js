@@ -24,10 +24,9 @@ const DEZ = ['2026-12-15', '2026-12-22'], JAN = ['2027-01-04', '2027-01-11'];
 const einheiten = (/** @type {string[]} */ tage) => tage.map((t, i) => ({ id: `s${i}`, status: 'done', done_at: `${t}T09:00:00Z`, heilmittel_index: 0 }));
 const basis = { id: 'rx', patient_id: 'p', ausstellungsdatum: '2026-12-10', zuzahlung_befreit: false, leads: { geburtsdatum: '1980-01-01' } };
 /**
- * Ergo- und Logo-Positionen stehen (Stand 22.12.2026) nicht im Preisauflöser: ihr Soll meldet „unbekannt“, eine Kassendatei
- * gibt es nicht. Für sie wird deshalb nur geprüft, welche Tage frei sind (`preis: false`).
+ * Seit 23.12.2026 löst resolvePreis auch Ergo- und Logo-Positionen auf: alle vier Bereiche rechnen 10 % und Pauschale.
  */
-const BEREICHE = /** @type {const} */ ([['physio', 'X0501', 'physiotherapy', true], ['ergo', '54102', 'ergotherapie', false], ['stimme', '33102', 'logopaedie', false], ['podo', '', 'podologie', true]]);
+const BEREICHE = /** @type {const} */ ([['physio', 'X0501', 'physiotherapy', true], ['ergo', '54102', 'ergotherapie', true], ['stimme', '33102', 'logopaedie', true], ['podo', '', 'podologie', true]]);
 
 for (const [bereich, code, sector, preis] of BEREICHE) {
   const pauschale = (/** @type {number} */ eur) => (preis ? eur : 0);

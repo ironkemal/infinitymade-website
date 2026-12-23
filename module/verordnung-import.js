@@ -20,22 +20,22 @@
  * Zuordnung der Spalten: `zuordnungsSchritt()` aus patienten-import.js.
  */
 
-import { leseCsv, leseDatum, norm, teileName, esc, BTN, SPALTEN, zuordnungsSchritt, dekodiereDateiText } from './patienten-import.js?v=20261103s';
+import { leseCsv, leseDatum, norm, teileName, esc, BTN, SPALTEN, zuordnungsSchritt, dekodiereDateiText } from './patienten-import.js?v=20261224er1';
 import { nameGeburtSchluessel } from './patient-dublette.js?v=20261202p5';
-import { verordnungPatientenAbgleich } from './verordnung-patient-abgleich.js?v=20261003e';
-import { kartenIkNormalisieren } from './krankenkasse-suche.js?v=20261003e';
+import { verordnungPatientenAbgleich } from './verordnung-patient-abgleich.js?v=20261224er1';
+import { kartenIkNormalisieren } from './krankenkasse-suche.js?v=20261224er1';
 import { pruefeKvnr } from './kvnr.js?v=20260814';
 import { behandlungsbeginnFrist } from './heilmittel-fristen.js?v=20261121f01';
 import { normDgCode } from '../icd-dg-match.js?v=20261001b';
 import { isValidLanr, LANR_ERSATZWERT } from './lanr-pruefung.js?v=20260929r';
-import { POD_KATALOG, BEREICHE, regelnFuerBereich } from './verordnung-regeln.js?v=20261119physio';
-import { regelsatzLaden } from './verordnung-regelsatz-cache.js?v=20261124dg1';
-import { pruefeVerordnung } from './verordnung-pruefung.js?v=20261224ph3';
+import { POD_KATALOG, BEREICHE, regelnFuerBereich } from './verordnung-regeln.js?v=20261224er1';
+import { regelsatzLaden } from './verordnung-regelsatz-cache.js?v=20261224er1';
+import { pruefeVerordnung } from './verordnung-pruefung.js?v=20261224er1';
 import { verordnungFuerBackend } from './verordnung-an-backend.js?v=20261213p2a';
-import { sendeAnServer } from './verordnung-maske.js?v=20261224ph1';
+import { sendeAnServer } from './verordnung-maske.js?v=20261224er1';
 import { gleicheSitzungenAb } from './sitzung-abgleich.js?v=20261103q';
 import { alsBerlinDatum } from './berlin-datum.js';
-import { normalizeBereich, pruefeHeilmittelZeilen } from './heilmittel-zeilen.js';
+import { normalizeBereich, pruefeHeilmittelZeilen } from './heilmittel-zeilen.js?v=20261224er1';
 
 // ── Spalten ─────────────────────────────────────────────────────────────
 
@@ -317,7 +317,7 @@ export function loesePosition(roh, katalog = null) {
   });
 
   // 2. 5-stellige Abrechnungsnummer (z. B. '20501' -> 'X0501')
-  if (!t && /^[1268]\d{4}$/.test(s)) {
+  if (!t && /^[123568]\d{4}$/.test(s)) {
     const xCode = 'X' + s.slice(1);
     t = liste.find(e => (e.code || e.x || '').toUpperCase() === xCode);
   }

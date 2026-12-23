@@ -40,7 +40,7 @@ export function normalizeBereich(sector) {
   if (BEREICHE.includes(s)) return s;
   if (s.startsWith('physio')) return 'physiotherapy';
   if (s.startsWith('podo'))   return 'podologie';
-  if (s.startsWith('logo') || s.startsWith('sprach')) return 'logopaedie';
+  if (s.startsWith('logo') || s.startsWith('sprach') || s.startsWith('stimm')) return 'logopaedie';
   if (s.startsWith('ergo'))   return 'ergotherapie';
   return null;
 }

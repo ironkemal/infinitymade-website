@@ -5,7 +5,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { validiereBarcodeErfassung, computedMitErfassung } from './rezept-erfassung.js';
-import { heilmittelPositionAufloesen, kartenIkNormalisieren, artFelderAusRezept,
+import { heilmittelPositionAufloesen, ersatzBereichLaden, kartenIkNormalisieren, artFelderAusRezept,
   rezeptartWechselPruefen, bgFelderAusRezept, bgAenderungGesperrt, entlassFelderAusRezept, behandlungsbeginnFuerPatch, entwurfStand, pruefungNachArt,
   ermittleGueltigBis } from './rezept-felder.js';
 import { statusAusAbrechnungStatus } from '../billing/utils/einreichbar.js';
@@ -101,7 +101,7 @@ function fixture({ existing, foreignPatient=false, validationOk=true, prescripti
   } };
   const dependencies = {
     supabase, istPraxisPfad, validiereBarcodeErfassung, computedMitErfassung,
-    heilmittelPositionAufloesen, kartenIkNormalisieren, artFelderAusRezept,
+    heilmittelPositionAufloesen, ersatzBereichLaden, kartenIkNormalisieren, artFelderAusRezept,
     rezeptartWechselPruefen, bgFelderAusRezept, bgAenderungGesperrt, entlassFelderAusRezept, behandlungsbeginnFuerPatch, entwurfStand, pruefungNachArt,
     ermittleGueltigBis,
     statusAusAbrechnungStatus, normalisiereGeschlecht, pruefeHeilmittelItems, rezeptEingabe,

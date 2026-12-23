@@ -61,7 +61,7 @@
 import { fmtEur } from './geld.js?v=20260909';
 import { kasseExtern, ohneExternAbgerechnete } from './extern-betrieb.js?v=20261214c1';
 import { zeigeExternAbrechnung } from './extern-abgerechnet.js?v=20261214jz1';
-import { kasseAbrechnungsbereit } from './krankenkasse-suche.js?v=20261003e';
+import { kasseAbrechnungsbereit } from './krankenkasse-suche.js?v=20261224er1';
 // Gleiche ?v-Zeichenfolge wie dashboard.js — sonst zweite Modulinstanz, `aktuell` spaltet sich.
 import { zeigeAbrechnungAnsicht } from './abrechnung-ansicht.js?v=20261223kd1';
 import { checkPrescriptionCompliance, istHarterRiegel, istBerichtOffen,
@@ -73,6 +73,7 @@ import { offeneEinheiten, vorausgewaehltPodo, frageOffeneEinheiten, gueltigBesta
 import { podoPositionsFinder } from './podologie-positionen.js?v=20261101u';
 import { zuVieleBehandlungenJeTag } from './podo-behandlungstag-regel.js?v=20261003a';
 import { datumDe } from './datum.js?v=20261001a';
+import { normalizeBereich } from './heilmittel-zeilen.js?v=20261224er1';
 import { standortZuschnitt } from './standort-zuschnitt.js?v=20261209i1';
 import { TOPF, PODO_SELECT, PODO_ARBEITSLISTE_OR, ausTopf, patientAnzeigename } from './verordnung-topf.js?v=20260930c';
 import { initDateieinheit, ladeDateieinheiten, dateieinheitBadge,
@@ -615,6 +616,7 @@ export async function ladeAbrechnungAuswahl({ behalteProtokoll = false } = {}) {
     const pos = _findePhysioPosition(rx.heilmittel_position, positionen);
     const zz = zuzahlungFuerRezept(rx, pos, { findePosition: (code) => _findePhysioPosition(code, positionen) });
     const issues = checkPrescriptionCompliance(rx, certsMap);
+    const ohnePreis = positionenOhnePreis(rx, ctx.sektor?.(), positionen);
     const lead = rx.leads || {};
     const zeile = {
       bereich: 'physio',
@@ -639,8 +641,8 @@ export async function ladeAbrechnungAuswahl({ behalteProtokoll = false } = {}) {
       // der VERORDNETEN Menge (gkv-302 Audit) — die Prüfung hier ist also
       // KEIN Spiegel eines länger bestehenden Server-Verhaltens, sondern
       // zieht mit dessen Korrektur gleich.
-      blockiert: istHarterRiegel(issues) || !rx.heilmittel_position || !rx.patient_id || !lead.last_name || zz.erbracht === 0,
-      hinweise: _physioHinweise(issues, rx, lead, zz),
+      blockiert: istHarterRiegel(issues) || !rx.heilmittel_position || !rx.patient_id || !lead.last_name || zz.erbracht === 0 || ohnePreis.length > 0,
+      hinweise: _physioHinweise(issues, rx, lead, zz, ohnePreis),
     };
     zeile.soll = kassenanteil(zeile.brutto, zeile.zuzahlung);
     zeilen.push(zeile);
@@ -785,7 +787,26 @@ function _findePhysioPosition(code, positionen) {
   return tpl ? (positionen || []).find(p => p.x === tpl) || null : null;
 }
 
-function _physioHinweise(issues, rx, lead = {}, zz = null) {
+/**
+ * Ergo und Logo: Positionen der Verordnung ohne Treffer oder ohne Festpreis in der eigenen Liste. Die Zeile
+ * stünde sonst mit 0 € in der Auswahl, und der Server lehnt sie mit 422 ab (preise/resolver.js). Physio
+ * bleibt wie bisher auswählbar → immer leer. Fehlt der Bereich an der Verordnung, gilt der Praxis-Sektor.
+ * @param {any} rx prescriptions-Zeile
+ * @param {string|null|undefined} sektor profiles.sector der Praxis
+ * @param {any[]} positionen Liste aus /billing/positions
+ * @returns {string[]} Codes ohne Preis
+ */
+export function positionenOhnePreis(rx, sektor, positionen) {
+  // Erste Ziffer wie in codes/fachbereich.js: eigene Praxis (5/3), Krankenhaus (6), Kur (8).
+  const ziffern = /** @type {Record<string, string>} */ ({ ergo: '568', logo: '368' })[normalizeBereich(rx?.therapie_bereich || sektor)];
+  if (!ziffern) return [];
+  const items = Array.isArray(rx.heilmittel_items) && rx.heilmittel_items.length > 1 ? rx.heilmittel_items : [null];
+  const codes = items.map((/** @type {any} */ it) => String(it?.code || rx.heilmittel_position || '').trim()).filter(Boolean);
+  return [...new Set(codes)].filter(code => (/^\d/.test(code) && !ziffern.includes(code[0]))
+    || _findePhysioPosition(code, positionen)?.preis == null);
+}
+
+function _physioHinweise(issues, rx, lead = {}, zz = null, ohnePreis = []) {
   const out = [];
   if (issues.isReportMissing) out.push({ art: 'warn', text: `Therapiebericht ausstehend (${rx.bericht_status || 'offen'}) — Abrechnen ist möglich, die Entscheidung wird protokolliert.` });
   if (issues.missingCert)              out.push({ art: 'stop', text: `Qualifikation fehlt: '${issues.missingCertName}' für die Sitzung am ${issues.missingCertDate}.` });
@@ -793,6 +814,7 @@ function _physioHinweise(issues, rx, lead = {}, zz = null) {
   if (issues.missingEntlassmanagement) out.push({ art: 'stop', text: 'Entlassmanagement nicht geprüft — bitte in der Verordnung mit Ja oder Nein bestätigen.' });
   // Server lehnt alle drei unbedingt ab (mapPrescriptionToDtaShape) — deshalb 'stop', nicht 'warn'.
   if (!rx.heilmittel_position) out.push({ art: 'stop', text: 'Keine Heilmittelposition (X-Code) zugewiesen — der Server lehnt diese Verordnung beim Erstellen ab.' });
+  if (ohnePreis.length) out.push({ art: 'stop', text: ctx?.positionen?.()?.ladefehler?.message || `Kein Vertragspreis für ${ohnePreis.join(', ')} in der Preisliste dieses Fachbereichs — bitte die Heilmittelposition in der Verordnung prüfen.` });
   if (!rx.patient_id || !lead.last_name) out.push({ art: 'stop', text: 'Kein Patient aus der Kartei verknüpft — der Name für die Abrechnung wird immer aus der Patientenakte übernommen. Bitte die Verordnung einem Patienten zuordnen.' });
   if (zz && zz.erbracht === 0) out.push({ art: 'stop', text: 'Keine Sitzung als „erbracht" dokumentiert — der Server lehnt eine Abrechnung ohne tatsächlich stattgefundene Behandlung ab. Bitte zuerst eine Sitzung als durchgeführt markieren.' });
   return out;

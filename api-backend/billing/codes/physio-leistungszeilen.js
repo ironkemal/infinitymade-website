@@ -25,6 +25,14 @@ export const HAUSBESUCH_POSITION = Object.freeze({
 });
 
 /**
+ * Hausbesuch-Positionen je Fachbereich. Ergo (X9952/X9953) und Logo (X9901) folgen mit den eigenen
+ * Fachbereichs-Aufträgen; bis dahin hält die Physio-Position dort beim Preis mit 422 an, statt eine
+ * falsche Zeile zu erzeugen.
+ * @type {Record<string, Record<string, string>>}
+ */
+const HAUSBESUCH_JE_BEREICH = { physio: HAUSBESUCH_POSITION };
+
+/**
  * @param {string} msg
  * @param {string} code
  * @returns {Error & { status?: number, code?: string }}
@@ -74,16 +82,16 @@ function fehler(msg, code) {
 /**
  * @param {PhysioRxInput} rx prescriptions-Zeile
  * @param {PhysioSessionInput[]} sessions erbrachte Sitzungen, chronologisch
+ * @param {string} [bereich]  Fachbereich der Verordnung (codes/fachbereich.js)
  * @returns {Array<{ id:string, sessionId:string, done_at:string|null, code:string,
  *                   anzahl:number, art:'vorrangig'|'ergaenzend'|'hausbesuch', session:PhysioSessionInput }>}
  */
-export function physioLeistungszeilen(rx, sessions) {
+export function physioLeistungszeilen(rx, sessions, bereich = 'physio') {
   /** @type {Array<{ id:string, sessionId:string, done_at:string|null, code:string, anzahl:number, art:'vorrangig'|'ergaenzend'|'hausbesuch', session:PhysioSessionInput }>} */
   const zeilen = [];
   const ortKey = rx?.hausbesuch_ort;
-  /** @type {Record<string, string>} */
-  const hbMap = HAUSBESUCH_POSITION;
-  const hbOrt = (ortKey && Object.hasOwn(hbMap, ortKey) && hbMap[ortKey]) || HAUSBESUCH_POSITION.haeuslich;
+  const hbMap = HAUSBESUCH_JE_BEREICH[bereich] || HAUSBESUCH_POSITION;
+  const hbOrt = (ortKey && Object.hasOwn(hbMap, ortKey) && hbMap[ortKey]) || hbMap.haeuslich;
   let ergAnzahl = 0;
 
   const itemsList = Array.isArray(rx?.heilmittel_items) ? rx.heilmittel_items : null;

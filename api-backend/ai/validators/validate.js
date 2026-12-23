@@ -47,7 +47,6 @@ import { pruefeKatalog, istBlankoText, lhbDgPasst, BLANKO_ERGO_MELDUNG } from '.
  * @property {ReadonlyArray<any> | null} [heilmittel_items]
  * @property {string | null} [ergaenzendes_heilmittel]
  * @property {string | null} [ergaenzend_position]
- * @property {string | null} [frequenz]
  */
 
 /**

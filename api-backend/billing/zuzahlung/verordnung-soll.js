@@ -21,7 +21,7 @@ import { berlinHeute } from '../../lib/berlin-tag.js';
 import { inBloecken } from '../../lib/praxis-nutzung.js';
 import { verordnungFestschreiben } from '../api/betriebsart.js';
 import { physioLeistungszeilen } from '../codes/physio-leistungszeilen.js';
-import { LEGS_BY_FACHBEREICH, abrechnungscodeAusLegs, legsFuer } from '../codes/legs.js';
+import { FACHBEREICHE, abrechnungscodeFuerBereich, fachbereichDerVerordnung, fachbereichKanon, findeBereichPosition } from '../codes/fachbereich.js';
 import { resolvePreis } from '../preise/resolver.js';
 import { calcAbrechnungsfallZuzahlung, ersterBehandlungstagAus, kalendertag } from './calculator.js';
 import { befreiungsgrundJeTag, ersterBehandlungstagDerVerordnung, haengeBefreiungenAn } from './tagesstatus.js';
@@ -30,9 +30,6 @@ import { hatGesetzlicheZuzahlung } from '../../lib/rezept-felder.js';
 
 /** Fachbereiche mit voller Zuzahlung ab dem ersten Termin. */
 const VOLLE_MENGE = new Set(['physio', 'ergo']);
-
-/** @type {Record<string, string>} */
-const BEREICH_AUS_SEKTOR = { physiotherapy: 'physio', ergotherapie: 'ergo', podologie: 'podo' };
 
 /** Spalten für `ladeVerordnungFuerSoll`; die Druckwege lesen dieselben Sitzungsfelder mit `*`. */
 export const SOLL_SITZUNGSFELDER = 'id, session_number, status, done_at, heilmittel_index, ergaenzend_erbracht, '
@@ -56,7 +53,10 @@ function wirf(error, wo) {
  * @param {string | null} [sector]  Fachbereich der Praxis, falls die Verordnung keinen trägt (Altbestand)
  */
 export function sollBereich(rx, sector = null) {
-  return rx?.therapie_bereich || BEREICH_AUS_SEKTOR[String(sector || '')] || '';
+  // Der gespeicherte Wert zählt wörtlich: Oberfläche (istVolleMenge) und Datenbank kennen nur 'physio' und 'ergo'.
+  if (rx?.therapie_bereich) return rx.therapie_bereich;
+  const kanon = fachbereichKanon(sector);
+  return kanon ? FACHBEREICHE[kanon].therapieBereich : '';
 }
 
 /** Gilt für diese Verordnung der volle Betrag ab dem ersten Termin? @param {any} rx @param {string | null} [sector] */
@@ -76,29 +76,43 @@ export async function ladeVerordnungFuerSoll(supabase, id, tenantId) {
   return data || null;
 }
 
-/** Abrechnungscode (Leistungserbringergruppe) des Fachbereichs der Praxis. @param {string | null | undefined} sector */
-function abrechnungscode(sector) {
-  const s = String(sector || '');
-  return abrechnungscodeAusLegs(legsFuer(Object.hasOwn(LEGS_BY_FACHBEREICH, s) ? s : 'physiotherapy'));
+/**
+ * Fehlt für eine Ergo- oder Logo-Verordnung der Vertragspreis? Dann darf weder ein Beleg über 0 €
+ * entstehen noch ohne Obergrenze kassiert werden. Physio und Podologie: immer false, dort bleibt
+ * das bisherige Verhalten. Logo rechnet nur Erbrachtes, deshalb zählen dort auch die verordneten
+ * Positionen.
+ * @param {ZuzahlungSoll} soll @param {any} rx @param {string | null} [sector]
+ */
+export function preisFehltErgoLogo(soll, rx, sector = null) {
+  const bereich = fachbereichDerVerordnung(rx, sector);
+  if (bereich !== 'ergo' && bereich !== 'logo') return false;
+  if (soll.unbekannt) return true;
+  if (bereich === 'ergo' || soll.totals.befreiungsgrund) return false;
+  const items = Array.isArray(rx?.heilmittel_items) ? rx.heilmittel_items.filter((/** @type {any} */ it) => it?.einheiten != null) : [];
+  const codes = items.length ? items.map((/** @type {any} */ it) => it.code || it.position) : [rx?.heilmittel_position];
+  return codes.some((/** @type {any} */ c) => !c || !findeBereichPosition(bereich, String(c)));
 }
 
 /**
  * Preis + Zuzahlung je Leistungszeile an ihrem eigenen Leistungsdatum (O-97).
  * @param {any} rx
  * @param {{ podo: boolean, sitzungen: Array<any> }} erbracht
- * @param {string | null | undefined} preisBereich  'podologie' oder der Fachbereich der Praxis
+ *   `podo` sagt, woher die Behandlungen stammen (podologie_behandlungen) — nur das macht sie zur Podologie, nicht der Sektor
+ * @param {string | null | undefined} sector  Sektor der Praxis; gilt nur, wenn die Verordnung keinen Bereich trägt
  */
-export function loeseSitzungenAuf(rx, erbracht, preisBereich) {
+export function loeseSitzungenAuf(rx, erbracht, sector) {
+  const bereich = erbracht.podo ? 'podo' : fachbereichDerVerordnung(rx, sector);
+  const abrechnungscode = abrechnungscodeFuerBereich(bereich);
   return erbracht.sitzungen.map((s) => {
     // Leistungsdatum in Europe/Berlin wie die Kassendatei — done_at.slice(0,10) ist UTC: eine Sitzung am
     // 01.01. 00:00–01:00 bekäme sonst auf dem Beleg den Preis des Vorjahres, in der Kassendatei den neuen.
     const datum = s.done_at ? berlinHeute(new Date(s.done_at)) : (rx.ausstellungsdatum || berlinHeute());
     const { preis_eur, zuzahlung_eur, position_frei, katalogPosition } = resolvePreis({
-      bereich: preisBereich === 'podologie' ? 'podologie' : 'physiotherapie',
+      bereich,
       code: s.code,
       datum,
       verordnungsdatum: rx.ausstellungsdatum || null,
-      abrechnungscode: abrechnungscode(preisBereich),
+      abrechnungscode,
     });
     const katalogText = /** @type {{ label?: string } | null} */ (katalogPosition)?.label || '';
     // Podologie: Bezeichnung je HPNR aus dem Katalog, nicht das Heilmittel der Verordnung (canli-test 10.10.2026).
@@ -246,7 +260,7 @@ export async function ermittleZuzahlungSoll({ supabase, rx, tenantId, sector = n
     ? await ladeVorrangquellen(supabase, rx.id, tenantId)
     : OHNE_VORRANG;
   await haengeBefreiungenAn(supabase, tenantId, [rx]);
-  return berechneZuzahlungSoll({ rx, vorrang, erbracht: await ladeErbrachteSitzungen({ supabase, rx, tenantId }), sector, heute });
+  return berechneZuzahlungSoll({ rx, vorrang, erbracht: await ladeErbrachteSitzungen({ supabase, rx, tenantId, sector }), sector, heute });
 }
 
 /**
@@ -294,7 +308,7 @@ export async function ermittleZuzahlungSollStapel({ supabase, rxs, tenantId, sec
         : OHNE_VORRANG;
       const erbracht = rx.therapie_bereich === 'podo'
         ? { podo: true, sitzungen: flacheBehandlungen(behandlungen.get(rx.id)) }
-        : erbrachteAusSitzungen(rx);
+        : erbrachteAusSitzungen(rx, sector);
       ergebnis.set(rx.id, berechneZuzahlungSoll({ rx, vorrang, erbracht, sector, heute }));
     } catch (e) {
       // Nur fachliche Widersprüche in EINER Verordnung (422). Programmfehler sollen laut scheitern.
@@ -334,7 +348,7 @@ function berechneZuzahlungSoll({ rx, vorrang, erbracht, sector, heute }) {
     if (voll && unvollstaendig) {
       /** @type {any[]} */
       const sitzungen = [];
-      for (const z of physioLeistungszeilen(rx, plan.sitzungen)) {
+      for (const z of physioLeistungszeilen(rx, plan.sitzungen, fachbereichDerVerordnung(rx, sector))) {
         for (let i = 0; i < z.anzahl; i++) {
           sitzungen.push({ id: i ? `${z.id}:${i + 1}` : z.id, done_at: z.done_at, code: z.code, art: z.art,
             ...(/** @type {any} */ (z.session).geplant ? { geplant: true } : {}) });
@@ -348,7 +362,7 @@ function berechneZuzahlungSoll({ rx, vorrang, erbracht, sector, heute }) {
   // heute: ob der Patient im nächsten Jahr befreit ist, steht erst dann fest (Verträge § 8: erneut prüfen).
   const grundAm = befreiungsgrundJeTag(rx, rx.leads?.geburtsdatum);
   const grundDer = (/** @type {any} */ s) => grundAm((!s.geplant && kalendertag(s.done_at)) || heute);
-  const zeilen = loeseSitzungenAuf(rx, erbracht, erbracht.podo ? 'podologie' : sector)
+  const zeilen = loeseSitzungenAuf(rx, erbracht, sector)
     .map((z) => ({ ...z, tag_frei: grundDer(z.session) !== null }));
   const geleistet = ersterBehandlungstagDerVerordnung(rx, erbracht.sitzungen.filter(s => !(/** @type {any} */ (s)).geplant).map(s => s.done_at), heute);
   const alleFrei = zeilen.length ? zeilen.every(z => z.tag_frei) : grundAm(heute) !== null;

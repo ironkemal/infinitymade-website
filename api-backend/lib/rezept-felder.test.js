@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { validateRezept } from '../ai/validators/validate.js';
 import {
   heilmittelPositionAufloesen,
+  ersatzBereichLaden,
   kostentraegerIkAufloesen,
   kartenIkNormalisieren,
   artFelderAusRezept,
@@ -610,4 +611,36 @@ test('pruefungNachArt: fehlende Menge und Beginn vor Ausstellung bleiben auch be
   assert.equal(entwurfStand({ validation: pruefungNachArt({ ok: true, blockers: [], warnings: [] }, { rezeptart: 'privat', anzahl: null }) }).entwurf, true);
   const v = pruefungNachArt({ ok: false, blockers: [{ code: 'START_BEFORE_AUSSTELLUNG', msg: 'x' }], warnings: [] }, { rezeptart: 'privat', anzahl: 6 });
   assert.deepEqual([v.ok, v.blockers.length], [false, 1]);
+});
+
+test('Ergo und Logo: X-Code bekommt die eigene erste Ziffer, aus Kürzeln wird nie geraten', () => {
+  assert.equal(heilmittelPositionAufloesen({ therapiebereich: 'ergo', heilmittel_position: 'X4102' }), '54102');
+  assert.equal(heilmittelPositionAufloesen({ therapie_bereich: 'stimme', heilmittel_position: 'X3103' }), '33103');
+  assert.equal(heilmittelPositionAufloesen({ therapiebereich: 'ergo', heilmittel_position: '54102' }), '54102');
+  assert.equal(heilmittelPositionAufloesen({ therapiebereich: 'ergo', heilmittel: 'E' }), null);
+  assert.equal(heilmittelPositionAufloesen({ heilmittel: 'E' }), '21302', 'Physio wie bisher');
+  assert.equal(heilmittelPositionAufloesen({ therapiebereich: 'ergo', heilmittel_position: 'abc' }), 'abc', 'Eingabe bleibt stehen');
+});
+
+test('Ersatzbereich gilt nur ohne eigenen Bereich und nur für Ergo und Logo', () => {
+  assert.equal(heilmittelPositionAufloesen({ heilmittel_position: 'X4102' }, 'ergotherapie'), '54102');
+  assert.equal(heilmittelPositionAufloesen({ heilmittel_position: 'X3103' }, 'logopaedie'), '33103');
+  assert.equal(heilmittelPositionAufloesen({ therapiebereich: 'physio', heilmittel_position: 'X0501' }, 'ergotherapie'), '20501');
+  for (const ersatz of [null, 'physiotherapy', 'podologie', 'praxis']) {
+    assert.equal(heilmittelPositionAufloesen({ heilmittel_position: 'X0501' }, ersatz), '20501', String(ersatz));
+  }
+});
+
+test('ersatzBereichLaden: Maske, gespeicherte Verordnung, Praxis — und nur dann ein DB-Zugriff', async () => {
+  let gelesen = 0;
+  const q = /** @type {any} */ ({ select: () => q, eq: () => q, maybeSingle: async () => { gelesen++; return { data: { sector: 'ergotherapie' }, error: null }; } });
+  const db = { from: () => q };
+  assert.equal(await ersatzBereichLaden(db, { tenantId: 't', rezept: { therapiebereich: 'physio', heilmittel: 'KG' } }), null);
+  assert.equal(await ersatzBereichLaden(db, { tenantId: 't', rezept: { heilmittel: 'KG' }, gespeichert: 'stimme' }), 'stimme');
+  assert.equal(await ersatzBereichLaden(db, { tenantId: 't', rezept: { notiz: 'x' } }), null);
+  assert.equal(gelesen, 0);
+  assert.equal(await ersatzBereichLaden(db, { tenantId: 't', rezept: { heilmittel_position: 'X4102' } }), 'ergotherapie');
+  assert.equal(gelesen, 1);
+  const kaputt = /** @type {any} */ ({ select: () => kaputt, eq: () => kaputt, maybeSingle: async () => ({ data: null, error: { message: 'weg' } }) });
+  await assert.rejects(ersatzBereichLaden({ from: () => kaputt }, { tenantId: 't', rezept: { heilmittel: 'E' } }), /weg/);
 });

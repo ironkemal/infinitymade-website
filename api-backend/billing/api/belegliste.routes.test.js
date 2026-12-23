@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
+import { preisFehltErgoLogo } from '../zuzahlung/verordnung-soll.js';
 import { validateBelegEntry, generateCsvString, stornierteZuzahlungIdsAusHistorie, offeneZuzahlungsBelege } from '../belegliste/helper.js';
 import { ladeAktivenZuBeleg, zuBelegStatusFuerSaldo } from '../zuzahlung/zu-beleg.js';
 import { SALDO_BELEGARTEN } from '../zuzahlung/bezahlt.js';
@@ -112,7 +113,7 @@ function fixture(initialRows = [], { employee = false, abrechnungRecht = true, q
   };
   const praxenFuerPruefung = async () => ['biz-1'];
   const hatAbrechnungsRecht = async (/** @type {any} */ { auth, ownerId }) => (auth?.role === 'owner' && auth.userId === ownerId) || Boolean(abrechnungRecht);
-  vm.runInNewContext(routeSource, { praxenFuerPruefung, hatAbrechnungsRecht, ...ctx, supabase, KONTO_ZUGANG_FELDER, kontoZugangSelect, pruefeKontoZugang, validateBelegEntry, generateCsvString, stornierteZuzahlungIdsAusHistorie, offeneZuzahlungsBelege, SALDO_BELEGARTEN, alleSeiten, ladeAktivenZuBeleg, zuBelegStatusFuerSaldo, belegArtFuerAnzeige, rechnungsartRechnungen, hatGesetzlicheZuzahlung, KEINE_GESETZLICHE_ZUZAHLUNG, berlinTagesgrenzen, berlinHeute, Buffer, console: { error() {} }, router: {
+  vm.runInNewContext(routeSource, { praxenFuerPruefung, hatAbrechnungsRecht, preisFehltErgoLogo, ...ctx, supabase, KONTO_ZUGANG_FELDER, kontoZugangSelect, pruefeKontoZugang, validateBelegEntry, generateCsvString, stornierteZuzahlungIdsAusHistorie, offeneZuzahlungsBelege, SALDO_BELEGARTEN, alleSeiten, ladeAktivenZuBeleg, zuBelegStatusFuerSaldo, belegArtFuerAnzeige, rechnungsartRechnungen, hatGesetzlicheZuzahlung, KEINE_GESETZLICHE_ZUZAHLUNG, berlinTagesgrenzen, berlinHeute, Buffer, console: { error() {} }, router: {
     /** @param {string} path @param {any} fn */
     get(path, fn) { handlers['GET ' + path] = fn; },
     /** @param {string} path @param {any} fn */
@@ -339,7 +340,7 @@ test('GET: durch Rezept-Saldo-Storno ausgeglichene Zuzahlung gilt als storniert,
 const mitSoll = (soll) => ({
   ladeVerordnungFuerSoll: async (/** @type {any} */ sb, /** @type {string} */ id, /** @type {string} */ owner) =>
     (await sb.from('prescriptions').select('*').eq('id', id).eq('owner_id', owner).maybeSingle()).data,
-  ermittleZuzahlungSoll: async () => ({ erbracht: { podo: false }, volleMenge: false, unbekannt: false, quelle: 'erbracht', ...soll }),
+  ermittleZuzahlungSoll: async () => ({ erbracht: { podo: false }, volleMenge: false, unbekannt: false, quelle: 'erbracht', totals: {}, ...soll }),
 });
 /** @param {any} f @param {string} rxId @param {number} betrag */
 const kassiere = (f, rxId, betrag) => f.call('POST /belegliste', { body: { type: 'zuzahlung', amount_eur: betrag, zahlart: 'bar', prescription_id: rxId, patient_id: 'p' } });
@@ -384,11 +385,24 @@ test('Soll nicht ermittelbar: nichts wird gebucht; fremde Verordnung 404', async
   for (const f of [kaputt, fachlich, fremd]) assert.equal(f.rows.length, 1);
 });
 
-test('ohne Vertragspreis und in der Logopädie keine Obergrenze (wie bisher)', async () => {
-  const ergo = { id: 'rx-e', owner_id: 'owner', therapie_bereich: 'ergo' };
-  assert.equal((await kassiere(fixture([ergo], { ctx: mitSoll({ volleMenge: true, unbekannt: true, forderung: 0 }) }), 'rx-e', 20)).status, 201);
-  const logo = { id: 'rx-l', owner_id: 'owner', therapie_bereich: 'stimme' };
+test('Physio ohne Vertragspreis und Logopädie mit bekannter Position: keine Obergrenze (wie bisher)', async () => {
+  const kg = { id: 'rx-p', owner_id: 'owner', therapie_bereich: 'physio' };
+  assert.equal((await kassiere(fixture([kg], { ctx: mitSoll({ volleMenge: true, unbekannt: true, forderung: 0 }) }), 'rx-p', 20)).status, 201);
+  const logo = { id: 'rx-l', owner_id: 'owner', therapie_bereich: 'stimme', heilmittel_position: 'X3103' };
   assert.equal((await kassiere(fixture([logo], { ctx: mitSoll({ forderung: 0 }) }), 'rx-l', 20)).status, 201);
+});
+
+test('Ergo und Logo ohne Vertragspreis: 422, es wird nichts gebucht', async () => {
+  const ergo = { id: 'rx-e', owner_id: 'owner', therapie_bereich: 'ergo', heilmittel_position: 'X0501' };
+  const fe = fixture([ergo], { ctx: mitSoll({ volleMenge: true, unbekannt: true, forderung: 0 }) });
+  const re = await kassiere(fe, 'rx-e', 20);
+  assert.equal(re.status, 422);
+  assert.match(re.output.error, /kein Vertragspreis/);
+  assert.equal(fe.rows.length, 1);
+  const logo = { id: 'rx-l', owner_id: 'owner', therapie_bereich: 'stimme', heilmittel_position: 'X0501' };
+  const fl = fixture([logo], { ctx: mitSoll({ forderung: 0 }) });
+  assert.equal((await kassiere(fl, 'rx-l', 20)).status, 422);
+  assert.equal(fl.rows.length, 1);
 });
 
 test('F8+F9: kassieren → ZU bezahlt → Storno setzt ZU wieder auf offen & schreibt storno_von → erneut kassieren (EC) setzt ZU wieder auf bezahlt und lässt Altbeleg storniert', async () => {

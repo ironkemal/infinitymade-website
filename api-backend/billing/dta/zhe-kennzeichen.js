@@ -8,6 +8,7 @@
  * niemand gegen die Schluesseltabelle gehalten.
  */
 
+import { fachbereichAusSektor } from '../codes/fachbereich.js';
 import { VERORDNUNGSART_HEILMITTEL, VERORDNUNGSBESONDERHEITEN } from '../codes/anlage3_v22.js';
 
 const ENTLASSMANAGEMENT = '4';
@@ -84,19 +85,16 @@ export function verordnungsartFuer(rx) {
  * anbieten (CLAUDE.md: Physio · Ergo · Logo · Podo). Taucht sie eines Tages
  * auf, faellt sie hier auf und nicht erst bei der Kasse.
  *
- * @param {string | null | undefined} sector  Wert aus `profiles.sector`
+ * @param {string | null | undefined} sector  Sektor oder Bereich, jede Schreibweise aus codes/fachbereich.js
  * @returns {'1'|'2'|'3'|'4'}
  */
 export function heilmittelBereichFuer(sector) {
-  switch (sector) {
-    case 'podologie':   return '2';
-    case 'logopaedie':  return '3';
-    case 'ergotherapie': return '4';
-    // Unbekannt wie Physio zu behandeln ist die Linie, die `legsFuerSector()`
-    // schon zieht — beide muessen dieselbe Annahme treffen, sonst passen
-    // Abrechnungscode und Heilmittel-Bereich in derselben Datei nicht zusammen.
-    default:            return '1';
-  }
+  // Dieselbe Zuordnung wie `legsFuerSector()`, sonst passen Abrechnungscode und
+  // Heilmittel-Bereich in derselben Datei nicht zusammen. Leer und Alt-Sektoren sind
+  // Physio, ein unbekannter Wert wirft 422 (bis 23.12.2026 still '1').
+  /** @type {Record<import('../codes/fachbereich.js').Fachbereich, '1'|'2'|'3'|'4'>} */
+  const schluessel = { physio: '1', podo: '2', logo: '3', ergo: '4' };
+  return schluessel[fachbereichAusSektor(sector)];
 }
 
 /**

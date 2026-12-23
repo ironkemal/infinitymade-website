@@ -29,7 +29,7 @@
 
 'use strict';
 
-import { attachAutocomplete } from './katalog-suche.js?v=20261210b05';
+import { attachAutocomplete } from './katalog-suche.js?v=20261224er1';
 
 function esc(str) {
   return String(str ?? '')

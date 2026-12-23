@@ -35,30 +35,14 @@ import {
   artefaktVersuchPfad,
 } from './artefakt-version.js';
 import { bereinigeUnveroeffentlichtenEntwurf } from './entwurf-bereinigung.js';
+import {
+  FACHBEREICHE, abrechnungscodeFuerBereich, fachbereichAusAbrechnungscode, fachbereichAusSektor, therapieBereichFuer,
+} from '../codes/fachbereich.js';
 import { ladeAktivenZuBeleg, fremdeZuNummern } from '../zuzahlung/zu-beleg.js';
 
 function sha256Hex(buf) {
   return createHash('sha256').update(buf).digest('hex');
 }
-
-const CODE_TO_SECTOR = Object.freeze({
-  '71': 'podologie',
-  '72': 'podologie',
-  '22': 'physiotherapy',
-  '41': 'ergotherapie',
-  '31': 'logopaedie',
-});
-
-const SECTOR_TO_CODE = Object.freeze({
-  podologie: '71',
-  podo: '71',
-  physiotherapy: '22',
-  physio: '22',
-  ergotherapie: '41',
-  ergo: '41',
-  logopaedie: '31',
-  logo: '31',
-});
 
 function matchesFrozenIntent(existingIntent, requestIntent) {
   if (!existingIntent || typeof existingIntent !== 'object') return false;
@@ -988,20 +972,17 @@ export function createZuzahlungsforderungRouter(deps) {
       // 1. Immutable original tarif from parsed DTA message
       if (dtaPrescription.tarif?.abrechnungscode) {
         eigenerAbrechnungscode = String(dtaPrescription.tarif.abrechnungscode).trim();
-        bereich = CODE_TO_SECTOR[eigenerAbrechnungscode] || null;
+        const kanon = fachbereichAusAbrechnungscode(eigenerAbrechnungscode);
+        bereich = kanon ? FACHBEREICHE[kanon].sektor : null;
+        // Altwerte 41/31: nur zum Lesen, als eigener Code gilt der richtige.
+        if (kanon && ['41', '31'].includes(eigenerAbrechnungscode)) eigenerAbrechnungscode = abrechnungscodeFuerBereich(kanon);
       }
 
-      // 2. Source zeile therapie_bereich if not determined
-      if (!bereich && sourceZeile.therapie_bereich) {
-        const normTb = String(sourceZeile.therapie_bereich).trim().toLowerCase();
-        bereich = normTb.includes('podo') ? 'podologie'
-          : normTb.includes('ergo') ? 'ergotherapie'
-          : normTb.includes('logo') ? 'logopaedie'
-          : normTb.includes('physio') ? 'physiotherapy'
-          : normTb;
-        if (!eigenerAbrechnungscode) {
-          eigenerAbrechnungscode = SECTOR_TO_CODE[normTb] || SECTOR_TO_CODE[bereich] || null;
-        }
+      // 2. Source zeile therapie_bereich if not determined (unbekannter Wert → 422)
+      if (!bereich && String(sourceZeile.therapie_bereich || '').trim()) {
+        const kanon = fachbereichAusSektor(sourceZeile.therapie_bereich);
+        bereich = FACHBEREICHE[kanon].sektor;
+        if (!eigenerAbrechnungscode) eigenerAbrechnungscode = abrechnungscodeFuerBereich(kanon);
       }
 
       // 3. bereichFuerAbrechnung helper if available
@@ -1016,14 +997,8 @@ export function createZuzahlungsforderungRouter(deps) {
       }
 
       // 4. Mandantenprofil-Sektor
-      if (!bereich && profile.sector) {
-        bereich = profile.sector;
-        if (!eigenerAbrechnungscode) eigenerAbrechnungscode = SECTOR_TO_CODE[bereich] || null;
-      }
-
-      // Fallback only if still unset
-      if (!bereich) bereich = 'physiotherapy';
-      if (!eigenerAbrechnungscode) eigenerAbrechnungscode = SECTOR_TO_CODE[bereich] || '22';
+      if (!bereich) bereich = profile.sector || 'physiotherapy';
+      if (!eigenerAbrechnungscode) eigenerAbrechnungscode = abrechnungscodeFuerBereich(fachbereichAusSektor(bereich));
 
       // Betriebsart laden: Signatur ladeBetriebsart({ ownerId, empfaengerIk, cert, db })
       let betriebsart;
@@ -1434,7 +1409,7 @@ export function createZuzahlungsforderungRouter(deps) {
             patient_name: sourceZeile.patient_name || null,
             versichertennummer: sourceZeile.versichertennummer || null,
             verordnungsdatum: dtaPrescription.verordnung?.ausstellungsdatum || sourceZeile.verordnungsdatum || null,
-            therapie_bereich: sourceZeile.therapie_bereich || 'physio',
+            therapie_bereich: sourceZeile.therapie_bereich || therapieBereichFuer(bereich),
             leistungen: dtaPrescription.sessions || [],
             brutto_eur: claimAmount,
             zuzahlung_eur: 0,

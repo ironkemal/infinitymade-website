@@ -42,14 +42,14 @@
 
 import { parseIcdList, matchIcdToDg, passendeUnterkodes } from '../icd-dg-match.js?v=20261001b';
 import { behandlungsbeginnFrist, BEHANDLUNGSBEGINN_TAGE } from './heilmittel-fristen.js?v=20261121f01';
-import { dgWurzel, bereichSchluessel, icdInBereichen } from './verordnung-regeln.js?v=20261223e2';
+import { dgWurzel, bereichSchluessel, icdInBereichen } from './verordnung-regeln.js?v=20261224er1';
 import { POD_HEILMITTEL_KATALOG, POD_HEILMITTEL_DGS } from './podo-heilmittel-katalog.js?v=20261001g';
 import { lanrPruefzifferWarnung } from './lanr-pruefung.js?v=20260929r';
 import { pruefeKvnr } from './kvnr.js?v=20260814';
-import { pruefeHeilmittelZeilen } from './heilmittel-zeilen.js';
+import { pruefeHeilmittelZeilen } from './heilmittel-zeilen.js?v=20261224er1';
 import {
   pruefeKatalog, leitsymptomatikListe, lhbEintrag, lhbDgPasst, lhbMaxEinheiten, hoechsteFrequenzProWoche, istBlankoText,
-} from './katalog-regeln.js?v=20261223e2';
+} from './katalog-regeln.js?v=20261224er1';
 
 /** Dringlichkeit der Meldung. `blocker` heisst: so geht die Verordnung nicht durch. */
 export const SCHWERE = { blocker: 'blocker', warnung: 'warnung', hinweis: 'hinweis' };

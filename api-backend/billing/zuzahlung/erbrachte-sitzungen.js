@@ -12,6 +12,7 @@
 // (abrechnung.routes.js, mapVerordnungToDtaShape: Behandlung × hpnr_codes),
 // damit die ZU dieselbe Zuzahlung zeigt, die die Kasse absetzt.
 
+import { fachbereichDerVerordnung } from '../codes/fachbereich.js';
 import { physioLeistungszeilen } from '../codes/physio-leistungszeilen.js';
 
 /**
@@ -39,12 +40,12 @@ import { physioLeistungszeilen } from '../codes/physio-leistungszeilen.js';
  */
 
 /**
- * @param {{ supabase: import('@supabase/supabase-js').SupabaseClient, rx: ErbrachteSitzungenRx, tenantId: string }} args
+ * @param {{ supabase: import('@supabase/supabase-js').SupabaseClient, rx: ErbrachteSitzungenRx, tenantId: string, sector?: string | null }} args
  *   rx: Zeile aus `prescriptions` inkl. `prescription_sessions(id, status, done_at)`
  * @returns {Promise<{ podo: boolean, sitzungen: Array<{ id: string, done_at: string|null, code: string, art?: 'vorrangig'|'ergaenzend'|'hausbesuch' }> }>}
  *   chronologisch sortiert; `id` ist je Zeile eindeutig (Podologie: `<behandlung>:<hpnr>`)
  */
-export async function ladeErbrachteSitzungen({ supabase, rx, tenantId }) {
+export async function ladeErbrachteSitzungen({ supabase, rx, tenantId, sector = null }) {
   if (rx?.therapie_bereich === 'podo') {
     const { data, error } = await supabase
       .from('podologie_behandlungen')
@@ -56,15 +57,16 @@ export async function ladeErbrachteSitzungen({ supabase, rx, tenantId }) {
     if (error) throw error;
     return { podo: true, sitzungen: flacheBehandlungen(data) };
   }
-  return erbrachteAusSitzungen(rx);
+  return erbrachteAusSitzungen(rx, sector);
 }
 
 /**
  * Physio/Ergo/Logo: erbrachte Leistungszeilen aus den mitgeladenen Sitzungen (rein, ohne DB).
  * @param {ErbrachteSitzungenRx} rx
+ * @param {string | null} [sector]  Sektor der Praxis, falls die Verordnung keinen Bereich trägt
  * @returns {{ podo: false, sitzungen: Array<{ id: string, done_at: string|null, code: string, art: 'vorrangig'|'ergaenzend'|'hausbesuch' }> }}
  */
-export function erbrachteAusSitzungen(rx) {
+export function erbrachteAusSitzungen(rx, sector = null) {
   // Physio/Ergo/Logo: dieselben Zeilen wie der §302-Mapper (ergänzend, Hausbesuch,
   // Doppelbehandlung) — billing/codes/physio-leistungszeilen.js. Anzahl 2 wird hier
   // zu zwei Zeilen, weil die Druckwege je Zeile einen Einzelpreis rechnen.
@@ -73,7 +75,7 @@ export function erbrachteAusSitzungen(rx) {
     .sort((a, b) => (a.done_at || '').localeCompare(b.done_at || ''));
   /** @type {Array<{ id: string, done_at: string|null, code: string, art: 'vorrangig'|'ergaenzend'|'hausbesuch' }>} */
   const sitzungen = [];
-  for (const z of physioLeistungszeilen(rx, erbrachtSortiert)) {
+  for (const z of physioLeistungszeilen(rx, erbrachtSortiert, fachbereichDerVerordnung(rx, sector))) {
     for (let i = 0; i < z.anzahl; i++) {
       sitzungen.push({ id: i ? `${z.id}:${i + 1}` : z.id, done_at: z.done_at, code: z.code, art: z.art });
     }

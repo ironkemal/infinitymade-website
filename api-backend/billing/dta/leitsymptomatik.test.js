@@ -122,7 +122,17 @@ test('Podologie ist nicht 5 — das waere Ernaehrungstherapie', () => {
   assert.notEqual(heilmittelBereichFuer('podologie'), '5');
 });
 
-test('Unbekannter Fachbereich faellt wie beim LEGS auf Physio', () => {
-  assert.equal(heilmittelBereichFuer('gaertnerei'), '1');
+// Bis 23.12.2026 stand hier 'gaertnerei' → '1'. Eine fremde Leistung still als Physio zu melden
+// ist die Fehlerart, die Ergo und Logo unabrechenbar gemacht hat.
+test('Leerer Fachbereich ist Physio, ein unbekannter wirft 422 wie beim LEGS', () => {
   assert.equal(heilmittelBereichFuer(undefined), '1');
+  assert.equal(heilmittelBereichFuer('praxis'), '1');
+  assert.throws(() => heilmittelBereichFuer('gaertnerei'), { status: 422, code: 'FACHBEREICH_UNBEKANNT' });
+});
+
+test('Heilmittel-Bereich auch fuer die Schreibweisen der Verordnung', () => {
+  assert.equal(heilmittelBereichFuer('stimme'), '3');
+  assert.equal(heilmittelBereichFuer('logo'), '3');
+  assert.equal(heilmittelBereichFuer('ergo'), '4');
+  assert.equal(heilmittelBereichFuer('podo'), '2');
 });

@@ -17,9 +17,26 @@
 // ============================================================================
 
 import { defaultPositionForHeilmittel, resolvePositionsnummer } from '../billing/codes/physio_positions.js';
+import { fachbereichKanon, positionsnummerFuer } from '../billing/codes/fachbereich.js';
 import { berlinHeute, istStichtag } from './berlin-tag.js';
 import { podologiePositionFuerText } from './podologie-heilmittel-position.js';
 import { PODOLOGIE_POSITIONS_2025, PODOLOGIE_POSITIONS_2026 } from '../billing/codes/podologie_positions.js';
+
+/**
+ * Ersatzbereich für heilmittelPositionAufloesen(), wenn die Maske keinen Bereich mitschickt: erst
+ * die gespeicherte Verordnung, sonst der Sektor der Praxis. Liest nur dann, wenn es nötig ist.
+ * @param {{ from: (table: string) => any }} supabase
+ * @param {{ tenantId: string, rezept?: any, gespeichert?: string | null }} opts
+ * @returns {Promise<string | null>}
+ */
+export async function ersatzBereichLaden(supabase, { tenantId, rezept, gespeichert = null }) {
+  if (rezept?.therapiebereich || rezept?.therapie_bereich) return null;
+  if (gespeichert) return gespeichert;
+  if (!rezept?.heilmittel_position && !rezept?.heilmittel) return null;
+  const { data, error } = await supabase.from('profiles').select('sector').eq('id', tenantId).maybeSingle();
+  if (error) throw new Error(`Fachbereich der Praxis: ${error.message}`);
+  return data?.sector || null;
+}
 
 /**
  * Heilmittel-Position auflösen. Bevorzugt eine vom Frontend mitgegebene
@@ -32,15 +49,28 @@ import { PODOLOGIE_POSITIONS_2025, PODOLOGIE_POSITIONS_2026 } from '../billing/c
  * lassen). Nur der Rate-Zweig (ohne explizite Angabe) darf leer bleiben.
  *
  * @param {{heilmittel_position?: string | null, heilmittel?: string | null, heilmittel_feld_text?: string | null, therapiebereich?: string | null, therapie_bereich?: string | null}} rezept
+ * @param {string | null} [ersatzBereich]  Bereich, falls die Maske keinen mitschickt: gespeicherte
+ *   Verordnung oder Sektor der Praxis
  * @returns {?string}
  */
-export function heilmittelPositionAufloesen(rezept) {
-  if (['podologie', 'podo'].includes(String(rezept?.therapiebereich || rezept?.therapie_bereich || ''))) {
+export function heilmittelPositionAufloesen(rezept, ersatzBereich = null) {
+  const eigener = rezept?.therapiebereich || rezept?.therapie_bereich;
+  const ersatz = fachbereichKanon(ersatzBereich);
+  // Der Ersatz zählt nur für Ergo und Logo: Physio und Podologie lösen ohne Bereich auf wie bisher.
+  const bereich = eigener ? fachbereichKanon(eigener) : (ersatz === 'ergo' || ersatz === 'logo' ? ersatz : null);
+  if (bereich === 'podo') {
     if (rezept?.heilmittel_position) {
       const code = String(rezept.heilmittel_position).trim();
       return [...PODOLOGIE_POSITIONS_2025, ...PODOLOGIE_POSITIONS_2026].some(p => p.hpnr === code) ? code : null;
     }
     return podologiePositionFuerText(rezept?.heilmittel_feld_text || rezept?.heilmittel || undefined);
+  }
+  // Ergo und Logo: eigene erste Ziffer, und nie aus einem Kürzel raten — 'E' heisst in der Physio
+  // Elektrotherapie.
+  if (bereich === 'ergo' || bereich === 'logo') {
+    if (!rezept?.heilmittel_position) return null;
+    try { return positionsnummerFuer(bereich, String(rezept.heilmittel_position).trim()); }
+    catch (_e) { return rezept.heilmittel_position; }
   }
   if (rezept?.heilmittel_position) {
     try { return resolvePositionsnummer(rezept.heilmittel_position, '22'); }

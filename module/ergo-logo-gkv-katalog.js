@@ -1,0 +1,49 @@
+/**
+ * GKV-Leistungskatalog Ergotherapie und Logopädie (Diagnostik und einfache Einzelbehandlungen).
+ *
+ * Spiegel von api-backend/billing/codes/ergo_positions.js und logo_positions.js (ERGO_/LOGO_PREISFENSTER);
+ * api-backend/ wird nicht ausgeliefert (.vercelignore), daher eine eigene Tabelle. Codes, Titel, Dauer und
+ * Preise sichert module/ergo-logo-gkv-katalog.test.js gegen die Abrechnungsliste.
+ *
+ * Verwendet in dashboard.js (GKV_LEISTUNGSKATALOG): autoSeedGkvServices() legt daraus die Leistungen einer
+ * neuen Ergo- oder Logo-Praxis an, applyGueltigePreise() setzt den am Tag gültigen Preis aus `preise`.
+ *
+ * Nicht enthalten, weil keine buchbare Einzelleistung: Gruppen- und Parallelbehandlung, Telemedizin,
+ * Hausbesuch, Berichte und die temporären Schienen X4405/X4406 (ohne Festpreis). Abrechenbar bleiben sie
+ * über die Positionsliste.
+ *
+ * `kuerzel` sind eigene, beschreibende Kurztexte: amtliche Kürzel sind nicht belegt.
+ */
+
+/** @typedef {{ code: string, kuerzel: string, title: string, duration: number|null, price: number, price_min: number, price_max: number, locked: true, preise: Record<string, number> }} KatalogEintrag */
+
+/**
+ * @param {string} code @param {string} kuerzel @param {string} title @param {number|null} duration
+ * @param {Record<string, number>} preise  Preis je Fensterbeginn (JJJJ-MM-TT)
+ * @returns {KatalogEintrag}
+ */
+function eintrag(code, kuerzel, title, duration, preise) {
+  const price = preise[Object.keys(preise).sort()[0]];
+  return { code, kuerzel, title, duration, price, price_min: price, price_max: price, locked: true, preise };
+}
+
+export const ERGO_GKV_KATALOG = [
+  eintrag('X4002', 'Analyse', 'Analyse des ergotherapeutischen Bedarfs', null, { '2026-07-01': 43.16 }),
+  eintrag('X4102', 'Motorisch 45', 'Motorisch-funktionelle Behandlung: Einzelbehandlung (45 Min)', 45, { '2026-07-01': 59.27 }),
+  eintrag('X4103', 'Sensomot. 60', 'Sensomotorisch-perzeptive Behandlung: Einzelbehandlung (60 Min)', 60, { '2026-07-01': 79.03 }),
+  eintrag('X4104', 'Hirnleist. 45', 'Ergoth. Hirnleistungstraining: Einzelbehandlung (45 Min)', 45, { '2026-07-01': 59.27 }),
+  eintrag('X4105', 'Psychisch 75', 'Psychisch-funktionelle Behandlung: Einzelbehandlung (75 Min)', 75, { '2026-07-01': 98.79 }),
+  eintrag('X4107', 'Motorisch 120', 'Motorisch-funktionelle Behandlung: Einzelbehandlung Integration (120 Min)', 120, { '2026-07-01': 158.05 }),
+  eintrag('X4108', 'Sensomot. 120', 'Sensomotorisch-perzeptive Behandlung: Einzelbehandlung Integration (120 Min)', 120, { '2026-07-01': 182.51 }),
+  eintrag('X4109', 'Psychisch 120', 'Psychisch-funktionelle Behandlung: Einzelbehandlung Integration (120 Min)', 120, { '2026-07-01': 158.05 }),
+  eintrag('X4112', 'Hirnleist. 120', 'Ergoth. Hirnleistungstraining: Einzelbehandlung Integration (120 Min)', 120, { '2026-07-01': 158.05 }),
+  eintrag('X4301', 'Wärme/Kälte', 'Thermische Anwendung (Wärme oder Kälte)', null, { '2026-07-01': 8.86 }),
+];
+
+export const LOGO_GKV_KATALOG = [
+  eintrag('X3010', 'Erstdiagnostik', 'Erstdiagnostik (60 Min)', 60, { '2026-07-01': 120.86 }),
+  eintrag('X3011', 'Bedarfsdiagnostik', 'Bedarfsdiagnostik (30 Min)', 30, { '2026-07-01': 60.43 }),
+  eintrag('X3102', 'Einzel 30', 'Einzeltherapie 30 Min', 30, { '2026-07-01': 57.06 }),
+  eintrag('X3103', 'Einzel 45', 'Einzeltherapie 45 Min', 45, { '2026-07-01': 76.06 }),
+  eintrag('X3104', 'Einzel 60', 'Einzeltherapie 60 Min', 60, { '2026-07-01': 95.10 }),
+];

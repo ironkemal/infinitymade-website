@@ -95,3 +95,13 @@ test('kuerzel bleibt in der Podologie leer — sonst zeigt das Dropdown `kuerzel
 test('78003/78006 (Maßnahmen-HPNR, nicht abrechenbar) kommen nie in den Katalog', () => {
   assert.ok(PODO.every(z => !/^7800\d$/.test(z.code)));
 });
+
+test('Ergo und Logo sind in der Suche: per Code und Text, nur im eigenen Bereich', () => {
+  assert.ok(suche('X4102', '2026-09-21', 'ergotherapie').includes('X4102'));
+  assert.ok(suche('Hirnleistungstraining', '2026-09-21', 'ergotherapie').length >= 2);
+  assert.ok(suche('Einzeltherapie 45', '2026-09-21', 'logopaedie').includes('X3103'));
+  assert.deepEqual(suche('X4102', '2026-09-21', 'logopaedie'), []);
+  assert.deepEqual(suche('X0501', '2026-09-21', 'ergotherapie'), []);
+  // Vor Vertragsbeginn (01.07.2026) gibt es keine Treffer, statt alter oder geratener Preise.
+  assert.deepEqual(suche('X4102', '2026-06-30', 'ergotherapie'), []);
+});

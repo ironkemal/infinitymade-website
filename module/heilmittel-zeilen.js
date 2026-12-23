@@ -6,7 +6,7 @@
  * nur für Physiotherapie und Ergotherapie.
  */
 
-import { kuerzelAusKatalog } from './heilmittel-kuerzel.js?v=20261103q';
+import { kuerzelAusKatalog } from './heilmittel-kuerzel.js?v=20261224er1';
 
 export function normalizeBereich(bereich) {
   const b = String(bereich || '').trim().toLowerCase();
@@ -142,7 +142,7 @@ export function pruefeHeilmittelZeilen({ bereich, zeilen = [], ergaenzend = null
 function extrahiereCodeOderKuerzel(item) {
   if (!item) return { code: '', kuerzel: '' };
   let c = String(item.code || item.heilmittel_position || '').trim().toUpperCase();
-  if (/^[1268]\d{4}$/.test(c)) {
+  if (/^[123568]\d{4}$/.test(c)) {
     c = 'X' + c.slice(1);
   }
   if (!c) {
@@ -150,7 +150,7 @@ function extrahiereCodeOderKuerzel(item) {
     const m = text.match(/^(X\d{4}|\d{5})/i);
     if (m) {
       let cm = m[1].toUpperCase();
-      if (/^[1268]\d{4}$/.test(cm)) cm = 'X' + cm.slice(1);
+      if (/^[123568]\d{4}$/.test(cm)) cm = 'X' + cm.slice(1);
       c = cm;
     }
   }

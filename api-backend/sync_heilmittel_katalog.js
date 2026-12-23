@@ -11,6 +11,7 @@
  *   node sync_heilmittel_katalog.js           # schreiben (DB-Zugriff)
  *   node sync_heilmittel_katalog.js --check   # nur prüfen (Drift-Test, CI-tauglich, DB-Zugriff)
  *   node sync_heilmittel_katalog.js --sql     # INSERT ... ON CONFLICT nach stdout — KEIN DB-Zugriff
+ *   node sync_heilmittel_katalog.js --sql --bereich=ergotherapie,logopaedie   # nur diese Bereiche
  *
  * Bei --check ist Exit-Code 1 = DB weicht von den Codedateien ab.
  *
@@ -27,9 +28,17 @@
 
 import { PHYSIO_PREISFENSTER } from './billing/codes/physio_positions.js';
 import { PODOLOGIE_PREISFENSTER } from './billing/codes/podologie_positions.js';
+import { ERGO_PREISFENSTER } from './billing/codes/ergo_positions.js';
+import { LOGO_PREISFENSTER } from './billing/codes/logo_positions.js';
 
 const CHECK_ONLY = process.argv.includes('--check');
 const SQL_ONLY = process.argv.includes('--sql');
+const NUR_BEREICHE = process.argv.find(a => a.startsWith('--bereich='))?.slice('--bereich='.length).split(',') || null;
+if (NUR_BEREICHE && !SQL_ONLY) {
+  // Beim Schreiben gälten sonst alle anderen Bereiche als überzählig und würden gelöscht.
+  console.error('✗ --bereich geht nur zusammen mit --sql');
+  process.exit(1);
+}
 
 // Supabase-Client nur bauen, wenn er auch gebraucht wird — --sql läuft ohne
 // SUPABASE_URL/SERVICE_ROLE_KEY (genau der CI-Kontext, für den es gedacht ist),
@@ -121,6 +130,39 @@ function podoRows() {
   }));
 }
 
+/**
+ * Ergo und Logo: eine Zeile je Position und Preisfenster, gueltig_ab wie in der Codedatei. Kein
+ * Kürzel — für beide Bereiche ist keins belegt, die Suche zeigt dann den X-Code.
+ * @param {'ergotherapie' | 'logopaedie'} bereich  Wert, mit dem search_heilmittel() filtert
+ * @param {ReadonlyArray<{ gueltig_ab: string, gueltig_bis: string, positionen: readonly Record<string, any>[] }>} fenster
+ */
+function ergoLogoRows(bereich, fenster) {
+  return fenster.flatMap(f => f.positionen.map((p, i) => ({
+    code:            p.x,
+    bereich,
+    label:           p.label,
+    kuerzel:         null,
+    kategorie:       p.kat || null,
+    diagnosegruppen: null,
+    preis_eur:       p.preis ?? null,       // X4405/X4406: Vertrag nennt keinen Festpreis
+    zuzahlung_eur:   p.zuzahlung ?? null,
+    dauer:           p.dauer || null,
+    gueltig_ab:      f.gueltig_ab,
+    gueltig_bis:     f.gueltig_bis,
+    deprecated:      false,
+    ungueltig_ab:    null,
+    ersetzt_durch:   null,
+    max_pro_tag:     null,
+    max_pro_termin:  null,
+    notiz:           null,
+    gruppe:          !!p.gruppe,
+    telemed:         !!p.telemed,
+    sort:            i,
+  })));
+}
+const ergoRows = () => ergoLogoRows('ergotherapie', ERGO_PREISFENSTER);
+const logoRows = () => ergoLogoRows('logopaedie', LOGO_PREISFENSTER);
+
 const KEY = (/** @type {Record<string, any>} */ r) => `${r.bereich}|${r.code}|${r.gueltig_ab}`;
 
 // Spaltenreihenfolge — muss mit db/migrations/0012_seed_heilmittel_katalog.sql
@@ -164,7 +206,9 @@ function normalise(r) {
 }
 
 async function main() {
-  const want = [...physioRows(), ...podoRows()];
+  const alle = [...physioRows(), ...podoRows(), ...ergoRows(), ...logoRows()];
+  const want = NUR_BEREICHE ? alle.filter(r => NUR_BEREICHE.includes(r.bereich)) : alle;
+  if (!want.length) { console.error('✗ --bereich trifft keine Position'); process.exit(1); }
   const dupes = want.length - new Set(want.map(KEY)).size;
   if (dupes) { console.error(`✗ ${dupes} doppelte Schlüssel in den Codedateien`); process.exit(1); }
 
@@ -193,7 +237,7 @@ async function main() {
     return h && normalise(h) !== normalise(r);
   });
 
-  console.log(`Codedateien: ${want.length} Positionen  (Physio ${physioRows().length}, Podologie ${podoRows().length})`);
+  console.log(`Codedateien: ${want.length} Positionen  (Physio ${physioRows().length}, Podologie ${podoRows().length}, Ergo ${ergoRows().length}, Logo ${logoRows().length})`);
   console.log(`Datenbank:   ${(have || []).length} Zeilen`);
   console.log(`fehlend ${missing.length} · überzählig ${extra.length} · abweichend ${changed.length}`);
 

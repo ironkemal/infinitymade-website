@@ -27,7 +27,10 @@ import { verordnungsartFuer, verordnungsbesonderheitFuer, heilmittelBereichFuer,
 import { validatePhysioAbrechnung } from '../dta/physio-verfahren.js';
 // Preise/Zuzahlung kommen ab Aufgabe 2 ausschliesslich über preise/resolver.js.
 // Aus den Katalogen wird hier nur noch gebraucht, was nichts mit Geld zu tun hat.
-import { resolvePositionsnummer, PHYSIO_POSITIONS, fensterFuerDatum } from '../codes/physio_positions.js';
+import {
+  FACHBEREICHE, fachbereichAusSektor, sektorDerVerordnung, gemeinsamerSektor,
+  positionsnummerFuer, preisfensterFuer, findeBereichPosition,
+} from '../codes/fachbereich.js';
 import { podoPositionsnummer } from '../codes/podo_positionsnummer.js';
 import {
   PODOLOGIE_PREISFENSTER,
@@ -58,7 +61,7 @@ import { baueZuBelegZeile, zuDruckDaten, zuBelegVeraltet, baueGegenbeleg, ladeAk
 import { haengeBefreiungenAn, zuzahlungFuerKassendatei } from '../zuzahlung/tagesstatus.js';
 import { resolvePreis } from '../preise/resolver.js';
 import { physioLeistungszeilen } from '../codes/physio-leistungszeilen.js';
-import { SOLL_SITZUNGSFELDER, ermittleZuzahlungSoll, ladeVerordnungFuerSoll } from '../zuzahlung/verordnung-soll.js';
+import { SOLL_SITZUNGSFELDER, ermittleZuzahlungSoll, ladeVerordnungFuerSoll, preisFehltErgoLogo } from '../zuzahlung/verordnung-soll.js';
 import { validateBelegEntry, generateCsvString, stornierteZuzahlungIdsAusHistorie, offeneZuzahlungsBelege } from '../belegliste/helper.js';
 import {
   istEinreichbar, einreichbarFilterAbrechnungStatus,
@@ -73,7 +76,7 @@ import { ikFehltAntwort } from '../utils/ik-fehlt.js';
 import { kartenIkFehler } from '../utils/karten-ik.js';
 import { kostentraegerFrischAbleiten, kostentraegerIkZurueckschreiben, kostentraegerGeaendertAntwort } from '../utils/kostentraeger-frisch.js';
 import {
-  legsFuer, LEGS_BY_FACHBEREICH,
+  legsFuer,
   abrechnungscodeAusLegs, tarifkennzeichenAusLegs,
 } from '../codes/legs.js';
 // § 302-Echtbetrieb, Schritt 1.7 — Betriebsart je (Inhaber × Datenannahmestelle).
@@ -287,18 +290,18 @@ const PRAXIS_DRUCK_FELDER = 'steuernummer, ust_id, iban, bic, bank_name, email, 
 // Beide Teile müssen aus derselben Quelle stammen; sie vorher getrennt zu
 // bestimmen (Code hier, Tarifkennzeichen aus der PLZ) war genau der Fehler.
 //
-// `sector` ist der Wert aus profiles.sector. Unbekannte Werte werden wie
-// Physio behandelt — das war schon vorher so und ist der häufigste Fall.
-function legsFuerSector(sector) {
-  const bereich = LEGS_BY_FACHBEREICH[sector] ? sector : 'physiotherapy';
-  return legsFuer(bereich);
+// `sector` ist der Wert aus profiles.sector oder der Bereich der Verordnung. Leer und
+// Alt-Sektoren sind Physio, ein unbekannter Wert wirft 422 (codes/fachbereich.js).
+// `legsOpts` = { status, qualifikation } für Logopädie 23/24/25 und Krankenhaus/Kur 27/28.
+function legsFuerSector(sector, legsOpts = {}) {
+  return legsFuer(FACHBEREICHE[fachbereichAusSektor(sector)].sektor, legsOpts);
 }
 
 // Abrechnungscode je Leistungsbereich (Anlage 3: 71 = Podologe, 22 = Physio).
 // Vorher an drei Stellen als '22' fest kodiert — in der Podologie zog das
 // stillschweigend den falschen Katalogausschnitt und damit den falschen Preis.
-function abrechnungscodeFuer(sector) {
-  return abrechnungscodeAusLegs(legsFuerSector(sector));
+function abrechnungscodeFuer(sector, legsOpts = {}) {
+  return abrechnungscodeAusLegs(legsFuerSector(sector, legsOpts));
 }
 
 /**
@@ -318,6 +321,7 @@ function abrechnungscodeFuer(sector) {
  */
 export async function bereichFuerAbrechnung(supabase, abrechnung, { tenantId = null, tenantSector = null } = {}) {
   // 1. Belege prüfen: abrechnung_zeile oder prescriptions
+  let beleg = null;
   if (abrechnung?.id) {
     const { data: zeile } = await supabase
       .from('abrechnung_zeile')
@@ -329,6 +333,7 @@ export async function bereichFuerAbrechnung(supabase, abrechnung, { tenantId = n
     if (zeile?.therapie_bereich === 'podo') {
       return { bereich: 'podologie', eigenerAbrechnungscode: '71' };
     }
+    beleg = zeile;
 
     if (!zeile) {
       const { data: rx } = await supabase
@@ -341,6 +346,7 @@ export async function bereichFuerAbrechnung(supabase, abrechnung, { tenantId = n
       if (rx?.therapie_bereich === 'podo') {
         return { bereich: 'podologie', eigenerAbrechnungscode: '71' };
       }
+      beleg = rx;
     }
   }
 
@@ -358,7 +364,8 @@ export async function bereichFuerAbrechnung(supabase, abrechnung, { tenantId = n
     }
   }
 
-  sector = sector || 'physiotherapy';
+  // Der Bereich der Belege geht vor, der Sektor der Praxis füllt nur auf.
+  sector = sektorDerVerordnung(beleg, sector || 'physiotherapy');
   if (sector === 'podologie') {
     return { bereich: 'podologie', eigenerAbrechnungscode: '71' };
   }
@@ -555,7 +562,8 @@ function buildBelegnummer(row, patientennummer) {
 // Das war falsch (LEGS kommt aus dem Vertrag, nicht aus der PLZ) und ist
 // entfernt. `tariffs` (heilmittel_tarif-Override) ebenso entfernt (13.09.2026,
 // O-96) — resolvePreis() liest nur noch den Katalog, siehe dessen Kopfkommentar.
-function mapPrescriptionToDtaShape(rx, lead, doctor, therapistCerts = null, sector = 'physiotherapy') {
+// `praxisSektor` gilt nur, wenn die Verordnung keinen Bereich trägt. `legsOpts` siehe legsFuerSector().
+function mapPrescriptionToDtaShape(rx, lead, doctor, therapistCerts = null, praxisSektor = 'physiotherapy', legsOpts = {}) {
   if (!rx.kostentraeger_ik) {
     const err = new Error('Privat-Patienten können nicht über §302 DTA abgerechnet werden.');
     err.status = 422;
@@ -577,7 +585,13 @@ function mapPrescriptionToDtaShape(rx, lead, doctor, therapistCerts = null, sect
   // Karten-IK ist Mussfeld (SLGA/SLLA-FKT) — kein Rückfall auf kostentraeger_ik (gkv-302, 30.09.2026).
   const kartenIkErr = kartenIkFehler(rx, np);
   if (kartenIkErr) throw kartenIkErr;
-  const abrechnungscode = abrechnungscodeFuer(sector);
+  const sector = sektorDerVerordnung(rx, praxisSektor);
+  const bereich = fachbereichAusSektor(sector);
+  if (bereich === 'podo') {
+    const e = new Error(`Verordnung ${rx.id.slice(0, 8)} ist eine podologische Verordnung. Bitte über die Podologie-Abrechnung einreichen.`);
+    e.status = 422; e.code = 'PODOLOGIE_FALSCHER_ABRECHNUNGSWEG'; throw e;
+  }
+  const abrechnungscode = abrechnungscodeFuer(sector, legsOpts);
 
   // Resolve Positionsnummer (template like 'X0501' or stored numeric).
   const stored = rx.heilmittel_position;
@@ -585,7 +599,7 @@ function mapPrescriptionToDtaShape(rx, lead, doctor, therapistCerts = null, sect
     const e = new Error(`prescription ${rx.id.slice(0, 8)}: heilmittel_position fehlt`);
     e.status = 422; throw e;
   }
-  const resolvedPos = resolvePositionsnummer(stored, abrechnungscode);
+  const resolvedPos = positionsnummerFuer(bereich, stored, abrechnungscode);
 
   // Aufsteigend sortiert — die DB liefert keine feste Reihenfolge
   // (fonksiyon-ustasi-Fund, O-101, 14.09.2026).
@@ -630,7 +644,7 @@ function mapPrescriptionToDtaShape(rx, lead, doctor, therapistCerts = null, sect
   // Je Sitzung: vorrangig (+ Doppelbehandlung als Anzahl 2), ggf. ergänzendes
   // Heilmittel und Hausbesuch-Pauschale — billing/codes/physio-leistungszeilen.js,
   // dieselbe Quelle wie der ZU-Beleg (27.10.2026, gkv-302).
-  const sessions = physioLeistungszeilen(rx, doneSessions).map(z => {
+  const sessions = physioLeistungszeilen(rx, doneSessions, bereich).map(z => {
     const s = z.session;
     const booking = s.bookings || s.booking_id || {};
     const service = booking.services || booking.service_id || booking.service || {};
@@ -647,7 +661,7 @@ function mapPrescriptionToDtaShape(rx, lead, doctor, therapistCerts = null, sect
     // Preis + Zuzahlung zentral (billing/preise/resolver.js) — derselbe Aufruf,
     // den auch die Druckrouten benutzen. Vorher liefen beide Wege auseinander.
     const { preis_eur: einzelbetrag, zuzahlung_eur: zuzahlungProPos } = resolvePreis({
-      bereich: sector === 'podologie' ? 'podologie' : 'physiotherapie',
+      bereich,
       code: z.code,
       datum: dateStr,
       verordnungsdatum: rx.ausstellungsdatum || null,
@@ -656,7 +670,7 @@ function mapPrescriptionToDtaShape(rx, lead, doctor, therapistCerts = null, sect
     });
 
     return {
-      positionsnummer: z.code === stored ? resolvedPos : resolvePositionsnummer(z.code, abrechnungscode),
+      positionsnummer: z.code === stored ? resolvedPos : positionsnummerFuer(bereich, z.code, abrechnungscode),
       datumLeistung: dateStr,
       anzahl: z.anzahl,
       einzelbetrag,
@@ -766,7 +780,7 @@ function mapPrescriptionToDtaShape(rx, lead, doctor, therapistCerts = null, sect
     tarif: {
       abrechnungscode,
       // Aus demselben LEGS wie der Abrechnungscode — nicht aus der PLZ.
-      tarifkennzeichen: tarifkennzeichenAusLegs(legsFuerSector(sector)),
+      tarifkennzeichen: tarifkennzeichenAusLegs(legsFuerSector(sector, legsOpts)),
     },
     sessions,
   };
@@ -853,7 +867,7 @@ async function physioPublikationV1Create({ req, res, userId, tenantId, profile, 
   const sitzungsIds = rxRows.map((r, i) => {
     const done = (r.prescription_sessions || []).filter(s => s.status === 'done')
       .sort((a, b) => (a.done_at || '').localeCompare(b.done_at || ''));
-    const ids = physioLeistungszeilen(r, done).map(z => z.sessionId);
+    const ids = physioLeistungszeilen(r, done, fachbereichAusSektor(sektorDerVerordnung(r, tenantSector))).map(z => z.sessionId);
     if (ids.length !== prescriptions[i].sessions.length) {
       throw Object.assign(new Error('Sitzungszuordnung der Verordnung nicht eindeutig.'), { status: 422, code: 'PHYSIO_SITZUNGSZUORDNUNG' });
     }
@@ -1094,15 +1108,14 @@ router.post('/abrechnung/create', async (req, res) => {
     // `kostentraeger.das_ik`. Die alte Spalte ist für alle echten Zeilen NULL;
     // der Empfänger fiel damit still auf die Kassen-IK selbst zurück — also auf
     // eine Adresse, die keine Datenannahmestelle ist.
-    const das = await ladeAnnahmestelle(supabase, {
+    const ladeDas = async (sektor) => ladeAnnahmestelle(supabase, {
       kostentraegerIk,
-      bereich:                tenantSector,
-      eigenerAbrechnungscode: abrechnungscodeFuer(tenantSector),
+      bereich:                sektor,
+      eigenerAbrechnungscode: abrechnungscodeFuer(sektor),
       bundeslandVkg:          await ladePraxisBundeslandVkg(tenantId),
     });
+    let das = await ladeDas(tenantSector);
     if (!das.ok) return annahmestelleFehlt(res, { ik: kostentraegerIk, name: kk.name });
-    const dasIk   = das.ik;
-    const dasName = das.name || kk.name;
 
     // ---- fetch therapist certificates ----
     const { data: certs } = await supabase
@@ -1160,6 +1173,15 @@ router.post('/abrechnung/create', async (req, res) => {
     }
     const externKonflikt = externAbgerechnetKonflikt(rxRows);
     if (externKonflikt) return res.status(409).json(externKonflikt);
+    // Abrechnungscode und Annahmestelle folgen den Verordnungen, nicht der Praxis (Praxis mit zwei
+    // Fachbereichen). Podologische Zeilen weist die Schleife unten mit eigener Meldung ab.
+    const rechnungsSektor = gemeinsamerSektor(rxRows.filter(r => r.therapie_bereich !== 'podo'), tenantSector);
+    if (rechnungsSektor !== tenantSector) {
+      das = await ladeDas(rechnungsSektor);
+      if (!das.ok) return annahmestelleFehlt(res, { ik: kostentraegerIk, name: kk.name });
+    }
+    const dasIk   = das.ik;
+    const dasName = das.name || kk.name;
     // Die Physio-Reservierung braucht die Zertifikatzeile. Entwürfe bleiben schreibfrei.
     if (ikAusProfil) {
       await supabase.from('terapeut_zertifikat').upsert({
@@ -1197,7 +1219,7 @@ router.post('/abrechnung/create', async (req, res) => {
       // Physio-Publikation v1 (Flag): Replay mit gleichem Idempotency-Key trifft Rezepte, die nicht mehr 'bereit' sind;
       // der Dauerclaim in abrechnung_idempotency_reserve/finalize schuetzt dann statt dieser Vorpruefung.
       if (r.abrechnung_status && r.abrechnung_status !== 'bereit'
-        && !(physioPublikationAktiv() && ['physiotherapy', 'physiotherapie', 'physio'].includes(String(tenantSector).toLowerCase()))) {
+        && !(physioPublikationAktiv() && ['physiotherapy', 'physiotherapie', 'physio'].includes(String(rechnungsSektor).toLowerCase()))) {
         return res.status(409).json({ error: `Rezept ${r.id.slice(0,8)} ist bereits in einer Abrechnung (${r.abrechnung_status}).` });
       }
       // Therapiebericht: Hinweis, kein Riegel. Das Kreuz auf der Verordnung sagt
@@ -1221,16 +1243,16 @@ router.post('/abrechnung/create', async (req, res) => {
     }
 
     // Physio-Publikation v1: nur mit Flag UND Physio-Sektor; sonst Legacy unveraendert.
-    if (physioPublikationAktiv() && ['physiotherapy', 'physiotherapie', 'physio'].includes(String(tenantSector).toLowerCase())) {
+    if (physioPublikationAktiv() && ['physiotherapy', 'physiotherapie', 'physio'].includes(String(rechnungsSektor).toLowerCase())) {
       return await physioPublikationV1Create({
         req, res, userId: u.user.id, tenantId, profile, cert, kk, kostentraegerIk, dasIk, dasName, das, rxRows,
-        therapistCerts, tenantSector, berichtUebersteuert, berichtGrund, ktWarnungen,
+        therapistCerts, tenantSector: rechnungsSektor, berichtUebersteuert, berichtGrund, ktWarnungen,
       });
     }
 
     // ---- map prescriptions ---- (vor der Nummernvergabe: ein 422 darf keine Nummer verbrauchen)
     await haengeBefreiungenAn(supabase, tenantId, rxRows);
-    const prescriptions = rxRows.map(r => mapPrescriptionToDtaShape(r, r.leads, r.aerzte, therapistCerts, tenantSector));
+    const prescriptions = rxRows.map(r => mapPrescriptionToDtaShape(r, r.leads, r.aerzte, therapistCerts, rechnungsSektor));
 
     // ---- numbering ----
     const now = new Date();
@@ -1423,8 +1445,8 @@ router.post('/abrechnung/create', async (req, res) => {
         ik:       cert.ik_nummer,
       },
       sammelRechnungsnummer,
-      bereich:                tenantSector,
-      eigenerAbrechnungscode: abrechnungscodeFuer(tenantSector),
+      bereich:                rechnungsSektor,
+      eigenerAbrechnungscode: abrechnungscodeFuer(rechnungsSektor),
     });
 
     const begleitPath = `${tenantId}/${datePath}/${ab.id}/begleitzettel.html`;
@@ -3056,22 +3078,39 @@ router.get('/positions', async (req, res) => {
     // Bis 09.12.2026 immer das NEUESTE Fenster — mit dem Fenster ab 01.01.2027
     // hätte die Abrechnungs-Vorschau schon im Dezember 2027er-Preise gezeigt.
     const stichtag = /^\d{4}-\d{2}-\d{2}$/.test(String(req.query?.date || '')) ? String(req.query.date) : berlinHeute();
-    const { fenster } = fensterFuerDatum(stichtag);
+    // Liste des eigenen Fachbereichs (?bereich=… oder Sektor der Praxis). Die Podologie hat ihre
+    // eigene Route und bekommt hier wie bisher die Physio-Liste.
+    let sektor = typeof req.query?.bereich === 'string' ? req.query.bereich : '';
+    if (!sektor) {
+      const { data: profil, error: profilErr } = await supabase
+        .from('profiles').select(kontoZugangSelect('sector')).eq('id', u.user.id).maybeSingle();
+      if (profilErr) throw profilErr;
+      sektor = profil?.sector || '';
+      if (profil?.role === 'employee' && profil.owner_id) {
+        const { data: inhaber } = await supabase.from('profiles').select('sector').eq('id', profil.owner_id).maybeSingle();
+        sektor = inhaber?.sector || sektor;
+      }
+    }
+    const kanon = fachbereichAusSektor(sektor);
+    const alleFenster = preisfensterFuer(kanon === 'podo' ? 'physio' : kanon);
+    const fenster = alleFenster.find(f => f.gueltig_ab <= stichtag && f.gueltig_bis >= stichtag)
+      || (stichtag < alleFenster[0].gueltig_ab ? alleFenster[0] : alleFenster[alleFenster.length - 1]);
     const list = fenster.positionen.map(p => ({
       x:         p.x,
       label:     p.label,
       kat:       p.kat,
       preis:     p.preis,
       zuzahlung: p.zuzahlung,                  // Betrag je Einheit, null = frei
-      zuzahlung_frei: p.zuzahlung === null,    // explizit: "frei" ist nicht "unbekannt"
+      zuzahlung_frei: p.zuzahlung === null && p.preis !== null,  // explizit: "frei" ist nicht "unbekannt"
       gruppe:    !!p.gruppe,
       telemed:   !!p.telemed,
     }));
     res.set('Cache-Control', 'private, max-age=3600');
+    res.set('Vary', 'Authorization');   // Liste hängt am Konto: Kontowechsel im selben Browser
     return res.json({ ok: true, positions: list, gueltig_ab: fenster.gueltig_ab, gueltig_bis: fenster.gueltig_bis });
   } catch (e) {
     console.error('[billing/positions]', e);
-    return res.status(500).json({ error: e.message });
+    return res.status(e.status || 500).json({ error: e.message });
   }
 });
 
@@ -3133,21 +3172,10 @@ router.patch('/prescription/:id/position', async (req, res) => {
     if (!position || typeof position !== 'string') {
       return res.status(400).json({ error: 'position required (X-template, e.g. "X0501")' });
     }
-    // Validate against the static list — accept template (X0501) or resolved (20501).
-    const entry = PHYSIO_POSITIONS.find(p => p.x === position)
-      || (/^\d{5}$/.test(position)
-            ? PHYSIO_POSITIONS.find(p => p.x === 'X' + position.slice(1))
-            : null);
-    if (!entry) {
-      return res.status(400).json({ error: `Unknown Positionsnummer: ${position}` });
-    }
-    // Persist template form (X-prefixed) — DTA builder resolves prefix per Abrechnungscode.
-    const storeValue = entry.x;
-
     // Tenant + status guard: only the owner's prescriptions, only while still 'bereit'.
     const { data: rx, error: rxErr } = await supabase
       .from('prescriptions')
-      .select('id, owner_id, abrechnung_status')
+      .select('id, owner_id, abrechnung_status, therapie_bereich')
       .eq('id', req.params.id)
       .maybeSingle();
     if (rxErr || !rx) return res.status(404).json({ error: 'Prescription not found' });
@@ -3157,6 +3185,26 @@ router.patch('/prescription/:id/position', async (req, res) => {
         error: `Prescription nicht mehr änderbar (status: ${rx.abrechnung_status || 'offen'})`,
       });
     }
+
+    // Gegen die Liste des eigenen Fachbereichs prüfen — Vorlage (X0501) oder Nummer (20501).
+    let sektor = rx.therapie_bereich;
+    if (!sektor) {
+      const { data: inhaber, error: inhaberErr } = await supabase.from('profiles').select('sector').eq('id', tenantId).maybeSingle();
+      if (inhaberErr) throw inhaberErr;
+      sektor = inhaber?.sector;
+    }
+    const kanon = fachbereichAusSektor(sektor);
+    const listenBereich = kanon === 'podo' ? 'physio' : kanon;
+    const neuestesFenster = preisfensterFuer(listenBereich).at(-1).positionen;
+    const eigeneNummer = /^\d{5}$/.test(position)
+      && (listenBereich === 'physio' || !!findeBereichPosition(listenBereich, position));
+    const entry = neuestesFenster.find(p => p.x === position)
+      || (eigeneNummer ? neuestesFenster.find(p => p.x === 'X' + position.slice(1)) : null);
+    if (!entry) {
+      return res.status(400).json({ error: `Unknown Positionsnummer: ${position}` });
+    }
+    // Persist template form (X-prefixed) — DTA builder resolves prefix per Abrechnungscode.
+    const storeValue = entry.x;
 
     const { error: upErr } = await supabase
       .from('prescriptions')
@@ -3172,7 +3220,7 @@ router.patch('/prescription/:id/position', async (req, res) => {
     });
   } catch (e) {
     console.error('[billing/prescription/position]', e);
-    return res.status(500).json({ error: e.message });
+    return res.status(e.status || 500).json({ error: e.message });
   }
 });
 
@@ -3255,7 +3303,7 @@ router.get('/prescription/:id/zuzahlungsrechnung', async (req, res) => {
     try { zuSoll = await ermittleZuzahlungSoll({ supabase, rx, tenantId, sector: tenantSector }); }
     catch (e) { console.error('[zuzahlungsrechnung/soll]', e?.code || e?.name || 'Fehler'); return res.status(e?.status || 500).type('text/plain').send(e?.status ? e.message : 'Behandlungen konnten nicht geladen werden'); }
     if (zuSoll.quelle === 'keine_gesetzliche') return res.status(422).type('text/plain').send(KEINE_GESETZLICHE_ZUZAHLUNG);
-    if (zuSoll.volleMenge && zuSoll.unbekannt) return res.status(422).type('text/plain').send(PREIS_FEHLT);
+    if ((zuSoll.volleMenge && zuSoll.unbekannt) || preisFehltErgoLogo(zuSoll, rx, tenantSector)) return res.status(422).type('text/plain').send(PREIS_FEHLT);
     const doneSessions = zuSoll.erbracht.sitzungen.filter(s => !s.geplant);
     const resolvedSessions = zuSoll.zeilen;
     const totals = sollFuerBeleg(zuSoll);
@@ -3268,7 +3316,7 @@ router.get('/prescription/:id/zuzahlungsrechnung', async (req, res) => {
       datum: s.geplant ? null : s.done_at,   // noch nicht erbracht: kein Leistungsdatum behaupten
       ...(s.geplant ? { geplant: true } : {}),
       position: s.code,
-      bezeichnung: label || rx.heilmittel || bereichTexte(tenantSector).leistung,
+      bezeichnung: label || rx.heilmittel || bereichTexte(sektorDerVerordnung(rx, tenantSector)).leistung,
       brutto: preis_eur,
       zuzahlung: (tag_frei || position_frei) ? 0 : zuzahlung_eur
     }));
@@ -3644,13 +3692,13 @@ router.get('/prescription/:id/rechnung', async (req, res) => {
       catch (e) { console.error('[rechnung/print/soll]', e?.code || e?.name || 'Fehler'); return res.status(e?.status || 500).type('text/plain').send(e?.status ? e.message : 'Behandlungen konnten nicht geladen werden'); }
       const resolvedSessions = zuSoll.zeilen;
       if (zuSoll.quelle === 'keine_gesetzliche') return res.status(422).type('text/plain').send(KEINE_GESETZLICHE_ZUZAHLUNG);
-      if (zuSoll.volleMenge && zuSoll.unbekannt) return res.status(422).type('text/plain').send(PREIS_FEHLT);
+      if ((zuSoll.volleMenge && zuSoll.unbekannt) || preisFehltErgoLogo(zuSoll, rx, tenantSector)) return res.status(422).type('text/plain').send(PREIS_FEHLT);
       const totals = sollFuerBeleg(zuSoll);
       const printSessions = resolvedSessions.map(({ session: s, zuzahlung_eur, position_frei, tag_frei, label }) => ({
         datum: s.geplant ? null : s.done_at,
         geplant: !!s.geplant,
         position: s.code,
-        bezeichnung: label || rx.heilmittel || bereichTexte(tenantSector).leistung,
+        bezeichnung: label || rx.heilmittel || bereichTexte(sektorDerVerordnung(rx, tenantSector)).leistung,
         zuzahlung: (tag_frei || position_frei) ? 0 : zuzahlung_eur
       }));
       html = renderRzgQuittung({
@@ -3912,11 +3960,10 @@ router.post('/belegliste', async (req, res) => {
         // Vor jeder Soll-Rechnung und für jeden Fachbereich (Logopädie rechnet keins): Privat, Selbstzahler und BG
         // werden per Rechnung abgerechnet, eine „Zuzahlung“ wäre eine Doppelforderung (gkv-302 16.12.2026).
         if (!hatGesetzlicheZuzahlung(rxSoll)) return res.status(422).json({ error: KEINE_GESETZLICHE_ZUZAHLUNG });
-        if (['podo', 'physio', 'ergo'].includes(rxSoll.therapie_bereich) || !rxSoll.therapie_bereich) {
-          const { data: inhaber, error: inhaberErr } = await supabase.from('profiles').select('sector').eq('id', tenantId).maybeSingle();
-          if (inhaberErr) throw inhaberErr;
-          zuSoll = await ermittleZuzahlungSoll({ supabase, rx: rxSoll, tenantId, sector: inhaber?.sector || null });
-        }
+        const { data: inhaber, error: inhaberErr } = await supabase.from('profiles').select('sector').eq('id', tenantId).maybeSingle();
+        if (inhaberErr) throw inhaberErr;
+        zuSoll = await ermittleZuzahlungSoll({ supabase, rx: rxSoll, tenantId, sector: inhaber?.sector || null });
+        if (preisFehltErgoLogo(zuSoll, rxSoll, inhaber?.sector || null)) return res.status(422).json({ error: PREIS_FEHLT });
         const { data: bisher, error: bisherErr } = await supabase.from('belegliste').select('amount_eur')
           .eq('owner_id', tenantId).eq('prescription_id', prescription_id).in('type', SALDO_BELEGARTEN);
         if (bisherErr) throw bisherErr;
@@ -3928,8 +3975,8 @@ router.post('/belegliste', async (req, res) => {
           ? res.status(422).json({ error: e.message })
           : res.status(503).json({ error: 'Die Zuzahlung konnte gerade nicht geprüft werden. Es wurde nichts gebucht, bitte erneut versuchen.' });
       }
-      // Ohne Vertragspreis im Katalog (z. B. Ergotherapie) gibt es nichts zu vergleichen; Logopädie hat keine
-      // belegte Fälligkeitsregel. Beides bleibt wie bisher ohne Obergrenze.
+      // Physio ohne Vertragspreis im Katalog: nichts zu vergleichen, bleibt ohne Obergrenze. Ergo und Logo ohne
+      // Preis sind oben schon abgewiesen. Logopädie hat keine belegte Fälligkeitsregel, dort keine Obergrenze.
       const pruefbar = zuSoll && (zuSoll.erbracht.podo || (zuSoll.volleMenge && !zuSoll.unbekannt));
       if (pruefbar && Math.round((ist + Number(amount_eur)) * 100) > Math.round(zuSoll.forderung * 100)) {
         const wovon = zuSoll.quelle === 'verordnet' ? 'dieser Verordnung' : 'der erbrachten Behandlungen';
@@ -4231,6 +4278,9 @@ router.post('/abrechnung/preflight', async (req, res) => {
       });
     }
 
+    // Wie /abrechnung/create: eine Datei, ein Fachbereich (gemischt → 400).
+    const rechnungsSektor = gemeinsamerSektor(rxRows, tenantSector);
+
     // gkv-302, 30.09.2026 B1: Kostenträger-IK bei DTA-Erzeugung frisch aus Karten-IK ableiten
     // Preflight: nicht auflösbare Zeilen werden je Zeile gemeldet (kein Abbruch
     // bei der ersten), übrige Zeilen bleiben frisch abgeleitet.
@@ -4267,8 +4317,8 @@ router.post('/abrechnung/preflight', async (req, res) => {
     // gegen einen anderen Empfänger prüft als der spätere Versand, prüft nichts.
     const das = await ladeAnnahmestelle(supabase, {
       kostentraegerIk,
-      bereich:                tenantSector,
-      eigenerAbrechnungscode: abrechnungscodeFuer(tenantSector),
+      bereich:                rechnungsSektor,
+      eigenerAbrechnungscode: abrechnungscodeFuer(rechnungsSektor),
       bundeslandVkg:          await ladePraxisBundeslandVkg(tenantId),
     });
     if (!das.ok) return annahmestelleFehlt(res, { ik: kostentraegerIk, name: kk.name });
@@ -4286,7 +4336,7 @@ router.post('/abrechnung/preflight', async (req, res) => {
     for (const r of rxRows) {
       if (mapFehler.some(m => m.prescriptionId === r.id && m.severity === 'stop')) continue;
       try {
-        prescriptions.push(mapPrescriptionToDtaShape(r, r.leads, r.aerzte, therapistCerts, tenantSector));
+        prescriptions.push(mapPrescriptionToDtaShape(r, r.leads, r.aerzte, therapistCerts, rechnungsSektor));
       } catch (e) {
         if (!e.status) throw e;
         mapFehler.push({ prescriptionId: r.id, severity: 'stop', code: e.code || 'MAPPING', text: e.message });
@@ -5373,7 +5423,7 @@ router.post('/abrechnung/korrektur', async (req, res) => {
       // Preiskatalogen. Getrennte Dateien, getrennte Läufe.
       return res.status(400).json({ error: 'Eine Korrekturrechnung kann nicht Podologie und Physio/Ergo/Logo mischen.' });
     }
-    const bereich = istPodo ? 'podologie' : tenantSector;
+    const bereich = istPodo ? 'podologie' : gemeinsamerSektor(zeilen, tenantSector);
 
     // ---- IK der Praxis ----
     let { data: cert, error: certErr } = await supabase
@@ -5401,7 +5451,7 @@ router.post('/abrechnung/korrektur', async (req, res) => {
     if (!kk) return res.status(400).json({ error: 'Krankenkasse unbekannt.' });
     const das = await ladeAnnahmestelle(supabase, {
       kostentraegerIk, bereich,
-      eigenerAbrechnungscode: istPodo ? '71' : abrechnungscodeFuer(tenantSector),
+      eigenerAbrechnungscode: istPodo ? '71' : abrechnungscodeFuer(bereich),
       bundeslandVkg: await ladePraxisBundeslandVkg(tenantId),
     });
     if (!das.ok) return annahmestelleFehlt(res, { ik: kostentraegerIk, name: kk.name });
@@ -5490,7 +5540,7 @@ router.post('/abrechnung/korrektur', async (req, res) => {
       quellen.push(rx);
       const p = istPodo
         ? mapVerordnungToDtaShape(rx, rx.leads, rx.aerzte, behByVord[rx.id] || [])
-        : mapPrescriptionToDtaShape(rx, rx.leads, rx.aerzte, therapistCerts, tenantSector);
+        : mapPrescriptionToDtaShape(rx, rx.leads, rx.aerzte, therapistCerts, bereich);
       // Die Belegnummer ist eingefroren und MUSS die alte bleiben: die Kasse
       // ordnet die Korrektur nur darüber zu (Kap. 7.3).
       p.patient.belegnummer = z.belegnummer;
@@ -5614,7 +5664,7 @@ router.post('/abrechnung/korrektur', async (req, res) => {
       },
       sammelRechnungsnummer,
       bereich,
-      eigenerAbrechnungscode: istPodo ? '71' : abrechnungscodeFuer(tenantSector),
+      eigenerAbrechnungscode: istPodo ? '71' : abrechnungscodeFuer(bereich),
     });
     const begleitPath = `${tenantId}/${datePath}/${ab.id}/begleitzettel.html`;
     const upBeg = await supabase.storage.from('abrechnungen')

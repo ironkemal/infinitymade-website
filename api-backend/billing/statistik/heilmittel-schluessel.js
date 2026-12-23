@@ -4,8 +4,8 @@
 // Krankengymnastik (KG) Einzel (8)" und „Krankengymnastik Einzel (4)" —, weil nach dem
 // Freitext `prescriptions.heilmittel` gezählt wurde und der je nach Erfassungsweg anders lautet.
 // Jetzt zählt die Positionsnummer (aus heilmittel_items, sonst aus dem Text, sonst aus
-// heilmittel_position); die Bezeichnung kommt aus dem Physio-Katalog. Podologie unverändert.
-import { findPosition } from '../codes/physio_positions.js';
+// heilmittel_position); die Bezeichnung kommt aus dem Katalog des Bereichs. Podologie unverändert.
+import { fachbereichKanon, findeBereichPosition } from '../codes/fachbereich.js';
 
 const X_CODE = /\bX\d{4}\b/;
 
@@ -15,11 +15,22 @@ function ohneCode(text) {
 }
 
 /**
+ * Position aus der Liste des Bereichs der Verordnung (ohne Angabe Physio).
+ * @param {unknown} therapieBereich
+ * @param {string} code
+ */
+function position(therapieBereich, code) {
+  const b = fachbereichKanon(therapieBereich);
+  return findeBereichPosition(b === 'ergo' || b === 'logo' ? b : 'physio', code);
+}
+
+/**
+ * @param {unknown} therapieBereich
  * @param {string} code  Vorlage X0501
  * @param {unknown} [bezeichnung]
  */
-function anzeige(code, bezeichnung) {
-  const label = findPosition(code)?.label || ohneCode(bezeichnung);
+function anzeige(therapieBereich, code, bezeichnung) {
+  const label = position(therapieBereich, code)?.label || ohneCode(bezeichnung);
   return label ? `${code} ${label}` : code;
 }
 
@@ -37,13 +48,13 @@ export function heilmittelSchluessel(rx) {
   const aus = [];
   for (const i of items) {
     const code = String(i?.code || '').match(X_CODE)?.[0] || String(i?.bezeichnung || '').match(X_CODE)?.[0];
-    const wert = code ? anzeige(code, i?.bezeichnung) : ohneCode(i?.bezeichnung || i?.code);
+    const wert = code ? anzeige(rx?.therapie_bereich, code, i?.bezeichnung) : ohneCode(i?.bezeichnung || i?.code);
     if (wert && !aus.includes(wert)) aus.push(wert);
   }
   if (aus.length) return aus;
   const ausText = String(rx?.heilmittel || '').match(X_CODE)?.[0];
   const ausPosition = /^\d{5}$/.test(String(rx?.heilmittel_position || '')) ? 'X' + String(rx?.heilmittel_position).slice(1) : null;
-  const code = ausText || (ausPosition && findPosition(ausPosition) ? ausPosition : null);
-  if (code) return [anzeige(code, rx?.heilmittel)];
+  const code = ausText || (ausPosition && position(rx?.therapie_bereich, ausPosition) ? ausPosition : null);
+  if (code) return [anzeige(rx?.therapie_bereich, code, rx?.heilmittel)];
   return rx?.heilmittel ? [String(rx.heilmittel)] : [];
 }

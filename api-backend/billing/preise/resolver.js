@@ -33,9 +33,13 @@
 //
 // Quellen der Preise:
 //   Podologie → billing/codes/podologie_positions.js  (GKV Anlage 2, zwei Preisfenster)
-//   Physio    → billing/codes/physio_positions.js     (Bundesvertrag §125, ein Preisfenster)
+//   Physio    → billing/codes/physio_positions.js     (Bundesvertrag §125)
+//   Ergo      → billing/codes/ergo_positions.js       (Bundesvertrag §125, Anlage 2)
+//   Logopädie → billing/codes/logo_positions.js       (Bundesvertrag §125 SSSST, Anlage 2)
+// Welche Liste gilt, entscheidet billing/codes/fachbereich.js. Ein unbekannter Bereich ist ein
+// Fehler, er wird nie still mit Physio-Preisen gerechnet.
 
-import { findPosition } from '../codes/physio_positions.js';
+import { fachbereichKanon, findeBereichPosition } from '../codes/fachbereich.js';
 import { findPodologiePosition, istPodologiePositionZulaessigFuerVerordnung } from '../codes/podologie_positions.js';
 import { resolvePositionZuzahlung } from '../zuzahlung/calculator.js';
 import { istStichtag } from '../../lib/berlin-tag.js';
@@ -49,13 +53,13 @@ const r2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
  * Löst Preis und Zuzahlung einer Position für ein Leistungsdatum auf.
  *
  * @param {object}  [opts]
- * @param {string}  [opts.bereich]        'podologie' | 'physiotherapie'
+ * @param {string | null} [opts.bereich]  jede Schreibweise aus fachbereich.js; leer oder 'praxis' = Physio
  * @param {string}  opts.code             gespeicherter Code ('X0501' oder '78010')
  * @param {string|null} [opts.datum=null] Leistungsdatum ISO. Ohne Angabe: heute bzw.
  *                                        aktuellstes Preisfenster.
  * @param {string|null} [opts.verordnungsdatum=null] Ausstellungsdatum ISO (Podologie § 3a/§ 3b
  *                                        Nagelspangen-Systemwechsel zum 01.10.2025).
- * @param {string}  [opts.abrechnungscode='22']
+ * @param {string}  [opts.abrechnungscode] Standard je Bereich: 22 Physio, 26 Ergo, 23 Logopädie
  * @param {boolean} [opts.abrechnung=false]
  *
  * @returns {{
@@ -70,7 +74,7 @@ export function resolvePreis({
   code,
   datum = null,
   verordnungsdatum = null,
-  abrechnungscode = '22',
+  abrechnungscode,
   abrechnung = false,
 } = /** @type {{ code: string }} */ ({})) {
   if (abrechnung && !istStichtag(datum)) {
@@ -80,12 +84,20 @@ export function resolvePreis({
     error.code = 'PREIS_LEISTUNGSDATUM_UNGUELTIG';
     throw error;
   }
-  const istPodologie = String(bereich || '').toLowerCase() === 'podologie';
+  const fachbereich = fachbereichKanon(bereich) || (['', 'praxis'].includes(String(bereich ?? '').trim().toLowerCase()) ? 'physio' : null);
+  if (!fachbereich) {
+    /** @type {PreisError} */
+    const error = new Error(`Für den Bereich „${bereich}“ gibt es keine Preisliste.`);
+    error.status = 422;
+    error.code = 'PREIS_BEREICH_UNBEKANNT';
+    throw error;
+  }
+  const istPodologie = fachbereich === 'podo';
 
   // 1. Katalogposition — Preisfenster richtet sich immer nach dem Leistungs-/Behandlungsdatum.
-  const katalogPosition = istPodologie
+  const katalogPosition = fachbereich === 'podo'
     ? findPodologiePosition(code, datum || undefined)
-    : findPosition(code, abrechnungscode, datum);
+    : findeBereichPosition(fachbereich, code, abrechnungscode, datum);
 
   if (abrechnung && (!katalogPosition || ('ausserhalb_preisfenster' in katalogPosition && katalogPosition.ausserhalb_preisfenster))) {
     /** @type {PreisError} */
@@ -118,6 +130,16 @@ export function resolvePreis({
     const error = new Error('Positionsnummer passt nicht zur abrechnenden Leistungserbringergruppe.');
     error.status = 422;
     error.code = 'PREIS_POSITION_FALSCHE_LE_GRUPPE';
+    throw error;
+  }
+
+  // Schienen in der Ergotherapie haben laut Anlage 2 keinen festen Preis. 0 € wäre eine falsche
+  // Rechnung, deshalb auch in der Vorschau ein Fehler.
+  if (katalogPosition && katalogPosition.preis == null) {
+    /** @type {PreisError} */
+    const error = new Error(`Für die Position ${code} ist im Vertrag kein fester Preis hinterlegt.`);
+    error.status = 422;
+    error.code = 'PREIS_NICHT_FESTGELEGT';
     throw error;
   }
 

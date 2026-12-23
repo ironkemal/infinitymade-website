@@ -15,8 +15,6 @@ import { parseIsoDatum, pruefeBehandlungsbeginn } from './fristen.js';
 import { blattgebuehrFuer } from '../../billing/zuzahlung/calculator.js';
 import { hoechsteFrequenzProWoche, lhbDgPasst, lhbMaxEinheiten } from './katalogRules.js';
 
-export { hoechsteFrequenzProWoche };
-
 const MAX_WEEKS_PER_VERORDNUNG = 12;
 
 /**

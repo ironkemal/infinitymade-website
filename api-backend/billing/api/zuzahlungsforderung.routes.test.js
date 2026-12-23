@@ -27,8 +27,9 @@ function sha256Hex(buf) {
 /**
  * Erzeugt eine gültige DTA-Datei und passende Mock-Daten für Tests.
  */
-function erstelleTestDta({ claim20 = false } = {}) {
+function erstelleTestDta({ claim20 = false, abrechnungscode = null } = {}) {
   const f = structuredClone(podoFixture);
+  if (abrechnungscode) f.prescriptions[0].tarif = { ...f.prescriptions[0].tarif, abrechnungscode };
   f.absender.ik = '800000000'; // Gültige LE-IK Prüfziffer
   // Synthetische KVNR mit korrekter Prüfziffer (GKV §290 Anlage 1).
   f.prescriptions[0].patient.kvnr = 'C000500021';
@@ -2686,4 +2687,27 @@ test('51 Fehler beim Storage-Löschen belässt Header als verworfen und liefert 
   assert.notStrictEqual(res.status, 200);
   assert.strictEqual(mock.state.currentClaim.status, 'verworfen');
   assert.ok(mock.state.storageRemovals.length > 0);
+});
+
+// 41/31 (alte Ersatzcodes) lehnt der Dateibauer schon ab, sie sind hier nicht erzeugbar;
+// ihre Lesbarkeit prüft codes/fachbereich.test.js.
+test('52 Fachbereich und Abrechnungscode kommen aus der Ursprungsdatei, nie 41/31', async () => {
+  for (const [alt, bereich, code, zeile] of [
+    ['26', 'ergotherapie', '26', 'ergo'], ['23', 'logopaedie', '23', 'stimme'], ['24', 'logopaedie', '24', 'stimme'], ['71', 'podologie', '71', 'podo'],
+  ]) {
+    const testData = erstelleTestDta({ claim20: true, abrechnungscode: alt });
+    testData.sourceZeile.therapie_bereich = null;
+    const mock = erstelleSupabaseMock({ testData });
+    const deps = erstelleMockDeps(mock);
+    const original = deps.baueBegleitzettel;
+    let gesehen = null;
+    deps.baueBegleitzettel = async function (args) { gesehen = [args.bereich, args.eigenerAbrechnungscode]; return original(args); };
+    const res = await callPostRoute(createZuzahlungsforderungRouter(deps), {
+      body: { zeileId: testData.zeileId, grund: '2', bestaetigt: true, nachweisDatum: '2026-09-01', mahnungId: testData.mahnungId, nachweisPruefung: validProof2 },
+    });
+    assert.equal(res.status, 200, `${alt}: ${JSON.stringify(res.body)}`);
+    assert.deepEqual(gesehen, [bereich, code], alt);
+    const zeilenInsert = mock.state.insertCalls.find(i => i.table === 'abrechnung_zeile');
+    assert.equal(zeilenInsert.payload.therapie_bereich, zeile, alt);
+  }
 });
