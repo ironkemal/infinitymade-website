@@ -182,6 +182,9 @@ Marketing und Firma an einem Ort. Neue Teile:
 | `cockpit-home.js` | **Heute**: fällige Wiedervorlagen, Demos, Handlungsbedarf, Pipeline, Marketing, Team-Verlauf |
 | `kundenbereich.js` | Praxis-Schublade → **Kundenbereich**: Zugänge, Rechnungen, Dokumente, Kündigungen (nur über `/api/cockpit/kunden/*`) |
 | `schema-kundenbereich.sql` | `ops_kunden_*` (7 Tabellen), `ops_customers.vertrag_uebergabe_am`, Speicher `kunden-dokumente`, Löschjob; live seit 23.12.2026 |
+| `ekip.js` | **KI-Ekip**: Stand des internen Assistenten, Vorgänge, Eingriffe von Hand (nur founder) |
+| `ekip-ajan.js` | Seite je Rolle: Postfach (Eingang, Entwurf, Gesendet mit Vergleich), Kennzahlen und Ergebnisse der Rolle |
+| `schema-ekip.sql` | `ops_ekip_durum`, `ops_ekip_kayitlar` (Kopie, Texte 30 Tage), `ops_ekip_komutlar`, RPC `ops_ekip_komut_ver`, Löschjob; Gegenstück im Repo des Assistenten; noch nicht ausgeführt |
 | `crm.js` | Vertriebskern: Lead anlegen, Kontakt erfassen, Stufe, Wiedervorlage, Verkaufs-Schublade, Live-Abgleich |
 | `pipeline.js` | **Pipeline**: Board (ziehen = Stufe), Liste, Angebote |
 | `growth.js` | **Marketing**: Redaktionsplan, Kampagnen (Kosten pro Lead), Kanäle, GEO-Tagesfreigabe |

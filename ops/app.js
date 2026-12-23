@@ -2,7 +2,7 @@
 import { createClient } from './vendor/supabase-js.js?v=20261204b';
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=20261204b';
 import { t, setLang, onLangChange, applyI18n, registerLangSync, LANGS } from './i18n.js?v=20261221a';
-import './i18n-ext.js?v=20261223a';
+import './i18n-ext.js?v=20261223b';
 
 const AUTH_STORAGE_KEY = 'praxura-ops-auth';
 const VALID_ROLES = ['founder', 'tech', 'support', 'sales'];
@@ -17,6 +17,7 @@ const VIEW_ROLES = {
   tickets:     ['founder', 'tech', 'support', 'sales'],
   boxes:       ['founder', 'tech'],
   'ki-costs':  ['founder', 'tech'],
+  ekip:        ['founder'],
   radar:       ['founder', 'tech', 'support', 'sales'],
   todo:        ['founder', 'tech', 'support', 'sales'],
   ausgaben:    ['founder'],
@@ -38,6 +39,7 @@ const VIEW_I18N = {
   tickets:     'nav.tickets',
   boxes:       'nav.boxes',
   'ki-costs':  'nav.kiCosts',
+  ekip:        'nav.ekip',
   radar:       'nav.radar',
   todo:        'nav.todo',
   ausgaben:    'nav.ausgaben',
@@ -54,7 +56,7 @@ const VIEW_GROUP = {
   pipeline: 'nav.group.sales', calendar: 'nav.group.sales',
   customers: 'nav.group.customers', praxen: 'nav.group.customers', tickets: 'nav.group.customers', radar: 'nav.group.customers', boxes: 'nav.group.customers',
   growth: 'nav.group.growth',
-  todo: 'nav.group.company', ausgaben: 'nav.group.company', 'ki-costs': 'nav.group.company', meetings: 'nav.group.company',
+  todo: 'nav.group.company', ausgaben: 'nav.group.company', 'ki-costs': 'nav.group.company', ekip: 'nav.group.company', meetings: 'nav.group.company',
   decisions: 'nav.group.company', wissen: 'nav.group.company', files: 'nav.group.company', fahrtenbuch: 'nav.group.company', team: 'nav.group.company',
 };
 
@@ -321,7 +323,7 @@ function updateUserBadge() {
 const views = (globalThis.__praxuraOpsViews ??= {});
 let activeViewName = 'cockpit';
 
-const LIVE_VIEWS = new Set(['cockpit', 'pipeline', 'growth']);
+const LIVE_VIEWS = new Set(['cockpit', 'pipeline', 'growth', 'ekip']);
 
 export function registerView(name, mount) { views[name] = { mount, mounted: false }; }
 
@@ -451,6 +453,7 @@ async function showApp() {
     ['tickets',     './tickets.js?v=20261208pa1',      'mountTickets'],
     ['boxes',       './boxes.js?v=20261221a',        'mountBoxes'],
     ['ki-costs',    './ki-costs.js?v=20261204b',     'mountKiCosts'],
+    ['ekip',        './ekip.js?v=20261223a',         'mountEkip'],
     ['radar',       './radar.js?v=20261204b',        'mountRadar'],
     ['todo',        './board.js?v=20261204b', 'mountTodo'],
     ['wissen',      './wissen.js?v=20261204b',       'mountWissen'],
@@ -484,7 +487,7 @@ async function showApp() {
   if (broken.length) toast('Ansicht nicht geladen: ' + broken.join(', '), true);
 
   applyThemeIcon();
-  import('./cmdk.js?v=20261204b').then((m) => m.initCmdk()).catch((e) => console.error('[ops:cmdk]', e));
+  import('./cmdk.js?v=20261223a').then((m) => m.initCmdk()).catch((e) => console.error('[ops:cmdk]', e));
   refreshNavCounts();
 
   showView(location.hash.replace('#', '') || 'cockpit');

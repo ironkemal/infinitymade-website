@@ -84,7 +84,7 @@ const DE = {
   'kb.err.COCKPIT_ROLE_FORBIDDEN': 'Nur für Gründer und Vertrieb.',
   'kb.err.TIMEOUT': 'Der Server antwortet nicht. Bitte erneut versuchen.',
   'shell.search': 'Suchen oder springen …', 'shell.newLead': 'Neuer Lead', 'shell.new': 'Neu',
-  'nav.praxen': 'Praxen', 'nav.today': 'Heute', 'nav.pipeline': 'Pipeline', 'nav.growth': 'Marketing',
+  'nav.ekip': 'KI-Ekip', 'nav.praxen': 'Praxen', 'nav.today': 'Heute', 'nav.pipeline': 'Pipeline', 'nav.growth': 'Marketing',
   'nav.group.sales': 'Vertrieb', 'nav.group.customers': 'Kunden', 'nav.group.growth': 'Wachstum', 'nav.group.company': 'Unternehmen',
   'cust.stage.angebot': 'Angebot', 'cust.stage.verloren': 'Verloren',
 
@@ -234,7 +234,7 @@ const TR = {
   'kb.err.COCKPIT_ROLE_FORBIDDEN': 'Yalnız kurucu ve satış.',
   'kb.err.TIMEOUT': 'Sunucu cevap vermiyor, tekrar deneyin.',
   'shell.search': 'Ara veya git …', 'shell.newLead': 'Yeni lead', 'shell.new': 'Yeni',
-  'nav.praxen': 'Pratikler', 'nav.today': 'Bugün', 'nav.pipeline': 'Satış hunisi', 'nav.growth': 'Pazarlama',
+  'nav.ekip': 'YZ Ekibi', 'nav.praxen': 'Pratikler', 'nav.today': 'Bugün', 'nav.pipeline': 'Satış hunisi', 'nav.growth': 'Pazarlama',
   'nav.group.sales': 'Satış', 'nav.group.customers': 'Müşteriler', 'nav.group.growth': 'Büyüme', 'nav.group.company': 'Şirket',
   'cust.stage.angebot': 'Teklif', 'cust.stage.verloren': 'Kaybedildi',
 
@@ -384,7 +384,7 @@ const EN = {
   'kb.err.COCKPIT_ROLE_FORBIDDEN': 'Founders and sales only.',
   'kb.err.TIMEOUT': 'The server does not respond. Please try again.',
   'shell.search': 'Search or jump to …', 'shell.newLead': 'New lead', 'shell.new': 'New',
-  'nav.praxen': 'Practices', 'nav.today': 'Today', 'nav.pipeline': 'Pipeline', 'nav.growth': 'Marketing',
+  'nav.ekip': 'AI crew', 'nav.praxen': 'Practices', 'nav.today': 'Today', 'nav.pipeline': 'Pipeline', 'nav.growth': 'Marketing',
   'nav.group.sales': 'Sales', 'nav.group.customers': 'Customers', 'nav.group.growth': 'Growth', 'nav.group.company': 'Company',
   'cust.stage.angebot': 'Proposal', 'cust.stage.verloren': 'Lost',
   'crm.rel.today': 'today', 'crm.rel.tomorrow': 'tomorrow', 'crm.rel.yesterday': 'yesterday', 'crm.rel.ago': '{n} days ago', 'crm.rel.in': 'in {n} days',
