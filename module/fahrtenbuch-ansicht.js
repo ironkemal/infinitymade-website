@@ -11,7 +11,7 @@
 import { ladeAlleSeiten } from './alle-seiten.js?v=20261214jz1';
 import { fahrtAnzeigeText, fahrtZeilenReferenz } from './fahrtenbuch-regeln.js?v=20261210team1';
 import { fehlerHtml } from './liste-werkzeug.js?v=20261206lw1';
-import { eintragHtml, esc, hinweisHtml, knoepfeHtml, markiere, mehrMenue, paareHtml, verdrahteListe, zeigePerson, zurueckHtml } from './geteilte-ansicht.js?v=20261223ha2';
+import { eintragHtml, esc, hinweisHtml, knoepfeHtml, markiere, mehrMenue, paareHtml, verdrahteListe, zeigePerson, zurueckHtml } from './geteilte-ansicht.js?v=20261223kd1';
 
 const ART = /** @type {Record<string, string>} */ ({ gewerblich: 'Gewerblich', privat: 'Privat' });
 const REITER = /** @type {Record<string, string>} */ ({ fahrten: 'fbTabFahrten', vehicles: 'fbTabVehicles', reports: 'fbTabReports' });

@@ -42,7 +42,7 @@ import { rozetHtml } from './anamnese-rozet.js?v=20261001r';
 import {
   datumsGrenzen, pruefeDatum, tagVon, vorlageFuerNeu, mitPraxisWerten, hatPraxisWerte, herkunftText, leisteHtml, standHtml, alleHtml, vergleichHtml,
   ladeVerlauf, ladeFassung,
-} from './anamnese-verlauf.js?v=20261223ha2';
+} from './anamnese-verlauf.js?v=20261223kd1';
 import {
   FELDER as BESCHWERDE_FELDER, zustand, titel as beschwerdeTitel, sortiere, findeGleiche, pruefeZuordnung, pruefeEintrag, hatAngaben,
   nurFelder, neueId, EINZELN_FORM_VERSION, alleZeilen, ladeBeschwerden, speichereEintraege, markiereEintragGeprueft,
@@ -50,9 +50,9 @@ import {
 } from './anamnese-beschwerden.js?v=20261130aqua2';
 import {
   ALLGEMEIN, auswahlHtml, detailHtml, bogenHtml, findeEintrag, herkunft, aktualisiereZuordnung, liesZuordnung, liesAngaben,
-} from './anamnese-beschwerden-ansicht.js?v=20261223ha2';
-import { springeZu, zeichneAbschnitte } from './anamnese-abschnitte.js?v=20261223ha2';
-import { istSchmal, verdrahteListe, zeigePerson } from './geteilte-ansicht.js?v=20261223ha2';
+} from './anamnese-beschwerden-ansicht.js?v=20261223kd1';
+import { springeZu, zeichneAbschnitte } from './anamnese-abschnitte.js?v=20261223kd1';
+import { istSchmal, verdrahteListe, zeigePerson } from './geteilte-ansicht.js?v=20261223kd1';
 
 export { ladeFuerTerminkarte } from './anamnese-beschwerden.js?v=20261130aqua2';
 import { attachPatientSearch } from '../patient-suche.js?v=20261214g7';

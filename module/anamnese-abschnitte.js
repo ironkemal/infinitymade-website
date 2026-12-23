@@ -3,7 +3,7 @@
  * Die anderen Fachbereiche haben ihre Sprungmarken im Bogen selbst (module/anamnese.js, anam-jump-pills).
  * Erste Verwendung: module/anamnese.js `aktualisiereAnsicht()`.
  */
-import { eintragHtml } from './geteilte-ansicht.js?v=20261223ha2';
+import { eintragHtml } from './geteilte-ansicht.js?v=20261223kd1';
 
 const karten = () => /** @type {HTMLElement[]} */ ([...document.querySelectorAll('#anamPhysioForm:not([hidden]) > .card:not([hidden])')]);
 
