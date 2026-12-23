@@ -1,7 +1,7 @@
 {
  "erzeugt": "2026-12-23",
- "dateien": 952,
- "funktionen": 7974,
+ "dateien": 953,
+ "funktionen": 7977,
  "module": [
   "abrechnung",
   "anamnese",
@@ -79689,6 +79689,7 @@
    "calls": [
     "baueMailOptionen",
     "createSMTPTransport",
+    "error",
     "getMailFrom",
     "renderePraxuraMail"
    ],
@@ -86974,6 +86975,7 @@
     "mountSupportKontakt",
     "mountSystemstatus",
     "nameLaden",
+    "neuanmeldungGesperrt",
     "neuerEinrichtungscode",
     "nichtGefunden",
     "nichtPruefbar",
@@ -87230,6 +87232,137 @@
    "domRenderIds": [],
    "domRender": false,
    "calls": [],
+   "calledBy": [
+    "handler"
+   ],
+   "modules": [
+    "abrechnung",
+    "anamnese",
+    "anfragen",
+    "b2b",
+    "b2c",
+    "bkActionArrivedBtn",
+    "bkActionFahrtEndBtn",
+    "bkActionFahrtStartBtn",
+    "bkActionHbCopyBtn",
+    "doctors",
+    "fahrtenbuch",
+    "fbFahrtenExportCsv",
+    "fbFahrtenExportProt",
+    "fbFahrtenExportVerz",
+    "fbVehicleAddBtn",
+    "feSaveBtn",
+    "fsAddVehicleBtn",
+    "fsSaveBtn",
+    "fussstatus",
+    "hours",
+    "kunden",
+    "mahnwesen",
+    "notizen",
+    "overview",
+    "patientDetailModal",
+    "podologie-billing",
+    "rechnungen",
+    "rezeptModal",
+    "services",
+    "settings",
+    "statistik",
+    "team",
+    "vehEditSaveBtn",
+    "verordnungen",
+    "vorlagen",
+    "warteliste"
+   ],
+   "gemeinsam": true,
+   "uiPfad": [
+    "ortak yardımcı — 36 modülden çağrılıyor"
+   ]
+  },
+  {
+   "name": "neuanmeldungOffen",
+   "kind": "function",
+   "lang": "js",
+   "file": "api/_lib/neuanmeldung.js",
+   "start": 18,
+   "end": 20,
+   "lines": 3,
+   "spiegelHinweis": null,
+   "tables": [],
+   "rpcs": [],
+   "writes": [],
+   "endpoints": [],
+   "storage": [],
+   "domIds": [],
+   "domRenderIds": [],
+   "domRender": false,
+   "calls": [],
+   "calledBy": [
+    "neuanmeldungGesperrt"
+   ],
+   "modules": [
+    "abrechnung",
+    "anamnese",
+    "anfragen",
+    "b2b",
+    "b2c",
+    "bkActionArrivedBtn",
+    "bkActionFahrtEndBtn",
+    "bkActionFahrtStartBtn",
+    "bkActionHbCopyBtn",
+    "doctors",
+    "fahrtenbuch",
+    "fbFahrtenExportCsv",
+    "fbFahrtenExportProt",
+    "fbFahrtenExportVerz",
+    "fbVehicleAddBtn",
+    "feSaveBtn",
+    "fsAddVehicleBtn",
+    "fsSaveBtn",
+    "fussstatus",
+    "hours",
+    "kunden",
+    "mahnwesen",
+    "notizen",
+    "overview",
+    "patientDetailModal",
+    "podologie-billing",
+    "rechnungen",
+    "rezeptModal",
+    "services",
+    "settings",
+    "statistik",
+    "team",
+    "vehEditSaveBtn",
+    "verordnungen",
+    "vorlagen",
+    "warteliste"
+   ],
+   "gemeinsam": true,
+   "uiPfad": [
+    "ortak yardımcı — 36 modülden çağrılıyor"
+   ]
+  },
+  {
+   "name": "neuanmeldungGesperrt",
+   "kind": "function",
+   "lang": "js",
+   "file": "api/_lib/neuanmeldung.js",
+   "start": 27,
+   "end": 31,
+   "lines": 5,
+   "spiegelHinweis": null,
+   "tables": [],
+   "rpcs": [],
+   "writes": [],
+   "endpoints": [],
+   "storage": [],
+   "domIds": [],
+   "domRenderIds": [],
+   "domRender": false,
+   "calls": [
+    "json",
+    "neuanmeldungOffen"
+   ],
    "calledBy": [
     "handler"
    ],
@@ -90659,9 +90792,9 @@
    "kind": "function",
    "lang": "js",
    "file": "api/onboarding/check-email.js",
-   "start": 13,
-   "end": 29,
-   "lines": 17,
+   "start": 14,
+   "end": 33,
+   "lines": 20,
    "spiegelHinweis": null,
    "tables": [],
    "rpcs": [],
@@ -90673,7 +90806,8 @@
    "domRender": false,
    "calls": [
     "adminFetch",
-    "json"
+    "json",
+    "neuanmeldungGesperrt"
    ],
    "calledBy": [
     "(datei) module/langer-druck.js",
@@ -90734,9 +90868,9 @@
    "kind": "function",
    "lang": "js",
    "file": "api/onboarding/pending.js",
-   "start": 13,
-   "end": 59,
-   "lines": 47,
+   "start": 14,
+   "end": 62,
+   "lines": 49,
    "spiegelHinweis": null,
    "tables": [],
    "rpcs": [],
@@ -90750,6 +90884,7 @@
     "adminFetch",
     "adminRpc",
     "json",
+    "neuanmeldungGesperrt",
     "signup"
    ],
    "calledBy": [
@@ -90811,9 +90946,9 @@
    "kind": "function",
    "lang": "js",
    "file": "api/stripe/create-checkout-session.js",
-   "start": 18,
-   "end": 168,
-   "lines": 151,
+   "start": 19,
+   "end": 170,
+   "lines": 152,
    "spiegelHinweis": null,
    "tables": [],
    "rpcs": [],
@@ -90828,6 +90963,7 @@
     "bestandsCheckoutErlaubt",
     "getAuthedUser",
     "json",
+    "neuanmeldungGesperrt",
     "priceIdFor",
     "stripeRequest"
    ],
@@ -209835,6 +209971,7 @@
     "(datei) module/absagegrund-modal.js",
     "(datei) module/sondertag.js",
     "beobachte",
+    "init",
     "raumBuchungsFehler",
     "warnungFuerTag"
    ],
@@ -410338,8 +410475,8 @@
    "lang": "js",
    "file": "onboarding.js",
    "start": 79,
-   "end": 115,
-   "lines": 37,
+   "end": 116,
+   "lines": 38,
    "spiegelHinweis": null,
    "tables": [],
    "rpcs": [],
@@ -410359,10 +410496,12 @@
     "bindOwner",
     "bindPlan",
     "bindServices",
+    "geschlossen",
     "get",
     "goToStep",
     "loadProfile",
-    "loadSessionProfile"
+    "loadSessionProfile",
+    "zeigeAnmeldungGeschlossen"
    ],
    "calledBy": [
     "(datei) api-backend/instrument.js",
@@ -410384,12 +410523,39 @@
    "uiPfad": []
   },
   {
+   "name": "zeigeAnmeldungGeschlossen",
+   "kind": "function",
+   "lang": "js",
+   "file": "onboarding.js",
+   "start": 118,
+   "end": 143,
+   "lines": 26,
+   "spiegelHinweis": null,
+   "tables": [],
+   "rpcs": [],
+   "writes": [],
+   "endpoints": [],
+   "storage": [],
+   "domIds": [
+    "accountForm"
+   ],
+   "domRenderIds": [],
+   "domRender": false,
+   "calls": [],
+   "calledBy": [
+    "init"
+   ],
+   "modules": [],
+   "gemeinsam": false,
+   "uiPfad": []
+  },
+  {
    "name": "loadProfile",
    "kind": "function",
    "lang": "js",
    "file": "onboarding.js",
-   "start": 117,
-   "end": 175,
+   "start": 145,
+   "end": 203,
    "lines": 59,
    "spiegelHinweis": null,
    "tables": [
@@ -410426,8 +410592,8 @@
    "kind": "arrow",
    "lang": "js",
    "file": "onboarding.js",
-   "start": 162,
-   "end": 165,
+   "start": 190,
+   "end": 193,
    "lines": 4,
    "spiegelHinweis": null,
    "tables": [],
@@ -410451,8 +410617,8 @@
    "kind": "function",
    "lang": "js",
    "file": "onboarding.js",
-   "start": 177,
-   "end": 182,
+   "start": 205,
+   "end": 210,
    "lines": 6,
    "spiegelHinweis": null,
    "tables": [],
@@ -410478,8 +410644,8 @@
    "kind": "function",
    "lang": "js",
    "file": "onboarding.js",
-   "start": 184,
-   "end": 187,
+   "start": 212,
+   "end": 215,
    "lines": 4,
    "spiegelHinweis": null,
    "tables": [],
@@ -410509,8 +410675,8 @@
    "kind": "function",
    "lang": "js",
    "file": "onboarding.js",
-   "start": 189,
-   "end": 216,
+   "start": 217,
+   "end": 244,
    "lines": 28,
    "spiegelHinweis": null,
    "tables": [],
@@ -410553,8 +410719,8 @@
    "kind": "function",
    "lang": "js",
    "file": "onboarding.js",
-   "start": 219,
-   "end": 224,
+   "start": 247,
+   "end": 252,
    "lines": 6,
    "spiegelHinweis": null,
    "tables": [],
@@ -410578,8 +410744,8 @@
    "kind": "function",
    "lang": "js",
    "file": "onboarding.js",
-   "start": 226,
-   "end": 281,
+   "start": 254,
+   "end": 309,
    "lines": 56,
    "spiegelHinweis": null,
    "tables": [],
@@ -410619,8 +410785,8 @@
    "kind": "function",
    "lang": "js",
    "file": "onboarding.js",
-   "start": 283,
-   "end": 287,
+   "start": 311,
+   "end": 315,
    "lines": 5,
    "spiegelHinweis": null,
    "tables": [
@@ -410650,8 +410816,8 @@
    "kind": "function",
    "lang": "js",
    "file": "onboarding.js",
-   "start": 302,
-   "end": 403,
+   "start": 330,
+   "end": 431,
    "lines": 102,
    "spiegelHinweis": null,
    "tables": [],
@@ -410695,8 +410861,8 @@
    "kind": "function",
    "lang": "js",
    "file": "onboarding.js",
-   "start": 406,
-   "end": 468,
+   "start": 434,
+   "end": 496,
    "lines": 63,
    "spiegelHinweis": null,
    "tables": [
@@ -410742,8 +410908,8 @@
    "kind": "function",
    "lang": "js",
    "file": "onboarding.js",
-   "start": 471,
-   "end": 531,
+   "start": 499,
+   "end": 559,
    "lines": 61,
    "spiegelHinweis": null,
    "tables": [
@@ -410787,8 +410953,8 @@
    "kind": "function",
    "lang": "js",
    "file": "onboarding.js",
-   "start": 475,
-   "end": 521,
+   "start": 503,
+   "end": 549,
    "lines": 47,
    "spiegelHinweis": null,
    "tables": [
@@ -410829,8 +410995,8 @@
    "kind": "function",
    "lang": "js",
    "file": "onboarding.js",
-   "start": 534,
-   "end": 560,
+   "start": 562,
+   "end": 588,
    "lines": 27,
    "spiegelHinweis": null,
    "tables": [
@@ -410868,8 +411034,8 @@
    "kind": "function",
    "lang": "js",
    "file": "onboarding.js",
-   "start": 571,
-   "end": 606,
+   "start": 599,
+   "end": 634,
    "lines": 36,
    "spiegelHinweis": null,
    "tables": [],
@@ -410939,8 +411105,8 @@
    "kind": "function",
    "lang": "js",
    "file": "onboarding.js",
-   "start": 608,
-   "end": 622,
+   "start": 636,
+   "end": 650,
    "lines": 15,
    "spiegelHinweis": null,
    "tables": [],
@@ -411006,8 +411172,8 @@
    "kind": "arrow",
    "lang": "js",
    "file": "onboarding.js",
-   "start": 624,
-   "end": 753,
+   "start": 652,
+   "end": 781,
    "lines": 130,
    "spiegelHinweis": null,
    "tables": [
@@ -411049,8 +411215,8 @@
    "kind": "function",
    "lang": "js",
    "file": "onboarding.js",
-   "start": 643,
-   "end": 753,
+   "start": 671,
+   "end": 781,
    "lines": 111,
    "spiegelHinweis": null,
    "tables": [
@@ -411092,8 +411258,8 @@
    "kind": "function",
    "lang": "js",
    "file": "onboarding.js",
-   "start": 755,
-   "end": 806,
+   "start": 783,
+   "end": 834,
    "lines": 52,
    "spiegelHinweis": null,
    "tables": [],
@@ -411129,8 +411295,8 @@
    "kind": "function",
    "lang": "js",
    "file": "onboarding.js",
-   "start": 809,
-   "end": 836,
+   "start": 837,
+   "end": 864,
    "lines": 28,
    "spiegelHinweis": null,
    "tables": [],
@@ -411158,8 +411324,8 @@
    "kind": "function",
    "lang": "js",
    "file": "onboarding.js",
-   "start": 838,
-   "end": 883,
+   "start": 866,
+   "end": 911,
    "lines": 46,
    "spiegelHinweis": null,
    "tables": [
@@ -411199,8 +411365,8 @@
    "kind": "function",
    "lang": "js",
    "file": "onboarding.js",
-   "start": 885,
-   "end": 892,
+   "start": 913,
+   "end": 920,
    "lines": 8,
    "spiegelHinweis": null,
    "tables": [],
@@ -411225,8 +411391,8 @@
    "kind": "function",
    "lang": "js",
    "file": "onboarding.js",
-   "start": 895,
-   "end": 1047,
+   "start": 923,
+   "end": 1075,
    "lines": 153,
    "spiegelHinweis": null,
    "tables": [
@@ -411267,8 +411433,8 @@
    "kind": "function",
    "lang": "js",
    "file": "onboarding.js",
-   "start": 1050,
-   "end": 1053,
+   "start": 1078,
+   "end": 1081,
    "lines": 4,
    "spiegelHinweis": null,
    "tables": [],
@@ -411290,8 +411456,8 @@
    "kind": "function",
    "lang": "js",
    "file": "onboarding.js",
-   "start": 1055,
-   "end": 1060,
+   "start": 1083,
+   "end": 1088,
    "lines": 6,
    "spiegelHinweis": null,
    "tables": [],
@@ -411326,8 +411492,8 @@
    "kind": "function",
    "lang": "js",
    "file": "onboarding.js",
-   "start": 1062,
-   "end": 1064,
+   "start": 1090,
+   "end": 1092,
    "lines": 3,
    "spiegelHinweis": null,
    "tables": [],
@@ -473702,6 +473868,7 @@
     "mountSupportKontakt",
     "mountSystemstatus",
     "nameLaden",
+    "neuanmeldungGesperrt",
     "neuerEinrichtungscode",
     "nichtGefunden",
     "nichtPruefbar",
@@ -474236,6 +474403,7 @@
     "mountSupportKontakt",
     "mountSystemstatus",
     "nameLaden",
+    "neuanmeldungGesperrt",
     "neuerEinrichtungscode",
     "nichtGefunden",
     "nichtPruefbar",
@@ -515635,8 +515803,8 @@
       {
        "name": "loadProfile",
        "file": "onboarding.js",
-       "start": 117,
-       "end": 175,
+       "start": 145,
+       "end": 203,
        "lines": 59,
        "writes": [
         "profiles:insert"
@@ -515652,8 +515820,8 @@
       {
        "name": "saveStepProgress",
        "file": "onboarding.js",
-       "start": 283,
-       "end": 287,
+       "start": 311,
+       "end": 315,
        "lines": 5,
        "writes": [
         "profiles:update"
@@ -515669,8 +515837,8 @@
       {
        "name": "bindBusiness",
        "file": "onboarding.js",
-       "start": 406,
-       "end": 468,
+       "start": 434,
+       "end": 496,
        "lines": 63,
        "writes": [
         "profiles:update"
@@ -515686,8 +515854,8 @@
       {
        "name": "bindBilling",
        "file": "onboarding.js",
-       "start": 471,
-       "end": 531,
+       "start": 499,
+       "end": 559,
        "lines": 61,
        "writes": [
         "profiles:update"
@@ -515698,8 +515866,8 @@
       {
        "name": "handleSave",
        "file": "onboarding.js",
-       "start": 475,
-       "end": 521,
+       "start": 503,
+       "end": 549,
        "lines": 47,
        "writes": [
         "profiles:update"
@@ -515715,8 +515883,8 @@
       {
        "name": "bindOwner",
        "file": "onboarding.js",
-       "start": 534,
-       "end": 560,
+       "start": 562,
+       "end": 588,
        "lines": 27,
        "writes": [
         "profiles:update"
@@ -515732,8 +515900,8 @@
       {
        "name": "bindHours",
        "file": "onboarding.js",
-       "start": 838,
-       "end": 883,
+       "start": 866,
+       "end": 911,
        "lines": 46,
        "writes": [
         "profiles:update"
@@ -515749,8 +515917,8 @@
       {
        "name": "bindPlan",
        "file": "onboarding.js",
-       "start": 895,
-       "end": 1047,
+       "start": 923,
+       "end": 1075,
        "lines": 153,
        "writes": [
         "profiles:update"
@@ -517653,8 +517821,8 @@
       {
        "name": "bindBusiness",
        "file": "onboarding.js",
-       "start": 406,
-       "end": 468,
+       "start": 434,
+       "end": 496,
        "lines": 63,
        "writes": [
         "businesses:update",
@@ -518871,8 +519039,8 @@
       {
        "name": "normName",
        "file": "onboarding.js",
-       "start": 624,
-       "end": 753,
+       "start": 652,
+       "end": 781,
        "lines": 130,
        "writes": [
         "services:update",
@@ -518885,8 +519053,8 @@
       {
        "name": "syncServices",
        "file": "onboarding.js",
-       "start": 643,
-       "end": 753,
+       "start": 671,
+       "end": 781,
        "lines": 111,
        "writes": [
         "services:update",
@@ -519279,8 +519447,8 @@
       {
        "name": "normName",
        "file": "onboarding.js",
-       "start": 624,
-       "end": 753,
+       "start": 652,
+       "end": 781,
        "lines": 130,
        "writes": [
         "employee_services:insert"
@@ -519291,8 +519459,8 @@
       {
        "name": "syncServices",
        "file": "onboarding.js",
-       "start": 643,
-       "end": 753,
+       "start": 671,
+       "end": 781,
        "lines": 111,
        "writes": [
         "employee_services:insert"
@@ -520615,8 +520783,8 @@
       {
        "name": "bindHours",
        "file": "onboarding.js",
-       "start": 838,
-       "end": 883,
+       "start": 866,
+       "end": 911,
        "lines": 46,
        "writes": [
         "working_hours:delete",
@@ -524195,9 +524363,9 @@
     "api/config.js:6",
     "api/contact.js:33",
     "api/demo-booking.js:430",
-    "api/onboarding/check-email.js:13",
-    "api/onboarding/pending.js:13",
-    "api/stripe/create-checkout-session.js:18",
+    "api/onboarding/check-email.js:14",
+    "api/onboarding/pending.js:14",
+    "api/stripe/create-checkout-session.js:19",
     "api/stripe/portal-session.js:15",
     "api/stripe/webhook.js:98",
     "module/arztangaben-banner.js:104"
@@ -526655,7 +526823,7 @@
    "name": "cleanBookingSlug",
    "orte": [
     "dashboard.js:10682",
-    "onboarding.js:885"
+    "onboarding.js:913"
    ],
    "aynalar": []
   },
@@ -526953,7 +527121,7 @@
    "name": "escapeAttr",
    "orte": [
     "module/abrechnungsstatus.js:755",
-    "onboarding.js:1062"
+    "onboarding.js:1090"
    ],
    "aynalar": []
   },
@@ -528198,7 +528366,7 @@
    "name": "renderServices",
    "orte": [
     "dashboard.js:8012",
-    "onboarding.js:571"
+    "onboarding.js:599"
    ],
    "aynalar": []
   },
@@ -528382,7 +528550,7 @@
    "name": "showError",
    "orte": [
     "booking.js:30",
-    "onboarding.js:1055"
+    "onboarding.js:1083"
    ],
    "aynalar": []
   },

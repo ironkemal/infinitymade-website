@@ -14,7 +14,7 @@ const POSTFACH = 'kontakt@praxura.de';
 
 /** @param {any} m */
 async function sende(m) {
-  if (!process.env.SMTP_HOST) return false;
+  if (!process.env.SMTP_HOST) { console.error('[kundenbereich] mail', 'SMTP_FEHLT'); return false; } // sonst fällt der Ausfall niemandem auf
   const { html, text } = renderePraxuraMail({ praxis: 'Praxura', titel: m.titel, anrede: m.anrede, absaetze: m.absaetze, boxZeilen: m.zeilen, aktionen: m.aktion ? [m.aktion] : [], werbefreierFuss: true });
   await createSMTPTransport({ requireTLS: true }).sendMail(baueMailOptionen({ from: getMailFrom(), to: m.an, replyTo: POSTFACH, subject: m.betreff.replace(/[\r\n]+/g, ' '), html, text, autoSubmitted: true }));
   return true;

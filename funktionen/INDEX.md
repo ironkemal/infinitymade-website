@@ -3,7 +3,7 @@
 > Üretim: 2026-12-23 · `node tools/funktionskarte.mjs`
 > **Elle düzenleme.** Script üretir; fonksiyon eklendiğinde "harita güncelle" ile tazelenir.
 
-**7974 fonksiyon** (7842 JS · 105 bash · 27 ps1) · 952 dosya · 41 sidebar modülü
+**7977 fonksiyon** (7845 JS · 105 bash · 27 ps1) · 953 dosya · 41 sidebar modülü
 
 ## Kopya adayları — aynı tabloya yazan, birbirini çağırmayan fonksiyonlar
 
@@ -85,26 +85,26 @@ Bu bir suçlama listesi değil, **inceleme kuyruğu**. Projede bilinçli katmanl
 - `speichereSchalter()` — [module/terminerinnerung-einstellung.js:29](module/terminerinnerung-einstellung.js#L29-L33) · 5 satır · profiles:update
 
 **Yol 22 — `loadProfile()`** · Ekran: _UI yolu çözülemedi_
-- `loadProfile()` — [onboarding.js:117](onboarding.js#L117-L175) · 59 satır · profiles:insert
+- `loadProfile()` — [onboarding.js:145](onboarding.js#L145-L203) · 59 satır · profiles:insert
 
 **Yol 23 — `saveStepProgress()`** · Ekran: _UI yolu çözülemedi_
-- `saveStepProgress()` — [onboarding.js:283](onboarding.js#L283-L287) · 5 satır · profiles:update
+- `saveStepProgress()` — [onboarding.js:311](onboarding.js#L311-L315) · 5 satır · profiles:update
 
 **Yol 24 — `bindBusiness()`** · Ekran: _UI yolu çözülemedi_
-- `bindBusiness()` — [onboarding.js:406](onboarding.js#L406-L468) · 63 satır · profiles:update
+- `bindBusiness()` — [onboarding.js:434](onboarding.js#L434-L496) · 63 satır · profiles:update
 
 **Yol 25 — `bindBilling()`** · Ekran: _UI yolu çözülemedi_
-- `bindBilling()` — [onboarding.js:471](onboarding.js#L471-L531) · 61 satır · profiles:update
-- `handleSave()` — [onboarding.js:475](onboarding.js#L475-L521) · 47 satır · profiles:update
+- `bindBilling()` — [onboarding.js:499](onboarding.js#L499-L559) · 61 satır · profiles:update
+- `handleSave()` — [onboarding.js:503](onboarding.js#L503-L549) · 47 satır · profiles:update
 
 **Yol 26 — `bindOwner()`** · Ekran: _UI yolu çözülemedi_
-- `bindOwner()` — [onboarding.js:534](onboarding.js#L534-L560) · 27 satır · profiles:update
+- `bindOwner()` — [onboarding.js:562](onboarding.js#L562-L588) · 27 satır · profiles:update
 
 **Yol 27 — `bindHours()`** · Ekran: _UI yolu çözülemedi_
-- `bindHours()` — [onboarding.js:838](onboarding.js#L838-L883) · 46 satır · profiles:update
+- `bindHours()` — [onboarding.js:866](onboarding.js#L866-L911) · 46 satır · profiles:update
 
 **Yol 28 — `bindPlan()`** · Ekran: _UI yolu çözülemedi_
-- `bindPlan()` — [onboarding.js:895](onboarding.js#L895-L1047) · 153 satır · profiles:update
+- `bindPlan()` — [onboarding.js:923](onboarding.js#L923-L1075) · 153 satır · profiles:update
 
 ### `bookings` — 16 bağımsız yazma yolu
 
@@ -260,7 +260,7 @@ Bu bir suçlama listesi değil, **inceleme kuyruğu**. Projede bilinçli katmanl
 - `setzeOeffnungstag()` — [module/verfuegbarkeit-ansicht.js:205](module/verfuegbarkeit-ansicht.js#L205-L218) · 14 satır · businesses:update
 
 **Yol 7 — `bindBusiness()`** · Ekran: _UI yolu çözülemedi_
-- `bindBusiness()` — [onboarding.js:406](onboarding.js#L406-L468) · 63 satır · businesses:update, businesses:insert
+- `bindBusiness()` — [onboarding.js:434](onboarding.js#L434-L496) · 63 satır · businesses:update, businesses:insert
 
 ### `prescription_sessions` — 7 bağımsız yazma yolu
 
@@ -345,8 +345,8 @@ Bu bir suçlama listesi değil, **inceleme kuyruğu**. Projede bilinçli katmanl
 
 **Yol 2 — `normName()`** · Ekran: _UI yolu çözülemedi_
 - `autoSeedGkvServices()` — [dashboard.js:7691](dashboard.js#L7691-L7718) · 28 satır · services:insert
-- `normName()` — [onboarding.js:624](onboarding.js#L624-L753) · 130 satır · services:update, services:insert, services:delete
-- `syncServices()` — [onboarding.js:643](onboarding.js#L643-L753) · 111 satır · services:update, services:insert, services:delete
+- `normName()` — [onboarding.js:652](onboarding.js#L652-L781) · 130 satır · services:update, services:insert, services:delete
+- `syncServices()` — [onboarding.js:671](onboarding.js#L671-L781) · 111 satır · services:update, services:insert, services:delete
 
 **Yol 3 — `migratePodologieLegacyServices()`** · Ekran: ortak yardımcı — 36 modülden çağrılıyor
 - `migratePodologieLegacyServices()` — [dashboard.js:7845](dashboard.js#L7845-L7880) · 36 satır · services:update
@@ -389,8 +389,8 @@ Bu bir suçlama listesi değil, **inceleme kuyruğu**. Projede bilinçli katmanl
 - `zuordnungSpeichern()` — [module/leistung-zuordnung.js:18](module/leistung-zuordnung.js#L18-L27) · 10 satır · employee_services:delete, employee_services:insert
 
 **Yol 4 — `normName()`** · Ekran: _UI yolu çözülemedi_
-- `normName()` — [onboarding.js:624](onboarding.js#L624-L753) · 130 satır · employee_services:insert
-- `syncServices()` — [onboarding.js:643](onboarding.js#L643-L753) · 111 satır · employee_services:insert
+- `normName()` — [onboarding.js:652](onboarding.js#L652-L781) · 130 satır · employee_services:insert
+- `syncServices()` — [onboarding.js:671](onboarding.js#L671-L781) · 111 satır · employee_services:insert
 
 ### `mitarbeiter_anstellung` — 4 bağımsız yazma yolu
 
@@ -553,7 +553,7 @@ Bu bir suçlama listesi değil, **inceleme kuyruğu**. Projede bilinçli katmanl
 - `speichere()` — [module/verfuegbarkeit-ansicht.js:161](module/verfuegbarkeit-ansicht.js#L161-L174) · 14 satır · working_hours:upsert
 
 **Yol 3 — `bindHours()`** · Ekran: _UI yolu çözülemedi_
-- `bindHours()` — [onboarding.js:838](onboarding.js#L838-L883) · 46 satır · working_hours:delete, working_hours:insert
+- `bindHours()` — [onboarding.js:866](onboarding.js#L866-L911) · 46 satır · working_hours:delete, working_hours:insert
 
 ### `anamnese` — 2 bağımsız yazma yolu
 
@@ -691,7 +691,7 @@ Bu bir kopya listesi değil, bir isim çakışması listesi — aynı isim farkl
 - `r2` — api-backend/billing/api/abrechnung.routes.js:2861 · api-backend/billing/api/statistik.routes.js:297 · api-backend/billing/api/zuzahlung.routes.js:52 · api-backend/billing/dta/builder.js:138 · api-backend/billing/dta/preflight.js:1113 · api-backend/billing/preise/resolver.js:44 · api-backend/billing/utils/abrechnung-zeilen.js:39 · api-backend/billing/zuzahlung/calculator.js:143 · api-backend/billing/zuzahlung/korrektur.js:17 · api-backend/billing/zuzahlung/verordnung-soll.js:47 · module/abrechnung-verlauf.js:132 · module/zuzahlung-rechnen.js:42
 - `fmt` — api-backend/setup/router.js:136 · dashboard.js:1136 · dashboard.js:6934 · dashboard.js:8335 · dashboard.js:8581 · dashboard.js:11024 · dashboard.js:14958 · module/kalender-raster.js:76 · module/rechnung-ansicht.js:510 · module/rezeptinfo-geld.js:73 · module/tageszentrale-ansicht.js:544
 - `fmtDate` — api-backend/billing/dta/encoding.js:107 · api-backend/billing/pdf/ausfallrechnung.template.js:25 · api-backend/billing/pdf/begleitzettel.template.js:34 · api-backend/billing/pdf/mahnung.template.js:11 · api-backend/billing/pdf/rechnung.template.js:16 · api-backend/billing/pdf/rezeptvorderseite.template.js:15 · api-backend/billing/pdf/rzg-quittung.template.js:14 · api-backend/billing/pdf/zuzahlungsrechnung.template.js:19 · dashboard.js:997 · ops/app.js:173 · ops/praxen.js:131
-- `handler` — api/admin/data.js:37 · api/admin/feedbacks.js:8 · api/config.js:6 · api/contact.js:33 · api/demo-booking.js:430 · api/onboarding/check-email.js:13 · api/onboarding/pending.js:13 · api/stripe/create-checkout-session.js:18 · api/stripe/portal-session.js:15 · api/stripe/webhook.js:98 · module/arztangaben-banner.js:104
+- `handler` — api/admin/data.js:37 · api/admin/feedbacks.js:8 · api/config.js:6 · api/contact.js:33 · api/demo-booking.js:430 · api/onboarding/check-email.js:14 · api/onboarding/pending.js:14 · api/stripe/create-checkout-session.js:19 · api/stripe/portal-session.js:15 · api/stripe/webhook.js:98 · module/arztangaben-banner.js:104
 - `verdrahten` — module/fahrtenbuch-ansicht.js:217 · module/leistungen-ansicht.js:146 · module/mahnwesen-ansicht.js:299 · module/notizen-ansicht.js:133 · module/patientenliste.js:287 · module/post-ansicht.js:78 · module/standort-plan.js:573 · module/verfuegbarkeit-ansicht.js:220 · module/verordnung-liste.js:148 · module/vorlagen-ansicht.js:105 · module/warteliste-ansicht.js:178
 - `lesen` — cookie-consent.js:131 · module/einstellungen-nav.js:26 · module/mail-signatur-editor.js:24 · module/raum-tagesansicht.js:138 · module/rezept-barcode-scan.js:129 · module/startseite-handlungsbedarf-karte.js:40 · module/startseite-handlungsbedarf-laden.js:123 · tools/box-abnahme-mail/smtp-sink.mjs:26 · tools/browser-probe/p02-rechte.mjs:6 · tools/browser-probe/v303-emoji.mjs:14
 - `onEsc` — dashboard.js:5759 · module/abwesenheit-termine.js:421 · module/ausfall-melden.js:227 · module/rechnung-leistung-picker.js:48 · module/tagesplan-druck.js:311 · module/verordnung-einheiten.js:305 · module/verordnung-einheiten.js:403 · module/verordnung-einheiten.js:597 · module/zuzahlung-befreiung.js:285 · module/zuzahlung-korrektur.js:214
