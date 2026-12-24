@@ -381,3 +381,14 @@ test('einstiegZahlen: gesperrte Zeilen und die Gruppe ohne Kostenträger sind ni
     { ik: '__unknown__', zeilen: [z({})] },
   ]), { zeilen: 1, soll: 90, gesperrt: 2 });
 });
+
+test('serverBetraegeUebernehmen: ergänzendes Heilmittel zählt mit, bei Fehler bleibt die Browser-Rechnung', async () => {
+  const { serverBetraegeUebernehmen } = await import('./abrechnung-auswahl.js');
+  const zeile = (id, positionBekannt = true) => ({ id, positionBekannt, brutto: 177.78, zuzahlung: 27.76, soll: 150.02 });
+  const zeilen = [zeile('a'), zeile('b'), zeile('c'), zeile('d', false)];
+  const gefragt = [];
+  await serverBetraegeUebernehmen(zeilen, async id => { gefragt.push(id); return { a: { brutto: 274.74, soll: 37.48 }, b: { ladefehler: {} }, c: { unbekannt: true, brutto: 1, soll: 1 } }[id]; });
+  assert.deepEqual([zeilen[0].brutto, zeilen[0].zuzahlung, zeilen[0].soll], [274.74, 37.48, 237.26]);
+  assert.equal(zeilen[1].soll, 150.02); assert.equal(zeilen[2].soll, 150.02);
+  assert.deepEqual(gefragt.sort(), ['a', 'b', 'c']);
+});

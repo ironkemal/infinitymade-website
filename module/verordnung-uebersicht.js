@@ -290,7 +290,7 @@ export async function ladeAktiveVerordnungen(
     (mitTerminen ? 'doppelbehandlung, prescription_sessions(id, status, booking_id, bookings(start_time, status)), ' : 'prescription_sessions(id, status), ') +
     'therapie_bereich, icd10_2, leitsymptomatik, pat_leitsymptomatik, ' +
     'heilmittel_position, heilmittel_items, behandlungsbeginn, ' +
-    'versichertennummer, krankenkasse_ik, kostentraeger_ik, doctor_lanr, doctor_bsnr, rezeptart, extern_abgerechnet_am, ' +
+    'versichertennummer, krankenkasse_ik, kostentraeger_ik, doctor_lanr, doctor_bsnr, rezeptart, extern_abgerechnet_am, bericht_angefordert, bericht_status, ' +
     // C2 (01.12.2026): Felder, die voAusGespeicherterVerordnung liest — sonst falsche ⚠ in der Liste.
     'diagnose_freitext, ergaenzendes_heilmittel, ergaenzend_einheiten, ' +
     'leads!patient_id(first_name, last_name, patientennummer, versichertennummer, business_id), aerzte!arzt_id(arzt_name, lanr, bsnr)';
@@ -450,7 +450,9 @@ export async function ladeAktiveVerordnungen(
       status: anzeigeStatus(rx, rx.status),
       entwurf: rx.status === 'parsed',
       rezeptart: rx.rezeptart || null,
-      ...(mitTerminen ? { ...physioTermine(rx, jetztIso), begonnen: !!rx.behandlungsbeginn, behandlung: null, arztName: rx.aerzte?.arzt_name || '' } : {}),
+      ...(mitTerminen ? { ...physioTermine(rx, jetztIso), begonnen: !!rx.behandlungsbeginn, behandlung: null, arztName: rx.aerzte?.arzt_name || '',
+        ergaenzend: [rx.ergaenzend_einheiten && `${rx.ergaenzend_einheiten}×`, rx.ergaenzendes_heilmittel].filter(Boolean).join(' '),
+        berichtOffen: !!rx.bericht_angefordert && rx.bericht_status !== 'erledigt' } : {}),
       dringend: !!rx.is_dringend,
       hausbesuch: !!rx.hausbesuch,
       pruefung: PHYSIO_ABGESCHLOSSEN.includes(rx.status) ? null : pruefeZeile(rx, rx.therapie_bereich),

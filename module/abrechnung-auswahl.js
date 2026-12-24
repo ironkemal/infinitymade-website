@@ -67,6 +67,7 @@ import { zeigeAbrechnungAnsicht } from './abrechnung-ansicht.js?v=20261223kd1';
 import { checkPrescriptionCompliance, istHarterRiegel, istBerichtOffen,
          frageBerichtFreigabe } from './abrechnung-freigabe.js?v=20261213f419';
 import { ladeBefreiungen } from './zuzahlung-befreiung.js?v=20261222h1';
+import { ladeZuzahlungSoll } from './rezeptinfo-geld.js?v=20261222h1';
 import { zuzahlungFuerRezept, zuzahlungFuerPodoVerordnung } from './zuzahlung-rechnen.js?v=20261222h1';
 import { offeneEinheiten, vorausgewaehltPodo, frageOffeneEinheiten, gueltigBestaetigteIds, grundDaten } from './offene-einheiten.js?v=20261001e';
 import { podoPositionsFinder } from './podologie-positionen.js?v=20261101u';
@@ -76,6 +77,29 @@ import { standortZuschnitt } from './standort-zuschnitt.js?v=20261209i1';
 import { TOPF, PODO_SELECT, PODO_ARBEITSLISTE_OR, ausTopf, patientAnzeigename } from './verordnung-topf.js?v=20260930c';
 import { initDateieinheit, ladeDateieinheiten, dateieinheitBadge,
          auswahlHinweis } from './podologie-dateieinheit.js?v=20260907';
+
+/**
+ * Brutto und Zuzahlung der Physio-Zeilen vom Server — dieselbe Funktion, aus der der Beleg entsteht.
+ * Die Rechnung im Browser kennt weder das ergänzende Heilmittel noch den Hausbesuch: 6× KG mit
+ * 6× Warmpackung stand hier mit 150,02 € statt 237,26 € (Praxisprobe 24.12.2026). Antwortet der
+ * Server nicht oder kennt er eine Position nicht, bleibt die Browser-Rechnung stehen.
+ *
+ * @param {Array<{id:string, positionBekannt:boolean, brutto:number, zuzahlung:number, soll:number}>} zeilen  wird geändert
+ * @param {(rxId:string) => Promise<any>} lade
+ */
+export async function serverBetraegeUebernehmen(zeilen, lade) {
+  const offen = zeilen.filter(z => z.positionBekannt);
+  let naechste = 0;
+  const arbeite = async () => {
+    while (naechste < offen.length) {
+      const z = offen[naechste++];
+      const s = await lade(z.id);
+      if (!s || s.ladefehler || s.unbekannt || !Number.isFinite(s.brutto) || !Number.isFinite(s.soll)) continue;
+      z.brutto = s.brutto; z.zuzahlung = s.soll; z.soll = kassenanteil(s.brutto, s.soll);
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(6, offen.length) }, arbeite));
+}
 
 // ─── Reine Rechen- und Regelteile (ohne DOM, ohne Netz — hier liegen die Tests) ───
 
@@ -621,6 +645,7 @@ export async function ladeAbrechnungAuswahl({ behalteProtokoll = false } = {}) {
     zeile.soll = kassenanteil(zeile.brutto, zeile.zuzahlung);
     zeilen.push(zeile);
   }
+  await serverBetraegeUebernehmen(zeilen, (rxId) => ladeZuzahlungSoll({ sb: ctx.supabase, apiBase: ctx.apiBase, rxId }));
 
   // ── Podologie ────────────────────────────────────────────────────────────
   const podoRoh = (podoRes.data || []).map(ausTopf);

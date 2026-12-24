@@ -95,3 +95,9 @@ test('Zeile, Suche und Kurzansicht: Werte escaped, Name in beiden Reihenfolgen f
   assert.match(suchtextVon(pruefen, lageVon(pruefen, { heute: '2026-10-23' })), /prüfen/, 'Suche nach „prüfen“ findet Prüffälle');
   assert.equal(terminText('2026-10-27T08:20:00Z'), 'Di 27.10., 09:20 Uhr');
 });
+
+test('Kurzansicht nennt ergänzendes Heilmittel und offenen Therapiebericht, sonst keine leere Zeile', () => {
+  const html = kurzHtml(vo({ ergaenzend: '6× X1501 – Warmpackung', berichtOffen: true }), lage());
+  assert.match(html, /Ergänzend/); assert.match(html, /Warmpackung/); assert.match(html, /Angefordert, noch nicht geschrieben/);
+  assert.doesNotMatch(kurzHtml(vo(), lage()), /Ergänzend|Therapiebericht/);
+});

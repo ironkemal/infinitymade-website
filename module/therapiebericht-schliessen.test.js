@@ -25,3 +25,10 @@ test('ohne Rückfrage-Dialog (andere Aufrufer): schließt wie bisher', async () 
   await schliesseMitRueckfrage({ geaendert: () => true, frage: null, zu: () => { zu++; } });
   assert.equal(zu, 1);
 });
+
+test('notizenText: eine Zeile je Sitzung mit deutschem Datum, leere Notizen fallen weg', async () => {
+  const { notizenText } = await import('./therapiebericht.js');
+  assert.equal(notizenText([{ done_at: '2026-11-09T23:30:00Z', notes: ' NRS 6.\n Übung gezeigt ' }, { done_at: '2026-11-16T08:00:00Z', notes: '  ' }, { notes: 'ohne Datum' }]),
+    '10.11.2026: NRS 6. Übung gezeigt\nohne Datum');
+  assert.equal(notizenText(null), '');
+});

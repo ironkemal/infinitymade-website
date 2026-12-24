@@ -38,6 +38,18 @@ export const EMPFEHLUNGEN = [
   ['abklaerung', 'Ärztliche Abklärung erbeten'],
 ];
 
+/**
+ * Sitzungsnotizen als Zeilen „09.11.2026: Text" für das Feld Verlauf.
+ * @param {Array<{done_at?: string|null, notes?: string|null}>|null|undefined} sitzungen
+ * @returns {string}
+ */
+export function notizenText(sitzungen) {
+  return (sitzungen || []).filter(s => s.notes?.trim()).map(s => {
+    const d = s.done_at ? new Date(s.done_at).toLocaleDateString('de-DE', { timeZone: 'Europe/Berlin', day: '2-digit', month: '2-digit', year: 'numeric' }) : '';
+    return [d, s.notes.trim().replace(/\s*\n\s*/g, ' ')].filter(Boolean).join(': ');
+  }).join('\n');
+}
+
 const WEG_LABEL = { mail: 'E-Mail', fax: 'Fax', druck: 'Druck' };
 
 const datumZeit = (iso) => {
@@ -165,7 +177,7 @@ export async function oeffneBerichtDialog({ supabase, rxId, arztId = null, nachh
           Patient, Verordnung, Behandlungen und Befund werden automatisch übernommen.
         </p>
         <label style="font-size:12px;color:var(--text-muted);">Art
-          <select data-tb-art style="display:block;font-size:13px;margin-bottom:10px;">
+          <select class="form-input" data-tb-art style="display:block;font-size:13px;margin-bottom:10px;">
             <option value="zwischenbericht">Zwischenbericht</option>
             <option value="abschlussbericht">Abschlussbericht</option>
           </select>
@@ -174,13 +186,14 @@ export async function oeffneBerichtDialog({ supabase, rxId, arztId = null, nachh
           ${EMPFEHLUNGEN.map(([c, l]) => `<button type="button" class="btn-outline" data-tb-code="${c}" aria-pressed="false" style="font-size:12px;padding:4px 10px;">${esc(l)}</button>`).join('')}
         </div>
         <label style="font-size:12px;color:var(--text-muted);">Verlauf / Besonderheiten
-          <textarea data-tb-verlauf rows="3" maxlength="4000" style="display:block;width:100%;font-size:13px;margin-bottom:10px;"></textarea>
+          <textarea class="form-input" data-tb-verlauf rows="3" maxlength="4000" style="display:block;width:100%;font-size:13px;margin-bottom:10px;"></textarea>
         </label>
+        <button type="button" class="btn-ghost" data-tb-notizen style="font-size:12px;margin:0 0 10px;" hidden>Sitzungsnotizen einfügen</button>
         <label style="font-size:12px;color:var(--text-muted);">Empfehlung (Ergänzung)
-          <textarea data-tb-empf rows="2" maxlength="4000" style="display:block;width:100%;font-size:13px;margin-bottom:10px;"></textarea>
+          <textarea class="form-input" data-tb-empf rows="2" maxlength="4000" style="display:block;width:100%;font-size:13px;margin-bottom:10px;"></textarea>
         </label>
         <label style="font-size:12px;color:var(--text-muted);">E-Mail des Arztes
-          <input type="email" data-tb-mail value="${esc(arzt?.email || '')}" style="display:block;width:100%;font-size:13px;">
+          <input class="form-input" type="email" data-tb-mail value="${esc(arzt?.email || '')}" style="display:block;width:100%;font-size:13px;">
         </label>
         <p data-tb-fehler style="color:var(--danger,#dc2626);font-size:12px;margin:8px 0 0;" hidden></p>
       </div>
@@ -192,6 +205,20 @@ export async function oeffneBerichtDialog({ supabase, rxId, arztId = null, nachh
       </div>
     </div>`;
   document.body.appendChild(ov);
+
+  // Was beim Abschließen der Sitzungen notiert wurde, muss niemand abtippen. Eingefügt wird nur auf
+  // Klick: interne Bemerkungen gehen sonst ungelesen an die Arztpraxis.
+  Promise.resolve(supabase.from('prescription_sessions').select('done_at, notes').eq('prescription_id', rxId)
+    .not('notes', 'is', null).order('session_number', { ascending: true })).then(({ data }) => {
+    const text = notizenText(data), knopf = ov.querySelector('[data-tb-notizen]');
+    if (!text || !knopf) return;
+    knopf.hidden = false;
+    knopf.onclick = () => {
+      const feld = ov.querySelector('[data-tb-verlauf]');
+      feld.value = [feld.value.trim(), text].filter(Boolean).join('\n').slice(0, 4000);
+      feld.rows = 7; knopf.hidden = true; feld.focus();
+    };
+  }).catch(() => {});
 
   // Nach dem Ergebnis sind die Felder weg (zeigeErgebnis) — dann gibt es nichts mehr zu verlieren.
   const stand = () => {

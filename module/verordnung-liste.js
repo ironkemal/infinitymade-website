@@ -1,4 +1,4 @@
-import { ladeAktiveVerordnungen } from './verordnung-uebersicht.js?v=20261223kd1';
+import { ladeAktiveVerordnungen } from './verordnung-uebersicht.js?v=20261224ph2';
 /**
  * verordnung-liste.js — die Seite „Verordnungen" (geteilter Aufbau, 21.12.2026).
  *
@@ -22,7 +22,7 @@ import { darfVerwerfen } from './verwerfen-schutz.js?v=20261214b1';
 import { on } from './signal.js?v=20260813';
 import { heuteBerlin } from './anfrage-slots.js?v=20261223kd1';
 import { verdrahteListe, zeigePerson, mehrMenue, hinweisHtml } from './geteilte-ansicht.js?v=20261223kd1';
-import { lageVon, zeileHtml, kurzHtml, mehrVon, suchtextVon, abrechnungsPanel } from './verordnung-ansicht.js?v=20261223kd1';
+import { lageVon, zeileHtml, kurzHtml, mehrVon, suchtextVon, abrechnungsPanel } from './verordnung-ansicht.js?v=20261224ph2';
 import { planeOffeneTermine } from './verordnung-serie.js?v=20261223kd1';
 
 /**

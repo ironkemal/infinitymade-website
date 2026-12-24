@@ -31,7 +31,7 @@
 'use strict';
 
 import { geschlechtLabel } from './geschlecht.js?v=20260816';
-import { zeigeVerordnungsUebersicht } from './verordnung-uebersicht.js?v=20261223kd1';
+import { zeigeVerordnungsUebersicht } from './verordnung-uebersicht.js?v=20261224ph2';
 import { mountBehandlungsbestaetigung } from './behandlungsbestaetigung.js?v=20260930x';
 import { leadGeburtsdatum, leadHausbesuch } from './lead-felder.js?v=20261213p2b';
 import { datumDe } from './datum.js?v=20261001a';
@@ -139,7 +139,7 @@ function berechneAlter(iso) {
  *
  * @returns {Promise<Array<{datum:string, art:string, text:string, ziel:string, id:string}>>}
  */
-export async function ladeVerlauf(sb, ownerId, leadId) {
+export async function ladeVerlauf(sb, ownerId, leadId, { mitNotizen = false } = {}) {
   const frag = (p) => p.then(r => r.data || []).catch(() => []);
 
   // Achtung Spaltennamen (gegen db/SCHEMA.sql geprüft, nicht geraten):
@@ -159,7 +159,9 @@ export async function ladeVerlauf(sb, ownerId, leadId) {
       // Absagegrund-Dialog eingetippt hat (dieselbe Spalte wie bei der Absage —
       // ein zweites Feld haette nur zwei Orte fuer denselben Satz geschaffen).
       // Die Akte ist die einzige Stelle, an der er spaeter wieder auftaucht.
-      .select('id, start_time, status, cancellation_reason, services:service_id (title)')
+      // Die Sitzungsnotiz aus „Sitzung abschließen“ stand bis 24.12.2026 nur in der Tabelle, in
+      // keiner Ansicht. Sie kommt nur mit, wenn die Rolle Notizen sehen darf (`mitNotizen`).
+      .select('id, start_time, status, cancellation_reason, services:service_id (title)' + (mitNotizen ? ', prescription_sessions (notes)' : ''))
       .eq('owner_id', ownerId).eq('lead_id', leadId)
       .neq('status', 'cancelled')
       .order('start_time', { ascending: false }).limit(50)),
@@ -202,6 +204,7 @@ export async function ladeVerlauf(sb, ownerId, leadId) {
       // aufschlaegt, nicht eine Fussnote am Termin (Ops-Karte a8186cb8).
       text: [t.services?.title, STATUS_TERMIN[t.status], t.status === 'no_show' ? t.cancellation_reason : null]
         .filter(Boolean).join(' · ') || 'Termin',
+      notiz: [...new Set((t.prescription_sessions || []).map(s => (s.notes || '').trim()).filter(Boolean))].join('\n'),
       farbe: t.status === 'no_show' ? AUSFALL_ROT : null,
     })),
     ...verordnungen.map(v => ({
@@ -279,7 +282,7 @@ export function renderVerlauf(el, zeilen, onSprung) {
              background:transparent;color:var(--text-main);font-size:13px;cursor:pointer;">
       <span style="color:var(--text-muted);">${DE(z.datum)}</span>
       <span style="color:${z.farbe || FARBE[z.art] || 'var(--text-muted)'};font-weight:600;font-size:12px;">${esc(z.art)}</span>
-      <span${z.farbe ? ` style="color:${z.farbe};"` : ''}>${esc(z.text)}</span>
+      <span${z.farbe ? ` style="color:${z.farbe};"` : ''}>${esc(z.text)}${z.notiz ? `<span style="display:block;margin-top:2px;color:var(--text-muted);white-space:pre-line;overflow-wrap:anywhere;">${esc(z.notiz)}</span>` : ''}</span>
     </button>`).join('')).join('');
 
   el.querySelectorAll('.pk-verlauf-zeile').forEach(b => {
@@ -319,7 +322,7 @@ export async function renderPatientenkarte(lead, deps = {}) {
     });
   }
 
-  const zeilen = await ladeVerlauf(deps.sb, deps.ownerId, lead.id);
+  const zeilen = await ladeVerlauf(deps.sb, deps.ownerId, lead.id, { mitNotizen: !!deps.mitNotizen });
   renderVerlauf(verlaufEl, zeilen, deps.onSprung);
   await uebersicht;
 }

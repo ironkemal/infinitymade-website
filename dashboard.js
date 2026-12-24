@@ -34,7 +34,7 @@ import { attachKvnrPruefung } from './module/kvnr.js?v=20260814';
 import { attachPlzOrt } from './module/plz.js?v=20260814';
 import { attachKrankenkasseSuche, verwerfeKassenCache, kartenIkHinweise, kasseAbrechnungsbereit, kartenIkNormalisieren, tazeleIkHinweis } from './module/krankenkasse-suche.js?v=20261003e';
 import { attachLeadKartenIk, pruefeLeadKartenIk } from './module/lead-karten-ik.js?v=20261003e';
-import { renderPatientenkarte } from './module/patientenkarte.js?v=20261223kd1';
+import { renderPatientenkarte } from './module/patientenkarte.js?v=20261224ph2';
 import { leadGeburtsdatum, leadHausbesuch, leadMetadataZusammenfuehren, normalisiereAusfallvereinbarungDatum } from './module/lead-felder.js?v=20261213p2b';
 import { ermittleSitzungKuerzel, kuerzelAusKatalog } from './module/heilmittel-kuerzel.js?v=20261103q';
 import { initAnfrageBearbeiten, oeffneAnfrageBearbeiten, oeffneAnfrageAblehnen, ladeAnfragenDaten } from './module/anfrage-bearbeiten.js?v=20261223kd1'; import { montiereAnfragenAnsicht, zeichneAnfragen, zeigeAnfrage } from './module/anfragen-ansicht.js?v=20261223kd1';
@@ -46,7 +46,7 @@ import { istBerichtOffen, frageBerichtFreigabe } from './module/abrechnung-freig
 // §302-Bildschirm: ein Einstieg, eine Auswahlliste fuer alle vier Fachbereiche (archive/rapor/ABRECHNUNG_BILDSCHIRM_PLAN.md Phase 1). fmtEur kommt ab jetzt aus module/geld.js — die lokale Kopie hier ist mit dem alten Assistenten entfallen.
 import { fmtEur } from './module/geld.js?v=20260909';
 import { zeigeAbrechnungAnsicht, wireAbrechnungAnsicht, aktuelleAbrechnungAnsicht } from './module/abrechnung-ansicht.js?v=20261223kd1';
-import { initAbrechnungAuswahl, ladeAbrechnungAuswahl } from './module/abrechnung-auswahl.js?v=20261223kd1';
+import { initAbrechnungAuswahl, ladeAbrechnungAuswahl } from './module/abrechnung-auswahl.js?v=20261224ph2';
 import { initAbrechnungVerlauf, ladeAbrechnungVerlauf } from './module/abrechnung-verlauf.js?v=20261223kd1';
 import { initAbrechnungDetail, downloadAbrechnungFile, dasGuideVersandKlick } from './module/abrechnung-detail.js?v=20261223kd1';
 import { empfaengerVorabPruefen, pruefeAntwort, renderOwnerCertExpiryBanner, openDasGuideModalController, onDasGuideModalClosed } from './module/abrechnung-empfaenger.js?v=20261206f2'; import { entschluesseleP12UndSigniere, base64ToUint8 } from './module/dta-signatur.js?v=20261126f1';
@@ -101,9 +101,9 @@ import { oeffneBefreiungsFormular, verdrahteZuzahlungsbefreitCheckbox, ladeBefre
 import { zeigeSitzungsSeiten, verdrahteSitzungsUmschalter } from './module/sitzungen-ansicht.js?v=20260919';
 import { findePosition as findeRxPosition, ermittleGeldstand, zahlerTyp, ladeZuzahlungSoll, verdrahteGeldzeile } from './module/rezeptinfo-geld.js?v=20261222h1';
 import { ladePodoPositionen } from './module/podologie-positionen.js?v=20261101u';
-import { setzeAktionsSichtbarkeit, zeichneTerminkarte, zeichnePatientAbzeichen, zeichneAnamnese, rendereNotizen, zeichneVerlauf, standardVerordnung, zeichneSitzungenLeer, zeigeSitzungenArbeit } from './module/termin-panel.js?v=20261223kd1';
+import { setzeAktionsSichtbarkeit, zeichneTerminkarte, zeichnePatientAbzeichen, zeichneAnamnese, rendereNotizen, zeichneVerlauf, standardVerordnung, zeichneSitzungenLeer, zeigeSitzungenArbeit } from './module/termin-panel.js?v=20261224ph2';
 import { initKioskMode as mountKiosk, bieteKioskPinEinrichtungAn } from './module/kiosk.js?v=20261223kd1';
-import { initAnamnese, loadAnamnese, bindAnamneseEvents, ladePatientenAnamnese, oeffneAnamneseFuer, ladeFuerTerminkarte } from './module/anamnese.js?v=20261223kd1'; import { fachbereichAusSektor } from './module/anamnese-formulare.js?v=20261001r';
+import { initAnamnese, loadAnamnese, bindAnamneseEvents, ladePatientenAnamnese, oeffneAnamneseFuer, ladeFuerTerminkarte } from './module/anamnese.js?v=20261224ph2'; import { fachbereichAusSektor } from './module/anamnese-formulare.js?v=20261001r';
 import { rendereVeroKarten, ladeTerminVerordnungen, ladePatientenEntwuerfe, waehleVerordnung, zeigeDienstleistungsfeld, setzeRezeptartInMaske, rezeptartAusMaske, zeigeVerordnungenFuerTermin, resetVerordnungFelder, verdrahteAbwahl, aktualisiereBindungBeimSpeichern } from './module/termin-verordnung.js?v=20261214e1';
 import { passendeLeistungId } from './module/verordnung-leistung-match.js?v=20260918';
 import { oeffneAnlegenWahl, schliesseAnlegenWahl, verdrahteAnlegenWahl, bindeAnTerminNachAnlage } from './module/verordnung-anlegen.js?v=20261223kd1';
@@ -2685,7 +2685,7 @@ Dauerhaft hinterlegen lässt sich das in den Patientendaten.`,
     rendereNotizen(document.getElementById('bkPatNotesCard'),
                    document.getElementById('bkPatNotesContent'), patNotesData);
     // Ohne await: der Verlauf soll den Rest des Panels nicht aufhalten.
-    zeichneVerlauf({ sb: supabase, ownerId, leadId, aufSprung: pdSpringeZu });
+    zeichneVerlauf({ sb: supabase, ownerId, leadId, aufSprung: pdSpringeZu, mitNotizen: hasModuleAccess('notizen') });
 
     // Aktive Verordnungen — in den Seitenbereich, nicht in #bookingModal.
     const veroWrap  = document.getElementById('bkVeroPanelWrap');
@@ -3283,9 +3283,9 @@ async function handleTerminStarten() {
     return;
   }
 
-  sitzungsabschlussLaeuft = true;
+  sitzungsabschlussLaeuft = true; let notiz = '';
   try {
-    const notiz = b.hausbesuch ? '' : await showInputModal({
+    notiz = b.hausbesuch ? '' : await showInputModal({
       title: 'Sitzung abschließen', message: 'Sitzungsnotiz (optional). Beim Abschließen wird die zugeordnete Einheit als erbracht gezählt.',
       placeholder: 'z. B. Fortschritt, Beobachtungen, nächste Schritte…',
       confirmText: 'Sitzung abschließen', cancelText: 'Abbrechen',
@@ -3330,7 +3330,7 @@ async function handleTerminStarten() {
     if (info?.current === 1) {
       showToast('Erste Sitzung abgeschlossen. Die Anamnese für diesen Patienten wird geöffnet.');
       oeffneAnamneseFuer(leadId);
-    } else {
+    } else if (!notiz.trim()) {   // Notiz schon im Dialog geschrieben: im Kalender bleiben, der nächste Patient wartet
       prefillNotesPatientId = leadId;
       switchPanel('notizen');
     }
@@ -6576,7 +6576,7 @@ async function openPatientDetailModal(lead) {
   pdCurrentLeadName = displayName(lead) || '';
   document.getElementById('pdModalTitle').textContent = displayName(lead) || 'Patientendetails';
   renderPatientenkarte(lead, {
-    sb: supabase, ownerId: getOwnerId(), name: displayName, icons: ICON, onSprung: pdSpringeZu, onBeleg: (rxId, typ, leadId) => { if (typ === 'rechnung') closeModal('patientDetailModal'); return belegOeffnen(rxId, typ, leadId); },
+    sb: supabase, ownerId: getOwnerId(), mitNotizen: hasModuleAccess('notizen'), name: displayName, icons: ICON, onSprung: pdSpringeZu, onBeleg: (rxId, typ, leadId) => { if (typ === 'rechnung') closeModal('patientDetailModal'); return belegOeffnen(rxId, typ, leadId); },
     praxis: terminzettelPraxis().praxis, logoUrl: brandingAus(ownerProfile || currentProfile).logoUrl || '',
   });
   document.querySelectorAll('.pd-tab').forEach(t => t.classList.toggle('active', t.dataset.tab === 'verlauf'));

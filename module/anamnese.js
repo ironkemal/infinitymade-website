@@ -1239,22 +1239,24 @@ async function ladeRxKontext(patientId, nr) {
 
   const typLabel = { standard: 'Standard', blanko: 'Blanko', lhb_bvb: 'LHB/BVB' }[rx.rezept_typ] || rx.rezept_typ;
   const statusLabel = verordnungStatusInfo('physio', rx.status)?.label || rx.status;   // zentral statt Kopie „Erfasst/In Therapie" (17.11.2026)
+  // Bei Standard/LHB ist `gueltig_bis` der späteste Behandlungsbeginn (HeilM-RL § 15): nach der ersten Sitzung läuft nichts mehr ab.
+  const total = rx.anzahl_einheiten || (rx.prescription_sessions || []).length || 0;
+  const done = (rx.prescription_sessions || []).filter((s) => s.status === 'done').length;
+  const begonnen = done > 0 && rx.rezept_typ !== 'blanko';
   let farbe = '#15803d', notiz = '';
-  if (rx.gueltig_bis) {
+  if (rx.gueltig_bis && !begonnen) {
     const heute0 = new Date(); heute0.setHours(0, 0, 0, 0);
     const tage = Math.round((new Date(rx.gueltig_bis) - heute0) / 86400000);
     if (tage < 0) { farbe = '#ef4444'; notiz = ' · überfällig'; }
     else if (tage <= 3) { farbe = '#ef4444'; notiz = ` · in ${tage}T`; }
     else if (tage <= 10) { farbe = '#f59e0b'; notiz = ` · in ${tage}T`; }
   }
-  const gueltig = rx.gueltig_bis
+  const gueltig = begonnen ? 'Behandlung begonnen' : rx.gueltig_bis
     ? `<span style="color:${farbe};font-weight:600;">Gültig bis ${esc(datumDe(rx.gueltig_bis))}${notiz}</span>` : 'Gültig bis —';
   const flags = [rx.is_dringend ? '<span class="badge badge-red">Dringend</span>' : '', rx.hausbesuch ? '<span class="badge badge-blue">Hausbesuch</span>' : ''].filter(Boolean).join(' ');
   $('anamRxBadges').innerHTML = `<span class="badge badge-blue">${esc(typLabel)}</span> <span class="badge badge-gray">${esc(statusLabel)}</span> ${flags}`;
   $('anamRxHeading').textContent = `${rx.heilmittel || '—'}${rx.icd10 ? ' · ' + rx.icd10 : ''}${rx.diagnosegruppe ? ' · ' + rx.diagnosegruppe : ''}`;
   $('anamRxMeta').innerHTML = `${gueltig} · Frequenz: ${esc(rx.frequenz || '—')}`;
-  const total = rx.anzahl_einheiten || (rx.prescription_sessions || []).length || 0;
-  const done = (rx.prescription_sessions || []).filter((s) => s.status === 'done').length;
   $('anamRxProgressBar').style.width = (total ? Math.round((done / total) * 100) : 0) + '%';
   $('anamRxProgressLabel').textContent = `${done}/${total}`;
   box.style.display = '';

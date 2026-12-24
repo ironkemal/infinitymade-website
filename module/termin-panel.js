@@ -29,7 +29,7 @@
  * derselben Ereignisse.
  */
 
-import { ladeVerlauf, renderVerlauf } from './patientenkarte.js?v=20261223kd1';
+import { ladeVerlauf, renderVerlauf } from './patientenkarte.js?v=20261224ph2';
 
 function escapeHtml(x) {
   return String(x ?? '').replace(/[&<>"']/g, c =>
@@ -276,7 +276,7 @@ export function rendereNotizen(karte, inhalt, notizen) {
  * Bewusst ohne `await` beim Aufrufer: der Rest des Panels soll nicht auf diese
  * Abfrage warten. Fehler landen in der Karte, nicht in der Konsole allein.
  */
-export async function zeichneVerlauf({ sb, ownerId, leadId, aufSprung }) {
+export async function zeichneVerlauf({ sb, ownerId, leadId, aufSprung, mitNotizen = false }) {
   const karte = el('bkVerlaufCard');
   const inhalt = el('bkVerlaufContent');
   if (!karte || !inhalt) return;
@@ -285,7 +285,7 @@ export async function zeichneVerlauf({ sb, ownerId, leadId, aufSprung }) {
   inhalt.innerHTML = '<div style="padding:10px 12px;font-size:12px;color:var(--text-muted);">Wird geladen …</div>';
   karte.hidden = false;
   try {
-    const zeilen = await ladeVerlauf(sb, ownerId, leadId);
+    const zeilen = await ladeVerlauf(sb, ownerId, leadId, { mitNotizen });
     renderVerlauf(inhalt, zeilen, aufSprung);
   } catch (e) {
     console.error('[termin-panel:verlauf]', e);

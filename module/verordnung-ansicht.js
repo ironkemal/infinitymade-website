@@ -133,10 +133,12 @@ export function kurzHtml(v, lage, { darf = () => true } = {}) {
     `Verordnung ${v.nummerText || 'ohne Patientenakte'}`, v.datum && `vom ${datumDe(v.datum)}`].filter(Boolean).join(' '))}, ${esc(bereichInfo(v.quelle)?.label || '')}</p>${paareHtml([
     ['Bitte prüfen', [...gruende.slice(0, 4), gruende.length > 4 ? `und ${gruende.length - 4} weitere` : ''].filter(Boolean).join('\n'), true],
     ['Behandlung', v.behandlung || v.titel],
+    ['Ergänzend', v.ergaenzend || ''],
     ['Diagnose', v.diagnose],
     ['Einheiten', v.verordnet ? `${v.erbracht} von ${v.verordnet} erbracht${v.offen > 0 ? `, ${zuBuchen(v.offen)}` : ''}` : ''],
     frist ? ['Beginn bis', datumDe(frist), !!lage.rot] : ['Nächster Termin', v.naechsterTermin ? terminText(v.naechsterTermin) : ''],
     ['Verordnet von', v.arztName],
+    ['Therapiebericht', v.berichtOffen ? 'Angefordert, noch nicht geschrieben' : '', !!v.berichtOffen && !v.offen],
     ['Stand', [statusText(v), !istKasse(v.rezeptart) && rezeptartLabel(v.rezeptart)].filter(Boolean).join(', ')],
   ])}${knoepfeHtml({ haupt: lage.haupt || undefined, neben: /** @type {any} */ (neben) })}`;
 }
