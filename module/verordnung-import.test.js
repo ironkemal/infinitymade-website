@@ -19,6 +19,8 @@ import {
 } from './verordnung-import.js';
 import { PHYSIO_POSITIONS } from '../api-backend/billing/codes/physio_positions.js';
 import { FACHBEREICHE } from '../api-backend/billing/codes/fachbereich.js';
+import { heilmittelPositionAufloesen, therapieBereichAusRezept } from '../api-backend/lib/rezept-felder.js';
+import { verordnungFuerBackend } from './verordnung-an-backend.js?v=20261213p2a';
 import { LOGO_GKV_KATALOG } from './ergo-logo-gkv-katalog.js?v=20261225lg';
 
 setzeDefaultPhysioKatalog(PHYSIO_POSITIONS);
@@ -73,15 +75,17 @@ test('UI (Podologie): nur a), Höchstmenge 4 bei UI2, Nagel fehlt als Hinweis, b
   assert.match(b.fehler.join(), /kennt Leitsymptomatik b/);
 });
 
-test('Dublette (Podologie): in Praxura vorhanden und doppelt in Datei', () => {
+test('Dublette (Podologie): doppelt in Datei', () => {
   const csv = 'Nachname;Vorname;Geburtsdatum;Ausstellungsdatum;LANR;DG;Heilmittel;Anzahl\n'
     + 'Muster;Erika;01.02.1950;15.10.2026;123456601;DF;Hornhautabtragung;6\n'
     + 'Muster;Erika;01.02.1950;15.10.2026;123456601;DF;Hornhautabtragung;6\n'
-    + 'Muster;Erika;01.02.1950;14.10.2026;123456601;DF;Hornhautabtragung;6\n';
-  const e = pruefeVerordnungen(csv, zuVon(csv), k({ bereich: 'podo', vorhandeneVo: new Set(['p1|2026-10-14|123456601|DF']) }));
+    + 'Muster;Erika;01.02.1950;15.10.2026;123456601;DF;Nagelbearbeitung;6\n'
+    + 'Muster;Erika;01.02.1950;15.10.2026;123456601;NF;Hornhautabtragung;6\n';
+  const e = pruefeVerordnungen(csv, zuVon(csv), k({ bereich: 'podo' }));
   assert.deepEqual(e.zeilen[0].fehler, []);
-  assert.match(e.zeilen[1].fehler.join(), /doppelt in Datei/);
-  assert.match(e.zeilen[2].fehler.join(), /schon in Praxura/);
+  assert.match(e.zeilen[1].fehler.join(), /doppelt in Datei \(Zeile 2\)/);
+  assert.deepEqual(e.zeilen[2].fehler, [], 'anderes Heilmittel am selben Tag');
+  assert.deepEqual(e.zeilen[3].fehler, [], 'andere Diagnosegruppe am selben Tag');
 });
 
 test('voRumpf: Patient-ID, Bereich podo, Leitsymptomatik-Code, Kasse aus der Akte', () => {
@@ -498,23 +502,51 @@ function dialogElement() {
   };
 }
 
+/** So legt der Server die Verordnung ab: dieselben Funktionen wie in POST /api/rezept/confirm. */
+function gespeichert({ patient_id, parsed: { rezept, arzt } }) {
+  return {
+    owner_id: 'praxis', patient_id, ausstellungsdatum: arzt.ausstellungsdatum, doctor_lanr: arzt.lanr,
+    diagnosegruppe: rezept.diagnosegruppe, leitsymptomatik: rezept.leitsymptomatik, heilmittel: rezept.heilmittel,
+    heilmittel_position: heilmittelPositionAufloesen(rezept), heilmittel_items: rezept.heilmittel_items,
+    ergaenzend_position: rezept.ergaenzend_position, therapie_bereich: therapieBereichAusRezept(rezept),
+  };
+}
+
 /** Öffnet den echten Dialog, wählt die Datei, klickt „Weiter zur Vorschau" und liefert deren HTML. */
-async function vorschauHtml({ csv, bereich, katalog, zeilen }) {
+const vorschauHtml = async (o) => (await importLauf(o)).vorschau;
+
+/**
+ * Der echte Dialog. Mit `uebernehmen` klickt er danach „übernehmen": Gesendetes landet wie auf dem Server
+ * in `zeilen`. `vorDemSenden` läuft zwischen Vorschau und Klick. `leseFehler` entscheidet je Abfrage der
+ * Verordnungen (nach ihren eq-Werten), ob das Lesen scheitert. Wie PostgREST kommen höchstens 1000 Zeilen je Abfrage.
+ */
+async function importLauf({ csv, bereich, katalog, zeilen, uebernehmen = false, vorDemSenden = () => {}, leseFehler = () => false }) {
+  let gesendet = 0;
   const supabase = {
+    auth: { getSession: async () => ({ data: { session: { access_token: 'synthetisch' } } }) },
     from(tabelle) {
-      const filter = [];
+      const filter = [], gleich = {};
+      let von = 0, bis = 999;
       const q = {
-        select: () => q, order: () => q,
-        eq(spalte, wert) { filter.push(z => z[spalte] === wert); return q; },
+        select: () => q, order: () => q, update: () => q, insert: () => q, delete: () => q,
+        eq(spalte, wert) { gleich[spalte] = wert; filter.push(z => z[spalte] === wert); return q; },
         in(spalte, werte) { filter.push(z => werte.includes(z[spalte])); return q; },
-        then: (ok, fehler) => Promise.resolve({
-          data: tabelle === 'prescriptions' ? zeilen.filter(z => filter.every(f => f(z))) : [], error: null,
-        }).then(ok, fehler),
+        range(a, b) { von = a; bis = Math.min(b, a + 999); return q; },
+        then: (ok, fehler) => Promise.resolve(tabelle === 'prescriptions' && leseFehler(gleich)
+          ? { data: null, error: { message: 'synthetischer Lesefehler' } }
+          : { data: tabelle === 'prescriptions' ? zeilen.filter(z => filter.every(f => f(z))).slice(von, bis + 1) : [], error: null },
+        ).then(ok, fehler),
       };
       return q;
     },
   };
-  const modal = dialogElement(), vorher = globalThis.document;
+  const modal = dialogElement(), vorher = globalThis.document, vorherFetch = globalThis.fetch;
+  globalThis.fetch = async (url, { body }) => {
+    assert.equal(String(url), '/api/rezept/confirm');
+    zeilen.push(gespeichert(JSON.parse(body)));
+    gesendet++;
+    return { ok: true, status: 200, json: async () => ({ success: true, prescription_id: `rx-${zeilen.length}` }) };
+  };
   globalThis.document = { getElementById: () => null, createElement: () => modal, body: dialogElement(), addEventListener() {}, removeEventListener() {} };
   try {
     oeffneVerordnungImport({ supabase, ownerId: 'praxis', apiBasis: '/api', bereich, katalog, bestehende: () => patienten, showToast: assert.fail, nachImport() {} });
@@ -523,8 +555,14 @@ async function vorschauHtml({ csv, bereich, katalog, zeilen }) {
     modal.querySelector('[data-pi="fuss"]').querySelector('[data-pi="weiter"]').loese('click');
     for (let i = 0; i < 50 && !inhalt.innerHTML.includes('<tbody>'); i++) await new Promise(r => setTimeout(r, 0));
     assert.match(inhalt.innerHTML, /<tbody>/, 'Vorschau wurde gezeichnet');
-    return inhalt.innerHTML;
-  } finally { globalThis.document = vorher; }
+    const vorschau = inhalt.innerHTML;
+    if (!uebernehmen) return { vorschau, gesendet, ende: '' };
+    vorDemSenden();
+    modal.querySelector('[data-pi="fuss"]').querySelector('[data-pi="los"]').loese('click');
+    for (let i = 0; i < 200 && !/übernommen\.<\/p>/.test(inhalt.innerHTML); i++) await new Promise(r => setTimeout(r, 0));
+    assert.match(inhalt.innerHTML, /übernommen\.<\/p>/, 'Übernahme ist fertig');
+    return { vorschau, gesendet, ende: inhalt.innerHTML };
+  } finally { globalThis.document = vorher; globalThis.fetch = vorherFetch; }
 }
 
 test('Logo: die Vorschau findet die importierte Verordnung, auch eine früher als „logo" gespeicherte', async (t) => {
@@ -549,4 +587,141 @@ test('Physio: die Vorschau findet die importierte Verordnung wie bisher', async 
     heilmittel_items: [{ code: 'X0501', einheiten: 6 }], therapie_bereich: 'physio',
   }] });
   assert.match(html, /bereits vorhanden/);
+});
+
+// ── Podologie und Alt-Sektor „praxis": der zweite Import erkennt die Verordnung wieder ──
+
+const csvPodo = (dg, hm, extra = {}) => 'Nachname;Vorname;Geburtsdatum;Ausstellungsdatum;LANR;BSNR;DG;ICD-10;Heilmittel;Anzahl;Unterschrift\n'
+  + `Muster;Erika;01.02.1950;${extra.datum || '15.10.2026'};123456601;123456700;${dg};${/^UI/.test(dg) ? 'L60.0' : 'E11.74'};${hm};4;ja\n`;
+const CSV_PRAXIS = CSV_LOGO.replace('SP1;F80.1;X3103;10', 'WS;M54.5;X0501;6');
+const HM = { a: 'Hornhautabtragung', b: 'Nagelbearbeitung', c: 'Podologische Komplexbehandlung' };
+const uhr = (t) => t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-10-20T10:00:00Z') });
+/** Eine früher gespeicherte Zeile: 15.10.2026, DF, sonst nur, was der Fall nennt. */
+const altbestand = (extra) => ({
+  owner_id: 'praxis', patient_id: 'p1', ausstellungsdatum: '2026-10-15', doctor_lanr: '123456601', diagnosegruppe: 'DF',
+  leitsymptomatik: null, heilmittel: null, heilmittel_position: null, heilmittel_items: [], ergaenzend_position: null, therapie_bereich: 'podo', ...extra,
+});
+
+for (const [name, csv, bereich] of [
+  ['Podologie DF a)', csvPodo('DF', HM.a), 'podologie'], ['Podologie DF b)', csvPodo('DF', HM.b), 'podologie'],
+  ['Podologie DF c)', csvPodo('DF', HM.c), 'podologie'], ['Podologie, eigene Vorlage', VO_VORLAGE_CSV, 'podologie'],
+  ['Nagelspange UI1', csvPodo('UI1', 'Nagelspange'), 'podologie'], ['Nagelspange UI2', csvPodo('UI 2', 'Nagelspangenbehandlung'), 'podologie'],
+  ['Alt-Sektor praxis', CSV_PRAXIS, 'praxis'],
+]) {
+  test(`${name}: dieselbe Datei zweimal legt nur eine Verordnung an`, async (t) => {
+    uhr(t);
+    const zeilen = [], lauf = (o) => importLauf({ csv, bereich, katalog: PHYSIO_POSITIONS, zeilen, uebernehmen: true, ...o });
+    assert.equal((await lauf()).gesendet, 1);
+    const zweiter = await lauf();
+    assert.match(zweiter.vorschau, /schon in Praxura/, 'Vorschau');
+    assert.equal(zweiter.gesendet, 0);
+    // Kommt die Verordnung erst nach der Vorschau dazu, hält die Prüfung vor dem Senden sie auf.
+    const [zeile] = zeilen.splice(0);
+    const spaet = await lauf({ vorDemSenden: () => zeilen.push(zeile) });
+    assert.doesNotMatch(spaet.vorschau, /schon in Praxura/);
+    assert.equal(spaet.gesendet, 0, 'vor dem Senden');
+    assert.match(spaet.ende, /1 bereits vorhanden \(übersprungen\)/);
+  });
+}
+
+test('Podologie-Altbestand: mit und ohne Position wiedererkannt', async (t) => {
+  uhr(t);
+  for (const [zeile, dg, hm] of [
+    [{ heilmittel: HM.c, heilmittel_position: '78010' }, 'DF', HM.c],
+    [{ heilmittel: HM.c, heilmittel_position: '78020' }, 'DF', HM.c],
+    [{ heilmittel: HM.c }, 'DF', HM.c],
+    [{ heilmittel: HM.a }, 'DF', HM.a],
+    [{ leitsymptomatik: 'DF-c', diagnosegruppe: 'DF-c' }, 'DF', HM.c],
+    [{ leitsymptomatik: 'b', heilmittel_position: '78010' }, 'DF', HM.b],
+    // Kein Heilmittel erkennbar: 78010 gilt für a, b und c. Lieber sichtbar abgelehnt als doppelt abgerechnet.
+    [{ heilmittel: 'Podologische Behandlung (klein)', heilmittel_position: '78010' }, 'DF', HM.b],
+    [{ heilmittel_position: '78020' }, 'DF', HM.c],
+    [{ diagnosegruppe: 'UI2', heilmittel_position: '78610' }, 'UI2', 'Nagelspange'],
+    [{ diagnosegruppe: 'UI2', heilmittel: 'Nagelspangenbehandlung' }, 'UI2', 'Nagelspange'],
+  ]) {
+    const e = await importLauf({ csv: csvPodo(dg, hm), bereich: 'podologie', zeilen: [altbestand(zeile)] });
+    assert.match(e.vorschau, /schon in Praxura/, JSON.stringify(zeile));
+  }
+});
+
+test('Podologie: andere Diagnosegruppe, anderes Heilmittel oder anderer Tag gilt nicht als doppelt', async (t) => {
+  uhr(t);
+  for (const [zeile, dg, hm] of [
+    [{ heilmittel: HM.c }, 'NF', HM.c],
+    [{ heilmittel_position: '78010', heilmittel: HM.c }, 'QF', HM.c],
+    [{ diagnosegruppe: 'UI1', heilmittel: 'Nagelspangenbehandlung' }, 'UI2', 'Nagelspange'],
+    [{ diagnosegruppe: 'UI2', heilmittel_position: '78610' }, 'DF', HM.a],
+    [{ heilmittel: HM.a, heilmittel_position: '78010' }, 'DF', HM.b],   // gleiche Position, anderes Heilmittel
+    [{ leitsymptomatik: '1000', heilmittel_position: '78010' }, 'DF', HM.c],
+    [{ heilmittel_position: '78020' }, 'DF', HM.a],                       // 78020 gibt es nur bei c)
+    [{ heilmittel: HM.c, ausstellungsdatum: '2026-10-14' }, 'DF', HM.c],
+    [{ heilmittel: HM.c, owner_id: 'andere-praxis' }, 'DF', HM.c],
+  ]) {
+    const zeilen = [altbestand(zeile)];
+    const e = await importLauf({ csv: csvPodo(dg, hm), bereich: 'podologie', zeilen, uebernehmen: true });
+    assert.doesNotMatch(e.vorschau, /schon in Praxura/, JSON.stringify(zeile));
+    assert.equal(e.gesendet, 1, JSON.stringify(zeile));
+  }
+});
+
+test('Podologie: in der Maske erfasst, dann importiert', async (t) => {
+  uhr(t);
+  // Leitsymptomatik als Kästchen a-b-c-d (lsCollect), Heilmittel und Position wie die Maske sie schreibt (verordnung-podo.js).
+  for (const [dg, maske, hm] of [
+    ['DF', { leitsymptomatik: '1000', heilmittel: HM.a, heilmittel_position: '78010' }, HM.a],
+    ['DF', { leitsymptomatik: '0010', heilmittel: HM.c, heilmittel_position: null }, HM.c],
+    ['NF', { leitsymptomatik: '1100', heilmittel: HM.c, heilmittel_position: null }, HM.c],   // a und b = Komplexbehandlung
+    ['DF', { leitsymptomatik: '0010', heilmittel: 'Podologische Behandlung (groß)', heilmittel_position: '78020' }, HM.c],
+    ['UI1', { leitsymptomatik: '1000', heilmittel: 'Nagelspangenbehandlung', heilmittel_position: '78610' }, 'Nagelspange'],
+  ]) {
+    const zeile = gespeichert(verordnungFuerBackend({ nutzlast: {
+      patient_id: 'p1', therapie_bereich: 'podo', ausstellungsdatum: '2026-10-15', doctor_lanr: '123456601', diagnosegruppe: dg, ...maske,
+    } }));
+    const e = await importLauf({ csv: csvPodo(dg, hm), bereich: 'podologie', zeilen: [zeile] });
+    assert.match(e.vorschau, /schon in Praxura/, JSON.stringify(maske));
+  }
+});
+
+test('Alt-Sektor praxis: findet als „physio" und früher als „praxis" gespeicherte, trennt andere Heilmittel', async (t) => {
+  uhr(t);
+  const lauf = (extra) => importLauf({ csv: CSV_PRAXIS, bereich: 'praxis', katalog: PHYSIO_POSITIONS, zeilen: [altbestand({
+    diagnosegruppe: 'WS', heilmittel_position: '20501', heilmittel_items: [{ code: 'X0501', einheiten: 6 }], ...extra,
+  })] });
+  assert.match((await lauf({ therapie_bereich: 'physio' })).vorschau, /schon in Praxura/);
+  assert.match((await lauf({ therapie_bereich: 'praxis' })).vorschau, /schon in Praxura/);
+  assert.doesNotMatch((await lauf({ therapie_bereich: 'physio', heilmittel_position: '21201', heilmittel_items: [{ code: 'X1201', einheiten: 6 }] })).vorschau, /schon in Praxura/);
+});
+
+test('Prüfung vor dem Senden nicht lesbar: Zeile wird nicht gesendet, die übrigen laufen, der zweite Import holt sie nach', async (t) => {
+  uhr(t);
+  const csv = csvPodo('DF', HM.c) + csvPodo('DF', HM.c, { datum: '14.10.2026' }).split('\n')[1] + '\n';
+  const zeilen = [], lauf = (o) => importLauf({ csv, bereich: 'podologie', zeilen, uebernehmen: true, ...o });
+  const erster = await lauf({ leseFehler: (gleich) => gleich.ausstellungsdatum === '2026-10-15' });
+  assert.equal(erster.gesendet, 1);
+  assert.deepEqual(zeilen.map(z => z.ausstellungsdatum), ['2026-10-14'], 'nur die geprüfte Zeile');
+  assert.match(erster.ende, /<b>1<\/b> Verordnung übernommen/);
+  assert.match(erster.ende, /1 nicht übernommen:/);
+  assert.match(erster.ende, /Zeile 2: Konnte nicht mit den vorhandenen Verordnungen abgeglichen werden\. Bitte noch einmal importieren\./);
+  assert.doesNotMatch(erster.ende, /synthetischer Lesefehler/);
+
+  const zweiter = await lauf();
+  assert.equal(zweiter.vorschau.match(/schon in Praxura/g)?.length, 1);
+  assert.equal(zweiter.gesendet, 1);
+  assert.deepEqual(zeilen.map(z => z.ausstellungsdatum), ['2026-10-14', '2026-10-15']);
+});
+
+test('Vorschau erkennt die Verordnung auch hinter der 1000. gespeicherten Zeile', async (t) => {
+  uhr(t);
+  const zeilen = [...Array.from({ length: 1000 }, () => altbestand({ patient_id: 'p2', heilmittel: HM.c })), altbestand({ heilmittel: HM.c })];
+  assert.match((await importLauf({ csv: csvPodo('DF', HM.c), bereich: 'podologie', zeilen })).vorschau, /schon in Praxura/);
+});
+
+test('voImportSchluessel: Physio, Ergo und Logo bilden den Schlüssel wie bisher', () => {
+  const s = (bereich, codes) => voImportSchluessel({ patientId: 'p1', ausstellungsdatum: '2026-10-15', codes, lanr: '123456601', dg: 'WS', bereich });
+  assert.equal(s('physio', ['20501', 'X1201']), 'p1|2026-10-15|X0501+X1201');
+  assert.equal(s('ergo', ['54105']), 'p1|2026-10-15|X4105');
+  assert.equal(s('stimme', ['33103']), 'p1|2026-10-15|X3103');
+  assert.equal(s('physio', []), null);
+  assert.equal(s('ergo', []), null);
+  assert.equal(s('stimme', []), 'p1|2026-10-15|123456601|WS');
 });

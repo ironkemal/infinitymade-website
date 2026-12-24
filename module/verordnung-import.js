@@ -29,6 +29,7 @@ import { behandlungsbeginnFrist } from './heilmittel-fristen.js?v=20261121f01';
 import { normDgCode } from '../icd-dg-match.js?v=20261001b';
 import { isValidLanr, LANR_ERSATZWERT } from './lanr-pruefung.js?v=20260929r';
 import { POD_KATALOG, BEREICHE, regelnFuerBereich } from './verordnung-regeln.js?v=20261225lg';
+import { massnahmeAusLeitsymptomatik } from './podo-behandlungsposition-regel.js?v=20261002a';
 import { regelsatzLaden } from './verordnung-regelsatz-cache.js?v=20261225lg';
 import { pruefeVerordnung } from './verordnung-pruefung.js?v=20261225lg';
 import { verordnungFuerBackend } from './verordnung-an-backend.js?v=20261213p2a';
@@ -36,6 +37,7 @@ import { sendeAnServer } from './verordnung-maske.js?v=20261225lg';
 import { gleicheSitzungenAb } from './sitzung-abgleich.js?v=20261225lg';
 import { alsBerlinDatum } from './berlin-datum.js';
 import { ergoSuchwort } from './ergo-logo-gkv-katalog.js?v=20261225lg';
+import { ladeAlleSeiten } from './alle-seiten.js?v=20261214jz1';
 import { normalizeBereich, pruefeHeilmittelZeilen } from './heilmittel-zeilen.js?v=20261225lg';
 
 // ── Spalten ─────────────────────────────────────────────────────────────
@@ -128,8 +130,8 @@ export function voFehlendePflicht(zu, bereich = 'podo') {
 
 const DG_ERLAUBT = new Set(['DF', 'NF', 'QF', 'UI1', 'UI2']);
 /** Wo `prescriptions.therapie_bereich` anders heißt als normalizeBereich(): Spiegel von FACHBEREICHE in
- *  api-backend/billing/codes/fachbereich.js (geht nicht in den Browser, Paritätstest). */
-const GESPEICHERT_ALS = { logo: 'stimme' };
+ *  api-backend/billing/codes/fachbereich.js (geht nicht in den Browser, Paritätstest); `praxis` ist der Alt-Sektor. */
+const GESPEICHERT_ALS = { logo: 'stimme', praxis: 'physio' };
 /** Höchstmenge je Verordnung (verordnung-regeln.js, [Q1]: UI2 = 4). */
 const HOECHSTMENGE = { DF: 6, NF: 6, QF: 6, UI1: 8, UI2: 4 };
 const LS_CODE = { a: '1000', b: '0100', c: '0010' };
@@ -191,6 +193,8 @@ export function normalizeVoDatum(ausstellungsdatum) {
  * Eindeutiger Dubletten-Schlüssel für eine Verordnung beim Import.
  * Erkennt Dubletten konsistent über CSV-Zeilen und DB-Abfragen hinweg.
  * Berücksichtigt X0501 ↔ 20501 Äquivalenz und sortierte Codes.
+ * Podologie: Diagnosegruppe + Maßnahme a/b/c statt Position, denn 78010 gilt für alle drei und bei c) steht die
+ * Position erst am Behandlungstag fest.
  */
 export function voImportSchluessel({
   patientId,
@@ -199,6 +203,7 @@ export function voImportSchluessel({
   codes = [],
   lanr = '',
   dg = '',
+  massnahme = '',
   bereich = '',
 } = {}) {
   const pat = String(patientId || (nameGeburt ? `name:${nameGeburt}` : '')).trim();
@@ -219,13 +224,14 @@ export function voImportSchluessel({
   const normCodes = Array.from(new Set(rawCodes.map(normalizeVoCode).filter(Boolean))).sort().join('+');
 
   const b = normalizeBereich(bereich);
+  const l = String(lanr || '').trim();
+  if (b === 'podo') return `${pat}|${datum}|${l}|${normDgCode(dg)}|${massnahme || ''}`;
   if (b === 'physio' || b === 'ergo' || normCodes) {
     if (!normCodes) return null;
     return `${pat}|${datum}|${normCodes}`;
   }
 
-  // Podologie / Fallback wenn keine Codes: lanr + dg
-  const l = String(lanr || '').trim();
+  // Fallback wenn keine Codes: lanr + dg
   const d = String(dg || '').trim().toUpperCase();
   return `${pat}|${datum}|${l}|${d}`;
 }
@@ -286,6 +292,29 @@ function ergoLeitsymptomatik(roh) {
   if (!/^(?:(?:und|[abcdx])\)?[\s,;+/&.]*)+$/.test(s)) return null;
   const z = s.replace(/und/g, '');
   return ['a', 'b', 'c', 'dx'].map(k => ([...k].some(x => z.includes(x)) ? '1' : '0')).join('');
+}
+
+/**
+ * Dubletten-Schlüssel einer gespeicherten Verordnung — für Vorschau und Prüfung vor dem Senden derselbe.
+ * Mehrere nur, wenn eine Podologie-Zeile ihr Heilmittel nicht verrät (nur Position): 78020 gibt es nur bei c),
+ * sonst kommen a, b und c in Frage. Eine sichtbar abgelehnte Zeile ist besser als eine doppelt abgerechnete.
+ */
+function gespeicherteSchluessel(r, normBereich) {
+  const bereich = r.therapie_bereich || normBereich;
+  let massnahmen = [''];
+  if (normalizeBereich(bereich) === 'podo') {
+    const m = leitBuchstabe(massnahmeAusLeitsymptomatik(r.leitsymptomatik), r.heilmittel, normDgCode(r.diagnosegruppe));
+    massnahmen = m ? [m] : (r.heilmittel_position === '78020' ? ['c'] : ['a', 'b', 'c']);
+  }
+  return massnahmen.map(massnahme => voImportSchluessel({
+    patientId: r.patient_id,
+    ausstellungsdatum: r.ausstellungsdatum,
+    codes: codesAusVerordnung(r),
+    lanr: r.doctor_lanr,
+    dg: r.diagnosegruppe,
+    massnahme,
+    bereich,
+  })).filter(Boolean);
 }
 
 /**
@@ -603,7 +632,7 @@ export function zeileZuVerordnung(werte, zu, k = {}) {
   }
 
   // Schon vorhanden? (Dublettenprüfung)
-  const rowCodes = (normBereich === 'physio' || normBereich === 'ergo' || normBereich === 'logo')
+  const rowCodes = normBereich !== 'podo'
     ? [
         ...(Array.isArray(items) && items.length > 0 ? items.map(it => it.code) : [w('heilmittel_position') || w('heilmittel')]),
         ergaenzendPosition
@@ -617,6 +646,7 @@ export function zeileZuVerordnung(werte, zu, k = {}) {
     codes: rowCodes,
     lanr,
     dg,
+    massnahme: buchstabe,
     bereich: normBereich,
   });
 
@@ -821,27 +851,19 @@ export function oeffneVerordnungImport(d) {
 
   const vorschau = async (text, zu, zurZuordnung) => {
     inhalt.innerHTML = '<p style="font-size:14px;color:var(--text-muted);">Vorhandene Verordnungen werden abgeglichen …</p>';
-    let q = d.supabase.from('prescriptions')
-      .select('patient_id, ausstellungsdatum, doctor_lanr, diagnosegruppe, heilmittel_position, ergaenzend_position, heilmittel_items, heilmittel, therapie_bereich')
-      .eq('owner_id', d.ownerId);
-    // Bis 23.12.2026 speicherte der Import 'logo' statt 'stimme': beide Schreibweisen abgleichen.
-    if (GESPEICHERT_ALS[normBereich]) q = q.in('therapie_bereich', [GESPEICHERT_ALS[normBereich], normBereich]);
-    else if (normBereich) q = q.eq('therapie_bereich', normBereich);
-    const { data: vorhanden, error } = await q;
+    const { data: vorhanden, error } = await ladeAlleSeiten((von, bis) => {
+      let q = d.supabase.from('prescriptions')
+        .select('patient_id, ausstellungsdatum, doctor_lanr, diagnosegruppe, heilmittel_position, ergaenzend_position, heilmittel_items, heilmittel, leitsymptomatik, therapie_bereich')
+        .eq('owner_id', d.ownerId);
+      // Bis 23.12.2026 speicherte der Import 'logo' statt 'stimme' (Alt-Sektor: 'praxis' statt 'physio'): beide Schreibweisen abgleichen.
+      if (GESPEICHERT_ALS[normBereich]) q = q.in('therapie_bereich', [GESPEICHERT_ALS[normBereich], normBereich]);
+      else if (normBereich) q = q.eq('therapie_bereich', normBereich);
+      return q.order('id').range(von, bis);
+    });
     if (error) { d.showToast('Vorhandene Verordnungen konnten nicht geladen werden.', 'error'); zurZuordnung(); return; }
 
     const vorhandeneVo = new Set();
-    for (const r of vorhanden || []) {
-      const key = voImportSchluessel({
-        patientId: r.patient_id,
-        ausstellungsdatum: r.ausstellungsdatum,
-        codes: codesAusVerordnung(r),
-        lanr: r.doctor_lanr,
-        dg: r.diagnosegruppe,
-        bereich: r.therapie_bereich || normBereich,
-      });
-      if (key) vorhandeneVo.add(key);
-    }
+    for (const r of vorhanden || []) for (const key of gespeicherteSchluessel(r, normBereich)) vorhandeneVo.add(key);
 
     let regelsatz = null;
     if (d.supabase) {
@@ -965,22 +987,14 @@ export function oeffneVerordnungImport(d) {
         }
         // Sicherheitsnetz: Unmittelbar vor dem Senden prüfen, ob identische VO bereits in der DB existiert
         if (d.supabase && p?.id && v.ausstellungsdatum) {
-          const { data: dbCheck } = await d.supabase.from('prescriptions')
-            .select('patient_id, ausstellungsdatum, doctor_lanr, diagnosegruppe, heilmittel_position, ergaenzend_position, heilmittel_items, heilmittel, therapie_bereich')
+          const { data: dbCheck, error: leseFehler } = await d.supabase.from('prescriptions')
+            .select('patient_id, ausstellungsdatum, doctor_lanr, diagnosegruppe, heilmittel_position, ergaenzend_position, heilmittel_items, heilmittel, leitsymptomatik, therapie_bereich')
             .eq('owner_id', d.ownerId)
             .eq('patient_id', p.id)
             .eq('ausstellungsdatum', v.ausstellungsdatum);
-          const schonDa = (dbCheck || []).some(r => {
-            const dbKey = voImportSchluessel({
-              patientId: r.patient_id,
-              ausstellungsdatum: r.ausstellungsdatum,
-              codes: codesAusVerordnung(r),
-              lanr: r.doctor_lanr,
-              dg: r.diagnosegruppe,
-              bereich: r.therapie_bereich || normBereich,
-            });
-            return dbKey && dbKey === z.schluessel;
-          });
+          // Ungeprüft senden könnte doppelt anlegen: Zeile landet unter „nicht übernommen", die übrigen laufen weiter.
+          if (leseFehler) throw new Error('Konnte nicht mit den vorhandenen Verordnungen abgeglichen werden. Bitte noch einmal importieren.');
+          const schonDa = (dbCheck || []).some(r => gespeicherteSchluessel(r, normBereich).includes(z.schluessel));
           if (schonDa) {
             uebersprungen.push({ nr: z.nr, grund: 'Bereits in Praxura vorhanden' });
             continue;

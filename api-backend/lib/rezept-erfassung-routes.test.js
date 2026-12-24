@@ -564,10 +564,12 @@ test('CSV-Import einer Praxis mit Alt-Sektor „praxis“ wird als Physio gespei
     heute: '2026-10-20', bereich: 'praxis',
   }).zeilen;
   const rumpf = voRumpf(zeile.verordnung, '2026-10-20');
-  assert.equal(rumpf.parsed.rezept.therapiebereich, 'praxis', 'so kommt der Wert am Server an');
-  const f = fixture();
-  assert.equal((await f.invoke('post', rumpf)).statusCode, 200);
-  const row = f.writes.find(q => q.table === 'prescriptions')?.value;
-  assert.equal(row?.therapie_bereich, 'physio');
-  assert.equal(row?.anzahl_einheiten, 6);
+  assert.equal(rumpf.parsed.rezept.therapiebereich, 'physio', 'der Import schickt den Namen, der gespeichert wird');
+  for (const therapiebereich of ['physio', 'praxis']) {   // 'praxis' schickt eine noch offene ältere Seite
+    const f = fixture();
+    assert.equal((await f.invoke('post', { ...rumpf, parsed: { ...rumpf.parsed, rezept: { ...rumpf.parsed.rezept, therapiebereich } } })).statusCode, 200);
+    const row = f.writes.find(q => q.table === 'prescriptions')?.value;
+    assert.equal(row?.therapie_bereich, 'physio', therapiebereich);
+    assert.equal(row?.anzahl_einheiten, 6);
+  }
 });
