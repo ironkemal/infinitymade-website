@@ -1,0 +1,381 @@
+/* ============================================================================
+   design/praxis-seiten.css — Aufgeräumtes Praxura-Design für Einstellungen,
+   Verfügbarkeit (#panel-hours) und Team (#panel-team).
+   Ausschließlich unter [data-design="neu"] und @media screen.
+   ========================================================================== */
+
+/* ── 1. EINSTELLUNGEN (#panel-settings) ─────────────────────────────────────
+   module/einstellungen-nav.js bringt bereits die echte, durchsuchbare
+   Kategorien-Navigation (.einst-layout / .einst-nav / .settings-sections).
+   Hier bekommt sie ruhige Praxura-Flächen und ausreichend Breite statt einer
+   doppelten Seitenleiste. */
+@media screen {
+  [data-design="neu"] #panel-settings .einst-layout {
+    display: grid;
+    grid-template-columns: 248px minmax(0, 780px);
+    gap: 28px;
+    align-items: start;
+    max-width: 1080px;
+  }
+
+  [data-design="neu"] #panel-settings .einst-nav {
+    position: sticky;
+    top: 16px;
+    min-width: 0;
+  }
+
+  [data-design="neu"] #panel-settings .einst-suche {
+    min-height: 44px;
+    padding: 0 14px;
+    margin-bottom: 12px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border);
+    background: var(--bg-card-solid);
+  }
+
+  [data-design="neu"] #panel-settings .einst-nav-liste {
+    background: var(--bg-card-solid);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-e1);
+    padding: 10px 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  [data-design="neu"] #panel-settings .einst-nav-ober {
+    padding: 12px 12px 4px;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    color: var(--text-faint);
+  }
+
+  [data-design="neu"] #panel-settings .einst-nav-ober:first-child {
+    padding-top: 4px;
+  }
+
+  [data-design="neu"] #panel-settings .einst-nav-eintrag {
+    min-height: 40px;
+    padding: 8px 12px;
+    border: 0;
+    border-radius: var(--radius-sm);
+    background: transparent;
+    color: var(--text-muted);
+    font-size: 14px;
+    font-weight: 500;
+    text-align: left;
+    box-shadow: none;
+    transition: background var(--dur-schnell) var(--ease-standard), color var(--dur-schnell) var(--ease-standard);
+  }
+
+  [data-design="neu"] #panel-settings .einst-nav-eintrag:hover {
+    background: var(--bg-hover);
+    color: var(--text-main);
+  }
+
+  [data-design="neu"] #panel-settings .einst-nav-eintrag[aria-current="page"],
+  [data-design="neu"] #panel-settings .einst-nav-eintrag[aria-current="true"],
+  [data-design="neu"] #panel-settings .einst-nav-eintrag.aktiv {
+    background: var(--nav-active);
+    color: var(--text-main);
+    font-weight: 600;
+    box-shadow: none;
+  }
+
+  [data-design="neu"] #panel-settings .settings-sections {
+    max-width: none;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+
+  [data-design="neu"] #panel-settings .settings-group {
+    background: var(--bg-card-solid);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-e1);
+    overflow: hidden;
+  }
+
+  [data-design="neu"] #panel-settings .settings-group > .settings-group-label {
+    padding: 20px 24px 4px;
+    font-size: 18px;
+    line-height: 24px;
+    font-weight: 500;
+    letter-spacing: -0.01em;
+    color: var(--text-main);
+  }
+
+  [data-design="neu"] #panel-settings .settings-group > .settings-group-hint {
+    padding: 0 24px 16px;
+    font-size: 13px;
+    color: var(--text-muted);
+    border-bottom: 1px solid var(--border);
+  }
+
+  [data-design="neu"] #panel-settings .settings-section {
+    padding: 20px 24px;
+    border-bottom: 1px solid var(--border-subtle);
+    scroll-margin-top: 16px;
+  }
+
+  [data-design="neu"] #panel-settings .settings-section:last-child {
+    border-bottom: 0;
+  }
+
+  [data-design="neu"] #panel-settings .settings-section-title {
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--text-main);
+    margin-bottom: 14px;
+  }
+
+  [data-design="neu"] #panel-settings :is(.form-input, .form-select, button.btn-primary, button.btn-ghost) {
+    min-height: 44px;
+  }
+}
+
+@media screen and (max-width: 960px) {
+  [data-design="neu"] #panel-settings .einst-layout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+
+  [data-design="neu"] #panel-settings .einst-nav {
+    position: static;
+  }
+
+  [data-design="neu"] #panel-settings .settings-section,
+  [data-design="neu"] #panel-settings .settings-group > .settings-group-label,
+  [data-design="neu"] #panel-settings .settings-group > .settings-group-hint {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+}
+
+/* ── 2. VERFÜGBARKEIT (#panel-hours) ────────────────────────────────────────
+   Rahmt #hoursGeteilt (module/verfuegbarkeit-ansicht.js) in die einheitliche
+   Praxura-Karte ein statt flach an den Rand zu kleben. */
+@media screen {
+  [data-design="neu"] #panel-hours #hoursGeteilt {
+    background: var(--bg-card-solid);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-e1);
+    overflow: hidden;
+  }
+
+  [data-design="neu"] #panel-hours .wz-woche input[type="time"] {
+    min-width: 136px;
+    min-height: 42px;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* ── 3. TEAM (#panel-team) ──────────────────────────────────────────────────
+   Linksbündige, ruhige Teamkarten statt zentrierter Visitenkarten; echter
+   Abstand zwischen Aktionsbuttons; dezenter Einladungshinweis. */
+@media screen {
+  [data-design="neu"] #panel-team .anw-selbst {
+    max-width: 1120px;
+    background: var(--bg-card-solid);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-e1);
+    padding: 16px 22px;
+    margin-bottom: 14px;
+  }
+
+  /* Gegen Inline-padding/margin in dashboard.html: ruhige Hinweiszeile statt konkurrierender Karte. */
+  [data-design="neu"] #panel-team .invite-card {
+    max-width: 1120px;
+    background: var(--bg-sunken);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    box-shadow: none;
+    padding: 12px 18px !important;
+    margin-bottom: 20px !important;
+    font-size: 13px;
+    color: var(--text-muted);
+  }
+
+  [data-design="neu"] #panel-team .employee-list {
+    max-width: 1120px;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr));
+    gap: 18px;
+  }
+
+  [data-design="neu"] #panel-team .emp-card {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    text-align: left;
+    gap: 14px;
+    padding: 20px 22px;
+    background: var(--bg-card-solid);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-e1);
+    position: relative;
+  }
+
+  [data-design="neu"] #panel-team .emp-card:hover {
+    border-color: var(--border-strong);
+  }
+
+  [data-design="neu"] #panel-team .emp-card > .emp-avatar {
+    width: 44px;
+    height: 44px;
+    font-size: 16px;
+    font-weight: 600;
+    margin: 0;
+  }
+
+  [data-design="neu"] #panel-team .emp-ident {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    cursor: pointer;
+    text-align: left;
+  }
+
+  [data-design="neu"] #panel-team .emp-name {
+    font-size: 16px;
+    line-height: 22px;
+    font-weight: 600;
+    color: var(--text-main);
+  }
+
+  [data-design="neu"] #panel-team .emp-role {
+    font-size: 13px;
+    color: var(--text-muted);
+  }
+
+  [data-design="neu"] #panel-team .emp-link-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 4px 4px 4px 12px;
+    border-radius: var(--radius-sm);
+    background: var(--bg-sunken);
+    border: 1px solid var(--border-subtle);
+    width: 100%;
+  }
+
+  [data-design="neu"] #panel-team .emp-link-text {
+    flex: 1;
+    min-width: 0;
+    min-height: 36px;
+    padding: 8px 0;
+    font-size: 12px;
+    color: var(--text-muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    text-decoration: none;
+  }
+
+  [data-design="neu"] #panel-team .emp-link-text:hover {
+    color: var(--accent);
+  }
+
+  [data-design="neu"] #panel-team .emp-aktionen {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    width: 100%;
+    padding-top: 12px;
+    border-top: 1px solid var(--border-subtle);
+  }
+
+  [data-design="neu"] #panel-team .emp-aktionen > button {
+    min-height: 40px;
+    padding: 0 12px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--bg-card-solid);
+    color: var(--text-main);
+    font-size: 13px;
+    font-weight: 500;
+    flex: 0 1 auto;
+    width: auto;
+  }
+
+  [data-design="neu"] #panel-team .emp-aktionen > button:hover {
+    background: var(--bg-hover);
+    border-color: var(--border-strong);
+  }
+
+  [data-design="neu"] #panel-team .emp-anw {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    padding-top: 4px;
+  }
+
+  [data-design="neu"] #panel-team #anwTeamBericht {
+    max-width: 1120px;
+    margin-top: 20px;
+    background: var(--bg-card-solid);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-e1);
+  }
+
+  [data-design="neu"] #panel-team .emp-detail {
+    max-width: 1040px;
+    background: var(--bg-card-solid);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-e1);
+    padding: 24px 28px;
+  }
+
+  [data-design="neu"] #panel-team .emp-detail .tab-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 4px;
+    margin: 18px 0 22px;
+    border-radius: var(--radius-sm);
+    background: var(--bg-sunken);
+    border-bottom: 0;
+  }
+
+  [data-design="neu"] #panel-team .emp-detail .tab-btn {
+    min-height: 38px;
+    padding: 0 14px;
+    border: 0;
+    border-radius: 9px;
+    background: transparent;
+    color: var(--text-muted);
+    font-size: 13px;
+    font-weight: 500;
+  }
+
+  [data-design="neu"] #panel-team .emp-detail .tab-btn.active {
+    background: var(--bg-card-solid);
+    color: var(--text-main);
+    font-weight: 600;
+    box-shadow: var(--shadow-sm);
+  }
+}
+
+@media screen and (max-width: 640px) {
+  [data-design="neu"] #panel-team .emp-card {
+    padding: 16px;
+  }
+
+  [data-design="neu"] #panel-team .emp-aktionen > button {
+    min-height: 44px;
+    flex: 1 1 auto;
+  }
+
+  [data-design="neu"] #panel-team .emp-detail {
+    padding: 16px;
+  }
+}

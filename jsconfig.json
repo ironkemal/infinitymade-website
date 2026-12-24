@@ -33,6 +33,8 @@
     "module/globals.d.ts",
     "module/leistungen-feinschliff.js",
     "module/leistungen-feinschliff.test.js",
+    "module/leistungen-praxis.js",
+    "module/leistungen-praxis.test.js",
     "module/liste-werkzeug.js",
     "module/liste-werkzeug.test.js",
     "module/typen/**/*.js",

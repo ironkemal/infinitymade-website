@@ -76,9 +76,8 @@ export function montiereShellansicht(k) {
   const neu = verdrahteNeu(aktiv);
   const schublade = verdrahteSchublade(aktiv);
   const suche = montierePatientensuche(k.suche, aktiv);
-  const abschnitte = [
-    { panelId: 'settings', art: 'einstellungen', selektor: '.settings-section', titelVon: el => el.querySelector('.settings-section-title')?.textContent?.trim(), ariaLabel: 'Abschnitte der Einstellungen' },
-  ].map(a => { try { return montiereFormularAbschnitte({ uid: k.uid, scope: k.scope, ...a }); } catch (fehler) { console.error('[shell] abschnitte', fehler); return null; } }).filter(Boolean);
+  // Einstellungen nutzt module/einstellungen-nav.js (design/praxis-seiten.css) — keine doppelte px-abschnitte-Leiste.
+  const abschnitte = [];
   const widgets = [marke, einklappen, profil?.wrap, neu?.wrap].filter(Boolean);
 
   function aktualisieren() {
